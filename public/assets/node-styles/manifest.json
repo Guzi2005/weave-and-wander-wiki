@@ -23,7 +23,7 @@
       "id": "double-yak",
       "image": "/assets/node-styles/double-yak.png",
       "label": "02  双圈粗辫 · 当前适配",
-      "note": "依据 P1 与用户指认调整；不同穿戴者，材料未实物鉴定。",
+      "note": "",
       "parameters": {
         "交叉节距 / m": 0.35,
         "发色": "#29252b",

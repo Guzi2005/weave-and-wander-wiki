@@ -3,7 +3,7 @@ export function eligibleQuestions(questions) {
 }
 
 export async function renderPractice({view,el,api,setNavCurrent,isStale,token}) {
-  setNavCurrent('practice');
+  setNavCurrent('guide');
   const data=await api('/api/questions');
   if(isStale(token))return;
   const questions=eligibleQuestions(data.questions);
@@ -33,46 +33,28 @@ export async function renderPractice({view,el,api,setNavCurrent,isStale,token}) 
   restart();
 }
 
-export async function renderHome({view, el, setNavCurrent, api, loadAssets, ensembleCard, recordCard, isStale, token}) {
+export function renderHome({view,el,setNavCurrent}) {
   setNavCurrent('home');
-  const search = el('input', {type:'search', placeholder:'查找套装、部件或专题', 'aria-label':'搜索资料库'});
-  const form = el('form', {class:'home-search', role:'search'}, [search, el('button', {class:'btn', type:'submit', text:'检索资料'})]);
-  form.onsubmit = event => {
-    event.preventDefault();
-    location.hash = '/archive?q=' + encodeURIComponent(search.value.trim());
-  };
-  const index = el('div', {class:'card-grid archive-grid home-ensembles', 'aria-busy':'true'});
-  const links = [['游戏操作', '/guide'], ['答题练习', '/practice'], ['资产预览', '/workshop'], ['节点样式', '/node-styles']];
-  view.replaceChildren(el('div', {class:'archive-layout home-layout'}, [
-    el('aside', {class:'archive-sidebar home-directory'}, [
-      el('nav', {class:'archive-tools', 'aria-label':'查阅入口'}, links.map(([text, path]) => el('a', {href:'#'+path, text}))),
-    ]),
-    el('section', {class:'archive-content'}, [
-      el('header', {class:'archive-intro'}, [
-        el('h1', {class:'page-title', text:'服饰图鉴'}),
-        el('p', {text:'点图转看三维模型，点图名查阅原图、出处与考证记录。'}),
-      ]),
-      form,
-      el('div', {class:'home-index-title'}, [el('h2', {text:'套装索引'}), el('a', {href:'#/archive', text:'全部资料 →'})]),
-      index,
-    ]),
+  document.title='针脚与远方 · W&W Wiki';
+  const sections=[
+    ['guide','游戏指南','从第一次开店开始，熟悉游戏操作与玩法。','/assets/guide/portal-guide.webp'],
+    ['atlas','服饰图鉴','循地图查找各地套装，细看部件与穿着方式。','/assets/guide/portal-atlas.webp'],
+    ['research','研究资料','查阅图鉴画册、馆藏、展览与非遗技艺。','/assets/guide/portal-research.webp'],
+    ['experience','工坊体验','尝试制褶、剪贴与配色，制作自己的图纸。','/experience/icons/skirt-sample.webp']
+  ];
+  const entries=sections.map(([key,title,description,image])=>el('a',{class:'home-entry',href:'#/'+key},[
+    el('div',{class:'home-entry-image'},[el('img',{src:image,alt:'',decoding:'async'})]),
+    el('h2',{text:title}),
+    el('p',{text:description})
   ]));
-  try {
-    const [data] = await Promise.all([api('/api/records'), loadAssets()]);
-    if (isStale(token)) return;
-    const ensembles = data.records.filter(record => record.record_type === 'ensemble');
-    const details = await Promise.all(ensembles.map(record => api('/api/records/' + encodeURIComponent(record.id))));
-    if (isStale(token)) return;
-    for (const {record, children} of details) {
-      const components = children.filter(child => child.record_type === 'component');
-      index.append(components.length ? ensembleCard({record, components}) : recordCard(record));
-    }
-    if (!ensembles.length) index.append(el('p', {text:'暂无套装记录。'}));
-  } catch (error) {
-    if (!isStale(token)) index.replaceChildren(el('p', {text:'套装索引加载失败：' + error.message}));
-  } finally {
-    index.removeAttribute('aria-busy');
-  }
+  view.replaceChildren(el('section',{class:'home-portal'},[
+    el('header',{class:'home-introduction'},[
+      el('h1',{class:'page-title',text:'针脚与远方'}),
+      el('p',{text:'这里是《针脚与远方》的服饰研究档案。从游戏中的一套衣装，可以追溯它的地域、工艺与文献出处，也可以在工坊里亲手试做。'})
+    ]),
+    el('nav',{class:'home-entries','aria-label':'栏目入口'},entries),
+    el('nav',{class:'research-links','aria-label':'研究快捷入口'},[el('a',{href:'#/research/techniques',text:'技艺与目录'}),el('a',{href:'https://www.zgysyjy.org.cn/index.html',target:'_blank',rel:'noopener noreferrer'},[el('img',{src:'/assets/institution-cnarts.png',alt:'中国艺术研究院',width:180})])])
+  ]));
 }
 
 export function renderGuide({view, el, setNavCurrent, params}) {
@@ -160,7 +142,7 @@ export function renderGuide({view, el, setNavCurrent, params}) {
       ]),
     ]},
     {id:'research', title:'查询与练习', image:'read', content:[
-      paragraph('在', link('服饰图鉴', '#/'), '中点图打开模型，点图名进入档案。可从',
+      paragraph('在', link('服饰图鉴', '#/atlas'), '中点图打开模型，点图名进入档案。可从',
         link('摩梭人服饰套装', '#/record/WW-MOS-001'), '或',
         link('乌克兰套装', '#/record/WW-UKR-001'), '查看整套与部件的关系。'),
       paragraph('阅读原图与出处后，进入', link('答题练习', '#/practice'), '；答案解析会链接回相关资料。制作时可查阅',
@@ -186,7 +168,7 @@ export function renderGuide({view, el, setNavCurrent, params}) {
     {id:'wiki', title:'怎样使用 Wiki', image:'wiki', content:[
       paragraph('把 Wiki 当作随手翻阅的服饰图鉴与游戏说明书。从', link('资料库', '#/archive'), '寻找感兴趣的图像，再沿条目链接阅读套装、部件与相关资料。'),
       table('从问题找到入口', ['你的问题', '去哪里'], [
-        ['这件衣服有哪些部件？', link('套装图鉴', '#/')],
+        ['这件衣服有哪些部件？', link('套装图鉴', '#/atlas')],
         ['照片与游戏模型有哪些不同？', link('原图与模型对照', '#/record/WW-MOS-001')],
         ['想转动模型，看看动作效果', link('资产预览', '#/workshop')],
         ['珠串、发辫、纹样能怎样变化？', link('节点样式', '#/node-styles')],
@@ -210,7 +192,7 @@ export function renderGuide({view, el, setNavCurrent, params}) {
       ['quiz','答题','把观察到的服饰细节变成知识，在问答中回到资料寻找依据。','Wiki 已提供练习入口；游戏内答题流程与奖励正在筹备，公开练习内容随审定题目更新。','#/practice','进入练习'],
       ['market','赶集','走进集市，与小贩和各色人物相遇，发现手作与物件。','集市活动、交易内容与开放安排正在筹备。','#/archive','先逛资料库'],
       ['fieldwork','采风','带着问题观察不同地方的衣饰、工艺与日常生活。','采风地点、记录方式与游戏内收集流程正在筹备。','#/archive','查看来源资料'],
-      ['exhibition','布展','把收集与制作的成果组织成展示，让服饰与背后的故事一起被看见。先看整套穿着，再对照头饰、上衣、裙装等部件，沿来源链接阅读背后的故事。','布展空间、展品摆放与观展互动正在筹备。','#/','浏览套装图鉴'],
+      ['exhibition','布展','把收集与制作的成果组织成展示，让服饰与背后的故事一起被看见。先看整套穿着，再对照头饰、上衣、裙装等部件，沿来源链接阅读背后的故事。','布展空间、展品摆放与观展互动正在筹备。','#/atlas','浏览套装图鉴'],
       ['residence','换个驻地','把旅途带到新的驻地，在新的环境中继续手作与探索。','驻地选择、迁移条件与物品携带规则正在筹备。','#/guide?section=start','回到起步指南'],
     ].map(([id,title,intro,note,href,label])=>({id,title,image:id,planned:true,content:[paragraph(intro),paragraph(note),paragraph(link(label,href))]})),
   );
@@ -251,10 +233,11 @@ export function renderGuide({view, el, setNavCurrent, params}) {
     target.focus({preventScroll:true});
   }
 }
-export function renderContribute({view,el,setNavCurrent}) {
+export function renderContribute({view,el,setNavCurrent,readOnly}) {
   setNavCurrent('contribute');
   const entries=[
     {title:'资料库管理',description:'整理专题、标签树与资料，上传和维护文件。',href:'#/contribute/library',action:'进入管理 →'},
+    ...(!readOnly?[{title:'研究资料录入',description:'添加人文机构、展览或研究站点。',href:'#/research/edit',action:'新建条目 →'}]:[]),
     {title:'题库编辑',description:'进入题目编辑与维护功能。',href:'#/questions',action:'进入题库 →'},
     {title:'GitHub 项目',description:'查看项目代码、提交问题与参与协作。',href:'https://github.com/Guzi2005/weave-and-wander-wiki',action:'打开 GitHub ↗',external:true},
   ];

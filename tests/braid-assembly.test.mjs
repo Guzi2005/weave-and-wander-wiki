@@ -1,0 +1,52 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {generateBraidPipeline,buildBraidAssembly} from '../public/library/braid-assembly.js';
+
+const recipe={
+  guide_curve:[[0,0,0],[0,-.5,.1],[0,-1,.15]],length:1,
+  weave_mode:'classic',strand_count:3,taper:.4,twist_pitch:.22,puffiness:.2,feed_mask:0
+};
+test('编法约束、丝带槽和末端坐标可由同一导引线生成',()=>{
+  for(const [weave_mode,requested,count] of [['classic',3,3],['reverse',3,3],['twist',5,2],['fishtail',5,6]]){
+    const result=generateBraidPipeline({...recipe,weave_mode,strand_count:requested,ribbon_slot:1,ribbon_tail:.12});
+    assert.equal(result.strand_splines.length,count);
+    assert.equal(result.strand_splines.filter(s=>s.isRibbon).length,1);
+    assert.equal(result.end_transforms.length,1);
+    assert.ok(result.end_transforms[0].elements.every(Number.isFinite));
+    for(const strand of result.strand_splines){
+      const end=strand.spline.getPoint(1);
+      assert.ok(Math.abs(end.x-strand.end_transform.elements[12])<1e-6);
+      assert.ok(Math.abs(end.y-strand.end_transform.elements[13])<1e-6);
+      assert.ok(Math.abs(end.z-strand.end_transform.elements[14])<1e-6);
+    }
+  }
+});
+test('细辫阵列的辫数独立于编织股数，末端扎拢缩小间距',()=>{
+  function spread(bundle_tie){
+    const g=buildBraidAssembly({style:'array',braid_count:12,strand_count:3,length:.95,bundle_tie});
+    const ends=g.userData.endTransforms;
+    assert.equal(ends.length,12);
+    const xs=ends.map(m=>m.elements[12]);
+    g.dispose();
+    return Math.max(...xs)-Math.min(...xs);
+  }
+  assert.ok(spread(.8)<spread(0));
+});
+
+test('单、双马尾各有独立的无交织发束，发根按头皮坐标镜像定位',()=>{
+  for(const [style,count] of [['single',1],['double',2]]){
+    const tail=(azimuth,elevation)=>generateBraidPipeline({
+      style,weave_mode:'ponytail',strand_count:6,length:.8,
+      attachment_azimuth:azimuth,attachment_elevation:elevation
+    });
+    const low=tail(48,12),high=tail(48,56);
+    assert.equal(low.strand_splines.length,count);
+    assert.equal(low.end_transforms.length,count);
+    const roots=low.strand_splines.map(strand=>strand.spline.getPoint(0));
+    assert.ok(high.strand_splines[0].spline.getPoint(0).y>roots[0].y+.05);
+    if(count===2){
+      assert.ok(roots[0].x*roots[1].x<0);
+      assert.ok(Math.abs(roots[0].x+roots[1].x)<1e-5);
+    }
+  }
+});

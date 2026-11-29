@@ -1,5 +1,6 @@
+import {researchCoverPath} from './lib/store.mjs';
 import {loadLibraryAssets} from './lib/library-assets.mjs';
-import { readFile, writeFile, mkdir, copyFile, readdir, rm, cp } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile, readdir, rm, cp, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,27 +12,40 @@ try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'u
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'cloth-preview-20261116-r2';
+const PUBLIC_VERSION = 'wiki-20261127';
+const chunkedAssets = {};
 
 try {
   await rm(output, { recursive: true, force: true });
 } catch {}
 await mkdir(path.join(output, 'assets', 'models'), { recursive: true });
 await copyFile(path.join(source, 'tag-presets.js'), path.join(output, 'tag-presets.js'));
-for (const name of ['app.js', 'archive-layout.js', 'bead-physics.js', 'index.html', 'motif-preview.js', 'motif-recipe.js', 'motifs.js', 'node-styles.js', 'player-pages.js', 'questions.js', 'styles.css', 'viewer.js']) {
+for (const name of ['app.js', 'atlas.js', 'atlas.css', 'research.js', 'research.css', 'archive-layout.js', 'bead-physics.js', 'index.html', 'motif-preview.js', 'motif-recipe.js', 'motifs.js', 'node-styles.js', 'player-pages.js', 'questions.js', 'styles.css', 'viewer.js']) {
   await copyFile(path.join(source, name), path.join(output, name));
 }
 let html = await readFile(path.join(output, 'index.html'), 'utf8');
 html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="ww-public" content="true">');
 html = html.replace('/styles.css', `/styles.css?v=${PUBLIC_VERSION}`)
   .replace('/library/library.css', `/library/library.css?v=${PUBLIC_VERSION}`)
+  .replace('/experience/experience.css', `/experience/experience.css?v=${PUBLIC_VERSION}`)
   .replace('/app.js', `/app.js?v=${PUBLIC_VERSION}`);
 await writeFile(path.join(output, 'index.html'), html);
-for (const folder of ['library', 'vendor', 'assets/guide', 'assets/bench', 'assets/node-styles', 'assets/motifs', 'assets/patterns']) {
+for (const folder of ['experience', 'library', 'vendor', 'assets/guide', 'assets/ich-photos', 'assets/bench', 'assets/node-styles', 'assets/motifs', 'assets/patterns']) {
   const from = path.join(source, folder);
   const to = path.join(output, folder);
   await mkdir(to, { recursive: true });
   await cp(from, to, { recursive: true, force: true });
+}
+// Pages accepts files up to 25 MiB. Keep the editor's legacy avatar available
+// through the same bounded chunk stream used by large library models.
+const avatarPath = '/experience/papercut/pleated-avatar/frames.bin';
+const avatarFile = path.join(output, avatarPath.slice(1));
+const avatarBytes = await readFile(avatarFile);
+if (avatarBytes.length > PART_SIZE) {
+  const count = Math.ceil(avatarBytes.length / PART_SIZE);
+  for (let i = 0; i < count; i++) await writeFile(`${avatarFile}.part${i}`, avatarBytes.subarray(i * PART_SIZE, (i + 1) * PART_SIZE));
+  chunkedAssets[avatarPath] = {count, size:avatarBytes.length, type:'application/octet-stream'};
+  await rm(avatarFile);
 }
 // A new module path invalidates browsers' cached library dependency graph.
 const versionedLibrary = `library-${PUBLIC_VERSION}`;
@@ -59,7 +73,7 @@ versionModelCovers(catalog.assets);
 await writeFile(path.join(output, 'assets', 'catalog.json'), JSON.stringify(catalog));
 
 const modelNames = new Set(Object.values(catalog.assets).map(a => a.model).filter(Boolean));
-const splitModels = {};
+
 for (const name of ['bench', ...modelNames]) {
   const file = path.join(source, 'assets', 'models', `${name}.glb`);
   const target = path.join(output, 'assets', 'models', `${name}.glb`);
@@ -67,9 +81,9 @@ for (const name of ['bench', ...modelNames]) {
     const bytes = await readFile(file);
     if (bytes.length <= PART_SIZE) await writeFile(target, bytes);
     else {
-      splitModels[`/assets/models/${name}.glb`] = Math.ceil(bytes.length / PART_SIZE);
-      for (let i = 0; i * PART_SIZE < bytes.length; i++)
-        await writeFile(`${target}.part${i}`, bytes.subarray(i * PART_SIZE, (i + 1) * PART_SIZE));
+      const count = Math.ceil(bytes.length / PART_SIZE);
+      for (let i = 0; i < count; i++) await writeFile(`${target}.part${i}`, bytes.subarray(i * PART_SIZE, (i + 1) * PART_SIZE));
+      chunkedAssets[`/assets/models/${name}.glb`] = {count, size:bytes.length, type:'model/gltf-binary'};
     }
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
@@ -91,7 +105,23 @@ for (const entry of libraryAssets.nodes) {
 await writeFile(nodeManifestPath,JSON.stringify(nodeManifest));
 const sourceRecords=[...db.records,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
 const publicMediaPath=/^\/(?:assets\/(?:patterns\/)?|media\/)[A-Za-z0-9._-]+$/;
-for(const mediaPath of new Set(sourceRecords.flatMap(record=>(record.media||[]).map(media=>media.path).filter(p=>publicMediaPath.test(p))))){
+const mediaPaths = sourceRecords.flatMap(record => (record.media || []).map(media => media.path).filter(p => publicMediaPath.test(p)));
+const researchResources = db.researchResources || [];
+for (const resource of researchResources) {
+  if (!resource.cover) continue;
+  const cover = resource.cover;
+  resource.cover = '';
+  if (!researchCoverPath.test(cover)) continue;
+  try {
+    if ((await stat(path.join(source, cover.slice(1)))).isFile()) {
+      mediaPaths.push(cover);
+      resource.cover = cover;
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') throw error;
+  }
+}
+for (const mediaPath of new Set(mediaPaths)) {
   const relative=mediaPath.slice(1),from=path.join(source,relative),to=path.join(output,relative);
   await mkdir(path.dirname(to),{recursive:true});
   await copyFile(from,to);
@@ -116,7 +146,7 @@ const publicQuestions = db.questions.filter(q => q.status === 'approved' &&
     game_versions:q.game_versions,status:q.status,needs_review:false}));
 
 const publishedLibrary={...(db.library||{revision:0,topics:null,trees:null,records:{}}),autosaves:[],records:Object.fromEntries(Object.entries(db.library?.records||{}).filter(([id])=>publicRecords.some(r=>r.id===id)).map(([id,row])=>[id,{...row,note:'',source:{author:row.source?.author||'',url:row.source?.url||''}}]))};
-const worker = `const RECORDS=${JSON.stringify(publicRecords)};\nconst QUESTIONS=${JSON.stringify(publicQuestions)};\nconst LIBRARY_ASSETS=${JSON.stringify(libraryAssets)};\nconst LIBRARY_STATE=${JSON.stringify(publishedLibrary)};\nconst SPLIT_MODELS=${JSON.stringify(splitModels)};\n` + `
+const worker = `const RELATIONS=${JSON.stringify(db.relations || [])};\nconst RESEARCH=${JSON.stringify(researchResources)};\nconst RECORDS=${JSON.stringify(publicRecords)};\nconst QUESTIONS=${JSON.stringify(publicQuestions)};\nconst LIBRARY_ASSETS=${JSON.stringify(libraryAssets)};\nconst LIBRARY_STATE=${JSON.stringify(publishedLibrary)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
 const summary=r=>({id:r.id,title:r.title,record_type:r.record_type,category:r.category,
  status:r.status,parent_id:r.parent_id,collection_id:r.collection_id,culture:r.culture,
  media:r.media,revision:r.revision,updated_at:r.updated_at});
@@ -128,6 +158,8 @@ export default {async fetch(request,env){
    return Response.redirect(url.toString(),301);
  }
  if(request.method!=='GET' && request.method!=='HEAD') return json({error:'只读站点'},405);
+ if(url.pathname==='/api/relations')return json({relations:RELATIONS});
+ if(url.pathname==='/api/research')return json({resources:RESEARCH});
  if(url.pathname==='/api/library/bootstrap')return json({data:{schema:'ww-library-v1',...LIBRARY_ASSETS,records:RECORDS},state:LIBRARY_STATE});
  if(url.pathname==='/api/library/state')return json(LIBRARY_STATE);
  if(url.pathname==='/api/records'){
@@ -148,20 +180,34 @@ export default {async fetch(request,env){
    return json({questions:rows,count:rows.length});
  }
  if(url.pathname.startsWith('/api/'))return json({error:'未知的 API 路径'},404);
- if(SPLIT_MODELS[url.pathname]){
+ const chunked=Object.hasOwn(CHUNKED_ASSETS,url.pathname)?CHUNKED_ASSETS[url.pathname]:null;
+ if(chunked){
+   const headers={'Content-Type':chunked.type,'Content-Length':String(chunked.size),'Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'};
+   if(request.method==='HEAD')return new Response(null,{headers});
    let index=0,reader=null;
      const stream=new ReadableStream({async pull(controller){
-       while(true){if(!reader){
-         if(index>=SPLIT_MODELS[url.pathname]){controller.close();return;}
+       while(true){if(!reader){if(index>=chunked.count){controller.close();return;}
          const part=await env.ASSETS.fetch(new URL(url.pathname+'.part'+index++,url));
-         if(!part.ok || part.headers.get('Content-Type')?.includes('text/html')){controller.error(new Error('Model part unavailable'));return;}
-         reader=part.body.getReader();}
+         if(!part.ok){controller.error(new Error('Asset chunk unavailable'));return;}reader=part.body.getReader();}
          const {value,done}=await reader.read();if(done){reader=null;continue;}
          controller.enqueue(value);return;}
-     }});
-     return new Response(request.method==='HEAD'?null:stream,{headers:{'Content-Type':'model/gltf-binary','Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'}});
+     },cancel(){return reader?.cancel();}});
+     return new Response(stream,{headers});
  }
- return env.ASSETS.fetch(request);
+ const response=await env.ASSETS.fetch(request);
+ if(response.ok && url.pathname.startsWith('/assets/ich-photos/')){
+   const cached=new Response(response.body,response);
+   const type=url.pathname.endsWith('.json')?'public, max-age=300':
+     url.pathname.includes('/galleries/')?'public, max-age=31536000, immutable':'public, max-age=86400';
+   cached.headers.set('Cache-Control',type);
+   return cached;
+ }
+ if(url.pathname.startsWith('/experience/papercut/')){
+   const editorResponse=new Response(response.body,response);
+   editorResponse.headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:");
+   return editorResponse;
+ }
+ return response;
 }};
 `;
 await writeFile(path.join(output, '_worker.js'), worker);

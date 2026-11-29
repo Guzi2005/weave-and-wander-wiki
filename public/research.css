@@ -1,0 +1,64 @@
+.research-page{max-width:1120px;margin:2rem auto 4rem}
+.research-page h1{margin:.5rem 0 1rem}
+.research-page h2{margin:2rem 0 .75rem}
+.research-links{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;align-items:center;margin:1rem 0 1.5rem}
+.research-links a,.research-add,.research-back{color:inherit;text-underline-offset:.25em}
+.research-links [aria-current=page]{font-weight:700;text-decoration-thickness:2px}
+.research-add{display:inline-block;margin:0 0 1rem}
+.research-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:1.25rem}
+.research-card{color:inherit;display:block;max-width:410px;text-decoration:none;border:0;border-bottom:1px solid var(--line);background:transparent}
+.research-cover{position:relative;isolation:isolate;aspect-ratio:4/3;background:var(--paper-deep,var(--paper));overflow:hidden;display:grid;place-items:center}
+.research-cover:before{content:attr(data-fallback);font-family:var(--serif);color:var(--ink-soft)}
+.research-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .25s ease,filter .25s ease;filter:saturate(.8)}
+.research-card:is(:hover,:focus-visible) img{transform:scale(1.035);filter:saturate(1)}
+.research-card:focus-visible{outline:3px solid var(--indigo);outline-offset:3px}
+.research-cover small{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,#17120fd9);color:white;padding:1.25rem .8rem .45rem;font: .77rem monospace}
+.research-caption{padding:.65rem 0;color:var(--ink)}
+.research-caption small{color:var(--sage)}
+.research-caption h3{font-family:var(--serif);margin:.3rem 0;font-size:1.22rem}
+.research-caption p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:.4rem 0 0;font-size:.93rem}
+.research-detail-cover{max-width:100%;max-height:55vh;object-fit:contain;display:block}
+.research-summary{max-width:70ch;white-space:pre-line}
+.research-info{display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem}
+.research-info dd{margin:0}
+.research-form{display:grid;gap:1rem;max-width:44rem}
+.research-form>label{display:grid;gap:.3rem}
+.research-form [hidden]{display:none}
+.research-form :is(input:not([type=checkbox]),select,textarea){width:100%;padding:.55rem;font:inherit}
+.research-form fieldset{display:flex;flex-wrap:wrap;gap:.5rem 1rem;max-height:16rem;overflow:auto;border:1px solid var(--line)}
+.research-form fieldset label{display:inline-flex;align-items:center;gap:.4rem}
+.research-form button{justify-self:start}
+@media(max-width:560px){.research-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.research-cover{aspect-ratio:5/4}.research-caption{padding:.65rem}.research-caption h3{font-size:1rem}.research-links{gap:.5rem 1rem}}
+@media(prefers-reduced-motion:reduce){.research-cover img{transition:none}.research-card:is(:hover,:focus-visible) img{transform:none}}
+
+.institution-categories {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem}
+.institution-categories a {display:flex;justify-content:space-between;align-items:baseline;gap:.75rem;padding:1.1rem .65rem;border-block:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.institution-categories h2 {margin:0;font:500 1.2rem/1.5 var(--serif)}
+.institution-categories span {font:.8rem var(--sans);color:var(--ink-soft)}
+.institution-categories a:is(:hover,:focus-visible) {border-color:var(--sage);color:var(--sage)}
+
+.research-grid-websites{grid-template-columns:repeat(2,minmax(0,1fr))}
+.research-card-humanities{display:grid;grid-template-rows:1fr auto;min-height:205px;background:#f1eee6;border-color:#86776566}
+.research-card-humanities .research-cover{aspect-ratio:auto;min-height:145px;background:linear-gradient(135deg,#eee9df,#faf8f2)}
+.research-card-humanities .research-cover:before{content:none}
+.research-card-humanities .research-cover img{object-fit:contain;padding:1rem;filter:saturate(.86)}
+.research-card-humanities .research-cover small{display:none}
+.research-card-humanities .research-caption{padding:.7rem 1rem .9rem;background:#fffdf7}
+.research-card-humanities .research-caption h3{font-size:1.08rem;margin:0}
+.research-card-humanities-museum .research-cover{background:#283535}
+.research-card-website{position:relative;aspect-ratio:2.15/1;max-width:none;overflow:hidden;background:#41666a;border:0;color:#fff}
+.research-card-website .research-cover{position:absolute;inset:0;aspect-ratio:auto;background:#41666a}
+.research-card-website .research-cover:before{content:"";position:absolute;inset:0;z-index:1;background:#315b5f;opacity:.72;mix-blend-mode:multiply}
+.research-card-website .research-cover img{object-fit:cover;opacity:.72;filter:saturate(.65)}
+.research-card-website .research-cover small{display:none}
+.research-card-website .research-caption{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:flex-end;text-align:right;padding:1.2rem clamp(1rem,4vw,2.4rem);color:#fff}
+.research-card-website .research-caption h3{max-width:12em;margin:0;font-size:clamp(1.2rem,2.7vw,2rem);color:inherit;text-shadow:0 1px 12px #19363888}
+.research-card-website:hover .research-cover img{transform:scale(1.04)}
+@media(max-width:560px){.research-card-humanities{min-height:175px}.research-card-humanities .research-cover{min-height:125px}.research-card-website{aspect-ratio:1.35/1}.research-card-website .research-caption{padding:.8rem}.research-card-website .research-caption h3{font-size:1.05rem}}
+.research-grid-humanities{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:row dense;grid-auto-rows:9rem}
+.research-grid-humanities .research-card{grid-column:span 4;min-height:0;max-width:none}
+.research-grid-humanities .research-cover{min-height:0}
+.research-grid-humanities .research-card:nth-child(3n+1){grid-column:span 3}
+.research-grid-humanities .research-card:nth-child(3n){grid-column:span 5}
+.research-card-humanities:has(img[src$="library.png"]) .research-cover{background:#374443}
+@media(max-width:680px){.research-grid-humanities{grid-template-columns:1fr}.research-grid-humanities .research-card:nth-child(n){grid-column:1}}

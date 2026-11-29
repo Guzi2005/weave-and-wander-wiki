@@ -1,0 +1,71 @@
+import * as T from '../vendor/three/build/three.module.js';
+
+import {drapeDelta} from './skirt-model.js';
+
+const levels=24,dt=1/120;
+const clamp=T.MathUtils.clamp;
+
+// Reduced height-chain dynamics following papercut-editor/skirtDynamics.ts.
+// A shared rig keeps adjacent sewn panels attached. Each bone influences two
+// neighbouring vertex rows; its transform is measured about the skirt axis.
+export function createSkirtRig(design){
+  const response=drapeDelta(design);
+  const spring=(1+.85*response.bending)/(1+.8*response.weight);
+  const spread=(1+.85*response.opening)/(1+.7*response.weight);
+  const height=design.length/100,root=new T.Group();
+  const bones=[],lag=new Float64Array(levels+1),lagSpeed=new Float64Array(levels+1);
+  const open=new Float64Array(levels+1),openSpeed=new Float64Array(levels+1);
+  for(let i=0;i<=levels;i++){
+    const bone=new T.Bone();bone.name='PleatRing'+i;
+    bone.position.y=height*(1-i/levels);root.add(bone);bones.push(bone);
+  }
+  root.updateMatrixWorld(true);
+  const skeleton=new T.Skeleton(bones);
+  let omega=0,accumulator=0;
+  function skin(geometry,rows,columns,range){
+    const count=(rows+1)*(columns+1),indices=new Uint16Array(count*4),weights=new Float32Array(count*4);
+    for(let r=0;r<=rows;r++){
+      const row=(range[0]+(range[1]-range[0])*r/rows)*levels;
+      const i=Math.floor(row),j=Math.min(i+1,levels),w=row-i;
+      for(let c=0;c<=columns;c++){
+        const offset=4*(r*(columns+1)+c);
+        indices[offset]=i;indices[offset+1]=j;weights[offset]=1-w;weights[offset+1]=w;
+      }
+    }
+    geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));
+    geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+  }
+  function reset(){
+    lag.fill(0);lagSpeed.fill(0);open.fill(0);openSpeed.fill(0);omega=0;accumulator=0;
+  }
+  function step(elapsed,angularVelocity,strength){
+    accumulator+=Math.min(.08,elapsed);
+    const goal=clamp(angularVelocity,-12,12);
+    while(accumulator>=dt){
+      accumulator-=dt;
+      const previous=omega;
+      omega+=(goal-omega)*(1-Math.exp(-dt*15));
+      const acceleration=clamp((omega-previous)/dt,-85,85);
+      for(let i=1;i<=levels;i++){
+        const v=i/levels,k=(22*spring/height)/(.45+.55*v);
+        lagSpeed[i]+=(-k*lag[i]-1.12*Math.sqrt(k)*lagSpeed[i]-acceleration*v*.52-omega*v*.21)*dt;
+        lag[i]=clamp(lag[i]+lagSpeed[i]*dt,-.85,.85);
+        const radius=T.MathUtils.lerp(design.waist,design.hem,v)/(200*Math.PI);
+        const force=omega*omega*radius,target=force/(9.81+force)*v*v*.66*spread;
+        openSpeed[i]+=(25*(target-open[i])-6.4*openSpeed[i])*dt;
+        open[i]=clamp(open[i]+openSpeed[i]*dt,0,.66);
+      }
+    }
+    let moving=false;
+    for(let i=1;i<=levels;i++){
+      const v=i/levels,opening=open[i]*strength;
+      const targetAngle=Math.abs(lag[i]*strength)>.00001?lag[i]*strength:0;
+      if(Math.abs(bones[i].rotation.y-targetAngle)>.000005 || Math.abs(bones[i].scale.x-(1+opening))>.000005)moving=true;
+      bones[i].rotation.y=targetAngle;
+      bones[i].scale.set(1+opening,1,1+opening);
+      bones[i].position.y=height*(1-v)+height*v*opening*.21;
+    }
+    return moving;
+  }
+  return {root,skeleton,skin,step,reset,dispose(){skeleton.dispose();root.removeFromParent();}};
+}

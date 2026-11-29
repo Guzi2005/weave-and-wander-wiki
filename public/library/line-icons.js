@@ -18,3 +18,22 @@ export function lineIcon(name){
   if(!path)throw new Error(`Unknown line icon: ${name}`);
   return `<svg class="ui-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${path}</svg>`;
 }
+
+// Category illustrations use the same spot colours as the Wiki masthead.
+const blocks={
+  all:'<path fill="var(--sage)" d="M0 0h11v11H0zM12 12h12v12H12z"/><path fill="var(--indigo)" d="M12 0h12v11H12z"/><circle cx="5" cy="18" r="5" fill="var(--rust)"/>',
+  models:'<path fill="var(--sage)" d="m2 8 10-6 10 6-10 6z"/><path fill="var(--indigo)" d="m2 8 10 6v9L2 17z"/><path fill="var(--line-dark)" d="m12 14 10-6v9l-10 6z"/>',
+  images:'<circle cx="17" cy="6" r="4" fill="var(--rust)"/><path fill="var(--sage)" d="M0 22 9 7l12 17H0z"/><path fill="var(--indigo)" d="m10 24 9-12 5 6v6z"/>',
+  drawings:'<path fill="var(--sage)" d="m3 3 14-2 5 19-14 3z"/><path fill="var(--paper)" d="m7 6 9-1-3 5 5 5-7 3z"/><path fill="var(--rust)" d="m0 16 8 8H0z"/>',
+  motifs:'<path fill="var(--indigo)" d="m12 0 6 6-6 6-6-6zm0 12 6 6-6 6-6-6z"/><path fill="var(--sage)" d="m0 12 6-6 6 6-6 6zm12 0 6-6 6 6-6 6z"/>',
+  recipes:'<path fill="var(--indigo)" d="M1 3 12 6v16L1 18z"/><path fill="var(--sage)" d="m12 6 11-3v15l-11 4z"/><path fill="var(--paper)" d="m15 8 6-2v2l-6 2z"/>',
+  nodes:'<path d="m4 16 14-11m-14 11 15 3" stroke="var(--sage)" stroke-width="3"/><circle cx="5" cy="16" r="4" fill="var(--indigo)"/><path fill="var(--rust)" d="M15 2h7v7h-7z"/><circle cx="19" cy="19" r="4" fill="var(--sage)"/>',
+  files:'<path fill="var(--indigo)" d="M1 4h9l3 3h9v14H1z"/><path fill="var(--paper)" d="M4 9h15v8H4z"/><path fill="var(--sage)" d="m0 12 24-2-3 12H1z"/>',
+  globe:'<circle cx="12" cy="12" r="10" fill="var(--indigo)"/><path d="M4 8q6 5 16-2M5 17q9 1 15-6M9 3q-1 12 9 17" stroke="var(--paper-deep)" stroke-width="2" fill="none"/>',
+  map:'<path fill="var(--sage)" d="m0 5 8-4v19l-8 4z"/><path fill="var(--line-dark)" d="m8 1 8 4v19l-8-4z"/><path fill="var(--indigo)" d="m16 5 8-4v19l-8 4z"/>',
+};
+export function categoryIcon(name){
+  const artwork=blocks[name];
+  if(!artwork)return lineIcon(name);
+  return `<svg class="ui-line-icon wiki-block-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="24" height="24" fill="var(--paper-deep)"/>${artwork}</svg>`;
+}

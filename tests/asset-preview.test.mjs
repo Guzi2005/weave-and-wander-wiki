@@ -13,7 +13,20 @@ test('资料展示引用项目档案，覆盖现有资料形式和套装部件',
   assert.equal(new Set(items.map(row=>row.id)).size,items.length);
   assert.equal(items.filter(row=>row.kind==='models'&&row.record.record_type==='ensemble').length,2);
   assert.equal(items.filter(row=>row.kind==='models'&&row.record.parent_id==='WW-MOS-001'&&row.record.record_type==='component').length,3);
-  assert.equal(items.filter(row=>row.kind==='nodes').length,6);
+  const nodes=items.filter(row=>row.kind==='nodes');
+  assert.equal(nodes.length,1);
+  assert.equal(nodes[0].id,'node-braids');
+  const families=nodes[0].families;
+  assert.deepEqual(families.find(f=>f.style==='crown').variants.map(v=>v.id),data.nodes.map(v=>v.id));
+  const preview=createAssetPreview(data);
+  for(const family of families){
+    assert.ok(preview.render('asset:node-braids').includes(assetHref(family.id)));
+    assert.match(preview.render('asset:'+family.id),/data-braid/);
+    for(const variant of family.variants){
+      assert.match(preview.render('asset:node-'+variant.id),/data-braid/);
+      assert.ok(existsSync(new URL('../public/assets/node-styles/previews/'+variant.id+'.webp',import.meta.url)),variant.id);
+    }
+  }
 });
 
 test('封面图、图纸和配方都解析到项目真实文件',()=>{
@@ -25,7 +38,7 @@ test('封面图、图纸和配方都解析到项目真实文件',()=>{
   }
 });
 
-test('书目归入资料文件的图鉴画册书架，不进入影像',()=>{
+test('书目归入参考资料的图鉴画册书架，不进入影像',()=>{
   const book=read('public/library/patterns.json')[0];
   const archive={...data,records:[...data.records,book]};
   const rows=createAssetItems(archive);
@@ -33,7 +46,7 @@ test('书目归入资料文件的图鉴画册书架，不进入影像',()=>{
   assert.equal(rows.find(row=>row.id===book.id)?.kind,'books');
   assert.ok(existsSync(new URL('../public'+rows.find(row=>row.id===book.id).cover,import.meta.url)));
   const preview=createAssetPreview(archive);
-  assert.match(preview.render('assets'),/资料文件[\s\S]*图鉴画册[\s\S]*ap-bookshelf/);
+  assert.match(preview.render('assets'),/参考资料[\s\S]*图鉴画册[\s\S]*ap-bookshelf/);
   assert.match(preview.render('assets'),/href="#\/asset\/WW-BIB-HQS-2021"/);
   assert.match(preview.render('asset:'+book.id),/中国经典纹样图鉴/);
 });

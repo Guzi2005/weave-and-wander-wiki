@@ -1,0 +1,358 @@
+import * as T from '../vendor/three/build/three.module.js';
+
+import {attachmentFor,defaultAttachment,placementMatrix,pointOnScalp} from './braid-placement.js';
+
+const tau=Math.PI*2;
+const clamp=T.MathUtils.clamp;
+const smooth=T.MathUtils.smoothstep;
+const v=(x,y,z)=>new T.Vector3(x,y,z);
+const curve=points=>new T.CatmullRomCurve3(points,false,'centripetal');
+const scalar=(value,fallback,min,max)=>clamp(Number.isFinite(Number(value))?Number(value):fallback,min,max);
+
+export function workingStrands(mode,count){
+  if(mode==='ponytail')return 1;
+  if(mode==='twist')return 2;
+  if(mode==='fishtail')return clamp(Math.round((Number(count)||6)/2)*2,4,12);
+  return clamp(Math.round(Number(count)||3),3,8);
+}
+
+// Each row records the physical left-to-right order and the strand crossing on top.
+// Fishtail transfers an outer section into the opposite bank, alternating banks.
+function weaveRows(mode,n){
+  let order=Array.from({length:n},(_,i)=>i);
+  const start=order.join(','),rows=[];
+  for(let beat=0;;beat++){
+    const next=order.slice(),over=new Set();
+    if(mode==='fishtail'){
+      const from=beat%2===0?0:n-1,to=beat%2===0?n/2:n/2-1;
+      const [moving]=next.splice(from,1);next.splice(to,0,moving);over.add(moving);
+    }else{
+      for(let j=beat%2;j<n-1;j+=2){
+        [next[j],next[j+1]]=[order[j+1],order[j]];
+        over.add(order[j+(beat%2)]);
+      }
+    }
+    rows.push({from:order,to:next,over});
+    order=next;
+    if(beat%2===1 && order.join(',')===start)break;
+  }
+  return rows;
+}
+
+function displacement(mode,rows,n,strand,cycles,phase){
+  const f=cycles+phase;
+  if(mode==='twist'){
+    const angle=tau*f+Math.PI*strand;
+    return [Math.cos(angle),Math.sin(angle)];
+  }
+  const beat=f*(mode==='fishtail'?2:6),whole=Math.floor(beat);
+  const row=rows[((whole%rows.length)+rows.length)%rows.length];
+  const t=beat-whole,from=row.from.indexOf(strand),to=row.to.indexOf(strand);
+  const lane=from+(to-from)*(.5-.5*Math.cos(Math.PI*t));
+  let height=(row.over.has(strand)?1:-.66)*Math.sin(Math.PI*t);
+  if(mode==='reverse')height=-height;
+  return [(lane/(n-1)-.5)*2,from===to?0:height];
+}
+
+function scalpPoint(longitude,latitude){
+  const c=Math.cos(latitude);
+  return v(.295*c*Math.sin(longitude),.288+.334*Math.sin(latitude),.322*c*Math.cos(longitude));
+}
+
+// All non-crown guide coordinates are local to the game's animated Head bone.
+function designGuides(p){
+  const length=scalar(p.length,.68,.12,1.7);
+  const loops=Math.round(scalar(p['圈数'],2,1,4));
+  const num=p.style==='array'?Math.round(scalar(p.braid_count,16,2,80)):
+    p.style==='scalp'?Math.round(scalar(p.braid_count,5,1,48)):p.style==='double'?2:1;
+  const tie=scalar(p.bundle_tie,0,0,1);
+  const placed=p.attachment_azimuth!=null||p.attachment_elevation!=null;
+  if(p.weave_mode==='ponytail' && (p.style==='single'||p.style==='double')){
+    const ap=attachmentFor(p);
+    return Array.from({length:num},(_,i)=>{
+      const az=p.style==='double'?Math.abs(ap.azimuth)*(i?1:-1):ap.azimuth;
+      const azr=T.MathUtils.degToRad(az),root=pointOnScalp(az,ap.elevation);
+      const side=v(Math.sin(azr),0,Math.cos(azr)),points=[];
+      const spread=.13+.05*scalar(p.puffiness,0,0,1);
+      for(let j=0;j<=32;j++){
+        const u=j/32;
+        const stand=spread*(1-Math.exp(-u*10));
+        const lift=.048*Math.sin(Math.min(1,u/.30)*Math.PI);
+        const pt=root.clone().addScaledVector(side,stand+.055*Math.sin(u*Math.PI*1.6));
+        pt.z+=.055*u*u;
+        pt.y+=lift-length*u;points.push(pt);
+      }
+      return curve(points);
+    });
+  }
+  if(p.style==='bun'){
+    const points=[];
+    // Lead from the front hairline above the left temple, round the occiput,
+    // then coil the same braid inwards. Both segments share one strand phase.
+    for(let i=0;i<=32;i++){
+      const u=i/32;
+      points.push(scalpPoint(-.45-u*2.87,.80-.48*Math.sin(u*Math.PI)+.32*u));
+    }
+    for(let i=0;i<=90;i++){
+      const u=i/90,a=tau*(.22+u*(loops+.5)),r=.19*(1-.85*u);
+      points.push(v(Math.cos(a)*r,.43+Math.sin(a)*r,-.245-.2*u));
+    }
+    if(placed){const matrix=placementMatrix(p);points.forEach(point=>point.applyMatrix4(matrix));}
+    return [curve(points)];
+  }
+  return Array.from({length:num},(_,i)=>{
+    const side=num===1?1:(i/(num-1)*2-1);
+    const az=p.style==='array'?(.28+i/num*1.45)*Math.PI:
+      p.style==='double'?side*1.65:p.style==='scalp'?side*.96:1.95;
+    let points=[];
+    if(p.style==='scalp'){
+      for(let j=0;j<=26;j++){
+        const t=j/26,theta=.36+t*2.25;
+        const x=side*.255;
+        const r=Math.sqrt(1-(x/.296)**2);
+        points.push(v(x,.29+.334*Math.sin(theta)*r,.32*Math.cos(theta)*r));
+      }
+    }else{
+      for(let j=0;j<=14;j++)points.push(scalpPoint(az,1.23-j/14*1.12));
+    }
+    const base=points.at(-1);
+    const bundleRadius=Math.min(.065,.012*Math.sqrt(num));
+    for(let j=1;j<=28;j++){
+      const u=j/28;
+      const dropLength=p.style==='array'?length*(.94+.06*Math.cos(i*2.4)):length;
+      const point=base.clone().add(v(.032*Math.sin(az)*Math.sin(u*Math.PI),-dropLength*u,.055*Math.cos(az)*u));
+      if(p.style==='double'||p.style==='single'){
+        point.x+=Math.sin(az)*.085*Math.sin(u*Math.PI*.85);
+        point.z+=.27*smooth(u,.12,.88);
+      }
+      if(tie>0 && num>1){
+        const gather=smooth(u,0,Math.max(.04,tie));
+        const front=p.style==='double',targetAngle=front?0:Math.PI;
+        const startAngle=Math.atan2(point.x,point.z);
+        const sweep=Math.atan2(Math.sin(targetAngle-startAngle),Math.cos(targetAngle-startAngle));
+        const phi=startAngle+sweep*gather,r=T.MathUtils.lerp(Math.hypot(point.x,point.z),front?.35:.34,gather);
+        point.x=r*Math.sin(phi)+Math.cos(i/num*tau)*bundleRadius*gather;
+        point.z=r*Math.cos(phi)+Math.sin(i/num*tau)*bundleRadius*gather;
+        if(p.style==='array' && u>tie){
+          const splay=smooth(u,tie,1)*.055;
+          point.x+=Math.cos(i/num*tau)*splay;
+          point.z+=Math.sin(i/num*tau)*splay;
+        }
+      }
+      points.push(point);
+    }
+    if(placed){
+      const matrix=placementMatrix(p,side<0?-1:1);
+      const baseIndex=points.length-29,oldBase=points[baseIndex].clone();
+      const from=defaultAttachment(p.style,p.weave_mode),to=attachmentFor(p);
+      const yaw=p.style==='double'?(side<0?-1:1)*(Math.abs(to.azimuth)-from.azimuth):to.azimuth-from.azimuth;
+      const turn=new T.Matrix4().makeRotationY(T.MathUtils.degToRad(yaw));
+      points.forEach((pt,j)=>{
+        if(j<=baseIndex)pt.applyMatrix4(matrix);
+        else pt.sub(oldBase).applyMatrix4(turn).add(points[baseIndex]);
+      });
+    }
+    return curve(points);
+  });
+}
+
+// Stations are in the guide's attachment space. A column-major matrix maps
+// strand-local (width, lift, forward) onto the scalp/guide at each sample.
+export function sampleBraidGuide(guide,steps,{crown=false,style='single'}={}){
+  const centers=guide.getSpacedPoints(steps);
+  const frames=centers.map((point,i)=>{
+    const along=centers[Math.min(steps,i+1)].clone().sub(centers[Math.max(0,i-1)]).normalize();
+    let outward=crown?v(point.x,0,point.z):v(point.x,Math.max(0,point.y-.29),point.z);
+    if(!crown && style==='bun')outward=v(0,0,-1);
+    outward.addScaledVector(along,-along.dot(outward));
+    if(outward.lengthSq()<.00001){
+      const axis=Math.abs(along.z)<.9?v(0,0,1):v(1,0,0);
+      outward=axis.addScaledVector(along,-along.dot(axis));
+    }
+    const y=outward.normalize(),x=y.clone().cross(along).normalize();
+    return {point,along,x,y,matrix:new T.Matrix4().makeBasis(x,y,along).setPosition(point)};
+  });
+  return {frames,endTransform:frames.at(-1).matrix.clone()};
+}
+
+function makeBuffer(){
+  return {positions:[],colors:[],indices:[]};
+}
+// The base hair uses the swatch directly in linear space. Mix the braid's
+// local ink plate back toward that pigment before the shared costume shader
+// adds its normal-based tone. Keep the crossing shadows and fibre variation.
+export const hairInkTone=tone=>1+(tone-1)*.62;
+
+function surface(buf,frames,sides,tint,hair=false){
+  const base=buf.positions.length/3;
+  frames.forEach(({center,x,y,rx,ry,shade},i)=>{
+    for(let j=0;j<sides;j++){
+      const a=tau*j/sides;
+      const pt=center.clone().addScaledVector(x,rx*Math.cos(a)).addScaledVector(y,ry*Math.sin(a));
+      buf.positions.push(pt.x,pt.y,pt.z);
+      const plate=shade(i,j,a);
+      const tone=hair?hairInkTone(plate):plate;
+      buf.colors.push(tint.r*tone,tint.g*tone,tint.b*tone);
+      if(i===frames.length-1)continue;
+      const m=base+i*sides+j,k=base+i*sides+(j+1)%sides;
+      buf.indices.push(m,k,m+sides,k,k+sides,m+sides);
+    }
+  });
+}
+function geometry(buf){
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(buf.positions,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(buf.colors,3));
+  g.setIndex(buf.indices);g.computeVertexNormals();return g;
+}
+
+
+// Guide → moving braid frame → crossing schedule → strand/ribbon sections → assembled mesh.
+// Pure with respect to its inputs; the caller owns the returned BufferGeometry.
+export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
+  const supplied=p.guide_curve;
+  const crown=!supplied && (!p.style||p.style==='crown');
+  if(crown&&!crownPath)throw new Error('盘辫需要游戏头饰路径');
+  let guides=crown?[crownPath]:supplied?[]:designGuides(p);
+  if(supplied){
+    const guide=Array.isArray(supplied)?curve(supplied.map(pt=>pt.isVector3?pt.clone():new T.Vector3(...pt))):supplied;
+    if(!guide?.getSpacedPoints || guide.getLength()<1e-7)throw Error('导引线需要两个以上相异点');
+    if(Number(p.length)>0){
+      const points=guide.getSpacedPoints(160),anchor=points[0].clone(),scale=Number(p.length)/guide.getLength();
+      guides=[curve(points.map(pt=>pt.sub(anchor).multiplyScalar(scale).add(anchor)))];
+    }else guides=[guide];
+  }
+  const mode=p.weave_mode||'classic',n=workingStrands(mode,p.strand_count??p['编织股数']);
+  const rows=mode==='twist'||mode==='ponytail'?[]:weaveRows(mode,n);
+  const buf=makeBuffer(),ends=[];
+  let accessoryTransform=null;
+  const tintHair=new T.Color(p.发辫色||p.发色||'#29252b'),tintRibbon=new T.Color(p.ribbon_color||'#aa4149');
+  const depth=scalar(p['径向厚度 / m'],.06,.003,.19);
+  const width=scalar(p['辫半宽 / m'],.12,.003,.22);
+  const pitch=scalar(p.twist_pitch??p['交叉节距 / m'],.35,.04,.8);
+  const gain=scalar(p['单股粗细倍率'],1,.1,2.5), phase=scalar(p['交叉相位 / °'],0,-360,360)/360;
+  const fiber=scalar(p['纤维纹理强度'],.5,0,1),puff=scalar(p.puffiness,0,0,1);
+  const taper=scalar(p.taper,.55,0,1),feed=scalar(p.feed_mask,0,0,1);
+  const ribbon=p.ribbon_slot==null?-1:Number(p.ribbon_slot);
+  for(let gi=0;gi<guides.length;gi++){
+    const guide=guides[gi],length=guide.getLength();
+    const samplesPerCycle=mode==='fishtail'?22:30;
+    const detailBudget=Math.max(24,Math.floor(175000/(guides.length*n*8)));
+    const steps=Math.max(24,Math.min(detailBudget,1000,Math.ceil(length/pitch*samplesPerCycle)));
+    const {frames:moving,endTransform}=sampleBraidGuide(guide,steps,{crown,style:p.style});
+    ends.push(endTransform);
+    if(mode==='ponytail'){
+      // One untwisted lock, cinched at the scalp; the silhouette widens below
+      // the elastic and narrows to a free tip. Longitudinal facets suggest fibre.
+      const radius=width*(p.style==='double'?.83:1);
+      const cinch=.045;
+      const frames=moving.map(({point,x,y},i)=>{
+        const u=i/steps,volume=(.58+.56*smooth(u,cinch,.24))*(1-(.52+.42*taper)*smooth(u,.35,.94))*(1-.95*smooth(u,.93,1));
+        const flow=1+puff*.34*Math.sin(u*Math.PI);
+        return {center:point,x,y,rx:radius*volume*flow*gain,ry:Math.max(.0004,depth*volume*flow*gain),
+          shade:(_i,j,a)=>(.82+.18*Math.cos(a-.4))*(1-fiber*.13*(.5+.5*Math.cos(j*3+.18*Math.sin(u*6))))};
+      });
+      surface(buf,frames,22,tintHair,true);
+      if(onStrand)onStrand({guideIndex:gi,strandIndex:0,isRibbon:false,samples:frames.map((f,i)=>({
+        position:f.center.clone(),radiusX:f.rx,radiusY:f.ry,matrix:moving[i].matrix.clone()
+      }))});
+      const t=Math.max(1,Math.round(cinch*steps)),frame=frames[t],basis=moving[t];
+      const band=Array.from({length:33},(_,j)=>{
+        const a=tau*j/32,c=Math.cos(a),sn=Math.sin(a);
+        const radial=basis.x.clone().multiplyScalar(c).addScaledVector(basis.y,sn);
+        return {center:frame.center.clone().addScaledVector(basis.x,c*(frame.rx+.002)).addScaledVector(basis.y,sn*(frame.ry+.002)),
+          x:radial,y:basis.along,rx:.003,ry:.007,shade:()=>.95};
+      });
+      surface(buf,band,8,tintRibbon);
+      continue;
+    }
+    const density=p.style==='array'?Math.min(1,2.1/Math.sqrt(guides.length)):p.style==='scalp'?Math.min(1,1.65/Math.sqrt(guides.length)):1;
+    for(let strand=0;strand<n;strand++){
+      const isRibbon=strand===ribbon;
+      const frames=moving.map(({point,x,y},i)=>{
+        const u=i/steps;
+        const [lane,z]=displacement(mode,rows,n,strand,length*u/pitch,phase);
+        const feedAt=typeof p.feed_mask==='function'?scalar(p.feed_mask(u),0,0,1):feed;
+        const startGain=1-feedAt*(1-smooth(u,0,.46))*.8;
+        const tip=1-.60*taper*smooth(u,.965,1);
+        const scale=density*startGain*(1-taper*smooth(u,.7,1))*tip*(1+puff*.4);
+        const offset=width*.70*scale, lift=depth*.64*scale;
+        const center=point.clone().addScaledVector(x,lane*offset).addScaledVector(y,z*lift);
+        const r=width*scale*gain*(mode==='fishtail'?1.35/n:.45);
+        const rx=isRibbon?r*1.1:r,ry=isRibbon?Math.max(.0008,r*.13):r*.86;
+        const guideShade=p.style==='array'?.85+.25*Math.sin(gi*2.39996):1;
+        const shade=(_i,j,a)=>(Math.cos(a-.6)>.1?1:.70)*guideShade*(1-.035*(strand%3))*
+          (1-fiber*(.09+.065*Math.sin(j*2.4+i*.055)*Math.sin(j*5.3)));
+        return {center,x,y,rx,ry,shade};
+      });
+      if(isRibbon && Number(p.ribbon_tail)>0){
+        const last=frames.at(-1),dir=moving.at(-1).along;
+        for(let j=1;j<=12;j++){
+          const t=j/12,l=scalar(p.ribbon_tail,0,0,1);
+          const center=last.center.clone().addScaledVector(dir,l*t*(1-.65*t))
+            .addScaledVector(last.x,.16*l*Math.sin(t*4)).addScaledVector(v(0,-1,0),l*t*t*.65);
+          frames.push({...last,center,rx:Math.max(last.rx,width*.35*density),ry:Math.max(.0008,last.ry)});
+        }
+      }
+      for(let k=0;k<frames.length;k++){
+        const f=frames[k],tangent=frames[Math.min(frames.length-1,k+1)].center.clone().sub(frames[Math.max(0,k-1)].center).normalize();
+        const side=f.y.clone().cross(tangent);
+        if(side.lengthSq()>.00001){f.x=side.normalize();f.y=tangent.clone().cross(f.x).normalize();}
+      }
+      if(onStrand)onStrand({guideIndex:gi,strandIndex:strand,isRibbon,samples:frames.map((f,i)=>{
+        const along=frames[Math.min(frames.length-1,i+1)].center.clone().sub(frames[Math.max(0,i-1)].center).normalize();
+        const side=f.x.clone().addScaledVector(along,-f.x.dot(along)).normalize();
+        return {position:f.center.clone(),radiusX:f.rx,radiusY:f.ry,
+          matrix:new T.Matrix4().makeBasis(side,along.clone().cross(side),along).setPosition(f.center)};
+      })});
+      surface(buf,frames,isRibbon?4:8,isRibbon?tintRibbon:tintHair,!isRibbon);
+    }
+    // Scalp feed draws small oblique pickups from the surrounding cap into alternating crossovers.
+    if(!crown && feed>0 && p.style==='scalp'){
+      for(let pick=1;pick<=8;pick++){
+        const f=moving[Math.round(steps*(.035+pick*.024))],side=pick%2?1:-1;
+        const feedFrames=Array.from({length:8},(_,j)=>{
+          const t=j/7;
+          return {center:f.point.clone().addScaledVector(f.x,side*(1-t)*.055*feed)
+            .addScaledVector(f.along,-(1-t)*.06),x:f.x,y:f.y,rx:.002+.005*t,ry:.002+.002*t,shade:()=>.83};
+        });
+        surface(buf,feedFrames,5,tintHair,true);
+      }
+    }
+  }
+  if(p.bundle_tie>0 && !crown && !['bun'].includes(p.style)){
+    const guide=guides[0],u=scalar(p.bundle_tie,.8,.01,1);
+    // The constructed tail occupies the final 28 control points.
+    const t=supplied?u:(guide.points.length-29+u*28)/(guide.points.length-1);
+    const anchor=guide.getPoint(t);
+    for(let i=1;i<guides.length;i++)anchor.add(guides[i].getPoint(t));
+    anchor.divideScalar(guides.length);
+    const r=guides.length>1?Math.min(.065,.012*Math.sqrt(guides.length))+width*.6:width*.9;
+    const ring=Array.from({length:33},(_,j)=>{
+      const a=tau*j/32,radial=v(Math.cos(a),0,Math.sin(a));
+      return {center:anchor.clone().addScaledVector(radial,r),x:radial,y:v(0,1,0),rx:.008,ry:.014,shade:()=>.95};
+    });
+    surface(buf,ring,8,tintRibbon);
+    accessoryTransform=new T.Matrix4().makeTranslation(anchor.x,anchor.y,anchor.z);
+  }
+  const result=geometry(buf);
+  result.userData.attachment=supplied?'guide':crown?'HeadwearSlot':'Head';
+  result.userData.endTransforms=ends;
+  result.userData.accessoryTransform=accessoryTransform;
+  return result;
+}
+
+// Common interchange API for assembling accessories or exporting generated strands.
+// The spline coordinates and end transforms share the returned attachment frame.
+export function generateBraidPipeline(parameters){
+  const strand_splines=[];
+  const geometry=buildBraidAssembly(parameters,null,{onStrand({guideIndex,strandIndex,isRibbon,samples}){
+    strand_splines.push({guideIndex,strandIndex,isRibbon,
+      spline:curve(samples.map(sample=>sample.position)),
+      end_transform:samples.at(-1).matrix.clone()});
+  }});
+  const end_transforms=geometry.userData.endTransforms;
+  const attachment=geometry.userData.attachment,accessory_transform=geometry.userData.accessoryTransform;
+  geometry.dispose();
+  return {strand_splines,end_transforms,accessory_transform,attachment};
+}

@@ -10,7 +10,6 @@ import { renderMotifs } from '/motifs.js';
 import { buildArchiveEntries, pickThumbMedia } from '/archive-layout.js';
 
 const view = document.getElementById('view');
-
 function showEntryBanner() {
   const banner = document.querySelector('.test-banner');
   if (!banner) return;
@@ -34,6 +33,9 @@ if (PUBLIC_SITE) document.documentElement.classList.add('public-site');
 const projectLibrary=createProjectLibrary(view,{readOnly:PUBLIC_SITE});
 mountPageHistory(view);
 let activeViewer = null;
+let activeExperience = null;
+let leaveRelations;
+let leaveAtlas;
 // 路由令牌：异步渲染完成前若已切换路由，丢弃过期结果，避免旧视图覆盖新视图。
 let routeToken = 0;
 let flashMsg = null;
@@ -995,6 +997,9 @@ async function renderWorkshop(params, token) {
 
 // ---------- 路由 ----------
 function route() {
+  leaveAtlas?.();leaveAtlas=null;
+  leaveRelations?.();leaveRelations=null;
+  activeExperience?.cleanup();activeExperience=null;
   const token = ++routeToken;
   if (activeViewer) {
     cleanupViewer(activeViewer);
@@ -1009,19 +1014,42 @@ function route() {
   const dispatch = async () => {
     if(libraryPath){await projectLibrary.render(hash);return;}
     if (pathPart === '/' || pathPart === '') {
-      await renderHome({view, el, setNavCurrent, api, loadAssets, ensembleCard, recordCard, isStale, token});
+      renderHome({view,el,setNavCurrent});
+    } else if(pathPart === '/relations'){
+      const {renderRelationMap}=await import('/library/relation-map.js');
+      if(!isStale(token))leaveRelations=await renderRelationMap({view,el,api,setNavCurrent,params,isStale,token,readOnly:PUBLIC_SITE});
+    } else if(pathPart === '/atlas' || pathPart.startsWith('/atlas/')){
+      const {renderAtlas}=await import('/atlas.js');
+      if(!isStale(token)){
+        const cleanup=await renderAtlas({view,el,api,setNavCurrent,params,pathPart,isStale,token,loadAssets,ensembleCard,recordCard});
+        if(isStale(token))cleanup?.();else leaveAtlas=cleanup;
+      }
+    } else if(['/research/craft/yanchuan-buduihua','/research/techniques/local/yanchuan-buduihua'].includes(pathPart)){
+      const {renderYanchuan}=await import('/library/ich/yanchuan.js');
+      if(!isStale(token))renderYanchuan({view,el,setNavCurrent});
+    } else if(pathPart === '/research/techniques' || pathPart.startsWith('/research/techniques/')){
+      const {renderHeritage}=await import('/library/ich/pages.js');
+      if(!isStale(token))await renderHeritage({view,el,api,setNavCurrent,params,pathPart,isStale,token});
+    } else if(pathPart === '/research' || pathPart.startsWith('/research/')){
+      const {renderResearch}=await import('/research.js');
+      if(!isStale(token))await renderResearch({view,el,api,setNavCurrent,params,pathPart,isStale,token,readOnly:PUBLIC_SITE});
     } else if(pathPart === '/archive'){
       await renderArchive(token,params);
     } else if(pathPart === '/practice'){
       await renderPractice({view,el,api,setNavCurrent,isStale,token});
     } else if(pathPart === '/guide'){
       renderGuide({view,el,setNavCurrent,params});
+    } else if(pathPart === '/experience' || pathPart.startsWith('/experience/')){
+      setNavCurrent('experience');
+      const {mountExperience}=await import('/experience/desktop.js');
+      if(isStale(token))return;
+      activeExperience=mountExperience(view,{app:pathPart.split('/')[2]||'home',drawing:params.get('drawing'),onNavigate:app=>{location.hash='#/experience/'+app;}});
     } else if(pathPart === '/contribute/library' && PUBLIC_SITE){
       setNavCurrent('contribute');view.replaceChildren(el('h1',{class:'page-title',text:'资料库管理'}),el('p',{text:'资料库管理请在本地工程中打开。'}),el('a',{href:'#/contribute',text:'返回参与共创'}));
     } else if(pathPart === '/questions' && PUBLIC_SITE){
       setNavCurrent('contribute');view.replaceChildren(el('h1',{class:'page-title',text:'题库编辑'}),el('p',{text:'题库编辑请在本地工程中打开。'}),el('a',{href:'#/contribute',text:'返回参与共创'}));
     } else if(pathPart === '/contribute'){
-      renderContribute({view,el,setNavCurrent});
+      renderContribute({view,el,setNavCurrent,readOnly:PUBLIC_SITE});
     } else if (pathPart.startsWith('/record/')) {
       await renderDetail(token, decodeURIComponent(pathPart.slice('/record/'.length)));
     } else if (pathPart === '/intake' && !PUBLIC_SITE) {

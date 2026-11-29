@@ -1,3 +1,5 @@
+import {mountRelationEntry} from './relation-entry.js';
+import {topicRoute,routeTopic} from './library-store.js';
 import {createProjectPersistence} from './project-persistence.js';
 import {createLibraryStore} from './library-store.js';
 import {createLibraryModule} from './library-module.js';
@@ -22,9 +24,22 @@ export function createProjectLibrary(view,{readOnly=false}={}){
    instance=await(initPromise??=initialize());if(token!==latest||!attached)return;
    if(!host){host=document.createElement('div');host.id='region-module';}
    if(host.parentNode!==view)view.replaceChildren(host);
-   if(!instance.map){instance.map=await mountRegionMap(host,{knowledge:instance.knowledge,renderExtraArticle:id=>{const content=instance.libraryView.render(id),asset=instance.assets.render(id);return content??asset;},onArticleRendered:(id,root)=>{
+   if(!instance.map){instance.map=await mountRegionMap(host,{knowledge:instance.knowledge,renderExtraArticle:id=>{const content=instance.libraryView.render(id),asset=instance.assets.render(id,new URLSearchParams(location.hash.split('?')[1]).get('type'));return content??asset;},onArticleRendered:(id,root)=>{
      const mountArticleDetails=()=>{
        instance.libraryView.mount(id,root);
+       const canonicalRecord=id.startsWith('asset:') && id.slice(6).replace(/^(?:images-|drawing-)/,'');
+       if(canonicalRecord && instance.store.data.records.some(r=>r.id===canonicalRecord && r.record_type==='ensemble')){
+         const anchor=document.createComment('ensemble links');
+         root.append(anchor);
+         mountEnsembleLinks(anchor,canonicalRecord,instance.store,instance.knowledge);
+       }
+       if(canonicalRecord && instance.store.data.records.some(r=>r.id===canonicalRecord)){
+         mountRelationEntry(root,'#/asset/'+encodeURIComponent(canonicalRecord));
+       } else if(id.startsWith('culture:')){
+         mountRelationEntry(root,topicRoute(routeTopic(id)));
+       } else if(instance.knowledge.ethnicMap.has(id)||instance.knowledge.provinceMap.has(id)){
+         mountRelationEntry(root,tagHref(id));
+       }
        instance.toc.mount(id,root);
      };
      instance.assets.mount(root,{onContentChanged:mountArticleDetails});
@@ -37,10 +52,40 @@ export function createProjectLibrary(view,{readOnly=false}={}){
    const id=idFor(hash),y=scrollY,sameTopic=id.startsWith('culture:')&&id===lastId;
    instance.map.select(id);lastId=id;
    document.title=(host.querySelector('h1')?.textContent||'资料库')+' · W&W Wiki';
-   document.querySelectorAll('.site-nav [data-nav]').forEach(link=>{if(link.dataset.nav===(id==='contribute'?'contribute':'archive'))link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
+   const isAtlas=id.startsWith('asset:') && instance.store.data.records.some(r=>r.id===id.slice(6).replace(/^(?:images-|drawing-)/,'') && ['ensemble','component'].includes(r.record_type));
+   const isResearch=id.startsWith('culture:')||(id.startsWith('asset:')&&!isAtlas);
+   const activeNav=id==='contribute'?'contribute':isResearch?'research':'atlas';
+   document.querySelectorAll('.site-nav [data-nav]').forEach(link=>{if(link.dataset.nav===activeNav)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
    scrollTo({top:sameTopic?y:0,behavior:'instant'});
   }catch(error){if(token!==latest)return;view.innerHTML='<p class="rm-error" role="alert">资料库未能加载。<button type="button">重新加载</button></p>';view.querySelector('button').onclick=()=>{initPromise=null;render(location.hash);};console.error(error);}
  }
  function leave(){attached=false;latest++;instance?.assets.cleanup();instance?.libraryView.cleanup();instance?.toc.cleanup();}
  return {render,leave};
+}
+
+async function mountEnsembleLinks(anchorNode,recordId,store,knowledge){
+  const {atlasNodes,atlasRecords}=await import('/atlas.js');
+  const records=atlasRecords({data:store.data,state:{trees:store.snapshot.nodes,records:store.snapshot.edits}});
+  const links=atlasNodes(records,store.snapshot.topics,knowledge)
+    .filter(node=>node.recordIds.includes(recordId));
+  try {
+    const response=await fetch('/api/research');
+    if(response.ok){
+      const {resources}=await response.json();
+      for(const item of resources.filter(row=>row.ensembleIds.includes(recordId))){
+        links.push({href:'#/research/item/'+encodeURIComponent(item.id),label:item.title});
+      }
+    }
+  } catch { /* The atlas links are available even if research data is offline. */ }
+  if(!anchorNode.isConnected||!links.length)return;
+  const nav=document.createElement('nav');
+  nav.className='lr-topics';
+  nav.setAttribute('aria-label','关联图鉴与研究资料');
+  for(const {label,href} of links){
+    const anchor=document.createElement('a');
+    anchor.href=href;
+    anchor.textContent=label;
+    nav.append(anchor);
+  }
+  anchorNode.replaceWith(nav);
 }

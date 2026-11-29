@@ -146,7 +146,7 @@ async function serveStatic(req, res, pathname) {
       'X-Content-Type-Options': 'nosniff',
     // Embedded GLB textures use object URLs: ImageBitmapLoader fetches them,
     // while TextureLoader's browser fallback displays them as images.
-    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:",
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self'"+(pathname.startsWith('/experience/papercut/')?" 'unsafe-inline'":"")+"; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:",
     });
     if (req.method === 'HEAD') {
       res.end();
@@ -159,6 +159,30 @@ async function serveStatic(req, res, pathname) {
 }
 
 async function handleApi(req, res, pathname, url, store, mediaDir) {
+  if (pathname === '/api/relations') {
+    if (req.method === 'GET') {
+      sendJson(res, 200, {relations:store.relations()});
+    } else if (req.method === 'POST' || req.method === 'DELETE') {
+      if (!guardLocalWrite(req, res)) return;
+      const input = await readJson(req, BODY_LIMIT_JSON);
+      sendJson(res, 200, {relations:store.setRelation(input, req.method === 'POST')});
+    } else {
+      sendError(res, 405, '方法不允许');
+    }
+    return;
+  }
+  if (pathname === '/api/research' && req.method === 'GET') {
+    sendJson(res, 200, {resources:store.researchResources()});
+    return;
+  }
+  const researchId = /^\/api\/research\/(WW-R-[A-Z0-9-]+)$/.exec(pathname)?.[1];
+  if ((pathname === '/api/research' && req.method === 'POST') || (researchId && req.method === 'PUT')) {
+    if (!guardLocalWrite(req, res)) return;
+    const resource = store.saveResearch(await readJson(req, BODY_LIMIT_JSON), researchId);
+    if (!resource) sendError(res, 404, '研究资料不存在');
+    else sendJson(res, researchId ? 200 : 201, {resource});
+    return;
+  }
   if(pathname==='/api/library/bootstrap'&&req.method==='GET'){
     const assets=await loadLibraryAssets(PUBLIC_DIR),state=store.libraryState(),managedPaths=new Set((state.autosaves||[]).flatMap(item=>(item.files||[]).map(file=>file.path)));const records=store.exportDump().records.map(r=>({...r,note:r.notes||'',media:(r.media||[]).filter(m=>!managedPaths.has(m.path))}));sendJson(res,200,{data:{schema:'ww-library-v1',...assets,records:[...records,...assets.patternRecords.filter(pattern=>!records.some(record=>record.id===pattern.id))]},state});return;
   }

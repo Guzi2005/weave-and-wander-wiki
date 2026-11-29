@@ -1,0 +1,139 @@
+import {mountRegionMap} from './library/region-map.js';
+import {mountRelationEntry} from './library/relation-entry.js';
+import {INITIAL_TOPICS} from './library/library-management.js';
+import {loadKnowledgeBase, tagHref} from './library/knowledge-base.js';
+
+const dimensions = {ethnic:'民族', region:'地域', category:'服饰类别'};
+const names = {'ethnic-27':'纳西族','ethnic-02':'蒙古族','530000':'云南省','510000':'四川省'};
+const hrefFor = (dimension,value) => '#/atlas/' + dimension + '/' + encodeURIComponent(value);
+
+// The editor can add named categories below its 服装 or 服饰类别 tree.
+export function atlasRecords(bootstrap) {
+  const byId = new Map((bootstrap.state?.trees || []).map(tag=>[tag.id,tag]));
+  function isGarmentCategory(tag) {
+    let parent=byId.get(tag.parentId);
+    while(parent){
+      if(parent.label==='服饰类别' || parent.id==='object-kind-1') return true;
+      parent=byId.get(parent.parentId);
+    }
+    return false;
+  }
+  return bootstrap.data.records.map(record=>{
+    const edit=bootstrap.state?.records?.[record.id];
+    const atlasCategories=(edit?.tagIds || []).map(id=>byId.get(id)).filter(tag=>tag && isGarmentCategory(tag));
+    return {...record,...edit,atlasCategories};
+  });
+}
+
+export function atlasNodes(records, topics = INITIAL_TOPICS, knowledge, resources = []) {
+  const nodes = new Map();
+  const add = (dimension,value,record) => {
+    if (!value) return;
+    const href = hrefFor(dimension,value);
+    const entry = knowledge?.ethnicMap.get(value) || knowledge?.provinceMap.get(value);
+    if (!nodes.has(href)) nodes.set(href,{dimension,value,label:entry?.name || names[value] || value,href,recordIds:[]});
+    const node = nodes.get(href);
+    if (record && !node.recordIds.includes(record.id)) node.recordIds.push(record.id);
+  };
+  add('category','鲁哈巴');
+  for (const resource of resources) {
+    for (const ref of resource.nodeRefs || []) {
+      const match=/^#\/atlas\/(ethnic|region|category)\/([^/?#]+)$/.exec(ref);
+      if(match){
+        try { add(match[1],decodeURIComponent(match[2])); } catch { /* Skip malformed legacy links. */ }
+      }
+    }
+  }
+  for (const record of records.filter(row=>row.record_type==='ensemble')) {
+    const related = (topics || INITIAL_TOPICS).filter(t=>record.topicId ? record.topicId===t.id : t.collections?.includes(record.collection_id));
+    for (const topic of related) {
+      for (const id of topic.ethnicities || []) add('ethnic',id,record);
+      for (const id of topic.regions || []) add('region',id,record);
+      if (topic.id==='topic-ukrainian') add('region','乌克兰',record);
+      if (topic.id==='culture-mosuo') add('ethnic','摩梭人',record);
+    }
+    add('category',record.category,record);
+    for (const tag of record.atlasCategories || []) add('category',tag.label,record);
+    add('region',typeof record.place==='string' ? record.place : record.place?.text,record);
+  }
+  return [...nodes.values()].sort((a,b)=>a.label.localeCompare(b.label,'zh-CN'));
+}
+
+export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isStale,token,loadAssets,ensembleCard,recordCard}) {
+  setNavCurrent('atlas');
+  view.replaceChildren(el('p',{role:'status',text:'正在加载服饰图鉴…'}));
+  const [bootstrap,knowledge,research] = await Promise.all([api('/api/library/bootstrap'),loadKnowledgeBase(),api('/api/research'),loadAssets()]);
+  if (isStale(token)) return;
+  const records = atlasRecords(bootstrap);
+  const topics = [...new Map([...INITIAL_TOPICS,...(bootstrap.state?.topics || [])].map(t=>[t.id,t])).values()];
+  const nodes = atlasNodes(records,topics,knowledge,research.resources);
+  const link = (text,href) => el('a',{text,href});
+  const [, ,dimension,rawValue] = pathPart.split('/');
+  const node = nodes.find(n=>n.dimension===dimension && n.value===decodeURIComponent(rawValue||''));
+  if (dimension && !node) {
+    view.replaceChildren(el('h1',{text:'未找到图鉴条目'}),link('返回服饰图鉴','#/atlas'));
+    return;
+  }
+  const page = el('section',{class:'wa-atlas archive-content'});
+  const q=(params.get('q')||'').trim().toLocaleLowerCase();
+  const chosen = nodes.filter(n=>params.get(n.dimension)===n.value);
+  if (node) {
+    page.append(link('← 服饰图鉴','#/atlas'),el('h1',{class:'page-title',text:node.label}));
+    const entry = knowledge.ethnicMap.get(node.value) || knowledge.provinceMap.get(node.value);
+    const description = entry?.summary || entry?.geography || (node.dimension==='category' ? '归入「'+node.label+'」的套装与研究资料。' : '与「'+node.label+'」相关的服饰专题与套装。');
+    page.append(el('p',{text:description}));
+    if (entry) page.append(link('查看'+dimensions[node.dimension]+'背景与出处',tagHref(node.value)));
+  } else {
+    page.append(el('h1',{class:'page-title',text:'服饰图鉴'}));
+    const form = el('form',{class:'wa-filters','aria-label':'套装筛选'});
+    for (const [key,label] of Object.entries(dimensions)) {
+      const select = el('select',{name:key},[el('option',{value:'',text:'全部'}),...nodes.filter(n=>n.dimension===key).map(n=>el('option',{value:n.value,text:n.label}))]);
+      select.value=params.get(key)||'';
+      form.append(el('label',{},[label,select]));
+    }
+    const search=el('input',{type:'search',name:'q',value:params.get('q')||'',placeholder:'套装、部件或分类'});
+    form.prepend(el('label',{},['搜索',search]));
+    const apply=()=>{
+      const query=new URLSearchParams();
+      for(const [key,value] of new FormData(form)) if(value) query.set(key,value);
+      location.hash='/atlas'+(query.size?'?'+query:'');
+    };
+    form.onchange=apply;
+    form.onsubmit=e=>{e.preventDefault();apply();};
+    page.append(form);
+    const directory=el('details',{class:'wa-index'},[el('summary',{text:'浏览分类条目'})]);
+    for (const [key,title] of Object.entries(dimensions)) directory.append(el('div',{},[el('strong',{text:title}),...nodes.filter(n=>n.dimension===key).map(n=>link(n.label,n.href))]));
+    page.append(directory);
+  }
+  const matches = records.filter(r=>{
+    if(r.record_type!=='ensemble'||!(node?[node]:chosen).every(n=>n.recordIds.includes(r.id)))return false;
+    if(!q)return true;
+    const terms=[r.title,r.id,...records.filter(c=>c.parent_id===r.id).map(c=>c.title),...nodes.filter(n=>n.recordIds.includes(r.id)).map(n=>n.label)];
+    return terms.some(t=>t?.toLocaleLowerCase().includes(q));
+  });
+  page.append(el('h2',{text:'套装 · '+matches.length}));
+  const grid = el('div',{class:'card-grid archive-grid home-ensembles'});
+  for (const record of matches) {
+    const components = records.filter(r=>r.parent_id===record.id && r.record_type==='component');
+    const card = components.length ? ensembleCard({record,components}) : recordCard(record);
+    grid.append(card);
+  }
+  page.append(matches.length?grid:el('p',{text:'目前没有符合条件的套装。'}));
+  if(node) {
+    const related=research.resources.filter(r=>r.nodeRefs?.includes(node.href));
+    if(related.length) page.append(el('h2',{text:'相关研究资料'}),el('ul',{},related.map(r=>el('li',{},[link(r.title,'#/research/item/'+encodeURIComponent(r.id))]))));
+  }
+  const host=el('div',{id:'region-module',class:'wa-map-layout'});
+  view.replaceChildren(host);
+  const mounting=mountRegionMap(host,{knowledge,renderExtraArticle:()=>'',onArticleRendered:(_id,article)=>article.replaceChildren(page)});
+  // Keep the index readable while the map loads, including on a failed map request.
+  host.querySelector('.rm-article').replaceChildren(page);
+  if(node)mountRelationEntry(page,node.href);
+  else page.querySelector('.wa-index').after(link('资料关系图','#/relations'));
+  document.title=(node?.label || '服饰图鉴')+' · W&W Wiki';
+  const map=await mounting;
+  if(isStale(token)){map.destroy();return;}
+  const region=node?.dimension==='region'?node.value:params.get('region');
+  if(region)map.select(region);
+  return ()=>map.destroy();
+}

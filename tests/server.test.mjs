@@ -155,3 +155,47 @@ test('静态页与脚本可访问，附带安全头', async () => {
   const viewer = await fetch(`${base}/viewer.js`);
   assert.equal(viewer.status, 200);
 });
+
+test('研究资料可独立保存、关联套装与索引、重载，并防止旧版本覆盖', async () => {
+  const jsonWrite = (method, body) => ({
+    method, headers:{'Content-Type':'application/json'}, body:JSON.stringify(body),
+  });
+  const create = await fetch(base + '/api/research', jsonWrite('POST', {
+    kind:'exhibitions', title:'测试展', host:'研究馆', startDate:'2026-11-01',
+    ensembleIds:['WW-MOS-001'], nodeRefs:['#/atlas/category/test'],
+  }));
+  assert.equal(create.status, 201);
+  const {resource} = await create.json();
+  const target = base + '/api/research/' + resource.id;
+  assert.equal((await fetch(target, jsonWrite('PUT', {...resource,nodeRefs:['#/atlas/category/%FF']}))).status, 422);
+  const update = {...resource, endDate:'2026-11-28'};
+  assert.equal((await fetch(target, jsonWrite('PUT', update))).status, 200);
+  assert.equal((await fetch(target, jsonWrite('PUT', resource))).status, 422);
+  const {resources} = await (await fetch(base + '/api/research')).json();
+  const saved = resources.find(row => row.id === resource.id);
+  assert.deepEqual(saved, {...update, revision:2});
+  const store = createStore({dataFile:path.join(dir, 'records.json'), seedFile:SEED_FILE});
+  store.load();
+  assert.deepEqual(store.researchResources(), resources);
+  assert.equal((await fetch(base + '/api/research', jsonWrite('POST', {
+    kind:'institutions', institutionType:'普通公共图书馆', title:'测试馆',
+  }))).status, 422);
+});
+
+test('手工关系支持有向关联、重复请求、持久化及无效请求回滚', async () => {
+  const pathName = base + '/api/relations';
+  const edge = {from:'#/asset/WW-MOS-001',to:'#/culture/mosuo',label:'相关资料'};
+  const reverse = {...edge,from:edge.to,to:edge.from};
+  const write = (method,body) => fetch(pathName,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  assert.deepEqual(await (await fetch(pathName)).json(),{relations:[]});
+  assert.deepEqual(await (await write('POST',edge)).json(),{relations:[edge]});
+  assert.deepEqual(await (await write('POST',edge)).json(),{relations:[edge]});
+  assert.deepEqual(await (await write('POST',reverse)).json(),{relations:[edge,reverse]});
+  for(const to of [edge.from,'https://example.com','#/contribute/library','#/atlas/category/%FF'])
+    assert.equal((await write('POST',{...edge,to})).status,422);
+  const store=createStore({dataFile:path.join(dir,'records.json'),seedFile:SEED_FILE});
+  store.load();
+  assert.deepEqual(store.relations(),[edge,reverse]);
+  assert.deepEqual(await (await write('DELETE',reverse)).json(),{relations:[edge]});
+  assert.deepEqual(await (await write('DELETE',edge)).json(),{relations:[]});
+});

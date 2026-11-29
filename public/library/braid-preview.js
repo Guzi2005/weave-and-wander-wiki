@@ -1,0 +1,317 @@
+import {placementControls,mountPlacement} from './braid-position-ui.js';
+import {modelToolbar,mountModelToolbar} from './model-toolbar.js';
+const fallback={
+  braid_count:4,length:.55,taper:.5,puffiness:1,feed_mask:.5,ribbon_tail:0,bundle_tie:0,
+  '圈数':2,
+  '编织股数':3,
+  '辫半宽 / m':.12,
+  '交叉节距 / m':.35,
+  '径向厚度 / m':.06,
+  '单股粗细倍率':1,
+  '交叉相位 / °':0,
+  '纤维纹理强度':.5
+};
+const settings=[
+  {key:'braid_count',label:'辫子数量',styles:['array','scalp'],min:2,max:80,step:1},
+  {key:'length',label:'辫长 / m',styles:['single','double','array','scalp'],min:.12,max:1.7,step:.01},
+  {key:'taper',label:'辫尾收细',min:0,max:1,step:.01},
+  {key:'puffiness',label:'蓬松度',min:0,max:1,step:.01},
+  {key:'feed_mask',label:'贴头加股比例',styles:['scalp','bun'],min:0,max:1,step:.01},
+  {key:'ribbon_tail',label:'丝带留尾 / m',min:0,max:.5,step:.01},
+  {key:'bundle_tie',label:'末端扎拢位置',styles:['single','double','array','scalp'],min:0,max:1,step:.01},
+  {key:'圈数',styles:['crown','bun'],min:1,max:3,step:1,ticks:[1,2,3]},
+  {key:'编织股数',min:2,max:6,step:1,ticks:[2,3,4,5,6]},
+  {key:'辫半宽 / m',label:'发辫粗细 / m',min:.003,max:.22,step:.001},
+  {key:'交叉节距 / m',label:'编织间距 / m',min:.04,max:.8,step:.01},
+  {key:'径向厚度 / m',label:'盘绕厚度 / m',min:.003,max:.19,step:.001},
+  {key:'单股粗细倍率',label:'单股粗细',min:.5,max:1.6,step:.05},
+  {key:'交叉相位 / °',min:-180,max:180,step:5,ticks:[-180,-90,0,90,180]},
+  {key:'纤维纹理强度',min:0,max:1,step:.01}
+];
+const styleNames={crown:'盘辫',single:'单麻花',double:'双麻花',bun:'盘髻',array:'阵列细辫',scalp:'贴头编辫'};
+const weaveNames={classic:'正向交织',reverse:'反向交织',twist:'双股绳辫',fishtail:'鱼骨辫',ponytail:'马尾'};
+const styleTitle=(style,mode)=>mode==='ponytail'?(style==='double'?'双马尾':'单马尾'):styleNames[style]||style;
+const settingByKey=new Map(settings.map(setting=>[setting.key,setting]));
+const safe=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const decimals=step=>(String(step).split('.')[1]||'').length;
+const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
+function format(value,step=0){
+  const number=Number(value);
+  if(!Number.isFinite(number))return '';
+  const digits=decimals(step);
+  return digits?number.toFixed(digits):String(Math.round(number));
+}
+function snap(value,min,step){
+  const number=Number(value);
+  if(!Number.isFinite(number))return min;
+  const precision=Math.max(decimals(min),decimals(step));
+  return Number((min+Math.round((number-min)/step)*step).toFixed(precision));
+}
+function variantValue(variant,key){
+  const value=Number(variant?.parameters?.[key]);
+  return Number.isFinite(value)?value:fallback[key];
+}
+function colorOf(variant,key){
+  const value=variant?.parameters?.[key];
+  return typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value:null;
+}
+function parameterRow(setting,index,value){
+  const id='braid-range-'+index;
+  const shown=format(value,setting.step);
+  const ticks=setting.ticks?`<div class="braid-ticks" aria-hidden="true">${setting.ticks.map(tick=>`<span>${tick}</span>`).join('')}</div>`:'';
+  return `<div class="braid-param">
+    <label for="${id}">${safe(setting.label||setting.key)}</label>
+    <div class="braid-slider"><input id="${id}" data-key="${safe(setting.key)}" type="range" min="${setting.min}" max="${setting.max}" step="${setting.step}" value="${value}">${ticks}</div>
+    <input class="braid-number" id="braid-number-${index}" data-number-for="${id}" aria-label="${safe(setting.key)} 数值" type="number" inputmode="decimal" min="${setting.min}" max="${setting.max}" step="${setting.step}" value="${shown}">
+  </div>`;
+}
+const nodeSections=[
+  ['shape','辫型与尺寸','ruler'],['weave','编织结构','adjustments'],
+  ['ribbon','丝带与辫尾','curly-loop'],['color','发色与纹理','palette']
+];
+function nodeRail(){
+  return `<div class="braid-node-rail" role="group" aria-label="发辫节点参数">${nodeSections.map(([key,label,icon])=>
+    `<button type="button" data-node-section="${key}" aria-label="${label}" title="${label}" aria-controls="braid-section-${key}" aria-expanded="false"><img src="/library/icons/tabler/${icon}.svg" alt=""></button>`
+  ).join('')}</div>`;
+}
+function mountNodeRail(root,signal,draw){
+  const stage=root.querySelector('.braid-stage'),rail=stage.querySelector('.braid-node-rail');
+  function show(key){
+    if((stage.dataset.nodeSection||'')===key)return;
+    if(stage.dataset.nodeSection==='shape'&&key!=='shape'&&stage.querySelector('[data-portrait]').dataset.pickHead==='true')stage.querySelector('[data-pick-root]').click();
+    if(key)stage.dataset.nodeSection=key;else delete stage.dataset.nodeSection;
+    stage.querySelector('.braid-node-panel').hidden=!key;
+    for(const b of rail.children){
+      const active=b.dataset.nodeSection===key;
+      b.setAttribute('aria-expanded',String(active));
+      root.querySelector('#'+b.getAttribute('aria-controls')).hidden=!active;
+    }
+    draw();
+  }
+  rail.addEventListener('click',event=>{
+    const b=event.target.closest('button');
+    if(!b)return;
+    const key=b.getAttribute('aria-expanded')==='true'?'':b.dataset.nodeSection;
+    if(key)stage.dispatchEvent(new CustomEvent('node-panel-opening',{bubbles:true}));
+    show(key);
+  },{signal});
+  stage.addEventListener('keydown',event=>{
+    const key=stage.dataset.nodeSection;
+    if(event.key==='Escape'&&key){show('');rail.querySelector('[data-node-section="'+key+'"]').focus();}
+  },{signal});
+  stage.addEventListener('avatar-panel-opening',()=>show(''),{signal});
+}
+export function braidPage(variants,initial){
+  const index=Math.max(0,variants.findIndex(variant=>variant.id===initial));
+  const variant=variants[index];
+  const hair=colorOf(variant,'发色')||'#29252b';
+  const braid=colorOf(variant,'发辫色')||hair;
+  const style=variant.style||'crown',title=styleTitle(style,variant.parameters.weave_mode);
+  const options=variants.map((v,i)=>`<button type="button" data-variant="${i}" aria-label="${safe(v.label)}" title="${safe(v.label)}" aria-pressed="${i===index}"><img alt="" src="/assets/node-styles/previews/${encodeURIComponent(v.id)}.webp"></button>`).join('');
+  const groupOf=key=>{
+    if(['编织股数','交叉节距 / m','单股粗细倍率','交叉相位 / °','feed_mask'].includes(key))return 'weave';
+    if(['ribbon_tail','bundle_tie'].includes(key))return 'ribbon';
+    return key==='纤维纹理强度'?'color':'shape';
+  };
+  const rows=group=>settings.map((s,i)=>{
+    if(groupOf(s.key)!==group || (s.styles&&!s.styles.includes(style)))return '';
+    return parameterRow(s.key==='braid_count'&&style==='scalp'?{...s,min:1,max:48}:s,i,variantValue(variant,s.key));
+  }).join('');
+  return `<article data-braid class="braid-page">
+  <nav class="rm-breadcrumb" aria-label="当前位置"><a href="#/assets?type=nodes">节点样式</a><span aria-hidden="true"> › </span><a href="#/asset/node-braids">发辫</a><span aria-hidden="true"> › </span><span aria-current="page">${safe(title)}</span></nav>
+  <h1 class="braid-status">${safe(title)}</h1>
+  <div class="braid-layout">
+    <div class="braid-stage">
+      ${modelToolbar()}
+      ${nodeRail()}
+      <div class="braid-node-panel" hidden>
+      <fieldset id="braid-section-shape" hidden><legend>辫型与尺寸</legend>${placementControls()}${rows('shape')}</fieldset>
+      <fieldset id="braid-section-weave" hidden><legend>编织结构</legend><label>编法 <select data-weave>${Object.entries(weaveNames).filter(([key])=>key!=='ponytail'||['single','double'].includes(style)).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label>${rows('weave')}</fieldset>
+      <fieldset id="braid-section-ribbon" hidden><legend>丝带与辫尾</legend><label>替换发股 <select data-ribbon></select></label><label>丝带色 <input type="color" data-ribbon-color></label>${rows('ribbon')}</fieldset>
+      <fieldset id="braid-section-color" hidden><legend>发色与纹理</legend>${rows('color')}<div class="braid-colors"><label>发辫色 <input type="color" data-key="发辫色" value="${safe(braid)}"></label><button type="button" data-link-colors aria-label="联动发辫色与发色" title="联动发辫色与发色" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 8H6a4 4 0 0 0 0 8h3m6-8h3a4 4 0 0 1 0 8h-3"/><path class="braid-link-bridge" d="M8 12h8"/></svg></button><label>发色 <input type="color" data-key="发色" value="${safe(hair)}"></label></div></fieldset>
+      </div>
+      <div class="braid-viewport" data-portrait aria-label="${safe(title)}佩戴三维半身像，可拖动旋转和缩放"><span class="braid-loading" role="status">正在准备三维预览…</span></div>
+    </div>
+    <section class="braid-controls" aria-label="${safe(title)}佩戴参数">
+      <div class="braid-toolbar">
+        <div class="braid-picker"><button type="button" data-step="-1" aria-label="向前浏览预设">‹</button><div data-presets role="group" aria-label="造型预设">${options}</div><button type="button" data-step="1" aria-label="向后浏览预设">›</button></div>
+        <button type="button" class="braid-restore" data-restore disabled title="恢复所选样式的参数与颜色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 10a8 8 0 1 1 2.1 8"/></svg><span>恢复所选</span></button>
+      </div>
+      <p class="braid-status" data-status role="status" aria-live="polite"></p>
+    </section>
+  </div>
+</article>`;
+}
+export async function mountBraid(root,variants,signal){
+  mountNodeRail(root,signal,draw);
+  const controls=[...root.querySelectorAll('[data-key]')];
+  const toggle=root.querySelector('[data-link-colors]'),restore=root.querySelector('[data-restore]');
+  const status=root.querySelector('[data-status]');
+  const braid=root.querySelector('[data-key="发辫色"]'),hair=root.querySelector('[data-key="发色"]');
+  let update,linked=true,lastEdited=braid;
+  const appearance=mountModelToolbar(root,signal,draw,hair,toggle);
+  const strip=root.querySelector('[data-presets]'), buttons=[...strip.children];
+  const weave=root.querySelector('[data-weave]'),slot=root.querySelector('[data-ribbon]'), ribbon=root.querySelector('[data-ribbon-color]');
+  const strands=root.querySelector('[data-key="编织股数"]');
+  let index=buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true');
+  const selected=()=>variants[index];
+  const placement=mountPlacement(root,signal,draw);
+  function syncMode(requested=strands.value){
+    const mode=weave.value,pony=mode==='ponytail',twist=mode==='twist',fish=mode==='fishtail';
+    const min=twist?2:fish?4:3,max=twist?2:6,step=fish?2:1;
+    const num=strands.closest('.braid-param').querySelector('input[type=number]');
+    const value=clamp(snap(requested,min,step),min,max);
+    for(const input of [strands,num]){input.min=min;input.max=max;input.step=step;input.value=value;input.disabled=twist||pony;}
+    strands.closest('.braid-param').querySelector('label').textContent=fish?'两束内的总股数':'编织股数';
+    const ticks=strands.closest('.braid-param').querySelector('.braid-ticks');
+    ticks.replaceChildren();
+    for(let i=min;i<=max;i+=step){
+      const tick=document.createElement('span');
+      tick.textContent=String(i);
+      ticks.append(tick);
+    }
+    ticks.hidden=twist||pony;
+    for(const key of ['交叉节距 / m','单股粗细倍率','交叉相位 / °']){
+      const row=root.querySelector('[data-key="'+key+'"]')?.closest('.braid-param');
+      if(row)for(const field of row.querySelectorAll('input'))field.disabled=pony;
+    }
+    const style=selected().style||'crown',title=styleTitle(style,mode);
+    root.querySelector('.rm-breadcrumb [aria-current="page"]').textContent=title;
+    root.querySelector('h1').textContent=title;
+    slot.disabled=pony;
+    const before=slot.value;
+    slot.replaceChildren(new Option('无','-1'),...Array.from({length:value},(_,i)=>new Option('第 '+(i+1)+' 股',String(i))));
+    slot.value=before!==''&&Number(before)<value?before:'-1';
+  }
+  function normalizedExtras(){
+    const p=selected().parameters;
+    return {weave_mode:p.weave_mode||'classic',ribbon_slot:String(p.ribbon_slot??-1),ribbon_color:p.ribbon_color||'#ad4655'};
+  }
+  const colorFor=(variant,control)=>control===hair
+    ?(colorOf(variant,'发色')||'#29252b')
+    :(colorOf(variant,'发辫色')||colorOf(variant,'发色')||'#29252b');
+  const isDirty=()=>{
+    const variant=selected(),extra=normalizedExtras();
+    if(placement.dirty||weave.value!==extra.weave_mode||slot.value!==extra.ribbon_slot||ribbon.value.toLowerCase()!==extra.ribbon_color.toLowerCase())return true;
+    for(const control of controls){
+      if(control===braid||control===hair){
+        const expected=colorFor(variant,control===braid&&linked?hair:control);
+        if(String(control.value).toLowerCase()!==expected.toLowerCase())return true;
+        continue;
+      }
+      const setting=settingByKey.get(control.dataset.key);
+      const current=Number(control.value),initial=variantValue(variant,control.dataset.key);
+      if(!Number.isFinite(current)||Math.abs(current-initial)>Math.max(1e-9,(setting?.step||.001)/2))return true;
+    }
+    return false;
+  };
+  function draw(){
+    const params={...selected().parameters,...placement.parameters(),node_section:root.querySelector('.braid-stage').dataset.nodeSection||'',appearance:appearance(),style:selected().style||'crown',weave_mode:weave.value,ribbon_slot:Number(slot.value),ribbon_color:ribbon.value};
+    ribbon.disabled=slot.disabled||slot.value==='-1';
+    if(slot.disabled)params.ribbon_slot=-1;
+    const tail=root.querySelector('[data-key=ribbon_tail]').closest('.braid-param');
+    tail.hidden=ribbon.disabled;
+    for(const control of controls){
+      params[control.dataset.key]=control.value;
+      const field=control.closest('.braid-param')?.querySelector('[data-number-for]');
+      if(field&&document.activeElement!==field)field.value=format(control.value,settingByKey.get(control.dataset.key)?.step);
+    }
+    appearance.syncColors?.(colorFor(selected(),hair));
+    restore.disabled=!isDirty();
+    update?.(params);
+    return params;
+  }
+  function apply(resetHair=false){
+    const variant=selected();
+    for(const control of controls){
+      if(control===hair){if(linked||resetHair)control.value=colorFor(variant,hair);}
+      else if(control===braid)control.value=colorFor(variant,linked?hair:braid);
+      else control.value=String(variantValue(variant,control.dataset.key));
+    }
+    const extra=normalizedExtras();weave.value=extra.weave_mode;syncMode(variantValue(variant,'编织股数'));slot.value=extra.ribbon_slot;ribbon.value=extra.ribbon_color;
+    placement.reset(variant.style||'crown',weave.value,variant.parameters);
+    lastEdited=braid;
+    draw();
+  }
+  const announce=message=>{if(status)status.textContent=message;};
+  toggle.addEventListener('click',()=>{
+    linked=!linked;
+    toggle.setAttribute('aria-pressed',String(linked));
+    if(linked){
+      const source=lastEdited||braid,target=source===braid?hair:braid;
+      target.value=source.value;
+    }
+    draw();
+    announce(linked?'发辫色与发色已联动':'颜色联动已关闭');
+  },{signal});
+  for(const field of root.querySelectorAll('[data-number-for]')){
+    const slider=root.querySelector('#'+field.dataset.numberFor);
+    const commit=()=>{
+      const step=Number(slider.step),min=Number(slider.min),max=Number(slider.max);
+      const raw=Number(field.value);
+      if(field.value===''||!Number.isFinite(raw)){
+        field.value=format(slider.value,step);
+        draw();
+        return;
+      }
+      const next=format(clamp(snap(raw,min,step),min,max),step);
+      slider.value=next;if(slider===strands)syncMode();
+      field.value=next;
+      draw();
+    };
+    field.addEventListener('input',()=>{
+      if(field.value!==''&&field.validity.valid){
+        slider.value=field.value;if(slider===strands)syncMode();
+        draw();
+      }
+    },{signal});
+    field.addEventListener('change',commit,{signal});
+    field.addEventListener('blur',commit,{signal});
+  }
+  const behavior=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth';
+  buttons.forEach((button,i)=>button.addEventListener('click',()=>{
+    index=i;buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+    button.scrollIntoView({block:'nearest',inline:'nearest',behavior:behavior()});
+    apply();announce(`已应用「${selected().label}」`);
+  },{signal}));
+  const arrows=[...root.querySelectorAll('[data-step]')];
+  function updateArrows(){
+    arrows[0].disabled=strip.scrollLeft<=1;
+    arrows[1].disabled=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-1;
+  }
+  for(const button of arrows)button.addEventListener('click',()=>strip.scrollBy({left:Number(button.dataset.step)*strip.clientWidth*.8,behavior:behavior()}),{signal});
+  strip.addEventListener('scroll',updateArrows,{signal,passive:true});
+  const resize=new ResizeObserver(updateArrows);
+  resize.observe(strip);
+  signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
+  updateArrows();
+  strip.addEventListener('wheel',event=>{
+    if(event.ctrlKey||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
+    const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?strip.clientWidth:1);
+    if((delta>0&&strip.scrollLeft+strip.clientWidth<strip.scrollWidth-1)||(delta<0&&strip.scrollLeft>0)){
+      event.preventDefault();strip.scrollLeft+=delta;
+    }
+  },{signal,passive:false});
+  weave.addEventListener('change',()=>{syncMode();if(!placement.dirty)placement.reset(selected().style||'crown',weave.value);draw();},{signal});
+  slot.addEventListener('change',draw,{signal});ribbon.addEventListener('input',draw,{signal});
+  restore.addEventListener('click',()=>{apply(true);announce(`已恢复「${selected().label}」`);},{signal});
+  for(const input of controls)input.addEventListener('input',()=>{
+    if(input===strands)syncMode();
+    if(input===braid||input===hair){
+      lastEdited=input;
+      if(linked)(input===braid?hair:braid).value=input.value;
+    }
+    draw();
+  },{signal});
+  apply();
+  const container=root.querySelector('[data-portrait]');
+  try {
+    const {mountBraidRenderer}=await import('./braid-renderer.js');
+    if(!signal.aborted)update=mountBraidRenderer(container,draw(),signal);
+  } catch(error){
+    if(!signal.aborted){
+      container.replaceChildren();
+      container.textContent='三维预览加载失败：'+error.message;
+    }
+  }
+}

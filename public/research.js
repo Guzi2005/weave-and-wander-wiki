@@ -1,0 +1,169 @@
+import {renderBookshelf} from './library/asset-preview.js';
+import {mountRelationEntry} from './library/relation-entry.js';
+import {atlasNodes,atlasRecords} from './atlas.js';
+import {INITIAL_TOPICS} from './library/library-management.js';
+import {loadKnowledgeBase} from './library/knowledge-base.js';
+import {topicRoute} from './library/library-store.js';
+
+const directories={books:'图鉴画册',institutions:'人文机构',exhibitions:'展览',websites:'站点'};
+const editableKinds=['institutions','exhibitions','websites'];
+const home='#/research';
+const itemHref=id=>home+'/item/'+encodeURIComponent(id);
+const assetHref=id=>'#/asset/'+encodeURIComponent(id);
+const institutionCategories=[
+  {slug:'museums',label:'博物馆'},
+  {slug:'specialist-libraries',label:'专题图书馆'},
+  {slug:'reconstruction-studios',label:'复原工作室'}
+];
+const categoryOf=r=>r.institutionType||'博物馆';
+const categoryHref=category=>home+'/institutions/'+category.slug;
+const institutionPolicy='以博物馆为主，图书馆限服饰、纺织或相关研究领域的专题图书馆。';
+
+const humanitiesResources=[
+  {id:'cnarts',title:'中国艺术研究院',kind:'humanities',summary:'艺术研究、艺术教育与非物质文化遗产保护机构。',url:'https://www.zgysyjy.org.cn/index.html',cover:'/assets/institution-cnarts.png'},
+  {id:'cnarts-library',title:'中国艺术研究院艺术与文献馆',kind:'humanities',summary:'中国艺术研究院图书馆与艺术文献服务机构。',url:'https://lib.zgysyjy.org.cn/',cover:'/assets/institution-cnarts-library.png'},
+  {id:'china-ich-museum',title:'中国工艺美术馆、中国非物质文化遗产馆',kind:'humanities',summary:'展示中国工艺美术与非物质文化遗产的国家级场馆。',url:'https://www.gmfyg.org.cn/',cover:'/assets/institution-cnmuseum.png'},
+];
+const folkloreSite={id:'china-folklore',title:'中国民俗学网',kind:'websites',summary:'中国民俗学会主办的民俗学研究与信息平台。',url:'https://www.chinafolklore.org/',cover:'/assets/china-folklore-logo.gif'};
+
+export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,isStale,token,readOnly}){
+  setNavCurrent('research');
+  const [catalog,bootstrap,knowledge]=await Promise.all([api('/api/research'),api('/api/library/bootstrap'),loadKnowledgeBase()]);
+  if(isStale(token))return;
+  const resources=[...catalog.resources,folkloreSite],records=atlasRecords(bootstrap);
+  const topics=[...new Map([...INITIAL_TOPICS,...(bootstrap.state?.topics||[])].map(t=>[t.id,t])).values()];
+  const nodes=atlasNodes(records,topics,knowledge,resources),ensembles=records.filter(r=>r.record_type==='ensemble');
+  const books=records.filter(r=>r.category==='书目').map(r=>({id:r.id,title:r.title,kind:'books',summary:[r.source?.author,r.source?.year].filter(Boolean).join(' · '),cover:r.media?.[0]?.path,url:r.source?.url}));
+  const [, ,section,rawId]=pathPart.split('/');
+  const id=rawId&&decodeURIComponent(rawId),entry=resources.find(r=>r.id===id);
+  const category=institutionCategories.find(row=>row.slug===id);
+  const page=el('article',{class:'research-page'});
+  const link=(href,text,cls='')=>el('a',{href,text,class:cls});
+  const nav=(links,label)=>el('nav',{class:'research-links','aria-label':label},links);
+  const heading=title=>{page.append(el('h1',{text:title}));document.title=title+' · W&W Wiki';};
+  const crumb=()=>page.append(link(home,'← 研究资料','research-back'));
+  function card(r){
+    const cover=el('div',{class:'research-cover'});
+    cover.dataset.fallback=directories[r.kind];
+    if(r.cover){
+      const img=el('img',{src:r.cover,alt:'',loading:'lazy'});
+      img.onerror=()=>img.remove();cover.append(img);
+    }
+    if(r.url)try{cover.append(el('small',{text:new URL(r.url).hostname}));}catch{}
+    if(r.kind==='humanities'||r.kind==='websites'){
+      const external=r.kind==='humanities'||r.id===folkloreSite.id;
+      const type=r.kind==='humanities'?'humanities':'website';
+      const museum=r.id==='china-ich-museum'?' research-card-humanities-museum':'';
+      return el('a',{class:'research-card research-card-'+type+museum,href:external?r.url:itemHref(r.id),...(external?{target:'_blank',rel:'noopener noreferrer'}:{})},[cover,el('div',{class:'research-caption'},[el('h3',{text:r.title})])]);
+    }
+    return el('a',{class:'research-card',href:r.kind==='books'?assetHref(r.id):itemHref(r.id)},[cover,el('div',{class:'research-caption'},[
+      el('small',{text:r.institutionType||directories[r.kind]}),el('h3',{text:r.title}),r.summary?el('p',{text:r.summary}):null])]);
+  }
+  function grid(rows){return el('div',{class:'research-grid'},rows.map(card));}
+  const editLink=r=>link(home+'/edit/'+encodeURIComponent(r.id),'编辑条目');
+  if(section==='edit'&&!readOnly&&(!id||entry)){
+    crumb();heading(entry?'编辑研究资料':'添加研究资料');
+    const focus=params.get('focus');
+    const suite=ensembles.find(row=>assetHref(row.id)===focus);
+    editor(entry||{institutionType:institutionCategories.find(row=>row.slug===params.get('category'))?.label,ensembleIds:suite?[suite.id]:[],nodeRefs:nodes.some(n=>n.href===focus)?[focus]:[],kind:editableKinds.includes(params.get('kind'))?params.get('kind'):'institutions'});
+  }else if(section==='item'&&entry){
+    crumb();heading(entry.title);
+    const parent=entry.kind==='institutions'&&institutionCategories.find(row=>row.label===categoryOf(entry));
+    page.append(nav([link(parent?categoryHref(parent):home+'/'+entry.kind,parent?.label||directories[entry.kind]),!readOnly?editLink(entry):null,link('#/contribute','参与共创')],'条目导航'));
+    if(entry.cover){const img=el('img',{class:'research-detail-cover',src:entry.cover,alt:entry.title});img.onerror=()=>img.remove();page.append(img);}
+    if(entry.summary)page.append(el('p',{class:'research-summary',text:entry.summary}));
+    const dates=[entry.startDate&&('开始 '+entry.startDate),entry.endDate&&('结束 '+entry.endDate)].filter(Boolean).join(' · ');
+    const info=[['机构类型',entry.institutionType],['所在地',entry.place],['主办机构',entry.host],['展期',dates]].filter(([,v])=>v);
+    if(info.length)page.append(el('dl',{class:'research-info'},info.flatMap(([k,v])=>[el('dt',{text:k}),el('dd',{text:v})])));
+    if(entry.url)page.append(el('a',{href:entry.url,target:'_blank',rel:'noopener noreferrer',text:'访问原始网站 ↗'}));
+    const related=[...(entry.ensembleIds||[]).map(i=>link(assetHref(i),ensembles.find(r=>r.id===i)?.title||i)),...(entry.nodeRefs||[]).map(h=>link(h,nodes.find(n=>n.href===h)?.label||h))];
+    if(related.length)page.append(el('h2',{text:'关联服饰图鉴'}),nav(related,'关联服饰图鉴'));
+  }else if(section==='institutions'){
+    const parentHref=home+'/institutions';
+    const crumbs=el('nav',{class:'rm-breadcrumb','aria-label':'当前位置'},[link(home,'研究资料'),' / ',
+      id?link(parentHref,directories.institutions):el('span',{'aria-current':'page',text:directories.institutions})]);
+    page.append(crumbs);
+    if(!id){
+      heading(directories.institutions);
+      page.append(el('div',{class:'research-grid research-grid-humanities'},humanitiesResources.map(card)));
+      const institutions=resources.filter(row=>row.kind==='institutions');
+      page.append(el('div',{class:'institution-categories'},institutionCategories.map(row=>
+        el('a',{href:categoryHref(row)},[el('h2',{text:row.label}),el('span',{text:(institutions.filter(r=>categoryOf(r)===row.label).length+(row.slug==='reconstruction-studios'?0:1))+' 条'})]))));
+    }else if(category){
+      crumbs.append(' / ',el('span',{'aria-current':'page',text:category.label}));
+      heading(category.label);
+      const preset=category.slug==='museums'?humanitiesResources[2]:category.slug==='specialist-libraries'?humanitiesResources[1]:null;
+      const rows=[...(preset?[preset]:[]),...resources.filter(row=>row.kind==='institutions'&&categoryOf(row)===category.label)];
+      if(!readOnly)page.append(link(home+'/edit?kind=institutions&category='+category.slug,'＋ 添加'+category.label,'research-add'));
+      page.append(rows.length?grid(rows):el('p',{text:'暂未收录条目。'}));
+    }else heading('分类不存在');
+  }else if(!section||Object.hasOwn(directories,section)){
+    if(section)crumb();
+    heading(directories[section]||'研究资料');
+
+    if(!readOnly&&section!=='books')page.append(link(home+'/edit'+(section?'?kind='+section:''),'＋ 添加研究资料','research-add'));
+    const rows=section?resources.filter(r=>r.kind===section):resources;
+    if((!section||section==='books')&&books.length){
+      const shelf=el('section',{class:'ap-section ap-book-section'},[el('header',{},[el('h2',{text:'图鉴画册'})])]);
+      shelf.insertAdjacentHTML('beforeend',renderBookshelf(books));
+      page.append(shelf);
+    }
+    if(rows.length)page.append(section==='websites'?el('div',{class:'research-grid research-grid-websites'},rows.map(card)):grid(rows));
+    else if((section && section!=='books') || !books.length)page.append(el('p',{text:'暂未收录条目。'}));
+    if(!section){
+      page.append(nav([link(home+'/institutions','人文机构'),link(home+'/techniques','技艺与目录')],'研究目录'));
+      page.append(link('#/relations','资料关系图'));
+      const reserved=['topic-unassigned','topic-institutions','topic-exhibitions','topic-websites','topic-bibliography'];
+      page.append(el('h2',{text:'文化与纹样专题'}),nav(topics.filter(t=>!reserved.includes(t.id)).map(t=>link(topicRoute(t.id),t.name)),'文化与纹样专题'),link('#/assets','浏览全部素材 →'));
+    }
+  }else{crumb();heading(section==='edit'&&readOnly?'请在本地编辑研究资料':'条目不存在');}
+  view.replaceChildren(page);
+  if(section==='item'&&entry)mountRelationEntry(page,itemHref(entry.id));
+
+  function editor(r){
+    const form=el('form',{class:'research-form'}),inputs={};
+    function control(name,label,type='text',options=[]){
+      const input=type==='select'?el('select',{},options.map(([v,l])=>el('option',{value:v,text:l}))):type==='textarea'?el('textarea',{rows:4}):el('input',{type});
+      input.name=name;input.value=r[name]||(type==='select'?options[0][0]:'');
+      inputs[name]=input;
+      const field=el('label',{},[el('span',{text:label}),input]);form.append(field);return field;
+    }
+    control('kind','资料类别','select',editableKinds.map(k=>[k,directories[k]]));
+    control('title','名称');inputs.title.required=true;
+    control('summary','简介','textarea');control('url','外部网址','url');control('cover','封面图片路径');
+    const upload=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp'});
+    form.append(el('label',{},['上传封面',upload]));
+    const institution=control('institutionType','机构类型','select',institutionCategories.map(row=>[row.label,row.label]));
+    const policy=el('small',{text:institutionPolicy});institution.append(policy);
+    const place=control('place','所在地'),host=control('host','主办机构'),start=control('startDate','开始日期','date'),end=control('endDate','结束日期','date');
+    function update(){const kind=inputs.kind.value;institution.hidden=place.hidden=kind!=='institutions';host.hidden=start.hidden=end.hidden=kind!=='exhibitions';}
+    inputs.kind.onchange=update;update();
+    function choices(title,name,options){
+      const field=el('fieldset',{},[el('legend',{text:title})]);
+      for(const [value,label] of options){const input=el('input',{type:'checkbox',name,value,checked:(r[name]||[]).includes(value)});field.append(el('label',{},[input,label]));}
+      for(const value of r[name]||[])if(!options.some(([v])=>v===value))field.append(el('label',{},[el('input',{type:'checkbox',name,value,checked:true}),value]));
+      form.append(field);
+    }
+    choices('关联套装','ensembleIds',ensembles.map(s=>[s.id,s.title]));
+    choices('关联图鉴条目','nodeRefs',nodes.map(n=>[n.href,n.label]));
+    const save=el('button',{type:'submit',class:'btn',text:'保存条目'}),status=el('p',{role:'status'});
+    form.append(save,status);page.append(form);
+    form.onsubmit=async event=>{
+      event.preventDefault();save.disabled=true;
+      const values=Object.fromEntries(Object.entries(inputs).map(([k,input])=>[k,input.closest('label').hidden?'':input.value.trim()]));
+      const data=new FormData(form);for(const field of ['ensembleIds','nodeRefs'])values[field]=data.getAll(field);
+      if(r.id)values.revision=r.revision;
+      try{
+        const file=upload.files[0];
+        if(file){
+          if(file.size>8*1024*1024)throw new Error('封面图片超过 8 MB');
+          const url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file);});
+          const media=await api('/api/media',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data_base64:url.split(',')[1],mime:file.type})});
+          values.cover=inputs.cover.value=media.path;upload.value='';
+        }
+        const result=await api('/api/research'+(r.id?'/'+encodeURIComponent(r.id):''),{method:r.id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)});
+        if(!isStale(token))location.hash=itemHref(result.resource.id);
+      }catch(error){status.textContent=error.message;save.disabled=false;}
+    };
+  }
+}

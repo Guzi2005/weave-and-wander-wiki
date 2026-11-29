@@ -26,6 +26,9 @@ export function mountViewer(container, options={}) {
   {const modeInit=c('motion-mode');if(modeInit?.value)state.mode=modeInit.value;
   for(const[id,key]of[['pace','pace'],['spin-speed','spinSpeed'],['spin-variation','spinVariation']]){const input=c(id);if(input)state[key]=Number(input.value);}
   const pauseInit=c('pause-motion');if(pauseInit)state.paused=pauseInit.textContent==='继续动作';}
+  let needsRender=true,portraitTransition=null;
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  let cropHeight=options.portraitHeight,cropWidth=options.portraitMinWidth||0;
   let disposed=false, frame=0, elapsed=0, model, mixer, currentAction, request=0;
   let beadPhysics=null;
   const scene=new T.Scene();
@@ -40,23 +43,52 @@ export function mountViewer(container, options={}) {
   container.replaceChildren(renderer.domElement);
   container.dataset.renderStyle='flat';
   const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.minDistance=.4;orbit.maxDistance=12;orbit.minZoom=.35;orbit.maxZoom=8;
+  orbit.addEventListener('change',()=>{needsRender=true;});
   const pivot=new T.Group();scene.add(pivot);
   // OrbitControls owns elevation, pan and pinch. Horizontal dragging turns
   // the physical frame, so a stationary camera still sees cloth lag behind.
   orbit.minAzimuthAngle = orbit.maxAzimuthAngle = 0;
   const pointers = new Map();
   const canvas = renderer.domElement;
-  on(canvas,'pointerdown', e => { if (e.button === 0) pointers.set(e.pointerId,e.clientX); });
+  const takeCamera=()=>{portraitTransition=null;};
+  on(canvas,'wheel',takeCamera);
+  on(canvas,'pointerdown', e => {takeCamera();if (e.button === 0) pointers.set(e.pointerId,e.clientX);});
   on(canvas,'pointermove', e => {
     if (!pointers.has(e.pointerId)) return;
     const dx = e.clientX - pointers.get(e.pointerId);
     pointers.set(e.pointerId,e.clientX);
-    if (pointers.size === 1 && !e.ctrlKey && !e.shiftKey && !e.metaKey)
+    if (pointers.size === 1 && !e.ctrlKey && !e.shiftKey && !e.metaKey){
       pivot.rotation.y += dx * Math.PI * 2 / Math.max(240,canvas.clientWidth);
+      needsRender=true;
+    }
   });
   for (const event of ['pointerup','pointercancel','lostpointercapture'])
     on(canvas,event,e => pointers.delete(e.pointerId));
-  let lastYaw=0, clothLag=0, lagSpeed=0, hems=[];
+  if(options.pickSurface){
+    const ray=new T.Raycaster(),ndc=new T.Vector2();
+    let gesture=null;
+    on(canvas,'pointerdown',e=>{
+      if(!e.isPrimary || e.button!==0 || !options.pickSurface.armed()){gesture=null;return;}
+      gesture={id:e.pointerId,x:e.clientX,y:e.clientY};
+    });
+    on(canvas,'pointermove',e=>{
+      if(gesture?.id===e.pointerId && Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>5)gesture=null;
+    });
+    on(canvas,'pointercancel',()=>{gesture=null;});
+    on(canvas,'pointerup',e=>{
+      const tap=gesture;gesture=null;
+      if(!tap || tap.id!==e.pointerId || !model || !options.pickSurface.armed() ||
+        Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>5)return;
+      const rect=canvas.getBoundingClientRect();
+      ndc.set((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);
+      scene.updateMatrixWorld(true);camera.updateMatrixWorld();
+      ray.setFromCamera(ndc,camera);
+      const objects=options.pickSurface.targets.map(name=>model.getObjectByName(name)).filter(node=>node?.visible);
+      const hit=ray.intersectObjects(objects,false)[0];
+      if(hit)options.pickSurface.accept(model,hit.point);
+    });
+  }
+  let callbackYaw=0,lastYaw=0, clothLag=0, lagSpeed=0, hems=[];
   function resetCloth() { lastYaw=pivot.rotation.y; clothLag=0; lagSpeed=0; }
   function simulateCloth(dt) {
     const turn = Math.atan2(Math.sin(pivot.rotation.y-lastYaw),Math.cos(pivot.rotation.y-lastYaw));
@@ -150,7 +182,9 @@ export function mountViewer(container, options={}) {
   }
   let modelSize=new T.Vector3(1,2.8,1);
   function fitHome(){
-    const height=1.15*Math.max(modelSize.y,.5,modelSize.x/aspect,modelSize.z/aspect);
+    const height=cropHeight
+      ?Math.max(cropHeight,cropWidth/aspect)
+      :1.15*Math.max(modelSize.y,.5,modelSize.x/aspect,modelSize.z/aspect);
     camera.left=-height*aspect/2;
     camera.right=height*aspect/2;
     camera.top=height/2;
@@ -159,7 +193,7 @@ export function mountViewer(container, options={}) {
     homeCamera=homeTarget.clone().add(new T.Vector3(0,.15,Math.max(3,height)));
   }
   let homeTarget=new T.Vector3(0,1.4,0),homeCamera=new T.Vector3(0,1.7,6);
-  function setAngle(degrees){pivot.rotation.y=degrees*Math.PI/180;container.dataset.angle=pivot.rotation.y.toFixed(4);beadPhysics?.reset();}
+  function setAngle(degrees){pivot.rotation.y=degrees*Math.PI/180;callbackYaw=pivot.rotation.y;container.dataset.angle=pivot.rotation.y.toFixed(4);beadPhysics?.reset();}
   function resetView(){setAngle(0);resetCloth();elapsed=0;camera.zoom=1;camera.updateProjectionMatrix();camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();}
   async function load(url){
     const serial=++request;state.modelReady=false;container.dataset.modelReady='false';container.dataset.animationTime='0.000';sync();
@@ -172,13 +206,14 @@ export function mountViewer(container, options={}) {
       if(model){clearStyle();beadPhysics?.dispose();beadPhysics=null;mixer?.stopAllAction();mixer?.uncacheRoot(model);pivot.remove(model);release(model);}
       model=gltf.scene;
       applyFlatMaterials();
+      options.prepareModel?.(model);
       pivot.add(model);mixer=new T.AnimationMixer(model);currentAction=null;
       hems=['HemL','HemR','HemFront','HemBack'].map(name=>model.getObjectByName(name))
         .filter(Boolean).map(bone=>({bone,rest:bone.position.clone(),delta:new T.Vector3()}));
-      beadPhysics=createBeadPhysics(model,scene);
-      beadPhysics.setFurnitureRoot?.(benchRoot);
+      beadPhysics=options.staticPose ? null : createBeadPhysics(model,scene);
+      beadPhysics?.setFurnitureRoot?.(benchRoot);
       updatePhysicsParameters();
-      container.dataset.beadPhysics=String(beadPhysics.active);
+      container.dataset.beadPhysics=String(!!beadPhysics?.active);
       for(const key of Object.keys(actions))delete actions[key];
       for(const clip of gltf.animations){const key=['walk','idle','sewing','handwork','sit','lie'].find(name=>clip.name.endsWith(name));if(key){actions[key]=mixer.clipAction(clip);if(['sit','lie'].includes(key)){actions[key].setLoop(T.LoopOnce,1);actions[key].clampWhenFinished=true;}}}
       const select=c('motion-mode');
@@ -192,9 +227,10 @@ export function mountViewer(container, options={}) {
       }
       if(!options.allowStatic&&(!actions.idle||!actions.walk))throw Error('模型缺少 idle / walk 动画');
       const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
-      modelSize.copy(size);homeTarget=bounds.getCenter(new T.Vector3());fitHome();
+      modelSize.copy(size);homeTarget=options.target?.clone() || bounds.getCenter(new T.Vector3());fitHome();
       state.modelReady=true;container.dataset.modelReady='true';container.dataset.modelUrl=url;container.dataset.clips=gltf.animations.map(c=>c.name).join(',');
       resetView();sync();
+      if(options.staticPose){mixer.update(0);state.paused=true;setAngle(options.initialYaw || 0);needsRender=true;sync();}
     }catch(e){if(disposed||serial!==request)return;container.dataset.modelReady='false';if(c('motion-status'))c('motion-status').textContent='模型加载失败：'+e.message;options.onError?.(e);}
   }
   on(c('motion-mode'),'change',e=>{state.mode=e.target.value;beadPhysics?.reset();sync();});
@@ -211,7 +247,17 @@ export function mountViewer(container, options={}) {
   // The viewer itself also has data-angle. Only buttons are angle presets;
   // otherwise clicks that bubble from the canvas unexpectedly rotate the model.
   root.querySelectorAll('button[data-angle]').forEach(b=>on(b,'click',()=>setAngle(Number(b.dataset.angle))));
-  const resize=new ResizeObserver(()=>{const w=container.clientWidth,h=container.clientHeight;renderer.setSize(w,h,false);aspect=Math.max(w,1)/Math.max(h,1);fitHome();camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();});resize.observe(container);
+  const resize=new ResizeObserver(()=>{
+    needsRender=true;
+    const w=container.clientWidth,h=container.clientHeight;
+    renderer.setSize(w,h,false);
+    aspect=Math.max(w,1)/Math.max(h,1);
+    fitHome();
+    if(!options.staticPose){
+      camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();
+    }
+  });
+  resize.observe(container);
   function advanceMotion(delta){
     if(!state.modelReady)return;
     elapsed+=delta;mixer.update(delta);
@@ -225,14 +271,72 @@ export function mountViewer(container, options={}) {
     if(disposed)return;frame=requestAnimationFrame(animate);const delta=Math.min((now-previous)/1000,.08);previous=now;
     for(const hem of hems) { hem.bone.position.sub(hem.delta); hem.delta.set(0,0,0); }
     if(!state.paused)advanceMotion(delta);
+    if(portraitTransition)advancePortrait(now);
     simulateCloth(delta);
+    if(options.onFrame && state.modelReady){
+      const turn=pivot.rotation.y-callbackYaw;
+      callbackYaw=pivot.rotation.y;
+      if(options.onFrame(delta,callbackYaw,Math.atan2(Math.sin(turn),Math.cos(turn))))needsRender=true;
+    }
     beadPhysics?.update(delta);
     if(currentAction&&c('motion-progress'))c('motion-progress').value=String(currentAction.time/currentAction.getClip().duration);
-    orbit.update();renderer.render(scene,camera);
+    orbit.update();
+    if(options.staticPose && !needsRender)return;
+    needsRender=false;
+    container.dataset.angle=pivot.rotation.y.toFixed(4);
+    renderer.render(scene,camera);
     container.dataset.triangles=String(renderer.info.render.triangles);
     container.dataset.drawCalls=String(renderer.info.render.calls);
   }
   frame=requestAnimationFrame(animate);load(options.modelUrl||'/assets/models/mosuo_ensemble.glb');
-  return{state,load,cleanup(){if(disposed)return;disposed=true;request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
+  function portraitPose(){
+    return {camera:camera.position.clone(),target:orbit.target.clone(),zoom:camera.zoom,yaw:pivot.rotation.y,
+      height:cropHeight,minWidth:cropWidth,home:homeTarget.clone()};
+  }
+  function mixPortrait(from,to,t){
+    cropHeight=T.MathUtils.lerp(from.height,to.height,t);
+    cropWidth=T.MathUtils.lerp(from.minWidth,to.minWidth,t);
+    homeTarget.lerpVectors(from.home,to.home,t);
+    camera.position.lerpVectors(from.camera,to.camera,t);
+    orbit.target.lerpVectors(from.target,to.target,t);
+    camera.zoom=Math.exp(T.MathUtils.lerp(Math.log(from.zoom),Math.log(to.zoom),t));
+    const turn=to.yaw-from.yaw;
+    pivot.rotation.y=t===1?to.yaw:from.yaw+Math.atan2(Math.sin(turn),Math.cos(turn))*t;
+    callbackYaw=pivot.rotation.y;
+    fitHome();needsRender=true;
+  }
+  function advancePortrait(now){
+    const {from,to,start}=portraitTransition;
+    const t=reducedMotion.matches?1:T.MathUtils.clamp((now-start)/360,0,1);
+    mixPortrait(from,to,t*t*(3-2*t));
+    if(t===1)portraitTransition=null;
+  }
+  function transitionTo(to){
+    const now=performance.now();
+    if(portraitTransition)advancePortrait(now);
+    portraitTransition={from:portraitPose(),to,start:now};
+    if(reducedMotion.matches||!state.modelReady){
+      mixPortrait(portraitTransition.from,to,1);portraitTransition=null;orbit.update();
+    }
+  }
+  function setPortraitFrame(height,target,yaw,{minWidth=0,center=false}={}){
+    if(!options.staticPose)return;
+    const pose=portraitPose(),shift=target.clone().sub(homeTarget);
+    options.portraitHeight=height;options.portraitMinWidth=minWidth;options.target=target.clone();
+    pose.height=height;pose.minWidth=minWidth;pose.home.copy(target);
+    if(center){
+      pose.zoom=1;pose.target.copy(target);
+      pose.camera.copy(target).add(new T.Vector3(0,.15,Math.max(3,height,minWidth/aspect)));
+    }else{
+      pose.target.add(shift);pose.camera.add(shift);
+    }
+    if(yaw!==undefined)pose.yaw=T.MathUtils.degToRad(yaw);
+    transitionTo(pose);
+  }
+  function restorePortraitPose(pose){
+    options.portraitHeight=pose.height;options.portraitMinWidth=pose.minWidth;options.target=pose.home.clone();
+    transitionTo(pose);
+  }
+  return{state,load,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;},cleanup(){if(disposed)return;disposed=true;request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
 }
 export function cleanup(handle){handle?.cleanup();}

@@ -1,0 +1,6 @@
+{
+  "source": "papercut-editor",
+  "revision": "0e8dc4d81bcaf19242ac36cb450562290e4af550",
+  "build": "tools/package-workshop-editor.mjs",
+  "integration": "Static standalone build; local project connector replaced by shared browser shelf; avatar and manifest paths scoped to application."
+}

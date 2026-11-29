@@ -1,0 +1,292 @@
+import {yanchuan} from './yanchuan.js';
+import {mountPhotoGallery} from './photo-gallery.js';
+import {loadHeritageCatalog} from './catalog-loader.js';
+import {relationHref} from '../relation-entry.js';
+
+const root = '#/research/techniques';
+const unescoHref = root + '/catalog/unesco';
+const unescoTitle = '联合国教科文组织非物质文化遗产名录';
+const pageSize = 24;
+const englishLists = {
+  RL:'Representative List of the Intangible Cultural Heritage of Humanity',
+  USL:'List of Intangible Cultural Heritage in Need of Urgent Safeguarding',
+  BSP:'Register of Good Safeguarding Practices',
+  GSP:'Register of Good Safeguarding Practices'
+};
+const listNames = {
+  RL:'人类非物质文化遗产代表作名录',
+  USL:'急需保护的非物质文化遗产名录',
+  GSP:'优秀保护实践名册',
+  BSP:'优秀保护实践名册',
+  'Representative List of the Intangible Cultural Heritage of Humanity':'人类非物质文化遗产代表作名录',
+  'List of Intangible Cultural Heritage in Need of Urgent Safeguarding':'急需保护的非物质文化遗产名录',
+  'Register of Good Safeguarding Practices':'优秀保护实践名册'
+};
+const conceptGroups = {
+  domain:'非遗领域',
+  main:'非遗词表',
+  unesco:'UNESCO 叙词表',
+  nature:'自然相关概念',
+  sdg:'可持续发展目标',
+  threat:'生存威胁',
+  biome:'生物群系'
+};
+const conceptRole = {primary:'主要概念',secondary:'次要概念'};
+const listName = value => listNames[value] || value;
+const itemHref = (type,id) => root + '/' + type + '/' + encodeURIComponent(id);
+const labelOf = row => row.labelZh || row.label;
+const titleOf = row => row.titleZh || row.title;
+function urlWith(params, updates) {
+  const next = new URLSearchParams(params);
+  for (const [key,value] of Object.entries(updates)) {
+    if (value) next.set(key,String(value)); else next.delete(key);
+  }
+  return unescoHref + (next.size ? '?' + next.toString() : '');
+}
+function pageNumber(value, total) {
+  const requested = Number(value);
+  return Number.isSafeInteger(requested) ? Math.min(total,Math.max(1,requested)) : 1;
+}
+
+export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,isStale,token}) {
+  setNavCurrent('research');
+  const catalog = await loadHeritageCatalog();
+  if (isStale(token)) return;
+  const {entries,countries,concepts} = catalog;
+  const countryById = new Map(countries.map(c=>[c.id,c]));
+  const conceptById = new Map(concepts.map(c=>[c.id,c]));
+  const kind = pathPart.split('/')[3];
+  let id;
+  try { id = decodeURIComponent(pathPart.split('/')[4] || ''); } catch { id = ''; }
+  const page = el('article',{class:'research-page ich-page'});
+  const link = (href,text) => el('a',{href,text});
+  const ext = (url,text) => {
+    try { if (/^https?:$/.test(new URL(url).protocol)) return el('a',{href:url,text,target:'_blank',rel:'noopener noreferrer'}); }
+    catch { /* Sources with missing URLs remain readable as labels. */ }
+    return el('span',{text});
+  };
+  const list = (items,className='') => el('ul',{class:className},items.map(item=>el('li',{},[item])));
+  const star = () => el('sup',{class:'ich-translated',title:'本站中文译文','aria-label':'本站中文译文',text:'*'});
+  const bilingualLink = (href,zh,en,official=false) => {
+    const anchor=el('a',{href},[zh || en]);
+    if(zh && zh!==en && !official)anchor.append(star());
+    return anchor;
+  };
+  const heading = (text,officialTitle,officialZh=false) => {
+    const h=el('h1',{class:'page-title',text});
+    if(officialTitle && text!==officialTitle && !officialZh)h.append(star());
+    page.append(h);
+    if(officialTitle && text!==officialTitle)page.append(el('p',{class:'ich-original',lang:'en',text:officialTitle}));
+    document.title=text+' · W&W Wiki';
+  };
+  const crumbs = el('nav',{class:'ich-crumbs','aria-label':'当前位置'},[link('#/research','研究资料'),el('span',{'aria-hidden':'true',text:'›'}),kind ? link(root,'技艺与目录') : el('span',{'aria-current':'page',text:'技艺与目录'})]);
+  page.append(crumbs);
+  const entityLinks = (ids,byId,type) => ids.map(key=>byId.get(key)).filter(Boolean).map(row=>bilingualLink(itemHref(type,row.id),row.labelZh,row.label,row.labelZhOfficial));
+  const field = (dl,name,value) => {
+    if (!value || Array.isArray(value) && !value.length) return;
+    dl.append(el('dt',{text:name}),el('dd',{},Array.isArray(value)?value:[value]));
+  };
+  const sourceNote = () => {
+    const note = el('p',{class:'ich-source-note'});
+    if (catalog.source) note.append(ext(catalog.source,'UNESCO 非遗名录 · Costume 筛选结果'));
+    if (catalog.graphSource) note.append('　',ext(catalog.graphSource,'UNESCO 关联数据'));
+    if (catalog.retrieved) note.append('　采集日期 '+catalog.retrieved);
+    return note;
+  };
+  function rowList(rows) {
+    return el('ol',{class:'ich-results'},rows.map(entry=>{
+      const countriesText = entry.countryIds.map(key=>countryById.get(key)).filter(Boolean).map(labelOf).join('、');
+      return el('li',{},[
+        el('div',{class:'ich-year',text:entry.year || '—'}),
+        el('div',{},[el('h3',{},[bilingualLink(itemHref('element',entry.id),entry.titleZh,entry.title,entry.titleZhOfficial)]),entry.titleZh && entry.title!==entry.titleZh ? el('p',{class:'ich-list-original',lang:'en',text:entry.title}):null,el('p',{text:[countriesText,listName(entry.list)].filter(Boolean).join(' · ')})])
+      ]);
+    }));
+  }
+  function paginate(rows,baseHref) {
+    const total = Math.max(1,Math.ceil(rows.length/pageSize));
+    const n = pageNumber(params.get('page'),total);
+    page.append(el('p',{class:'ich-count',role:'status',text:rows.length ? '共 '+rows.length+' 项 · 显示 '+((n-1)*pageSize+1)+'–'+Math.min(n*pageSize,rows.length)+' 项' : '没有符合条件的项目。'}));
+    if (!rows.length) return;
+    page.append(rowList(rows.slice((n-1)*pageSize,n*pageSize)));
+    if (total===1) return;
+    const to = number => {
+      if (baseHref===unescoHref) return urlWith(params,{page:number===1?'':number});
+      return baseHref+(number===1?'':'?page='+number);
+    };
+    const nav = el('nav',{class:'ich-pages','aria-label':'项目列表分页'});
+    if(n>1) nav.append(link(to(n-1),'← 上一页'));
+    nav.append(el('span',{text:n+' / '+total}));
+    if(n<total) nav.append(link(to(n+1),'下一页 →'));
+    page.append(nav);
+  }
+  const chronological = rows => [...rows].sort((a,b)=>Number(b.year)-Number(a.year)||a.id.localeCompare(b.id));
+  const matched = (ids,byId) => ids.map(key=>byId.get(key)).filter(Boolean).flatMap(row=>[labelOf(row),row.label]);
+  function directory() {
+    heading('技艺与目录');
+    const card = (href,title,description) => el('a',{href,class:'ich-directory-card'},[
+      el('h2',{text:title}),el('p',{text:description})
+    ]);
+    page.append(el('h2',{text:'技艺'}),el('div',{class:'ich-directory-cards'},[
+      card(yanchuan.href,yanchuan.title,'陕西延川的布堆画作品与工坊资料。')
+    ]),el('h2',{text:'目录'}),el('div',{class:'ich-directory-cards'},[
+      card('https://www.ihchina.cn/#page9','中国非物质文化遗产网','国家级非物质文化遗产代表性项目名录与各地非遗网。'),
+      card(unescoHref,unescoTitle,`收录 ${entries.length} 项服饰相关项目，可按国家、年份和主题查阅。`)
+    ]));
+  }
+  function unesco(){
+    heading(unescoTitle);
+    page.append(el('p',{class:'ich-intro',text:'按 UNESCO 的 Costume（服饰）词表检索。可按国家、年份和主题交叉筛选，查看项目档案及其关联词条。'}));
+    const form = el('form',{class:'ich-filter',role:'search','aria-label':'筛选非遗项目'});
+    const query = el('input',{type:'search',name:'q',value:params.get('q')||'',placeholder:'项目名称、关键词或 UNESCO 编号'});
+    form.append(el('label',{},['查找项目',query]));
+    function select(name,label,options,grouped=false) {
+      const option=([value,text])=>el('option',{value,text});
+      const children=grouped
+        ? options.map(([name,rows])=>el('optgroup',{label:name},rows.map(option)))
+        : options.map(option);
+      const control=el('select',{name},[el('option',{value:'',text:'全部'}),...children]);
+      control.value=params.get(name)||'';
+      form.append(el('label',{},[label,control]));
+    }
+    const optionList = entities => [...entities].sort((a,b)=>labelOf(a).localeCompare(labelOf(b),'zh-CN')).map(row=>[row.id,labelOf(row)]);
+    const groups=new Map();
+    for(const concept of concepts){
+      const type=conceptGroups[concept.type] || '其他概念';
+      if(!groups.has(type))groups.set(type,[]);
+      groups.get(type).push(concept);
+    }
+    select('country','国家',optionList(countries));
+    select('concept','关联概念',[...groups].map(([type,rows])=>[type,optionList(rows)]),true);
+    select('year','列入年份',[...new Set(entries.map(row=>row.year).filter(Boolean))].sort((a,b)=>b-a).map(year=>[year,year]));
+    form.append(el('button',{type:'submit',class:'btn',text:'筛选'}));
+    if (['q','country','concept','year'].some(key=>params.get(key))) form.append(link(unescoHref,'清除筛选'));
+    form.onsubmit=event=>{
+      event.preventDefault();
+      const selections=Object.fromEntries(new FormData(form));
+      selections.q=selections.q.trim();
+      location.hash=urlWith(new URLSearchParams(),selections);
+    };
+    page.append(form);
+    const filteredEntities=[];
+    for(const [type,byId] of [['country',countryById],['concept',conceptById]]){
+      const entity=byId.get(params.get(type));
+      if(entity)filteredEntities.push(link(itemHref(type,entity.id),'查看「'+labelOf(entity)+'」词条 →'));
+    }
+    if(filteredEntities.length)page.append(el('nav',{class:'ich-crumbs','aria-label':'当前筛选词条'},filteredEntities));
+    const q=(params.get('q')||'').trim().toLocaleLowerCase();
+    const rows = entries.filter(row=>{
+      if(params.get('country')&&!row.countryIds.includes(params.get('country')))return false;
+      if(params.get('concept')&&!row.conceptIds.includes(params.get('concept')))return false;
+      if(params.get('year')&&String(row.year)!==params.get('year'))return false;
+      if(!q)return true;
+      const values=[row.id,row.title,row.titleZh,row.summaryZh,row.summary,...matched(row.countryIds,countryById),...matched(row.conceptIds,conceptById)];
+      return values.filter(Boolean).join(' ').toLocaleLowerCase().includes(q);
+    });
+    paginate(chronological(rows),unescoHref);
+    page.append(sourceNote());
+  }
+  let gallery;
+  function element(entry) {
+    heading(titleOf(entry),entry.title,entry.titleZhOfficial);
+    const facts=el('dl',{class:'ich-facts'});
+    field(facts,'项目编号',entry.id);
+    field(facts,'列入年份',entry.year&&String(entry.year));
+    const listTitle = englishLists[entry.list] || entry.list;
+    if(entry.list)field(facts,'名录',[el('span',{text:listName(entry.list)}), listTitle!==listName(entry.list) ? el('span',{class:'ich-fact-original',lang:'en',text:listTitle}) : null]);
+    field(facts,'国家',entityLinks(entry.countryIds,countryById,'country'));
+    page.append(facts);
+    gallery=el('figure',{class:'ap-detail-media has-thumbnails ich-photo-gallery','aria-label':'项目照片'});
+    page.append(gallery);
+    if(entry.summaryZh || entry.summary)page.append(el('h2',{text:'项目介绍'}));
+    if(entry.summaryZh)page.append(el('p',{class:'ich-summary',lang:'zh-CN'},[entry.summaryZh,entry.summaryZhOfficial ? null : star()]));
+    if(entry.summary && entry.summary!==entry.summaryZh)page.append(el('p',{class:'ich-summary ich-original-summary',lang:'en',text:entry.summary}));
+    for(const passage of entry.nominationPassages || []){
+      page.append(el('p',{class:'ich-summary ich-nomination-passage',lang:passage.lang,dir:'auto'},[passage.text,passage.siteTranslation ? star() : null]));
+    }
+    const groups=new Map();
+    for(const id of entry.conceptIds){
+      const term=conceptById.get(id);
+      if(!term)continue;
+      const key=term.type || 'other';
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(term);
+    }
+    if(groups.size){
+      page.append(el('h2',{text:'关联概念'}));
+      const terms=el('dl',{class:'ich-concepts'});
+      for(const key of [...new Set([...Object.keys(conceptGroups),...groups.keys()])]){
+        if(!groups.has(key))continue;
+        const tags=groups.get(key).map(term=>{
+          const role=conceptRole[entry.conceptRoles?.[term.id]];
+          const a=bilingualLink(itemHref('concept',term.id),term.labelZh,term.label,term.labelZhOfficial);
+          return el('span',{},[a,role ? el('small',{text:role}) : null]);
+        });
+        field(terms,conceptGroups[key] || '其他概念',list(tags,'ich-tags'));
+      }
+      page.append(terms);
+    }
+    const sources=[];
+    if(entry.url)sources.push(ext(entry.url,'UNESCO 项目档案 · '+entry.title));
+    if(entry.titleZhSource)sources.push(ext(entry.titleZhSource,'中文项目名 · 中国非物质文化遗产网'));
+    if(entry.decisions?.length){
+      for(const decision of entry.decisions)sources.push(ext(decision.url,'委员会决定 · '+decision.title));
+    }else if(entry.decisionUrl)sources.push(ext(entry.decisionUrl,'委员会决定'));
+    for(const doc of entry.documents||[]){
+      if(!doc.url)continue;
+      const passages=(entry.nominationPassages||[]).filter(p=>p.source===doc.url);
+      const pages=[...new Set(passages.map(p=>p.page).filter(Boolean))];
+      if(pages.length){
+        for(const n of pages)sources.push(ext(doc.url+'#page='+n,(doc.title||doc.url)+' · 第 '+n+' 页'));
+      }else sources.push(ext(doc.url,doc.title||doc.url));
+    }
+    if(sources.length)page.append(el('h2',{text:'原始档案与文献'}),list(sources,'ich-sources'));
+  }
+  function relatedEntities(records,type) {
+    const relatedType=type==='country'?'concept':'country';
+    const index=relatedType==='concept'?conceptById:countryById;
+    const counts=new Map();
+    for(const entry of records){
+      for(const key of new Set(relatedType==='concept'?entry.conceptIds:entry.countryIds)){
+        const row=index.get(key);
+        if(!row)continue;
+        if(relatedType==='concept' && (row.type!=='main' || row.id==='vocabulary_ich_21' || /^costumes?$/i.test(row.label)))continue;
+        counts.set(key,(counts.get(key)||0)+1);
+      }
+    }
+    const ranked=[...counts].sort(([a,ac],[b,bc])=>bc-ac || labelOf(index.get(a)).localeCompare(labelOf(index.get(b)),'zh-CN'));
+    if(!ranked.length)return;
+    const heading=relatedType==='country'?'关联项目涉及的国家':'关联项目的非遗词表概念';
+    page.append(el('h2',{text:heading}));
+    const render=([id,n])=>{
+      const row=index.get(id);
+      return el('span',{},[bilingualLink(itemHref(relatedType,id),row.labelZh,row.label,row.labelZhOfficial),el('small',{text:n+' 项'})]);
+    };
+    page.append(list(ranked.slice(0,8).map(render),'ich-tags ich-crosslinks'));
+    if(ranked.length>8)page.append(el('details',{class:'ich-more'},[
+      el('summary',{text:'展开其余 '+(ranked.length-8)+' 个'+(relatedType==='country'?'国家':'概念')}),
+      list(ranked.slice(8).map(render),'ich-tags ich-crosslinks')
+    ]));
+  }
+  function entity(row,type) {
+    const typeName=type==='country'?'国家':conceptGroups[row.type] || '关联概念';
+    heading(labelOf(row),row.label,row.labelZhOfficial);
+    const records=entries.filter(entry=>(type==='country'?entry.countryIds:entry.conceptIds).includes(row.id));
+    const facts=el('dl',{class:'ich-facts'});
+    field(facts,'词条类型',typeName);
+    field(facts,'UNESCO 标识',row.id);
+    if(row.url)field(facts,'来源',ext(row.url,'UNESCO · '+row.label));
+    page.append(facts);
+    relatedEntities(records,type);
+    page.append(el('h2',{text:'关联非遗项目'}));
+    paginate(chronological(records),itemHref(type,row.id));
+  }
+  const selected = kind==='element' ? entries.find(row=>row.id===id) : kind==='country' ? countryById.get(id) : kind==='concept' ? conceptById.get(id) : null;
+  if (kind==='catalog' && id==='unesco' || !kind && ['q','country','concept','year','page','list'].some(key=>params.has(key))) unesco();
+  else if (!kind) directory();
+  else if(selected && kind==='element')element(selected);
+  else if(selected)entity(selected,kind);
+  else {heading('未找到非遗词条');page.append(link(root,'浏览技艺与目录'));}
+  if(selected)page.append(link(relationHref(itemHref(kind,selected.id)),'展开该词条的关系图 →'));
+  view.replaceChildren(page);
+  if(gallery)void mountPhotoGallery(gallery,selected,el);
+}

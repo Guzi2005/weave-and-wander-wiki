@@ -4,6 +4,9 @@ export const INITIAL_TOPICS=[
   {id:'topic-game-basics',name:'游戏基础资产',regions:[],ethnicities:[],collections:['ww_game_basics'],note:''},
   {id:'topic-patterns',name:'纹样 · 中国经典纹样图鉴',regions:[],ethnicities:[],collections:['pattern_book_hqs_2021'],note:'按纹样名称建立条目；图例留在对应条目内。资料来源：黄清穗《中国经典纹样图鉴》（2021）。'},
   {id:'topic-bibliography',name:'书目',regions:[],ethnicities:[],collections:['bibliography'],note:'书目也是独立条目。纹样条目通过资料来源关联书目。'},
+  {id:'topic-institutions',name:'人文机构',regions:[],ethnicities:[],collections:['institutions'],note:'收录博物馆、专题图书馆及服饰复原工作室。'},
+  {id:'topic-exhibitions',name:'展览',regions:[],ethnicities:[],collections:['exhibitions'],note:''},
+  {id:'topic-websites',name:'站点',regions:[],ethnicities:[],collections:['websites'],note:''},
   {id:'topic-unassigned',name:'待整理资料',regions:[],ethnicities:[],collections:[],note:''}
 ];
 export function recordsForTopic(data,topics,topicId,overrides={}){

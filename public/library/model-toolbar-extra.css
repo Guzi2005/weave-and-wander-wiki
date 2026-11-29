@@ -1,0 +1,11 @@
+.av-symbol-earrings {--av-icon:url('./icons/accessories/earrings.svg')}
+.av-symbol-necklace {--av-icon:url('./icons/accessories/necklace.svg')}
+.av-symbol-sock {--av-icon:url('./icons/tabler/sock.svg')}
+.av-panel .av-swatches {display:grid;grid-template-columns:repeat(auto-fill,1.25rem);gap:.38rem .28rem;align-items:start}
+.av-panel .av-swatches :is(button,.av-custom) {box-sizing:border-box;width:1.25rem;height:1.25rem;min-height:0;min-width:0;margin:0;padding:0;border:1px solid color-mix(in srgb,var(--ink) 23%,transparent);border-radius:0;background:var(--swatch);position:relative}
+.av-panel .av-swatches button[data-av-original]::after {content:'';position:absolute;bottom:-.22rem;left:50%;transform:translateX(-50%);width:0;height:0;border-left:3px solid transparent;border-right:3px solid transparent;border-bottom:3px solid var(--ink)}
+.av-panel .av-custom {display:grid;place-items:center}
+.av-panel .av-custom span {color:var(--ink);text-shadow:0 0 2px var(--paper),0 0 3px var(--paper);font:600 .9rem/1 var(--sans);pointer-events:none}
+.av-panel .av-param {display:grid;grid-template-columns:1fr auto;align-items:center;gap:.1rem .4rem;margin:.5rem 0;font: .68rem/1.45 var(--sans);color:var(--ink-soft)}
+.av-panel .av-param output {font-variant-numeric:tabular-nums}
+.av-panel .av-param input {grid-column:1/-1;min-width:0;width:100%;margin:0;height:1.2rem;accent-color:var(--sage)}

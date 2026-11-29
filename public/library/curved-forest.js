@@ -12,6 +12,7 @@ export function connectForest(host){
       const parent=node.querySelector(':scope > .cu-node-row');if(!parent)continue;
       const start=parent.getBoundingClientRect();
       for(const child of node.querySelectorAll(':scope > .cm-mind-children > ul > .cu-node > .cu-node-row')){
+        if(!child.getClientRects().length)continue;
         const end=child.getBoundingClientRect(),x1=start.right-bounds.left,y1=start.top+start.height/2-bounds.top,x2=end.left-bounds.left,y2=end.top+end.height/2-bounds.top;
         const bend=Math.max(6,(x2-x1)*.55),path=document.createElementNS(ns,'path');path.setAttribute('d',`M ${x1} ${y1} C ${x1+bend} ${y1}, ${x2-bend} ${y2}, ${x2} ${y2}`);paths.push(path);
       }

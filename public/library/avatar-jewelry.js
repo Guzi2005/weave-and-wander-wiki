@@ -1,0 +1,244 @@
+import * as T from '../vendor/three/build/three.module.js';
+
+const tau=2*Math.PI;
+const clamp=T.MathUtils.clamp;
+const num=(n,d,min,max)=>clamp(Number.isFinite(Number(n))?Number(n):d,min,max);
+const identity=new T.Matrix4();
+
+// In the export each garment and skin is in the same rig bind coordinates.
+// Slice the visible neck/garment triangles with horizontal rays, caching
+// the outside radius in a cylindrical lookup for fitting and contact.
+function collarProfile(model,spine){
+  model.updateWorldMatrix(true,true);
+  const meshes=[];
+  model.traverseVisible(o=>{
+    if(!o.isMesh)return;
+    let n=o;
+    while(n && n!==model){
+      if(/^(Neck$|MannequinTorso|MosuoBlouse|Mosuo(?:StandingCollar|Collar|OverlappingLapel)|UkrShirt|shirt)/i.test(n.name)){
+        meshes.push(o);break;
+      }
+      n=n.parent;
+    }
+  });
+  const slices=40,sectors=64,low=-.09,high=.49;
+  const bins=Array.from({length:slices+1},()=>[]);
+  const vert=new T.Vector3();
+  const toSpine=spine.matrixWorld.clone().invert();
+  for(const mesh of meshes){
+    const attr=mesh.geometry.attributes.position,index=mesh.geometry.index;
+    const toLocal=toSpine.clone().multiply(mesh.matrixWorld);
+    const points=Array.from({length:attr.count},(_,i)=>vert.fromBufferAttribute(attr,i).clone().applyMatrix4(toLocal));
+    const count=index?.count??attr.count;
+    for(let i=0;i<count;i+=3){
+      const tri=[0,1,2].map(j=>points[index?index.getX(i+j):i+j]);
+      const ys=tri.map(v=>v.y),min=Math.max(0,Math.ceil((Math.min(...ys)-low)/(high-low)*slices));
+      const max=Math.min(slices,Math.floor((Math.max(...ys)-low)/(high-low)*slices));
+      for(let row=min;row<=max;row++)bins[row].push(tri);
+    }
+  }
+  const samples=new Float32Array((slices+1)*sectors);
+  for(let m=0;m<=slices;m++){
+    const y=low+(high-low)*m/slices;
+    for(const tri of bins[m]){
+      const segment=[];
+      for(let i=0;i<3;i++){
+        const a=tri[i],b=tri[(i+1)%3];
+        if((a.y<=y)===(b.y<=y))continue;
+        const t=(y-a.y)/(b.y-a.y);
+        segment.push([a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t]);
+      }
+      if(segment.length!==2)continue;
+      const [[x,z],[bx,bz]]=segment,dx=bx-x,dz=bz-z;
+      for(let s=0;s<sectors;s++){
+        const angle=tau*s/sectors,ux=Math.sin(angle),uz=Math.cos(angle),den=ux*dz-uz*dx;
+        if(Math.abs(den)<1e-9)continue;
+        const t=(x*uz-z*ux)/den;
+        if(t<0||t>1)continue;
+        const r=(x*dz-z*dx)/den,k=m*sectors+s;
+        if(r>0)samples[k]=Math.max(samples[k],r);
+      }
+    }
+  }
+  return (angle,y)=>{
+    const fy=clamp((y-low)/(high-low)*slices,0,slices),y0=Math.floor(fy),y1=Math.min(y0+1,slices);
+    const fa=((angle/tau%1)+1)%1*sectors,a0=Math.floor(fa)%sectors,a1=(a0+1)%sectors;
+    const row=i=>T.MathUtils.lerp(samples[i*sectors+a0],samples[i*sectors+a1],fa-Math.floor(fa));
+    return Math.max(.052,T.MathUtils.lerp(row(y0),row(y1),fy-y0));
+  };
+}
+
+function lobe(mesh,head,sign){
+  const pos=mesh.geometry.attributes.position;
+  const transform=head.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+  const p=new T.Vector3(),winner=new T.Vector3();
+  let minY=Infinity,best=-Infinity;
+  for(let i=0;i<pos.count;i++)minY=Math.min(minY,p.fromBufferAttribute(pos,i).applyMatrix4(transform).y);
+  for(let i=0;i<pos.count;i++){
+    p.fromBufferAttribute(pos,i).applyMatrix4(transform);
+    if(p.y<minY+.008||p.y>minY+.024)continue;
+    const score=p.z+.36*sign*p.x;
+    if(score>best){best=score;winner.copy(p);}
+  }
+  return winner;
+}
+
+function pendulum(state,dt,drive,k,d){
+  if(!Number.isFinite(drive))drive=0;
+  state.v+=clamp(drive,-.3,.3)*7;
+  if(Math.abs(state.v)+Math.abs(state.a)<.00015){const changed=state.a!==0;state.a=state.v=0;return changed;}
+  for(let remaining=dt;remaining>1e-6;){
+    const h=Math.min(remaining,1/120);
+    state.v+=(-k*state.a-d*state.v)*h;
+    state.a=clamp(state.a+state.v*h,-.48,.48);remaining-=h;
+  }
+  return true;
+}
+export function createAvatarJewelry(model,styleMaterial){
+  model.updateMatrixWorld(true);
+  const head=model.getObjectByName('Head'),spine=model.getObjectByName('Spine');
+  const earRoot=new T.Group(),neck=new T.Group();
+  earRoot.name='AvatarAccessories';neck.name='AvatarNecklace';head.add(earRoot);spine.add(neck);
+  const material=(color,vertexColors=false)=>{
+    const m=new T.MeshBasicMaterial({color,vertexColors,side:T.DoubleSide});styleMaterial(m);return m;
+  };
+  const earMetal=material('#bf9454'),gold=material('#bf9454'),pearl=material('#f4e8d0',true),agate=material('#9f4631',true);
+  const earGeo=[],pairs={},mounts=[];
+  function piece(group,g){earGeo.push(g);const m=new T.Mesh(g,earMetal);group.add(m);return m;}
+  for(const type of ['stud','hoop','drop']){
+    const pair=new T.Group();pairs[type]=pair;earRoot.add(pair);pair.visible=false;
+    for(const sign of [-1,1]){
+      const pivot=new T.Group();pair.add(pivot);const hit=lobe(model.getObjectByName(sign===1?'_MeshInstance3D_3':'Ear'),head,sign);
+      pivot.position.copy(hit);
+      piece(pivot,new T.IcosahedronGeometry(type==='stud'?.016:.008,1)).position.z=.002;
+      const swing=new T.Group();pivot.add(swing);mounts.push({swing,sign,type,state:{a:0,v:0}});
+      if(type==='hoop'){
+        const hoop=piece(swing,new T.TorusGeometry(.033,.005,8,28));hoop.position.y=-.031;hoop.rotation.y=sign*.32;
+      }else if(type==='drop'){
+        const wire=piece(swing,new T.CylinderGeometry(.002,.002,.042,6));wire.position.y=-.022;
+        const bead=piece(swing,new T.OctahedronGeometry(.019));bead.scale.y=1.5;bead.position.y=-.066;
+      }
+    }
+  }
+  let profile,signature='',garmentSignature='',appearance={},layers=[];
+  const neckSpring={a:0,v:0},scratch=new T.Object3D(),tangent=new T.Vector3(),across=new T.Vector3(),radial=new T.Vector3();
+  function clear(){
+    for(const l of layers){neck.remove(l.instances);l.instances.geometry.dispose();l.instances.dispose();}
+    layers=[];
+  }
+  function redraw(){
+    if(!layers.length)return;
+    for(const l of layers){
+      const dir=neckSpring.a*(1+l.layer*.12);
+      for(let i=0;i<l.samples.length;i++){
+        const s=l.samples[i],a=s.a+dir*s.weight*.22;
+        const y=s.y+(1-Math.cos(dir))*.017*s.weight;
+        const r=profile(a,y)+l.clearance;
+        l.points[i].set(r*Math.sin(a),y,r*Math.cos(a));
+      }
+      for(let i=0;i<l.samples.length;i++){
+        const n=l.points.length;
+        tangent.subVectors(l.points[(i+1)%n],l.points[(i+n-1)%n]).normalize();
+        radial.set(l.points[i].x,0,l.points[i].z).normalize();
+        across.crossVectors(radial,tangent).normalize();radial.crossVectors(tangent,across);
+        scratch.position.copy(l.points[i]);
+        scratch.quaternion.setFromRotationMatrix(identity.makeBasis(tangent,across,radial));
+        if(l.chain)scratch.rotateX(i%2?1.02:.14);
+        scratch.scale.copy(l.scale);scratch.updateMatrix();l.instances.setMatrixAt(i,scratch.matrix);
+      }
+      l.instances.instanceMatrix.needsUpdate=true;
+    }
+  }
+  function build(){
+    clear();
+    profile??=collarProfile(model,spine);
+    const p=appearance,chain=p.necklacePreset==='gold',stone=p.necklacePreset==='agate';
+    const size=num(p.beadDiameter,.032,.018,.055);
+    const count=Math.round(num(p.necklaceLayers,1,1,3));
+    let previousFront=Infinity;
+    for(let layer=0;layer<count;layer++){
+      const requested=num(p.necklaceLength,.80,.68,1.1)+layer*.076;
+      const diameter=chain?.012:size,clearance=diameter*.51+.004;
+      const tight=clamp((.91-requested)/.23,0,1);
+      const back=.453+.034*tight-layer*(diameter*.65+.006);
+      // Fit the hanging front to the requested centreline length; the back
+      // rests against the nape and each side follows the neckline surface.
+      function trajectory(drop){
+        let distance=0;
+        const samples=[];
+        for(let i=0;i<=96;i++){
+          const a=tau*i/96,weight=((Math.cos(a)+1)*.5)**1.7;
+          const y=back-drop*weight,r=profile(a,y)+clearance;
+          const pt=new T.Vector3(r*Math.sin(a),y,r*Math.cos(a));
+          if(i)distance+=pt.distanceTo(samples.at(-1).pt);
+          samples.push({a,y,weight,pt,distance});
+        }
+        return samples;
+      }
+      let lo=.006,hi=.52;
+      for(let k=0;k<10;k++){const mid=(lo+hi)*.5;if(trajectory(mid).at(-1).distance<requested)lo=mid;else hi=mid;}
+      const drop=Math.min(.52,Math.max((lo+hi)*.5,back-previousFront+diameter+.008));
+      previousFront=back-drop;
+      const path=trajectory(drop),total=path.at(-1).distance;
+      const number=Math.max(12,Math.round(total/(chain?.015:diameter*1.03)));
+      const beveled=p.beadShape==='faceted',oval=p.beadShape==='oval';
+      const g=chain?new T.TorusGeometry(1,.17,6,14):beveled?new T.IcosahedronGeometry(.5,0):new T.SphereGeometry(.5,12,9);
+      if(!chain){
+        const vertices=g.attributes.position,colors=[];
+        for(let j=0;j<vertices.count;j++){
+          const x=vertices.getX(j),y=vertices.getY(j),z=vertices.getZ(j);
+          const shade=stone?.71+.25*Math.sin(y*27+Math.sin(x*12)*1.7)**2:.73+.24*Math.max(0,(-x+y+z)*1.2);
+          colors.push(shade,shade,shade);
+        }
+        g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+      }
+      const instances=new T.InstancedMesh(g,chain?gold:stone?agate:pearl,number);
+      instances.frustumCulled=false;neck.add(instances);
+      const samples=[],points=[];let j=1;
+      for(let i=0;i<number;i++){
+        const distance=total*i/number;
+        while(path[j].distance<distance)j++;
+        const a=path[j-1],b=path[j],t=(distance-a.distance)/(b.distance-a.distance||1);
+        samples.push({a:T.MathUtils.lerp(a.a,b.a,t),y:T.MathUtils.lerp(a.y,b.y,t),weight:T.MathUtils.lerp(a.weight,b.weight,t)});
+        points.push(new T.Vector3());
+      }
+      layers.push({layer,chain,clearance,instances,samples,points,scale:chain?new T.Vector3(.010,.006,.007):new T.Vector3(diameter,diameter*(oval?1.28:1),diameter)});
+    }
+    redraw();
+  }
+  function update(a){
+    appearance=a;
+    const color=/^#[0-9a-f]{6}$/i.test(a.jewelryColor||'')?a.jewelryColor:null;
+    earMetal.color.set(/^#[0-9a-f]{6}$/i.test(a.earColor||'')?a.earColor:'#bf9454');
+    gold.color.set(color||'#bf9454');pearl.color.set(color||'#f4e8d0');agate.color.set(color||'#9f4631');
+    for(const [name,g] of Object.entries(pairs))g.visible=name===a.earrings;
+    neck.visible=a.jewelry==='necklace';
+    if(!neck.visible)return;
+    const next=JSON.stringify([a.necklacePreset,a.necklaceLength,a.necklaceLayers,a.beadDiameter,a.beadShape,a.top]);
+    if(next!==signature){signature=next;build();}
+  }
+  // Refit after a delayed clothing swap. Visibility changes and new garment
+  // arrivals affect the collision surface; movement never rebuilds the profile.
+  function refit(){
+    if(!neck.visible)return;
+    const current=[];
+    model.traverseVisible(n=>{if(n.isMesh&&/Blouse|UkrShirt|shirt|Collar/i.test(n.name))current.push(n.uuid);});
+    const key=current.join('/');
+    if(key!==garmentSignature){garmentSignature=key;profile=null;build();}
+  }
+  function advance(dt,_yaw,delta){
+    let changed=false;
+    for(const m of mounts){
+      if(!pairs[m.type].visible||m.type==='stud')continue;
+      if(pendulum(m.state,dt,delta*m.sign,m.type==='hoop'?85:63,6)){
+        m.swing.rotation.x=m.state.a;m.swing.rotation.z=m.state.a*.28*m.sign;changed=true;
+      }
+    }
+    if(neck.visible && pendulum(neckSpring,dt,-delta,57,6.4)){redraw();changed=true;}
+    return changed;
+  }
+  return {update,refit,advance,dispose(){
+    clear();earRoot.removeFromParent();neck.removeFromParent();
+    earGeo.forEach(g=>g.dispose());[earMetal,gold,pearl,agate].forEach(m=>m.dispose());
+  }};
+}

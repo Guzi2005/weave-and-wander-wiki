@@ -1,0 +1,30 @@
+.braid-node-rail {position:absolute;z-index:5;top:.35rem;left:2.15rem;width:1.85rem;display:grid;border-inline-start:1px solid var(--line)}
+.braid-node-rail button {border:0;background:transparent;display:grid;place-items:center;width:100%;height:2.15rem;cursor:pointer}
+.braid-node-rail img {width:1.05rem;height:1.05rem;opacity:.68}
+.braid-node-rail button:is([aria-expanded=true],:hover,:focus-visible) {background:color-mix(in srgb,var(--sage) 12%,transparent);box-shadow:inset 2px 0 var(--sage)}
+.braid-stage[data-av-open] .av-panel {left:4.1rem;width:calc(100% - 4.15rem)}
+.braid-controls > fieldset[hidden] {display:none}
+
+.braid-stage :is(.av-rail,.av-panel,.braid-node-panel) {scrollbar-width:none}
+.braid-stage :is(.av-rail,.av-panel,.braid-node-panel)::-webkit-scrollbar {display:none}
+
+.braid-page .braid-layout {grid-template-columns:minmax(0,2fr) minmax(13rem,1fr)}
+.braid-stage {--node-inset:min(55%,22rem)}
+.braid-stage[data-node-section] > .braid-viewport {inset-inline-start:var(--node-inset)}
+.braid-node-panel {position:absolute;z-index:4;inset:.35rem auto auto 4.1rem;width:calc(var(--node-inset) - 4.35rem);max-height:calc(100% - .7rem);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:0 .25rem}
+.braid-node-panel[hidden],.braid-node-panel fieldset[hidden] {display:none}
+.braid-node-panel fieldset {margin-top:0;border-top:0}
+.braid-node-panel .braid-param {grid-template-columns:minmax(0,1fr) 3.8rem;gap:.1rem .45rem;padding-block:.18rem}
+.braid-node-panel .braid-param>label {grid-column:1/-1}
+.braid-node-panel .braid-placement-fields {flex-wrap:wrap}
+.braid-node-panel .braid-placement-fields [data-scalp-map] {width:5rem}
+.braid-node-panel .braid-placement-fields input {width:3.4rem}
+@media(max-width:860px){
+ .braid-page .braid-layout {grid-template-columns:minmax(0,1fr)}
+ .braid-stage {--node-inset:min(58%,19rem)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .braid-stage>.braid-viewport {transition:inset-inline-start .23s ease}
+ .braid-node-panel:not([hidden]) {animation:node-panel-in .18s ease-out}
+ @keyframes node-panel-in {from{opacity:0;transform:translateX(-.3rem)}to{opacity:1;transform:none}}
+}

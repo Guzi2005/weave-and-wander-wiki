@@ -1,5 +1,18 @@
 import {lineIcon} from './line-icons.js';
 
+const crumbIcons = {
+  '资料库':'files','资料文件':'files','研究资料':'recipes','图鉴画册':'recipes','参考资料':'recipes',
+  '人文机构':'map','博物馆':'map','专题图书馆':'recipes','复原工作室':'nodes','技艺与目录':'motifs','纹样':'motifs','配方':'recipes','模型':'models','节点样式':'nodes','盘辫':'nodes','发辫':'nodes','单麻花':'nodes','双麻花':'nodes','阵列细辫':'nodes','贴头编辫':'nodes','盘髻':'nodes',
+  '影像':'images','地域索引':'map','民族索引':'globe','参与共创':'nodes','资料库管理':'files','UV 图纸':'drawings'
+};
+function decorateBreadcrumb(nav){
+  for(const field of nav.children){
+    if(field.hasAttribute('aria-hidden') || field.firstElementChild?.matches('.ui-line-icon'))continue;
+    const icon=crumbIcons[field.textContent.trim()] || (field.hash?.startsWith('#/asset/')?'models':'drawings');
+    field.insertAdjacentHTML('afterbegin',lineIcon(icon));
+  }
+}
+
 export function mountPageHistory(container){
   const saved=history.state?.wwWikiHistory;let index=saved?.index??0,max=saved?.max??index,lastURL=location.href,travelling=false;
   const bar = document.createElement('nav');
@@ -12,11 +25,12 @@ export function mountPageHistory(container){
   const forward = bar.querySelector('[data-history-forward]');
 
   function place() {
-    const breadcrumb = container.querySelector('.rm-breadcrumb');
+    const breadcrumb = container.querySelector('.rm-breadcrumb, .ich-crumbs');
     if (!breadcrumb) {
       if (bar.nextElementSibling !== container) container.before(bar);
       return;
     }
+    decorateBreadcrumb(breadcrumb);
     let row = breadcrumb.parentElement;
     if (!row.classList.contains('rm-history-row')) {
       row = document.createElement('div');

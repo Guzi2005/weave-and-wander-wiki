@@ -1,0 +1,3558 @@
+{
+  "schema": "ww-world-m49-v1",
+  "source": {
+    "mnr": "http://bzdt.ch.mnr.gov.cn/data/topodata/worldtopo_h.json",
+    "m49": "https://unstats.un.org/unsd/methodology/m49/overview/",
+    "note": "MNR world-map geometry, 1:100 million; UN Statistical M49 country/area identifiers and region hierarchy."
+  },
+  "countries": [
+    {
+      "name": "南极洲",
+      "m49Code": "010",
+      "m49Codes": [
+        "010"
+      ],
+      "isoAlpha2": "AQ",
+      "isoAlpha3": "ATA",
+      "regionCode": "",
+      "regionName": "",
+      "subRegionCode": "",
+      "subRegionName": "",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 195
+    },
+    {
+      "name": "阿尔及利亚",
+      "m49Code": "012",
+      "m49Codes": [
+        "012"
+      ],
+      "isoAlpha2": "DZ",
+      "isoAlpha3": "DZA",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "015",
+      "subRegionName": "北非",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 1
+    },
+    {
+      "name": "埃及",
+      "m49Code": "818",
+      "m49Codes": [
+        "818"
+      ],
+      "isoAlpha2": "EG",
+      "isoAlpha3": "EGY",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "015",
+      "subRegionName": "北非",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 7
+    },
+    {
+      "name": "利比亚",
+      "m49Code": "434",
+      "m49Codes": [
+        "434"
+      ],
+      "isoAlpha2": "LY",
+      "isoAlpha3": "LBY",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "015",
+      "subRegionName": "北非",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 96
+    },
+    {
+      "name": "摩洛哥",
+      "m49Code": "504",
+      "m49Codes": [
+        "504"
+      ],
+      "isoAlpha2": "MA",
+      "isoAlpha3": "MAR",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "015",
+      "subRegionName": "北非",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 117
+    },
+    {
+      "name": "苏丹",
+      "m49Code": "729",
+      "m49Codes": [
+        "729"
+      ],
+      "isoAlpha2": "SD",
+      "isoAlpha3": "SDN",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "015",
+      "subRegionName": "北非",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 152
+    },
+    {
+      "name": "突尼斯",
+      "m49Code": "788",
+      "m49Codes": [
+        "788"
+      ],
+      "isoAlpha2": "TN",
+      "isoAlpha3": "TUN",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "015",
+      "subRegionName": "北非",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 160
+    },
+    {
+      "name": "西撒哈拉",
+      "m49Code": "732",
+      "m49Codes": [
+        "732"
+      ],
+      "isoAlpha2": "EH",
+      "isoAlpha3": "ESH",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "015",
+      "subRegionName": "北非",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 170
+    },
+    {
+      "name": "埃塞俄比亚",
+      "m49Code": "231",
+      "m49Codes": [
+        "231"
+      ],
+      "isoAlpha2": "ET",
+      "isoAlpha3": "ETH",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 8
+    },
+    {
+      "name": "安哥拉",
+      "m49Code": "024",
+      "m49Codes": [
+        "024"
+      ],
+      "isoAlpha2": "AO",
+      "isoAlpha3": "AGO",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "017",
+      "intermediateRegionName": "中非",
+      "featureIndex": 12
+    },
+    {
+      "name": "贝宁",
+      "m49Code": "204",
+      "m49Codes": [
+        "204"
+      ],
+      "isoAlpha2": "BJ",
+      "isoAlpha3": "BEN",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "011",
+      "intermediateRegionName": "西非",
+      "featureIndex": 25
+    },
+    {
+      "name": "博茨瓦纳",
+      "m49Code": "072",
+      "m49Codes": [
+        "072"
+      ],
+      "isoAlpha2": "BW",
+      "isoAlpha3": "BWA",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "018",
+      "intermediateRegionName": "南部非洲",
+      "featureIndex": 33
+    },
+    {
+      "name": "布基纳法索",
+      "m49Code": "854",
+      "m49Codes": [
+        "854"
+      ],
+      "isoAlpha2": "BF",
+      "isoAlpha3": "BFA",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "011",
+      "intermediateRegionName": "西非",
+      "featureIndex": 34
+    },
+    {
+      "name": "布隆迪",
+      "m49Code": "108",
+      "m49Codes": [
+        "108"
+      ],
+      "isoAlpha2": "BI",
+      "isoAlpha3": "BDI",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 35
+    },
+    {
+      "name": "查戈斯群岛(英)",
+      "m49Code": "086",
+      "m49Codes": [
+        "086"
+      ],
+      "isoAlpha2": "IO",
+      "isoAlpha3": "IOT",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 36
+    },
+    {
+      "name": "赤道几内亚",
+      "m49Code": "226",
+      "m49Codes": [
+        "226"
+      ],
+      "isoAlpha2": "GQ",
+      "isoAlpha3": "GNQ",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "017",
+      "intermediateRegionName": "中非",
+      "featureIndex": 37
+    },
+    {
+      "name": "多哥",
+      "m49Code": "768",
+      "m49Codes": [
+        "768"
+      ],
+      "isoAlpha2": "TG",
+      "isoAlpha3": "TGO",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "011",
+      "intermediateRegionName": "西非",
+      "featureIndex": 41
+    },
+    {
+      "name": "厄立特里亚",
+      "m49Code": "232",
+      "m49Codes": [
+        "232"
+      ],
+      "isoAlpha2": "ER",
+      "isoAlpha3": "ERI",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 45
+    },
+    {
+      "name": "法属南部领地",
+      "m49Code": "260",
+      "m49Codes": [
+        "260"
+      ],
+      "isoAlpha2": "TF",
+      "isoAlpha3": "ATF",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 50
+    },
+    {
+      "name": "佛得角",
+      "m49Code": "132",
+      "m49Codes": [
+        "132"
+      ],
+      "isoAlpha2": "CV",
+      "isoAlpha3": "CPV",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "011",
+      "intermediateRegionName": "西非",
+      "featureIndex": 55
+    },
+    {
+      "name": "冈比亚",
+      "m49Code": "270",
+      "m49Codes": [
+        "270"
+      ],
+      "isoAlpha2": "GM",
+      "isoAlpha3": "GMB",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "011",
+      "intermediateRegionName": "西非",
+      "featureIndex": 56
+    },
+    {
+      "name": "刚果",
+      "m49Code": "178",
+      "m49Codes": [
+        "178"
+      ],
+      "isoAlpha2": "CG",
+      "isoAlpha3": "COG",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "017",
+      "intermediateRegionName": "中非",
+      "featureIndex": 57
+    },
+    {
+      "name": "刚果民主共和国",
+      "m49Code": "180",
+      "m49Codes": [
+        "180"
+      ],
+      "isoAlpha2": "CD",
+      "isoAlpha3": "COD",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "017",
+      "intermediateRegionName": "中非",
+      "featureIndex": 58
+    },
+    {
+      "name": "吉布提",
+      "m49Code": "262",
+      "m49Codes": [
+        "262"
+      ],
+      "isoAlpha2": "DJ",
+      "isoAlpha3": "DJI",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 74
+    },
+    {
+      "name": "几内亚",
+      "m49Code": "324",
+      "m49Codes": [
+        "324"
+      ],
+      "isoAlpha2": "GN",
+      "isoAlpha3": "GIN",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "011",
+      "intermediateRegionName": "西非",
+      "featureIndex": 75
+    },
+    {
+      "name": "几内亚比绍",
+      "m49Code": "624",
+      "m49Codes": [
+        "624"
+      ],
+      "isoAlpha2": "GW",
+      "isoAlpha3": "GNB",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "011",
+      "intermediateRegionName": "西非",
+      "featureIndex": 76
+    },
+    {
+      "name": "加纳",
+      "m49Code": "288",
+      "m49Codes": [
+        "288"
+      ],
+      "isoAlpha2": "GH",
+      "isoAlpha3": "GHA",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "011",
+      "intermediateRegionName": "西非",
+      "featureIndex": 77
+    },
+    {
+      "name": "加蓬",
+      "m49Code": "266",
+      "m49Codes": [
+        "266"
+      ],
+      "isoAlpha2": "GA",
+      "isoAlpha3": "GAB",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "017",
+      "intermediateRegionName": "中非",
+      "featureIndex": 78
+    },
+    {
+      "name": "津巴布韦",
+      "m49Code": "716",
+      "m49Codes": [
+        "716"
+      ],
+      "isoAlpha2": "ZW",
+      "isoAlpha3": "ZWE",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 81
+    },
+    {
+      "name": "喀麦隆",
+      "m49Code": "120",
+      "m49Codes": [
+        "120"
+      ],
+      "isoAlpha2": "CM",
+      "isoAlpha3": "CMR",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "017",
+      "intermediateRegionName": "中非",
+      "featureIndex": 82
+    },
+    {
+      "name": "科摩罗",
+      "m49Code": "174",
+      "m49Codes": [
+        "174"
+      ],
+      "isoAlpha2": "KM",
+      "isoAlpha3": "COM",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 85
+    },
+    {
+      "name": "科特迪瓦",
+      "m49Code": "384",
+      "m49Codes": [
+        "384"
+      ],
+      "isoAlpha2": "CI",
+      "isoAlpha3": "CIV",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "011",
+      "intermediateRegionName": "西非",
+      "featureIndex": 86
+    },
+    {
+      "name": "肯尼亚",
+      "m49Code": "404",
+      "m49Codes": [
+        "404"
+      ],
+      "isoAlpha2": "KE",
+      "isoAlpha3": "KEN",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 89
+    },
+    {
+      "name": "莱索托",
+      "m49Code": "426",
+      "m49Codes": [
+        "426"
+      ],
+      "isoAlpha2": "LS",
+      "isoAlpha3": "LSO",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "018",
+      "intermediateRegionName": "南部非洲",
+      "featureIndex": 91
+    },
+    {
+      "name": "利比里亚",
+      "m49Code": "430",
+      "m49Codes": [
+        "430"
+      ],
+      "isoAlpha2": "LR",
+      "isoAlpha3": "LBR",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "011",
+      "intermediateRegionName": "西非",
+      "featureIndex": 95
+    },
+    {
+      "name": "留尼汪（法）",
+      "m49Code": "638",
+      "m49Codes": [
+        "638"
+      ],
+      "isoAlpha2": "RE",
+      "isoAlpha3": "REU",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 98
+    },
+    {
+      "name": "卢旺达",
+      "m49Code": "646",
+      "m49Codes": [
+        "646"
+      ],
+      "isoAlpha2": "RW",
+      "isoAlpha3": "RWA",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 100
+    },
+    {
+      "name": "马达加斯加",
+      "m49Code": "450",
+      "m49Codes": [
+        "450"
+      ],
+      "isoAlpha2": "MG",
+      "isoAlpha3": "MDG",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 102
+    },
+    {
+      "name": "马拉维",
+      "m49Code": "454",
+      "m49Codes": [
+        "454"
+      ],
+      "isoAlpha2": "MW",
+      "isoAlpha3": "MWI",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 106
+    },
+    {
+      "name": "马里",
+      "m49Code": "466",
+      "m49Codes": [
+        "466"
+      ],
+      "isoAlpha2": "ML",
+      "isoAlpha3": "MLI",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "011",
+      "intermediateRegionName": "西非",
+      "featureIndex": 107
+    },
+    {
+      "name": "毛里求斯",
+      "m49Code": "480",
+      "m49Codes": [
+        "480"
+      ],
+      "isoAlpha2": "MU",
+      "isoAlpha3": "MUS",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 109
+    },
+    {
+      "name": "毛里塔尼亚",
+      "m49Code": "478",
+      "m49Codes": [
+        "478"
+      ],
+      "isoAlpha2": "MR",
+      "isoAlpha3": "MRT",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "011",
+      "intermediateRegionName": "西非",
+      "featureIndex": 110
+    },
+    {
+      "name": "莫桑比克",
+      "m49Code": "508",
+      "m49Codes": [
+        "508"
+      ],
+      "isoAlpha2": "MZ",
+      "isoAlpha3": "MOZ",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 119
+    },
+    {
+      "name": "纳米比亚",
+      "m49Code": "516",
+      "m49Codes": [
+        "516"
+      ],
+      "isoAlpha2": "NA",
+      "isoAlpha3": "NAM",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "018",
+      "intermediateRegionName": "南部非洲",
+      "featureIndex": 121
+    },
+    {
+      "name": "南非",
+      "m49Code": "710",
+      "m49Codes": [
+        "710"
+      ],
+      "isoAlpha2": "ZA",
+      "isoAlpha3": "ZAF",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "018",
+      "intermediateRegionName": "南部非洲",
+      "featureIndex": 122
+    },
+    {
+      "name": "南苏丹",
+      "m49Code": "728",
+      "m49Codes": [
+        "728"
+      ],
+      "isoAlpha2": "SS",
+      "isoAlpha3": "SSD",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 124
+    },
+    {
+      "name": "尼日尔",
+      "m49Code": "562",
+      "m49Codes": [
+        "562"
+      ],
+      "isoAlpha2": "NE",
+      "isoAlpha3": "NER",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "011",
+      "intermediateRegionName": "西非",
+      "featureIndex": 127
+    },
+    {
+      "name": "尼日利亚",
+      "m49Code": "566",
+      "m49Codes": [
+        "566"
+      ],
+      "isoAlpha2": "NG",
+      "isoAlpha3": "NGA",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "011",
+      "intermediateRegionName": "西非",
+      "featureIndex": 128
+    },
+    {
+      "name": "塞拉利昂",
+      "m49Code": "694",
+      "m49Codes": [
+        "694"
+      ],
+      "isoAlpha2": "SL",
+      "isoAlpha3": "SLE",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "011",
+      "intermediateRegionName": "西非",
+      "featureIndex": 138
+    },
+    {
+      "name": "塞内加尔",
+      "m49Code": "686",
+      "m49Codes": [
+        "686"
+      ],
+      "isoAlpha2": "SN",
+      "isoAlpha3": "SEN",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "011",
+      "intermediateRegionName": "西非",
+      "featureIndex": 139
+    },
+    {
+      "name": "塞舌尔",
+      "m49Code": "690",
+      "m49Codes": [
+        "690"
+      ],
+      "isoAlpha2": "SC",
+      "isoAlpha3": "SYC",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 141
+    },
+    {
+      "name": "圣多美和普林西比",
+      "m49Code": "678",
+      "m49Codes": [
+        "678"
+      ],
+      "isoAlpha2": "ST",
+      "isoAlpha3": "STP",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "017",
+      "intermediateRegionName": "中非",
+      "featureIndex": 143
+    },
+    {
+      "name": "斯威士兰",
+      "m49Code": "748",
+      "m49Codes": [
+        "748"
+      ],
+      "isoAlpha2": "SZ",
+      "isoAlpha3": "SWZ",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "018",
+      "intermediateRegionName": "南部非洲",
+      "featureIndex": 151
+    },
+    {
+      "name": "索马里",
+      "m49Code": "706",
+      "m49Codes": [
+        "706"
+      ],
+      "isoAlpha2": "SO",
+      "isoAlpha3": "SOM",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 155
+    },
+    {
+      "name": "坦桑尼亚",
+      "m49Code": "834",
+      "m49Codes": [
+        "834"
+      ],
+      "isoAlpha2": "TZ",
+      "isoAlpha3": "TZA",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 157
+    },
+    {
+      "name": "乌干达",
+      "m49Code": "800",
+      "m49Codes": [
+        "800"
+      ],
+      "isoAlpha2": "UG",
+      "isoAlpha3": "UGA",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 166
+    },
+    {
+      "name": "赞比亚",
+      "m49Code": "894",
+      "m49Codes": [
+        "894"
+      ],
+      "isoAlpha2": "ZM",
+      "isoAlpha3": "ZMB",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "014",
+      "intermediateRegionName": "东非",
+      "featureIndex": 188
+    },
+    {
+      "name": "乍得",
+      "m49Code": "148",
+      "m49Codes": [
+        "148"
+      ],
+      "isoAlpha2": "TD",
+      "isoAlpha3": "TCD",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "017",
+      "intermediateRegionName": "中非",
+      "featureIndex": 189
+    },
+    {
+      "name": "中非",
+      "m49Code": "140",
+      "m49Codes": [
+        "140"
+      ],
+      "isoAlpha2": "CF",
+      "isoAlpha3": "CAF",
+      "regionCode": "002",
+      "regionName": "非洲",
+      "subRegionCode": "202",
+      "subRegionName": "撒哈拉以南非洲",
+      "intermediateRegionCode": "017",
+      "intermediateRegionName": "中非",
+      "featureIndex": 191
+    },
+    {
+      "name": "澳大利亚",
+      "m49Code": "036",
+      "m49Codes": [
+        "036"
+      ],
+      "isoAlpha2": "AU",
+      "isoAlpha3": "AUS",
+      "regionCode": "009",
+      "regionName": "大洋洲",
+      "subRegionCode": "053",
+      "subRegionName": "澳大利亚和新西兰",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 15
+    },
+    {
+      "name": "新西兰",
+      "m49Code": "554",
+      "m49Codes": [
+        "554"
+      ],
+      "isoAlpha2": "NZ",
+      "isoAlpha3": "NZL",
+      "regionCode": "009",
+      "regionName": "大洋洲",
+      "subRegionCode": "053",
+      "subRegionName": "澳大利亚和新西兰",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 174
+    },
+    {
+      "name": "巴布亚新几内亚",
+      "m49Code": "598",
+      "m49Codes": [
+        "598"
+      ],
+      "isoAlpha2": "PG",
+      "isoAlpha3": "PNG",
+      "regionCode": "009",
+      "regionName": "大洋洲",
+      "subRegionCode": "054",
+      "subRegionName": "美拉尼西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 17
+    },
+    {
+      "name": "斐济",
+      "m49Code": "242",
+      "m49Codes": [
+        "242"
+      ],
+      "isoAlpha2": "FJ",
+      "isoAlpha3": "FJI",
+      "regionCode": "009",
+      "regionName": "大洋洲",
+      "subRegionCode": "054",
+      "subRegionName": "美拉尼西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 53
+    },
+    {
+      "name": "所罗门群岛",
+      "m49Code": "090",
+      "m49Codes": [
+        "090"
+      ],
+      "isoAlpha2": "SB",
+      "isoAlpha3": "SLB",
+      "regionCode": "009",
+      "regionName": "大洋洲",
+      "subRegionCode": "054",
+      "subRegionName": "美拉尼西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 154
+    },
+    {
+      "name": "瓦努阿图",
+      "m49Code": "548",
+      "m49Codes": [
+        "548"
+      ],
+      "isoAlpha2": "VU",
+      "isoAlpha3": "VUT",
+      "regionCode": "009",
+      "regionName": "大洋洲",
+      "subRegionCode": "054",
+      "subRegionName": "美拉尼西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 163
+    },
+    {
+      "name": "新喀里多尼亚（法）",
+      "m49Code": "540",
+      "m49Codes": [
+        "540"
+      ],
+      "isoAlpha2": "NC",
+      "isoAlpha3": "NCL",
+      "regionCode": "009",
+      "regionName": "大洋洲",
+      "subRegionCode": "054",
+      "subRegionName": "美拉尼西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 173
+    },
+    {
+      "name": "关岛(美)",
+      "m49Code": "316",
+      "m49Codes": [
+        "316"
+      ],
+      "isoAlpha2": "GU",
+      "isoAlpha3": "GUM",
+      "regionCode": "009",
+      "regionName": "大洋洲",
+      "subRegionCode": "057",
+      "subRegionName": "密克罗尼西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 66
+    },
+    {
+      "name": "基里巴斯",
+      "m49Code": "296",
+      "m49Codes": [
+        "296"
+      ],
+      "isoAlpha2": "KI",
+      "isoAlpha3": "KIR",
+      "regionCode": "009",
+      "regionName": "大洋洲",
+      "subRegionCode": "057",
+      "subRegionName": "密克罗尼西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 73
+    },
+    {
+      "name": "帕劳",
+      "m49Code": "585",
+      "m49Codes": [
+        "585"
+      ],
+      "isoAlpha2": "PW",
+      "isoAlpha3": "PLW",
+      "regionCode": "009",
+      "regionName": "大洋洲",
+      "subRegionCode": "057",
+      "subRegionName": "密克罗尼西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 130
+    },
+    {
+      "name": "法属波利尼西亚",
+      "m49Code": "258",
+      "m49Codes": [
+        "258"
+      ],
+      "isoAlpha2": "PF",
+      "isoAlpha3": "PYF",
+      "regionCode": "009",
+      "regionName": "大洋洲",
+      "subRegionCode": "061",
+      "subRegionName": "波利尼西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 48
+    },
+    {
+      "name": "美属萨摩亚",
+      "m49Code": "016",
+      "m49Codes": [
+        "016"
+      ],
+      "isoAlpha2": "AS",
+      "isoAlpha3": "ASM",
+      "regionCode": "009",
+      "regionName": "大洋洲",
+      "subRegionCode": "061",
+      "subRegionName": "波利尼西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 111
+    },
+    {
+      "name": "纽埃",
+      "m49Code": "570",
+      "m49Codes": [
+        "570"
+      ],
+      "isoAlpha2": "NU",
+      "isoAlpha3": "NIU",
+      "regionCode": "009",
+      "regionName": "大洋洲",
+      "subRegionCode": "061",
+      "subRegionName": "波利尼西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 129
+    },
+    {
+      "name": "萨摩亚",
+      "m49Code": "882",
+      "m49Codes": [
+        "882"
+      ],
+      "isoAlpha2": "WS",
+      "isoAlpha3": "WSM",
+      "regionCode": "009",
+      "regionName": "大洋洲",
+      "subRegionCode": "061",
+      "subRegionName": "波利尼西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 136
+    },
+    {
+      "name": "汤加",
+      "m49Code": "776",
+      "m49Codes": [
+        "776"
+      ],
+      "isoAlpha2": "TO",
+      "isoAlpha3": "TON",
+      "regionCode": "009",
+      "regionName": "大洋洲",
+      "subRegionCode": "061",
+      "subRegionName": "波利尼西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 158
+    },
+    {
+      "name": "格陵兰(丹)",
+      "m49Code": "304",
+      "m49Codes": [
+        "304"
+      ],
+      "isoAlpha2": "GL",
+      "isoAlpha3": "GRL",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "021",
+      "subRegionName": "北美",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 62
+    },
+    {
+      "name": "加拿大",
+      "m49Code": "124",
+      "m49Codes": [
+        "124"
+      ],
+      "isoAlpha2": "CA",
+      "isoAlpha3": "CAN",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "021",
+      "subRegionName": "北美",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 196
+    },
+    {
+      "name": "美国",
+      "m49Code": "840",
+      "m49Codes": [
+        "840"
+      ],
+      "isoAlpha2": "US",
+      "isoAlpha3": "USA",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "021",
+      "subRegionName": "北美",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 197
+    },
+    {
+      "name": "圣皮埃尔和密克隆（法）",
+      "m49Code": "666",
+      "m49Codes": [
+        "666"
+      ],
+      "isoAlpha2": "PM",
+      "isoAlpha3": "SPM",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "021",
+      "subRegionName": "北美",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 201
+    },
+    {
+      "name": "阿根廷",
+      "m49Code": "032",
+      "m49Codes": [
+        "032"
+      ],
+      "isoAlpha2": "AR",
+      "isoAlpha3": "ARG",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "005",
+      "intermediateRegionName": "南美洲",
+      "featureIndex": 3
+    },
+    {
+      "name": "阿鲁巴（荷）",
+      "m49Code": "533",
+      "m49Codes": [
+        "533"
+      ],
+      "isoAlpha2": "AW",
+      "isoAlpha3": "ABW",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 206
+    },
+    {
+      "name": "安提瓜和巴布达",
+      "m49Code": "028",
+      "m49Codes": [
+        "028"
+      ],
+      "isoAlpha2": "AG",
+      "isoAlpha3": "ATG",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 13
+    },
+    {
+      "name": "巴巴多斯",
+      "m49Code": "052",
+      "m49Codes": [
+        "052"
+      ],
+      "isoAlpha2": "BB",
+      "isoAlpha3": "BRB",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 16
+    },
+    {
+      "name": "巴哈马",
+      "m49Code": "044",
+      "m49Codes": [
+        "044"
+      ],
+      "isoAlpha2": "BS",
+      "isoAlpha3": "BHS",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 211
+    },
+    {
+      "name": "巴拉圭",
+      "m49Code": "600",
+      "m49Codes": [
+        "600"
+      ],
+      "isoAlpha2": "PY",
+      "isoAlpha3": "PRY",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "005",
+      "intermediateRegionName": "南美洲",
+      "featureIndex": 18
+    },
+    {
+      "name": "巴拿马",
+      "m49Code": "591",
+      "m49Codes": [
+        "591"
+      ],
+      "isoAlpha2": "PA",
+      "isoAlpha3": "PAN",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "013",
+      "intermediateRegionName": "中美洲",
+      "featureIndex": 20
+    },
+    {
+      "name": "巴西",
+      "m49Code": "076",
+      "m49Codes": [
+        "076"
+      ],
+      "isoAlpha2": "BR",
+      "isoAlpha3": "BRA",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "005",
+      "intermediateRegionName": "南美洲",
+      "featureIndex": 21
+    },
+    {
+      "name": "波多黎各(美)",
+      "m49Code": "630",
+      "m49Codes": [
+        "630"
+      ],
+      "isoAlpha2": "PR",
+      "isoAlpha3": "PRI",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 28
+    },
+    {
+      "name": "玻利维亚",
+      "m49Code": "068",
+      "m49Codes": [
+        "068"
+      ],
+      "isoAlpha2": "BO",
+      "isoAlpha3": "BOL",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "005",
+      "intermediateRegionName": "南美洲",
+      "featureIndex": 31
+    },
+    {
+      "name": "伯利兹",
+      "m49Code": "084",
+      "m49Codes": [
+        "084"
+      ],
+      "isoAlpha2": "BZ",
+      "isoAlpha3": "BLZ",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "013",
+      "intermediateRegionName": "中美洲",
+      "featureIndex": 32
+    },
+    {
+      "name": "多米尼加",
+      "m49Code": "214",
+      "m49Codes": [
+        "214"
+      ],
+      "isoAlpha2": "DO",
+      "isoAlpha3": "DOM",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 42
+    },
+    {
+      "name": "多米尼克",
+      "m49Code": "212",
+      "m49Codes": [
+        "212"
+      ],
+      "isoAlpha2": "DM",
+      "isoAlpha3": "DMA",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 43
+    },
+    {
+      "name": "厄瓜多尔",
+      "m49Code": "218",
+      "m49Codes": [
+        "218"
+      ],
+      "isoAlpha2": "EC",
+      "isoAlpha3": "ECU",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "005",
+      "intermediateRegionName": "南美洲",
+      "featureIndex": 44
+    },
+    {
+      "name": "法属圭亚那",
+      "m49Code": "254",
+      "m49Codes": [
+        "254"
+      ],
+      "isoAlpha2": "GF",
+      "isoAlpha3": "GUF",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "005",
+      "intermediateRegionName": "南美洲",
+      "featureIndex": 49
+    },
+    {
+      "name": "哥伦比亚",
+      "m49Code": "170",
+      "m49Codes": [
+        "170"
+      ],
+      "isoAlpha2": "CO",
+      "isoAlpha3": "COL",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "005",
+      "intermediateRegionName": "南美洲",
+      "featureIndex": 59
+    },
+    {
+      "name": "哥斯达黎加",
+      "m49Code": "188",
+      "m49Codes": [
+        "188"
+      ],
+      "isoAlpha2": "CR",
+      "isoAlpha3": "CRI",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "013",
+      "intermediateRegionName": "中美洲",
+      "featureIndex": 60
+    },
+    {
+      "name": "格林纳达",
+      "m49Code": "308",
+      "m49Codes": [
+        "308"
+      ],
+      "isoAlpha2": "GD",
+      "isoAlpha3": "GRD",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 61
+    },
+    {
+      "name": "古巴",
+      "m49Code": "192",
+      "m49Codes": [
+        "192"
+      ],
+      "isoAlpha2": "CU",
+      "isoAlpha3": "CUB",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 64
+    },
+    {
+      "name": "瓜德罗普(法)",
+      "m49Code": "312",
+      "m49Codes": [
+        "312"
+      ],
+      "isoAlpha2": "GP",
+      "isoAlpha3": "GLP",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 65
+    },
+    {
+      "name": "圭亚那",
+      "m49Code": "328",
+      "m49Codes": [
+        "328"
+      ],
+      "isoAlpha2": "GY",
+      "isoAlpha3": "GUY",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "005",
+      "intermediateRegionName": "南美洲",
+      "featureIndex": 67
+    },
+    {
+      "name": "海地",
+      "m49Code": "332",
+      "m49Codes": [
+        "332"
+      ],
+      "isoAlpha2": "HT",
+      "isoAlpha3": "HTI",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 68
+    },
+    {
+      "name": "洪都拉斯",
+      "m49Code": "340",
+      "m49Codes": [
+        "340"
+      ],
+      "isoAlpha2": "HN",
+      "isoAlpha3": "HND",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "013",
+      "intermediateRegionName": "中美洲",
+      "featureIndex": 72
+    },
+    {
+      "name": "开曼群岛(英)",
+      "m49Code": "136",
+      "m49Codes": [
+        "136"
+      ],
+      "isoAlpha2": "KY",
+      "isoAlpha3": "CYM",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 84
+    },
+    {
+      "name": "库拉索荷（荷）",
+      "m49Code": "531",
+      "m49Codes": [
+        "531"
+      ],
+      "isoAlpha2": "CW",
+      "isoAlpha3": "CUW",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 205
+    },
+    {
+      "name": "马尔维纳斯群岛(英称福克兰群岛)(阿根、英争议)",
+      "m49Code": "238",
+      "m49Codes": [
+        "238"
+      ],
+      "isoAlpha2": "FK",
+      "isoAlpha3": "FLK",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "005",
+      "intermediateRegionName": "南美洲",
+      "featureIndex": 104
+    },
+    {
+      "name": "马提尼克(法)",
+      "m49Code": "474",
+      "m49Codes": [
+        "474"
+      ],
+      "isoAlpha2": "MQ",
+      "isoAlpha3": "MTQ",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 108
+    },
+    {
+      "name": "秘鲁",
+      "m49Code": "604",
+      "m49Codes": [
+        "604"
+      ],
+      "isoAlpha2": "PE",
+      "isoAlpha3": "PER",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "005",
+      "intermediateRegionName": "南美洲",
+      "featureIndex": 114
+    },
+    {
+      "name": "墨西哥",
+      "m49Code": "484",
+      "m49Codes": [
+        "484"
+      ],
+      "isoAlpha2": "MX",
+      "isoAlpha3": "MEX",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "013",
+      "intermediateRegionName": "中美洲",
+      "featureIndex": 120
+    },
+    {
+      "name": "南乔治亚岛和南桑威奇群岛",
+      "m49Code": "239",
+      "m49Codes": [
+        "239"
+      ],
+      "isoAlpha2": "GS",
+      "isoAlpha3": "SGS",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "005",
+      "intermediateRegionName": "南美洲",
+      "featureIndex": 123
+    },
+    {
+      "name": "尼加拉瓜",
+      "m49Code": "558",
+      "m49Codes": [
+        "558"
+      ],
+      "isoAlpha2": "NI",
+      "isoAlpha3": "NIC",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "013",
+      "intermediateRegionName": "中美洲",
+      "featureIndex": 126
+    },
+    {
+      "name": "萨尔瓦多",
+      "m49Code": "222",
+      "m49Codes": [
+        "222"
+      ],
+      "isoAlpha2": "SV",
+      "isoAlpha3": "SLV",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "013",
+      "intermediateRegionName": "中美洲",
+      "featureIndex": 135
+    },
+    {
+      "name": "圣基茨和尼维斯",
+      "m49Code": "659",
+      "m49Codes": [
+        "659"
+      ],
+      "isoAlpha2": "KN",
+      "isoAlpha3": "KNA",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 144
+    },
+    {
+      "name": "圣卢西亚",
+      "m49Code": "662",
+      "m49Codes": [
+        "662"
+      ],
+      "isoAlpha2": "LC",
+      "isoAlpha3": "LCA",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 145
+    },
+    {
+      "name": "圣文森特和格林纳丁斯",
+      "m49Code": "670",
+      "m49Codes": [
+        "670"
+      ],
+      "isoAlpha2": "VC",
+      "isoAlpha3": "VCT",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 147
+    },
+    {
+      "name": "苏里南",
+      "m49Code": "740",
+      "m49Codes": [
+        "740"
+      ],
+      "isoAlpha2": "SR",
+      "isoAlpha3": "SUR",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "005",
+      "intermediateRegionName": "南美洲",
+      "featureIndex": 153
+    },
+    {
+      "name": "特立尼达和多巴哥",
+      "m49Code": "780",
+      "m49Codes": [
+        "780"
+      ],
+      "isoAlpha2": "TT",
+      "isoAlpha3": "TTO",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 159
+    },
+    {
+      "name": "危地马拉",
+      "m49Code": "320",
+      "m49Codes": [
+        "320"
+      ],
+      "isoAlpha2": "GT",
+      "isoAlpha3": "GTM",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "013",
+      "intermediateRegionName": "中美洲",
+      "featureIndex": 164
+    },
+    {
+      "name": "委内瑞拉",
+      "m49Code": "862",
+      "m49Codes": [
+        "862"
+      ],
+      "isoAlpha2": "VE",
+      "isoAlpha3": "VEN",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "005",
+      "intermediateRegionName": "南美洲",
+      "featureIndex": 165
+    },
+    {
+      "name": "乌拉圭",
+      "m49Code": "858",
+      "m49Codes": [
+        "858"
+      ],
+      "isoAlpha2": "UY",
+      "isoAlpha3": "URY",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "005",
+      "intermediateRegionName": "南美洲",
+      "featureIndex": 168
+    },
+    {
+      "name": "牙买加",
+      "m49Code": "388",
+      "m49Codes": [
+        "388"
+      ],
+      "isoAlpha2": "JM",
+      "isoAlpha3": "JAM",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "029",
+      "intermediateRegionName": "加勒比",
+      "featureIndex": 177
+    },
+    {
+      "name": "智利",
+      "m49Code": "152",
+      "m49Codes": [
+        "152"
+      ],
+      "isoAlpha2": "CL",
+      "isoAlpha3": "CHL",
+      "regionCode": "019",
+      "regionName": "美洲",
+      "subRegionCode": "419",
+      "subRegionName": "拉丁美洲和加勒比",
+      "intermediateRegionCode": "005",
+      "intermediateRegionName": "南美洲",
+      "featureIndex": 190
+    },
+    {
+      "name": "朝鲜",
+      "m49Code": "408",
+      "m49Codes": [
+        "408"
+      ],
+      "isoAlpha2": "KP",
+      "isoAlpha3": "PRK",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "030",
+      "subRegionName": "东亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 202
+    },
+    {
+      "name": "韩国",
+      "m49Code": "410",
+      "m49Codes": [
+        "410"
+      ],
+      "isoAlpha2": "KR",
+      "isoAlpha3": "KOR",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "030",
+      "subRegionName": "东亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 69
+    },
+    {
+      "name": "蒙古",
+      "m49Code": "496",
+      "m49Codes": [
+        "496"
+      ],
+      "isoAlpha2": "MN",
+      "isoAlpha3": "MNG",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "030",
+      "subRegionName": "东亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 112
+    },
+    {
+      "name": "日本",
+      "m49Code": "392",
+      "m49Codes": [
+        "392"
+      ],
+      "isoAlpha2": "JP",
+      "isoAlpha3": "JPN",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "030",
+      "subRegionName": "东亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 132
+    },
+    {
+      "name": "中华人民共和国",
+      "m49Code": "156",
+      "m49Codes": [
+        "156"
+      ],
+      "isoAlpha2": "CN",
+      "isoAlpha3": "CHN",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "030",
+      "subRegionName": "东亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 210
+    },
+    {
+      "name": "阿富汗",
+      "m49Code": "004",
+      "m49Codes": [
+        "004"
+      ],
+      "isoAlpha2": "AF",
+      "isoAlpha3": "AFG",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "034",
+      "subRegionName": "南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 2
+    },
+    {
+      "name": "巴基斯坦",
+      "m49Code": "586",
+      "m49Codes": [
+        "586"
+      ],
+      "isoAlpha2": "PK",
+      "isoAlpha3": "PAK",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "034",
+      "subRegionName": "南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 208
+    },
+    {
+      "name": "不丹",
+      "m49Code": "064",
+      "m49Codes": [
+        "064"
+      ],
+      "isoAlpha2": "BT",
+      "isoAlpha3": "BTN",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "034",
+      "subRegionName": "南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 209
+    },
+    {
+      "name": "马尔代夫",
+      "m49Code": "462",
+      "m49Codes": [
+        "462"
+      ],
+      "isoAlpha2": "MV",
+      "isoAlpha3": "MDV",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "034",
+      "subRegionName": "南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 103
+    },
+    {
+      "name": "孟加拉国",
+      "m49Code": "050",
+      "m49Codes": [
+        "050"
+      ],
+      "isoAlpha2": "BD",
+      "isoAlpha3": "BGD",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "034",
+      "subRegionName": "南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 113
+    },
+    {
+      "name": "尼泊尔",
+      "m49Code": "524",
+      "m49Codes": [
+        "524"
+      ],
+      "isoAlpha2": "NP",
+      "isoAlpha3": "NPL",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "034",
+      "subRegionName": "南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 125
+    },
+    {
+      "name": "斯里兰卡",
+      "m49Code": "144",
+      "m49Codes": [
+        "144"
+      ],
+      "isoAlpha2": "LK",
+      "isoAlpha3": "LKA",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "034",
+      "subRegionName": "南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 148
+    },
+    {
+      "name": "伊朗",
+      "m49Code": "364",
+      "m49Codes": [
+        "364"
+      ],
+      "isoAlpha2": "IR",
+      "isoAlpha3": "IRN",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "034",
+      "subRegionName": "南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 181
+    },
+    {
+      "name": "印度",
+      "m49Code": "356",
+      "m49Codes": [
+        "356"
+      ],
+      "isoAlpha2": "IN",
+      "isoAlpha3": "IND",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "034",
+      "subRegionName": "南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 207
+    },
+    {
+      "name": "东帝汶",
+      "m49Code": "626",
+      "m49Codes": [
+        "626"
+      ],
+      "isoAlpha2": "TL",
+      "isoAlpha3": "TLS",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "035",
+      "subRegionName": "东南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 40
+    },
+    {
+      "name": "菲律宾",
+      "m49Code": "608",
+      "m49Codes": [
+        "608"
+      ],
+      "isoAlpha2": "PH",
+      "isoAlpha3": "PHL",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "035",
+      "subRegionName": "东南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 52
+    },
+    {
+      "name": "柬埔寨",
+      "m49Code": "116",
+      "m49Codes": [
+        "116"
+      ],
+      "isoAlpha2": "KH",
+      "isoAlpha3": "KHM",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "035",
+      "subRegionName": "东南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 79
+    },
+    {
+      "name": "老挝",
+      "m49Code": "418",
+      "m49Codes": [
+        "418"
+      ],
+      "isoAlpha2": "LA",
+      "isoAlpha3": "LAO",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "035",
+      "subRegionName": "东南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 92
+    },
+    {
+      "name": "马来西亚",
+      "m49Code": "458",
+      "m49Codes": [
+        "458"
+      ],
+      "isoAlpha2": "MY",
+      "isoAlpha3": "MYS",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "035",
+      "subRegionName": "东南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 193
+    },
+    {
+      "name": "缅甸",
+      "m49Code": "104",
+      "m49Codes": [
+        "104"
+      ],
+      "isoAlpha2": "MM",
+      "isoAlpha3": "MMR",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "035",
+      "subRegionName": "东南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 115
+    },
+    {
+      "name": "泰国",
+      "m49Code": "764",
+      "m49Codes": [
+        "764"
+      ],
+      "isoAlpha2": "TH",
+      "isoAlpha3": "THA",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "035",
+      "subRegionName": "东南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 156
+    },
+    {
+      "name": "文莱",
+      "m49Code": "096",
+      "m49Codes": [
+        "096"
+      ],
+      "isoAlpha2": "BN",
+      "isoAlpha3": "BRN",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "035",
+      "subRegionName": "东南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 194
+    },
+    {
+      "name": "新加坡",
+      "m49Code": "702",
+      "m49Codes": [
+        "702"
+      ],
+      "isoAlpha2": "SG",
+      "isoAlpha3": "SGP",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "035",
+      "subRegionName": "东南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 172
+    },
+    {
+      "name": "印度尼西亚",
+      "m49Code": "360",
+      "m49Codes": [
+        "360"
+      ],
+      "isoAlpha2": "ID",
+      "isoAlpha3": "IDN",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "035",
+      "subRegionName": "东南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 184
+    },
+    {
+      "name": "越南",
+      "m49Code": "704",
+      "m49Codes": [
+        "704"
+      ],
+      "isoAlpha2": "VN",
+      "isoAlpha3": "VNM",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "035",
+      "subRegionName": "东南亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 187
+    },
+    {
+      "name": "哈萨克斯坦",
+      "m49Code": "398",
+      "m49Codes": [
+        "398"
+      ],
+      "isoAlpha2": "KZ",
+      "isoAlpha3": "KAZ",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "143",
+      "subRegionName": "中亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 200
+    },
+    {
+      "name": "吉尔吉斯斯坦",
+      "m49Code": "417",
+      "m49Codes": [
+        "417"
+      ],
+      "isoAlpha2": "KG",
+      "isoAlpha3": "KGZ",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "143",
+      "subRegionName": "中亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 204
+    },
+    {
+      "name": "塔吉克斯坦",
+      "m49Code": "762",
+      "m49Codes": [
+        "762"
+      ],
+      "isoAlpha2": "TJ",
+      "isoAlpha3": "TJK",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "143",
+      "subRegionName": "中亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 198
+    },
+    {
+      "name": "土库曼斯坦",
+      "m49Code": "795",
+      "m49Codes": [
+        "795"
+      ],
+      "isoAlpha2": "TM",
+      "isoAlpha3": "TKM",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "143",
+      "subRegionName": "中亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 162
+    },
+    {
+      "name": "乌兹别克斯坦",
+      "m49Code": "860",
+      "m49Codes": [
+        "860"
+      ],
+      "isoAlpha2": "UZ",
+      "isoAlpha3": "UZB",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "143",
+      "subRegionName": "中亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 199
+    },
+    {
+      "name": "阿拉伯联合酋长国",
+      "m49Code": "784",
+      "m49Codes": [
+        "784"
+      ],
+      "isoAlpha2": "AE",
+      "isoAlpha3": "ARE",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 4
+    },
+    {
+      "name": "阿曼",
+      "m49Code": "512",
+      "m49Codes": [
+        "512"
+      ],
+      "isoAlpha2": "OM",
+      "isoAlpha3": "OMN",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 5
+    },
+    {
+      "name": "阿塞拜疆",
+      "m49Code": "031",
+      "m49Codes": [
+        "031"
+      ],
+      "isoAlpha2": "AZ",
+      "isoAlpha3": "AZE",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 6
+    },
+    {
+      "name": "巴林",
+      "m49Code": "048",
+      "m49Codes": [
+        "048"
+      ],
+      "isoAlpha2": "BH",
+      "isoAlpha3": "BHR",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 19
+    },
+    {
+      "name": "格鲁吉亚",
+      "m49Code": "268",
+      "m49Codes": [
+        "268"
+      ],
+      "isoAlpha2": "GE",
+      "isoAlpha3": "GEO",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 63
+    },
+    {
+      "name": "卡塔尔",
+      "m49Code": "634",
+      "m49Codes": [
+        "634"
+      ],
+      "isoAlpha2": "QA",
+      "isoAlpha3": "QAT",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 83
+    },
+    {
+      "name": "科威特",
+      "m49Code": "414",
+      "m49Codes": [
+        "414"
+      ],
+      "isoAlpha2": "KW",
+      "isoAlpha3": "KWT",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 87
+    },
+    {
+      "name": "黎巴嫩",
+      "m49Code": "422",
+      "m49Codes": [
+        "422"
+      ],
+      "isoAlpha2": "LB",
+      "isoAlpha3": "LBN",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 93
+    },
+    {
+      "name": "塞浦路斯",
+      "m49Code": "196",
+      "m49Codes": [
+        "196"
+      ],
+      "isoAlpha2": "CY",
+      "isoAlpha3": "CYP",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 140
+    },
+    {
+      "name": "沙特阿拉伯",
+      "m49Code": "682",
+      "m49Codes": [
+        "682"
+      ],
+      "isoAlpha2": "SA",
+      "isoAlpha3": "SAU",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 142
+    },
+    {
+      "name": "土耳其",
+      "m49Code": "792",
+      "m49Codes": [
+        "792"
+      ],
+      "isoAlpha2": "TR",
+      "isoAlpha3": "TUR",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 161
+    },
+    {
+      "name": "叙利亚",
+      "m49Code": "760",
+      "m49Codes": [
+        "760"
+      ],
+      "isoAlpha2": "SY",
+      "isoAlpha3": "SYR",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 176
+    },
+    {
+      "name": "亚美尼亚",
+      "m49Code": "051",
+      "m49Codes": [
+        "051"
+      ],
+      "isoAlpha2": "AM",
+      "isoAlpha3": "ARM",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 178
+    },
+    {
+      "name": "也门",
+      "m49Code": "887",
+      "m49Codes": [
+        "887"
+      ],
+      "isoAlpha2": "YE",
+      "isoAlpha3": "YEM",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 179
+    },
+    {
+      "name": "伊拉克",
+      "m49Code": "368",
+      "m49Codes": [
+        "368"
+      ],
+      "isoAlpha2": "IQ",
+      "isoAlpha3": "IRQ",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 180
+    },
+    {
+      "name": "以色列/巴勒斯坦",
+      "m49Code": "376",
+      "m49Codes": [
+        "376",
+        "275"
+      ],
+      "isoAlpha2": "IL",
+      "isoAlpha3": "ISR",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 182
+    },
+    {
+      "name": "约旦",
+      "m49Code": "400",
+      "m49Codes": [
+        "400"
+      ],
+      "isoAlpha2": "JO",
+      "isoAlpha3": "JOR",
+      "regionCode": "142",
+      "regionName": "亚洲",
+      "subRegionCode": "145",
+      "subRegionName": "西亚",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 186
+    },
+    {
+      "name": "阿尔巴尼亚",
+      "m49Code": "008",
+      "m49Codes": [
+        "008"
+      ],
+      "isoAlpha2": "AL",
+      "isoAlpha3": "ALB",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "039",
+      "subRegionName": "南欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 0
+    },
+    {
+      "name": "安道尔",
+      "m49Code": "020",
+      "m49Codes": [
+        "020"
+      ],
+      "isoAlpha2": "AD",
+      "isoAlpha3": "AND",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "039",
+      "subRegionName": "南欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 11
+    },
+    {
+      "name": "北马其顿",
+      "m49Code": "807",
+      "m49Codes": [
+        "807"
+      ],
+      "isoAlpha2": "MK",
+      "isoAlpha3": "MKD",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "039",
+      "subRegionName": "南欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 24
+    },
+    {
+      "name": "波斯尼亚和黑塞哥维那",
+      "m49Code": "070",
+      "m49Codes": [
+        "070"
+      ],
+      "isoAlpha2": "BA",
+      "isoAlpha3": "BIH",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "039",
+      "subRegionName": "南欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 30
+    },
+    {
+      "name": "梵蒂冈",
+      "m49Code": "336",
+      "m49Codes": [
+        "336"
+      ],
+      "isoAlpha2": "VA",
+      "isoAlpha3": "VAT",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "039",
+      "subRegionName": "南欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 51
+    },
+    {
+      "name": "黑山",
+      "m49Code": "499",
+      "m49Codes": [
+        "499"
+      ],
+      "isoAlpha2": "ME",
+      "isoAlpha3": "MNE",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "039",
+      "subRegionName": "南欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 71
+    },
+    {
+      "name": "克罗地亚",
+      "m49Code": "191",
+      "m49Codes": [
+        "191"
+      ],
+      "isoAlpha2": "HR",
+      "isoAlpha3": "HRV",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "039",
+      "subRegionName": "南欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 88
+    },
+    {
+      "name": "马耳他",
+      "m49Code": "470",
+      "m49Codes": [
+        "470"
+      ],
+      "isoAlpha2": "MT",
+      "isoAlpha3": "MLT",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "039",
+      "subRegionName": "南欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 105
+    },
+    {
+      "name": "葡萄牙",
+      "m49Code": "620",
+      "m49Codes": [
+        "620"
+      ],
+      "isoAlpha2": "PT",
+      "isoAlpha3": "PRT",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "039",
+      "subRegionName": "南欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 131
+    },
+    {
+      "name": "塞尔维亚",
+      "m49Code": "688",
+      "m49Codes": [
+        "688"
+      ],
+      "isoAlpha2": "RS",
+      "isoAlpha3": "SRB",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "039",
+      "subRegionName": "南欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 137
+    },
+    {
+      "name": "圣马力诺",
+      "m49Code": "674",
+      "m49Codes": [
+        "674"
+      ],
+      "isoAlpha2": "SM",
+      "isoAlpha3": "SMR",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "039",
+      "subRegionName": "南欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 146
+    },
+    {
+      "name": "斯洛文尼亚",
+      "m49Code": "705",
+      "m49Codes": [
+        "705"
+      ],
+      "isoAlpha2": "SI",
+      "isoAlpha3": "SVN",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "039",
+      "subRegionName": "南欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 150
+    },
+    {
+      "name": "西班牙",
+      "m49Code": "724",
+      "m49Codes": [
+        "724"
+      ],
+      "isoAlpha2": "ES",
+      "isoAlpha3": "ESP",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "039",
+      "subRegionName": "南欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 169
+    },
+    {
+      "name": "希腊",
+      "m49Code": "300",
+      "m49Codes": [
+        "300"
+      ],
+      "isoAlpha2": "GR",
+      "isoAlpha3": "GRC",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "039",
+      "subRegionName": "南欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 171
+    },
+    {
+      "name": "意大利",
+      "m49Code": "380",
+      "m49Codes": [
+        "380"
+      ],
+      "isoAlpha2": "IT",
+      "isoAlpha3": "ITA",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "039",
+      "subRegionName": "南欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 183
+    },
+    {
+      "name": "白俄罗斯",
+      "m49Code": "112",
+      "m49Codes": [
+        "112"
+      ],
+      "isoAlpha2": "BY",
+      "isoAlpha3": "BLR",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "151",
+      "subRegionName": "东欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 22
+    },
+    {
+      "name": "保加利亚",
+      "m49Code": "100",
+      "m49Codes": [
+        "100"
+      ],
+      "isoAlpha2": "BG",
+      "isoAlpha3": "BGR",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "151",
+      "subRegionName": "东欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 23
+    },
+    {
+      "name": "波兰",
+      "m49Code": "616",
+      "m49Codes": [
+        "616"
+      ],
+      "isoAlpha2": "PL",
+      "isoAlpha3": "POL",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "151",
+      "subRegionName": "东欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 29
+    },
+    {
+      "name": "俄罗斯",
+      "m49Code": "643",
+      "m49Codes": [
+        "643"
+      ],
+      "isoAlpha2": "RU",
+      "isoAlpha3": "RUS",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "151",
+      "subRegionName": "东欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 203
+    },
+    {
+      "name": "捷克",
+      "m49Code": "203",
+      "m49Codes": [
+        "203"
+      ],
+      "isoAlpha2": "CZ",
+      "isoAlpha3": "CZE",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "151",
+      "subRegionName": "东欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 80
+    },
+    {
+      "name": "罗马尼亚",
+      "m49Code": "642",
+      "m49Codes": [
+        "642"
+      ],
+      "isoAlpha2": "RO",
+      "isoAlpha3": "ROU",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "151",
+      "subRegionName": "东欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 101
+    },
+    {
+      "name": "摩尔多瓦",
+      "m49Code": "498",
+      "m49Codes": [
+        "498"
+      ],
+      "isoAlpha2": "MD",
+      "isoAlpha3": "MDA",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "151",
+      "subRegionName": "东欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 116
+    },
+    {
+      "name": "斯洛伐克",
+      "m49Code": "703",
+      "m49Codes": [
+        "703"
+      ],
+      "isoAlpha2": "SK",
+      "isoAlpha3": "SVK",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "151",
+      "subRegionName": "东欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 149
+    },
+    {
+      "name": "乌克兰",
+      "m49Code": "804",
+      "m49Codes": [
+        "804"
+      ],
+      "isoAlpha2": "UA",
+      "isoAlpha3": "UKR",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "151",
+      "subRegionName": "东欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 167
+    },
+    {
+      "name": "匈牙利",
+      "m49Code": "348",
+      "m49Codes": [
+        "348"
+      ],
+      "isoAlpha2": "HU",
+      "isoAlpha3": "HUN",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "151",
+      "subRegionName": "东欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 175
+    },
+    {
+      "name": "爱尔兰",
+      "m49Code": "372",
+      "m49Codes": [
+        "372"
+      ],
+      "isoAlpha2": "IE",
+      "isoAlpha3": "IRL",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "154",
+      "subRegionName": "北欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 9
+    },
+    {
+      "name": "爱沙尼亚",
+      "m49Code": "233",
+      "m49Codes": [
+        "233"
+      ],
+      "isoAlpha2": "EE",
+      "isoAlpha3": "EST",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "154",
+      "subRegionName": "北欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 10
+    },
+    {
+      "name": "冰岛",
+      "m49Code": "352",
+      "m49Codes": [
+        "352"
+      ],
+      "isoAlpha2": "IS",
+      "isoAlpha3": "ISL",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "154",
+      "subRegionName": "北欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 27
+    },
+    {
+      "name": "丹麦",
+      "m49Code": "208",
+      "m49Codes": [
+        "208"
+      ],
+      "isoAlpha2": "DK",
+      "isoAlpha3": "DNK",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "154",
+      "subRegionName": "北欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 38
+    },
+    {
+      "name": "法罗群岛(丹)",
+      "m49Code": "234",
+      "m49Codes": [
+        "234"
+      ],
+      "isoAlpha2": "FO",
+      "isoAlpha3": "FRO",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "154",
+      "subRegionName": "北欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 47
+    },
+    {
+      "name": "芬兰",
+      "m49Code": "246",
+      "m49Codes": [
+        "246"
+      ],
+      "isoAlpha2": "FI",
+      "isoAlpha3": "FIN",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "154",
+      "subRegionName": "北欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 54
+    },
+    {
+      "name": "拉脱维亚",
+      "m49Code": "428",
+      "m49Codes": [
+        "428"
+      ],
+      "isoAlpha2": "LV",
+      "isoAlpha3": "LVA",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "154",
+      "subRegionName": "北欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 90
+    },
+    {
+      "name": "立陶宛",
+      "m49Code": "440",
+      "m49Codes": [
+        "440"
+      ],
+      "isoAlpha2": "LT",
+      "isoAlpha3": "LTU",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "154",
+      "subRegionName": "北欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 94
+    },
+    {
+      "name": "挪威",
+      "m49Code": "578",
+      "m49Codes": [
+        "578"
+      ],
+      "isoAlpha2": "NO",
+      "isoAlpha3": "NOR",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "154",
+      "subRegionName": "北欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 192
+    },
+    {
+      "name": "瑞典",
+      "m49Code": "752",
+      "m49Codes": [
+        "752"
+      ],
+      "isoAlpha2": "SE",
+      "isoAlpha3": "SWE",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "154",
+      "subRegionName": "北欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 133
+    },
+    {
+      "name": "英国",
+      "m49Code": "826",
+      "m49Codes": [
+        "826"
+      ],
+      "isoAlpha2": "GB",
+      "isoAlpha3": "GBR",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "154",
+      "subRegionName": "北欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 185
+    },
+    {
+      "name": "奥地利",
+      "m49Code": "040",
+      "m49Codes": [
+        "040"
+      ],
+      "isoAlpha2": "AT",
+      "isoAlpha3": "AUT",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "155",
+      "subRegionName": "西欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 14
+    },
+    {
+      "name": "比利时",
+      "m49Code": "056",
+      "m49Codes": [
+        "056"
+      ],
+      "isoAlpha2": "BE",
+      "isoAlpha3": "BEL",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "155",
+      "subRegionName": "西欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 26
+    },
+    {
+      "name": "德国",
+      "m49Code": "276",
+      "m49Codes": [
+        "276"
+      ],
+      "isoAlpha2": "DE",
+      "isoAlpha3": "DEU",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "155",
+      "subRegionName": "西欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 39
+    },
+    {
+      "name": "法国",
+      "m49Code": "250",
+      "m49Codes": [
+        "250"
+      ],
+      "isoAlpha2": "FR",
+      "isoAlpha3": "FRA",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "155",
+      "subRegionName": "西欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 46
+    },
+    {
+      "name": "荷兰",
+      "m49Code": "528",
+      "m49Codes": [
+        "528"
+      ],
+      "isoAlpha2": "NL",
+      "isoAlpha3": "NLD",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "155",
+      "subRegionName": "西欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 70
+    },
+    {
+      "name": "列支敦士登",
+      "m49Code": "438",
+      "m49Codes": [
+        "438"
+      ],
+      "isoAlpha2": "LI",
+      "isoAlpha3": "LIE",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "155",
+      "subRegionName": "西欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 97
+    },
+    {
+      "name": "卢森堡",
+      "m49Code": "442",
+      "m49Codes": [
+        "442"
+      ],
+      "isoAlpha2": "LU",
+      "isoAlpha3": "LUX",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "155",
+      "subRegionName": "西欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 99
+    },
+    {
+      "name": "摩纳哥",
+      "m49Code": "492",
+      "m49Codes": [
+        "492"
+      ],
+      "isoAlpha2": "MC",
+      "isoAlpha3": "MCO",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "155",
+      "subRegionName": "西欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 118
+    },
+    {
+      "name": "瑞士",
+      "m49Code": "756",
+      "m49Codes": [
+        "756"
+      ],
+      "isoAlpha2": "CH",
+      "isoAlpha3": "CHE",
+      "regionCode": "150",
+      "regionName": "欧洲",
+      "subRegionCode": "155",
+      "subRegionName": "西欧",
+      "intermediateRegionCode": null,
+      "intermediateRegionName": null,
+      "featureIndex": 134
+    }
+  ],
+  "regions": [
+    {
+      "code": "002",
+      "name": "非洲"
+    },
+    {
+      "code": "019",
+      "name": "美洲"
+    },
+    {
+      "code": "",
+      "name": ""
+    },
+    {
+      "code": "142",
+      "name": "亚洲"
+    },
+    {
+      "code": "150",
+      "name": "欧洲"
+    },
+    {
+      "code": "009",
+      "name": "大洋洲"
+    }
+  ],
+  "subRegions": [
+    {
+      "code": "015",
+      "name": "北非",
+      "regionCode": "002"
+    },
+    {
+      "code": "202",
+      "name": "撒哈拉以南非洲",
+      "regionCode": "002"
+    },
+    {
+      "code": "419",
+      "name": "拉丁美洲和加勒比",
+      "regionCode": "019"
+    },
+    {
+      "code": "021",
+      "name": "北美",
+      "regionCode": "019"
+    },
+    {
+      "code": "",
+      "name": "",
+      "regionCode": ""
+    },
+    {
+      "code": "143",
+      "name": "中亚",
+      "regionCode": "142"
+    },
+    {
+      "code": "030",
+      "name": "东亚",
+      "regionCode": "142"
+    },
+    {
+      "code": "035",
+      "name": "东南亚",
+      "regionCode": "142"
+    },
+    {
+      "code": "034",
+      "name": "南亚",
+      "regionCode": "142"
+    },
+    {
+      "code": "145",
+      "name": "西亚",
+      "regionCode": "142"
+    },
+    {
+      "code": "151",
+      "name": "东欧",
+      "regionCode": "150"
+    },
+    {
+      "code": "154",
+      "name": "北欧",
+      "regionCode": "150"
+    },
+    {
+      "code": "039",
+      "name": "南欧",
+      "regionCode": "150"
+    },
+    {
+      "code": "155",
+      "name": "西欧",
+      "regionCode": "150"
+    },
+    {
+      "code": "053",
+      "name": "澳大利亚和新西兰",
+      "regionCode": "009"
+    },
+    {
+      "code": "054",
+      "name": "美拉尼西亚",
+      "regionCode": "009"
+    },
+    {
+      "code": "057",
+      "name": "密克罗尼西亚",
+      "regionCode": "009"
+    },
+    {
+      "code": "061",
+      "name": "波利尼西亚",
+      "regionCode": "009"
+    }
+  ],
+  "intermediateRegions": [
+    {
+      "code": "014",
+      "name": "东非",
+      "subRegionCode": "202"
+    },
+    {
+      "code": "017",
+      "name": "中非",
+      "subRegionCode": "202"
+    },
+    {
+      "code": "018",
+      "name": "南部非洲",
+      "subRegionCode": "202"
+    },
+    {
+      "code": "011",
+      "name": "西非",
+      "subRegionCode": "202"
+    },
+    {
+      "code": "029",
+      "name": "加勒比",
+      "subRegionCode": "419"
+    },
+    {
+      "code": "013",
+      "name": "中美洲",
+      "subRegionCode": "419"
+    },
+    {
+      "code": "005",
+      "name": "南美洲",
+      "subRegionCode": "419"
+    }
+  ]
+}

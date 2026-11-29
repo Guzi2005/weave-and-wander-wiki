@@ -7,34 +7,38 @@
 <link rel="icon" href="/assets/ww-logo.jpg" type="image/jpeg">
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/library/library.css">
+<link rel="stylesheet" href="/library/model-toolbar-extra.css">
+<link rel="stylesheet" href="/library/braid-node-rail.css">
+<link rel="stylesheet" href="/experience/experience.css">
+<link rel="stylesheet" href="/atlas.css">
+<link rel="stylesheet" href="/research.css">
+<link rel="stylesheet" href="/library/relation-map.css">
+<link rel="stylesheet" href="/library/ich/ich.css">
+<link rel="stylesheet" href="/library/site-navigation.css">
 </head>
 <body>
 <a class="skip-link" href="#main">跳到主要内容</a>
 <div class="test-banner" role="note" hidden>内部测试版 · 素材为网络收集，服务于非盈利教育与科普，待确认授权。</div>
 <header class="site-header">
   <div class="wrap header-row">
-    <div class="brand">
-      <a href="#/" aria-label="W&W Wiki 首页"><img class="brand-logo" src="/assets/ww-logo.jpg" alt=""></a>
+    <a class="brand" href="#/" data-nav="home" aria-label="W&amp;W Wiki 首页">
+      <img class="brand-logo" src="/assets/ww-logo.jpg" alt="">
       <span class="brand-name">W&amp;W Wiki</span>
       <span class="brand-sub">服饰研究档案</span>
-    </div>
+    </a>
     <nav class="site-nav" aria-label="主导航">
-      <a href="#/" data-nav="home">首页</a>
       <a href="#/guide" data-nav="guide">游戏指南</a>
-      <a href="#/archive" data-nav="archive">资料库</a>
-      <a href="#/practice" data-nav="practice">答题练习</a>
-      <a href="#/contribute" data-nav="contribute">参与共创</a>
+      <a href="#/atlas" data-nav="atlas">服饰图鉴</a>
+      <a href="#/research" data-nav="research">研究资料</a>
+      <a href="#/experience" data-nav="experience">工坊体验</a>
     </nav>
   </div>
 </header>
 <main id="main" class="wrap" tabindex="-1">
+  <nav id="section-nav" class="wiki-section-nav" hidden></nav>
   <div id="view" aria-live="polite"></div>
 </main>
-<footer class="site-footer">
-  <div class="wrap">
-    <p><a href="#/">针脚与远方</a> · <a href="#/guide">游戏指南</a> · <a href="#/archive">服饰资料库</a></p>
-  </div>
-</footer>
+<script type="module" src="/library/site-navigation.js"></script>
 <script type="module" src="/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,100 @@
+import {lineIcon} from './line-icons.js';
+import {materialSections,researchSections,tabSections} from './navigation-sections.js';
+
+const navigation=document.querySelector('.site-nav');
+const strip=document.getElementById('section-nav');
+let opened=null;
+function sectionLink(section){
+  const link=document.createElement('a');
+  link.href=section.href;
+  link.dataset.icon=section.icon;
+  link.innerHTML=lineIcon(section.icon);
+  link.append(document.createTextNode(section.label));
+  return link;
+}
+function close(){
+  if(!opened)return;
+  opened.list.hidden=true;
+  opened.tab.setAttribute('aria-expanded','false');
+  opened=null;
+}
+
+for(const tab of navigation.querySelectorAll('[data-nav]')){
+  const key=tab.dataset.nav,sections=tabSections[key];
+  if(!sections)continue;
+  const group=document.createElement('div');
+  group.className='wiki-nav-group';
+  group.dataset.tab=key;
+  tab.replaceWith(group);
+  const list=document.createElement('div');
+  list.className='wiki-nav-list';
+  list.id='submenu-'+key;
+  list.hidden=true;
+  sections.forEach((section,index)=>{
+    const link=sectionLink(section);
+    const face=document.createElement('span');
+    face.className='wiki-flap-face';
+    face.append(...link.childNodes);
+    link.append(face);
+    link.style.setProperty('--flap-delay',index*32+'ms');
+    list.append(link);
+  });
+  tab.setAttribute('aria-controls',list.id);
+  tab.setAttribute('aria-expanded','false');
+  group.append(tab,list);
+  function open(){
+    if(opened?.group===group)return;
+    close();list.hidden=false;
+    tab.setAttribute('aria-expanded','true');
+    opened={tab,list,group};
+  }
+  group.addEventListener('pointerenter',event=>{
+    if(event.pointerType==='mouse' && matchMedia('(any-hover: hover)').matches)open();
+  });
+  group.addEventListener('pointerleave',event=>{
+    if(event.pointerType==='mouse' && opened?.group===group && !list.contains(document.activeElement))close();
+  });
+  let touch=false;
+  tab.addEventListener('pointerdown',event=>{touch=event.pointerType!=='mouse';});
+  tab.addEventListener('click',event=>{
+    if(event.detail && touch && list.hidden){event.preventDefault();open();}
+    else close();
+    touch=false;
+  });
+  list.onclick=()=>close();
+  group.onkeydown=event=>{
+    if(event.key==='Escape'&&!list.hidden){
+      event.preventDefault();close();tab.focus();return;
+    }
+    if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
+    if(list.hidden&&!['ArrowDown','ArrowUp'].includes(event.key))return;
+    event.preventDefault();
+    if(list.hidden)open();
+    const links=[...list.children],i=links.indexOf(document.activeElement);
+    const end=event.key==='End'||(event.key==='ArrowUp'&&i===-1);
+    const index=end?links.length-1:event.key==='Home'?0:(i+(event.key==='ArrowDown'?1:-1)+links.length)%links.length;
+    links[index].focus();
+  };
+}
+document.addEventListener('pointerdown',event=>{if(opened&&!opened.group.contains(event.target))close();});
+document.addEventListener('focusin',event=>{if(opened&&!opened.group.contains(event.target))close();});
+function sync(){
+  close();
+  const hash=location.hash||'#/',path=hash.split('?')[0];
+  const research=path==='#/research'||path.startsWith('#/research/');
+  const atlas=path==='#/atlas'||path.startsWith('#/atlas/');
+  const sections=research?researchSections:atlas?materialSections:[];
+  strip.hidden=!sections.length;
+  strip.setAttribute('aria-label',research?'研究资料目录':'资料形式');
+  strip.replaceChildren(...sections.map(section=>{
+    const link=sectionLink(section);
+    if(section.href===path||(section.key!=='all'&&(path.startsWith(section.href+'/')||section.key==='techniques'&&path.startsWith('#/research/craft/'))))link.setAttribute('aria-current','page');
+    return link;
+  }));
+  for(const link of navigation.querySelectorAll('.wiki-nav-list a')){
+    if(hash===link.hash||(link.hash==='#/research/techniques'&&path.startsWith('#/research/craft/')||link.closest('#submenu-research')&&link.hash!=='#/research'&&path.startsWith(link.hash+'/')))link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+}
+window.addEventListener('hashchange',sync);
+sync();

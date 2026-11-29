@@ -35,6 +35,19 @@ export function regionEthnicities(knowledge,regionId){return knowledge.ethniciti
 const link=(id,name,className='rm-topic-link')=>`<a class="${className}" href="${tagHref(id)}" data-region="${escape(id)}">${escape(name)} <span aria-hidden="true">↗</span></a>`;
 const section=(title,body)=>`<section class="rm-knowledge-section"><h2>${title}</h2>${body}</section>`;
 const fieldNames={geography:'地理简介',summary:'概况',culture:'文化与生活',clothing:'传统服饰',distribution:'地域分布'};
+const regionalHeritageLinks={
+  '110000':['北京','https://whlyj.beijing.gov.cn/'],'120000':['天津','http://www.ichtianjin.com/'],'130000':['河北','https://hebculture.cn/'],
+  '140000':['山西','https://wlt.shanxi.gov.cn/'],'150000':['内蒙古','http://www.nmgfeiyi.cn/'],'210000':['辽宁','https://whly.ln.gov.cn/'],
+  '220000':['吉林','https://whhlyt.jl.gov.cn/'],'230000':['黑龙江','https://wlt.hlj.gov.cn/'],'310000':['上海','http://www.ichshanghai.cn/'],
+  '320000':['江苏','http://www.jsfybh.cn/'],'330000':['浙江','http://www.zjich.cn/'],'340000':['安徽','http://www.anhuify.net/'],
+  '350000':['福建','http://www.fjysg.net/'],'360000':['江西','https://dct.jiangxi.gov.cn/'],'370000':['山东','http://www.sdfeiyi.org/'],
+  '410000':['河南','https://hct.henan.gov.cn/'],'420000':['湖北','https://wlt.hubei.gov.cn/'],'430000':['湖南','https://whhlyt.hunan.gov.cn/'],
+  '440000':['广东','http://www.gdsfyg.cn/'],'450000':['广西','http://www.gxfybhw.cn/'],'460000':['海南','https://lwt.hainan.gov.cn/'],
+  '500000':['重庆','https://whlyw.cq.gov.cn/'],'510000':['四川','http://ichsc.tsichuan.com/'],'520000':['贵州','http://www.gzfwz.org.cn/'],
+  '530000':['云南','http://www.ynich.cn/'],'540000':['西藏','http://www.chinatibetnews.com/'],'610000':['陕西','https://whhlyt.shaanxi.gov.cn/'],
+  '620000':['甘肃','https://wlt.gansu.gov.cn/'],'630000':['青海','https://whlyt.qinghai.gov.cn/'],'640000':['宁夏','https://whhlyt.nx.gov.cn/'],
+  '650000':['新疆','https://wlt.xinjiang.gov.cn/'],
+};
 export function recommendEthnicities(knowledge,id,regions,limit=5){
   if(!knowledge)return [];
   const current=knowledge.ethnicMap.get(id),province=knowledge.provinceMap.get(id);
@@ -72,7 +85,9 @@ function references(row,related=[],notes=[]){
     const source=ethnic.sources.find(s=>s.id===id);if(source)add(source,`${ethnic.name}·地域分布`);
   }
   const annotations=notes.filter(note=>note.text&&!/不表示|不是|不能|不应|不宜|不代表|不等于|不构成|不意味着|不等同|不作为|并非|非逐省|非完整/.test(note.text));
-  return `<footer class="rm-reference-footer"><details class="rm-sources"><summary>参考资料与注释</summary><ol>${[...sources.values()].map(({source,labels})=>`<li><a href="${sourceUrl(source.url)}" target="_blank" rel="noreferrer">${escape(source.title)}</a><span>${escape([...labels].join('；'))} · ${escape(source.publisher)} · 查阅于 ${escape(source.accessed||'2026-11-12')}${source.verification==='search-excerpt'?' · 官方检索正文核对':''}</span></li>`).join('')}</ol>${annotations.length?`<ul class="rm-reference-notes">${annotations.map(note=>`<li>${escape(note.label)}：${escape(note.text)}</li>`).join('')}</ul>`:''}</details></footer>`;
+  const regionalLink=row.id&&!row.id.startsWith('ethnic-')&&regionalHeritageLinks[row.id];
+  const regionalNote=regionalLink?`<p class="rm-local-heritage-link">地方非遗网：<a href="${sourceUrl(regionalLink[1])}" target="_blank" rel="noopener noreferrer">${escape(regionalLink[0])}非遗网 ↗</a></p>`:'';
+  return `<footer class="rm-reference-footer">${regionalNote}<details class="rm-sources"><summary>参考资料与注释</summary><ol>${[...sources.values()].map(({source,labels})=>`<li><a href="${sourceUrl(source.url)}" target="_blank" rel="noreferrer">${escape(source.title)}</a><span>${escape([...labels].join('；'))} · ${escape(source.publisher)} · 查阅于 ${escape(source.accessed||'2026-11-12')}${source.verification==='search-excerpt'?' · 官方检索正文核对':''}</span></li>`).join('')}</ol>${annotations.length?`<ul class="rm-reference-notes">${annotations.map(note=>`<li>${escape(note.label)}：${escape(note.text)}</li>`).join('')}</ul>`:''}</details></footer>`;
 }
 function catalogEntry(row){return `<a class="rm-ethnic-entry${row.id==='ethnic-01'?' rm-han-entry':''}" href="${tagHref(row.id)}" data-region="${row.id}" data-name="${escape(row.name)}">${escape(row.name)}<span aria-hidden="true">→</span></a>`;}
 export function renderKnowledgeArticle(id,knowledge){
@@ -82,17 +97,17 @@ export function renderKnowledgeArticle(id,knowledge){
   }
   if(id==='ethnic-index'){
     const indexSource={sources:[{id:'index',title:'中华民族各民族',url:'https://www.neac.gov.cn/seac/ztzl/zgmzjs/index.shtml',publisher:'国家民族事务委员会',accessed:'2026-11-12'}],fieldSources:{}};
-    return `<nav class="rm-breadcrumb" aria-label="词条路径">${link('china','地域索引')}<span>/</span><span>民族索引</span></nav><div class="rm-eyebrow">Ethnic group index</div><h1>民族索引</h1><p class="rm-lead">查阅民族文化与服饰，沿相关词条继续探索。</p><label class="rm-catalog-label">查找民族<input type="search" class="rm-ethnic-catalog-search rm-search" placeholder="例如：土家族、苗族、汉族"></label><div class="rm-han-overview">${catalogEntry(knowledge.ethnicMap.get('ethnic-01'))}</div><h2 class="rm-catalog-heading">少数民族</h2><div class="rm-ethnic-catalog">${knowledge.ethnicities.filter(row=>row.id!=='ethnic-01').map(catalogEntry).join('')}</div>${references(indexSource)}`;
+    return `<nav class="rm-breadcrumb" aria-label="词条路径">${link('china','地域索引')}<span aria-hidden="true">›</span><span>民族索引</span></nav><div class="rm-eyebrow">Ethnic group index</div><h1>民族索引</h1><p class="rm-lead">查阅民族文化与服饰，沿相关词条继续探索。</p><label class="rm-catalog-label">查找民族<input type="search" class="rm-ethnic-catalog-search rm-search" placeholder="例如：土家族、苗族、汉族"></label><div class="rm-han-overview">${catalogEntry(knowledge.ethnicMap.get('ethnic-01'))}</div><h2 class="rm-catalog-heading">少数民族</h2><div class="rm-ethnic-catalog">${knowledge.ethnicities.filter(row=>row.id!=='ethnic-01').map(catalogEntry).join('')}</div>${references(indexSource)}`;
   }
   const ethnic=knowledge.ethnicMap.get(id);
   if(ethnic){
     const han=id==='ethnic-01';
     const distribution=han?`<p>广泛分布于全国各地。</p>${link('china','浏览地域索引')}`:`<div class="rm-distribution-links">${ethnic.distribution.map(edge=>`<div>${link(edge.region,knowledge.provinceMap.get(edge.region).name)}</div>`).join('')}</div>`;
     const notes=han?[]:ethnic.distribution.map(edge=>({label:knowledge.provinceMap.get(edge.region).name,text:edge.note}));
-    return `<nav class="rm-breadcrumb" aria-label="词条路径">${link('ethnic-index','民族索引')}<span>/</span><span>${escape(ethnic.name)}</span></nav><div class="rm-eyebrow">Ethnic group entry</div><h1>${escape(ethnic.name)}</h1><p class="rm-lead">${escape(ethnic.summary)}</p>${section('文化与生活',`<p>${escape(ethnic.culture)}</p>`)}${section('传统服饰',`<p>${escape(ethnic.clothing)}</p>`)}${section('地域分布',distribution)}<div class="rm-actions">${link('ethnic-index','民族索引')}${link('china','地域索引')}</div>${references(ethnic,[],notes)}`;
+    return `<nav class="rm-breadcrumb" aria-label="词条路径">${link('ethnic-index','民族索引')}<span aria-hidden="true">›</span><span>${escape(ethnic.name)}</span></nav><div class="rm-eyebrow">Ethnic group entry</div><h1>${escape(ethnic.name)}</h1><p class="rm-lead">${escape(ethnic.summary)}</p>${section('文化与生活',`<p>${escape(ethnic.culture)}</p>`)}${section('传统服饰',`<p>${escape(ethnic.clothing)}</p>`)}${section('地域分布',distribution)}<div class="rm-actions">${link('ethnic-index','民族索引')}${link('china','地域索引')}</div>${references(ethnic,[],notes)}`;
   }
   const province=knowledge.provinceMap.get(id);if(!province)return null;
   const ethnics=regionEthnicities(knowledge,id);
   const notes=ethnics.map(row=>({label:row.name,text:row.distribution.find(edge=>edge.region===id).note}));
-  return `<nav class="rm-breadcrumb" aria-label="词条路径">${link('china','地域索引')}<span>/</span><span>${escape(province.name)}</span></nav><div class="rm-eyebrow">Region entry</div><h1>${escape(province.name)}</h1><p class="rm-lead">${escape(province.geography)}</p>${section('地域与服饰',`<p>${escape(province.clothing)}</p>`)}${section('民族与文化',`<div class="rm-ethnic-chips">${ethnics.map(row=>link(row.id,row.name)).join('')}</div>`)}<div class="rm-actions">${link('china','地域索引')}${link('ethnic-index','民族索引')}</div>${references(province,ethnics,notes)}`;
+  return `<nav class="rm-breadcrumb" aria-label="词条路径">${link('china','地域索引')}<span aria-hidden="true">›</span><span>${escape(province.name)}</span></nav><div class="rm-eyebrow">Region entry</div><h1>${escape(province.name)}</h1><p class="rm-lead">${escape(province.geography)}</p>${section('地域与服饰',`<p>${escape(province.clothing)}</p>`)}${section('民族与文化',`<div class="rm-ethnic-chips">${ethnics.map(row=>link(row.id,row.name)).join('')}</div>`)}<div class="rm-actions">${link('china','地域索引')}${link('ethnic-index','民族索引')}</div>${references(province,ethnics,notes)}`;
 }

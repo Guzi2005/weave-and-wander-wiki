@@ -1,0 +1,12 @@
+.wa-atlas {padding-block:24px 42px}
+.wa-atlas>h2 {font:500 18px var(--serif);border-bottom:1px solid var(--line);padding-bottom:10px}
+.wa-filters,.wa-index div {display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.wa-filters {margin:18px 0}
+.wa-filters label {display:grid;gap:4px;color:var(--ink-soft);font:12px var(--sans)}
+.wa-filters select,.wa-filters input {max-width:100%;font:14px var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--line);padding:7px 9px}
+.wa-index {border-block:1px solid var(--line);margin:16px 0 8px;padding-block:8px;font:13px/1.7 var(--sans)}
+.wa-index summary {cursor:pointer}.wa-index div{margin-top:8px}
+.wa-atlas>a {margin-right:16px;font:13px/1.8 var(--sans)}
+.wiki-related {border-top:1px solid var(--line);margin:2rem 0;padding:1rem 0}
+.wiki-related h2 {display:inline-block;margin:0 1rem 0 0;font:500 18px var(--serif)}
+.wiki-related li {margin:.4rem 0}
