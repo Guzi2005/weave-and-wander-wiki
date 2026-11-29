@@ -198,7 +198,7 @@ export function sampleBraidGuide(guide,steps,{crown=false,style='single'}={}){
 }
 
 function makeBuffer(){
-  return {positions:[],colors:[],indices:[]};
+  return {positions:[],colors:[],indices:[],ribbons:[]};
 }
 // The base hair uses the swatch directly in linear space. Mix the braid's
 // local ink plate back toward that pigment before the shared costume shader
@@ -254,12 +254,30 @@ function addHairTie(buf,p,basis,locks){
   }
   if(p.tie_style==='plain')return;
   const anchor=rim(Math.PI/2).center,span=scalar(p.tie_span,.1,.035,.22);
-  const length=scalar(p.tie_length,.15,.03,.4),spread=scalar(p.tie_spread,28,5,65)*Math.PI/180;
-  function strip(path,halfWidth){
+  const length=scalar(p.tie_length,.15,.03,2.8),spread=scalar(p.tie_spread,28,5,65)*Math.PI/180;
+  function strip(path,halfWidth,free=false){
     const frames=Array.from({length:25},(_,i)=>{
       const u=i/24,[side,down,out]=path(u);
       return {center:anchor.clone().addScaledVector(x,side).addScaledVector(along,down).addScaledVector(y,out),u};
     });
+    if(free){
+      // Keep a fixed arc length. Let the strip hang down even when the
+      // guide at its attachment happens to point sideways.
+      const center=frames[0].center.clone();
+      const side=x.clone().setY(0);
+      if(side.lengthSq()<.001)side.set(1,0,0);
+      side.normalize();
+      const outward=v(-side.z,0,side.x);
+      const direction=v(0,0,0);
+      for(let i=1;i<frames.length;i++){
+        const u=(i-.5)/(frames.length-1),slope=path(u)[0]/(length*u);
+        direction.copy(side).multiplyScalar(slope*Math.exp(-3*u)+.075*Math.sin(8*u))
+          .addScaledVector(outward,.09*Math.cos(7*u));
+        direction.y=-1;
+        frames[i].center.copy(center.addScaledVector(direction.normalize(),length/(frames.length-1)));
+      }
+      buf.ribbons.push({start:buf.positions.length/3,sides:8,centers:frames.map(f=>f.center.toArray())});
+    }
     frames.forEach((f,i)=>{
       const tangent=frames[Math.min(i+1,24)].center.clone().sub(frames[Math.max(0,i-1)].center).normalize();
       f.x=tangent.clone().cross(y).normalize();f.y=tangent.clone().cross(f.x).normalize();
@@ -272,7 +290,7 @@ function addHairTie(buf,p,basis,locks){
       strip(u=>[sign*span*Math.sin(Math.PI*u),span*.28*Math.sin(tau*u),.008+.012*Math.sin(Math.PI*u)],width*.58);
     }
     const angle=p.tie_style==='bow'?.36:spread;
-    strip(u=>[sign*length*(Math.sin(angle)*u+.05*Math.sin(tau*u)),length*Math.cos(angle)*u,.008+.016*Math.sin(Math.PI*u)],width*.5);
+    strip(u=>[sign*length*(Math.sin(angle)*u+.05*Math.sin(tau*u)),length*Math.cos(angle)*u,.008+.016*Math.sin(Math.PI*u)],width*.5,true);
   }
   // A short wrap binds the two wings or tails together at their common origin.
   strip(u=>[0,(u-.5)*width*1.4,.014+.005*Math.sin(Math.PI*u)],width*.50);
@@ -442,6 +460,7 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
   result.userData.attachment=supplied?'guide':crown?'HeadwearSlot':'Head';
   result.userData.endTransforms=ends;
   result.userData.accessoryTransform=accessoryTransform;
+  result.userData.ribbonMotion=buf.ribbons;
   result.userData.hairMotionRanges=motionRanges;
   return result;
 }

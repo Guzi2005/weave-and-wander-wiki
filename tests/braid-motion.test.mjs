@@ -79,3 +79,26 @@ test('柔度、阻尼与辫尾滞后分别改变同一条马尾的回摆轨迹',
     assert.ok(high.some((value,i)=>Math.abs(value-low[i])>.005),key);
   }
 });
+
+test('双辫长飘带各自运动，转身与回摆期间保持设定弧长',()=>{
+  const {geometry,motion,rest}=setup('double',{tie_style:'streamers',tie_length:2.6});
+  const strips=geometry.userData.ribbonMotion;
+  assert.equal(strips.length,4);
+  for(let i=0;i<25;i++)motion.advance(1/60,.055);
+  const coords=geometry.attributes.position;
+  for(const {start,sides,centers} of strips){
+    const rows=centers.map((_,i)=>{
+      const average=[0,0,0];
+      for(let j=0;j<sides;j++)for(let k=0;k<3;k++)average[k]+=coords.array[(start+i*sides+j)*3+k]/sides;
+      return average;
+    });
+    let length=0;
+    for(let i=1;i<rows.length;i++)length+=Math.hypot(...rows[i].map((v,k)=>v-rows[i-1][k]));
+    assert.ok(Math.abs(length-2.6)<.001);
+    const end=rows.length-1;
+    assert.ok(Math.hypot(...rows[end].map((v,k)=>v-rows[0][k]-centers[end][k]+centers[0][k]))>.01);
+  }
+  motion.reset();
+  assert.deepEqual(coords.array,rest);
+  geometry.dispose();
+});

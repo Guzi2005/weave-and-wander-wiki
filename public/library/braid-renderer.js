@@ -174,6 +174,10 @@ export function braidPortraitFrame(p,bounds=null,ends=[]){
   const basicYaw={crown:-16,single:-33,double:0,bun:157,array:155,scalp:144}[style]??0;
   const yaw=p.weave_mode==='ponytail'?(style==='single'?142:24):basicYaw;
   if(bounds && sectionNames.has(p.node_section))return nodeFrame(p,style,yaw,bounds,ends);
+  if(bounds&&['streamers','bow'].includes(p.tie_style)){
+    const top=Math.max(2.86,bounds.max.y+.06),bottom=Math.min(1.35,bounds.min.y-.10);
+    return {height:top-bottom,target:new T.Vector3(0,(top+bottom)/2,0),minWidth:bounds.max.x-bounds.min.x+.20,yaw};
+  }
   if(style==='bun'||style==='crown')return {height:1.82,target:new T.Vector3(0,2.21,0),yaw};
   const tail=Number(p.ribbon_slot)>=0?Number(p.ribbon_tail)||0:0;
   const bottom=Math.min(1.35,2.30-(Number(p.length)||.68)-tail);
