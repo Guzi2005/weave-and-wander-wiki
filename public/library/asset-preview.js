@@ -1,3 +1,4 @@
+import lhasaRecipe from '../assets/models/lhasa-recipe.json' with {type:'json'};
 import {braidFamilies,braidCover,bunAccessory} from './braid-catalog.js';
 import {braidPage,mountBraid} from './braid-preview.js';
 import {materialSections} from './navigation-sections.js';
@@ -32,6 +33,8 @@ export function createAssetItems(data){
       record:{id,title,category:'服饰',record_type:index?'component':'ensemble',parent_id:index?'lhasa-bola':null,
         collection_id:'lhasa_bola',media:[]}};
   });
+  items.push({id:'recipe-lhasa-bola',kind:'recipes',title:lhasaRecipe.title,cover:'/assets/models/lhasa_bola.webp',
+    entry:{recipe:'/assets/models/lhasa-recipe.json',parameters:lhasaRecipe.parameters}});
   for(const record of data.records){
     const asset=data.assets[record.id];
     if(record.category==='书目')items.push({id:record.id,kind:'books',title:record.title,cover:record.media?.[0]?.path||null,record});
@@ -97,6 +100,7 @@ export function createAssetPreview(data){
     return `<section class="ap-detail-section"><h2>配方参数</h2><dl class="ap-parameters">${rows.map(([key,value])=>`<div><dt>${escape(names[key]||key)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></section>`;
   }
   function related(item){
+    if(item.id==='recipe-lhasa-bola')return `<section class="ap-detail-section"><h2>穿着顺序</h2><ol>${lhasaRecipe.steps.map(step=>`<li>${escape(step)}</li>`).join('')}</ol><h2>参考配色</h2><dl class="ap-parameters">${Object.entries(lhasaRecipe.colorways).map(([ref,parts])=>`<div><dt>${escape(ref)}</dt><dd>${parts.map(escape).join(' · ')}</dd></div>`).join('')}</dl><a href="#/asset/lhasa-bola">查看博拉三件套 →</a></section>`;
     if(item.entry&&item.kind==='nodes')return `<section class="ap-detail-section"><h2>其他节点样式</h2><div class="ap-card-grid">${items.filter(row=>row.kind==='nodes'&&row.id!==item.id).map(card).join('')}</div></section>`;
     if(item.record?.category==='书目')return `<section class="ap-detail-section"><h2>关联纹样</h2><p><a href="#/culture/topic-patterns">查看本书收录的纹样条目 →</a></p></section>`;
     const parentId=item.record?.record_type==='ensemble'?item.record.id:item.record?.parent_id;
@@ -115,7 +119,8 @@ export function createAssetPreview(data){
       const cover=book?.kind==='books'&&book.cover?image(book.cover,''):'';
       links.push(`<a class="ap-source-book" href="${assetHref(source.record_id)}">${cover}<span>${escape(title)}</span></a>`);
     }
-    if(item.entry?.recipe)links.push(`<a href="${escape(item.entry.recipe)}" download>Godot 配方 .tres</a>`);
+    if(item.id==='lhasa-bola')links.push('<a href="#/asset/recipe-lhasa-bola">穿搭与建模配方</a>','<a href="/assets/models/lhasa_bola.blend" download>Blender 源文件</a>');
+    if(item.entry?.recipe)links.push(`<a href="${escape(item.entry.recipe)}" download>${item.id==='recipe-lhasa-bola'?'博拉配方 JSON':'Godot 配方 .tres'}</a>`);
     if(item.asset?.modelAvailable)links.push(`<a href="/assets/models/${escape(item.asset.model)}.glb" download>模型文件 .glb</a>`);
     if(item.asset?.drawing)links.push(`<a href="${escape(item.asset.drawing)}" target="_blank" rel="noreferrer">UV 图纸</a>`);
     return `<footer class="rm-reference-footer"><details class="rm-sources"><summary>文件与来源</summary><p>${item.record?`档案编号：${escape(item.record.id)}`:'项目发型节点样式库'}</p>${links.map(link=>`<p>${link}</p>`).join('')}${source?.title?`<p>资料来源：${escape(source.author||'')}《${escape(source.title)}》${source.year?`（${escape(source.year)}）`:''}</p>`:source?.author?`<p>${escape(source.author)}</p>`:''}</details></footer>`;
