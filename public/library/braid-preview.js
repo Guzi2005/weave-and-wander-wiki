@@ -1,3 +1,4 @@
+import {HEAD_HEIGHT,headRatio} from './head-scale.js';
 import {braidMotionProfile} from './braid-motion-profile.js';
 import {placementControls,mountPlacement} from './braid-position-ui.js';
 import {modelToolbar,mountModelToolbar} from './model-toolbar.js';
@@ -15,23 +16,23 @@ const fallback={
 };
 const settings=[
   {key:'braid_count',label:'辫子数量',styles:['array','scalp'],min:2,max:80,step:1},
-  {key:'length',label:'下垂段长度 / 模型单位',styles:['single','double','array','scalp'],min:.12,max:1.7,step:.01},
+  {key:'length',label:'下垂段长度 / x',styles:['single','double','array','scalp'],min:.12,max:1.7,step:.01},
   {key:'taper',label:'辫尾粗细（负值增粗）',min:-1,max:1,step:.01,ticks:['−1 散开','0','1 收细']},
   {key:'puffiness',label:'蓬松度',min:0,max:1,step:.01},
   {key:'feed_mask',label:'贴头加股比例',styles:['scalp','bun'],min:0,max:1,step:.01},
-  {key:'ribbon_tail',label:'丝带留尾 / 模型单位',min:0,max:.5,step:.01},
+  {key:'ribbon_tail',label:'丝带留尾 / x',min:0,max:.5,step:.01},
   {key:'bundle_tie',label:'末端扎拢位置',styles:['single','double','array','scalp'],min:0,max:1,step:.01},
   {key:'tie_position',label:'系绳位置（从发根到辫尾）',min:0,max:1,step:.01},
-  {key:'tie_width',label:'绳带宽度 / 模型单位',min:.006,max:.07,step:.001},
+  {key:'tie_width',label:'绳带宽度 / x',min:.006,max:.07,step:.001},
   {key:'tie_wraps',label:'缠绕圈数',min:1,max:4,step:1},
-  {key:'tie_span',label:'单侧结翼宽 / 模型单位',min:.035,max:.22,step:.005},
-  {key:'tie_length',label:'垂带弧长 / 模型单位',min:.03,max:2.8,step:.005},
+  {key:'tie_span',label:'单侧结翼宽 / x',min:.035,max:.22,step:.005},
+  {key:'tie_length',label:'垂带弧长 / x',min:.03,max:2.8,step:.005},
   {key:'tie_spread',label:'垂带张角 / °',min:5,max:65,step:1},
   {key:'圈数',styles:['crown','bun'],min:1,max:3,step:1,ticks:[1,2,3]},
   {key:'编织股数',min:2,max:6,step:1,ticks:[2,3,4,5,6]},
-  {key:'辫半宽 / m',label:'辫束半宽 / 模型单位',min:.003,max:.22,step:.001},
-  {key:'交叉节距 / m',label:'编织间距 / 模型单位',min:.04,max:.8,step:.01},
-  {key:'径向厚度 / m',label:'盘绕厚度 / 模型单位',min:.003,max:.19,step:.001},
+  {key:'辫半宽 / m',label:'辫束半宽 / x',min:.003,max:.22,step:.001},
+  {key:'交叉节距 / m',label:'编织间距 / x',min:.04,max:.8,step:.01},
+  {key:'径向厚度 / m',label:'盘绕厚度 / x',min:.003,max:.19,step:.001},
   {key:'单股粗细倍率',label:'单股粗细',min:.5,max:1.6,step:.05},
   {key:'交叉相位 / °',min:-180,max:180,step:5,ticks:[-180,-90,0,90,180]},
   {key:'纤维纹理强度',min:0,max:1,step:.01}
@@ -39,6 +40,11 @@ const settings=[
 const styleNames={crown:'盘辫',single:'单麻花',double:'双麻花',bun:'盘髻',array:'阵列细辫',scalp:'贴头编辫'};
 const weaveNames={classic:'正向交织',reverse:'反向交织',twist:'双股绳辫',fishtail:'鱼骨辫',ponytail:'马尾'};
 const styleTitle=(style,mode)=>mode==='ponytail'?(style==='double'?'双马尾':'单马尾'):styleNames[style]||style;
+for(const setting of settings){
+  if(!setting.label?.endsWith(' / x'))continue;
+  setting.headScale=true;
+  setting.min=headRatio(setting.min);setting.max=headRatio(setting.max);setting.step=.001;
+}
 const settingByKey=new Map(settings.map(setting=>[setting.key,setting]));
 const safe=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const decimals=step=>(String(step).split('.')[1]||'').length;
@@ -58,7 +64,8 @@ function snap(value,min,step){
 function variantValue(variant,key){
   if(key==='tie_position'&&variant.parameters.tie_position==null&&variant.parameters.weave_mode==='ponytail')return .045;
   const value=Number(variant?.parameters?.[key]);
-  return Number.isFinite(value)?value:fallback[key];
+  const raw=Number.isFinite(value)?value:fallback[key];
+  return settingByKey.get(key)?.headScale?headRatio(raw):raw;
 }
 function colorOf(variant,key){
   const value=variant?.parameters?.[key];
@@ -71,7 +78,7 @@ function parameterRow(setting,index,value){
   return `<div class="braid-param">
     <label for="${id}">${safe(setting.label||setting.key)}</label>
     <div class="braid-slider"><input id="${id}" data-key="${safe(setting.key)}" type="range" min="${setting.min}" max="${setting.max}" step="${setting.step}" value="${value}">${ticks}</div>
-    <input class="braid-number" id="braid-number-${index}" data-number-for="${id}" aria-label="${safe(setting.key)} 数值" type="number" inputmode="decimal" min="${setting.min}" max="${setting.max}" step="${setting.step}" value="${shown}">
+    <input class="braid-number" id="braid-number-${index}" data-number-for="${id}" aria-label="${safe(setting.label||setting.key)} 数值" type="number" inputmode="decimal" min="${setting.min}" max="${setting.max}" step="${setting.step}" value="${shown}">
   </div>`;
 }
 const motionSettings=[['flexibility','弯曲柔度'],['damping','回摆阻尼'],['lag','辫尾滞后']];
@@ -137,13 +144,13 @@ export function braidPage(variants,initial){
       ${nodeRail(style)}
       <div class="braid-node-panel" hidden>
       <fieldset id="braid-section-presets" hidden><legend>造型预设</legend>        <button type="button" class="braid-restore" data-restore disabled title="恢复所选样式的参数与颜色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 10a8 8 0 1 1 2.1 8"/></svg><span>恢复所选</span></button><div data-presets>${options}</div><p data-status role="status"></p></fieldset>
-      <fieldset id="braid-section-shape" hidden><legend>辫型与尺寸</legend>${placementControls()}${rows('shape')}</fieldset>
+      <fieldset id="braid-section-shape" hidden><legend>辫型与尺寸</legend><small>1x = 一个头高</small>${placementControls()}${rows('shape')}</fieldset>
       <fieldset id="braid-section-weave" hidden><legend>编织结构</legend><label>编法 <select data-weave>${Object.entries(weaveNames).filter(([key])=>key!=='ponytail'||['single','double'].includes(style)).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label>${rows('weave')}</fieldset>
       <fieldset id="braid-section-ribbon" hidden><legend>发股材质</legend><div data-materials></div>${rows('ribbon')}</fieldset>
       <fieldset id="braid-section-motion" hidden><legend>发辫物理</legend><label><input type="checkbox" data-motion-auto checked> 随辫型与粗细调整</label>
       ${motionSettings.map(([key,label])=>parameterRow({key,label,min:0,max:100,step:1},key,braidMotionProfile({...variant.parameters,style})[key]).replace('data-key=', 'data-motion-key=')).join('')}
       <small>拖动模特转身可观察回摆。阻尼越大，摆动停得越快。</small></fieldset>
-      <fieldset id="braid-section-tie" hidden><legend>发绳</legend><label>打结样式 <select data-tie-style><option value="off">不佩戴</option><option value="plain">无结</option><option value="bow">蝴蝶结</option><option value="streamers">飘带</option></select></label><label data-tie-swatch>发绳颜色 <input type="color" data-tie-color></label>${rows('tie')}</fieldset>
+      <fieldset id="braid-section-tie" hidden><legend>发绳</legend><small>1x = 一个头高</small><label>打结样式 <select data-tie-style><option value="off">不佩戴</option><option value="plain">无结</option><option value="bow">蝴蝶结</option><option value="streamers">飘带</option></select></label><label data-tie-swatch>发绳颜色 <input type="color" data-tie-color></label>${rows('tie')}</fieldset>
       <fieldset id="braid-section-color" hidden><legend>发色与纹理</legend>${rows('color')}<div class="braid-colors"><label>发辫色 <input type="color" data-key="发辫色" value="${safe(braid)}"></label><button type="button" data-link-colors aria-label="联动发辫色与发色" title="联动发辫色与发色" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 8H6a4 4 0 0 0 0 8h3m6-8h3a4 4 0 0 1 0 8h-3"/><path class="braid-link-bridge" d="M8 12h8"/></svg></button><label>发色 <input type="color" data-key="发色" value="${safe(hair)}"></label></div></fieldset>
       </div>
       <div class="braid-viewport" data-portrait aria-label="${safe(title)}佩戴三维半身像，可拖动旋转和缩放"><span class="braid-loading" role="status">正在准备三维预览…</span></div>
@@ -251,7 +258,11 @@ export async function mountBraid(root,variants,signal){
       if(!strand.color)field.value=braid.value;
     }
     for(const control of controls){
-      params[control.dataset.key]=control.value;
+      const key=control.dataset.key;
+      if(settingByKey.get(key)?.headScale){
+        const original=Number(selected().parameters[key]??fallback[key]);
+        params[key]=Number(control.value)===headRatio(original)?original:Number(control.value)*HEAD_HEIGHT;
+      }else params[key]=control.value;
       const field=control.closest('.braid-param')?.querySelector('[data-number-for]');
       if(field&&document.activeElement!==field)field.value=format(control.value,settingByKey.get(control.dataset.key)?.step);
     }

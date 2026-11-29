@@ -4,6 +4,7 @@ import {coordinatesFromHeadLocal,placementMatrix} from './braid-placement.js';
 import {createAvatarAppearance} from './avatar-appearance.js';
 import {createAvatarOutfit} from './avatar-outfit.js';
 import {mountViewer} from '../viewer.js';
+import {buildRibbonColliders} from './ribbon-contact.js';
 import {createBraidMotion} from './braid-motion.js';
 import {mountBraidViewport} from './braid-viewport.js';
 
@@ -188,6 +189,7 @@ export function braidPortraitFrame(p,bounds=null,ends=[]){
 export function mountBraidRenderer(container,initialParams,signal) {
   mountBraidViewport(container,signal);
   let params=initialParams, mesh, viewer, paths, shapeKey, pending=0,hairMotion;
+  let mannequin,environment;
   const hairMaterials=new Set();
   const crownPlacement=new T.Matrix4();
   let previousStyle,previousFrameKey,restBounds,restEnds=[],appearanceAdapter,outfitAdapter,appearanceKey,savedBraidPose;
@@ -222,6 +224,12 @@ export function mountBraidRenderer(container,initialParams,signal) {
       restEnds=(next.userData.endTransforms||[]).map(matrix=>
         new T.Vector3().setFromMatrixPosition(matrix).applyMatrix4(mesh.matrix).add(boneOrigin));
       shapeKey=key;
+    }
+    if(mesh.geometry.userData.ribbonMotion?.length){
+      environment??=buildRibbonColliders(mannequin);
+      mannequin.updateWorldMatrix(true,true);
+      const matrix=mannequin.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+      hairMotion.setContact({matrix,environment,twist:()=>outfitAdapter?.skirtTwist||0});
     }
     hairMotion?.configure(motion);
     const frame=braidPortraitFrame(params,restBounds,restEnds),minWidth=frame.minWidth??1.04;
@@ -271,6 +279,7 @@ export function mountBraidRenderer(container,initialParams,signal) {
       },
       onError:error=>{container.textContent='模型加载失败：'+error.message;},
       prepareModel(model){
+        mannequin=model;
         model.getObjectByName('headwear').visible=false;
         model.traverse(node=>{if(node.isMesh)for(const mat of [].concat(node.material))costumeInk(mat);});
         for(const name of ['HairCap','HairPart']){
@@ -278,7 +287,7 @@ export function mountBraidRenderer(container,initialParams,signal) {
           if(hair)for(const material of [].concat(hair.material))hairMaterials.add(material);
         }
         appearanceAdapter=createAvatarAppearance(model,costumeInk);
-        outfitAdapter=createAvatarOutfit(model,{styleMaterial:costumeInk,invalidate:()=>{appearanceAdapter?.refitJewelry();viewer?.invalidate();},
+        outfitAdapter=createAvatarOutfit(model,{styleMaterial:costumeInk,invalidate:()=>{environment=null;if(mesh&&!pending)pending=requestAnimationFrame(rebuild);appearanceAdapter?.refitJewelry();viewer?.invalidate();},
           onError:error=>container.dispatchEvent(new CustomEvent('avatar-outfit-error',{bubbles:true,detail:error}))});
         const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
         costumeInk(material);

@@ -256,8 +256,9 @@ function addHairTie(buf,p,basis,locks){
   const anchor=rim(Math.PI/2).center,span=scalar(p.tie_span,.1,.035,.22);
   const length=scalar(p.tie_length,.15,.03,2.8),spread=scalar(p.tie_spread,28,5,65)*Math.PI/180;
   function strip(path,halfWidth,free=false){
-    const frames=Array.from({length:25},(_,i)=>{
-      const u=i/24,[side,down,out]=path(u);
+    const segments=free?Math.max(24,Math.ceil(length/.045)):24;
+    const frames=Array.from({length:segments+1},(_,i)=>{
+      const u=i/segments,[side,down,out]=path(u);
       return {center:anchor.clone().addScaledVector(x,side).addScaledVector(along,down).addScaledVector(y,out),u};
     });
     if(free){
@@ -279,7 +280,7 @@ function addHairTie(buf,p,basis,locks){
       buf.ribbons.push({start:buf.positions.length/3,sides:8,centers:frames.map(f=>f.center.toArray())});
     }
     frames.forEach((f,i)=>{
-      const tangent=frames[Math.min(i+1,24)].center.clone().sub(frames[Math.max(0,i-1)].center).normalize();
+      const tangent=frames[Math.min(i+1,segments)].center.clone().sub(frames[Math.max(0,i-1)].center).normalize();
       f.x=tangent.clone().cross(y).normalize();f.y=tangent.clone().cross(f.x).normalize();
       f.rx=halfWidth;f.ry=.002;f.shade=()=>.88+.12*Math.cos(f.u*Math.PI);
     });

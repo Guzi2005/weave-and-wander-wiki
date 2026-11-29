@@ -1,3 +1,4 @@
+import {headRatio} from './library/head-scale.js';
 import {createProjectLibrary} from '/library/app-controller.js';
 import {mountPageHistory} from '/library/page-history.js';
 import {renderPractice,renderHome,renderGuide,renderContribute} from '/player-pages.js';
@@ -875,7 +876,7 @@ async function renderWorkshop(params, token) {
   const gravityInput = el('input', { type: 'range', id: 'physics-gravity', min: '0.5', max: '1.5', step: '0.05', value: '1' });
   const gravityOut = el('output', { text: '1.00×' });
   const beadInput = el('input', { type: 'range', id: 'bead-size', min: '0.006', max: '0.012', step: '0.001', value: '0.008' });
-  const beadOut = el('output', { text: '0.008' });
+  const beadOut = el('output', { text: headRatio(.008)+'x' });
   const resetPhysicsBtn = el('button', { id: 'reset-physics', class: 'btn btn-quiet', type: 'button', text: '重置物理参数' });
 
   function publishPhysics() {
@@ -893,14 +894,14 @@ async function renderWorkshop(params, token) {
   }
   dampingInput.addEventListener('input', () => { dampingOut.textContent = Number(dampingInput.value).toFixed(2); publishPhysics(); });
   gravityInput.addEventListener('input', () => { gravityOut.textContent = `${Number(gravityInput.value).toFixed(2)}×`; publishPhysics(); });
-  beadInput.addEventListener('input', () => { beadOut.textContent = Number(beadInput.value).toFixed(3); publishPhysics(); });
+  beadInput.addEventListener('input', () => { beadOut.textContent = headRatio(beadInput.value)+'x'; publishPhysics(); });
   resetPhysicsBtn.addEventListener('click', () => {
     dampingInput.value = '0.08';
     gravityInput.value = '1';
     beadInput.value = '0.008';
     dampingOut.textContent = '0.08';
     gravityOut.textContent = '1.00×';
-    beadOut.textContent = '0.008';
+    beadOut.textContent = headRatio(.008)+'x';
     publishPhysics();
   });
   publishPhysics();
@@ -944,7 +945,7 @@ async function renderWorkshop(params, token) {
           el('div', { class: 'control-row' }, [dampingInput, dampingOut]),
           el('label', { for: 'physics-gravity', text: '重力倍率' }),
           el('div', { class: 'control-row' }, [gravityInput, gravityOut]),
-          el('label', { for: 'bead-size', text: '珠径（模型单位）' }),
+          el('label', { for: 'bead-size', text: '珠径（1x = 一个头高）' }),
           el('div', { class: 'control-row' }, [beadInput, beadOut]),
           el('div', { class: 'form-actions' }, [resetPhysicsBtn]),
           el('p', { class: 'hint', text: '珠串从头饰绕过肩头，垂在身前。播放动作可观察肩头两侧的珠串如何随重力落下。' }),

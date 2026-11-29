@@ -152,6 +152,7 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
     finally{loaders.delete(manager);loading.delete(file);}
   }
   return {
+    get skirtTwist(){return skirtAngle.value;},
     update(appearance={}){
       if(disposed)return;
       const state=Object.fromEntries(slots.flatMap(s=>[[s,appearance?.[s]||'mosuo'],[s+'Color',appearance?.[s+'Color']||null]]));

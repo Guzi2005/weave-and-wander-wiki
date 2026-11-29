@@ -1,5 +1,6 @@
 import * as T from '../vendor/three/build/three.module.js';
 
+import {contactRibbon} from './ribbon-contact.js';
 import {braidMotionProfile} from './braid-motion-profile.js';
 
 // Damped pendulums in the rotating head frame. Euler acceleration produces
@@ -43,7 +44,8 @@ export function createBraidMotion(geometry,parameters={}) {
     flex=fraction('flexibility');drag=fraction('damping');lag=fraction('lag');
   }
   configure(parameters.motion);
-  let previousOmega=0,active=false;
+  let previousOmega=0,active=false,contact,atRest=false;
+  function setContact(value){atRest=false;contact=value;contact.inverse=value.matrix.clone().invert();}
 
   function restore(){
     position.array.set(rest);normal.array.set(restNormals);
@@ -51,19 +53,21 @@ export function createBraidMotion(geometry,parameters={}) {
     geometry.computeBoundingSphere();
   }
   function reset(){
-    previousOmega=0;active=false;
+    previousOmega=0;active=false;atRest=false;
     for(const chain of chains){chain.angle.set(0,0);chain.velocity.set(0,0);for(const joint of chain.followers){joint.angle.set(0,0);joint.speed.set(0,0);}}
     for(const strip of ribbons)for(const joint of strip.joints){joint.angle.set(0,0);joint.speed.set(0,0);}
+    for(const strip of ribbons)delete strip.contactPoints;
     restore();
   }
   function advance(dt,turn=0,{paused=false,reset:shouldReset=false}={}){
-    if(shouldReset){reset();return true;}
+    if(shouldReset){reset();if(!contact||!ribbons.length)return true;turn=0;}
     if((!chains.length&&!ribbons.length)||paused||!Number.isFinite(dt)||dt<=0)return false;
     if(dt>.15){reset();return true;}
     const omega=T.MathUtils.clamp((Number.isFinite(turn)?turn:0)/dt,-14,14);
     const alpha=T.MathUtils.clamp((omega-previousOmega)/dt,-100,100);
     previousOmega=omega;
-    if(!active&&!omega&&!alpha)return false;
+    const hasContact=Boolean(contact&&ribbons.length);
+    if(!active&&!omega&&!alpha&&(!hasContact||atRest&&contact.twist()===0))return false;
     const steps=Math.ceil(dt*120),h=dt/steps;
     let energy=0;
     for(const chain of chains){
@@ -110,7 +114,7 @@ export function createBraidMotion(geometry,parameters={}) {
       for(const joint of strip.joints)energy+=joint.angle.lengthSq()+joint.speed.lengthSq();
     }
     active=energy>1e-8||Math.abs(omega)>.0001;
-    if(!active){reset();return true;}
+    if(!active&&!hasContact){reset();return true;}
     for(const chain of chains){
       for(let i=chain.start;i<chain.start+chain.count;i++){
         const w=weights[i];
@@ -131,6 +135,7 @@ export function createBraidMotion(geometry,parameters={}) {
         normal.setXYZ(i,point.x,point.y,point.z);
       }
     }
+    let displacement=0;
     // The first ring inherits the knot's motion. Reconstruct the remaining
     // centers from rotated rest segments so a swinging strip cannot stretch.
     for(const strip of ribbons){
@@ -138,6 +143,7 @@ export function createBraidMotion(geometry,parameters={}) {
       const center=new T.Vector3();
       for(let j=0;j<sides;j++)center.add(point.fromBufferAttribute(position,start+j));
       center.divideScalar(sides);
+      const targets=[center.clone()];
       for(let row=1;row<centers.length;row++){
         const t=(row-1)/(centers.length-1)*joints.length;
         const k=Math.floor(t),a=joints[k].angle,b=joints[Math.min(k+1,joints.length-1)].angle;
@@ -146,9 +152,24 @@ export function createBraidMotion(geometry,parameters={}) {
         if(bend)axis.multiplyScalar(1/bend);
         rotation.setFromAxisAngle(axis,bend);
         center.add(point.copy(centers[row]).sub(centers[row-1]).applyQuaternion(rotation));
+        targets.push(center.clone());
+      }
+      const pad=point.fromArray(rest,(start+sides)*3).distanceTo(centers[1])+.003;
+      const posed=hasContact?contactRibbon(strip,targets,contact.matrix,contact.environment,dt,turn,contact.twist(),pad):targets;
+      const tangent=new T.Vector3(),restTangent=new T.Vector3();
+      for(let row=1;row<centers.length;row++){
+        tangent.subVectors(posed[row],posed[row-1]).normalize();
+        restTangent.subVectors(centers[row],centers[row-1]).normalize();
+        rotation.setFromUnitVectors(restTangent,tangent);
         for(let j=0;j<sides;j++){
           const i=start+row*sides+j;
-          point.fromArray(rest,i*3).sub(centers[row]).applyQuaternion(rotation).add(center);
+          point.fromArray(rest,i*3).sub(centers[row]).applyQuaternion(rotation).add(posed[row]);
+          if(hasContact){
+            point.applyMatrix4(contact.matrix);
+            contact.environment.project(point,.001,contact.twist());
+            point.applyMatrix4(contact.inverse);
+          }
+          displacement=Math.max(displacement,Math.abs(position.getX(i)-point.x),Math.abs(position.getY(i)-point.y),Math.abs(position.getZ(i)-point.z));
           position.setXYZ(i,point.x,point.y,point.z);
           point.fromArray(restNormals,i*3).applyQuaternion(rotation);
           normal.setXYZ(i,point.x,point.y,point.z);
@@ -157,7 +178,8 @@ export function createBraidMotion(geometry,parameters={}) {
     }
     position.needsUpdate=true;normal.needsUpdate=true;
     geometry.computeBoundingSphere();
+    atRest=displacement<1e-6&&!active;
     return true;
   }
-  return {advance,reset,configure};
+  return {advance,reset,configure,setContact};
 }
