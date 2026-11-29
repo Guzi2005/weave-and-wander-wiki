@@ -74,3 +74,24 @@ test('单、双马尾各有独立的无交织发束，发根按头皮坐标镜�
     }
   }
 });
+
+test('发绳沿辫长移动，三种结饰均生成有限且独立的几何',()=>{
+  for(const mode of ['classic','ponytail']){
+    const params={...recipe,weave_mode:mode};
+    const bare=buildBraidAssembly({...params,tie_style:'off'});
+    const start=bare.getAttribute('position').count;
+    bare.dispose();
+    for(const style of ['plain','bow','streamers']){
+      const top=[];
+      for(const position of [.1,.9]){
+        const mesh=buildBraidAssembly({...params,tie_style:style,tie_position:position});
+        const vertices=mesh.getAttribute('position');
+        assert.ok(vertices.count>start);
+        assert.ok(vertices.array.every(Number.isFinite));
+        top.push(vertices.getY(start));
+        mesh.dispose();
+      }
+      assert.ok(top[0]-top[1]>.5);
+    }
+  }
+});

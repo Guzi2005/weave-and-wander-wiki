@@ -221,6 +221,58 @@ function surface(buf,frames,sides,tint,hair=false){
     }
   });
 }
+// Sample the convex outline of the actual locks at the tie, including yarn thickness.
+function addHairTie(buf,p,basis,locks){
+  const {point,x,y,along}=basis;
+  const tint=new T.Color(p.tie_color||'#aa4149');
+  const width=scalar(p.tie_width,.022,.006,.07);
+  const turns=p.tie_style==='plain'?Math.round(scalar(p.tie_wraps,1,1,4)):1;
+  function rim(angle){
+    const radial=x.clone().multiplyScalar(Math.cos(angle)).addScaledVector(y,Math.sin(angle));
+    let best=-Infinity,edge;
+    for(const lock of locks){
+      const a=radial.dot(lock.x)*lock.rx,b=radial.dot(lock.y)*lock.ry;
+      const extent=Math.max(1e-8,Math.hypot(a,b)),score=radial.dot(lock.center)+extent;
+      if(score<=best)continue;
+      best=score;
+      edge=lock.center.clone().addScaledVector(lock.x,lock.rx*a/extent).addScaledVector(lock.y,lock.ry*b/extent);
+    }
+    edge.addScaledVector(along,-edge.clone().sub(point).dot(along));
+    return {radial,center:edge.addScaledVector(radial,.0015)};
+  }
+  for(let turn=0;turn<turns;turn++){
+    const ring=Array.from({length:49},(_,i)=>{
+      const {radial,center}=rim(tau*i/48);
+      center.addScaledVector(along,(turn-(turns-1)/2)*width*.8);
+      return {center,x:radial,y:along,rx:.0025,ry:width/2,shade:()=>.96};
+    });
+    surface(buf,ring,8,tint);
+  }
+  if(p.tie_style==='plain')return;
+  const anchor=rim(Math.PI/2).center,span=scalar(p.tie_span,.1,.035,.22);
+  const length=scalar(p.tie_length,.15,.03,.4),spread=scalar(p.tie_spread,28,5,65)*Math.PI/180;
+  function strip(path,halfWidth){
+    const frames=Array.from({length:25},(_,i)=>{
+      const u=i/24,[side,down,out]=path(u);
+      return {center:anchor.clone().addScaledVector(x,side).addScaledVector(along,down).addScaledVector(y,out),u};
+    });
+    frames.forEach((f,i)=>{
+      const tangent=frames[Math.min(i+1,24)].center.clone().sub(frames[Math.max(0,i-1)].center).normalize();
+      f.x=tangent.clone().cross(y).normalize();f.y=tangent.clone().cross(f.x).normalize();
+      f.rx=halfWidth;f.ry=.002;f.shade=()=>.88+.12*Math.cos(f.u*Math.PI);
+    });
+    surface(buf,frames,8,tint);
+  }
+  for(const sign of [-1,1]){
+    if(p.tie_style==='bow'){
+      strip(u=>[sign*span*Math.sin(Math.PI*u),span*.28*Math.sin(tau*u),.008+.012*Math.sin(Math.PI*u)],width*.58);
+    }
+    const angle=p.tie_style==='bow'?.36:spread;
+    strip(u=>[sign*length*(Math.sin(angle)*u+.05*Math.sin(tau*u)),length*Math.cos(angle)*u,.008+.016*Math.sin(Math.PI*u)],width*.5);
+  }
+  // A short wrap binds the two wings or tails together at their common origin.
+  strip(u=>[0,(u-.5)*width*1.4,.014+.005*Math.sin(Math.PI*u)],width*.50);
+}
 function geometry(buf){
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(buf.positions,3));
@@ -269,6 +321,8 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
     const steps=Math.max(24,Math.min(detailBudget,1000,Math.ceil(length/pitch*samplesPerCycle)));
     const {frames:moving,endTransform}=sampleBraidGuide(guide,steps,{crown,style:p.style});
     ends.push(endTransform);
+    const tieActive=['plain','bow','streamers'].includes(p.tie_style);
+    const tieIndex=Math.round(steps*scalar(p.tie_position,.82,0,1)),tieLocks=[];
     if(mode==='ponytail'){
       const lock=p.strand_materials?.[0];
       // One untwisted lock, cinched at the scalp; the silhouette widens below
@@ -286,6 +340,10 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
       if(onStrand)onStrand({guideIndex:gi,strandIndex:0,isRibbon:false,samples:frames.map((f,i)=>({
         position:f.center.clone(),radiusX:f.rx,radiusY:f.ry,matrix:moving[i].matrix.clone()
       }))});
+      if(p.tie_style!=null){
+        if(tieActive)addHairTie(buf,p,moving[tieIndex],[frames[tieIndex]]);
+        continue;
+      }
       const t=Math.max(1,Math.round(cinch*steps)),frame=frames[t],basis=moving[t];
       const band=Array.from({length:33},(_,j)=>{
         const a=tau*j/32,c=Math.cos(a),sn=Math.sin(a);
@@ -338,8 +396,10 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
         return {position:f.center.clone(),radiusX:f.rx,radiusY:f.ry,
           matrix:new T.Matrix4().makeBasis(side,along.clone().cross(side),along).setPosition(f.center)};
       })});
+      if(tieActive)tieLocks.push(frames[tieIndex]);
       surface(buf,frames,isRibbon?4:8,tint,!isRibbon);
     }
+    if(tieActive)addHairTie(buf,p,moving[tieIndex],tieLocks);
     // Scalp feed draws small oblique pickups from the surrounding cap into alternating crossovers.
     if(!crown && feed>0 && p.style==='scalp'){
       for(let pick=1;pick<=8;pick++){
