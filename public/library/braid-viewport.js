@@ -6,6 +6,13 @@ export function mountBraidViewport(container,signal){
   const navigation=document.querySelector('#section-nav');
   const header=document.querySelector('.site-header');
   const viewport=window.visualViewport;
+  const stage=container.closest('.braid-stage');
+  const panels=[...stage.querySelectorAll('.braid-node-panel,.av-panel')];
+  function fitPanels(){
+    const open=panels.find(panel=>!panel.hidden&&panel.getClientRects().length);
+    const inset=open?Math.ceil(open.getBoundingClientRect().bottom-stage.getBoundingClientRect().top)+4:0;
+    stage.style.setProperty('--braid-panel-bottom',inset+'px');
+  }
   function resize(){
     const visibleNavigation=navigation&&!navigation.hidden&&navigation.getClientRects().length;
     const edge=(visibleNavigation?navigation:header)?.getBoundingClientRect().bottom||0;
@@ -14,6 +21,9 @@ export function mountBraidViewport(container,signal){
     page.style.setProperty('--braid-screen-top',top+'px');
     page.style.setProperty('--braid-screen-height',Math.max(0,bottom-top)+'px');
   }
+  const panelObserver=new ResizeObserver(fitPanels);
+  for(const panel of panels)panelObserver.observe(panel);
+  panelObserver.observe(stage);
   const observer=new ResizeObserver(resize);
   if(navigation)observer.observe(navigation);
   if(header)observer.observe(header);
@@ -21,6 +31,6 @@ export function mountBraidViewport(container,signal){
   window.addEventListener('scroll',resize,{signal,passive:true});
   viewport?.addEventListener('resize',resize,{signal});
   viewport?.addEventListener('scroll',resize,{signal});
-  signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
+  signal.addEventListener('abort',()=>{observer.disconnect();panelObserver.disconnect();},{once:true});
   resize();
 }

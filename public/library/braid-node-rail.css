@@ -67,7 +67,7 @@
   .braid-page[data-braid] .braid-stage:is([data-node-section],[data-av-open])>.braid-viewport{inset-inline-start:0}
   .braid-page .braid-stage .braid-node-panel,
   .braid-page .braid-stage .av-panel{
-    width:min(19rem,calc(100vw - 4.9rem));
+    left:4.1rem;right:0;width:auto;
     max-height:48%;
     background:rgb(250 249 242 / .18);
     -webkit-backdrop-filter:blur(14px) saturate(115%);
@@ -76,7 +76,20 @@
     border:1px solid rgb(255 255 255 / .25);
     overscroll-behavior:contain;
   }
-  .braid-page .braid-stage .av-tools{width:100%;pointer-events:none}
+  .braid-page[data-braid] .braid-stage .av-tools{width:100%;pointer-events:none}
+  .braid-page .braid-stage>.braid-viewport{top:var(--braid-panel-bottom,0px)}
+  .braid-page .braid-node-panel{container-type:inline-size}
+  .braid-page .braid-stage .braid-node-panel .braid-param{margin:0}
+  .braid-page .braid-stage .braid-node-panel input[type=range]{height:1.4rem}
+  .braid-page .braid-node-panel fieldset>label{margin:.1rem 0;line-height:1.2}
+  .braid-page .braid-stage .braid-placement-fields{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
+  .braid-page .braid-node-panel .braid-placement-fields label{margin:0;min-height:1.4rem}
+  @container (min-width:30rem){
+    .braid-page #braid-section-shape:not([hidden]){display:grid;grid-template-columns:minmax(9rem,1fr) minmax(0,2fr);column-gap:.7rem}
+    .braid-page #braid-section-shape>small{grid-column:1/-1}
+    .braid-page #braid-section-shape .braid-placement{grid-column:1;grid-row:2 / span 8;align-self:start}
+    .braid-page #braid-section-shape .braid-param{grid-column:2}
+  }
   .braid-page .braid-node-panel fieldset{margin:0;padding:0;border:0;min-width:0}
   .braid-page .braid-node-panel legend,
   .braid-page .av-panel header strong,
@@ -88,11 +101,11 @@
     overflow:hidden;clip-path:inset(50%);white-space:nowrap;
   }
   .braid-page .braid-node-panel .braid-param{
-    grid-template-columns:7.2em minmax(0,1fr) 3.5em;
-    min-height:1.8rem;gap:.25rem;padding:0;font-size:.66rem;
+    grid-template-columns:minmax(7.2em,32%) minmax(0,1fr) 3.5em;
+    min-height:1.5rem;gap:.2rem;padding:0;font-size:.7rem;
   }
-  .braid-page .braid-node-panel .braid-param>label{grid-column:auto;white-space:nowrap}
-  .braid-page .braid-node-panel .braid-number{min-height:1.65rem;padding:.1rem}
+  .braid-page .braid-node-panel .braid-param>label{grid-column:auto;line-height:1.1;overflow-wrap:anywhere}
+  .braid-page .braid-node-panel .braid-number{min-height:1.4rem;padding:0 .1rem}
   .braid-page .braid-node-panel .braid-ticks{display:none}
   .braid-page .braid-placement{position:relative;margin:0;padding:0;border:0}
   .braid-page .braid-placement-heading{position:absolute;right:0;top:0;margin:0}
@@ -110,11 +123,11 @@
   .braid-page [data-strand] input[type=color]{width:1.5rem;padding:0}
   .braid-page .av-panel header{position:absolute;top:.1rem;right:.1rem;margin:0}
   .braid-page .av-panel{padding-right:1.7rem!important}
-  .braid-page .av-panel .av-group{margin:.1rem 0;min-height:1.7rem}
+  .braid-page .av-panel .av-group{margin:0;min-height:1.5rem}
   .braid-page .av-panel .av-group legend{float:left;width:4.2em;margin:0;padding:.3rem 0;font-size:.66rem}
   .braid-page .av-panel :is(.av-choices,.av-swatches){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-height:1.7rem}
   .braid-page .av-panel :is(.av-choices,.av-swatches)>*{flex-shrink:0}
-  .braid-page .av-panel .av-param{grid-template-columns:4.2em minmax(0,1fr) 3.5em;margin:.1rem 0;gap:.2rem;min-height:1.7rem}
+  .braid-page .av-panel .av-param{grid-template-columns:4.2em minmax(0,1fr) 3.5em;margin:0;gap:.2rem;min-height:1.5rem}
   .braid-page .av-param>span{grid-column:1;grid-row:1;white-space:nowrap}
   .braid-page .av-param>input{grid-column:2;grid-row:1}
   .braid-page .av-param>output{grid-column:3;grid-row:1;text-align:right}
