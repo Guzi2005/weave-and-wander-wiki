@@ -634,7 +634,10 @@ dl.meta dd { margin: 0; }
 .motif-form { margin: 14px 0; border-top: 1px solid var(--line); }
 .motif-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
 .motif-field input[type="number"] { width: 82px; padding: 4px 5px; border: 1px solid var(--line-dark); background: var(--paper); color: var(--ink); }
-.motif-field input[type="color"] { width: 54px; height: 28px; padding: 1px; border: 1px solid var(--line-dark); background: transparent; }
+.motif-field input[type="color"] { width: 54px; height: 28px; padding: 0; border: 0; background: transparent; }
+input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type=color]::-webkit-color-swatch { border: 0; }
+input[type=color]::-moz-color-swatch { border: 0; }
 .motif-input { display: flex; align-items: center; gap: 7px; }
 .motif-input output { min-width: 48px; text-align: right; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .motif-group-title { margin: 14px 0 2px; font-weight: 600; color: var(--indigo); }

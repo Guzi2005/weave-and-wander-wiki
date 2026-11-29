@@ -87,6 +87,11 @@ function parameterRow(setting,index,value){
     <input class="braid-number" id="braid-number-${index}" data-number-for="${id}" aria-label="${safe(setting.label||setting.key)} 数值" type="number" inputmode="decimal" min="${setting.min}" max="${setting.max}" step="${setting.step}" value="${shown}">
   </div>`;
 }
+function segmented(name,label,options,value,attribute){
+  return `<div class="braid-segments" role="radiogroup" aria-label="${label}">${Object.entries(options).map(([key,text])=>
+    `<label><input type="radio" name="${name}" value="${key}" ${attribute} ${key===value?'checked':''}><span>${text}</span></label>`
+  ).join('')}</div>`;
+}
 const motionSettings=[['flexibility','弯曲柔度'],['damping','回摆阻尼'],['lag','辫尾滞后']];
 const nodeSections=[
   ['presets','造型预设','diamond'],['shape','辫型与尺寸','ruler'],['weave','编织结构','adjustments'],
@@ -158,7 +163,7 @@ export function braidPage(variants,initial){
       <fieldset id="braid-section-motion" hidden><legend>发辫物理</legend><label><input type="checkbox" data-motion-auto checked> 随辫型与粗细调整</label>
       ${motionSettings.map(([key,label])=>parameterRow({key,label,min:0,max:100,step:1},key,braidMotionProfile({...variant.parameters,style})[key]).replace('data-key=', 'data-motion-key=')).join('')}
       <small>拖动模特转身可观察回摆。阻尼越大，摆动停得越快。</small></fieldset>
-      <fieldset id="braid-section-tie" hidden><legend>发绳</legend><label>打结样式 <select data-tie-style><option value="off">不佩戴</option><option value="plain">无结</option><option value="bow">蝴蝶结</option><option value="streamers">飘带</option></select></label><label data-tie-swatch>发绳颜色 <input type="color" data-tie-color></label><label data-loose-row><input type="checkbox" data-tie-loose> 绳下散开</label>${rows('tie')}</fieldset>
+      <fieldset id="braid-section-tie" hidden><legend>发绳</legend>${segmented('braid-tie-style','发绳样式',{off:'不佩戴',plain:'无结',bow:'蝴蝶结',streamers:'飘带'},'off','data-tie-style')}<label data-tie-swatch>发绳颜色 <input type="color" data-tie-color></label><label data-loose-row><input type="checkbox" data-tie-loose> 绳下散开</label>${rows('tie')}</fieldset>
       <fieldset id="braid-section-color" hidden><legend>发色与纹理</legend>${rows('color')}<div class="braid-colors"><label>发辫色 <input type="color" data-key="发辫色" value="${safe(braid)}"></label><button type="button" data-link-colors aria-label="联动发辫色与发色" title="联动发辫色与发色" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 8H6a4 4 0 0 0 0 8h3m6-8h3a4 4 0 0 1 0 8h-3"/><path class="braid-link-bridge" d="M8 12h8"/></svg></button><label>发色 <input type="color" data-key="发色" value="${safe(hair)}"></label></div></fieldset>
       </div>
       <div class="braid-viewport" data-portrait aria-label="${safe(title)}佩戴三维半身像，可拖动旋转和缩放"><span class="braid-loading" role="status">正在准备三维预览…</span></div>
@@ -187,15 +192,15 @@ export async function mountBraid(root,variants,signal){
   function renderMaterials(){
     const count=weave.value==='ponytail'?1:Number(strands.value);
     editor.innerHTML=materials.slice(0,count).map((m,i)=>`<div data-strand="${i}"><span>第 ${i+1} 股</span>
-      <select aria-label="第 ${i+1} 股材质" data-part="material">${Object.entries({hair:'头发',yarn:'毛线',ribbon:'丝带'}).map(([k,v])=>`<option value="${k}" ${k===m.material?'selected':''}>${v}</option>`).join('')}</select>
+      ${segmented('braid-material-'+i,'第 '+(i+1)+' 股材质',{hair:'头发',yarn:'毛线',ribbon:'丝带'},m.material,'data-part="material"')}
       <input type="color" aria-label="第 ${i+1} 股颜色" data-part="color" value="${safe(m.color||braid.value)}">
-      <label ${m.material==='yarn'?'':'hidden'}>毛线粗细 <input type="range" aria-label="第 ${i+1} 股毛线粗细" data-part="thickness" min=".5" max="2" step=".05" value="${m.thickness}"></label></div>`).join('');
+      <label data-yarn-width ${m.material==='yarn'?'':'hidden'}>毛线粗细 <input type="range" aria-label="第 ${i+1} 股毛线粗细" data-part="thickness" min=".5" max="2" step=".05" value="${m.thickness}"></label></div>`).join('');
   }
   editor.addEventListener('input',({target})=>{
     const row=target.closest('[data-strand]'),key=target.dataset.part;
     if(!row||!key)return;
     materials[row.dataset.strand][key]=key==='thickness'?Number(target.value):target.value;
-    if(key==='material')row.querySelector('label').hidden=target.value!=='yarn';
+    if(key==='material')row.querySelector('[data-yarn-width]').hidden=target.value!=='yarn';
     draw();
   },{signal});
   const strands=root.querySelector('[data-key="编织股数"]');
@@ -233,7 +238,7 @@ export async function mountBraid(root,variants,signal){
   const colorFor=(variant,control)=>control===hair
     ?(colorOf(variant,'发色')||'#29252b')
     :(colorOf(variant,'发辫色')||colorOf(variant,'发色')||'#29252b');
-  const tieStyle=root.querySelector('[data-tie-style]'),tieColor=root.querySelector('[data-tie-color]');
+  const tieStyles=[...root.querySelectorAll('[data-tie-style]')],tieStyle=()=>tieStyles.find(input=>input.checked).value,tieColor=root.querySelector('[data-tie-color]');
   const looseTail=root.querySelector('[data-tie-loose]');
   looseTail.addEventListener('change',draw,{signal});
   const bun=root.querySelector('[data-bun]');
@@ -244,7 +249,7 @@ export async function mountBraid(root,variants,signal){
   },{signal});
   const defaultTie=()=>selected().parameters.tie_style??(selected().parameters.weave_mode==='ponytail'?'plain':'off');
   const defaultTieColor=()=>colorOf(selected(),'tie_color')||colorOf(selected(),'ribbon_color')||'#aa4149';
-  tieStyle.addEventListener('change',draw,{signal});
+  for(const input of tieStyles)input.addEventListener('change',draw,{signal});
   tieColor.addEventListener('input',draw,{signal});
   const automatic=root.querySelector('[data-motion-auto]');
   const motionFields=[...root.querySelectorAll('[data-motion-key]')];
@@ -254,7 +259,7 @@ export async function mountBraid(root,variants,signal){
     if(!automatic.checked)return true;
     if(bun.value)return true;
     if(looseTail.checked!==(selected().parameters.tie_loose===true))return true;
-    if(tieStyle.value!==defaultTie()||tieColor.value!==defaultTieColor().toLowerCase())return true;
+    if(tieStyle()!==defaultTie()||tieColor.value!==defaultTieColor().toLowerCase())return true;
     const variant=selected(),extra=normalizedExtras();
     if(placement.dirty||weave.value!==extra.weave_mode||JSON.stringify(materials)!==JSON.stringify(defaults()))return true;
     for(const control of controls){
@@ -293,16 +298,19 @@ export async function mountBraid(root,variants,signal){
       if(document.activeElement!==number)number.value=field.value;
       params.motion[key]=Number(field.value);
     }
-    params.tie_loose=looseTail.checked;
-    root.querySelector('[data-loose-row]').hidden=tieStyle.value==='off';
+    const style=tieStyle();
+    const knotted=['bow','streamers'].includes(style);
+    if(!knotted)looseTail.checked=false;
+    params.tie_loose=knotted&&looseTail.checked;
+    root.querySelector('[data-loose-row]').hidden=!knotted;
     for(const row of root.querySelectorAll('#braid-section-bun .braid-param'))row.hidden=!bun.value;
     params.bun_accessory=bun.value;
-    params.tie_style=tieStyle.value;
+    params.tie_style=style;
     params.tie_color=tieColor.value;
     const visible={tie_wraps:['plain'],tie_span:['bow'],tie_length:['bow','streamers'],tie_spread:['streamers']};
-    root.querySelector('[data-tie-swatch]').hidden=tieStyle.value==='off';
+    root.querySelector('[data-tie-swatch]').hidden=style==='off';
     for(const input of root.querySelectorAll('#braid-section-tie [data-key]')){
-      input.closest('.braid-param').hidden=tieStyle.value==='off'||(visible[input.dataset.key]&&!visible[input.dataset.key].includes(tieStyle.value));
+      input.closest('.braid-param').hidden=style==='off'||(visible[input.dataset.key]&&!visible[input.dataset.key].includes(style));
     }
     appearance.syncColors?.(colorFor(selected(),hair));
     restore.disabled=!isDirty();
@@ -319,7 +327,7 @@ export async function mountBraid(root,variants,signal){
     automatic.checked=true;
     bun.value='';
     looseTail.checked=variant.parameters.tie_loose===true;
-    tieStyle.value=defaultTie();tieColor.value=defaultTieColor();
+    for(const input of tieStyles)input.checked=input.value===defaultTie();tieColor.value=defaultTieColor();
     const extra=normalizedExtras();weave.value=extra.weave_mode;materials=defaults();syncMode(variantValue(variant,'编织股数'));
     placement.reset(variant.style||'crown',weave.value,variant.parameters);
     lastEdited=braid;
