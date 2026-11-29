@@ -95,12 +95,12 @@ function segmented(name,label,options,value,attribute){
 }
 const motionSettings=[['flexibility','弯曲柔度'],['damping','回摆阻尼'],['lag','辫尾滞后']];
 const nodeSections=[
-  ['presets','造型预设','diamond'],['shape','辫型与尺寸','ruler'],['weave','编织结构','adjustments'],
-  ['ribbon','发股材质','curly-loop'],['bun','附加发髻','circle-dot'],['tie','发绳','circle'],['motion','发辫物理','adjustments'],['color','发色与纹理','palette']
+  ['presets','造型预设','tabler/diamond'],['shape','辫型与尺寸','tabler/ruler'],['weave','编织结构','tabler/adjustments'],
+  ['ribbon','发股材质','tabler/curly-loop'],['bun','附加发髻','wardrobe/bun'],['tie','发绳','wardrobe/tie'],['motion','发辫物理','tabler/adjustments'],['color','发色与纹理','wardrobe/hair-color']
 ];
 function nodeRail(style){
   return `<div class="braid-node-rail" role="group" aria-label="发辫节点参数">${nodeSections.filter(([k])=>(k!=='motion'||!['crown','bun','wreath'].includes(style))&&(k!=='bun'||style!=='bun')).map(([key,label,icon])=>
-    `<button type="button" data-node-section="${key}" aria-label="${label}" title="${label}" aria-controls="braid-section-${key}" aria-expanded="false"><img src="/library/icons/tabler/${icon}.svg" alt=""></button>`
+    `<button type="button" data-node-section="${key}" aria-label="${label}" title="${label}" aria-controls="braid-section-${key}" aria-expanded="false"><img src="/library/icons/${icon}.svg" alt=""></button>`
   ).join('')}</div>`;
 }
 function mountNodeRail(root,signal,draw){

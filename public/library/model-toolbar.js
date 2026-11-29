@@ -1,7 +1,7 @@
 const sections=[
   ['skin','肤色','droplet'],['hair','头发','scissors'],['face','五官','mood-smile'],
   ['earrings','耳饰','earrings'],['jewelry','首饰','necklace'],['top','上装','shirt'],
-  ['bottom','下装','hanger'],['ensemble','套装','users'],['socks','袜子','sock'],['shoes','鞋子','shoe']
+  ['bottom','下装','hanger'],['ensemble','套装','ensemble'],['socks','袜子','sock'],['shoes','鞋子','shoe']
 ];
 const palettes={
   skinColor:['#f6ddcd','#e9bfa9','#d49a7a','#ba805f','#925d46','#654334'],

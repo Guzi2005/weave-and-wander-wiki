@@ -1,5 +1,6 @@
-.av-symbol-earrings {--av-icon:url('./icons/accessories/earrings.svg')}
-.av-symbol-necklace {--av-icon:url('./icons/accessories/necklace.svg')}
+.av-symbol-earrings {--av-icon:url('./icons/wardrobe/earrings.svg')}
+.av-symbol-necklace {--av-icon:url('./icons/wardrobe/necklace.svg')}
+.av-symbol-ensemble {--av-icon:url('./icons/wardrobe/ensemble.svg')}
 .av-symbol-sock {--av-icon:url('./icons/tabler/sock.svg')}
 .av-panel .av-swatches {display:grid;grid-template-columns:repeat(auto-fill,1.25rem);gap:.38rem .28rem;align-items:start}
 .av-panel .av-swatches :is(button,.av-custom) {box-sizing:border-box;width:1.25rem;height:1.25rem;min-height:0;min-width:0;margin:0;padding:0;border:1px solid color-mix(in srgb,var(--ink) 23%,transparent);border-radius:0;background:var(--swatch);position:relative}
