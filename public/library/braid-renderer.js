@@ -191,7 +191,7 @@ export function mountBraidRenderer(container,initialParams,signal) {
     pending=0;
     if(!mesh)return;
     const loops=Math.round(param(params,'圈数'));
-    const {发辫色:braidColor,发色:hairColor,appearance={},node_section,...shape}=params;
+    const {发辫色:braidColor,发色:hairColor,appearance={},node_section,motion,...shape}=params;
     const nextAppearanceKey=JSON.stringify(appearance);
     if(nextAppearanceKey!==appearanceKey){
       appearanceAdapter?.update(appearance);
@@ -219,6 +219,7 @@ export function mountBraidRenderer(container,initialParams,signal) {
         new T.Vector3().setFromMatrixPosition(matrix).applyMatrix4(mesh.matrix).add(boneOrigin));
       shapeKey=key;
     }
+    hairMotion?.configure(motion);
     const frame=braidPortraitFrame(params,restBounds,restEnds),minWidth=frame.minWidth??1.04;
     const avatar=appearance.editCategory||(appearance.framing==='full'?'ensemble':'');
     const section=sectionNames.has(node_section)?node_section:'';

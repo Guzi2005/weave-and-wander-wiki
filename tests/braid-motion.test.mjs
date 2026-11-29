@@ -61,3 +61,21 @@ test('不同帧率下发辫旋转响应接近，盘髻保持固定',()=>{
   assert.equal(deviation(geometry,rest),0);
   geometry.dispose();
 });
+
+test('柔度、阻尼与辫尾滞后分别改变同一条马尾的回摆轨迹',()=>{
+  const run=values=>{
+    const {geometry,motion,rest}=setup('single',{weave_mode:'ponytail'});
+    motion.configure({flexibility:50,damping:50,lag:50,...values});
+    const trace=[];
+    for(let frame=0;frame<48;frame++){
+      motion.advance(1/60,frame<14?.045:0);
+      if(frame%6===0)trace.push(deviation(geometry,rest));
+    }
+    geometry.dispose();
+    return trace;
+  };
+  for(const key of ['flexibility','damping','lag']){
+    const low=run({[key]:0}),high=run({[key]:100});
+    assert.ok(high.some((value,i)=>Math.abs(value-low[i])>.005),key);
+  }
+});

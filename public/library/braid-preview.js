@@ -1,3 +1,4 @@
+import {braidMotionProfile} from './braid-motion-profile.js';
 import {placementControls,mountPlacement} from './braid-position-ui.js';
 import {modelToolbar,mountModelToolbar} from './model-toolbar.js';
 const fallback={
@@ -73,12 +74,13 @@ function parameterRow(setting,index,value){
     <input class="braid-number" id="braid-number-${index}" data-number-for="${id}" aria-label="${safe(setting.key)} 数值" type="number" inputmode="decimal" min="${setting.min}" max="${setting.max}" step="${setting.step}" value="${shown}">
   </div>`;
 }
+const motionSettings=[['flexibility','弯曲柔度'],['damping','回摆阻尼'],['lag','辫尾滞后']];
 const nodeSections=[
   ['presets','造型预设','diamond'],['shape','辫型与尺寸','ruler'],['weave','编织结构','adjustments'],
-  ['ribbon','发股材质','curly-loop'],['tie','发绳','circle'],['color','发色与纹理','palette']
+  ['ribbon','发股材质','curly-loop'],['tie','发绳','circle'],['motion','发辫物理','adjustments'],['color','发色与纹理','palette']
 ];
-function nodeRail(){
-  return `<div class="braid-node-rail" role="group" aria-label="发辫节点参数">${nodeSections.map(([key,label,icon])=>
+function nodeRail(style){
+  return `<div class="braid-node-rail" role="group" aria-label="发辫节点参数">${nodeSections.filter(([k])=>k!=='motion'||!['crown','bun'].includes(style)).map(([key,label,icon])=>
     `<button type="button" data-node-section="${key}" aria-label="${label}" title="${label}" aria-controls="braid-section-${key}" aria-expanded="false"><img src="/library/icons/tabler/${icon}.svg" alt=""></button>`
   ).join('')}</div>`;
 }
@@ -132,12 +134,15 @@ export function braidPage(variants,initial){
   <div class="braid-layout">
     <div class="braid-stage">
       ${modelToolbar()}
-      ${nodeRail()}
+      ${nodeRail(style)}
       <div class="braid-node-panel" hidden>
       <fieldset id="braid-section-presets" hidden><legend>造型预设</legend>        <button type="button" class="braid-restore" data-restore disabled title="恢复所选样式的参数与颜色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 10a8 8 0 1 1 2.1 8"/></svg><span>恢复所选</span></button><div data-presets>${options}</div><p data-status role="status"></p></fieldset>
       <fieldset id="braid-section-shape" hidden><legend>辫型与尺寸</legend>${placementControls()}${rows('shape')}</fieldset>
       <fieldset id="braid-section-weave" hidden><legend>编织结构</legend><label>编法 <select data-weave>${Object.entries(weaveNames).filter(([key])=>key!=='ponytail'||['single','double'].includes(style)).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label>${rows('weave')}</fieldset>
       <fieldset id="braid-section-ribbon" hidden><legend>发股材质</legend><div data-materials></div>${rows('ribbon')}</fieldset>
+      <fieldset id="braid-section-motion" hidden><legend>发辫物理</legend><label><input type="checkbox" data-motion-auto checked> 随辫型与粗细调整</label>
+      ${motionSettings.map(([key,label])=>parameterRow({key,label,min:0,max:100,step:1},key,braidMotionProfile({...variant.parameters,style})[key]).replace('data-key=', 'data-motion-key=')).join('')}
+      <small>拖动模特转身可观察回摆。阻尼越大，摆动停得越快。</small></fieldset>
       <fieldset id="braid-section-tie" hidden><legend>发绳</legend><label>打结样式 <select data-tie-style><option value="off">不佩戴</option><option value="plain">无结</option><option value="bow">蝴蝶结</option><option value="streamers">飘带</option></select></label><label data-tie-swatch>发绳颜色 <input type="color" data-tie-color></label>${rows('tie')}</fieldset>
       <fieldset id="braid-section-color" hidden><legend>发色与纹理</legend>${rows('color')}<div class="braid-colors"><label>发辫色 <input type="color" data-key="发辫色" value="${safe(braid)}"></label><button type="button" data-link-colors aria-label="联动发辫色与发色" title="联动发辫色与发色" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 8H6a4 4 0 0 0 0 8h3m6-8h3a4 4 0 0 1 0 8h-3"/><path class="braid-link-bridge" d="M8 12h8"/></svg></button><label>发色 <input type="color" data-key="发色" value="${safe(hair)}"></label></div></fieldset>
       </div>
@@ -218,7 +223,12 @@ export async function mountBraid(root,variants,signal){
   const defaultTieColor=()=>colorOf(selected(),'tie_color')||colorOf(selected(),'ribbon_color')||'#aa4149';
   tieStyle.addEventListener('change',draw,{signal});
   tieColor.addEventListener('input',draw,{signal});
+  const automatic=root.querySelector('[data-motion-auto]');
+  const motionFields=[...root.querySelectorAll('[data-motion-key]')];
+  automatic.addEventListener('change',draw,{signal});
+  for(const field of motionFields)field.addEventListener('input',draw,{signal});
   const isDirty=()=>{
+    if(!automatic.checked)return true;
     if(tieStyle.value!==defaultTie()||tieColor.value!==defaultTieColor().toLowerCase())return true;
     const variant=selected(),extra=normalizedExtras();
     if(placement.dirty||weave.value!==extra.weave_mode||JSON.stringify(materials)!==JSON.stringify(defaults()))return true;
@@ -245,6 +255,15 @@ export async function mountBraid(root,variants,signal){
       const field=control.closest('.braid-param')?.querySelector('[data-number-for]');
       if(field&&document.activeElement!==field)field.value=format(control.value,settingByKey.get(control.dataset.key)?.step);
     }
+    const profile=braidMotionProfile(params);
+    params.motion={};
+    for(const field of motionFields){
+      const key=field.dataset.motionKey,number=field.closest('.braid-param').querySelector('[type=number]');
+      if(automatic.checked)field.value=profile[key];
+      field.disabled=number.disabled=automatic.checked;
+      if(document.activeElement!==number)number.value=field.value;
+      params.motion[key]=Number(field.value);
+    }
     params.tie_style=tieStyle.value;
     params.tie_color=tieColor.value;
     const visible={tie_wraps:['plain'],tie_span:['bow'],tie_length:['bow','streamers'],tie_spread:['streamers']};
@@ -264,6 +283,7 @@ export async function mountBraid(root,variants,signal){
       else if(control===braid)control.value=colorFor(variant,linked?hair:braid);
       else control.value=String(variantValue(variant,control.dataset.key));
     }
+    automatic.checked=true;
     tieStyle.value=defaultTie();tieColor.value=defaultTieColor();
     const extra=normalizedExtras();weave.value=extra.weave_mode;materials=defaults();syncMode(variantValue(variant,'编织股数'));
     placement.reset(variant.style||'crown',weave.value,variant.parameters);
