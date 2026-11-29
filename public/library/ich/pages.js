@@ -309,7 +309,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
       if(!terms.length)continue;
       page.append(el('details',{class:'ich-more'},[
         el('summary',{text:label+' · '+terms.length+' 个概念'}),
-        list(terms.map(term=>bilingualLink(itemHref('concept',term.id),term.labelZh,term.label,term.labelZhOfficial)),'ich-tags')
+        list(terms.map(term=>link(itemHref('concept',term.id),labelOf(term))),'ich-tags ich-thesaurus-tags')
       ]));
     }
     page.append(sourceNote());
