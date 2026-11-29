@@ -16,7 +16,7 @@ const fallback={
 const settings=[
   {key:'braid_count',label:'辫子数量',styles:['array','scalp'],min:2,max:80,step:1},
   {key:'length',label:'辫长 / m',styles:['single','double','array','scalp'],min:.12,max:1.7,step:.01},
-  {key:'taper',label:'辫尾收细',min:0,max:1,step:.01},
+  {key:'taper',label:'辫尾粗细（负值增粗）',min:-1,max:1,step:.01,ticks:['−1 散开','0','1 收细']},
   {key:'puffiness',label:'蓬松度',min:0,max:1,step:.01},
   {key:'feed_mask',label:'贴头加股比例',styles:['scalp','bun'],min:0,max:1,step:.01},
   {key:'ribbon_tail',label:'丝带留尾 / m',min:0,max:.5,step:.01},

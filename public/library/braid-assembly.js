@@ -205,7 +205,7 @@ function makeBuffer(){
 // adds its normal-based tone. Keep the crossing shadows and fibre variation.
 export const hairInkTone=tone=>1+(tone-1)*.62;
 
-function surface(buf,frames,sides,tint,hair=false){
+function surface(buf,frames,sides,tint,hair=false,capTip=false){
   const base=buf.positions.length/3;
   frames.forEach(({center,x,y,rx,ry,shade},i)=>{
     for(let j=0;j<sides;j++){
@@ -220,6 +220,10 @@ function surface(buf,frames,sides,tint,hair=false){
       buf.indices.push(m,k,m+sides,k,k+sides,m+sides);
     }
   });
+  if(capTip){
+    const last=base+(frames.length-1)*sides;
+    for(let j=1;j<sides-1;j++)buf.indices.push(last,last+j,last+j+1);
+  }
 }
 // Sample the convex outline of the actual locks at the tie, including yarn thickness.
 function addHairTie(buf,p,basis,locks){
@@ -306,7 +310,7 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
   const pitch=scalar(p.twist_pitch??p['交叉节距 / m'],.35,.04,.8);
   const gain=scalar(p['单股粗细倍率'],1,.1,2.5), phase=scalar(p['交叉相位 / °'],0,-360,360)/360;
   const fiber=scalar(p['纤维纹理强度'],.5,0,1),puff=scalar(p.puffiness,0,0,1);
-  const taper=scalar(p.taper,.55,0,1),feed=scalar(p.feed_mask,0,0,1);
+  const taper=scalar(p.taper,.55,-1,1),feed=scalar(p.feed_mask,0,0,1);
   function materialShade(spec,hairShade,angle,u){
     if(spec?.material==='ribbon')return .94+.06*Math.cos(angle-.4);
     if(spec?.material==='yarn')return .84+.10*Math.cos(angle)+.06*Math.cos(5*angle+u*85);
@@ -331,12 +335,15 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
       const radius=width*weight*(p.style==='double'?.83:1);
       const cinch=.045;
       const frames=moving.map(({point,x,y},i)=>{
-        const u=i/steps,volume=(.58+.56*smooth(u,cinch,.24))*(1-(.52+.42*taper)*smooth(u,.35,.94))*(1-.95*smooth(u,.93,1));
+        const u=i/steps;
+        const narrow=(1-(.52+.42*Math.max(0,taper))*smooth(u,.35,.94))*(1-.95*smooth(u,.93,1));
+        const flare=1+.65*smooth(u,.62,1);
+        const volume=(.58+.56*smooth(u,cinch,.24))*T.MathUtils.lerp(narrow,flare,Math.max(0,-taper));
         const flow=1+puff*.34*Math.sin(u*Math.PI);
         return {center:point,x,y,rx:radius*volume*flow*gain,ry:Math.max(.0004,depth*weight*volume*flow*gain),
           shade:(_i,j,a)=>materialShade(lock,.82+.18*Math.cos(a-.4),a,u)*(1-fiber*.13*(.5+.5*Math.cos(j*3+.18*Math.sin(u*6))))};
       });
-      surface(buf,frames,22,lock?.color?new T.Color(lock.color):tintHair,true);
+      surface(buf,frames,22,lock?.color?new T.Color(lock.color):tintHair,true,taper<0);
       if(onStrand)onStrand({guideIndex:gi,strandIndex:0,isRibbon:false,samples:frames.map((f,i)=>({
         position:f.center.clone(),radiusX:f.rx,radiusY:f.ry,matrix:moving[i].matrix.clone()
       }))});
@@ -365,7 +372,7 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
         const [lane,z]=displacement(mode,rows,n,strand,length*u/pitch,phase);
         const feedAt=typeof p.feed_mask==='function'?scalar(p.feed_mask(u),0,0,1):feed;
         const startGain=1-feedAt*(1-smooth(u,0,.46))*.8;
-        const tip=1-.60*taper*smooth(u,.965,1);
+        const tip=1-.60*Math.max(0,taper)*smooth(u,.965,1);
         const scale=density*startGain*(1-taper*smooth(u,.7,1))*tip*(1+puff*.4);
         const offset=width*.70*scale, lift=depth*.64*scale;
         const center=point.clone().addScaledVector(x,lane*offset).addScaledVector(y,z*lift);
@@ -397,7 +404,7 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
           matrix:new T.Matrix4().makeBasis(side,along.clone().cross(side),along).setPosition(f.center)};
       })});
       if(tieActive)tieLocks.push(frames[tieIndex]);
-      surface(buf,frames,isRibbon?4:8,tint,!isRibbon);
+      surface(buf,frames,isRibbon?4:8,tint,!isRibbon,taper<0);
     }
     if(tieActive)addHairTie(buf,p,moving[tieIndex],tieLocks);
     // Scalp feed draws small oblique pickups from the surrounding cap into alternating crossovers.

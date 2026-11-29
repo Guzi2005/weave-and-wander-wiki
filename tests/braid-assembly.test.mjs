@@ -95,3 +95,18 @@ test('发绳沿辫长移动，三种结饰均生成有限且独立的几何',()=
     }
   }
 });
+
+test('负收细值扩大编辫和马尾的末端截面，保留发根尺寸',()=>{
+  for(const weave_mode of ['classic','ponytail']){
+    const radii=taper=>{
+      let samples;
+      const mesh=buildBraidAssembly({...recipe,weave_mode,taper},null,{onStrand:strand=>{samples=strand.samples;}});
+      mesh.dispose();
+      return samples.map(s=>s.radiusX);
+    };
+    const neutral=radii(0),half=radii(-.5),wide=radii(-1);
+    assert.equal(wide[0],neutral[0]);
+    assert.ok(neutral.at(-1)<half.at(-1)&&half.at(-1)<wide.at(-1));
+    assert.ok(wide.at(-1)>wide[Math.floor(wide.length/2)]);
+  }
+});
