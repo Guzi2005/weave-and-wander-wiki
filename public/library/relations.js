@@ -2,6 +2,7 @@ import {atlasNodes, atlasRecords} from '../atlas.js';
 import {INITIAL_TOPICS, recordsForTopic} from './library-management.js';
 import {topicRoute} from './library-store.js';
 import {tagHref} from './knowledge-base.js';
+import {withResearchPresets} from './research-presets.js';
 
 const assetPage = id => '#/asset/' + encodeURIComponent(id);
 const researchPage = id => '#/research/item/' + encodeURIComponent(id);
@@ -15,6 +16,7 @@ function recordKind(record) {
 }
 
 export function buildRelations(bootstrap, resources = [], knowledge, relations = [], heritage) {
+  resources = withResearchPresets(resources);
   const nodes = new Map();
   const records = atlasRecords(bootstrap);
   const edits = bootstrap.state?.records || {};

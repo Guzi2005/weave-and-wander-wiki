@@ -3,12 +3,10 @@ export const relationHref = focus => focus ? '#/relations?' + new URLSearchParam
 export function mountRelationEntry(host, focus) {
   const section = document.createElement('section');
   section.className = 'wiki-related';
+  section.hidden = true;
   const heading = document.createElement('h2');
   heading.textContent = '页面关联';
-  const browse = document.createElement('a');
-  browse.href = relationHref(focus);
-  browse.textContent = '展开关系图 →';
-  section.append(heading, browse);
+  section.append(heading);
   host.append(section);
   showLinks(section, focus);
 }
@@ -33,7 +31,9 @@ async function showLinks(section, focus) {
       row.append(edge.label + ' · ', link);
       list.append(row);
     }
-    if (list.children.length) section.append(list);
-    if (edges.length > 6) section.querySelector('a').textContent = '查看全部 ' + edges.length + ' 个关联 →';
-  } catch { /* The full map remains accessible for retry. */ }
+    if (list.children.length) {
+      section.append(list);
+      section.hidden = false;
+    }
+  } catch { /* Keep an unavailable related-pages section hidden. */ }
 }

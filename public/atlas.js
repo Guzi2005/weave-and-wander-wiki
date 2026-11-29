@@ -2,6 +2,7 @@ import {mountRegionMap} from './library/region-map.js';
 import {mountRelationEntry} from './library/relation-entry.js';
 import {INITIAL_TOPICS} from './library/library-management.js';
 import {loadKnowledgeBase, tagHref} from './library/knowledge-base.js';
+import {withResearchPresets} from './library/research-presets.js';
 
 const dimensions = {ethnic:'民族', region:'地域', category:'服饰类别'};
 const names = {'ethnic-27':'纳西族','ethnic-02':'蒙古族','530000':'云南省','510000':'四川省'};
@@ -66,7 +67,8 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
   if (isStale(token)) return;
   const records = atlasRecords(bootstrap);
   const topics = [...new Map([...INITIAL_TOPICS,...(bootstrap.state?.topics || [])].map(t=>[t.id,t])).values()];
-  const nodes = atlasNodes(records,topics,knowledge,research.resources);
+  const resources = withResearchPresets(research.resources);
+  const nodes = atlasNodes(records,topics,knowledge,resources);
   const link = (text,href) => el('a',{text,href});
   const [, ,dimension,rawValue] = pathPart.split('/');
   const node = nodes.find(n=>n.dimension===dimension && n.value===decodeURIComponent(rawValue||''));
@@ -120,7 +122,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
   }
   page.append(matches.length?grid:el('p',{text:'目前没有符合条件的套装。'}));
   if(node) {
-    const related=research.resources.filter(r=>r.nodeRefs?.includes(node.href));
+    const related=resources.filter(r=>r.nodeRefs?.includes(node.href));
     if(related.length) page.append(el('h2',{text:'相关研究资料'}),el('ul',{},related.map(r=>el('li',{},[link(r.title,'#/research/item/'+encodeURIComponent(r.id))]))));
   }
   const host=el('div',{id:'region-module',class:'wa-map-layout'});
@@ -129,7 +131,6 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
   // Keep the index readable while the map loads, including on a failed map request.
   host.querySelector('.rm-article').replaceChildren(page);
   if(node)mountRelationEntry(page,node.href);
-  else page.querySelector('.wa-index').after(link('资料关系图','#/relations'));
   document.title=(node?.label || '服饰图鉴')+' · W&W Wiki';
   const map=await mounting;
   if(isStale(token)){map.destroy();return;}
