@@ -248,16 +248,34 @@ export function mountViewer(container, options={}) {
   // The viewer itself also has data-angle. Only buttons are angle presets;
   // otherwise clicks that bubble from the canvas unexpectedly rotate the model.
   root.querySelectorAll('button[data-angle]').forEach(b=>on(b,'click',()=>setAngle(Number(b.dataset.angle))));
+  let viewportDirty=true, bufferDue=0, bufferWidth=0, bufferHeight=0;
   const resize=new ResizeObserver(()=>{
-    needsRender=true;
-    const w=container.clientWidth,h=container.clientHeight;
-    renderer.setSize(w,h,false);
-    aspect=Math.max(w,1)/Math.max(h,1);
-    fitHome();
-    if(!options.staticPose){
-      camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();
-    }
+    viewportDirty=true;
+    // While the menu moves, CSS sizes the canvas. Reallocate its GPU buffer
+    // after layout settles, immediately before drawing into the new buffer.
+    bufferDue=performance.now()+(options.staticPose && !reducedMotion.matches?80:0);
   });
+  function updateViewport(now){
+    if(!viewportDirty && !bufferDue)return;
+    const w=container.clientWidth,h=container.clientHeight;
+    if(!w||!h)return;
+    if(viewportDirty){
+      viewportDirty=false;
+      aspect=w/h;
+      fitHome();
+      if(!options.staticPose){
+        camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();
+      }
+      needsRender=true;
+    }
+    if(!bufferWidth||now>=bufferDue){
+      bufferDue=0;
+      if(w!==bufferWidth||h!==bufferHeight){
+        renderer.setSize(w,h,false);
+        bufferWidth=w;bufferHeight=h;needsRender=true;
+      }
+    }
+  }
   resize.observe(container);
   function advanceMotion(delta){
     if(!state.modelReady)return;
@@ -272,6 +290,7 @@ export function mountViewer(container, options={}) {
     if(disposed)return;frame=requestAnimationFrame(animate);const delta=Math.min((now-previous)/1000,.08);previous=now;
     for(const hem of hems) { hem.bone.position.sub(hem.delta); hem.delta.set(0,0,0); }
     if(!state.paused)advanceMotion(delta);
+    updateViewport(now);
     if(portraitTransition)advancePortrait(now);
     simulateCloth(delta);
     if(options.onFrame && state.modelReady){
@@ -311,7 +330,7 @@ export function mountViewer(container, options={}) {
   }
   function advancePortrait(now){
     const {from,to,start}=portraitTransition;
-    const t=reducedMotion.matches?1:T.MathUtils.clamp((now-start)/360,0,1);
+    const t=reducedMotion.matches?1:T.MathUtils.clamp((now-start)/480,0,1);
     mixPortrait(from,to,t*t*(3-2*t));
     if(t===1)portraitTransition=null;
   }

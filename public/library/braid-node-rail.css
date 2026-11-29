@@ -162,7 +162,7 @@ html:has(.braid-page),body:has(.braid-page){overflow:hidden}
 .braid-page[data-braid] .braid-placement-fields [data-pick-root] svg{width:1rem;height:1rem}
 @media(prefers-reduced-motion:no-preference){
   .braid-page[data-braid] .braid-stage>.braid-viewport{
-    transition:top .36s cubic-bezier(.42,0,.58,1),inset-inline-start .36s cubic-bezier(.42,0,.58,1)
+    transition:top .48s cubic-bezier(.3333,0,.6667,1),inset-inline-start .48s cubic-bezier(.3333,0,.6667,1)
   }
 }
 
