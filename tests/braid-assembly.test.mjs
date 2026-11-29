@@ -1,11 +1,35 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {generateBraidPipeline,buildBraidAssembly} from '../public/library/braid-assembly.js';
+import {braidFamilies} from '../public/library/braid-catalog.js';
 
 const recipe={
   guide_curve:[[0,0,0],[0,-.5,.1],[0,-1,.15]],length:1,
   weave_mode:'classic',strand_count:3,taper:.4,twist_pitch:.22,puffiness:.2,feed_mask:0
 };
+
+test('盘髻沿后脑收拢，增加盘圈不会把辫尾向后拉成长柱',()=>{
+  const presets=braidFamilies([]).find(family=>family.style==='bun').variants;
+  for(const preset of presets){
+    for(const loops of [1,2,3]){
+      const parameters={...preset.parameters,'圈数':loops};
+      const mesh=buildBraidAssembly(parameters);
+      mesh.computeBoundingBox();
+      assert.ok(mesh.boundingBox.min.z>-.40,`${preset.id} ${loops}圈的侧面突出过长`);
+      assert.ok(mesh.boundingBox.max.y<.65,'盘髻应沿头顶曲面收拢');
+      const positions=mesh.getAttribute('position');
+      assert.ok(positions.array.every(Number.isFinite));
+      mesh.dispose();
+      const result=generateBraidPipeline(parameters);
+      const tail=result.end_transforms[0].elements;
+      assert.ok(tail[14]>-.34&&tail[14]<-.26,'辫尾应藏在后脑附近');
+      assert.ok(tail.every(Number.isFinite));
+      const placed=buildBraidAssembly({...parameters,attachment_azimuth:135,attachment_elevation:50});
+      assert.ok(placed.getAttribute('position').array.every(Number.isFinite));
+      placed.dispose();
+    }
+  }
+});
 test('编法约束、丝带槽和末端坐标可由同一导引线生成',()=>{
   for(const [weave_mode,requested,count] of [['classic',3,3],['reverse',3,3],['twist',5,2],['fishtail',5,6]]){
     const result=generateBraidPipeline({...recipe,weave_mode,strand_count:requested,ribbon_slot:1,ribbon_tail:.12});

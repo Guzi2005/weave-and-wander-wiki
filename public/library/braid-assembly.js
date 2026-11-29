@@ -87,15 +87,29 @@ function designGuides(p){
   }
   if(p.style==='bun'){
     const points=[];
-    // Lead from the front hairline above the left temple, round the occiput,
-    // then coil the same braid inwards. Both segments share one strand phase.
-    for(let i=0;i<=32;i++){
-      const u=i/32;
-      points.push(scalpPoint(-.45-u*2.87,.80-.48*Math.sin(u*Math.PI)+.32*u));
+    // Lay the spiral on the occipital surface. Its depth follows the skull
+    // instead of extending each successive turn farther behind the head.
+    const coilCenter=pointOnScalp(180,26);
+    const radius=.175,turns=loops+.25;
+    const coilPoint=u=>{
+      const angle=Math.PI/2-tau*turns*u;
+      const r=radius*(1-.94*u);
+      const x=Math.cos(angle)*r,y=coilCenter.y+Math.sin(angle)*r*.88;
+      const scalpZ=-.322*Math.sqrt(Math.max(.04,1-(x/.295)**2-((y-.288)/.334)**2));
+      return v(x,y,scalpZ-.018-.008*Math.sin(Math.PI*u));
+    };
+    // The approach arrives tangentially at the top of the spiral, sharing
+    // its endpoint and winding direction rather than bridging empty space.
+    const entry=coilPoint(0);
+    const endLatitude=Math.asin((entry.y-.288)/.334);
+    for(let i=0;i<48;i++){
+      const u=i/48;
+      const point=scalpPoint(-.45-(Math.PI-.45)*u,.80+(endLatitude-.80)*smooth(u,0,1));
+      point.z-=.018*smooth(u,.5,1);
+      points.push(point);
     }
-    for(let i=0;i<=90;i++){
-      const u=i/90,a=tau*(.22+u*(loops+.5)),r=.19*(1-.85*u);
-      points.push(v(Math.cos(a)*r,.43+Math.sin(a)*r,-.245-.2*u));
+    for(let i=0;i<=180;i++){
+      points.push(coilPoint(i/180));
     }
     if(placed){const matrix=placementMatrix(p);points.forEach(point=>point.applyMatrix4(matrix));}
     return [curve(points)];
@@ -163,7 +177,11 @@ export function sampleBraidGuide(guide,steps,{crown=false,style='single'}={}){
   const frames=centers.map((point,i)=>{
     const along=centers[Math.min(steps,i+1)].clone().sub(centers[Math.max(0,i-1)]).normalize();
     let outward=crown?v(point.x,0,point.z):v(point.x,Math.max(0,point.y-.29),point.z);
-    if(!crown && style==='bun')outward=v(0,0,-1);
+    if(!crown && style==='bun'){
+      // Ellipsoid surface normals keep the braid flat over the crown and
+      // rotate its cross-section smoothly onto the back of the head.
+      outward=v(point.x/(.295*.295),(point.y-.288)/(.334*.334),point.z/(.322*.322));
+    }
     outward.addScaledVector(along,-along.dot(outward));
     if(outward.lengthSq()<.00001){
       const axis=Math.abs(along.z)<.9?v(0,0,1):v(1,0,0);
