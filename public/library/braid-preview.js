@@ -66,8 +66,8 @@ function parameterRow(setting,index,value){
   </div>`;
 }
 const nodeSections=[
-  ['shape','辫型与尺寸','ruler'],['weave','编织结构','adjustments'],
-  ['ribbon','丝带与辫尾','curly-loop'],['color','发色与纹理','palette']
+  ['presets','造型预设','diamond'],['shape','辫型与尺寸','ruler'],['weave','编织结构','adjustments'],
+  ['ribbon','发股材质','curly-loop'],['color','发色与纹理','palette']
 ];
 function nodeRail(){
   return `<div class="braid-node-rail" role="group" aria-label="发辫节点参数">${nodeSections.map(([key,label,icon])=>
@@ -114,7 +114,7 @@ export function braidPage(variants,initial){
     return key==='纤维纹理强度'?'color':'shape';
   };
   const rows=group=>settings.map((s,i)=>{
-    if(groupOf(s.key)!==group || (s.styles&&!s.styles.includes(style)))return '';
+    if(s.key==='ribbon_tail'||groupOf(s.key)!==group || (s.styles&&!s.styles.includes(style)))return '';
     return parameterRow(s.key==='braid_count'&&style==='scalp'?{...s,min:1,max:48}:s,i,variantValue(variant,s.key));
   }).join('');
   return `<article data-braid class="braid-page">
@@ -125,20 +125,15 @@ export function braidPage(variants,initial){
       ${modelToolbar()}
       ${nodeRail()}
       <div class="braid-node-panel" hidden>
+      <fieldset id="braid-section-presets" hidden><legend>造型预设</legend>        <button type="button" class="braid-restore" data-restore disabled title="恢复所选样式的参数与颜色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 10a8 8 0 1 1 2.1 8"/></svg><span>恢复所选</span></button><div data-presets>${options}</div><p data-status role="status"></p></fieldset>
       <fieldset id="braid-section-shape" hidden><legend>辫型与尺寸</legend>${placementControls()}${rows('shape')}</fieldset>
       <fieldset id="braid-section-weave" hidden><legend>编织结构</legend><label>编法 <select data-weave>${Object.entries(weaveNames).filter(([key])=>key!=='ponytail'||['single','double'].includes(style)).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label>${rows('weave')}</fieldset>
-      <fieldset id="braid-section-ribbon" hidden><legend>丝带与辫尾</legend><label>替换发股 <select data-ribbon></select></label><label>丝带色 <input type="color" data-ribbon-color></label>${rows('ribbon')}</fieldset>
+      <fieldset id="braid-section-ribbon" hidden><legend>发股材质</legend><div data-materials></div>${rows('ribbon')}</fieldset>
       <fieldset id="braid-section-color" hidden><legend>发色与纹理</legend>${rows('color')}<div class="braid-colors"><label>发辫色 <input type="color" data-key="发辫色" value="${safe(braid)}"></label><button type="button" data-link-colors aria-label="联动发辫色与发色" title="联动发辫色与发色" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 8H6a4 4 0 0 0 0 8h3m6-8h3a4 4 0 0 1 0 8h-3"/><path class="braid-link-bridge" d="M8 12h8"/></svg></button><label>发色 <input type="color" data-key="发色" value="${safe(hair)}"></label></div></fieldset>
       </div>
       <div class="braid-viewport" data-portrait aria-label="${safe(title)}佩戴三维半身像，可拖动旋转和缩放"><span class="braid-loading" role="status">正在准备三维预览…</span></div>
     </div>
-    <section class="braid-controls" aria-label="${safe(title)}佩戴参数">
-      <div class="braid-toolbar">
-        <div class="braid-picker"><button type="button" data-step="-1" aria-label="向前浏览预设">‹</button><div data-presets role="group" aria-label="造型预设">${options}</div><button type="button" data-step="1" aria-label="向后浏览预设">›</button></div>
-        <button type="button" class="braid-restore" data-restore disabled title="恢复所选样式的参数与颜色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 10a8 8 0 1 1 2.1 8"/></svg><span>恢复所选</span></button>
-      </div>
-      <p class="braid-status" data-status role="status" aria-live="polite"></p>
-    </section>
+
   </div>
 </article>`;
 }
@@ -151,7 +146,28 @@ export async function mountBraid(root,variants,signal){
   let update,linked=true,lastEdited=braid;
   const appearance=mountModelToolbar(root,signal,draw,hair,toggle);
   const strip=root.querySelector('[data-presets]'), buttons=[...strip.children];
-  const weave=root.querySelector('[data-weave]'),slot=root.querySelector('[data-ribbon]'), ribbon=root.querySelector('[data-ribbon-color]');
+  const weave=root.querySelector('[data-weave]'),editor=root.querySelector('[data-materials]');
+  let materials=[];
+  function defaults(){
+    const p=selected().parameters;
+    return Array.from({length:6},(_,i)=>i===Number(p.ribbon_slot??-1)
+      ?{material:'ribbon',color:p.ribbon_color||'#ad4655',thickness:1}
+      :{material:'hair',color:null,thickness:1});
+  }
+  function renderMaterials(){
+    const count=weave.value==='ponytail'?1:Number(strands.value);
+    editor.innerHTML=materials.slice(0,count).map((m,i)=>`<div data-strand="${i}"><span>第 ${i+1} 股</span>
+      <select aria-label="第 ${i+1} 股材质" data-part="material">${Object.entries({hair:'头发',yarn:'毛线',ribbon:'丝带'}).map(([k,v])=>`<option value="${k}" ${k===m.material?'selected':''}>${v}</option>`).join('')}</select>
+      <input type="color" aria-label="第 ${i+1} 股颜色" data-part="color" value="${safe(m.color||braid.value)}">
+      <label ${m.material==='yarn'?'':'hidden'}>毛线粗细 <input type="range" aria-label="第 ${i+1} 股毛线粗细" data-part="thickness" min=".5" max="2" step=".05" value="${m.thickness}"></label></div>`).join('');
+  }
+  editor.addEventListener('input',({target})=>{
+    const row=target.closest('[data-strand]'),key=target.dataset.part;
+    if(!row||!key)return;
+    materials[row.dataset.strand][key]=key==='thickness'?Number(target.value):target.value;
+    if(key==='material')row.querySelector('label').hidden=target.value!=='yarn';
+    draw();
+  },{signal});
   const strands=root.querySelector('[data-key="编织股数"]');
   let index=buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true');
   const selected=()=>variants[index];
@@ -178,10 +194,7 @@ export async function mountBraid(root,variants,signal){
     const style=selected().style||'crown',title=styleTitle(style,mode);
     root.querySelector('.rm-breadcrumb [aria-current="page"]').textContent=title;
     root.querySelector('h1').textContent=title;
-    slot.disabled=pony;
-    const before=slot.value;
-    slot.replaceChildren(new Option('无','-1'),...Array.from({length:value},(_,i)=>new Option('第 '+(i+1)+' 股',String(i))));
-    slot.value=before!==''&&Number(before)<value?before:'-1';
+    renderMaterials();
   }
   function normalizedExtras(){
     const p=selected().parameters;
@@ -192,7 +205,7 @@ export async function mountBraid(root,variants,signal){
     :(colorOf(variant,'发辫色')||colorOf(variant,'发色')||'#29252b');
   const isDirty=()=>{
     const variant=selected(),extra=normalizedExtras();
-    if(placement.dirty||weave.value!==extra.weave_mode||slot.value!==extra.ribbon_slot||ribbon.value.toLowerCase()!==extra.ribbon_color.toLowerCase())return true;
+    if(placement.dirty||weave.value!==extra.weave_mode||JSON.stringify(materials)!==JSON.stringify(defaults()))return true;
     for(const control of controls){
       if(control===braid||control===hair){
         const expected=colorFor(variant,control===braid&&linked?hair:control);
@@ -206,11 +219,11 @@ export async function mountBraid(root,variants,signal){
     return false;
   };
   function draw(){
-    const params={...selected().parameters,...placement.parameters(),node_section:root.querySelector('.braid-stage').dataset.nodeSection||'',appearance:appearance(),style:selected().style||'crown',weave_mode:weave.value,ribbon_slot:Number(slot.value),ribbon_color:ribbon.value};
-    ribbon.disabled=slot.disabled||slot.value==='-1';
-    if(slot.disabled)params.ribbon_slot=-1;
-    const tail=root.querySelector('[data-key=ribbon_tail]').closest('.braid-param');
-    tail.hidden=ribbon.disabled;
+    const params={...selected().parameters,...placement.parameters(),node_section:root.querySelector('.braid-stage').dataset.nodeSection||'',appearance:appearance(),style:selected().style||'crown',weave_mode:weave.value,ribbon_slot:-1,ribbon_tail:0,strand_materials:materials.slice(0,weave.value==='ponytail'?1:Number(strands.value))};
+    for(const field of editor.querySelectorAll('[data-part=color]')){
+      const strand=materials[field.closest('[data-strand]').dataset.strand];
+      if(!strand.color)field.value=braid.value;
+    }
     for(const control of controls){
       params[control.dataset.key]=control.value;
       const field=control.closest('.braid-param')?.querySelector('[data-number-for]');
@@ -228,7 +241,7 @@ export async function mountBraid(root,variants,signal){
       else if(control===braid)control.value=colorFor(variant,linked?hair:braid);
       else control.value=String(variantValue(variant,control.dataset.key));
     }
-    const extra=normalizedExtras();weave.value=extra.weave_mode;syncMode(variantValue(variant,'编织股数'));slot.value=extra.ribbon_slot;ribbon.value=extra.ribbon_color;
+    const extra=normalizedExtras();weave.value=extra.weave_mode;materials=defaults();syncMode(variantValue(variant,'编织股数'));
     placement.reset(variant.style||'crown',weave.value,variant.parameters);
     lastEdited=braid;
     draw();
@@ -274,26 +287,17 @@ export async function mountBraid(root,variants,signal){
     button.scrollIntoView({block:'nearest',inline:'nearest',behavior:behavior()});
     apply();announce(`已应用「${selected().label}」`);
   },{signal}));
-  const arrows=[...root.querySelectorAll('[data-step]')];
-  function updateArrows(){
-    arrows[0].disabled=strip.scrollLeft<=1;
-    arrows[1].disabled=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-1;
+  for(const field of root.querySelectorAll('input[type=number]')){
+    field.readOnly=true;
+    field.title='双击编辑，键盘按 Enter 编辑';
+    const edit=()=>{field.readOnly=false;field.focus();field.select();};
+    field.addEventListener('dblclick',edit,{signal});
+    field.addEventListener('keydown',e=>{
+      if(e.key==='Enter'){e.preventDefault();if(field.readOnly)edit();else field.blur();}
+    },{signal});
+    field.addEventListener('blur',()=>{field.readOnly=true;},{signal});
   }
-  for(const button of arrows)button.addEventListener('click',()=>strip.scrollBy({left:Number(button.dataset.step)*strip.clientWidth*.8,behavior:behavior()}),{signal});
-  strip.addEventListener('scroll',updateArrows,{signal,passive:true});
-  const resize=new ResizeObserver(updateArrows);
-  resize.observe(strip);
-  signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
-  updateArrows();
-  strip.addEventListener('wheel',event=>{
-    if(event.ctrlKey||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
-    const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?strip.clientWidth:1);
-    if((delta>0&&strip.scrollLeft+strip.clientWidth<strip.scrollWidth-1)||(delta<0&&strip.scrollLeft>0)){
-      event.preventDefault();strip.scrollLeft+=delta;
-    }
-  },{signal,passive:false});
   weave.addEventListener('change',()=>{syncMode();if(!placement.dirty)placement.reset(selected().style||'crown',weave.value);draw();},{signal});
-  slot.addEventListener('change',draw,{signal});ribbon.addEventListener('input',draw,{signal});
   restore.addEventListener('click',()=>{apply(true);announce(`已恢复「${selected().label}」`);},{signal});
   for(const input of controls)input.addEventListener('input',()=>{
     if(input===strands)syncMode();

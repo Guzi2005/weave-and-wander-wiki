@@ -136,7 +136,7 @@ function nodeFrame(p,style,yaw,bounds,ends){
     center.x*=.45;
     return {height:1.09,target:center,minWidth:Math.max(.91,size.x*.82),yaw};
   }
-  if(section==='ribbon'){
+  if(section==='ribbon'&&!p.strand_materials){
     // The ribbon leaves its braid at the actual guide endpoint. Retain one
     // section above that exit plus the extension below, even on a long tail.
     const exit=ends.length?ends.reduce((sum,point)=>sum.add(point),new T.Vector3())

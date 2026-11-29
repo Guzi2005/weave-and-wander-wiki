@@ -233,6 +233,11 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
   const gain=scalar(p['单股粗细倍率'],1,.1,2.5), phase=scalar(p['交叉相位 / °'],0,-360,360)/360;
   const fiber=scalar(p['纤维纹理强度'],.5,0,1),puff=scalar(p.puffiness,0,0,1);
   const taper=scalar(p.taper,.55,0,1),feed=scalar(p.feed_mask,0,0,1);
+  function materialShade(spec,hairShade,angle,u){
+    if(spec?.material==='ribbon')return .94+.06*Math.cos(angle-.4);
+    if(spec?.material==='yarn')return .84+.10*Math.cos(angle)+.06*Math.cos(5*angle+u*85);
+    return hairShade;
+  }
   const ribbon=p.ribbon_slot==null?-1:Number(p.ribbon_slot);
   for(let gi=0;gi<guides.length;gi++){
     const guide=guides[gi],length=guide.getLength();
@@ -242,17 +247,19 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
     const {frames:moving,endTransform}=sampleBraidGuide(guide,steps,{crown,style:p.style});
     ends.push(endTransform);
     if(mode==='ponytail'){
+      const lock=p.strand_materials?.[0];
       // One untwisted lock, cinched at the scalp; the silhouette widens below
       // the elastic and narrows to a free tip. Longitudinal facets suggest fibre.
-      const radius=width*(p.style==='double'?.83:1);
+      const weight=lock?.material==='yarn'?scalar(lock.thickness,1,.5,2):1;
+      const radius=width*weight*(p.style==='double'?.83:1);
       const cinch=.045;
       const frames=moving.map(({point,x,y},i)=>{
         const u=i/steps,volume=(.58+.56*smooth(u,cinch,.24))*(1-(.52+.42*taper)*smooth(u,.35,.94))*(1-.95*smooth(u,.93,1));
         const flow=1+puff*.34*Math.sin(u*Math.PI);
-        return {center:point,x,y,rx:radius*volume*flow*gain,ry:Math.max(.0004,depth*volume*flow*gain),
-          shade:(_i,j,a)=>(.82+.18*Math.cos(a-.4))*(1-fiber*.13*(.5+.5*Math.cos(j*3+.18*Math.sin(u*6))))};
+        return {center:point,x,y,rx:radius*volume*flow*gain,ry:Math.max(.0004,depth*weight*volume*flow*gain),
+          shade:(_i,j,a)=>materialShade(lock,.82+.18*Math.cos(a-.4),a,u)*(1-fiber*.13*(.5+.5*Math.cos(j*3+.18*Math.sin(u*6))))};
       });
-      surface(buf,frames,22,tintHair,true);
+      surface(buf,frames,22,lock?.color?new T.Color(lock.color):tintHair,true);
       if(onStrand)onStrand({guideIndex:gi,strandIndex:0,isRibbon:false,samples:frames.map((f,i)=>({
         position:f.center.clone(),radiusX:f.rx,radiusY:f.ry,matrix:moving[i].matrix.clone()
       }))});
@@ -268,7 +275,10 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
     }
     const density=p.style==='array'?Math.min(1,2.1/Math.sqrt(guides.length)):p.style==='scalp'?Math.min(1,1.65/Math.sqrt(guides.length)):1;
     for(let strand=0;strand<n;strand++){
-      const isRibbon=strand===ribbon;
+      const material=p.strand_materials?.[strand];
+      const isRibbon=!material&&strand===ribbon;
+      const weight=material?.material==='yarn'?scalar(material.thickness,1,.5,2):1;
+      const tint=material?.color?new T.Color(material.color):isRibbon?tintRibbon:tintHair;
       const frames=moving.map(({point,x,y},i)=>{
         const u=i/steps;
         const [lane,z]=displacement(mode,rows,n,strand,length*u/pitch,phase);
@@ -278,10 +288,10 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
         const scale=density*startGain*(1-taper*smooth(u,.7,1))*tip*(1+puff*.4);
         const offset=width*.70*scale, lift=depth*.64*scale;
         const center=point.clone().addScaledVector(x,lane*offset).addScaledVector(y,z*lift);
-        const r=width*scale*gain*(mode==='fishtail'?1.35/n:.45);
+        const r=width*scale*gain*weight*(mode==='fishtail'?1.35/n:.45);
         const rx=isRibbon?r*1.1:r,ry=isRibbon?Math.max(.0008,r*.13):r*.86;
         const guideShade=p.style==='array'?.85+.25*Math.sin(gi*2.39996):1;
-        const shade=(_i,j,a)=>(Math.cos(a-.6)>.1?1:.70)*guideShade*(1-.035*(strand%3))*
+        const shade=(_i,j,a)=>materialShade(material,Math.cos(a-.6)>.1?1:.70,a,u)*guideShade*(1-.035*(strand%3))*
           (1-fiber*(.09+.065*Math.sin(j*2.4+i*.055)*Math.sin(j*5.3)));
         return {center,x,y,rx,ry,shade};
       });
@@ -305,7 +315,7 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
         return {position:f.center.clone(),radiusX:f.rx,radiusY:f.ry,
           matrix:new T.Matrix4().makeBasis(side,along.clone().cross(side),along).setPosition(f.center)};
       })});
-      surface(buf,frames,isRibbon?4:8,isRibbon?tintRibbon:tintHair,!isRibbon);
+      surface(buf,frames,isRibbon?4:8,tint,!isRibbon);
     }
     // Scalp feed draws small oblique pickups from the surrounding cap into alternating crossovers.
     if(!crown && feed>0 && p.style==='scalp'){
