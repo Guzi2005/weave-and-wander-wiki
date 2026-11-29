@@ -5,6 +5,7 @@ import {createAvatarAppearance} from './avatar-appearance.js';
 import {createAvatarOutfit} from './avatar-outfit.js';
 import {mountViewer} from '../viewer.js';
 import {createBraidMotion} from './braid-motion.js';
+import {mountBraidViewport} from './braid-viewport.js';
 
 const up = new T.Vector3(0,1,0);
 const paperLight = new T.Vector3(-.55,.8,.65);
@@ -181,6 +182,7 @@ export function braidPortraitFrame(p,bounds=null,ends=[]){
 }
 
 export function mountBraidRenderer(container,initialParams,signal) {
+  mountBraidViewport(container,signal);
   let params=initialParams, mesh, viewer, paths, shapeKey, pending=0,hairMotion;
   const hairMaterials=new Set();
   const crownPlacement=new T.Matrix4();
