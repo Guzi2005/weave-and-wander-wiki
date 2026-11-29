@@ -1,3 +1,4 @@
+import {mountStreamerEditor} from './braid-streamers.js';
 import {bunAccessory} from './braid-catalog.js';
 import {HEAD_HEIGHT,headRatio} from './head-scale.js';
 import {braidMotionProfile} from './braid-motion-profile.js';
@@ -163,7 +164,7 @@ export function braidPage(variants,initial){
       <fieldset id="braid-section-motion" hidden><legend>发辫物理</legend><label><input type="checkbox" data-motion-auto checked> 随辫型与粗细调整</label>
       ${motionSettings.map(([key,label])=>parameterRow({key,label,min:0,max:100,step:1},key,braidMotionProfile({...variant.parameters,style})[key]).replace('data-key=', 'data-motion-key=')).join('')}
       <small>拖动模特转身可观察回摆。阻尼越大，摆动停得越快。</small></fieldset>
-      <fieldset id="braid-section-tie" hidden><legend>发绳</legend>${segmented('braid-tie-style','发绳样式',{off:'不佩戴',plain:'无结',bow:'蝴蝶结',streamers:'飘带'},'off','data-tie-style')}<label data-tie-swatch>发绳颜色 <input type="color" data-tie-color></label><label data-loose-row><input type="checkbox" data-tie-loose> 绳下散开</label>${rows('tie')}</fieldset>
+      <fieldset id="braid-section-tie" hidden><legend>发绳</legend>${segmented('braid-tie-style','发绳样式',{off:'不佩戴',plain:'无结',bow:'蝴蝶结',streamers:'飘带'},'off','data-tie-style')}<label data-tie-swatch>发绳颜色 <input type="color" data-tie-color></label><label data-loose-row><input type="checkbox" data-tie-loose> 绳下散开</label>${rows('tie')}<div data-streamers hidden><div data-streamer-list></div><button type="button" data-add-streamer>添加飘带</button></div></fieldset>
       <fieldset id="braid-section-color" hidden><legend>发色与纹理</legend>${rows('color')}<div class="braid-colors"><label>发辫色 <input type="color" data-key="发辫色" value="${safe(braid)}"></label><button type="button" data-link-colors aria-label="联动发辫色与发色" title="联动发辫色与发色" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 8H6a4 4 0 0 0 0 8h3m6-8h3a4 4 0 0 1 0 8h-3"/><path class="braid-link-bridge" d="M8 12h8"/></svg></button><label>发色 <input type="color" data-key="发色" value="${safe(hair)}"></label></div></fieldset>
       </div>
       <div class="braid-viewport" data-portrait aria-label="${safe(title)}佩戴三维半身像，可拖动旋转和缩放"><span class="braid-loading" role="status">正在准备三维预览…</span></div>
@@ -247,6 +248,7 @@ export async function mountBraid(root,variants,signal){
     if(preset)root.querySelector('[data-key=ornament_depth]').value=headRatio(preset.parameters.bun_depth);
     draw();
   },{signal});
+  const streamers=mountStreamerEditor(root.querySelector('[data-streamers]'),signal,draw);
   const defaultTie=()=>selected().parameters.tie_style??(selected().parameters.weave_mode==='ponytail'?'plain':'off');
   const defaultTieColor=()=>colorOf(selected(),'tie_color')||colorOf(selected(),'ribbon_color')||'#aa4149';
   for(const input of tieStyles)input.addEventListener('change',draw,{signal});
@@ -256,7 +258,7 @@ export async function mountBraid(root,variants,signal){
   automatic.addEventListener('change',draw,{signal});
   for(const field of motionFields)field.addEventListener('input',draw,{signal});
   const isDirty=()=>{
-    if(!automatic.checked)return true;
+    if(!automatic.checked||streamers.dirty)return true;
     if(bun.value)return true;
     if(looseTail.checked!==(selected().parameters.tie_loose===true))return true;
     if(tieStyle()!==defaultTie()||tieColor.value!==defaultTieColor().toLowerCase())return true;
@@ -307,7 +309,9 @@ export async function mountBraid(root,variants,signal){
     params.bun_accessory=bun.value;
     params.tie_style=style;
     params.tie_color=tieColor.value;
-    const visible={tie_wraps:['plain'],tie_span:['bow'],tie_length:['bow','streamers'],tie_spread:['streamers']};
+    streamers.sync(style,tieColor.value);
+    if(style==='streamers')params.tie_streamers=streamers.ends;
+    const visible={tie_wraps:['plain'],tie_span:['bow'],tie_length:['bow'],tie_spread:[]};
     root.querySelector('[data-tie-swatch]').hidden=style==='off';
     for(const input of root.querySelectorAll('#braid-section-tie [data-key]')){
       input.closest('.braid-param').hidden=style==='off'||(visible[input.dataset.key]&&!visible[input.dataset.key].includes(style));
@@ -328,6 +332,7 @@ export async function mountBraid(root,variants,signal){
     bun.value='';
     looseTail.checked=variant.parameters.tie_loose===true;
     for(const input of tieStyles)input.checked=input.value===defaultTie();tieColor.value=defaultTieColor();
+    streamers.reset(variant.parameters,tieColor.value);
     const extra=normalizedExtras();weave.value=extra.weave_mode;materials=defaults();syncMode(variantValue(variant,'编织股数'));
     placement.reset(variant.style||'crown',weave.value,variant.parameters);
     lastEdited=braid;

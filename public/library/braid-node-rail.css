@@ -185,3 +185,8 @@
 .braid-page .av-panel .av-swatches :is(button,.av-custom){border:0;box-shadow:none}
 .braid-page .av-panel .av-swatches [aria-pressed=true]:not(:focus-visible){outline:0}
 .braid-page .av-panel .av-swatches [aria-pressed=true]::before{content:'✓';font-weight:700;color:white;text-shadow:0 1px 2px #222}
+
+.braid-stage [data-streamer]{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:.24rem .5rem;padding-block:.4rem;border-block-start:1px solid var(--line)}
+.braid-stage [data-streamer]>label{grid-column:1/-1;display:grid;grid-template-columns:2.4em minmax(0,1fr) 4em;align-items:center;gap:.45rem}
+.braid-stage [data-streamer] input[type=range]{width:100%;min-width:0}
+.braid-stage [data-streamer] output{text-align:end;font-variant-numeric:tabular-nums}

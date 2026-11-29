@@ -1,3 +1,4 @@
+import {streamerEnds} from './braid-streamers.js';
 import * as T from '../vendor/three/build/three.module.js';
 
 import {attachmentFor,defaultAttachment,placementMatrix,pointOnScalp} from './braid-placement.js';
@@ -285,8 +286,9 @@ function addHairTie(buf,p,basis,locks){
   }
   if(p.tie_style==='plain')return;
   const span=scalar(p.tie_span,.1,.035,.22);
-  const length=scalar(p.tie_length,.15,.03,2.8),spread=scalar(p.tie_spread,28,5,65)*Math.PI/180;
-  function strip(path,halfWidth,free=false){
+  const bowLength=scalar(p.tie_length,.15,.03,2.8);
+  function strip(path,halfWidth,length=0,color=tint,depth=0){
+    const free=length>0;
     const segments=free?Math.max(24,Math.ceil(length/.045)):24;
     const frames=Array.from({length:segments+1},(_,i)=>{
       const u=i/segments,[side,down,out]=path(u);
@@ -304,7 +306,7 @@ function addHairTie(buf,p,basis,locks){
       for(let i=1;i<frames.length;i++){
         const u=(i-.5)/(frames.length-1),slope=path(u)[0]/(length*u);
         direction.copy(side).multiplyScalar(slope*Math.exp(-3*u)+.075*Math.sin(8*u))
-          .addScaledVector(outward,.09*Math.cos(7*u));
+          .addScaledVector(outward,depth*Math.exp(-2*u)+.09*Math.cos(7*u));
         direction.y=-1;
         frames[i].center.copy(center.addScaledVector(direction.normalize(),length/(frames.length-1)));
       }
@@ -315,14 +317,21 @@ function addHairTie(buf,p,basis,locks){
       f.x=tangent.clone().cross(y).normalize();f.y=tangent.clone().cross(f.x).normalize();
       f.rx=halfWidth;f.ry=.002;f.shade=()=>.88+.12*Math.cos(f.u*Math.PI);
     });
-    surface(buf,frames,8,tint);
+    surface(buf,frames,8,color);
   }
-  for(const sign of [-1,1]){
-    if(p.tie_style==='bow'){
+  if(p.tie_style==='bow'){
+    for(const sign of [-1,1]){
       strip(u=>[sign*span*Math.sin(Math.PI*u),span*.28*Math.sin(tau*u),.008+.012*Math.sin(Math.PI*u)],width*.58);
+      strip(u=>[sign*bowLength*(Math.sin(.36)*u+.05*Math.sin(tau*u)),bowLength*Math.cos(.36)*u,.008+.016*Math.sin(Math.PI*u)],width*.5,bowLength);
     }
-    const angle=p.tie_style==='bow'?.36:spread;
-    strip(u=>[sign*length*(Math.sin(angle)*u+.05*Math.sin(tau*u)),length*Math.cos(angle)*u,.008+.016*Math.sin(Math.PI*u)],width*.5,true);
+  }else{
+    const ends=streamerEnds(p);
+    ends.forEach(({length,width:bandWidth,angle,color},i)=>{
+      const radians=angle*Math.PI/180;
+      const depth=ends.length>2?.32*Math.sin(tau*(i+.25)/ends.length):0;
+      const side=u=>length*(Math.sin(radians)*u+Math.sign(angle)*.05*Math.sin(tau*u));
+      strip(u=>[side(u),length*Math.cos(radians)*u,.008+.016*Math.sin(Math.PI*u)],bandWidth*.5,length,color?new T.Color(color):tint,depth);
+    });
   }
   // A short wrap binds the two wings or tails together at their common origin.
   strip(u=>[0,(u-.5)*width*1.4,.014+.005*Math.sin(Math.PI*u)],width*.50);

@@ -127,3 +127,19 @@ test('短辫与长辫按下垂弧长分段，粗辫、细辫和马尾起转时�
     short.geometry.dispose();geometry.dispose();
   }
 });
+
+test('环头冠辫按每条飘带的独立弧长和颜色生成物理链',()=>{
+  const ends=[{length:.2,color:'#ff0000'},{length:.7,color:'#00ff00'},{length:1.6,color:'#0000ff'}];
+  const {geometry,motion}=setup('wreath',{tie_style:'streamers',tie_streamers:ends});
+  const strips=geometry.userData.ribbonMotion;
+  assert.equal(strips.length,ends.length);
+  for(const [i,{centers,start}] of strips.entries()){
+    const arc=centers.slice(1).reduce((sum,p,j)=>sum+Math.hypot(...p.map((n,k)=>n-centers[j][k])),0);
+    assert.ok(Math.abs(arc-ends[i].length)<1e-6);
+    const rgb=geometry.attributes.color.array.slice(start*3,start*3+3);
+    assert.ok(rgb[i]>.5);
+    assert.equal(rgb[(i+1)%3],0);
+  }
+  assert.ok(motion.advance(1/60,.04));
+  geometry.dispose();
+});
