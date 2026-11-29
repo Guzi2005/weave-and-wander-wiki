@@ -42,8 +42,7 @@ export function createAssetItems(data){
   }
   for(const entry of data.motifs)items.push({id:'motif-'+entry.id,kind:'recipes',title:entry.label,cover:entry.image,entry,record:data.records.find(r=>r.id===entry.record_id)});
   const variants=data.nodes.filter(entry=>entry.parameters?.['辫半宽 / m']!=null);
-  if(variants.length)items.push({id:'node-braids',kind:'nodes',title:'发辫',cover:braidCover('family'),families:braidFamilies(variants)});
-  items.push(bunAccessory);
+  if(variants.length)items.push({id:'node-braids',kind:'nodes',title:'发辫',cover:braidCover('family'),families:[...braidFamilies(variants),bunAccessory]});
   for(const entry of data.nodes.filter(entry=>!variants.includes(entry)))items.push({id:'node-'+entry.id,kind:'nodes',title:entry.label.replace(/^\d+\s*/,''),cover:entry.image,entry});
   return items;
 }
@@ -197,7 +196,7 @@ export function createAssetPreview(data){
     if(!id.startsWith('asset:')){current=null;return null;}
     const slug=id.slice(6);
     current=byId.get(slug)||byId.get('images-'+slug);
-    if(current===bunAccessory||slug==='node-braid-bun'||bunAccessory.variants.some(v=>'node-'+v.id===slug)){
+    if(slug==='node-braid-bun'||bunAccessory.variants.some(v=>'node-'+v.id===slug)){
       current=bunAccessory;
       return braidPage(current.variants,slug.startsWith('node-bun-')?slug.slice(5):current.initial);
     }

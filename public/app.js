@@ -945,7 +945,7 @@ async function renderWorkshop(params, token) {
           el('div', { class: 'control-row' }, [dampingInput, dampingOut]),
           el('label', { for: 'physics-gravity', text: '重力倍率' }),
           el('div', { class: 'control-row' }, [gravityInput, gravityOut]),
-          el('label', { for: 'bead-size', text: '珠径（1x = 一个头高）' }),
+          el('label', { for: 'bead-size', text: '珠径 / x' }),
           el('div', { class: 'control-row' }, [beadInput, beadOut]),
           el('div', { class: 'form-actions' }, [resetPhysicsBtn]),
           el('p', { class: 'hint', text: '珠串从头饰绕过肩头，垂在身前。播放动作可观察肩头两侧的珠串如何随重力落下。' }),

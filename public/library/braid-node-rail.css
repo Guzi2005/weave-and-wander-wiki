@@ -139,3 +139,30 @@
   .braid-page #braid-section-presets .braid-restore{flex:0 0 1.5rem;width:1.5rem;min-width:0;padding:0;border:0}
   .braid-page #braid-section-presets .braid-restore svg{width:1.1rem;height:1.1rem}
 }
+
+/* Shared surface for both tool rails, including wide screens. */
+.braid-page[data-braid] .braid-stage :is(.braid-node-panel,.av-panel){
+  background:rgb(244 248 241 / .22);
+  -webkit-backdrop-filter:blur(16px) saturate(120%);
+  backdrop-filter:blur(16px) saturate(120%);
+  border:1px solid rgb(255 255 255 / .3);
+}
+.braid-page[data-braid] .braid-stage .braid-placement-fields{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:.25rem;padding:0
+}
+.braid-page[data-braid] .braid-stage .braid-placement-fields [data-scalp-map]{
+  width:min(100%,8.75rem);justify-self:center
+}
+.braid-page[data-braid] .braid-placement-fields>div{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:.12rem
+}
+.braid-page[data-braid] .braid-placement-fields label{justify-content:space-between}
+.braid-page[data-braid] .braid-placement-fields [data-pick-root]{
+  display:inline-flex;align-items:center;justify-self:start;gap:.3rem;width:auto;padding:.12rem .3rem;font:inherit
+}
+.braid-page[data-braid] .braid-placement-fields [data-pick-root] svg{width:1rem;height:1rem}
+@media(prefers-reduced-motion:no-preference){
+  .braid-page[data-braid] .braid-stage>.braid-viewport{
+    transition:top .36s cubic-bezier(.42,0,.58,1),inset-inline-start .36s cubic-bezier(.42,0,.58,1)
+  }
+}

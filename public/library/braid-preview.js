@@ -143,7 +143,7 @@ export function braidPage(variants,initial){
     return parameterRow(s.key==='braid_count'&&style==='scalp'?{...s,min:1,max:48}:s,i,variantValue(variant,s.key));
   }).join('');
   return `<article data-braid class="braid-page">
-  <nav class="rm-breadcrumb" aria-label="当前位置"><a href="#/assets?type=nodes">节点样式</a><span aria-hidden="true"> › </span>${style==='bun'?'':'<a href="#/asset/node-braids">发辫</a><span aria-hidden="true"> › </span>'}<span aria-current="page">${safe(title)}</span></nav>
+  <nav class="rm-breadcrumb" aria-label="当前位置"><a href="#/assets?type=nodes">节点样式</a><span aria-hidden="true"> › </span><a href="#/asset/node-braids">发辫</a><span aria-hidden="true"> › </span><span aria-current="page">${safe(title)}</span></nav>
   <h1 class="braid-status">${safe(title)}</h1>
   <div class="braid-layout">
     <div class="braid-stage">
@@ -151,14 +151,14 @@ export function braidPage(variants,initial){
       ${nodeRail(style)}
       <div class="braid-node-panel" hidden>
       <fieldset id="braid-section-presets" hidden><legend>造型预设</legend>        <button type="button" class="braid-restore" data-restore disabled title="恢复所选样式的参数与颜色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 10a8 8 0 1 1 2.1 8"/></svg><span>恢复所选</span></button><div data-presets>${options}</div><p data-status role="status"></p></fieldset>
-      <fieldset id="braid-section-shape" hidden><legend>辫型与尺寸</legend><small>1x = 一个头高</small>${placementControls()}${rows('shape')}</fieldset>
+      <fieldset id="braid-section-shape" hidden><legend>辫型与尺寸</legend>${placementControls()}${rows('shape')}</fieldset>
       <fieldset id="braid-section-weave" hidden><legend>编织结构</legend><label>编法 <select data-weave>${Object.entries(weaveNames).filter(([key])=>key!=='ponytail'||['single','double'].includes(style)).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label>${rows('weave')}</fieldset>
       <fieldset id="braid-section-ribbon" hidden><legend>发股材质</legend><div data-materials></div>${rows('ribbon')}</fieldset>
       <fieldset id="braid-section-bun" hidden><legend>附加发髻</legend><label>后脑发髻 <select data-bun><option value="">无</option>${bunAccessory.variants.map(v=>`<option value="${v.id}">${v.label}</option>`).join('')}</select></label>${rows('bun')}</fieldset>
       <fieldset id="braid-section-motion" hidden><legend>发辫物理</legend><label><input type="checkbox" data-motion-auto checked> 随辫型与粗细调整</label>
       ${motionSettings.map(([key,label])=>parameterRow({key,label,min:0,max:100,step:1},key,braidMotionProfile({...variant.parameters,style})[key]).replace('data-key=', 'data-motion-key=')).join('')}
       <small>拖动模特转身可观察回摆。阻尼越大，摆动停得越快。</small></fieldset>
-      <fieldset id="braid-section-tie" hidden><legend>发绳</legend><small>1x = 一个头高</small><label>打结样式 <select data-tie-style><option value="off">不佩戴</option><option value="plain">无结</option><option value="bow">蝴蝶结</option><option value="streamers">飘带</option></select></label><label data-tie-swatch>发绳颜色 <input type="color" data-tie-color></label><label data-loose-row><input type="checkbox" data-tie-loose> 绳下散开</label>${rows('tie')}</fieldset>
+      <fieldset id="braid-section-tie" hidden><legend>发绳</legend><label>打结样式 <select data-tie-style><option value="off">不佩戴</option><option value="plain">无结</option><option value="bow">蝴蝶结</option><option value="streamers">飘带</option></select></label><label data-tie-swatch>发绳颜色 <input type="color" data-tie-color></label><label data-loose-row><input type="checkbox" data-tie-loose> 绳下散开</label>${rows('tie')}</fieldset>
       <fieldset id="braid-section-color" hidden><legend>发色与纹理</legend>${rows('color')}<div class="braid-colors"><label>发辫色 <input type="color" data-key="发辫色" value="${safe(braid)}"></label><button type="button" data-link-colors aria-label="联动发辫色与发色" title="联动发辫色与发色" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 8H6a4 4 0 0 0 0 8h3m6-8h3a4 4 0 0 1 0 8h-3"/><path class="braid-link-bridge" d="M8 12h8"/></svg></button><label>发色 <input type="color" data-key="发色" value="${safe(hair)}"></label></div></fieldset>
       </div>
       <div class="braid-viewport" data-portrait aria-label="${safe(title)}佩戴三维半身像，可拖动旋转和缩放"><span class="braid-loading" role="status">正在准备三维预览…</span></div>

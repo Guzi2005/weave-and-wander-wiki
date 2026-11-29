@@ -14,11 +14,10 @@ test('资料展示引用项目档案，覆盖现有资料形式和套装部件',
   assert.equal(items.filter(row=>row.kind==='models'&&row.record.record_type==='ensemble').length,3);
   assert.equal(items.filter(row=>row.kind==='models'&&row.record.parent_id==='WW-MOS-001'&&row.record.record_type==='component').length,3);
   const nodes=items.filter(row=>row.kind==='nodes');
-  assert.equal(nodes.length,2);
-  assert.equal(nodes[1].id,'node-bun');
+  assert.equal(nodes.length,1);
   assert.equal(nodes[0].id,'node-braids');
   const families=nodes[0].families;
-  assert.ok(families.some(f=>f.style==='wreath')&&!families.some(f=>f.style==='bun'));
+  assert.ok(families.some(f=>f.style==='wreath')&&families.some(f=>f.id==='node-bun'));
   assert.deepEqual(families.find(f=>f.style==='crown').variants.map(v=>v.id),data.nodes.map(v=>v.id));
   const preview=createAssetPreview(data);
   for(const family of families){
