@@ -1,4 +1,7 @@
 import {lineIcon} from './line-icons.js';
+import {tabSections} from './navigation-sections.js';
+
+const sectionPaths=new Set([...Object.values(tabSections).flat().map(section=>section.href.split('?')[0]),'#/archive']);
 
 const crumbIcons = {
   '资料库':'files','资料文件':'files','研究资料':'recipes','图书画册':'recipes','参考资料':'recipes',
@@ -38,6 +41,7 @@ export function mountPageHistory(container){
       return;
     }
     decorateBreadcrumb(breadcrumb);
+    breadcrumb.hidden=sectionPaths.has((location.hash||'#/').split('?')[0]);
     let row = breadcrumb.parentElement;
     if (!row.classList.contains('rm-history-row')) {
       row = document.createElement('div');
