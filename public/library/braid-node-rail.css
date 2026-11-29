@@ -44,25 +44,25 @@
 .braid-stage [data-strand] label {grid-column:1/-1}
 .braid-stage [data-strand] label[hidden] {display:none}
 
+html:has(.braid-page),body:has(.braid-page){overflow:hidden}
+.braid-page{
+  position:fixed;
+  z-index:10;
+  inset-inline:0;
+  top:var(--braid-screen-top,0);
+  height:var(--braid-screen-height,100dvh);
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  margin:0;
+  padding:.4rem max(.35rem,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(.35rem,env(safe-area-inset-left));
+  border:0;
+}
+.braid-page .rm-history-row{flex:none;margin:0 0 .2rem!important}
+.braid-page .rm-breadcrumb{margin:0;font-size:.65rem}
+.braid-page .braid-layout{flex:1;min-height:0;display:block}
+.braid-page .braid-stage{height:100%;min-height:0}
 @media(orientation:portrait){
-  html:has(.braid-page),body:has(.braid-page){overflow:hidden}
-  .braid-page{
-    position:fixed;
-    z-index:10;
-    inset-inline:0;
-    top:var(--braid-screen-top,0);
-    height:var(--braid-screen-height,100dvh);
-    box-sizing:border-box;
-    display:flex;
-    flex-direction:column;
-    margin:0;
-    padding:.4rem max(.35rem,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(.35rem,env(safe-area-inset-left));
-    border:0;
-  }
-  .braid-page .rm-history-row{flex:none;margin:0 0 .2rem!important}
-  .braid-page .rm-breadcrumb{margin:0;font-size:.65rem}
-  .braid-page .braid-layout{flex:1;min-height:0;display:block}
-  .braid-page .braid-stage{height:100%;min-height:0}
   .braid-page .braid-stage>.braid-viewport{inset-inline-start:0;transition:none}
   .braid-page[data-braid] .braid-stage:is([data-node-section],[data-av-open])>.braid-viewport{inset-inline-start:0}
   .braid-page .braid-stage .braid-node-panel,
