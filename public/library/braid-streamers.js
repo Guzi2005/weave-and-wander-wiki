@@ -19,6 +19,7 @@ export function streamerEnds(p){
 export function mountStreamerEditor(panel,signal,draw){
   const list=panel.querySelector('[data-streamer-list]');
   let ends=[],initial='',wrapColor='';
+  let expanded=null;
   const dimensions=[
     ['length','弧长',headRatio(.03),headRatio(2.8),.001],
     ['width','带宽',headRatio(.006),headRatio(.07),.001],
@@ -30,7 +31,8 @@ export function mountStreamerEditor(panel,signal,draw){
         const value=key==='angle'?end[key]:headRatio(end[key]);
         return `<label>${label} <input type="range" data-streamer-field="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><output>${value}${key==='angle'?'°':'x'}</output></label>`;
       }).join('');
-      return `<div data-streamer="${index}" role="group" aria-label="第 ${index+1} 条飘带"><span>第 ${index+1} 条</span> <input type="color" aria-label="第 ${index+1} 条飘带颜色" data-streamer-field="color" value="${end.color??wrapColor}"> <button type="button" data-remove-streamer aria-label="移除第 ${index+1} 条飘带">移除</button>${sliders}</div>`;
+      const label=`第 ${index+1} 条`;
+      return `<div data-streamer="${index}" role="group" aria-label="${label}飘带"><span class="streamer-number">${label}</span><button type="button" data-toggle-streamer aria-expanded="${expanded===end}">${label}</button><input type="color" aria-label="${label}飘带颜色" data-streamer-field="color" value="${end.color??wrapColor}"><div class="streamer-settings">${sliders}<button type="button" data-remove-streamer aria-label="移除${label}飘带">移除</button></div></div>`;
     }).join('');
   }
   panel.querySelector('[data-add-streamer]').addEventListener('click',()=>{
@@ -38,7 +40,16 @@ export function mountStreamerEditor(panel,signal,draw){
     ends.push(last?{...last,angle:last.angle===0?28:-last.angle}:streamerEnds({})[0]);render();draw();
   },{signal});
   list.addEventListener('click',({target})=>{
+    if(target.matches('[data-toggle-streamer]')){
+      const end=ends[Number(target.closest('[data-streamer]').dataset.streamer)];
+      expanded=expanded===end?null:end;
+      for(const button of list.querySelectorAll('[data-toggle-streamer]')){
+        button.setAttribute('aria-expanded',String(button===target && expanded!==null));
+      }
+      return;
+    }
     if(!target.matches('[data-remove-streamer]'))return;
+    if(ends[Number(target.closest('[data-streamer]').dataset.streamer)]===expanded)expanded=null;
     ends.splice(Number(target.closest('[data-streamer]').dataset.streamer),1);render();draw();
   },{signal});
   list.addEventListener('input',({target})=>{
@@ -50,7 +61,7 @@ export function mountStreamerEditor(panel,signal,draw){
     draw();
   },{signal});
   return {
-    reset(p,color){ends=streamerEnds(p);initial=JSON.stringify(ends);wrapColor=color;render();},
+    reset(p,color){expanded=null;ends=streamerEnds(p);initial=JSON.stringify(ends);wrapColor=color;render();},
     sync(style,color){
       panel.hidden=style!=='streamers';
       if(color!==wrapColor){
