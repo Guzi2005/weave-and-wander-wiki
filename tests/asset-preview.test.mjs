@@ -38,7 +38,7 @@ test('封面图、图纸和配方都解析到项目真实文件',()=>{
   }
 });
 
-test('书目归入参考资料的图鉴画册书架，不进入影像',()=>{
+test('书目归入参考资料的图书画册书架，不进入影像',()=>{
   const book=read('public/library/patterns.json')[0];
   const archive={...data,records:[...data.records,book]};
   const rows=createAssetItems(archive);
@@ -46,7 +46,7 @@ test('书目归入参考资料的图鉴画册书架，不进入影像',()=>{
   assert.equal(rows.find(row=>row.id===book.id)?.kind,'books');
   assert.ok(existsSync(new URL('../public'+rows.find(row=>row.id===book.id).cover,import.meta.url)));
   const preview=createAssetPreview(archive);
-  assert.match(preview.render('assets'),/参考资料[\s\S]*图鉴画册[\s\S]*ap-bookshelf/);
+  assert.match(preview.render('assets'),/参考资料[\s\S]*图书画册[\s\S]*ap-bookshelf/);
   assert.match(preview.render('assets'),/href="#\/asset\/WW-BIB-HQS-2021"/);
   assert.match(preview.render('asset:'+book.id),/中国经典纹样图鉴/);
 });

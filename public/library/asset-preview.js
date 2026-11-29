@@ -5,7 +5,7 @@ import {lineIcon} from './line-icons.js';
 import {mountImageView} from './image-view.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const assetHref=id=>`#/asset/${encodeURIComponent(id)}`;
-const labels={all:'全部',models:'模型',images:'影像',drawings:'UV 图纸',motifs:'纹样',recipes:'配方',nodes:'节点样式',files:'参考资料',books:'图鉴画册'};
+const labels={all:'全部',models:'模型',images:'影像',drawings:'UV 图纸',motifs:'纹样',recipes:'配方',nodes:'节点样式',files:'参考资料',books:'图书画册'};
 const patternAliases = {'古钱纹':'钱纹', '八宝纹':'八吉祥纹', '饕餮纹':'兽面纹'};
 const image=(src,alt,extra='')=>!src?'<span class="lr-file-cover">资料文件</span>':`<img src="${escape(src)}" alt="${escape(alt)}" loading="lazy" decoding="async" ${extra}>`;
 const expandIcon=kind=>`<button class="ap-expand" type="button" data-expand-media="${kind}" aria-label="${kind==='model'?'全屏查看三维模型':'全屏查看图片'}" title="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>`;
@@ -21,7 +21,7 @@ export function renderBookshelf(books){
     }
     rows.push(`<div class="ap-bookshelf-row">${slots.join('')}</div>`);
   }
-  return `<div class="ap-bookshelf" aria-label="图鉴画册书架">${rows.join('')}</div>`;
+  return `<div class="ap-bookshelf" aria-label="图书画册书架">${rows.join('')}</div>`;
 }
 export async function loadAssetData(){const response=await fetch('/api/library/bootstrap');if(!response.ok)throw new Error('资产资料加载失败');return (await response.json()).data;}
 export function createAssetItems(data){
@@ -62,7 +62,7 @@ export function createAssetPreview(data){
     const group=(title,rows,kind,limit,showAll=true)=>`<section class="ap-section"><header><h2>${title}</h2>${showAll?`<button data-asset-filter="${kind}">查看全部 →</button>`:''}</header><div class="${gridClass(kind)}">${rows.slice(0,limit).map(card).join('')}</div></section>`;
     const models=items.filter(item=>item.kind==='models'),ensembles=models.filter(item=>item.record.record_type==='ensemble');
     const books=items.filter(item=>item.kind==='books'),files=items.filter(item=>item.kind==='files');
-    const bookSection=books.length?`<section class="ap-section ap-book-section"><header><h2>${filter==='all'?'参考资料':'图鉴画册'}</h2>${filter==='all'?'<a href="#/research/books">查看全部 →</a>':''}</header>${filter==='all'?'<h3>图鉴画册</h3>':''}${renderBookshelf(books)}</section>`:'';
+    const bookSection=books.length?`<section class="ap-section ap-book-section"><header><h2>${filter==='all'?'参考资料':'图书画册'}</h2>${filter==='all'?'<a href="#/research/books">查看全部 →</a>':''}</header>${filter==='all'?'<h3>图书画册</h3>':''}${renderBookshelf(books)}</section>`:'';
     const fileSection=files.length?group(books.length?'其他资料文件':'资料文件',files,'files',filter==='all'?6:files.length,filter==='all'):'';
     const body=filter==='all'?`<div class="ap-ensembles">${ensembles.map(ensemble).join('')}</div>${group('服装与配件',models.filter(item=>item.record.record_type!=='ensemble'&&item.record.collection_id==='ww_game_basics'),'models',6)}${group('参考影像',items.filter(item=>item.kind==='images'),'images',3)}${bookSection}${group('纹样',items.filter(item=>item.kind==='motifs'),'motifs',6)}${group('配方',items.filter(item=>item.kind==='recipes'),'recipes',2)}${group('节点样式',items.filter(item=>item.kind==='nodes'),'nodes',3)}`:filter==='files'?`${bookSection}${fileSection}`:`<div class="${gridClass(filter)} ap-filter-results">${items.filter(item=>item.kind===filter).map(card).join('')}</div>`;
     return `<div class="rm-eyebrow">Asset archive</div><h1>服饰资料库</h1><div class="ap-filters" role="group" aria-label="资料形式">${materialSections.map(({key,label})=>`<button data-asset-filter="${key}" aria-pressed="${key===filter}">${lineIcon(key)}<span>${label}</span></button>`).join('')}</div>${body}`;

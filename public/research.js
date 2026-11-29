@@ -5,7 +5,7 @@ import {INITIAL_TOPICS} from './library/library-management.js';
 import {loadKnowledgeBase} from './library/knowledge-base.js';
 import {topicRoute} from './library/library-store.js';
 
-const directories={books:'图鉴画册',institutions:'人文机构',exhibitions:'展览',websites:'站点'};
+const directories={books:'图书画册',institutions:'人文机构',exhibitions:'展览',websites:'站点'};
 const editableKinds=['institutions','exhibitions','websites'];
 const home='#/research';
 const itemHref=id=>home+'/item/'+encodeURIComponent(id);
@@ -104,7 +104,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(!readOnly&&section!=='books')page.append(link(home+'/edit'+(section?'?kind='+section:''),'＋ 添加研究资料','research-add'));
     const rows=section?resources.filter(r=>r.kind===section):resources;
     if((!section||section==='books')&&books.length){
-      const shelf=el('section',{class:'ap-section ap-book-section'},[el('header',{},[el('h2',{text:'图鉴画册'})])]);
+      const shelf=el('section',{class:'ap-section ap-book-section'},[el('header',{},[el('h2',{text:'图书画册'})])]);
       shelf.insertAdjacentHTML('beforeend',renderBookshelf(books));
       page.append(shelf);
     }

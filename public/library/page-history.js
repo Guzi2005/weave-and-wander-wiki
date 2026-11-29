@@ -1,7 +1,7 @@
 import {lineIcon} from './line-icons.js';
 
 const crumbIcons = {
-  '资料库':'files','资料文件':'files','研究资料':'recipes','图鉴画册':'recipes','参考资料':'recipes',
+  '资料库':'files','资料文件':'files','研究资料':'recipes','图书画册':'recipes','参考资料':'recipes',
   '人文机构':'map','博物馆':'map','专题图书馆':'recipes','复原工作室':'nodes','技艺与目录':'motifs','纹样':'motifs','配方':'recipes','模型':'models','节点样式':'nodes','盘辫':'nodes','发辫':'nodes','单麻花':'nodes','双麻花':'nodes','阵列细辫':'nodes','贴头编辫':'nodes','盘髻':'nodes',
   '影像':'images','地域索引':'map','民族索引':'globe','参与共创':'nodes','资料库管理':'files','UV 图纸':'drawings'
 };
