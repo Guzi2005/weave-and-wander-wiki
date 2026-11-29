@@ -19,7 +19,8 @@
 .research-caption p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:.4rem 0 0;font-size:.93rem}
 .research-detail-cover{max-width:100%;max-height:55vh;object-fit:contain;display:block}
 .research-summary{max-width:70ch;white-space:pre-line}
-.research-info{display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem}
+.research-info{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.5rem 1.4rem;border-block:1px solid var(--line);margin:1rem 0 1.5rem;padding:.85rem 0;line-height:1.7}
+.research-info dt{color:var(--ink-soft)}
 .research-info dd{margin:0;overflow-wrap:anywhere}
 .research-place a{text-decoration:underline;text-underline-offset:.2em}
 .research-form{display:grid;gap:1rem;max-width:44rem}
@@ -168,6 +169,17 @@ body:has(.research-overview) .site-header{scroll-snap-align:start}
 .research-museum-card img{display:block;width:100%;aspect-ratio:2.8;object-fit:cover;object-position:bottom}
 .research-museum-card h3{display:block;margin:.9rem 0;font:500 .9rem/1.5 var(--sans);text-align:center;white-space:nowrap}
 .research-sources{margin-top:2rem;font-size:.85rem}
+.research-article-layout{max-width:1280px;margin:2rem auto 4rem}
+.research-page.research-detail{max-width:none;min-width:0;margin:0}
+.research-detail>h1{font-size:clamp(1.1rem,2.2vw,2rem);line-height:1.5}
+/* Preserve the source pixels; the viewport removes only the empty sky area. */
+.research-museum-hero{max-width:52rem;aspect-ratio:1831/623;overflow:hidden;margin:1.25rem 0 1rem}
+.research-museum-hero .research-detail-cover{display:block;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center bottom}
+.rm-article-toc nav{display:block}
+@media (orientation:landscape) and (min-width:721px){
+ .research-article-layout.has-article-toc{display:grid;grid-template-columns:minmax(0,1fr) clamp(150px,16vw,210px);gap:clamp(1.5rem,4vw,4rem)}
+ .research-article-layout>.rm-article-toc{position:sticky;top:1rem;align-self:start;max-height:calc(100dvh - 2rem);overflow:auto}
+}
 @media(prefers-reduced-motion:reduce){
  .research-page.curation-gallery{height:auto}
  .curation-viewport{position:relative;height:auto;overflow:hidden}

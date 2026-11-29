@@ -12,7 +12,7 @@ try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'u
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261127';
+const PUBLIC_VERSION = 'wiki-20261130-research';
 const chunkedAssets = {};
 
 try {
@@ -27,10 +27,11 @@ let html = await readFile(path.join(output, 'index.html'), 'utf8');
 html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="ww-public" content="true">');
 html = html.replace('/styles.css', `/styles.css?v=${PUBLIC_VERSION}`)
   .replace('/library/library.css', `/library/library.css?v=${PUBLIC_VERSION}`)
+  .replace('/research.css', `/research.css?v=${PUBLIC_VERSION}`)
   .replace('/experience/experience.css', `/experience/experience.css?v=${PUBLIC_VERSION}`)
   .replace('/app.js', `/app.js?v=${PUBLIC_VERSION}`);
 await writeFile(path.join(output, 'index.html'), html);
-for (const folder of ['experience', 'library', 'vendor', 'assets/guide', 'assets/ich-photos', 'assets/bench', 'assets/node-styles', 'assets/motifs', 'assets/patterns']) {
+for (const folder of ['experience', 'library', 'vendor', 'assets/guide', 'assets/research', 'assets/ich-photos', 'assets/bench', 'assets/node-styles', 'assets/motifs', 'assets/patterns']) {
   const from = path.join(source, folder);
   const to = path.join(output, folder);
   await mkdir(to, { recursive: true });
@@ -57,10 +58,18 @@ for (const entry of ['app.js', 'library/asset-preview.js', `${versionedLibrary}/
 }
 const publicApp=await readFile(path.join(output,'app.js'),'utf8');
 await writeFile(path.join(output,'app.js'),publicApp.replaceAll("'/library/",`'/${versionedLibrary}/`)
-  .replace("'/motifs.js'",`'/motifs.js?v=${PUBLIC_VERSION}'`));
+  .replace("'/motifs.js'",`'/motifs.js?v=${PUBLIC_VERSION}'`)
+  .replace("'/research.js'",`'/research.js?v=${PUBLIC_VERSION}'`)
+  .replace("'/atlas.js'",`'/atlas.js?v=${PUBLIC_VERSION}'`));
+for (const entry of ['research.js','atlas.js']) {
+  const target=path.join(output,entry);
+  const module=await readFile(target,'utf8');
+  await writeFile(target,module.replaceAll("'./library/",`'/${versionedLibrary}/`)
+    .replace("'./atlas.js'",`'/atlas.js?v=${PUBLIC_VERSION}'`));
+}
 const publicMotifs=await readFile(path.join(output,'motifs.js'),'utf8');
 await writeFile(path.join(output,'motifs.js'),publicMotifs.replace("'./motif-preview.js'",`'./motif-preview.js?v=${PUBLIC_VERSION}'`));
-const safeAsset = /^(?:[a-z0-9_-]+-cover\.png|[a-z0-9_-]+-uv\.svg|ww-logo\.jpg|source\.png|ukrainian-source\.jpg)$/i;
+const safeAsset = /^(?:[a-z0-9_-]+-cover\.png|[a-z0-9_-]+-uv\.svg|institution-[a-z0-9_-]+\.png|china-folklore-logo\.gif|ww-logo\.jpg|source\.png|ukrainian-source\.jpg)$/i;
 for (const name of await readdir(path.join(source, 'assets'))) {
   if (safeAsset.test(name)) await copyFile(path.join(source, 'assets', name), path.join(output, 'assets', name));
 }

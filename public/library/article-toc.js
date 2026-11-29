@@ -4,7 +4,7 @@ export function createArticleToc(){
   function mount(id,article){
     dispose();
     if(id==='contribute')return;
-    const shell=article.closest('.rm-shell'),h1=article.querySelector('h1');if(!shell||!h1)return;
+    const shell=article.closest('.rm-shell,.research-article-layout'),h1=article.querySelector('h1');if(!shell||!h1)return;
     const entries=[{element:h1,label:'简介'}];
     const found=article.querySelectorAll('[data-toc-title],h2,.rm-reference-footer');
     for(const element of found){if(element.closest('aside')||element.closest('[data-toc-title]')!==element&&element.closest('[data-toc-title]'))continue;const label=element.dataset.tocTitle||(element.matches('.rm-reference-footer')?'参考资料':element.textContent.replace(/^\d+\s*/,'').trim());if(label&&entries.every(e=>e.element!==element))entries.push({element,label});}
@@ -33,7 +33,7 @@ export function createArticleToc(){
     document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!media.matches&&details.open){details.open=false;toc.querySelector('summary').focus();}},opts);
     document.addEventListener('pointerdown',event=>{if(!media.matches&&details.open&&!toc.contains(event.target))details.open=false;},opts);
     const buttons=[...toc.querySelectorAll('[data-section]')];
-    const update=()=>{raf=0;let active=0;const atBottom=window.scrollY+innerHeight>=document.documentElement.scrollHeight-2;const threshold=atBottom?innerHeight*.6:160;for(let i=1;i<entries.length;i++)if(entries[i].element.getBoundingClientRect().top<=threshold)active=i;for(let i=0;i<buttons.length;i++){if(i===active)buttons[i].setAttribute('aria-current','location');else buttons[i].removeAttribute('aria-current');}};
+    const update=()=>{raf=0;let active=0;const atBottom=window.scrollY+innerHeight>=document.documentElement.scrollHeight-2;const threshold=atBottom?innerHeight*.6:160;for(let i=1;i<entries.length;i++)if(entries[i].element.getClientRects().length&&entries[i].element.getBoundingClientRect().top<=threshold)active=i;for(let i=0;i<buttons.length;i++){if(i===active)buttons[i].setAttribute('aria-current','location');else buttons[i].removeAttribute('aria-current');}};
     const schedule=()=>{if(!raf)raf=requestAnimationFrame(update);};
     toc.addEventListener('click',event=>{const button=event.target.closest('[data-section]');if(!button)return;const entry=entries[Number(button.dataset.section)];if(entry.element.matches('.rm-reference-footer')){const source=entry.element.querySelector('details');if(source)source.open=true;}if(!media.matches)details.open=false;entry.element.style.scrollMarginTop='28px';entry.element.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'start'});},opts);
     details.addEventListener('toggle',()=>{toc.querySelector('summary small').textContent=details.open?'收起':'展开';},opts);

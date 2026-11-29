@@ -1,6 +1,6 @@
 export const chinaIchMuseum = {
   id: 'china-ich-museum',
-  title: '中国工艺美术馆、中国非物质文化遗产馆',
+  title: '中国工艺美术馆 中国非物质文化遗产馆',
   kind: 'institutions',
   institutionType: '博物馆',
   cover: '/assets/research/china-ich-museum-cutout.png',
