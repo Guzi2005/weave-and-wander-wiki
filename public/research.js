@@ -53,7 +53,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(r.id===chinaIchMuseum.id){
       return el('a',{class:'research-museum-card',href:itemHref(r.id)},[
         el('img',{src:r.cover,alt:'中国工艺美术馆、中国非物质文化遗产馆馆舍',loading:'lazy'}),
-        el('h3',{},[el('span',{text:'中国工艺美术馆'}),el('span',{text:'中国非物质文化遗产馆'})])
+        el('h3',{text:'中国工艺美术馆 中国非物质文化遗产馆'})
       ]);
     }
     if(r.kind==='humanities'||(r.kind==='institutions'&&r.cover)){
@@ -84,9 +84,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(exhibition){
       page.classList.add('curation-gallery');
       const caption=el('div',{class:'curation-cover-caption'},[...page.children,el('p',{class:'curation-enter',text:'向下浏览展览 ↓'})]);
-      page.append(el('section',{class:'curation-intro','aria-label':'展览封面'},[
+      const intro=el('section',{class:'curation-intro','aria-label':'展览封面'},[
         el('div',{class:'curation-cover'},[el('img',{src:exhibition.cover,alt:exhibition.name+'封面',fetchpriority:'high'}),caption])
-      ]));
+      ]);
       const topic=topics.find(t=>t.id===exhibition.topic);
       const assets=createAssetItems(bootstrap.data);
       const itemsByRecord=new Map();
@@ -98,10 +98,11 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         const item=itemsByRecord.get(record.id);
         const src=item?.cover||record.media?.[0]?.path;
         return el('a',{class:'curation-exhibit',href:item?assetHref(item.id):'#/record/'+encodeURIComponent(record.id)},[
-          src?el('img',{src,alt:'',loading:'lazy'}):null,el('span',{text:record.title})
+          src?el('img',{src,alt:'',decoding:'async'}):null,el('span',{text:record.title})
         ]);
       });
-      page.append(el('nav',{class:'curation-masonry','aria-label':'专题词条',tabindex:'-1'},cards.length?cards:[el('p',{text:'专题展品整理中。'})]));
+      const gallery=el('nav',{class:'curation-masonry','aria-label':'专题词条，横向浏览',tabindex:'0'},cards.length?cards:[el('p',{class:'curation-empty',text:'专题展品整理中。'})]);
+      page.append(el('div',{class:'curation-viewport'},[gallery,intro]));
     }
   }else if(section==='edit'&&!readOnly&&(!id||entry)){
     crumb(entry?'编辑研究资料':'添加研究资料');heading(entry?'编辑研究资料':'添加研究资料');
