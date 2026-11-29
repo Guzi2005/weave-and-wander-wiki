@@ -3,7 +3,7 @@ import {breadcrumb} from './library/breadcrumb.js';
 import {createAssetItems,renderBookshelf} from './library/asset-preview.js';
 import {mountRelationEntry} from './library/relation-entry.js';
 import {atlasNodes,atlasRecords} from './atlas.js';
-import {INITIAL_TOPICS} from './library/library-management.js';
+import {activeTopics,INITIAL_TOPICS} from './library/library-management.js';
 import {loadKnowledgeBase} from './library/knowledge-base.js';
 import {chinaIchMuseum,withResearchPresets} from './library/research-presets.js';
 import {mountCurationCover} from './library/curation-cover.js';
@@ -39,7 +39,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const [catalog,bootstrap,knowledge]=await Promise.all([api('/api/research'),api('/api/library/bootstrap'),loadKnowledgeBase()]);
   if(isStale(token))return;
   const resources=withResearchPresets([...catalog.resources,folkloreSite]),records=atlasRecords(bootstrap);
-  const topics=[...new Map([...INITIAL_TOPICS,...(bootstrap.state?.topics||[])].map(t=>[t.id,t])).values()];
+  const topics=[...new Map([...INITIAL_TOPICS,...activeTopics(bootstrap.state?.topics||[])].map(t=>[t.id,t])).values()];
   const nodes=atlasNodes(records,topics,knowledge,resources),ensembles=records.filter(r=>r.record_type==='ensemble');
   const books=records.filter(r=>r.category==='书目').map(r=>({id:r.id,title:r.title,kind:'books',summary:[r.source?.author,r.source?.year].filter(Boolean).join(' · '),cover:r.media?.[0]?.path,url:r.source?.url}));
   const [, ,section,rawId]=pathPart.split('/');

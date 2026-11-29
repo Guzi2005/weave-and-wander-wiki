@@ -1,5 +1,5 @@
 import {atlasNodes, atlasRecords} from '../atlas.js';
-import {INITIAL_TOPICS, recordsForTopic} from './library-management.js';
+import {activeTopics,INITIAL_TOPICS, recordsForTopic} from './library-management.js';
 import {topicRoute} from './library-store.js';
 import {tagHref} from './knowledge-base.js';
 import {withResearchPresets} from './research-presets.js';
@@ -20,7 +20,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   const nodes = new Map();
   const records = atlasRecords(bootstrap);
   const edits = bootstrap.state?.records || {};
-  const topics = [...new Map([...INITIAL_TOPICS, ...(bootstrap.state?.topics || [])].map(t => [t.id,t])).values()];
+  const topics = [...new Map([...INITIAL_TOPICS, ...activeTopics(bootstrap.state?.topics || [])].map(t => [t.id,t])).values()];
   const facets = atlasNodes(records, topics, knowledge, resources);
 
   function add(href,label,kind) {

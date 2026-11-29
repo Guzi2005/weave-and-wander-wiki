@@ -1,6 +1,6 @@
 import {mountRegionMap} from './library/region-map.js';
 import {mountRelationEntry} from './library/relation-entry.js';
-import {INITIAL_TOPICS} from './library/library-management.js';
+import {activeTopics,INITIAL_TOPICS} from './library/library-management.js';
 import {loadKnowledgeBase, tagHref} from './library/knowledge-base.js';
 import {withResearchPresets} from './library/research-presets.js';
 
@@ -66,7 +66,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
   const [bootstrap,knowledge,research] = await Promise.all([api('/api/library/bootstrap'),loadKnowledgeBase(),api('/api/research'),loadAssets()]);
   if (isStale(token)) return;
   const records = atlasRecords(bootstrap);
-  const topics = [...new Map([...INITIAL_TOPICS,...(bootstrap.state?.topics || [])].map(t=>[t.id,t])).values()];
+  const topics = [...new Map([...INITIAL_TOPICS,...activeTopics(bootstrap.state?.topics || [])].map(t=>[t.id,t])).values()];
   const resources = withResearchPresets(research.resources);
   const nodes = atlasNodes(records,topics,knowledge,resources);
   const link = (text,href) => el('a',{text,href});

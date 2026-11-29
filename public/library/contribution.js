@@ -3,7 +3,7 @@ import {lineIcon} from './line-icons.js';
 import {baseMedia,fileMediaId,orderMedia,moveMedia} from './record-media.js';
 import {createLibraryReading} from './library-reading.js';
 import {seedUploadTrees,descendants,expandSelection,nodeUsage,removeEmptyNode} from './contribution-trees.js';
-import {INITIAL_TOPICS,recordsForTopic,entryNodes} from './library-management.js';
+import {activeTopics,INITIAL_TOPICS,recordsForTopic,entryNodes} from './library-management.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEYS={trees:'ww-contribution-trees-v1',topics:'ww-contribution-topics-v1',records:'ww-contribution-record-edits-v1'};
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback;}catch{return fallback;}};
@@ -142,7 +142,7 @@ export function createContribution(data,knowledge,{tags,readDrafts,saveDraft,inf
     uploadDialog.querySelector('.cm-dialog-close').onclick=close;uploadDialog.addEventListener('cancel',e=>{e.preventDefault();close();},{signal:controller.signal});
   }
   function mount(article){
-    cleanup();root=article;controller=new AbortController();const opts={signal:controller.signal};state={mode:'preview',topicId:'culture-mosuo'};expanded=new Set(['culture-mosuo']);selected=new Set();files=[];drafts=[];data={...sourceData,records:[...sourceData.records]};fileMap.clear();overrides=read(KEYS.records,{});topics=read(KEYS.topics,INITIAL_TOPICS).map(t=>({...INITIAL_TOPICS.find(seed=>seed.id===t.id),...t}));for(const t of INITIAL_TOPICS)if(!topics.some(x=>x.id===t.id))topics.push(t);
+    cleanup();root=article;controller=new AbortController();const opts={signal:controller.signal};state={mode:'preview',topicId:'culture-mosuo'};expanded=new Set(['culture-mosuo']);selected=new Set();files=[];drafts=[];data={...sourceData,records:[...sourceData.records]};fileMap.clear();overrides=read(KEYS.records,{});topics=activeTopics(read(KEYS.topics,INITIAL_TOPICS)).map(t=>({...INITIAL_TOPICS.find(seed=>seed.id===t.id),...t}));for(const t of INITIAL_TOPICS)if(!topics.some(x=>x.id===t.id))topics.push(t);
     state.topicId=topics[0]?.id||null;
     const seeds=store?.snapshot.nodes||seedUploadTrees(tags,data);nodes=read(KEYS.trees,seeds).filter(n=>!n.recordId&&n.id!=='tree-entries').map(n=>({...n,label:n.id==='tree-structure'&&n.label==='组合形式'?'资料类型':n.label,recordIds:seeds.find(s=>s.id===n.id)?.recordIds||[]}));for(const seed of seeds)if((seed.recordIds.length||seed.id==='tree-structure'||seed.id==='structure-ensemble')&&!nodes.some(n=>n.id===seed.id))nodes.push(seed);const savedEntryRoot=read(KEYS.trees,[]).find(n=>n.id==='tree-entries');nodes.push(...entryNodes(data,topics).map(n=>n.id==='tree-entries'&&savedEntryRoot?{...n,label:savedEntryRoot.label}:n));
     renderLibrary();paintEditor();

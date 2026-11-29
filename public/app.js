@@ -1006,6 +1006,10 @@ function route() {
     cleanupViewer(activeViewer);
     activeViewer = null;
   }
+  if (location.hash.split('?')[0] === '#/culture/topic-bibliography') {
+    location.replace(location.hash.replace('#/culture/topic-bibliography', '#/research/books'));
+    return;
+  }
   const hash = location.hash || '#/';
   const [pathPart, queryPart] = hash.slice(1).split('?');
   const params = new URLSearchParams(queryPart || '');
