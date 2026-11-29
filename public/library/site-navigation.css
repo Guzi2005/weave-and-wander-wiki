@@ -75,6 +75,8 @@
   .home-introduction p{font-size:.9rem;line-height:1.7}
   .home-entry h2{font-size:1.125rem}.home-entry p{font-size:.82rem}
   #view :is(.guide-heading,.wa-atlas,.research-page,.xp-launch-heading) .page-title{font-size:1.5rem;line-height:1.35}
+  .site-nav .wiki-nav-list a{font-size:.72rem}
+  .wiki-section-nav{justify-content:flex-start;padding-inline-start:max(0px,calc(18px - (100vw - 100%) / 2))}
   .wiki-section-nav a{font-size:.8rem}
 }
 .site-nav .wiki-tool-print{width:28px;height:28px;display:block;flex:none}.site-nav .wiki-block-icon,.wiki-section-nav .wiki-block-icon{width:20px;height:20px}
