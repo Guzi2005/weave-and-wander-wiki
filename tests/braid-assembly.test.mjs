@@ -110,3 +110,32 @@ test('负收细值扩大编辫和马尾的末端截面，保留发根尺寸',()=
     assert.ok(wide.at(-1)>wide[Math.floor(wide.length/2)]);
   }
 });
+
+test('整圈发绳包住绳宽内的粗毛线和发股，绳下散开保留上段编法',()=>{
+  const base={...recipe,guide_curve:[[0,0,0],[0,-1,0]],length:1,tie_style:'plain',tie_width:.058,tie_position:.58,
+    strand_materials:[{material:'yarn',thickness:2},{material:'ribbon'},{material:'hair'}]};
+  for(const tie_loose of [false,true]){
+    const mesh=buildBraidAssembly({...base,tie_loose}),positions=mesh.attributes.position;
+    const start=positions.count-49*8,mid=positions.getY(start);
+    let checked=0;
+    for(let i=0;i<start;i++){
+      if(Math.abs(positions.getY(i)-mid)>.029)continue;
+      checked++;
+      let sign=0;
+      for(let j=0;j<48;j++){
+        const a=start+j*8,b=a+8;
+        const cross=(positions.getX(b)-positions.getX(a))*(positions.getZ(i)-positions.getZ(a))
+          -(positions.getZ(b)-positions.getZ(a))*(positions.getX(i)-positions.getX(a));
+        if(Math.abs(cross)<1e-9)continue;
+        if(sign)assert.equal(Math.sign(cross),sign);
+        sign=Math.sign(cross);
+      }
+    }
+    assert.ok(checked>8);
+    mesh.dispose();
+  }
+  const paths=loose=>generateBraidPipeline({...base,tie_loose:loose}).strand_splines;
+  const braided=paths(false),loose=paths(true);
+  assert.deepEqual(braided[0].spline.points[2],loose[0].spline.points[2]);
+  assert.ok(braided.some((s,i)=>s.spline.points.at(-1).distanceTo(loose[i].spline.points.at(-1))>.02));
+});

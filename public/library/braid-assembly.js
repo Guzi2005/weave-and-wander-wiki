@@ -231,29 +231,64 @@ function addHairTie(buf,p,basis,locks){
   const tint=new T.Color(p.tie_color||'#aa4149');
   const width=scalar(p.tie_width,.022,.006,.07);
   const turns=p.tie_style==='plain'?Math.round(scalar(p.tie_wraps,1,1,4)):1;
-  function rim(angle){
-    const radial=x.clone().multiplyScalar(Math.cos(angle)).addScaledVector(y,Math.sin(angle));
-    let best=-Infinity,edge;
-    for(const lock of locks){
-      const a=radial.dot(lock.x)*lock.rx,b=radial.dot(lock.y)*lock.ry;
-      const extent=Math.max(1e-8,Math.hypot(a,b)),score=radial.dot(lock.center)+extent;
-      if(score<=best)continue;
-      best=score;
-      edge=lock.center.clone().addScaledVector(lock.x,lock.rx*a/extent).addScaledVector(lock.y,lock.ry*b/extent);
-    }
-    edge.addScaledVector(along,-edge.clone().sub(point).dot(along));
-    return {radial,center:edge.addScaledVector(radial,.0015)};
-  }
+  // Clip strand polygons to the full width of each wrap, including the
+  // diagonals of the triangles joining successive cross sections.
+  const count=48;
+  const normals=Array.from({length:count},(_,i)=>[Math.cos(tau*i/count),Math.sin(tau*i/count)]);
+  let anchor;
   for(let turn=0;turn<turns;turn++){
-    const ring=Array.from({length:49},(_,i)=>{
-      const {radial,center}=rim(tau*i/48);
-      center.addScaledVector(along,(turn-(turns-1)/2)*width*.8);
-      return {center,x:radial,y:along,rx:.0025,ry:width/2,shade:()=>.96};
+    const offset=(turn-(turns-1)/2)*width*.8,low=offset-width/2,high=offset+width/2;
+    const support=new Float64Array(count).fill(-Infinity);
+    function include(pt){
+      for(let i=0;i<count;i++)support[i]=Math.max(support[i],pt.x*normals[i][0]+pt.y*normals[i][1]);
+    }
+    function clip(a,b){
+      if(a.z>=low&&a.z<=high)include(a);
+      for(const z of [low,high]){
+        if((a.z<z)===(b.z<z))continue;
+        include(a.clone().lerp(b,(z-a.z)/(b.z-a.z)));
+      }
+    }
+    for(const lock of locks){
+      let previous;
+      for(const f of lock.frames){
+        const ring=Array.from({length:lock.sides},(_,i)=>{
+          const a=tau*i/lock.sides;
+          const q=f.center.clone().sub(point).addScaledVector(f.x,f.rx*Math.cos(a)).addScaledVector(f.y,f.ry*Math.sin(a));
+          return v(q.dot(x),q.dot(y),q.dot(along));
+        });
+        for(let i=0;i<ring.length;i++){
+          const j=(i+1)%ring.length;
+          clip(ring[i],ring[j]);
+          if(previous){clip(previous[i],ring[i]);clip(previous[j],ring[i]);}
+        }
+        previous=ring;
+      }
+    }
+    if(!Number.isFinite(support[0])){
+      // At a free endpoint a wrap can extend past the last triangulated row.
+      for(const lock of locks){
+        const f=lock.atTie;
+        for(let i=0;i<count;i++){
+          const radial=x.clone().multiplyScalar(normals[i][0]).addScaledVector(y,normals[i][1]);
+          support[i]=Math.max(support[i],radial.dot(f.center.clone().sub(point))+Math.hypot(f.rx*radial.dot(f.x),f.ry*radial.dot(f.y)));
+        }
+      }
+    }
+    const band=normals.map(([nx,ny],i)=>{
+      const j=(i+1)%count,[mx,my]=normals[j],det=nx*my-ny*mx;
+      const a=support[i]+.0025,b=support[j]+.0025;
+      const center=point.clone().addScaledVector(x,(a*my-ny*b)/det)
+        .addScaledVector(y,(nx*b-a*mx)/det).addScaledVector(along,offset);
+      const radial=x.clone().multiplyScalar(nx+mx).addScaledVector(y,ny+my).normalize();
+      return {center,x:radial,y:along,rx:.0026,ry:width/2,shade:()=>.96};
     });
-    surface(buf,ring,8,tint);
+    band.push(band[0]);
+    surface(buf,band,8,tint);
+    anchor=band[count/4].center;
   }
   if(p.tie_style==='plain')return;
-  const anchor=rim(Math.PI/2).center,span=scalar(p.tie_span,.1,.035,.22);
+  const span=scalar(p.tie_span,.1,.035,.22);
   const length=scalar(p.tie_length,.15,.03,2.8),spread=scalar(p.tie_spread,28,5,65)*Math.PI/180;
   function strip(path,halfWidth,free=false){
     const segments=free?Math.max(24,Math.ceil(length/.045)):24;
@@ -346,6 +381,18 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
     ends.push(endTransform);
     const tieActive=['plain','bow','streamers'].includes(p.tie_style);
     const tieIndex=Math.round(steps*scalar(p.tie_position,.82,0,1)),tieLocks=[];
+    const tieU=tieIndex/steps;
+    const loose=tieActive&&p.tie_loose===true;
+    const wrapWidth=scalar(p.tie_width,.022,.006,.07)*(p.tie_style==='plain'?scalar(p.tie_wraps,1,1,4):1);
+    const margin=Math.ceil((wrapWidth+width*3)*steps/length)+2;
+    function section(frames,sides){
+      return {atTie:frames[tieIndex],frames:frames.slice(Math.max(0,tieIndex-margin),tieIndex+margin+1),sides};
+    }
+    function cinchScale(i){
+      if(!tieActive)return 1;
+      const distance=Math.abs(i-tieIndex)*length/steps;
+      return .70+.30*smooth(distance,wrapWidth*.35,wrapWidth*.5+width*.65);
+    }
     if(mode==='ponytail'){
       const lock=p.strand_materials?.[0];
       // One untwisted lock, cinched at the scalp; the silhouette widens below
@@ -358,7 +405,7 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
         const narrow=(1-(.52+.42*Math.max(0,taper))*smooth(u,.35,.94))*(1-.95*smooth(u,.93,1));
         const flare=1+.65*smooth(u,.62,1);
         const volume=(.58+.56*smooth(u,cinch,.24))*T.MathUtils.lerp(narrow,flare,Math.max(0,-taper));
-        const flow=1+puff*.34*Math.sin(u*Math.PI);
+        const flow=(1+puff*.34*Math.sin(u*Math.PI))*cinchScale(i)*(loose?1+.6*smooth(u,tieU,1):1);
         return {center:point,x,y,rx:radius*volume*flow*gain,ry:Math.max(.0004,depth*weight*volume*flow*gain),
           shade:(_i,j,a)=>materialShade(lock,.82+.18*Math.cos(a-.4),a,u)*(1-fiber*.13*(.5+.5*Math.cos(j*3+.18*Math.sin(u*6))))};
       });
@@ -367,7 +414,7 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
         position:f.center.clone(),radiusX:f.rx,radiusY:f.ry,matrix:moving[i].matrix.clone()
       }))});
       if(p.tie_style!=null){
-        if(tieActive)addHairTie(buf,p,moving[tieIndex],[frames[tieIndex]]);
+        if(tieActive)addHairTie(buf,p,moving[tieIndex],[section(frames,22)]);
         continue;
       }
       const t=Math.max(1,Math.round(cinch*steps)),frame=frames[t],basis=moving[t];
@@ -388,12 +435,13 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
       const tint=material?.color?new T.Color(material.color):isRibbon?tintRibbon:tintHair;
       const frames=moving.map(({point,x,y},i)=>{
         const u=i/steps;
-        const [lane,z]=displacement(mode,rows,n,strand,length*u/pitch,phase);
+        const [lane,z]=displacement(mode,rows,n,strand,length*(loose?Math.min(u,tieU):u)/pitch,phase);
         const feedAt=typeof p.feed_mask==='function'?scalar(p.feed_mask(u),0,0,1):feed;
         const startGain=1-feedAt*(1-smooth(u,0,.46))*.8;
         const tip=1-.60*Math.max(0,taper)*smooth(u,.965,1);
-        const scale=density*startGain*(1-taper*smooth(u,.7,1))*tip*(1+puff*.4);
-        const offset=width*.70*scale, lift=depth*.64*scale;
+        const scale=cinchScale(i)*density*startGain*(1-taper*smooth(u,.7,1))*tip*(1+puff*.4);
+        const fan=loose?smooth(u,tieU,1)*Math.min((1-tieU)*length*.32,width*2)*density:0;
+        const offset=width*.70*scale+fan, lift=depth*.64*scale+fan*.6;
         const center=point.clone().addScaledVector(x,lane*offset).addScaledVector(y,z*lift);
         const r=width*scale*gain*weight*(mode==='fishtail'?1.35/n:.45);
         const rx=isRibbon?r*1.1:r,ry=isRibbon?Math.max(.0008,r*.13):r*.86;
@@ -422,7 +470,7 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
         return {position:f.center.clone(),radiusX:f.rx,radiusY:f.ry,
           matrix:new T.Matrix4().makeBasis(side,along.clone().cross(side),along).setPosition(f.center)};
       })});
-      if(tieActive)tieLocks.push(frames[tieIndex]);
+      if(tieActive)tieLocks.push(section(frames,isRibbon?4:8));
       surface(buf,frames,isRibbon?4:8,tint,!isRibbon,taper<0);
     }
     if(tieActive)addHairTie(buf,p,moving[tieIndex],tieLocks);
