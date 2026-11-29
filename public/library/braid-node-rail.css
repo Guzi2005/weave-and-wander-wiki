@@ -67,11 +67,62 @@
   .braid-page[data-braid] .braid-stage:is([data-node-section],[data-av-open])>.braid-viewport{inset-inline-start:0}
   .braid-page .braid-stage .braid-node-panel,
   .braid-page .braid-stage .av-panel{
-    width:min(18rem,calc(100vw - 4.9rem));
-    background:var(--paper);
-    padding:.45rem;
-    border:1px solid var(--line);
+    width:min(19rem,calc(100vw - 4.9rem));
+    max-height:48%;
+    background:rgb(250 249 242 / .18);
+    -webkit-backdrop-filter:blur(14px) saturate(115%);
+    backdrop-filter:blur(14px) saturate(115%);
+    padding:.2rem .3rem;
+    border:1px solid rgb(255 255 255 / .25);
     overscroll-behavior:contain;
   }
   .braid-page .braid-stage .av-tools{width:100%;pointer-events:none}
+  .braid-page .braid-node-panel fieldset{margin:0;padding:0;border:0;min-width:0}
+  .braid-page .braid-node-panel legend,
+  .braid-page .av-panel header strong,
+  .braid-page .braid-placement-heading strong,
+  .braid-page .braid-placement>small,
+  .braid-page .braid-restore span,
+  .braid-page [data-status]{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+    overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+  }
+  .braid-page .braid-node-panel .braid-param{
+    grid-template-columns:7.2em minmax(0,1fr) 3.5em;
+    min-height:1.8rem;gap:.25rem;padding:0;font-size:.66rem;
+  }
+  .braid-page .braid-node-panel .braid-param>label{grid-column:auto;white-space:nowrap}
+  .braid-page .braid-node-panel .braid-number{min-height:1.65rem;padding:.1rem}
+  .braid-page .braid-node-panel .braid-ticks{display:none}
+  .braid-page .braid-placement{position:relative;margin:0;padding:0;border:0}
+  .braid-page .braid-placement-heading{position:absolute;right:0;top:0;margin:0}
+  .braid-page .braid-placement-fields{display:flex;flex-wrap:nowrap;gap:.3rem;padding-right:1.7rem}
+  .braid-page .braid-placement-fields [data-scalp-map]{width:3rem}
+  .braid-page .braid-placement-fields>div{flex:1;min-width:0}
+  .braid-page .braid-placement-fields label{white-space:nowrap;font-size:.66rem;gap:.2rem}
+  .braid-page .braid-placement-fields input{width:3rem;padding:0}
+  .braid-page #braid-section-weave>label{display:flex;align-items:center;justify-content:space-between;font-size:.66rem}
+  .braid-page .braid-stage :is(select,input[type=color]){min-height:1.6rem;padding:.1rem;font-size:.66rem}
+  .braid-page .braid-colors{flex-wrap:nowrap;gap:.3rem;margin:0;font-size:.66rem}
+  .braid-page .braid-stage [data-strand]{grid-template-columns:2.6rem 3.7rem 1.5rem minmax(0,1fr);gap:.25rem;padding:.1rem 0;font-size:.66rem}
+  .braid-page .braid-stage [data-strand]>label{grid-column:auto;font-size:0;min-width:0}
+  .braid-page [data-strand] input[type=range]{width:100%;min-width:0;margin:0}
+  .braid-page [data-strand] input[type=color]{width:1.5rem;padding:0}
+  .braid-page .av-panel header{position:absolute;top:.1rem;right:.1rem;margin:0}
+  .braid-page .av-panel{padding-right:1.7rem!important}
+  .braid-page .av-panel .av-group{margin:.1rem 0;min-height:1.7rem}
+  .braid-page .av-panel .av-group legend{float:left;width:4.2em;margin:0;padding:.3rem 0;font-size:.66rem}
+  .braid-page .av-panel :is(.av-choices,.av-swatches){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-height:1.7rem}
+  .braid-page .av-panel :is(.av-choices,.av-swatches)>*{flex-shrink:0}
+  .braid-page .av-panel .av-param{grid-template-columns:4.2em minmax(0,1fr) 3.5em;margin:.1rem 0;gap:.2rem;min-height:1.7rem}
+  .braid-page .av-param>span{grid-column:1;grid-row:1;white-space:nowrap}
+  .braid-page .av-param>input{grid-column:2;grid-row:1}
+  .braid-page .av-param>output{grid-column:3;grid-row:1;text-align:right}
+  .braid-page .av-panel>small,.braid-page .av-panel fieldset[disabled]{display:none}
+  .braid-page .braid-stage[data-node-section=presets] .braid-node-panel{max-height:5rem}
+  .braid-page #braid-section-presets:not([hidden]){display:flex;align-items:center;gap:.2rem}
+  .braid-page #braid-section-presets [data-presets]{display:flex;flex:1;min-width:0;gap:.25rem;margin:0;overflow-x:auto;scrollbar-width:none}
+  .braid-page #braid-section-presets [data-variant]{flex:0 0 3rem;width:3rem;padding:1px}
+  .braid-page #braid-section-presets .braid-restore{flex:0 0 1.5rem;width:1.5rem;min-width:0;padding:0;border:0}
+  .braid-page #braid-section-presets .braid-restore svg{width:1.1rem;height:1.1rem}
 }
