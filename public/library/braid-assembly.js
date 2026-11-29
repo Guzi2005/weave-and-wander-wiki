@@ -87,33 +87,29 @@ function designGuides(p){
       return guide;
     });
   }
-  if(p.style==='bun'){
-    const points=[];
-    // Lay the spiral on the occipital surface. Its depth follows the skull
-    // instead of extending each successive turn farther behind the head.
-    const coilCenter=pointOnScalp(180,26);
-    const radius=.175,turns=loops+.25;
-    const coilPoint=u=>{
-      const angle=Math.PI/2-tau*turns*u;
-      const r=radius*(1-.94*u);
-      const x=Math.cos(angle)*r,y=coilCenter.y+Math.sin(angle)*r*.88;
-      const scalpZ=-.322*Math.sqrt(Math.max(.04,1-(x/.295)**2-((y-.288)/.334)**2));
-      return v(x,y,scalpZ-.018-.008*Math.sin(Math.PI*u));
-    };
-    // The approach arrives tangentially at the top of the spiral, sharing
-    // its endpoint and winding direction rather than bridging empty space.
-    const entry=coilPoint(0);
-    const endLatitude=Math.asin((entry.y-.288)/.334);
-    for(let i=0;i<48;i++){
-      const u=i/48;
-      const point=scalpPoint(-.45-(Math.PI-.45)*u,.80+(endLatitude-.80)*smooth(u,0,1));
-      point.z-=.018*smooth(u,.5,1);
-      points.push(point);
+  if(p.style==='bun'||p.style==='wreath'){
+    const points=[],placement=placed?placementMatrix(p):new T.Matrix4();
+    const depth=scalar(p.bun_depth,.16,.06,.24);
+    for(let i=0;i<=160*loops;i++){
+      const u=i/(160*loops);
+      let point;
+      if(p.style==='wreath'){
+        // Rise above the forehead and descend behind both ears. Stagger
+        // adjacent turns and tuck the small overlap into the nape.
+        const angle=Math.PI+tau*(loops+.045)*u;
+        const lat=.53+.54*Math.cos(angle)+(u-.5)*(loops-1)*.24;
+        point=scalpPoint(angle,lat);
+        const normal=point.clone().sub(v(0,.288,0)).normalize();
+        point.addScaledVector(normal,.026-.022*(1-smooth(u,0,.025)+smooth(u,.975,1)));
+      }else{
+        // A domed spiral growing out of the occiput. The first turn forms
+        // the wide base and the last passes over the exposed center.
+        const a=tau*(loops+.18)*u,theta=u*Math.PI*.5;
+        const r=.145*Math.cos(theta);
+        point=v(r*Math.sin(a),.38+r*.94*Math.cos(a),-.294-depth*Math.sin(theta));
+      }
+      points.push(point.applyMatrix4(placement));
     }
-    for(let i=0;i<=180;i++){
-      points.push(coilPoint(i/180));
-    }
-    if(placed){const matrix=placementMatrix(p);points.forEach(point=>point.applyMatrix4(matrix));}
     return [curve(points)];
   }
   return Array.from({length:num},(_,i)=>{

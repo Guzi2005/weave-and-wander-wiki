@@ -8,7 +8,7 @@ const base={
   ribbon_slot:-1,ribbon_color:'#ab454d',ribbon_tail:0,bundle_tie:0
 };
 function preset(style,id,label,changes={}){
-  const counts={single:1,double:2,array:24,scalp:2,crown:1,bun:1};
+  const counts={single:1,double:2,array:24,scalp:2,crown:1,bun:1,wreath:1};
   return {id,label,style,parameters:{...base,style,braid_count:counts[style],...changes}};
 }
 export function braidFamilies(nodes){
@@ -28,9 +28,9 @@ export function braidFamilies(nodes){
     ['scalp','贴头编辫','scalp-feed',[
       preset('scalp','scalp-feed','贴头渐进加股',{feed_mask:1}),
       preset('scalp','scalp-reverse','贴头反编',{weave_mode:'reverse',feed_mask:.8,puffiness:.2})]],
-    ['bun','盘髻','bun-coil',[
-      preset('bun','bun-coil','辫尾盘髻',{'圈数':2,'径向厚度 / m':.018,feed_mask:.7}),
-      preset('bun','bun-flat','贴头扁髻',{'圈数':3,'径向厚度 / m':.006,'辫半宽 / m':.055,feed_mask:1})]],
+    ['wreath','环头冠辫','wreath-classic',[
+      preset('wreath','wreath-classic','单圈冠辫',{'发色':'#865338','圈数':1,'辫半宽 / m':.063,taper:.18}),
+      preset('wreath','wreath-double','双圈冠辫',{'发色':'#a98152','圈数':2,'辫半宽 / m':.049,taper:.18})]],
     ['array','阵列细辫','array-loose',[
       preset('array','array-loose','垂落细辫',{braid_count:24,'辫半宽 / m':.04,'径向厚度 / m':.014}),
       preset('array','array-tied','细辫末端扎拢',{braid_count:36,bundle_tie:.8,'辫半宽 / m':.04,'径向厚度 / m':.012})]]
@@ -40,3 +40,8 @@ export function braidFamilies(nodes){
     return {style,title,kind:'nodes',id:style==='crown'?'node-braid':'node-braid-'+style,initial,cover:braidCover(initial),variants};
   });
 }
+
+export const bunAccessory={id:'node-bun',kind:'nodes',style:'bun',title:'盘发发髻',initial:'bun-coil',cover:braidCover('bun-coil'),variants:[
+  preset('bun','bun-coil','圆盘髻',{'圈数':3,'辫半宽 / m':.067,bun_depth:.16,taper:.2}),
+  preset('bun','bun-flat','小盘髻',{'圈数':2,'辫半宽 / m':.054,bun_depth:.11,taper:.25})
+]};

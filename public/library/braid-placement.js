@@ -4,7 +4,7 @@ const radii=new T.Vector3(.295,.334,.322);
 const center=new T.Vector3(0,.288,0);
 const rad=T.MathUtils.degToRad,deg=T.MathUtils.radToDeg;
 const native={single:[deg(1.95),deg(.11)],double:[deg(1.65),deg(.11)],array:[180,deg(.11)],
-  scalp:[0,21],bun:[180,26],crown:[180,82]};
+  scalp:[0,21],bun:[180,16],wreath:[180,0],crown:[180,82]};
 export function defaultAttachment(style='crown',mode='classic'){
   const [azimuth,elevation]=mode==='ponytail'&&style==='single'?[146,30]:
     mode==='ponytail'&&style==='double'?[92,28]:native[style]||native.crown;

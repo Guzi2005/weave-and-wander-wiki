@@ -6,6 +6,7 @@ import {createAvatarOutfit} from './avatar-outfit.js';
 import {mountViewer} from '../viewer.js';
 import {buildRibbonColliders} from './ribbon-contact.js';
 import {createBraidMotion} from './braid-motion.js';
+import {bunAccessory} from './braid-catalog.js';
 import {mountBraidViewport} from './braid-viewport.js';
 
 const up = new T.Vector3(0,1,0);
@@ -126,7 +127,7 @@ function nodeFrame(p,style,yaw,bounds,ends){
   const rotation=new T.Matrix4().makeRotationY(T.MathUtils.degToRad(yaw));
   const box=bounds.clone().applyMatrix4(rotation);
   const size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
-  const hanging=!['bun','crown'].includes(style);
+  const hanging=!['bun','crown','wreath'].includes(style);
   const section=p.node_section;
   if(section==='shape'){
     box.expandByPoint(new T.Vector3(-.34,2.04,0));box.expandByPoint(new T.Vector3(.34,2.68,0));
@@ -172,14 +173,15 @@ export function braidPortraitFrame(p,bounds=null,ends=[]){
     return {height,target:new T.Vector3(0,y,0),minWidth,yaw};
   }
   const style=p.style||'crown';
-  const basicYaw={crown:-16,single:-33,double:0,bun:157,array:155,scalp:144}[style]??0;
+  const basicYaw={crown:-16,single:-33,double:0,wreath:138,bun:157,array:155,scalp:144}[style]??0;
   const yaw=p.weave_mode==='ponytail'?(style==='single'?142:24):basicYaw;
   if(bounds && sectionNames.has(p.node_section))return nodeFrame(p,style,yaw,bounds,ends);
   if(bounds&&['streamers','bow'].includes(p.tie_style)){
     const top=Math.max(2.86,bounds.max.y+.06),bottom=Math.min(1.35,bounds.min.y-.10);
     return {height:top-bottom,target:new T.Vector3(0,(top+bottom)/2,0),minWidth:bounds.max.x-bounds.min.x+.20,yaw};
   }
-  if(style==='bun'||style==='crown')return {height:1.82,target:new T.Vector3(0,2.21,0),yaw};
+  if(style==='bun'||style==='wreath')return {height:1.27,target:new T.Vector3(0,2.28,0),yaw};
+  if(style==='crown')return {height:1.82,target:new T.Vector3(0,2.21,0),yaw};
   const tail=Number(p.ribbon_slot)>=0?Number(p.ribbon_tail)||0:0;
   const bottom=Math.min(1.35,2.30-(Number(p.length)||.68)-tail);
   const top=2.86;
@@ -189,7 +191,7 @@ export function braidPortraitFrame(p,bounds=null,ends=[]){
 export function mountBraidRenderer(container,initialParams,signal) {
   mountBraidViewport(container,signal);
   let params=initialParams, mesh, viewer, paths, shapeKey, pending=0,hairMotion;
-  let mannequin,environment;
+  let mannequin,environment,bunMesh,bunKey;
   const hairMaterials=new Set();
   const crownPlacement=new T.Matrix4();
   let previousStyle,previousFrameKey,restBounds,restEnds=[],appearanceAdapter,outfitAdapter,appearanceKey,savedBraidPose;
@@ -197,7 +199,7 @@ export function mountBraidRenderer(container,initialParams,signal) {
     pending=0;
     if(!mesh)return;
     const loops=Math.round(param(params,'圈数'));
-    const {发辫色:braidColor,发色:hairColor,appearance={},node_section,motion,...shape}=params;
+    const {发辫色:braidColor,发色:hairColor,appearance={},node_section,motion,bun_accessory,...shape}=params;
     const nextAppearanceKey=JSON.stringify(appearance);
     if(nextAppearanceKey!==appearanceKey){
       appearanceAdapter?.update(appearance);
@@ -230,6 +232,14 @@ export function mountBraidRenderer(container,initialParams,signal) {
       mannequin.updateWorldMatrix(true,true);
       const matrix=mannequin.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
       hairMotion.setContact({matrix,environment,twist:()=>outfitAdapter?.skirtTwist||0});
+    }
+    const ornament=bunAccessory.variants.find(v=>v.id===bun_accessory);
+    bunMesh.visible=Boolean(ornament);
+    const nextBunKey=ornament&&ornament.id+color;
+    if(ornament&&nextBunKey!==bunKey){
+      bunMesh.geometry.dispose();
+      bunMesh.geometry=buildBraidAssembly({...ornament.parameters,发辫色:color});
+      bunKey=nextBunKey;
     }
     hairMotion?.configure(motion);
     const frame=braidPortraitFrame(params,restBounds,restEnds),minWidth=frame.minWidth??1.04;
@@ -297,6 +307,8 @@ export function mountBraidRenderer(container,initialParams,signal) {
         slot.add(mesh);
         model.updateMatrixWorld(true);
         model.getObjectByName('Head').attach(mesh);
+        bunMesh=new T.Mesh(new T.BufferGeometry(),material);
+        model.getObjectByName('Head').add(bunMesh);
         mesh.updateMatrix();crownPlacement.copy(mesh.matrix);
         rebuild();
       }

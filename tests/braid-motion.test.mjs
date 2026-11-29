@@ -2,10 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {buildBraidAssembly} from '../public/library/braid-assembly.js';
 import {createBraidMotion} from '../public/library/braid-motion.js';
-import {braidFamilies} from '../public/library/braid-catalog.js';
+import {braidFamilies,bunAccessory} from '../public/library/braid-catalog.js';
 
 function setup(style='single',extra={}){
-  const preset=braidFamilies([]).find(f=>f.style===style).variants[0];
+  const preset=(style==='bun'?bunAccessory:braidFamilies([]).find(f=>f.style===style)).variants[0];
   const parameters={...preset.parameters,...extra};
   const geometry=buildBraidAssembly(parameters);
   return {geometry,motion:createBraidMotion(geometry,parameters),rest:geometry.attributes.position.array.slice()};
