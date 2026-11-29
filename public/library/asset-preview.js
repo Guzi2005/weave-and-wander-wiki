@@ -1,7 +1,7 @@
 import lhasaRecipe from '../assets/models/lhasa-recipe.json' with {type:'json'};
 import {braidFamilies,braidCover,bunAccessory} from './braid-catalog.js';
 import {braidPage,mountBraid} from './braid-preview.js';
-import {materialSections} from './navigation-sections.js';
+import {materialSections,tabSections} from './navigation-sections.js';
 import {lineIcon} from './line-icons.js';
 import {mountImageView} from './image-view.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -62,18 +62,15 @@ export function createAssetPreview(data){
     return `<a class="ap-card ap-kind-${item.kind}${item.families?' ap-braid-family':''}" href="${assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}<span class="ap-format">${labels[item.kind]}</span></div><div class="ap-card-caption"><span>${escape(item.title)}</span><span aria-hidden="true">↗</span></div></a>`;
   }
 
-  function ensemble(item){
-    const children=items.filter(row=>row.kind==='models'&&row.record.parent_id===item.id&&row.record.record_type==='component');
-    return `<section class="ap-ensemble"><header><a href="${assetHref(item.id)}">${escape(item.title)} ↗</a><span>${children.length} 个部件</span></header><div class="ap-ensemble-body"><a class="ap-ensemble-whole" href="${assetHref(item.id)}">${image(item.cover,item.title)}<span>套装整体 ↗</span></a><div class="ap-ensemble-parts">${children.map(card).join('')}</div></div></section>`;
-  }
   function gallery(){
-    const gridClass = kind => ['images','motifs'].includes(kind) ? 'lr-masonry' : 'ap-card-grid';
-    const group=(title,rows,kind,limit,showAll=true)=>`<section class="ap-section"><header><h2>${title}</h2>${showAll?`<button data-asset-filter="${kind}">查看全部 →</button>`:''}</header><div class="${gridClass(kind)}">${rows.slice(0,limit).map(card).join('')}</div></section>`;
-    const models=items.filter(item=>item.kind==='models'),ensembles=models.filter(item=>item.record.record_type==='ensemble');
-    const books=items.filter(item=>item.kind==='books'),files=items.filter(item=>item.kind==='files');
-    const bookSection=books.length?`<section class="ap-section ap-book-section"><header><h2>${filter==='all'?'参考资料':'图书画册'}</h2>${filter==='all'?'<a href="#/research/books">查看全部 →</a>':''}</header>${filter==='all'?'<h3>图书画册</h3>':''}${renderBookshelf(books)}</section>`:'';
-    const fileSection=files.length?group(books.length?'其他资料文件':'资料文件',files,'files',filter==='all'?6:files.length,filter==='all'):'';
-    const body=filter==='all'?`<div class="ap-ensembles">${ensembles.map(ensemble).join('')}</div>${group('服装与配件',models.filter(item=>item.record.record_type!=='ensemble'&&item.record.collection_id==='ww_game_basics'),'models',6)}${group('参考影像',items.filter(item=>item.kind==='images'),'images',3)}${bookSection}${group('纹样',items.filter(item=>item.kind==='motifs'),'motifs',6)}${group('配方',items.filter(item=>item.kind==='recipes'),'recipes',2)}${group('节点样式',items.filter(item=>item.kind==='nodes'),'nodes',3)}`:filter==='files'?`${bookSection}${fileSection}`:`<div class="${gridClass(filter)} ap-filter-results">${items.filter(item=>item.kind===filter).map(card).join('')}</div>`;
+    if(filter==='all'){
+      const tiles=tabSections.atlas.filter(section=>section.href!=='#/assets').map(section=>
+        `<a class="ap-directory-tile" data-section="${section.key||'atlas'}" href="${section.href}">${lineIcon(section.key?section.icon:'drawings')}<span>${escape(section.label)}</span></a>`
+      );
+      return `<h1>服饰资料库</h1><nav class="ap-directory" aria-label="服饰图鉴栏目">${tiles.join('')}</nav>`;
+    }
+    const gridClass=['images','motifs'].includes(filter)?'lr-masonry':'ap-card-grid';
+    const body=`<div class="${gridClass} ap-filter-results">${items.filter(item=>item.kind===filter).map(card).join('')}</div>`;
     return `<div class="rm-eyebrow">Asset archive</div><h1>服饰资料库</h1><div class="ap-filters" role="group" aria-label="资料形式">${materialSections.map(({key,label})=>`<button data-asset-filter="${key}" aria-pressed="${key===filter}">${lineIcon(key)}<span>${label}</span></button>`).join('')}</div>${body}`;
   }
   const media=item=>item.record?.media||[];

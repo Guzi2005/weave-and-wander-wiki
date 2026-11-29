@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync,openSync,readSync,closeSync} from 'node:fs';
-import {createAssetItems,createAssetPreview,assetHref} from '../public/library/asset-preview.js';
+import {createAssetItems,createAssetPreview,assetHref,renderBookshelf} from '../public/library/asset-preview.js';
 const read=file=>JSON.parse(readFileSync(new URL('../'+file,import.meta.url),'utf8'));
 import data from './fixtures/library-data.mjs';
 const seed=read('seed/records.json');
@@ -47,9 +47,18 @@ test('书目归入参考资料的图书画册书架，不进入影像',()=>{
   assert.equal(rows.find(row=>row.id===book.id)?.kind,'books');
   assert.ok(existsSync(new URL('../public'+rows.find(row=>row.id===book.id).cover,import.meta.url)));
   const preview=createAssetPreview(archive);
-  assert.match(preview.render('assets'),/参考资料[\s\S]*图书画册[\s\S]*ap-bookshelf/);
-  assert.match(preview.render('assets'),/href="#\/asset\/WW-BIB-HQS-2021"/);
+  const shelf=renderBookshelf(rows.filter(row=>row.kind==='books'));
+  assert.match(shelf,/href="#\/asset\/WW-BIB-HQS-2021"/);
   assert.match(preview.render('asset:'+book.id),/中国经典纹样图鉴/);
+});
+
+test('服饰资料库全部页以方块链接到各次级栏目',()=>{
+  const preview=createAssetPreview(data);
+  const html=preview.render('assets');
+  assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match=>match[1]),
+    ['#/atlas',...['models','images','motifs','recipes','nodes'].map(key=>'#/assets?type='+key)]);
+  assert.doesNotMatch(html,/<h2|data-toc-title|ap-card-grid/);
+  assert.match(preview.render('assets','nodes'),/href="#\/asset\/node-braids"/);
 });
 
 test('纹样正文链接指向现有条目，保留较长名称和原文', () => {
