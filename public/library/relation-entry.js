@@ -1,6 +1,6 @@
 export const relationHref = focus => focus ? '#/relations?' + new URLSearchParams({focus}) : '#/relations';
 
-export function mountRelationEntry(host, focus) {
+export function mountRelationEntry(host, focus, {exclude = []} = {}) {
   const section = document.createElement('section');
   section.className = 'wiki-related';
   section.hidden = true;
@@ -8,10 +8,10 @@ export function mountRelationEntry(host, focus) {
   heading.textContent = '页面关联';
   section.append(heading);
   host.append(section);
-  showLinks(section, focus);
+  showLinks(section, focus, exclude);
 }
 
-async function showLinks(section, focus) {
+async function showLinks(section, focus, exclude) {
   try {
     const response = await fetch('/api/relations');
     if (!response.ok || !section.isConnected) return;
@@ -19,7 +19,7 @@ async function showLinks(section, focus) {
     const {loadRelationGraph} = await import('./relation-loader.js');
     const graph = await loadRelationGraph(relations);
     if (!section.isConnected) return;
-    const edges = graph.get(focus)?.edges || [];
+    const edges = (graph.get(focus)?.edges || []).filter(edge => !exclude.includes(edge.href));
     const ordered = [...edges.filter(edge => edge.relation), ...edges.filter(edge => !edge.relation)];
     const list = document.createElement('ul');
     for (const edge of ordered.slice(0, 6)) {

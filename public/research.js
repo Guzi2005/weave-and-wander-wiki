@@ -45,6 +45,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const id=rawId&&decodeURIComponent(rawId),entry=resources.find(r=>r.id===id);
   const category=institutionCategories.find(row=>row.slug===id);
   const page=el('article',{class:'research-page'});
+  let inlineRegionRefs=[];
   const link=(href,text,cls='')=>el('a',{href,text,class:cls});
   const nav=(links,label)=>el('nav',{class:'research-links','aria-label':label},links);
   const heading=title=>{page.append(el('h1',{text:title}));document.title=title+' · W&W Wiki';};
@@ -117,13 +118,21 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     for(const section of entry.sections||[])page.append(el('h2',{text:section.title}),el('p',{class:'research-summary',text:section.text}));
     const dates=[entry.startDate&&('开始 '+entry.startDate),entry.endDate&&('结束 '+entry.endDate)].filter(Boolean).join(' · ');
     const region=knowledge.provinceMap.get(entry.regionId);
-    const info=[['机构类型',entry.institutionType],['所在地',entry.place],['关联省级地域',region&&link('#/region/'+region.id,region.name)],['主办机构',entry.host],['展期',dates]].filter(([,v])=>v);
+    let place=entry.place;
+    if(region&&place?.includes(region.name)){
+      const index=place.indexOf(region.name);
+      inlineRegionRefs=['#/region/'+region.id,'#/atlas/region/'+region.id];
+      place=el('span',{class:'research-place'},[
+        place.slice(0,index),link(inlineRegionRefs[0],region.name),place.slice(index+region.name.length)
+      ]);
+    }
+    const website=entry.url&&el('a',{href:entry.url,target:'_blank',rel:'noopener noreferrer',text:entry.url});
+    const info=[['机构类型',entry.institutionType],['所在地',place],[entry.kind==='institutions'?'官网':'网址',website],['主办机构',entry.host],['展期',dates]].filter(([,v])=>v);
     if(info.length)page.append(el('dl',{class:'research-info'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
-    if(entry.url)page.append(el('a',{href:entry.url,target:'_blank',rel:'noopener noreferrer',text:'访问原始网站 ↗'}));
     if(entry.sources?.length)page.append(el('footer',{class:'research-sources'},[
       el('h2',{text:'资料来源'}),el('ul',{},entry.sources.map(source=>el('li',{},[el('a',{href:source.url,target:'_blank',rel:'noopener noreferrer',text:source.title})])))
     ]));
-    const related=[...(entry.ensembleIds||[]).map(i=>link(assetHref(i),ensembles.find(r=>r.id===i)?.title||i)),...(entry.nodeRefs||[]).map(h=>link(h,nodes.find(n=>n.href===h)?.label||h))];
+    const related=[...(entry.ensembleIds||[]).map(i=>link(assetHref(i),ensembles.find(r=>r.id===i)?.title||i)),...(entry.nodeRefs||[]).filter(h=>!inlineRegionRefs.includes(h)).map(h=>link(h,nodes.find(n=>n.href===h)?.label||h))];
     if(related.length)page.append(el('h2',{text:'关联服饰图鉴'}),nav(related,'关联服饰图鉴'));
   }else if(section==='institutions'){
     const parentHref=home+'/institutions';
@@ -174,7 +183,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   if(!section&&params.get('page')==='curations')requestAnimationFrame(()=>{
     if(page.isConnected)page.querySelector('.research-topic-sheet')?.scrollIntoView();
   });
-  if(section==='item'&&entry)mountRelationEntry(page,itemHref(entry.id));
+  if(section==='item'&&entry)mountRelationEntry(page,itemHref(entry.id),{exclude:inlineRegionRefs});
 
   function editor(r){
     const form=el('form',{class:'research-form'}),inputs={};

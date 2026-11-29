@@ -20,7 +20,8 @@
 .research-detail-cover{max-width:100%;max-height:55vh;object-fit:contain;display:block}
 .research-summary{max-width:70ch;white-space:pre-line}
 .research-info{display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem}
-.research-info dd{margin:0}
+.research-info dd{margin:0;overflow-wrap:anywhere}
+.research-place a{text-decoration:underline;text-underline-offset:.2em}
 .research-form{display:grid;gap:1rem;max-width:44rem}
 .research-form>label{display:grid;gap:.3rem}
 .research-form [hidden]{display:none}
