@@ -373,7 +373,13 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
   const ribbon=p.ribbon_slot==null?-1:Number(p.ribbon_slot);
   for(let gi=0;gi<guides.length;gi++){
     const guide=guides[gi],length=guide.getLength();
-    if(guide.motionRoot)motionRanges.push({start:buf.positions.length/3,root:guide.motionRoot.toArray()});
+    if(guide.motionRoot){
+      const start=guide.points.findIndex(pt=>pt.equals(guide.motionRoot));
+      const hanging=curve(guide.points.slice(Math.max(0,start)));
+      const count=clamp(Math.ceil(hanging.getLength()/(mode==='ponytail'?.15:.19)),3,12);
+      motionRanges.push({start:buf.positions.length/3,root:guide.motionRoot.toArray(),
+        pivots:hanging.getSpacedPoints(count).map(pt=>pt.toArray())});
+    }
     const samplesPerCycle=mode==='fishtail'?22:30;
     const detailBudget=Math.max(24,Math.floor(175000/(guides.length*n*8)));
     const steps=Math.max(24,Math.min(detailBudget,1000,Math.ceil(length/pitch*samplesPerCycle)));

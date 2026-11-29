@@ -21,21 +21,38 @@ export function createBraidMotion(geometry,parameters={}) {
     free.fill(2,strip.start+strip.sides,strip.start+strip.sides*strip.centers.length);
   }
   const tied=Number(parameters.bundle_tie)>0;
-  const sharedRoot=new T.Vector3();
-  for(const range of ranges)sharedRoot.add(new T.Vector3(...range.root));
-  if(ranges.length)sharedRoot.divideScalar(ranges.length);
-  const chains=ranges.map(range=>{
-    const root=tied?sharedRoot.clone():new T.Vector3(...range.root);
-    let length=.1;
-    for(let i=range.start;i<range.start+range.count;i++)if(!free[i])length=Math.max(length,root.y-rest[i*3+1]);
-    return {...range,root,length,angle:new T.Vector2(),velocity:new T.Vector2(),followers:Array.from({length:3},()=>({angle:new T.Vector2(),speed:new T.Vector2()}))};
-  });
-  const weights=new Float32Array(position.count);
-  for(const chain of chains){
-    for(let i=chain.start;i<chain.start+chain.count;i++){
-      weights[i]=T.MathUtils.smoothstep(chain.root.y-rest[i*3+1],.015,chain.length*.7);
-    }
+  const paths=ranges.map(range=>range.pivots.map(p=>new T.Vector3(...p)));
+  // A gathered bundle shares a centerline, so its bound ends stay together.
+  if(tied&&paths.length>1){
+    const curves=paths.map(path=>new T.CatmullRomCurve3(path));
+    const count=Math.max(...paths.map(path=>path.length));
+    const shared=Array.from({length:count},(_,i)=>curves.reduce((p,c)=>p.add(c.getPointAt(i/(count-1))),new T.Vector3()).divideScalar(curves.length));
+    paths.fill(shared);
   }
+  const bones=new Uint8Array(position.count),blend=new Float32Array(position.count),weights=new Float32Array(position.count);
+  const local=new T.Vector3(),offset=new T.Vector3();
+  const chains=ranges.map((range,index)=>{
+    const path=paths[index],root=path[0];
+    const joints=path.map((pivot,k)=>({pivot,posed:pivot.clone(),rotation:new T.Quaternion(),
+      edge:k+1<path.length?path[k+1].clone().sub(pivot):new T.Vector3(),angle:new T.Vector2(),speed:new T.Vector2()}));
+    let length=0;
+    for(const joint of joints)length+=joint.edge.length();
+    for(let i=range.start;i<range.start+range.count;i++){
+      if(free[i]===2)continue;
+      local.fromArray(rest,i*3);
+      weights[i]=T.MathUtils.smoothstep(root.y-local.y,.015,Math.min(.11,length*.23));
+      if(!weights[i])continue;
+      let best=Infinity;
+      for(let k=0;k<joints.length-1;k++){
+        const {pivot,edge}=joints[k];
+        offset.subVectors(local,pivot);
+        const u=T.MathUtils.clamp(offset.dot(edge)/Math.max(1e-10,edge.lengthSq()),0,1);
+        const distance=offset.addScaledVector(edge,-u).lengthSq();
+        if(distance<best){best=distance;bones[i]=k;blend[i]=u;}
+      }
+    }
+    return {...range,length,joints};
+  });
   const point=new T.Vector3(),axis=new T.Vector3(),rotation=new T.Quaternion();
   const defaults=braidMotionProfile(parameters);
   let flex,drag,lag;
@@ -54,7 +71,7 @@ export function createBraidMotion(geometry,parameters={}) {
   }
   function reset(){
     previousOmega=0;active=false;atRest=false;
-    for(const chain of chains){chain.angle.set(0,0);chain.velocity.set(0,0);for(const joint of chain.followers){joint.angle.set(0,0);joint.speed.set(0,0);}}
+    for(const chain of chains)for(const joint of chain.joints){joint.angle.set(0,0);joint.speed.set(0,0);}
     for(const strip of ribbons)for(const joint of strip.joints){joint.angle.set(0,0);joint.speed.set(0,0);}
     for(const strip of ribbons)delete strip.contactPoints;
     restore();
@@ -71,29 +88,28 @@ export function createBraidMotion(geometry,parameters={}) {
     const steps=Math.ceil(dt*120),h=dt/steps;
     let energy=0;
     for(const chain of chains){
-      const {root,length,angle,velocity}=chain;
-      const stiffness=(9.81/Math.max(.12,length*.65)+8)*(1.75-1.30*flex);
-      const damping=2*Math.sqrt(stiffness)*(.24+.84*drag);
-      const forceX=(alpha*root.z+omega*omega*root.x)/Math.max(.18,length);
-      const forceZ=(-alpha*root.x+omega*omega*root.z)/Math.max(.18,length);
-      const follow=90-68*lag,limit=.35+.63*flex;
-      for(let i=0;i<steps;i++){
-        velocity.x+=(forceX-stiffness*angle.x-damping*velocity.x)*h;
-        velocity.y+=(forceZ-stiffness*angle.y-damping*velocity.y)*h;
-        angle.addScaledVector(velocity,h);
-        const magnitude=angle.length();
-        if(magnitude>limit){angle.multiplyScalar(limit/magnitude);velocity.multiplyScalar(.5);}
-        const tipDrag=2*Math.sqrt(follow)*(.55+.52*drag);
-        let parent=angle;
-        for(const joint of chain.followers){
-          joint.speed.x+=(follow*(parent.x-joint.angle.x)-tipDrag*joint.speed.x)*h;
-          joint.speed.y+=(follow*(parent.y-joint.angle.y)-tipDrag*joint.speed.y)*h;
-          joint.angle.addScaledVector(joint.speed,h);
-          parent=joint.angle;
+      const {length,joints}=chain;
+      for(let step=0;step<steps;step++){
+        for(let k=0;k<joints.length-1;k++){
+          const j=joints[k],u=(k+.5)/(joints.length-1);
+          const lever=Math.max(.10,length*(.46+.28*u));
+          const inertia=1+1.8*lag*u*u;
+          const gravity=9.81/lever;
+          const rigidity=(1-flex)*24*(1-.68*u);
+          const coupling=16+(1-lag)*48,parent=joints[Math.max(0,k-1)].angle;
+          const dragRate=2*Math.sqrt((gravity+rigidity+(k?coupling*.4:0))*inertia)*(.28+.72*drag);
+          // In the head frame, angular acceleration acts opposite the turn.
+          // Steady rotation flares outward; gravity restores the hanging pose.
+          const x=j.pivot.x+.5*j.edge.x,z=j.pivot.z+.5*j.edge.z;
+          const drive=(.40+.60*u)/lever;
+          const ax=(-alpha*z+omega*omega*x)*drive;
+          const az=(alpha*x+omega*omega*z)*drive;
+          j.speed.x+=(ax-gravity*Math.sin(j.angle.x)-rigidity*j.angle.x+coupling*(parent.x-j.angle.x)-dragRate*j.speed.x)*h/inertia;
+          j.speed.y+=(az-gravity*Math.sin(j.angle.y)-rigidity*j.angle.y+coupling*(parent.y-j.angle.y)-dragRate*j.speed.y)*h/inertia;
+          j.angle.addScaledVector(j.speed,h).clampLength(0,.48+.44*flex);
         }
       }
-      energy+=angle.lengthSq()+velocity.lengthSq();
-      for(const joint of chain.followers)energy+=joint.angle.lengthSq()+joint.speed.lengthSq();
+      for(const j of joints)energy+=j.angle.lengthSq()+j.speed.lengthSq();
     }
     for(const strip of ribbons){
       const anchor=strip.centers[0];
@@ -103,8 +119,8 @@ export function createBraidMotion(geometry,parameters={}) {
         for(let k=0;k<strip.joints.length;k++){
           const joint=strip.joints[k],parent=strip.joints[k-1]?.angle;
           const pull=k===0?1:.22;
-          const fx=pull*(alpha*anchor.z+omega*omega*anchor.x);
-          const fz=pull*(-alpha*anchor.x+omega*omega*anchor.z);
+          const fx=pull*(-alpha*anchor.z+omega*omega*anchor.x);
+          const fz=pull*(alpha*anchor.x+omega*omega*anchor.z);
           const friction=2*Math.sqrt(spring)*(.55+.4*drag);
           joint.speed.x+=(fx+spring*((parent?.x||0)*.85-joint.angle.x)-friction*joint.speed.x)*h;
           joint.speed.y+=(fz+spring*((parent?.y||0)*.85-joint.angle.y)-friction*joint.speed.y)*h;
@@ -116,23 +132,30 @@ export function createBraidMotion(geometry,parameters={}) {
     active=energy>1e-8||Math.abs(omega)>.0001;
     if(!active&&!hasContact){reset();return true;}
     for(const chain of chains){
+      const {joints}=chain;
+      joints[0].posed.copy(joints[0].pivot);
+      for(let k=0;k<joints.length-1;k++){
+        const j=joints[k],bend=j.angle.length();
+        axis.set(-j.angle.y,0,j.angle.x);
+        if(bend)axis.multiplyScalar(1/bend);
+        j.rotation.setFromAxisAngle(axis,bend);
+        joints[k+1].posed.copy(j.edge).applyQuaternion(j.rotation).add(j.posed);
+      }
+      joints.at(-1).rotation.copy(joints.at(-2).rotation);
       for(let i=chain.start;i<chain.start+chain.count;i++){
         const w=weights[i];
-        if(!w||free[i]===2)continue;
-        const depth=T.MathUtils.clamp((chain.root.y-rest[i*3+1])/chain.length,0,1);
-        const joint=depth*lag*chain.followers.length,k=Math.floor(joint);
-        const a=k===0?chain.angle:chain.followers[k-1].angle;
-        const b=chain.followers[Math.min(k,chain.followers.length-1)].angle;
-        const swingX=w*T.MathUtils.lerp(a.x,b.x,joint-k);
-        const swingZ=w*T.MathUtils.lerp(a.y,b.y,joint-k);
-        axis.set(-swingZ,0,swingX);
-        const bend=axis.length();
-        if(bend)axis.multiplyScalar(1/bend);
-        rotation.setFromAxisAngle(axis,bend);
-        point.fromArray(rest,i*3).sub(chain.root).applyQuaternion(rotation).add(chain.root);
-        position.setXYZ(i,point.x,point.y,point.z);
-        point.fromArray(restNormals,i*3).applyQuaternion(rotation);
-        normal.setXYZ(i,point.x,point.y,point.z);
+        if(!w)continue;
+        const a=joints[bones[i]],b=joints[bones[i]+1],u=blend[i];
+        rotation.slerpQuaternions(a.rotation,b.rotation,u);
+        local.fromArray(rest,i*3);
+        offset.lerpVectors(a.pivot,b.pivot,u);
+        point.copy(local).sub(offset).applyQuaternion(rotation).add(offset.lerpVectors(a.posed,b.posed,u));
+        local.lerp(point,w);
+        position.setXYZ(i,local.x,local.y,local.z);
+        local.fromArray(restNormals,i*3);
+        point.copy(local).applyQuaternion(rotation);
+        local.lerp(point,w).normalize();
+        normal.setXYZ(i,local.x,local.y,local.z);
       }
     }
     let displacement=0;

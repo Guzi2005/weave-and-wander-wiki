@@ -102,3 +102,28 @@ test('双辫长飘带各自运动，转身与回摆期间保持设定弧长',()=
   assert.deepEqual(coords.array,rest);
   geometry.dispose();
 });
+
+test('短辫与长辫按下垂弧长分段，粗辫、细辫和马尾起转时均逆转向滞后',()=>{
+  for(const extra of [{'辫半宽 / m':.14},{'辫半宽 / m':.025},{weave_mode:'ponytail'}]){
+    const short=setup('single',{...extra,length:.24});
+    const {motion,geometry,rest}=setup('single',{...extra,length:1.5});
+    const range=geometry.userData.hairMotionRanges[0];
+    assert.ok(range.pivots.length>short.geometry.userData.hairMotionRanges[0].pivots.length);
+    const lengths=range.pivots.slice(1).map((p,i)=>Math.hypot(...p.map((v,k)=>v-range.pivots[i][k])));
+    assert.ok(Math.min(...lengths)>.85*Math.max(...lengths));
+    for(let i=0;i<4;i++)motion.advance(1/60,.03);
+    const pos=geometry.attributes.position.array;
+    const tip=range.pivots.at(-1);
+    let tangential=0;
+    for(let i=range.start;i<range.start+range.count;i++){
+      const n=i*3;
+      if(rest[n+1]>tip[1]+.08)continue;
+      tangential+=(pos[n]-rest[n])*tip[2]-(pos[n+2]-rest[n+2])*tip[0];
+    }
+    assert.ok(tangential<0,'带尖应落后于模特转向');
+    for(let i=0;i<20;i++)motion.advance(1/60,-.03);
+    for(let i=0;i<600;i++)motion.advance(1/60,0);
+    assert.equal(deviation(geometry,rest),0);
+    short.geometry.dispose();geometry.dispose();
+  }
+});
