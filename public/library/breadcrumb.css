@@ -17,3 +17,11 @@
 #view .research-page:has(>.rm-history-row){margin-block-start:.35rem}
 #view #region-module>.rm-shell,#view>.rm-shell{margin-top:.35rem}
 #view .rm-article:has(>.rm-history-row){padding-top:0}
+
+@media (orientation:portrait){
+  .site-header .header-row{flex-wrap:wrap}
+  .header-row>.rm-page-history{margin:0 0 0 auto}
+  .header-row>.rm-page-history button{width:32px;height:32px}
+  .site-header .header-row>.site-nav{flex-basis:100%}
+  #view .rm-history-row:has(>[hidden]:only-child){display:none}
+}

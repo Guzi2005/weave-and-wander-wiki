@@ -34,10 +34,14 @@ export function mountPageHistory(container){
   const back = bar.querySelector('[data-history-back]');
   const forward = bar.querySelector('[data-history-forward]');
 
+  const portrait = matchMedia('(orientation: portrait)');
+  const headerNav = document.querySelector('.header-row > .site-nav');
   function place() {
+    const inHeader = portrait.matches && headerNav;
+    if (inHeader && bar.nextElementSibling !== headerNav) headerNav.before(bar);
     const breadcrumb = container.querySelector('.rm-breadcrumb, .ich-crumbs[aria-label="当前位置"]');
     if (!breadcrumb) {
-      if (bar.nextElementSibling !== container) container.before(bar);
+      if (!inHeader && bar.nextElementSibling !== container) container.before(bar);
       return;
     }
     decorateBreadcrumb(breadcrumb);
@@ -49,9 +53,10 @@ export function mountPageHistory(container){
       breadcrumb.before(row);
       row.append(breadcrumb);
     }
-    if (bar.parentElement !== row) row.append(bar);
+    if (!inHeader && bar.parentElement !== row) row.append(bar);
   }
 
+  portrait.addEventListener('change', place);
   place();
   new MutationObserver(place).observe(container, {childList: true, subtree: true});
   const paint=()=>{back.disabled=index<=0;forward.disabled=index>=max;};
