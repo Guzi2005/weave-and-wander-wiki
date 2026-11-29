@@ -193,7 +193,8 @@ export function mountViewer(container, options={}) {
     homeCamera=homeTarget.clone().add(new T.Vector3(0,.15,Math.max(3,height)));
   }
   let homeTarget=new T.Vector3(0,1.4,0),homeCamera=new T.Vector3(0,1.7,6);
-  function setAngle(degrees){pivot.rotation.y=degrees*Math.PI/180;callbackYaw=pivot.rotation.y;container.dataset.angle=pivot.rotation.y.toFixed(4);beadPhysics?.reset();}
+  let secondaryReset=true;
+  function setAngle(degrees){pivot.rotation.y=degrees*Math.PI/180;callbackYaw=pivot.rotation.y;container.dataset.angle=pivot.rotation.y.toFixed(4);beadPhysics?.reset();secondaryReset=true;}
   function resetView(){setAngle(0);resetCloth();elapsed=0;camera.zoom=1;camera.updateProjectionMatrix();camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();}
   async function load(url){
     const serial=++request;state.modelReady=false;container.dataset.modelReady='false';container.dataset.animationTime='0.000';sync();
@@ -276,7 +277,10 @@ export function mountViewer(container, options={}) {
     if(options.onFrame && state.modelReady){
       const turn=pivot.rotation.y-callbackYaw;
       callbackYaw=pivot.rotation.y;
-      if(options.onFrame(delta,callbackYaw,Math.atan2(Math.sin(turn),Math.cos(turn))))needsRender=true;
+      if(options.onFrame(delta,callbackYaw,Math.atan2(Math.sin(turn),Math.cos(turn)),{
+        paused:state.paused&&!options.staticPose,reset:secondaryReset||Boolean(portraitTransition)
+      }))needsRender=true;
+      secondaryReset=false;
     }
     beadPhysics?.update(delta);
     if(currentAction&&c('motion-progress'))c('motion-progress').value=String(currentAction.time/currentAction.getClip().duration);

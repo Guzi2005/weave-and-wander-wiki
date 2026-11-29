@@ -82,7 +82,9 @@ function designGuides(p){
         pt.z+=.055*u*u;
         pt.y+=lift-length*u;points.push(pt);
       }
-      return curve(points);
+      const guide=curve(points);
+      guide.motionRoot=root.clone();
+      return guide;
     });
   }
   if(p.style==='bun'){
@@ -166,7 +168,9 @@ function designGuides(p){
         else pt.sub(oldBase).applyMatrix4(turn).add(points[baseIndex]);
       });
     }
-    return curve(points);
+    const guide=curve(points);
+    guide.motionRoot=base.clone();
+    return guide;
   });
 }
 
@@ -242,7 +246,7 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
   }
   const mode=p.weave_mode||'classic',n=workingStrands(mode,p.strand_count??p['编织股数']);
   const rows=mode==='twist'||mode==='ponytail'?[]:weaveRows(mode,n);
-  const buf=makeBuffer(),ends=[];
+  const buf=makeBuffer(),ends=[],motionRanges=[];
   let accessoryTransform=null;
   const tintHair=new T.Color(p.发辫色||p.发色||'#29252b'),tintRibbon=new T.Color(p.ribbon_color||'#aa4149');
   const depth=scalar(p['径向厚度 / m'],.06,.003,.19);
@@ -259,6 +263,7 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
   const ribbon=p.ribbon_slot==null?-1:Number(p.ribbon_slot);
   for(let gi=0;gi<guides.length;gi++){
     const guide=guides[gi],length=guide.getLength();
+    if(guide.motionRoot)motionRanges.push({start:buf.positions.length/3,root:guide.motionRoot.toArray()});
     const samplesPerCycle=mode==='fishtail'?22:30;
     const detailBudget=Math.max(24,Math.floor(175000/(guides.length*n*8)));
     const steps=Math.max(24,Math.min(detailBudget,1000,Math.ceil(length/pitch*samplesPerCycle)));
@@ -363,10 +368,14 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
     surface(buf,ring,8,tintRibbon);
     accessoryTransform=new T.Matrix4().makeTranslation(anchor.x,anchor.y,anchor.z);
   }
+  for(let i=0;i<motionRanges.length;i++){
+    motionRanges[i].count=(motionRanges[i+1]?.start??buf.positions.length/3)-motionRanges[i].start;
+  }
   const result=geometry(buf);
   result.userData.attachment=supplied?'guide':crown?'HeadwearSlot':'Head';
   result.userData.endTransforms=ends;
   result.userData.accessoryTransform=accessoryTransform;
+  result.userData.hairMotionRanges=motionRanges;
   return result;
 }
 

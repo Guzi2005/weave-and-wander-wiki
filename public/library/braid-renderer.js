@@ -4,6 +4,7 @@ import {coordinatesFromHeadLocal,placementMatrix} from './braid-placement.js';
 import {createAvatarAppearance} from './avatar-appearance.js';
 import {createAvatarOutfit} from './avatar-outfit.js';
 import {mountViewer} from '../viewer.js';
+import {createBraidMotion} from './braid-motion.js';
 
 const up = new T.Vector3(0,1,0);
 const paperLight = new T.Vector3(-.55,.8,.65);
@@ -180,7 +181,7 @@ export function braidPortraitFrame(p,bounds=null,ends=[]){
 }
 
 export function mountBraidRenderer(container,initialParams,signal) {
-  let params=initialParams, mesh, viewer, paths, shapeKey, pending=0;
+  let params=initialParams, mesh, viewer, paths, shapeKey, pending=0,hairMotion;
   const hairMaterials=new Set();
   const crownPlacement=new T.Matrix4();
   let previousStyle,previousFrameKey,restBounds,restEnds=[],appearanceAdapter,outfitAdapter,appearanceKey,savedBraidPose;
@@ -205,6 +206,7 @@ export function mountBraidRenderer(container,initialParams,signal) {
       const path=crown?centerPath(paths[loops===1?0:1],loops):null;
       const next=legacy?plait(path,params):buildBraidAssembly(params,path);
       mesh.geometry.dispose();mesh.geometry=next;
+      hairMotion=createBraidMotion(next,params);
       if(crown)mesh.matrix.copy(placementMatrix(params)).multiply(crownPlacement);
       else mesh.matrix.identity();
       mesh.matrix.decompose(mesh.position,mesh.quaternion,mesh.scale);
@@ -254,10 +256,11 @@ export function mountBraidRenderer(container,initialParams,signal) {
           container.dispatchEvent(new CustomEvent('braid-attachment-pick',{bubbles:true,detail:coords}));
         }
       },
-      onFrame(dt,yaw,spin){
+      onFrame(dt,yaw,spin,motion){
+        const hairMoved=hairMotion?.advance(dt,spin,motion);
         const jewelryMoved=appearanceAdapter?.advance(dt,yaw,spin);
         const outfitMoved=outfitAdapter?.advance?.(dt,yaw,spin);
-        return jewelryMoved || outfitMoved;
+        return hairMoved || jewelryMoved || outfitMoved;
       },
       onError:error=>{container.textContent='模型加载失败：'+error.message;},
       prepareModel(model){

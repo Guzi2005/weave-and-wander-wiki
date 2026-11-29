@@ -1,0 +1,63 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {buildBraidAssembly} from '../public/library/braid-assembly.js';
+import {createBraidMotion} from '../public/library/braid-motion.js';
+import {braidFamilies} from '../public/library/braid-catalog.js';
+
+function setup(style='single',extra={}){
+  const preset=braidFamilies([]).find(f=>f.style===style).variants[0];
+  const parameters={...preset.parameters,...extra};
+  const geometry=buildBraidAssembly(parameters);
+  return {geometry,motion:createBraidMotion(geometry,parameters),rest:geometry.attributes.position.array.slice()};
+}
+function deviation(geometry,rest){
+  return geometry.attributes.position.array.reduce((max,x,i)=>Math.max(max,Math.abs(x-rest[i])),0);
+}
+
+test('下垂发辫因旋转产生滞后，发根与贴头顶点固定，停止后收敛',()=>{
+  for(const style of ['single','double','scalp','array']){
+    const {geometry,motion,rest}=setup(style);
+    for(let i=0;i<30;i++)motion.advance(1/60,.035);
+    assert.ok(deviation(geometry,rest)>.003,style);
+    for(const range of geometry.userData.hairMotionRanges){
+      for(let i=range.start;i<range.start+range.count;i++){
+        if(rest[i*3+1]<range.root[1]-.015)continue;
+        assert.deepEqual(Array.from(geometry.attributes.position.array.slice(i*3,i*3+3)),Array.from(rest.slice(i*3,i*3+3)));
+      }
+    }
+    for(let i=0;i<600;i++)motion.advance(1/60,0);
+    assert.equal(deviation(geometry,rest),0,style);
+    geometry.dispose();
+  }
+});
+
+test('马尾可甩动，暂停冻结，复位恢复，长时间间隔不积累爆炸',()=>{
+  const {geometry,motion,rest}=setup('single',{weave_mode:'ponytail'});
+  for(let i=0;i<20;i++)motion.advance(1/60,.06);
+  assert.ok(deviation(geometry,rest)>.005);
+  const paused=geometry.attributes.position.array.slice();
+  motion.advance(1/60,.1,{paused:true});
+  assert.deepEqual(geometry.attributes.position.array,paused);
+  motion.advance(1/60,0,{reset:true});
+  assert.equal(deviation(geometry,rest),0);
+  for(let i=0;i<120;i++)motion.advance(1/60,i%2?.5:-.5);
+  assert.ok(geometry.attributes.position.array.every(Number.isFinite));
+  assert.ok(deviation(geometry,rest)<1.2);
+  motion.advance(2,0);
+  assert.equal(deviation(geometry,rest),0);
+  geometry.dispose();
+});
+
+test('不同帧率下发辫旋转响应接近，盘髻保持固定',()=>{
+  const run=fps=>{
+    const {geometry,motion,rest}=setup();
+    for(let i=0;i<fps;i++)motion.advance(1/fps,2/fps);
+    const value=deviation(geometry,rest);
+    geometry.dispose();return value;
+  };
+  assert.ok(Math.abs(run(30)-run(120))<.02);
+  const {geometry,motion,rest}=setup('bun');
+  motion.advance(1/60,.3);
+  assert.equal(deviation(geometry,rest),0);
+  geometry.dispose();
+});
