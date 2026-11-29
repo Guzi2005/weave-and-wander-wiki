@@ -12,7 +12,7 @@ try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'u
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261130-research';
+const PUBLIC_VERSION = 'wiki-20261130-heritage';
 const chunkedAssets = {};
 
 try {
@@ -31,7 +31,7 @@ html = html.replace('/styles.css', `/styles.css?v=${PUBLIC_VERSION}`)
   .replace('/experience/experience.css', `/experience/experience.css?v=${PUBLIC_VERSION}`)
   .replace('/app.js', `/app.js?v=${PUBLIC_VERSION}`);
 await writeFile(path.join(output, 'index.html'), html);
-for (const folder of ['experience', 'library', 'vendor', 'assets/guide', 'assets/research', 'assets/ich-photos', 'assets/bench', 'assets/node-styles', 'assets/motifs', 'assets/patterns']) {
+for (const folder of ['experience', 'library', 'vendor', 'assets/guide', 'assets/research', 'assets/sdg', 'assets/ich-photos', 'assets/bench', 'assets/node-styles', 'assets/motifs', 'assets/patterns']) {
   const from = path.join(source, folder);
   const to = path.join(output, folder);
   await mkdir(to, { recursive: true });

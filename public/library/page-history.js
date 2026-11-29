@@ -6,7 +6,14 @@ const crumbIcons = {
   '影像':'images','地域索引':'map','民族索引':'globe','参与共创':'nodes','资料库管理':'files','UV 图纸':'drawings'
 };
 function decorateBreadcrumb(nav){
+  nav.setAttribute('aria-label','当前位置');
   for(const field of nav.children){
+    if(field.classList.contains('wiki-crumb-separator')||/^[›/]+$/.test(field.textContent.trim())){
+      field.setAttribute('aria-hidden','true');
+      field.classList.add('wiki-crumb-separator');
+      if(!field.querySelector('.wiki-crumb-chevron'))field.innerHTML='<svg class="wiki-crumb-chevron" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m2 2 6 6-6 6"/></svg>';
+      continue;
+    }
     if(field.hasAttribute('aria-hidden') || field.firstElementChild?.matches('.ui-line-icon'))continue;
     const icon=crumbIcons[field.textContent.trim()] || (field.hash?.startsWith('#/asset/')?'models':'drawings');
     field.insertAdjacentHTML('afterbegin',lineIcon(icon));
@@ -25,7 +32,7 @@ export function mountPageHistory(container){
   const forward = bar.querySelector('[data-history-forward]');
 
   function place() {
-    const breadcrumb = container.querySelector('.rm-breadcrumb, .ich-crumbs');
+    const breadcrumb = container.querySelector('.rm-breadcrumb, .ich-crumbs[aria-label="当前位置"]');
     if (!breadcrumb) {
       if (bar.nextElementSibling !== container) container.before(bar);
       return;

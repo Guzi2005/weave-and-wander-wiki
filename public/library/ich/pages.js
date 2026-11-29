@@ -1,7 +1,10 @@
+import {breadcrumb} from '../breadcrumb.js';
 import {yanchuan} from './yanchuan.js';
 import {mountPhotoGallery} from './photo-gallery.js';
 import {loadHeritageCatalog} from './catalog-loader.js';
 import {relationHref} from '../relation-entry.js';
+import {SDGS,SDG_INDEX,SDG_SOURCE,sdgNumber,sdgEntries,sdgTile} from './sdg.js';
+import {CHINA_INDEX,renderChinaHeritage} from './china-pages.js';
 
 const root = '#/research/techniques';
 const unescoHref = root + '/catalog/unesco';
@@ -50,6 +53,9 @@ function pageNumber(value, total) {
 
 export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,isStale,token}) {
   setNavCurrent('research');
+  if(pathPart.startsWith('/research/techniques/china/')||pathPart==='/research/techniques/catalog/china'){
+    return renderChinaHeritage({view,el,params,pathPart,isStale,token});
+  }
   const catalog = await loadHeritageCatalog();
   if (isStale(token)) return;
   const {entries,countries,concepts} = catalog;
@@ -73,18 +79,22 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     return anchor;
   };
   const heading = (text,officialTitle,officialZh=false) => {
+    page.prepend(breadcrumb(el,...pathParts,text));
     const h=el('h1',{class:'page-title',text});
     if(officialTitle && text!==officialTitle && !officialZh)h.append(star());
     page.append(h);
     if(officialTitle && text!==officialTitle)page.append(el('p',{class:'ich-original',lang:'en',text:officialTitle}));
     document.title=text+' · W&W Wiki';
   };
-  const crumbs = el('nav',{class:'ich-crumbs','aria-label':'当前位置'},[link('#/research','研究资料'),el('span',{'aria-hidden':'true',text:'›'}),kind ? link(root,'技艺与目录') : el('span',{'aria-current':'page',text:'技艺与目录'})]);
-  page.append(crumbs);
+  const isCatalog=kind==='catalog'&&id==='unesco'||!kind&&['q','country','concept','year','page','list'].some(key=>params.has(key));
+  const pathParts=[['研究资料','#/research']];
+  if(kind||isCatalog)pathParts.push(['技艺与目录',root]);
+  if(kind==='sdg'||kind==='concept'&&sdgNumber(conceptById.get(id)))pathParts.push(['可持续发展目标',SDG_INDEX]);
+  else if(kind&&kind!=='catalog')pathParts.push([unescoTitle,unescoHref]);
   const entityLinks = (ids,byId,type) => ids.map(key=>byId.get(key)).filter(Boolean).map(row=>bilingualLink(itemHref(type,row.id),row.labelZh,row.label,row.labelZhOfficial));
   const field = (dl,name,value) => {
     if (!value || Array.isArray(value) && !value.length) return;
-    dl.append(el('dt',{text:name}),el('dd',{},Array.isArray(value)?value:[value]));
+    dl.append(typeof name==='string'?el('dt',{text:name}):el('dt',{},[name]),el('dd',{},Array.isArray(value)?value:[value]));
   };
   const sourceNote = () => {
     const note = el('p',{class:'ich-source-note'});
@@ -129,8 +139,9 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     page.append(el('h2',{text:'技艺'}),el('div',{class:'ich-directory-cards'},[
       card(yanchuan.href,yanchuan.title,'陕西延川的布堆画作品与工坊资料。')
     ]),el('h2',{text:'目录'}),el('div',{class:'ich-directory-cards'},[
-      card('https://www.ihchina.cn/#page9','中国非物质文化遗产网','国家级非物质文化遗产代表性项目名录与各地非遗网。'),
-      card(unescoHref,unescoTitle,`收录 ${entries.length} 项服饰相关项目，可按国家、年份和主题查阅。`)
+      card(CHINA_INDEX,'中国非物质文化遗产网','国家级名录中的服饰与纺织染绣相关子项，按地域、年份和类别查阅。'),
+      card(unescoHref,unescoTitle,`收录 ${entries.length} 项服饰相关项目，可按国家、年份和主题查阅。`),
+      card(SDG_INDEX,'可持续发展目标','从联合国17个目标图标出发，查看服饰相关非遗项目的目标关联。')
     ]));
   }
   function unesco(){
@@ -218,10 +229,11 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
         if(!groups.has(key))continue;
         const tags=groups.get(key).map(term=>{
           const role=conceptRole[entry.conceptRoles?.[term.id]];
+          if(key==='sdg')return sdgTile(el,sdgNumber(term),{role});
           const a=bilingualLink(itemHref('concept',term.id),term.labelZh,term.label,term.labelZhOfficial);
           return el('span',{},[a,role ? el('small',{text:role}) : null]);
         });
-        field(terms,conceptGroups[key] || '其他概念',list(tags,'ich-tags'));
+        field(terms,key==='sdg'?link(SDG_INDEX,conceptGroups.sdg):conceptGroups[key] || '其他概念',list(tags,key==='sdg'?'ich-sdg-links':'ich-tags'));
       }
       page.append(terms);
     }
@@ -268,6 +280,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     ]));
   }
   function entity(row,type) {
+    if(type==='concept'&&sdgNumber(row)){sdgGoal(sdgNumber(row));return;}
     const typeName=type==='country'?'国家':conceptGroups[row.type] || '关联概念';
     heading(labelOf(row),row.label,row.labelZhOfficial);
     const records=entries.filter(entry=>(type==='country'?entry.countryIds:entry.conceptIds).includes(row.id));
@@ -280,13 +293,39 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     page.append(el('h2',{text:'关联非遗项目'}));
     paginate(chronological(records),itemHref(type,row.id));
   }
+  function sdgSource(){
+    return el('footer',{class:'sdg-source-note'},[
+      ext(SDG_SOURCE,'图标来源：联合国可持续发展目标官方素材'),
+      el('p',{},[ext('https://www.un.org/sustainabledevelopment/','联合国可持续发展目标')]),
+      el('p',{text:'本页内容未经联合国批准，不代表联合国、其官员或会员国的观点。'})
+    ]);
+  }
+  function sdgIndex(){
+    heading('可持续发展目标');
+    page.append(el('p',{class:'ich-intro',text:'从17个目标查看本站收录的服饰相关非遗项目。关联依据来自 UNESCO 项目档案。'}));
+    page.append(el('nav',{class:'sdg-index-grid','aria-label':'17个可持续发展目标'},SDGS.map(goal=>
+      sdgTile(el,goal.number,{count:sdgEntries(entries,concepts,goal.number).length})
+    )),sdgSource());
+  }
+  function sdgGoal(number){
+    const goal=SDGS[number-1];
+    heading('目标'+number+'：'+goal.name);
+    const h1=page.querySelector('h1');
+    page.append(el('header',{class:'sdg-goal-heading'},[el('img',{src:goal.icon,alt:'目标'+number+'：'+goal.name,width:1500,height:1500}),h1]));
+    page.append(el('p',{class:'ich-intro',text:'以下为本站服饰相关非遗名录中，与该目标有关联的项目。'}));
+    paginate(chronological(sdgEntries(entries,concepts,number)),itemHref('sdg',number));
+    page.append(sdgSource());
+  }
   const selected = kind==='element' ? entries.find(row=>row.id===id) : kind==='country' ? countryById.get(id) : kind==='concept' ? conceptById.get(id) : null;
-  if (kind==='catalog' && id==='unesco' || !kind && ['q','country','concept','year','page','list'].some(key=>params.has(key))) unesco();
+  if(kind==='catalog'&&id==='sdgs')sdgIndex();
+  else if(kind==='sdg'&&/^\d+$/.test(id)&&SDGS[Number(id)-1])sdgGoal(Number(id));
+  else if (isCatalog) unesco();
   else if (!kind) directory();
   else if(selected && kind==='element')element(selected);
   else if(selected)entity(selected,kind);
   else {heading('未找到非遗词条');page.append(link(root,'浏览技艺与目录'));}
   if(selected)page.append(link(relationHref(itemHref(kind,selected.id)),'展开该词条的关系图 →'));
   view.replaceChildren(page);
+  window.scrollTo({top:0,behavior:'instant'});
   if(gallery)void mountPhotoGallery(gallery,selected,el);
 }
