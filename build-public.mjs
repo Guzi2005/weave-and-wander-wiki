@@ -12,7 +12,7 @@ try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'u
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261130-thesaurus';
+const PUBLIC_VERSION = 'wiki-20261130-thesaurus-r2';
 const chunkedAssets = {};
 
 try {
@@ -20,6 +20,7 @@ try {
 } catch {}
 await mkdir(path.join(output, 'assets', 'models'), { recursive: true });
 await copyFile(path.join(source, 'tag-presets.js'), path.join(output, 'tag-presets.js'));
+await copyFile(path.join(source, 'assets/models/lhasa-recipe.json'), path.join(output, 'assets/models/lhasa-recipe.json'));
 for (const name of ['app.js', 'atlas.js', 'atlas.css', 'research.js', 'research.css', 'archive-layout.js', 'bead-physics.js', 'index.html', 'motif-preview.js', 'motif-recipe.js', 'motifs.js', 'node-styles.js', 'player-pages.js', 'questions.js', 'styles.css', 'viewer.js']) {
   await copyFile(path.join(source, name), path.join(output, name));
 }
