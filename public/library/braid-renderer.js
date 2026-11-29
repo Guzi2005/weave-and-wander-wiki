@@ -199,7 +199,7 @@ export function mountBraidRenderer(container,initialParams,signal) {
     pending=0;
     if(!mesh)return;
     const loops=Math.round(param(params,'圈数'));
-    const {发辫色:braidColor,发色:hairColor,appearance={},node_section,motion,bun_accessory,...shape}=params;
+    const {发辫色:braidColor,发色:hairColor,appearance={},node_section,motion,bun_accessory,ornament_yaw,ornament_height,ornament_scale,ornament_depth,...shape}=params;
     const nextAppearanceKey=JSON.stringify(appearance);
     if(nextAppearanceKey!==appearanceKey){
       appearanceAdapter?.update(appearance);
@@ -235,10 +235,10 @@ export function mountBraidRenderer(container,initialParams,signal) {
     }
     const ornament=bunAccessory.variants.find(v=>v.id===bun_accessory);
     bunMesh.visible=Boolean(ornament);
-    const nextBunKey=ornament&&ornament.id+color;
+    const nextBunKey=ornament&&JSON.stringify([ornament.id,color,ornament_yaw,ornament_height,ornament_scale,ornament_depth]);
     if(ornament&&nextBunKey!==bunKey){
       bunMesh.geometry.dispose();
-      bunMesh.geometry=buildBraidAssembly({...ornament.parameters,发辫色:color});
+      bunMesh.geometry=buildBraidAssembly({...ornament.parameters,发辫色:color,attachment_azimuth:Number(ornament_yaw),attachment_elevation:Number(ornament_height),bun_scale:Number(ornament_scale),bun_depth:Number(ornament_depth)});
       bunKey=nextBunKey;
     }
     hairMotion?.configure(motion);

@@ -25,7 +25,13 @@ export function renderBookshelf(books){
 }
 export async function loadAssetData(){const response=await fetch('/api/library/bootstrap');if(!response.ok)throw new Error('资产资料加载失败');return (await response.json()).data;}
 export function createAssetItems(data){
-  const items=[];
+  const items=['bola','shirt','skirt','sash'].map((part,index)=>{
+    const id='lhasa-'+part,model='lhasa_'+part,cover='/assets/models/'+model+'.webp';
+    const title=['拉萨服（博拉）','藏式衬衣与外翻领','博拉无袖长裙','博拉腰带'][index];
+    return {id,title,cover,kind:'models',asset:{model,cover,modelAvailable:true},
+      record:{id,title,category:'服饰',record_type:index?'component':'ensemble',parent_id:index?'lhasa-bola':null,
+        collection_id:'lhasa_bola',media:[]}};
+  });
   for(const record of data.records){
     const asset=data.assets[record.id];
     if(record.category==='书目')items.push({id:record.id,kind:'books',title:record.title,cover:record.media?.[0]?.path||null,record});

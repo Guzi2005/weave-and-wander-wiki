@@ -4,7 +4,7 @@ import {braidMotionProfile} from './braid-motion-profile.js';
 import {placementControls,mountPlacement} from './braid-position-ui.js';
 import {modelToolbar,mountModelToolbar} from './model-toolbar.js';
 const fallback={
-  bun_depth:.16,tie_position:.82,tie_width:.022,tie_wraps:1,tie_span:.10,tie_length:.15,tie_spread:28,
+  ornament_yaw:180,ornament_height:0,ornament_scale:1,ornament_depth:.16,bun_depth:.16,tie_position:.82,tie_width:.022,tie_wraps:1,tie_span:.10,tie_length:.15,tie_spread:28,
   braid_count:4,length:.55,taper:.5,puffiness:1,feed_mask:.5,ribbon_tail:0,bundle_tie:0,
   '圈数':2,
   '编织股数':3,
@@ -17,6 +17,10 @@ const fallback={
 };
 const settings=[
   {key:'braid_count',label:'辫子数量',styles:['array','scalp'],min:2,max:80,step:1},
+  {key:'ornament_yaw',label:'绕头位置 / °',min:90,max:270,step:1},
+  {key:'ornament_height',label:'后脑仰角 / °',min:-35,max:65,step:1},
+  {key:'ornament_scale',label:'髻身大小 / 倍',min:.55,max:1.65,step:.01},
+  {key:'ornament_depth',label:'髻心隆起 / x',min:.06,max:.24,step:.003},
   {key:'bun_depth',label:'髻心隆起 / x',styles:['bun'],min:.06,max:.24,step:.003},
   {key:'length',label:'下垂段长度 / x',styles:['single','double','array','scalp'],min:.12,max:1.7,step:.01},
   {key:'taper',label:'辫尾粗细（负值增粗）',min:-1,max:1,step:.01,ticks:['−1 散开','0','1 收细']},
@@ -128,6 +132,7 @@ export function braidPage(variants,initial){
   const style=variant.style||'crown',title=styleTitle(style,variant.parameters.weave_mode);
   const options=variants.map((v,i)=>`<button type="button" data-variant="${i}" aria-label="${safe(v.label)}" title="${safe(v.label)}" aria-pressed="${i===index}"><img alt="" src="/assets/node-styles/previews/${encodeURIComponent(v.id)}.webp"></button>`).join('');
   const groupOf=key=>{
+    if(key.startsWith('ornament_'))return 'bun';
     if(key.startsWith('tie_'))return 'tie';
     if(['编织股数','交叉节距 / m','单股粗细倍率','交叉相位 / °','feed_mask'].includes(key))return 'weave';
     if(['ribbon_tail','bundle_tie'].includes(key))return 'ribbon';
@@ -149,7 +154,7 @@ export function braidPage(variants,initial){
       <fieldset id="braid-section-shape" hidden><legend>辫型与尺寸</legend><small>1x = 一个头高</small>${placementControls()}${rows('shape')}</fieldset>
       <fieldset id="braid-section-weave" hidden><legend>编织结构</legend><label>编法 <select data-weave>${Object.entries(weaveNames).filter(([key])=>key!=='ponytail'||['single','double'].includes(style)).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label>${rows('weave')}</fieldset>
       <fieldset id="braid-section-ribbon" hidden><legend>发股材质</legend><div data-materials></div>${rows('ribbon')}</fieldset>
-      <fieldset id="braid-section-bun" hidden><legend>附加发髻</legend><label>后脑发髻 <select data-bun><option value="">无</option>${bunAccessory.variants.map(v=>`<option value="${v.id}">${v.label}</option>`).join('')}</select></label></fieldset>
+      <fieldset id="braid-section-bun" hidden><legend>附加发髻</legend><label>后脑发髻 <select data-bun><option value="">无</option>${bunAccessory.variants.map(v=>`<option value="${v.id}">${v.label}</option>`).join('')}</select></label>${rows('bun')}</fieldset>
       <fieldset id="braid-section-motion" hidden><legend>发辫物理</legend><label><input type="checkbox" data-motion-auto checked> 随辫型与粗细调整</label>
       ${motionSettings.map(([key,label])=>parameterRow({key,label,min:0,max:100,step:1},key,braidMotionProfile({...variant.parameters,style})[key]).replace('data-key=', 'data-motion-key=')).join('')}
       <small>拖动模特转身可观察回摆。阻尼越大，摆动停得越快。</small></fieldset>
@@ -232,7 +237,11 @@ export async function mountBraid(root,variants,signal){
   const looseTail=root.querySelector('[data-tie-loose]');
   looseTail.addEventListener('change',draw,{signal});
   const bun=root.querySelector('[data-bun]');
-  bun.addEventListener('change',draw,{signal});
+  bun.addEventListener('change',()=>{
+    const preset=bunAccessory.variants.find(v=>v.id===bun.value);
+    if(preset)root.querySelector('[data-key=ornament_depth]').value=headRatio(preset.parameters.bun_depth);
+    draw();
+  },{signal});
   const defaultTie=()=>selected().parameters.tie_style??(selected().parameters.weave_mode==='ponytail'?'plain':'off');
   const defaultTieColor=()=>colorOf(selected(),'tie_color')||colorOf(selected(),'ribbon_color')||'#aa4149';
   tieStyle.addEventListener('change',draw,{signal});
@@ -286,6 +295,7 @@ export async function mountBraid(root,variants,signal){
     }
     params.tie_loose=looseTail.checked;
     root.querySelector('[data-loose-row]').hidden=tieStyle.value==='off';
+    for(const row of root.querySelectorAll('#braid-section-bun .braid-param'))row.hidden=!bun.value;
     params.bun_accessory=bun.value;
     params.tie_style=tieStyle.value;
     params.tie_color=tieColor.value;

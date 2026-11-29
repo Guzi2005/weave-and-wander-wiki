@@ -8,6 +8,7 @@ const basic={top:'shirt',bottom:'trousers',shoes:'basic_shoes'};
 // Multi-primitive GLTF nodes become Groups. Labels on the exported parent
 // distinguish clothing from skin, joints, hair and expressions.
 function fileFor(slot,choice){
+  if(choice==='lhasa')return 'lhasa_bola';
   if(choice==='ukrainian')return slot==='top'?'ukrainian-blouse':'ukrainian_ensemble';
   return choice==='basic'?basic[slot]:null;
 }
@@ -134,6 +135,7 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
       gltf.scene.traverse(mesh=>{
         if(!mesh.isMesh)return;
         let slot=file==='ukrainian_ensemble'?garmentSlot(mesh,'ukrainian'):slots.find(s=>basic[s]===file);
+        if(file==='lhasa_bola')slot=mesh.name.startsWith('LhasaShirt')?'top':'bottom';
         if(file==='ukrainian-blouse')slot=fitBlouse(mesh)?'top':null;
         if(file==='ukrainian_ensemble'){
           if(slot==='top'||mesh.name.startsWith('WhiteSockInstep'))slot=null;

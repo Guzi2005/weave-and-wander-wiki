@@ -19,11 +19,12 @@ const optionIcons={
 const textile=['#f7f2e4','#33303c','#485d89','#31756d','#ac4948','#c99c52'];
 const icon=id=>`<span class="av-icon av-symbol-${id}" aria-hidden="true"></span>`;
 const outfits={
-  top:['摩梭上衣','乌克兰衬衣','基础衬衣'],
-  bottom:['摩梭百褶裙','乌克兰裙装','长裤'],
+  top:['摩梭上衣','乌克兰衬衣','基础衬衣','藏式衬衣'],
+  bottom:['摩梭百褶裙','乌克兰裙装','长裤','博拉裙与腰带'],
   shoes:['摩梭鞋履','搭带鞋','基础鞋']
 };
-const looks=['mosuo','ukrainian','basic'];
+const looks=['mosuo','ukrainian','basic','lhasa'];
+const outfitChoice=(look,slot)=>look==='lhasa'&&slot==='shoes'?'basic':look;
 const necklacePresets={
   pearl:{label:'珍珠',color:'#f4e8d0',necklaceLength:.76,necklaceLayers:1,beadDiameter:.032,beadShape:'round'},
   agate:{label:'红玛瑙',color:'#9f4631',necklaceLength:.84,necklaceLayers:2,beadDiameter:.035,beadShape:'oval'},
@@ -85,10 +86,10 @@ export function mountModelToolbar(root,signal,redraw,hair,toggle){
         color('sockColor','袜色','#eee8dc',!state.sockLength||state.sockLength==='none');
     }
     if(current==='ensemble'){
-      const same=looks.find(v=>Object.keys(outfits).every(k=>state[k]===v))||'mixed';
-      return select('ensemble','整套更换',[...(same==='mixed'?[['mixed','自选搭配']]:[]),...looks.map((v,i)=>[v,['摩梭套装','乌克兰套装','基础套装'][i]])],same);
+      const same=looks.find(v=>Object.keys(outfits).every(k=>state[k]===outfitChoice(v,k)))||'mixed';
+      return select('ensemble','整套更换',[...(same==='mixed'?[['mixed','自选搭配']]:[]),...looks.map((v,i)=>[v,['摩梭套装','乌克兰套装','基础套装','拉萨服（博拉）'][i]])],same);
     }
-    return select(current,'类型',looks.map((v,i)=>[v,outfits[current][i]]),'mosuo')+color(current+'Color','配色','#ffffff');
+    return select(current,'类型',outfits[current].map((label,i)=>[looks[i],label]),'mosuo')+color(current+'Color','配色','#ffffff');
   }
   function refresh(){
     if(!current)return;
@@ -113,7 +114,7 @@ export function mountModelToolbar(root,signal,redraw,hair,toggle){
   function set(key,value,focusTarget){
     errorNotice.hidden=true;
     if(key==='baseHair'){hair.value=value;hair.dispatchEvent(new Event('input',{bubbles:true}));}
-    else if(key==='ensemble'){for(const slot of Object.keys(outfits)){state[slot]=value;delete state[slot+'Color'];}}
+    else if(key==='ensemble'){for(const slot of Object.keys(outfits)){state[slot]=outfitChoice(value,slot);delete state[slot+'Color'];}}
     else if(key==='necklacePreset' || key==='jewelry' && value==='necklace' && !state.necklacePreset){
       if(key==='jewelry')state.jewelry=value;
       const id=key==='necklacePreset'?value:'pearl', preset=necklacePresets[id];

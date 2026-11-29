@@ -105,7 +105,7 @@ function designGuides(p){
         // A domed spiral growing out of the occiput. The first turn forms
         // the wide base and the last passes over the exposed center.
         const a=tau*(loops+.18)*u,theta=u*Math.PI*.5;
-        const r=.145*Math.cos(theta);
+        const r=.145*scalar(p.bun_scale,1,.55,1.65)*Math.cos(theta);
         point=v(r*Math.sin(a),.38+r*.94*Math.cos(a),-.294-depth*Math.sin(theta));
       }
       points.push(point.applyMatrix4(placement));
