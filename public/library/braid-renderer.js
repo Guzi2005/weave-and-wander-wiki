@@ -267,7 +267,7 @@ export function mountBraidRenderer(container,initialParams,signal) {
     paths=result;
     const frame=braidPortraitFrame(params);
     viewer=mountViewer(container,{
-      root:container,modelUrl:'/assets/models/mosuo_ensemble.glb',staticPose:true,
+      portraitArea:container.parentElement.querySelector('.braid-frame'),root:container,modelUrl:'/assets/models/mosuo_ensemble.glb',staticPose:true,
       initialYaw:frame.yaw,portraitHeight:frame.height,target:frame.target,
       pickSurface:{
         armed:()=>container.dataset.pickHead==='true',

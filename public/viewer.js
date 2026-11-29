@@ -261,7 +261,13 @@ export function mountViewer(container, options={}) {
     if(!w||!h)return;
     if(viewportDirty){
       viewportDirty=false;
-      aspect=w/h;
+      const area=options.portraitArea;
+      const frameHeight=Math.max(1,area?.clientHeight??h);
+      const frameWidth=Math.max(1,area?.clientWidth??w);
+      aspect=frameWidth/frameHeight;
+      // Expand the projection into the space behind the glass while keeping
+      // the unobstructed rectangle as the portrait's framing reference.
+      if(area)camera.setViewOffset(frameWidth,frameHeight,frameWidth-w,frameHeight-h,w,h);
       fitHome();
       if(!options.staticPose){
         camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();
@@ -277,6 +283,7 @@ export function mountViewer(container, options={}) {
     }
   }
   resize.observe(container);
+  if(options.portraitArea)resize.observe(options.portraitArea);
   function advanceMotion(delta){
     if(!state.modelReady)return;
     elapsed+=delta;mixer.update(delta);

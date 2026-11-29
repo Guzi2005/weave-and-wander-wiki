@@ -131,8 +131,8 @@
 .ap-braid-family .ap-card-image {aspect-ratio:auto;background:var(--paper-deep)}
 .ap-braid-family .ap-card-image img {width:100%;height:auto;padding:0}
 .braid-stage {--av-edit-inset:min(47%,14.25rem)}
-.braid-stage > .braid-viewport {transition:inset-inline-start .2s ease-out}
-.braid-stage[data-av-open]:not([data-av-open=""]) > .braid-viewport {inset-inline-start:var(--av-edit-inset)}
+.braid-stage > .braid-frame {transition:inset-inline-start .2s ease-out}
+.braid-stage[data-av-open]:not([data-av-open=""]) > .braid-frame {inset-inline-start:var(--av-edit-inset)}
 @media (prefers-reduced-motion:reduce) {
-  .braid-stage > .braid-viewport {transition:none}
+  .braid-stage > .braid-frame {transition:none}
 }
