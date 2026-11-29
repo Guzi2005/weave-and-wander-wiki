@@ -12,7 +12,7 @@ try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'u
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261130-thesaurus-r2';
+const PUBLIC_VERSION = 'wiki-20261130-lhasa';
 const chunkedAssets = {};
 
 try {
@@ -21,6 +21,11 @@ try {
 await mkdir(path.join(output, 'assets', 'models'), { recursive: true });
 await copyFile(path.join(source, 'tag-presets.js'), path.join(output, 'tag-presets.js'));
 await copyFile(path.join(source, 'assets/models/lhasa-recipe.json'), path.join(output, 'assets/models/lhasa-recipe.json'));
+// The Lhasa outfit registry supplies its model and recipe variants directly.
+// Ship its full referenced files alongside the catalog-backed game models.
+for(const name of await readdir(path.join(source,'assets/models'))){
+  if(/^lhasa(?:_|-recipe)[a-z0-9_-]*\.(?:glb|webp|blend|json)$/.test(name))await copyFile(path.join(source,'assets/models',name),path.join(output,'assets/models',name));
+}
 for (const name of ['app.js', 'atlas.js', 'atlas.css', 'research.js', 'research.css', 'archive-layout.js', 'bead-physics.js', 'index.html', 'motif-preview.js', 'motif-recipe.js', 'motifs.js', 'node-styles.js', 'player-pages.js', 'questions.js', 'styles.css', 'viewer.js']) {
   await copyFile(path.join(source, name), path.join(output, name));
 }

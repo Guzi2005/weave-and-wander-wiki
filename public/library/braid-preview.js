@@ -157,7 +157,7 @@ export function braidPage(variants,initial){
       ${nodeRail(style)}
       <div class="braid-node-panel" hidden>
       <fieldset id="braid-section-presets" hidden><legend>造型预设</legend>        <button type="button" class="braid-restore" data-restore disabled title="恢复所选样式的参数与颜色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 10a8 8 0 1 1 2.1 8"/></svg><span>恢复所选</span></button><div data-presets>${options}</div><p data-status role="status"></p></fieldset>
-      <fieldset id="braid-section-shape" hidden><legend>辫型与尺寸</legend>${placementControls()}${rows('shape')}</fieldset>
+      <fieldset id="braid-section-shape" hidden><legend>辫型与尺寸</legend>${placementControls()}<div class="braid-dimensions">${rows('shape')}</div></fieldset>
       <fieldset id="braid-section-weave" hidden><legend>编织结构</legend><label>编法 <select data-weave>${Object.entries(weaveNames).filter(([key])=>key!=='ponytail'||['single','double'].includes(style)).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label>${rows('weave')}</fieldset>
       <fieldset id="braid-section-ribbon" hidden><legend>发股材质</legend><div data-materials></div>${rows('ribbon')}</fieldset>
       <fieldset id="braid-section-bun" hidden><legend>附加发髻</legend><label>后脑发髻 <select data-bun><option value="">无</option>${bunAccessory.variants.map(v=>`<option value="${v.id}">${v.label}</option>`).join('')}</select></label>${rows('bun')}</fieldset>

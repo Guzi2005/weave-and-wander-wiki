@@ -9,5 +9,20 @@
     "腰带绕过裹合处，在侧腰收紧，短带端顺裙面垂下。"
   ],
   "colorways": {"P2 主模型": ["湖蓝衬衣", "墨黑裙", "同裙色腰带"], "P1 镜像图仅取配色": ["象牙白衬衣", "宝蓝裙", "宝蓝腰带"], "P3": ["象牙白衬衣", "青绿提花裙", "同裙面腰带"], "P4": ["白衬衣", "深青裙", "深青腰带"], "P5、P6 穿法示意": ["草绿衬衣", "黑裙", "黑腰带"]},
-  "palette": [[0.023,0.36,0.47],[0.027,0.38,0.49],[0.024,0.027,0.039],[0.038,0.042,0.058]]
+  "palette": [[0.023,0.36,0.47],[0.027,0.38,0.49],[0.024,0.027,0.039],[0.038,0.042,0.058]],
+  "references": [
+    {"id":"p1","label":"P1 · 象牙白与宝蓝（镜面图，仅取配色）","image":"/assets/research/lhasa-reference-p1.png"},
+    {"id":"p2","label":"P2 · 湖蓝与墨黑，领口方向依据","image":"/assets/research/lhasa-reference-p2.png"},
+    {"id":"p3","label":"P3 · 象牙白与青绿提花","image":"/assets/research/lhasa-reference-p3.png"},
+    {"id":"p4","label":"P4 · 白色与深青，拼色袖口","image":"/assets/research/lhasa-reference-p4.png"},
+    {"id":"p5","label":"P5 · 草绿与墨黑，收拢裙片示意","image":"/assets/research/lhasa-reference-p5.png"},
+    {"id":"p6","label":"P6 · 衬衣领外翻与裹裙穿法","image":"/assets/research/lhasa-reference-p6.png"}
+  ],
+  "outfits": [
+    {"id":"turquoise-ink","title":"湖蓝衬衣 × 墨黑博拉","model":"lhasa_ensemble","references":["p2"],"colors":{"shirt":"#22a6c5","skirt":"#202427","sash":"#24282a"},"accessories":["black-hat","turquoise-necklace"],"parts":["湖蓝藏式衬衣及同色外翻领","墨黑无袖博拉裙","墨黑腰带","黑色宽檐帽","青蓝与黄色珠串项链"],"notes":["领口与衣袖均为衬衣面料，外裙保持无袖。","以 P2 为领口方向依据，长领片从画面右上交叠向左下。","珠串垂于领襟外侧，黑帽与黑裙呼应。"]},
+    {"id":"ivory-blue","title":"象牙白衬衣 × 宝蓝博拉","model":"lhasa_ivory_blue","references":["p1"],"colors":{"shirt":"#eee9d7","skirt":"#1646a2","sash":"#173c91"},"accessories":["silver-earrings"],"parts":["象牙白藏式衬衣及同色外翻领","宝蓝博拉裙（提花面料参考）","宝蓝腰带","银色垂饰耳环"],"notes":["P1 为镜面参考，只采用面料配色与饰物搭配。","领口沿用 P2 的交叠方向，不跟随镜像反转。","腰带与裙装使用相近蓝色，保留白色领襟。"]},
+    {"id":"ivory-jade","title":"象牙白衬衣 × 青绿博拉","model":"lhasa_ivory_jade","references":["p3"],"colors":{"shirt":"#ede9df","skirt":"#148f9f","sash":"#167d8b"},"accessories":["red-cord"],"parts":["象牙白藏式衬衣及同色外翻领","青绿博拉裙（花卉提花参考）","同色系长腰带","细红色颈绳"],"notes":["配色与腰侧长带来自 P3；裙装与腰带同色系。","衬衣袖口保留宽松轮廓，白领从外裙领内翻出。","长腰带在侧腰收结，垂带沿裙面落下。"],"sashLength":0.48},
+    {"id":"white-teal","title":"白衬衣 × 深青博拉","model":"lhasa_white_teal","references":["p4"],"colors":{"shirt":"#f2eee4","skirt":"#234a57","sash":"#25424c","cuff":"#234a57"},"accessories":[],"parts":["白色藏式衬衣及白色外翻领","深青无袖博拉裙","深青拼色袖口","同色腰带"],"notes":["从 P4 提取白领、白袖与深青裙的明暗搭配。","袖口使用与裙身呼应的深青色。","侧腰收束，外裙下摆保持连贯垂落。"]},
+    {"id":"green-ink","title":"草绿衬衣 × 墨黑博拉","model":"lhasa_green_ink","references":["p5","p6"],"colors":{"shirt":"#81945b","skirt":"#25262c","sash":"#22242a"},"accessories":[],"parts":["草绿藏式衬衣及同色外翻领","墨黑博拉裙（暗纹面料参考）","墨黑腰带"],"notes":["P5、P6 为同一搭配的穿法示意，合并为一份配方。","先将衬衣领翻到裙领外侧，再交叠成 Y 型。","收拢左右裙片的余量后系带，腰线收紧、裙摆自然下垂。"]}
+  ]
 }
