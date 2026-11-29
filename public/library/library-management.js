@@ -1,12 +1,15 @@
-export const activeTopics = topics => topics.filter(topic => topic.id !== 'topic-bibliography');
+export const retiredTopicRoutes = new Map([
+  ['topic-bibliography', '#/research/books'],
+  ['topic-institutions', '#/research/institutions'],
+  ['topic-exhibitions', '#/research/exhibitions'],
+  ['topic-websites', '#/research/websites']
+]);
+export const activeTopics = topics => topics.filter(topic => !retiredTopicRoutes.has(topic.id));
 export const INITIAL_TOPICS=[
   {id:'culture-mosuo',name:'摩梭人 · 服饰与手作',regions:['530000','510000'],ethnicities:['ethnic-27','ethnic-02'],collections:['mosuo_photo_001','mosuo_video_002'],note:'云南摩梭人关联纳西族；四川左所摩梭人关联蒙古族。'},
   {id:'topic-ukrainian',name:'乌克兰服饰',regions:[],ethnicities:[],collections:['ukrainian_photo_001'],note:''},
   {id:'topic-game-basics',name:'游戏基础资产',regions:[],ethnicities:[],collections:['ww_game_basics'],note:''},
   {id:'topic-patterns',name:'纹样 · 中国经典纹样图鉴',regions:[],ethnicities:[],collections:['pattern_book_hqs_2021'],note:'按纹样名称建立条目；图例留在对应条目内。资料来源：黄清穗《中国经典纹样图鉴》（2021）。'},
-  {id:'topic-institutions',name:'人文机构',regions:[],ethnicities:[],collections:['institutions'],note:'收录博物馆、专题图书馆及服饰复原工作室。'},
-  {id:'topic-exhibitions',name:'展览',regions:[],ethnicities:[],collections:['exhibitions'],note:''},
-  {id:'topic-websites',name:'站点',regions:[],ethnicities:[],collections:['websites'],note:''},
   {id:'topic-unassigned',name:'待整理资料',regions:[],ethnicities:[],collections:[],note:''}
 ];
 export function recordsForTopic(data,topics,topicId,overrides={}){

@@ -1,4 +1,5 @@
 import {headRatio} from './library/head-scale.js';
+import {retiredTopicRoutes} from './library/library-management.js';
 import {createProjectLibrary} from '/library/app-controller.js';
 import {mountPageHistory} from '/library/page-history.js';
 import {renderPractice,renderHome,renderGuide,renderContribute} from '/player-pages.js';
@@ -1006,8 +1007,10 @@ function route() {
     cleanupViewer(activeViewer);
     activeViewer = null;
   }
-  if (location.hash.split('?')[0] === '#/culture/topic-bibliography') {
-    location.replace(location.hash.replace('#/culture/topic-bibliography', '#/research/books'));
+  const oldTopic = /^#\/culture\/([^?]+)(\?.*)?$/.exec(location.hash);
+  const directory = oldTopic && retiredTopicRoutes.get(oldTopic[1]);
+  if (directory) {
+    location.replace(directory + (oldTopic[2] || ''));
     return;
   }
   const hash = location.hash || '#/';

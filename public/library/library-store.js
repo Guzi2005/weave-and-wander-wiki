@@ -5,7 +5,7 @@ export const LIBRARY_KEYS={trees:'ww-contribution-trees-v1',topics:'ww-contribut
 export const topicRoute=id=>id==='culture-mosuo'?'#/culture/mosuo':'#/culture/'+encodeURIComponent(id);
 export const routeTopic=id=>id==='culture:mosuo'?'culture-mosuo':id.startsWith('culture:')?id.slice(8):null;
 export function deriveLibrary(base,tags,read,saved=[]){
-  const topics=activeTopics(read(LIBRARY_KEYS.topics,INITIAL_TOPICS)||[]).map(t=>({...INITIAL_TOPICS.find(x=>x.id===t.id),...t,...(t.id==='topic-institutions'&&t.name==='馆藏机构'?{name:'人文机构'}:{})}));for(const seed of INITIAL_TOPICS)if(!topics.some(t=>t.id===seed.id))topics.push({...seed});
+  const topics=activeTopics(read(LIBRARY_KEYS.topics,INITIAL_TOPICS)||[]).map(t=>({...INITIAL_TOPICS.find(x=>x.id===t.id),...t}));for(const seed of INITIAL_TOPICS)if(!topics.some(t=>t.id===seed.id))topics.push({...seed});
   const edits=read(LIBRARY_KEYS.records,{}),seeds=seedUploadTrees(tags,base),stored=read(LIBRARY_KEYS.trees,null);
   const nodes=(stored||seeds).filter(n=>!n.recordId&&n.id!=='tree-entries').map(n=>({...n,label:n.id==='tree-structure'&&n.label==='组合形式'?'资料类型':n.label,recordIds:seeds.find(s=>s.id===n.id)?.recordIds||[]}));for(const seed of seeds)if((seed.recordIds.length||seed.id==='tree-structure'||seed.id==='structure-ensemble')&&!nodes.some(n=>n.id===seed.id))nodes.push({...seed});
   const source=[...base.records];for(const item of saved)if(item.status==='autosaved'&&item.record&&!source.some(r=>r.id===item.record.id))source.push(item.record);
