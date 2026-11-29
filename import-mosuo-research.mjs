@@ -57,14 +57,17 @@ export function supplementRecords(records, now = new Date().toISOString()) {
     }
   }
   if (!byId(INSOLE_ID)) result.push({
-    id: INSOLE_ID, title: '玫红镶边灰面鞋垫（关联手工对象）', record_type: 'object', category: '布艺', status: '待考证',
+    id: INSOLE_ID, title: '玫红镶边灰面鞋垫', record_type: 'object', category: '布艺', status: '待考证',
     parent_id: PHOTO_ID, collection_id: 'mosuo_photo_001', culture: null, place: null, date_text: null,
-    notes: '名称由用户在本次建模校正中明确：原图人物手持一只玫红色镶边的鞋垫。作为同图关联手工对象收录，不列入头饰／上衣／长裙三件套装，不附加未经证实的文化专属性。实际尺寸、纤维、背面、层数、针法和制作者待查。游戏资产为基于可见轮廓的适配品，不能代替工艺鉴定。',
+    notes: '',
     observations: ['画面观察｜灰色主体有玫红色缘边，局部被双手遮挡。', '用户澄清｜物件名称为鞋垫。', '制作决定｜手持鞋垫通过手部挂点连接，独立模型 mosuo_insole_001.glb；区别于穿在脚上的通用基底鞋履。'],
     source: { author: null, captured_at: null, place: null, url: null, license: null },
     media: [{ path: '/assets/source.png', role: 'source', label: '原始照片中的手持鞋垫（未改动原图）', focus: { x: 51, y: 41 } }],
     revision: 1, created_at: now, updated_at: now,
   });
+  const insole=byId(INSOLE_ID);
+  insole.title='玫红镶边灰面鞋垫';
+  if(insole.notes?.startsWith('名称由用户在本次建模校正中明确：'))insole.notes='';
   for (const record of result) {
     const before = records.find(r => r.id === record.id);
     if (before && !same(before, record)) {

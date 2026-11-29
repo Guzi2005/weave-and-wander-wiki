@@ -29,7 +29,8 @@ test('insole remains a related handcraft object while the core clothing set has 
   assert.equal(insole.parent_id, 'WW-MOS-001');
   assert.equal(insole.record_type, 'object');
   assert.equal(insole.culture, null);
-  assert.match(insole.notes, /用户/);
+  assert.equal(insole.title,'玫红镶边灰面鞋垫');
+  assert.equal(insole.notes,'');
   assert.deepEqual(records.filter(r => r.parent_id === 'WW-MOS-001' && r.record_type === 'component').map(r => r.id).sort(),
     ['WW-MOS-001-C01', 'WW-MOS-001-C02', 'WW-MOS-001-C03']);
   const photo = records.find(r => r.id === 'WW-MOS-001');

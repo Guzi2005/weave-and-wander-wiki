@@ -1,0 +1,21 @@
+.ap-detail-heading .ap-title-row{display:flex;align-items:center;gap:1rem;min-width:0}
+.ap-detail-heading .ap-heading-copy{min-width:0;width:100%}
+.ap-detail-heading .ap-title-row h1{flex:1;min-width:0;margin:0}
+.ap-detail-heading .ap-title-row .ap-downloads{margin-left:auto;align-self:center;flex-wrap:nowrap;gap:.4rem}
+.ap-download-icon{display:grid;place-items:center;width:2rem;height:2rem;flex:none;color:var(--sage);text-decoration:none;border:1px solid transparent;border-radius:50%}
+.ap-download-icon .ui-line-icon{width:1.1rem;height:1.1rem}
+.ap-download-icon:is(:hover,:focus-visible){border-color:var(--line-dark);background:color-mix(in srgb,var(--sage) 7%,transparent)}
+.ap-download-icon:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+.ap-related-stickers{position:relative;width:100%;height:clamp(25rem,55vw,36rem);margin:.8rem 0}
+.ap-related-sticker{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;text-decoration:none;color:var(--ink);font:.8rem/1.5 var(--sans)}
+.ap-related-stickers>.ap-related-sticker{position:absolute;width:29%;height:44%}
+.ap-related-stickers>.ap-related-center{left:30%;top:12%;width:40%;height:76%}
+.ap-related-corner-0{left:0;top:0}.ap-related-corner-1{right:0;top:0}.ap-related-corner-2{right:0;bottom:0}.ap-related-corner-3{left:0;bottom:0}
+.ap-related-sticker>img{display:block;min-height:0;max-height:calc(100% - 2.5rem);width:100%;object-fit:contain;border:0;background:transparent;transition:scale .2s ease-out}
+.ap-related-sticker>span{text-align:center;margin-top:.35rem}
+.ap-related-sticker:is(:hover,:focus-visible)>img{scale:1.035}
+.ap-related-sticker:focus-visible{outline:1px solid var(--sage);outline-offset:4px}
+.ap-related-extra{display:grid;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));gap:1rem}
+.ap-related-extra .ap-related-sticker{height:12rem}
+@media(max-width:480px){.ap-related-stickers{height:27rem}.ap-related-sticker{font-size:.72rem}.ap-detail-heading .ap-title-row{gap:.4rem}.ap-download-icon{width:1.85rem;height:1.85rem}}
+@media(prefers-reduced-motion:reduce){.ap-related-sticker>img{transition:none}}

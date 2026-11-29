@@ -34,7 +34,7 @@ export function createProjectLibrary(view,{readOnly=false}={}){
          mountEnsembleLinks(anchor,canonicalRecord,instance.store,instance.knowledge);
        }
        if(canonicalRecord && instance.store.data.records.some(r=>r.id===canonicalRecord)){
-         mountRelationEntry(root,'#/asset/'+encodeURIComponent(canonicalRecord));
+         if(canonicalRecord!=='WW-MOS-001-P01')mountRelationEntry(root,'#/asset/'+encodeURIComponent(canonicalRecord));
        } else if(id.startsWith('culture:')){
          mountRelationEntry(root,topicRoute(routeTopic(id)));
        } else if(instance.knowledge.ethnicMap.has(id)||instance.knowledge.provinceMap.has(id)){

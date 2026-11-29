@@ -46,6 +46,7 @@ export function createLibraryReading(store,knowledge){
       const topics=store.snapshot.topics.filter(topic=>store.records(topic.id).some(row=>row.id===recordId));
       const badges=new Map();
       for(const topic of topics){
+        if(recordId==='WW-MOS-001-P01'&&topic.id==='culture-mosuo')continue;
         const name=topic.name.trim();
         if(name&&!badges.has(name))badges.set(name,link(topic.id,name));
       }

@@ -29,7 +29,8 @@
     },
     "WW-MOS-001-P01": {
       "model": "mosuo_insole_001",
-      "label": "玫红镶边鞋垫（手工对象）",
+      "label": "玫红镶边灰面鞋垫",
+      "staticPreview": true,
       "cover": "/assets/mosuo_insole_001-cover.png"
     },
     "WW-GEN-001": {
