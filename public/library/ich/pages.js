@@ -8,6 +8,7 @@ import {CHINA_INDEX,renderChinaHeritage} from './china-pages.js';
 
 const root = '#/research/techniques';
 const unescoHref = root + '/catalog/unesco';
+const thesaurusHref = root + '/catalog/thesaurus';
 const unescoTitle = '联合国教科文组织非物质文化遗产名录';
 const pageSize = 24;
 const englishLists = {
@@ -89,8 +90,11 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
   const isCatalog=kind==='catalog'&&id==='unesco'||!kind&&['q','country','concept','year','page','list'].some(key=>params.has(key));
   const pathParts=[['研究资料','#/research']];
   if(kind||isCatalog)pathParts.push(['技艺与目录',root]);
-  if(kind==='sdg'||kind==='concept'&&sdgNumber(conceptById.get(id)))pathParts.push(['可持续发展目标',SDG_INDEX]);
-  else if(kind&&kind!=='catalog')pathParts.push([unescoTitle,unescoHref]);
+  const isSdg=kind==='sdg'||kind==='concept'&&sdgNumber(conceptById.get(id));
+  const inThesaurus=kind==='concept'||isSdg||kind==='catalog'&&id==='sdgs';
+  if(inThesaurus||kind==='catalog'&&id==='thesaurus'||kind&&kind!=='catalog')pathParts.push([unescoTitle,unescoHref]);
+  if(inThesaurus)pathParts.push(['叙词表',thesaurusHref]);
+  if(isSdg)pathParts.push(['可持续发展目标',SDG_INDEX]);
   const entityLinks = (ids,byId,type) => ids.map(key=>byId.get(key)).filter(Boolean).map(row=>bilingualLink(itemHref(type,row.id),row.labelZh,row.label,row.labelZhOfficial));
   const field = (dl,name,value) => {
     if (!value || Array.isArray(value) && !value.length) return;
@@ -140,13 +144,13 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
       card(yanchuan.href,yanchuan.title,'陕西延川的布堆画作品与工坊资料。')
     ]),el('h2',{text:'目录'}),el('div',{class:'ich-directory-cards'},[
       card(CHINA_INDEX,'中国非物质文化遗产网','国家级名录中的服饰与纺织染绣相关子项，按地域、年份和类别查阅。'),
-      card(unescoHref,unescoTitle,`收录 ${entries.length} 项服饰相关项目，可按国家、年份和主题查阅。`),
-      card(SDG_INDEX,'可持续发展目标','从联合国17个目标图标出发，查看服饰相关非遗项目的目标关联。')
+      card(unescoHref,unescoTitle,`收录 ${entries.length} 项服饰相关项目，可按国家、年份和主题查阅。`)
     ]));
   }
   function unesco(){
     heading(unescoTitle);
     page.append(el('p',{class:'ich-intro',text:'按 UNESCO 的 Costume（服饰）词表检索。可按国家、年份和主题交叉筛选，查看项目档案及其关联词条。'}));
+    page.append(el('nav',{'aria-label':'名录索引'},[link(thesaurusHref,'叙词表')]));
     const form = el('form',{class:'ich-filter',role:'search','aria-label':'筛选非遗项目'});
     const query = el('input',{type:'search',name:'q',value:params.get('q')||'',placeholder:'项目名称、关键词或 UNESCO 编号'});
     form.append(el('label',{},['查找项目',query]));
@@ -293,6 +297,23 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     page.append(el('h2',{text:'关联非遗项目'}));
     paginate(chronological(records),itemHref(type,row.id));
   }
+  function thesaurus(){
+    heading('叙词表');
+    page.append(el('p',{class:'ich-intro',text:'按词表浏览本名录项目的关联概念。'}));
+    for(const [type,label] of Object.entries(conceptGroups)){
+      if(type==='sdg'){
+        page.append(el('p',{},[link(SDG_INDEX,label)]));
+        continue;
+      }
+      const terms=concepts.filter(term=>term.type===type).sort((a,b)=>labelOf(a).localeCompare(labelOf(b),'zh-CN'));
+      if(!terms.length)continue;
+      page.append(el('details',{class:'ich-more'},[
+        el('summary',{text:label+' · '+terms.length+' 个概念'}),
+        list(terms.map(term=>bilingualLink(itemHref('concept',term.id),term.labelZh,term.label,term.labelZhOfficial)),'ich-tags')
+      ]));
+    }
+    page.append(sourceNote());
+  }
   function sdgSource(){
     return el('footer',{class:'sdg-source-note'},[
       ext(SDG_SOURCE,'图标来源：联合国可持续发展目标官方素材'),
@@ -317,7 +338,8 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     page.append(sdgSource());
   }
   const selected = kind==='element' ? entries.find(row=>row.id===id) : kind==='country' ? countryById.get(id) : kind==='concept' ? conceptById.get(id) : null;
-  if(kind==='catalog'&&id==='sdgs')sdgIndex();
+  if(kind==='catalog'&&id==='thesaurus')thesaurus();
+  else if(kind==='catalog'&&id==='sdgs')sdgIndex();
   else if(kind==='sdg'&&/^\d+$/.test(id)&&SDGS[Number(id)-1])sdgGoal(Number(id));
   else if (isCatalog) unesco();
   else if (!kind) directory();
