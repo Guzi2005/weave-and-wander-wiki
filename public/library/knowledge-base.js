@@ -1,3 +1,4 @@
+import {breadcrumbHTML} from './breadcrumb.js';
 import {chinaIchMuseum} from './research-presets.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const tagHref=id=>id==='china'?'#/regions':id==='ethnic-index'?'#/ethnic':id.startsWith('ethnic-')?`#/ethnic/${encodeURIComponent(id)}`:`#/region/${encodeURIComponent(id)}`;
@@ -94,22 +95,22 @@ function catalogEntry(row){return `<a class="rm-ethnic-entry${row.id==='ethnic-0
 export function renderKnowledgeArticle(id,knowledge){
   if(!knowledge)return null;
   if(id==='china'){
-    return `<div class="rm-eyebrow">Geographic index</div><h1>地域索引</h1><p class="rm-lead">从地图或地域名称出发，查阅地方文化与服饰。</p><div class="rm-region-catalog">${knowledge.provinces.map(row=>`<a href="${tagHref(row.id)}" data-region="${row.id}">${escape(row.name)}<span aria-hidden="true">→</span></a>`).join('')}</div><div class="rm-actions">${link('ethnic-index','民族索引')}</div>`;
+    return `${breadcrumbHTML(['服饰图鉴','#/atlas'],'中国地域索引')}<div class="rm-eyebrow">Geographic index</div><h1>中国地域索引</h1><p class="rm-lead">从地图或地域名称出发，查阅地方文化与服饰。</p><div class="rm-region-catalog">${knowledge.provinces.map(row=>`<a href="${tagHref(row.id)}" data-region="${row.id}">${escape(row.name)}<span aria-hidden="true">→</span></a>`).join('')}</div><div class="rm-actions">${link('ethnic-index','民族索引')}</div>`;
   }
   if(id==='ethnic-index'){
     const indexSource={sources:[{id:'index',title:'中华民族各民族',url:'https://www.neac.gov.cn/seac/ztzl/zgmzjs/index.shtml',publisher:'国家民族事务委员会',accessed:'2026-11-12'}],fieldSources:{}};
-    return `<nav class="rm-breadcrumb" aria-label="词条路径">${link('china','地域索引')}<span aria-hidden="true">›</span><span>民族索引</span></nav><div class="rm-eyebrow">Ethnic group index</div><h1>民族索引</h1><p class="rm-lead">查阅民族文化与服饰，沿相关词条继续探索。</p><label class="rm-catalog-label">查找民族<input type="search" class="rm-ethnic-catalog-search rm-search" placeholder="例如：土家族、苗族、汉族"></label><div class="rm-han-overview">${catalogEntry(knowledge.ethnicMap.get('ethnic-01'))}</div><h2 class="rm-catalog-heading">少数民族</h2><div class="rm-ethnic-catalog">${knowledge.ethnicities.filter(row=>row.id!=='ethnic-01').map(catalogEntry).join('')}</div>${references(indexSource)}`;
+    return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],'民族索引')}<div class="rm-eyebrow">Ethnic group index</div><h1>民族索引</h1><p class="rm-lead">查阅民族文化与服饰，沿相关词条继续探索。</p><label class="rm-catalog-label">查找民族<input type="search" class="rm-ethnic-catalog-search rm-search" placeholder="例如：土家族、苗族、汉族"></label><div class="rm-han-overview">${catalogEntry(knowledge.ethnicMap.get('ethnic-01'))}</div><h2 class="rm-catalog-heading">少数民族</h2><div class="rm-ethnic-catalog">${knowledge.ethnicities.filter(row=>row.id!=='ethnic-01').map(catalogEntry).join('')}</div>${references(indexSource)}`;
   }
   const ethnic=knowledge.ethnicMap.get(id);
   if(ethnic){
     const han=id==='ethnic-01';
-    const distribution=han?`<p>广泛分布于全国各地。</p>${link('china','浏览地域索引')}`:`<div class="rm-distribution-links">${ethnic.distribution.map(edge=>`<div>${link(edge.region,knowledge.provinceMap.get(edge.region).name)}</div>`).join('')}</div>`;
+    const distribution=han?`<p>广泛分布于全国各地。</p>${link('china','浏览中国地域索引')}`:`<div class="rm-distribution-links">${ethnic.distribution.map(edge=>`<div>${link(edge.region,knowledge.provinceMap.get(edge.region).name)}</div>`).join('')}</div>`;
     const notes=han?[]:ethnic.distribution.map(edge=>({label:knowledge.provinceMap.get(edge.region).name,text:edge.note}));
-    return `<nav class="rm-breadcrumb" aria-label="词条路径">${link('ethnic-index','民族索引')}<span aria-hidden="true">›</span><span>${escape(ethnic.name)}</span></nav><div class="rm-eyebrow">Ethnic group entry</div><h1>${escape(ethnic.name)}</h1><p class="rm-lead">${escape(ethnic.summary)}</p>${section('文化与生活',`<p>${escape(ethnic.culture)}</p>`)}${section('传统服饰',`<p>${escape(ethnic.clothing)}</p>`)}${section('地域分布',distribution)}<div class="rm-actions">${link('ethnic-index','民族索引')}${link('china','地域索引')}</div>${references(ethnic,[],notes)}`;
+    return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],['民族索引',tagHref('ethnic-index')],ethnic.name)}<div class="rm-eyebrow">Ethnic group entry</div><h1>${escape(ethnic.name)}</h1><p class="rm-lead">${escape(ethnic.summary)}</p>${section('文化与生活',`<p>${escape(ethnic.culture)}</p>`)}${section('传统服饰',`<p>${escape(ethnic.clothing)}</p>`)}${section('地域分布',distribution)}<div class="rm-actions">${link('ethnic-index','民族索引')}${link('china','中国地域索引')}</div>${references(ethnic,[],notes)}`;
   }
   const province=knowledge.provinceMap.get(id);if(!province)return null;
   const ethnics=regionEthnicities(knowledge,id);
   const notes=ethnics.map(row=>({label:row.name,text:row.distribution.find(edge=>edge.region===id).note}));
   const museums=chinaIchMuseum.regionId===id?section('博物馆',`<p><a href="#/research/item/${chinaIchMuseum.id}">${escape(chinaIchMuseum.title)}</a></p>`):'';
-  return `<nav class="rm-breadcrumb" aria-label="词条路径">${link('china','地域索引')}<span aria-hidden="true">›</span><span>${escape(province.name)}</span></nav><div class="rm-eyebrow">Region entry</div><h1>${escape(province.name)}</h1><p class="rm-lead">${escape(province.geography)}</p>${section('地域与服饰',`<p>${escape(province.clothing)}</p>`)}${section('民族与文化',`<div class="rm-ethnic-chips">${ethnics.map(row=>link(row.id,row.name)).join('')}</div>`)}<div class="rm-actions">${link('china','地域索引')}${link('ethnic-index','民族索引')}</div>${museums}${references(province,ethnics,notes)}`;
+  return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],province.name)}<div class="rm-eyebrow">Region entry</div><h1>${escape(province.name)}</h1><p class="rm-lead">${escape(province.geography)}</p>${section('地域与服饰',`<p>${escape(province.clothing)}</p>`)}${section('民族与文化',`<div class="rm-ethnic-chips">${ethnics.map(row=>link(row.id,row.name)).join('')}</div>`)}<div class="rm-actions">${link('china','中国地域索引')}${link('ethnic-index','民族索引')}</div>${museums}${references(province,ethnics,notes)}`;
 }

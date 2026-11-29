@@ -9,7 +9,7 @@ const items=createAssetItems(data);
 
 test('资料展示引用项目档案，覆盖现有资料形式和套装部件',()=>{
   assert.deepEqual(data.records.map(row=>row.id),seed.records.map(row=>row.id));
-  assert.deepEqual(new Set(items.map(row=>row.kind)),new Set(['models','images','drawings','recipes','nodes']));
+  assert.deepEqual(new Set(items.map(row=>row.kind)),new Set(['models','images','drawings','recipes','nodes','books']));
   assert.equal(new Set(items.map(row=>row.id)).size,items.length);
   assert.equal(items.filter(row=>row.kind==='models'&&row.record.record_type==='ensemble').length,3);
   assert.equal(items.filter(row=>row.kind==='models'&&row.record.parent_id==='WW-MOS-001'&&row.record.record_type==='component').length,3);
@@ -32,6 +32,7 @@ test('资料展示引用项目档案，覆盖现有资料形式和套装部件',
 
 test('封面图、图纸和配方都解析到项目真实文件',()=>{
   for(const row of items){
+    if(row.kind==='books'&&!row.cover)continue;
     assert.match(row.cover,/^\/assets\//);
     assert.ok(existsSync(new URL('../public'+row.cover,import.meta.url)),row.cover);
     if(row.entry?.recipe)assert.ok(existsSync(new URL('../public'+row.entry.recipe,import.meta.url)));
@@ -39,9 +40,9 @@ test('封面图、图纸和配方都解析到项目真实文件',()=>{
   }
 });
 
-test('书目归入参考资料的图书画册书架，不进入影像',()=>{
+test('图书形式标签将记录归入图书画册书架，不进入影像',()=>{
   const book=read('public/library/patterns.json')[0];
-  const archive={...data,records:[...data.records,book]};
+  const archive={...data,records:[...data.records,{...book,_bookFormatIds:['book-format-illustrated']}]};
   const rows=createAssetItems(archive);
   assert.equal(rows.filter(row=>row.record?.id===book.id).length,1);
   assert.equal(rows.find(row=>row.id===book.id)?.kind,'books');
@@ -111,4 +112,12 @@ test('资产详情使用右下角放大图标和统一全屏层，不再输出�
   assert.match(still,/data-expand-media="image"/);
   assert.doesNotMatch(still,/ap-main-image"[^>]*button/);
   assert.doesNotMatch(still,/打开完整图片/);
+});
+
+test('图书形式标签使用研究资料的完整路径并标出当前书名',()=>{
+  const record={id:'book-example',category:'其他',title:'中国经典纹样图鉴',_bookFormatIds:['book-format-illustrated'],media:[]};
+  const preview=createAssetPreview({...data,records:[...data.records,record]});
+  const trail=preview.render('asset:'+record.id).match(/<nav class="rm-breadcrumb"[^>]*>.*?<\/nav>/s)?.[0];
+  assert.ok(trail);
+  assert.match(trail,/href="#\/research">研究资料<\/a>.*href="#\/research\/books">图书画册<\/a>.*aria-current="page">中国经典纹样图鉴<\/span>/);
 });

@@ -1,3 +1,4 @@
+import {breadcrumbHTML} from './breadcrumb.js';
 import {lineIcon} from './line-icons.js';
 import {renderKnowledgeArticle,tagHref,recommendEthnicities} from './knowledge-base.js';
 import {mountMapLabels} from './region-labels.js';
@@ -56,7 +57,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
   let targetCamera={...camera}, cameraFrame=0, labelFrame=0, mapLabels=null;
   const reducedMotion=matchMedia('(prefers-reduced-motion:reduce)');
   const abort = new AbortController();
-  host.innerHTML = `<section class="rm-shell" aria-label="地域索引模块"><button type="button" class="rm-mobile-navigation" data-sidebar-toggle aria-controls="rm-sidebar" aria-expanded="false">地域与民族导航 ＋</button><aside class="rm-sidebar" id="rm-sidebar"><header class="rm-top"><div class="rm-eyebrow">Geographic index</div><h2>循地而览</h2><p>一方水土养一方人</p><div class="rm-tabs" role="tablist" aria-label="地图范围"><button id="rm-tab-china" class="rm-tab" role="tab" aria-selected="true" aria-controls="rm-panel-china">${lineIcon('map')}<span>中国</span></button><button id="rm-tab-abroad" class="rm-tab" role="tab" aria-selected="false" aria-controls="rm-panel-abroad" tabindex="-1">${lineIcon('globe')}<span>世界</span></button></div></header><section id="rm-panel-china" role="tabpanel" aria-labelledby="rm-tab-china"><div class="rm-map-wrap"><div class="rm-tooltip" hidden></div><div class="rm-map-slot" aria-busy="true"><p class="rm-note">正在展开地图…</p></div></div><div class="rm-tools"><button data-zoom="reset" aria-label="复位地图缩放与位置">复位</button></div><nav class="rm-small" aria-label="附近地域" hidden></nav><nav class="rm-small rm-recommended-ethnics" aria-label="相关民族推荐" hidden></nav><details class="rm-directory"><summary>全部省级地域 <span>· 34</span></summary><input class="rm-search" type="search" placeholder="查找省、自治区、直辖市…" aria-label="搜索地域"><nav class="rm-list" aria-label="省级地域目录"></nav></details><details class="rm-directory rm-ethnic-directory"><summary>民族目录 <span>· 56</span></summary><input class="rm-search rm-ethnic-search" type="search" placeholder="查找民族…" aria-label="搜索民族"><nav class="rm-list rm-ethnic-list" aria-label="民族目录"></nav><a class="rm-all-ethnics" href="#/ethnic" data-region="ethnic-index">全部民族与服饰介绍 →</a></details></section><section id="rm-panel-abroad" role="tabpanel" aria-labelledby="rm-tab-abroad" hidden><div class="rm-world-map-host" aria-label="世界国家与地区地图"></div><p class="rm-map-review-note">底图来源：自然资源部标准地图服务系统 1:1 亿世界地图；目录按联合国 M49 组织。本交互地图为地图内容改编，公开发布前需依法送审并取得审图号。</p></section></aside><article class="rm-article" aria-live="polite" aria-atomic="true"></article></section>`;
+  host.innerHTML = `<section class="rm-shell" aria-label="中国地域索引模块"><button type="button" class="rm-mobile-navigation" data-sidebar-toggle aria-controls="rm-sidebar" aria-expanded="false">地域与民族导航 ＋</button><aside class="rm-sidebar" id="rm-sidebar"><header class="rm-top"><div class="rm-eyebrow">Geographic index</div><h2>循地而览</h2><p>一方水土养一方人</p><div class="rm-tabs" role="tablist" aria-label="地图范围"><button id="rm-tab-china" class="rm-tab" role="tab" aria-selected="true" aria-controls="rm-panel-china">${lineIcon('map')}<span>中国</span></button><button id="rm-tab-abroad" class="rm-tab" role="tab" aria-selected="false" aria-controls="rm-panel-abroad" tabindex="-1">${lineIcon('globe')}<span>世界</span></button></div></header><section id="rm-panel-china" role="tabpanel" aria-labelledby="rm-tab-china"><div class="rm-map-wrap"><div class="rm-tooltip" hidden></div><div class="rm-map-slot" aria-busy="true"><p class="rm-note">正在展开地图…</p></div></div><div class="rm-tools"><button data-zoom="reset" aria-label="复位地图缩放与位置">复位</button></div><nav class="rm-small" aria-label="附近地域" hidden></nav><nav class="rm-small rm-recommended-ethnics" aria-label="相关民族推荐" hidden></nav><details class="rm-directory"><summary>全部省级地域 <span>· 34</span></summary><input class="rm-search" type="search" placeholder="查找省、自治区、直辖市…" aria-label="搜索地域"><nav class="rm-list" aria-label="省级地域目录"></nav></details><details class="rm-directory rm-ethnic-directory"><summary>民族目录 <span>· 56</span></summary><input class="rm-search rm-ethnic-search" type="search" placeholder="查找民族…" aria-label="搜索民族"><nav class="rm-list rm-ethnic-list" aria-label="民族目录"></nav><a class="rm-all-ethnics" href="#/ethnic" data-region="ethnic-index">全部民族与服饰介绍 →</a></details></section><section id="rm-panel-abroad" role="tabpanel" aria-labelledby="rm-tab-abroad" hidden><div class="rm-world-map-host" aria-label="世界国家与地区地图"></div><p class="rm-map-review-note">底图来源：自然资源部标准地图服务系统 1:1 亿世界地图；目录按联合国 M49 组织。本交互地图为地图内容改编，公开发布前需依法送审并取得审图号。</p></section></aside><article class="rm-article" aria-live="polite" aria-atomic="true"></article></section>`;
   const $ = selector => host.querySelector(selector);
   const paths = new Map();
   function ensureWorldMap(){
@@ -90,8 +91,9 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     const content=renderKnowledgeArticle(id,knowledge);
     if(content){$('.rm-article').innerHTML=content;return;}
     const name=id==='abroad'?'世界地图':id==='ukraine'?'乌克兰':'词条入口';
-    const body=id==='abroad'?'<p class="rm-lead">按联合国 M49 洲与次区域筛选，点选国家或地区查看条目。民族与文化资料会按需扩展。</p>':id==='ukraine'?'<p class="rm-lead">乌克兰位于欧洲。项目收录了参考照片适配的服饰套装及相关部件。</p>':'<p class="rm-lead">从地域索引或民族索引继续浏览。</p>';
-    $('.rm-article').innerHTML=`<h1>${name}</h1>${body}<div class="rm-actions">${linkFallback('china','地域索引')}${linkFallback('ethnic-index','民族索引')}</div>`;
+    const body=id==='abroad'?'<p class="rm-lead">按联合国 M49 洲与次区域筛选，点选国家或地区查看条目。民族与文化资料会按需扩展。</p>':id==='ukraine'?'<p class="rm-lead">乌克兰位于欧洲。项目收录了参考照片适配的服饰套装及相关部件。</p>':'<p class="rm-lead">从中国地域索引或民族索引继续浏览。</p>';
+    const path=id==='ukraine'?[['服饰图鉴','#/atlas'],['世界地图','#/region/abroad']]:[['服饰图鉴','#/atlas']];
+    $('.rm-article').innerHTML=`${breadcrumbHTML(...path,name)}<h1>${name}</h1>${body}<div class="rm-actions">${linkFallback('china','中国地域索引')}${linkFallback('ethnic-index','民族索引')}</div>`;
   }
   function linkFallback(id,name){return `<a href="${tagHref(id)}" data-region="${id}">${name} →</a>`;}
 
@@ -176,7 +178,6 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     // Keep some of the map in reach even after a long drag.
     camera=constrainCamera(camera);
     svg.setAttribute('viewBox',`${camera.x} ${camera.y} ${width} ${height}`);
-    svg.style.setProperty('--rm-lift',`${-7/camera.zoom}px`);
     scheduleLabels();
   }
   function attachCamera(svg) {

@@ -3,7 +3,7 @@ import {connectForest} from './curved-forest.js';
 import {buildRelations} from './relations.js';
 import {loadKnowledgeBase} from './knowledge-base.js';
 
-const kinds={ichElement:'非遗项目',ichCountry:'国家',ichConcept:'概念',ensemble:'套装',component:'部件',record:'资料',book:'书目',pattern:'纹样',topic:'专题',ethnic:'民族',region:'地域',category:'服饰类别',institutions:'人文机构',exhibitions:'展览',websites:'站点'};
+const kinds={ichElement:'非遗项目',ichCountry:'国家',ichConcept:'概念',ensemble:'套装',component:'部件',record:'资料',book:'图书',pattern:'纹样',topic:'专题',ethnic:'民族',region:'地域',category:'服饰类别',institutions:'人文机构',exhibitions:'展览',websites:'站点'};
 const mapHref=href=>'#/relations?'+new URLSearchParams({focus:href});
 const isAtlas=node=>node.href.startsWith('#/atlas/');
 const isResearch=node=>node.href.startsWith('#/research/item/');

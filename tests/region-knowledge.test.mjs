@@ -69,7 +69,7 @@ test('索引精简汉族与卡片说明，旧中国入口显示地域目录',()=
   assert.ok(!renderKnowledgeArticle('ethnic-01',knowledge).includes('rm-distribution-links'));
   assert.equal(tagHref('china'),'#/regions');
   assert.equal(readTagRoute('#/regions'),'china');
-  assert.ok(renderKnowledgeArticle('china',knowledge).includes('<h1>地域索引</h1>'));
+  assert.ok(renderKnowledgeArticle('china',knowledge).includes('<h1>中国地域索引</h1>'));
 });
 
 test('地域推荐优先明确分布关系，民族推荐使用共同地域且排除自身',()=>{

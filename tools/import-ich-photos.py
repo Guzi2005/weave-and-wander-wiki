@@ -18,7 +18,8 @@ def slides(page):
         variants = dict(re.findall(r'(/img/photo/thumb/[^" ,]+\.webp)(?:\?[^" ,]*)? (\d+)w', block))
         source = min(variants, key=lambda url: abs(int(variants[url]) - 700))
         caption = re.search(r'class="[^"]*copyright-caption">(.*?)</dd>', block, re.S)[1]
-        yield photo_id, urljoin(BASE, source), ' '.join(unescape(re.sub('<[^>]+>', ' ', caption)).split())
+        largest = max(variants, key=lambda url: int(variants[url]))
+        yield photo_id, urljoin(BASE, source), largest, ' '.join(unescape(re.sub('<[^>]+>', ' ', caption)).split())
 
 
 def main():
@@ -32,9 +33,12 @@ def main():
         project = entry['id']
         page = (args.cache / 'pages' / (project + '.html')).read_text('utf-8-sig')
         items = []
-        for photo, url, credit in slides(page):
+        for photo, url, largest, credit in slides(page):
             sources[photo] = url
-            items.append(dict(id=photo, credit=credit))
+            item = dict(id=photo, credit=credit)
+            if largest != f'/img/photo/thumb/{photo}-HUG.webp':
+                item['officialSize'] = largest.rsplit('-', 1)[1].split('.')[0]
+            items.append(item)
         if not items:
             raise ValueError('No slides found: ' + project)
         by_entry[project] = items

@@ -1270,6 +1270,505 @@
       "revision": 1,
       "created_at": "2026-11-02T12:23:37.665Z",
       "updated_at": "2026-11-02T12:23:37.665Z"
+    },
+    {
+      "id": "WW-BIB-FCW-1989",
+      "title": "Folk Costumes of the World",
+      "record_type": "object",
+      "category": "其他",
+      "status": "待整理",
+      "parent_id": null,
+      "collection_id": "costume_books",
+      "culture": null,
+      "place": null,
+      "date_text": "1989",
+      "notes": "出版社：Blandford Press（待核）\n出版年：1989\nISBN：9780713720563 / 0713720565\n页数：256\n装帧：平装\n语言：英语\neBay 商品字段列为 Blandford Press、1989；卖家描述另列 Cassell Illustrated、1988-06-09，版本信息冲突，待以版权页核实。",
+      "observations": [],
+      "source": {
+        "author": "Robert Harrold；Phyllida Legg",
+        "captured_at": null,
+        "place": null,
+        "url": "https://www.ebay.co.uk/itm/318306055397",
+        "license": null
+      },
+      "media": [
+        {
+          "path": "/assets/folk-costumes-of-the-world.webp",
+          "role": "source",
+          "label": "《Folk Costumes of the World》封面",
+          "focus": {
+            "x": 50,
+            "y": 50
+          }
+        }
+      ],
+      "created_at": "2026-11-29T19:46:31.482Z",
+      "updated_at": "2026-11-29T19:56:54.757Z",
+      "revision": 5
+    },
+    {
+      "id": "WW-BIB-ZGFSYJ-2011",
+      "title": "中国古代服饰研究",
+      "record_type": "object",
+      "category": "其他",
+      "status": "待整理",
+      "parent_id": null,
+      "collection_id": "costume_books",
+      "culture": null,
+      "place": null,
+      "date_text": "2011",
+      "notes": "出版社：商务印书馆\n出版年：2011\nISBN：9787100086233\n页数：777",
+      "observations": [],
+      "source": {
+        "author": "沈从文",
+        "captured_at": null,
+        "place": null,
+        "url": "https://book.douban.com/subject/10532822/",
+        "license": null
+      },
+      "media": [],
+      "created_at": "2026-11-29T19:46:31.492Z",
+      "updated_at": "2026-11-29T19:52:02.963Z",
+      "revision": 4
+    },
+    {
+      "id": "WW-BIB-ZGLDFS-2002",
+      "title": "中国历代服饰",
+      "record_type": "object",
+      "category": "其他",
+      "status": "待整理",
+      "parent_id": null,
+      "collection_id": "costume_books",
+      "culture": null,
+      "place": null,
+      "date_text": "2002-04",
+      "notes": "目录：上古\n目录：秦汉\n目录：魏晋南北朝\n目录：隋唐\n目录：宋\n目录：辽金元\n目录：明\n目录：清\n目录：近代",
+      "observations": [],
+      "source": {
+        "author": "周汛 等",
+        "captured_at": null,
+        "place": null,
+        "url": "https://book.douban.com/subject/1060924/",
+        "license": null
+      },
+      "media": [],
+      "created_at": "2026-11-29T19:46:31.501Z",
+      "updated_at": "2026-11-29T19:48:42.490Z",
+      "revision": 3
+    },
+    {
+      "id": "WW-BIB-ZGXFSQ-2005",
+      "title": "中国织绣服饰全集。5，少数民族服饰卷。上",
+      "record_type": "object",
+      "category": "其他",
+      "status": "待整理",
+      "parent_id": null,
+      "collection_id": "costume_books",
+      "culture": null,
+      "place": null,
+      "date_text": "2005-09",
+      "notes": "出版社：天津人民美术出版社\n出版年：2005-09\nISBN：9787530528761\n页数：644\n装帧：精装",
+      "observations": [],
+      "source": {
+        "author": "常沙娜",
+        "captured_at": null,
+        "place": null,
+        "url": "https://book.douban.com/subject/1686420/",
+        "license": null
+      },
+      "media": [],
+      "created_at": "2026-11-29T19:46:31.510Z",
+      "updated_at": "2026-11-29T19:46:31.513Z",
+      "revision": 2
+    },
+    {
+      "id": "WW-BIB-ZHMSFSGK-2013",
+      "title": "中华民族服饰结构图考·汉族篇",
+      "record_type": "object",
+      "category": "其他",
+      "status": "待整理",
+      "parent_id": null,
+      "collection_id": "costume_books",
+      "culture": null,
+      "place": null,
+      "date_text": "2013-08",
+      "notes": "出版社：中国纺织出版社\n出版年：2013-08\nISBN：9787506496377\n页数：321\n装帧：精装",
+      "observations": [],
+      "source": {
+        "author": "刘瑞璞；陈静洁",
+        "captured_at": null,
+        "place": null,
+        "url": "https://book.douban.com/subject/25899627/",
+        "license": null
+      },
+      "media": [],
+      "created_at": "2026-11-29T19:46:31.516Z",
+      "updated_at": "2026-11-29T19:46:31.521Z",
+      "revision": 2
+    },
+    {
+      "id": "WW-BIB-ZGH-2012",
+      "title": "中国红：古代服饰",
+      "record_type": "object",
+      "category": "其他",
+      "status": "待整理",
+      "parent_id": null,
+      "collection_id": "costume_books",
+      "culture": null,
+      "place": null,
+      "date_text": "2012-03",
+      "notes": "目录：霓裳古国\n目录：服饰的起源\n目录：服饰与礼制\n目录：龙袍与凤冠\n目录：朝服与官服\n目录：便服",
+      "observations": [],
+      "source": {
+        "author": "沈周",
+        "captured_at": null,
+        "place": null,
+        "url": "https://book.douban.com/subject/10743140/",
+        "license": null
+      },
+      "media": [],
+      "created_at": "2026-11-29T19:46:31.525Z",
+      "updated_at": "2026-11-29T19:48:42.498Z",
+      "revision": 3
+    },
+    {
+      "id": "WW-BIB-ZGFS-HM-2010",
+      "title": "中国服饰",
+      "record_type": "object",
+      "category": "其他",
+      "status": "待整理",
+      "parent_id": null,
+      "collection_id": "costume_books",
+      "culture": null,
+      "place": null,
+      "date_text": "2010-01",
+      "notes": "出版社：五洲传播出版社\n出版年：2010-01\nISBN：9787508516622",
+      "observations": [],
+      "source": {
+        "author": "华梅",
+        "captured_at": null,
+        "place": null,
+        "url": "https://book.douban.com/subject/5264261/",
+        "license": null
+      },
+      "media": [],
+      "created_at": "2026-11-29T19:46:31.532Z",
+      "updated_at": "2026-11-29T19:46:31.536Z",
+      "revision": 2
+    },
+    {
+      "id": "WW-BIB-ZGDFS-2011",
+      "title": "中国古代服饰史",
+      "record_type": "object",
+      "category": "其他",
+      "status": "待整理",
+      "parent_id": null,
+      "collection_id": "costume_books",
+      "culture": null,
+      "place": null,
+      "date_text": "2011-01",
+      "notes": "出版社：中央编译出版社\n出版年：2011-01\nISBN：9787511705037\n页数：534",
+      "observations": [],
+      "source": {
+        "author": "周锡保",
+        "captured_at": null,
+        "place": null,
+        "url": "https://book.douban.com/subject/5951254/",
+        "license": null
+      },
+      "media": [],
+      "created_at": "2026-11-29T19:46:31.539Z",
+      "updated_at": "2026-11-29T19:46:31.543Z",
+      "revision": 2
+    },
+    {
+      "id": "WW-BIB-ZGFS-JXZ-2021",
+      "title": "中国服装史",
+      "record_type": "object",
+      "category": "其他",
+      "status": "待整理",
+      "parent_id": null,
+      "collection_id": "costume_books",
+      "culture": null,
+      "place": null,
+      "date_text": "2021-01",
+      "notes": "出版社：东华大学出版社\n出版年：2021-01\nISBN：9787566917171\n页数：352\n装帧：平装",
+      "observations": [],
+      "source": {
+        "author": "贾玺增",
+        "captured_at": null,
+        "place": null,
+        "url": "https://book.douban.com/subject/35324991/",
+        "license": null
+      },
+      "media": [],
+      "created_at": "2026-11-29T19:46:31.546Z",
+      "updated_at": "2026-11-29T19:46:31.549Z",
+      "revision": 2
+    },
+    {
+      "id": "WW-BIB-WGFS-2009",
+      "title": "外国服装史",
+      "record_type": "object",
+      "category": "其他",
+      "status": "待整理",
+      "parent_id": null,
+      "collection_id": "costume_books",
+      "culture": null,
+      "place": null,
+      "date_text": "2009-09",
+      "notes": "出版社：西南师范大学出版社\n出版年：2009-09\nISBN：9787562146278\n页数：153",
+      "observations": [],
+      "source": {
+        "author": "袁仄",
+        "captured_at": null,
+        "place": null,
+        "url": "https://book.douban.com/subject/4130575/",
+        "license": null
+      },
+      "media": [],
+      "created_at": "2026-11-29T19:46:31.553Z",
+      "updated_at": "2026-11-29T19:46:31.556Z",
+      "revision": 2
+    },
+    {
+      "id": "WW-BIB-HFZZTJ-2022",
+      "title": "汉服制作专业图解教程",
+      "record_type": "object",
+      "category": "其他",
+      "status": "待整理",
+      "parent_id": null,
+      "collection_id": "costume_books",
+      "culture": null,
+      "place": null,
+      "date_text": "2022-11",
+      "notes": "出版社：人民邮电出版社\n出版年：2022-11\nISBN：9787115578792\n页数：127\n装帧：平装",
+      "observations": [],
+      "source": {
+        "author": "刘西西",
+        "captured_at": null,
+        "place": null,
+        "url": "https://book.douban.com/subject/36163936/",
+        "license": null
+      },
+      "media": [],
+      "created_at": "2026-11-29T19:46:31.560Z",
+      "updated_at": "2026-11-29T19:46:31.564Z",
+      "revision": 2
+    },
+    {
+      "id": "WW-BIB-MRLS",
+      "title": "美人罗裳：汉服制作专业教程",
+      "record_type": "object",
+      "category": "其他",
+      "status": "待整理",
+      "parent_id": null,
+      "collection_id": "costume_books",
+      "culture": null,
+      "place": null,
+      "date_text": null,
+      "notes": "出版社：人民邮电出版社\nISBN：9787115528629\n出版年月、页数待核。",
+      "observations": [],
+      "source": {
+        "author": "顾小思；许寒达",
+        "captured_at": null,
+        "place": null,
+        "url": "https://book.douban.com/subject/35041573/",
+        "license": null
+      },
+      "media": [],
+      "created_at": "2026-11-29T19:46:31.568Z",
+      "updated_at": "2026-11-29T19:46:31.572Z",
+      "revision": 2
     }
-  ]
+  ],
+  "library": {
+    "revision": 4,
+    "topics": [
+      {
+        "id": "topic-costume-books",
+        "name": "民族服饰与历史服饰文献",
+        "note": "图书按图书形式标签归类；首个图书形式标签作为主分类。",
+        "regions": [],
+        "ethnicities": [],
+        "collections": [
+          "costume_books"
+        ]
+      }
+    ],
+    "trees": null,
+    "records": {
+      "WW-BIB-ZGFS-JXZ-2021": {
+        "title": "中国服装史",
+        "note": "出版社：东华大学出版社\n出版年：2021-01\nISBN：9787566917171\n页数：352\n装帧：平装",
+        "topicId": "topic-costume-books",
+        "tagIds": [
+          "book-format-textbook",
+          "book-format-illustrated"
+        ],
+        "mediaOrder": [],
+        "source": {
+          "author": "贾玺增",
+          "url": "https://book.douban.com/subject/35324991/"
+        }
+      },
+      "WW-BIB-ZGH-2012": {
+        "title": "中国红：古代服饰",
+        "note": "出版社：黄山书社\n出版年：2012-03\nISBN：9787546126487\n页数：166\n目录：霓裳古国\n目录：服饰的起源\n目录：服饰与礼制\n目录：龙袍与凤冠\n目录：朝服与官服\n目录：便服",
+        "topicId": "topic-costume-books",
+        "tagIds": [
+          "book-format-illustrated"
+        ],
+        "mediaOrder": [],
+        "source": {
+          "author": "沈周",
+          "url": "https://book.douban.com/subject/10743140/"
+        }
+      },
+      "WW-BIB-MRLS": {
+        "title": "美人罗裳：汉服制作专业教程",
+        "note": "出版社：人民邮电出版社\nISBN：9787115528629\n出版年月、页数待核。",
+        "topicId": "topic-costume-books",
+        "tagIds": [
+          "book-format-craft"
+        ],
+        "mediaOrder": [],
+        "source": {
+          "author": "顾小思；许寒达",
+          "url": "https://book.douban.com/subject/35041573/"
+        }
+      },
+      "WW-BIB-ZGDFS-2011": {
+        "title": "中国古代服饰史",
+        "note": "出版社：中央编译出版社\n出版年：2011-01\nISBN：9787511705037\n页数：534",
+        "topicId": "topic-costume-books",
+        "tagIds": [
+          "book-format-textbook"
+        ],
+        "mediaOrder": [],
+        "source": {
+          "author": "周锡保",
+          "url": "https://book.douban.com/subject/5951254/"
+        }
+      },
+      "WW-BIB-FCW-1989": {
+        "title": "Folk Costumes of the World",
+        "note": "",
+        "topicId": "topic-costume-books",
+        "tagIds": [
+          "book-format-illustrated"
+        ],
+        "mediaOrder": [],
+        "source": {
+          "author": "Robert Harrold；Phyllida Legg",
+          "url": "https://www.ebay.co.uk/itm/318306055397"
+        }
+      },
+      "WW-BIB-ZGFSYJ-2011": {
+        "title": "中国古代服饰研究",
+        "note": "出版社：商务印书馆\n出版年：2011\nISBN：9787100086233\n页数：777",
+        "topicId": "topic-costume-books",
+        "tagIds": [
+          "book-format-illustrated"
+        ],
+        "mediaOrder": [],
+        "source": {
+          "author": "沈从文",
+          "url": "https://book.douban.com/subject/10532822/"
+        }
+      },
+      "WW-BIB-ZGLDFS-2002": {
+        "title": "中国历代服饰",
+        "note": "出版社：学林出版社\n出版年：2002-04\nISBN：9787806164211\n页数：324\n装帧：平装\n目录：上古\n目录：秦汉\n目录：魏晋南北朝\n目录：隋唐\n目录：宋\n目录：辽金元\n目录：明\n目录：清\n目录：近代",
+        "topicId": "topic-costume-books",
+        "tagIds": [
+          "book-format-illustrated"
+        ],
+        "mediaOrder": [],
+        "source": {
+          "author": "周汛 等",
+          "url": "https://book.douban.com/subject/1060924/"
+        }
+      },
+      "WW-BIB-ZHMSFSGK-2013": {
+        "title": "中华民族服饰结构图考·汉族篇",
+        "note": "出版社：中国纺织出版社\n出版年：2013-08\nISBN：9787506496377\n页数：321\n装帧：精装",
+        "topicId": "topic-costume-books",
+        "tagIds": [
+          "book-format-illustrated"
+        ],
+        "mediaOrder": [],
+        "source": {
+          "author": "刘瑞璞；陈静洁",
+          "url": "https://book.douban.com/subject/25899627/"
+        }
+      },
+      "WW-BIB-ZGXFSQ-2005": {
+        "title": "中国织绣服饰全集。5，少数民族服饰卷。上",
+        "note": "出版社：天津人民美术出版社\n出版年：2005-09\nISBN：9787530528761\n页数：644\n装帧：精装",
+        "topicId": "topic-costume-books",
+        "tagIds": [
+          "book-format-illustrated"
+        ],
+        "mediaOrder": [],
+        "source": {
+          "author": "常沙娜",
+          "url": "https://book.douban.com/subject/1686420/"
+        }
+      },
+      "WW-BIB-WGFS-2009": {
+        "title": "外国服装史",
+        "note": "出版社：西南师范大学出版社\n出版年：2009-09\nISBN：9787562146278\n页数：153",
+        "topicId": "topic-costume-books",
+        "tagIds": [
+          "book-format-textbook"
+        ],
+        "mediaOrder": [],
+        "source": {
+          "author": "袁仄",
+          "url": "https://book.douban.com/subject/4130575/"
+        }
+      },
+      "WW-BIB-HFZZTJ-2022": {
+        "title": "汉服制作专业图解教程",
+        "note": "出版社：人民邮电出版社\n出版年：2022-11\nISBN：9787115578792\n页数：127\n装帧：平装",
+        "topicId": "topic-costume-books",
+        "tagIds": [
+          "book-format-craft"
+        ],
+        "mediaOrder": [],
+        "source": {
+          "author": "刘西西",
+          "url": "https://book.douban.com/subject/36163936/"
+        }
+      },
+      "WW-BIB-HQS-2021": {
+        "title": "中国经典纹样图鉴",
+        "note": "",
+        "topicId": "topic-patterns",
+        "tagIds": [
+          "book-format-illustrated"
+        ],
+        "mediaOrder": [],
+        "source": {
+          "author": "黄清穗",
+          "url": ""
+        }
+      },
+      "WW-BIB-ZGFS-HM-2010": {
+        "title": "中国服饰",
+        "note": "出版社：五洲传播出版社\n出版年：2010-01\nISBN：9787508516622",
+        "topicId": "topic-costume-books",
+        "tagIds": [
+          "book-format-illustrated"
+        ],
+        "mediaOrder": [],
+        "source": {
+          "author": "华梅",
+          "url": "https://book.douban.com/subject/5264261/"
+        }
+      }
+    },
+    "autosaves": []
+  }
 }

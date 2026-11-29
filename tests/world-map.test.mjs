@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {renderWorldArticle,topologyGeometryPath,validateWorldMapData,worldCountryRoute} from '../public/library/world-map.js';
+import {countryFlagEmoji,renderWorldArticle,topologyGeometryPath,validateWorldMapData,worldCountryRoute} from '../public/library/world-map.js';
 
 const readJson=async path=>JSON.parse(await readFile(new URL(path,import.meta.url),'utf8'));
 
@@ -28,4 +28,11 @@ test('M49 country article uses official region hierarchy and retains composite m
   assert.match(palestine,/以色列\/巴勒斯坦/);
   assert.match(palestine,/376、275|275、376/);
   assert.equal(renderWorldArticle('region-156',data),null);
+});
+
+test('country list flags use regional-indicator emoji and reject invalid codes',()=>{
+  assert.equal(countryFlagEmoji('CN'),'🇨🇳');
+  assert.equal(countryFlagEmoji('GB'),'🇬🇧');
+  assert.equal(countryFlagEmoji(''),'');
+  assert.equal(countryFlagEmoji('CHN'),'');
 });

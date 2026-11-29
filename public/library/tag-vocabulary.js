@@ -1,8 +1,10 @@
-export const OBJECT_TYPES={'服装':['上衣','裙装','鞋履'],'饰品':['头饰','珠饰','腰饰'],'布艺':['鞋垫','面料','流苏'],'工具':['制作工具','测量工具','生活工具'],'玩具':['玩偶','游戏用具'],'其他':[],'纹样':[],'书目':[]};
+export const OBJECT_TYPES={'服装':['上衣','裙装','鞋履'],'饰品':['头饰','珠饰','腰饰'],'布艺':['鞋垫','面料','流苏'],'工具':['制作工具','测量工具','生活工具'],'玩具':['玩偶','游戏用具'],'其他':[],'纹样':[]};
 export const LIBRARY_TAGS=[
   {id:'culture-mosuo',dimension:'culture',label:'摩梭人'},
   ...Object.keys(OBJECT_TYPES).map((label,index)=>({id:`object-kind-${index+1}`,dimension:'object-kind',label})),
   ...Object.entries(OBJECT_TYPES).flatMap(([parent,labels],i)=>labels.map((label,j)=>({id:`object-type-${i+1}-${j+1}`,dimension:'object-type',label,parentId:`object-kind-${i+1}`}))),
+  {id:'tree-book-format',dimension:'group',label:'图书形式'},
+  ...[['book-format-illustrated','图鉴画册'],['book-format-craft','工艺教程'],['book-format-textbook','教科书']].map(([id,label])=>({id,dimension:'book-format',label,parentId:'tree-book-format'})),
   ...['珠串','花纹','褶裥'].map((label,i)=>({id:`feature-${i+1}`,dimension:'feature',label})),
   ...['三维模型','图片','图纸','配方与数据','视频'].map((label,i)=>({id:`representation-${i+1}`,dimension:'representation',label}))
 ];

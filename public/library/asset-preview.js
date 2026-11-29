@@ -1,6 +1,7 @@
 import lhasaRecipe from '../assets/models/lhasa-recipe.json' with {type:'json'};
 import {createLhasaItems,lhasaDetails} from './lhasa-outfits.js';
 import {downloadIcons,relatedStickers,modelControls} from './asset-detail-ui.js';
+import {breadcrumbHTML} from './breadcrumb.js';
 import {braidFamilies,braidCover,bunAccessory} from './braid-catalog.js';
 import {braidPage,mountBraid} from './braid-preview.js';
 import {materialSections,tabSections} from './navigation-sections.js';
@@ -8,13 +9,14 @@ import {lineIcon} from './line-icons.js';
 import {mountImageView} from './image-view.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const assetHref=id=>`#/asset/${encodeURIComponent(id)}`;
+const isBook=record=>Boolean(record?._bookFormatIds?.length||record?._tagIds?.some(id=>id.startsWith('book-format-'))||record?.tagIds?.some(id=>id.startsWith('book-format-')));
 const labels={all:'全部',models:'模型',images:'影像',drawings:'UV 图纸',motifs:'纹样',recipes:'配方',nodes:'节点样式',files:'参考资料',books:'图书画册'};
 const patternAliases = {'古钱纹':'钱纹', '八宝纹':'八吉祥纹', '饕餮纹':'兽面纹'};
 const image=(src,alt,extra='')=>!src?'<span class="lr-file-cover">资料文件</span>':`<img src="${escape(src)}" alt="${escape(alt)}" loading="lazy" decoding="async" ${extra}>`;
 const expandIcon=kind=>`<button class="ap-expand" type="button" data-expand-media="${kind}" aria-label="${kind==='model'?'全屏查看三维模型':'全屏查看图片'}" title="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>`;
 export function renderBookshelf(books){
   const spines=(variant,fill=false)=>`<div class="ap-decorative-spines ap-spines-${variant}${fill?' ap-spines-fill':''}" aria-hidden="true">${'<span></span>'.repeat(fill?3:variant===2?1:2)}</div>`;
-  const book=item=>`<a class="ap-book" href="${assetHref(item.id)}" aria-label="查看书目：${escape(item.title)}" title="${escape(item.title)}"><span class="ap-book-cover">${item.cover?image(item.cover,item.title):`<span class="ap-book-placeholder">${escape(item.title)}</span>`}</span></a>`;
+  const book=item=>`<a class="ap-book" href="${assetHref(item.id)}" aria-label="查看图书：${escape(item.title)}" title="${escape(item.title)}"><span class="ap-book-cover">${item.cover?image(item.cover,item.title):`<span class="ap-book-placeholder">${escape(item.title)}</span>`}</span></a>`;
   const rows=[];
   for(let offset=0;offset<books.length;offset+=3){
     const rowIndex=offset/3,slots=[];
@@ -31,10 +33,10 @@ export function createAssetItems(data){
   const items=createLhasaItems(lhasaRecipe);
   for(const record of data.records){
     const asset=data.assets[record.id];
-    if(record.category==='书目')items.push({id:record.id,kind:'books',title:record.title,cover:record.media?.[0]?.path||null,record});
-    if(record.category!=='书目'&&!asset&&!record.media?.length&&(record._files?.length||record.source?.url))items.push({id:record.id,kind:'files',title:record.title,cover:null,record});
+    if(isBook(record))items.push({id:record.id,kind:'books',title:record.title,cover:record.media?.[0]?.path||null,record});
+    if(!isBook(record)&&!asset&&!record.media?.length&&(record._files?.length||record.source?.url))items.push({id:record.id,kind:'files',title:record.title,cover:null,record});
     if(asset)items.push({id:record.id,kind:'models',title:record.title,cover:record._previewCover||asset.cover,record,asset});
-    if(record.category!=='书目'&&(record.record_type==='ensemble'||record.collection_id==='mosuo_video_002'||(!asset&&record.media?.length)))items.push({id:'images-'+record.id,kind:record.category==='纹样'?'motifs':'images',title:record.record_type==='ensemble'?record.title+' · 参考影像':record.title,cover:record.media.find(m=>m.role==='source')?.path,record,asset});
+    if(!isBook(record)&&(record.record_type==='ensemble'||record.collection_id==='mosuo_video_002'||(!asset&&record.media?.length)))items.push({id:'images-'+record.id,kind:record.category==='纹样'?'motifs':'images',title:record.record_type==='ensemble'?record.title+' · 参考影像':record.title,cover:record.media.find(m=>m.role==='source')?.path,record,asset});
     if(asset?.drawing)items.push({id:'drawing-'+record.id,kind:'drawings',title:record.title+' · UV',cover:asset.drawing,record,asset});
   }
   for(const entry of data.motifs)items.push({id:'motif-'+entry.id,kind:'recipes',title:entry.label,cover:entry.image,entry,record:data.records.find(r=>r.id===entry.record_id)});
@@ -91,13 +93,27 @@ export function createAssetPreview(data){
     const rows=Object.entries(item.entry.parameters).filter(([key,value])=>key!=='motif'&&key!=='sequence'&&typeof value!=='object');
     return `<section class="ap-detail-section"><h2>配方参数</h2><dl class="ap-parameters">${rows.map(([key,value])=>`<div><dt>${escape(names[key]||key)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></section>`;
   }
+  function bookCatalog(item){
+    if(!isBook(item.record))return '';
+    const rows=[],notes=[];
+    for(const line of String(item.record.notes||'').split(/\r?\n/u).map(text=>text.trim()).filter(Boolean)){
+      const match=/^(出版社|出版年|ISBN|页数|装帧|语言)：(.+)$/u.exec(line);
+      if(match)rows.push(`<div><dt>${match[1]}</dt><dd>${escape(match[2])}</dd></div>`);else if(!/^目录：/u.test(line))notes.push(line);
+    }
+    return `<section class="ap-detail-section ap-book-catalog"><h2>著录项</h2>${rows.length?`<dl class="ap-parameters">${rows.join('')}</dl>`:''}${notes.map(note=>`<p>${escape(note)}</p>`).join('')}</section>`;
+  }
+  function bookContents(item){
+    if(!isBook(item.record))return '';
+    const lines=Array.isArray(item.record.contents)?item.record.contents:String(item.record.notes||'').split(/\r?\n/u).map(line=>/^目录：/u.test(line)?line.slice(3).trim():null).filter(Boolean);
+    return `<section class="ap-detail-section ap-book-contents"><h2>目录</h2>${lines.length?`<ol>${lines.map(line=>`<li>${escape(line)}</li>`).join('')}</ol>`:'<p>目录待补录</p>'}</section>`;
+  }
   function related(item){
     const lhasa=lhasaDetails(item,lhasaRecipe,items,card);
     if(lhasa!==null)return lhasa;
     const stickers=relatedStickers(item,items);
     if(stickers!==null)return stickers;
     if(item.entry&&item.kind==='nodes')return `<section class="ap-detail-section"><h2>其他节点样式</h2><div class="ap-card-grid">${items.filter(row=>row.kind==='nodes'&&row.id!==item.id).map(card).join('')}</div></section>`;
-    if(item.record?.category==='书目')return `<section class="ap-detail-section"><h2>关联纹样</h2><p><a href="#/culture/topic-patterns">查看本书收录的纹样条目 →</a></p></section>`;
+    if(isBook(item.record)&&item.record.collection_id==='bibliography')return `<section class="ap-detail-section"><h2>关联纹样</h2><p><a href="#/culture/topic-patterns">查看本书收录的纹样条目 →</a></p></section>`;
     const parentId=item.record?.record_type==='ensemble'?item.record.id:item.record?.parent_id;
     const rows=items.filter(row=>row.kind==='models'&&(parentId?row.record.parent_id===parentId:item.record?.collection_id&&row.record.collection_id===item.record.collection_id));
     return rows.length?`<section class="ap-detail-section"><h2>${item.record.record_type==='ensemble'?'套装部件':'同组资产'}</h2><div class="ap-card-grid">${rows.filter(row=>row.id!==item.id).map(card).join('')}</div></section>`:'';
@@ -110,7 +126,7 @@ export function createAssetPreview(data){
     }
     if(source?.record_id){
       const book=byId.get(source.record_id);
-      const title=book?.title||source.title||'查看书目条目';
+      const title=book?.title||source.title||'查看图书条目';
       const cover=book?.kind==='books'&&book.cover?image(book.cover,''):'';
       links.push(`<a class="ap-source-book" href="${assetHref(source.record_id)}">${cover}<span>${escape(title)}</span></a>`);
     }
@@ -155,7 +171,16 @@ export function createAssetPreview(data){
     return `<section class="ap-detail-section ap-pattern-text"><h2>纹样说明</h2><p class="ap-pattern-citation">原书正文 · <a href="${assetHref(bookId)}">${citation}</a></p>${sections}</section>`;
   }
   function detail(item){
-    if(item.kind==='files')return `<nav class="rm-breadcrumb"><a href="#/assets">资料库</a><span aria-hidden="true">›</span><span>资料文件</span></nav><header class="ap-detail-heading"><h1>${escape(item.title)}</h1></header><div class="ap-file-list" data-toc-title="资料文件">${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
+    const section=materialSections.find(section=>section.key===item.kind);
+    const parent=item.record?.parent_id&&byId.get(item.record.parent_id);
+    const model=item.kind==='drawings'&&byId.get(item.record.id);
+    const path=item.kind==='books'
+      ? [['研究资料','#/research'],['图书画册','#/research/books']]
+      : [['服饰图鉴','#/atlas'],...(section?[[section.label,section.href]]:[['全部','#/assets']])];
+    if(parent&&item.kind!=='books')path.push([parent.title,assetHref(parent.id)]);
+    if(model)path.push([model.title,assetHref(model.id)]);
+    const trail=breadcrumbHTML(...path,item.title);
+    if(item.kind==='files')return `${trail}<header class="ap-detail-heading"><h1>${escape(item.title)}</h1></header><div class="ap-file-list" data-toc-title="资料文件">${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
 
     const images = mode === 'images' ? media(item) : [];
     const caption = mediaCaption(item, images[mediaIndex]);
@@ -165,23 +190,24 @@ export function createAssetPreview(data){
       const name = `查看第 ${index + 1} 张图片${description ? ' · ' + description : ''}`;
       return `<button type="button" data-media-index="${index}" aria-label="${escape(name)}" aria-pressed="${index === mediaIndex}">${image(entry.path, '')}</button>`;
     }).join('')}</div>` : '';
-    const parent=item.record?.parent_id&&byId.get(item.record.parent_id);
     const detailLabel = item.record?.category === '纹样' ? '纹样' : labels[item.kind];
     const diagram = item.record?.category === '纹样'
       ? media(item).find(entry => entry.label === '纹样概览' && /^\/assets\/patterns\/pattern-\d+-01\./.test(entry.path))
       : null;
     const isModel=mode==='model'&&item.asset?.modelAvailable;
     const stageMedia=isModel?`${image(item.cover,item.title,'loading="eager"')}<span class="ap-model-loading" role="status">正在加载三维预览…</span>`:`<div class="ap-main-image">${image(selectedFile(item),caption || item.title,'loading="eager"')}</div>`;
-    return `<nav class="rm-breadcrumb"><a href="#/assets">资料库</a>${parent?`<span aria-hidden="true">›</span><a href="${assetHref(parent.id)}">${escape(parent.title)}</a>`:''}<span aria-hidden="true">›</span><span>${detailLabel}</span></nav>
+    const mediaFigure=`<figure class="ap-detail-media${hasThumbnails?' has-thumbnails':''}"${item.record?.pattern_text?.length?' data-toc-title="图例"':' data-toc-title="资料预览"'}>
+        <div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${expandIcon(isModel?'model':'image')}</div>${thumbnails}</div>
+        ${images.length ? `<figcaption class="ap-caption" data-image-caption${caption ? '' : ' hidden'}>${escape(caption)}</figcaption>` : ''}
+      </figure>`;
+    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview">${mediaFigure}${bookContents(item)}${bookCatalog(item)}</div>`:mediaFigure;
+    return `${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
         <div class="ap-heading-copy"><div class="rm-eyebrow">${detailLabel}</div><div class="ap-title-row"><h1>${escape(item.title)}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div></div>
         ${diagram ? `<img class="ap-pattern-diagram" src="${escape(diagram.path)}" alt="${escape(item.title)}示意图" decoding="async">` : ''}
       </header>
       ${patternText(item.record)}
-      <figure class="ap-detail-media${hasThumbnails?' has-thumbnails':''}"${item.record?.pattern_text?.length?' data-toc-title="图例"':' data-toc-title="资料预览"'}>
-        <div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${expandIcon(isModel?'model':'image')}</div>${thumbnails}</div>
-        ${images.length ? `<figcaption class="ap-caption" data-image-caption${caption ? '' : ' hidden'}>${escape(caption)}</figcaption>` : ''}
-      </figure>
+      ${mediaLayout}
       <div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" role="group" aria-label="展示形式">${modes(item).map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>
       ${parameters(item)}${related(item)}${sourceFooter(item)}
       <dialog class="ap-lightbox" aria-label="媒体全屏查看"><div class="ap-lightbox-shell"><button class="ap-lightbox-close" type="button" data-close-lightbox aria-label="关闭全屏查看"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="ap-lightbox-stage" data-lightbox-stage></div>
@@ -200,7 +226,7 @@ export function createAssetPreview(data){
       return braidPage(current.variants,slug.startsWith('node-bun-')?slug.slice(5):current.initial);
     }
     if(current?.families){
-      return `<nav class="rm-breadcrumb" aria-label="当前位置"><a href="#/assets?type=nodes">节点样式</a><span aria-hidden="true">›</span><span>发辫</span></nav><h1>发辫</h1><div class="ap-card-grid">${current.families.map(card).join('')}</div>`;
+      return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['节点样式','#/assets?type=nodes'],'发辫')}<h1>发辫</h1><div class="ap-card-grid">${current.families.map(card).join('')}</div>`;
     }
     if(!current && slug.startsWith('node-')){
       const families=byId.get('node-braids')?.families || [];

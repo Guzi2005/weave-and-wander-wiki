@@ -1,8 +1,10 @@
+import {breadcrumb} from './library/breadcrumb.js';
 import {mountRegionMap} from './library/region-map.js';
 import {mountRelationEntry} from './library/relation-entry.js';
 import {activeTopics,INITIAL_TOPICS} from './library/library-management.js';
 import {loadKnowledgeBase, tagHref} from './library/knowledge-base.js';
 import {withResearchPresets} from './library/research-presets.js';
+import {LIBRARY_TAGS} from './library/tag-vocabulary.js';
 
 const dimensions = {ethnic:'民族', region:'地域', category:'服饰类别'};
 const names = {'ethnic-27':'纳西族','ethnic-02':'蒙古族','530000':'云南省','510000':'四川省'};
@@ -10,7 +12,7 @@ const hrefFor = (dimension,value) => '#/atlas/' + dimension + '/' + encodeURICom
 
 // The editor can add named categories below its 服装 or 服饰类别 tree.
 export function atlasRecords(bootstrap) {
-  const byId = new Map((bootstrap.state?.trees || []).map(tag=>[tag.id,tag]));
+  const byId = new Map((bootstrap.state?.trees || LIBRARY_TAGS).map(tag=>[tag.id,tag]));
   function isGarmentCategory(tag) {
     let parent=byId.get(tag.parentId);
     while(parent){
@@ -22,7 +24,9 @@ export function atlasRecords(bootstrap) {
   return bootstrap.data.records.map(record=>{
     const edit=bootstrap.state?.records?.[record.id];
     const atlasCategories=(edit?.tagIds || []).map(id=>byId.get(id)).filter(tag=>tag && isGarmentCategory(tag));
-    return {...record,...edit,atlasCategories};
+    const tagIds=edit?.tagIds || record._tagIds || [];
+    const bookFormats=tagIds.map(id=>byId.get(id)).filter(tag=>tag?.dimension==='book-format');
+    return {...record,...edit,atlasCategories,_tagIds:tagIds,_bookFormatIds:bookFormats.map(tag=>tag.id),bookFormat:bookFormats[0]?.label||null,source:{...record.source,...edit?.source,year:record.source?.year||record.date_text||null}};
   });
 }
 
@@ -80,7 +84,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
   const q=(params.get('q')||'').trim().toLocaleLowerCase();
   const chosen = nodes.filter(n=>params.get(n.dimension)===n.value);
   if (node) {
-    page.append(link('← 服饰图鉴','#/atlas'),el('h1',{class:'page-title',text:node.label}));
+    page.append(breadcrumb(el,['服饰图鉴','#/atlas'],node.label),el('h1',{class:'page-title',text:node.label}));
     const entry = knowledge.ethnicMap.get(node.value) || knowledge.provinceMap.get(node.value);
     const description = entry?.summary || entry?.geography || (node.dimension==='category' ? '归入「'+node.label+'」的套装与研究资料。' : '与「'+node.label+'」相关的服饰专题与套装。');
     page.append(el('p',{text:description}));

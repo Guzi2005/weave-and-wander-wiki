@@ -10,7 +10,7 @@ const dimensions = {ethnic:'民族', region:'地域', category:'服饰类别'};
 
 function recordKind(record) {
   if (record.record_type === 'ensemble' || record.record_type === 'component') return record.record_type;
-  if (record.category === '书目') return 'book';
+  if (record._bookFormatIds?.length) return 'book';
   if (record.category === '纹样') return 'pattern';
   return 'record';
 }

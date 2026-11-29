@@ -1,3 +1,4 @@
+import {breadcrumb} from './library/breadcrumb.js';
 import {headRatio} from './library/head-scale.js';
 import {retiredTopicRoutes} from './library/library-management.js';
 import {createProjectLibrary} from '/library/app-controller.js';
@@ -42,7 +43,7 @@ let leaveAtlas;
 let routeToken = 0;
 let flashMsg = null;
 
-const CATEGORIES = ['服装', '饰品', '布艺', '玩具', '工具', '其他', '纹样', '书目', '待分类'];
+const CATEGORIES = ['服装', '饰品', '布艺', '玩具', '工具', '其他', '纹样', '待分类'];
 const STATUSES = ['待整理', '待考证', '考证中', '已整理'];
 const RECORD_TYPES = [
   ['object', '独立单件 object'],
@@ -675,7 +676,7 @@ async function renderDetail(token, id) {
   flashMsg = null;
 
   view.replaceChildren(
-    el('a', { class: 'btn btn-quiet', href: '#/archive', text: '← 返回资料库' }),
+    breadcrumb(el,...(record._bookFormatIds?.length||record._tagIds?.some(id=>id.startsWith('book-format-')) ? [['研究资料','#/research'],['图书画册','#/research/books']] : [['服饰图鉴','#/atlas'],['全部','#/assets']]),record.title),
     el('h1', { class: 'page-title', text: record.title }),
     el('p', { class: 'page-sub' }, [
       el('span', { class: 'mono', text: record.id }), ' ',

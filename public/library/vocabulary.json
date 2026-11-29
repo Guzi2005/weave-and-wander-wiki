@@ -248,10 +248,31 @@
     "recordIds": []
   },
   {
-    "id": "object-kind-8",
-    "dimension": "object-kind",
-    "label": "书目",
+    "id": "tree-book-format",
+    "dimension": "group",
+    "label": "图书形式",
     "parentId": null,
+    "recordIds": []
+  },
+  {
+    "id": "book-format-illustrated",
+    "dimension": "book-format",
+    "label": "图鉴画册",
+    "parentId": "tree-book-format",
+    "recordIds": []
+  },
+  {
+    "id": "book-format-craft",
+    "dimension": "book-format",
+    "label": "工艺教程",
+    "parentId": "tree-book-format",
+    "recordIds": []
+  },
+  {
+    "id": "book-format-textbook",
+    "dimension": "book-format",
+    "label": "教科书",
+    "parentId": "tree-book-format",
     "recordIds": []
   }
 ]

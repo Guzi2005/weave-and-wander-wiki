@@ -1,3 +1,4 @@
+import {breadcrumbHTML} from './breadcrumb.js';
 import {connectForest} from './curved-forest.js';
 import {lineIcon} from './line-icons.js';
 import {baseMedia,fileMediaId,orderMedia,moveMedia} from './record-media.js';
@@ -25,7 +26,7 @@ export function createContribution(data,knowledge,{tags,readDrafts,saveDraft,inf
   const persistNodes=()=>(persistence.setItem(KEYS.trees,JSON.stringify(nodes.filter(n=>!n.recordId).map(n=>({...n,recordIds:[]})))),store?.changed());
   const persistTopics=()=>persistence.setItem(KEYS.topics,JSON.stringify(topics));
   const choices=(name,title,rows,values=[])=>`<details class="cu-choice"><summary>${title}<span>${values.map(id=>rows.find(r=>r.id===id)?.name).filter(Boolean).map(esc).join('、')||'选择'}</span></summary><input type="search" data-choice-search="${name}" placeholder="查找${title}" aria-label="查找${title}"><div class="cu-choice-list">${rows.map(r=>`<label><input type="checkbox" name="${name}" value="${esc(r.id)}" ${values.includes(r.id)?'checked':''}><span>${esc(r.name)}</span></label>`).join('')}</div></details>`;
-  function render(){return `<nav class="rm-breadcrumb"><a href="#/assets">资料库</a><span aria-hidden="true">›</span><a href="#/contribute">参与共创</a><span aria-hidden="true">›</span><span>资料库管理</span></nav><header class="cm-header"><div><div class="rm-eyebrow">Library workspace</div><h1>专题资料库</h1><p>选择专题或树节点，整理资料与文件。</p></div><button type="button" data-action="new-topic">＋ 新建专题</button></header><div class="cm-workspace"><aside class="cm-library"><div class="cm-library-heading"><h2>资料库</h2><span>${data.records.length} 条资料</span></div><label class="cm-search">查找专题与资料<input type="search" data-library-search placeholder="名称或编号"></label><div class="cm-library-tree"></div></aside><div class="cm-editor"></div></div><p class="cm-status" role="status"></p>`;}
+  function render(){return `${breadcrumbHTML(['参与共创','#/contribute'],'资料库管理')}<header class="cm-header"><div><div class="rm-eyebrow">Library workspace</div><h1>专题资料库</h1><p>选择专题或树节点，整理资料与文件。</p></div><button type="button" data-action="new-topic">＋ 新建专题</button></header><div class="cm-workspace"><aside class="cm-library"><div class="cm-library-heading"><h2>资料库</h2><span>${data.records.length} 条资料</span></div><label class="cm-search">查找专题与资料<input type="search" data-library-search placeholder="名称或编号"></label><div class="cm-library-tree"></div></aside><div class="cm-editor"></div></div><p class="cm-status" role="status"></p>`;}
   function renderLibrary(){
     $('.cm-library-heading>span').textContent=data.records.length+' 条资料';
     const query=$('[data-library-search]')?.value.trim().toLowerCase()||'';
@@ -34,7 +35,7 @@ export function createContribution(data,knowledge,{tags,readDrafts,saveDraft,inf
     root.querySelectorAll('[data-topic-branch]').forEach(el=>el.addEventListener('toggle',()=>{el.open?expanded.add(el.dataset.topicBranch):expanded.delete(el.dataset.topicBranch);},{signal:controller.signal}));
   }
   function panelHeader(title){
-    return `<div class="cm-panel-heading"><h2>${esc(title)}</h2><span>${esc(topic()?.name||'新建专题')}${state.nodeId?' / '+esc(nodes.find(n=>n.id===state.nodeId)?.label||''):''}${state.recordId?' / '+esc(data.records.find(r=>r.id===state.recordId)?.title||''):''}</span><small class="cm-autosave-hint">编辑后自动保存</small></div>`;}
+    return `<div class="cm-panel-heading"><h2>${esc(title)}</h2><span>${esc(topic()?.name||'新建专题')}${state.nodeId?' / '+esc(nodes.find(n=>n.id===state.nodeId)?.label||''):''}${state.recordId?' / '+esc(data.records.find(r=>r.id===state.recordId)?.title||''):''}</span>${mapLink}<small class="cm-autosave-hint">编辑后自动保存</small></div>`;}
   function paintEditor(values=null){
     disconnectCurves();
     urls.forEach(url=>URL.revokeObjectURL(url));urls=[];

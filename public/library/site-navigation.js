@@ -78,23 +78,27 @@ for(const tab of navigation.querySelectorAll('[data-nav]')){
 }
 document.addEventListener('pointerdown',event=>{if(opened&&!opened.group.contains(event.target))close();});
 document.addEventListener('focusin',event=>{if(opened&&!opened.group.contains(event.target))close();});
+let articleContext;
 function sync(){
   close();
   const hash=location.hash||'#/',path=hash.split('?')[0];
-  const research=path==='#/research'||path.startsWith('#/research/');
-  const atlas=path==='#/atlas'||path.startsWith('#/atlas/');
+  const sectionHref=articleContext?.hash===hash?articleContext.section:null;
+  const selected=sectionHref||hash;
+  const research=sectionHref?.startsWith('#/research/')||path==='#/research'||path.startsWith('#/research/');
+  const atlas=sectionHref?.startsWith('#/assets')||path==='#/atlas'||path.startsWith('#/atlas/');
   const sections=research?researchSections:atlas?materialSections:[];
   strip.hidden=!sections.length;
   strip.setAttribute('aria-label',research?'研究资料目录':'资料形式');
   strip.replaceChildren(...sections.map(section=>{
     const link=sectionLink(section);
-    if(section.href===path||(section.key!=='all'&&(path.startsWith(section.href+'/')||section.key==='techniques'&&path.startsWith('#/research/craft/'))))link.setAttribute('aria-current','page');
+    if(section.href===(sectionHref||path)||(section.key!=='all'&&(path.startsWith(section.href+'/')||section.key==='techniques'&&path.startsWith('#/research/craft/'))))link.setAttribute('aria-current','page');
     return link;
   }));
   for(const link of navigation.querySelectorAll('.wiki-nav-list a')){
-    if(hash===link.hash||(link.hash==='#/research/techniques'&&path.startsWith('#/research/craft/')||link.closest('#submenu-research')&&link.hash!=='#/research'&&path.startsWith(link.hash+'/')))link.setAttribute('aria-current','page');
+    if(selected===link.hash||(link.hash==='#/research/techniques'&&path.startsWith('#/research/craft/')||link.closest('#submenu-research')&&link.hash!=='#/research'&&path.startsWith(link.hash+'/')))link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
 }
+window.addEventListener('wiki-library-navigation',event=>{articleContext=event.detail;sync();});
 window.addEventListener('hashchange',sync);
 sync();

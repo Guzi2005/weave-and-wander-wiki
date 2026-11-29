@@ -1,4 +1,5 @@
 import {mountStreamerEditor} from './braid-streamers.js';
+import {breadcrumbHTML} from './breadcrumb.js';
 import {bunAccessory} from './braid-catalog.js';
 import {HEAD_HEIGHT,headRatio} from './head-scale.js';
 import {braidMotionProfile} from './braid-motion-profile.js';
@@ -149,7 +150,7 @@ export function braidPage(variants,initial){
     return parameterRow(s.key==='braid_count'&&style==='scalp'?{...s,min:1,max:48}:s,i,variantValue(variant,s.key));
   }).join('');
   return `<article data-braid class="braid-page">
-  <nav class="rm-breadcrumb" aria-label="当前位置"><a href="#/assets?type=nodes">节点样式</a><span aria-hidden="true"> › </span><a href="#/asset/node-braids">发辫</a><span aria-hidden="true"> › </span><span aria-current="page">${safe(title)}</span></nav>
+  ${breadcrumbHTML(['服饰图鉴','#/atlas'],['节点样式','#/assets?type=nodes'],['发辫','#/asset/node-braids'],title)}
   <h1 class="braid-status">${safe(title)}</h1>
   <div class="braid-layout">
     <div class="braid-stage">

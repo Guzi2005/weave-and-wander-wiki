@@ -92,7 +92,7 @@
 
 /* Each link keeps its hit area while its two-sided tile turns on the top hinge. */
 .site-nav .wiki-nav-list {
-  padding:0; border:0; border-right:1px solid var(--line-dark); border-bottom:1px solid var(--line-dark);
+  padding:0; border:0;
   box-sizing:border-box; background:transparent; box-shadow:none;
 }
 .site-nav .wiki-nav-list a { display:block; padding:0; border:0; background:transparent; perspective:340px; overflow:clip; }
@@ -109,7 +109,8 @@
 }
 .wiki-nav-list a:is(:hover,:focus-visible,[aria-current=page]) .wiki-flap-face { background:#e5eee8; }
 @keyframes wiki-menu-flap {
-  0% { transform:rotateX(96deg); }
+  0% { transform:rotateX(90deg); opacity:0; }
+  12% { opacity:1; }
   68% { transform:rotateX(-7deg); }
   88% { transform:rotateX(2deg); }
   100% { transform:rotateX(0deg); }
@@ -136,3 +137,15 @@
 @media (prefers-reduced-motion:reduce) {
   .braid-stage > .braid-frame {transition:none}
 }
+
+#view .rm-history-row {align-items:center;margin:0 0 .45rem;gap:.5rem}
+#view .rm-history-row :is(.rm-breadcrumb,.ich-crumbs) {
+  display:flex;align-items:center;flex-wrap:nowrap;gap:.38rem;min-width:0;
+  margin:0;padding:0;overflow-x:auto;scrollbar-width:none;
+  font:normal .8rem/1.45 var(--sans);letter-spacing:0;color:var(--ink-soft)
+}
+#view .rm-history-row :is(.rm-breadcrumb,.ich-crumbs)>* {
+  flex:none;white-space:nowrap;font:inherit;letter-spacing:inherit
+}
+#view .rm-history-row .rm-page-history {margin:0}
+#view .research-page:has(>.rm-history-row) {margin-block-start:.65rem}

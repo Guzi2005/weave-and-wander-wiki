@@ -1,0 +1,47 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {atlasRecords} from '../public/atlas.js';
+import {createAssetItems,createAssetPreview} from '../public/library/asset-preview.js';
+import fixture from './fixtures/library-data.mjs';
+
+test('seed includes the new books and their format assignments for fresh deployments',()=>{
+  const seed=JSON.parse(readFileSync(new URL('../seed/records.json',import.meta.url),'utf8'));
+  const added=seed.records.filter(record=>record.id.startsWith('WW-BIB-')&&record.id!=='WW-BIB-HQS-2021');
+  assert.equal(added.length,12);
+  assert.ok(added.every(record=>record.category==='其他'));
+  assert.equal(Object.keys(seed.library.records).filter(id=>id.startsWith('WW-BIB-')).length,13);
+  assert.ok(added.every(record=>seed.library.records[record.id]?.tagIds?.[0]?.startsWith('book-format-')));
+});
+
+test('first selected book format controls the displayed primary classification',()=>{
+  const trees=[
+    {id:'tree-book-format',dimension:'group',label:'图书形式'},
+    {id:'book-format-craft',dimension:'book-format',label:'工艺教程',parentId:'tree-book-format'},
+    {id:'book-format-illustrated',dimension:'book-format',label:'图鉴画册',parentId:'tree-book-format'}
+  ];
+  const record={id:'WW-BIB-TEST',title:'服饰工艺图解',category:'其他',media:[]};
+  const [book]=atlasRecords({data:{records:[record]},state:{trees,records:{[record.id]:{tagIds:['book-format-craft','book-format-illustrated']}}}});
+  assert.equal(book.bookFormat,'工艺教程');
+  assert.deepEqual(book._bookFormatIds,['book-format-craft','book-format-illustrated']);
+  assert.equal(book.category,'其他');
+});
+
+test('book formats resolve from the built-in vocabulary before user tree edits exist',()=>{
+  const record={id:'WW-BIB-TEST',title:'民族服饰图册',category:'其他',media:[]};
+  const [book]=atlasRecords({data:{records:[record]},state:{records:{[record.id]:{tagIds:['book-format-illustrated']}}}});
+  assert.equal(book.bookFormat,'图鉴画册');
+});
+
+test('tagged book details render cover, contents, and catalog fields in that order',()=>{
+  const record={id:'WW-BIB-TEST',title:'服饰工艺图解',category:'其他',_bookFormatIds:['book-format-illustrated'],notes:'出版社：某出版社\n出版年：2024\nISBN：9780000000000\n目录：第一章 起源\n目录：第二章 形制',media:[]};
+  const preview=createAssetPreview({...fixture,records:[...fixture.records,record]});
+  const html=preview.render('asset:'+record.id);
+  const cover=html.indexOf('ap-detail-media');
+  const contents=html.indexOf('<h2>目录</h2>');
+  const catalog=html.indexOf('<h2>著录项</h2>');
+  assert.ok(cover>=0&&contents>cover&&catalog>contents);
+  assert.match(html,/第一章 起源/);
+  assert.match(html,/ISBN/);
+  assert.equal(createAssetItems({...fixture,records:[...fixture.records,record]}).find(item=>item.id===record.id)?.kind,'books');
+});

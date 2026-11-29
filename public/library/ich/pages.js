@@ -1,3 +1,6 @@
+import {continents,countryContinent} from './continents.js';
+import {thesaurusDomains,conceptTopics} from './thesaurus-domains.js';
+import {catalogSearch} from './catalog-search.js';
 import {breadcrumb} from '../breadcrumb.js';
 import {yanchuan} from './yanchuan.js';
 import {mountPhotoGallery} from './photo-gallery.js';
@@ -87,7 +90,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     if(officialTitle && text!==officialTitle)page.append(el('p',{class:'ich-original',lang:'en',text:officialTitle}));
     document.title=text+' · W&W Wiki';
   };
-  const isCatalog=kind==='catalog'&&id==='unesco'||!kind&&['q','country','concept','year','page','list'].some(key=>params.has(key));
+  const isCatalog=kind==='catalog'&&id==='unesco'||!kind&&['q','continent','country','conceptGroup','concept','year','page','list'].some(key=>params.has(key));
   const pathParts=[['研究资料','#/research']];
   if(kind||isCatalog)pathParts.push(['技艺与目录',root]);
   const isSdg=kind==='sdg'||kind==='concept'&&sdgNumber(conceptById.get(id));
@@ -154,34 +157,51 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     const form = el('form',{class:'ich-filter',role:'search','aria-label':'筛选非遗项目'});
     const query = el('input',{type:'search',name:'q',value:params.get('q')||'',placeholder:'项目名称、关键词或 UNESCO 编号'});
     form.append(el('label',{},['查找项目',query]));
-    function select(name,label,options,grouped=false) {
-      const option=([value,text])=>el('option',{value,text});
-      const children=grouped
-        ? options.map(([name,rows])=>el('optgroup',{label:name},rows.map(option)))
-        : options.map(option);
-      const control=el('select',{name},[el('option',{value:'',text:'全部'}),...children]);
+    const option=([value,text])=>el('option',{value,text});
+    const optionList=entities=>[...entities].sort((a,b)=>labelOf(a).localeCompare(labelOf(b),'zh-CN')).map(row=>[row.id,labelOf(row)]);
+    function select(name,label,options){
+      const control=el('select',{name},[option(['','全部']),...options.map(option)]);
       control.value=params.get(name)||'';
-      form.append(el('label',{},[label,control]));
+      form.append(el('label',{class:'ich-filter-'+name},[label,control]));
+      return control;
     }
-    const optionList = entities => [...entities].sort((a,b)=>labelOf(a).localeCompare(labelOf(b),'zh-CN')).map(row=>[row.id,labelOf(row)]);
-    const groups=new Map();
-    for(const concept of concepts){
-      const type=conceptGroups[concept.type] || '其他概念';
-      if(!groups.has(type))groups.set(type,[]);
-      groups.get(type).push(concept);
+    function cascade(parentName,parentLabel,childName,childLabel,groups,entities,membership){
+      const byGroup=new Map();
+      for(const entity of entities){
+        for(const id of membership(entity)){
+          if(!byGroup.has(id))byGroup.set(id,[]);
+          byGroup.get(id).push(entity);
+        }
+      }
+      const selectedChild=entities.find(row=>row.id===params.get(childName));
+      const parent=select(parentName,parentLabel,groups.filter(([id])=>byGroup.has(id)));
+      if(!params.has(parentName)&&selectedChild)parent.value=membership(selectedChild)[0]||'';
+      const child=select(childName,childLabel,[]);
+      function fill(selectedId=''){
+        child.replaceChildren(option(['','全部']),...optionList(byGroup.get(parent.value)||[]).map(option));
+        child.disabled=!parent.value;
+        child.value=selectedId;
+      }
+      fill(selectedChild?.id);
+      parent.addEventListener('change',()=>fill());
+      const selectedParent=params.get(parentName);
+      return selectedParent ? new Set((byGroup.get(selectedParent)||[]).map(row=>row.id)) : null;
     }
-    select('country','国家',optionList(countries));
-    select('concept','关联概念',[...groups].map(([type,rows])=>[type,optionList(rows)]),true);
+    const countryScope=cascade('continent','洲','country','国家',continents.map(g=>[g.id,g.label]),countries,row=>[countryContinent(row)]);
+    const topics=Object.entries(conceptGroups).flatMap(([id,label])=>id==='unesco'
+      ? [...thesaurusDomains.map(group=>[group.id,'叙词表 · '+group.label]),['unesco-unsorted','叙词表 · 其他概念']]
+      : [[id,label]]);
+    const conceptScope=cascade('conceptGroup','主题','concept','关联概念',topics,concepts,conceptTopics);
     select('year','列入年份',[...new Set(entries.map(row=>row.year).filter(Boolean))].sort((a,b)=>b-a).map(year=>[year,year]));
     form.append(el('button',{type:'submit',class:'btn',text:'筛选'}));
-    if (['q','country','concept','year'].some(key=>params.get(key))) form.append(link(unescoHref,'清除筛选'));
+    if (['q','continent','country','conceptGroup','concept','year'].some(key=>params.get(key))) form.append(link(unescoHref,'清除筛选'));
     form.onsubmit=event=>{
       event.preventDefault();
       const selections=Object.fromEntries(new FormData(form));
       selections.q=selections.q.trim();
       location.hash=urlWith(new URLSearchParams(),selections);
     };
-    page.append(form);
+    page.append(catalogSearch(form,query,el));
     const filteredEntities=[];
     for(const [type,byId] of [['country',countryById],['concept',conceptById]]){
       const entity=byId.get(params.get(type));
@@ -190,6 +210,8 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     if(filteredEntities.length)page.append(el('nav',{class:'ich-crumbs','aria-label':'当前筛选词条'},filteredEntities));
     const q=(params.get('q')||'').trim().toLocaleLowerCase();
     const rows = entries.filter(row=>{
+      if(countryScope&&!row.countryIds.some(id=>countryScope.has(id)))return false;
+      if(conceptScope&&!row.conceptIds.some(id=>conceptScope.has(id)))return false;
       if(params.get('country')&&!row.countryIds.includes(params.get('country')))return false;
       if(params.get('concept')&&!row.conceptIds.includes(params.get('concept')))return false;
       if(params.get('year')&&String(row.year)!==params.get('year'))return false;

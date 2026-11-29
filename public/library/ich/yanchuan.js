@@ -1,3 +1,4 @@
+import {breadcrumb} from '../breadcrumb.js';
 export const yanchuan = {
   title: '陕北延川布堆画补丁艺术',
   href: '#/research/craft/yanchuan-buduihua',
@@ -8,12 +9,8 @@ export const yanchuan = {
 export function renderYanchuan({view,el,setNavCurrent}){
   setNavCurrent('research');
   const link=(href,text)=>el('a',{href,text});
-  const arrow=()=>el('span',{'aria-hidden':'true',text:'›'});
   view.replaceChildren(el('article',{class:'research-page ich-page'},[
-    el('nav',{class:'rm-breadcrumb','aria-label':'当前位置'},[
-      link('#/research','研究资料'),arrow(),link('#/research/techniques','技艺与目录'),arrow(),
-      el('span',{'aria-current':'page',text:yanchuan.title})
-    ]),
+    breadcrumb(el,['研究资料','#/research'],['技艺与目录','#/research/techniques'],yanchuan.title),
     el('h1',{class:'page-title',text:yanchuan.title}),
     el('figure',{},[
       el('img',{src:'/experience/icons/cut-print.webp',width:'256',height:'256',alt:'黑底鼠形布堆画，身饰花卉，长尾向上卷起'}),

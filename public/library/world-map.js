@@ -1,3 +1,4 @@
+import {breadcrumbHTML} from './breadcrumb.js';
 const NS='http://www.w3.org/2000/svg';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const countryRoute=code=>`world-${code}`;
@@ -57,43 +58,102 @@ function lineGeometryPath(topology,geometry,project){
 }
 
 export function worldCountryRoute(row){return countryRoute(row.m49Code);}
+export function countryFlagEmoji(isoAlpha2){
+  if(!/^[A-Z]{2}$/.test(isoAlpha2||''))return '';
+  return String.fromCodePoint(...[...isoAlpha2].map(letter=>0x1f1e6+letter.charCodeAt(0)-65));
+}
 export function renderWorldArticle(id,data){
   if(!id.startsWith('world-'))return null;
   const code=id.slice(6),matched=data?.countries?.filter(row=>row.m49Codes.includes(code))||[];
-  if(!matched.length)return `<div class="rm-eyebrow">World region · M49</div><h1>世界区域词条</h1><p class="rm-lead">这个 M49 区域尚未对应到当前比例尺的国家面。</p>`;
+  if(!matched.length)return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],'世界区域词条')}<div class="rm-eyebrow">World region · M49</div><h1>世界区域词条</h1><p class="rm-lead">这个 M49 区域尚未对应到当前比例尺的国家面。</p>`;
   const labels=[...new Set(matched.map(row=>row.name))];
   const row=matched[0],areaLabel=labels.join('、');
   const codes=[...new Set(matched.flatMap(item=>item.m49Codes))];
-  return `<nav class="rm-breadcrumb" aria-label="词条路径"><a href="#/region/abroad" data-region="abroad">世界地图</a><span>/</span><span>${esc(areaLabel)}</span></nav><div class="rm-eyebrow">World region · UN M49</div><h1>${esc(areaLabel)}</h1><p class="rm-lead">${esc(row.regionName||'世界')} · ${esc(row.subRegionName||'区域未细分')}${row.intermediateRegionName?` · ${esc(row.intermediateRegionName)}`:''}</p><dl class="rm-world-facts"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}</dl><section class="rm-knowledge-section"><h2>资料状态</h2><p>该国家或地区已进入世界区域词表。民族、地域文化与服饰内容可在后续资料建设中按需补充。</p></section><div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>`;
+  return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],areaLabel)}<div class="rm-eyebrow">World region · UN M49</div><h1>${esc(areaLabel)}</h1><p class="rm-lead">${esc(row.regionName||'世界')} · ${esc(row.subRegionName||'区域未细分')}${row.intermediateRegionName?` · ${esc(row.intermediateRegionName)}`:''}</p><dl class="rm-world-facts"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}</dl><section class="rm-knowledge-section"><h2>资料状态</h2><p>该国家或地区已进入世界区域词表。民族、地域文化与服饰内容可在后续资料建设中按需补充。</p></section><div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>`;
 }
 
 export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/region/${id}`;},currentId=''}={}){
-  const abort=new AbortController();let destroyed=false,frame=0,resizeObserver=null,rows=[],paths=new Map(),topology=null,data=null;
-  host.innerHTML='<div class="rm-world-map-wrap"><div class="rm-world-tooltip" hidden></div><div class="rm-world-map-slot" aria-busy="true"><p class="rm-note">正在加载世界地图…</p></div></div><div class="rm-world-controls"><label>按 M49 大区筛选<select class="rm-world-region"><option value="">全部大区</option></select></label><label>查找国家或地区<input class="rm-world-search" type="search" placeholder="输入中文名称" aria-label="查找国家或地区"></label><nav class="rm-world-list" aria-label="世界国家与地区"></nav></div>';
+  const abort=new AbortController();let destroyed=false,frame=0,cameraFrame=0,resizeObserver=null,rows=[],paths=new Map(),topology=null,data=null;
+  let viewBox={x:0,y:0,w:1000,h:560},targetViewBox={...viewBox},activeRegion='',multiSelect=false;
+  const selectedCodes=new Set();
+  host.innerHTML='<div class="rm-world-map-wrap"><div class="rm-world-tooltip" hidden></div><div class="rm-world-map-slot" aria-busy="true"><p class="rm-note">正在加载世界地图…</p></div><button type="button" class="rm-world-search-toggle" aria-label="搜索" aria-expanded="false" aria-controls="rm-world-controls"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4"></circle><path d="m16 16 4.5 4.5"></path></svg></button></div><section id="rm-world-controls" class="rm-world-controls" aria-label="搜索与多选" hidden><div class="rm-world-control-row"><label class="rm-world-search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4"></circle><path d="m16 16 4.5 4.5"></path></svg><input class="rm-world-search" type="search" placeholder="查找国家或地区" aria-label="查找国家或地区"></label><button type="button" class="rm-world-multi" aria-pressed="false">多选</button></div><nav class="rm-world-list" aria-label="按大洲浏览国家与地区"></nav></section>';
   const $=selector=>host.querySelector(selector),slot=$('.rm-world-map-slot');
   const project=point=>{const [[minX,minY],[maxX,maxY]]=bounds;return [((point[0]-minX)/(maxX-minX))*1000,((maxY-point[1])/(maxY-minY))*560];};
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let bounds=[];
-  function renderRows(){
-    const query=$('.rm-world-search').value.trim(),region=$('.rm-world-region').value;
-    const filtered=rows.filter(row=>(!region||row.regionCode===region)&&(!query||row.name.includes(query)||row.subRegionName.includes(query)||row.regionName.includes(query)));
-    $('.rm-world-list').innerHTML=filtered.length?filtered.map(row=>`<a href="#/region/${worldCountryRoute(row)}" data-region="${worldCountryRoute(row)}" ${currentId===worldCountryRoute(row)?'aria-current="page"':''}><span>${esc(row.name)}</span><small>${esc(row.subRegionName||row.regionName||'南极洲')}</small></a>`).join(''):'<p class="rm-empty">没有匹配的国家或地区。</p>';
+  function readViewBox(){const b=slot.querySelector('.rm-world-map')?.viewBox.baseVal;return b?{x:b.x,y:b.y,w:b.width,h:b.height}:{...viewBox};}
+  function applyViewBox(value){viewBox=value;const svg=slot.querySelector('.rm-world-map');if(svg)svg.setAttribute('viewBox',`${value.x} ${value.y} ${value.w} ${value.h}`);}
+  function animateViewBox(next,duration=520){
+    cancelAnimationFrame(cameraFrame);const from=readViewBox(),to={...next};targetViewBox=to;
+    if(reducedMotion.matches){applyViewBox(to);return;}
+    const started=performance.now();
+    const tick=now=>{if(destroyed)return;const t=Math.min(1,(now-started)/duration),ease=1-Math.pow(1-t,3);applyViewBox({x:from.x+(to.x-from.x)*ease,y:from.y+(to.y-from.y)*ease,w:from.w+(to.w-from.w)*ease,h:from.h+(to.h-from.h)*ease});if(t<1)cameraFrame=requestAnimationFrame(tick);else targetViewBox={...to};};
+    cameraFrame=requestAnimationFrame(tick);
   }
-  function select(id){
+  function focusPaths(selectedPaths){
+    const boxes=selectedPaths.map(path=>{try{return path.getBBox();}catch{return null;}}).filter(box=>box&&box.width>=0&&box.height>=0);
+    if(!boxes.length)return;
+    const left=Math.min(...boxes.map(box=>box.x)),top=Math.min(...boxes.map(box=>box.y)),right=Math.max(...boxes.map(box=>box.x+box.width)),bottom=Math.max(...boxes.map(box=>box.y+box.height));
+    const width=Math.max(1,right-left),height=Math.max(1,bottom-top),zoom=Math.max(1,Math.min(14,1000/(width*1.55),560/(height*1.55)));
+    const w=1000/zoom,h=560/zoom,centerX=(left+right)/2,centerY=(top+bottom)/2;
+    animateViewBox({x:Math.max(-80,Math.min(1000-w+80,centerX-w/2)),y:Math.max(-50,Math.min(560-h+50,centerY-h/2)),w,h});
+  }
+  const rowRegionKey=row=>row.regionCode||'antarctica';
+  function updateSelectionStyles(){
+    for(const [code,path] of paths){
+      path.classList.toggle('is-multi-selected',selectedCodes.has(code));
+      path.classList.toggle('is-continent-selected',Boolean(activeRegion)&&rowRegionKey(rows.find(row=>row.m49Code===code)||{})===activeRegion&&!currentId.startsWith('world-'));
+      if(currentId===`world-${code}`)path.setAttribute('aria-current','page');else path.removeAttribute('aria-current');
+    }
+    host.querySelectorAll('.rm-world-country-button').forEach(button=>{
+      const code=button.dataset.code;button.setAttribute('aria-pressed',String(selectedCodes.has(code)||currentId===`world-${code}`));
+      button.classList.toggle('is-selected',selectedCodes.has(code)||currentId===`world-${code}`);
+    });
+    host.querySelectorAll('.rm-world-continent').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.region===activeRegion));});
+  }
+  function renderRows(){
+    const query=$('.rm-world-search').value.trim(),list=$('.rm-world-list');
+    const filtered=rows.filter(row=>!query||row.name.includes(query)||row.subRegionName.includes(query)||row.regionName.includes(query));
+    const order=['非洲','美洲','亚洲','欧洲','大洋洲','南极洲'];
+    const groups=new Map();for(const row of filtered){const name=row.regionName||'南极洲';if(!groups.has(name))groups.set(name,[]);groups.get(name).push(row);}
+    const names=[...groups.keys()].sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+    list.innerHTML=names.length?names.map(name=>{
+      const regionRow=rows.find(row=>(row.regionName||'南极洲')===name),regionCode=regionRow?rowRegionKey(regionRow):'';
+      const countries=groups.get(name).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
+      return `<section class="rm-world-continent-group"><button type="button" class="rm-world-continent" data-region="${esc(regionCode)}" aria-pressed="${regionCode===activeRegion}">${esc(name)}<span>${countries.length}</span></button><div class="rm-world-country-list">${countries.map(row=>{const code=worldCountryRoute(row).slice(6),flag=countryFlagEmoji(row.isoAlpha2);return `<button type="button" class="rm-world-country-button ${selectedCodes.has(code)||currentId===worldCountryRoute(row)?'is-selected':''}" data-code="${esc(code)}" aria-pressed="${selectedCodes.has(code)||currentId===worldCountryRoute(row)}"><span class="rm-world-flag" aria-hidden="true">${flag}</span><span>${esc(row.name)}</span></button>`;}).join('')}</div></section>`;
+    }).join(''):'<p class="rm-empty">没有匹配的国家或地区。</p>';
+    updateSelectionStyles();
+  }
+  function select(id,{focus=true}={}){
     currentId=id;
-    for(const [code,path] of paths){const selected=id===`world-${code}`;if(selected)path.setAttribute('aria-current','page');else path.removeAttribute('aria-current');}
-    host.querySelectorAll('.rm-world-list [data-region]').forEach(link=>{if(link.dataset.region===id)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
+    const match=id.startsWith('world-')?paths.get(id.slice(6)):null;
+    updateSelectionStyles();
+    if(focus&&match)focusPaths([match]);
+  }
+  function chooseCountry(row){
+    const code=row.m49Code,path=paths.get(code),route=worldCountryRoute(row);
+    hideTip();
+    if(multiSelect){if(selectedCodes.has(code))selectedCodes.delete(code);else selectedCodes.add(code);currentId='';activeRegion=rowRegionKey(row);updateSelectionStyles();renderRows();if(path)focusPaths([path]);onNavigate('abroad');return;}
+    currentId=route;activeRegion=rowRegionKey(row);updateSelectionStyles();if(path)focusPaths([path]);onNavigate(route);
+  }
+  function chooseContinent(regionCode){
+    activeRegion=regionCode;currentId='';
+    const matches=rows.filter(row=>rowRegionKey(row)===regionCode).map(row=>paths.get(row.m49Code)).filter(Boolean);
+    if(multiSelect){const allSelected=matches.length&&matches.every(path=>selectedCodes.has(path.dataset.worldCode));for(const path of matches){if(allSelected)selectedCodes.delete(path.dataset.worldCode);else selectedCodes.add(path.dataset.worldCode);}}
+    updateSelectionStyles();renderRows();focusPaths(matches);onNavigate('abroad');
   }
   function tip(row,path){const node=$('.rm-world-tooltip');node.textContent=`${row.name} · ${row.regionName||'南极洲'}`;node.hidden=false;path.classList.add('is-hovered');}
   function hideTip(path){if(path)path.classList.remove('is-hovered');$('.rm-world-tooltip').hidden=true;}
   function draw(){
     const countries=topology.objects['分国设色无底色'].geometries;
-    const svg=svgEl('svg',{class:'rm-world-map',viewBox:'0 0 1000 560',role:'group','aria-label':'按国家和地区选择的世界地图'});
+    const svg=svgEl('svg',{class:'rm-world-map',viewBox:`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`,role:'group','aria-label':'按国家和地区选择的世界地图'});
     const countryLayer=svgEl('g',{class:'rm-world-country-layer'}),borderLayer=svgEl('g',{class:'rm-world-border-layer','aria-hidden':'true'});
     for(const row of rows){
-      const feature=countries[row.featureIndex],path=svgEl('path',{d:topologyGeometryPath(topology,feature,project),class:'rm-world-country',tabindex:0,role:'button','aria-label':`${row.name}，${row.regionName||'南极洲'}，查看 M49 地域条目`,'data-world-code':row.m49Code,'data-region':worldCountryRoute(row),'fill-rule':'evenodd'});
+      const feature=countries[row.featureIndex],path=svgEl('path',{d:topologyGeometryPath(topology,feature,project),class:'rm-world-country',tabindex:0,role:'button','aria-label':`${row.name}，${row.regionName||'南极洲'}，查看 M49 地域条目`,'data-world-code':row.m49Code,'fill-rule':'evenodd'});
       path.addEventListener('pointerenter',()=>tip(row,path),{signal:abort.signal});path.addEventListener('pointerleave',()=>hideTip(path),{signal:abort.signal});
       path.addEventListener('focus',()=>{if(path.matches(':focus-visible'))tip(row,path);},{signal:abort.signal});path.addEventListener('blur',()=>hideTip(path),{signal:abort.signal});
-      path.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onNavigate(worldCountryRoute(row));}},{signal:abort.signal});
+      path.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();chooseCountry(row);},{signal:abort.signal});
+      path.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();chooseCountry(row);}},{signal:abort.signal});
       countryLayer.append(path);paths.set(row.m49Code,path);
     }
     for(const layerName of ['已定国界','未定国界','地区界','停火线、军事分界线','克什米尔地区','英国阿根廷争议地区']){
@@ -101,15 +161,26 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
       for(const geometry of geometries){const d=lineGeometryPath(topology,geometry,project);if(d)borderLayer.append(svgEl('path',{d,class:`rm-world-border rm-world-border-${layerName==='未定国界'?'uncertain':layerName==='停火线、军事分界线'?'ceasefire':layerName==='地区界'||layerName==='克什米尔地区'?'region':'national'}`}));}
     }
     svg.append(countryLayer,borderLayer);slot.replaceChildren(svg);slot.setAttribute('aria-busy','false');
-    if(currentId)select(currentId);
+    if(currentId)select(currentId,{focus:false});
     cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(!destroyed)host.classList.add('is-world-map-ready');});
   }
   try{
     ({topology,data}=await loadWorldMapData());if(destroyed)return {select,destroy(){}};
     rows=data.countries;bounds=topology.bbox?[[topology.bbox[0],topology.bbox[1]],[topology.bbox[2],topology.bbox[3]]]:[[-1.65,-1.04],[1.65,1.04]];
-    const regionSelect=$('.rm-world-region');for(const region of data.regions){const option=document.createElement('option');option.value=region.code;option.textContent=region.name;regionSelect.append(option);}
-    regionSelect.addEventListener('change',renderRows,{signal:abort.signal});$('.rm-world-search').addEventListener('input',renderRows,{signal:abort.signal});
+    const toggle=$('.rm-world-search-toggle'),controls=$('.rm-world-controls'),search=$('.rm-world-search'),multiButton=$('.rm-world-multi');
+    toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));controls.hidden=!open;if(open)search.focus();},{signal:abort.signal});
+    multiButton.addEventListener('click',()=>{multiSelect=!multiSelect;multiButton.setAttribute('aria-pressed',String(multiSelect));multiButton.classList.toggle('is-active',multiSelect);},{signal:abort.signal});
+    search.addEventListener('input',renderRows,{signal:abort.signal});
+    $('.rm-world-list').addEventListener('click',event=>{const country=event.target.closest('.rm-world-country-button');if(country){const row=rows.find(item=>item.m49Code===country.dataset.code);if(row)chooseCountry(row);return;}const continent=event.target.closest('.rm-world-continent');if(continent)chooseContinent(continent.dataset.region);},{signal:abort.signal});
+    document.addEventListener('pointerdown',event=>{if(!host.contains(event.target)){toggle.setAttribute('aria-expanded','false');controls.hidden=true;}},{signal:abort.signal});
+    host.addEventListener('keydown',event=>{if(event.key==='Escape'&&!controls.hidden){toggle.setAttribute('aria-expanded','false');controls.hidden=true;toggle.focus();}},{signal:abort.signal});
+    slot.addEventListener('wheel',event=>{
+      event.preventDefault();const svg=slot.querySelector('.rm-world-map');if(!svg)return;
+      const rect=svg.getBoundingClientRect(),base=targetViewBox,px=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),py=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
+      const zoom=Math.max(1,Math.min(14,1000/base.w*Math.exp(-event.deltaY*.001))),w=1000/zoom,h=560/zoom,anchorX=base.x+px*base.w,anchorY=base.y+py*base.h;
+      animateViewBox({x:anchorX-px*w,y:anchorY-py*h,w,h},240);
+    },{passive:false,signal:abort.signal});
     draw();renderRows();resizeObserver=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(!destroyed)host.classList.add('is-world-map-ready');});});resizeObserver.observe(slot);
   }catch(error){if(error.name!=='AbortError'&&!destroyed){slot.innerHTML='<div class="rm-error">世界地图加载失败，请检查本地数据后重试。<button class="rm-world-retry" type="button">重新加载</button></div>';slot.setAttribute('aria-busy','false');$('.rm-world-retry').addEventListener('click',()=>location.reload(),{signal:abort.signal});}}
-  return {data,select,destroy(){destroyed=true;cancelAnimationFrame(frame);resizeObserver?.disconnect();abort.abort();host.replaceChildren();}};
+  return {data,select,destroy(){destroyed=true;cancelAnimationFrame(frame);cancelAnimationFrame(cameraFrame);resizeObserver?.disconnect();abort.abort();host.replaceChildren();}};
 }

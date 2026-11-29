@@ -3,9 +3,21 @@
 - `game-basics-cover.png`：用户提供的《Clipboard - 2026-10-15 11.28.26.png》，直接引用。
 - `eight-pointed-star-cover.png`：用户提供的《红山文化晚期八角星形玉器.png》，直接引用。
 - `china-ich-museum-cutout.png`：用户提供馆舍照片，经内置 image_gen 抠图，RGBA 透明底。两馆名称使用页面文字显示。
+- `cnarts-library-building-cutout.png`：用户提供的带百度百科水印的中国艺术研究院艺术与文献馆馆舍照片，经内置 image_gen 抠出主体建筑与地面景观；保留左下水印及其原图背景片段，其余天空、邻近建筑与道路透明，RGBA。
+- `shadow-digital-museum-logo.png`：用户提供的皮影数字博物馆标识，经内置 image_gen 移除白底，保留中英文题字与红色横线，RGBA 透明底。
+- `chinese-traditional-music-archive-home.png`：用户提供的中国传统音乐录音档案网站首页截图，直接引用。
 
 馆舍抠图提示词（built-in tool mode）：
 
 > Edit type: background-extraction. Extract only the museum building from the supplied photograph, preserving the exact photographed facade, architectural silhouette, red lattice panels, existing signage, colors, perspective, and the visible stone lower floors. Remove all sunset sky and surrounding background to true alpha transparency. Keep the entire visible building and its bottom edge as photographed; do not reconstruct areas beyond the photograph. Clean precise roofline and side edges, no glow, no added backdrop, no added shadow, no text additions, no restyling. This is a factual architectural photograph cutout for a museum directory card.
 
+中国艺术研究院艺术与文献馆馆舍抠图提示词（built-in tool mode）：
+
+> Edit the supplied photograph into a transparent-background architectural cutout for a museum directory. Precisely isolate the full red-brick institute building on the horizon, preserving its exact facade, silhouette, windows, entrance, glass upper floor, perspective, colors, and proportions. Include the immediate landscaping at the building's base only where it naturally meets the building; remove the sky, neighboring buildings, distant city structures, road, cars, and all unrelated surroundings to true alpha transparency. CRITICAL: preserve the existing “Baidu Baike” watermark at the lower-left exactly as it appears in the source image, including its Chinese characters and icon; do not erase, retouch, obscure, relocate, recreate, or alter it. Since the watermark is separate from the building, keep it visible in its original lower-left position on a small intact patch of the original photograph, isolated along with the building on the transparent canvas. Do not add any other text or background. Do not reconstruct or retouch any building details. Clean natural cutout edges, no glow, no drop shadow, no restyling.
+
+皮影数字博物馆标识去白底提示词（built-in tool mode）：
+
+> Edit the supplied logo image only. Preserve the Chinese calligraphy, the English text “DIGITAL MUSEUM OF SHADOW”, and the small red horizontal rules exactly as shown. Remove the white background to true alpha transparency around and between the lettering. Keep the original dimensions, lettering, colors, and edges; do not redraw, translate, crop, add shadows, or restyle the logo.
+
 馆址与文字来源：<https://www.gmfyg.org.cn/service>、<https://www.gmfyg.org.cn/overview/info>，核对于 2026-11-30。
+站点来源与链接：<https://www.zgysyjy.org.cn/index.html>、<https://shadow.caa.edu.cn/>、<https://www.ctmsa-cnaa.com/#/>，由用户指定，核对于 2026-11-30。

@@ -8,7 +8,7 @@ export async function mountPhotoGallery(container,entry,el){
     if(!response.ok)throw new Error('Gallery unavailable');
     const {photos,columns,rows,sheet}=await response.json();
     if(!container.isConnected || !photos.length)return;
-    const main=el('img',{class:'ich-main-photo',decoding:'async'});
+    let main=el('img',{class:'ich-main-photo',decoding:'async'});
     const expand=el('button',{class:'ap-expand',type:'button','aria-label':'全屏查看图片',text:'⛶'});
     const stage=el('div',{class:'ap-stage ich-photo-stage'},[main,expand]);
     const rail=el('div',{class:'ap-thumbnails',role:'group','aria-label':'选择照片'});
@@ -17,11 +17,25 @@ export async function mountPhotoGallery(container,entry,el){
     const original=el('a',{text:'UNESCO 原图 ↗',target:'_blank',rel:'noopener noreferrer'});
     const previous=el('button',{type:'button','aria-label':'上一张照片',text:'←'});
     const next=el('button',{type:'button','aria-label':'下一张照片',text:'→'});
-    let current=0;
+    let current=0,revision=0,lightboxImage=null;
     function select(index,scroll=false){
       current=index;
       const photo=photos[index];
+      const selected=++revision;
       main.src=base+'images/'+photo.id+'.webp';
+      const full=new Image();
+      full.decoding='async';
+      full.referrerPolicy='no-referrer';
+      full.onload=()=>{
+        if(revision!==selected||!container.isConnected)return;
+        full.className=main.className;
+        full.alt=main.alt;
+        full.onload=null;
+        main.replaceWith(full);
+        main=full;
+        if(lightboxImage)lightboxImage.src=full.src;
+      };
+      full.src='https://ich.unesco.org/img/photo/thumb/'+encodeURIComponent(photo.id)+'-'+(photo.officialSize||'HUG')+'.webp';
       main.alt=entry.titleZh+' · 照片 '+(index+1);
       credit.textContent=photo.credit;
       counter.textContent=(index+1)+' / '+photos.length;
@@ -49,6 +63,10 @@ export async function mountPhotoGallery(container,entry,el){
     next.onclick=()=>select(current+1,true);
     expand.onclick=()=>{
       const enlarged=el('img',{src:main.src,alt:main.alt,draggable:'false'});
+      enlarged.referrerPolicy='no-referrer';
+      const fallback=base+'images/'+photos[current].id+'.webp';
+      enlarged.onerror=()=>{enlarged.onerror=null;enlarged.src=fallback;};
+      lightboxImage=enlarged;
       const viewport=el('div',{class:'ap-lightbox-stage',tabindex:'0','aria-label':'放大后可拖动图片'},[enlarged]);
       const close=el('button',{class:'ap-lightbox-close',type:'button','aria-label':'关闭全屏查看',text:'×'});
       const controls=el('div',{class:'ap-image-controls'},[
@@ -68,6 +86,7 @@ export async function mountPhotoGallery(container,entry,el){
       window.addEventListener('hashchange',dismiss,{once:true});
       dialog.onclose=()=>{
         window.removeEventListener('hashchange',dismiss);
+        if(lightboxImage===enlarged)lightboxImage=null;
         cleanup();
         dialog.remove();
       };

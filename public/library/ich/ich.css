@@ -58,3 +58,14 @@
 .ich-page .ich-directory-card h2 { margin:0 0 .65rem; }
 .ich-page .ich-directory-card p { margin:0; color:var(--ink-soft); }
 .ich-directory-card:is(:hover,:focus-visible) { background:var(--paper); outline:1px solid var(--sage); }
+.ich-search-tools{display:grid;justify-items:end;border-block-start:1px solid var(--line);padding-block:.35rem}
+.ich-search-toggle{display:grid;place-items:center;width:2.2rem;height:2.2rem;border:1px solid var(--line-dark);background:var(--paper);color:var(--sage);cursor:pointer}
+.ich-search-toggle[aria-expanded=true]{background:var(--paper-deep)}
+.ich-filter[hidden]{display:none}
+.ich-search-tools .ich-filter{box-sizing:border-box;width:100%;display:flex;align-items:end;flex-wrap:wrap;gap:.55rem .7rem;margin:.35rem 0 0;padding:.55rem 0;border-top:0}
+.ich-search-tools .ich-filter[hidden]{display:none}
+.ich-search-tools .ich-filter label{flex:1 1 8rem;min-width:0;margin:0}
+.ich-search-tools .ich-filter .ich-search-field{flex:2 1 13rem}
+.ich-search-tools .ich-filter.query-expanded .ich-search-field{flex-basis:100%}
+.ich-search-tools .ich-filter :is(select,input,button[type=submit]){height:2.35rem;min-height:0;box-sizing:border-box;margin:0;line-height:1.25}
+.ich-facts dd:has(.ich-fact-original){display:flex;align-items:baseline;flex-wrap:wrap;gap:0 .7em}
