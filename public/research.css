@@ -39,10 +39,11 @@
 .institution-categories span {font:.8rem var(--sans);color:var(--ink-soft)}
 .institution-categories a:is(:hover,:focus-visible) {border-color:var(--sage);color:var(--sage)}
 
+.research-books .ap-shelf-group h2{margin:0}
 .research-grid-websites{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (orientation:landscape) and (min-width:768px){
- #main:has(.research-grid-websites),.research-page:has(>.research-grid-websites){max-width:none}
- #main:has(.research-grid-websites)>.wiki-section-nav{max-width:calc(var(--wrap-width) - 2 * var(--wrap-gutter));margin-inline:auto}
+ .research-page.research-books,#main:has(.research-books),#main:has(.research-grid-websites),.research-page:has(>.research-grid-websites){max-width:none}
+ #main:has(.research-grid-websites,.research-books)>.wiki-section-nav{max-width:calc(var(--wrap-width) - 2 * var(--wrap-gutter));margin-inline:auto}
  .research-grid-websites{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 .research-card-humanities{display:grid;grid-template-rows:1fr auto;min-height:205px;background:#f1eee6;border-color:#86776566}

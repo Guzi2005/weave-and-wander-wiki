@@ -14,19 +14,34 @@ const labels={all:'全部',models:'模型',images:'影像',drawings:'UV 图纸',
 const patternAliases = {'古钱纹':'钱纹', '八宝纹':'八吉祥纹', '饕餮纹':'兽面纹'};
 const image=(src,alt,extra='')=>!src?'<span class="lr-file-cover">资料文件</span>':`<img src="${escape(src)}" alt="${escape(alt)}" loading="lazy" decoding="async" ${extra}>`;
 const expandIcon=kind=>`<button class="ap-expand" type="button" data-expand-media="${kind}" aria-label="${kind==='model'?'全屏查看三维模型':'全屏查看图片'}" title="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>`;
+function isChineseEdition(item){
+  const record=item.record||item;
+  const notes=record.notes||'';
+  const language=record.source?.language||record.language||notes.match(/^(?:语言|语种)[：:]\s*(.+)$/m)?.[1];
+  if(language)return /中文|汉语|漢語|简体|繁体|中[英日]文|chinese|^(zh|chi|zho)\b/i.test(language);
+  const isbn=notes.match(/^ISBN[：:]\s*([0-9Xx -]+)/m)?.[1].replace(/[- ]/g,'');
+  if(isbn?.length===13 && isbn.startsWith('9787') || isbn?.length===10 && isbn.startsWith('7'))return true;
+  return /\p{Script=Han}/u.test(item.title)&&!/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(item.title);
+}
+
 export function renderBookshelf(books){
-  const spines=(variant,fill=false)=>`<div class="ap-decorative-spines ap-spines-${variant}${fill?' ap-spines-fill':''}" aria-hidden="true">${'<span></span>'.repeat(fill?3:variant===2?1:2)}</div>`;
+  const palette=['indigo','sage','rust','indigo-deep'];
+  const spines=index=>{
+    const variant=index%3;
+    const pieces=Array.from({length:variant===2?1:2},()=>{
+      const tone=palette[Math.floor(Math.random()*palette.length)];
+      return `<span style="--spine-ink:var(--${tone})"></span>`;
+    });
+    return `<div class="ap-decorative-spines ap-spines-${variant}" aria-hidden="true">${pieces.join('')}</div>`;
+  };
   const book=item=>`<a class="ap-book" href="${assetHref(item.id)}" aria-label="查看图书：${escape(item.title)}" title="${escape(item.title)}"><span class="ap-book-cover">${item.cover?image(item.cover,item.title):`<span class="ap-book-placeholder">${escape(item.title)}</span>`}</span></a>`;
-  const rows=[];
-  for(let offset=0;offset<books.length;offset+=3){
-    const rowIndex=offset/3,slots=[];
-    for(let slot=0;slot<3;slot++){
-      if(slot)slots.push(spines((rowIndex+slot-1)%3));
-      slots.push(books[offset+slot]?book(books[offset+slot]):spines((rowIndex+slot)%3,true));
-    }
-    rows.push(`<div class="ap-bookshelf-row">${slots.join('')}</div>`);
-  }
-  return `<div class="ap-bookshelf" aria-label="图书画册书架">${rows.join('')}</div>`;
+  const groups=[[],[]];
+  for(const item of books)groups[isChineseEdition(item)?0:1].push(item);
+  const rows=groups.map((items,i)=>{
+    const title=i?'外国图书':'中国中文图书';
+    return `<section class="ap-shelf-group"><h2>${title}</h2><div class="ap-bookshelf-row" tabindex="0" role="region" aria-label="${title}书架">${items.map((item,n)=>book(item)+spines(n)).join('')}</div></section>`;
+  });
+  return `<div class="ap-bookshelf">${rows.join('')}</div>`;
 }
 export async function loadAssetData(){const response=await fetch('/api/library/bootstrap');if(!response.ok)throw new Error('资产资料加载失败');return (await response.json()).data;}
 export function createAssetItems(data){

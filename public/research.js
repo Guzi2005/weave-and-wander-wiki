@@ -41,7 +41,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const resources=withResearchPresets([...catalog.resources,...siteEntries]),records=atlasRecords(bootstrap);
   const topics=[...new Map([...INITIAL_TOPICS,...activeTopics(bootstrap.state?.topics||[])].map(t=>[t.id,t])).values()];
   const nodes=atlasNodes(records,topics,knowledge,resources),ensembles=records.filter(r=>r.record_type==='ensemble');
-  const books=records.filter(r=>r._bookFormatIds?.length).map(r=>({id:r.id,title:r.title,kind:'books',summary:[r.source?.author,r.source?.year,r.bookFormat].filter(Boolean).join(' · '),cover:r.media?.[0]?.path,url:r.source?.url}));
+  const books=records.filter(r=>r._bookFormatIds?.length).map(r=>({id:r.id,title:r.title,kind:'books',record:r,summary:[r.source?.author,r.source?.year,r.bookFormat].filter(Boolean).join(' · '),cover:r.media?.[0]?.path,url:r.source?.url}));
   const [, ,section,rawId]=pathPart.split('/');
   const id=rawId&&decodeURIComponent(rawId),entry=resources.find(r=>r.id===id);
   const category=institutionCategories.find(row=>row.slug===id);
@@ -171,7 +171,18 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
 
     const rows=section?resources.filter(r=>r.kind===section):resources;
     if(section==='books'&&books.length){
+      page.classList.add('research-books');
       page.insertAdjacentHTML('beforeend',renderBookshelf(books));
+      for(const row of page.querySelectorAll('.ap-bookshelf-row')){
+        row.addEventListener('wheel',event=>{
+          if(event.ctrlKey||event.shiftKey||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
+          const remaining=row.scrollWidth-row.clientWidth-row.scrollLeft;
+          if(event.deltaY>0?remaining<1:row.scrollLeft<1)return;
+          event.preventDefault();
+          const unit=event.deltaMode===1?16:event.deltaMode===2?row.clientWidth:1;
+          row.scrollLeft+=event.deltaY*unit;
+        },{passive:false});
+      }
     }
     if(section&&rows.length)page.append(section==='websites'?el('div',{class:'research-grid research-grid-websites'},rows.map(card)):grid(rows));
     else if(section && (section!=='books' || !books.length))page.append(el('p',{text:'暂未收录条目。'}));
