@@ -3,6 +3,7 @@ import {OrbitControls} from '../vendor/three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
 import {buildLayerMesh,layerRanges,paintLayer,effectiveDrape,SKIRT_ROWS} from './skirt-model.js';
 import {groundProfile} from './skirt-ground.js';
+import {legRadius,legTexture,applyLegContact} from './skirt-leg-contact.js';
 import {buildProjection} from './skirt-projections.js';
 import {rolledSkirtMaterial} from './skirt-roll.js';
 import {createSkirtRig} from './skirt-rig.js';
@@ -28,6 +29,7 @@ export function mountSkirtPreview(host,initial){
   const group=new T.Group();scene.add(group);
   // Standing frame from the game export, with its original skirt excluded.
   const avatar=new T.Group();group.add(avatar);
+  const legMap=legTexture();
   const avatarScale=.78,waistJoint=1.31;
   const avatarBounds=new T.Box3(vec(-.445,.009,-.318),vec(.445,2.647,.38));
   const pickOccluder=new T.MeshBasicMaterial({color:0,toneMapped:false,side:T.DoubleSide});
@@ -221,8 +223,13 @@ export function mountSkirtPreview(host,initial){
         const y=original.getY(j);
         const contact=y<floor+.06?groundProfile(y,floor,Math.atan2(x,z),cloth):null;
         const spread=(contact?.out??0)/Math.max(.001,radius);
-        original.setXYZ(j,x*(1+fit*(.291*widthScale-waistRadius*1.035)+spread),
-          contact?.y??y,z*(1+fit*(.208*widthScale-waistRadius*.97)+spread));
+        const px=x*(1+fit*(.291*widthScale-waistRadius*1.035)+spread);
+        const pz=z*(1+fit*(.208*widthScale-waistRadius*.97)+spread);
+        const py=contact?.y??y;
+        const bodyHeight=(py-avatar.position.y)/avatarScale;
+        const limit=bodyHeight<waistJoint?widthScale*legRadius(Math.atan2(px,pz),bodyHeight):0;
+        const push=Math.max(1,limit/Math.max(.00001,Math.hypot(px,pz)));
+        original.setXYZ(j,px*push,py,pz*push);
       }
       g.setAttribute('position',original);g.setAttribute('uv',new T.Float32BufferAttribute(data.uvs,2));
       g.setIndex(data.indices);g.computeVertexNormals();normals.skirt=g.attributes.normal;
@@ -244,6 +251,8 @@ export function mountSkirtPreview(host,initial){
       const mesh=new T.SkinnedMesh(g,rolledSkirtMaterial(material,next,ranges[i],weights,layer));
       group.add(mesh);mesh.bind(rig.skeleton,new T.Matrix4());mesh.frustumCulled=false;
       const pickMaterial=new T.MeshBasicMaterial({color:new T.Color((i+1)/255,0,0),side:T.DoubleSide,toneMapped:false});
+      applyLegContact(mesh.material,legMap,avatar,weights);
+      applyLegContact(pickMaterial,legMap,avatar,weights);
       return {mesh,material:mesh.material,pickMaterial,normals,rows:data.rows,columns:data.columns};
     });
     stitchNormals();
@@ -344,7 +353,7 @@ export function mountSkirtPreview(host,initial){
       disposed=true;cancelAnimationFrame(frame);events.abort();resize.disconnect();overlayResize.disconnect();layoutObserver.disconnect();orbit.dispose();clear();
       shadow.geometry.dispose();shadow.material.map.dispose();shadow.material.dispose();renderer.dispose();
       avatar.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
-      pickOccluder.dispose();
+      pickOccluder.dispose();legMap.dispose();
       pickTarget.dispose();renderer.forceContextLoss();canvas.remove();
     }
   };
