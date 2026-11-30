@@ -25,7 +25,7 @@ try{
  await expect(page.locator('.xp-model')).toHaveAttribute('data-pleats','0,48,120,120');
  await page.locator('[data-bookmark=pattern]').click();
  await page.locator('[data-layer="1"]').getByRole('radio',{name:'验收色卡'}).check();
- await page.getByRole('button',{name:'存入图纸柜',exact:true}).click();await expect(page.locator('.xp-status')).toContainText('已保存');
+ await page.getByRole('button',{name:'保存新图纸',exact:true}).click();await expect(page.locator('.xp-status')).toContainText('已保存');
  await page.screenshot({path:output+'/workshop-skirt.png'});
  await page.goto(url('shelf'));await page.reload();await expect(page.locator('.xp-saved')).toHaveCount(2);
  await page.locator('.xp-saved').filter({hasText:'彝族百褶裙'}).getByRole('button',{name:'打开',exact:true}).click();await expect(page.locator('.xp-model')).toHaveAttribute('data-pleats','0,48,120,120');
@@ -68,6 +68,7 @@ try{
  await page.setViewportSize({width:1500,height:1050});await page.goto(url('skirt'));
  await page.locator('[data-bookmark=project]').click();
  for(const [preset,counts] of [['green','12,128,128,64'],['plum','0,80,120,120'],['blue','0,80,120,120']]){
+   await page.locator('.xp-create-project summary').click();
    await page.locator(`[data-preset="${preset}"]`).click();await expect(page.locator('.xp-model')).toHaveAttribute('data-pleats',counts);
    await page.screenshot({path:output+`/workshop-skirt-${preset}.png`});
  }

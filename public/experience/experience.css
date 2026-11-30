@@ -352,3 +352,14 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 .xp-studio .xp-palette-picks{margin-block:0}
 .xp-studio .xp-palette-picks label{height:32px;padding:4px}
 .xp-palette-picks svg{width:100%;height:18px}
+.xp-studio .xp-inspector .xp-layer-tabs button[aria-pressed=true]{
+  background:var(--studio-active);color:var(--paper);border-color:var(--studio-active)
+}
+.xp-studio .xp-inspector :is(.xp-section-heading button[data-action=add-layer],.xp-stripe-rows button[data-add-stripe]),.xp-studio .xp-create-project summary{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  border:1px dashed var(--sage);border-radius:3px;background:transparent;color:var(--sage)
+}
+.xp-studio .xp-create-project{margin-block:14px}
+.xp-studio .xp-create-project summary{list-style:none;cursor:pointer;height:32px;padding-inline:8px}
+.xp-studio .xp-create-project summary:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+.xp-studio .xp-presets{margin:6px 0 0}
