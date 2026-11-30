@@ -26,7 +26,27 @@ export const chinaIchMuseum = {
   ]
 };
 
-const institutions=[
+const presets=[
+  {
+    id:'moroccan-caftan-2026', kind:'exhibitions', title:'天方织绣：摩洛哥传统服饰展',
+    posterCover:true, cover:'/assets/research/moroccan-caftan-2026.png',
+    host:'中国丝绸博物馆', place:'中国丝绸博物馆 · 纺织品文物修复展示馆、锦绣廊二楼',
+    startDate:'2026-06-24', endDate:'2026-09-23',
+    url:'https://www.chinasilkmuseum.com/yz/info_18.aspx?itemid=31764',
+    gallery:['gallery-1.jpg','gallery-2.jpg','gallery-3.jpg','gallery-4.jpg','gallery-5.jpg','gallery-6.png']
+      .map(file=>'/assets/research/moroccan-caftan/'+file),
+    articleBlocks:[
+      {text:'中国丝绸博物馆主办此次展览，摩洛哥王国文化部及其驻华大使馆提供支持。'},
+      {image:'/assets/research/moroccan-caftan/figure-1.jpg'},
+      {text:'卡夫坦在摩洛哥的礼仪生活中占有重要地位。其制作结合织造、刺绣与珠饰工艺，相关传统于2025年列入联合国教科文组织人类非物质文化遗产代表作名录。'},
+      {image:'/assets/research/moroccan-caftan/figure-2.jpg'},
+      {text:'五个展览单元从礼仪、地域风格、配饰、设计传承和婚庆习俗切入。展出的卡夫坦和配饰来自菲斯、拉巴特、得土安、乌季达等地。'},
+      {image:'/assets/research/moroccan-caftan/figure-3.jpg'},
+      {text:'展品可见盘扣、编带、钉珠及兰达刺绣饰带，也包括特克希塔礼服和各地的新娘婚服。'},
+      {image:'/assets/research/moroccan-caftan/figure-4.jpg'},
+      {text:'中摩双方共同策划传统服饰部分，摩洛哥设计团队则带来了当代婚礼与庆典服装。'}
+    ]
+  },
   {id:'cnarts',institutionType:'研究机构',title:'中国艺术研究院',kind:'institutions',summary:'艺术研究、艺术教育与非物质文化遗产保护机构。',url:'https://www.zgysyjy.org.cn/index.html',cover:'/assets/institution-cnarts.png'},
   {id:'cnarts-library',buildingSticker:true,title:'中国艺术研究院艺术与文献馆',kind:'institutions',institutionType:'专题图书馆',summary:'中国艺术研究院的艺术文献收藏与服务机构。',url:'https://lib.zgysyjy.org.cn/',cover:'/assets/research/cnarts-library-building-cutout.png'},
   chinaIchMuseum
@@ -35,5 +55,5 @@ const institutions=[
 export function withResearchPresets(resources = []) {
   if (!Array.isArray(resources)) throw new TypeError('resources 必须是数组');
   const ids = new Set(resources.map(row => row?.id));
-  return [...resources, ...institutions.filter(row => !ids.has(row.id))];
+  return [...resources, ...presets.filter(row => !ids.has(row.id))];
 }

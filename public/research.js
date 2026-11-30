@@ -75,6 +75,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const heading=title=>{setTitle(title);page.append(el('h1',{text:title}));};
   const crumb=(...segments)=>page.append(breadcrumb(el,['研究资料',home],...segments));
   function card(r){
+    if(r.posterCover&&r.cover)return el('a',{class:'research-poster-card',href:researchEntryHref(r)},[
+      el('img',{src:r.cover,alt:r.title,loading:'lazy'})
+    ]);
     if(r.kind==='institutions'&&r.cover){
       if(r.buildingSticker)return el('a',{class:'research-museum-card',href:researchEntryHref(r)},[
         el('img',{src:r.cover,alt:'',loading:'lazy'}),el('h3',{text:r.title})
@@ -134,7 +137,10 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     page.classList.add('research-detail');
     crumb([directories[entry.kind],home+'/'+entry.kind],...(parent?[[parent.label,categoryHref(parent)]]:[]),entry.title);
     const image=entry.cover&&el('img',{class:'research-detail-cover',src:entry.cover,alt:entry.title});
-    if(entry.buildingSticker&&image){
+    if(entry.posterCover&&image){
+      setTitle(entry.title);
+      page.prepend(el('h1',{class:'research-poster-heading'},[image]));
+    }else if(entry.buildingSticker&&image){
       setTitle(entry.title);
       const hero=el('header',{class:'research-museum-hero'},[image,el('h1',{text:entry.title})]);
       if(entry.id==='cnarts-library')hero.classList.add('is-compact');
@@ -149,6 +155,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       heading(entry.title);
       if(entry.kind!=='institutions'&&image)page.append(image);
     }
+    if(entry.gallery?.length)page.append(el('div',{class:'research-exhibition-gallery',role:'region','aria-label':'馆方展览图集',tabindex:'0'},
+      entry.gallery.map((src,i)=>el('a',{href:src,target:'_blank',rel:'noopener'},[el('img',{src,alt:'展览图集 '+(i+1),loading:'lazy'})]))));
     const dates=[entry.startDate&&('开始 '+entry.startDate),entry.endDate&&('结束 '+entry.endDate)].filter(Boolean).join(' · ');
     const region=knowledge.provinceMap.get(entry.regionId);
     let place=entry.place;
@@ -163,6 +171,10 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const info=[['机构类型',entry.institutionType],['所在地',place],[['institutions','websites'].includes(entry.kind)?'官网':'网址',website],['主办机构',entry.host],['展期',dates]].filter(([,v])=>v);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
     if(entry.summary)page.append(el('p',{class:'research-summary','data-toc-title':'简介',text:entry.summary}));
+    if(entry.articleBlocks?.length)page.append(el('section',{class:'research-exhibition-text','aria-label':'展览概述'},
+      entry.articleBlocks.map((block,i)=>block.image
+        ?el('img',{src:block.image,alt:'馆方正文插图 '+Math.ceil(i/2),loading:'lazy'})
+        :el('p',{class:'research-summary',text:block.text}))));
     for(const section of entry.sections||[])page.append(el('h2',{text:section.title}),el('p',{class:'research-summary',text:section.text}));
     if(entry.sources?.length)page.append(el('footer',{class:'research-sources'},[
       el('h2',{text:'资料来源'}),el('ul',{},entry.sources.map(source=>el('li',{},[el('a',{href:source.url,target:'_blank',rel:'noopener noreferrer',text:source.title})])))

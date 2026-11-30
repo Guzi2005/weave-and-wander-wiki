@@ -293,3 +293,11 @@ body:has(.research-books) .site-header{flex:none}
  @keyframes drawer-front-pull{from{transform:none}to{transform:translateY(3px) scale(1.015);box-shadow:0 3px 6px #27180ec0,inset 0 0 0 3px #795b44}}
  @keyframes catalog-card-lift{0%,12%{transform:translateY(92%) scale(.46)}55%{transform:translateY(14%) scale(.78)}100%{transform:translateY(0) scale(1)}}
 }
+
+.research-poster-card{display:block;align-self:start}
+.research-poster-card img{display:block;width:100%;height:auto}
+.research-page h1.research-poster-heading{margin:0 0 1rem;line-height:0}
+.research-poster-heading .research-detail-cover{display:block;width:min(100%,1080px);max-width:100%;height:auto;max-height:none;margin:0;object-fit:contain}
+.research-exhibition-gallery{display:flex;overflow-x:auto;gap:.5rem;margin-block:1rem}
+.research-exhibition-gallery a{flex:none}.research-exhibition-gallery img{display:block;height:clamp(5rem,12vw,9rem);width:auto}
+.research-exhibition-text{max-width:52rem}.research-exhibition-text>img{display:block;max-width:100%;height:auto;margin:1rem auto}
