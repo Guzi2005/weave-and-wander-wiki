@@ -179,6 +179,8 @@ body:has(.research-overview) .site-header{scroll-snap-align:start}
 /* Preserve the source pixels; the viewport removes only the empty sky area. */
 .research-museum-hero{max-width:52rem;aspect-ratio:1831/623;overflow:hidden;margin:1.25rem 0 1rem}
 .research-museum-hero .research-detail-cover{display:block;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center bottom}
+.research-museum-hero:has(.research-detail-cover[src$="/cnarts-library-building-cutout.png"]){aspect-ratio:auto}
+.research-museum-hero .research-detail-cover[src$="/cnarts-library-building-cutout.png"]{height:auto}
 .rm-article-toc nav{display:block}
 @media (orientation:landscape) and (min-width:721px){
  .research-article-layout.has-article-toc{display:grid;grid-template-columns:minmax(0,1fr) clamp(150px,16vw,210px);gap:clamp(1.5rem,4vw,4rem)}
