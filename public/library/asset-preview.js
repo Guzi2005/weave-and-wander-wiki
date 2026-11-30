@@ -30,7 +30,7 @@ export function renderBookshelf(books){
     const variant=index%3;
     const pieces=Array.from({length:variant===2?1:2},()=>{
       const tone=palette[Math.floor(Math.random()*palette.length)];
-      return `<span style="--spine-ink:var(--${tone})"></span>`;
+      return `<span data-tone="${tone}"></span>`;
     });
     return `<div class="ap-decorative-spines ap-spines-${variant}" aria-hidden="true">${pieces.join('')}</div>`;
   };
@@ -39,7 +39,7 @@ export function renderBookshelf(books){
   for(const item of books)groups[isChineseEdition(item)?0:1].push(item);
   const rows=groups.map((items,i)=>{
     const title=i?'外国图书':'中国中文图书';
-    return `<section class="ap-shelf-group"><h2>${title}</h2><div class="ap-bookshelf-row" tabindex="0" role="region" aria-label="${title}书架">${items.map((item,n)=>book(item)+spines(n)).join('')}</div></section>`;
+    return `<div class="ap-shelf-group"><div class="ap-bookshelf-row" tabindex="0" role="region" aria-label="${title}书架">${items.map((item,n)=>book(item)+spines(n)).join('')}</div></div>`;
   });
   return `<div class="ap-bookshelf">${rows.join('')}</div>`;
 }
