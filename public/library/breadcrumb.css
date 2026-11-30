@@ -7,10 +7,14 @@
  font:normal .8rem/1.45 var(--sans);letter-spacing:0;color:var(--ink-soft)
 }
 #view :is(.rm-breadcrumb,.ich-crumbs[aria-label="当前位置"])>:is(a,span){flex:none;white-space:nowrap;font:inherit;letter-spacing:inherit}
-#view .rm-history-row .rm-page-history{margin:0}
-#view .rm-history-row :is(.rm-breadcrumb,.ich-crumbs)[hidden]{display:none}
-#view .rm-history-row:has(>.rm-breadcrumb[hidden],>.ich-crumbs[hidden]){justify-content:flex-end}
-#view .rm-history-row .rm-page-history button{width:1.75rem;height:1.75rem;min-height:0;padding:.3rem}
+#view .rm-history-row:has(>[hidden]:only-child){display:none}
+body>.rm-page-history{
+ position:fixed;z-index:20;right:max(.75rem,env(safe-area-inset-right));bottom:max(.75rem,env(safe-area-inset-bottom));
+ display:flex;flex-direction:column;gap:0;margin:0;background:var(--paper);border:1px solid var(--line);
+ box-shadow:0 2px 8px #243b3819
+}
+body>.rm-page-history button{width:2.5rem;height:2.5rem;border:0}
+body>.rm-page-history button+button{border-top:1px solid var(--line)}
 #view .wiki-crumb-separator{display:inline-flex;align-items:center;justify-content:center;width:.7em;height:1em}
 #view .wiki-crumb-chevron{display:block;width:100%;height:100%;flex:none}
 #view .research-article-layout,
@@ -20,8 +24,5 @@
 
 @media (orientation:portrait){
   .site-header .header-row{flex-wrap:wrap}
-  .header-row>.rm-page-history{margin:0 0 0 auto}
-  .header-row>.rm-page-history button{width:32px;height:32px}
   .site-header .header-row>.site-nav{flex-basis:100%}
-  #view .rm-history-row:has(>[hidden]:only-child){display:none}
 }
