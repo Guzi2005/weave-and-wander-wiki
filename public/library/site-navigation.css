@@ -187,3 +187,10 @@
 @media (max-width: 450px) {
   .header-row:has(.wiki-account-link) .brand-sub { display: none; }
 }
+
+.site-nav .wiki-touch-menu{display:none}
+@media(hover:none){
+ .site-nav .wiki-touch-menu{display:grid;place-items:center;align-self:stretch;padding:0 .15rem;border:0;background:transparent;color:var(--ink-soft);font:inherit}
+}
+#main:has(.research-overview) #view,#view .research-page.research-overview{margin-block-start:0;padding-block-start:0}
+#main>#section-nav[hidden]{display:none}

@@ -16,6 +16,7 @@ function close(){
   if(!opened)return;
   opened.list.hidden=true;
   opened.tab.setAttribute('aria-expanded','false');
+  opened.toggle.setAttribute('aria-expanded','false');
   opened=null;
 }
 
@@ -46,7 +47,7 @@ for(const tab of navigation.querySelectorAll('[data-nav]')){
     if(opened?.group===group)return;
     close();list.hidden=false;
     tab.setAttribute('aria-expanded','true');
-    opened={tab,list,group};
+    toggle.setAttribute('aria-expanded','true');opened={tab,list,group,toggle};
   }
   group.addEventListener('pointerenter',event=>{
     if(event.pointerType==='mouse' && matchMedia('(any-hover: hover)').matches)open();
@@ -54,13 +55,16 @@ for(const tab of navigation.querySelectorAll('[data-nav]')){
   group.addEventListener('pointerleave',event=>{
     if(event.pointerType==='mouse' && opened?.group===group && !list.contains(document.activeElement))close();
   });
-  let touch=false;
-  tab.addEventListener('pointerdown',event=>{touch=event.pointerType!=='mouse';});
-  tab.addEventListener('click',event=>{
-    if(event.detail && touch && list.hidden){event.preventDefault();open();}
-    else close();
-    touch=false;
-  });
+  const toggle=document.createElement('button');
+  toggle.type='button';
+  toggle.className='wiki-touch-menu';
+  toggle.setAttribute('aria-label',tab.textContent+'子菜单');
+  toggle.setAttribute('aria-controls',list.id);
+  toggle.setAttribute('aria-expanded','false');
+  toggle.textContent='⌄';
+  tab.after(toggle);
+  toggle.onclick=()=>{if(list.hidden)open();else close();};
+  tab.addEventListener('click',close);
   list.onclick=()=>close();
   group.onkeydown=event=>{
     if(event.key==='Escape'&&!list.hidden){
@@ -87,7 +91,9 @@ function sync(){
   const research=sectionHref?.startsWith('#/research/')||path==='#/research'||path.startsWith('#/research/');
   const atlas=sectionHref?.startsWith('#/assets')||path==='#/assets'||path==='#/atlas'||path.startsWith('#/atlas/');
   const sections=research?researchSections:atlas?tabSections.atlas:[];
-  strip.hidden=!sections.length;
+  const type=new URLSearchParams(hash.split('?')[1]).get('type');
+  const overview=path==='#/research'||((path==='#/assets'||path==='#/archive')&&(!type||type==='all'));
+  strip.hidden=overview||!sections.length;
   strip.setAttribute('aria-label',research?'研究资料目录':'资料形式');
   strip.replaceChildren(...sections.map(section=>{
     const link=sectionLink(section);
