@@ -466,3 +466,10 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
  .ap-directory-tile:hover>.ui-line-icon{transform:scale(1.045)}
 }
 @media(max-width:680px){.ap-directory{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.ap-book-overview .ap-book-contents ol { list-style: none; padding: 0; }
+.ap-book-contents li { display: flex; gap: .45em; align-items: baseline; }
+.ap-book-contents li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.ap-contents-leader { flex: 1 0 1em; align-self: end; margin-bottom: .55em; border-bottom: 1px dotted var(--line-dark); }
+.ap-folio { flex: none; margin-left: auto; white-space: nowrap; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.ap-attribute-tag { display: inline-block; border: 1px solid var(--line); border-radius: 999px; background: var(--paper-deep); color: var(--ink-soft); padding: .08em .7em; font: 400 .75rem/1.65 var(--sans); }

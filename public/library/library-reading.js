@@ -46,9 +46,10 @@ export function createLibraryReading(store,knowledge){
         const name=topic.name.trim();
         if(name&&!badges.has(name))badges.set(name,link(topic.id,name));
       }
+      const primary = root.querySelector('.ap-detail-heading .ap-attribute-tag')?.textContent;
       for(const label of store.labels(record)){
         const name=label.trim();
-        if(name&&!badges.has(name))badges.set(name,`<span>${esc(name)}</span>`);
+        if(name&&name!==primary&&!badges.has(name))badges.set(name,`<span class="ap-attribute-tag">${esc(name)}</span>`);
       }
       const links=badges.size?`<div class="mp-asset-links">${[...badges.values()].join('')}</div>`:'';
       const note=record.note&&!(record.note===record.notes&&root.querySelector('.ap-book-overview'))?`<p class="lr-record-note">${esc(record.note)}</p>`:'';

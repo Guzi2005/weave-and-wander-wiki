@@ -1,3 +1,4 @@
+import {formatBookPages,parseContentsLine} from './book-pagination.js';
 import lhasaRecipe from '../assets/models/lhasa-recipe.json' with {type:'json'};
 import {createLhasaItems,lhasaDetails} from './lhasa-outfits.js';
 import {downloadIcons,relatedStickers,modelControls} from './asset-detail-ui.js';
@@ -114,8 +115,10 @@ export function createAssetPreview(data){
     const author=item.record.source?.author;
     if(author)rows.push(`<dt>作者</dt><dd>${escape(author)}</dd>`);
     const region=item.record.source;
-    if(region?.regionHref?.startsWith('#/ethnic/') && region.regionLabel)
-      rows.push(`<dt>相关条目</dt><dd><a href="${escape(region.regionHref)}">${escape(region.regionLabel)}</a></dd>`);
+    if(region?.branchHref?.startsWith('#/ethnic/') && region.branchLabel)
+      rows.push(`<dt>所属支系</dt><dd><a href="${escape(region.branchHref)}">${escape(region.branchLabel)}</a></dd>`);
+    if(region?.readerPath==='/assets/books/liangshan-yi/book.pdf')
+      rows.push(`<dt>全文</dt><dd><a href="${region.readerPath}" target="_blank" rel="noopener">在线阅读原书（PDF）</a></dd>`);
     for(const line of String(item.record.notes||'').split(/\r?\n/u).map(text=>text.trim()).filter(Boolean)){
       const match=/^(出版社|出版年|ISBN|页数|装帧|语言|丛书|版次|册次|副标题)：(.+)$/u.exec(line);
       if(match)rows.push(`<dt>${match[1]}</dt><dd>${escape(match[2])}</dd>`);else if(!/^目录：/u.test(line))notes.push(line);
@@ -126,23 +129,29 @@ export function createAssetPreview(data){
   function bookContents(item){
     if(!isBook(item.record))return '';
     const lines=Array.isArray(item.record.contents)?item.record.contents:String(item.record.notes||'').split(/\r?\n/u).map(line=>/^目录：/u.test(line)?line.slice(3).trim():null).filter(Boolean);
-    return `<section class="ap-detail-section ap-book-contents"><h2>目录</h2>${lines.length?`<ol>${lines.map(line=>`<li>${escape(line)}</li>`).join('')}</ol>`:'<p>目录待补录</p>'}</section>`;
+    return `<section class="ap-detail-section ap-book-contents"><h2>目录</h2>${lines.length?`<ol>${lines.map(line=>{
+      const {title,pages} = parseContentsLine(line);
+      const folio = pages ? `<span class="ap-contents-leader" aria-hidden="true"></span><span class="ap-folio">${escape(formatBookPages(pages))}</span>` : '';
+      return `<li><span>${escape(title)}</span>${folio}</li>`;
+    }).join('')}</ol>`:'<p>目录待补录</p>'}</section>`;
   }
   function pageReference(source) {
     const pages = source.pages ?? source.page;
-    return Array.isArray(pages) ? [...new Set(pages)].join('–') : pages;
+    return formatBookPages(pages);
   }
   function plateDescription(record) {
     const source = record?.source;
     if (!source?.record_id) return '';
     const book = byId.get(source.record_id)?.title || source.title || '原书';
     const page = pageReference(source);
-    const places = source.places?.length ? source.places : [{href:source.regionHref,label:source.regionLabel}];
+    const places = source.places ?? [{href:source.regionHref,label:source.regionLabel}];
     const links = places.filter(p=>p.href?.startsWith('#/') && p.label)
       .map(p=>`<a href="${escape(p.href)}">${escape(p.label)}</a>`);
     const region = links.length ? `<dt>地区</dt><dd>${links.join('、')}</dd>` : '';
+    const affiliation = source.branchHref?.startsWith('#/ethnic/') && source.branchLabel
+      ? `<dt>所属支系</dt><dd><a href="${escape(source.branchHref)}">${escape(source.branchLabel)}</a></dd>` : '';
     const description = (record.observations || []).map(line => `<p>${escape(line)}</p>`).join('');
-    return `<dl class="ich-facts"><dt>出处</dt><dd><a href="${assetHref(source.record_id)}">${escape(book)}</a></dd>${page ? `<dt>原书页码</dt><dd>${escape(page)}</dd>` : ''}${region}</dl>${description}`;
+    return `<dl class="ich-facts"><dt>出处</dt><dd><a href="${assetHref(source.record_id)}">${escape(book)}</a></dd>${page ? `<dt>原书页码</dt><dd>${escape(page)}</dd>` : ''}${affiliation}${region}</dl>${description}`;
   }
   function bookPlates(book) {
     const entries = data.records.filter(record => record.source?.record_id === book.id);
@@ -152,7 +161,7 @@ export function createAssetPreview(data){
       const dimensions = Number.isSafeInteger(cover?.width) && Number.isSafeInteger(cover?.height)
         ? `width="${cover.width}" height="${cover.height}"` : '';
       const page = pageReference(record.source);
-      return `<a class="ap-card" href="${assetHref(record.id)}">${cover ? `<div class="ap-card-image">${image(cover.path, '', dimensions)}</div>` : ''}<div class="ap-card-caption"><span>${escape(record.title)}</span>${page ? `<small>第 ${escape(page)} 页</small>` : ''}</div></a>`;
+      return `<a class="ap-card" href="${assetHref(record.id)}">${cover ? `<div class="ap-card-image">${image(cover.path, '', dimensions)}</div>` : ''}<div class="ap-card-caption"><span>${escape(record.title)}</span>${page ? `<small>${escape(page)}</small>` : ''}</div></a>`;
     };
     const groups = new Map();
     for (const entry of entries) {
@@ -220,7 +229,7 @@ export function createAssetPreview(data){
       return html + escape(text.slice(start));
     }
     const {author, title, year, record_id: bookId, pages} = record.source;
-    const pageRange = pages?.length === 2 ? `，第 ${escape(pages[0])}–${escape(pages[1])} 页（目录页码）` : '';
+    const pageRange = pages?.length ? `，${escape(formatBookPages(pages))}（目录页码）` : '';
     const citation = `${escape(author)}《${escape(title)}》（${escape(year)}），〈${escape(record.title)}〉${pageRange}`;
     const sections = record.pattern_text.map(({heading, paragraphs}) =>
       `<section class="ap-pattern-section"><h3>${escape(heading)}</h3>${paragraphs.map(text => `<p>${linkMentions(text)}</p>`).join('')}</section>`
@@ -239,7 +248,10 @@ export function createAssetPreview(data){
     if(parent&&item.kind!=='books'&&parent.id!==book?.id)path.push([parent.title,assetHref(parent.id)]);
     if(model)path.push([model.title,assetHref(model.id)]);
     const trail=breadcrumbHTML(...path,item.title);
-    if(item.kind==='files')return `${trail}<header class="ap-detail-heading"><h1>${escape(item.title)}</h1></header>${plateDescription(item.record)}<div class="ap-file-list" data-toc-title="资料文件">${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
+    const category = item.record?.category;
+    const detailLabel = item.kind === 'books' ? labels.books : category && !['其他','待分类'].includes(category) ? category : labels[item.kind];
+    const attribute = `<span class="ap-attribute-tag">${escape(detailLabel)}</span>`;
+    if(item.kind==='files')return `${trail}<header class="ap-detail-heading"><div>${attribute}<h1>${escape(item.title)}</h1></div></header>${plateDescription(item.record)}<div class="ap-file-list" data-toc-title="资料文件">${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
 
     const images = mode === 'images' ? media(item) : [];
     const caption = mediaCaption(item, images[mediaIndex]);
@@ -249,9 +261,9 @@ export function createAssetPreview(data){
       const name = `查看第 ${index + 1} 张图片${description ? ' · ' + description : ''}`;
       return `<button type="button" data-media-index="${index}" aria-label="${escape(name)}" aria-pressed="${index === mediaIndex}">${image(entry.path, '')}</button>`;
     }).join('')}</div>` : '';
-    const detailLabel = item.record?.category === '纹样' ? '纹样' : labels[item.kind];
+
     const diagram = item.record?.category === '纹样'
-      ? media(item).find(entry => entry.label === '纹样概览' && /^\/assets\/patterns\/pattern-\d+-01\./.test(entry.path))
+      ? media(item).find(entry => entry.label === '纹样概览' && entry.path.startsWith('/assets/patterns/'))
       : null;
     const isModel=mode==='model'&&item.asset?.modelAvailable;
     const stageMedia=isModel?`${image(item.cover,item.title,'loading="eager"')}<span class="ap-model-loading" role="status">正在加载三维预览…</span>`:`<div class="ap-main-image">${image(selectedFile(item),caption || item.title,'loading="eager"')}</div>`;
@@ -262,7 +274,7 @@ export function createAssetPreview(data){
     const mediaLayout=item.kind==='books'?`<div class="ap-book-overview">${mediaFigure}${bookContents(item)}${bookCatalog(item)}</div>`:mediaFigure;
     return `${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
-        <div class="ap-heading-copy"><div class="rm-eyebrow">${detailLabel}</div><div class="ap-title-row"><h1>${escape(item.title)}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div></div>
+        <div class="ap-heading-copy">${attribute}<div class="ap-title-row"><h1>${escape(item.title)}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div></div>
         ${diagram ? `<img class="ap-pattern-diagram" src="${escape(diagram.path)}" alt="${escape(item.title)}示意图" decoding="async">` : ''}
       </header>
       ${patternText(item.record)}

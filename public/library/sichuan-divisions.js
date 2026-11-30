@@ -48,7 +48,7 @@ export function renderSichuanDivision(id) {
   const cultural = locality || id === '513400';
   return `${breadcrumbHTML(...crumbs,row.name)}<h1>${row.name}</h1>
     <dl class="ich-facts"><dt>上级行政区</dt><dd>${link(parent)}</dd><dt>行政区划代码</dt><dd>${id}</dd></dl>
-    ${cultural ? `<p><a href="#/ethnic/${locality?.id || liangshanId}">${locality ? '凉山彝族服饰 · '+locality.name+'地区' : '凉山彝族服饰地区'}</a></p>` : ''}
+    ${cultural ? `<p><a href="#/ethnic/${locality?.id || liangshanId}">${locality ? '凉山彝族服饰 · '+locality.name+'地区' : '相关支系 · 凉山彝族'}</a></p>` : ''}
     ${mapSection(prefecture ? id : row.parent, prefecture ? null : id)}`;
 }
 

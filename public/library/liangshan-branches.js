@@ -1,3 +1,4 @@
+import {formatBookPages} from './book-pagination.js';
 import {localityMapHref} from './sichuan-divisions.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {liangshanBookId,liangshanId,bookTitle,localBranches,localityEntries} from './liangshan-regions.js';
@@ -8,8 +9,8 @@ const href = id => '#/ethnic/'+id;
 const link = (id,label) => '<a href="'+href(id)+'">'+escape(label)+'</a>';
 const book = '<a href="#/asset/'+liangshanBookId+'">《'+bookTitle+'》</a>';
 const section = (title,body) => '<section class="rm-knowledge-section"><h2>'+title+'</h2>'+body+'</section>';
-const reference = '<p><a href="https://xbsk.xcc.edu.cn/xcxyxbsk/article/pdf/20251028002" target="_blank" rel="noreferrer">曲木铁西、叶康杰《彝语漫水湾话音系及词汇语法特点研究》，《西昌学院学报（社会科学版）》2026 年第 1 期，第 78 页。</a></p>';
-export const liangshanBranchLink = () => section('地方支系与地域资料',link(liangshanId,'凉山彝族'));
+const reference = '<p><a href="https://xbsk.xcc.edu.cn/xcxyxbsk/article/pdf/20251028002" target="_blank" rel="noreferrer">曲木铁西、叶康杰《彝语漫水湾话音系及词汇语法特点研究》，《西昌学院学报（社会科学版）》2026 年第 1 期，p78。</a></p>';
+export const liangshanBranchLink = () => section('地方支系',link(liangshanId,'凉山彝族'));
 export function renderLiangshanBranch(id) {
   if (id !== liangshanId && !id.startsWith(liangshanId+'-')) return null;
   const place = localityEntries.find(row=>row.id===id);
@@ -19,6 +20,7 @@ export function renderLiangshanBranch(id) {
   const trail = [['服饰图鉴','#/atlas'],['彝族',href('ethnic-07')]];
   if (id!==liangshanId) trail.push(['凉山彝族',href(liangshanId)]);
   let html = breadcrumbHTML(...trail,name)+'<h1>'+name+'</h1>';
+  if (id===liangshanId) html += '<dl class="ich-facts"><dt>所属民族</dt><dd>'+link('ethnic-07','彝族')+'</dd><dt>条目类型</dt><dd>地方支系</dd></dl>';
   if (branch) {
     const links = branch.places.map(n=>{
       const local = localityEntries.find(p=>p.name===n);
@@ -32,12 +34,12 @@ export function renderLiangshanBranch(id) {
   const relevant = localBranches.filter(b=>!place || b.places.includes(place.name));
   if (relevant.length) html += section('地方支系','<div class="rm-ethnic-catalog">'+relevant.map(b=>link(b.id,b.name)).join('')+'</div>'+reference);
   const mapHref = place ? localityMapHref(place.name) : '#/region/513400';
-  if (mapHref) html += section('行政区划地图','<a href="'+escape(mapHref)+'">'+(place?place.name:'凉山彝族自治州')+'地图</a>');
+  if (mapHref) html += section('相关行政区划','<a href="'+escape(mapHref)+'">'+(place?place.name:'凉山彝族自治州')+'地图</a>');
   if (!place) {
     html += section('按地区查图版','<div class="rm-ethnic-catalog">'+localityEntries.map(p=>link(p.id,p.name+'地区')).join('')+'</div>');
   } else {
     const rows = plates.filter(p=>p.regions.includes(id));
-    html += section('本书图版',rows.length?'<ul>'+rows.map(p=>'<li><a href="#/asset/'+encodeURIComponent(p.id)+'">'+escape(p.title)+'</a> · 第 '+escape(p.page)+' 页</li>').join('')+'</ul>':'<p>当前图版索引中尚无明确标注本地的图像。</p>');
+    html += section('本书图版',rows.length?'<ul>'+rows.map(p=>'<li><a href="#/asset/'+encodeURIComponent(p.id)+'">'+escape(p.title)+'</a> · '+escape(formatBookPages(p.page))+'</li>').join('')+'</ul>':'<p>当前图版索引中尚无明确标注本地的图像。</p>');
   }
   return html+section('相关图书',book);
 }

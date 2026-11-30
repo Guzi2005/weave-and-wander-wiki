@@ -15,7 +15,9 @@ test('图版归原书章节，支系与地区单独索引',()=>{
   assert.equal(new Set(children.map(r=>r.id)).size,children.length);
   assert.ok(children.every(r=>r.source.pdfPage===Number(r.source.pages)+4));
   assert.ok(children.some(r=>r.source.chapter==='大裤脚地区服装简介'));
-  assert.ok(children.every(r=>r.media.length===0));
+  assert.ok(children.every(r=>r.media.length && r.source.branchLabel==='凉山彝族'));
+  assert.equal(children.filter(r=>r.media.some(m=>m.label==='纹样概览')).length,22);
+  assert.ok(children.every(r=>!r.source.regionHref));
   const region=renderLiangshanBranch(liangshanId+'-meigu');
   assert.match(region,/美姑地区/);
   assert.match(region,/义诺/);
