@@ -698,7 +698,7 @@ async function renderDetail(token, id) {
   flashMsg = null;
 
   view.replaceChildren(
-    breadcrumb(el,...(record._bookFormatIds?.length||record._tagIds?.some(id=>id.startsWith('book-format-')) ? [['研究资料','#/research'],['图书画册','#/research/books']] : [['服饰图鉴','#/atlas'],['全部','#/assets']]),record.title),
+    breadcrumb(el,...(record._bookFormatIds?.length||record._tagIds?.some(id=>id.startsWith('book-format-')) ? [['研究资料','#/research'],['图书画册','#/research/books']] : [['服饰图鉴','#/assets']]),record.title),
     el('h1', { class: 'page-title', text: record.title }),
     el('p', { class: 'page-sub' }, [
       el('span', { class: 'mono', text: record.id }), ' ',

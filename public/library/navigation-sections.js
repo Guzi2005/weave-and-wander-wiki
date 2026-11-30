@@ -14,7 +14,7 @@ export const tabSections = {
     ['#/guide?section=start','第一次开店','all'], ['#/guide?section=view','视图与窗口','images'],
     ['#/guide?section=research','查询与练习','recipes'], ['#/practice','答题练习','drawings']
   ]),
-  atlas: [...choices([['#/atlas?view=ensembles','套装索引','recipes']]), ...materialSections],
+  atlas: [materialSections[0],{key:'atlas',label:'服饰地图',icon:'map',href:'#/atlas'},...materialSections.slice(1)],
   research: researchSections,
   experience: choices([
     ['#/experience/skirt','百褶裙编辑器','models'], ['#/experience/cut','剪贴编辑器','drawings'],

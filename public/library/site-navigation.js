@@ -1,5 +1,5 @@
 import {lineIcon} from './line-icons.js';
-import {materialSections,researchSections,tabSections} from './navigation-sections.js';
+import {researchSections,tabSections} from './navigation-sections.js';
 
 const navigation=document.querySelector('.site-nav');
 const strip=document.getElementById('section-nav');
@@ -85,13 +85,13 @@ function sync(){
   const sectionHref=articleContext?.hash===hash?articleContext.section:null;
   const selected=sectionHref||hash;
   const research=sectionHref?.startsWith('#/research/')||path==='#/research'||path.startsWith('#/research/');
-  const atlas=sectionHref?.startsWith('#/assets')||path==='#/atlas'||path.startsWith('#/atlas/');
-  const sections=research?researchSections:atlas?materialSections:[];
+  const atlas=sectionHref?.startsWith('#/assets')||path==='#/assets'||path==='#/atlas'||path.startsWith('#/atlas/');
+  const sections=research?researchSections:atlas?tabSections.atlas:[];
   strip.hidden=!sections.length;
   strip.setAttribute('aria-label',research?'研究资料目录':'资料形式');
   strip.replaceChildren(...sections.map(section=>{
     const link=sectionLink(section);
-    if(section.href===(sectionHref||path)||(section.key!=='all'&&(path.startsWith(section.href+'/')||section.key==='techniques'&&path.startsWith('#/research/craft/'))))link.setAttribute('aria-current','page');
+    if(section.href===(sectionHref||(atlas?hash:path))||atlas&&section.key==='atlas'&&path==='#/atlas'||(section.key!=='all'&&(path.startsWith(section.href+'/')||section.key==='techniques'&&path.startsWith('#/research/craft/'))))link.setAttribute('aria-current','page');
     return link;
   }));
   for(const link of navigation.querySelectorAll('.wiki-nav-list a')){

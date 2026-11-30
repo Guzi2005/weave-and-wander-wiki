@@ -433,25 +433,21 @@
 .rm-province.is-hovered,.rm-province.is-related{transform:none!important}
 @media(max-width:720px){.rm-world-controls{padding:10px 10px 14px}.rm-world-list{grid-template-columns:1fr;gap:8px}}
 
-.ap-directory{
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(min(100%,8.5rem),1fr));
-  gap:.8rem;
-  margin:1.4rem 0 2rem;
+.ap-directory{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0}
+.ap-directory .ap-directory-tile{
+ display:flex;align-items:flex-end;aspect-ratio:1;padding:clamp(.8rem,2vw,2rem);
+ background:var(--tile-paper);color:var(--tile-ink);text-decoration:none;
+ font:700 clamp(1.2rem,2.4vw,2.5rem)/1.15 var(--sans)
 }
-.ap-directory-tile{
-  display:grid;place-items:center;position:relative;aspect-ratio:1;
-  color:white;background:#33668b;text-decoration:none;
+.ap-directory-tile[data-section=atlas]{--tile-paper:#45bca8;--tile-ink:#143d3a}
+.ap-directory-tile[data-section=models]{--tile-paper:#4440c1;--tile-ink:#fff8e9}
+.ap-directory-tile[data-section=images]{--tile-paper:#f99a96;--tile-ink:#652a39}
+.ap-directory-tile[data-section=motifs]{--tile-paper:#fff599;--tile-ink:#61491e}
+.ap-directory-tile[data-section=recipes]{--tile-paper:#9be5de;--tile-ink:#234c52}
+.ap-directory-tile[data-section=nodes]{--tile-paper:#e3adee;--tile-ink:#482a63}
+.ap-directory-tile:focus-visible{outline:3px solid currentColor;outline-offset:-5px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .ap-directory-tile span{transition:transform .24s ease}
+ .ap-directory-tile:hover span{transform:scale(1.045);transform-origin:left bottom}
 }
-.ap-directory-tile[data-section=models]{background:#266d65}
-.ap-directory-tile[data-section=images]{background:#a23b50}
-.ap-directory-tile[data-section=motifs]{background:#8c561e}
-.ap-directory-tile[data-section=recipes]{background:#63538a}
-.ap-directory-tile[data-section=nodes]{background:#236c81}
-.ap-directory-tile .ui-line-icon{width:40%;height:40%;color:inherit}
-.ap-directory-tile span{position:absolute;bottom:7%;font:600 .86rem/1.3 var(--sans)}
-.ap-directory-tile:hover span,.ap-directory-tile:focus-visible span{text-decoration:underline}
-@media(max-width:480px){
-  .ap-directory{grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
-  .ap-directory-tile span{font-size:.75rem}
-}
+@media(max-width:680px){.ap-directory{grid-template-columns:repeat(2,minmax(0,1fr))}}

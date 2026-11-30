@@ -76,9 +76,9 @@ export function createAssetPreview(data){
   function gallery(){
     if(filter==='all'){
       const tiles=tabSections.atlas.filter(section=>section.href!=='#/assets').map(section=>
-        `<a class="ap-directory-tile" data-section="${section.key||'atlas'}" href="${section.href}">${lineIcon(section.key?section.icon:'drawings')}<span>${escape(section.label)}</span></a>`
+        `<a class="ap-directory-tile" data-section="${section.key||'atlas'}" href="${section.href}"><span>${escape(section.label)}</span></a>`
       );
-      return `<h1>服饰资料库</h1><nav class="ap-directory" aria-label="服饰图鉴栏目">${tiles.join('')}</nav>`;
+      return `<h1>服饰图鉴</h1><nav class="ap-directory" aria-label="服饰图鉴栏目">${tiles.join('')}</nav>`;
     }
     const gridClass=['images','motifs'].includes(filter)?'lr-masonry':'ap-card-grid';
     const body=`<div class="${gridClass} ap-filter-results">${items.filter(item=>item.kind===filter).map(card).join('')}</div>`;
@@ -191,7 +191,7 @@ export function createAssetPreview(data){
     const model=item.kind==='drawings'&&byId.get(item.record.id);
     const path=item.kind==='books'
       ? [['研究资料','#/research'],['图书画册','#/research/books']]
-      : [['服饰图鉴','#/atlas'],...(section?[[section.label,section.href]]:[['全部','#/assets']])];
+      : [['服饰图鉴','#/assets'],...(section?[[section.label,section.href]]:[['全部','#/assets']])];
     if(parent&&item.kind!=='books')path.push([parent.title,assetHref(parent.id)]);
     if(model)path.push([model.title,assetHref(model.id)]);
     const trail=breadcrumbHTML(...path,item.title);
@@ -241,7 +241,7 @@ export function createAssetPreview(data){
       return braidPage(current.variants,slug.startsWith('node-bun-')?slug.slice(5):current.initial);
     }
     if(current?.families){
-      return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['节点样式','#/assets?type=nodes'],'发辫')}<h1>发辫</h1><div class="ap-card-grid">${current.families.map(card).join('')}</div>`;
+      return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],'发辫')}<h1>发辫</h1><div class="ap-card-grid">${current.families.map(card).join('')}</div>`;
     }
     if(!current && slug.startsWith('node-')){
       const families=byId.get('node-braids')?.families || [];

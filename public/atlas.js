@@ -1,4 +1,3 @@
-import {materialSections} from './library/navigation-sections.js';
 import {researchEntryHref} from './library/research-routes.js';
 import {breadcrumb} from './library/breadcrumb.js';
 import {mountRegionMap} from './library/region-map.js';
@@ -70,14 +69,6 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
   setNavCurrent('atlas');
   view.replaceChildren(el('p',{role:'status',text:'正在加载服饰图鉴…'}));
   const page = el('section',{class:'wa-atlas archive-content'});
-  if(pathPart.replace(/\/$/,'')==='/atlas' && !params.size){
-    const knowledge=await loadKnowledgeBase();
-    if(isStale(token))return;
-    page.append(el('nav',{class:'wa-directory','aria-label':'服饰图鉴分类'},materialSections
-      .filter(section=>section.key!=='all')
-      .map(({key,label,href})=>el('a',{class:'ap-directory-tile','data-section':key,href,text:label}))));
-    return mountPage(knowledge);
-  }
   const [bootstrap,knowledge,research] = await Promise.all([api('/api/library/bootstrap'),loadKnowledgeBase(),api('/api/research'),loadAssets()]);
   if (isStale(token)) return;
   const records = atlasRecords(bootstrap);
@@ -100,7 +91,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     page.append(el('p',{text:description}));
     if (entry) page.append(link('查看'+dimensions[node.dimension]+'背景与出处',tagHref(node.value)));
   } else {
-    page.append(el('h1',{class:'page-title',text:'服饰图鉴'}));
+    page.append(el('h1',{class:'page-title',text:'服饰地图'}));
     const form = el('form',{class:'wa-filters','aria-label':'套装筛选'});
     for (const [key,label] of Object.entries(dimensions)) {
       const select = el('select',{name:key},[el('option',{value:'',text:'全部'}),...nodes.filter(n=>n.dimension===key).map(n=>el('option',{value:n.value,text:n.label}))]);
@@ -148,7 +139,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     // Keep the index readable while the map loads, including on a failed map request.
     host.querySelector('.rm-article').replaceChildren(page);
     if(node)mountRelationEntry(page,node.href);
-    document.title=(node?.label || '服饰图鉴')+' · W&W Wiki';
+    document.title=(node?.label || '服饰地图')+' · W&W Wiki';
     const map=await mounting;
     if(isStale(token)){map.destroy();return;}
     const region=node?.dimension==='region'?node.value:params.get('region');
