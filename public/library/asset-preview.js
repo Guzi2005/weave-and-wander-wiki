@@ -76,7 +76,7 @@ export function createAssetPreview(data){
   function gallery(){
     if(filter==='all'){
       const tiles=tabSections.atlas.filter(section=>section.href!=='#/assets').map(section=>
-        `<a class="ap-directory-tile" data-section="${section.key||'atlas'}" href="${section.href}"><span>${escape(section.label)}</span></a>`
+        `<a class="ap-directory-tile" data-section="${section.key||'atlas'}" href="${section.href}"><span>${escape(section.label)}</span>${lineIcon(section.icon)}</a>`
       );
       return `<nav class="ap-directory" aria-label="服饰图鉴栏目">${tiles.join('')}</nav>`;
     }
