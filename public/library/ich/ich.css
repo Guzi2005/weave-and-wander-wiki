@@ -19,6 +19,21 @@
 .ich-results h3{font:500 1.05rem/1.5 var(--serif);margin:0}
 .ich-results p{margin:.2rem 0 0;line-height:1.6}
 .ich-pages{margin-block:1rem}
+.ich-number-pages{
+  --page-size:clamp(1.75rem,7vw,2.25rem);
+  display:flex;align-items:center;gap:4px;margin-block:1rem;
+  font:500 .875rem/1 var(--sans);font-variant-numeric:tabular-nums
+}
+.ich-page-numbers{display:contents}
+.ich-page .ich-number-pages :is(a,[aria-disabled],.ich-page-gap){
+  display:grid;place-items:center;box-sizing:border-box;flex:0 0 var(--page-size);
+  height:var(--page-size);border:1px solid var(--line);color:var(--ink);text-decoration:none
+}
+.ich-number-pages>a,.ich-number-pages>[aria-disabled]{font-size:1.35rem}
+.ich-page .ich-number-pages a:is(:hover,:focus-visible){border-color:var(--sage)}
+.ich-page .ich-number-pages a[aria-current]{background:var(--sage);border-color:var(--sage);color:white}
+.ich-page .ich-number-pages [aria-disabled]{opacity:.4}
+.ich-page .ich-number-pages .ich-page-gap{border-color:transparent;color:var(--ink-soft)}
 .ich-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.5rem 1.4rem;border-block:1px solid var(--line);margin-block:1rem;padding:.85rem 0;line-height:1.7}
 .ich-facts dt{color:var(--ink-soft)}.ich-facts dd{margin:0}
 .ich-facts dd>a{display:inline-block;margin-right:.9em}

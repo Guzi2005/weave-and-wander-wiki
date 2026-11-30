@@ -11,6 +11,45 @@ async function load(){
   })).catch(error=>{pending=undefined;throw error;});
   return pending;
 }
+function pageNavigation(el,current,total,href){
+  const nav=el('nav',{class:'ich-number-pages','aria-label':'中国非遗项目分页'});
+  function arrow(n,label,symbol){
+    return n>=1&&n<=total
+      ? el('a',{href:href(n),'aria-label':label,text:symbol})
+      : el('span',{'aria-label':label,'aria-disabled':'true',role:'link',text:symbol});
+  }
+  const previous=arrow(current-1,'上一页','‹');
+  const next=arrow(current+1,'下一页','›');
+  const numbers=el('span',{class:'ich-page-numbers'});
+  nav.append(previous,numbers,next);
+  let lastCapacity=0;
+  function layout(){
+    const gap=parseFloat(getComputedStyle(nav).columnGap);
+    const size=previous.getBoundingClientRect().width;
+    const capacity=Math.max(5,Math.floor((nav.clientWidth+gap)/(size+gap))-2);
+    if(capacity===lastCapacity)return;
+    lastCapacity=capacity;
+    let start=1,end=total;
+    if(total>capacity){
+      start=Math.max(2,current-Math.floor((capacity-4)/2));
+      end=Math.min(total-1,start+capacity-5);
+      if(start<=3){start=1;end=capacity-2}
+      else if(end>=total-2){start=total-capacity+3;end=total}
+    }
+    const items=[];
+    function number(n){
+      items.push(el('a',{href:href(n),'aria-label':'第 '+n+' 页',
+        ...(n===current?{'aria-current':'page'}:{}),text:String(n)}));
+    }
+    const ellipsis=()=>items.push(el('span',{class:'ich-page-gap','aria-hidden':'true',text:'…'}));
+    if(start>1){number(1);ellipsis()}
+    for(let n=start;n<=end;n++)number(n);
+    if(end<total){ellipsis();number(total)}
+    numbers.replaceChildren(...items);
+  }
+  new ResizeObserver(layout).observe(nav);
+  return nav;
+}
 export async function renderChinaHeritage({view,el,params,pathPart,isStale,token}){
   const [catalog,provinces]=await load();
   if(isStale(token))return;
@@ -81,9 +120,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
     if(!rows.length)page.append(el('p',{text:'没有符合条件的项目。'}));
     if(total>1){
       const href=n=>{const search=new URLSearchParams(params);search.set('page',String(n));return CHINA_INDEX+'?'+search;};
-      page.append(el('nav',{class:'ich-pages','aria-label':'中国非遗项目分页'},[
-        current>1?link(href(current-1),'← 上一页'):null,el('span',{text:current+' / '+total}),current<total?link(href(current+1),'下一页 →'):null
-      ]));
+      page.append(pageNavigation(el,current,total,href));
     }
   }
   page.append(el('footer',{class:'ich-source-note'},[
