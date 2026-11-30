@@ -16,7 +16,7 @@ export function researchWall(el,{books,resources}){
     books:books.map(r=>({...r,href:'#/asset/'+encodeURIComponent(r.id)})),
     institutions:resources.filter(r=>r.kind==='institutions').map(local),
     exhibitions:resources.filter(r=>r.kind==='exhibitions').map(local),
-    websites:resources.filter(r=>r.kind==='websites').map(r=>r.external?{...r,href:r.url}:local(r)),
+    websites:resources.filter(r=>r.kind==='websites').map(local),
     techniques:[{...yanchuan,cover:'/experience/icons/cut-print.webp'},
       {title:'联合国教科文组织非物质文化遗产名录',href:'#/research/techniques/catalog/unesco',cover:'/assets/ich-photos/images/10331.webp'}]
   };
@@ -29,8 +29,7 @@ export function researchWall(el,{books,resources}){
     for(const item of items){
       const img=el('img',{src:item.cover,alt:key==='institutions'&&!item.buildingSticker?item.title:'',decoding:'async',class:item.coverFit==='contain'?'wall-image-contain':''});
       if(key!=='institutions')img.onerror=()=>img.remove();
-      const external=/^https?:/.test(item.href);
-      group.append(el('a',{class:key==='institutions'?'wall-item institution-mark'+(item.buildingSticker?' building-sticker':''):'wall-item',href:item.href,...(external?{target:'_blank',rel:'noopener noreferrer'}:{})},key==='institutions'&&!item.buildingSticker?[img]:[img,el('span',{text:item.title})]));
+      group.append(el('a',{class:key==='institutions'?'wall-item institution-mark'+(item.buildingSticker?' building-sticker':''):'wall-item',href:item.href},key==='institutions'&&!item.buildingSticker?[img]:[img,el('span',{text:item.title})]));
     }
     wall.append(group);
   }

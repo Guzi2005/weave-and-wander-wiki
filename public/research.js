@@ -28,17 +28,17 @@ const categoryOf=r=>r.institutionType||'博物馆';
 const categoryHref=category=>home+'/institutions/'+category.slug;
 const institutionPolicy='以博物馆为主，图书馆限服饰、纺织或相关研究领域的专题图书馆。';
 
-const externalSites=[
-  {id:'china-folklore',title:'中国民俗学网',kind:'websites',external:true,summary:'中国民俗学会主办的民俗学研究与信息平台。',url:'https://www.chinafolklore.org/',cover:'/assets/china-folklore-logo.gif'},
-  {id:'shadow-digital-museum',title:'皮影数字博物馆',kind:'websites',external:true,coverFit:'contain',summary:'中国美术学院皮影数字博物馆，展示皮影艺术与相关数字资源。',url:'https://shadow.caa.edu.cn/',cover:'/assets/research/shadow-digital-museum-logo.png'},
-  {id:'chinese-traditional-music-archive',title:'中国传统音乐录音档案',kind:'websites',external:true,summary:'中国艺术研究院建设的中国传统音乐录音档案与专题资源平台。',url:'https://www.ctmsa-cnaa.com/#/',cover:'/assets/research/chinese-traditional-music-archive-home.png'},
+const siteEntries=[
+  {id:'china-folklore',title:'中国民俗学网',kind:'websites',summary:'中国民俗学会主办的民俗学研究与信息平台。',url:'https://www.chinafolklore.org/',cover:'/assets/china-folklore-logo.gif'},
+  {id:'shadow-digital-museum',title:'皮影数字博物馆',kind:'websites',coverFit:'contain',summary:'中国美术学院皮影数字博物馆，展示皮影艺术与相关数字资源。',url:'https://shadow.caa.edu.cn/',cover:'/assets/research/shadow-digital-museum-logo.png'},
+  {id:'chinese-traditional-music-archive',title:'中国传统音乐录音档案',kind:'websites',summary:'中国艺术研究院建设的中国传统音乐录音档案与专题资源平台。',url:'https://www.ctmsa-cnaa.com/#/',cover:'/assets/research/chinese-traditional-music-archive-home.png'},
 ];
 
 export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,isStale,token,readOnly}){
   setNavCurrent('research');
   const [catalog,bootstrap,knowledge]=await Promise.all([api('/api/research'),api('/api/library/bootstrap'),loadKnowledgeBase()]);
   if(isStale(token))return;
-  const resources=withResearchPresets([...catalog.resources,...externalSites]),records=atlasRecords(bootstrap);
+  const resources=withResearchPresets([...catalog.resources,...siteEntries]),records=atlasRecords(bootstrap);
   const topics=[...new Map([...INITIAL_TOPICS,...activeTopics(bootstrap.state?.topics||[])].map(t=>[t.id,t])).values()];
   const nodes=atlasNodes(records,topics,knowledge,resources),ensembles=records.filter(r=>r.record_type==='ensemble');
   const books=records.filter(r=>r._bookFormatIds?.length).map(r=>({id:r.id,title:r.title,kind:'books',summary:[r.source?.author,r.source?.year,r.bookFormat].filter(Boolean).join(' · '),cover:r.media?.[0]?.path,url:r.source?.url}));
@@ -69,8 +69,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     }
     if(r.url)try{cover.append(el('small',{text:new URL(r.url).hostname}));}catch{}
     if(r.kind==='websites'){
-      const external=Boolean(r.external);
-      return el('a',{class:'research-card research-card-website'+(r.coverFit==='contain'?' research-card-site-logo':''),href:external?r.url:itemHref(r.id),...(external?{target:'_blank',rel:'noopener noreferrer'}:{}),'aria-label':r.title},[cover,el('div',{class:'research-caption'},[el('h3',{text:r.title})])]);
+      return el('a',{class:'research-card research-card-website'+(r.coverFit==='contain'?' research-card-site-logo':''),href:itemHref(r.id),'aria-label':r.title},[cover,el('div',{class:'research-caption'},[el('h3',{text:r.title})])]);
     }
     return el('a',{class:'research-card',href:r.kind==='books'?assetHref(r.id):itemHref(r.id)},[cover,el('div',{class:'research-caption'},[
       el('small',{text:r.institutionType||directories[r.kind]}),el('h3',{text:r.title}),r.summary?el('p',{text:r.summary}):null])]);
@@ -138,7 +137,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       ]);
     }
     const website=entry.url&&el('a',{href:entry.url,target:'_blank',rel:'noopener noreferrer',text:entry.url});
-    const info=[['机构类型',entry.institutionType],['所在地',place],[entry.kind==='institutions'?'官网':'网址',website],['主办机构',entry.host],['展期',dates]].filter(([,v])=>v);
+    const info=[['机构类型',entry.institutionType],['所在地',place],[['institutions','websites'].includes(entry.kind)?'官网':'网址',website],['主办机构',entry.host],['展期',dates]].filter(([,v])=>v);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
     if(entry.summary)page.append(el('p',{class:'research-summary',text:entry.summary}));
     for(const section of entry.sections||[])page.append(el('h2',{text:section.title}),el('p',{class:'research-summary',text:section.text}));
