@@ -28,7 +28,10 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
     const recent=rows.filter(row=>row.kind==='palette'||row.payload?.schema==='ww-layered-skirt'||row.payload?.format==='weave-papercut').sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,3);
     frame(`<div class="xp-desktop xp-launch-grid">
       <a class="xp-app xp-feature" href="#/experience/skirt">
-        <img src="/experience/icons/skirt-sample.webp" width="760" height="520" alt="黑蓝配色的分层百褶裙三维样衣">
+        <picture class="xp-skirt-cover">
+          <source media="(prefers-reduced-motion: no-preference)" srcset="/experience/icons/skirt-dance.webp">
+          <img src="/experience/icons/skirt-dance-poster.webp" width="760" height="520" alt="俯视三位游戏小人错步旋转，青绿、湖蓝和绛紫色的百褶裙随转身展开">
+        </picture>
         <div><h2>百褶裙编辑器</h2><p>从黑蓝样衣开始，调整裙片的褶数和条带配色，转动模型查看裙摆。</p></div>
       </a>
       <div class="xp-tools"><h2>创作工具</h2>
