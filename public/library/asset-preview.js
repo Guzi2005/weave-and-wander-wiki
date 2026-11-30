@@ -78,7 +78,7 @@ export function createAssetPreview(data){
       const tiles=tabSections.atlas.filter(section=>section.href!=='#/assets').map(section=>
         `<a class="ap-directory-tile" data-section="${section.key||'atlas'}" href="${section.href}"><span>${escape(section.label)}</span></a>`
       );
-      return `<h1>服饰图鉴</h1><nav class="ap-directory" aria-label="服饰图鉴栏目">${tiles.join('')}</nav>`;
+      return `<nav class="ap-directory" aria-label="服饰图鉴栏目">${tiles.join('')}</nav>`;
     }
     const gridClass=['images','motifs'].includes(filter)?'lr-masonry':'ap-card-grid';
     const body=`<div class="${gridClass} ap-filter-results">${items.filter(item=>item.kind===filter).map(card).join('')}</div>`;

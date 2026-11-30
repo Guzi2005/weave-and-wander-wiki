@@ -52,7 +52,7 @@ export function createProjectLibrary(view,{readOnly=false}={}){
    if(token!==latest||!attached)return;
    const id=idFor(hash),y=scrollY,sameTopic=id.startsWith('culture:')&&id===lastId;
    instance.map.select(id);lastId=id;
-   document.title=(host.querySelector('h1')?.textContent||'资料库')+' · W&W Wiki';
+   document.title=(host.querySelector('h1')?.textContent||(host.querySelector('.ap-directory')?'服饰图鉴':'资料库'))+' · W&W Wiki';
    const asset=id.startsWith('asset:');
    const trail=asset?[...host.querySelectorAll('.rm-breadcrumb a')].map(link=>link.hash):[];
    const activeNav=id==='contribute'?'contribute':id.startsWith('culture:')||trail.includes('#/research')?'research':'atlas';
