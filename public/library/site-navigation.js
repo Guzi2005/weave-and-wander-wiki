@@ -1,5 +1,5 @@
 import {lineIcon} from './line-icons.js';
-import {researchSections,tabSections} from './navigation-sections.js';
+import {researchSections,tabSections} from './navigation-sections.js?v=overview-2';
 
 const navigation=document.querySelector('.site-nav');
 const strip=document.getElementById('section-nav');
