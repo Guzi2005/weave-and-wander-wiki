@@ -43,7 +43,58 @@ export function researchWall(el,{books,resources}){
     fit();
     const observer=new ResizeObserver(fit);
     for(const bar of document.querySelectorAll('.site-header,#section-nav'))observer.observe(bar);
-    window.addEventListener('hashchange',()=>observer.disconnect(),{once:true});
+    const stopPaging=mountWallPaging(wall.parentElement);
+    window.addEventListener('hashchange',()=>{observer.disconnect();stopPaging();},{once:true});
   });
   return wall;
+}
+
+function mountWallPaging(page){
+  const topic=page.querySelector('.research-topic-sheet');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const events=new AbortController();
+  let frame=0, direction=0, lastWheel=0, accumulated=0;
+  function cancel(){
+    cancelAnimationFrame(frame);
+    frame=0;
+    document.documentElement.classList.remove('is-wall-turning');
+    direction=0;
+    accumulated=0;
+  }
+  function wheel(event){
+    if(!topic||!page.isConnected||event.ctrlKey||event.shiftKey||!event.cancelable||
+       Math.abs(event.deltaY)<=Math.abs(event.deltaX)||reduced.matches)return;
+    const now=performance.now(),sign=Math.sign(event.deltaY),gap=now-lastWheel;
+    const start=window.scrollY;
+    const boundary=Math.min(topic.getBoundingClientRect().top+start,document.documentElement.scrollHeight-innerHeight);
+    lastWheel=now;
+    if(!frame&&gap>=140)direction=0;
+    if(sign===direction && (frame||gap<140)){event.preventDefault();return;}
+    // Beyond the start of a tall topic sheet the reader can scroll its content normally.
+    if(start>boundary+2||(!frame&&(sign>0?start>=boundary-2:start<=1)))return;
+    event.preventDefault();
+    if(frame)cancel();
+    if(gap>140||Math.sign(accumulated)!==sign)accumulated=0;
+    accumulated+=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1);
+    if(Math.abs(accumulated)<8)return;
+    direction=sign;
+    const goal=sign>0?boundary:0;
+    document.documentElement.classList.add('is-wall-turning');
+    function tick(time){
+      const t=Math.min(1,(time-now)/1200);
+      const eased=(1-Math.cos(Math.PI*t))/2;
+      window.scrollTo({top:start+(goal-start)*eased,behavior:'instant'});
+      if(t<1)frame=requestAnimationFrame(tick);
+      else{
+        frame=0;
+        accumulated=0;
+        document.documentElement.classList.remove('is-wall-turning');
+      }
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  window.addEventListener('wheel',wheel,{passive:false,signal:events.signal});
+  for(const type of ['pointerdown','keydown','resize'])window.addEventListener(type,cancel,{signal:events.signal});
+  reduced.addEventListener('change',cancel,{signal:events.signal});
+  return ()=>{events.abort();cancel();};
 }

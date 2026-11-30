@@ -144,6 +144,8 @@ html:has(.research-overview){overflow:hidden}
 @media(max-width:680px){.research-grid-humanities{grid-template-columns:1fr}.research-grid-humanities .institution-mark img{max-width:22rem;max-height:5rem}}
 /* Snap at the document level so the catalogue navigation travels with page one. */
 html:has(.research-overview){overflow:auto;scroll-snap-type:y mandatory}
+html.is-wall-turning:has(.research-overview){scroll-snap-type:none}
+@media(prefers-reduced-motion:reduce){html:has(.research-overview){scroll-snap-type:y proximity}}
 body:has(.research-overview) .site-header{scroll-snap-align:start}
 .research-page.research-overview{height:auto;overflow:visible;scroll-snap-type:none}
 .research-overview>.research-wall{height:calc(100svh - var(--wall-top,9rem));gap:0;scroll-snap-align:none}
