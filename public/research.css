@@ -65,7 +65,6 @@
 @media(max-width:560px){.research-card-humanities{min-height:175px}.research-card-humanities .research-cover{min-height:125px}.research-card-website{aspect-ratio:1.35/1}.research-card-website .research-caption{padding:.8rem}.research-card-website .research-caption h3{font-size:1.05rem}}
 @media(max-width:680px){.research-grid-humanities{grid-template-columns:1fr}}
 .research-page.research-overview{max-width:none;margin:.45rem 0 2rem}
-.research-overview>h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .research-wall{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:1.15fr .85fr;gap:3px;height:max(22rem,calc(100svh - var(--wall-top,10rem) - .6rem));margin-bottom:1rem}
 .wall-group{--tile:#28695e;min-width:0;min-height:0;display:grid;gap:2px;grid-template:repeat(2,minmax(0,1fr))/repeat(3,minmax(0,1fr))}
 .wall-books{grid-area:1/1/2/8;--tile:#40427d}

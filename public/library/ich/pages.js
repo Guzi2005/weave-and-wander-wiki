@@ -139,7 +139,10 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
   const chronological = rows => [...rows].sort((a,b)=>Number(b.year)-Number(a.year)||a.id.localeCompare(b.id));
   const matched = (ids,byId) => ids.map(key=>byId.get(key)).filter(Boolean).flatMap(row=>[labelOf(row),row.label]);
   function directory() {
-    heading('技艺与目录');
+    const title='技艺与目录';
+    page.prepend(breadcrumb(el,...pathParts,title));
+    document.title=title+' · W&W Wiki';
+    page.setAttribute('aria-label',title);
     const card = (href,title,description) => el('a',{href,class:'ich-directory-card'},[
       el('h2',{text:title}),el('p',{text:description})
     ]);

@@ -49,7 +49,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   let inlineRegionRefs=[];
   const link=(href,text,cls='')=>el('a',{href,text,class:cls});
   const nav=(links,label)=>el('nav',{class:'research-links','aria-label':label},links);
-  const heading=title=>{page.append(el('h1',{text:title}));document.title=title+' · W&W Wiki';};
+  const setTitle=title=>{document.title=title+' · W&W Wiki';page.setAttribute('aria-label',title);};
+  const heading=title=>{setTitle(title);page.append(el('h1',{text:title}));};
   const crumb=(...segments)=>page.append(breadcrumb(el,['研究资料',home],...segments));
   function card(r){
     if(r.kind==='institutions'&&r.cover){
@@ -144,7 +145,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const parentHref=home+'/institutions';
     crumb(...(id?[[directories.institutions,parentHref],category?.label||'分类不存在']:[directories.institutions]));
     if(!id){
-      heading(directories.institutions);
+      setTitle(directories.institutions);
       const institutions=resources.filter(row=>row.kind==='institutions');
       page.append(el('div',{class:'research-grid research-grid-humanities'},institutions.map(card)));
       page.append(el('div',{class:'institution-categories'},institutionCategories.map(row=>
@@ -156,7 +157,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     }else heading('分类不存在');
   }else if(!section||Object.hasOwn(directories,section)){
     if(section)crumb(directories[section]);
-    heading(directories[section]||'研究资料');
+    setTitle(directories[section]||'研究资料');
     if(!section){
       page.classList.add('research-overview');
       page.tabIndex=0;page.setAttribute('aria-label','研究资料，栏目与专题');
@@ -165,9 +166,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
 
     const rows=section?resources.filter(r=>r.kind===section):resources;
     if(section==='books'&&books.length){
-      const shelf=el('section',{class:'ap-section ap-book-section'},[el('header',{},[el('h2',{text:'图书画册'})])]);
-      shelf.insertAdjacentHTML('beforeend',renderBookshelf(books));
-      page.append(shelf);
+      page.insertAdjacentHTML('beforeend',renderBookshelf(books));
     }
     if(section&&rows.length)page.append(section==='websites'?el('div',{class:'research-grid research-grid-websites'},rows.map(card)):grid(rows));
     else if(section && (section!=='books' || !books.length))page.append(el('p',{text:'暂未收录条目。'}));
