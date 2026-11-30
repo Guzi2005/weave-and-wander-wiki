@@ -5,7 +5,7 @@ export function createArticleToc(){
     dispose();
     if(id==='contribute')return;
     const shell=article.closest('.rm-shell,.research-article-layout'),h1=article.querySelector('h1');if(!shell||!h1)return;
-    const entries=[{element:h1,label:'简介'}];
+    const entries=[];
     const groups=[];
     const sections=new Map();
     let current;
@@ -15,11 +15,11 @@ export function createArticleToc(){
       const owner=sections.get(parent);
       const label=(element.dataset.tocTitle||(element.matches('.rm-reference-footer')?'参考资料':element.textContent)).trim();
       if(!label || (owner && owner.label===label))continue;
-      const child=owner || (element.matches('h3') && current);
+      const child=current && (owner===current || owner?.group===current || element.matches('h3'));
       const entry={element,label,index:entries.length,children:[]};
       entries.push(entry);
       if(child){
-        const group=child.group||child;
+        const group=current;
         entry.group=group;
         group.children.push(entry);
       }else{groups.push(entry);current=entry;}
@@ -30,7 +30,7 @@ export function createArticleToc(){
       return `<li><button type="button" data-section="${entry.index}"><small>${number}</small><span>${esc(entry.label)}</span></button>${entry.children?.length?`<ol>${entry.children.map((child,i)=>item(child,number+'.'+(i+1))).join('')}</ol>`:''}</li>`;
     }
     const toc=document.createElement('aside');toc.className='rm-article-toc';toc.setAttribute('aria-label','本页目录');
-    toc.innerHTML=`<details open><summary><span>本页目录</span><small>收起</small></summary><div class="rm-toc-body"><nav aria-label="文章章节"><ol>${item({...entries[0],index:0},'○')}${groups.map((entry,i)=>item(entry,String(i+1))).join('')}</ol></nav></div></details>`;
+    toc.innerHTML=`<details open><summary><span>本页目录</span><small>收起</small></summary><div class="rm-toc-body"><nav aria-label="文章章节"><ol>${groups.map((entry,i)=>item(entry,String(i+1))).join('')}</ol></nav></div></details>`;
     const sourceBook=article.querySelector('.ap-source-book');
     if(sourceBook){
       const book=sourceBook.cloneNode(true);
