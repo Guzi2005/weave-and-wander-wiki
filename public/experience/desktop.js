@@ -30,7 +30,7 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
       <a class="xp-app xp-feature" href="#/experience/skirt">
         <picture class="xp-skirt-cover">
           <source media="(prefers-reduced-motion: no-preference)" srcset="/experience/icons/skirt-dance.webp">
-          <img src="/experience/icons/skirt-dance-poster.webp" width="760" height="520" alt="俯视三位游戏小人错步旋转，青绿、湖蓝和绛紫色的百褶裙随转身展开">
+          <img src="/experience/icons/skirt-dance-poster.webp" width="760" height="520" alt="俯视三位梳不同发型、穿不同色上衣的舞者围着篝火绕圈，依次转身甩开百褶裙">
         </picture>
         <div><h2>百褶裙编辑器</h2><p>从黑蓝样衣开始，调整裙片的褶数和条带配色，转动模型查看裙摆。</p></div>
       </a>
