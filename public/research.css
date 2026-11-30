@@ -219,3 +219,23 @@ body:has(.research-overview) .site-header{scroll-snap-align:start}
  .curation-masonry{position:relative;inset:auto;opacity:1;transform:none;overflow-x:auto;order:1}
  .curation-viewport{display:flex;flex-direction:column}
 }
+
+.research-books .ap-bookshelf [hidden]{display:none}
+.book-index{box-sizing:border-box;width:min(39rem,calc(100% - 2rem));margin:0 auto 2rem;color:#393628;border-top:3px solid #332b23}
+.book-index summary{touch-action:none;user-select:none;cursor:grab;list-style:none;display:flex;width:max-content;margin:auto;align-items:center;gap:.7rem;padding:.45rem 1.3rem .6rem;background:#dfcdaa;border:1px solid #a68c63;border-top:none;border-radius:0 0 5px 5px;box-shadow:0 3px 4px #17232270;font-weight:600;letter-spacing:.12em}
+.book-index summary::-webkit-details-marker{display:none}
+.book-index-grip{width:1.7rem;height:.5rem;box-sizing:content-box;border:2px solid #937849;border-radius:2px 2px 6px 6px;box-shadow:inset 0 2px 2px #68583d,0 1px 0 #fff4cc}
+.book-index-card{display:grid;grid-template-columns:2fr 1fr;align-items:end;gap:1rem 1.5rem;margin:.6rem 0 0;padding:1.4rem clamp(1rem,4vw,2rem) 1rem;border:1px solid #b7a786;border-top:3px double #a07564;border-radius:3px;background:repeating-linear-gradient(transparent 0 23px,#9c998d29 23px 24px),#f1e8d3;box-shadow:0 4px 10px #14282555}
+.book-index[open] .book-index-card{animation:book-index-pull .23s ease-out}
+@keyframes book-index-pull{from{opacity:.3;transform:translateY(-.65rem)}}
+@media(prefers-reduced-motion:reduce){.book-index[open] .book-index-card{animation:none}}
+.book-index label{display:grid;gap:.3rem;font-size:.9rem}
+.book-index input,.book-index select,.book-index button{font:inherit;color:inherit}
+.book-index input[type=search],.book-index select{min-width:0;width:100%;border:0;border-bottom:1px solid #81775f;background:#fffaf488;padding:.45rem}
+.book-index label.book-index-readable{display:flex;align-items:center;gap:.4rem;grid-column:1/-1}
+.book-index-readable input{accent-color:#395c50}
+.book-index footer{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #b7a786;padding-top:.65rem;font-size:.86rem}
+.book-index button{border:0;background:transparent;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+.book-index button:disabled{opacity:.5;cursor:default}
+.research-books .book-index :focus-visible{outline:2px solid #456558;outline-offset:2px}
+@media(max-width:440px){.book-index-card{grid-template-columns:1fr}}

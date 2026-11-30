@@ -1,3 +1,4 @@
+import {mountBookIndex} from './library/book-index.js';
 import {researchEntryHref} from './library/research-routes.js';
 import {researchWall} from './library/research-wall.js';
 import {breadcrumb} from './library/breadcrumb.js';
@@ -184,6 +185,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(section==='books'&&books.length){
       page.classList.add('research-books');
       page.insertAdjacentHTML('beforeend',renderBookshelf(books));
+      mountBookIndex(page, books);
       for(const row of page.querySelectorAll('.ap-bookshelf-row')){
         row.addEventListener('wheel',event=>{
           if(event.ctrlKey||event.shiftKey||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
