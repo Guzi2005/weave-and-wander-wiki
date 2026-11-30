@@ -57,7 +57,7 @@ test('服饰资料库全部页以方块链接到各次级栏目',()=>{
   const preview=createAssetPreview(data);
   const html=preview.render('assets');
   assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match=>match[1]),
-    ['#/atlas',...['models','images','motifs','recipes','nodes'].map(key=>'#/assets?type='+key)]);
+    ['#/atlas?view=ensembles',...['models','images','motifs','recipes','nodes'].map(key=>'#/assets?type='+key)]);
   assert.doesNotMatch(html,/<h2|data-toc-title|ap-card-grid/);
   assert.match(preview.render('assets','nodes'),/href="#\/asset\/node-braids"/);
 });

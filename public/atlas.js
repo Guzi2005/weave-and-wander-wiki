@@ -1,3 +1,4 @@
+import {materialSections} from './library/navigation-sections.js';
 import {researchEntryHref} from './library/research-routes.js';
 import {breadcrumb} from './library/breadcrumb.js';
 import {mountRegionMap} from './library/region-map.js';
@@ -68,6 +69,15 @@ export function atlasNodes(records, topics = INITIAL_TOPICS, knowledge, resource
 export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isStale,token,loadAssets,ensembleCard,recordCard}) {
   setNavCurrent('atlas');
   view.replaceChildren(el('p',{role:'status',text:'正在加载服饰图鉴…'}));
+  const page = el('section',{class:'wa-atlas archive-content'});
+  if(pathPart.replace(/\/$/,'')==='/atlas' && !params.size){
+    const knowledge=await loadKnowledgeBase();
+    if(isStale(token))return;
+    page.append(el('nav',{class:'wa-directory','aria-label':'服饰图鉴分类'},materialSections
+      .filter(section=>section.key!=='all')
+      .map(({key,label,href})=>el('a',{class:'ap-directory-tile','data-section':key,href,text:label}))));
+    return mountPage(knowledge);
+  }
   const [bootstrap,knowledge,research] = await Promise.all([api('/api/library/bootstrap'),loadKnowledgeBase(),api('/api/research'),loadAssets()]);
   if (isStale(token)) return;
   const records = atlasRecords(bootstrap);
@@ -81,7 +91,6 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     view.replaceChildren(el('h1',{text:'未找到图鉴条目'}),link('返回服饰图鉴','#/atlas'));
     return;
   }
-  const page = el('section',{class:'wa-atlas archive-content'});
   const q=(params.get('q')||'').trim().toLocaleLowerCase();
   const chosen = nodes.filter(n=>params.get(n.dimension)===n.value);
   if (node) {
@@ -103,7 +112,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     const apply=()=>{
       const query=new URLSearchParams();
       for(const [key,value] of new FormData(form)) if(value) query.set(key,value);
-      location.hash='/atlas'+(query.size?'?'+query:'');
+      location.hash='/atlas?'+(query.size?query:'view=ensembles');
     };
     form.onchange=apply;
     form.onsubmit=e=>{e.preventDefault();apply();};
@@ -130,16 +139,20 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     const related=resources.filter(r=>r.nodeRefs?.includes(node.href));
     if(related.length) page.append(el('h2',{text:'相关研究资料'}),el('ul',{},related.map(r=>el('li',{},[link(r.title,researchEntryHref(r))]))));
   }
-  const host=el('div',{id:'region-module',class:'wa-map-layout'});
-  view.replaceChildren(host);
-  const mounting=mountRegionMap(host,{knowledge,renderExtraArticle:()=>'',onArticleRendered:(_id,article)=>article.replaceChildren(page)});
-  // Keep the index readable while the map loads, including on a failed map request.
-  host.querySelector('.rm-article').replaceChildren(page);
-  if(node)mountRelationEntry(page,node.href);
-  document.title=(node?.label || '服饰图鉴')+' · W&W Wiki';
-  const map=await mounting;
-  if(isStale(token)){map.destroy();return;}
-  const region=node?.dimension==='region'?node.value:params.get('region');
-  if(region)map.select(region);
-  return ()=>map.destroy();
+  return mountPage(knowledge,node);
+
+  async function mountPage(knowledge,node){
+    const host=el('div',{id:'region-module',class:'wa-map-layout'});
+    view.replaceChildren(host);
+    const mounting=mountRegionMap(host,{knowledge,renderExtraArticle:()=>'',onArticleRendered:(_id,article)=>article.replaceChildren(page)});
+    // Keep the index readable while the map loads, including on a failed map request.
+    host.querySelector('.rm-article').replaceChildren(page);
+    if(node)mountRelationEntry(page,node.href);
+    document.title=(node?.label || '服饰图鉴')+' · W&W Wiki';
+    const map=await mounting;
+    if(isStale(token)){map.destroy();return;}
+    const region=node?.dimension==='region'?node.value:params.get('region');
+    if(region)map.select(region);
+    return ()=>map.destroy();
+  }
 }
