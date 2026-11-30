@@ -176,12 +176,15 @@ body:has(.research-overview) .site-header{scroll-snap-align:start}
 .research-sources{margin-top:2rem;font-size:.85rem}
 .research-article-layout{max-width:1280px;margin:2rem auto 4rem}
 .research-page.research-detail{max-width:none;min-width:0;margin:0}
-.research-detail>h1{font-size:clamp(1.1rem,2.2vw,2rem);line-height:1.5}
-/* Preserve the source pixels; the viewport removes only the empty sky area. */
-.research-museum-hero{max-width:52rem;aspect-ratio:1831/623;overflow:hidden;margin:1.25rem 0 1rem}
-.research-museum-hero .research-detail-cover{display:block;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center bottom}
-.research-museum-hero:has(.research-detail-cover[src$="/cnarts-library-building-cutout.png"]){aspect-ratio:auto}
-.research-museum-hero .research-detail-cover[src$="/cnarts-library-building-cutout.png"]{height:auto}
+.research-detail>h1,.research-museum-hero h1{font-size:clamp(1.1rem,2.2vw,2rem);line-height:1.5}
+.research-museum-hero{display:flex;align-items:center;gap:clamp(.8rem,2.5vw,2.5rem);max-width:52rem;margin:1.25rem 0 1rem;container-type:inline-size}
+.research-museum-hero h1{margin:0;text-wrap:balance}
+.research-museum-hero .research-detail-cover{height:calc(100cqi * 623 / 1831);width:auto;max-width:56%;max-height:none;object-fit:contain;object-position:left center}
+.research-museum-hero.is-panoramic{display:block}
+.research-museum-hero.is-panoramic .research-detail-cover{width:100%;max-width:none}
+.research-museum-hero.is-panoramic h1{margin-top:1rem}
+/* The museum panorama has transparent space above the roof. */
+.research-museum-hero img[src$="/china-ich-museum-cutout.png"]{object-fit:cover;object-position:center bottom}
 .rm-article-toc nav{display:block}
 @media (orientation:landscape) and (min-width:721px){
  .research-article-layout.has-article-toc{display:grid;grid-template-columns:minmax(0,1fr) clamp(150px,16vw,210px);gap:clamp(1.5rem,4vw,4rem)}

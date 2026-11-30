@@ -112,15 +112,21 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const parent=entry.kind==='institutions'&&institutionCategories.find(row=>row.label===categoryOf(entry));
     page.classList.add('research-detail');
     crumb([directories[entry.kind],home+'/'+entry.kind],...(parent?[[parent.label,categoryHref(parent)]]:[]),entry.title);
-    let image;
-    if(entry.cover){
-      const img=el('img',{class:'research-detail-cover',src:entry.cover,alt:entry.title});
-      img.onerror=()=>img.remove();
-      image=entry.buildingSticker?el('div',{class:'research-museum-hero'},[img]):img;
+    const image=entry.cover&&el('img',{class:'research-detail-cover',src:entry.cover,alt:entry.title});
+    if(entry.buildingSticker&&image){
+      setTitle(entry.title);
+      const hero=el('header',{class:'research-museum-hero'},[image,el('h1',{text:entry.title})]);
+      const fit=()=>hero.classList.toggle('is-panoramic',image.naturalWidth>=2*image.naturalHeight);
+      image.onload=fit;
+      if(image.naturalWidth)fit();
+      image.onerror=()=>image.remove();
+      page.append(hero);
+    }else{
+      if(image)image.onerror=()=>image.remove();
+      if(entry.kind==='institutions'&&image)page.append(image);
+      heading(entry.title);
+      if(entry.kind!=='institutions'&&image)page.append(image);
     }
-    if(entry.kind==='institutions'&&image)page.append(image);
-    heading(entry.title);
-    if(entry.kind!=='institutions'&&image)page.append(image);
     const dates=[entry.startDate&&('开始 '+entry.startDate),entry.endDate&&('结束 '+entry.endDate)].filter(Boolean).join(' · ');
     const region=knowledge.provinceMap.get(entry.regionId);
     let place=entry.place;
