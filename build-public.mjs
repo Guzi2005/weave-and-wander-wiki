@@ -39,7 +39,7 @@ html = html.replace('/styles.css', `/styles.css?v=${PUBLIC_VERSION}`)
   .replace('/experience/experience.css', `/experience/experience.css?v=${PUBLIC_VERSION}`)
   .replace('/app.js', `/app.js?v=${PUBLIC_VERSION}`);
 await writeFile(path.join(output, 'index.html'), html);
-for (const folder of ['experience', 'library', 'vendor', 'assets/books/liangshan-yi', 'assets/guide', 'assets/research', 'assets/sdg', 'assets/ich-photos', 'assets/bench', 'assets/node-styles', 'assets/motifs', 'assets/patterns']) {
+for (const folder of ['experience', 'library', 'vendor', 'assets/books/liangshan-yi', 'assets/book-analysis', 'assets/guide', 'assets/research', 'assets/sdg', 'assets/ich-photos', 'assets/bench', 'assets/node-styles', 'assets/motifs', 'assets/patterns']) {
   const from = path.join(source, folder);
   const to = path.join(output, folder);
   await mkdir(to, { recursive: true });

@@ -2,7 +2,7 @@ import {continents,countryContinent} from './continents.js';
 import {thesaurusDomains,conceptTopics} from './thesaurus-domains.js';
 import {catalogSearch} from './catalog-search.js';
 import {breadcrumb} from '../breadcrumb.js';
-import {yanchuan} from './yanchuan.js';
+import {techniques} from '../technique-catalog.js';
 import {mountPhotoGallery} from './photo-gallery.js';
 import {loadHeritageCatalog} from './catalog-loader.js';
 import {relationHref} from '../relation-entry.js';
@@ -147,12 +147,12 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
       el('h2',{text:title}),el('p',{text:description})
     ]);
     page.append(el('h2',{text:'技艺'}),el('div',{class:'ich-craft-windows'},[
-      el('a',{href:yanchuan.href,class:'ich-craft-window'},[
+      ...techniques.map(row=>el('a',{href:row.href,class:'ich-craft-window'},[
         el('span',{class:'ich-craft-aperture'},[
-          el('img',{src:yanchuan.cover,alt:'',width:256,height:256})
+          el('img',{src:row.cover,alt:'',width:256,height:256})
         ]),
-        el('span',{text:yanchuan.title})
-      ])
+        el('span',{text:row.title})
+      ]))
     ]),el('h2',{text:'目录'}),el('div',{class:'ich-directory-cards'},[
       card(CHINA_INDEX,CHINA_CATALOG_TITLE,'国家级名录中的服饰与纺织染绣相关子项，按地域、年份和类别查阅。'),
       card(unescoHref,unescoTitle,`收录 ${entries.length} 项服饰相关项目，可按国家、年份和主题查阅。`)

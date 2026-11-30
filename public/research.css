@@ -312,3 +312,7 @@ body:has(.research-books) .site-header{flex:none}
  .research-books .book-index[open] .book-index-card{transform:none;clip-path:inset(0);pointer-events:auto}
  @starting-style{.research-books .book-index[open] .book-index-card{transform:translateY(37%) scale(.37);clip-path:inset(0 0 100%)}}
 }
+
+@media (orientation:portrait){
+  .research-grid.research-grid-exhibitions{grid-template-columns:minmax(0,1fr)}
+}

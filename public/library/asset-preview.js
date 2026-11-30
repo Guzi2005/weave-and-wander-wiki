@@ -1,3 +1,4 @@
+import {scanButton,openScans,revealScanButton} from './book-scans.js';
 import {formatBookPages,parseContentsLine} from './book-pagination.js';
 import lhasaRecipe from '../assets/models/lhasa-recipe.json' with {type:'json'};
 import {createLhasaItems,lhasaDetails} from './lhasa-outfits.js';
@@ -282,7 +283,7 @@ export function createAssetPreview(data){
         <div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${isModel||selectedFile(item)?expandIcon(isModel?'model':'image'):''}</div>${thumbnails}</div>
         ${images.length ? `<figcaption class="ap-caption" data-image-caption${caption ? '' : ' hidden'}>${escape(caption)}</figcaption>` : ''}
       </figure>`;
-    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview">${mediaFigure}${bookContents(item)}${bookCatalog(item)}</div>${bookIntroduction(item)}`:mediaFigure;
+    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview">${mediaFigure}${bookContents(item)}${bookCatalog(item)}</div>${bookIntroduction(item)}${scanButton()}`:mediaFigure;
     return `${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
         <div class="ap-heading-copy">${attribute}<div class="ap-title-row"><h1>${escape(item.title)}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div></div>
@@ -322,13 +323,14 @@ export function createAssetPreview(data){
     return detail(current);
   }
   function mount(root,{onContentChanged}={}){
+    revealScanButton(root,current?.record?.id);
     if(!current&&!root.querySelector('.ap-filters'))return;
     events=new AbortController();
     if(current?.families)return;
     if(current?.variants){mountBraid(root,current.variants,events.signal);return;}
     const addExpand=(stage,kind)=>stage.insertAdjacentHTML('beforeend',expandIcon(kind));
     const bindDialog=()=>{const dialog=root.querySelector('.ap-lightbox');if(!dialog)return;dialog.addEventListener('close',()=>{stopImageView?.();stopImageView=null;serial++;fullscreenViewer?.cleanup();fullscreenViewer=null;document.documentElement.classList.remove('has-media-lightbox');if(mode==='model'&&current?.asset?.modelAvailable)startViewer(true);},{signal:events.signal});};
-    const update=()=>{stopViewers();root.innerHTML=current?detail(current):gallery();onContentChanged?.();bindDialog();startViewer();};
+    const update=()=>{stopViewers();root.innerHTML=current?detail(current):gallery();revealScanButton(root,current?.record?.id);onContentChanged?.();bindDialog();startViewer();};
     const startViewer=async focusExpand=>{if(mode!=='model'||!current?.asset?.modelAvailable)return;const token=++serial,stage=root.querySelector('.ap-stage');if(!stage)return;try{const {mountViewer}=await import('/viewer.js?v=cloth-preview-20261116-r2');if(token!==serial||!stage.isConnected)return;viewer=mountViewer(stage,{root,allowStatic:true,staticPose:!!current.asset.staticPreview,modelUrl:'/assets/models/'+current.asset.model+'.glb',onError:()=>{if(token!==serial||!stage.isConnected)return;viewer?.cleanup();viewer=null;stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;root.querySelector('.ap-viewer-controls').hidden=true;}});addExpand(stage,'model');root.querySelector('.ap-viewer-controls').hidden=false;root.querySelector('[data-view-mode="model"] span').textContent='三维模型';if(focusExpand)stage.querySelector('.ap-expand')?.focus();}catch{if(token===serial&&stage.isConnected)stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;}};
     const openImage = dialog => {
       const file = selectedFile(current);
@@ -349,6 +351,7 @@ export function createAssetPreview(data){
     };
     const openModel=async dialog=>{serial++;viewer?.cleanup();viewer=null;const token=serial,stage=dialog.querySelector('[data-lightbox-stage]'),controls=dialog.querySelector('[data-lightbox-controls]');stage.innerHTML='<span class="ap-model-loading" role="status">正在加载三维预览…</span>';controls.hidden=false;dialog.dataset.mode='model';stage.removeAttribute('tabindex');stage.removeAttribute('aria-label');dialog.showModal();document.documentElement.classList.add('has-media-lightbox');await new Promise(requestAnimationFrame);try{const {mountViewer}=await import('/viewer.js?v=cloth-preview-20261116-r2');if(token!==serial||!dialog.open)return;fullscreenViewer=mountViewer(stage,{root:dialog,allowStatic:true,staticPose:!!current.asset.staticPreview,modelUrl:'/assets/models/'+current.asset.model+'.glb',onError:()=>{if(token!==serial||!stage.isConnected)return;fullscreenViewer?.cleanup();fullscreenViewer=null;stage.innerHTML=`${image(current.cover,current.title)}<p class="ap-lightbox-error">三维模型加载失败</p>`;}});}catch{if(token===serial&&stage.isConnected)stage.innerHTML=`${image(current.cover,current.title)}<p class="ap-lightbox-error">三维模型加载失败</p>`;}};
     root.addEventListener('click',async event=>{
+      if(event.target.closest('[data-read-scans]')){try{await openScans(root,current.record.id);}catch(error){root.querySelector('[data-scans]').textContent=error.message;}return;}
       const button=event.target.closest('button');if(!button)return;
       if(button.dataset.assetFilter){const section=materialSections.find(s=>s.key===button.dataset.assetFilter);if(section)location.hash=section.href;return;}
       if(button.dataset.viewMode){mode=button.dataset.viewMode;update();return;}

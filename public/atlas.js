@@ -1,3 +1,4 @@
+import {matchTechniques,divisions,withinRegion} from './library/technique-catalog.js';
 import {researchEntryHref} from './library/research-routes.js';
 import {breadcrumb} from './library/breadcrumb.js';
 import {mountRegionMap} from './library/region-map.js';
@@ -95,6 +96,10 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     const form = el('form',{class:'wa-filters','aria-label':'套装筛选'});
     for (const [key,label] of Object.entries(dimensions)) {
       const select = el('select',{name:key},[el('option',{value:'',text:'全部'}),...nodes.filter(n=>n.dimension===key).map(n=>el('option',{value:n.value,text:n.label}))]);
+      if(key==='region'){
+        for(const row of divisions)if(![...select.options].some(option=>option.value===row.id))
+          select.append(el('option',{value:row.id,text:row.name}));
+      }
       select.value=params.get(key)||'';
       form.append(el('label',{},[label,select]));
     }
@@ -113,7 +118,9 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     page.append(directory);
   }
   const matches = records.filter(r=>{
-    if(r.record_type!=='ensemble'||!(node?[node]:chosen).every(n=>n.recordIds.includes(r.id)))return false;
+    if(!node && params.get('region') && !nodes.some(n=>n.dimension==='region' && n.recordIds.includes(r.id) && withinRegion(n.value,params.get('region'))))return false;
+    if(['ethnic','category'].some(key=>params.get(key)&&!chosen.some(n=>n.dimension===key)))return false;
+    if(r.record_type!=='ensemble'||!(node?[node]:chosen.filter(n=>n.dimension!=='region')).every(n=>n.recordIds.includes(r.id)))return false;
     if(!q)return true;
     const terms=[r.title,r.id,...records.filter(c=>c.parent_id===r.id).map(c=>c.title),...nodes.filter(n=>n.recordIds.includes(r.id)).map(n=>n.label)];
     return terms.some(t=>t?.toLocaleLowerCase().includes(q));
@@ -126,6 +133,12 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     grid.append(card);
   }
   page.append(matches.length?grid:el('p',{text:'目前没有符合条件的套装。'}));
+  const region=node?.dimension==='region'?node.value:params.get('region');
+  const ethnic=node?.dimension==='ethnic'?node.value:params.get('ethnic');
+  if(region||ethnic){
+    const crafts=matchTechniques({region,ethnic}).filter(row=>!q||row.title.includes(q));
+    if(crafts.length)page.append(el('h2',{text:'相关技艺'}),el('ul',{},crafts.map(row=>el('li',{},[link(row.title,row.href)]))));
+  }
   if(node) {
     const related=resources.filter(r=>r.nodeRefs?.includes(node.href));
     if(related.length) page.append(el('h2',{text:'相关研究资料'}),el('ul',{},related.map(r=>el('li',{},[link(r.title,researchEntryHref(r))]))));

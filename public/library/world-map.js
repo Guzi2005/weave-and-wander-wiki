@@ -63,6 +63,7 @@ export function countryFlagEmoji(isoAlpha2){
   return String.fromCodePoint(...[...isoAlpha2].map(letter=>0x1f1e6+letter.charCodeAt(0)-65));
 }
 export function renderWorldArticle(id,data){
+  if(id.startsWith('world-continent-')){const row=data?.countries?.find(r=>r.regionCode===id.slice(16));return '<h1>'+esc(row?.regionName||'大洲')+'</h1>';}
   if(!id.startsWith('world-'))return null;
   const code=id.slice(6),matched=data?.countries?.filter(row=>row.m49Codes.includes(code))||[];
   if(!matched.length)return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],'世界区域词条')}<div class="rm-eyebrow">World region · M49</div><h1>世界区域词条</h1><p class="rm-lead">这个 M49 区域尚未对应到当前比例尺的国家面。</p>`;
@@ -140,7 +141,7 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
     activeRegion=regionCode;currentId='';
     const matches=rows.filter(row=>rowRegionKey(row)===regionCode).map(row=>paths.get(row.m49Code)).filter(Boolean);
     if(multiSelect){const allSelected=matches.length&&matches.every(path=>selectedCodes.has(path.dataset.worldCode));for(const path of matches){if(allSelected)selectedCodes.delete(path.dataset.worldCode);else selectedCodes.add(path.dataset.worldCode);}}
-    updateSelectionStyles();renderRows();focusPaths(matches);onNavigate('abroad');
+    updateSelectionStyles();renderRows();focusPaths(matches);onNavigate(multiSelect?'abroad':'world-continent-'+regionCode);
   }
   function tip(row,path){const node=$('.rm-world-tooltip');node.textContent=`${row.name} · ${row.regionName||'南极洲'}`;node.hidden=false;path.classList.add('is-hovered');}
   function hideTip(path){if(path)path.classList.remove('is-hovered');$('.rm-world-tooltip').hidden=true;}

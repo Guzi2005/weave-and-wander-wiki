@@ -102,7 +102,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     return el('a',{class:'research-card',href:r.kind==='books'?assetHref(r.id):researchEntryHref(r)},[cover,el('div',{class:'research-caption'},[
       el('small',{text:r.institutionType||directories[r.kind]}),el('h3',{text:r.title}),r.summary?el('p',{text:r.summary}):null])]);
   }
-  function grid(rows){return el('div',{class:'research-grid'},rows.map(card));}
+  function grid(rows){return el('div',{class:section==='exhibitions'?'research-grid research-grid-exhibitions':'research-grid'},rows.map(card));}
   if(section==='curation'){
     const exhibition=curations.find(row=>row.id===id);
     const title=exhibition?.name||'专题不存在';

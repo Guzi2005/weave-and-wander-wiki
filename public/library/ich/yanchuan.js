@@ -1,26 +1,29 @@
 import {breadcrumb} from '../breadcrumb.js';
-export const yanchuan = {
-  title: '陕北延川布堆画补丁艺术',
-  href: '#/research/techniques/entries/yanchuan-buduihua',
-  cover: '/experience/icons/cut-print.webp',
-  studio: '非遗天才妈妈延川布堆画布梦想工坊',
-  account: '3880829847'
-};
+import {techniques,divisionById} from '../technique-catalog.js';
+export const yanchuan=techniques.find(row=>row.id==='yanchuan-buduihua');
 
-export function renderYanchuan({view,el,setNavCurrent}){
+export function renderTechnique({view,el,setNavCurrent,pathPart}){
   setNavCurrent('research');
+  const row=techniques.find(item=>item.href==='#'+pathPart);
   const link=(href,text)=>el('a',{href,text});
+  if(!row){
+    document.title='404 · W&W Wiki';
+    view.replaceChildren(el('h1',{text:'404 · 技艺条目未找到'}),link('#/research/techniques','返回技艺与目录'));
+    return;
+  }
+  const facts=[];
+  function fact(name,values){
+    if(values.length)facts.push(el('dt',{text:name}),el('dd',{},values));
+  }
+  fact('地域',(row.regions||[]).map(id=>link('#/region/'+encodeURIComponent(id),divisionById.get(id)?.name||id)));
+  fact('民族',(row.ethnicities||[]).map(id=>link('#/ethnic/'+encodeURIComponent(id),id)));
+  fact('图源',row.credit?[row.credit]:[]);
+  fact('关联工具',(row.tools||[]).map(tool=>link(tool.href,tool.name)));
   view.replaceChildren(el('article',{class:'research-page ich-page'},[
-    breadcrumb(el,['研究资料','#/research'],['技艺与目录','#/research/techniques'],yanchuan.title),
-    el('h1',{class:'page-title',text:yanchuan.title}),
-    el('figure',{},[
-      el('img',{src:yanchuan.cover,width:'256',height:'256',alt:'黑底鼠形布堆画，身饰花卉，长尾向上卷起'}),
-      el('figcaption',{text:'工坊插画据延川布堆画鼠形作品转绘。'})
-    ]),
-    el('dl',{class:'ich-facts'},[
-      el('dt',{text:'图源'}),el('dd',{text:`小红书 · ${yanchuan.studio}（${yanchuan.account}）`}),
-      el('dt',{text:'关联工具'}),el('dd',{},[link('#/experience/cut','剪贴编辑器')])
-    ])
+    breadcrumb(el,['研究资料','#/research'],['技艺与目录','#/research/techniques'],row.title),
+    el('h1',{class:'page-title',text:row.title}),
+    row.cover?el('figure',{},[el('img',{src:row.cover,alt:row.title,width:256,height:256}),row.caption?el('figcaption',{text:row.caption}):null]):null,
+    el('dl',{class:'ich-facts'},facts)
   ]));
-  document.title=yanchuan.title+' · W&W Wiki';
+  document.title=row.title+' · W&W Wiki';
 }

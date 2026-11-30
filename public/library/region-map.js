@@ -1,3 +1,4 @@
+import {areaTechniques,divisionArticle,divisionLinks} from './area-techniques.js';
 import {mountDivisionMap} from './sichuan-divisions.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {lineIcon} from './line-icons.js';
@@ -66,7 +67,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     if(worldMapPromise)return worldMapPromise;
     worldMapPromise=mountWorldMap($('.rm-world-map-host'),{onNavigate:id=>onNavigate(id),currentId:current.startsWith('world-')?current:''}).then(instance=>{
       worldMap=instance;
-      if(current.startsWith('world-')){worldMap.select(current);$('.rm-article').innerHTML=renderWorldArticle(current,worldMap.data);}
+      if(current.startsWith('world-')){worldMap.select(current);$('.rm-article').innerHTML=renderWorldArticle(current,worldMap.data)+areaTechniques(current);}
       return worldMap;
     });
     return worldMapPromise;
@@ -86,11 +87,11 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
   }
   function article(id) {
     const worldArticle=renderWorldArticle(id,worldMap?.data);
-    if(worldArticle!==null){$('.rm-article').innerHTML=worldArticle;return;}
+    if(worldArticle!==null){$('.rm-article').innerHTML=worldArticle+areaTechniques(id);return;}
     const extra=renderExtraArticle?.(id);
     if(extra!==null&&extra!==undefined){$('.rm-article').innerHTML=extra;return;}
-    const content=renderKnowledgeArticle(id,knowledge);
-    if(content){const root=$('.rm-article');root.innerHTML=content;mountDivisionMap(root,geometryPath);return;}
+    const content=divisionArticle(id)||renderKnowledgeArticle(id,knowledge);
+    if(content){const root=$('.rm-article');root.innerHTML=content+divisionLinks(id)+areaTechniques(id);mountDivisionMap(root,geometryPath);return;}
     const name=id==='abroad'?'世界地图':id==='ukraine'?'乌克兰':'词条入口';
     const body=id==='abroad'?'<p class="rm-lead">按联合国 M49 洲与次区域筛选，点选国家或地区查看条目。民族与文化资料会按需扩展。</p>':id==='ukraine'?'<p class="rm-lead">乌克兰位于欧洲。项目收录了参考照片适配的服饰套装及相关部件。</p>':'<p class="rm-lead">从中国地域索引或民族索引继续浏览。</p>';
     const path=id==='ukraine'?[['服饰图鉴','#/atlas'],['世界地图','#/region/abroad']]:[['服饰图鉴','#/atlas']];

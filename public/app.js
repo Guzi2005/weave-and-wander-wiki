@@ -1068,9 +1068,9 @@ async function route() {
         const cleanup=await renderAtlas({view,el,api,setNavCurrent,params,pathPart,isStale,token,loadAssets,ensembleCard,recordCard});
         if(isStale(token))cleanup?.();else leaveAtlas=cleanup;
       }
-    } else if(pathPart === '/research/techniques/entries/yanchuan-buduihua'){
-      const {renderYanchuan}=await import('/library/ich/yanchuan.js');
-      if(!isStale(token))renderYanchuan({view,el,setNavCurrent});
+    } else if(pathPart.startsWith('/research/techniques/entries/')){
+      const {renderTechnique}=await import('/library/ich/yanchuan.js');
+      if(!isStale(token))renderTechnique({view,el,setNavCurrent,pathPart});
     } else if(pathPart === '/research/techniques' || pathPart.startsWith('/research/techniques/')){
       const {renderHeritage}=await import('/library/ich/pages.js');
       if(!isStale(token))await renderHeritage({view,el,api,setNavCurrent,params,pathPart,isStale,token});

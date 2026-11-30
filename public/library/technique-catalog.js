@@ -1,0 +1,31 @@
+export const divisions = [
+  {id:'world-continent-142', name:'亚洲'},
+  {id:'world-156', name:'中国', parent:'world-continent-142'},
+  {id:'610000', name:'陕西省', parent:'world-156'},
+  {id:'610600', name:'延安市', parent:'610000', local:true},
+  {id:'610622', name:'延川县', parent:'610600', local:true}
+];
+
+export const techniques = [
+  {id:'yanchuan-buduihua', title:'陕北延川布堆画补丁艺术', regions:['610622'], ethnicities:[],
+   cover:'/experience/icons/cut-print.webp', caption:'工坊插画据延川布堆画鼠形作品转绘。',
+   studio:'非遗天才妈妈延川布堆画布梦想工坊', account:'3880829847',
+   credit:'小红书 · 非遗天才妈妈延川布堆画布梦想工坊（3880829847）',
+   tools:[{href:'#/experience/cut',name:'剪贴编辑器'}]}
+].map(row=>({...row,href:'#/research/techniques/entries/'+encodeURIComponent(row.id)}));
+
+export const divisionById = new Map(divisions.map(row=>[row.id,row]));
+export function withinRegion(id, selected, places=divisionById){
+  const target=selected==='china'?'world-156':selected;
+  const seen=new Set();
+  while(id && !seen.has(id)){
+    if(id===target)return true;
+    seen.add(id);
+    id=places.get(id)?.parent;
+  }
+  return false;
+}
+export function matchTechniques({region, ethnic}, records=techniques, places=divisionById){
+  return records.filter(row=>(!region || row.regions?.some(id=>withinRegion(id,region,places))) &&
+    (!ethnic || row.ethnicities?.includes(ethnic)));
+}
