@@ -1,12 +1,15 @@
 export function mountBookIndex(page, books) {
   const drawer = document.createElement('details');
   drawer.className = 'book-index';
-  drawer.innerHTML = `<summary><span class="book-index-grip" aria-hidden="true"></span><span>书目检索卡</span></summary>
+  drawer.innerHTML = `<summary><span class="book-index-grip" aria-hidden="true"></span><span>书目检索</span></summary>
     <form class="book-index-card" role="search" aria-label="书目检索">
-      <label>题名或责任者<input type="search" name="term" autocomplete="off" placeholder="输入书名、作者或编者"></label>
-      <label>出版年代<select name="decade"><option value="">全部年代</option></select></label>
-      <label class="book-index-readable"><input type="checkbox" name="readable">可在线阅读</label>
-      <footer><output aria-live="polite"></output><button type="reset">清除条件</button></footer>
+      <header><h2>图书目录卡</h2><output aria-live="polite"></output></header>
+      <label class="wide"><span>题名／著者</span><input type="search" name="term" placeholder="书名、作者或编者"></label>
+      <label class="wide"><span>内容关键词</span><input type="search" name="subject" placeholder="检索题名、简介与目录"></label>
+      <label><span>出版社</span><input type="search" name="publisher" placeholder="出版机构名称"></label>
+      <label><span>出版年代</span><select name="decade"><option value="">不限年代</option></select></label>
+      <label class="wide"><span>ISBN</span><input type="search" name="isbn" placeholder="可省略连接号"></label>
+      <footer><label class="book-index-readable"><input type="checkbox" name="readable">仅看可在线阅读的书</label><button type="reset">清除条件</button></footer>
     </form>`;
   page.append(drawer);
   const handle = drawer.querySelector('summary');
@@ -32,23 +35,40 @@ export function mountBookIndex(page, books) {
     dragged = false;
   });
   const form = drawer.querySelector('form');
-  const {term, decade, readable} = form.elements;
+  const {term, subject, publisher, isbn, decade, readable} = form.elements;
   const links = [...page.querySelectorAll('.ap-book')];
   const byId = new Map(books.map(book => [book.id, book]));
   const entries = links.map(link => {
     const book = byId.get(decodeURIComponent(link.hash.slice('#/asset/'.length)));
     const source = book.record.source || {};
-    const year = String(source.year || '').match(/\d{4}/)?.[0];
-    return {link, text: (book.title + ' ' + (source.author || '')).toLocaleLowerCase(),
-      decade: year ? year.slice(0, 3) + '0' : '', readable: Boolean(source.readerPath)};
+    const fields = new Map();
+    for (const line of String(book.record.notes || '').split(/\r?\n/)) {
+      const match = /^(简介|目录|副标题|出版社|出版年|ISBN)[：:]\s*(.+)$/u.exec(line.trim());
+      if (match) fields.set(match[1], [fields.get(match[1]), match[2]].filter(Boolean).join(' '));
+    }
+    const contents = (book.record.contents || []).map(row => typeof row === 'string' ? row : row.title);
+    const year = String(source.year || fields.get('出版年') || '').match(/\d{4}/)?.[0];
+    return {
+      link,
+      text: [book.title, fields.get('副标题'), source.author].filter(Boolean).join(' ').toLocaleLowerCase(),
+      subject: [book.title, fields.get('简介'), fields.get('目录'), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
+      publisher: (fields.get('出版社') || '').toLocaleLowerCase(),
+      isbn: (fields.get('ISBN') || '').replace(/[\s-]/g, '').toUpperCase(),
+      decade: year ? year.slice(0, 3) + '0' : '',
+      readable: Boolean(source.readerPath)
+    };
   });
   const decades = [...new Set(entries.map(entry => entry.decade).filter(Boolean))].sort().reverse();
   for (const value of decades) decade.add(new Option(value + ' 年代', value));
   function filter() {
     const query = term.value.trim().toLocaleLowerCase();
+    const keywords = subject.value.trim().toLocaleLowerCase().split(/\s+/u);
+    const press = publisher.value.trim().toLocaleLowerCase();
+    const number = isbn.value.replace(/[\s-]/g, '').toUpperCase();
     let count = 0;
     for (const entry of entries) {
-      const match = entry.text.includes(query) && (!decade.value || decade.value === entry.decade)
+      const match = entry.text.includes(query) && keywords.every(word => entry.subject.includes(word))
+        && entry.publisher.includes(press) && entry.isbn.includes(number) && (!decade.value || decade.value === entry.decade)
         && (!readable.checked || entry.readable);
       entry.link.hidden = !match;
       entry.link.nextElementSibling.hidden = !match;
@@ -58,7 +78,7 @@ export function mountBookIndex(page, books) {
       group.hidden = !group.querySelector('.ap-book:not([hidden])');
     }
     form.querySelector('output').textContent = count ? '检得 ' + count + ' 册' : '未找到符合条件的图书';
-    form.querySelector('button').disabled = !(term.value || decade.value || readable.checked);
+    form.querySelector('button').disabled = !(term.value || subject.value || publisher.value || isbn.value || decade.value || readable.checked);
   }
   form.addEventListener('input', filter);
   form.addEventListener('reset', () => setTimeout(filter, 0));
