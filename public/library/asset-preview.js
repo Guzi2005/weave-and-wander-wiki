@@ -85,7 +85,13 @@ export function createAssetPreview(data){
     const body=`<div class="${gridClass} ap-filter-results">${items.filter(item=>item.kind===filter).map(card).join('')}</div>`;
     return `<div class="rm-eyebrow">Asset archive</div><h1>服饰资料库</h1><div class="ap-filters" role="group" aria-label="资料形式">${materialSections.map(({key,label})=>`<button data-asset-filter="${key}" aria-pressed="${key===filter}">${lineIcon(key)}<span>${label}</span></button>`).join('')}</div>${body}`;
   }
-  const media=item=>item.record?.media||[];
+  const correctedCovers=new Set(['zotero-nf7j6m6m.webp', 'zotero-5ab8bgiw.webp', 'zotero-4yarlc59.webp', 'zotero-k5cvd82b.webp', 'zotero-r7keq75d.webp', 'zotero-qkndbsjz.webp', 'zotero-irde7we2.webp', 'zotero-er5zagnq.webp', 'zotero-mfr4fmwn.webp', 'zotero-47ahrdej.webp', 'book-20000-years-of-fashion.webp', 'zotero-vudxxqim.webp', 'zotero-g96netve.webp', 'zotero-qffxhelu.webp']);
+  const media=item=>{
+    const entries=item.record?.media||[];
+    if(item.kind!=='books'||!entries.length)return entries;
+    const cover=entries[0],name=cover.path?.split('/').pop();
+    return correctedCovers.has(name)?[{...cover,path:new URL('./book-covers/'+name,import.meta.url).pathname},...entries.slice(1)]:entries;
+  };
   function mediaCaption(item, entry) {
     const label = entry?.label?.trim() ?? '';
     const title = item.record?.title || item.title;
