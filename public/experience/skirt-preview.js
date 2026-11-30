@@ -1,5 +1,6 @@
 import * as T from '../vendor/three/build/three.module.js';
 import {OrbitControls} from '../vendor/three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
 import {buildLayerMesh,layerRanges,paintLayer} from './skirt-model.js';
 import {buildProjection} from './skirt-projections.js';
 import {rolledSkirtMaterial} from './skirt-roll.js';
@@ -24,6 +25,11 @@ export function mountSkirtPreview(host,initial){
   const key=new T.DirectionalLight(0xffeed9,3.1);key.position.set(-2.2,3,3);scene.add(key);
   const rim=new T.DirectionalLight(0xb5d9ed,2.4);rim.position.set(2,1,-2);scene.add(rim);
   const group=new T.Group();scene.add(group);
+  // Standing frame from the game export, with its original skirt excluded.
+  const avatar=new T.Group();group.add(avatar);
+  const avatarScale=.78,waistJoint=1.31;
+  const avatarBounds=new T.Box3(vec(-.445,.009,-.318),vec(.445,2.647,.38));
+  const pickOccluder=new T.MeshBasicMaterial({color:0,toneMapped:false,side:T.DoubleSide});
 
   const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=128;
   const ctx=shadowCanvas.getContext('2d'),gradient=ctx.createRadialGradient(64,64,6,64,64,64);
@@ -85,10 +91,12 @@ export function mountSkirtPreview(host,initial){
     renderer.getClearColor(clearColor);
     try{
       shadow.visible=false;
+      avatar.traverse(o=>{if(o.isMesh)o.material=pickOccluder;});
       for(const p of panels)p.mesh.material=p.pickMaterial;
       renderer.setRenderTarget(pickTarget);renderer.setClearColor(0,0);renderer.render(scene,pickCamera);
       renderer.readRenderTargetPixels(pickTarget,0,0,1,1,pickPixel);
     }finally{
+      avatar.traverse(o=>{if(o.isMesh)o.material=o.userData.surface;});
       for(const p of panels)p.mesh.material=p.material;
       shadow.visible=shadowVisible;renderer.setRenderTarget(previous);renderer.setClearColor(clearColor,alpha);
     }
@@ -109,6 +117,8 @@ export function mountSkirtPreview(host,initial){
   }
   function styleMode(){
     const strength=Math.max(0,1-fan-flat);
+    avatar.visible=strength>.001;
+    avatar.traverse(o=>{if(o.isMesh)o.material.opacity=strength;});
     for(const p of panels){
       p.mesh.morphTargetInfluences[0]=fan;p.mesh.morphTargetInfluences[1]=flat;
     }
@@ -184,12 +194,27 @@ export function mountSkirtPreview(host,initial){
   }
   function build(next){
     clear();bounds=Object.fromEntries(modes.map(mode=>[mode,new T.Box3()]));
+    const widthScale=avatarScale*Math.sqrt(next.waist/68);
+    avatar.scale.set(widthScale,avatarScale,widthScale);
+    avatar.position.y=next.length/100-waistJoint*avatarScale;
+    avatar.updateMatrix();
+    bounds.skirt.copy(avatarBounds).applyMatrix4(avatar.matrix);
+    shadow.position.y=Math.min(-.024,avatar.position.y-.008);
     const ranges=layerRanges(next);rig=createSkirtRig(next);group.add(rig.root);
     panels=next.layers.map((layer,i)=>{
       const data=buildLayerMesh(next,i),g=new T.BufferGeometry(),normals={};
       const original=new T.Float32BufferAttribute(data.positions,3);
       // Use the pattern's centre-front u=.5 in all three poses.
-      for(let j=0;j<original.count;j++){original.setX(j,-original.getX(j));original.setZ(j,-original.getZ(j));}
+      // Fit the circular paper waist to the game's wider, shallower torso.
+      // Blend out the extra radius towards the hem, leaving both paper poses intact.
+      for(let j=0;j<original.count;j++){
+        const x=-original.getX(j),z=-original.getZ(j);
+        const radius=Math.hypot(x,z),height=T.MathUtils.clamp(original.getY(j)/(next.length/100),0,1);
+        const fit=smooth(height)/Math.max(.001,radius);
+        const waistRadius=next.waist/(200*Math.PI);
+        original.setX(j,x*(1+fit*(.291*widthScale-waistRadius*1.035)));
+        original.setZ(j,z*(1+fit*(.208*widthScale-waistRadius*.97)));
+      }
       g.setAttribute('position',original);g.setAttribute('uv',new T.Float32BufferAttribute(data.uvs,2));
       g.setIndex(data.indices);g.computeVertexNormals();normals.skirt=g.attributes.normal;
       bounds.skirt.union(new T.Box3().setFromBufferAttribute(original));
@@ -252,7 +277,8 @@ export function mountSkirtPreview(host,initial){
     for(const l of left)for(const r of right)for(const t of top)for(const b of bottom){
       if(l>=r||t>=b||blocked.some(v=>v.l<r&&v.r>l&&v.t<b&&v.b>t))continue;
       const scale=Math.min(1,(r-l)/Math.max(1,natural*size.x*1.06),(b-t)/Math.max(1,natural*extentY*1.06));
-      const score=scale+.12*(r-l)*(b-t)/(w*h);
+      const centerOffset=Math.abs((r+l)/w-1);
+      const score=scale+.12*(r-l)*(b-t)/(w*h)-.18*centerOffset;
       if(score>best){best=score;goal.set((r+l)/w-1,1-(b+t)/h,scale);}
     }
     if(best===-Infinity)goal.set(0,0,1);
@@ -294,11 +320,22 @@ export function mountSkirtPreview(host,initial){
     }
   }
   host.dataset.view='skirt';host.dataset.transition='idle';
+  new GLTFLoader().load(new URL('./skirt-avatar.glb',import.meta.url).href,({scene:model})=>{
+    model.traverse(o=>{
+      if(!o.isMesh)return;
+      if(disposed){o.geometry.dispose();o.material.dispose();return;}
+      o.material.toneMapped=false;o.material.transparent=true;o.userData.surface=o.material;
+    });
+    if(disposed)return;
+    avatar.add(model);styleMode();
+  });
   update(initial);frame=requestAnimationFrame(animate);
   return {update,setView,resetView,setTurntable(value){auto=Boolean(value);},
     cleanup(){
       disposed=true;cancelAnimationFrame(frame);events.abort();resize.disconnect();overlayResize.disconnect();layoutObserver.disconnect();orbit.dispose();clear();
       shadow.geometry.dispose();shadow.material.map.dispose();shadow.material.dispose();renderer.dispose();
+      avatar.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+      pickOccluder.dispose();
       pickTarget.dispose();renderer.forceContextLoss();canvas.remove();
     }
   };
