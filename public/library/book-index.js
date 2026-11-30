@@ -1,7 +1,7 @@
 export function mountBookIndex(page, books) {
   const drawer = document.createElement('details');
   drawer.className = 'book-index';
-  drawer.innerHTML = `<summary><span class="book-index-grip" aria-hidden="true"></span><span>书目检索</span></summary>
+  drawer.innerHTML = `<summary aria-label="书目检索"><span class="book-index-grip" aria-hidden="true"></span></summary>
     <form class="book-index-card" role="search" aria-label="书目检索">
       <header><h2>图书目录卡</h2><output aria-live="polite"></output></header>
       <label class="wide"><span>题名／著者</span><input type="search" name="term" placeholder="书名、作者或编者"></label>
@@ -11,7 +11,10 @@ export function mountBookIndex(page, books) {
       <label class="wide"><span>ISBN</span><input type="search" name="isbn" placeholder="可省略连接号"></label>
       <footer><label class="book-index-readable"><input type="checkbox" name="readable">仅看可在线阅读的书</label><button type="reset">清除条件</button></footer>
     </form>`;
-  page.append(drawer);
+  const base = document.createElement('div');
+  base.className = 'book-drawer-base';
+  base.append(drawer);
+  page.append(base);
   const handle = drawer.querySelector('summary');
   drawer.addEventListener('keydown', event => {
     if (event.key === 'Escape' && drawer.open) {

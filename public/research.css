@@ -42,13 +42,9 @@
 :is(html,body):has(.research-books){background:color-mix(in srgb,var(--sage) 44%,#172322)}
 body:has(.research-books) .site-header{background:var(--paper)}
 #main:has(.research-books){max-width:none;padding-inline:0}
-#main:has(.research-books)>.wiki-section-nav{border-color:#78958b}
-#main:has(.research-books)>.wiki-section-nav a{color:#dee9e1}
-#main:has(.research-books)>.wiki-section-nav a:is(:hover,[aria-current=page]){color:#fff9e9;border-bottom-color:#a7d5c5}
-#main:has(.research-books)>.wiki-section-nav svg{color:#afd7c9}
 .research-books :focus-visible{outline:2px solid #dfefdf}
 .research-page.research-books{max-width:none}
-#main:has(.research-books)>.wiki-section-nav{margin-inline:calc(max(0px,(100% - var(--wrap-width))/2) + var(--wrap-gutter));padding-inline-start:0}
+
 .research-grid-websites{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (orientation:landscape) and (min-width:768px){
  #main:has(.research-grid-websites),.research-page:has(>.research-grid-websites){max-width:none}
@@ -257,19 +253,22 @@ html:has(.research-books){overflow:hidden}
 body:has(.research-books){height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;background:var(--paper)}
 body:has(.research-books) .site-header{flex:none}
 #main:has(.research-books){flex:1;display:flex;flex-direction:column;min-height:0;width:100%;box-sizing:border-box;margin:0;padding-block:0;background:var(--paper)}
-#main:has(.research-books)>.wiki-section-nav{flex:none;border-color:var(--line)}
-#main:has(.research-books)>.wiki-section-nav a{color:var(--ink)}
-#main:has(.research-books)>.wiki-section-nav a:is(:hover,[aria-current=page]),#main:has(.research-books)>.wiki-section-nav svg{color:var(--indigo);border-color:var(--indigo)}
+#main:has(.research-books)>.wiki-section-nav{flex:none;margin:0;padding:.25rem var(--wrap-gutter);background:#553b2e url('./library/cabinet-walnut.webp');background-blend-mode:multiply;border-block:1px solid #745542;box-shadow:inset 0 -2px #38291e}
+#main:has(.research-books)>.wiki-section-nav a,#main:has(.research-books)>.wiki-section-nav svg{color:#f3e8d5}
+#main:has(.research-books)>.wiki-section-nav a:is(:hover,[aria-current=page]){color:#fff9ec;border-bottom-color:#c9e5d7}
 #view:has(.research-books){min-height:0;flex:1;display:flex;flex-direction:column}
-.research-page.research-books{--timber:url('./library/cabinet-walnut.webp');--stile:clamp(10px,2.4vw,38px);position:relative;isolation:isolate;flex:1;min-height:0;display:flex;flex-direction:column;width:100%;box-sizing:border-box;margin:0;background:#614532 var(--timber);box-shadow:inset 0 -5px #392922}
+.research-page.research-books{--timber:url('./library/cabinet-walnut.webp');--stile:clamp(10px,2.4vw,38px);position:relative;isolation:isolate;flex:1;min-height:0;display:flex;flex-direction:column;width:100%;box-sizing:border-box;margin:0;background:color-mix(in srgb,var(--sage) 44%,#172322)}
 .research-books>.wiki-breadcrumb,.research-books>nav:first-child{flex:none;margin:0;padding:.3rem var(--wrap-gutter);background:var(--paper)}
-.research-books .ap-bookshelf{flex:1;min-height:0;display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:0;margin:0 var(--stile);border-inline:3px ridge #624334;border-top:clamp(10px,2vh,22px) ridge #795541;box-shadow:0 -3px #3c2b23}
-.research-books .ap-shelf-group{position:relative;min-height:0;container-type:size;display:flex;flex-direction:column;justify-content:flex-end;background:#483426 var(--timber);background-blend-mode:multiply;box-shadow:inset 0 6px 9px #1d150d80}
-.research-books .ap-shelf-group::before{position:absolute;content:"";inset:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='2'%3E%3Cpath d='M1 0v2' stroke='%23231912'/%3E%3Cpath d='M2 0v2' stroke='%23715948' stroke-opacity='.55'/%3E%3C/svg%3E")}
+.research-books .ap-bookshelf{flex:1;min-height:0;display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:0;margin:0}
+.research-books .ap-shelf-group{position:relative;min-height:0;container-type:size;display:flex;flex-direction:column;justify-content:flex-end}
 .research-books .ap-shelf-group::after{position:relative;flex:none;height:clamp(7px,1.5vh,15px);background:#75513d var(--timber);border-block:1px solid #967560;border-bottom:3px solid #493328;box-shadow:none}
 .research-books .ap-bookshelf-row{position:relative;--shelf-height:min(81cqh,26vw,22rem);padding:4px clamp(8px,1.4vw,22px) 0;min-height:0}
-.research-books .book-index{position:static;flex:none;box-sizing:border-box;width:100%;margin:0;background:#674830 var(--timber);border-top:5px ridge #765641;border-bottom:7px ridge #513a2c;padding:clamp(4px,1vh,10px) var(--stile)}
-.research-books .book-index summary{width:min(100%,41rem);height:clamp(36px,6vh,58px);min-height:0;padding:.45rem 1rem 0;line-height:1.2;margin:auto;background:#664738 var(--timber);border:2px solid #392920;box-shadow:inset 0 0 0 2px #99745b,inset 0 0 0 4px #5b4031;z-index:2}
+.research-books .book-drawer-base{--front-height:clamp(36px,6vh,58px);flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(4px,.6vw,10px);padding:clamp(4px,1vh,10px) clamp(5px,.8vw,14px);background:#513729 var(--timber);border-top:4px ridge #765641;border-bottom:6px ridge #513a2c}
+.book-drawer-base::before,.book-drawer-base::after,.research-books .book-index summary{box-sizing:border-box;height:var(--front-height);background:#664738 var(--timber);border:2px solid #392920;box-shadow:inset 0 0 0 1px #99745b,inset 0 0 0 4px #5b4031}
+.book-drawer-base::before,.book-drawer-base::after{content:"";background-position:40% center}
+.book-drawer-base::after{background-position:80% center}
+.research-books .book-index{position:static;width:100%;margin:0;border:0}
+.research-books .book-index summary{width:100%;min-height:0;margin:0;padding:0;z-index:2}
 .research-books .book-index-grip{top:0;background:#30221b}
 .research-books .book-index-card{position:absolute;z-index:1;inset:auto 0 calc(clamp(36px,6vh,58px) + clamp(4px,1vh,10px) + 6px);width:min(calc(100% - 2 * var(--stile) - 12px),40rem);max-height:calc(100% - 5.5rem);overflow:auto;overscroll-behavior:contain;margin:auto;border:1px solid #ad9b7b;border-radius:3px 3px 0 0;box-shadow:0 -3px 12px #20160f33;transform-origin:bottom center}
 .research-books .book-index-card h2{margin:0}
