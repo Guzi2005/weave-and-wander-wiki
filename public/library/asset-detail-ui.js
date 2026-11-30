@@ -1,10 +1,10 @@
-import {lineIcon} from './line-icons.js';
+import {lineIcon} from './line-icons.js?v=download-types';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const href=id=>'#/asset/'+encodeURIComponent(id);
 
 export function downloadIcons(item){
-  const link=(url,label)=>`<a class="ap-download-icon" href="${escape(url)}" download aria-label="${label}" title="${label}">${lineIcon('download')}</a>`;
-  return (item.entry?.recipe?link(item.entry.recipe,'下载配方'):'')+(item.asset?.modelAvailable?link('/assets/models/'+item.asset.model+'.glb','下载模型'):'');
+  const link=(url,label,icon)=>`<a class="ap-download-icon" href="${escape(url)}" download aria-label="${label}" title="${label}">${lineIcon(icon)}</a>`;
+  return (item.entry?.recipe?link(item.entry.recipe,'下载配方','download-recipe'):'')+(item.asset?.modelAvailable?link('/assets/models/'+item.asset.model+'.glb','下载模型','download-model'):'');
 }
 
 export function relatedStickers(item,items){
