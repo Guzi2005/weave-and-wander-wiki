@@ -14,13 +14,9 @@ export function createLibraryReading(store,knowledge){
       ? ` width="${entry.width}" height="${entry.height}"` : '';
     return `<img loading="lazy" src="${esc(path)}" alt="${esc(record.title)}"${size}>`;
   };
-  function topicCard(record, inlineTags) {
-    const title = esc(record.title);
-    const tags = `<div class="mp-card-tags">${store.labels(record).map(label => `<span>${esc(label)}</span>`).join('')}</div>`;
-    const caption = inlineTags
-      ? `<div class="mp-card-byline"><h3 title="${title}">${title}</h3>${tags}</div>`
-      : `<h3>${title}</h3>${tags}`;
-    return `<a class="mp-card" href="${assetHref(record)}"><div>${image(record)}</div>${caption}</a>`;
+  function topicCard(record) {
+    const tags = store.labels(record).map(label => `<span>${esc(label)}</span>`).join('');
+    return `<a class="mp-card" href="${assetHref(record)}"><div>${image(record)}</div><h3>${esc(record.title)}</h3><div class="mp-card-tags">${tags}</div></a>`;
   }
   const link=(id,name)=>`<a href="${topicRoute(id)}">${esc(name)} ↗</a>`;
   function render(id,options={}){
@@ -29,7 +25,6 @@ export function createLibraryReading(store,knowledge){
     const chosen=[...params].filter(([key,value])=>key.startsWith('tag:')&&nodes.some(n=>n.id===value)).map(([key,value])=>({key,value}));
     const matches=(record,selection)=>selection.every(p=>record._tagIds?.includes(p.value));
     const rows=all.filter(r=>matches(r,chosen));
-    const isPatternTopic = topic.id === 'topic-patterns';
     const groups=nodes.filter(n=>!n.parentId&&n.id!=='tree-entries').map(parent=>{
       const ids=new Set(descendants(nodes,parent.id));const leaves=nodes.filter(n=>ids.has(n.id)&&n.id!==parent.id&&!nodes.some(child=>child.parentId===n.id));
       const key='tag:'+parent.id,others=chosen.filter(p=>p.key!==key);
@@ -37,7 +32,7 @@ export function createLibraryReading(store,knowledge){
     }).filter(g=>g.options.length);
     const relations=(label,ids,map,kind)=>`<div class="mp-topic-links"><span>${label}</span>${(ids||[]).map(id=>`<a href="#/${kind}/${esc(id)}">${esc(map.get(id)?.name||id)} ↗</a>`).join('')||'<span>待补充</span>'}</div>`;
     const intro=topic.note&&topic.note!=='云南摩梭人关联纳西族；四川左所摩梭人关联蒙古族。'?topic.note:topic.id==='culture-mosuo'?'泸沽湖连接云南宁蒗与四川盐源，摩梭人的生活与文化在湖畔村落间延续。这里整理服饰、部件与手作资料。':'';
-    return `${breadcrumbHTML(['研究资料','#/research'],topic.name)}<div class="rm-eyebrow">${topic.id==='topic-patterns'?'Patterns × entries':'Culture × objects'}</div><h1>${esc(topic.name)}</h1>${intro?`<p class="mp-topic-lead">${esc(intro)}</p>`:''}${topic.id==='topic-patterns'?'<p class="mp-topic-lead"><a href="#/asset/WW-BIB-HQS-2021">查看《中国经典纹样图鉴》 ↗</a></p>':''}${topic.regions?.length?relations('关联地域',topic.regions,knowledge.provinceMap,'region'):''}${topic.ethnicities?.length?relations('关联民族',topic.ethnicities,knowledge.ethnicMap,'ethnic'):''}${groups.length?`<section class="mp-browse-tags" data-toc-title="标签浏览"><p class="mp-filter-help">点选标签筛选资料，再次点选即可取消。</p>${groups.map(({parent,key,options})=>`<div class="mp-tree-branch"><span>${esc(parent.label)}</span>${options.map(({node,count})=>`<button type="button" data-live-tag="${esc(node.id)}" data-live-group="${esc(key)}" aria-pressed="${params.get(key)===node.id}">${esc(node.label)}<small>${count}</small></button>`).join('')}</div>`).join('')}</section>`:''}<div class="mp-filter-summary"><span>${rows.length} 条资料</span>${chosen.length?'<button type="button" data-live-clear>查看全部</button>':''}</div><div class="mp-results${isPatternTopic?' lr-masonry':''}" data-toc-title="专题资料">${rows.map(record=>topicCard(record,isPatternTopic)).join('')||'<p>等待添加资料。</p>'}</div>${topic.id==='culture-mosuo'?'<footer class="rm-reference-footer"><details><summary>专题来源与关联</summary><p><a href="https://www.yncaw.gov.cn/html/2023/jjcz_0625/108598.html" target="_blank" rel="noreferrer">云南长安网 · 泸沽湖文化背景</a></p><p><a href="https://ethno.ihp.sinica.edu.tw/page/D-NX/D_main-2-NX-1.htm" target="_blank" rel="noreferrer">中央研究院历史语言研究所 · 纳西族群与地域</a></p></details></footer>':''}`;
+    return `${breadcrumbHTML(['研究资料','#/research'],topic.name)}<div class="rm-eyebrow">Culture × objects</div><h1>${esc(topic.name)}</h1>${intro?`<p class="mp-topic-lead">${esc(intro)}</p>`:''}${topic.regions?.length?relations('关联地域',topic.regions,knowledge.provinceMap,'region'):''}${topic.ethnicities?.length?relations('关联民族',topic.ethnicities,knowledge.ethnicMap,'ethnic'):''}${groups.length?`<section class="mp-browse-tags" data-toc-title="标签浏览"><p class="mp-filter-help">点选标签筛选资料，再次点选即可取消。</p>${groups.map(({parent,key,options})=>`<div class="mp-tree-branch"><span>${esc(parent.label)}</span>${options.map(({node,count})=>`<button type="button" data-live-tag="${esc(node.id)}" data-live-group="${esc(key)}" aria-pressed="${params.get(key)===node.id}">${esc(node.label)}<small>${count}</small></button>`).join('')}</div>`).join('')}</section>`:''}<div class="mp-filter-summary"><span>${rows.length} 条资料</span>${chosen.length?'<button type="button" data-live-clear>查看全部</button>':''}</div><div class="mp-results" data-toc-title="专题资料">${rows.map(topicCard).join('')||'<p>等待添加资料。</p>'}</div>${topic.id==='culture-mosuo'?'<footer class="rm-reference-footer"><details><summary>专题来源与关联</summary><p><a href="https://www.yncaw.gov.cn/html/2023/jjcz_0625/108598.html" target="_blank" rel="noreferrer">云南长安网 · 泸沽湖文化背景</a></p><p><a href="https://ethno.ihp.sinica.edu.tw/page/D-NX/D_main-2-NX-1.htm" target="_blank" rel="noreferrer">中央研究院历史语言研究所 · 纳西族群与地域</a></p></details></footer>':''}`;
   }
   function mount(id,root,options={}){
     const topic=store.topic(routeTopic(id));
@@ -56,7 +51,7 @@ export function createLibraryReading(store,knowledge){
         if(name&&!badges.has(name))badges.set(name,`<span>${esc(name)}</span>`);
       }
       const links=badges.size?`<div class="mp-asset-links">${[...badges.values()].join('')}</div>`:'';
-      const note=record.note?`<p class="lr-record-note">${esc(record.note)}</p>`:'';
+      const note=record.note&&!(record.note===record.notes&&root.querySelector('.ap-book-overview'))?`<p class="lr-record-note">${esc(record.note)}</p>`:'';
       root.querySelector('.ap-detail-heading')?.insertAdjacentHTML('afterend',links+note);
       return;
     }

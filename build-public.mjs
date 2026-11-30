@@ -1,3 +1,4 @@
+import {addLiangshanRecords} from './lib/liangshan-book.mjs';
 import {researchCoverPath} from './lib/store.mjs';
 import {loadLibraryAssets} from './lib/library-assets.mjs';
 import { readFile, writeFile, mkdir, copyFile, readdir, rm, cp, stat } from 'node:fs/promises';
@@ -10,9 +11,10 @@ const output = path.join(root, 'dist-public');
 let db;
 try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'utf8')); }
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
+addLiangshanRecords(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261130-insole';
+const PUBLIC_VERSION = 'wiki-20261130-book-plates';
 const chunkedAssets = {};
 
 try {
@@ -146,8 +148,12 @@ const publicRecords = sourceRecords.map(r => ({
   status:r.status, parent_id:r.parent_id, collection_id:r.collection_id,
   culture:r.culture, place:r.place, date_text:r.date_text,
   observations:(r.observations || []).filter(x => !/\/(?:assets|media)\//.test(x)),
+  tagIds:r.tagIds, contents:r.contents,
+  notes:r.collection_id==='costume_books'||r.collection_id==='bibliography'
+    ? (r.notes||'').split(/\r?\n/).filter(line=>/^(出版社|出版年|ISBN|页数|装帧|语言|丛书|版次|册次|副标题|目录|简介)：/.test(line)).join('\n') : undefined,
   pattern_text:r.pattern_text,
   source:{author:r.source?.author || null,title:r.source?.title || null,year:r.source?.year || null,record_id:r.source?.record_id || null,captured_at:r.source?.captured_at || null,
+    places:r.source?.places,chapter:r.source?.chapter,regionHref:r.source?.regionHref,regionLabel:r.source?.regionLabel,pdfPage:r.source?.pdfPage,
     pages:r.source?.pages,contents_url:r.source?.contents_url,
     place:r.source?.place || null,url:r.source?.url || null,license:r.source?.license || null},
   media:(r.media || []).filter(m => publicMediaPath.test(m.path))

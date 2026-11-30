@@ -39,9 +39,23 @@ test('tagged book details render cover, contents, and catalog fields in that ord
   const html=preview.render('asset:'+record.id);
   const cover=html.indexOf('ap-detail-media');
   const contents=html.indexOf('<h2>目录</h2>');
-  const catalog=html.indexOf('<h2>著录项</h2>');
+  const catalog=html.indexOf('<dl class="ich-facts">');
   assert.ok(cover>=0&&contents>cover&&catalog>contents);
   assert.match(html,/第一章 起源/);
   assert.match(html,/ISBN/);
   assert.equal(createAssetItems({...fixture,records:[...fixture.records,record]}).find(item=>item.id===record.id)?.kind,'books');
+});
+
+test('source books own their plates and text-only plates retain the citation and region',()=>{
+  const book={id:'BOOK',title:'测试图谱',_bookFormatIds:['book-format-illustrated']};
+  const source={record_id:'BOOK',pages:'9',regionHref:'#/ethnic/test',regionLabel:'测试地区'};
+  const plate={id:'PLATE',title:'图注',source,media:[],observations:['来源图说']};
+  const preview=createAssetPreview({...fixture,records:[book,plate]});
+  assert.match(preview.render('asset:BOOK'),/href="#\/asset\/PLATE"/);
+  const detail=preview.render('asset:PLATE');
+  assert.match(detail,/<dt>原书页码<\/dt><dd>9<\/dd>/);
+  assert.match(detail,/<a href="#\/asset\/BOOK">测试图谱<\/a>/);
+  assert.match(detail,/<a href="#\/ethnic\/test">测试地区<\/a>/);
+  assert.match(detail,/来源图说/);
+  assert.doesNotMatch(detail,/data-expand-media/);
 });

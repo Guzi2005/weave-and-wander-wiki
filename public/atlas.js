@@ -25,7 +25,7 @@ export function atlasRecords(bootstrap) {
   return bootstrap.data.records.map(record=>{
     const edit=bootstrap.state?.records?.[record.id];
     const atlasCategories=(edit?.tagIds || []).map(id=>byId.get(id)).filter(tag=>tag && isGarmentCategory(tag));
-    const tagIds=edit?.tagIds || record._tagIds || [];
+    const tagIds=edit?.tagIds || record._tagIds || record.tagIds || [];
     const bookFormats=tagIds.map(id=>byId.get(id)).filter(tag=>tag?.dimension==='book-format');
     return {...record,...edit,atlasCategories,_tagIds:tagIds,_bookFormatIds:bookFormats.map(tag=>tag.id),bookFormat:bookFormats[0]?.label||null,source:{...record.source,...edit?.source,year:record.source?.year||record.date_text||null}};
   });

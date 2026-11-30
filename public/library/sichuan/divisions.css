@@ -1,0 +1,9 @@
+.sc-division-map { margin: 0; }
+.sc-division-map svg { display: block; width: min(100%, 36rem); height: auto; margin-inline: auto; }
+.sc-division-map path { fill: var(--paper-deep); stroke: var(--line-dark); stroke-width: .8; stroke-linejoin: round; }
+.sc-division-map a path { fill: color-mix(in srgb, var(--sage) 23%, var(--paper)); }
+.sc-division-map a:is(:focus-visible,:hover,[aria-current]) path { fill: var(--sage); }
+.sc-division-map text { font: 10px var(--sans); fill: var(--ink); stroke: var(--paper); stroke-width: 2.5; paint-order: stroke; pointer-events: none; }
+.sc-division-map figcaption { color: var(--ink-soft); font: .78rem/1.6 var(--sans); margin-block: .5rem 1rem; }
+.sc-division-links { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+.sc-division-links [aria-current] { font-weight: 700; }
