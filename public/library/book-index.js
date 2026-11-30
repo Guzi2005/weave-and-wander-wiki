@@ -13,6 +13,12 @@ export function mountBookIndex(page, books) {
     </form>`;
   page.append(drawer);
   const handle = drawer.querySelector('summary');
+  drawer.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && drawer.open) {
+      drawer.open = false;
+      handle.focus();
+    }
+  });
   let startY;
   let dragged = false;
   handle.addEventListener('pointerdown', event => {
@@ -26,7 +32,7 @@ export function mountBookIndex(page, books) {
     const distance = event.clientY - startY;
     startY = undefined;
     if (Math.abs(distance) < 12) return;
-    drawer.open = distance > 0;
+    drawer.open = distance < 0;
     dragged = true;
   });
   handle.addEventListener('pointercancel', () => { startY = undefined; });
@@ -74,9 +80,7 @@ export function mountBookIndex(page, books) {
       entry.link.nextElementSibling.hidden = !match;
       if (match) count++;
     }
-    for (const group of page.querySelectorAll('.ap-shelf-group')) {
-      group.hidden = !group.querySelector('.ap-book:not([hidden])');
-    }
+
     form.querySelector('output').textContent = count ? '检得 ' + count + ' 册' : '未找到符合条件的图书';
     form.querySelector('button').disabled = !(term.value || subject.value || publisher.value || isbn.value || decade.value || readable.checked);
   }
