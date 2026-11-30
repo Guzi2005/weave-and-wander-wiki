@@ -501,3 +501,19 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .rm-article-toc nav button{box-sizing:border-box;display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:baseline}
 .rm-article-toc nav button>span{font-size:.8rem;line-height:1.45;overflow-wrap:break-word}
 .rm-article-toc nav button>small{white-space:nowrap}
+
+.ap-book[data-binding]{position:relative;perspective:55rem;min-width:calc(var(--shelf-height)*.12)}
+.ap-book[data-binding]::before{
+ content:var(--spine-title);position:absolute;left:0;bottom:0;box-sizing:border-box;
+ width:calc(var(--shelf-height)*.12);height:var(--shelf-height);overflow:hidden;
+ padding:.6em .12em;writing-mode:vertical-rl;text-align:center;white-space:nowrap;
+ background:linear-gradient(90deg,#4b382e,#816547 45%,#49362a);color:#f6e7c5;
+ font:600 clamp(.65rem,1.2vw,.95rem)/1.25 var(--serif);
+ transform-origin:left center;transition:transform .65s ease,opacity .55s ease
+}
+.ap-book[data-binding] .ap-book-cover{transform-origin:left center;backface-visibility:hidden;transition:transform .72s cubic-bezier(.22,.66,.22,1)}
+.ap-book[data-binding=closed] .ap-book-cover{transform:rotateY(-90deg)}
+.ap-book[data-binding=open]::before{transform:rotateY(88deg);opacity:0}
+@media(prefers-reduced-motion:reduce){
+ .ap-book[data-binding] .ap-book-cover,.ap-book[data-binding]::before{transition:none}
+}

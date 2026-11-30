@@ -35,6 +35,19 @@ const siteEntries=[
   {id:'chinese-traditional-music-archive',title:'中国传统音乐录音档案',kind:'websites',summary:'中国艺术研究院建设的中国传统音乐录音档案与专题资源平台。',url:'https://www.ctmsa-cnaa.com/#/',cover:'/assets/research/chinese-traditional-music-archive-home.png'},
 ];
 
+function revealShelfCovers(page){
+  for(const img of page.querySelectorAll('.ap-book-cover img')){
+    const link=img.closest('.ap-book');
+    link.dataset.binding='closed';
+    link.style.setProperty('--spine-title',JSON.stringify(img.alt));
+    const show=async()=>{
+      try{await img.decode();}catch{if(!img.naturalWidth)return;}
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{link.dataset.binding='open';}));
+    };
+    if(img.complete)show();else img.addEventListener('load',show,{once:true});
+  }
+}
+
 export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,isStale,token,readOnly}){
   setNavCurrent('research');
   const [catalog,bootstrap,knowledge]=await Promise.all([api('/api/research'),api('/api/library/bootstrap'),loadKnowledgeBase()]);
@@ -185,6 +198,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(section==='books'&&books.length){
       page.classList.add('research-books');
       page.insertAdjacentHTML('beforeend',renderBookshelf(books));
+      revealShelfCovers(page);
       mountBookIndex(page, books);
       for(const row of page.querySelectorAll('.ap-bookshelf-row')){
         row.addEventListener('wheel',event=>{
