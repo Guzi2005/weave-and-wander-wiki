@@ -18,7 +18,7 @@ export function researchWall(el,{books,resources}){
     institutions:resources.filter(r=>r.kind==='institutions').map(local),
     exhibitions:resources.filter(r=>r.kind==='exhibitions').map(local),
     websites:resources.filter(r=>r.kind==='websites').map(local),
-    techniques:[{...yanchuan,cover:'/experience/icons/cut-print.webp'},
+    techniques:[yanchuan,
       {title:'联合国教科文组织非物质文化遗产名录',href:'#/research/techniques/catalog/unesco',cover:'/assets/ich-photos/images/10331.webp'}]
   };
   const wall=el('div',{class:'research-wall','aria-label':'研究资料分区'});

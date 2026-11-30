@@ -2,6 +2,7 @@ import {breadcrumb} from '../breadcrumb.js';
 export const yanchuan = {
   title: '陕北延川布堆画补丁艺术',
   href: '#/research/craft/yanchuan-buduihua',
+  cover: '/experience/icons/cut-print.webp',
   studio: '非遗天才妈妈延川布堆画布梦想工坊',
   account: '3880829847'
 };
@@ -13,7 +14,7 @@ export function renderYanchuan({view,el,setNavCurrent}){
     breadcrumb(el,['研究资料','#/research'],['技艺与目录','#/research/techniques'],yanchuan.title),
     el('h1',{class:'page-title',text:yanchuan.title}),
     el('figure',{},[
-      el('img',{src:'/experience/icons/cut-print.webp',width:'256',height:'256',alt:'黑底鼠形布堆画，身饰花卉，长尾向上卷起'}),
+      el('img',{src:yanchuan.cover,width:'256',height:'256',alt:'黑底鼠形布堆画，身饰花卉，长尾向上卷起'}),
       el('figcaption',{text:'工坊插画据延川布堆画鼠形作品转绘。'})
     ]),
     el('dl',{class:'ich-facts'},[

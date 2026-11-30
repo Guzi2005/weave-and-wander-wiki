@@ -53,6 +53,23 @@
 .ich-photo-paging button:disabled{opacity:.4;cursor:default}
 @media(max-width:680px){.ich-photo-gallery.ap-detail-media.has-thumbnails{--gallery-height:clamp(15rem,64vw,22rem)}.ich-photo-gallery>.ap-caption{margin-inline-end:0}}
 
+.ich-craft-windows{
+  display:flex;flex-wrap:wrap;gap:1.5rem;
+}
+.ich-page .ich-craft-window{
+  display:grid;gap:.7rem;justify-items:center;width:min(100%,clamp(9rem,18vw,13rem));
+  color:var(--ink);font:500 1rem/1.5 var(--serif);text-align:center;text-decoration:none;
+}
+.ich-craft-aperture{
+  display:block;width:100%;aspect-ratio:1;overflow:hidden;border-radius:50%;
+}
+.ich-craft-aperture img{display:block;width:100%;height:100%;object-fit:cover}
+.ich-craft-window:is(:hover,:focus-visible){color:var(--sage)}
+.ich-craft-window:focus-visible{outline:2px solid var(--sage);outline-offset:4px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .ich-craft-aperture img{transition:transform .3s ease-out}
+  .ich-craft-window:hover img{transform:scale(1.04)}
+}
 .ich-directory-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:1rem; }
 .ich-page .ich-directory-card { display:block; padding:1rem 1.2rem; border:1px solid var(--line); color:var(--ink); text-decoration:none; }
 .ich-page .ich-directory-card h2 { margin:0 0 .65rem; }
