@@ -475,3 +475,23 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-contents-leader { flex: 1 0 1em; align-self: end; margin-bottom: .55em; border-bottom: 1px dotted var(--line-dark); }
 .ap-folio { flex: none; margin-left: auto; white-space: nowrap; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .ap-attribute-tag { display: inline-block; border: 1px solid var(--line); border-radius: 999px; background: var(--paper-deep); color: var(--ink-soft); padding: .08em .7em; font: 400 .75rem/1.65 var(--sans); }
+
+.rm-article-toc nav ol{list-style:none;margin:0;padding:0}
+.rm-article-toc nav ol ol{padding-inline-start:.7rem}
+.rm-article-toc nav button{gap:.4rem;padding:.22rem .4rem;line-height:1.35;overflow-wrap:anywhere}
+.rm-article-toc summary{padding-bottom:.35rem}
+.rm-article-toc .rm-toc-body{width:max-content;max-width:min(15rem,70vw)}
+.rm-article-toc .rm-toc-book{margin-top:.45rem;padding-top:.45rem;max-width:11rem}
+.rm-article-toc details::details-content{interpolate-size:allow-keywords;block-size:0;overflow:clip;transition:block-size .25s ease,content-visibility .25s allow-discrete}
+.rm-article-toc details[open]::details-content{block-size:auto}
+.rm-article-toc.is-floating details,.rm-article-toc.is-floating details[open]{display:flex;align-items:start;width:auto;padding:0;max-height:60dvh;overflow:hidden}
+.rm-article-toc.is-floating details summary{writing-mode:vertical-rl;padding:.55rem .35rem}
+.rm-article-toc.is-floating summary small{display:none}
+.rm-article-toc.is-floating details::details-content{block-size:auto;inline-size:0;transition-property:inline-size,content-visibility}
+.rm-article-toc.is-floating details[open]::details-content{inline-size:max-content}
+.rm-article-toc.is-floating .rm-toc-body{box-sizing:border-box;max-height:59dvh;overflow:auto;padding:.35rem}
+@media(orientation:landscape) and (min-width:721px){
+ #region-module>.rm-shell.has-article-toc{grid-template-columns:minmax(175px,23%) minmax(0,1fr) fit-content(15rem)}
+ #region-module>.rm-shell.is-pattern-page.has-article-toc,body .research-article-layout.has-article-toc{grid-template-columns:minmax(0,1fr) fit-content(15rem);column-gap:1rem}
+}
+@media(prefers-reduced-motion:reduce){.rm-article-toc details::details-content{transition:none}}
