@@ -7,11 +7,17 @@ function numberControl(label,key,value,min,max,step=1){
   const attributes=`min="${min}" max="${max}" step="${step}" value="${value}"`;
   return `<div class="xp-control-row"><span>${label}</span><div class="skirt-range"><input type="range" data-range="${key}" ${attributes} aria-label="${labelFor(key,label)}"><input type="number" data-param="${key}" ${attributes} aria-label="${label} 数值"></div></div>`;
 }
-function choice(label,key,options,value){
-  return `<label class="xp-choice">${label}<select data-skirt-option="${key}">${options.map(([v,text])=>`<option value="${v}" ${v===value?'selected':''}>${text}</option>`).join('')}</select></label>`;
+const optionIcons={relaxed:'Waves',a_line:'Triangle',bell:'Bell',trumpet:'Hourglass',legacy:'ScanLine',
+  circle:'Circle',ellipse:'Circle',cotton:'Flower2',linen:'Sprout',silk:'Wind',wool:'Cloud',
+  vertical:'Columns3',horizontal:'Rows3',both:'Grid2X2'};
+function choice(label,key,options,value,layer=null){
+  const field=layer===null?'data-skirt-option':'data-layer-field';
+  const name=`skirt-${key}-${layer??'design'}`;
+  return `<div class="xp-choice-grid" role="radiogroup" aria-label="${label}"><span>${label}</span><div>${options.map(([v,text])=>
+    `<label title="${text}"><input type="radio" name="${name}" ${field}="${key}" value="${v}" ${v===value?'checked':''}>${toolIcon(optionIcons[v])}<span>${text}</span></label>`).join('')}</div></div>`;
 }
 function stripeRows(palette,key){
-  return `<div class="xp-stripe-rows" data-stripes="${key}">${palette.stripes.map((row,i)=>`<div class="xp-stripe-row" data-stripe="${i}"><input type="color" data-stripe-field="color" aria-label="第 ${i+1} 条颜色" value="${row.color}"><label>占比权重<input type="number" data-stripe-field="weight" aria-label="第 ${i+1} 条占比权重" value="${row.weight}" min=".000001" max="10000" step="any"></label><button type="button" data-delete-stripe aria-label="删除第 ${i+1} 条"${palette.stripes.length===1?' disabled':''}>−</button></div>`).join('')}<button type="button" data-add-stripe${palette.stripes.length>=64?' disabled':''}>添加条带</button></div>`;
+  return `<div class="xp-stripe-rows" data-stripes="${key}"><div class="xp-stripe-heading" aria-hidden="true"><span>颜色</span><span>占比</span></div>${palette.stripes.map((row,i)=>`<div class="xp-stripe-row" data-stripe="${i}"><input type="color" data-stripe-field="color" aria-label="第 ${i+1} 条颜色" value="${row.color}"><input type="number" data-stripe-field="weight" aria-label="第 ${i+1} 条占比权重" value="${row.weight}" min=".000001" max="10000" step="any"><button type="button" data-delete-stripe aria-label="删除第 ${i+1} 条"${palette.stripes.length===1?' disabled':''}>−</button></div>`).join('')}<button type="button" data-add-stripe${palette.stripes.length>=64?' disabled':''}>添加条带</button></div>`;
 }
 // A front elevation in layer-weight coordinates; the seams share the same
 // normalized heights as the 3D mesh. The right-hand grips stay outside the cloth.
@@ -39,11 +45,11 @@ export function skirtDrawer({skirt,name,open,selected,paletteOptions,page='layer
     <section class="xp-control-group" data-drawer-page="layer" data-tone="pleat">
     ${numberControl('层高权重','height',l.height,1,100,.1)}${numberControl('褶数','pleats',l.pleats,0,160)}${numberControl('褶深 / cm','depth',l.depth,.2,4,.01)}</section>
     <section class="xp-control-group" data-drawer-page="pattern" data-tone="pattern">
-    <label>条带方向<select data-layer-field="direction">${[['vertical','竖向条带'],['horizontal','横向条带'],['both','竖向主体 + 横向饰边']].map(([v,label])=>`<option value="${v}" ${v===l.direction?'selected':''}>${label}</option>`).join('')}</select></label>
+    ${choice('条带方向','direction',[['vertical','竖向'],['horizontal','横向'],['both','混合']],l.direction,i)}
     ${numberControl('条带重复','repeat',l.repeat,1,32)}
-    <div class="xp-layer-color"><label>单色<input type="color" title="使用单色替换主体色卡" data-solid-color value="${l.palette.stripes[0].color}"></label><label>主体色卡<select data-layer-palette="palette">${paletteOptions()}</select></label></div>
+    <div class="xp-layer-color"><label>单色<input type="color" title="使用单色替换主体色卡" data-solid-color value="${l.palette.stripes[0].color}"></label>${paletteOptions('palette',i)}</div>
     ${stripeRows(l.palette,'palette')}
-    <div data-trim-controls${l.direction==='both'?'':' hidden'}><label>饰边色卡<select data-layer-palette="trim">${paletteOptions()}</select></label>${stripeRows(l.trim,'trim')}</div>
+    <div data-trim-controls${l.direction==='both'?'':' hidden'}><span>饰边</span>${paletteOptions('trim',i)}${stripeRows(l.trim,'trim')}</div>
     <canvas class="xp-layer-strip" data-strip="${i}" width="420" height="60" aria-label="第 ${i+1} 层条带预览"></canvas></section>
     <div class="xp-layer-actions" data-drawer-page="layer"><button data-move="${i}" data-delta="-1" ${i===0?'disabled':''} aria-label="上移" title="上移">${toolIcon('ArrowUp')}</button><button data-move="${i}" data-delta="1" ${i===skirt.layers.length-1?'disabled':''} aria-label="下移" title="下移">${toolIcon('ArrowDown')}</button><button data-remove-layer="${i}" ${skirt.layers.length===1?'disabled':''} aria-label="移除" title="移除">${toolIcon('Trash2')}</button></div></fieldset>`).join('');
   return `<nav class="xp-drawer-bookmarks" aria-label="裙装参数分组">${Object.entries(drawerPages).map(([key,label])=>`<button type="button" data-bookmark="${key}" aria-label="${label}" title="${label}" aria-controls="skirt-inspector" aria-expanded="${open&&page===key}">${toolIcon(bookmarkIcons[key])}</button>`).join('')}</nav>

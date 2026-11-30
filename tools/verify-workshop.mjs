@@ -24,8 +24,7 @@ try{
  await page.locator('[data-layer="1"] [data-param="pleats"]').fill('48');await page.locator('[data-layer="1"] [data-param="pleats"]').press('Tab');
  await expect(page.locator('.xp-model')).toHaveAttribute('data-pleats','0,48,120,120');
  await page.locator('[data-bookmark=pattern]').click();
- const palettes=await page.locator('[data-layer="1"] [data-layer-palette="palette"] option').allTextContents();if(!palettes.includes('验收色卡'))throw Error('Saved palette not available');
- await page.locator('[data-layer="1"] [data-layer-palette="palette"]').selectOption({label:'验收色卡'});
+ await page.locator('[data-layer="1"]').getByRole('radio',{name:'验收色卡'}).check();
  await page.getByRole('button',{name:'存入图纸柜',exact:true}).click();await expect(page.locator('.xp-status')).toContainText('已保存');
  await page.screenshot({path:output+'/workshop-skirt.png'});
  await page.goto(url('shelf'));await page.reload();await expect(page.locator('.xp-saved')).toHaveCount(2);

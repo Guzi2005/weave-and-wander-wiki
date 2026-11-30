@@ -44,7 +44,25 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
   }
   function shelfView(){const rows=entries();frame(`<div class="xp-toolbar"><label class="xp-file-button">导入图纸 / 色卡<input data-import type="file" accept=".json,.svg,.png,.jpg,.jpeg,.webp"></label><button data-action="backup">导出全部备份</button><span data-usage></span></div><p class="xp-note">缓存保存在当前浏览器。清理浏览器数据会移除缓存，重要作品请导出备份。支持剪贴原稿 .weave.json、分层裙图纸、SVG / 图片及 Irisloom 条带 JSON。</p><div class="xp-shelf-grid">${rows.length?rows.map(r=>`<article class="xp-saved"><span>${icon(r.kind==='palette'?'palette':'shelf')}</span><h2>${escape(r.name)}</h2><p>${r.kind==='palette'?'条带色卡':'图纸'} · ${new Date(r.updatedAt).toLocaleDateString('zh-CN')}</p><div>${r.payload?.schema==='ww-layered-skirt'||r.payload?.format==='weave-papercut'||r.kind==='palette'?`<button data-open="${escape(r.id)}">打开</button>`:''}<button data-export="${escape(r.id)}">导出</button><button data-delete="${escape(r.id)}">移除</button></div></article>`).join(''):'<p class="xp-empty">尚未保存图纸或色卡。</p>'}</div>`);try{const u=shelf.usage();root.querySelector('[data-usage]').textContent=`${u.count} / 40 份 · ${(u.bytes/1048576).toFixed(2)} / 4 MiB`;}catch(e){notice(e.message,true);}}
   function cut(){const url='/experience/papercut/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):'');frame(`<iframe class="xp-cut-frame" src="${escape(url)}" title="剪贴编辑器" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"></iframe>`);}
-  const paletteOptions=selected=>`<option value="">当前配色</option>${entries().filter(r=>r.kind==='palette').map(r=>`<option value="${escape(r.id)}"${r.id===selected?' selected':''}>${escape(r.name)}</option>`).join('')}`;
+  function paletteOptions(key,index){
+    const palettes=entries().filter(row=>row.kind==='palette');
+    if(!palettes.length)return '';
+    const caption=key==='trim'?'饰边色卡':'主体色卡';
+    const options=palettes.map(row=>{
+      const {stripes}=parsePalette(row.payload);
+      const total=stripes.reduce((sum,stripe)=>sum+stripe.weight,0);
+      let x=0;
+      const bars=stripes.map(({color,weight})=>{
+        const start=x;x+=100*weight/total;
+        return `<rect x="${start}" width="${x-start}" height="20" fill="${color}"/>`;
+      }).join('');
+      return `<label title="${escape(row.name)}"><input type="radio" name="palette-${key}-${index}" data-layer-palette="${key}" value="${escape(row.id)}" aria-label="${escape(row.name)}"><svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">${bars}</svg></label>`;
+    });
+    return `<div class="xp-palette-picks" role="radiogroup" aria-label="${caption}"><span>${caption}</span><div>${options.join('')}</div></div>`;
+  }
+  function clearPalettePick(layer,key){
+    for(const input of layer.querySelectorAll(`[data-layer-palette="${key}"]`))input.checked=false;
+  }
   function syncLayerDrawing(){
     const diagram=root.querySelector('.xp-layer-drawing');
     if(diagram)diagram.innerHTML=layerDrawing(skirt.layers,selectedLayer);
@@ -136,7 +154,8 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
     hemEditor=mountHemEditor(root.querySelector('[data-hem-editor]'),skirt,patch=>{
       Object.assign(skirt,patch);
       for(const [key,value] of Object.entries(patch)){
-        for(const input of root.querySelectorAll(`[data-range="${key}"],[data-param="${key}"],[data-skirt-option="${key}"]`))input.value=value;
+        for(const input of root.querySelectorAll(`[data-range="${key}"],[data-param="${key}"]`))input.value=value;
+        for(const input of root.querySelectorAll(`[data-skirt-option="${key}"]`))input.checked=input.value===value;
       }
       for(const row of root.querySelectorAll('[data-ellipse-only]'))row.hidden=skirt.hemShape!=='ellipse';
       syncDrape();paint();
@@ -214,11 +233,11 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
       const field=target.dataset.stripeField,key=target.closest('[data-stripes]').dataset.stripes,row=Number(target.closest('[data-stripe]').dataset.stripe);
       if(!target.checkValidity()||target.value===''){target.reportValidity();return;}
       skirt.layers[index][key].stripes[row][field]=field==='weight'?target.valueAsNumber:target.value;
-      layer.querySelector('[data-layer-palette="'+key+'"]').value='';
+      clearPalettePick(layer,key);
       if(key==='palette'){layer.querySelector('[data-solid-color]').value=skirt.layers[index].palette.stripes[0].color;root.querySelector('[data-select-layer="'+index+'"] rect').setAttribute('fill',skirt.layers[index].palette.stripes[0].color);}
       paint();
     }
-    if(target.hasAttribute('data-solid-color')){skirt.layers[index].palette=parsePalette([{color:target.value,weight:1}]);layer.querySelector('[data-layer-palette=palette]').value='';refreshStripes(layer,skirt.layers[index],'palette');paint();root.querySelector('[data-select-layer="'+index+'"] rect').setAttribute('fill',target.value);}if(target.dataset.layerField){skirt.layers[index].direction=target.value;layer.querySelector('[data-trim-controls]').hidden=target.value!=='both';paint();}if(target.dataset.layerPalette&&target.value){const row=entries().find(r=>r.id===target.value);if(row)skirt.layers[index][target.dataset.layerPalette]=parsePalette(row.payload);refreshStripes(layer,skirt.layers[index],target.dataset.layerPalette);paint();root.querySelector('[data-select-layer="'+index+'"] rect').setAttribute('fill',skirt.layers[index].palette.stripes[0].color);root.querySelector('[data-layer="'+index+'"] [data-solid-color]').value=skirt.layers[index].palette.stripes[0].color;}if(target.matches('[data-color],[data-weight]')){if(!target.checkValidity()){target.reportValidity();return;}const row=Number(target.closest('[data-color-row]').dataset.colorRow);palette.stripes[row][target.hasAttribute('data-color')?'color':'weight']=target.hasAttribute('data-color')?target.value:Number(target.value);paintPalette();}}catch(err){notice(err.message,true);}},{signal:abort.signal});
+    if(target.hasAttribute('data-solid-color')){skirt.layers[index].palette=parsePalette([{color:target.value,weight:1}]);clearPalettePick(layer,'palette');refreshStripes(layer,skirt.layers[index],'palette');paint();root.querySelector('[data-select-layer="'+index+'"] rect').setAttribute('fill',target.value);}if(target.dataset.layerField){skirt.layers[index].direction=target.value;layer.querySelector('[data-trim-controls]').hidden=target.value!=='both';paint();}if(target.dataset.layerPalette&&target.value){const row=entries().find(r=>r.id===target.value);if(row)skirt.layers[index][target.dataset.layerPalette]=parsePalette(row.payload);refreshStripes(layer,skirt.layers[index],target.dataset.layerPalette);paint();root.querySelector('[data-select-layer="'+index+'"] rect').setAttribute('fill',skirt.layers[index].palette.stripes[0].color);root.querySelector('[data-layer="'+index+'"] [data-solid-color]').value=skirt.layers[index].palette.stripes[0].color;}if(target.matches('[data-color],[data-weight]')){if(!target.checkValidity()){target.reportValidity();return;}const row=Number(target.closest('[data-color-row]').dataset.colorRow);palette.stripes[row][target.hasAttribute('data-color')?'color':'weight']=target.hasAttribute('data-color')?target.value:Number(target.value);paintPalette();}}catch(err){notice(err.message,true);}},{signal:abort.signal});
   root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;try{
     if(b.dataset.action==='fullscreen'){
       if(document.fullscreenElement){document.exitFullscreen?.().catch(()=>{});fullscreenOwned=false;}
@@ -236,7 +255,7 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
       if(b.hasAttribute('data-add-stripe')&&stripes.length<64)stripes.push({color:'#e6ddd5',weight:1});
       if(b.hasAttribute('data-delete-stripe')&&stripes.length>1)stripes.splice(Number(b.closest('[data-stripe]').dataset.stripe),1);
       refreshStripes(layer,skirt.layers[index],key);
-      layer.querySelector('[data-layer-palette="'+key+'"]').value='';
+      clearPalettePick(layer,key);
       layer.querySelector('[data-solid-color]').value=skirt.layers[index].palette.stripes[0].color;
       root.querySelector('[data-select-layer="'+index+'"] rect').setAttribute('fill',skirt.layers[index].palette.stripes[0].color);
       layer.querySelector('[data-stripes="'+key+'"] [data-add-stripe]').focus();paint();
