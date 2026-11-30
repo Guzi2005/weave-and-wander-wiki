@@ -47,3 +47,15 @@ npm run dev
 </details>
 
 [开发日志](DEVLOG.md) · [工坊说明](docs/workshop-experience.md)
+
+## 邮箱账号与管理员
+
+使用 Node.js 22.13 或更高版本运行 `npm start`。在首页选择「登录 / 注册」，用邮箱和密码注册读者账号。此版本将邮箱作为登录名，尚未接入邮件验证或找回密码服务。
+
+要建设资源，先登录自己的账号，在「我的账户」复制账户编号，然后在 Wiki 项目目录运行以下命令。请使用自己登录后看到的编号。
+
+```powershell
+node tools/grant-admin.mjs <账户编号>
+```
+
+刷新首页后即可使用管理员编辑入口。账号与会话保存在 `data/accounts.sqlite`。如要在线提供注册和编辑，请将 HTTPS 站点反向代理到本机 Node 服务，保留原始 Host，并将 `WIKI_ORIGIN` 设置为完整 HTTPS 站点来源后启动。静态导出仅提供浏览。

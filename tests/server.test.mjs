@@ -29,7 +29,7 @@ before(async () => {
   dir = mkdtempSync(path.join(tmpdir(), 'ww-wiki-srv-'));
   const store = createStore({ dataFile: path.join(dir, 'records.json'), seedFile: SEED_FILE });
   store.load();
-  server = buildServer(store, { mediaDir: path.join(dir, 'media') });
+  server = buildServer(store, { auth: { current: () => ({ role: 'admin' }) }, mediaDir: path.join(dir, 'media') });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
 });

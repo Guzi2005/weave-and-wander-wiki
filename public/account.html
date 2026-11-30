@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>账户 · W&amp;W Wiki</title>
+<link rel="stylesheet" href="/styles.css">
+<main class="wrap">
+<p><a href="/">返回 Wiki</a></p>
+<h1>Wiki 账户</h1>
+<form id="credentials" hidden>
+<p><label>邮箱 <input name="email" type="email" required maxlength="254" autocomplete="username"></label></p>
+<p><label>密码 <input name="password" type="password" required minlength="12" maxlength="256" autocomplete="current-password"></label></p>
+<p>密码至少 12 个字符。新账户拥有阅读权限。</p>
+<button value="login">登录</button> <button value="register">注册</button>
+</form>
+<section id="profile" hidden><p id="identity"></p><p>账户编号 <code id="identifier"></code></p>
+<button id="logout">退出登录</button></section>
+<p role="status" id="message"></p>
+</main><script type="module" src="/account.js"></script>
+</html>

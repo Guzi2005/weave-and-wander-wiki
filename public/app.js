@@ -31,7 +31,17 @@ function showEntryBanner() {
 
 showEntryBanner();
 
-const PUBLIC_SITE = document.querySelector('meta[name="ww-public"]')?.content === 'true';
+const staticExport = document.querySelector('meta[name="ww-public"]')?.content === 'true';
+let currentUser = null;
+if (!staticExport) {
+  currentUser = await fetch('/api/auth/session', {cache:'no-store'})
+    .then(response => response.json()).then(result => result.user).catch(() => null);
+  const account = document.createElement('a');
+  account.href = '/account.html';
+  account.textContent = currentUser ? '我的账户' : '登录 / 注册';
+  document.querySelector('.header-row').append(account);
+}
+const PUBLIC_SITE = staticExport || currentUser?.role !== 'admin';
 if (PUBLIC_SITE) document.documentElement.classList.add('public-site');
 const projectLibrary=createProjectLibrary(view,{readOnly:PUBLIC_SITE});
 mountPageHistory(view);

@@ -1,3 +1,4 @@
+import {accounts} from './lib/accounts.mjs';
 import {LibraryError} from './lib/library-schema.mjs';
 import {loadLibraryAssets} from './lib/library-assets.mjs';
 // W&W Wiki 本地服务器。仅监听 127.0.0.1:4318，Node 内置模块，无框架、无外部依赖。
@@ -70,7 +71,7 @@ function isLoopbackHost(host) {
 // 写操作防护：Host 必须是回环地址；带 Origin 的请求必须同源，阻断跨站表单/脚本提交。
 function guardLocalWrite(req, res) {
   const host = req.headers.host;
-  if (!isLoopbackHost(host)) {
+  if (!isLoopbackHost(host) && host !== configuredOrigin?.host) {
     sendError(res, 403, '写操作仅允许本机回环地址访问');
     return false;
   }
@@ -83,7 +84,7 @@ function guardLocalWrite(req, res) {
       sendError(res, 403, '无法解析的 Origin 头');
       return false;
     }
-    if (originUrl.host !== host || originUrl.protocol !== 'http:') {
+    if (originUrl.host !== host || originUrl.origin !== (host === configuredOrigin?.host ? configuredOrigin.origin : 'http://' + host)) {
       sendError(res, 403, 'Origin 与 Host 不一致，拒绝跨源写入');
       return false;
     }
@@ -323,18 +324,33 @@ async function handleApi(req, res, pathname, url, store, mediaDir) {
   sendError(res, 404, '未知的 API 路径');
 }
 
-export function buildServer(store, { mediaDir = MEDIA_DIR } = {}) {
-  return http.createServer(async (req, res) => {
+const configuredOrigin = process.env.WIKI_ORIGIN ? new URL(process.env.WIKI_ORIGIN) : null;
+if (configuredOrigin && configuredOrigin.protocol !== 'https:') throw new Error('WIKI_ORIGIN 需要 HTTPS');
+
+export function buildServer(store, { mediaDir = MEDIA_DIR, auth, accountFile = path.join(HERE,'data','accounts.sqlite') } = {}) {
+  let accountStore = auth;
+  const getAccounts = () => accountStore ??= accounts(accountFile);
+  const server = http.createServer(async (req, res) => {
     try {
       // Apply the loopback Host check to reads too, so DNS rebinding cannot read
       // the local archive under an attacker-controlled same-origin hostname.
-      if (!isLoopbackHost(req.headers.host)) {
+      if (!isLoopbackHost(req.headers.host) && req.headers.host !== configuredOrigin?.host) {
         sendError(res, 403, '仅允许本机回环地址访问');
         return;
       }
       const url = new URL(req.url, `http://${req.headers.host || '127.0.0.1'}`);
       const pathname = url.pathname;
       if (pathname.startsWith('/api/')) {
+        const writing = !['GET','HEAD'].includes(req.method);
+        if (writing && !guardLocalWrite(req,res)) return;
+        if (pathname === '/api/auth/session' && req.method === 'GET')
+          return sendJson(res,200,{user:getAccounts().current(req)});
+        if (pathname.startsWith('/api/auth/') && req.method === 'POST')
+          return await getAccounts().handle(pathname.slice(10),req,res,await readJson(req,4096),sendJson,req.headers.host === configuredOrigin?.host);
+        if (writing) {
+          const user = getAccounts().current(req);
+          if (user?.role !== 'admin') return sendError(res,user ? 403 : 401,'请使用管理员账号登录');
+        }
         await handleApi(req, res, pathname, url, store, mediaDir);
       } else if(pathname.startsWith('/media/')&&mediaDir!==MEDIA_DIR&&(req.method==='GET'||req.method==='HEAD')){
         if(!/^\/media\/[A-Za-z0-9._-]+$/.test(pathname)){sendError(res,403,'路径无效');return;}try{const bytes=await readFile(path.join(mediaDir,path.basename(pathname)));res.writeHead(200,{'Content-Type':CONTENT_TYPES[path.extname(pathname)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'"});res.end(req.method==='HEAD'?undefined:bytes);}catch{sendError(res,404,'文件不存在');}
@@ -354,6 +370,8 @@ export function buildServer(store, { mediaDir = MEDIA_DIR } = {}) {
       }
     }
   });
+  server.on('close', () => accountStore?.close?.());
+  return server;
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
