@@ -1,3 +1,4 @@
+import {researchEntryHref} from './research-routes.js';
 import {mountRelationEntry} from './relation-entry.js';
 import {topicRoute,routeTopic} from './library-store.js';
 import {createProjectPersistence} from './project-persistence.js';
@@ -74,7 +75,7 @@ async function mountEnsembleLinks(anchorNode,recordId,store,knowledge){
     if(response.ok){
       const {resources}=await response.json();
       for(const item of resources.filter(row=>row.ensembleIds.includes(recordId))){
-        links.push({href:'#/research/item/'+encodeURIComponent(item.id),label:item.title});
+        links.push({href:researchEntryHref(item),label:item.title});
       }
     }
   } catch { /* The atlas links are available even if research data is offline. */ }

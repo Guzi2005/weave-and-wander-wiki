@@ -1,3 +1,4 @@
+import {researchEntryHref} from './research-routes.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {chinaIchMuseum} from './research-presets.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -111,6 +112,6 @@ export function renderKnowledgeArticle(id,knowledge){
   const province=knowledge.provinceMap.get(id);if(!province)return null;
   const ethnics=regionEthnicities(knowledge,id);
   const notes=ethnics.map(row=>({label:row.name,text:row.distribution.find(edge=>edge.region===id).note}));
-  const museums=chinaIchMuseum.regionId===id?section('博物馆',`<p><a href="#/research/item/${chinaIchMuseum.id}">${escape(chinaIchMuseum.title)}</a></p>`):'';
+  const museums=chinaIchMuseum.regionId===id?section('博物馆',`<p><a href="${researchEntryHref(chinaIchMuseum)}">${escape(chinaIchMuseum.title)}</a></p>`):'';
   return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],province.name)}<div class="rm-eyebrow">Region entry</div><h1>${escape(province.name)}</h1><p class="rm-lead">${escape(province.geography)}</p>${section('地域与服饰',`<p>${escape(province.clothing)}</p>`)}${section('民族与文化',`<div class="rm-ethnic-chips">${ethnics.map(row=>link(row.id,row.name)).join('')}</div>`)}<div class="rm-actions">${link('china','中国地域索引')}${link('ethnic-index','民族索引')}</div>${museums}${references(province,ethnics,notes)}`;
 }

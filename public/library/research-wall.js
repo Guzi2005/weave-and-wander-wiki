@@ -1,3 +1,4 @@
+import {researchEntryHref} from './research-routes.js';
 import {researchSections} from './navigation-sections.js';
 import {yanchuan} from './ich/yanchuan.js';
 
@@ -11,7 +12,7 @@ function sample(rows,limit){
 }
 
 export function researchWall(el,{books,resources}){
-  const local=r=>({...r,href:'#/research/item/'+encodeURIComponent(r.id)});
+  const local=r=>({...r,href:researchEntryHref(r)});
   const groups={
     books:books.map(r=>({...r,href:'#/asset/'+encodeURIComponent(r.id)})),
     institutions:resources.filter(r=>r.kind==='institutions').map(local),

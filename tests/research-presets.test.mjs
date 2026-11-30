@@ -33,6 +33,6 @@ test('museum and Beijing are connected in both directions and the province artic
   assert.ok(museum.edges.some(e=>e.href===province.href));
   assert.ok(province.edges.some(e=>e.href===museum.href));
   assert.ok(province.edges.some(e=>e.href==='#/region/110000'));
-  assert.match(renderKnowledgeArticle('110000',knowledge), /href="#\/research\/item\/china-ich-museum"/);
+  assert.match(renderKnowledgeArticle('110000',knowledge), /href="#\/research\/institutions\/entries\/china-ich-museum"/);
   assert.equal(knowledge.provinceMap.get(chinaIchMuseum.regionId)?.name,'北京市');
 });

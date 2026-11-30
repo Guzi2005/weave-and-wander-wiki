@@ -186,6 +186,9 @@ body:has(.research-overview) .site-header{scroll-snap-align:start}
 .research-museum-hero{display:flex;align-items:center;gap:clamp(.8rem,2.5vw,2.5rem);max-width:52rem;margin:1.25rem 0 1rem;container-type:inline-size}
 .research-museum-hero h1{margin:0;text-wrap:balance}
 .research-museum-hero .research-detail-cover{height:calc(100cqi * 623 / 1831);width:auto;max-width:56%;max-height:none;object-fit:contain;object-position:left center}
+.research-museum-hero.is-compact{align-items:flex-end}
+.research-museum-hero.is-compact .research-detail-cover{height:calc(50cqi * 623 / 1831);max-width:28%}
+.research-museum-hero.is-compact h1{font-size:min(2rem,5.2cqi);line-height:1.15;white-space:nowrap}
 .research-museum-hero.is-panoramic{display:block}
 .research-museum-hero.is-panoramic .research-detail-cover{width:100%;max-width:none}
 .research-museum-hero.is-panoramic h1{margin-top:1rem}

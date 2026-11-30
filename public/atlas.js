@@ -1,3 +1,4 @@
+import {researchEntryHref} from './library/research-routes.js';
 import {breadcrumb} from './library/breadcrumb.js';
 import {mountRegionMap} from './library/region-map.js';
 import {mountRelationEntry} from './library/relation-entry.js';
@@ -127,7 +128,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
   page.append(matches.length?grid:el('p',{text:'目前没有符合条件的套装。'}));
   if(node) {
     const related=resources.filter(r=>r.nodeRefs?.includes(node.href));
-    if(related.length) page.append(el('h2',{text:'相关研究资料'}),el('ul',{},related.map(r=>el('li',{},[link(r.title,'#/research/item/'+encodeURIComponent(r.id))]))));
+    if(related.length) page.append(el('h2',{text:'相关研究资料'}),el('ul',{},related.map(r=>el('li',{},[link(r.title,researchEntryHref(r))]))));
   }
   const host=el('div',{id:'region-module',class:'wa-map-layout'});
   view.replaceChildren(host);
