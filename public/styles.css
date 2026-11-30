@@ -2274,3 +2274,9 @@ body {
 @supports not selector(::-webkit-scrollbar) {
   :where(*) {scrollbar-width:thin;scrollbar-color:var(--line-dark,#87958e) transparent}
 }
+
+#view{transition:opacity .15s ease}
+#view[aria-busy=true]{opacity:0}
+.route-loading{position:fixed;z-index:50;inset:49% auto auto 50%;width:1.4rem;height:1.4rem;margin-left:-.7rem;border:2px solid var(--line);border-top-color:var(--sage);border-radius:50%;pointer-events:none;animation:route-spin .8s linear infinite}
+@keyframes route-spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){#view{transition:none}.route-loading{animation:none}}

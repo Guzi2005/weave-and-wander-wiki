@@ -293,3 +293,24 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 .xp-studio [data-layer-scope]>.xp-section-heading h2 {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .xp-studio [data-layer-scope]>.xp-layer-tabs {grid-row:1;grid-column:1;min-width:0}
 .xp-studio .xp-layer-tabs button[aria-pressed=true] {box-shadow:none}
+.xp-tool-icon{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.xp-studio .xp-drawer-bookmarks{width:36px}
+.xp-studio .xp-drawer-bookmarks button{height:38px;writing-mode:horizontal-tb;padding:0}
+.xp-studio .xp-layer-plan{grid-column:1/-1}
+.xp-studio .xp-layer-drawing{display:block;width:100%;height:clamp(104px,19vh,162px);touch-action:none;user-select:none;background:var(--paper-deep);border-radius:3px}
+.xp-layer-drawing [data-piece]{cursor:pointer}
+.xp-layer-drawing [data-seam]{cursor:ns-resize;stroke:var(--sage);fill:var(--paper);stroke-width:1.4}
+.xp-layer-drawing [data-seam]:hover circle{fill:var(--sage)}
+.xp-studio [data-layer-scope]>.xp-layer-tabs{margin:0}
+.xp-studio [data-layer-scope]{row-gap:8px}
+.xp-studio :is(.xp-layer-tabs,.xp-section-heading,.xp-layer-actions,.xp-save-tools,.xp-stage-tools){align-items:center}
+.xp-studio .xp-layer-tabs button,.xp-studio .xp-section-heading button,.xp-studio .xp-layer-actions button,.xp-studio .xp-stage-tools button,.xp-studio .xp-inspector-head button,.xp-studio .xp-save-tools :is(.xp-primary,summary){
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;min-height:32px;margin:0;padding-block:0;line-height:1
+}
+.xp-studio .xp-section-heading button,.xp-studio .xp-layer-actions button,.xp-studio .xp-save-tools summary{width:32px;padding:0}
+.xp-studio .xp-layer-actions{justify-content:flex-start}
+.xp-studio .xp-layer-actions [data-remove-layer]{margin-inline-start:auto}
+.xp-studio .xp-save-tools{display:grid;grid-template-columns:1fr 32px;gap:6px}
+.xp-studio .xp-save-tools summary{border:1px solid var(--studio-line);border-radius:3px}
+.xp-studio .xp-control-group{border:0;padding-block:4px}
+.xp-studio .xp-stage-tools [data-3d-control]{min-width:32px;width:32px;padding:0}

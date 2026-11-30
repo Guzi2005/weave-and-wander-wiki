@@ -1,5 +1,5 @@
 import {mountHemEditor} from './skirt-hem-editor.js';
-import {skirtDrawer,refreshStripes,drawerPages} from './skirt-controls.js';
+import {skirtDrawer,refreshStripes,drawerPages,toolIcon,layerDrawing} from './skirt-controls.js';
 import {yanchuan} from '../library/ich/yanchuan.js';
 import {createShelf} from './shelf-store.js';
 import {effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,parsePalette,paintLayer,paintStripes,layerRanges,exportSkirtSvg,referenceSkirt} from './skirt-model.js';
@@ -45,8 +45,58 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
   function shelfView(){const rows=entries();frame(`<div class="xp-toolbar"><label class="xp-file-button">导入图纸 / 色卡<input data-import type="file" accept=".json,.svg,.png,.jpg,.jpeg,.webp"></label><button data-action="backup">导出全部备份</button><span data-usage></span></div><p class="xp-note">缓存保存在当前浏览器。清理浏览器数据会移除缓存，重要作品请导出备份。支持剪贴原稿 .weave.json、分层裙图纸、SVG / 图片及 Irisloom 条带 JSON。</p><div class="xp-shelf-grid">${rows.length?rows.map(r=>`<article class="xp-saved"><span>${icon(r.kind==='palette'?'palette':'shelf')}</span><h2>${escape(r.name)}</h2><p>${r.kind==='palette'?'条带色卡':'图纸'} · ${new Date(r.updatedAt).toLocaleDateString('zh-CN')}</p><div>${r.payload?.schema==='ww-layered-skirt'||r.payload?.format==='weave-papercut'||r.kind==='palette'?`<button data-open="${escape(r.id)}">打开</button>`:''}<button data-export="${escape(r.id)}">导出</button><button data-delete="${escape(r.id)}">移除</button></div></article>`).join(''):'<p class="xp-empty">尚未保存图纸或色卡。</p>'}</div>`);try{const u=shelf.usage();root.querySelector('[data-usage]').textContent=`${u.count} / 40 份 · ${(u.bytes/1048576).toFixed(2)} / 4 MiB`;}catch(e){notice(e.message,true);}}
   function cut(){const url='/experience/papercut/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):'');frame(`<iframe class="xp-cut-frame" src="${escape(url)}" title="剪贴编辑器" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"></iframe>`);}
   const paletteOptions=selected=>`<option value="">当前配色</option>${entries().filter(r=>r.kind==='palette').map(r=>`<option value="${escape(r.id)}"${r.id===selected?' selected':''}>${escape(r.name)}</option>`).join('')}`;
+  function syncLayerDrawing(){
+    const diagram=root.querySelector('.xp-layer-drawing');
+    if(diagram)diagram.innerHTML=layerDrawing(skirt.layers,selectedLayer);
+  }
+  let diagramDrag=null;
+  root.addEventListener('pointerdown',event=>{
+    const svg=event.target.closest('.xp-layer-drawing');
+    if(!svg||event.button!==0||diagramDrag)return;
+    const seam=event.target.closest('[data-seam]');
+    if(!seam){
+      const piece=event.target.closest('[data-piece]');
+      if(piece){
+        const i=Number(piece.dataset.piece);
+        selectLayer(i);
+        diagramDrag={id:event.pointerId,svg,i,startX:event.clientX,pleats:skirt.layers[i].pleats};
+        svg.setPointerCapture(event.pointerId);
+      }
+      return;
+    }
+    const i=Number(seam.dataset.seam);
+    const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    diagramDrag={id:event.pointerId,svg,i,y:point.y,upper:skirt.layers[i].height,lower:skirt.layers[i+1].height,
+      total:skirt.layers.reduce((sum,l)=>sum+l.height,0)};
+    svg.setPointerCapture(event.pointerId);
+  },{signal:abort.signal});
+  root.addEventListener('pointermove',event=>{
+    if(diagramDrag?.id!==event.pointerId)return;
+    const {svg,i,y,upper,lower,total}=diagramDrag;
+    if(diagramDrag.startX!==undefined){
+      const steps=Math.trunc((event.clientX-diagramDrag.startX)/3);
+      const start=diagramDrag.pleats===0?0:diagramDrag.pleats-7;
+      const index=Math.max(0,Math.min(153,start+steps));
+      const count=index?index+7:0;
+      if(skirt.layers[i].pleats===count)return;
+      skirt.layers[i].pleats=count;
+      root.querySelectorAll(`[data-layer="${i}"] :is([data-param=pleats],[data-range=pleats])`).forEach(input=>input.value=count);
+      paint();return;
+    }
+    const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    const delta=Math.max(1-upper,lower-100,Math.min(100-upper,lower-1,Math.round((point.y-y)*total/12)/10));
+    for(const [index,height] of [[i,upper+delta],[i+1,lower-delta]]){
+      skirt.layers[index].height=Number(height.toFixed(4));
+      root.querySelectorAll(`[data-layer="${index}"] :is([data-param=height],[data-range=height])`).forEach(input=>input.value=skirt.layers[index].height);
+    }
+    paint();
+  },{signal:abort.signal});
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(type,event=>{
+    if(diagramDrag?.id===event.pointerId)diagramDrag=null;
+  },{signal:abort.signal});
   function selectLayer(index){
     selectedLayer=Math.max(0,Math.min(index,skirt.layers.length-1));
+    syncLayerDrawing();
     root.querySelectorAll('[data-layer]').forEach(node=>{node.hidden=Number(node.dataset.layer)!==selectedLayer;});
     root.querySelectorAll('[data-select-layer]').forEach(node=>node.setAttribute('aria-pressed',String(Number(node.dataset.selectLayer)===selectedLayer)));
   }
@@ -66,15 +116,8 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
   }
   function skirtView(){
     const currentGeneration=generation;selectedLayer=Math.min(selectedLayer,skirt.layers.length-1);
-    frame(`<div class="xp-studio${toolsOpen?' tools-open':''}"><div class="xp-model" aria-label="分层百褶裙预览"></div><div class="xp-plan-stage" hidden><canvas class="xp-plan" width="1000" height="720" aria-label="百褶裙分层展开图"></canvas><p>配色展开 · 不含褶内布量与缝份</p></div><div class="xp-stage-tools" aria-label="预览控制"><button data-view-mode="skirt" aria-pressed="true">立体</button><button data-view-mode="flat" aria-pressed="false">平面</button><button data-view-mode="fan" aria-pressed="false">扇形</button><span></span><button data-action="turntable" data-3d-control aria-pressed="${turntable}">环视</button><button data-action="reset-view" data-3d-control>复位</button></div>${skirtDrawer({skirt,name:escape(skirtName),open:toolsOpen,page:drawerPage,selected:selectedLayer,paletteOptions})}</div>`);
-    hemEditor=mountHemEditor(root.querySelector('[data-hem-editor]'),skirt,patch=>{
-      Object.assign(skirt,patch);
-      for(const [key,value] of Object.entries(patch)){
-        for(const input of root.querySelectorAll(`[data-range="${key}"],[data-param="${key}"],[data-skirt-option="${key}"]`))input.value=value;
-      }
-      for(const row of root.querySelectorAll('[data-ellipse-only]'))row.hidden=skirt.hemShape!=='ellipse';
-      syncDrape();paint();
-    });
+    frame(`<div class="xp-studio${toolsOpen?' tools-open':''}"><div class="xp-model" aria-label="分层百褶裙预览"></div><div class="xp-plan-stage" hidden><canvas class="xp-plan" width="1000" height="720" aria-label="百褶裙分层展开图"></canvas><p>配色展开 · 不含褶内布量与缝份</p></div><div class="xp-stage-tools" aria-label="预览控制"><button data-view-mode="skirt" aria-pressed="true">立体</button><button data-view-mode="flat" aria-pressed="false">平面</button><button data-view-mode="fan" aria-pressed="false">扇形</button><span></span><button data-action="turntable" data-3d-control aria-pressed="${turntable}" aria-label="环视" title="环视">${toolIcon('Orbit')}</button><button data-action="reset-view" data-3d-control aria-label="复位" title="复位">${toolIcon('RotateCcw')}</button></div>${skirtDrawer({skirt,name:escape(skirtName),open:toolsOpen,page:drawerPage,selected:selectedLayer,paletteOptions})}</div>`);
+    mountHem();
     syncDrawer();paint();setView(viewMode);
     import('./skirt-preview.js').then(({mountSkirtPreview})=>{
       if(disposed||app!=='skirt'||currentGeneration!==generation)return;
@@ -89,7 +132,27 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
       notice('三维预览暂不可用，仍可编辑和保存展开图。',true);
     });
   }
-  function paint(){hemEditor?.update(skirt);root.querySelectorAll('[data-strip]').forEach(c=>paintLayer(c.getContext('2d'),skirt.layers[Number(c.dataset.strip)],c.width,c.height));preview?.update(skirt);const canvas=root.querySelector('.xp-plan');if(!canvas||canvas.parentElement.hidden)return;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,1000,720);const ranges=layerRanges(skirt);skirt.layers.forEach((l,i)=>{const [a,b]=ranges[i],y=24+a*672,h=(b-a)*672;const temp=document.createElement('canvas');temp.width=940;temp.height=Math.ceil(h);paintLayer(temp.getContext('2d'),l,temp.width,temp.height);ctx.drawImage(temp,30,y,940,h);ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=1;for(let p=1;p<l.pleats;p++){const x=30+940*p/l.pleats;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+h);ctx.stroke();}ctx.strokeStyle='#243e38';ctx.strokeRect(30,y,940,h);});}
+  function mountHem(){
+    hemEditor=mountHemEditor(root.querySelector('[data-hem-editor]'),skirt,patch=>{
+      Object.assign(skirt,patch);
+      for(const [key,value] of Object.entries(patch)){
+        for(const input of root.querySelectorAll(`[data-range="${key}"],[data-param="${key}"],[data-skirt-option="${key}"]`))input.value=value;
+      }
+      for(const row of root.querySelectorAll('[data-ellipse-only]'))row.hidden=skirt.hemShape!=='ellipse';
+      syncDrape();paint();
+    });
+  }
+  function refreshSkirtDrawer(){
+    const scroll=root.querySelector('.xp-inspector-scroll'),top=scroll.scrollTop;
+    selectedLayer=Math.min(selectedLayer,skirt.layers.length-1);
+    const template=document.createElement('template');
+    template.innerHTML=skirtDrawer({skirt,name:escape(skirtName),open:toolsOpen,page:drawerPage,selected:selectedLayer,paletteOptions});
+    hemEditor?.dispose();
+    scroll.replaceChildren(...template.content.querySelector('.xp-inspector-scroll').childNodes);
+    mountHem();syncDrawer();paint();scroll.scrollTop=top;
+    if(drawerPage==='layer')root.querySelector(`[data-select-layer="${selectedLayer}"]`).focus({preventScroll:true});
+  }
+  function paint(){syncLayerDrawing();hemEditor?.update(skirt);root.querySelectorAll('[data-strip]').forEach(c=>paintLayer(c.getContext('2d'),skirt.layers[Number(c.dataset.strip)],c.width,c.height));preview?.update(skirt);const canvas=root.querySelector('.xp-plan');if(!canvas||canvas.parentElement.hidden)return;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,1000,720);const ranges=layerRanges(skirt);skirt.layers.forEach((l,i)=>{const [a,b]=ranges[i],y=24+a*672,h=(b-a)*672;const temp=document.createElement('canvas');temp.width=940;temp.height=Math.ceil(h);paintLayer(temp.getContext('2d'),l,temp.width,temp.height);ctx.drawImage(temp,30,y,940,h);ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=1;for(let p=1;p<l.pleats;p++){const x=30+940*p/l.pleats;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+h);ctx.stroke();}ctx.strokeStyle='#243e38';ctx.strokeRect(30,y,940,h);});}
   function paletteView(){frame(`<div class="xp-toolbar"><label>色卡名称<input data-name="palette" value="${escape(paletteName)}" maxlength="100"></label><button data-action="save-palette">存入色卡柜</button><button data-action="export-palette">导出色卡</button><label class="xp-file-button">导入 Irisloom / 色卡 JSON<input data-palette-import type="file" accept=".json"></label></div><div class="xp-palette-layout"><div><h2>颜色与条带比例</h2><p class="xp-note">从左到右、从上到下是同一组顺序。宽度按权重计算，带入裙子后可选择方向。</p><div class="xp-colors">${palette.stripes.map((s,i)=>`<div data-color-row="${i}"><label>颜色 ${i+1}<input type="color" data-color value="${s.color}"></label><label>宽度权重<input type="number" data-weight min="0.000001" step="any" max="10000" value="${s.weight}"></label><button data-color-move="${i}"${i===0?' disabled':''}>↑</button><button data-color-remove="${i}"${palette.stripes.length===1?' disabled':''}>移除</button></div>`).join('')}</div><button data-action="add-color"${palette.stripes.length>=64?' disabled':''}>＋ 添加条带</button></div><div class="xp-palette-previews"><h2>竖向条带</h2><canvas data-palette-preview="vertical" width="720" height="240"></canvas><h2>横向条带</h2><canvas data-palette-preview="horizontal" width="720" height="420"></canvas></div></div>`);paintPalette();}
   function paintPalette(){root.querySelectorAll('[data-palette-preview]').forEach(c=>paintStripes(c.getContext('2d'),palette,0,0,c.width,c.height,c.dataset.palettePreview==='vertical'));}
   function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='cut')cut();else if(app==='skirt')skirtView();else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
@@ -180,7 +243,7 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
     }
     if(b.dataset.action==='turntable'){turntable=!turntable;preview?.setTurntable(turntable);b.setAttribute('aria-pressed',String(turntable));}
     if(b.dataset.action==='reset-view')preview?.resetView();
-    if(b.dataset.preset){skirt=referenceSkirt(b.dataset.preset);skirtId=null;skirtName='彝族百褶裙 · '+({blue:'黑蓝',plum:'绛紫',green:'青绿'}[b.dataset.preset]);selectedLayer=1;redraw();}
-    if(b.dataset.action==='save-skirt'){const row=shelf.put({id:skirtId||undefined,kind:'drawing',name:skirtName,payload:parseSkirt(skirt)});skirtId=row.id;notice('图纸已保存到本机素材柜。');}if(b.dataset.action==='save-palette'){const row=shelf.put({id:paletteId||undefined,kind:'palette',name:paletteName,payload:parsePalette(palette)});paletteId=row.id;notice('色卡已保存，可在百褶裙的每一层选择。');}if(b.dataset.action==='export-skirt')download(skirtName+'.json',skirt);if(b.dataset.action==='export-palette')download(paletteName+'.json',palette);if(b.dataset.action==='backup')download('工坊素材备份.json',{schema:'ww-workshop-backup',entries:shelf.list()});if(b.dataset.action==='export-svg')download(skirtName+'.svg',exportSkirtSvg(skirt),'image/svg+xml');if(b.dataset.action==='add-layer'&&skirt.layers.length<8){skirt.layers.push(structuredClone(skirt.layers.at(-1)));selectedLayer=skirt.layers.length-1;redraw();}if(b.dataset.removeLayer!==undefined&&skirt.layers.length>1){skirt.layers.splice(Number(b.dataset.removeLayer),1);redraw();}if(b.dataset.move!==undefined){const i=Number(b.dataset.move),j=i+Number(b.dataset.delta);[skirt.layers[i],skirt.layers[j]]=[skirt.layers[j],skirt.layers[i]];selectedLayer=j;redraw();}if(b.dataset.action==='add-color'&&palette.stripes.length<64){palette.stripes.push({color:'#e6ddd5',weight:10});redraw();}if(b.dataset.colorRemove!==undefined&&palette.stripes.length>1){palette.stripes.splice(Number(b.dataset.colorRemove),1);redraw();}if(b.dataset.colorMove!==undefined){const i=Number(b.dataset.colorMove);[palette.stripes[i-1],palette.stripes[i]]=[palette.stripes[i],palette.stripes[i-1]];redraw();}if(b.dataset.delete){shelf.remove(b.dataset.delete);shelfView();notice('已从本机素材柜移除。');}if(b.dataset.export){const row=entries().find(r=>r.id===b.dataset.export);if(row?.payload.schema==='ww-drawing-file'){const a=document.createElement('a');a.href=row.payload.data;a.download=row.payload.name;a.click();}else if(row)download(row.name+'.json',row.payload);}if(b.dataset.open){const row=entries().find(r=>r.id===b.dataset.open);if(row.kind==='palette'){palette=parsePalette(row.payload);paletteId=row.id;paletteName=row.name;onNavigate('palette');}else if(row.payload?.format==='weave-papercut'){onNavigate('cut?drawing='+encodeURIComponent(row.id));}else{skirt=parseSkirt(row.payload);skirtId=row.id;skirtName=row.name;onNavigate('skirt');}}}catch(err){notice(err.message,true);}},{signal:abort.signal});
+    if(b.dataset.preset){skirt=referenceSkirt(b.dataset.preset);skirtId=null;skirtName='彝族百褶裙 · '+({blue:'黑蓝',plum:'绛紫',green:'青绿'}[b.dataset.preset]);selectedLayer=1;refreshSkirtDrawer();}
+    if(b.dataset.action==='save-skirt'){const row=shelf.put({id:skirtId||undefined,kind:'drawing',name:skirtName,payload:parseSkirt(skirt)});skirtId=row.id;notice('图纸已保存到本机素材柜。');}if(b.dataset.action==='save-palette'){const row=shelf.put({id:paletteId||undefined,kind:'palette',name:paletteName,payload:parsePalette(palette)});paletteId=row.id;notice('色卡已保存，可在百褶裙的每一层选择。');}if(b.dataset.action==='export-skirt')download(skirtName+'.json',skirt);if(b.dataset.action==='export-palette')download(paletteName+'.json',palette);if(b.dataset.action==='backup')download('工坊素材备份.json',{schema:'ww-workshop-backup',entries:shelf.list()});if(b.dataset.action==='export-svg')download(skirtName+'.svg',exportSkirtSvg(skirt),'image/svg+xml');if(b.dataset.action==='add-layer'&&skirt.layers.length<8){skirt.layers.push(structuredClone(skirt.layers.at(-1)));selectedLayer=skirt.layers.length-1;refreshSkirtDrawer();}if(b.dataset.removeLayer!==undefined&&skirt.layers.length>1){skirt.layers.splice(Number(b.dataset.removeLayer),1);refreshSkirtDrawer();}if(b.dataset.move!==undefined){const i=Number(b.dataset.move),j=i+Number(b.dataset.delta);[skirt.layers[i],skirt.layers[j]]=[skirt.layers[j],skirt.layers[i]];selectedLayer=j;refreshSkirtDrawer();}if(b.dataset.action==='add-color'&&palette.stripes.length<64){palette.stripes.push({color:'#e6ddd5',weight:10});redraw();}if(b.dataset.colorRemove!==undefined&&palette.stripes.length>1){palette.stripes.splice(Number(b.dataset.colorRemove),1);redraw();}if(b.dataset.colorMove!==undefined){const i=Number(b.dataset.colorMove);[palette.stripes[i-1],palette.stripes[i]]=[palette.stripes[i],palette.stripes[i-1]];redraw();}if(b.dataset.delete){shelf.remove(b.dataset.delete);shelfView();notice('已从本机素材柜移除。');}if(b.dataset.export){const row=entries().find(r=>r.id===b.dataset.export);if(row?.payload.schema==='ww-drawing-file'){const a=document.createElement('a');a.href=row.payload.data;a.download=row.payload.name;a.click();}else if(row)download(row.name+'.json',row.payload);}if(b.dataset.open){const row=entries().find(r=>r.id===b.dataset.open);if(row.kind==='palette'){palette=parsePalette(row.payload);paletteId=row.id;paletteName=row.name;onNavigate('palette');}else if(row.payload?.format==='weave-papercut'){onNavigate('cut?drawing='+encodeURIComponent(row.id));}else{skirt=parseSkirt(row.payload);skirtId=row.id;skirtName=row.name;onNavigate('skirt');}}}catch(err){notice(err.message,true);}},{signal:abort.signal});
   redraw();return {cleanup(){disposed=true;abort.abort();hemEditor?.dispose();preview?.cleanup();document.body.classList.remove('workshop-app');if(fullscreenOwned&&document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});}};
 }
