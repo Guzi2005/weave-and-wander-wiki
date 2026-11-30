@@ -39,9 +39,12 @@ function revealShelfCovers(page){
   for(const img of page.querySelectorAll('.ap-book-cover img')){
     const link=img.closest('.ap-book');
     link.dataset.binding='closed';
-    link.style.setProperty('--spine-title',JSON.stringify(img.alt));
+    link.style.setProperty('--spine-cover','url('+JSON.stringify(img.src)+')');
     const show=async()=>{
       try{await img.decode();}catch{if(!img.naturalWidth)return;}
+      const cover=img.parentElement;
+      const crop=parseFloat(getComputedStyle(cover).getPropertyValue('--crop-ratio'));
+      link.style.setProperty('--face-ratio',crop||img.naturalWidth/img.naturalHeight);
       requestAnimationFrame(()=>requestAnimationFrame(()=>{link.dataset.binding='open';}));
     };
     if(img.complete)show();else img.addEventListener('load',show,{once:true});

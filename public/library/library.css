@@ -502,18 +502,11 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .rm-article-toc nav button>span{font-size:.8rem;line-height:1.45;overflow-wrap:break-word}
 .rm-article-toc nav button>small{white-space:nowrap}
 
-.ap-book[data-binding]{position:relative;perspective:55rem;min-width:calc(var(--shelf-height)*.12)}
-.ap-book[data-binding]::before{
- content:var(--spine-title);position:absolute;left:0;bottom:0;box-sizing:border-box;
- width:calc(var(--shelf-height)*.12);height:var(--shelf-height);overflow:hidden;
- padding:.6em .12em;writing-mode:vertical-rl;text-align:center;white-space:nowrap;
- background:linear-gradient(90deg,#4b382e,#816547 45%,#49362a);color:#f6e7c5;
- font:600 clamp(.65rem,1.2vw,.95rem)/1.25 var(--serif);
- transform-origin:left center;transition:transform .65s ease,opacity .55s ease
-}
-.ap-book[data-binding] .ap-book-cover{transform-origin:left center;backface-visibility:hidden;transition:transform .72s cubic-bezier(.22,.66,.22,1)}
+.ap-book[data-binding]{position:relative;perspective:55rem;--spine-width:calc(var(--shelf-height)*.1);width:var(--spine-width);height:var(--shelf-height);transition:width .78s cubic-bezier(.2,.65,.25,1)}
+.ap-book[data-binding=open]{width:calc(var(--shelf-height)*var(--face-ratio))}
+.ap-book[data-binding]::before{content:'';position:absolute;inset:0 auto 0 0;width:var(--spine-width);background:#695344 var(--spine-cover) left center / 3500% 100% no-repeat;box-shadow:inset 1px 0 2px #fff6,inset -2px 0 3px #24190d70;transform-origin:left;transition:transform .78s ease}
+.ap-book[data-binding] .ap-book-cover{position:absolute;bottom:0;left:0;width:calc(var(--shelf-height)*var(--face-ratio,.7));transform-origin:left;backface-visibility:hidden;transition:transform .78s cubic-bezier(.2,.65,.25,1)}
 .ap-book[data-binding=closed] .ap-book-cover{transform:rotateY(-90deg)}
-.ap-book[data-binding=open]::before{transform:rotateY(88deg);opacity:0}
-@media(prefers-reduced-motion:reduce){
- .ap-book[data-binding] .ap-book-cover,.ap-book[data-binding]::before{transition:none}
-}
+.ap-book[data-binding=open]::before{transform:rotateY(90deg)}
+@media(prefers-reduced-motion:reduce){.ap-book[data-binding],.ap-book[data-binding] .ap-book-cover,.ap-book[data-binding]::before{transition:none}}
+
