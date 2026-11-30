@@ -347,9 +347,25 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, accountFile = p
           return sendJson(res,200,{user:getAccounts().current(req)});
         if (pathname.startsWith('/api/auth/') && req.method === 'POST')
           return await getAccounts().handle(pathname.slice(10),req,res,await readJson(req,4096),sendJson,req.headers.host === configuredOrigin?.host);
-        if (writing) {
+        if (writing || pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
           const user = getAccounts().current(req);
           if (user?.role !== 'admin') return sendError(res,user ? 403 : 401,'请使用管理员账号登录');
+          if (pathname === '/api/admin' && req.method === 'GET')
+            return sendJson(res,200,getAccounts().overview(user.id));
+          if (pathname.startsWith('/api/admin/') && req.method === 'POST') {
+            const input = await readJson(req,4096);
+            const actor = getAccounts().current(req);
+            if (actor?.role !== 'admin') return sendError(res,403,'需要管理员权限');
+            if (pathname === '/api/admin/invites') return sendJson(res,201,getAccounts().issueInvite());
+            if (typeof input?.id !== 'string') return sendError(res,422,'缺少编号');
+            if (pathname === '/api/admin/revoke' && getAccounts().revoke(input.id)) return sendJson(res,200,{ok:true});
+            if (pathname === '/api/admin/role') {
+              if (actor.id === input.id || !['admin','reader'].includes(input.role))
+                return sendError(res,422,'请选择其他用户和有效角色');
+              if (getAccounts().changeRole(input.id,input.role)) return sendJson(res,200,{ok:true});
+            }
+            return sendError(res,409,'操作未生效，请刷新列表');
+          }
         }
         await handleApi(req, res, pathname, url, store, mediaDir);
       } else if(pathname.startsWith('/media/')&&mediaDir!==MEDIA_DIR&&(req.method==='GET'||req.method==='HEAD')){

@@ -10,6 +10,7 @@ async function request(action, body) {
 function display(user) {
   form.hidden = Boolean(user);
   document.querySelector('#profile').hidden = !user;
+  document.querySelector('#admin-link').hidden = user?.role !== 'admin';
   if (user) {
     document.querySelector('#identity').textContent = user.email+' · '+(user.role === 'admin' ? '管理员' : '读者');
     document.querySelector('#identifier').textContent = user.id;
