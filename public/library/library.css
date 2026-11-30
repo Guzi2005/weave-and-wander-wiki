@@ -122,15 +122,16 @@
  object-fit:contain;object-position:left bottom
 }
 .ap-book:hover .ap-book-cover,.ap-book:focus-visible .ap-book-cover{transform:translateY(-3px)}
-.ap-decorative-spines{position:relative;flex:0 0 calc(var(--shelf-height)*.19);height:var(--shelf-height);pointer-events:none}
-.ap-decorative-spines>span{position:absolute;bottom:0;left:0;width:44%;height:98%;background:color-mix(in srgb,var(--spine-ink) 25%,var(--paper));transform-origin:center bottom}
+.ap-decorative-spines{display:flex;align-items:flex-end;gap:calc(var(--shelf-height)*.022);flex:none;height:var(--shelf-height);pointer-events:none}
+.ap-decorative-spines>span{flex:none;width:calc(var(--shelf-height)*.08);height:98%;background:color-mix(in srgb,var(--spine-ink) 25%,var(--paper))}
 .ap-decorative-spines [data-tone=indigo]{--spine-ink:var(--indigo)}
 .ap-decorative-spines [data-tone=indigo-deep]{--spine-ink:var(--indigo-deep)}
 .ap-decorative-spines [data-tone=rust]{--spine-ink:var(--rust)}
 .ap-decorative-spines [data-tone=sage]{--spine-ink:var(--sage)}
-.ap-decorative-spines>span:nth-child(2){left:56%;width:40%;height:100%;transform:rotate(-3deg)}
-.ap-spines-1>span:nth-child(2){height:89%;transform:none}
-.ap-spines-2>span{left:5%;width:48%;transform:rotate(8deg)}
+/* Reserve the horizontal sweep of each tilted spine and rest its lowest corner on the shelf. */
+.ap-spines-0>span:nth-child(2){--lean:3deg;height:100%;margin-left:calc(var(--shelf-height)*sin(var(--lean)));transform:rotate(calc(-1 * var(--lean)));transform-origin:left bottom}
+.ap-spines-1>span:nth-child(2){height:89%}
+.ap-spines-2>span{--lean:8deg;margin-right:calc(var(--shelf-height)*sin(var(--lean)));transform:rotate(var(--lean));transform-origin:right bottom}
 .ap-book-placeholder{display:grid;place-items:center;box-sizing:border-box;height:var(--shelf-height);aspect-ratio:3/4;padding:.65rem;background:var(--indigo-deep);color:var(--paper);font:.85rem/1.5 var(--serif);text-align:center}
 @media(max-width:720px){.ap-bookshelf{--shelf-height:clamp(7rem,34vw,11rem)}}
 @media(prefers-reduced-motion:reduce){.ap-book-cover{transition:none}}
