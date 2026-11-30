@@ -1,7 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {profileRadius} from '../public/experience/skirt-model.js';
 import {groundProfile} from '../public/experience/skirt-ground.js';
 import {parsePalette,defaultSkirt,referenceSkirt,parseSkirt,buildLayerMesh,surfacePoint,exportSkirtSvg} from '../public/experience/skirt-model.js';
+test('profile node edits round-trip and preserve waist and hem dimensions',()=>{
+  const original=defaultSkirt();
+  const edited=parseSkirt({...original,profileOffsets:[-2,6,3]});
+  for(const [height,offset] of [[0,0],[.25,-.02],[.5,.06],[.75,.03],[1,0]]){
+    assert.ok(Math.abs(profileRadius(edited,height)-profileRadius(original,height)-offset)<1e-8);
+  }
+  assert.throws(()=>parseSkirt({...original,profileOffsets:[0,99,0]}));
+});
 test('excess skirt length follows the floor through successive crests and troughs',()=>{
   const cloth={weight:.6,bending:.35},floor=.18;
   for(const angle of [0,1,Math.PI,5]){

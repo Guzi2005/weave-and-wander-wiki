@@ -197,8 +197,7 @@ export function mountSkirtPreview(host,initial){
   }
   function build(next){
     clear();bounds=Object.fromEntries(modes.map(mode=>[mode,new T.Box3()]));
-    const widthScale=avatarScale*Math.sqrt(next.waist/68);
-    avatar.scale.set(widthScale,avatarScale,widthScale);
+    avatar.scale.setScalar(avatarScale);
     avatar.position.y=next.length/100-waistJoint*avatarScale;
     avatar.updateMatrix();
     bounds.skirt.copy(avatarBounds).applyMatrix4(avatar.matrix);
@@ -219,15 +218,15 @@ export function mountSkirtPreview(host,initial){
         const x=-original.getX(j),z=-original.getZ(j);
         const radius=Math.hypot(x,z),height=T.MathUtils.clamp(original.getY(j)/(next.length/100),0,1);
         const fit=smooth(height)/Math.max(.001,radius);
-        const waistRadius=next.waist/(200*Math.PI);
+        const fittedWaist=Math.min(next.waist,68)/(200*Math.PI);
         const y=original.getY(j);
         const contact=y<floor+.06?groundProfile(y,floor,Math.atan2(x,z),cloth):null;
         const spread=(contact?.out??0)/Math.max(.001,radius);
-        const px=x*(1+fit*(.291*widthScale-waistRadius*1.035)+spread);
-        const pz=z*(1+fit*(.208*widthScale-waistRadius*.97)+spread);
+        const px=x*(1+fit*(.291*avatarScale-fittedWaist*1.035)+spread);
+        const pz=z*(1+fit*(.208*avatarScale-fittedWaist*.97)+spread);
         const py=contact?.y??y;
         const bodyHeight=(py-avatar.position.y)/avatarScale;
-        const limit=bodyHeight<waistJoint?widthScale*legRadius(Math.atan2(px,pz),bodyHeight):0;
+        const limit=bodyHeight<waistJoint?avatarScale*legRadius(Math.atan2(px,pz),bodyHeight):0;
         const push=Math.max(1,limit/Math.max(.00001,Math.hypot(px,pz)));
         original.setXYZ(j,px*push,py,pz*push);
       }

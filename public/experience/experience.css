@@ -363,3 +363,8 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 .xp-studio .xp-create-project summary{list-style:none;cursor:pointer;height:32px;padding-inline:8px}
 .xp-studio .xp-create-project summary:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
 .xp-studio .xp-presets{margin:6px 0 0}
+.xp-profile-plan{position:relative;background:var(--paper);border-block:1px solid var(--line)}
+.xp-profile-plan svg[data-profile-plan]{display:block;width:100%;height:clamp(120px,18vh,156px);touch-action:none}
+.xp-profile-plan [data-profile-node]{cursor:ew-resize}
+.xp-profile-plan [data-profile-node]:is(:hover,:focus-visible) circle:last-child{fill:var(--sage)}
+.xp-studio .xp-profile-plan button{position:absolute;right:0;top:0;display:grid;place-items:center;width:28px;height:28px;padding:0}

@@ -46,6 +46,10 @@ function readCloth(input){
   for(const [key,[min,max]] of Object.entries(bounds)){
     if(input[key]!==undefined)cloth[key]=number(input[key],min,max,key);
   }
+  if(input.profileOffsets!==undefined){
+    if(!Array.isArray(input.profileOffsets)||input.profileOffsets.length!==3)throw Error('裙型节点无效');
+    cloth.profileOffsets=input.profileOffsets.map(value=>number(value,-20,20,'裙型节点'));
+  }
   if(input.drape!==undefined){
     if(input.drape?.mode!=='manual')throw Error('无效的手动垂坠设置');
     cloth.drape={mode:'manual'};
@@ -105,9 +109,7 @@ export function pleatOffset(design,index,u,t,v,base,response=drapeDelta(design))
   if(index<design.layers.length-1&&t>1-transition)pleat=lerp(seamFold(l,design.layers[index+1],u,base,sharpness),pleat,smooth((1-t)/transition));
   return pleat*smooth(v/.035)*(1-.45*response.opening*v+.18*response.bending);
 }
-function pointAt(design,ranges,index,u,t,response){
-  const [start,end]=ranges[index],v=t===1?end:t===0?start:start+(end-start)*t;
-  const theta=(u===1?0:u)*Math.PI*2;
+export function profileRadius(design,v,response=drapeDelta(design)){
   const waist=design.waist/(200*Math.PI),hem=design.hem/(200*Math.PI);
   const natural=.09*smooth(v/.3)+.91*v*v;
   let silhouette=natural;
@@ -115,7 +117,18 @@ function pointAt(design,ranges,index,u,t,response){
   else if(design.silhouette==='bell')silhouette=Math.sin(v*Math.PI/2);
   else if(design.silhouette==='trumpet')silhouette=.16*v+.84*smooth((v-.48)/.52);
   silhouette+=v*(1-v)*(.36*response.bending-.42*response.weight+.28*response.opening);
-  const base=lerp(waist,hem,silhouette);
+  const offsets=design.profileOffsets;
+  let adjustment=0;
+  if(offsets){
+    const segment=Math.min(3,Math.floor(v*4)),t=v*4-segment;
+    adjustment=lerp(offsets[segment-1]??0,offsets[segment]??0,smooth(t))*.01;
+  }
+  return Math.max(.03,lerp(waist,hem,silhouette)+adjustment);
+}
+function pointAt(design,ranges,index,u,t,response){
+  const [start,end]=ranges[index],v=t===1?end:t===0?start:start+(end-start)*t;
+  const theta=(u===1?0:u)*Math.PI*2;
+  const base=profileRadius(design,v,response);
   const pleat=pleatOffset(design,index,u,t,v,base,response);
   // A little broad drape crosses every color band. It is a static silhouette,
   // not a cloth solver, and never resets at a layer edge.

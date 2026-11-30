@@ -2,7 +2,7 @@ import {mountHemEditor} from './skirt-hem-editor.js';
 import {skirtDrawer,refreshStripes,drawerPages,toolIcon,layerDrawing} from './skirt-controls.js';
 import {yanchuan} from '../library/ich/yanchuan.js';
 import {createShelf} from './shelf-store.js';
-import {effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,parsePalette,paintLayer,paintStripes,layerRanges,exportSkirtSvg,referenceSkirt} from './skirt-model.js';
+import {profileRadius,effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,parsePalette,paintLayer,paintStripes,layerRanges,exportSkirtSvg,referenceSkirt} from './skirt-model.js';
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={cut:'cut-print',skirt:'skirt-print',palette:'palette-print',shelf:'shelf-print'};
 const icon=name=>`<img src="/experience/icons/${icons[name]||'shelf-print'}.webp" width="144" height="144" alt="" draggable="false" decoding="async">`;
@@ -150,6 +150,56 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
       notice('三维预览暂不可用，仍可编辑和保存展开图。',true);
     });
   }
+  // Use one drawing scale for height and radius so changing the waist does not
+  // reframe the drawing under the pointer.
+  const profileScale=1.12;
+  function drawProfile(){
+    const svg=root.querySelector('[data-profile-plan]');
+    if(!svg)return;
+    const left=[],right=[];
+    for(let i=0;i<=40;i++){
+      const v=i/40,r=profileRadius(skirt,v)*100*profileScale,y=8+v*skirt.length*profileScale;
+      right.push([100+r,y]);left.push([100-r,y]);
+    }
+    svg.querySelector('[data-profile-outline]').setAttribute('d','M'+right.concat(left.reverse()).join(' L')+' Z');
+    svg.querySelectorAll('[data-profile-node]').forEach((node,i)=>{
+      const offset=skirt.profileOffsets?.[i]??0;
+      node.setAttribute('transform',`translate(${right[(i+1)*10].join(' ')})`);
+      node.setAttribute('aria-valuenow',offset);
+      node.setAttribute('aria-valuetext',offset+' 厘米');
+    });
+    root.querySelector('[data-profile-reset]').disabled=!skirt.profileOffsets?.some(Boolean);
+  }
+  function setProfileOffset(i,value){
+    const offsets=[...(skirt.profileOffsets??[0,0,0])];
+    const base=profileRadius({...skirt,profileOffsets:undefined},(i+1)/4)*100;
+    offsets[i]=Math.min(20,Math.max(-20,Math.ceil((3-base)*10)/10,Math.round(value*10)/10));
+    skirt.profileOffsets=offsets;paint();
+  }
+  let profileDrag=null;
+  root.addEventListener('pointerdown',event=>{
+    const node=event.target.closest('[data-profile-node]');
+    if(!node||profileDrag||event.button!==0)return;
+    const svg=node.ownerSVGElement,i=Number(node.dataset.profileNode);
+    const inverse=svg.getScreenCTM().inverse();
+    profileDrag={id:event.pointerId,i,inverse,x:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse).x,offset:skirt.profileOffsets?.[i]??0};
+    node.focus({preventScroll:true});node.setPointerCapture(event.pointerId);event.preventDefault();
+  },{signal:abort.signal});
+  root.addEventListener('pointermove',event=>{
+    if(profileDrag?.id!==event.pointerId)return;
+    const {i,inverse,x,offset}=profileDrag;
+    setProfileOffset(i,offset+(new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse).x-x)/profileScale);
+  },{signal:abort.signal});
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(type,event=>{
+    if(profileDrag?.id===event.pointerId)profileDrag=null;
+  },{signal:abort.signal});
+  root.addEventListener('keydown',event=>{
+    const node=event.target.closest('[data-profile-node]');
+    if(!node||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+    event.preventDefault();
+    const i=Number(node.dataset.profileNode);
+    setProfileOffset(i,(skirt.profileOffsets?.[i]??0)+(event.key==='ArrowRight'?1:-1)*(event.shiftKey?5:1));
+  },{signal:abort.signal});
   function mountHem(){
     hemEditor=mountHemEditor(root.querySelector('[data-hem-editor]'),skirt,patch=>{
       Object.assign(skirt,patch);
@@ -171,7 +221,7 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
     mountHem();syncDrawer();paint();scroll.scrollTop=top;
     if(drawerPage==='layer')root.querySelector(`[data-select-layer="${selectedLayer}"]`).focus({preventScroll:true});
   }
-  function paint(){syncLayerDrawing();hemEditor?.update(skirt);root.querySelectorAll('[data-strip]').forEach(c=>paintLayer(c.getContext('2d'),skirt.layers[Number(c.dataset.strip)],c.width,c.height));preview?.update(skirt);const canvas=root.querySelector('.xp-plan');if(!canvas||canvas.parentElement.hidden)return;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,1000,720);const ranges=layerRanges(skirt);skirt.layers.forEach((l,i)=>{const [a,b]=ranges[i],y=24+a*672,h=(b-a)*672;const temp=document.createElement('canvas');temp.width=940;temp.height=Math.ceil(h);paintLayer(temp.getContext('2d'),l,temp.width,temp.height);ctx.drawImage(temp,30,y,940,h);ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=1;for(let p=1;p<l.pleats;p++){const x=30+940*p/l.pleats;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+h);ctx.stroke();}ctx.strokeStyle='#243e38';ctx.strokeRect(30,y,940,h);});}
+  function paint(){drawProfile();syncLayerDrawing();hemEditor?.update(skirt);root.querySelectorAll('[data-strip]').forEach(c=>paintLayer(c.getContext('2d'),skirt.layers[Number(c.dataset.strip)],c.width,c.height));preview?.update(skirt);const canvas=root.querySelector('.xp-plan');if(!canvas||canvas.parentElement.hidden)return;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,1000,720);const ranges=layerRanges(skirt);skirt.layers.forEach((l,i)=>{const [a,b]=ranges[i],y=24+a*672,h=(b-a)*672;const temp=document.createElement('canvas');temp.width=940;temp.height=Math.ceil(h);paintLayer(temp.getContext('2d'),l,temp.width,temp.height);ctx.drawImage(temp,30,y,940,h);ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=1;for(let p=1;p<l.pleats;p++){const x=30+940*p/l.pleats;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+h);ctx.stroke();}ctx.strokeStyle='#243e38';ctx.strokeRect(30,y,940,h);});}
   function paletteView(){frame(`<div class="xp-toolbar"><label>色卡名称<input data-name="palette" value="${escape(paletteName)}" maxlength="100"></label><button data-action="save-palette">存入色卡柜</button><button data-action="export-palette">导出色卡</button><label class="xp-file-button">导入 Irisloom / 色卡 JSON<input data-palette-import type="file" accept=".json"></label></div><div class="xp-palette-layout"><div><h2>颜色与条带比例</h2><p class="xp-note">从左到右、从上到下是同一组顺序。宽度按权重计算，带入裙子后可选择方向。</p><div class="xp-colors">${palette.stripes.map((s,i)=>`<div data-color-row="${i}"><label>颜色 ${i+1}<input type="color" data-color value="${s.color}"></label><label>宽度权重<input type="number" data-weight min="0.000001" step="any" max="10000" value="${s.weight}"></label><button data-color-move="${i}"${i===0?' disabled':''}>↑</button><button data-color-remove="${i}"${palette.stripes.length===1?' disabled':''}>移除</button></div>`).join('')}</div><button data-action="add-color"${palette.stripes.length>=64?' disabled':''}>＋ 添加条带</button></div><div class="xp-palette-previews"><h2>竖向条带</h2><canvas data-palette-preview="vertical" width="720" height="240"></canvas><h2>横向条带</h2><canvas data-palette-preview="horizontal" width="720" height="420"></canvas></div></div>`);paintPalette();}
   function paintPalette(){root.querySelectorAll('[data-palette-preview]').forEach(c=>paintStripes(c.getContext('2d'),palette,0,0,c.width,c.height,c.dataset.palettePreview==='vertical'));}
   function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='cut')cut();else if(app==='skirt')skirtView();else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
@@ -227,6 +277,7 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
   root.addEventListener('change',async e=>{try{const target=e.target,layer=target.closest('[data-layer]'),index=Number(layer?.dataset.layer);if(target.matches('[data-import],[data-palette-import]')){await importFile(target.files[0],target.hasAttribute('data-palette-import'));return;}if(target.dataset.name){if(target.dataset.name==='skirt')skirtName=target.value;else paletteName=target.value;return;}if(target.dataset.param||target.dataset.range)setParam(target);
     if(target.dataset.skirtOption){
       skirt[target.dataset.skirtOption]=target.value;
+      if(target.dataset.skirtOption==='silhouette')delete skirt.profileOffsets;
       for(const row of root.querySelectorAll('[data-ellipse-only]'))row.hidden=skirt.hemShape!=='ellipse';
       paint();syncDrape();
     }
@@ -249,6 +300,7 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
     if(b.dataset.viewMode)setView(b.dataset.viewMode);
     if(b.dataset.bookmark){if(toolsOpen&&drawerPage===b.dataset.bookmark)toggleTools();else showPage(b.dataset.bookmark);}
     if(b.dataset.action==='toggle-tools')toggleTools();
+    if(b.hasAttribute('data-profile-reset')){delete skirt.profileOffsets;paint();}
     if(b.hasAttribute('data-auto-drape')){delete skirt.drape;paint();syncDrape();}
     if(b.matches('[data-add-stripe],[data-delete-stripe]')){
       const layer=b.closest('[data-layer]'),index=Number(layer.dataset.layer),key=b.closest('[data-stripes]').dataset.stripes;

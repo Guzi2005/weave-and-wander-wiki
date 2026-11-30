@@ -58,6 +58,10 @@ export function skirtDrawer({skirt,name,open,selected,paletteOptions,page='layer
     <details class="xp-create-project"><summary>${toolIcon('Plus')}从款式新建图纸</summary><div class="xp-presets" aria-label="新图纸的起始款式"><button data-preset="blue">黑蓝</button><button data-preset="plum">绛紫</button><button data-preset="green">青绿</button></div></details></div>
     <section data-drawer-page="shape" class="xp-control-group" data-tone="shape">${numberControl('裙长 / cm','length',skirt.length,40,120,.1)}${numberControl('腰围 / cm','waist',skirt.waist,50,110,.1)}${numberControl('裙摆围 / cm','hem',skirt.hem,100,360,.1)}
     ${choice('裙型','silhouette',[['relaxed','自然垂落'],['a_line','A 字'],['bell','钟形'],['trumpet','鱼尾']],skirt.silhouette||'relaxed')}
+    <div class="xp-profile-plan"><svg data-profile-plan viewBox="0 0 200 152" aria-label="裙型正视图，左右拖动节点调整宽度" role="group">
+      <path d="M100 6v140" stroke="var(--line-dark)" stroke-dasharray="2 3"/><path data-profile-outline fill="var(--paper-deep)" stroke="var(--sage)"/>
+      ${['上段','中段','下段'].map((name,i)=>`<g data-profile-node="${i}" tabindex="0" role="slider" aria-label="${name}宽度调整" aria-valuemin="-20" aria-valuemax="20"><title>${name}宽度</title><circle r="10" fill="transparent"/><circle r="3.5" fill="var(--paper)" stroke="var(--sage)"/></g>`).join('')}
+    </svg><button type="button" data-profile-reset title="恢复预设裙型" aria-label="恢复预设裙型">${toolIcon('RotateCcw')}</button></div>
     ${choice('下摆轮廓','hemShape',[['legacy','原图纸轮廓'],['circle','圆形'],['ellipse','椭圆']],skirt.hemShape||'legacy')}
     <div data-hem-editor></div><div data-ellipse-only ${skirt.hemShape==='ellipse'?'':'hidden'}>${numberControl('短长轴比','hemRatio',skirt.hemRatio??.75,.35,1,.01)}${numberControl('长轴朝向 / °','hemAngle',skirt.hemAngle??0,0,180)}</div></section>
     <section data-drawer-page="fabric" class="xp-control-group" data-tone="fabric">
