@@ -1,7 +1,8 @@
 import * as T from '../vendor/three/build/three.module.js';
 import {OrbitControls} from '../vendor/three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
-import {buildLayerMesh,layerRanges,paintLayer} from './skirt-model.js';
+import {buildLayerMesh,layerRanges,paintLayer,effectiveDrape,SKIRT_ROWS} from './skirt-model.js';
+import {groundProfile} from './skirt-ground.js';
 import {buildProjection} from './skirt-projections.js';
 import {rolledSkirtMaterial} from './skirt-roll.js';
 import {createSkirtRig} from './skirt-rig.js';
@@ -199,10 +200,15 @@ export function mountSkirtPreview(host,initial){
     avatar.position.y=next.length/100-waistJoint*avatarScale;
     avatar.updateMatrix();
     bounds.skirt.copy(avatarBounds).applyMatrix4(avatar.matrix);
-    shadow.position.y=Math.min(-.024,avatar.position.y-.008);
-    const ranges=layerRanges(next);rig=createSkirtRig(next);group.add(rig.root);
+    const floor=avatar.position.y+avatarBounds.min.y*avatarScale;
+    shadow.position.y=floor-.002;
+    const cloth=effectiveDrape(next);
+    const ranges=layerRanges(next);rig=createSkirtRig(next,floor);group.add(rig.root);
     panels=next.layers.map((layer,i)=>{
-      const data=buildLayerMesh(next,i),g=new T.BufferGeometry(),normals={};
+      const [top,bottom]=ranges[i],length=next.length/100;
+      const rows=length*(1-bottom)<floor+.055
+        ? Math.max(SKIRT_ROWS,Math.ceil(length*(bottom-top)/.009)):SKIRT_ROWS;
+      const data=buildLayerMesh(next,i,rows),g=new T.BufferGeometry(),normals={};
       const original=new T.Float32BufferAttribute(data.positions,3);
       // Use the pattern's centre-front u=.5 in all three poses.
       // Fit the circular paper waist to the game's wider, shallower torso.
@@ -212,15 +218,18 @@ export function mountSkirtPreview(host,initial){
         const radius=Math.hypot(x,z),height=T.MathUtils.clamp(original.getY(j)/(next.length/100),0,1);
         const fit=smooth(height)/Math.max(.001,radius);
         const waistRadius=next.waist/(200*Math.PI);
-        original.setX(j,x*(1+fit*(.291*widthScale-waistRadius*1.035)));
-        original.setZ(j,z*(1+fit*(.208*widthScale-waistRadius*.97)));
+        const y=original.getY(j);
+        const contact=y<floor+.06?groundProfile(y,floor,Math.atan2(x,z),cloth):null;
+        const spread=(contact?.out??0)/Math.max(.001,radius);
+        original.setXYZ(j,x*(1+fit*(.291*widthScale-waistRadius*1.035)+spread),
+          contact?.y??y,z*(1+fit*(.208*widthScale-waistRadius*.97)+spread));
       }
       g.setAttribute('position',original);g.setAttribute('uv',new T.Float32BufferAttribute(data.uvs,2));
       g.setIndex(data.indices);g.computeVertexNormals();normals.skirt=g.attributes.normal;
       bounds.skirt.union(new T.Box3().setFromBufferAttribute(original));
       const targets=[],targetNormals=[];
       for(const view of ['fan','flat']){
-        const attr=new T.BufferAttribute(buildProjection(next,i,view),3);
+        const attr=new T.BufferAttribute(buildProjection(next,i,view,rows),3);
         const target=new T.BufferGeometry();target.setAttribute('position',attr);target.setIndex(g.index);
         target.computeVertexNormals();normals[view]=target.attributes.normal;
         targets.push(attr);targetNormals.push(normals[view]);

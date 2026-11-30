@@ -8,13 +8,15 @@ const clamp=T.MathUtils.clamp;
 // Reduced height-chain dynamics following papercut-editor/skirtDynamics.ts.
 // A shared rig keeps adjacent sewn panels attached. Each bone influences two
 // neighbouring vertex rows; its transform is measured about the skirt axis.
-export function createSkirtRig(design){
+export function createSkirtRig(design,floor=-Infinity){
   const response=drapeDelta(design);
   const spring=(1+.85*response.bending)/(1+.8*response.weight);
   const spread=(1+.85*response.opening)/(1+.7*response.weight);
   const height=design.length/100,root=new T.Group();
   const bones=[],lag=new Float64Array(levels+1),lagSpeed=new Float64Array(levels+1);
   const open=new Float64Array(levels+1),openSpeed=new Float64Array(levels+1);
+  const contact=Array.from({length:levels+1},(_,i)=>
+    T.MathUtils.smoothstep(floor-height*(1-i/levels),-.02,.09));
   for(let i=0;i<=levels;i++){
     const bone=new T.Bone();bone.name='PleatRing'+i;
     bone.position.y=height*(1-i/levels);root.add(bone);bones.push(bone);
@@ -48,7 +50,8 @@ export function createSkirtRig(design){
       const acceleration=clamp((omega-previous)/dt,-85,85);
       for(let i=1;i<=levels;i++){
         const v=i/levels,k=(22*spring/height)/(.45+.55*v);
-        lagSpeed[i]+=(-k*lag[i]-1.12*Math.sqrt(k)*lagSpeed[i]-acceleration*v*.52-omega*v*.21)*dt;
+        const drag=omega*(v*.21+contact[i]*3.5);
+        lagSpeed[i]+=(-k*lag[i]-1.12*Math.sqrt(k)*lagSpeed[i]-acceleration*v*.52-drag)*dt;
         lag[i]=clamp(lag[i]+lagSpeed[i]*dt,-.85,.85);
         const radius=T.MathUtils.lerp(design.waist,design.hem,v)/(200*Math.PI);
         const force=omega*omega*radius,target=force/(9.81+force)*v*v*.66*spread;
@@ -58,8 +61,12 @@ export function createSkirtRig(design){
     }
     let moving=false;
     for(let i=1;i<=levels;i++){
-      const v=i/levels,opening=open[i]*strength;
-      const targetAngle=Math.abs(lag[i]*strength)>.00001?lag[i]*strength:0;
+      const v=i/levels;
+      // Cloth resting on the floor responds less to the wearer's rotation.
+      const mobility=1-.84*contact[i];
+      const opening=open[i]*strength*mobility;
+      const twist=lag[i]*strength;
+      const targetAngle=Math.abs(twist)>.00001?twist:0;
       if(Math.abs(bones[i].rotation.y-targetAngle)>.000005 || Math.abs(bones[i].scale.x-(1+opening))>.000005)moving=true;
       bones[i].rotation.y=targetAngle;
       bones[i].scale.set(1+opening,1,1+opening);

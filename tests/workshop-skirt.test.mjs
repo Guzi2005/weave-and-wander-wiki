@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {groundProfile} from '../public/experience/skirt-ground.js';
 import {parsePalette,defaultSkirt,referenceSkirt,parseSkirt,buildLayerMesh,surfacePoint,exportSkirtSvg} from '../public/experience/skirt-model.js';
+test('excess skirt length follows the floor through successive crests and troughs',()=>{
+  const cloth={weight:.6,bending:.35},floor=.18;
+  for(const angle of [0,1,Math.PI,5]){
+    assert.deepEqual(groundProfile(.28,floor,angle,cloth),{y:.28,out:0});
+    let previous=floor,rising=false,crests=0;
+    for(let excess=0;excess<=.19;excess+=.001){
+      const point=groundProfile(floor-excess,floor,angle,cloth);
+      assert.ok(point.y>=floor && point.out>0);
+      if(rising && point.y<previous)crests++;
+      rising=point.y>previous;previous=point.y;
+    }
+    assert.ok(crests>=1);
+  }
+});
 test('Irisloom ordered RGB ratio palettes retain relative band widths',()=>{
   assert.deepEqual(parsePalette({stripes_data:[{r:32,g:33,b:53,ratio:75},{r:52,g:182,b:204,ratio:25}]}).stripes,[{color:'#202135',weight:75},{color:'#34b6cc',weight:25}]);
   assert.throws(()=>parsePalette([{r:300,g:2,b:3,ratio:4}]));assert.throws(()=>parsePalette([{hex:'#aabbcc',ratio:-2}]));

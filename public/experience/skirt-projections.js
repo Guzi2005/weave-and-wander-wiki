@@ -4,19 +4,19 @@ const TAU=2*Math.PI;
 // The original paper editor uses the rectangular cylinder limit below this sweep.
 const cylinderSweep=.02;
 
-export function buildProjection(design,layerIndex,mode){
+export function buildProjection(design,layerIndex,mode,rows=SKIRT_ROWS){
   if(mode!=='flat'&&mode!=='fan')throw new RangeError('Unknown skirt projection: '+mode);
   const [top,bottom]=layerRanges(design)[layerIndex];
-  const columns=skirtSegments(design),positions=new Float32Array(3*(columns+1)*(SKIRT_ROWS+1));
+  const columns=skirtSegments(design),positions=new Float32Array(3*(columns+1)*(rows+1));
   const waist=design.waist/100,hem=design.hem/100,length=design.length/100;
   const difference=hem-waist,slant=Math.hypot(length,difference/TAU),sweep=difference/slant;
   const cylinder=Math.abs(sweep)<cylinderSweep;
   const response=drapeDelta(design);
   let offset=0;
-  for(let row=0;row<=SKIRT_ROWS;row++){
-    const v=row===SKIRT_ROWS?bottom:top+(bottom-top)*row/SKIRT_ROWS;
+  for(let row=0;row<=rows;row++){
+    const v=row===rows?bottom:top+(bottom-top)*row/rows;
     const width=waist+difference*v;
-    const t=row/SKIRT_ROWS,radius=width/TAU;
+    const t=row/rows,radius=width/TAU;
     for(let column=0;column<=columns;column++){
       const u=column/columns;
       let x,y,z=0;

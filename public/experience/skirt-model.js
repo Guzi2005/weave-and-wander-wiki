@@ -134,10 +134,10 @@ function pointAt(design,ranges,index,u,t,response){
 export function surfacePoint(design,index,u,t){return pointAt(design,layerRanges(design),index,u,t,drapeDelta(design));}
 export const SKIRT_ROWS=28;
 export function skirtSegments(design){return Math.max(128,...design.layers.map(layer=>layer.pleats*8));}
-export function buildLayerMesh(design,index){
+export function buildLayerMesh(design,index,rows=SKIRT_ROWS){
   // Common sampling makes the actual triangle edges (not only the analytic
   // curves) watertight even when adjacent pleat counts are coprime.
-  const columns=skirtSegments(design),rows=SKIRT_ROWS,positions=[],uvs=[],indices=[],ranges=layerRanges(design),response=drapeDelta(design);
+  const columns=skirtSegments(design),positions=[],uvs=[],indices=[],ranges=layerRanges(design),response=drapeDelta(design);
   for(let j=0;j<=rows;j++)for(let i=0;i<=columns;i++){positions.push(...pointAt(design,ranges,index,i/columns,j/rows,response));uvs.push(i/columns,1-j/rows);}
   for(let j=0;j<rows;j++)for(let i=0;i<columns;i++){const a=j*(columns+1)+i,b=a+1,c=a+columns+1;indices.push(a,c,b,b,c,c+1);}
   return {positions,uvs,indices,columns,rows};
