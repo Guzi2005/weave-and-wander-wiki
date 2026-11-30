@@ -1055,7 +1055,7 @@ function route() {
         const cleanup=await renderAtlas({view,el,api,setNavCurrent,params,pathPart,isStale,token,loadAssets,ensembleCard,recordCard});
         if(isStale(token))cleanup?.();else leaveAtlas=cleanup;
       }
-    } else if(['/research/craft/yanchuan-buduihua','/research/techniques/local/yanchuan-buduihua'].includes(pathPart)){
+    } else if(pathPart === '/research/techniques/entries/yanchuan-buduihua'){
       const {renderYanchuan}=await import('/library/ich/yanchuan.js');
       if(!isStale(token))renderYanchuan({view,el,setNavCurrent});
     } else if(pathPart === '/research/techniques' || pathPart.startsWith('/research/techniques/')){
@@ -1094,7 +1094,8 @@ function route() {
     } else if (pathPart === '/questions' && !PUBLIC_SITE) {
       await renderQuestions(params, { view, el, api, tag, field, setNavCurrent, questionStateTags, isStale, token });
     } else {
-      await renderArchive(token, params);
+      document.title = '404 · W&W Wiki';
+      view.replaceChildren(el('h1',{text:'404 · 页面未找到'}),el('a',{href:'#/',text:'返回首页'}));
     }
   };
 

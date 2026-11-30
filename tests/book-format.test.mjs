@@ -33,16 +33,20 @@ test('book formats resolve from the built-in vocabulary before user tree edits e
   assert.equal(book.bookFormat,'图鉴画册');
 });
 
-test('tagged book details render cover, contents, and catalog fields in that order',()=>{
-  const record={id:'WW-BIB-TEST',title:'服饰工艺图解',category:'其他',_bookFormatIds:['book-format-illustrated'],notes:'出版社：某出版社\n出版年：2024\nISBN：9780000000000\n目录：第一章 起源\n目录：第二章 形制',media:[]};
+test('tagged book details render cover, contents, catalog fields, and introduction',()=>{
+  const record={id:'WW-BIB-TEST',title:'服饰工艺图解',category:'其他',_bookFormatIds:['book-format-illustrated'],source:{author:'某作者'},notes:'出版社：某出版社\n出版年：2024\nISBN：9780000000000\n简介：以服饰形制为主题。\n目录：第一章 起源\n目录：第二章 形制',media:[]};
   const preview=createAssetPreview({...fixture,records:[...fixture.records,record]});
   const html=preview.render('asset:'+record.id);
   const cover=html.indexOf('ap-detail-media');
   const contents=html.indexOf('<h2>目录</h2>');
   const catalog=html.indexOf('<dl class="ich-facts">');
-  assert.ok(cover>=0&&contents>cover&&catalog>contents);
+  assert.doesNotMatch(html,/<h2>著录项<\/h2>/);
+  const introduction=html.indexOf('<h2>内容简介</h2>');
+  assert.ok(cover>=0&&contents>cover&&catalog>contents&&introduction>catalog);
   assert.match(html,/第一章 起源/);
   assert.match(html,/ISBN/);
+  assert.match(html,/某作者/);
+  assert.match(html,/以服饰形制为主题/);
   assert.equal(createAssetItems({...fixture,records:[...fixture.records,record]}).find(item=>item.id===record.id)?.kind,'books');
 });
 

@@ -1,7 +1,7 @@
 import {breadcrumb} from '../breadcrumb.js';
 export const yanchuan = {
   title: '陕北延川布堆画补丁艺术',
-  href: '#/research/craft/yanchuan-buduihua',
+  href: '#/research/techniques/entries/yanchuan-buduihua',
   cover: '/experience/icons/cut-print.webp',
   studio: '非遗天才妈妈延川布堆画布梦想工坊',
   account: '3880829847'
