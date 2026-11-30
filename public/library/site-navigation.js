@@ -99,6 +99,7 @@ function sync(){
     else link.removeAttribute('aria-current');
   }
 }
-window.addEventListener('wiki-library-navigation',event=>{articleContext=event.detail;sync();});
-window.addEventListener('hashchange',sync);
+window.addEventListener('wiki-library-navigation',event=>{articleContext=event.detail;if(!document.querySelector('#view[aria-busy=true]'))sync();});
+window.addEventListener('hashchange',close);
+window.addEventListener('wiki-route-ready',sync);
 sync();

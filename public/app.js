@@ -157,7 +157,9 @@ function questionStateTags(q) {
   return tags;
 }
 
+let pendingNav;
 function setNavCurrent(name) {
+  if(view.getAttribute('aria-busy')==='true'){pendingNav=name;return;}
   document.querySelectorAll('[data-nav]').forEach((a) => {
     if (a.dataset.nav === name) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -1021,11 +1023,22 @@ async function renderWorkshop(params, token) {
 }
 
 // ---------- 路由 ----------
-function route() {
+const routeSpinner=el('div',{class:'route-loading',role:'status','aria-label':'正在加载页面'});
+routeSpinner.hidden=true;
+document.body.append(routeSpinner);
+async function route() {
+  const token=++routeToken;
+  pendingNav=null;
+  const fade=view.hasChildNodes() && view.getAttribute('aria-busy')!=='true' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  view.setAttribute('aria-busy','true');
+  view.inert=true;
+  const loading=setTimeout(()=>{if(!isStale(token))routeSpinner.hidden=false;},200);
+  if(fade)await new Promise(resolve=>setTimeout(resolve,150));
+  if(isStale(token)){clearTimeout(loading);return;}
   leaveAtlas?.();leaveAtlas=null;
   leaveRelations?.();leaveRelations=null;
   activeExperience?.cleanup();activeExperience=null;
-  const token = ++routeToken;
+
   if (activeViewer) {
     cleanupViewer(activeViewer);
     activeViewer = null;
@@ -1100,9 +1113,16 @@ function route() {
   };
 
   // 路由错误必须可见，不静默吞掉。
-  dispatch().catch((err) => {
+  await dispatch().catch((err) => {
     if (!isStale(token)) renderRouteError(err);
   });
+  clearTimeout(loading);
+  if(isStale(token))return;
+  routeSpinner.hidden=true;
+  view.inert=false;
+  view.removeAttribute('aria-busy');
+  if(pendingNav)setNavCurrent(pendingNav);
+  window.dispatchEvent(new Event('wiki-route-ready'));
 }
 
 window.addEventListener('hashchange', route);

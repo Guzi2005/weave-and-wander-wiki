@@ -255,7 +255,7 @@ export function createAssetPreview(data){
     const trail=breadcrumbHTML(...path,item.title);
     const category = item.record?.category;
     const detailLabel = item.kind === 'books' ? labels.books : category && !['其他','待分类'].includes(category) ? category : labels[item.kind];
-    const attribute = `<span class="ap-attribute-tag">${escape(detailLabel)}</span>`;
+    const attribute = item.kind === 'books' ? '' : `<span class="ap-attribute-tag">${escape(detailLabel)}</span>`;
     if(item.kind==='files')return `${trail}<header class="ap-detail-heading"><div>${attribute}<h1>${escape(item.title)}</h1></div></header>${plateDescription(item.record)}<div class="ap-file-list" data-toc-title="资料文件">${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
 
     const images = mode === 'images' ? media(item) : [];
