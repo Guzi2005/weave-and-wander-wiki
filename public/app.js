@@ -37,11 +37,20 @@ let currentUser = null;
 if (!staticExport) {
   currentUser = await fetch('/api/auth/session', {cache:'no-store'})
     .then(response => response.json()).then(result => result.user).catch(() => null);
-  const account = document.createElement('a');
-  account.href = '/account.html';
+  const account = document.createElement('nav');
   account.className = 'wiki-account-link';
-  account.innerHTML = lineIcon('account');
-  account.append(currentUser ? '我的账户' : '登录 / 注册');
+  account.setAttribute('aria-label', '读者账户');
+  account.innerHTML = lineIcon('needle');
+  const login = document.createElement('a');
+  login.href = '/account.html';
+  login.textContent = currentUser ? '我的账户' : '登录';
+  account.append(login);
+  if (!currentUser) {
+    const register = document.createElement('a');
+    register.href = '/account.html#register';
+    register.textContent = '注册';
+    account.append(register);
+  }
   document.querySelector('.header-row').append(account);
 }
 const PUBLIC_SITE = staticExport || currentUser?.role !== 'admin';

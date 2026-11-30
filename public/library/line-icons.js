@@ -1,6 +1,6 @@
 // Small, single-stroke UI icons. Labels remain in the surrounding controls.
 const paths={
-  account:'<circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.7-4.1 3.3-6 7.5-6s6.8 1.9 7.5 6"/>',
+  needle:'<path d="M2.4 21.5 16.7 4.4c2.4-3 5.5-.8 3 2.2L2.4 21.5Z"/><path d="m16.9 7.2 1.6-1.8M17.8 6.1c-3.5-4-7.8-4.1-9.2-1.5s2.3 4.5.3 6.5c-1.4 1.4-4 .8-5.6-.3"/>',
   download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
   'chevron-left':'<path d="m15 5-7 7 7 7"/>',
   'chevron-right':'<path d="m9 5 7 7-7 7"/>',

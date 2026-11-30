@@ -18,18 +18,20 @@
     <a class="btn btn-quiet" href="/">返回 Wiki</a>
   </div>
 </header>
-<main class="wrap">
+<main class="wrap account-spread">
+<figure class="account-plate"><img src="/assets/guide/ui-finished.jpg" alt="游戏中的刺绣上衣"><figcaption>《针脚与远方》 · 绣花上衣</figcaption></figure>
+<div class="account-leaf">
 <div class="index-heading"><h1 class="page-title">Wiki 账户</h1></div>
 <form id="credentials" hidden>
 <p><label>邮箱 <input name="email" type="email" required maxlength="254" autocomplete="username"></label></p>
 <p><label>密码 <input name="password" type="password" required minlength="12" maxlength="256" autocomplete="current-password"></label></p>
-<p><label>邀请码（注册时填写） <input type="text" name="invite" autocomplete="off" maxlength="64"></label></p>
-<p>密码至少 12 个字符。新账户拥有阅读权限。</p>
-<button class="btn" value="login">登录</button> <button class="btn btn-quiet" value="register">注册</button>
+<p id="invite-field" hidden><label>邀请码 <input type="text" name="invite" autocomplete="off" maxlength="64"></label></p>
+<p id="register-note" hidden>密码至少 12 个字符。注册后即可获得读者账户。</p>
+<button id="submit-account" class="btn">登录</button> <a id="switch-account" href="#register">使用邀请码注册</a>
 </form>
 <section id="profile" hidden><p id="identity"></p><p>账户编号 <code id="identifier"></code></p>
 <p><a id="admin-link" href="/admin.html" hidden>进入管理后台</a></p>
 <button class="btn btn-quiet" id="logout">退出登录</button></section>
 <p role="status" id="message"></p>
-</main><script type="module" src="/account.js"></script>
+</div></main><script type="module" src="/account.js"></script>
 </body></html>

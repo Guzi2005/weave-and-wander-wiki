@@ -36,3 +36,21 @@ dialog::backdrop { background: color-mix(in srgb, var(--ink) 50%, transparent); 
 .buttons { justify-content: flex-end; }
 #form-error { color: var(--rust); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.account-spread {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center; gap: clamp(2rem, 7vw, 7rem);
+  padding-block: clamp(2rem, 7vh, 5rem);
+}
+.account-plate { margin: 0; }
+.account-plate img { display: block; width: 100%; max-height: 55vh; object-fit: contain; }
+.account-plate figcaption { margin-top: .8rem; border-top: 1px solid var(--line); padding-top: .6rem; font: .85rem/1.5 var(--serif); color: var(--ink-soft); }
+.account-leaf { width: min(100%, 25rem); }
+.account-leaf .index-heading { border-color: var(--line-dark); }
+.account-leaf input { display: block; margin-block-start: .35rem; }
+#switch-account { margin-inline-start: 1rem; color: var(--ink-soft); text-underline-offset: .25em; }
+@media (max-width: 680px) {
+  .account-spread { grid-template-columns: 1fr; }
+  .account-leaf { grid-row: 1; margin-inline: auto; }
+  .account-plate { width: min(100%, 25rem); margin-inline: auto; }
+}
