@@ -1,1 +1,38 @@
-:root{--ink:#233931;--paper:#f9f8f2;--line:#c8cdc0;--green:#285445;color:var(--ink);background:var(--paper);font-family:"Microsoft YaHei",sans-serif}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}header{height:68px;background:#213c32;color:white;display:flex;align-items:center;gap:24px;padding:0 max(5%,calc((100vw - 1150px)/2));white-space:nowrap}header span{border-left:1px solid #94ac9c;padding-left:24px;font-size:.85rem}.brand{font: bold 1.55rem Georgia,serif}.brand i{font-weight:normal}.back{margin-left:auto;font-size:.85rem}a{color:inherit;text-underline-offset:4px}header a{text-decoration:none}main{max-width:1250px;margin:0 auto;padding:44px 5%}h1,h2{font-family:Georgia,"Songti SC",SimSun,serif}h1{font-size:clamp(2rem,4vw,3.5rem);margin:0 0 26px}#notice:empty{display:none}nav{display:flex;gap:16px;border-bottom:1px solid var(--ink)}button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:transparent;border:1px solid var(--line);border-radius:4px;padding:7px 13px}button:hover,button:focus-visible{border-color:var(--green);background:#e9eee4}button:disabled{opacity:.5;cursor:default}nav button{padding:12px 6px;border:0;border-bottom:3px solid transparent;border-radius:0}nav [aria-current=page]{border-color:var(--green);font-weight:bold}b{font:normal .78rem monospace;color:#52675a}.tools,footer,.buttons{display:flex;align-items:center;gap:10px}.tools{justify-content:space-between;margin:24px 0}input,select{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:white}.tools input{max-width:100%;width:320px}.primary{background:var(--green);color:white;border-color:var(--green)}.primary:hover,.primary:focus-visible{background:#173b2e}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.92rem}td,th{padding:13px 12px;text-align:left;border-bottom:1px solid var(--line)}th{font-size:.8rem;color:#475a4c;background:#e8ecdf}td:last-child,th:last-child{text-align:right;white-space:nowrap}td small{display:block;color:#596b60;font: .77rem monospace;margin-top:5px}footer{margin-top:20px}footer span{margin-right:auto;font-size:.85rem}#issued{background:#e8ecdf;padding:15px;margin-bottom:18px}dialog{width:min(420px,94%);border:1px solid var(--line);padding:28px;background:var(--paper);color:inherit}dialog::backdrop{background:#172e2490}dialog label{display:grid;gap:7px;margin:15px 0}.buttons{justify-content:flex-end}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:650px){main{padding:28px 4%}header{gap:12px}header span{padding-left:12px}nav{gap:4px}.tools label{min-width:0}.tools button{white-space:nowrap}td,th{padding:9px 6px}}
+[hidden] { display: none !important; }
+#notice:empty { display: none; }
+#workspace nav, .tools, .buttons, #workspace footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#workspace nav { margin-top: 20px; }
+#workspace nav [aria-current="page"] { background: var(--indigo); color: var(--paper); }
+#workspace nav b, td small, #code, #identifier { font-family: var(--mono); }
+.tools, #workspace footer { justify-content: space-between; margin: 16px 0; }
+.tools label { margin: 0; width: min(320px, 100%); }
+input:is([type="search"], [type="email"], [type="password"], #code) {
+  width: 100%;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line-dark);
+  border-radius: 2px;
+  padding: 8px;
+}
+#credentials { max-width: 28rem; }
+.scroll { overflow: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--line); }
+th, #issued { background: var(--paper-deep); }
+th:last-child, td:last-child { text-align: right; white-space: nowrap; }
+td small { display: block; color: var(--ink-soft); }
+#workspace footer span { margin-right: auto; }
+#issued { padding: 12px; margin-block: 12px; }
+#issued label { display: inline-block; margin: 0; }
+dialog { width: min(420px, 94%); padding: 24px; color: var(--ink); background: var(--paper); border: 1px solid var(--line-dark); }
+dialog h2 { font-family: var(--serif); }
+dialog::backdrop { background: color-mix(in srgb, var(--ink) 50%, transparent); }
+.buttons { justify-content: flex-end; }
+#form-error { color: var(--rust); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

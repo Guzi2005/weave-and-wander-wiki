@@ -28,6 +28,7 @@ async function load() {
 }
 function action(label,fn) {
   const button = text('button',label);
+  button.className = 'btn btn-quiet';
   button.onclick = async () => {
     button.disabled = true;
     try { await fn(); } catch(error) { notice(error.message); }

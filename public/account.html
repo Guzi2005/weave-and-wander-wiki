@@ -1,22 +1,35 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>账户 · W&amp;W Wiki</title>
+<title>Wiki 账户 · W&amp;W Wiki</title>
+<link rel="icon" href="/assets/ww-logo.jpg">
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/" aria-label="W&amp;W Wiki 首页">
+      <img class="brand-logo" src="/assets/ww-logo.jpg" alt="">
+      <span class="brand-name">W&amp;W Wiki</span>
+      <span class="brand-sub">服饰研究档案</span>
+    </a>
+    <a class="btn btn-quiet" href="/">返回 Wiki</a>
+  </div>
+</header>
 <main class="wrap">
-<p><a href="/">返回 Wiki</a></p>
-<h1>Wiki 账户</h1>
+<div class="index-heading"><h1 class="page-title">Wiki 账户</h1></div>
 <form id="credentials" hidden>
 <p><label>邮箱 <input name="email" type="email" required maxlength="254" autocomplete="username"></label></p>
 <p><label>密码 <input name="password" type="password" required minlength="12" maxlength="256" autocomplete="current-password"></label></p>
-<p><label>邀请码（注册时填写） <input name="invite" autocomplete="off" maxlength="64"></label></p>
+<p><label>邀请码（注册时填写） <input type="text" name="invite" autocomplete="off" maxlength="64"></label></p>
 <p>密码至少 12 个字符。新账户拥有阅读权限。</p>
-<button value="login">登录</button> <button value="register">注册</button>
+<button class="btn" value="login">登录</button> <button class="btn btn-quiet" value="register">注册</button>
 </form>
 <section id="profile" hidden><p id="identity"></p><p>账户编号 <code id="identifier"></code></p>
 <p><a id="admin-link" href="/admin.html" hidden>进入管理后台</a></p>
-<button id="logout">退出登录</button></section>
+<button class="btn btn-quiet" id="logout">退出登录</button></section>
 <p role="status" id="message"></p>
 </main><script type="module" src="/account.js"></script>
-</html>
+</body></html>

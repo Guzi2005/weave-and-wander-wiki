@@ -1,12 +1,27 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>管理工作台 · W&amp;W Wiki</title><link rel="stylesheet" href="/admin.css"></head>
-<body><header><a class="brand" href="/">W&amp;W <i>Wiki</i></a><span>管理工作台</span><a class="back" href="/">返回 Wiki ↗</a></header>
-<main><h1>管理工作台</h1><p id="notice" role="status">正在读取管理权限…</p><a hidden id="login" href="/account.html">前往账户页面 →</a>
-<section id="workspace" hidden><nav aria-label="后台管理"><button data-tab="records">档案条目 <b></b></button><button data-tab="users">用户管理 <b></b></button><button data-tab="invites">邀请码 <b></b></button></nav>
-<div class="tools"><label><span class="sr">筛选当前列表</span><input id="query" type="search" placeholder="搜索标题或条目编号"></label><button class="primary" id="action"></button></div>
-<div id="issued" hidden><label>新邀请码（仅本次显示） <input readonly id="code"></label> <button id="copy">复制</button></div>
-<div class="scroll"><table><caption class="sr" id="caption"></caption><thead></thead><tbody></tbody></table></div><footer><span id="count"></span><button id="prev">上一页</button><button id="next">下一页</button></footer></section></main>
-<dialog><form><h2 id="form-title"></h2><label>条目标题<input name="title" required maxlength="120"></label><label>整理状态<select name="status"><option>待整理</option><option>待考证</option><option>考证中</option><option>已整理</option></select></label>
-<p id="form-error" role="alert"></p><div class="buttons"><button type="button" id="cancel">取消</button><button class="primary">保存条目</button></div></form></dialog>
+<title>管理工作台 · W&amp;W Wiki</title>
+<link rel="icon" href="/assets/ww-logo.jpg">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/" aria-label="W&amp;W Wiki 首页">
+      <img class="brand-logo" src="/assets/ww-logo.jpg" alt="">
+      <span class="brand-name">W&amp;W Wiki</span>
+      <span class="brand-sub">服饰研究档案</span>
+    </a>
+    <a class="btn btn-quiet" href="/">返回 Wiki</a>
+  </div>
+</header>
+<main class="wrap">
+<div class="index-heading"><h1 class="page-title">管理工作台</h1></div><p id="notice" role="status">正在读取管理权限…</p><a hidden id="login" href="/account.html">前往账户页面 →</a>
+<section id="workspace" hidden><nav aria-label="后台管理"><button class="btn btn-quiet" data-tab="records">档案条目 <b></b></button><button class="btn btn-quiet" data-tab="users">用户管理 <b></b></button><button class="btn btn-quiet" data-tab="invites">邀请码 <b></b></button></nav>
+<div class="tools"><label><span class="sr">筛选当前列表</span><input id="query" type="search" placeholder="搜索标题或条目编号"></label><button class="btn primary" id="action"></button></div>
+<div id="issued" hidden><label>新邀请码（仅本次显示） <input readonly id="code"></label> <button class="btn btn-quiet" id="copy">复制</button></div>
+<div class="scroll"><table><caption class="sr" id="caption"></caption><thead></thead><tbody></tbody></table></div><footer><span id="count"></span><button class="btn btn-quiet" id="prev">上一页</button><button class="btn btn-quiet" id="next">下一页</button></footer></section></main>
+<dialog><form><h2 id="form-title"></h2><label>条目标题<input type="text" name="title" required maxlength="120"></label><label>整理状态<select name="status"><option>待整理</option><option>待考证</option><option>考证中</option><option>已整理</option></select></label>
+<p id="form-error" role="alert"></p><div class="buttons"><button class="btn btn-quiet" type="button" id="cancel">取消</button><button class="btn primary">保存条目</button></div></form></dialog>
 <script type="module" src="/admin.js"></script></body></html>
