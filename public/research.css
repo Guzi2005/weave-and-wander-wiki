@@ -39,7 +39,14 @@
 .institution-categories span {font:.8rem var(--sans);color:var(--ink-soft)}
 .institution-categories a:is(:hover,:focus-visible) {border-color:var(--sage);color:var(--sage)}
 
+body:has(.research-books){background:color-mix(in srgb,var(--sage) 44%,#172322)}
+body:has(.research-books) .site-header{background:var(--paper)}
 #main:has(.research-books){max-width:none;padding-inline:0}
+#main:has(.research-books)>.wiki-section-nav{border-color:#78958b}
+#main:has(.research-books)>.wiki-section-nav a{color:#dee9e1}
+#main:has(.research-books)>.wiki-section-nav a:is(:hover,[aria-current=page]){color:#fff9e9;border-bottom-color:#a7d5c5}
+#main:has(.research-books)>.wiki-section-nav svg{color:#afd7c9}
+.research-books :focus-visible{outline:2px solid #dfefdf}
 .research-page.research-books{max-width:none}
 #main:has(.research-books)>.wiki-section-nav{margin-inline:calc(max(0px,(100% - var(--wrap-width))/2) + var(--wrap-gutter));padding-inline-start:0}
 .research-grid-websites{grid-template-columns:repeat(2,minmax(0,1fr))}
