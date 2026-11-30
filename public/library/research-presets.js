@@ -2,6 +2,7 @@ export const chinaIchMuseum = {
   id: 'china-ich-museum',
   title: '中国工艺美术馆 中国非物质文化遗产馆',
   kind: 'institutions',
+  buildingSticker: true,
   institutionType: '博物馆',
   cover: '/assets/research/china-ich-museum-cutout.png',
   place: '北京市朝阳区湖景东路16号',
@@ -25,8 +26,14 @@ export const chinaIchMuseum = {
   ]
 };
 
+const institutions=[
+  {id:'cnarts',institutionType:'研究机构',title:'中国艺术研究院',kind:'institutions',summary:'艺术研究、艺术教育与非物质文化遗产保护机构。',url:'https://www.zgysyjy.org.cn/index.html',cover:'/assets/institution-cnarts.png'},
+  {id:'cnarts-library',buildingSticker:true,title:'中国艺术研究院艺术与文献馆',kind:'institutions',institutionType:'专题图书馆',summary:'中国艺术研究院的艺术文献收藏与服务机构。',url:'https://lib.zgysyjy.org.cn/',cover:'/assets/research/cnarts-library-building-cutout.png'},
+  chinaIchMuseum
+];
+
 export function withResearchPresets(resources = []) {
   if (!Array.isArray(resources)) throw new TypeError('resources 必须是数组');
-  if (resources.some(resource => resource?.id === chinaIchMuseum.id)) return resources.slice();
-  return [...resources, chinaIchMuseum];
+  const ids = new Set(resources.map(row => row?.id));
+  return [...resources, ...institutions.filter(row => !ids.has(row.id))];
 }

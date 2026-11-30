@@ -5,7 +5,7 @@ import {mountRelationEntry} from './library/relation-entry.js';
 import {atlasNodes,atlasRecords} from './atlas.js';
 import {activeTopics,INITIAL_TOPICS} from './library/library-management.js';
 import {loadKnowledgeBase} from './library/knowledge-base.js';
-import {chinaIchMuseum,withResearchPresets} from './library/research-presets.js';
+import {withResearchPresets} from './library/research-presets.js';
 import {mountCurationCover} from './library/curation-cover.js';
 import {createArticleToc} from './library/article-toc.js';
 const curations=[
@@ -28,10 +28,6 @@ const categoryOf=r=>r.institutionType||'博物馆';
 const categoryHref=category=>home+'/institutions/'+category.slug;
 const institutionPolicy='以博物馆为主，图书馆限服饰、纺织或相关研究领域的专题图书馆。';
 
-const humanitiesResources=[
-  {id:'cnarts',title:'中国艺术研究院',kind:'humanities',summary:'艺术研究、艺术教育与非物质文化遗产保护机构。',url:'https://www.zgysyjy.org.cn/index.html',cover:'/assets/institution-cnarts.png'},
-  {id:'cnarts-library',title:'中国艺术研究院艺术与文献馆',kind:'humanities',institutionType:'专题图书馆',summary:'中国艺术研究院的艺术文献收藏与服务机构。',url:'https://lib.zgysyjy.org.cn/',cover:'/assets/research/cnarts-library-building-cutout.png'},
-];
 const externalSites=[
   {id:'china-folklore',title:'中国民俗学网',kind:'websites',external:true,summary:'中国民俗学会主办的民俗学研究与信息平台。',url:'https://www.chinafolklore.org/',cover:'/assets/china-folklore-logo.gif'},
   {id:'shadow-digital-museum',title:'皮影数字博物馆',kind:'websites',external:true,coverFit:'contain',summary:'中国美术学院皮影数字博物馆，展示皮影艺术与相关数字资源。',url:'https://shadow.caa.edu.cn/',cover:'/assets/research/shadow-digital-museum-logo.png'},
@@ -56,15 +52,11 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const heading=title=>{page.append(el('h1',{text:title}));document.title=title+' · W&W Wiki';};
   const crumb=(...segments)=>page.append(breadcrumb(el,['研究资料',home],...segments));
   function card(r){
-    if(r.id===chinaIchMuseum.id){
-      return el('a',{class:'research-museum-card',href:itemHref(r.id)},[
-        el('img',{src:r.cover,alt:'中国工艺美术馆、中国非物质文化遗产馆馆舍',loading:'lazy'}),
-        el('h3',{text:'中国工艺美术馆 中国非物质文化遗产馆'})
+    if(r.kind==='institutions'&&r.cover){
+      if(r.buildingSticker)return el('a',{class:'research-museum-card',href:itemHref(r.id)},[
+        el('img',{src:r.cover,alt:'',loading:'lazy'}),el('h3',{text:r.title})
       ]);
-    }
-    if(r.kind==='humanities'||(r.kind==='institutions'&&r.cover)){
-      const external=r.kind==='humanities';
-      return el('a',{class:'institution-mark',href:external?r.url:itemHref(r.id),...(external?{target:'_blank',rel:'noopener noreferrer'}:{})},[
+      return el('a',{class:'institution-mark',href:itemHref(r.id)},[
         el('img',{src:r.cover,alt:r.title,loading:'lazy'})
       ]);
     }
@@ -123,7 +115,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(entry.cover){
       const img=el('img',{class:'research-detail-cover',src:entry.cover,alt:entry.title});
       img.onerror=()=>img.remove();
-      image=entry.id===chinaIchMuseum.id?el('div',{class:'research-museum-hero'},[img]):img;
+      image=entry.buildingSticker?el('div',{class:'research-museum-hero'},[img]):img;
     }
     if(entry.kind==='institutions'&&image)page.append(image);
     heading(entry.title);
@@ -153,14 +145,13 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     crumb(...(id?[[directories.institutions,parentHref],category?.label||'分类不存在']:[directories.institutions]));
     if(!id){
       heading(directories.institutions);
-      page.append(el('div',{class:'research-grid research-grid-humanities'},humanitiesResources.map(card)));
       const institutions=resources.filter(row=>row.kind==='institutions');
+      page.append(el('div',{class:'research-grid research-grid-humanities'},institutions.map(card)));
       page.append(el('div',{class:'institution-categories'},institutionCategories.map(row=>
-        el('a',{href:categoryHref(row)},[el('h2',{text:row.label}),el('span',{text:(institutions.filter(r=>categoryOf(r)===row.label).length+(row.slug==='specialist-libraries'?1:0))+' 条'})]))));
+        el('a',{href:categoryHref(row)},[el('h2',{text:row.label}),el('span',{text:institutions.filter(r=>categoryOf(r)===row.label).length+' 条'})]))));
     }else if(category){
       heading(category.label);
-      const preset=category.slug==='specialist-libraries'?humanitiesResources[1]:null;
-      const rows=[...(preset?[preset]:[]),...resources.filter(row=>row.kind==='institutions'&&categoryOf(row)===category.label)];
+      const rows=resources.filter(row=>row.kind==='institutions'&&categoryOf(row)===category.label);
       page.append(rows.length?grid(rows):el('p',{text:'暂未收录条目。'}));
     }else heading('分类不存在');
   }else if(!section||Object.hasOwn(directories,section)){
@@ -169,7 +160,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(!section){
       page.classList.add('research-overview');
       page.tabIndex=0;page.setAttribute('aria-label','研究资料，栏目与专题');
-      page.append(researchWall(el,{books,resources:resources.filter(r=>r.id!==chinaIchMuseum.id),institutions:humanitiesResources}));
+      page.append(researchWall(el,{books,resources}));
     }
 
     const rows=section?resources.filter(r=>r.kind===section):resources;

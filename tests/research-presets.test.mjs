@@ -18,7 +18,11 @@ test('built-in museum is added once without replacing or mutating local research
   assert.deepEqual(withResearchPresets(result),result);
   assert.equal(result.filter(r=>r.id===chinaIchMuseum.id).length,1);
   const custom = {...chinaIchMuseum,title:'本地自定义内容'};
-  assert.deepEqual(withResearchPresets([local,custom]),[local,custom]);
+  const merged = withResearchPresets([local,custom]);
+  assert.equal(merged.find(r=>r.id===custom.id),custom);
+  for(const id of ['cnarts','cnarts-library']){
+    assert.equal(merged.filter(r=>r.id===id && r.kind==='institutions').length,1);
+  }
 });
 
 test('museum and Beijing are connected in both directions and the province article', () => {

@@ -63,13 +63,7 @@
 .research-card-site-logo .research-caption h3{text-shadow:none}
 .research-card-site-logo .research-caption{display:none}
 @media(max-width:560px){.research-card-humanities{min-height:175px}.research-card-humanities .research-cover{min-height:125px}.research-card-website{aspect-ratio:1.35/1}.research-card-website .research-caption{padding:.8rem}.research-card-website .research-caption h3{font-size:1.05rem}}
-.research-grid-humanities{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:row dense;grid-auto-rows:9rem}
-.research-grid-humanities .research-card{grid-column:span 4;min-height:0;max-width:none}
-.research-grid-humanities .research-cover{min-height:0}
-.research-grid-humanities .research-card:nth-child(3n+1){grid-column:span 3}
-.research-grid-humanities .research-card:nth-child(3n){grid-column:span 5}
-.research-card-humanities:has(img[src$="library.png"]) .research-cover{background:#374443}
-@media(max-width:680px){.research-grid-humanities{grid-template-columns:1fr}.research-grid-humanities .research-card:nth-child(n){grid-column:1}}
+@media(max-width:680px){.research-grid-humanities{grid-template-columns:1fr}}
 .research-page.research-overview{max-width:none;margin:.45rem 0 2rem}
 .research-overview>h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .research-wall{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:1.15fr .85fr;gap:3px;height:max(22rem,calc(100svh - var(--wall-top,10rem) - .6rem));margin-bottom:1rem}
@@ -128,9 +122,10 @@ html:has(.research-overview){overflow:hidden}
 .institution-mark img,.research-wall .institution-mark img{position:static;z-index:auto;display:block;width:100%;height:100%;max-height:7rem;object-fit:contain}
 .institution-mark img:is([src$="institution-cnmuseum.png"],[src$="institution-cnarts-library.png"]){filter:brightness(0) opacity(.82)}
 .research-wall .institution-mark::after{content:none}
-.wall-institutions[data-count="3"]{grid-template:repeat(3,minmax(0,1fr))/minmax(0,1fr) minmax(0,2fr)}
-.wall-institutions[data-count="3"] .wall-label{grid-row:span 3}
-.wall-institutions[data-count="3"] .institution-mark:nth-child(n){grid-column:2}
+.wall-institutions[data-count="3"]{grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
+.research-wall .wall-institutions[data-count="3"] > a:nth-child(n){grid-area:auto}
+.research-wall .building-sticker{grid-template-rows:minmax(0,1fr) auto;gap:.18rem;color:var(--ink);text-align:center}
+.research-wall .building-sticker img{min-height:0;max-height:none}
 @media(max-width:680px){.research-grid-humanities{grid-template-columns:1fr}.research-grid-humanities .institution-mark img{max-width:22rem;max-height:5rem}}
 /* Snap at the document level so the catalogue navigation travels with page one. */
 html:has(.research-overview){overflow:auto;scroll-snap-type:y mandatory}
@@ -174,9 +169,10 @@ body:has(.research-overview) .site-header{scroll-snap-align:start}
 .curation-exhibit span{display:block;flex:none;padding:3px 7px;height:30px;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:11px/24px var(--sans)}
 .curation-empty{padding:1rem}
 .research-museum-card{display:block;color:var(--ink);text-decoration:none;align-self:start;background:transparent}
-.research-grid:has(.research-museum-card){grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
-.research-museum-card img{display:block;width:100%;aspect-ratio:2.8;object-fit:cover;object-position:bottom}
-.research-museum-card h3{display:block;margin:.9rem 0;font:500 .9rem/1.5 var(--sans);text-align:center;white-space:nowrap}
+.research-grid:has(.research-museum-card){grid-template-columns:repeat(auto-fit,minmax(min(100%,23rem),1fr))}
+.research-museum-card img{display:block;width:100%;height:clamp(13rem,22vw,21rem);object-fit:contain;object-position:center bottom}
+.research-museum-card h3{margin:.65rem auto 1rem;font:500 1rem/1.5 var(--serif);text-align:center;text-wrap:balance}
+
 .research-sources{margin-top:2rem;font-size:.85rem}
 .research-article-layout{max-width:1280px;margin:2rem auto 4rem}
 .research-page.research-detail{max-width:none;min-width:0;margin:0}

@@ -10,11 +10,11 @@ function sample(rows,limit){
   return choices.slice(0,limit);
 }
 
-export function researchWall(el,{books,resources,institutions}){
+export function researchWall(el,{books,resources}){
   const local=r=>({...r,href:'#/research/item/'+encodeURIComponent(r.id)});
   const groups={
     books:books.map(r=>({...r,href:'#/asset/'+encodeURIComponent(r.id)})),
-    institutions:[...institutions.map(r=>({...r,href:r.url})),...resources.filter(r=>r.kind==='institutions').map(local)],
+    institutions:resources.filter(r=>r.kind==='institutions').map(local),
     exhibitions:resources.filter(r=>r.kind==='exhibitions').map(local),
     websites:resources.filter(r=>r.kind==='websites').map(r=>r.external?{...r,href:r.url}:local(r)),
     techniques:[{...yanchuan,cover:'/experience/icons/cut-print.webp'},
@@ -27,10 +27,10 @@ export function researchWall(el,{books,resources,institutions}){
     const group=el('section',{class:'wall-group wall-'+key,'data-count':String(items.length),'aria-label':label});
     group.append(el('a',{class:'wall-label',href,text:label}));
     for(const item of items){
-      const img=el('img',{src:item.cover,alt:key==='institutions'?item.title:'',decoding:'async',class:item.coverFit==='contain'?'wall-image-contain':''});
+      const img=el('img',{src:item.cover,alt:key==='institutions'&&!item.buildingSticker?item.title:'',decoding:'async',class:item.coverFit==='contain'?'wall-image-contain':''});
       if(key!=='institutions')img.onerror=()=>img.remove();
       const external=/^https?:/.test(item.href);
-      group.append(el('a',{class:key==='institutions'?'wall-item institution-mark':'wall-item',href:item.href,...(external?{target:'_blank',rel:'noopener noreferrer'}:{})},key==='institutions'?[img]:[img,el('span',{text:item.title})]));
+      group.append(el('a',{class:key==='institutions'?'wall-item institution-mark'+(item.buildingSticker?' building-sticker':''):'wall-item',href:item.href,...(external?{target:'_blank',rel:'noopener noreferrer'}:{})},key==='institutions'&&!item.buildingSticker?[img]:[img,el('span',{text:item.title})]));
     }
     wall.append(group);
   }
