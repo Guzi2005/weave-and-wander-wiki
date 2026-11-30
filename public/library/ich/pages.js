@@ -7,7 +7,7 @@ import {mountPhotoGallery} from './photo-gallery.js';
 import {loadHeritageCatalog} from './catalog-loader.js';
 import {relationHref} from '../relation-entry.js';
 import {SDGS,SDG_INDEX,SDG_SOURCE,sdgNumber,sdgEntries,sdgTile} from './sdg.js';
-import {CHINA_INDEX,renderChinaHeritage} from './china-pages.js';
+import {CHINA_INDEX,CHINA_CATALOG_TITLE,renderChinaHeritage} from './china-pages.js';
 
 const root = '#/research/techniques';
 const unescoHref = root + '/catalog/unesco';
@@ -154,7 +154,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
         el('span',{text:yanchuan.title})
       ])
     ]),el('h2',{text:'目录'}),el('div',{class:'ich-directory-cards'},[
-      card(CHINA_INDEX,'中国非物质文化遗产网','国家级名录中的服饰与纺织染绣相关子项，按地域、年份和类别查阅。'),
+      card(CHINA_INDEX,CHINA_CATALOG_TITLE,'国家级名录中的服饰与纺织染绣相关子项，按地域、年份和类别查阅。'),
       card(unescoHref,unescoTitle,`收录 ${entries.length} 项服饰相关项目，可按国家、年份和主题查阅。`)
     ]));
   }

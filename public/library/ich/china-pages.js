@@ -1,6 +1,12 @@
 import {breadcrumb} from '../breadcrumb.js';
 
 export const CHINA_INDEX='#/research/techniques/catalog/china';
+export const CHINA_CATALOG_TITLE='国家级非物质文化遗产代表性项目名录';
+const introduction=[
+  '建立非物质文化遗产代表性项目名录，对保护对象予以确认，以便集中有限资源，对体现中华民族优秀传统文化，具有历史、文学、艺术、科学价值的非物质文化遗产项目进行重点保护，是非物质文化遗产保护的重要基础性工作之一。联合国教科文组织《保护非物质文化遗产公约》（以下简称《公约》）要求“各缔约国应根据自己的国情”拟订非物质文化遗产清单。建立国家级非物质文化遗产名录，是我国履行《公约》缔约国义务的必要举措。《中华人民共和国非物质文化遗产法》明确规定：“国家对非物质文化遗产采取认定、记录、建档等措施予以保存，对体现中华民族优秀传统文化，具有历史、文学、艺术、科学价值的非物质文化遗产采取传承、传播等措施予以保护。”“国务院建立国家级非物质文化遗产代表性项目名录，将体现中华民族优秀传统文化，具有重大历史、文学、艺术、科学价值的非物质文化遗产项目列入名录予以保护。”',
+  '国务院先后于2006年、2008年、2011年、2014年和2021公布了五批国家级项目名录（前三批名录名称为“国家级非物质文化遗产名录”，《中华人民共和国非物质文化遗产法》实施后，第四批名录名称改为“国家级非物质文化遗产代表性项目名录”），共计1557个国家级非物质文化遗产代表性项目（以下简称“国家级项目”），按照申报地区或单位进行逐一统计，共计3610个子项。为了对传承于不同区域或不同社区、群体持有的同一项非物质文化遗产项目进行确认和保护，从第二批国家级项目名录开始，设立了扩展项目名录。扩展项目与此前已列入国家级非物质文化遗产名录的同名项目共用一个项目编号，但项目特征、传承状况存在差异，保护单位也不同。',
+  '国家级名录将非物质文化遗产分为十大门类，其中五个门类的名称在2008年有所调整，并沿用至今。十大门类分别为：民间文学，传统音乐，传统舞蹈，传统戏剧，曲艺，传统体育、游艺与杂技，传统美术，传统技艺，传统医药，民俗。每个代表性项目都有一个专属的项目编号。编号中的罗马数字代表所属门类，如传统音乐类国家级项目“侗族大歌”的项目编号为“Ⅱ-28”。'
+];
 const detailHref=id=>'#/research/techniques/china/'+id;
 let pending;
 async function load(){
@@ -60,8 +66,8 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
   const link=(href,text)=>el('a',{href,text});
   const external=(href,text)=>el('a',{href,text,target:'_blank',rel:'noopener noreferrer'});
   const trail=[['研究资料','#/research'],['技艺与目录','#/research/techniques']];
-  const title=selected?.title||(parts[3]==='china'?'未找到非遗词条':'中国非物质文化遗产网');
-  page.append(breadcrumb(el,...trail,...(parts[3]==='china'?[['中国非物质文化遗产网',CHINA_INDEX]]:[]),title),el('h1',{class:'page-title',text:title}));
+  const title=selected?.title||(parts[3]==='china'?'未找到非遗词条':CHINA_CATALOG_TITLE);
+  page.append(breadcrumb(el,...trail,...(parts[3]==='china'?[[CHINA_CATALOG_TITLE,CHINA_INDEX]]:[]),title),el('h1',{class:'page-title',text:title}));
   document.title=title+' · W&W Wiki';
   if(selected){
     const row=selected;
@@ -81,7 +87,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
     if(row.introduction?.length)page.append(el('h2',{text:'项目介绍'}),...row.introduction.map(text=>el('p',{class:'ich-summary',text})));
     page.append(el('p',{},[external(row.url,'中国非物质文化遗产网 · 官方项目档案 ↗')]));
   }else if(parts[3]!=='china'){
-    page.append(el('p',{class:'ich-intro',text:'从国家级名录中整理服饰与鞋帽、刺绣花边、纺织染整及饰物制作相关项目，保留不同申报地区的独立子项。'}));
+    page.append(el('section',{},[el('h2',{text:'简介'}),...introduction.map(text=>el('p',{class:'ich-summary',text}))]));
     const form=el('form',{class:'ich-filter',role:'search','aria-label':'筛选中国服饰相关非遗'});
     const query=el('input',{type:'search',name:'q',value:params.get('q')||'',placeholder:'项目名称、编号、申报地区或保护单位'});
     form.append(el('label',{},['查找项目',query]));
@@ -124,6 +130,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
     }
   }
   page.append(el('footer',{class:'ich-source-note'},[
+    ...(parts[3]==='china'?[]:[el('h2',{text:'采集说明'}),el('p',{text:'从国家级名录中整理服饰与鞋帽、刺绣花边、纺织染整及饰物制作相关项目，保留不同申报地区的独立子项。'})]),
     external(catalog.source,'中国非物质文化遗产网 · 国家级代表性项目名录'),
     el('p',{text:'核对于 '+catalog.retrieved+'。扫描官方 '+catalog.selection.scanned+' 个子项，按项目名筛选收录 '+catalog.entries.length+' 个子项，涉及 '+new Set(catalog.entries.map(r=>r.projectCode)).size+' 个项目编号。'})
   ]));
