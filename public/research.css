@@ -274,3 +274,22 @@ body:has(.research-books) .site-header{flex:none}
 .research-books .book-index-card h2{margin:0}
 @media(max-width:600px){.research-books .ap-bookshelf-row{--shelf-height:min(82cqh,40vw)}}
 @media(max-height:600px){.research-books .book-index-card{gap:.3rem;padding-block:.5rem}.research-books .book-index-card header{padding:0}.research-books .book-index-card footer{margin:0;padding-top:.25rem}}
+
+#main:has(.research-books),#main:has(.research-books)>#section-nav,
+#view:has(.research-books){background:#664738 url('./library/cabinet-walnut.webp')}
+#view .research-page.research-books:has(>.rm-history-row){margin-block-start:0}
+.research-books .book-index-grip{width:min(65%,7rem);height:1.1rem;overflow:hidden;border-radius:0 0 1.4rem 1.4rem;background:#30221b}
+.book-index-grip::before{content:'';position:absolute;inset:2px 5px -4px;background:repeating-linear-gradient(#e7d8b7 0 2px,#baa585 2px 3px);border-radius:2px}
+.book-index-grip::after{content:'书目';position:absolute;top:4px;left:21%;padding:0 .6em;background:#f7edcf;color:#5c4935;border:1px solid #b5a080;border-radius:3px 3px 0 0;font:600 10px/1.25 var(--serif);letter-spacing:.12em}
+.research-books .book-index-card{width:min(calc(100% - 2rem),32rem);gap:.3rem .9rem;padding:.65rem 1rem .7rem}
+.research-books .book-index-card header{padding-bottom:.24rem}
+.research-books .book-index-card h2{font-size:1rem}
+.research-books .book-index-card :is(label,output,footer){font-size:.76rem;line-height:1.4}
+.research-books .book-index-card :is(input[type=search],select){padding:.15em 0}
+.research-books .book-index-card footer{padding-top:.3rem;margin:0}
+@media(prefers-reduced-motion:no-preference){
+ .research-books .book-index[open] summary{animation:drawer-front-pull .55s ease-out both}
+ .research-books .book-index[open] .book-index-card{animation:catalog-card-lift .64s cubic-bezier(.22,.65,.28,1) both}
+ @keyframes drawer-front-pull{from{transform:none}to{transform:translateY(3px) scale(1.015);box-shadow:0 3px 6px #27180ec0,inset 0 0 0 3px #795b44}}
+ @keyframes catalog-card-lift{0%,12%{transform:translateY(92%) scale(.46)}55%{transform:translateY(14%) scale(.78)}100%{transform:translateY(0) scale(1)}}
+}
