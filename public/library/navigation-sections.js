@@ -11,8 +11,23 @@ export const researchSections = [
 const choices = rows => rows.map(([href,label,icon])=>({href,label,icon}));
 export const tabSections = {
   guide: choices([
-    ['#/guide?section=start','第一次开店','all'], ['#/guide?section=view','视图与窗口','images'],
-    ['#/guide?section=research','查询与练习','recipes'], ['#/practice','答题练习','drawings']
+    ['#/guide?section=start','第一次开店','all'],
+    ['#/guide?section=view','视图与窗口','images'],
+    ['#/guide?section=rest','长椅与小睡','models'],
+    ['#/guide?section=mint','前台薄荷糖','motifs'],
+    ['#/guide?section=staff','员工个性','all'],
+    ['#/guide?section=research','查询与练习','recipes'],
+    ['#/guide?section=mobile','手机与平板','drawings'],
+    ['#/guide?section=wiki','怎样使用 Wiki','files'],
+    ['#/guide?section=co-create','一起共创','nodes'],
+    ['#/guide?section=workshop-design','工坊设计','models'],
+    ['#/guide?section=supply','供应目录','files'],
+    ['#/guide?section=quiz','答题','drawings'],
+    ['#/guide?section=market','赶集','map'],
+    ['#/guide?section=fieldwork','采风','globe'],
+    ['#/guide?section=exhibition','布展','images'],
+    ['#/guide?section=residence','换个驻地','map'],
+    ['#/practice','答题练习','drawings']
   ]),
   atlas: [{key:'atlas',label:'服饰地图',icon:'map',href:'#/atlas'},...materialSections],
   research: researchSections,

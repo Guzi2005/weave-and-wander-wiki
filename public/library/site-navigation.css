@@ -194,3 +194,6 @@
 }
 #main:has(.research-overview) #view,#view .research-page.research-overview{margin-block-start:0;padding-block-start:0}
 #main>#section-nav[hidden]{display:none}
+
+body:has(.braid-page)>.site-header,body:has(.braid-page) #section-nav{display:none}
+#submenu-guide{max-height:min(65dvh,32rem);overflow-y:auto;overscroll-behavior:contain}
