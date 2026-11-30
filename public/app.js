@@ -1,3 +1,4 @@
+import {lineIcon} from './library/line-icons.js';
 import {breadcrumb} from './library/breadcrumb.js';
 import {headRatio} from './library/head-scale.js';
 import {retiredTopicRoutes} from './library/library-management.js';
@@ -38,7 +39,9 @@ if (!staticExport) {
     .then(response => response.json()).then(result => result.user).catch(() => null);
   const account = document.createElement('a');
   account.href = '/account.html';
-  account.textContent = currentUser ? '我的账户' : '登录 / 注册';
+  account.className = 'wiki-account-link';
+  account.innerHTML = lineIcon('account');
+  account.append(currentUser ? '我的账户' : '登录 / 注册');
   document.querySelector('.header-row').append(account);
 }
 const PUBLIC_SITE = staticExport || currentUser?.role !== 'admin';
