@@ -39,7 +39,7 @@
 .institution-categories span {font:.8rem var(--sans);color:var(--ink-soft)}
 .institution-categories a:is(:hover,:focus-visible) {border-color:var(--sage);color:var(--sage)}
 
-body:has(.research-books){background:color-mix(in srgb,var(--sage) 44%,#172322)}
+:is(html,body):has(.research-books){background:color-mix(in srgb,var(--sage) 44%,#172322)}
 body:has(.research-books) .site-header{background:var(--paper)}
 #main:has(.research-books){max-width:none;padding-inline:0}
 #main:has(.research-books)>.wiki-section-nav{border-color:#78958b}
