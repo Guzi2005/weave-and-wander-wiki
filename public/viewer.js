@@ -369,6 +369,13 @@ export function mountViewer(container, options={}) {
     options.portraitHeight=pose.height;options.portraitMinWidth=pose.minWidth;options.target=pose.home.clone();
     transitionTo(pose);
   }
-  return{state,load,resetView,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;},cleanup(){if(disposed)return;disposed=true;request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
+  function refit(){
+    if(!model)return;
+    const bounds=new T.Box3().setFromObject(model),oldDistance=homeCamera.distanceTo(homeTarget),offset=camera.position.clone().sub(orbit.target);
+    bounds.getSize(modelSize);bounds.getCenter(homeTarget);fitHome();
+    camera.position.copy(homeTarget).add(offset.multiplyScalar(homeCamera.distanceTo(homeTarget)/Math.max(.01,oldDistance)));
+    orbit.target.copy(homeTarget);orbit.update();needsRender=true;
+  }
+  return{state,load,resetView,refit,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;},cleanup(){if(disposed)return;disposed=true;model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
 }
 export function cleanup(handle){handle?.cleanup();}

@@ -548,3 +548,9 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-beret-controls>label:has(input[type=range]){--parameter-span:2}
 @container(max-width:620px){.ap-recipe-section .ap-recipe-grid{--parameter-columns:2}}
 @container(max-width:320px){.ap-recipe-section .ap-recipe-grid{--parameter-columns:1}}
+
+.ap-beret-controls>label:has([data-hat-preset]){--parameter-span:2}
+.ap-beret-controls select{min-width:0;max-width:100%}
+.ap-beret-controls output{min-width:4ch;text-align:right}
+
+.ap-beret-controls label[hidden]{display:none}

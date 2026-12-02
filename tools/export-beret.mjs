@@ -1,4 +1,4 @@
 import {writeFileSync} from 'node:fs';
-import {beretGLB,beretDefaults,beretPalette} from '../public/library/beret-model.js';
+import {beretGLB,beretDefaults,beretPalette,hatPresets} from '../public/library/beret-model.js';
 writeFileSync(new URL('../public/assets/models/beret.glb',import.meta.url),Buffer.from(beretGLB(beretDefaults)));
-writeFileSync(new URL('../public/assets/node-styles/beret.json',import.meta.url),JSON.stringify({schema:'ww-node-recipe-v1',id:'beret',label:'贝雷帽',model:'beret',source:'游戏贝雷帽轮廓适配',parameters:beretDefaults,palette:beretPalette},null,2)+'\n');
+writeFileSync(new URL('../public/assets/node-styles/beret.json',import.meta.url),JSON.stringify({schema:'ww-node-recipe-v1',id:'beret',label:'贝雷帽',model:'beret',source:'游戏贝雷帽轮廓适配',parameters:beretDefaults,palette:beretPalette,hatPresets},null,2)+'\n');
