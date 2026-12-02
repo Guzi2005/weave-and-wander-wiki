@@ -88,8 +88,7 @@ export function createAssetPreview(data){
       return `<nav class="ap-directory" aria-label="服饰图鉴栏目">${tiles.join('')}</nav>`;
     }
     const gridClass=['images','motifs'].includes(filter)?'lr-masonry':'ap-card-grid';
-    const body=`<div class="${gridClass} ap-filter-results">${items.filter(item=>item.kind===filter).map(card).join('')}</div>`;
-    return `<div class="rm-eyebrow">Asset archive</div><h1>服饰资料库</h1><div class="ap-filters" role="group" aria-label="资料形式">${materialSections.map(({key,label})=>`<button data-asset-filter="${key}" aria-pressed="${key===filter}">${lineIcon(key)}<span>${label}</span></button>`).join('')}</div>${body}`;
+    return `<div class="${gridClass} ap-filter-results">${items.filter(item=>item.kind===filter).map(card).join('')}</div>`;
   }
   const correctedCovers=new Set(['zotero-nf7j6m6m.webp', 'zotero-5ab8bgiw.webp', 'zotero-4yarlc59.webp', 'zotero-k5cvd82b.webp', 'zotero-r7keq75d.webp', 'zotero-qkndbsjz.webp', 'zotero-irde7we2.webp', 'zotero-er5zagnq.webp', 'zotero-mfr4fmwn.webp', 'zotero-47ahrdej.webp', 'book-20000-years-of-fashion.webp', 'zotero-vudxxqim.webp', 'zotero-g96netve.webp', 'zotero-qffxhelu.webp']);
   const media=item=>{
@@ -329,7 +328,7 @@ export function createAssetPreview(data){
   }
   function mount(root,{onContentChanged}={}){
     revealScanButton(root,current?.record?.id);
-    if(!current&&!root.querySelector('.ap-filters'))return;
+    if(!current)return;
     events=new AbortController();
     if(current?.families)return;
     if(current?.variants){mountBraid(root,current.variants,events.signal);return;}
@@ -358,7 +357,6 @@ export function createAssetPreview(data){
     root.addEventListener('click',async event=>{
       if(event.target.closest('[data-read-scans]')){try{await openScans(root,current.record.id);}catch(error){root.querySelector('[data-scans]').textContent=error.message;}return;}
       const button=event.target.closest('button');if(!button)return;
-      if(button.dataset.assetFilter){const section=materialSections.find(s=>s.key===button.dataset.assetFilter);if(section)location.hash=section.href;return;}
       if(button.dataset.viewMode){mode=button.dataset.viewMode;update();return;}
       if (button.dataset.mediaIndex !== undefined) {
         const nextIndex = Number(button.dataset.mediaIndex);
