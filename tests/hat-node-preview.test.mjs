@@ -72,7 +72,7 @@ test('grouped hat entries stay addressable while the node gallery shows one node
   const summary=byId.get('node-hats');
   assert.equal(summary.kind,'nodes');
   assert.equal(summary.title,'帽子');
-  assert.equal(summary.cover,hats[0].image);
+  assert.equal(summary.cover,'/assets/node-styles/hats-family.webp');
   assert.equal(summary.families,undefined);
   assert.deepEqual(summary.children.map(item=>item.id),hats.map(node=>'node-'+node.id));
 });
@@ -86,7 +86,9 @@ test('node gallery keeps the braid and hat summaries level and leaves generic im
   assert.ok(gallery.includes(`href="${assetHref('node-legacy-image-only')}"`));
   assert.ok(gallery.includes('src="/assets/node-styles/legacy-image-only.webp"'));
   for(const node of hats)assert.equal(gallery.includes(assetHref('node-'+node.id)),false,node.id);
-  assert.equal((gallery.match(/class="ap-card ap-kind-nodes/g)||[]).length,3);
+  assert.equal((gallery.match(/class="ap-card ap-kind-nodes/g)||[]).length,4);
+  assert.ok(gallery.includes(assetHref('node-skirts')));
+  assert.match(preview.render('asset:node-skirts'),/href="#\/experience\/skirt"/);
   assert.ok(gallery.indexOf(assetHref('node-braids'))<gallery.indexOf(assetHref('node-hats')));
 });
 
@@ -102,6 +104,18 @@ test('node-hats summary shows three hat sub-cards with direct detail links and c
     assert.ok(html.includes(node.label),node.id);
   }
   assert.equal((html.match(/class="ap-card ap-kind-nodes/g)||[]).length,3);
+});
+
+test('beret shape edits use the profile panel and the square board belongs to the doctorate',()=>{
+  const preview=createAssetPreview(data);
+  const html=preview.render('asset:node-beret');
+  assert.match(html,/data-hat-profile/);
+  assert.match(html,/data-hat-anchor="height"/);
+  assert.doesNotMatch(html,/value="mortarboard"|四角软顶|经典博士帽/);
+  const recipe=JSON.parse(readFileSync(new URL('../public/assets/node-styles/beret.json',import.meta.url)));
+  assert.ok(!('doctoratePreset' in recipe));
+  const manifest=JSON.parse(readFileSync(new URL('../public/assets/node-styles/manifest.json',import.meta.url)));
+  assert.match(createAssetPreview({...data,nodes:manifest.entries}).render('asset:node-doctorate'),/value="mortarboard"/);
 });
 
 test('hat detail renders static model controls instead of motion controls',()=>{

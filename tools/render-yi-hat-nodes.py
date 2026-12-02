@@ -1,4 +1,4 @@
-"""Render transparent hat covers using the Wiki's unlit flat material colours.
+"""Render isolated inspection views using the Wiki's unlit flat material colours.
 Run: blender --background --factory-startup --python tools/render-yi-hat-nodes.py
 """
 import bpy
@@ -8,6 +8,8 @@ from mathutils import Vector
 
 root = Path(__file__).resolve().parents[1]
 assets = root / 'public/assets'
+inspection_dir = root / '.local-development'
+inspection_dir.mkdir(exist_ok=True)
 scene = bpy.data.scenes.new('帽子节点样式封面')
 bpy.context.window.scene = scene
 camera_data = bpy.data.cameras.new('帽子相机')
@@ -57,7 +59,7 @@ for model, slug in [('yi_adu_hat', 'yi-adu-hat'), ('yi_liberation_cap_plain', 'y
     for view, direction in [('cover', cover_direction), ('side', (3, -.15, .5)), ('inside', (1.2, -3, -2.3))]:
         camera.location = center + Vector(direction)
         camera.rotation_euler = (center-camera.location).to_track_quat('-Z', 'Y').to_euler()
-        destination = assets / 'node-styles' / (slug+'.webp') if view == 'cover' else root / '.local-development' / (slug+'-'+view+'.webp')
+        destination = inspection_dir / (slug+'-'+view+'.webp')
         scene.render.filepath = str(destination)
         bpy.ops.render.render(write_still=True)
     for obj in imported:

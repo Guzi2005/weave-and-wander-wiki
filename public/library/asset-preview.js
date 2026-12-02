@@ -1,3 +1,4 @@
+import {mountHatProfile} from './hat-profile-editor.js';
 import {beretDefaults,beretControls,buildBeret,replaceBeret,beretGLB,hatPresets,doctoratePreset,updateHatPhysics} from './beret-model.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {scanButton,openScans,revealScanButton} from './book-scans.js';
@@ -74,10 +75,14 @@ export function createAssetItems(data){
   };
   const hatItems=data.nodes.filter(entry=>entry.group==='hats'&&!variants.includes(entry)).map(nodeItem);
   if(hatItems.length){
-    items.push({id:'node-hats',kind:'nodes',title:'帽子',cover:hatItems[0].cover,children:hatItems});
+    items.push({id:'node-hats',kind:'nodes',title:'帽子',cover:'/assets/node-styles/hats-family.webp',children:hatItems});
     items.push(...hatItems);
   }
   for(const entry of data.nodes.filter(entry=>!variants.includes(entry)&&entry.group!=='hats'))items.push(nodeItem(entry));
+  const skirtCover='/experience/icons/skirt-dance-poster.webp';
+  items.push({id:'node-skirts',kind:'nodes',title:'半身裙',cover:skirtCover,children:[
+    {id:'pleated-skirt',kind:'nodes',title:'百褶裙',cover:skirtCover,href:'#/experience/skirt'}
+  ]});
   return items;
 }
 export function createAssetPreview(data){
@@ -91,7 +96,7 @@ export function createAssetPreview(data){
     const cover = item.record?.media?.find(entry => entry.path === item.cover);
     const size = Number.isSafeInteger(cover?.width) && Number.isSafeInteger(cover?.height)
       ? `width="${cover.width}" height="${cover.height}"` : '';
-    return `<a class="ap-card ap-kind-${item.kind}${item.families?' ap-braid-family':''}" href="${assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}<span class="ap-format">${labels[item.kind]}</span></div><div class="ap-card-caption"><span>${escape(item.kind==='books'?bookLinkTitle(item.title):item.title)}</span><span aria-hidden="true">↗</span></div></a>`;
+    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.id==='node-hats'?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}<span class="ap-format">${labels[item.kind]}</span></div><div class="ap-card-caption"><span>${escape(item.kind==='books'?bookLinkTitle(item.title):item.title)}</span><span aria-hidden="true">↗</span></div></a>`;
   }
 
   function gallery(){
@@ -277,6 +282,7 @@ export function createAssetPreview(data){
     const path=item.kind==='books' || book?.kind==='books'
       ? [['研究资料','#/research'],['图书画册','#/research/books']]
       : [['服饰图鉴','#/assets'],...(section?[[section.label,section.href]]:[['全部','#/assets']])];
+    if (item.group==='hats') path.push(['帽子',assetHref('node-hats')]);
     if (book?.kind === 'books') path.push([bookLinkTitle(book.title), assetHref(book.id)]);
     if(parent&&item.kind!=='books'&&parent.id!==book?.id)path.push([parent.title,assetHref(parent.id)]);
     if(model)path.push([model.title,assetHref(model.id)]);
@@ -331,7 +337,7 @@ export function createAssetPreview(data){
       return braidPage(current.variants,slug.startsWith('node-bun-')?slug.slice(5):current.initial);
     }
     if(current?.children){
-      return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],'帽子')}<h1>帽子</h1><div class="ap-card-grid">${current.children.map(card).join('')}</div>`;
+      return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],current.title)}<h1>${escape(current.title)}</h1><div class="ap-card-grid${current.id==='node-hats'?' ap-hat-row':''}">${current.children.map(card).join('')}</div>`;
     }
     if(current?.families){
       return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],'发辫')}<h1>发辫</h1><div class="ap-card-grid">${current.families.map(card).join('')}</div>`;
@@ -353,12 +359,13 @@ export function createAssetPreview(data){
     events=new AbortController();
     if(current?.families||current?.children)return;
     if(current?.variants){mountBraid(root,current.variants,events.signal);return;}
+    const redrawHat=mountHatProfile(root,()=>beretParameters,events.signal);
     const syncHatControls=()=>{
       if(!['beret','doctorate'].includes(current.entry?.id))return;
       const tasselKeys=['anchorAngle','cordLength','cordRadius','tasselLength','strandCount','strandRadius','tasselSpread','gravity','damping'];
       root.querySelectorAll('[data-beret]').forEach(input=>{
         const key=input.dataset.beret;
-        const hidden=['sides','pleatCount','pleatDepth','brimWidth'].includes(key)?beretParameters.shape!=='soft-academic':key==='flare'&&beretParameters.shape==='mortarboard'?true:key==='cornerExponent'?beretParameters.shape!=='four-corner':['boardSize','boardThickness'].includes(key)?beretParameters.shape!=='mortarboard':tasselKeys.includes(key)?beretParameters.decoration!=='tassel':false;
+        const hidden=['lowerWidth','lowerRise','shoulderWidth','shoulderRise','topWidth','topRise'].includes(key)?beretParameters.shape==='mortarboard':['sides','pleatCount','pleatDepth','brimWidth'].includes(key)?beretParameters.shape!=='soft-academic':key==='flare'&&beretParameters.shape==='mortarboard'?true:key==='cornerExponent'?beretParameters.shape!=='four-corner':['boardSize','boardThickness'].includes(key)?beretParameters.shape!=='mortarboard':tasselKeys.includes(key)?beretParameters.decoration!=='tassel':false;
         input.closest('label').hidden=hidden;
       });
     };
@@ -376,8 +383,12 @@ export function createAssetPreview(data){
         const output=root.querySelector(`[data-hat-value="${key}"]`);if(output)output.textContent=beretParameters[key];
         root.querySelector('[data-hat-preset]').value='';
       }
-      syncHatControls();
-      if(beretModel){replaceBeret(beretModel,beretParameters);viewer?.refit();viewer?.invalidate();}
+      syncHatControls();redrawHat();
+      if(beretModel){
+        replaceBeret(beretModel,beretParameters);
+        if(event.target.matches('[data-hat-preset]'))viewer?.refit();
+        viewer?.invalidate();
+      }
     },{signal:events.signal});
     root.addEventListener('click',event=>{
       const link=event.target.closest('.ap-download-options a');

@@ -1,5 +1,6 @@
+import {profileMarkup} from './hat-profile-editor.js';
 import * as T from '../vendor/three/build/three.module.js';
-import {hatDimensions,hatPresets,hatParameterSpecs,hatProfile,crownFactor,doctoratePreset} from './hat-parameters.js';
+import {hatDimensions,hatPresets,hatParameterSpecs,sampleHatProfile,crownFactor,doctoratePreset} from './hat-parameters.js';
 import {installTassel,updateHatPhysics} from './hat-tassel.js';
 export {doctoratePreset,hatPresets,hatParameterSpecs,updateHatPhysics};
 export const beretDefaults={...hatDimensions,body:'#678f78',band:'#445f50',lining:'#38363b',decorationColor:'#678f78',hardness:.55,decoration:'stem'};
@@ -7,16 +8,9 @@ export const beretPalette=['#678f78','#445f50','#38363b','#e3d7bb','#af6659','#5
 
 export function buildBeret(input={}){
  const p={...beretDefaults,...input},root=new T.Group();root.name='Beret';root.rotation.z=T.MathUtils.degToRad(p.tilt);
- const profile=hatProfile(p);
  const material=color=>new T.MeshBasicMaterial({color,side:T.DoubleSide});
  function mesh(name,geometry,color){const part=new T.Mesh(geometry,material(color));part.name=name;root.add(part);return part;}
- const curve=new T.CatmullRomCurve3(profile.map(v=>new T.Vector3(...v)),false,'centripetal');
- const samples=[];
- for(let i=0;i<=80;i++){
-  const t=i/80,index=Math.min(4,Math.floor(t*5)),f=t*5-index;
-  const linear=new T.Vector3(...profile[index]).lerp(new T.Vector3(...profile[index+1]),f);
-  const smooth=curve.getPoint(t);samples.push(smooth.lerp(linear,p.shape==='soft-academic'?p.hardness*.22:p.hardness));
- }
+ const samples=sampleHatProfile(p);
  function shell(name,inset,color,start=0,end=80){
   const vertices=[],indices=[];
   samples.forEach((v,r)=>{for(let s=0;s<=96;s++){const a=s/96*Math.PI*2,factor=crownFactor(p,a,r);vertices.push(Math.max(0,v.y-inset)*Math.cos(a)*factor,v.x-inset*Math.max(0,(r-32)/48),Math.max(0,v.z-inset)*Math.sin(a)*factor);}});
@@ -52,7 +46,7 @@ export function beretControls(id='beret'){
  const defaults=id==='doctorate'?{...beretDefaults,...doctoratePreset.parameters}:beretDefaults;
  const presets=id==='doctorate'?{doctorate:doctoratePreset}:hatPresets;
  const colors=[['body','帽身'],['band','下缘圈'],['lining','内衬'],['decorationColor','挂件']];
- return `<section class="ap-detail-section ap-recipe-section"><h2>配方参数</h2><div class="ap-beret-controls ap-recipe-grid"><label>帽型预设<select data-hat-preset aria-label="帽型预设"><option value="">自定义</option>${Object.entries(presets).map(([key,preset])=>`<option value="${key}">${preset.label}</option>`).join('')}</select></label><label>顶部结构<select data-beret="shape" aria-label="顶部结构">${id==='doctorate'?'<option value="mortarboard">硬方板</option>':'<option value="beret">软圆顶</option><option value="four-corner">四角软顶</option><option value="soft-academic">软学位帽</option>'}</select></label>${colors.map(([key,label])=>`<label>${label}<input type="color" data-beret="${key}" aria-label="${label}颜色" value="${defaults[key]}" list="beret-colors"></label>`).join('')}<datalist id="beret-colors">${beretPalette.map(color=>`<option value="${color}"></option>`).join('')}</datalist><label>顶部挂件<select data-beret="decoration" aria-label="顶部挂件"><option value="none">无</option><option value="stem" selected>短梗</option><option value="pompom">绒球</option><option value="tassel">流苏</option></select></label>${hatParameterSpecs.map(([key,label,min,max,step])=>`<label>${label}<input type="range" data-beret="${key}" min="${min}" max="${max}" step="${step}" value="${defaults[key]}" aria-label="${label}"><output data-hat-value="${key}">${defaults[key]}</output></label>`).join('')}</div><p class="ap-caption">长度以模型米计，角度以度计。拖动帽子可观察流苏受重力与转动惯性影响；GLB 下载当前参数下的静态形态，配方保留物理参数。</p></section>`;
+ return `<section class="ap-detail-section ap-recipe-section"><h2>配方参数</h2>${profileMarkup()}<div class="ap-beret-controls ap-recipe-grid"><label>帽型预设<select data-hat-preset aria-label="帽型预设"><option value="">自定义</option>${Object.entries(presets).map(([key,preset])=>`<option value="${key}">${preset.label}</option>`).join('')}</select></label><label>顶部结构<select data-beret="shape" aria-label="顶部结构">${id==='doctorate'?'<option value="mortarboard">硬方板</option>':'<option value="beret">软圆顶</option><option value="soft-academic">软学位帽</option>'}</select></label>${colors.map(([key,label])=>`<label>${label}<input type="color" data-beret="${key}" aria-label="${label}颜色" value="${defaults[key]}" list="beret-colors"></label>`).join('')}<datalist id="beret-colors">${beretPalette.map(color=>`<option value="${color}"></option>`).join('')}</datalist><label>顶部挂件<select data-beret="decoration" aria-label="顶部挂件"><option value="none">无</option><option value="stem" selected>短梗</option><option value="pompom">绒球</option><option value="tassel">流苏</option></select></label>${hatParameterSpecs.map(([key,label,min,max,step])=>`<label>${label}<input type="range" data-beret="${key}" min="${min}" max="${max}" step="${step}" value="${defaults[key]}" aria-label="${label}"><output data-hat-value="${key}">${defaults[key]}</output></label>`).join('')}</div><p class="ap-caption">长度以模型米计，角度以度计。拖动帽子可观察流苏受重力与转动惯性影响；GLB 下载当前参数下的静态形态，配方保留物理参数。</p></section>`;
 }
 // Minimal self-contained GLB export for this texture-free procedural model.
 export function beretGLB(parameters){

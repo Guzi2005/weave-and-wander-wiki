@@ -10,3 +10,9 @@
 .av-panel .av-param {display:grid;grid-template-columns:1fr auto;align-items:center;gap:.1rem .4rem;margin:.5rem 0;font: .68rem/1.45 var(--sans);color:var(--ink-soft)}
 .av-panel .av-param output {font-variant-numeric:tabular-nums}
 .av-panel .av-param input {grid-column:1/-1;min-width:0;width:100%;margin:0;height:1.2rem;accent-color:var(--sage)}
+.hat-profile{display:block;width:min(100%,30rem);height:auto;margin:0 auto .8rem;background:var(--paper-deep);color:var(--sage);touch-action:none}
+.hat-profile .hat-axis{fill:none;stroke:var(--line-dark);stroke-dasharray:3 4}
+.hat-profile [data-hat-outline]{fill:#93afa054;stroke:currentColor}
+.hat-profile [data-hat-band-line]{stroke:currentColor;fill:none}
+.hat-profile [data-hat-anchor]{cursor:grab}
+.hat-profile [data-hat-anchor]:focus-visible{color:var(--rust)}

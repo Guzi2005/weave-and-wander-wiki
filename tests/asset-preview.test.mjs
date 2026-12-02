@@ -29,7 +29,7 @@ test('资料展示引用项目档案，覆盖现有资料形式和套装部件',
     assert.equal(row.cover,hat.image);
   }
   const ungrouped=data.nodes.filter(row=>!row.group&&row.parameters?.['辫半宽 / m']==null);
-  assert.deepEqual(nodes.filter(row=>!row.group&&row.id!=='node-braids'&&row.id!=='node-hats').map(row=>row.id),ungrouped.map(row=>'node-'+row.id));
+  assert.deepEqual(nodes.filter(row=>!row.group&&row.id!=='node-braids'&&row.id!=='node-hats'&&row.id!=='node-skirts').map(row=>row.id),ungrouped.map(row=>'node-'+row.id));
   const preview=createAssetPreview(data);
   for(const family of families){
     assert.ok(preview.render('asset:node-braids').includes(assetHref(family.id)));
@@ -69,7 +69,8 @@ test('节点样式汇总页展示帽子子卡片，子详情与直接链接保�
 test('封面图、图纸和配方都解析到项目真实文件',()=>{
   for(const row of items){
     if(row.kind==='books'&&!row.cover)continue;
-    assert.match(row.cover,/^\/assets\//);
+    if(row.id==='node-skirts')assert.equal(row.cover,'/experience/icons/skirt-dance-poster.webp');
+    else assert.match(row.cover,/^\/assets\//);
     assert.ok(existsSync(new URL('../public'+row.cover,import.meta.url)),row.cover);
     if(row.entry?.recipe)assert.ok(existsSync(new URL('../public'+row.entry.recipe,import.meta.url)));
     assert.ok(assetHref(row.id).startsWith('#/asset/'));
