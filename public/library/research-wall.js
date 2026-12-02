@@ -28,9 +28,21 @@ export function researchWall(el,{books,resources}){
     const group=el('section',{class:'wall-group wall-'+key,'data-count':String(items.length),'aria-label':label});
     group.append(el('a',{class:'wall-label',href,text:label}));
     for(const item of items){
-      const img=el('img',{src:item.cover,alt:key==='institutions'&&!item.buildingSticker?item.title:'',decoding:'async',class:item.coverFit==='contain'?'wall-image-contain':''});
-      if(key!=='institutions')img.onerror=()=>img.remove();
-      group.append(el('a',{class:key==='institutions'?'wall-item institution-mark'+(item.buildingSticker?' building-sticker':''):'wall-item',href:item.href},key==='institutions'&&!item.buildingSticker?[img]:[img,el('span',{text:item.title})]));
+      const title=item.title.trim();
+      const hanBook=key==='books' && /\p{Script=Han}/u.test(title) && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(title);
+      const caption=hanBook && !(title.startsWith('《') && title.endsWith('》'))?'《'+title+'》':title;
+      const img=el('img',{src:item.cover,alt:'',decoding:'async',class:item.coverFit==='contain'?'wall-image-contain':''});
+      const tile=el('a',{class:key==='institutions'?'wall-item institution-mark'+(item.buildingSticker?' building-sticker':''):'wall-item',href:item.href,'aria-label':caption},[img]);
+      if(key!=='institutions'||item.buildingSticker){
+        const text=el('span',{class:'wall-caption'});
+        text.append(key==='books'&&!hanBook?el('cite',{text:caption}):caption);
+        tile.append(text);
+      }
+      img.onerror=()=>{
+        tile.remove();
+        group.dataset.count=String(group.querySelectorAll('.wall-item').length);
+      };
+      group.append(tile);
     }
     wall.append(group);
   }
