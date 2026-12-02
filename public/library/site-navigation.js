@@ -38,6 +38,7 @@ for(const tab of navigation.querySelectorAll('[data-nav]')){
     face.append(...link.childNodes);
     link.append(face);
     link.style.setProperty('--flap-delay',(key==='guide'?Math.floor(index/4):index)*32+'ms');
+    if(key==='guide')link.style.setProperty('--portrait-flap-delay',Math.floor(index/2)*32+'ms');
     list.append(link);
   });
   tab.setAttribute('aria-controls',list.id);

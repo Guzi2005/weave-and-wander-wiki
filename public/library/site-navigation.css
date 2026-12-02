@@ -211,11 +211,16 @@ body:has(.braid-page)>.site-header,body:has(.braid-page) #section-nav{display:no
 #submenu-guide :is([data-icon=zzz],[data-icon=candy],[data-icon=users-group],[data-icon=tools],[data-icon=camera]) svg{color:#247d72}
 #submenu-guide :is([data-icon=layout-dashboard],[data-icon=id-badge-2],[data-icon=layout-board],[data-icon=help-square]) svg{color:#ad4655}
 #submenu-guide :is([data-icon=search],[data-icon=packages],[data-icon=basket],[data-icon=home-move],[data-icon=book-2]) svg{color:#796320}
-@media(max-width:540px){
+@media(max-width:540px) and (orientation:landscape){
   .site-nav #submenu-guide{container-type:inline-size}
   #submenu-guide .wiki-flap-face{padding-inline:2px;gap:2px;font-size:min(.72rem,3.25cqw)}
   #submenu-guide .ui-line-icon{width:min(15px,4.1cqw);height:auto}
 }
-@media(max-width:540px){
+@media(max-width:540px) and (orientation:landscape){
   #submenu-guide [data-icon=book-2] .wiki-flap-face{font-size:min(.68rem,2.8cqw);letter-spacing:0}
+}
+
+@media(orientation:portrait){
+  .site-nav #submenu-guide:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #submenu-guide .wiki-flap-face{--flap-delay:var(--portrait-flap-delay);padding-inline:.55rem;gap:.4rem}
 }
