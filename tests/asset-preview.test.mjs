@@ -69,8 +69,7 @@ test('节点样式汇总页展示帽子子卡片，子详情与直接链接保�
 test('封面图、图纸和配方都解析到项目真实文件',()=>{
   for(const row of items){
     if(row.kind==='books'&&!row.cover)continue;
-    if(row.id==='node-skirts')assert.equal(row.cover,'/experience/icons/skirt-dance-poster.webp');
-    else assert.match(row.cover,/^\/assets\//);
+    assert.match(row.cover,/^\/assets\//);
     assert.ok(existsSync(new URL('../public'+row.cover,import.meta.url)),row.cover);
     if(row.entry?.recipe)assert.ok(existsSync(new URL('../public'+row.entry.recipe,import.meta.url)));
     assert.ok(assetHref(row.id).startsWith('#/asset/'));
