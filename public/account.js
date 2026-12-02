@@ -12,7 +12,6 @@ function showMode() {
   const register = registering();
   document.querySelector('.page-title').textContent = form.hidden ? '我的账户' : register ? '注册用户账户' : '用户登录';
   document.querySelector('#invite-field').hidden = !register;
-  document.querySelector('#register-note').hidden = !register;
   form.elements.invite.required = register;
   form.elements.password.autocomplete = register ? 'new-password' : 'current-password';
   document.querySelector('#submit-account').textContent = register ? '注册' : '登录';

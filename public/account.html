@@ -26,10 +26,9 @@
 <input id="email" name="email" type="email" required maxlength="254" autocomplete="username" role="combobox" aria-autocomplete="list" aria-controls="email-options" aria-expanded="false">
 <ul id="email-options" role="listbox" aria-label="邮箱联想" hidden></ul></div></div>
 <div class="account-field"><label for="password">密码</label><div class="account-control">
-<input id="password" name="password" type="password" required minlength="12" maxlength="256" autocomplete="current-password">
+<input id="password" name="password" type="password" required autocomplete="current-password">
 <button type="button" id="password-eye" aria-label="显示密码" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg></button></div></div>
 <div class="account-field" id="invite-field" hidden><label for="invite">邀请码</label><input id="invite" name="invite" autocomplete="off" maxlength="64"></div>
-<p id="register-note" hidden>密码至少 12 个字符。</p>
 <button id="submit-account" class="btn">登录</button>
 <a id="switch-account" href="#register">使用邀请码注册</a>
 </form>

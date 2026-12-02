@@ -37,6 +37,7 @@ const CONTENT_TYPES = {
   '.webp': 'image/webp',
   '.gif': 'image/gif',
   '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
   '.glb': 'model/gltf-binary',
   '.bin': 'application/octet-stream',
   '.tres': 'text/plain; charset=utf-8',

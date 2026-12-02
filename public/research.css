@@ -223,14 +223,15 @@ body:has(.research-overview) .site-header{scroll-snap-align:start}
 .book-index summary:active{cursor:grabbing}
 .book-index summary::-webkit-details-marker{display:none}
 .book-index-grip{position:absolute;inset:-1px 0 auto;margin:auto;width:4.25rem;height:.7rem;border-radius:0 0 1rem 1rem;background:#322720;box-shadow:0 1px 0 #846652}
-.book-index-card{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:.85rem 1.75rem;margin:0 .5rem;padding:1.3rem clamp(1rem,4vw,2.4rem);color:#38382f;background:#f5f0e3 url('./library/catalog-paper.svg') repeat;border:1px solid #b9af99;border-top:0;box-shadow:0 3px 0 -1px #d2c6ae,0 5px 0 -2px #aa9d83}
+@font-face{font-family:"Catalog Typewriter";src:local("ZhaohuaTypeWriter Light"),url("./library/catalog-typewriter.woff2") format("woff2");font-display:swap}
+.book-index-card{font-family:"Catalog Typewriter",var(--serif);box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:.85rem 1.75rem;margin:0 .5rem;padding:1.3rem clamp(1rem,4vw,2.4rem);color:#38382f;background:#f5f0e3 url('./library/catalog-paper.svg') repeat;border:1px solid #b9af99;border-top:0;box-shadow:0 3px 0 -1px #d2c6ae,0 5px 0 -2px #aa9d83}
 .book-index[open] .book-index-card{animation:book-index-pull .22s ease-out}
 @keyframes book-index-pull{from{transform:translateY(35%);opacity:.5}}
 @media(prefers-reduced-motion:reduce){.book-index[open] .book-index-card{animation:none}}
 .book-index-card header,.book-index-card footer,.book-index-card .wide{grid-column:1/-1}
 .book-index-card header,.book-index-card footer{display:flex;align-items:baseline;justify-content:space-between;gap:.65rem;flex-wrap:wrap}
 .book-index-card header{border-bottom:3px double #aa9780;padding-bottom:.55rem}
-.book-index-card h2{margin:0;font:600 1.4rem/1.5 var(--serif);letter-spacing:.09em;color:#493e31}
+.book-index-card h2{margin:0;font:normal 1.4rem/1.5 "Catalog Typewriter",var(--serif);letter-spacing:.09em;color:#493e31}
 .book-index-card output,.book-index-card footer{font-size:.85rem}
 .book-index-card label{display:grid;grid-template-columns:5.3em minmax(0,1fr);align-items:baseline;gap:.55em;font-size:.94rem}
 .book-index-card label>span{white-space:nowrap}

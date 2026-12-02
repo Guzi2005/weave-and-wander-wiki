@@ -16,7 +16,7 @@ test('注册、授权、重新登录与注销通过同一个写入权限检查',
     const post = (route, body, cookie='') => fetch(base+route,{
       method:'POST',headers:{'Content-Type':'application/json',cookie},body:JSON.stringify(body)
     });
-    const login = {email:'Reader@example.org',password:'a temporary test password',role:'admin'};
+    const login = {email:'Reader@example.org',password:'竹',role:'admin'};
     assert.equal((await post('/api/records',{})).status,401);
     const admin = accounts(file);
     const issue = () => admin.issueInvite().code;
