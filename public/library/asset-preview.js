@@ -359,7 +359,7 @@ export function createAssetPreview(data){
     events=new AbortController();
     if(current?.families||current?.children)return;
     if(current?.variants){mountBraid(root,current.variants,events.signal);return;}
-    const redrawHat=mountHatProfile(root,()=>beretParameters,events.signal);
+    let redrawHat=mountHatProfile(root,()=>beretParameters,events.signal);
     const syncHatControls=()=>{
       if(!['beret','doctorate'].includes(current.entry?.id))return;
       const tasselKeys=['anchorAngle','cordLength','cordRadius','tasselLength','strandCount','strandRadius','tasselSpread','gravity','damping'];
@@ -402,7 +402,7 @@ export function createAssetPreview(data){
     },{signal:events.signal});
     const addExpand=(stage,kind)=>stage.insertAdjacentHTML('beforeend',expandIcon(kind));
     const bindDialog=()=>{const dialog=root.querySelector('.ap-lightbox');if(!dialog)return;dialog.addEventListener('close',()=>{stopImageView?.();stopImageView=null;serial++;document.documentElement.classList.remove('has-media-lightbox');restoreModel();},{signal:events.signal});};
-    const update=()=>{stopViewers();root.innerHTML=current?detail(current):gallery();revealScanButton(root,current?.record?.id);onContentChanged?.();bindDialog();startViewer();};
+    const update=()=>{stopViewers();root.innerHTML=current?detail(current):gallery();revealScanButton(root,current?.record?.id);onContentChanged?.();bindDialog();root.querySelectorAll('[data-beret]').forEach(input=>{input.value=beretParameters[input.dataset.beret];});root.querySelectorAll('[data-hat-value]').forEach(output=>{output.textContent=beretParameters[output.dataset.hatValue];});redrawHat=mountHatProfile(root,()=>beretParameters,events.signal);syncHatControls();startViewer();};
     const startViewer=async focusExpand=>{if(mode!=='model'||!current?.asset?.modelAvailable)return;const token=++serial,stage=root.querySelector('.ap-stage');if(!stage)return;try{const {mountViewer}=await import('/viewer.js?v=cloth-preview-20261116-r2');if(token!==serial||!stage.isConnected)return;viewer=mountViewer(stage,{root,allowStatic:true,staticPose:!!current.asset.staticPreview,onFrame:['beret','doctorate'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined,createModel:['beret','doctorate'].includes(current.entry?.id)?()=>{beretModel=buildBeret(beretParameters);return beretModel;}:undefined,modelUrl:'/assets/models/'+current.asset.model+'.glb',onError:()=>{if(token!==serial||!stage.isConnected)return;viewer?.cleanup();viewer=null;stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;root.querySelector('.ap-viewer-controls').hidden=true;}});stage.insertAdjacentHTML('beforeend',resetIcon());addExpand(stage,'model');root.querySelector('.ap-viewer-controls').hidden=false;root.querySelector('[data-view-mode="model"] span').textContent='三维模型';if(focusExpand)stage.querySelector('.ap-expand')?.focus();}catch{if(token===serial&&stage.isConnected)stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;}};
     const openImage = dialog => {
       const file = selectedFile(current);

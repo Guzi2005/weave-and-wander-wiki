@@ -5,6 +5,12 @@
   "model": "doctorate",
   "parameters": {
     "shape": "mortarboard",
+    "lowerWidth": 1,
+    "lowerRise": 1,
+    "shoulderWidth": 1,
+    "shoulderRise": 1,
+    "topWidth": 1,
+    "topRise": 1,
     "sides": 0,
     "pleatCount": 16,
     "pleatDepth": 0.012,

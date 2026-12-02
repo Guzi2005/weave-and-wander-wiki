@@ -16,3 +16,17 @@
 .hat-profile [data-hat-band-line]{stroke:currentColor;fill:none}
 .hat-profile [data-hat-anchor]{cursor:grab}
 .hat-profile [data-hat-anchor]:focus-visible{color:var(--rust)}
+.hat-drawings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin-bottom:.8rem}
+.hat-drawings figure{margin:0;min-width:0}
+.hat-drawings figcaption{font:.8rem/1.4 var(--sans);color:var(--ink-soft);margin-bottom:.25rem}
+.hat-drawings .hat-profile{width:100%;margin:0;background:transparent}
+.hat-profile .hat-hit{fill:transparent;pointer-events:all}
+.hat-profile .hat-dot{fill:var(--paper);stroke:currentColor;stroke-width:1.5}
+.hat-profile [data-hat-layer]{fill:none;stroke:currentColor;stroke-width:.7;opacity:.4}
+.hat-profile [data-hat-opening]{fill:none;stroke:currentColor;stroke-dasharray:4 3}
+.hat-profile [data-hat-brim]{fill:none;stroke:var(--ink-soft);stroke-dasharray:2 3}
+.hat-profile [data-hat-board]{fill:#93afa054;stroke:currentColor}
+.hat-profile [data-hat-angle]{fill:none;stroke:var(--rust)}
+.hat-profile [data-hat-anchor]:is(:hover,:focus-visible){color:var(--rust);outline:none}
+.hat-profile [data-hat-anchor]:focus-visible .hat-dot{stroke-width:3}
+@container(max-width:360px){.hat-drawings{grid-template-columns:1fr}}
