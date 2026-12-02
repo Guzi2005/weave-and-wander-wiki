@@ -88,7 +88,7 @@
 .site-nav .wiki-nav-group { flex:1 1 0; min-width:0; }
 .site-nav .wiki-nav-group > [data-nav] { width:100%; box-sizing:border-box; }
 .site-nav .wiki-nav-list { width:100%; min-width:0; box-sizing:border-box; }
-.site-nav .wiki-nav-list a { white-space:normal; }
+.site-nav .wiki-nav-list a { white-space:nowrap; }
 
 /* Each link keeps its hit area while its two-sided tile turns on the top hinge. */
 .site-nav .wiki-nav-list {
@@ -98,8 +98,8 @@
 .site-nav .wiki-nav-list a { display:block; padding:0; border:0; background:transparent; perspective:340px; overflow:clip; }
 .site-nav .wiki-nav-list a:is(:hover,:focus-visible,[aria-current=page]) { background:transparent; }
 .wiki-flap-face {
-  display:flex; align-items:center; gap:.4rem; position:relative;
-  padding:.4rem .55rem; min-height:2rem; box-sizing:border-box;
+  display:flex; align-items:center; gap:.22rem; position:relative;
+  padding:.4rem .24rem; min-height:2rem; box-sizing:border-box;
   background:var(--paper); border:1px solid var(--line); border-top:0;
   transform-origin:center top; transform-style:preserve-3d;
 }
@@ -206,3 +206,16 @@ body:has(.braid-page)>.site-header,body:has(.braid-page) #section-nav{display:no
   #main>#section-nav:is(.is-revealed,:focus-within){max-height:var(--strip-height,9rem);opacity:1;border-bottom-width:1px}
 }
 @media(prefers-reduced-motion:reduce){#main>#section-nav{transition:none}}
+
+/* Guide symbols share the category palette used by the other navigation rows. */
+#submenu-guide :is([data-icon=zzz],[data-icon=candy],[data-icon=users-group],[data-icon=tools],[data-icon=camera]) svg{color:#247d72}
+#submenu-guide :is([data-icon=layout-dashboard],[data-icon=id-badge-2],[data-icon=layout-board],[data-icon=help-square]) svg{color:#ad4655}
+#submenu-guide :is([data-icon=search],[data-icon=packages],[data-icon=basket],[data-icon=home-move],[data-icon=book-2]) svg{color:#796320}
+@media(max-width:540px){
+  .site-nav #submenu-guide{container-type:inline-size}
+  #submenu-guide .wiki-flap-face{padding-inline:2px;gap:2px;font-size:min(.72rem,3.25cqw)}
+  #submenu-guide .ui-line-icon{width:min(15px,4.1cqw);height:auto}
+}
+@media(max-width:540px){
+  #submenu-guide [data-icon=book-2] .wiki-flap-face{font-size:min(.68rem,2.8cqw);letter-spacing:0}
+}

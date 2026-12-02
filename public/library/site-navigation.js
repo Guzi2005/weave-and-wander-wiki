@@ -49,13 +49,9 @@ for(const tab of navigation.querySelectorAll('[data-nav]')){
     tab.setAttribute('aria-expanded','true');
     toggle.setAttribute('aria-expanded','true');opened={tab,list,group,toggle};
   }
-  const hoverAtEdge=event=>{
-    if(event.pointerType!=='mouse'||!matchMedia('(any-hover:hover)').matches)return;
-    const bottom=tab.getBoundingClientRect().bottom;
-    if(event.clientY>=bottom-12 && event.clientY<=bottom)open();
-  };
-  tab.addEventListener('pointerenter',hoverAtEdge);
-  tab.addEventListener('pointermove',hoverAtEdge);
+  tab.addEventListener('pointerenter',event=>{
+    if(event.pointerType==='mouse' && matchMedia('(any-hover:hover)').matches)open();
+  });
   group.addEventListener('pointerleave',event=>{
     if(event.pointerType==='mouse' && opened?.group===group && !list.contains(document.activeElement))close();
   });
