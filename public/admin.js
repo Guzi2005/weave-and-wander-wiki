@@ -46,8 +46,8 @@ function cells(row) {
   }
   if (tab==='users') {
     const admin = row.role==='admin';
-    return [row.email,admin?'管理员':'读者',row.id===self?'当前账户':action(admin?'调整为读者':'设为管理员',async()=>{
-      if (!confirm('将 '+row.email+' 的权限调整为'+(admin?'读者':'管理员')+'？')) return;
+    return [row.email,admin?'管理员':'用户',row.id===self?'当前账户':action(admin?'调整为用户':'设为管理员',async()=>{
+      if (!confirm('将 '+row.email+' 的权限调整为'+(admin?'用户':'管理员')+'？')) return;
       await api('/api/admin/role','POST',{id:row.id,role:admin?'reader':'admin'});
       await load(); notice('用户权限已更新');
     })];

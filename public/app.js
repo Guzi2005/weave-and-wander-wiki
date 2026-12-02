@@ -39,7 +39,7 @@ if (!staticExport) {
     .then(response => response.json()).then(result => result.user).catch(() => null);
   const account = document.createElement('details');
   account.className = 'wiki-account-link';
-  account.setAttribute('aria-label', '读者账户');
+  account.setAttribute('aria-label', '用户账户');
   const corner = document.createElement('summary');
   corner.setAttribute('aria-label', currentUser ? '我的账户' : '登录或注册');
   corner.title = currentUser ? '我的账户' : '登录或注册';

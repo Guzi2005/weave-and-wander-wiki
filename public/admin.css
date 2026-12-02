@@ -37,20 +37,21 @@ dialog::backdrop { background: color-mix(in srgb, var(--ink) 50%, transparent); 
 #form-error { color: var(--rust); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.account-spread {
-  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  align-items: center; gap: clamp(2rem, 7vw, 7rem);
-  padding-block: clamp(2rem, 7vh, 5rem);
-}
-.account-plate { margin: 0; }
-.account-plate img { display: block; width: 100%; max-height: 55vh; object-fit: contain; }
-.account-plate figcaption { margin-top: .8rem; border-top: 1px solid var(--line); padding-top: .6rem; font: .85rem/1.5 var(--serif); color: var(--ink-soft); }
-.account-leaf { width: min(100%, 25rem); }
-.account-leaf .index-heading { border-color: var(--line-dark); }
-.account-leaf input { display: block; margin-block-start: .35rem; }
-#switch-account { margin-inline-start: 1rem; color: var(--ink-soft); text-underline-offset: .25em; }
-@media (max-width: 680px) {
-  .account-spread { grid-template-columns: 1fr; }
-  .account-leaf { grid-row: 1; margin-inline: auto; }
-  .account-plate { width: min(100%, 25rem); margin-inline: auto; }
-}
+.account-page .header-row {display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.account-page .header-row>.btn {margin:0 0 0 auto;white-space:nowrap}
+.account-spread {padding-block:clamp(2rem,7vh,5rem)}
+.account-leaf {width:min(100%,26rem);margin:auto}
+.account-leaf .index-heading {border-color:var(--line-dark)}
+.account-field {display:grid;grid-template-columns:3.5em minmax(0,1fr);align-items:center;gap:.75rem;margin:1.2rem 0}
+.account-field label {margin:0;font-family:var(--serif)}
+.account-control {position:relative;min-width:0}
+.account-field input {box-sizing:border-box;width:100%;min-height:44px;border:0;border-bottom:1px solid var(--line-dark);border-radius:0;background:transparent;color:var(--ink);padding:.4rem;font:inherit}
+.account-field #password {padding-right:44px}
+#password-eye {position:absolute;right:0;top:0;width:44px;height:100%;border:0;background:transparent;color:var(--ink-soft);cursor:pointer}
+#password-eye svg {width:20px;vertical-align:middle}
+#password-eye[aria-pressed=false] .eye-slash {display:none}
+#email-options {position:absolute;z-index:2;inset:100% 0 auto;margin:0;padding:0;list-style:none;border:1px solid var(--line-dark);background:var(--paper)}
+#email-options li {overflow-wrap:anywhere;padding:.55rem;cursor:pointer}
+#email-options li:is(:hover,[aria-selected=true]) {background:var(--paper-deep)}
+#submit-account {display:block;width:100%;min-height:44px;background:var(--indigo-deep);color:white}
+#switch-account {display:table;margin:.85rem auto;color:var(--indigo-deep);text-underline-offset:.25em}
