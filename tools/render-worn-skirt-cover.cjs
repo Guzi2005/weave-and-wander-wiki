@@ -5,7 +5,7 @@ const path = require('node:path');
 
 // Waist to hem, in reading order of the six photographed skirts. Each sequence
 // runs around the circumference within one tier of the first five skirts.
-const designs = [
+const spreadSkirts = [
   { length: 89, hem: 316, heights: [32, 29, 30, 9], pleats: 92, edge: '#71417c', piping: '#17b9cc',
     panels: ['#158975','#fc722f','#293a83','#ca203d','#226eb1','#f44892','#741832','#00b6da','#e12441','#f5eab2','#8d2137','#ff732c','#ef488e','#1a78b5','#f3c72c'] },
   { length: 86, hem: 325, heights: [34, 29, 29, 8], pleats: 106, edge: '#078e92', piping: '#d7bc67',
@@ -18,6 +18,56 @@ const designs = [
     panels: ['#15a08f','#f57755','#00b7cb','#da1b48','#f3bd2b','#179d89','#ea7756','#03b6c7','#e92b62','#fac737'] },
   { length: 94, hem: 325, heights: [33, 56, 2, 9], pleats: 126, edge: '#181b20' }
 ];
+
+// The gathered cloth at the centre unfolds above the coloured pleated tier.
+// Heights within each waistband are relative; narrow trims sit on the joins.
+const waistPieces = [
+  [['#222946',34],['#23232a',22],['#15171d',44]],
+  [['#292c4e',37],['#34232f',63]],
+  [['#272a48',29],['#30303e',24],['#19191e',47]],
+  [['#202949',43],['#19191f',57]],
+  [['#272844',40],['#231e24',60]],
+  [['#181e23',100]]
+];
+const joins = ['#ab715d','#bf7788','#baa779','#9c6665','#a45459'];
+
+// Hanging skirts, grouped by their visible bands from top to bottom.
+// Parts hidden behind the jackets use a plain dark waistband.
+const hangingSkirts = [
+  ['#e4dfd1','#25263a','#262537','#dddac9'],
+  ['#262832','#66d9c7','#1c202a','#515169'],
+  ['#25263b','#f66b3a','#24232c','#c05941'],
+  ['#292a3a','#afc8e0','#1a1d2a','#cdd8df'],
+  ['#201f31','#cb1958','#211e2c','#e4b237'],
+  ['#191e35','#733868','#1f2333','#e3d9dd'],
+  ['#22212c','#f04331','#191b22','#dc5037'],
+  ['#e62451','#f36533','#20202c','#78443b'],
+  ['#c91a53','#916cc6','#67a8df','#1c2030'],
+  ['#b61b55','#66b8ea','#176fbe','#212431'],
+  ['#202127','#74d8bf','#087753','#1c2426']
+];
+const solid = color => [[color,1]];
+const tier = (height,pleats,stripes,direction='horizontal',repeat=1) =>
+  ({height,pleats,stripes,direction,repeat});
+
+const designs = spreadSkirts.map((d,index) => {
+  const [waist,middle,lower,edge] = d.heights;
+  const pieces = waistPieces[index].map(([color,share],i,all) => tier(
+    waist*share/100, i===0?0:8, i===all.length-1?solid(color):
+    [[color,90],['#171923',3],[joins[index],4],['#dfbb88',1],['#222534',2]]));
+  return {...d, layers:[...pieces,
+    tier(middle,d.pleats,d.panels?d.panels.map(c=>[c,1]):solid('#009e99'),d.panels?'vertical':'horizontal',d.panels?2:1),
+    tier(lower,d.pleats,d.panels?[['#1c1c24',93],[d.piping,3],['#28202a',2],[d.piping,2]]:solid('#126b6a')),
+    tier(edge,d.pleats,solid(d.edge))]};
+});
+for(const [index,[upper,mid,low,trim]] of hangingSkirts.entries()){
+  const multiband=index>=8;
+  designs.push({length:87+index%4*2,hem:274+index%3*14,layers:[
+    tier(24,0,solid('#202130')),
+    tier(25,40,solid(upper)),tier(multiband?20:25,80,solid(mid)),
+    tier(multiband?23:17,96,multiband?solid(low):[[low,82],[trim,4],[low,8],[trim,2],[low,4]]),
+    tier(multiband?8:9,96,solid(multiband?trim:low))]});
+}
 
 async function render() {
   const browser = await chromium.launch({channel:'msedge', args:['--enable-unsafe-swiftshader']});
@@ -32,17 +82,10 @@ async function render() {
         const {parsePalette, referenceSkirt} = await import('/experience/skirt-model.js');
         const {mountSkirtPreview} = await import('/experience/skirt-preview.js');
         const skirt = Object.assign(referenceSkirt(), {length:d.length, hem:d.hem, silhouette:'a_line'});
-        const solid = color => [{color,weight:1}];
-        const bands = [
-          solid('#19191f'),
-          d.panels ? d.panels.map(color => ({color,weight:1})) : solid('#009e99'),
-          d.panels ? [{color:'#1c1c24',weight:93},{color:d.piping,weight:3},
-            {color:'#28202a',weight:2},{color:d.piping,weight:2}] : solid('#126b6a'),
-          solid(d.edge)
-        ];
-        skirt.layers.forEach((layer,i) => Object.assign(layer,{height:d.heights[i],
-          pleats:i===0?8:d.pleats, direction:i===1 && d.panels?'vertical':'horizontal',
-          palette:parsePalette(bands[i]), repeat:i===1 && d.panels?2:1}));
+        skirt.layers = d.layers.map(({height,pleats,stripes,direction,repeat}) => ({
+          ...skirt.layers[0], height, pleats, direction, repeat,
+          palette:parsePalette(stripes.map(([color,weight])=>({color,weight})))
+        }));
         if (!window.preview) window.preview = mountSkirtPreview(document.querySelector('main'),skirt);
         else window.preview.update(skirt);
       }, design);

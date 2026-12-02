@@ -236,3 +236,14 @@ body:has(.braid-page)>.site-header,body:has(.braid-page) #section-nav{display:no
     @keyframes guide-sheet-open{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0 0 -16px)}}
   }
 }
+
+/* Keep each worn skirt readable as the line-up grows. */
+.ap-braid-family[href="#/asset/node-skirts"] .ap-card-image {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.ap-braid-family[href="#/asset/node-skirts"] .ap-card-image img {
+  height: clamp(10rem, 20vw, 14rem);
+  width: auto;
+  max-width: none;
+}
