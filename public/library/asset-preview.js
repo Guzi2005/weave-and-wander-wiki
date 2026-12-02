@@ -1,3 +1,4 @@
+import {normaliseHatNumber,syncHatInputs,sideStops} from './hat-controls.js';
 import {mountHatProfile} from './hat-profile-editor.js';
 import {beretDefaults,beretControls,buildBeret,replaceBeret,beretGLB,hatPresets,doctoratePreset,updateHatPhysics} from './beret-model.js';
 import {bookLinkTitle} from './book-link-title.js';
@@ -156,21 +157,33 @@ export function createAssetPreview(data){
       const match=/^(出版社|出版年|ISBN|页数|装帧|语言|丛书|版次|册次|副标题)：(.+)$/u.exec(line);
       if(match)rows.push(`<dt>${match[1]}</dt><dd>${escape(match[2])}</dd>`);else if(!/^(目录|简介)：/u.test(line))notes.push(line);
     }
-    if (!rows.length && !notes.length) return '';
-    return `<div class="ap-book-catalog">${rows.length?`<dl class="ich-facts">${rows.join('')}</dl>`:''}${notes.map(note=>`<p>${escape(note)}</p>`).join('')}</div>`;
+    for(const [label,value,source] of bibliography[item.id]?.facts||[]){
+      if(source==='Zotero' && String(item.record.notes||'').includes(label+'：'+value))continue;
+      rows.push(`<dt>${escape(label)}</dt><dd>${escape(value)} <small>${escape(source)}</small></dd>`);
+    }
+    const evidence=(bibliography[item.id]?.evidence||[]).map(([page,label,text])=>
+      `<details><summary>${escape(label)} · ${escape(page)}</summary><p style="white-space:pre-line">${escape(text)}</p></details>`).join('');
+    if (!rows.length && !notes.length && !evidence) return '';
+    return `<div class="ap-book-catalog">${rows.length?`<dl class="ich-facts">${rows.join('')}</dl>`:''}${notes.map(note=>`<p>${escape(note)}</p>`).join('')}${evidence}</div>`;
   }
   function bookContents(item){
     if(!isBook(item.record))return '';
+    const entry=bibliography[item.id];
+    const extracts=(entry?.extracts||[]).filter(([label])=>label==='印刷目录识读');
+    const printed=extracts.map(([,page,text])=>`<details><summary>目录识读 · ${escape(page)}</summary><p style="white-space:pre-line">${escape(text)}</p></details>`).join('');
+    const directory=entry?.toc?.length?`<details open><summary>${escape(entry.tocSource)}</summary><ol>${entry.toc.map(row=>`<li><span>${escape(row.title)}</span><small>${escape(row.locator)}</small></li>`).join('')}</ol></details>`:'';
     const lines=Array.isArray(item.record.contents)?item.record.contents:String(item.record.notes||'').split(/\r?\n/u).map(line=>/^目录：/u.test(line)?line.slice(3).trim():null).filter(Boolean);
-    return `<section class="ap-detail-section ap-book-contents"><h2>目录</h2>${lines.length?`<ol>${lines.map(line=>{
+    return `<section class="ap-detail-section ap-book-contents"><h2>目录</h2>${directory}${printed}${lines.length?`<ol>${lines.map(line=>{
       const {title,pages} = parseContentsLine(line);
       const folio = pages ? `<span class="ap-contents-leader" aria-hidden="true"></span><span class="ap-folio">${escape(formatBookPages(pages))}</span>` : '';
       return `<li><span>${escape(title)}</span>${folio}</li>`;
-    }).join('')}</ol>`:'<p>目录待补录</p>'}</section>`;
+    }).join('')}</ol>`:directory||printed?'':'<p>目录待补录</p>'}</section>`;
   }
   function bookIntroduction(item){
     if(!isBook(item.record))return '';
     const introduction=String(item.record.notes||'').split(/\r?\n/u).map(line=>line.trim()).find(line=>line.startsWith('简介：'))?.slice(3).trim();
+    const excerpts=(bibliography[item.id]?.extracts||[]).filter(([label])=>label.includes('简介')||label==='序言摘录');
+    if(excerpts.length)return `<section class="ap-detail-section ap-book-introduction"><h2>内容简介</h2>${excerpts.map(([label,source,text])=>`<p>${escape(text)}</p><small>${escape(label)} · ${escape(source)}</small>`).join('')}</section>`;
     return introduction?`<section class="ap-detail-section ap-book-introduction"><h2>内容简介</h2><p>${escape(introduction)}</p></section>`:'';
   }
   function pageReference(source) {
