@@ -329,17 +329,30 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
   }
   function thesaurus(){
     heading('叙词表');
-    page.append(el('p',{class:'ich-intro',text:'按词表浏览本名录项目的关联概念。'}));
+    const termLink=term=>{
+      const anchor=el('a',{href:itemHref('concept',term.id),class:'ich-thesaurus-term'});
+      anchor.append(el('span',{class:'ich-thesaurus-en',lang:'en',text:term.label}));
+      if(term.labelZh&&term.labelZh!==term.label)anchor.append(
+        el('span',{class:'ich-thesaurus-sep','aria-hidden':'true',text:'/'}),
+        el('span',{class:'ich-thesaurus-zh',lang:'zh-CN',text:term.labelZh})
+      );
+      return anchor;
+    };
     for(const [type,label] of Object.entries(conceptGroups)){
       if(type==='sdg'){
-        page.append(el('p',{},[link(SDG_INDEX,label)]));
+        page.append(el('p',{class:'ich-thesaurus-sdg'},[link(SDG_INDEX,label)]));
         continue;
       }
       const terms=concepts.filter(term=>term.type===type).sort((a,b)=>labelOf(a).localeCompare(labelOf(b),'zh-CN'));
       if(!terms.length)continue;
-      page.append(el('details',{class:'ich-more'},[
-        el('summary',{text:label+' · '+terms.length+' 个概念'}),
-        list(terms.map(term=>link(itemHref('concept',term.id),labelOf(term))),'ich-tags ich-thesaurus-tags')
+      const cards=type==='domain'||type==='biome';
+      const attrs={class:'ich-more ich-thesaurus-group','data-group':type};
+      if(cards)attrs.open='';
+      page.append(el('details',attrs,[
+        el('summary',{},[el('span',{class:'ich-thesaurus-mark','aria-hidden':'true'}),label+' · '+terms.length+' 个概念']),
+        cards
+          ? el('ul',{class:'ich-thesaurus-cards'},terms.map(term=>el('li',{},[termLink(term)])))
+          : list(terms.map(termLink),'ich-tags ich-thesaurus-tags')
       ]));
     }
     page.append(sourceNote());

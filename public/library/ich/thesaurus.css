@@ -1,6 +1,60 @@
-.ich-thesaurus-tags{gap:.5rem;margin:.65rem 0 1rem}
+/* Thesaurus category accents: one colour per major concept group. */
+.ich-thesaurus-group,.ich-thesaurus-sdg{--thesaurus-accent:#247d72}
+.ich-thesaurus-group[data-group=domain]{--thesaurus-accent:#a85a32}
+.ich-thesaurus-group[data-group=main]{--thesaurus-accent:#247d72}
+.ich-thesaurus-group[data-group=unesco]{--thesaurus-accent:#3e5f9e}
+.ich-thesaurus-group[data-group=nature]{--thesaurus-accent:#4f7a35}
+.ich-thesaurus-group[data-group=threat]{--thesaurus-accent:#a5423f}
+.ich-thesaurus-group[data-group=biome]{--thesaurus-accent:#2f6f7e}
+.ich-thesaurus-sdg{--thesaurus-accent:#8a6110}
+
+.ich-thesaurus-group{margin:.4rem 0 1rem;padding-inline-start:.85rem;border-inline-start:3px solid color-mix(in srgb,var(--thesaurus-accent) 55%,transparent)}
+.ich-thesaurus-group>summary{color:var(--thesaurus-accent);font-weight:600}
+.ich-thesaurus-group>summary::marker{color:var(--thesaurus-accent)}
+.ich-thesaurus-mark{display:inline-block;width:.55rem;height:.55rem;margin-inline-end:.45rem;border-radius:50%;background:var(--thesaurus-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--thesaurus-accent) 14%,transparent);vertical-align:.05em}
+.ich-thesaurus-sdg{margin:.8rem 0 1rem;padding:.15rem 0 .15rem .85rem;border-inline-start:3px solid var(--thesaurus-accent);font-weight:600}
+.ich-thesaurus-sdg a{color:var(--thesaurus-accent)}
+
+.ich-thesaurus-term{min-width:0}
+.ich-thesaurus-sep{color:color-mix(in srgb,currentColor 55%,transparent)}
+.ich-thesaurus-zh{font-family:var(--sans)}
+
+/* Remaining categories stay compact pills, tinted with their category colour. */
+.ich-thesaurus-tags{gap:.45rem .55rem;margin:.65rem 0 1rem;line-height:1.45}
 .ich-thesaurus-tags li{display:flex;min-width:0;max-width:100%}
-.ich-thesaurus-tags a{display:inline-flex;align-items:center;box-sizing:border-box;min-height:1.9rem;padding:.25rem .75rem;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--sage) 6%,transparent);color:var(--sage);font:.875rem/1.4 var(--sans);text-decoration:none;transition:background .15s,border-color .15s}
-.ich-thesaurus-tags a:is(:hover,:focus-visible){border-color:var(--sage);background:color-mix(in srgb,var(--sage) 13%,transparent)}
-.ich-thesaurus-tags a:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){.ich-thesaurus-tags a{transition:none}}
+.ich-thesaurus-tags a{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:0 .28rem;box-sizing:border-box;max-width:100%;min-height:1.9rem;padding:.25rem .75rem;border:1px solid color-mix(in srgb,var(--thesaurus-accent) 38%,var(--line));border-radius:999px;background:color-mix(in srgb,var(--thesaurus-accent) 7%,transparent);color:var(--thesaurus-accent);font:.875rem/1.4 var(--sans);text-decoration:none;transition:background .15s,border-color .15s}
+.ich-thesaurus-tags a:is(:hover,:focus-visible){border-color:var(--thesaurus-accent);background:color-mix(in srgb,var(--thesaurus-accent) 14%,transparent)}
+.ich-thesaurus-tags a:focus-visible{outline:2px solid var(--thesaurus-accent);outline-offset:2px}
+
+/* 非遗领域 and 生物群系: one equal-width card row per category. */
+.ich-thesaurus-cards{display:flex;gap:.55rem;list-style:none;margin:.65rem 0 1rem;padding:0 0 .35rem;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;scroll-snap-type:x proximity}
+.ich-thesaurus-cards li{display:flex;flex:1 1 0;min-width:6.5rem;scroll-snap-align:start}
+.ich-thesaurus-cards a{display:flex;flex:1;flex-direction:column;gap:.18rem;box-sizing:border-box;min-height:4.6rem;padding:.6rem .7rem;border:1px solid color-mix(in srgb,var(--thesaurus-accent) 42%,var(--line));border-top:3px solid var(--thesaurus-accent);border-radius:.35rem;background:color-mix(in srgb,var(--thesaurus-accent) 9%,var(--paper));color:var(--ink);font:.8125rem/1.35 var(--sans);text-decoration:none;transition:background .15s,border-color .15s}
+.ich-thesaurus-cards a:is(:hover,:focus-visible){background:color-mix(in srgb,var(--thesaurus-accent) 17%,var(--paper));border-color:var(--thesaurus-accent)}
+.ich-thesaurus-cards a:focus-visible{outline:2px solid var(--thesaurus-accent);outline-offset:2px}
+.ich-thesaurus-cards .ich-thesaurus-en{color:color-mix(in srgb,var(--thesaurus-accent) 78%,var(--ink));font-weight:600}
+.ich-thesaurus-cards .ich-thesaurus-sep{display:inline}
+.ich-thesaurus-cards .ich-thesaurus-zh{color:var(--ink)}
+
+@media(max-width:680px){
+  .ich-thesaurus-group{padding-inline-start:.65rem}
+  .ich-thesaurus-cards li{min-width:7.5rem}
+}
+@media(prefers-reduced-motion:reduce){
+  .ich-thesaurus-tags a,.ich-thesaurus-cards a{transition:none}
+}
+
+.ich-thesaurus-cards li:nth-child(1){--thesaurus-accent:#a5423f}
+.ich-thesaurus-cards li:nth-child(2){--thesaurus-accent:#a76b17}
+.ich-thesaurus-cards li:nth-child(3){--thesaurus-accent:#347561}
+.ich-thesaurus-cards li:nth-child(4){--thesaurus-accent:#3e5f9e}
+.ich-thesaurus-cards li:nth-child(5){--thesaurus-accent:#82568d}
+.ich-thesaurus-cards li:nth-child(6){--thesaurus-accent:#a85a32}
+.ich-thesaurus-cards li:nth-child(7){--thesaurus-accent:#287a87}
+.ich-thesaurus-cards li:nth-child(8){--thesaurus-accent:#657638}
+.ich-thesaurus-cards li:nth-child(9){--thesaurus-accent:#8b5265}
+
+.ich-thesaurus-cards a{display:block;background:var(--thesaurus-accent);color:#fff;border:0;border-radius:0;padding:.7rem .55rem;overflow-wrap:anywhere}
+.ich-thesaurus-cards .ich-thesaurus-en,.ich-thesaurus-cards .ich-thesaurus-zh,.ich-thesaurus-cards .ich-thesaurus-sep{color:inherit}
+.ich-thesaurus-cards .ich-thesaurus-sep{padding-inline:.15em}
+.ich-thesaurus-cards a:is(:hover,:focus-visible){background:color-mix(in srgb,var(--thesaurus-accent) 86%,#000)}

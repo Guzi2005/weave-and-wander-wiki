@@ -2,6 +2,7 @@
 Run: blender --background --factory-startup --python tools/render-yi-hat-nodes.py
 """
 import bpy
+import sys
 from pathlib import Path
 from mathutils import Vector
 
@@ -28,7 +29,9 @@ scene.render.image_settings.quality = 95
 scene.view_settings.view_transform = 'Standard'
 scene.view_settings.look = 'None'
 
-for model, slug in [('yi_adu_hat', 'yi-adu-hat'), ('yi_liberation_cap_plain', 'yi-liberation-cap-plain'), ('beret', 'beret')]:
+for model, slug in [('yi_adu_hat', 'yi-adu-hat'), ('yi_liberation_cap_plain', 'yi-liberation-cap-plain'), ('beret', 'beret'), ('doctorate', 'doctorate')]:
+    if '--' in sys.argv and model not in sys.argv[sys.argv.index('--')+1:]:
+        continue
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(assets / 'models' / (model + '.glb')))
     imported = set(bpy.data.objects) - before
@@ -50,7 +53,7 @@ for model, slug in [('yi_adu_hat', 'yi-adu-hat'), ('yi_liberation_cap_plain', 'y
     high = Vector(tuple(max(p[k] for p in corners) for k in range(3)))
     center = (low + high) * .5
     camera_data.ortho_scale = max(high.x-low.x, high.z-low.z, high.y-low.y) * 1.20
-    cover_direction = (1.1, -3, 1.15) if model == 'yi_adu_hat' else (3, -1.6, .45)
+    cover_direction = (1.6, -3, 2) if model == 'doctorate' else (1.1, -3, 1.15) if model == 'yi_adu_hat' else (3, -1.6, .45)
     for view, direction in [('cover', cover_direction), ('side', (3, -.15, .5)), ('inside', (1.2, -3, -2.3))]:
         camera.location = center + Vector(direction)
         camera.rotation_euler = (center-camera.location).to_track_quat('-Z', 'Y').to_euler()

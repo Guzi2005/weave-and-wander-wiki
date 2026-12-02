@@ -143,6 +143,15 @@
       "image": "/assets/node-styles/beret.webp",
       "recipe": "/assets/node-styles/beret.json",
       "parameters": {}
+    },
+    {
+      "id": "doctorate",
+      "group": "hats",
+      "label": "博士帽",
+      "model": "doctorate",
+      "image": "/assets/node-styles/doctorate.webp",
+      "recipe": "/assets/node-styles/doctorate.json",
+      "parameters": {}
     }
   ],
   "schema": "ww-node-styles-v1",

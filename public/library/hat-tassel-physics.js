@@ -22,7 +22,7 @@ function numberOr(value,fallback){
 }
 
 // World-space Verlet integration with the anchor pinned to a moving object.
-// Only the anchor is driven by the root transform; every other node keeps its
+// The secured cord segment follows the root transform; free nodes keep their
 // world-space momentum, so rotating or translating the hat produces real
 // inertia instead of a scripted sine wave.
 export function createHatTasselPhysics(root,config={}){
@@ -31,6 +31,7 @@ export function createHatTasselPhysics(root,config={}){
  if(!Array.isArray(source)||source.length<2)throw new TypeError('hat tassel physics needs at least two points');
  const initialLocal=source.map(toVector);
  const count=initialLocal.length;
+ const pinnedCount=Math.max(1,Math.min(count-1,Math.floor(numberOr(config.pinnedCount,1))));
  const radius=Math.max(0,numberOr(config.radius,.01));
  const gravity=-Math.abs(numberOr(config.gravity,9.81));
  const damping=Math.max(0,numberOr(config.damping,3));
@@ -55,9 +56,10 @@ export function createHatTasselPhysics(root,config={}){
  for(let i=0;i<count-1;i++)restLength[i]=world[i].distanceTo(world[i+1]);
 
  function syncAnchor(){
-  anchorWorld.copy(initialLocal[0]).applyMatrix4(root.matrixWorld);
-  world[0].copy(anchorWorld);
-  previous[0].copy(anchorWorld);
+  for(let i=0;i<pinnedCount;i++){
+   anchorWorld.copy(initialLocal[i]).applyMatrix4(root.matrixWorld);
+   world[i].copy(anchorWorld);previous[i].copy(anchorWorld);
+  }
  }
 
  function resetState(){
@@ -71,13 +73,14 @@ export function createHatTasselPhysics(root,config={}){
  function solveDistances(reverse){
   for(let step=0;step<count-1;step++){
    const i=reverse?count-2-step:step;
+   if(i<pinnedCount-1)continue;
    const a=world[i],b=world[i+1];
    const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
    const distance=Math.hypot(dx,dy,dz);
    if(distance<EPSILON)continue;
    const difference=(distance-restLength[i])/distance;
-   if(i===0){
-    // The first node is pinned to the hat and must not be moved.
+   if(i===pinnedCount-1){
+    // The last secured node is pinned to the hat and must not move.
     b.x-=dx*difference;b.y-=dy*difference;b.z-=dz*difference;
    }else{
     const half=difference*.5;
@@ -90,7 +93,7 @@ export function createHatTasselPhysics(root,config={}){
  function projectCollisions(){
   if(!collision)return;
   const matrix=root.matrixWorld.elements;
-  for(let i=1;i<count;i++){
+  for(let i=pinnedCount;i<count;i++){
    probe.copy(world[i]).applyMatrix4(inverseRoot);
    const fix=collision(probe,radius);
    if(!fix||!Number.isFinite(fix.x)||!Number.isFinite(fix.y)||!Number.isFinite(fix.z))continue;
@@ -109,7 +112,7 @@ export function createHatTasselPhysics(root,config={}){
   const drag=Math.exp(-damping*h);
   const gravityStep=gravity*h*h;
   const maxDisplacement=MAX_SPEED*h;
-  for(let i=1;i<count;i++){
+  for(let i=pinnedCount;i<count;i++){
    const point=world[i],last=previous[i];
    let vx=(point.x-last.x)*drag;
    let vy=(point.y-last.y)*drag;

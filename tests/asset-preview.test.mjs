@@ -18,7 +18,7 @@ test('资料展示引用项目档案，覆盖现有资料形式和套装部件',
   assert.ok(families.some(f=>f.style==='wreath')&&families.some(f=>f.id==='node-bun'));
   assert.deepEqual(families.find(f=>f.style==='crown').variants.map(v=>v.id),data.nodes.filter(v=>v.parameters?.['辫半宽 / m']!=null).map(v=>v.id));
   const hats=data.nodes.filter(row=>row.group==='hats');
-  assert.equal(hats.length,3);
+  assert.deepEqual(hats.map(hat=>hat.id),['yi-adu-hat','yi-liberation-cap-plain','beret','doctorate']);
   const summary=nodes.find(row=>row.id==='node-hats');
   assert.equal(summary.title,'帽子');
   assert.equal(summary.families,undefined);
