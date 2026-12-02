@@ -1,0 +1,16 @@
+/* The embedded workshop also loads this sheet after its bundled theme. */
+@supports selector(::-webkit-scrollbar) {
+  /* Native thin/color overrides bypass the pseudo-elements in Chromium. */
+  *, .skirt-controls, .skirt-preview-panel { scrollbar-width: auto; scrollbar-color: auto; }
+  ::-webkit-scrollbar { width: 5px; height: 0; background: transparent; }
+  ::-webkit-scrollbar:horizontal { display: none; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-track-piece, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--line-dark, #87958e); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--ink-soft, #586a64); }
+  ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+}
+
+/* Engines without per-axis styling can still scroll without native chrome. */
+@supports not selector(::-webkit-scrollbar) {
+  *, .skirt-controls, .skirt-preview-panel { scrollbar-width: none; }
+}

@@ -1,3 +1,5 @@
+@import url('./scrollbars.css');
+
 /* W&W Wiki 视觉系统：暖纸底、墨色正文、靛蓝主操作、朱红提示。
    方正学术风格：圆角 0–2px，极细分割线，无胶囊卡片。 */
 
@@ -2261,18 +2263,6 @@ body {
 @media (prefers-reduced-motion:reduce) {
   .cover-switch:has(> .model-cover) > img:not(.model-cover) { transition:none; }
   .cover-switch:hover:has(> .model-cover) > img:not(.model-cover) { scale:none; }
-}
-
-/* Shared scrollbars for the page and its scrollable panels. */
-@supports selector(::-webkit-scrollbar) {
-  ::-webkit-scrollbar {width:5px;height:5px}
-  ::-webkit-scrollbar-track,::-webkit-scrollbar-corner {background:transparent}
-  ::-webkit-scrollbar-thumb {background:var(--line-dark,#87958e);border-radius:5px}
-  ::-webkit-scrollbar-thumb:hover {background:var(--ink-soft,#586a64)}
-  ::-webkit-scrollbar-button {display:none;width:0;height:0}
-}
-@supports not selector(::-webkit-scrollbar) {
-  :where(*) {scrollbar-width:thin;scrollbar-color:var(--line-dark,#87958e) transparent}
 }
 
 #view{transition:opacity .15s ease}

@@ -27,7 +27,7 @@
 .ich-thesaurus-tags a:focus-visible{outline:2px solid var(--thesaurus-accent);outline-offset:2px}
 
 /* 非遗领域 and 生物群系: one equal-width card row per category. */
-.ich-thesaurus-cards{display:flex;gap:.55rem;list-style:none;margin:.65rem 0 1rem;padding:0 0 .35rem;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;scroll-snap-type:x proximity}
+.ich-thesaurus-cards{display:flex;gap:.55rem;list-style:none;margin:.65rem 0 1rem;padding:0 0 .35rem;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none;scroll-snap-type:x proximity}
 .ich-thesaurus-cards li{display:flex;flex:1 1 0;min-width:6.5rem;scroll-snap-align:start}
 .ich-thesaurus-cards a{display:flex;flex:1;flex-direction:column;gap:.18rem;box-sizing:border-box;min-height:4.6rem;padding:.6rem .7rem;border:1px solid color-mix(in srgb,var(--thesaurus-accent) 42%,var(--line));border-top:3px solid var(--thesaurus-accent);border-radius:.35rem;background:color-mix(in srgb,var(--thesaurus-accent) 9%,var(--paper));color:var(--ink);font:.8125rem/1.35 var(--sans);text-decoration:none;transition:background .15s,border-color .15s}
 .ich-thesaurus-cards a:is(:hover,:focus-visible){background:color-mix(in srgb,var(--thesaurus-accent) 17%,var(--paper));border-color:var(--thesaurus-accent)}
