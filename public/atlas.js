@@ -2,7 +2,7 @@ import {matchTechniques,divisions,withinRegion} from './library/technique-catalo
 import {researchEntryHref} from './library/research-routes.js';
 import {breadcrumb} from './library/breadcrumb.js';
 import {lineIcon} from './library/line-icons.js';
-import {worldCountryRoute} from './library/world-map.js';
+import {countryFlagEmoji,worldCountryRoute} from './library/world-map.js';
 import {loadAtlasWorld,mountAtlasMap} from './library/atlas-map-view.js';
 import {mountRegionMap} from './library/region-map.js';
 import {mountRelationEntry} from './library/relation-entry.js';
@@ -74,7 +74,10 @@ function atlasDirectory(el,knowledge,country){
   function entries(title,rows){
     const section=el('details',{},[el('summary',{text:title+' · '+rows.length})]);
     const input=el('input',{type:'search',placeholder:'查找'+title,'aria-label':'查找'+title});
-    const links=rows.map(row=>el('a',{text:row.name,href:tagHref(row.id)}));
+    const links=rows.map(row=>{
+      const flag=countryFlagEmoji(row.isoAlpha2);
+      return el('a',{href:tagHref(row.id)},[flag?el('span',{class:'rm-world-flag','aria-hidden':'true',text:flag}):null,row.name]);
+    });
     const empty=el('p',{text:'没有匹配的条目。'});
     empty.hidden=true;
     input.oninput=()=>{
@@ -103,6 +106,8 @@ function atlasDirectory(el,knowledge,country){
   }).catch(()=>world.append(el('p',{text:'世界词表加载失败，请刷新重试。'})));
   return directory;
 }
+
+let pendingRegionView;
 
 export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isStale,token,loadAssets,ensembleCard,recordCard}) {
   setNavCurrent('atlas');
@@ -183,12 +188,17 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
   if (!node) {
     const requestedCountry=params.get('country');
     const country=['china','russia'].includes(requestedCountry)?requestedCountry:(/^\d{6}$/.test(region)?'china':'');
-    const setLocation=(country,region='',focus=false)=>{
+    const initialBox=pendingRegionView?.hash===location.hash?pendingRegionView.box:null;
+    pendingRegionView=null;
+    const setLocation=(country,region='',focus=false,box=null)=>{
       const next=new URLSearchParams(params);
       for(const [key,value] of Object.entries({country,region,focus:focus?'1':''})) {
         if(value)next.set(key,value);else next.delete(key);
       }
-      location.hash='/atlas'+(next.size?'?'+next:'');
+      const hash='#/atlas'+(next.size?'?'+next:'');
+      if(location.hash===hash)return;
+      pendingRegionView=box?{hash,box}:null;
+      location.hash=hash;
     };
     const form=page.querySelector('form');
     form.id='wa-map-filters';
@@ -202,7 +212,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     const list=el('details',{class:'wa-map-results'},[el('summary',{text:'套装 · '+matches.length})]);
     page.querySelector('h2').remove();
     list.append(...page.childNodes);
-    const stage=el('div',{class:'wa-map-stage'},[canvas,list]);
+    const stage=el('div',{class:'wa-map-stage'},[canvas,toolbar,list]);
     if(country==='russia'){
       stage.append(el('small',{class:'wa-map-credit'},[
         link('© OpenStreetMap contributors','https://www.openstreetmap.org/copyright'),' · ',
@@ -210,7 +220,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
         link('ODbL 1.0','https://opendatacommons.org/licenses/odbl/1-0/')
       ]));
     }
-    const shell=el('section',{class:'wa-map-workspace','aria-label':'服饰地图'},[toolbar,filters,stage]);
+    const shell=el('section',{class:'wa-map-workspace','aria-label':'服饰地图'},[filters,stage]);
     filterButton.onclick=()=>{
       shell.classList.toggle('wa-show-filters');
       filterButton.setAttribute('aria-expanded',String(shell.classList.contains('wa-show-filters')));
@@ -222,7 +232,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     size();window.addEventListener('resize',size);
     document.title='服饰地图 · W&W Wiki';
     let map;
-    try {map=await mountAtlasMap(canvas,{country,onCountry:c=>setLocation(c),onRegion:(id,focus)=>setLocation('china',id,focus),region,focusRegion:params.get('focus')==='1'});}
+    try {map=await mountAtlasMap(canvas,{country,onCountry:c=>setLocation(c),initialBox,onRegion:(id,focus,box)=>setLocation('china',id,focus,box),region,focusRegion:params.get('focus')==='1'});}
     catch {canvas.textContent='地图加载失败，请刷新重试。';}
     const cleanup=()=>{navResize.disconnect();window.removeEventListener('resize',size);map?.destroy?.();};
     if(isStale(token)){cleanup();return;}
