@@ -1,9 +1,10 @@
 import {umbrellaControls,mountUmbrellaControls} from './umbrella-controls.js';
 import {normaliseHatNumber,syncHatInputs,sideStops} from './hat-controls.js';
+import bibliography from './research/book-bibliography.json' with {type:'json'};
 import {mountHatProfile} from './hat-profile-editor.js';
 import {beretDefaults,beretControls,buildBeret,replaceBeret,beretGLB,hatPresets,doctoratePreset,updateHatPhysics} from './beret-model.js';
 import {bookLinkTitle} from './book-link-title.js';
-import {scanButton,openScans,revealScanButton} from './book-scans.js';
+import {scanButton,openScans} from './book-scans.js';
 import {formatBookPages,parseContentsLine} from './book-pagination.js';
 import lhasaRecipe from '../assets/models/lhasa-recipe.json' with {type:'json'};
 import {createLhasaItems,lhasaDetails} from './lhasa-outfits.js';
@@ -163,8 +164,9 @@ export function createAssetPreview(data){
       if(source==='Zotero' && String(item.record.notes||'').includes(label+'：'+value))continue;
       rows.push(`<dt>${escape(label)}</dt><dd>${escape(value)} <small>${escape(source)}</small></dd>`);
     }
-    const evidence=(bibliography[item.id]?.evidence||[]).map(([page,label,text])=>
-      `<details><summary>${escape(label)} · ${escape(page)}</summary><p style="white-space:pre-line">${escape(text)}</p></details>`).join('');
+    rows.push(`<dt>档案编号</dt><dd>${escape(item.record.id)}</dd>`);
+    const evidence=(bibliography[item.id]?.imprints||[]).map(({page,image})=>
+      `<details><summary>版权页 · PDF 第 ${page} 页</summary><a href="${escape(image)}" target="_blank" rel="noopener"><img class="ap-imprint" src="${escape(image)}" alt="版权页 · PDF 第 ${page} 页" loading="lazy"></a></details>`).join('');
     if (!rows.length && !notes.length && !evidence) return '';
     return `<div class="ap-book-catalog">${rows.length?`<dl class="ich-facts">${rows.join('')}</dl>`:''}${notes.map(note=>`<p>${escape(note)}</p>`).join('')}${evidence}</div>`;
   }
@@ -298,10 +300,14 @@ export function createAssetPreview(data){
       ? [['研究资料','#/research'],['图书画册','#/research/books']]
       : [['服饰图鉴','#/assets'],...(section?[[section.label,section.href]]:[['全部','#/assets']])];
     if (item.group==='hats') path.push(['帽子',assetHref('node-hats')]);
-    if (book?.kind === 'books') path.push([bookLinkTitle(book.title), assetHref(book.id)]);
+    if (book?.kind === 'books') path.push([isChineseEdition(book)?bookLinkTitle(book.title):book.title, assetHref(book.id),!isChineseEdition(book)]);
     if(parent&&item.kind!=='books'&&parent.id!==book?.id)path.push([parent.title,assetHref(parent.id)]);
     if(model)path.push([model.title,assetHref(model.id)]);
-    const trail=breadcrumbHTML(...path,item.title);
+    const chineseBook=item.kind==='books' && isChineseEdition(item);
+    const title=chineseBook?bookLinkTitle(item.title):item.title;
+    const westernBook=item.kind==='books' && !chineseBook && /[a-z\u00c0-\u024f\u0400-\u04ff]/iu.test(title) && !/\p{Script=Han}/u.test(title);
+    const heading=westernBook?`<i>${escape(title)}</i>`:escape(title);
+    const trail=breadcrumbHTML(...path,westernBook?{italic:title}:title);
     const category = item.record?.category;
     const detailLabel = item.kind === 'books' ? labels.books : category && !['其他','待分类'].includes(category) ? category : labels[item.kind];
     const attribute = item.kind === 'books' ? '' : `<span class="ap-attribute-tag">${escape(detailLabel)}</span>`;
@@ -325,17 +331,17 @@ export function createAssetPreview(data){
         <div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${isModel?resetIcon():''}${isModel||selectedFile(item)?expandIcon(isModel?'model':'image'):''}</div>${thumbnails}</div>
         ${images.length ? `<figcaption class="ap-caption" data-image-caption${caption ? '' : ' hidden'}>${escape(caption)}</figcaption>` : ''}
       </figure>`;
-    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview">${mediaFigure}${bookContents(item)}${bookCatalog(item)}</div>${bookIntroduction(item)}${scanButton()}`:mediaFigure;
+    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview">${mediaFigure}${bookContents(item)}${bookCatalog(item)}</div>${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
     return `${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
-        <div class="ap-heading-copy">${attribute}<div class="ap-title-row"><h1>${escape(item.title)}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div></div>
+        <div class="ap-heading-copy">${attribute}<div class="ap-title-row"><h1>${heading}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div></div>
         ${diagram ? `<img class="ap-pattern-diagram" src="${escape(diagram.path)}" alt="${escape(item.title)}示意图" decoding="async">` : ''}
       </header>
       ${patternText(item.record)}
       ${mediaLayout}
       ${plateDescription(item.record)}
-      <div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" role="group" aria-label="展示形式">${modes(item).map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>
-      ${parameters(item)}${related(item)}${sourceFooter(item)}
+      <div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'?'hidden':''} role="group" aria-label="展示形式">${modes(item).map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>
+      ${parameters(item)}${related(item)}${item.kind==='books'?'':sourceFooter(item)}
       <dialog class="ap-lightbox" aria-label="媒体全屏查看"><div class="ap-lightbox-shell"><button class="ap-lightbox-close" type="button" data-close-lightbox aria-label="关闭全屏查看"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="ap-lightbox-stage" data-lightbox-stage></div>
           <div class="ap-image-controls" role="group" aria-label="图片缩放"><button type="button" data-image-zoom="out" aria-label="缩小图片">−</button><button type="button" data-image-zoom="reset">适应窗口</button><button type="button" data-image-zoom="in" aria-label="放大图片">+</button><span>滚轮缩放 · 拖拽移动</span></div>
           <div class="ap-lightbox-controls" data-lightbox-controls hidden></div></div></dialog>`;
@@ -369,7 +375,6 @@ export function createAssetPreview(data){
     return detail(current);
   }
   function mount(root,{onContentChanged}={}){
-    revealScanButton(root,current?.record?.id);
     if(!current)return;
     events=new AbortController();
     if(current?.families||current?.children)return;
@@ -430,7 +435,7 @@ export function createAssetPreview(data){
     },{signal:events.signal});
     const addExpand=(stage,kind)=>stage.insertAdjacentHTML('beforeend',expandIcon(kind));
     const bindDialog=()=>{const dialog=root.querySelector('.ap-lightbox');if(!dialog)return;dialog.addEventListener('close',()=>{stopImageView?.();stopImageView=null;serial++;document.documentElement.classList.remove('has-media-lightbox');restoreModel();},{signal:events.signal});};
-    const update=()=>{stopViewers();root.innerHTML=current?detail(current):gallery();revealScanButton(root,current?.record?.id);onContentChanged?.();bindDialog();syncHatInputs(root,beretParameters);root.querySelectorAll('[data-hat-value]').forEach(output=>{output.textContent=beretParameters[output.dataset.hatValue];});redrawHat=mountHatProfile(root,()=>beretParameters,events.signal);syncHatControls();startViewer();};
+    const update=()=>{stopViewers();root.innerHTML=current?detail(current):gallery();onContentChanged?.();bindDialog();syncHatInputs(root,beretParameters);root.querySelectorAll('[data-hat-value]').forEach(output=>{output.textContent=beretParameters[output.dataset.hatValue];});redrawHat=mountHatProfile(root,()=>beretParameters,events.signal);syncHatControls();startViewer();};
     const startViewer=async focusExpand=>{if(mode!=='model'||!current?.asset?.modelAvailable)return;const token=++serial,stage=root.querySelector('.ap-stage');if(!stage)return;try{const {mountViewer}=await import('/viewer.js?v=cloth-preview-20261116-r2');if(token!==serial||!stage.isConnected)return;viewer=mountViewer(stage,{root,allowStatic:true,staticPose:!!current.asset.staticPreview,prepareModel:umbrella?.prepareModel,onFrame:umbrella?.onFrame || (['beret','doctorate'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined),createModel:['beret','doctorate'].includes(current.entry?.id)?()=>{beretModel=buildBeret(beretParameters);return beretModel;}:undefined,modelUrl:'/assets/models/'+current.asset.model+'.glb',onError:()=>{if(token!==serial||!stage.isConnected)return;viewer?.cleanup();viewer=null;stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;root.querySelector('.ap-viewer-controls').hidden=true;}});stage.insertAdjacentHTML('beforeend',resetIcon());addExpand(stage,'model');root.querySelector('.ap-viewer-controls').hidden=false;root.querySelector('[data-view-mode="model"] span').textContent='三维模型';if(focusExpand)stage.querySelector('.ap-expand')?.focus();}catch{if(token===serial&&stage.isConnected)stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;}};
     const openImage = dialog => {
       const file = selectedFile(current);

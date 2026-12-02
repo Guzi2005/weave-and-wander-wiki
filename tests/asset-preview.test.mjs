@@ -156,5 +156,5 @@ test('图书形式标签使用研究资料的完整路径并标出当前书名',
   const preview=createAssetPreview({...data,records:[...data.records,record]});
   const trail=preview.render('asset:'+record.id).match(/<nav class="rm-breadcrumb"[^>]*>.*?<\/nav>/s)?.[0];
   assert.ok(trail);
-  assert.match(trail,/href="#\/research">研究资料<\/a>.*href="#\/research\/books">图书画册<\/a>.*aria-current="page">中国经典纹样图鉴<\/span>/);
+  assert.match(trail,/href="#\/research">研究资料<\/a>.*href="#\/research\/books">图书画册<\/a>.*aria-current="page">《中国经典纹样图鉴》<\/span>/);
 });

@@ -1080,6 +1080,10 @@ async function route() {
   const libraryPath=['/archive','/assets','/regions','/region','/ethnic','/culture','/asset','/record'].some(prefix=>pathPart===prefix||pathPart.startsWith(prefix+'/'))||(pathPart==='/contribute/library'&&!PUBLIC_SITE);
   if(!libraryPath)projectLibrary.leave();
   const dispatch = async () => {
+    if(pathPart==='/culture/topic-costume-books'){
+      projectLibrary.leave();setNavCurrent('research');document.title='404 · W&W Wiki';
+      view.replaceChildren(el('h1',{text:'404 · 页面未找到'}),el('a',{href:'#/research/books',text:'前往图书画册'}));return;
+    }
     if(libraryPath){await projectLibrary.render(hash);return;}
     if (pathPart === '/' || pathPart === '') {
       renderHome({view,el,setNavCurrent});

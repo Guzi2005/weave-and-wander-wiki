@@ -1,17 +1,7 @@
-let scanIndex;
-export function scanButton(){
-  return '<button hidden class="btn btn-quiet" type="button" data-read-scans>查阅逐页识读与图版</button><section data-scans></section>';
-}
-export async function revealScanButton(root,id){
- const button=root.querySelector('[data-read-scans]');
- if(!button)return;
- try{
-   scanIndex??=fetch('/library/research/book-scan-index.json').then(r=>{
-     if(!r.ok)throw new Error('图书索引未加载');
-     return r.json();
-   });
-   button.hidden=!Object.hasOwn(await scanIndex,id);
- }catch{scanIndex=undefined;}
+import scanIndex from './research/book-scan-index.json' with {type:'json'};
+export function scanButton(id){
+  if(!Number.isInteger(scanIndex[id])||scanIndex[id]<1)return '';
+  return '<button class="btn btn-quiet" type="button" data-read-scans>查阅逐页识读与图版</button><section data-scans></section>';
 }
 export async function openScans(root,id) {
   const panel=root.querySelector('[data-scans]');
@@ -19,11 +9,15 @@ export async function openScans(root,id) {
   const response=await fetch('/library/research/book-ocr.json');
   if(!response.ok)throw new Error('逐页资料加载失败');
   const pages=(await response.json())[id];
+  if(!Array.isArray(pages)||!pages.length || !pages.every(p=>Number.isInteger(p?.page)&&typeof p.text==='string')){
+    panel.textContent='这本书暂无逐页识读资料。';return;
+  }
+  const byPage=new Map(pages.map(p=>[p.page,p]));
   const search=document.createElement('input'), select=document.createElement('select'), body=document.createElement('article');
   search.type='search';search.placeholder='查找页内文字';search.setAttribute('aria-label',search.placeholder);
   select.setAttribute('aria-label','PDF 页码');
   function show(){
-    const page=pages[Number(select.value)-1];
+    const page=byPage.get(Number(select.value));
     body.replaceChildren();
     if(!page){body.textContent='没有匹配页';return;}
     const text=document.createElement('p');
@@ -49,5 +43,5 @@ export async function openScans(root,id) {
     for(const p of pages)if(p.text.replace(/\s/g,'').includes(search.value.replace(/\s/g,'')))select.add(new Option('PDF 第 '+p.page+' 页',p.page));
     show();
   }
-  search.oninput=filter;select.onchange=show;panel.append(search,select,body);filter();
+  search.oninput=filter;select.onchange=show;panel.replaceChildren(search,select,body);filter();
 }

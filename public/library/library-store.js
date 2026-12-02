@@ -2,7 +2,7 @@ import {baseMedia,fileMediaId,orderMedia} from './record-media.js';
 import {activeTopics,INITIAL_TOPICS,recordsForTopic} from './library-management.js';
 import {seedUploadTrees,expandSelection} from './contribution-trees.js';
 export const LIBRARY_KEYS={trees:'ww-contribution-trees-v1',topics:'ww-contribution-topics-v1',records:'ww-contribution-record-edits-v1'};
-export const topicRoute=id=>id==='culture-mosuo'?'#/culture/mosuo':'#/culture/'+encodeURIComponent(id);
+export const topicRoute=id=>id==='topic-costume-books'?'#/research/books':id==='culture-mosuo'?'#/culture/mosuo':'#/culture/'+encodeURIComponent(id);
 export const routeTopic=id=>id==='culture:mosuo'?'culture-mosuo':id.startsWith('culture:')?id.slice(8):null;
 export function deriveLibrary(base,tags,read,saved=[]){
   const topics=activeTopics(read(LIBRARY_KEYS.topics,INITIAL_TOPICS)||[]).map(t=>({...INITIAL_TOPICS.find(x=>x.id===t.id),...t}));for(const seed of INITIAL_TOPICS)if(!topics.some(t=>t.id===seed.id))topics.push({...seed});

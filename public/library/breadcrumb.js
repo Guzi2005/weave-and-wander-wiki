@@ -3,7 +3,12 @@ export function breadcrumb(el,...segments){
   const children=[];
   for(const segment of segments){
     if(children.length)children.push(el('span',{'aria-hidden':'true',text:'›'}));
-    children.push(Array.isArray(segment)?el('a',{text:segment[0],href:segment[1]}):el('span',{'aria-current':'page',text:segment}));
+    if(Array.isArray(segment)){
+      const [label,href,italic]=segment;
+      children.push(italic?el('a',{href},[el('i',{text:label})]):el('a',{text:label,href}));
+    }else if(segment?.italic){
+      children.push(el('span',{'aria-current':'page'},[el('i',{text:segment.italic})]));
+    }else children.push(el('span',{'aria-current':'page',text:segment}));
   }
   return el('nav',{class:'rm-breadcrumb','aria-label':'当前位置'},children);
 }

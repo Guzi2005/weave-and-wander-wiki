@@ -566,3 +566,9 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
   }
   .ap-filter-results.lr-masonry > .ap-kind-motifs { margin-bottom: 12px; }
 }
+
+.ap-book-overview .ap-stage,
+.ap-book-overview .ap-stage>.ap-main-image { height:auto; padding:0; }
+.ap-book-overview .ap-main-image img,
+.ap-book-catalog .ap-imprint { display:block; width:100%; height:auto; }
+.ap-media-modes[hidden] { display:none; }
