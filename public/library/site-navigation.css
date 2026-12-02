@@ -225,3 +225,20 @@ body:has(.braid-page)>.site-header,body:has(.braid-page) #section-nav{display:no
   #submenu-guide{--guide-label-size:6.5cqw;--guide-icon-size:8.2cqw;--guide-wiki-size:5.6cqw}
   #submenu-guide .wiki-flap-face{--flap-delay:var(--portrait-flap-delay)}
 }
+
+/* On desktop the guide opens as one sheet beneath the four navigation tabs. */
+@media(min-width:851px) and (orientation:landscape){
+  .site-nav .wiki-nav-group[data-tab="guide"]{position:static}
+  .site-nav #submenu-guide:not([hidden]){
+    inset-inline:0;width:100%;background:var(--paper,#faf8f2);
+    box-shadow:inset 0 -2px var(--indigo),0 6px 12px #20332e18;
+    padding-block:.25rem .45rem
+  }
+  #submenu-guide .wiki-flap-face{border:0;background:transparent;padding:.47rem .4rem}
+  #submenu-guide .wiki-flap-face::after{content:none}
+  #submenu-guide a:is(:hover,:focus-visible,[aria-current=page]) .wiki-flap-face{background:#e5eee8}
+  @media(prefers-reduced-motion:no-preference){
+    #submenu-guide:not([hidden]){animation:guide-sheet-open .38s cubic-bezier(.22,.7,.28,1) both}
+    @keyframes guide-sheet-open{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0 0 -16px)}}
+  }
+}
