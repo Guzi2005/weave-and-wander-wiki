@@ -572,3 +572,11 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-book-overview .ap-main-image img,
 .ap-book-catalog .ap-imprint { display:block; width:100%; height:auto; }
 .ap-media-modes[hidden] { display:none; }
+
+.mp-asset-links .ap-bookmark-tag {
+  display:inline-block; padding:.2em 1.25em .2em .65em;
+  background:#dce8df; color:#304e41; border:0; border-radius:0;
+  clip-path:polygon(0 0,100% 0,calc(100% - .55em) 50%,100% 100%,0 100%);
+  font:400 .75rem/1.65 var(--sans);
+}
+.ap-book-contents .ap-contents-scan { display:block; width:100%; height:auto; }

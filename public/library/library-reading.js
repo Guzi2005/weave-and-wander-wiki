@@ -1,3 +1,5 @@
+import {LIBRARY_TAGS} from './tag-vocabulary.js';
+const bookForms=new Set(LIBRARY_TAGS.filter(tag=>tag.dimension==='book-format').map(tag=>tag.label));
 import {breadcrumbHTML} from './breadcrumb.js';
 import {routeTopic,topicRoute} from './library-store.js';
 import {descendants} from './contribution-trees.js';
@@ -49,7 +51,7 @@ export function createLibraryReading(store,knowledge){
       const primary = root.querySelector('.ap-detail-heading .ap-attribute-tag')?.textContent;
       for(const label of store.labels(record)){
         const name=label.trim();
-        if(name&&name!==primary&&!badges.has(name))badges.set(name,`<span class="ap-attribute-tag">${esc(name)}</span>`);
+        if(name&&name!==primary&&!badges.has(name))badges.set(name,`<span class="${bookForms.has(name)?'ap-bookmark-tag':'ap-attribute-tag'}">${esc(name)}</span>`);
       }
       const links=badges.size?`<div class="mp-asset-links">${[...badges.values()].join('')}</div>`:'';
       const note=record.note&&!(record.note===record.notes&&root.querySelector('.ap-book-overview'))?`<p class="lr-record-note">${esc(record.note)}</p>`:'';
