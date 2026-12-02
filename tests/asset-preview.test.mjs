@@ -14,11 +14,10 @@ test('资料展示引用项目档案，覆盖现有资料形式和套装部件',
   assert.equal(items.filter(row=>row.kind==='models'&&row.record.record_type==='ensemble').length,3);
   assert.equal(items.filter(row=>row.kind==='models'&&row.record.parent_id==='WW-MOS-001'&&row.record.record_type==='component').length,3);
   const nodes=items.filter(row=>row.kind==='nodes');
-  assert.equal(nodes.length,1);
-  assert.equal(nodes[0].id,'node-braids');
-  const families=nodes[0].families;
+  assert.deepEqual(nodes.map(row=>row.id),['node-braids','node-yi-adu-hat','node-yi-liberation-cap-plain']);
+  const families=nodes.find(row=>row.id==='node-braids').families;
   assert.ok(families.some(f=>f.style==='wreath')&&families.some(f=>f.id==='node-bun'));
-  assert.deepEqual(families.find(f=>f.style==='crown').variants.map(v=>v.id),data.nodes.map(v=>v.id));
+  assert.deepEqual(families.find(f=>f.style==='crown').variants.map(v=>v.id),data.nodes.filter(v=>v.parameters?.['辫半宽 / m']!=null).map(v=>v.id));
   const preview=createAssetPreview(data);
   for(const family of families){
     assert.ok(preview.render('asset:node-braids').includes(assetHref(family.id)));

@@ -64,7 +64,11 @@ export function createAssetItems(data){
   for(const entry of data.motifs)items.push({id:'motif-'+entry.id,kind:'recipes',title:entry.label,cover:entry.image,entry,record:data.records.find(r=>r.id===entry.record_id)});
   const variants=data.nodes.filter(entry=>entry.parameters?.['辫半宽 / m']!=null);
   if(variants.length)items.push({id:'node-braids',kind:'nodes',title:'发辫',cover:braidCover('family'),families:[...braidFamilies(variants),bunAccessory]});
-  for(const entry of data.nodes.filter(entry=>!variants.includes(entry)))items.push({id:'node-'+entry.id,kind:'nodes',title:entry.label.replace(/^\d+\s*/,''),cover:entry.image,entry});
+  for(const entry of data.nodes.filter(entry=>!variants.includes(entry))){
+    const item={id:'node-'+entry.id,kind:'nodes',title:entry.label.replace(/^\d+\s*/,''),cover:entry.image,entry};
+    if(entry.model)item.asset={model:entry.model,cover:entry.image,modelAvailable:true,staticPreview:true};
+    items.push(item);
+  }
   return items;
 }
 export function createAssetPreview(data){
@@ -213,10 +217,10 @@ export function createAssetPreview(data){
       links.push(`<a class="ap-source-book" href="${assetHref(source.record_id)}">${cover}<span>${escape(book?.kind==='books'?bookLinkTitle(title):title)}</span></a>`);
     }
     if(item.id==='lhasa-bola')links.push('<a href="#/asset/recipe-lhasa-bola">穿搭与建模配方</a>','<a href="/assets/models/lhasa_outfits.blend" download>Blender 源文件</a>');
-    if(item.entry?.recipe)links.push(`<a href="${escape(item.entry.recipe)}" download>${item.id.startsWith('recipe-lhasa-')?'博拉配方 JSON':'Godot 配方 .tres'}</a>`);
+    if(item.entry?.recipe)links.push(`<a href="${escape(item.entry.recipe)}" download>${item.id.startsWith('recipe-lhasa-')?'博拉配方 JSON':item.entry.recipe.endsWith('.json')?'节点配方 JSON':'Godot 配方 .tres'}</a>`);
     if(item.asset?.modelAvailable)links.push(`<a href="/assets/models/${escape(item.asset.model)}.glb" download>模型文件 .glb</a>`);
     if(item.asset?.drawing)links.push(`<a href="${escape(item.asset.drawing)}" target="_blank" rel="noreferrer">UV 图纸</a>`);
-    return `<footer class="rm-reference-footer"><details class="rm-sources"><summary>文件与来源</summary><p>${item.record?`档案编号：${escape(item.record.id)}`:'项目发型节点样式库'}</p>${links.map(link=>`<p>${link}</p>`).join('')}${source?.title?`<p>资料来源：${escape(source.author||'')}《${escape(source.title)}》${source.year?`（${escape(source.year)}）`:''}</p>`:source?.author?`<p>${escape(source.author)}</p>`:''}</details></footer>`;
+    return `<footer class="rm-reference-footer"><details class="rm-sources"><summary>文件与来源</summary><p>${item.record?`档案编号：${escape(item.record.id)}`:item.entry?.model?'项目帽饰节点样式库':'项目发型节点样式库'}</p>${links.map(link=>`<p>${link}</p>`).join('')}${source?.title?`<p>资料来源：${escape(source.author||'')}《${escape(source.title)}》${source.year?`（${escape(source.year)}）`:''}</p>`:source?.author?`<p>${escape(source.author)}</p>`:''}</details></footer>`;
   }
   function patternText(record) {
     if (!record?.pattern_text?.length) return '';

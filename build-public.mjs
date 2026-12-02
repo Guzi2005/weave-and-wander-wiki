@@ -14,7 +14,7 @@ catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await 
 addLiangshanRecords(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261130-exhibitions';
+const PUBLIC_VERSION = 'wiki-20261202-hats';
 const chunkedAssets = {};
 
 try {
@@ -89,7 +89,13 @@ function versionModelCovers(assets) {
 versionModelCovers(catalog.assets);
 await writeFile(path.join(output, 'assets', 'catalog.json'), JSON.stringify(catalog));
 
-const modelNames = new Set(Object.values(catalog.assets).map(a => a.model).filter(Boolean));
+// Node-style hats ship their models through the node-style manifest, not the
+// catalog. Read it here so those GLBs are versioned and copied with the rest.
+const nodeStyleManifest = JSON.parse(await readFile(path.join(source, 'assets', 'node-styles', 'manifest.json'), 'utf8'));
+const modelNames = new Set([
+  ...Object.values(catalog.assets).map(a => a.model).filter(Boolean),
+  ...nodeStyleManifest.entries.map(entry => entry.model).filter(Boolean),
+]);
 
 for (const name of ['bench', ...modelNames]) {
   const file = path.join(source, 'assets', 'models', `${name}.glb`);

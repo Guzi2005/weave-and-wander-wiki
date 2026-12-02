@@ -1,0 +1,20 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "yi-adu-hat",
+  "label": "阿都女郎帽",
+  "model": "yi_adu_hat",
+  "generator": "ParametricModelsCatalog.build_hat_17_yi_adu_hat",
+  "source": "weave-and-wander/captures/review_20261110/parametric_models_catalog.gd",
+  "parameters": {
+    "color": "#14141a",
+    "band_color": "#75242e",
+    "band_accent": "#29242e",
+    "hat_height": 0.5,
+    "base_radius": 0.288,
+    "top_flare_radius": 0.435,
+    "pleat_count": 48,
+    "pleat_depth": 0.0085,
+    "rim_thickness": 0.038,
+    "tilt_angle": -0.2
+  }
+}

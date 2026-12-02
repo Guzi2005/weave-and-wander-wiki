@@ -1,5 +1,5 @@
 {
-  "description": "真实游戏几何渲染，固定视角与比例；保留旧版并列参数组合。配方依赖项目中的 PathBraid 组件。",
+  "description": "游戏发辫与帽饰的节点生成样式，包含透明封面、独立模型与参数配方。",
   "entries": [
     {
       "evidence_status": "通用节点生成样式",
@@ -102,8 +102,40 @@
         "辫半宽 / m": 0.15
       },
       "recipe": "/assets/node-styles/double-soft.tres"
+    },
+    {
+      "id": "yi-adu-hat",
+      "label": "阿都女郎帽",
+      "model": "yi_adu_hat",
+      "parameters": {
+        "帽高 / m": 0.5,
+        "底圈半径 / m": 0.288,
+        "顶圈半径 / m": 0.435,
+        "褶数": 48,
+        "褶深 / m": 0.0085,
+        "顶圈厚度 / m": 0.038,
+        "后仰角 / °": 11.46
+      },
+      "image": "/assets/node-styles/yi-adu-hat.webp",
+      "recipe": "/assets/node-styles/yi-adu-hat.json"
+    },
+    {
+      "id": "yi-liberation-cap-plain",
+      "label": "彝族解放帽（无红色条饰）",
+      "model": "yi_liberation_cap_plain",
+      "parameters": {
+        "帽筒高 / m": 0.38,
+        "帽筒半径 / m": 0.302,
+        "帽顶锥度": 1.015,
+        "帽舌长 / m": 0.135,
+        "佩戴倾角 / °": 16,
+        "布壁厚度 / m": 0.004,
+        "帽舌厚度 / m": 0.006
+      },
+      "image": "/assets/node-styles/yi-liberation-cap-plain.webp",
+      "recipe": "/assets/node-styles/yi-liberation-cap-plain.json"
     }
   ],
   "schema": "ww-node-styles-v1",
-  "title": "路径发辫 · 节点生成样式"
+  "title": "节点生成样式"
 }
