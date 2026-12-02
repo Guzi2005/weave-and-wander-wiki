@@ -1,0 +1,23 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "yi-yellow-umbrella",
+  "label": "彝族黄伞",
+  "model": "yi-yellow-umbrella",
+  "parameters": {
+    "rib_count": 10,
+    "shaft_height": 1.95,
+    "rib_length": 1.12,
+    "stretcher_length": 0.59,
+    "canopy_material": "黄色油布",
+    "frame_material": "竹木",
+    "opening": 1
+  },
+  "animation": {
+    "clip": "Umbrella_Open_Close",
+    "closed_seconds": [
+      0,
+      4
+    ],
+    "open_seconds": 2
+  }
+}

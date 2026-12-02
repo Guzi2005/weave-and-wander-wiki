@@ -85,3 +85,7 @@
 .hat-ticks[data-hat-ticks="cornerExponent"]>:nth-child(6){left:71.42857%}
 .hat-ticks[data-hat-ticks="cornerExponent"]>:nth-child(7){left:85.71429%}
 .hat-ticks[data-hat-ticks="cornerExponent"]>:nth-child(8){left:100.00000%}
+.umbrella-actions{display:flex;gap:8px;align-items:center}
+.umbrella-actions button{display:inline-flex;align-items:center;gap:5px;background:transparent;color:var(--ink);border:1px solid var(--line);padding:5px 9px;font:inherit;cursor:pointer}
+.umbrella-actions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.umbrella-actions button:is(:hover,:focus-visible){color:var(--sage);border-color:currentColor}

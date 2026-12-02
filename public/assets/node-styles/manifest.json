@@ -152,6 +152,14 @@
       "image": "/assets/node-styles/doctorate.webp",
       "recipe": "/assets/node-styles/doctorate.json",
       "parameters": {}
+    },
+    {
+      "id": "yi-yellow-umbrella",
+      "label": "彝族黄伞",
+      "model": "yi-yellow-umbrella",
+      "image": "/assets/node-styles/yi-yellow-umbrella.webp",
+      "recipe": "/assets/node-styles/yi-yellow-umbrella.json",
+      "parameters": {}
     }
   ],
   "schema": "ww-node-styles-v1",
