@@ -26,7 +26,8 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   const scope=document.createElement('div');scope.className='av-scope';
   const tools=document.createElement('div');tools.className='av-tools';
   const label=document.createElement('output');label.className='av-name';
-  wrap.append(svg,scope,tools,label);host.replaceChildren(wrap);
+  const plane=document.createElement('div');plane.className='av-camera-plane';plane.append(svg);
+  wrap.append(plane,scope,tools,label);host.replaceChildren(wrap);
   const controller=new AbortController(),options={signal:controller.signal};
   function button(parent,text,title,action){
     const b=document.createElement('button');b.type='button';b.textContent=text;b.title=title;b.setAttribute('aria-label',title);
@@ -46,30 +47,67 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   const period=1000,worldHeight=560;
   let target,frame=0,lastFrame=0,resize,flight;
   const tiles=new Map();
-  function drawBox(){
-    const visible=[...box];
-    visible[0]=box[0]-Math.round(box[0]/period)*period;
-    svg.setAttribute('viewBox',visible.join(' '));
+  function setViewport([x,y,w,h]){
+    x-=Math.round(x/period)*period;
+    for(const [i,group] of tiles){
+      const hidden=(i+1)*period<x||i*period>x+w;
+      const display=hidden?'none':'';
+      if(group.style.display!==display)group.style.display=display;
+    }
+    svg.setAttribute('viewBox',[x,y,w,h].join(' '));
+  }
+  function drawBox(){setViewport(box);}
+  function flightBox(from,to,t){
+    const ease=t*t*(3-2*t),logScale=Math.log(to[2]/from[2]);
+    const p=Math.abs(logScale)<.00001?ease:Math.expm1(logScale*ease)/Math.expm1(logScale);
+    return from.map((v,i)=>v+(to[i]-v)*p);
+  }
+  function stopFlight(){
+    if(!flight)return;
+    const {animation,from,to,duration}=flight;
+    const t=Math.min(1,Math.max(0,Number(animation.currentTime)/duration));
+    box=flightBox(from,to,t);
+    animation.cancel();flight=null;target=[...box];drawBox();
+  }
+  function startFlight(to){
+    const from=[...box],aspect=from[2]/from[3];
+    // Rasterize the union once. Every intermediate viewport fits in this rectangle.
+    const x=Math.min(from[0],to[0]),y=Math.min(from[1],to[1]);
+    const w=Math.max(Math.max(from[0]+from[2],to[0]+to[2])-x,
+      (Math.max(from[1]+from[3],to[1]+to[3])-y)*aspect);
+    const width=svg.clientWidth,height=svg.clientHeight;
+    setViewport([x,y,w,w/aspect]);
+    const duration=360+Math.min(220,90*Math.abs(Math.log(to[2]/from[2])));
+    const steps=Math.ceil(duration/12),keys=[];
+    for(let i=0;i<=steps;i++){
+      const [left,top,viewWidth,viewHeight]=flightBox(from,to,i/steps);
+      const dx=(x-left)*width/viewWidth,dy=(y-top)*height/viewHeight;
+      keys.push({transform:'translate3d('+dx+'px,'+dy+'px,0) scale('+w/viewWidth+')'});
+    }
+    const animation=plane.animate(keys,{duration,fill:'both'});
+    flight={animation,from,to,duration};
+    animation.onfinish=()=>{
+      if(flight?.animation!==animation)return;
+      box=[...to];drawBox();animation.cancel();flight=null;
+    };
   }
   function camera(next,fly=false){
+    stopFlight();
     next[1]=Math.max(0,Math.min(worldHeight-next[3],next[1]));
     target=next;
-    flight=fly?{from:[...box],start:performance.now(),duration:360+Math.min(220,90*Math.abs(Math.log(next[2]/box[2])))}:null;
-    if(reduced.matches){cancelAnimationFrame(frame);frame=0;box=[...target];flight=null;drawBox();return;}
+    if(reduced.matches||fly){
+      cancelAnimationFrame(frame);frame=0;
+      if(reduced.matches||box.every((v,i)=>Math.abs(v-target[i])<target[2]*.00009)){box=[...target];drawBox();}
+      else startFlight(target);
+      return;
+    }
     if(frame)return;
     lastFrame=performance.now();
     function tick(now){
       const alpha=1-Math.exp(-(now-lastFrame)/(gesture?.drag?26:72));
       lastFrame=now;
-      if(flight){
-        const t=Math.max(0,Math.min(1,(now-flight.start)/flight.duration));
-        const ease=t*t*(3-2*t),from=flight.from,ratio=target[2]/from[2];
-        // Interpolate scale logarithmically and keep the destination under the camera.
-        const progress=Math.abs(ratio-1)<.00001?ease:Math.expm1(Math.log(ratio)*ease)/(ratio-1);
-        box=from.map((v,i)=>v+(target[i]-v)*progress);
-        if(t===1)flight=null;
-      }else box=box.map((v,i)=>v+(target[i]-v)*alpha);
-      if(!flight&&box.every((v,i)=>Math.abs(v-target[i])<target[2]*.00009)){
+      box=box.map((v,i)=>v+(target[i]-v)*alpha);
+      if(box.every((v,i)=>Math.abs(v-target[i])<target[2]*.00009)){
         box=[...target];drawBox();frame=0;return;
       }
       drawBox();frame=requestAnimationFrame(tick);
@@ -78,6 +116,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   }
   function zoom(factor,fx=.5,fy=.5){
     if(!target)return;
+    stopFlight();
     const w=Math.max(home[2]/(country?80:18),Math.min(home[2],target[2]*factor));
     const h=w*home[3]/home[2];
     camera([target[0]+fx*(target[2]-w),target[1]+fy*(target[3]-h),w,h]);
@@ -86,6 +125,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     if(!svg.clientWidth||!svg.clientHeight)return;
     const w=worldHeight*svg.clientWidth/Math.max(1,svg.clientHeight);
     if(home?.[2]===w)return;
+    stopFlight();
     const h=box?.[3]||worldHeight,cx=box?box[0]+box[2]/2:period/2;
     home=[(period-w)/2,0,w,worldHeight];
     box=[cx-w*h/worldHeight/2,box?.[1]||0,w*h/worldHeight,h];
@@ -101,23 +141,28 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     drawBox();
   }
   function copyToTile(tile,node,index){
+    if(node.classList.contains('av-divisions')){
+      const group=svgNode('g',{class:'av-divisions','clip-path':node.getAttribute('clip-path')});
+      for(const [i,path] of Array.from(node.children).entries())copyToTile(group,path,'division-'+i);
+      tile.append(group);return;
+    }
     node.id='atlas-world-shape-'+index;
     const copy=svgNode('use',{href:'#'+node.id,tabindex:'-1'});
-    if(node.dataset.name){copy.dataset.face=index;copy.dataset.name=node.dataset.name;}
+    if(node.dataset.name){copy.dataset.face=node.id;copy.dataset.name=node.dataset.name;}
     tile.append(copy);
   }
   function hit(node){
-    return node.dataset.face!==undefined?layer.children[Number(node.dataset.face)]:node.closest('.av-face');
+    return node.dataset.face?svg.getElementById(node.dataset.face):node.closest('.av-face');
   }
   const plus=button(tools,'+','放大地图',()=>zoom(.7));
   const minus=button(tools,'−','缩小地图',()=>zoom(1/.7));
-  function face(d,name,id,focusCountry){
+  function face(d,name,id,focusCountry,parent=layer){
     const path=svgNode('path',{d,'fill-rule':'evenodd',class:'av-face','data-name':name});
     if(id)path.dataset.region=id;
     if(focusCountry)path.dataset.country=focusCountry;
     if(id||focusCountry){path.setAttribute('tabindex',0);path.setAttribute('role','button');path.setAttribute('aria-label',focusCountry?'聚焦'+name:name);}
     if(id&&id===region){selected=path;selectedLabel=name;path.classList.add('av-selected');}
-    layer.append(path);return path;
+    parent.append(path);return path;
   }
   let project,baseCount,regionTimer;
   const countryShapes=new Map(),datasets=new Map();
@@ -167,13 +212,15 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     try{
       const rows=await datasets.get(id);
       if(country!==id||request!==divisionRequest||controller.signal.aborted)return;
+      const group=svgNode('g',{class:'av-divisions','clip-path':'url(#atlas-clip-'+id+')'});
+      layer.append(group);
       for(const row of rows){
-        const path=row.name?face(row.d,row.name,row.id):svgNode('path',{class:'av-border',d:row.d});
-        if(!row.name)layer.append(path);
+        if(!row.name){layer.append(svgNode('path',{class:'av-border',d:row.d}));continue;}
+        const path=face(row.d,row.name,row.id,null,group);
         path.dataset.division=id;
-        if(row.name)path.setAttribute('clip-path','url(#atlas-clip-'+id+')');
-        const index=layer.children.length-1;
-        for(const tile of tiles.values())copyToTile(tile,path,index);
+      }
+      for(let index=baseCount;index<layer.children.length;index++){
+        for(const tile of tiles.values())copyToTile(tile,layer.children[index],index);
       }
       label.value=selectedLabel;
       if(initial&&focusRegion)focusPath(selected||countryPath);
@@ -210,6 +257,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     return {destroy(){controller.abort();wrap.remove();}};
   }
   function focusPath(path){
+    stopFlight();
     const b=path.getBBox();
     const ratio=Math.max(1/(country?80:18),Math.min(1,Math.max(b.width/home[2],b.height/home[3])*1.55));
     const w=home[2]*ratio,h=home[3]*ratio;
@@ -232,7 +280,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   }
   function at(x,y){return new DOMPoint(x,y).matrixTransform(svg.getScreenCTM().inverse());}
   svg.addEventListener('wheel',event=>{
-    event.preventDefault();const p=at(event.clientX,event.clientY);
+    event.preventDefault();stopFlight();const p=at(event.clientX,event.clientY);
     const unit=event.deltaMode===1?16:event.deltaMode===2?svg.clientHeight:1;
     const visible=svg.viewBox.baseVal;
     zoom(Math.exp(Math.max(-240,Math.min(240,event.deltaY*unit))*.0025),(p.x-visible.x)/visible.width,(p.y-visible.y)/visible.height);
@@ -241,7 +289,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   svg.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||![0,2].includes(e.button))return;
     e.preventDefault();clearTimeout(regionTimer);
-    cancelAnimationFrame(frame);frame=0;target=[...box];flight=null;
+    stopFlight();cancelAnimationFrame(frame);frame=0;target=[...box];
     gesture={start:[...box],scale:svg.getScreenCTM().a,button:e.button,id:e.pointerId,x:e.clientX,y:e.clientY,path:hit(e.target),drag:false};
     svg.setPointerCapture(e.pointerId);
   },options);
@@ -265,5 +313,5 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   svg.addEventListener('dblclick',e=>{e.preventDefault();},options);
   svg.addEventListener('pointerleave',()=>{label.value=selectedLabel;},options);
   svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(e.target,true);}},options);
-  return {destroy(){clearTimeout(regionTimer);cancelAnimationFrame(frame);resize?.disconnect();controller.abort();wrap.remove();}};
+  return {destroy(){clearTimeout(regionTimer);flight?.animation.cancel();cancelAnimationFrame(frame);resize?.disconnect();controller.abort();wrap.remove();}};
 }
