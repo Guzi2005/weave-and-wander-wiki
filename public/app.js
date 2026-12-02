@@ -65,12 +65,17 @@ if (!staticExport) {
   }
   const header = document.querySelector('.site-header');
   header.append(account);
-  const cornerSize = new ResizeObserver(([entry]) => {
-    const height = entry.borderBoxSize[0].blockSize;
+  const brand = header.querySelector('.brand');
+  const portrait = matchMedia('(orientation:portrait)');
+  function sizeAccountCorner() {
+    const bounds = header.getBoundingClientRect();
+    const height = portrait.matches ? brand.getBoundingClientRect().bottom - bounds.top : bounds.height;
     header.style.setProperty('--account-corner-size', height + 'px');
     header.style.setProperty('--account-border-top', getComputedStyle(header).borderTopWidth);
-  });
-  cornerSize.observe(header, {box:'border-box'});
+  }
+  const cornerSize = new ResizeObserver(sizeAccountCorner);
+  for (const element of [brand, header]) cornerSize.observe(element, {box:'border-box'});
+  portrait.addEventListener('change', sizeAccountCorner);
 }
 const PUBLIC_SITE = staticExport || currentUser?.role !== 'admin';
 if (PUBLIC_SITE) document.documentElement.classList.add('public-site');
