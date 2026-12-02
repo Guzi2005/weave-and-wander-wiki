@@ -1,0 +1,8 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "beret",
+  "label": "贝雷帽",
+  "model": "beret",
+  "source": "游戏原有贝雷帽模型",
+  "parameters": {}
+}

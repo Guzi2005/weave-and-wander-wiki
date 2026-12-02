@@ -1,5 +1,5 @@
 extends SceneTree
-## Run in the sibling game project so the existing Adu generator is reused.
+## Run in the sibling game project to reuse its mesh/material helpers.
 ## godot --headless --path ../weave-and-wander --script <this file> -- <Wiki public/assets>
 const Catalog = preload("res://captures/review_20261110/parametric_models_catalog.gd")
 const SIDES := 96
@@ -23,7 +23,7 @@ func run():
 	var adu := Node3D.new()
 	adu.name = "YiAduHat"
 	root.add_child(adu)
-	Catalog.build_hat_17_yi_adu_hat(adu)
+	build_smooth_adu(adu)
 	var cap := build_plain_cap()
 	root.add_child(cap)
 	for pair in [[adu,"yi_adu_hat"],[cap,"yi_liberation_cap_plain"]]:
@@ -142,10 +142,52 @@ func build_plain_cap() -> Node3D:
 			var u := float(s)/cols
 			var a := lerpf(PI*0.12,PI*0.88,u)
 			var envelope := pow(sin(PI*u),1.2)
-			var point := wall_point(a,0.04,-0.001)
+			var point := wall_point(a,0.075,0.012*(1.0-v))
 			point.x *= 1.0+0.025*envelope*v
 			point.z += 0.135*envelope*v
-			point.y += 0.012*envelope-0.025*v+0.008*envelope*v*(1.0-v)
+			point.y -= 0.028*v*v
 			visor.append(point)
-	Catalog._build_extruded_surface_strip(pivot,"CapVisorBound",visor,rows,cols,0.003,0.003,Vector3(0,-0.25,0),CLOTH.darkened(0.16))
+	Catalog._build_extruded_surface_strip(pivot,"CapVisorBound",visor,rows,cols,0.003,0.003,Vector3(0,-0.25,0),CLOTH.darkened(0.045))
 	return hat
+
+# A rotationally symmetric curved frustum: both rims are true circles.
+func build_smooth_adu(parent: Node3D):
+	var pivot := Node3D.new()
+	pivot.name = "AduHatPivot"
+	pivot.rotation.x = -0.2
+	parent.add_child(pivot)
+	var sides := 128
+	var rings := 32
+	var stride := sides+1
+	var color := Color(0.08,0.08,0.10)
+	for lining in 2:
+		var vertices := PackedVector3Array()
+		var indices := PackedInt32Array()
+		for r in rings+1:
+			var t := float(r)/rings
+			var radius := lerpf(0.288,0.435,0.65*t+0.35*t*t)-0.004*lining
+			for s in sides+1:
+				var a := TAU*s/sides
+				vertices.append(Vector3(cos(a)*radius,0.5*t,sin(a)*radius))
+		for r in rings:
+			for s in sides:
+				var a := r*stride+s
+				Catalog.emit_quad_outward(vertices,indices,a,a+1,a+stride+1,a+stride,Vector3(0,0.25,0))
+		surface(pivot,"AduLining" if lining else "AduSmoothCrown",vertices,indices,color.darkened(0.18) if lining else color)
+	var top := PackedVector3Array([Vector3(0,0.5,0)])
+	var tris := PackedInt32Array()
+	for s in sides:
+		var a := TAU*s/sides
+		top.append(Vector3(cos(a)*0.435,0.5,sin(a)*0.435))
+	for s in sides:
+		tris.append_array(PackedInt32Array([0,s+1,(s+1)%sides+1]))
+	surface(pivot,"AduCircularTop",top,tris,color.lightened(0.015))
+	var lip := PackedVector3Array()
+	tris = PackedInt32Array()
+	for r in 2:
+		for s in sides+1:
+			var a := TAU*s/sides
+			lip.append(Vector3(cos(a)*(0.288-0.004*r),0,sin(a)*(0.288-0.004*r)))
+	for s in sides:
+		tris.append_array(PackedInt32Array([s,s+stride,s+stride+1,s,s+stride+1,s+1]))
+	surface(pivot,"AduOpeningBinding",lip,tris,color)

@@ -6,10 +6,11 @@ import {createAssetItems,createAssetPreview,assetHref} from '../public/library/a
 // Node-style hats are ordinary node gallery entries that additionally carry a
 // model. Keep the data synthetic so this test does not depend on generated
 // manifest entries or model files.
-const nodes=[
+const hats=[
   {
     id:'yi-adu-hat',
     label:'阿都女郎帽',
+    group:'hats',
     image:'/assets/node-styles/yi-adu-hat.webp',
     model:'yi_adu_hat',
     recipe:'/assets/node-styles/yi-adu-hat.json',
@@ -18,42 +19,89 @@ const nodes=[
   {
     id:'yi-liberation-cap-plain',
     label:'彝族解放帽（无红色条饰）',
+    group:'hats',
     image:'/assets/node-styles/yi-liberation-cap-plain.webp',
     model:'yi_liberation_cap_plain',
     recipe:'/assets/node-styles/yi-liberation-cap-plain.json',
     parameters:{base_color:'#24303d',crown_height:0.12},
   },
   {
-    id:'legacy-image-only',
-    label:'仅图像节点样式',
-    image:'/assets/node-styles/legacy-image-only.webp',
-    recipe:'/assets/node-styles/legacy-image-only.tres',
-    parameters:{base_color:'#444444'},
+    id:'beret',
+    label:'贝雷帽',
+    group:'hats',
+    image:'/assets/node-styles/beret.webp',
+    model:'beret',
+    recipe:'/assets/node-styles/beret.json',
+    parameters:{base_color:'#5a4638',crown_radius:0.24},
   },
 ];
+const genericNode={
+  id:'legacy-image-only',
+  label:'仅图像节点样式',
+  image:'/assets/node-styles/legacy-image-only.webp',
+  recipe:'/assets/node-styles/legacy-image-only.tres',
+  parameters:{base_color:'#444444'},
+};
+const braidNode={
+  id:'legacy-single',
+  label:'01  单圈盘旋 · 保留旧版',
+  image:'/assets/node-styles/legacy-single.png',
+  recipe:'/assets/node-styles/legacy-single.tres',
+  parameters:{'辫半宽 / m':0.075},
+};
+const nodes=[...hats,genericNode,braidNode];
 const data={records:[],assets:{},motifs:[],nodes};
-const modelNodes=nodes.filter(node=>node.model);
+const modelNodes=hats.filter(node=>node.model);
 
-test('node entries with a model stay in the node gallery and expose a static model asset',()=>{
-  const items=createAssetItems(data).filter(row=>row.kind==='nodes');
-  assert.deepEqual(items.map(row=>row.id),nodes.map(node=>'node-'+node.id));
+test('grouped hat entries stay addressable while the node gallery shows one node-hats summary',()=>{
+  const rows=createAssetItems(data).filter(row=>row.kind==='nodes');
+  const byId=new Map(rows.map(row=>[row.id,row]));
   for(const node of modelNodes){
-    const item=items.find(row=>row.id==='node-'+node.id);
+    const item=byId.get('node-'+node.id);
+    assert.ok(item,node.id);
     assert.equal(item.entry,node);
     assert.equal(item.cover,node.image);
+    assert.equal(item.group,'hats');
     assert.deepEqual(item.asset,{model:node.model,cover:node.image,modelAvailable:true,staticPreview:true});
   }
-  assert.equal(items.find(row=>row.id==='node-legacy-image-only').asset,undefined);
+  assert.equal(byId.get('node-legacy-image-only').asset,undefined);
+  assert.equal(byId.get('node-legacy-image-only').group,undefined);
+  assert.ok(byId.has('node-braids'));
+  assert.equal(byId.get('node-legacy-single'),undefined);
+
+  const summary=byId.get('node-hats');
+  assert.equal(summary.kind,'nodes');
+  assert.equal(summary.title,'帽子');
+  assert.equal(summary.cover,hats[0].image);
+  assert.equal(summary.families,undefined);
+  assert.deepEqual(summary.children.map(item=>item.id),hats.map(node=>'node-'+node.id));
 });
 
-test('node gallery links to every hat detail page with its node-style cover',()=>{
+test('node gallery keeps the braid and hat summaries level and leaves generic image nodes alone',()=>{
   const preview=createAssetPreview(data);
   const gallery=preview.render('assets','nodes');
-  for(const node of nodes){
-    assert.ok(gallery.includes(`href="${assetHref('node-'+node.id)}"`),node.id);
-    assert.ok(gallery.includes(`src="${node.image}"`),node.id);
+  assert.ok(gallery.includes(`href="${assetHref('node-braids')}"`));
+  assert.ok(gallery.includes(`href="${assetHref('node-hats')}"`));
+  assert.match(gallery,/帽子/);
+  assert.ok(gallery.includes(`href="${assetHref('node-legacy-image-only')}"`));
+  assert.ok(gallery.includes('src="/assets/node-styles/legacy-image-only.webp"'));
+  for(const node of hats)assert.equal(gallery.includes(assetHref('node-'+node.id)),false,node.id);
+  assert.equal((gallery.match(/class="ap-card ap-kind-nodes/g)||[]).length,3);
+  assert.ok(gallery.indexOf(assetHref('node-braids'))<gallery.indexOf(assetHref('node-hats')));
+});
+
+test('node-hats summary shows three hat sub-cards with direct detail links and covers',()=>{
+  const preview=createAssetPreview(data);
+  const html=preview.render('asset:node-hats');
+  assert.match(html,/<h1>帽子<\/h1>/);
+  assert.match(html,/href="#\/assets\?type=nodes"/);
+  assert.doesNotMatch(html,/ap-braid-family/);
+  for(const node of hats){
+    assert.ok(html.includes(`href="${assetHref('node-'+node.id)}"`),node.id);
+    assert.ok(html.includes(`src="${node.image}"`),node.id);
+    assert.ok(html.includes(node.label),node.id);
   }
-  assert.equal((gallery.match(/class="ap-card ap-kind-nodes/g)||[]).length,nodes.length);
+  assert.equal((html.match(/class="ap-card ap-kind-nodes/g)||[]).length,3);
 });
 
 test('hat detail renders static model controls instead of motion controls',()=>{
@@ -95,13 +143,16 @@ test('hat manifest references existing recipes and standalone GLBs without chara
   const manifest=JSON.parse(readFileSync(new URL('../public/assets/node-styles/manifest.json',import.meta.url)));
   for(const node of modelNodes){
     const entry=manifest.entries.find(row=>row.id===node.id);
+    assert.ok(entry,`manifest contains ${node.id}`);
+    assert.equal(entry.group,'hats');
     assert.equal(entry.model,node.model);
     const recipe=JSON.parse(readFileSync(new URL('../public'+entry.recipe,import.meta.url)));
     assert.equal(recipe.model,entry.model);
     const bytes=readFileSync(new URL('../public/assets/models/'+entry.model+'.glb',import.meta.url));
     const doc=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
     assert.equal(doc.animations?.length||0,0);
-    assert.ok(doc.meshes.length>=4);
+    assert.ok(doc.meshes.length>0);
+    if(entry.id!=='beret')assert.ok(doc.meshes.length>=4);
     if(entry.id==='yi-liberation-cap-plain'){
       assert.equal(recipe.parameters.red_decoration,false);
       for(const mat of doc.materials){

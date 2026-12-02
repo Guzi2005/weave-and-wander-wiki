@@ -28,7 +28,7 @@ scene.render.image_settings.quality = 95
 scene.view_settings.view_transform = 'Standard'
 scene.view_settings.look = 'None'
 
-for model, slug in [('yi_adu_hat', 'yi-adu-hat'), ('yi_liberation_cap_plain', 'yi-liberation-cap-plain')]:
+for model, slug in [('yi_adu_hat', 'yi-adu-hat'), ('yi_liberation_cap_plain', 'yi-liberation-cap-plain'), ('beret', 'beret')]:
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(assets / 'models' / (model + '.glb')))
     imported = set(bpy.data.objects) - before

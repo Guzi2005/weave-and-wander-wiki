@@ -32,7 +32,7 @@ export function mountViewer(container, options={}) {
   let disposed=false, frame=0, elapsed=0, model, mixer, currentAction, request=0;
   let beadPhysics=null;
   const scene=new T.Scene();
-  const camera=new T.OrthographicCamera(-1,1,1,-1,.01,100);
+  const camera=new T.PerspectiveCamera(28,1,.01,100);
   let aspect=1;
   const originalMaterials=new Map(), flatMaterials=new Map();
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
@@ -185,12 +185,12 @@ export function mountViewer(container, options={}) {
     const height=cropHeight
       ?Math.max(cropHeight,cropWidth/aspect)
       :1.15*Math.max(modelSize.y,.5,modelSize.x/aspect,modelSize.z/aspect);
-    camera.left=-height*aspect/2;
-    camera.right=height*aspect/2;
-    camera.top=height/2;
-    camera.bottom=-height/2;
+    camera.aspect=aspect;
     camera.updateProjectionMatrix();
-    homeCamera=homeTarget.clone().add(new T.Vector3(0,.15,Math.max(3,height)));
+    const distance=height/(2*Math.tan(T.MathUtils.degToRad(camera.fov)/2))+modelSize.z/2;
+    homeCamera=homeTarget.clone().add(new T.Vector3(0,.15,distance));
+    orbit.minDistance=Math.max(.05,distance*.15);
+    orbit.maxDistance=Math.max(12,distance*4);
   }
   let homeTarget=new T.Vector3(0,1.4,0),homeCamera=new T.Vector3(0,1.7,6);
   let secondaryReset=true;
@@ -268,7 +268,12 @@ export function mountViewer(container, options={}) {
       // Expand the projection into the space behind the glass while keeping
       // the unobstructed rectangle as the portrait's framing reference.
       if(area)camera.setViewOffset(frameWidth,frameHeight,frameWidth-w,frameHeight-h,w,h);
+      const previousDistance=homeCamera.distanceTo(homeTarget);
       fitHome();
+      if(options.staticPose && previousDistance>0){
+        camera.position.sub(orbit.target).multiplyScalar(homeCamera.distanceTo(homeTarget)/previousDistance).add(orbit.target);
+        orbit.update();
+      }
       if(!options.staticPose){
         camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();
       }

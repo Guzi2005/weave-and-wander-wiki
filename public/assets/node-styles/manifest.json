@@ -111,17 +111,16 @@
         "帽高 / m": 0.5,
         "底圈半径 / m": 0.288,
         "顶圈半径 / m": 0.435,
-        "褶数": 48,
-        "褶深 / m": 0.0085,
-        "顶圈厚度 / m": 0.038,
+        "布壁厚度 / m": 0.004,
         "后仰角 / °": 11.46
       },
       "image": "/assets/node-styles/yi-adu-hat.webp",
-      "recipe": "/assets/node-styles/yi-adu-hat.json"
+      "recipe": "/assets/node-styles/yi-adu-hat.json",
+      "group": "hats"
     },
     {
       "id": "yi-liberation-cap-plain",
-      "label": "彝族解放帽（无红色条饰）",
+      "label": "彝族解放帽",
       "model": "yi_liberation_cap_plain",
       "parameters": {
         "帽筒高 / m": 0.38,
@@ -133,7 +132,17 @@
         "帽舌厚度 / m": 0.006
       },
       "image": "/assets/node-styles/yi-liberation-cap-plain.webp",
-      "recipe": "/assets/node-styles/yi-liberation-cap-plain.json"
+      "recipe": "/assets/node-styles/yi-liberation-cap-plain.json",
+      "group": "hats"
+    },
+    {
+      "id": "beret",
+      "group": "hats",
+      "label": "贝雷帽",
+      "model": "beret",
+      "image": "/assets/node-styles/beret.webp",
+      "recipe": "/assets/node-styles/beret.json",
+      "parameters": {}
     }
   ],
   "schema": "ww-node-styles-v1",

@@ -64,11 +64,18 @@ export function createAssetItems(data){
   for(const entry of data.motifs)items.push({id:'motif-'+entry.id,kind:'recipes',title:entry.label,cover:entry.image,entry,record:data.records.find(r=>r.id===entry.record_id)});
   const variants=data.nodes.filter(entry=>entry.parameters?.['辫半宽 / m']!=null);
   if(variants.length)items.push({id:'node-braids',kind:'nodes',title:'发辫',cover:braidCover('family'),families:[...braidFamilies(variants),bunAccessory]});
-  for(const entry of data.nodes.filter(entry=>!variants.includes(entry))){
+  const nodeItem=entry=>{
     const item={id:'node-'+entry.id,kind:'nodes',title:entry.label.replace(/^\d+\s*/,''),cover:entry.image,entry};
+    if(entry.group)item.group=entry.group;
     if(entry.model)item.asset={model:entry.model,cover:entry.image,modelAvailable:true,staticPreview:true};
-    items.push(item);
+    return item;
+  };
+  const hatItems=data.nodes.filter(entry=>entry.group==='hats'&&!variants.includes(entry)).map(nodeItem);
+  if(hatItems.length){
+    items.push({id:'node-hats',kind:'nodes',title:'帽子',cover:hatItems[0].cover,children:hatItems});
+    items.push(...hatItems);
   }
+  for(const entry of data.nodes.filter(entry=>!variants.includes(entry)&&entry.group!=='hats'))items.push(nodeItem(entry));
   return items;
 }
 export function createAssetPreview(data){
@@ -92,7 +99,7 @@ export function createAssetPreview(data){
       return `<nav class="ap-directory" aria-label="服饰图鉴栏目">${tiles.join('')}</nav>`;
     }
     const gridClass=['images','motifs'].includes(filter)?'lr-masonry':'ap-card-grid';
-    return `<div class="${gridClass} ap-filter-results">${items.filter(item=>item.kind===filter).map(card).join('')}</div>`;
+    return `<div class="${gridClass} ap-filter-results">${items.filter(item=>item.kind===filter&&!item.group).map(card).join('')}</div>`;
   }
   const correctedCovers=new Set(['zotero-nf7j6m6m.webp', 'zotero-5ab8bgiw.webp', 'zotero-4yarlc59.webp', 'zotero-k5cvd82b.webp', 'zotero-r7keq75d.webp', 'zotero-qkndbsjz.webp', 'zotero-irde7we2.webp', 'zotero-er5zagnq.webp', 'zotero-mfr4fmwn.webp', 'zotero-47ahrdej.webp', 'book-20000-years-of-fashion.webp', 'zotero-vudxxqim.webp', 'zotero-g96netve.webp', 'zotero-qffxhelu.webp']);
   const media=item=>{
@@ -317,6 +324,9 @@ export function createAssetPreview(data){
       current=bunAccessory;
       return braidPage(current.variants,slug.startsWith('node-bun-')?slug.slice(5):current.initial);
     }
+    if(current?.children){
+      return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],'帽子')}<h1>帽子</h1><div class="ap-card-grid">${current.children.map(card).join('')}</div>`;
+    }
     if(current?.families){
       return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],'发辫')}<h1>发辫</h1><div class="ap-card-grid">${current.families.map(card).join('')}</div>`;
     }
@@ -334,7 +344,7 @@ export function createAssetPreview(data){
     revealScanButton(root,current?.record?.id);
     if(!current)return;
     events=new AbortController();
-    if(current?.families)return;
+    if(current?.families||current?.children)return;
     if(current?.variants){mountBraid(root,current.variants,events.signal);return;}
     const addExpand=(stage,kind)=>stage.insertAdjacentHTML('beforeend',expandIcon(kind));
     const bindDialog=()=>{const dialog=root.querySelector('.ap-lightbox');if(!dialog)return;dialog.addEventListener('close',()=>{stopImageView?.();stopImageView=null;serial++;fullscreenViewer?.cleanup();fullscreenViewer=null;document.documentElement.classList.remove('has-media-lightbox');if(mode==='model'&&current?.asset?.modelAvailable)startViewer(true);},{signal:events.signal});};

@@ -1,7 +1,7 @@
 {
   "schema": "ww-node-recipe-v1",
   "id": "yi-liberation-cap-plain",
-  "label": "彝族解放帽（无红色条饰）",
+  "label": "彝族解放帽",
   "model": "yi_liberation_cap_plain",
   "generator": "tools/export-yi-hat-nodes.gd:build_plain_cap",
   "parameters": {
@@ -15,6 +15,7 @@
     "lid_bevel": 0.004,
     "headband_height": 0.052,
     "visor_thickness": 0.006,
-    "red_decoration": false
+    "red_decoration": false,
+    "visor_root_inset": 0.012
   }
 }

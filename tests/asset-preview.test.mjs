@@ -14,10 +14,22 @@ test('资料展示引用项目档案，覆盖现有资料形式和套装部件',
   assert.equal(items.filter(row=>row.kind==='models'&&row.record.record_type==='ensemble').length,3);
   assert.equal(items.filter(row=>row.kind==='models'&&row.record.parent_id==='WW-MOS-001'&&row.record.record_type==='component').length,3);
   const nodes=items.filter(row=>row.kind==='nodes');
-  assert.deepEqual(nodes.map(row=>row.id),['node-braids','node-yi-adu-hat','node-yi-liberation-cap-plain']);
   const families=nodes.find(row=>row.id==='node-braids').families;
   assert.ok(families.some(f=>f.style==='wreath')&&families.some(f=>f.id==='node-bun'));
   assert.deepEqual(families.find(f=>f.style==='crown').variants.map(v=>v.id),data.nodes.filter(v=>v.parameters?.['辫半宽 / m']!=null).map(v=>v.id));
+  const hats=data.nodes.filter(row=>row.group==='hats');
+  assert.equal(hats.length,3);
+  const summary=nodes.find(row=>row.id==='node-hats');
+  assert.equal(summary.title,'帽子');
+  assert.equal(summary.families,undefined);
+  assert.deepEqual(summary.children.map(row=>row.id),hats.map(row=>'node-'+row.id));
+  for(const hat of hats){
+    const row=nodes.find(item=>item.id==='node-'+hat.id);
+    assert.equal(row.group,'hats');
+    assert.equal(row.cover,hat.image);
+  }
+  const ungrouped=data.nodes.filter(row=>!row.group&&row.parameters?.['辫半宽 / m']==null);
+  assert.deepEqual(nodes.filter(row=>!row.group&&row.id!=='node-braids'&&row.id!=='node-hats').map(row=>row.id),ungrouped.map(row=>'node-'+row.id));
   const preview=createAssetPreview(data);
   for(const family of families){
     assert.ok(preview.render('asset:node-braids').includes(assetHref(family.id)));
@@ -26,6 +38,31 @@ test('资料展示引用项目档案，覆盖现有资料形式和套装部件',
       assert.match(preview.render('asset:node-'+variant.id),/data-braid/);
       assert.ok(existsSync(new URL('../public/assets/node-styles/previews/'+variant.id+'.webp',import.meta.url)),variant.id);
     }
+  }
+});
+
+test('节点样式汇总页展示帽子子卡片，子详情与直接链接保持可用',()=>{
+  const hats=data.nodes.filter(row=>row.group==='hats');
+  const preview=createAssetPreview(data);
+  const gallery=preview.render('assets','nodes');
+  assert.ok(gallery.includes(assetHref('node-hats')));
+  assert.ok(gallery.includes(assetHref('node-braids')));
+  assert.match(gallery,/帽子/);
+  for(const hat of hats)assert.equal(gallery.includes(assetHref('node-'+hat.id)),false,hat.id);
+
+  const summary=preview.render('asset:node-hats');
+  assert.match(summary,/<h1>帽子<\/h1>/);
+  for(const hat of hats){
+    assert.ok(summary.includes(assetHref('node-'+hat.id)),hat.id);
+    assert.ok(summary.includes(`src="${hat.image}"`),hat.id);
+    const detail=preview.render('asset:node-'+hat.id);
+    assert.match(detail,new RegExp(`<h1>${hat.label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}</h1>`),hat.id);
+    if(hat.model){
+      assert.match(detail,/data-view-mode="model"/,hat.id);
+      assert.match(detail,/data-expand-media="model"/,hat.id);
+      assert.ok(detail.includes(`href="/assets/models/${hat.model}.glb" download`),hat.id);
+    }
+    assert.ok(detail.includes(`href="${hat.recipe}" download`),hat.id);
   }
 });
 
