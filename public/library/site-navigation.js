@@ -37,7 +37,7 @@ for(const tab of navigation.querySelectorAll('[data-nav]')){
     face.className='wiki-flap-face';
     face.append(...link.childNodes);
     link.append(face);
-    link.style.setProperty('--flap-delay',index*32+'ms');
+    link.style.setProperty('--flap-delay',(key==='guide'?Math.floor(index/4):index)*32+'ms');
     list.append(link);
   });
   tab.setAttribute('aria-controls',list.id);
@@ -49,9 +49,13 @@ for(const tab of navigation.querySelectorAll('[data-nav]')){
     tab.setAttribute('aria-expanded','true');
     toggle.setAttribute('aria-expanded','true');opened={tab,list,group,toggle};
   }
-  group.addEventListener('pointerenter',event=>{
-    if(event.pointerType==='mouse' && matchMedia('(any-hover: hover)').matches)open();
-  });
+  const hoverAtEdge=event=>{
+    if(event.pointerType!=='mouse'||!matchMedia('(any-hover:hover)').matches)return;
+    const bottom=tab.getBoundingClientRect().bottom;
+    if(event.clientY>=bottom-12 && event.clientY<=bottom)open();
+  };
+  tab.addEventListener('pointerenter',hoverAtEdge);
+  tab.addEventListener('pointermove',hoverAtEdge);
   group.addEventListener('pointerleave',event=>{
     if(event.pointerType==='mouse' && opened?.group===group && !list.contains(document.activeElement))close();
   });
@@ -82,9 +86,21 @@ for(const tab of navigation.querySelectorAll('[data-nav]')){
 }
 document.addEventListener('pointerdown',event=>{if(opened&&!opened.group.contains(event.target))close();});
 document.addEventListener('focusin',event=>{if(opened&&!opened.group.contains(event.target))close();});
+const header=navigation.closest('.site-header');
+document.addEventListener('pointermove',event=>{
+  if(strip.hidden||event.pointerType!=='mouse')return;
+  const bottom=header.getBoundingClientRect().bottom;
+  const near=event.clientY>=bottom-10 && event.clientY<=bottom+8;
+  const inside=strip.contains(event.target);
+  const reveal=!opened && (near||inside);
+  if(reveal&&!strip.classList.contains('is-revealed'))strip.style.setProperty('--strip-height',(strip.scrollHeight+1)+'px');
+  strip.classList.toggle('is-revealed',reveal);
+},{passive:true});
+document.documentElement.addEventListener('pointerleave',()=>strip.classList.remove('is-revealed'));
 let articleContext;
 function sync(){
   close();
+  strip.classList.remove('is-revealed');
   const hash=location.hash||'#/',path=hash.split('?')[0];
   const sectionHref=articleContext?.hash===hash?articleContext.section:null;
   const selected=sectionHref||hash;
