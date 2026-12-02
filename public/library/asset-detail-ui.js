@@ -3,8 +3,9 @@ const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 const href=id=>'#/asset/'+encodeURIComponent(id);
 
 export function downloadIcons(item){
-  const link=(url,label,icon)=>`<a class="ap-download-icon" href="${escape(url)}" download aria-label="${label}" title="${label}">${lineIcon(icon)}</a>`;
-  return (item.entry?.recipe?link(item.entry.recipe,'下载配方','download-recipe'):'')+(item.asset?.modelAvailable?link('/assets/models/'+item.asset.model+'.glb','下载模型','download-model'):'');
+  const link=(url,label,icon)=>`<a href="${escape(url)}" download aria-label="${label}">${lineIcon(icon)}<span>${label}</span></a>`;
+  const choices=(item.asset?.modelAvailable?link('/assets/models/'+item.asset.model+'.glb','下载模型','download-model'):'')+(item.entry?.recipe?link(item.entry.recipe,'下载配方','download-recipe'):'');
+  return choices?`<details class="ap-download-menu"><summary class="ap-download-icon" aria-label="下载" title="下载">${lineIcon('download')}</summary><div class="ap-download-options">${choices}</div></details>`:'';
 }
 
 export function relatedStickers(item,items){

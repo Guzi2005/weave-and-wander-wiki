@@ -30,6 +30,6 @@ test('insole detail uses static controls, central ensemble stickers and accessib
   for(const id of ['C01','C02','C03','P01'])assert.match(html,new RegExp('href="#/asset/WW-MOS-001-'+id+'"'));
   const group=html.match(/<nav class="ap-related-stickers"[\s\S]*?<\/nav>/)?.[0];
   assert.ok(group&&!group.includes('ap-format'));
-  assert.match(html,/class="ap-download-icon"[^>]*aria-label="下载模型"[^>]*><svg/);
+  assert.match(html,/class="ap-download-icon"[^>]*aria-label="下载"[^>]*><svg/);
   assert.doesNotMatch(html,/>下载模型 ↓</);
 });

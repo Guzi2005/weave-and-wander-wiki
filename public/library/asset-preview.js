@@ -1,3 +1,4 @@
+import {beretDefaults,beretControls,buildBeret,replaceBeret,beretGLB} from './beret-model.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {scanButton,openScans,revealScanButton} from './book-scans.js';
 import {formatBookPages,parseContentsLine} from './book-pagination.js';
@@ -82,7 +83,7 @@ export function createAssetItems(data){
 export function createAssetPreview(data){
   let items=createAssetItems(data),byId=new Map(items.map(item=>[item.id,item]));
   let filter='all',current=null,mode='',mediaIndex=0,viewer=null,serial=0,events=null;
-  let stopImageView = null, fullscreenMount=null;
+  let stopImageView = null, fullscreenMount=null, beretModel=null, beretParameters={...beretDefaults};
   const restoreModel=()=>{if(!fullscreenMount)return;const {stage,controls,stageParent,stageNext,controlsParent,controlsNext}=fullscreenMount;stageParent.insertBefore(stage,stageNext);controlsParent.insertBefore(controls,controlsNext);fullscreenMount=null;};
   const stopViewers=()=>{restoreModel();serial++;viewer?.cleanup();viewer=null;stopImageView?.();stopImageView=null;globalThis.document?.documentElement.classList.remove('has-media-lightbox');};
   const cleanup=()=>{stopViewers();events?.abort();events=null;};
@@ -127,6 +128,7 @@ export function createAssetPreview(data){
   }
   function selectedFile(item){return mode==='images'?media(item)[mediaIndex]?.path:mode==='drawing'?item.asset.drawing:item.cover;}
   function parameters(item){
+    if(item.entry?.id==='beret')return beretControls();
     if(item.lhasaOutfit)return '';
     if(!item.entry)return '';
     const names={base_color:'底色',repeat_count:'重复单元',length:'长度 / 模型米',puff_count:'末端绒球数',puff_radius:'绒球半径 / 模型米',seed:'随机种子',spread:'散开程度',strand_count:'线股数',strand_radius:'线股半径 / 模型米'};
@@ -339,6 +341,7 @@ export function createAssetPreview(data){
       if(current)return braidPage(current.variants,current.id===slug?current.initial:presetId);
     }
     if(!current)return '<h1>资料入口</h1><a href="#/assets">浏览资料库 →</a>';
+    beretParameters={...beretDefaults};beretModel=null;
     mediaIndex=0;mode=['images','books','motifs'].includes(current.kind)?'images':current.kind==='drawings'?'drawing':current.asset?'model':'image';
     return detail(current);
   }
@@ -348,10 +351,26 @@ export function createAssetPreview(data){
     events=new AbortController();
     if(current?.families||current?.children)return;
     if(current?.variants){mountBraid(root,current.variants,events.signal);return;}
+    root.addEventListener('input',event=>{
+      const key=event.target.dataset.beret;if(!key)return;
+      beretParameters[key]=key==='hardness'?Number(event.target.value):event.target.value;
+      if(key==='hardness')root.querySelector('[data-hardness]').textContent=Math.round(beretParameters.hardness*100)+'%';
+      if(beretModel){replaceBeret(beretModel,beretParameters);viewer?.invalidate();}
+    },{signal:events.signal});
+    root.addEventListener('click',event=>{
+      const link=event.target.closest('.ap-download-options a');
+      if(!link||current.entry?.id!=='beret')return;
+      event.preventDefault();
+      const model=link.getAttribute('aria-label')==='下载模型';
+      const content=model?beretGLB(beretParameters):JSON.stringify({schema:'ww-node-recipe-v1',id:'beret',label:'贝雷帽',model:'beret',parameters:beretParameters},null,2);
+      const url=URL.createObjectURL(new Blob([content],{type:model?'model/gltf-binary':'application/json'}));
+      const anchor=document.createElement('a');anchor.href=url;anchor.download=model?'beret.glb':'beret.json';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      link.closest('details').open=false;
+    },{signal:events.signal});
     const addExpand=(stage,kind)=>stage.insertAdjacentHTML('beforeend',expandIcon(kind));
     const bindDialog=()=>{const dialog=root.querySelector('.ap-lightbox');if(!dialog)return;dialog.addEventListener('close',()=>{stopImageView?.();stopImageView=null;serial++;document.documentElement.classList.remove('has-media-lightbox');restoreModel();},{signal:events.signal});};
     const update=()=>{stopViewers();root.innerHTML=current?detail(current):gallery();revealScanButton(root,current?.record?.id);onContentChanged?.();bindDialog();startViewer();};
-    const startViewer=async focusExpand=>{if(mode!=='model'||!current?.asset?.modelAvailable)return;const token=++serial,stage=root.querySelector('.ap-stage');if(!stage)return;try{const {mountViewer}=await import('/viewer.js?v=cloth-preview-20261116-r2');if(token!==serial||!stage.isConnected)return;viewer=mountViewer(stage,{root,allowStatic:true,staticPose:!!current.asset.staticPreview,modelUrl:'/assets/models/'+current.asset.model+'.glb',onError:()=>{if(token!==serial||!stage.isConnected)return;viewer?.cleanup();viewer=null;stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;root.querySelector('.ap-viewer-controls').hidden=true;}});stage.insertAdjacentHTML('beforeend',resetIcon());addExpand(stage,'model');root.querySelector('.ap-viewer-controls').hidden=false;root.querySelector('[data-view-mode="model"] span').textContent='三维模型';if(focusExpand)stage.querySelector('.ap-expand')?.focus();}catch{if(token===serial&&stage.isConnected)stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;}};
+    const startViewer=async focusExpand=>{if(mode!=='model'||!current?.asset?.modelAvailable)return;const token=++serial,stage=root.querySelector('.ap-stage');if(!stage)return;try{const {mountViewer}=await import('/viewer.js?v=cloth-preview-20261116-r2');if(token!==serial||!stage.isConnected)return;viewer=mountViewer(stage,{root,allowStatic:true,staticPose:!!current.asset.staticPreview,createModel:current.entry?.id==='beret'?()=>{beretModel=buildBeret(beretParameters);return beretModel;}:undefined,modelUrl:'/assets/models/'+current.asset.model+'.glb',onError:()=>{if(token!==serial||!stage.isConnected)return;viewer?.cleanup();viewer=null;stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;root.querySelector('.ap-viewer-controls').hidden=true;}});stage.insertAdjacentHTML('beforeend',resetIcon());addExpand(stage,'model');root.querySelector('.ap-viewer-controls').hidden=false;root.querySelector('[data-view-mode="model"] span').textContent='三维模型';if(focusExpand)stage.querySelector('.ap-expand')?.focus();}catch{if(token===serial&&stage.isConnected)stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;}};
     const openImage = dialog => {
       const file = selectedFile(current);
       if (!file) return;

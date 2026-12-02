@@ -3,6 +3,23 @@
   "id": "beret",
   "label": "贝雷帽",
   "model": "beret",
-  "source": "游戏原有贝雷帽模型",
-  "parameters": {}
+  "source": "游戏贝雷帽轮廓适配",
+  "parameters": {
+    "body": "#678f78",
+    "band": "#445f50",
+    "lining": "#38363b",
+    "decorationColor": "#678f78",
+    "hardness": 0.55,
+    "decoration": "stem"
+  },
+  "palette": [
+    "#678f78",
+    "#445f50",
+    "#38363b",
+    "#e3d7bb",
+    "#af6659",
+    "#526b85",
+    "#bb9a53",
+    "#25272b"
+  ]
 }

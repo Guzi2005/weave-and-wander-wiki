@@ -14,7 +14,7 @@ catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await 
 addLiangshanRecords(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261202-hat-contact';
+const PUBLIC_VERSION = 'wiki-20261202-beret';
 const chunkedAssets = {};
 
 try {

@@ -111,7 +111,7 @@
     "WW-BASIC-006": {
       "model": "beret",
       "label": "贝雷帽",
-      "cover": "/assets/beret-cover.png"
+      "cover": "/assets/node-styles/beret.webp"
     },
     "WW-BASIC-007": {
       "model": "bucket_hat",
