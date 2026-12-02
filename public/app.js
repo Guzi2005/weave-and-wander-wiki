@@ -37,21 +37,33 @@ let currentUser = null;
 if (!staticExport) {
   currentUser = await fetch('/api/auth/session', {cache:'no-store'})
     .then(response => response.json()).then(result => result.user).catch(() => null);
-  const account = document.createElement('nav');
+  const account = document.createElement('details');
   account.className = 'wiki-account-link';
   account.setAttribute('aria-label', '读者账户');
-  account.innerHTML = lineIcon('needle');
+  const corner = document.createElement('summary');
+  corner.setAttribute('aria-label', currentUser ? '我的账户' : '登录或注册');
+  corner.title = currentUser ? '我的账户' : '登录或注册';
+  corner.innerHTML = lineIcon('needle');
+  const links = document.createElement('nav');
+  links.setAttribute('aria-label', '账户操作');
+  account.append(corner, links);
+  account.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { account.open = false; corner.focus(); }
+  });
+  document.addEventListener('pointerdown', event => {
+    if (account.open && !account.contains(event.target)) account.open = false;
+  });
   const login = document.createElement('a');
   login.href = '/account.html';
   login.textContent = currentUser ? '我的账户' : '登录';
-  account.append(login);
+  links.append(login);
   if (!currentUser) {
     const register = document.createElement('a');
     register.href = '/account.html#register';
     register.textContent = '注册';
-    account.append(register);
+    links.append(register);
   }
-  document.querySelector('.header-row').append(account);
+  document.querySelector('.site-header').append(account);
 }
 const PUBLIC_SITE = staticExport || currentUser?.role !== 'admin';
 if (PUBLIC_SITE) document.documentElement.classList.add('public-site');

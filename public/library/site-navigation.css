@@ -150,43 +150,25 @@
 #view .rm-history-row .rm-page-history {margin:0}
 #view .research-page:has(>.rm-history-row) {margin-block-start:.65rem}
 
-/* 读者账户入口与标志同排，窄屏栏目导航另起一行。 */
-.site-header .wiki-account-link {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  margin-inline-start: auto;
-  color: var(--ink);
-  white-space: nowrap;
+/* The reader menu folds out from the page corner. */
+.site-header:has(.wiki-account-link) .header-row {box-sizing:border-box;padding-right:max(3.75rem,var(--wrap-gutter))}
+.site-header .wiki-account-link {position:absolute;z-index:3;top:0;right:0;color:var(--ink)}
+.wiki-account-link summary {
+  display:block;position:relative;width:3.75rem;height:3.75rem;cursor:pointer;
+  list-style:none;background:var(--rust);color:white;clip-path:polygon(0 0,100% 0,100% 100%);
 }
-.wiki-account-link .ui-line-icon {
-  width: 1.65rem; height: 1.65rem; margin-right: .25rem;
-  color: var(--rust); stroke-width: 1.2;
+.wiki-account-link summary::-webkit-details-marker {display:none}
+.wiki-account-link summary .ui-line-icon {position:absolute;top:.35rem;right:.35rem;width:1.45rem;height:1.45rem;color:inherit}
+.wiki-account-link summary:is(:hover,:focus-visible),.wiki-account-link[open] summary {background:var(--indigo-deep)}
+.wiki-account-link summary:focus-visible .ui-line-icon {outline:2px solid currentColor;outline-offset:2px}
+.wiki-account-link nav {position:absolute;right:.4rem;top:100%;min-width:6rem;background:var(--paper);border:1px solid var(--line-dark)}
+.wiki-account-link nav a {display:grid;place-items:center;min-height:44px;color:inherit;text-decoration:none;font-family:var(--serif)}
+.wiki-account-link nav a:is(:hover,:focus-visible) {background:var(--paper-deep);text-decoration:underline}
+@media(max-width:900px){
+  .site-header:has(.wiki-account-link) .header-row {display:grid;grid-template-columns:minmax(0,1fr)}
+  .site-header:has(.wiki-account-link) .site-nav {grid-row:2;width:100%}
 }
-.wiki-account-link a {
-  display: inline-grid; place-items: center; min-width: 44px; min-height: 44px;
-  color: inherit; text-decoration: none; font: 500 1rem/1.4 var(--serif);
-}
-.wiki-account-link a + a::before {
-  content: ''; position: absolute; height: .65em;
-  border-left: 1px solid var(--line-dark); transform: translateX(-22px) rotate(18deg);
-}
-.wiki-account-link a:is(:hover,:focus-visible) {
-  color: var(--rust); text-decoration: underline dashed; text-underline-offset: .42em;
-}
-@media (max-width: 900px) {
-  .site-header .header-row:has(.wiki-account-link) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0 .5rem;
-  }
-  .header-row:has(.wiki-account-link) .site-nav { grid-column: 1 / -1; grid-row: 2; width: 100%; }
-  .site-header .wiki-account-link { grid-column: 2; grid-row: 1; }
-}
-@media (max-width: 450px) {
-  .header-row:has(.wiki-account-link) .brand-sub { display: none; }
-}
+@media(max-width:450px){.site-header:has(.wiki-account-link) .brand-sub {display:none}}
 
 .site-nav .wiki-touch-menu{display:none}
 @media(hover:none){
