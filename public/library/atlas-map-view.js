@@ -1,4 +1,5 @@
 import {drawWorldBorders,loadWorldMapData,topologyGeometryPath} from './world-map.js';
+import {atlasSubdivisionPoint} from './atlas-projection.js';
 import {createRegionIndex,geometryPath} from './region-map.js';
 
 const NS='http://www.w3.org/2000/svg';
@@ -13,14 +14,7 @@ function svgNode(tag,attributes={}){
   return node;
 }
 
-// Azimuthal equal-area centered in Siberia keeps Chukotka continuous across 180°.
-function projectRussia([longitude,latitude]){
-  const rad=Math.PI/180,lat=latitude*rad,dl=(longitude-100)*rad,center=64*rad;
-  const k=500*Math.sqrt(2/(1+Math.sin(center)*Math.sin(lat)+Math.cos(center)*Math.cos(lat)*Math.cos(dl)));
-  return [k*Math.cos(lat)*Math.sin(dl),-k*(Math.cos(center)*Math.sin(lat)-Math.sin(center)*Math.cos(lat)*Math.cos(dl))];
-}
-
-export async function mountAtlasMap(host,{country='',region='',focusRegion=false,initialBox,onCountry,onRegion}={}){
+export async function mountAtlasMap(host,{country='',region='',focusRegion=false,onCountry,onRegion}={}){
   if(!Object.hasOwn(names,country))country='';
   const sheet=new URL('./atlas-map-view.css',import.meta.url).href;
   if(!Array.from(document.styleSheets).some(s=>s.href===sheet)&&!document.querySelector('link[data-atlas-sheet]')){
@@ -38,38 +32,45 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     const b=document.createElement('button');b.type='button';b.textContent=text;b.title=title;b.setAttribute('aria-label',title);
     b.addEventListener('click',action,options);parent.append(b);return b;
   }
-  if(country)button(scope,'‹ 世界地图','返回世界地图',()=>onCountry(''));
-  else {const title=document.createElement('span');title.textContent='世界地图';scope.append(title);}
-  for(const id of Object.keys(names)){
-    const b=button(scope,names[id],'聚焦'+names[id],()=>{
-      const path=!country&&layer.querySelector('[data-country="'+id+'"]');
-      if(path)focusPath(path,()=>onCountry(id));
-      else onCountry(id);
-    });
-    b.setAttribute('aria-pressed',String(id===country));
+  function renderScope(){
+    scope.replaceChildren();
+    if(country)button(scope,'‹ 世界地图','返回世界地图',()=>chooseCountry(''));
+    else {const title=document.createElement('span');title.textContent='世界地图';scope.append(title);}
+    for(const id of Object.keys(names)){
+      const b=button(scope,names[id],'聚焦'+names[id],()=>chooseCountry(id));
+      b.setAttribute('aria-pressed',String(id===country));
+    }
   }
   let home,box,selected=null,selectedLabel='',lastTap,gesture;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const period=1000,worldHeight=560;
-  let target,frame=0,lastFrame=0,resize,afterMove;
+  let target,frame=0,lastFrame=0,resize,flight;
   const tiles=new Map();
   function drawBox(){
     const visible=[...box];
-    if(!country)visible[0]=box[0]-Math.round(box[0]/period)*period;
+    visible[0]=box[0]-Math.round(box[0]/period)*period;
     svg.setAttribute('viewBox',visible.join(' '));
   }
-  function camera(next,done){
-    if(!country)next[1]=Math.max(0,Math.min(worldHeight-next[3],next[1]));
-    target=next;afterMove=done;
-    if(reduced.matches){cancelAnimationFrame(frame);frame=0;box=[...target];drawBox();afterMove?.();return;}
+  function camera(next,fly=false){
+    next[1]=Math.max(0,Math.min(worldHeight-next[3],next[1]));
+    target=next;
+    flight=fly?{from:[...box],start:performance.now(),duration:360+Math.min(220,90*Math.abs(Math.log(next[2]/box[2])))}:null;
+    if(reduced.matches){cancelAnimationFrame(frame);frame=0;box=[...target];flight=null;drawBox();return;}
     if(frame)return;
     lastFrame=performance.now();
     function tick(now){
       const alpha=1-Math.exp(-(now-lastFrame)/(gesture?.drag?26:72));
       lastFrame=now;
-      box=box.map((v,i)=>v+(target[i]-v)*alpha);
-      if(box.every((v,i)=>Math.abs(v-target[i])<target[2]*.00009)){
-        box=[...target];drawBox();frame=0;afterMove?.();return;
+      if(flight){
+        const t=Math.max(0,Math.min(1,(now-flight.start)/flight.duration));
+        const ease=t*t*(3-2*t),from=flight.from,ratio=target[2]/from[2];
+        // Interpolate scale logarithmically and keep the destination under the camera.
+        const progress=Math.abs(ratio-1)<.00001?ease:Math.expm1(Math.log(ratio)*ease)/(ratio-1);
+        box=from.map((v,i)=>v+(target[i]-v)*progress);
+        if(t===1)flight=null;
+      }else box=box.map((v,i)=>v+(target[i]-v)*alpha);
+      if(!flight&&box.every((v,i)=>Math.abs(v-target[i])<target[2]*.00009)){
+        box=[...target];drawBox();frame=0;return;
       }
       drawBox();frame=requestAnimationFrame(tick);
     }
@@ -77,7 +78,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   }
   function zoom(factor,fx=.5,fy=.5){
     if(!target)return;
-    const w=Math.max(home[2]/18,Math.min(home[2],target[2]*factor));
+    const w=Math.max(home[2]/(country?80:18),Math.min(home[2],target[2]*factor));
     const h=w*home[3]/home[2];
     camera([target[0]+fx*(target[2]-w),target[1]+fy*(target[3]-h),w,h]);
   }
@@ -94,15 +95,16 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     for(let i=-1;i<=count;i++){
       if(!i||tiles.has(i))continue;
       const tile=svgNode('g',{transform:'translate('+i*period+' 0)','aria-hidden':'true'});
-      for(const [index,node] of Array.from(layer.children).entries()){
-        node.id='atlas-world-shape-'+index;
-        const copy=svgNode('use',{href:'#'+node.id,tabindex:'-1'});
-        if(node.dataset.name){copy.dataset.face=index;copy.dataset.name=node.dataset.name;}
-        tile.append(copy);
-      }
+      for(const [index,node] of Array.from(layer.children).entries())copyToTile(tile,node,index);
       svg.append(tile);tiles.set(i,tile);
     }
     drawBox();
+  }
+  function copyToTile(tile,node,index){
+    node.id='atlas-world-shape-'+index;
+    const copy=svgNode('use',{href:'#'+node.id,tabindex:'-1'});
+    if(node.dataset.name){copy.dataset.face=index;copy.dataset.name=node.dataset.name;}
+    tile.append(copy);
   }
   function hit(node){
     return node.dataset.face!==undefined?layer.children[Number(node.dataset.face)]:node.closest('.av-face');
@@ -117,63 +119,115 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     if(id&&id===region){selected=path;selectedLabel=name;path.classList.add('av-selected');}
     layer.append(path);return path;
   }
-  try{
-    if(!country){
-      const {topology,data}=await loadAtlasWorld();
-      const [x,y,right,top]=topology.bbox;
-      const project=([lon,lat])=>[(lon-x)*1000/(right-x),(top-lat)*560/(top-y)];
-      const geometries=topology.objects['分国设色无底色'].geometries;
-      for(const row of data.countries){
-        face(topologyGeometryPath(topology,geometries[row.featureIndex],project),row.name,'world-'+row.m49Code,({'156':'china','643':'russia'})[row.m49Code]);
-      }
-      const borders=svgNode('g',{class:'rm-world-border-layer','aria-hidden':'true'});
-      drawWorldBorders(borders,topology,project);
-      layer.append(borders);
-      fitWorld();
-      resize=new ResizeObserver(fitWorld);resize.observe(svg);
-    }else{
-      const response=await fetch(new URL(country==='china'?'./china.geo.json':'./russia.geo.json',import.meta.url),options);
-      if(!response.ok)throw Error('区划数据加载失败');
-      const geo=await response.json();
-      if(country==='china'){
-        const project=([x,y])=>[(x-73)*9,(54-y)*10];
-        for(const row of createRegionIndex(geo))face(geometryPath(row.feature.geometry,project),row.name,row.id);
-        for(const f of geo.features.filter(f=>!f.properties?.name)){
-          layer.append(svgNode('path',{d:geometryPath(f.geometry,project),class:'av-border'}));
-        }
-      }else{
-        for(const feature of geo.features)face(geometryPath(feature.geometry,projectRussia),feature.properties.name,feature.properties.id||feature.id);
-      }
-      const b=layer.getBBox(),padding=Math.max(b.width,b.height)*.045;
-      home=[b.x-padding,b.y-padding,b.width+padding*2,b.height+padding*2];
+  let project,baseCount,regionTimer;
+  const countryShapes=new Map(),datasets=new Map();
+  function clearDivisions(){
+    for(const group of [layer,...tiles.values()]){
+      while(group.children.length>baseCount)group.lastElementChild.remove();
     }
-    box=[...(initialBox||home)];target=[...box];drawBox();label.value=selectedLabel;
-    if(focusRegion&&selected&&!initialBox)focusPath(selected);
+  }
+  async function chooseCountry(id,initial=false){
+    clearTimeout(regionTimer);
+    country=id;
+    if(!initial)region='';
+    selected?.classList.remove('av-selected');selected=null;
+    label.value=selectedLabel=names[id]||'';
+    renderScope();
+    clearDivisions();
+    svg.setAttribute('aria-label',id?names[id]+'一级区划':'世界服饰地图');
+    if(!initial)onCountry(id);
+    if(!id){
+      const overview=[...home];
+      overview[0]+=Math.round((box[0]+box[2]/2-period/2)/period)*period;
+      camera(overview,true);return;
+    }
+    const countryPath=countryShapes.get(id);
+    if(!initial||!focusRegion)focusPath(countryPath);
+    if(!datasets.has(id)){
+      const url=new URL(id==='china'?'./china.geo.json':'./russia.geo.json',import.meta.url);
+      datasets.set(id,fetch(url,options).then(async response=>{
+        if(!response.ok)throw Error('区划数据加载失败');
+        const geo=await response.json();
+        const rows=id==='china'?createRegionIndex(geo):geo.features.map(feature=>({feature,...feature.properties}));
+        if(id==='china')rows.push(...geo.features.filter(feature=>!feature.properties?.name).map(feature=>({feature})));
+        const shapes=[];
+        let slice=performance.now();
+        for(const row of rows){
+          if(performance.now()-slice>5){
+            await new Promise(resolve=>requestAnimationFrame(resolve));
+            if(controller.signal.aborted)return [];
+            slice=performance.now();
+          }
+          shapes.push({name:row.name,id:row.id,d:geometryPath(row.feature.geometry,point=>project(atlasSubdivisionPoint(point)))});
+        }
+        return shapes;
+      }).catch(error=>{datasets.delete(id);throw error;}));
+    }
+    const request=++divisionRequest;
+    try{
+      const rows=await datasets.get(id);
+      if(country!==id||request!==divisionRequest||controller.signal.aborted)return;
+      for(const row of rows){
+        const path=row.name?face(row.d,row.name,row.id):svgNode('path',{class:'av-border',d:row.d});
+        if(!row.name)layer.append(path);
+        path.dataset.division=id;
+        if(row.name)path.setAttribute('clip-path','url(#atlas-clip-'+id+')');
+        const index=layer.children.length-1;
+        for(const tile of tiles.values())copyToTile(tile,path,index);
+      }
+      label.value=selectedLabel;
+      if(initial&&focusRegion)focusPath(selected||countryPath);
+    }catch{
+      if(country===id&&!controller.signal.aborted)label.value='区划加载失败，点击国家名称重试';
+    }
+  }
+  let divisionRequest=0;
+  try{
+    const {topology,data}=await loadAtlasWorld();
+    const [x,y,right,top]=topology.bbox;
+    project=([lon,lat])=>[(lon-x)*1000/(right-x),(top-lat)*560/(top-y)];
+    const geometries=topology.objects['分国设色无底色'].geometries;
+    for(const row of data.countries){
+      face(topologyGeometryPath(topology,geometries[row.featureIndex],project),row.name,'world-'+row.m49Code,({'156':'china','643':'russia'})[row.m49Code]);
+    }
+    const borders=svgNode('g',{class:'rm-world-border-layer','aria-hidden':'true'});
+    drawWorldBorders(borders,topology,project);
+    layer.append(borders);
+    baseCount=layer.children.length;
+    const defs=svgNode('defs');svg.prepend(defs);
+    for(const id of Object.keys(names)){
+      const path=layer.querySelector('[data-country="'+id+'"]');
+      countryShapes.set(id,path);
+      const clip=svgNode('clipPath',{id:'atlas-clip-'+id});
+      clip.append(svgNode('path',{d:path.getAttribute('d'),'clip-rule':'evenodd'}));defs.append(clip);
+    }
+    fitWorld();resize=new ResizeObserver(fitWorld);resize.observe(svg);
+    renderScope();
+    if(country)await chooseCountry(country,true);
   }catch(error){
     plus.disabled=minus.disabled=true;label.value='地图加载失败';
     button(scope,'重试','重新加载地图',()=>location.reload());
     return {destroy(){controller.abort();wrap.remove();}};
   }
-  function focusPath(path,done){
+  function focusPath(path){
     const b=path.getBBox();
-    const ratio=Math.max(1/18,Math.min(1,Math.max(b.width/home[2],b.height/home[3])*1.3));
+    const ratio=Math.max(1/(country?80:18),Math.min(1,Math.max(b.width/home[2],b.height/home[3])*1.55));
     const w=home[2]*ratio,h=home[3]*ratio;
     let x=b.x+(b.width-w)/2;
-    if(!country)x+=Math.round((box[0]+box[2]/2-x-w/2)/period)*period;
-    camera([x,b.y+(b.height-h)/2,w,h],done);
+    x+=Math.round((box[0]+box[2]/2-x-w/2)/period)*period;
+    camera([x,b.y+(b.height-h)/2,w,h],true);
   }
-  let regionTimer;
   function activate(path,focus=false){
     clearTimeout(regionTimer);
     if(!path?.dataset.name)return;
-    if(focus&&path.dataset.country){focusPath(path,()=>onCountry(path.dataset.country));return;}
+    if(focus&&path.dataset.country){chooseCountry(path.dataset.country);return;}
+    if(focus&&country&&!path.dataset.division)chooseCountry('');
     selected?.classList.remove('av-selected');selected=path;path.classList.add('av-selected');
     label.value=selectedLabel=path.dataset.name;
-    if(focus&&country!=='china')focusPath(path);
-    if(country==='china'&&path.dataset.region){
-      // Keep the target mounted until a second tap can focus it.
-      if(focus)focusPath(path,()=>onRegion(path.dataset.region,true,[...box]));
-      else regionTimer=setTimeout(()=>onRegion(path.dataset.region,false,[...box]),500);
+    if(focus)focusPath(path);
+    if(path.dataset.division==='china'){
+      if(focus)onRegion(path.dataset.region,true);
+      else regionTimer=setTimeout(()=>onRegion(path.dataset.region,false),500);
     }
   }
   function at(x,y){return new DOMPoint(x,y).matrixTransform(svg.getScreenCTM().inverse());}
@@ -187,7 +241,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   svg.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||![0,2].includes(e.button))return;
     e.preventDefault();clearTimeout(regionTimer);
-    cancelAnimationFrame(frame);frame=0;target=[...box];afterMove=null;
+    cancelAnimationFrame(frame);frame=0;target=[...box];flight=null;
     gesture={start:[...box],scale:svg.getScreenCTM().a,button:e.button,id:e.pointerId,x:e.clientX,y:e.clientY,path:hit(e.target),drag:false};
     svg.setPointerCapture(e.pointerId);
   },options);
