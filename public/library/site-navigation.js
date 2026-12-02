@@ -4,6 +4,14 @@ import {researchSections,tabSections} from './navigation-sections.js?v=guide-ful
 const navigation=document.querySelector('.site-nav');
 const strip=document.getElementById('section-nav');
 let opened=null;
+function fitMenu(){
+  if(!opened || opened.group.dataset.tab==='guide')return;
+  const {list,group}=opened;
+  const space=document.documentElement.clientWidth-group.getBoundingClientRect().left;
+  list.style.setProperty('--menu-offset',Math.min(0,Math.floor(space-list.offsetWidth))+'px');
+}
+const menuResize=new ResizeObserver(fitMenu);
+window.addEventListener('resize',fitMenu);
 function sectionLink(section){
   const link=document.createElement('a');
   link.href=section.href;
@@ -14,6 +22,7 @@ function sectionLink(section){
 }
 function close(){
   if(!opened)return;
+  menuResize.disconnect();
   opened.list.hidden=true;
   opened.tab.setAttribute('aria-expanded','false');
   opened.toggle.setAttribute('aria-expanded','false');
@@ -49,6 +58,7 @@ for(const tab of navigation.querySelectorAll('[data-nav]')){
     close();list.hidden=false;
     tab.setAttribute('aria-expanded','true');
     toggle.setAttribute('aria-expanded','true');opened={tab,list,group,toggle};
+    if(key!=='guide'){fitMenu();menuResize.observe(list);menuResize.observe(group);}
   }
   tab.addEventListener('pointerenter',event=>{
     if(event.pointerType==='mouse' && matchMedia('(any-hover:hover)').matches)open();
