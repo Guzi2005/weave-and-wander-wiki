@@ -558,3 +558,11 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-card-grid.ap-hat-row{display:flex;gap:clamp(8px,1.4vw,20px);overflow-x:auto;scroll-snap-type:x proximity}
 .ap-hat-row>.ap-card{flex:1 0 min(38vw,9rem);scroll-snap-align:start}
 .ap-hat-row .ap-card-image img{padding:0}
+
+@media (min-width: 900px) {
+  .ap-filter-results.lr-masonry:has(> .ap-kind-motifs) {
+    columns: 155px auto;
+    column-gap: 12px;
+  }
+  .ap-filter-results.lr-masonry > .ap-kind-motifs { margin-bottom: 12px; }
+}
