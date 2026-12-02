@@ -10,3 +10,24 @@
 .wiki-related {border-top:1px solid var(--line);margin:2rem 0;padding:1rem 0}
 .wiki-related h2 {display:inline-block;margin:0 1rem 0 0;font:500 18px var(--serif)}
 .wiki-related li {margin:.4rem 0}
+
+main.wrap:has(.wa-map-workspace){max-width:none;width:100%;padding-inline:0;padding-bottom:0}
+.wa-map-workspace{display:grid;grid-template-columns:clamp(168px,16vw,232px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:var(--wa-height,76dvh);border-top:1px solid var(--line)}
+.wa-map-search{grid-column:1/-1;display:flex;align-items:center;gap:1em;padding:8px clamp(12px,2vw,30px);border-bottom:1px solid var(--line)}
+.wa-map-search label{display:flex;align-items:center;gap:1em;flex:1;font-size:13px}
+.wa-map-search input{flex:1;min-width:0;padding:.5em .8em;background:var(--paper);border:1px solid var(--line);color:var(--ink)}
+.wa-map-search button{display:none}
+.wa-map-sidebar{overflow:auto;padding:12px 16px;border-right:1px solid var(--line)}
+.wa-map-sidebar .wa-filters{display:grid;margin:0}
+.wa-map-sidebar select{width:100%}
+.wa-map-stage,.wa-map-canvas{position:relative;min-width:0;min-height:0;height:100%;overflow:hidden;background:#dce8e5}
+.wa-map-results{position:absolute;bottom:12px;left:12px;max-height:56%;overflow:auto;background:var(--paper,#faf9f4);padding:8px 14px;border:1px solid var(--line);max-width:min(32em,90%)}
+.wa-map-results summary{cursor:pointer;font-size:14px}
+@media(max-width:700px){.wa-map-workspace{grid-template-columns:minmax(0,1fr);position:relative}.wa-map-search button{display:block}.wa-map-sidebar{display:none}.wa-show-filters .wa-map-sidebar{display:block;position:absolute;top:50px;left:8px;max-height:65%;z-index:5;background:var(--paper,#faf9f4);width:min(230px,80%)}}
+#main:has(.wa-map-workspace) .wiki-section-nav{padding-inline:var(--wrap-gutter,18px);margin-bottom:0}
+.wa-map-sidebar .wa-index div{display:block}
+.wa-map-sidebar .wa-index strong{display:block}
+.wa-map-sidebar .wa-index a{display:inline-block;margin-right:.6em}
+.wa-map-credit{position:absolute;bottom:1px;right:3px;background:#faf9f4df;color:var(--ink-soft);font:10px/1.4 var(--sans);padding:0 3px}
+.wa-map-credit a{color:inherit}
+@media(max-width:700px){.wa-map-results{bottom:21px}}

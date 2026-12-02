@@ -1,6 +1,7 @@
 import {matchTechniques,divisions,withinRegion} from './library/technique-catalog.js';
 import {researchEntryHref} from './library/research-routes.js';
 import {breadcrumb} from './library/breadcrumb.js';
+import {mountAtlasMap} from './library/atlas-map-view.js';
 import {mountRegionMap} from './library/region-map.js';
 import {mountRelationEntry} from './library/relation-entry.js';
 import {activeTopics,INITIAL_TOPICS} from './library/library-management.js';
@@ -92,11 +93,12 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     page.append(el('p',{text:description}));
     if (entry) page.append(link('查看'+dimensions[node.dimension]+'背景与出处',tagHref(node.value)));
   } else {
-    page.append(el('h1',{class:'page-title',text:'服饰地图'}));
+
     const form = el('form',{class:'wa-filters','aria-label':'套装筛选'});
     for (const [key,label] of Object.entries(dimensions)) {
       const select = el('select',{name:key},[el('option',{value:'',text:'全部'}),...nodes.filter(n=>n.dimension===key).map(n=>el('option',{value:n.value,text:n.label}))]);
       if(key==='region'){
+        for(const [id,entry] of knowledge.provinceMap)if(![...select.options].some(option=>option.value===id))select.append(el('option',{value:id,text:entry.name}));
         for(const row of divisions)if(![...select.options].some(option=>option.value===row.id))
           select.append(el('option',{value:row.id,text:row.name}));
       }
@@ -107,7 +109,10 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     form.prepend(el('label',{},['搜索',search]));
     const apply=()=>{
       const query=new URLSearchParams();
+      if(params.has('country'))query.set('country',params.get('country'));
       for(const [key,value] of new FormData(form)) if(value) query.set(key,value);
+      if(/^\d{6}$/.test(query.get('region')) || query.get('region')==='world-156')query.set('country','china');
+      else if(query.has('region'))query.delete('country');
       location.hash='/atlas?'+(query.size?query:'view=ensembles');
     };
     form.onchange=apply;
@@ -118,6 +123,11 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     page.append(directory);
   }
   const matches = records.filter(r=>{
+    if(!node && params.get('country') && !params.get('region')){
+      const ids=nodes.filter(n=>n.dimension==='region' && n.recordIds.includes(r.id)).map(n=>n.value);
+      if(params.get('country')==='russia' && !ids.some(id=>id==='world-643'||/俄罗斯|Russia/i.test(id)))return false;
+      if(params.get('country')==='china' && !ids.some(id=>knowledge.provinceMap.has(id)||withinRegion(id,'china')||id==='中国'))return false;
+    }
     if(!node && params.get('region') && !nodes.some(n=>n.dimension==='region' && n.recordIds.includes(r.id) && withinRegion(n.value,params.get('region'))))return false;
     if(['ethnic','category'].some(key=>params.get(key)&&!chosen.some(n=>n.dimension===key)))return false;
     if(r.record_type!=='ensemble'||!(node?[node]:chosen.filter(n=>n.dimension!=='region')).every(n=>n.recordIds.includes(r.id)))return false;
@@ -142,6 +152,53 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
   if(node) {
     const related=resources.filter(r=>r.nodeRefs?.includes(node.href));
     if(related.length) page.append(el('h2',{text:'相关研究资料'}),el('ul',{},related.map(r=>el('li',{},[link(r.title,researchEntryHref(r))]))));
+  }
+  if (!node) {
+    const requestedCountry=params.get('country');
+    const country=['china','russia'].includes(requestedCountry)?requestedCountry:(/^\d{6}$/.test(region)?'china':'');
+    const setLocation=(country,region='')=>{
+      const next=new URLSearchParams(params);
+      for(const [key,value] of Object.entries({country,region})) {
+        if(value)next.set(key,value);else next.delete(key);
+      }
+      location.hash='/atlas'+(next.size?'?'+next:'');
+    };
+    const form=page.querySelector('form');
+    const search=form.firstElementChild;
+    form.id='wa-map-filters';
+    search.querySelector('input').setAttribute('form',form.id);
+    const filterButton=el('button',{type:'button',text:'筛选','aria-expanded':'false','aria-controls':'wa-map-sidebar'});
+    const toolbar=el('div',{class:'wa-map-search'},[search,filterButton]);
+    const filters=el('aside',{id:'wa-map-sidebar',class:'wa-map-sidebar'},[form,page.querySelector('.wa-index')]);
+    const canvas=el('div',{class:'wa-map-canvas'});
+    const list=el('details',{class:'wa-map-results'},[el('summary',{text:'套装 · '+matches.length})]);
+    page.querySelector('h2').remove();
+    list.append(...page.childNodes);
+    const stage=el('div',{class:'wa-map-stage'},[canvas,list]);
+    if(country==='russia'){
+      stage.append(el('small',{class:'wa-map-credit'},[
+        link('© OpenStreetMap contributors','https://www.openstreetmap.org/copyright'),' · ',
+        link('Wambacher / geoBoundaries','https://www.geoboundaries.org/'),' · ',
+        link('ODbL 1.0','https://opendatacommons.org/licenses/odbl/1-0/')
+      ]));
+    }
+    const shell=el('section',{class:'wa-map-workspace','aria-label':'服饰地图'},[toolbar,filters,stage]);
+    filterButton.onclick=()=>{
+      shell.classList.toggle('wa-show-filters');
+      filterButton.setAttribute('aria-expanded',String(shell.classList.contains('wa-show-filters')));
+    };
+    view.replaceChildren(shell);
+    const size=()=>shell.style.setProperty('--wa-height',Math.max(300,window.innerHeight-shell.getBoundingClientRect().top)+'px');
+    const navResize=new ResizeObserver(size);
+    for(const nav of document.querySelectorAll('.site-header,#section-nav'))navResize.observe(nav);
+    size();window.addEventListener('resize',size);
+    document.title='服饰地图 · W&W Wiki';
+    let map;
+    try {map=await mountAtlasMap(canvas,{country,onCountry:c=>setLocation(c),onRegion:id=>setLocation('china',id),region});}
+    catch {canvas.textContent='地图加载失败，请刷新重试。';}
+    const cleanup=()=>{navResize.disconnect();window.removeEventListener('resize',size);map?.destroy?.();};
+    if(isStale(token)){cleanup();return;}
+    return cleanup;
   }
   return mountPage(knowledge,node);
 
