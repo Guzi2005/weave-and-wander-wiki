@@ -510,3 +510,19 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-book[data-binding=open]::before{transform:rotateY(90deg)}
 @media(prefers-reduced-motion:reduce){.ap-book[data-binding],.ap-book[data-binding] .ap-book-cover,.ap-book[data-binding]::before{transition:none}}
 
+
+/* Model controls stay on the same live canvas when entering fullscreen. */
+.ap-reset{left:12px;right:auto;cursor:pointer}
+.ap-node-strip{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(150px,24vw,240px);gap:20px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;padding-bottom:10px}
+.ap-node-strip>.ap-card{scroll-snap-align:start}
+.ap-lightbox[data-mode=model]{background:var(--paper);color:var(--ink)}
+.ap-lightbox[data-mode=model] .ap-lightbox-shell{padding:0;display:block}
+.ap-lightbox[data-mode=model] .ap-lightbox-stage{position:absolute;inset:0}
+.ap-lightbox[data-mode=model] .ap-stage{width:100%;height:100%;border:0;background:transparent}
+.ap-lightbox[data-mode=model] .ap-stage>.ap-expand:not(.ap-reset){display:none}
+.ap-lightbox[data-mode=model] .ap-lightbox-close{background:var(--paper);color:var(--indigo);border-color:var(--line-dark)}
+.ap-lightbox[data-mode=model] .ap-lightbox-controls{position:absolute;left:60px;right:60px;bottom:10px;padding:0;pointer-events:none}
+.ap-lightbox[data-mode=model] .ap-viewer-controls{padding:0;pointer-events:auto}
+.ap-lightbox[data-mode=model] .ap-lightbox-controls :is(button,select){color:var(--indigo);background:var(--paper);border-color:var(--line)}
+.ap-lightbox[data-mode=model] .ap-lightbox-controls :is(span,p){color:var(--ink-soft)}
+@media(max-width:720px){.ap-reset{left:8px}.ap-node-strip{grid-auto-columns:160px;gap:12px}}

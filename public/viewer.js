@@ -195,7 +195,7 @@ export function mountViewer(container, options={}) {
   let homeTarget=new T.Vector3(0,1.4,0),homeCamera=new T.Vector3(0,1.7,6);
   let secondaryReset=true;
   function setAngle(degrees){pivot.rotation.y=degrees*Math.PI/180;callbackYaw=pivot.rotation.y;container.dataset.angle=pivot.rotation.y.toFixed(4);beadPhysics?.reset();secondaryReset=true;}
-  function resetView(){setAngle(0);resetCloth();elapsed=0;camera.zoom=1;camera.updateProjectionMatrix();camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();}
+  function resetView(){needsRender=true;setAngle(0);resetCloth();elapsed=0;camera.zoom=1;camera.updateProjectionMatrix();camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();}
   async function load(url){
     const serial=++request;state.modelReady=false;container.dataset.modelReady='false';container.dataset.animationTime='0.000';sync();
     try{
@@ -270,12 +270,9 @@ export function mountViewer(container, options={}) {
       if(area)camera.setViewOffset(frameWidth,frameHeight,frameWidth-w,frameHeight-h,w,h);
       const previousDistance=homeCamera.distanceTo(homeTarget);
       fitHome();
-      if(options.staticPose && previousDistance>0){
+      if(previousDistance>0){
         camera.position.sub(orbit.target).multiplyScalar(homeCamera.distanceTo(homeTarget)/previousDistance).add(orbit.target);
         orbit.update();
-      }
-      if(!options.staticPose){
-        camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();
       }
       needsRender=true;
     }
@@ -372,6 +369,6 @@ export function mountViewer(container, options={}) {
     options.portraitHeight=pose.height;options.portraitMinWidth=pose.minWidth;options.target=pose.home.clone();
     transitionTo(pose);
   }
-  return{state,load,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;},cleanup(){if(disposed)return;disposed=true;request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
+  return{state,load,resetView,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;},cleanup(){if(disposed)return;disposed=true;request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
 }
 export function cleanup(handle){handle?.cleanup();}

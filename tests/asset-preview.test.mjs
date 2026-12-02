@@ -141,7 +141,8 @@ test('资产详情使用右下角放大图标和统一全屏层，不再输出�
   assert.match(model,/data-expand-media="model"/);
   assert.match(model,/class="ap-lightbox"/);
   assert.match(model,/data-lightbox-stage/);
-  assert.match(model,/转动与动作会驱动物理效果/);
+  assert.match(model,/data-reset-view/);
+  assert.equal((model.match(/id="motion-mode"/g)||[]).length,1,"全屏复用同一组动作控件");
   assert.doesNotMatch(model,/打开完整图片/);
 
   const still=preview.render('asset:images-WW-MOS-001');

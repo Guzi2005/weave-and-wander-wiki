@@ -111,7 +111,8 @@ test('hat detail renders static model controls instead of motion controls',()=>{
     assert.match(html,new RegExp(`<h1>${node.label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}</h1>`));
     assert.match(html,/data-view-mode="model"/);
     assert.match(html,/data-expand-media="model"/);
-    assert.match(html,/id="reset-view"/);
+    assert.match(html,/class="ap-expand ap-reset"[^>]*data-reset-view[^>]*aria-label="复位视角"/);
+    assert.match(html,/class="ap-node-strip"/);
     assert.match(html,/拖动旋转 · 滚轮或双指缩放/);
     assert.doesNotMatch(html,/motion-mode/);
     assert.doesNotMatch(html,/pause-motion/);
@@ -155,6 +156,20 @@ test('hat manifest references existing recipes and standalone GLBs without chara
     if(entry.id!=='beret')assert.ok(doc.meshes.length>=4);
     if(entry.id==='yi-liberation-cap-plain'){
       assert.equal(recipe.parameters.red_decoration,false);
+      assert.ok(!doc.nodes.some(node=>node.name==='CapHeadband'),'no extra headband');
+      const visor=doc.nodes.find(node=>node.name==='CapVisor');
+      assert.ok(visor);
+      const position=doc.accessors[doc.meshes[visor.mesh].primitives[0].attributes.POSITION];
+      const view=doc.bufferViews[position.bufferView];
+      const binStart=20+bytes.readUInt32LE(12)+8;
+      for(let i=0;i<position.count;i++){
+        const offset=binStart+(view.byteOffset||0)+(position.byteOffset||0)+i*(view.byteStride||12);
+        const x=bytes.readFloatLE(offset),y=bytes.readFloatLE(offset+4),z=bytes.readFloatLE(offset+8)/1.05;
+        const angle=Math.atan2(z,x),base=-.026*(1-Math.sin(angle))*.5;
+        const radius=.302*(1+.015*(y-base)/(.376-base));
+        assert.ok(Math.hypot(x,z)>=radius-1e-6,'visor stays outside the barrel');
+      }
+
       for(const mat of doc.materials){
         const [r,g,b]=mat.pbrMetallicRoughness.baseColorFactor;
         assert.ok(r<=g&&g<=b,'plain cap contains only neutral/navy materials');

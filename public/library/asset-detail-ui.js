@@ -19,6 +19,6 @@ export function relatedStickers(item,items){
 }
 
 export function modelControls(item,fullscreen=false){
-  if(item.asset?.staticPreview)return '<button id="reset-view" type="button">复位视角</button><span>拖动旋转 · 滚轮或双指缩放</span>';
-  return `<label>动作<select id="motion-mode"><option value="idle">待机</option><option value="walk">行走</option><option value="spin">转圈</option></select></label><button id="pause-motion">暂停动作</button><button id="reset-view">复位视角</button><span id="motion-status" role="status"></span>${fullscreen?'<p>拖动旋转 · 滚轮或双指缩放 · 转动与动作会驱动物理效果</p>':''}`;
+  if(item.asset?.staticPreview)return '<span>拖动旋转 · 滚轮或双指缩放</span>';
+  return `<label>动作<select id="motion-mode"><option value="idle">待机</option><option value="walk">行走</option><option value="spin">转圈</option></select></label><button id="pause-motion">暂停动作</button><span id="motion-status" role="status"></span>${fullscreen?'<p>拖动旋转 · 滚轮或双指缩放 · 转动与动作会驱动物理效果</p>':''}`;
 }

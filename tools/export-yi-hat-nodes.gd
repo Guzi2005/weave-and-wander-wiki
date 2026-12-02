@@ -123,31 +123,37 @@ func build_plain_cap() -> Node3D:
 	for s in SIDES:
 		Catalog.emit_quad_outward(vertices,indices,s,s+1,stride+s+1,stride+s,Vector3(0,HEIGHT-0.1,0))
 	surface(pivot,"CapTopBevel",vertices,indices,CLOTH)
-	# The headband samples the wall itself, avoiding a detached floating strip.
-	var band := PackedVector3Array()
-	var band_rows := 4
-	for r in band_rows+1:
-		var t := (0.052/(HEIGHT-0.004))*float(r)/band_rows
-		for s in SIDES+1:
-			band.append(wall_point(TAU*s/SIDES,t,-0.0015))
-	Catalog._build_extruded_surface_strip(pivot,"CapHeadband",band,band_rows,SIDES,0.001,0.001,Vector3(0,0.02,0),CLOTH.darkened(0.045))
-	# Rounded duckbill with a continuous temple-to-temple outline, embedded
-	# into the lower band. No steep fractional-power cusp at either corner.
+	# The visor starts on the barrel surface, never inside its open interior.
+	# Top and underside each follow the barrel at their own attachment height.
 	var visor := PackedVector3Array()
+	var tris := PackedInt32Array()
 	var cols := 64
 	var rows := 12
-	for r in rows+1:
-		var v := float(r)/rows
-		for s in cols+1:
-			var u := float(s)/cols
-			var a := lerpf(PI*0.12,PI*0.88,u)
-			var envelope := pow(sin(PI*u),1.2)
-			var point := wall_point(a,0.075,0.012*(1.0-v))
-			point.x *= 1.0+0.025*envelope*v
-			point.z += 0.135*envelope*v
-			point.y -= 0.028*v*v
-			visor.append(point)
-	Catalog._build_extruded_surface_strip(pivot,"CapVisorBound",visor,rows,cols,0.003,0.003,Vector3(0,-0.25,0),CLOTH.darkened(0.045))
+	var visor_count := (cols+1)*(rows+1)
+	for layer in 2:
+		for r in rows+1:
+			var v := float(r)/rows
+			for s in cols+1:
+				var u := float(s)/cols
+				var a := lerpf(PI*0.12,PI*0.88,u)
+				var envelope := pow(sin(PI*u),1.2)
+				var t := 0.075+(0.003 if layer == 0 else -0.003)/(HEIGHT-0.004-base_y(a))
+				var point := wall_point(a,t)
+				point.x *= 1.0+0.025*envelope*v
+				point.z += 0.135*envelope*v
+				point.y -= 0.028*v*v*envelope
+				visor.append(point)
+	for layer in 2:
+		for r in rows:
+			for s in cols:
+				var a := layer*visor_count+r*(cols+1)+s
+				var b := a+cols+1
+				tris.append_array(PackedInt32Array([a,a+1,b+1,a,b+1,b] if layer == 0 else [a,b,b+1,a,b+1,a+1]))
+	# Only close the outer lip. The root is joined directly to the barrel.
+	for s in cols:
+		var a := rows*(cols+1)+s
+		tris.append_array(PackedInt32Array([a,a+visor_count,a+visor_count+1,a,a+visor_count+1,a+1]))
+	surface(pivot,"CapVisor",visor,tris,CLOTH)
 	return hat
 
 # A rotationally symmetric curved frustum: both rims are true circles.
