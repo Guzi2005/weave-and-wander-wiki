@@ -57,6 +57,17 @@ function lineGeometryPath(topology,geometry,project){
   }).filter(Boolean).join(' ');
 }
 
+export function drawWorldBorders(borderLayer,topology,project){
+  const styles={'已定国界':'national','未定国界':'uncertain','地区界':'region',
+    '停火线、军事分界线':'ceasefire','克什米尔地区':'region','英国阿根廷争议地区':'uncertain'};
+  for(const [name,style] of Object.entries(styles)){
+    for(const geometry of topology.objects[name]?.geometries||[]){
+      const d=lineGeometryPath(topology,geometry,project)||topologyGeometryPath(topology,geometry,project);
+      if(d)borderLayer.append(svgEl('path',{d,class:'rm-world-border rm-world-border-'+style}));
+    }
+  }
+}
+
 export function worldCountryRoute(row){return countryRoute(row.m49Code);}
 export function countryFlagEmoji(isoAlpha2){
   if(!/^[A-Z]{2}$/.test(isoAlpha2||''))return '';
@@ -157,10 +168,7 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
       path.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();chooseCountry(row);}},{signal:abort.signal});
       countryLayer.append(path);paths.set(row.m49Code,path);
     }
-    for(const layerName of ['已定国界','未定国界','地区界','停火线、军事分界线','克什米尔地区','英国阿根廷争议地区']){
-      const geometries=topology.objects[layerName]?.geometries||[];
-      for(const geometry of geometries){const d=lineGeometryPath(topology,geometry,project);if(d)borderLayer.append(svgEl('path',{d,class:`rm-world-border rm-world-border-${layerName==='未定国界'?'uncertain':layerName==='停火线、军事分界线'?'ceasefire':layerName==='地区界'||layerName==='克什米尔地区'?'region':'national'}`}));}
-    }
+    drawWorldBorders(borderLayer,topology,project);
     svg.append(countryLayer,borderLayer);slot.replaceChildren(svg);slot.setAttribute('aria-busy','false');
     if(currentId)select(currentId,{focus:false});
     cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(!destroyed)host.classList.add('is-world-map-ready');});
