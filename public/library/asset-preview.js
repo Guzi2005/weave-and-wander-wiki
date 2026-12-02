@@ -133,7 +133,9 @@ export function createAssetPreview(data){
     if(!item.entry)return '';
     const names={base_color:'底色',repeat_count:'重复单元',length:'长度 / 模型米',puff_count:'末端绒球数',puff_radius:'绒球半径 / 模型米',seed:'随机种子',spread:'散开程度',strand_count:'线股数',strand_radius:'线股半径 / 模型米'};
     const rows=Object.entries(item.entry.parameters).filter(([key,value])=>key!=='motif'&&key!=='sequence'&&typeof value!=='object');
-    return `<section class="ap-detail-section"><h2>配方参数</h2><dl class="ap-parameters">${rows.map(([key,value])=>`<div><dt>${escape(names[key]||key)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></section>`;
+    const textWidth=value=>Array.from(String(value)).reduce((width,char)=>width+(/[^\u0000-\u00ff]/u.test(char)?1:.55),0);
+    const span=(key,value)=>Math.min(4,Math.max(1,Math.ceil(Math.max(textWidth(names[key]||key),textWidth(value))/14)));
+    return `<section class="ap-detail-section ap-recipe-section"><h2>配方参数</h2><dl class="ap-parameters ap-recipe-grid">${rows.map(([key,value])=>`<div style="--parameter-span:${span(key,value)}"><dt>${escape(names[key]||key)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></section>`;
   }
   function bookCatalog(item){
     if(!isBook(item.record))return '';

@@ -539,3 +539,12 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-beret-controls input[type=color]{width:44px;height:28px;padding:0;border:1px solid var(--line);background:none}
 .ap-beret-controls input[type=range]{min-width:60px;flex:1;accent-color:var(--sage)}
 .ap-beret-controls select{background:transparent;border:1px solid var(--line);padding:5px;color:var(--ink)}
+
+/* Recipe parameters use four columns; long values share adjacent cells. */
+.ap-recipe-section{container-type:inline-size}
+.ap-recipe-section .ap-recipe-grid{--parameter-columns:4;display:grid;grid-template-columns:repeat(var(--parameter-columns),minmax(0,1fr));gap:12px 20px}
+.ap-recipe-grid>:is(div,label){min-width:0;grid-column:span min(var(--parameter-span,1),var(--parameter-columns))}
+.ap-recipe-grid :is(dt,dd){overflow-wrap:anywhere}
+.ap-beret-controls>label:has(input[type=range]){--parameter-span:2}
+@container(max-width:620px){.ap-recipe-section .ap-recipe-grid{--parameter-columns:2}}
+@container(max-width:320px){.ap-recipe-section .ap-recipe-grid{--parameter-columns:1}}
