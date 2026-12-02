@@ -81,7 +81,7 @@ export function createAssetItems(data){
   }
   for(const entry of data.nodes.filter(entry=>!variants.includes(entry)&&entry.group!=='hats'))items.push(nodeItem(entry));
   const skirtCover='/experience/icons/skirt-dance-poster.webp';
-  items.push({id:'node-skirts',kind:'nodes',title:'半身裙',cover:skirtCover,children:[
+  items.push({id:'node-skirts',kind:'nodes',title:'半身裙',cover:'/assets/node-styles/skirts-family.webp',children:[
     {id:'pleated-skirt',kind:'nodes',title:'百褶裙',cover:skirtCover,href:'#/experience/skirt'}
   ]});
   return items;
@@ -97,7 +97,7 @@ export function createAssetPreview(data){
     const cover = item.record?.media?.find(entry => entry.path === item.cover);
     const size = Number.isSafeInteger(cover?.width) && Number.isSafeInteger(cover?.height)
       ? `width="${cover.width}" height="${cover.height}"` : '';
-    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.id==='node-hats'?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}<span class="ap-format">${labels[item.kind]}</span></div><div class="ap-card-caption"><span>${escape(item.kind==='books'?bookLinkTitle(item.title):item.title)}</span><span aria-hidden="true">↗</span></div></a>`;
+    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.id==='node-hats'||item.id==='node-skirts'?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}<span class="ap-format">${labels[item.kind]}</span></div><div class="ap-card-caption"><span>${escape(item.kind==='books'?bookLinkTitle(item.title):item.title)}</span><span aria-hidden="true">↗</span></div></a>`;
   }
 
   function gallery(){
@@ -382,27 +382,39 @@ export function createAssetPreview(data){
         input.closest('label').hidden=hidden;
       });
     };
-    root.querySelectorAll('[data-beret]').forEach(input=>{input.value=beretParameters[input.dataset.beret];});
+    syncHatInputs(root,beretParameters);
     syncHatControls();
     root.addEventListener('input',event=>{
       if(event.target.matches('[data-hat-preset]')){
         const preset=(current.entry?.id==='doctorate'?{doctorate:doctoratePreset}:hatPresets)[event.target.value];if(!preset)return;
         beretParameters={...beretDefaults,...preset.parameters};
-        root.querySelectorAll('[data-beret]').forEach(input=>{input.value=beretParameters[input.dataset.beret];});
+        syncHatInputs(root,beretParameters);
         root.querySelectorAll('[data-hat-value]').forEach(output=>{output.textContent=beretParameters[output.dataset.hatValue];});
       }else{
         const key=event.target.dataset.beret;if(!key)return;
-        beretParameters[key]=event.target.type==='range'?Number(event.target.value):event.target.value;
+        if(event.target.type==='radio'&&!event.target.checked)return;
+        const number=normaliseHatNumber(key,event.target.value);
+        beretParameters[key]=number??event.target.value;
         const output=root.querySelector(`[data-hat-value="${key}"]`);if(output)output.textContent=beretParameters[key];
-        root.querySelector('[data-hat-preset]').value='';
+        root.querySelectorAll('[data-hat-preset]').forEach(input=>{input.checked=false;});
       }
-      syncHatControls();redrawHat();
+      syncHatInputs(root,beretParameters);syncHatControls();redrawHat();
       if(beretModel){
         replaceBeret(beretModel,beretParameters);
         if(event.target.matches('[data-hat-preset]'))viewer?.refit();
         viewer?.invalidate();
       }
     },{signal:events.signal});
+    const setNumber=(key,value,commit=true)=>{
+      const input=root.querySelector(`[data-beret="${key}"]`),number=normaliseHatNumber(key,value);
+      if(!input)return;
+      if(number!==null){input.value=number;input.dispatchEvent(new Event('input',{bubbles:true}));}
+      const field=root.querySelector(`[data-hat-number="${key}"]`);if(field&&commit)field.value=beretParameters[key];
+    };
+    root.addEventListener('change',event=>{if(event.target.dataset.hatNumber)setNumber(event.target.dataset.hatNumber,event.target.value);},{signal:events.signal});
+    root.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.dataset.hatNumber){event.preventDefault();setNumber(event.target.dataset.hatNumber,event.target.value);}},{signal:events.signal});
+    root.addEventListener('input',event=>{if(event.target.dataset.hatDiscrete)setNumber('sides',sideStops[Number(event.target.value)]);else if(event.target.dataset.hatNumber&&event.target.value!==''&&event.target.validity.valid)setNumber(event.target.dataset.hatNumber,event.target.value,false);},{signal:events.signal});
+    root.addEventListener('click',event=>{const stop=event.target.closest('[data-hat-stop]');if(stop){event.preventDefault();setNumber('sides',stop.dataset.hatStop);}},{signal:events.signal});
     root.addEventListener('click',event=>{
       const link=event.target.closest('.ap-download-options a');
       if(!link||!['beret','doctorate'].includes(current.entry?.id))return;
@@ -415,7 +427,7 @@ export function createAssetPreview(data){
     },{signal:events.signal});
     const addExpand=(stage,kind)=>stage.insertAdjacentHTML('beforeend',expandIcon(kind));
     const bindDialog=()=>{const dialog=root.querySelector('.ap-lightbox');if(!dialog)return;dialog.addEventListener('close',()=>{stopImageView?.();stopImageView=null;serial++;document.documentElement.classList.remove('has-media-lightbox');restoreModel();},{signal:events.signal});};
-    const update=()=>{stopViewers();root.innerHTML=current?detail(current):gallery();revealScanButton(root,current?.record?.id);onContentChanged?.();bindDialog();root.querySelectorAll('[data-beret]').forEach(input=>{input.value=beretParameters[input.dataset.beret];});root.querySelectorAll('[data-hat-value]').forEach(output=>{output.textContent=beretParameters[output.dataset.hatValue];});redrawHat=mountHatProfile(root,()=>beretParameters,events.signal);syncHatControls();startViewer();};
+    const update=()=>{stopViewers();root.innerHTML=current?detail(current):gallery();revealScanButton(root,current?.record?.id);onContentChanged?.();bindDialog();syncHatInputs(root,beretParameters);root.querySelectorAll('[data-hat-value]').forEach(output=>{output.textContent=beretParameters[output.dataset.hatValue];});redrawHat=mountHatProfile(root,()=>beretParameters,events.signal);syncHatControls();startViewer();};
     const startViewer=async focusExpand=>{if(mode!=='model'||!current?.asset?.modelAvailable)return;const token=++serial,stage=root.querySelector('.ap-stage');if(!stage)return;try{const {mountViewer}=await import('/viewer.js?v=cloth-preview-20261116-r2');if(token!==serial||!stage.isConnected)return;viewer=mountViewer(stage,{root,allowStatic:true,staticPose:!!current.asset.staticPreview,onFrame:['beret','doctorate'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined,createModel:['beret','doctorate'].includes(current.entry?.id)?()=>{beretModel=buildBeret(beretParameters);return beretModel;}:undefined,modelUrl:'/assets/models/'+current.asset.model+'.glb',onError:()=>{if(token!==serial||!stage.isConnected)return;viewer?.cleanup();viewer=null;stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;root.querySelector('.ap-viewer-controls').hidden=true;}});stage.insertAdjacentHTML('beforeend',resetIcon());addExpand(stage,'model');root.querySelector('.ap-viewer-controls').hidden=false;root.querySelector('[data-view-mode="model"] span').textContent='三维模型';if(focusExpand)stage.querySelector('.ap-expand')?.focus();}catch{if(token===serial&&stage.isConnected)stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;}};
     const openImage = dialog => {
       const file = selectedFile(current);

@@ -30,3 +30,58 @@
 .hat-profile [data-hat-anchor]:is(:hover,:focus-visible){color:var(--rust);outline:none}
 .hat-profile [data-hat-anchor]:focus-visible .hat-dot{stroke-width:3}
 @container(max-width:360px){.hat-drawings{grid-template-columns:1fr}}
+/* Precise hat controls share the skirt editor's thin track and numeric field. */
+.ap-beret-controls .hat-choice{grid-column:1/-1;min-width:0;margin:0;padding:0;border:0}
+.hat-choice legend{margin-bottom:5px;color:var(--ink-soft)}
+.hat-choice>div{display:flex;flex-wrap:wrap;gap:5px}
+.ap-beret-controls .hat-choice label{display:block;position:relative;flex:0 1 auto;cursor:pointer}
+.hat-choice input[type=radio]{position:absolute;width:1px;height:1px;opacity:0}
+.hat-choice label>span{display:flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid var(--line);color:var(--ink-soft);border-radius:2px;white-space:nowrap}
+.hat-choice svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.hat-choice input:checked+span{border-color:var(--sage);color:var(--sage);background:color-mix(in srgb,var(--sage) 9%,transparent)}
+.hat-choice input:focus-visible+span{outline:2px solid var(--sage);outline-offset:2px}
+.ap-beret-controls .hat-numeric{--parameter-span:2;display:grid;grid-template-columns:6em minmax(0,1fr);gap:8px;align-items:center}
+.ap-beret-controls .hat-range{display:grid;grid-template-columns:minmax(0,1fr) 4.8rem;gap:0 6px;align-items:center;min-width:0}
+.ap-beret-controls .hat-range input{width:100%;min-width:0;margin:0;box-sizing:border-box}
+.ap-beret-controls .hat-range input[type=number]{padding:2px 4px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:0;min-height:24px}
+.ap-beret-controls .hat-range input[type=range]{appearance:none;padding:0;min-height:24px;background:transparent;border:0;cursor:pointer}
+.ap-beret-controls .hat-range input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line-dark)}
+.ap-beret-controls .hat-range input[type=range]::-webkit-slider-thumb{appearance:none;width:8px;height:8px;margin-top:-3px;border-radius:50%;background:var(--sage)}
+.ap-beret-controls .hat-range input[type=range]::-moz-range-track{height:2px;background:var(--line-dark)}
+.ap-beret-controls .hat-range input[type=range]::-moz-range-thumb{width:8px;height:8px;border:0;border-radius:50%;background:var(--sage)}
+.hat-ticks{grid-column:1;position:relative;height:18px;margin:0 4px;color:var(--ink-soft);font:.62rem/1 var(--sans)}
+.hat-ticks>span,.hat-ticks>button{position:absolute;left:0;top:0;transform:translateX(-50%);padding:5px 1px 0;font:inherit;color:inherit;background:none;border:0;min-height:0;min-width:0}
+.hat-ticks>:before{content:'';position:absolute;left:50%;top:-3px;width:1px;height:4px;background:var(--line-dark)}
+.hat-ticks>button{cursor:pointer}
+.hat-ticks>button:is(:hover,:focus-visible){color:var(--sage);outline:1px solid var(--sage)}
+.hat-stepped .hat-range>output{font-variant-numeric:tabular-nums;text-align:right}
+
+.hat-choice legend{font:.75rem/1.4 var(--sans);padding:0}
+.hat-ticks>:nth-child(1){left:0.0%}
+.hat-ticks>:nth-child(2){left:16.666666666666664%}
+.hat-ticks>:nth-child(3){left:33.33333333333333%}
+.hat-ticks>:nth-child(4){left:50.0%}
+.hat-ticks>:nth-child(5){left:66.66666666666666%}
+.hat-ticks>:nth-child(6){left:83.33333333333334%}
+.hat-ticks>:nth-child(7){left:100.0%}
+
+.hat-ticks[data-hat-ticks="pleatCount"]>:nth-child(1){left:0.00000%}
+.hat-ticks[data-hat-ticks="pleatCount"]>:nth-child(2){left:23.07692%}
+.hat-ticks[data-hat-ticks="pleatCount"]>:nth-child(3){left:46.15385%}
+.hat-ticks[data-hat-ticks="pleatCount"]>:nth-child(4){left:69.23077%}
+.hat-ticks[data-hat-ticks="pleatCount"]>:nth-child(5){left:92.30769%}
+.hat-ticks[data-hat-ticks="pleatCount"]>:nth-child(6){left:100.00000%}
+.hat-ticks[data-hat-ticks="strandCount"]>:nth-child(1){left:0.00000%}
+.hat-ticks[data-hat-ticks="strandCount"]>:nth-child(2){left:20.00000%}
+.hat-ticks[data-hat-ticks="strandCount"]>:nth-child(3){left:40.00000%}
+.hat-ticks[data-hat-ticks="strandCount"]>:nth-child(4){left:60.00000%}
+.hat-ticks[data-hat-ticks="strandCount"]>:nth-child(5){left:80.00000%}
+.hat-ticks[data-hat-ticks="strandCount"]>:nth-child(6){left:100.00000%}
+.hat-ticks[data-hat-ticks="cornerExponent"]>:nth-child(1){left:0.00000%}
+.hat-ticks[data-hat-ticks="cornerExponent"]>:nth-child(2){left:14.28571%}
+.hat-ticks[data-hat-ticks="cornerExponent"]>:nth-child(3){left:28.57143%}
+.hat-ticks[data-hat-ticks="cornerExponent"]>:nth-child(4){left:42.85714%}
+.hat-ticks[data-hat-ticks="cornerExponent"]>:nth-child(5){left:57.14286%}
+.hat-ticks[data-hat-ticks="cornerExponent"]>:nth-child(6){left:71.42857%}
+.hat-ticks[data-hat-ticks="cornerExponent"]>:nth-child(7){left:85.71429%}
+.hat-ticks[data-hat-ticks="cornerExponent"]>:nth-child(8){left:100.00000%}
