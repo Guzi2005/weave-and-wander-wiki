@@ -3,6 +3,8 @@ Run in Blender, or via its MCP execute_blender_code. Units are metres.
 """
 import bpy
 import math
+import json
+import struct
 from pathlib import Path
 from mathutils import Vector
 
@@ -10,11 +12,49 @@ ROOT = Path(__file__).resolve().parents[1]
 N, H, LENGTH, JOINT, STRUT = 10, 1.95, 1.12, .53, .59
 STEPS = 20
 
+def stable_animation_name(path):
+    # Blender suffixes duplicate action names when preserving earlier scenes.
+    # Keep the public download's animation identifier independent of that state.
+    data = path.read_bytes()
+    size = struct.unpack_from('<I',data,12)[0]
+    document = json.loads(data[20:20+size])
+    for animation in document.get('animations',[]):
+        if animation['name'].split('.')[0] == 'Umbrella_Open_Close':
+            animation['name'] = 'Umbrella_Open_Close'
+    payload = json.dumps(document,separators=(',',':')).encode('utf8')
+    payload += b' '*((-len(payload))%4)
+    tail = data[20+size:]
+    path.write_bytes(struct.pack('<4sII',b'glTF',2,20+len(payload)+len(tail))+struct.pack('<I4s',len(payload),b'JSON')+payload+tail)
+
 def rib(t, angle, opening):
     theta = math.radians(3 + 74 * opening)
     r = LENGTH * t * math.sin(theta)
     z = H - LENGTH * t * math.cos(theta) - .11 * t * t * opening
     return Vector((r * math.cos(angle), r * math.sin(angle), z))
+
+def panel_point(t, u, angle, opening):
+    # Span the two supported ribs by a chord, not a rotating radial surface.
+    # A circular cut-in has nonzero end slopes: adjacent panels meet in a
+    # pointed, tensioned rib tip rather than a smooth sinusoidal wave.
+    left = rib(t, angle, opening)
+    right = rib(t, angle + 2*math.pi/N, opening)
+    point = left.lerp(right, u)
+    half_chord = (right-left).length/2
+    sag = half_chord * .32 * t*t * opening
+    arc = 0
+    if sag > 1e-9:
+        radius = (half_chord*half_chord+sag*sag)/(2*sag)
+        x = (2*u-1)*half_chord
+        arc = max(0, math.sqrt(max(0,radius*radius-x*x))-(radius-sag))
+    inward = Vector((math.cos(angle+math.pi/N),math.sin(angle+math.pi/N),0))
+    point -= inward*arc
+    # A shallow recessed panel between the raised ribs; keep seams attached.
+    point.z -= .055*t*opening*(arc/sag if sag > 1e-9 else 0)
+    fold = 4*u*(1-u)*(1-opening)
+    point.x *= 1-.72*fold
+    point.y *= 1-.72*fold
+    point.z -= .09*fold*4*t*(1-t)
+    return point
 
 def geometry(opening):
     verts, faces, mats = [], [], []
@@ -52,17 +92,12 @@ def geometry(opening):
         end=rib(JOINT/LENGTH,angle,opening)
         tube((0,0,runner),end,.006,3)
         # Joined panel grid, with inward gathering between ribs as the runner lowers.
-        offset=len(verts); rows,cols=18,8
+        offset=len(verts); rows,cols=18,16
         for row in range(rows+1):
             t=.018+(1-.018)*row/rows
             for col in range(cols+1):
                 u=col/cols
-                point=rib(t,angle+u*2*math.pi/N,opening)
-                scallop=1-.055*math.sin(math.pi*u)**2*t**4
-                fold=1-.72*(1-opening)*math.sin(math.pi*u)**2
-                point.x*=scallop*fold; point.y*=scallop*fold
-                point.z-=.09*math.sin(math.pi*u)**2*math.sin(math.pi*t)*(1-opening)
-                verts.append(point)
+                verts.append(panel_point(t,u,angle,opening))
         for row in range(rows):
             for col in range(cols):
                 a=offset+row*(cols+1)+col
@@ -101,6 +136,7 @@ def build():
     bpy.context.view_layer.objects.active=obj; obj.select_set(True)
     output=ROOT/'public/assets/models/yi-yellow-umbrella.glb'
     bpy.ops.export_scene.gltf(filepath=str(output),export_format='GLB',use_selection=True,use_active_scene=True,export_animations=True,export_morph=True)
+    stable_animation_name(output)
     camera_data=bpy.data.cameras.new('黄伞预览相机'); camera=bpy.data.objects.new('黄伞预览相机',camera_data)
     scene.collection.objects.link(camera); camera.location=(3,-5,2.6)
     camera.rotation_euler=(Vector((0,0,1.05))-camera.location).to_track_quat('-Z','Y').to_euler()
