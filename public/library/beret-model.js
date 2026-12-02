@@ -15,7 +15,7 @@ export function buildBeret(input={}){
  for(let i=0;i<=80;i++){
   const t=i/80,index=Math.min(4,Math.floor(t*5)),f=t*5-index;
   const linear=new T.Vector3(...profile[index]).lerp(new T.Vector3(...profile[index+1]),f);
-  const smooth=curve.getPoint(t);samples.push(smooth.lerp(linear,p.hardness));
+  const smooth=curve.getPoint(t);samples.push(smooth.lerp(linear,p.shape==='soft-academic'?p.hardness*.22:p.hardness));
  }
  function shell(name,inset,color,start=0,end=80){
   const vertices=[],indices=[];
