@@ -63,7 +63,14 @@ if (!staticExport) {
     register.textContent = '注册';
     links.append(register);
   }
-  document.querySelector('.site-header').append(account);
+  const header = document.querySelector('.site-header');
+  header.append(account);
+  const cornerSize = new ResizeObserver(([entry]) => {
+    const height = entry.borderBoxSize[0].blockSize;
+    header.style.setProperty('--account-corner-size', height + 'px');
+    header.style.setProperty('--account-border-top', getComputedStyle(header).borderTopWidth);
+  });
+  cornerSize.observe(header, {box:'border-box'});
 }
 const PUBLIC_SITE = staticExport || currentUser?.role !== 'admin';
 if (PUBLIC_SITE) document.documentElement.classList.add('public-site');
