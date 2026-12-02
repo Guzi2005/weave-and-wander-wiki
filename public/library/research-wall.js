@@ -31,7 +31,7 @@ export function researchWall(el,{books,resources}){
       const title=item.title.trim();
       const hanBook=key==='books' && /\p{Script=Han}/u.test(title) && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(title);
       const caption=hanBook && !(title.startsWith('《') && title.endsWith('》'))?'《'+title+'》':title;
-      const img=el('img',{src:item.cover,alt:'',decoding:'async',class:item.coverFit==='contain'?'wall-image-contain':''});
+      const img=el('img',{src:item.wallCover||item.cover,alt:'',decoding:'async',class:item.coverFit==='contain'?'wall-image-contain':''});
       const tile=el('a',{class:key==='institutions'?'wall-item institution-mark'+(item.buildingSticker?' building-sticker':''):'wall-item',href:item.href,'aria-label':caption},[img]);
       if(key!=='institutions'||item.buildingSticker){
         const text=el('span',{class:'wall-caption'});

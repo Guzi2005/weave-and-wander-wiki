@@ -320,8 +320,8 @@ body:has(.research-books) .site-header{flex:none}
 .research-wall .wall-caption cite{font-style:italic}
 @media(max-width:620px) and (orientation:portrait){
  .research-wall .wall-caption,.research-wall .wall-item::after{display:none}
- .research-wall .building-sticker{grid-template-rows:minmax(0,1fr)}
+ .research-wall .building-sticker{grid-template-rows:minmax(0,1fr);padding:2px 4px;gap:0}
  .research-wall .wall-techniques,.research-wall .wall-websites{grid-column:1/-1}
  .research-wall .wall-websites{grid-row:4}.research-wall .wall-exhibitions{grid-row:5}
- #view .research-overview>.research-wall{grid-template-rows:1.15fr 1.1fr 1fr .95fr 1fr}
+ #view .research-overview>.research-wall{grid-template-rows:1.15fr 1.35fr 1fr .95fr 1fr}
 }
