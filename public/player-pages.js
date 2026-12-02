@@ -52,8 +52,7 @@ export function renderHome({view,el,setNavCurrent}) {
       el('h1',{class:'page-title',text:'针脚与远方'}),
       el('p',{text:'这里是《针脚与远方》的服饰研究档案。从游戏中的一套衣装，可以追溯它的地域、工艺与文献出处，也可以在工坊里亲手试做。'})
     ]),
-    el('nav',{class:'home-entries','aria-label':'栏目入口'},entries),
-    el('nav',{class:'research-links','aria-label':'研究快捷入口'},[el('a',{href:'#/research/techniques',text:'技艺与目录'}),el('a',{href:'https://www.zgysyjy.org.cn/index.html',target:'_blank',rel:'noopener noreferrer'},[el('img',{src:'/assets/institution-cnarts.png',alt:'中国艺术研究院',width:180})])])
+    el('nav',{class:'home-entries','aria-label':'栏目入口'},entries)
   ]));
 }
 

@@ -159,15 +159,9 @@
 }
 .wiki-account-link summary::-webkit-details-marker {display:none}
 .wiki-account-link summary .ui-line-icon {position:absolute;top:.35rem;right:.35rem;width:1.45rem;height:1.45rem;color:inherit}
-.wiki-account-link summary:is(:hover,:focus-visible),.wiki-account-link[open] summary {background:var(--indigo-deep)}
-@media (prefers-reduced-motion:no-preference){
-  .wiki-account-link summary {transition:background-color .2s ease,clip-path .22s ease-out}
-  .wiki-account-link summary .ui-line-icon {transition:transform .22s ease-out}
-  @media (hover:hover){
-    .wiki-account-link summary:hover {clip-path:polygon(0 0,100% 0,100% 100%,42% 58%)}
-    .wiki-account-link summary:not(:hover) {clip-path:polygon(0 0,100% 0,100% 100%,50% 50%)}
-    .wiki-account-link summary:hover .ui-line-icon {transform:translate(-3px,3px) rotate(-9deg)}
-  }
+@media (prefers-reduced-motion:no-preference) and (hover:hover){
+  .wiki-account-link summary .ui-line-icon {transition:transform .16s ease-out}
+  .wiki-account-link summary:hover .ui-line-icon {transform:scale(1.12)}
 }
 .wiki-account-link summary:focus-visible .ui-line-icon {outline:2px solid currentColor;outline-offset:2px}
 .wiki-account-link nav {pointer-events:auto;position:absolute;right:.4rem;top:100%;min-width:6rem;background:var(--paper);border:1px solid var(--line-dark)}
