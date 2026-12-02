@@ -36,8 +36,13 @@ const siteEntries=[
 ];
 
 function revealShelfCovers(page){
-  for(const img of page.querySelectorAll('.ap-book-cover img')){
-    const link=img.closest('.ap-book');
+  function load(link,priority){
+    const img=link.querySelector('img[data-cover]');
+    if(!img)return;
+    img.fetchPriority=priority;
+    img.src=img.dataset.cover;
+    delete img.dataset.cover;
+
     link.dataset.binding='closed';
     link.style.setProperty('--spine-cover','url('+JSON.stringify(img.src)+')');
     const show=async()=>{
@@ -49,6 +54,21 @@ function revealShelfCovers(page){
     };
     if(img.complete)show();else img.addEventListener('load',show,{once:true});
   }
+  const observer=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(!entry.isIntersecting)continue;
+      observer.unobserve(entry.target);
+      const box=entry.target.getBoundingClientRect();
+      const row=entry.target.parentElement.getBoundingClientRect();
+      const visible=box.right>Math.max(0,row.left)&&box.left<Math.min(innerWidth,row.right)&&box.bottom>0&&box.top<innerHeight;
+      load(entry.target,visible?'high':'low');
+    }
+  },{rootMargin:'160px',scrollMargin:'160px'});
+  for(const link of page.querySelectorAll('.ap-book:has(img[data-cover])')){
+    link.dataset.binding='closed';
+    observer.observe(link);
+  }
+  window.addEventListener('hashchange',()=>observer.disconnect(),{once:true});
 }
 
 export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,isStale,token,readOnly}){

@@ -1,3 +1,4 @@
+import {bookLinkTitle} from './book-link-title.js';
 import {scanButton,openScans,revealScanButton} from './book-scans.js';
 import {formatBookPages,parseContentsLine} from './book-pagination.js';
 import lhasaRecipe from '../assets/models/lhasa-recipe.json' with {type:'json'};
@@ -36,10 +37,14 @@ export function renderBookshelf(books){
     });
     return `<div class="ap-decorative-spines ap-spines-${variant}" aria-hidden="true">${pieces.join('')}</div>`;
   };
-  const book=item=>`<a class="ap-book" href="${assetHref(item.id)}" aria-label="查看图书：${escape(item.title)}" title="${escape(item.title)}"><span class="ap-book-cover">${item.cover?image(item.cover,item.title):`<span class="ap-book-placeholder">${escape(item.title)}</span>`}</span></a>`;
+  const book=item=>`<a class="ap-book" href="${assetHref(item.id)}" aria-label="查看图书：${escape(item.title)}" title="${escape(item.title)}"><span class="ap-book-cover">${item.cover?`<img data-cover="${escape(item.cover)}" alt="${escape(item.title)}" decoding="async">`:`<span class="ap-book-placeholder">${escape(bookLinkTitle(item.title))}</span>`}</span></a>`;
   const groups=[[],[]];
   for(const item of books)groups[isChineseEdition(item)?0:1].push(item);
   const rows=groups.map((items,i)=>{
+    for(let end=items.length-1;end>0;end--){
+      const other=Math.floor(Math.random()*(end+1));
+      [items[end],items[other]]=[items[other],items[end]];
+    }
     const title=i?'外国图书':'中国中文图书';
     return `<div class="ap-shelf-group"><div class="ap-bookshelf-row" tabindex="0" role="region" aria-label="${title}书架">${items.map((item,n)=>book(item)+spines(n)).join('')}</div></div>`;
   });
@@ -72,7 +77,7 @@ export function createAssetPreview(data){
     const cover = item.record?.media?.find(entry => entry.path === item.cover);
     const size = Number.isSafeInteger(cover?.width) && Number.isSafeInteger(cover?.height)
       ? `width="${cover.width}" height="${cover.height}"` : '';
-    return `<a class="ap-card ap-kind-${item.kind}${item.families?' ap-braid-family':''}" href="${assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}<span class="ap-format">${labels[item.kind]}</span></div><div class="ap-card-caption"><span>${escape(item.title)}</span><span aria-hidden="true">↗</span></div></a>`;
+    return `<a class="ap-card ap-kind-${item.kind}${item.families?' ap-braid-family':''}" href="${assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}<span class="ap-format">${labels[item.kind]}</span></div><div class="ap-card-caption"><span>${escape(item.kind==='books'?bookLinkTitle(item.title):item.title)}</span><span aria-hidden="true">↗</span></div></a>`;
   }
 
   function gallery(){
@@ -163,7 +168,7 @@ export function createAssetPreview(data){
     const affiliation = source.branchHref?.startsWith('#/ethnic/') && source.branchLabel
       ? `<dt>所属支系</dt><dd><a href="${escape(source.branchHref)}">${escape(source.branchLabel)}</a></dd>` : '';
     const description = (record.observations || []).map(line => `<p>${escape(line)}</p>`).join('');
-    return `<dl class="ich-facts"><dt>出处</dt><dd><a href="${assetHref(source.record_id)}">${escape(book)}</a></dd>${page ? `<dt>原书页码</dt><dd>${escape(page)}</dd>` : ''}${affiliation}${region}</dl>${description}`;
+    return `<dl class="ich-facts"><dt>出处</dt><dd><a href="${assetHref(source.record_id)}">${escape(bookLinkTitle(book))}</a></dd>${page ? `<dt>原书页码</dt><dd>${escape(page)}</dd>` : ''}${affiliation}${region}</dl>${description}`;
   }
   function bookPlates(book) {
     const entries = data.records.filter(record => record.source?.record_id === book.id);
@@ -198,7 +203,7 @@ export function createAssetPreview(data){
   }
   function sourceFooter(item){
     const source=item.record?.source;
-    const links=[];if(source?.url&&/^https?:\/\//i.test(source.url))links.push(`<a href="${escape(source.url)}" target="_blank" rel="noreferrer">${escape(source.title||source.author||'原始来源')}</a>`);
+    const links=[];if(source?.url&&/^https?:\/\//i.test(source.url))links.push(`<a href="${escape(source.url)}" target="_blank" rel="noreferrer">${escape(source.title&&(isBook(item.record)||byId.get(source.record_id)?.kind==='books')?bookLinkTitle(source.title):source.title||source.author||'原始来源')}</a>`);
     if (source?.contents_url && /^https?:\/\//i.test(source.contents_url)) {
       links.push(`<a href="${escape(source.contents_url)}" target="_blank" rel="noreferrer">页码依据 · 公开目录 ↗</a>`);
     }
@@ -206,7 +211,7 @@ export function createAssetPreview(data){
       const book=byId.get(source.record_id);
       const title=book?.title||source.title||'查看图书条目';
       const cover=book?.kind==='books'&&book.cover?image(book.cover,''):'';
-      links.push(`<a class="ap-source-book" href="${assetHref(source.record_id)}">${cover}<span>${escape(title)}</span></a>`);
+      links.push(`<a class="ap-source-book" href="${assetHref(source.record_id)}">${cover}<span>${escape(book?.kind==='books'?bookLinkTitle(title):title)}</span></a>`);
     }
     if(item.id==='lhasa-bola')links.push('<a href="#/asset/recipe-lhasa-bola">穿搭与建模配方</a>','<a href="/assets/models/lhasa_outfits.blend" download>Blender 源文件</a>');
     if(item.entry?.recipe)links.push(`<a href="${escape(item.entry.recipe)}" download>${item.id.startsWith('recipe-lhasa-')?'博拉配方 JSON':'Godot 配方 .tres'}</a>`);
@@ -256,7 +261,7 @@ export function createAssetPreview(data){
     const path=item.kind==='books' || book?.kind==='books'
       ? [['研究资料','#/research'],['图书画册','#/research/books']]
       : [['服饰图鉴','#/assets'],...(section?[[section.label,section.href]]:[['全部','#/assets']])];
-    if (book?.kind === 'books') path.push([book.title, assetHref(book.id)]);
+    if (book?.kind === 'books') path.push([bookLinkTitle(book.title), assetHref(book.id)]);
     if(parent&&item.kind!=='books'&&parent.id!==book?.id)path.push([parent.title,assetHref(parent.id)]);
     if(model)path.push([model.title,assetHref(model.id)]);
     const trail=breadcrumbHTML(...path,item.title);

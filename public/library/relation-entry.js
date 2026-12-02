@@ -1,3 +1,4 @@
+import {bookLinkTitle} from './book-link-title.js';
 export const relationHref = focus => focus ? '#/relations?' + new URLSearchParams({focus}) : '#/relations';
 
 export function mountRelationEntry(host, focus, {exclude = []} = {}) {
@@ -27,7 +28,7 @@ async function showLinks(section, focus, exclude) {
       const row = document.createElement('li');
       const link = document.createElement('a');
       link.href = other.href;
-      link.textContent = other.label;
+      link.textContent = other.kind==='book'?bookLinkTitle(other.label):other.label;
       row.append(edge.label + ' · ', link);
       list.append(row);
     }

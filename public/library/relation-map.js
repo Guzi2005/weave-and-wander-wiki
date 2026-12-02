@@ -1,3 +1,4 @@
+import {bookLinkTitle} from './book-link-title.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
 import {connectForest} from './curved-forest.js';
 import {buildRelations} from './relations.js';
@@ -35,7 +36,7 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
     search.oninput=()=>{
       const q=search.value.trim().toLowerCase();
       const matches=q?nodes.filter(n=>(n.label+' '+n.href).toLowerCase().includes(q)):[];
-      results.replaceChildren(...matches.map(n=>el('li',{},[link(kind(n)+' · '+n.label,mapHref(n.href))])));
+      results.replaceChildren(...matches.map(n=>el('li',{},[link(kind(n)+' · '+(n.kind==='book'?bookLinkTitle(n.label):n.label),mapHref(n.href))])));
       if(q&&!matches.length)results.append(el('li',{text:'没有找到匹配的条目。'}));
     };
     page.replaceChildren(el('header',{},[el('h1',{text:'资料关系图'}),search]),results,notice);
@@ -68,7 +69,7 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
         setOpen(edges.length<=12);
         for(const edge of edges){
           const target=graph.get(edge.href),next=new Set([...path,target.href]);
-          const row=el('div',{class:'rel-row'},[el('small',{text:kind(target)}),link(target.label,mapHref(target.href))]);
+          const row=el('div',{class:'rel-row'},[el('small',{text:kind(target)}),link(target.kind==='book'?bookLinkTitle(target.label):target.label,mapHref(target.href))]);
           const leaf=branch(row);
           if(target.edges.some(e=>graph.has(e.href)&&!next.has(e.href))){
             const toggle=button('＋');
