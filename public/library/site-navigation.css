@@ -197,3 +197,13 @@
 
 body:has(.braid-page)>.site-header,body:has(.braid-page) #section-nav{display:none}
 #submenu-guide{max-height:min(65dvh,32rem);overflow-y:auto;overscroll-behavior:contain}
+
+/* The guide is the first tab. Anchor its panel to the entire navigation row. */
+.site-nav .wiki-nav-group[data-tab="guide"] { position:static; }
+.site-nav #submenu-guide:not([hidden]) {
+  inset-inline:0;
+  width:100%;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));
+}
+#submenu-guide .wiki-flap-face { height:100%; }
