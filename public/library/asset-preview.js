@@ -13,6 +13,7 @@ import {createLhasaItems,lhasaDetails} from './lhasa-outfits.js';
 import {downloadIcons,relatedStickers,modelControls} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {braidFamilies,braidCover,bunAccessory} from './braid-catalog.js';
+import {shellBandPage,mountShellBand} from './shell-band.js';
 import {braidPage,mountBraid} from './braid-preview.js';
 import {materialSections,tabSections} from './navigation-sections.js';
 import {lineIcon} from './line-icons.js';
@@ -371,6 +372,7 @@ export function createAssetPreview(data){
       current=bunAccessory;
       return braidPage(current.variants,slug.startsWith('node-bun-')?slug.slice(5):current.initial);
     }
+    if(current?.entry?.id==='shell-band')return shellBandPage();
     if(current?.children){
       return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],current.title)}<h1>${escape(current.title)}</h1><div class="ap-card-grid${current.id==='node-hats'?' ap-hat-row':''}">${current.children.map(card).join('')}</div>`;
     }
@@ -408,6 +410,7 @@ export function createAssetPreview(data){
     }
     if(!current)return;
     events=new AbortController();
+    if(current?.entry?.id==='shell-band'){mountShellBand(root,events.signal);return;}
     if(current?.families||current?.children)return;
     if(current?.variants){mountBraid(root,current.variants,events.signal);return;}
     const umbrella=current.entry?.id==='yi-yellow-umbrella'?mountUmbrellaControls(root,events.signal):null;

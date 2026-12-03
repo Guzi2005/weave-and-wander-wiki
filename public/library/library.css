@@ -593,3 +593,9 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-recipe-swatches :is([aria-pressed=true],[aria-current=page]){border-bottom-color:var(--ink)}
 .ap-recipe-swatches svg{display:block;width:2rem;height:1rem}
 @media(max-width:540px){.ap-catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.shell-band-editor {display:grid;grid-template-columns:minmax(0,2fr) minmax(15rem,1fr);gap:1rem;align-items:start}
+.shell-band-editor fieldset>label {display:flex;align-items:center;gap:.6rem;margin:.75rem 0}
+.shell-band-editor [data-pick-root] svg {width:1.2rem;height:1.2rem}
+.shell-band-page details {margin:1rem 0}
+.shell-band-page details img {max-width:100%;height:auto;vertical-align:top;margin:0 1rem 1rem 0}
+@media(max-width:700px){.shell-band-editor{grid-template-columns:1fr}}

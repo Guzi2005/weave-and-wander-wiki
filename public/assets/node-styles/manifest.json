@@ -154,6 +154,12 @@
       "parameters": {}
     },
     {
+      "id": "shell-band",
+      "label": "海贝头圈",
+      "image": "/assets/node-styles/shell-band.webp",
+      "parameters": {}
+    },
+    {
       "id": "yi-yellow-umbrella",
       "label": "彝族黄伞",
       "model": "yi-yellow-umbrella",

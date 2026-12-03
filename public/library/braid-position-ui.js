@@ -1,13 +1,13 @@
 import {defaultAttachment} from './braid-placement.js';
 
-export function placementControls(){
-  return `<div class="braid-placement"><div class="braid-placement-heading"><strong>发根位置</strong></div>
+export function placementControls(label='发根位置',hint='色块为建议发根区域'){
+  return `<div class="braid-placement"><div class="braid-placement-heading"><strong>${label}</strong></div>
     <div class="braid-placement-fields"><svg data-scalp-map viewBox="0 0 120 120" role="group" tabindex="0" aria-label="头皮俯视定位图，左右方向键调方位，上下方向键调仰角">
       <path fill="var(--sage)" opacity=".27" d="M60 37 C72 35 79 34 83 45 S94 56 95 69 C97 81 80 98 65 100 S31 91 26 77 Q21 64 30 55 Q33 51 36 43 Q40 32 50 36 Z"/>
       <g fill="none" stroke="currentColor" stroke-width=".8"><circle cx="60" cy="60" r="44"/><circle cx="60" cy="60" r="34.4" stroke-dasharray="2 3"/><path d="M16 60h88M60 16v88M55 17l5-7 5 7"/></g>
       <g font-size="9" text-anchor="middle" fill="currentColor"><text x="60" y="8">前</text><text x="60" y="117">后</text><text x="7" y="64">左</text><text x="113" y="64">右</text></g><circle data-scalp-dot r="4.5" fill="var(--sage)" stroke="var(--paper)" stroke-width="1.5"/></svg>
       <div><label>方位角 ° <input data-angle="azimuth" type="number" min="-180" max="180" step="1"></label><label>仰角 ° <input data-angle="elevation" type="number" min="-25" max="90" step="1"></label><button type="button" data-pick-root aria-label="在模特上定位" aria-pressed="false" title="在模特上定位"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg></button></div>
-    </div><small>色块为建议发根区域</small></div>`;
+    </div><small>${hint}</small></div>`;
 }
 
 export function mountPlacement(root,signal,draw){
