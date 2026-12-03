@@ -11,7 +11,7 @@ const read=name=>JSON.parse(readFileSync(new URL('../public/'+name,import.meta.u
 test('五国图像逐张入库，由图像标签检索并直接打开选中原图',()=>{
   const db={records:[]};addFourDCultureRecords(db);
   const all={...data,records:db.records};
-  const rows=recordImages(db.records);
+  const rows=recordImages(db.records).filter(row=>row.source==='fourdculture');
   assert.equal(rows.length,83);
   assert.equal(new Set(rows.map(row=>row.cover)).size,83);
   const tagged=seedUploadTrees([],all).find(row=>row.id===imageTag);
@@ -37,6 +37,42 @@ test('五国图像逐张入库，由图像标签检索并直接打开选中原�
   const oldDetail=createAssetPreview(all).render('asset:'+group.id,'all',new URLSearchParams({media:second.path}));
   assert.ok(oldDetail.includes('class="ap-main-image"><img src="'+second.path+'"'));
   assert.ok(oldDetail.includes('data-plate-entry href="'+route+'"'));
+});
+
+test('服装与地区正文嵌入有明确依据的图版，木底鞋另引博物馆实物照片',()=>{
+  const db={records:[]};addFourDCultureRecords(db);
+  const byId=new Map(db.records.map(record=>[record.id,record]));
+  const preview=createAssetPreview({...data,records:db.records});
+  const garments=db.records.filter(r=>r.id.startsWith('WW-4DC-LT-') && ['服装','头饰','饰品','鞋履'].includes(r.category));
+  assert.equal(garments.length,17);
+  for(const garment of garments){
+    const html=preview.render('asset:'+garment.id);
+    assert.ok(garment.illustration_ids.length);
+    for(const id of garment.illustration_ids){
+      const plate=byId.get(id);
+      assert.ok(plate.related_ids.includes(garment.id));
+      assert.ok(html.includes('data-illustration="'+id+'"'));
+      assert.ok(html.includes('src="'+plate.media[0].path+'"'));
+      assert.ok(html.includes('href="#/asset/'+id+'">'+plate.title+'</a>'));
+    }
+    assert.equal((html.match(/class="ap-lightbox"/g)||[]).length,1);
+  }
+  const skirt=byId.get('WW-4DC-LT-SKIRT');
+  assert.deepEqual(skirt.illustration_ids.map(id=>id.slice(-2)),['02','03','04']);
+  const clog=byId.get('WW-4DC-LT-MEDPADZIAI');
+  assert.deepEqual(clog.illustration_ids,['WW-LIMIS-ZM-E-1819']);
+  assert.notEqual(byId.get(clog.illustration_ids[0]).source.site_id,'fourdculture');
+  const region=preview.render('asset:WW-4DC-LT-AUKSTAITIJA');
+  assert.equal((region.match(/data-illustration="/g)||[]).length,18);
+  const group=byId.get('WW-4DC-BG-SUKMAN');
+  const groupHtml=preview.render('asset:'+group.id);
+  assert.ok(groupHtml.includes('data-illustration="WW-4DC-BG-FIG-11-12"'));
+  assert.ok(!groupHtml.includes('data-illustration="WW-4DC-BG-FIG-03"'));
+  assert.ok(!byId.get('WW-4DC-DE-SORBIAN-DRESS').illustration_ids.includes('WW-4DC-DE-FIG-05'));
+  delete skirt.illustration_ids;skirt.related_ids.push('personal');
+  addFourDCultureRecords(db);
+  assert.equal(skirt.illustration_ids.length,3);
+  assert.ok(skirt.related_ids.includes('personal'));
 });
 
 test('馆刊内页、模型参考图和用户图可查，书封与生成模型图保留原入口',()=>{

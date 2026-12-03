@@ -6,6 +6,13 @@ const lithuaniaCountyAtlas='#/atlas?country=lithuania&layer=counties';
 const countryRoute=code=>`world-${code}`;
 
 const datasets = new Map();
+let directory;
+export function loadWorldDirectory(){
+  return directory??=fetch(new URL('./world-m49.json',import.meta.url)).then(response=>{
+    if(!response.ok)throw Error('世界地域词表加载失败');
+    return response.json();
+  }).catch(error=>{directory=null;throw error;});
+}
 export function loadWorldMapData(source='detail'){
   if (!datasets.has(source)) datasets.set(source, readWorldMapData(source).catch(error=>{
     datasets.delete(source);
@@ -15,12 +22,12 @@ export function loadWorldMapData(source='detail'){
 }
 
 async function readWorldMapData(source){
-  const [topologyResponse,dataResponse]=await Promise.all([
+  const [topologyResponse,data]=await Promise.all([
     fetch(new URL(source==='mnr'?'./world-map.topo.json':'./world-detail.topo.json',import.meta.url)),
-    fetch(new URL('./world-m49.json',import.meta.url)),
+    loadWorldDirectory(),
   ]);
-  if(!topologyResponse.ok||!dataResponse.ok)throw new Error('世界地图数据加载失败');
-  const [topology,data]=await Promise.all([topologyResponse.json(),dataResponse.json()]);
+  if(!topologyResponse.ok)throw new Error('世界地图数据加载失败');
+  const topology=await topologyResponse.json();
   validateWorldMapData(topology,data);
   // Decode the quantized TopoJSON once for the atlas and article map.
   if (topology.transform) {

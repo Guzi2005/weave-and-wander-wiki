@@ -1,0 +1,116 @@
+// Rebuild the site's non-destructive display masks with Node and sharp.
+// Only the mask is published. The catalogue still points at the original photograph.
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const sharp = require('sharp');
+const publicRoot = path.resolve(__dirname, '../public');
+const output = path.join(publicRoot, 'library/object-masks');
+
+const fourDC = [
+  ...Array.from({length:18}, (_,i)=>i+1).filter(n=>n!==7)
+    .map(n=>'lt-'+String(n).padStart(2,'0')+([1,9,10].includes(n)?'.jpg':'.png')),
+  ...['greece-02','greece-03','greece-04','portugal-14','portugal-16','portugal-17',
+    'portugal-plate-01','bulgaria-15','bulgaria-plate-18'].map(stem=>stem+'.webp')
+];
+// Individually reviewed isolates from the printed plates. Scene photographs
+// and document scans retain their paper or photographic background.
+const liangshan = `p012-02-1 p012-03-1 p014-05-1 p015-02-1 p015-02-2
+  p017-01-1 p017-02-1 p017-03-1 p018-01-1 p018-02-1 p018-03-1 p019-01-1
+  p019-02-1 p019-03-1 p019-04-1 p019-05-1 p021-01-1 p022-01-1 p023-01-3
+  p024-01-1 p024-03-1 p024-05-1 p030-01-3 p031-01-1 p032-01-1 p034-02-1
+  p037-04-1 p037-04-2 p039-01-1 p043-01-1 p043-02-1 p046-01-1
+  p046-02-1 p047-02-1 p048-01-1 p052-01-1 p052-01-2 p052-03-1 p053-01-1
+  p053-02-1 p055-01-1 p056-02-1 p060-06-1 p061-01-1 p061-02-1 p061-03-1
+  p061-03-2 p061-05-1 p063-01-1 p063-02-1 p066-01-1 p066-02-1 p066-03-1
+  p067-02-1 p069-02-1 p069-03-1 p069-04-1 p070-01-1 p071-01-1 p071-02-1
+  p071-03-1 p073-01-1 p073-02-1 p073-03-1 p073-03-2 p076-01-1 p076-02-1
+  p076-03-1 p078-01-1 p078-02-1 p078-03-1 p079-02-1 p080-02-1 p081-01-1
+  p081-01-2`.split(/\s+/);
+for(const [page,count] of [['p083',16],['p084',6]]){
+  for(let n=1;n<=count;n++)liangshan.push(page+'-'+String(n).padStart(2,'0')+'-1');
+}
+const sources = [
+  ...fourDC.map(name=>'/assets/research/4dculture/'+name),
+  ...liangshan.map(key=>'/assets/books/liangshan-yi/ww-lsyi-'+key+'.webp'),
+  ...['00792','01137','05393','11339','11340','11341','11343']
+    .map(id=>'/assets/ich-photos/images/'+id+'.webp')
+];
+
+// A soft studio ground behind the felt hat and the four rolled belts is
+// lighter than every object edge. White linen uses a much narrower range.
+const thresholds = {'lt-08':227,'lt-15':202,'lt-16':235,'lt-17':246,'lt-18':246,
+  'lt-01':249,'lt-09':249,'lt-10':249,'portugal-16':237,'portugal-17':233};
+const perforated = new Set(['lt-17','lt-18','portugal-16','portugal-17','bulgaria-15','bulgaria-plate-18']);
+const holeSeeds = {
+  'lt-09':[[294,215],[159,831],[416,824]], 'greece-03':[[196,197],[340,199]]
+};
+
+// These panels have a separately identifiable mount inside the white page.
+// Limit its removal to the photographed panel, including any gaps in the lace.
+function panelGround(stem,x,y,r,g,b){
+  if(stem==='lt-06'){
+    const level=x>=45 && x<219?160:x>=241 && x<434?151:x>=456 && x<647?155:0;
+    return level>0 && Math.max(Math.abs(r-level),Math.abs(g-level),Math.abs(b-level))<=3;
+  }
+  if(stem==='lt-12'){
+    if(x>=365 && x<593 && y>=14 && y<248)return Math.max(Math.abs(r-154),Math.abs(g-154),Math.abs(b-154))<=3;
+    if(x>=148 && x<345)return Math.min(r,g,b)>236 && Math.max(r,g,b)-Math.min(r,g,b)<12;
+  }
+  // The floor shadow left of the Spetses mannequin is neutral grey. The
+  // shoes and the off-white stockings in the same area have a distinct hue.
+  if(stem==='greece-02' && y>545 && x<224)return Math.min(r,g,b)>178 && Math.max(r,g,b)-Math.min(r,g,b)<6;
+  return false;
+}
+
+function matte(rgb,width,height,stem){
+  const size=width*height,threshold=thresholds[stem]??248;
+  const tone=new Uint8Array(size), ground=new Uint8Array(size), outside=new Uint8Array(size), queue=new Int32Array(size);
+  for(let p=0;p<size;p++){
+    const r=rgb[p*3],g=rgb[p*3+1],b=rgb[p*3+2];
+    tone[p]=Math.min(r,g,b);
+    ground[p]=tone[p]>=threshold||panelGround(stem,p%width,Math.floor(p/width),r,g,b);
+  }
+  let tail=0;
+  function seed(p){
+    if(!outside[p] && ground[p]){outside[p]=1;queue[tail++]=p;}
+  }
+  for(let x=0;x<width;x++){seed(x);seed(size-width+x);}
+  for(let y=0;y<height;y++){seed(y*width);seed((y+1)*width-1);}
+  for(const [x,y] of holeSeeds[stem]||[])seed(y*width+x);
+  if(perforated.has(stem))for(let p=0;p<size;p++)seed(p);
+  for(let head=0;head<tail;head++){
+    const p=queue[head], x=p%width;
+    if(x>0)seed(p-1);
+    if(x+1<width)seed(p+1);
+    if(p>=width)seed(p-width);
+    if(p+width<size)seed(p+width);
+  }
+  const mask=Buffer.alloc(size*4,255);
+  for(let p=0;p<size;p++){
+    if(outside[p]){mask[p*4+3]=0;continue;}
+    // Feather only the boundary. Bright highlights inside a shirt, apron
+    // or photographed sample remain fully opaque.
+    if(outside[p-1]||outside[p+1]||outside[p-width]||outside[p+width]){
+      mask[p*4+3]=Math.min(255,(threshold-tone[p])*18+55);
+    }
+  }
+  return mask;
+}
+
+async function run(){
+  await fs.mkdir(output,{recursive:true});
+  const rules=['/* Generated by tools/build-object-masks.cjs. The masks follow the photo content box. */'];
+  for(const source of sources){
+    const stem=path.parse(source).name;
+    const {data,info}=await sharp(path.join(publicRoot,source)).toColourspace('srgb').removeAlpha().raw().toBuffer({resolveWithObject:true});
+    const mask=matte(data,info.width,info.height,stem);
+    await sharp(mask,{raw:{width:info.width,height:info.height,channels:4}})
+      .png({palette:true,colours:32,dither:0,compressionLevel:9}).toFile(path.join(output,stem+'.png'));
+    rules.push('img[src$="'+source+'"]{--object-mask:url("./object-masks/'+stem+'.png")}');
+  }
+  const selectors=sources.map(source=>'img[src$="'+source+'"]').join(',\n');
+  rules.push(':is('+selectors+')[src][src]{mask:var(--object-mask) center / contain no-repeat content-box;object-fit:contain;object-position:center;mix-blend-mode:normal}');
+  await fs.writeFile(path.join(publicRoot,'library/object-masks.css'),rules.join('\n')+'\n');
+  console.log(sources.length+' masks');
+}
+run().catch(error=>{console.error(error);process.exitCode=1;});

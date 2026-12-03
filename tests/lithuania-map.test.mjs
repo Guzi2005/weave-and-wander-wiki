@@ -46,6 +46,13 @@ test('官方民族志图保留库尔斯沙嘴、小立陶宛大陆及两处城�
     assert.ok(areas.length,name);
     assert.equal(areas.at(-1).properties.id,expected?'WW-4DC-LT-'+expected:'',name);
   }
-  assert.equal(covering(counties,23.897,54.897).at(-1).properties.id,'WW-LT-COUNTY-KU');
-  assert.equal(covering(counties,25.284,54.689).at(-1).properties.id,'WW-LT-COUNTY-VL');
+});
+
+test('十个县治的经纬度各自只落入对应的行政县',()=>{
+  const seats=[
+    ['AL',24.045,54.397],['KU',23.897,54.897],['KL',21.144,55.704],
+    ['MR',23.353,54.557],['PN',24.354,55.734],['SA',23.314,55.934],
+    ['TA',22.286,55.252],['TE',22.247,55.981],['UT',25.604,55.498],['VL',25.284,54.689]
+  ];
+  for(const [id,x,y] of seats)assert.deepEqual(covering(counties,x,y).map(f=>f.properties.id),['WW-LT-COUNTY-'+id]);
 });

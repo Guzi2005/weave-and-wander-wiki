@@ -1,4 +1,4 @@
-import {lithuaniaLayers} from './lithuania-map.js';
+import {lithuaniaLayers,loadLithuaniaLayer} from './lithuania-map.js';
 import {drawWorldContext,drawWorldBorders,loadWorldMapData,topologyGeometryPath} from './world-map.js';
 import {equalEarthPoint} from './atlas-projection.js';
 import {createRegionIndex,geometryPath} from './region-map.js';
@@ -23,7 +23,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   }
   const wrap=document.createElement('section');wrap.className='av-map';
   const svg=svgNode('svg',{class:'av-surface',role:'group','aria-label':country?names[country]+'一级区划':'世界服饰地图'});
-  const layer=svgNode('g');svg.append(layer);
+  const layer=svgNode('g'),background=svgNode('g');layer.append(background);svg.append(layer);
   const scope=document.createElement('div');scope.className='av-scope';
   const tools=document.createElement('div');tools.className='av-tools';
   const label=document.createElement('output');label.className='av-name';
@@ -159,8 +159,8 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     target=[...box];
     drawBox();
   }
-  const plus=button(tools,'+','放大地图',()=>zoom(.7));
-  const minus=button(tools,'−','缩小地图',()=>zoom(1/.7));
+  button(tools,'+','放大地图',()=>zoom(.7));
+  button(tools,'−','缩小地图',()=>zoom(1/.7));
   function face(d,name,id,focusCountry,parent=layer){
     const path=svgNode('path',{d,'fill-rule':'evenodd',class:'av-face','data-name':name});
     if(id)path.dataset.region=id;
@@ -169,14 +169,20 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     if(id&&id===region){selected=path;selectedLabel=name;path.classList.add('av-selected');}
     parent.append(path);return path;
   }
-  let project,baseCount,regionTimer;
+  let regionTimer,backgroundReady,divisionRequest=0;
+  // The Equal Earth world topology uses a 1000 × 560 frame with north up.
+  const subdivisionPoint=point=>{
+    const [east,north]=equalEarthPoint(point);
+    return [east,worldHeight-north];
+  };
   const countryShapes=new Map(),datasets=new Map();
   function clearDivisions(){
-    while(layer.children.length>baseCount)layer.lastElementChild.remove();
+    while(layer.lastElementChild!==background)layer.lastElementChild.remove();
   }
   async function chooseCountry(id,initial=false,nextLayer){
+    const request=++divisionRequest;
     clearTimeout(regionTimer);
-    const changingLayer=id==='lithuania' && country===id && nextLayer!==undefined;
+    const changingLayer=id==='lithuania' && country===id && nextLayer!==undefined && layer.querySelector('.av-divisions[data-layer]');
     if(nextLayer)ltLayer=nextLayer;
     else if(!initial)ltLayer='county';
     country=id;
@@ -186,19 +192,31 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     renderScope();
     if(!changingLayer)clearDivisions();
     svg.setAttribute('aria-label',id==='lithuania'?names[id]+lithuaniaLayers[ltLayer].name:id?names[id]+'一级区划':'世界服饰地图');
-    if(!initial)onCountry(id,id==='lithuania'?(ltLayer==='county'?'counties':'ethnic'):'');
+    if(!initial && !changingLayer)onCountry(id,id==='lithuania'?(ltLayer==='county'?'counties':'ethnic'):'');
+    if(id!=='lithuania'){
+      try{await loadBackground();}
+      catch{
+        if(request===divisionRequest && !controller.signal.aborted){
+          label.value='世界底图加载失败';
+          button(scope,'重试','重新加载世界底图',()=>chooseCountry(id,true));
+        }
+        return;
+      }
+      if(request!==divisionRequest||controller.signal.aborted)return;
+    }
     if(!id){
       const overview=[...home];
       camera(overview,true);return;
     }
     const countryPath=countryShapes.get(id);
-    if(!changingLayer && (!initial||!focusRegion))focusPath(countryPath);
+    if(id!=='lithuania' && (!initial||!focusRegion))focusPath(countryPath);
     const datasetKey=id==='lithuania'?'lithuania-'+ltLayer:id;
     if(!datasets.has(datasetKey)){
-      const url=new URL(id==='lithuania'?lithuaniaLayers[ltLayer].file:id==='china'?'./china.geo.json':'./russia.geo.json',import.meta.url);
-      datasets.set(datasetKey,fetch(url,options).then(async response=>{
+      const geometry=id==='lithuania'?loadLithuaniaLayer(ltLayer):fetch(new URL(id==='china'?'./china.geo.json':'./russia.geo.json',import.meta.url),options).then(response=>{
         if(!response.ok)throw Error('区划数据加载失败');
-        const geo=await response.json();
+        return response.json();
+      });
+      datasets.set(datasetKey,geometry.then(async geo=>{
         const rows=id==='china'?createRegionIndex(geo):geo.features.map(feature=>({feature,...feature.properties}));
         if(id==='china')rows.push(...geo.features.filter(feature=>!feature.properties?.name).map(feature=>({feature})));
         const shapes=[];
@@ -209,12 +227,11 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
             if(controller.signal.aborted)return [];
             slice=performance.now();
           }
-          shapes.push({name:row.name,id:row.id,d:geometryPath(row.feature.geometry,point=>project(equalEarthPoint(point)))});
+          shapes.push({name:row.name,id:row.id,d:geometryPath(row.feature.geometry,subdivisionPoint,id==='lithuania'?3:2)});
         }
         return shapes;
       }).catch(error=>{datasets.delete(datasetKey);throw error;}));
     }
-    const request=++divisionRequest;
     try{
       const rows=await datasets.get(datasetKey);
       if(country!==id||request!==divisionRequest||controller.signal.aborted)return;
@@ -223,7 +240,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
       if(id==='lithuania')group.dataset.layer=ltLayer;
       if(id!=='lithuania')group.setAttribute('clip-path','url(#atlas-clip-'+id+')');
       layer.append(group);
-      for(const row of rows){
+      for(const [index,row] of rows.entries()){
         if(id==='lithuania'&&!row.id){
           const area=svgNode('path',{class:'av-lt-excluded',d:row.d,'data-name':row.name});
           const title=svgNode('title');title.textContent=row.name;area.append(title);group.append(area);continue;
@@ -231,41 +248,49 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
         if(!row.name){layer.append(svgNode('path',{class:'av-border',d:row.d}));continue;}
         const path=face(row.d,row.name,row.id,null,group);
         path.dataset.division=id;
+        if(id==='lithuania')path.classList.add('lt-swatch-'+index);
       }
       label.value=selectedLabel;
-      if(initial&&focusRegion)focusPath(selected||countryPath);
+      if(changingLayer)onCountry(id,ltLayer==='county'?'counties':'ethnic');
+      if(id==='lithuania'&&!changingLayer)focusPath(group);
+      else if(initial&&focusRegion)focusPath(selected||countryPath);
+      // A slow or unavailable world basemap must not block the official county layer.
+      if(id==='lithuania')loadBackground().catch(()=>{});
     }catch{
-      if(country===id && request===divisionRequest && !controller.signal.aborted)label.value=id==='lithuania'?'区划加载失败，请点击图层重试':'区划加载失败，点击国家名称重试';
+      if(country!==id || request!==divisionRequest || controller.signal.aborted)return;
+      if(id==='lithuania'){
+        const failedLayer=ltLayer;
+        if(changingLayer){
+          ltLayer=changingLayer.dataset.layer;
+          svg.setAttribute('aria-label',names[id]+lithuaniaLayers[ltLayer].name);
+          renderScope();
+        }
+        label.value=lithuaniaLayers[failedLayer].name+'地图加载失败';
+        button(scope,'重新加载','重新加载'+lithuaniaLayers[failedLayer].name,()=>chooseCountry(id,false,failedLayer));
+      }else label.value='区划加载失败，点击国家名称重试';
     }
   }
-  let divisionRequest=0;
-  try{
-    const {topology,data}=await loadAtlasWorld();
-    const [x,y,right,top]=topology.bbox;
-    project=([lon,lat])=>[(lon-x)*1000/(right-x),(top-lat)*560/(top-y)];
-    drawWorldContext(layer,topology,project,'#faf9ef');
-    const geometries=topology.objects['分国设色无底色'].geometries;
-    for(const row of data.countries){
-      face(topologyGeometryPath(topology,geometries[row.featureIndex],project),row.name,'world-'+row.m49Code,({'156':'china','643':'russia','440':'lithuania'})[row.m49Code]);
-    }
-    const borders=svgNode('g',{class:'rm-world-border-layer','aria-hidden':'true'});
-    drawWorldBorders(borders,topology,project);
-    layer.append(borders);
-    baseCount=layer.children.length;
-    const defs=svgNode('defs');svg.prepend(defs);
-    for(const id of Object.keys(names)){
-      const path=layer.querySelector('[data-country="'+id+'"]');
-      countryShapes.set(id,path);
-      const clip=svgNode('clipPath',{id:'atlas-clip-'+id});
-      clip.append(svgNode('path',{d:path.getAttribute('d'),'clip-rule':'evenodd'}));defs.append(clip);
-    }
-    fitWorld();resize=new ResizeObserver(fitWorld);resize.observe(svg);
-    renderScope();
-    if(country)await chooseCountry(country,true);
-  }catch(error){
-    plus.disabled=minus.disabled=true;label.value='地图加载失败';
-    button(scope,'重试','重新加载地图',()=>location.reload());
-    return {destroy(){controller.abort();wrap.remove();}};
+  function loadBackground(){
+    return backgroundReady??=loadAtlasWorld().then(({topology,data})=>{
+      if(controller.signal.aborted)return;
+      const [x,y,right,top]=topology.bbox;
+      const project=([lon,lat])=>[(lon-x)*worldWidth/(right-x),(top-lat)*worldHeight/(top-y)];
+      drawWorldContext(background,topology,project,'#faf9ef');
+      const geometries=topology.objects['分国设色无底色'].geometries;
+      for(const row of data.countries){
+        face(topologyGeometryPath(topology,geometries[row.featureIndex],project),row.name,'world-'+row.m49Code,({'156':'china','643':'russia','440':'lithuania'})[row.m49Code],background);
+      }
+      const borders=svgNode('g',{class:'rm-world-border-layer','aria-hidden':'true'});
+      drawWorldBorders(borders,topology,project);
+      background.append(borders);
+      const defs=svgNode('defs');svg.prepend(defs);
+      for(const id of Object.keys(names)){
+        const path=background.querySelector('[data-country="'+id+'"]');
+        countryShapes.set(id,path);
+        const clip=svgNode('clipPath',{id:'atlas-clip-'+id});
+        clip.append(svgNode('path',{d:path.getAttribute('d'),'clip-rule':'evenodd'}));defs.append(clip);
+      }
+    }).catch(error=>{backgroundReady=null;throw error;});
   }
   function focusPath(path){
     stopFlight();
@@ -326,5 +351,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   svg.addEventListener('dblclick',e=>{e.preventDefault();},options);
   svg.addEventListener('pointerleave',()=>{label.value=selectedLabel;},options);
   svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(e.target,true);}},options);
-  return {destroy(){clearTimeout(regionTimer);flight?.animation.cancel();cancelAnimationFrame(frame);resize?.disconnect();controller.abort();wrap.remove();}};
+  fitWorld();resize=new ResizeObserver(fitWorld);resize.observe(svg);
+  await chooseCountry(country,true);
+  return {destroy(){clearTimeout(regionTimer);flight?.animation.cancel();cancelAnimationFrame(frame);resize.disconnect();controller.abort();wrap.remove();}};
 }
