@@ -3,6 +3,8 @@ import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from './vendor/three/addons/controls/OrbitControls.js';
 import { createWearableLag } from './library/wearable-lag.js';
 import { createBeadPhysics } from './bead-physics.js';
+import { seatedClip } from './experience/character-sit.js';
+import { createCharacterIdle } from './experience/character-idle.js';
 
 // Godot exports visibility for alternate eye meshes; Three does not yet ship
 // this extension. Honor its node state instead of showing both eye states.
@@ -55,6 +57,7 @@ export function mountViewer(container, options={}) {
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let cropHeight=options.portraitHeight,cropWidth=options.portraitMinWidth||0;
   let disposed=false, frame=0, elapsed=0, model, mixer, currentAction, request=0;
+  let characterIdle=null;
   let beadPhysics=null;
   const scene=new T.Scene();
   const camera=new T.PerspectiveCamera(28,1,.01,100);
@@ -202,7 +205,7 @@ export function mountViewer(container, options={}) {
     if(outputs.spinSpeed)outputs.spinSpeed.textContent=state.spinSpeed+'°/s';
     if(outputs.spinVariation)outputs.spinVariation.textContent=Math.round(state.spinVariation*100)+'%';
     const key=actions[state.mode]?state.mode:'idle',next=actions[key]||actions.idle;
-    if(next&&next!==currentAction){currentAction?.stop();next.reset().play();currentAction=next;}
+    if(next!==currentAction){currentAction?.stop();currentAction=next;currentAction?.reset().play();needsRender=true;}
     if(currentAction)currentAction.timeScale=key==='walk'?state.pace:1;
     for(const button of root.querySelectorAll('[data-motion-choice]')){
       const id=button.dataset.motionChoice;
@@ -243,6 +246,12 @@ export function mountViewer(container, options={}) {
       closeHairCrown(model);
       applyFlatMaterials();
       options.prepareModel?.(model);
+      const bounds=new T.Box3().setFromObject(model);
+      if(!options.staticPose){
+        const sit=seatedClip(model,gltf.animations);
+        if(sit&&!gltf.animations.includes(sit))gltf.animations.push(sit);
+      }
+      characterIdle=options.staticPose || gltf.animations.some(clip=>clip.name.endsWith('idle'))?null:createCharacterIdle(model);
       pivot.add(model);mixer=new T.AnimationMixer(model);currentAction=null;
       hems=['HemL','HemR','HemFront','HemBack'].map(name=>model.getObjectByName(name))
         .filter(Boolean).map(bone=>({bone,rest:bone.position.clone(),delta:new T.Vector3()}));
@@ -257,13 +266,13 @@ export function mountViewer(container, options={}) {
       if(select?.tagName==='SELECT'){
         select.replaceChildren();
         for(const [id,label] of Object.entries({idle:'待机',walk:'行走',spin:'转圈',sewing:'缝制',handwork:'手持鞋垫',sit:'坐下',lie:'躺卧'})){
-          if(id==='spin'||actions[id]||(id==='idle'&&options.allowStatic))select.add(new Option(id==='idle'&&!actions.idle?'静止':label,id));
+          if(id==='spin'||actions[id]||(id==='idle'&&options.allowStatic))select.add(new Option(id==='idle'&&!actions.idle&&!characterIdle?'静止':label,id));
         }
         if(state.mode!=='spin'&&!actions[state.mode])state.mode='idle';
         select.value=state.mode;
       }
       if(!options.allowStatic&&(!actions.idle||!actions.walk))throw Error('模型缺少 idle / walk 动画');
-      const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
+      const size=bounds.getSize(new T.Vector3());
       modelSize.copy(size);homeTarget=options.target?.clone() || bounds.getCenter(new T.Vector3());
       if(options.focusNodes?.length){
         pivot.rotation.y=T.MathUtils.degToRad(options.initialYaw||0);
@@ -362,6 +371,7 @@ export function mountViewer(container, options={}) {
     if(disposed)return;frame=requestAnimationFrame(animate);const delta=Math.min((now-previous)/1000,.08);previous=now;
     for(const hem of hems) { hem.bone.position.sub(hem.delta); hem.delta.set(0,0,0); }
     if(!state.paused)advanceMotion(delta);
+    characterIdle?.(elapsed,!reducedMotion.matches && ['idle','sit'].includes(state.mode)?1:0);
     updateViewport(now);
     if(portraitTransition)advancePortrait(now);
     simulateCloth(delta);

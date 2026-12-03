@@ -2,6 +2,7 @@ import {bookLinkTitle} from './book-link-title.js';
 export const relationHref = focus => focus ? '#/relations?' + new URLSearchParams({focus}) : '#/relations';
 
 export function mountRelationEntry(host, focus, {exclude = []} = {}) {
+  host.querySelector(':scope > .wiki-related')?.remove();
   const section = document.createElement('section');
   section.className = 'wiki-related';
   section.hidden = true;
@@ -20,7 +21,11 @@ async function showLinks(section, focus, exclude) {
     const {loadRelationGraph} = await import('./relation-loader.js');
     const graph = await loadRelationGraph(relations);
     if (!section.isConnected) return;
-    const edges = (graph.get(focus)?.edges || []).filter(edge => !exclude.includes(edge.href));
+    const shown = new Set(exclude);
+    for (const link of section.parentElement.querySelectorAll('.ap-detail-heading .mp-asset-links a[href]')) {
+      shown.add(link.hash);
+    }
+    const edges = (graph.get(focus)?.edges || []).filter(edge => !shown.has(edge.href));
     const ordered = [...edges.filter(edge => edge.relation), ...edges.filter(edge => !edge.relation)];
     const list = document.createElement('ul');
     for (const edge of ordered.slice(0, 6)) {
@@ -35,6 +40,6 @@ async function showLinks(section, focus, exclude) {
     if (list.children.length) {
       section.append(list);
       section.hidden = false;
-    }
+    } else section.remove();
   } catch { /* Keep an unavailable related-pages section hidden. */ }
 }

@@ -5,7 +5,7 @@ export function contentsScansHTML(scans = []) {
   const thumbnails = scans.filter(scan => scan?.image).map((scan, index) =>
     `<button type="button" aria-haspopup="dialog" aria-label="打开第 ${index+1} 张目录扫描页"><img loading="lazy" src="${escape(scan.image)}" alt=""></button>`
   ).join('');
-  return thumbnails ? `<section class="contents-scans" aria-label="原书目录页"><h3>原书目录页</h3><div class="contents-scan-strip">${thumbnails}</div></section>` : '';
+  return thumbnails ? `<section class="contents-scans" aria-label="原书目录页"><div class="contents-scan-strip">${thumbnails}</div></section>` : '';
 }
 
 export function mountContentsScans(root, signal) {

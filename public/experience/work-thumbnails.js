@@ -1,3 +1,4 @@
+import {assetImagePath} from '../library/asset-color-source.js';
 import {exportSkirtSvg,parsePalette} from './skirt-model.js';
 import {exportStrandSvg} from './beads/model.js';
 import {generateSvgMarkup} from './papercut/thumbnail-renderer.js';
@@ -20,7 +21,9 @@ export function workThumbnail(row){
   const {payload}=row;
   let src,strip=false;
   try{
-    if(payload.schema==='ww-drawing-file'){
+    if(payload.schema==='ww-wiki-image'){
+      src=assetImagePath(payload.path);if(!src)throw Error();
+    }else if(payload.schema==='ww-drawing-file'){
       if(!/^data:image\/(?:png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/]+=*$/i.test(payload.data))throw Error();
       src=payload.data;
     }else{

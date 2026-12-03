@@ -11,6 +11,7 @@ import struct
 import tempfile
 from pathlib import Path
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[1] / 'public/assets/models'
 recipe = json.loads((ROOT / 'lhasa-recipe.json').read_text(encoding='utf-8-sig'))
@@ -135,21 +136,40 @@ def accessories(outfit, collection):
     styles = outfit['accessories']
     if 'black-hat' in styles:
         mat = material('黑色宽檐帽', '#242628')
-        rings = [(2.49,.095),(2.49,.39),(2.515,.395),(2.535,.20),(2.73,.165),(2.79,.09)]
-        verts = [point(rx*math.cos(i*math.tau/64), y+.028*abs(math.cos(i*math.tau/64)), .82*rx*math.sin(i*math.tau/64)) for y,rx in rings for i in range(64)]
+        rings = [(2.49,.205,.210),(2.49,.395,.334),(2.515,.395,.334),
+                 (2.535,.264,.270),(2.71,.174,.169),(2.79,.100,.095)]
+        verts = [point(rx*math.cos(i*math.tau/64), y+.022*abs(math.cos(i*math.tau/64)),
+                       .024+rz*math.sin(i*math.tau/64)) for y,rx,rz in rings for i in range(64)]
         faces = [(j*64+i,j*64+(i+1)%64,(j+1)*64+(i+1)%64,(j+1)*64+i) for j in range(len(rings)-1) for i in range(64)]
         faces.append(tuple((len(rings)-1)*64+i for i in range(64)))
         mesh_object('LhasaBlackHat', verts, faces, mat, collection)
     if 'turquoise-necklace' in styles or 'red-cord' in styles:
         red = 'red-cord' in styles
         cord = material('颈绳', '#7c2634' if red else '#4b645b')
-        coords = [point(.145*math.cos(t),1.91-.30*math.sin(t),.19+.08*math.sin(t)) for t in [math.pi*i/36 for i in range(37)]]
-        tube('LhasaNeckCord',coords,.004 if red else .005,cord,collection)
+        coords,faces=[],[]
+        for obj in collection.objects:
+            if not canonical(obj.name).startswith(('LhasaShirtBody','LhasaShirtFold','LhasaShirtCollar',
+                    'LhasaShirtBackCollar','LhasaSkirtBodice','MannequinTorso','Neck')):
+                continue
+            base=len(coords)
+            coords.extend(v.co.copy() for v in obj.data.vertices)
+            faces.extend([base+i for i in p.vertices] for p in obj.data.polygons)
+        surface=BVHTree.FromPolygons(coords,faces)
+        def on_garment(t):
+            s=math.sin(t)
+            height=1.965-.35*max(0,s)**1.5+.018*max(0,-s)
+            radial=Vector((.65*math.cos(t),-s,0)).normalized()
+            hit,normal,_,_=surface.ray_cast(Vector((0,0,height))+radial*.55,-radial,.55)
+            if hit is None:raise ValueError('No neck or garment at necklace angle '+str(t))
+            if normal.dot(radial)<0:normal.negate()
+            return hit+normal*(.004 if red else .009)
+        coords=[on_garment(math.tau*i/192) for i in range(192)]
+        tube('LhasaNeckCord',coords,.004 if red else .0045,cord,collection,True)
         if not red:
             blue,yellow=material('青蓝珠','#60b9c3'),material('黄色珠','#e8be43')
             for i in range(21):
                 t=math.pi*(i+.5)/21
-                bead('LhasaNecklaceBead',point(.145*math.cos(t),1.91-.30*math.sin(t),.19+.08*math.sin(t)),.016 if i%4==2 else .011,yellow if i%4==2 else blue,collection)
+                bead('LhasaNecklaceBead',on_garment(t),.016 if i%4==2 else .011,yellow if i%4==2 else blue,collection)
     if 'silver-earrings' in styles:
         mat=material('银色垂饰','#c8d2d2')
         for side in [-1,1]:
@@ -168,6 +188,16 @@ for outfit in recipe['outfits']:
         name=canonical(source.name)
         obj=bpy.data.objects.new(name,source.data.copy())
         collection.objects.link(obj)
+        if 'black-hat' in outfit['accessories'] and name in ('HairCap','HairPart'):
+            # Tuck the crown under the hat while preserving the exposed fringe.
+            for vertex in obj.data.vertices:
+                v=vertex.co
+                t=max(0,min(1,(v.z-2.505)/.04))
+                radius=math.hypot(v.x/.223,(v.y+.024)/.225)
+                k=1+t*t*(3-2*t)*(1/max(1,radius)-1)
+                v.x*=k
+                v.y=(v.y+.024)*k-.024
+                v.z-=.32*max(0,v.z-2.505)
         if name.startswith('Lhasa'):
             key='shirt' if name.startswith('LhasaShirt') else 'sash' if name.startswith('LhasaSash') else 'skirt'
             obj.data.materials.clear()
@@ -213,7 +243,7 @@ for outfit,collection in zip(recipe['outfits'],collections):
     bpy.ops.object.select_all(action='DESELECT')
     for obj in collection.objects:obj.select_set(True)
     bpy.context.view_layer.objects.active=next(iter(collection.objects))
-    bpy.ops.export_scene.gltf(filepath=str(ROOT/(outfit['model']+'.glb')),export_format='GLB',use_selection=True,export_animations=False,export_cameras=False,export_lights=False,export_apply=True)
+    bpy.ops.export_scene.gltf(filepath=str(ROOT/(outfit['model']+'.glb')),export_format='GLB',use_selection=True,use_active_scene=True,export_animations=False,export_cameras=False,export_lights=False,export_apply=True)
     # Render the same unlit color used by the site's MeshBasicMaterial.
     # Restore export materials afterwards; these temporary shaders are only
     # for the transparent cover render, never a replacement for the asset.

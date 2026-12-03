@@ -1,60 +1,62 @@
 import {createFigureView} from './figure.js';
-import {smoothPose} from './tracking.js';
+import {createAnchorFilter,shoulderAnchor} from './anchors.js';
+import {createSupportSelector,fitShoulderSurface} from './shoulder-contact.js';
 import {createHandTracker} from './hand-tracker.js';
 
 const $ = selector => document.querySelector(selector);
 const video = $('video'), stage = $('#stage'), button = $('#camera'), switchCamera = $('#switch-camera');
 const status = $('#status'), mode = $('#mode');
 const assets = '/vendor/mediapipe';
-let view, modelReady = false, modelTicket = 0;
+let view, modelReady=false, preferShoulder=false;
 let session = null, pose = null;
 let yaw = Math.PI/15;
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+let previewFrame=0,previewTime=0;
 
-function draw() {
+function draw(now=performance.now()) {
   const w = stage.clientWidth, h = stage.clientHeight;
   const preview = {x:w/2, y:h*0.755, normal:{x:0,y:Math.cos(.12),z:Math.sin(.12)}};
-  view?.draw(session ? pose : preview, yaw);
+  view?.draw(session ? pose : preview, yaw,now);
+}
+function previewLoop(now) {
+  previewFrame=0;
+  if (session || !modelReady || document.hidden || motion.matches) return;
+  if (now-previewTime>=30) {previewTime=now;draw(now);}
+  previewFrame=requestAnimationFrame(previewLoop);
+}
+function resumePreview() {
+  if (!previewFrame && !session && modelReady && !document.hidden && !motion.matches)
+    previewFrame=requestAnimationFrame(previewLoop);
 }
 function report(message, label) {
   if (status.textContent !== message) status.textContent = message;
   if (mode.textContent !== label) mode.textContent = label;
 }
-async function choose(file) {
-  const ticket = ++modelTicket;
-  $('#file-message').textContent = '正在载入模型…';
-  try {
-    if (!await view.load(file) || ticket !== modelTicket) return;
-    modelReady = true;
-    $('#character').textContent = file ? file.name : '拉萨服饰小人';
-    $('#reset').hidden = !file;
-    $('#file-message').textContent = '';
-    button.disabled = false;
-    draw();
-  } catch (error) {
-    if (ticket !== modelTicket) return;
-    $('#file-message').textContent = '载入失败。请使用包含全部网格和贴图的 GLB。' + (error.message || '');
-    if (!modelReady) {
-      $('#character').textContent = '尚未载入角色';
-      $('#reset').hidden = false;
-    }
-  }
+function cameraButton(active) {
+  const label=active?'关闭摄像头':'开启摄像头';
+  button.setAttribute('aria-label',label);
+  button.title=label;
+  button.setAttribute('aria-pressed',String(active));
 }
-function stop(message = '摄像头已关闭。画面仅在本机处理。') {
+function stop(message = '轻点开启摄像头') {
   const previous = session;
   session = null;
   if (previous) {
     cancelAnimationFrame(previous.frame);
     previous.stream?.getTracks().forEach(track => track.stop());
     previous.detector?.close();
+    previous.recovery?.close();
+    previous.body?.close();
   }
   video.pause();
   video.srcObject = null;
   stage.classList.remove('live');
   pose = null;
   switchCamera.hidden = true;
-  button.textContent = '开启摄像头';
-  report(message,'模型预览');
+  cameraButton(false);
+  report(message,'相机待机');
   draw();
+  resumePreview();
 }
 function cameraError(error) {
   switch (error.name) {
@@ -71,7 +73,7 @@ async function start(deviceId) {
   }
   const current = {frame:0};
   session = current;
-  button.textContent = '关闭摄像头';
+  cameraButton(true);
   report('请允许浏览器使用摄像头。','等待镜头');
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
@@ -101,42 +103,88 @@ async function start(deviceId) {
     stage.classList.add('live');
     draw();
     report('正在载入本地手部识别模型…','准备识别');
-    const {FilesetResolver, HandLandmarker} = await import('/vendor/mediapipe/vision_bundle.mjs');
+    const {FilesetResolver, HandLandmarker, PoseLandmarker} = await import('/vendor/mediapipe/vision_bundle.mjs');
     const wasm = await FilesetResolver.forVisionTasks(assets + '/wasm');
     if (session !== current) return;
-    const detector = await HandLandmarker.createFromOptions(wasm, {
+    const handOptions={
       baseOptions:{modelAssetPath:assets + '/hand_landmarker.task'},
-      // Independent frames allow local contrast recovery and crop retries
-      // without carrying the previous image's ROI into another coordinate system.
-      runningMode:'IMAGE', numHands:2, minHandDetectionConfidence:.30, minHandPresenceConfidence:.35,
+      numHands:2,minHandDetectionConfidence:.30,minHandPresenceConfidence:.35,
+    };
+    const detector = await HandLandmarker.createFromOptions(wasm, {
+      ...handOptions,runningMode:'VIDEO',minTrackingConfidence:.45,
     });
     if (session !== current) { detector.close(); return; }
     current.detector = detector;
-    let lastTime = -1, lastDetection = -Infinity, lastSeen = -Infinity;
-    const findPalm=createHandTracker(detector,video,track,mirror);
+    async function loadBody(withContour) {
+      try {
+        const body=await PoseLandmarker.createFromOptions(wasm,{
+          baseOptions:{modelAssetPath:assets+'/pose_landmarker_lite.task',delegate:withContour?'GPU':'CPU'},
+          runningMode:'VIDEO',numPoses:1,outputSegmentationMasks:withContour,
+        });
+        if (session===current) {current.body=body;current.withContour=withContour;}
+        else body.close();
+      } catch (error) {
+        if (session!==current) return;
+        if (withContour) return loadBody(false);
+        current.bodyFailed=true;console.error(error);
+      }
+    }
+    loadBody(true);
+    let lastTime=-1,lastDetection=-Infinity,lastBody=-Infinity,shoulder=null;
+    const filter=createAnchorFilter({reducedMotion:motion.matches});
+    const selectSupport=createSupportSelector();
+    // Only the unmodified camera stream shares a temporal region of interest.
+    // Cropped and contrast-recovered frames have their own image detector.
+    function getRecoveryDetector() {
+      if (!current.recoveryRequest) {
+        current.recoveryRequest=HandLandmarker.createFromOptions(wasm,{...handOptions,runningMode:'IMAGE'})
+          .then(model=>{if (session===current) current.recovery=model; else model.close();})
+          .catch(error=>console.error(error));
+      }
+      return current.recovery;
+    }
+    const findPalm=createHandTracker(detector,video,track,mirror,getRecoveryDetector);
     function frame(now) {
       if (current !== session) return;
-      if (video.readyState >= 2 && video.currentTime !== lastTime && now-lastDetection >= 48) {
+      if (video.readyState >= 2 && video.currentTime !== lastTime && now-lastDetection >= 30) {
         try {
           lastTime = video.currentTime;
-          const result=findPalm(now,stage.clientWidth,stage.clientHeight,pose);
-          if (result.pose) {
-            pose=smoothPose(pose,result.pose,now-lastDetection);
-            lastSeen=now;
-          } else if (result.seen || now-lastSeen>120) {
-            pose=null;
+          const w=stage.clientWidth,h=stage.clientHeight;
+          const support=filter.support(now);
+          const hand=findPalm(now,w,h,support).pose;
+          const sitting=support?.kind==='shoulder';
+          if (current.body && (!hand || preferShoulder || sitting) && now-lastBody>=(sitting?48:80)) {
+            try {
+              current.body.detectForVideo(video,now,body=>{
+                const joint=shoulderAnchor(body.landmarks[0],body.worldLandmarks[0],
+                  video.videoWidth,video.videoHeight,w,h,mirror,sitting?support:shoulder);
+                shoulder=fitShoulderSurface(joint,body.segmentationMasks?.[0],video.videoWidth,
+                  video.videoHeight,w,h,mirror,shoulder??(sitting?support:null),hand);
+              });
+            } catch (error) {
+              const failed=current.body;
+              current.body=null; shoulder=null;
+              try {failed.close();} catch { /* The failing graph may already be closed. */ }
+              if (current.withContour) loadBody(false);
+              else {current.bodyFailed=true;console.error(error);}
+            }
+            lastBody=now;
           }
+          const visibleShoulder=now-lastBody<300?shoulder:null;
+          const target=selectSupport(hand,visibleShoulder,support,preferShoulder,now);
+          if (target?.kind!=='shoulder' || lastBody===now) filter(target,now);
           lastDetection = now;
-          draw();
-          if (pose) report('正在跟随手掌。','掌心跟随');
-          else if (result.seen) report('已发现手，正在寻找掌面。','寻找掌面');
-          else report('正在识别画面中的手。','寻找手掌');
         } catch (error) {
           console.error(error);
           stop('手部识别中断，请重新开启摄像头。');
           return;
         }
       }
+      const previous=pose;
+      pose=filter.sample(now);
+      if (pose || previous) draw(now);
+      const labels={palm:'手部跟随',heart:'比心跟随',shoulder:'坐肩跟随'};
+      report(current.bodyFailed?'肩部识别暂不可用，重新开启相机可重试。':'',labels[pose?.kind]??'寻找落点');
       current.frame = requestAnimationFrame(frame);
     }
     current.frame = requestAnimationFrame(frame);
@@ -147,13 +195,31 @@ async function start(deviceId) {
 
 try {
   view = createFigureView($('canvas'));
-  choose(null);
-  $('#file').onchange = event => {
-    const file = event.target.files[0];
-    event.target.value = '';
-    if (file) choose(file);
+  async function loadAvatar() {
+    button.disabled=true;
+    try {modelReady=await view.load();draw();resumePreview();}
+    catch (error) {console.error(error);report('形象加载失败，轻点重试。','相机待机');}
+    finally {button.disabled=false;}
+  }
+  loadAvatar();
+  $('#shoulder').onclick=()=>{
+    preferShoulder=!preferShoulder;
+    $('#shoulder').setAttribute('aria-pressed',String(preferShoulder));
+    if (!session) report(preferShoulder?'开启相机后优先坐在肩上。':'轻点开启摄像头','相机待机');
   };
-  $('#reset').onclick = () => choose(null);
+  const fullscreen=$('#fullscreen');
+  fullscreen.hidden=!document.fullscreenEnabled;
+  fullscreen.onclick=async()=>{
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch { report('浏览器暂时无法切换全屏。',mode.textContent); }
+  };
+  document.addEventListener('fullscreenchange',()=>{
+    const label=document.fullscreenElement?'退出全屏':'进入全屏';
+    fullscreen.title=label;
+    fullscreen.setAttribute('aria-label',label);
+  });
   let drag=null;
   stage.addEventListener('pointerdown',e=>{
     if (!e.isPrimary || e.button!==0) return;
@@ -180,17 +246,24 @@ try {
     const id=session?.nextDevice;
     if (id) {stop(); start(id);}
   };
-  button.onclick = () => session ? stop() : start();
+  button.onclick = async () => {
+    if (session) return stop();
+    if (!modelReady) await loadAvatar();
+    if (modelReady) start();
+  };
   new ResizeObserver(() => { pose = null; draw(); }).observe(stage);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && session) stop('页面已离开前台，摄像头已关闭。');
+    else resumePreview();
   });
+  motion.addEventListener('change',()=>{draw();resumePreview();});
+  window.addEventListener('pageshow',resumePreview);
   window.addEventListener('pagehide', event => {
     stop();
+    cancelAnimationFrame(previewFrame);previewFrame=0;
     if (!event.persisted) view.dispose();
   });
 } catch (error) {
-  $('#character').textContent = '无法启动 3D 预览。请使用支持 WebGL 2 的浏览器。';
-  $('#file').disabled = true;
+  report('无法启动 3D 预览，请使用支持 WebGL 2 的浏览器。','相机不可用');
   console.error(error);
 }

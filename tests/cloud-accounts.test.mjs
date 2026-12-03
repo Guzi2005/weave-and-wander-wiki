@@ -52,6 +52,17 @@ test('云端账号从邀请注册到授权、撤销、限流及退出', async t 
   const login = await call('/api/auth/login',{email:user.email,password:credentials.password});
   assert.equal(login.status,200);
   const cookie = authCookie(login);
+  const jpeg=readFileSync(new URL('../public/assets/mosuo-video-130s.jpg',import.meta.url));
+  const profile={username:'Emma',city:'巴黎',avatar:'data:image/jpeg;base64,'+jpeg.toString('base64')};
+  assert.equal((await call('/api/auth/profile',profile)).status,401);
+  assert.equal((await call('/api/auth/profile',{...profile,avatar:'invalid'},cookie)).status,422);
+  assert.equal((await call('/api/auth/profile',profile,cookie)).status,200);
+  const saved=(await (await call('/api/auth/session',null,cookie)).json()).user;
+  assert.equal(saved.city,'巴黎');
+  assert.equal(saved.avatar,profile.avatar);
+  const review='/api/admin/reviews/'+'a'.repeat(64);
+  assert.equal((await call(review,{},cookie)).status,200);
+  assert.deepEqual(await (await call('/api/admin/reviews',null,cookie)).json(),{accepted:['a'.repeat(64)]});
   const invitation = await call('/api/admin/invites',{},cookie);
   assert.equal(invitation.status,201);
   const {code} = await invitation.json();
@@ -66,6 +77,7 @@ test('云端账号从邀请注册到授权、撤销、限流及退出', async t 
   const fresh = await call('/api/admin/invites',{},cookie);
   const overview = await (await call('/api/admin',undefined,cookie)).json();
   assert.equal(overview.users.length,2);
+  assert.ok(overview.users.every(row=>!('avatar' in row)));
   assert.ok(!JSON.stringify(overview).includes((await fresh.json()).code));
   assert.equal((await call('/api/admin/revoke',{id:overview.invites[0].id},cookie)).status,200);
   assert.equal((await call('/api/auth/logout',{},cookie)).status,200);

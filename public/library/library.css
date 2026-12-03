@@ -469,7 +469,7 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 }
 @media(max-width:680px){.ap-directory{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-.ap-book-overview .ap-book-contents ol { list-style: none; padding: 0; }
+.ap-book-contents ol { list-style: none; padding: 0; }
 .ap-book-contents li { display: flex; gap: .45em; align-items: baseline; }
 .ap-book-contents li > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .ap-contents-leader { flex: 1 0 1em; align-self: end; margin-bottom: .55em; border-bottom: 1px dotted var(--line-dark); }
@@ -609,6 +609,20 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-image-original{display:inline-block;margin-top:.35rem;font-size:.85rem}
 .ap-image-original[hidden]{display:none}
 
+.ap-book-overview{display:grid;grid-template-columns:minmax(0,min(30%,15rem)) minmax(0,1fr);align-items:start;gap:clamp(.7rem,2vw,1.6rem)}
+.ap-book-overview>.ap-detail-media{margin:0;padding:0}
+.ap-book-catalog{min-width:0;overflow-wrap:anywhere}
+.ap-book-catalog .ich-facts{margin-top:0}
+.ap-image-controls [data-shelf-feedback]:empty{display:none}
+
+@media(hover:hover){.ap-book-overview .ap-stage:not(:hover):not(:focus-within) .ap-expand{opacity:0;pointer-events:none}}
+.ap-book-contents>summary{cursor:pointer;font:500 1.15rem var(--serif)}
+.ap-contents-columns{margin-top:.8rem}
+.ap-contents-columns .contents-scans{min-width:0;margin-bottom:.75rem}
+.ap-contents-transcript{white-space:pre-line}
+.ap-toc-line:hover{color:var(--sage);background:var(--paper-deep)}
+.ai-review-pill{margin-inline-start:.65em;border:1px solid var(--line);border-radius:999px;padding:.12em .65em;font:12px var(--sans);color:var(--sage);background:var(--paper-deep);vertical-align:middle;cursor:pointer}
+
 /* Lithuania's two geographic layers share a projection and selection legend. */
 .lt-map-switch{display:inline-flex;border:1px solid var(--line);margin:.2rem 0 .8rem}
 .lt-map-switch button{border:0;border-radius:0;background:transparent;padding:.45rem .85rem;font:inherit;cursor:pointer}
@@ -643,6 +657,11 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .rm-world-map{transform-origin:0 0;transform-box:border-box}
 
 .ap-image-entry{font-size:.85rem;text-underline-offset:.18em}
+
+.ap-edition>summary{display:list-item;list-style:disclosure-closed inside;cursor:pointer;color:var(--ink)}
+.ap-edition[open]>summary{list-style-type:disclosure-open}
+.ap-edition>summary::marker{font-size:.8em}
+.ap-edition-fields dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.2em 1em;margin:0;padding-inline-start:1.25em}
 
 .ap-illustration-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1.4rem 1rem}
 .ap-illustration{margin:0;min-width:0}

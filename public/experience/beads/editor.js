@@ -1,240 +1,241 @@
-import {SHAPES,MATERIALS,BEAD_SAMPLES,PRESETS,MAX_LENGTH,MAX_BEADS,minimumLength,makePreset,
-  parseStrand,strandDrawing,strandLayout} from './model.js';
+import {SHAPES,PRESETS,MAX_LENGTH,MAX_BEADS,minimumLength,makePreset,parseStrand,strandDrawing} from './model.js';
+import {mountBeadDrag} from './drag.js';
+import {PITCH} from './facets.js';
+import {defaultTray,readTray,saveTray} from './tray.js';
+import {pages,studioMarkup,trayGroups,stamp} from './controls.js';
 
-import {beadStamp, FORESHORTENING} from './facets.js';
-
-const colors = ['#6eaaa1','#42776d','#e5e1cd','#d8ab60','#c65d46','#9f7054','#4d6480','#ad859a'];
-const format = value => Number(value.toFixed(1)).toString();
-const options = values => Object.entries(values).map(([id,label])=>`<option value="${id}">${label}</option>`).join('');
-const stamp = (bead,id) => `<svg viewBox="-16 -14 32 28" aria-hidden="true">${beadStamp(bead,.48,id)}</svg>`;
-const tag = bead => MATERIALS[bead.material]+SHAPES[bead.shape];
-
-export function mountBeads({root,frame,shelf,drawing,signal,notice}) {
-  let strand = makePreset(0), name = PRESETS[0].name, id, selected = 0;
-  if (drawing) {
-    try {
-      const entry = shelf.list().find(row=>row.id===drawing);
-      if (!entry) throw Error('素材柜中找不到这份串珠图纸。');
-      strand = parseStrand(entry.payload);
-      name = entry.name;
-      id = entry.id;
-      selected = strand.beads.length ? 0 : -1;
-    } catch (error) {
-      frame('<a href="#/experience/beads">新建串珠图纸</a>');
-      notice(error.message,true);
-      return;
-    }
+const presetDrawings=PRESETS.map((_,i)=>JSON.stringify(makePreset(i)));
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+export function mountBeads({root,frame,shelf,drawing,signal,notice}){
+  let strand=makePreset(0),name=PRESETS[0].name,id,tray;
+  if(drawing){
+    try{
+      const entry=shelf.list().find(row=>row.id===drawing);
+      if(!entry)throw Error('素材柜中找不到这份串珠图纸。');
+      strand=parseStrand(entry.payload);name=entry.name;id=entry.id;
+    }catch(error){frame('<a href="#/experience/beads">新建串珠图纸</a>');notice(error.message,true);return;}
   }
-  let brush = {...(strand.beads[selected] || BEAD_SAMPLES[0].bead)};
-  const past = [], future = [];
-  frame(`<div class="bead-studio">
-    <div class="bead-workbench">
-      <section class="bead-board" aria-label="排珠台">
-        <header class="bead-titlebar"><div class="bead-title">
-          <input data-bead-name maxlength="100" type="text" aria-label="作品名称" title="编辑作品名称">
-          <div class="bead-reading"><span data-reading></span><span data-count></span></div>
-        </div><div class="bead-history"><button data-bead-action="undo" title="撤销" aria-label="撤销">↶</button><button data-bead-action="redo" title="重做" aria-label="重做">↷</button></div></header>
-        <div class="bead-board-center"><svg data-ring viewBox="-198 -168 396 336" aria-label="串珠预览"></svg></div>
-        <p class="bead-board-foot">轻点选珠 · 沿线拖动换位</p>
-      </section>
-      <section class="bead-tray"><header><h2>珠盘</h2><small>点选串入</small></header>
-        <div class="bead-samples">${BEAD_SAMPLES.map(({name,bead},i)=>`<button data-sample="${i}" aria-label="加入${name}">${stamp(bead,'bead-sample-'+i)}<span>${name}</span></button>`).join('')}</div>
-      </section>
-    </div>
-    <aside class="bead-panel" aria-label="串珠设置">
-      <section class="bead-detail">
-        <div class="bead-heading"><h2 data-detail-title>当前珠子</h2><span data-detail-index></span></div>
-        <div class="bead-specimen" data-specimen></div>
-        <div class="bead-fields">
-          <label>形状<select data-bead-field="shape">${options(SHAPES)}</select></label>
-          <label>材质<select data-bead-field="material">${options(MATERIALS)}</select></label>
-          <label>珠径 <span class="bead-number"><input data-bead-field="size" type="number" min="2" max="24" step="0.1" aria-label="珠径（毫米）"> mm</span></label>
-        </div>
-        <div class="bead-paint"><label>颜色 <input data-bead-field="color" type="color" aria-label="自定义颜色"></label><span data-hex></span></div>
-        <div class="bead-colors">${colors.map(c=>`<button data-bead-color="${c}" aria-label="设为 ${c}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="${c}"/></svg></button>`).join('')}</div>
-        <button class="bead-duplicate" data-bead-action="duplicate"></button>
-      </section>
-      <section class="bead-design"><div class="bead-heading"><h2>整串设置</h2></div>
-        <div class="bead-line-fields">
-          <label>款式<select data-bead-preset aria-label="套用整串预设"><option value="">套用预设</option>${PRESETS.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('')}<option value="empty">空白串线</option></select></label>
-          <label>线长 <span class="bead-number"><input data-bead-length type="number" min="3" max="${MAX_LENGTH}" step="0.1" aria-label="线长（厘米）"> cm</span></label>
-        </div><small data-length-note></small>
-      </section>
-      <section class="bead-order"><div class="bead-heading"><h2>串珠顺序</h2><span>从顶端顺时针</span></div>
-        <div class="bead-sequence" data-sequence aria-label="串珠顺序"></div>
-        <div class="bead-order-actions"><button data-bead-action="previous">← 前移</button><button data-bead-action="next">后移 →</button><button data-bead-action="remove">移除</button></div>
-      </section>
-      <button class="bead-save" data-bead-action="save">保存到素材柜</button>
-    </aside></div>`);
-  const ui = root.querySelector('.bead-studio');
-  const get = selector=>ui.querySelector(selector);
-  const ring = get('[data-ring]'), sequence = get('[data-sequence]');
-  const action = key=>get(`[data-bead-action="${key}"]`);
-  const snapshot = ()=>structuredClone({strand,name,selected,brush});
-  function remember() {
-    past.push(snapshot());
-    if (past.length>60) past.shift();
-    future.length=0;
+  let trayError=false;
+  try{tray=readTray(localStorage);}catch{tray=defaultTray();trayError=true;}
+  // Separate the insertion point from the sample being edited. Linked edits affect only the last copy.
+  let state={strand,name,tray,selected:strand.beads.length?0:-1,slot:strand.beads.length?null:'free',linked:false};
+  const past=[],future=[];
+  let page='tray',pickOnly=false,liveSize=null;
+  let view={yaw:0,pitch:PITCH},ringFrame=0,renderedStrand,renderedView,renderedTray;
+  frame(studioMarkup());
+  const ui=root.querySelector('.bead-studio'),get=s=>ui.querySelector(s);
+  const ring=get('[data-ring]'),stage=get('.bead-board-center'),sizeInput=get('[data-bead-field=size]');
+  const action=key=>get(`[data-bead-action="${key}"]`);
+  const currentSlot=()=>state.tray.find(s=>s.key===state.slot);
+  const brush=()=>currentSlot()?.bead??state.strand.beads[state.selected]??state.tray[0].bead;
+  const placed=()=>state.selected>=0&&(!state.slot||state.linked);
+  function apply(patch,{record=true,typing=false}={}){
+    if(record){past.push(state);if(past.length>60)past.shift();future.length=0;}
+    const old=state;
+    state={...state,...patch};
     notice('');
+    if(old.tray!==state.tray){
+      try{saveTray(localStorage,old.tray,state.tray);}
+      catch{notice('本次珠盘修改只保存在当前页面，浏览器存储不可用。',true);}
+    }
+    draw(typing);
   }
-  function select(index) {
-    selected=index;
-    if (strand.beads[index]) brush={...strand.beads[index]};
+  function history(redo){
+    liveSize=null;
+    const from=redo?future:past,to=redo?past:future;
+    if(!from.length)return;
+    to.push(state);apply(from.pop(),{record:false});
   }
-  let renderedBeads,renderedLength;
-  function draw() {
-    const {beads,length} = strand;
-    if(beads!==renderedBeads || length!==renderedLength){
-      ring.innerHTML = strandDrawing(strand,{selected,interactive:true,prefix:'bead-ring'});
+  function showPage(next){
+    page=next;
+    ui.classList.toggle('bead-open',!!page);
+    get('.bead-panel').hidden=!page;
+    get('[data-panel-title]').textContent=pages[page]?.[0]??'';
+    ui.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==page);
+    ui.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.page===page)));
+    get('.bead-panel-scroll').scrollTop=0;
+  }
+  function drawRing(){
+    const selected=placed()?state.selected:-1;
+    if(renderedStrand!==state.strand||renderedView!==view){
+      ring.innerHTML=strandDrawing(state.strand,{prefix:'bead-ring',interactive:true,selected,...view});
+      renderedStrand=state.strand;renderedView=view;
     }else{
       ring.querySelector('.bead-pointer:not([visibility=hidden])')?.setAttribute('visibility','hidden');
       ring.querySelector(`[data-ring-bead="${selected}"] .bead-pointer`)?.removeAttribute('visibility');
     }
-    get('[data-reading]').innerHTML = `${format(length)} <em>cm</em>`;
-    get('[data-count]').textContent = beads.length+' 颗珠子';
-    get('[data-bead-name]').value = name;
-    get('[data-bead-length]').value = length;
-    get('[data-length-note]').textContent = beads.length ? `当前排珠至少需要 ${format(minimumLength(beads))} cm 线长` : '输入线长后，可从珠盘选珠或自由配珠';
-    get('[data-detail-title]').textContent = selected<0?'自定义珠子':'当前珠子';
-    get('[data-detail-index]').textContent = selected<0?'待串入':`第 ${selected+1} / ${beads.length} 颗`;
-    get('[data-specimen]').innerHTML = stamp(brush,'bead-specimen');
-    ui.querySelectorAll('[data-bead-field]').forEach(input=>{input.value=brush[input.dataset.beadField];});
-    get('[data-hex]').textContent=brush.color.toUpperCase();
-    ui.querySelectorAll('[data-bead-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.beadColor===brush.color)));
-    action('duplicate').textContent = selected<0?'＋ 串入这颗珠子':'＋ 串入一颗同款';
-    if(beads!==renderedBeads){
-      sequence.innerHTML = beads.map((bead,i)=>`<button data-seq="${i}" aria-pressed="${i===selected}" aria-label="第 ${i+1} 颗，${tag(bead)}">${stamp(bead,'bead-seq-'+i)}</button>`).join('');
-    }else{
-      sequence.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
-      sequence.children[selected]?.setAttribute('aria-pressed','true');
+  }
+  function draw(typing=false){
+    drawRing();
+    const {beads,length}=state.strand,bead=brush(),slot=currentSlot();
+    if(renderedTray!==state.tray){
+      get('[data-tray-groups]').innerHTML=trayGroups(state.tray);renderedTray=state.tray;
     }
-    renderedBeads=beads;renderedLength=length;
-    const active=sequence.children[selected];
-    if(active){
-      const offset=active.offsetLeft-sequence.scrollLeft;
-      if(offset<0) sequence.scrollLeft+=offset;
-      if(offset+active.offsetWidth>sequence.clientWidth) sequence.scrollLeft+=offset+active.offsetWidth-sequence.clientWidth;
+    ui.querySelectorAll('[data-slot]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.slot===state.slot)));
+    get('[data-tray-hint]').textContent=pickOnly?'点选要修改的样珠':'点击串入，或拖到串线上';
+    action('pick-slot').setAttribute('aria-pressed',String(pickOnly));
+    get('[data-reading]').textContent=length+' cm';get('[data-count]').textContent=beads.length+' 颗珠子';
+    get('[data-bead-name]').value=state.name;get('[data-bead-length]').value=length;
+    get('[data-length-note]').textContent=beads.length?`当前排珠至少需要 ${minimumLength(beads)} cm 线长`:'可从珠盘串入第一颗珠子';
+    get('[data-detail-title]').textContent=slot?.name??SHAPES[bead.shape];
+    get('[data-shape-name]').textContent=SHAPES[bead.shape];
+    get('[data-detail-index]').textContent=state.linked?`第 ${state.selected+1} 颗 · 同步至珠盘`:slot?'珠盘样珠':`第 ${state.selected+1} / ${beads.length} 颗`;
+    get('[data-specimen]').innerHTML=stamp(bead,'bead-specimen',bead.size/21);
+    get('.bead-slot-name').hidden=!slot?.key.startsWith('custom-');
+    get('[data-slot-name]').value=slot?.name??'';
+    if(!typing)sizeInput.value=bead.size;
+    get('[data-bead-field=color]').value=bead.color;
+    ui.querySelectorAll('[data-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.value===bead[b.dataset.choice])));
+    ui.querySelectorAll('[data-bead-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.beadColor===bead.color)));
+    const preset=beads.length?String(presetDrawings.indexOf(JSON.stringify(state.strand))):'empty';
+    ui.querySelectorAll('[data-bead-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.beadPreset===preset)));
+    action('undo').disabled=!past.length;action('redo').disabled=!future.length;
+    action('remove').hidden=!placed()&&!slot?.key.startsWith('custom-');
+    action('remove').textContent=placed()?'移除珠子':'移出珠盘';
+    ui.querySelector('[data-step="-0.1"]').disabled=bead.size<=2;
+    ui.querySelector('[data-step="0.1"]').disabled=bead.size>=24;
+  }
+  function fit(beads,length=state.strand.length){
+    const required=Math.max(length,minimumLength(beads));
+    if(beads.length>MAX_BEADS||required>MAX_LENGTH){
+      notice(`每串最多 ${MAX_BEADS} 颗，线长上限 ${MAX_LENGTH} cm。`,true);return null;
     }
-    action('previous').disabled=selected<=0;
-    action('next').disabled=selected<0||selected>=beads.length-1;
-    action('remove').disabled=selected<0;
-    action('undo').disabled=!past.length;
-    action('redo').disabled=!future.length;
+    return {...state.strand,beads,length:required};
   }
-  function setBeads(beads,index) {
-    const fit=minimumLength(beads);
-    if(beads.length>MAX_BEADS || fit>MAX_LENGTH){
-      notice(`每串最多 ${MAX_BEADS} 颗，线长上限 ${MAX_LENGTH} cm。`,true);
-      draw();return;
+  function insert(bead,slot=null){
+    const beads=state.strand.beads.slice(), selected=state.selected+1;
+    beads.splice(selected,0,{...bead});
+    const next=fit(beads);if(!next)return;
+    apply({strand:next,selected,slot,linked:!!slot});
+  }
+  function edit(field,value,typing=false){
+    if(brush()[field]===value)return;
+    const bead={...brush(),[field]:value},patch={};
+    if(placed()){
+      const beads=state.strand.beads.slice();beads[state.selected]=bead;
+      const next=fit(beads,typing?liveSize.length:state.strand.length);
+      if(!next)return;
+      patch.strand=next;
     }
-    remember();strand.beads=beads;
-    if(fit>strand.length){strand.length=fit;notice(`线长已随珠子延至 ${fit} cm。`);}
-    select(index);draw();
+    if(state.slot)patch.tray=state.tray.map(s=>s.key===state.slot?{...s,bead}:s);
+    apply(patch,{record:!typing||!liveSize.recorded,typing});
+    if(typing)liveSize.recorded=true;
   }
-  function insert(bead) {
-    const beads=strand.beads.slice();
-    beads.splice(selected+1,0,{...bead});
-    setBeads(beads,selected+1);
+  function move(from,to){
+    if(to<0||from===to||to>=state.strand.beads.length)return;
+    const beads=state.strand.beads.slice();beads.splice(to,0,...beads.splice(from,1));
+    apply({strand:{...state.strand,beads},selected:to,slot:null,linked:false});
   }
-  function move(from,to) {
-    if(from===to || to<0 || to>=strand.beads.length)return;
-    const beads=strand.beads.slice();
-    beads.splice(to,0,...beads.splice(from,1));
-    setBeads(beads,to);
-  }
-  function edit(field,value) {
-    if(brush[field]===value)return;
-    const updated={...brush,[field]:value};
-    if(selected<0){remember();brush=updated;draw();return;}
-    const beads=strand.beads.slice();
-    beads[selected]=updated;
-    setBeads(beads,selected);
-  }
+  sizeInput.addEventListener('input',()=>{
+    liveSize??={length:state.strand.length,recorded:false};
+    if(sizeInput.value!==''&&sizeInput.validity.valid)edit('size',sizeInput.valueAsNumber,true);
+  },{signal});
+  sizeInput.addEventListener('blur',()=>{
+    liveSize=null;
+    if(!sizeInput.value||!sizeInput.validity.valid)notice('珠径可设为 2 至 24 mm，精确到 0.1 mm。',true);
+    sizeInput.value=brush().size;
+  },{signal});
   ui.addEventListener('change',({target})=>{
-    if(target.matches('[data-bead-preset]') && target.value!==''){
-      remember();
-      if(target.value==='empty'){
-        strand={...strand,beads:[]};if(!id)name='我的串珠';select(-1);
-      }else{
-        const index=Number(target.value);
-        strand=makePreset(index);if(!id)name=PRESETS[index].name;select(0);
+    if(target===sizeInput)return;
+    if(target.matches('[data-bead-length]')){
+      const value=target.valueAsNumber,min=minimumLength(state.strand.beads);
+      if(!target.validity.valid||!Number.isFinite(value)||value<min){
+        notice(`请输入 ${min} 至 ${MAX_LENGTH} cm 的线长。`,true);target.value=state.strand.length;return;
       }
-      target.value='';draw();
-    }else if(target.matches('[data-bead-length]')){
-      const value=target.valueAsNumber, min=minimumLength(strand.beads);
-      if(!target.validity.valid || !Number.isFinite(value) || value<min){
-        notice(`请输入 ${min} 至 ${MAX_LENGTH} cm 的线长，精确到 0.1 cm。`,true);draw();return;
-      }
-      if(value!==strand.length){remember();strand.length=value;draw();}
+      if(value!==state.strand.length)apply({strand:{...state.strand,length:value}});
     }else if(target.matches('[data-bead-name]')){
-      const next=target.value.trim();
-      if(next!==name){remember();name=next;}draw();
-    }else if(target.dataset.beadField){
-      const field=target.dataset.beadField;
-      if(field==='size' && (!target.validity.valid || !Number.isFinite(target.valueAsNumber))){
-        notice('珠径可设为 2 至 24 mm，精确到 0.1 mm。',true);draw();return;
-      }
-      edit(field,field==='size'?target.valueAsNumber:target.value);
+      if(target.value.trim()!==state.name)apply({name:target.value.trim()});
+    }else if(target.matches('[data-slot-name]')){
+      const name=target.value.trim().slice(0,40);
+      if(name&&name!==currentSlot()?.name)apply({tray:state.tray.map(s=>s.key===state.slot?{...s,name}:s)});
+      else target.value=currentSlot()?.name??'';
+    }else if(target.matches('[data-bead-field=color]')){
+      let hex=target.value.trim().replace(/^#/,'').toLowerCase();
+      if(/^[0-9a-f]{3}$/.test(hex))hex=hex.replace(/./g,c=>c+c);
+      if(!/^[0-9a-f]{6}$/.test(hex)){notice('请输入三位或六位十六进制颜色。',true);target.value=brush().color;return;}
+      target.value='#'+hex;edit('color',target.value);
     }
   },{signal});
   ui.addEventListener('click',event=>{
-    const button=event.target.closest('button');
-    if(!button)return;
-    if(button.hasAttribute('data-sample'))return insert(BEAD_SAMPLES[Number(button.dataset.sample)].bead);
-    if(button.hasAttribute('data-seq')){
-      select(Number(button.dataset.seq));draw();sequence.children[selected].focus({preventScroll:true});return;
+    const b=event.target.closest('button');if(!b)return;
+    if(gestures.consumedClick(b,event))return;
+    gestures.cancel();
+    if(b.dataset.page){showPage(page===b.dataset.page?null:b.dataset.page);return;}
+    if(b.dataset.slot){
+      const s=state.tray.find(s=>s.key===b.dataset.slot);
+      if(pickOnly){pickOnly=false;apply({slot:s.key,linked:false},{record:false});showPage('detail');}
+      else insert(s.bead,s.key);
+      return;
     }
-    if(button.dataset.beadColor)return edit('color',button.dataset.beadColor);
-    switch(button.dataset.beadAction){
-      case 'undo':case 'redo':{
-        const undo=button.dataset.beadAction==='undo';
-        const stack=undo?past:future;
-        if(!stack.length)return;
-        (undo?future:past).push(snapshot());
-        ({strand,name,selected,brush}=stack.pop());notice('');draw();break;
+    if(b.dataset.choice)return edit(b.dataset.choice,b.value);
+    if(b.dataset.step)return edit('size',clamp(Number((brush().size+Number(b.dataset.step)).toFixed(1)),2,24));
+    if(b.dataset.beadColor)return edit('color',b.dataset.beadColor);
+    if(b.dataset.beadPreset!==undefined){
+      const key=b.dataset.beadPreset,empty=key==='empty';
+      apply({strand:empty?{...state.strand,beads:[]}:makePreset(+key),selected:empty?-1:0,
+        name:id?state.name:empty?'我的串珠':PRESETS[+key].name,slot:empty?'free':null,linked:false});return;
+    }
+    switch(b.dataset.beadAction){
+      case 'undo':history(false);break;
+      case 'redo':history(true);break;
+      case 'collapse':showPage(null);break;
+      case 'pick-slot':pickOnly=!pickOnly;draw();break;
+      case 'reset-view':view={yaw:0,pitch:PITCH};drawRing();break;
+      case 'collect':{
+        const key='custom-'+crypto.randomUUID(),bead={...brush()};
+        const name=SHAPES[bead.shape]+' · '+bead.size+' mm';
+        apply({tray:[...state.tray,{key,name,bead}],slot:key,linked:false});
+        pickOnly=false;showPage('tray');break;
       }
-      case 'previous':move(selected,selected-1);break;
-      case 'next':move(selected,selected+1);break;
-      case 'duplicate':insert(brush);break;
-      case 'remove':setBeads(strand.beads.filter((_,i)=>i!==selected),Math.min(selected,strand.beads.length-2));break;
-      case 'save':
-        try{
-          id=shelf.put({id,kind:'drawing',name,payload:parseStrand(strand)}).id;
-          notice('串珠图纸已保存到本机素材柜。');
-        }catch(error){notice(error.message,true);}
+      case 'duplicate':insert(brush(),state.slot);break;
+      case 'remove':{
+        if(placed()){
+          const beads=state.strand.beads.filter((_,i)=>i!==state.selected);
+          apply({strand:{...state.strand,beads},selected:Math.min(state.selected,beads.length-1),slot:beads.length?null:'free',linked:false});
+        }else if(state.slot?.startsWith('custom-')){
+          apply({tray:state.tray.filter(s=>s.key!==state.slot),slot:'free',linked:false});
+        }
         break;
+      }
+      case 'save':
+        try{id=shelf.put({id,kind:'drawing',name:state.name,payload:parseStrand(state.strand)}).id;notice('串珠图纸已保存到本机素材柜。');}
+        catch(error){notice(error.message,true);}break;
     }
   },{signal});
-  let drag;
-  ring.addEventListener('pointerdown',event=>{
-    const hit=event.target.closest('[data-ring-bead]');
-    if(!hit || drag || event.button!==0)return;
-    select(Number(hit.dataset.ringBead));draw();
-    drag={id:event.pointerId,index:selected,x:event.clientX,y:event.clientY};
-    ring.setPointerCapture(event.pointerId);
+  document.addEventListener('keydown',event=>{
+    if(event.defaultPrevented||event.isComposing)return;
+    if(event.key==='Escape'&&gestures.cancel()){event.preventDefault();return;}
+    if(event.key==='Escape'&&page){showPage(null);return;}
+    if(event.target!==sizeInput&&event.target.closest?.('input,textarea,[contenteditable=true]'))return;
+    const key=event.key.toLowerCase();
+    if((event.ctrlKey||event.metaKey)&&!event.altKey&&(key==='z'||key==='y')){
+      event.preventDefault();gestures.cancel();history(key==='y'||event.shiftKey);
+    }
   },{signal});
-  function dropTarget(event) {
-    const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(ring.getScreenCTM().inverse());
-    const {radius,positions}=strandLayout(strand);
-    if(Math.abs(Math.hypot(point.x,point.y/FORESHORTENING)-radius)>50)return -1;
-    let nearest=-1,best=Infinity;
-    positions.forEach(({x,y},i)=>{
-      const distance=Math.hypot(point.x-x,point.y-y);
-      if(distance<best){nearest=i;best=distance;}
-    });
-    return nearest;
-  }
-  ring.addEventListener('pointermove',event=>{
-    if(drag?.id!==event.pointerId)return;
-    const target=dropTarget(event);
-    ring.querySelector('.bead-target')?.classList.remove('bead-target');
-    if(target>=0 && target!==drag.index)ring.querySelector(`[data-ring-bead="${target}"]`)?.classList.add('bead-target');
+  ring.addEventListener('keydown',event=>{
+    if(state.selected<0||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+    event.preventDefault();
+    gestures.cancel();
+    const count=state.strand.beads.length,next=(state.selected+(event.key==='ArrowRight'?1:-1)+count)%count;
+    if(event.shiftKey)move(state.selected,next);
+    else apply({selected:next,slot:null,linked:false},{record:false});
   },{signal});
-  ring.addEventListener('pointerup',event=>{
-    if(drag?.id!==event.pointerId)return;
-    if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>5)move(drag.index,dropTarget(event));
-    ring.releasePointerCapture(event.pointerId);
-  },{signal});
-  ring.addEventListener('lostpointercapture',()=>{drag=null;ring.querySelector('.bead-target')?.classList.remove('bead-target');},{signal});
-  draw();
+  const gestures=mountBeadDrag({ui,ring,stage,signal,notice,
+    context:()=>({strand:state.strand,tray:state.tray,pickOnly,view}),
+    select:index=>apply({selected:index,slot:null,linked:false},{record:false}),
+    edit:()=>showPage('detail'),
+    restore(){renderedStrand=null;drawRing();},
+    commit(strand,selected,tile,previewView,changedOrder){
+      view=previewView;renderedStrand=null;
+      apply({strand,selected,slot:tile??null,linked:!!tile},{record:changedOrder});
+    },
+    orbit(start,dx,dy){
+      view={yaw:start.yaw+dx*2*Math.PI/Math.max(100,stage.clientWidth),
+        pitch:clamp(start.pitch+dy*Math.PI/Math.max(100,stage.clientHeight),-1.38,1.38)};
+      if(!ringFrame)ringFrame=requestAnimationFrame(()=>{ringFrame=0;drawRing();});
+    },
+  });
+  signal.addEventListener('abort',()=>cancelAnimationFrame(ringFrame),{once:true});
+  showPage(page);draw();
+  if(trayError)notice('本机珠盘暂不可读，已显示初始样珠。',true);
 }

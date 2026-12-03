@@ -36,7 +36,7 @@ await copyFile(path.join(source, 'assets/models/lhasa-recipe.json'), path.join(o
 for(const name of await readdir(path.join(source,'assets/models'))){
   if(/^lhasa(?:_|-recipe)[a-z0-9_-]*\.(?:glb|webp|blend|json)$/.test(name))await copyFile(path.join(source,'assets/models',name),path.join(output,'assets/models',name));
 }
-for (const name of ['account.html', 'account.js', 'admin.html', 'admin.js', 'admin.css', 'app.js', 'atlas.js', 'atlas.css', 'research.js', 'research.css', 'archive-layout.js', 'bead-physics.js', 'index.html', 'motif-preview.js', 'motif-recipe.js', 'motifs.js', 'node-styles.js', 'player-pages.js', 'questions.js', 'styles.css', 'scrollbars.css', 'viewer.js']) {
+for (const name of ['account.html', 'account.js', 'account.css', 'admin.html', 'admin.js', 'admin.css', 'app.js', 'atlas.js', 'atlas.css', 'research.js', 'research.css', 'archive-layout.js', 'bead-physics.js', 'index.html', 'motif-preview.js', 'motif-recipe.js', 'motifs.js', 'node-styles.js', 'player-pages.js', 'questions.js', 'styles.css', 'scrollbars.css', 'viewer.js']) {
   await copyFile(path.join(source, name), path.join(output, name));
 }
 let html = await readFile(path.join(output, 'index.html'), 'utf8');
@@ -203,7 +203,7 @@ export default {async fetch(request,env){
    url.hostname='ww-wiki.fluorescentmice.fun';
    return Response.redirect(url.toString(),301);
  }
- if(url.pathname.startsWith('/api/auth/') || ['/api/admin','/api/admin/invites','/api/admin/role','/api/admin/revoke'].includes(url.pathname)){
+ if(url.pathname.startsWith('/api/auth/') || (url.pathname==='/api/admin/reviews'||url.pathname.startsWith('/api/admin/reviews/')) || ['/api/admin','/api/admin/invites','/api/admin/role','/api/admin/revoke'].includes(url.pathname)){
    return handleAccounts(request,env.ACCOUNTS);
  }
  if(request.method!=='GET' && request.method!=='HEAD') return json({error:'只读站点'},405);

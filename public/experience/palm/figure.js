@@ -1,5 +1,7 @@
 import * as THREE from '../../vendor/three/build/three.module.js';
 import {GLTFLoader} from '../../vendor/three/addons/loaders/GLTFLoader.js';
+import {braceContact,braceTravel,seatedClip,seatContact} from '../character-sit.js';
+import {createCharacterIdle} from '../character-idle.js';
 
 const defaultModel = '/assets/models/lhasa_ensemble.glb';
 
@@ -49,27 +51,16 @@ export function createFigureView(canvas) {
   light.position.set(-2, 3, 4);
   scene.add(light);
   let generation = 0, model = null, width = 0, height = 0, footprint = 1;
+  let avatar, mixer, sit, idle, idleTime=0, seatWeight=0, lastDraw=0;
+  let seatPieces=[],seatDepth=0;
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const bentFootDelta=new THREE.Vector3(), inverseTilt=new THREE.Quaternion();
+  const foot=new THREE.Vector3(), contact=new THREE.Vector3();
+  const handFromSeat=new THREE.Vector3().subVectors(braceContact,seatContact);
 
-  async function load(file) {
+  async function load() {
     const ticket = ++generation;
-    const manager = new THREE.LoadingManager();
-    // A local character must carry its textures and buffers inside the GLB.
-    manager.setURLModifier(url => {
-      if (/^(data:|blob:)/.test(url)) return url;
-      throw new Error('角色引用了外部文件，请导出包含贴图的 GLB。');
-    });
-    let bytes;
-    if (file) {
-      if (file.size > 64 * 1024 * 1024) throw new Error('请选择小于 64 MiB 的 GLB。');
-      bytes = await file.arrayBuffer();
-    } else {
-      const response = await fetch(defaultModel);
-      if (!response.ok) throw new Error('示例角色载入失败。');
-      bytes = await response.arrayBuffer();
-    }
-    if (bytes.byteLength < 20 || new DataView(bytes).getUint32(0, true) !== 0x46546c67)
-      throw new Error('请选择二进制 glTF 角色文件（.glb）。');
-    const {scene: next} = await new GLTFLoader(manager).parseAsync(bytes, '');
+    const {scene: next,animations} = await new GLTFLoader().loadAsync(defaultModel);
     if (ticket !== generation) { release(next); return false; }
     const box = new THREE.Box3().setFromObject(next, true);
     const size = box.getSize(new THREE.Vector3());
@@ -80,7 +71,28 @@ export function createFigureView(canvas) {
     const center = box.getCenter(new THREE.Vector3());
     const group = new THREE.Group();
     group.scale.setScalar(1 / size.y);
-    next.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
+    const clip=seatedClip(next,animations);
+    mixer?.stopAllAction();
+    mixer=new THREE.AnimationMixer(next);
+    sit=clip && mixer.clipAction(clip);
+    if (sit) {sit.setLoop(THREE.LoopOnce,1).play();sit.clampWhenFinished=true;sit.paused=true;}
+    const sole=next.getObjectByName('FlatSole');
+    if (sit && sole) {
+      const soleBounds=new THREE.Box3(), rest=soleBounds.setFromObject(sole,true).getCenter(new THREE.Vector3());
+      sit.time=clip.duration;mixer.update(0);
+      soleBounds.setFromObject(sole,true).getCenter(bentFootDelta).sub(rest);
+      sit.time=0;mixer.update(0);
+    }
+    seatPieces=[];
+    next.traverse(mesh=>{
+      const {Seated:deep,Perched:shallow}=mesh.morphTargetDictionary??{};
+      if (deep!==undefined && shallow!==undefined) seatPieces.push({weights:mesh.morphTargetInfluences,deep,shallow});
+    });
+    idle=createCharacterIdle(next);
+    foot.set(center.x,box.min.y,center.z);
+    avatar=next;
+    seatWeight=0;seatDepth=0;lastDraw=0;
+    next.position.copy(foot).negate();
     group.add(next);
     if (model) { pivot.remove(model); release(model); }
     model = group;
@@ -89,23 +101,67 @@ export function createFigureView(canvas) {
     pivot.add(model);
     return true;
   }
-  function draw(pose, yaw) {
+  function draw(pose, yaw, now=performance.now()) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     if (width !== w || height !== h) {
       renderer.setSize(w, h, false);
       width = w; height = h;
     }
-    if (!pose || !model) { renderer.clear(); return; }
+    if (!pose || !model) { lastDraw=0;seatDepth=0;renderer.clear(); return; }
+    const dt=lastDraw?Math.max(0,now-lastDraw):0;
+    seatWeight=sit?(pose.seat??Number(pose.kind==='shoulder')):0;
+    const crouch=pose.crouch??0;
+    const bend=(1-seatWeight)*.33*crouch;
+    if (lastDraw) idleTime+=Math.min(dt,180)/1000;
+    lastDraw=now;
+    if (sit) {
+      const tuck=(1-seatWeight)*.20*(pose.tuck??0);
+      if (seatPieces.length) {
+        // Perch on arrival. A level shoulder allows the knees to rise as the
+        // figure settles; a banked shoulder brings the feet farther down.
+        const incline=Math.hypot(pose.normal.x,pose.normal.z);
+        const depth=1-THREE.MathUtils.smoothstep(incline,.08,.33);
+        if (!seatWeight) seatDepth=0;
+        else seatDepth+=(depth-seatDepth)*(1-Math.exp(-Math.min(dt,180)*seatWeight/680));
+        const shallowWeight=seatWeight*(1-seatDepth);
+        for (const {weights,deep,shallow} of seatPieces) {
+          weights[deep]=seatWeight-shallowWeight+bend+tuck;
+          weights[shallow]=shallowWeight;
+        }
+      } else {
+        sit.time=(seatWeight+bend+tuck)*sit.getClip().duration;
+        mixer.update(0);
+      }
+      avatar.position.copy(contact.lerpVectors(foot,seatContact,seatWeight)).addScaledVector(bentFootDelta,bend).negate();
+    }
     const {x,y} = pose;
-    const size = pose.diameter !== undefined ? pose.diameter/footprint : Math.min(h*.59, w*.75/footprint);
+    let size = pose.diameter !== undefined ? pose.diameter/footprint : Math.min(h*.59, w*.75/footprint);
+    const frameFit=pose.frameFit??Number(pose.kind==='heart' || pose.kind==='shoulder');
+    const fitted=Math.min(size,Math.max(1,y*.92/(1-.36*seatWeight)));
+    size=THREE.MathUtils.lerp(size,fitted,frameFit);
     camera.left = -x / size;
     camera.right = (w - x) / size;
     camera.top = y / size;
     camera.bottom = (y - h) / size;
     camera.updateProjectionMatrix();
-    pivot.quaternion.setFromUnitVectors(up,normal.copy(pose.normal));
-    model.rotation.y = yaw;
+    // Balance over the seated contact. The shoulder still banks under the
+    // pelvis, but gravity keeps the hanging lower legs close to vertical.
+    normal.copy(pose.normal).lerp(up,.66*seatWeight).normalize();
+    pivot.quaternion.setFromUnitVectors(up,normal);
+    // Lift in screen-up coordinates so a banked palm cannot push the hop sideways.
+    const lift=pose.lift??0;
+    model.position.copy(up).applyQuaternion(inverseTilt.copy(pivot.quaternion).invert()).multiplyScalar(lift/size);
+    model.scale.y=model.scale.x*(1-.042*crouch);
+    const airborne=Math.min(1,lift/Math.max(1,pose.diameter??size));
+    shadow.material.opacity=1-.82*airborne;
+    model.rotation.y = yaw+(pose.heading??0);
+    // Express the tracked shoulder plane in avatar space after balancing
+    // and manual turning. The heel of the planted hand is behind the hip.
+    normal.copy(pose.normal).applyQuaternion(inverseTilt.copy(pivot.quaternion).invert())
+      .applyQuaternion(inverseTilt.copy(model.quaternion).invert());
+    const braceHeight=THREE.MathUtils.clamp(-normal.dot(handFromSeat)/normal.y,-braceTravel,braceTravel);
+    idle?.(idleTime,motion.matches?0:1-airborne,braceHeight);
     renderer.render(scene, camera);
   }
   function dispose() {

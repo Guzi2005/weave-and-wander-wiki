@@ -72,7 +72,11 @@ export function createProjectLibrary(view,{readOnly=false}={}){
    return attached && host?.isConnected && (lastId==='abroad'||lastId?.startsWith('world-'))
      && /^#\/region\/(?:abroad|world-[a-z0-9-]+)(?:\?|$)/.test(hash);
  }
- return {render,leave,updatesWorldMap};
+ async function bookReviewEntries(){
+   const library=await(initPromise??=initialize());
+   return library.assets.bookReviewEntries();
+ }
+ return {render,leave,updatesWorldMap,bookReviewEntries};
 }
 
 async function mountEnsembleLinks(anchorNode,recordId,store,knowledge){

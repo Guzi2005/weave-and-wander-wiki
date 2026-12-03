@@ -199,12 +199,20 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const logo=entry.logo&&el('a',{href:entry.logo,'aria-label':entry.title+' · 机构标志'},[el('img',{class:'research-institution-logo',src:entry.logo,alt:entry.title+' · 官方标志'})]);
     const info=[['机构类型',entry.institutionType],['机构标志',logo],['所在地',place],[['institutions','websites'].includes(entry.kind)?'官网':'网址',website],['主办机构',entry.host],['展期',dates]].filter(([,v])=>v);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
-    if(entry.summary)page.append(el('p',{class:'research-summary','data-toc-title':'简介',text:entry.summary}));
+    const curated=entry.id==='fourdculture' || entry.id==='kaunas-university-of-technology';
+    if(curated && entry.summary)page.append(el('section',{'data-ai-section':entry.id+':summary'},[
+      el('h2',{text:'简介'}),el('p',{class:'research-summary',text:entry.summary})
+    ]));
+    else if(entry.summary)page.append(el('p',{class:'research-summary','data-toc-title':'简介',text:entry.summary}));
     if(entry.articleBlocks?.length)page.append(el('section',{class:'research-exhibition-text','aria-label':'展览概述'},
       entry.articleBlocks.map((block,i)=>block.image
         ?el('img',{src:block.image,alt:'馆方正文插图 '+Math.ceil(i/2),loading:'lazy'})
         :el('p',{class:'research-summary',text:block.text}))));
-    for(const section of entry.sections||[])page.append(el('h2',{text:section.title}),el('p',{class:'research-summary',text:section.text}));
+    for(const section of entry.sections||[]){
+      const content=[el('h2',{text:section.title}),el('p',{class:'research-summary',text:section.text})];
+      if(curated && section.key)page.append(el('section',{'data-ai-section':entry.id+':'+section.key},content));
+      else page.append(...content);
+    }
     if(entry.kind==='websites'){
       const groups=new Map();
       for(const record of records.filter(record=>record.source?.site_id===entry.id)){
@@ -230,7 +238,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         row.innerHTML=webReference(source);
         citations.append(row);
       }
-      page.append(el('footer',{class:'research-sources'},[el('h2',{text:'资料来源'}),citations]));
+      page.append(el('footer',{class:'research-sources',...(curated?{'data-ai-section':entry.id+':references'}:{})},[el('h2',{text:'资料来源'}),citations]));
     }
     const related=[...(entry.ensembleIds||[]).map(i=>link(assetHref(i),ensembles.find(r=>r.id===i)?.title||i)),...(entry.nodeRefs||[]).filter(h=>!inlineRegionRefs.includes(h)).map(h=>link(h,nodes.find(n=>n.href===h)?.label||h))];
     for(const resourceId of entry.relatedResources||[]){

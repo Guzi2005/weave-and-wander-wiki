@@ -1,3 +1,26 @@
+export const profileBodyLimit = 180 * 1024;
+export function profileWrite(select='VALUES(?,?,?,?)') {
+  return 'INSERT INTO account_profiles(uid,username,city,avatar) '+select+
+    ' ON CONFLICT(uid) DO UPDATE SET username=excluded.username,city=excluded.city,avatar=excluded.avatar';
+}
+export const profileRead = 'SELECT username,city,avatar FROM account_profiles WHERE uid=?';
+export function withProfile(user, profile) {
+  return {...user,username:'',city:'',avatar:'',...profile};
+}
+export function validateProfile(input) {
+  if (!input || typeof input.username!=='string' || input.username.trim().length>48 ||
+      typeof input.city!=='string' || input.city.trim().length>80 ||
+      /[\u0000-\u001f\u007f]/u.test(input.username+input.city)) return '用户名最多 48 个字符，城市最多 80 个字符';
+  if (input.avatar==='') return '';
+  if (typeof input.avatar!=='string' || input.avatar.length>174787 ||
+      !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(input.avatar)) return '请上传 128 KiB 以内的 JPEG 头像';
+  try {
+    const bytes=atob(input.avatar.slice(23));
+    if (bytes.length<=131072 && bytes.startsWith('\xff\xd8\xff') && bytes.endsWith('\xff\xd9')) return '';
+  } catch {}
+  return '头像文件格式无效';
+}
+
 const utf8 = new TextEncoder();
 const hours = 3600;
 const maxAge = 8 * hours;
@@ -24,12 +47,12 @@ export async function currentAccount(request, db) {
   return hash ? db.prepare(sessionQuery).bind(hash, Date.now()).first() : null;
 }
 
-async function readBody(request) {
+async function readBody(request, limit = bodyLimit) {
   if (request.headers.get('Origin') !== new URL(request.url).origin)
     throw error(403, '请从本站提交');
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type') || ''))
     throw error(415, '需要 JSON 请求');
-  if (Number(request.headers.get('Content-Length')) > bodyLimit) throw error(413,'请求过大');
+  if (Number(request.headers.get('Content-Length')) > limit) throw error(413,'请求过大');
   const reader = request.body?.getReader();
   if (!reader) throw error(400,'缺少请求内容');
   const decoder = new TextDecoder();
@@ -38,7 +61,7 @@ async function readBody(request) {
     const {done, value} = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > bodyLimit) { await reader.cancel(); throw error(413,'请求过大'); }
+    if (size > limit) { await reader.cancel(); throw error(413,'请求过大'); }
     text += decoder.decode(value, {stream:true});
   }
   try {
@@ -102,19 +125,33 @@ async function authenticate(request, db, action, body) {
     db.prepare('DELETE FROM sessions WHERE expires<=? OR token=?').bind(Date.now(),await sessionHash(request)),
     db.prepare('INSERT INTO sessions(token,uid,expires) VALUES(?,?,?)').bind(await digest(token), user.id, Date.now()+maxAge*1000),
   ]);
-  return reply(200,{user},{'Set-Cookie':'ww_session='+token+cookieFlags+'; Max-Age='+maxAge});
+  return reply(200,{user:withProfile(user,await db.prepare(profileRead).bind(user.id).first())},{'Set-Cookie':'ww_session='+token+cookieFlags+'; Max-Age='+maxAge});
 }
 
 async function route(request, db) {
   const {pathname} = new URL(request.url);
-  if (request.method === 'GET' && pathname === '/api/auth/session')
-    return reply(200,{user:await currentAccount(request,db)});
+  if (request.method === 'GET' && pathname === '/api/auth/session') {
+    const user=await currentAccount(request,db);
+    return reply(200,{user:user && withProfile(user,await db.prepare(profileRead).bind(user.id).first())});
+  }
   const admin = pathname === '/api/admin' || pathname.startsWith('/api/admin/');
   let actor, token;
   if (admin) {
     token = await sessionHash(request);
     actor = token && await db.prepare(sessionQuery).bind(token,Date.now()).first();
     if (!actor || actor.role !== 'admin') return error(actor ? 403 : 401,'请使用管理员账号登录');
+    if(pathname==='/api/admin/reviews' && request.method==='GET'){
+      const [rows]=await db.batch([db.prepare('SELECT digest FROM ai_reviews')]);
+      return reply(200,{accepted:rows.results.map(row=>row.digest)});
+    }
+    const review=/^\/api\/admin\/reviews\/([a-f0-9]{64})$/.exec(pathname);
+    if(review && ['GET','POST'].includes(request.method)){
+      if(request.method==='POST'){
+        if(request.headers.get('Origin')!==new URL(request.url).origin)return error(403,'请从本站提交');
+        await db.prepare('INSERT OR IGNORE INTO ai_reviews(digest,reviewer) SELECT ?,? WHERE EXISTS ('+sessionQuery+" AND role='admin')").bind(review[1],actor.id,token,Date.now()).run();
+      }
+      return reply(200,{accepted:!!await db.prepare('SELECT 1 FROM ai_reviews WHERE digest=?').bind(review[1]).first()});
+    }
     if (request.method === 'GET' && pathname === '/api/admin') {
       const [users,invites] = await db.batch([
         db.prepare('SELECT id,email,role FROM users ORDER BY email'),
@@ -124,6 +161,18 @@ async function route(request, db) {
     }
   }
   if (request.method !== 'POST') return error(405,'方法不允许');
+  if(pathname==='/api/auth/profile'){
+    const token=await sessionHash(request);
+    const user=token && await db.prepare(sessionQuery).bind(token,Date.now()).first();
+    if(!user)return error(401,'请先登录');
+    const input=await readBody(request,profileBodyLimit);
+    const invalid=validateProfile(input);
+    if(invalid)return error(422,invalid);
+    const profile={username:input.username.trim(),city:input.city.trim(),avatar:input.avatar};
+    const write=profileWrite('SELECT ?,?,?,? WHERE EXISTS ('+sessionQuery+')');
+    const result=await db.prepare(write).bind(user.id,profile.username,profile.city,profile.avatar,token,Date.now()).run();
+    return result.meta.changes?reply(200,{user:withProfile(user,profile)}):error(401,'请重新登录');
+  }
   const input = await readBody(request);
   if (pathname === '/api/auth/login' || pathname === '/api/auth/register')
     return authenticate(request,db,pathname.split('/').pop(),input);

@@ -424,3 +424,5 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
   .loom-workspace:has(.loom-original[open]){display:grid;grid-template-columns:minmax(430px,1fr) minmax(480px,1fr);gap:12px;align-items:start}
   .loom-workspace:has(.loom-original[open]) .irisloom{grid-template-columns:1fr}
 }
+
+.xp-app-shell[data-app=swatches] .xp-workarea{display:flex;flex-direction:column}.xp .xp-image-picker{display:flex;align-items:center;gap:.6rem;padding:.3rem .8rem}.xp-app-shell[data-app=swatches] .xp-cut-frame{flex:1;min-height:0}

@@ -1,3 +1,5 @@
+import {bookSubjects} from './book-subjects.js';
+import {bookLinkTitle} from './book-link-title.js';
 import {regionHeading,ethnicHeading} from './catalog-headings.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {routeTopic,topicRoute} from './library-store.js';
@@ -17,7 +19,7 @@ export function createLibraryReading(store,knowledge){
   };
   function topicCard(record) {
     const tags = store.labels(record).map(label => `<span>${esc(label)}</span>`).join('');
-    return `<a class="mp-card" href="${assetHref(record)}"><div>${image(record)}</div><h3>${esc(record.title)}</h3><div class="mp-card-tags">${tags}</div></a>`;
+    return `<a class="mp-card" href="${assetHref(record)}"><div>${image(record)}</div><h3>${esc(record._tagIds?.some(id=>id.startsWith('book-format-'))?bookLinkTitle(record.title):record.title)}</h3><div class="mp-card-tags">${tags}</div></a>`;
   }
   const link=(id,name)=>`<a class="ap-bookmark-tag" href="${topicRoute(id)}">${esc(name)}</a>`;
   function render(id,options={}){
@@ -54,11 +56,22 @@ export function createLibraryReading(store,knowledge){
         const name=label.trim();
         if(name&&!primary.has(name)&&!badges.has(name))badges.set(name,`<span class="ap-bookmark-tag">${esc(name)}</span>`);
       }
+      for(const subject of bookSubjects(record)){
+        badges.delete(subject.name);
+        badges.set(subject.name,`<a class="ap-bookmark-tag ap-community-tag" href="${esc(subject.href)}" title="${subject.kind} · ${esc(subject.name)}">${esc(subject.name)}</a>`);
+      }
       row?.querySelectorAll(':scope > :not([data-primary-tag])').forEach(tag=>tag.remove());
       row?.insertAdjacentHTML('beforeend',[...badges.values()].join(''));
       const note=record.note&&!(record.note===record.notes&&root.querySelector('.ap-book-overview'))?`<p class="lr-record-note">${esc(record.note)}</p>`:'';
       root.querySelector('.ap-detail-heading')?.insertAdjacentHTML('afterend',note);
       return;
+    }
+    if(knowledge.ethnicMap.has(id)){
+      const related=store.data.records.filter(r=>bookSubjects(r).some(s=>s.id===id) && !root.querySelector(`a[href="${assetHref(r)}"]`));
+      if(related.length){
+        const section=`<section class="rm-knowledge-section"><h2>相关图书</h2>${related.map(r=>`<p><a href="${assetHref(r)}">${esc(bookLinkTitle(r.title))}</a></p>`).join('')}</section>`;
+        (root.querySelector('.rm-actions')||root.querySelector('.rm-reference-footer'))?.insertAdjacentHTML('beforebegin',section);
+      }
     }
     const topics=store.topicsFor(id);if(!topics.length)return;
     const previews=topics.map(t=>{const rows=store.records(t.id).slice(0,3);return `<section class="mp-topic-preview rm-knowledge-section" data-toc-title="${esc(t.name)}"><div class="mp-preview-heading"><div><h2>文化专题</h2><h3>${esc(t.name)}</h3></div><a href="${topicRoute(t.id)}">展开专题</a></div>${t.note?`<p>${esc(t.note)}</p>`:''}${rows.length?`<div class="mp-preview-cards">${rows.map(r=>`<div class="mp-preview-item"><div>${image(r)}</div><span>${esc(r.title)}</span></div>`).join('')}</div>`:'<p>等待添加资料。</p>'}</section>`;}).join('');

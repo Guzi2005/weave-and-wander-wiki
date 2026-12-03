@@ -1,3 +1,4 @@
+import {profileBodyLimit} from './cloud/accounts.mjs';
 import {normalizeLibraryBookTitles} from './public/library/book-titles.js';
 import {includePrintBook} from './public/library/uyghur-print-book.js';
 import {canonicalBookRoute} from './public/library/book-identifiers.js';
@@ -354,12 +355,18 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
         const writing = !['GET','HEAD'].includes(req.method);
         if (writing && !guardLocalWrite(req,res)) return;
         if (pathname === '/api/auth/session' && req.method === 'GET')
-          return sendJson(res,200,{user:getAccounts().current(req)});
+          return sendJson(res,200,{user:getAccounts().currentProfile(req)});
         if (pathname.startsWith('/api/auth/') && req.method === 'POST')
-          return await getAccounts().handle(pathname.slice(10),req,res,await readJson(req,4096),sendJson,req.headers.host === configuredOrigin?.host);
+          return await getAccounts().handle(pathname.slice(10),req,res,await readJson(req,pathname === '/api/auth/profile' ? profileBodyLimit : 4096),sendJson,req.headers.host === configuredOrigin?.host);
         if (writing || pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
           const user = getAccounts().current(req);
           if (user?.role !== 'admin') return sendError(res,user ? 403 : 401,'请使用管理员账号登录');
+          if(pathname === '/api/admin/reviews' && req.method === 'GET')return sendJson(res,200,{accepted:getAccounts().acceptedReviews()});
+          const review=/^\/api\/admin\/reviews\/([a-f0-9]{64})$/.exec(pathname);
+          if(review && ['GET','POST'].includes(req.method)){
+            if(req.method==='POST')getAccounts().acceptReview(review[1],user.id);
+            return sendJson(res,200,{accepted:getAccounts().hasReview(review[1])});
+          }
           if (pathname === '/api/admin' && req.method === 'GET')
             return sendJson(res,200,getAccounts().overview(user.id));
           if (pathname.startsWith('/api/admin/') && req.method === 'POST') {

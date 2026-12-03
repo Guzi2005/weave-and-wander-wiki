@@ -14,7 +14,7 @@ const icon=name=>`<img src="${name==='woodblock'?'/experience/woodblock/blocks.p
 const appNames={swatches:'配色卡编辑器',woodblock:'木模戳编辑器',beads:'串珠编辑器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'我的图纸与色卡'};
 let skirt=defaultSkirt(),palette=defaultPalette(),skirtName='彝族百褶裙 · 黑蓝',paletteName='靛紫与湖蓝',skirtId=null,paletteId=null;
 export function mountExperience(root,{app='home',drawing=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){
-  const abort=new AbortController();let closeLoom=null;let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer';
+  const abort=new AbortController();let closeLoom=null;let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,seated=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer';
   let initialLoomImage=app==='palette'?sourceImage:null;
   if(initialLoomImage){paletteId=null;paletteName=((sourceName||'参考图')+' · 条带').slice(0,100);palette=defaultPalette();}
   document.body.classList.toggle('workshop-app',app!=='home');
@@ -63,7 +63,7 @@ export function mountExperience(root,{app='home',drawing=null,sourceImage=null,s
         ${recent.length?`<ul>${recent.map(row=>`<li><button type="button" data-open="${escape(row.id)}">${thumbnail(row)}<span>${escape(row.name)}</span></button></li>`).join('')}</ul>`:`<p>${rows.length?'已导入的文件可在素材柜中查看。':'保存作品后，可在这里继续编辑。'}</p>`}
       </section></div>`);
   }
-  function shelfView(){const rows=entries();frame(`<div class="xp-toolbar"><label class="xp-file-button">导入图纸 / 色卡<input data-import type="file" accept=".json,.svg,.png,.jpg,.jpeg,.webp"></label><button data-action="backup">导出全部备份</button><span data-usage></span></div><p class="xp-note">缓存保存在当前浏览器。清理浏览器数据会移除缓存，重要作品请导出备份。支持剪贴原稿 .weave.json、分层裙图纸、串珠图纸、SVG / 图片及 Irisloom 条带 JSON。</p><div class="xp-shelf-grid">${rows.length?rows.map(r=>`<article class="xp-saved">${editable(r)?`<button type="button" class="xp-thumb-open" data-open="${escape(r.id)}" aria-label="打开" title="打开${escape(r.name)}">${thumbnail(r)}</button>`:thumbnail(r)}<h2>${escape(r.name)}</h2><p>${r.kind==='palette'?(r.payload?.schema==='ww-color-set'?'配色卡':'条带纹样'):'图纸'} · ${new Date(r.updatedAt).toLocaleDateString('zh-CN')}</p><div>${r.payload?.schema==='ww-color-set' && r.payload.colors?.length<=64?`<button data-stripes-from="${escape(r.id)}">新建等宽条带纹样</button>`:''}<button data-export="${escape(r.id)}">导出</button><button data-delete="${escape(r.id)}">移除</button></div></article>`).join(''):'<p class="xp-empty">尚未保存图纸或色卡。</p>'}</div>`);try{const u=shelf.usage();root.querySelector('[data-usage]').textContent=`${u.count} / 40 份 · ${(u.bytes/1048576).toFixed(2)} / 4 MiB`;}catch(e){notice(e.message,true);}}
+  function shelfView(){const rows=entries();frame(`<div class="xp-toolbar"><label class="xp-file-button">导入图纸 / 色卡<input data-import type="file" accept=".json,.svg,.png,.jpg,.jpeg,.webp"></label><button data-action="backup">导出全部备份</button><span data-usage></span></div><p class="xp-note">缓存保存在当前浏览器。清理浏览器数据会移除缓存，重要作品请导出备份。支持剪贴原稿 .weave.json、分层裙图纸、串珠图纸、SVG / 图片及 Irisloom 条带 JSON。</p><div class="xp-shelf-grid">${rows.length?rows.map(r=>`<article class="xp-saved">${editable(r)?`<button type="button" class="xp-thumb-open" data-open="${escape(r.id)}" aria-label="打开" title="打开${escape(r.name)}">${thumbnail(r)}</button>`:thumbnail(r)}<h2>${escape(r.name)}</h2><p>${r.kind==='palette'?(r.payload?.schema==='ww-color-set'?'配色卡':'条带纹样'):r.payload?.schema==='ww-wiki-image'?'参考图':'图纸'} · ${new Date(r.updatedAt).toLocaleDateString('zh-CN')}</p><div>${r.payload?.schema==='ww-color-set' && r.payload.colors?.length<=64?`<button data-stripes-from="${escape(r.id)}">新建等宽条带纹样</button>`:''}<button data-export="${escape(r.id)}">导出</button><button data-delete="${escape(r.id)}">移除</button></div></article>`).join(''):'<p class="xp-empty">尚未保存图纸或色卡。</p>'}</div>`);try{const u=shelf.usage();root.querySelector('[data-usage]').textContent=`${u.count} / 40 份 · ${(u.bytes/1048576).toFixed(2)} / 4 MiB`;}catch(e){notice(e.message,true);}}
   function cut(){const url='/experience/papercut/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):'');frame(`<iframe class="xp-cut-frame" src="${escape(url)}" title="剪贴编辑器" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"></iframe>`);}
   function paletteOptions(key,index){
     const palettes=entries().filter(row=>row.kind==='palette' && row.payload?.schema!=='ww-color-set');
@@ -149,19 +149,21 @@ export function mountExperience(root,{app='home',drawing=null,sourceImage=null,s
       button.setAttribute('aria-pressed',String(button.dataset.viewMode===viewMode));
       button.disabled=fallback&&button.dataset.viewMode!=='flat';
     }
+    root.querySelector('[data-action=seated]').hidden=viewMode!=='skirt';
     root.querySelector('[data-action=turntable]').hidden=viewMode!=='skirt';
     root.querySelector('[data-action=reset-view]').hidden=fallback;
     preview?.setView(viewMode);
   }
   function skirtView(){
     const currentGeneration=generation;selectedLayer=Math.min(selectedLayer,skirt.layers.length-1);
-    frame(`<div class="xp-studio${toolsOpen?' tools-open':''}"><div class="xp-model" aria-label="分层百褶裙预览"></div><div class="xp-plan-stage" hidden><canvas class="xp-plan" width="1000" height="720" aria-label="百褶裙分层展开图"></canvas><p>配色展开 · 不含褶内布量与缝份</p></div><div class="xp-stage-tools" aria-label="预览控制"><button data-view-mode="skirt" aria-pressed="true">立体</button><button data-view-mode="flat" aria-pressed="false">平面</button><button data-view-mode="fan" aria-pressed="false">扇形</button><span></span><button data-action="turntable" data-3d-control aria-pressed="${turntable}" aria-label="环视" title="环视">${toolIcon('Orbit')}</button><button data-action="reset-view" data-3d-control aria-label="复位" title="复位">${toolIcon('RotateCcw')}</button></div>${skirtDrawer({skirt,name:escape(skirtName),open:toolsOpen,page:drawerPage,selected:selectedLayer,paletteOptions})}</div>`);
+    frame(`<div class="xp-studio${toolsOpen?' tools-open':''}"><div class="xp-model" aria-label="分层百褶裙预览"></div><div class="xp-plan-stage" hidden><canvas class="xp-plan" width="1000" height="720" aria-label="百褶裙分层展开图"></canvas><p>配色展开 · 不含褶内布量与缝份</p></div><div class="xp-stage-tools" aria-label="预览控制"><button data-view-mode="skirt" aria-pressed="true">立体</button><button data-view-mode="flat" aria-pressed="false">平面</button><button data-view-mode="fan" aria-pressed="false">扇形</button><span></span><button data-action="seated" aria-pressed="${seated}">坐姿</button><button data-action="turntable" data-3d-control aria-pressed="${turntable}" aria-label="环视" title="环视">${toolIcon('Orbit')}</button><button data-action="reset-view" data-3d-control aria-label="复位" title="复位">${toolIcon('RotateCcw')}</button></div>${skirtDrawer({skirt,name:escape(skirtName),open:toolsOpen,page:drawerPage,selected:selectedLayer,paletteOptions})}</div>`);
     mountHem();
     syncDrawer();paint();setView(viewMode);
     import('./skirt-preview.js').then(({mountSkirtPreview})=>{
       if(disposed||app!=='skirt'||currentGeneration!==generation)return;
       preview=mountSkirtPreview(root.querySelector('.xp-model'),skirt);
       preview.setTurntable(turntable);
+      preview.setSeated(seated);
       setView(viewMode);
     }).catch(()=>{
       if(disposed||app!=='skirt'||currentGeneration!==generation)return;
@@ -425,6 +427,7 @@ export function mountExperience(root,{app='home',drawing=null,sourceImage=null,s
       const focus=b.hasAttribute('data-add-stripe')?'[data-stripe]:last-of-type [data-stripe-field=color]':'[data-add-stripe]';
       rows.querySelector(focus).focus();paint();
     }
+    if(b.dataset.action==='seated'){seated=!seated;preview?.setSeated(seated);b.setAttribute('aria-pressed',String(seated));}
     if(b.dataset.action==='turntable'){turntable=!turntable;preview?.setTurntable(turntable);b.setAttribute('aria-pressed',String(turntable));}
     if(b.dataset.action==='reset-view')preview?.resetView();
     if(b.dataset.preset){skirt=referenceSkirt(b.dataset.preset);skirtId=null;skirtName='彝族百褶裙 · '+({blue:'黑蓝',plum:'绛紫',green:'青绿'}[b.dataset.preset]);selectedLayer=1;refreshSkirtDrawer();}

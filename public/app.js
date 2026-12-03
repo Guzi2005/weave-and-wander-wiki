@@ -40,33 +40,13 @@ showEntryBanner();
 const staticExport = document.querySelector('meta[name="ww-public"]')?.content === 'true';
 const currentUser = await fetch('/api/auth/session', {cache:'no-store'})
     .then(response => response.json()).then(result => result.user).catch(() => null);
-function showAccountMenu() {
-  const account = document.createElement('details');
+function showAccountLink() {
+  const account = document.createElement('a');
   account.className = 'wiki-account-link';
-  account.setAttribute('aria-label', '用户账户');
-  const corner = document.createElement('summary');
-  corner.setAttribute('aria-label', currentUser ? '我的账户' : '登录或注册');
-  corner.title = currentUser ? '我的账户' : '登录或注册';
-  corner.innerHTML = `<span class="account-reel" aria-hidden="true"><span class="account-track"><span>${lineIcon('needle')}</span><span>${currentUser ? '我' : '登录'}</span></span></span>`;
-  const links = document.createElement('nav');
-  links.setAttribute('aria-label', '账户操作');
-  account.append(corner, links);
-  account.addEventListener('keydown', event => {
-    if (event.key === 'Escape') { account.open = false; corner.focus(); }
-  });
-  document.addEventListener('pointerdown', event => {
-    if (account.open && !account.contains(event.target)) account.open = false;
-  });
-  const login = document.createElement('a');
-  login.href = '/account.html';
-  login.textContent = currentUser ? '我的账户' : '登录';
-  links.append(login);
-  if (!currentUser) {
-    const register = document.createElement('a');
-    register.href = '/account.html#register';
-    register.textContent = '注册';
-    links.append(register);
-  }
+  account.href = '/account.html';
+  account.title = currentUser ? '个人主页' : '登录';
+  account.setAttribute('aria-label',account.title);
+  account.innerHTML = `<span class="account-reel" aria-hidden="true"><span class="account-track"><span>${lineIcon('needle')}</span><span>${currentUser ? '我' : '登录'}</span></span></span>`;
   const header = document.querySelector('.site-header');
   header.append(account);
   const brand = header.querySelector('.brand');
@@ -81,9 +61,13 @@ function showAccountMenu() {
   for (const element of [brand, header]) cornerSize.observe(element, {box:'border-box'});
   portrait.addEventListener('change', sizeAccountCorner);
 }
-showAccountMenu();
+showAccountLink();
 const PUBLIC_SITE = staticExport || currentUser?.role !== 'admin';
 if (PUBLIC_SITE) document.documentElement.classList.add('public-site');
+if(currentUser?.role==='admin'){
+  const {mountAiReviews}=await import('./library/ai-reviews.js');
+  mountAiReviews(view);
+}
 const projectLibrary=createProjectLibrary(view,{readOnly:PUBLIC_SITE});
 mountPageHistory(view);
 let activeViewer = null;
@@ -1117,6 +1101,17 @@ async function route() {
       projectLibrary.leave();setNavCurrent('research');document.title='404 · W&W Wiki';
       view.replaceChildren(el('h1',{text:'404 · 页面未找到'}),el('a',{href:'#/research/books',text:'前往图书画册'}));return;
     }
+    if(pathPart==='/admin/reviews'){
+      document.title='待验收 · W&W Wiki';
+      if(currentUser?.role!=='admin'){
+        view.replaceChildren(el('h1',{class:'page-title',text:'待验收'}),el('p',{text:'请使用管理员账户登录。'}),el('a',{href:'/account.html',text:'前往账户页'}));
+        return;
+      }
+      const {renderPendingReviews}=await import('./library/review-queue.js');
+      const page=await renderPendingReviews(projectLibrary.bookReviewEntries());
+      if(!isStale(token))view.replaceChildren(page);
+      return;
+    }
     if(libraryPath){await projectLibrary.render(hash);return;}
     if (pathPart === '/' || pathPart === '') {
       renderHome({view,el,setNavCurrent});
@@ -1186,6 +1181,17 @@ async function route() {
   routeSpinner.hidden=true;
   view.inert=false;
   view.removeAttribute('aria-busy');
+  if(currentUser?.role==='admin' && pathPart.startsWith('/asset/') && params.has('review')){
+    const section=[...view.querySelectorAll('[data-ai-section]')].find(node=>node.dataset.aiSection===params.get('review'));
+    if(section){
+      if(section.matches('details'))section.open=true;
+      section.tabIndex=-1;
+      section.focus({preventScroll:true});
+      section.scrollIntoView({block:'start'});
+      const back=el('a',{href:'#/admin/reviews',class:'review-return',text:'返回待验收'});
+      section.after(back);
+    }
+  }
   if(pendingNav)setNavCurrent(pendingNav);
   window.dispatchEvent(new Event('wiki-route-ready'));
 }

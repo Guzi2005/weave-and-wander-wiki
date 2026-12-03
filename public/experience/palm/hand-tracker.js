@@ -1,30 +1,36 @@
 import {createDetectorFrame} from './exposure.js';
-import {palmPose,selectPalm} from './tracking.js';
+import {palmPose,selectPalm,screenPoint} from './tracking.js';
+import {heartAnchor} from './anchors.js';
 
 const full={x:0,y:0,span:1};
 const tiles=[0,.36].flatMap(y=>[0,.36].map(x=>({x,y,span:.64})));
 const original={region:full,enhance:false};
 const recovery=[{region:full,enhance:true}, ...[false,true].flatMap(enhance=>tiles.map(region=>({region,enhance})))];
 
-export function createHandTracker(detector,video,track,mirror) {
+export function createHandTracker(detector,video,track,mirror,getRecoveryDetector) {
   const prepare=createDetectorFrame();
   let preferred=original, retry=0, lastRetry=-Infinity, lastFull=-Infinity;
   let clippedMisses=0, adjustedExposure=false;
 
-  function sample(method,width,height,previous) {
+  function sample(method,width,height,previous,now) {
     const {region,enhance}=method;
     let input=video, clipped=0;
+    let result;
     if (method!==original) {
+      const recoveryDetector=getRecoveryDetector();
+      if (!recoveryDetector) return {pose:null,seen:false,clipped:0};
       const frame=prepare(video,region,enhance);
       input=frame.canvas; clipped=frame.clipped;
-    }
-    const result=detector.detect(input);
-    const poses=result.landmarks.map((points,i)=>{
+      result=recoveryDetector.detect(input);
+    } else result=detector.detectForVideo(input,now);
+    const hands=result.landmarks.map((points,i)=>{
       const uv=region===full?points:points.map(p=>({x:region.x+p.x*region.span,y:region.y+p.y*region.span}));
-      return palmPose(uv,result.worldLandmarks[i],result.handedness[i]?.[0],
-        video.videoWidth,video.videoHeight,width,height,mirror);
+      const world=result.worldLandmarks[i];
+      const palm=palmPose(uv,world,result.handedness[i]?.[0],video.videoWidth,video.videoHeight,width,height,mirror);
+      if (!palm) return null;
+      return {palm,world,screen:uv.map(p=>screenPoint(p,video.videoWidth,video.videoHeight,width,height,mirror))};
     }).filter(Boolean);
-    return {pose:selectPalm(poses,previous),seen:result.landmarks.length>0,clipped};
+    return {pose:heartAnchor(hands,previous,mirror)??selectPalm(hands.map(h=>h.palm),previous),seen:result.landmarks.length>0,clipped};
   }
 
   function reduceExposure() {
@@ -45,17 +51,17 @@ export function createHandTracker(detector,video,track,mirror) {
     // across crop boundaries can return to full-frame tracking in one frame.
     const primary=preferred!==original && now-lastFull>700 ? original : preferred;
     if (primary===original) lastFull=now;
-    const first=sample(primary,width,height,previous);
+    const first=sample(primary,width,height,previous,now);
     if (first.pose) { clippedMisses=0; preferred=primary; return first; }
     if (primary!==preferred && !first.seen) {
-      const held=sample(preferred,width,height,previous);
+      const held=sample(preferred,width,height,previous,now);
       if (held.pose) return held;
     }
     preferred=original;
     if (first.seen || now-lastRetry<95) return first;
     lastRetry=now;
     const method=recovery[retry++ % recovery.length];
-    const second=sample(method,width,height,previous);
+    const second=sample(method,width,height,previous,now);
     if (second.pose) {
       preferred=method;
       clippedMisses=0;

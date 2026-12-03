@@ -160,23 +160,19 @@
 
 /* The reader menu folds out from the page corner. */
 .site-header:has(.wiki-account-link) .header-row {box-sizing:border-box;padding-right:max(var(--account-corner-size,4rem),var(--wrap-gutter))}
-.site-header .wiki-account-link {position:absolute;z-index:3;top:calc(-1 * var(--account-border-top,0px));right:0;color:var(--ink);pointer-events:none}
-.wiki-account-link summary {
-  display:block;position:relative;width:var(--account-corner-size,4rem);aspect-ratio:1;cursor:pointer;pointer-events:auto;
-  list-style:none;background:var(--rust);color:white;clip-path:polygon(0 0,100% 0,100% 100%);
+.site-header .wiki-account-link {
+  position:absolute;z-index:3;top:calc(-1 * var(--account-border-top,0px));right:0;
+  display:block;width:var(--account-corner-size,4rem);aspect-ratio:1;
+  background:var(--rust);color:white;clip-path:polygon(0 0,100% 0,100% 100%);
 }
-.wiki-account-link summary::-webkit-details-marker {display:none}
 .account-reel {position:absolute;top:.3rem;right:.25rem;width:1.8rem;height:1.5rem;overflow:hidden}
 .account-track {display:block;font:600 .78rem/1 var(--sans)}
 .account-track>span {height:1.5rem;display:grid;place-items:center}
 .account-track .ui-line-icon {width:1.45rem;height:1.45rem;color:inherit}
-.wiki-account-link[open] .account-track,.wiki-account-link summary:focus-visible .account-track {transform:translateY(-50%)}
-@media (hover:hover){.wiki-account-link summary:hover .account-track {transform:translateY(-50%)}}
+.wiki-account-link:focus-visible .account-track {transform:translateY(-50%)}
+@media (hover:hover){.wiki-account-link:hover .account-track {transform:translateY(-50%)}}
 @media (prefers-reduced-motion:no-preference){.account-track {transition:transform .22s ease-out}}
-.wiki-account-link summary:focus-visible .account-reel {outline:2px solid currentColor}
-.wiki-account-link nav {pointer-events:auto;position:absolute;right:.4rem;top:100%;min-width:6rem;background:var(--paper);border:1px solid var(--line-dark)}
-.wiki-account-link nav a {display:grid;place-items:center;min-height:44px;color:inherit;text-decoration:none;font-family:var(--serif)}
-.wiki-account-link nav a:is(:hover,:focus-visible) {background:var(--paper-deep);text-decoration:underline}
+.wiki-account-link:focus-visible .account-reel {outline:2px solid currentColor}
 @media(max-width:900px),(orientation:portrait){
   .site-header:has(.wiki-account-link) .header-row {display:grid;grid-template-columns:minmax(0,1fr)}
   .site-header:has(.wiki-account-link) .site-nav {grid-row:2;width:100%}

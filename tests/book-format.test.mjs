@@ -38,11 +38,11 @@ test('tagged book details render cover, contents, catalog fields, and introducti
   const preview=createAssetPreview({...fixture,records:[...fixture.records,record]});
   const html=preview.render('asset:'+record.id);
   const cover=html.indexOf('ap-detail-media');
-  const contents=html.indexOf('<h2>目录</h2>');
+  const contents=html.indexOf('<summary>目录</summary>');
   const catalog=html.indexOf('<dl class="ich-facts">');
   assert.doesNotMatch(html,/<h2>著录项<\/h2>/);
   const introduction=html.indexOf('<h2>内容简介</h2>');
-  assert.ok(cover>=0&&contents>cover&&catalog>contents&&introduction>catalog);
+  assert.ok(cover>=0&&catalog>cover&&contents>catalog&&introduction>contents);
   assert.match(html,/第一章 起源/);
   assert.match(html,/ISBN/);
   assert.match(html,/某作者/);
@@ -62,4 +62,16 @@ test('source books own their plates and text-only plates retain the citation and
   assert.match(detail,/<a href="#\/ethnic\/test">测试地区<\/a>/);
   assert.match(detail,/来源图说/);
   assert.doesNotMatch(detail,/data-expand-media/);
+});
+
+test('旧书号和现书号指向同一待验收目录，清理的简介不会被旧备注补回',()=>{
+  const record={id:'WW-BIB-ZOT-9Z86FQAV',title:'世界民族服饰图典：欧洲卷',_bookFormatIds:['book-format-illustrated'],notes:'简介：图版呈现欧洲民族服饰。',media:[]};
+  const preview=createAssetPreview({...fixture,records:[record]});
+  const html=preview.render('asset:WW-BIB-9Z86FQAV');
+  assert.equal(html,preview.render('asset:'+record.id));
+  assert.match(html,/data-ai-section="WW-BIB-9Z86FQAV:contents"/);
+  assert.match(html,/<h2>序言摘录<\/h2>/);
+  assert.doesNotMatch(html,/<h2>内容简介<\/h2>|PDF 第 \d+ 页/);
+  record.notes='简介：管理员后来录入的简介。';
+  assert.match(preview.render('asset:'+record.id),/管理员后来录入的简介/);
 });
