@@ -1,0 +1,10 @@
+@import url('./contents-scans.css');
+
+.ap-book-contents .ap-toc-list > li { display:block; padding:0; }
+.ap-book-contents .ap-toc-list .ap-toc-list { padding-inline-start:1.25em; margin:0; }
+.ap-toc-line { display:flex; align-items:baseline; gap:.45em; padding-block:.18em; }
+.ap-toc-line > :first-child { min-width:0; overflow-wrap:anywhere; }
+.ap-pagination { margin-top:.8rem; color:var(--ink-soft); font-size:.8rem; }
+.ap-pagination summary { cursor:pointer; }
+.ap-pagination p { margin:.3em 0; }
+.ap-pagination ul { margin:.2em 0; padding:0; }

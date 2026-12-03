@@ -1,3 +1,5 @@
+import {contentsList,paginationDetails} from './book-contents.js';
+import {contentsScansHTML,mountContentsScans} from './contents-scans.js';
 import {recipeGallery,modelGallery,mountRecipeGallery,recipePalette} from './recipe-gallery.js';
 import {enableWheelPan} from './wheel-pan.js';
 import {umbrellaControls,mountUmbrellaControls} from './umbrella-controls.js';
@@ -7,7 +9,7 @@ import {mountHatProfile} from './hat-profile-editor.js';
 import {beretDefaults,beretControls,buildBeret,replaceBeret,beretGLB,hatPresets,doctoratePreset,updateHatPhysics} from './beret-model.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {scanButton,openScans} from './book-scans.js';
-import {formatBookPages,parseContentsLine} from './book-pagination.js';
+import {formatBookPages} from './book-pagination.js';
 import lhasaRecipe from '../assets/models/lhasa-recipe.json' with {type:'json'};
 import {createLhasaItems,lhasaDetails} from './lhasa-outfits.js';
 import {downloadIcons,relatedStickers,modelControls} from './asset-detail-ui.js';
@@ -187,15 +189,11 @@ export function createAssetPreview(data){
     const entry=bibliography[item.id];
     const extracts=(entry?.extracts||[]).filter(([label])=>label==='印刷目录识读');
     const scans=entry?.contentsImages||[];
-    const original=scans.length?`<details><summary>原书目录页</summary>${scans.map(({page,image})=>`<figure><a href="${escape(image)}" target="_blank" rel="noopener"><img class="ap-contents-scan" src="${escape(image)}" alt="目录 · PDF 第 ${page} 页" loading="lazy"></a><figcaption>PDF 第 ${page} 页</figcaption></figure>`).join('')}</details>`:'';
+    const original=contentsScansHTML(scans);
     const printed=scans.length?'':extracts.map(([,page,text])=>`<details><summary>目录识读 · ${escape(page)}</summary><p style="white-space:pre-line">${escape(text)}</p></details>`).join('');
-    const directory=entry?.toc?.length?`<details open><summary>${escape(entry.tocSource)}</summary><ol>${entry.toc.map(row=>`<li><span>${escape(row.title)}</span><small>${escape(row.locator)}</small></li>`).join('')}</ol></details>`:'';
     const lines=Array.isArray(item.record.contents)?item.record.contents:String(item.record.notes||'').split(/\r?\n/u).map(line=>/^目录：/u.test(line)?line.slice(3).trim():null).filter(Boolean);
-    return `<section class="ap-detail-section ap-book-contents"><h2>目录</h2>${directory}${original}${printed}${!directory&&lines.length?`<ol>${lines.map(line=>{
-      const {title,pages} = parseContentsLine(line);
-      const folio = pages ? `<span class="ap-contents-leader" aria-hidden="true"></span><span class="ap-folio">${escape(formatBookPages(pages))}</span>` : '';
-      return `<li><span>${escape(title)}</span>${folio}</li>`;
-    }).join('')}</ol>`:directory||original||printed?'':'<p>目录待补录</p>'}</section>`;
+    const directory=contentsList(entry?.toc?.length?entry.toc:lines,entry?.pagination?.segments);
+    return `<section class="ap-detail-section ap-book-contents"><h2>目录</h2>${original}${directory}${printed}${paginationDetails(entry)}${directory||original||printed?'':'<p>目录待补录</p>'}</section>`;
   }
   function bookIntroduction(item){
     if(!isBook(item.record))return '';
@@ -410,6 +408,7 @@ export function createAssetPreview(data){
     }
     if(!current)return;
     events=new AbortController();
+    if(current.kind==='books')mountContentsScans(root,events.signal);
     if(current?.entry?.id==='shell-band'){mountShellBand(root,events.signal);return;}
     if(current?.families||current?.children)return;
     if(current?.variants){mountBraid(root,current.variants,events.signal);return;}
