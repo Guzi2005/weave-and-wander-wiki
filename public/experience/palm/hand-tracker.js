@@ -1,5 +1,6 @@
 import {createDetectorFrame} from './exposure.js';
-import {palmPose,selectPalm} from './tracking.js';
+import {palmPose,selectPalm,screenPoint} from './tracking.js';
+import {heartAnchor} from './anchors.js';
 
 const full={x:0,y:0,span:1};
 const tiles=[0,.36].flatMap(y=>[0,.36].map(x=>({x,y,span:.64})));
@@ -19,12 +20,14 @@ export function createHandTracker(detector,video,track,mirror) {
       input=frame.canvas; clipped=frame.clipped;
     }
     const result=detector.detect(input);
-    const poses=result.landmarks.map((points,i)=>{
+    const hands=result.landmarks.map((points,i)=>{
       const uv=region===full?points:points.map(p=>({x:region.x+p.x*region.span,y:region.y+p.y*region.span}));
-      return palmPose(uv,result.worldLandmarks[i],result.handedness[i]?.[0],
-        video.videoWidth,video.videoHeight,width,height,mirror);
+      const world=result.worldLandmarks[i];
+      const palm=palmPose(uv,world,result.handedness[i]?.[0],video.videoWidth,video.videoHeight,width,height,mirror);
+      if (!palm) return null;
+      return {palm,world,screen:uv.map(p=>screenPoint(p,video.videoWidth,video.videoHeight,width,height,mirror))};
     }).filter(Boolean);
-    return {pose:selectPalm(poses,previous),seen:result.landmarks.length>0,clipped};
+    return {pose:heartAnchor(hands,previous)??selectPalm(hands.map(h=>h.palm),previous),seen:result.landmarks.length>0,clipped};
   }
 
   function reduceExposure() {

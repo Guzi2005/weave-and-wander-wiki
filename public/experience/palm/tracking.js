@@ -2,9 +2,26 @@
 export const CAN_DIAMETER_M = .066;
 const palmIndices = [0,5,9,13,17];
 const finite = (point,axes) => axes.every(axis => Number.isFinite(point?.[axis]));
+const up = {x:0,y:1,z:0};
+
+export function screenPoint(p,videoWidth,videoHeight,width,height,mirror) {
+  const scale=Math.max(width/videoWidth,height/videoHeight);
+  const w=videoWidth*scale, h=videoHeight*scale;
+  return {x:(width-w)/2+(mirror?1-p.x:p.x)*w, y:(height-h)/2+p.y*h};
+}
+
+function uprightNormal(x,y,z) {
+  // A plane has two equivalent normals. Choose the upward one. Near a
+  // vertical palm, ease towards upright so tiny sign changes cannot flip it.
+  const horizontal=Math.hypot(x,z);
+  if (horizontal<1e-6) return up;
+  const tilt=Math.min(Math.PI/6,Math.atan2(horizontal,Math.abs(y))) * Math.min(1,Math.abs(y)/.18);
+  const scale=Math.sign(y)*Math.sin(tilt)/horizontal;
+  return {x:x*scale,y:Math.cos(tilt),z:z*scale};
+}
 
 export function palmPose(uv, world, hand, videoWidth, videoHeight, width, height, mirror) {
-  if (!['Left','Right'].includes(hand?.categoryName) || !(hand.score >= .54) ||
+  if (!['Left','Right'].includes(hand?.categoryName) ||
       ![videoWidth,videoHeight,width,height].every(n => n > 0) ||
       palmIndices.some(i => !finite(uv?.[i],['x','y']) || !finite(world?.[i],['x','y','z']))) return null;
   const scale = Math.max(width/videoWidth,height/videoHeight);
@@ -26,9 +43,7 @@ export function palmPose(uv, world, hand, videoWidth, videoHeight, width, height
   if (length < .00015) return null;
   const side = (hand.categoryName === 'Right' ? 1 : -1)/length;
   // Model coordinates: +y down, +z away. Renderer: +y up, +z toward viewer.
-  const normal = {x:nx*side*(mirror?-1:1), y:-ny*side, z:-nz*side};
-  // A profile has a near-zero view component. Reject only a clear back view.
-  if (normal.z < -.30) return null;
+  const normal = uprightNormal(nx*side*(mirror?-1:1),-ny*side,-nz*side);
 
   // Fit pixels per metre from the visible projections of all palm baselines.
   // In profile the palm width foreshortens, while other baselines still
@@ -48,25 +63,25 @@ export function palmPose(uv, world, hand, videoWidth, videoHeight, width, height
   const x=(width-w)/2 + (mirror ? 1-center('x') : center('x'))*w;
   const y=(height-h)/2 + center('y')*h;
   if (x<0 || x>width || y<0 || y>height || diameter<3) return null;
-  return {x,y,diameter,normal,hand:hand.categoryName};
+  return {kind:'palm',x,y,diameter,normal,hand:hand.categoryName};
 }
 
 export function selectPalm(candidates, previous) {
   if (!candidates.length) return null;
-  if (previous) {
-    const same=candidates.filter(p=>p.hand===previous.hand);
-    if (same.length) return same.reduce((a,b)=>
-      Math.hypot(a.x-previous.x,a.y-previous.y)<Math.hypot(b.x-previous.x,b.y-previous.y)?a:b);
+  if (previous && previous.kind!=='shoulder') {
+    const cost=p=>Math.hypot(p.x-previous.x,p.y-previous.y) + (p.hand===previous.hand?0:previous.diameter*.35);
+    return candidates.reduce((a,b)=>cost(a)<=cost(b)?a:b);
   }
   return candidates.reduce((a,b)=>a.diameter>=b.diameter?a:b);
 }
 
 export function smoothPose(previous, next, elapsed) {
-  if (!previous || !next || previous.hand!==next.hand || elapsed>250) return next;
-  const amount = 1-Math.exp(-elapsed/55);
+  if (!previous || !next) return next;
+  const amount = 1-Math.exp(-Math.min(elapsed,120)/95);
   const blend = (a,b) => a+(b-a)*amount;
   const {normal:a}=previous, {normal:b}=next;
-  const nx=blend(a.x,b.x), ny=blend(a.y,b.y), nz=blend(a.z,b.z);
+  const tiltAmount=1-Math.exp(-Math.min(elapsed,120)/200);
+  const nx=a.x+(b.x-a.x)*tiltAmount, ny=a.y+(b.y-a.y)*tiltAmount, nz=a.z+(b.z-a.z)*tiltAmount;
   const length=Math.hypot(nx,ny,nz);
   return {...next,x:blend(previous.x,next.x),y:blend(previous.y,next.y),
     diameter:blend(previous.diameter,next.diameter),

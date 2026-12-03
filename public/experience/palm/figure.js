@@ -50,26 +50,9 @@ export function createFigureView(canvas) {
   scene.add(light);
   let generation = 0, model = null, width = 0, height = 0, footprint = 1;
 
-  async function load(file) {
+  async function load() {
     const ticket = ++generation;
-    const manager = new THREE.LoadingManager();
-    // A local character must carry its textures and buffers inside the GLB.
-    manager.setURLModifier(url => {
-      if (/^(data:|blob:)/.test(url)) return url;
-      throw new Error('角色引用了外部文件，请导出包含贴图的 GLB。');
-    });
-    let bytes;
-    if (file) {
-      if (file.size > 64 * 1024 * 1024) throw new Error('请选择小于 64 MiB 的 GLB。');
-      bytes = await file.arrayBuffer();
-    } else {
-      const response = await fetch(defaultModel);
-      if (!response.ok) throw new Error('示例角色载入失败。');
-      bytes = await response.arrayBuffer();
-    }
-    if (bytes.byteLength < 20 || new DataView(bytes).getUint32(0, true) !== 0x46546c67)
-      throw new Error('请选择二进制 glTF 角色文件（.glb）。');
-    const {scene: next} = await new GLTFLoader(manager).parseAsync(bytes, '');
+    const {scene: next} = await new GLTFLoader().loadAsync(defaultModel);
     if (ticket !== generation) { release(next); return false; }
     const box = new THREE.Box3().setFromObject(next, true);
     const size = box.getSize(new THREE.Vector3());
@@ -98,7 +81,8 @@ export function createFigureView(canvas) {
     }
     if (!pose || !model) { renderer.clear(); return; }
     const {x,y} = pose;
-    const size = pose.diameter !== undefined ? pose.diameter/footprint : Math.min(h*.59, w*.75/footprint);
+    let size = pose.diameter !== undefined ? pose.diameter/footprint : Math.min(h*.59, w*.75/footprint);
+    if (pose.kind==='heart' || pose.kind==='shoulder') size=Math.min(size,Math.max(1,y*.92));
     camera.left = -x / size;
     camera.right = (w - x) / size;
     camera.top = y / size;
