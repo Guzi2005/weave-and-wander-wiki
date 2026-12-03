@@ -12,7 +12,8 @@ import {additionalNames,languageText,namedTitle,nameLines,readNameLines,referenc
 test('按著录语言显示本名、英语及英美异名，保留用户原有的标题',()=>{
   const names=[{lang:'lt',text:'vyžos'},{lang:'en',text:'bast shoes'}];
   assert.equal(namedTitle('树皮编鞋（vyžos）',names),'树皮编鞋');
-  assert.match(additionalNames('树皮编鞋（vyžos）',names),/🇬🇧.*lang="en">bast shoes/);
+  assert.match(additionalNames('树皮编鞋（vyžos）',names),/lang="en">bast shoes/);
+  assert.doesNotMatch(additionalNames('树皮编鞋（vyžos）',names),/🇬🇧/);
   assert.match(additionalNames('树皮编鞋（vyžos）',names),/🇱🇹.*lang="lt">vyžos/);
   assert.equal(namedTitle('关于 vyžos 的笔记（修订本）',names),'关于 vyžos 的笔记（修订本）');
   assert.equal(languageText('<编目>',undefined),'&lt;编目&gt;');
@@ -21,6 +22,13 @@ test('按著录语言显示本名、英语及英美异名，保留用户原有�
   const trousers=db.records.find(record=>record.id==='WW-4DC-LT-TROUSERS');
   assert.match(additionalNames(trousers.title,trousers.names),/🇬🇧.*trousers.*🇺🇸.*pants/);
   assert.match(trousers.citations[0].passage,/pants/);
+  for(const lang of ['en','en-GB','en-US','en-CA']){
+    assert.equal(languageText('Sample',lang),`<span lang="${lang}">Sample</span>`);
+    assert.doesNotMatch(webReference({title:'Sample',section:'Introduction',language:lang}),/entry-language-flag/);
+  }
+  assert.match(namedTitle('trousers',trousers.names),/🇬🇧/);
+  assert.match(additionalNames('trousers',trousers.names),/🇺🇸/);
+  assert.doesNotMatch(additionalNames('含 trousers 的标题',trousers.names),/🇬🇧|🇺🇸/);
 });
 
 test('来源著录保留规范地址，链接到页面段落或图注，已有锚点可作为后备',()=>{

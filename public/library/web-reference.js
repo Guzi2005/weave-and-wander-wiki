@@ -2,11 +2,11 @@ import {externalLinkMark} from './external-link.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const languages = {
-  en:['🇬🇧','英语'], 'en-GB':['🇬🇧','英国英语'], 'en-US':['🇺🇸','美国英语'],
   lt:['🇱🇹','立陶宛语'], de:['🇩🇪','德语'], bg:['🇧🇬','保加利亚语'],
   el:['🇬🇷','希腊语'], pt:['🇵🇹','葡萄牙语'], 'pt-BR':['🇧🇷','巴西葡萄牙语'],
   fr:['🇫🇷','法语'], ru:['🇷🇺','俄语'], uk:['🇺🇦','乌克兰语'], ja:['🇯🇵','日语']
 };
+const englishVariants={'en-gb':['🇬🇧','英国英语'],'en-us':['🇺🇸','美国英语']};
 
 export const nameFieldLabel='多语种名称（每行填写语种代码 | 名称）';
 export const nameFieldExample='lt | vyžos\nen | bast shoes';
@@ -23,9 +23,9 @@ export function readNameLines(value) {
   });
 }
 
-export function languageText(text,lang) {
+export function languageText(text,lang,pairedEnglish=false) {
   if(!lang)return esc(text);
-  const info=languages[lang]||languages[lang.split('-')[0]];
+  const info=languages[lang]||languages[lang.split('-')[0]]||(pairedEnglish && englishVariants[lang.toLowerCase()]);
   const flag=info?`<span class="entry-language-flag" role="img" aria-label="${info[1]}" title="${info[1]}">${info[0]}</span> `:'';
   return flag+`<span lang="${esc(lang)}">${esc(text)}</span>`;
 }
@@ -38,18 +38,24 @@ function displayTitle(title,names) {
   return parts.every(part=>names.some(name=>name.text===part))?suffix[1].trimEnd():title;
 }
 
-export function namedTitle(title,names=[]) {
+function visibleNames(title,names) {
   const terms=validNames(names);
   const heading=displayTitle(title,terms);
   const original=terms.find(name=>name.text===heading);
-  return original?languageText(heading,original.lang):esc(heading);
+  const rows=terms.filter(name=>!heading.includes(name.text));
+  const langs=new Set(rows.map(name=>name.lang.toLowerCase()));
+  if(original)langs.add(original.lang.toLowerCase());
+  return {heading,original,rows,pairedEnglish:langs.has('en-gb') && langs.has('en-us')};
+}
+
+export function namedTitle(title,names=[]) {
+  const {heading,original,pairedEnglish}=visibleNames(title,names);
+  return original?languageText(heading,original.lang,pairedEnglish):esc(heading);
 }
 
 export function additionalNames(title,names=[]) {
-  const terms=validNames(names);
-  const heading=displayTitle(title,terms);
-  const rows=terms.filter(name=>!heading.includes(name.text));
-  return rows.length?`<p class="entry-other-names">${rows.map(name=>`<span class="entry-name">${languageText(name.text,name.lang)}</span>`).join('')}</p>`:'';
+  const {rows,pairedEnglish}=visibleNames(title,names);
+  return rows.length?`<p class="entry-other-names">${rows.map(name=>`<span class="entry-name">${languageText(name.text,name.lang,pairedEnglish)}</span>`).join('')}</p>`:'';
 }
 
 export function referenceUrl(source) {
