@@ -159,13 +159,13 @@
 #view .research-page:has(>.rm-history-row) {margin-block-start:.65rem}
 
 /* The reader menu folds out from the page corner. */
-.site-header:has(.wiki-account-link) .header-row {box-sizing:border-box;padding-left:max(var(--account-corner-size,4rem),var(--wrap-gutter))}
+.site-header:has(.wiki-account-link) .header-row {box-sizing:border-box;padding-right:max(var(--account-corner-size,4rem),var(--wrap-gutter))}
 .site-header .wiki-account-link {
-  position:absolute;z-index:3;top:calc(-1 * var(--account-border-top,0px));left:0;
+  position:absolute;z-index:3;top:calc(-1 * var(--account-border-top,0px));right:0;
   display:block;width:var(--account-corner-size,4rem);aspect-ratio:1;
-  background:var(--rust);color:white;clip-path:polygon(0 0,100% 0,0 100%);
+  background:var(--rust);color:white;clip-path:polygon(0 0,100% 0,100% 100%);
 }
-.account-reel {position:absolute;top:.3rem;left:.25rem;width:1.8rem;height:1.5rem;overflow:hidden}
+.account-reel {position:absolute;top:.3rem;right:.25rem;width:1.8rem;height:1.5rem;overflow:hidden}
 .account-track {display:block;font:600 .78rem/1 var(--sans)}
 .account-track>span {height:1.5rem;display:grid;place-items:center}
 .account-track .ui-line-icon {width:1.45rem;height:1.45rem;color:inherit}
