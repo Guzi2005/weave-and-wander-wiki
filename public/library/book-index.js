@@ -1,3 +1,5 @@
+import bibliography from './research/book-bibliography.json' with {type:'json'};
+import {canonicalBookId} from './book-identifiers.js';
 import {bookSubjects} from './book-subjects.js';
 export function mountBookIndex(page, books) {
   const drawer = document.createElement('details');
@@ -5,7 +7,7 @@ export function mountBookIndex(page, books) {
   drawer.innerHTML = `<summary aria-label="书目检索"><span class="book-index-grip" aria-hidden="true"></span></summary>
     <form class="book-index-card" role="search" aria-label="书目检索">
       <header><h2>图书目录卡</h2><output aria-live="polite"></output></header>
-      <label class="wide"><span>题名／著者</span><input type="search" name="term" placeholder="书名、作者或编者"></label>
+      <label class="wide"><span>题名／责任者</span><input type="search" name="term" placeholder="书名、著者、绘者或编者"></label>
       <label class="wide"><span>内容关键词</span><input type="search" name="subject" placeholder="检索题名、简介、目录或民族与族群"></label>
       <label><span>出版社</span><input type="search" name="publisher" placeholder="出版机构名称"></label>
       <label><span>出版年代</span><select name="decade"><option value="">不限年代</option></select></label>
@@ -58,17 +60,21 @@ export function mountBookIndex(page, books) {
     }
     const contents = (book.record.contents || []).map(row => typeof row === 'string' ? row : row.title);
     const year = String(source.year || fields.get('出版年') || '').match(/\d{4}/)?.[0];
+    const entry=bibliography[canonicalBookId(book.id)];
+    const versions=entry?.editions?.map(ed=>({
+      publisher:ed.publisher.toLocaleLowerCase(),isbn:ed.isbn.join(' ').toUpperCase(),decade:ed.year.slice(0,3)+'0'
+    })) || [{
+      publisher:(fields.get('出版社') || '').toLocaleLowerCase(),
+      isbn:(fields.get('ISBN') || '').replace(/[\s-]/g,'').toUpperCase(),decade:year?year.slice(0,3)+'0':''
+    }];
     return {
-      link,
-      text: [book.title, fields.get('副标题'), source.author].filter(Boolean).join(' ').toLocaleLowerCase(),
+      link,versions,
+      text: [book.title, fields.get('副标题'), source.author,...(entry?.contributors||[]).map(c=>c.name),...(entry?.editions||[]).map(ed=>ed.title)].filter(Boolean).join(' ').toLocaleLowerCase(),
       subject: [book.title, fields.get('简介'), fields.get('目录'), ...bookSubjects(book.record).map(s=>s.name), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
-      publisher: (fields.get('出版社') || '').toLocaleLowerCase(),
-      isbn: (fields.get('ISBN') || '').replace(/[\s-]/g, '').toUpperCase(),
-      decade: year ? year.slice(0, 3) + '0' : '',
       readable: Boolean(source.readerPath)
     };
   });
-  const decades = [...new Set(entries.map(entry => entry.decade).filter(Boolean))].sort().reverse();
+  const decades = [...new Set(entries.flatMap(entry => entry.versions.map(v=>v.decade)).filter(Boolean))].sort().reverse();
   for (const value of decades) decade.add(new Option(value + ' 年代', value));
   function filter() {
     const query = term.value.trim().toLocaleLowerCase();
@@ -78,7 +84,7 @@ export function mountBookIndex(page, books) {
     let count = 0;
     for (const entry of entries) {
       const match = entry.text.includes(query) && keywords.every(word => entry.subject.includes(word))
-        && entry.publisher.includes(press) && entry.isbn.includes(number) && (!decade.value || decade.value === entry.decade)
+        && entry.versions.some(v=>v.publisher.includes(press) && v.isbn.includes(number) && (!decade.value || decade.value === v.decade))
         && (!readable.checked || entry.readable);
       entry.link.hidden = !match;
       entry.link.nextElementSibling.hidden = !match;

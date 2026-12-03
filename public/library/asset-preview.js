@@ -149,7 +149,7 @@ export function createAssetPreview(data){
     return correctedCovers.has(name)?[{...cover,path:new URL('./book-covers/'+name,import.meta.url).pathname},...entries.slice(1)]:entries;
   };
   function mediaCaption(item, entry) {
-    if (item.kind === 'books' && entry?.path === media(item)[0]?.path) return '';
+    if (item.kind === 'books' && entry?.path === media(item)[0]?.path) return bibliography[canonicalBookId(item.id)]?.coverNote || '';
     const label = entry?.label?.trim() ?? '';
     const title = item.record?.title || item.title;
     if (label === title || label === `《${title}》封面`) return '';
@@ -184,14 +184,15 @@ export function createAssetPreview(data){
       if(value)rows.push(`<dt>${label}</dt><dd>${escape(value)}</dd>`);
     }
     if(item.record.ethnicities?.length)rows.push('<dt>民族</dt><dd>'+item.record.ethnicities.map(id=>`<a href="#/ethnic/${encodeURIComponent(id)}">${escape(ethnicHeading(id))}</a>`).join('、')+'</dd>');
+    const entry=bibliography[canonicalBookId(item.id)];
+    for(const {role,name} of entry?.contributors||[])rows.push(`<dt>${escape(role)}</dt><dd>${escape(name)}</dd>`);
     const author=item.record.source?.author;
-    if(author)rows.push(`<dt>作者</dt><dd>${escape(author)}</dd>`);
+    if(!entry?.contributors?.length && author)rows.push(`<dt>作者</dt><dd>${escape(author)}</dd>`);
     const region=item.record.source;
     if(region?.branchHref?.startsWith('#/ethnic/') && region.branchLabel)
       rows.push(`<dt>所属支系</dt><dd><a href="${escape(region.branchHref)}">${escape(ethnicHeading(region.branchHref.split('/').pop(),region.branchLabel))}</a></dd>`);
     if(region?.readerPath==='/assets/books/liangshan-yi/book.pdf')
       rows.push(`<dt>全文</dt><dd><a href="${region.readerPath}" target="_blank" rel="noopener">在线阅读原书（PDF）</a></dd>`);
-    const entry=bibliography[canonicalBookId(item.id)];
     const facts=new Map();
     function addFact(label,value){
       if(label==='著录页数')label='页数';
@@ -217,8 +218,13 @@ export function createAssetPreview(data){
     rows.push(`<dt>档案编号</dt><dd>${escape(item.record.id)}</dd>`);
     const evidence=(entry?.imprints||[]).map(({image})=>
       `<details><summary>版权页</summary><a href="${escape(image)}" target="_blank" rel="noopener"><img class="ap-imprint" src="${escape(image)}" alt="版权页" loading="lazy"></a></details>`).join('');
-    if (!rows.length && !notes.length && !evidence) return '';
-    return `<div class="ap-book-catalog"${reviewAttribute(item,entry,'catalog')}>${entry?.aiSections?.includes('catalog')?'<h2>基本信息</h2>':''}${rows.length?`<dl class="ich-facts">${rows.join('')}</dl>`:''}${notes.map(note=>`<p>${escape(note)}</p>`).join('')}${evidence}</div>`;
+    const editions=(entry?.editions||[]).map(ed=>{
+      const scan=ed.scan;
+      const links=scan?.pages.map(page=>`<a href="https://archive.org/details/${encodeURIComponent(scan.item)}/page/n${page.index}/mode/1up" target="_blank" rel="noreferrer" title="扫描叶号 ${page.leaf}">${escape(page.label)}</a>`).join(' · ');
+      return `<section><h4>${escape(ed.year)} 年 · ${escape(ed.statement)}</h4><p><i lang="en">${escape(ed.title)}</i></p><p>${escape(ed.place)} · ${escape(ed.publisher)} · ISBN ${ed.isbn.map(escape).join(' / ')}</p><a href="${escape(ed.source)}" target="_blank" rel="noreferrer">馆藏著录</a>${links?`<p>Internet Archive 原页 · ${links}</p>`:''}</section>`;
+    }).join('');
+    if (!rows.length && !notes.length && !evidence && !editions) return '';
+    return `<div class="ap-book-catalog"${reviewAttribute(item,entry,'catalog')}>${entry?.aiSections?.includes('catalog')?'<h2>基本信息</h2>':''}${rows.length?`<dl class="ich-facts">${rows.join('')}</dl>`:''}${notes.map(note=>`<p>${escape(note)}</p>`).join('')}${evidence}${editions?`<section class="ap-book-editions"><h3>出版版本</h3>${editions}</section>`:  ''}</div>`;
   }
   function reviewAttribute(item,entry,section){
     return entry?.aiSections?.includes(section)?` data-ai-section="${escape(canonicalBookId(item.id))}:${section}"`:'';

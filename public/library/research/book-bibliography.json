@@ -1,4 +1,67 @@
 {
+ "WW-BIB-FCW-1989": {
+  "contributors": [
+   {
+    "role": "著者",
+    "name": "Robert Harrold"
+   },
+   {
+    "role": "绘者",
+    "name": "Phyllida Legg"
+   }
+  ],
+  "coverNote": "站内封面 · 原记录标为 1989 年，版次待核",
+  "editions": [
+   {
+    "year": "1978",
+    "statement": "初版",
+    "title": "Folk Costumes of the World in Colour",
+    "place": "Poole",
+    "publisher": "Blandford Press",
+    "isbn": [
+     "0713708689"
+    ],
+    "source": "https://catalog.freelibrary.org/Record/102178"
+   },
+   {
+    "year": "1999",
+    "statement": "修订增订版",
+    "title": "Folk Costumes of the World",
+    "place": "London",
+    "publisher": "Cassell",
+    "isbn": [
+     "030435029X",
+     "9780304350292"
+    ],
+    "source": "https://catalog.freelibrary.org/Record/809551",
+    "scan": {
+     "item": "folkcostumesofwo00harr",
+     "pages": [
+      {
+       "label": "封面",
+       "leaf": 1,
+       "index": 0
+      },
+      {
+       "label": "扉页",
+       "leaf": 7,
+       "index": 6
+      },
+      {
+       "label": "版权页",
+       "leaf": 8,
+       "index": 7
+      },
+      {
+       "label": "目录",
+       "leaf": 9,
+       "index": 8
+      }
+     ]
+    }
+   }
+  ]
+ },
  "WW-BIB-9Z86FQAV": {
   "facts": [
    [
