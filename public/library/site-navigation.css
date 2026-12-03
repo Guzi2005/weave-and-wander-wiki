@@ -43,7 +43,9 @@
 .site-nav .wiki-nav-list a:last-child{border:0}
 .home-portal{padding:clamp(2rem,5vw,5rem) 0 4rem}
 .home-introduction{display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:2rem;border-bottom:1px solid var(--line-dark);padding-bottom:2rem;margin-bottom:1.8rem}
-.home-introduction .page-title{font:500 clamp(2.4rem,5vw,4.8rem)/1.1 var(--serif);margin:0;color:var(--ink)}
+@font-face{font-family:"Home Typewriter";src:url("./home-typewriter.woff2") format("woff2");font-display:swap}
+.home-introduction .page-title span{display:inline-block}
+.home-introduction .page-title{font:400 clamp(1.8rem,3.6vw,3.3rem)/1.35 "Home Typewriter",monospace;margin:0;color:var(--ink)}
 .home-introduction p{max-width:34em;margin:0;font:1rem/1.9 var(--serif);color:var(--ink-soft)}
 .home-entries{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(.8rem,2vw,2rem)}
 .home-entry{display:block;color:var(--ink);text-decoration:none;border-top:2px solid var(--line-dark);border-bottom:1px solid var(--line);padding:.65rem 0 1rem}

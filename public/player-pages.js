@@ -35,7 +35,7 @@ export async function renderPractice({view,el,api,setNavCurrent,isStale,token}) 
 
 export function renderHome({view,el,setNavCurrent}) {
   setNavCurrent('home');
-  document.title='针脚与远方 · W&W Wiki';
+  document.title='W&W Wiki · 以针线为索引，探索世界';
   const sections=[
     ['guide','游戏指南','从第一次开店开始，熟悉游戏操作与玩法。','/assets/ww-logo.jpg'],
     ['assets','服饰图鉴','循地图查找各地套装，细看部件与穿着方式。','/assets/guide/portal-atlas.webp'],
@@ -49,7 +49,7 @@ export function renderHome({view,el,setNavCurrent}) {
   ]));
   view.replaceChildren(el('section',{class:'home-portal'},[
     el('header',{class:'home-introduction'},[
-      el('h1',{class:'page-title',text:'针脚与远方'}),
+      el('h1',{class:'page-title'},[el('span',{text:'以针线为索引，'}),el('span',{text:'探索世界'})]),
       el('p',{text:'这里是《针脚与远方》的服饰研究档案。从游戏中的一套衣装，可以追溯它的地域、工艺与文献出处，也可以在工坊里亲手试做。'})
     ]),
     el('nav',{class:'home-entries','aria-label':'栏目入口'},entries)

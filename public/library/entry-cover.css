@@ -6,7 +6,7 @@ dialog.entry-cover[open]{display:grid;place-items:center;position:fixed;inset:0;
 .entry-title{left:36%;top:6%;width:60%}
 .entry-traveller{left:10%;top:24%;width:17%}
 .entry-reader{left:25.5%;top:37%;width:20.7%}
-button.entry-enter{left:34%;top:67%;width:62%;aspect-ratio:1194/230;border:0;padding:0;background:transparent url(/assets/guide/entry/plaque.webp) center/contain no-repeat;cursor:pointer;color:#ff966e;font:bold min(4.8vw,9.5dvh)/1 monospace}
+button.entry-enter{left:34%;top:67%;width:62%;aspect-ratio:1194/230;border:0;padding:0;background:transparent url(/assets/guide/entry/plaque.webp) center/contain no-repeat;cursor:pointer;color:#ff966e;font:400 min(4.8vw,9.5dvh)/1 "Home Typewriter",monospace}
 .entry-enter span{position:absolute;inset:19% 25% 23%;display:grid;place-items:center;background:#a57b65;clip-path:polygon(0 11%,7% 0,94% 0,100% 11%,100% 89%,96% 100%,4% 100%,0 89%)}
 .entry-enter:hover,.entry-enter:focus-visible{filter:brightness(1.14)}
 @media(orientation:portrait){
