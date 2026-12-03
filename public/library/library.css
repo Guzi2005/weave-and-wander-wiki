@@ -657,3 +657,7 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .rm-world-map{transform-origin:0 0;transform-box:border-box}
 
 .ap-image-entry{font-size:.85rem;text-underline-offset:.18em}
+
+.ap-book-catalog .ap-edition-heading,.ap-book-catalog .ap-edition-fields{grid-column:1/-1}
+.ap-book-catalog .ap-edition-heading{margin-top:.35em;color:var(--ink);font-weight:600}
+.ap-edition-fields dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.2em 1em;margin:0;padding-inline-start:1.25em}
