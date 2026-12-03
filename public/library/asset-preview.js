@@ -226,7 +226,7 @@ export function createAssetPreview(data){
     rows.push(`<dt>档案编号</dt><dd>${escape(item.record.id)}</dd>`);
     const evidence=(entry?.imprints||[]).map(({image})=>
       `<details><summary>版权页</summary><a href="${escape(image)}" target="_blank" rel="noopener"><img class="ap-imprint" src="${escape(image)}" alt="版权页" loading="lazy"></a></details>`).join('');
-    for(const ed of entry?.editions||[]){
+    const editions=(entry?.editions||[]).map(ed=>{
       const fields=[];
       function field(label,html){
         if(html)fields.push(`<dt>${label}</dt><dd>${html}</dd>`);
@@ -238,8 +238,9 @@ export function createAssetPreview(data){
       field('著录来源',ed.source && `<a href="${escape(ed.source)}" target="_blank" rel="noreferrer">馆藏记录</a>`);
       const scan=ed.scan;
       field('扫描原页',scan?.pages.map(page=>`<a href="https://archive.org/details/${encodeURIComponent(scan.item)}/page/n${page.index}/mode/1up" target="_blank" rel="noreferrer" title="Internet Archive · 扫描叶号 ${page.leaf}">${escape(page.label)}</a>`).join(' '));
-      rows.push(`<dt class="ap-edition-heading">${escape(ed.year)} 年 · ${escape(ed.statement)}</dt><dd class="ap-edition-fields"><dl>${fields.join('')}</dl></dd>`);
-    }
+      return `<details class="ap-edition"${ed.primary?' open':''}><summary>${escape(ed.year)} 年 · ${escape(ed.statement)}</summary><dl>${fields.join('')}</dl></details>`;
+    });
+    if(editions.length)rows.push(`<dt>版次</dt><dd class="ap-edition-fields">${editions.join('')}</dd>`);
     return `<div class="ap-book-catalog"${reviewAttribute(item,entry,'catalog')}>${entry?.aiSections?.includes('catalog')?'<h2>基本信息</h2>':''}<dl class="ich-facts">${rows.join('')}</dl>${notes.map(note=>`<p>${escape(note)}</p>`).join('')}${evidence}</div>`;
   }
   function reviewAttribute(item,entry,section){
