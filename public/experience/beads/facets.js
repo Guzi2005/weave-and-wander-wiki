@@ -1,9 +1,8 @@
 // Orthographic, face-lit meshes. Keep the same projection for the editor and shelf artwork.
 export const WIDTHS = {round:1, oval:1.36, facet:1, tube:1.18, disc:.42,
-  cube:1, bicone:1.22, drop:1.35, melon:1, ring:1.1, flower:1, star:1.05};
+  cube:1, bicone:1.22, drop:1.35, melon:1, ring:1.1, flower:1, star:1.05,
+  nugget:1.28, baroque:1.18, pip:.78, lentil:1.08};
 export const PITCH = Math.PI / 5.8;
-export const FORESHORTENING = Math.cos(PITCH);
-const sinPitch = Math.sin(PITCH);
 const turn = 2*Math.PI;
 const meshCache = new Map();
 
@@ -55,6 +54,25 @@ function beadMesh(shape,material) {
     const profile=shape==='bicone'?[[-1,.14],[-.05,1],[.05,1],[1,.14]]
       :[[-1,.09],[-.5,.52],[.18,1],[.64,.9],[.91,.55],[1,.18]];
     spindle(faces,width,profile,shape==='bicone'?8:12);
+  }else if(shape==='nugget'){
+    const outline=[[-1,-.22],[-.73,-.78],[-.17,-.93],[.62,-.62],[1,-.10],[.81,.46],[.16,.86],[-.70,.63]];
+    mouldedBead(faces,outline.map(([x,y])=>[width*x,9*y]),[[.58,-4.2],[1,-1.2],[.89,2.1],[.56,5]]);
+  }else if(shape==='baroque'){
+    // Unequal lobes and an off-centre neck give the pearl a different profile on each side.
+    const sections=[[-1,.14,1,0],[-.83,.52,.5,.4],[-.55,.48,-.1,.9],[-.27,.85,-.9,.4],
+      [.13,1,-.5,0],[.51,.88,.6,-.3],[.83,.56,1,.1],[1,.17,.5,.4]];
+    const rings=sections.map(([x,r,dy,dz])=>spinRing(14,a=>{
+      const lobe=r*(1+.12*Math.cos(3*a+2*x)+.07*Math.sin(2*a-4*x));
+      return [width*x,dy+8.3*lobe*Math.cos(a),dz+7.6*lobe*Math.sin(a)];
+    }));
+    faces.push([...rings[0]].reverse(),rings.at(-1));
+    for(let i=1;i<rings.length;i++)joinRings(faces,rings[i-1],rings[i],true);
+  }else if(shape==='pip'||shape==='lentil'){
+    const petal=shape==='pip';
+    const outline=spinRing(18,a=>[width*Math.cos(a)*(petal?.82+.24*Math.sin(a):1),
+      petal?9*Math.sin(a)+3:9*Math.sin(a)]);
+    mouldedBead(faces,outline,petal?[[.56,-2.3],[1,-.7],[.94,.9],[.48,2.8]]:
+      [[.22,-3.9],[.76,-2.5],[1,0],[.76,2.5],[.22,3.9]]);
   }else if(shape==='cube'){
     const outline=[[-7,-9],[7,-9],[9,-7],[9,7],[7,9],[-7,9],[-9,7],[-9,-7]];
     mouldedBead(faces,outline,[[.80,-6.8],[1,-5.1],[1,5.1],[.80,6.8]]);
@@ -87,9 +105,9 @@ function beadMesh(shape,material) {
   return mesh;
 }
 
-function project([x,y,z],cos,sin){
+function project([x,y,z],cos,sin,foreshortening,sinPitch){
   const across=x*sin+y*cos;
-  return [x*cos-y*sin,across*FORESHORTENING-z*sinPitch,across*sinPitch+z*FORESHORTENING];
+  return [x*cos-y*sin,across*foreshortening-z*sinPitch,across*sinPitch+z*foreshortening];
 }
 function faceNormal([a,b,c]){
   const u=b.map((v,i)=>v-a[i]), v=c.map((n,i)=>n-a[i]);
@@ -126,24 +144,33 @@ function perimeter(frontFaces,points){
     const a=face[i], b=face[(i+1)%face.length];
     if(!edges.delete(b+','+a))edges.set(a+','+b,[a,b]);
   }
-  const next=new Map(edges.values());
+  // An irregular pearl can have two silhouette loops meeting at one vertex.
+  // Keep every outgoing edge; their nonzero winding reconstructs the projected surface.
+  const next=new Map();
+  for(const [a,b] of edges.values()){
+    if(!next.has(a))next.set(a,[]);
+    next.get(a).push(b);
+  }
   let path='';
   while(next.size){
     let i=next.keys().next().value;
     path+='M';
     while(next.has(i)){
       path+=point(points[i])+' ';
-      const j=next.get(i);next.delete(i);i=j;
+      const exits=next.get(i),j=exits.pop();
+      if(!exits.length)next.delete(i);
+      i=j;
     }
     path+='Z';
   }
   return path;
 }
-export function beadStamp({shape,material,color},angle,clipId){
+export function beadStamp({shape,material,color},angle,clipId,pitch=PITCH){
   const base=color.slice(1).match(/../g).map(s=>parseInt(s,16));
   const cos=Math.cos(angle),sin=Math.sin(angle);
   const mesh=beadMesh(shape,material);
-  const points=mesh.vertices.map(v=>project(v,cos,sin));
+  const foreshortening=Math.cos(pitch),sinPitch=Math.sin(pitch);
+  const points=mesh.vertices.map(v=>project(v,cos,sin,foreshortening,sinPitch));
   const glass=material==='glass', visible=[], front=[];
   for(const face of mesh.faces){
     const vertices=face.map(i=>points[i]);

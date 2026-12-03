@@ -1,7 +1,36 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BEAD_SAMPLES,SHAPES,MATERIALS,PRESETS,makePreset,minimumLength,parseStrand,strandLayout,exportStrandSvg} from '../public/experience/beads/model.js';
+import {BEAD_SAMPLES,SHAPES,MATERIALS,PRESETS,makePreset,minimumLength,parseStrand,strandDrawing,strandLayout,exportStrandSvg} from '../public/experience/beads/model.js';
 import {beadStamp} from '../public/experience/beads/facets.js';
+import {readTray,saveTray} from '../public/experience/beads/tray.js';
+
+test('珠盘重开后保留自由珠、常规珠和手动样珠，保存不覆盖其他标签页的不同样珠',()=>{
+  let raw=null;
+  const storage={getItem:()=>raw,setItem:(_,value)=>{raw=value;}};
+  const tray=readTray(storage);
+  const add=[...tray,{key:'custom-a',name:'手作珍珠',bead:{...tray[0].bead,shape:'baroque'}}];
+  saveTray(storage,tray,add);
+  const edit=tray.map((s,i)=>i<2?{...s,bead:{...s.bead,size:12.8}}:s);
+  saveTray(storage,tray,edit);
+  const saved=readTray(storage);
+  assert.equal(saved.filter(s=>s.key==='free').length,1);
+  assert.deepEqual(saved,[...edit,add.at(-1)]);
+  saveTray(storage,saved,saved.filter(s=>s.key!=='custom-a'));
+  assert.deepEqual(readTray(storage),edit);
+});
+
+test('观察角度改变投影与切面受光，不改变图纸和默认缩略图',()=>{
+  const strand=makePreset(0), original=structuredClone(strand),thumb=exportStrandSvg(strand);
+  const view={yaw:Math.PI/2,pitch:-.9};
+  assert.notDeepEqual(strandLayout(strand).positions,strandLayout(strand,view).positions);
+  for(const shape of ['nugget','baroque','pip','lentil']){
+    const bead={...strand.beads[0],shape};
+    assert.notEqual(beadStamp(bead,0,'sample',0),beadStamp(bead,0,'sample',1));
+  }
+  assert.doesNotMatch(strandDrawing(strand,view),/NaN|Infinity/);
+  assert.deepEqual(strand,original);
+  assert.equal(exportStrandSvg(strand),thumb);
+});
 
 test('所有珠形与材质都以有面积的可见切面着色，转动珠子会改变受光',()=>{
   for(const shape of Object.keys(SHAPES))for(const material of Object.keys(MATERIALS)){
