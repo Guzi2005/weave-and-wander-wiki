@@ -5,7 +5,7 @@ const escape=text=>String(text??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt
 function printedLabel(value){
   return String(value).replace(/^原书\s*/,'').split(/\s*[-–—至]\s*/u).map(part=>{
     const m=/^(?:p\.?\s*)?(\d+|[ivxlcdm]+)$/i.exec(part.trim());
-    return m?(/^\d+$/.test(m[1])?Number(m[1]):m[1]):part;
+    return m?'p'+(/^\d+$/.test(m[1])?Number(m[1]):m[1]):part;
   }).join('–');
 }
 
@@ -17,7 +17,7 @@ export function contentsLocator(row,segments=[]){
   if(!pdf)return printedLabel(value);
   const n=Number(pdf[1]);
   const section=segments.filter(s=>n>=s.pdfStart && (s.pdfEnd==null || n<=s.pdfEnd)).at(-1);
-  return section?String(section.printStart+n-section.pdfStart):'';
+  return section?'p'+(section.printStart+n-section.pdfStart):'';
 }
 
 export function contentsList(rows,segments){

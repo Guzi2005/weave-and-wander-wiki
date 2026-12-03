@@ -3,7 +3,7 @@ import {externalLinkMark} from './external-link.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
 import {sourceMap,mountSourceMaps} from './source-map.js';
-import {contentsList} from './book-contents.js';
+import {contentsList,paginationDetails} from './book-contents.js';
 import {contentsScansHTML,mountContentsScans} from './contents-scans.js';
 import {recipeGallery,modelGallery,mountRecipeGallery,recipePalette} from './recipe-gallery.js';
 import {enableWheelPan} from './wheel-pan.js';
@@ -147,6 +147,7 @@ export function createAssetPreview(data){
     return correctedCovers.has(name)?[{...cover,path:new URL('./book-covers/'+name,import.meta.url).pathname},...entries.slice(1)]:entries;
   };
   function mediaCaption(item, entry) {
+    if (item.kind === 'books' && entry?.path === media(item)[0]?.path) return '';
     const label = entry?.label?.trim() ?? '';
     const title = item.record?.title || item.title;
     if (label === title || label === `《${title}》封面`) return '';
@@ -211,7 +212,8 @@ export function createAssetPreview(data){
     const lines=Array.isArray(item.record.contents)?item.record.contents:String(item.record.notes||'').split(/\r?\n/u).map(line=>/^目录：/u.test(line)?line.slice(3).trim():null).filter(Boolean);
     const directory=contentsList(entry?.toc?.length?entry.toc:lines,entry?.pagination?.segments);
     const text=directory||extracts.map(([, ,value])=>`<p class="ap-contents-transcript">${escape(value)}</p>`).join('');
-    return `<details class="ap-detail-section ap-book-contents" data-toc-title="目录"${entry?.aiSections?.includes('contents')?' data-ai-section="'+escape(item.id)+':contents"':''}><summary>目录</summary><div class="ap-contents-columns">${original}<div>${text||(!original?'目录待补录':'')}</div></div></details>`;
+    const pagination=entry?.pagination?.segments?.length?paginationDetails(entry):'';
+    return `<details class="ap-detail-section ap-book-contents" data-toc-title="目录"${entry?.aiSections?.includes('contents')?' data-ai-section="'+escape(item.id)+':contents"':''}><summary>目录</summary><div class="ap-contents-columns">${original}<div>${text||(!original?'目录待补录':'')}</div></div>${pagination}</details>`;
   }
   function bookIntroduction(item){
     if(!isBook(item.record))return '';
