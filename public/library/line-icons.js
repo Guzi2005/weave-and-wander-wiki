@@ -42,6 +42,8 @@ const paths={
   map:'<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/>',
 };
 export function lineIcon(name){
+  if(name==='stripe-fan'||name==='sample-cabinet')
+    return `<img class="ui-line-icon" src="/experience/icons/${name}.webp" width="24" height="24" alt="">`;
   const path=paths[name];
   if(!path)throw new Error(`Unknown line icon: ${name}`);
   return `<svg class="ui-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${path}</svg>`;

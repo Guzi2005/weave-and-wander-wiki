@@ -394,3 +394,13 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 .woodblock-work label{display:flex;justify-content:space-between;align-items:center;margin:.65rem 0}
 .woodblock-table canvas{width:100%;height:auto;display:block;cursor:crosshair}.woodblock-table p{color:var(--ink-soft)}
 @media(max-width:720px){.woodblock-work{display:flex;flex-direction:column-reverse}.woodblock-stamps{grid-template-columns:repeat(7,1fr)}.woodblock-work aside{width:100%}}
+
+.xp-launch .xp-shelf-entry{gap:.45rem}
+.xp-shelf-entry img{width:28px;height:28px;object-fit:contain}
+.xp-recent ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,10rem),1fr));gap:1rem}
+.xp-recent li{display:block;min-width:0;margin:0}
+.xp-recent button,.xp-saved .xp-thumb-open{display:grid;width:100%;gap:.45rem;padding:0;border:0;background:none;text-decoration:none;color:inherit;text-align:start;cursor:pointer}
+.xp-recent button>span:last-child{overflow-wrap:anywhere}
+.xp-work-thumb{display:grid;place-items:center;width:100%;aspect-ratio:3/2;overflow:hidden;background:#eae7dd}
+.xp-work-thumb>svg,.xp-work-thumb>img,.xp-saved>.xp-work-thumb img{display:block;width:100%;height:100%;object-fit:contain}
+.xp-recent button:focus-visible,.xp-thumb-open:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
