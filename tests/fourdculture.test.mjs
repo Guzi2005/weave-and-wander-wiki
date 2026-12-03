@@ -58,17 +58,18 @@ test('采集影像按藏品或图中内容题名，迁移时保留另行编写�
   shirt.media[0].title='用户给图像的标目';
   shirt.media[0].label='用户的图注';
   addFourDCultureRecords(db);
-  assert.equal(hat.title,'高冠毡帽（Biržų krašto muziejus „Sėla“ 藏）');
+  assert.equal(hat.title,'Biržų地方博物馆“Sėla”藏高冠毡帽');
   assert.equal(hat.media[0].title,hat.title);
-  assert.match(hat.media[0].label,/Biržų krašto muziejus „Sėla“，BKM GEK 4217/);
+  assert.match(hat.media[0].label,/Biržų地方博物馆“Sėla”，BKM GEK 4217/);
   assert.deepEqual(hat.observations,[hat.media[0].label,'后续校勘']);
   assert.equal(hat.source.figure,'图 15');
+  assert.ok(hat.citations.some(c=>c.author==='Biržų krašto muziejus „Sėla“'));
   assert.equal(shirt.title,'校订后的衬衫题名');
   assert.equal(shirt.media[0].title,'用户给图像的标目');
   assert.equal(shirt.media[0].label,'用户的图注');
 });
 
-test('馆名保留图版刊行时的立陶宛语原名，旧图题与用户改题各自处理',()=>{
+test('馆名保留专名并翻译机构类别，旧图题与用户改题各自处理',()=>{
   const db={records:[]};
   addFourDCultureRecords(db);
   const shoes=db.records.find(r=>r.id==='WW-4DC-LT-FIG-17');
@@ -81,15 +82,17 @@ test('馆名保留图版刊行时的立陶宛语原名，旧图题与用户改�
   clogs.media[0].title='扎纳维凯博物馆藏黑皮无后帮木底鞋';
   clogs.media[0].label='扎纳维凯博物馆藏，ZM E 1819。黑色皮面以钉固定在木底上，鞋口有横带，后跟敞开。';
   addFourDCultureRecords(db);
-  assert.equal(shoes.title,'两双树皮编鞋（Kupiškio etnografijos muziejus 藏）');
+  assert.equal(shoes.title,'Kupiškio民族志博物馆藏两双树皮编鞋');
   assert.equal(shoes.media[0].title,shoes.title);
+  assert.ok(shoes.citations.some(c=>c.quote?.includes('Kupiškio etnografijos muziejus')));
   assert.equal(shoes.media[0].label,'两双编鞋的说明已由用户核实');
   assert.ok(shoes.citations.some(c=>c.author==='Kupiškio muziejus' && c.url==='https://kupiskiomuziejus.lt/apie-mus/'));
-  assert.match(shirt.observations[0],/Kupiškio etnografijos muziejus（KEM）/);
+  assert.match(shirt.observations[0],/Kupiškio民族志博物馆（KEM）/);
   assert.equal(shirt.media[0].label,shirt.observations[0]);
+  assert.equal(clogs.source.author,'Zanavykų muziejus');
   assert.equal(clogs.title,'木底鞋的自订题名');
-  assert.equal(clogs.media[0].title,'黑皮无后帮木底鞋（Zanavykų muziejus 藏）');
-  assert.match(clogs.media[0].label,/^Zanavykų muziejus 藏，ZM E 1819/);
+  assert.equal(clogs.media[0].title,'Zanavykų博物馆藏黑皮无后帮木底鞋');
+  assert.match(clogs.media[0].label,/^Zanavykų博物馆藏，ZM E 1819/);
 });
 
 test('四国的逐图记录尊重原始合版、地方归属及印刷来源',()=>{
