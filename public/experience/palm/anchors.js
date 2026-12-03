@@ -26,24 +26,69 @@ function fingerHeart(points,screen,diameter) {
     distance(points[8],wrist)>distance(points[12],wrist)+span*.12;
 }
 
-export function heartAnchor(hands,previous) {
+function turnHeart(anchor,previous,roll,yaw) {
+  const continuing=previous?.kind==='heart';
+  let heading=continuing?(previous.gestureHeading??previous.heading??0):0;
+  const sameGesture=continuing && (previous.hand==='pair')===(anchor.hand==='pair') &&
+    gap(anchor,previous)<Math.max(40,anchor.diameter*1.9);
+  if (sameGesture) {
+    if (roll!=null && previous.roll!=null) {
+      const d=roll-previous.roll;
+      heading+=Math.atan2(Math.sin(d),Math.cos(d));
+    }
+    if (yaw!=null && previous.gestureYaw!=null) {
+      // The plane normal is an unoriented axis; either sign represents the same hand.
+      const d=2*(yaw-previous.gestureYaw);
+      heading+=Math.atan2(Math.sin(d),Math.cos(d))/2;
+    }
+  }
+  return {...anchor,roll,gestureYaw:yaw,gestureHeading:heading,heading};
+}
+
+function singleHeartYaw(world,roll,mirror) {
+  if (roll==null) return null;
+  const [w,a,b]=[0,5,17].map(i=>world[i]);
+  const ax=a.x-w.x,ay=a.y-w.y,az=a.z-w.z,bx=b.x-w.x,by=b.y-w.y,bz=b.z-w.z;
+  const nx=(ay*bz-az*by)*(mirror?-1:1),ny=az*bx-ax*bz,nz=ay*bx-ax*by;
+  const side=nx*Math.cos(roll)+ny*Math.sin(roll);
+  return Math.hypot(side,nz)>.00045?Math.atan2(side,nz):null;
+}
+
+export function heartAnchor(hands,previous,mirror=false) {
   if (hands.length===2) {
     const [a,b]=hands, p=a.screen, q=b.screen;
     const size=(a.palm.diameter+b.palm.diameter)/2;
     const fingers=gap(p[8],q[8]), thumbs=gap(p[4],q[4]);
-    const opening=(p[4].y+q[4].y-p[8].y-q[8].y)/2;
+    const dx=(p[8].x+q[8].x-p[4].x-q[4].x)/2,dy=(p[8].y+q[8].y-p[4].y-q[4].y)/2;
+    const opening=Math.hypot(dx,dy);
+    const spread=((q[0].y-p[0].y)*dx-(q[0].x-p[0].x)*dy)/(opening||1);
     if (fingers<size*.52 && thumbs<size*.55 && opening>size*.28 &&
-        gap(p[5],q[5])>size*.85 && gap(p[0],q[0])>size*.95) {
-      return {kind:'heart',hand:'pair',normal:upright,diameter:size,
-        x:(p[8].x+q[8].x)/2,y:Math.min(p[6].y,p[7].y,p[8].y,q[6].y,q[7].y,q[8].y)-size*.08};
+        gap(p[5],q[5])>size*.85 && Math.abs(spread)>size*.95) {
+      // The two metric hands have independent origins. Their touching tips
+      // give a common depth reference, including when detection order changes.
+      const wristDepth=w=>w[0].z-(w[4].z+w[8].z)/2;
+      const dz=wristDepth(b.world)-wristDepth(a.world);
+      const yaw=Math.atan(dz/(spread*CAN_DIAMETER_M/size));
+      const outline=[4,6,7,8].flatMap(i=>[p[i],q[i]]);
+      const top=Math.min(...outline.map(point=>point.y));
+      let x=0,total=0;
+      for (const point of outline) {
+        const weight=Math.exp((top-point.y)/(size*.11));
+        x+=point.x*weight;total+=weight;
+      }
+      return turnHeart({kind:'heart',hand:'pair',normal:upright,diameter:size,
+        x:x/total,y:top-size*.08},
+        previous,Math.atan2(dx,-dy),Number.isFinite(yaw)?yaw:null);
     }
   }
   const singles=[];
   for (const {world,screen,palm} of hands) {
     if (!fingerHeart(world,screen,palm.diameter)) continue;
     const thumb=screen[4],index=screen[8];
-    singles.push({...palm,kind:'heart',normal:upright,x:(thumb.x+index.x)/2,
-      y:Math.min(thumb.y,index.y)-palm.diameter*.09});
+    const x=(thumb.x+index.x)/2,dx=x-screen[0].x,dy=(thumb.y+index.y)/2-screen[0].y;
+    const roll=Math.hypot(dx,dy)>palm.diameter*.28?Math.atan2(dx,-dy):null;
+    singles.push(turnHeart({...palm,kind:'heart',normal:upright,x,
+      y:Math.min(thumb.y,index.y)-palm.diameter*.09},previous,roll,singleHeartYaw(world,roll,mirror)));
   }
   return selectPalm(singles,previous);
 }

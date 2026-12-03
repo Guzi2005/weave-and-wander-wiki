@@ -84,6 +84,41 @@ test('heart anchor sits above the gesture and an ordinary open palm stays a palm
   }
   const pair=heartAnchor([hand,other]);
   assert.equal(pair.hand,'pair');close(pair.x,300);assert.ok(pair.y<115);
+  const rotate=h=>({...h,screen:h.screen.map(({x,y})=>({x:450-y,y:x-150}))});
+  const sideways=heartAnchor([rotate(other),rotate(hand)],pair);
+  assert.equal(sideways.hand,'pair');close(sideways.heading,Math.PI/2);
+  const tilted={...other,world:other.world.map((p,i)=>({...p,z:p.z+(i===0?.035:0)}))};
+  const turn=heartAnchor([tilted,hand],pair);
+  assert.ok(turn.heading>.15 && turn.heading<.25);
+  close(heartAnchor([hand,tilted],turn).heading,turn.heading);
+  const reflected=h=>({...h,screen:h.screen.map(p=>({...p,x:600-p.x}))});
+  const mirrored=heartAnchor([reflected(hand),reflected(other)],null,true);
+  close(heartAnchor([reflected(hand),reflected(tilted)],mirrored,true).heading,-turn.heading);
+});
+
+test('single hearts turn from their acquired orientation through roll, depth and mirroring',()=>{
+  function hand(roll,yaw,mirror,offset=300) {
+    const points=Array.from({length:21},()=>[0,-.065]);
+    points[0]=[0,0];points[5]=[.032,-.065];points[17]=[-.032,-.065];
+    points[8]=[.005,-.102];points[4]=[-.005,-.098];
+    const world=points.map(([x,y])=>{
+      const lateral=x*Math.cos(yaw);
+      return {x:lateral*Math.cos(roll)-y*Math.sin(roll),y:lateral*Math.sin(roll)+y*Math.cos(roll),z:-x*Math.sin(yaw)};
+    });
+    return {world,screen:world.map(p=>({x:offset+(mirror?-1:1)*p.x*900,y:200+p.y*900})),
+      palm:{kind:'palm',diameter:60,hand:'Right'}};
+  }
+  for (const mirror of [false,true]) {
+    const sign=mirror?-1:1;
+    const start=heartAnchor([hand(2.9,0,mirror)],null,mirror);
+    close(start.heading,0);
+    const rolled=heartAnchor([hand(3.4,0,mirror)],start,mirror);
+    close(rolled.heading,sign*.5);
+    const turned=heartAnchor([hand(3.4,.48,mirror)],rolled,mirror);
+    close(turned.heading-rolled.heading,-sign*.48);
+    close(heartAnchor([hand(3.4,.48,mirror,360)],turned,mirror).heading,turned.heading);
+    assert.deepEqual(turned.normal,{x:0,y:1,z:0});
+  }
 });
 
 test('shoulder placement preserves the selected visible side and follows mirror and crop',()=>{

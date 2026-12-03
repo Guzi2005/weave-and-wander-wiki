@@ -1,4 +1,5 @@
 import * as T from '../vendor/three/build/three.module.js';
+import {seatedNeckOffset} from './character-sit.js';
 
 const smooth=T.MathUtils.smoothstep;
 
@@ -37,12 +38,13 @@ export function createCharacterIdle(model) {
   }
   return (seconds,weight=1)=>{
     const {breath,blink,look,nod}=idleMotion(seconds);
-    const seated=eye?.morphTargetInfluences?.[eye.morphTargetDictionary?.Seated]??0;
-    const drop=.32*seated;
+    const deep=eye?.morphTargetInfluences?.[eye.morphTargetDictionary?.Seated]??0;
+    const shallow=eye?.morphTargetInfluences?.[eye.morphTargetDictionary?.Perched]??0;
+    const drop=.32*(deep+shallow);
     chest.scale.set(1+.005*breath*weight,1+.018*breath*weight,1+.012*breath*weight);
     chest.position.y=(1.32-drop)*(1-chest.scale.y);
     head.rotation.set(nod*weight,look*weight,0,'YXZ');
-    headPivot.set(0,2.04-drop,.024);
+    headPivot.set(0,2.04-drop,.024+seatedNeckOffset(deep,shallow));
     head.position.copy(headPivot).sub(rotated.copy(headPivot).applyQuaternion(head.quaternion));
     eyes.scale.y=1-.94*blink*weight;
     eyes.position.y=(eyeY-drop)*(1-eyes.scale.y);

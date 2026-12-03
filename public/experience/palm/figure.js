@@ -52,6 +52,7 @@ export function createFigureView(canvas) {
   scene.add(light);
   let generation = 0, model = null, width = 0, height = 0, footprint = 1;
   let avatar, mixer, sit, idle, idleTime=0, seatWeight=0, lastDraw=0;
+  let seatPieces=[],seatDepth=0;
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const bentFootDelta=new THREE.Vector3(), inverseTilt=new THREE.Quaternion();
   const foot=new THREE.Vector3(), contact=new THREE.Vector3();
@@ -81,10 +82,15 @@ export function createFigureView(canvas) {
       soleBounds.setFromObject(sole,true).getCenter(bentFootDelta).sub(rest);
       sit.time=0;mixer.update(0);
     }
+    seatPieces=[];
+    next.traverse(mesh=>{
+      const {Seated:deep,Perched:shallow}=mesh.morphTargetDictionary??{};
+      if (deep!==undefined && shallow!==undefined) seatPieces.push({weights:mesh.morphTargetInfluences,deep,shallow});
+    });
     idle=createCharacterIdle(next);
     foot.set(center.x,box.min.y,center.z);
     avatar=next;
-    seatWeight=0;lastDraw=0;
+    seatWeight=0;seatDepth=0;lastDraw=0;
     next.position.copy(foot).negate();
     group.add(next);
     if (model) { pivot.remove(model); release(model); }
@@ -101,8 +107,8 @@ export function createFigureView(canvas) {
       renderer.setSize(w, h, false);
       width = w; height = h;
     }
-    if (!pose || !model) { lastDraw=0; renderer.clear(); return; }
-    const dt=Math.max(0,now-lastDraw);
+    if (!pose || !model) { lastDraw=0;seatDepth=0;renderer.clear(); return; }
+    const dt=lastDraw?Math.max(0,now-lastDraw):0;
     seatWeight=sit?(pose.seat??Number(pose.kind==='shoulder')):0;
     const crouch=pose.crouch??0;
     const bend=(1-seatWeight)*.33*crouch;
@@ -110,8 +116,22 @@ export function createFigureView(canvas) {
     lastDraw=now;
     if (sit) {
       const tuck=(1-seatWeight)*.20*(pose.tuck??0);
-      sit.time=(seatWeight+bend+tuck)*sit.getClip().duration;
-      mixer.update(0);
+      if (seatPieces.length) {
+        // Perch on arrival. A level shoulder allows the knees to rise as the
+        // figure settles; a banked shoulder brings the feet farther down.
+        const incline=Math.hypot(pose.normal.x,pose.normal.z);
+        const depth=1-THREE.MathUtils.smoothstep(incline,.08,.33);
+        if (!seatWeight) seatDepth=0;
+        else seatDepth+=(depth-seatDepth)*(1-Math.exp(-Math.min(dt,180)*seatWeight/680));
+        const shallowWeight=seatWeight*(1-seatDepth);
+        for (const {weights,deep,shallow} of seatPieces) {
+          weights[deep]=seatWeight-shallowWeight+bend+tuck;
+          weights[shallow]=shallowWeight;
+        }
+      } else {
+        sit.time=(seatWeight+bend+tuck)*sit.getClip().duration;
+        mixer.update(0);
+      }
       avatar.position.copy(contact.lerpVectors(foot,seatContact,seatWeight)).addScaledVector(bentFootDelta,bend).negate();
     }
     const {x,y} = pose;

@@ -30,7 +30,7 @@ export function createHandTracker(detector,video,track,mirror,getRecoveryDetecto
       if (!palm) return null;
       return {palm,world,screen:uv.map(p=>screenPoint(p,video.videoWidth,video.videoHeight,width,height,mirror))};
     }).filter(Boolean);
-    return {pose:heartAnchor(hands,previous)??selectPalm(hands.map(h=>h.palm),previous),seen:result.landmarks.length>0,clipped};
+    return {pose:heartAnchor(hands,previous,mirror)??selectPalm(hands.map(h=>h.palm),previous),seen:result.landmarks.length>0,clipped};
   }
 
   function reduceExposure() {
