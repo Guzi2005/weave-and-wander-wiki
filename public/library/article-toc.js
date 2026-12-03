@@ -31,10 +31,9 @@ export function createArticleToc(){
     }
     const toc=document.createElement('aside');toc.className='rm-article-toc';toc.setAttribute('aria-label','本页目录');
     toc.innerHTML=`<details open><summary><span>本页目录</span><small>收起</small></summary><div class="rm-toc-body"><nav aria-label="文章章节"><ol>${groups.map((entry,i)=>item(entry,String(i+1))).join('')}</ol></nav></div></details>`;
-    const sourceBook=article.querySelector('.ap-source-book');
+    const sourceBook=article.querySelector('template[data-source-book]')?.content.firstElementChild;
     if(sourceBook){
       const book=sourceBook.cloneNode(true);
-      book.className='rm-toc-book';
       const image=book.querySelector('img');
       if(image){
         const cover=document.createElement('span');

@@ -57,8 +57,8 @@ test('source books own their plates and text-only plates retain the citation and
   const preview=createAssetPreview({...fixture,records:[book,plate]});
   assert.match(preview.render('asset:BOOK'),/href="#\/asset\/PLATE"/);
   const detail=preview.render('asset:PLATE');
-  assert.match(detail,/<dt>原书页码<\/dt><dd>p9<\/dd>/);
-  assert.match(detail,/<a href="#\/asset\/BOOK">《测试图谱》<\/a>/);
+  assert.match(detail,/<template data-source-book><a class="rm-toc-book" href="#\/asset\/BOOK"><span>《测试图谱》 · p9<\/span>/);
+  assert.equal(detail.match(/测试图谱/g)?.length,1);
   assert.match(detail,/<a href="#\/ethnic\/test">测试地区<\/a>/);
   assert.match(detail,/来源图说/);
   assert.doesNotMatch(detail,/data-expand-media/);
