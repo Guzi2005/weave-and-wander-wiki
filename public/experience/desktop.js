@@ -14,7 +14,7 @@ const icon=name=>`<img src="${name==='woodblock'?'/experience/woodblock/blocks.p
 const appNames={swatches:'配色卡编辑器',woodblock:'木模戳编辑器',beads:'串珠编辑器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'我的图纸与色卡'};
 let skirt=defaultSkirt(),palette=defaultPalette(),skirtName='彝族百褶裙 · 黑蓝',paletteName='靛紫与湖蓝',skirtId=null,paletteId=null;
 export function mountExperience(root,{app='home',drawing=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){
-  const abort=new AbortController();let closeLoom=null;let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer';
+  const abort=new AbortController();let closeLoom=null;let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,seated=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer';
   let initialLoomImage=app==='palette'?sourceImage:null;
   if(initialLoomImage){paletteId=null;paletteName=((sourceName||'参考图')+' · 条带').slice(0,100);palette=defaultPalette();}
   document.body.classList.toggle('workshop-app',app!=='home');
@@ -149,19 +149,21 @@ export function mountExperience(root,{app='home',drawing=null,sourceImage=null,s
       button.setAttribute('aria-pressed',String(button.dataset.viewMode===viewMode));
       button.disabled=fallback&&button.dataset.viewMode!=='flat';
     }
+    root.querySelector('[data-action=seated]').hidden=viewMode!=='skirt';
     root.querySelector('[data-action=turntable]').hidden=viewMode!=='skirt';
     root.querySelector('[data-action=reset-view]').hidden=fallback;
     preview?.setView(viewMode);
   }
   function skirtView(){
     const currentGeneration=generation;selectedLayer=Math.min(selectedLayer,skirt.layers.length-1);
-    frame(`<div class="xp-studio${toolsOpen?' tools-open':''}"><div class="xp-model" aria-label="分层百褶裙预览"></div><div class="xp-plan-stage" hidden><canvas class="xp-plan" width="1000" height="720" aria-label="百褶裙分层展开图"></canvas><p>配色展开 · 不含褶内布量与缝份</p></div><div class="xp-stage-tools" aria-label="预览控制"><button data-view-mode="skirt" aria-pressed="true">立体</button><button data-view-mode="flat" aria-pressed="false">平面</button><button data-view-mode="fan" aria-pressed="false">扇形</button><span></span><button data-action="turntable" data-3d-control aria-pressed="${turntable}" aria-label="环视" title="环视">${toolIcon('Orbit')}</button><button data-action="reset-view" data-3d-control aria-label="复位" title="复位">${toolIcon('RotateCcw')}</button></div>${skirtDrawer({skirt,name:escape(skirtName),open:toolsOpen,page:drawerPage,selected:selectedLayer,paletteOptions})}</div>`);
+    frame(`<div class="xp-studio${toolsOpen?' tools-open':''}"><div class="xp-model" aria-label="分层百褶裙预览"></div><div class="xp-plan-stage" hidden><canvas class="xp-plan" width="1000" height="720" aria-label="百褶裙分层展开图"></canvas><p>配色展开 · 不含褶内布量与缝份</p></div><div class="xp-stage-tools" aria-label="预览控制"><button data-view-mode="skirt" aria-pressed="true">立体</button><button data-view-mode="flat" aria-pressed="false">平面</button><button data-view-mode="fan" aria-pressed="false">扇形</button><span></span><button data-action="seated" aria-pressed="${seated}">坐姿</button><button data-action="turntable" data-3d-control aria-pressed="${turntable}" aria-label="环视" title="环视">${toolIcon('Orbit')}</button><button data-action="reset-view" data-3d-control aria-label="复位" title="复位">${toolIcon('RotateCcw')}</button></div>${skirtDrawer({skirt,name:escape(skirtName),open:toolsOpen,page:drawerPage,selected:selectedLayer,paletteOptions})}</div>`);
     mountHem();
     syncDrawer();paint();setView(viewMode);
     import('./skirt-preview.js').then(({mountSkirtPreview})=>{
       if(disposed||app!=='skirt'||currentGeneration!==generation)return;
       preview=mountSkirtPreview(root.querySelector('.xp-model'),skirt);
       preview.setTurntable(turntable);
+      preview.setSeated(seated);
       setView(viewMode);
     }).catch(()=>{
       if(disposed||app!=='skirt'||currentGeneration!==generation)return;
@@ -425,6 +427,7 @@ export function mountExperience(root,{app='home',drawing=null,sourceImage=null,s
       const focus=b.hasAttribute('data-add-stripe')?'[data-stripe]:last-of-type [data-stripe-field=color]':'[data-add-stripe]';
       rows.querySelector(focus).focus();paint();
     }
+    if(b.dataset.action==='seated'){seated=!seated;preview?.setSeated(seated);b.setAttribute('aria-pressed',String(seated));}
     if(b.dataset.action==='turntable'){turntable=!turntable;preview?.setTurntable(turntable);b.setAttribute('aria-pressed',String(turntable));}
     if(b.dataset.action==='reset-view')preview?.resetView();
     if(b.dataset.preset){skirt=referenceSkirt(b.dataset.preset);skirtId=null;skirtName='彝族百褶裙 · '+({blue:'黑蓝',plum:'绛紫',green:'青绿'}[b.dataset.preset]);selectedLayer=1;refreshSkirtDrawer();}

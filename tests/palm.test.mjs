@@ -106,3 +106,36 @@ test('exposure recovery expands residual detail within a washed-out highlight',(
   assert.ok(pixels[8]-pixels[0]>55);
   assert.equal(pixels[3],255);
 });
+
+test('a banked and turning torso changes the sitting angle and reflects across the selfie view',()=>{
+  const points=[],world=[];
+  points[11]={x:.74,y:.46};points[12]={x:.29,y:.57};
+  points[23]={x:.69,y:.9};points[24]={x:.31,y:.92};
+  world[11]={x:.17,y:-.22,z:.10};world[12]={x:-.16,y:-.16,z:-.07};
+  world[23]={x:.14,y:.26,z:.12};world[24]={x:-.14,y:.25,z:.08};
+  const get=mirror=>shoulderAnchor(points,world,800,600,800,600,mirror,{kind:'shoulder',hand:'Left'});
+  const pose=get(false),mirror=get(true);
+  assert.ok(Math.abs(pose.bearing)>.4 && pose.normal.x<-.1 && pose.normal.z>.1);
+  close(pose.heading,-mirror.heading);close(pose.normal.x,-mirror.normal.x);close(pose.normal.z,mirror.normal.z);
+  assert.ok(pose.normal.y>=Math.cos(Math.PI/6));
+  world[11].z=world[12].z;
+  assert.ok(Math.abs(get(false).heading-pose.heading)>.4);
+  const a={...pose,heading:Math.PI-.04}, b={...pose,heading:-Math.PI+.04};
+  assert.ok(Math.abs(smoothPose(a,b,50).heading-Math.PI)<.05);
+});
+
+test('a moving palm advances between detections and a confirmed seat change moves continuously',()=>{
+  const filter=createAnchorFilter(),p={...poseAt(.4),diameter:80,x:100};
+  filter(p,0);filter(p,70);
+  for (let step=1;step<=6;step++) filter({...p,x:100+16*step},70+step*32);
+  const frame=filter.sample(262), halfway=filter.sample(278), held=filter(null,400);
+  assert.ok(196-frame.x<20 && halfway.x>frame.x && held.x-halfway.x<32);
+  const seat={...p,kind:'shoulder',x:400,y:100};
+  filter(seat,420);filter(seat,540);filter(null,600);filter(seat,660);
+  const prior=filter.sample(810), start=filter(seat,810);
+  assert.equal(start.kind,'shoulder');close(start.x,prior.x);close(start.y,prior.y);
+  const halfwayThere=filter.sample(900);
+  assert.ok(halfwayThere.x>start.x && halfwayThere.x<seat.x);
+  close(filter.sample(995).x,seat.x);
+  assert.equal(filter.sample(1600),null);
+});

@@ -32,6 +32,7 @@ function stop(message = '轻点开启摄像头') {
     cancelAnimationFrame(previous.frame);
     previous.stream?.getTracks().forEach(track => track.stop());
     previous.detector?.close();
+    previous.recovery?.close();
     previous.body?.close();
   }
   video.pause();
@@ -91,11 +92,12 @@ async function start(deviceId) {
     const {FilesetResolver, HandLandmarker, PoseLandmarker} = await import('/vendor/mediapipe/vision_bundle.mjs');
     const wasm = await FilesetResolver.forVisionTasks(assets + '/wasm');
     if (session !== current) return;
-    const detector = await HandLandmarker.createFromOptions(wasm, {
+    const handOptions={
       baseOptions:{modelAssetPath:assets + '/hand_landmarker.task'},
-      // Independent frames allow local contrast recovery and crop retries
-      // without carrying the previous image's ROI into another coordinate system.
-      runningMode:'IMAGE', numHands:2, minHandDetectionConfidence:.30, minHandPresenceConfidence:.35,
+      numHands:2,minHandDetectionConfidence:.30,minHandPresenceConfidence:.35,
+    };
+    const detector = await HandLandmarker.createFromOptions(wasm, {
+      ...handOptions,runningMode:'VIDEO',minTrackingConfidence:.45,
     });
     if (session !== current) { detector.close(); return; }
     current.detector = detector;
@@ -107,15 +109,25 @@ async function start(deviceId) {
     }).catch(error=>{if (session===current) current.bodyFailed=true; console.error(error);});
     let lastTime=-1,lastDetection=-Infinity,lastBody=-Infinity,shoulder=null;
     const filter=createAnchorFilter();
-    const findPalm=createHandTracker(detector,video,track,mirror);
+    // Only the unmodified camera stream shares a temporal region of interest.
+    // Cropped and contrast-recovered frames have their own image detector.
+    function getRecoveryDetector() {
+      if (!current.recoveryRequest) {
+        current.recoveryRequest=HandLandmarker.createFromOptions(wasm,{...handOptions,runningMode:'IMAGE'})
+          .then(model=>{if (session===current) current.recovery=model; else model.close();})
+          .catch(error=>console.error(error));
+      }
+      return current.recovery;
+    }
+    const findPalm=createHandTracker(detector,video,track,mirror,getRecoveryDetector);
     function frame(now) {
       if (current !== session) return;
-      if (video.readyState >= 2 && video.currentTime !== lastTime && now-lastDetection >= 48) {
+      if (video.readyState >= 2 && video.currentTime !== lastTime && now-lastDetection >= 30) {
         try {
           lastTime = video.currentTime;
           const w=stage.clientWidth,h=stage.clientHeight;
           const hand=findPalm(now,w,h,pose).pose;
-          if (current.body && (!hand || preferShoulder) && now-lastBody>=125) {
+          if (current.body && (!hand || preferShoulder) && now-lastBody>=80) {
             try {
               const body=current.body.detectForVideo(video,now);
               shoulder=shoulderAnchor(body.landmarks[0],body.worldLandmarks[0],
@@ -129,17 +141,19 @@ async function start(deviceId) {
           const visibleShoulder=now-lastBody<300?shoulder:null;
           const target=hand?.kind==='heart' ? hand :
             preferShoulder ? (visibleShoulder??hand) : (hand??visibleShoulder);
-          pose=filter(target,now);
+          if (target?.kind!=='shoulder' || lastBody===now) filter(target,now);
           lastDetection = now;
-          draw();
-          const labels={palm:'手部跟随',heart:'比心跟随',shoulder:'肩部跟随'};
-          report(current.bodyFailed?'肩部识别暂不可用，重新开启相机可重试。':'',labels[pose?.kind]??'寻找落点');
         } catch (error) {
           console.error(error);
           stop('手部识别中断，请重新开启摄像头。');
           return;
         }
       }
+      const previous=pose;
+      pose=filter.sample(now);
+      if (pose || previous) draw();
+      const labels={palm:'手部跟随',heart:'比心跟随',shoulder:'坐肩跟随'};
+      report(current.bodyFailed?'肩部识别暂不可用，重新开启相机可重试。':'',labels[pose?.kind]??'寻找落点');
       current.frame = requestAnimationFrame(frame);
     }
     current.frame = requestAnimationFrame(frame);
@@ -160,7 +174,7 @@ try {
   $('#shoulder').onclick=()=>{
     preferShoulder=!preferShoulder;
     $('#shoulder').setAttribute('aria-pressed',String(preferShoulder));
-    if (!session) report(preferShoulder?'开启相机后优先落在肩上。':'轻点开启摄像头','相机待机');
+    if (!session) report(preferShoulder?'开启相机后优先坐在肩上。':'轻点开启摄像头','相机待机');
   };
   const fullscreen=$('#fullscreen');
   fullscreen.hidden=!document.fullscreenEnabled;

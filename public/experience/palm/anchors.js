@@ -53,16 +53,54 @@ export function shoulderAnchor(points,world,videoWidth,videoHeight,width,height,
   const [left,right]=[11,12].map(i=>screenPoint(points[i],videoWidth,videoHeight,width,height,mirror));
   const span=gap(left,right);
   const metres=world?.[11] && world[12] ? gap(world[11],world[12]) : .36;
-  const diameter=CAN_DIAMETER_M*span/Math.max(.16,Math.min(.52,metres));
+  let products=0,squares=0;
+  // Shoulder width foreshortens during a turn. The two projected torso
+  // lengths continue to provide scale when the hips are visible.
+  for (const [a,b] of [[11,12],[11,23],[12,24]]) {
+    if (!visible(points[a]) || !visible(points[b]) || !world?.[a] || !world[b]) continue;
+    const m=gap(world[a],world[b]);
+    if (!(m>.045 && m<.8)) continue;
+    const screen=p=>screenPoint(p,videoWidth,videoHeight,width,height,mirror);
+    products+=m*gap(screen(points[a]),screen(points[b])); squares+=m*m;
+  }
+  const diameter=squares>.006?CAN_DIAMETER_M*products/squares:
+    previous?.diameter??CAN_DIAMETER_M*span/Math.max(.16,Math.min(.52,metres));
   if (!(diameter>=3)) return null;
+  const both=visible(points[11]) && visible(points[12]);
+  let normal=previous?.normal??upright, bearing=previous?.bearing??0;
+  if (both && span>2) {
+    const dx=left.x-right.x, dy=right.y-left.y;
+    // The perpendicular to the shoulder line gives the observed roll even
+    // when the detector cannot resolve the depth of a frontal torso.
+    const roll=Math.asin(Math.min(.45,Math.max(-.45,dy*Math.sign(dx)/span)));
+    const [l,r]=[world?.[11],world?.[12]];
+    let pitch=0;
+    if (l && r && [l.x,r.x,l.z,r.z].every(Number.isFinite)) {
+      const sign=mirror?-1:1;
+      if (Math.hypot(l.x-r.x,l.z-r.z)>.10) bearing=sign*Math.atan2(l.z-r.z,l.x-r.x);
+      if ([11,12,23,24].every(i=>visible(points[i]) && Number.isFinite(world[i]?.z) && Number.isFinite(world[i]?.y))) {
+        const bodyDepth=(world[23].z+world[24].z-l.z-r.z)/2;
+        const bodyHeight=(world[23].y+world[24].y-l.y-r.y)/2;
+        pitch=Math.max(-.28,Math.min(.28,Math.atan2(bodyDepth,Math.max(.12,bodyHeight))));
+      }
+    }
+    normal={x:-Math.sin(roll)*Math.cos(pitch),y:Math.cos(roll)*Math.cos(pitch),z:Math.sin(pitch)};
+    if (normal.y<Math.cos(Math.PI/6)) {
+      const k=.5/Math.hypot(normal.x,normal.z);
+      normal={x:normal.x*k,y:Math.cos(Math.PI/6),z:normal.z*k};
+    }
+  }
   const choices=[];
   for (const [i,end,other] of [[11,left,right],[12,right,left]]) {
     if (!visible(points[i])) continue;
     // The landmark is at the joint. The shoulder surface is a little above
     // it and toward the neck, leaving room for the figure beside the head.
-    const x=end.x+(other.x-end.x)*.075, y=end.y-span*.075;
+    const surface=diameter*.40;
+    const x=end.x+(other.x-end.x)*.075+normal.x*surface, y=end.y+(other.y-end.y)*.075-normal.y*surface;
     if (x<diameter*.5 || x>width-diameter*.5 || y<diameter || y>height) continue;
-    choices.push({kind:'shoulder',hand:i===11?'Left':'Right',x,y,diameter,normal:upright});
+    // Turn the knees slightly away from the neck on each shoulder.
+    const outward=(i===11?1:-1)*(mirror?-1:1);
+    choices.push({kind:'shoulder',hand:i===11?'Left':'Right',x,y,diameter,normal,bearing,heading:bearing+outward*.38});
   }
   return choices.find(c=>previous?.kind==='shoulder' && c.hand===previous.hand) ??
     choices.sort((a,b)=>Math.min(b.x,width-b.x)-Math.min(a.x,width-a.x))[0] ?? null;
@@ -71,24 +109,57 @@ export function shoulderAnchor(points,world,videoWidth,videoHeight,width,height,
 // Require sustained evidence to change support or teleport to a distant
 // detection. Keep the last confirmed placement through short occlusions.
 export function createAnchorFilter() {
-  let shown=null,pending=null,pendingSince=0,lastSeen=0;
+  let shown=null,pending=null,pendingSince=0,pendingSeen=0,lastSeen=0,lastRaw=null,transition=null;
+  let vx=0,vy=0;
   const nearby=(a,b)=>a.kind===b.kind && gap(a,b)<Math.max(40,a.diameter*1.9) &&
     b.diameter>a.diameter*.55 && b.diameter<a.diameter*1.8;
-  return (next,now)=>{
-    if (next && shown && nearby(shown,next)) {
-      shown=smoothPose(shown,next,now-lastSeen);
+  function sample(now) {
+    if (!shown || now-lastSeen>720) return null;
+    // Advance only a fraction of a palm width. A long occlusion must never
+    // send the figure drifting away from the last observed hand.
+    const age=Math.max(0,now-lastSeen), lead=55*(1-Math.exp(-age/55));
+    let pose=shown;
+    if (lead && (vx || vy)) pose={...shown,x:shown.x+vx*lead,y:shown.y+vy*lead};
+    if (transition) {
+      const t=Math.max(0,Math.min(1,(now-transition.start)/180));
+      const k=1-t*t*(3-2*t);
+      if (k) pose={...pose,x:pose.x+transition.x*k,y:pose.y+transition.y*k,
+        diameter:pose.diameter+transition.diameter*k};
+      else transition=null;
+    }
+    return pose;
+  }
+  function update(next,now) {
+    if (shown && now-lastSeen>720) {shown=null;transition=null;lastRaw=null;vx=vy=0;}
+    if (next && shown && nearby(lastRaw??shown,next)) {
+      const dt=Math.max(1,now-lastSeen);
+      if (dt<=180 && lastRaw) {
+        const dx=next.x-lastRaw.x,dy=next.y-lastRaw.y;
+        const k=Math.min(1,next.diameter*.4*dt/(55*(Math.hypot(dx,dy)||1)))/dt;
+        const a=1-Math.exp(-dt/40);
+        vx+=(dx*k-vx)*a; vy+=(dy*k-vy)*a;
+      } else vx=vy=0;
+      shown=smoothPose(shown,next,dt);
+      lastRaw=next;
       lastSeen=now;
       pending=null;
     } else if (next) {
-      if (!pending || !nearby(pending,next)) {pending=next;pendingSince=now;}
-      const wait=!shown?75:next.kind==='heart'?140:shown.kind==='heart'?420:next.kind==='shoulder'?550:200;
+      if (!pending || !nearby(pending,next)) pendingSince=now;
+      pending=next;pendingSeen=now;
+      const wait=!shown?65:next.kind==='heart'?120:shown.kind==='heart'?300:next.kind==='shoulder'?380:125;
       if (now-pendingSince>=wait) {
-        shown=next;lastSeen=now;pending=null;
+        const prior=sample(now);
+        if (prior) {
+          transition={start:now,x:prior.x-next.x,y:prior.y-next.y,diameter:prior.diameter-next.diameter};
+          shown={...next,heading:prior.heading??0,normal:prior.normal};
+        } else shown=next;
+        lastRaw=next;lastSeen=now;pending=null;vx=vy=0;
       }
-    } else {
+    } else if (pending && now-pendingSeen>180) {
       pending=null;
     }
-    if (now-lastSeen>720) shown=null;
-    return shown;
-  };
+    return sample(now);
+  }
+  update.sample=sample;
+  return update;
 }

@@ -1,5 +1,6 @@
 import * as THREE from '../../vendor/three/build/three.module.js';
 import {GLTFLoader} from '../../vendor/three/addons/loaders/GLTFLoader.js';
+import {seatedClip,seatContact} from '../character-sit.js';
 
 const defaultModel = '/assets/models/lhasa_ensemble.glb';
 
@@ -49,10 +50,12 @@ export function createFigureView(canvas) {
   light.position.set(-2, 3, 4);
   scene.add(light);
   let generation = 0, model = null, width = 0, height = 0, footprint = 1;
+  let avatar, mixer, sit, seatWeight=0, lastDraw=0;
+  const foot=new THREE.Vector3(), contact=new THREE.Vector3();
 
   async function load() {
     const ticket = ++generation;
-    const {scene: next} = await new GLTFLoader().loadAsync(defaultModel);
+    const {scene: next,animations} = await new GLTFLoader().loadAsync(defaultModel);
     if (ticket !== generation) { release(next); return false; }
     const box = new THREE.Box3().setFromObject(next, true);
     const size = box.getSize(new THREE.Vector3());
@@ -63,7 +66,15 @@ export function createFigureView(canvas) {
     const center = box.getCenter(new THREE.Vector3());
     const group = new THREE.Group();
     group.scale.setScalar(1 / size.y);
-    next.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
+    const clip=seatedClip(next,animations);
+    mixer?.stopAllAction();
+    mixer=new THREE.AnimationMixer(next);
+    sit=clip && mixer.clipAction(clip);
+    if (sit) {sit.setLoop(THREE.LoopOnce,1).play();sit.clampWhenFinished=true;sit.paused=true;}
+    foot.set(center.x,box.min.y,center.z);
+    avatar=next;
+    seatWeight=0;lastDraw=0;
+    next.position.copy(foot).negate();
     group.add(next);
     if (model) { pivot.remove(model); release(model); }
     model = group;
@@ -72,24 +83,34 @@ export function createFigureView(canvas) {
     pivot.add(model);
     return true;
   }
-  function draw(pose, yaw) {
+  function draw(pose, yaw, now=performance.now()) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     if (width !== w || height !== h) {
       renderer.setSize(w, h, false);
       width = w; height = h;
     }
-    if (!pose || !model) { renderer.clear(); return; }
+    if (!pose || !model) { lastDraw=0; renderer.clear(); return; }
+    const target=pose.kind==='shoulder' && sit?1:0;
+    const dt=Math.max(0,now-lastDraw);
+    seatWeight=lastDraw?THREE.MathUtils.lerp(seatWeight,target,1-Math.exp(-dt/85)):target;
+    if (Math.abs(seatWeight-target)<.002) seatWeight=target;
+    lastDraw=now;
+    if (sit) {
+      sit.time=seatWeight*sit.getClip().duration;
+      mixer.update(0);
+      avatar.position.copy(contact.lerpVectors(foot,seatContact,seatWeight)).negate();
+    }
     const {x,y} = pose;
     let size = pose.diameter !== undefined ? pose.diameter/footprint : Math.min(h*.59, w*.75/footprint);
-    if (pose.kind==='heart' || pose.kind==='shoulder') size=Math.min(size,Math.max(1,y*.92));
+    if (pose.kind==='heart' || pose.kind==='shoulder') size=Math.min(size,Math.max(1,y*.92/(1-.36*seatWeight)));
     camera.left = -x / size;
     camera.right = (w - x) / size;
     camera.top = y / size;
     camera.bottom = (y - h) / size;
     camera.updateProjectionMatrix();
     pivot.quaternion.setFromUnitVectors(up,normal.copy(pose.normal));
-    model.rotation.y = yaw;
+    model.rotation.y = yaw+(pose.heading??0);
     renderer.render(scene, camera);
   }
   function dispose() {

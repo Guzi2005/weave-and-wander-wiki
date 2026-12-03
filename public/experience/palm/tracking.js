@@ -77,13 +77,17 @@ export function selectPalm(candidates, previous) {
 
 export function smoothPose(previous, next, elapsed) {
   if (!previous || !next) return next;
-  const amount = 1-Math.exp(-Math.min(elapsed,120)/95);
+  const dt=Math.max(1,Math.min(elapsed,160));
+  const speed=Math.hypot(next.x-previous.x,next.y-previous.y)/(Math.max(3,next.diameter)*dt);
+  const amount=1-Math.exp(-dt/(24+65/(1+speed*650)));
   const blend = (a,b) => a+(b-a)*amount;
   const {normal:a}=previous, {normal:b}=next;
-  const tiltAmount=1-Math.exp(-Math.min(elapsed,120)/200);
+  const tiltAmount=1-Math.exp(-dt/(next.kind==='shoulder'?95:140));
   const nx=a.x+(b.x-a.x)*tiltAmount, ny=a.y+(b.y-a.y)*tiltAmount, nz=a.z+(b.z-a.z)*tiltAmount;
   const length=Math.hypot(nx,ny,nz);
+  const angle=previous.heading??0,delta=(next.heading??0)-angle;
   return {...next,x:blend(previous.x,next.x),y:blend(previous.y,next.y),
-    diameter:blend(previous.diameter,next.diameter),
+    heading:angle+Math.atan2(Math.sin(delta),Math.cos(delta))*tiltAmount,
+    diameter:previous.diameter+(next.diameter-previous.diameter)*(1-Math.exp(-dt/105)),
     normal:length>.001?{x:nx/length,y:ny/length,z:nz/length}:b};
 }

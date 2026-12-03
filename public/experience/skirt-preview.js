@@ -7,6 +7,7 @@ import {legRadius,legTexture,applyLegContact} from './skirt-leg-contact.js';
 import {buildProjection} from './skirt-projections.js';
 import {rolledSkirtMaterial} from './skirt-roll.js';
 import {createSkirtRig} from './skirt-rig.js';
+import {appendSeatedMorph} from './character-sit.js';
 
 const modes=['skirt','fan','flat'];
 const smooth=t=>t*t*(3-2*t);
@@ -46,6 +47,8 @@ export function mountSkirtPreview(host,initial){
   let mode='skirt',morph=null,savedSkirt,fan=0,flat=0,auto=false,pointerYaw=0,lastTime=0,cameraManual=false;
   let bounds={};
   const weights=new T.Vector2();
+  const legWeights=new T.Vector2();
+  let seated=false,seatWeight=0;
   const fingers=new Map();
   orbit.addEventListener('change',()=>{dirty=true;});
   function takeCamera(){
@@ -121,12 +124,18 @@ export function mountSkirtPreview(host,initial){
   function styleMode(){
     const strength=Math.max(0,1-fan-flat);
     avatar.visible=strength>.001;
-    avatar.traverse(o=>{if(o.isMesh)o.material.opacity=strength;});
+    const sit=seatWeight*strength;
+    avatar.traverse(o=>{if(o.isMesh){
+      o.material.opacity=strength;
+      o.morphTargetInfluences[o.userData.seatIndex]=sit;
+    }});
     for(const p of panels){
       p.mesh.morphTargetInfluences[0]=fan;p.mesh.morphTargetInfluences[1]=flat;
+      p.mesh.morphTargetInfluences[p.seatIndex]=sit;
     }
     shadow.visible=strength>.002;shadow.material.opacity=strength;
     weights.set(fan,flat);
+    legWeights.set(fan+sit,flat);
     dirty=true;
   }
   function tween(now){
@@ -250,11 +259,16 @@ export function mountSkirtPreview(host,initial){
       const mesh=new T.SkinnedMesh(g,rolledSkirtMaterial(material,next,ranges[i],weights,layer));
       group.add(mesh);mesh.bind(rig.skeleton,new T.Matrix4());mesh.frustumCulled=false;
       const pickMaterial=new T.MeshBasicMaterial({color:new T.Color((i+1)/255,0,0),side:T.DoubleSide,toneMapped:false});
-      applyLegContact(mesh.material,legMap,avatar,weights);
-      applyLegContact(pickMaterial,legMap,avatar,weights);
+      applyLegContact(mesh.material,legMap,avatar,legWeights);
+      applyLegContact(pickMaterial,legMap,avatar,legWeights);
       return {mesh,material:mesh.material,pickMaterial,normals,rows:data.rows,columns:data.columns};
     });
     stitchNormals();
+    const toBody=avatar.matrix.clone().invert();
+    for(const p of panels){
+      p.seatIndex=appendSeatedMorph(p.mesh,toBody,'cloth');
+      bounds.skirt.union(new T.Box3().setFromBufferAttribute(p.mesh.geometry.morphAttributes.position[p.seatIndex]));
+    }
     shadow.scale.setScalar(next.hem/300);
     styleMode();
   }
@@ -317,10 +331,15 @@ export function mountSkirtPreview(host,initial){
     frame=requestAnimationFrame(animate);
     const elapsed=Math.max(0,Math.min(.08,(time-lastTime)/1000||0));lastTime=time;
     tween(time);
+    if(seatWeight!==Number(seated)){
+      const step=motionPreference.matches?1:elapsed/.38;
+      seatWeight=seated?Math.min(1,seatWeight+step):Math.max(0,seatWeight-step);
+      styleMode();
+    }
     let delta=pointerYaw;pointerYaw=0;
     if(auto&&mode==='skirt'&&!morph){const step=elapsed*1.75;group.rotation.y+=step;delta+=step;dirty=true;}
     const strength=Math.max(0,1-fan-flat);
-    const moving=rig.step(elapsed,elapsed>0?delta/elapsed:0,strength);
+    const moving=rig.step(elapsed,elapsed>0?delta/elapsed:0,strength*(1-seatWeight));
     if(moving)dirty=true;
     orbit.update();
     if(time<=measureUntil)measureLayout();
@@ -338,16 +357,18 @@ export function mountSkirtPreview(host,initial){
   }
   host.dataset.view='skirt';host.dataset.transition='idle';
   new GLTFLoader().load(new URL('./skirt-avatar.glb',import.meta.url).href,({scene:model})=>{
+    model.updateMatrixWorld(true);
     model.traverse(o=>{
       if(!o.isMesh)return;
       if(disposed){o.geometry.dispose();o.material.dispose();return;}
+      o.userData.seatIndex=appendSeatedMorph(o,o.matrixWorld,'auto');
       o.material.toneMapped=false;o.material.transparent=true;o.userData.surface=o.material;
     });
     if(disposed)return;
     avatar.add(model);styleMode();
   });
   update(initial);frame=requestAnimationFrame(animate);
-  return {update,setView,resetView,setTurntable(value){auto=Boolean(value);},
+  return {update,setView,resetView,setSeated(value){seated=Boolean(value);},setTurntable(value){auto=Boolean(value);},
     cleanup(){
       disposed=true;cancelAnimationFrame(frame);events.abort();resize.disconnect();overlayResize.disconnect();layoutObserver.disconnect();orbit.dispose();clear();
       shadow.geometry.dispose();shadow.material.map.dispose();shadow.material.dispose();renderer.dispose();
