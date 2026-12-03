@@ -33,3 +33,41 @@ test('native sit clips take precedence and standalone objects retain their contr
   assert.equal(seatedClip(object,[clip]),clip);
   assert.equal(seatedClip(object),null);
 });
+
+test('hands meet the raised knees in deep sit and only the supporting hand reaches behind the hip in perch',()=>{
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute([-.30,.94,.03,.30,.94,.03],3));
+  const hands=new T.Mesh(geometry);
+  const deep=appendSeatedMorph(hands,new T.Matrix4(),'arm');
+  const shallow=appendSeatedMorph(hands,new T.Matrix4(),'arm','Perched');
+  hands.morphTargetInfluences[deep]=1;
+  for (const i of [0,1]) {
+    const tip=hands.getVertexPosition(i,new T.Vector3());
+    assert.ok(Math.abs(tip.x)<.20 && tip.z>.46 && tip.z<.57 && tip.y>1.05 && tip.y<1.13);
+  }
+  hands.morphTargetInfluences[deep]=0;hands.morphTargetInfluences[shallow]=1;
+  const prop=hands.getVertexPosition(0,new T.Vector3()),lap=hands.getVertexPosition(1,new T.Vector3());
+  assert.ok(prop.y-seatContact.y<.04 && prop.z<seatContact.z-.16);
+  assert.ok(lap.z>seatContact.z+.30 && lap.y>prop.y+.08);
+});
+
+test('shin swing carries the hem and shoe together and leaves the bearing part of the wrap fixed',()=>{
+  for (const relative of [false,true]) for (const name of ['Seated','Perched']) {
+    for (const region of ['wrap','leg']) {
+      const geometry=new T.BufferGeometry();
+      geometry.setAttribute('position',new T.Float32BufferAttribute([.14,.15,.03,0,.94,-.22],3));
+      geometry.morphTargetsRelative=relative;
+      const part=new T.Mesh(geometry), matrix=new T.Matrix4();
+      const seat=appendSeatedMorph(part,matrix,region,name);
+      const swing=appendSeatedMorph(part,matrix,region,name,'swing');
+      part.morphTargetInfluences[seat]=1;
+      const vertex=i=>part.getVertexPosition(i,new T.Vector3());
+      const hem=vertex(0),bearing=vertex(1);
+      for (const amount of [-1,1]) {
+        part.morphTargetInfluences[swing]=amount;
+        assert.ok(vertex(0).distanceTo(hem)>.045);
+        assert.ok(vertex(1).distanceTo(bearing)<1e-6);
+      }
+    }
+  }
+});
