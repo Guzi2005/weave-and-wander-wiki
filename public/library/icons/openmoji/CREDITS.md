@@ -1,0 +1,1 @@
+Martin Wehl. *Classical building* (U+1F3DB), 2018-04-18. OpenMoji 15.1.0. [Original artwork](https://github.com/hfg-gmuend/openmoji/blob/15.1.0/color/svg/1F3DB.svg). [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

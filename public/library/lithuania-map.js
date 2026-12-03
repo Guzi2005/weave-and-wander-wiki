@@ -1,0 +1,106 @@
+import {additionalNames,languageText,referenceUrl,webReference} from './web-reference.js';
+const ethnicIds=new Set(['AUKSTAITIJA','ZEMAITIJA','SUVALKIJA','DZUKIJA','MINOR']);
+const countyIds=new Set(['AL','KU','KL','MR','PN','SA','TA','TE','UT','VL']);
+export const lithuaniaLayers={
+  ethnic:{name:'民族志区域',file:'lithuania-ethnography.geo.json'},
+  county:{name:'行政县',file:'lithuania-counties.geo.json'}
+};
+const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cache=new Map();
+export function loadLithuaniaLayer(layer){
+  if(!cache.has(layer)){
+    const url=new URL(lithuaniaLayers[layer].file,import.meta.url);
+    cache.set(layer,fetch(url).then(response=>{
+      if(!response.ok)throw Error('地图无法加载');
+      return response.json();
+    }).catch(error=>{cache.delete(layer);throw error;}));
+  }
+  return cache.get(layer);
+}
+export function lithuaniaEntryLayer(id){
+  if(id.startsWith('WW-4DC-LT-')&&ethnicIds.has(id.slice(10)))return 'ethnic';
+  if(id.startsWith('WW-LT-COUNTY-')&&countyIds.has(id.slice(13)))return 'county';
+  return '';
+}
+const ekgt='https://ekgt.lt/etnografiniai-regionai/zemelapis/';
+const ethnicSource='https://data.gov.lt/datasets/2949/';
+const countySource='https://www.arcgis.com/home/item.html?id=130d0bc3cf144fa5a09ea800b64bcc6d';
+function mapReference(url,title,passage=''){
+  return `<a href="${esc(referenceUrl({url,passage}))}" target="_blank" rel="noopener noreferrer">${languageText(title,'lt')} ↗</a>`;
+}
+const euProfile='https://european-union.europa.eu/principles-countries-history/eu-countries/lithuania_';
+const countryNames=[{lang:'lt',text:'Lietuva'},{lang:'en',text:'Lithuania'}];
+export const lithuaniaNames=()=>additionalNames('立陶宛',countryNames);
+export function lithuaniaNameReferences(){
+  const rows=countryNames.map(({lang,text})=>webReference({
+    author:lang==='lt'?'Europos Sąjunga':'European Union',title:text,language:lang,accessed:'2026-12-04',url:euProfile+lang
+  }));
+  return '<section class="rm-knowledge-section entry-references" data-toc-title="资料来源"><h2>资料来源</h2><ol>'+rows.map(row=>'<li>'+row+'</li>').join('')+'</ol></section>';
+}
+export function renderLithuaniaMap(){
+  return `<section class="rm-knowledge-section lt-country-map" data-toc-title="立陶宛地区地图"><h2>立陶宛地区地图</h2><div class="lt-map-switch" role="group" aria-label="地图图层">${Object.entries(lithuaniaLayers).map(([key,{name}])=>`<button type="button" aria-pressed="${key==='ethnic'}" data-lt-layer="${key}">${name}</button>`).join('')}</div><div data-lt-content aria-live="polite"></div></section>`;
+}
+function renderCredit(layer){
+  if(layer==='ethnic'){
+    return `<p class="lt-map-note">相邻民族志区域之间常有 10–15 公里宽的文化过渡带。灰色表示维尔纽斯与考纳斯未划入民族志区域的市区，两市部分受保护的公园仍归属相应区域。</p><p class="lt-map-credit">界线取自 Etninės kultūros globos taryba. ${mapReference(ethnicSource,'Lietuvos etnografiniai regionai')} [地理数据]. Viešoji įstaiga Statybos sektoriaus vystymo agentūra, 2025-03-04 [引用日期 2026-12-04].</p><p class="lt-map-credit">委员会于 2025 年 5 月 13 日核准更新图，修订了基层行政界线与地名。Etninės kultūros globos taryba. ${mapReference(ekgt,'Lietuvos etnografinių regionų žemėlapis','2025 m. gegužės 13 dienos EKGT nutarimu patvirtintas')} [地图/在线]. 2025-05-13 [引用日期 2026-12-04].</p>`;
+  }
+  return `<p class="lt-map-credit">VĮ Registrų centras, Adresų registras. ${mapReference(countySource,'Lietuvos Respublikos apskritys')} [地理数据]. UAB „Hnit Baltic“, 2026-03 [引用日期 2026-12-04]. CC BY 4.0.</p>`;
+}
+function pathForGeometry(geometry){
+  const polygons=geometry.type==='Polygon'?[geometry.coordinates]:geometry.coordinates;
+  return polygons.flatMap(polygon=>polygon.map(ring=>ring.map(([lon,lat],i)=>(i?'L':'M')+((lon-20.8)*92+9).toFixed(2)+' '+((56.50-lat)*160+8).toFixed(2)).join('')+'Z')).join('');
+}
+export function renderLithuaniaFeatures(features,layer,selected=''){
+  const label=lithuaniaLayers[layer].name;
+  const shapes=features.map(({geometry,properties:{id,name,nativeName}},index)=>{
+    const path=`<path fill-rule="evenodd" d="${pathForGeometry(geometry)}"></path>`;
+    if(!id)return `<g class="lt-map-excluded"><title>${esc(name)}</title>${path}</g>`;
+    return `<a class="lt-map-area lt-swatch-${index}" href="#/asset/${encodeURIComponent(id)}" ${selected===id?'aria-current="page"':''} aria-label="${esc(name+' · '+nativeName)}"><title>${esc(name+' · '+nativeName)}</title>${path}</a>`;
+  }).join('');
+  const svg=`<svg class="lt-map-svg" viewBox="0 0 585 449" role="group" aria-label="立陶宛${label}地图">${shapes}</svg>`;
+  if(selected){
+    const current=features.find(f=>f.properties.id===selected);
+    if(!current)return '';
+    return `${svg}<p class="lt-map-caption"><i></i>${esc(current.properties.name)}</p><a class="lt-map-parent" href="#/region/world-440${layer==='county'?'?layer=counties':''}">立陶宛 · ${label}地图</a>`;
+  }
+  const rows=features.filter(f=>f.properties.id).map(({properties:{id,name,nativeName}},index)=>`<li><a class="lt-swatch-${index}" href="#/asset/${encodeURIComponent(id)}"><i></i><span>${esc(name)}<small>${languageText(nativeName,'lt')}</small></span></a></li>`).join('');
+  return `${svg}<ul class="lt-map-legend">${rows}</ul>${renderCredit(layer)}`;
+}
+function loadInto(element,layer,id=''){
+  element.dataset.ltVisible=layer;
+  element.innerHTML='<p class="lt-map-note" role="status">正在加载地区地图…</p>';
+  loadLithuaniaLayer(layer).then(data=>{
+    if(element.dataset.ltVisible===layer)element.innerHTML=renderLithuaniaFeatures(data.features,layer,id);
+  }).catch(()=>{
+    if(element.dataset.ltVisible!==layer)return;
+    const retry=document.createElement('button');
+    retry.type='button';retry.textContent='重新加载地区地图';
+    retry.onclick=()=>loadInto(element,layer,id);
+    element.replaceChildren(retry);
+  });
+}
+export function mountLithuaniaCountry(article,signal){
+  const panel=article.querySelector('.lt-country-map');
+  if(!panel)return;
+  const content=panel.querySelector('[data-lt-content]');
+  const select=layer=>{
+    panel.querySelectorAll('[data-lt-layer]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.ltLayer===layer)));
+    loadInto(content,layer);
+  };
+  panel.addEventListener('click',event=>{
+    const button=event.target.closest('[data-lt-layer]');
+    if(!button)return;
+    const layer=button.dataset.ltLayer;
+    const [route,search]=location.hash.split('?');
+    const query=new URLSearchParams(search);
+    if(layer==='county')query.set('layer','counties');else query.delete('layer');
+    history.replaceState(history.state,'',route+(query.size?'?'+query:''));
+    select(layer);
+  },{signal});
+  select(new URLSearchParams(location.hash.split('?')[1]).get('layer')==='counties'?'county':'ethnic');
+}
+export function mountLithuaniaLocation(body,id,layer){
+  const figure=document.createElement('figure');
+  figure.className='lt-map-location';figure.setAttribute('aria-label','在立陶宛的位置');
+  body.append(figure);loadInto(figure,layer,id);
+}

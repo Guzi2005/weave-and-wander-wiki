@@ -1,9 +1,10 @@
 {
   "schema": "ww-world-m49-v1",
   "source": {
+    "naturalEarth": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/",
     "mnr": "http://bzdt.ch.mnr.gov.cn/data/topodata/worldtopo_h.json",
     "m49": "https://unstats.un.org/unsd/methodology/m49/overview/",
-    "note": "MNR world-map geometry, 1:100 million; UN Statistical M49 country/area identifiers and region hierarchy."
+    "note": "Natural Earth 5.1.1 country polygons (China POV) and boundaries at 1:10 million, with French overseas map units. Alternate geometry from MNR at 1:100 million; UN Statistical M49 country/area identifiers and region hierarchy."
   },
   "countries": [
     {

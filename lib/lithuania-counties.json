@@ -1,0 +1,128 @@
+[
+  {
+    "id": "WW-LT-COUNTY-AL",
+    "name": "阿利图斯县",
+    "nativeName": "Alytaus apskritis",
+    "registerCode": 1,
+    "registerName": "Alytaus apskr.",
+    "neighbors": [
+      "WW-LT-COUNTY-KU",
+      "WW-LT-COUNTY-MR",
+      "WW-LT-COUNTY-VL"
+    ]
+  },
+  {
+    "id": "WW-LT-COUNTY-KU",
+    "name": "考纳斯县",
+    "nativeName": "Kauno apskritis",
+    "registerCode": 2,
+    "registerName": "Kauno apskr.",
+    "neighbors": [
+      "WW-LT-COUNTY-AL",
+      "WW-LT-COUNTY-MR",
+      "WW-LT-COUNTY-PN",
+      "WW-LT-COUNTY-SA",
+      "WW-LT-COUNTY-TA",
+      "WW-LT-COUNTY-VL"
+    ]
+  },
+  {
+    "id": "WW-LT-COUNTY-KL",
+    "name": "克莱佩达县",
+    "nativeName": "Klaipėdos apskritis",
+    "registerCode": 3,
+    "registerName": "Klaipėdos apskr.",
+    "neighbors": [
+      "WW-LT-COUNTY-TA",
+      "WW-LT-COUNTY-TE"
+    ]
+  },
+  {
+    "id": "WW-LT-COUNTY-MR",
+    "name": "马里亚姆波列县",
+    "nativeName": "Marijampolės apskritis",
+    "registerCode": 4,
+    "registerName": "Marijampolės apskr.",
+    "neighbors": [
+      "WW-LT-COUNTY-AL",
+      "WW-LT-COUNTY-KU",
+      "WW-LT-COUNTY-TA"
+    ]
+  },
+  {
+    "id": "WW-LT-COUNTY-PN",
+    "name": "潘涅维日县",
+    "nativeName": "Panevėžio apskritis",
+    "registerCode": 5,
+    "registerName": "Panevėžio apskr.",
+    "neighbors": [
+      "WW-LT-COUNTY-KU",
+      "WW-LT-COUNTY-SA",
+      "WW-LT-COUNTY-UT",
+      "WW-LT-COUNTY-VL"
+    ]
+  },
+  {
+    "id": "WW-LT-COUNTY-SA",
+    "name": "首莱县",
+    "nativeName": "Šiaulių apskritis",
+    "registerCode": 6,
+    "registerName": "Šiaulių apskr.",
+    "neighbors": [
+      "WW-LT-COUNTY-KU",
+      "WW-LT-COUNTY-PN",
+      "WW-LT-COUNTY-TA",
+      "WW-LT-COUNTY-TE"
+    ]
+  },
+  {
+    "id": "WW-LT-COUNTY-TA",
+    "name": "陶拉格县",
+    "nativeName": "Tauragės apskritis",
+    "registerCode": 7,
+    "registerName": "Tauragės apskr.",
+    "neighbors": [
+      "WW-LT-COUNTY-KU",
+      "WW-LT-COUNTY-KL",
+      "WW-LT-COUNTY-MR",
+      "WW-LT-COUNTY-SA",
+      "WW-LT-COUNTY-TE"
+    ]
+  },
+  {
+    "id": "WW-LT-COUNTY-TE",
+    "name": "泰尔夏伊县",
+    "nativeName": "Telšių apskritis",
+    "registerCode": 8,
+    "registerName": "Telšių apskr.",
+    "neighbors": [
+      "WW-LT-COUNTY-KL",
+      "WW-LT-COUNTY-SA",
+      "WW-LT-COUNTY-TA"
+    ]
+  },
+  {
+    "id": "WW-LT-COUNTY-UT",
+    "name": "乌捷纳县",
+    "nativeName": "Utenos apskritis",
+    "registerCode": 9,
+    "registerName": "Utenos apskr.",
+    "neighbors": [
+      "WW-LT-COUNTY-PN",
+      "WW-LT-COUNTY-VL"
+    ]
+  },
+  {
+    "id": "WW-LT-COUNTY-VL",
+    "name": "维尔纽斯县",
+    "nativeName": "Vilniaus apskritis",
+    "registerCode": 10,
+    "registerName": "Vilniaus apskr.",
+    "neighbors": [
+      "WW-LT-COUNTY-AL",
+      "WW-LT-COUNTY-KU",
+      "WW-LT-COUNTY-PN",
+      "WW-LT-COUNTY-UT"
+    ]
+  }
+]

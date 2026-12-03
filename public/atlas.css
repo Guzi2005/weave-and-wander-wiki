@@ -43,3 +43,9 @@ main.wrap:has(.wa-map-workspace){max-width:none;width:100%;padding-inline:0;padd
 .wa-map-credit{position:absolute;bottom:1px;right:3px;background:#faf9f4df;color:var(--ink-soft);font:10px/1.4 var(--sans);padding:0 3px}
 .wa-map-credit a{color:inherit}
 @media(max-width:700px){.wa-map-results{bottom:21px}}
+
+.entry-language-flag{font-family:'Atlas Country Flags','Segoe UI Emoji',sans-serif;font-size:.86em;font-style:normal;line-height:1}
+.entry-other-names{font-size:.94rem;margin:.35rem 0 .65rem;color:var(--ink-soft)}
+.entry-references li,.research-sources li{margin-block:.4rem;overflow-wrap:anywhere}
+.reference-address{color:var(--ink-soft);overflow-wrap:anywhere;font-size:.88em}
+.ap-detail-media [data-image-location]{margin-inline-end:.85rem;font-size:.83rem}

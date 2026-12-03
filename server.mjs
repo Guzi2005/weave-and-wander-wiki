@@ -1,5 +1,6 @@
 import {normalizeLibraryBookTitles} from './public/library/book-titles.js';
 import {includePrintBook} from './public/library/uyghur-print-book.js';
+import {addLithuaniaCounties} from './lib/lithuania-counties.mjs';
 import {addFourDCultureRecords} from './lib/fourdculture.mjs';
 import {addLiangshanRecords} from './lib/liangshan-book.mjs';
 import {accounts} from './lib/accounts.mjs';
@@ -184,7 +185,7 @@ async function handleApi(req, res, pathname, url, store, mediaDir) {
     sendJson(res, 200, {resources:store.researchResources()});
     return;
   }
-  const researchId = /^\/api\/research\/(WW-R-[A-Z0-9-]+)$/.exec(pathname)?.[1];
+  const researchId = /^\/api\/research\/([a-zA-Z0-9-]+)$/.exec(pathname)?.[1];
   if ((pathname === '/api/research' && req.method === 'POST') || (researchId && req.method === 'PUT')) {
     if (!guardLocalWrite(req, res)) return;
     const resource = store.saveResearch(await readJson(req, BODY_LIMIT_JSON), researchId);
@@ -421,7 +422,7 @@ if (isMain) {
   if (!/^(127\.0\.0\.1|localhost|\[::1\])$/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('本地预览仅允许回环 host 与 1–65535 端口');
   }
-  const store = createStore({ dataFile: DATA_FILE, seedFile: SEED_FILE, supplement: db => { addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); normalizeLibraryBookTitles(db); } });
+  const store = createStore({ dataFile: DATA_FILE, seedFile: SEED_FILE, supplement: db => { addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLithuaniaCounties(db); normalizeLibraryBookTitles(db); } });
   store.load();
   const server = buildServer(store);
   server.listen(port, host, () => {

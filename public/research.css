@@ -331,3 +331,5 @@ body:has(.research-books) .site-header{flex:none}
 .research-site-index dt{color:var(--ink-soft)}
 .research-site-index dd{display:flex;flex-wrap:wrap;gap:.4rem 1.15rem;margin:0}
 .research-site-index a{text-underline-offset:.2em}
+
+.research-institution-logo{display:block;width:9rem;max-width:100%;height:auto}

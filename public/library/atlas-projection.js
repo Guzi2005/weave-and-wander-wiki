@@ -24,3 +24,16 @@ export function atlasSubdivisionPoint([lon,lat]){
   }
   return [east,north];
 }
+
+
+// Equal Earth coordinates in the local 1000 × 560 world-detail topology.
+export function equalEarthPoint([longitude,latitude]){
+  const radians=Math.PI/180;
+  const lon=((longitude-15+540)%360-180)*radians;
+  const m=Math.sqrt(3)/2;
+  const theta=Math.asin(m*Math.sin(latitude*radians));
+  const t2=theta*theta,t6=t2*t2*t2;
+  const a1=1.340264,a2=-.081106,a3=.000893,a4=.003796;
+  return [500+180*lon*Math.cos(theta)/(m*(a1+3*a2*t2+t6*(7*a3+9*a4*t2))),
+    280+180*theta*(a1+a2*t2+t6*(a3+a4*t2))];
+}

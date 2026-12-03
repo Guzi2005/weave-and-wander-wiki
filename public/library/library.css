@@ -624,3 +624,24 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-contents-transcript{white-space:pre-line}
 .ap-toc-line:hover{color:var(--sage);background:var(--paper-deep)}
 .ai-review-pill{margin-inline-start:.65em;border:1px solid var(--line);border-radius:999px;padding:.12em .65em;font:12px var(--sans);color:var(--sage);background:var(--paper-deep);vertical-align:middle;cursor:pointer}
+
+/* Lithuania's two geographic layers share a projection and selection legend. */
+.lt-map-switch{display:inline-flex;border:1px solid var(--line);margin:.2rem 0 .8rem}
+.lt-map-switch button{border:0;border-radius:0;background:transparent;padding:.45rem .85rem;font:inherit;cursor:pointer}
+.lt-map-switch button[aria-pressed=true]{color:#fff;background:#365f53}
+.lt-map-svg{display:block;width:100%;height:auto;max-height:390px}
+.lt-map-svg path{stroke:#65796d;stroke-width:.65;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.lt-map-area path{fill:var(--lt-fill)}
+.lt-swatch-0{--lt-fill:#bbcfa7}.lt-swatch-1{--lt-fill:#d6b297}.lt-swatch-2{--lt-fill:#c7bad6}.lt-swatch-3{--lt-fill:#e1ce94}.lt-swatch-4{--lt-fill:#9bbfc6}
+.lt-map-area:hover path,.lt-map-area:focus-visible path{fill:#538777;stroke:#174f3f;stroke-width:1.4}
+.lt-map-excluded path{fill:#dedfdc;stroke:#979b98}
+.lt-map-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:.35rem .65rem;padding:0!important;list-style:none}
+.lt-map-legend li{margin:0!important}.lt-map-legend a{display:flex;gap:.45rem;align-items:baseline;padding:.2rem 0;line-height:1.5}
+.lt-map-legend small{display:block;color:var(--ink-soft);font-size:.78em}.lt-map-legend i,.lt-map-caption i{display:inline-block;flex:none;width:.76em;height:.76em;background:var(--lt-fill);border:1px solid #65796d}
+.lt-map-note,.lt-map-credit{font-size:.8rem;line-height:1.65;color:var(--ink-soft);margin:.6rem 0}
+.lt-map-location{border-top:1px solid var(--line);margin:.85rem 0 0;padding:.7rem 0}
+.lt-map-location .lt-map-area path{fill:#ebece4}.lt-map-location .lt-map-area[aria-current=page] path,.lt-map-location .lt-map-area:hover path,.lt-map-location .lt-map-area:focus-visible path{fill:#487969}
+.lt-map-location .lt-map-svg path{stroke-width:.5}.lt-map-caption{font-size:.8rem;line-height:1.45;margin:.2rem 0!important}.lt-map-caption i{background:#487969;margin-right:.4em}.lt-map-parent{font-size:.75rem}
+
+.rm-world-source{display:flex;align-items:center;gap:.55em;margin:8px 4px;color:var(--muted);font:11px/1.5 var(--sans)}.rm-world-source select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);padding:.25em}
+.lt-swatch-5{--lt-fill:#b9c8da}.lt-swatch-6{--lt-fill:#e2bbba}.lt-swatch-7{--lt-fill:#cdd5a1}.lt-swatch-8{--lt-fill:#a9cbbd}.lt-swatch-9{--lt-fill:#d3c2a9}
