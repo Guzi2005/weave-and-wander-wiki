@@ -5,8 +5,8 @@ export function parsePalette(input){
   if(!Array.isArray(rows)||!rows.length||rows.length>64)throw Error('色卡需包含 1–64 条颜色。');
   const stripes=rows.map(row=>{
     if(!row||typeof row!=='object'||Array.isArray(row))throw Error('色卡条带格式无效。');
-    const color=row.color??row.hex??([row.r,row.g,row.b].every(v=>Number.isInteger(v)&&v>=0&&v<=255)?'#'+[row.r,row.g,row.b].map(v=>v.toString(16).padStart(2,'0')).join(''):null);
-    const weight=Number(row.weight??row.ratio??row.percent??1);
+    const color=row.color??row.hex??row.hex_code??([row.r,row.g,row.b].every(v=>Number.isInteger(v)&&v>=0&&v<=255)?'#'+[row.r,row.g,row.b].map(v=>v.toString(16).padStart(2,'0')).join(''):null);
+    const weight=Number(row.weight??row.ratio??row.percent??row.weight_percent??1);
     if(!hexColor(color)||!Number.isFinite(weight)||weight<=0||weight>10000)throw Error('色卡颜色或条带宽度无效。');
     return {color,weight};
   });

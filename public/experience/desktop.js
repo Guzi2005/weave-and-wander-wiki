@@ -1,3 +1,4 @@
+import {mountSwatches,parseColorSet,swatchThumbnail} from './swatches.js';
 import {workThumbnail} from './work-thumbnails.js';
 import {mountWoodblock} from './woodblock/editor.js';
 import {mountHemEditor} from './skirt-hem-editor.js';
@@ -6,11 +7,11 @@ import {yanchuan} from '../library/ich/yanchuan.js';
 import {createShelf} from './shelf-store.js';
 import {profileRadius,effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,parsePalette,paintLayer,paintStripes,layerRanges,exportSkirtSvg,referenceSkirt} from './skirt-model.js';
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const icons={cut:'cut-print',skirt:'skirt-print',palette:'stripe-fan',shelf:'sample-cabinet'};
+const icons={swatches:'palette-print',cut:'cut-print',skirt:'skirt-print',palette:'stripe-fan',shelf:'sample-cabinet'};
 const icon=name=>`<img src="${name==='woodblock'?'/experience/woodblock/blocks.png':'/experience/icons/'+(icons[name]||icons.shelf)+'.webp'}" width="144" height="144" alt="" draggable="false" decoding="async">`;
-const appNames={woodblock:'木模戳编辑器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'条带色卡',shelf:'我的图纸与色卡'};
+const appNames={swatches:'配色卡编辑器',woodblock:'木模戳编辑器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'条带纹样编辑器',shelf:'我的图纸与色卡'};
 let skirt=defaultSkirt(),palette=defaultPalette(),skirtName='彝族百褶裙 · 黑蓝',paletteName='靛紫与湖蓝',skirtId=null,paletteId=null;
-export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}={}){
+export function mountExperience(root,{app='home',drawing=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){
   const abort=new AbortController();let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer';
   document.body.classList.toggle('workshop-app',app!=='home');
   try{shelf=createShelf();}catch(error){shelf={list(){throw error;},put(){throw error;},usage(){throw error;}};}
@@ -23,6 +24,12 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
       return;
     }
     root.innerHTML=`<section class="xp-launch"><header class="xp-launch-heading"><h1 class="page-title">工坊体验</h1><a href="#/guide?section=workshop-design">工坊设计指南</a></header><p class="xp-status" role="status"></p>${body}</section>`;
+  }
+  function thumbnail(row) {
+    if (row.payload?.schema==='ww-color-set') {
+      try {return swatchThumbnail(row.payload);} catch { /* Older backups may contain invalid payloads. */ }
+    }
+    return workThumbnail(row);
   }
   const editable=row=>row.kind==='palette'||row.payload?.schema==='ww-layered-skirt'||row.payload?.format==='weave-papercut';
   function home(){
@@ -43,16 +50,17 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
           <a class="xp-art-credit" href="${yanchuan.href}" aria-label="图源 小红书 ${yanchuan.studio}（${yanchuan.account}），查看${yanchuan.title}词条">图源 <img src="/experience/icons/xiaohongshu.png" alt="小红书" width="16" height="16"> <strong>${yanchuan.studio}</strong>（${yanchuan.account}）</a>
         </div>
         ${tool('woodblock','木模戳编辑器','选取印面，把纹样盖在布上。')}
-        ${tool('palette','条带色卡','编排色带的顺序与宽窄，为织物和纹样试配颜色。')}
+        ${tool('swatches','配色卡编辑器','从图片取色，收藏和复用颜色。')}
+        ${tool('palette','条带纹样编辑器','编排色带的顺序与宽窄，为织物和纹样试配颜色。')}
       </div>
       <section class="xp-recent"><header><h2>我的图纸与色卡</h2><a class="xp-app xp-shelf-entry" href="#/experience/shelf">${icon('shelf')}素材柜</a></header>
-        ${recent.length?`<ul>${recent.map(row=>`<li><button type="button" data-open="${escape(row.id)}">${workThumbnail(row)}<span>${escape(row.name)}</span></button></li>`).join('')}</ul>`:`<p>${rows.length?'已导入的文件可在素材柜中查看。':'保存作品后，可在这里继续编辑。'}</p>`}
+        ${recent.length?`<ul>${recent.map(row=>`<li><button type="button" data-open="${escape(row.id)}">${thumbnail(row)}<span>${escape(row.name)}</span></button></li>`).join('')}</ul>`:`<p>${rows.length?'已导入的文件可在素材柜中查看。':'保存作品后，可在这里继续编辑。'}</p>`}
       </section></div>`);
   }
-  function shelfView(){const rows=entries();frame(`<div class="xp-toolbar"><label class="xp-file-button">导入图纸 / 色卡<input data-import type="file" accept=".json,.svg,.png,.jpg,.jpeg,.webp"></label><button data-action="backup">导出全部备份</button><span data-usage></span></div><p class="xp-note">缓存保存在当前浏览器。清理浏览器数据会移除缓存，重要作品请导出备份。支持剪贴原稿 .weave.json、分层裙图纸、SVG / 图片及 Irisloom 条带 JSON。</p><div class="xp-shelf-grid">${rows.length?rows.map(r=>`<article class="xp-saved">${editable(r)?`<button type="button" class="xp-thumb-open" data-open="${escape(r.id)}" aria-label="打开" title="打开${escape(r.name)}">${workThumbnail(r)}</button>`:workThumbnail(r)}<h2>${escape(r.name)}</h2><p>${r.kind==='palette'?'条带色卡':'图纸'} · ${new Date(r.updatedAt).toLocaleDateString('zh-CN')}</p><div><button data-export="${escape(r.id)}">导出</button><button data-delete="${escape(r.id)}">移除</button></div></article>`).join(''):'<p class="xp-empty">尚未保存图纸或色卡。</p>'}</div>`);try{const u=shelf.usage();root.querySelector('[data-usage]').textContent=`${u.count} / 40 份 · ${(u.bytes/1048576).toFixed(2)} / 4 MiB`;}catch(e){notice(e.message,true);}}
+  function shelfView(){const rows=entries();frame(`<div class="xp-toolbar"><label class="xp-file-button">导入图纸 / 色卡<input data-import type="file" accept=".json,.svg,.png,.jpg,.jpeg,.webp"></label><button data-action="backup">导出全部备份</button><span data-usage></span></div><p class="xp-note">缓存保存在当前浏览器。清理浏览器数据会移除缓存，重要作品请导出备份。支持剪贴原稿 .weave.json、分层裙图纸、SVG / 图片及 Irisloom 条带 JSON。</p><div class="xp-shelf-grid">${rows.length?rows.map(r=>`<article class="xp-saved">${editable(r)?`<button type="button" class="xp-thumb-open" data-open="${escape(r.id)}" aria-label="打开" title="打开${escape(r.name)}">${thumbnail(r)}</button>`:thumbnail(r)}<h2>${escape(r.name)}</h2><p>${r.kind==='palette'?(r.payload?.schema==='ww-color-set'?'配色卡':'条带纹样'):'图纸'} · ${new Date(r.updatedAt).toLocaleDateString('zh-CN')}</p><div>${r.payload?.schema==='ww-color-set' && r.payload.colors?.length<=64?`<button data-stripes-from="${escape(r.id)}">新建等宽条带纹样</button>`:''}<button data-export="${escape(r.id)}">导出</button><button data-delete="${escape(r.id)}">移除</button></div></article>`).join(''):'<p class="xp-empty">尚未保存图纸或色卡。</p>'}</div>`);try{const u=shelf.usage();root.querySelector('[data-usage]').textContent=`${u.count} / 40 份 · ${(u.bytes/1048576).toFixed(2)} / 4 MiB`;}catch(e){notice(e.message,true);}}
   function cut(){const url='/experience/papercut/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):'');frame(`<iframe class="xp-cut-frame" src="${escape(url)}" title="剪贴编辑器" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"></iframe>`);}
   function paletteOptions(key,index){
-    const palettes=entries().filter(row=>row.kind==='palette');
+    const palettes=entries().filter(row=>row.kind==='palette' && row.payload?.schema!=='ww-color-set');
     if(!palettes.length)return '';
     const caption=key==='trim'?'饰边色卡':'主体色卡';
     const options=palettes.map(row=>{
@@ -229,10 +237,45 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
     if(drawerPage==='layer')root.querySelector(`[data-select-layer="${selectedLayer}"]`).focus({preventScroll:true});
   }
   function paint(){drawProfile();syncLayerDrawing();hemEditor?.update(skirt);root.querySelectorAll('[data-strip]').forEach(c=>paintLayer(c.getContext('2d'),skirt.layers[Number(c.dataset.strip)],c.width,c.height));preview?.update(skirt);const canvas=root.querySelector('.xp-plan');if(!canvas||canvas.parentElement.hidden)return;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,1000,720);const ranges=layerRanges(skirt);skirt.layers.forEach((l,i)=>{const [a,b]=ranges[i],y=24+a*672,h=(b-a)*672;const temp=document.createElement('canvas');temp.width=940;temp.height=Math.ceil(h);paintLayer(temp.getContext('2d'),l,temp.width,temp.height);ctx.drawImage(temp,30,y,940,h);ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=1;for(let p=1;p<l.pleats;p++){const x=30+940*p/l.pleats;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+h);ctx.stroke();}ctx.strokeStyle='#243e38';ctx.strokeRect(30,y,940,h);});}
-  function paletteView(){frame(`<div class="xp-toolbar"><label>色卡名称<input data-name="palette" value="${escape(paletteName)}" maxlength="100"></label><button data-action="save-palette">存入色卡柜</button><button data-action="export-palette">导出色卡</button><label class="xp-file-button">导入 Irisloom / 色卡 JSON<input data-palette-import type="file" accept=".json"></label></div><div class="xp-palette-layout"><div><h2>颜色与条带比例</h2><p class="xp-note">调整色带的顺序与宽度比例，预览横向与纵向排列。</p><div class="xp-colors">${palette.stripes.map((s,i)=>`<div data-color-row="${i}"><label>颜色 ${i+1}<input type="color" data-color value="${s.color}"></label><label>宽度权重<input type="number" data-weight min="0.000001" step="any" max="10000" value="${s.weight}"></label><button data-color-move="${i}"${i===0?' disabled':''}>↑</button><button data-color-remove="${i}"${palette.stripes.length===1?' disabled':''}>移除</button></div>`).join('')}</div><button data-action="add-color"${palette.stripes.length>=64?' disabled':''}>＋ 添加条带</button></div><div class="xp-palette-previews"><h2>竖向条带</h2><canvas data-palette-preview="vertical" width="720" height="240"></canvas><h2>横向条带</h2><canvas data-palette-preview="horizontal" width="720" height="420"></canvas></div></div>`);paintPalette();}
+  function paletteView(){frame(`<div class="xp-toolbar"><label>色卡名称<input data-name="palette" value="${escape(paletteName)}" maxlength="100"></label><button data-action="save-palette">存入色卡柜</button><button data-action="export-palette">导出色卡</button><label class="xp-file-button">导入 IrisLoom / 条带 JSON<input data-palette-import type="file" accept=".json"></label><a href="https://irisvista.fluorescentmice.fun/iris-loom" target="_blank" rel="noopener">在 IrisLoom 编织纹样 ↗</a></div><div class="xp-palette-layout"><div><h2>颜色与条带比例</h2><p class="xp-note">调整色带的顺序与宽度比例，预览横向与纵向排列。</p><div class="xp-colors">${palette.stripes.map((s,i)=>`<div data-color-row="${i}"><label>颜色 ${i+1}<input type="color" data-color value="${s.color}"></label><label>宽度权重<input type="number" data-weight min="0.000001" step="any" max="10000" value="${s.weight}"></label><button data-color-move="${i}"${i===0?' disabled':''}>↑</button><button data-color-remove="${i}"${palette.stripes.length===1?' disabled':''}>移除</button></div>`).join('')}</div><button data-action="add-color"${palette.stripes.length>=64?' disabled':''}>＋ 添加条带</button></div><div class="xp-palette-previews"><h2>竖向条带</h2><canvas data-palette-preview="vertical" width="720" height="240"></canvas><h2>横向条带</h2><canvas data-palette-preview="horizontal" width="720" height="420"></canvas></div></div>`);paintPalette();}
   function paintPalette(){root.querySelectorAll('[data-palette-preview]').forEach(c=>paintStripes(c.getContext('2d'),palette,0,0,c.width,c.height,c.dataset.palettePreview==='vertical'));}
-  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='cut')cut();else if(app==='woodblock')mountWoodblock(root,frame);else if(app==='skirt')skirtView();else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
-  async function importFile(file,paletteOnly=false){if(!file)return;if(file.size>6*1024*1024)throw Error('单个文件最多 6 MiB，请先导出精简文件。');let payload,kind='drawing';if(/\.json$/i.test(file.name)){payload=JSON.parse(await file.text());if(paletteOnly||Array.isArray(payload)||payload.stripes||payload.stripes_data||payload.swatches){payload=parsePalette(payload);kind='palette';}else if(payload.schema==='ww-layered-skirt')payload=parseSkirt(payload);else if(payload.schema==='ww-workshop-backup'){shelf.restore(payload.entries);redraw();notice('备份已恢复到本机素材柜。');return;}}else if(/\.(svg|png|jpe?g|webp)$/i.test(file.name)){payload={schema:'ww-drawing-file',name:file.name,type:file.type||'application/octet-stream',data:await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('图纸读取失败'));reader.readAsDataURL(file);})};}else throw Error('不支持这种文件，请选择图纸或 JSON 色卡。');if(paletteOnly){palette=payload;paletteName=file.name.replace(/\.json$/i,'').slice(0,100);paletteId=null;redraw();notice('已导入色卡，点击“存入色卡柜”保存。');}else{shelf.put({kind,name:file.name.slice(0,100),payload});redraw();notice('已存入本机素材柜。');}}
+  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='cut')cut();else if(app==='woodblock')mountWoodblock(root,frame);else if(app==='skirt')skirtView();else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
+  async function importFile(file,paletteOnly=false) {
+    if(!file)return;
+    if(file.size>6*1024*1024)throw Error('单个文件最多 6 MiB，请先导出精简文件。');
+    let payload,kind='drawing',name=file.name.slice(0,100);
+    if(/\.json$/i.test(file.name)){
+      payload=JSON.parse(await file.text());
+      if(payload?.schema==='ww-color-set'){
+        if(paletteOnly)throw Error('请在素材柜导入配色卡，再选择“新建等宽条带纹样”。');
+        payload=parseColorSet(payload);
+        kind='palette';
+      }else if(paletteOnly||Array.isArray(payload)||payload?.stripes||payload?.stripes_data||payload?.swatches){
+        const title=payload?.palette_meta?.title;
+        if(typeof title==='string' && title.trim())name=title.trim().slice(0,100);
+        payload=parsePalette(payload);
+        kind='palette';
+      }else if(payload?.schema==='ww-layered-skirt')payload=parseSkirt(payload);
+      else if(payload?.schema==='ww-workshop-backup'){
+        shelf.restore(payload.entries);redraw();notice('备份已恢复到本机素材柜。');return;
+      }
+      if(kind==='palette' && name===file.name.slice(0,100))name=file.name.replace(/\.json$/i,'').slice(0,100);
+    }else if(/\.(svg|png|jpe?g|webp)$/i.test(file.name)){
+      const data=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(reader.result);
+        reader.onerror=()=>reject(Error('图纸读取失败'));
+        reader.readAsDataURL(file);
+      });
+      payload={schema:'ww-drawing-file',name:file.name,type:file.type||'application/octet-stream',data};
+    }else throw Error('不支持这种文件，请选择图纸或 JSON 色卡。');
+    if(paletteOnly){
+      palette=payload;paletteName=name;paletteId=null;
+      redraw();notice('已导入色卡，点击“存入色卡柜”保存。');
+    }else{
+      shelf.put({kind,name,payload});redraw();notice('已存入本机素材柜。');
+    }
+  }
   function setParam(input){
     const layer=input.closest('[data-layer]'),key=input.dataset.param||input.dataset.range;
     const owner=layer?skirt.layers[Number(layer.dataset.layer)]:skirt;
@@ -303,6 +346,13 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
       else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().then(()=>{if(disposed)document.exitFullscreen?.().catch(()=>{});else fullscreenOwned=true;}).catch(()=>notice('浏览器未允许全屏，当前仍可直接创作。'));
       else notice('当前浏览器不支持全屏。');
     }
+    if(b.dataset.stripesFrom){
+      const row=entries().find(entry=>entry.id===b.dataset.stripesFrom);
+      const {colors}=parseColorSet(row?.payload);
+      palette=parsePalette(colors.map(color=>({color,weight:1})));
+      paletteName=row.name.slice(0,94)+' · 条带'; paletteId=null;
+      onNavigate('palette');
+    }
     if(b.dataset.selectLayer!==undefined)selectLayer(Number(b.dataset.selectLayer));
     if(b.dataset.viewMode)setView(b.dataset.viewMode);
     if(b.dataset.bookmark){if(toolsOpen&&drawerPage===b.dataset.bookmark)toggleTools();else showPage(b.dataset.bookmark);}
@@ -325,6 +375,6 @@ export function mountExperience(root,{app='home',drawing=null,onNavigate=()=>{}}
     if(b.dataset.action==='turntable'){turntable=!turntable;preview?.setTurntable(turntable);b.setAttribute('aria-pressed',String(turntable));}
     if(b.dataset.action==='reset-view')preview?.resetView();
     if(b.dataset.preset){skirt=referenceSkirt(b.dataset.preset);skirtId=null;skirtName='彝族百褶裙 · '+({blue:'黑蓝',plum:'绛紫',green:'青绿'}[b.dataset.preset]);selectedLayer=1;refreshSkirtDrawer();}
-    if(b.dataset.action==='save-skirt'){const row=shelf.put({id:skirtId||undefined,kind:'drawing',name:skirtName,payload:parseSkirt(skirt)});skirtId=row.id;syncDrawer();notice('图纸已保存到本机素材柜。');}if(b.dataset.action==='save-palette'){const row=shelf.put({id:paletteId||undefined,kind:'palette',name:paletteName,payload:parsePalette(palette)});paletteId=row.id;notice('色卡已保存，可在百褶裙的每一层选择。');}if(b.dataset.action==='export-skirt')download(skirtName+'.json',skirt);if(b.dataset.action==='export-palette')download(paletteName+'.json',palette);if(b.dataset.action==='backup')download('工坊素材备份.json',{schema:'ww-workshop-backup',entries:shelf.list()});if(b.dataset.action==='export-svg')download(skirtName+'.svg',exportSkirtSvg(skirt),'image/svg+xml');if(b.dataset.action==='add-layer'&&skirt.layers.length<8){skirt.layers.splice(selectedLayer+1,0,structuredClone(skirt.layers[selectedLayer]));selectedLayer++;refreshSkirtDrawer();}if(b.dataset.removeLayer!==undefined&&skirt.layers.length>1){skirt.layers.splice(Number(b.dataset.removeLayer),1);refreshSkirtDrawer();}if(b.dataset.move!==undefined){const i=Number(b.dataset.move),j=i+Number(b.dataset.delta);[skirt.layers[i],skirt.layers[j]]=[skirt.layers[j],skirt.layers[i]];selectedLayer=j;refreshSkirtDrawer();}if(b.dataset.action==='add-color'&&palette.stripes.length<64){palette.stripes.push({color:'#e6ddd5',weight:10});redraw();}if(b.dataset.colorRemove!==undefined&&palette.stripes.length>1){palette.stripes.splice(Number(b.dataset.colorRemove),1);redraw();}if(b.dataset.colorMove!==undefined){const i=Number(b.dataset.colorMove);[palette.stripes[i-1],palette.stripes[i]]=[palette.stripes[i],palette.stripes[i-1]];redraw();}if(b.dataset.delete){shelf.remove(b.dataset.delete);shelfView();notice('已从本机素材柜移除。');}if(b.dataset.export){const row=entries().find(r=>r.id===b.dataset.export);if(row?.payload.schema==='ww-drawing-file'){const a=document.createElement('a');a.href=row.payload.data;a.download=row.payload.name;a.click();}else if(row)download(row.name+'.json',row.payload);}if(b.dataset.open){const row=entries().find(r=>r.id===b.dataset.open);if(row.kind==='palette'){palette=parsePalette(row.payload);paletteId=row.id;paletteName=row.name;onNavigate('palette');}else if(row.payload?.format==='weave-papercut'){onNavigate('cut?drawing='+encodeURIComponent(row.id));}else{skirt=parseSkirt(row.payload);skirtId=row.id;skirtName=row.name;onNavigate('skirt');}}}catch(err){notice(err.message,true);}},{signal:abort.signal});
+    if(b.dataset.action==='save-skirt'){const row=shelf.put({id:skirtId||undefined,kind:'drawing',name:skirtName,payload:parseSkirt(skirt)});skirtId=row.id;syncDrawer();notice('图纸已保存到本机素材柜。');}if(b.dataset.action==='save-palette'){const row=shelf.put({id:paletteId||undefined,kind:'palette',name:paletteName,payload:parsePalette(palette)});paletteId=row.id;notice('色卡已保存，可在百褶裙的每一层选择。');}if(b.dataset.action==='export-skirt')download(skirtName+'.json',skirt);if(b.dataset.action==='export-palette')download(paletteName+'.json',palette);if(b.dataset.action==='backup')download('工坊素材备份.json',{schema:'ww-workshop-backup',entries:shelf.list()});if(b.dataset.action==='export-svg')download(skirtName+'.svg',exportSkirtSvg(skirt),'image/svg+xml');if(b.dataset.action==='add-layer'&&skirt.layers.length<8){skirt.layers.splice(selectedLayer+1,0,structuredClone(skirt.layers[selectedLayer]));selectedLayer++;refreshSkirtDrawer();}if(b.dataset.removeLayer!==undefined&&skirt.layers.length>1){skirt.layers.splice(Number(b.dataset.removeLayer),1);refreshSkirtDrawer();}if(b.dataset.move!==undefined){const i=Number(b.dataset.move),j=i+Number(b.dataset.delta);[skirt.layers[i],skirt.layers[j]]=[skirt.layers[j],skirt.layers[i]];selectedLayer=j;refreshSkirtDrawer();}if(b.dataset.action==='add-color'&&palette.stripes.length<64){palette.stripes.push({color:'#e6ddd5',weight:10});redraw();}if(b.dataset.colorRemove!==undefined&&palette.stripes.length>1){palette.stripes.splice(Number(b.dataset.colorRemove),1);redraw();}if(b.dataset.colorMove!==undefined){const i=Number(b.dataset.colorMove);[palette.stripes[i-1],palette.stripes[i]]=[palette.stripes[i],palette.stripes[i-1]];redraw();}if(b.dataset.delete){shelf.remove(b.dataset.delete);shelfView();notice('已从本机素材柜移除。');}if(b.dataset.export){const row=entries().find(r=>r.id===b.dataset.export);if(row?.payload.schema==='ww-drawing-file'){const a=document.createElement('a');a.href=row.payload.data;a.download=row.payload.name;a.click();}else if(row)download(row.name+'.json',row.payload);}if(b.dataset.open){const row=entries().find(r=>r.id===b.dataset.open);if(row.payload?.schema==='ww-color-set'){onNavigate('swatches?drawing='+encodeURIComponent(row.id));}else if(row.kind==='palette'){palette=parsePalette(row.payload);paletteId=row.id;paletteName=row.name;onNavigate('palette');}else if(row.payload?.format==='weave-papercut'){onNavigate('cut?drawing='+encodeURIComponent(row.id));}else{skirt=parseSkirt(row.payload);skirtId=row.id;skirtName=row.name;onNavigate('skirt');}}}catch(err){notice(err.message,true);}},{signal:abort.signal});
   redraw();return {cleanup(){disposed=true;abort.abort();hemEditor?.dispose();preview?.cleanup();document.body.classList.remove('workshop-app');if(fullscreenOwned&&document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});}};
 }

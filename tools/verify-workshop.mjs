@@ -11,7 +11,7 @@ const page=await browser.newPage({viewport:{width:1500,height:1050}}),errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 try{
  await page.goto(url());
- await expect(page.locator('.xp-desktop .xp-app')).toHaveCount(4);
+ await expect(page.locator('.xp-desktop a[href="#/experience/swatches"]')).toBeVisible();
  await page.screenshot({path:output+'/workshop-desktop.png'});
  await page.locator('.xp-app[href="#/experience/palette"]').click();
  await page.locator('[data-name="palette"]').fill('验收色卡');await page.locator('[data-name="palette"]').press('Tab');
@@ -54,7 +54,7 @@ try{
  await page.locator('[data-delete]').first().click();await expect(page.locator('.xp-saved')).toHaveCount(2);
  await page.locator('[data-import]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
  await expect(page.locator('.xp-saved')).toHaveCount(3);
- await page.setViewportSize({width:390,height:844});await page.goto(url());await expect(page.locator('.xp-desktop .xp-app')).toHaveCount(4);await page.screenshot({path:output+'/workshop-mobile.png'});
+ await page.setViewportSize({width:390,height:844});await page.goto(url());await expect(page.locator('.xp-desktop a[href="#/experience/swatches"]')).toBeVisible();await page.screenshot({path:output+'/workshop-mobile.png'});
  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Mobile horizontal overflow');
  await page.goto(url('skirt'));await expect(page.locator('.xp-model canvas')).toBeVisible();
  await page.screenshot({path:output+'/workshop-skirt-mobile.png'});

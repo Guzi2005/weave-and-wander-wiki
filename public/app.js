@@ -1,4 +1,5 @@
 import {lineIcon} from './library/line-icons.js';
+import {assetImagePath} from '/library/asset-color-source.js';
 import {breadcrumb} from './library/breadcrumb.js';
 import {headRatio} from './library/head-scale.js';
 import {retiredTopicRoutes} from './library/library-management.js';
@@ -1116,7 +1117,11 @@ async function route() {
       setNavCurrent('experience');
       const {mountExperience}=await import('/experience/desktop.js');
       if(isStale(token))return;
-      activeExperience=mountExperience(view,{app:pathPart.split('/')[2]||'home',drawing:params.get('drawing'),onNavigate:app=>{location.hash='#/experience/'+app;}});
+      activeExperience=mountExperience(view,{
+        app:pathPart.split('/')[2]||'home', drawing:params.get('drawing'),
+        sourceImage:assetImagePath(params.get('source')), sourceName:(params.get('name')||'').trim().slice(0,100),
+        onNavigate:app=>{location.hash='#/experience/'+app;}
+      });
     } else if(pathPart === '/contribute/library' && PUBLIC_SITE){
       setNavCurrent('contribute');view.replaceChildren(el('h1',{class:'page-title',text:'资料库管理'}),el('p',{text:'资料库管理请在本地工程中打开。'}),el('a',{href:'#/contribute',text:'返回参与共创'}));
     } else if(pathPart === '/questions' && PUBLIC_SITE){
