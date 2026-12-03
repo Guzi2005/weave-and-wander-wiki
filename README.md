@@ -60,7 +60,7 @@ npm run dev
 node tools/grant-admin.mjs <账户编号>
 ```
 
-刷新首页后即可使用管理员编辑入口。账号与会话保存在 `data/accounts.sqlite`。正式环境使用 `wrangler.toml` 中的生产绑定 `ACCOUNTS` 和 `cloud/accounts.sql` 数据表。发布时运行 `npm run build:public` 和 `wrangler pages deploy dist-public --project-name ww-wiki --branch main`。
+刷新首页后即可使用管理员编辑入口。账号与会话保存在 `data/accounts.sqlite`。正式环境使用 `wrangler.toml` 中的生产绑定 `ACCOUNTS` 和 `cloud/accounts.sql` 数据表。发布前先运行 `wrangler d1 execute ww-wiki-accounts --remote --file cloud/accounts.sql`，确保生产账户库已应用当前表结构；然后运行 `npm run build:public` 和 `wrangler pages deploy dist-public --project-name ww-wiki --branch main`。
 
 ### 管理员 AI 整理
 
