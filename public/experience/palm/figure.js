@@ -1,6 +1,7 @@
 import * as THREE from '../../vendor/three/build/three.module.js';
 import {GLTFLoader} from '../../vendor/three/addons/loaders/GLTFLoader.js';
 import {seatedClip,seatContact} from '../character-sit.js';
+import {createCharacterIdle} from '../character-idle.js';
 
 const defaultModel = '/assets/models/lhasa_ensemble.glb';
 
@@ -50,7 +51,9 @@ export function createFigureView(canvas) {
   light.position.set(-2, 3, 4);
   scene.add(light);
   let generation = 0, model = null, width = 0, height = 0, footprint = 1;
-  let avatar, mixer, sit, seatWeight=0, lastDraw=0;
+  let avatar, mixer, sit, idle, idleTime=0, seatWeight=0, lastDraw=0;
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const bentFootDelta=new THREE.Vector3(), inverseTilt=new THREE.Quaternion();
   const foot=new THREE.Vector3(), contact=new THREE.Vector3();
 
   async function load() {
@@ -71,6 +74,14 @@ export function createFigureView(canvas) {
     mixer=new THREE.AnimationMixer(next);
     sit=clip && mixer.clipAction(clip);
     if (sit) {sit.setLoop(THREE.LoopOnce,1).play();sit.clampWhenFinished=true;sit.paused=true;}
+    const sole=next.getObjectByName('FlatSole');
+    if (sit && sole) {
+      const soleBounds=new THREE.Box3(), rest=soleBounds.setFromObject(sole,true).getCenter(new THREE.Vector3());
+      sit.time=clip.duration;mixer.update(0);
+      soleBounds.setFromObject(sole,true).getCenter(bentFootDelta).sub(rest);
+      sit.time=0;mixer.update(0);
+    }
+    idle=createCharacterIdle(next);
     foot.set(center.x,box.min.y,center.z);
     avatar=next;
     seatWeight=0;lastDraw=0;
@@ -91,19 +102,23 @@ export function createFigureView(canvas) {
       width = w; height = h;
     }
     if (!pose || !model) { lastDraw=0; renderer.clear(); return; }
-    const target=pose.kind==='shoulder' && sit?1:0;
     const dt=Math.max(0,now-lastDraw);
-    seatWeight=lastDraw?THREE.MathUtils.lerp(seatWeight,target,1-Math.exp(-dt/85)):target;
-    if (Math.abs(seatWeight-target)<.002) seatWeight=target;
+    seatWeight=sit?(pose.seat??Number(pose.kind==='shoulder')):0;
+    const crouch=pose.crouch??0;
+    const bend=(1-seatWeight)*.33*crouch;
+    if (lastDraw) idleTime+=Math.min(dt,180)/1000;
     lastDraw=now;
     if (sit) {
-      sit.time=seatWeight*sit.getClip().duration;
+      const tuck=(1-seatWeight)*.20*(pose.tuck??0);
+      sit.time=(seatWeight+bend+tuck)*sit.getClip().duration;
       mixer.update(0);
-      avatar.position.copy(contact.lerpVectors(foot,seatContact,seatWeight)).negate();
+      avatar.position.copy(contact.lerpVectors(foot,seatContact,seatWeight)).addScaledVector(bentFootDelta,bend).negate();
     }
     const {x,y} = pose;
     let size = pose.diameter !== undefined ? pose.diameter/footprint : Math.min(h*.59, w*.75/footprint);
-    if (pose.kind==='heart' || pose.kind==='shoulder') size=Math.min(size,Math.max(1,y*.92/(1-.36*seatWeight)));
+    const frameFit=pose.frameFit??Number(pose.kind==='heart' || pose.kind==='shoulder');
+    const fitted=Math.min(size,Math.max(1,y*.92/(1-.36*seatWeight)));
+    size=THREE.MathUtils.lerp(size,fitted,frameFit);
     camera.left = -x / size;
     camera.right = (w - x) / size;
     camera.top = y / size;
@@ -113,6 +128,13 @@ export function createFigureView(canvas) {
     // pelvis, but gravity keeps the hanging lower legs close to vertical.
     normal.copy(pose.normal).lerp(up,.66*seatWeight).normalize();
     pivot.quaternion.setFromUnitVectors(up,normal);
+    // Lift in screen-up coordinates so a banked palm cannot push the hop sideways.
+    const lift=pose.lift??0;
+    model.position.copy(up).applyQuaternion(inverseTilt.copy(pivot.quaternion).invert()).multiplyScalar(lift/size);
+    model.scale.y=model.scale.x*(1-.042*crouch);
+    const airborne=Math.min(1,lift/Math.max(1,pose.diameter??size));
+    shadow.material.opacity=1-.82*airborne;
+    idle?.(idleTime,motion.matches?0:1-airborne);
     model.rotation.y = yaw+(pose.heading??0);
     renderer.render(scene, camera);
   }

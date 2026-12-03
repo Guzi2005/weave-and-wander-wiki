@@ -10,11 +10,23 @@ const assets = '/vendor/mediapipe';
 let view, modelReady=false, preferShoulder=false;
 let session = null, pose = null;
 let yaw = Math.PI/15;
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+let previewFrame=0,previewTime=0;
 
-function draw() {
+function draw(now=performance.now()) {
   const w = stage.clientWidth, h = stage.clientHeight;
   const preview = {x:w/2, y:h*0.755, normal:{x:0,y:Math.cos(.12),z:Math.sin(.12)}};
-  view?.draw(session ? pose : preview, yaw);
+  view?.draw(session ? pose : preview, yaw,now);
+}
+function previewLoop(now) {
+  previewFrame=0;
+  if (session || !modelReady || document.hidden || motion.matches) return;
+  if (now-previewTime>=30) {previewTime=now;draw(now);}
+  previewFrame=requestAnimationFrame(previewLoop);
+}
+function resumePreview() {
+  if (!previewFrame && !session && modelReady && !document.hidden && !motion.matches)
+    previewFrame=requestAnimationFrame(previewLoop);
 }
 function report(message, label) {
   if (status.textContent !== message) status.textContent = message;
@@ -44,6 +56,7 @@ function stop(message = '轻点开启摄像头') {
   cameraButton(false);
   report(message,'相机待机');
   draw();
+  resumePreview();
 }
 function cameraError(error) {
   switch (error.name) {
@@ -118,7 +131,7 @@ async function start(deviceId) {
     }
     loadBody(true);
     let lastTime=-1,lastDetection=-Infinity,lastBody=-Infinity,shoulder=null;
-    const filter=createAnchorFilter();
+    const filter=createAnchorFilter({reducedMotion:motion.matches});
     const selectSupport=createSupportSelector();
     // Only the unmodified camera stream shares a temporal region of interest.
     // Cropped and contrast-recovered frames have their own image detector.
@@ -137,15 +150,16 @@ async function start(deviceId) {
         try {
           lastTime = video.currentTime;
           const w=stage.clientWidth,h=stage.clientHeight;
-          const hand=findPalm(now,w,h,pose).pose;
-          const sitting=pose?.kind==='shoulder';
+          const support=filter.support(now);
+          const hand=findPalm(now,w,h,support).pose;
+          const sitting=support?.kind==='shoulder';
           if (current.body && (!hand || preferShoulder || sitting) && now-lastBody>=(sitting?48:80)) {
             try {
               current.body.detectForVideo(video,now,body=>{
-                const support=shoulderAnchor(body.landmarks[0],body.worldLandmarks[0],
-                  video.videoWidth,video.videoHeight,w,h,mirror,sitting?pose:shoulder);
-                shoulder=fitShoulderSurface(support,body.segmentationMasks?.[0],video.videoWidth,
-                  video.videoHeight,w,h,mirror,shoulder??(sitting?pose:null),hand);
+                const joint=shoulderAnchor(body.landmarks[0],body.worldLandmarks[0],
+                  video.videoWidth,video.videoHeight,w,h,mirror,sitting?support:shoulder);
+                shoulder=fitShoulderSurface(joint,body.segmentationMasks?.[0],video.videoWidth,
+                  video.videoHeight,w,h,mirror,shoulder??(sitting?support:null),hand);
               });
             } catch (error) {
               const failed=current.body;
@@ -157,7 +171,7 @@ async function start(deviceId) {
             lastBody=now;
           }
           const visibleShoulder=now-lastBody<300?shoulder:null;
-          const target=selectSupport(hand,visibleShoulder,pose,preferShoulder,now);
+          const target=selectSupport(hand,visibleShoulder,support,preferShoulder,now);
           if (target?.kind!=='shoulder' || lastBody===now) filter(target,now);
           lastDetection = now;
         } catch (error) {
@@ -168,7 +182,7 @@ async function start(deviceId) {
       }
       const previous=pose;
       pose=filter.sample(now);
-      if (pose || previous) draw();
+      if (pose || previous) draw(now);
       const labels={palm:'手部跟随',heart:'比心跟随',shoulder:'坐肩跟随'};
       report(current.bodyFailed?'肩部识别暂不可用，重新开启相机可重试。':'',labels[pose?.kind]??'寻找落点');
       current.frame = requestAnimationFrame(frame);
@@ -183,7 +197,7 @@ try {
   view = createFigureView($('canvas'));
   async function loadAvatar() {
     button.disabled=true;
-    try {modelReady=await view.load();draw();}
+    try {modelReady=await view.load();draw();resumePreview();}
     catch (error) {console.error(error);report('形象加载失败，轻点重试。','相机待机');}
     finally {button.disabled=false;}
   }
@@ -240,9 +254,13 @@ try {
   new ResizeObserver(() => { pose = null; draw(); }).observe(stage);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && session) stop('页面已离开前台，摄像头已关闭。');
+    else resumePreview();
   });
+  motion.addEventListener('change',()=>{draw();resumePreview();});
+  window.addEventListener('pageshow',resumePreview);
   window.addEventListener('pagehide', event => {
     stop();
+    cancelAnimationFrame(previewFrame);previewFrame=0;
     if (!event.persisted) view.dispose();
   });
 } catch (error) {

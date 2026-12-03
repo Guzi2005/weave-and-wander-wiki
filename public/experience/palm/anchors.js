@@ -1,4 +1,5 @@
 import {CAN_DIAMETER_M,screenPoint,selectPalm,smoothPose} from './tracking.js';
+import {startTransfer,sampleTransfer} from './hop.js';
 
 const upright={x:0,y:1,z:0};
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
@@ -113,28 +114,28 @@ export function shoulderAnchor(points,world,videoWidth,videoHeight,width,height,
 
 // Require sustained evidence to change support or teleport to a distant
 // detection. Keep the last confirmed placement through short occlusions.
-export function createAnchorFilter() {
+export function createAnchorFilter({reducedMotion=false}={}) {
   let shown=null,pending=null,pendingSince=0,pendingSeen=0,lastSeen=0,lastRaw=null,transition=null;
   let vx=0,vy=0;
-  const nearby=(a,b)=>a.kind===b.kind && (a.kind!=='shoulder' || a.hand===b.hand) && gap(a,b)<Math.max(40,a.diameter*1.9) &&
-    b.diameter>a.diameter*.55 && b.diameter<a.diameter*1.8;
-  function sample(now) {
+  function nearby(a,b) {
+    const distance=gap(a,b);
+    const sameSide=a.hand===b.hand || (a.kind!=='shoulder' && distance<Math.max(10,a.diameter*.5));
+    return a.kind===b.kind && sameSide && distance<Math.max(40,a.diameter*1.9) &&
+      b.diameter>a.diameter*.55 && b.diameter<a.diameter*1.8;
+  }
+  function support(now) {
     if (!shown || now-lastSeen>720) return null;
     // Advance only a fraction of a palm width. A long occlusion must never
     // send the figure drifting away from the last observed hand.
     const age=Math.max(0,now-lastSeen);
     const horizon=shown.kind==='shoulder'?27:55;
     const lead=horizon*(1-Math.exp(-age/horizon));
-    let pose=shown;
-    if (lead && (vx || vy)) pose={...shown,x:shown.x+vx*lead,y:shown.y+vy*lead};
-    if (transition) {
-      const t=Math.max(0,Math.min(1,(now-transition.start)/180));
-      const k=1-t*t*(3-2*t);
-      if (k) pose={...pose,x:pose.x+transition.x*k,y:pose.y+transition.y*k,
-        diameter:pose.diameter+transition.diameter*k};
-      else transition=null;
-    }
-    return pose;
+    return lead && (vx || vy)?{...shown,x:shown.x+vx*lead,y:shown.y+vy*lead}:shown;
+  }
+  function sample(now) {
+    const pose=support(now);
+    if (transition && now>=transition.end) transition=null;
+    return pose && transition?sampleTransfer(transition,pose,now):pose;
   }
   function update(next,now) {
     if (shown && now-lastSeen>720) {shown=null;transition=null;lastRaw=null;vx=vy=0;}
@@ -154,12 +155,10 @@ export function createAnchorFilter() {
       if (!pending || !nearby(pending,next)) pendingSince=now;
       pending=next;pendingSeen=now;
       const wait=!shown?65:next.kind==='heart'?120:shown.kind==='heart'?300:next.kind==='shoulder'?380:125;
-      if (now-pendingSince>=wait) {
+      if (now-pendingSince>=wait && (!transition || now>=transition.end)) {
         const prior=sample(now);
-        if (prior) {
-          transition={start:now,x:prior.x-next.x,y:prior.y-next.y,diameter:prior.diameter-next.diameter};
-          shown={...next,heading:prior.heading??0,normal:prior.normal};
-        } else shown=next;
+        transition=prior?startTransfer(prior,next,now,reducedMotion):null;
+        shown=next;
         lastRaw=next;lastSeen=now;pending=null;vx=vy=0;
       }
     } else if (pending && now-pendingSeen>180) {
@@ -168,5 +167,6 @@ export function createAnchorFilter() {
     return sample(now);
   }
   update.sample=sample;
+  update.support=support;
   return update;
 }

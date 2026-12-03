@@ -135,9 +135,16 @@ test('a moving palm advances between detections and a confirmed seat change move
   filter(seat,420);filter(seat,540);filter(null,600);filter(seat,660);
   const prior=filter.sample(810), start=filter(seat,810);
   assert.equal(start.kind,'shoulder');close(start.x,prior.x);close(start.y,prior.y);
-  const halfwayThere=filter.sample(900);
+  const prepare=filter.sample(875);
+  close(prepare.x,start.x);close(prepare.lift,0);assert.ok(prepare.crouch>.95);
+  const halfwayThere=filter.sample(1110);
   assert.ok(halfwayThere.x>start.x && halfwayThere.x<seat.x);
-  close(filter.sample(995).x,seat.x);
+  assert.ok(halfwayThere.lift>seat.diameter*.6);
+  close(filter.support(1110).x,seat.x);
+  const landing=filter.sample(1325);
+  close(landing.x,seat.x);close(landing.lift,0);close(landing.seat,1);
+  assert.ok(landing.crouch>0);
+  assert.equal(filter.sample(1480).lift,undefined);
   assert.equal(filter.sample(1600),null);
 });
 
