@@ -25,6 +25,16 @@ test('串珠预设可独立改珠，导出后保留材质、形状、颜色与�
   }
 });
 
+test('扩展珠型各有独立轮廓，混串图纸重开后保留线长与每颗珠型',()=>{
+  const beads=Object.keys(SHAPES).map(shape=>({...BEAD_SAMPLES[0].bead,shape}));
+  const outlines=beads.map(bead=>beadStamp(bead,.48,'sample').match(/<clipPath[^>]*><path d="([^"]+)"/)[1]);
+  assert.equal(new Set(outlines).size,beads.length);
+  const strand={...makePreset(0),beads,length:minimumLength(beads)};
+  const reopened=parseStrand(JSON.parse(JSON.stringify(strand)));
+  assert.deepEqual(reopened,strand);
+  assert.ok(strandLayout(reopened).positions.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
+});
+
 test('线长独立于颗数和珠径，增长后露线，过短和无效图纸不予导入',()=>{
   const strand=makePreset(0), short=strandLayout(strand),long=strandLayout({...strand,length:180});
   assert.equal(short.positions.length,long.positions.length);

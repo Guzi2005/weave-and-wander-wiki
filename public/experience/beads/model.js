@@ -1,5 +1,6 @@
 import {beadStamp, WIDTHS, FORESHORTENING} from './facets.js';
-export const SHAPES = {round:'圆珠', oval:'橄榄珠', facet:'切面珠', tube:'管珠', disc:'隔片'};
+export const SHAPES = {round:'圆珠', oval:'橄榄珠', facet:'切面珠', tube:'管珠', disc:'隔片',
+  cube:'方糖珠', bicone:'双锥珠', drop:'水滴珠', melon:'瓜棱珠', ring:'圆环珠', flower:'花朵珠', star:'星形珠'};
 export const MATERIALS = {stone:'玉石', glass:'玻璃', wood:'木质', metal:'金属', ceramic:'陶瓷'};
 export const MAX_BEADS = 256;
 export const MAX_LENGTH = 500;
