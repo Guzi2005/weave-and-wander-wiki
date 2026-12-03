@@ -1,6 +1,19 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BEAD_SAMPLES,PRESETS,makePreset,minimumLength,parseStrand,strandLayout,exportStrandSvg} from '../public/experience/beads/model.js';
+import {BEAD_SAMPLES,SHAPES,MATERIALS,PRESETS,makePreset,minimumLength,parseStrand,strandLayout,exportStrandSvg} from '../public/experience/beads/model.js';
+import {beadStamp} from '../public/experience/beads/facets.js';
+
+test('所有珠形与材质都以有面积的可见切面着色，转动珠子会改变受光',()=>{
+  for(const shape of Object.keys(SHAPES))for(const material of Object.keys(MATERIALS)){
+    const bead={shape,material,color:'#749280'};
+    const stamp=beadStamp(bead,.45,'sample');
+    const outline=stamp.match(/<clipPath[^>]*><path d="([^"]+)"/)?.[1];
+    assert.match(outline??'',/^M.*Z$/);
+    assert.ok(new Set(stamp.match(/fill="#[0-9a-f]{6}"/g)).size>3);
+    assert.doesNotMatch(stamp,/NaN|Infinity|stroke=/);
+    assert.notEqual(stamp,beadStamp(bead,1.7,'sample'));
+  }
+});
 
 test('串珠预设可独立改珠，导出后保留材质、形状、颜色与顺序',()=>{
   for(const [i] of PRESETS.entries()){

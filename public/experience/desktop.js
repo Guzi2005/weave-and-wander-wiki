@@ -10,7 +10,7 @@ import {createShelf} from './shelf-store.js';
 import {profileRadius,effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,parsePalette,paintLayer,layerRanges,exportSkirtSvg,referenceSkirt} from './skirt-model.js';
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={swatches:'palette-print',cut:'cut-print',skirt:'skirt-print',palette:'stripe-fan',shelf:'sample-cabinet'};
-const icon=name=>`<img src="${name==='woodblock'?'/experience/woodblock/blocks.png':name==='beads'?'/experience/beads/icon.svg':'/experience/icons/'+(icons[name]||icons.shelf)+'.webp'}" width="144" height="144" alt="" draggable="false" decoding="async">`;
+const icon=name=>`<img src="${name==='woodblock'?'/experience/woodblock/blocks.png':name==='beads'?'/experience/beads/icon.webp':'/experience/icons/'+(icons[name]||icons.shelf)+'.webp'}" width="144" height="144" alt="" draggable="false" decoding="async">`;
 const appNames={swatches:'配色卡编辑器',woodblock:'木模戳编辑器',beads:'串珠编辑器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'我的图纸与色卡'};
 let skirt=defaultSkirt(),palette=defaultPalette(),skirtName='彝族百褶裙 · 黑蓝',paletteName='靛紫与湖蓝',skirtId=null,paletteId=null;
 export function mountExperience(root,{app='home',drawing=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){

@@ -1,10 +1,12 @@
 import {SHAPES,MATERIALS,BEAD_SAMPLES,PRESETS,MAX_LENGTH,MAX_BEADS,minimumLength,makePreset,
-  parseStrand,beadDefs,beadStamp,strandDrawing,strandLayout} from './model.js';
+  parseStrand,strandDrawing,strandLayout} from './model.js';
+
+import {beadStamp, FORESHORTENING} from './facets.js';
 
 const colors = ['#6eaaa1','#42776d','#e5e1cd','#d8ab60','#c65d46','#9f7054','#4d6480','#ad859a'];
 const format = value => Number(value.toFixed(1)).toString();
 const options = values => Object.entries(values).map(([id,label])=>`<option value="${id}">${label}</option>`).join('');
-const stamp = (bead,prefix) => `<svg viewBox="-16 -14 32 28" aria-hidden="true">${beadStamp(bead,prefix)}</svg>`;
+const stamp = (bead,id) => `<svg viewBox="-16 -14 32 28" aria-hidden="true">${beadStamp(bead,.48,id)}</svg>`;
 const tag = bead => MATERIALS[bead.material]+SHAPES[bead.shape];
 
 export function mountBeads({root,frame,shelf,drawing,signal,notice}) {
@@ -26,32 +28,37 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}) {
   let brush = {...(strand.beads[selected] || BEAD_SAMPLES[0].bead)};
   const past = [], future = [];
   frame(`<div class="bead-studio">
-    <svg class="bead-defs" width="0" height="0" aria-hidden="true">${beadDefs('bead-ui')}</svg>
     <div class="bead-workbench">
       <section class="bead-board" aria-label="排珠台">
-        <header><h2>排珠台</h2><div class="bead-history"><button data-bead-action="undo" title="撤销" aria-label="撤销">↶</button><button data-bead-action="redo" title="重做" aria-label="重做">↷</button></div></header>
-        <div class="bead-board-center"><svg data-ring viewBox="-200 -200 400 400" aria-label="串珠环形预览"></svg><div class="bead-reading"><small>整串线长</small><strong data-reading></strong><span data-count></span></div></div>
-        <div class="bead-board-foot"><i aria-hidden="true"></i> 轻点选珠，沿线拖动换位</div>
+        <header class="bead-titlebar"><div class="bead-title">
+          <input data-bead-name maxlength="100" type="text" aria-label="作品名称" title="编辑作品名称">
+          <div class="bead-reading"><span data-reading></span><span data-count></span></div>
+        </div><div class="bead-history"><button data-bead-action="undo" title="撤销" aria-label="撤销">↶</button><button data-bead-action="redo" title="重做" aria-label="重做">↷</button></div></header>
+        <div class="bead-board-center"><svg data-ring viewBox="-198 -168 396 336" aria-label="串珠预览"></svg></div>
+        <p class="bead-board-foot">轻点选珠 · 沿线拖动换位</p>
       </section>
-      <section class="bead-tray"><header><h2>珠盘</h2><small>点选一颗，串入线中</small></header>
-        <div class="bead-samples">${BEAD_SAMPLES.map(({name,bead},i)=>`<button data-sample="${i}" aria-label="加入${name}">${stamp(bead,'bead-ui')}<span>${name}</span></button>`).join('')}</div>
+      <section class="bead-tray"><header><h2>珠盘</h2><small>点选串入</small></header>
+        <div class="bead-samples">${BEAD_SAMPLES.map(({name,bead},i)=>`<button data-sample="${i}" aria-label="加入${name}">${stamp(bead,'bead-sample-'+i)}<span>${name}</span></button>`).join('')}</div>
       </section>
     </div>
     <aside class="bead-panel" aria-label="串珠设置">
-      <section class="bead-design"><div class="bead-heading"><h2>整串设计</h2><label class="bead-preset">套用预设<select data-bead-preset aria-label="套用整串预设"><option value="">选择款式</option>${PRESETS.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('')}<option value="empty">空白串线</option></select></label></div>
-        <label class="bead-field">作品名称<input data-bead-name maxlength="100" type="text"></label>
-        <label class="bead-measure">线长 <span><input data-bead-length type="number" min="3" max="${MAX_LENGTH}" step="0.1" aria-label="线长（厘米）"> cm</span></label>
-        <small data-length-note></small>
-      </section>
-      <section class="bead-detail"><div class="bead-heading"><h2 data-detail-title>当前珠子</h2><span data-detail-index></span></div>
-        <div class="bead-detail-row"><div class="bead-specimen" data-specimen></div><div class="bead-fields">
+      <section class="bead-detail">
+        <div class="bead-heading"><h2 data-detail-title>当前珠子</h2><span data-detail-index></span></div>
+        <div class="bead-specimen" data-specimen></div>
+        <div class="bead-fields">
           <label>形状<select data-bead-field="shape">${options(SHAPES)}</select></label>
           <label>材质<select data-bead-field="material">${options(MATERIALS)}</select></label>
-        </div></div>
-        <label class="bead-measure">珠径 <span><input data-bead-field="size" type="number" min="2" max="24" step="0.1" aria-label="珠径（毫米）"> mm</span></label>
+          <label>珠径 <span class="bead-number"><input data-bead-field="size" type="number" min="2" max="24" step="0.1" aria-label="珠径（毫米）"> mm</span></label>
+        </div>
         <div class="bead-paint"><label>颜色 <input data-bead-field="color" type="color" aria-label="自定义颜色"></label><span data-hex></span></div>
         <div class="bead-colors">${colors.map(c=>`<button data-bead-color="${c}" aria-label="设为 ${c}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="${c}"/></svg></button>`).join('')}</div>
         <button class="bead-duplicate" data-bead-action="duplicate"></button>
+      </section>
+      <section class="bead-design"><div class="bead-heading"><h2>整串设置</h2></div>
+        <div class="bead-line-fields">
+          <label>款式<select data-bead-preset aria-label="套用整串预设"><option value="">套用预设</option>${PRESETS.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('')}<option value="empty">空白串线</option></select></label>
+          <label>线长 <span class="bead-number"><input data-bead-length type="number" min="3" max="${MAX_LENGTH}" step="0.1" aria-label="线长（厘米）"> cm</span></label>
+        </div><small data-length-note></small>
       </section>
       <section class="bead-order"><div class="bead-heading"><h2>串珠顺序</h2><span>从顶端顺时针</span></div>
         <div class="bead-sequence" data-sequence aria-label="串珠顺序"></div>
@@ -74,10 +81,15 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}) {
     selected=index;
     if (strand.beads[index]) brush={...strand.beads[index]};
   }
+  let renderedBeads,renderedLength;
   function draw() {
     const {beads,length} = strand;
-    const previousScroll = sequence.scrollLeft;
-    ring.innerHTML = strandDrawing(strand,{selected,interactive:true,prefix:'bead-ring'});
+    if(beads!==renderedBeads || length!==renderedLength){
+      ring.innerHTML = strandDrawing(strand,{selected,interactive:true,prefix:'bead-ring'});
+    }else{
+      ring.querySelector('.bead-pointer:not([visibility=hidden])')?.setAttribute('visibility','hidden');
+      ring.querySelector(`[data-ring-bead="${selected}"] .bead-pointer`)?.removeAttribute('visibility');
+    }
     get('[data-reading]').innerHTML = `${format(length)} <em>cm</em>`;
     get('[data-count]').textContent = beads.length+' 颗珠子';
     get('[data-bead-name]').value = name;
@@ -85,13 +97,18 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}) {
     get('[data-length-note]').textContent = beads.length ? `当前排珠至少需要 ${format(minimumLength(beads))} cm 线长` : '输入线长后，可从珠盘选珠或自由配珠';
     get('[data-detail-title]').textContent = selected<0?'自定义珠子':'当前珠子';
     get('[data-detail-index]').textContent = selected<0?'待串入':`第 ${selected+1} / ${beads.length} 颗`;
-    get('[data-specimen]').innerHTML = stamp(brush,'bead-ui');
+    get('[data-specimen]').innerHTML = stamp(brush,'bead-specimen');
     ui.querySelectorAll('[data-bead-field]').forEach(input=>{input.value=brush[input.dataset.beadField];});
     get('[data-hex]').textContent=brush.color.toUpperCase();
     ui.querySelectorAll('[data-bead-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.beadColor===brush.color)));
     action('duplicate').textContent = selected<0?'＋ 串入这颗珠子':'＋ 串入一颗同款';
-    sequence.innerHTML = beads.map((bead,i)=>`<button data-seq="${i}" aria-pressed="${i===selected}" aria-label="第 ${i+1} 颗，${tag(bead)}">${stamp(bead,'bead-ui')}</button>`).join('');
-    sequence.scrollLeft=previousScroll;
+    if(beads!==renderedBeads){
+      sequence.innerHTML = beads.map((bead,i)=>`<button data-seq="${i}" aria-pressed="${i===selected}" aria-label="第 ${i+1} 颗，${tag(bead)}">${stamp(bead,'bead-seq-'+i)}</button>`).join('');
+    }else{
+      sequence.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+      sequence.children[selected]?.setAttribute('aria-pressed','true');
+    }
+    renderedBeads=beads;renderedLength=length;
     const active=sequence.children[selected];
     if(active){
       const offset=active.offsetLeft-sequence.scrollLeft;
@@ -199,7 +216,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}) {
   function dropTarget(event) {
     const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(ring.getScreenCTM().inverse());
     const {radius,positions}=strandLayout(strand);
-    if(Math.abs(Math.hypot(point.x,point.y)-radius)>50)return -1;
+    if(Math.abs(Math.hypot(point.x,point.y/FORESHORTENING)-radius)>50)return -1;
     let nearest=-1,best=Infinity;
     positions.forEach(({x,y},i)=>{
       const distance=Math.hypot(point.x-x,point.y-y);
