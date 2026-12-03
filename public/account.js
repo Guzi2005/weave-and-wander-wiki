@@ -56,6 +56,8 @@ async function showModel(signedIn) {
 }
 function display(user) {
   form.hidden = Boolean(user);
+  form.closest('.account-leaf').hidden = Boolean(user);
+  if (!user) document.querySelector('.profile-edit').open = false;
   showMode();
   document.querySelector('#profile').hidden = !user;
   showModel(Boolean(user));
