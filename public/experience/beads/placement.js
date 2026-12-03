@@ -53,11 +53,11 @@ export function preparePlacement(strand,bead,from,view){
       }
       if(nearest.distance>tolerance*(previous<0?1:1.35))return null;
       const {angle}=nearest;
-      if(!rest.length)return {slot:0,yaw:angle};
+      if(!rest.length)return {slot:0,yaw:angle,distance:nearest.distance};
       let slot=0;
       for(let i=1;i<angles.length;i++)if(angleDistance(angle,angles[i])<angleDistance(angle,angles[slot]))slot=i;
       if(previous>=0&&angleDistance(angle,angles[previous])<=angleDistance(angle,angles[slot])+Math.min(.04,1/angles.length))slot=previous;
-      return {slot,yaw:view.yaw};
+      return {slot,yaw:view.yaw,distance:nearest.distance};
     },
     at(slot){
       const beads=rest.slice(),order=ids.slice();
