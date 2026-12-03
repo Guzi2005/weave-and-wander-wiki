@@ -7,3 +7,10 @@
 .sc-division-map figcaption { color: var(--ink-soft); font: .78rem/1.6 var(--sans); margin-block: .5rem 1rem; }
 .sc-division-links { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
 .sc-division-links [aria-current] { font-weight: 700; }
+
+.ap-source-map { width:100%; min-width:0; }
+.ap-source-map svg { width:100%; }
+.ap-located-media { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:1rem; }
+.ap-map-sidebar { grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
+.ap-located-media .ap-detail-media { width:100%; margin-inline:0; }
+@media(max-width:640px){ .ap-located-media { grid-template-columns:minmax(0,1fr); } }

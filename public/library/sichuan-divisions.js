@@ -82,7 +82,7 @@ function boundaries(group) {
 }
 
 export async function mountDivisionMap(article, geometryPath) {
-  const figure = article.querySelector('[data-sc-group]');
+  const figure = article.matches('[data-sc-group]') ? article : article.querySelector('[data-sc-group]');
   if (!figure) return;
   const {scGroup:group,scSelected:selected} = figure.dataset;
   const slot = figure.querySelector('[data-sc-shapes]');

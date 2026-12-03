@@ -1,3 +1,4 @@
+import {sourceMap,mountSourceMaps} from './source-map.js';
 import {contentsList,paginationDetails} from './book-contents.js';
 import {contentsScansHTML,mountContentsScans} from './contents-scans.js';
 import {recipeGallery,modelGallery,mountRecipeGallery,recipePalette} from './recipe-gallery.js';
@@ -320,7 +321,9 @@ export function createAssetPreview(data){
     const title=chineseBook?bookLinkTitle(item.title):item.title;
     const westernBook=item.kind==='books' && !chineseBook && /[a-z\u00c0-\u024f\u0400-\u04ff]/iu.test(title) && !/\p{Script=Han}/u.test(title);
     const heading=westernBook?`<i>${escape(title)}</i>`:escape(title);
-    const trail=breadcrumbHTML(...path,westernBook?{italic:title}:title);
+    const map=sourceMap(item.record);
+    const imageCount=media(item).length;
+    const trail=breadcrumbHTML(...path,westernBook?{italic:title}:title)+(imageCount===0?map:'');
     const category = item.record?.category;
     const detailLabel = item.kind === 'books' ? labels.books : category && !['其他','待分类'].includes(category) ? category : labels[item.kind];
     const attribute = item.kind === 'books' ? '' : `<span class="ap-bookmark-tag" data-primary-tag>${escape(detailLabel)}</span>`;
@@ -352,7 +355,7 @@ export function createAssetPreview(data){
       </header>
       ${patternText(item.record)}
       ${item.lhasaOutfit||item.id==='recipe-lhasa-bola'?recipePalette(items.filter(row=>row.lhasaOutfit),item.lhasaOutfit?item.id:'recipe-lhasa-'+lhasaRecipe.outfits[0].id):''}
-      ${mediaLayout}
+      ${map&&imageCount ? `<div class="ap-located-media ${imageCount===1?'ap-map-pair':'ap-map-sidebar'}"><div>${mediaLayout}</div><aside>${map}</aside></div>` : mediaLayout}
       ${plateDescription(item.record)}
       <div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'?'hidden':''} role="group" aria-label="展示形式">${modes(item).map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>
       ${parameters(item)}${related(item)}${item.kind==='books'?'':sourceFooter(item)}
@@ -409,6 +412,7 @@ export function createAssetPreview(data){
     }
     if(!current)return;
     events=new AbortController();
+    mountSourceMaps(root);
     if(current.kind==='books')mountContentsScans(root,events.signal);
     if(current?.entry?.id==='shell-band'){mountShellBand(root,events.signal);return;}
     if(current?.families||current?.children)return;
