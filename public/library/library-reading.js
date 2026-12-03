@@ -1,6 +1,4 @@
 import {regionHeading,ethnicHeading} from './catalog-headings.js';
-import {LIBRARY_TAGS} from './tag-vocabulary.js';
-const bookForms=new Set(LIBRARY_TAGS.filter(tag=>tag.dimension==='book-format').map(tag=>tag.label));
 import {breadcrumbHTML} from './breadcrumb.js';
 import {routeTopic,topicRoute} from './library-store.js';
 import {descendants} from './contribution-trees.js';
@@ -21,7 +19,7 @@ export function createLibraryReading(store,knowledge){
     const tags = store.labels(record).map(label => `<span>${esc(label)}</span>`).join('');
     return `<a class="mp-card" href="${assetHref(record)}"><div>${image(record)}</div><h3>${esc(record.title)}</h3><div class="mp-card-tags">${tags}</div></a>`;
   }
-  const link=(id,name)=>`<a href="${topicRoute(id)}">${esc(name)} ↗</a>`;
+  const link=(id,name)=>`<a class="ap-bookmark-tag" href="${topicRoute(id)}">${esc(name)} ↗</a>`;
   function render(id,options={}){
     events?.abort();const topic=store.topic(routeTopic(id));if(!topic)return null;
     const all=store.records(topic.id),nodes=store.snapshot.nodes.filter(n=>!n.topicId||n.topicId===topic.id),params=options.params||new URLSearchParams(location.hash.split('?')[1]||'');
@@ -49,14 +47,16 @@ export function createLibraryReading(store,knowledge){
         const name=topic.name.trim();
         if(name&&!badges.has(name))badges.set(name,link(topic.id,name));
       }
-      const primary = root.querySelector('.ap-detail-heading .ap-attribute-tag')?.textContent;
+      const primary = root.querySelector('.ap-detail-heading [data-primary-tag]')?.textContent;
       for(const label of store.labels(record)){
         const name=label.trim();
-        if(name&&name!==primary&&!badges.has(name))badges.set(name,`<span class="${bookForms.has(name)?'ap-bookmark-tag':'ap-attribute-tag'}">${esc(name)}</span>`);
+        if(name&&name!==primary&&!badges.has(name))badges.set(name,`<span class="ap-bookmark-tag">${esc(name)}</span>`);
       }
-      const links=badges.size?`<div class="mp-asset-links">${[...badges.values()].join('')}</div>`:'';
+      const row=root.querySelector('.ap-detail-heading .mp-asset-links');
+      row?.querySelectorAll(':scope > :not([data-primary-tag])').forEach(tag=>tag.remove());
+      row?.insertAdjacentHTML('beforeend',[...badges.values()].join(''));
       const note=record.note&&!(record.note===record.notes&&root.querySelector('.ap-book-overview'))?`<p class="lr-record-note">${esc(record.note)}</p>`:'';
-      root.querySelector('.ap-detail-heading')?.insertAdjacentHTML('afterend',links+note);
+      root.querySelector('.ap-detail-heading')?.insertAdjacentHTML('afterend',note);
       return;
     }
     const topics=store.topicsFor(id);if(!topics.length)return;

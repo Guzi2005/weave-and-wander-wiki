@@ -327,8 +327,8 @@ export function createAssetPreview(data){
     const trail=breadcrumbHTML(...path,westernBook?{italic:title}:title);
     const category = item.record?.category;
     const detailLabel = item.kind === 'books' ? labels.books : category && !['其他','待分类'].includes(category) ? category : labels[item.kind];
-    const attribute = item.kind === 'books' ? '' : `<span class="ap-attribute-tag">${escape(detailLabel)}</span>`;
-    if(item.kind==='files')return `${trail}<header class="ap-detail-heading"><div>${attribute}<h1>${escape(item.title)}</h1></div></header>${plateDescription(item.record)}<div class="ap-file-list" data-toc-title="资料文件">${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
+    const attribute = item.kind === 'books' ? '' : `<span class="ap-bookmark-tag" data-primary-tag>${escape(detailLabel)}</span>`;
+    if(item.kind==='files')return `${trail}<header class="ap-detail-heading"><div><h1>${escape(item.title)}</h1><div class="mp-asset-links">${attribute}</div></div></header>${plateDescription(item.record)}<div class="ap-file-list" data-toc-title="资料文件">${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
 
     const images = mode === 'images' ? media(item) : [];
     const caption = mediaCaption(item, images[mediaIndex]);
@@ -351,7 +351,7 @@ export function createAssetPreview(data){
     const mediaLayout=item.kind==='books'?`<div class="ap-book-overview">${mediaFigure}${bookContents(item)}${bookCatalog(item)}</div>${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
     return `${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
-        <div class="ap-heading-copy">${attribute}<div class="ap-title-row"><h1>${heading}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div></div>
+        <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div><div class="mp-asset-links">${attribute}</div></div>
         ${diagram ? `<img class="ap-pattern-diagram" src="${escape(diagram.path)}" alt="${escape(item.title)}示意图" decoding="async">` : ''}
       </header>
       ${patternText(item.record)}

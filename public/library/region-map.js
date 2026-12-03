@@ -102,7 +102,8 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
   function select(id) {
     const previous=current;
     $('.rm-shell').classList.toggle('is-contribution-page',id==='contribute');
-    $('.rm-shell').classList.toggle('is-pattern-page',id==='assets'||id.startsWith('asset:')||id.startsWith('culture:'));
+    const imageGallery=id==='assets'&&new URLSearchParams(location.hash.split('?')[1]).get('type')==='images';
+    $('.rm-shell').classList.toggle('is-pattern-page',(id==='assets'&&!imageGallery)||id.startsWith('asset:')||id.startsWith('culture:'));
     current=id;
     $('.rm-shell').classList.toggle('is-asset-page',id==='assets'||id.startsWith('asset:')||id.startsWith('culture:')||id==='contribute');
     hideTip();
