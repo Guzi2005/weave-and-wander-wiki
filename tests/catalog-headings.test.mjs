@@ -18,8 +18,9 @@ test('双语题名按版本语种选择，并保留独立的并列书名',()=>{
 });
 
 test('地区路径遵循行政区划，民族支系独立著录',()=>{
-  assert.equal(regionHeading('ethnic-07-liangshan-butuo'),'亚洲-中国-四川省-凉山彝族自治州-布拖县');
-  assert.equal(regionHeading('ethnic-07-liangshan-mabian'),'亚洲-中国-四川省-乐山市-马边彝族自治县');
-  assert.equal(regionHeading('610622'),'亚洲-中国-陕西省-延安市-延川县');
+  assert.equal(regionHeading('ethnic-07-liangshan-butuo'),'中国-四川省-凉山彝族自治州-布拖县');
+  assert.equal(regionHeading('ethnic-07-liangshan-mabian'),'中国-四川省-乐山市-马边彝族自治县');
+  assert.equal(regionHeading('world-392'),'日本');
+  assert.equal(regionHeading('610622'),'中国-陕西省-延安市-延川县');
   assert.equal(ethnicHeading('ethnic-07-liangshan-branch-adu'),'彝族-凉山彝族-阿都');
 });

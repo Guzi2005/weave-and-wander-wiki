@@ -81,7 +81,7 @@ export function renderWorldArticle(id,data){
   const labels=[...new Set(matched.map(row=>row.name))];
   const row=matched[0],areaLabel=labels.join('、');
   const codes=[...new Set(matched.flatMap(item=>item.m49Codes))];
-  return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],areaLabel)}<div class="rm-eyebrow">World region · UN M49</div><h1>${esc(areaLabel)}</h1><p class="rm-lead">${esc(row.regionName||'世界')}</p><dl class="rm-world-facts"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}</dl><section class="rm-knowledge-section"><h2>资料状态</h2><p>该国家或地区已进入世界区域词表。民族、地域文化与服饰内容可在后续资料建设中按需补充。</p></section><div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>`;
+  return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],areaLabel)}<div class="rm-eyebrow">World region · UN M49</div><h1>${esc(areaLabel)}</h1><dl class="rm-world-facts"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}</dl><section class="rm-knowledge-section"><h2>资料状态</h2><p>该国家或地区已进入世界区域词表。民族、地域文化与服饰内容可在后续资料建设中按需补充。</p></section><div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>`;
 }
 
 export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/region/${id}`;},currentId=''}={}){
@@ -154,14 +154,14 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
     if(multiSelect){const allSelected=matches.length&&matches.every(path=>selectedCodes.has(path.dataset.worldCode));for(const path of matches){if(allSelected)selectedCodes.delete(path.dataset.worldCode);else selectedCodes.add(path.dataset.worldCode);}}
     updateSelectionStyles();renderRows();focusPaths(matches);onNavigate(multiSelect?'abroad':'world-continent-'+regionCode);
   }
-  function tip(row,path){const node=$('.rm-world-tooltip');node.textContent=`${row.name} · ${row.regionName||'南极洲'}`;node.hidden=false;path.classList.add('is-hovered');}
+  function tip(row,path){const node=$('.rm-world-tooltip');node.textContent=row.name;node.hidden=false;path.classList.add('is-hovered');}
   function hideTip(path){if(path)path.classList.remove('is-hovered');$('.rm-world-tooltip').hidden=true;}
   function draw(){
     const countries=topology.objects['分国设色无底色'].geometries;
     const svg=svgEl('svg',{class:'rm-world-map',viewBox:`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`,role:'group','aria-label':'按国家和地区选择的世界地图'});
     const countryLayer=svgEl('g',{class:'rm-world-country-layer'}),borderLayer=svgEl('g',{class:'rm-world-border-layer','aria-hidden':'true'});
     for(const row of rows){
-      const feature=countries[row.featureIndex],path=svgEl('path',{d:topologyGeometryPath(topology,feature,project),class:'rm-world-country',tabindex:0,role:'button','aria-label':`${row.name}，${row.regionName||'南极洲'}，查看 M49 地域条目`,'data-world-code':row.m49Code,'fill-rule':'evenodd'});
+      const feature=countries[row.featureIndex],path=svgEl('path',{d:topologyGeometryPath(topology,feature,project),class:'rm-world-country',tabindex:0,role:'button','aria-label':`${row.name}，查看 M49 地域条目`,'data-world-code':row.m49Code,'fill-rule':'evenodd'});
       path.addEventListener('pointerenter',()=>tip(row,path),{signal:abort.signal});path.addEventListener('pointerleave',()=>hideTip(path),{signal:abort.signal});
       path.addEventListener('focus',()=>{if(path.matches(':focus-visible'))tip(row,path);},{signal:abort.signal});path.addEventListener('blur',()=>hideTip(path),{signal:abort.signal});
       path.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();chooseCountry(row);},{signal:abort.signal});

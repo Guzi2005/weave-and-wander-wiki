@@ -5,19 +5,16 @@ import {liangshanId,localBranches,localityEntries} from './liangshan-regions.js'
 import {ETHNIC_TAGS} from '../tag-presets.js';
 
 const countries=new Map(world.countries.map(row=>['world-'+row.m49Code,row]));
-function countryPath(row){
-  return [row.regionName,row.m49Code==='156'?'中国':row.name].filter(Boolean);
-}
 export function regionHeading(id,label){
   const local=localityEntries.find(place=>place.id===id);
   if(local)id=localityMapHref(local.name)?.split('/').pop() || id;
-  if(countries.has(id))return countryPath(countries.get(id)).join('-');
+  if(countries.has(id))return id==='world-156'?'中国':countries.get(id).name;
   const names=[];
   while(id){
-    if(id==='world-156'||id==='china')return [...countryPath(countries.get('world-156')),...names].join('-');
+    if(id==='world-156'||id==='china')return ['中国',...names].join('-');
     const row=sichuanDivision(id)||divisionById.get(id);
     if(!row){
-      if(/^\d{2}0000$/.test(id)&&label)return [...countryPath(countries.get('world-156')),label,...names].join('-');
+      if(/^\d{2}0000$/.test(id)&&label)return ['中国',label,...names].join('-');
       return label||id;
     }
     names.unshift(row.name);
