@@ -45,7 +45,10 @@ main.wrap:has(.wa-map-workspace){max-width:none;width:100%;padding-inline:0;padd
 @media(max-width:700px){.wa-map-results{bottom:21px}}
 
 .entry-language-flag{font-family:'Atlas Country Flags','Segoe UI Emoji',sans-serif;font-size:.86em;font-style:normal;line-height:1}
-.entry-other-names{font-size:.94rem;margin:.35rem 0 .65rem;color:var(--ink-soft)}
+.entry-other-names{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2em 1em;margin:.25rem 0 .65rem;color:var(--ink-soft);font:400 .98rem/1.45 var(--sans);letter-spacing:normal}
+.entry-other-names .entry-name{display:inline-flex;align-items:baseline;gap:.35em}
+.entry-other-names [lang]{font:inherit}
+.entry-other-names .entry-language-flag{align-self:center}
 .entry-references li,.research-sources li{margin-block:.4rem;overflow-wrap:anywhere}
 .reference-address{color:var(--ink-soft);overflow-wrap:anywhere;font-size:.88em}
 .ap-detail-media [data-image-location]{margin-inline-end:.85rem;font-size:.83rem}

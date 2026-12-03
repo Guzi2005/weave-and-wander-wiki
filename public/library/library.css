@@ -603,9 +603,9 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 
 .rm-toc-site{display:grid;gap:.4rem;margin-top:.7rem;padding-top:.65rem;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .rm-toc-site a{color:inherit;text-underline-offset:.2em}
-.rm-toc-site a:first-child{display:grid;justify-items:start;gap:.45rem;text-decoration:none;font-weight:600}
+.rm-toc-site .rm-site-brand{display:grid;justify-items:start;gap:.45rem;text-decoration:none;font-weight:600}
 .rm-toc-site img{width:min(100%,10rem);height:auto;object-fit:contain}
-.rm-toc-site small{color:var(--ink-soft)}
+.rm-toc-site>small{font:400 .78rem/1.5 var(--sans);color:var(--ink-soft)}
 .ap-image-original{display:inline-block;margin-top:.35rem;font-size:.85rem}
 .ap-image-original[hidden]{display:none}
 
@@ -629,3 +629,13 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 
 .rm-world-source{display:flex;align-items:center;gap:.55em;margin:8px 4px;color:var(--muted);font:11px/1.5 var(--sans)}.rm-world-source select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);padding:.25em}
 .lt-swatch-5{--lt-fill:#b9c8da}.lt-swatch-6{--lt-fill:#e2bbba}.lt-swatch-7{--lt-fill:#cdd5a1}.lt-swatch-8{--lt-fill:#a9cbbd}.lt-swatch-9{--lt-fill:#d3c2a9}
+
+.ap-record-id{font:normal .78rem/1.5 var(--sans);color:var(--ink-soft);overflow-wrap:anywhere}
+.rm-toc-site .rm-site-original{display:block;box-sizing:border-box;width:100%;padding:.45rem .55rem;border:1px solid #346649;background:#f0f6ef;color:#264e36;text-align:center;text-decoration:none;font:600 .88rem/1.5 var(--sans)}
+.rm-toc-site .rm-site-original:hover,.rm-toc-site .rm-site-original:focus-visible{background:#346649;color:white}
+.rm-toc-site [data-image-original]{justify-self:start;font-size:.8rem}
+.rm-site-citations ol{padding-inline-start:1.2rem;font-size:.8rem;line-height:1.55}
+.ap-image-sources,.ap-image-pages{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem 1.1rem;margin:1rem 0}
+.ap-image-sources a,.ap-image-pages a{font-size:.94rem;text-decoration:underline;text-underline-offset:.2em}
+.ap-image-sources a[aria-current=page]{font-weight:700;color:var(--accent)}
+.ap-image-pages{justify-content:center}

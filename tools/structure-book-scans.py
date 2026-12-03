@@ -4,7 +4,7 @@ import json,re,statistics
 base=Path('.local-development/book-ocr')
 out=Path('public/assets/book-analysis')
 data={}
-for key,id,count in [('LS4ZNYKB','WW-BIB-ZOT-QFFXHELU',210),('B5ITK5I7','WW-BIB-ZOT-HY6CZCTA',123)]:
+for key,id,count in [('LS4ZNYKB','WW-BIB-QFFXHELU',210),('B5ITK5I7','WW-BIB-HY6CZCTA',123)]:
  pages=[]
  dest=out/key
  dest.mkdir(exist_ok=True,parents=True)

@@ -30,27 +30,26 @@ export function languageText(text,lang) {
   return flag+`<span lang="${esc(lang)}">${esc(text)}</span>`;
 }
 
-// Annotate explicitly catalogued names in the heading. Keep local edits and punctuation.
+// Move an editorial parenthesis to the language line only when every name in it is catalogued.
+function displayTitle(title,names) {
+  const suffix=title.match(/^(.+?)[（(]([^（）()]+)[）)]$/u);
+  if(!suffix || !/\p{Script=Han}/u.test(suffix[1]))return title;
+  const parts=suffix[2].split(/\s*[／/、]\s*/u);
+  return parts.every(part=>names.some(name=>name.text===part))?suffix[1].trimEnd():title;
+}
+
 export function namedTitle(title,names=[]) {
-  let rest=title,html='';
-  const terms=validNames(names).sort((a,b)=>b.text.length-a.text.length);
-  while(rest){
-    let first=null,offset=rest.length;
-    for(const term of terms){
-      const found=rest.indexOf(term.text);
-      if(found>=0 && found<offset){first=term;offset=found;}
-    }
-    html+=esc(rest.slice(0,offset));
-    if(!first)break;
-    html+=languageText(first.text,first.lang);
-    rest=rest.slice(offset+first.text.length);
-  }
-  return html;
+  const terms=validNames(names);
+  const heading=displayTitle(title,terms);
+  const original=terms.find(name=>name.text===heading);
+  return original?languageText(heading,original.lang):esc(heading);
 }
 
 export function additionalNames(title,names=[]) {
-  const rows=validNames(names).filter(name=>!title.includes(name.text));
-  return rows.length?`<p class="entry-other-names">${rows.map(name=>languageText(name.text,name.lang)).join(' · ')}</p>`:'';
+  const terms=validNames(names);
+  const heading=displayTitle(title,terms);
+  const rows=terms.filter(name=>!heading.includes(name.text));
+  return rows.length?`<p class="entry-other-names">${rows.map(name=>`<span class="entry-name">${languageText(name.text,name.lang)}</span>`).join('')}</p>`:'';
 }
 
 export function referenceUrl(source) {
@@ -65,16 +64,16 @@ export function referenceUrl(source) {
   return url.href;
 }
 
-export function webReference(source) {
+export function webReference(source,{compact=false}={}) {
   const url=referenceUrl(source);
   const title=languageText(source.title,source.language);
-  const linked=url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${title}${externalLinkMark(url)}</a>`:title;
+  const linked=url && !compact?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${title}${externalLinkMark(url)}</a>`:title;
   const locator=[source.section && languageText(source.section,source.language),esc(source.figure)].filter(Boolean).join('，');
   return [
     source.author?esc(source.author)+'. ':'',linked,' ['+esc(source.documentType||'EB/OL')+']. ',
     source.site && source.site!==source.author?esc(source.site)+'. ':'',
     source.date?esc(source.date)+'. ':'',source.modified?'更新于 '+esc(source.modified)+'. ':'',locator?locator+'. ':'',
     source.accessed?'[引用日期 '+esc(source.accessed)+']. ':'',
-    url?`<span class="reference-address">${esc(source.url)}</span>`:''
+    url && !compact?`<span class="reference-address">${esc(source.url)}</span>`:''
   ].join('');
 }

@@ -1,4 +1,5 @@
 import {externalLinkMark} from '/library/external-link.js';
+import {canonicalBookRoute} from './library/book-identifiers.js';
 import {additionalNames,namedTitle,nameLines,readNameLines,nameFieldLabel,nameFieldExample,webReference} from './library/web-reference.js';
 import './library/control-hint.js';
 import {lineIcon} from './library/line-icons.js';
@@ -1078,6 +1079,8 @@ const routeSpinner=el('div',{class:'route-loading',role:'status','aria-label':'æ
 routeSpinner.hidden=true;
 document.body.append(routeSpinner);
 async function route() {
+  const canonical=canonicalBookRoute(location.hash);
+  if(canonical!==location.hash)history.replaceState(history.state,'',canonical);
   const token=++routeToken;
   pendingNav=null;
   const fade=view.hasChildNodes() && view.getAttribute('aria-busy')!=='true' && !matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -11,9 +11,10 @@ import {additionalNames,languageText,namedTitle,nameLines,readNameLines,referenc
 
 test('按著录语言显示本名、英语及英美异名，保留用户原有的标题',()=>{
   const names=[{lang:'lt',text:'vyžos'},{lang:'en',text:'bast shoes'}];
-  assert.match(namedTitle('树皮编鞋（vyžos）',names),/树皮编鞋（.*🇱🇹.*lang="lt">vyžos/);
+  assert.equal(namedTitle('树皮编鞋（vyžos）',names),'树皮编鞋');
   assert.match(additionalNames('树皮编鞋（vyžos）',names),/🇬🇧.*lang="en">bast shoes/);
-  assert.doesNotMatch(additionalNames('树皮编鞋（vyžos）',names),/vyžos/);
+  assert.match(additionalNames('树皮编鞋（vyžos）',names),/🇱🇹.*lang="lt">vyžos/);
+  assert.equal(namedTitle('关于 vyžos 的笔记（修订本）',names),'关于 vyžos 的笔记（修订本）');
   assert.equal(languageText('<编目>',undefined),'&lt;编目&gt;');
   const db={records:[]};
   addFourDCultureRecords(db);

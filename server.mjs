@@ -1,5 +1,6 @@
 import {normalizeLibraryBookTitles} from './public/library/book-titles.js';
 import {includePrintBook} from './public/library/uyghur-print-book.js';
+import {canonicalBookRoute} from './public/library/book-identifiers.js';
 import {addLithuaniaCounties} from './lib/lithuania-counties.mjs';
 import {addFourDCultureRecords} from './lib/fourdculture.mjs';
 import {addLiangshanRecords} from './lib/liangshan-book.mjs';
@@ -382,7 +383,7 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
             return sendError(res,409,'操作未生效，请刷新列表');
           }
         }
-        await handleApi(req, res, pathname, url, store, mediaDir);
+        await handleApi(req, res, canonicalBookRoute(pathname), url, store, mediaDir);
       } else if(pathname.startsWith('/media/')&&mediaDir!==MEDIA_DIR&&(req.method==='GET'||req.method==='HEAD')){
         if(!/^\/media\/[A-Za-z0-9._-]+$/.test(pathname)){sendError(res,403,'路径无效');return;}try{const bytes=await readFile(path.join(mediaDir,path.basename(pathname)));res.writeHead(200,{'Content-Type':CONTENT_TYPES[path.extname(pathname)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'"});res.end(req.method==='HEAD'?undefined:bytes);}catch{sendError(res,404,'文件不存在');}
       } else if (req.method === 'GET' || req.method === 'HEAD') {

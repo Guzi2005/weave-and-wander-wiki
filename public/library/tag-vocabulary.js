@@ -6,7 +6,7 @@ export const LIBRARY_TAGS=[
   {id:'tree-book-format',dimension:'group',label:'图书形式'},
   ...[['book-format-illustrated','图鉴画册'],['book-format-craft','工艺教程'],['book-format-textbook','教科书']].map(([id,label])=>({id,dimension:'book-format',label,parentId:'tree-book-format'})),
   ...['珠串','花纹','褶裥'].map((label,i)=>({id:`feature-${i+1}`,dimension:'feature',label})),
-  ...['三维模型','图片','图纸','配方与数据','视频'].map((label,i)=>({id:`representation-${i+1}`,dimension:'representation',label}))
+  ...['三维模型','图像','图纸','配方与数据','视频'].map((label,i)=>({id:`representation-${i+1}`,dimension:'representation',label}))
 ];
 
 export function inferFileKind(name){const ext=name.split('.').pop().toLowerCase();return ext==='glb'?'三维模型':['tres','json'].includes(ext)?'配方与数据':['mp4','webm','mov'].includes(ext)?'视频':ext==='pdf'?'图纸':'图片';}

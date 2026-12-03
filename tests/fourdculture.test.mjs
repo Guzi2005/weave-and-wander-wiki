@@ -37,6 +37,34 @@ test('站点条目保留已有资料，图版、出处与双向关联均可解�
   assert.deepEqual(db,before);
 });
 
+test('采集影像按藏品或图中内容题名，迁移时保留另行编写的名称和图注',()=>{
+  const db={records:[]};
+  addFourDCultureRecords(db);
+  const media=db.records.flatMap(record=>record.media);
+  assert.equal(media.length,48);
+  assert.equal(new Set(media.map(item=>item.title)).size,48);
+  assert.ok(media.every(item=>item.title && !/篇图|图\s*\d|无编号照片/.test(item.title)));
+  const hat=db.records.find(row=>row.id==='WW-4DC-LT-FIG-15');
+  const shirt=db.records.find(row=>row.id==='WW-4DC-LT-FIG-01');
+  const oldCaption='图 15 · 毡帽，BKM GEK 4217。';
+  hat.title='毡帽（立陶宛篇图 15）';
+  hat.media[0].label=oldCaption;
+  delete hat.media[0].title;
+  hat.observations=[oldCaption,'后续校勘'];
+  shirt.title='校订后的衬衫题名';
+  shirt.media[0].title='用户给图像的标目';
+  shirt.media[0].label='用户的图注';
+  addFourDCultureRecords(db);
+  assert.equal(hat.title,'比尔扎伊地方博物馆藏高冠毡帽');
+  assert.equal(hat.media[0].title,hat.title);
+  assert.match(hat.media[0].label,/Biržų krašto muziejus „Sėla“，BKM GEK 4217/);
+  assert.deepEqual(hat.observations,[hat.media[0].label,'后续校勘']);
+  assert.equal(hat.source.figure,'图 15');
+  assert.equal(shirt.title,'校订后的衬衫题名');
+  assert.equal(shirt.media[0].title,'用户给图像的标目');
+  assert.equal(shirt.media[0].label,'用户的图注');
+});
+
 test('外链标记按实际目标的源区分站内外',()=>{
   const page='https://wiki.test/index.html';
   for(const url of ['#/asset/one','/images/a.png','https://wiki.test/new','mailto:reader@example.org']){
