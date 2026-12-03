@@ -1,4 +1,5 @@
 import {exportSkirtSvg,parsePalette} from './skirt-model.js';
+import {exportStrandSvg} from './beads/model.js';
 import {generateSvgMarkup} from './papercut/thumbnail-renderer.js';
 
 function stripesSvg(payload){
@@ -26,6 +27,7 @@ export function workThumbnail(row){
       let svg;
       if(row.kind==='palette'){svg=stripesSvg(payload);strip=true;}
       else if(payload.schema==='ww-layered-skirt')svg=exportSkirtSvg(payload);
+      else if(payload.schema==='ww-bead-strand')svg=exportStrandSvg(payload);
       else if(payload.format==='weave-papercut')svg=generateSvgMarkup(payload.project);
       else throw Error();
       // Render saved SVGs in image context, including user-imported artwork.
