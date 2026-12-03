@@ -1,4 +1,5 @@
-import {SHAPES,PRESETS,MAX_LENGTH,MAX_BEADS,minimumLength,makePreset,parseStrand,strandDrawing,strandLayout} from './model.js';
+import {SHAPES,PRESETS,MAX_LENGTH,MAX_BEADS,minimumLength,makePreset,parseStrand,strandDrawing} from './model.js';
+import {mountBeadDrag} from './drag.js';
 import {PITCH} from './facets.js';
 import {defaultTray,readTray,saveTray} from './tray.js';
 import {pages,studioMarkup,trayGroups,stamp} from './controls.js';
@@ -71,7 +72,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
       get('[data-tray-groups]').innerHTML=trayGroups(state.tray);renderedTray=state.tray;
     }
     ui.querySelectorAll('[data-slot]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.slot===state.slot)));
-    get('[data-tray-hint]').textContent=pickOnly?'点选要修改的样珠':'点一颗，串入一颗';
+    get('[data-tray-hint]').textContent=pickOnly?'点选要修改的样珠':'点击串入，或拖到串线上';
     action('pick-slot').setAttribute('aria-pressed',String(pickOnly));
     get('[data-reading]').textContent=length+' cm';get('[data-count]').textContent=beads.length+' 颗珠子';
     get('[data-bead-name]').value=state.name;get('[data-bead-length]').value=length;
@@ -156,6 +157,8 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
   },{signal});
   ui.addEventListener('click',event=>{
     const b=event.target.closest('button');if(!b)return;
+    if(gestures.consumedClick(b,event))return;
+    gestures.cancel();
     if(b.dataset.page){showPage(page===b.dataset.page?null:b.dataset.page);return;}
     if(b.dataset.slot){
       const s=state.tray.find(s=>s.key===b.dataset.slot);
@@ -200,64 +203,38 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
   },{signal});
   document.addEventListener('keydown',event=>{
     if(event.defaultPrevented||event.isComposing)return;
+    if(event.key==='Escape'&&gestures.cancel()){event.preventDefault();return;}
     if(event.key==='Escape'&&page){showPage(null);return;}
     if(event.target!==sizeInput&&event.target.closest?.('input,textarea,[contenteditable=true]'))return;
     const key=event.key.toLowerCase();
     if((event.ctrlKey||event.metaKey)&&!event.altKey&&(key==='z'||key==='y')){
-      event.preventDefault();history(key==='y'||event.shiftKey);
+      event.preventDefault();gestures.cancel();history(key==='y'||event.shiftKey);
     }
   },{signal});
   ring.addEventListener('keydown',event=>{
     if(state.selected<0||!['ArrowLeft','ArrowRight'].includes(event.key))return;
     event.preventDefault();
+    gestures.cancel();
     const count=state.strand.beads.length,next=(state.selected+(event.key==='ArrowRight'?1:-1)+count)%count;
     if(event.shiftKey)move(state.selected,next);
     else apply({selected:next,slot:null,linked:false},{record:false});
   },{signal});
-  let drag=null;
-  stage.addEventListener('pointerdown',event=>{
-    if(drag||event.button!==0)return;
-    const hit=event.target.closest('[data-ring-bead]');
-    const index=hit?Number(hit.dataset.ringBead):-1;
-    if(hit)apply({selected:index,slot:null,linked:false},{record:false});
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY,index,view};
-    stage.setPointerCapture(event.pointerId);
-    stage.classList.add('bead-dragging');
-  },{signal});
-  function dropTarget(event){
-    const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(ring.getScreenCTM().inverse());
-    const {positions}=strandLayout(state.strand,view);
-    let best=Infinity,nearest=-1;
-    positions.forEach(({x,y},i)=>{
-      const d=Math.hypot(point.x-x,point.y-y);
-      if(d<best){best=d;nearest=i;}
-    });
-    return best<=42?nearest:-1;
-  }
-  function orbit(event){
-    const width=Math.max(100,stage.clientWidth),height=Math.max(100,stage.clientHeight);
-    view={yaw:drag.view.yaw+(event.clientX-drag.x)*2*Math.PI/width,
-      pitch:clamp(drag.view.pitch+(event.clientY-drag.y)*Math.PI/height,-1.38,1.38)};
-    if(!ringFrame)ringFrame=requestAnimationFrame(()=>{ringFrame=0;drawRing();});
-  }
-  stage.addEventListener('pointermove',event=>{
-    if(drag?.id!==event.pointerId)return;
-    if(drag.index<0){orbit(event);return;}
-    const target=dropTarget(event);
-    ring.querySelector('.bead-target')?.classList.remove('bead-target');
-    if(target>=0&&target!==drag.index)get(`[data-ring-bead="${target}"]`)?.classList.add('bead-target');
-  },{signal});
-  stage.addEventListener('pointerup',event=>{
-    if(drag?.id!==event.pointerId)return;
-    if(drag.index>=0){
-      if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>5)move(drag.index,dropTarget(event));
-      else showPage('detail');
-    }else orbit(event);
-    stage.releasePointerCapture(event.pointerId);
-  },{signal});
-  stage.addEventListener('lostpointercapture',()=>{
-    drag=null;stage.classList.remove('bead-dragging');ring.querySelector('.bead-target')?.classList.remove('bead-target');
-  },{signal});
+  const gestures=mountBeadDrag({ui,ring,stage,signal,notice,
+    context:()=>({strand:state.strand,tray:state.tray,pickOnly,view}),
+    select:index=>apply({selected:index,slot:null,linked:false},{record:false}),
+    edit:()=>showPage('detail'),
+    restore(){renderedStrand=null;drawRing();},
+    commit(strand,selected,tile,previewView,changedOrder){
+      // The snap preview is already the committed arrangement; let the neighbours finish moving.
+      view=previewView;renderedStrand=strand;renderedView=view;
+      apply({strand,selected,slot:tile??null,linked:!!tile},{record:changedOrder});
+    },
+    orbit(start,dx,dy){
+      view={yaw:start.yaw+dx*2*Math.PI/Math.max(100,stage.clientWidth),
+        pitch:clamp(start.pitch+dy*Math.PI/Math.max(100,stage.clientHeight),-1.38,1.38)};
+      if(!ringFrame)ringFrame=requestAnimationFrame(()=>{ringFrame=0;drawRing();});
+    },
+  });
   signal.addEventListener('abort',()=>cancelAnimationFrame(ringFrame),{once:true});
   showPage(page);draw();
   if(trayError)notice('本机珠盘暂不可读，已显示初始样珠。',true);

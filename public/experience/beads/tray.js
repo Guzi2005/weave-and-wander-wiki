@@ -3,7 +3,7 @@ import {BEAD_SAMPLES,parseBead} from './model.js';
 export const TRAY_KEY='ww.workshop.bead-tray.v1';
 export function defaultTray(){
   return [{key:'free',name:'自由珠',bead:{...BEAD_SAMPLES[0].bead}},...BEAD_SAMPLES.map(({name,bead},i)=>({
-    key:'regular-'+i,name,bead:{...bead},
+    key:bead.shape==='cowrie'?'special-cowrie':'regular-'+i,name,bead:{...bead},
   }))];
 }
 export function readTray(storage){

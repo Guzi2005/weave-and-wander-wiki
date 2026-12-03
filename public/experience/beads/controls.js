@@ -21,7 +21,7 @@ function historyButton(redo){
 export function trayGroups(tray){
   const group=(label,rows)=>!rows.length?'':`<section class="bead-bin"><h3>${label}</h3><div class="bead-samples">${rows.map(item=>
     `<button data-slot="${item.key}" aria-label="${escape(item.name)}" title="${escape(item.name)}">${stamp(item.bead,'tray-'+item.key)}<span>${escape(item.name)}</span></button>`).join('')}</div></section>`;
-  return group('自由',tray.filter(s=>s.key==='free'))+group('常规',tray.filter(s=>s.key.startsWith('regular-')))+group('我的样珠',tray.filter(s=>s.key.startsWith('custom-')));
+  return group('自由',tray.filter(s=>s.key==='free'))+group('特殊',tray.filter(s=>s.key.startsWith('special-')))+group('常规',tray.filter(s=>s.key.startsWith('regular-')))+group('我的样珠',tray.filter(s=>s.key.startsWith('custom-')));
 }
 
 export function studioMarkup(){
@@ -32,7 +32,7 @@ export function studioMarkup(){
         <div class="bead-reading"><span data-reading></span><span data-count></span></div>
       </div><div class="bead-history">${historyButton(false)}${historyButton(true)}<button data-bead-action="reset-view" title="复位视角" aria-label="复位视角">${toolIcon('Orbit')}</button></div></header>
       <div class="bead-board-center"><svg data-ring viewBox="-196 -190 392 380" tabindex="0" role="group" aria-label="手串预览，拖动空白旋转，拖动珠子换位。左右键选珠，Shift 加左右键换位。"></svg></div>
-      <p class="bead-board-foot">拖动空白旋转 · 拖动珠子换位</p>
+      <p class="bead-board-foot">拖动空白旋转 · 拖珠靠近串线即可吸附</p>
     </section>
     <nav class="bead-rail" aria-label="串珠工具">${Object.entries(pages).map(([key,[label,icon]])=>
       `<button data-page="${key}" aria-controls="bead-inspector" aria-label="${label}" title="${label}">${toolIcon(icon)}</button>`).join('')}</nav>

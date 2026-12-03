@@ -21,7 +21,7 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-board-center.bead-dragging{cursor:grabbing}
 .bead-board-center>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .bead-board-center svg:focus-visible{outline:2px solid var(--bead-muted);outline-offset:-3px}
-.bead-target .bead-pointer{visibility:visible;fill:#337364}
+.bead-ghost{position:fixed;inset:0;width:100%;height:100%;z-index:10;pointer-events:none;overflow:visible}
 .bead-board-foot{text-align:center;margin:2px 0 14px;color:var(--bead-muted);font:11px/1.5 var(--sans)}
 .bead-rail{align-self:start;display:flex;flex-direction:column;gap:3px;padding-top:14px}
 .bead-rail button{width:100%;height:42px;background:#e3e7dc;color:#335d4c}
@@ -42,7 +42,7 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-bin h3{font-weight:500;color:var(--bead-muted)}
 .bead-samples{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-top:5px}
 .bead-samples button{min-width:0;padding:3px 1px;display:grid;justify-items:center;font-size:11px}
-.bead-samples svg{width:52px;max-width:100%;height:39px}
+.bead-samples svg{touch-action:none;user-select:none;cursor:grab;width:52px;max-width:100%;height:39px}
 .bead-samples span{overflow-wrap:anywhere}
 .bead-samples button[aria-pressed=true],.bead-choices button[aria-pressed=true]{background:#d6e3d5;color:#254d3a;font-weight:600}
 .bead-studio .bead-text-action,.bead-edit-actions button{padding:8px 1px;color:#316c53}

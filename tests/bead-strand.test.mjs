@@ -3,6 +3,64 @@ import assert from 'node:assert/strict';
 import {BEAD_SAMPLES,SHAPES,MATERIALS,PRESETS,makePreset,minimumLength,parseStrand,strandDrawing,strandLayout,exportStrandSvg} from '../public/experience/beads/model.js';
 import {beadStamp} from '../public/experience/beads/facets.js';
 import {readTray,saveTray} from '../public/experience/beads/tray.js';
+import {preparePlacement} from '../public/experience/beads/placement.js';
+import {cowriePoint,slitCentre,COWRIE_COLOR} from '../public/library/cowrie.js';
+
+test('拖珠预览按最终珠宽在旋转后的串线上落位，原串在松手前保持原序',()=>{
+  const strand=makePreset(0), original=structuredClone(strand);
+  const shell=BEAD_SAMPLES.find(s=>s.bead.shape==='cowrie').bead;
+  for(const view of [{yaw:0,pitch:0},{yaw:5.98,pitch:-1.35},{yaw:-3.1,pitch:.6}]){
+    for(const from of [-1,0,4,strand.beads.length-1]){
+      const bead=from===-1?shell:strand.beads[from];
+      const plan=preparePlacement(strand,bead,from,view);
+      const lifted=strand.beads.filter((_,i)=>i!==from);
+      assert.deepEqual(plan.at(-1).strand.beads,lifted);
+      assert.equal(plan.locate({x:0,y:0},4),null);
+      for(let i=0;i<=lifted.length;i++){
+        const preview=plan.at(i);
+        assert.equal(preview.order[i],from);
+        assert.equal(preview.strand.beads[i],bead);
+        assert.deepEqual(preview.strand.beads.filter((_,j)=>j!==i),lifted);
+        const {positions}=strandLayout(preview.strand,view);
+        assert.equal(plan.locate(positions[i],3)?.slot,i);
+      }
+    }
+  }
+  assert.deepEqual(strand,original);
+});
+
+test('空串裸线能吸附第一颗，珠数和线长达到上限时禁止新增',()=>{
+  const sample=BEAD_SAMPLES[0].bead,view={yaw:0,pitch:.5};
+  const empty={...makePreset(0),beads:[]}, plan=preparePlacement(empty,sample,-1,view);
+  const {radius}=strandLayout(plan.at(0).strand,view);
+  const target=plan.locate({x:radius,y:0},4);
+  assert.equal(target.slot,0);
+  assert.ok(Math.abs(target.yaw-Math.PI/2)<.001);
+  assert.equal(plan.locate({x:radius+5,y:0},4,0)?.slot,0);
+  assert.equal(plan.locate({x:radius+8,y:0},4,0),null);
+  const full={...empty,beads:Array(256).fill(sample),length:500};
+  assert.equal(preparePlacement(full,sample,-1,view),null);
+  assert.ok(preparePlacement(full,sample,0,view));
+  const wide={...sample,shape:'cowrie',size:24};
+  assert.equal(preparePlacement({...full,beads:Array(136).fill(wide)},wide,-1,view),null);
+});
+
+test('已有珠盘自动补上海贝，保留旧样珠和头带海贝的齿缝与壳背',()=>{
+  const previous=[{key:'regular-0',name:'我的老样珠',bead:{...BEAD_SAMPLES[0].bead,size:12}}];
+  const tray=readTray({getItem:()=>JSON.stringify(previous)});
+  assert.deepEqual(tray.find(s=>s.key==='regular-0'),previous[0]);
+  const {bead}=tray.find(s=>s.key==='special-cowrie');
+  assert.equal(bead.shape,'cowrie');
+  assert.equal(bead.color,COWRIE_COLOR);
+  for(const x of [-.6,0,.6]){
+    const y=slitCentre(x), z=Math.sqrt(1-x*x-y*y);
+    assert.equal(cowriePoint(x,y,z)[3],1);
+    assert.equal(cowriePoint(x,y,-z)[3],0);
+  }
+  const strand={...makePreset(0),beads:[bead]};
+  assert.equal(parseStrand(strand).beads[0].shape,'cowrie');
+  assert.match(exportStrandSvg(strand),/fill="#463a39"/);
+});
 
 test('珠盘重开后保留自由珠、常规珠和手动样珠，保存不覆盖其他标签页的不同样珠',()=>{
   let raw=null;

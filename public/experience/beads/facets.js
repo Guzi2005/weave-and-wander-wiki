@@ -1,7 +1,8 @@
+import {COWRIE_RADII,COWRIE_GROOVE,cowriePoint,slitCentre,slitWidth} from '../../library/cowrie.js';
 // Orthographic, face-lit meshes. Keep the same projection for the editor and shelf artwork.
 export const WIDTHS = {round:1, oval:1.36, facet:1, tube:1.18, disc:.42,
   cube:1, bicone:1.22, drop:1.35, melon:1, ring:1.1, flower:1, star:1.05,
-  nugget:1.28, baroque:1.18, pip:.78, lentil:1.08};
+  nugget:1.28, baroque:1.18, pip:.78, lentil:1.08,cowrie:COWRIE_RADII[0]/COWRIE_RADII[1]};
 export const PITCH = Math.PI / 5.8;
 const turn = 2*Math.PI;
 const meshCache = new Map();
@@ -36,11 +37,37 @@ function mouldedBead(faces,outline,profile) {
   }
 }
 
+function cowrieFaces(faces){
+  const scale=9/COWRIE_RADII[1], rings=[];
+  const vertex=(x,y,z)=>{
+    const [sx,sy,sz,groove]=cowriePoint(x,y,z);
+    return [sx*scale,sy*scale,sz*scale,groove];
+  };
+  // Sample the narrowing mouth explicitly, so its lips survive at bracelet scale.
+  for(let i=1;i<40;i++){
+    const x=-Math.cos(Math.PI*i/40), r=Math.sqrt(1-x*x);
+    const centre=slitCentre(x), edge=slitWidth(x);
+    const fit=Math.min(1,.84*r/(Math.abs(centre)+edge+.055));
+    const lip=[edge+.055,edge-.025,0,-edge+.025,-edge-.055].map(y=>Math.asin((centre+y)*fit/r));
+    const angles=[...Array.from({length:5},(_,j)=>Math.PI+(lip[0]-Math.PI)*j/5),...lip,
+      ...Array.from({length:4},(_,j)=>lip[4]+(-Math.PI-lip[4])*(j+1)/5)];
+    rings.push(angles.map(a=>vertex(x,r*Math.sin(a),r*Math.cos(a))));
+  }
+  const left=vertex(-1,0,0),right=vertex(1,0,0),last=rings.at(-1);
+  for(let j=0;j<last.length;j++){
+    const k=(j+1)%last.length;
+    faces.push([left,rings[0][k],rings[0][j]],[right,last[j],last[k]]);
+  }
+  for(let i=1;i<rings.length;i++)joinRings(faces,rings[i-1],rings[i],true);
+}
+
 function beadMesh(shape,material) {
   const key=shape+'-'+material;
   if(meshCache.has(key))return meshCache.get(key);
   const width=9*WIDTHS[shape], faces=[];
-  if(shape==='tube'||shape==='disc'){
+  if(shape==='cowrie'){
+    cowrieFaces(faces);
+  }else if(shape==='tube'||shape==='disc'){
     // A bevelled sleeve with an actual bore. Traverse its outside and return along the hole.
     const bevel=shape==='disc'?.27:.12;
     const profile=[[-1,.23],[-1,.80],[-1+bevel,1],[1-bevel,1],[1,.80],[1,.23]];
@@ -122,7 +149,8 @@ const pigments = {
   metal:  {ambient:.40,diffuse:.71,sky:.16},
   ceramic:{ambient:.58,diffuse:.46,sky:.14},
 };
-function faceColor(base,[x,y,z],material){
+const grooveColor=COWRIE_GROOVE.slice(1).match(/../g).map(c=>parseInt(c,16));
+function faceColor(base,[x,y,z],material,groove){
   const {ambient,diffuse,sky}=pigments[material];
   // A warm key from the upper left and a cool sky fill, as in the workshop model preview.
   const key=Math.round(9*Math.max(0,-.51*x-.64*y+.57*z))/9;
@@ -132,7 +160,7 @@ function faceColor(base,[x,y,z],material){
   return '#'+base.map((v,i)=>{
     const lit=v*shade+[12,5,0][i]*key;
     const mixed=lit*(1-skyWeight)+[163,197,212][i]*skyWeight;
-    return Math.max(0,Math.min(255,Math.round(mixed))).toString(16).padStart(2,'0');
+    return Math.max(0,Math.min(255,Math.round(mixed+(grooveColor[i]-mixed)*groove))).toString(16).padStart(2,'0');
   }).join('');
 }
 const point=([x,y])=>Number(x.toFixed(2))+','+Number(y.toFixed(2));
@@ -179,7 +207,8 @@ export function beadStamp({shape,material,color},angle,clipId,pitch=PITCH){
     if(normal[2]>0)front.push(face);
     if(Math.abs(normal[2])<.001 || (back&&!glass))continue;
     const lightNormal=back?normal.map(n=>-n):normal;
-    const fill=faceColor(base,lightNormal,material);
+    const groove=shape==='cowrie'?face.reduce((sum,i)=>sum+mesh.vertices[i][3],0)/face.length:0;
+    const fill=faceColor(base,lightNormal,material,groove);
     // Transmitted colour comes from the projected rear facets; oblique crown faces transmit less.
     const opacity=glass&&!back?' fill-opacity="'+(.77-.36*normal[2]).toFixed(2)+'"':'';
     visible.push({depth:vertices.reduce((sum,v)=>sum+v[2],0)/vertices.length,

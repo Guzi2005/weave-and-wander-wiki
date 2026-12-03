@@ -1,19 +1,18 @@
 import * as T from '../vendor/three/build/three.module.js';
+import {cowriePoint,COWRIE_COLOR,COWRIE_GROOVE} from './cowrie.js';
 
 // Tilt the rows along the head ellipsoid from the high forehead to the nape.
-export function buildShellBand({size=1,layers=2,color='#f6eedf'}={}){
+export function buildShellBand({size=1,layers=2,color=COWRIE_COLOR}={}){
   const group=new T.Group(), count=Math.round(33/size);
   const shell=new T.SphereGeometry(1,32,22);
   const pos=shell.attributes.position, shades=[];
-  const tint=new T.Color(color), groove=new T.Color('#463a39');
+  const tint=new T.Color(color), groove=new T.Color(COWRIE_GROOVE);
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
-    const slit=y-.045*Math.sin(x*3);
-    const edge=.083+.023*Math.cos(x*52);
-    const dark=z>0?1-T.MathUtils.smoothstep(Math.abs(slit),edge-.04,edge+.045):0;
+    const [sx,sy,sz,dark]=cowriePoint(x,y,z);
     const shade=tint.clone().multiplyScalar(.72+.28*Math.max(0,z)).lerp(groove,dark);
     shades.push(shade.r,shade.g,shade.b);
-    pos.setXYZ(i,x*.032*size,y*.021*size,(z-dark*.34)*.015*size);
+    pos.setXYZ(i,sx*size,sy*size,sz*size);
   }
   shell.setAttribute('color',new T.Float32BufferAttribute(shades,3));
   shell.computeVertexNormals();
