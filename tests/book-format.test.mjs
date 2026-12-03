@@ -42,7 +42,7 @@ test('tagged book details render cover, contents, catalog fields, and introducti
   const catalog=html.indexOf('<dl class="ich-facts">');
   assert.doesNotMatch(html,/<h2>著录项<\/h2>/);
   const introduction=html.indexOf('<h2>内容简介</h2>');
-  assert.ok(cover>=0&&contents>cover&&catalog>contents&&introduction>catalog);
+  assert.ok(cover>=0&&catalog>cover&&contents>catalog&&introduction>contents);
   assert.match(html,/第一章 起源/);
   assert.match(html,/ISBN/);
   assert.match(html,/某作者/);

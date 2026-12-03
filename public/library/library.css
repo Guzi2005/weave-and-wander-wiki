@@ -469,7 +469,7 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 }
 @media(max-width:680px){.ap-directory{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-.ap-book-overview .ap-book-contents ol { list-style: none; padding: 0; }
+.ap-book-contents ol { list-style: none; padding: 0; }
 .ap-book-contents li { display: flex; gap: .45em; align-items: baseline; }
 .ap-book-contents li > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .ap-contents-leader { flex: 1 0 1em; align-self: end; margin-bottom: .55em; border-bottom: 1px dotted var(--line-dark); }
@@ -608,3 +608,9 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .rm-toc-site small{color:var(--ink-soft)}
 .ap-image-original{display:inline-block;margin-top:.35rem;font-size:.85rem}
 .ap-image-original[hidden]{display:none}
+
+.ap-book-overview{display:grid;grid-template-columns:minmax(0,min(30%,15rem)) minmax(0,1fr);align-items:start;gap:clamp(.7rem,2vw,1.6rem)}
+.ap-book-overview>.ap-detail-media{margin:0;padding:0}
+.ap-book-catalog{min-width:0;overflow-wrap:anywhere}
+.ap-book-catalog .ich-facts{margin-top:0}
+.ap-image-controls [data-shelf-feedback]:empty{display:none}

@@ -39,8 +39,23 @@ export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceN
     original = useOriginal;
     const folder = original ? '/experience/palettemaker/original/' : '/experience/palettemaker/';
     const title = original ? 'EasyPalette 图片取色' : '配色卡精修';
-    frame(`<iframe data-swatches-frame class="xp-cut-frame" src="${folder}?embed=1" title="${title}" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads"></iframe>`);
+    frame(`<label class="xp-image-picker">从素材柜选图 <select data-shelf-image aria-label="从素材柜选图"><option value="">选择图片</option></select></label><iframe data-swatches-frame class="xp-cut-frame" src="${folder}?embed=1" title="${title}" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads"></iframe>`);
     editor = root.querySelector('[data-swatches-frame]');
+    const select=root.querySelector('[data-shelf-image]');
+    try{
+      const images=shelf.list().filter(row=>row.payload?.schema==='ww-wiki-image'&&assetImagePath(row.payload.path))
+        .sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
+
+      for(const row of images)select.add(new Option(row.name,row.id));
+      select.disabled=!images.length;
+      select.onchange=()=>{
+        const row=images.find(row=>row.id===select.value);
+        if(!row)return;
+        referencePath=assetImagePath(row.payload.path);referenceName=row.name;
+        editor.contentWindow.postMessage({type:'ww-swatches-image',name:referenceName,url:referencePath},location.origin);
+      };
+    }catch(error){select.disabled=true;notice(error.message,true);}
+
   }
 
   function readDraft(data) {

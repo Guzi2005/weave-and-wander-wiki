@@ -27,7 +27,8 @@ import {braidPage,mountBraid} from './braid-preview.js';
 import {materialSections,tabSections} from './navigation-sections.js';
 import {lineIcon} from './line-icons.js';
 import {mountImageView} from './image-view.js';
-import {assetSwatchHref} from './asset-color-source.js';
+import {createShelf} from '../experience/shelf-store.js';
+import {assetImagePath} from './asset-color-source.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const assetHref=id=>`#/asset/${encodeURIComponent(id)}`;
 const isBook=record=>Boolean(record?._bookFormatIds?.length||record?._tagIds?.some(id=>id.startsWith('book-format-'))||record?.tagIds?.some(id=>id.startsWith('book-format-')));
@@ -363,20 +364,16 @@ export function createAssetPreview(data){
       ? media(item).find(entry => entry.label === '纹样概览' && entry.path.startsWith('/assets/patterns/'))
       : null;
     const isModel=mode==='model'&&item.asset?.modelAvailable;
-    const colorLinks = isModel ? '' : [['swatches','用此图取色'], ['palette','提取条带']].map(([editor,label]) => {
-      const href = assetSwatchHref(selectedFile(item), item.title, editor);
-      return `<a data-asset-${editor} data-color-editor="${editor}" ${href ? `href="${escape(href)}"` : 'hidden'}>${label}</a>`;
-    }).join('');
     const stageMedia=isModel?`${image(item.cover,item.title,'loading="eager"')}<span class="ap-model-loading" role="status">正在加载三维预览…</span>`:`<div class="ap-main-image">${image(selectedFile(item),caption || item.title,'loading="eager"')}</div>`;
-    const mediaFigure=`<figure class="ap-detail-media${hasThumbnails?' has-thumbnails':''}"${item.record?.pattern_text?.length?' data-toc-title="图例"':' data-toc-title="资料预览"'}>
+    const mediaFigure=`<figure class="ap-detail-media${hasThumbnails?' has-thumbnails':''}"${item.kind==='books'?'':item.record?.pattern_text?.length?' data-toc-title="图例"':' data-toc-title="资料预览"'}>
         <div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${isModel?resetIcon():''}${isModel||selectedFile(item)?expandIcon(isModel?'model':'image'):''}</div>${thumbnails}</div>
         ${images.length ? `<figcaption class="ap-caption" data-image-caption${caption ? '' : ' hidden'}>${escape(caption)}</figcaption>` : ''}
         ${images.some(entry=>/^https?:\/\//i.test(entry.originalUrl||'')) ? `<a class="ap-image-original" data-image-original target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(images[mediaIndex]?.originalUrl||'')?`href="${escape(images[mediaIndex].originalUrl)}"`:'hidden'}>在来源站查看原图${externalLinkMark(images[mediaIndex]?.originalUrl)}</a>` : ''}
       </figure>`;
-    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview">${mediaFigure}${bookContents(item)}${bookCatalog(item)}</div>${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
+    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview" data-toc-title="基本信息">${mediaFigure}${bookCatalog(item)}</div>${bookContents(item)}${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
     return `${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
-        <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div><div class="mp-asset-links">${attribute}</div><div class="mp-asset-links">${colorLinks}</div></div>
+        <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div><div class="mp-asset-links">${attribute}</div></div>
         ${diagram ? `<img class="ap-pattern-diagram" src="${escape(diagram.path)}" alt="${escape(item.title)}示意图" decoding="async">` : ''}
       </header>
       ${patternText(item.record)}
@@ -386,7 +383,7 @@ export function createAssetPreview(data){
       <div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'?'hidden':''} role="group" aria-label="展示形式">${modes(item).map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>
       ${parameters(item)}${related(item)}${item.kind==='books'?'':sourceFooter(item)}
       <dialog class="ap-lightbox" aria-label="媒体全屏查看"><div class="ap-lightbox-shell"><button class="ap-lightbox-close" type="button" data-close-lightbox aria-label="关闭全屏查看"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="ap-lightbox-stage" data-lightbox-stage></div>
-          <div class="ap-image-controls" role="group" aria-label="图片缩放"><button type="button" data-image-zoom="out" aria-label="缩小图片">−</button><button type="button" data-image-zoom="reset">适应窗口</button><button type="button" data-image-zoom="in" aria-label="放大图片">+</button><span>滚轮缩放 · 拖拽移动</span></div>
+          <div class="ap-image-controls" role="group" aria-label="图片工具"><button type="button" data-save-image title="添加至素材柜" aria-label="添加至素材柜"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5v8H3zM12 2v9m-4-4 4 4 4-4"/></svg></button><output data-shelf-feedback></output><button type="button" data-image-zoom="out" aria-label="缩小图片">−</button><button type="button" data-image-zoom="reset">适应窗口</button><button type="button" data-image-zoom="in" aria-label="放大图片">+</button><span>滚轮缩放 · 拖拽移动</span></div>
           <div class="ap-lightbox-controls" data-lightbox-controls hidden></div></div></dialog>`;
   }
   function render(id,assetType='all'){
@@ -519,6 +516,8 @@ export function createAssetPreview(data){
       stage.replaceChildren(img);
       dialog.querySelector('[data-lightbox-controls]').hidden = true;
       dialog.dataset.mode = 'image';
+      dialog.querySelector('[data-save-image]').hidden=!assetImagePath(file);
+      dialog.querySelector('[data-shelf-feedback]').textContent='';
       stage.tabIndex = 0;
       stage.setAttribute('aria-label', '图片视图，放大后可拖拽或使用方向键移动');
       dialog.showModal();
@@ -549,12 +548,6 @@ export function createAssetPreview(data){
         button.setAttribute('aria-pressed', 'true');
         mainImage.src = entry.path;
         mainImage.alt = caption || current.title;
-        for (const link of root.querySelectorAll('[data-color-editor]')) {
-          const href = assetSwatchHref(entry.path, current.title, link.dataset.colorEditor);
-          link.hidden = !href;
-          if (href) link.href = href;
-          else link.removeAttribute('href');
-        }
         const captionNode = root.querySelector('[data-image-caption]');
         captionNode.textContent = caption;
         captionNode.hidden = !caption;
@@ -570,6 +563,19 @@ export function createAssetPreview(data){
         return;
       }
       if(button.hasAttribute('data-reset-view')){viewer?.resetView();return;}
+      if(button.hasAttribute('data-save-image')){
+        const path=assetImagePath(selectedFile(current));
+        if(!path)return;
+        const feedback=button.parentElement.querySelector('[data-shelf-feedback]');
+        try{
+          const shelf=createShelf();
+          const existing=shelf.list().find(row=>row.payload?.schema==='ww-wiki-image'&&row.payload.path===path);
+          const caption=mode==='images'?mediaCaption(current,media(current)[mediaIndex]):'';
+          shelf.put({id:existing?.id,kind:'drawing',name:[current.title,caption].filter(Boolean).join(' · ').slice(0,100),payload:{schema:'ww-wiki-image',path}});
+          feedback.textContent='已添加至素材柜';
+        }catch(error){feedback.textContent=error.message;}
+        return;
+      }
       if(button.dataset.expandMedia){const dialog=root.querySelector('.ap-lightbox');if(button.dataset.expandMedia==='model')await openModel(dialog);else openImage(dialog);return;}
       if(button.hasAttribute('data-close-lightbox')){button.closest('dialog')?.close();return;}
       if(button.hasAttribute('data-start-viewer'))startViewer();
