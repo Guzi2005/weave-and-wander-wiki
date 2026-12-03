@@ -4,7 +4,8 @@ import {externalLinkMark} from './external-link.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
 import {sourceMap,mountSourceMaps} from './source-map.js';
-import {contentsList,paginationDetails} from './book-contents.js';
+import {canonicalBookId} from './book-identifiers.js';
+import {contentsList} from './book-contents.js';
 import {contentsScansHTML,mountContentsScans} from './contents-scans.js';
 import {recipeGallery,modelGallery,mountRecipeGallery,recipePalette} from './recipe-gallery.js';
 import {enableWheelPan} from './wheel-pan.js';
@@ -190,40 +191,67 @@ export function createAssetPreview(data){
       rows.push(`<dt>所属支系</dt><dd><a href="${escape(region.branchHref)}">${escape(ethnicHeading(region.branchHref.split('/').pop(),region.branchLabel))}</a></dd>`);
     if(region?.readerPath==='/assets/books/liangshan-yi/book.pdf')
       rows.push(`<dt>全文</dt><dd><a href="${region.readerPath}" target="_blank" rel="noopener">在线阅读原书（PDF）</a></dd>`);
+    const entry=bibliography[canonicalBookId(item.id)];
+    const facts=new Map();
+    function addFact(label,value){
+      if(label==='著录页数')label='页数';
+      if(!facts.has(label))facts.set(label,new Map());
+      const values=facts.get(label);
+      if(label==='ISBN'){
+        for(const isbn of value.split(/[ /]+/u).filter(Boolean)){
+          const digits=isbn.replaceAll('-','');
+          const key=digits.length===10?'978'+digits.slice(0,9):digits.length===13?digits.slice(0,12):digits;
+          if(!values.has(key))values.set(key,isbn);
+        }
+      }else values.set(value.trim(),value.trim());
+    }
     for(const line of String(item.record.notes||'').split(/\r?\n/u).map(text=>text.trim()).filter(Boolean)){
       const match=/^(出版社|出版年|ISBN|页数|装帧|语言|丛书|版次|册次|副标题)：(.+)$/u.exec(line);
-      if(match)rows.push(`<dt>${match[1]}</dt><dd>${escape(match[2])}</dd>`);else if(!/^(目录|简介)：/u.test(line))notes.push(line);
+      if(match)addFact(match[1],match[2]);else if(!/^(目录|简介)：/u.test(line))notes.push(line);
     }
-    for(const [label,value,source] of bibliography[item.id]?.facts||[]){
-      if(!source && String(item.record.notes||'').includes(label+'：'+value))continue;
-      rows.push(`<dt>${escape(label)}</dt><dd>${escape(value)}${source&&!/^PDF 第/.test(source)?` <small>${escape(source)}</small>`:''}</dd>`);
+    for(const [label,value,source] of entry?.facts||[])addFact(label,source==='PDF'?`PDF · ${value}`:value);
+    for(const [label,values] of facts){
+      if(label==='副标题' && titles?.subtitle)values.delete(titles.subtitle);
+      if(values.size)rows.push(`<dt>${escape(label)}</dt><dd>${[...values.values()].map(escape).join(' / ')}</dd>`);
     }
     rows.push(`<dt>档案编号</dt><dd>${escape(item.record.id)}</dd>`);
-    const evidence=(bibliography[item.id]?.imprints||[]).map(({image})=>
+    const evidence=(entry?.imprints||[]).map(({image})=>
       `<details><summary>版权页</summary><a href="${escape(image)}" target="_blank" rel="noopener"><img class="ap-imprint" src="${escape(image)}" alt="版权页" loading="lazy"></a></details>`).join('');
     if (!rows.length && !notes.length && !evidence) return '';
-    return `<div class="ap-book-catalog">${rows.length?`<dl class="ich-facts">${rows.join('')}</dl>`:''}${notes.map(note=>`<p>${escape(note)}</p>`).join('')}${evidence}</div>`;
+    return `<div class="ap-book-catalog"${reviewAttribute(item,entry,'catalog')}>${entry?.aiSections?.includes('catalog')?'<h2>基本信息</h2>':''}${rows.length?`<dl class="ich-facts">${rows.join('')}</dl>`:''}${notes.map(note=>`<p>${escape(note)}</p>`).join('')}${evidence}</div>`;
+  }
+  function reviewAttribute(item,entry,section){
+    return entry?.aiSections?.includes(section)?` data-ai-section="${escape(canonicalBookId(item.id))}:${section}"`:'';
   }
   function bookContents(item){
     if(!isBook(item.record))return '';
-    const entry=bibliography[item.id];
+    const entry=bibliography[canonicalBookId(item.id)];
     const extracts=(entry?.extracts||[]).filter(([label])=>label==='印刷目录识读');
     const scans=entry?.contentsImages||[];
     const original=contentsScansHTML(scans);
     const lines=Array.isArray(item.record.contents)?item.record.contents:String(item.record.notes||'').split(/\r?\n/u).map(line=>/^目录：/u.test(line)?line.slice(3).trim():null).filter(Boolean);
-    const directory=contentsList(entry?.toc?.length?entry.toc:lines,entry?.pagination?.segments);
-    const text=directory||extracts.map(([, ,value])=>`<p class="ap-contents-transcript">${escape(value)}</p>`).join('');
-    const pagination=entry?.pagination?.segments?.length?paginationDetails(entry):'';
-    return `<details class="ap-detail-section ap-book-contents" data-toc-title="目录"${entry?.aiSections?.includes('contents')?' data-ai-section="'+escape(item.id)+':contents"':''}><summary>目录</summary><div class="ap-contents-columns">${original}<div>${text||(!original?'目录待补录':'')}</div></div>${pagination}</details>`;
+    const transcript=extracts.flatMap(([, ,value])=>value.split(/[\r\n\x02]+/u).map(line=>line.trim()).filter(Boolean));
+    const transcriptRows=transcript.map(line=>{
+      const found=/^(.+?)\s+(?:page\s+)?(\d+(?:[-–]\d+)?)$/iu.exec(line);
+      return found?{title:found[1],pages:found[2]}:{title:line};
+    });
+    const rows=entry?.toc?.length?entry.toc:lines.length?lines:transcriptRows;
+    const text=contentsList(rows,entry?.pagination?.segments);
+    return `<details class="ap-detail-section ap-book-contents" data-toc-title="目录"${text?reviewAttribute(item,entry,'contents'):''}><summary>目录</summary><div class="ap-contents-columns">${original}${text?`<div>${text}</div>`:original?'':'目录待补录'}</div></details>`;
   }
   function bookIntroduction(item){
     if(!isBook(item.record))return '';
-    const sourced=bibliography[item.id]?.introduction;
+    const entry=bibliography[canonicalBookId(item.id)];
+    const sourced=entry?.introduction;
     if(sourced)return `<section class="ap-detail-section ap-book-introduction"><h2>内容简介</h2><p>${escape(sourced.text)}</p><small>来源：<a href="${escape(sourced.url)}" target="_blank" rel="noreferrer">${escape(sourced.source)}</a></small></section>`;
-    const introduction=String(item.record.notes||'').split(/\r?\n/u).map(line=>line.trim()).find(line=>line.startsWith('简介：'))?.slice(3).trim();
-    const excerpts=(bibliography[item.id]?.extracts||[]).filter(([label])=>label.includes('简介')||label==='序言摘录');
-    if(excerpts.length)return `<section class="ap-detail-section ap-book-introduction"${excerpts.some(([label])=>label.includes('据原书目录编写'))?' data-ai-section="'+escape(item.id)+':intro"':''}><h2>内容简介</h2>${excerpts.map(([label,source,text])=>`<p>${escape(text)}</p><small>${escape(label)}${source?' · '+escape(source):''}</small>`).join('')}</section>`;
-    return introduction?`<section class="ap-detail-section ap-book-introduction"><h2>内容简介</h2><p>${escape(introduction)}</p></section>`:'';
+    const extracts=entry?.extracts||[];
+    const note=String(item.record.notes||'').split(/\r?\n/u).map(line=>line.trim()).find(line=>line.startsWith('简介：'))?.slice(3).trim();
+    const intro=extracts.filter(([label])=>label.startsWith('内容简介')).map(([, ,text])=>text);
+    if(!intro.length && note && note!==entry?.supersededIntroduction)intro.push(note);
+    function section(title,key,paragraphs){
+      return paragraphs.length?`<section class="ap-detail-section ap-book-introduction"${reviewAttribute(item,entry,key)}><h2>${title}</h2>${[...new Set(paragraphs)].map(text=>`<p>${escape(text)}</p>`).join('')}</section>`:'';
+    }
+    return section('内容简介','intro',intro)+section('序言摘录','preface',extracts.filter(([label])=>label==='序言摘录').map(([, ,text])=>text));
   }
   function pageReference(source) {
     const pages = source.pages ?? source.page;
@@ -278,8 +306,8 @@ export function createAssetPreview(data){
   }
   function sourceFooter(item){
     const source=item.record?.source;
-    const links=[];if(!source?.accessed && source?.url&&/^https?:\/\//i.test(source.url))links.push(`<a href="${escape(source.url)}" target="_blank" rel="noreferrer">${escape(source.title&&(isBook(item.record)||byId.get(source.record_id)?.kind==='books')?bookLinkTitle(source.title):source.title||source.author||'原始来源')}${externalLinkMark(source.url)}</a>`);
-    if (source?.contents_url && /^https?:\/\//i.test(source.contents_url)) {
+    const links=[];if(!source?.record_id && !source?.accessed && source?.url&&/^https?:\/\//i.test(source.url))links.push(`<a href="${escape(source.url)}" target="_blank" rel="noreferrer">${escape(source.title&&(isBook(item.record)||byId.get(source.record_id)?.kind==='books')?bookLinkTitle(source.title):source.title||source.author||'原始来源')}${externalLinkMark(source.url)}</a>`);
+    if (!source?.record_id && source?.contents_url && /^https?:\/\//i.test(source.contents_url)) {
       links.push(`<a href="${escape(source.contents_url)}" target="_blank" rel="noreferrer">页码依据 · 公开目录${externalLinkMark(source.contents_url)}</a>`);
     }
     let bookCard='';
@@ -424,6 +452,9 @@ export function createAssetPreview(data){
     if(!id.startsWith('asset:')){current=null;return null;}
     const slug=id.slice(6);
     current=byId.get(slug)||byId.get('images-'+slug);
+    if(!current && slug.startsWith('WW-BIB-')){
+      current=items.find(item=>item.kind==='books' && canonicalBookId(item.id)===canonicalBookId(slug));
+    }
     if(slug==='node-braid-bun'||bunAccessory.variants.some(v=>'node-'+v.id===slug)){
       current=bunAccessory;
       return braidPage(current.variants,slug.startsWith('node-bun-')?slug.slice(5):current.initial);

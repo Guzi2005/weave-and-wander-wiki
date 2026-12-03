@@ -204,11 +204,6 @@
     "序言摘录",
     "PDF 第 5 页",
     "展现在大家面前的是一套关于世界民族服饰的资料集成 。 在这本书中 ， 编著者从搜实的数千幅来自欧洲 、 亚洲 、 美洲 、 非洲与大洋洲上百个民族的 服装款式中精选了一部分 ， 手工绘制成图例并撰写了说明文字 ， 详细介绍各 民族服装的艺术特点 、 穿着场合及时代背景 。 对于世界民族服装的采集与研究在中国由来己久 。 乾隆六年 （ 公元 1751 年 ） ， 清高宗弘历即钦命沿边各督抚 ， 把大清王 朝所管辖域内的各少数民族及外国民族的衣冠服饰 ， 绘成图像送交军机处 。 后由大学上傅洹 、 监生 「 ] 庆安等于乾隆过十六年 （ 公元 1761 年 ） ， 编辑绘制 成 《 皇清职贡图 》 。 此图共绘制 229 幅各民族男女服饰图像 ， 其后附简要说明 ， 内容主要介绍各民族的文化习俗…"
-   ],
-   [
-    "内容简介（据原书目录编写）",
-    "印刷目录 · PDF 第 11 页",
-    "欧洲卷按民族组织服饰图例，收录从罗马尼亚人到拉普人的 34 组条目。布列塔尼人、佛拉芒人、威尔士人等均单独成目。"
    ]
   ],
   "tocSource": "印刷目录 · PDF 第 11 页",
@@ -235,7 +230,13 @@
      "offset": -11
     }
    ]
-  }
+  },
+  "aiSections": [
+   "contents",
+   "preface",
+   "catalog"
+  ],
+  "supersededIntroduction": "图版呈现欧洲民族服饰。"
  },
  "WW-BIB-NF7J6M6M": {
   "facts": [
@@ -256,14 +257,11 @@
    ]
   ],
   "toc": [],
-  "extracts": [
-   [
-    "内容简介（据原书编写）",
-    "扉页与书名",
-    "以日本大正、昭和时期的色彩资料编成配色事典，供读者对照不同色彩并置时的效果。"
-   ]
-  ],
-  "tocSource": "PDF 书签"
+  "extracts": [],
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "catalog"
+  ]
  },
  "WW-BIB-K4GN2TMU": {
   "facts": [],
@@ -639,14 +637,11 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据电子版目录编写）",
-    "EPUB 导航目录",
-    "以问题串联古代日常生活，涉及住宅、饮食、发型、节日、婚姻、赋税、书信与求学等主题。"
-   ]
-  ],
-  "tocSource": "EPUB 导航目录"
+  "extracts": [],
+  "tocSource": "EPUB 导航目录",
+  "aiSections": [
+   "contents"
+  ]
  },
  "WW-BIB-5AB8BGIW": {
   "facts": [],
@@ -802,14 +797,11 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据电子版目录编写）",
-    "MOBI 导航目录",
-    "按主题介绍中国古代文化常识，包括地理、官职品阶、社会阶层、宗法、丧服和衣饰等制度与生活知识。"
-   ]
-  ],
-  "tocSource": "MOBI 导航目录"
+  "extracts": [],
+  "tocSource": "MOBI 导航目录",
+  "aiSections": [
+   "contents"
+  ]
  },
  "WW-BIB-XIHH2448": {
   "facts": [
@@ -827,7 +819,10 @@
     "围绕俄罗斯民族服装与俄式风格展开，介绍传统服装的组成，以图像展示萨拉凡等服装的外形与穿着。"
    ]
   ],
-  "tocSource": "PDF 书签"
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "intro"
+  ]
  },
  "WW-BIB-H6BSFB9E": {
   "facts": [
@@ -2089,13 +2084,7 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书目录编写）",
-    "PDF 第 6–15 页",
-    "全书从蚕丝、葛麻、毛皮及佩饰材料入手，比较东亚、南亚和东南亚服饰的形制、服色与纹样。工艺部分讨论印染、刺绣、织造、金属与玉饰的制作及其工具。后半部分析穿着者、观看者和服饰的审美关系，并考察正史、文学、游记和域外著作中的服饰记录。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 6–15 页",
   "imprints": [
    {
@@ -2164,7 +2153,11 @@
      "offset": -15
     }
    ]
-  }
+  },
+  "aiSections": [
+   "contents",
+   "catalog"
+  ]
  },
  "WW-BIB-C2VL4PNK": {
   "facts": [
@@ -2696,13 +2689,7 @@
     "level": 2
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书目录编写）",
-    "印刷目录 · PDF 第 4–6 页",
-    "青简按颜色组织全书，由“言色”“物色”“行色”谈具体色名、物件与风物。青色部分包括秘色、石青、天青、月白等，绿色部分包括葱色、石绿、鸭头绿、天水碧等。该电子版本目录未印页码。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 4–6 页",
   "contentsImages": [
    {
@@ -2717,6 +2704,10 @@
     "page": 6,
     "image": "/assets/research/book-contents/sbs47hul-6.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "catalog"
   ]
  },
  "WW-BIB-9L5CA82I": {
@@ -2819,13 +2810,7 @@
     "level": 2
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书目录编写）",
-    "印刷目录 · PDF 第 10 页",
-    "分隋唐至五代、宋代、明代三章介绍服饰与妆造。每章先交代历史背景，再对照经典服饰、宫廷服饰与纹样；唐宋两章专列妆容，明代一章专列女子发型。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 10 页",
   "imprints": [
    {
@@ -2838,6 +2823,9 @@
     "page": 10,
     "image": "/assets/research/book-contents/v98jwxst-10.webp"
    }
+  ],
+  "aiSections": [
+   "contents"
   ]
  },
  "WW-BIB-R6IJ8HBX": {
@@ -2877,6 +2865,11 @@
     "page": 4,
     "image": "/assets/research/book-imprints/ww-bib-zot-r6ij8hbx-4.webp"
    }
+  ],
+  "aiSections": [
+   "preface",
+   "intro",
+   "catalog"
   ]
  },
  "WW-BIB-FIY5LXY8": {
@@ -2969,13 +2962,7 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书目录编写）",
-    "印刷目录 · PDF 第 5–6 页",
-    "以黔东南节庆与服饰巡礼开篇，介绍苗族鼓藏节、姊妹节、吃新节和龙船节，兼及侗族萨玛节、水族端节、踩亲节、舞龙等活动。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 5–6 页",
   "imprints": [
    {
@@ -2988,6 +2975,9 @@
     "page": 5,
     "image": "/assets/research/book-contents/tp25j3vk-5.webp"
    }
+  ],
+  "aiSections": [
+   "contents"
   ]
  },
  "WW-BIB-4YARLC59": {
@@ -3006,7 +2996,10 @@
     "以“西部的色彩”为绪论，结合西部不同地貌与族群生活，观察服装如何适应环境，以及饰物在交往中的意义。"
    ]
   ],
-  "tocSource": "PDF 书签"
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "intro"
+  ]
  },
  "WW-BIB-GLAH8I2M": {
   "facts": [
@@ -3034,7 +3027,12 @@
     "以中国装饰纹样为主题整理图版，供读者比较花纹的布局、重复方式与配色。卷首保留原著序言。"
    ]
   ],
-  "tocSource": "PDF 书签"
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "preface",
+   "intro",
+   "catalog"
+  ]
  },
  "WW-BIB-MEPDESAC": {
   "facts": [
@@ -3081,6 +3079,12 @@
     "page": 11,
     "image": "/assets/research/book-contents/6k742fw9-11.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "preface",
+   "intro",
+   "catalog"
   ]
  },
  "WW-BIB-K5CVD82B": {
@@ -3168,19 +3172,17 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书目录编写）",
-    "PDF 第 6 页",
-    "按服装部位与工艺观察十七、十八世纪的服饰细节，从接缝、绗缝、褶裥延伸到衣领、袖口、纽扣和蕾丝。胸衣饰片、手套和鞋各有专节，卷末附术语表和延伸阅读。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 6 页",
   "contentsImages": [
    {
     "page": 6,
     "image": "/assets/research/book-contents/eia7uqgn-6.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "catalog"
   ]
  },
  "WW-BIB-R7KEQ75D": {
@@ -3263,19 +3265,16 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书目录编写）",
-    "印刷目录 · PDF 第 9 页",
-    "Rachel H. Kemper 以八章叙述服装史，涉及古典世界、风格的复兴、高级定制的发展和时尚的大众化。正文后有文学专题、术语表、图片来源与选目。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 9 页",
   "contentsImages": [
    {
     "page": 9,
     "image": "/assets/research/book-contents/9bz2qpxq-9.webp"
    }
+  ],
+  "aiSections": [
+   "contents"
   ]
  },
  "WW-BIB-FE429ISP": {
@@ -3353,11 +3352,6 @@
     "内容简介",
     "",
     "Needlework serves functional purposes, such as providing warmth, but has also communicated individual and social identity, spiritual beliefs, and aesthetic ideals throughout time and geography. Needlework traditions are often associated with rituals and celebrations of life events. Often-overlooked by historians, practicing needlework and creating needlework objects provides insights to the history of everyday life. Needlework techniques traveled with merchants and explorers, creating a legacy of cross-cultural exchange. Some techniques are virtually universal and others are limited to a small geographical area. Settlers brought traditions which were sometimes re-invented as indigenous arts. This volume of approximately 75 entries is a comprehensive resource on techniques and cultural traditions for students, information professionals, and collectors."
-   ],
-   [
-    "内容简介（据原书目录编写）",
-    "印刷目录 · PDF 第 4 页",
-    "针线工艺百科。正文前设条目表、导言和年表，百科条目从原书第 1 页开始，书末附参考文献与索引。"
    ]
   ],
   "tocSource": "印刷目录 · PDF 第 4 页",
@@ -3372,6 +3366,10 @@
     "page": 4,
     "image": "/assets/research/book-contents/mre3d786-4.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "catalog"
   ]
  },
  "WW-BIB-TMSKJXJ8": {
@@ -3459,11 +3457,6 @@
     "序言摘录",
     "PDF 第 12 页",
     "In the study and appreciation of costume, it is the general impression of fashion which reveals the true sense of the period. Each country adopted the technical 'know how' of others to express an improvement of their own costume. The aim of this book is to highlight those points of fashion which express changes in style over a period of nearly four…"
-   ],
-   [
-    "内容简介（据原书目录编写）",
-    "印刷目录 · PDF 第 9 页",
-    "以 150 幅图版编排 1550 至 1920 年的服装史。目录列出各时期对应的图版编号，卷首设术语表和导言，卷末附索引。"
    ]
   ],
   "tocSource": "印刷目录 · PDF 第 9 页",
@@ -3472,6 +3465,10 @@
     "page": 9,
     "image": "/assets/research/book-contents/j8ppgtpb-9.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "preface"
   ]
  },
  "WW-BIB-QKNDBSJZ": {
@@ -3694,14 +3691,11 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据电子版目录编写）",
-    "EPUB 导航目录",
-    "通过历史上的服饰规则讨论着装与身份、性别及权力的关系，涉及男装趋于简朴、摩登女郎形象与面纱等案例。"
-   ]
-  ],
-  "tocSource": "EPUB 导航目录"
+  "extracts": [],
+  "tocSource": "EPUB 导航目录",
+  "aiSections": [
+   "contents"
+  ]
  },
  "WW-BIB-MAP3HS29": {
   "facts": [
@@ -7538,13 +7532,7 @@
     "level": 2
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书目录编写）",
-    "印刷目录 · PDF 第 4–24 页",
-    "这套五卷本按时代和地区叙述服饰，从史前社会、古埃及写到 2003 年。分区介绍衣服、头饰、身体装饰和鞋履，并设具体衣物与装饰的独立条目。卷前提供按字母和主题排列的索引、读者指南、年表及术语。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 4–24 页",
   "imprints": [
    {
@@ -7637,6 +7625,10 @@
     "page": 24,
     "image": "/assets/research/book-contents/6ecaaib7-24.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "catalog"
   ]
  },
  "WW-BIB-R42324YA": {
@@ -7660,7 +7652,11 @@
     "迪昂·克莱顿·卡尔思罗普以绘图和文字介绍英国历史服装，借不同时代的人物装束呈现衣着轮廓与穿戴的变化。"
    ]
   ],
-  "tocSource": "PDF 书签"
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "preface",
+   "intro"
+  ]
  },
  "WW-BIB-IRDE7WE2": {
   "facts": [
@@ -7689,6 +7685,10 @@
     "page": 4,
     "image": "/assets/research/book-imprints/ww-bib-zot-irde7we2-4.webp"
    }
+  ],
+  "aiSections": [
+   "intro",
+   "catalog"
   ]
  },
  "WW-BIB-WFBBKQKF": {
@@ -7713,6 +7713,9 @@
     "page": 4,
     "image": "/assets/research/book-imprints/ww-bib-zot-wfbbkqkf-4.webp"
    }
+  ],
+  "aiSections": [
+   "intro"
   ]
  },
  "WW-BIB-XGELT9TJ": {
@@ -7790,19 +7793,16 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书目录编写）",
-    "印刷目录 · PDF 第 7 页",
-    "十章按时间讲述服饰历史，从早期衣着、古希腊与罗马、中世纪、文艺复兴写至近现代。十九世纪以后按较短时段展开，书末附精选参考文献、插图目录和索引。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 7 页",
   "contentsImages": [
    {
     "page": 7,
     "image": "/assets/research/book-contents/6wgvj75e-7.webp"
    }
+  ],
+  "aiSections": [
+   "contents"
   ]
  },
  "WW-BIB-ER5ZAGNQ": {
@@ -7821,7 +7821,10 @@
     "考特尼·戴维斯将凯尔特与古诺尔斯纹饰整理为线描图版，并在图下标示来源。开篇实例包括铜镜、剑柄和石十字架上的螺旋纹与装饰。"
    ]
   ],
-  "tocSource": "PDF 书签"
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "intro"
+  ]
  },
  "WW-BIB-DE7NEIPS": {
   "facts": [
@@ -8198,13 +8201,7 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书目录编写）",
-    "印刷目录 · PDF 第 7–9 页",
-    "本书以服装与国家认同为线索，从明清衣着写到上海服装工业、旗袍、民国军服与女装，再讨论新中国的服饰改革、文化大革命时期的衣着和改革年代的时尚。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 7–9 页",
   "imprints": [
    {
@@ -8237,7 +8234,11 @@
      "offset": -20
     }
    ]
-  }
+  },
+  "aiSections": [
+   "contents",
+   "catalog"
+  ]
  },
  "WW-BIB-7UXTP6Y3": {
   "facts": [
@@ -8255,7 +8256,10 @@
     "从凯尔特装饰艺术的来源讲起，结合实物纹样分析曲线、螺旋和结饰，随后用分步骤的绘制练习说明如何构成装饰图形与字母。"
    ]
   ],
-  "tocSource": "PDF 书签"
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "intro"
+  ]
  },
  "WW-BIB-MFR4FMWN": {
   "facts": [
@@ -8283,6 +8287,9 @@
     "page": 13,
     "image": "/assets/research/book-contents/e8nxxdaf-13.webp"
    }
+  ],
+  "aiSections": [
+   "intro"
   ]
  },
  "WW-BIB-K6X58EH4": {
@@ -9320,13 +9327,7 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书目录编写）",
-    "印刷目录 · PDF 第 6–9 页",
-    "以跨页专题串起从史前到现代的服装史，各时代从年表切入，结合具体服装、局部细节和人物专页展开。最后按女装、男装、鞋帽、手袋及塑形衣物分类，附插图术语表。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 6–9 页",
   "contentsImages": [
    {
@@ -9345,6 +9346,10 @@
     "page": 9,
     "image": "/assets/research/book-contents/s6pn2c3f-9.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "catalog"
   ]
  },
  "WW-BIB-47AHRDEJ": {
@@ -9368,7 +9373,11 @@
     "按历史脉络介绍十一至二十世纪的俄罗斯服装，以衬衫等基本衣物为例，联系工艺和装饰艺术讨论服装结构的演变。"
    ]
   ],
-  "tocSource": "PDF 书签"
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "preface",
+   "intro"
+  ]
  },
  "WW-BIB-SBJS297J": {
   "facts": [
@@ -9405,14 +9414,11 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书编写）",
-    "PDF 第 4–6、66 页",
-    "大都会艺术博物馆以服装研究所成立五十周年为题，从馆藏中选取跨越近三个世纪的服装。图版由约1695年的英国刺绣礼服展开，延伸至二十世纪的高级时装，卷末逐页列出展品材质、年代和收藏来源。"
-   ]
-  ],
-  "tocSource": "据正文标题及卷末图版清单著录 · PDF 第 4–6、66 页"
+  "extracts": [],
+  "tocSource": "据正文标题及卷末图版清单著录 · PDF 第 4–6、66 页",
+  "aiSections": [
+   "contents"
+  ]
  },
  "WW-BIB-8LLJDFQG": {
   "facts": [
@@ -9489,19 +9495,16 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书目录编写）",
-    "印刷目录 · PDF 第 11 页",
-    "本书讨论北美原住民衣着，按 Apache、Blackfeet、Crow、Iroquois 等族群以及西北海岸地区分章，最后讨论成书时代的服饰。目录保留原书英文族称。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 11 页",
   "contentsImages": [
    {
     "page": 11,
     "image": "/assets/research/book-contents/rharba84-11.webp"
    }
+  ],
+  "aiSections": [
+   "contents"
   ]
  },
  "WW-BIB-9MU9AN63": {
@@ -9584,11 +9587,6 @@
     "序言摘录",
     "PDF 第 6 页",
     "Although the 1920s and 1930s are often lumped together as the period “between the wars,” the two decades were quite different in character and styles of dress varied greatly. The 1920s were the Jazz Age, a period of escapism after the horrors of World War I. The younger generation, especially, turned their backs on the formality and dark, buttoned-…"
-   ],
-   [
-    "内容简介（据原书目录编写）",
-    "PDF 第 4 页",
-    "七章梳理两次世界大战之间的衣着，从二十年代绅士、帮派人物与日常便装，写到三十年代的男女装、运动装与童装。书后列有术语、资料来源和索引。"
    ]
   ],
   "tocSource": "印刷目录 · PDF 第 4 页",
@@ -9603,6 +9601,11 @@
     "page": 4,
     "image": "/assets/research/book-contents/fdzv4sxd-4.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "preface",
+   "catalog"
   ]
  },
  "WW-BIB-9CVPHIPY": {
@@ -9614,13 +9617,7 @@
    ]
   ],
   "toc": [],
-  "extracts": [
-   [
-    "内容简介（据原书编写）",
-    "扉页",
-    "保罗·路易·德·贾费里的世界女性服装史图集，以跨地区、跨时代的服装图像组织材料，书名将时间范围上溯至公元前5318年。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "PDF 书签"
  },
  "WW-BIB-MP3I4EWL": {
@@ -9698,19 +9695,16 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书目录编写）",
-    "印刷目录 · PDF 第 205 页",
-    "按技法介绍十七世纪至二十世纪初的俄罗斯刺绣，包括金线绣、数纱绣、珍珠和贝母装饰、链式针法、十字绣及彩色和白色平绣。书末有图版清单、术语表和参考文献。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 205 页",
   "contentsImages": [
    {
     "page": 205,
     "image": "/assets/research/book-contents/fcgzv6jm-205.webp"
    }
+  ],
+  "aiSections": [
+   "contents"
   ]
  },
  "WW-BIB-IURJU4I2": {
@@ -10008,6 +10002,10 @@
     "page": 17,
     "image": "/assets/research/book-contents/duzbhg6n-17.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "intro"
   ]
  },
  "WW-BIB-NEHMZMVB": {
@@ -10145,13 +10143,7 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书目录编写）",
-    "PDF 第 7 页",
-    "以五个教学项目介绍民族服饰配件，分别讲解头饰、首饰、包和鞋的文化，比较纤维、皮革、金属、宝石与贝壳材料，继而学习纺织、刺绣、印染和首饰制作，最后赏析国内外作品。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 7 页",
   "imprints": [
    {
@@ -10164,6 +10156,10 @@
     "page": 7,
     "image": "/assets/research/book-contents/bxrht9lf-7.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "catalog"
   ]
  },
  "WW-BIB-ZCQTKTWP": {
@@ -10531,11 +10527,6 @@
     "内容简介摘录",
     "PDF 第 3 页",
     "欧洲民族服饰是整个西方服饰文化发展和演变过程中的重要组成部分 , 也是服装专业教学中必要的基础理论知识 。 欧洲各地民族服饰风格的形成具有一定的区域性特征 , 不同地区的民族风俗与服饰特征都不同 。 本书以欧洲地理区域的划分为线索 , 分别介绍了东欧 、 西欧 、 北欧 、 南欧各个国家不同的民族服饰风格与特点 , 内容翔实 , 图文并茂 , 是一本理论体系较完整的教材 。本书可作为服装专业基础理论知识教材 , 也可作为服装设计领域的专业参考书 。"
-   ],
-   [
-    "内容简介（据原书目录编写）",
-    "印刷目录 · PDF 第 8–9 页",
-    "全书按东欧、南欧、西欧和北欧分章。各节先介绍地理及人文背景，再讲述当地民族服饰，每章附思考与练习。"
    ]
   ],
   "tocSource": "印刷目录 · PDF 第 8–9 页",
@@ -10566,7 +10557,12 @@
      "offset": -9
     }
    ]
-  }
+  },
+  "aiSections": [
+   "contents",
+   "intro",
+   "catalog"
+  ]
  },
  "WW-BIB-LGA2VXJC": {
   "facts": [
@@ -10617,6 +10613,11 @@
     "page": 12,
     "image": "/assets/research/book-contents/hxdaxmrl-12.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "preface",
+   "intro"
   ]
  },
  "WW-BIB-MF5GXVYN": {
@@ -10673,6 +10674,9 @@
     "page": 10,
     "image": "/assets/research/book-contents/mus6l4ss-10.webp"
    }
+  ],
+  "aiSections": [
+   "intro"
   ]
  },
  "WW-BIB-8MEJKFQM": {
@@ -10691,7 +10695,10 @@
     "以图像记录云南哈尼族生活。卷首介绍其居住地区与家庭习俗，随后从红河、澜沧江等流域的自然环境展开摄影叙述。"
    ]
   ],
-  "tocSource": "PDF 书签"
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "intro"
+  ]
  },
  "WW-BIB-9GCG729E": {
   "facts": [
@@ -11173,13 +11180,7 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书目录编写）",
-    "印刷目录 · PDF 第 4–8 页",
-    "开篇以三篇黄果树瀑布传说、四篇花溪传说串起地方故事，其后收入“三月三”“六月六”、花米饭、铜鼓及族群迁徙的传说，也收录人物和动物故事。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 4–8 页",
   "contentsImages": [
    {
@@ -11214,7 +11215,11 @@
      "offset": -8
     }
    ]
-  }
+  },
+  "aiSections": [
+   "contents",
+   "catalog"
+  ]
  },
  "WW-BIB-YCVU897S": {
   "facts": [
@@ -11257,6 +11262,10 @@
     "page": 9,
     "image": "/assets/research/book-contents/jxe79rew-9.webp"
    }
+  ],
+  "aiSections": [
+   "intro",
+   "catalog"
   ]
  },
  "WW-BIB-YYM3ZE8P": {
@@ -11275,7 +11284,10 @@
     "为民俗学习与研究汇集分民族的专题资料。上册收入各地信仰与祭祀、节庆集会以及待客礼仪等记录，可按习俗查找案例。"
    ]
   ],
-  "tocSource": "PDF 书签"
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "intro"
+  ]
  },
  "WW-BIB-BF8TIQMT": {
   "facts": [
@@ -11417,11 +11429,6 @@
     "序言摘录",
     "PDF 第 8 页",
     "2006 年 ， 适逢山彝族回族自只成 050 周 ， 大理白族自州建川 50 周新 ． 长理州彝学学会成立 20 周年 ． 三喜临门 ， 可喜为了祝这个美好 ． 的节日 ， 在中 其山旦委和县人民政府的领导 ． 下 ， 山 貝钸学学会组织摄影和民族学爱好者编辑 出版了 《 發山彝族服饰 》 一 -l$. 为向彗 庆 、 州庆和州学会会庆的献 ． 我愿将 这本书推哈广读 蜘山族是一个占老的民族 ， 从 汉时期就在国南边疆云南部发 展 ． 史称 “ · 昆明 “ · 唐时期名 “ 蛮 ” ， 儿明清时期名 “ 罗罗 ” 新中国建 后 ， 经过民族识别和根据少数民族的意 愿 ， 正式定称为 “ 族 \" 巍山彝族自你 “ 腊罗把 “ ， 也你 “ 迷撒把 \" 的蒙舍 ， 刂地 名向取名不是祖国西南…"
-   ],
-   [
-    "内容简介（据原书编写）",
-    "PDF 第 11–12 页",
-    "介绍巍山东山、西山两个服饰区，分别讲解服装与配饰结构，并以婚姻、丧葬和节庆为例说明穿着习俗。"
    ]
   ],
   "tocSource": "印刷目录 · PDF 第 11–12 页",
@@ -11440,6 +11447,10 @@
     "page": 12,
     "image": "/assets/research/book-contents/ysc3t3e3-12.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "preface"
   ]
  },
  "WW-BIB-VEFZ2KVC": {
@@ -11472,13 +11483,7 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书编写）",
-    "PDF 第 12、44、88、104 页",
-    "卷首彩图与照片之后，按大理、瑞丽、勐秀、路南四地分篇，通过人物线描展示白族、傣族、景颇族、彝族撒尼人的衣着、头饰、随身用具及生活场面。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "据原书分篇题页著录 · PDF 第 12、44、88、104 页",
   "pagination": {
    "segments": [
@@ -11489,7 +11494,10 @@
      "offset": -1
     }
    ]
-  }
+  },
+  "aiSections": [
+   "contents"
+  ]
  },
  "WW-BIB-663KMTAJ": {
   "facts": [
@@ -11521,13 +11529,7 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书编写）",
-    "PDF 第 2、30、50、82 页",
-    "四组人物线描分别描绘苗族、布依族、侗族和回族。图中既有头部装饰、衣着和人物姿态的细部，也有劳动、出行和节庆场景，卷末另收器物与装饰纹样。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "据原书分篇题页著录 · PDF 第 2、30、50、82 页",
   "pagination": {
    "segments": [
@@ -11538,7 +11540,10 @@
      "offset": -1
     }
    ]
-  }
+  },
+  "aiSections": [
+   "contents"
+  ]
  },
  "WW-BIB-JRSEXPCH": {
   "facts": [
@@ -11561,7 +11566,11 @@
     "以纳西族的分布、居住和生活为线索，用摄影呈现滇川藏交界山区的地理环境与地方生活，涉及泸沽湖畔的木楞房等实例。"
    ]
   ],
-  "tocSource": "PDF 书签"
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "intro",
+   "catalog"
+  ]
  },
  "WW-BIB-TUFZAQTT": {
   "facts": [
@@ -11579,7 +11588,10 @@
     "收集三百种用于刺绣的中国民间剪纸设计及一百六十种艺术符号，图版以花卉、蝴蝶等纹样为例，并附题材与象征说明。"
    ]
   ],
-  "tocSource": "PDF 书签"
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "intro"
+  ]
  },
  "WW-BIB-TSYRN468": {
   "facts": [
@@ -11959,6 +11971,12 @@
     "page": 9,
     "image": "/assets/research/book-contents/whjtxtvu-9.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "preface",
+   "intro",
+   "catalog"
   ]
  },
  "WW-BIB-YK4D8YUY": {
@@ -12176,19 +12194,17 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书目录编写）",
-    "PDF 第 5 页",
-    "通过三十个动手项目认识各地的服饰。读者可尝试希腊式衣装、埃及王冠、中美洲背带织机、美式拼布以及中日折扇等，比较衣服、头饰、纺织技法和随身配件。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 5 页",
   "contentsImages": [
    {
     "page": 5,
     "image": "/assets/research/book-contents/r5fwwi32-5.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "catalog"
   ]
  },
  "WW-BIB-PBZ3MAMG": {
@@ -12491,11 +12507,6 @@
     "内容简介摘录",
     "PDF 第 3 页",
     "中华民族历史悠久 , 服饰文化灿烂辉煌 , 56 个民族服饰绚丽多姿 , 不少民族服装款式多达百种以上 。 本书以细腻的白描形式 , 采用实际生活中的形象 , 绘出各民族服饰 900 多例 , 配以简约的文字说明 , 将 56 个民族的服饰穿戴呈现在读者面前 , 为读者提供了较为准确 、 清晰 、 全面的民族服饰资料 ,既有学术性 、 资料生又有艺术性 、 知识性和趣味性 , 可供有关研究和学习参考使用 。"
-   ],
-   [
-    "内容简介（据原书目录编写）",
-    "印刷目录 · PDF 第 4–5 页",
-    "书中按 56 个民族编排服饰图例，各组在中英文对照目录中列出起止页；汉族图例始于第 5 页，基诺族图例止于第 298 页，其后为后记。"
    ]
   ],
   "tocSource": "印刷目录 · PDF 第 4–5 页",
@@ -12514,6 +12525,10 @@
     "page": 5,
     "image": "/assets/research/book-contents/eei7nm53-5.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "intro"
   ]
  },
  "WW-BIB-BYQV48KL": {
@@ -12548,6 +12563,11 @@
     "page": 4,
     "image": "/assets/research/book-imprints/ww-bib-zot-byqv48kl-4.webp"
    }
+  ],
+  "aiSections": [
+   "preface",
+   "intro",
+   "catalog"
   ]
  },
  "WW-BIB-HL8UUR2J": {
@@ -12610,13 +12630,7 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书编写）",
-    "PDF 第 6 页",
-    "选录楚雄彝族自治州博物馆所藏彝族服饰，以图版和《穿的是神话 绣的是历史》一文介绍服装及其历史文化背景。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 6 页",
   "imprints": [
    {
@@ -12629,6 +12643,10 @@
     "page": 6,
     "image": "/assets/research/book-contents/apqkg8v5-6.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "catalog"
   ]
  },
  "WW-BIB-ZW6D5WAG": {
@@ -12658,6 +12676,10 @@
     "page": 4,
     "image": "/assets/research/book-imprints/ww-bib-zot-zw6d5wag-4.webp"
    }
+  ],
+  "aiSections": [
+   "intro",
+   "catalog"
   ]
  },
  "WW-BIB-2JG45DWT": {
@@ -13182,7 +13204,11 @@
     "摄影集从庄学本数十年的作品中选片，按拍摄年代编排，以早期作品居多。图版记录果洛、凉山等地的行旅、生产生活和人物形象。"
    ]
   ],
-  "tocSource": "图版书签索引 · PDF 页序"
+  "tocSource": "图版书签索引 · PDF 页序",
+  "aiSections": [
+   "contents",
+   "intro"
+  ]
  },
  "WW-BIB-J2LMV3PT": {
   "facts": [
@@ -13309,13 +13335,7 @@
     "level": 2
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书目录编写）",
-    "PDF 第 6 页",
-    "李昆声作序，梁旭以《走进“服饰王国”》导读。图版从第13页起，依次展示云南省博物馆所藏彝族、傈僳族、哈尼族等十九个民族的服饰。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 6 页",
   "imprints": [
    {
@@ -13328,6 +13348,10 @@
     "page": 6,
     "image": "/assets/research/book-contents/9sp677a7-6.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "catalog"
   ]
  },
  "WW-BIB-HY6CZCTA": {
@@ -13495,13 +13519,7 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书编写）",
-    "PDF 第 4–5 页",
-    "按民族介绍云南的服装与节庆，从彝族、白族、哈尼族等依次展开，末附“云南少数民族节日精选”以便集中查阅节日。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 4–5 页",
   "imprints": [
    {
@@ -13518,6 +13536,10 @@
     "page": 5,
     "image": "/assets/research/book-contents/b5itk5i7-5.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "catalog"
   ]
  },
  "WW-BIB-Z7V2JX3A": {
@@ -13563,10 +13585,18 @@
     "page": 5,
     "image": "/assets/research/book-contents/7gecvnxy-5.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "intro",
+   "catalog"
   ]
  },
  "WW-BIB-342ZG6E6": {
-  "aiSections": ["contents"],
+  "aiSections": [
+   "contents",
+   "catalog"
+  ],
   "facts": [
    [
     "电子文件",
@@ -13676,7 +13706,11 @@
     "作为贵州少数民族服饰资料中的布依族分册，以图像整理布依族服装，为研究和描绘当地衣着提供参考。"
    ]
   ],
-  "tocSource": "PDF 书签"
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "preface",
+   "intro"
+  ]
  },
  "WW-BIB-TLA2QGL9": {
   "facts": [
@@ -13778,13 +13812,7 @@
     "level": 2
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书编写）",
-    "PDF 第 6 页",
-    "以苗族村寨调查和服饰制作为主题，结合《百苗图》等历史图像，追溯不同苗族群体的服饰形象。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 6 页",
   "imprints": [
    {
@@ -13807,7 +13835,10 @@
      "offset": -6
     }
    ]
-  }
+  },
+  "aiSections": [
+   "contents"
+  ]
  },
  "WW-BIB-IW9JRN7E": {
   "facts": [
@@ -13831,6 +13862,9 @@
     "page": 4,
     "image": "/assets/research/book-imprints/ww-bib-zot-iw9jrn7e-4.webp"
    }
+  ],
+  "aiSections": [
+   "intro"
   ]
  },
  "WW-BIB-VF39YVR6": {
@@ -14203,11 +14237,6 @@
     "序言摘录",
     "PDF 第 5 页",
     "大凡研究苗族服饰的书籍 ， 多以文化研究为主 ， 鲜有经由对技艺的研究再深入进行文化研究的实践性研究方法 。 鸟 丸知子博士所著 《 一针一线一一贵州苗族服饰手工艺 》 可谓独树一帜 ， 为我们呈现了一种可视可感的研究方式 ， 从 鸟丸知子博十十多年来的调研记录中 ， 我们看到了她对苗族服饰由表及里的理解 。 在当下倡导 “ 文化创意 \" 的现实 语境下 ， 这种富于理性与实践性的研究方法值得借鉴 。 服装设计 ， 既要传承文化思想 ， 更要传习技术技艺 。 如果说 “ 器 \" 是服饰技艺 ， 是基础 、 是支撑 ， 那么 “ 道 \" 则是 中国服装设计的终极目标 。 没有 “ 器 \" 的支撑 ， “ 道 ” 则氵仑为空中楼阁 。 技艺无国界 ， 传承与发展才是硬道理 。 相信这本书能让更多…"
-   ],
-   [
-    "内容简介（据原书编写）",
-    "PDF 第 6–7 页",
-    "从不同苗族村寨的服装与鞋履入手，记录贵州苗族制衣、用布和织带的手工艺。"
    ]
   ],
   "tocSource": "印刷目录 · PDF 第 6–7 页",
@@ -14220,7 +14249,12 @@
     "page": 7,
     "image": "/assets/research/book-contents/jibr5b72-7.webp"
    }
-  ]
+  ],
+  "aiSections": [
+   "contents",
+   "preface"
+  ],
+  "supersededIntroduction": "以贵州苗族服饰手工艺为主题，介绍材料、刺绣和服装制作中的传统技艺。"
  },
  "WW-BIB-HU997E4P": {
   "facts": [
@@ -14259,6 +14293,10 @@
     "page": 10,
     "image": "/assets/research/book-contents/jnemfkjx-10.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "intro"
   ]
  },
  "WW-BIB-DETGQPL3": {
@@ -14436,11 +14474,6 @@
     "序言摘录",
     "PDF 第 5 页",
     "伴随着现代化 、 城市化和全球化的演进 ， 传统服饰正逐渐被批量的 、 工业化生产出的服装所替代 ， 并逐渐边缘化 ， 淡出了日常的生活 。 一些传 统民族服饰所具有的 “ 穿在身上的史诗 \" 的神圣意味 、 传宗接代的血缘传 递内涵和区分我群与他群的标志感 ， 也都趋于弱化 。 但就是在这种几乎不 可逆转的趋势中 ， 我们依然能在田野乡间 、 边陲远寨中发现传统服饰文化 还在坚韧地 、 智慧地传承着 ， 在与现代生活的磨合中寻找着 、 探索着传承 发展的路径 。 本书的作者通过一个个生动的个案 ， 为我们描绘出了一幅民 族服饰文化传承发展的多维图景 作为文化部直属科研管理单位 ， 文化部民族民间文艺发展中心承担着 中国民族民间文艺资源搜集 、 整理 、 保护 、 研究与发展的任务 。 我国…"
-   ],
-   [
-    "内容简介（据原书编写）",
-    "PDF 第 7–8 页",
-    "以西南地区的田野调查为基础，从苗族姊妹节等节日切入，记录服饰在仪式和日常生活中的用途，以及通道素锦、三江织绣等地方工艺。"
    ]
   ],
   "tocSource": "印刷目录 · PDF 第 7–8 页",
@@ -14459,6 +14492,11 @@
     "page": 8,
     "image": "/assets/research/book-contents/k8vuxzky-8.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "preface",
+   "catalog"
   ]
  },
  "WW-BIB-MLCLG4F5": {
@@ -14477,7 +14515,11 @@
     "由贵州民族民间刺绣概述展开，从历史材料讨论绣艺及其与织、染的关系，以贵州刺绣作品呈现地方针法与装饰传统。"
    ]
   ],
-  "tocSource": "PDF 书签"
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "intro",
+   "contents"
+  ]
  },
  "WW-BIB-VUDXXQIM": {
   "facts": [
@@ -14506,6 +14548,10 @@
     "page": 4,
     "image": "/assets/research/book-imprints/ww-bib-zot-vudxxqim-4.webp"
    }
+  ],
+  "aiSections": [
+   "intro",
+   "catalog"
   ]
  },
  "WW-BIB-QUF3WVTV": {
@@ -14540,6 +14586,10 @@
     "page": 4,
     "image": "/assets/research/book-imprints/ww-bib-zot-quf3wvtv-4.webp"
    }
+  ],
+  "aiSections": [
+   "intro",
+   "catalog"
   ]
  },
  "WW-BIB-G96NETVE": {
@@ -14568,7 +14618,12 @@
     "从少数民族服装实例入手进行赏析，书前彩图列举贵州水城苗族、彝族以及大理白族、景洪哈尼族等地的衣装与装饰细节。"
    ]
   ],
-  "tocSource": "PDF 书签"
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "preface",
+   "intro",
+   "catalog"
+  ]
  },
  "WW-BIB-QFFXHELU": {
   "facts": [
@@ -14640,13 +14695,7 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书编写）",
-    "PDF 第 5 页",
-    "分苗、彝、瑶、维吾尔、藏、蒙古、羌、土家、壮、侗十个民族介绍图案，通过纹样与配色的并置供读者查阅和比较。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 5 页",
   "imprints": [
    {
@@ -14659,6 +14708,10 @@
     "page": 5,
     "image": "/assets/research/book-contents/ls4znykb-5.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "catalog"
   ]
  },
  "WW-BIB-ZWW8L7QX": {
@@ -14683,6 +14736,9 @@
     "page": 4,
     "image": "/assets/research/book-imprints/ww-bib-zot-zww8l7qx-4.webp"
    }
+  ],
+  "aiSections": [
+   "intro"
   ]
  },
  "WW-BIB-Z2DLBIW6": {
@@ -14701,7 +14757,10 @@
     "以刺绣为专卷，用历史概述与作品图版展示中国刺绣的发展，并结合考古材料讨论纹饰、工艺及绣品的使用背景。"
    ]
   ],
-  "tocSource": "PDF 书签"
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "intro"
+  ]
  },
  "WW-BIB-56N2WSWT": {
   "facts": [
@@ -14719,7 +14778,10 @@
     "从古代纺织生产及织物用途写起，结合传世与出土材料介绍中国织染工艺、面料和纹样。图版附有作品说明。"
    ]
   ],
-  "tocSource": "PDF 书签"
+  "tocSource": "PDF 书签",
+  "aiSections": [
+   "intro"
+  ]
  },
  "WW-BIB-3KTTALS8": {
   "facts": [
@@ -14877,6 +14939,11 @@
     "page": 11,
     "image": "/assets/research/book-contents/zwzsx6cm-11.webp"
    }
+  ],
+  "aiSections": [
+   "contents",
+   "intro",
+   "catalog"
   ]
  },
  "WW-BIB-HULSBUMZ": {
@@ -14911,6 +14978,9 @@
     "page": 6,
     "image": "/assets/research/book-contents/s9ecsr7s-6.webp"
    }
+  ],
+  "aiSections": [
+   "intro"
   ]
  },
  "WW-BIB-WPCVKKPY": {
@@ -15083,13 +15153,7 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书编写）",
-    "PDF 第 6–7 页",
-    "从云南少数民族传统服饰的研究背景出发，讨论如何辨认服饰元素，并将材料、造型和装饰方法运用于现代服饰设计。"
-   ]
-  ],
+  "extracts": [],
   "tocSource": "印刷目录 · PDF 第 6–7 页",
   "contentsImages": [
    {
@@ -15100,6 +15164,9 @@
     "page": 7,
     "image": "/assets/research/book-contents/rneenc8k-7.webp"
    }
+  ],
+  "aiSections": [
+   "contents"
   ]
  },
  "WW-BIB-UY-PRINT-1981": {
@@ -15147,6 +15214,31 @@
     "page": 3,
     "image": "/assets/research/uyghur-print/imprint.png"
    }
+  ],
+  "aiSections": [
+   "intro",
+   "catalog"
+  ]
+ },
+ "WW-BIB-NJSKSH93": {
+  "aiSections": [
+   "contents"
+  ],
+  "supersededIntroduction": "本图谱按大裤脚、中裤脚、小裤脚地区介绍凉山彝族服饰，并收录跨地区使用的服装、配饰和纹样。图版中的地区与称谓依原书著录。"
+ },
+ "WW-BIB-HQS-2021": {
+  "aiSections": [
+   "intro"
+  ]
+ },
+ "WW-BIB-ZGLDFS-2002": {
+  "aiSections": [
+   "contents"
+  ]
+ },
+ "WW-BIB-ZGH-2012": {
+  "aiSections": [
+   "contents"
   ]
  }
 }

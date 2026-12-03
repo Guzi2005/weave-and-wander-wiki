@@ -63,3 +63,15 @@ test('source books own their plates and text-only plates retain the citation and
   assert.match(detail,/来源图说/);
   assert.doesNotMatch(detail,/data-expand-media/);
 });
+
+test('旧书号和现书号指向同一待验收目录，清理的简介不会被旧备注补回',()=>{
+  const record={id:'WW-BIB-ZOT-9Z86FQAV',title:'世界民族服饰图典：欧洲卷',_bookFormatIds:['book-format-illustrated'],notes:'简介：图版呈现欧洲民族服饰。',media:[]};
+  const preview=createAssetPreview({...fixture,records:[record]});
+  const html=preview.render('asset:WW-BIB-9Z86FQAV');
+  assert.equal(html,preview.render('asset:'+record.id));
+  assert.match(html,/data-ai-section="WW-BIB-9Z86FQAV:contents"/);
+  assert.match(html,/<h2>序言摘录<\/h2>/);
+  assert.doesNotMatch(html,/<h2>内容简介<\/h2>|PDF 第 \d+ 页/);
+  record.notes='简介：管理员后来录入的简介。';
+  assert.match(preview.render('asset:'+record.id),/管理员后来录入的简介/);
+});

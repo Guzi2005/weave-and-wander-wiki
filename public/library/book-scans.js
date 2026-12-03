@@ -1,6 +1,8 @@
+import {canonicalBookId} from './book-identifiers.js';
 import scanIndex from './research/book-scan-index.json' with {type:'json'};
 export function scanButton(id){
-  if(!Number.isInteger(scanIndex[id])||scanIndex[id]<1)return '';
+  const pages=scanIndex[canonicalBookId(id)];
+  if(!Number.isInteger(pages)||pages<1)return '';
   return '<button class="btn btn-quiet" type="button" data-read-scans>查阅逐页识读与图版</button><section data-scans></section>';
 }
 export async function openScans(root,id) {
@@ -8,7 +10,7 @@ export async function openScans(root,id) {
   if(panel.children.length)return;
   const response=await fetch('/library/research/book-ocr.json');
   if(!response.ok)throw new Error('逐页资料加载失败');
-  const pages=(await response.json())[id];
+  const pages=(await response.json())[canonicalBookId(id)];
   if(!Array.isArray(pages)||!pages.length || !pages.every(p=>Number.isInteger(p?.page)&&typeof p.text==='string')){
     panel.textContent='这本书暂无逐页识读资料。';return;
   }
