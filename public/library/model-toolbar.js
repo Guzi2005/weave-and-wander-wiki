@@ -89,7 +89,9 @@ export function mountModelToolbar(root,signal,redraw,hair,toggle){
       const same=looks.find(v=>Object.keys(outfits).every(k=>state[k]===outfitChoice(v,k)))||'mixed';
       return select('ensemble','整套更换',[...(same==='mixed'?[['mixed','自选搭配']]:[]),...looks.map((v,i)=>[v,['摩梭套装','乌克兰套装','基础套装','拉萨服（博拉）'][i]])],same);
     }
-    return select(current,'类型',outfits[current].map((label,i)=>[looks[i],label]),'mosuo')+color(current+'Color','配色','#ffffff');
+    return select(current,'类型',outfits[current].map((label,i)=>[looks[i],label]),'mosuo')+color(current+'Color','配色','#ffffff')+
+      (current==='bottom'?select('waistKnot','系结腰带',[['off','无'],['single-loop','单耳结'],['bow','蝴蝶结']],'off')+
+        (state.waistKnot&&state.waistKnot!=='off'?color('waistColor','腰带颜色','#9c453d'):''):'');
   }
   function refresh(){
     if(!current)return;

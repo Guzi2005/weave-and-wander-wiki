@@ -1,3 +1,4 @@
+import {tiedStrip} from './tied-strip.js';
 import {streamerEnds} from './braid-streamers.js';
 import * as T from '../vendor/three/build/three.module.js';
 
@@ -280,13 +281,21 @@ function addHairTie(buf,p,basis,locks){
       const radial=x.clone().multiplyScalar(nx+mx).addScaledVector(y,ny+my).normalize();
       return {center,x:radial,y:along,rx:.0026,ry:width/2,shade:()=>.96};
     });
+    if(['bow','single-loop'].includes(p.tie_style)){
+      const wrap=Array.from({length:count+1},(_,i)=>band[(count/4+i)%count].center);
+      const base=buf.positions.length/3;
+      const {frames,tails}=tiedStrip({wrap,right:x,out:y,down:along,width,style:p.tie_style,
+        span:scalar(p.tie_span,.1,.035,.22),length:scalar(p.tie_length,.15,.03,2.8)});
+      surface(buf,frames,8,tint);
+      for(const tail of tails)buf.ribbons.push({start:base+tail.row*8,direction:tail.direction,
+        sides:8,centers:tail.centers.map(point=>point.toArray())});
+      return;
+    }
     band.push(band[0]);
     surface(buf,band,8,tint);
     anchor=band[count/4].center;
   }
   if(p.tie_style==='plain')return;
-  const span=scalar(p.tie_span,.1,.035,.22);
-  const bowLength=scalar(p.tie_length,.15,.03,2.8);
   function strip(path,halfWidth,length=0,color=tint,depth=0){
     const free=length>0;
     const segments=free?Math.max(24,Math.ceil(length/.045)):24;
@@ -319,20 +328,13 @@ function addHairTie(buf,p,basis,locks){
     });
     surface(buf,frames,8,color);
   }
-  if(p.tie_style==='bow'){
-    for(const sign of [-1,1]){
-      strip(u=>[sign*span*Math.sin(Math.PI*u),span*.28*Math.sin(tau*u),.008+.012*Math.sin(Math.PI*u)],width*.58);
-      strip(u=>[sign*bowLength*(Math.sin(.36)*u+.05*Math.sin(tau*u)),bowLength*Math.cos(.36)*u,.008+.016*Math.sin(Math.PI*u)],width*.5,bowLength);
-    }
-  }else{
-    const ends=streamerEnds(p);
-    ends.forEach(({length,width:bandWidth,angle,color},i)=>{
-      const radians=angle*Math.PI/180;
-      const depth=ends.length>2?.32*Math.sin(tau*(i+.25)/ends.length):0;
-      const side=u=>length*(Math.sin(radians)*u+Math.sign(angle)*.05*Math.sin(tau*u));
-      strip(u=>[side(u),length*Math.cos(radians)*u,.008+.016*Math.sin(Math.PI*u)],bandWidth*.5,length,color?new T.Color(color):tint,depth);
-    });
-  }
+  const ends=streamerEnds(p);
+  ends.forEach(({length,width:bandWidth,angle,color},i)=>{
+    const radians=angle*Math.PI/180;
+    const depth=ends.length>2?.32*Math.sin(tau*(i+.25)/ends.length):0;
+    const side=u=>length*(Math.sin(radians)*u+Math.sign(angle)*.05*Math.sin(tau*u));
+    strip(u=>[side(u),length*Math.cos(radians)*u,.008+.016*Math.sin(Math.PI*u)],bandWidth*.5,length,color?new T.Color(color):tint,depth);
+  });
   // A short wrap binds the two wings or tails together at their common origin.
   strip(u=>[0,(u-.5)*width*1.4,.014+.005*Math.sin(Math.PI*u)],width*.50);
 }
@@ -390,7 +392,7 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
     const steps=Math.max(24,Math.min(detailBudget,1000,Math.ceil(length/pitch*samplesPerCycle)));
     const {frames:moving,endTransform}=sampleBraidGuide(guide,steps,{crown,style:p.style});
     ends.push(endTransform);
-    const tieActive=['plain','bow','streamers'].includes(p.tie_style);
+    const tieActive=['plain','bow','single-loop','streamers'].includes(p.tie_style);
     const tieIndex=Math.round(steps*scalar(p.tie_position,.82,0,1)),tieLocks=[];
     const tieU=tieIndex/steps;
     const loose=tieActive&&p.tie_loose===true;

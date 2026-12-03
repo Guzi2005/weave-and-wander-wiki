@@ -157,7 +157,8 @@
       "id": "shell-band",
       "label": "海贝头圈",
       "image": "/assets/node-styles/shell-band-model.webp",
-      "parameters": {}
+      "parameters": {},
+      "group": "headbands"
     },
     {
       "id": "yi-yellow-umbrella",
@@ -165,6 +166,19 @@
       "model": "yi-yellow-umbrella",
       "image": "/assets/node-styles/yi-yellow-umbrella.webp",
       "recipe": "/assets/node-styles/yi-yellow-umbrella.json",
+      "parameters": {}
+    },
+    {
+      "id": "norse-band",
+      "label": "诺斯头环",
+      "image": "/assets/node-styles/norse-band-model.webp",
+      "parameters": {},
+      "group": "headbands"
+    },
+    {
+      "id": "leg-warmers",
+      "label": "腿套",
+      "image": "/assets/node-styles/leg-warmers-model.webp",
       "parameters": {}
     }
   ],

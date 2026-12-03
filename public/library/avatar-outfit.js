@@ -1,3 +1,4 @@
+import {waistTieGeometry} from './tied-strip.js';
 import {fitBlouse,makeSockPair} from './avatar-tailoring.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
@@ -105,7 +106,21 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
   });
   model.add(wardrobe);
 
+  let belt,beltKey;
   function paint(){
+    const style=desired.waistKnot;
+    const key=style+':'+desired.bottom;
+    if(key!==beltKey){
+      if(belt){belt.removeFromParent();belt.geometry.dispose();belt.material.dispose();belt=null;}
+      if(style==='bow'||style==='single-loop'){
+        const material=new T.MeshBasicMaterial({side:T.DoubleSide});
+        styleMaterial(material);
+        belt=new T.Mesh(waistTieGeometry(style,desired.bottom),material);
+        wardrobe.add(belt);
+      }
+      beltKey=key;
+    }
+    if(belt)belt.material.color.set(desired.waistColor||'#9c453d');
     for(const slot of slots){
       const file=fileFor(slot,desired[slot]);
       // Keep the original garment visible while the requested asset loads.
@@ -185,6 +200,7 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
       for(const manager of loaders)manager.abort?.();
       wardrobe.removeFromParent();
       socks.dispose();
+      if(belt){belt.geometry.dispose();belt.material.dispose();}
       for(const p of shifted){p.mesh.geometry.dispose();p.mesh.geometry=p.original;}
       for(const p of legShell)p.mesh.visible=p.visible;
       for(const {mesh,material,visible} of originals){mesh.material=material;mesh.visible=visible;}

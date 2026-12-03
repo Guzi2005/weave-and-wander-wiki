@@ -165,7 +165,7 @@ export function braidPage(variants,initial){
       <fieldset id="braid-section-motion" hidden><legend>发辫物理</legend><label><input type="checkbox" data-motion-auto checked> 随辫型与粗细调整</label>
       ${motionSettings.map(([key,label])=>parameterRow({key,label,min:0,max:100,step:1},key,braidMotionProfile({...variant.parameters,style})[key]).replace('data-key=', 'data-motion-key=')).join('')}
       <small>拖动模特转身可观察回摆。阻尼越大，摆动停得越快。</small></fieldset>
-      <fieldset id="braid-section-tie" hidden><legend>发绳</legend>${segmented('braid-tie-style','发绳样式',{off:'不佩戴',plain:'无结',bow:'蝴蝶结',streamers:'飘带'},'off','data-tie-style')}<label data-tie-swatch>发绳颜色 <input type="color" data-tie-color></label><label data-loose-row><input type="checkbox" data-tie-loose> 绳下散开</label>${rows('tie')}<div data-streamers hidden><div data-streamer-list></div><button type="button" data-add-streamer>添加飘带</button></div></fieldset>
+      <fieldset id="braid-section-tie" hidden><legend>发绳</legend>${segmented('braid-tie-style','发绳样式',{off:'不佩戴',plain:'无结','single-loop':'单耳结',bow:'蝴蝶结',streamers:'飘带'},'off','data-tie-style')}<label data-tie-swatch>发绳颜色 <input type="color" data-tie-color></label><label data-loose-row><input type="checkbox" data-tie-loose> 绳下散开</label>${rows('tie')}<div data-streamers hidden><div data-streamer-list></div><button type="button" data-add-streamer>添加飘带</button></div></fieldset>
       <fieldset id="braid-section-color" hidden><legend>发色与纹理</legend>${rows('color')}<div class="braid-colors"><label>发辫色 <input type="color" data-key="发辫色" value="${safe(braid)}"></label><button type="button" data-link-colors aria-label="联动发辫色与发色" title="联动发辫色与发色" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 8H6a4 4 0 0 0 0 8h3m6-8h3a4 4 0 0 1 0 8h-3"/><path class="braid-link-bridge" d="M8 12h8"/></svg></button><label>发色 <input type="color" data-key="发色" value="${safe(hair)}"></label></div></fieldset>
       </div>
       <div class="braid-viewport" data-portrait aria-label="${safe(title)}佩戴三维半身像，可拖动旋转和缩放"><span class="braid-loading" role="status">正在准备三维预览…</span></div>
@@ -302,7 +302,7 @@ export async function mountBraid(root,variants,signal){
       params.motion[key]=Number(field.value);
     }
     const style=tieStyle();
-    const knotted=['bow','streamers'].includes(style);
+    const knotted=['bow','single-loop','streamers'].includes(style);
     if(!knotted)looseTail.checked=false;
     params.tie_loose=knotted&&looseTail.checked;
     root.querySelector('[data-loose-row]').hidden=!knotted;
@@ -312,7 +312,7 @@ export async function mountBraid(root,variants,signal){
     params.tie_color=tieColor.value;
     streamers.sync(style,tieColor.value);
     if(style==='streamers')params.tie_streamers=streamers.ends;
-    const visible={tie_wraps:['plain'],tie_span:['bow'],tie_length:['bow'],tie_spread:[]};
+    const visible={tie_wraps:['plain'],tie_span:['bow','single-loop'],tie_length:['bow','single-loop'],tie_spread:[]};
     root.querySelector('[data-tie-swatch]').hidden=style==='off';
     for(const input of root.querySelectorAll('#braid-section-tie [data-key]')){
       input.closest('.braid-param').hidden=style==='off'||(visible[input.dataset.key]&&!visible[input.dataset.key].includes(style));

@@ -17,6 +17,8 @@ import {createLhasaItems,lhasaDetails} from './lhasa-outfits.js';
 import {downloadIcons,relatedStickers,modelControls} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {braidFamilies,braidCover,bunAccessory} from './braid-catalog.js';
+import {norsePage,mountNorse} from './norse-band.js';
+import {legWarmersPage,mountLegWarmers} from './leg-warmers.js';
 import {shellBandPage,mountShellBand} from './shell-band.js';
 import {braidPage,mountBraid} from './braid-preview.js';
 import {materialSections,tabSections} from './navigation-sections.js';
@@ -95,6 +97,8 @@ export function createAssetItems(data){
     items.push(...hatItems);
   }
   for(const entry of data.nodes.filter(entry=>!variants.includes(entry)&&entry.group!=='hats'))items.push(nodeItem(entry));
+  const headbands=items.filter(item=>item.group==='headbands');
+  if(headbands.length)items.push({id:'node-headbands',kind:'nodes',title:'头带与发带',cover:headbands[0].cover,children:headbands});
   const skirtCover='/experience/icons/skirt-dance-poster.webp';
   items.push({id:'node-skirts',kind:'nodes',title:'半身裙',cover:'/assets/node-styles/skirts-family.webp',children:[
     {id:'pleated-skirt',kind:'nodes',title:'百褶裙',cover:skirtCover,href:'#/experience/skirt'}
@@ -112,7 +116,7 @@ export function createAssetPreview(data){
     const cover = item.record?.media?.find(entry => entry.path === item.cover);
     const size = Number.isSafeInteger(cover?.width) && Number.isSafeInteger(cover?.height)
       ? `width="${cover.width}" height="${cover.height}"` : '';
-    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.id==='node-hats'||item.id==='node-skirts'?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}<span class="ap-format">${labels[item.kind]}</span></div><div class="ap-card-caption"><span>${escape(item.kind==='books'?bookLinkTitle(item.title):item.title)}</span><span aria-hidden="true">↗</span></div></a>`;
+    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}<span class="ap-format">${labels[item.kind]}</span></div><div class="ap-card-caption"><span>${escape(item.kind==='books'?bookLinkTitle(item.title):item.title)}</span><span aria-hidden="true">↗</span></div></a>`;
   }
 
   function gallery(){
@@ -374,6 +378,8 @@ export function createAssetPreview(data){
       current=bunAccessory;
       return braidPage(current.variants,slug.startsWith('node-bun-')?slug.slice(5):current.initial);
     }
+    if(current?.entry?.id==='norse-band')return norsePage();
+    if(current?.entry?.id==='leg-warmers')return legWarmersPage();
     if(current?.entry?.id==='shell-band')return shellBandPage();
     if(current?.children){
       return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],current.title)}<h1>${escape(current.title)}</h1><div class="ap-card-grid${current.id==='node-hats'?' ap-hat-row':''}">${current.children.map(card).join('')}</div>`;
@@ -414,6 +420,8 @@ export function createAssetPreview(data){
     events=new AbortController();
     mountSourceMaps(root);
     if(current.kind==='books')mountContentsScans(root,events.signal);
+    if(current?.entry?.id==='norse-band'){mountNorse(root,events.signal);return;}
+    if(current?.entry?.id==='leg-warmers'){mountLegWarmers(root,events.signal);return;}
     if(current?.entry?.id==='shell-band'){mountShellBand(root,events.signal);return;}
     if(current?.families||current?.children)return;
     if(current?.variants){mountBraid(root,current.variants,events.signal);return;}

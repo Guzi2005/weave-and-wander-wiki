@@ -11,14 +11,17 @@ export function createBraidMotion(geometry,parameters={}) {
   const normal=geometry.getAttribute('normal');
   const rest=position.array.slice(),restNormals=normal.array.slice();
   const ranges=geometry.userData.hairMotionRanges||[];
-  const ribbons=(geometry.userData.ribbonMotion||[]).map(({start,sides,centers})=>({
-    start,sides,centers:centers.map(p=>new T.Vector3(...p)),
+  const ribbons=(geometry.userData.ribbonMotion||[]).map(({start,sides,centers,direction=1})=>({
+    start,sides,direction,centers:centers.map(p=>new T.Vector3(...p)),
     joints:Array.from({length:6},()=>({angle:new T.Vector2(),speed:new T.Vector2()}))
   }));
   const free=new Uint8Array(position.count);
   for(const strip of ribbons){
     free.fill(1,strip.start,strip.start+strip.sides);
-    free.fill(2,strip.start+strip.sides,strip.start+strip.sides*strip.centers.length);
+    for(let row=1;row<strip.centers.length;row++){
+      const start=strip.start+row*strip.sides*strip.direction;
+      free.fill(2,start,start+strip.sides);
+    }
   }
   const tied=Number(parameters.bundle_tie)>0;
   const paths=ranges.map(range=>range.pivots.map(p=>new T.Vector3(...p)));
@@ -177,7 +180,7 @@ export function createBraidMotion(geometry,parameters={}) {
         center.add(point.copy(centers[row]).sub(centers[row-1]).applyQuaternion(rotation));
         targets.push(center.clone());
       }
-      const pad=point.fromArray(rest,(start+sides)*3).distanceTo(centers[1])+.003;
+      const pad=point.fromArray(rest,(start+sides*strip.direction)*3).distanceTo(centers[1])+.003;
       const posed=hasContact?contactRibbon(strip,targets,contact.matrix,contact.environment,dt,turn,contact.twist(),pad):targets;
       const tangent=new T.Vector3(),restTangent=new T.Vector3();
       for(let row=1;row<centers.length;row++){
@@ -185,7 +188,7 @@ export function createBraidMotion(geometry,parameters={}) {
         restTangent.subVectors(centers[row],centers[row-1]).normalize();
         rotation.setFromUnitVectors(restTangent,tangent);
         for(let j=0;j<sides;j++){
-          const i=start+row*sides+j;
+          const i=start+row*sides*strip.direction+j;
           point.fromArray(rest,i*3).sub(centers[row]).applyQuaternion(rotation).add(posed[row]);
           if(hasContact){
             point.applyMatrix4(contact.matrix);

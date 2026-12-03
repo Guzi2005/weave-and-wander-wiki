@@ -29,7 +29,7 @@ test('资料展示引用项目档案，覆盖现有资料形式和套装部件',
     assert.equal(row.cover,hat.image);
   }
   const ungrouped=data.nodes.filter(row=>!row.group&&row.parameters?.['辫半宽 / m']==null);
-  assert.deepEqual(nodes.filter(row=>!row.group&&row.id!=='node-braids'&&row.id!=='node-hats'&&row.id!=='node-skirts').map(row=>row.id),ungrouped.map(row=>'node-'+row.id));
+  assert.deepEqual(nodes.filter(row=>!row.group&&!row.families&&!row.children).map(row=>row.id),ungrouped.map(row=>'node-'+row.id));
   const preview=createAssetPreview(data);
   for(const family of families){
     assert.ok(preview.render('asset:node-braids').includes(assetHref(family.id)));
@@ -157,4 +157,17 @@ test('图书形式标签使用研究资料的完整路径并标出当前书名',
   const trail=preview.render('asset:'+record.id).match(/<nav class="rm-breadcrumb"[^>]*>.*?<\/nav>/s)?.[0];
   assert.ok(trail);
   assert.match(trail,/href="#\/research">研究资料<\/a>.*href="#\/research\/books">图书画册<\/a>.*aria-current="page">《中国经典纹样图鉴》<\/span>/);
+});
+test('头带与发带归集海贝和诺斯头环，腿套保留独立入口',()=>{
+  const preview=createAssetPreview(data);
+  const gallery=preview.render('assets','nodes');
+  assert.ok(gallery.includes(assetHref('node-headbands')));
+  assert.ok(gallery.includes(assetHref('node-leg-warmers')));
+  const headbands=preview.render('asset:node-headbands');
+  for(const id of ['node-shell-band','node-norse-band']){
+    assert.ok(headbands.includes(assetHref(id)));
+    assert.ok(!gallery.includes(assetHref(id)));
+  }
+  assert.match(preview.render('asset:node-norse-band'),/羊毛/);
+  assert.match(preview.render('asset:node-leg-warmers'),/下摆/);
 });
