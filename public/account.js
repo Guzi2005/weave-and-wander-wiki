@@ -26,7 +26,8 @@ function display(user) {
   document.querySelector('#profile').hidden = !user;
   document.querySelector('#admin-link').hidden = user?.role !== 'admin';
   if (user) {
-    document.querySelector('#identity').textContent = user.email+' · '+(user.role === 'admin' ? '管理员' : '用户');
+    document.querySelector('#identity').textContent = user.email;
+    document.querySelector('#account-role').textContent = user.role === 'admin' ? '管理员' : '用户';
     document.querySelector('#identifier').textContent = user.id;
   }
 }
