@@ -600,3 +600,11 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .shell-band-page details {margin:1rem 0}
 .shell-band-page details img {max-width:100%;height:auto;vertical-align:top;margin:0 1rem 1rem 0}
 @media(max-width:700px){.shell-band-editor{grid-template-columns:1fr}}
+
+.rm-toc-site{display:grid;gap:.4rem;margin-top:.7rem;padding-top:.65rem;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.rm-toc-site a{color:inherit;text-underline-offset:.2em}
+.rm-toc-site a:first-child{display:grid;justify-items:start;gap:.45rem;text-decoration:none;font-weight:600}
+.rm-toc-site img{width:min(100%,10rem);height:auto;object-fit:contain}
+.rm-toc-site small{color:var(--ink-soft)}
+.ap-image-original{display:inline-block;margin-top:.35rem;font-size:.85rem}
+.ap-image-original[hidden]{display:none}

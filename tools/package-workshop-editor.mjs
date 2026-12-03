@@ -29,7 +29,7 @@ await bundlePreview({
 });
 const editorHtml=path.join(destination,'index.html');
 await writeFile(editorHtml,(await readFile(editorHtml,'utf8')).replace('</head>','<link rel="stylesheet" href="/scrollbars.css">\n</head>'));
-for(const name of await readdir(path.join(destination,'assets'))){if(!name.endsWith('.js'))continue;const file=path.join(destination,'assets',name);const js=await readFile(file,'utf8');await writeFile(file,js.replaceAll('/pleated-avatar/','/experience/papercut/pleated-avatar/'));}
+for(const name of await readdir(path.join(destination,'assets'))){if(!name.endsWith('.js'))continue;const file=path.join(destination,'assets',name);const js=await readFile(file,'utf8');await writeFile(file,js.replaceAll('百褶裙 · 参数与展开 ↗','百褶裙 · 参数与展开').replaceAll('/pleated-avatar/','/experience/papercut/pleated-avatar/'));}
 const manifestFile=path.join(destination,'manifest.webmanifest');
 const manifest=JSON.parse(await readFile(manifestFile,'utf8'));
 manifest.id=manifest.scope='/experience/papercut/';manifest.start_url='/experience/papercut/index.html';

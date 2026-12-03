@@ -4,6 +4,7 @@
 - `eight-pointed-star-cover.png`：用户提供的《红山文化晚期八角星形玉器.png》，直接引用。
 - `china-ich-museum-cutout.png`：用户提供馆舍照片，经内置 image_gen 抠图，RGBA 透明底。两馆名称使用页面文字显示。
 - `cnarts-library-building-cutout.png`：用户提供的带百度百科水印的中国艺术研究院艺术与文献馆馆舍照片，经内置 image_gen 抠出主体建筑与地面景观；保留左下水印及其原图背景片段，其余天空、邻近建筑与道路透明，RGBA。
+- `4dculture-brand.png`：取自 [4DCulture 平台页首的官方标识](https://platform.4dculture.eu/wp-content/uploads/2023/01/Sem-titulo-1-3.png)，图形及字样均来自原图，缩小后衬深色底以显示白色字标。各国图版的原图网址、图号、馆藏号或出版出处随图著录。
 - `shadow-digital-museum-logo.png`：用户提供的皮影数字博物馆标识，经内置 image_gen 移除白底，保留中英文题字与红色横线，RGBA 透明底。
 - `chinese-traditional-music-archive-home.png`：用户提供的中国传统音乐录音档案网站首页截图，直接引用。
 

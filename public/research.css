@@ -326,3 +326,8 @@ body:has(.research-books) .site-header{flex:none}
  .research-wall .wall-websites{grid-row:4}.research-wall .wall-exhibitions{grid-row:5}
  #view .research-overview>.research-wall{grid-template-rows:1.15fr 1.35fr 1fr .95fr 1fr}
 }
+
+.research-site-index{display:grid;grid-template-columns:max-content 1fr;gap:.6rem 1rem;margin:0 0 1.5rem;line-height:1.65}
+.research-site-index dt{color:var(--ink-soft)}
+.research-site-index dd{display:flex;flex-wrap:wrap;gap:.4rem 1.15rem;margin:0}
+.research-site-index a{text-underline-offset:.2em}

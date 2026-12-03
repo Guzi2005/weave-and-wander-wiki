@@ -73,7 +73,7 @@ export function countryFlagEmoji(isoAlpha2){
   if(!/^[A-Z]{2}$/.test(isoAlpha2||''))return '';
   return String.fromCodePoint(...[...isoAlpha2].map(letter=>0x1f1e6+letter.charCodeAt(0)-65));
 }
-export function renderWorldArticle(id,data){
+export function renderWorldArticle(id,data,records=[]){
   if(id.startsWith('world-continent-')){const row=data?.countries?.find(r=>r.regionCode===id.slice(16));return '<h1>'+esc(row?.regionName||'大洲')+'</h1>';}
   if(!id.startsWith('world-'))return null;
   const code=id.slice(6),matched=data?.countries?.filter(row=>row.m49Codes.includes(code))||[];
@@ -81,7 +81,17 @@ export function renderWorldArticle(id,data){
   const labels=[...new Set(matched.map(row=>row.name))];
   const row=matched[0],areaLabel=labels.join('、');
   const codes=[...new Set(matched.flatMap(item=>item.m49Codes))];
-  return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],areaLabel)}<div class="rm-eyebrow">World region · UN M49</div><h1>${esc(areaLabel)}</h1><dl class="rm-world-facts"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}</dl><section class="rm-knowledge-section"><h2>资料状态</h2><p>该国家或地区已进入世界区域词表。民族、地域文化与服饰内容可在后续资料建设中按需补充。</p></section><div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>`;
+  const entries=records.filter(record=>record.source?.regionHref==='#/region/'+id);
+  const groups=new Map();
+  for(const record of entries){
+    const category=record.category||'相关资料';
+    if(!groups.has(category))groups.set(category,[]);
+    groups.get(category).push(record);
+  }
+  const catalog=entries.length ? [...groups].map(([category,rows])=>
+    `<section class="rm-knowledge-section" data-toc-title="${esc(category)}"><h2>${esc(category)}</h2><ul>${rows.map(record=>`<li><a href="#/asset/${encodeURIComponent(record.id)}">${esc(record.title)}</a></li>`).join('')}</ul></section>`
+  ).join('') : '<section class="rm-knowledge-section"><h2>资料状态</h2><p>该国家或地区已进入世界区域词表。民族、地域文化与服饰内容可在后续资料建设中按需补充。</p></section>';
+  return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],areaLabel)}<div class="rm-eyebrow">World region · UN M49</div><h1>${esc(areaLabel)}</h1><dl class="rm-world-facts"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}</dl>${catalog}<div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>`;
 }
 
 export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/region/${id}`;},currentId=''}={}){

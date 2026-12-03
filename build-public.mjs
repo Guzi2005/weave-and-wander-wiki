@@ -1,5 +1,6 @@
 import {normalizeLibraryBookTitles} from './public/library/book-titles.js';
 import {includePrintBook} from './public/library/uyghur-print-book.js';
+import {addFourDCultureRecords} from './lib/fourdculture.mjs';
 import {addLiangshanRecords} from './lib/liangshan-book.mjs';
 import {researchCoverPath} from './lib/store.mjs';
 import {loadLibraryAssets} from './lib/library-assets.mjs';
@@ -13,11 +14,11 @@ const output = path.join(root, 'dist-public');
 let db;
 try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'utf8')); }
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
-addLiangshanRecords(db); includePrintBook(db);
+addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db);
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261204-palm';
+const PUBLIC_VERSION = 'wiki-20261204-fourdculture';
 const chunkedAssets = {};
 
 try {
@@ -133,7 +134,7 @@ for (const entry of libraryAssets.nodes) {
 }
 await writeFile(nodeManifestPath,JSON.stringify(nodeManifest));
 const sourceRecords=[...db.records,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
-const publicMediaPath=/^\/(?:assets\/(?:patterns\/|books\/liangshan-yi\/)?|media\/)[A-Za-z0-9._-]+$/;
+const publicMediaPath=/^\/(?:assets\/(?:patterns\/|books\/liangshan-yi\/|research\/4dculture\/)?|media\/)[A-Za-z0-9._-]+$/;
 const mediaPaths = sourceRecords.flatMap(record => (record.media || []).map(media => media.path).filter(p => publicMediaPath.test(p)));
 const researchResources = db.researchResources || [];
 for (const resource of researchResources) {
@@ -167,10 +168,11 @@ const publicRecords = sourceRecords.map(r => ({
   pattern_text:r.pattern_text,
   source:{author:r.source?.author || null,title:r.source?.title || null,year:r.source?.year || null,record_id:r.source?.record_id || null,captured_at:r.source?.captured_at || null,
     readerPath:r.source?.readerPath,branchHref:r.source?.branchHref,branchLabel:r.source?.branchLabel,places:r.source?.places,chapter:r.source?.chapter,regionHref:r.source?.regionHref,regionLabel:r.source?.regionLabel,pdfPage:r.source?.pdfPage,
+    site_id:r.source?.site_id,country:r.source?.country,section:r.source?.section,figure:r.source?.figure,
     pages:r.source?.pages,contents_url:r.source?.contents_url,
     place:r.source?.place || null,url:r.source?.url || null,license:r.source?.license || null},
   media:(r.media || []).filter(m => publicMediaPath.test(m.path))
-    .map(m => ({path:m.path, role:m.role, label:m.label, width:m.width, height:m.height, focus:m.focus || {x:50,y:50}})),
+    .map(m => ({path:m.path, role:m.role, label:m.label, originalUrl:m.originalUrl, width:m.width, height:m.height, focus:m.focus || {x:50,y:50}})),
   revision:r.revision, created_at:r.created_at, updated_at:r.updated_at,
 }));
 const publicQuestions = db.questions.filter(q => q.status === 'approved' &&
@@ -200,7 +202,7 @@ export default {async fetch(request,env){
  if(request.method!=='GET' && request.method!=='HEAD') return json({error:'只读站点'},405);
  if(url.pathname==='/api/relations')return json({relations:RELATIONS});
  if(url.pathname==='/api/research')return json({resources:RESEARCH});
- if(url.pathname==='/api/library/bootstrap')return json({data:{schema:'ww-library-v1',...LIBRARY_ASSETS,records:RECORDS},state:LIBRARY_STATE});
+ if(url.pathname==='/api/library/bootstrap')return json({data:{schema:'ww-library-v1',...LIBRARY_ASSETS,researchResources:RESEARCH,records:RECORDS},state:LIBRARY_STATE});
  if(url.pathname==='/api/library/state')return json(LIBRARY_STATE);
  if(url.pathname==='/api/records'){
    const q=(url.searchParams.get('q')||'').toLowerCase();

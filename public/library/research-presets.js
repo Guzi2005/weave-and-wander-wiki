@@ -28,6 +28,24 @@ export const chinaIchMuseum = {
 };
 
 const presets=[
+  {id:'china-folklore',title:'中国民俗学网',kind:'websites',summary:'中国民俗学会主办的民俗学研究与信息平台。',url:'https://www.chinafolklore.org/',cover:'/assets/china-folklore-logo.gif'},
+  {id:'shadow-digital-museum',title:'皮影数字博物馆',kind:'websites',coverFit:'contain',summary:'中国美术学院皮影数字博物馆，展示皮影艺术与相关数字资源。',url:'https://shadow.caa.edu.cn/',cover:'/assets/research/shadow-digital-museum-logo.png'},
+  {id:'chinese-traditional-music-archive',title:'中国传统音乐录音档案',kind:'websites',summary:'中国艺术研究院建设的中国传统音乐录音档案与专题资源平台。',url:'https://www.ctmsa-cnaa.com/#/',cover:'/assets/research/chinese-traditional-music-archive-home.png'},
+
+  {
+    id:'fourdculture', title:'4DCulture', kind:'websites', coverFit:'contain',
+    cover:'/assets/research/4dculture-brand.png', url:'https://platform.4dculture.eu/',
+    summary:'4DCulture 是一个以舞蹈和穿着为主题的欧洲教育项目。民俗百科收录立陶宛、德国、希腊、保加利亚和葡萄牙五国的材料，并与舞蹈虚拟现实体验、服饰和舞蹈课程相连。',
+    sections:[
+      {title:'选材与地域',text:'立陶宛篇先列出五个民族志区域，再集中介绍 Aukštaitija 地区十九世纪至二十世纪初的服饰。德国篇从地区差异讲到卢萨蒂亚索布人的服饰，继而观察部分天主教社群的头饰与礼服。'},
+      {title:'怎样读图与名称',text:'立陶宛篇图 3 将三条格纹裙分别对应到馆藏编号，图 16 把四条腰带按织作方式分组。鞋履部分沿用 vyžos、naginės 和 medpadžiai 等名称，可用原词继续检索。各国篇章的图注详略不同，可循所列图号查对原页。'}
+    ],
+    sources:[
+      {title:'Folklorpedia 民俗百科',url:'https://platform.4dculture.eu/folklorpedia/'},
+      {title:'课程与研究论文',url:'https://platform.4dculture.eu/academic-material/'},
+      {title:'考纳斯理工大学项目档案',url:'https://en.ktu.edu/projects/dress-up-dance-and-digitally-dive-into-culture-4d-culture/'}
+    ]
+  },
   {
     id:'moroccan-caftan-2026', kind:'exhibitions', title:'天方织绣：摩洛哥传统服饰展',
     posterCover:true, cover:'/assets/research/moroccan-caftan-2026.png',

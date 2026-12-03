@@ -1,3 +1,4 @@
+import {externalLinkMark} from '/library/external-link.js';
 import './library/control-hint.js';
 import {lineIcon} from './library/line-icons.js';
 import {assetImagePath} from '/library/asset-color-source.js';
@@ -219,7 +220,7 @@ function atlasImage(record, thumbClass, linkClass = '') {
   const action = model ? '预览模型' : '查看档案';
   const href = model ? '#/workshop?model=' + encodeURIComponent(model) : '#/record/' + encodeURIComponent(record.id);
   const image = thumb(record, thumbClass);
-  const cue = model && !pickThumbMedia(record.media) ? '模型图 · 3D ↗' : model ? '3D ↗' : '档案 ↗';
+  const cue = model && !pickThumbMedia(record.media) ? '模型图 · 3D' : model ? '3D' : '档案';
   image.append(el('span', {class:'atlas-action', text:cue}));
   return el('a', {class:'atlas-image ' + linkClass, href, 'aria-label':action + ' · ' + record.title}, [image]);
 }
@@ -362,8 +363,8 @@ async function renderArchive(token, params) {
           el('nav', { class: 'category-list', 'aria-label': '按类别筛选' }, categoryButtons.map(item => item.button)),
         ]),
         el('nav', { class: 'archive-tools', 'aria-label': '资料工具' }, [
-          el('a', { href: '#/node-styles', text: '节点样式 ↗' }),
-          el('a', { href: '#/motifs', text: '纹样与材质 ↗' }),
+          el('a', { href: '#/node-styles', text: '节点样式' }),
+          el('a', { href: '#/motifs', text: '纹样与材质' }),
           ...(!PUBLIC_SITE ? [el('a', { href: '#/intake', text: '收录资料 ＋' })] : []),
         ]),
       ]),
@@ -415,7 +416,7 @@ async function renderDetail(token, id) {
   const mainBox = el('div', { class: 'media-main' });
   const tabs = el('div', { class: 'media-tabs' });
   const mediaNote = el('p', { class: 'media-note' });
-  const fullLink = el('a', { class: 'full-image-link', href: '#', target: '_blank', rel: 'noreferrer', text: '打开完整原图 ↗' });
+  const fullLink = el('a', { class: 'full-image-link', href: '#', target: '_blank', rel: 'noreferrer', text: '打开完整原图' });
 
   const orderedIndices = [
     ...record.media.map((m, i) => (m.role === 'source' ? i : -1)).filter((i) => i >= 0),
@@ -437,7 +438,7 @@ async function renderDetail(token, id) {
         photo.style.objectPosition = `${focus.x}% ${focus.y}%`;
       }
       const model = GAME_ASSETS[record.id]?.model;
-      mainBox.append(model ? el('a', {class:'source-to-model', href:'#/workshop?model=' + encodeURIComponent(model), 'aria-label':'预览模型 · ' + record.title}, [photo, el('span', {class:'atlas-action', text:'3D ↗'})]) : photo);
+      mainBox.append(model ? el('a', {class:'source-to-model', href:'#/workshop?model=' + encodeURIComponent(model), 'aria-label':'预览模型 · ' + record.title}, [photo, el('span', {class:'atlas-action', text:'3D'})]) : photo);
       fullLink.href = src;
       fullLink.style.display = '';
     } else {
@@ -760,7 +761,7 @@ async function renderDetail(token, id) {
 function sourceUrlNode(url) {
   if (!url) return el('dd', { text: '待补' });
   if (/^https?:\/\//i.test(url)) {
-    return el('dd', {}, [el('a', { href: url, rel: 'noreferrer', text: url })]);
+    return el('dd', {}, [el('a', { href: url, rel: 'noreferrer', text: url + externalLinkMark(url) })]);
   }
   return el('dd', { text: '待补' });
 }

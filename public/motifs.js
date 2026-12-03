@@ -112,7 +112,7 @@ function motifCard(entry, el, tag) {
     el('summary', { text: '对照当前三维模型局部' }),
     el('a', { class:'source-to-model', href:'#/workshop?model=' + (entry.id === 'stripe-overskirt' ? 'ukrainian_overskirt_001' : 'ukrainian_sash_001') }, [
       el('img', { src: entry.image, alt: `${entry.label}当前三维模型局部` }),
-      el('span', {class:'atlas-action', text:'预览部件 3D ↗'}),
+      el('span', {class:'atlas-action', text:'预览部件 3D'}),
     ]),
   ]);
   queueMicrotask(update);

@@ -38,7 +38,7 @@ export async function loadKnowledgeBase(){
   return validateKnowledge({ethnicities:[...a,...b].sort((x,y)=>x.id.localeCompare(y.id)),provinces});
 }
 export function regionEthnicities(knowledge,regionId){return knowledge.ethnicities.filter(row=>row.distribution.some(edge=>edge.region===regionId));}
-const link=(id,name,className='rm-topic-link')=>`<a class="${className}" href="${tagHref(id)}" data-region="${escape(id)}">${escape(name)} <span aria-hidden="true">↗</span></a>`;
+const link=(id,name,className='rm-topic-link')=>`<a class="${className}" href="${tagHref(id)}" data-region="${escape(id)}">${escape(name)}</a>`;
 const section=(title,body)=>`<section class="rm-knowledge-section"><h2>${title}</h2>${body}</section>`;
 const fieldNames={geography:'地理简介',summary:'概况',culture:'文化与生活',clothing:'传统服饰',distribution:'地域分布'};
 const regionalHeritageLinks={

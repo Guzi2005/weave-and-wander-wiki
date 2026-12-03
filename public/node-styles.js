@@ -94,7 +94,7 @@ function sourceP1Block(el) {
     el('p', { class: 'ns-source-title', text: '参考来源 P1' }),
     el('a', { class: 'ns-thumb ns-source-img source-to-model', href:'#/workshop?model=mosuo_headwear_001', 'aria-label':'预览摩梭人套装的头饰模型' }, [
       el('img', { src: BRAID_REFERENCE_P1, alt: '参考图 P1：超粗牦牛毛辫盘绕两圈' }),
-      el('span', {class:'atlas-action', text:'头饰 3D ↗'}),
+      el('span', {class:'atlas-action', text:'头饰 3D'}),
     ]),
     el('p', { class: 'hint', text: '参考图 P1 与照片001为不同穿戴者；用户识别为超粗牦牛毛辫盘绕两圈。可见几何用于建模适配；照片001头饰的纤维未独立鉴定，P1 的材料断言不移植到照片001。' }),
   ]);

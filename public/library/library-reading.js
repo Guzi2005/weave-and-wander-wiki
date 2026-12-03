@@ -19,7 +19,7 @@ export function createLibraryReading(store,knowledge){
     const tags = store.labels(record).map(label => `<span>${esc(label)}</span>`).join('');
     return `<a class="mp-card" href="${assetHref(record)}"><div>${image(record)}</div><h3>${esc(record.title)}</h3><div class="mp-card-tags">${tags}</div></a>`;
   }
-  const link=(id,name)=>`<a class="ap-bookmark-tag" href="${topicRoute(id)}">${esc(name)} ↗</a>`;
+  const link=(id,name)=>`<a class="ap-bookmark-tag" href="${topicRoute(id)}">${esc(name)}</a>`;
   function render(id,options={}){
     events?.abort();const topic=store.topic(routeTopic(id));if(!topic)return null;
     const all=store.records(topic.id),nodes=store.snapshot.nodes.filter(n=>!n.topicId||n.topicId===topic.id),params=options.params||new URLSearchParams(location.hash.split('?')[1]||'');
@@ -31,7 +31,7 @@ export function createLibraryReading(store,knowledge){
       const key='tag:'+parent.id,others=chosen.filter(p=>p.key!==key);
       return {parent,key,options:leaves.map(node=>({node,count:all.filter(r=>matches(r,others)&&r._tagIds?.includes(node.id)).length})).filter(o=>o.count)};
     }).filter(g=>g.options.length);
-    const relations=(label,ids,map,kind)=>`<div class="mp-topic-links"><span>${label}</span>${(ids||[]).map(id=>`<a href="#/${kind}/${esc(id)}">${esc((kind==='region'?regionHeading:ethnicHeading)(id,map.get(id)?.name))} ↗</a>`).join('')||'<span>待补充</span>'}</div>`;
+    const relations=(label,ids,map,kind)=>`<div class="mp-topic-links"><span>${label}</span>${(ids||[]).map(id=>`<a href="#/${kind}/${esc(id)}">${esc((kind==='region'?regionHeading:ethnicHeading)(id,map.get(id)?.name))}</a>`).join('')||'<span>待补充</span>'}</div>`;
     const intro=topic.note&&topic.note!=='云南摩梭人关联纳西族；四川左所摩梭人关联蒙古族。'?topic.note:topic.id==='culture-mosuo'?'泸沽湖连接云南宁蒗与四川盐源，摩梭人的生活与文化在湖畔村落间延续。这里整理服饰、部件与手作资料。':'';
     return `${breadcrumbHTML(['研究资料','#/research'],topic.name)}<div class="rm-eyebrow">Culture × objects</div><h1>${esc(topic.name)}</h1>${intro?`<p class="mp-topic-lead">${esc(intro)}</p>`:''}${topic.regions?.length?relations('关联地域',topic.regions,knowledge.provinceMap,'region'):''}${topic.ethnicities?.length?relations('关联民族',topic.ethnicities,knowledge.ethnicMap,'ethnic'):''}${groups.length?`<section class="mp-browse-tags" data-toc-title="标签浏览"><p class="mp-filter-help">点选标签筛选资料，再次点选即可取消。</p>${groups.map(({parent,key,options})=>`<div class="mp-tree-branch"><span>${esc(parent.label)}</span>${options.map(({node,count})=>`<button type="button" data-live-tag="${esc(node.id)}" data-live-group="${esc(key)}" aria-pressed="${params.get(key)===node.id}">${esc(node.label)}<small>${count}</small></button>`).join('')}</div>`).join('')}</section>`:''}<div class="mp-filter-summary"><span>${rows.length} 条资料</span>${chosen.length?'<button type="button" data-live-clear>查看全部</button>':''}</div><div class="mp-results" data-toc-title="专题资料">${rows.map(topicCard).join('')||'<p>等待添加资料。</p>'}</div>${topic.id==='culture-mosuo'?'<footer class="rm-reference-footer"><details><summary>专题来源与关联</summary><p><a href="https://www.yncaw.gov.cn/html/2023/jjcz_0625/108598.html" target="_blank" rel="noreferrer">云南长安网 · 泸沽湖文化背景</a></p><p><a href="https://ethno.ihp.sinica.edu.tw/page/D-NX/D_main-2-NX-1.htm" target="_blank" rel="noreferrer">中央研究院历史语言研究所 · 纳西族群与地域</a></p></details></footer>':''}`;
   }
@@ -60,7 +60,7 @@ export function createLibraryReading(store,knowledge){
       return;
     }
     const topics=store.topicsFor(id);if(!topics.length)return;
-    const previews=topics.map(t=>{const rows=store.records(t.id).slice(0,3);return `<section class="mp-topic-preview rm-knowledge-section" data-toc-title="${esc(t.name)}"><div class="mp-preview-heading"><div><h2>文化专题</h2><h3>${esc(t.name)}</h3></div><a href="${topicRoute(t.id)}">展开专题 ↗</a></div>${t.note?`<p>${esc(t.note)}</p>`:''}${rows.length?`<div class="mp-preview-cards">${rows.map(r=>`<div class="mp-preview-item"><div>${image(r)}</div><span>${esc(r.title)}</span></div>`).join('')}</div>`:'<p>等待添加资料。</p>'}</section>`;}).join('');
+    const previews=topics.map(t=>{const rows=store.records(t.id).slice(0,3);return `<section class="mp-topic-preview rm-knowledge-section" data-toc-title="${esc(t.name)}"><div class="mp-preview-heading"><div><h2>文化专题</h2><h3>${esc(t.name)}</h3></div><a href="${topicRoute(t.id)}">展开专题</a></div>${t.note?`<p>${esc(t.note)}</p>`:''}${rows.length?`<div class="mp-preview-cards">${rows.map(r=>`<div class="mp-preview-item"><div>${image(r)}</div><span>${esc(r.title)}</span></div>`).join('')}</div>`:'<p>等待添加资料。</p>'}</section>`;}).join('');
     const footer=root.querySelector('.rm-actions')||root.querySelector('.rm-reference-footer');if(footer)footer.insertAdjacentHTML('beforebegin',previews);else root.insertAdjacentHTML('beforeend',previews);
   }
   return {render,mount,cleanup:()=>events?.abort()};

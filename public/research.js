@@ -1,3 +1,4 @@
+import {externalLinkMark} from './library/external-link.js';
 import {enableWheelPan} from './library/wheel-pan.js';
 import {mountBookIndex} from './library/book-index.js';
 import {researchEntryHref} from './library/research-routes.js';
@@ -29,12 +30,6 @@ const institutionCategories=[
 const categoryOf=r=>r.institutionType||'博物馆';
 const categoryHref=category=>home+'/institutions/'+category.slug;
 const institutionPolicy='以博物馆为主，图书馆限服饰、纺织或相关研究领域的专题图书馆。';
-
-const siteEntries=[
-  {id:'china-folklore',title:'中国民俗学网',kind:'websites',summary:'中国民俗学会主办的民俗学研究与信息平台。',url:'https://www.chinafolklore.org/',cover:'/assets/china-folklore-logo.gif'},
-  {id:'shadow-digital-museum',title:'皮影数字博物馆',kind:'websites',coverFit:'contain',summary:'中国美术学院皮影数字博物馆，展示皮影艺术与相关数字资源。',url:'https://shadow.caa.edu.cn/',cover:'/assets/research/shadow-digital-museum-logo.png'},
-  {id:'chinese-traditional-music-archive',title:'中国传统音乐录音档案',kind:'websites',summary:'中国艺术研究院建设的中国传统音乐录音档案与专题资源平台。',url:'https://www.ctmsa-cnaa.com/#/',cover:'/assets/research/chinese-traditional-music-archive-home.png'},
-];
 
 function revealShelfCovers(page){
   function load(link,priority){
@@ -76,7 +71,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   setNavCurrent('research');
   const [catalog,bootstrap,knowledge]=await Promise.all([api('/api/research'),api('/api/library/bootstrap'),loadKnowledgeBase()]);
   if(isStale(token))return;
-  const resources=withResearchPresets([...catalog.resources,...siteEntries]),records=atlasRecords(bootstrap);
+  const resources=withResearchPresets(catalog.resources),records=atlasRecords(bootstrap);
   const topics=[...new Map([...INITIAL_TOPICS,...activeTopics(bootstrap.state?.topics||[])].map(t=>[t.id,t])).values()];
   const nodes=atlasNodes(records,topics,knowledge,resources),ensembles=records.filter(r=>r.record_type==='ensemble');
   const books=records.filter(r=>r._bookFormatIds?.length).map(r=>({id:r.id,title:r.title,kind:'books',record:r,summary:[r.source?.author,r.source?.year,r.bookFormat].filter(Boolean).join(' · '),cover:r.media?.[0]?.path,url:r.source?.url}));
@@ -191,7 +186,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         place.slice(0,index),link(inlineRegionRefs[0],region.name),place.slice(index+region.name.length)
       ]);
     }
-    const website=entry.url&&el('a',{href:entry.url,target:'_blank',rel:'noopener noreferrer',text:entry.url});
+    const website=entry.url&&el('a',{href:entry.url,target:'_blank',rel:'noopener noreferrer',text:entry.url+externalLinkMark(entry.url)});
     const info=[['机构类型',entry.institutionType],['所在地',place],[['institutions','websites'].includes(entry.kind)?'官网':'网址',website],['主办机构',entry.host],['展期',dates]].filter(([,v])=>v);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
     if(entry.summary)page.append(el('p',{class:'research-summary','data-toc-title':'简介',text:entry.summary}));
@@ -200,8 +195,26 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         ?el('img',{src:block.image,alt:'馆方正文插图 '+Math.ceil(i/2),loading:'lazy'})
         :el('p',{class:'research-summary',text:block.text}))));
     for(const section of entry.sections||[])page.append(el('h2',{text:section.title}),el('p',{class:'research-summary',text:section.text}));
+    if(entry.kind==='websites'){
+      const groups=new Map();
+      for(const record of records.filter(record=>record.source?.site_id===entry.id)){
+        const country=record.source.country||'其他资料';
+        if(!groups.has(country))groups.set(country,new Map());
+        const categories=groups.get(country),category=record.category||'条目';
+        if(!categories.has(category))categories.set(category,[]);
+        categories.get(category).push(record);
+      }
+      if(groups.size)page.append(el('h2',{text:'本站收录条目'}));
+      for(const [country,categories] of groups){
+        page.append(el('h3',{text:country}));
+        page.append(el('dl',{class:'research-site-index'},[...categories].flatMap(([category,rows])=>[
+          el('dt',{text:category}),
+          el('dd',{},rows.map(record=>link(assetHref(record.id),record.title)))
+        ])));
+      }
+    }
     if(entry.sources?.length)page.append(el('footer',{class:'research-sources'},[
-      el('h2',{text:'资料来源'}),el('ul',{},entry.sources.map(source=>el('li',{},[el('a',{href:source.url,target:'_blank',rel:'noopener noreferrer',text:source.title})])))
+      el('h2',{text:'资料来源'}),el('ul',{},entry.sources.map(source=>el('li',{},[el('a',{href:source.url,target:'_blank',rel:'noopener noreferrer',text:source.title+externalLinkMark(source.url)})])))
     ]));
     const related=[...(entry.ensembleIds||[]).map(i=>link(assetHref(i),ensembles.find(r=>r.id===i)?.title||i)),...(entry.nodeRefs||[]).filter(h=>!inlineRegionRefs.includes(h)).map(h=>link(h,nodes.find(n=>n.href===h)?.label||h))];
     if(related.length)page.append(el('h2',{text:'关联服饰图鉴'}),nav(related,'关联服饰图鉴'));
