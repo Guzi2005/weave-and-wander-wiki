@@ -31,10 +31,34 @@ function showAvatar(value) {
   if (value) img.src = value;
   else img.removeAttribute('src');
 }
+const profileStage = document.querySelector('#profile-stage');
+let profileViewer;
+async function showModel(signedIn) {
+  if (!signedIn) {
+    profileViewer?.cleanup();
+    profileViewer = null;
+    delete profileStage.dataset.modelReady;
+    return;
+  }
+  const status = profileStage.nextElementSibling;
+  try {
+    const {mountViewer} = await import('./viewer.js');
+    if (profileViewer || document.querySelector('#profile').hidden) return;
+    status.textContent = '正在载入小人…';
+    profileViewer = mountViewer(profileStage, {
+      modelUrl:'/experience/profile-granddaughter.glb',
+      allowStatic:true, staticPose:true,
+      onError:() => { status.textContent = '个人形象载入失败，请刷新重试'; }
+    });
+  } catch {
+    status.textContent = '无法显示三维形象，请检查浏览器的图形加速设置';
+  }
+}
 function display(user) {
   form.hidden = Boolean(user);
   showMode();
   document.querySelector('#profile').hidden = !user;
+  showModel(Boolean(user));
   document.querySelector('#admin-link').hidden = user?.role !== 'admin';
   document.querySelector('#reviews-link').hidden = user?.role !== 'admin';
   avatar = user?.avatar || '';
