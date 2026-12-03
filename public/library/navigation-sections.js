@@ -33,6 +33,6 @@ export const tabSections = {
   research: researchSections,
   experience: choices([
     ['#/experience/skirt','百褶裙编辑器','hanger'], ['#/experience/cut','剪贴编辑器','scissors'],
-    ['#/experience/palette','条带色卡','color-swatch'], ['#/experience/shelf','我的图纸与色卡','archive']
+    ['#/experience/woodblock','木模戳编辑器','scissors'], ['#/experience/palette','条带色卡','color-swatch'], ['#/experience/shelf','我的图纸与色卡','archive']
   ])
 };

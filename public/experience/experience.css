@@ -386,3 +386,11 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 
 .xp-feature>.xp-skirt-cover{display:grid;grid-template-rows:minmax(0,1fr);place-items:center;background:#30454b;overflow:hidden}
 .xp-skirt-cover img{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
+
+.woodblock-work{display:grid;grid-template-columns:minmax(12rem,16rem) minmax(0,1fr);gap:clamp(1rem,3vw,3rem);padding:clamp(1rem,3vw,3rem);overflow:auto;align-items:start}
+.woodblock-work h2{margin:0 0 .75rem}.woodblock-stamps{display:grid;grid-template-columns:repeat(4,1fr);gap:.3rem;margin-bottom:1rem}
+.woodblock-stamps button{aspect-ratio:1;padding:.4rem;background:#f4ede0;border:1px solid transparent}.woodblock-stamps button[aria-pressed=true]{border-color:#384739;background:#d8dfcf}
+.woodblock-stamps img{width:100%;height:100%;object-fit:contain}
+.woodblock-work label{display:flex;justify-content:space-between;align-items:center;margin:.65rem 0}
+.woodblock-table canvas{width:100%;height:auto;display:block;cursor:crosshair}.woodblock-table p{color:var(--ink-soft)}
+@media(max-width:720px){.woodblock-work{display:flex;flex-direction:column-reverse}.woodblock-stamps{grid-template-columns:repeat(7,1fr)}.woodblock-work aside{width:100%}}

@@ -1,4 +1,5 @@
 import {normalizeLibraryBookTitles} from './public/library/book-titles.js';
+import {includePrintBook} from './public/library/uyghur-print-book.js';
 import {addLiangshanRecords} from './lib/liangshan-book.mjs';
 import {researchCoverPath} from './lib/store.mjs';
 import {loadLibraryAssets} from './lib/library-assets.mjs';
@@ -12,7 +13,7 @@ const output = path.join(root, 'dist-public');
 let db;
 try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'utf8')); }
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
-addLiangshanRecords(db);
+addLiangshanRecords(db); includePrintBook(db);
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
@@ -159,7 +160,7 @@ const publicRecords = sourceRecords.map(r => ({
   status:r.status, parent_id:r.parent_id, collection_id:r.collection_id,
   culture:r.culture, place:r.place, date_text:r.date_text,
   observations:(r.observations || []).filter(x => !/\/(?:assets|media)\//.test(x)),
-  tagIds:r.tagIds, contents:r.contents, bookTitles:r.bookTitles,
+  ethnicities:r.ethnicities, tagIds:r.tagIds, contents:r.contents, bookTitles:r.bookTitles,
   related_ids:r.related_ids, citations:r.citations?.map(({text,source,quote})=>({text,source,quote})),
   notes:r.collection_id==='costume_books'||r.collection_id==='bibliography'
     ? (r.notes||'').split(/\r?\n/).filter(line=>/^(出版社|出版年|ISBN|页数|装帧|语言|丛书|版次|册次|副标题|目录|简介)：/.test(line)).join('\n') : undefined,

@@ -173,6 +173,7 @@ export function createAssetPreview(data){
     for(const [label,value] of [['中文书名',titles?.chinese],['外文书名',titles?.foreign],['副标题',titles?.subtitle]]){
       if(value)rows.push(`<dt>${label}</dt><dd>${escape(value)}</dd>`);
     }
+    if(item.record.ethnicities?.length)rows.push('<dt>民族</dt><dd>'+item.record.ethnicities.map(id=>`<a href="#/ethnic/${encodeURIComponent(id)}">${escape(ethnicHeading(id))}</a>`).join('、')+'</dd>');
     const author=item.record.source?.author;
     if(author)rows.push(`<dt>作者</dt><dd>${escape(author)}</dd>`);
     const region=item.record.source;

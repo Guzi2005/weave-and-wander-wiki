@@ -1,3 +1,4 @@
+import {includePrintBook} from './uyghur-print-book.js';
 import {normalizeBookTitle} from './book-titles.js';
 import {baseMedia,fileMediaId,orderMedia} from './record-media.js';
 import {activeTopics,INITIAL_TOPICS,recordsForTopic} from './library-management.js';
@@ -15,6 +16,7 @@ export function deriveLibrary(base,tags,read,saved=[]){
 }
 export function createLibraryStore(data,{tags,readFiles,storage=localStorage,eventTarget=window}){
   const base=structuredClone(data),listeners=new Set(),urls=new Map();let saved=[],snapshot;
+  includePrintBook(base);
   const read=(key,fallback)=>{try{return JSON.parse(storage.getItem(key))??fallback;}catch{return fallback;}};
   function refresh(origin='external'){
     snapshot=deriveLibrary(base,tags,read,saved);const activeURLs=new Set();

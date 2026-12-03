@@ -1,4 +1,5 @@
 import {normalizeLibraryBookTitles} from './public/library/book-titles.js';
+import {includePrintBook} from './public/library/uyghur-print-book.js';
 import {addLiangshanRecords} from './lib/liangshan-book.mjs';
 import {accounts} from './lib/accounts.mjs';
 import { generateDrafts } from './lib/ai-drafts.mjs';
@@ -412,7 +413,7 @@ if (isMain) {
   if (!/^(127\.0\.0\.1|localhost|\[::1\])$/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('本地预览仅允许回环 host 与 1–65535 端口');
   }
-  const store = createStore({ dataFile: DATA_FILE, seedFile: SEED_FILE, supplement: db => { addLiangshanRecords(db); normalizeLibraryBookTitles(db); } });
+  const store = createStore({ dataFile: DATA_FILE, seedFile: SEED_FILE, supplement: db => { addLiangshanRecords(db); includePrintBook(db); normalizeLibraryBookTitles(db); } });
   store.load();
   const server = buildServer(store);
   server.listen(port, host, () => {
