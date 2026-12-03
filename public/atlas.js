@@ -2,8 +2,8 @@ import {matchTechniques,divisions,withinRegion} from './library/technique-catalo
 import {researchEntryHref} from './library/research-routes.js';
 import {breadcrumb} from './library/breadcrumb.js';
 import {lineIcon} from './library/line-icons.js';
-import {countryFlagEmoji,worldCountryRoute} from './library/world-map.js';
-import {loadAtlasWorld,mountAtlasMap} from './library/atlas-map-view.js';
+import {countryFlagEmoji,loadWorldDirectory,worldCountryRoute} from './library/world-map.js';
+import {mountAtlasMap} from './library/atlas-map-view.js';
 import {mountRegionMap} from './library/region-map.js';
 import {mountRelationEntry} from './library/relation-entry.js';
 import {activeTopics,INITIAL_TOPICS} from './library/library-management.js';
@@ -92,7 +92,7 @@ function atlasDirectory(el,knowledge,country){
   const world=el('details',{},[el('summary',{text:'世界'})]);
   china.open=country==='china';world.open=!china.open;
   directory.append(china,world);
-  loadAtlasWorld().then(({data})=>{
+  loadWorldDirectory().then(data=>{
     const continents=new Map();
     for(const row of data.countries){
       const name=row.regionName||'南极洲';

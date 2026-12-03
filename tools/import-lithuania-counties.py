@@ -17,9 +17,17 @@ with urllib.request.urlopen(url + '?' + query, timeout=60) as response:
     data = json.load(response)
 features = sorted(data['features'], key=lambda item: int(item['properties']['aps_kodas']))
 assert [int(f['properties']['aps_kodas']) for f in features] == list(range(1, 11))
+
+def display_coordinates(coords):
+    # ArcGIS sometimes returns full-precision doubles even with geometryPrecision=5.
+    if isinstance(coords[0], (int, float)):
+        return [round(value, 5) for value in coords]
+    return [display_coordinates(part) for part in coords]
+
 for feature, (code, label) in zip(features, names):
     p = feature['properties']
     assert feature['geometry']['type'] in ('Polygon', 'MultiPolygon')
+    feature['geometry']['coordinates'] = display_coordinates(feature['geometry']['coordinates'])
     feature['properties'] = dict(id='WW-LT-COUNTY-' + code, name=label,
         nativeName=p['aps_pav'].replace('apskr.', 'apskritis'), registerCode=p['aps_kodas'],
         registerName=p['aps_pav'])

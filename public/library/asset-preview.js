@@ -39,6 +39,9 @@ const patternAliases = {'古钱纹':'钱纹', '八宝纹':'八吉祥纹', '饕�
 const image=(src,alt,extra='')=>!src?'<span class="lr-file-cover">资料文件</span>':`<img src="${escape(src)}" alt="${escape(alt)}" loading="lazy" decoding="async" ${extra}>`;
 const resetIcon=()=>`<button class="ap-expand ap-reset" type="button" data-reset-view aria-label="复位视角" title="复位视角"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></svg></button>`;
 const expandIcon=kind=>`<button class="ap-expand" type="button" data-expand-media="${kind}" aria-label="${kind==='model'?'全屏查看三维模型':'全屏查看图片'}" title="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>`;
+const mediaDialog=()=>`<dialog class="ap-lightbox" aria-label="媒体全屏查看"><div class="ap-lightbox-shell"><button class="ap-lightbox-close" type="button" data-close-lightbox aria-label="关闭全屏查看"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="ap-lightbox-stage" data-lightbox-stage></div>
+  <div class="ap-image-controls" role="group" aria-label="图片工具"><button type="button" data-save-image title="添加至素材柜" aria-label="添加至素材柜"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5v8H3zM12 2v9m-4-4 4 4 4-4"/></svg></button><output data-shelf-feedback></output><button type="button" data-image-zoom="out" aria-label="缩小图片">−</button><button type="button" data-image-zoom="reset">适应窗口</button><button type="button" data-image-zoom="in" aria-label="放大图片">+</button><span>滚轮缩放 · 拖拽移动</span></div>
+  <div class="ap-lightbox-controls" data-lightbox-controls hidden></div></div></dialog>`;
 function isChineseEdition(item){
   const record=item.record||item;
   const notes=record.notes||'';
@@ -155,6 +158,20 @@ export function createAssetPreview(data){
       if(plate?.category==='图像' && plate.media?.some(image=>image.path===entry.path))return plate;
     }
     return null;
+  }
+  function illustrations(item){
+    const shown=new Set((item.record?.media||[]).map(entry=>entry.path));
+    const figures=[];
+    for(const id of item.record?.illustration_ids||[]){
+      const plate=(byId.get(id)||byId.get('images-'+id))?.record;
+      if(plate?.category!=='图像')continue;
+      const entry=plate.media?.find(image=>image.role==='source')||plate.media?.[0];
+      if(!entry?.path || shown.has(entry.path))continue;
+      shown.add(entry.path);
+      const size=entry.width>0&&entry.height>0?`width="${Number(entry.width)}" height="${Number(entry.height)}"`:'';
+      figures.push(`<figure class="ap-illustration" data-illustration="${escape(id)}"><div class="ap-illustration-image"><a href="${assetHref(id)}" aria-label="${escape(plate.title)}">${image(entry.path,'',size)}</a>${expandIcon('image')}</div><figcaption><a href="${assetHref(id)}">${escape(plate.title)}</a></figcaption></figure>`);
+    }
+    return figures.length?`<section class="ap-detail-section ap-illustrations" data-ai-section="${escape(item.record.id)}:illustrations"><h2>图像</h2><div class="ap-illustration-grid">${figures.join('')}</div></section>`:'';
   }
   function mediaCaption(item, entry) {
     if (item.kind === 'books' && entry?.path === media(item)[0]?.path) return bibliography[canonicalBookId(item.id)]?.coverNote || '';
@@ -429,7 +446,7 @@ export function createAssetPreview(data){
     const caption = mediaCaption(item, images[mediaIndex]);
     const selectedPlate=linkedPlate(item.record,images[mediaIndex]);
     const plateLink=images.some(image=>linkedPlate(item.record,image))
-      ? `<a class="ap-image-entry" data-plate-entry ${selectedPlate?`href="${assetHref(selectedPlate.id)}"`:'hidden'}>查看图像条目</a>` : '';
+      ? `<a class="ap-image-entry" data-plate-entry ${selectedPlate?`href="${assetHref(selectedPlate.id)}"`:'hidden'}>${escape(selectedPlate?.title)}</a>` : '';
     const hasThumbnails = images.length > 1;
     const thumbnails = hasThumbnails ? `<div class="ap-thumbnails" role="group" aria-label="切换图片">${images.map((entry, index) => {
       const description = mediaCaption(item, entry);
@@ -461,9 +478,7 @@ export function createAssetPreview(data){
       ${plateDescription(item.record)}
       <div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'?'hidden':''} role="group" aria-label="展示形式">${modes(item).map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>
       ${parameters(item)}${related(item)}${item.kind==='books'?'':sourceFooter(item)}
-      <dialog class="ap-lightbox" aria-label="媒体全屏查看"><div class="ap-lightbox-shell"><button class="ap-lightbox-close" type="button" data-close-lightbox aria-label="关闭全屏查看"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="ap-lightbox-stage" data-lightbox-stage></div>
-          <div class="ap-image-controls" role="group" aria-label="图片工具"><button type="button" data-save-image title="添加至素材柜" aria-label="添加至素材柜"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5v8H3zM12 2v9m-4-4 4 4 4-4"/></svg></button><output data-shelf-feedback></output><button type="button" data-image-zoom="out" aria-label="缩小图片">−</button><button type="button" data-image-zoom="reset">适应窗口</button><button type="button" data-image-zoom="in" aria-label="放大图片">+</button><span>滚轮缩放 · 拖拽移动</span></div>
-          <div class="ap-lightbox-controls" data-lightbox-controls hidden></div></div></dialog>`;
+      ${mediaDialog()}`;
   }
   function render(id,assetType='all',params=new URLSearchParams()){
     items=createAssetItems(data);byId=new Map(items.map(item=>[item.id,item]));
@@ -528,11 +543,13 @@ export function createAssetPreview(data){
         evidence.push(`<li><p>${escape(text)}</p>${quote?`<blockquote>${escape(quote)}</blockquote>`:''}<small>${label}</small></li>`);
       }
     }
-    const relatedLinks = (record?.related_ids || []).map(id => {
+    const pictured=new Set(record?.illustration_ids||[]);
+    const relatedLinks = (record?.related_ids || []).filter(id=>!pictured.has(id)).map(id => {
       const target = byId.get(id) || byId.get('images-'+id);
       return target ? `<li><a href="${assetHref(id)}">${escape(target.title)}</a></li>` : '';
     }).join('');
-    return detail(item)
+    const pictures=illustrations(item);
+    return detail(item)+pictures+(pictures && item.kind==='files'?mediaDialog():'')
       + (references.length ? `<section class="ap-detail-section entry-references" data-ai-section="${escape(record.id)}:references"><h2>资料来源</h2><ol>${references.map(ref=>'<li>'+ref+'</li>').join('')}</ol></section>` : '')
       + (evidence.length ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:citations"><h2>资料引文</h2><ul>${evidence.join('')}</ul></section>` : '')
       + (relatedLinks ? `<section class="ap-detail-section"><h2>关联条目</h2><ul>${relatedLinks}</ul></section>` : '');
@@ -612,13 +629,13 @@ export function createAssetPreview(data){
     const bindDialog=()=>{const dialog=root.querySelector('.ap-lightbox');if(!dialog)return;dialog.addEventListener('close',()=>{stopImageView?.();stopImageView=null;serial++;document.documentElement.classList.remove('has-media-lightbox');restoreModel();},{signal:events.signal});};
     const update=()=>{stopViewers();root.innerHTML=current?detailWithReferences(current):gallery();onContentChanged?.();bindDialog();syncHatInputs(root,beretParameters);root.querySelectorAll('[data-hat-value]').forEach(output=>{output.textContent=beretParameters[output.dataset.hatValue];});redrawHat=mountHatProfile(root,()=>beretParameters,events.signal);syncHatControls();startViewer();};
     const startViewer=async focusExpand=>{if(mode!=='model'||!current?.asset?.modelAvailable)return;const token=++serial,stage=root.querySelector('.ap-stage');if(!stage)return;try{const {mountViewer}=await import('/viewer.js');if(token!==serial||!stage.isConnected)return;viewer=mountViewer(stage,{root,allowStatic:true,focusNodes:current.asset.focusNodes,initialYaw:current.asset.initialYaw,staticPose:!!current.asset.staticPreview,onFrame:umbrella?.onFrame || (['beret','doctorate'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined),createModel:umbrella?.createModel || (['beret','doctorate'].includes(current.entry?.id)?()=>{beretModel=buildBeret(beretParameters);return beretModel;}:undefined),modelUrl:'/assets/models/'+current.asset.model+'.glb',onError:()=>{if(token!==serial||!stage.isConnected)return;viewer?.cleanup();viewer=null;stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;root.querySelector('.ap-viewer-controls').hidden=true;}});stage.insertAdjacentHTML('beforeend',resetIcon());addExpand(stage,'model');root.querySelector('.ap-viewer-controls').hidden=false;root.querySelector('[data-view-mode="model"] span').textContent='三维模型';if(focusExpand)stage.querySelector('.ap-expand')?.focus();}catch{if(token===serial&&stage.isConnected)stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;}};
-    const openImage = dialog => {
-      const file = selectedFile(current);
+    const openImage = (dialog,illustration) => {
+      const file = illustration?.getAttribute('src') || selectedFile(current);
       if (!file) return;
       const stage = dialog.querySelector('[data-lightbox-stage]');
       const img = document.createElement('img');
       img.src = file;
-      img.alt = (mode === 'images' && mediaCaption(current, media(current)[mediaIndex])) || current.title;
+      img.alt = illustration?.closest('figure')?.querySelector('figcaption')?.textContent || (mode === 'images' && mediaCaption(current, media(current)[mediaIndex])) || current.title;
       img.draggable = false;
       stage.replaceChildren(img);
       dialog.querySelector('[data-lightbox-controls]').hidden = true;
@@ -662,6 +679,7 @@ export function createAssetPreview(data){
         if(plateLink){
           const plate=linkedPlate(current.record,entry);
           plateLink.hidden=!plate;
+          plateLink.textContent=plate?.title||'';
           if(plate)plateLink.href=assetHref(plate.id);
           else plateLink.removeAttribute('href');
         }
@@ -687,19 +705,20 @@ export function createAssetPreview(data){
       }
       if(button.hasAttribute('data-reset-view')){viewer?.resetView();return;}
       if(button.hasAttribute('data-save-image')){
-        const path=assetImagePath(selectedFile(current));
+        const displayed=button.closest('dialog')?.querySelector('[data-lightbox-stage] img');
+        const path=assetImagePath(displayed?.getAttribute('src') || selectedFile(current));
         if(!path)return;
         const feedback=button.parentElement.querySelector('[data-shelf-feedback]');
         try{
           const shelf=createShelf();
           const existing=shelf.list().find(row=>row.payload?.schema==='ww-wiki-image'&&row.payload.path===path);
-          const caption=mode==='images'?mediaCaption(current,media(current)[mediaIndex]):'';
+          const caption=path!==selectedFile(current)?displayed.alt:mode==='images'?mediaCaption(current,media(current)[mediaIndex]):'';
           shelf.put({id:existing?.id,kind:'drawing',name:[current.title,caption].filter(Boolean).join(' · ').slice(0,100),payload:{schema:'ww-wiki-image',path}});
           feedback.textContent='已添加至素材柜';
         }catch(error){feedback.textContent=error.message;}
         return;
       }
-      if(button.dataset.expandMedia){const dialog=root.querySelector('.ap-lightbox');if(button.dataset.expandMedia==='model')await openModel(dialog);else openImage(dialog);return;}
+      if(button.dataset.expandMedia){const dialog=root.querySelector('.ap-lightbox');if(button.dataset.expandMedia==='model')await openModel(dialog);else openImage(dialog,button.closest('[data-illustration]')?.querySelector('img'));return;}
       if(button.hasAttribute('data-close-lightbox')){button.closest('dialog')?.close();return;}
       if(button.hasAttribute('data-start-viewer'))startViewer();
     },{signal:events.signal});

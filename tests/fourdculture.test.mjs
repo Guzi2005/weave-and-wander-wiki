@@ -9,8 +9,8 @@ test('站点条目保留已有资料，图版、出处与双向关联均可解�
   const db={records:[{id:'personal',title:'手记'}]};
   addFourDCultureRecords(db);
   const records=db.records.filter(record=>record.source?.site_id==='fourdculture');
-  const byId=new Map(records.map(record=>[record.id,record]));
-  assert.equal(records.length,byId.size);
+  const byId=new Map(db.records.map(record=>[record.id,record]));
+  assert.equal(db.records.length,byId.size);
   assert.equal(new Set(records.map(record=>record.source.country)).size,5);
   for(const record of records){
     assert.match(record.source.url,/^https:\/\/platform\.4dculture\.eu\/portfolio-item\//);
@@ -40,7 +40,7 @@ test('站点条目保留已有资料，图版、出处与双向关联均可解�
 test('采集影像按藏品或图中内容题名，迁移时保留另行编写的名称和图注',()=>{
   const db={records:[]};
   addFourDCultureRecords(db);
-  const plates=db.records.filter(record=>record.category==='图像');
+  const plates=db.records.filter(record=>record.category==='图像'&&record.source.site_id==='fourdculture');
   assert.ok(plates.every(record=>record.media.length===1));
   const media=plates.flatMap(record=>record.media);
   assert.equal(media.length,83);

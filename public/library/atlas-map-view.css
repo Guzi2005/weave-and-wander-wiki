@@ -3,6 +3,9 @@
 .av-surface{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.av-surface:active{cursor:grabbing}
 .av-face{outline:none;fill:#faf9ef;stroke:#a7bab4;stroke-width:.6;vector-effect:non-scaling-stroke}
 .av-face[data-country]{fill:#bfd3c8}.av-face[data-country],.av-face[data-region]{cursor:pointer}
+.av-divisions[data-layer] .av-face{fill:var(--lt-fill);stroke:#647b6e;stroke-width:.9}
+.av-surface:has(.av-divisions[data-layer]) .av-face[data-country=lithuania]{fill:#faf9ef;stroke:none}
+.av-divisions[data-layer] .av-face:is(:hover,:focus-visible){fill:#538777;stroke:#174f3f;stroke-width:1.5}
 .av-face:hover{fill:#ccdfd5}.av-face:focus{outline:none}.av-map .av-face:focus-visible{fill:#a1c5b2;stroke:#195b47;stroke-width:2}.av-face.av-selected{fill:#85b9aa;stroke:#247969}
 .av-border{pointer-events:none;fill:none;stroke:#9baea9;stroke-width:.7;vector-effect:non-scaling-stroke}
 .av-scope,.av-tools,.av-name{position:absolute;z-index:1;background:#fcfbf4ed;box-shadow:0 1px 5px #12352e20}

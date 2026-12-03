@@ -4,7 +4,7 @@ import {breadcrumbHTML} from './breadcrumb.js';
 import {lineIcon} from './line-icons.js';
 import {renderKnowledgeArticle,tagHref,recommendEthnicities} from './knowledge-base.js';
 import {mountMapLabels} from './region-labels.js';
-import {mountWorldMap,renderWorldArticle} from './world-map.js';
+import {loadWorldDirectory,mountWorldMap,renderWorldArticle} from './world-map.js';
 // Shared module: the demo owns routing; a future Wiki adapter supplies onNavigate.
 const NS = 'http://www.w3.org/2000/svg';
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -24,10 +24,10 @@ export function createRegionIndex(geo) {
 }
 function svgEl(tag, attrs = {}) { const el = document.createElementNS(NS,tag); for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v); return el; }
 // Lightweight geographic rendering; original GeoJSON is kept locally.
-export function geometryPath(geometry, project) {
+export function geometryPath(geometry, project, precision=2) {
   const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.type === 'MultiPolygon' ? geometry.coordinates : [];
   return polygons.map(polygon => polygon.map(ring => ring.map((point,i) => {
-    const [x,y]=project(point); return `${i?'L':'M'}${x.toFixed(2)},${y.toFixed(2)}`;
+    const [x,y]=project(point); return `${i?'L':'M'}${x.toFixed(precision)},${y.toFixed(precision)}`;
   }).join(' ')+'Z').join(' ')).join(' ');
 }
 const project = ([lon,lat]) => [(lon-73)*9,(54-lat)*10];
@@ -54,7 +54,7 @@ export function nearestRegions(regions,id,limit=5) {
 }
 const typeOf = r => r.name.includes('自治区')?'自治区':r.name.includes('特别行政区')?'特别行政区':r.name.endsWith('市')?'直辖市':'省';
 export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json', import.meta.url), onNavigate = id => {location.hash=tagHref(id);}, knowledge=null,records=[],renderExtraArticle=null,onArticleRendered=null,getContextRegions=null} = {}) {
-  let regions=[], current='china', destroyed=false, hoveredPath=null, worldMap=null, worldMapPromise=null;
+  let regions=[], current='china', destroyed=false, hoveredPath=null, worldMap=null, worldMapPromise=null,worldDirectory;
   let camera={x:0,y:0,zoom:1}, drag=null, suppressClickUntil=0;
   let targetCamera={...camera}, cameraFrame=0, labelFrame=0, mapLabels=null;
   const reducedMotion=matchMedia('(prefers-reduced-motion:reduce)');
@@ -69,6 +69,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
       if(!destroyed && current.startsWith('world-'))select(current);
     }}).then(instance=>{
       worldMap=instance;
+      if(!destroyed && (current==='abroad'||current.startsWith('world-')))worldMap.select(current);
       return instance;
     }).catch(error=>{worldMapPromise=null;throw error;});
     return worldMapPromise;
@@ -87,7 +88,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     $('.rm-list').innerHTML=matches.length?matches.map(r=>`<a href="${regionHref(r.id)}" data-region="${r.id}" ${current===r.id?'aria-current="page"':''}>${escape(r.short)}</a>`).join(''):'<p class="rm-empty">没有匹配的地域，请试试简称。</p>';
   }
   function article(id) {
-    const worldArticle=renderWorldArticle(id,worldMap?.data,records);
+    const worldArticle=renderWorldArticle(id,worldMap?.data||worldDirectory,records);
     if(worldArticle!==null){$('.rm-article').innerHTML=worldArticle+areaTechniques(id);return;}
     const extra=renderExtraArticle?.(id);
     if(extra!==null&&extra!==undefined){$('.rm-article').innerHTML=extra;return;}
@@ -113,9 +114,9 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     const world=id==='abroad'||id.startsWith('world-');
     if(!world || (previous!=='abroad' && !previous.startsWith('world-')))updateChinaSelection(id,previous);
     if(world){
-      if(!worldMap)await ensureWorldMap();
+      worldDirectory??=worldMap?.data || await loadWorldDirectory().catch(()=>null);
       if(destroyed || revision!==selectionRevision)return;
-      worldMap.select(id);
+      worldMap?.select(id);
     }
     article(id);
     onArticleRendered?.(id,$('.rm-article'));
