@@ -1,3 +1,4 @@
+import './library/control-hint.js';
 const $ = selector => document.querySelector(selector);
 const text = (tag, content) => Object.assign(document.createElement(tag), {textContent:content});
 const notice = message => { $('#notice').textContent = message; };

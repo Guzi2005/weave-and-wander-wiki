@@ -2270,3 +2270,23 @@ body {
 .route-loading{position:fixed;z-index:50;inset:49% auto auto 50%;width:1.4rem;height:1.4rem;margin-left:-.7rem;border:2px solid var(--line);border-top-color:var(--sage);border-radius:50%;pointer-events:none;animation:route-spin .8s linear infinite}
 @keyframes route-spin{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){#view{transition:none}.route-loading{animation:none}}
+
+.wiki-control-hint {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  box-sizing: border-box;
+  max-width: min(22rem, calc(100vw - 12px));
+  padding: .32rem .58rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line-dark);
+  border-inline-start: 3px solid var(--sage);
+  box-shadow: 0 2px 7px #243c3520;
+  font: 500 .77rem/1.45 var(--sans);
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .wiki-control-hint:not([hidden]) { animation: wiki-hint-in .13s ease-out both; }
+  @keyframes wiki-hint-in { from { opacity:0; transform:translateY(2px); } }
+}

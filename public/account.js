@@ -1,3 +1,4 @@
+import './library/control-hint.js';
 const form = document.querySelector('#credentials');
 const message = document.querySelector('#message');
 async function request(action, body) {

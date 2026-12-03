@@ -1,3 +1,4 @@
+import './library/control-hint.js';
 import {lineIcon} from './library/line-icons.js';
 import {assetImagePath} from '/library/asset-color-source.js';
 import {breadcrumb} from './library/breadcrumb.js';
