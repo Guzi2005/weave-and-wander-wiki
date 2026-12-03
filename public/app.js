@@ -82,6 +82,10 @@ function showAccountMenu() {
 showAccountMenu();
 const PUBLIC_SITE = staticExport || currentUser?.role !== 'admin';
 if (PUBLIC_SITE) document.documentElement.classList.add('public-site');
+if(currentUser?.role==='admin'){
+  const {mountAiReviews}=await import('./library/ai-reviews.js');
+  mountAiReviews(view);
+}
 const projectLibrary=createProjectLibrary(view,{readOnly:PUBLIC_SITE});
 mountPageHistory(view);
 let activeViewer = null;

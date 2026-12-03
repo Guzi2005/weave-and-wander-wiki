@@ -30,3 +30,5 @@ CREATE TABLE IF NOT EXISTS auth_attempts (
   attempts INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS auth_attempts_expiry ON auth_attempts(expires);
+
+CREATE TABLE IF NOT EXISTS ai_reviews (digest TEXT PRIMARY KEY, reviewer TEXT NOT NULL);

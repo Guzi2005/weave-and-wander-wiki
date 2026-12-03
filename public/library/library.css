@@ -614,3 +614,13 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-book-catalog{min-width:0;overflow-wrap:anywhere}
 .ap-book-catalog .ich-facts{margin-top:0}
 .ap-image-controls [data-shelf-feedback]:empty{display:none}
+
+@media(hover:hover){.ap-book-overview .ap-stage:not(:hover):not(:focus-within) .ap-expand{opacity:0;pointer-events:none}}
+.ap-book-contents>summary{cursor:pointer;font:500 1.15rem var(--serif)}
+.ap-contents-columns{margin-top:.8rem}
+.ap-contents-columns:has(.contents-scans){display:grid;grid-template-columns:minmax(0,min(27%,12rem)) minmax(0,1fr);gap:clamp(.6rem,2vw,1.5rem)}
+.ap-contents-columns .contents-scan-strip{display:grid;gap:.4rem}
+.ap-contents-columns .contents-scan-strip img{width:100%;height:auto}
+.ap-contents-transcript{white-space:pre-line}
+.ap-toc-line:hover{color:var(--sage);background:var(--paper-deep)}
+.ai-review-pill{margin-inline-start:.65em;border:1px solid var(--line);border-radius:999px;padding:.12em .65em;font:12px var(--sans);color:var(--sage);background:var(--paper-deep);vertical-align:middle;cursor:pointer}

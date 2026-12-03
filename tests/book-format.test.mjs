@@ -38,7 +38,7 @@ test('tagged book details render cover, contents, catalog fields, and introducti
   const preview=createAssetPreview({...fixture,records:[...fixture.records,record]});
   const html=preview.render('asset:'+record.id);
   const cover=html.indexOf('ap-detail-media');
-  const contents=html.indexOf('<h2>目录</h2>');
+  const contents=html.indexOf('<summary>目录</summary>');
   const catalog=html.indexOf('<dl class="ich-facts">');
   assert.doesNotMatch(html,/<h2>著录项<\/h2>/);
   const introduction=html.indexOf('<h2>内容简介</h2>');

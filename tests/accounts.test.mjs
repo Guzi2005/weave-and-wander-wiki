@@ -29,6 +29,9 @@ test('注册、授权、重新登录与注销通过同一个写入权限检查',
     const readerCookie = registration.headers.get('set-cookie').split(';')[0];
     assert.equal((await post('/api/media',{},readerCookie)).status,403);
     assert.equal((await fetch(base+'/api/admin',{headers:{cookie:readerCookie}})).status,403);
+    const review='/api/admin/reviews/'+'b'.repeat(64);
+    assert.equal((await post(review,{},readerCookie)).status,403);
+    assert.equal((await fetch(base+review)).status,401);
     assert.equal((await post('/api/admin/invites',{},readerCookie)).status,403);
     assert.equal((await post('/api/auth/register',{...login,email:'other@example.org'})).status,403);
     login.invite = issue();
@@ -42,6 +45,9 @@ test('注册、授权、重新登录与注销通过同一个写入权限检查',
     assert.equal((await signedIn.json()).user.role,'admin');
     const cookie = signedIn.headers.get('set-cookie').split(';')[0];
     assert.equal((await post('/api/media',{},cookie)).status,422);
+    assert.deepEqual(await (await fetch(base+review,{headers:{cookie}})).json(),{accepted:false});
+    assert.deepEqual(await (await post(review,{},cookie)).json(),{accepted:true});
+    assert.deepEqual(await (await fetch(base+review,{headers:{cookie}})).json(),{accepted:true});
     const issued = await post('/api/admin/invites',{},cookie);
     assert.equal(issued.status,201);
     const {code} = await issued.json();

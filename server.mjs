@@ -358,6 +358,11 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
         if (writing || pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
           const user = getAccounts().current(req);
           if (user?.role !== 'admin') return sendError(res,user ? 403 : 401,'请使用管理员账号登录');
+          const review=/^\/api\/admin\/reviews\/([a-f0-9]{64})$/.exec(pathname);
+          if(review && ['GET','POST'].includes(req.method)){
+            if(req.method==='POST')getAccounts().acceptReview(review[1],user.id);
+            return sendJson(res,200,{accepted:getAccounts().hasReview(review[1])});
+          }
           if (pathname === '/api/admin' && req.method === 'GET')
             return sendJson(res,200,getAccounts().overview(user.id));
           if (pathname.startsWith('/api/admin/') && req.method === 'POST') {

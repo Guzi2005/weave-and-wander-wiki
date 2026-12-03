@@ -115,6 +115,11 @@ async function route(request, db) {
     token = await sessionHash(request);
     actor = token && await db.prepare(sessionQuery).bind(token,Date.now()).first();
     if (!actor || actor.role !== 'admin') return error(actor ? 403 : 401,'请使用管理员账号登录');
+    const review=/^\/api\/admin\/reviews\/([a-f0-9]{64})$/.exec(pathname);
+    if(review && ['GET','POST'].includes(request.method)){
+      if(request.method==='POST')await db.prepare('INSERT OR IGNORE INTO ai_reviews(digest,reviewer) SELECT ?,? WHERE EXISTS ('+sessionQuery+" AND role='admin')").bind(review[1],actor.id,token,Date.now()).run();
+      return reply(200,{accepted:!!await db.prepare('SELECT 1 FROM ai_reviews WHERE digest=?').bind(review[1]).first()});
+    }
     if (request.method === 'GET' && pathname === '/api/admin') {
       const [users,invites] = await db.batch([
         db.prepare('SELECT id,email,role FROM users ORDER BY email'),

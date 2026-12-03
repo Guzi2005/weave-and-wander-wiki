@@ -2,7 +2,7 @@ import {externalLinkMark} from './external-link.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
 import {sourceMap,mountSourceMaps} from './source-map.js';
-import {contentsList,paginationDetails} from './book-contents.js';
+import {contentsList} from './book-contents.js';
 import {contentsScansHTML,mountContentsScans} from './contents-scans.js';
 import {recipeGallery,modelGallery,mountRecipeGallery,recipePalette} from './recipe-gallery.js';
 import {enableWheelPan} from './wheel-pan.js';
@@ -193,11 +193,11 @@ export function createAssetPreview(data){
     }
     for(const [label,value,source] of bibliography[item.id]?.facts||[]){
       if(source==='Zotero' && String(item.record.notes||'').includes(label+'：'+value))continue;
-      rows.push(`<dt>${escape(label)}</dt><dd>${escape(value)} <small>${escape(source)}</small></dd>`);
+      rows.push(`<dt>${escape(label)}</dt><dd>${escape(value)}${/^PDF 第/.test(source)?'':' <small>'+escape(source)+'</small>'}</dd>`);
     }
     rows.push(`<dt>档案编号</dt><dd>${escape(item.record.id)}</dd>`);
-    const evidence=(bibliography[item.id]?.imprints||[]).map(({page,image})=>
-      `<details><summary>版权页 · PDF 第 ${page} 页</summary><a href="${escape(image)}" target="_blank" rel="noopener"><img class="ap-imprint" src="${escape(image)}" alt="版权页 · PDF 第 ${page} 页" loading="lazy"></a></details>`).join('');
+    const evidence=(bibliography[item.id]?.imprints||[]).map(({image})=>
+      `<details><summary>版权页</summary><a href="${escape(image)}" target="_blank" rel="noopener"><img class="ap-imprint" src="${escape(image)}" alt="版权页" loading="lazy"></a></details>`).join('');
     if (!rows.length && !notes.length && !evidence) return '';
     return `<div class="ap-book-catalog">${rows.length?`<dl class="ich-facts">${rows.join('')}</dl>`:''}${notes.map(note=>`<p>${escape(note)}</p>`).join('')}${evidence}</div>`;
   }
@@ -207,16 +207,18 @@ export function createAssetPreview(data){
     const extracts=(entry?.extracts||[]).filter(([label])=>label==='印刷目录识读');
     const scans=entry?.contentsImages||[];
     const original=contentsScansHTML(scans);
-    const printed=scans.length?'':extracts.map(([,page,text])=>`<details><summary>目录识读 · ${escape(page)}</summary><p style="white-space:pre-line">${escape(text)}</p></details>`).join('');
     const lines=Array.isArray(item.record.contents)?item.record.contents:String(item.record.notes||'').split(/\r?\n/u).map(line=>/^目录：/u.test(line)?line.slice(3).trim():null).filter(Boolean);
     const directory=contentsList(entry?.toc?.length?entry.toc:lines,entry?.pagination?.segments);
-    return `<section class="ap-detail-section ap-book-contents"><h2>目录</h2>${original}${directory}${printed}${paginationDetails(entry)}${directory||original||printed?'':'<p>目录待补录</p>'}</section>`;
+    const text=directory||extracts.map(([, ,value])=>`<p class="ap-contents-transcript">${escape(value)}</p>`).join('');
+    return `<details class="ap-detail-section ap-book-contents" data-toc-title="目录"${entry?.aiSections?.includes('contents')?' data-ai-section="'+escape(item.id)+':contents"':''}><summary>目录</summary><div class="ap-contents-columns">${original}<div>${text||(!original?'目录待补录':'')}</div></div></details>`;
   }
   function bookIntroduction(item){
     if(!isBook(item.record))return '';
+    const sourced=bibliography[item.id]?.introduction;
+    if(sourced)return `<section class="ap-detail-section ap-book-introduction"><h2>内容简介</h2><p>${escape(sourced.text)}</p><small>来源：<a href="${escape(sourced.url)}" target="_blank" rel="noreferrer">${escape(sourced.source)}</a></small></section>`;
     const introduction=String(item.record.notes||'').split(/\r?\n/u).map(line=>line.trim()).find(line=>line.startsWith('简介：'))?.slice(3).trim();
     const excerpts=(bibliography[item.id]?.extracts||[]).filter(([label])=>label.includes('简介')||label==='序言摘录');
-    if(excerpts.length)return `<section class="ap-detail-section ap-book-introduction"><h2>内容简介</h2>${excerpts.map(([label,source,text])=>`<p>${escape(text)}</p><small>${escape(label)} · ${escape(source)}</small>`).join('')}</section>`;
+    if(excerpts.length)return `<section class="ap-detail-section ap-book-introduction"${excerpts.some(([label])=>label.includes('据原书目录编写'))?' data-ai-section="'+escape(item.id)+':intro"':''}><h2>内容简介</h2>${excerpts.map(([label,source,text])=>`<p>${escape(text)}</p><small>${escape(label)} · ${escape(source)}</small>`).join('')}</section>`;
     return introduction?`<section class="ap-detail-section ap-book-introduction"><h2>内容简介</h2><p>${escape(introduction)}</p></section>`:'';
   }
   function pageReference(source) {
@@ -428,7 +430,7 @@ export function createAssetPreview(data){
       return target ? `<li><a href="${assetHref(id)}">${escape(target.title)}</a></li>` : '';
     }).join('');
     return detail(item)
-      + (citations.length ? `<section class="ap-detail-section"><h2>资料引文</h2><ul>${citations.join('')}</ul></section>` : '')
+      + (citations.length ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:citations"><h2>资料引文</h2><ul>${citations.join('')}</ul></section>` : '')
       + (relatedLinks ? `<section class="ap-detail-section"><h2>关联条目</h2><ul>${relatedLinks}</ul></section>` : '');
   }
   function mount(root,{onContentChanged}={}){
