@@ -30,7 +30,7 @@ await copyFile(path.join(source, 'assets/models/lhasa-recipe.json'), path.join(o
 for(const name of await readdir(path.join(source,'assets/models'))){
   if(/^lhasa(?:_|-recipe)[a-z0-9_-]*\.(?:glb|webp|blend|json)$/.test(name))await copyFile(path.join(source,'assets/models',name),path.join(output,'assets/models',name));
 }
-for (const name of ['app.js', 'atlas.js', 'atlas.css', 'research.js', 'research.css', 'archive-layout.js', 'bead-physics.js', 'index.html', 'motif-preview.js', 'motif-recipe.js', 'motifs.js', 'node-styles.js', 'player-pages.js', 'questions.js', 'styles.css', 'scrollbars.css', 'viewer.js']) {
+for (const name of ['account.html', 'account.js', 'admin.html', 'admin.js', 'admin.css', 'app.js', 'atlas.js', 'atlas.css', 'research.js', 'research.css', 'archive-layout.js', 'bead-physics.js', 'index.html', 'motif-preview.js', 'motif-recipe.js', 'motifs.js', 'node-styles.js', 'player-pages.js', 'questions.js', 'styles.css', 'scrollbars.css', 'viewer.js']) {
   await copyFile(path.join(source, name), path.join(output, name));
 }
 let html = await readFile(path.join(output, 'index.html'), 'utf8');
@@ -39,8 +39,11 @@ html = html.replace('/styles.css', `/styles.css?v=${PUBLIC_VERSION}`)
   .replace('/library/library.css', `/library/library.css?v=${PUBLIC_VERSION}`)
   .replace('/research.css', `/research.css?v=${PUBLIC_VERSION}`)
   .replace('/experience/experience.css', `/experience/experience.css?v=${PUBLIC_VERSION}`)
-  .replace('/app.js', `/app.js?v=${PUBLIC_VERSION}`);
+  .replace('/app.js', `/app.js?v=${PUBLIC_VERSION}-accounts`);
 await writeFile(path.join(output, 'index.html'), html);
+const adminPath = path.join(output, 'admin.html');
+const adminHtml = await readFile(adminPath, 'utf8');
+await writeFile(adminPath, adminHtml.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="ww-public" content="true">'));
 for (const folder of ['experience', 'library', 'vendor', 'assets/books/liangshan-yi', 'assets/book-analysis', 'assets/guide', 'assets/research', 'assets/sdg', 'assets/ich-photos', 'assets/bench', 'assets/node-styles', 'assets/motifs', 'assets/patterns']) {
   const from = path.join(source, folder);
   const to = path.join(output, folder);
@@ -176,7 +179,10 @@ const publicQuestions = db.questions.filter(q => q.status === 'approved' &&
     game_versions:q.game_versions,status:q.status,needs_review:false}));
 
 const publishedLibrary={...(db.library||{revision:0,topics:null,trees:null,records:{}}),autosaves:[],records:Object.fromEntries(Object.entries(db.library?.records||{}).filter(([id])=>publicRecords.some(r=>r.id===id)).map(([id,row])=>[id,{...row,note:'',source:{author:row.source?.author||'',url:row.source?.url||''}}]))};
-const worker = `const RELATIONS=${JSON.stringify(db.relations || [])};\nconst RESEARCH=${JSON.stringify(researchResources)};\nconst RECORDS=${JSON.stringify(publicRecords)};\nconst QUESTIONS=${JSON.stringify(publicQuestions)};\nconst LIBRARY_ASSETS=${JSON.stringify(libraryAssets)};\nconst LIBRARY_STATE=${JSON.stringify(publishedLibrary)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
+// Inline the account handler so the Pages advanced-mode worker stays a single module.
+const accountModule = await readFile(path.join(root, 'cloud', 'accounts.mjs'), 'utf8');
+const accountHandler = accountModule.replace(/^export (?=(?:async )?function |const |class )/gm, '');
+const worker = `const handleAccounts = (() => {\n${accountHandler}\nreturn handleAccounts;\n})();\n` + `const RELATIONS=${JSON.stringify(db.relations || [])};\nconst RESEARCH=${JSON.stringify(researchResources)};\nconst RECORDS=${JSON.stringify(publicRecords)};\nconst QUESTIONS=${JSON.stringify(publicQuestions)};\nconst LIBRARY_ASSETS=${JSON.stringify(libraryAssets)};\nconst LIBRARY_STATE=${JSON.stringify(publishedLibrary)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
 const summary=r=>({id:r.id,title:r.title,record_type:r.record_type,category:r.category,
  status:r.status,parent_id:r.parent_id,collection_id:r.collection_id,culture:r.culture,
  media:r.media,revision:r.revision,updated_at:r.updated_at});
@@ -186,6 +192,9 @@ export default {async fetch(request,env){
  if(url.hostname==='weave-and-wander-wiki.fluorescentmice.fun'){
    url.hostname='ww-wiki.fluorescentmice.fun';
    return Response.redirect(url.toString(),301);
+ }
+ if(url.pathname.startsWith('/api/auth/') || ['/api/admin','/api/admin/invites','/api/admin/role','/api/admin/revoke'].includes(url.pathname)){
+   return handleAccounts(request,env.ACCOUNTS);
  }
  if(request.method!=='GET' && request.method!=='HEAD') return json({error:'只读站点'},405);
  if(url.pathname==='/api/relations')return json({relations:RELATIONS});

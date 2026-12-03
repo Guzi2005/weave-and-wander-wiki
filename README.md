@@ -50,15 +50,17 @@ npm run dev
 
 ## 邮箱账号与管理员
 
-使用 Node.js 22.13 或更高版本运行 `npm start`。在首页选择「登录 / 注册」，用邮箱、密码和邀请码注册读者账号。此版本将邮箱作为登录名，尚未接入邮件验证或找回密码服务。
+正式站通过 Cloudflare Pages 和 D1 提供账户服务。管理员从「我的账户 → 进入管理后台」管理用户权限和邀请码。在首页选择「登录 / 注册」，用邮箱、密码和邀请码注册读者账号。此版本将邮箱作为登录名，尚未接入邮件验证或找回密码服务。
 
-要建设资源，先登录自己的账号，在「我的账户」复制账户编号，然后在 Wiki 项目目录运行以下命令。请使用自己登录后看到的编号。
+### 本地开发账户
+
+使用 Node.js 22.13 或更高版本运行 `npm start`。要在本地建设资源，先登录本地账号，在「我的账户」复制账户编号，然后在 Wiki 项目目录运行以下命令。请使用自己登录后看到的编号。
 
 ```powershell
 node tools/grant-admin.mjs <账户编号>
 ```
 
-刷新首页后即可使用管理员编辑入口。账号与会话保存在 `data/accounts.sqlite`。如要在线提供注册和编辑，请将 HTTPS 站点反向代理到本机 Node 服务，保留原始 Host，并将 `WIKI_ORIGIN` 设置为完整 HTTPS 站点来源后启动。静态导出仅提供浏览。
+刷新首页后即可使用管理员编辑入口。账号与会话保存在 `data/accounts.sqlite`。正式环境使用 `wrangler.toml` 中的生产绑定 `ACCOUNTS` 和 `cloud/accounts.sql` 数据表。发布时运行 `npm run build:public` 和 `wrangler pages deploy dist-public --project-name ww-wiki --branch main`。
 
 ### 管理员 AI 整理
 

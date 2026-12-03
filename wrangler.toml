@@ -1,0 +1,8 @@
+name = "ww-wiki"
+pages_build_output_dir = "./dist-public"
+compatibility_date = "2026-11-03"
+
+[[env.production.d1_databases]]
+binding = "ACCOUNTS"
+database_name = "ww-wiki-accounts"
+database_id = "f362b1e7-8cd1-4214-b5a6-4c2808049aaf"

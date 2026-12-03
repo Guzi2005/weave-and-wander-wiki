@@ -33,10 +33,9 @@ function showEntryBanner() {
 showEntryBanner();
 
 const staticExport = document.querySelector('meta[name="ww-public"]')?.content === 'true';
-let currentUser = null;
-if (!staticExport) {
-  currentUser = await fetch('/api/auth/session', {cache:'no-store'})
+const currentUser = await fetch('/api/auth/session', {cache:'no-store'})
     .then(response => response.json()).then(result => result.user).catch(() => null);
+function showAccountMenu() {
   const account = document.createElement('details');
   account.className = 'wiki-account-link';
   account.setAttribute('aria-label', '用户账户');
@@ -77,6 +76,7 @@ if (!staticExport) {
   for (const element of [brand, header]) cornerSize.observe(element, {box:'border-box'});
   portrait.addEventListener('change', sizeAccountCorner);
 }
+showAccountMenu();
 const PUBLIC_SITE = staticExport || currentUser?.role !== 'admin';
 if (PUBLIC_SITE) document.documentElement.classList.add('public-site');
 const projectLibrary=createProjectLibrary(view,{readOnly:PUBLIC_SITE});

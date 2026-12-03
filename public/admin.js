@@ -4,7 +4,9 @@ const notice = message => { $('#notice').textContent = message; };
 const labels = {records:'档案条目',users:'用户管理',invites:'邀请码'};
 const columns = {records:['条目','类别','状态','操作'],users:['邮箱','权限','操作'],invites:['编号','到期时间','使用状态','操作']};
 const placeholders = {records:'搜索标题或条目编号',users:'搜索用户邮箱',invites:'搜索邀请编号或状态'};
-let data, self, tab = 'records', page = 0, editing;
+const accountsOnly = document.querySelector('meta[name="ww-public"]')?.content === 'true';
+$('[data-tab="records"]').hidden = accountsOnly;
+let data, self, tab = accountsOnly ? 'users' : 'records', page = 0, editing;
 const pageSize = 20;
 async function api(path,method='GET',body) {
   const response = await fetch(path,{method,cache:'no-store',headers:body && {'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -20,7 +22,7 @@ async function api(path,method='GET',body) {
 }
 async function load() {
   const admin = await api('/api/admin');
-  const archive = await api('/api/records');
+  const archive = accountsOnly ? {records:[]} : await api('/api/records');
   data = {records:archive.records,users:admin.users,invites:admin.invites};
   self = admin.self;
   $('#workspace').hidden = false;

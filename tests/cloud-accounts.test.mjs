@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { handleAccounts } from '../cloud/accounts.mjs';
+
+test('云端账号从邀请注册到授权、撤销、限流及退出', async t => {
+  const sqlite = new DatabaseSync(':memory:');
+  t.after(() => sqlite.close());
+  sqlite.exec(readFileSync(new URL('../cloud/accounts.sql', import.meta.url),'utf8'));
+  const db = {
+    prepare(sql) {
+      const query = sqlite.prepare(sql);
+      const statement = args => ({
+        bind:(...params) => statement(params),
+        first:() => query.get(...args),
+        run:() => ({meta:query.run(...args)}),
+        execute:() => query.columns().length ? {results:query.all(...args)} : {meta:query.run(...args)},
+      });
+      return statement([]);
+    },
+    batch(statements) {
+      sqlite.exec('BEGIN');
+      try {
+        const results = statements.map(s => s.execute());
+        sqlite.exec('COMMIT');
+        return results;
+      } catch (err) { sqlite.exec('ROLLBACK'); throw err; }
+    },
+  };
+  const base = 'https://wiki.example';
+  const call = (path,body,cookie='',origin=base) => handleAccounts(new Request(base+path,{
+    method:body ? 'POST' : 'GET',headers:{'Content-Type':'application/json',origin,cookie},body:body ? JSON.stringify(body) : undefined
+  }),db);
+  const credentials = {email:'Admin@example.org',password:'测试账号',invite:'test-only'};
+  const hash = createHash('sha256').update(credentials.invite).digest('hex');
+  sqlite.prepare('INSERT INTO invites(id,hash,expires) VALUES(?,?,?)').run('bootstrap',hash,Date.now()+60000);
+  assert.equal((await call('/api/admin')).status,401);
+  assert.equal((await call('/api/auth/register',credentials,'','https://other.example')).status,403);
+  assert.equal((await call('/api/auth/register',{...credentials,password:'x'.repeat(5000)})).status,413);
+  const [a,b] = await Promise.all([call('/api/auth/register',credentials),call('/api/auth/register',{...credentials,email:'someone@example.org'})]);
+  assert.deepEqual([a.status,b.status].sort(),[200,403]);
+  const created = a.ok ? a : b;
+  const user = (await created.json()).user;
+  assert.equal(user.role,'reader');
+  assert.match(created.headers.get('Set-Cookie'),/HttpOnly; Secure; SameSite=Strict/);
+  const authCookie = res => res.headers.get('Set-Cookie').split(';')[0];
+  assert.equal((await call('/api/admin',null,authCookie(created))).status,403);
+  sqlite.prepare("UPDATE users SET role='admin' WHERE id=?").run(user.id);
+  assert.equal((await call('/api/admin',null,authCookie(created))).status,401);
+  const login = await call('/api/auth/login',{email:user.email,password:credentials.password});
+  assert.equal(login.status,200);
+  const cookie = authCookie(login);
+  const invitation = await call('/api/admin/invites',{},cookie);
+  assert.equal(invitation.status,201);
+  const {code} = await invitation.json();
+  const taken = await call('/api/auth/register',{...credentials,email:user.email,invite:code});
+  assert.equal(taken.status,409);
+  const registered = await call('/api/auth/register',{...credentials,email:'new@example.org',invite:code});
+  assert.equal(registered.status,200);
+  const newId = (await registered.json()).user.id;
+  assert.equal((await call('/api/admin/role',{id:newId,role:'admin'},cookie)).status,200);
+  assert.equal((await call('/api/admin',null,authCookie(registered))).status,401);
+  assert.equal((await call('/api/admin/role',{id:user.id,role:'reader'},cookie)).status,422);
+  const fresh = await call('/api/admin/invites',{},cookie);
+  const overview = await (await call('/api/admin',undefined,cookie)).json();
+  assert.equal(overview.users.length,2);
+  assert.ok(!JSON.stringify(overview).includes((await fresh.json()).code));
+  assert.equal((await call('/api/admin/revoke',{id:overview.invites[0].id},cookie)).status,200);
+  assert.equal((await call('/api/auth/logout',{},cookie)).status,200);
+  assert.equal((await call('/api/admin',undefined,cookie)).status,401);
+  let last;
+  for (let i=0;i<16;i++) last = await call('/api/auth/login',{email:'random@example.org',password:'x'});
+  assert.equal(last.status,429);
+});

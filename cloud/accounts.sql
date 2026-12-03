@@ -1,0 +1,32 @@
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL,
+  salt TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'reader' CHECK (role IN ('reader', 'admin'))
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  uid TEXT NOT NULL REFERENCES users(id),
+  expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_uid ON sessions(uid);
+CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires);
+CREATE TABLE IF NOT EXISTS invites (
+  id TEXT PRIMARY KEY,
+  hash TEXT UNIQUE NOT NULL,
+  expires INTEGER NOT NULL,
+  usedBy TEXT REFERENCES users(id),
+  revoked INTEGER NOT NULL DEFAULT 0
+);
+CREATE TRIGGER IF NOT EXISTS invalidate_sessions_after_role_change
+AFTER UPDATE OF role ON users WHEN OLD.role <> NEW.role
+BEGIN
+  DELETE FROM sessions WHERE uid = NEW.id;
+END;
+CREATE TABLE IF NOT EXISTS auth_attempts (
+  key TEXT PRIMARY KEY,
+  expires INTEGER NOT NULL,
+  attempts INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS auth_attempts_expiry ON auth_attempts(expires);
