@@ -43,7 +43,7 @@ function showAccountMenu() {
   const corner = document.createElement('summary');
   corner.setAttribute('aria-label', currentUser ? '我的账户' : '登录或注册');
   corner.title = currentUser ? '我的账户' : '登录或注册';
-  corner.innerHTML = lineIcon('needle');
+  corner.innerHTML = `<span class="account-reel" aria-hidden="true"><span class="account-track"><span>${lineIcon('needle')}</span><span>${currentUser ? '我' : '登录'}</span></span></span>`;
   const links = document.createElement('nav');
   links.setAttribute('aria-label', '账户操作');
   account.append(corner, links);
