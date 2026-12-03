@@ -5,6 +5,8 @@ import {beadStamp} from '../public/experience/beads/facets.js';
 import {isSpecialSlot,readTray,saveTray} from '../public/experience/beads/tray.js';
 import {preparePlacement} from '../public/experience/beads/placement.js';
 import {cowriePoint,slitCentre,COWRIE_COLOR} from '../public/library/cowrie.js';
+import {pressedMould} from '../public/experience/beads/pressed-mould.js';
+import {pressedShadow} from '../public/experience/beads/pressed-glass.js';
 
 test('拖珠预览按最终珠宽在旋转后的串线上落位，原串在松手前保持原序',()=>{
   const strand=makePreset(0), original=structuredClone(strand);
@@ -107,7 +109,7 @@ test('海贝和巴洛克珍珠使用连续曲面，特殊捷克珠兼容已编�
   const tray=readTray({getItem:()=>JSON.stringify([old])});
   assert.deepEqual(tray.find(s=>s.key===old.key),old);
   assert.deepEqual(tray.filter(s=>isSpecialSlot(s.key)).map(s=>s.bead.shape),['pip','lentil','cowrie','czechFlower','czechBird']);
-  for(const shape of ['cowrie','baroque','czechFlower','czechBird']){
+  for(const shape of ['cowrie','baroque']){
     const bead=tray.find(s=>s.bead.shape===shape).bead;
     const svg=beadStamp(bead,.4,'brush',1.25);
     assert.match(svg,/<clipPath id="brush"><path d="M[^"]*C/);
@@ -124,6 +126,36 @@ test('串珠预设可独立改珠，导出后保留材质、形状、颜色与�
     assert.deepEqual(makePreset(i).beads[0],first);
     assert.deepEqual(parseStrand(JSON.parse(JSON.stringify(strand))),strand);
     assert.match(exportStrandSvg(strand),/fill="#935cba"/);
+  }
+});
+
+test('捷克模压花珠和鸟珠有实体侧壁、双面起伏及沿串线的穿孔',()=>{
+  for(const shape of ['czechFlower','czechBird']){
+    const mesh=pressedMould(shape),flower=shape==='czechFlower';
+    const heightAt=(x,y)=>{
+      let nearest=Infinity,z=0;
+      for(const p of mesh.vertices){
+        const d=Math.hypot(p[0]-x,p[1]-y);
+        if(d<nearest){nearest=d;z=p[2];}
+        else if(d===nearest)z=Math.max(z,p[2]);
+      }
+      return z;
+    };
+    const crown=flower?heightAt(0,-6):heightAt(1.5,0);
+    const recess=flower?heightAt(3,-3):heightAt(1.5,3.2);
+    assert.ok(crown-recess>.8);
+    assert.ok(mesh.indices.some(f=>f.kind==='bore')&&mesh.indices.some(f=>f.kind==='rim'));
+    assert.ok(mesh.vertices.every(([x,y,z])=>Number.isFinite(x)&&Math.hypot(y,z)>.81));
+    assert.ok(mesh.vertices.some(p=>p[2]<-3));
+    const bead=BEAD_SAMPLES.find(s=>s.bead.shape===shape).bead;
+    const shadow=(pitch)=>pressedShadow(shape,.38,pitch,'glass').match(/d="([^"]+)"/)[1];
+    assert.notEqual(shadow(0),shadow(1.33));
+    const stamp=beadStamp(bead,.38,'embossed',1.33);
+    assert.notEqual(stamp,beadStamp(bead,.38,'embossed',-1.33));
+    assert.ok(stamp.includes(shadow(1.33)));
+    assert.match(stamp,/mask="url\(#embossed-density\)"/);
+    assert.doesNotMatch(stamp,/Gradient|stroke=|Specular|NaN|Infinity/);
+    assert.doesNotMatch(beadStamp({...bead,material:'ceramic'},.38,'clay',1.33),/<mask/);
   }
 });
 

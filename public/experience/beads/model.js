@@ -71,7 +71,7 @@ export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=fa
     const bead=strand.beads[i], width=9*WIDTHS[bead.shape];
     const tangent=Math.atan2(Math.sin(angle)*foreshortening,Math.cos(angle))*180/Math.PI;
     const transform=`translate(${x} ${y}) scale(${scale})`;
-    const shadow=hasOrganicSurface(bead.shape)?organicShadow(bead.shape,angle,pitch)
+    const shadow=hasOrganicSurface(bead.shape)?organicShadow(bead.shape,angle,pitch,bead.material)
       :`<ellipse transform="rotate(${tangent})" rx="${width}" ry="7"/>`;
     shadows.push(`<g ${interactive?`data-bead-shadow="${i}"`:''} transform="${transform} translate(2.3 4.7)">${shadow}</g>`);
     const marker=interactive?`<path class="bead-pointer" d="M-2 -3 0 1 2 -3Z" fill="#973e2b" transform="rotate(${angle*180/Math.PI}) translate(0 ${-10*scale-4})" ${i===selected?'':'visibility="hidden"'}/>`:'';
