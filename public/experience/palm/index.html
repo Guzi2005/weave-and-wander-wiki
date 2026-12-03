@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>掌心小人 · W&amp;W 工坊</title>
+  <link rel="stylesheet" href="./palm.css">
+  <script type="module" src="./palm.js"></script>
+</head>
+<body>
+  <main>
+    <header><a href="/#/experience">← 工坊体验</a><h1>掌心小人</h1></header>
+    <div class="workbench">
+      <section id="stage" aria-label="角色预览与摄像头画面">
+        <video muted playsinline aria-hidden="true"></video>
+        <canvas aria-label="角色模型"></canvas>
+        <span id="mode">模型预览</span>
+      </section>
+      <section class="controls" aria-label="试玩设置">
+        <h2>角色</h2>
+        <p id="character" aria-live="polite">正在载入示例角色…</p>
+        <div class="files"><label class="file">导入我的 GLB<input id="file" type="file" accept=".glb,model/gltf-binary"></label>
+          <button id="reset" hidden>恢复示例</button></div>
+        <p id="file-message" role="status"></p>
+        <label class="rotation" for="yaw">角色朝向<input id="yaw" type="range" min="-180" max="180" value="12"></label>
+        <hr>
+        <h2>放到手上</h2>
+        <p>像托着一颗小果子那样，掌心向上，手指自然舒开。把镜头放在手的斜上方，让它看见掌纹。</p>
+        <label class="facing">镜头<select id="facing"><option value="user">前置镜头</option><option value="environment">后置镜头</option></select></label>
+        <label class="facing">拍摄角度<select id="angle"><option value="oblique">从斜上方拍</option><option value="overhead">从正上方俯拍</option></select></label>
+        <button id="camera" class="primary" disabled>开启摄像头</button>
+        <p id="status" role="status">摄像头已关闭。画面仅在本机处理。</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

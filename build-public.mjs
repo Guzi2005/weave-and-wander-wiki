@@ -17,7 +17,7 @@ addLiangshanRecords(db); includePrintBook(db);
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261203-worn-recipes';
+const PUBLIC_VERSION = 'wiki-20261204-palm';
 const chunkedAssets = {};
 
 try {
@@ -235,6 +235,11 @@ export default {async fetch(request,env){
      return new Response(stream,{headers});
  }
  const response=await env.ASSETS.fetch(request);
+ if(['/experience/palm/','/experience/palm/index.html'].includes(url.pathname)){
+   const palmResponse=new Response(response.body,response);
+   palmResponse.headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' blob:; media-src 'self' blob:");
+   return palmResponse;
+ }
  if(response.ok && url.pathname.startsWith('/assets/ich-photos/')){
    const cached=new Response(response.body,response);
    const type=url.pathname.endsWith('.json')?'public, max-age=300':

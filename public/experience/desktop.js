@@ -47,6 +47,7 @@ export function mountExperience(root,{app='home',drawing=null,sourceImage=null,s
         <div><h2>百褶裙编辑器</h2><p>从黑蓝样衣开始，调整裙片的褶数和条带配色，转动模型查看裙摆。</p></div>
       </a>
       <div class="xp-tools"><h2>创作工具</h2>
+        <a class="xp-app xp-tool" href="/experience/palm/"><img src="/assets/guide/entry/traveller.webp" width="144" height="144" alt="" decoding="async"><span><strong>掌心小人</strong><small>摊开手心，托起自己的小人。</small></span></a>
         <div class="xp-credited-tool">
           ${tool('cut','剪贴编辑器','剪出形状，叠成一张图纸。')}
           <a class="xp-art-credit" href="${yanchuan.href}" aria-label="图源 小红书 ${yanchuan.studio}（${yanchuan.account}），查看${yanchuan.title}词条">图源 <img src="/experience/icons/xiaohongshu.png" alt="小红书" width="16" height="16"> <strong>${yanchuan.studio}</strong>（${yanchuan.account}）</a>
