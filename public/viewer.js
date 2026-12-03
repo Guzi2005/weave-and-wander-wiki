@@ -19,6 +19,30 @@ function nodeVisibility(parser) {
   };
 }
 
+// The exported hair cap starts at a small latitude circle. Close that ring
+// at its pole while retaining the mesh's original skin weights and material.
+function closeHairCrown(model){
+  const geometry=model.getObjectByName('HairCap')?.geometry;
+  if(!geometry)return;
+  const positions=geometry.getAttribute('position');
+  geometry.computeBoundingBox();
+  const top=geometry.boundingBox.max.y;
+  const rim=[];
+  const bounds=new T.Box3();
+  const point=new T.Vector3();
+  for(let i=0;i<positions.count;i++){
+    point.fromBufferAttribute(positions,i);
+    if(Math.abs(point.y-top)>1e-6)continue;
+    rim.push(i);
+    bounds.expandByPoint(point);
+  }
+  const span=bounds.getSize(point);
+  if(rim.length<8 || Math.max(span.x,span.z)>.016)return;
+  const pole=bounds.getCenter(point);
+  for(const i of rim)positions.setXYZ(i,pole.x,top,pole.z);
+  positions.needsUpdate=true;
+}
+
 export function mountViewer(container, options={}) {
   const root=options.root||container.parentElement, c=id=>root.querySelector('#'+id);
   const state={mode:'idle',pace:1,spinSpeed:45,spinVariation:0,paused:false,modelReady:false};
@@ -216,6 +240,7 @@ export function mountViewer(container, options={}) {
       if(disposed||serial!==request){release(gltf.scene);return;}
       if(model){clearStyle();beadPhysics?.dispose();beadPhysics=null;mixer?.stopAllAction();mixer?.uncacheRoot(model);pivot.remove(model);release(model);}
       model=gltf.scene;
+      closeHairCrown(model);
       applyFlatMaterials();
       options.prepareModel?.(model);
       pivot.add(model);mixer=new T.AnimationMixer(model);currentAction=null;
