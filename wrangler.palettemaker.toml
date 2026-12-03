@@ -4,4 +4,4 @@ workers_dev = false
 routes = [{ pattern = "palettemaker.fluorescentmice.fun", custom_domain = true }]
 
 [assets]
-directory = "./public/experience/palettemaker"
+directory = "./public/experience/palettemaker/original"

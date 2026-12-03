@@ -33,36 +33,55 @@ export function swatchThumbnail(payload) {
 export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceName, signal, notice}) {
   let savedId = drawing;
   let referencePath = assetImagePath(sourceImage), referenceName = sourceName;
-  frame('<iframe data-swatches-frame class="xp-cut-frame" src="/experience/palettemaker/index.html?embed=1" title="PaletteMaker 配色卡编辑器" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads"></iframe>');
-  const editor = root.querySelector('[data-swatches-frame]');
+  let draft = null, editor, original;
+
+  function openEditor(useOriginal) {
+    original = useOriginal;
+    const folder = original ? '/experience/palettemaker/original/' : '/experience/palettemaker/';
+    const title = original ? 'EasyPalette 图片取色' : '配色卡精修';
+    frame(`<iframe data-swatches-frame class="xp-cut-frame" src="${folder}?embed=1" title="${title}" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads"></iframe>`);
+    editor = root.querySelector('[data-swatches-frame]');
+  }
+
+  function readDraft(data) {
+    const name = typeof data.name === 'string' ? data.name.trim() : '';
+    if (!name || name.length > 100) throw Error('请输入 1–100 字的配色卡名称。');
+    const sameImage = referencePath && assetImagePath(data.sourceImage) === referencePath;
+    const payload = parseColorSet({
+      ...data.payload,
+      sourceImage: sameImage ? referencePath : null,
+      sourceName: referenceName,
+    });
+    return {name, payload};
+  }
+
+  openEditor(!drawing);
   window.addEventListener('message', event => {
     if (event.origin !== location.origin || event.source !== editor.contentWindow) return;
     const send = message => event.source.postMessage(message, event.origin);
     try {
       if (event.data?.type === 'ww-swatches-ready') {
-        if (savedId) {
-          const row = shelf.list().find(entry => entry.id === savedId && entry.kind === 'palette');
+        if (original) {
+          if (referencePath) send({type: 'ww-swatches-image', name: referenceName, url: referencePath});
+        } else {
+          const row = draft || shelf.list().find(entry => entry.id === savedId && entry.kind === 'palette');
           if (!row) throw Error('找不到这张配色卡，请从素材柜重新打开。');
           const payload = parseColorSet(row.payload);
           referencePath = payload.sourceImage || null;
           referenceName = payload.sourceName || '';
           send({type: 'ww-swatches-load', name: row.name, payload, sourceImage: referencePath, sourceName: referenceName});
-        } else if (referencePath) {
-          send({type: 'ww-swatches-image', name: referenceName, url: referencePath});
         }
+      } else if (event.data?.type === 'ww-swatches-edit' && original) {
+        draft = readDraft(event.data);
+        openEditor(false);
       } else if (event.data?.type === 'ww-swatches-save') {
-        // Only the original asset supplied to this editor may be linked to a saved set.
-        const sameImage = referencePath && assetImagePath(event.data.sourceImage) === referencePath;
-        const payload = parseColorSet({
-          ...event.data.payload,
-          sourceImage: sameImage ? referencePath : null,
-          sourceName: referenceName,
-        });
+        const next = readDraft(event.data);
         if (savedId && !shelf.list().some(row => row.id === savedId && row.payload?.schema === 'ww-color-set')) {
           throw Error('原配色卡已移除，请从工坊桌面新建。');
         }
-        const row = shelf.put({id: savedId, kind: 'palette', name: event.data.name, payload});
+        const row = shelf.put({id: savedId, kind: 'palette', ...next});
         savedId = row.id;
+        draft = null;
         send({type: 'ww-swatches-result', ok: true, message: '配色卡已存入本机素材柜。'});
       }
     } catch (error) {

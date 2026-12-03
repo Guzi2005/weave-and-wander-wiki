@@ -1,3 +1,10 @@
+## 2026-12-03 · 站内 IrisLoom 与 EasyPalette
+
+- 影像详情可将当前原图交给 EasyPalette 取色或 IrisLoom 取纹。独立版拾色者部署到 palettemaker.fluorescentmice.fun，Wiki 使用同一构建并连接素材柜。
+- 用可拖动的纹样预览替换旧条带表格，参考图支持框选和点取颜色。支持撤销与重做、触摸与键盘操作。站内原版 IrisLoom 复刻台可将当前列直接应用到纹样。
+- EasyPalette 原版来源 Guzi2005/EasyPalette，Wiki 集成分支 f91578d。IrisLoom 复用本地 IrisVista 的 PaletteMakerNew，通过 tools/package-irisloom-studio.mjs 构建。
+- npm run check 与 237 项测试通过。Edge 在 1366px 和 390px 验证拖动分界、图像取纹、原版回传 34 条色带、素材柜保存与重开。
+
 ## 2026-12-03 · 开屏人物沿地球弧线定位
 
 - 按背景球面设置人物底部落点与径向倾角，窗口变化时同步重算；加粗入口像素字的笔画。

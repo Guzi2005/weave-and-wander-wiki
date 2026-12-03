@@ -242,7 +242,7 @@ export default {async fetch(request,env){
    cached.headers.set('Cache-Control',type);
    return cached;
  }
- if(url.pathname.startsWith('/experience/papercut/')){
+ if(url.pathname.startsWith('/experience/papercut/') || ['/experience/palettemaker/original/','/experience/palettemaker/original/index.html','/experience/irisloom/studio/','/experience/irisloom/studio/index.html'].includes(url.pathname)){
    const editorResponse=new Response(response.body,response);
    editorResponse.headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:");
    return editorResponse;

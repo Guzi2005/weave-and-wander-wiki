@@ -132,7 +132,7 @@ async function serveStatic(req, res, pathname) {
     sendError(res, 400, '路径编码无效');
     return;
   }
-  if (rel === '/') rel = '/index.html';
+  if (['/', '/experience/palettemaker/', '/experience/palettemaker/original/', '/experience/irisloom/studio/'].includes(rel)) rel += 'index.html';
   const filePath = path.normalize(path.join(PUBLIC_DIR, rel));
   // 路径穿越防护：解析结果必须仍位于 public 目录内。
   if (!filePath.startsWith(PUBLIC_DIR + path.sep)) {
@@ -152,7 +152,7 @@ async function serveStatic(req, res, pathname) {
       'X-Content-Type-Options': 'nosniff',
     // Embedded GLB textures use object URLs: ImageBitmapLoader fetches them,
     // while TextureLoader's browser fallback displays them as images.
-    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self'"+(pathname.startsWith('/experience/papercut/')?" 'unsafe-inline'":"")+"; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:",
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self'"+((pathname.startsWith('/experience/papercut/') || rel === '/experience/palettemaker/original/index.html' || rel === '/experience/irisloom/studio/index.html')?" 'unsafe-inline'":"")+"; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:",
     });
     if (req.method === 'HEAD') {
       res.end();

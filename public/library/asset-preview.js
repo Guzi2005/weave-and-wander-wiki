@@ -348,8 +348,10 @@ export function createAssetPreview(data){
       ? media(item).find(entry => entry.label === '纹样概览' && entry.path.startsWith('/assets/patterns/'))
       : null;
     const isModel=mode==='model'&&item.asset?.modelAvailable;
-    const swatchHref = isModel ? null : assetSwatchHref(selectedFile(item), item.title);
-    const swatchLink = isModel ? '' : `<a data-asset-swatches ${swatchHref ? `href="${escape(swatchHref)}"` : 'hidden'}>用此图取色</a>`;
+    const colorLinks = isModel ? '' : [['swatches','用此图取色'], ['palette','提取条带']].map(([editor,label]) => {
+      const href = assetSwatchHref(selectedFile(item), item.title, editor);
+      return `<a data-asset-${editor} data-color-editor="${editor}" ${href ? `href="${escape(href)}"` : 'hidden'}>${label}</a>`;
+    }).join('');
     const stageMedia=isModel?`${image(item.cover,item.title,'loading="eager"')}<span class="ap-model-loading" role="status">正在加载三维预览…</span>`:`<div class="ap-main-image">${image(selectedFile(item),caption || item.title,'loading="eager"')}</div>`;
     const mediaFigure=`<figure class="ap-detail-media${hasThumbnails?' has-thumbnails':''}"${item.record?.pattern_text?.length?' data-toc-title="图例"':' data-toc-title="资料预览"'}>
         <div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${isModel?resetIcon():''}${isModel||selectedFile(item)?expandIcon(isModel?'model':'image'):''}</div>${thumbnails}</div>
@@ -358,7 +360,7 @@ export function createAssetPreview(data){
     const mediaLayout=item.kind==='books'?`<div class="ap-book-overview">${mediaFigure}${bookContents(item)}${bookCatalog(item)}</div>${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
     return `${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
-        <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div><div class="mp-asset-links">${attribute}${swatchLink}</div></div>
+        <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div><div class="mp-asset-links">${attribute}</div><div class="mp-asset-links">${colorLinks}</div></div>
         ${diagram ? `<img class="ap-pattern-diagram" src="${escape(diagram.path)}" alt="${escape(item.title)}示意图" decoding="async">` : ''}
       </header>
       ${patternText(item.record)}
@@ -528,12 +530,11 @@ export function createAssetPreview(data){
         button.setAttribute('aria-pressed', 'true');
         mainImage.src = entry.path;
         mainImage.alt = caption || current.title;
-        const swatchLink = root.querySelector('[data-asset-swatches]');
-        if (swatchLink) {
-          const href = assetSwatchHref(entry.path, current.title);
-          swatchLink.hidden = !href;
-          if (href) swatchLink.href = href;
-          else swatchLink.removeAttribute('href');
+        for (const link of root.querySelectorAll('[data-color-editor]')) {
+          const href = assetSwatchHref(entry.path, current.title, link.dataset.colorEditor);
+          link.hidden = !href;
+          if (href) link.href = href;
+          else link.removeAttribute('href');
         }
         const captionNode = root.querySelector('[data-image-caption]');
         captionNode.textContent = caption;

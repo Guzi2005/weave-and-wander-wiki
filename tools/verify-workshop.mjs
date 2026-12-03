@@ -14,6 +14,10 @@ try{
  await expect(page.locator('.xp-desktop a[href="#/experience/swatches"]')).toBeVisible();
  await page.screenshot({path:output+'/workshop-desktop.png'});
  await page.locator('.xp-app[href="#/experience/palette"]').click();
+ const loom=page.getByRole('region',{name:'IrisLoom 条带纹样编辑器'});
+ await expect(loom).toBeVisible();
+ await loom.getByRole('button',{name:'插入条带'}).click();
+ await loom.getByLabel('当前条带颜色').fill('#2468ac');
  await page.locator('[data-name="palette"]').fill('验收色卡');await page.locator('[data-name="palette"]').press('Tab');
  await page.getByRole('button',{name:'存入色卡柜',exact:true}).click();await expect(page.locator('.xp-status')).toContainText('已保存');
  await page.goto(url('skirt'));await expect(page.locator('.xp-model')).toHaveAttribute('data-pleats','0,80,120,120');
