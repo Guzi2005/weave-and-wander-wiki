@@ -8,3 +8,6 @@
 .ap-pagination summary { cursor:pointer; }
 .ap-pagination p { margin:.3em 0; }
 .ap-pagination ul { margin:.2em 0; padding:0; }
+
+.mp-asset-links .ap-bookmark-tag.ap-community-tag{background:#e4deef;color:#50375e}
+.mp-asset-links a.ap-community-tag:hover,.mp-asset-links a.ap-community-tag:focus-visible{text-decoration:underline}
