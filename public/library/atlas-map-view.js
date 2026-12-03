@@ -44,19 +44,26 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   }
   let home,box,selected=null,selectedLabel='',lastTap,gesture;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const period=1000,worldHeight=560;
+  const worldWidth=1000,worldHeight=560;
   let target,frame=0,lastFrame=0,resize,flight;
-  const tiles=new Map();
-  function setViewport([x,y,w,h]){
-    x-=Math.round(x/period)*period;
-    for(const [i,group] of tiles){
-      const hidden=(i+1)*period<x||i*period>x+w;
-      const display=hidden?'none':'';
-      if(group.style.display!==display)group.style.display=display;
-    }
-    svg.setAttribute('viewBox',[x,y,w,h].join(' '));
+  let zoomBuffer;
+  function constrainX(x,w){
+    return w>=worldWidth?(worldWidth-w)/2:Math.max(0,Math.min(worldWidth-w,x));
   }
-  function drawBox(){setViewport(box);}
+  function setViewport(bounds){svg.setAttribute('viewBox',bounds.join(' '));}
+  function drawBox(){
+    zoomBuffer=null;plane.style.transform='';setViewport(box);
+  }
+  function drawZoom(){
+    const [x,y,w,h]=box;
+    if(!zoomBuffer||x<zoomBuffer.x||y<zoomBuffer.y||x+w>zoomBuffer.x+zoomBuffer.w||
+       y+h>zoomBuffer.y+zoomBuffer.h||zoomBuffer.w>w*3){
+      zoomBuffer={x:x-w*.25,y:y-h*.25,w:w*1.5,h:h*1.5};
+      setViewport([zoomBuffer.x,zoomBuffer.y,zoomBuffer.w,zoomBuffer.h]);
+    }
+    const dx=(zoomBuffer.x-x)*plane.clientWidth/w,dy=(zoomBuffer.y-y)*plane.clientHeight/h;
+    plane.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+zoomBuffer.w/w+')';
+  }
   function flightBox(from,to,t){
     const ease=t*t*(3-2*t),logScale=Math.log(to[2]/from[2]);
     const p=Math.abs(logScale)<.00001?ease:Math.expm1(logScale*ease)/Math.expm1(logScale);
@@ -91,8 +98,10 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
       box=[...to];drawBox();animation.cancel();flight=null;
     };
   }
-  function camera(next,fly=false){
+  function camera(next,fly=false,zooming=false){
     stopFlight();
+    if(!zooming&&zoomBuffer)drawBox();
+    next[0]=constrainX(next[0],next[2]);
     next[1]=Math.max(0,Math.min(worldHeight-next[3],next[1]));
     target=next;
     if(reduced.matches||fly){
@@ -110,7 +119,8 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
       if(box.every((v,i)=>Math.abs(v-target[i])<target[2]*.00009)){
         box=[...target];drawBox();frame=0;return;
       }
-      drawBox();frame=requestAnimationFrame(tick);
+      if(zooming)drawZoom();else drawBox();
+      frame=requestAnimationFrame(tick);
     }
     frame=requestAnimationFrame(tick);
   }
@@ -119,40 +129,18 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     stopFlight();
     const w=Math.max(home[2]/(country?80:18),Math.min(home[2],target[2]*factor));
     const h=w*home[3]/home[2];
-    camera([target[0]+fx*(target[2]-w),target[1]+fy*(target[3]-h),w,h]);
+    camera([target[0]+fx*(target[2]-w),target[1]+fy*(target[3]-h),w,h],false,true);
   }
   function fitWorld(){
     if(!svg.clientWidth||!svg.clientHeight)return;
     const w=worldHeight*svg.clientWidth/Math.max(1,svg.clientHeight);
     if(home?.[2]===w)return;
     stopFlight();
-    const h=box?.[3]||worldHeight,cx=box?box[0]+box[2]/2:period/2;
-    home=[(period-w)/2,0,w,worldHeight];
-    box=[cx-w*h/worldHeight/2,box?.[1]||0,w*h/worldHeight,h];
+    const h=box?.[3]||worldHeight,cx=box?box[0]+box[2]/2:worldWidth/2;
+    home=[(worldWidth-w)/2,0,w,worldHeight];
+    box=[constrainX(cx-w*h/worldHeight/2,w*h/worldHeight),box?.[1]||0,w*h/worldHeight,h];
     target=[...box];
-    // The left edge stays within half a tile of the origin at every zoom.
-    const count=Math.ceil(w/period+.5);
-    for(let i=-1;i<=count;i++){
-      if(!i||tiles.has(i))continue;
-      const tile=svgNode('g',{transform:'translate('+i*period+' 0)','aria-hidden':'true'});
-      for(const [index,node] of Array.from(layer.children).entries())copyToTile(tile,node,index);
-      svg.append(tile);tiles.set(i,tile);
-    }
     drawBox();
-  }
-  function copyToTile(tile,node,index){
-    if(node.classList.contains('av-divisions')){
-      const group=svgNode('g',{class:'av-divisions','clip-path':node.getAttribute('clip-path')});
-      for(const [i,path] of Array.from(node.children).entries())copyToTile(group,path,'division-'+i);
-      tile.append(group);return;
-    }
-    node.id='atlas-world-shape-'+index;
-    const copy=svgNode('use',{href:'#'+node.id,tabindex:'-1'});
-    if(node.dataset.name){copy.dataset.face=node.id;copy.dataset.name=node.dataset.name;}
-    tile.append(copy);
-  }
-  function hit(node){
-    return node.dataset.face?svg.getElementById(node.dataset.face):node.closest('.av-face');
   }
   const plus=button(tools,'+','放大地图',()=>zoom(.7));
   const minus=button(tools,'−','缩小地图',()=>zoom(1/.7));
@@ -167,9 +155,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   let project,baseCount,regionTimer;
   const countryShapes=new Map(),datasets=new Map();
   function clearDivisions(){
-    for(const group of [layer,...tiles.values()]){
-      while(group.children.length>baseCount)group.lastElementChild.remove();
-    }
+    while(layer.children.length>baseCount)layer.lastElementChild.remove();
   }
   async function chooseCountry(id,initial=false){
     clearTimeout(regionTimer);
@@ -183,7 +169,6 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     if(!initial)onCountry(id);
     if(!id){
       const overview=[...home];
-      overview[0]+=Math.round((box[0]+box[2]/2-period/2)/period)*period;
       camera(overview,true);return;
     }
     const countryPath=countryShapes.get(id);
@@ -218,9 +203,6 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
         if(!row.name){layer.append(svgNode('path',{class:'av-border',d:row.d}));continue;}
         const path=face(row.d,row.name,row.id,null,group);
         path.dataset.division=id;
-      }
-      for(let index=baseCount;index<layer.children.length;index++){
-        for(const tile of tiles.values())copyToTile(tile,layer.children[index],index);
       }
       label.value=selectedLabel;
       if(initial&&focusRegion)focusPath(selected||countryPath);
@@ -261,8 +243,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     const b=path.getBBox();
     const ratio=Math.max(1/(country?80:18),Math.min(1,Math.max(b.width/home[2],b.height/home[3])*1.55));
     const w=home[2]*ratio,h=home[3]*ratio;
-    let x=b.x+(b.width-w)/2;
-    x+=Math.round((box[0]+box[2]/2-x-w/2)/period)*period;
+    const x=b.x+(b.width-w)/2;
     camera([x,b.y+(b.height-h)/2,w,h],true);
   }
   function activate(path,focus=false){
@@ -278,19 +259,19 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
       else regionTimer=setTimeout(()=>onRegion(path.dataset.region,false),500);
     }
   }
-  function at(x,y){return new DOMPoint(x,y).matrixTransform(svg.getScreenCTM().inverse());}
   svg.addEventListener('wheel',event=>{
-    event.preventDefault();stopFlight();const p=at(event.clientX,event.clientY);
-    const unit=event.deltaMode===1?16:event.deltaMode===2?svg.clientHeight:1;
-    const visible=svg.viewBox.baseVal;
-    zoom(Math.exp(Math.max(-240,Math.min(240,event.deltaY*unit))*.0025),(p.x-visible.x)/visible.width,(p.y-visible.y)/visible.height);
+    event.preventDefault();
+    const rect=wrap.getBoundingClientRect();
+    const unit=event.deltaMode===1?16:event.deltaMode===2?rect.height:1;
+    const delta=Math.max(-240,Math.min(240,event.deltaY*unit));
+    zoom(Math.exp(delta*.0018),(event.clientX-rect.left)/rect.width,(event.clientY-rect.top)/rect.height);
   },{...options,passive:false});
   wrap.addEventListener('contextmenu',event=>event.preventDefault(),options);
   svg.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||![0,2].includes(e.button))return;
     e.preventDefault();clearTimeout(regionTimer);
-    stopFlight();cancelAnimationFrame(frame);frame=0;target=[...box];
-    gesture={start:[...box],scale:svg.getScreenCTM().a,button:e.button,id:e.pointerId,x:e.clientX,y:e.clientY,path:hit(e.target),drag:false};
+    stopFlight();if(zoomBuffer)drawBox();cancelAnimationFrame(frame);frame=0;target=[...box];
+    gesture={start:[...box],scale:svg.getScreenCTM().a,button:e.button,id:e.pointerId,x:e.clientX,y:e.clientY,path:e.target.closest('.av-face'),drag:false};
     svg.setPointerCapture(e.pointerId);
   },options);
   svg.addEventListener('pointermove',e=>{
