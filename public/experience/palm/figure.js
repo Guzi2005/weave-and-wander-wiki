@@ -39,14 +39,16 @@ export function createFigureView(canvas) {
   gradient.addColorStop(1,'rgba(38,31,24,0)');
   ink.fillStyle = gradient;
   ink.fillRect(0,0,64,64);
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(.48,.095),
-    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(stamp), transparent:true, depthWrite:false}));
-  shadow.position.z = -.6;
-  scene.add(shadow);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(stamp), transparent:true, depthWrite:false, side:THREE.DoubleSide}));
+  shadow.rotation.x = -Math.PI/2;
+  shadow.position.y = -.002;
+  pivot.add(shadow);
+  const up = new THREE.Vector3(0,1,0), normal = new THREE.Vector3();
   const light = new THREE.DirectionalLight(0xfff2dd, 2.4);
   light.position.set(-2, 3, 4);
   scene.add(light);
-  let generation = 0, model = null, width = 0, height = 0;
+  let generation = 0, model = null, width = 0, height = 0, footprint = 1;
 
   async function load(file) {
     const ticket = ++generation;
@@ -71,7 +73,7 @@ export function createFigureView(canvas) {
     if (ticket !== generation) { release(next); return false; }
     const box = new THREE.Box3().setFromObject(next, true);
     const size = box.getSize(new THREE.Vector3());
-    if (!(size.y > 0) || !Number.isFinite(size.length())) {
+    if (!(size.y > 0 && Math.max(size.x,size.z) > 0) || !Number.isFinite(size.length())) {
       release(next);
       throw new Error('角色没有可显示的立体模型。');
     }
@@ -82,6 +84,8 @@ export function createFigureView(canvas) {
     group.add(next);
     if (model) { pivot.remove(model); release(model); }
     model = group;
+    footprint = Math.max(size.x,size.z)/size.y;
+    shadow.scale.setScalar(footprint);
     pivot.add(model);
     return true;
   }
@@ -93,13 +97,15 @@ export function createFigureView(canvas) {
       width = w; height = h;
     }
     if (!pose || !model) { renderer.clear(); return; }
-    const {x,y,size} = pose;
+    const {x,y} = pose;
+    const size = pose.diameter !== undefined ? pose.diameter/footprint : Math.min(h*.59, w*.75/footprint);
     camera.left = -x / size;
     camera.right = (w - x) / size;
     camera.top = y / size;
     camera.bottom = (y - h) / size;
     camera.updateProjectionMatrix();
-    pivot.rotation.y = yaw;
+    pivot.quaternion.setFromUnitVectors(up,normal.copy(pose.normal));
+    model.rotation.y = yaw;
     renderer.render(scene, camera);
   }
   function dispose() {

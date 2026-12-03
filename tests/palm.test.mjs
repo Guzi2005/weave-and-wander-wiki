@@ -1,55 +1,67 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {palmPose, smoothPose, supportGesture} from '../public/experience/palm/tracking.js';
+import {CAN_DIAMETER_M,palmPose,selectPalm,smoothPose} from '../public/experience/palm/tracking.js';
+import {recoverHighlights} from '../public/experience/palm/exposure.js';
 
-const points = Array.from({length:21}, () => ({x:0.55,y:0.6}));
-points[0] = {x:0.55,y:0.8};
-points[5] = {x:0.50,y:0.55};
-points[17] = {x:0.60,y:0.55};
-const close = (actual,expected) => assert.ok(Math.abs(actual-expected)<1e-8);
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} ≠ ${b}`);
 
-test('feet follow the palm through portrait cropping and front-camera mirroring', () => {
-  const back = palmPose(points,640,480,300,600,false);
-  const front = palmPose(points,640,480,300,600,true);
-  close(back.x,190);
-  close(front.x,110);
-  close(back.y,405.75);
-  close(front.y,back.y);
-  close(front.size,back.size);
-  close(back.size,108);
-});
+// Rotate an open palm around the camera x axis and project at 1800 px/m.
+function poseAt(angle,side=1,mirror=false) {
+  const world=Array.from({length:21},()=>({x:0,y:0,z:0}));
+  for (const [i,x,y] of [[5,.035,-.075],[9,.012,-.08],[13,-.012,-.076],[17,-.034,-.064]]) {
+    world[i]={x:side*x,y:y*Math.cos(angle),z:-y*Math.sin(angle)};
+  }
+  const uv=world.map(({x,y})=>({x:.58+x*1800/640,y:.7+y*1800/480}));
+  return palmPose(uv,world,{categoryName:side===1?'Right':'Left',score:.92},640,480,300,600,mirror);
+}
 
-test('only an open palm facing up can support a character in the selected camera view', () => {
+test('can diameter follows metric scale at arbitrary camera angles including edge-on, for both hands',()=>{
   for (const side of [1,-1]) {
-    const hand = {categoryName:side===1?'Right':'Left',score:.95};
-    const world = Array.from({length:21},()=>({x:0,y:0,z:0}));
-    world[5] = {x:side*.04,y:-.04,z:.06};
-    world[17] = {x:-side*.04,y:-.04,z:.06};
-    for (const tip of [8,12,16,20]) {
-      world[tip-2].y = -.08;
-      world[tip].y = -.11;
+    for (const angle of [0,.5,Math.PI/2,-.6]) {
+      const p=poseAt(angle,side);
+      close(p.diameter,CAN_DIAMETER_M*1800*1.25);
+      close(p.normal.x,0);
+      close(p.normal.y,Math.sin(angle));
+      close(p.normal.z,Math.cos(angle));
+      const mirrored=poseAt(angle,side,true);
+      close(mirrored.x,300-p.x);
+      close(mirrored.y,p.y);
+      close(mirrored.diameter,p.diameter);
     }
-    assert.equal(supportGesture(world,world,hand),'ready');
-    assert.equal(supportGesture(world,world,{...hand,score:.55}),'uncertain');
-    const back = world.map(p=>({...p,x:-p.x}));
-    assert.equal(supportGesture(back,back,hand),'turn');
-    assert.equal(supportGesture(back,back,hand,true),'turn');
-    const flatToLens = world.map(p=>({...p,z:0}));
-    assert.equal(supportGesture(flatToLens,flatToLens,hand),'lift');
-    assert.equal(supportGesture(flatToLens,flatToLens,hand,true),'ready');
-    for (const tip of [8,12,16,20]) world[tip].y = -.05;
-    assert.equal(supportGesture(world,world,hand),'open');
-    assert.equal(supportGesture([],[],hand),'uncertain');
+    assert.equal(poseAt(Math.PI,side),null);
   }
 });
 
-test('tracking hides on loss, smooths small movements and reacquires without a stale anchor', () => {
-  const a = {x:20,y:30,size:10}, b = {x:200,y:130,size:20};
-  assert.equal(palmPose([],640,480,400,300,true),null);
-  assert.equal(smoothPose(a,null,80),null);
-  assert.equal(smoothPose(null,b,20),b);
-  assert.equal(smoothPose(a,b,600),b);
-  const smoothed = smoothPose(a,b,40);
-  assert.ok(smoothed.x>a.x && smoothed.x<b.x);
-  assert.ok(smoothed.size>a.size && smoothed.size<b.size);
+test('selfie view reflects the lateral component of the support normal',()=>{
+  const world=Array.from({length:21},()=>({x:0,y:0,z:0}));
+  for (const [i,x] of [[5,.03],[9,.01],[13,-.01],[17,-.03]]) world[i]={x,y:-.08,z:x};
+  const uv=world.map(p=>({x:.5+p.x*3,y:.7+p.y*3}));
+  const args=[uv,world,{categoryName:'Right',score:.99},640,480,640,480];
+  const a=palmPose(...args,false), b=palmPose(...args,true);
+  assert.ok(Math.abs(a.normal.x)>.6);
+  close(a.normal.x,-b.normal.x);
+  close(a.normal.z,b.normal.z);
+});
+
+test('holds the active hand, smooths its normal, and resets on hand change or loss',()=>{
+  const a=poseAt(.1), b=poseAt(.8), other={...b,hand:'Left',diameter:b.diameter*2};
+  assert.equal(selectPalm([other,b],a),b);
+  assert.equal(selectPalm([other,b],null),other);
+  assert.equal(smoothPose(a,other,40),other);
+  assert.equal(smoothPose(a,null,50),null);
+  const mixed=smoothPose(a,b,40);
+  assert.ok(mixed.normal.y>a.normal.y && mixed.normal.y<b.normal.y);
+  close(Math.hypot(...Object.values(mixed.normal)),1);
+});
+
+test('exposure recovery expands residual detail within a washed-out highlight',()=>{
+  const w=120,h=80, pixels=new Uint8ClampedArray(w*h*4);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const i=(y*w+x)*4, v=x%4<2?226:249;
+    pixels.set([v,v,v,255],i);
+  }
+  const clipped=recoverHighlights(pixels,w,h);
+  close(clipped,.5);
+  assert.ok(pixels[8]-pixels[0]>55);
+  assert.equal(pixels[3],255);
 });
