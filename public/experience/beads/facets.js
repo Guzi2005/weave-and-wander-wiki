@@ -1,5 +1,6 @@
 import {COWRIE_RADII} from '../../library/cowrie.js';
 import {hasOrganicSurface,organicStamp} from './organic.js';
+import {clayTint,clayGrain} from './earthenware.js';
 // Orthographic, face-lit meshes. Keep the same projection for the editor and shelf artwork.
 export const WIDTHS = {round:1, oval:1.36, facet:1, tube:1.18, disc:.42,
   cube:1, bicone:1.22, drop:1.35, melon:1, ring:1.1, flower:1, star:1.05,
@@ -113,6 +114,7 @@ const pigments = {
   wood:   {ambient:.65,diffuse:.38,sky:.06},
   metal:  {ambient:.40,diffuse:.71,sky:.16},
   ceramic:{ambient:.58,diffuse:.46,sky:.14},
+  earthenware:{ambient:.61,diffuse:.32,sky:.035},
 };
 function faceColor(base,[x,y,z],material){
   const {ambient,diffuse,sky}=pigments[material];
@@ -158,6 +160,7 @@ function perimeter(frontFaces,points){
   return path;
 }
 export function beadStamp({shape,material,color},angle,clipId,pitch=PITCH){
+  if(material==='earthenware')color=clayTint(color);
   if(hasOrganicSurface(shape))return organicStamp({shape,material,color},angle,clipId,pitch);
   const base=color.slice(1).match(/../g).map(s=>parseInt(s,16));
   const cos=Math.cos(angle),sin=Math.sin(angle);
@@ -180,5 +183,6 @@ export function beadStamp({shape,material,color},angle,clipId,pitch=PITCH){
   }
   visible.sort((a,b)=>a.depth-b.depth);
   const outline=perimeter(front,points);
-  return `<defs><clipPath id="${clipId}"><path d="${outline}"/></clipPath></defs><g clip-path="url(#${clipId})"><path d="${outline}" fill="${color}"/><g shape-rendering="crispEdges">${visible.map(f=>f.path).join('')}</g></g>`;
+  const grain=material==='earthenware'?clayGrain(angle,pitch):'';
+  return `<defs><clipPath id="${clipId}"><path d="${outline}"/></clipPath></defs><g clip-path="url(#${clipId})"><path d="${outline}" fill="${color}"/><g shape-rendering="crispEdges">${visible.map(f=>f.path).join('')}</g>${grain}</g>`;
 }

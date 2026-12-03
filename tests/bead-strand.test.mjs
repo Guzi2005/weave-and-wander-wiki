@@ -8,6 +8,26 @@ import {cowriePoint,slitCentre,COWRIE_COLOR} from '../public/library/cowrie.js';
 import {pressedMould} from '../public/experience/beads/pressed-mould.js';
 import {pressedShadow} from '../public/experience/beads/pressed-glass.js';
 
+test('旧陶瓷图纸和样珠按瓷打开，陶与瓷在同色混串中分别渲染并保存',()=>{
+  const old={shape:'round',material:'ceramic',color:'#6eaaa1',size:9};
+  const clay={...old,material:'earthenware'};
+  assert.equal(MATERIALS[old.material],'瓷');
+  assert.equal(MATERIALS[clay.material],'陶');
+  const stored=[{key:'custom-old',name:'旧样珠',bead:old}];
+  const tray=readTray({getItem:()=>JSON.stringify(stored)});
+  assert.deepEqual(tray.find(slot=>slot.key==='custom-old').bead,old);
+  assert.ok(tray.some(slot=>slot.name==='赤陶'&&slot.bead.material===clay.material));
+  const strand={...makePreset(0),beads:[old,clay]};
+  assert.deepEqual(parseStrand(JSON.parse(JSON.stringify(strand))),strand);
+  for(const shape of Object.keys(SHAPES)){
+    const porcelain=beadStamp({...old,shape},.72,'sample');
+    const earthenware=beadStamp({...clay,shape},.72,'sample');
+    assert.notEqual(porcelain,earthenware);
+    assert.doesNotMatch(earthenware,/NaN|Infinity|undefined/);
+  }
+  assert.match(exportStrandSvg(strand),/fill="#583e31"/);
+});
+
 test('拖珠预览按最终珠宽在旋转后的串线上落位，原串在松手前保持原序',()=>{
   const strand=makePreset(0), original=structuredClone(strand);
   const shell=BEAD_SAMPLES.find(s=>s.bead.shape==='cowrie').bead;

@@ -1,4 +1,5 @@
 import {pressedMould} from './pressed-mould.js';
+import {clayGrain} from './earthenware.js';
 
 // Resolve the curved face, the far petals and the bore by depth before tracing
 // the diffuse tone bands. The SVG has one path per tone even on a full bracelet.
@@ -127,7 +128,7 @@ export function pressedShadow(shape,angle,pitch,material){
 }
 export function pressedStamp({shape,color,material},angle,id,pitch){
   const {bands,density}=view(shape,angle,pitch,material==='glass'),base=color.slice(1).match(/../g).map(v=>parseInt(v,16));
-  const contrast={glass:.58,stone:.63,ceramic:.51,metal:.74,wood:.45}[material];
+  const contrast={glass:.58,stone:.63,ceramic:.51,metal:.74,wood:.45,earthenware:.37}[material];
   const path=(d,fill)=>`<path d="${d}" fill="${fill}" fill-rule="evenodd"/>`;
   const fills=bands.map((d,i)=>{
     if(!d)return '';
@@ -138,5 +139,6 @@ export function pressedStamp({shape,color,material},angle,id,pitch){
   // Apply transmission once to the whole bead, so overlapping tone bands do not
   // accumulate opacity. The thin rim can transmit a little of the underlying cord.
   const mask=density.length?`<mask id="${id}-density" maskUnits="userSpaceOnUse" x="-16" y="-16" width="32" height="32"><rect x="-16" y="-16" width="32" height="32" fill="white" opacity=".68"/><g opacity=".58">${path(density[0],'white')}</g><g opacity=".64">${path(density[1],'white')}</g></mask>`:'';
-  return `<defs><clipPath id="${id}"><path d="${bands[0]}" clip-rule="evenodd"/></clipPath>${mask}</defs><g clip-path="url(#${id})" ${mask?`mask="url(#${id}-density)"`:''}>${fills}</g>`;
+  const grain=material==='earthenware'?clayGrain(angle,pitch):'';
+  return `<defs><clipPath id="${id}"><path d="${bands[0]}" clip-rule="evenodd"/></clipPath>${mask}</defs><g clip-path="url(#${id})" ${mask?`mask="url(#${id}-density)"`:''}>${fills}${grain}</g>`;
 }

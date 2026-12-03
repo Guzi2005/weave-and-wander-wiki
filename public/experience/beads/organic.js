@@ -1,4 +1,5 @@
 import {isPressedGlass,pressedShadow,pressedStamp} from './pressed-glass.js';
+import {clayGrain} from './earthenware.js';
 import {COWRIE_RADII,COWRIE_GROOVE,slitCentre,slitWidth} from '../../library/cowrie.js';
 
 const shellWidth=9*COWRIE_RADII[0]/COWRIE_RADII[1];
@@ -11,7 +12,7 @@ const round=n=>Number(n.toFixed(3));
 function tones(color,material,angle,pitch){
   const base=color.slice(1).match(/../g).map(h=>parseInt(h,16));
   const mix=(target,weight)=>'#'+base.map((n,i)=>Math.round(n+(target[i]-n)*weight).toString(16).padStart(2,'0')).join('');
-  const strength={glass:.29,stone:.23,wood:.18,metal:.33,ceramic:.21}[material];
+  const strength={glass:.29,stone:.23,wood:.18,metal:.33,ceramic:.21,earthenware:.12}[material];
   const light=.5+.5*Math.cos(angle-.6)*Math.sin(pitch);
   return {base:color,light:mix([255,247,225],strength+light*.13),shade:mix([72,66,82],strength+.08-light*.06),
     deep:mix([48,49,63],strength+.28),warm:mix([208,165,129],.20)};
@@ -58,5 +59,5 @@ export function organicStamp({shape,material,color},angle,id,pitch){
   const cx=round(50-19*c-22*s),cy=round(50+19*s-22*c);
   const diffuse=`<radialGradient id="${id}-tone" cx="${cx}%" cy="${cy}%" r="83%"><stop stop-color="${t.light}"/><stop offset=".49" stop-color="${color}"/><stop offset=".83" stop-color="${t.shade}"/><stop offset="1" stop-color="${t.deep}"/></radialGradient>`;
   return `<g transform="${poseMatrix(shape,angle,pitch)}"><defs><clipPath id="${id}"><path d="${silhouette}"/></clipPath>${diffuse}</defs>`
-    +path(silhouette,color)+path(silhouette,`url(#${id}-tone)`)+`<g clip-path="url(#${id})">${surfaces[shape](t)}</g></g>`;
+    +path(silhouette,color)+path(silhouette,`url(#${id}-tone)`)+`<g clip-path="url(#${id})">${surfaces[shape](t)}${material==='earthenware'?clayGrain():''}</g></g>`;
 }
