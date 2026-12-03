@@ -62,7 +62,11 @@ export function createProjectLibrary(view,{readOnly=false}={}){
   }catch(error){if(token!==latest)return;view.innerHTML='<p class="rm-error" role="alert">资料库未能加载。<button type="button">重新加载</button></p>';view.querySelector('button').onclick=()=>{initPromise=null;render(location.hash);};console.error(error);}
  }
  function leave(){attached=false;latest++;instance?.assets.cleanup();instance?.libraryView.cleanup();instance?.toc.cleanup();}
- return {render,leave};
+ async function bookReviewEntries(){
+   const library=await(initPromise??=initialize());
+   return library.assets.bookReviewEntries();
+ }
+ return {render,leave,bookReviewEntries};
 }
 
 async function mountEnsembleLinks(anchorNode,recordId,store,knowledge){

@@ -687,5 +687,11 @@ export function createAssetPreview(data){
     bindDialog();
     startViewer();
   }
-  return {render,mount,cleanup,items};
+  function bookReviewEntries(){
+    return createAssetItems(data).filter(item=>item.kind==='books').map(item=>({
+      title:item.title,id:canonicalBookId(item.id),
+      sections:bookCatalog(item)+bookContents(item)+bookIntroduction(item)
+    }));
+  }
+  return {render,mount,cleanup,items,bookReviewEntries};
 }

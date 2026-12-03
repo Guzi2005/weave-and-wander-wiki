@@ -21,3 +21,13 @@
 
 .mp-asset-links .ap-bookmark-tag.ap-community-tag{background:#e4deef;color:#50375e}
 .mp-asset-links a.ap-community-tag:hover,.mp-asset-links a.ap-community-tag:focus-visible{text-decoration:underline}
+
+.review-queue { max-width:48rem; margin-inline:auto; padding:clamp(1rem,4vw,3rem) 0; }
+.review-queue > a,.review-return { color:var(--sage); font-size:.9rem; }
+.review-queue > p { color:var(--ink-soft); }
+.review-queue section { padding:1.15rem 0; border-top:1px solid var(--line); }
+.review-queue h2 { margin:0 0 .6rem; font:500 1.18rem var(--serif); }
+.review-queue ul { display:flex; flex-wrap:wrap; gap:.4rem 1.2rem; list-style:none; margin:0; padding:0; }
+.review-queue li a { display:inline-block; padding:.35rem 0; text-underline-offset:.2em; }
+[data-ai-section] { scroll-margin-block-start:5rem; }
+.review-return { display:inline-block; margin-block:.6rem; }

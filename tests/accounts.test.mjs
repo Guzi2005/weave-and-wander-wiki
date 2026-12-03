@@ -29,6 +29,14 @@ test('注册、授权、重新登录与注销通过同一个写入权限检查',
     const readerCookie = registration.headers.get('set-cookie').split(';')[0];
     assert.equal((await post('/api/media',{},readerCookie)).status,403);
     assert.equal((await fetch(base+'/api/admin',{headers:{cookie:readerCookie}})).status,403);
+    const profile={username:'  艾玛 ',city:'上海',avatar:''};
+    assert.equal((await post('/api/auth/profile',profile)).status,401);
+    assert.equal((await post('/api/auth/profile',{...profile,avatar:'data:image/svg+xml,invalid'},readerCookie)).status,422);
+    const updated=await (await post('/api/auth/profile',{...profile,id:'someone-else'},readerCookie)).json();
+    assert.equal(updated.user.username,'艾玛');
+    assert.equal(updated.user.id,user.id);
+    assert.equal((await (await fetch(base+'/api/auth/session',{headers:{cookie:readerCookie}})).json()).user.city,'上海');
+    assert.equal((await fetch(base+'/api/admin/reviews',{headers:{cookie:readerCookie}})).status,403);
     const review='/api/admin/reviews/'+'b'.repeat(64);
     assert.equal((await post(review,{},readerCookie)).status,403);
     assert.equal((await fetch(base+review)).status,401);
@@ -48,6 +56,7 @@ test('注册、授权、重新登录与注销通过同一个写入权限检查',
     assert.deepEqual(await (await fetch(base+review,{headers:{cookie}})).json(),{accepted:false});
     assert.deepEqual(await (await post(review,{},cookie)).json(),{accepted:true});
     assert.deepEqual(await (await fetch(base+review,{headers:{cookie}})).json(),{accepted:true});
+    assert.deepEqual(await (await fetch(base+'/api/admin/reviews',{headers:{cookie}})).json(),{accepted:['b'.repeat(64)]});
     const issued = await post('/api/admin/invites',{},cookie);
     assert.equal(issued.status,201);
     const {code} = await issued.json();
