@@ -1,5 +1,6 @@
 import {addLiangshanRecords} from './lib/liangshan-book.mjs';
 import {accounts} from './lib/accounts.mjs';
+import { generateDrafts } from './lib/ai-drafts.mjs';
 import {LibraryError} from './lib/library-schema.mjs';
 import {loadLibraryAssets} from './lib/library-assets.mjs';
 // W&W Wiki 本地服务器。仅监听 127.0.0.1:4318，Node 内置模块，无框架、无外部依赖。
@@ -329,7 +330,7 @@ async function handleApi(req, res, pathname, url, store, mediaDir) {
 const configuredOrigin = process.env.WIKI_ORIGIN ? new URL(process.env.WIKI_ORIGIN) : null;
 if (configuredOrigin && configuredOrigin.protocol !== 'https:') throw new Error('WIKI_ORIGIN 需要 HTTPS');
 
-export function buildServer(store, { mediaDir = MEDIA_DIR, auth, accountFile = path.join(HERE,'data','accounts.sqlite') } = {}) {
+export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, accountFile = path.join(HERE,'data','accounts.sqlite') } = {}) {
   let accountStore = auth;
   const getAccounts = () => accountStore ??= accounts(accountFile);
   const server = http.createServer(async (req, res) => {
@@ -355,6 +356,12 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, accountFile = p
           if (pathname === '/api/admin' && req.method === 'GET')
             return sendJson(res,200,getAccounts().overview(user.id));
           if (pathname.startsWith('/api/admin/') && req.method === 'POST') {
+            if (pathname === '/api/admin/ai/drafts' || pathname === '/api/admin/ai/confirm') {
+              const input = await readJson(req, 512 * 1024);
+              if (getAccounts().current(req)?.role !== 'admin') return sendError(res,403,'需要管理员权限');
+              if (pathname.endsWith('/drafts')) return sendJson(res,200,{drafts:await generateDrafts(input,store,aiOptions)});
+              return sendJson(res,200,{records:store.confirmAiDrafts(input?.drafts)});
+            }
             const input = await readJson(req,4096);
             const actor = getAccounts().current(req);
             if (actor?.role !== 'admin') return sendError(res,403,'需要管理员权限');

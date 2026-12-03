@@ -155,6 +155,7 @@ const publicRecords = sourceRecords.map(r => ({
   culture:r.culture, place:r.place, date_text:r.date_text,
   observations:(r.observations || []).filter(x => !/\/(?:assets|media)\//.test(x)),
   tagIds:r.tagIds, contents:r.contents,
+  related_ids:r.related_ids, citations:r.citations?.map(({text,source,quote})=>({text,source,quote})),
   notes:r.collection_id==='costume_books'||r.collection_id==='bibliography'
     ? (r.notes||'').split(/\r?\n/).filter(line=>/^(出版社|出版年|ISBN|页数|装帧|语言|丛书|版次|册次|副标题|目录|简介)：/.test(line)).join('\n') : undefined,
   pattern_text:r.pattern_text,

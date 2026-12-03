@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 整理 · W&amp;W Wiki</title>
+<link rel="icon" href="/assets/ww-logo.jpg"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/admin.css"></head>
+<body><header class="site-header"><div class="wrap header-row"><a class="brand" href="/"><img class="brand-logo" src="/assets/ww-logo.jpg" alt=""><span class="brand-name">W&amp;W Wiki</span></a><a class="btn btn-quiet" href="/admin.html">管理工作台</a></div></header>
+<main class="wrap ai-workbench"><h1 class="page-title">AI 整理</h1><p id="notice" role="status">正在核对管理员权限…</p><a id="login" href="/account.html" hidden>前往账户页面</a>
+<form id="compose" hidden><fieldset id="inputs"><legend>整理资料</legend>
+<h2>建档目标</h2><label for="search">查找已有条目</label><input type="search" id="search" placeholder="输入标题或编号"><div id="matches" class="ai-matches"></div>
+<label for="new-title">新条目标题</label><div class="ai-row"><input id="new-title" maxlength="120"><button class="btn btn-quiet" id="add-target" type="button">加入目标</button></div>
+<p id="selection-count"></p><div id="selected"></div>
+<h2>来源资料</h2><div id="sources"></div><button type="button" class="btn btn-quiet" id="add-source">添加另一份资料</button>
+<p>生成时，选中的标题、资料原文和网页摘录会发送给管理员配置的 AI 服务。</p>
+<button class="btn primary">生成带出处的草稿</button></fieldset></form>
+<form id="review" hidden><fieldset id="review-inputs"><legend>审核草稿</legend><p>勾选要写入的事实，并对照引文修改表述。已有条目将追加所选内容，本次确认的条目将相互关联。</p><div id="drafts"></div><div class="ai-row"><button class="btn primary" id="confirm">确认写入 Wiki</button><button class="btn btn-quiet" type="button" id="back">返回修改资料</button></div></fieldset></form>
+<div id="saved"></div></main><script type="module" src="/admin-ai.js"></script></body></html>

@@ -235,3 +235,39 @@ test('无 ID 创建保持随机 WW-L 行为；PATCH 不可改 ID', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('AI 确认一次写入新旧条目的资料、引文和双向关联，重试不会重复写入', t => {
+  const { store, dir } = makeStore();
+  t.after(() => rmSync(dir, { recursive:true, force:true }));
+  const old = store.create({title:'上衣', notes:'原笔记', observations:['原观察']});
+  const fact = {text:'衣襟带刺绣', source:'资料 1', quote:'衣襟带刺绣'};
+  const drafts = [
+    {id:old.id, revision:1, title:old.title, facts:[fact]},
+    {id:'WW-AI-0000000000000001', revision:0, title:'刺绣', facts:[fact]},
+  ];
+  const results = store.confirmAiDrafts(drafts);
+  assert.equal(results.length, 2);
+  const saved = store.get(old.id).record;
+  assert.equal(saved.notes, old.notes);
+  assert.deepEqual(saved.observations, ['原观察',fact.text]);
+  assert.deepEqual(saved.citations, [fact]);
+  assert.deepEqual(saved.related_ids, [results[1].id]);
+  assert.deepEqual(store.get(results[1].id).record.related_ids, [old.id]);
+  store.load();
+  assert.deepEqual(store.confirmAiDrafts(drafts), results);
+  assert.deepEqual(store.get(old.id).record, saved);
+  assert.equal(store.count(), SEED_COUNT + 2);
+});
+
+test('AI 确认遇到版本冲突或缺失引文时整批撤回', t => {
+  const { store, dir, dataFile } = makeStore();
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const old = store.create({title:'已有条目'});
+  const first = {title:'新条目', facts:[{text:'材料是棉',source:'资料',quote:'棉布'}]};
+  const second = {...first, title:old.title, id:old.id, revision:2};
+  const before = readFileSync(dataFile);
+  assert.throws(() => store.confirmAiDrafts([first,second]), ValidationError);
+  assert.throws(() => store.confirmAiDrafts([first,{...first,facts:[{text:'无引文'}]}]), ValidationError);
+  assert.deepEqual(readFileSync(dataFile), before);
+  assert.equal(store.count(), SEED_COUNT + 1);
+});

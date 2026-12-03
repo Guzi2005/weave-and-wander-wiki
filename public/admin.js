@@ -69,6 +69,7 @@ function render() {
   $('#caption').textContent=labels[tab];
   $('#query').placeholder=placeholders[tab];
   $('#action').hidden=tab==='users';
+  $('#ai-action').hidden=tab!=='records';
   $('#action').textContent=tab==='records'?'＋ 新建条目':'＋ 生成邀请码';
   const term=$('#query').value.trim().toLowerCase();
   const rows=data[tab].filter(row=>{

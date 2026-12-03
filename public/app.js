@@ -817,6 +817,7 @@ function renderIntake() {
 
   view.replaceChildren(
     el('h1', { class: 'page-title', text: '快速收录' }),
+    el('a', { class: 'btn btn-quiet', href: '/admin-ai.html', text: '用 AI 整理关联条目' }),
     el('p', { class: 'page-sub', text: '最小输入是一张图或一个链接；其余字段可以之后补。不为了通过校验伪造网址。' }),
     el('div', { class: 'intake-form' }, [
       field('图片（可选，PNG/JPEG/GIF/WebP，≤8MB）', fileInput),

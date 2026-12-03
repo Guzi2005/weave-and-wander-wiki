@@ -55,3 +55,16 @@ dialog::backdrop { background: color-mix(in srgb, var(--ink) 50%, transparent); 
 #email-options li:is(:hover,[aria-selected=true]) {background:var(--paper-deep)}
 #submit-account {display:block;width:100%;min-height:44px;background:var(--indigo-deep);color:white}
 #switch-account {display:table;margin:.85rem auto;color:var(--indigo-deep);text-underline-offset:.25em}
+
+.ai-workbench { max-width: 52rem; padding-bottom: 4rem; }
+.ai-workbench fieldset { min-width: 0; margin: 1rem 0; padding: 1rem; border: 1px solid var(--line); }
+.ai-workbench legend { font-family: var(--serif); font-size: 1.25rem; }
+.ai-workbench h2 { font-size: 1.3rem; }
+.ai-workbench :is(input:not([type=checkbox]),textarea) { box-sizing: border-box; width: 100%; padding: .55rem; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line-dark); }
+.ai-workbench textarea { resize: vertical; }
+.ai-workbench label { display: block; margin: .5rem 0; }
+.ai-row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.ai-row input { flex: 1; min-width: 10rem; }
+.ai-matches { max-height: 12rem; overflow: auto; }
+.ai-workbench blockquote { border-left: 2px solid var(--line-dark); margin: .4rem 0 1rem; padding-left: .75rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ai-workbench .ai-fact { margin-bottom: 1.5rem; }
