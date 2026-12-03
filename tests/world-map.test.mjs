@@ -25,6 +25,7 @@ test('M49 country article uses official region hierarchy and retains composite m
   assert.doesNotMatch(china,/亚洲/);
   assert.doesNotMatch(china,/东亚/);
   assert.match(china,/156/);
+  assert.ok(renderWorldArticle('world-440',data).includes('href="#/atlas?country=lithuania&layer=counties"'));
   const palestine=renderWorldArticle('world-275',data);
   assert.match(palestine,/以色列\/巴勒斯坦/);
   assert.match(palestine,/376、275|275、376/);

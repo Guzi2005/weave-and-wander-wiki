@@ -29,18 +29,21 @@ export function mediaKey(record,entry){
   return record._files?.find(file=>file.path===entry.path)?.id||entry.path;
 }
 export function recordImages(records){
-  const rows=[];
+  const byPath=new Map();
   for(const record of records){
     const entries=(record.media||[]).filter((entry,index)=>collectedImage(record,entry,index));
     for(const entry of entries){
       const media=mediaKey(record,entry);
-      // A media link also selects image mode on a record that has a 3D model.
-      rows.push({cover:entry.path,title:entry.title || (entries.length>1 && entry.label ? entry.label : record.title),
+      // A single-image catalogue record owns its gallery link even when a garment also displays the photo.
+      const plate=record.category==='图像' && entries.length===1;
+      if(byPath.has(entry.path) && (!plate || byPath.get(entry.path).plate))continue;
+      const href='#/asset/'+encodeURIComponent(record.id);
+      byPath.set(entry.path,{plate,cover:entry.path,title:plate?record.title:entry.title || (entries.length>1 && entry.label ? entry.label : record.title),
         width:entry.width,height:entry.height,source:record.source?.site_id || 'records',
-        href:'#/asset/'+encodeURIComponent(record.id)+'?media='+encodeURIComponent(media)});
+        href:plate?href:href+'?media='+encodeURIComponent(media)});
     }
   }
-  return rows;
+  return [...byPath.values()];
 }
 function exhibitionImages(resources){
   return resources.flatMap(resource=>{

@@ -8,7 +8,7 @@
 .av-scope,.av-tools,.av-name{position:absolute;z-index:1;background:#fcfbf4ed;box-shadow:0 1px 5px #12352e20}
 .av-scope{inset:12px auto auto 12px;display:flex;align-items:center}.av-scope span{padding-inline:.65rem;font-size:.85rem}.av-tools{inset:12px 12px auto auto;display:grid}.av-map button{background:transparent;color:inherit;border:0;border-radius:0;cursor:pointer;padding:.45rem .65rem;font:inherit;font-size:.85rem}.av-scope [aria-pressed=true],.av-map button:hover{background:#deece3}.av-tools button{font:1.2rem/1 sans-serif;min-width:34px;min-height:34px}.av-name{inset:auto 12px 12px auto;padding:.3em .65em;font-size:.85rem;pointer-events:none}.av-name:empty{display:none}
 
-@media(prefers-reduced-motion:no-preference){.av-divisions{animation:av-reveal-division .24s ease-out both}}
+@media(prefers-reduced-motion:no-preference){.av-divisions:not(.av-layer-swap){animation:av-reveal-division .24s ease-out both}}
 @keyframes av-reveal-division{from{opacity:0}to{opacity:1}}
 
 .av-credit{position:absolute;bottom:4px;left:6px;background:#fcfbf4dc;color:#415c56;padding:1px 4px;font-size:10px}

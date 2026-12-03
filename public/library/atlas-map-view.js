@@ -15,7 +15,7 @@ function svgNode(tag,attributes={}){
   return node;
 }
 
-export async function mountAtlasMap(host,{country='',region='',focusRegion=false,onCountry,onRegion}={}){
+export async function mountAtlasMap(host,{country='',region='',focusRegion=false,lithuaniaLayer='',onCountry,onRegion}={}){
   if(!Object.hasOwn(names,country))country='';
   const sheet=new URL('./atlas-map-view.css',import.meta.url).href;
   if(!Array.from(document.styleSheets).some(s=>s.href===sheet)&&!document.querySelector('link[data-atlas-sheet]')){
@@ -38,14 +38,16 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     const b=document.createElement('button');b.type='button';b.textContent=text;b.title=title;b.setAttribute('aria-label',title);
     b.addEventListener('click',action,options);parent.append(b);return b;
   }
-  let ltLayer='ethnic';
+  let ltLayer=lithuaniaLayer==='ethnic'?'ethnic':'county';
   function renderScope(){
     scope.replaceChildren();
     if(country)button(scope,'‹ 世界地图','返回世界地图',()=>chooseCountry(''));
     else {const title=document.createElement('span');title.textContent='世界地图';scope.append(title);}
     if(country==='lithuania'){
       for(const [key,{name}] of Object.entries(lithuaniaLayers)){
-        const b=button(scope,name,'查看'+name,()=>{ltLayer=key;chooseCountry(country,true);});
+        const b=button(scope,name,'查看'+name,()=>{
+          if(ltLayer!==key || !layer.querySelector('.av-divisions[data-layer="'+key+'"]'))chooseCountry(country,false,key);
+        });
         b.setAttribute('aria-pressed',String(ltLayer===key));
       }
       const link=document.createElement('a');
@@ -172,23 +174,25 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   function clearDivisions(){
     while(layer.children.length>baseCount)layer.lastElementChild.remove();
   }
-  async function chooseCountry(id,initial=false){
+  async function chooseCountry(id,initial=false,nextLayer){
     clearTimeout(regionTimer);
-    if(id!=='lithuania')ltLayer='ethnic';
+    const changingLayer=id==='lithuania' && country===id && nextLayer!==undefined;
+    if(nextLayer)ltLayer=nextLayer;
+    else if(!initial)ltLayer='county';
     country=id;
     if(!initial)region='';
     selected?.classList.remove('av-selected');selected=null;
     label.value=selectedLabel=names[id]||'';
     renderScope();
-    clearDivisions();
+    if(!changingLayer)clearDivisions();
     svg.setAttribute('aria-label',id==='lithuania'?names[id]+lithuaniaLayers[ltLayer].name:id?names[id]+'一级区划':'世界服饰地图');
-    if(!initial)onCountry(id);
+    if(!initial)onCountry(id,id==='lithuania'?(ltLayer==='county'?'counties':'ethnic'):'');
     if(!id){
       const overview=[...home];
       camera(overview,true);return;
     }
     const countryPath=countryShapes.get(id);
-    if(!initial||!focusRegion)focusPath(countryPath);
+    if(!changingLayer && (!initial||!focusRegion))focusPath(countryPath);
     const datasetKey=id==='lithuania'?'lithuania-'+ltLayer:id;
     if(!datasets.has(datasetKey)){
       const url=new URL(id==='lithuania'?lithuaniaLayers[ltLayer].file:id==='china'?'./china.geo.json':'./russia.geo.json',import.meta.url);
@@ -214,7 +218,9 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     try{
       const rows=await datasets.get(datasetKey);
       if(country!==id||request!==divisionRequest||controller.signal.aborted)return;
-      const group=svgNode('g',{class:'av-divisions'});
+      if(changingLayer)clearDivisions();
+      const group=svgNode('g',{class:changingLayer?'av-divisions av-layer-swap':'av-divisions'});
+      if(id==='lithuania')group.dataset.layer=ltLayer;
       if(id!=='lithuania')group.setAttribute('clip-path','url(#atlas-clip-'+id+')');
       layer.append(group);
       for(const row of rows){
@@ -229,7 +235,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
       label.value=selectedLabel;
       if(initial&&focusRegion)focusPath(selected||countryPath);
     }catch{
-      if(country===id&&!controller.signal.aborted)label.value='区划加载失败，点击国家名称重试';
+      if(country===id && request===divisionRequest && !controller.signal.aborted)label.value=id==='lithuania'?'区划加载失败，请点击图层重试':'区划加载失败，点击国家名称重试';
     }
   }
   let divisionRequest=0;

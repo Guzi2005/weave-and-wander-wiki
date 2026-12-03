@@ -148,6 +148,14 @@ export function createAssetPreview(data){
     const cover=entries[0],name=cover.path?.split('/').pop();
     return correctedCovers.has(name)?[{...cover,path:new URL('./book-covers/'+name,import.meta.url).pathname},...entries.slice(1)]:entries;
   };
+  function linkedPlate(record,entry){
+    if(!entry || record?.category==='图像')return null;
+    for(const id of record?.related_ids||[]){
+      const plate=(byId.get(id)||byId.get('images-'+id))?.record;
+      if(plate?.category==='图像' && plate.media?.some(image=>image.path===entry.path))return plate;
+    }
+    return null;
+  }
   function mediaCaption(item, entry) {
     if (item.kind === 'books' && entry?.path === media(item)[0]?.path) return bibliography[canonicalBookId(item.id)]?.coverNote || '';
     const label = entry?.label?.trim() ?? '';
@@ -330,7 +338,7 @@ export function createAssetPreview(data){
       const entry=media(item)[mediaIndex];
       const articleUrl=referenceUrl({...source,passage:entry?.passage||source.passage});
       const original=entry?.originalUrl;
-      const more=(item.record.citations||[]).filter(ref=>ref.url && ref.title);
+      const more=(item.record.citations||[]).filter(ref=>ref.title);
       const citations=more.map(ref=>`<li>${webReference(ref)}${ref.quote?`<blockquote>${escape(ref.quote)}</blockquote>`:''}</li>`).join('');
       siteCard=`<template data-source-site><div class="rm-toc-site">
         <a class="rm-site-brand" href="${researchEntryHref(site)}">${site.cover?image(site.cover,site.title):escape(site.title)}</a>
@@ -409,6 +417,9 @@ export function createAssetPreview(data){
 
     const images = mode === 'images' ? media(item) : [];
     const caption = mediaCaption(item, images[mediaIndex]);
+    const selectedPlate=linkedPlate(item.record,images[mediaIndex]);
+    const plateLink=images.some(image=>linkedPlate(item.record,image))
+      ? `<a class="ap-image-entry" data-plate-entry ${selectedPlate?`href="${assetHref(selectedPlate.id)}"`:'hidden'}>查看图像条目</a>` : '';
     const hasThumbnails = images.length > 1;
     const thumbnails = hasThumbnails ? `<div class="ap-thumbnails" role="group" aria-label="切换图片">${images.map((entry, index) => {
       const description = mediaCaption(item, entry);
@@ -424,6 +435,7 @@ export function createAssetPreview(data){
     const mediaFigure=`<figure class="ap-detail-media${hasThumbnails?' has-thumbnails':''}"${item.kind==='books'?'':item.record?.pattern_text?.length?' data-toc-title="图例"':' data-toc-title="资料预览"'}>
         <div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${isModel?resetIcon():''}${isModel||selectedFile(item)?expandIcon(isModel?'model':'image'):''}</div>${thumbnails}</div>
         ${images.length ? `<figcaption class="ap-caption" data-image-caption${caption ? '' : ' hidden'}>${escape(caption)}</figcaption>` : ''}
+        ${plateLink}
         ${!websites.has(item.record?.source?.site_id) && images.some(entry=>entry.passage) && item.record?.source?.url ? `<a data-image-location target="_blank" rel="noopener noreferrer" ${images[mediaIndex]?.passage?`href="${escape(referenceUrl({...item.record.source,passage:images[mediaIndex].passage}))}"`:'hidden'}>定位原文图注${externalLinkMark(item.record.source.url)}</a>` : ''}
         ${!websites.has(item.record?.source?.site_id) && images.some(entry=>/^https?:\/\//i.test(entry.originalUrl||'')) ? `<a class="ap-image-original" data-image-original target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(images[mediaIndex]?.originalUrl||'')?`href="${escape(images[mediaIndex].originalUrl)}"`:'hidden'}>在来源站查看原图${externalLinkMark(images[mediaIndex]?.originalUrl)}</a>` : ''}
       </figure>`;
@@ -496,7 +508,7 @@ export function createAssetPreview(data){
     if(!siteInSidebar && record?.source?.accessed && record.source.url)references.push(webReference(record.source));
     const evidence=[];
     for(const citation of record?.citations||[]){
-      if(citation.url && citation.title){
+      if(citation.title){
         if(siteInSidebar)continue;
         const quote=citation.quote?`<blockquote>${escape(citation.quote)}</blockquote>`:'';
         references.push(webReference(citation)+quote);
@@ -636,6 +648,13 @@ export function createAssetPreview(data){
         const captionNode = root.querySelector('[data-image-caption]');
         captionNode.textContent = caption;
         captionNode.hidden = !caption;
+        const plateLink=root.querySelector('[data-plate-entry]');
+        if(plateLink){
+          const plate=linkedPlate(current.record,entry);
+          plateLink.hidden=!plate;
+          if(plate)plateLink.href=assetHref(plate.id);
+          else plateLink.removeAttribute('href');
+        }
         const locationLink=root.querySelector('[data-image-location]');
         if(locationLink){
           locationLink.hidden=!entry.passage;

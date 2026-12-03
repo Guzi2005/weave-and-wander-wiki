@@ -63,13 +63,14 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
   const $ = selector => host.querySelector(selector);
   const paths = new Map();
   function ensureWorldMap(){
-    if(worldMap)return Promise.resolve(worldMap);
+    if(worldMap)return worldMapPromise;
     if(worldMapPromise)return worldMapPromise;
-    worldMapPromise=mountWorldMap($('.rm-world-map-host'),{onNavigate:id=>onNavigate(id),currentId:current.startsWith('world-')?current:''}).then(instance=>{
+    worldMapPromise=mountWorldMap($('.rm-world-map-host'),{onNavigate,onRecovered:()=>{
+      if(!destroyed && current.startsWith('world-'))select(current);
+    }}).then(instance=>{
       worldMap=instance;
-      if(current.startsWith('world-')){worldMap.select(current);$('.rm-article').innerHTML=renderWorldArticle(current,worldMap.data,records)+areaTechniques(current);}
-      return worldMap;
-    });
+      return instance;
+    }).catch(error=>{worldMapPromise=null;throw error;});
     return worldMapPromise;
   }
   function switchTab(tab) {
@@ -99,8 +100,9 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
   }
   function linkFallback(id,name){return `<a href="${tagHref(id)}" data-region="${id}">${name} →</a>`;}
 
-  function select(id) {
-    const previous=current;
+  let selectionRevision=0;
+  async function select(id) {
+    const revision=++selectionRevision,previous=current;
     $('.rm-shell').classList.toggle('is-contribution-page',id==='contribute');
     const imageGallery=id==='assets'&&new URLSearchParams(location.hash.split('?')[1]).get('type')==='images';
     $('.rm-shell').classList.toggle('is-pattern-page',(id==='assets'&&!imageGallery)||id.startsWith('asset:')||id.startsWith('culture:'));
@@ -108,6 +110,17 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     $('.rm-shell').classList.toggle('is-asset-page',id==='assets'||id.startsWith('asset:')||id.startsWith('culture:')||id==='contribute');
     hideTip();
     switchTab(['abroad','ukraine'].includes(id)||id.startsWith('world-')?'abroad':'china');
+    const world=id==='abroad'||id.startsWith('world-');
+    if(!world || (previous!=='abroad' && !previous.startsWith('world-')))updateChinaSelection(id,previous);
+    if(world){
+      if(!worldMap)await ensureWorldMap();
+      if(destroyed || revision!==selectionRevision)return;
+      worldMap.select(id);
+    }
+    article(id);
+    onArticleRendered?.(id,$('.rm-article'));
+  }
+  function updateChinaSelection(id,previous){
     const ethnic=knowledge?.ethnicMap.get(id);
     const contextual=getContextRegions?.(id)||[];
     const related=new Set(ethnic?.distribution.map(edge=>edge.region)||contextual);
@@ -119,8 +132,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     host.querySelectorAll('.rm-region-hit').forEach(hit=>{if(hit.dataset.region===id)hit.setAttribute('aria-current','page');else hit.removeAttribute('aria-current');});
     $('.rm-map')?.classList.toggle('is-ethnic-view',Boolean(ethnic));
     host.querySelectorAll('.rm-map-label').forEach(label=>label.classList.toggle('is-selected',label.dataset.id===id));
-    renderList(); renderEthnicList(); renderNearby(); article(id);onArticleRendered?.(id,$('.rm-article'));scheduleLabels();
-    if(id.startsWith('world-'))ensureWorldMap().then(map=>{if(!destroyed&&current===id){map.select(id);article(id);onArticleRendered?.(id,$('.rm-article'));}});
+    renderList();renderEthnicList();renderNearby();scheduleLabels();
   }
   function renderEthnicList(){
     const query=$('.rm-ethnic-search').value.trim();
@@ -279,7 +291,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
 
     if(event.target.closest('.rm-map-slot')&&performance.now()<suppressClickUntil&&event.detail!==0){event.preventDefault();return;}
     const target=event.target.closest('[data-region]');
-    if(target&&host.contains(target)) {
+    if(target&&host.contains(target)&&!target.closest('.rm-world-map-host')) {
       if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
       event.preventDefault();hideTip();onNavigate(event.mapRegionId||target.dataset.region);
     }
