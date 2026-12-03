@@ -40,9 +40,12 @@ test('站点条目保留已有资料，图版、出处与双向关联均可解�
 test('采集影像按藏品或图中内容题名，迁移时保留另行编写的名称和图注',()=>{
   const db={records:[]};
   addFourDCultureRecords(db);
-  const media=db.records.flatMap(record=>record.media);
-  assert.equal(media.length,48);
-  assert.equal(new Set(media.map(item=>item.title)).size,48);
+  const plates=db.records.filter(record=>record.category==='图像');
+  assert.ok(plates.every(record=>record.media.length===1));
+  const media=plates.flatMap(record=>record.media);
+  assert.equal(media.length,83);
+  assert.equal(new Set(media.map(item=>item.title)).size,83);
+  assert.equal(new Set(media.map(item=>item.originalUrl)).size,83);
   assert.ok(media.every(item=>item.title && !/篇图|图\s*\d|无编号照片/.test(item.title)));
   const hat=db.records.find(row=>row.id==='WW-4DC-LT-FIG-15');
   const shirt=db.records.find(row=>row.id==='WW-4DC-LT-FIG-01');
@@ -63,6 +66,48 @@ test('采集影像按藏品或图中内容题名，迁移时保留另行编写�
   assert.equal(shirt.title,'校订后的衬衫题名');
   assert.equal(shirt.media[0].title,'用户给图像的标目');
   assert.equal(shirt.media[0].label,'用户的图注');
+});
+
+test('四国的逐图记录尊重原始合版、地方归属及印刷来源',()=>{
+  const db={records:[]};addFourDCultureRecords(db);
+  const get=key=>db.records.find(row=>row.id==='WW-4DC-'+key);
+  const perCountry={保加利亚:22,德国:14,希腊:11,葡萄牙:18};
+  for(const [country,count] of Object.entries(perCountry)){
+    const plates=db.records.filter(r=>r.category==='图像' && r.source.country===country);
+    assert.equal(plates.length,count);
+    for(const plate of plates){
+      assert.ok(plate.source.figure && plate.source.passage);
+      assert.ok(plate.related_ids.some(id=>db.records.find(r=>r.id===id)?.category!=='地区'));
+      for(const place of plate.source.places||[]){
+        const entry=db.records.find(r=>place.href==='#/asset/'+r.id);
+        assert.equal(entry?.category,'地区');
+        assert.ok(entry.related_ids.includes(plate.id));
+      }
+    }
+  }
+  assert.match(get('BG-FIG-11-12').source.figure,/11.*12/);
+  assert.notEqual(get('DE-FIG-04A').media[0].originalUrl,get('DE-FIG-04B').media[0].originalUrl);
+  assert.equal(get('BG-FIG-05').source.regionHref,'#/region/world-807');
+  assert.equal(get('DE-FIG-12').source.regionLabel,'德国');
+  for(const key of ['GR-FIG-10','GR-FIG-11','PT-FIG-WEDDING-DANCE']){
+    assert.equal(get(key).source.regionHref,undefined);
+    assert.deepEqual(get(key).source.places,[]);
+  }
+  assert.notEqual(get('DE-FIG-02').citations[0].title,get('DE-FIG-02').citations[1].title);
+  const group=get('BG-SUKMAN');
+  const editorRelated='WW-PERSONAL-TEST';
+  group.related_ids=[editorRelated];
+  group.media[0].label='校订后的村名';
+  group.media[1].label='图 4｜General Inzovo 村的 sukman。图引自 Komitska、Borisova（2005）。';
+  const oldBooks=get('DE-FIG-02').citations;
+  get('DE-FIG-02').citations=[{author:oldBooks[0].author,title:oldBooks[0].title,notes:'我的书目备注'}];
+  addFourDCultureRecords(db);
+  assert.ok(group.related_ids.includes(editorRelated));
+  assert.ok(group.related_ids.includes(get('BG-FIG-03').id));
+  assert.equal(group.media[0].label,'校订后的村名');
+  assert.equal(group.media[1].label,get('BG-FIG-04').media[0].label);
+  assert.equal(get('DE-FIG-02').citations.length,3);
+  assert.equal(get('DE-FIG-02').citations[0].notes,'我的书目备注');
 });
 
 test('外链标记按实际目标的源区分站内外',()=>{

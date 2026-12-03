@@ -1083,10 +1083,13 @@ async function route() {
   if(canonical!==location.hash)history.replaceState(history.state,'',canonical);
   const token=++routeToken;
   pendingNav=null;
-  const fade=view.hasChildNodes() && view.getAttribute('aria-busy')!=='true' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  view.setAttribute('aria-busy','true');
-  view.inert=true;
-  const loading=setTimeout(()=>{if(!isStale(token))routeSpinner.hidden=false;},200);
+  const withinWorldMap=projectLibrary.updatesWorldMap(location.hash);
+  const fade=!withinWorldMap && view.hasChildNodes() && view.getAttribute('aria-busy')!=='true' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!withinWorldMap){
+    view.setAttribute('aria-busy','true');
+    view.inert=true;
+  }
+  const loading=withinWorldMap?null:setTimeout(()=>{if(!isStale(token))routeSpinner.hidden=false;},200);
   if(fade)await new Promise(resolve=>setTimeout(resolve,150));
   if(isStale(token)){clearTimeout(loading);return;}
   leaveAtlas?.();leaveAtlas=null;

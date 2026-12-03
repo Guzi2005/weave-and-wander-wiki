@@ -1,0 +1,559 @@
+[
+  {
+    "key": "BG-CHIPROVTSI",
+    "category": "地区",
+    "title": "奇普罗夫齐地区的 Beli Mel 村",
+    "text": "原图注将 Beli Mel 村置于保加利亚西北部的 Chiprovtsi 地区，以该村女性的两幅围裙装束举例。",
+    "names": [
+      {
+        "lang": "bg-Latn",
+        "text": "Beli Mel"
+      }
+    ]
+  },
+  {
+    "key": "BG-ZLATOGRAD-TOWN",
+    "category": "地区",
+    "title": "兹拉托格勒",
+    "text": "4DCulture 的单围裙女装实例出自保加利亚南部的兹拉托格勒。",
+    "names": [
+      {
+        "lang": "bg-Latn",
+        "text": "Zlatograd"
+      }
+    ]
+  },
+  {
+    "key": "BG-ZORNITSA",
+    "category": "地区",
+    "title": "扬博尔地区的 Zornitsa 村",
+    "text": "原文将 Zornitsa 列为保加利亚东南部扬博尔地区的村庄。图 3 选用当地女性的 sukman。",
+    "names": [
+      {
+        "lang": "bg-Latn",
+        "text": "Zornitsa"
+      }
+    ]
+  },
+  {
+    "key": "BG-INZOVO",
+    "category": "地区",
+    "title": "扬博尔地区的 General Inzovo 村",
+    "text": "该村出现在两幅女装图注中，图 4 介绍 sukman，图 14 配合正文讨论当地希腊女性的 Kariotski 款式。",
+    "names": [
+      {
+        "lang": "bg-Latn",
+        "text": "General Inzovo"
+      }
+    ]
+  },
+  {
+    "key": "BG-GALICHNIK",
+    "category": "地区",
+    "title": "德巴尔附近的 Galichnik 村",
+    "text": "文章以 Galichnik 村的 saya 为例，并将村庄定位在今日北马其顿的 Debar 附近。",
+    "names": [
+      {
+        "lang": "en",
+        "text": "Galichnik"
+      }
+    ],
+    "countryMap": "807"
+  },
+  {
+    "key": "BG-BOTEVGRAD",
+    "category": "地区",
+    "title": "博特夫格勒地区的 Asenovlak 村",
+    "text": "保加利亚篇图 6 将浅色毛织男装的实例定位于 Botevgrad 地区，村名依原图注记作 Asenovlak。",
+    "names": [
+      {
+        "lang": "bg-Latn",
+        "text": "Asenovlak"
+      }
+    ]
+  },
+  {
+    "key": "BG-STARA-ZAGORA",
+    "category": "地区",
+    "title": "旧扎戈拉地区",
+    "text": "文章用旧扎戈拉地区的男装举例说明深色毛织外衣与裤装的搭配。",
+    "names": [
+      {
+        "lang": "bg-Latn",
+        "text": "Stara Zagora"
+      }
+    ]
+  },
+  {
+    "key": "BG-DUPNITSA",
+    "category": "地区",
+    "title": "杜普尼察地区",
+    "text": "保加利亚篇以当地刺绣说明 Elbetitsa 与卍形纹样的组合。",
+    "names": [
+      {
+        "lang": "bg-Latn",
+        "text": "Dupnitsa"
+      }
+    ]
+  },
+  {
+    "key": "BG-KRUSHEVO",
+    "category": "地区",
+    "title": "扬博尔地区的 Golyamo Krushevo 村",
+    "text": "正文将村庄定位于扬博尔南部，并列出当地 Tronska 女装与 Gaze 领口的实例。",
+    "names": [
+      {
+        "lang": "bg-Latn",
+        "text": "Golyamo Krushevo"
+      }
+    ]
+  },
+  {
+    "key": "BG-KAMENETS",
+    "category": "地区",
+    "title": "扬博尔地区的 Kamenets 村",
+    "text": "文章将 Kamenets 定位于扬博尔的 Elhovo 一带。当地女装与裙装领口均有图例。",
+    "names": [
+      {
+        "lang": "bg-Latn",
+        "text": "Kamenets"
+      }
+    ]
+  },
+  {
+    "key": "BG-MALOMIR",
+    "category": "地区",
+    "title": "扬博尔地区的 Malomir 村",
+    "text": "4DCulture 以该村女装的正背面展示套装全貌，再将当地领口与邻村并置。",
+    "names": [
+      {
+        "lang": "bg-Latn",
+        "text": "Malomir"
+      }
+    ]
+  },
+  {
+    "key": "BG-MELNITSA",
+    "category": "地区",
+    "title": "扬博尔地区的 Melnitsa 村",
+    "text": "Melnitsa 是图 19 的四个领口来源村庄之一，原文以这组合图比较扬博尔的 Gaze 领口。",
+    "names": [
+      {
+        "lang": "bg-Latn",
+        "text": "Melnitsa"
+      }
+    ]
+  },
+  {
+    "key": "BG-PIRIN",
+    "category": "地区",
+    "title": "皮林民族志区",
+    "text": "4DCulture 用 Pirin 作为舞蹈示例的民族志区域名称，图 22 的具体演出地点未列明。",
+    "names": [
+      {
+        "lang": "bg-Latn",
+        "text": "Pirin"
+      }
+    ]
+  },
+  {
+    "key": "BG-SHOPSKA",
+    "category": "地区",
+    "title": "Shopska 民族志区",
+    "text": "保加利亚篇图 23 用 Shopska 标识该组霍罗舞者所属的民族志区。",
+    "names": [
+      {
+        "lang": "bg-Latn",
+        "text": "Shopska"
+      }
+    ]
+  },
+  {
+    "key": "DE-SWABIA",
+    "category": "地区",
+    "title": "施瓦本",
+    "text": "德国篇在图 1a 选用施瓦本服饰，并与不来梅等地的服饰比较。",
+    "names": [
+      {
+        "lang": "de",
+        "text": "Schwaben"
+      }
+    ]
+  },
+  {
+    "key": "DE-BREMEN",
+    "category": "地区",
+    "title": "不来梅",
+    "text": "德国篇图 1b 为不来梅的服饰示例，属于三地对照图的中幅。",
+    "names": [
+      {
+        "lang": "de",
+        "text": "Bremen"
+      }
+    ]
+  },
+  {
+    "key": "DE-MOENCHGUT",
+    "category": "地区",
+    "title": "Mönchgut 地区",
+    "text": "Mönchgut 的服饰出现在德国篇开篇合图的第三幅。英文图注将当地名称写成 “Monks place”。",
+    "names": [
+      {
+        "lang": "de",
+        "text": "Mönchgut"
+      }
+    ]
+  },
+  {
+    "key": "DE-MUNICH",
+    "category": "地区",
+    "title": "慕尼黑",
+    "text": "德国篇以慕尼黑的女式头饰与男式皮裤为例，讨论服装和配件的地域差异。",
+    "names": [
+      {
+        "lang": "de",
+        "text": "München"
+      }
+    ]
+  },
+  {
+    "key": "DE-UPPER-PALATINATE",
+    "category": "地区",
+    "title": "上普法尔茨",
+    "text": "德国篇图 2 将上普法尔茨与慕尼黑、图林根服饰并列，展示头饰的不同做法。",
+    "names": [
+      {
+        "lang": "de",
+        "text": "Oberpfalz"
+      }
+    ]
+  },
+  {
+    "key": "DE-THURINGIA",
+    "category": "地区",
+    "title": "图林根",
+    "text": "图林根服饰出现在德国篇头饰合图的第三幅，原图注引用 Gerbing（1998）。",
+    "names": [
+      {
+        "lang": "de",
+        "text": "Thüringen"
+      }
+    ]
+  },
+  {
+    "key": "DE-HOFLOESSNITZ",
+    "category": "地区",
+    "title": "Hoflößnitz 葡萄园",
+    "text": "4DCulture 德国篇的舞蹈图例记录了 Thea Maass 民间舞团在 Hoflößnitz 葡萄园节的演出。",
+    "names": [
+      {
+        "lang": "de",
+        "text": "Hoflößnitz"
+      }
+    ]
+  },
+  {
+    "key": "DE-BAUTZEN",
+    "category": "地区",
+    "title": "包岑",
+    "text": "德国篇将包岑列入讨论索布天主教服饰的范围，并刊载一幅标为 1956 年包岑索布舞蹈的照片。",
+    "names": [
+      {
+        "lang": "de",
+        "text": "Bautzen"
+      }
+    ]
+  },
+  {
+    "key": "GR-SPETSES",
+    "category": "地区",
+    "title": "斯佩察岛",
+    "text": "希腊篇以岛上的 Vraka 男装为例；雅典国家历史博物馆在图注中作为图源出现。",
+    "names": [
+      {
+        "lang": "en",
+        "text": "Spetses"
+      }
+    ]
+  },
+  {
+    "key": "GR-EPIRUS",
+    "category": "地区",
+    "title": "伊庇鲁斯",
+    "text": "希腊篇图 3 将 Sigouni 无袖女式外衣的实例标作 Epirus。",
+    "names": [
+      {
+        "lang": "en",
+        "text": "Epirus"
+      }
+    ]
+  },
+  {
+    "key": "GR-KALYMNOS",
+    "category": "地区",
+    "title": "卡利姆诺斯岛",
+    "text": "贝纳基博物馆所供女装图在 4DCulture 的图注中标为 Kalymnos 岛，是 Kavadi 外衣的实例。",
+    "names": [
+      {
+        "lang": "en",
+        "text": "Kalymnos"
+      }
+    ]
+  },
+  {
+    "key": "GR-MEGARA",
+    "category": "地区",
+    "title": "阿提卡的梅加拉",
+    "text": "原文将有女性参加的 Trata 舞定位在阿提卡的梅加拉。",
+    "names": [
+      {
+        "lang": "en",
+        "text": "Megara"
+      }
+    ]
+  },
+  {
+    "key": "GR-PONTOS",
+    "category": "地区",
+    "title": "黑海南岸的本都地区",
+    "text": "4DCulture 在介绍 Serra 舞时提到本都希腊人历史上生活的黑海南岸。该地域名称用于说明舞蹈传统。",
+    "names": [
+      {
+        "lang": "en",
+        "text": "Pontos"
+      }
+    ],
+    "countryMap": null
+  },
+  {
+    "key": "PT-MIRANDA-DO-DOURO",
+    "category": "地区",
+    "title": "杜罗河畔米兰达",
+    "text": "葡萄牙篇在男子节日盛装与礼仪斗篷两节选用了当地的衣物。",
+    "names": [
+      {
+        "lang": "pt",
+        "text": "Miranda do Douro"
+      }
+    ]
+  },
+  {
+    "key": "PT-DOURO",
+    "category": "地区",
+    "title": "杜罗地区",
+    "text": "原图 2 的女式节庆装束以 Douro 标示地域，没有细列到村镇。",
+    "names": [
+      {
+        "lang": "pt",
+        "text": "Douro"
+      }
+    ]
+  },
+  {
+    "key": "PT-AZORES",
+    "category": "地区",
+    "title": "亚速尔群岛",
+    "text": "葡萄牙篇图 3 将群岛的男女穿着并列，图中可见罩住头部的斗篷。",
+    "names": [
+      {
+        "lang": "pt",
+        "text": "Açores"
+      }
+    ]
+  },
+  {
+    "key": "PT-MADEIRA",
+    "category": "地区",
+    "title": "马德拉岛",
+    "text": "葡萄牙篇以马德拉男女服饰组合图介绍当地装束，画面中可见条纹裙。",
+    "names": [
+      {
+        "lang": "pt",
+        "text": "Madeira"
+      }
+    ]
+  },
+  {
+    "key": "PT-TRAS-OS-MONTES",
+    "category": "地区",
+    "title": "山后与上杜罗",
+    "text": "葡萄牙篇图 5 将山后与上杜罗合列，以男女服装对照当地穿着。",
+    "names": [
+      {
+        "lang": "pt",
+        "text": "Trás-os-Montes e Alto Douro"
+      }
+    ]
+  },
+  {
+    "key": "PT-DOURO-LITORAL",
+    "category": "地区",
+    "title": "滨海杜罗",
+    "text": "葡萄牙篇以一对身穿地方服装的男女为该地区的图例。该照片也见于同页的马德拉服饰合图。",
+    "names": [
+      {
+        "lang": "pt",
+        "text": "Douro Litoral"
+      }
+    ]
+  },
+  {
+    "key": "PT-BEIRA-ALTA",
+    "category": "地区",
+    "title": "上贝拉",
+    "text": "女式服饰图以 Beira Alta 标示地域，原文图注未细分到城镇。",
+    "names": [
+      {
+        "lang": "pt",
+        "text": "Beira Alta"
+      }
+    ]
+  },
+  {
+    "key": "PT-BEIRA-BAIXA",
+    "category": "地区",
+    "title": "下贝拉与内陆贝拉",
+    "text": "葡萄牙篇图 9 以 Beira Baixa/Interior 为名，展示男女服饰。",
+    "names": [
+      {
+        "lang": "pt",
+        "text": "Beira Baixa"
+      }
+    ]
+  },
+  {
+    "key": "PT-BEIRA-LITORAL",
+    "category": "地区",
+    "title": "滨海贝拉",
+    "text": "图 10 将滨海贝拉的男女服饰并列，男子持杖。",
+    "names": [
+      {
+        "lang": "pt",
+        "text": "Beira Litoral"
+      }
+    ]
+  },
+  {
+    "key": "PT-ALENTEJO",
+    "category": "地区",
+    "title": "阿连特茹",
+    "text": "阿连特茹男女服饰合图由两幅画面组成，属于葡萄牙篇的地方服饰概览。",
+    "names": [
+      {
+        "lang": "pt",
+        "text": "Alentejo"
+      }
+    ]
+  },
+  {
+    "key": "PT-NAZARE",
+    "category": "地区",
+    "title": "纳扎雷",
+    "text": "文章借纳扎雷的男女服装举例说明纹样与颜色，图注保留地名中的重音符号。",
+    "names": [
+      {
+        "lang": "pt",
+        "text": "Nazaré"
+      }
+    ]
+  },
+  {
+    "key": "BG-EMBROIDERY",
+    "category": "纹样",
+    "title": "保加利亚服饰刺绣中的旋纹与生命树",
+    "text": "保加利亚篇的装饰一节分别以杜普尼察地区的几何纹样与生命树绣片为例。"
+  },
+  {
+    "key": "BG-HORO",
+    "category": "舞蹈",
+    "title": "保加利亚霍罗舞",
+    "text": "保加利亚篇以两幅舞者队列照片比较霍罗舞的地区示例，图注分别标作 Pirin 与 Shopska。",
+    "names": [
+      {
+        "lang": "bg-Latn",
+        "text": "horo"
+      }
+    ]
+  },
+  {
+    "key": "BG-KOLEDARI",
+    "category": "舞蹈",
+    "title": "扬博尔圣诞舞",
+    "text": "4DCulture 介绍扬博尔男子的圣诞舞蹈，并以图 24 说明表演者的装束。",
+    "names": [
+      {
+        "lang": "bg-Latn",
+        "text": "Yambolski koledarski buenek"
+      }
+    ]
+  },
+  {
+    "key": "DE-REGIONAL-DRESS",
+    "category": "服装",
+    "title": "德国地方服饰与头饰",
+    "text": "德国篇开篇以两幅合图比较德国多个地区的服装和头饰。每幅中的各组图像有各自的出处。"
+  },
+  {
+    "key": "DE-SORBIAN-DRESS",
+    "category": "服装",
+    "title": "卢萨蒂亚的索布服饰",
+    "text": "德国篇以地图、下卢萨蒂亚服饰与天主教社群的服饰举例，讨论相邻地区和不同信仰社群的穿着。"
+  },
+  {
+    "key": "DE-FOLK-DANCE",
+    "category": "舞蹈",
+    "title": "德国民间舞团与地方舞蹈",
+    "text": "4DCulture 收录了两个民间舞团的节庆演出图，并以 1956 年的包岑舞蹈照片展示历史场景。"
+  },
+  {
+    "key": "GR-TRATA",
+    "category": "舞蹈",
+    "title": "梅加拉的 Trata 舞",
+    "text": "希腊篇将女性的集体舞 Trata 与古代舞蹈图像并置，作为梅加拉地方舞蹈的例子。",
+    "names": [
+      {
+        "lang": "el-Latn",
+        "text": "Trata"
+      }
+    ]
+  },
+  {
+    "key": "GR-SERRA",
+    "category": "舞蹈",
+    "title": "本都希腊人的 Serra 舞",
+    "text": "4DCulture 将 Serra 作为本都希腊人的舞蹈介绍，并讨论其与 Pyrrhic 舞的联系。",
+    "names": [
+      {
+        "lang": "el-Latn",
+        "text": "Serra"
+      }
+    ],
+    "countryMap": null
+  },
+  {
+    "key": "GR-DANCE-ANNOTATION",
+    "category": "数字工具",
+    "title": "舞蹈动作的数字标注",
+    "text": "希腊篇以 WhoLoDancE 动作库与 Motion Hollow 游戏的截图，说明研究者怎样记录和标注舞蹈动作。",
+    "countryMap": null
+  },
+  {
+    "key": "PT-REGIONAL-DRESS",
+    "category": "服装",
+    "title": "葡萄牙各地的男女服饰",
+    "text": "葡萄牙篇以并列图逐一介绍群岛与大陆各地的穿着，比较裙装、头巾、斗篷和男女配套衣物。"
+  },
+  {
+    "key": "PT-FESTIVE-DRESS",
+    "category": "服装",
+    "title": "杜罗地区的男女节日盛装",
+    "text": "葡萄牙篇将杜罗河畔米兰达的男式衣物与杜罗地区的女式盛装作为节庆服饰的两个实例。"
+  },
+  {
+    "key": "PT-DANCE-HISTORY",
+    "category": "舞蹈",
+    "title": "欧洲舞蹈史中的婚礼舞",
+    "text": "葡萄牙篇在欧洲舞蹈史一节引用老彼得·勃鲁盖尔的《婚礼舞蹈》，作为十六世纪集体舞的图像例证。",
+    "countryMap": null
+  }
+]

@@ -639,3 +639,7 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-image-sources a,.ap-image-pages a{font-size:.94rem;text-decoration:underline;text-underline-offset:.2em}
 .ap-image-sources a[aria-current=page]{font-weight:700;color:var(--accent)}
 .ap-image-pages{justify-content:center}
+
+.rm-world-map{transform-origin:0 0;transform-box:border-box}
+
+.ap-image-entry{font-size:.85rem;text-underline-offset:.18em}

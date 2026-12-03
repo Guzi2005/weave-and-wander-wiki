@@ -145,6 +145,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
       for(const [key,value] of new FormData(form)) if(value) query.set(key,value);
       if(/^\d{6}$/.test(query.get('region')) || query.get('region')==='world-156')query.set('country','china');
       else if(query.has('region'))query.delete('country');
+      if(query.get('country')==='lithuania' && params.has('layer'))query.set('layer',params.get('layer'));
       location.hash='/atlas?'+(query.size?query:'view=ensembles');
     };
     form.onchange=apply;
@@ -191,9 +192,9 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     const region=params.get('region');
     const requestedCountry=params.get('country');
     const country=['china','russia','lithuania'].includes(requestedCountry)?requestedCountry:(/^\d{6}$/.test(region)?'china':'');
-    const setLocation=(country,region='',focus=false)=>{
+    const setLocation=(country,region='',focus=false,layer='')=>{
       const next=new URLSearchParams(params);
-      for(const [key,value] of Object.entries({country,region,focus:focus?'1':''})) {
+      for(const [key,value] of Object.entries({country,region,layer,focus:focus?'1':''})) {
         if(value)next.set(key,value);else next.delete(key);
       }
       const hash='#/atlas'+(next.size?'?'+next:'');
@@ -236,7 +237,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     size();window.addEventListener('resize',size);
     document.title='服饰地图 · W&W Wiki';
     let map;
-    try {map=await mountAtlasMap(canvas,{country,onCountry:c=>setLocation(c),onRegion:(id,focus)=>setLocation('china',id,focus),region,focusRegion:params.get('focus')==='1'});}
+    try {map=await mountAtlasMap(canvas,{country,lithuaniaLayer:params.get('layer'),onCountry:(c,layer)=>setLocation(c,'',false,layer),onRegion:(id,focus)=>setLocation('china',id,focus),region,focusRegion:params.get('focus')==='1'});}
     catch {canvas.textContent='地图加载失败，请刷新重试。';}
     const cleanup=()=>{navResize.disconnect();window.removeEventListener('resize',size);map?.destroy?.();};
     if(isStale(token)){cleanup();return;}

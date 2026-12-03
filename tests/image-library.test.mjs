@@ -12,12 +12,20 @@ test('五国图像逐张入库，由图像标签检索并直接打开选中原�
   const db={records:[]};addFourDCultureRecords(db);
   const all={...data,records:db.records};
   const rows=recordImages(db.records);
-  assert.equal(rows.length,48);
-  assert.equal(new Set(rows.map(row=>row.cover)).size,48);
+  assert.equal(rows.length,83);
+  assert.equal(new Set(rows.map(row=>row.cover)).size,83);
   const tagged=seedUploadTrees([],all).find(row=>row.id===imageTag);
   for(const record of db.records)assert.equal(tagged.recordIds.includes(record.id),record.media.length>0);
   const gallery=imageLibrary(all,new URLSearchParams({source:'fourdculture'})).html;
   assert.equal((gallery.match(/class="ap-card ap-kind-images"/g)||[]).length,48);
+  const next=imageLibrary(all,new URLSearchParams({source:'fourdculture',page:'2'})).html;
+  assert.equal((next.match(/class="ap-card ap-kind-images"/g)||[]).length,35);
+  const images=new Map(db.records.filter(r=>r.category==='图像').map(r=>[r.media[0].path,r]));
+  for(const row of rows){
+    const record=images.get(row.cover);
+    assert.equal(row.href,'#/asset/'+record.id);
+    assert.equal(row.title,record.title);
+  }
   const group=db.records.find(r=>r.media.length>1);
   const second=group.media[1],row=rows.find(item=>item.cover===second.path);
   const [route,query]=row.href.split('?');
@@ -25,6 +33,10 @@ test('五国图像逐张入库，由图像标签检索并直接打开选中原�
   assert.ok(detail.includes('class="ap-main-image"><img src="'+second.path+'"'));
   assert.ok(detail.includes('href="'+second.originalUrl+'"'));
   assert.ok(detail.includes('href="#/assets?type=images">图像</a>'));
+  assert.ok(!detail.includes('class="ap-thumbnails"'));
+  const oldDetail=createAssetPreview(all).render('asset:'+group.id,'all',new URLSearchParams({media:second.path}));
+  assert.ok(oldDetail.includes('class="ap-main-image"><img src="'+second.path+'"'));
+  assert.ok(oldDetail.includes('data-plate-entry href="'+route+'"'));
 });
 
 test('馆刊内页、模型参考图和用户图可查，书封与生成模型图保留原入口',()=>{

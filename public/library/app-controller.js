@@ -25,7 +25,7 @@ export function createProjectLibrary(view,{readOnly=false}={}){
    instance=await(initPromise??=initialize());if(token!==latest||!attached)return;
    if(!host){host=document.createElement('div');host.id='region-module';}
    if(host.parentNode!==view)view.replaceChildren(host);
-   if(!instance.map){instance.map=await mountRegionMap(host,{records:instance.store.data.records,knowledge:instance.knowledge,renderExtraArticle:id=>{const params=new URLSearchParams(location.hash.split('?')[1]);const content=instance.libraryView.render(id),asset=instance.assets.render(id,params.get('type'),params);return content??asset;},onArticleRendered:(id,root)=>{
+   if(!instance.mapReady){instance.mapReady=mountRegionMap(host,{records:instance.store.data.records,knowledge:instance.knowledge,renderExtraArticle:id=>{const params=new URLSearchParams(location.hash.split('?')[1]);const content=instance.libraryView.render(id),asset=instance.assets.render(id,params.get('type'),params);return content??asset;},onArticleRendered:(id,root)=>{
      const mountArticleDetails=()=>{
        instance.libraryView.mount(id,root);
        const canonicalRecord=id.startsWith('asset:') && id.slice(6).replace(/^(?:images-|drawing-)/,'');
@@ -45,13 +45,17 @@ export function createProjectLibrary(view,{readOnly=false}={}){
      };
      instance.assets.mount(root,{onContentChanged:mountArticleDetails});
      mountArticleDetails();
-   },getContextRegions:id=>instance.libraryView.regions(id),onNavigate:id=>location.hash=tagHref(id)});
+   },getContextRegions:id=>instance.libraryView.regions(id),onNavigate:id=>location.hash=tagHref(id)}).then(map=>{
+    instance.map=map;
     instance.store.subscribe(({origin})=>{if(!attached||!host.isConnected)return;if(idFor(location.hash)==='contribute')return;const y=scrollY;instance.map.select(idFor(location.hash));scrollTo({top:y,behavior:'instant'});});
     window.addEventListener('ww-project-refresh',()=>{instance.store.changedExternal?.();});
-   }
+   }).catch(error=>{instance.mapReady=null;throw error;});}
+   await instance.mapReady;
    if(token!==latest||!attached)return;
    const id=idFor(hash),y=scrollY,sameTopic=id.startsWith('culture:')&&id===lastId;
-   instance.map.select(id);lastId=id;
+   await instance.map.select(id);
+   if(token!==latest||!attached)return;
+   lastId=id;
    document.title=(host.querySelector('h1')?.textContent||(host.querySelector('.ap-directory')?'服饰图鉴':'资料库'))+' · W&W Wiki';
    const asset=id.startsWith('asset:');
    const trail=asset?[...host.querySelectorAll('.rm-breadcrumb a')].map(link=>link.hash):[];
@@ -62,7 +66,11 @@ export function createProjectLibrary(view,{readOnly=false}={}){
   }catch(error){if(token!==latest)return;view.innerHTML='<p class="rm-error" role="alert">资料库未能加载。<button type="button">重新加载</button></p>';view.querySelector('button').onclick=()=>{initPromise=null;render(location.hash);};console.error(error);}
  }
  function leave(){attached=false;latest++;instance?.assets.cleanup();instance?.libraryView.cleanup();instance?.toc.cleanup();}
- return {render,leave};
+ function updatesWorldMap(hash){
+   return attached && host?.isConnected && (lastId==='abroad'||lastId?.startsWith('world-'))
+     && /^#\/region\/(?:abroad|world-[a-z0-9-]+)(?:\?|$)/.test(hash);
+ }
+ return {render,leave,updatesWorldMap};
 }
 
 async function mountEnsembleLinks(anchorNode,recordId,store,knowledge){
