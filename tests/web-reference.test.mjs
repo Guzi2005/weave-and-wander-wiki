@@ -4,6 +4,7 @@ import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {createStore} from '../lib/store.mjs';
+import {buildServer} from '../server.mjs';
 import {withResearchPresets} from '../public/library/research-presets.js';
 import {addFourDCultureRecords} from '../lib/fourdculture.mjs';
 import {additionalNames,languageText,namedTitle,nameLines,readNameLines,referenceUrl,webReference} from '../public/library/web-reference.js';
@@ -47,7 +48,7 @@ test('既有编目可补入原页图注定位，并保留人工修改及其他�
   assert.equal(own.names,undefined);
 });
 
-test('本地著录可新增或修改多语种名称，修改正文仅移除属于已删观察的事实引文',t=>{
+test('本地著录可新增或修改多语种名称，修改正文仅移除属于已删观察的事实引文',async t=>{
   const dir=mkdtempSync(path.join(tmpdir(),'ww-name-editor-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const seedFile=path.join(dir,'seed.json'),dataFile=path.join(dir,'data.json');
@@ -73,7 +74,14 @@ test('本地著录可新增或修改多语种名称，修改正文仅移除属�
 
   const university=withResearchPresets().find(r=>r.id==='kaunas-university-of-technology');
   const fields={title:university.title,kind:'institutions',institutionType:'大学',cover:university.cover,summary:'本地注释'};
-  const first=store.saveResearch(fields,university.id);
+  const server=buildServer(store,{auth:{current:()=>({role:'admin'})},mediaDir:path.join(dir,'media')});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const response=await fetch(`http://127.0.0.1:${server.address().port}/api/research/${university.id}`,{
+    method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(fields)
+  });
+  assert.equal(response.status,200);
+  const {resource:first}=await response.json();
   assert.equal(first.revision,1);
   assert.deepEqual(first.names,university.names);
   assert.deepEqual(first.sources,university.sources);

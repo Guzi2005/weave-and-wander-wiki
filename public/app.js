@@ -548,7 +548,8 @@ async function renderDetail(token, id) {
   // 右栏：分组编辑（避免整表平铺）
   const titleInput = el('input', { type: 'text', id: 'e-title', value: record.title });
   const namesInput = el('textarea', {id:'e-names',rows:3,value:nameLines(record.names),placeholder:nameFieldExample});
-  const catSel = el('select', { id: 'e-category' }, CATEGORIES.map((c) => el('option', { value: c, text: c })));
+  const categories=record.category && !CATEGORIES.includes(record.category) ? [...CATEGORIES,record.category] : CATEGORIES;
+  const catSel = el('select', { id: 'e-category' }, categories.map((c) => el('option', { value: c, text: c })));
   catSel.value = record.category;
   const statusSel = el('select', { id: 'e-status' }, STATUSES.map((s) => el('option', { value: s, text: s })));
   statusSel.value = record.status;

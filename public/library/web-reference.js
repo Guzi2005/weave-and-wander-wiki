@@ -10,7 +10,8 @@ const languages = {
 
 export const nameFieldLabel='多语种名称（每行填写语种代码 | 名称）';
 export const nameFieldExample='lt | vyžos\nen | bast shoes';
-export const nameLines=(names=[])=>names.map(name=>name.lang+' | '+name.text).join('\n');
+const validNames=names=>Array.isArray(names)?names.filter(name=>typeof name?.lang==='string' && name.lang && typeof name.text==='string' && name.text):[];
+export const nameLines=names=>validNames(names).map(name=>name.lang+' | '+name.text).join('\n');
 
 export function readNameLines(value) {
   return value.split(/\r?\n/).filter(line=>line.trim()).map((line,index)=>{
@@ -32,7 +33,7 @@ export function languageText(text,lang) {
 // Annotate explicitly catalogued names in the heading. Keep local edits and punctuation.
 export function namedTitle(title,names=[]) {
   let rest=title,html='';
-  const terms=names.filter(name=>name?.lang && name.text).sort((a,b)=>b.text.length-a.text.length);
+  const terms=validNames(names).sort((a,b)=>b.text.length-a.text.length);
   while(rest){
     let first=null,offset=rest.length;
     for(const term of terms){
@@ -48,7 +49,7 @@ export function namedTitle(title,names=[]) {
 }
 
 export function additionalNames(title,names=[]) {
-  const rows=names.filter(name=>name?.text && name.lang && !title.includes(name.text));
+  const rows=validNames(names).filter(name=>!title.includes(name.text));
   return rows.length?`<p class="entry-other-names">${rows.map(name=>languageText(name.text,name.lang)).join(' · ')}</p>`:'';
 }
 
