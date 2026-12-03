@@ -1,3 +1,4 @@
+import {additionalNames,namedTitle,webReference,nameLines,readNameLines,nameFieldLabel,nameFieldExample} from './library/web-reference.js';
 import {externalLinkMark} from './library/external-link.js';
 import {enableWheelPan} from './library/wheel-pan.js';
 import {mountBookIndex} from './library/book-index.js';
@@ -25,7 +26,8 @@ const assetHref=id=>'#/asset/'+encodeURIComponent(id);
 const institutionCategories=[
   {slug:'museums',label:'博物馆'},
   {slug:'specialist-libraries',label:'专题图书馆'},
-  {slug:'reconstruction-studios',label:'复原工作室'}
+  {slug:'reconstruction-studios',label:'复原工作室'},
+  {slug:'universities',label:'大学'}
 ];
 const categoryOf=r=>r.institutionType||'博物馆';
 const categoryHref=category=>home+'/institutions/'+category.slug;
@@ -174,6 +176,13 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       heading(entry.title);
       if(entry.kind!=='institutions'&&image)page.append(image);
     }
+    if(entry.names?.length){
+      const title=page.querySelector('h1');
+      if(title && !entry.posterCover)title.innerHTML=namedTitle(entry.title,entry.names);
+      const translations=el('div');
+      translations.innerHTML=additionalNames(entry.title,entry.names);
+      page.append(...translations.children);
+    }
     if(entry.gallery?.length)page.append(el('div',{class:'research-exhibition-gallery',role:'region','aria-label':'馆方展览图集',tabindex:'0'},
       entry.gallery.map((src,i)=>el('a',{href:src,target:'_blank',rel:'noopener'},[el('img',{src,alt:'展览图集 '+(i+1),loading:'lazy'})]))));
     const dates=[entry.startDate&&('开始 '+entry.startDate),entry.endDate&&('结束 '+entry.endDate)].filter(Boolean).join(' · ');
@@ -187,7 +196,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       ]);
     }
     const website=entry.url&&el('a',{href:entry.url,target:'_blank',rel:'noopener noreferrer',text:entry.url+externalLinkMark(entry.url)});
-    const info=[['机构类型',entry.institutionType],['所在地',place],[['institutions','websites'].includes(entry.kind)?'官网':'网址',website],['主办机构',entry.host],['展期',dates]].filter(([,v])=>v);
+    const logo=entry.logo&&el('a',{href:entry.logo,'aria-label':entry.title+' · 机构标志'},[el('img',{class:'research-institution-logo',src:entry.logo,alt:entry.title+' · 官方标志'})]);
+    const info=[['机构类型',entry.institutionType],['机构标志',logo],['所在地',place],[['institutions','websites'].includes(entry.kind)?'官网':'网址',website],['主办机构',entry.host],['展期',dates]].filter(([,v])=>v);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
     if(entry.summary)page.append(el('p',{class:'research-summary','data-toc-title':'简介',text:entry.summary}));
     if(entry.articleBlocks?.length)page.append(el('section',{class:'research-exhibition-text','aria-label':'展览概述'},
@@ -213,11 +223,24 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         ])));
       }
     }
-    if(entry.sources?.length)page.append(el('footer',{class:'research-sources'},[
-      el('h2',{text:'资料来源'}),el('ul',{},entry.sources.map(source=>el('li',{},[el('a',{href:source.url,target:'_blank',rel:'noopener noreferrer',text:source.title+externalLinkMark(source.url)})])))
-    ]));
+    if(entry.sources?.length){
+      const citations=el('ol');
+      for(const source of entry.sources){
+        const row=el('li');
+        row.innerHTML=webReference(source);
+        citations.append(row);
+      }
+      page.append(el('footer',{class:'research-sources'},[el('h2',{text:'资料来源'}),citations]));
+    }
     const related=[...(entry.ensembleIds||[]).map(i=>link(assetHref(i),ensembles.find(r=>r.id===i)?.title||i)),...(entry.nodeRefs||[]).filter(h=>!inlineRegionRefs.includes(h)).map(h=>link(h,nodes.find(n=>n.href===h)?.label||h))];
-    if(related.length)page.append(el('h2',{text:'关联服饰图鉴'}),nav(related,'关联服饰图鉴'));
+    for(const resourceId of entry.relatedResources||[]){
+      const resource=resources.find(row=>row.id===resourceId);
+      if(resource)related.push(link(researchEntryHref(resource),resource.title));
+    }
+    if(related.length){
+      const label=entry.relatedResources?.length?'关联条目':'关联服饰图鉴';
+      page.append(el('h2',{text:label}),nav(related,label));
+    }
   }else if(entryRoute){
     crumb('条目不存在');heading('条目不存在');
   }else if(section==='institutions'){
@@ -290,6 +313,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     }
     control('kind','资料类别','select',editableKinds.map(k=>[k,directories[k]]));
     control('title','名称');inputs.title.required=true;
+    control('names',nameFieldLabel,'textarea');
+    inputs.names.value=nameLines(r.names);inputs.names.placeholder=nameFieldExample;
     control('summary','简介','textarea');control('url','外部网址','url');control('cover','封面图片路径');
     const upload=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp'});
     form.append(el('label',{},['上传封面',upload]));
@@ -314,6 +339,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       const data=new FormData(form);for(const field of ['ensembleIds','nodeRefs'])values[field]=data.getAll(field);
       if(r.id)values.revision=r.revision;
       try{
+        values.names=readNameLines(inputs.names.value);
         const file=upload.files[0];
         if(file){
           if(file.size>8*1024*1024)throw new Error('封面图片超过 8 MB');

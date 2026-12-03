@@ -37,3 +37,38 @@ test('country list flags use regional-indicator emoji and reject invalid codes',
   assert.equal(countryFlagEmoji(''),'');
   assert.equal(countryFlagEmoji('CHN'),'');
 });
+
+test('Natural Earth detail retains all M49 routes, border classes and Baltic geometry',async()=>{
+  const [topology,data,original]=await Promise.all([
+    readJson('../public/library/world-detail.topo.json'),readJson('../public/library/world-m49.json'),
+    readJson('../public/library/world-map.topo.json')
+  ]);
+  const {countries}=validateWorldMapData(topology,data);
+  assert.equal(countries.length,212);
+  for(const name of ['已定国界','未定国界','停火线、军事分界线','地区界','地理背景']){
+    assert.ok(topology.objects[name].geometries.length,name);
+  }
+  const lt=countries.find(row=>row.m49Code==='440');
+  const pathFor=map=>topologyGeometryPath(map,map.objects['分国设色无底色'].geometries[lt.featureIndex]);
+  const path=pathFor(topology);
+  assert.ok(path.match(/[ML]/g).length>2*pathFor(original).match(/[ML]/g).length);
+  // Check absolute positions after decoding TopoJSON's quantized deltas.
+  const rings=path.split('Z').filter(text=>text.trim()).map(text=>
+    [...text.matchAll(/[ML]([\d.-]+),([\d.-]+)/g)].map(match=>[Number(match[1]),Number(match[2])]));
+  const {equalEarthPoint}=await import('../public/library/atlas-projection.js');
+  function contains(location){
+    const [x,y]=equalEarthPoint(location);
+    let inside=false;
+    for(const ring of rings){
+      for(let i=1;i<ring.length;i++){
+        const [x1,y1]=ring[i-1],[x2,y2]=ring[i];
+        if((y1>y)!==(y2>y)&&x<(x2-x1)*(y-y1)/(y2-y1)+x1)inside=!inside;
+      }
+    }
+    return inside;
+  }
+  assert.ok(contains([23.90,54.90]),'Kaunas');
+  assert.ok(contains([25.28,54.69]),'Vilnius');
+  assert.equal(contains([19.50,55.55]),false,'Baltic Sea');
+  assert.equal(contains([24.11,56.95]),false,'Riga');
+});

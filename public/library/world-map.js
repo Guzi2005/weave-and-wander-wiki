@@ -1,16 +1,31 @@
+import {renderLithuaniaMap,lithuaniaNames,lithuaniaNameReferences,lithuaniaEntryLayer,lithuaniaLayers} from './lithuania-map.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 const NS='http://www.w3.org/2000/svg';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const countryRoute=code=>`world-${code}`;
 
-export async function loadWorldMapData(){
+const datasets = new Map();
+export function loadWorldMapData(source='detail'){
+  if (!datasets.has(source)) datasets.set(source, readWorldMapData(source).catch(error=>{
+    datasets.delete(source);
+    throw error;
+  }));
+  return datasets.get(source);
+}
+
+async function readWorldMapData(source){
   const [topologyResponse,dataResponse]=await Promise.all([
-    fetch(new URL('./world-map.topo.json',import.meta.url)),
+    fetch(new URL(source==='mnr'?'./world-map.topo.json':'./world-detail.topo.json',import.meta.url)),
     fetch(new URL('./world-m49.json',import.meta.url)),
   ]);
   if(!topologyResponse.ok||!dataResponse.ok)throw new Error('世界地图数据加载失败');
   const [topology,data]=await Promise.all([topologyResponse.json(),dataResponse.json()]);
   validateWorldMapData(topology,data);
+  // Decode the quantized TopoJSON once for the atlas and article map.
+  if (topology.transform) {
+    for (const arc of topology.arcs) expandArc(arc,topology.transform);
+    delete topology.transform;
+  }
   return {topology,data};
 }
 
@@ -33,16 +48,36 @@ export function validateWorldMapData(topology,data){
 }
 
 function svgEl(tag,attrs={}){const node=document.createElementNS(NS,tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);return node;}
+function expandArc(arc,{scale,translate}){
+  let x=0,y=0;
+  for(const point of arc){
+    x+=point[0]; y+=point[1];
+    point[0]=x*scale[0]+translate[0];
+    point[1]=y*scale[1]+translate[1];
+  }
+  return arc;
+}
 function arcPoints(topology,reference){
   const index=reference<0?~reference:reference,arc=topology.arcs[index];
   if(!arc)throw new Error(`世界地图弧段不存在：${index}`);
-  return reference<0?[...arc].reverse():arc;
+  const points=topology.transform?expandArc(arc.map(point=>point.slice()),topology.transform):arc;
+  return reference<0?[...points].reverse():points;
+}
+function pathFromArcs(topology,references,project){
+  const commands=[];
+  const precision=topology.projection?3:2;
+  for(const reference of references){
+    const arc=arcPoints(topology,reference);
+    for(let i=commands.length?1:0;i<arc.length;i++){
+      const [x,y]=project(arc[i]);
+      commands.push((commands.length?'L':'M')+x.toFixed(precision)+','+y.toFixed(precision));
+    }
+  }
+  return commands.join('');
 }
 function ringPath(topology,ring,project){
-  const points=[];
-  for(const reference of ring){const arc=arcPoints(topology,reference);points.push(...(points.length?arc.slice(1):arc));}
-  if(!points.length)return '';
-  return points.map((point,index)=>{const [x,y]=project(point);return `${index?'L':'M'}${x.toFixed(2)},${y.toFixed(2)}`;}).join(' ')+'Z';
+  const path=pathFromArcs(topology,ring,project);
+  return path?path+'Z':'';
 }
 export function topologyGeometryPath(topology,geometry,project=point=>point){
   if(!geometry)return '';
@@ -51,10 +86,15 @@ export function topologyGeometryPath(topology,geometry,project=point=>point){
 }
 function lineGeometryPath(topology,geometry,project){
   const lines=geometry.type==='LineString'?[geometry.arcs]:geometry.type==='MultiLineString'?geometry.arcs:[];
-  return lines.map(line=>{
-    const points=[];for(const reference of line){const arc=arcPoints(topology,reference);points.push(...(points.length?arc.slice(1):arc));}
-    return points.map((point,index)=>{const [x,y]=project(point);return `${index?'L':'M'}${x.toFixed(2)},${y.toFixed(2)}`;}).join(' ');
-  }).filter(Boolean).join(' ');
+  return lines.map(line=>pathFromArcs(topology,line,project)).join(' ');
+}
+
+export function drawWorldContext(layer,topology,project,fill){
+  const geometries=topology.objects['地理背景']?.geometries||[];
+  if(!geometries.length)return;
+  const context=svgEl('path',{d:geometries.map(g=>topologyGeometryPath(topology,g,project)).join(' '),
+    fill,'fill-rule':'evenodd','aria-hidden':'true','pointer-events':'none'});
+  layer.append(context);
 }
 
 export function drawWorldBorders(borderLayer,topology,project){
@@ -84,14 +124,15 @@ export function renderWorldArticle(id,data,records=[]){
   const entries=records.filter(record=>record.source?.regionHref==='#/region/'+id);
   const groups=new Map();
   for(const record of entries){
-    const category=record.category||'相关资料';
+    const ltLayer=id==='world-440' && lithuaniaEntryLayer(record.id);
+    const category=lithuaniaLayers[ltLayer]?.name||record.category||'相关资料';
     if(!groups.has(category))groups.set(category,[]);
     groups.get(category).push(record);
   }
   const catalog=entries.length ? [...groups].map(([category,rows])=>
     `<section class="rm-knowledge-section" data-toc-title="${esc(category)}"><h2>${esc(category)}</h2><ul>${rows.map(record=>`<li><a href="#/asset/${encodeURIComponent(record.id)}">${esc(record.title)}</a></li>`).join('')}</ul></section>`
   ).join('') : '<section class="rm-knowledge-section"><h2>资料状态</h2><p>该国家或地区已进入世界区域词表。民族、地域文化与服饰内容可在后续资料建设中按需补充。</p></section>';
-  return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],areaLabel)}<div class="rm-eyebrow">World region · UN M49</div><h1>${esc(areaLabel)}</h1><dl class="rm-world-facts"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}</dl>${catalog}<div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>`;
+  return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],areaLabel)}<div class="rm-eyebrow">World region · UN M49</div><h1>${esc(areaLabel)}</h1>${id==='world-440'?lithuaniaNames():''}<dl class="rm-world-facts"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}</dl>${id==='world-440'?renderLithuaniaMap():''}${catalog}${id==='world-440'?lithuaniaNameReferences():''}<div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>`;
 }
 
 export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/region/${id}`;},currentId=''}={}){
@@ -100,6 +141,11 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
   const selectedCodes=new Set();
   host.innerHTML='<div class="rm-world-map-wrap"><div class="rm-world-tooltip" hidden></div><div class="rm-world-map-slot" aria-busy="true"><p class="rm-note">正在加载世界地图…</p></div><button type="button" class="rm-world-search-toggle" aria-label="搜索" aria-expanded="false" aria-controls="rm-world-controls"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4"></circle><path d="m16 16 4.5 4.5"></path></svg></button></div><section id="rm-world-controls" class="rm-world-controls" aria-label="搜索与多选" hidden><div class="rm-world-control-row"><label class="rm-world-search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4"></circle><path d="m16 16 4.5 4.5"></path></svg><input class="rm-world-search" type="search" placeholder="查找国家或地区" aria-label="查找国家或地区"></label><button type="button" class="rm-world-multi" aria-pressed="false">多选</button></div><nav class="rm-world-list" aria-label="按大洲浏览国家与地区"></nav></section>';
   const $=selector=>host.querySelector(selector),slot=$('.rm-world-map-slot');
+  const picker=document.createElement('label');
+  picker.className='rm-world-source';
+  picker.innerHTML='底图 <select aria-label="世界地图底图"><option value="detail">Natural Earth · 1:1000 万</option><option value="mnr">自然资源部 · 1:1 亿</option></select>';
+  host.append(picker);
+  const sourceSelect=picker.querySelector('select');
   const project=point=>{const [[minX,minY],[maxX,maxY]]=bounds;return [((point[0]-minX)/(maxX-minX))*1000,((maxY-point[1])/(maxY-minY))*560];};
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let bounds=[];
@@ -116,7 +162,7 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
     const boxes=selectedPaths.map(path=>{try{return path.getBBox();}catch{return null;}}).filter(box=>box&&box.width>=0&&box.height>=0);
     if(!boxes.length)return;
     const left=Math.min(...boxes.map(box=>box.x)),top=Math.min(...boxes.map(box=>box.y)),right=Math.max(...boxes.map(box=>box.x+box.width)),bottom=Math.max(...boxes.map(box=>box.y+box.height));
-    const width=Math.max(1,right-left),height=Math.max(1,bottom-top),zoom=Math.max(1,Math.min(14,1000/(width*1.55),560/(height*1.55)));
+    const width=Math.max(1,right-left),height=Math.max(1,bottom-top),zoom=Math.max(1,Math.min(80,1000/(width*1.55),560/(height*1.55)));
     const w=1000/zoom,h=560/zoom,centerX=(left+right)/2,centerY=(top+bottom)/2;
     animateViewBox({x:Math.max(-80,Math.min(1000-w+80,centerX-w/2)),y:Math.max(-50,Math.min(560-h+50,centerY-h/2)),w,h});
   }
@@ -147,8 +193,9 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
     updateSelectionStyles();
   }
   function select(id,{focus=true}={}){
-    currentId=id;
-    const match=id.startsWith('world-')?paths.get(id.slice(6)):null;
+    const row=rows.find(item=>item.m49Codes.includes(id.slice(6)));
+    currentId=id.startsWith('world-')&&row?worldCountryRoute(row):id;
+    const match=currentId.startsWith('world-')?paths.get(currentId.slice(6)):null;
     updateSelectionStyles();
     if(focus&&match)focusPaths([match]);
   }
@@ -170,6 +217,7 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
     const countries=topology.objects['分国设色无底色'].geometries;
     const svg=svgEl('svg',{class:'rm-world-map',viewBox:`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`,role:'group','aria-label':'按国家和地区选择的世界地图'});
     const countryLayer=svgEl('g',{class:'rm-world-country-layer'}),borderLayer=svgEl('g',{class:'rm-world-border-layer','aria-hidden':'true'});
+    drawWorldContext(svg,topology,project,'#dce8df');
     for(const row of rows){
       const feature=countries[row.featureIndex],path=svgEl('path',{d:topologyGeometryPath(topology,feature,project),class:'rm-world-country',tabindex:0,role:'button','aria-label':`${row.name}，查看 M49 地域条目`,'data-world-code':row.m49Code,'fill-rule':'evenodd'});
       path.addEventListener('pointerenter',()=>tip(row,path),{signal:abort.signal});path.addEventListener('pointerleave',()=>hideTip(path),{signal:abort.signal});
@@ -183,9 +231,29 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
     if(currentId)select(currentId,{focus:false});
     cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(!destroyed)host.classList.add('is-world-map-ready');});
   }
+  async function changeMap(source){
+    const loaded=await loadWorldMapData(source);
+    if(destroyed)return;
+    ({topology,data}=loaded);
+    rows=data.countries;
+    const [left,bottom,right,top]=topology.bbox;
+    bounds=[[left,bottom],[right,top]];
+    paths.clear();
+    cancelAnimationFrame(cameraFrame);
+    viewBox={x:0,y:0,w:1000,h:560};targetViewBox={...viewBox};
+    draw();renderRows();
+    if(currentId)select(currentId);
+    else if(activeRegion)focusPaths(rows.filter(row=>rowRegionKey(row)===activeRegion).map(row=>paths.get(row.m49Code)));
+  }
   try{
-    ({topology,data}=await loadWorldMapData());if(destroyed)return {select,destroy(){}};
-    rows=data.countries;bounds=topology.bbox?[[topology.bbox[0],topology.bbox[1]],[topology.bbox[2],topology.bbox[3]]]:[[-1.65,-1.04],[1.65,1.04]];
+    await changeMap('detail');if(destroyed)return {select,destroy(){}};
+    sourceSelect.addEventListener('change',async()=>{
+      sourceSelect.disabled=true;
+      const previous=topology.projection?'detail':'mnr';
+      try{await changeMap(sourceSelect.value);}
+      catch{sourceSelect.value=previous;picker.title='底图加载失败，请重试';}
+      finally{sourceSelect.disabled=false;}
+    },{signal:abort.signal});
     const toggle=$('.rm-world-search-toggle'),controls=$('.rm-world-controls'),search=$('.rm-world-search'),multiButton=$('.rm-world-multi');
     toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));controls.hidden=!open;if(open)search.focus();},{signal:abort.signal});
     multiButton.addEventListener('click',()=>{multiSelect=!multiSelect;multiButton.setAttribute('aria-pressed',String(multiSelect));multiButton.classList.toggle('is-active',multiSelect);},{signal:abort.signal});
@@ -196,10 +264,10 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
     slot.addEventListener('wheel',event=>{
       event.preventDefault();const svg=slot.querySelector('.rm-world-map');if(!svg)return;
       const rect=svg.getBoundingClientRect(),base=targetViewBox,px=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),py=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
-      const zoom=Math.max(1,Math.min(14,1000/base.w*Math.exp(-event.deltaY*.001))),w=1000/zoom,h=560/zoom,anchorX=base.x+px*base.w,anchorY=base.y+py*base.h;
+      const zoom=Math.max(1,Math.min(80,1000/base.w*Math.exp(-event.deltaY*.001))),w=1000/zoom,h=560/zoom,anchorX=base.x+px*base.w,anchorY=base.y+py*base.h;
       animateViewBox({x:anchorX-px*w,y:anchorY-py*h,w,h},240);
     },{passive:false,signal:abort.signal});
-    draw();renderRows();resizeObserver=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(!destroyed)host.classList.add('is-world-map-ready');});});resizeObserver.observe(slot);
+    resizeObserver=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(!destroyed)host.classList.add('is-world-map-ready');});});resizeObserver.observe(slot);
   }catch(error){if(error.name!=='AbortError'&&!destroyed){slot.innerHTML='<div class="rm-error">世界地图加载失败，请检查本地数据后重试。<button class="rm-world-retry" type="button">重新加载</button></div>';slot.setAttribute('aria-busy','false');$('.rm-world-retry').addEventListener('click',()=>location.reload(),{signal:abort.signal});}}
   return {data,select,destroy(){destroyed=true;cancelAnimationFrame(frame);cancelAnimationFrame(cameraFrame);resizeObserver?.disconnect();abort.abort();host.replaceChildren();}};
 }

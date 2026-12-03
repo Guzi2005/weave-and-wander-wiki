@@ -100,7 +100,7 @@ for (const object of Object.values(objects)) {
 const topology = {type: 'Topology', bbox: sourceTopology.bbox, objects, arcs: oldArcIds.map(id => sourceTopology.arcs[id])};
 const data = {
   schema: 'ww-world-m49-v1',
-  source: {mnr: mnrUrl, m49: m49Url, note: 'MNR world-map geometry, 1:100 million; UN Statistical M49 country/area identifiers and region hierarchy.'},
+  source: {naturalEarth: 'https://www.naturalearthdata.com/downloads/10m-cultural-vectors/', mnr: mnrUrl, m49: m49Url, note: 'Natural Earth 5.1.1 country polygons (China POV) and boundaries at 1:10 million, with French overseas map units. Alternate geometry from MNR at 1:100 million; UN Statistical M49 country/area identifiers and region hierarchy.'},
   countries: countryMatches.sort((a, b) => a.regionCode.localeCompare(b.regionCode) || a.subRegionCode.localeCompare(b.subRegionCode) || a.name.localeCompare(b.name)),
   regions: [...new Map(m49Rows.map(row => [row.regionCode, {code: row.regionCode, name: row.regionName}])).values()],
   subRegions: [...new Map(m49Rows.map(row => [row.subRegionCode, {code: row.subRegionCode, name: row.subRegionName, regionCode: row.regionCode}])).values()],

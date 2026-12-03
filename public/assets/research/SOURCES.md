@@ -22,3 +22,6 @@
 
 馆址与文字来源：<https://www.gmfyg.org.cn/service>、<https://www.gmfyg.org.cn/overview/info>，核对于 2026-11-30。
 站点来源与链接：<https://www.zgysyjy.org.cn/index.html>、<https://shadow.caa.edu.cn/>、<https://www.ctmsa-cnaa.com/#/>，由用户指定，核对于 2026-11-30。
+
+- `ktu-en.svg` 取自[考纳斯理工大学官方英文校标](https://en.ktu.edu/wp-content/uploads/sites/5/2016/04/KTU-EN.svg)，原件为黑色。
+- `ktu-santaka-cover.webp` 以用户提供的第二张 Santaka 科技谷照片为底图，沿建筑外轮廓和地面裁切，保留原照片中的构架、树木与人物，并在左上方的后层叠入官方黑色校标。

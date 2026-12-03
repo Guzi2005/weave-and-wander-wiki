@@ -1,4 +1,5 @@
 import {externalLinkMark} from '/library/external-link.js';
+import {additionalNames,namedTitle,nameLines,readNameLines,nameFieldLabel,nameFieldExample,webReference} from './library/web-reference.js';
 import './library/control-hint.js';
 import {lineIcon} from './library/line-icons.js';
 import {assetImagePath} from '/library/asset-color-source.js';
@@ -546,6 +547,7 @@ async function renderDetail(token, id) {
 
   // 右栏：分组编辑（避免整表平铺）
   const titleInput = el('input', { type: 'text', id: 'e-title', value: record.title });
+  const namesInput = el('textarea', {id:'e-names',rows:3,value:nameLines(record.names),placeholder:nameFieldExample});
   const catSel = el('select', { id: 'e-category' }, CATEGORIES.map((c) => el('option', { value: c, text: c })));
   catSel.value = record.category;
   const statusSel = el('select', { id: 'e-status' }, STATUSES.map((s) => el('option', { value: s, text: s })));
@@ -586,6 +588,7 @@ async function renderDetail(token, id) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: titleInput.value,
+          names: readNameLines(namesInput.value),
           category: catSel.value,
           status: statusSel.value,
           record_type: typeSel.value,
@@ -617,6 +620,7 @@ async function renderDetail(token, id) {
     el('h2', { text: '编辑记录' }),
     section('基本信息', [
       field('名称', titleInput),
+      field(nameFieldLabel,namesInput),
       field('类别', catSel),
       field('状态', statusSel),
       field('记录类型', typeSel),
@@ -726,9 +730,22 @@ async function renderDetail(token, id) {
     : null;
   flashMsg = null;
 
+  const title=el('h1',{class:'page-title'});
+  title.innerHTML=namedTitle(record.title,record.names);
+  const otherNames=el('div');
+  otherNames.innerHTML=additionalNames(record.title,record.names);
+  const references=[...(record.source?.accessed?[record.source]:[]),...(record.citations||[])]
+    .filter(reference=>reference.title && reference.url);
+  const sourceList=el('ol');
+  for(const reference of references){
+    const row=el('li');
+    row.innerHTML=webReference(reference);
+    sourceList.append(row);
+  }
+
   view.replaceChildren(
     breadcrumb(el,...(record._bookFormatIds?.length||record._tagIds?.some(id=>id.startsWith('book-format-')) ? [['研究资料','#/research'],['图书画册','#/research/books']] : [['服饰图鉴','#/assets']]),record.title),
-    el('h1', { class: 'page-title', text: record.title }),
+    title,...otherNames.children,
     el('p', { class: 'page-sub' }, [
       el('span', { class: 'mono', text: record.id }), ' ',
       tag(record.category), ' ', tag(record.status, `status-${record.status}`), ' ',
@@ -739,6 +756,7 @@ async function renderDetail(token, id) {
       el('div', {}, [provenancePanel, assetPanel]),
       el('div', {}, [
         ...(PUBLIC_SITE && record.observations?.length ? [el('section', {class:'panel'}, [el('h2',{text:'观察与研究'}),el('ul',{class:'relation-list'},record.observations.map(text=>el('li',{text})))])] : []),
+        ...(references.length?[el('section',{class:'panel entry-references'},[el('h2',{text:'资料来源'}),sourceList])]:[]),
         ...(!PUBLIC_SITE ? [section('编辑资料',[editPanel],false)] : []), metaPanel, questionsPanel]),
     ]),
   );
@@ -772,6 +790,7 @@ function renderIntake() {
   const fileInput = el('input', { type: 'file', id: 'i-file', accept: 'image/png,image/jpeg,image/gif,image/webp' });
   const urlInput = el('input', { type: 'url', id: 'i-url', placeholder: 'https://…（无出处请留空）' });
   const titleInput = el('input', { type: 'text', id: 'i-title', placeholder: '描述性暂名，可留空' });
+  const namesInput = el('textarea',{id:'i-names',rows:2,placeholder:nameFieldExample});
   const catSel = el('select', { id: 'i-category' },
     ['待分类', ...CATEGORIES.filter((c) => c !== '待分类')].map((c) => el('option', { value: c, text: c })));
   const notesInput = el('textarea', { id: 'i-notes', placeholder: '随手记：来源线索、可见内容、待办…' });
@@ -783,6 +802,7 @@ function renderIntake() {
     msg.textContent = '提交中…';
     submitBtn.disabled = true;
     try {
+      const names=readNameLines(namesInput.value);
       const media = [];
       const file = fileInput.files && fileInput.files[0];
       if (file) {
@@ -801,6 +821,7 @@ function renderIntake() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: titleInput.value,
+          names,
           category: catSel.value,
           notes: notesInput.value,
           source_url: urlInput.value,
@@ -826,6 +847,7 @@ function renderIntake() {
       field('图片（可选，PNG/JPEG/GIF/WebP，≤8MB）', fileInput),
       field('来源网址（可选）', urlInput),
       field('暂名（可选）', titleInput),
+      field(nameFieldLabel,namesInput),
       field('大体类别', catSel),
       field('笔记（可选）', notesInput),
       el('div', { class: 'form-actions' }, [submitBtn, msg]),

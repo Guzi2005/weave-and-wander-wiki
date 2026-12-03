@@ -1,3 +1,4 @@
+import {lithuaniaEntryLayer,mountLithuaniaCountry,mountLithuaniaLocation} from './lithuania-map.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function createArticleToc(){
   let dispose=()=>{};
@@ -25,12 +26,15 @@ export function createArticleToc(){
       }else{groups.push(entry);current=entry;}
       if(element.hasAttribute('data-toc-title'))sections.set(element,entry);
     }
-    if(!groups.length)return;
+    const recordId=id.replace(/^asset:(?:images-|drawing-)?/,'');
+    const ltLayer=lithuaniaEntryLayer(recordId);
+    if(!groups.length&&!ltLayer)return;
     function item(entry,number){
       return `<li><button type="button" data-section="${entry.index}"><small>${number}</small><span>${esc(entry.label)}</span></button>${entry.children?.length?`<ol>${entry.children.map((child,i)=>item(child,number+'.'+(i+1))).join('')}</ol>`:''}</li>`;
     }
     const toc=document.createElement('aside');toc.className='rm-article-toc';toc.setAttribute('aria-label','本页目录');
     toc.innerHTML=`<details open><summary><span>本页目录</span><small>收起</small></summary><div class="rm-toc-body"><nav aria-label="文章章节"><ol>${groups.map((entry,i)=>item(entry,String(i+1))).join('')}</ol></nav></div></details>`;
+    if(ltLayer)mountLithuaniaLocation(toc.querySelector('.rm-toc-body'),recordId,ltLayer);
     const sourceBook=article.querySelector('template[data-source-book]')?.content.firstElementChild;
     if(sourceBook){
       const book=sourceBook.cloneNode(true);
@@ -46,6 +50,7 @@ export function createArticleToc(){
     const sourceSite=article.querySelector('template[data-source-site]')?.content.firstElementChild;
     if(sourceSite)toc.querySelector('.rm-toc-body').append(sourceSite.cloneNode(true));
     const media=matchMedia('(orientation:landscape) and (min-width:721px)'),abort=new AbortController();let raf=0;const opts={signal:abort.signal},details=toc.querySelector('details');
+    if(id==='world-440')mountLithuaniaCountry(article,abort.signal);
     const place=()=>{
       shell.classList.toggle('has-article-toc',media.matches);
       toc.classList.toggle('is-floating',!media.matches);
