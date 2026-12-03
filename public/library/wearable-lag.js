@@ -1,0 +1,77 @@
+// The static wardrobe exports have no cloth bones. Bake two rest-relative
+// twist poses, then drive them with the same damped yaw lag as the rigged hems.
+import * as T from '../vendor/three/build/three.module.js';
+
+const profiles = [
+  [/SkirtWrap|LongSkirt|ModernSkirt|UkrOverskirtWoven|UkrUnderskirt|Apron/i, .68],
+  [/ShirtSleeve|BlouseSleeve/i, .16],
+  [/SashEnd|Tassel[LR]\b/i, .9],
+  [/HairPart|HairCap|ReferenceBob|Braid/i, .12],
+  [/Earring/i, .52],
+  [/NeckCord|NecklaceBead/i, .22]
+];
+
+export function createWearableLag(root) {
+  root.updateWorldMatrix(true,true);
+  const inverseRoot=root.matrixWorld.clone().invert();
+  // Standalone garment exports also contain separately modelled buttons,
+  // pockets and bindings; drive the assembled pattern as one piece.
+  const standalone=['Apron','BabydollBlouse','CubanShirt','LongSkirt','TailoredShell','OpenWaistcoat']
+    .find(name=>root.getObjectByName(name));
+  const garmentStrength=['Apron','LongSkirt'].includes(standalone) ? .68 : .18;
+  const pieces=[];
+  const bounds=new Map();
+  const v=new T.Vector3();
+  root.traverse(mesh=>{
+    if(!mesh.isMesh || mesh.isSkinnedMesh || mesh.morphTargetInfluences?.length)return;
+    const name=mesh.name+' '+(mesh.parent?.name||'');
+    const profile=profiles.find(([pattern])=>pattern.test(name));
+    if(!profile && !standalone)return;
+    const position=mesh.geometry.attributes.position;
+    const localToRoot=inverseRoot.clone().multiply(mesh.matrixWorld);
+    let low=Infinity,high=-Infinity;
+    for(let i=0;i<position.count;i++){
+      v.fromBufferAttribute(position,i).applyMatrix4(localToRoot);
+      low=Math.min(low,v.y);high=Math.max(high,v.y);
+    }
+    // GLTFLoader splits multi-material garments into sibling primitives.
+    // A shared range keeps trim and fabric attached across their seams.
+    const group=standalone || (/NeckCord|NecklaceBead/i.test(name)?'necklace':
+      profile[0].test(mesh.name)?mesh:mesh.parent);
+    const range=bounds.get(group) || {top:-Infinity,bottom:Infinity};
+    range.top=Math.max(range.top,high);range.bottom=Math.min(range.bottom,low);
+    bounds.set(group,range);
+    pieces.push({mesh,localToRoot,strength:standalone?garmentStrength:profile[1],range});
+  });
+  for(const {mesh,localToRoot,strength,range} of pieces){
+    const geom=mesh.geometry.clone(),p=geom.attributes.position;
+    const toMesh=localToRoot.clone().invert();
+    const {top,bottom}=range;
+    geom.morphTargetsRelative=true;
+    geom.morphAttributes.position=[-1,1].map(sign=>{
+      const delta=new Float32Array(p.count*3);
+      for(let i=0;i<p.count;i++){
+        v.fromBufferAttribute(p,i).applyMatrix4(localToRoot);
+        const drop=T.MathUtils.clamp((top-v.y)/Math.max(.0001,top-bottom),0,1);
+        const angle=sign*.65*strength*drop*drop,x=v.x,z=v.z;
+        v.x=x*Math.cos(angle)+z*Math.sin(angle);
+        v.z=z*Math.cos(angle)-x*Math.sin(angle);
+        v.applyMatrix4(toMesh);
+        delta.set([v.x-p.getX(i),v.y-p.getY(i),v.z-p.getZ(i)],i*3);
+      }
+      return new T.BufferAttribute(delta,3);
+    });
+    mesh.geometry=geom;mesh.updateMorphTargets();
+  }
+  let previous=0;
+  return lag=>{
+    const value=Math.abs(lag)<.0001?0:lag/.65;
+    if(previous===value || !pieces.length)return false;
+    previous=value;
+    for(const {mesh} of pieces){
+      mesh.morphTargetInfluences[0]=Math.max(0,-value);
+      mesh.morphTargetInfluences[1]=Math.max(0,value);
+    }
+    return true;
+  };
+}

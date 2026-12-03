@@ -1,6 +1,7 @@
 import * as T from './vendor/three/build/three.module.js';
 import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from './vendor/three/addons/controls/OrbitControls.js';
+import { createWearableLag } from './library/wearable-lag.js';
 import { createBeadPhysics } from './bead-physics.js';
 
 // Godot exports visibility for alternate eye meshes; Three does not yet ship
@@ -88,6 +89,7 @@ export function mountViewer(container, options={}) {
       if(hit)options.pickSurface.accept(model,hit.point);
     });
   }
+  let wearableLag=null;
   let callbackYaw=0,lastYaw=0, clothLag=0, lagSpeed=0, hems=[];
   function resetCloth() { lastYaw=pivot.rotation.y; clothLag=0; lagSpeed=0; }
   function simulateCloth(dt) {
@@ -99,6 +101,7 @@ export function mountViewer(container, options={}) {
       lagSpeed+=(-55*clothLag-8*lagSpeed)*h;
       clothLag+=lagSpeed*h; remaining-=h;
     }
+    if(wearableLag?.(clothLag))needsRender=true;
     for(const hem of hems) {
       const x=hem.rest.x, z=hem.rest.z;
       hem.delta.set(x*(Math.cos(clothLag)-1)+z*Math.sin(clothLag),0,
@@ -177,6 +180,13 @@ export function mountViewer(container, options={}) {
     const key=actions[state.mode]?state.mode:'idle',next=actions[key]||actions.idle;
     if(next&&next!==currentAction){currentAction?.stop();next.reset().play();currentAction=next;}
     if(currentAction)currentAction.timeScale=key==='walk'?state.pace:1;
+    for(const button of root.querySelectorAll('[data-motion-choice]')){
+      const id=button.dataset.motionChoice;
+      button.hidden=!actions[id]&&!['idle','spin','turn','dance'].includes(id);
+      button.setAttribute('aria-pressed',String(state.mode===id));
+    }
+    const pause=root.querySelector('[data-motion-pause]');
+    if(pause){pause.dataset.paused=String(state.paused);pause.title=state.paused?'继续动作':'暂停动作';pause.setAttribute('aria-label',pause.title);}
     if(c('motion-status'))c('motion-status').textContent=state.modelReady?`${state.paused?'已暂停':({idle:'待机 · 呼吸',walk:'原地行走',spin:'转圈',sewing:'缝制',handwork:'手持鞋垫',sit:'坐下',lie:'坐下 → 躺卧'})[state.mode]} · 拖动旋转 / 滚轮缩放`:'正在读取游戏模型…';
     container.dataset.motion=state.mode;container.dataset.paused=String(state.paused);
   }
@@ -195,7 +205,7 @@ export function mountViewer(container, options={}) {
   let homeTarget=new T.Vector3(0,1.4,0),homeCamera=new T.Vector3(0,1.7,6);
   let secondaryReset=true;
   function setAngle(degrees){pivot.rotation.y=degrees*Math.PI/180;callbackYaw=pivot.rotation.y;container.dataset.angle=pivot.rotation.y.toFixed(4);beadPhysics?.reset();secondaryReset=true;}
-  function resetView(){needsRender=true;setAngle(0);resetCloth();elapsed=0;camera.zoom=1;camera.updateProjectionMatrix();camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();}
+  function resetView(){needsRender=true;setAngle(options.initialYaw||0);resetCloth();elapsed=0;camera.zoom=1;camera.updateProjectionMatrix();camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();}
   async function load(url){
     const serial=++request;state.modelReady=false;container.dataset.modelReady='false';container.dataset.animationTime='0.000';sync();
     try{
@@ -211,6 +221,7 @@ export function mountViewer(container, options={}) {
       pivot.add(model);mixer=new T.AnimationMixer(model);currentAction=null;
       hems=['HemL','HemR','HemFront','HemBack'].map(name=>model.getObjectByName(name))
         .filter(Boolean).map(bone=>({bone,rest:bone.position.clone(),delta:new T.Vector3()}));
+      wearableLag=options.createModel || options.portraitArea ? null : createWearableLag(model);
       beadPhysics=options.staticPose ? null : createBeadPhysics(model,scene);
       beadPhysics?.setFurnitureRoot?.(benchRoot);
       updatePhysicsParameters();
@@ -218,7 +229,7 @@ export function mountViewer(container, options={}) {
       for(const key of Object.keys(actions))delete actions[key];
       for(const clip of gltf.animations){const key=['walk','idle','sewing','handwork','sit','lie'].find(name=>clip.name.endsWith(name));if(key){actions[key]=mixer.clipAction(clip);if(['sit','lie'].includes(key)){actions[key].setLoop(T.LoopOnce,1);actions[key].clampWhenFinished=true;}}}
       const select=c('motion-mode');
-      if(select){
+      if(select?.tagName==='SELECT'){
         select.replaceChildren();
         for(const [id,label] of Object.entries({idle:'待机',walk:'行走',spin:'转圈',sewing:'缝制',handwork:'手持鞋垫',sit:'坐下',lie:'躺卧'})){
           if(id==='spin'||actions[id]||(id==='idle'&&options.allowStatic))select.add(new Option(id==='idle'&&!actions.idle?'静止':label,id));
@@ -228,12 +239,32 @@ export function mountViewer(container, options={}) {
       }
       if(!options.allowStatic&&(!actions.idle||!actions.walk))throw Error('模型缺少 idle / walk 动画');
       const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
-      modelSize.copy(size);homeTarget=options.target?.clone() || bounds.getCenter(new T.Vector3());fitHome();
+      modelSize.copy(size);homeTarget=options.target?.clone() || bounds.getCenter(new T.Vector3());
+      if(options.focusNodes?.length){
+        pivot.rotation.y=T.MathUtils.degToRad(options.initialYaw||0);
+        scene.updateMatrixWorld(true);
+        const region=new T.Box3();
+        for(const name of options.focusNodes){
+          const part=model.getObjectByName(name);
+          if(part)region.expandByObject(part,true);
+        }
+        if(!region.isEmpty()){
+          region.getCenter(homeTarget);
+          const span=region.getSize(new T.Vector3());
+          cropHeight=span.y*1.2;cropWidth=span.x*1.2;
+        }
+      }
+      fitHome();
       state.modelReady=true;container.dataset.modelReady='true';container.dataset.modelUrl=url;container.dataset.clips=gltf.animations.map(c=>c.name).join(',');
       resetView();sync();
       if(options.staticPose){mixer.update(0);state.paused=true;setAngle(options.initialYaw || 0);needsRender=true;sync();}
     }catch(e){if(disposed||serial!==request)return;container.dataset.modelReady='false';if(c('motion-status'))c('motion-status').textContent='模型加载失败：'+e.message;options.onError?.(e);}
   }
+  on(c('motion-mode'),'click',event=>{
+    const choice=event.target.closest('[data-motion-choice]');
+    if(choice){state.mode=choice.dataset.motionChoice;state.paused=false;elapsed=0;pivot.position.y=0;pivot.rotation.z=0;sync();}
+    if(event.target.closest('[data-motion-pause]')){state.paused=!state.paused;sync();}
+  });
   on(c('motion-mode'),'change',e=>{state.mode=e.target.value;beadPhysics?.reset();sync();});
   function updatePhysicsParameters(){beadPhysics?.setParameters?.({damping:Number(c('physics-damping')?.value??.08),gravityScale:Number(c('physics-gravity')?.value??1),beadDiameter:Number(c('bead-size')?.value??.008)});}
   for(const id of ['physics-damping','physics-gravity','bead-size'])on(c(id),'input',updatePhysicsParameters);
@@ -291,6 +322,13 @@ export function mountViewer(container, options={}) {
     elapsed+=delta;mixer.update(delta);
     const speed=state.spinSpeed*(1+state.spinVariation*Math.sin(elapsed*Math.PI/2));
     if(state.mode==='spin')pivot.rotation.y+=T.MathUtils.degToRad(speed)*delta;
+    if(state.mode==='turn')pivot.rotation.y+=1.2*(Math.sin(elapsed*1.7)-Math.sin((elapsed-delta)*1.7));
+    if(state.mode==='dance'){
+      const beat=elapsed*Math.PI*1.3;
+      pivot.position.y=modelSize.y*.024*Math.abs(Math.sin(beat));
+      pivot.rotation.z=.045*Math.sin(beat);
+      pivot.rotation.y+=(1.3+.8*Math.cos(beat))*delta;
+    }
     container.dataset.angle=pivot.rotation.y.toFixed(4);container.dataset.animationTime=mixer.time.toFixed(3);
 
   }

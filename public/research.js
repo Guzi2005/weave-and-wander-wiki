@@ -1,3 +1,4 @@
+import {enableWheelPan} from './library/wheel-pan.js';
 import {mountBookIndex} from './library/book-index.js';
 import {researchEntryHref} from './library/research-routes.js';
 import {researchWall} from './library/research-wall.js';
@@ -236,14 +237,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       revealShelfCovers(page);
       mountBookIndex(page, books);
       for(const row of page.querySelectorAll('.ap-bookshelf-row')){
-        row.addEventListener('wheel',event=>{
-          if(event.ctrlKey||event.shiftKey||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
-          const remaining=row.scrollWidth-row.clientWidth-row.scrollLeft;
-          if(event.deltaY>0?remaining<1:row.scrollLeft<1)return;
-          event.preventDefault();
-          const unit=event.deltaMode===1?16:event.deltaMode===2?row.clientWidth:1;
-          row.scrollLeft+=event.deltaY*unit;
-        },{passive:false});
+        enableWheelPan(row);
       }
     }
     if(section&&rows.length)page.append(section==='websites'?el('div',{class:'research-grid research-grid-websites'},rows.map(card)):grid(rows));

@@ -580,3 +580,16 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
   font:400 .75rem/1.65 var(--sans);
 }
 .ap-book-contents .ap-contents-scan { display:block; width:100%; height:auto; }
+.ap-catalog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,11rem),1fr));gap:1.25rem .85rem}
+.ap-catalog-grid .ap-card-image{aspect-ratio:4/5}
+.ap-model-family{margin-block:0 1.6rem}
+.ap-model-family h2{font:500 1.1rem var(--serif);margin:0 0 .65rem}
+.ap-recipe-face .ap-card-image{position:relative}
+.ap-recipe-face .ap-recipe-drawing{position:absolute;inset:0;opacity:0;background:var(--paper);mix-blend-mode:normal}
+@media(hover:hover){.ap-recipe-face:hover .ap-recipe-drawing{opacity:1}}
+.ap-recipe-face:focus-visible .ap-recipe-drawing{opacity:1}
+.ap-recipe-swatches{display:flex;gap:.35rem;flex-wrap:wrap;margin:.38rem 0 .75rem}
+.ap-recipe-swatches :is(button,a){display:grid;align-content:center;padding:3px 0;border:0;border-bottom:2px solid transparent;background:transparent;cursor:pointer}
+.ap-recipe-swatches :is([aria-pressed=true],[aria-current=page]){border-bottom-color:var(--ink)}
+.ap-recipe-swatches svg{display:block;width:2rem;height:1rem}
+@media(max-width:540px){.ap-catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

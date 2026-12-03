@@ -19,3 +19,8 @@
 .ap-related-extra .ap-related-sticker{height:12rem}
 @media(max-width:480px){.ap-related-stickers{height:27rem}.ap-related-sticker{font-size:.72rem}.ap-detail-heading .ap-title-row{gap:.4rem}.ap-download-icon{width:1.85rem;height:1.85rem}}
 @media(prefers-reduced-motion:reduce){.ap-related-sticker>img{transition:none}}
+.ap-motion-row {display:flex;align-items:center;gap:.25rem;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.ap-motion-row button {flex:none;display:grid;place-items:center;width:2rem;height:2rem;padding:0}
+.ap-motion-row button[aria-pressed=true] {color:var(--sage);background:var(--paper-deep)}
+.ap-motion-row svg {width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.ap-motion-row [hidden],.ap-motion-row [data-motion-pause]:not([data-paused=true]) svg:last-child,.ap-motion-row [data-paused=true] svg:first-child {display:none}

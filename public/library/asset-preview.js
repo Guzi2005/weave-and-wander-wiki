@@ -1,3 +1,5 @@
+import {recipeGallery,modelGallery,mountRecipeGallery,recipePalette} from './recipe-gallery.js';
+import {enableWheelPan} from './wheel-pan.js';
 import {umbrellaControls,mountUmbrellaControls} from './umbrella-controls.js';
 import {normaliseHatNumber,syncHatInputs,sideStops} from './hat-controls.js';
 import bibliography from './research/book-bibliography.json' with {type:'json'};
@@ -67,7 +69,13 @@ export function createAssetItems(data){
     if(!isBook(record)&&(record.record_type==='ensemble'||record.collection_id==='mosuo_video_002'||(!asset&&record.media?.length)))items.push({id:'images-'+record.id,kind:record.category==='纹样'?'motifs':'images',title:record.record_type==='ensemble'?record.title+' · 参考影像':record.title,cover:record.media.find(m=>m.role==='source')?.path,record,asset});
     if(asset?.drawing)items.push({id:'drawing-'+record.id,kind:'drawings',title:record.title+' · UV',cover:asset.drawing,record,asset});
   }
-  for(const entry of data.motifs)items.push({id:'motif-'+entry.id,kind:'recipes',title:entry.label,cover:entry.image,entry,record:data.records.find(r=>r.id===entry.record_id)});
+  for(const entry of data.motifs){
+    const focusNodes={'stripe-overskirt':['UkrOverskirtWoven'],'tassel-sash':['UkrTasselL','UkrTasselR','UkrSashWrap']}[entry.id];
+    const cover=focusNodes?'/assets/motifs/'+entry.id+'-worn.webp':entry.image;
+    const asset=focusNodes?{model:'ukrainian_ensemble',modelAvailable:true,cover,focusNodes,
+      initialYaw:entry.id==='stripe-overskirt'?-149:-7,drawing:'/assets/motifs/'+entry.id+'-drawing.webp'}:undefined;
+    items.push({id:'motif-'+entry.id,kind:'recipes',title:entry.label,cover,asset,entry,record:data.records.find(r=>r.id===entry.record_id)});
+  }
   const variants=data.nodes.filter(entry=>entry.parameters?.['辫半宽 / m']!=null);
   if(variants.length)items.push({id:'node-braids',kind:'nodes',title:'发辫',cover:braidCover('family'),families:[...braidFamilies(variants),bunAccessory]});
   const nodeItem=entry=>{
@@ -109,8 +117,11 @@ export function createAssetPreview(data){
       );
       return `<nav class="ap-directory" aria-label="服饰图鉴栏目">${tiles.join('')}</nav>`;
     }
+    const filtered=items.filter(item=>item.kind===filter&&!item.group);
+    if(filter==='recipes')return recipeGallery(filtered,card);
+    if(filter==='models')return modelGallery(filtered,card);
     const gridClass=['images','motifs'].includes(filter)?'lr-masonry':'ap-card-grid';
-    return `<div class="${gridClass} ap-filter-results">${items.filter(item=>item.kind===filter&&!item.group).map(card).join('')}</div>`;
+    return `<div class="${gridClass} ap-filter-results">${filtered.map(card).join('')}</div>`;
   }
   const correctedCovers=new Set(['zotero-nf7j6m6m.webp', 'zotero-5ab8bgiw.webp', 'zotero-4yarlc59.webp', 'zotero-k5cvd82b.webp', 'zotero-r7keq75d.webp', 'zotero-qkndbsjz.webp', 'zotero-irde7we2.webp', 'zotero-er5zagnq.webp', 'zotero-mfr4fmwn.webp', 'zotero-47ahrdej.webp', 'book-20000-years-of-fashion.webp', 'zotero-vudxxqim.webp', 'zotero-g96netve.webp', 'zotero-qffxhelu.webp']);
   const media=item=>{
@@ -130,7 +141,7 @@ export function createAssetPreview(data){
     const choices=[];
     if(item.asset?.cover)choices.push(['model','模型图']);
     if(media(item).length)choices.push(['images',item.kind==='books'?'封面':'参考影像']);
-    if(item.asset?.drawing)choices.push(['drawing','UV 图纸']);
+    if(item.asset?.drawing)choices.push(['drawing',item.kind==='recipes'?'配方图纸':'UV 图纸']);
     if(!item.asset&&(item.kind==='recipes'||item.kind==='nodes'))choices.push(['image',item.kind==='recipes'?'配方效果':'节点效果']);
     return choices;
   }
@@ -340,6 +351,7 @@ export function createAssetPreview(data){
         ${diagram ? `<img class="ap-pattern-diagram" src="${escape(diagram.path)}" alt="${escape(item.title)}示意图" decoding="async">` : ''}
       </header>
       ${patternText(item.record)}
+      ${item.lhasaOutfit||item.id==='recipe-lhasa-bola'?recipePalette(items.filter(row=>row.lhasaOutfit),item.lhasaOutfit?item.id:'recipe-lhasa-'+lhasaRecipe.outfits[0].id):''}
       ${mediaLayout}
       ${plateDescription(item.record)}
       <div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'?'hidden':''} role="group" aria-label="展示形式">${modes(item).map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>
@@ -377,6 +389,12 @@ export function createAssetPreview(data){
     return detail(current);
   }
   function mount(root,{onContentChanged}={}){
+    if(!current&&filter==='recipes'){events=new AbortController();mountRecipeGallery(root,events.signal);return;}
+    const skirtRow=root.querySelector('[href="#/asset/node-skirts"] .ap-card-image');
+    if(skirtRow){
+      events=new AbortController();
+      enableWheelPan(skirtRow,events.signal);
+    }
     if(!current)return;
     events=new AbortController();
     if(current?.families||current?.children)return;
@@ -438,7 +456,7 @@ export function createAssetPreview(data){
     const addExpand=(stage,kind)=>stage.insertAdjacentHTML('beforeend',expandIcon(kind));
     const bindDialog=()=>{const dialog=root.querySelector('.ap-lightbox');if(!dialog)return;dialog.addEventListener('close',()=>{stopImageView?.();stopImageView=null;serial++;document.documentElement.classList.remove('has-media-lightbox');restoreModel();},{signal:events.signal});};
     const update=()=>{stopViewers();root.innerHTML=current?detail(current):gallery();onContentChanged?.();bindDialog();syncHatInputs(root,beretParameters);root.querySelectorAll('[data-hat-value]').forEach(output=>{output.textContent=beretParameters[output.dataset.hatValue];});redrawHat=mountHatProfile(root,()=>beretParameters,events.signal);syncHatControls();startViewer();};
-    const startViewer=async focusExpand=>{if(mode!=='model'||!current?.asset?.modelAvailable)return;const token=++serial,stage=root.querySelector('.ap-stage');if(!stage)return;try{const {mountViewer}=await import('/viewer.js?v=cloth-preview-20261116-r2');if(token!==serial||!stage.isConnected)return;viewer=mountViewer(stage,{root,allowStatic:true,staticPose:!!current.asset.staticPreview,onFrame:umbrella?.onFrame || (['beret','doctorate'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined),createModel:umbrella?.createModel || (['beret','doctorate'].includes(current.entry?.id)?()=>{beretModel=buildBeret(beretParameters);return beretModel;}:undefined),modelUrl:'/assets/models/'+current.asset.model+'.glb',onError:()=>{if(token!==serial||!stage.isConnected)return;viewer?.cleanup();viewer=null;stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;root.querySelector('.ap-viewer-controls').hidden=true;}});stage.insertAdjacentHTML('beforeend',resetIcon());addExpand(stage,'model');root.querySelector('.ap-viewer-controls').hidden=false;root.querySelector('[data-view-mode="model"] span').textContent='三维模型';if(focusExpand)stage.querySelector('.ap-expand')?.focus();}catch{if(token===serial&&stage.isConnected)stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;}};
+    const startViewer=async focusExpand=>{if(mode!=='model'||!current?.asset?.modelAvailable)return;const token=++serial,stage=root.querySelector('.ap-stage');if(!stage)return;try{const {mountViewer}=await import('/viewer.js');if(token!==serial||!stage.isConnected)return;viewer=mountViewer(stage,{root,allowStatic:true,focusNodes:current.asset.focusNodes,initialYaw:current.asset.initialYaw,staticPose:!!current.asset.staticPreview,onFrame:umbrella?.onFrame || (['beret','doctorate'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined),createModel:umbrella?.createModel || (['beret','doctorate'].includes(current.entry?.id)?()=>{beretModel=buildBeret(beretParameters);return beretModel;}:undefined),modelUrl:'/assets/models/'+current.asset.model+'.glb',onError:()=>{if(token!==serial||!stage.isConnected)return;viewer?.cleanup();viewer=null;stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;root.querySelector('.ap-viewer-controls').hidden=true;}});stage.insertAdjacentHTML('beforeend',resetIcon());addExpand(stage,'model');root.querySelector('.ap-viewer-controls').hidden=false;root.querySelector('[data-view-mode="model"] span').textContent='三维模型';if(focusExpand)stage.querySelector('.ap-expand')?.focus();}catch{if(token===serial&&stage.isConnected)stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;}};
     const openImage = dialog => {
       const file = selectedFile(current);
       if (!file) return;
