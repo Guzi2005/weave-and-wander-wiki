@@ -1,6 +1,6 @@
 import * as THREE from '../../vendor/three/build/three.module.js';
 import {GLTFLoader} from '../../vendor/three/addons/loaders/GLTFLoader.js';
-import {seatedClip,seatContact} from '../character-sit.js';
+import {braceContact,braceTravel,seatedClip,seatContact} from '../character-sit.js';
 import {createCharacterIdle} from '../character-idle.js';
 
 const defaultModel = '/assets/models/lhasa_ensemble.glb';
@@ -56,6 +56,7 @@ export function createFigureView(canvas) {
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const bentFootDelta=new THREE.Vector3(), inverseTilt=new THREE.Quaternion();
   const foot=new THREE.Vector3(), contact=new THREE.Vector3();
+  const handFromSeat=new THREE.Vector3().subVectors(braceContact,seatContact);
 
   async function load() {
     const ticket = ++generation;
@@ -154,8 +155,13 @@ export function createFigureView(canvas) {
     model.scale.y=model.scale.x*(1-.042*crouch);
     const airborne=Math.min(1,lift/Math.max(1,pose.diameter??size));
     shadow.material.opacity=1-.82*airborne;
-    idle?.(idleTime,motion.matches?0:1-airborne);
     model.rotation.y = yaw+(pose.heading??0);
+    // Express the tracked shoulder plane in avatar space after balancing
+    // and manual turning. The heel of the planted hand is behind the hip.
+    normal.copy(pose.normal).applyQuaternion(inverseTilt.copy(pivot.quaternion).invert())
+      .applyQuaternion(inverseTilt.copy(model.quaternion).invert());
+    const braceHeight=THREE.MathUtils.clamp(-normal.dot(handFromSeat)/normal.y,-braceTravel,braceTravel);
+    idle?.(idleTime,motion.matches?0:1-airborne,braceHeight);
     renderer.render(scene, camera);
   }
   function dispose() {

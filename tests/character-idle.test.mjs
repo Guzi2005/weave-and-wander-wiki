@@ -47,3 +47,20 @@ test('a jump from shoulder to palm starts seated and lands on the moving destina
   const reduced=startTransfer(from,to,0,true);
   assert.equal(sampleTransfer(reduced,to,90).lift,0);
 });
+
+test('foot motion starts after settling, returns to rest and releases on standing',()=>{
+  const model=new T.Group();
+  for (const name of ['MannequinTorso','LhasaSkirtWrap','BeanEye','FlatSole']) {
+    const part=new T.Group();part.name=name;model.add(part);
+    part.morphTargetDictionary={Seated:0,Perched:1,SeatedSwing:2,PerchedSwing:3};
+    part.morphTargetInfluences=[.6,.4,0,0];
+  }
+  const animate=createCharacterIdle(model),shoe=model.getObjectByName('FlatSole').morphTargetInfluences;
+  animate(100);animate(103);assert.deepEqual(shoe.slice(2),[0,0]);
+  animate(105.3);assert.ok(Math.abs(shoe[2])>.4);assert.ok(Math.abs(shoe[2]/shoe[3]-1.5)<1e-6);
+  animate(105.3,0);assert.equal(Math.abs(shoe[2])+Math.abs(shoe[3]),0);
+  animate(107);assert.equal(shoe[2]+shoe[3],0);
+  const eye=model.getObjectByName('BeanEye').morphTargetInfluences;
+  eye[0]=eye[1]=0;animate(108);eye[0]=1;animate(117);
+  assert.equal(shoe[2]+shoe[3],0);
+});
