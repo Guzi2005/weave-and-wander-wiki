@@ -653,3 +653,7 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-image-sources a,.ap-image-pages a{font-size:.94rem;text-decoration:underline;text-underline-offset:.2em}
 .ap-image-sources a[aria-current=page]{font-weight:700;color:var(--accent)}
 .ap-image-pages{justify-content:center}
+
+.ap-book-catalog .ap-edition-heading,.ap-book-catalog .ap-edition-fields{grid-column:1/-1}
+.ap-book-catalog .ap-edition-heading{margin-top:.35em;color:var(--ink);font-weight:600}
+.ap-edition-fields dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.2em 1em;margin:0;padding-inline-start:1.25em}
