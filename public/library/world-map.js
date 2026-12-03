@@ -81,7 +81,7 @@ export function renderWorldArticle(id,data){
   const labels=[...new Set(matched.map(row=>row.name))];
   const row=matched[0],areaLabel=labels.join('、');
   const codes=[...new Set(matched.flatMap(item=>item.m49Codes))];
-  return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],areaLabel)}<div class="rm-eyebrow">World region · UN M49</div><h1>${esc(areaLabel)}</h1><p class="rm-lead">${esc(row.regionName||'世界')} · ${esc(row.subRegionName||'区域未细分')}${row.intermediateRegionName?` · ${esc(row.intermediateRegionName)}`:''}</p><dl class="rm-world-facts"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}</dl><section class="rm-knowledge-section"><h2>资料状态</h2><p>该国家或地区已进入世界区域词表。民族、地域文化与服饰内容可在后续资料建设中按需补充。</p></section><div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>`;
+  return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],areaLabel)}<div class="rm-eyebrow">World region · UN M49</div><h1>${esc(areaLabel)}</h1><p class="rm-lead">${esc(row.regionName||'世界')}</p><dl class="rm-world-facts"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}</dl><section class="rm-knowledge-section"><h2>资料状态</h2><p>该国家或地区已进入世界区域词表。民族、地域文化与服饰内容可在后续资料建设中按需补充。</p></section><div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>`;
 }
 
 export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/region/${id}`;},currentId=''}={}){

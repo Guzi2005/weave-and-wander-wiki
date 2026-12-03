@@ -22,7 +22,8 @@ test('M49 country article uses official region hierarchy and retains composite m
   const data=await readJson('../public/library/world-m49.json');
   const china=renderWorldArticle('world-156',data);
   assert.match(china,/中华人民共和国/);
-  assert.match(china,/东亚/);
+  assert.match(china,/亚洲/);
+  assert.doesNotMatch(china,/东亚/);
   assert.match(china,/156/);
   const palestine=renderWorldArticle('world-275',data);
   assert.match(palestine,/以色列\/巴勒斯坦/);

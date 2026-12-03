@@ -6,7 +6,7 @@ import {ETHNIC_TAGS} from '../tag-presets.js';
 
 const countries=new Map(world.countries.map(row=>['world-'+row.m49Code,row]));
 function countryPath(row){
-  return [row.regionName,row.subRegionName,row.intermediateRegionName,row.m49Code==='156'?'中国':row.name].filter(Boolean);
+  return [row.regionName,row.m49Code==='156'?'中国':row.name].filter(Boolean);
 }
 export function regionHeading(id,label){
   const local=localityEntries.find(place=>place.id===id);
