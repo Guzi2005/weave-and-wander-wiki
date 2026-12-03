@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {CAN_DIAMETER_M,palmPose,selectPalm,smoothPose} from '../public/experience/palm/tracking.js';
 import {recoverHighlights} from '../public/experience/palm/exposure.js';
 import {createAnchorFilter,heartAnchor,shoulderAnchor} from '../public/experience/palm/anchors.js';
+import {createSupportSelector,fitShoulderSurface} from '../public/experience/palm/shoulder-contact.js';
 
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} ≠ ${b}`);
 
@@ -138,4 +139,60 @@ test('a moving palm advances between detections and a confirmed seat change move
   assert.ok(halfwayThere.x>start.x && halfwayThere.x<seat.x);
   close(filter.sample(995).x,seat.x);
   assert.equal(filter.sample(1600),null);
+});
+
+test('a hand waving at the seated shoulder never interrupts a shrug, and deliberate holds can take over',()=>{
+  const choose=createSupportSelector(),d=36;
+  const shoulder={kind:'shoulder',hand:'Right',x:180,y:160,diameter:d};
+  const palm={kind:'palm',hand:'Left',diameter:d};
+  for(let t=0;t<=2300;t+=50){
+    const active={...shoulder,y:160-18*Math.sin(t/230)};
+    const hand={...palm,x:active.x+d*Math.sin(t/150),y:active.y-d};
+    assert.equal(choose(hand,active,shoulder,false,t),active);
+  }
+  const open={...palm,x:300,y:290};
+  for(let t=2350;t<2650;t+=50) assert.equal(choose(open,shoulder,shoulder,false,t),shoulder);
+  assert.equal(choose(open,shoulder,shoulder,false,2700),open);
+  assert.equal(choose(open,shoulder,shoulder,true,2750),shoulder);
+  const heart={...palm,kind:'heart',x:190,y:158};
+  for(let t=2800;t<3190;t+=50) assert.equal(choose(heart,shoulder,shoulder,true,t),shoulder);
+  assert.equal(choose(heart,shoulder,shoulder,true,3200),heart);
+});
+
+test('the seat follows the local shoulder silhouette through crop, mirror and a raised shoulder',()=>{
+  const w=200,h=120,data=new Float32Array(w*h);
+  const mask={width:w,height:h,getAsFloat32Array:()=>data};
+  const active={kind:'shoulder',hand:'Left',x:65,y:56,diameter:18,normal:{x:0,y:1,z:0}};
+  const fit=(p,mirror,previous,hand)=>fitShoulderSurface(p,mask,200,120,160,120,mirror,previous,hand);
+  const fill=edge=>{for(let y=0;y<h;y++) for(let x=0;x<w;x++) data[y*w+x]=Number(y>=(x<100?edge:80));};
+  fill(48);
+  const a=fit(active,false),b=fit({...active,x:95},true);
+  assert.ok(Math.abs(a.y-48)<1);close(a.y,b.y);
+  fill(33);
+  const raised=fit({...active,y:41},false,a);
+  close(a.y-raised.y,15);
+  fill(23);
+  const blocked=fit({...active,y:41},false,raised,{x:65,y:41,diameter:20});
+  close(blocked.y,raised.y);
+});
+
+test('raising a shoulder through a profile turn keeps the seat on the same side and the bank continuous',()=>{
+  const points=[],world=[];
+  let previous={kind:'shoulder',hand:'Left'};
+  for(let deg=55;deg<=125;deg+=2){
+    const t=deg*Math.PI/180,lift=(deg-55)*.00085;
+    for(const [i,side] of [[11,1],[12,-1],[23,1],[24,-1]]){
+      const shoulder=i<20;
+      world[i]={x:side*.18*Math.cos(t),y:shoulder?(side>0?-lift:0):.45,z:side*.18*Math.sin(t)};
+      points[i]={x:.50+world[i].x,y:.38+world[i].y,visibility:.98};
+    }
+    const next=shoulderAnchor(points,world,800,800,800,800,false,previous);
+    assert.equal(next.hand,'Left');
+    if(previous.normal){
+      assert.ok(Math.abs(next.heading-previous.heading)<.05);
+      assert.ok(Math.abs(next.normal.x-previous.normal.x)<.03);
+      assert.ok(next.y<previous.y);
+    }
+    previous=next;
+  }
 });

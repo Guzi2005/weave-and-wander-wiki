@@ -38,7 +38,7 @@ def shell(name, material, rings, fold=0):
 
 # The avatar exports its bind-pose vertices in mannequin coordinates.
 # Read only the skin surfaces used as the fitting form, never the costume.
-def mannequin_form():
+def mannequin_form(names):
     raw=(ROOT/"mosuo_ensemble.glb").read_bytes()
     size=struct.unpack_from("<I",raw,12)[0]
     doc=json.loads(raw[20:20+size])
@@ -52,7 +52,7 @@ def mannequin_form():
         return [struct.unpack_from(fmt,data,start+i*stride) for i in range(a["count"])]
     verts=[];faces=[]
     for node in doc["nodes"]:
-        if node.get("name") not in ("Neck","MannequinTorso"):continue
+        if node.get("name") not in names:continue
         for prim in doc["meshes"][node["mesh"]]["primitives"]:
             base=len(verts)
             verts.extend(values(prim["attributes"]["POSITION"]))
@@ -60,7 +60,8 @@ def mannequin_form():
             faces.extend(zip(indices[::3],indices[1::3],indices[2::3]))
     return BVHTree.FromPolygons(verts,faces,all_triangles=True)
 
-form=mannequin_form()
+form=mannequin_form({"Neck","MannequinTorso"})
+arms=mannequin_form({"ArmMannequin","ArmMannequin2","Mitten","Mitten2","ArmMannequinThumb","ArmMannequinThumb2"})
 
 
 def fit_skin(x,y,z,clearance):
@@ -93,6 +94,15 @@ def upper(u,v,sign,dress):
         y-=.008*h
     if v<.5:
         z=fit_skin(sign*x,y,z,.010 if dress else .004)
+    else:
+        # The back block must also clear the shoulder blades. Raise the
+        # centre back of the dress to the collar stand and close the opening.
+        if dress:
+            fill=smooth((v-.5)/.095)
+            x-=inner*fill*(1-math.sin(u*math.pi/2))
+            y+=.048*fill*h**6*(1-u)**2
+        hit=form.ray_cast(Vector((sign*x,y,-.6)),Vector((0,0,1)),1.2)[0]
+        if hit:z=min(z,hit.z-(.014 if dress else .004))
     return sign*x,y,z
 
 
@@ -100,10 +110,27 @@ for sign,side in [(-1,"Right"),(1,"Left")]:
     for dress in [False,True]:
         panel(("LhasaSkirtBodice" if dress else "LhasaShirtBody")+side,
               2 if dress else 0,32,80,lambda u,v:upper(u,v,sign,dress))
-    shell("LhasaShirtSleeve"+side,0,[(1.04,.115,.135,sign*.352),(1.20,.115,.135,sign*.335),
-          (1.52,.108,.125,sign*.288),(1.71,.091,.112,sign*.246),
-          (1.80,.080,.098,sign*.223),(1.849,.053,.074,sign*.207),
-          (1.868,.014,.029,sign*.200)],.009)
+    rings=[(1.04,.131,.130,.309),(1.20,.126,.123,.294),(1.52,.110,.114,.240),
+           (1.71,.094,.108,.205),(1.80,.081,.096,.207),(1.849,.053,.074,.202),(1.868,.014,.029,.200)]
+    sections=[]
+    for row in range(83):
+        y=1.04+.828*row/82
+        a,b=next((a,b) for a,b in zip(rings,rings[1:]) if y<=b[0]+1e-6)
+        rx,rz,cx=[lo+(hi-lo)*(y-a[0])/(b[0]-a[0]) for lo,hi in zip(a[1:],b[1:])]
+        center=Vector((sign*cx,y,.013))
+        # Fit the entire sleeve section so the thumb does not emboss the cloth.
+        ease=1
+        for column in range(64):
+            angle=column*math.tau/64
+            offset=Vector((rx*math.sin(angle),0,rz*math.cos(angle)))
+            radial=offset.normalized()
+            hit=arms.ray_cast(center+radial*.26,-radial,.26)[0]
+            if hit:ease=max(ease,((hit-center).dot(radial)+.013)/offset.length)
+        sections.append((center,rx*ease,rz*ease))
+    def sleeve(u,v):
+        center,rx,rz=sections[round(v*82)]
+        return tuple(center+Vector((rx*math.sin(u*math.tau),0,rz*math.cos(u*math.tau))))
+    panel("LhasaShirtSleeve"+side,0,64,82,sleeve)
 
 # One wrapped panel with a narrow overlap, avoiding a seam floating over a tube.
 def skirt(u,v):

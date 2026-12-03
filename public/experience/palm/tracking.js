@@ -79,7 +79,8 @@ export function smoothPose(previous, next, elapsed) {
   if (!previous || !next) return next;
   const dt=Math.max(1,Math.min(elapsed,160));
   const speed=Math.hypot(next.x-previous.x,next.y-previous.y)/(Math.max(3,next.diameter)*dt);
-  const amount=1-Math.exp(-dt/(24+65/(1+speed*650)));
+  const response=next.kind==='shoulder'?15+60/(1+speed*1100):24+65/(1+speed*650);
+  const amount=1-Math.exp(-dt/response);
   const blend = (a,b) => a+(b-a)*amount;
   const {normal:a}=previous, {normal:b}=next;
   const tiltAmount=1-Math.exp(-dt/(next.kind==='shoulder'?95:140));

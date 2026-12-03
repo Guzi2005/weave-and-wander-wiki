@@ -19,6 +19,7 @@ test('the seated leg bends forward at the hip, with the feet hanging below the s
   assert.ok(hip.y>seatContact.y && hip.y-seatContact.y<.12);
   assert.ok(knee.z-hip.z>.45 && hip.y-knee.y<.16);
   assert.ok(knee.y-ankle.y>.40 && ankle.y<seatContact.y-.4);
+  assert.ok(Math.abs(knee.z-ankle.z)<.04);
 });
 
 test('native sit clips take precedence and standalone objects retain their controls',()=>{

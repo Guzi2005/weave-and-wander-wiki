@@ -1,17 +1,37 @@
 import * as T from '../vendor/three/build/three.module.js';
 
 // Contact point in the exported mannequin's coordinates at the end of sit.
-export const seatContact = new T.Vector3(0, .69, -.045);
+export const seatContact = new T.Vector3(0, .675, .06);
 const smooth = T.MathUtils.smoothstep;
 const lerp = T.MathUtils.lerp;
 const hip = 1.10, knee = .60, ankle = .15, hipDrop = .32;
 const radians = T.MathUtils.degToRad;
-const thigh = radians(-73), shin = radians(18), arm = radians(-32);
+const thigh = radians(-81), shin = radians(3), arm = radians(-28), elbow=radians(-13);
 const kneeY = hip + (knee-hip)*Math.cos(thigh), kneeZ = (knee-hip)*Math.sin(thigh);
 const ankleY = kneeY+(ankle-knee)*Math.cos(shin), ankleZ = kneeZ+(ankle-knee)*Math.sin(shin);
 
+// Wrap cross sections, measured from the seated pelvis, knee and ankle.
+// Each standing height maps to a front and back height and forward offset.
+// Across the lap, the front travels over the knee and the back under the thigh.
+const wrapSections=[
+  [.085,.19,.48,.19,.48], [.30,.42,.49,.42,.48], [.47,.65,.49,.55,.47],
+  [.60,.885,.47,.62,.46], [.72,.935,.39,seatContact.y,.34],
+  [.84,.925,.26,seatContact.y,.22], [.97,.91,.13,seatContact.y,.09],
+  [1.08,.89,.06,.72,.025], [1.19,.90,.015,.865,0], [1.30,.98,0,.98,0],
+];
+function seatedWrap(out,x,y,z) {
+  let i=1;
+  while(i<wrapSections.length-1 && wrapSections[i][0]<y) i++;
+  const a=wrapSections[i-1],b=wrapSections[i], t=(y-a[0])/(b[0]-a[0]);
+  const front=smooth(z,-.22,.21);
+  const height=lerp(lerp(a[3],b[3],t),lerp(a[1],b[1],t),front);
+  const forward=lerp(lerp(a[4],b[4],t),lerp(a[2],b[2],t),front);
+  return out.set(x,height,z+forward);
+}
+
 function seatedPoint(out, x, y, z, region) {
-  let py=y, pz=z;
+  if (region==='wrap' && y<1.30) return seatedWrap(out,x,y,z);
+  let px=x, py=y, pz=z;
   if (region!=='torso' && region!=='arm' && y<hip+.12) {
     const atHip=1-smooth(y,hip-.12,hip+.12);
     const atKnee=1-smooth(y,knee-.09,knee+.09);
@@ -22,20 +42,22 @@ function seatedPoint(out, x, y, z, region) {
     const shinZ=kneeZ+(y-knee)*Math.sin(shin)+z*Math.cos(shin);
     py=lerp(y,lerp(thighY,lerp(shinY,ankleY+y-ankle,atAnkle),atKnee),atHip);
     pz=lerp(z,lerp(thighZ,lerp(shinZ,ankleZ+z,atAnkle),atKnee),atHip);
-    if (region==='cloth') {
-      // The front lies across the knees. Fabric behind the thighs hangs
-      // closer to the seat instead of cutting forward through both calves.
-      const drape=.55+.45*smooth(z,-.20,.12);
-      py=lerp(y,py,drape); pz=lerp(z,pz,drape);
-    }
+    // The back of the seated thighs and the cloth between them share
+    // a small bearing surface. Below the knees the hem follows the shins.
+    const bearing=(1-smooth(pz,.25,.48))*smooth(y,.48,.62);
+    py+=Math.max(0,seatContact.y+.025+hipDrop-py)*bearing;
   }
-  const sleeve=region==='arm'?1:region==='auto'?
+  const sleeve=region==='arm'?1-smooth(y,1.70,1.86):region==='auto'?
     smooth(Math.abs(x),.22,.30)*smooth(y,.84,.97)*(1-smooth(y,1.75,1.9)):0;
   if (sleeve) {
-    py=lerp(py,1.79+(y-1.79)*Math.cos(arm)-z*Math.sin(arm),sleeve);
-    pz=lerp(pz,(y-1.79)*Math.sin(arm)+z*Math.cos(arm),sleeve);
+    const bend=elbow*(1-smooth(y,1.40,1.53));
+    const foreY=1.47+(y-1.47)*Math.cos(bend)-z*Math.sin(bend);
+    const foreZ=(y-1.47)*Math.sin(bend)+z*Math.cos(bend);
+    py=lerp(py,1.79+(foreY-1.79)*Math.cos(arm)-foreZ*Math.sin(arm),sleeve);
+    pz=lerp(pz,(foreY-1.79)*Math.sin(arm)+foreZ*Math.cos(arm),sleeve);
+    px+=Math.sign(x)*.055*(1-smooth(y,1.09,1.74))*sleeve;
   }
-  return out.set(x,py-hipDrop,pz);
+  return out.set(px,py-hipDrop,pz);
 }
 
 // Positions and normals stay in the mesh's original space, alongside its
@@ -132,7 +154,7 @@ export function seatedClip(model,clips=[]) {
     });
     for (const mesh of meshes) {
       const name=mesh.name+' '+mesh.parent.name;
-      const region=/ArmMannequin|Mitten|Sleeve/.test(name)?'arm':/SkirtWrap/.test(name)?'cloth':
+      const region=/ArmMannequin|Mitten|Sleeve/.test(name)?'arm':/SkirtWrap/.test(name)?'wrap':
         /LegMannequin|Calf|ShoeUpper|FlatSole/.test(name)?'leg':'torso';
       const matrix=new T.Matrix4().multiplyMatrices(inverse,mesh.matrixWorld);
       tracks.push(morphTrack(mesh,appendSeatedMorph(mesh,matrix,region)));

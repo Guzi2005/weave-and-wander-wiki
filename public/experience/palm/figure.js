@@ -109,7 +109,10 @@ export function createFigureView(canvas) {
     camera.top = y / size;
     camera.bottom = (y - h) / size;
     camera.updateProjectionMatrix();
-    pivot.quaternion.setFromUnitVectors(up,normal.copy(pose.normal));
+    // Balance over the seated contact. The shoulder still banks under the
+    // pelvis, but gravity keeps the hanging lower legs close to vertical.
+    normal.copy(pose.normal).lerp(up,.66*seatWeight).normalize();
+    pivot.quaternion.setFromUnitVectors(up,normal);
     model.rotation.y = yaw+(pose.heading??0);
     renderer.render(scene, camera);
   }

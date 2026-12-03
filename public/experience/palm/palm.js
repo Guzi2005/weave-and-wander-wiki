@@ -1,5 +1,6 @@
 import {createFigureView} from './figure.js';
 import {createAnchorFilter,shoulderAnchor} from './anchors.js';
+import {createSupportSelector,fitShoulderSurface} from './shoulder-contact.js';
 import {createHandTracker} from './hand-tracker.js';
 
 const $ = selector => document.querySelector(selector);
@@ -101,14 +102,24 @@ async function start(deviceId) {
     });
     if (session !== current) { detector.close(); return; }
     current.detector = detector;
-    PoseLandmarker.createFromOptions(wasm,{
-      baseOptions:{modelAssetPath:assets+'/pose_landmarker_lite.task'},
-      runningMode:'VIDEO',numPoses:1,outputSegmentationMasks:false,
-    }).then(body=>{
-      if (session===current) current.body=body; else body.close();
-    }).catch(error=>{if (session===current) current.bodyFailed=true; console.error(error);});
+    async function loadBody(withContour) {
+      try {
+        const body=await PoseLandmarker.createFromOptions(wasm,{
+          baseOptions:{modelAssetPath:assets+'/pose_landmarker_lite.task',delegate:withContour?'GPU':'CPU'},
+          runningMode:'VIDEO',numPoses:1,outputSegmentationMasks:withContour,
+        });
+        if (session===current) {current.body=body;current.withContour=withContour;}
+        else body.close();
+      } catch (error) {
+        if (session!==current) return;
+        if (withContour) return loadBody(false);
+        current.bodyFailed=true;console.error(error);
+      }
+    }
+    loadBody(true);
     let lastTime=-1,lastDetection=-Infinity,lastBody=-Infinity,shoulder=null;
     const filter=createAnchorFilter();
+    const selectSupport=createSupportSelector();
     // Only the unmodified camera stream shares a temporal region of interest.
     // Cropped and contrast-recovered frames have their own image detector.
     function getRecoveryDetector() {
@@ -127,20 +138,26 @@ async function start(deviceId) {
           lastTime = video.currentTime;
           const w=stage.clientWidth,h=stage.clientHeight;
           const hand=findPalm(now,w,h,pose).pose;
-          if (current.body && (!hand || preferShoulder) && now-lastBody>=80) {
+          const sitting=pose?.kind==='shoulder';
+          if (current.body && (!hand || preferShoulder || sitting) && now-lastBody>=(sitting?48:80)) {
             try {
-              const body=current.body.detectForVideo(video,now);
-              shoulder=shoulderAnchor(body.landmarks[0],body.worldLandmarks[0],
-                video.videoWidth,video.videoHeight,w,h,mirror,shoulder);
+              current.body.detectForVideo(video,now,body=>{
+                const support=shoulderAnchor(body.landmarks[0],body.worldLandmarks[0],
+                  video.videoWidth,video.videoHeight,w,h,mirror,sitting?pose:shoulder);
+                shoulder=fitShoulderSurface(support,body.segmentationMasks?.[0],video.videoWidth,
+                  video.videoHeight,w,h,mirror,shoulder??(sitting?pose:null),hand);
+              });
             } catch (error) {
-              console.error(error);
-              current.body.close(); current.body=null; current.bodyFailed=true; shoulder=null;
+              const failed=current.body;
+              current.body=null; shoulder=null;
+              try {failed.close();} catch { /* The failing graph may already be closed. */ }
+              if (current.withContour) loadBody(false);
+              else {current.bodyFailed=true;console.error(error);}
             }
             lastBody=now;
           }
           const visibleShoulder=now-lastBody<300?shoulder:null;
-          const target=hand?.kind==='heart' ? hand :
-            preferShoulder ? (visibleShoulder??hand) : (hand??visibleShoulder);
+          const target=selectSupport(hand,visibleShoulder,pose,preferShoulder,now);
           if (target?.kind!=='shoulder' || lastBody===now) filter(target,now);
           lastDetection = now;
         } catch (error) {

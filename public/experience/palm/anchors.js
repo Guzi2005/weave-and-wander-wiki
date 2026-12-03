@@ -72,7 +72,10 @@ export function shoulderAnchor(points,world,videoWidth,videoHeight,width,height,
     const dx=left.x-right.x, dy=right.y-left.y;
     // The perpendicular to the shoulder line gives the observed roll even
     // when the detector cannot resolve the depth of a frontal torso.
-    const roll=Math.asin(Math.min(.45,Math.max(-.45,dy*Math.sign(dx)/span)));
+    const depth=world?.[11]?.z-world?.[12]?.z;
+    const dz=Number.isFinite(depth)?-depth*diameter/CAN_DIAMETER_M:0;
+    const lateral=Math.hypot(dx,dz)||1;
+    const bank=Math.max(-.45,Math.min(.45,dy/Math.hypot(lateral,dy)));
     const [l,r]=[world?.[11],world?.[12]];
     let pitch=0;
     if (l && r && [l.x,r.x,l.z,r.z].every(Number.isFinite)) {
@@ -84,7 +87,9 @@ export function shoulderAnchor(points,world,videoWidth,videoHeight,width,height,
         pitch=Math.max(-.28,Math.min(.28,Math.atan2(bodyDepth,Math.max(.12,bodyHeight))));
       }
     }
-    normal={x:-Math.sin(roll)*Math.cos(pitch),y:Math.cos(roll)*Math.cos(pitch),z:Math.sin(pitch)};
+    const side=-bank*dx/lateral, forward=-bank*dz/lateral+Math.sin(pitch), vertical=Math.sqrt(1-bank*bank)*Math.cos(pitch);
+    const length=Math.hypot(side,vertical,forward);
+    normal={x:side/length,y:vertical/length,z:forward/length};
     if (normal.y<Math.cos(Math.PI/6)) {
       const k=.5/Math.hypot(normal.x,normal.z);
       normal={x:normal.x*k,y:Math.cos(Math.PI/6),z:normal.z*k};
@@ -96,7 +101,7 @@ export function shoulderAnchor(points,world,videoWidth,videoHeight,width,height,
     // The landmark is at the joint. The shoulder surface is a little above
     // it and toward the neck, leaving room for the figure beside the head.
     const surface=diameter*.40;
-    const x=end.x+(other.x-end.x)*.075+normal.x*surface, y=end.y+(other.y-end.y)*.075-normal.y*surface;
+    const x=end.x+(other.x-end.x)*.12+normal.x*surface, y=end.y+(other.y-end.y)*.12-normal.y*surface;
     if (x<diameter*.5 || x>width-diameter*.5 || y<diameter || y>height) continue;
     // Turn the knees slightly away from the neck on each shoulder.
     const outward=(i===11?1:-1)*(mirror?-1:1);
@@ -111,13 +116,15 @@ export function shoulderAnchor(points,world,videoWidth,videoHeight,width,height,
 export function createAnchorFilter() {
   let shown=null,pending=null,pendingSince=0,pendingSeen=0,lastSeen=0,lastRaw=null,transition=null;
   let vx=0,vy=0;
-  const nearby=(a,b)=>a.kind===b.kind && gap(a,b)<Math.max(40,a.diameter*1.9) &&
+  const nearby=(a,b)=>a.kind===b.kind && (a.kind!=='shoulder' || a.hand===b.hand) && gap(a,b)<Math.max(40,a.diameter*1.9) &&
     b.diameter>a.diameter*.55 && b.diameter<a.diameter*1.8;
   function sample(now) {
     if (!shown || now-lastSeen>720) return null;
     // Advance only a fraction of a palm width. A long occlusion must never
     // send the figure drifting away from the last observed hand.
-    const age=Math.max(0,now-lastSeen), lead=55*(1-Math.exp(-age/55));
+    const age=Math.max(0,now-lastSeen);
+    const horizon=shown.kind==='shoulder'?27:55;
+    const lead=horizon*(1-Math.exp(-age/horizon));
     let pose=shown;
     if (lead && (vx || vy)) pose={...shown,x:shown.x+vx*lead,y:shown.y+vy*lead};
     if (transition) {
