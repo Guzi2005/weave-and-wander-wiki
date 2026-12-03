@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {BEAD_SAMPLES,SHAPES,MATERIALS,PRESETS,makePreset,minimumLength,parseStrand,strandDrawing,strandLayout,exportStrandSvg} from '../public/experience/beads/model.js';
 import {beadStamp} from '../public/experience/beads/facets.js';
-import {readTray,saveTray} from '../public/experience/beads/tray.js';
+import {isSpecialSlot,readTray,saveTray} from '../public/experience/beads/tray.js';
 import {preparePlacement} from '../public/experience/beads/placement.js';
 import {cowriePoint,slitCentre,COWRIE_COLOR} from '../public/library/cowrie.js';
 
@@ -90,7 +90,7 @@ test('观察角度改变投影与切面受光，不改变图纸和默认缩略�
   assert.equal(exportStrandSvg(strand),thumb);
 });
 
-test('所有珠形与材质都以有面积的可见切面着色，转动珠子会改变受光',()=>{
+test('所有珠形与材质都有独立轮廓和明暗，转动珠子会改变投影',()=>{
   for(const shape of Object.keys(SHAPES))for(const material of Object.keys(MATERIALS)){
     const bead={shape,material,color:'#749280'};
     const stamp=beadStamp(bead,.45,'sample');
@@ -99,6 +99,21 @@ test('所有珠形与材质都以有面积的可见切面着色，转动珠子�
     assert.ok(new Set(stamp.match(/fill="#[0-9a-f]{6}"/g)).size>3);
     assert.doesNotMatch(stamp,/NaN|Infinity|stroke=/);
     assert.notEqual(stamp,beadStamp(bead,1.7,'sample'));
+  }
+});
+
+test('海贝和巴洛克珍珠使用连续曲面，特殊捷克珠兼容已编辑的旧珠盘',()=>{
+  const old={key:'regular-10',name:'花瓣旧样',bead:{shape:'pip',color:'#cb7782',material:'glass',size:13}};
+  const tray=readTray({getItem:()=>JSON.stringify([old])});
+  assert.deepEqual(tray.find(s=>s.key===old.key),old);
+  assert.deepEqual(tray.filter(s=>isSpecialSlot(s.key)).map(s=>s.bead.shape),['pip','lentil','cowrie','czechFlower','czechBird']);
+  for(const shape of ['cowrie','baroque','czechFlower','czechBird']){
+    const bead=tray.find(s=>s.bead.shape===shape).bead;
+    const svg=beadStamp(bead,.4,'brush',1.25);
+    assert.match(svg,/<clipPath id="brush"><path d="M[^"]*C/);
+    assert.doesNotMatch(svg,/crispEdges|stroke=/);
+    assert.match(svg,/url\(#brush-tone\)/);
+    assert.notEqual(svg,beadStamp({...bead,material:'metal'},.4,'brush',1.25));
   }
 });
 

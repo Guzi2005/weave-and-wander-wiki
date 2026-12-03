@@ -1,3 +1,4 @@
+import {bookSubjects} from './book-subjects.js';
 import {atlasNodes, atlasRecords} from '../atlas.js';
 import {activeTopics,INITIAL_TOPICS, recordsForTopic} from './library-management.js';
 import {topicRoute} from './library-store.js';
@@ -50,6 +51,9 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
 
   for (const record of records) {
     const href = assetPage(record.id);
+    for(const subject of bookSubjects(record)){
+      if(subject.kind==='民族')connect(href,subject.href,'涉及民族','相关图书');
+    }
     if (record.parent_id) connect(href,assetPage(record.parent_id),'所属条目',record.record_type === 'component' ? '套装部件' : '附属资料');
   }
   // A library edit can change the author and URL while retaining the original source record.

@@ -1,3 +1,4 @@
+import {bookSubjects} from './book-subjects.js';
 export function mountBookIndex(page, books) {
   const drawer = document.createElement('details');
   drawer.className = 'book-index';
@@ -5,7 +6,7 @@ export function mountBookIndex(page, books) {
     <form class="book-index-card" role="search" aria-label="书目检索">
       <header><h2>图书目录卡</h2><output aria-live="polite"></output></header>
       <label class="wide"><span>题名／著者</span><input type="search" name="term" placeholder="书名、作者或编者"></label>
-      <label class="wide"><span>内容关键词</span><input type="search" name="subject" placeholder="检索题名、简介与目录"></label>
+      <label class="wide"><span>内容关键词</span><input type="search" name="subject" placeholder="检索题名、简介、目录或民族与族群"></label>
       <label><span>出版社</span><input type="search" name="publisher" placeholder="出版机构名称"></label>
       <label><span>出版年代</span><select name="decade"><option value="">不限年代</option></select></label>
       <label class="wide"><span>ISBN</span><input type="search" name="isbn" placeholder="可省略连接号"></label>
@@ -60,7 +61,7 @@ export function mountBookIndex(page, books) {
     return {
       link,
       text: [book.title, fields.get('副标题'), source.author].filter(Boolean).join(' ').toLocaleLowerCase(),
-      subject: [book.title, fields.get('简介'), fields.get('目录'), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
+      subject: [book.title, fields.get('简介'), fields.get('目录'), ...bookSubjects(book.record).map(s=>s.name), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
       publisher: (fields.get('出版社') || '').toLocaleLowerCase(),
       isbn: (fields.get('ISBN') || '').replace(/[\s-]/g, '').toUpperCase(),
       decade: year ? year.slice(0, 3) + '0' : '',

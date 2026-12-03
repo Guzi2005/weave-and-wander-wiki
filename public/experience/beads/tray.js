@@ -3,9 +3,11 @@ import {BEAD_SAMPLES,parseBead} from './model.js';
 export const TRAY_KEY='ww.workshop.bead-tray.v1';
 export function defaultTray(){
   return [{key:'free',name:'自由珠',bead:{...BEAD_SAMPLES[0].bead}},...BEAD_SAMPLES.map(({name,bead},i)=>({
-    key:bead.shape==='cowrie'?'special-cowrie':'regular-'+i,name,bead:{...bead},
+    key:['cowrie','czechFlower','czechBird'].includes(bead.shape)?'special-'+bead.shape:'regular-'+i,name,bead:{...bead},
   }))];
 }
+// Keep the original storage keys for the two Czech samples already in people's trays.
+export const isSpecialSlot=key=>key.startsWith('special-')||key==='regular-10'||key==='regular-11';
 export function readTray(storage){
   const defaults=defaultTray(), raw=storage.getItem(TRAY_KEY);
   if(!raw)return defaults;

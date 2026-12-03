@@ -1,8 +1,10 @@
 import {beadStamp, WIDTHS, PITCH} from './facets.js';
 import {COWRIE_COLOR} from '../../library/cowrie.js';
+import {hasOrganicSurface,organicShadow} from './organic.js';
 export const SHAPES = {round:'圆珠', oval:'橄榄珠', facet:'切面珠', tube:'管珠', disc:'隔片',
   cube:'方糖珠', bicone:'双锥珠', drop:'水滴珠', melon:'瓜棱珠', ring:'圆环珠', flower:'花朵珠', star:'星形珠',
-  nugget:'琥珀原石',baroque:'巴洛克珍珠',pip:'捷克花瓣',lentil:'捷克扁豆',cowrie:'海贝'};
+  nugget:'琥珀原石',baroque:'巴洛克珍珠',pip:'捷克花瓣',lentil:'捷克扁豆',cowrie:'海贝',
+  czechFlower:'捷克花珠',czechBird:'捷克小鸟'};
 export const MATERIALS = {stone:'玉石', glass:'玻璃', wood:'木质', metal:'金属', ceramic:'陶瓷'};
 export const MAX_BEADS = 256;
 export const MAX_LENGTH = 500;
@@ -16,6 +18,7 @@ const samples = [
   ['金珀','nugget','glass','#d59437',11],['巴洛克珍珠','baroque','ceramic','#f0e4cf',10],
   ['丁香花瓣','pip','glass','#b493b9',9],['湖蓝扁豆','lentil','glass','#589994',9],
   ['海贝','cowrie','ceramic',COWRIE_COLOR,11],
+  ['捷克花珠','czechFlower','glass','#c58085',11],['捷克小鸟','czechBird','glass','#70a8ae',12],
 ];
 export const BEAD_SAMPLES = samples.map(([name,shape,material,color,size])=>({name,bead:{shape,material,color,size}}));
 export const PRESETS = [
@@ -68,7 +71,9 @@ export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=fa
     const bead=strand.beads[i], width=9*WIDTHS[bead.shape];
     const tangent=Math.atan2(Math.sin(angle)*foreshortening,Math.cos(angle))*180/Math.PI;
     const transform=`translate(${x} ${y}) scale(${scale})`;
-    shadows.push(`<ellipse transform="${transform} translate(2.3 4.7) rotate(${tangent})" rx="${width}" ry="7" />`);
+    const shadow=hasOrganicSurface(bead.shape)?organicShadow(bead.shape,angle,pitch)
+      :`<ellipse transform="rotate(${tangent})" rx="${width}" ry="7"/>`;
+    shadows.push(`<g ${interactive?`data-bead-shadow="${i}"`:''} transform="${transform} translate(2.3 4.7)">${shadow}</g>`);
     const marker=interactive?`<path class="bead-pointer" d="M-2 -3 0 1 2 -3Z" fill="#973e2b" transform="rotate(${angle*180/Math.PI}) translate(0 ${-10*scale-4})" ${i===selected?'':'visibility="hidden"'}/>`:'';
     beads.push({depth:-Math.cos(angle)*Math.sin(pitch),svg:`<g transform="translate(${x} ${y})" ${interactive?`data-ring-bead="${i}"`:''}>
       ${marker}<g transform="scale(${scale})">${interactive?`<ellipse rx="${width+2}" ry="11" transform="rotate(${tangent})" fill="transparent"/>`:''}${beadStamp(bead,angle,prefix+'-face-'+i,pitch)}</g></g>`});

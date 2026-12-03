@@ -78,6 +78,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
     get('[data-bead-name]').value=state.name;get('[data-bead-length]').value=length;
     get('[data-length-note]').textContent=beads.length?`当前排珠至少需要 ${minimumLength(beads)} cm 线长`:'可从珠盘串入第一颗珠子';
     get('[data-detail-title]').textContent=slot?.name??SHAPES[bead.shape];
+    get('[data-shape-name]').textContent=SHAPES[bead.shape];
     get('[data-detail-index]').textContent=state.linked?`第 ${state.selected+1} 颗 · 同步至珠盘`:slot?'珠盘样珠':`第 ${state.selected+1} / ${beads.length} 颗`;
     get('[data-specimen]').innerHTML=stamp(bead,'bead-specimen',bead.size/21);
     get('.bead-slot-name').hidden=!slot?.key.startsWith('custom-');
@@ -225,8 +226,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
     edit:()=>showPage('detail'),
     restore(){renderedStrand=null;drawRing();},
     commit(strand,selected,tile,previewView,changedOrder){
-      // The snap preview is already the committed arrangement; let the neighbours finish moving.
-      view=previewView;renderedStrand=strand;renderedView=view;
+      view=previewView;renderedStrand=null;
       apply({strand,selected,slot:tile??null,linked:!!tile},{record:changedOrder});
     },
     orbit(start,dx,dy){
