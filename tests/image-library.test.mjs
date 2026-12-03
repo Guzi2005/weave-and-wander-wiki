@@ -35,8 +35,9 @@ test('五国图像逐张入库，由图像标签检索并直接打开选中原�
   assert.ok(detail.includes('href="#/assets?type=images">图像</a>'));
   assert.ok(!detail.includes('class="ap-thumbnails"'));
   const oldDetail=createAssetPreview(all).render('asset:'+group.id,'all',new URLSearchParams({media:second.path}));
-  assert.ok(oldDetail.includes('class="ap-main-image"><img src="'+second.path+'"'));
-  assert.ok(oldDetail.includes('data-plate-entry href="'+route+'"'));
+  assert.ok(oldDetail.includes('data-illustration="'+route.split('/').pop()+'" data-selected-illustration'));
+  assert.equal(oldDetail.split('src="'+second.path+'"').length-1,1);
+  assert.ok(oldDetail.includes('<a href="'+route+'" aria-label="'+row.title+'"><img'));
 });
 
 test('服装与地区正文嵌入有明确依据的图版，木底鞋另引博物馆实物照片',()=>{
@@ -67,12 +68,29 @@ test('服装与地区正文嵌入有明确依据的图版，木底鞋另引博�
   const group=byId.get('WW-4DC-BG-SUKMAN');
   const groupHtml=preview.render('asset:'+group.id);
   assert.ok(groupHtml.includes('data-illustration="WW-4DC-BG-FIG-11-12"'));
-  assert.ok(!groupHtml.includes('data-illustration="WW-4DC-BG-FIG-03"'));
+  assert.ok(groupHtml.includes('data-illustration="WW-4DC-BG-FIG-03"'));
   assert.ok(!byId.get('WW-4DC-DE-SORBIAN-DRESS').illustration_ids.includes('WW-4DC-DE-FIG-05'));
   delete skirt.illustration_ids;skirt.related_ids.push('personal');
   addFourDCultureRecords(db);
   assert.equal(skirt.illustration_ids.length,3);
   assert.ok(skirt.related_ids.includes('personal'));
+});
+
+test('四国条目中的每幅配图恰好出现一次，图片本身指向独立图版',()=>{
+  const db={records:[]};addFourDCultureRecords(db);
+  const preview=createAssetPreview({...data,records:[...data.records,...db.records]});
+  const byId=new Map(db.records.map(r=>[r.id,r]));
+  for(const topic of db.records.filter(r=>/^WW-4DC-(BG|DE|GR|PT)-/.test(r.id) && r.category!=='图像')){
+    const html=preview.render('asset:'+topic.id);
+    for(const id of topic.illustration_ids){
+      const file=byId.get(id).media[0].path;
+      assert.equal(html.split('src="'+file+'"').length-1,1,topic.id+' → '+id);
+      assert.ok(html.includes('href="#/asset/'+id+'" aria-label=') && html.includes('data-illustration="'+id+'"'));
+    }
+  }
+  for(const record of [byId.get('WW-4DC-LT-FIG-17'),...data.records.filter(r=>r.media?.length)]){
+    assert.doesNotMatch(preview.render('asset:'+record.id),/data-color-editor|#\/experience\/(swatches|palette)\?source=/);
+  }
 });
 
 test('馆刊内页、模型参考图和用户图可查，书封与生成模型图保留原入口',()=>{

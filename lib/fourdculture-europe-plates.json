@@ -276,7 +276,8 @@
     "figure": "图 13",
     "title": "Kamenets 村的 Tronska 女装",
     "subjects": [
-      "BG-TRONSKA"
+      "BG-TRONSKA",
+      "BG-SUKMAN"
     ],
     "regions": [
       "BG-YAMBOL",
@@ -580,7 +581,8 @@
     "figure": "图 3",
     "title": "慕尼黑男装与皮裤",
     "subjects": [
-      "DE-LEDERHOSEN"
+      "DE-LEDERHOSEN",
+      "DE-REGIONAL-DRESS"
     ],
     "regions": [
       "DE-MUNICH"
@@ -695,7 +697,8 @@
     "figure": "图 7",
     "title": "索布天主教徒的双排扣教堂礼服",
     "subjects": [
-      "DE-CHURCH"
+      "DE-CHURCH",
+      "DE-SORBIAN-DRESS"
     ],
     "regions": [
       "DE-LUSATIA"
@@ -721,7 +724,8 @@
     "figure": "图 8",
     "title": "索布天主教徒的简式教堂礼服",
     "subjects": [
-      "DE-CHURCH"
+      "DE-CHURCH",
+      "DE-SORBIAN-DRESS"
     ],
     "regions": [
       "DE-LUSATIA"
@@ -747,7 +751,8 @@
     "figure": "图 9",
     "title": "索布女性的日常头带",
     "subjects": [
-      "DE-HEADWEAR"
+      "DE-HEADWEAR",
+      "DE-SORBIAN-DRESS"
     ],
     "regions": [
       "DE-LUSATIA"
@@ -773,7 +778,8 @@
     "figure": "图 10",
     "title": "索布女性的头巾、帽子与丧帽",
     "subjects": [
-      "DE-HEADWEAR"
+      "DE-HEADWEAR",
+      "DE-SORBIAN-DRESS"
     ],
     "regions": [
       "DE-LUSATIA"

@@ -148,12 +148,16 @@
     "key": "BG-PIRIN",
     "category": "地区",
     "title": "皮林民族志区",
-    "text": "4DCulture 用 Pirin 作为舞蹈示例的民族志区域名称，图 22 的具体演出地点未列明。",
+    "text": "图 5 的图注将 Galichnik 村的 saya 女装归入皮林民族志区，并注明村庄位于今天的北马其顿。图 22 举例说明这一民族志区的霍罗舞。",
     "names": [
       {
         "lang": "bg-Latn",
         "text": "Pirin"
       }
+    ],
+    "previousText": "4DCulture 用 Pirin 作为舞蹈示例的民族志区域名称，图 22 的具体演出地点未列明。",
+    "illustrations": [
+      "BG-FIG-05"
     ]
   },
   {
@@ -365,13 +369,14 @@
     "key": "PT-MADEIRA",
     "category": "地区",
     "title": "马德拉岛",
-    "text": "葡萄牙篇以马德拉男女服饰组合图介绍当地装束，画面中可见条纹裙。",
+    "text": "图 4 的左幅描绘穿条纹裙的女性。右幅男女合照也被原文用作滨海杜罗的图 7，两个图注给出的地区不同。",
     "names": [
       {
         "lang": "pt",
         "text": "Madeira"
       }
-    ]
+    ],
+    "previousText": "葡萄牙篇以马德拉男女服饰组合图介绍当地装束，画面中可见条纹裙。"
   },
   {
     "key": "PT-TRAS-OS-MONTES",
@@ -491,7 +496,8 @@
     "key": "DE-REGIONAL-DRESS",
     "category": "服装",
     "title": "德国地方服饰与头饰",
-    "text": "德国篇开篇以两幅合图比较德国多个地区的服装和头饰。每幅中的各组图像有各自的出处。"
+    "text": "德国篇先用两幅合图比较各地的服装和头饰，再以图 3 说明慕尼黑男装中皮裤、长袜和上衣的搭配。",
+    "previousText": "德国篇开篇以两幅合图比较德国多个地区的服装和头饰。每幅中的各组图像有各自的出处。"
   },
   {
     "key": "DE-SORBIAN-DRESS",

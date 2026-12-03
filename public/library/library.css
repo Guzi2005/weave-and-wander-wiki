@@ -653,3 +653,5 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-illustration:only-child .ap-illustration-image img{width:auto;height:auto;max-width:100%;max-height:26rem}
 .ap-illustration figcaption{margin-top:.45rem;font-size:.94rem;line-height:1.5}
 .ap-illustration figcaption a{text-underline-offset:.18em}
+.ap-illustration figcaption small{display:block}
+.ap-illustration[data-selected-illustration]{outline:1px solid var(--sage);outline-offset:4px}

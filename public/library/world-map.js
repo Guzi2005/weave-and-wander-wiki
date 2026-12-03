@@ -1,5 +1,6 @@
 import {renderLithuaniaMap,lithuaniaNames,lithuaniaNameReferences,lithuaniaEntryLayer,lithuaniaLayers} from './lithuania-map.js';
 import {breadcrumbHTML} from './breadcrumb.js';
+import {plateFigure,plateImage} from './plate-figure.js';
 const NS='http://www.w3.org/2000/svg';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lithuaniaCountyAtlas='#/atlas?country=lithuania&layer=counties';
@@ -137,9 +138,17 @@ export function renderWorldArticle(id,data,records=[]){
     if(!groups.has(category))groups.set(category,[]);
     groups.get(category).push(record);
   }
-  const catalog=entries.length ? [...groups].map(([category,rows])=>
-    `<section class="rm-knowledge-section" data-toc-title="${esc(category)}"><h2>${esc(category)}</h2><ul>${rows.map(record=>`<li><a href="#/asset/${encodeURIComponent(record.id)}">${esc(record.title)}</a></li>`).join('')}</ul></section>`
-  ).join('') : '<section class="rm-knowledge-section"><h2>资料状态</h2><p>该国家或地区已进入世界区域词表。民族、地域文化与服饰内容可在后续资料建设中按需补充。</p></section>';
+  const catalog=entries.length ? [...groups].map(([category,rows])=>{
+    const pictures=new Map(),links=[];
+    for(const record of rows){
+      const entry=category==='图像' && plateImage(record);
+      if(entry){
+        if(!pictures.has(entry.path))pictures.set(entry.path,plateFigure({plate:record,entry}));
+      }else links.push(`<li><a href="#/asset/${encodeURIComponent(record.id)}">${esc(record.title)}</a></li>`);
+    }
+    const grid=pictures.size?`<div class="ap-illustration-grid">${[...pictures.values()].join('')}</div>`:'';
+    return `<section class="rm-knowledge-section" data-toc-title="${esc(category)}"><h2>${esc(category)}</h2>${grid}${links.length?`<ul>${links.join('')}</ul>`:''}</section>`;
+  }).join('') : '<section class="rm-knowledge-section"><h2>资料状态</h2><p>该国家或地区已进入世界区域词表。民族、地域文化与服饰内容可在后续资料建设中按需补充。</p></section>';
   return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],areaLabel)}<div class="rm-eyebrow">World region · UN M49</div><h1>${esc(areaLabel)}</h1>${id==='world-440'?lithuaniaNames():''}<dl class="rm-world-facts"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}</dl>${id==='world-440'?renderLithuaniaMap()+`<p><a href="${lithuaniaCountyAtlas}">查看全国行政县地图</a></p>`:''}${catalog}${id==='world-440'?lithuaniaNameReferences():''}<div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>`;
 }
 

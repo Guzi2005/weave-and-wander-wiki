@@ -10,10 +10,3 @@ export function assetImagePath(value) {
     return null;
   }
 }
-
-export function assetSwatchHref(path, name, editor = 'swatches') {
-  const source = assetImagePath(path);
-  if (!source) return null;
-  const params = new URLSearchParams({source, name: String(name || '').trim().slice(0, 100)});
-  return (editor === 'palette' ? '#/experience/palette?' : '#/experience/swatches?') + params;
-}

@@ -62,7 +62,9 @@ export function createProjectLibrary(view,{readOnly=false}={}){
    const activeNav=id==='contribute'?'contribute':id.startsWith('culture:')||trail.includes('#/research')?'research':'atlas';
    document.querySelectorAll('.site-nav [data-nav]').forEach(link=>{if(link.dataset.nav===activeNav)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
    window.dispatchEvent(new CustomEvent('wiki-library-navigation',{detail:{hash,section:asset?trail.find(href=>href.startsWith('#/assets?type=')||href.startsWith('#/research/'))||trail.find(href=>href==='#/assets'):null}}));
-   scrollTo({top:sameTopic?y:0,behavior:'instant'});
+   const requestedPlate=asset && host.querySelector('[data-selected-illustration]');
+   if(requestedPlate)requestedPlate.scrollIntoView({block:'center',behavior:'instant'});
+   else scrollTo({top:sameTopic?y:0,behavior:'instant'});
   }catch(error){if(token!==latest)return;view.innerHTML='<p class="rm-error" role="alert">资料库未能加载。<button type="button">重新加载</button></p>';view.querySelector('button').onclick=()=>{initPromise=null;render(location.hash);};console.error(error);}
  }
  function leave(){attached=false;latest++;instance?.assets.cleanup();instance?.libraryView.cleanup();instance?.toc.cleanup();}

@@ -1,4 +1,5 @@
 import {additionalNames,namedTitle,referenceUrl,webReference} from './web-reference.js';
+import {plateFigure,plateImage} from './plate-figure.js';
 import {hasSourceImages,imageLibrary,imageLibraryHref,isBookRecord as isBook,mediaKey} from './image-library.js';
 import {externalLinkMark} from './external-link.js';
 import {withResearchPresets} from './research-presets.js';
@@ -29,7 +30,6 @@ import {braidPage,mountBraid} from './braid-preview.js';
 import {materialSections,tabSections} from './navigation-sections.js';
 import {lineIcon} from './line-icons.js';
 import {mountImageView} from './image-view.js';
-import {assetSwatchHref} from './asset-color-source.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const assetHref=id=>`#/asset/${encodeURIComponent(id)}`;
 const labels={all:'全部',models:'模型',images:'影像',drawings:'UV 图纸',motifs:'纹样',recipes:'配方',nodes:'节点样式',files:'参考资料',books:'图书画册'};
@@ -157,19 +157,32 @@ export function createAssetPreview(data){
     }
     return null;
   }
-  function illustrations(item){
-    const shown=new Set((item.record?.media||[]).map(entry=>entry.path));
-    const figures=[];
-    for(const id of item.record?.illustration_ids||[]){
+  function withIllustrations(item,selectedMedia){
+    if(!item.record?.illustration_ids?.length)return item;
+    const pictures=new Map();
+    for(const id of item.record.illustration_ids){
       const plate=(byId.get(id)||byId.get('images-'+id))?.record;
       if(plate?.category!=='图像')continue;
-      const entry=plate.media?.find(image=>image.role==='source')||plate.media?.[0];
-      if(!entry?.path || shown.has(entry.path))continue;
-      shown.add(entry.path);
-      const size=entry.width>0&&entry.height>0?`width="${Number(entry.width)}" height="${Number(entry.height)}"`:'';
-      figures.push(`<figure class="ap-illustration" data-illustration="${escape(id)}"><div class="ap-illustration-image"><a href="${assetHref(id)}" aria-label="${escape(plate.title)}">${image(entry.path,'',size)}</a>${expandIcon('image')}</div><figcaption><a href="${assetHref(id)}">${escape(plate.title)}</a></figcaption></figure>`);
+      const entry=plateImage(plate);
+      if(entry && !pictures.has(entry.path))pictures.set(entry.path,{plate,entry});
     }
-    return figures.length?`<section class="ap-detail-section ap-illustrations" data-ai-section="${escape(item.record.id)}:illustrations"><h2>图像</h2><div class="ap-illustration-grid">${figures.join('')}</div></section>`:'';
+    if(!pictures.size)return item;
+    // Some early catalogue entries also carry a local copy of the plate.
+    // Retain that copy on disk and its saved URL, but show the cited image once.
+    const attachments=[];
+    for(const entry of item.record.media||[]){
+      const picture=pictures.get(entry.path);
+      if(!picture){attachments.push(entry);continue;}
+      picture.selected=selectedMedia===mediaKey(item.record,entry);
+      if(entry.label && entry.label!==picture.entry.label)picture.note=entry.label;
+    }
+    return {...item,kind:item.kind==='images'&&!attachments.length?'files':item.kind,
+      record:{...item.record,media:attachments},pictures:[...pictures.values()]};
+  }
+  function illustrations(item){
+    if(!item.pictures)return '';
+    const figures=item.pictures.map(picture=>plateFigure(picture,expandIcon('image')));
+    return `<section class="ap-detail-section ap-illustrations" data-ai-section="${escape(item.record.id)}:illustrations"><h2>图像</h2><div class="ap-illustration-grid">${figures.join('')}</div></section>`;
   }
   function mediaCaption(item, entry) {
     const label = entry?.label?.trim() ?? '';
@@ -407,10 +420,6 @@ export function createAssetPreview(data){
       ? media(item).find(entry => entry.label === '纹样概览' && entry.path.startsWith('/assets/patterns/'))
       : null;
     const isModel=mode==='model'&&item.asset?.modelAvailable;
-    const colorLinks = isModel ? '' : [['swatches','用此图取色'], ['palette','提取条带']].map(([editor,label]) => {
-      const href = assetSwatchHref(selectedFile(item), item.title, editor);
-      return `<a data-asset-${editor} data-color-editor="${editor}" ${href ? `href="${escape(href)}"` : 'hidden'}>${label}</a>`;
-    }).join('');
     const stageMedia=isModel?`${image(item.cover,item.title,'loading="eager"')}<span class="ap-model-loading" role="status">正在加载三维预览…</span>`:`<div class="ap-main-image">${image(selectedFile(item),caption || item.title,'loading="eager"')}</div>`;
     const mediaFigure=`<figure class="ap-detail-media${hasThumbnails?' has-thumbnails':''}"${item.record?.pattern_text?.length?' data-toc-title="图例"':' data-toc-title="资料预览"'}>
         <div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${isModel?resetIcon():''}${isModel||selectedFile(item)?expandIcon(isModel?'model':'image'):''}</div>${thumbnails}</div>
@@ -422,7 +431,7 @@ export function createAssetPreview(data){
     const mediaLayout=item.kind==='books'?`<div class="ap-book-overview">${mediaFigure}${bookContents(item)}${bookCatalog(item)}</div>${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
     return `${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
-        <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div>${names}<div class="mp-asset-links">${attribute}</div><div class="mp-asset-links">${colorLinks}</div></div>
+        <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div>${names}<div class="mp-asset-links">${attribute}</div></div>
         ${diagram ? `<img class="ap-pattern-diagram" src="${escape(diagram.path)}" alt="${escape(item.title)}示意图" decoding="async">` : ''}
       </header>
       ${patternText(item.record)}
@@ -468,6 +477,7 @@ export function createAssetPreview(data){
       if(current)return braidPage(current.variants,current.id===slug?current.initial:presetId);
     }
     if(!current)return '<h1>资料入口</h1><a href="#/assets">浏览资料库 →</a>';
+    current=withIllustrations(current,params.get('media'));
     beretParameters={...beretDefaults,...(current.entry?.id==='doctorate'?doctoratePreset.parameters:{})};beretModel=null;
     mediaIndex=0;mode=['images','books','motifs'].includes(current.kind)?'images':current.kind==='drawings'?'drawing':current.asset?'model':'image';
     if(params.has('media') && current.record){
@@ -620,12 +630,6 @@ export function createAssetPreview(data){
         button.setAttribute('aria-pressed', 'true');
         mainImage.src = entry.path;
         mainImage.alt = caption || current.title;
-        for (const link of root.querySelectorAll('[data-color-editor]')) {
-          const href = assetSwatchHref(entry.path, current.title, link.dataset.colorEditor);
-          link.hidden = !href;
-          if (href) link.href = href;
-          else link.removeAttribute('href');
-        }
         const captionNode = root.querySelector('[data-image-caption]');
         captionNode.textContent = caption;
         captionNode.hidden = !caption;

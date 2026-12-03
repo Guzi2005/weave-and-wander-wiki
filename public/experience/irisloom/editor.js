@@ -351,7 +351,7 @@ export function mountIrisLoom(host, {palette, onChange, sourceImage, sourceName}
       fitReference();
       find('.il-sampling').hidden = false;
       if (history[cursor] === initial && !drag) extract();
-      else find('[role=status]').textContent = '参考图已就绪，可重新提取条带。';
+      else find('[role=status]').textContent = '参考图已就绪。';
     } catch (error) {
       if (request === revision) find('[role=status]').textContent = error.message === '取样区域没有可见颜色。' ? error.message : '无法读取参考图，请选择其他图片。';
     }
