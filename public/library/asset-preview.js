@@ -7,6 +7,7 @@ import {normaliseHatNumber,syncHatInputs,sideStops} from './hat-controls.js';
 import bibliography from './research/book-bibliography.json' with {type:'json'};
 import {mountHatProfile} from './hat-profile-editor.js';
 import {beretDefaults,beretControls,buildBeret,replaceBeret,beretGLB,hatPresets,doctoratePreset,updateHatPhysics} from './beret-model.js';
+import {regionHeading,ethnicHeading} from './catalog-headings.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {scanButton,openScans} from './book-scans.js';
 import {formatBookPages} from './book-pagination.js';
@@ -163,11 +164,15 @@ export function createAssetPreview(data){
   function bookCatalog(item){
     if(!isBook(item.record))return '';
     const rows=[],notes=[];
+    const titles=item.record.bookTitles;
+    for(const [label,value] of [['中文书名',titles?.chinese],['外文书名',titles?.foreign],['副标题',titles?.subtitle]]){
+      if(value)rows.push(`<dt>${label}</dt><dd>${escape(value)}</dd>`);
+    }
     const author=item.record.source?.author;
     if(author)rows.push(`<dt>作者</dt><dd>${escape(author)}</dd>`);
     const region=item.record.source;
     if(region?.branchHref?.startsWith('#/ethnic/') && region.branchLabel)
-      rows.push(`<dt>所属支系</dt><dd><a href="${escape(region.branchHref)}">${escape(region.branchLabel)}</a></dd>`);
+      rows.push(`<dt>所属支系</dt><dd><a href="${escape(region.branchHref)}">${escape(ethnicHeading(region.branchHref.split('/').pop(),region.branchLabel))}</a></dd>`);
     if(region?.readerPath==='/assets/books/liangshan-yi/book.pdf')
       rows.push(`<dt>全文</dt><dd><a href="${region.readerPath}" target="_blank" rel="noopener">在线阅读原书（PDF）</a></dd>`);
     for(const line of String(item.record.notes||'').split(/\r?\n/u).map(text=>text.trim()).filter(Boolean)){
@@ -213,10 +218,10 @@ export function createAssetPreview(data){
     const page = pageReference(source);
     const places = source.places ?? [{href:source.regionHref,label:source.regionLabel}];
     const links = places.filter(p=>p.href?.startsWith('#/') && p.label)
-      .map(p=>`<a href="${escape(p.href)}">${escape(p.label)}</a>`);
+      .map(p=>`<a href="${escape(p.href)}">${escape(regionHeading(p.regionId || p.href.split('/').pop(),p.label))}</a>`);
     const region = links.length ? `<dt>地区</dt><dd>${links.join('、')}</dd>` : '';
     const affiliation = source.branchHref?.startsWith('#/ethnic/') && source.branchLabel
-      ? `<dt>所属支系</dt><dd><a href="${escape(source.branchHref)}">${escape(source.branchLabel)}</a></dd>` : '';
+      ? `<dt>所属支系</dt><dd><a href="${escape(source.branchHref)}">${escape(ethnicHeading(source.branchHref.split('/').pop(),source.branchLabel))}</a></dd>` : '';
     const description = (record.observations || []).map(line => `<p>${escape(line)}</p>`).join('');
     return `<dl class="ich-facts"><dt>出处</dt><dd><a href="${assetHref(source.record_id)}">${escape(bookLinkTitle(book))}</a></dd>${page ? `<dt>原书页码</dt><dd>${escape(page)}</dd>` : ''}${affiliation}${region}</dl>${description}`;
   }

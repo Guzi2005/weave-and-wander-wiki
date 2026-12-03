@@ -1,5 +1,6 @@
 import {breadcrumb} from '../breadcrumb.js';
-import {techniques,divisionById} from '../technique-catalog.js';
+import {regionHeading,ethnicHeading} from '../catalog-headings.js';
+import {techniques} from '../technique-catalog.js';
 export const yanchuan=techniques.find(row=>row.id==='yanchuan-buduihua');
 
 export function renderTechnique({view,el,setNavCurrent,pathPart}){
@@ -15,8 +16,8 @@ export function renderTechnique({view,el,setNavCurrent,pathPart}){
   function fact(name,values){
     if(values.length)facts.push(el('dt',{text:name}),el('dd',{},values));
   }
-  fact('地域',(row.regions||[]).map(id=>link('#/region/'+encodeURIComponent(id),divisionById.get(id)?.name||id)));
-  fact('民族',(row.ethnicities||[]).map(id=>link('#/ethnic/'+encodeURIComponent(id),id)));
+  fact('地域',(row.regions||[]).map(id=>link('#/region/'+encodeURIComponent(id),regionHeading(id))));
+  fact('民族',(row.ethnicities||[]).map(id=>link('#/ethnic/'+encodeURIComponent(id),ethnicHeading(id))));
   fact('图源',row.credit?[row.credit]:[]);
   fact('关联工具',(row.tools||[]).map(tool=>link(tool.href,tool.name)));
   view.replaceChildren(el('article',{class:'research-page ich-page'},[

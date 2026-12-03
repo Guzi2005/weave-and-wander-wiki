@@ -9,6 +9,7 @@ const divisions = new Map([[province,{id:province,name:'四川省'}]]);
 for (const [parent, children] of Object.entries(directory)) {
   for (const [id,name] of children) divisions.set(id,{id,name,parent});
 }
+export const sichuanDivision = id => divisions.get(id);
 const shortName = name => name.replace(/(?:藏族|彝族)自治县$|市$|县$/u,'');
 const localities = new Map(localityEntries.map(row => [row.name,row]));
 const href = id => '#/region/'+id;
