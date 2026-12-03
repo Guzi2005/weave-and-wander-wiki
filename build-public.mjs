@@ -1,3 +1,5 @@
+import {normalizeImportedBookIds} from './lib/book-identifiers.mjs';
+import {canonicalBookId} from './public/library/book-identifiers.js';
 import {normalizeLibraryBookTitles} from './public/library/book-titles.js';
 import {includePrintBook} from './public/library/uyghur-print-book.js';
 import {addLithuaniaCounties} from './lib/lithuania-counties.mjs';
@@ -15,11 +17,12 @@ const output = path.join(root, 'dist-public');
 let db;
 try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'utf8')); }
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
+normalizeImportedBookIds(db);
 addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLithuaniaCounties(db);
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261204-lithuania-atlas';
+const PUBLIC_VERSION = 'wiki-20261204-media-catalogue';
 const chunkedAssets = {};
 
 try {
@@ -175,7 +178,7 @@ const publicRecords = sourceRecords.map(r => ({
     pages:r.source?.pages,contents_url:r.source?.contents_url,
     place:r.source?.place || null,url:r.source?.url || null,license:r.source?.license || null},
   media:(r.media || []).filter(m => publicMediaPath.test(m.path))
-    .map(m => ({path:m.path, role:m.role, label:m.label, originalUrl:m.originalUrl, passage:m.passage, width:m.width, height:m.height, focus:m.focus || {x:50,y:50}})),
+    .map(m => ({path:m.path, role:m.role, title:m.title, label:m.label, originalUrl:m.originalUrl, passage:m.passage, width:m.width, height:m.height, focus:m.focus || {x:50,y:50}})),
   revision:r.revision, created_at:r.created_at, updated_at:r.updated_at,
 }));
 const publicQuestions = db.questions.filter(q => q.status === 'approved' &&
@@ -188,7 +191,7 @@ const publishedLibrary={...(db.library||{revision:0,topics:null,trees:null,recor
 // Inline the account handler so the Pages advanced-mode worker stays a single module.
 const accountModule = await readFile(path.join(root, 'cloud', 'accounts.mjs'), 'utf8');
 const accountHandler = accountModule.replace(/^export (?=(?:async )?function |const |class )/gm, '');
-const worker = `const handleAccounts = (() => {\n${accountHandler}\nreturn handleAccounts;\n})();\n` + `const RELATIONS=${JSON.stringify(db.relations || [])};\nconst RESEARCH=${JSON.stringify(researchResources)};\nconst RECORDS=${JSON.stringify(publicRecords)};\nconst QUESTIONS=${JSON.stringify(publicQuestions)};\nconst LIBRARY_ASSETS=${JSON.stringify(libraryAssets)};\nconst LIBRARY_STATE=${JSON.stringify(publishedLibrary)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
+const worker = `${canonicalBookId.toString()}\nconst handleAccounts = (() => {\n${accountHandler}\nreturn handleAccounts;\n})();\n` + `const RELATIONS=${JSON.stringify(db.relations || [])};\nconst RESEARCH=${JSON.stringify(researchResources)};\nconst RECORDS=${JSON.stringify(publicRecords)};\nconst QUESTIONS=${JSON.stringify(publicQuestions)};\nconst LIBRARY_ASSETS=${JSON.stringify(libraryAssets)};\nconst LIBRARY_STATE=${JSON.stringify(publishedLibrary)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
 const summary=r=>({id:r.id,title:r.title,record_type:r.record_type,category:r.category,
  status:r.status,parent_id:r.parent_id,collection_id:r.collection_id,culture:r.culture,
  media:r.media,revision:r.revision,updated_at:r.updated_at});
@@ -216,7 +219,7 @@ export default {async fetch(request,env){
    return json({count:rows.length,total:RECORDS.length,records:rows.map(summary)});
  }
  const record=url.pathname.match(/^\\/api\\/records\\/([A-Za-z0-9-]+)$/);
- if(record){const r=RECORDS.find(x=>x.id===record[1]);if(!r)return json({error:'记录不存在'},404);
+ if(record){const r=RECORDS.find(x=>x.id===canonicalBookId(record[1]));if(!r)return json({error:'记录不存在'},404);
    return json({record:r,children:RECORDS.filter(x=>x.parent_id===r.id).map(summary),
      parent:r.parent_id?summary(RECORDS.find(x=>x.id===r.parent_id)||{id:r.parent_id,title:'关联记录'}):null});}
  if(url.pathname==='/api/questions'){

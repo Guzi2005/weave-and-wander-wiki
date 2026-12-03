@@ -392,5 +392,5 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
   if(selected)page.append(link(relationHref(itemHref(kind,selected.id)),'展开该词条的关系图 →'));
   view.replaceChildren(page);
   window.scrollTo({top:0,behavior:'instant'});
-  if(gallery)void mountPhotoGallery(gallery,selected,el);
+  if(gallery)void mountPhotoGallery(gallery,selected,el,params.get('photo'));
 }

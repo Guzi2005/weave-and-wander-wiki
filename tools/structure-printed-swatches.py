@@ -3,7 +3,7 @@ import json,re,statistics
 from PIL import Image,ImageStat
 p=Path('public/library/research/book-ocr.json')
 data=json.loads(p.read_text(encoding='utf8'))
-pages=data['WW-BIB-ZOT-QFFXHELU']
+pages=data['WW-BIB-QFFXHELU']
 for page in pages:
  n=page['page']; base=Path('.local-development/book-ocr/LS4ZNYKB')/str(n)
  words=[]

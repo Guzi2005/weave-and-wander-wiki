@@ -2,7 +2,7 @@ import {mountImageView} from '../image-view.js';
 
 const base='/assets/ich-photos/';
 
-export async function mountPhotoGallery(container,entry,el){
+export async function mountPhotoGallery(container,entry,el,photoId){
   try {
     const response=await fetch(base+'galleries/'+entry.id+'.json');
     if(!response.ok)throw new Error('Gallery unavailable');
@@ -91,13 +91,15 @@ export async function mountPhotoGallery(container,entry,el){
         dialog.remove();
       };
     };
-    select(0);
+    const requested=photos.findIndex(photo=>photo.id===photoId);
+    select(Math.max(0,requested));
     container.replaceChildren(
       el('div',{class:'ap-image-gallery'},[stage,rail]),
       el('figcaption',{class:'ap-caption ich-photo-caption'},[
         el('span',{class:'ich-photo-paging'},[previous,counter,next]),credit,original
       ])
     );
+    if(requested>=0)container.scrollIntoView({block:'center'});
   }catch{
     if(container.isConnected)container.replaceChildren(el('a',{href:entry.url+'#diaporama',text:'在 UNESCO 查看项目照片 ↗',target:'_blank',rel:'noopener noreferrer'}));
   }

@@ -47,12 +47,13 @@ export function createLibraryReading(store,knowledge){
         const name=topic.name.trim();
         if(name&&!badges.has(name))badges.set(name,link(topic.id,name));
       }
-      const primary = root.querySelector('.ap-detail-heading [data-primary-tag]')?.textContent;
+      const row=root.querySelector('.ap-detail-heading .mp-asset-links');
+      const primary=new Set([...row?.querySelectorAll('[data-primary-tag]')||[]].map(tag=>tag.textContent.trim()));
+      for(const name of primary)badges.delete(name);
       for(const label of store.labels(record)){
         const name=label.trim();
-        if(name&&name!==primary&&!badges.has(name))badges.set(name,`<span class="ap-bookmark-tag">${esc(name)}</span>`);
+        if(name&&!primary.has(name)&&!badges.has(name))badges.set(name,`<span class="ap-bookmark-tag">${esc(name)}</span>`);
       }
-      const row=root.querySelector('.ap-detail-heading .mp-asset-links');
       row?.querySelectorAll(':scope > :not([data-primary-tag])').forEach(tag=>tag.remove());
       row?.insertAdjacentHTML('beforeend',[...badges.values()].join(''));
       const note=record.note&&!(record.note===record.notes&&root.querySelector('.ap-book-overview'))?`<p class="lr-record-note">${esc(record.note)}</p>`:'';

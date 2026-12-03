@@ -28,7 +28,7 @@ export function createArticleToc(){
     }
     const recordId=id.replace(/^asset:(?:images-|drawing-)?/,'');
     const ltLayer=lithuaniaEntryLayer(recordId);
-    if(!groups.length&&!ltLayer)return;
+    if(!groups.length&&!ltLayer&&!article.querySelector('template[data-source-site],template[data-source-book]'))return;
     function item(entry,number){
       return `<li><button type="button" data-section="${entry.index}"><small>${number}</small><span>${esc(entry.label)}</span></button>${entry.children?.length?`<ol>${entry.children.map((child,i)=>item(child,number+'.'+(i+1))).join('')}</ol>`:''}</li>`;
     }

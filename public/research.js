@@ -304,6 +304,10 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   if(!section&&params.get('page')==='curations')requestAnimationFrame(()=>{
     if(page.isConnected)page.querySelector('.research-topic-sheet')?.scrollIntoView();
   });
+  if(detail && params.has('photo')){
+    const selected=[...page.querySelectorAll('.research-exhibition-gallery img,.research-exhibition-text img')].find(img=>img.getAttribute('src')===params.get('photo'));
+    if(selected)requestAnimationFrame(()=>{if(selected.isConnected)selected.scrollIntoView({block:'center'});});
+  }
   if(detail){
     mountRelationEntry(page,home+'/item/'+encodeURIComponent(entry.id),{exclude:inlineRegionRefs});
     const toc=createArticleToc();
