@@ -144,12 +144,12 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       const img=el('img',{src:r.cover,alt:'',loading:'lazy'});
       img.onerror=()=>img.remove();cover.append(img);
     }
-    if(r.url)try{cover.append(el('small',{text:new URL(r.url).hostname}));}catch{}
+
     if(r.kind==='websites'){
       return el('a',{class:'research-card research-card-website'+(r.coverFit==='contain'?' research-card-site-logo':''),href:researchEntryHref(r),'aria-label':r.title},[cover,el('div',{class:'research-caption'},[el('h3',{text:r.title})])]);
     }
     return el('a',{class:'research-card',href:r.kind==='books'?assetHref(r.id):researchEntryHref(r)},[cover,el('div',{class:'research-caption'},[
-      el('small',{text:r.institutionType||directories[r.kind]}),el('h3',{text:r.title}),r.summary?el('p',{text:r.summary}):null])]);
+      el('h3',{text:r.title}),r.kind==='books' && r.summary?el('p',{text:r.summary}):null])]);
   }
   function grid(rows){return el('div',{class:section==='exhibitions'?'research-grid research-grid-exhibitions':'research-grid'},rows.map(card));}
   if(section==='curation'){

@@ -378,3 +378,4 @@ body:has(.research-books) .site-header{flex:none}
 .institution-dialog input{width:clamp(4rem,12vw,9rem)}
 .research-museum-hero.is-compact .institution-zoom .institution-composite{width:100%;max-width:100%}
 .institution-dialog:not(:has(fieldset))>:is(img,svg){height:min(75dvh,46rem)}
+.research-wall :is(.wall-exhibitions,.wall-websites) .wall-item::after{content:none}

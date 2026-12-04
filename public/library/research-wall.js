@@ -11,33 +11,42 @@ export const researchReferenceIds = {
 };
 
 export function researchWall(el,{books,resources}){
-  const book=books.find(row=>row.id===researchReferenceIds.books);
-  const featured={
-    books:book && {...book,href:'#/asset/'+encodeURIComponent(book.id)},
-    techniques:yanchuan
+  const groups={
+    books:books.map(row=>({...row,href:'#/asset/'+encodeURIComponent(row.id)})),
+    techniques:[yanchuan,{title:'联合国教科文组织非物质文化遗产名录',href:'#/research/techniques/catalog/unesco',cover:'/assets/ich-photos/images/10331.webp'}]
   };
   for(const kind of ['institutions','exhibitions','websites']){
-    const row=resources.find(resource=>resource.kind===kind && resource.id===researchReferenceIds[kind]);
-    if(row)featured[kind]={...row,href:researchEntryHref(row)};
+    groups[kind]=resources.filter(row=>row.kind===kind).map(row=>({...row,href:researchEntryHref(row)}));
   }
   const wall=el('div',{class:'research-wall','aria-label':'研究资料分区'});
   for(const {key,label,href} of researchSections.filter(row=>row.key!=='all')){
-    const item=featured[key];
-    const group=el('section',{class:'wall-group wall-'+key,'data-count':item?'1':'0','aria-label':label});
+    const limit={books:4,institutions:3,exhibitions:2,websites:3,techniques:2}[key];
+    const candidates=groups[key].filter(row=>row.wallCover||row.cover);
+    const featured=candidates.find(row=>row.id===researchReferenceIds[key]);
+    const pool=candidates.filter(row=>row!==featured);
+    const items=featured?[featured]:[];
+    while(pool.length && items.length<limit){
+      items.push(...pool.splice(Math.floor(Math.random()*pool.length),1));
+    }
+    if(key==='exhibitions' && items.length===1 && items[0].gallery?.length){
+      const exhibition=items[0],cover=exhibition.gallery[Math.floor(Math.random()*exhibition.gallery.length)];
+      items.push({title:exhibition.title+' · 展览图集',cover,href:exhibition.href+'?photo='+encodeURIComponent(cover)});
+    }
+    const group=el('section',{class:'wall-group wall-'+key,'data-count':String(items.length),'aria-label':label});
     group.append(el('a',{class:'wall-label',href,text:label}));
-    if(item){
+    for(const item of items){
       const title=item.title.trim();
       const hanBook=key==='books' && /\p{Script=Han}/u.test(title) && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(title);
       const caption=hanBook && !(title.startsWith('《') && title.endsWith('》'))?'《'+title+'》':title;
       const img=el('img',{src:item.wallCover||item.cover,alt:'',decoding:'async',class:item.coverFit==='contain'?'wall-image-contain':''});
       const tile=el('a',{class:key==='institutions'?'wall-item institution-mark'+(item.buildingSticker?' building-sticker':''):'wall-item',href:item.href,'aria-label':caption},[img]);
-      if(key!=='institutions'||item.buildingSticker){
+      if(key==='books'||key==='techniques'){
         const text=el('span',{class:'wall-caption'});
         text.append(key==='books'&&!hanBook?el('cite',{text:caption}):caption);
         tile.append(text);
       }
       img.onerror=()=>{
-        img.remove();
+        tile.remove();group.dataset.count=String(group.querySelectorAll('.wall-item').length);
       };
       group.append(tile);
     }
