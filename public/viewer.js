@@ -1,7 +1,7 @@
 import * as T from './vendor/three/build/three.module.js';
 import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from './vendor/three/addons/controls/OrbitControls.js';
-import { createWearableLag } from './library/wearable-lag.js';
+import { createTurnSpring, createWearableLag } from './library/wearable-lag.js';
 import { createBeadPhysics } from './bead-physics.js';
 import { seatedClip } from './experience/character-sit.js';
 import { createCharacterIdle } from './experience/character-idle.js';
@@ -117,17 +117,20 @@ export function mountViewer(container, options={}) {
     });
   }
   let wearableLag=null;
-  let callbackYaw=0,lastYaw=0, clothLag=0, lagSpeed=0, hems=[];
-  function resetCloth() { lastYaw=pivot.rotation.y; clothLag=0; lagSpeed=0; }
+  let callbackYaw=0, hems=[], previousLag=0;
+  const turnSpring=createTurnSpring();
+  let hips=null;
+  const hipsRotation=new T.Quaternion(),forward=new T.Vector3();
+  function garmentYaw(){
+    if(!hips)return pivot.rotation.y;
+    forward.set(0,0,1).applyQuaternion(hips.getWorldQuaternion(hipsRotation));
+    return forward.x*forward.x+forward.z*forward.z>1e-6?Math.atan2(forward.x,forward.z):pivot.rotation.y;
+  }
+  function resetCloth(){turnSpring.reset(garmentYaw());}
   function simulateCloth(dt) {
-    const turn = Math.atan2(Math.sin(pivot.rotation.y-lastYaw),Math.cos(pivot.rotation.y-lastYaw));
-    lastYaw=pivot.rotation.y;
-    clothLag=T.MathUtils.clamp(clothLag-turn,-.65,.65);
-    for(let remaining=dt; remaining>0.00001;) {
-      const h=Math.min(remaining,1/120);
-      lagSpeed+=(-55*clothLag-8*lagSpeed)*h;
-      clothLag+=lagSpeed*h; remaining-=h;
-    }
+    const clothLag=turnSpring.advance(garmentYaw(),dt);
+    if(hems.length && Math.abs(previousLag-clothLag)>.00001)needsRender=true;
+    previousLag=clothLag;
     if(wearableLag?.(clothLag))needsRender=true;
     for(const hem of hems) {
       const x=hem.rest.x, z=hem.rest.z;
@@ -231,7 +234,7 @@ export function mountViewer(container, options={}) {
   }
   let homeTarget=new T.Vector3(0,1.4,0),homeCamera=new T.Vector3(0,1.7,6);
   let secondaryReset=true;
-  function setAngle(degrees){pivot.rotation.y=degrees*Math.PI/180;callbackYaw=pivot.rotation.y;container.dataset.angle=pivot.rotation.y.toFixed(4);beadPhysics?.reset();secondaryReset=true;}
+  function setAngle(degrees){pivot.rotation.y=degrees*Math.PI/180;callbackYaw=pivot.rotation.y;resetCloth();needsRender=true;container.dataset.angle=pivot.rotation.y.toFixed(4);beadPhysics?.reset();secondaryReset=true;}
   function resetView(){needsRender=true;setAngle(options.initialYaw||0);resetCloth();elapsed=0;camera.zoom=1;camera.updateProjectionMatrix();camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();}
   async function load(url){
     const serial=++request;state.modelReady=false;container.dataset.modelReady='false';container.dataset.animationTime='0.000';sync();
@@ -243,6 +246,7 @@ export function mountViewer(container, options={}) {
       if(disposed||serial!==request){release(gltf.scene);return;}
       if(model){clearStyle();beadPhysics?.dispose();beadPhysics=null;mixer?.stopAllAction();mixer?.uncacheRoot(model);pivot.remove(model);release(model);}
       model=gltf.scene;
+      hips=model.getObjectByName('Hips');
       closeHairCrown(model);
       applyFlatMaterials();
       options.prepareModel?.(model);
@@ -256,7 +260,7 @@ export function mountViewer(container, options={}) {
       hems=['HemL','HemR','HemFront','HemBack'].map(name=>model.getObjectByName(name))
         .filter(Boolean).map(bone=>({bone,rest:bone.position.clone(),delta:new T.Vector3()}));
       wearableLag=options.createModel || options.portraitArea ? null : createWearableLag(model);
-      beadPhysics=options.staticPose ? null : createBeadPhysics(model,scene);
+      beadPhysics=createBeadPhysics(model,scene);
       beadPhysics?.setFurnitureRoot?.(benchRoot);
       updatePhysicsParameters();
       container.dataset.beadPhysics=String(!!beadPhysics?.active);
@@ -391,7 +395,7 @@ export function mountViewer(container, options={}) {
       }))needsRender=true;
       secondaryReset=false;
     }
-    beadPhysics?.update(delta);
+    if(beadPhysics?.update(delta))needsRender=true;
     if(currentAction&&c('motion-progress'))c('motion-progress').value=String(currentAction.time/currentAction.getClip().duration);
     orbit.update();
     if(options.staticPose && !needsRender)return;

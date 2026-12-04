@@ -8,7 +8,7 @@ const profiles = [
   [/SashEnd|Tassel[LR]\b/i, .9],
   [/HairPart|HairCap|ReferenceBob|Braid/i, .12],
   [/Earring/i, .52],
-  [/NeckCord|NecklaceBead/i, .22]
+  [/NeckCord|NecklaceBead|UkrBeads|Pendant/i, .22]
 ];
 
 export function createWearableLag(root) {
@@ -23,7 +23,10 @@ export function createWearableLag(root) {
   const bounds=new Map();
   const v=new T.Vector3();
   root.traverse(mesh=>{
-    if(!mesh.isMesh || mesh.isSkinnedMesh || mesh.morphTargetInfluences?.length)return;
+    if(!mesh.isMesh || !mesh.geometry.attributes.position)return;
+    // Skinned skirts already follow the exported hem bones.
+    if(mesh.isSkinnedMesh && /skirt|apron/i.test(mesh.name+' '+mesh.parent?.name) &&
+      mesh.skeleton.bones.some(bone=>bone.name==='HemFront'))return;
     const name=mesh.name+' '+(mesh.parent?.name||'');
     const profile=profiles.find(([pattern])=>pattern.test(name));
     if(!profile && !standalone)return;
@@ -36,7 +39,7 @@ export function createWearableLag(root) {
     }
     // GLTFLoader splits multi-material garments into sibling primitives.
     // A shared range keeps trim and fabric attached across their seams.
-    const group=standalone || (/NeckCord|NecklaceBead/i.test(name)?'necklace':
+    const group=standalone || (/NeckCord|NecklaceBead|UkrBeads|Pendant/i.test(name)?'necklace':
       profile[0].test(mesh.name)?mesh:mesh.parent);
     const range=bounds.get(group) || {top:-Infinity,bottom:Infinity};
     range.top=Math.max(range.top,high);range.bottom=Math.min(range.bottom,low);
@@ -47,8 +50,9 @@ export function createWearableLag(root) {
     const geom=mesh.geometry.clone(),p=geom.attributes.position;
     const toMesh=localToRoot.clone().invert();
     const {top,bottom}=range;
-    geom.morphTargetsRelative=true;
-    geom.morphAttributes.position=[-1,1].map(sign=>{
+    const existing=geom.morphAttributes.position||[];
+    if(!existing.length)geom.morphTargetsRelative=true;
+    const poses=[-1,1].map(sign=>{
       const delta=new Float32Array(p.count*3);
       for(let i=0;i<p.count;i++){
         v.fromBufferAttribute(p,i).applyMatrix4(localToRoot);
@@ -57,11 +61,23 @@ export function createWearableLag(root) {
         v.x=x*Math.cos(angle)+z*Math.sin(angle);
         v.z=z*Math.cos(angle)-x*Math.sin(angle);
         v.applyMatrix4(toMesh);
-        delta.set([v.x-p.getX(i),v.y-p.getY(i),v.z-p.getZ(i)],i*3);
+        if(geom.morphTargetsRelative){v.x-=p.getX(i);v.y-=p.getY(i);v.z-=p.getZ(i);}
+        v.toArray(delta,i*3);
       }
       return new T.BufferAttribute(delta,3);
     });
+    geom.morphAttributes.position=[...existing,...poses];
+    for(const [attribute,targets] of Object.entries(geom.morphAttributes)){
+      if(attribute==='position' || !targets.length)continue;
+      const base=geom.attributes[attribute];
+      for(const pose of poses)targets.push(geom.morphTargetsRelative?
+        new T.Float32BufferAttribute(new Float32Array(base.count*base.itemSize),base.itemSize):base);
+    }
+    const weights=mesh.morphTargetInfluences?.slice()||[];
+    const dictionary=mesh.morphTargetDictionary;
     mesh.geometry=geom;mesh.updateMorphTargets();
+    Object.assign(mesh.morphTargetDictionary,dictionary);
+    weights.forEach((weight,i)=>mesh.morphTargetInfluences[i]=weight);
   }
   let previous=0;
   return lag=>{
@@ -69,9 +85,28 @@ export function createWearableLag(root) {
     if(previous===value || !pieces.length)return false;
     previous=value;
     for(const {mesh} of pieces){
-      mesh.morphTargetInfluences[0]=Math.max(0,-value);
-      mesh.morphTargetInfluences[1]=Math.max(0,value);
+      const start=mesh.morphTargetInfluences.length-2;
+      mesh.morphTargetInfluences[start]=Math.max(0,-value);
+      mesh.morphTargetInfluences[start+1]=Math.max(0,value);
     }
     return true;
+  };
+}
+
+export function createTurnSpring(){
+  let previousYaw=0,lag=0,speed=0;
+  return {
+    reset(yaw){previousYaw=yaw;lag=0;speed=0;},
+    advance(yaw,dt){
+      const delta=yaw-previousYaw;
+      previousYaw=yaw;
+      lag=T.MathUtils.clamp(lag-Math.atan2(Math.sin(delta),Math.cos(delta)),-.65,.65);
+      for(let remaining=Math.min(.08,dt);remaining>0.00001;){
+        const h=Math.min(remaining,1/120);
+        speed+=(-55*lag-8*speed)*h;
+        lag+=speed*h;remaining-=h;
+      }
+      return lag;
+    }
   };
 }

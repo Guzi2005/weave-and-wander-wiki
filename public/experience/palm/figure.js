@@ -3,6 +3,8 @@ import {GLTFLoader} from '../../vendor/three/addons/loaders/GLTFLoader.js';
 import {braceContact,braceTravel,seatedClip,seatContact} from '../character-sit.js';
 import {createCharacterIdle} from '../character-idle.js';
 
+import {createTurnSpring,createWearableLag} from '../../library/wearable-lag.js';
+
 const defaultModel = '/assets/models/lhasa_ensemble.glb';
 
 function release(model) {
@@ -52,6 +54,8 @@ export function createFigureView(canvas) {
   scene.add(light);
   let generation = 0, model = null, width = 0, height = 0, footprint = 1;
   let avatar, mixer, sit, idle, idleTime=0, seatWeight=0, lastDraw=0;
+  const turnSpring=createTurnSpring();
+  let wearableLag;
   let seatPieces=[],seatDepth=0;
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const bentFootDelta=new THREE.Vector3(), inverseTilt=new THREE.Quaternion();
@@ -83,6 +87,7 @@ export function createFigureView(canvas) {
       soleBounds.setFromObject(sole,true).getCenter(bentFootDelta).sub(rest);
       sit.time=0;mixer.update(0);
     }
+    wearableLag=createWearableLag(next);
     seatPieces=[];
     next.traverse(mesh=>{
       const {Seated:deep,Perched:shallow}=mesh.morphTargetDictionary??{};
@@ -156,6 +161,8 @@ export function createFigureView(canvas) {
     const airborne=Math.min(1,lift/Math.max(1,pose.diameter??size));
     shadow.material.opacity=1-.82*airborne;
     model.rotation.y = yaw+(pose.heading??0);
+    if(!dt)turnSpring.reset(model.rotation.y);
+    wearableLag?.(turnSpring.advance(model.rotation.y,dt/1000));
     // Express the tracked shoulder plane in avatar space after balancing
     // and manual turning. The heel of the planted hand is behind the hip.
     normal.copy(pose.normal).applyQuaternion(inverseTilt.copy(pivot.quaternion).invert())

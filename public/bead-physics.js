@@ -430,6 +430,7 @@ export function createBeadPhysics(model, scene, options = {}) {
   };
 
   const mesh = findBeadMesh(model);
+  for(let part=mesh;part;part=part.parent)if(!part.visible)return handle;
   const headBone = model.getObjectByName(options.headBone ?? 'Head');
   if (!mesh || !headBone || !mesh.geometry?.attributes?.position) return handle;
 
@@ -589,7 +590,7 @@ export function createBeadPhysics(model, scene, options = {}) {
   }
 
   function writeBeads() {
-    let instance = 0;
+    let instance = 0, changed = false;
     for (let k = 0; k < chainIds.length; k++) {
       const chain = solver.getChain(chainIds[k]);
       const p = chain.position;
@@ -606,10 +607,16 @@ export function createBeadPhysics(model, scene, options = {}) {
           p[b0 + 2] + (p[b1 + 2] - p[b0 + 2]) * f,
         );
         tmpMatrix.compose(tmpVec, IDENTITY_QUAT, beadScale);
-        beads.setMatrixAt(instance++, tmpMatrix);
+        const offset=instance++*16, matrices=beads.instanceMatrix.array;
+        if(!beads.instanceMatrix.version || Math.abs(matrices[offset+12]-tmpVec.x)>1e-6 ||
+          Math.abs(matrices[offset+13]-tmpVec.y)>1e-6 || Math.abs(matrices[offset+14]-tmpVec.z)>1e-6 ||
+          matrices[offset]!==Math.fround(beadScale.x)){
+          tmpMatrix.toArray(matrices,offset);changed=true;
+        }
       }
     }
-    beads.instanceMatrix.needsUpdate = true;
+    if(changed)beads.instanceMatrix.needsUpdate = true;
+    return changed;
   }
 
   let enabled = true;
@@ -624,7 +631,7 @@ export function createBeadPhysics(model, scene, options = {}) {
     syncColliders();
     handle._syncFurniture?.();
     solver.step(dt);
-    writeBeads();
+    return writeBeads();
   };
 
   handle.reset = function reset() {
