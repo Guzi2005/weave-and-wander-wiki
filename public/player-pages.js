@@ -47,13 +47,18 @@ export function renderHome({view,el,setNavCurrent}) {
     el('h2',{text:title})
   ]));
   const stats=el('section',{class:'home-stats','aria-label':'资料库统计'});
+  const wander=el('section',{class:'home-wander','aria-label':'漫游模式'});
   view.replaceChildren(el('section',{class:'home-portal'},[
     el('header',{class:'home-introduction'},[
       el('h1',{class:'page-title'},[el('span',{text:'以针线为索引，'}),el('span',{text:'探索世界'})]),
       stats
     ]),
-    el('nav',{class:'home-entries','aria-label':'栏目入口'},entries)
+    el('nav',{class:'home-entries','aria-label':'栏目入口'},entries),
+    wander
   ]));
+  void import('/library/home-wander.js').then(({mountHomeWander})=>{
+    if(wander.isConnected)mountHomeWander(wander,el);
+  }).catch(()=>{wander.hidden=true;});
   fetch('/library/collection-stats.json').then(response=>{
     if(!response.ok)throw Error();
     return response.json();

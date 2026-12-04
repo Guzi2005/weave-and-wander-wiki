@@ -1,4 +1,6 @@
 import {bundlePublicPages} from './lib/bundle-public.mjs';
+import {buildRobotsTxt, buildSitemapXml, renderEntryHtml} from './lib/seo-entry.mjs';
+import {withResearchPresets} from './public/library/research-presets.js';
 import {contributionList} from './lib/contributions.mjs';
 import {normalizeImportedBookIds} from './lib/book-identifiers.mjs';
 import {canonicalBookId} from './public/library/book-identifiers.js';
@@ -10,6 +12,8 @@ import {addLiangshanRecords} from './lib/liangshan-book.mjs';
 import {researchCoverPath} from './lib/store.mjs';
 import {collectionStats,loadLibraryAssets} from './lib/library-assets.mjs';
 import { readFile, writeFile, mkdir, copyFile, readdir, rm, cp, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,7 +28,20 @@ addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLi
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261204-region-sites';
+const SITE_ORIGIN = 'https://ww-wiki.fluorescentmice.fun';
+async function computePublicVersion() {
+  let sha = 'dev';
+  try {
+    sha = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}).trim() || 'dev';
+  } catch {}
+  const hash = createHash('sha256');
+  for (const rel of ['public/app.js', 'public/styles.css', 'public/player-pages.js', 'public/research.js', 'public/atlas.js', 'public/library/article-reading.css', 'public/library/site-navigation.css', 'public/library/global-search.js', 'public/library/home-wander.js']) {
+    try { hash.update(await readFile(path.join(root, rel))); } catch {}
+  }
+  hash.update(String(db.records?.length || 0));
+  return `wiki-${sha}-${hash.digest('hex').slice(0, 8)}`;
+}
+const PUBLIC_VERSION = await computePublicVersion();
 const chunkedAssets = {};
 
 try {
@@ -80,8 +97,25 @@ if (avatarBytes.length > PART_SIZE) {
   await rm(avatarFile);
 }
 // A new module path invalidates browsers' cached library dependency graph.
+// Copy only JS and tiny inlineable metadata into the versioned mirror so heavy
+// static assets (fonts, covers, GeoJSON/TopoJSON, catalog JSONs) stay single-copy under /library/.
 const versionedLibrary = `library-${PUBLIC_VERSION}`;
-await cp(path.join(output, 'library'), path.join(output, versionedLibrary), {recursive:true,force:true});
+const skipVersionedDirs = new Set(['article-fonts', 'book-covers', 'icons', 'object-masks']);
+const skipVersionedFiles = new Set(['black-silk-catalog.json', 'black-silk-plates.json', 'patterns.json', 'world-m49.json']);
+await cp(path.join(output, 'library'), path.join(output, versionedLibrary), {
+  recursive: true,
+  force: true,
+  filter(src) {
+    const rel = path.relative(path.join(output, 'library'), src);
+    if (!rel) return true;
+    const parts = rel.split(path.sep);
+    if (skipVersionedDirs.has(parts[0])) return false;
+    const base = parts[parts.length - 1];
+    if (skipVersionedFiles.has(base)) return false;
+    if (/\.(?:woff2|webp|png|jpe?g|gif|svg|css|geo\.json|topo\.json)$/i.test(base)) return false;
+    return true;
+  }
+});
 for (const entry of ['app.js', 'library/asset-preview.js', `${versionedLibrary}/asset-preview.js`]) {
   const target = path.join(output, entry);
   const source = await readFile(target, 'utf8');
@@ -92,6 +126,8 @@ await writeFile(path.join(output,'app.js'),publicApp.replaceAll("'/library/",`'/
   .replace("'/motifs.js'",`'/motifs.js?v=${PUBLIC_VERSION}'`)
   .replace("'/research.js'",`'/research.js?v=${PUBLIC_VERSION}'`)
   .replace("'/atlas.js'",`'/atlas.js?v=${PUBLIC_VERSION}'`));
+const publicPlayerPages = await readFile(path.join(output, 'player-pages.js'), 'utf8');
+await writeFile(path.join(output, 'player-pages.js'), publicPlayerPages.replaceAll("'/library/", `'/${versionedLibrary}/`));
 for (const entry of ['research.js','atlas.js']) {
   const target=path.join(output,entry);
   const module=await readFile(target,'utf8');
@@ -208,20 +244,47 @@ const accountHandler = accountModule.replace(/^export (?=(?:async )?function |co
 const contributions=Object.fromEntries(Object.entries(db.contributions||{}).map(([uid,ledger])=>
   [uid,contributionList(ledger,publicRecords,researchResources)]));
 const bootstrapAsset = '/library/bootstrap-'+PUBLIC_VERSION+'.json';
+const workerDataAsset = '/library/worker-data-'+PUBLIC_VERSION+'.json';
+const allResearchPresets = withResearchPresets(researchResources);
 await writeFile(path.join(output,bootstrapAsset), JSON.stringify({data:{schema:'ww-library-v1',...libraryAssets,researchResources:researchResources,records:publicRecords},state:publishedLibrary}));
-const worker = `${canonicalBookId.toString()}\nconst handleAccounts = (() => {\n${accountHandler}\nreturn handleAccounts;\n})();\n` + `const CONTRIBUTIONS=${JSON.stringify(contributions)};\nconst RELATIONS=${JSON.stringify(db.relations || [])};\nconst RESEARCH=${JSON.stringify(researchResources)};\nconst RECORDS=${JSON.stringify(publicRecords)};\nconst QUESTIONS=${JSON.stringify(publicQuestions)};\nconst LIBRARY_STATE=${JSON.stringify(publishedLibrary)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
+await writeFile(path.join(output,workerDataAsset), JSON.stringify({
+  contributions,
+  relations: db.relations || [],
+  research: researchResources,
+  researchSeo: allResearchPresets.map(r => ({id: r.id, kind: r.kind, title: r.title, summary: r.summary || r.place || '', cover: r.wallCover || r.cover || ''})),
+  records: publicRecords,
+  questions: publicQuestions,
+  libraryState: publishedLibrary,
+}));
+await writeFile(path.join(output, 'robots.txt'), buildRobotsTxt(SITE_ORIGIN));
+await writeFile(path.join(output, 'sitemap.xml'), buildSitemapXml(
+  SITE_ORIGIN,
+  publicRecords.map(r => r.id),
+  allResearchPresets.map(r => r.id),
+));
+const seoEntrySource = (await readFile(path.join(root, 'lib', 'seo-entry.mjs'), 'utf8'))
+  .replace(/^export (?=(?:async )?function |const |class )/gm, '');
+const worker = `${canonicalBookId.toString()}\nconst renderEntryHtml = (() => {\n${seoEntrySource}\nreturn renderEntryHtml;\n})();\nconst handleAccounts = (() => {\n${accountHandler}\nreturn handleAccounts;\n})();\n` + `const WORKER_DATA_ASSET=${JSON.stringify(workerDataAsset)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
+let cachedDataPromise;
+function loadWorkerData(env, url) {
+  return cachedDataPromise ??= env.ASSETS.fetch(new Request(new URL(WORKER_DATA_ASSET, url)))
+    .then(res => { if (!res.ok) throw new Error('Snapshot unavailable'); return res.json(); })
+    .catch(err => { cachedDataPromise = null; throw err; });
+}
 const summary=r=>({id:r.id,title:r.title,record_type:r.record_type,category:r.category,
  status:r.status,parent_id:r.parent_id,collection_id:r.collection_id,culture:r.culture,
  media:r.media,revision:r.revision,updated_at:r.updated_at});
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'}});
+const htmlPage=(body,status=200)=>new Response(body,{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=600','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:"}});
 export default {async fetch(request,env){
  const url=new URL(request.url);
  if(url.hostname==='weave-and-wander-wiki.fluorescentmice.fun'){
    url.hostname='ww-wiki.fluorescentmice.fun';
    return Response.redirect(url.toString(),301);
  }
- if(url.pathname.startsWith('/api/auth/') || (url.pathname==='/api/admin/reviews'||url.pathname.startsWith('/api/admin/reviews/')) || ['/api/section-edits','/api/admin/section-edits','/api/admin-applications','/api/admin/access','/api/admin','/api/admin/invites','/api/admin/role','/api/admin/revoke'].includes(url.pathname)){
-   return handleAccounts(request,env.ACCOUNTS,CONTRIBUTIONS);
+ if(url.pathname.startsWith('/api/auth/') || (url.pathname==='/api/admin/reviews'||url.pathname.startsWith('/api/admin/reviews/')) || ['/api/section-edits','/api/admin/section-edits','/api/admin/section-edits/history','/api/admin/section-edits/rollback','/api/admin-applications','/api/admin/access','/api/admin','/api/admin/invites','/api/admin/role','/api/admin/revoke'].includes(url.pathname)){
+   const contributions = url.pathname==='/api/auth/contributions' ? (await loadWorkerData(env,url)).contributions : {};
+   return handleAccounts(request,env.ACCOUNTS,contributions);
  }
  if(request.method!=='GET' && request.method!=='HEAD') return json({error:'只读站点'},405);
  // Retired handbook files must not fall through to the Pages SPA document.
@@ -229,11 +292,31 @@ export default {async fetch(request,env){
     (url.pathname.startsWith('/library') && url.pathname.endsWith('/metadata/examples.json'))){
    return new Response(null,{status:410});
  }
- if(url.pathname==='/api/relations')return json({relations:RELATIONS});
- if(url.pathname==='/api/research')return json({resources:RESEARCH});
+ const entryMatch=url.pathname.match(/^\\/entry\\/([A-Za-z0-9._-]+)$/);
+ if(entryMatch){
+   const {records}=await loadWorkerData(env,url);
+   const id=canonicalBookId(decodeURIComponent(entryMatch[1]));
+   const r=records.find(x=>x.id===id);
+   if(!r)return htmlPage('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>404 · W&amp;W Wiki</title><p>词条不存在。</p><a href="/">返回首页</a></html>',404);
+   const hashTarget=r.blackSilk?'#/asset/images-'+encodeURIComponent(r.id):'#/asset/'+encodeURIComponent(r.id);
+   const desc=[r.place||r.source?.country,r.category,(r.observations||[])[0],r.notes].filter(Boolean).join(' · ');
+   return htmlPage(renderEntryHtml({origin:url.origin,title:r.title||r.id,description:desc,image:r.media?.[0]?.path||'',canonicalPath:'/entry/'+encodeURIComponent(r.id),hashTarget}));
+ }
+ const resEntryMatch=url.pathname.match(/^\\/research-entry\\/([A-Za-z0-9._-]+)$/);
+ if(resEntryMatch){
+   const {researchSeo}=await loadWorkerData(env,url);
+   const id=decodeURIComponent(resEntryMatch[1]);
+   const r=researchSeo.find(x=>x.id===id);
+   if(!r)return htmlPage('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>404 · W&amp;W Wiki</title><p>资料不存在。</p><a href="/">返回首页</a></html>',404);
+   const hashTarget='#/research/'+(r.kind||'institutions')+'/entries/'+encodeURIComponent(r.id);
+   return htmlPage(renderEntryHtml({origin:url.origin,title:r.title,description:r.summary,image:r.cover,canonicalPath:'/research-entry/'+encodeURIComponent(r.id),hashTarget}));
+ }
+ if(url.pathname==='/api/relations')return json({relations:(await loadWorkerData(env,url)).relations});
+ if(url.pathname==='/api/research')return json({resources:(await loadWorkerData(env,url)).research});
  if(url.pathname==='/api/library/bootstrap')return env.ASSETS.fetch(new Request(new URL(${JSON.stringify(bootstrapAsset)},url),{method:request.method}));
- if(url.pathname==='/api/library/state')return json(LIBRARY_STATE);
+ if(url.pathname==='/api/library/state')return json((await loadWorkerData(env,url)).libraryState);
  if(url.pathname==='/api/records'){
+   const {records:RECORDS}=await loadWorkerData(env,url);
    const q=(url.searchParams.get('q')||'').toLowerCase();
    const category=url.searchParams.get('category');
    const status=url.searchParams.get('status');
@@ -242,10 +325,13 @@ export default {async fetch(request,env){
    return json({count:rows.length,total:RECORDS.length,records:rows.map(summary)});
  }
  const record=url.pathname.match(/^\\/api\\/records\\/([A-Za-z0-9-]+)$/);
- if(record){const r=RECORDS.find(x=>x.id===canonicalBookId(record[1]));if(!r)return json({error:'记录不存在'},404);
+ if(record){
+   const {records:RECORDS}=await loadWorkerData(env,url);
+   const r=RECORDS.find(x=>x.id===canonicalBookId(record[1]));if(!r)return json({error:'记录不存在'},404);
    return json({record:r,children:RECORDS.filter(x=>x.parent_id===r.id).map(summary),
      parent:r.parent_id?summary(RECORDS.find(x=>x.id===r.parent_id)||{id:r.parent_id,title:'关联记录'}):null});}
  if(url.pathname==='/api/questions'){
+   const {questions:QUESTIONS}=await loadWorkerData(env,url);
    const id=url.searchParams.get('record_id');
    const rows=QUESTIONS.filter(q=>!id||q.record_id===id);
    return json({questions:rows,count:rows.length});
@@ -287,6 +373,38 @@ export default {async fetch(request,env){
 }};
 `;
 await writeFile(path.join(output, '_worker.js'), worker);
-await writeFile(path.join(output, '_headers'), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:\n`);
+await writeFile(path.join(output, '_headers'), [
+  '/*',
+  '  X-Content-Type-Options: nosniff',
+  '  Referrer-Policy: strict-origin-when-cross-origin',
+  "  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:",
+  '/index.html',
+  '  Cache-Control: public, max-age=0, must-revalidate',
+  '/account.html',
+  '  Cache-Control: public, max-age=0, must-revalidate',
+  '/admin.html',
+  '  Cache-Control: public, max-age=0, must-revalidate',
+  '/wiki.bundle.css',
+  '  Cache-Control: public, max-age=31536000, immutable',
+  '/article-reading.bundle.css',
+  '  Cache-Control: public, max-age=31536000, immutable',
+  '/*.bundle.js',
+  '  Cache-Control: public, max-age=31536000, immutable',
+  `/${versionedLibrary}/*`,
+  '  Cache-Control: public, max-age=31536000, immutable',
+  '/library/article-fonts/*',
+  '  Cache-Control: public, max-age=31536000, immutable',
+  '/vendor/*',
+  '  Cache-Control: public, max-age=31536000, immutable',
+  '/assets/models/*',
+  '  Cache-Control: public, max-age=604800',
+  '/assets/patterns/*',
+  '  Cache-Control: public, max-age=604800',
+  '/assets/research/*',
+  '  Cache-Control: public, max-age=604800',
+  '/assets/guide/*',
+  '  Cache-Control: public, max-age=604800',
+  '',
+].join('\n'));
 await bundlePublicPages(output, versionedLibrary);
-console.log(`Public build: ${publicRecords.length} records, ${publicQuestions.length} approved questions, ${modelNames.size} models; curated source images included.`);
+console.log(`Public build (${PUBLIC_VERSION}): ${publicRecords.length} records, ${publicQuestions.length} approved questions, ${modelNames.size} models; curated source images included.`);

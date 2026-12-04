@@ -212,6 +212,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       heading(entry.title);
       if(entry.kind!=='institutions'&&image)page.append(image);
     }
+    if(entry.titleLang)page.querySelector('h1')?.setAttribute('lang',entry.titleLang);
     if(entry.names?.length){
       const title=page.querySelector('h1');
       if(title && !entry.posterCover)title.innerHTML=namedTitle(entry.title,entry.names);
@@ -263,7 +264,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       const {blackSilkDirectory,mountBlackSilkDirectory}=await import('./library/black-silk.js');
       if(isStale(token))return;
       const directory=el('section',{'data-ai-section':'black-silk:directory'},[
-        el('h2',{text:'家紋一覧'}),
+        el('h2',{lang:'ja',text:'家紋一覧'}),
         el('a',{href:entry.directoryUrl,target:'_blank',rel:'noopener noreferrer',text:'查看原站目录'+externalLinkMark(entry.directoryUrl)})
       ]);
       directory.insertAdjacentHTML('beforeend',blackSilkDirectory());

@@ -1,20 +1,17 @@
-import {externalLinkMark} from '/library/external-link.js';
 import {canonicalBookRoute} from './library/book-identifiers.js';
-import {additionalNames,namedTitle,nameLines,readNameLines,nameFieldLabel,nameFieldExample,webReference} from './library/web-reference.js';
+import {readNameLines,nameFieldLabel,nameFieldExample} from './library/web-reference.js';
 import './library/control-hint.js';
 import {lineIcon} from './library/line-icons.js';
 import {assetImagePath} from '/library/asset-color-source.js';
-import {breadcrumb} from './library/breadcrumb.js';
 import {hasPermission} from './library/account-permissions.js';
 import {headRatio} from './library/head-scale.js';
 import {retiredTopicRoutes} from './library/library-management.js';
 import {readPageJSON} from './library/read-page-json.js';
 import {mountPageHistory} from '/library/page-history.js';
 import {renderPractice,renderHome,renderGuide,renderContribute} from '/player-pages.js';
-import {REGION_TAGS, ETHNIC_TAGS} from '/tag-presets.js';
 // W&W Wiki 前端：hash 路由 + 原生 DOM。所有记录字段经 textContent 渲染，不注入 HTML。
 const cleanupViewer = handle => handle?.cleanup();
-import { buildArchiveEntries, pickThumbMedia } from '/archive-layout.js';
+import { pickThumbMedia } from '/archive-layout.js';
 
 const view = document.getElementById('view');
 function showEntryBanner() {
@@ -38,14 +35,22 @@ showEntryBanner();
 import {linkToAccount, restoreReadingPosition} from './library/wiki-return.js';
 
 const staticExport = document.querySelector('meta[name="ww-public"]')?.content === 'true';
-const currentUser = await readPageJSON('/api/auth/session', {cache:'no-store'}, 3500)
-    .then(result => result.user).catch(() => null);
+let currentUser = null;
+let PUBLIC_SITE = true;
+let canReview = false;
+let accountLink = null;
+
+function updateAccountLink(user) {
+  if (!accountLink) return;
+  accountLink.setAttribute('aria-label', user ? '个人主页' : '登录');
+  accountLink.innerHTML = `<span class="account-reel" aria-hidden="true"><span class="account-track"><span>${lineIcon('needle')}</span><span>${user ? '我' : '登录'}</span></span></span>`;
+}
 function showAccountLink() {
   const account = document.createElement('a');
   account.className = 'wiki-account-link';
   linkToAccount(account);
-  account.setAttribute('aria-label',currentUser ? '个人主页' : '登录');
-  account.innerHTML = `<span class="account-reel" aria-hidden="true"><span class="account-track"><span>${lineIcon('needle')}</span><span>${currentUser ? '我' : '登录'}</span></span></span>`;
+  accountLink = account;
+  updateAccountLink(currentUser);
   const header = document.querySelector('.site-header');
   header.append(account);
   const brand = header.querySelector('.brand');
@@ -61,16 +66,47 @@ function showAccountLink() {
   portrait.addEventListener('change', sizeAccountCorner);
 }
 showAccountLink();
-const PUBLIC_SITE = staticExport || !hasPermission(currentUser,'content');
-if (PUBLIC_SITE) document.documentElement.classList.add('public-site');
-void import('./library/section-edits.js').then(({mountSectionEdits})=>mountSectionEdits(view,hasPermission(currentUser,'content'))).catch(console.error);
-const canReview = hasPermission(currentUser,'reviews');
-if(canReview){
-  void import('./library/ai-reviews.js').then(({mountAiReviews})=>mountAiReviews(view)).catch(console.error);
+document.documentElement.classList.add('public-site');
+void import('/library/global-search.js').then(({mountGlobalSearch}) => mountGlobalSearch()).catch(console.error);
+
+const authReady = readPageJSON('/api/auth/session', {cache:'no-store'}, 3500)
+  .then(result => result.user)
+  .catch(() => null)
+  .then(user => {
+    currentUser = user;
+    PUBLIC_SITE = staticExport || !hasPermission(user, 'content');
+    canReview = hasPermission(user, 'reviews');
+    document.documentElement.classList.toggle('public-site', PUBLIC_SITE);
+    updateAccountLink(user);
+    void import('./library/section-edits.js').then(({mountSectionEdits}) => mountSectionEdits(view, hasPermission(user, 'content'))).catch(console.error);
+    if (canReview) {
+      void import('./library/ai-reviews.js').then(({mountAiReviews}) => mountAiReviews(view)).catch(console.error);
+    }
+    if (hasPermission(user, 'content') && /^#\/research\/(?:item\/|[^/]+\/entries\/)/.test(location.hash)) {
+      void route();
+    }
+    return user;
+  });
+
+let readingStylesLoaded = false;
+function ensureReadingStyles() {
+  if (readingStylesLoaded) return;
+  readingStylesLoaded = true;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = document.querySelector('meta[name="ww-reading-css"]')?.content || '/library/article-reading.css';
+  document.head.append(link);
 }
+
 let projectLibrary;
+let projectLibraryReadOnly = true;
 async function getProjectLibrary(){
   const {createProjectLibrary}=await import('/library/app-controller.js');
+  if (projectLibrary && projectLibraryReadOnly !== PUBLIC_SITE) {
+    projectLibrary.leave();
+    projectLibrary = null;
+  }
+  projectLibraryReadOnly = PUBLIC_SITE;
   return projectLibrary ??= createProjectLibrary(view,{readOnly:PUBLIC_SITE});
 }
 mountPageHistory(view);
@@ -80,15 +116,8 @@ let leaveRelations;
 let leaveAtlas;
 // 路由令牌：异步渲染完成前若已切换路由，丢弃过期结果，避免旧视图覆盖新视图。
 let routeToken = 0;
-let flashMsg = null;
 
 const CATEGORIES = ['服装', '饰品', '布艺', '玩具', '工具', '其他', '纹样', '待分类'];
-const STATUSES = ['待整理', '待考证', '考证中', '已整理'];
-const RECORD_TYPES = [
-  ['object', '独立单件 object'],
-  ['component', '部件 component'],
-  ['ensemble', '套装 ensemble'],
-];
 
 // 档案记录 ↔ 游戏资产（GLB 模型）的已知映射。模型位于 /assets/models/。
 let GAME_ASSETS = {};
@@ -188,13 +217,6 @@ function field(labelText, control) {
   return el('div', { class: 'form-field' }, [el('label', { for: control.id, text: labelText }), control]);
 }
 
-function section(title, children, open = true) {
-  return el('details', { class: 'section', ...(open ? { open: '' } : {}) }, [
-    el('summary', { text: title }),
-    el('div', { class: 'section-body' }, children),
-  ]);
-}
-
 function renderRouteError(err) {
   const refresh = el('button', {type:'button', class:'btn', text:'刷新本页'});
   refresh.onclick = () => location.reload();
@@ -243,539 +265,6 @@ function ensembleCard({record, components}) {
       )),
     ]),
   ]);
-}
-
-// ---------- 资料库 ----------
-async function renderArchive(token, params) {
-  setNavCurrent('archive');
-  await loadAssets();if(isStale(token))return;
-  const q = params.get('q') || '';
-  const category = params.get('category') || '';
-  const status = params.get('status') || '';
-
-  const qInput = el('input', { type: 'text', id: 'f-q', value: q, placeholder: '名称、ID、笔记、专题…' });
-  const catSel = el('select', { id: 'f-category' }, [
-    el('option', { value: '', text: '全部类别' }),
-    ...CATEGORIES.map((c) => el('option', { value: c, text: c })),
-  ]);
-  catSel.value = category;
-  const statusSel = el('select', { id: 'f-status' }, [
-    el('option', { value: '', text: '全部状态' }),
-    ...STATUSES.map((s) => el('option', { value: s, text: s })),
-  ]);
-  statusSel.value = status;
-
-  const countSpan = el('span', { class: 'result-count', role: 'status', text: '' });
-  const grid = el('div', { class: 'card-grid archive-grid' });
-  const activeFilters = el('div', { class: 'active-filters', 'aria-label': '已选筛选' });
-  const categoryButtons = ['', ...CATEGORIES].map(value => {
-    const button = el('button', { type: 'button', class: 'category-link', text: value || '全部资料', 'aria-pressed': String(category === value) });
-    button.onclick = () => { catSel.value = value; load(); };
-    return { value, button };
-  });
-  function syncFilters() {
-    categoryButtons.forEach(({value, button}) => button.setAttribute('aria-pressed', String(catSel.value === value)));
-    activeFilters.replaceChildren();
-    for (const [control, label] of [[qInput, '关键词'], [catSel, '类别'], [statusSel, '状态']]) {
-      if (!control.value.trim()) continue;
-      const clear = el('button', { type: 'button', class: 'filter-token', text: control.value + ' ×', 'aria-label': '清除' + label + '：' + control.value });
-      clear.onclick = () => { control.value = ''; load(); };
-      activeFilters.append(clear);
-    }
-    activeFilters.hidden = !activeFilters.childElementCount;
-  }
-
-  let searchSerial=0;
-  async function load() {
-    const serial=++searchSerial;
-    syncFilters();
-    grid.setAttribute('aria-busy', 'true');
-    const query = new URLSearchParams();
-    if (qInput.value.trim()) query.set('q', qInput.value.trim());
-    if (catSel.value) query.set('category', catSel.value);
-    if (statusSel.value) query.set('status', statusSel.value);
-    history.replaceState(null,'','#/archive'+(query.size?'?'+query:''));
-    let data;
-    let childrenByEnsemble = new Map();
-    try {
-      data = await api(`/api/records?${query}`);
-      if (isStale(token)||serial!==searchSerial) return;
-      // 套装命中且未按类别筛选时，取回其完整子记录，
-      // 使未命中关键词的部件也能随套装组合卡展示。
-      if (!catSel.value) {
-        const ensembles = data.records.filter((r) => r.record_type === 'ensemble');
-        const fetched = await Promise.all(ensembles.map(async (r) => {
-          const detail = await api(`/api/records/${encodeURIComponent(r.id)}`);
-          return [r.id, detail.children || []];
-        }));
-        childrenByEnsemble = new Map(fetched);
-      }
-    } catch (err) {
-      if (isStale(token)||serial!==searchSerial) return;
-      countSpan.textContent = '';
-      grid.removeAttribute('aria-busy');
-      grid.replaceChildren(el('div', { class: 'empty-state', text: `检索失败：${err.message}` }));
-      return;
-    }
-    if (isStale(token)||serial!==searchSerial) return;
-    grid.removeAttribute('aria-busy');
-    countSpan.textContent = `${data.count} / ${data.total} 条资料`;
-    grid.replaceChildren();
-    if (data.records.length === 0) {
-      grid.append(el('div', { class: 'empty-state', text: '没有匹配的资料。试试清除筛选，或通过“收录资料”添加线索。' }));
-      return;
-    }
-    const entries = buildArchiveEntries(data.records, {
-      categoryFilterActive: Boolean(catSel.value),
-      childrenOf: (id) => childrenByEnsemble.get(id) || [],
-    });
-    for (const entry of entries) {
-      grid.append(entry.kind === 'ensemble' ? ensembleCard(entry) : recordCard(entry.record));
-    }
-  }
-
-  const applyBtn = el('button', { class: 'btn', type: 'button', text: '检索' });
-  applyBtn.addEventListener('click', load);
-  qInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') load(); });
-  statusSel.addEventListener('change', load);
-  const resetBtn = el('button', { class: 'filter-reset', type: 'button', text: '重置' });
-  resetBtn.onclick = () => { qInput.value = ''; catSel.value = ''; statusSel.value = ''; load(); };
-
-  view.replaceChildren(
-    el('div', { class: 'archive-layout' }, [
-      el('aside', { class: 'archive-sidebar', 'aria-label': '资料库目录' }, [
-        ...[['省级行政区', REGION_TAGS], ['民族', ETHNIC_TAGS]].map(([label, tags]) => el('details', {class:'preset-directory'}, [
-          el('summary', {text:label}),
-          ...tags.map(text => {
-            const button = el('button', {type:'button', class:'filter-token', text});
-            button.onclick = () => { qInput.value = text; load(); };
-            return button;
-          }),
-        ])),
-        el('details', { class: 'category-directory', ...(matchMedia('(min-width:641px)').matches ? {open:''} : {}) }, [
-          el('summary', { text: '资料类别' }),
-          el('nav', { class: 'category-list', 'aria-label': '按类别筛选' }, categoryButtons.map(item => item.button)),
-        ]),
-        el('nav', { class: 'archive-tools', 'aria-label': '资料工具' }, [
-          el('a', { href: '#/node-styles', text: '节点样式' }),
-          el('a', { href: '#/motifs', text: '纹样与材质' }),
-          ...(!PUBLIC_SITE ? [el('a', { href: '#/intake', text: '收录资料 ＋' })] : []),
-        ]),
-      ]),
-      el('section', { class: 'archive-content', 'aria-labelledby': 'archive-title' }, [
-        el('header', { class: 'archive-intro' }, [
-          el('h1', { class: 'page-title', id: 'archive-title', text: '图像资料库' }),
-          el('p', { text: '从来源图像到服饰部件，连接考证、制作与游戏。' }),
-        ]),
-    el('div', { class: 'toolbar archive-toolbar', role: 'search', 'aria-label': '检索资料' }, [
-      el('div', { class: 'field grow' }, [el('label', { for: 'f-q', text: '关键词' }), qInput]),
-      el('div', { class: 'field' }, [el('label', { for: 'f-status', text: '状态' }), statusSel]),
-      applyBtn,
-      resetBtn,
-    ]),
-    el('div', { class: 'archive-results' }, [activeFilters, countSpan]),
-    grid,
-      ]),
-    ]),
-  );
-  await load();
-}
-
-// ---------- 详情 ----------
-async function renderDetail(token, id) {
-  setNavCurrent('archive');
-  let data;
-  let allRecords;
-  let questionData;
-  try {
-    data = await api(`/api/records/${encodeURIComponent(id)}`);
-    if (isStale(token)) return;
-    allRecords = await api('/api/records');
-    if (isStale(token)) return;
-    questionData = await api(`/api/questions?record_id=${encodeURIComponent(id)}`);
-  } catch (err) {
-    if (isStale(token)) return;
-    view.replaceChildren(
-      el('h1', { class: 'page-title', text: '记录加载失败' }),
-      el('p', { class: 'page-sub', text: err.message }),
-      el('a', { class: 'btn btn-quiet', href: '#/archive', text: '返回资料库' }),
-    );
-    return;
-  }
-  if (isStale(token)) return;
-  await loadAssets(); if (isStale(token)) return;
-  const { record, children, parent } = data;
-
-  // 左栏：媒体（原始证据在前，生成概念在后并明确标注非证据）
-  const mainBox = el('div', { class: 'media-main' });
-  const tabs = el('div', { class: 'media-tabs' });
-  const mediaNote = el('p', { class: 'media-note' });
-  const fullLink = el('a', { class: 'full-image-link', href: '#', target: '_blank', rel: 'noreferrer', text: '打开完整原图' });
-
-  const orderedIndices = [
-    ...record.media.map((m, i) => (m.role === 'source' ? i : -1)).filter((i) => i >= 0),
-    ...record.media.map((m, i) => (m.role !== 'source' ? i : -1)).filter((i) => i >= 0),
-  ];
-
-  function showMedia(index) {
-    const media = record.media[index];
-    mainBox.replaceChildren();
-    const src = safeImgSrc(media.path);
-    if (src) {
-      // 详情主图默认显示完整原图，不做 CSS 裁切。
-      const photo = el('img', {
-        src, alt:media.label || record.title, loading:'eager', decoding:'sync',
-        ...(record.record_type === 'component' || record.id.endsWith('-P01') ? {class:'detail-source-crop'} : {}),
-      });
-      if (photo.classList.contains('detail-source-crop')) {
-        const focus = media.focus || {x:50,y:50};
-        photo.style.objectPosition = `${focus.x}% ${focus.y}%`;
-      }
-      const model = GAME_ASSETS[record.id]?.model;
-      mainBox.append(model ? el('a', {class:'source-to-model', href:'#/workshop?model=' + encodeURIComponent(model), 'aria-label':'预览模型 · ' + record.title}, [photo, el('span', {class:'atlas-action', text:'3D'})]) : photo);
-      fullLink.href = src;
-      fullLink.style.display = '';
-    } else {
-      mainBox.append(el('span', { class: 'hint', text: '媒体路径无效' }));
-      fullLink.style.display = 'none';
-    }
-    mediaNote.replaceChildren(
-      media.role === 'generated_concept'
-        ? el('span', { text: '生成概念图' })
-        : el('span', { text: '来源图像' }),
-    );
-    [...tabs.children].forEach((btn) => btn.setAttribute('aria-pressed', String(Number(btn.dataset.index) === index)));
-  }
-
-  for (const i of orderedIndices) {
-    const media = record.media[i];
-    const btn = el('button', { type: 'button', 'data-index': String(i) }, [
-      media.role === 'generated_concept'
-        ? tag('生成概念 · 非证据', 'role-generated_concept')
-        : tag('原始证据', 'role-source'),
-      ` ${media.label || media.path}`,
-    ]);
-    btn.addEventListener('click', () => showMedia(i));
-    tabs.append(btn);
-  }
-  if (record.media.length > 0) showMedia(orderedIndices[0]);
-  else {
-    mediaNote.textContent = PUBLIC_SITE ? '来源图像尚未开放；可查看图纸与 3D 模型。' : '本记录暂无本地图像。';
-    fullLink.style.display = 'none';
-  }
-
-  // 向既有记录附加图像：POST /api/media 上传，再 PATCH media 保留现有数组。
-  const uploadFile = el('input', { type: 'file', id: 'm-file', accept: 'image/png,image/jpeg,image/gif,image/webp' });
-  const uploadLabel = el('input', { type: 'text', id: 'm-label', placeholder: '图注（可选）' });
-  const uploadMsg = el('span', { class: 'form-msg', role: 'status' });
-  const uploadBtn = el('button', { class: 'btn btn-quiet', type: 'button', text: '上传并附加到本记录' });
-  uploadBtn.addEventListener('click', async () => {
-    uploadMsg.className = 'form-msg';
-    const file = uploadFile.files && uploadFile.files[0];
-    if (!file) {
-      uploadMsg.classList.add('err');
-      uploadMsg.textContent = '请先选择图片文件。';
-      return;
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      uploadMsg.classList.add('err');
-      uploadMsg.textContent = '图片超过 8MB 上限。';
-      return;
-    }
-    uploadMsg.textContent = '上传中…';
-    uploadBtn.disabled = true;
-    try {
-      const dataUrl = await readFileAsDataURL(file);
-      const base64 = String(dataUrl).split(',')[1];
-      const saved = await api('/api/media', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data_base64: base64, mime: file.type }),
-      });
-      const media = [...(record.media || []), {
-        path: saved.path,
-        role: 'source',
-        label: uploadLabel.value.trim() || file.name.slice(0, 120),
-        focus: { x: 50, y: 50 },
-      }];
-      await api(`/api/records/${encodeURIComponent(record.id)}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ media }),
-      });
-      if (isStale(token)) return;
-      flashMsg = '图片已附加到本记录。';
-      renderDetail(token, record.id);
-    } catch (err) {
-      uploadMsg.classList.add('err');
-      uploadMsg.textContent = `附加失败：${err.message}`;
-      uploadBtn.disabled = false;
-    }
-  });
-
-  const mediaPanel = el('div', { class: 'panel' }, [
-    el('h2', { text: '图像媒体' }),
-    mainBox,
-    fullLink,
-    tabs,
-    mediaNote,
-    ...(!PUBLIC_SITE ? [section('附加图像', [
-      field('图片文件（PNG/JPEG/GIF/WebP，≤8MB）', uploadFile),
-      field('图注', uploadLabel),
-      el('div', { class: 'form-actions' }, [uploadBtn, uploadMsg]),
-    ], false)] : []),
-  ]);
-
-  const provenancePanel = el('div', { class: 'panel' }, [
-    el('h2', { text: '来源（当前记录）' }),
-    el('dl', { class: 'meta' }, [
-      el('dt', { text: '作者' }), el('dd', { text: record.source?.author || '待补' }),
-      el('dt', { text: '拍摄时间' }), el('dd', { text: record.source?.captured_at || '待补' }),
-      el('dt', { text: '拍摄地点' }), el('dd', { text: record.source?.place || '待补' }),
-      el('dt', { text: '原始网址' }), sourceUrlNode(record.source?.url),
-      el('dt', { text: '授权' }), el('dd', { text: record.source?.license || '待确认（内部研究）' }),
-      ...(record.source?.note ? [el('dt', { text: '校验' }), el('dd', { class: 'mono', text: record.source.note })] : []),
-    ]),
-  ]);
-
-  // 右栏：分组编辑（避免整表平铺）
-  const titleInput = el('input', { type: 'text', id: 'e-title', value: record.title });
-  const namesInput = el('textarea', {id:'e-names',rows:3,value:nameLines(record.names),placeholder:nameFieldExample});
-  const categories=record.category && !CATEGORIES.includes(record.category) ? [...CATEGORIES,record.category] : CATEGORIES;
-  const catSel = el('select', { id: 'e-category' }, categories.map((c) => el('option', { value: c, text: c })));
-  catSel.value = record.category;
-  const statusSel = el('select', { id: 'e-status' }, STATUSES.map((s) => el('option', { value: s, text: s })));
-  statusSel.value = record.status;
-  const typeSel = el('select', { id: 'e-record-type' }, RECORD_TYPES.map(([v, label]) => el('option', { value: v, text: label })));
-  typeSel.value = record.record_type || 'object';
-  const cultureInput = el('input', { type: 'text', id: 'e-culture', value: record.culture?.text || '', placeholder: '待补；用户提供归属请注明' });
-  const placeInput = el('input', { type: 'text', id: 'e-place', value: record.place || '', placeholder: '待补' });
-  const dateInput = el('input', { type: 'text', id: 'e-date', value: record.date_text || '', placeholder: '待补' });
-
-  const parentSel = el('select', { id: 'e-parent' }, [
-    el('option', { value: '', text: '（无母条目）' }),
-    ...allRecords.records
-      .filter((r) => r.id !== record.id)
-      .map((r) => el('option', { value: r.id, text: `${r.title}（${r.id}）` })),
-  ]);
-  parentSel.value = record.parent_id || '';
-  const collectionInput = el('input', { type: 'text', id: 'e-collection', value: record.collection_id || '', placeholder: '集合名称；无则留空' });
-
-  const srcAuthorInput = el('input', { type: 'text', id: 'e-src-author', value: record.source?.author || '', placeholder: '待补' });
-  const srcCapturedInput = el('input', { type: 'text', id: 'e-src-captured', value: record.source?.captured_at || '', placeholder: '待补，如 2026-10' });
-  const srcPlaceInput = el('input', { type: 'text', id: 'e-src-place', value: record.source?.place || '', placeholder: '待补' });
-  const srcUrlInput = el('input', { type: 'url', id: 'e-src-url', value: record.source?.url || '', placeholder: '待补；无出处请留空' });
-  const srcLicenseInput = el('input', { type: 'text', id: 'e-src-license', value: record.source?.license || '', placeholder: '待确认（内部研究）' });
-
-  const notesInput = el('textarea', { id: 'e-notes', text: record.notes || '' });
-  const obsInput = el('textarea', { id: 'e-obs', text: (record.observations || []).join('\n') });
-
-  const msg = el('span', { class: 'form-msg', role: 'status' });
-  const saveBtn = el('button', { class: 'btn', type: 'button', text: '保存修改' });
-  saveBtn.addEventListener('click', async () => {
-    msg.className = 'form-msg';
-    msg.textContent = '保存中…';
-    saveBtn.disabled = true;
-    try {
-      await api(`/api/records/${encodeURIComponent(record.id)}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: titleInput.value,
-          names: readNameLines(namesInput.value),
-          category: catSel.value,
-          status: statusSel.value,
-          record_type: typeSel.value,
-          parent_id: parentSel.value,
-          collection_id: collectionInput.value,
-          culture_text: cultureInput.value,
-          place: placeInput.value,
-          date_text: dateInput.value,
-          source_author: srcAuthorInput.value,
-          source_captured_at: srcCapturedInput.value,
-          source_place: srcPlaceInput.value,
-          source_url: srcUrlInput.value,
-          source_license: srcLicenseInput.value,
-          notes: notesInput.value,
-          observations: obsInput.value.split('\n').map((s) => s.trim()).filter(Boolean),
-        }),
-      });
-      if (isStale(token)) return;
-      flashMsg = '已保存。';
-      renderDetail(token, record.id);
-    } catch (err) {
-      msg.classList.add('err');
-      msg.textContent = `保存失败：${err.message}`;
-      saveBtn.disabled = false;
-    }
-  });
-
-  const editPanel = el('div', { class: 'panel' }, [
-    el('h2', { text: '编辑记录' }),
-    section('基本信息', [
-      field('名称', titleInput),
-      field(nameFieldLabel,namesInput),
-      field('类别', catSel),
-      field('状态', statusSel),
-      field('记录类型', typeSel),
-      field('文化与社群', cultureInput),
-      field('地点', placeInput),
-      field('年代', dateInput),
-    ]),
-    section('关系与集合', [
-      field('母条目', parentSel),
-      field('专题集合 ID', collectionInput),
-      el('p', { class: 'hint', text: '母条目构成套装—部件关系；不允许循环。部件与其母条目互链显示在下方“标识与关系”面板。' }),
-    ]),
-    section('出处与授权（可编辑）', [
-      field('作者', srcAuthorInput),
-      field('拍摄时间', srcCapturedInput),
-      field('拍摄地点', srcPlaceInput),
-      field('原始网址', srcUrlInput),
-      field('授权', srcLicenseInput),
-    ]),
-    section('笔记与观察', [
-      field('笔记', notesInput),
-      field('观察（每行一条，只写图中可见内容）', obsInput),
-    ]),
-    el('div', { class: 'form-actions' }, [saveBtn, msg]),
-  ]);
-
-  const relationItems = [];
-  if (parent) {
-    relationItems.push(el('li', {}, [
-      '母条目：', el('a', { href: `#/record/${encodeURIComponent(parent.id)}`, text: `${parent.title}（${parent.id}）` }),
-    ]));
-  }
-  for (const child of children) {
-    relationItems.push(el('li', {}, [
-      '部件：', el('a', { href: `#/record/${encodeURIComponent(child.id)}`, text: `${child.title}（${child.id}）` }),
-      ' ', tag(child.status, `status-${child.status}`),
-    ]));
-  }
-  if (relationItems.length === 0) relationItems.push(el('li', { text: '暂无关联记录。' }));
-
-  const metaPanel = el('div', { class: 'panel' }, [
-    el('h2', { text: '标识与关系' }),
-    el('dl', { class: 'meta' }, [
-      el('dt', { text: '记录 ID' }), el('dd', { class: 'mono', text: record.id }),
-      el('dt', { text: '类型' }), el('dd', { text: record.record_type }),
-      el('dt', { text: '专题集合' }), el('dd', { text: record.collection_id || '无' }),
-      el('dt', { text: '修订' }), el('dd', { class: 'mono', text: `r${record.revision}` }),
-      el('dt', { text: '录入时间' }), el('dd', { class: 'mono', text: record.created_at }),
-      el('dt', { text: '最近修改' }), el('dd', { class: 'mono', text: record.updated_at }),
-    ]),
-    el('ul', { class: 'relation-list' }, relationItems),
-  ]);
-
-  // 关联题目：草稿 / 已审定 / 需复核状态一目了然。
-  const questionItems = (questionData?.questions || []).map((q) => el('li', {}, [
-    el('a', { href: `#/questions?record_id=${encodeURIComponent(q.record_id)}`, text: q.prompt }),
-    ' ', ...questionStateTags(q),
-  ]));
-  const questionsPanel = el('div', { class: 'panel' }, [
-    el('h2', { text: '关联题目' }),
-    questionItems.length
-      ? el('ul', { class: 'relation-list' }, questionItems)
-      : el('p', { class: 'hint', text: '本记录暂无题目。题目仅可基于图像观察、用户澄清或注明出处，不得虚构历史答案。' }),
-    el('div', { class: 'form-actions' }, [
-      ...(!PUBLIC_SITE ? [el('a', { class: 'btn btn-quiet', href: `#/questions?record_id=${encodeURIComponent(record.id)}&new=1`, text: '为此记录出题' })] : []),
-    ]),
-  ]);
-
-  // 游戏资产链接：已知映射才显示；模型为适配品，非考证证据。
-  const asset = GAME_ASSETS[record.id];
-  const assetPanel = asset ? el('div', { class: 'panel' }, [
-    el('h2', { text: '游戏资产适配' }),
-    el('dl', { class: 'meta' }, [
-      el('dt', { text: '适配内容' }), el('dd', { text: asset.label }),
-      el('dt', { text: '模型文件' }), el('dd', { class: 'mono', text: `/assets/models/${asset.model}.glb` }),
-    ]),
-    el('div', { class: 'form-actions' }, [
-      el('a', { class: 'btn btn-quiet', href: `/assets/models/${asset.model}.glb`, download: '', text: '下载模型 (.glb)' }),
-      el('a', { class: 'btn btn-quiet', href: `#/workshop?model=${asset.model}`, text: '在工坊中查看' }),
-    ]),
-    el('p', { class: 'hint', text: '适配说明：背面与系合方式为推断，材质依据参考图制作。' }),
-  ]) : null;
-
-  const compare=el('div',{class:'detail-compare'});
-  mediaPanel.classList.add('source-column');
-  mediaPanel.querySelector('h2').textContent='来源图像';
-  compare.append(mediaPanel);
-  if(asset?.drawing){
-    const drawingStatus=el('p',{class:'hint drawing-status',text:asset.drawing_label+' · 模型展开，非裁剪纸样'});
-    const drawing=el('img',{src:asset.drawing,alt:asset.drawing_label,loading:'lazy'});
-    drawing.addEventListener('load',()=>drawing.closest('.drawing-column')?.classList.add('is-ready'),{once:true});
-    drawing.addEventListener('error',()=>{
-      drawing.hidden=true;
-      drawingStatus.textContent='图纸资源暂不可用';
-      drawing.closest('.drawing-column')?.classList.add('is-missing');
-    },{once:true});
-    compare.append(el('section',{class:'drawing-column'},[el('h2',{text:'图纸'}),drawing,drawingStatus]));
-  }
-  let detailViewer;
-  if(asset){
-    detailViewer=el('div',{class:'model-viewer detail-model'});
-    const mode=el('select',{id:'motion-mode','aria-label':'动作'},['idle','walk','spin','sit','lie'].map((v,i)=>el('option',{value:v,text:['待机','行走','转圈','坐下','躺卧'][i]})));
-    compare.append(el('section',{class:'model-column'},[el('h2',{text:'3D 预览'}),detailViewer,el('div',{class:'form-actions'},[mode,el('button',{id:'pause-motion',class:'btn btn-quiet',text:'暂停动作'}),el('button',{id:'reset-view',class:'btn btn-quiet',text:'复位'})]),el('p',{id:'motion-status',class:'hint'})]));
-  }
-  const flash = flashMsg
-    ? el('p', { class: 'form-msg ok', role: 'status', text: flashMsg })
-    : null;
-  flashMsg = null;
-
-  const title=el('h1',{class:'page-title'});
-  title.innerHTML=namedTitle(record.title,record.names);
-  const otherNames=el('div');
-  otherNames.innerHTML=additionalNames(record.title,record.names);
-  const references=[...(record.source?.accessed?[record.source]:[]),...(record.citations||[])]
-    .filter(reference=>reference.title && reference.url);
-  const sourceList=el('ol');
-  for(const reference of references){
-    const row=el('li');
-    row.innerHTML=webReference(reference);
-    sourceList.append(row);
-  }
-
-  view.replaceChildren(
-    breadcrumb(el,...(record._bookFormatIds?.length||record._tagIds?.some(id=>id.startsWith('book-format-')) ? [['研究资料','#/research'],['图书画册','#/research/books']] : [['服饰图鉴','#/assets']]),record.title),
-    title,...otherNames.children,
-    el('p', { class: 'page-sub' }, [
-      el('span', { class: 'mono', text: record.id }), ' ',
-      tag(record.category), ' ', tag(record.status, `status-${record.status}`), ' ',
-      tag(record.record_type || 'object'),
-    ]),
-    ...(flash ? [flash] : []),compare,
-    el('div', { class: 'detail-layout' }, [
-      el('div', {}, [provenancePanel, assetPanel]),
-      el('div', {}, [
-        ...(PUBLIC_SITE && record.observations?.length ? [el('section', {class:'panel'}, [el('h2',{text:'观察与研究'}),el('ul',{class:'relation-list'},record.observations.map(text=>el('li',{text})))])] : []),
-        ...(references.length?[el('section',{class:'panel entry-references'},[el('h2',{text:'资料来源'}),sourceList])]:[]),
-        ...(!PUBLIC_SITE ? [section('编辑资料',[editPanel],false)] : []), metaPanel, questionsPanel]),
-    ]),
-  );
-  if(detailViewer){
-    const label = el('span',{class:'atlas-action',text:'打开三维模型'});
-    const open=el('button',{class:'detail-poster',type:'button','aria-label':'打开三维模型 · '+asset.label},[
-      el('img',{src:asset.cover,alt:'',decoding:'sync',loading:'eager'}),label
-    ]);
-    detailViewer.append(open);
-    open.onclick=async()=>{
-      open.disabled=true;
-      try {
-        const {mountViewer}=await import('/viewer.js');
-        if(!isStale(token))activeViewer=mountViewer(detailViewer,{root:compare,modelUrl:'/assets/models/'+asset.model+'.glb'});
-      } catch {open.disabled=false;label.textContent='重试三维预览';}
-    };
-  }
-}
-
-function sourceUrlNode(url) {
-  if (!url) return el('dd', { text: '待补' });
-  if (/^https?:\/\//i.test(url)) {
-    return el('dd', {}, [el('a', { href: url, rel: 'noreferrer', text: url + externalLinkMark(url) })]);
-  }
-  return el('dd', { text: '待补' });
 }
 
 // ---------- 快速收录 ----------
@@ -1099,7 +588,15 @@ async function route() {
   const [pathPart, queryPart] = hash.slice(1).split('?');
   const params = new URLSearchParams(queryPart || '');
 
-  view.classList.toggle('wiki-entry-reading', /^\/(?:asset|record|region|ethnic|culture)\/[^/]+/.test(pathPart) || /^\/research\/(?:item\/|[^/]+\/entries\/|techniques\/[^/]+\/)/.test(pathPart));
+  const isReading = /^\/(?:asset|record|region|ethnic|culture)\/[^/]+/.test(pathPart) || /^\/research\/(?:item\/|[^/]+\/entries\/|techniques\/[^/]+\/)/.test(pathPart);
+  view.classList.toggle('wiki-entry-reading', isReading);
+  if (isReading) ensureReadingStyles();
+
+  const needsAuth = pathPart === '/admin/reviews' || pathPart === '/intake' || pathPart === '/questions' || pathPart === '/contribute/library' || pathPart === '/research/edit' || pathPart.startsWith('/research/edit/') || params.has('review');
+  if (needsAuth) {
+    await authReady;
+    if (isStale(token)) return;
+  }
 
   const libraryPath=['/archive','/assets','/regions','/region','/ethnic','/culture','/asset','/record'].some(prefix=>pathPart===prefix||pathPart.startsWith(prefix+'/'))||(pathPart==='/contribute/library'&&!PUBLIC_SITE);
   if(!libraryPath)projectLibrary?.leave();
@@ -1145,8 +642,6 @@ async function route() {
     } else if(pathPart === '/research' || pathPart.startsWith('/research/')){
       const {renderResearch}=await import('/research.js');
       if(!isStale(token))await renderResearch({view,el,api,setNavCurrent,params,pathPart,isStale,token,canEditComposition:hasPermission(currentUser,'content'),readOnly:PUBLIC_SITE});
-    } else if(pathPart === '/archive'){
-      await renderArchive(token,params);
     } else if(pathPart === '/practice'){
       await renderPractice({view,el,api,setNavCurrent,isStale,token});
     } else if(pathPart === '/guide'){
@@ -1166,8 +661,6 @@ async function route() {
       setNavCurrent('contribute');view.replaceChildren(el('h1',{class:'page-title',text:'题库编辑'}),el('p',{text:'题库编辑请在本地工程中打开。'}),el('a',{href:'#/contribute',text:'返回参与共创'}));
     } else if(pathPart === '/contribute'){
       renderContribute({view,el,setNavCurrent,readOnly:PUBLIC_SITE});
-    } else if (pathPart.startsWith('/record/')) {
-      await renderDetail(token, decodeURIComponent(pathPart.slice('/record/'.length)));
     } else if (pathPart === '/intake' && !PUBLIC_SITE) {
       renderIntake();
     } else if (pathPart === '/workshop') {

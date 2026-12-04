@@ -34,6 +34,7 @@ CREATE INDEX IF NOT EXISTS auth_attempts_expiry ON auth_attempts(expires);
 CREATE TABLE IF NOT EXISTS account_profiles (uid TEXT PRIMARY KEY REFERENCES users(id), username TEXT NOT NULL, city TEXT NOT NULL, avatar TEXT NOT NULL);
 
 CREATE TABLE IF NOT EXISTS section_edits (id TEXT PRIMARY KEY, revision INTEGER NOT NULL, changes TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS section_edit_history (id TEXT NOT NULL, revision INTEGER NOT NULL, changes TEXT NOT NULL, editor TEXT NOT NULL, savedAt INTEGER NOT NULL, PRIMARY KEY (id, revision));
 CREATE TABLE IF NOT EXISTS ai_reviews (digest TEXT PRIMARY KEY, reviewer TEXT NOT NULL);
 
 CREATE TABLE IF NOT EXISTS account_education (uid TEXT PRIMARY KEY REFERENCES users(id), degree TEXT, university TEXT);

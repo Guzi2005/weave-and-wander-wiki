@@ -1,8 +1,9 @@
 @import url("./article-fonts/faces.css");
 @import url("./article-fonts/runyuan.css");
+@import url("./article-fonts/regional/faces.css");
 
 #view.wiki-entry-reading {
-  --entry-chinese: "Wiki RunYuan 45W", var(--sans);
+  --entry-chinese: "Wiki RunYuan 45W", "Wiki Ming TC", var(--sans);
   --entry-text: Ysabeau, var(--sans);
   --entry-title: "Wiki Typewriter Latin", var(--entry-chinese);
   font-family: var(--entry-text);
@@ -22,3 +23,26 @@
 }
 #view.wiki-entry-reading :is(h3,h5) { color: #884453; }
 #view.wiki-entry-reading :is(h4,h6) { color: #534781; }
+
+#view.wiki-entry-reading h1:not(.research-poster-heading) {
+  font-size: clamp(2.25rem, 1.55rem + 2.7vw, 4rem);
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+#view.wiki-entry-reading .research-museum-hero.is-compact h1 {
+  font-size: min(2rem, 5.2cqi);
+  line-height: 1.15;
+}
+#view.wiki-entry-reading :is(h1,h2,h3,h4,h5,h6,summary):lang(ja),
+#view.wiki-entry-reading :is(h1,h2,h3,h4,h5,h6,summary) [lang|="ja"] {
+  font-family:"Wiki Mincho JP","Yu Mincho","Hiragino Mincho ProN",serif;
+}
+#view.wiki-entry-reading :is(h1,h2,h3,h4,h5,h6,summary):is(:lang(zh-Hant),:lang(zh-TW),:lang(zh-HK),:lang(zh-MO)),
+#view.wiki-entry-reading :is(h1,h2,h3,h4,h5,h6,summary) [lang]:is(:lang(zh-Hant),:lang(zh-TW),:lang(zh-HK),:lang(zh-MO)) {
+  font-family:"Wiki Ming TC","Songti TC","PMingLiU",serif;
+}
+#view.wiki-entry-reading :is(.research-info,.ich-facts,.kamon-metadata,.ap-parameters) {
+  --entry-text:var(--sans);
+  font-family:var(--sans);
+}

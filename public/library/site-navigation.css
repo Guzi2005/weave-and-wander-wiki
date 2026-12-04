@@ -257,3 +257,68 @@ body:has(.braid-page)>.site-header,body:has(.braid-page) #section-nav{display:no
 .home-stat-controls{display:flex;align-self:end;margin-inline-start:auto}
 .home-stat-controls button{border:0;background:transparent;color:var(--sage);font:1.15rem/1 var(--sans);min-width:32px;height:32px;cursor:pointer}
 .home-stat-controls button:hover,.home-stat-controls button:focus-visible{background:var(--mint)}
+
+/* 顶栏全站搜索触发按钮与 Ctrl+K 面板 */
+.wiki-search-trigger{display:inline-flex;align-items:center;gap:.4rem;margin-left:.6rem;padding:.32rem .55rem;border:1px solid var(--line-dark);border-radius:1px;background:var(--paper);color:var(--ink-soft);font:12px/1.2 var(--sans);cursor:pointer;flex:none}
+.wiki-search-trigger:hover,.wiki-search-trigger:focus-visible{border-color:var(--indigo);color:var(--ink);outline:none}
+.wiki-search-trigger .ui-line-icon{width:14px;height:14px}
+.wiki-search-kbd{font:10px/1 var(--mono);padding:.16rem .3rem;border:1px solid var(--line);color:var(--ink-soft);background:var(--paper-deep)}
+@media(max-width:960px){.wiki-search-label,.wiki-search-kbd{display:none}.wiki-search-trigger{padding:.36rem}}
+
+.wiki-search-dialog{width:min(42rem,calc(100vw - 1.5rem));max-height:min(78dvh,40rem);padding:0;margin:clamp(2rem,8vh,5rem) auto auto;border:1px solid var(--line-dark);border-radius:2px;background:var(--paper);color:var(--ink);box-shadow:0 18px 40px #1e282628}
+.wiki-search-dialog::backdrop{background:#18211f5e}
+.wiki-search-shell{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;max-height:min(78dvh,40rem)}
+.wiki-search-bar{display:flex;align-items:center;gap:.6rem;padding:.75rem .9rem;border-bottom:1px solid var(--line);background:var(--paper-deep)}
+.wiki-search-bar .ui-line-icon{width:16px;height:16px;color:var(--indigo);flex:none}
+.wiki-search-input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:15px/1.4 var(--sans);outline:none}
+.wiki-search-close{border:1px solid var(--line-dark);background:var(--paper);color:var(--ink-soft);font:11px/1 var(--mono);padding:.26rem .45rem;cursor:pointer}
+.wiki-search-close:hover{color:var(--ink);border-color:var(--indigo)}
+.wiki-search-status{padding:.42rem .9rem;font:12px/1.5 var(--sans);color:var(--ink-soft);border-bottom:1px solid var(--line)}
+.wiki-search-results{overflow:auto;padding:.35rem 0}
+.wiki-search-group h3{margin:0;padding:.45rem .9rem .25rem;font:500 11px/1.4 var(--sans);letter-spacing:.06em;color:var(--sage)}
+.wiki-search-item{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.52rem .9rem;color:var(--ink);text-decoration:none;border-left:2px solid transparent}
+.wiki-search-item strong{font:500 14px/1.45 var(--serif);min-width:0}
+.wiki-search-item span{font:12px/1.4 var(--sans);color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48%}
+.wiki-search-item:hover,.wiki-search-item[aria-selected=true]{background:var(--paper-deep);border-left-color:var(--indigo);color:var(--indigo-deep)}
+.wiki-search-foot{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;padding:.55rem .9rem;border-top:1px solid var(--line);background:var(--paper-deep);font:11px/1.4 var(--sans);color:var(--ink-soft)}
+.wiki-search-foot kbd{font:10px/1 var(--mono);padding:.1rem .28rem;border:1px solid var(--line-dark);background:var(--paper);margin-inline:1px}
+.wiki-search-wander{display:inline-flex;align-items:center;gap:.35rem;border:1px solid var(--indigo);background:var(--paper);color:var(--indigo);padding:.3rem .6rem;font:12px/1.2 var(--sans);cursor:pointer}
+.wiki-search-wander:hover{background:var(--indigo);color:#fff}
+.wiki-search-wander .ui-line-icon{width:14px;height:14px}
+
+/* 首页漫游模式 */
+.home-wander{margin-top:clamp(2.2rem,5vw,3.8rem);padding-top:1.8rem;border-top:1px solid var(--line-dark)}
+.home-wander-head{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.home-wander-copy h2{margin:0;font:500 clamp(1.2rem,2vw,1.6rem)/1.4 var(--serif);color:var(--ink)}
+.home-wander-copy p{margin:.25rem 0 0;font:13px/1.7 var(--sans);color:var(--ink-soft)}
+.home-wander-bar{display:flex;align-items:center;justify-content:space-between;gap:.8rem 1rem;flex-wrap:wrap;margin:1rem 0 1.2rem}
+.home-wander-filters{display:flex;flex-wrap:wrap;gap:.35rem}
+.home-wander-filters button{border:1px solid var(--line);background:transparent;color:var(--ink-soft);padding:.3rem .65rem;font:12px/1.4 var(--sans);cursor:pointer}
+.home-wander-filters button[aria-pressed=true],.home-wander-filters button:hover{border-color:var(--indigo);color:var(--indigo);background:var(--paper-deep)}
+.home-wander-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.home-wander-btn{display:inline-flex;align-items:center;gap:.35rem;border:1px solid var(--line-dark);background:var(--paper);color:var(--ink);padding:.38rem .78rem;font:12px/1.4 var(--sans);cursor:pointer}
+.home-wander-btn:hover,.home-wander-btn:focus-visible{border-color:var(--indigo);color:var(--indigo)}
+.home-wander-btn.is-primary{border-color:var(--indigo);background:var(--indigo);color:#fff}
+.home-wander-btn.is-primary:hover,.home-wander-btn.is-primary:focus-visible{background:var(--indigo-deep);color:#fff}
+.home-wander-btn .ui-line-icon{width:14px;height:14px}
+.home-wander-status{margin:0;font:13px/1.7 var(--sans);color:var(--ink-soft)}
+.home-wander-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.home-wander-card{display:grid;grid-template-columns:5.5rem minmax(0,1fr);gap:.85rem;align-items:center;padding:.65rem;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;transition:border-color .16s ease,background-color .16s ease}
+.home-wander-card:hover,.home-wander-card:focus-visible{border-color:var(--indigo);background:var(--paper-deep)}
+.home-wander-thumb{width:5.5rem;height:5.5rem;background:var(--paper-deep);overflow:hidden;display:grid;place-items:center;border:1px solid var(--line)}
+.home-wander-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.home-wander-thumb.is-text span{font:500 1.4rem/1 var(--serif);color:var(--sage)}
+.home-wander-meta{display:grid;gap:.2rem;min-width:0}
+.home-wander-meta small{font:11px/1.3 var(--sans);color:var(--sage)}
+.home-wander-meta strong{font:500 15px/1.4 var(--serif);color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.home-wander-meta span{font:12px/1.4 var(--sans);color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:850px){.home-wander-cards{grid-template-columns:1fr}}
+
+/* 学术打印排印 */
+@media print{
+  .site-header,.wiki-section-nav,.rm-page-history,.rm-article-toc,.wiki-account-link,.wiki-search-trigger,.test-banner,.home-wander-bar,[data-section-tools]{display:none!important}
+  body{background:#fff;color:#000;font-size:11pt}
+  .wrap{max-width:none;padding:0}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:9pt;color:#444}
+  img,figure,section{break-inside:avoid}
+}

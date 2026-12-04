@@ -1,0 +1,341 @@
+import {readPageJSON} from './read-page-json.js';
+import {withResearchPresets} from './research-presets.js';
+import {researchEntryHref} from './research-routes.js';
+import {loadKnowledgeBase} from './knowledge-base.js';
+import {lineIcon} from './line-icons.js';
+import {kamonImageHref} from './black-silk.js';
+import {tabSections} from './navigation-sections.js';
+
+const fold = value => String(value ?? '').normalize('NFKC').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+let poolPromise = null;
+
+function entryHrefForRecord(record) {
+  if (record.blackSilk) return '#/asset/images-' + encodeURIComponent(record.id);
+  if (record.category === '地区' && record.id.startsWith('world-')) return '#/region/' + encodeURIComponent(record.id);
+  return '#/asset/' + encodeURIComponent(record.id);
+}
+
+function coverForRecord(record, assets) {
+  const asset = assets?.[record.id];
+  const raw = record.media?.[0]?.path || asset?.cover || '';
+  return raw ? kamonImageHref(raw) : '';
+}
+
+export function loadSiteIndex() {
+  return poolPromise ??= (async () => {
+    const [bootstrap, knowledge, world, japan, sichuan] = await Promise.all([
+      readPageJSON('/api/library/bootstrap'),
+      loadKnowledgeBase().catch(() => ({provinces: [], ethnicities: []})),
+      readPageJSON('/library/world-m49.json').catch(() => ({countries: []})),
+      readPageJSON('/library/japan-boundaries.json').catch(() => ({prefectures: [], cities: []})),
+      readPageJSON('/library/sichuan/directory.json').catch(() => ({})),
+    ]);
+    const records = bootstrap?.data?.records || [];
+    const assets = bootstrap?.data?.assets || {};
+    const research = withResearchPresets(bootstrap?.data?.researchResources || []);
+    const items = [];
+
+    for (const r of records) {
+      const isBook = r.collection_id === 'costume_books' || r.collection_id === 'bibliography';
+      const isKamon = Boolean(r.blackSilk);
+      const group = isKamon ? '日本家纹' : isBook ? '图书画册' : '服饰与纹样';
+      const names = (r.names || []).map(n => n.text).join(' ');
+      const cover = coverForRecord(r, assets);
+      const sub = [r.place || r.source?.country, r.category, r.id].filter(Boolean).join(' · ');
+      items.push({
+        group,
+        title: r.title || r.id,
+        sub,
+        href: entryHrefForRecord(r),
+        cover,
+        wanderBucket: isKamon ? 'motifs' : isBook ? 'research' : (r.category === '纹样' ? 'motifs' : 'costume'),
+        rich: Boolean(cover || r.observations?.length || r.pattern_text?.length || assets[r.id]),
+        search: fold([r.title, r.id, names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.blackSilk?.title].filter(Boolean).join(' ')),
+      });
+      if (isKamon) {
+        const baseHref = '#/asset/images-' + encodeURIComponent(r.id);
+        r.blackSilk.variants.forEach(([num, name], idx) => {
+          items.push({
+            group: '日本家纹',
+            title: name,
+            sub: `${r.title} · #${num}`,
+            href: `${baseHref}?no=${encodeURIComponent(num)}&slot=${idx + 1}`,
+            cover: '',
+            wanderBucket: null,
+            rich: false,
+            search: fold(`${name} ${num} ${r.title} ${r.blackSilk.title}`),
+          });
+        });
+      }
+    }
+
+    const researchKindLabel = {books: '图书画册', institutions: '人文机构', exhibitions: '展览', websites: '站点', techniques: '技艺与目录'};
+    for (const r of research) {
+      items.push({
+        group: '研究资料',
+        title: r.title,
+        sub: [researchKindLabel[r.kind] || '研究资料', r.place || r.country || r.host].filter(Boolean).join(' · '),
+        href: researchEntryHref(r),
+        cover: r.wallCover || r.cover || '',
+        wanderBucket: 'research',
+        rich: Boolean(r.cover || r.summary),
+        search: fold([r.title, r.id, (r.names || []).map(n => n.text).join(' '), r.place, r.country, r.host, r.summary].filter(Boolean).join(' ')),
+      });
+    }
+
+    for (const p of knowledge.provinces || []) {
+      items.push({
+        group: '地域与民族',
+        title: p.name,
+        sub: '中国省级行政区',
+        href: '#/region/' + encodeURIComponent(p.id),
+        cover: '',
+        wanderBucket: 'region',
+        rich: true,
+        search: fold(`${p.name} ${p.shortName || ''} ${p.id} 中国 地区`),
+      });
+    }
+    for (const e of knowledge.ethnicities || []) {
+      items.push({
+        group: '地域与民族',
+        title: e.name,
+        sub: '民族',
+        href: '#/ethnic/' + encodeURIComponent(e.id),
+        cover: '',
+        wanderBucket: 'region',
+        rich: true,
+        search: fold(`${e.name} ${e.id} 民族`),
+      });
+    }
+    for (const c of world.countries || []) {
+      const title = c.zh || c.name || c.en;
+      if (!title || !c.code) continue;
+      items.push({
+        group: '地域与民族',
+        title,
+        sub: [c.en, c.regionZh || c.subregionZh].filter(Boolean).join(' · '),
+        href: '#/region/world-' + encodeURIComponent(c.code),
+        cover: '',
+        wanderBucket: 'region',
+        rich: false,
+        search: fold(`${title} ${c.en || ''} ${c.code} ${c.regionZh || ''}`),
+      });
+    }
+    for (const jp of Array.isArray(japan) ? japan : []) {
+      if (!jp?.code || !jp?.name) continue;
+      items.push({
+        group: '地域与民族',
+        title: jp.name,
+        sub: jp.code.length > 2 ? '日本 · 市级区划' : '日本都道府县',
+        href: '#/region/world-392-' + encodeURIComponent(jp.code),
+        cover: '',
+        wanderBucket: 'region',
+        rich: false,
+        search: fold(`${jp.name} ${jp.ja || ''} ${jp.code} 日本`),
+      });
+    }
+    for (const row of Object.values(sichuan || {}).flat()) {
+      const [code, name] = Array.isArray(row) ? row : [];
+      if (!code || !name) continue;
+      items.push({
+        group: '地域与民族',
+        title: name,
+        sub: '四川行政区划',
+        href: '#/region/' + encodeURIComponent(code),
+        cover: '',
+        wanderBucket: 'region',
+        rich: false,
+        search: fold(`${name} ${code} 四川`),
+      });
+    }
+    for (const tool of tabSections.experience || []) {
+      items.push({
+        group: '工坊体验',
+        title: tool.label,
+        sub: '互动工坊编辑器',
+        href: tool.href,
+        cover: '',
+        wanderBucket: null,
+        rich: false,
+        search: fold(`${tool.label} 工坊 编辑器`),
+      });
+    }
+    return items;
+  })().catch(error => {
+    poolPromise = null;
+    throw error;
+  });
+}
+
+export function pickWanderItems(items, {bucket = 'all', count = 3, exclude = new Set()} = {}) {
+  const candidates = items.filter(item =>
+    item.wanderBucket &&
+    item.rich &&
+    (bucket === 'all' || item.wanderBucket === bucket) &&
+    !exclude.has(item.href)
+  );
+  const pool = candidates.length >= count ? candidates : items.filter(item => item.wanderBucket && (bucket === 'all' || item.wanderBucket === bucket));
+  const copy = [...pool];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, count);
+}
+
+export function mountGlobalSearch() {
+  const headerRow = document.querySelector('.site-header .header-row');
+  if (!headerRow || headerRow.querySelector('.wiki-search-trigger')) return;
+
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'wiki-search-trigger';
+  trigger.setAttribute('aria-label', '全站搜索（Ctrl+K）');
+  trigger.setAttribute('aria-haspopup', 'dialog');
+  trigger.innerHTML = `${lineIcon('search')}<span class="wiki-search-label">搜索</span><kbd class="wiki-search-kbd">Ctrl K</kbd>`;
+  const nav = headerRow.querySelector('.site-nav');
+  if (nav) nav.after(trigger);
+  else headerRow.append(trigger);
+
+  const dialog = document.createElement('dialog');
+  dialog.className = 'wiki-search-dialog';
+  dialog.setAttribute('aria-label', '全站搜索');
+  dialog.innerHTML = `
+    <div class="wiki-search-shell">
+      <div class="wiki-search-bar">
+        ${lineIcon('search')}
+        <input type="search" class="wiki-search-input" placeholder="搜索服饰、家纹编号、书目、地区、民族、机构…" autocomplete="off" spellcheck="false" aria-label="输入全站检索关键词">
+        <button type="button" class="wiki-search-close" aria-label="关闭搜索">Esc</button>
+      </div>
+      <div class="wiki-search-status" role="status"></div>
+      <div class="wiki-search-results" role="listbox" aria-label="搜索结果"></div>
+      <footer class="wiki-search-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> 选择 · <kbd>Enter</kbd> 打开 · <kbd>Esc</kbd> 关闭</span>
+        <button type="button" class="wiki-search-wander">${lineIcon('compass')} 随机漫游一条</button>
+      </footer>
+    </div>`;
+  document.body.append(dialog);
+
+  const input = dialog.querySelector('.wiki-search-input');
+  const status = dialog.querySelector('.wiki-search-status');
+  const results = dialog.querySelector('.wiki-search-results');
+  const closeBtn = dialog.querySelector('.wiki-search-close');
+  const wanderBtn = dialog.querySelector('.wiki-search-wander');
+
+  let index = null;
+  let active = -1;
+  let links = [];
+
+  function setActive(next) {
+    if (!links.length) { active = -1; return; }
+    active = (next + links.length) % links.length;
+    links.forEach((a, i) => a.setAttribute('aria-selected', String(i === active)));
+    links[active]?.scrollIntoView({block: 'nearest'});
+  }
+
+  function renderResults() {
+    if (!index) return;
+    const raw = input.value.trim();
+    const tokens = fold(raw).split(/\s+/).filter(Boolean);
+    if (!tokens.length) {
+      const sample = pickWanderItems(index, {count: 6});
+      status.textContent = `已索引 ${index.length.toLocaleString('zh-CN')} 条资料 · 推荐漫游`;
+      results.innerHTML = `<div class="wiki-search-group"><h3>随手翻阅</h3>${sample.map(item =>
+        `<a class="wiki-search-item" role="option" aria-selected="false" href="${esc(item.href)}"><strong>${esc(item.title)}</strong><span>${esc(item.group)}${item.sub ? ' · ' + esc(item.sub) : ''}</span></a>`
+      ).join('')}</div>`;
+      links = [...results.querySelectorAll('.wiki-search-item')];
+      active = -1;
+      return;
+    }
+    const scored = [];
+    for (const item of index) {
+      if (!tokens.every(t => item.search.includes(t))) continue;
+      const titleFold = fold(item.title);
+      let score = 0;
+      if (titleFold === tokens[0]) score += 100;
+      else if (titleFold.startsWith(tokens[0])) score += 50;
+      else if (titleFold.includes(tokens[0])) score += 20;
+      if (item.group !== '日本家纹' || item.cover) score += 5;
+      scored.push([score, item]);
+    }
+    scored.sort((a, b) => b[0] - a[0]);
+    const top = scored.slice(0, 36).map(row => row[1]);
+    status.textContent = scored.length
+      ? `找到 ${scored.length.toLocaleString('zh-CN')} 条结果${scored.length > top.length ? `（显示前 ${top.length} 条）` : ''}`
+      : '未找到匹配条目，可尝试原语拼写、地域名或四位家纹编号。';
+    const grouped = new Map();
+    for (const item of top) {
+      if (!grouped.has(item.group)) grouped.set(item.group, []);
+      grouped.get(item.group).push(item);
+    }
+    results.innerHTML = [...grouped].map(([group, rows]) =>
+      `<div class="wiki-search-group"><h3>${esc(group)}</h3>${rows.map(item =>
+        `<a class="wiki-search-item" role="option" aria-selected="false" href="${esc(item.href)}"><strong>${esc(item.title)}</strong><span>${esc(item.sub)}</span></a>`
+      ).join('')}</div>`
+    ).join('');
+    links = [...results.querySelectorAll('.wiki-search-item')];
+    active = -1;
+    if (links.length) setActive(0);
+  }
+
+  async function openDialog() {
+    if (!dialog.open) dialog.showModal();
+    input.focus();
+    input.select();
+    if (!index) {
+      status.textContent = '正在加载全站索引…';
+      results.innerHTML = '';
+      try {
+        index = await loadSiteIndex();
+        if (dialog.open) renderResults();
+      } catch {
+        status.textContent = '索引读取失败，请稍后重试。';
+      }
+    } else {
+      renderResults();
+    }
+  }
+
+  function closeDialog() {
+    if (dialog.open) dialog.close();
+  }
+
+  trigger.addEventListener('click', openDialog);
+  closeBtn.addEventListener('click', closeDialog);
+  dialog.addEventListener('click', e => {
+    if (e.target === dialog) closeDialog();
+    if (e.target.closest('.wiki-search-item')) closeDialog();
+  });
+  input.addEventListener('input', renderResults);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); closeDialog(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+    else if (e.key === 'Enter' && links[active]) { e.preventDefault(); const href = links[active].getAttribute('href'); closeDialog(); location.hash = href; }
+  });
+  wanderBtn.addEventListener('click', async () => {
+    try {
+      index ??= await loadSiteIndex();
+      const [pick] = pickWanderItems(index, {count: 1});
+      if (pick) { closeDialog(); location.hash = pick.href; }
+    } catch {
+      status.textContent = '索引读取失败，请稍后重试。';
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (dialog.open) closeDialog(); else openDialog();
+      return;
+    }
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !dialog.open) {
+      const target = e.target;
+      if (target && (target.matches('input,textarea,select') || target.isContentEditable)) return;
+      e.preventDefault();
+      openDialog();
+    }
+  });
+}

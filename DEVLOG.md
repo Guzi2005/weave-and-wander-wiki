@@ -1,3 +1,17 @@
+## 2026-12-04 · P0–P2 全站性能、检索漫游、SEO 与协作升级
+
+- **首屏与构建瘦身**：`app.js` 解除顶层 `await /api/auth/session` 对首屏的阻塞，改为渐进水合登录状态并仅在受控管理路由等待会话；清理约 530 行不可达的旧 `renderArchive`/`renderDetail` 死代码（`app.bundle.js` 165 KB → 141 KB）；修复 `line-icons.js` 重复 `search` 键告警。`build-public.mjs` 改用 Git 短提交号加内容哈希自动生成版本号、为 `_headers` 补齐版本化资源长效缓存、剔除 `library-<version>/` 对字体/图版/GeoJSON 的重复拷贝（28.8 MB → 4.8 MB），并将公开 API 快照拆至静态资源，使 `_worker.js` 从 1.04 MB 降至 36 KB。
+- **字形热度重排与按需加载**：新增 `tools/build-article-fonts.py` 按全站真实字频重排 `Wiki RunYuan 45W`、`Wiki Mincho JP` 与 `Wiki Ming TC` 分片，清理 26 个废弃字体文件（`faces.css` 49 KB → 174 B）；将词条阅读样式拆为 `article-reading.bundle.css` 在命中 `.wiki-entry-reading` 时按需加载（首屏 `wiki.bundle.css` 543 KB → 375 KB）。
+- **全站搜索、首页漫游与打印**：新增顶栏搜索与 `Ctrl+K` / `/` 全站命令面板（`global-search.js`，聚合条目、家纹编号、书目、研究资料、地域民族与工坊）；在首页加入「漫游模式」（`home-wander.js`，按范围随机展示 3 条标本并支持换组与直达漫游）；补充 `@media print` 学术打印样式。
+- **SEO、历史回滚与自助改密**：新增 `lib/seo-entry.mjs` 与 `entry-redirect.js`，在本地与公开站同时支持 `/entry/:id`、`/research-entry/:id`（带 OG/Canonical 元数据与 CSP 合规跳转）、`/robots.txt` 与 `/sitemap.xml`；新增 `section_edit_history` 表及回滚接口，并在账户设置页补齐 `POST /api/auth/password` 自助修改密码（轮换会话并下线其他设备）；将 `npm run check` 升级为 `tools/check-syntax.mjs` 自动覆盖全仓 306 个 JS/MJS 文件。
+- 验证：全仓 306 文件语法检查通过，321 项单元测试全部通过，公开构建（`wiki-b2091d9-a646fb80`）零告警通过。
+
+## 2026-12-04 · 词条日文与繁体标题字体及排印收尾
+
+- 补齐 `article-reading.css` 引用的区域字体分片（`public/library/article-fonts/regional/faces.css`）：以开源 Noto Serif JP (Light) 切分 `Wiki Mincho JP`（13 片、1.32 MB，首片 57 KB 含假名与站内高频日文，次片 133 KB 覆盖全量 850 个家纹用字），以开源一點明體 I.Ming 切分 `Wiki Ming TC`（11 片、1.15 MB，首片 37 KB 补全汉仪润圆 45W 缺字），保留 `京の黒染屋` 与「家紋一覧」`lang="ja"` 标注、条目元数据无衬线回退及地点链接悬停下划线。
+- 修复 `#view.wiki-entry-reading h1` 优先级覆盖 `research-poster-heading` 行高与 `cnarts-library` 紧凑建筑头图单行标题字号导致溢出的隐患，新增 `tests/article-fonts.test.mjs` 校验全部 `@import` 与 WOFF2 魔数。
+- 项目检查、318 项测试、本地服务字体响应探针及公开构建通过。
+
 ## 2026-12-04 · 词条中文标题采用汉仪润圆 45W
 
 - 词条中文标题及小标题统一使用汉仪润圆 45W ExtraLight；按字形范围加载网页字体。保留西文标题的打字机字形及原有小标题配色。

@@ -254,6 +254,29 @@ document.querySelector('#logout').onclick = async () => {
   catch (error) { message.textContent = error.message; }
 };
 
+const passwordForm = document.querySelector('#change-password');
+if (passwordForm) {
+  passwordForm.onsubmit = async event => {
+    event.preventDefault();
+    message.textContent = '';
+    const currentPassword = passwordForm.elements.currentPassword.value;
+    const newPassword = passwordForm.elements.newPassword.value;
+    const confirmPassword = passwordForm.elements.confirmPassword.value;
+    if (newPassword !== confirmPassword) {
+      message.textContent = '两次输入的新密码不一致';
+      return;
+    }
+    try {
+      await request('password', {currentPassword, newPassword});
+      passwordForm.reset();
+      passwordForm.closest('details').open = false;
+      message.textContent = '密码已更新，其余设备已退出登录';
+    } catch (error) {
+      message.textContent = error.message;
+    }
+  };
+}
+
 const password = form.elements.password;
 const eye = document.querySelector('#password-eye');
 function revealPassword(visible) {

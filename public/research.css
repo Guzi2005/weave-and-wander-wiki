@@ -22,7 +22,8 @@
 .research-info{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.5rem 1.4rem;border-block:1px solid var(--line);margin:1rem 0 1.5rem;padding:.85rem 0;line-height:1.7}
 .research-info dt{color:var(--ink-soft)}
 .research-info dd{margin:0;overflow-wrap:anywhere}
-.research-place a{text-decoration:underline;text-underline-offset:.2em}
+.research-place a{text-decoration:none;text-underline-offset:.2em}
+.research-place a:hover{text-decoration:underline}
 .research-form{display:grid;gap:1rem;max-width:44rem}
 .research-form>label{display:grid;gap:.3rem}
 .research-form [hidden]{display:none}

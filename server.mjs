@@ -1,4 +1,6 @@
 import {sectionPayload,validSection,allPermissions,allowed,routePermission,profileBodyLimit} from './cloud/accounts.mjs';
+import {buildRobotsTxt, buildSitemapXml, renderEntryHtml} from './lib/seo-entry.mjs';
+import {withResearchPresets} from './public/library/research-presets.js';
 import {normalizeLibraryBookTitles} from './public/library/book-titles.js';
 import {includePrintBook} from './public/library/uyghur-print-book.js';
 import {canonicalBookRoute} from './public/library/book-identifiers.js';
@@ -383,8 +385,21 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
           if(pathname==='/api/admin/section-edits' && req.method==='PUT'){
             const input=await readJson(req,262144);
             if(!validSection(input))return sendError(res,422,'小节内容无效');
-            return getAccounts().saveSection(input.id,input.revision,sectionPayload(input))
+            return getAccounts().saveSection(input.id,input.revision,sectionPayload(input),user.id)
               ?sendJson(res,200,{revision:input.revision+1}):sendError(res,409,'该小节已被修改，请刷新核对');
+          }
+          if(pathname==='/api/admin/section-edits/history' && req.method==='GET'){
+            const id=url.searchParams.get('id');
+            if(!id||id.length>1024)return sendError(res,422,'缺少小节编号');
+            return sendJson(res,200,{id,history:getAccounts().sectionHistory(id)});
+          }
+          if(pathname==='/api/admin/section-edits/rollback' && req.method==='POST'){
+            const input=await readJson(req,4096);
+            const {id,revision,targetRevision}=input||{};
+            if(typeof id!=='string'||!id||id.length>1024||!Number.isSafeInteger(revision)||revision<1||!Number.isSafeInteger(targetRevision)||targetRevision<1)
+              return sendError(res,422,'回滚参数无效');
+            const out=getAccounts().rollbackSection(id,revision,targetRevision,user.id);
+            return out.status===200?sendJson(res,200,{revision:out.revision,changes:out.changes}):sendError(res,out.status,out.error);
           }
           if(pathname==='/api/admin/access' && req.method==='GET')return sendJson(res,200,getAccounts().accessOverview());
           if(pathname==='/api/admin/access' && req.method==='PATCH')return sendJson(res,...getAccounts().changeAccess(req,await readJson(req,4096)));
@@ -424,6 +439,46 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
         await handleApi(req, res, canonicalBookRoute(pathname), url, store, mediaDir,actorId);
       } else if(pathname.startsWith('/media/')&&mediaDir!==MEDIA_DIR&&(req.method==='GET'||req.method==='HEAD')){
         if(!/^\/media\/[A-Za-z0-9._-]+$/.test(pathname)){sendError(res,403,'路径无效');return;}try{const bytes=await readFile(path.join(mediaDir,path.basename(pathname)));res.writeHead(200,{'Content-Type':CONTENT_TYPES[path.extname(pathname)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'"});res.end(req.method==='HEAD'?undefined:bytes);}catch{sendError(res,404,'文件不存在');}
+      } else if ((pathname === '/robots.txt' || pathname === '/sitemap.xml') && (req.method === 'GET' || req.method === 'HEAD')) {
+        const origin = url.origin;
+        const isRobots = pathname === '/robots.txt';
+        let body;
+        if (isRobots) {
+          body = buildRobotsTxt(origin);
+        } else {
+          const {patternRecords} = await loadLibraryAssets(PUBLIC_DIR);
+          const allRecIds = [...new Set([...store.list().map(r => r.id), ...patternRecords.map(r => r.id)])];
+          const allResIds = withResearchPresets(store.researchResources()).map(r => r.id);
+          body = buildSitemapXml(origin, allRecIds, allResIds);
+        }
+        res.writeHead(200, {'Content-Type': isRobots ? 'text/plain; charset=utf-8' : 'application/xml; charset=utf-8', 'X-Content-Type-Options': 'nosniff'});
+        res.end(req.method === 'HEAD' ? undefined : body);
+      } else if (/^\/(?:entry|research-entry)\/([A-Za-z0-9._-]+)$/.test(pathname) && (req.method === 'GET' || req.method === 'HEAD')) {
+        const [, kind, rawId] = /^\/(entry|research-entry)\/([A-Za-z0-9._-]+)$/.exec(pathname);
+        const decodedId = decodeURIComponent(rawId);
+        let html = '';
+        if (kind === 'entry') {
+          const id = canonicalBookRoute('/api/records/' + decodedId).slice('/api/records/'.length);
+          const {patternRecords} = await loadLibraryAssets(PUBLIC_DIR);
+          const rec = store.get(id) || patternRecords.find(r => r.id === id);
+          if (rec) {
+            const hashTarget = rec.blackSilk ? '#/asset/images-' + encodeURIComponent(rec.id) : '#/asset/' + encodeURIComponent(rec.id);
+            const desc = [rec.place || rec.source?.country, rec.category, (rec.observations || [])[0], rec.notes].filter(Boolean).join(' · ');
+            html = renderEntryHtml({origin: url.origin, title: rec.title || rec.id, description: desc, image: rec.media?.[0]?.path || '', canonicalPath: '/entry/' + encodeURIComponent(rec.id), hashTarget});
+          }
+        } else {
+          const item = withResearchPresets(store.researchResources()).find(r => r.id === decodedId);
+          if (item) {
+            const hashTarget = '#/research/' + (item.kind || 'institutions') + '/entries/' + encodeURIComponent(item.id);
+            html = renderEntryHtml({origin: url.origin, title: item.title, description: item.summary || item.place || '', image: item.wallCover || item.cover || '', canonicalPath: '/research-entry/' + encodeURIComponent(item.id), hashTarget});
+          }
+        }
+        res.writeHead(html ? 200 : 404, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:",
+        });
+        res.end(req.method === 'HEAD' ? undefined : (html || '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>404 · W&amp;W Wiki</title><p>词条不存在。</p><a href="/">返回首页</a></html>'));
       } else if (req.method === 'GET' || req.method === 'HEAD') {
         await serveStatic(req, res, pathname);
       } else {

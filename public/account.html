@@ -77,6 +77,15 @@
       <div><dt>城市</dt><dd class="editable" data-field="city"><span></span></dd></div>
       <div><dt>学历</dt><dd class="editable" data-field="education"><span></span></dd></div>
     </dl>
+    <details class="account-password-box">
+      <summary>修改密码</summary>
+      <form id="change-password">
+        <div class="account-field"><label for="current-password">当前密码</label><input id="current-password" name="currentPassword" type="password" required autocomplete="current-password"></div>
+        <div class="account-field"><label for="new-password">新密码（至少 8 位）</label><input id="new-password" name="newPassword" type="password" required minlength="8" maxlength="1024" autocomplete="new-password"></div>
+        <div class="account-field"><label for="confirm-password">确认新密码</label><input id="confirm-password" name="confirmPassword" type="password" required minlength="8" maxlength="1024" autocomplete="new-password"></div>
+        <button type="submit" class="btn">更新密码</button>
+      </form>
+    </details>
     <button type="button" id="logout">退出登录</button>
   </div><div id="settings-model"><button type="button" id="choose-avatar" class="btn btn-quiet">选择头像</button></div></div>
 </section>

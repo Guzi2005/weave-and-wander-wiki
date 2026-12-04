@@ -195,6 +195,14 @@ async function authenticate(request, db, action, body) {
 }
 
 export const sectionWriteSQL='INSERT INTO section_edits(id,revision,changes) SELECT ?,1,? WHERE ?=0 OR EXISTS(SELECT 1 FROM section_edits WHERE id=?) ON CONFLICT(id) DO UPDATE SET revision=section_edits.revision+1,changes=excluded.changes WHERE section_edits.revision=?';
+export const sectionHistorySchema='CREATE TABLE IF NOT EXISTS section_edit_history (id TEXT NOT NULL, revision INTEGER NOT NULL, changes TEXT NOT NULL, editor TEXT NOT NULL, savedAt INTEGER NOT NULL, PRIMARY KEY (id, revision))';
+export const sectionHistoryInsertSQL='INSERT OR REPLACE INTO section_edit_history(id,revision,changes,editor,savedAt) VALUES(?,?,?,?,?)';
+export function validPasswordChange(input){
+  if(!input || typeof input.currentPassword!=='string' || !input.currentPassword.length || input.currentPassword.length>1024)return '请填写当前密码';
+  if(typeof input.newPassword!=='string' || input.newPassword.length<8 || input.newPassword.length>1024)return '新密码至少 8 个字符';
+  if(input.newPassword===input.currentPassword)return '新密码不能与当前密码相同';
+  return '';
+}
 export function sectionPayload({changes,scanPercent}){
   return JSON.stringify(scanPercent===undefined?changes:{changes,scanPercent});
 }
@@ -248,8 +256,29 @@ async function route(request, db, contributions) {
       const input=await readBody(request,262144);
       if(!validSection(input))return error(422,'小节内容无效');
       const {id,revision}=input;
-      const result=await db.prepare(sectionWriteSQL).bind(id,sectionPayload(input),revision,id,revision).run();
-      return result.meta.changes?reply(200,{revision:revision+1}):error(409,'该小节已被修改，请刷新核对');
+      const payload=sectionPayload(input);
+      const result=await db.prepare(sectionWriteSQL).bind(id,payload,revision,id,revision).run();
+      if(!result.meta.changes)return error(409,'该小节已被修改，请刷新核对');
+      try { await db.prepare(sectionHistoryInsertSQL).bind(id,revision+1,payload,actor.id,Date.now()).run(); } catch {}
+      return reply(200,{revision:revision+1});
+    }
+    if(pathname==='/api/admin/section-edits/history' && request.method==='GET'){
+      const id=new URL(request.url).searchParams.get('id');
+      if(!id || id.length>1024)return error(422,'缺少小节编号');
+      const rows=await db.prepare('SELECT revision,changes,editor,savedAt FROM section_edit_history WHERE id=? ORDER BY revision DESC LIMIT 20').bind(id).all();
+      return reply(200,{id,history:rows.results});
+    }
+    if(pathname==='/api/admin/section-edits/rollback' && request.method==='POST'){
+      const input=await readBody(request);
+      const {id,revision,targetRevision}=input;
+      if(typeof id!=='string'||!id||id.length>1024||!Number.isSafeInteger(revision)||revision<1||!Number.isSafeInteger(targetRevision)||targetRevision<1)
+        return error(422,'回滚参数无效');
+      const snapshot=await db.prepare('SELECT changes FROM section_edit_history WHERE id=? AND revision=?').bind(id,targetRevision).first();
+      if(!snapshot)return error(404,'未找到目标修订版本');
+      const result=await db.prepare(sectionWriteSQL).bind(id,snapshot.changes,revision,id,revision).run();
+      if(!result.meta.changes)return error(409,'该小节已被修改，请刷新核对');
+      try { await db.prepare(sectionHistoryInsertSQL).bind(id,revision+1,snapshot.changes,actor.id,Date.now()).run(); } catch {}
+      return reply(200,{revision:revision+1,changes:snapshot.changes});
     }
     if(pathname==='/api/admin/access' && request.method==='GET'){
       const [users,applications]=await db.batch([db.prepare(rosterSQL),db.prepare(applicantsSQL)]);
@@ -305,6 +334,26 @@ async function route(request, db, contributions) {
     return result.meta.changes ? reply(200,{user:withProfile(user,await db.prepare(profileRead).bind(user.id).first())}) : error(401,'请重新登录');
   }
   const input = await readBody(request);
+  if (pathname === '/api/auth/password') {
+    const user = await currentAccount(request, db);
+    if (!user) return error(401, '请先登录');
+    const invalid = validPasswordChange(input);
+    if (invalid) return error(422, invalid);
+    const record = await db.prepare('SELECT salt,hash FROM users WHERE id=?').bind(user.id).first();
+    const actual = await derive(input.currentPassword, record?.salt || '00'.repeat(16));
+    const expected = record?.hash || '00'.repeat(32);
+    let mismatch = actual.length ^ expected.length;
+    for (let i = 0; i < actual.length; i++) mismatch |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
+    if (!record || mismatch) return error(401, '当前密码错误');
+    const nextSalt = randomHex(16), nextHash = await derive(input.newPassword, nextSalt);
+    const nextToken = randomHex(32), now = Date.now();
+    await db.batch([
+      db.prepare('UPDATE users SET salt=?,hash=? WHERE id=?').bind(nextSalt, nextHash, user.id),
+      db.prepare('DELETE FROM sessions WHERE uid=?').bind(user.id),
+      db.prepare('INSERT INTO sessions(token,uid,expires) VALUES(?,?,?)').bind(await digest(nextToken), user.id, now + maxAge * 1000),
+    ]);
+    return reply(200, {ok: true}, {'Set-Cookie': 'ww_session=' + nextToken + cookieFlags + '; Max-Age=' + maxAge});
+  }
   if (pathname === '/api/auth/login' || pathname === '/api/auth/register')
     return authenticate(request,db,pathname.split('/').pop(),input);
   if (pathname === '/api/auth/logout') {

@@ -29,7 +29,7 @@ export const chinaIchMuseum = {
 
 const presets=[
   {id:'china-folklore',title:'中国民俗学网',kind:'websites',summary:'中国民俗学会主办的民俗学研究与信息平台。',url:'https://www.chinafolklore.org/',cover:'/assets/china-folklore-logo.gif'},
-  {id:'black-silk', title:'京の黒染屋', kind:'websites', coverFit:'contain', brandHeading:true,
+  {id:'black-silk', title:'京の黒染屋', titleLang:'ja', kind:'websites', coverFit:'contain', brandHeading:true,
     url:'https://www.black-silk.com/', cover:'/assets/research/black-silk/wordmark.png',
     host:'馬場染工業株式会社', country:'日本', place:'日本 · 京都府 · 京都市', regionId:'world-392',
     cityRegionId:'world-392-26100',
