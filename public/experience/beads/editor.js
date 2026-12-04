@@ -1,8 +1,8 @@
-import {SHAPES,PRESETS,MATERIAL_PRESETS,MAX_LENGTH,MAX_BEADS,minimumLength,makePreset,parseStrand,strandDrawing} from './model.js';
+import {SHAPES,PRESETS,MATERIAL_PRESETS,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,parseStrand,strandDrawing} from './model.js';
 import {mountBeadDrag} from './drag.js';
 import {PITCH} from './facets.js';
 import {defaultTray,readTray,saveTray} from './tray.js';
-import {pages,studioMarkup,trayGroups,stamp} from './controls.js';
+import {beadIcon,studioMarkup,trayGroups,stamp} from './controls.js';
 
 const presetDrawings=PRESETS.map((_,i)=>JSON.stringify(makePreset(i)));
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -17,7 +17,15 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
   }
   let trayError=false;
   try{tray=readTray(localStorage);}catch{tray=defaultTray();trayError=true;}
-  let state={strand,name,tray,selected:-1,slot:'free'};
+  let state={layers:strandLayers(strand),index:strand.activeLayer??0,mode:strand.mode??'bracelet',
+    environment:strand.environment??'studio',matColor:strand.matColor??'#eeeee6',name,tray,selected:-1,slot:'free'};
+  const current=()=>state.layers[state.index];
+  function design(){
+    const [first,...layers]=state.layers;
+    return {schema:'ww-bead-strand',version:1,...first,layers,activeLayer:state.index,
+      mode:state.mode,environment:state.environment,matColor:state.matColor};
+  }
+  let focused=-1,dye=null;const layerCache=new WeakMap();
   const past=[],future=[];
   let page='detail',liveSize=null,renderedMaterial,renderedFree;
   let view={yaw:0,pitch:PITCH},ringFrame=0,renderedStrand,renderedView,renderedTray;
@@ -27,10 +35,10 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
   const action=key=>get(`[data-bead-action="${key}"]`);
   let cameraDialog;
   function tryOn(){
-    if(cameraDialog||!state.strand.beads.length)return;
+    if(cameraDialog||!state.layers.some(s=>s.beads.length))return;
     const dialog=document.createElement('dialog'),camera=document.createElement('iframe');
     cameraDialog=dialog;dialog.className='bead-camera-dialog';
-    camera.title='手串试戴';camera.allow='camera';camera.src='/experience/beads/try-on/';
+    camera.title=state.mode==='necklace'?'项链试戴':'手串试戴';camera.allow='camera';camera.src='/experience/beads/try-on/';
     dialog.setAttribute('aria-label',camera.title);
     const events=new AbortController();
     function close(){
@@ -39,7 +47,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
     }
     window.addEventListener('message',event=>{
       if(event.origin!==location.origin||event.source!==camera.contentWindow)return;
-      if(event.data==='beads:ready')camera.contentWindow.postMessage({type:'beads:strand',strand:state.strand},location.origin);
+      if(event.data==='beads:ready')camera.contentWindow.postMessage({type:'beads:strand',strand:design()},location.origin);
       if(event.data==='beads:close')close();
     },{signal:events.signal});
     signal.addEventListener('abort',close,{once:true});
@@ -49,12 +57,19 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
   const currentSlot=()=>state.tray.find(s=>s.key===state.slot);
   const free=()=>state.tray[0].bead;
   const placed=()=>state.selected>=0;
-  const brush=()=>placed()?state.strand.beads[state.selected]:free();
+  const brush=()=>placed()?current().beads[state.selected]:free();
   const freeTray=bead=>state.tray.map(s=>s.key==='free'?{...s,bead:{...bead}}:s);
   function apply(patch,{record=true,typing=false}={}){
     if(record){past.push(state);if(past.length>60)past.shift();future.length=0;}
     const old=state;
+    if(patch.strand){
+      const {strand,...rest}=patch;
+      patch={...rest,layers:state.layers.map((s,i)=>i===state.index?strand:s)};
+    }
     state={...state,...patch};
+    if(state.index!==old.index||state.mode!==old.mode||state.selected!==focused)focused=-1;
+    if(state.mode!==view.mode||state.environment!==view.environment)
+      view={...view,mode:state.mode,environment:state.environment};
     notice('');
     if(old.tray!==state.tray){
       try{saveTray(localStorage,old.tray,state.tray);}
@@ -72,16 +87,44 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
     page=next;
     ui.classList.toggle('bead-open',!!page);
     get('.bead-panel').hidden=!page;
-    get('[data-panel-title]').textContent=pages[page]?.[0]??'';
+    if(page!=='detail')dye=null;
+    action('dye').setAttribute('aria-pressed',String(dye!==null));
+    stage.classList.toggle('bead-painting',dye!==null);
     ui.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==page);
     ui.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.page===page)));
     get('.bead-panel-scroll').scrollTop=0;
   }
+  function drawBackdrop(){
+    const container=get('[data-other-layers]');
+    const nodes=[];
+    if(focused<0)state.layers.forEach((layer,i)=>{
+      if(i===state.index)return;
+      let entry=layerCache.get(layer);
+      if(!entry||entry.view!==view||entry.index!==i){
+        const node=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        node.innerHTML=strandDrawing(layer,{prefix:'stack-'+i,...view});
+        entry={node,view,index:i};layerCache.set(layer,entry);
+      }
+      entry.node.setAttribute('viewBox',layerViewBox(state.layers,i,state.mode));nodes.push(entry.node);
+    });
+    if(nodes.length!==container.children.length||nodes.some((n,i)=>container.children[i]!==n))container.replaceChildren(...nodes);
+  }
   function drawRing(){
+    drawBackdrop();
+    let box=layerViewBox(state.layers,state.index,state.mode);
+    if(focused>=0){
+      const point=strandLayout(current(),view).positions[focused];
+      if(point){
+        const span=clamp(point.scale*68,38,145);
+        box=[point.x-span/2,point.y-span/2,span,span].join(' ');
+      }
+    }
+    ring.setAttribute('viewBox',box);
+    action('unfocus').hidden=focused<0;
     const selected=placed()?state.selected:-1;
-    if(renderedStrand!==state.strand||renderedView!==view){
-      ring.innerHTML=strandDrawing(state.strand,{prefix:'bead-ring',interactive:true,selected,...view});
-      renderedStrand=state.strand;renderedView=view;
+    if(renderedStrand!==current()||renderedView!==view){
+      ring.innerHTML=strandDrawing(current(),{prefix:'bead-ring',interactive:true,selected,...view});
+      renderedStrand=current();renderedView=view;
     }else{
       ring.querySelector('[data-selected]')?.removeAttribute('data-selected');
       ring.querySelector(`[data-ring-bead="${selected}"]`)?.setAttribute('data-selected','');
@@ -89,10 +132,27 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
   }
   function draw(typing=false){
     drawRing();
-    const {beads,length}=state.strand,bead=brush(),slot=placed()?null:currentSlot();
-    action('try-on').disabled=!beads.length;
+    const {beads,length}=current(),bead=brush(),slot=placed()?null:currentSlot();
+    action('try-on').disabled=!state.layers.some(s=>s.beads.length);
+    const picker=get('[data-layer-choice]');
+    if(picker.options.length!==state.layers.length)
+      picker.replaceChildren(...state.layers.map((_,i)=>new Option('第 '+(i+1)+' 串',String(i))));
+    picker.value=state.index;
+    action('add-layer').disabled=state.layers.length>=MAX_LAYERS;
+    action('remove-layer').disabled=state.layers.length===1;
+    get('.bead-mat').style.backgroundColor=state.matColor;
+    get('[data-mat-color]').value=state.matColor;
+    for(const b of ui.querySelectorAll('[data-light]'))b.setAttribute('aria-pressed',String(b.dataset.light===state.environment));
+    for(const b of ui.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode));
+    if(action('modes').dataset.current!==state.mode){
+      action('modes').dataset.current=state.mode;action('modes').innerHTML=beadIcon(state.mode);
+    }
+    action('dye').setAttribute('aria-pressed',String(dye!==null));
+    stage.classList.toggle('bead-painting',dye!==null);
+    if(ui.dataset.light!==state.environment){renderedFree=null;renderedMaterial=null;ui.dataset.light=state.environment;}
+
     if(renderedFree!==free()){
-      action('free').innerHTML=stamp(free(),'free-preview',Math.min(1.2,.56+free().size/35));renderedFree=free();
+      action('free').innerHTML=stamp(free(),'free-preview',Math.min(1.2,.56+free().size/35),state.environment);renderedFree=free();
     }
     const label=placed()?'用自由珠替换选中珠子':'添加自由珠';
     action('free').title=label;action('free').setAttribute('aria-label',label);
@@ -105,26 +165,23 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
     }
     ui.querySelectorAll('[data-slot]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.slot===state.slot)));
     if(renderedMaterial!==bead.material){
-      get('[data-classics]').innerHTML=MATERIAL_PRESETS[bead.material].map(({name,bead},i)=>
-        `<button data-classic="${i}">${stamp(bead,'classic-'+i)}<span>${name}</span></button>`).join('');
+      get('[data-classics]').innerHTML=MATERIAL_PRESETS[bead.material].map(({bead},i)=>
+        `<button data-classic="${i}" aria-label="${SHAPES[bead.shape]} · ${bead.size} mm · ${bead.color}">${stamp(bead,'classic-'+i,1,state.environment)}</button>`).join('');
       renderedMaterial=bead.material;
     }
     get('[data-reading]').textContent=length+' cm';get('[data-count]').textContent=beads.length+' 颗珠子';
     get('[data-bead-name]').value=state.name;get('[data-bead-length]').value=length;
-    get('[data-length-note]').textContent=beads.length?`当前排珠至少需要 ${minimumLength(beads)} cm 线长`:'空白串线';
-    get('[data-detail-title]').textContent=SHAPES[bead.shape==='facet'?'round':bead.shape];
     get('[data-shape-name]').textContent=SHAPES[bead.shape==='facet'?'round':bead.shape];
     get('[data-faceted]').checked=bead.faceted??(bead.shape==='facet');
     get('[data-size-range]').value=bead.size;
-    get('[data-color-picker]').value=bead.color;
-    get('[data-specimen]').innerHTML=stamp(bead,'bead-specimen',bead.size/21);
+    get('[data-color-picker]').value=dye??bead.color;
     get('.bead-slot-name').hidden=!slot?.key.startsWith('custom-');
     get('[data-slot-name]').value=slot?.name??'';
     if(!typing)sizeInput.value=bead.size;
-    get('[data-bead-field=color]').value=bead.color;
+    get('[data-bead-field=color]').value=dye??bead.color;
     ui.querySelectorAll('[data-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.value===(b.dataset.choice==='shape'&&bead.shape==='facet'?'round':bead[b.dataset.choice]))));
-    ui.querySelectorAll('[data-bead-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.beadColor===bead.color)));
-    const preset=beads.length?String(presetDrawings.indexOf(JSON.stringify(state.strand))):'empty';
+    ui.querySelectorAll('[data-bead-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.beadColor===(dye??bead.color))));
+    const preset=beads.length?String(presetDrawings.indexOf(JSON.stringify({schema:'ww-bead-strand',version:1,...current()}))):'empty';
     ui.querySelectorAll('[data-bead-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.beadPreset===preset)));
     action('undo').disabled=!past.length;action('redo').disabled=!future.length;
     action('remove').hidden=!placed()&&!slot?.key.startsWith('custom-');
@@ -132,23 +189,23 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
     ui.querySelector('[data-step="-0.1"]').disabled=bead.size<=2;
     ui.querySelector('[data-step="0.1"]').disabled=bead.size>=24;
   }
-  function fit(beads,length=state.strand.length){
+  function fit(beads,length=current().length){
     const required=Math.max(length,minimumLength(beads));
     if(beads.length>MAX_BEADS||required>MAX_LENGTH){
       notice(`每串最多 ${MAX_BEADS} 颗，线长上限 ${MAX_LENGTH} cm。`,true);return null;
     }
-    return {...state.strand,beads,length:required};
+    return {...current(),beads,length:required};
   }
   function useFree(){
-    const beads=state.strand.beads.slice();
+    const beads=current().beads.slice();
     if(placed())beads[state.selected]={...free()};else beads.push({...free()});
     const strand=fit(beads);if(strand)apply({strand});
   }
   function setBrush(bead,typing=false){
     const patch={};
     if(placed()){
-      const beads=state.strand.beads.slice();beads[state.selected]=bead;
-      patch.strand=fit(beads,typing?liveSize.length:state.strand.length);
+      const beads=current().beads.slice();beads[state.selected]=bead;
+      patch.strand=fit(beads,typing?liveSize.length:current().length);
       if(!patch.strand)return;
     }else{
       patch.tray=freeTray(bead);
@@ -158,6 +215,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
     if(typing)liveSize.recorded=true;
   }
   function edit(field,value,typing=false){
+    if(field==='color'&&dye!==null){dye=value;draw();return;}
     const prev=brush();if(prev[field]===value)return;
     const bead={...prev,[field]:value};
     if(prev.shape==='facet'){
@@ -167,12 +225,12 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
     setBrush(bead,typing);
   }
   function move(from,to){
-    if(to<0||from===to||to>=state.strand.beads.length)return;
-    const beads=state.strand.beads.slice();beads.splice(to,0,...beads.splice(from,1));
-    apply({strand:{...state.strand,beads},selected:to});
+    if(to<0||from===to||to>=current().beads.length)return;
+    const beads=current().beads.slice();beads.splice(to,0,...beads.splice(from,1));
+    apply({strand:{...current(),beads},selected:to});
   }
   sizeInput.addEventListener('input',()=>{
-    liveSize??={length:state.strand.length,recorded:false};
+    liveSize??={length:current().length,recorded:false};
     if(sizeInput.value!==''&&sizeInput.validity.valid)edit('size',sizeInput.valueAsNumber,true);
   },{signal});
   sizeInput.addEventListener('blur',()=>{
@@ -182,20 +240,22 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
   },{signal});
   const slider=get('[data-size-range]');
   slider.addEventListener('input',()=>{
-    liveSize??={length:state.strand.length,recorded:false};
+    liveSize??={length:current().length,recorded:false};
     edit('size',slider.valueAsNumber,true);sizeInput.value=brush().size;
   },{signal});
   slider.addEventListener('change',()=>{liveSize=null;},{signal});
   ui.addEventListener('change',({target})=>{
+    if(target.matches('[data-mat-color]'))return apply({matColor:target.value});
+    if(target.matches('[data-layer-choice]'))return apply({index:Number(target.value),selected:-1},{record:false});
     if(target.matches('[data-faceted]'))return edit('faceted',target.checked);
     if(target.matches('[data-color-picker]'))return edit('color',target.value);
     if(target===sizeInput)return;
     if(target.matches('[data-bead-length]')){
-      const value=target.valueAsNumber,min=minimumLength(state.strand.beads);
+      const value=target.valueAsNumber,min=minimumLength(current().beads);
       if(!target.validity.valid||!Number.isFinite(value)||value<min){
-        notice(`请输入 ${min} 至 ${MAX_LENGTH} cm 的线长。`,true);target.value=state.strand.length;return;
+        notice(`请输入 ${min} 至 ${MAX_LENGTH} cm 的线长。`,true);target.value=current().length;return;
       }
-      if(value!==state.strand.length)apply({strand:{...state.strand,length:value}});
+      if(value!==current().length)apply({strand:{...current(),length:value}});
     }else if(target.matches('[data-bead-name]')){
       if(target.value.trim()!==state.name)apply({name:target.value.trim()});
     }else if(target.matches('[data-slot-name]')){
@@ -212,6 +272,12 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
   ui.addEventListener('click',event=>{
     const b=event.target.closest('button');if(!b)return;
     gestures.cancel();
+    if(b.dataset.mode){
+      get('[data-mode-options]').hidden=true;action('modes').setAttribute('aria-expanded','false');
+      if(b.dataset.mode!==state.mode)apply({mode:b.dataset.mode,selected:-1});
+      return;
+    }
+    if(b.dataset.light){if(b.dataset.light!==state.environment)apply({environment:b.dataset.light});return;}
     if(b.dataset.page){showPage(page===b.dataset.page?null:b.dataset.page);return;}
     if(b.dataset.slot){
       const s=state.tray.find(s=>s.key===b.dataset.slot);
@@ -225,16 +291,32 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
     if(b.dataset.beadColor)return edit('color',b.dataset.beadColor);
     if(b.dataset.beadPreset!==undefined){
       const key=b.dataset.beadPreset,empty=key==='empty';
-      apply({strand:empty?{...state.strand,beads:[]}:makePreset(+key),selected:-1,
+      apply({strand:empty?{...current(),beads:[]}:makePreset(+key),selected:-1,
         name:id?state.name:empty?'我的串珠':PRESETS[+key].name,slot:'free'});return;
     }
     switch(b.dataset.beadAction){
+      case 'modes':{
+        const options=get('[data-mode-options]');options.hidden=!options.hidden;
+        b.setAttribute('aria-expanded',String(!options.hidden));break;
+      }
+      case 'add-layer':{
+        if(state.layers.length>=MAX_LAYERS)break;
+        const copy={length:current().length,beads:current().beads.map(bead=>({...bead}))};
+        apply({layers:[...state.layers,copy],index:state.layers.length,selected:-1});break;
+      }
+      case 'remove-layer':{
+        if(state.layers.length===1)break;
+        const layers=state.layers.filter((_,i)=>i!==state.index);
+        apply({layers,index:Math.min(state.index,layers.length-1),selected:-1});break;
+      }
+      case 'unfocus':focused=-1;drawRing();break;
+      case 'dye':dye=dye===null?brush().color:null;draw();break;
       case 'try-on':tryOn();break;
       case 'undo':history(false);break;
       case 'redo':history(true);break;
       case 'collapse':showPage(null);break;
       case 'free':useFree();break;
-      case 'reset-view':view={yaw:0,pitch:PITCH};drawRing();break;
+      case 'reset-view':focused=-1;view={...view,yaw:0,pitch:PITCH};drawRing();break;
       case 'collect':{
         const key='custom-'+crypto.randomUUID(),bead={...brush()};
         const name=SHAPES[bead.shape]+' · '+bead.size+' mm';
@@ -243,21 +325,22 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
       }
       case 'remove':{
         if(placed()){
-          const beads=state.strand.beads.filter((_,i)=>i!==state.selected);
-          apply({strand:{...state.strand,beads},selected:-1,slot:'free'});
+          const beads=current().beads.filter((_,i)=>i!==state.selected);
+          apply({strand:{...current(),beads},selected:-1,slot:'free'});
         }else if(state.slot?.startsWith('custom-')){
           apply({tray:state.tray.filter(s=>s.key!==state.slot),slot:'free'});
         }
         break;
       }
       case 'save':
-        try{id=shelf.put({id,kind:'drawing',name:state.name,payload:parseStrand(state.strand)}).id;notice('串珠图纸已保存到本机素材柜。');}
+        try{id=shelf.put({id,kind:'drawing',name:state.name,payload:parseStrand(design())}).id;notice('串珠图纸已保存到本机素材柜。');}
         catch(error){notice(error.message,true);}break;
     }
   },{signal});
   document.addEventListener('keydown',event=>{
     if(cameraDialog||event.defaultPrevented||event.isComposing)return;
     if(event.key==='Escape'&&gestures.cancel()){event.preventDefault();return;}
+    if(event.key==='Escape'&&(dye!==null||focused>=0)){dye=null;focused=-1;draw();return;}
     if(event.key==='Escape'&&page){showPage(null);return;}
     if(event.target!==sizeInput&&event.target.closest?.('input,textarea,[contenteditable=true]'))return;
     const key=event.key.toLowerCase();
@@ -269,31 +352,42 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
     if(state.selected<0||!['ArrowLeft','ArrowRight'].includes(event.key))return;
     event.preventDefault();
     gestures.cancel();
-    const count=state.strand.beads.length,next=(state.selected+(event.key==='ArrowRight'?1:-1)+count)%count;
+    const count=current().beads.length,next=(state.selected+(event.key==='ArrowRight'?1:-1)+count)%count;
     if(event.shiftKey)move(state.selected,next);
     else apply({selected:next},{record:false});
   },{signal});
   const gestures=mountBeadDrag({ui,ring,stage,signal,notice,
-    context:()=>({strand:state.strand,selected:state.selected,free:free(),view}),
+    context:()=>({strand:current(),selected:state.selected,free:free(),view}),
+    focus:index=>{focused=focused===index?-1:index;drawRing();},
     select:index=>apply({selected:index},{record:false}),
     edit:()=>showPage('detail'),
     restore(){renderedStrand=null;drawRing();},
     rotate(index,angle,record){
       const degrees=((angle%360)+360)%360;
       if(index<0){apply({tray:freeTray({...free(),angle:degrees}),slot:'free'},{record});return;}
-      const beads=state.strand.beads.slice();beads[index]={...beads[index],angle:degrees};
-      apply({strand:{...state.strand,beads}},{record});
+      const beads=current().beads.slice();beads[index]={...beads[index],angle:degrees};
+      apply({strand:{...current(),beads}},{record});
     },
     commit(strand,selected,previewView,changedOrder){
       view=previewView;renderedStrand=null;
       apply({strand,selected},{record:changedOrder});
     },
     orbit(start,dx,dy){
-      view={yaw:start.yaw+dx*2*Math.PI/Math.max(100,stage.clientWidth),
+      view={...view,yaw:start.yaw+dx*2*Math.PI/Math.max(100,stage.clientWidth),
         pitch:clamp(start.pitch+dy*Math.PI/Math.max(100,stage.clientHeight),-1.38,1.38)};
       if(!ringFrame)ringFrame=requestAnimationFrame(()=>{ringFrame=0;drawRing();});
     },
   });
+  stage.addEventListener('pointerdown',event=>{
+    if(dye===null||event.button!==0||!event.isPrimary)return;
+    const hit=event.target.closest('[data-ring-bead]');
+    if(!hit)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const index=Number(hit.dataset.ringBead),beads=current().beads.slice();
+    if(beads[index].color===dye)return;
+    beads[index]={...beads[index],color:dye};apply({strand:{...current(),beads}});
+  },{signal,capture:true});
+  view={...view,mode:state.mode,environment:state.environment};
   signal.addEventListener('abort',()=>cancelAnimationFrame(ringFrame),{once:true});
   showPage(page);draw();
   if(trayError)notice('本机珠盘暂不可读，已显示初始样珠。',true);

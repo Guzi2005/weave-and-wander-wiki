@@ -1,6 +1,7 @@
 import {COWRIE_RADII} from '../../library/cowrie.js';
 import {hasOrganicSurface,organicStamp} from './organic.js';
 import {clayTint,clayGrain} from './earthenware.js';
+import {materialFinish,printPalette} from './lighting.js';
 // Orthographic, face-lit meshes. Keep the same projection for the editor and shelf artwork.
 export const WIDTHS = {round:1, oval:1.36, facet:1, tube:1.18, disc:.42,
   cube:1, bicone:1.22, drop:1.35, melon:1, ring:1.1, flower:1, star:1.05,
@@ -80,9 +81,13 @@ function beadMesh(shape,material,faceted) {
     const cut=faceted&&shape!=='melon';
     const crystalline=material==='glass'||material==='stone';
     const melon=shape==='melon';
-    const count=melon?32:cut?8:22;
+    const polishedSphere=!cut&&!melon&&(material==='pearl'||material==='amber');
+    const count=melon?32:cut?8:polishedSphere?32:22;
     const profile=cut ? [[.24,-.91,0],[1,-.16,1],[1,.03,1],[.58,.71,2]]
-      : [[.20,-.97,0],[.72,-.67,1],[1,-.09,2],[.91,.39,3],[.57,.82,4],[.14,.98,5]];
+      : polishedSphere?Array.from({length:13},(_,i)=>{
+        const latitude=(i-6)*Math.PI/12;
+        return [Math.max(.045,Math.cos(latitude)),Math.sin(latitude),0];
+      }):[[.20,-.97,0],[.72,-.67,1],[1,-.09,2],[.91,.39,3],[.57,.82,4],[.14,.98,5]];
     const rings=profile.map(([r,z,offset])=>spinRing(count,a=>{
       const phase=.19+(crystalline&&!melon ? offset*Math.PI/count : 0);
       const radius=melon?r*(.86+.14*Math.cos(8*a)):r;
@@ -120,12 +125,12 @@ const pigments = {
   ceramic:{ambient:.58,diffuse:.46,sky:.14},
   earthenware:{ambient:.61,diffuse:.32,sky:.035},
 };
-function faceColor(base,[x,y,z],material){
+function faceColor(base,[x,y,z],material,strong){
   const {ambient,diffuse,sky}=pigments[material];
   // A warm key from the upper left and a cool sky fill, as in the workshop model preview.
   const key=Math.round(9*Math.max(0,-.51*x-.64*y+.57*z))/9;
   const bounce=Math.max(0,.65*x-.34*y+.34*z);
-  const shade=ambient+diffuse*key;
+  const shade=strong?ambient*.63+diffuse*1.68*key:ambient+diffuse*key;
   const skyWeight=sky*(.17+bounce);
   return '#'+base.map((v,i)=>{
     const lit=v*shade+[12,5,0][i]*key;
@@ -169,19 +174,20 @@ function perimeter(frontFaces,points){
   }
   return path;
 }
-export function beadStamp(bead,angle,clipId,pitch=PITCH){
+export function beadStamp(bead,angle,clipId,pitch=PITCH,environment='studio'){
   let {shape,material,color}=bead;
   const faceted=bead.faceted??(shape==='facet'),roll=(bead.angle??0)*Math.PI/180;
   if(shape==='facet'&&!faceted)shape='round';
   if(material==='earthenware')color=clayTint(color);
-  if(hasOrganicSurface(shape))return organicStamp({...bead,color},angle,clipId,pitch);
+  if(hasOrganicSurface(shape))return organicStamp({...bead,color},angle,clipId,pitch,environment);
   const base=color.slice(1).match(/../g).map(s=>parseInt(s,16));
   const cos=Math.cos(angle),sin=Math.sin(angle);
   const mesh=beadMesh(shape,material,faceted);
   const foreshortening=Math.cos(pitch),sinPitch=Math.sin(pitch);
   const cr=Math.cos(roll),sr=Math.sin(roll);
   const points=mesh.vertices.map(([x,y,z])=>project([x,y*cr-z*sr,y*sr+z*cr],cos,sin,foreshortening,sinPitch));
-  const glass=material==='glass', visible=[], front=[];
+  const flat=environment==='flat',strong=environment==='strong',palette=flat?printPalette(color):null;
+  const glass=material==='glass'&&!flat, visible=[], front=[];
   for(const face of mesh.faces){
     const vertices=face.map(i=>points[i]);
     const normal=faceNormal(vertices);
@@ -190,7 +196,8 @@ export function beadStamp(bead,angle,clipId,pitch=PITCH){
     if(Math.abs(normal[2])<.001 || (back&&!glass))continue;
     const lightNormal=back?normal.map(n=>-n):normal;
     const lit=faceted?lightNormal.map(v=>Math.round(v*5)/5):lightNormal;
-    const fill=faceColor(base,lit,material);
+    const key=-.51*lit[0]-.64*lit[1]+.57*lit[2];
+    const fill=flat?palette[key<-.2?0:key<.19?1:key<.77?2:3]:faceColor(base,lit,material,strong);
     // Transmitted colour comes from the projected rear facets; oblique crown faces transmit less.
     const opacity=glass&&!back?' fill-opacity="'+(.77-.36*normal[2]).toFixed(2)+'"':'';
     visible.push({depth:vertices.reduce((sum,v)=>sum+v[2],0)/vertices.length,
@@ -200,9 +207,10 @@ export function beadStamp(bead,angle,clipId,pitch=PITCH){
   const outline=perimeter(front,points);
   // Blend the polygon lighting across curved polished surfaces while leaving
   // cylindrical rims, holes and the silhouette of a cut stone crisp.
-  const polish=!faceted && (shape==='round'||shape==='oval');
-  const gradient=polish?`<radialGradient id="${clipId}-polish" cx="32%" cy="25%" r="76%"><stop stop-color="${faceColor(base,[-.48,-.6,.64],material)}"/><stop offset=".43" stop-color="${color}"/><stop offset="1" stop-color="${faceColor(base,[.65,.72,.24],material)}"/></radialGradient>`:'';
+  const polish=!flat&&!faceted && (shape==='round'||shape==='oval');
+  const gradient=polish?`<radialGradient id="${clipId}-polish" cx="32%" cy="25%" r="76%"><stop stop-color="${faceColor(base,[-.48,-.6,.64],material,strong)}"/><stop offset=".43" stop-color="${color}"/><stop offset="1" stop-color="${faceColor(base,[.65,.72,.24],material,strong)}"/></radialGradient>`:'';
   const finish=polish?`<path d="${outline}" fill="url(#${clipId}-polish)" opacity=".78"/>`:'';
-  const grain=material==='earthenware'?clayGrain(angle,pitch):'';
-  return `<defs>${gradient}<clipPath id="${clipId}"><path d="${outline}"/></clipPath></defs><g clip-path="url(#${clipId})"><path d="${outline}" fill="${color}"/><g shape-rendering="crispEdges">${visible.map(f=>f.path).join('')}</g>${finish}${grain}</g>`;
+  const grain=material==='earthenware'&&!flat?clayGrain(angle,pitch):'';
+  const sheen=flat?'':materialFinish(material,color,clipId,angle,bead.angle??0,strong);
+  return `<defs>${gradient}<clipPath id="${clipId}"><path d="${outline}"/></clipPath></defs><g clip-path="url(#${clipId})"><path d="${outline}" fill="${color}"/><g shape-rendering="crispEdges">${visible.map(f=>f.path).join('')}</g>${finish}${sheen}${grain}</g>`;
 }

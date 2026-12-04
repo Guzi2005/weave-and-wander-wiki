@@ -1,15 +1,12 @@
-import {MAX_BEADS,MAX_LENGTH,minimumLength,strandLayout} from './model.js';
+import {MAX_BEADS,MAX_LENGTH,minimumLength,strandLayout,cordPoint} from './model.js';
 import {WIDTHS} from './facets.js';
 
 const turn=2*Math.PI;
 const angleDistance=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 
 // Sample the visible cord in screen space so hit distances remain meaningful edge-on.
-function projectedArc(pitch){
-  return Array.from({length:97},(_,i)=>{
-    const angle=turn*i/96;
-    return {x:Math.sin(angle),y:-Math.cos(pitch)*Math.cos(angle)};
-  });
+function projectedArc(pitch,mode){
+  return Array.from({length:129},(_,i)=>cordPoint(turn*i/128,pitch,mode));
 }
 
 function nearestOnArc(arc,point,radius){
@@ -40,7 +37,7 @@ export function preparePlacement(strand,bead,from,view){
     centre+=width(neighbour)+gap;
     angles.push(view.yaw+turn*centre/circumference);
   }
-  const arc=projectedArc(view.pitch);
+  const arc=projectedArc(view.pitch,view.mode);
   const freeRadius=strandLayout({...strand,beads:rest},view).radius;
   return {
     scale:layout.positions.at(-1).scale,

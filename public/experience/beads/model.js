@@ -8,6 +8,7 @@ export const SHAPES = {round:'圆珠', oval:'橄榄珠', facet:'切面珠', tube
 // Keep the original glazed porcelain finish and its persisted key for existing drawings.
 export const MATERIALS = {stone:'玉石', glass:'玻璃', wood:'木质', metal:'金属', earthenware:'陶', ceramic:'瓷',pearl:'珍珠',amber:'琥珀',lacquer:'漆',plastic:'塑料'};
 export const MAX_BEADS = 256;
+export const MAX_LAYERS = 8;
 export const MAX_LENGTH = 500;
 export const MIN_LENGTH = 3;
 
@@ -31,7 +32,7 @@ const classicRecipes=[
   ['黄铜隔片','disc','metal','#bd9553',6],['银管珠','tube','metal','#b8c1c5',8],
   ['氧化铁红陶','round','earthenware','#b4684a',10],['黑陶','tube','earthenware','#554f4d',9],
   ['青瓷','round','ceramic','#81aca0',9],['白瓷','oval','ceramic','#e8e4d8',8],
-  ['淡水珍珠','oval','pearl','#eee6d9',8],['巴洛克珍珠','baroque','pearl','#e5ded8',12],
+  ['圆珍珠','round','pearl','#f4e9df',9],['淡水珍珠','oval','pearl','#eee6d9',8],['巴洛克珍珠','baroque','pearl','#e5ded8',12],
   ['金珀','round','amber','#d99428',9],['蜜蜡原石','nugget','amber','#e7b757',11],
   ['朱漆珠','round','lacquer','#ac3026',10],['黑漆瓜棱','melon','lacquer','#312e32',11],
   ['透明亚克力','facet','plastic','#b5cbd9',10],['彩色树脂方珠','cube','plastic','#e59283',9],
@@ -61,51 +62,131 @@ export function parseBead(b){
   if(b.angle!==undefined)result.angle=((b.angle%360)+360)%360;
   return result;
 }
-export function parseStrand(raw) {
-  if (raw?.schema!=='ww-bead-strand' || raw.version!==1 || !Array.isArray(raw.beads) || raw.beads.length>MAX_BEADS)
-    throw Error('串珠图纸格式或版本不受支持。');
+function parseLayer(raw) {
+  if (!raw || !Array.isArray(raw.beads) || raw.beads.length>MAX_BEADS)
+    throw Error('图纸中的珠串无效。');
   const beads=raw.beads.map(parseBead);
   if (!Number.isFinite(raw.length) || raw.length<minimumLength(beads) || raw.length>MAX_LENGTH)
     throw Error('图纸的线长无效或不足以容纳珠子。');
-  return {schema:'ww-bead-strand',version:1,length:raw.length,beads};
+  return {length:raw.length,beads};
+}
+export function parseStrand(raw) {
+  if(raw?.schema!=='ww-bead-strand' || raw.version!==1)throw Error('串珠图纸格式或版本不受支持。');
+  const design={schema:raw.schema,version:raw.version,...parseLayer(raw)};
+  if(raw.layers!==undefined){
+    if(!Array.isArray(raw.layers)||raw.layers.length>=MAX_LAYERS)throw Error('图纸中的叠戴串数无效。');
+    design.layers=raw.layers.map(parseLayer);
+  }
+  if(raw.activeLayer!==undefined){
+    if(!Number.isInteger(raw.activeLayer)||raw.activeLayer<0||raw.activeLayer>(design.layers?.length??0))
+      throw Error('选中的珠串无效。');
+    design.activeLayer=raw.activeLayer;
+  }
+  if(raw.mode!==undefined){
+    if(!['necklace','bracelet'].includes(raw.mode))throw Error('佩戴方式无效。');
+    design.mode=raw.mode;
+  }
+  if(raw.environment!==undefined){
+    if(!['studio','strong','flat'].includes(raw.environment))throw Error('渲染环境无效。');
+    design.environment=raw.environment;
+  }
+  if(raw.matColor!==undefined){
+    if(typeof raw.matColor!=='string'||!/^#[a-f0-9]{6}$/i.test(raw.matColor))throw Error('桌垫颜色无效。');
+    design.matColor=raw.matColor.toLowerCase();
+  }
+  return design;
+}
+export function strandLayers(design) {
+  return [{length:design.length,beads:design.beads},...(design.layers??[])];
 }
 
-export function strandLayout(strand,{yaw=0,pitch=PITCH}={}) {
+const turn=Math.PI*2;
+// The necklace tapers below the collarbone. Sample its arc length in the
+// unprojected plane so the spacing between beads stays even as it hangs.
+function necklaceCurve(t){
+  const c=Math.cos(t),s=Math.sin(t);
+  return {x:.80*s*(1+.28*c),y:-1.15*c,
+    angle:Math.atan2(1.15*s,.80*(c+.28*(c*c-s*s)))};
+}
+const necklaceDistances=[0],segments=192;
+for(let i=1;i<=segments;i++){
+  const a=necklaceCurve((i-1)*turn/segments),b=necklaceCurve(i*turn/segments);
+  necklaceDistances.push(necklaceDistances[i-1]+Math.hypot(b.x-a.x,b.y-a.y));
+}
+const necklacePerimeter=necklaceDistances[segments];
+export function cordPoint(phase,pitch,mode='bracelet'){
+  if(mode!=='necklace')return {x:Math.sin(phase),y:-Math.cos(phase)*Math.cos(pitch),angle:phase};
+  const distance=((phase%turn+turn)%turn)/turn*necklacePerimeter;
+  let lo=0,hi=segments;
+  while(hi-lo>1){
+    const mid=(lo+hi)>>1;
+    if(necklaceDistances[mid]<=distance)lo=mid;else hi=mid;
+  }
+  const blend=(distance-necklaceDistances[lo])/(necklaceDistances[hi]-necklaceDistances[lo]);
+  const p=necklaceCurve((lo+blend)*turn/segments);
+  return {...p,y:p.y*Math.cos(pitch)};
+}
+
+export function layerViewBox(layers,index,mode='bracelet'){
+  const n=layers.length;
+  const spread=mode==='necklace'?27:34;
+  const height=(mode==='necklace'?416:360)+(n-1)*spread;
+  // Every layer is normalized by its own millimetres-to-SVG scale in
+  // strandLayout. Undo that normalization when arranging the stack.
+  const longest=Math.max(...layers.map(s=>s.length));
+  const zoom=layers[index].length/longest;
+  const width=392*height/360,dy=(index-(n-1)/2)*spread;
+  return [-width/(2*zoom),(-height/2-dy)/zoom,width/zoom,height/zoom].join(' ');
+}
+
+export function strandLayout(strand,{yaw=0,pitch=PITCH,mode=strand.mode??'bracelet'}={}) {
   const {beads,length} = strand;
   const circumference = length*10;
   const widthsMm = beads.map(b=>b.size*WIDTHS[b.shape]);
   const gap = (circumference-widthsMm.reduce((a,b)=>a+b,0))/(beads.length||1);
-  const radiusMm = circumference/(2*Math.PI);
+  const radiusMm = circumference/(mode==='necklace'?necklacePerimeter:turn);
   const scale = Math.min(150/radiusMm,184/(radiusMm+Math.max(0,...beads.map(b=>b.size))/2));
   let cursor = -(widthsMm[0]||0)/2;
   const radius = radiusMm*scale;
   const positions = beads.map((bead,i)=>{
-    const angle = yaw+(cursor+widthsMm[i]/2)/circumference*2*Math.PI;
+    const phase = yaw+(cursor+widthsMm[i]/2)/circumference*turn;
     cursor += widthsMm[i]+gap;
-    return {x:radius*Math.sin(angle),y:-radius*Math.cos(angle)*Math.cos(pitch),angle,scale:bead.size*scale/18};
+    const {x,y,angle}=cordPoint(phase,pitch,mode);
+    return {x:radius*x,y:radius*y,angle,phase,scale:bead.size*scale/18};
   });
   return {radius,positions};
 }
 
-export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=false,yaw=0,pitch=PITCH}={}) {
-  const {radius,positions}=strandLayout(strand,{yaw,pitch}),foreshortening=Math.cos(pitch);
+export function cordPath(radius,pitch,mode){
+  return Array.from({length:128},(_,i)=>{
+    const p=cordPoint(turn*i/128,pitch,mode);
+    return (i?'L':'M')+(p.x*radius).toFixed(3)+' '+(p.y*radius).toFixed(3);
+  }).join('')+'Z';
+}
+export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=false,yaw=0,pitch=PITCH,mode=strand.mode,environment=strand.environment}={}) {
+  const {radius,positions}=strandLayout(strand,{yaw,pitch,mode}),foreshortening=Math.cos(pitch);
   const beads=[],shadows=[];
-  positions.forEach(({x,y,angle,scale},i)=>{
+  positions.forEach(({x,y,angle,phase,scale},i)=>{
     const bead=strand.beads[i], width=9*WIDTHS[bead.shape];
     const tangent=Math.atan2(Math.sin(angle)*foreshortening,Math.cos(angle))*180/Math.PI;
     const transform=`translate(${x} ${y}) scale(${scale})`;
     const shadow=hasOrganicSurface(bead.shape)?organicShadow(bead.shape,angle,pitch,bead.material,bead.angle)
       :`<ellipse transform="rotate(${tangent})" rx="${width}" ry="7"/>`;
     shadows.push(`<g ${interactive?`data-bead-shadow="${i}"`:''} transform="${transform} translate(2.3 4.7)">${shadow}</g>`);
-    beads.push({depth:-Math.cos(angle)*Math.sin(pitch),svg:`<g transform="translate(${x} ${y})" ${interactive?`data-ring-bead="${i}"${i===selected?' data-selected=""':''}`:''}>
-      <g transform="scale(${scale})">${interactive?`<ellipse rx="${width+2}" ry="11" transform="rotate(${tangent})" fill="transparent"/>`:''}<g class="bead-art">${beadStamp(bead,angle,prefix+'-face-'+i,pitch)}</g></g></g>`});
+    beads.push({depth:-Math.cos(phase)*Math.sin(pitch),svg:`<g transform="translate(${x} ${y})" ${interactive?`data-ring-bead="${i}"${i===selected?' data-selected=""':''}`:''}>
+      <g transform="scale(${scale})">${interactive?`<ellipse rx="${width+2}" ry="11" transform="rotate(${tangent})" fill="transparent"/>`:''}<g class="bead-art">${beadStamp(bead,angle,prefix+'-face-'+i,pitch,environment)}</g></g></g>`});
   });
   beads.sort((a,b)=>a.depth-b.depth);
-  return `<defs><filter id="${prefix}-shadow" x="-30%" y="-30%" width="160%" height="165%"><feGaussianBlur stdDeviation="1.8"/></filter></defs>
-    <g fill="#5c5248" opacity=".16" filter="url(#${prefix}-shadow)">${shadows.join('')}</g>
-    <ellipse rx="${radius}" ry="${radius*foreshortening}" fill="none" stroke="#9a8465" stroke-width="1.2"/>
+  const flat=environment==='flat',strong=environment==='strong';
+  const filter=`<filter id="${prefix}-shadow" x="-30%" y="-30%" width="160%" height="165%"><feGaussianBlur stdDeviation="${strong?.6:1.8}"/></filter>`;
+  const cord=mode==='necklace'?`<path d="${cordPath(radius,pitch,mode)}"`:`<ellipse rx="${radius}" ry="${radius*foreshortening}"`;
+  return `${flat?'':'<defs>'+filter+'</defs>'}
+    <g fill="${flat?'#adb0a0':'#5c5248'}"${flat?'':` opacity="${strong?.32:.16}" filter="url(#${prefix}-shadow)"`}>${shadows.join('')}</g>
+    ${cord} data-cord="" fill="none" stroke="#9a8465" stroke-width="1.2"/>
     ${beads.map(b=>b.svg).join('')}`;
 }
 export function exportStrandSvg(payload) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="400" viewBox="-200 -166 400 332"><rect x="-200" y="-166" width="400" height="332" fill="#eeeee6"/>${strandDrawing(parseStrand(payload))}</svg>`;
+  const design=parseStrand(payload),layers=strandLayers(design);
+  const drawing=layers.map((strand,i)=>`<svg width="480" height="400" viewBox="${layerViewBox(layers,i,design.mode)}">${strandDrawing(strand,{prefix:'export-'+i,mode:design.mode,environment:design.environment})}</svg>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="400" viewBox="0 0 480 400"><rect width="480" height="400" fill="${design.matColor??'#eeeee6'}"/>${drawing}</svg>`;
 }

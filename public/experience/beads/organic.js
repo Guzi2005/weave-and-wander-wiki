@@ -1,4 +1,5 @@
 import {isPressedGlass,pressedShadow,pressedStamp} from './pressed-glass.js';
+import {materialFinish,printPalette,tint} from './lighting.js';
 import {clayGrain} from './earthenware.js';
 import {COWRIE_RADII,COWRIE_GROOVE,slitCentre,slitWidth} from '../../library/cowrie.js';
 
@@ -18,7 +19,7 @@ function tones(color,material,angle,pitch){
     deep:mix([48,49,63],strength+.28),warm:mix([208,165,129],.20)};
 }
 
-function cowrie(t){
+function cowrie(t,flat){
   const seam=[],teeth=[];
   for(let i=0;i<=32;i++){
     const x=(i/16-1)*.94, taper=Math.sqrt(Math.max(0,1-(i/16-1)**2));
@@ -31,12 +32,12 @@ function cowrie(t){
     }
   }
   const mouth='M'+seam.map(([x,y])=>x+' '+y).join(' L')+' L'+seam.slice().reverse().map(([x,,y])=>x+' '+y).join(' L')+'Z';
-  return '<g opacity=".38">'+path('M-16-6Q0-17 15-5L16-.6C7-4.5-1-6.5-10-2.7Q-14-1-16 2Z',t.light)
+  return (flat?'<g>':'<g opacity=".38">')+path('M-16-6Q0-17 15-5L16-.6C7-4.5-1-6.5-10-2.7Q-14-1-16 2Z',t.light)
     +path('M-15 .5C-11 8 3 10 14 1.8L16 11H-16Z',t.shade)
-    +'</g><g opacity=".8">'+path(mouth,COWRIE_GROOVE)+'</g><g opacity=".52">'+teeth.join('')+'</g>';
+    +'</g>'+path(mouth,COWRIE_GROOVE)+(flat?'<g>':'<g opacity=".52">')+teeth.join('')+'</g>';
 }
-function pearl(t){
-  return '<g opacity=".34">'+path('M-12 .7C-7.8-.9-9-4.4-4.9-5C-1.3-5.7.5-4 3-6.3C4.8-7.9 6.9-7.2 9-5.9L8-11H-12Z',t.light)
+function pearl(t,flat){
+  return (flat?'<g>':'<g opacity=".34">')+path('M-12 .7C-7.8-.9-9-4.4-4.9-5C-1.3-5.7.5-4 3-6.3C4.8-7.9 6.9-7.2 9-5.9L8-11H-12Z',t.light)
     +path('M-12 3.3C-6.7.8-7.5 6.7-2.6 6.1C1.6 5.6 2.8 7.9 5.6 5C7 3.6 6.5 2.2 8.5.4C10.4-1.1 11.7-1.2 12 .2V11H-12Z',t.shade)
     +path('M-9 4.7C-7.2 3.7-7.3 5.8-5.5 6.9C-3.5 8.2-2.8 7.3-.7 7.9C-3 9-6.2 8.5-9 6.8Z',t.warm)+'</g>';
 }
@@ -53,15 +54,24 @@ export function organicShadow(shape,angle,pitch,material,roll=0){
   if(isPressedGlass(shape))return pressedShadow(shape,angle,pitch,material,roll);
   return `<path transform="${poseMatrix(shape,angle,pitch,roll)}" d="${outlines[shape]}"/>`;
 }
-export function organicStamp({shape,material,color,angle:roll=0,faceted=false},angle,id,pitch){
-  if(isPressedGlass(shape))return pressedStamp({shape,material,color,angle:roll,faceted},angle,id,pitch);
+export function organicStamp({shape,material,color,angle:roll=0,faceted=false},angle,id,pitch,environment){
+  if(isPressedGlass(shape))return pressedStamp({shape,material,color,angle:roll,faceted},angle,id,pitch,environment);
   const silhouette=outlines[shape],t=tones(color,material,angle,pitch);
+  const flat=environment==='flat',strong=environment==='strong';
+  if(strong){
+    t.deep=tint(t.deep,'#171b26',.52);t.shade=tint(t.shade,'#292c3c',.31);
+    t.light=tint(t.light,'#fff9e7',.5);
+  }
+  if(flat)[t.deep,t.shade,t.warm,t.light]=printPalette(color);
   const c=Math.cos(angle),s=Math.sin(angle);
   // A broad diffuse falloff turns the curved surfaces away from the light.
   const cx=round(50-19*c-22*s),cy=round(50+19*s-22*c);
-  const cuts=faceted?'<g opacity=".34">'+path('M-12 -5 -2 -7 -6 1Z M-2 -7 7 -5 1 1Z M1 1 9 2 4 7Z',t.light)+path('M-6 1 -2 -7 1 1Z M-6 1 1 1 -3 8Z',t.shade)+'</g>':'';
+  const cuts=faceted?(flat?'<g>':'<g opacity=".34">')+path('M-12 -5 -2 -7 -6 1Z M-2 -7 7 -5 1 1Z M1 1 9 2 4 7Z',t.light)+path('M-6 1 -2 -7 1 1Z M-6 1 1 1 -3 8Z',t.shade)+'</g>':'';
   const showDetail=shape==='cowrie'?Math.max(0,Math.cos(roll*Math.PI/180)):1;
   const diffuse=`<radialGradient id="${id}-tone" cx="${cx}%" cy="${cy}%" r="83%"><stop stop-color="${t.light}"/><stop offset=".49" stop-color="${color}"/><stop offset=".83" stop-color="${t.shade}"/><stop offset="1" stop-color="${t.deep}"/></radialGradient>`;
-  return `<g transform="${poseMatrix(shape,angle,pitch,roll)}"><defs><clipPath id="${id}"><path d="${silhouette}"/></clipPath>${diffuse}</defs>`
-    +path(silhouette,color)+path(silhouette,`url(#${id}-tone)`)+`<g clip-path="url(#${id})"><g opacity="${showDetail}">${surfaces[shape](t)}</g>${cuts}${material==='earthenware'?clayGrain():''}</g></g>`;
+  const detail=flat?(showDetail>.08?surfaces[shape](t,true):path('M-16 2Q0 12 16 0V12H-16Z',t.shade)):
+    `<g opacity="${showDetail}">${surfaces[shape](t,false)}</g>`;
+  const sheen=flat?'':materialFinish(material,color,id,angle,roll,strong);
+  return `<g transform="${poseMatrix(shape,angle,pitch,roll)}"><defs><clipPath id="${id}"><path d="${silhouette}"/></clipPath>${flat?'':diffuse}</defs>`
+    +path(silhouette,color)+(flat?'':path(silhouette,`url(#${id}-tone)`))+`<g clip-path="url(#${id})">${detail}${sheen}${cuts}${material==='earthenware'&&!flat?clayGrain(angle,pitch):''}</g></g>`;
 }

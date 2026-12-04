@@ -1,52 +1,103 @@
 import {Vector3} from '../../../vendor/three/build/three.module.js';
-import {strandLayout} from '../model.js';
+import {strandLayers,strandLayout} from '../model.js';
 import {beadStamp} from '../facets.js';
 
-// Rasterize the workshop's material illustrations once per distinct bead.
-// Camera frames only project the wrist loop and composite cached sprites.
-export async function braceletRenderer(canvas,strand){
-  const ctx=canvas.getContext('2d'),cache=new Map();
-  const {positions,radius}=strandLayout(strand);
+const turn=2*Math.PI;
+
+// Allocate the design's spacing by length along the hanging cord. Uniform
+// angles would crowd the sides of a long necklace and stretch its centre.
+function necklaceAngles(drop){
+  const arc=[0],count=128;
+  for(let i=1;i<=count;i++){
+    const mid=turn*(i-.5)/count,s=Math.sin(mid),c=Math.cos(mid);
+    arc.push(arc.at(-1)+Math.hypot(c,(c>0?drop:.24)*s,.74*s)*turn/count);
+  }
+  return {length:arc.at(-1),angle(fraction){
+    const distance=fraction*arc.at(-1);
+    let i=1;while(i<count&&arc[i]<distance)i++;
+    return turn*(i-1+(distance-arc[i-1])/(arc[i]-arc[i-1]))/count;
+  }};
+}
+
+export async function braceletRenderer(canvas,design){
+  const ctx=canvas.getContext('2d'),cache=new Map(),neck=design.mode==='necklace';
   async function sprite(bead){
     const image=new Image(128,128);
-    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-18 -18 36 36">'+beadStamp(bead,0,'stone',.28)+'</svg>';
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-18 -18 36 36">'+
+      beadStamp(bead,0,'stone',.28,design.environment)+'</svg>';
     image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
     await image.decode();return image;
   }
-  const beads=await Promise.all(positions.map(async({angle,scale},i)=>{
-    const bead=strand.beads[i],key=[bead.shape,bead.material,bead.color,bead.angle??0,bead.faceted??(bead.shape==='facet')].join('/');
-    if(!cache.has(key))cache.set(key,sprite(bead));
-    return {angle,scale:scale/radius,image:await cache.get(key)};
+  const layers=strandLayers(design).filter(layer=>layer.beads.length);
+  // Set each row against its neighbour along the forearm; choose neckline
+  // lengths from each design and separate equal-length strands at the chest.
+  let offset=0,previousHalf=0,lastDrop=0;
+  const drops=new Map();
+  for(const layer of [...layers].sort((a,b)=>a.length-b.length)){
+    const drop=Math.max(.73,Math.min(6.7,.92+(layer.length-38)*.068),lastDrop+.29);
+    drops.set(layer,drop);lastDrop=drop;
+  }
+  const rows=await Promise.all(layers.map(async (layer,index)=>{
+    const {positions,radius}=strandLayout(layer);
+    const half=Math.max(0,...positions.map(p=>p.scale*9/radius));
+    if(index)offset+=previousHalf+half;
+    const shift=offset;
+    previousHalf=half;
+    const drop=drops.get(layer),arc=neck?necklaceAngles(drop):null;
+    const beads=await Promise.all(positions.map(async({angle,scale},i)=>{
+      const bead=layer.beads[i];
+      const key=[bead.shape,bead.material,bead.color,bead.angle??0,bead.faceted??(bead.shape==='facet')].join('/');
+      if(!cache.has(key))cache.set(key,sprite(bead));
+      return {angle:arc?arc.angle(angle/turn):angle,scale:arc?bead.size*arc.length/(layer.length*10*18):scale/radius,
+        image:await cache.get(key)};
+    }));
+    return {shift,drop,beads};
   }));
-  const a=new Vector3(),b=new Vector3();
-  return (pose,mirror,onWrist=true)=>{
+  const a=new Vector3(),b=new Vector3(),axis=new Vector3();
+  return (pose,mirror,worn=true)=>{
     const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
     const pw=Math.round(w*dpr),ph=Math.round(h*dpr);
     if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
     if(!pose)return;
     if(mirror){ctx.translate(w,0);ctx.scale(-1,1);}
+    let radius=pose.radius;
+    if(!worn)radius=Math.min(radius,h*.65/(neck?lastDrop+.5:1.5+offset));
     ctx.translate(pose.x,pose.y);
     a.set(1,0,0).applyQuaternion(pose.basis);
-    b.set(0,.76,0).applyQuaternion(pose.basis);
-    const depthSpan=Math.hypot(a.z,b.z);
-    function project(t){
-      const c=Math.cos(t),s=Math.sin(t);
-      return {x:pose.radius*(a.x*s+b.x*c),y:pose.radius*(a.y*s+b.y*c),z:a.z*s+b.z*c,
-        dx:a.x*c-b.x*s,dy:a.y*c-b.y*s};
+    b.set(0,1,0).applyQuaternion(pose.basis);
+    axis.set(0,0,1).applyQuaternion(pose.basis);
+    const visible=[];
+    for(const row of rows){
+      function project(t){
+        const s=Math.sin(t),c=Math.cos(t);
+        const vertical=neck?(c>0?row.drop:.24):.76;
+        const y=vertical*c,z=neck?-.74*c:-row.shift;
+        const dz=neck ? .74*s : 0;
+        // Only the body-facing side of the loop is obscured. The lower
+        // part of a necklace lies on the front of the chest.
+        const depth=neck?a.z*s-axis.z*.74*c:a.z*s+b.z*y;
+        const depthSpan=neck?Math.hypot(a.z,axis.z*.74):Math.hypot(a.z,b.z*.76);
+        return {x:radius*(a.x*s+b.x*y+axis.x*z),y:radius*(a.y*s+b.y*y+axis.y*z),
+          z:a.z*s+b.z*y+axis.z*z,dx:a.x*c-b.x*vertical*s+axis.x*dz,dy:a.y*c-b.y*vertical*s+axis.y*dz,
+          visible:!worn||depthSpan<.16||depth<=depthSpan*.28};
+      }
+      ctx.lineWidth=Math.max(1,radius*.022);ctx.strokeStyle='#977c55';ctx.beginPath();
+      let pen=false;
+      for(let i=0;i<=96;i++){
+        const p=project(i*turn/96);
+        if(!p.visible){pen=false;continue;}
+        if(pen)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);pen=true;
+      }
+      ctx.stroke();
+      for(const bead of row.beads){
+        const p=project(bead.angle);
+        if(p.visible)visible.push({...p,bead});
+      }
     }
-    ctx.lineWidth=Math.max(1,pose.radius*.026);ctx.strokeStyle='#977c55';ctx.beginPath();
-    let pen=false;
-    for(let i=0;i<=80;i++){
-      const p=project(i*Math.PI/40);
-      if(onWrist&&p.z>depthSpan*.23&&depthSpan>.16){pen=false;continue;}
-      if(pen)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);pen=true;
-    }
-    ctx.stroke();
-    const visible=beads.map(bead=>({...project(bead.angle),bead}))
-      .filter(p=>!onWrist||depthSpan<=.16||p.z<=depthSpan*.32).sort((p,q)=>q.z-p.z);
+    visible.sort((p,q)=>q.z-p.z);
     for(const {x,y,dx,dy,bead} of visible){
-      const size=36*bead.scale*pose.radius;
+      const size=36*bead.scale*radius;
       ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));
       ctx.scale(.76+.24*Math.min(1,Math.hypot(dx,dy)),1);
       ctx.drawImage(bead.image,-size/2,-size/2,size,size);ctx.restore();

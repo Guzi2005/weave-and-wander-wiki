@@ -1,4 +1,5 @@
 import {pressedMould} from './pressed-mould.js';
+import {materialFinish,printPalette,tint} from './lighting.js';
 import {clayGrain} from './earthenware.js';
 
 // Resolve the curved face, the far petals and the bore by depth before tracing
@@ -131,19 +132,27 @@ function view(shape,angle,pitch,glass,roll,faceted=false){
 export function pressedShadow(shape,angle,pitch,material,roll=0){
   return `<path d="${view(shape,angle,pitch,material==='glass',roll).bands[0]}" fill-rule="evenodd"/>`;
 }
-export function pressedStamp({shape,color,material,angle:roll=0,faceted=false},angle,id,pitch){
+export function pressedStamp({shape,color,material,angle:roll=0,faceted=false},angle,id,pitch,environment){
   const {bands,density}=view(shape,angle,pitch,material==='glass',roll,faceted),base=color.slice(1).match(/../g).map(v=>parseInt(v,16));
   const contrast={glass:.58,stone:.63,ceramic:.51,metal:.74,wood:.45,earthenware:.37,pearl:.40,amber:.69,lacquer:.82,plastic:.5}[material];
   const path=(d,fill)=>`<path d="${d}" fill="${fill}" fill-rule="evenodd"/>`;
+  const flat=environment==='flat',strong=environment==='strong';
+  const palette=flat?printPalette(color):null;
   const fills=bands.map((d,i)=>{
     if(!d)return '';
+    if(flat){
+      const index=[0,2,4,6].indexOf(i);
+      return index<0?'':path(d,palette[index]);
+    }
     const light=i/(levels.length-1);
     const rgb=base.map((v,k)=>Math.round(v*(1-contrast*(1-light)) + [20,26,31][k]*contrast*(1-light)));
-    return path(d,'#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join(''));
+    const tone='#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
+    return path(d,strong?tint(tone,i<4?'#12141d':'#fff6df',Math.abs(light-.5)*.85):tone);
   }).join('');
   // Apply transmission once to the whole bead, so overlapping tone bands do not
   // accumulate opacity. The thin rim can transmit a little of the underlying cord.
-  const mask=density.length?`<mask id="${id}-density" maskUnits="userSpaceOnUse" x="-16" y="-16" width="32" height="32"><rect x="-16" y="-16" width="32" height="32" fill="white" opacity=".68"/><g opacity=".58">${path(density[0],'white')}</g><g opacity=".64">${path(density[1],'white')}</g></mask>`:'';
-  const grain=material==='earthenware'?clayGrain(angle,pitch):'';
-  return `<defs><clipPath id="${id}"><path d="${bands[0]}" clip-rule="evenodd"/></clipPath>${mask}</defs><g clip-path="url(#${id})" ${mask?`mask="url(#${id}-density)"`:''}>${fills}${grain}</g>`;
+  const mask=!flat&&density.length?`<mask id="${id}-density" maskUnits="userSpaceOnUse" x="-16" y="-16" width="32" height="32"><rect x="-16" y="-16" width="32" height="32" fill="white" opacity=".68"/><g opacity=".58">${path(density[0],'white')}</g><g opacity=".64">${path(density[1],'white')}</g></mask>`:'';
+  const sheen=flat?'':materialFinish(material,color,id,angle,roll,strong);
+  const grain=!flat&&material==='earthenware'?clayGrain(angle,pitch):'';
+  return `<defs><clipPath id="${id}"><path d="${bands[0]}" clip-rule="evenodd"/></clipPath>${mask}</defs><g clip-path="url(#${id})" ${mask?`mask="url(#${id}-density)"`:''}>${fills}${sheen}${grain}</g>`;
 }

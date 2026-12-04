@@ -1,10 +1,10 @@
 import {beadStamp} from './facets.js';
-import {strandLayout} from './model.js';
+import {strandLayout,cordPath} from './model.js';
 import {preparePlacement} from './placement.js';
 
 const ns='http://www.w3.org/2000/svg';
-export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,restore,commit,rotate}){
-  let drag=null,lastWheel=null,suppressFreeClick=false;
+export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,restore,commit,rotate,focus}){
+  let drag=null,lastWheel=null,lastTap=null,suppressFreeClick=false;
   const freeButton=ui.querySelector('[data-bead-action=free]');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const ghost=document.createElementNS(ns,'svg');
@@ -72,15 +72,16 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,re
       drag.figures.set(id,{node,shadow,tangent:tangent(positions[id].angle,view.pitch)});
     }
     drag.stampAngle=positions[from].angle;
-    ghost.innerHTML=`<g>${beadStamp(source,drag.stampAngle,'bead-in-hand',view.pitch)}</g>`;
+    ghost.innerHTML=`<g>${beadStamp(source,drag.stampAngle,'bead-in-hand',view.pitch,view.environment)}</g>`;
     ghost.removeAttribute('hidden');
     drag.slot=null;
   }
   function renderSlot(slot,view){
     const preview=drag.plan.at(slot);
     const {radius,positions}=strandLayout(preview.strand,view);
-    const cord=ring.querySelector(':scope > ellipse');
-    cord.setAttribute('rx',radius);cord.setAttribute('ry',radius*Math.cos(view.pitch));
+    const cord=ring.querySelector('[data-cord]');
+    if(view.mode==='necklace')cord.setAttribute('d',cordPath(radius,view.pitch,view.mode));
+    else{cord.setAttribute('rx',radius);cord.setAttribute('ry',radius*Math.cos(view.pitch));}
     // Reuse the cut and shaded artwork throughout the gesture. Only the poses change.
     const starts=new Map();
     if(!reduced.matches){
@@ -115,6 +116,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,re
     if(!drag.moved&&Math.hypot(dx,dy)<(event.pointerType==='touch'?6:4))return;
     drag.mode??=(drag.central||drag.onFree)&&Math.abs(dy)>Math.abs(dx)*1.3?'roll':'move';
     drag.moved=true;
+    lastTap=null;
     if(drag.onFree)suppressFreeClick=true;
     if(drag.mode==='roll'){
       const angle=((Math.round((drag.source.angle??0)-dy*1.5)%360)+360)%360;
@@ -122,11 +124,11 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,re
       if(drag.from<0){
         drag.freeMarkup??=freeButton.innerHTML;
         const art=freeButton.querySelector('svg > g');
-        if(art)art.innerHTML=beadStamp({...drag.source,angle},.48,'free-rolling');
+        if(art)art.innerHTML=beadStamp({...drag.source,angle},.48,'free-rolling',undefined,drag.view.environment);
       }else{
         const pose=strandLayout(drag.strand,drag.view).positions[drag.from];
         const art=ring.querySelector(`[data-ring-bead="${drag.from}"] .bead-art`);
-        if(art)art.innerHTML=beadStamp({...drag.source,angle},pose.angle,'bead-rolling',drag.view.pitch);
+        if(art)art.innerHTML=beadStamp({...drag.source,angle},pose.angle,'bead-rolling',drag.view.pitch,drag.view.environment);
       }
       drag.previewAngle=angle;
       return;
@@ -157,7 +159,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,re
     const p=centre.matrixTransform(ghost.getScreenCTM().inverse());
     if(drag.snapped&&pose.angle!==drag.stampAngle){
       drag.stampAngle=pose.angle;
-      ghost.firstElementChild.innerHTML=beadStamp(drag.source,pose.angle,'bead-in-hand',drag.view.pitch);
+      ghost.firstElementChild.innerHTML=beadStamp(drag.source,pose.angle,'bead-in-hand',drag.view.pitch,drag.view.environment);
     }
     ghost.toggleAttribute('data-snapped',drag.snapped);
     ghost.firstElementChild.setAttribute('transform',`translate(${p.x} ${p.y}) scale(${units*drag.plan.scale})`);
@@ -180,7 +182,9 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,re
     if(place)commit(plan.at(slot).strand,slot,previewView,changedOrder);
     else if(!moved&&!onFree){
       if(from<0)select(-1);
-      edit();
+      const second=from>=0&&lastTap?.source===source&&lastTap.index===from&&event.timeStamp-lastTap.time<=350;
+      lastTap=from>=0&&!second?{source,index:from,time:event.timeStamp}:null;
+      if(second&&focus)focus(from);else edit();
     }
   }
   for(const surface of [stage,freeButton]){
