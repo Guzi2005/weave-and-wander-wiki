@@ -24,3 +24,33 @@
 .ap-motion-row button[aria-pressed=true] {color:var(--sage);background:var(--paper-deep)}
 .ap-motion-row svg {width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .ap-motion-row [hidden],.ap-motion-row [data-motion-pause]:not([data-paused=true]) svg:last-child,.ap-motion-row [data-paused=true] svg:first-child {display:none}
+
+.ap-sakura-plate {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:1rem .5rem;
+  max-width:39rem;
+  margin:1.25rem auto;
+  padding:0;
+  list-style:none;
+}
+.ap-sakura-plate a {
+  display:grid;
+  justify-items:center;
+  gap:.28rem;
+  color:var(--ink);
+  text-align:center;
+  text-decoration:none;
+  font:.9rem/1.35 var(--serif);
+}
+.ap-sakura-plate img {
+  display:block;
+  width:min(100%,5rem);
+  aspect-ratio:1;
+  object-fit:contain;
+}
+.ap-sakura-plate a:is(:hover,:focus-visible) span { text-decoration:underline; }
+@media(max-width:600px) {
+  .ap-sakura-plate { grid-template-columns:repeat(4,minmax(0,1fr)); gap:.85rem .35rem; }
+  .ap-sakura-plate img { width:min(100%,4rem); }
+}

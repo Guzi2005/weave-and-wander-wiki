@@ -443,6 +443,10 @@ export function createAssetPreview(data){
     if (item.group==='hats') path.push(['帽子',assetHref('node-hats')]);
     if(parent&&item.kind!=='books'&&parent.id!==book?.id)path.push([parent.title,assetHref(parent.id)]);
     if(model)path.push([model.title,assetHref(model.id)]);
+    const sakuraPlateId='WW-PAT-JP-SAKURA-00';
+    const sakuraIndex=item.record?.id===sakuraPlateId;
+    if(item.record?.collection_id==='jp_sakura' && !sakuraIndex)
+      path.push(['樱纹',assetHref('images-'+sakuraPlateId)]);
     const chineseBook=item.kind==='books' && isChineseEdition(item);
     const title=chineseBook?bookLinkTitle(item.title):item.title;
     const westernBook=item.kind==='books' && !chineseBook && /[a-z\u00c0-\u024f\u0400-\u04ff]/iu.test(title) && !/\p{Script=Han}/u.test(title);
@@ -457,6 +461,14 @@ export function createAssetPreview(data){
     const imageLink=`<a class="ap-bookmark-tag" data-primary-tag href="${imageLibraryHref}">图像</a>`;
     const primaryTag=item.kind==='books' || (detailLabel==='图像' && imageTagged)?'':`<span class="ap-bookmark-tag" data-primary-tag>${escape(detailLabel)}</span>`;
     const attribute=primaryTag+(imageTagged?imageLink:'');
+    if(sakuraIndex){
+      const variants=items.filter(other=>other.kind==='motifs' && other.record?.collection_id==='jp_sakura' && other.record.id!==sakuraPlateId)
+        .sort((a,b)=>a.record.id.localeCompare(b.record.id));
+      const cells=variants.map(other=>`<li><a href="${assetHref(other.id)}">${image(other.cover,'')}<span>${escape(other.title)}</span></a></li>`).join('');
+      return `${trail}<header class="ap-detail-heading has-pattern-diagram"><div class="ap-heading-copy"><h1>${heading}</h1>${names}<div class="mp-asset-links">${attribute}</div></div>
+        <img class="ap-pattern-diagram" src="${escape(item.cover)}" alt="樱纹基本形"></header>
+        <ul class="ap-sakura-plate" aria-label="樱纹图版">${cells}</ul>${sourceFooter(item)}`;
+    }
     if(item.kind==='files')return `${trail}<header class="ap-detail-heading"><div><h1>${heading}</h1>${names}<div class="mp-asset-links">${attribute}</div></div></header>${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
 
     const images = mode === 'images' ? media(item) : [];
@@ -604,6 +616,7 @@ export function createAssetPreview(data){
     }
     if(!current)return;
     events=new AbortController();
+    if(root.querySelector('.ap-sakura-plate'))return;
     mountSourceMaps(root);
     if(current.kind==='books')mountContentsScans(root,events.signal);
     if(current?.entry?.id==='norse-band'){mountNorse(root,events.signal);return;}
