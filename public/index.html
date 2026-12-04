@@ -64,6 +64,17 @@
   <div id="view" aria-live="polite"></div>
 </main>
 <script type="module" src="/library/site-navigation.js?v=guide-fullscreen-1"></script>
-<script type="module" src="/app.js"></script>
+<div id="page-loading" class="route-loading" role="status" hidden>
+  <svg aria-hidden="true" viewBox="0 0 102 80" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m16 72 15-43 17 43m-28-10h53m-8-1 8-33m0 33 10 11M35 67l22 3"/>
+    <path d="m32 9 46 14m-46 27 46-22" stroke-width="1.2"/>
+    <path d="M66 25h27m-17-5v11m4-10v9m4-8v7"/>
+    <g class="spinning-rim"><circle cx="31" cy="30" r="22"/><circle cx="31" cy="30" r="19" stroke-width="1"/>
+      <path d="M31 11v38M12 30h38M17.6 16.6l26.8 26.8m0-26.8L17.6 43.4"/><circle cx="31" cy="30" r="3" fill="currentColor"/></g>
+  </svg>
+  <span>正在加载页面</span><button class="btn" type="button" hidden>刷新本页</button>
+</div>
+<script src="/library/page-loading.js"></script>
+<script type="module" id="wiki-app" src="/app.js"></script>
 </body>
 </html>

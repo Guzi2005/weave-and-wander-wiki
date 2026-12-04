@@ -1,3 +1,4 @@
+import {readPageJSON} from './read-page-json.js';
 import {uyghurPrintBook} from './uyghur-print-book.js';
 import {sichuanProvinceMap,renderSichuanDivision} from './sichuan-divisions.js';
 import {renderLiangshanBranch,liangshanBranchLink} from './liangshan-branches.js';
@@ -33,7 +34,7 @@ export function validateKnowledge({ethnicities,provinces}){
   return {ethnicities,provinces,ethnicMap:new Map(ethnicities.map(row=>[row.id,row])),provinceMap:new Map(provinces.map(row=>[row.id,row]))};
 }
 export async function loadKnowledgeBase(){
-  const read=async name=>{const response=await fetch(new URL(`./research/${name}`,import.meta.url));if(!response.ok)throw new Error(`资料加载失败：${name}`);return response.json();};
+  const read=name=>readPageJSON(new URL(`./research/${name}`,import.meta.url));
   const [a,b,provinces]=await Promise.all([read('ethnic-a.json'),read('ethnic-b.json'),read('provinces.json')]);
   return validateKnowledge({ethnicities:[...a,...b].sort((x,y)=>x.id.localeCompare(y.id)),provinces});
 }

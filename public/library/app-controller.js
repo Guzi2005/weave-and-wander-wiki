@@ -65,7 +65,7 @@ export function createProjectLibrary(view,{readOnly=false}={}){
    const requestedPlate=asset && host.querySelector('[data-selected-illustration]');
    if(requestedPlate)requestedPlate.scrollIntoView({block:'center',behavior:'instant'});
    else scrollTo({top:sameTopic?y:0,behavior:'instant'});
-  }catch(error){if(token!==latest)return;view.innerHTML='<p class="rm-error" role="alert">资料库未能加载。<button type="button">重新加载</button></p>';view.querySelector('button').onclick=()=>{initPromise=null;render(location.hash);};console.error(error);}
+  }catch(error){if(token!==latest)return;initPromise=null;throw error;}
  }
  function leave(){attached=false;latest++;instance?.assets.cleanup();instance?.libraryView.cleanup();instance?.toc.cleanup();}
  function updatesWorldMap(hash){

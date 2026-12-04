@@ -1,3 +1,4 @@
+import {readPageJSON} from './read-page-json.js';
 const edits=new Map();
 const owner='section,details,[data-ai-section],article,.ap-book-catalog';
 const headings='.ap-book-catalog > h2, :is(section,article,[data-ai-section]) :is(h2,h3,h4), details > summary';
@@ -91,8 +92,8 @@ function editor(section,heading,id,state){
 
 export async function mountSectionEdits(view,canEdit){
   try{
-    const response=await fetch('/api/section-edits',{cache:'no-store'});
-    if(response.ok)for(const row of await response.json())edits.set(row.id,{revision:row.revision,changes:JSON.parse(row.changes)});
+    const rows=await readPageJSON('/api/section-edits',{cache:'no-store'});
+    for(const row of rows)edits.set(row.id,{revision:row.revision,changes:JSON.parse(row.changes)});
   }catch{}
   const mounted=new WeakSet();
   function scan(){

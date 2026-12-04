@@ -2267,9 +2267,14 @@ body {
 
 #view{transition:opacity .15s ease}
 #view[aria-busy=true]{opacity:0}
-.route-loading{position:fixed;z-index:50;inset:49% auto auto 50%;width:1.4rem;height:1.4rem;margin-left:-.7rem;border:2px solid var(--line);border-top-color:var(--sage);border-radius:50%;pointer-events:none;animation:route-spin .8s linear infinite}
+.route-loading:not([hidden]){position:fixed;z-index:50;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:.45rem;color:var(--sage);background:var(--paper);padding:1rem 1.4rem;font:1rem var(--serif)}
+.route-loading button[hidden]{display:none}
+.route-loading svg{width:5rem;height:4rem}
+.spinning-rim{transform-origin:31px 30px;animation:route-spin 2.4s linear infinite}
+.route-error .btn{margin-inline-end:.65rem}
 @keyframes route-spin{to{transform:rotate(1turn)}}
-@media(prefers-reduced-motion:reduce){#view{transition:none}.route-loading{animation:none}}
+@media(prefers-reduced-motion:reduce){#view{transition:none}.spinning-rim{animation:none}}
+
 
 .wiki-control-hint {
   position: fixed;

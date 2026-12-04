@@ -1,6 +1,7 @@
 import {LIBRARY_KEYS} from './library-store.js';
+import {readPageJSON} from './read-page-json.js';
 export async function createProjectPersistence({readOnly=false}={}){
- const response=await fetch('/api/library/bootstrap',{cache:'no-store'});if(!response.ok)throw new Error('无法加载项目资料库');const bootstrap=await response.json();
+ const bootstrap=await readPageJSON('/api/library/bootstrap',{cache:'no-store'});
  let state=bootstrap.state||{topics:null,trees:null,records:{},autosaves:[]},queue=Promise.resolve();const dirty=new Map(),fileRefs=new WeakMap(),files=new Map(),listeners=new Set();
  const notify=(ok,error)=>listeners.forEach(fn=>fn({ok,error}));
  async function json(url,options){const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',...options?.headers}});const result=await response.json();if(!response.ok)throw new Error(result.error||'项目保存失败');return result;}

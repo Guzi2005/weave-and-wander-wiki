@@ -8,7 +8,7 @@ import {breadcrumb} from './library/breadcrumb.js';
 import {hasPermission} from './library/account-permissions.js';
 import {headRatio} from './library/head-scale.js';
 import {retiredTopicRoutes} from './library/library-management.js';
-import {createProjectLibrary} from '/library/app-controller.js';
+import {readPageJSON} from './library/read-page-json.js';
 import {mountPageHistory} from '/library/page-history.js';
 import {renderPractice,renderHome,renderGuide,renderContribute} from '/player-pages.js';
 import {REGION_TAGS, ETHNIC_TAGS} from '/tag-presets.js';
@@ -41,8 +41,8 @@ showEntryBanner();
 import {linkToAccount, restoreReadingPosition} from './library/wiki-return.js';
 
 const staticExport = document.querySelector('meta[name="ww-public"]')?.content === 'true';
-const currentUser = await fetch('/api/auth/session', {cache:'no-store'})
-    .then(response => response.json()).then(result => result.user).catch(() => null);
+const currentUser = await readPageJSON('/api/auth/session', {cache:'no-store'}, 3500)
+    .then(result => result.user).catch(() => null);
 function showAccountLink() {
   const account = document.createElement('a');
   account.className = 'wiki-account-link';
@@ -67,13 +67,17 @@ showAccountLink();
 const PUBLIC_SITE = staticExport || !hasPermission(currentUser,'content');
 if (PUBLIC_SITE) document.documentElement.classList.add('public-site');
 const {mountSectionEdits}=await import('./library/section-edits.js');
-await mountSectionEdits(view,hasPermission(currentUser,'content'));
+void mountSectionEdits(view,hasPermission(currentUser,'content'));
 const canReview = hasPermission(currentUser,'reviews');
 if(canReview){
   const {mountAiReviews}=await import('./library/ai-reviews.js');
   mountAiReviews(view);
 }
-const projectLibrary=createProjectLibrary(view,{readOnly:PUBLIC_SITE});
+let projectLibrary;
+async function getProjectLibrary(){
+  const {createProjectLibrary}=await import('/library/app-controller.js');
+  return projectLibrary ??= createProjectLibrary(view,{readOnly:PUBLIC_SITE});
+}
 mountPageHistory(view);
 let activeViewer = null;
 let activeExperience = null;
@@ -147,6 +151,7 @@ function thumb(item, className) {
 }
 
 async function api(path, options = {}) {
+  if ((options.method || 'GET').toUpperCase() === 'GET' && !options.signal) return readPageJSON(path, options);
   const res = await fetch(path, options);
   let body = null;
   try { body = await res.json(); } catch { /* 非 JSON 响应 */ }
@@ -196,10 +201,13 @@ function section(title, children, open = true) {
 }
 
 function renderRouteError(err) {
+  const refresh = el('button', {type:'button', class:'btn', text:'刷新本页'});
+  refresh.onclick = () => location.reload();
   view.replaceChildren(
     el('h1', { class: 'page-title', text: '页面加载失败' }),
     el('div', { class: 'panel route-error' }, [
-      el('p', { text: `错误信息：${err.message}` }),
+      el('p', { text: err.message }),
+      refresh,
       el('a', { class: 'btn btn-quiet', href: '#/archive', text: '返回资料库' }),
     ]),
   );
@@ -1064,23 +1072,20 @@ async function renderWorkshop(params, token) {
 }
 
 // ---------- 路由 ----------
-const routeSpinner=el('div',{class:'route-loading',role:'status','aria-label':'正在加载页面'});
-routeSpinner.hidden=true;
-document.body.append(routeSpinner);
 async function route() {
   const canonical=canonicalBookRoute(location.hash);
   if(canonical!==location.hash)history.replaceState(history.state,'',canonical);
   const token=++routeToken;
   pendingNav=null;
-  const withinWorldMap=projectLibrary.updatesWorldMap(location.hash);
+  const withinWorldMap=projectLibrary?.updatesWorldMap(location.hash);
   const fade=!withinWorldMap && view.hasChildNodes() && view.getAttribute('aria-busy')!=='true' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(!withinWorldMap){
     view.setAttribute('aria-busy','true');
     view.inert=true;
   }
-  const loading=withinWorldMap?null:setTimeout(()=>{if(!isStale(token))routeSpinner.hidden=false;},200);
+  window.dispatchEvent(new Event('wiki-route-loading'));
   if(fade)await new Promise(resolve=>setTimeout(resolve,150));
-  if(isStale(token)){clearTimeout(loading);return;}
+  if(isStale(token))return;
   leaveAtlas?.();leaveAtlas=null;
   leaveRelations?.();leaveRelations=null;
   activeExperience?.cleanup();activeExperience=null;
@@ -1100,10 +1105,10 @@ async function route() {
   const params = new URLSearchParams(queryPart || '');
 
   const libraryPath=['/archive','/assets','/regions','/region','/ethnic','/culture','/asset','/record'].some(prefix=>pathPart===prefix||pathPart.startsWith(prefix+'/'))||(pathPart==='/contribute/library'&&!PUBLIC_SITE);
-  if(!libraryPath)projectLibrary.leave();
+  if(!libraryPath)projectLibrary?.leave();
   const dispatch = async () => {
     if(pathPart==='/culture/topic-costume-books'){
-      projectLibrary.leave();setNavCurrent('research');document.title='404 · W&W Wiki';
+      projectLibrary?.leave();setNavCurrent('research');document.title='404 · W&W Wiki';
       view.replaceChildren(el('h1',{text:'404 · 页面未找到'}),el('a',{href:'#/research/books',text:'前往图书画册'}));return;
     }
     if(pathPart==='/admin/reviews'){
@@ -1113,11 +1118,11 @@ async function route() {
         return;
       }
       const {renderPendingReviews}=await import('./library/review-queue.js');
-      const page=await renderPendingReviews(projectLibrary.bookReviewEntries());
+      const page=await renderPendingReviews((await getProjectLibrary()).bookReviewEntries());
       if(!isStale(token))view.replaceChildren(page);
       return;
     }
-    if(libraryPath){await projectLibrary.render(hash);return;}
+    if(libraryPath){const library=await getProjectLibrary();if(!isStale(token))await library.render(hash);return;}
     if (pathPart === '/' || pathPart === '') {
       renderHome({view,el,setNavCurrent});
     } else if(pathPart === '/relations'){
@@ -1181,9 +1186,7 @@ async function route() {
   await dispatch().catch((err) => {
     if (!isStale(token)) renderRouteError(err);
   });
-  clearTimeout(loading);
   if(isStale(token))return;
-  routeSpinner.hidden=true;
   view.inert=false;
   view.removeAttribute('aria-busy');
   if(canReview && pathPart.startsWith('/asset/') && params.has('review')){
