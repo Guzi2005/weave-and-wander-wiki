@@ -194,6 +194,12 @@ async function authenticate(request, db, action, body) {
   return reply(200,{user:withProfile(publicAccess(await db.prepare(accessSelect+' WHERE users.id=?').bind(user.id).first()),await db.prepare(profileRead).bind(user.id).first())},{'Set-Cookie':'ww_session='+token+cookieFlags+'; Max-Age='+maxAge});
 }
 
+export const sectionWriteSQL='INSERT INTO section_edits(id,revision,changes) SELECT ?,1,? WHERE ?=0 OR EXISTS(SELECT 1 FROM section_edits WHERE id=?) ON CONFLICT(id) DO UPDATE SET revision=section_edits.revision+1,changes=excluded.changes WHERE section_edits.revision=?';
+export function validSection(input){
+  return typeof input?.id==='string' && input.id.length>0 && input.id.length<=1024 &&
+    Number.isSafeInteger(input.revision) && input.revision>=0 && Array.isArray(input.changes) &&
+    input.changes.every(row=>Array.isArray(row) && row.length===3 && Number.isSafeInteger(row[0]) && row[0]>=0 && typeof row[1]==='string' && typeof row[2]==='string');
+}
 function grantGuard(permission){
   return "EXISTS ("+sessionQuery+" AND role='admin' AND (NOT EXISTS(SELECT 1 FROM admin_grants WHERE uid=users.id) OR EXISTS(SELECT 1 FROM admin_grants,json_each(grants) WHERE uid=users.id AND value='"+permission+"')))";
 }
@@ -222,6 +228,8 @@ async function route(request, db, contributions) {
     const user=await currentAccount(request,db);
     return user ? reply(200,contributions[user.id] ?? {created:[],revised:[]}) : error(401,'请先登录');
   }
+  if(pathname==='/api/section-edits' && request.method==='GET')
+    return reply(200,(await db.prepare('SELECT * FROM section_edits').all()).results);
   const admin = pathname === '/api/admin' || pathname.startsWith('/api/admin/');
   let actor, token;
   if (admin) {
@@ -229,6 +237,13 @@ async function route(request, db, contributions) {
     actor = token && publicAccess(await db.prepare(sessionQuery).bind(token,Date.now()).first());
     if (!actor || actor.role !== 'admin') return error(actor ? 403 : 401,'请使用管理员账号登录');
     if(pathname!=='/api/admin' && !allowed(actor,routePermission(pathname)))return error(403,'缺少此项权限');
+    if(pathname==='/api/admin/section-edits' && request.method==='PUT'){
+      const input=await readBody(request,262144);
+      if(!validSection(input))return error(422,'小节内容无效');
+      const {id,revision,changes}=input;
+      const result=await db.prepare(sectionWriteSQL).bind(id,JSON.stringify(changes),revision,id,revision).run();
+      return result.meta.changes?reply(200,{revision:revision+1}):error(409,'该小节已被修改，请刷新核对');
+    }
     if(pathname==='/api/admin/access' && request.method==='GET'){
       const [users,applications]=await db.batch([db.prepare(rosterSQL),db.prepare(applicantsSQL)]);
       return reply(200,{users:users.results.map(publicAccess),applications:applications.results});

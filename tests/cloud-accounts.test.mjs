@@ -15,6 +15,7 @@ test('云端账号从邀请注册到授权、撤销、限流及退出', async t 
       const statement = args => ({
         bind:(...params) => statement(params),
         first:() => query.get(...args),
+        all:() => ({results:query.all(...args)}),
         run:() => ({meta:query.run(...args)}),
         execute:() => query.columns().length ? {results:query.all(...args)} : {meta:query.run(...args)},
       });
@@ -54,6 +55,15 @@ test('云端账号从邀请注册到授权、撤销、限流及退出', async t 
   const login = await call('/api/auth/login',{email:user.email,password:credentials.password});
   assert.equal(login.status,200);
   const cookie = authCookie(login);
+  const change={id:'book:intro',revision:0,changes:[[1,'原文','修订']]};
+  const write=(body,auth)=>call('/api/admin/section-edits',body,auth,base,'PUT');
+  assert.equal((await write(change,'')).status,401);
+  assert.equal((await write(change,cookie)).status,200);
+  assert.equal((await write(change,cookie)).status,409);
+  const [published]=await (await call('/api/section-edits')).json();
+  assert.deepEqual(JSON.parse(published.changes),change.changes);
+  assert.equal(published.revision,1);
+
   const jpeg=readFileSync(new URL('../public/assets/mosuo-video-130s.jpg',import.meta.url));
   const profile={username:'Emma',city:'巴黎',avatar:'data:image/jpeg;base64,'+jpeg.toString('base64')};
   assert.equal((await call('/api/auth/profile',profile)).status,401);

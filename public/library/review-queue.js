@@ -1,3 +1,4 @@
+import {applySection} from './section-edits.js';
 import {reviewHash,reviewUpdateKey} from './ai-reviews.js';
 
 function element(tag,text){
@@ -15,6 +16,9 @@ export async function pendingBookReviews(entriesPromise){
 
   for(const book of books.sort((a,b)=>a.title.localeCompare(b.title,'zh-CN'))){
     template.innerHTML=book.sections;
+    for(const section of template.content.querySelectorAll('[data-ai-section]')){
+      applySection(section,section.querySelector(':scope > h2,:scope > summary'),section.dataset.aiSection);
+    }
     const sections=await Promise.all([...template.content.querySelectorAll('[data-ai-section]')].map(async section=>({
       hash:await reviewHash(section),
       key:section.dataset.aiSection,

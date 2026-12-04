@@ -1,5 +1,8 @@
 export async function reviewHash(section){
-  const bytes=new TextEncoder().encode(section.dataset.aiSection+'\n'+section.innerHTML);
+  const clean=section.cloneNode(true);
+  clean.querySelectorAll('[data-section-tools],.ai-review-pill').forEach(node=>node.remove());
+  clean.querySelectorAll('[data-edit-key]').forEach(node=>node.removeAttribute('data-edit-key'));
+  const bytes=new TextEncoder().encode(section.dataset.aiSection+'\n'+clean.innerHTML);
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
 }
@@ -18,7 +21,7 @@ export function mountAiReviews(view){
       const endpoint='/api/admin/reviews/'+hash;
       const button=document.createElement('button');
       button.type='button';button.className='ai-review-pill';button.textContent='AI生成';
-      heading.append(' ',button);
+      heading.append(button);
       async function update(method){
         button.disabled=true;
         try{
@@ -48,5 +51,9 @@ export function mountAiReviews(view){
     node.querySelectorAll('[data-ai-section]').forEach(attach);
   };
   new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(scan))).observe(view,{childList:true,subtree:true});
+  view.addEventListener('section-saved',event=>{
+    const section=event.target.closest('[data-ai-section]');
+    if(section){section.querySelector('.ai-review-pill')?.remove();attach(section);}
+  });
   scan(view);
 }

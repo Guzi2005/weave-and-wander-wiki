@@ -1,0 +1,6 @@
+[data-section-tools]{display:inline-flex;align-items:center;gap:.18em;margin-inline-start:.45em;vertical-align:middle;font:12px var(--sans);color:var(--sage)}
+[data-section-tools] button{display:inline-grid;place-items:center;width:26px;height:26px;padding:4px;border:0;background:transparent;color:inherit;cursor:pointer}
+[data-section-tools] button:hover,[data-section-tools] button:focus-visible{background:var(--mint)}
+[data-section-tools] svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.section-edit-field{white-space:pre-wrap;box-shadow:inset 0 -1px var(--line)}
+.section-edit-field:focus{outline:1px solid var(--sage);outline-offset:2px}

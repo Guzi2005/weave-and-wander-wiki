@@ -1,4 +1,4 @@
-import {allPermissions,allowed,routePermission,profileBodyLimit} from './cloud/accounts.mjs';
+import {validSection,allPermissions,allowed,routePermission,profileBodyLimit} from './cloud/accounts.mjs';
 import {normalizeLibraryBookTitles} from './public/library/book-titles.js';
 import {includePrintBook} from './public/library/uyghur-print-book.js';
 import {canonicalBookRoute} from './public/library/book-identifiers.js';
@@ -353,6 +353,7 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
       const pathname = url.pathname;
       if (pathname.startsWith('/api/')) {
         let actorId;
+        if(pathname==='/api/section-edits' && req.method==='GET')return sendJson(res,200,getAccounts().sectionEdits());
         const writing = !['GET','HEAD'].includes(req.method);
         if (writing && !guardLocalWrite(req,res)) return;
         if(pathname==='/api/admin-applications' && req.method==='POST'){
@@ -375,6 +376,12 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
           if (user?.role !== 'admin') return sendError(res,user ? 403 : 401,'请使用管理员账号登录');
           const permission=routePermission(pathname);
           if(pathname!=='/api/admin' && !allowed(user,permission))return sendError(res,403,'缺少此项权限');
+          if(pathname==='/api/admin/section-edits' && req.method==='PUT'){
+            const input=await readJson(req,262144);
+            if(!validSection(input))return sendError(res,422,'小节内容无效');
+            return getAccounts().saveSection(input.id,input.revision,JSON.stringify(input.changes))
+              ?sendJson(res,200,{revision:input.revision+1}):sendError(res,409,'该小节已被修改，请刷新核对');
+          }
           if(pathname==='/api/admin/access' && req.method==='GET')return sendJson(res,200,getAccounts().accessOverview());
           if(pathname==='/api/admin/access' && req.method==='PATCH')return sendJson(res,...getAccounts().changeAccess(req,await readJson(req,4096)));
           if(pathname === '/api/admin/reviews' && req.method === 'GET')return sendJson(res,200,{accepted:getAccounts().acceptedReviews()});

@@ -66,6 +66,8 @@ function showAccountLink() {
 showAccountLink();
 const PUBLIC_SITE = staticExport || !hasPermission(currentUser,'content');
 if (PUBLIC_SITE) document.documentElement.classList.add('public-site');
+const {mountSectionEdits}=await import('./library/section-edits.js');
+await mountSectionEdits(view,hasPermission(currentUser,'content'));
 const canReview = hasPermission(currentUser,'reviews');
 if(canReview){
   const {mountAiReviews}=await import('./library/ai-reviews.js');
