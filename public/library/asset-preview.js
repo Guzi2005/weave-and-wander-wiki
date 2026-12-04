@@ -1,5 +1,6 @@
 import {catalogText,indexNativeNames,languageRun} from './catalog-type.js';
 import {additionalNames,namedTitle,referenceUrl,webReference} from './web-reference.js';
+import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {plateFigure,plateImage} from './plate-figure.js';
 import {hasSourceImages,imageLibrary,imageLibraryHref,isBookRecord as isBook,mediaKey} from './image-library.js';
 import {externalLinkMark} from './external-link.js';
@@ -565,12 +566,30 @@ export function createAssetPreview(data){
       }
     }
     const pictured=new Set(record?.illustration_ids||[]);
-    const relatedLinks = (record?.related_ids || []).filter(id=>!pictured.has(id)).map(id => {
+    const listed=new Set(pictured);
+    const pictures=illustrations(item);
+    let regional='';
+    if(record?.category==='地区'){
+      const members=new Set(record.local_entry_ids||[]);
+      const href=assetHref(record.id);
+      const children=[], entries=[];
+      for(const row of data.records){
+        if(row.id===record.id)continue;
+        const child=row.region_parent_id===record.id || row.parent_id===record.id || belongsTo(row,href);
+        if(row.category==='地区' ? !child : !child && !members.has(row.id))continue;
+        listed.add(row.id);
+        if(pictured.has(row.id))continue;
+        (row.category==='地区'?children:entries).push(recordCard(row));
+      }
+      const images=new Set((item.pictures||[]).map(pic=>pic.entry.path));
+      regional=regionSection(record.id,'subregions','下一级地区',regionCardGrid(children,images))+
+        regionSection(record.id,'local-entries','本地区收录条目',regionCardGrid(entries,images)+pictures);
+    }
+    const relatedLinks = (record?.related_ids || []).filter(id=>!listed.has(id)).map(id => {
       const target = byId.get(id) || byId.get('images-'+id);
       return target ? `<li><a href="${assetHref(id)}">${catalogText(target.title,target.record?.names)}</a></li>` : '';
     }).join('');
-    const pictures=illustrations(item);
-    return detail(item)+pictures+(pictures && item.kind==='files'?mediaDialog():'')
+    return detail(item)+(regional||pictures)+(pictures && item.kind==='files'?mediaDialog():'')
       + (references.length ? `<section class="ap-detail-section entry-references" data-ai-section="${escape(record.id)}:references"><h2>资料来源</h2><ol>${references.map(ref=>'<li>'+ref+'</li>').join('')}</ol></section>` : '')
       + (evidence.length ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:citations"><h2>资料引文</h2><ul>${evidence.join('')}</ul></section>` : '')
       + (relatedLinks ? `<section class="ap-detail-section"><h2>关联条目</h2><ul>${relatedLinks}</ul></section>` : '');

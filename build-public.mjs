@@ -23,7 +23,7 @@ addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLi
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261204-ysabeau';
+const PUBLIC_VERSION = 'wiki-20261204-region-cards';
 const chunkedAssets = {};
 
 try {
@@ -178,6 +178,7 @@ const publicRecords = sourceRecords.map(r => ({
   observations:(r.observations || []).filter(x => !/\/(?:assets|media)\//.test(x)),
   names:r.names?.map(({lang,text})=>({lang,text})),
   ethnicities:r.ethnicities, tagIds:r.tagIds, contents:r.contents, bookTitles:r.bookTitles,
+  region_parent_id:r.region_parent_id, local_entry_ids:r.local_entry_ids,
   illustration_ids:r.illustration_ids, related_ids:r.related_ids, citations:r.citations?.map(({text,source,quote,title,author,site,language,url,date,modified,accessed,passage,anchor,section,figure,documentType})=>({text,source,quote,title,author,site,language,url,date,modified,accessed,passage,anchor,section,figure,documentType})),
   notes:r.collection_id==='costume_books'||r.collection_id==='bibliography'
     ? (r.notes||'').split(/\r?\n/).filter(line=>/^(出版社|出版年|ISBN|页数|装帧|语言|丛书|版次|册次|副标题|目录|简介)：/.test(line)).join('\n') : undefined,

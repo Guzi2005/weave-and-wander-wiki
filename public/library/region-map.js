@@ -1,4 +1,4 @@
-import {areaTechniques,divisionArticle,divisionLinks} from './area-techniques.js';
+import {areaTechniques,divisionArticle,domesticDirectory} from './area-techniques.js';
 import {mountDivisionMap} from './sichuan-divisions.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {lineIcon} from './line-icons.js';
@@ -88,12 +88,12 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     $('.rm-list').innerHTML=matches.length?matches.map(r=>`<a href="${regionHref(r.id)}" data-region="${r.id}" ${current===r.id?'aria-current="page"':''}>${escape(r.short)}</a>`).join(''):'<p class="rm-empty">没有匹配的地域，请试试简称。</p>';
   }
   function article(id) {
-    const worldArticle=renderWorldArticle(id,worldMap?.data||worldDirectory,records);
-    if(worldArticle!==null){$('.rm-article').innerHTML=worldArticle+areaTechniques(id);return;}
+    const worldArticle=renderWorldArticle(id,worldMap?.data||worldDirectory,records,knowledge);
+    if(worldArticle!==null){$('.rm-article').innerHTML=worldArticle;return;}
     const extra=renderExtraArticle?.(id);
     if(extra!==null&&extra!==undefined){$('.rm-article').innerHTML=extra;return;}
     const content=divisionArticle(id)||renderKnowledgeArticle(id,knowledge);
-    if(content){const root=$('.rm-article');root.innerHTML=content+divisionLinks(id)+areaTechniques(id);mountDivisionMap(root,geometryPath);return;}
+    if(content){const root=$('.rm-article');root.innerHTML=content+(id==='china'||/^\d{6}$/.test(id)?domesticDirectory(id,knowledge,records):areaTechniques(id));mountDivisionMap(root,geometryPath);return;}
     const name=id==='abroad'?'世界地图':id==='ukraine'?'乌克兰':'词条入口';
     const body=id==='abroad'?'<p class="rm-lead">按联合国 M49 洲与次区域筛选，点选国家或地区查看条目。民族与文化资料会按需扩展。</p>':id==='ukraine'?'<p class="rm-lead">乌克兰位于欧洲。项目收录了参考照片适配的服饰套装及相关部件。</p>':'<p class="rm-lead">从中国地域索引或民族索引继续浏览。</p>';
     const path=id==='ukraine'?[['服饰图鉴','#/atlas'],['世界地图','#/region/abroad']]:[['服饰图鉴','#/atlas']];
