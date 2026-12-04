@@ -3,14 +3,20 @@ const edits=new Map();
 const owner='section,details,[data-ai-section],article,.ap-book-catalog';
 const headings='.ap-book-catalog > h2, :is(section,article,[data-ai-section]) :is(h2,h3,h4), details > summary';
 const toolsSelector='button,input,textarea,select,svg,script,style,[hidden],[data-section-tools]';
+const metadataSelector='dl[aria-label="元数据"]';
 
 function fields(section,heading){
   const walker=document.createTreeWalker(section,NodeFilter.SHOW_TEXT);
   const result=[];
+  const metadata=section.matches(metadataSelector);
   let active=false;
   for(let node=walker.nextNode();node;node=walker.nextNode()){
     const parent=node.parentElement;
     if(!node.data.trim() || parent.closest(toolsSelector))continue;
+    if(metadata){
+      if(parent.closest('dd')?.closest('dl')===section)result.push(node);
+      continue;
+    }
     if(parent.closest(owner)!==section)continue;
     if(parent.closest('h2,h3,h4,summary'))active=heading.contains(node);
     if(!active)continue;
@@ -43,9 +49,11 @@ function action(icon,label){
 function editor(section,heading,id,state){
   const bar=document.createElement('span');
   bar.dataset.sectionTools='';
-  (section.matches('.ap-book-catalog') && heading.matches('h2') ? section : heading).append(bar);
+  const metadata=section.matches(metadataSelector);
+  if(metadata)section.after(bar);
+  else (section.matches('.ap-book-catalog') && heading.matches('h2') ? section : heading).append(bar);
   bar.onclick=e=>{e.preventDefault();e.stopPropagation();};
-  const pen=action('edit','编辑本节');
+  const pen=action('edit',metadata?'编辑元数据':'编辑本节');
   bar.append(pen);
   pen.onclick=()=>{
     if(section.matches('details'))section.open=true;
@@ -98,7 +106,14 @@ export async function mountSectionEdits(view,canEdit){
   const mounted=new WeakSet();
   function scan(){
     const route=location.hash.split('?')[0];
-    if(!/^#\/(asset|research|culture|atlas|guide|tag|region|ethnic|topic|entry)(\/|$)/.test(route))return;
+    if(!/^#\/(asset|record|research|culture|atlas|guide|tag|region|ethnic|topic|entry)(\/|$)/.test(route))return;
+    for(const metadata of view.querySelectorAll(metadataSelector)){
+      if(mounted.has(metadata))continue;
+      mounted.add(metadata);
+      const id=route.replace(/^#\/(?:asset|record)\/(?:images-|drawing-)?/,'#/asset/')+'|metadata';
+      const state=applySection(metadata,null,id);
+      if(canEdit && state.nodes.length)editor(metadata,null,id,state);
+    }
     const counts=new Map();
     for(const heading of view.querySelectorAll(headings)){
       const section=heading.parentElement.closest(owner);
@@ -114,7 +129,8 @@ export async function mountSectionEdits(view,canEdit){
     }
   }
   new MutationObserver(records=>{
-    if(records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1 && (n.matches(headings)||n.querySelector(headings)))))scan();
+    const targets=headings+', '+metadataSelector;
+    if(records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1 && (n.matches(targets)||n.querySelector(targets)))))scan();
   }).observe(view,{subtree:true,childList:true});
   scan();
 }

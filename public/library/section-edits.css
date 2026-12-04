@@ -5,4 +5,4 @@
 .section-edit-field{white-space:pre-wrap;box-shadow:inset 0 -1px var(--line)}
 .section-edit-field:focus{outline:1px solid var(--sage);outline-offset:2px}
 .ap-book-catalog > h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0}
-.ap-book-catalog > [data-section-tools]{display:flex;justify-content:flex-end;margin:.25rem .2rem .1rem auto;width:fit-content;max-width:100%}
+.ap-book-catalog > [data-section-tools],dl[aria-label="元数据"] + [data-section-tools]{display:flex;justify-content:flex-end;margin:.25rem .2rem .1rem auto;width:fit-content;max-width:100%}

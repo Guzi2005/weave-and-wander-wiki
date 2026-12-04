@@ -397,6 +397,10 @@ export function createAssetPreview(data){
         ${citations?`<div class="rm-site-citations"><small>其他资料来源</small><ol>${citations}</ol></div>`:''}
       </div></template>`;
     }
+    if(source?.site_id==='black-silk'){
+      const metadata=`<template data-asset-metadata><dl class="kamon-metadata" aria-label="元数据"><dt>档案编号</dt><dd>${escape(item.record.id)}</dd></dl></template>`;
+      return siteCard+metadata;
+    }
     if(item.id==='lhasa-bola')links.push('<a href="#/asset/recipe-lhasa-bola">穿搭与建模配方</a>','<a href="/assets/models/lhasa_outfits.blend" download>Blender 源文件</a>');
     if(item.entry?.recipe)links.push(`<a href="${escape(item.entry.recipe)}" download>${item.id.startsWith('recipe-lhasa-')?'博拉配方 JSON':item.entry.recipe.endsWith('.json')?'节点配方 JSON':'Godot 配方 .tres'}</a>`);
     if(item.asset?.modelAvailable)links.push(`<a href="/assets/models/${escape(item.asset.model)}.glb" download>模型文件 .glb</a>`);
