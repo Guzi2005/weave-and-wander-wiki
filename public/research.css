@@ -191,7 +191,7 @@ body:has(.research-overview) .site-header{scroll-snap-align:start}
 .curation-empty{padding:1rem}
 .research-museum-card{display:block;color:var(--ink);text-decoration:none;align-self:start;background:transparent}
 .research-grid:has(.research-museum-card){grid-template-columns:repeat(auto-fit,minmax(min(100%,23rem),1fr))}
-.research-museum-card img{display:block;width:100%;height:clamp(13rem,22vw,21rem);object-fit:contain;object-position:center bottom}
+.research-museum-card :is(img,.institution-composite){display:block;width:100%;height:clamp(13rem,22vw,21rem);object-fit:contain;object-position:center bottom}
 .research-museum-card h3{margin:.65rem auto 1rem;font:500 1rem/1.5 var(--serif);text-align:center;text-wrap:balance}
 
 .research-sources{margin-top:2rem;font-size:.85rem}
@@ -359,3 +359,6 @@ body:has(.research-books) .site-header{flex:none}
   .metadata-guide th, .metadata-guide td { padding: .4rem .25rem; }
   .metadata-guide thead th:first-child { width: 29%; }
 }
+
+.research-museum-hero.is-compact .institution-composite{width:28%;height:auto;flex:none}
+.institution-backdrop-logo{filter:drop-shadow(0 2px 3px #40362e80)}

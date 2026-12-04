@@ -97,13 +97,33 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const setTitle=title=>{document.title=title+' · W&W Wiki';page.setAttribute('aria-label',title);};
   const heading=title=>{setTitle(title);page.append(el('h1',{text:title}));};
   const crumb=(...segments)=>page.append(breadcrumb(el,['研究资料',home],...segments));
+  function institutionImage(entry, attrs) {
+    if (!entry.backdropLogo) return el('img',{src:entry.cover,...attrs});
+    const ns='http://www.w3.org/2000/svg';
+    const scene=document.createElementNS(ns,'svg');
+    scene.setAttribute('viewBox','0 0 1680 1100');
+    scene.setAttribute('class','institution-composite '+(attrs.class || ''));
+    if (attrs.alt) {
+      scene.setAttribute('role','img');
+      scene.setAttribute('aria-label',attrs.alt);
+    } else scene.setAttribute('aria-hidden','true');
+    function layer(href,x,y,width,height) {
+      const image=document.createElementNS(ns,'image');
+      for(const [key,value] of Object.entries({href,x,y,width,height})) image.setAttribute(key,value);
+      scene.append(image);
+      return image;
+    }
+    layer(entry.backdropLogo,16,15,1270,207).classList.add('institution-backdrop-logo');
+    layer(entry.cover,140,79,1540,1021);
+    return scene;
+  }
   function card(r){
     if(r.posterCover&&r.cover)return el('a',{class:'research-poster-card',href:researchEntryHref(r)},[
       el('img',{src:r.cover,alt:r.title,loading:'lazy'})
     ]);
     if(r.kind==='institutions'&&r.cover){
       if(r.buildingSticker)return el('a',{class:'research-museum-card',href:researchEntryHref(r)},[
-        el('img',{src:r.cover,alt:'',loading:'lazy'}),el('h3',{text:r.title})
+        institutionImage(r,{alt:'',loading:'lazy'}),el('h3',{text:r.title})
       ]);
       return el('a',{class:'institution-mark',href:researchEntryHref(r)},[
         el('img',{src:r.cover,alt:r.title,loading:'lazy'})
@@ -159,7 +179,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const parent=entry.kind==='institutions'&&institutionCategories.find(row=>row.label===categoryOf(entry));
     page.classList.add('research-detail');
     crumb([directories[entry.kind],home+'/'+entry.kind],...(parent?[[parent.label,categoryHref(parent)]]:[]),entry.title);
-    const image=entry.cover&&el('img',{class:'research-detail-cover',src:entry.cover,alt:entry.title});
+    const image=entry.cover&&institutionImage(entry,{class:'research-detail-cover',alt:entry.title});
     if(entry.brandHeading&&image){
       setTitle(entry.title);
       page.append(el('h1',{class:'research-brand-heading'},[image]));

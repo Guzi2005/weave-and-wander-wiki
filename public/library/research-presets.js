@@ -83,7 +83,7 @@ const presets=[
     ]
   },
   {id:'cnarts',institutionType:'研究机构',title:'中国艺术研究院',kind:'institutions',summary:'艺术研究、艺术教育与非物质文化遗产保护机构。',url:'https://www.zgysyjy.org.cn/index.html',cover:'/assets/institution-cnarts.png'},
-  {id:'cnarts-library',buildingSticker:true,title:'中国艺术研究院艺术与文献馆',kind:'institutions',institutionType:'专题图书馆',summary:'中国艺术研究院的艺术文献收藏与服务机构。',url:'https://lib.zgysyjy.org.cn/',wallCover:'/assets/research/cnarts-library-building-wall.webp',cover:'/assets/research/cnarts-library-building-cutout.png'},
+  {id:'cnarts-library',backdropLogo:'/assets/institution-cnarts-library.png',buildingSticker:true,title:'中国艺术研究院艺术与文献馆',kind:'institutions',institutionType:'专题图书馆',summary:'中国艺术研究院的艺术文献收藏与服务机构。',url:'https://lib.zgysyjy.org.cn/',wallCover:'/assets/research/cnarts-library-building-wall.webp',cover:'/assets/research/cnarts-library-building-cutout.png'},
   {
     id:'kaunas-university-of-technology', kind:'institutions', institutionType:'大学',
     title:'考纳斯理工大学', names:[
