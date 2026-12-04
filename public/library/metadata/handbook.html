@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>元数据著录规范 · W&amp;W Wiki</title>
+<article class="metadata-guide">
+<h1>元数据著录规范</h1>
+<p>供资料贡献者、编目者和复核者使用。按手头资料选择条目，查字段，再对照虚构样例。版本日期为 2026 年 12 月 4 日。</p>
+<p class="metadata-offline"><a href="/#/research/metadata?section=templates">按条目模板浏览虚构示例</a> · <a href="./examples.json">读取示例数据</a></p>
+<section id="scope" data-ai-section="metadata-guide:scope">
+<h2>从手头的资料开始</h2>
+<p>先问要识别的对象是什么。一套衣服、其中的一条腰带、拍摄腰带的照片，以及刊登照片的图录各有自己的题名和编号。套装用组成关系连接腰带，腰带用正文配图连接照片，照片用引文指向图录及其页码。主题相同的材料可以跨条目复用。</p>
+<p>只有一张照片也可以建条目。写下能从图中观察到的形制、构图和颜色，标明照片的来处。原资料没有交代的作者、纤维、年代、馆名、地点、族属或许可留空；已核对但仍有歧义的判断写入说明，注明谁作出的判断以及依据。如果原件只题「毡帽」，题名可写「某馆藏毡帽」，描述帽身形态时另列观察。</p>
+<p>填表时先确认识别对象、所属模板、题名和资料来处，再按证据逐项补录。在样例中，null 表示字段可容纳一个值而本次未知，[] 表示尚未列出成员；缺省字段依其写入接口处理。数据库默认值、人工拟题和原资料用语分别记述。</p>
+<p>以下字段以入库后的名称表示。普通表单、管理员编目、资料库覆盖层和预置目录各有自己的写入范围。示例中的时间、机构、对象和引文均服务于编目演示。示例编号只在规范内互引。</p>
+</section>
+<section id="record" data-ai-section="metadata-guide:record">
+<h2>档案记录与多语名称</h2>
+<table><thead><tr><th>字段</th><th>格式与填写依据</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>稳定字符串。普通档案可自动生成；指定 ID 使用 WW- 加大写字母或数字的连字符分段，最长 60 字符。改题保留 ID。编号宜体现来源系列或馆藏体系，采集软件名不入号。</td></tr>
+<tr><td><code>title</code>、<code>names[].lang</code>、<code>names[].text</code></td><td>正式题名应可独立辨识对象，最长 120 字符。异名逐项记录 BCP 47 语种与原拼写，至多 50 项，各名称最长 200 字符。录入框每行写「lt | 名称」。普通英语用 en；同组确有英美异词时分别用 en-GB、en-US。乌克兰语拉丁转写用 uk-Latn。语种标记放在名称字段，原名保留变音符与转写体系。页面以 Ysabeau 排非英文拉丁文字；普通英文省略旗标，英美异词同列时分别标示。</td></tr>
+<tr><td><code>record_type</code>、<code>category</code></td><td>结构枚举 object 单件、ensemble 套装、component 部件。普通表单类别为服装、饰品、布艺、玩具、工具、其他、纹样、待分类。预置编目还使用图像、书目、地区、头饰、鞋履等；结构和类别分别填写。</td></tr>
+<tr><td><code>status</code>、<code>revision</code>、<code>created_at</code>、<code>updated_at</code></td><td>新档案默认待整理，可改为待考证、考证中、已整理。修订号与创建、更新时间由系统管理。“已整理”和页面的人工验收分别记录。</td></tr>
+<tr><td><code>culture.text</code>、<code>culture.attribution</code>、<code>ethnicities[]</code></td><td>文化归属陈述及其提供者，如 user 或 source；只有依据充分时再连接民族词条 ID。民族、居住地、藏馆所在地分别核对。</td></tr>
+<tr><td><code>place</code>、<code>date_text</code></td><td>地点和年代保留资料精度，可写「年代未详」或宽年代。制作地、使用地、拍摄地和现藏地在说明中明确角色。</td></tr>
+<tr><td><code>observations[]</code>、<code>notes</code></td><td>一条观察写一件可查的事，最多 50 条，每条至多 500 字符。笔记最多 4000 字符。事实引文以相同观察文本为锚。书目结构化笔记的公开规则见下。</td></tr>
+<tr><td><code>collection_id</code>、<code>parent_id</code>、<code>tagIds[]</code></td><td>分别表示来源批次、套装等组成关系、词表标签。父对象必须存在，链路不能成环。组图中的独立照片也应能从影像库进入。</td></tr>
+<tr><td><code>related_ids[]</code>、<code>illustration_ids[]</code>、<code>region_parent_id</code>、<code>local_entry_ids[]</code></td><td>分别是普通关联、顺序配图、直接上级地区和有依据的本地收录对象。图片链接到独立影像；同页按实际媒体去重。地区页分列下一级和本地条目，邻县保留邻接关系。</td></tr>
+</tbody></table>
+</section>
+<section id="evidence" data-ai-section="metadata-guide:evidence">
+<h2>来源、图注与媒体</h2>
+<p>来源正录写在 source，补充来源和逐条依据写在 citations。引书时指向书目和原书页；引站时指向站点及实际文章段落。侧栏用书封或站点品牌识别出处，正文保留理解图像所需的信息。无官方中译名的机构在中文题名中保留专名、翻译机构类型，书目著录保留机构原名。</p>
+<table><thead><tr><th>字段</th><th>格式与例子</th></tr></thead><tbody>
+<tr><td><code>author</code>、<code>title</code>、<code>site</code>、<code>year</code>、<code>language</code></td><td>作者或责任机构全名、文献或网页本题、网站名、书刊年份、语种。authorLanguage、siteLanguage 可在支持它们的展示层单独指定。</td></tr>
+<tr><td><code>documentType</code>、<code>date</code>、<code>modified</code>、<code>accessed</code></td><td>文献类型如 M/OL、EB/OL、DB/OL；分别填写发布、修订、实际访问日期。没有发布日期可只写访问日期。</td></tr>
+<tr><td><code>url</code>、<code>anchor</code>、<code>passage</code>、<code>section</code>、<code>figure</code></td><td>规范 HTTP(S) 地址、页内锚点、可搜索的原文短句、小节和原图号。优先用稳定锚点，或用 passage 生成文本片段定位。「查看原文」外链显示 ↗；站内条目及文内跳转使用普通链接。</td></tr>
+<tr><td><code>record_id</code>、<code>site_id</code>、<code>chapter</code>、<code>pages</code>、<code>pdfPage</code>、<code>readerPath</code>、<code>contents_url</code></td><td>书目 ID 或研究站点 ID，章节，原书印刷页，PDF 文件页，阅读文件和目录来源。印刷页 8 可以对应 PDF 第 12 页，两处独立著录。</td></tr>
+<tr><td><code>country</code>、<code>regionHref</code>、<code>regionLabel</code>、<code>branchHref</code>、<code>branchLabel</code>、<code>places[]</code></td><td>国别和可点击的地区、支系。多地点逐项给 label、href，可用 regionId 连接行政区划。文化区域与行政区分层，同名地区用 ID 区分。</td></tr>
+<tr><td><code>captured_at</code>、<code>place</code>、<code>license</code></td><td>来源的采集时间、地点和授权原文。保留馆藏号、摄影者署名及媒体自身的权利声明；许可未知留空。网络可访问性不能证明开放授权。</td></tr>
+<tr><td><code>citations[]</code></td><td>书目式引文复用上述作者、题名、地址、定位、日期等字段，可附 quote。事实式引文使用 text、source、quote，text 与观察原句对应。原话用引号，译文标明译者或本站译。</td></tr>
+<tr><td><code>media[].path</code>、<code>role</code>、<code>title</code>、<code>label</code></td><td>本站文件路径、角色、图题、图注。source 用于有出处的实物或资料影像；generated_concept 用于生成示意。合版保留分图顺序，分别对应图内对象、馆藏号、署名。独立影像进入图像分类。</td></tr>
+<tr><td><code>originalUrl</code>、<code>passage</code>、<code>width</code>、<code>height</code>、<code>focus.x</code>、<code>focus.y</code></td><td>原媒体地址、原图注定位、像素宽高、百分比焦点（0–100，默认各 50）。背景处理、裁切、上色或生成应写入图注，保留来源地址以供复核。</td></tr>
+</tbody></table>
+</section>
+<section id="books" data-ai-section="metadata-guide:books">
+<h2>书目、图录与书内图版</h2>
+<p>先辨认手头是哪一版，再记录版权页、目录和正文。一本书建一个可引用的书目条目，版次比较写在 editions。页码可以精确到图或段落。印刷本、扫描件和网络记录的页码各自保留。</p>
+<table><thead><tr><th>字段</th><th>填写方法</th></tr></thead><tbody>
+<tr><td><code>bookTitles</code>、<code>contributors[]</code>、<code>coverNote</code></td><td>chinese、foreign、subtitle、language 记录主副书名和语言；责任者逐项写 role、name，如编者、摄影者。书封代图和待核版次在封面说明中区分。</td></tr>
+<tr><td><code>facts[]</code>、<code>editions[]</code></td><td>基本事实用 [字段名, 值, 依据]。各版记录 year、statement、title、place、publisher、isbn[]、source，按实际版本列印刷地与 ISBN。可附 scan.item 和 pages[]（label、leaf、index），区分叶号与从零开始的扫描索引。</td></tr>
+<tr><td><code>contents</code>、<code>toc</code>、<code>tocSource</code>、<code>contentsImages</code>、<code>pagination</code></td><td>目录可为文本行；分级目录项写 title、level、locator（也接受 page 或 pages）。目录照片给 page、image，并注明目录来自纸本、书签或识读。印刷页与 PDF 对照放在 segments，每段列 pdfStart、pdfEnd、printStart，必要时保存 offset、anchors、source。</td></tr>
+<tr><td><code>imprints[]</code>、<code>extracts[]</code>、<code>introduction</code></td><td>版权页书影用 page、image。摘录用 [摘录类型, 页码依据, 文本]。有署名的介绍用 text、source、url；本站编写的简介标明编写依据。直接供稿保留署名和来源。</td></tr>
+<tr><td><code>nativeTerms</code>、<code>aiSections</code>、<code>supersededIntroduction</code></td><td>语种代码映射到原名列表，用于混排目录；小节键列表标识 AI 整理的部分；被替代的旧简介供迁移时识别旧默认值。</td></tr>
+</tbody></table>
+<p>示例引文为「雾汀织物室 编．双梭样带册．演示初版．雾汀：雾汀织物室，2004，第 8 页，图 2」。现实编目中照录已知信息。书目记录的公开笔记保留以「出版社、出版年、ISBN、页数、装帧、语言、丛书、版次、册次、副标题、目录、简介」和中文冒号起头的行。</p>
+</section>
+<section id="resources" data-ai-section="metadata-guide:resources">
+<h2>机构、展览、站点与策展</h2>
+<table><thead><tr><th>适用范围与字段</th><th>录入与版式</th></tr></thead><tbody>
+<tr><td>资源共有 <code>id kind title names summary cover url place ensembleIds nodeRefs</code></td><td>kind 取 institutions、exhibitions、websites。普通研究资料表单要求题名；简介最多 4000 字符，URL 用完整 HTTP(S) 地址，封面使用已上传图片。ensembleIds 指向套装；nodeRefs 指向图鉴地域、民族或类别节点。</td></tr>
+<tr><td>机构 <code>institutionType logo buildingSticker wallCover regionId</code></td><td>类型可选博物馆、专题图书馆、复原工作室、大学。识别标志和建筑封面分开；建筑卡可把官方标志置于建筑主体后方。regionId 只连接可核实的地域。</td></tr>
+<tr><td>展览 <code>host startDate endDate posterCover gallery articleBlocks</code></td><td>主办者与展出地分记；展期使用 YYYY-MM-DD，缺日留待补，结束日不能早于开始日。海报独立于 gallery 路径数组。原稿图文按 articleBlocks 的 text 或 image 顺序排。</td></tr>
+<tr><td>站点 <code>coverFit sections relatedResources sources</code></td><td>封面取站点自身品牌与标志，记录实际域名。小节以 key、title、text 组织；同项目机构、展览等用资源 ID 连接。sources 逐条保存网站或书目引文。</td></tr>
+<tr><td>专题 <code>id name note regions ethnicities collections</code>；策展 <code>id name cover topic</code></td><td>专题将记录汇集为一组，策展页面可指向专题。主题词树节点用 id、label、parentId、dimension、topicId、recordIds。根节点和末端标签承担不同导航作用。</td></tr>
+</tbody></table>
+</section>
+<section id="area" data-ai-section="metadata-guide:areas">
+<h2>地域、民族与分布</h2>
+<p>行政地区记录其上级、代码、地图边界来源；民族志区域记录原文化名称及划分依据；族群记录分布和文化材料。不同层级、邻接关系、文化分布应能在页面上辨认。无地区依据时留出空目录。</p>
+<table><thead><tr><th>记录</th><th>字段及结构</th></tr></thead><tbody>
+<tr><td>国家及地图单元</td><td>name、m49Code、m49Codes、isoAlpha2、isoAlpha3、regionCode、regionName、subRegionCode、subRegionName、intermediateRegionCode、intermediateRegionName。featureIndex 对应几何要素序号。名称来自对应词表。联合地图单元保留原有代码列表；图层原生 ID 与馆藏 ID 分开。</td></tr>
+<tr><td>行政与民族志地区</td><td>数据库地区用 category「地区」、names、region_parent_id、local_entry_ids、source.places。地图目录可另存 id、name、parent 或 nativeName、registerName、registerCode、neighbors；邻接县放在邻接字段。边界几何与来源归地图图层维护。</td></tr>
+<tr><td>地域和族群知识条目</td><td>共有 id、name、clothing、sources、fieldSources、evidence、caveat。省级写 geography，族群另写 summary、culture、distribution[]。分布项列 region、note、basis。sources 用 id、title、url、publisher、accessed、verification；fieldSources 将正文字段映射到来源 ID，evidence 保留支持该字段的依据。</td></tr>
+</tbody></table>
+</section>
+<section id="heritage" data-ai-section="metadata-guide:heritage">
+<h2>技艺、非遗项目和词表实体</h2>
+<table><thead><tr><th>模板</th><th>著录项</th></tr></thead><tbody>
+<tr><td>本站技艺</td><td>id、title、regions、ethnicities、cover、caption、studio、account、credit、tools[]。工作室与供稿账号照录；每个体验入口列 href、name。现场记录、复原演示和工坊绘图分别署名。</td></tr>
+<tr><td>国际名录项目</td><td>id、title、url、year、list、countryIds、conceptIds、conceptRoles、summary。概念角色保留原数据的 primary 或 secondary。译题与译介使用 titleZh、summaryZh，titleZhOfficial、summaryZhOfficial、titleZhSource 明示译文出处。</td></tr>
+<tr><td>决定、文件和影像</td><td>decisionUrl、decisions[]、documents[] 保存决定编号或文件题名及 url；nominationPassages[] 逐段存 lang、text、page、source，本站译段可用 siteTranslation 标记。项目照片按项目 ID 分组，照片用 id、credit、officialSize；作者署名随照片保留。</td></tr>
+<tr><td>国内名录项目</td><td>id、title、url、projectCode、nationalProjectId、category、year、batch、designation、area、provinceIds、protectionUnit、group、selectionReason、introduction、summary。国家项目序号与本站 ID 分开；区分新增、扩展等公布类型与遴选本项目进入专题的原因。</td></tr>
+<tr><td>国家、概念与可持续发展目标</td><td>词表实体 id、label、labelZh、url；概念另有 type，译名可用 labelZhOfficial 标出处状态。目标表使用 number、name、icon，按相应概念与项目建立索引。真实项目进入某名录、国别或目标页都需要来源支持。</td></tr>
+<tr><td>目录版本</td><td>国际目录 source、retrieved、graphSource、graphGenerated、entries、countries、concepts；国内目录 source、endpoint、retrieved、scope、selection、entries。记下数据批次、覆盖范围及遴选口径，方便以后比对。</td></tr>
+</tbody></table>
+</section>
+<section id="assets" data-ai-section="metadata-guide:assets">
+<h2>纹样、模型、配方、节点与附件</h2>
+<table><thead><tr><th>模板</th><th>著录项与用法</th></tr></thead><tbody>
+<tr><td>纹样</td><td>共用档案字段；pattern_text[] 按 heading、paragraphs[] 写图形结构、变体、使用位置和可查依据。单纯形似只写观察。图例和完整物件可分别引用。</td></tr>
+<tr><td>模型与 UV 图纸</td><td>资产表用档案 ID 作键，model 为模型文件基名，label、cover、drawing、drawing_label、staticPreview 描述显示和图纸。modelAvailable 由加载器验证后生成。几何重建、纹理推测等在说明中注明。模型、图纸可以是同一记录的两种视图。</td></tr>
+<tr><td>纹样配方与节点样式</td><td>清单行使用 id、label、image、note、parameters、recipe、evidence_status。配方可用 record_id 回到原档案；节点另有 model、group。parameters 的键随资产而定，例如重复数、色序、尺寸；保留原单位和参数版本。</td></tr>
+<tr><td>穿搭与建模配方</td><td>title、unit、parameters、steps、colorways、palette、references 和 outfits 分别描述题名、单位、参数、操作顺序、配色方案、颜色值、依据图及其搭配。每套搭配记录 id、title、model、references、colors、accessories、parts、notes 和可选的 sashLength。参考图给 id、label、image。模型展示可派生 focusNodes 与 initialYaw，分别限定可见节点和初始朝向。</td></tr>
+<tr><td>附件与阅读顺序</td><td>文件项用 id、name、type、path、size 等描述载体；资料库编辑覆盖层用 title、note、topicId、tagIds、mediaOrder、source.author、source.url。_files、_tagIds 等下划线字段属于运行时视图。正文引用仍落到档案和媒体本身。</td></tr>
+</tbody></table>
+</section>
+<section id="review" data-ai-section="metadata-guide:review">
+<h2>从编目到发布</h2>
+<p>普通档案新建时可填题名、异名、类型、类别、父项、集合、年代、笔记、观察、图片和来源。更新表单用 source_author、source_url、source_captured_at、source_place、source_license 和 culture_text 写入嵌套对象。普通媒体接口写入 path、role、label、focus；图题、原图地址与像素尺寸等来自编目数据。旧记录的 source.note 可供本地核对。普通媒体接口最多 50 项，接受 /media/ 或 /assets/ 下的安全单层文件名；预置研究图版可用经过公开构建筛选的子目录。补录保留已有 ID 和人工修改。</p>
+<p>题库从档案提取有证据的知识点。id、record_id、record_revision 识别题目与依据版本；prompt、options、correct_index、explanation、evidence_note、evidence_kind、game_versions 描述题面、依据和适用版本。答案序号从零起，选项 2 至 6 个且互异。status、reviewed_by、reviewed_at、needs_review 用于复核。题目的 revision、created_at、updated_at 由系统保存。evidence_kind 取 image_observation、user_clarification 或 source。公开题目限已批准且档案版本仍匹配的记录。</p>
+<p>关系图独立保存 from、to、label，两端为站内节点地址。正文按一级小节保存稳定的 data-ai-section，格式为「条目ID:小节键」，标题是容器的直接子元素 h2 或 summary。同一页和跨页都不能重用键。管理员在对应版本的小节按钮上验收；虚构示例的验收只表示格式复核。</p>
+<p>公开构建按字段与文件白名单导出。普通笔记、草稿、自动保存与本地文件路径各有单独的保存范围。发布前核对引用目标、图权、署名、原文定位和地区层级，并在公开构建中点一次从正文到影像、再到来源的完整路径。</p>
+</section>
+<section id="maintenance" data-ai-section="metadata-guide:maintenance">
+<h2>维护本规范</h2>
+<p>主文档是 public/library/metadata/handbook.html，模板和逐项虚构样例保存在同目录 examples.json。新增表单字段、改变取值或调整页面分节时，同次更新字段解释、至少一个相应样例和覆盖检查。只做展示用的字段须标明其所在层。示例照片的生成方式、提示词与对象关系随样例维护。</p>
+<p>核对普通写入看 lib/store.mjs，资料库覆盖层看 lib/library-schema.mjs，公开导出看 build-public.mjs；资产详情、引文与研究资源分别见 public/library/asset-preview.js、web-reference.js 和 public/research.js。名录及书目附表以 public/library/ich/ 和 public/library/research/ 的对应数据文件为准。运行 npm run check 和 npm test 后记入 DEVLOG.md。</p>
+</section>
+
+</article></html>

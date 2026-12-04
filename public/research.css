@@ -333,3 +333,27 @@ body:has(.research-books) .site-header{flex:none}
 .research-site-index a{text-underline-offset:.2em}
 
 .research-institution-logo{display:block;width:9rem;max-width:100%;height:auto}
+
+.metadata-guide { max-width: 60rem; margin: 2rem auto 5rem; overflow-wrap: anywhere; }
+.metadata-guide > p, .metadata-guide section > p { max-width: 48em; line-height: 1.85; }
+.metadata-guide section { margin: 2rem 0; scroll-margin-top: 5rem; }
+.metadata-guide h2 { margin: 0 0 .7rem; }
+.metadata-guide table { width: 100%; border-collapse: collapse; line-height: 1.65; }
+.metadata-guide td, .metadata-guide th { text-align: left; vertical-align: top; padding: .7rem; border-bottom: 1px solid #a5afa7; }
+.metadata-guide th:first-child { width: 36%; }
+.metadata-guide table code { white-space: normal; }
+.metadata-toc { display: flex; flex-wrap: wrap; gap: .65rem 1.25rem; padding: 1rem 0; border-block: 1px solid #a5afa7; }
+.metadata-directory { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: .5rem 1rem; padding: 0; list-style: none; }
+.metadata-directory a { display: grid; padding: .65rem 0; }
+.metadata-directory span, .metadata-kind { font-size: .875rem; }
+.metadata-facts { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1rem; }
+.metadata-facts dd { margin: 0; }
+.metadata-guide details { border-top: 1px solid #a5afa7; padding: 1rem 0; }
+.metadata-guide summary { cursor: pointer; font-weight: 600; }
+.metadata-guide pre { overflow: auto; white-space: pre-wrap; padding: 1rem; background: #f2f4ef; color: #20362c; }
+@media(max-width: 600px) { .metadata-guide td, .metadata-guide th { padding: .4rem; } }
+
+@media (min-width: 800px) {
+  .metadata-example-layout:has(aside) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(13rem, 1fr); gap: 2rem; }
+  .metadata-example-layout aside { padding-left: 1.2rem; border-left: 1px solid #a5afa7; align-self: start; }
+}

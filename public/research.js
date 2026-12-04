@@ -72,6 +72,10 @@ function revealShelfCovers(page){
 
 export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,isStale,token,readOnly}){
   setNavCurrent('research');
+  if (pathPart === '/research/metadata' || pathPart.startsWith('/research/metadata/')) {
+    const {renderMetadata} = await import('./library/metadata/reader.js');
+    return renderMetadata({view,el,pathPart,params,isStale,token});
+  }
   const [catalog,bootstrap,knowledge]=await Promise.all([api('/api/research'),api('/api/library/bootstrap'),loadKnowledgeBase()]);
   if(isStale(token))return;
   const resources=withResearchPresets(catalog.resources),records=atlasRecords(bootstrap);
@@ -296,7 +300,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
           el('img',{src:t.cover,alt:'',loading:'lazy'}),el('span',{text:t.name})
         ]);
       });
-      page.append(el('section',{class:'research-topic-sheet'},[el('h2',{text:'数字策展专题'}),el('nav',{class:'research-topic-cards','aria-label':'数字策展专题'},cards)]));
+      page.append(el('section',{class:'research-topic-sheet'},[el('h2',{text:'数字策展专题'}),link(home+'/metadata','元数据著录规范与虚构示例'),el('nav',{class:'research-topic-cards','aria-label':'数字策展专题'},cards)]));
     }
   }else{const title=section==='edit'&&readOnly?'请在本地编辑研究资料':'条目不存在';crumb(title);heading(title);}
   const layout=detail?el('div',{class:'research-article-layout'},[page]):page;
