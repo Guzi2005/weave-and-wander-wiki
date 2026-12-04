@@ -2,8 +2,23 @@
 .contents-scan-strip { display:flex; align-items:flex-start; gap:.45rem; overflow-x:auto; scrollbar-width:none; }
 .contents-scan-strip button { flex:none; padding:0; border:0; background:transparent; cursor:zoom-in; }
 .contents-scan-strip img { display:block; width:auto; max-width:none; height:clamp(4rem,8vw,6.5rem); }
-.contents-reader { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; box-sizing:border-box; margin:0; padding:0; border:0; background:transparent; }
-.contents-reader::backdrop { background:rgb(24 28 27 / 88%); }
-.contents-reader-pages { position:relative; margin-inline:auto; width:min(100%,54rem); height:100%; overflow-y:auto; overscroll-behavior:contain; }
-.contents-reader-pages img { display:block; width:100%; height:auto; margin:0; }
-.contents-reader-close { position:absolute; z-index:1; top:.65rem; right:.65rem; width:2.5rem; height:2.5rem; border:1px solid var(--line); background:var(--paper,#faf8f2); color:var(--ink); font:1.5rem/1 var(--sans); cursor:pointer; }
+html:has(.contents-reader[open]), body:has(.contents-reader[open]) { overflow:hidden; }
+.contents-reader {
+  position:fixed; inset:0; width:100%; height:100%; height:100dvh;
+  max-width:none; max-height:none; box-sizing:border-box; margin:0; padding:0;
+  border:0; background:#222928; color:#fff;
+}
+.contents-reader::backdrop { background:#222928 }
+html:has(.contents-reader[open]),body:has(.contents-reader[open]) { overflow:hidden }
+.contents-reader-pages {
+  position:relative; width:100%; height:100%; overflow:auto; touch-action:pan-x pan-y;
+  overscroll-behavior:contain; overflow-anchor:none; scroll-behavior:auto; user-select:none;
+}
+.reader-stage { display:grid; place-items:center; width:max-content; min-width:100%; min-height:100% }
+.reader-strip img { display:block; width:100%; max-width:none; height:auto; margin:0 }
+.contents-reader-close {
+  position:absolute; z-index:1; top:calc(env(safe-area-inset-top,0px) + .5rem);
+  right:calc(env(safe-area-inset-right,0px) + .5rem); width:44px; height:44px;
+  border:1px solid var(--line); background:var(--paper,#faf8f2); color:var(--ink);
+  font:1.5rem/1 var(--sans); cursor:pointer;
+}

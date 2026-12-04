@@ -12,7 +12,7 @@ export function enableCollageZoom(tile,imageData,editing){
   tile.title=editing?'拖动换位；'+title:title;
   tile.style.touchAction='pan-x pan-y';
   tile.style.userSelect='none';
-  if(!editing){tile.tabIndex=0;tile.setAttribute('role','group');tile.setAttribute('aria-label',image.alt+' · '+title);}
+  if(!editing){tile.setAttribute('aria-label',image.alt+' · '+title);}
 
   function draw(store){
     const width=tile.clientWidth,height=tile.clientHeight;
@@ -60,14 +60,19 @@ export function enableCollageZoom(tile,imageData,editing){
     else return;
     event.preventDefault();
   });
+  let press=null;
   tile.addEventListener('pointerdown',event=>{
+    if(!editing && event.isPrimary){press={x:event.clientX,y:event.clientY};swallowClick=false;}
     if(event.pointerType==='touch' || event.button!==0 || scale===1 || (editing&&!event.shiftKey))return;
     event.preventDefault();
     drag={id:event.pointerId,at:point(event.clientX,event.clientY)};
     tile.setPointerCapture(event.pointerId);
   });
   tile.addEventListener('dragstart',event=>{if(drag)event.preventDefault();});
+  tile.addEventListener('pointerup',()=>{press=null;});
+  tile.addEventListener('pointercancel',()=>{press=null;});
   tile.addEventListener('pointermove',event=>{
+    if(press && event.buttons && Math.hypot(event.clientX-press.x,event.clientY-press.y)>6)swallowClick=true;
     if(drag?.id!==event.pointerId)return;
     const next=point(event.clientX,event.clientY);
     if(next.x!==drag.at.x || next.y!==drag.at.y)swallowClick=true;
@@ -75,7 +80,7 @@ export function enableCollageZoom(tile,imageData,editing){
   });
   tile.addEventListener('lostpointercapture',()=>{drag=null;});
   tile.addEventListener('click',event=>{
-    if(swallowClick){event.stopImmediatePropagation();event.preventDefault();swallowClick=false;}
+    if(swallowClick && event.detail){event.stopImmediatePropagation();event.preventDefault();swallowClick=false;}
   },true);
   function touchPair(event){
     const list=Array.from(event.touches).filter(t=>tile.contains(t.target));

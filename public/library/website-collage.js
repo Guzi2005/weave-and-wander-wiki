@@ -1,3 +1,4 @@
+import {openImageReader} from './image-reader.js';
 import {enableCollageZoom} from './collage-zoom.js';
 
 export const websiteCollageKey=id=>'site-collage:'+id;
@@ -80,7 +81,7 @@ export function websiteCollage(el,entry,row,editable,api){
     const updateAspect=()=>board.style.setProperty('--collage-aspect',wideAspect/(1-state.split/100));
     updateAspect();
     images.forEach((image,i)=>{
-      const tile=el(draft?'button':'div',{class:'site-collage-tile'},[el('img',{src:image.src,alt:image.alt,draggable:'false'})]);
+      const tile=el('button',{class:'site-collage-tile'},[el('img',{src:image.src,alt:image.alt,draggable:'false'})]);
       if(i===2)tile.firstChild.onload=()=>{
         wideAspect=clamp(tile.firstChild.naturalWidth/tile.firstChild.naturalHeight,.8,4);
         updateAspect();
@@ -95,6 +96,11 @@ export function websiteCollage(el,entry,row,editable,api){
           if(e.dataTransfer.files.length)insert(e.dataTransfer.files[0],i);
           else if(e.dataTransfer.types.includes('application/x-wiki-collage'))move(Number(e.dataTransfer.getData('application/x-wiki-collage')),i);
         };
+      }
+      if(!draft){
+        tile.type='button';
+        tile.setAttribute('aria-haspopup','dialog');
+        tile.onclick=()=>openImageReader({thumbs:[tile.firstElementChild],trigger:tile});
       }
       board.append(tile);
       enableCollageZoom(tile,image,!!draft);

@@ -1,0 +1,102 @@
+export function openImageReader({thumbs,index=0,continuous=false,trigger,signal}){
+  if(signal?.aborted || !thumbs[index] || document.querySelector('dialog.contents-reader[open]'))return;
+  const dialog=document.createElement('dialog');
+  dialog.className='contents-reader';
+  dialog.setAttribute('aria-label',continuous?'原书目录页':thumbs[index].alt || '图片');
+  dialog.innerHTML='<button class="contents-reader-close" type="button" aria-label="关闭看图" autofocus>×</button><div class="contents-reader-pages" tabindex="0"><div class="reader-stage"><div class="reader-strip"></div></div></div>';
+  const pages=dialog.querySelector('.contents-reader-pages');
+  const strip=pages.querySelector('.reader-strip');
+  const images=(continuous?thumbs:[thumbs[index]]).map((thumb,i)=>{
+    const img=new Image();
+    img.alt=thumb.alt || (continuous?'原书目录扫描页 '+(i+1):'');
+    img.draggable=false;
+    if(thumb.naturalWidth){img.width=thumb.naturalWidth;img.height=thumb.naturalHeight;}
+    img.src=thumb.currentSrc || thumb.src;
+    strip.append(img);
+    return img;
+  });
+  let scale=1,pair=null,drag=null,interacted=false;
+  function size(){
+    const first=images[0];
+    let base=pages.clientWidth;
+    if(continuous)base=Math.min(base,864);
+    else if(first.naturalHeight)base=Math.min(base,pages.clientHeight*first.naturalWidth/first.naturalHeight);
+    strip.style.width=base*scale+'px';
+  }
+  function zoom(from,to,factor){
+    const before=strip.getBoundingClientRect();
+    if(!before.width)return;
+    const x=(from.x-before.x)/before.width,y=(from.y-before.y)/before.width;
+    scale=Math.max(1,Math.min(8,scale*factor));
+    size();
+    const after=strip.getBoundingClientRect();
+    pages.scrollBy(after.x+x*after.width-to.x,after.y+y*after.width-to.y);
+  }
+  function fingers(touches){
+    if(touches.length!==2)return null;
+    const [a,b]=touches;
+    return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};
+  }
+  pages.addEventListener('touchstart',event=>{
+    interacted=true;
+    pair=fingers(event.touches);
+    if(pair)event.preventDefault();
+  },{passive:false});
+  pages.addEventListener('touchmove',event=>{
+    const next=fingers(event.touches);
+    if(next){event.preventDefault();if(pair)zoom(pair,next,next.d/pair.d);}
+    pair=next;
+  },{passive:false});
+  pages.ontouchend=pages.ontouchcancel=()=>{pair=null;};
+  pages.addEventListener('wheel',event=>{
+    interacted=true;
+    if(continuous && !event.ctrlKey && !event.metaKey)return;
+    event.preventDefault();
+    const at={x:event.clientX,y:event.clientY};
+    const sensitivity=event.ctrlKey ? .012 : .0025;
+    const pixels=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?pages.clientHeight:1);
+    zoom(at,at,Math.exp(Math.max(-2,Math.min(2,-pixels*sensitivity))));
+  },{passive:false});
+  pages.ondblclick=e=>{const at={x:e.clientX,y:e.clientY};zoom(at,at,scale>1?1/scale:2);};
+  pages.onpointerdown=e=>{
+    interacted=true;
+    if(e.pointerType==='mouse' && e.button===0 && scale>1){
+      drag={x:e.clientX,y:e.clientY};pages.setPointerCapture(e.pointerId);e.preventDefault();
+    }
+  };
+  pages.onpointermove=e=>{
+    if(!drag)return;
+    pages.scrollBy(drag.x-e.clientX,drag.y-e.clientY);drag={x:e.clientX,y:e.clientY};
+  };
+  pages.onlostpointercapture=()=>{drag=null;};
+  dialog.addEventListener('keydown',event=>{
+    interacted=true;
+    if(!['+','=','-','0'].includes(event.key))return;
+    event.preventDefault();
+    const box=pages.getBoundingClientRect(),at={x:box.x+box.width/2,y:box.y+box.height/2};
+    zoom(at,at,event.key==='0'?1/scale:event.key==='-' ? .8 : 1.25);
+  });
+  const close=()=>{if(dialog.open)dialog.close();};
+  dialog.firstElementChild.onclick=close;
+  const resize=new ResizeObserver(size);
+  dialog.addEventListener('close',()=>{
+    resize.disconnect();
+    signal?.removeEventListener('abort',close);
+    window.removeEventListener('hashchange',close);
+    dialog.remove();
+    if(trigger?.isConnected)trigger.focus({preventScroll:true});
+  },{once:true});
+  window.addEventListener('hashchange',close);
+  signal?.addEventListener('abort',close,{once:true});
+  document.body.append(dialog);dialog.showModal();
+  resize.observe(pages);size();
+  function align(){
+    if(!continuous || !dialog.open || interacted)return;
+    pages.scrollTop=images[index].getBoundingClientRect().top-images[0].getBoundingClientRect().top;
+  }
+  align();
+  Promise.allSettled(images.slice(0,continuous?index+1:1).map(img=>img.decode())).then(()=>{
+    if(!dialog.open)return;
+    size();align();
+  });
+}
