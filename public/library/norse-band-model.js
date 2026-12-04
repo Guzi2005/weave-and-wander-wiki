@@ -11,6 +11,7 @@ function scarfGeometry({size,color,fabric}){
   const {folds,depth,grain}=scarfFabrics[fabric];
   const positions=[],colors=[],indices=[],tint=new T.Color(color);
   const segments=128,rows=64;
+  const weights=[];
   for(let j=0;j<=rows;j++){
     const t=j/rows;
     for(let i=0;i<=segments;i++){
@@ -24,7 +25,10 @@ function scarfGeometry({size,color,fabric}){
       const pleat=Math.cos(folds*a+.6*Math.sin(3*a)+skirt*.7);
       const drape=skirt*fall;
       const radius=Math.sin(phi)*(1+.017*Math.cos(folds*a)*Math.sin(phi)**4);
-      const spread=drape*(.155*size+depth*pleat*size);
+      // Below the temples the cloth falls almost vertically, then rests over the shoulders.
+      const shoulder=T.MathUtils.smoothstep(drape*size,.48,1.18);
+      const spread=.13*shoulder*(.55+.45*s*s)+depth*pleat*Math.sin(drape*Math.PI*.78);
+      weights.push(drape*drape);
       positions.push(s*(.323*radius+spread),.286+.357*Math.cos(phi)-drape*(.57*size+.038*Math.cos(3*a)+.018*pleat)-.012*skirt,
         -.012+c*(.351*radius+spread*.85));
       const shade=.81+.16*Math.cos(a+.55)*Math.sin(phi)+.11*(1-cap)+drape*(.10*pleat-.07)
@@ -39,6 +43,7 @@ function scarfGeometry({size,color,fabric}){
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geometry.userData.drapeWeights=Float32Array.from(weights);
   geometry.setIndex(indices);geometry.computeVertexNormals();
   return geometry;
 }
@@ -74,8 +79,7 @@ export function buildNorseBand({color='#85b5c7',fabric='wool',size=1}={}){
   const cloth=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:scarfFabrics[fabric].roughness,metalness:0});
   const scarf=new T.Mesh(scarfGeometry({color,fabric,size}),cloth);
   scarf.name='NorseScarf';group.add(scarf);
-  const backing=new T.MeshStandardMaterial({color:'#24232c',roughness:.9,side:T.DoubleSide});
-  group.add(new T.Mesh(bandSegment(0,tau,.023,.009,128),backing));
+  group.userData.advanceCloth=scarfMotion(scarf.geometry,fabric,size);
   const gold=new T.MeshStandardMaterial({color:'#d2a34d',roughness:.34,metalness:.55,side:T.DoubleSide});
   for(let i=0;i<12;i++){
     const a=tau*i/12,step=tau/12;
@@ -83,11 +87,41 @@ export function buildNorseBand({color='#85b5c7',fabric='wool',size=1}={}){
     for(const dy of [-.011,0,.011]){
       const points=[];
       for(let j=0;j<=10;j++){
-        const angle=a+.078+(step-.156)*j/10;
+        const angle=a+.063+(step-.126)*j/10;
         points.push(bandPoint(angle,.455+.016*Math.cos(angle)+dy,.016));
       }
       group.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),14,.0047,8,false),gold));
     }
   }
   return group;
+}
+
+// The pinned crown stays in head space. The upper and lower folds respond at
+// different rates so a reversal travels down the hanging cloth.
+function scarfMotion(geometry,fabric,size){
+  const position=geometry.attributes.position,rest=position.array.slice();
+  const weights=geometry.userData.drapeWeights;
+  const stiffness=({wool:50,linen:66,silk:37})[fabric]/size;
+  let upper=0,lower=0,upperSpeed=0,lowerSpeed=0,atRest=true;
+  return (dt,turn,reset=false)=>{
+    if(reset){upper=lower=upperSpeed=lowerSpeed=0;turn=0;}
+    if(atRest && !turn)return false;
+    upper=T.MathUtils.clamp(upper-turn,-.55,.55);
+    lower=T.MathUtils.clamp(lower-turn,-.8,.8);
+    for(let remaining=Math.min(dt,.08);remaining>1e-6;){
+      const h=Math.min(remaining,1/120);
+      upperSpeed+=(-stiffness*upper-1.5*Math.sqrt(stiffness)*upperSpeed)*h;
+      lowerSpeed+=(stiffness*.55*(upper-lower)-Math.sqrt(stiffness)*lowerSpeed)*h;
+      upper+=upperSpeed*h;lower+=lowerSpeed*h;remaining-=h;
+    }
+    atRest=Math.max(Math.abs(upper),Math.abs(lower),Math.abs(upperSpeed),Math.abs(lowerSpeed))<.0002;
+    if(atRest)upper=lower=upperSpeed=lowerSpeed=0;
+    for(let i=0;i<weights.length;i++){
+      const w=weights[i];if(!w)continue;
+      const angle=w*((1-w)*upper+w*lower);
+      const x=rest[i*3],z=rest[i*3+2]+.012,c=Math.cos(angle),s=Math.sin(angle);
+      position.setXYZ(i,x*c+z*s,rest[i*3+1]+.085*w*(1-c),z*c-x*s-.012);
+    }
+    position.needsUpdate=true;geometry.computeVertexNormals();return true;
+  };
 }

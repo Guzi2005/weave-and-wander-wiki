@@ -127,7 +127,7 @@ test('hat detail renders static model controls instead of motion controls',()=>{
     assert.match(html,/data-expand-media="model"/);
     assert.match(html,/class="ap-expand ap-reset"[^>]*data-reset-view[^>]*aria-label="复位视角"/);
     assert.match(html,/class="ap-node-strip"/);
-    assert.match(html,/拖动旋转 · 滚轮或双指缩放/);
+    assert.doesNotMatch(html,/拖动旋转 · 滚轮或双指缩放/);
     assert.doesNotMatch(html,/motion-mode/);
     assert.doesNotMatch(html,/pause-motion/);
   }

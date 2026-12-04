@@ -20,7 +20,7 @@ export function relatedStickers(item,items){
 }
 
 export function modelControls(item,fullscreen=false){
-  if(item.asset?.staticPreview)return '<span>拖动旋转 · 滚轮或双指缩放</span>';
+  if(item.asset?.staticPreview)return '';
   const icon=id=>`<svg viewBox="0 0 24 24" aria-hidden="true"><use href="/library/icons/motion/actions.svg#${id}"/></svg>`;
   const modes=[['idle','待机','person-standing'],['walk','行走','footprints'],['spin','转圈','rotate-cw'],['turn','往返转身','repeat-2'],['dance','踏步旋舞','music-2'],['sewing','缝制','scissors'],['handwork','手持鞋垫','hand'],['sit','坐下','armchair'],['lie','躺卧','bed']];
   return `<div id="motion-mode" class="ap-motion-row" role="group" aria-label="模型动作">${modes.map(([id,label,glyph])=>`<button type="button" data-motion-choice="${id}" aria-label="${label}" title="${label}" aria-pressed="${id==='idle'}">${icon(glyph)}</button>`).join('')}<button type="button" data-motion-pause aria-label="暂停动作" title="暂停动作">${icon('pause')}${icon('play')}</button></div>`;

@@ -56,6 +56,7 @@ export async function mountNorse(root,signal){
         const key=new T.DirectionalLight(0xffedcf,2.1);
         key.position.set(1.2,4,2);model.add(sky,key);rebuild();
       },
+      onFrame:(dt,yaw,turn,{reset})=>accessory?.userData.advanceCloth(dt,turn,reset),
       pickSurface:{armed:()=>stage.dataset.pickHead==='true',targets:['Head2','HairCap','HairPart'],
         accept(model,point){
           const detail=coordinatesFromHeadLocal(head.worldToLocal(point.clone()));
