@@ -1,11 +1,12 @@
 const limit=(value,min,max)=>Math.max(min,Math.min(max,value));
+const minScale=.25;
 const number=(value,otherwise)=>Number.isFinite(value)?value:otherwise;
 
 export function enableCollageZoom(tile,imageData,editing){
   const image=tile.firstElementChild;
   const initial=imageData.view||{};
   const home=editing?{}:initial;
-  let scale=limit(number(initial.scale,1),1,8);
+  let scale=limit(number(initial.scale,1),minScale,8);
   let x=number(initial.x,0),y=number(initial.y,0);
   let drag=null,pinch=null,lastTap=null,swallowClick=false;
   const title=editing?'滚轮缩放，Shift 拖动平移，双击还原':'滚轮或双指缩放，双击还原';
@@ -34,19 +35,19 @@ export function enableCollageZoom(tile,imageData,editing){
     return {x:(clientX-box.left)/box.width-.5,y:(clientY-box.top)/box.height-.5};
   }
   function zoom(from,to,factor){
-    const next=limit(scale*factor,1,8),ratio=next/scale;
+    const next=limit(scale*factor,minScale,8),ratio=next/scale;
     x=to.x-(from.x-x)*ratio;y=to.y-(from.y-y)*ratio;
     scale=next;draw(true);
   }
   function reset(){
-    scale=limit(number(home.scale,1),1,8);x=number(home.x,0);y=number(home.y,0);draw(true);
+    scale=limit(number(home.scale,1),minScale,8);x=number(home.x,0);y=number(home.y,0);draw(true);
   }
   image.addEventListener('load',()=>draw(false),{once:true});
   draw(false);
   tile.addEventListener('wheel',event=>{
     const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?tile.clientHeight:1);
-    if(!delta || (!event.ctrlKey && ((delta>0 && scale===1)||(delta<0 && scale===8))))return;
     event.preventDefault();
+    if(!delta)return;
     const center=point(event.clientX,event.clientY);
     const sensitivity=event.ctrlKey ? .012 : .0025;
     zoom(center,center,Math.exp(limit(-delta*sensitivity,-2,2)));

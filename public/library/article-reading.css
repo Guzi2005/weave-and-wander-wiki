@@ -2,13 +2,11 @@
 
 #view.wiki-entry-reading {
   --entry-chinese: "Wiki WenKai", "Kaiti SC", KaiTi, "Songti SC", SimSun, serif;
-  --entry-text: Ysabeau, var(--entry-chinese);
+  --entry-text: Ysabeau, var(--sans);
   --entry-title: "Wiki Typewriter", "Courier New", var(--entry-chinese);
-  --serif: var(--entry-text);
-  --sans: var(--entry-text);
   font-family: var(--entry-text);
 }
-#view.wiki-entry-reading :is(p, li, dd, dt, blockquote, figcaption, small, th, td, label, input, button, select, textarea, .rm-breadcrumb, .ich-original) {
+#view.wiki-entry-reading :is(p, li, dd, dt, blockquote, figcaption, small, th, td, label, input, button, select, textarea, .ich-original) {
   font-family: var(--entry-text);
 }
 #view.wiki-entry-reading :is(h1,h2,h3,h4,h5,h6,summary) {

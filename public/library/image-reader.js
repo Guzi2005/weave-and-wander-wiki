@@ -27,7 +27,7 @@ export function openImageReader({thumbs,index=0,continuous=false,trigger,signal}
     const before=strip.getBoundingClientRect();
     if(!before.width)return;
     const x=(from.x-before.x)/before.width,y=(from.y-before.y)/before.width;
-    scale=Math.max(1,Math.min(8,scale*factor));
+    scale=Math.max(continuous?1:.25,Math.min(8,scale*factor));
     size();
     const after=strip.getBoundingClientRect();
     pages.scrollBy(after.x+x*after.width-to.x,after.y+y*after.width-to.y);
@@ -57,7 +57,7 @@ export function openImageReader({thumbs,index=0,continuous=false,trigger,signal}
     const pixels=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?pages.clientHeight:1);
     zoom(at,at,Math.exp(Math.max(-2,Math.min(2,-pixels*sensitivity))));
   },{passive:false});
-  pages.ondblclick=e=>{const at={x:e.clientX,y:e.clientY};zoom(at,at,scale>1?1/scale:2);};
+  pages.ondblclick=e=>{const at={x:e.clientX,y:e.clientY};zoom(at,at,scale!==1?1/scale:2);};
   pages.onpointerdown=e=>{
     interacted=true;
     if(e.pointerType==='mouse' && e.button===0 && scale>1){

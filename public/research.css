@@ -414,3 +414,14 @@ body:has(.research-books) .site-header{flex:none}
 .site-collage-divider::after{content:"";position:absolute;background:var(--teal,#187970)}
 .site-collage-divider.vertical::after{inset:0 7px}
 .site-collage-divider.horizontal::after{inset:7px 0}
+
+@media (hover:hover) and (pointer:fine) {
+  .website-collage:not(.editing) .site-collage-tools {
+    opacity:0;
+    pointer-events:none;
+  }
+  .website-collage:not(.editing):is(:hover,:focus-within) .site-collage-tools {
+    opacity:1;
+    pointer-events:auto;
+  }
+}
