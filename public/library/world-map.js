@@ -1,3 +1,4 @@
+import {catalogText} from './catalog-type.js';
 import {renderLithuaniaMap,lithuaniaNames,lithuaniaNameReferences,lithuaniaEntryLayer,lithuaniaLayers} from './lithuania-map.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {plateFigure,plateImage} from './plate-figure.js';
@@ -144,7 +145,7 @@ export function renderWorldArticle(id,data,records=[]){
       const entry=category==='图像' && plateImage(record);
       if(entry){
         if(!pictures.has(entry.path))pictures.set(entry.path,plateFigure({plate:record,entry}));
-      }else links.push(`<li><a href="#/asset/${encodeURIComponent(record.id)}">${esc(record.title)}</a></li>`);
+      }else links.push(`<li><a href="#/asset/${encodeURIComponent(record.id)}">${catalogText(record.title,record.names)}</a></li>`);
     }
     const grid=pictures.size?`<div class="ap-illustration-grid">${[...pictures.values()].join('')}</div>`:'';
     return `<section class="rm-knowledge-section" data-toc-title="${esc(category)}"><h2>${esc(category)}</h2>${grid}${links.length?`<ul>${links.join('')}</ul>`:''}</section>`;

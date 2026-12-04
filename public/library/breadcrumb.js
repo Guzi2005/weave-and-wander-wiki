@@ -1,3 +1,4 @@
+import {catalogText} from './catalog-type.js';
 // Each preceding segment is [label, href]; the final plain label is current.
 export function breadcrumb(el,...segments){
   const children=[];
@@ -18,6 +19,6 @@ const escape=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;
 export function breadcrumbHTML(...segments){
   return breadcrumb((tag,{text,...attributes},children=[])=>{
     const attrs=Object.entries(attributes).map(([key,value])=>` ${key}="${escape(value)}"`).join('');
-    return `<${tag}${attrs}>${text===undefined?children.join(''):escape(text)}</${tag}>`;
+    return `<${tag}${attrs}>${text===undefined?children.join(''):catalogText(text)}</${tag}>`;
   },...segments);
 }

@@ -7,6 +7,7 @@ import {createStore} from '../lib/store.mjs';
 import {buildServer} from '../server.mjs';
 import {withResearchPresets} from '../public/library/research-presets.js';
 import {addFourDCultureRecords} from '../lib/fourdculture.mjs';
+import {catalogText,languageRun} from '../public/library/catalog-type.js';
 import {additionalNames,languageText,namedTitle,nameLines,readNameLines,referenceUrl,webReference} from '../public/library/web-reference.js';
 
 test('按著录语言显示本名、英语及英美异名，保留用户原有的标题',()=>{
@@ -15,7 +16,7 @@ test('按著录语言显示本名、英语及英美异名，保留用户原有�
   assert.match(additionalNames('树皮编鞋（vyžos）',names),/lang="en">bast shoes/);
   assert.doesNotMatch(additionalNames('树皮编鞋（vyžos）',names),/🇬🇧/);
   assert.match(additionalNames('树皮编鞋（vyžos）',names),/🇱🇹.*lang="lt">vyžos/);
-  assert.equal(namedTitle('关于 vyžos 的笔记（修订本）',names),'关于 vyžos 的笔记（修订本）');
+  assert.equal(namedTitle('关于 vyžos 的笔记（修订本）',names),'关于 <span class="catalog-latin" lang="lt">vyžos</span> 的笔记（修订本）');
   assert.equal(languageText('<编目>',undefined),'&lt;编目&gt;');
   const db={records:[]};
   addFourDCultureRecords(db);
@@ -101,4 +102,16 @@ test('本地著录可新增或修改多语种名称，修改正文仅移除属�
   assert.deepEqual(updated.sources,university.sources);
   store.load();
   assert.equal(store.researchResources().filter(r=>r.id===university.id).length,1);
+});
+
+test('多词拉丁原名保持连续，语种与文字分开处理',()=>{
+  for(const [lang,text] of [['pl','Bory Tucholskie'],['lt','Mažoji Lietuva'],['uk-Latn','Kyiv'],['bg-Latn','Beli Mel'],['vi','Hà Nội']]){
+    assert.equal(languageRun(text,lang),`<span class="catalog-latin" lang="${lang}">${text}</span>`);
+  }
+  assert.doesNotMatch(languageRun('Київ','uk'),/catalog-latin/);
+  assert.doesNotMatch(languageRun('English words','en-US'),/catalog-latin/);
+  assert.match(languageRun('Київ (Kyiv)','uk'),/Київ \(<span class="catalog-latin" lang="uk">Kyiv<\/span>\)/);
+  assert.match(catalogText('The Bory Tucholskie Region',[],{pl:['Bory Tucholskie']}),/^The <span.*lang="pl">Bory Tucholskie<\/span> Region$/);
+  assert.doesNotMatch(catalogText('KupiškioXYZ民族志博物馆'),/catalog-latin/);
+  assert.match(catalogText('Kupiškio馆藏 <i>'),/&lt;i&gt;/);
 });

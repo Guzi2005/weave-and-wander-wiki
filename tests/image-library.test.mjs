@@ -54,7 +54,7 @@ test('服装与地区正文嵌入有明确依据的图版，木底鞋另引博�
       assert.ok(plate.related_ids.includes(garment.id));
       assert.ok(html.includes('data-illustration="'+id+'"'));
       assert.ok(html.includes('src="'+plate.media[0].path+'"'));
-      assert.ok(html.includes('href="#/asset/'+id+'">'+plate.title+'</a>'));
+      assert.ok(html.replace(/<\/?span\b[^>]*>/g,'').includes('href="#/asset/'+id+'">'+plate.title+'</a>'));
     }
     assert.equal((html.match(/class="ap-lightbox"/g)||[]).length,1);
   }

@@ -1,0 +1,19 @@
+/* The language spans carry only Latin runs. Keep Chinese and Cyrillic in the page face. */
+@font-face {
+  font-family: Ysabeau;
+  src: url("./ysabeau-regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+html .catalog-latin,
+html .entry-other-names .catalog-latin {
+  font-family: Ysabeau, sans-serif;
+  font-weight: 400;
+  word-spacing: -.045em;
+  letter-spacing: normal;
+}
+
+.entry-other-names {
+  column-gap: .65em;
+}

@@ -20,7 +20,7 @@ export function contentsLocator(row,segments=[]){
   return section?String(section.printStart+n-section.pdfStart):'';
 }
 
-export function contentsList(rows,segments){
+export function contentsList(rows,segments,formatTitle=escape){
   const tree=[],parents=[];
   const zeroBased=rows.some(row=>row?.level===0);
   for(const input of rows){
@@ -33,7 +33,7 @@ export function contentsList(rows,segments){
   function list(nodes){
     return '<ol class="ap-toc-list">'+nodes.map(({row,children})=>{
       const page=contentsLocator(row,segments);
-      return '<li><div class="ap-toc-line"><span>'+escape(row.title)+'</span>'+
+      return '<li><div class="ap-toc-line"><span>'+formatTitle(row.title)+'</span>'+
         (page?'<span class="ap-contents-leader" aria-hidden="true"></span><span class="ap-folio">'+escape(page)+'</span>':'')+
         '</div>'+(children.length?list(children):'')+'</li>';
     }).join('')+'</ol>';

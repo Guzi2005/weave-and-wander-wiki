@@ -1,3 +1,4 @@
+import {catalogText,languageRun} from './catalog-type.js';
 import {externalLinkMark} from './external-link.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -27,7 +28,7 @@ export function languageText(text,lang,pairedEnglish=false) {
   if(!lang)return esc(text);
   const info=languages[lang]||languages[lang.split('-')[0]]||(pairedEnglish && englishVariants[lang.toLowerCase()]);
   const flag=info?`<span class="entry-language-flag" role="img" aria-label="${info[1]}" title="${info[1]}">${info[0]}</span> `:'';
-  return flag+`<span lang="${esc(lang)}">${esc(text)}</span>`;
+  return flag+languageRun(text,lang);
 }
 
 // Move an editorial parenthesis to the language line only when every name in it is catalogued.
@@ -50,7 +51,7 @@ function visibleNames(title,names) {
 
 export function namedTitle(title,names=[]) {
   const {heading,original,pairedEnglish}=visibleNames(title,names);
-  return original?languageText(heading,original.lang,pairedEnglish):esc(heading);
+  return original?languageText(heading,original.lang,pairedEnglish):catalogText(heading,names);
 }
 
 export function additionalNames(title,names=[]) {
@@ -76,8 +77,8 @@ export function webReference(source,{compact=false}={}) {
   const linked=url && !compact?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${title}${externalLinkMark(url)}</a>`:title;
   const locator=[source.section && languageText(source.section,source.language),esc(source.figure)].filter(Boolean).join('，');
   return [
-    source.author?esc(source.author)+'. ':'',linked,' ['+esc(source.documentType||'EB/OL')+']. ',
-    source.site && source.site!==source.author?esc(source.site)+'. ':'',
+    source.author?languageRun(source.author,source.authorLanguage||source.language)+'. ':'',linked,' ['+esc(source.documentType||'EB/OL')+']. ',
+    source.site && source.site!==source.author?languageRun(source.site,source.siteLanguage||source.language)+'. ':'',
     source.date?esc(source.date)+'. ':'',source.modified?'更新于 '+esc(source.modified)+'. ':'',locator?locator+'. ':'',
     source.accessed?'[引用日期 '+esc(source.accessed)+']. ':'',
     url && !compact?`<span class="reference-address">${esc(source.url)}</span>`:''
