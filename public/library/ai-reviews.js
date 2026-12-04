@@ -29,7 +29,9 @@ export function mountAiReviews(view){
           const response=await fetch(endpoint,{method,cache:'no-store'});
           if(!response.ok)throw Error();
           const {accepted}=await response.json();
-          button.textContent=accepted?'人工验收':'AI生成';
+          button.textContent=accepted?'✓':'AI生成';
+          button.classList.toggle('is-accepted',accepted);
+          button.setAttribute('aria-label',accepted?'已人工验收':'复核本节内容后点击验收');
           button.title=accepted?'此版本已经人工验收':'复核本节内容后点击验收';
           button.disabled=accepted;
           if(accepted && method==='POST'){

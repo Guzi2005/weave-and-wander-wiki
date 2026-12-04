@@ -11,7 +11,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlsplit
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageChops, ImageOps
 import requests
 
 
@@ -53,6 +53,17 @@ def original(url):
             time.sleep(0.5 * 2**attempt)
 
 
+def transparent_crest(source):
+    # All catalogue originals are monochrome ink on white. On tinted paper,
+    # gray edge pixels should be translucent ink, not an opaque white fringe.
+    image = ImageOps.exif_transpose(source).convert("RGBA")
+    image.thumbnail((CELL, CELL), RESAMPLE)
+    coverage = ImageOps.invert(image.convert("L")).point(lambda a: 0 if a <= 4 else a)
+    ink = Image.new("RGBA", image.size)
+    ink.putalpha(ImageChops.multiply(coverage, image.getchannel("A")))
+    return ink
+
+
 def make_sheet(group, pool):
     slug = group["slug"]
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", slug):
@@ -63,14 +74,13 @@ def make_sheet(group, pool):
     sources = dict(zip(dict.fromkeys(addresses), pool.map(original, dict.fromkeys(addresses))))
     columns = math.ceil(math.sqrt(len(addresses)))
     rows = math.ceil(len(addresses) / columns)
-    sheet = Image.new("RGB", (columns * CELL, rows * CELL), "white")
+    sheet = Image.new("RGBA", (columns * CELL, rows * CELL))
     for index, address in enumerate(addresses):
         with Image.open(sources[address]) as source:
-            image = ImageOps.exif_transpose(source).convert("RGBA")
-            image.thumbnail((CELL, CELL), RESAMPLE)
+            image = transparent_crest(source)
             x = index % columns * CELL + (CELL - image.width) // 2
             y = index // columns * CELL + (CELL - image.height) // 2
-            sheet.paste(image, (x, y), image)
+            sheet.paste(image, (x, y))
     name = slug + ".webp"
     output = PLATES / name
     temporary = output.with_suffix(".part")

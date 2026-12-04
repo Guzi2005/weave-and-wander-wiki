@@ -1,4 +1,4 @@
-import {blackSilkPlate,kamonTags} from './black-silk.js';
+import {blackSilkDirectory,mountBlackSilkDirectory,kamonImageHref,kamonDirectoryHref,blackSilkPlate,selectedKamonVariant,kamonTags} from './black-silk.js';
 import {catalogText,indexNativeNames,languageRun} from './catalog-type.js';
 import {additionalNames,namedTitle,referenceUrl,webReference} from './web-reference.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
@@ -144,6 +144,11 @@ export function createAssetPreview(data){
       return `<nav class="ap-directory" aria-label="服饰图鉴栏目">${tiles.join('')}</nav>`;
     }
     const filtered=items.filter(item=>item.kind===filter&&!item.group);
+    if(filter==='motifs' && filtered.some(item=>item.record?.blackSilk)){
+      const entry={id:'jp-kamon',kind:'motifs',title:'家纹',cover:'/assets/patterns/sakura/14.png'};
+      const others=filtered.filter(item=>item.record?.source?.site_id!=='black-silk');
+      return `<div class="lr-masonry ap-filter-results">${[entry,...others].map(card).join('')}</div>`;
+    }
     if(filter==='recipes')return recipeGallery(filtered,card);
     if(filter==='models')return modelGallery(filtered,card);
     const gridClass=['images','motifs'].includes(filter)?'lr-masonry':'ap-card-grid';
@@ -448,7 +453,12 @@ export function createAssetPreview(data){
       ? [['研究资料','#/research'],['图书画册','#/research/books']]
       : [['服饰图鉴','#/assets'],...(section?[[section.label,section.href]]:[['全部','#/assets']])];
     const website=websites.get(item.record?.source?.site_id);
-    if(website)path.splice(0,path.length,['研究资料','#/research'],['站点','#/research/websites'],[website.title,researchEntryHref(website)]);
+    const kamon=item.record?.blackSilk;
+    const variant=selectedKamonVariant(kamon,params);
+    if(website?.id==='black-silk'){
+      path.push(['家纹',kamonDirectoryHref]);
+      if(variant)path.push([item.title,assetHref(item.id)]);
+    }else if(website)path.splice(0,path.length,['研究资料','#/research'],['站点','#/research/websites'],[website.title,researchEntryHref(website)]);
     if (item.group==='hats') path.push(['帽子',assetHref('node-hats')]);
     if(parent&&item.kind!=='books'&&parent.id!==book?.id)path.push([parent.title,assetHref(parent.id)]);
     if(model)path.push([model.title,assetHref(model.id)]);
@@ -457,10 +467,12 @@ export function createAssetPreview(data){
     if(item.record?.collection_id==='jp_sakura' && !sakuraIndex)
       path.push(['樱纹',assetHref('images-'+sakuraPlateId)]);
     const chineseBook=item.kind==='books' && isChineseEdition(item);
-    const title=chineseBook?bookLinkTitle(item.title):item.title;
+    const alias=sakuraIndex && variant && items.find(other=>other.record?.collection_id==='jp_sakura' && other.record.blackSilkNumber===variant[0]);
+    const title=variant ? alias?.title||variant[1] : chineseBook?bookLinkTitle(item.title):item.title;
+    const titleNames=variant?[{lang:'ja',text:variant[1]}]:item.record?.names;
     const westernBook=item.kind==='books' && !chineseBook && /[a-z\u00c0-\u024f\u0400-\u04ff]/iu.test(title) && !/\p{Script=Han}/u.test(title);
-    const heading=westernBook?`<i>${languageRun(title,item.record?.bookTitles?.language||item.record?.language||item.record?.source?.language)}</i>`:namedTitle(title,item.record?.names);
-    const names=additionalNames(title,item.record?.names,{inline:true});
+    const heading=westernBook?`<i>${languageRun(title,item.record?.bookTitles?.language||item.record?.language||item.record?.source?.language)}</i>`:namedTitle(title,titleNames);
+    const names=additionalNames(title,titleNames,{inline:true});
     const map=sourceMap(item.record);
     const imageCount=media(item).length;
     const trail=breadcrumbHTML(...path,westernBook?{italic:title}:title)+(imageCount===0?map:'');
@@ -469,17 +481,14 @@ export function createAssetPreview(data){
     const imageTagged=hasSourceImages(item.record);
     const imageLink=`<a class="ap-bookmark-tag" data-primary-tag href="${imageLibraryHref}">图像</a>`;
     const primaryTag=item.kind==='books' || (detailLabel==='图像' && imageTagged)?'':`<span class="ap-bookmark-tag" data-primary-tag>${escape(detailLabel)}</span>`;
-    const kamon=item.record?.blackSilk;
-    const attribute=primaryTag+(imageTagged?imageLink:'')+(item.record?.source?.site_id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'')+(item.record?.blackSilkNumber?`<small data-primary-tag>家纹编号 ${escape(item.record.blackSilkNumber)}</small>`:'');
-    if(sakuraIndex || kamon){
-      const variants=sakuraIndex?items.filter(other=>other.kind==='motifs' && other.record?.collection_id==='jp_sakura' && other.record.id!==sakuraPlateId)
+    const attribute=primaryTag+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
+    if(kamon){
+      const aliases=sakuraIndex?items.filter(other=>other.kind==='motifs' && other.record?.collection_id==='jp_sakura' && other.record.id!==sakuraPlateId)
         .sort((a,b)=>a.record.id.localeCompare(b.record.id)):[];
-      const cells=variants.map(other=>`<li><a href="${assetHref(other.id)}">${image(other.cover,'')}<span>${escape(other.title)}</span></a></li>`).join('');
       const representative=sakuraIndex?byId.get('images-WW-PAT-JP-SAKURA-14'):item;
-      const legacy=cells?`<ul class="ap-sakura-plate" aria-label="樱纹图版">${cells}</ul>`:'';
-      return `${trail}<header class="ap-detail-heading has-pattern-diagram"><div class="ap-heading-copy"><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div></div>
-        <img class="ap-pattern-diagram" src="${escape(representative?.cover||item.cover)}" alt="${escape(representative?.title||item.title)}"></header>
-        ${kamon?blackSilkPlate(item.record,params):''}${legacy&&kamon?`<details class="kamon-legacy"><summary>赏录园樱纹图版 · ${variants.length}</summary>${legacy}</details>`:legacy}${sourceFooter(item)}`;
+      return `${trail}<header class="ap-detail-heading${variant?'':' has-pattern-diagram'}"><div class="ap-heading-copy"><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div></div>
+        ${variant?'':image(kamonImageHref(representative?.cover||item.cover),representative?.title||item.title,'class="ap-pattern-diagram"')}</header>
+        ${blackSilkPlate(item.record,params,aliases)}${sourceFooter(item)}`;
     }
     if(item.kind==='files')return `${trail}<header class="ap-detail-heading"><div><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div></div></header>${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
 
@@ -536,6 +545,10 @@ export function createAssetPreview(data){
     }
     if(!id.startsWith('asset:')){current=null;return null;}
     const slug=id.slice(6);
+    if(slug==='jp-kamon'){
+      current=null;
+      return `${breadcrumbHTML(['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],'家纹')}<h1>家纹</h1>${blackSilkDirectory()}`;
+    }
     current=byId.get(slug)||byId.get('images-'+slug);
     if(!current && slug.startsWith('WW-BIB-')){
       current=items.find(item=>item.kind==='books' && canonicalBookId(item.id)===canonicalBookId(slug));
@@ -620,6 +633,7 @@ export function createAssetPreview(data){
       + (relatedLinks ? `<section class="ap-detail-section"><h2>关联条目</h2><ul>${relatedLinks}</ul></section>` : '');
   }
   function mount(root,{onContentChanged}={}){
+    if(root.querySelector('.kamon-directory')){mountBlackSilkDirectory(root,data.records);return;}
     if(imageView){events=new AbortController();imageView.mount(root,events.signal);return;}
     if(!current&&filter==='recipes'){events=new AbortController();mountRecipeGallery(root,events.signal);return;}
     const skirtRow=root.querySelector('[href="#/asset/node-skirts"] .ap-card-image');

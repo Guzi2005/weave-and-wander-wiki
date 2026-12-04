@@ -39,6 +39,34 @@ test('country list flags use regional-indicator emoji and reject invalid codes',
   assert.equal(countryFlagEmoji('CHN'),'');
 });
 
+test('Japanese prefecture boundaries link to 47 pages and Kyoto only includes explicitly local records',async()=>{
+  const [data,regions,shapes]=await Promise.all([
+    readJson('../public/library/world-m49.json'),readJson('../public/library/japan-boundaries.json'),
+    readFile(new URL('../public/library/japan-boundaries.svg',import.meta.url),'utf8')
+  ]);
+  const prefectures=regions.filter(row=>row.code.length===2);
+  assert.equal(new Set(prefectures.map(row=>row.code)).size,47);
+  const records=[
+    {id:'crest',title:'纹族',place:'日本',blackSilk:{}},
+    {id:'single',title:'旧樱纹',place:'日本',collection_id:'jp_sakura'},
+    {id:'city-item',title:'京都市资料',source:{places:[{regionId:'world-392-26100'}]}}
+  ];
+  const japan=renderWorldArticle('world-392',data,records);
+  assert.equal((japan.match(/href="#\/asset\/jp-kamon"/g)||[]).length,1);
+  assert.doesNotMatch(japan,/#\/asset\/(?:crest|single)"/);
+  for(const row of prefectures){
+    const id='world-392-'+row.code;
+    assert.ok(japan.includes('href="#/region/'+id+'"'));
+    assert.ok(shapes.includes('id="jp-'+row.code+'"'));
+    assert.ok(renderWorldArticle(id,data,records).includes('<h1>'+row.name+'</h1>'));
+  }
+  assert.ok(renderWorldArticle('world-392-26',data,records).includes('href="#/region/world-392-26100"'));
+  const city=renderWorldArticle('world-392-26100',data,records);
+  assert.match(city,/柳水町75番地/);
+  assert.ok(city.includes('href="#/asset/city-item"'));
+  assert.doesNotMatch(city,/jp-kamon|旧樱纹/);
+});
+
 test('Natural Earth detail retains all M49 routes, border classes and Baltic geometry',async()=>{
   const [topology,data,original]=await Promise.all([
     readJson('../public/library/world-detail.topo.json'),readJson('../public/library/world-m49.json'),

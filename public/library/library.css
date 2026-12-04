@@ -622,6 +622,7 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-contents-transcript{white-space:pre-line}
 .ap-toc-line:hover{color:var(--sage);background:var(--paper-deep)}
 .ai-review-pill{margin-inline-start:.65em;border:1px solid var(--line);border-radius:999px;padding:.12em .65em;font:12px var(--sans);color:var(--sage);background:var(--paper-deep);vertical-align:middle;cursor:pointer}
+.ai-review-pill.is-accepted{display:inline-grid;place-items:center;box-sizing:border-box;width:1.3rem;height:1.3rem;padding:0;border:0;border-radius:.25rem;background:#346649;color:white;font:700 .95rem/1 var(--sans);opacity:1;cursor:default}
 
 /* Lithuania's two geographic layers share a projection and selection legend. */
 .lt-map-switch{display:inline-flex;border:1px solid var(--line);margin:.2rem 0 .8rem}
@@ -645,8 +646,8 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .lt-swatch-5{--lt-fill:#b9c8da}.lt-swatch-6{--lt-fill:#e2bbba}.lt-swatch-7{--lt-fill:#cdd5a1}.lt-swatch-8{--lt-fill:#a9cbbd}.lt-swatch-9{--lt-fill:#d3c2a9}
 
 .ap-record-id{font:normal .78rem/1.5 var(--sans);color:var(--ink-soft);overflow-wrap:anywhere}
-.rm-toc-site .rm-site-original{display:block;box-sizing:border-box;width:100%;padding:.45rem .55rem;border:1px solid #346649;background:#f0f6ef;color:#264e36;text-align:center;text-decoration:none;font:600 .88rem/1.5 var(--sans)}
-.rm-toc-site .rm-site-original:hover,.rm-toc-site .rm-site-original:focus-visible{background:#346649;color:white}
+.rm-toc-site .rm-site-original{display:block;box-sizing:border-box;width:100%;padding:.45rem .55rem;border:1px solid #346649;background:#346649;color:white;text-align:center;text-decoration:none;font:600 .88rem/1.5 var(--sans)}
+.rm-toc-site .rm-site-original:hover,.rm-toc-site .rm-site-original:focus-visible{background:#264e36;color:white}
 .rm-toc-site [data-image-original]{justify-self:start;font-size:.8rem}
 .rm-site-citations ol{padding-inline-start:1.2rem;font-size:.8rem;line-height:1.55}
 .ap-image-sources,.ap-image-pages{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem 1.1rem;margin:1rem 0}
@@ -682,3 +683,13 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .region-entry-card img{width:100%;height:7rem;object-fit:contain}
 .region-entry-card small{color:var(--ink-soft)}
 .norse-references>div{display:flex;gap:.75rem;align-items:flex-start}.norse-references a{min-width:0}.norse-references img{display:block;width:auto;height:auto;max-width:100%;max-height:22rem}
+
+.jp-division-map {margin:1rem 0}
+.jp-division-map svg {display:block;width:min(100%,39rem);height:auto;max-height:30rem;margin-inline:auto;color:var(--sage)}
+.jp-division-map use {fill:#cddbd2;stroke:var(--paper);stroke-width:.85;vector-effect:non-scaling-stroke}
+.jp-division-map a:nth-child(3n+1) use {fill:#b4c9bd}
+.jp-division-map a:nth-child(3n+2) use {fill:#d1d9b8}
+.jp-division-map g + a use {fill:var(--sage)}
+.jp-division-map a:is(:hover,:focus-visible) use {fill:var(--rust);stroke:var(--ink)}
+.jp-division-map figcaption {margin-top:.45rem;color:var(--ink-soft);font:.8rem/1.5 var(--sans)}
+.jp-site-mark {display:inline-block}

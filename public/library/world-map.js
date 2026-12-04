@@ -4,6 +4,7 @@ import {renderLithuaniaMap,lithuaniaNames,lithuaniaNameReferences,lithuaniaEntry
 import {breadcrumbHTML} from './breadcrumb.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
+import {japanPrefecturesSection,renderJapanDivision} from './japan-divisions.js';
 import {plateFigure,plateImage} from './plate-figure.js';
 const NS='http://www.w3.org/2000/svg';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -133,6 +134,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null){
     return '<h1>'+esc(countries[0]?.regionName||'大洲')+'</h1>'+regionSection(id,'subregions','国家与地区',regionCardGrid(children))+
       regionSection(id,'local-entries','本地区收录条目',regionCardGrid(matchTechniques({region:id})));
   }
+  if(id.startsWith('world-392-'))return renderJapanDivision(id,records);
   if(!id.startsWith('world-'))return null;
   const code=id.slice(6),matched=data?.countries?.filter(row=>row.m49Codes.includes(code))||[];
   if(!matched.length)return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],'世界区域词条')}<div class="rm-eyebrow">World region · M49</div><h1>世界区域词条</h1><p class="rm-lead">这个 M49 区域尚未对应到当前比例尺的国家面。</p>`;
@@ -145,7 +147,12 @@ export function renderWorldArticle(id,data,records=[],knowledge=null){
     ? `<img class="region-site-wordmark" src="${esc(site.cover)}" alt="${esc(site.title)}">` : esc(site.title)}</a>`).join(' ');
   const children=id==='world-156'?(knowledge?.provinces||[]).map(row=>({title:row.name,href:'#/region/'+row.id})):[];
   const pictures=new Map(),local=[];
+  const isKamon=record=>id==='world-392' && (record.blackSilk || record.collection_id==='jp_sakura');
+  if(entries.some(isKamon)){
+    local.push({title:'家纹',href:'#/asset/jp-kamon',category:'纹样',cover:'/assets/patterns/sakura/14.png'});
+  }
   for(const record of entries){
+    if(isKamon(record))continue;
     if(record.category==='地区'){
       if(!record.region_parent_id){
         const layer=id==='world-440' && lithuaniaLayers[lithuaniaEntryLayer(record.id)];
@@ -158,7 +165,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null){
   }
   local.push(...matchTechniques({region:id}));
   const images=pictures.size?'<div class="ap-illustration-grid">'+[...pictures.values()].join('')+'</div>':'';
-  const catalog=regionSection(id,'subregions','下一级地区',regionCardGrid(children))+
+  const catalog=(id==='world-392'?japanPrefecturesSection():regionSection(id,'subregions','下一级地区',regionCardGrid(children)))+
     regionSection(id,'local-entries','本地区收录条目',regionCardGrid(local,new Set(pictures.keys()))+images);
   return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],areaLabel)}<div class="rm-eyebrow">World region · UN M49</div><h1>${esc(areaLabel)}</h1>${id==='world-440'?lithuaniaNames():''}<dl class="rm-world-facts"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}${siteLinks?`<dt>来源网站</dt><dd>${siteLinks}</dd>`:''}</dl>${id==='world-440'?renderLithuaniaMap()+`<p><a href="${lithuaniaCountyAtlas}">查看全国行政县地图</a></p>`:''}${catalog}${id==='world-440'?lithuaniaNameReferences():''}<div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>`;
 }
@@ -238,7 +245,8 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
     updateSelectionStyles();
   }
   function select(id,{force=false}={}){
-    const row=rows.find(item=>item.m49Codes.includes(id.slice(6)));
+    const code=id.startsWith('world-392-')?'392':id.slice(6);
+    const row=rows.find(item=>item.m49Codes.includes(code));
     const route=row?worldCountryRoute(row):id;
     if(!force && route===currentId)return;
     currentId=route;

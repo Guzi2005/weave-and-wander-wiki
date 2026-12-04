@@ -193,7 +193,12 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const dates=[entry.startDate&&('开始 '+entry.startDate),entry.endDate&&('结束 '+entry.endDate)].filter(Boolean).join(' · ');
     const region=knowledge.provinceMap.get(entry.regionId);
     let place=entry.place;
-    if(entry.regionId?.startsWith('world-') && entry.country && place?.startsWith(entry.country)){
+    if(entry.placeParts?.length){
+      inlineRegionRefs=entry.placeParts.map(part=>'#/region/'+part.id);
+      place=el('span',{class:'research-place'},entry.placeParts.flatMap((part,i)=>[
+        ...(i?[' · ']:[]),link(inlineRegionRefs[i],part.name)
+      ]));
+    }else if(entry.regionId?.startsWith('world-') && entry.country && place?.startsWith(entry.country)){
       inlineRegionRefs=['#/region/'+entry.regionId];
       place=el('span',{class:'research-place'},[link(inlineRegionRefs[0],entry.country),place.slice(entry.country.length)]);
     }else if(region&&place?.includes(region.name)){
