@@ -46,16 +46,52 @@ export function renderHome({view,el,setNavCurrent}) {
     el('div',{class:'home-entry-image'},[el('img',{src:image,alt:'',decoding:'async'})]),
     el('h2',{text:title})
   ]));
+  const stats=el('section',{class:'home-stats','aria-label':'资料库统计'});
   view.replaceChildren(el('section',{class:'home-portal'},[
     el('header',{class:'home-introduction'},[
       el('h1',{class:'page-title'},[el('span',{text:'以针线为索引，'}),el('span',{text:'探索世界'})]),
-      el('section',{'data-ai-section':'home:introduction'},[
-        el('h2',{class:'home-intro-heading',text:'服饰研究档案'}),
-        el('p',{},['在《针脚与远方》里，你可以按地域查找衣装，放大图例观察细节，也可以从一枚',el('a',{class:'wiki-link',href:'#/asset/images-WW-PAT-JP-SAKURA-00',text:'日本樱纹'}),'入手，对照花瓣、花蕊与外框怎样变化。'])
-      ])
+      stats
     ]),
     el('nav',{class:'home-entries','aria-label':'栏目入口'},entries)
   ]));
+  fetch('/library/collection-stats.json').then(response=>{
+    if(!response.ok)throw Error();
+    return response.json();
+  }).then(data=>{
+    if(!stats.isConnected)return;
+    const slides=[['records','资料条目'],['motifs','纹样条目'],['ensembles','套装档案'],['components','服饰部件']]
+      .filter(([key])=>Number.isSafeInteger(data[key]) && data[key]>=0);
+    if(!slides.length)return;
+    const count=el('strong'),label=el('span');
+    const slide=el('div',{class:'home-stat-slide'},[count,label]);
+    const previous=el('button',{type:'button','aria-label':'上一项统计',text:'‹'});
+    const next=el('button',{type:'button','aria-label':'下一项统计',text:'›'});
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    let index=0,paused=reduced.matches,timer;
+    const pause=el('button',{type:'button'});
+    function syncPause(){
+      pause.textContent=paused?'▷':'Ⅱ';pause.setAttribute('aria-label',paused?'播放轮播':'暂停轮播');
+    }
+    function show(step){
+      index=(index+step+slides.length)%slides.length;
+      const [key,title]=slides[index];
+      count.textContent=data[key].toLocaleString('zh-CN');label.textContent=title;
+      if(step && !reduced.matches)slide.animate([{opacity:.25,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'});
+    }
+    function schedule(){
+      clearTimeout(timer);
+      if(paused || !stats.isConnected)return;
+      timer=setTimeout(()=>{
+        if(!stats.isConnected)return;
+        if(!document.hidden && !stats.matches(':hover,:focus-within'))show(1);
+        schedule();
+      },5000);
+    }
+    previous.onclick=()=>{show(-1);schedule();};next.onclick=()=>{show(1);schedule();};
+    pause.onclick=()=>{paused=!paused;syncPause();schedule();};
+    stats.append(slide,el('div',{class:'home-stat-controls'},[previous,pause,next]));
+    show(0);syncPause();schedule();
+  }).catch(()=>{stats.hidden=true;});
 }
 
 export function renderGuide({view, el, setNavCurrent, params}) {

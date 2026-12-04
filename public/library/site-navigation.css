@@ -251,4 +251,9 @@ body:has(.braid-page)>.site-header,body:has(.braid-page) #section-nav{display:no
   width: auto;
   max-width: none;
 }
-.home-intro-heading {margin:0 0 .3rem;font:600 .9rem/1.5 var(--serif);color:var(--ink)}
+.home-stats{display:flex;align-items:baseline;gap:clamp(.8rem,3vw,2rem);flex-wrap:wrap}
+.home-stat-slide{display:flex;gap:.65em;align-items:baseline;color:var(--sage);font:1rem var(--serif)}
+.home-stat-slide strong{font:500 clamp(2rem,4.2vw,3.8rem)/1 var(--serif);font-variant-numeric:tabular-nums}
+.home-stat-controls{display:flex;align-self:end;margin-inline-start:auto}
+.home-stat-controls button{border:0;background:transparent;color:var(--sage);font:1.15rem/1 var(--sans);min-width:32px;height:32px;cursor:pointer}
+.home-stat-controls button:hover,.home-stat-controls button:focus-visible{background:var(--mint)}

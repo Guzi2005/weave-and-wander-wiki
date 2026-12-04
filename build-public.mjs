@@ -8,7 +8,7 @@ import {addLithuaniaCounties} from './lib/lithuania-counties.mjs';
 import {addFourDCultureRecords} from './lib/fourdculture.mjs';
 import {addLiangshanRecords} from './lib/liangshan-book.mjs';
 import {researchCoverPath} from './lib/store.mjs';
-import {loadLibraryAssets} from './lib/library-assets.mjs';
+import {collectionStats,loadLibraryAssets} from './lib/library-assets.mjs';
 import { readFile, writeFile, mkdir, copyFile, readdir, rm, cp, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -138,6 +138,7 @@ for (const name of ['bench', ...modelNames]) {
 
 const libraryAssets=await loadLibraryAssets(source);
 versionModelCovers(libraryAssets.assets);
+await writeFile(path.join(output,'library/collection-stats.json'),JSON.stringify(collectionStats(db.records,libraryAssets.patternRecords)));
 // Version filenames rather than query strings: the node gallery validates
 // image paths strictly. Both the gallery manifest and bootstrap use the alias.
 const nodeManifestPath=path.join(output,'assets/node-styles/manifest.json');

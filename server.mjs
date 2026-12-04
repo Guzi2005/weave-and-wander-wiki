@@ -8,7 +8,7 @@ import {addLiangshanRecords} from './lib/liangshan-book.mjs';
 import {accounts} from './lib/accounts.mjs';
 import { generateDrafts } from './lib/ai-drafts.mjs';
 import {LibraryError} from './lib/library-schema.mjs';
-import {loadLibraryAssets} from './lib/library-assets.mjs';
+import {collectionStats,loadLibraryAssets} from './lib/library-assets.mjs';
 // W&W Wiki 本地服务器。仅监听 127.0.0.1:4318，Node 内置模块，无框架、无外部依赖。
 // 写操作（POST/PATCH）要求 Host 为本机回环地址，且 Origin（如存在）与 Host 一致。
 
@@ -351,6 +351,10 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
       }
       const url = new URL(req.url, `http://${req.headers.host || '127.0.0.1'}`);
       const pathname = url.pathname;
+      if(pathname==='/library/collection-stats.json' && req.method==='GET'){
+        const {patternRecords}=await loadLibraryAssets(PUBLIC_DIR);
+        return sendJson(res,200,collectionStats(store.list(),patternRecords));
+      }
       if (pathname.startsWith('/api/')) {
         let actorId;
         if(pathname==='/api/section-edits' && req.method==='GET')return sendJson(res,200,getAccounts().sectionEdits());
