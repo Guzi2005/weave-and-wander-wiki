@@ -357,3 +357,7 @@ body:has(.research-books) .site-header{flex:none}
   .metadata-example-layout:has(aside) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(13rem, 1fr); gap: 2rem; }
   .metadata-example-layout aside { padding-left: 1.2rem; border-left: 1px solid #a5afa7; align-self: start; }
 }
+
+.metadata-example figure { margin: 0 0 1.25rem; }
+.metadata-example figure img { display: block; width: 100%; max-width: 48rem; height: auto; }
+.metadata-example figcaption { margin-top: .5rem; font-size: .9rem; line-height: 1.6; }

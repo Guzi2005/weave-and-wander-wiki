@@ -58,7 +58,22 @@ function example(el, row, rows) {
     references('children','下一级地区示例',rows.filter(entry => entry.data.region_parent_id === data.id));
     references('local','本地区收录的示例',rows.filter(entry => data.local_entry_ids?.includes(entry.data.id)));
   }
-  references('figures','正文引用的影像',rows.filter(entry => data.illustration_ids?.includes(entry.data.id)));
+  const ids = row.illustrations || data.illustration_ids || [];
+  const illustrated = data.media?.length ? [row] : ids.map(id => rows.find(entry => entry.data.id === id)).filter(Boolean);
+  const paths = new Set();
+  const figures = [];
+  for (const entry of illustrated) {
+    for (const media of entry.data.media || []) {
+      if (media.role !== 'generated_concept' || !media.path.startsWith('/assets/research/metadata-examples/') || paths.has(media.path)) continue;
+      paths.add(media.path);
+      used.add(entry.key);
+      const image = el('img', {src:media.path,alt:media.title,width:media.width,height:media.height,decoding:'async'});
+      const content = entry === row ? image : el('a', {href:sampleHref(entry.key),'aria-label':'查看图版 · ' + entry.title}, [image]);
+      figures.push(el('figure', {}, [content,el('figcaption',{text:media.label})]));
+    }
+  }
+  if (figures.length) related.prepend(section(el,row,'figures',row.data.category === '图像' ? '插画' : '正文引用的影像',figures));
+  else references('figures','正文引用的影像',illustrated.filter(entry => entry !== row));
   const source = data.source;
   if (source?.title) {
     const reference = rows.find(entry => entry.data.id === (source.record_id || source.site_id));
@@ -70,7 +85,7 @@ function example(el, row, rows) {
   references('related','相关示例',row.links.map(key => rows.find(entry => entry.key === key)));
   const json = value => el('pre',{},[el('code',{text:JSON.stringify(value,null,2)})]);
   page.append(el('details',{'data-ai-section':'metadata-example-' + row.key + ':fields'},[
-    el('summary',{text:'展开著录数据'}),el('p',{text:'网址、媒体路径及文件属性为格式示范。'}),json(data),
+    el('summary',{text:'展开著录数据'}),el('p',{text:'插画文件及其像素尺寸可核对；其余示例网址与附件路径用于演示著录格式。'}),json(data),
     ...(row.supplement ? [el('h3',{text:'配套附表'}),json(row.supplement)] : [])
   ]));
   return page;

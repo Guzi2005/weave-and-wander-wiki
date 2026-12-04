@@ -29,6 +29,7 @@
       "status": "已整理",
       "collection_id": "demo-collection",
       "illustration_ids": [
+        "WW-DEMO-APRON-LOOP",
         "WW-DEMO-PLATE"
       ],
       "source": {
@@ -108,7 +109,7 @@
       "observations": [
         "两道折线在第五格相接。"
       ],
-      "notes": "第五格的交点见图 2。",
+      "notes": "第五格的计数见虚构样册的图注。插画只演示折线相接与带端形态。",
       "tagIds": [
         "demo-bands"
       ],
@@ -211,16 +212,16 @@
     "key": "plate",
     "group": "实物与影像",
     "template": "独立影像／组图分幅",
-    "title": "雾汀织物室藏双梭折线系带的带端",
+    "title": "双梭折线系带的流苏与折缝",
     "sections": [
       {
         "heading": "画面",
-        "text": "图 2 的右半幅描绘系带的收头，末端的折缝横过两道纹线。",
+        "text": "带面上的两行蓝绿色折线相接成菱形。左侧流苏散开，右侧带端折回，以短线表示缝针。",
         "key": "description"
       },
       {
         "heading": "图注",
-        "text": "本条演示生成示意图的编目方式。书名、图号和藏所均属虚构。",
+        "text": "图 2 右幅，形制示意。以少量平涂色块、纸纹与不齐的边缘表现织带。",
         "key": "context"
       }
     ],
@@ -232,7 +233,7 @@
     ],
     "data": {
       "id": "WW-DEMO-PLATE",
-      "title": "雾汀织物室藏双梭折线系带的带端",
+      "title": "双梭折线系带的流苏与折缝",
       "record_type": "object",
       "category": "图像",
       "tagIds": [
@@ -263,20 +264,92 @@
       },
       "media": [
         {
-          "path": "/assets/demo-plate.webp",
+          "path": "/assets/research/metadata-examples/sash.webp",
           "role": "generated_concept",
-          "title": "双梭折线系带的带端",
-          "label": "图 2 右幅，生成示意；演示文件路径及尺寸。",
-          "originalUrl": "https://example.invalid/figures/2",
-          "passage": "图 2　系带带端",
-          "width": 1200,
-          "height": 900,
+          "title": "赭黄色带面上两行蓝绿色折线，左端为流苏，右端折回缝住",
+          "label": "虚构示例 · AI 生成插画。流苏和折缝分居系带两端。",
+          "width": 1752,
+          "height": 897,
           "focus": {
-            "x": 64,
-            "y": 51
+            "x": 50,
+            "y": 50
           }
         }
       ]
+    },
+    "supplement": {
+      "生成工具": "ImageGen",
+      "画面设定": "米白纸底，赭黄带身与蓝绿折线；左端留流苏、右端画折缝，用平面色块与印刷颗粒表现。"
+    }
+  },
+  {
+    "key": "apron-loop",
+    "group": "实物与影像",
+    "template": "独立影像／穿系场景",
+    "title": "系带穿过围裙腰间布环",
+    "sections": [
+      {
+        "heading": "画面",
+        "text": "人物双手分别握住带身和带端。灰蓝色布环压住一段赭黄色系带，右侧的带端向下垂落。",
+        "key": "description"
+      }
+    ],
+    "links": [
+      "ensemble",
+      "band",
+      "outfit-recipe",
+      "book"
+    ],
+    "data": {
+      "id": "WW-DEMO-APRON-LOOP",
+      "title": "系带穿过围裙腰间布环",
+      "record_type": "object",
+      "category": "图像",
+      "tagIds": [
+        "demo-images"
+      ],
+      "related_ids": [
+        "WW-DEMO-ENSEMBLE",
+        "WW-DEMO-BAND"
+      ],
+      "source": {
+        "record_id": "WW-DEMO-BOOK",
+        "author": "雾汀织物室",
+        "title": "双梭样带册",
+        "year": "2004",
+        "chapter": "第二章 织边",
+        "pages": "8",
+        "pdfPage": 12,
+        "readerPath": "/assets/demo-catalogue.pdf",
+        "contents_url": "https://example.invalid/contents",
+        "documentType": "M/OL",
+        "figure": "图 A",
+        "language": "zh",
+        "site": "雾汀织样目录",
+        "url": "https://example.invalid/catalogue",
+        "accessed": "2026-12-04",
+        "captured_at": "2004-05-01",
+        "place": "雾汀织物室",
+        "license": null
+      },
+      "media": [
+        {
+          "path": "/assets/research/metadata-examples/apron-loop.webp",
+          "role": "generated_concept",
+          "title": "穿灰蓝围裙的人用双手将赭黄色系带从腰间布环中拉过",
+          "label": "虚构示例 · AI 生成插画。一手按住带身，另一手将带端拉过布环。",
+          "width": 1536,
+          "height": 1024,
+          "focus": {
+            "x": 50,
+            "y": 50
+          }
+        }
+      ]
+    },
+    "supplement": {
+      "生成工具": "ImageGen",
+      "画面设定": "以不透明水粉和铅笔线描绘穿带动作。近景从肩部到腿部，背景以陶红、灰绿和纸色概括。"
     }
   },
   {
@@ -316,6 +389,16 @@
       },
       "observations": [
         "左缘有断线。"
+      ],
+      "media": [
+        {
+          "path": "/assets/demo-fragment.webp",
+          "role": "source",
+          "title": "织带残片的背面",
+          "label": "演示字段，原目录附页未注明摄影者。",
+          "originalUrl": "https://example.invalid/appendix/fragment",
+          "passage": "附页　残片背面"
+        }
       ]
     }
   },
@@ -420,7 +503,10 @@
         "author": "雾汀织物室",
         "year": "2004",
         "url": "https://example.invalid/catalogue"
-      }
+      },
+      "illustration_ids": [
+        "WW-DEMO-PLATE"
+      ]
     },
     "supplement": {
       "contributors": [
@@ -658,18 +744,21 @@
       "posterCover": true,
       "cover": "/assets/demo-poster.webp",
       "gallery": [
-        "/assets/demo-plate.webp"
+        "/assets/research/metadata-examples/sash.webp"
       ],
       "articleBlocks": [
         {
           "text": "展柜将正反面样带并排放置。"
         },
         {
-          "image": "/assets/demo-plate.webp"
+          "image": "/assets/research/metadata-examples/sash.webp"
         }
       ],
       "url": "https://example.invalid/show"
-    }
+    },
+    "illustrations": [
+      "WW-DEMO-PLATE"
+    ]
   },
   {
     "key": "country",
@@ -1360,7 +1449,7 @@
       "id": "demo-repeat",
       "label": "五格折线",
       "record_id": "WW-DEMO-PATTERN",
-      "image": "/assets/demo-plate.webp",
+      "image": "/assets/research/metadata-examples/sash.webp",
       "note": "演示图形重复方法。",
       "parameters": {
         "repeat_count": 5
@@ -1520,9 +1609,12 @@
     "data": {
       "id": "demo-curation",
       "name": "沿折线读一条系带",
-      "cover": "/assets/demo-plate.webp",
+      "cover": "/assets/research/metadata-examples/sash.webp",
       "topic": "demo-topic"
-    }
+    },
+    "illustrations": [
+      "WW-DEMO-PLATE"
+    ]
   },
   {
     "key": "question",
@@ -1634,7 +1726,7 @@
         {
           "id": "a",
           "label": "图 A，穿系方向",
-          "image": "/assets/demo-plate.webp"
+          "image": "/assets/research/metadata-examples/apron-loop.webp"
         }
       ],
       "outfits": [
@@ -1659,6 +1751,9 @@
           "sashLength": 1.2
         }
       ]
-    }
+    },
+    "illustrations": [
+      "WW-DEMO-APRON-LOOP"
+    ]
   }
 ]

@@ -65,3 +65,21 @@ test('公开档案、来源与媒体的导出字段均可在虚构档案中找�
   }
   assert.equal(byKey.get('unidentified').data.source.license,null);
 });
+
+test('示例插画的来源标记、文件与正文引用一致', async () => {
+  const byId = new Map(rows.filter(row => row.data.id).map(row => [row.data.id,row]));
+  for (const row of rows) {
+    for (const id of row.illustrations || row.data.illustration_ids || []) {
+      const media = byId.get(id)?.data.media;
+      assert.ok(media?.length,row.key + ' 引用的图版没有媒体');
+      for (const item of media) {
+        assert.equal(item.role,'generated_concept');
+        assert.match(item.label,/虚构示例 · AI 生成插画/);
+        assert.match(item.path,/^\/assets\/research\/metadata-examples\/[a-z-]+\.webp$/);
+        const bytes = await readFile(new URL('..' + item.path,root));
+        assert.equal(bytes.toString('ascii',8,12),'WEBP');
+        assert.ok(item.width > 0 && item.height > 0);
+      }
+    }
+  }
+});
