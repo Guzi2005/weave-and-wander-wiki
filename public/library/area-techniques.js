@@ -1,11 +1,24 @@
+import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
+import {sichuanChildren} from './sichuan-divisions.js';
 import {divisions,divisionById,matchTechniques} from './technique-catalog.js';
 const escape=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export function areaTechniques(id){
   const rows=matchTechniques(id.startsWith('ethnic-')?{ethnic:id}:{region:id});
   return rows.length?'<section><h2>相关技艺</h2>'+rows.map(row=>'<a href="'+row.href+'">'+escape(row.title)+'</a>').join('、')+'</section>':'';
 }
-export function divisionLinks(id){
-  return divisions.filter(row=>row.parent===id && row.local).map(row=>'<a href="#/region/'+encodeURIComponent(row.id)+'">'+escape(row.name)+'</a>').join(' ');
+export function domesticDirectory(id,knowledge,records){
+  const children=id==='china' ? knowledge.provinces :
+    [...sichuanChildren(id),...divisions.filter(row=>row.parent===id && row.local)];
+  const href='#/region/'+id;
+  const place=knowledge?.provinceMap.get(id)?.name || divisionById.get(id)?.name;
+  const assets=records.filter(row=>belongsTo(row,href)||row.regionId===id||row._tagIds?.includes(id)||
+    (place && row.place===place));
+  const areas=children.map(row=>({title:row.name,href:'#/region/'+row.id}));
+  for(const row of assets.filter(row=>row.category==='地区'))areas.push(recordCard(row));
+  const entries=assets.filter(row=>row.category!=='地区').map(recordCard);
+  entries.push(...matchTechniques({region:id}));
+  return regionSection(id,'subregions','下一级地区',regionCardGrid(areas))+
+    regionSection(id,'local-entries','本地区收录条目',regionCardGrid(entries));
 }
 export function divisionArticle(id){
   const row=divisionById.get(id);

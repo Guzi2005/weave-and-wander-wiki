@@ -99,7 +99,7 @@ function catalogEntry(row){return `<a class="rm-ethnic-entry${row.id==='ethnic-0
 export function renderKnowledgeArticle(id,knowledge){
   if(!knowledge)return null;
   if(id==='china'){
-    return `${breadcrumbHTML(['服饰图鉴','#/atlas'],'中国地域索引')}<div class="rm-eyebrow">Geographic index</div><h1>中国地域索引</h1><p class="rm-lead">从地图或地域名称出发，查阅地方文化与服饰。</p><div class="rm-region-catalog">${knowledge.provinces.map(row=>`<a href="${tagHref(row.id)}" data-region="${row.id}">${escape(row.name)}<span aria-hidden="true">→</span></a>`).join('')}</div><div class="rm-actions">${link('ethnic-index','民族索引')}</div>`;
+    return `${breadcrumbHTML(['服饰图鉴','#/atlas'],'中国地域索引')}<div class="rm-eyebrow">Geographic index</div><h1>中国地域索引</h1><p class="rm-lead">从地图或地域名称出发，查阅地方文化与服饰。</p><div class="rm-actions">${link('ethnic-index','民族索引')}</div>`;
   }
   if(id==='ethnic-index'){
     const indexSource={sources:[{id:'index',title:'中华民族各民族',url:'https://www.neac.gov.cn/seac/ztzl/zgmzjs/index.shtml',publisher:'国家民族事务委员会',accessed:'2026-11-12'}],fieldSources:{}};

@@ -1,4 +1,5 @@
-import {catalogText} from './catalog-type.js';
+import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
+import {matchTechniques} from './technique-catalog.js';
 import {renderLithuaniaMap,lithuaniaNames,lithuaniaNameReferences,lithuaniaEntryLayer,lithuaniaLayers} from './lithuania-map.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {plateFigure,plateImage} from './plate-figure.js';
@@ -123,33 +124,37 @@ export function countryFlagEmoji(isoAlpha2){
   if(!/^[A-Z]{2}$/.test(isoAlpha2||''))return '';
   return String.fromCodePoint(...[...isoAlpha2].map(letter=>0x1f1e6+letter.charCodeAt(0)-65));
 }
-export function renderWorldArticle(id,data,records=[]){
-  if(id.startsWith('world-continent-')){const row=data?.countries?.find(r=>r.regionCode===id.slice(16));return '<h1>'+esc(row?.regionName||'大洲')+'</h1>';}
+export function renderWorldArticle(id,data,records=[],knowledge=null){
+  if(id.startsWith('world-continent-')){
+    const countries=(data?.countries||[]).filter(row=>row.regionCode===id.slice('world-continent-'.length));
+    const children=countries.map(row=>({title:row.name,href:'#/region/'+worldCountryRoute(row)}));
+    return '<h1>'+esc(countries[0]?.regionName||'大洲')+'</h1>'+regionSection(id,'subregions','国家与地区',regionCardGrid(children))+
+      regionSection(id,'local-entries','本地区收录条目',regionCardGrid(matchTechniques({region:id})));
+  }
   if(!id.startsWith('world-'))return null;
   const code=id.slice(6),matched=data?.countries?.filter(row=>row.m49Codes.includes(code))||[];
   if(!matched.length)return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],'世界区域词条')}<div class="rm-eyebrow">World region · M49</div><h1>世界区域词条</h1><p class="rm-lead">这个 M49 区域尚未对应到当前比例尺的国家面。</p>`;
   const labels=[...new Set(matched.map(row=>row.name))];
   const row=matched[0],areaLabel=labels.join('、');
   const codes=[...new Set(matched.flatMap(item=>item.m49Codes))];
-  const entries=records.filter(record=>record.source?.regionHref==='#/region/'+id);
-  const groups=new Map();
+  const entries=records.filter(record=>belongsTo(record,'#/region/'+id) || labels.includes(record.place));
+  const children=id==='world-156'?(knowledge?.provinces||[]).map(row=>({title:row.name,href:'#/region/'+row.id})):[];
+  const pictures=new Map(),local=[];
   for(const record of entries){
-    const ltLayer=id==='world-440' && lithuaniaEntryLayer(record.id);
-    const category=lithuaniaLayers[ltLayer]?.name||record.category||'相关资料';
-    if(!groups.has(category))groups.set(category,[]);
-    groups.get(category).push(record);
+    if(record.category==='地区'){
+      if(!record.region_parent_id){
+        const layer=id==='world-440' && lithuaniaLayers[lithuaniaEntryLayer(record.id)];
+        children.push({...recordCard(record),category:layer?.name||record.category});
+      }
+    }else if(record.category==='图像' && plateImage(record)){
+      const entry=plateImage(record);
+      if(!pictures.has(entry.path))pictures.set(entry.path,plateFigure({plate:record,entry}));
+    }else local.push(recordCard(record));
   }
-  const catalog=entries.length ? [...groups].map(([category,rows])=>{
-    const pictures=new Map(),links=[];
-    for(const record of rows){
-      const entry=category==='图像' && plateImage(record);
-      if(entry){
-        if(!pictures.has(entry.path))pictures.set(entry.path,plateFigure({plate:record,entry}));
-      }else links.push(`<li><a href="#/asset/${encodeURIComponent(record.id)}">${catalogText(record.title,record.names)}</a></li>`);
-    }
-    const grid=pictures.size?`<div class="ap-illustration-grid">${[...pictures.values()].join('')}</div>`:'';
-    return `<section class="rm-knowledge-section" data-toc-title="${esc(category)}"><h2>${esc(category)}</h2>${grid}${links.length?`<ul>${links.join('')}</ul>`:''}</section>`;
-  }).join('') : '<section class="rm-knowledge-section"><h2>资料状态</h2><p>该国家或地区已进入世界区域词表。民族、地域文化与服饰内容可在后续资料建设中按需补充。</p></section>';
+  local.push(...matchTechniques({region:id}));
+  const images=pictures.size?'<div class="ap-illustration-grid">'+[...pictures.values()].join('')+'</div>':'';
+  const catalog=regionSection(id,'subregions','下一级地区',regionCardGrid(children))+
+    regionSection(id,'local-entries','本地区收录条目',regionCardGrid(local,new Set(pictures.keys()))+images);
   return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],areaLabel)}<div class="rm-eyebrow">World region · UN M49</div><h1>${esc(areaLabel)}</h1>${id==='world-440'?lithuaniaNames():''}<dl class="rm-world-facts"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}</dl>${id==='world-440'?renderLithuaniaMap()+`<p><a href="${lithuaniaCountyAtlas}">查看全国行政县地图</a></p>`:''}${catalog}${id==='world-440'?lithuaniaNameReferences():''}<div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>`;
 }
 

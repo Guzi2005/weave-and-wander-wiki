@@ -1,3 +1,4 @@
+import {regionCardGrid,regionSection} from './region-entry-cards.js';
 import {formatBookPages} from './book-pagination.js';
 import {localityMapHref} from './sichuan-divisions.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -39,7 +40,9 @@ export function renderLiangshanBranch(id) {
     html += section('按地区查图版','<div class="rm-ethnic-catalog">'+localityEntries.map(p=>link(p.id,p.name+'地区')).join('')+'</div>');
   } else {
     const rows = plates.filter(p=>p.regions.includes(id));
-    html += section('本书图版',rows.length?'<ul>'+rows.map(p=>'<li><a href="#/asset/'+encodeURIComponent(p.id)+'">'+escape(p.title)+'</a> · '+escape(formatBookPages(p.page))+'</li>').join('')+'</ul>':'<p>当前图版索引中尚无明确标注本地的图像。</p>');
+    const cards=rows.map(p=>({title:p.title,href:'#/asset/'+encodeURIComponent(p.id),category:formatBookPages(p.page),
+      cover:p.images?.length?'/assets/books/liangshan-yi/'+p.id.toLowerCase()+'-1.webp':null}));
+    html+=regionSection(id,'subregions','下一级地区','')+regionSection(id,'local-entries','本地区收录条目',regionCardGrid(cards));
   }
   return html+section('相关图书',book);
 }

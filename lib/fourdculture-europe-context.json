@@ -25,6 +25,7 @@
   },
   {
     "key": "BG-ZORNITSA",
+    "parentRegion": "BG-YAMBOL",
     "category": "地区",
     "title": "扬博尔地区的 Zornitsa 村",
     "text": "原文将 Zornitsa 列为保加利亚东南部扬博尔地区的村庄。图 3 选用当地女性的 sukman。",
@@ -37,6 +38,7 @@
   },
   {
     "key": "BG-INZOVO",
+    "parentRegion": "BG-YAMBOL",
     "category": "地区",
     "title": "扬博尔地区的 General Inzovo 村",
     "text": "该村出现在两幅女装图注中，图 4 介绍 sukman，图 14 配合正文讨论当地希腊女性的 Kariotski 款式。",
@@ -98,6 +100,7 @@
   },
   {
     "key": "BG-KRUSHEVO",
+    "parentRegion": "BG-YAMBOL",
     "category": "地区",
     "title": "扬博尔地区的 Golyamo Krushevo 村",
     "text": "正文将村庄定位于扬博尔南部，并列出当地 Tronska 女装与 Gaze 领口的实例。",
@@ -110,6 +113,7 @@
   },
   {
     "key": "BG-KAMENETS",
+    "parentRegion": "BG-YAMBOL",
     "category": "地区",
     "title": "扬博尔地区的 Kamenets 村",
     "text": "文章将 Kamenets 定位于扬博尔的 Elhovo 一带。当地女装与裙装领口均有图例。",
@@ -122,6 +126,7 @@
   },
   {
     "key": "BG-MALOMIR",
+    "parentRegion": "BG-YAMBOL",
     "category": "地区",
     "title": "扬博尔地区的 Malomir 村",
     "text": "4DCulture 以该村女装的正背面展示套装全貌，再将当地领口与邻村并置。",
@@ -134,6 +139,7 @@
   },
   {
     "key": "BG-MELNITSA",
+    "parentRegion": "BG-YAMBOL",
     "category": "地区",
     "title": "扬博尔地区的 Melnitsa 村",
     "text": "Melnitsa 是图 19 的四个领口来源村庄之一，原文以这组合图比较扬博尔的 Gaze 领口。",
