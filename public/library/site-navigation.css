@@ -49,14 +49,11 @@
 .home-introduction .page-title{font:400 clamp(1.8rem,3.6vw,3.3rem)/1.35 "Home Typewriter",monospace;margin:0;color:var(--ink)}
 .home-introduction p{max-width:34em;margin:0;font:1rem/1.9 var(--serif);color:var(--ink-soft)}
 .home-entries{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(.8rem,2vw,2rem)}
-.home-entry{display:block;color:var(--ink);text-decoration:none;border-top:2px solid var(--line-dark);border-bottom:1px solid var(--line);padding:.65rem 0 1rem}
-.home-entry-image{aspect-ratio:1.35;overflow:hidden;display:grid;place-items:center;background:var(--paper-deep)}
-.home-entry-image img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;mix-blend-mode:multiply}
-.home-entry:first-child img{object-fit:cover}
-.home-entry h2{display:flex;justify-content:space-between;align-items:center;font:500 clamp(1.25rem,2vw,1.8rem)/1.5 var(--serif);margin:.65rem 0 .2rem}
-.home-entry h2 span{font-size:1rem;color:var(--sage)}
-.home-entry p{margin:0;color:var(--ink-soft);font:.9rem/1.7 var(--sans)}
-.home-entry:hover,.home-entry:focus-visible{color:var(--sage);border-top-color:var(--sage)}
+.home-entry{display:grid;justify-items:center;align-content:start;gap:.75rem;padding:.4rem;color:var(--ink);text-align:center;text-decoration:none}
+.home-entry-image{width:min(100%,11rem);aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--paper-deep)}
+.home-entry-image img{display:block;width:100%;height:100%;object-fit:cover;mix-blend-mode:multiply}
+.home-entry h2{font:500 clamp(1.25rem,2vw,1.8rem)/1.5 var(--serif);margin:0}
+.home-entry:hover,.home-entry:focus-visible{color:var(--sage)}
 .wa-map-layout .wa-atlas{padding-top:0}
 @media(max-width:850px){
 .site-header .header-row{flex-wrap:wrap;gap:0}
@@ -70,13 +67,13 @@
 
 .site-nav .wiki-nav-group:first-child .wiki-nav-list{left:0;right:auto}
 .home-introduction{grid-template-columns:1fr;gap:.9rem;padding-bottom:1.3rem;margin-bottom:1rem}
-.home-entry-image{aspect-ratio:1.16}
+
 }
 
 @media(max-width:680px) and (orientation:portrait){
   .home-introduction .page-title{font-size:clamp(1.75rem,7vw,2.2rem)}
   .home-introduction p{font-size:.9rem;line-height:1.7}
-  .home-entry h2{font-size:1.125rem}.home-entry p{font-size:.82rem}
+  .home-entry h2{font-size:1.125rem}
   #view :is(.guide-heading,.wa-atlas,.research-page,.xp-launch-heading) .page-title{font-size:1.5rem;line-height:1.35}
   .site-nav .wiki-nav-list a{font-size:.72rem}
   .wiki-section-nav{justify-content:flex-start;padding-inline-start:max(0px,calc(18px - (100vw - 100%) / 2))}

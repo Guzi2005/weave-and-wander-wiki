@@ -24,7 +24,7 @@ addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLi
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261204-reliable-load';
+const PUBLIC_VERSION = 'wiki-20261204-home-portals';
 const chunkedAssets = {};
 
 try {
@@ -150,7 +150,7 @@ for (const entry of libraryAssets.nodes) {
 }
 await writeFile(nodeManifestPath,JSON.stringify(nodeManifest));
 const sourceRecords=[...db.records,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
-const publicMediaPath=/^\/(?:assets\/(?:patterns\/|books\/liangshan-yi\/|research\/(?:4dculture|limis)\/)?|media\/)[A-Za-z0-9._-]+$/;
+const publicMediaPath=/^\/(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:4dculture|limis)\/)?|media\/)[A-Za-z0-9._-]+$/;
 const mediaPaths = sourceRecords.flatMap(record => (record.media || []).map(media => media.path).filter(p => publicMediaPath.test(p)));
 const researchResources = db.researchResources || [];
 for (const resource of researchResources) {

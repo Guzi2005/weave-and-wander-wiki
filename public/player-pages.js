@@ -37,15 +37,14 @@ export function renderHome({view,el,setNavCurrent}) {
   setNavCurrent('home');
   document.title='W&W Wiki · 以针线为索引，探索世界';
   const sections=[
-    ['guide','游戏指南','从第一次开店开始，熟悉游戏操作与玩法。','/assets/ww-logo.jpg'],
-    ['assets','服饰图鉴','循地图查找各地套装，细看部件与穿着方式。','/assets/guide/portal-atlas.webp'],
-    ['research','研究资料','查阅图书画册、馆藏、展览与非遗技艺。','/assets/guide/portal-research.webp'],
-    ['experience','工坊体验','尝试制褶、剪贴与配色，制作自己的图纸。','/experience/icons/skirt-dance-poster.webp']
+    ['guide','游戏指南','/assets/ww-logo.jpg'],
+    ['assets','服饰图鉴','/assets/guide/portal-atlas.webp'],
+    ['research','研究资料','/assets/guide/portal-research.webp'],
+    ['experience','工坊体验','/experience/icons/skirt-dance-poster.webp']
   ];
-  const entries=sections.map(([key,title,description,image])=>el('a',{class:'home-entry',href:'#/'+key},[
+  const entries=sections.map(([key,title,image])=>el('a',{class:'home-entry',href:'#/'+key},[
     el('div',{class:'home-entry-image'},[el('img',{src:image,alt:'',decoding:'async'})]),
-    el('h2',{text:title}),
-    el('p',{text:description})
+    el('h2',{text:title})
   ]));
   view.replaceChildren(el('section',{class:'home-portal'},[
     el('header',{class:'home-introduction'},[
