@@ -41,12 +41,13 @@ const presets=[
 
   {
     id:'fourdculture', title:'4DCulture', kind:'websites', coverFit:'contain',
+    siteSplit:30.28,siteUpper:81.3,
+    siteImages:[{src:'/assets/research/4dculture-brand.png',alt:'4DCulture 标志'},{src:'/assets/research/4dculture-erasmus.png',alt:'欧盟 Erasmus+ 计划共同资助'},{src:'/assets/research/4dculture-platform.webp',alt:'4DCulture 平台首页'}],
     cover:'/assets/research/4dculture-brand.png', url:'https://platform.4dculture.eu/',
     summary:'4DCulture 是一个以舞蹈和穿着为主题的欧洲教育项目。民俗百科收录立陶宛、德国、希腊、保加利亚和葡萄牙五国的材料，并与舞蹈虚拟现实体验、服饰和舞蹈课程相连。',
     sections:[
       {key:'regions',title:'选材与地域',text:'立陶宛篇先列出五个民族志区域，再集中介绍 Aukštaitija 地区十九世纪至二十世纪初的服饰。德国篇从地区差异讲到卢萨蒂亚索布人的服饰，继而观察部分天主教社群的头饰与礼服。'},
       {key:'captions',title:'怎样读图与名称',text:'立陶宛篇图 3 将三条格纹裙分别对应到馆藏编号，图 16 把四条腰带按织作方式分组。鞋履部分沿用 vyžos、naginės 和 medpadžiai 等名称，可用原词继续检索。各国篇章的图注详略不同，可循所列图号查对原页。'},
-      {key:'comparison',title:'与本站的对读',text:'两个项目都把穿着放回具体地方，也让读者循图查找实物。4DCulture 的阅读单位是国家篇章，读者可以接着学习舞蹈课程。本站把地区、服装类别和原文图版分别建成可互相跳转的条目。同一幅图出现两件藏品时，馆藏号仍应逐件对应；原文仅用文字描述的木底皮面鞋 medpadžiai，则保留段落出处。'}
     ],
     relatedResources:['kaunas-university-of-technology'],
     sources:[

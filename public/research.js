@@ -1,3 +1,4 @@
+import {websiteCollage,websiteCollageKey} from './library/website-collage.js';
 import {compositionKey,compositionValues,applyComposition,compositionViewer} from './library/institution-composition.js';
 import {catalogText,indexNativeNames} from './library/catalog-type.js';
 import {additionalNames,namedTitle,webReference,nameLines,readNameLines,nameFieldLabel,nameFieldExample} from './library/web-reference.js';
@@ -86,8 +87,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const id=rawId&&decodeURIComponent(rawId),entry=resources.find(r=>r.id===id);
   const detail=entry&&(section==='item'||entryRoute&&entry.kind===section)&&!rest.length;
   const compositions=new Map();
-  if(section==='institutions'||(detail && entry.kind==='institutions')){
-    const rows=await api('/api/section-edits',{cache:'no-store'}).catch(()=>[]);
+  const websiteDetail=detail && entry.kind==='websites';
+  if(websiteDetail || section==='institutions'||(detail && entry.kind==='institutions')){
+    const rows=await api('/api/section-edits'+(websiteDetail?'?id='+encodeURIComponent(websiteCollageKey(entry.id)):''),{cache:'no-store'}).catch(()=>[]);
     if(isStale(token))return;
     for(const row of rows)compositions.set(row.id,row);
   }
@@ -188,7 +190,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const parent=entry.kind==='institutions'&&institutionCategories.find(row=>row.label===categoryOf(entry));
     page.classList.add('research-detail');
     crumb([directories[entry.kind],home+'/'+entry.kind],...(parent?[[parent.label,categoryHref(parent)]]:[]),entry.title);
-    const image=entry.cover&&institutionImage(entry,{class:'research-detail-cover',alt:entry.title});
+    const image=!websiteDetail&&entry.cover&&institutionImage(entry,{class:'research-detail-cover',alt:entry.title});
     if(entry.brandHeading&&image){
       setTitle(entry.title);
       page.append(el('h1',{class:'research-brand-heading'},[image]));
@@ -238,7 +240,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       ]);
     }
     const website=entry.url&&el('a',{href:entry.url,target:'_blank',rel:'noopener noreferrer',text:entry.url+externalLinkMark(entry.url)});
-    const logo=entry.logo&&el('a',{href:entry.logo,'aria-label':entry.title+' · 机构标志'},[el('img',{class:'research-institution-logo',src:entry.logo,alt:entry.title+' · 官方标志'})]);
+    const logo=!websiteDetail&&entry.logo&&el('a',{href:entry.logo,'aria-label':entry.title+' · 机构标志'},[el('img',{class:'research-institution-logo',src:entry.logo,alt:entry.title+' · 官方标志'})]);
     const info=[['机构类型',entry.institutionType],['机构标志',logo],['所在地',place],[['institutions','websites'].includes(entry.kind)?'官网':'网址',website],[entry.kind==='websites'?'运营机构':'主办机构',entry.host],['地址',entry.address],['展期',dates]].filter(([,v])=>v);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
     const curated=entry.id==='fourdculture' || entry.id==='kaunas-university-of-technology';
@@ -350,7 +352,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     }
   }else{const title=section==='edit'&&readOnly?'请在本地编辑研究资料':'条目不存在';crumb(title);heading(title);}
   const layout=detail?el('div',{class:'research-article-layout'},[page]):page;
-  view.replaceChildren(layout);
+  const collage=websiteDetail && websiteCollage(el,entry,compositions.get(websiteCollageKey(entry.id)),canEditComposition,api);
+  view.replaceChildren(...(collage?[collage,layout]:[layout]));
   if(page.classList.contains('curation-gallery')){
     window.scrollTo(0,0);
     mountCurationCover(page);

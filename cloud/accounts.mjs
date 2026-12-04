@@ -232,8 +232,11 @@ async function route(request, db, contributions) {
     const user=await currentAccount(request,db);
     return user ? reply(200,contributions[user.id] ?? {created:[],revised:[]}) : error(401,'请先登录');
   }
-  if(pathname==='/api/section-edits' && request.method==='GET')
-    return reply(200,(await db.prepare('SELECT * FROM section_edits').all()).results);
+  if(pathname==='/api/section-edits' && request.method==='GET'){
+    const id=new URL(request.url).searchParams.get('id');
+    const query=id?db.prepare('SELECT * FROM section_edits WHERE id=?').bind(id):db.prepare("SELECT * FROM section_edits WHERE id NOT LIKE 'site-collage:%'");
+    return reply(200,(await query.all()).results);
+  }
   const admin = pathname === '/api/admin' || pathname.startsWith('/api/admin/');
   let actor, token;
   if (admin) {

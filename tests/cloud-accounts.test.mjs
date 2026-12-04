@@ -65,6 +65,10 @@ test('云端账号从邀请注册到授权、撤销、限流及退出', async t 
   assert.equal(published.revision,1);
   assert.equal((await write({...change,revision:1,scanPercent:80},cookie)).status,422);
   assert.equal((await write({...change,revision:1,scanPercent:37.5},cookie)).status,200);
+  const collage={id:'site-collage:fourdculture',revision:0,changes:[[0,'layout','{}']]};
+  assert.equal((await write(collage,cookie)).status,200);
+  assert.deepEqual((await (await call('/api/section-edits?id='+collage.id)).json()).map(row=>row.id),[collage.id]);
+  assert.deepEqual((await (await call('/api/section-edits')).json()).map(row=>row.id),[change.id]);
   const [resized]=await (await call('/api/section-edits')).json();
   assert.deepEqual(JSON.parse(resized.changes),{changes:change.changes,scanPercent:37.5});
 

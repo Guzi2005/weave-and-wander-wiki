@@ -357,7 +357,7 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
       }
       if (pathname.startsWith('/api/')) {
         let actorId;
-        if(pathname==='/api/section-edits' && req.method==='GET')return sendJson(res,200,getAccounts().sectionEdits());
+        if(pathname==='/api/section-edits' && req.method==='GET')return sendJson(res,200,getAccounts().sectionEdits(url.searchParams.get('id')));
         const writing = !['GET','HEAD'].includes(req.method);
         if (writing && !guardLocalWrite(req,res)) return;
         if(pathname==='/api/admin-applications' && req.method==='POST'){
