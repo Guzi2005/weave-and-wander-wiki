@@ -31,8 +31,8 @@ test('云端账号从邀请注册到授权、撤销、限流及退出', async t 
   };
   const base = 'https://wiki.example';
   const contributions={};
-  const call = (path,body,cookie='',origin=base) => handleAccounts(new Request(base+path,{
-    method:body ? 'POST' : 'GET',headers:{'Content-Type':'application/json',origin,cookie},body:body ? JSON.stringify(body) : undefined
+  const call = (path,body,cookie='',origin=base,method=(body?'POST':'GET')) => handleAccounts(new Request(base+path,{
+    method,headers:{'Content-Type':'application/json',origin,cookie},body:body ? JSON.stringify(body) : undefined
   }),db,contributions);
   const credentials = {username:'小竹',degree:'学士',university:'示例大学',email:'Admin@example.org',password:'测试账号',invite:'test-only'};
   const hash = createHash('sha256').update(credentials.invite).digest('hex');
@@ -91,6 +91,28 @@ test('云端账号从邀请注册到授权、撤销、限流及退出', async t 
   const registered = await call('/api/auth/register',{...credentials,email:'new@example.org',invite:code});
   assert.equal(registered.status,200);
   const newId = (await registered.json()).user.id;
+  const applicantCookie=authCookie(registered);
+  assert.equal((await call('/api/admin-applications',{reason:'校订图书'},applicantCookie)).status,200);
+  assert.equal((await call('/api/admin-applications',{},applicantCookie)).status,200);
+  assert.equal((await (await call('/api/auth/session',null,applicantCookie)).json()).user.pendingAdminApplication,true);
+  const list=await (await call('/api/admin/access',null,cookie)).json();
+  assert.equal(list.applications.length,1);
+  const assign=(input,session)=>call('/api/admin/access',input,session,base,'PATCH');
+  assert.equal((await assign({userId:user.id,permissions:[]},cookie)).status,422);
+  assert.equal((await assign({userId:newId,applicationId:list.applications[0].id,permissions:['reviews']},cookie)).status,200);
+  const reviewer=authCookie(await call('/api/auth/login',{email:'new@example.org',password:credentials.password}));
+  const delegated=(await (await call('/api/auth/session',null,reviewer)).json()).user;
+  assert.deepEqual(delegated.permissions,['reviews']);
+  assert.equal(delegated.pendingAdminApplication,false);
+  assert.equal((await call(review,{},reviewer)).status,200);
+  assert.equal((await call('/api/admin/invites',{},reviewer)).status,403);
+  assert.equal((await assign({userId:newId,permissions:['users']},reviewer)).status,403);
+  assert.equal((await (await call('/api/admin/access',null,cookie)).json()).applications.length,0);
+  assert.equal((await assign({userId:newId,permissions:['invites']},cookie)).status,200);
+  const inviter=authCookie(await call('/api/auth/login',{email:'new@example.org',password:credentials.password}));
+  assert.equal((await call('/api/admin/invites',{},inviter)).status,201);
+  assert.equal((await call(review,{},inviter)).status,403);
+  assert.equal((await assign({userId:newId,permissions:[]},cookie)).status,200);
   assert.equal((await call('/api/admin/role',{id:newId,role:'admin'},cookie)).status,200);
   assert.equal((await call('/api/admin',null,authCookie(registered))).status,401);
   assert.equal((await call('/api/admin/role',{id:user.id,role:'reader'},cookie)).status,422);

@@ -1,19 +1,22 @@
 import './library/control-hint.js';
+import {hasPermission} from './library/account-permissions.js';
 const $ = selector => document.querySelector(selector);
 const text = (tag, content) => Object.assign(document.createElement(tag), {textContent:content});
 const notice = message => { $('#notice').textContent = message; };
-const labels = {records:'档案条目',users:'用户管理',invites:'邀请码'};
-const columns = {records:['条目','类别','状态','操作'],users:['邮箱','权限','操作'],invites:['编号','到期时间','使用状态','操作']};
-const placeholders = {records:'搜索标题或条目编号',users:'搜索用户邮箱',invites:'搜索邀请编号或状态'};
-const accountsOnly = document.querySelector('meta[name="ww-public"]')?.content === 'true';
-$('[data-tab="records"]').hidden = accountsOnly;
-let data, self, tab = accountsOnly ? 'users' : 'records', page = 0, editing;
+const permissionLabels={content:'内容编辑',reviews:'图书验收',invites:'邀请码',users:'人员权限'};
+const labels={records:'档案条目',users:'人员账户',applications:'权限申请',invites:'邀请码'};
+const columns={records:['条目','类别','状态','操作'],users:['账户','权限','操作'],applications:['申请人','申请说明','申请时间','操作'],invites:['编号','到期时间','使用状态','操作']};
+const placeholders={records:'搜索标题或条目编号',users:'搜索用户名或邮箱',applications:'搜索申请人或申请说明',invites:'搜索邀请编号或状态'};
+const tabPermissions={records:'content',users:'users',applications:'users',invites:'invites'};
+const accountsOnly=document.querySelector('meta[name="ww-public"]')?.content==='true';
+const data={records:[],users:[],applications:[],invites:[]};
+let self,tab,page=0,editing,accessTarget,loadVersion=0;
 const pageSize = 20;
 async function api(path,method='GET',body) {
   const response = await fetch(path,{method,cache:'no-store',headers:body && {'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if (response.status===401 || response.status===403) {
+  if (response.status===401) {
     $('#workspace').hidden = true;
-    $('dialog').close();
+    document.querySelectorAll('dialog[open]').forEach(d=>d.close());
     $('#login').hidden = false;
     throw new Error('请使用管理员账号登录后进入工作台。');
   }
@@ -22,13 +25,40 @@ async function api(path,method='GET',body) {
   return result;
 }
 async function load() {
-  const admin = await api('/api/admin');
-  const archive = accountsOnly ? {records:[]} : await api('/api/records');
-  data = {records:archive.records,users:admin.users,invites:admin.invites};
-  self = admin.self;
-  $('#workspace').hidden = false;
+  const version=++loadVersion;
+  $('#list-panel').hidden=true;
+  if(tab==='records'){
+    const result=await api('/api/records');
+    if(version!==loadVersion)return;
+    data.records=result.records;
+  }else if(tab==='users'||tab==='applications'){
+    const result=await api('/api/admin/access');
+    if(version!==loadVersion)return;
+    data.users=result.users;data.applications=result.applications;
+  }else if(tab==='invites'){
+    const result=await api('/api/admin');
+    if(version!==loadVersion)return;
+    data.invites=result.invites;
+  }else return;
+  $('#list-panel').hidden=false;
   render();
 }
+async function initialize(){
+  const {user}=await api('/api/auth/session');
+  self=user?.id;
+  $('#review-link').hidden=!hasPermission(user,'reviews');
+  for(const button of document.querySelectorAll('[data-tab]')){
+    const key=button.dataset.tab;
+    button.hidden=!hasPermission(user,tabPermissions[key]) || (accountsOnly && key==='records');
+    if(!tab&&!button.hidden)tab=key;
+  }
+  if(!tab && $('#review-link').hidden){
+    $('#login').hidden=Boolean(user);
+    notice(user?'此账户没有可用的后台功能。':'请先登录管理员账户。');return;
+  }
+  $('#workspace').hidden=false;notice('');await load();
+}
+
 function action(label,fn) {
   const button = text('button',label);
   button.className = 'btn btn-quiet';
@@ -48,12 +78,22 @@ function cells(row) {
     return [group,row.category,row.status,action('编辑',()=>openEditor(row))];
   }
   if (tab==='users') {
-    const admin = row.role==='admin';
-    return [row.email,admin?'管理员':'用户',row.id===self?'当前账户':action(admin?'调整为用户':'设为管理员',async()=>{
-      if (!confirm('将 '+row.email+' 的权限调整为'+(admin?'用户':'管理员')+'？')) return;
-      await api('/api/admin/role','POST',{id:row.id,role:admin?'reader':'admin'});
-      await load(); notice('用户权限已更新');
-    })];
+    const permissions=Object.keys(permissionLabels).filter(key=>hasPermission(row,key));
+    const name=document.createElement('div');
+    name.append(text('strong',row.username||row.email),text('small',row.username?row.email:row.id));
+    return [name,permissions.map(key=>permissionLabels[key]).join('、')||'普通用户',row.id===self?'当前账户':action('调整权限',()=>openAccess(row))];
+  }
+  if(tab==='applications'){
+    const actions=document.createElement('div');
+    const user=data.users.find(person=>person.id===row.userId);
+    if(user && user.id!==self){
+      actions.append(action('审核',()=>openAccess(user,row)),action('驳回',async()=>{
+        if(!confirm('驳回 '+row.email+' 的权限申请？'))return;
+        await api('/api/admin/access','PATCH',{userId:user.id,applicationId:row.id,permissions:[]});
+        await load();notice('申请已驳回');
+      }));
+    }
+    return [row.username||row.email,row.reason,new Date(row.createdAt).toLocaleString('zh-CN'),actions];
   }
   const state = inviteState(row);
   return [row.id,new Date(row.expires).toLocaleString('zh-CN'),state,state==='可使用'?action('撤销',async()=>{
@@ -67,16 +107,16 @@ function render() {
   for (const button of document.querySelectorAll('[data-tab]')) {
     const key=button.dataset.tab;
     button.setAttribute('aria-current',key===tab?'page':'false');
-    button.querySelector('b').textContent=data[key].length;
+    button.querySelector('b').textContent=(key===tab||(key==='applications'&&tab==='users')||(key==='users'&&tab==='applications'))?data[key].length:'';
   }
   $('#caption').textContent=labels[tab];
   $('#query').placeholder=placeholders[tab];
-  $('#action').hidden=tab==='users';
+  $('#action').hidden=tab==='users'||tab==='applications';
   $('#ai-action').hidden=tab!=='records';
   $('#action').textContent=tab==='records'?'＋ 新建条目':'＋ 生成邀请码';
   const term=$('#query').value.trim().toLowerCase();
   const rows=data[tab].filter(row=>{
-    const fields=tab==='records'?[row.title,row.id]:tab==='users'?[row.email]:[row.id,inviteState(row)];
+    const fields=tab==='records'?[row.title,row.id]:tab==='users'||tab==='applications'?[row.email,row.username,row.reason]:[row.id,inviteState(row)];
     return fields.join(' ').toLowerCase().includes(term);
   });
   const pages=Math.max(1,Math.ceil(rows.length/pageSize));
@@ -96,8 +136,9 @@ function render() {
   $('#prev').disabled=!page;
   $('#next').disabled=page+1>=pages;
 }
-for(const button of document.querySelectorAll('[data-tab]')) button.onclick=()=>{
-  tab=button.dataset.tab;page=0;$('#query').value='';$('#issued').hidden=true;notice('');render();
+for(const button of document.querySelectorAll('[data-tab]')) button.onclick=async()=>{
+  tab=button.dataset.tab;page=0;$('#query').value='';$('#issued').hidden=true;notice('');
+  try{await load();}catch(error){notice(error.message);}
 };
 $('#query').oninput=()=>{page=0;render();};
 $('#prev').onclick=()=>{page--;render();};
@@ -139,4 +180,42 @@ $('#copy').onclick=async()=>{
   try{await navigator.clipboard.writeText($('#code').value);notice('邀请码已复制');}
   catch{$('#code').select();notice('请复制已选中的邀请码');}
 };
-try{await load();notice('');}catch(error){notice(error.message);}
+const accessDialog=$('#access-dialog');
+const checkboxes=[...document.querySelectorAll('#permissions input')];
+const template=$('#access-template');
+function syncTemplate(){
+  const value=checkboxes.filter(box=>box.checked).map(box=>box.value).join(',')||'reader';
+  template.value=[...template.options].some(option=>option.value===value)?value:'';
+}
+template.onchange=()=>{
+  if(!template.value)return;
+  const selection=template.value.split(',');
+  checkboxes.forEach(box=>{box.checked=selection.includes(box.value);});
+};
+checkboxes.forEach(box=>{box.onchange=syncTemplate;});
+function openAccess(user,application){
+  accessTarget={user,application};
+  $('#access-title').textContent=application?'审核权限申请':'分配账户权限';
+  $('#access-person').textContent=user.email;
+  $('#application-reason').hidden=!application;
+  $('#application-reason').textContent=application?.reason||'';
+  for(const box of checkboxes)box.checked=hasPermission(user,box.value);
+  syncTemplate();
+  $('#access-error').textContent='';
+  $('#save-access').textContent=application?'批准申请':'保存权限';
+  accessDialog.showModal();
+}
+$('#close-access').onclick=()=>accessDialog.close();
+$('#access-form').onsubmit=async event=>{
+  event.preventDefault();
+  const {user,application}=accessTarget;
+  const permissions=checkboxes.filter(box=>box.checked).map(box=>box.value);
+  if(application&&!permissions.length){$('#access-error').textContent='请至少选择一项要授予的权限。';return;}
+  $('#save-access').disabled=true;
+  try{
+    await api('/api/admin/access','PATCH',{userId:user.id,permissions,...(application?{applicationId:application.id}:{})});
+    accessDialog.close();await load();notice(application?'申请已批准':'账户权限已更新');
+  }catch(error){if(accessDialog.open)$('#access-error').textContent=error.message;else notice(error.message);}
+  finally{$('#save-access').disabled=false;}
+};
+try{await initialize();}catch(error){notice(error.message);}

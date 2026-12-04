@@ -5,6 +5,7 @@ import './library/control-hint.js';
 import {lineIcon} from './library/line-icons.js';
 import {assetImagePath} from '/library/asset-color-source.js';
 import {breadcrumb} from './library/breadcrumb.js';
+import {hasPermission} from './library/account-permissions.js';
 import {headRatio} from './library/head-scale.js';
 import {retiredTopicRoutes} from './library/library-management.js';
 import {createProjectLibrary} from '/library/app-controller.js';
@@ -63,9 +64,10 @@ function showAccountLink() {
   portrait.addEventListener('change', sizeAccountCorner);
 }
 showAccountLink();
-const PUBLIC_SITE = staticExport || currentUser?.role !== 'admin';
+const PUBLIC_SITE = staticExport || !hasPermission(currentUser,'content');
 if (PUBLIC_SITE) document.documentElement.classList.add('public-site');
-if(currentUser?.role==='admin'){
+const canReview = hasPermission(currentUser,'reviews');
+if(canReview){
   const {mountAiReviews}=await import('./library/ai-reviews.js');
   mountAiReviews(view);
 }
@@ -1104,8 +1106,8 @@ async function route() {
     }
     if(pathPart==='/admin/reviews'){
       document.title='待验收 · W&W Wiki';
-      if(currentUser?.role!=='admin'){
-        view.replaceChildren(el('h1',{class:'page-title',text:'待验收'}),el('p',{text:'请使用管理员账户登录。'}),el('a',{href:'/account.html',text:'前往账户页'}));
+      if(!canReview){
+        view.replaceChildren(el('h1',{class:'page-title',text:'待验收'}),el('p',{text:'此页面需要章节验收权限。'}),el('a',{href:'/account.html',text:'前往账户页'}));
         return;
       }
       const {renderPendingReviews}=await import('./library/review-queue.js');
@@ -1182,7 +1184,7 @@ async function route() {
   routeSpinner.hidden=true;
   view.inert=false;
   view.removeAttribute('aria-busy');
-  if(currentUser?.role==='admin' && pathPart.startsWith('/asset/') && params.has('review')){
+  if(canReview && pathPart.startsWith('/asset/') && params.has('review')){
     const section=[...view.querySelectorAll('[data-ai-section]')].find(node=>node.dataset.aiSection===params.get('review'));
     if(section){
       if(section.matches('details'))section.open=true;

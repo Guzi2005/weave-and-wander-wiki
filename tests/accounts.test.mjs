@@ -50,6 +50,11 @@ test('注册、授权、重新登录与注销通过同一个写入权限检查',
     const other = await post('/api/auth/register',{...login,email:'other@example.org'});
     assert.equal(other.status,200);
     const otherId = (await other.json()).user.id;
+    const applicant=other.headers.get('set-cookie').split(';')[0];
+    assert.equal((await post('/api/admin-applications',{reason:'校对'},applicant)).status,200);
+    assert.equal((await post('/api/admin-applications',{},applicant)).status,200);
+    assert.equal((await (await fetch(base+'/api/auth/session',{headers:{cookie:applicant}})).json()).user.pendingAdminApplication,true);
+
     assert.equal((await post('/api/auth/login',{...login,password:'another incorrect password'})).status,401);
     try { assert.equal(admin.promote(user.id),1); } finally { admin.close(); }
     const signedIn = await post('/api/auth/login',login);
@@ -70,6 +75,24 @@ test('注册、授权、重新登录与注销通过同一个写入权限检查',
     assert.equal((await post('/api/admin/revoke',{id:overview.invites[0].id},cookie)).status,200);
     assert.equal((await post('/api/auth/register',{...login,email:'third@example.org',invite:code})).status,403);
     assert.equal((await post('/api/admin/role',{id:user.id,role:'reader'},cookie)).status,422);
+    const access=await (await fetch(base+'/api/admin/access',{headers:{cookie}})).json();
+    assert.equal(access.applications.length,1);
+    assert.equal(access.applications[0].userId,otherId);
+    const grant=await fetch(base+'/api/admin/access',{method:'PATCH',headers:{cookie,'Content-Type':'application/json'},body:JSON.stringify({userId:otherId,permissions:['reviews'],applicationId:access.applications[0].id})});
+    assert.equal(grant.status,200);
+    const reviewer=(await post('/api/auth/login',{email:'other@example.org',password:login.password})).headers.get('set-cookie').split(';')[0];
+    assert.equal((await post('/api/records',{},reviewer)).status,403);
+    assert.equal((await post('/api/admin/invites',{},reviewer)).status,403);
+    assert.equal((await post(review,{},reviewer)).status,200);
+    assert.equal((await fetch(base+'/api/admin/access',{headers:{cookie:reviewer}})).status,403);
+    const remaining=await (await fetch(base+'/api/admin/access',{headers:{cookie}})).json();
+    assert.equal(remaining.applications.length,0);
+    const change=permissions=>fetch(base+'/api/admin/access',{method:'PATCH',headers:{cookie,'Content-Type':'application/json'},body:JSON.stringify({userId:otherId,permissions})});
+    assert.equal((await change(['invites'])).status,200);
+    const inviter=(await post('/api/auth/login',{email:'other@example.org',password:login.password})).headers.get('set-cookie').split(';')[0];
+    assert.equal((await post('/api/admin/invites',{},inviter)).status,201);
+    assert.equal((await post(review,{},inviter)).status,403);
+    assert.equal((await change([])).status,200);
     assert.equal((await post('/api/admin/role',{id:otherId,role:'admin'},cookie)).status,200);
     const otherCookie = other.headers.get('set-cookie').split(';')[0];
     assert.equal((await fetch(base+'/api/admin',{headers:{cookie:otherCookie}})).status,401);

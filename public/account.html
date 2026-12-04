@@ -51,7 +51,9 @@
 </header>
 <div class="profile-info">
   <dl class="account-facts">
-    <div><dt>邮箱</dt><dd id="identity"></dd></div><div><dt>身份</dt><dd id="account-role"></dd></div>
+    <div><dt>邮箱</dt><dd id="identity"></dd></div><div><dt>身份</dt><dd class="profile-role"><span id="account-role"></span>
+      <button type="button" id="apply-admin" aria-label="申请管理员权限" title="申请管理员权限" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+      <small id="application-status" role="status"></small></dd></div>
     <div><dt>城市</dt><dd class="editable" data-field="city"><span id="home-city"></span></dd></div>
     <div><dt>学历</dt><dd class="editable" data-field="education"><span id="home-education"></span></dd></div>
     <div><dt>UID</dt><dd><code id="identifier"></code></dd></div>

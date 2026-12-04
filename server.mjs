@@ -1,4 +1,4 @@
-import {profileBodyLimit} from './cloud/accounts.mjs';
+import {allPermissions,allowed,routePermission,profileBodyLimit} from './cloud/accounts.mjs';
 import {normalizeLibraryBookTitles} from './public/library/book-titles.js';
 import {includePrintBook} from './public/library/uyghur-print-book.js';
 import {canonicalBookRoute} from './public/library/book-identifiers.js';
@@ -355,6 +355,12 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
         let actorId;
         const writing = !['GET','HEAD'].includes(req.method);
         if (writing && !guardLocalWrite(req,res)) return;
+        if(pathname==='/api/admin-applications' && req.method==='POST'){
+          const input=await readJson(req,4096);
+          const user=getAccounts().current(req);
+          if(!user)return sendError(res,401,'请先登录');
+          return sendJson(res,...getAccounts().apply(user,input));
+        }
         if(pathname==='/api/auth/contributions' && req.method==='GET'){
           const user=getAccounts().current(req);
           return user ? sendJson(res,200,store.contributions(user.id)) : sendError(res,401,'请先登录');
@@ -367,31 +373,39 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
           const user = getAccounts().current(req);
           actorId=user?.id;
           if (user?.role !== 'admin') return sendError(res,user ? 403 : 401,'请使用管理员账号登录');
+          const permission=routePermission(pathname);
+          if(pathname!=='/api/admin' && !allowed(user,permission))return sendError(res,403,'缺少此项权限');
+          if(pathname==='/api/admin/access' && req.method==='GET')return sendJson(res,200,getAccounts().accessOverview());
+          if(pathname==='/api/admin/access' && req.method==='PATCH')return sendJson(res,...getAccounts().changeAccess(req,await readJson(req,4096)));
           if(pathname === '/api/admin/reviews' && req.method === 'GET')return sendJson(res,200,{accepted:getAccounts().acceptedReviews()});
           const review=/^\/api\/admin\/reviews\/([a-f0-9]{64})$/.exec(pathname);
           if(review && ['GET','POST'].includes(req.method)){
             if(req.method==='POST')getAccounts().acceptReview(review[1],user.id);
             return sendJson(res,200,{accepted:getAccounts().hasReview(review[1])});
           }
-          if (pathname === '/api/admin' && req.method === 'GET')
-            return sendJson(res,200,getAccounts().overview(user.id));
+          if (pathname === '/api/admin' && req.method === 'GET'){
+            const result=getAccounts().overview(user.id);
+            if(!allowed(user,'users'))result.users=[];
+            if(!allowed(user,'invites'))result.invites=[];
+            return sendJson(res,200,result);
+          }
           if (pathname.startsWith('/api/admin/') && req.method === 'POST') {
             if (pathname === '/api/admin/ai/drafts' || pathname === '/api/admin/ai/confirm') {
               const input = await readJson(req, 512 * 1024);
-              if (getAccounts().current(req)?.role !== 'admin') return sendError(res,403,'需要管理员权限');
+              if (!allowed(getAccounts().current(req),'content')) return sendError(res,403,'需要管理员权限');
               if (pathname.endsWith('/drafts')) return sendJson(res,200,{drafts:await generateDrafts(input,store,aiOptions)});
               return sendJson(res,200,{records:store.confirmAiDrafts(input?.drafts,actorId)});
             }
             const input = await readJson(req,4096);
             const actor = getAccounts().current(req);
-            if (actor?.role !== 'admin') return sendError(res,403,'需要管理员权限');
+            if (!allowed(actor,permission)) return sendError(res,403,'需要管理员权限');
             if (pathname === '/api/admin/invites') return sendJson(res,201,getAccounts().issueInvite());
             if (typeof input?.id !== 'string') return sendError(res,422,'缺少编号');
             if (pathname === '/api/admin/revoke' && getAccounts().revoke(input.id)) return sendJson(res,200,{ok:true});
             if (pathname === '/api/admin/role') {
               if (actor.id === input.id || !['admin','reader'].includes(input.role))
                 return sendError(res,422,'请选择其他用户和有效角色');
-              if (getAccounts().changeRole(input.id,input.role)) return sendJson(res,200,{ok:true});
+              return sendJson(res,...getAccounts().changeAccess(req,{userId:input.id,permissions:input.role==='admin'?allPermissions:[]}));
             }
             return sendError(res,409,'操作未生效，请刷新列表');
           }

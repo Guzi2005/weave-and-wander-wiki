@@ -1,3 +1,4 @@
+import {hasPermission} from './library/account-permissions.js';
 import './library/control-hint.js';
 import {linkBackToWiki} from './library/wiki-return.js';
 linkBackToWiki(document.querySelector('.account-return'));
@@ -131,6 +132,49 @@ function renderAccountPage(){
   const title = page === 'auth' ? document.querySelector('.page-title').textContent : !contributionsPage.hidden ? contributionsPage.querySelector('h1').textContent : settings.hidden ? '个人主页' : '个人设置';
   document.title = title + ' · W&W Wiki';
 }
+const applyAdmin = document.querySelector('#apply-admin');
+const applicationStatus = document.querySelector('#application-status');
+let submittingApplicationFor = null;
+function showPermissions(user) {
+  const staff = hasPermission(user,'users');
+  const content = hasPermission(user,'content');
+  const invites = hasPermission(user,'invites');
+  const reviews = hasPermission(user,'reviews');
+  document.querySelector('#admin-link').hidden = !(staff || content || invites);
+  document.querySelector('#reviews-link').hidden = !reviews;
+  const roles = [];
+  if (staff) roles.push('站务管理员');
+  else {
+    if (content) roles.push('内容管理员');
+    if (invites) roles.push('邀请码管理员');
+    if (reviews) roles.push('验收管理员');
+  }
+  document.querySelector('#account-role').textContent = roles.join(' · ') || '用户';
+  applyAdmin.hidden = !user || user.role === 'admin';
+  applyAdmin.disabled = Boolean(user?.pendingAdminApplication || (user && submittingApplicationFor === user.id));
+  applicationStatus.textContent = !applyAdmin.hidden && user?.pendingAdminApplication ? '申请待审核' : '';
+}
+applyAdmin.onclick = async () => {
+  const user = profileUser;
+  if (!user || applyAdmin.disabled || user.role === 'admin') return;
+  submittingApplicationFor = user.id;
+  applyAdmin.disabled = true;
+  applicationStatus.textContent = '正在提交…';
+  try {
+    const response = await fetch('/api/admin-applications',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || '申请提交失败，请重试');
+    if (profileUser?.id === user.id) {
+      profileUser.pendingAdminApplication = true;
+      showPermissions(profileUser);
+    }
+  } catch(error) {
+    if (profileUser?.id === user.id) {
+      applyAdmin.disabled = false;
+      applicationStatus.textContent = error.message;
+    }
+  } finally { submittingApplicationFor = null; }
+};
 function display(user) {
   form.hidden = Boolean(user);
   form.closest('.account-leaf').hidden = Boolean(user);
@@ -142,8 +186,7 @@ function display(user) {
   }
   profileUser = user;
   renderAccountPage();
-  document.querySelector('#admin-link').hidden = user?.role !== 'admin';
-  document.querySelector('#reviews-link').hidden = user?.role !== 'admin';
+  showPermissions(user);
   if (user) {
     document.querySelector('#profile-name').textContent = user.username || user.email.split('@')[0];
     const values = {username:user.username, city:user.city,
@@ -152,7 +195,6 @@ function display(user) {
       for (const label of document.querySelectorAll(`[data-field="${field}"] > span`)) label.textContent = value || '';
     }
     document.querySelector('#identity').textContent = user.email;
-    document.querySelector('#account-role').textContent = user.role === 'admin' ? '管理员' : '用户';
     document.querySelector('#identifier').textContent = user.id;
   }
   avatarPicker.refresh();

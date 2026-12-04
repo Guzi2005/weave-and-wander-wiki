@@ -1,3 +1,36 @@
+export const accessSchema=`CREATE TABLE IF NOT EXISTS admin_grants(uid TEXT PRIMARY KEY REFERENCES users(id), grants TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS admin_applications(id TEXT PRIMARY KEY, uid TEXT UNIQUE NOT NULL REFERENCES users(id), reason TEXT NOT NULL, createdAt INTEGER NOT NULL);
+`;
+export const allPermissions=['content','reviews','invites','users'];
+const accessColumns=`(SELECT grants FROM admin_grants WHERE uid=users.id) AS grants,
+ EXISTS(SELECT 1 FROM admin_applications WHERE uid=users.id) AS pendingAdminApplication`;
+export const accessSelect='SELECT users.id,email,role,'+accessColumns+' FROM users';
+export function publicAccess(row){
+  if(!row)return null;
+  const {grants,pendingAdminApplication,...user}=row;
+  return {...user,permissions:user.role==='admin'?(grants==null?[...allPermissions]:JSON.parse(grants)):[],pendingAdminApplication:Boolean(pendingAdminApplication)};
+}
+export function allowed(user,key){
+  return user?.role==='admin' && (user.permissions??allPermissions).includes(key);
+}
+export function routePermission(path){
+  if(path.startsWith('/api/admin/reviews'))return 'reviews';
+  if(['/api/admin/revoke','/api/admin/invites'].includes(path))return 'invites';
+  if(['/api/admin/role','/api/admin/access'].includes(path))return 'users';
+  return 'content';
+}
+export const applicantsSQL=`SELECT a.id,a.uid AS userId,u.email,COALESCE(p.username,'') AS username,a.reason,a.createdAt FROM admin_applications a JOIN users u ON u.id=a.uid LEFT JOIN account_profiles p ON p.uid=a.uid ORDER BY a.createdAt DESC`;
+export const rosterSQL='SELECT users.id,email,role,'+accessColumns+",COALESCE((SELECT username FROM account_profiles WHERE uid=users.id),'') AS username FROM users ORDER BY email";
+export function grantError(input,actor){
+  if(!input || typeof input.userId!=='string' || !input.userId || input.userId===actor.id)return '请选择其他用户';
+  if(!Array.isArray(input.permissions) || input.permissions.length>4 || input.permissions.some(p=>!allPermissions.includes(p)) || new Set(input.permissions).size!==input.permissions.length)return '权限无效';
+  if(input.applicationId!==undefined && (typeof input.applicationId!=='string'||!input.applicationId))return '申请编号无效';
+  return '';
+}
+export function applicationReason(input){
+  const reason=input?.reason ?? '';
+  return typeof reason==='string' && reason.length<=500 ? reason.trim() : null;
+}
 export const profileBodyLimit = 180 * 1024;
 export function profileWrite(select='VALUES(?,?,?,?)') {
   return 'INSERT INTO account_profiles(uid,username,city,avatar) '+select+
@@ -58,7 +91,7 @@ const cookieFlags = '; Path=/; HttpOnly; Secure; SameSite=Strict';
 const hex = bytes => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
 const randomHex = size => hex(crypto.getRandomValues(new Uint8Array(size)));
 const digest = async text => hex(await crypto.subtle.digest('SHA-256', utf8.encode(text)));
-const sessionQuery = 'SELECT users.id,email,role FROM sessions JOIN users ON uid=users.id WHERE token=? AND expires>?';
+export const sessionQuery=accessSelect+' JOIN sessions ON sessions.uid=users.id WHERE token=? AND expires>?';
 const activeInvite = 'hash=? AND revoked=0 AND usedBy IS NULL AND expires>?';
 
 function reply(status, body, extra = {}) {
@@ -73,7 +106,7 @@ async function sessionHash(request) {
 
 export async function currentAccount(request, db) {
   const hash = await sessionHash(request);
-  return hash ? db.prepare(sessionQuery).bind(hash, Date.now()).first() : null;
+  return hash ? publicAccess(await db.prepare(sessionQuery).bind(hash,Date.now()).first()) : null;
 }
 
 async function readBody(request, limit = bodyLimit) {
@@ -158,7 +191,25 @@ async function authenticate(request, db, action, body) {
     db.prepare('DELETE FROM sessions WHERE expires<=? OR token=?').bind(Date.now(),await sessionHash(request)),
     db.prepare('INSERT INTO sessions(token,uid,expires) VALUES(?,?,?)').bind(await digest(token), user.id, Date.now()+maxAge*1000),
   ]);
-  return reply(200,{user:withProfile(user,await db.prepare(profileRead).bind(user.id).first())},{'Set-Cookie':'ww_session='+token+cookieFlags+'; Max-Age='+maxAge});
+  return reply(200,{user:withProfile(publicAccess(await db.prepare(accessSelect+' WHERE users.id=?').bind(user.id).first()),await db.prepare(profileRead).bind(user.id).first())},{'Set-Cookie':'ww_session='+token+cookieFlags+'; Max-Age='+maxAge});
+}
+
+function grantGuard(permission){
+  return "EXISTS ("+sessionQuery+" AND role='admin' AND (NOT EXISTS(SELECT 1 FROM admin_grants WHERE uid=users.id) OR EXISTS(SELECT 1 FROM admin_grants,json_each(grants) WHERE uid=users.id AND value='"+permission+"')))";
+}
+async function changeAccess(db,actor,token,input){
+  const invalid=grantError(input,actor);
+  if(invalid)return error(422,invalid);
+  const {userId,permissions,applicationId=null}=input;
+  const guard=grantGuard('users')+' AND (? IS NULL OR EXISTS(SELECT 1 FROM admin_applications WHERE uid=? AND id=?))';
+  const now=Date.now(), args=[token,now,applicationId,userId,applicationId];
+  const [saved]=await db.batch([
+    db.prepare('INSERT INTO admin_grants SELECT id,? FROM users WHERE id=? AND '+guard+' ON CONFLICT(uid) DO UPDATE SET grants=excluded.grants').bind(JSON.stringify(permissions),userId,...args),
+    db.prepare('UPDATE users SET role=? WHERE id=? AND '+guard).bind(permissions.length?'admin':'reader',userId,...args),
+    db.prepare('DELETE FROM sessions WHERE uid=? AND '+guard).bind(userId,...args),
+    db.prepare('DELETE FROM admin_applications WHERE uid=? AND '+guard).bind(userId,...args),
+  ]);
+  return saved.meta.changes?reply(200,{ok:true}):error(409,'用户或申请已变更');
 }
 
 async function route(request, db, contributions) {
@@ -175,8 +226,16 @@ async function route(request, db, contributions) {
   let actor, token;
   if (admin) {
     token = await sessionHash(request);
-    actor = token && await db.prepare(sessionQuery).bind(token,Date.now()).first();
+    actor = token && publicAccess(await db.prepare(sessionQuery).bind(token,Date.now()).first());
     if (!actor || actor.role !== 'admin') return error(actor ? 403 : 401,'请使用管理员账号登录');
+    if(pathname!=='/api/admin' && !allowed(actor,routePermission(pathname)))return error(403,'缺少此项权限');
+    if(pathname==='/api/admin/access' && request.method==='GET'){
+      const [users,applications]=await db.batch([db.prepare(rosterSQL),db.prepare(applicantsSQL)]);
+      return reply(200,{users:users.results.map(publicAccess),applications:applications.results});
+    }
+    if(pathname==='/api/admin/access' && request.method==='PATCH'){
+      return await changeAccess(db,actor,token,await readBody(request));
+    }
     if(pathname==='/api/admin/reviews' && request.method==='GET'){
       const [rows]=await db.batch([db.prepare('SELECT digest FROM ai_reviews')]);
       return reply(200,{accepted:rows.results.map(row=>row.digest)});
@@ -185,7 +244,7 @@ async function route(request, db, contributions) {
     if(review && ['GET','POST'].includes(request.method)){
       if(request.method==='POST'){
         if(request.headers.get('Origin')!==new URL(request.url).origin)return error(403,'请从本站提交');
-        await db.prepare('INSERT OR IGNORE INTO ai_reviews(digest,reviewer) SELECT ?,? WHERE EXISTS ('+sessionQuery+" AND role='admin')").bind(review[1],actor.id,token,Date.now()).run();
+        await db.prepare('INSERT OR IGNORE INTO ai_reviews(digest,reviewer) SELECT ?,? WHERE '+grantGuard('reviews')).bind(review[1],actor.id,token,Date.now()).run();
       }
       return reply(200,{accepted:!!await db.prepare('SELECT 1 FROM ai_reviews WHERE digest=?').bind(review[1]).first()});
     }
@@ -194,13 +253,22 @@ async function route(request, db, contributions) {
         db.prepare('SELECT id,email,role FROM users ORDER BY email'),
         db.prepare('SELECT id,expires,usedBy,revoked FROM invites ORDER BY rowid DESC'),
       ]);
-      return reply(200,{self:actor.id,users:users.results,invites:invites.results});
+      return reply(200,{self:actor.id,users:allowed(actor,'users')?users.results:[],invites:allowed(actor,'invites')?invites.results:[]});
     }
   }
   if (request.method !== 'POST') return error(405,'方法不允许');
+  if(pathname==='/api/admin-applications'){
+    const user=await currentAccount(request,db);
+    if(!user)return error(401,'请先登录');
+    const reason=applicationReason(await readBody(request));
+    if(reason===null)return error(422,'申请理由最多 500 字');
+    if(user.role==='admin')return error(409,'已是管理员');
+    await db.prepare("INSERT INTO admin_applications SELECT ?,id,?,? FROM users WHERE id=? AND role='reader' ON CONFLICT(uid) DO NOTHING").bind(crypto.randomUUID(),reason,Date.now(),user.id).run();
+    return reply(200,{ok:true});
+  }
   if(pathname==='/api/auth/profile'){
     const token=await sessionHash(request);
-    const user=token && await db.prepare(sessionQuery).bind(token,Date.now()).first();
+    const user=await currentAccount(request,db);
     if(!user)return error(401,'请先登录');
     const input=await readBody(request,profileBodyLimit);
     const invalid=validateProfile(input);
@@ -222,7 +290,7 @@ async function route(request, db, contributions) {
     return reply(200,{},{'Set-Cookie':'ww_session='+cookieFlags+'; Max-Age=0'});
   }
   const now = Date.now();
-  const stillAdmin = 'EXISTS (' + sessionQuery + " AND role='admin')";
+  const stillAdmin=grantGuard('invites');
   if (pathname === '/api/admin/invites') {
     const code = randomHex(18);
     const result = await db.prepare('INSERT INTO invites(id,hash,expires) SELECT ?,?,? WHERE '+stillAdmin)
@@ -237,8 +305,7 @@ async function route(request, db, contributions) {
         .bind(input.id,now,token,now).run();
     } else {
       if (input.id === actor.id || !['admin','reader'].includes(input.role)) return error(422,'请选择其他用户和有效角色');
-      result = await db.prepare('UPDATE users SET role=? WHERE id=? AND role<>? AND '+stillAdmin)
-        .bind(input.role,input.id,input.role,token,now).run();
+      return changeAccess(db,actor,token,{userId:input.id,permissions:input.role==='admin'?allPermissions:[]});
     }
     return result.meta.changes ? reply(200,{ok:true}) : error(409,'操作未生效，请刷新列表');
   }

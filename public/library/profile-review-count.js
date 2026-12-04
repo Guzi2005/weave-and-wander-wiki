@@ -1,4 +1,5 @@
 import {reviewUpdateKey} from './ai-reviews.js';
+import {hasPermission} from './account-permissions.js';
 
 let activeId=null;
 let generation=0;
@@ -43,7 +44,7 @@ async function refresh(){
 }
 
 export function syncReviewCount(user){
-  const id=user?.role==='admin'?user.id:null;
+  const id=hasPermission(user,'reviews')?user.id:null;
   if(id===activeId)return;
   activeId=id;
   generation++;
