@@ -26,6 +26,27 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
   const ui=root.querySelector('.bead-studio'),get=s=>ui.querySelector(s);
   const ring=get('[data-ring]'),stage=get('.bead-board-center'),sizeInput=get('[data-bead-field=size]');
   const action=key=>get(`[data-bead-action="${key}"]`);
+  let cameraDialog;
+  function tryOn(){
+    if(cameraDialog||!state.strand.beads.length)return;
+    const dialog=document.createElement('dialog'),camera=document.createElement('iframe');
+    cameraDialog=dialog;dialog.className='bead-camera-dialog';
+    camera.title='手串试戴';camera.allow='camera';camera.src='/experience/beads/try-on/';
+    dialog.setAttribute('aria-label',camera.title);
+    const events=new AbortController();
+    function close(){
+      events.abort();signal.removeEventListener('abort',close);
+      dialog.close();dialog.remove();cameraDialog=null;
+    }
+    window.addEventListener('message',event=>{
+      if(event.origin!==location.origin||event.source!==camera.contentWindow)return;
+      if(event.data==='beads:ready')camera.contentWindow.postMessage({type:'beads:strand',strand:state.strand},location.origin);
+      if(event.data==='beads:close')close();
+    },{signal:events.signal});
+    signal.addEventListener('abort',close,{once:true});
+    dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
+    dialog.append(camera);document.body.append(dialog);dialog.showModal();
+  }
   const currentSlot=()=>state.tray.find(s=>s.key===state.slot);
   const brush=()=>currentSlot()?.bead??state.strand.beads[state.selected]??state.tray[0].bead;
   const placed=()=>state.selected>=0&&(!state.slot||state.linked);
@@ -68,6 +89,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
   function draw(typing=false){
     drawRing();
     const {beads,length}=state.strand,bead=brush(),slot=currentSlot();
+    action('try-on').disabled=!beads.length;
     if(renderedTray!==state.tray){
       get('[data-tray-groups]').innerHTML=trayGroups(state.tray);renderedTray=state.tray;
     }
@@ -176,6 +198,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
         name:id?state.name:empty?'我的串珠':PRESETS[+key].name,slot:empty?'free':null,linked:false});return;
     }
     switch(b.dataset.beadAction){
+      case 'try-on':tryOn();break;
       case 'undo':history(false);break;
       case 'redo':history(true);break;
       case 'collapse':showPage(null);break;
@@ -203,7 +226,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
     }
   },{signal});
   document.addEventListener('keydown',event=>{
-    if(event.defaultPrevented||event.isComposing)return;
+    if(cameraDialog||event.defaultPrevented||event.isComposing)return;
     if(event.key==='Escape'&&gestures.cancel()){event.preventDefault();return;}
     if(event.key==='Escape'&&page){showPage(null);return;}
     if(event.target!==sizeInput&&event.target.closest?.('input,textarea,[contenteditable=true]'))return;

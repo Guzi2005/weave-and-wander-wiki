@@ -33,7 +33,7 @@ export function studioMarkup(){
         <div class="bead-reading"><span data-reading></span><span data-count></span></div>
       </div><div class="bead-history">${historyButton(false)}${historyButton(true)}<button data-bead-action="reset-view" title="复位视角" aria-label="复位视角">${toolIcon('Orbit')}</button><button data-bead-action="save" title="保存到素材柜" aria-label="保存到素材柜">${toolIcon('Save')}</button></div></header>
       <div class="bead-board-center"><svg data-ring viewBox="-196 -180 392 360" tabindex="0" role="group" aria-label="手串预览，拖动空白旋转，拖动珠子换位。左右键选珠，Shift 加左右键换位。"></svg></div>
-      <p class="bead-board-foot">拖动空白旋转 · 拖珠靠近串线即可吸附</p>
+      <div class="bead-board-foot"><button data-bead-action="try-on" class="bead-try-button"><svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>相机试戴</button><span>拖动空白旋转 · 拖珠靠近串线即可吸附</span></div>
     </section>
     <nav class="bead-rail" aria-label="串珠工具">${Object.entries(pages).map(([key,[label,icon]])=>
       `<button data-page="${key}" aria-controls="bead-inspector" aria-label="${label}" title="${label}">${toolIcon(icon)}</button>`).join('')}</nav>

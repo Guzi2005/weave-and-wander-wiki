@@ -28,6 +28,9 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-board:has([data-ring]:focus-visible) .bead-board-foot{color:var(--bead-active);text-decoration:underline;text-underline-offset:3px}
 .bead-ghost{position:fixed;inset:0;width:100%;height:100%;z-index:10;pointer-events:none;overflow:visible}
 .bead-board-foot{text-align:center;margin:2px 0 12px;color:var(--bead-muted);font:11px/1.5 var(--sans)}
+.bead-board-foot .bead-try-button{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;margin-right:8px;color:var(--bead-active);border:1px solid currentColor;border-radius:20px}
+.bead-camera-dialog[open]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#171c1c}
+.bead-camera-dialog iframe{display:block;width:100%;height:100%;border:0}
 .bead-rail{align-self:start;display:flex;flex-direction:column;gap:3px;padding-top:10px}
 .bead-rail button{position:relative;color:var(--bead-muted)}
 .bead-rail button[aria-expanded=true]{color:var(--bead-active);background:var(--bead-wash)}
