@@ -195,6 +195,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       if(image.naturalWidth)fit();
       image.onerror=()=>image.remove();
       page.append(hero);
+      if(entry.originalPhoto)page.append(el('a',{class:'wiki-link',href:entry.originalPhoto,text:'查看建筑原照'}));
     }else{
       if(image)image.onerror=()=>image.remove();
       if(entry.kind==='institutions'&&image)page.append(image);

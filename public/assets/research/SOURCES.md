@@ -25,3 +25,5 @@
 
 - `ktu-en.svg` 取自[考纳斯理工大学官方英文校标](https://en.ktu.edu/wp-content/uploads/sites/5/2016/04/KTU-EN.svg)，原件为黑色。
 - `ktu-santaka-cover.webp` 以用户提供的第二张 Santaka 科技谷照片为底图，沿建筑外轮廓和地面裁切，保留原照片中的构架、树木与人物，并在左上方的后层叠入官方黑色校标。
+
+中国艺术研究院馆舍：cnarts-building-original.png 为用户提供的建筑原照。cnarts-building.webp 为基于原照经 imagegen 调整透视、重建部分立面细节及移除背景的展示图。
