@@ -101,7 +101,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if (!entry.backdropLogo) return el('img',{src:entry.cover,...attrs});
     const ns='http://www.w3.org/2000/svg';
     const scene=document.createElementNS(ns,'svg');
-    scene.setAttribute('viewBox','0 0 1680 1100');
+    const facadeWidth=entry.facadeWidth ?? 1540;
+    scene.setAttribute('viewBox',`0 0 ${140+facadeWidth} 1100`);
     scene.setAttribute('class','institution-composite '+(attrs.class || ''));
     if (attrs.alt) {
       scene.setAttribute('role','img');
@@ -114,7 +115,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       return image;
     }
     layer(entry.backdropLogo,16,15,1270,207).classList.add('institution-backdrop-logo');
-    layer(entry.cover,140,79,1540,1021);
+    layer(entry.cover,140,79,facadeWidth,1021);
     return scene;
   }
   function card(r){
