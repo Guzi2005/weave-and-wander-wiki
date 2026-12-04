@@ -14,11 +14,7 @@ export function regionSitesHTML(id,sites,countryName){
     const brand=site.brandHeading && site.cover
       ? `<img class="region-site-wordmark" src="${esc(site.cover)}" alt="${esc(site.title)}">`
       : esc(site.title);
-    const address=site.cityRegionId===id && site.address
-      ? `<small lang="ja">${esc(site.host)} · ${esc(site.address)}</small>`:'';
-    const traffic=address && /^https?:\/\//i.test(site.locationUrl)
-      ? `<a href="${esc(site.locationUrl)}" target="_blank" rel="noopener noreferrer">公司地址与交通</a>`:'';
-    return `<li><a href="${esc(researchEntryHref(site))}">${brand}</a>${address}${traffic}</li>`;
+    return `<li><a href="${esc(researchEntryHref(site))}">${brand}</a></li>`;
   });
   return `<section class="rm-region-sites" aria-label="本地区站点"><h2>本地区站点</h2><ul>${links.join('')}</ul></section>`;
 }

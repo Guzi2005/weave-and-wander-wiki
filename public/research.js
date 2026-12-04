@@ -239,7 +239,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     }
     const website=entry.url&&el('a',{href:entry.url,target:'_blank',rel:'noopener noreferrer',text:entry.url+externalLinkMark(entry.url)});
     const logo=entry.logo&&el('a',{href:entry.logo,'aria-label':entry.title+' · 机构标志'},[el('img',{class:'research-institution-logo',src:entry.logo,alt:entry.title+' · 官方标志'})]);
-    const info=[['机构类型',entry.institutionType],['机构标志',logo],['所在地',place],[['institutions','websites'].includes(entry.kind)?'官网':'网址',website],[entry.kind==='websites'?'运营机构':'主办机构',entry.host],['展期',dates]].filter(([,v])=>v);
+    const info=[['机构类型',entry.institutionType],['机构标志',logo],['所在地',place],[['institutions','websites'].includes(entry.kind)?'官网':'网址',website],[entry.kind==='websites'?'运营机构':'主办机构',entry.host],['地址',entry.address],['展期',dates]].filter(([,v])=>v);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
     const curated=entry.id==='fourdculture' || entry.id==='kaunas-university-of-technology';
     if(curated && entry.summary)page.append(el('section',{'data-ai-section':entry.id+':summary'},[

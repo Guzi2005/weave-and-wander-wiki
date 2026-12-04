@@ -32,7 +32,7 @@ const presets=[
   {id:'black-silk', title:'京の黒染屋', kind:'websites', coverFit:'contain', brandHeading:true,
     url:'https://www.black-silk.com/', cover:'/assets/research/black-silk/wordmark.png',
     host:'馬場染工業株式会社', country:'日本', place:'日本 · 京都府 · 京都市', regionId:'world-392',
-    cityRegionId:'world-392-26100', locationUrl:'https://www.black-silk.com/company/',
+    cityRegionId:'world-392-26100',
     address:'〒604-8242 京都府京都市中京区西洞院通三条下ル柳水町75番地',
     placeParts:[{name:'日本',id:'world-392'},{name:'京都府',id:'world-392-26'},{name:'京都市',id:'world-392-26100'}],
     nodeRefs:['#/region/world-392','#/region/world-392-26','#/region/world-392-26100'], directoryUrl:'https://www.black-silk.com/crest-list/'},

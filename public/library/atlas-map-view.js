@@ -3,8 +3,25 @@ import {drawWorldContext,drawWorldBorders,loadWorldMapData,topologyGeometryPath}
 import {equalEarthPoint} from './atlas-projection.js';
 import {createRegionIndex,geometryPath} from './region-map.js';
 
+// The source SVG uses the local coordinate grid in tools/import-japan-boundaries.py.
+async function loadJapanShapes(project,options){
+  const [response,{default:regions}]=await Promise.all([
+    fetch(new URL('./japan-boundaries.svg',import.meta.url),options),
+    import('./japan-boundaries.json',{with:{type:'json'}})
+  ]);
+  if(!response.ok)throw Error('日本区划加载失败');
+  const document=new DOMParser().parseFromString(await response.text(),'image/svg+xml');
+  const lonScale=100*Math.cos(Math.PI/5);
+  return regions.filter(row=>row.code.length===2).map(row=>{
+    const source=document.getElementById('jp-'+row.code).getAttribute('d');
+    const d=source.replace(/([-\d.]+),([-\d.]+)/g,(_,x,y)=>
+      project([120+Number(x)/lonScale,47-Number(y)/100]).map(n=>n.toFixed(3)).join(','));
+    return {id:'world-392-'+row.code,name:row.name,d};
+  });
+}
+
 const NS='http://www.w3.org/2000/svg';
-const names={china:'中国',russia:'俄罗斯',lithuania:'立陶宛'};
+const names={china:'中国',russia:'俄罗斯',lithuania:'立陶宛',japan:'日本'};
 let worldData;
 export function loadAtlasWorld(){
   return worldData??=loadWorldMapData().catch(error=>{worldData=null;throw error;});
@@ -211,6 +228,9 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     const countryPath=countryShapes.get(id);
     if(id!=='lithuania' && (!initial||!focusRegion))focusPath(countryPath);
     const datasetKey=id==='lithuania'?'lithuania-'+ltLayer:id;
+    if(id==='japan' && !datasets.has(id)){
+      datasets.set(id,loadJapanShapes(subdivisionPoint,options).catch(error=>{datasets.delete(id);throw error;}));
+    }
     if(!datasets.has(datasetKey)){
       const geometry=id==='lithuania'?loadLithuaniaLayer(ltLayer):fetch(new URL(id==='china'?'./china.geo.json':'./russia.geo.json',import.meta.url),options).then(response=>{
         if(!response.ok)throw Error('区划数据加载失败');
@@ -278,7 +298,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
       drawWorldContext(background,topology,project,'#faf9ef');
       const geometries=topology.objects['分国设色无底色'].geometries;
       for(const row of data.countries){
-        face(topologyGeometryPath(topology,geometries[row.featureIndex],project),row.name,'world-'+row.m49Code,({'156':'china','643':'russia','440':'lithuania'})[row.m49Code],background);
+        face(topologyGeometryPath(topology,geometries[row.featureIndex],project),row.name,'world-'+row.m49Code,({'156':'china','643':'russia','440':'lithuania','392':'japan'})[row.m49Code],background);
       }
       const borders=svgNode('g',{class:'rm-world-border-layer','aria-hidden':'true'});
       drawWorldBorders(borders,topology,project);
@@ -303,6 +323,9 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   function activate(path,focus=false){
     clearTimeout(regionTimer);
     if(!path?.dataset.name)return;
+    if(path.dataset.division==='japan'){
+      location.hash='/region/'+path.dataset.region;return;
+    }
     if(path.dataset.division==='lithuania'){
       location.hash='/asset/'+encodeURIComponent(path.dataset.region);return;
     }

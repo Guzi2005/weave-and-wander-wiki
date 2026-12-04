@@ -71,7 +71,7 @@ test('Japanese prefecture boundaries link to 47 pages and Kyoto only includes ex
   assert.match(sidebar,/black-silk\/wordmark/);
   assert.match(sidebar,/关联站点/);
   assert.doesNotMatch(sidebar,/柳水町/);
-  assert.match(regionSitesHTML('world-392-26100',sites),/柳水町75番地/);
+  assert.doesNotMatch(regionSitesHTML('world-392-26100',sites),/柳水町|馬場染工業|公司地址与交通/);
   assert.equal(regionSitesHTML('world-392-01',sites),'');
   assert.ok(city.includes('href="#/asset/city-item"'));
   assert.doesNotMatch(city,/jp-kamon|旧樱纹/);
