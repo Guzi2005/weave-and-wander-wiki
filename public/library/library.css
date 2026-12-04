@@ -690,6 +690,8 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .jp-division-map a:nth-child(3n+1) use {fill:#b4c9bd}
 .jp-division-map a:nth-child(3n+2) use {fill:#d1d9b8}
 .jp-division-map g + a use {fill:var(--sage)}
+.jp-division-map svg a:focus,.sc-division-map svg a:focus {outline:none}
+.sc-division-map svg a:focus-visible path {stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
 .jp-division-map a:is(:hover,:focus-visible) use {fill:var(--rust);stroke:var(--ink)}
 .jp-division-map figcaption {margin-top:.45rem;color:var(--ink-soft);font:.8rem/1.5 var(--sans)}
 .jp-site-mark {display:inline-block}
