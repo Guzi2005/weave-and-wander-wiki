@@ -50,7 +50,10 @@ export function renderHome({view,el,setNavCurrent}) {
   view.replaceChildren(el('section',{class:'home-portal'},[
     el('header',{class:'home-introduction'},[
       el('h1',{class:'page-title'},[el('span',{text:'以针线为索引，'}),el('span',{text:'探索世界'})]),
-      el('p',{text:'这里是《针脚与远方》的服饰研究档案。从游戏中的一套衣装，可以追溯它的地域、工艺与文献出处，也可以在工坊里亲手试做。'})
+      el('section',{'data-ai-section':'home:introduction'},[
+        el('h2',{class:'home-intro-heading',text:'服饰研究档案'}),
+        el('p',{},['在《针脚与远方》里，你可以按地域查找衣装，放大图例观察细节，也可以从一枚',el('a',{class:'wiki-link',href:'#/asset/images-WW-PAT-JP-SAKURA-00',text:'日本樱纹'}),'入手，对照花瓣、花蕊与外框怎样变化。'])
+      ])
     ]),
     el('nav',{class:'home-entries','aria-label':'栏目入口'},entries)
   ]));

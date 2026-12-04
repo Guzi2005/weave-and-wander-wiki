@@ -428,7 +428,7 @@ export function createAssetPreview(data){
     const sections = record.pattern_text.map(({heading, paragraphs}) =>
       `<section class="ap-pattern-section"><h3>${escape(heading)}</h3>${paragraphs.map(text => `<p>${linkMentions(text)}</p>`).join('')}</section>`
     ).join('');
-    return `<section class="ap-detail-section ap-pattern-text"><h2>纹样说明</h2>${sections}</section>`;
+    return `<section class="ap-detail-section ap-pattern-text"${record.ai_pattern_text ? ` data-ai-section="${escape(record.id)}:pattern"` : ''}><h2>纹样说明</h2>${sections}</section>`;
   }
   function detail(item){
     const section=materialSections.find(section=>section.key===item.kind);

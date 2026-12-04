@@ -5342,5 +5342,645 @@
         ]
       }
     ]
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-00",
+    "title": "樱纹",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "桜紋"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/00.png",
+        "role": "source",
+        "label": "日本 · 樱纹",
+        "width": 234,
+        "height": 225
+      }
+    ],
+    "revision": 1,
+    "ai_pattern_text": true,
+    "pattern_text": [
+      {
+        "heading": "图版索引",
+        "paragraphs": [
+          "图首的樱纹有五枚花瓣，瓣尖各带一道凹口。下列图例沿用原图顺序，可点名称查看单幅。",
+          "细川樱、圆樱、五角樱、山樱、樱井樱、一上山樱、八重樱、里樱、九曜樱、三等分樱、枝樱、五立樱、雀口樱、向山樱、散落樱、四樱花、六樱、光琳太阴樱、樱蝶、小山樱。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-01",
+    "title": "细川樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "細川桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/01.png",
+        "role": "source",
+        "label": "日本 · 细川樱",
+        "width": 180,
+        "height": 174
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-02",
+    "title": "圆樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "丸に桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/02.png",
+        "role": "source",
+        "label": "日本 · 圆樱",
+        "width": 180,
+        "height": 180
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-03",
+    "title": "五角樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "五角に桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/03.png",
+        "role": "source",
+        "label": "日本 · 五角樱（日语别名为图形描述，定名待核）",
+        "width": 180,
+        "height": 171
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-04",
+    "title": "山樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "山桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/04.png",
+        "role": "source",
+        "label": "日本 · 山樱",
+        "width": 179,
+        "height": 170
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-05",
+    "title": "樱井樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "桜井桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/05.png",
+        "role": "source",
+        "label": "日本 · 樱井樱",
+        "width": 179,
+        "height": 170
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-06",
+    "title": "一上山樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "山桜に一つ引き"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/06.png",
+        "role": "source",
+        "label": "日本 · 一上山樱（日语别名为图形描述，定名待核）",
+        "width": 155,
+        "height": 181
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-07",
+    "title": "八重樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "八重桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/07.png",
+        "role": "source",
+        "label": "日本 · 八重樱",
+        "width": 180,
+        "height": 180
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-08",
+    "title": "里樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "裏桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/08.png",
+        "role": "source",
+        "label": "日本 · 里樱",
+        "width": 179,
+        "height": 172
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-09",
+    "title": "九曜樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "九曜桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/09.png",
+        "role": "source",
+        "label": "日本 · 九曜樱（日语别名为图形描述，定名待核）",
+        "width": 180,
+        "height": 179
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-10",
+    "title": "三等分樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "三等分の桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/10.png",
+        "role": "source",
+        "label": "日本 · 三等分樱（日语别名为图形描述，定名待核）",
+        "width": 180,
+        "height": 179
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-11",
+    "title": "枝樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "枝桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/11.png",
+        "role": "source",
+        "label": "日本 · 枝樱",
+        "width": 178,
+        "height": 160
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-12",
+    "title": "五立樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "五本立ちの桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/12.png",
+        "role": "source",
+        "label": "日本 · 五立樱（日语别名为图形描述，定名待核）",
+        "width": 181,
+        "height": 145
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-13",
+    "title": "雀口樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "雀口桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/13.png",
+        "role": "source",
+        "label": "日本 · 雀口樱",
+        "width": 180,
+        "height": 170
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-14",
+    "title": "向山樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "向う山桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/14.png",
+        "role": "source",
+        "label": "日本 · 向山樱",
+        "width": 180,
+        "height": 170
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-15",
+    "title": "散落樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "散り桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/15.png",
+        "role": "source",
+        "label": "日本 · 散落樱",
+        "width": 180,
+        "height": 180
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-16",
+    "title": "四樱花",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "四弁の桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/16.png",
+        "role": "source",
+        "label": "日本 · 四樱花（日语别名为图形描述，定名待核）",
+        "width": 180,
+        "height": 181
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-17",
+    "title": "六樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "六弁の桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/17.png",
+        "role": "source",
+        "label": "日本 · 六樱（日语别名为图形描述，定名待核）",
+        "width": 176,
+        "height": 181
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-18",
+    "title": "光琳太阴樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "光琳太陰桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/18.png",
+        "role": "source",
+        "label": "日本 · 光琳太阴樱",
+        "width": 181,
+        "height": 175
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-19",
+    "title": "樱蝶",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "桜蝶"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/19.png",
+        "role": "source",
+        "label": "日本 · 樱蝶",
+        "width": 179,
+        "height": 176
+      }
+    ],
+    "revision": 1
+  },
+  {
+    "id": "WW-PAT-JP-SAKURA-20",
+    "title": "小山樱",
+    "names": [
+      {
+        "lang": "ja",
+        "text": "小山蟹桜"
+      }
+    ],
+    "category": "纹样",
+    "record_type": "object",
+    "collection_id": "jp_sakura",
+    "place": "日本",
+    "culture": "日本",
+    "status": "待考证",
+    "source": {
+      "title": "樱纹",
+      "author": "@赏录园（小红书号 26535026810）"
+    },
+    "media": [
+      {
+        "path": "/assets/patterns/sakura/20.png",
+        "role": "source",
+        "label": "日本 · 小山樱",
+        "width": 177,
+        "height": 154
+      }
+    ],
+    "revision": 1
   }
 ]

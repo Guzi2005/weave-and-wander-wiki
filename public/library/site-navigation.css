@@ -254,3 +254,4 @@ body:has(.braid-page)>.site-header,body:has(.braid-page) #section-nav{display:no
   width: auto;
   max-width: none;
 }
+.home-intro-heading {margin:0 0 .3rem;font:600 .9rem/1.5 var(--serif);color:var(--ink)}
