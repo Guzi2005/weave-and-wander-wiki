@@ -40,19 +40,19 @@
 </div>
 <section id="profile" hidden>
 <figure class="profile-model">
-  <div id="profile-stage" aria-label="个人形象三维预览"></div>
+  <button type="button" id="profile-stage" aria-label="选择头像" title="选择头像"></button>
   <span class="profile-model-status" role="status">正在载入小人…</span>
 </figure>
 <header class="profile-heading">
   <p class="profile-kicker">个人主页</p>
-  <h1 id="profile-name"></h1>
+  <div class="editable" data-field="username"><h1 id="profile-name"></h1></div>
   <a href="#settings" class="profile-settings-link">个人设置</a>
 </header>
 <div class="profile-info">
   <dl class="account-facts">
     <div><dt>邮箱</dt><dd id="identity"></dd></div><div><dt>身份</dt><dd id="account-role"></dd></div>
-    <div><dt>城市</dt><dd id="home-city"></dd></div>
-    <div><dt>学历</dt><dd id="home-education"></dd></div>
+    <div><dt>城市</dt><dd class="editable" data-field="city"><span id="home-city"></span></dd></div>
+    <div><dt>学历</dt><dd class="editable" data-field="education"><span id="home-education"></span></dd></div>
     <div><dt>UID</dt><dd><code id="identifier"></code></dd></div>
   </dl>
   <nav class="profile-actions" aria-label="账户操作"><a id="reviews-link" href="/#/admin/reviews" hidden>待验收<span id="pending-review-count" hidden></span></a>

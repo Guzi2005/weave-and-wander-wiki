@@ -52,7 +52,7 @@ html = html.replace('/styles.css', `/styles.css?v=${PUBLIC_VERSION}`)
 await writeFile(path.join(output, 'index.html'), html);
 const accountPath = path.join(output, 'account.html');
 const accountHtml = await readFile(accountPath, 'utf8');
-const accountVersion = 'profile-20261204-contributions';
+const accountVersion = 'profile-20261204-inline';
 await writeFile(accountPath, accountHtml.replace(/(src|href)="([^"]+\.(?:css|js))"/g,
   (_, attr, url) => `${attr}="${url}?v=${accountVersion}"`));
 const accountJsPath = path.join(output, 'account.js');

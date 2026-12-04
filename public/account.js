@@ -144,11 +144,11 @@ function display(user) {
   document.querySelector('#reviews-link').hidden = user?.role !== 'admin';
   if (user) {
     document.querySelector('#profile-name').textContent = user.username || user.email.split('@')[0];
-    document.querySelector('[data-field=city] > span').textContent = user.city || '';
-    document.querySelector('[data-field=education] > span').textContent = [user.degree,user.university].filter(Boolean).join(' · ');
-    document.querySelector('[data-field=username] > span').textContent = user.username || '';
-    document.querySelector('#home-city').textContent = user.city || '未设置';
-    document.querySelector('#home-education').textContent = [user.degree,user.university].filter(Boolean).join(' · ') || '未设置';
+    const values = {username:user.username, city:user.city,
+      education:[user.degree,user.university].filter(Boolean).join(' · ')};
+    for (const [field,value] of Object.entries(values)) {
+      for (const label of document.querySelectorAll(`[data-field="${field}"] > span`)) label.textContent = value || '';
+    }
     document.querySelector('#identity').textContent = user.email;
     document.querySelector('#account-role').textContent = user.role === 'admin' ? '管理员' : '用户';
     document.querySelector('#identifier').textContent = user.id;
@@ -191,10 +191,11 @@ for (const row of document.querySelectorAll('[data-field]')) {
   };
 }
 const avatarPicker = mountProfileAvatar({
-  stage: profileStage, button: document.querySelector('#choose-avatar'),
+  stage: profileStage, button: profileStage,
   getViewer: () => profileViewer, getUser: () => profileUser,
   saveAvatar: (avatar, {initial = false} = {}) => updateFields({avatar, initialAvatar: initial})
 });
+document.querySelector('#choose-avatar').onclick = () => profileStage.click();
 try { display(await request('session')); } catch { message.textContent = '无法连接账户服务，请刷新重试'; }
 form.onsubmit = async event => {
   event.preventDefault();
