@@ -694,4 +694,8 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .sc-division-map svg a:focus-visible path {stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
 .jp-division-map a:is(:hover,:focus-visible) use {fill:var(--rust);stroke:var(--ink)}
 .jp-division-map figcaption {margin-top:.45rem;color:var(--ink-soft);font:.8rem/1.5 var(--sans)}
-.jp-site-mark {display:inline-block}
+.rm-region-sites {margin-block:1rem}
+.rm-region-sites h2 {margin:0 0 .6rem;font:600 .9rem/1.5 var(--sans)}
+.rm-region-sites ul {display:grid;gap:.75rem;list-style:none;margin:0;padding:0}
+.rm-region-sites li {display:grid;gap:.35rem;overflow-wrap:anywhere}
+.rm-region-sites small {color:var(--ink-soft)}

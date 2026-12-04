@@ -1,3 +1,5 @@
+import {regionSitesHTML} from '../public/library/article-toc.js';
+import {withResearchPresets} from '../public/library/research-presets.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -62,7 +64,15 @@ test('Japanese prefecture boundaries link to 47 pages and Kyoto only includes ex
   }
   assert.ok(renderWorldArticle('world-392-26',data,records).includes('href="#/region/world-392-26100"'));
   const city=renderWorldArticle('world-392-26100',data,records);
-  assert.match(city,/柳水町75番地/);
+  assert.doesNotMatch(japan,/来源网站|black-silk\/wordmark/);
+  assert.doesNotMatch(city,/black-silk\/wordmark/);
+  const sites=withResearchPresets([{kind:'websites',id:'second',title:'关联站点',nodeRefs:['#/region/world-392']}]).filter(row=>row.kind==='websites');
+  const sidebar=regionSitesHTML('world-392',sites,'日本');
+  assert.match(sidebar,/black-silk\/wordmark/);
+  assert.match(sidebar,/关联站点/);
+  assert.doesNotMatch(sidebar,/柳水町/);
+  assert.match(regionSitesHTML('world-392-26100',sites),/柳水町75番地/);
+  assert.equal(regionSitesHTML('world-392-01',sites),'');
   assert.ok(city.includes('href="#/asset/city-item"'));
   assert.doesNotMatch(city,/jp-kamon|旧樱纹/);
 });

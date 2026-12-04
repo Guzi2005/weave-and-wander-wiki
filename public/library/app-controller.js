@@ -15,7 +15,7 @@ export function createProjectLibrary(view,{readOnly=false}={}){
   const [persistence,knowledge]=await Promise.all([createProjectPersistence({readOnly}),loadKnowledgeBase()]);
   const store=createLibraryStore(persistence.data,{tags:LIBRARY_TAGS,readFiles:persistence.readFiles,storage:persistence.storage});
   Object.assign(store,{persistence:persistence.storage,readFiles:persistence.readFiles,saveFiles:persistence.saveFiles,onSave:persistence.onSave});await store.ready();
-  const assets=createAssetPreview(store.data),libraryView=createLibraryModule(store.data,knowledge,store),toc=createArticleToc();
+  const assets=createAssetPreview(store.data),libraryView=createLibraryModule(store.data,knowledge,store),toc=createArticleToc(store.data.researchResources);
   return {persistence,store,assets,libraryView,toc,knowledge};
  }
  function idFor(hash){const path=hash.split('?')[0];if(path==='#/contribute/library')return'contribute';if(['#/archive','#/assets'].includes(path))return'assets';if(path.startsWith('#/culture/'))return'culture:'+decodeURIComponent(path.slice(10));const match=/^#\/(?:asset|record)\/([^/]+)$/.exec(path);return match?'asset:'+decodeURIComponent(match[1]):readTagRoute(path);}

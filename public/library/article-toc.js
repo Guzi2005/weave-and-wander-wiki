@@ -1,6 +1,29 @@
+import {withResearchPresets} from './research-presets.js';
+import {researchEntryHref} from './research-routes.js';
 import {lithuaniaEntryLayer,mountLithuaniaCountry,mountLithuaniaLocation} from './lithuania-map.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function createArticleToc(){
+export function regionSitesHTML(id,sites,countryName){
+  const href='#/region/'+id;
+  const matches=sites.filter(site=>site.regionId===id || site.cityRegionId===id ||
+    site.nodeRefs?.includes(href) || site.nodeRefs?.includes('#/atlas/region/'+id) ||
+    site.placeParts?.some(part=>part.id===id) ||
+    (/^world-\d{3}$/.test(id) && (site.country===countryName && !!countryName ||
+      [site.cityRegionId,site.regionId].some(region=>region?.startsWith(id+'-')))));
+  if(!matches.length)return '';
+  const links=matches.map(site=>{
+    const brand=site.brandHeading && site.cover
+      ? `<img class="region-site-wordmark" src="${esc(site.cover)}" alt="${esc(site.title)}">`
+      : esc(site.title);
+    const address=site.cityRegionId===id && site.address
+      ? `<small lang="ja">${esc(site.host)} · ${esc(site.address)}</small>`:'';
+    const traffic=address && /^https?:\/\//i.test(site.locationUrl)
+      ? `<a href="${esc(site.locationUrl)}" target="_blank" rel="noopener noreferrer">公司地址与交通</a>`:'';
+    return `<li><a href="${esc(researchEntryHref(site))}">${brand}</a>${address}${traffic}</li>`;
+  });
+  return `<section class="rm-region-sites" aria-label="本地区站点"><h2>本地区站点</h2><ul>${links.join('')}</ul></section>`;
+}
+export function createArticleToc(resources){
+  const websites=withResearchPresets(resources).filter(site=>site.kind==='websites');
   let dispose=()=>{};
   function mount(id,article){
     dispose();
@@ -28,12 +51,14 @@ export function createArticleToc(){
     }
     const recordId=id.replace(/^asset:(?:images-|drawing-)?/,'');
     const ltLayer=lithuaniaEntryLayer(recordId);
-    if(!groups.length&&!ltLayer&&!article.querySelector('template[data-source-site],template[data-source-book]'))return;
+    const regionSites=regionSitesHTML(id,websites,h1.textContent.trim());
+    if(!regionSites&&!groups.length&&!ltLayer&&!article.querySelector('template[data-source-site],template[data-source-book]'))return;
     function item(entry,number){
       return `<li><button type="button" data-section="${entry.index}"><small>${number}</small><span>${esc(entry.label)}</span></button>${entry.children?.length?`<ol>${entry.children.map((child,i)=>item(child,number+'.'+(i+1))).join('')}</ol>`:''}</li>`;
     }
     const toc=document.createElement('aside');toc.className='rm-article-toc';toc.setAttribute('aria-label','本页目录');
     toc.innerHTML=`<details open><summary><span>本页目录</span><small>收起</small></summary><div class="rm-toc-body"><nav aria-label="文章章节"><ol>${groups.map((entry,i)=>item(entry,String(i+1))).join('')}</ol></nav></div></details>`;
+    if(regionSites)toc.querySelector('.rm-toc-body').insertAdjacentHTML('beforeend',regionSites);
     if(ltLayer)mountLithuaniaLocation(toc.querySelector('.rm-toc-body'),recordId,ltLayer);
     const sourceBook=article.querySelector('template[data-source-book]')?.content.firstElementChild;
     if(sourceBook){

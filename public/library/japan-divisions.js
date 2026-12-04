@@ -1,7 +1,5 @@
 import regions from './japan-boundaries.json' with {type:'json'};
 import {breadcrumbHTML} from './breadcrumb.js';
-import {withResearchPresets} from './research-presets.js';
-import {researchEntryHref} from './research-routes.js';
 import {belongsTo,recordCard,regionSection,regionCardGrid} from './region-entry-cards.js';
 
 const boundaryFile=new URL('./japan-boundaries.svg',import.meta.url).href;
@@ -54,11 +52,6 @@ export function renderJapanDivision(id,records=[]) {
   article+=`<dl class="rm-world-facts"><dt>行政区类型</dt><dd>${label}</dd><dt>${codeLabel}</dt><dd>${row.code}</dd></dl>`;
   article+=map(shape,row.box,row.name+(row===kyoto?'及京都市边界':'边界'));
   if(row===kyoto)article+=regionSection(id,'cities','市',regionCardGrid([{title:city.name,href:hrefFor(city)}]));
-  const sites=withResearchPresets().filter(site=>site.cityRegionId===id);
-  if(sites.length){
-    const html=sites.map(site=>`<p><a href="${researchEntryHref(site)}" class="jp-site-mark"><img class="region-site-wordmark" src="${site.cover}" alt="${site.title}"></a></p><p lang="ja">${site.host} · ${site.address}</p><a href="${site.locationUrl}" target="_blank" rel="noopener noreferrer">公司地址与交通</a>`).join('');
-    article+=regionSection(id,'websites','站点',html);
-  }
   const entries=records.filter(record=>belongsTo(record,hrefFor(row)) || record.place===row.name);
   if(entries.length)article+=regionSection(id,'local-entries','本地区收录条目',regionCardGrid(entries.map(recordCard)));
   return article;
