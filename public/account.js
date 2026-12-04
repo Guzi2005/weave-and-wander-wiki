@@ -1,4 +1,6 @@
 import './library/control-hint.js';
+import {linkBackToWiki} from './library/wiki-return.js';
+linkBackToWiki(document.querySelector('.account-return'));
 import {mountProfileAvatar} from './library/profile-avatar.js';
 const form = document.querySelector('#credentials');
 const message = document.querySelector('#message');

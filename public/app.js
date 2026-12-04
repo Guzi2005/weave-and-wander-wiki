@@ -37,15 +37,16 @@ function showEntryBanner() {
 
 showEntryBanner();
 
+import {linkToAccount, restoreReadingPosition} from './library/wiki-return.js';
+
 const staticExport = document.querySelector('meta[name="ww-public"]')?.content === 'true';
 const currentUser = await fetch('/api/auth/session', {cache:'no-store'})
     .then(response => response.json()).then(result => result.user).catch(() => null);
 function showAccountLink() {
   const account = document.createElement('a');
   account.className = 'wiki-account-link';
-  account.href = '/account.html';
-  account.title = currentUser ? '个人主页' : '登录';
-  account.setAttribute('aria-label',account.title);
+  linkToAccount(account);
+  account.setAttribute('aria-label',currentUser ? '个人主页' : '登录');
   account.innerHTML = `<span class="account-reel" aria-hidden="true"><span class="account-track"><span>${lineIcon('needle')}</span><span>${currentUser ? '我' : '登录'}</span></span></span>`;
   const header = document.querySelector('.site-header');
   header.append(account);
@@ -1194,6 +1195,7 @@ async function route() {
   }
   if(pendingNav)setNavCurrent(pendingNav);
   window.dispatchEvent(new Event('wiki-route-ready'));
+  restoreReadingPosition();
 }
 
 window.addEventListener('hashchange', route);

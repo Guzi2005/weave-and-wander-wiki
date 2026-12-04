@@ -48,11 +48,11 @@ html = html.replace('/styles.css', `/styles.css?v=${PUBLIC_VERSION}`)
   .replace('/library/object-masks.css', `/library/object-masks.css?v=${PUBLIC_VERSION}`)
   .replace('/research.css', `/research.css?v=${PUBLIC_VERSION}`)
   .replace('/experience/experience.css', `/experience/experience.css?v=${PUBLIC_VERSION}`)
-  .replace('/app.js', `/app.js?v=${PUBLIC_VERSION}-accounts`);
+  .replace('/app.js', `/app.js?v=${PUBLIC_VERSION}-account-return`);
 await writeFile(path.join(output, 'index.html'), html);
 const accountPath = path.join(output, 'account.html');
 const accountHtml = await readFile(accountPath, 'utf8');
-const accountVersion = 'profile-20261204-inline';
+const accountVersion = 'profile-20261204-return';
 await writeFile(accountPath, accountHtml.replace(/(src|href)="([^"]+\.(?:css|js))"/g,
   (_, attr, url) => `${attr}="${url}?v=${accountVersion}"`));
 const accountJsPath = path.join(output, 'account.js');
