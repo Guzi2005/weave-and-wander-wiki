@@ -194,6 +194,10 @@ export function createAssetPreview(data){
     if (item.kind === 'books' && entry?.path === media(item)[0]?.path) return bibliography[canonicalBookId(item.id)]?.coverNote || '';
     const label = entry?.label?.trim() ?? '';
     const title = item.record?.title || item.title;
+    if (item.record?.category==='纹样' && item.record.place) {
+      const base=item.record.place+' · '+title;
+      if (label===base || (label.startsWith(base+'（') && label.endsWith('定名待核）'))) return '';
+    }
     if (label === title || label === `《${title}》封面`) return '';
     if (/^(?:纹样概览|(?:参考|概念|资料|原始)?(?:影像|照片|截图|图片|图例|图)|封面)\s*\d*$/u.test(label)) return '';
     return label;
@@ -201,7 +205,7 @@ export function createAssetPreview(data){
   function modes(item){
     const choices=[];
     if(item.asset?.cover)choices.push(['model','模型图']);
-    if(media(item).length)choices.push(['images',item.kind==='books'?'封面':'参考影像']);
+    if(media(item).some(entry=>entry.path) && (item.asset || ['books','recipes','nodes'].includes(item.kind)))choices.push(['images',item.kind==='books'?'封面':'参考影像']);
     if(item.asset?.drawing)choices.push(['drawing',item.kind==='recipes'?'配方图纸':'UV 图纸']);
     if(!item.asset&&(item.kind==='recipes'||item.kind==='nodes'))choices.push(['image',item.kind==='recipes'?'配方效果':'节点效果']);
     return choices;
@@ -451,7 +455,7 @@ export function createAssetPreview(data){
     const title=chineseBook?bookLinkTitle(item.title):item.title;
     const westernBook=item.kind==='books' && !chineseBook && /[a-z\u00c0-\u024f\u0400-\u04ff]/iu.test(title) && !/\p{Script=Han}/u.test(title);
     const heading=westernBook?`<i>${languageRun(title,item.record?.bookTitles?.language||item.record?.language||item.record?.source?.language)}</i>`:namedTitle(title,item.record?.names);
-    const names=additionalNames(title,item.record?.names);
+    const names=additionalNames(title,item.record?.names,{inline:true});
     const map=sourceMap(item.record);
     const imageCount=media(item).length;
     const trail=breadcrumbHTML(...path,westernBook?{italic:title}:title)+(imageCount===0?map:'');
@@ -465,11 +469,11 @@ export function createAssetPreview(data){
       const variants=items.filter(other=>other.kind==='motifs' && other.record?.collection_id==='jp_sakura' && other.record.id!==sakuraPlateId)
         .sort((a,b)=>a.record.id.localeCompare(b.record.id));
       const cells=variants.map(other=>`<li><a href="${assetHref(other.id)}">${image(other.cover,'')}<span>${escape(other.title)}</span></a></li>`).join('');
-      return `${trail}<header class="ap-detail-heading has-pattern-diagram"><div class="ap-heading-copy"><h1>${heading}</h1>${names}<div class="mp-asset-links">${attribute}</div></div>
+      return `${trail}<header class="ap-detail-heading has-pattern-diagram"><div class="ap-heading-copy"><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div></div>
         <img class="ap-pattern-diagram" src="${escape(item.cover)}" alt="樱纹基本形"></header>
         <ul class="ap-sakura-plate" aria-label="樱纹图版">${cells}</ul>${sourceFooter(item)}`;
     }
-    if(item.kind==='files')return `${trail}<header class="ap-detail-heading"><div><h1>${heading}</h1>${names}<div class="mp-asset-links">${attribute}</div></div></header>${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
+    if(item.kind==='files')return `${trail}<header class="ap-detail-heading"><div><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div></div></header>${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
 
     const images = mode === 'images' ? media(item) : [];
     const caption = mediaCaption(item, images[mediaIndex]);
@@ -495,17 +499,18 @@ export function createAssetPreview(data){
         ${!websites.has(item.record?.source?.site_id) && images.some(entry=>entry.passage) && item.record?.source?.url ? `<a data-image-location target="_blank" rel="noopener noreferrer" ${images[mediaIndex]?.passage?`href="${escape(referenceUrl({...item.record.source,passage:images[mediaIndex].passage}))}"`:'hidden'}>定位原文图注${externalLinkMark(item.record.source.url)}</a>` : ''}
         ${!websites.has(item.record?.source?.site_id) && images.some(entry=>/^https?:\/\//i.test(entry.originalUrl||'')) ? `<a class="ap-image-original" data-image-original target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(images[mediaIndex]?.originalUrl||'')?`href="${escape(images[mediaIndex].originalUrl)}"`:'hidden'}>在来源站查看原图${externalLinkMark(images[mediaIndex]?.originalUrl)}</a>` : ''}
       </figure>`;
+    const mediaModes=modes(item);
     const mediaLayout=item.kind==='books'?`<div class="ap-book-overview" data-toc-title="基本信息">${mediaFigure}${bookCatalog(item)}</div>${bookContents(item)}${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
     return `${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
-        <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div>${names}<div class="mp-asset-links">${attribute}</div></div>
+        <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}${names}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div><div class="mp-asset-links">${attribute}</div></div>
         ${diagram ? `<img class="ap-pattern-diagram" src="${escape(diagram.path)}" alt="${escape(item.title)}示意图" decoding="async">` : ''}
       </header>
       ${patternText(item.record)}
       ${item.lhasaOutfit||item.id==='recipe-lhasa-bola'?recipePalette(items.filter(row=>row.lhasaOutfit),item.lhasaOutfit?item.id:'recipe-lhasa-'+lhasaRecipe.outfits[0].id):''}
       ${map&&imageCount ? `<div class="ap-located-media ${imageCount===1?'ap-map-pair':'ap-map-sidebar'}"><div>${mediaLayout}</div><aside>${map}</aside></div>` : mediaLayout}
       ${plateDescription(item.record)}
-      <div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'?'hidden':''} role="group" aria-label="展示形式">${modes(item).map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>
+      <div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'||!mediaModes.length?'hidden':''} role="group" aria-label="展示形式">${mediaModes.map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>
       ${parameters(item)}${related(item)}${item.kind==='books'?'':sourceFooter(item)}
       ${mediaDialog()}`;
   }

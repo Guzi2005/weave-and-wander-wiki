@@ -24,7 +24,7 @@ addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLi
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261204-sakura-grid';
+const PUBLIC_VERSION = 'wiki-20261204-sakura-titles';
 const chunkedAssets = {};
 
 try {

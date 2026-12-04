@@ -54,9 +54,10 @@ export function namedTitle(title,names=[]) {
   return original?languageText(heading,original.lang,pairedEnglish):catalogText(heading,names);
 }
 
-export function additionalNames(title,names=[]) {
+export function additionalNames(title,names=[],{inline=false}={}) {
   const {rows,pairedEnglish}=visibleNames(title,names);
-  return rows.length?`<p class="entry-other-names">${rows.map(name=>`<span class="entry-name">${languageText(name.text,name.lang,pairedEnglish)}</span>`).join('')}</p>`:'';
+  const tag=inline ? 'span' : 'p';
+  return rows.length?`<${tag} class="entry-other-names${inline ? ' entry-inline-names' : ''}">${rows.map(name=>`<span class="entry-name">${languageText(name.text,name.lang,pairedEnglish)}</span>`).join('')}</${tag}>`:'';
 }
 
 export function referenceUrl(source) {

@@ -54,3 +54,7 @@
   .ap-sakura-plate { grid-template-columns:repeat(4,minmax(0,1fr)); gap:.85rem .35rem; }
   .ap-sakura-plate img { width:min(100%,4rem); }
 }
+
+.ap-detail-heading h1 .entry-inline-names {display:inline;margin:0;font-size:.62em;line-height:1.35}
+.ap-detail-heading h1 .entry-inline-names .entry-name {margin-inline-start:.5em;max-width:100%}
+.ap-media-modes[hidden] {display:none}
