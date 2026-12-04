@@ -69,29 +69,81 @@ export function atlasNodes(records, topics = INITIAL_TOPICS, knowledge, resource
   return [...nodes.values()].sort((a,b)=>a.label.localeCompare(b.label,'zh-CN'));
 }
 
-function atlasDirectory(el,knowledge,country){
+function atlasDirectory(el,knowledge,country,regions,onRegion){
   const directory=el('nav',{class:'wa-directory','aria-label':'中国与世界词表'});
-  function entries(title,rows){
-    const section=el('details',{},[el('summary',{text:title+' · '+rows.length})]);
-    const input=el('input',{type:'search',placeholder:'查找'+title,'aria-label':'查找'+title});
-    const links=rows.map(row=>{
-      const flag=countryFlagEmoji(row.isoAlpha2);
-      return el('a',{href:tagHref(row.id)},[flag?el('span',{class:'rm-world-flag','aria-hidden':'true',text:flag}):null,row.name]);
-    });
-    const empty=el('p',{text:'没有匹配的条目。'});
-    empty.hidden=true;
-    input.oninput=()=>{
-      const query=input.value.trim().toLowerCase();
-      links.forEach((link,i)=>{link.hidden=![rows[i].name,rows[i].subRegionName].some(name=>name?.toLowerCase().includes(query));});
-      empty.hidden=links.some(link=>!link.hidden);
-    };
-    section.append(input,el('div',{class:'wa-directory-links'},links),empty);
-    return section;
-  }
-  const china=el('details',{},[el('summary',{text:'中国'}),entries('省级地域',knowledge.provinces),entries('民族目录',knowledge.ethnicities)]);
+  const input=el('input',{type:'search',placeholder:'查找地域或民族','aria-label':'查找地域或民族'});
+  const icon=el('span',{'aria-hidden':'true'});
+  icon.innerHTML=lineIcon('search');
+  const field=el('label',{class:'wa-directory-search'},[icon,input]);
+  const china=el('details',{},[el('summary',{text:'中国'})]);
   const world=el('details',{},[el('summary',{text:'世界'})]);
-  china.open=country==='china';world.open=!china.open;
-  directory.append(china,world);
+  const options=el('div',{class:'wa-region-options'});
+  const empty=el('p',{text:'没有匹配的条目。',role:'status'});
+  const loading=el('p',{text:'世界词表加载中…',role:'status'});
+  const groups=[];
+  const opened=new Map();
+  let ready=false;
+  function entries(parent,title,rows,flags=false){
+    const section=el('details',{},[el('summary',{text:title+' · '+rows.length})]);
+    const links=rows.map(row=>{
+      const flag=flags?countryFlagEmoji(row.isoAlpha2):'';
+      const link=el('a',{href:tagHref(row.id),title:row.name,'aria-label':row.name,text:flag||row.name});
+      const terms=[title,row.name,row.regionName,row.subRegionName,row.isoAlpha2,row.isoAlpha3,row.m49Code];
+      return {link,terms:terms.filter(Boolean).join(' ').toLowerCase()};
+    });
+    section.append(el('div',{class:flags?'wa-directory-links wa-flag-grid':'wa-directory-links'},links.map(item=>item.link)));
+    parent.append(section);
+    groups.push({parent,section,links,title});
+  }
+  entries(china,'省级地域',knowledge.provinces);
+  entries(china,'民族目录',knowledge.ethnicities);
+  function filter(){
+    const query=input.value.trim().toLowerCase();
+    let count=0;
+    if(query)for(const parent of [china,world])if(!opened.has(parent))opened.set(parent,parent.open);
+    for(const {section,links,title} of groups){
+      let matches=0;
+      for(const {link,terms} of links){
+        link.hidden=!terms.includes(query);
+        if(!link.hidden)matches++;
+      }
+      count+=matches;
+      section.firstElementChild.textContent=title+' · '+matches;
+      section.hidden=!matches;
+      if(query){
+        if(!opened.has(section))opened.set(section,section.open);
+        section.open=matches>0;
+      }
+    }
+    for(const parent of [china,world]){
+      parent.hidden=!!query && !groups.some(group=>group.parent===parent && !group.section.hidden);
+      if(query)parent.open=!parent.hidden;
+    }
+    if(!query){
+      for(const [branch,open] of opened)branch.open=open;
+      opened.clear();
+    }
+    options.replaceChildren();
+    if(query){
+      for(const [id,label] of regions){
+        if(!label.toLowerCase().includes(query))continue;
+        const button=el('button',{type:'button',text:label});
+        button.onclick=()=>onRegion(id);
+        options.append(button);
+      }
+      if(options.childElementCount)options.prepend(el('small',{text:'筛选地图上的套装'}));
+    }
+    empty.hidden=!query || count>0 || options.childElementCount>0 || !ready;
+    loading.hidden=!query || ready;
+  }
+  function setCountry(value){
+    if(input.value.trim())return;
+    china.open=value==='china';world.open=!china.open;
+  }
+  input.oninput=filter;
+  directory.append(field,options,china,world,empty,loading);
+  setCountry(country);
+  filter();
   loadWorldDirectory().then(data=>{
     const continents=new Map();
     for(const row of data.countries){
@@ -101,10 +153,14 @@ function atlasDirectory(el,knowledge,country){
     }
     for(const name of ['非洲','美洲','亚洲','欧洲','大洋洲','南极洲']){
       const rows=continents.get(name);
-      if(rows)world.append(entries(name,rows.sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'))));
+      if(rows)entries(world,name,rows.sort((a,b)=>a.name.localeCompare(b.name,'zh-CN')),true);
     }
-  }).catch(()=>world.append(el('p',{text:'世界词表加载失败，请刷新重试。'})));
-  return directory;
+    ready=true;filter();
+  }).catch(()=>{
+    ready=true;filter();
+    directory.append(el('p',{text:'世界词表加载失败，请刷新重试。'}));
+  });
+  return {nav:directory,setCountry};
 }
 
 export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isStale,token,loadAssets,ensembleCard,recordCard}) {
@@ -131,26 +187,6 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     const description = entry?.summary || entry?.geography || (node.dimension==='category' ? '归入「'+node.label+'」的套装与研究资料。' : '与「'+node.label+'」相关的服饰专题与套装。');
     page.append(el('p',{text:description}));
     if (entry) page.append(link('查看'+dimensions[node.dimension]+'背景与出处',tagHref(node.value)));
-  } else {
-
-    const form = el('form',{class:'wa-filters','aria-label':'套装筛选'});
-    const regions=new Map([...nodes.filter(n=>n.dimension==='region').map(n=>[n.value,n.label]),
-      ...knowledge.provinces.map(row=>[row.id,row.name]),...divisions.map(row=>[row.id,row.name])]);
-    const select=el('select',{name:'region'},[el('option',{value:'',text:'全部'}),...Array.from(regions,([value,text])=>el('option',{value,text}))]);
-    select.value=params.get('region')||'';
-    form.append(el('label',{},['地域',select]));
-    const apply=()=>{
-      const query=new URLSearchParams();
-      if(params.has('country'))query.set('country',params.get('country'));
-      for(const [key,value] of new FormData(form)) if(value) query.set(key,value);
-      if(/^\d{6}$/.test(query.get('region')) || query.get('region')==='world-156')query.set('country','china');
-      else if(query.has('region'))query.delete('country');
-      if(query.get('country')==='lithuania' && params.has('layer'))query.set('layer',params.get('layer'));
-      location.hash='/atlas?'+(query.size?query:'view=ensembles');
-    };
-    form.onchange=apply;
-    form.onsubmit=e=>{e.preventDefault();apply();};
-    page.append(form);
   }
   function appendResults(container,summaryTag){
     const chosen=nodes.filter(n=>params.get(n.dimension)===n.value);
@@ -201,20 +237,45 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
       if(location.hash===hash)return;
       history.pushState(null,'',hash);
       params=next;
-      form.elements.region.value=region;
+      syncRegion();
       list.replaceChildren();appendResults(list,'summary');
       credit.hidden=country!=='russia';
-      const [china,world]=filters.querySelector('.wa-directory').children;
-      china.open=country==='china';world.open=!china.open;
+      directory.setCountry(country);
     };
-    const form=page.querySelector('form');
-    form.id='wa-map-filters';
-    const search=el('input',{type:'search',name:'q',form:form.id,value:params.get('q')||'',placeholder:'查找套装或部件','aria-label':'搜索套装或部件'});
+    const regions=new Map([...nodes.filter(n=>n.dimension==='region').map(n=>[n.value,n.label]),
+      ...knowledge.provinces.map(row=>[row.id,row.name]),...divisions.map(row=>[row.id,row.name])]);
+    function chooseRegion(id){
+      const query=new URLSearchParams(params);
+      query.delete('focus');query.delete('layer');
+      if(id){
+        query.set('region',id);
+        if(/^\d{6}$/.test(id)||id==='world-156')query.set('country','china');else query.delete('country');
+      }else query.delete('region');
+      location.hash='/atlas?'+(query.size?query:'view=ensembles');
+    }
+    const directory=atlasDirectory(el,knowledge,country,regions,chooseRegion);
+    const reset=el('button',{type:'button',class:'wa-clear-region'});
+    reset.onclick=()=>chooseRegion('');
+    function syncRegion(){
+      const id=params.get('region');
+      reset.hidden=!id;
+      reset.textContent=(regions.get(id)||id||'')+' ×';
+      reset.setAttribute('aria-label','清除地域筛选');
+    }
+    syncRegion();
+    const form=el('form',{id:'wa-map-filters',class:'wa-map-search','aria-label':'搜索套装或部件'});
+    const search=el('input',{type:'search',name:'q',value:params.get('q')||'',placeholder:'查找套装或部件','aria-label':'搜索套装或部件'});
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const query=new URLSearchParams(params);
+      if(search.value.trim())query.set('q',search.value.trim());else query.delete('q');
+      location.hash='/atlas?'+(query.size?query:'view=ensembles');
+    };
     const submit=el('button',{type:'submit',form:form.id,class:'wa-search-icon','aria-label':'搜索'});
     submit.innerHTML=lineIcon('search');
     const filterButton=el('button',{class:'wa-directory-toggle',type:'button',text:'目录','aria-expanded':'false','aria-controls':'wa-map-sidebar'});
-    const toolbar=el('div',{class:'wa-map-search'},[submit,search,filterButton]);
-    const filters=el('aside',{id:'wa-map-sidebar',class:'wa-map-sidebar'},[form,atlasDirectory(el,knowledge,country)]);
+    form.append(submit,search,filterButton);
+    const filters=el('aside',{id:'wa-map-sidebar',class:'wa-map-sidebar'},[directory.nav,reset]);
     const canvas=el('div',{class:'wa-map-canvas'});
     const list=el('details',{class:'wa-map-results'});
     appendResults(list,'summary');
@@ -224,7 +285,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
       link('ODbL 1.0','https://opendatacommons.org/licenses/odbl/1-0/')
     ]);
     credit.hidden=country!=='russia';
-    const stage=el('div',{class:'wa-map-stage'},[canvas,toolbar,list,credit]);
+    const stage=el('div',{class:'wa-map-stage'},[canvas,form,list,credit]);
     const shell=el('section',{class:'wa-map-workspace','aria-label':'服饰地图'},[filters,stage]);
     filterButton.onclick=()=>{
       shell.classList.toggle('wa-show-filters');

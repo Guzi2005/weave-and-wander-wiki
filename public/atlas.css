@@ -1,11 +1,7 @@
 @font-face{font-family:'Atlas Country Flags';src:url('./vendor/twemoji-country-flags/TwemojiCountryFlags.bin') format('woff2');font-display:swap}
-.wa-directory .rm-world-flag{font-family:'Atlas Country Flags','Segoe UI Emoji',sans-serif}
 .wa-atlas {padding-block:24px 42px}
 .wa-atlas>h2 {font:500 18px var(--serif);border-bottom:1px solid var(--line);padding-bottom:10px}
-.wa-filters,.wa-index div {display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
-.wa-filters {margin:18px 0}
-.wa-filters label {display:grid;gap:4px;color:var(--ink-soft);font:12px var(--sans)}
-.wa-filters select,.wa-filters input {max-width:100%;font:14px var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--line);padding:7px 9px}
+.wa-index div {display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .wa-index {border-block:1px solid var(--line);margin:16px 0 8px;padding-block:8px;font:13px/1.7 var(--sans)}
 .wa-index summary {cursor:pointer}.wa-index div{margin-top:8px}
 .wa-atlas>a {margin-right:16px;font:13px/1.8 var(--sans)}
@@ -19,7 +15,6 @@ main.wrap:has(.wa-map-workspace){max-width:none;width:100%;padding-inline:0;padd
 .wa-map-search input{box-sizing:border-box;flex:1;min-width:0;height:100%;padding:0 14px 0 0;font:16px var(--sans);background:transparent;border:0;color:var(--ink)}
 .wa-search-icon{display:grid;place-items:center;width:48px;height:100%;color:#246949;border:0;background:transparent;cursor:pointer}
 .wa-map-stage .av-scope,.wa-map-stage .av-tools{top:74px}
-.wa-directory-links a:has(.rm-world-flag){display:inline-flex;gap:4px;align-items:center}
 .wa-directory-links a[hidden]{display:none}
 .wa-search-icon svg{width:22px;height:22px}
 .wa-directory-toggle{display:none}
@@ -30,8 +25,6 @@ main.wrap:has(.wa-map-workspace){max-width:none;width:100%;padding-inline:0;padd
 .wa-directory input{box-sizing:border-box;width:100%;margin-block:8px;padding:5px}
 .wa-directory-links{display:flex;flex-wrap:wrap;gap:5px 10px}
 .wa-map-sidebar{overflow:auto;padding:12px 16px;border-right:1px solid var(--line)}
-.wa-map-sidebar .wa-filters{display:grid;margin:0}
-.wa-map-sidebar select{width:100%}
 .wa-map-stage,.wa-map-canvas{position:relative;min-width:0;min-height:0;height:100%;overflow:hidden;background:#dce8e5}
 .wa-map-results{position:absolute;bottom:12px;left:12px;max-height:56%;overflow:auto;background:var(--paper,#faf9f4);padding:8px 14px;border:1px solid var(--line);max-width:min(32em,90%)}
 .wa-map-results summary{cursor:pointer;font-size:14px}
@@ -52,3 +45,14 @@ main.wrap:has(.wa-map-workspace){max-width:none;width:100%;padding-inline:0;padd
 .entry-references li,.research-sources li{margin-block:.4rem;overflow-wrap:anywhere}
 .reference-address{color:var(--ink-soft);overflow-wrap:anywhere;font-size:.88em}
 .ap-detail-media [data-image-location]{margin-inline-end:.85rem;font-size:.83rem}
+.wa-directory-search{position:relative;display:block}
+.wa-directory-search>span{position:absolute;left:.65rem;top:50%;transform:translateY(-50%);display:flex;color:var(--sage);pointer-events:none}
+.wa-directory-search svg{width:1.1rem;height:1.1rem}
+.wa-directory .wa-directory-search input{min-height:40px;padding:.45rem .55rem .45rem 2.15rem;border:1px solid var(--line-dark);background:var(--paper);color:var(--ink);font:inherit}
+.wa-directory-links a{color:var(--ink);text-decoration:none}
+.wa-directory-links a:hover,.wa-directory-links a:focus-visible{color:var(--indigo-deep);background:var(--paper-deep)}
+.wa-directory .wa-flag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(2.2rem,1fr));gap:2px;margin-block:.4rem}
+.wa-flag-grid a{display:grid;place-items:center;min-height:2.3rem;font:1.35rem/1 'Atlas Country Flags','Segoe UI Emoji',sans-serif}
+.wa-region-options:not(:empty){display:flex;flex-wrap:wrap;gap:.3rem;margin:.35rem 0}
+.wa-region-options small{width:100%;color:var(--ink-soft)}
+.wa-region-options button,.wa-clear-region{border:1px solid var(--line);background:var(--paper-deep);color:var(--ink);cursor:pointer}
