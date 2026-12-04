@@ -1,4 +1,4 @@
-import {validSection,allPermissions,allowed,routePermission,profileBodyLimit} from './cloud/accounts.mjs';
+import {sectionPayload,validSection,allPermissions,allowed,routePermission,profileBodyLimit} from './cloud/accounts.mjs';
 import {normalizeLibraryBookTitles} from './public/library/book-titles.js';
 import {includePrintBook} from './public/library/uyghur-print-book.js';
 import {canonicalBookRoute} from './public/library/book-identifiers.js';
@@ -383,7 +383,7 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
           if(pathname==='/api/admin/section-edits' && req.method==='PUT'){
             const input=await readJson(req,262144);
             if(!validSection(input))return sendError(res,422,'小节内容无效');
-            return getAccounts().saveSection(input.id,input.revision,JSON.stringify(input.changes))
+            return getAccounts().saveSection(input.id,input.revision,sectionPayload(input))
               ?sendJson(res,200,{revision:input.revision+1}):sendError(res,409,'该小节已被修改，请刷新核对');
           }
           if(pathname==='/api/admin/access' && req.method==='GET')return sendJson(res,200,getAccounts().accessOverview());

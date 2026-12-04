@@ -195,8 +195,12 @@ async function authenticate(request, db, action, body) {
 }
 
 export const sectionWriteSQL='INSERT INTO section_edits(id,revision,changes) SELECT ?,1,? WHERE ?=0 OR EXISTS(SELECT 1 FROM section_edits WHERE id=?) ON CONFLICT(id) DO UPDATE SET revision=section_edits.revision+1,changes=excluded.changes WHERE section_edits.revision=?';
+export function sectionPayload({changes,scanPercent}){
+  return JSON.stringify(scanPercent===undefined?changes:{changes,scanPercent});
+}
 export function validSection(input){
   return typeof input?.id==='string' && input.id.length>0 && input.id.length<=1024 &&
+    (input.scanPercent===undefined || (Number.isFinite(input.scanPercent) && input.scanPercent>=8 && input.scanPercent<=75)) &&
     Number.isSafeInteger(input.revision) && input.revision>=0 && Array.isArray(input.changes) &&
     input.changes.every(row=>Array.isArray(row) && row.length===3 && Number.isSafeInteger(row[0]) && row[0]>=0 && typeof row[1]==='string' && typeof row[2]==='string');
 }
@@ -240,8 +244,8 @@ async function route(request, db, contributions) {
     if(pathname==='/api/admin/section-edits' && request.method==='PUT'){
       const input=await readBody(request,262144);
       if(!validSection(input))return error(422,'小节内容无效');
-      const {id,revision,changes}=input;
-      const result=await db.prepare(sectionWriteSQL).bind(id,JSON.stringify(changes),revision,id,revision).run();
+      const {id,revision}=input;
+      const result=await db.prepare(sectionWriteSQL).bind(id,sectionPayload(input),revision,id,revision).run();
       return result.meta.changes?reply(200,{revision:revision+1}):error(409,'该小节已被修改，请刷新核对');
     }
     if(pathname==='/api/admin/access' && request.method==='GET'){

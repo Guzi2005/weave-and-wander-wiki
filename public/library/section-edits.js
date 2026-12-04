@@ -1,4 +1,5 @@
 import {readPageJSON} from './read-page-json.js';
+import {editScanWidth,setScanWidth} from './toc-column-divider.js';
 const edits=new Map();
 const owner='section,details,[data-ai-section],article,.ap-book-catalog';
 const headings='.ap-book-catalog > h2, :is(section,article,[data-ai-section]) :is(h2,h3,h4), details > summary';
@@ -32,7 +33,10 @@ export function applySection(section,heading,id){
   for(const [i,original,value] of stored?.changes||[]){
     if(source[i]===original)nodes[i].data=value;
   }
-  return {nodes,source,revision:stored?.revision||0};
+  const layout=section.matches('.ap-book-contents') && section.querySelector(':scope > .ap-contents-columns:has(> .contents-scans + div)');
+  const columns=layout || null,scanPercent=stored?.scanPercent;
+  setScanWidth(columns,scanPercent);
+  return {nodes,source,columns,scanPercent,revision:stored?.revision||0};
 }
 
 const symbols={
@@ -57,6 +61,7 @@ function editor(section,heading,id,state){
   bar.append(pen);
   pen.onclick=()=>{
     if(section.matches('details'))section.open=true;
+    const divider=editScanWidth(state.columns,state.scanPercent);
     const before=state.nodes.map(n=>n.data);
     const inputs=state.nodes.map(node=>{
       const span=document.createElement('span');
@@ -67,6 +72,7 @@ function editor(section,heading,id,state){
     const status=document.createElement('span');status.setAttribute('role','status');
     bar.replaceChildren(save,cancel,status);
     const finish=values=>{
+      divider?.handle.remove();setScanWidth(state.columns,state.scanPercent);
       inputs.forEach((span,i)=>{state.nodes[i].data=values[i];span.replaceWith(state.nodes[i]);});
       bar.replaceChildren(pen);pen.focus({preventScroll:true});
     };
@@ -78,18 +84,20 @@ function editor(section,heading,id,state){
     });
     save.onclick=async()=>{
       const values=inputs.map(span=>span.innerText);
-      if(values.every((v,i)=>v===before[i]))return finish(before);
-      save.disabled=cancel.disabled=true;
+      const scanPercent=divider?.percent;
+      if(scanPercent===state.scanPercent && values.every((v,i)=>v===before[i]))return finish(before);
+      save.disabled=cancel.disabled=true;if(divider)divider.handle.disabled=true;
       inputs.forEach(s=>s.contentEditable='false');
       try{
         const changes=values.flatMap((v,i)=>v===state.source[i]?[]:[[i,state.source[i],v]]);
-        const res=await fetch('/api/admin/section-edits',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,revision:state.revision,changes})});
+        const res=await fetch('/api/admin/section-edits',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,revision:state.revision,changes,scanPercent})});
         if(!res.ok)throw Error(res.status===409?'小节已有新版，请复制修改后刷新':'保存失败，请重试');
         const {revision}=await res.json();
-        edits.set(id,{revision,changes});state.revision=revision;
+        edits.set(id,{revision,changes,scanPercent});Object.assign(state,{revision,scanPercent});
         finish(values);
         section.dispatchEvent(new CustomEvent('section-saved',{bubbles:true}));
       }catch(e){
+        if(divider)divider.handle.disabled=false;
         status.textContent=e.message;save.disabled=cancel.disabled=false;
         inputs.forEach(s=>s.contentEditable='plaintext-only');
       }
@@ -101,7 +109,10 @@ function editor(section,heading,id,state){
 export async function mountSectionEdits(view,canEdit){
   try{
     const rows=await readPageJSON('/api/section-edits',{cache:'no-store'});
-    for(const row of rows)edits.set(row.id,{revision:row.revision,changes:JSON.parse(row.changes)});
+    for(const row of rows){
+      const saved=JSON.parse(row.changes);
+      edits.set(row.id,{revision:row.revision,...(Array.isArray(saved)?{changes:saved}:saved)});
+    }
   }catch{}
   const mounted=new WeakSet();
   function scan(){

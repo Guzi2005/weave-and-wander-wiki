@@ -6,7 +6,7 @@
 .ap-toc-line > :first-child { min-width:0; overflow-wrap:anywhere; }
 .ap-contents-columns:has(> .contents-scans + div) {
   display:grid;
-  grid-template-columns:minmax(0,min(25%,12rem)) minmax(0,1fr);
+  grid-template-columns:minmax(0,var(--scan-width,min(25%,12rem))) minmax(0,1fr);
   gap:clamp(.6rem,2vw,1.4rem);
   align-items:start;
 }
@@ -17,6 +17,10 @@
   width:100%;
   height:auto;
 }
+.ap-contents-columns:has(>.toc-column-divider){position:relative}
+.toc-column-divider{position:absolute;inset-block:0;left:var(--scan-width,min(25%,12rem));width:clamp(.6rem,2vw,1.4rem);padding:0;border:0;cursor:col-resize;touch-action:none;background:transparent}
+.toc-column-divider::after{content:"";position:absolute;inset-block:0;left:50%;width:1px;background:var(--line-dark)}
+.toc-column-divider:is(:hover,:focus-visible,:active)::after{width:2px;background:var(--sage)}
 .ap-toc-line:hover .ap-folio { color:inherit; }
 
 .mp-asset-links .ap-bookmark-tag.ap-community-tag{background:#e4deef;color:#50375e}
