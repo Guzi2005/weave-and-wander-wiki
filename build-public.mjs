@@ -22,7 +22,7 @@ addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLi
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261204-museum-names';
+const PUBLIC_VERSION = 'wiki-20261204-ysabeau';
 const chunkedAssets = {};
 
 try {
@@ -43,6 +43,7 @@ let html = await readFile(path.join(output, 'index.html'), 'utf8');
 html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="ww-public" content="true">');
 html = html.replace('/styles.css', `/styles.css?v=${PUBLIC_VERSION}`)
   .replace('/library/library.css', `/library/library.css?v=${PUBLIC_VERSION}`)
+  .replace('/library/catalog-type.css', `/library/catalog-type.css?v=${PUBLIC_VERSION}`)
   .replace('/library/object-masks.css', `/library/object-masks.css?v=${PUBLIC_VERSION}`)
   .replace('/research.css', `/research.css?v=${PUBLIC_VERSION}`)
   .replace('/experience/experience.css', `/experience/experience.css?v=${PUBLIC_VERSION}`)

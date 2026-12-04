@@ -1,3 +1,4 @@
+import {languageRun} from '../catalog-type.js';
 import {continents,countryContinent} from './continents.js';
 import {thesaurusDomains,conceptTopics} from './thesaurus-domains.js';
 import {catalogSearch} from './catalog-search.js';
@@ -246,7 +247,10 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     if(entry.summaryZh)page.append(el('p',{class:'ich-summary',lang:'zh-CN'},[entry.summaryZh,entry.summaryZhOfficial ? null : star()]));
     if(entry.summary && entry.summary!==entry.summaryZh)page.append(el('p',{class:'ich-summary ich-original-summary',lang:'en',text:entry.summary}));
     for(const passage of entry.nominationPassages || []){
-      page.append(el('p',{class:'ich-summary ich-nomination-passage',lang:passage.lang,dir:'auto'},[passage.text,passage.siteTranslation ? star() : null]));
+      const paragraph=el('p',{class:'ich-summary ich-nomination-passage',lang:passage.lang,dir:'auto'});
+      paragraph.innerHTML=languageRun(passage.text,passage.lang);
+      if(passage.siteTranslation)paragraph.append(star());
+      page.append(paragraph);
     }
     const groups=new Map();
     for(const id of entry.conceptIds){

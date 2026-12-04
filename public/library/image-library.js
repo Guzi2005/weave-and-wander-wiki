@@ -1,3 +1,4 @@
+import {catalogText} from './catalog-type.js';
 import {researchEntryHref} from './research-routes.js';
 import {withResearchPresets} from './research-presets.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
@@ -100,7 +101,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[]){
     const numPages=Math.max(1,Math.ceil(matches.length/pageSize));
     const page=Math.max(1,Math.min(numPages,parseInt(params.get('page'),10)||1));
     const cards=matches.slice((page-1)*pageSize,page*pageSize).map(({cover,title,href,width,height})=>
-      `<a class="ap-card ap-kind-images" href="${esc(href)}"><div class="ap-card-image"><img loading="lazy" decoding="async" src="${esc(cover)}" alt="" ${width>0&&height>0?`width="${Number(width)}" height="${Number(height)}"`:''}></div><div class="ap-card-caption"><span>${esc(title)}</span></div></a>`).join('');
+      `<a class="ap-card ap-kind-images" href="${esc(href)}"><div class="ap-card-image"><img loading="lazy" decoding="async" src="${esc(cover)}" alt="" ${width>0&&height>0?`width="${Number(width)}" height="${Number(height)}"`:''}></div><div class="ap-card-caption"><span>${catalogText(title)}</span></div></a>`).join('');
     const link=(target,text)=>`<a href="${esc(galleryHref(source,target))}">${text}</a>`;
     const paging=numPages>1?`<nav class="ap-image-pages" aria-label="影像分页">${page>1?link(page-1,'上一页'):''}<span>第 ${page} / ${numPages} 页</span>${page<numPages?link(page+1,'下一页'):''}</nav>`:'';
     return `<div class="lr-masonry ap-filter-results">${cards}</div>${paging}`;

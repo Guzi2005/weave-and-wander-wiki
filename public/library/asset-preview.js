@@ -1,3 +1,4 @@
+import {catalogText,indexNativeNames,languageRun} from './catalog-type.js';
 import {additionalNames,namedTitle,referenceUrl,webReference} from './web-reference.js';
 import {plateFigure,plateImage} from './plate-figure.js';
 import {hasSourceImages,imageLibrary,imageLibraryHref,isBookRecord as isBook,mediaKey} from './image-library.js';
@@ -117,6 +118,7 @@ export function createAssetItems(data){
   return items;
 }
 export function createAssetPreview(data){
+  for(const record of data.records)indexNativeNames(record.names);
   const websites=new Map(withResearchPresets(data.researchResources).filter(row=>row.kind==='websites').map(site=>[site.id,site]));
   let items=createAssetItems(data),byId=new Map(items.map(item=>[item.id,item]));
   let imageView=null;
@@ -129,7 +131,7 @@ export function createAssetPreview(data){
     const cover = item.record?.media?.find(entry => entry.path === item.cover);
     const size = Number.isSafeInteger(cover?.width) && Number.isSafeInteger(cover?.height)
       ? `width="${cover.width}" height="${cover.height}"` : '';
-    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}<span class="ap-format">${labels[item.kind]}</span></div><div class="ap-card-caption"><span>${escape(item.kind==='books'?bookLinkTitle(item.title):item.title)}</span></div></a>`;
+    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}<span class="ap-format">${labels[item.kind]}</span></div><div class="ap-card-caption"><span>${catalogText(item.kind==='books'?bookLinkTitle(item.title):item.title,item.record?.names)}</span></div></a>`;
   }
 
   function gallery(){
@@ -290,7 +292,7 @@ export function createAssetPreview(data){
       return found?{title:found[1],pages:found[2]}:{title:line};
     });
     const rows=entry?.toc?.length?entry.toc:lines.length?lines:transcriptRows;
-    const text=contentsList(rows,entry?.pagination?.segments);
+    const text=contentsList(rows,entry?.pagination?.segments,title=>catalogText(title,item.record.names,entry?.nativeTerms));
     if(!original && !text)return '';
     return `<details class="ap-detail-section ap-book-contents" data-toc-title="目录"${text?reviewAttribute(item,entry,'contents'):''}><summary>目录</summary><div class="ap-contents-columns">${original}${text?`<div>${text}</div>`:''}</div></details>`;
   }
@@ -304,7 +306,7 @@ export function createAssetPreview(data){
     const intro=extracts.filter(([label])=>label.startsWith('内容简介')).map(([, ,text])=>text);
     if(!intro.length && note && note!==entry?.supersededIntroduction)intro.push(note);
     function section(title,key,paragraphs){
-      return paragraphs.length?`<section class="ap-detail-section ap-book-introduction"${reviewAttribute(item,entry,key)}><h2>${title}</h2>${[...new Set(paragraphs)].map(text=>`<p>${escape(text)}</p>`).join('')}</section>`:'';
+      return paragraphs.length?`<section class="ap-detail-section ap-book-introduction"${reviewAttribute(item,entry,key)}><h2>${title}</h2>${[...new Set(paragraphs)].map(text=>`<p>${catalogText(text,item.record.names,entry?.nativeTerms)}</p>`).join('')}</section>`:'';
     }
     return section('内容简介','intro',intro)+section('序言摘录','preface',extracts.filter(([label])=>label==='序言摘录').map(([, ,text])=>text));
   }
@@ -323,7 +325,7 @@ export function createAssetPreview(data){
       ? `<dt>所属支系</dt><dd><a href="${escape(source.branchHref)}">${escape(ethnicHeading(source.branchHref.split('/').pop(),source.branchLabel))}</a></dd>` : '';
     const paragraphs = source.site_id ? [record.notes,...(record.observations||[])].filter(Boolean) : record.observations||[];
     const captionLabels = new Set(source.site_id ? (record.media||[]).map(entry=>entry.label) : []);
-    const description = paragraphs.filter(line=>!captionLabels.has(line)).map(line => `<p>${escape(line)}</p>`).join('');
+    const description = paragraphs.filter(line=>!captionLabels.has(line)).map(line => `<p>${catalogText(line,record.names)}</p>`).join('');
     const curated=record.id.startsWith('WW-LT-COUNTY-') || source.site_id==='fourdculture';
     const body=description && curated ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>条目说明</h2>${description}</section>` : description;
     return (affiliation||region?`<dl class="ich-facts">${affiliation}${region}</dl>`:'')+body;
@@ -336,7 +338,7 @@ export function createAssetPreview(data){
       const dimensions = Number.isSafeInteger(cover?.width) && Number.isSafeInteger(cover?.height)
         ? `width="${cover.width}" height="${cover.height}"` : '';
       const page = pageReference(record.source);
-      return `<a class="ap-card" href="${assetHref(record.id)}">${cover ? `<div class="ap-card-image">${image(cover.path, '', dimensions)}</div>` : ''}<div class="ap-card-caption"><span>${escape(record.title)}</span>${page ? `<small>${escape(page)}</small>` : ''}</div></a>`;
+      return `<a class="ap-card" href="${assetHref(record.id)}">${cover ? `<div class="ap-card-image">${image(cover.path, '', dimensions)}</div>` : ''}<div class="ap-card-caption"><span>${catalogText(record.title,record.names)}</span>${page ? `<small>${escape(page)}</small>` : ''}</div></a>`;
     };
     const groups = new Map();
     for (const entry of entries) {
@@ -380,7 +382,7 @@ export function createAssetPreview(data){
       const articleUrl=referenceUrl({...source,passage:entry?.passage||source.passage});
       const original=entry?.originalUrl;
       const more=(item.record.citations||[]).filter(ref=>ref.title);
-      const citations=more.map(ref=>`<li>${webReference(ref)}${ref.quote?`<blockquote>${escape(ref.quote)}</blockquote>`:''}</li>`).join('');
+      const citations=more.map(ref=>`<li>${webReference(ref)}${ref.quote?`<blockquote>${languageRun(ref.quote,ref.language)}</blockquote>`:''}</li>`).join('');
       siteCard=`<template data-source-site><div class="rm-toc-site">
         <a class="rm-site-brand" href="${researchEntryHref(site)}">${site.cover?image(site.cover,site.title):escape(site.title)}</a>
         <small>${webReference(source,{compact:true})}</small>
@@ -443,7 +445,7 @@ export function createAssetPreview(data){
     const chineseBook=item.kind==='books' && isChineseEdition(item);
     const title=chineseBook?bookLinkTitle(item.title):item.title;
     const westernBook=item.kind==='books' && !chineseBook && /[a-z\u00c0-\u024f\u0400-\u04ff]/iu.test(title) && !/\p{Script=Han}/u.test(title);
-    const heading=westernBook?`<i>${escape(title)}</i>`:namedTitle(title,item.record?.names);
+    const heading=westernBook?`<i>${languageRun(title,item.record?.bookTitles?.language||item.record?.language||item.record?.source?.language)}</i>`:namedTitle(title,item.record?.names);
     const names=additionalNames(title,item.record?.names);
     const map=sourceMap(item.record);
     const imageCount=media(item).length;
@@ -460,7 +462,7 @@ export function createAssetPreview(data){
     const caption = mediaCaption(item, images[mediaIndex]);
     const selectedPlate=linkedPlate(item.record,images[mediaIndex]);
     const plateLink=images.some(image=>linkedPlate(item.record,image))
-      ? `<a class="ap-image-entry" data-plate-entry ${selectedPlate?`href="${assetHref(selectedPlate.id)}"`:'hidden'}>${escape(selectedPlate?.title)}</a>` : '';
+      ? `<a class="ap-image-entry" data-plate-entry ${selectedPlate?`href="${assetHref(selectedPlate.id)}"`:'hidden'}>${catalogText(selectedPlate?.title,selectedPlate?.names)}</a>` : '';
     const hasThumbnails = images.length > 1;
     const thumbnails = hasThumbnails ? `<div class="ap-thumbnails" role="group" aria-label="切换图片">${images.map((entry, index) => {
       const description = mediaCaption(item, entry);
@@ -475,7 +477,7 @@ export function createAssetPreview(data){
     const stageMedia=isModel?`${image(item.cover,item.title,'loading="eager"')}<span class="ap-model-loading" role="status">正在加载三维预览…</span>`:`<div class="ap-main-image">${image(selectedFile(item),caption || item.title,'loading="eager"')}</div>`;
     const mediaFigure=`<figure class="ap-detail-media${hasThumbnails?' has-thumbnails':''}"${item.kind==='books'?'':item.record?.pattern_text?.length?' data-toc-title="图例"':' data-toc-title="资料预览"'}>
         <div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${isModel?resetIcon():''}${isModel||selectedFile(item)?expandIcon(isModel?'model':'image'):''}</div>${thumbnails}</div>
-        ${images.length ? `<figcaption class="ap-caption" data-image-caption${caption ? '' : ' hidden'}>${escape(caption)}</figcaption>` : ''}
+        ${images.length ? `<figcaption class="ap-caption" data-image-caption${caption ? '' : ' hidden'}>${catalogText(caption,item.record?.names)}</figcaption>` : ''}
         ${plateLink}
         ${!websites.has(item.record?.source?.site_id) && images.some(entry=>entry.passage) && item.record?.source?.url ? `<a data-image-location target="_blank" rel="noopener noreferrer" ${images[mediaIndex]?.passage?`href="${escape(referenceUrl({...item.record.source,passage:images[mediaIndex].passage}))}"`:'hidden'}>定位原文图注${externalLinkMark(item.record.source.url)}</a>` : ''}
         ${!websites.has(item.record?.source?.site_id) && images.some(entry=>/^https?:\/\//i.test(entry.originalUrl||'')) ? `<a class="ap-image-original" data-image-original target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(images[mediaIndex]?.originalUrl||'')?`href="${escape(images[mediaIndex].originalUrl)}"`:'hidden'}>在来源站查看原图${externalLinkMark(images[mediaIndex]?.originalUrl)}</a>` : ''}
@@ -550,7 +552,7 @@ export function createAssetPreview(data){
     for(const citation of record?.citations||[]){
       if(citation.title){
         if(siteInSidebar)continue;
-        const quote=citation.quote?`<blockquote>${escape(citation.quote)}</blockquote>`:'';
+        const quote=citation.quote?`<blockquote>${languageRun(citation.quote,citation.language)}</blockquote>`:'';
         references.push(webReference(citation)+quote);
       }else{
         const {text,quote,source}=citation;
@@ -561,7 +563,7 @@ export function createAssetPreview(data){
     const pictured=new Set(record?.illustration_ids||[]);
     const relatedLinks = (record?.related_ids || []).filter(id=>!pictured.has(id)).map(id => {
       const target = byId.get(id) || byId.get('images-'+id);
-      return target ? `<li><a href="${assetHref(id)}">${escape(target.title)}</a></li>` : '';
+      return target ? `<li><a href="${assetHref(id)}">${catalogText(target.title,target.record?.names)}</a></li>` : '';
     }).join('');
     const pictures=illustrations(item);
     return detail(item)+pictures+(pictures && item.kind==='files'?mediaDialog():'')
@@ -688,13 +690,13 @@ export function createAssetPreview(data){
         mainImage.src = entry.path;
         mainImage.alt = caption || current.title;
         const captionNode = root.querySelector('[data-image-caption]');
-        captionNode.textContent = caption;
+        captionNode.innerHTML = catalogText(caption,current.record?.names);
         captionNode.hidden = !caption;
         const plateLink=root.querySelector('[data-plate-entry]');
         if(plateLink){
           const plate=linkedPlate(current.record,entry);
           plateLink.hidden=!plate;
-          plateLink.textContent=plate?.title||'';
+          plateLink.innerHTML=catalogText(plate?.title,plate?.names);
           if(plate)plateLink.href=assetHref(plate.id);
           else plateLink.removeAttribute('href');
         }

@@ -1,3 +1,4 @@
+import {catalogText,indexNativeNames} from './library/catalog-type.js';
 import {additionalNames,namedTitle,webReference,nameLines,readNameLines,nameFieldLabel,nameFieldExample} from './library/web-reference.js';
 import {externalLinkMark} from './library/external-link.js';
 import {enableWheelPan} from './library/wheel-pan.js';
@@ -74,6 +75,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const [catalog,bootstrap,knowledge]=await Promise.all([api('/api/research'),api('/api/library/bootstrap'),loadKnowledgeBase()]);
   if(isStale(token))return;
   const resources=withResearchPresets(catalog.resources),records=atlasRecords(bootstrap);
+  for(const entry of [...resources,...records])indexNativeNames(entry.names);
   const topics=[...new Map([...INITIAL_TOPICS,...activeTopics(bootstrap.state?.topics||[])].map(t=>[t.id,t])).values()];
   const nodes=atlasNodes(records,topics,knowledge,resources),ensembles=records.filter(r=>r.record_type==='ensemble');
   const books=records.filter(r=>r._bookFormatIds?.length).map(r=>({id:r.id,title:r.title,kind:'books',record:r,summary:[r.source?.author,r.source?.year,r.bookFormat].filter(Boolean).join(' · '),cover:r.media?.[0]?.path,url:r.source?.url}));
@@ -209,7 +211,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         ?el('img',{src:block.image,alt:'馆方正文插图 '+Math.ceil(i/2),loading:'lazy'})
         :el('p',{class:'research-summary',text:block.text}))));
     for(const section of entry.sections||[]){
-      const content=[el('h2',{text:section.title}),el('p',{class:'research-summary',text:section.text})];
+      const paragraph=el('p',{class:'research-summary'});
+      paragraph.innerHTML=catalogText(section.text);
+      const content=[el('h2',{text:section.title}),paragraph];
       if(curated && section.key)page.append(el('section',{'data-ai-section':entry.id+':'+section.key},content));
       else page.append(...content);
     }
