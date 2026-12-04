@@ -1,3 +1,5 @@
+import {enableCollageZoom} from './collage-zoom.js';
+
 export const websiteCollageKey=id=>'site-collage:'+id;
 const layouts={left:'左侧叠放',right:'右侧叠放',columns:'并排',rows:'上下排列'};
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
@@ -85,7 +87,7 @@ export function websiteCollage(el,entry,row,editable,api){
       };
       if(draft){
         tile.type='button';tile.title='选择或拖动图片';tile.draggable=true;
-        tile.onclick=()=>{selected=i;paint();board.children[i].focus();};
+        tile.onclick=()=>{if(selected!==i){selected=i;paint();board.children[i].focus();}};
         tile.ondragstart=e=>e.dataTransfer.setData('application/x-wiki-collage',String(i));
         tile.ondragover=e=>e.preventDefault();
         tile.ondrop=e=>{
@@ -95,6 +97,7 @@ export function websiteCollage(el,entry,row,editable,api){
         };
       }
       board.append(tile);
+      enableCollageZoom(tile,image,!!draft);
     });
     toolbar.replaceChildren();
     if(!editable)return;

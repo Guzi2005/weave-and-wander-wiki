@@ -1,0 +1,7 @@
+html,body { overscroll-behavior-y: none; }
+@media (any-pointer:coarse) {
+  html { touch-action:pan-x pan-y; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  input:not([type]),input:is([type=text],[type=search],[type=email],[type=url],[type=password],[type=number]),textarea,select {
+    font-size:max(16px,1em);
+  }
+}
