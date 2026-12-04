@@ -11,7 +11,10 @@ export function norsePage(){
   <fieldset><legend>头巾与头环</legend><label>头巾颜色 <input type="color" data-norse="color" value="#85b5c7"></label>
   <label>头巾材质 <select data-norse="fabric">${fabrics}</select></label>
   <label>头巾尺寸 <input type="range" data-norse="size" min=".65" max="1.4" step=".05" value="1"><output>1×</output></label>
-  ${placementControls('佩戴位置','拖动定位点，或点选模特头部。')}</fieldset></div></article>`;
+  ${placementControls('佩戴位置','拖动定位点，或点选模特头部。')}</fieldset></div><section class="norse-references"><h2>参考照片</h2><div>${['蓝色头巾','白色头巾'].map((label,i)=>{
+    const src='/assets/node-styles/norse-reference-'+(i+2)+'.webp';
+    return `<a href="${src}" target="_blank" rel="noopener"><img src="${src}" loading="lazy" alt="${label}上的串接金属头环"></a>`;
+  }).join('')}</div></section></article>`;
 }
 
 export async function mountNorse(root,signal){
@@ -29,7 +32,7 @@ export async function mountNorse(root,signal){
     if(!accessory)return;
     const materials=new Set();
     accessory.removeFromParent();
-    accessory.traverse(mesh=>{if(mesh.isMesh){mesh.geometry.dispose();materials.add(mesh.material);}});
+    accessory.traverse(mesh=>{if(mesh.isMesh){mesh.dispose?.();mesh.geometry.dispose();materials.add(mesh.material);}});
     for(const material of materials)material.dispose();
     accessory=null;
   }

@@ -49,29 +49,52 @@ function scarfGeometry({size,color,fabric}){
 }
 
 function bandPoint(a,y,lift=0){
-  // Follow the contour of the scarf to keep all three raised rails fitted.
+  // Follow the contour of the scarf to keep the strung pieces fitted.
   const phi=Math.acos((y-.286)/.357);
   return new T.Vector3(Math.sin(a)*(.323*Math.sin(phi)+lift),y,-.012+Math.cos(a)*(.351*Math.sin(phi)+lift));
 }
-function bandSegment(start,end,halfWidth,depth,steps){
-  const positions=[],index=[];
-  for(let i=0;i<=steps;i++){
-    const a=T.MathUtils.lerp(start,end,i/steps);
-    const y=.455+.016*Math.cos(a);
-    for(const [dy,dr] of [[-halfWidth,0],[-halfWidth,.002],[halfWidth,.002],[halfWidth,0]]){
-      positions.push(...bandPoint(a,y+dy,depth+dr).toArray());
-    }
-    if(i<steps)for(let side=0;side<4;side++){
-      const v=i*4+side,w=i*4+(side+1)%4;
-      index.push(v,v+4,w,w,v+4,w+4);
+// Each repeat has one pierced spacer and four straight tubes on parallel cords.
+function threadedBand(group){
+  const brass=new T.MeshStandardMaterial({color:'#d2a34d',roughness:.43,metalness:.53});
+  const thread=new T.MeshStandardMaterial({color:'#71583c',roughness:1});
+  const rows=[-.018,-.006,.006,.018],count=12,step=tau/count;
+  const plateWidth=.042,depth=.0065;
+  const section=new T.Shape();
+  section.moveTo(-depth,-.025);section.lineTo(depth,-.025);
+  section.lineTo(depth,.025);section.lineTo(-depth,.025);section.closePath();
+  for(const y of rows){
+    const hole=new T.Path();hole.absarc(0,y,.0025,0,tau,true);section.holes.push(hole);
+  }
+  const spacer=new T.ExtrudeGeometry(section,{depth:plateWidth,bevelEnabled:false,curveSegments:8});
+  spacer.translate(0,0,-plateWidth/2);
+  const plates=new T.InstancedMesh(spacer,brass,count);
+  const profile=[[.0024,-.5],[.0048,-.5],[.0052,-.49],[.0052,.49],[.0048,.5],[.0024,.5],[.0024,-.5]];
+  const tube=new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),12);
+  const rods=new T.InstancedMesh(tube,brass,count*rows.length);
+  const cords=new T.InstancedMesh(new T.CylinderGeometry(.0018,.0018,1,8),thread,count*rows.length);
+  plates.name='NorseSpacers';rods.name='NorseRods';cords.name='NorseThreads';
+  const up=new T.Vector3(0,1,0),pose=new T.Object3D();
+  function join(mesh,index,start,end,inset){
+    const axis=end.clone().sub(start);
+    pose.position.copy(start).lerp(end,.5);
+    pose.scale.set(1,axis.length()-2*inset,1);
+    pose.quaternion.setFromUnitVectors(up,axis.normalize());
+    pose.updateMatrix();mesh.setMatrixAt(index,pose.matrix);
+  }
+  const center=a=>bandPoint(a,.455+.016*Math.cos(a),.022);
+  const tangent=a=>new T.Vector3(Math.cos(a),0,-Math.sin(a));
+  for(let i=0;i<count;i++){
+    const a=i*step,b=a+step;
+    pose.position.copy(center(a));pose.rotation.set(0,a-Math.PI/2,0);pose.scale.setScalar(1);
+    pose.updateMatrix();plates.setMatrixAt(i,pose.matrix);
+    for(const [row,y] of rows.entries()){
+      const left=center(a).addScaledVector(up,y).addScaledVector(tangent(a),plateWidth/2);
+      const right=center(b).addScaledVector(up,y).addScaledVector(tangent(b),-plateWidth/2);
+      join(cords,i*rows.length+row,left,right,-.001);
+      join(rods,i*rows.length+row,left,right,.002);
     }
   }
-  index.push(0,1,2,0,2,3);
-  const last=steps*4;
-  index.push(last,last+2,last+1,last,last+3,last+2);
-  const geometry=new T.BufferGeometry();
-  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-  geometry.setIndex(index);geometry.computeVertexNormals();return geometry;
+  group.add(plates,rods,cords);
 }
 
 export function buildNorseBand({color='#85b5c7',fabric='wool',size=1}={}){
@@ -80,19 +103,7 @@ export function buildNorseBand({color='#85b5c7',fabric='wool',size=1}={}){
   const scarf=new T.Mesh(scarfGeometry({color,fabric,size}),cloth);
   scarf.name='NorseScarf';group.add(scarf);
   group.userData.advanceCloth=scarfMotion(scarf.geometry,fabric,size);
-  const gold=new T.MeshStandardMaterial({color:'#d2a34d',roughness:.34,metalness:.55,side:T.DoubleSide});
-  for(let i=0;i<12;i++){
-    const a=tau*i/12,step=tau/12;
-    group.add(new T.Mesh(bandSegment(a-.065,a+.065,.020,.015,5),gold));
-    for(const dy of [-.011,0,.011]){
-      const points=[];
-      for(let j=0;j<=10;j++){
-        const angle=a+.063+(step-.126)*j/10;
-        points.push(bandPoint(angle,.455+.016*Math.cos(angle)+dy,.016));
-      }
-      group.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),14,.0047,8,false),gold));
-    }
-  }
+  threadedBand(group);
   return group;
 }
 
