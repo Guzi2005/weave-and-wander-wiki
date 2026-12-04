@@ -275,7 +275,7 @@ export function createAssetPreview(data){
       return `<details class="ap-edition"${ed.primary?' open':''}><summary>${escape(ed.year)} 年 · ${escape(ed.statement)}</summary><dl>${fields.join('')}</dl></details>`;
     });
     if(editions.length)rows.push(`<dt>版次</dt><dd class="ap-edition-fields">${editions.join('')}</dd>`);
-    return `<div class="ap-book-catalog"${reviewAttribute(item,entry,'catalog')}>${entry?.aiSections?.includes('catalog')?'<h2>基本信息</h2>':''}<dl class="ich-facts">${rows.join('')}</dl>${notes.map(note=>`<p>${escape(note)}</p>`).join('')}${evidence}</div>`;
+    return `<div class="ap-book-catalog"${reviewAttribute(item,entry,'catalog')}><h2>基本信息</h2><dl class="ich-facts">${rows.join('')}</dl>${notes.map(note=>`<p>${escape(note)}</p>`).join('')}${evidence}</div>`;
   }
   function reviewAttribute(item,entry,section){
     return entry?.aiSections?.includes(section)?` data-ai-section="${escape(canonicalBookId(item.id))}:${section}"`:'';

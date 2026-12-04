@@ -13,7 +13,7 @@ export function mountAiReviews(view){
   const pending=new WeakSet();
   async function attach(section){
     const heading=section.querySelector(':scope > h2,:scope > summary');
-    if(!heading||pending.has(section)||heading.querySelector('.ai-review-pill'))return;
+    if(!heading||pending.has(section)||section.querySelector(':scope > .ai-review-pill')||heading.querySelector('.ai-review-pill'))return;
     pending.add(section);
     try{
       const hash=await reviewHash(section);
@@ -21,7 +21,8 @@ export function mountAiReviews(view){
       const endpoint='/api/admin/reviews/'+hash;
       const button=document.createElement('button');
       button.type='button';button.className='ai-review-pill';button.textContent='AI生成';
-      heading.append(button);
+      if(section.matches('.ap-book-catalog'))section.insertBefore(button,section.querySelector(':scope > [data-section-tools]'));
+      else heading.append(button);
       async function update(method){
         button.disabled=true;
         try{

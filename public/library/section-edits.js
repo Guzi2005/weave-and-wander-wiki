@@ -1,6 +1,6 @@
 const edits=new Map();
-const owner='section,details,[data-ai-section],article';
-const headings=':is(section,article,[data-ai-section]) :is(h2,h3,h4), details > summary';
+const owner='section,details,[data-ai-section],article,.ap-book-catalog';
+const headings='.ap-book-catalog > h2, :is(section,article,[data-ai-section]) :is(h2,h3,h4), details > summary';
 const toolsSelector='button,input,textarea,select,svg,script,style,[hidden],[data-section-tools]';
 
 function fields(section,heading){
@@ -41,7 +41,8 @@ function action(icon,label){
 
 function editor(section,heading,id,state){
   const bar=document.createElement('span');
-  bar.dataset.sectionTools='';heading.append(bar);
+  bar.dataset.sectionTools='';
+  (section.matches('.ap-book-catalog') && heading.matches('h2') ? section : heading).append(bar);
   bar.onclick=e=>{e.preventDefault();e.stopPropagation();};
   const pen=action('edit','编辑本节');
   bar.append(pen);
