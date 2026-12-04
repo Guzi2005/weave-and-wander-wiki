@@ -7,6 +7,12 @@ import data from './fixtures/library-data.mjs';
 const seed=read('seed/records.json');
 const items=createAssetItems(data);
 
+test('贡献列表可打开尚未添加媒体或来源的文字条目',()=>{
+  const record={id:'WW-L-TEXT-ONLY',title:'针法记录',record_type:'object',media:[]};
+  const preview=createAssetPreview({...data,records:[record]});
+  assert.match(preview.render('asset:'+record.id),/<h1>针法记录<\/h1>/);
+});
+
 test('资料展示引用项目档案，覆盖现有资料形式和套装部件',()=>{
   assert.deepEqual(data.records.map(row=>row.id),seed.records.map(row=>row.id));
   assert.deepEqual(new Set(items.map(row=>row.kind)),new Set(['models','images','drawings','recipes','nodes','books']));

@@ -170,7 +170,7 @@ async function serveStatic(req, res, pathname) {
   }
 }
 
-async function handleApi(req, res, pathname, url, store, mediaDir) {
+async function handleApi(req, res, pathname, url, store, mediaDir, actorId) {
   if (pathname === '/api/relations') {
     if (req.method === 'GET') {
       sendJson(res, 200, {relations:store.relations()});
@@ -190,7 +190,7 @@ async function handleApi(req, res, pathname, url, store, mediaDir) {
   const researchId = /^\/api\/research\/([a-zA-Z0-9-]+)$/.exec(pathname)?.[1];
   if ((pathname === '/api/research' && req.method === 'POST') || (researchId && req.method === 'PUT')) {
     if (!guardLocalWrite(req, res)) return;
-    const resource = store.saveResearch(await readJson(req, BODY_LIMIT_JSON), researchId);
+    const resource = store.saveResearch(await readJson(req, BODY_LIMIT_JSON), researchId,actorId);
     if (!resource) sendError(res, 404, '研究资料不存在');
     else sendJson(res, researchId ? 200 : 201, {resource});
     return;
@@ -203,7 +203,7 @@ async function handleApi(req, res, pathname, url, store, mediaDir) {
     if(req.method==='PATCH'){
       if(!guardLocalWrite(req,res))return;
       const body=await readJson(req,2*1024*1024),vocabulary=JSON.parse(await readFile(path.join(PUBLIC_DIR,'library/vocabulary.json'),'utf8'));
-      const state=store.setLibraryPart(body.part,body.value,vocabulary);sendJson(res,200,state);return;
+      const state=store.setLibraryPart(body.part,body.value,vocabulary,actorId);sendJson(res,200,state);return;
     }
     sendError(res,405,'方法不允许');return;
   }
@@ -231,7 +231,7 @@ async function handleApi(req, res, pathname, url, store, mediaDir) {
       if(!input||!/^[-A-Za-z0-9_:]{1,120}$/.test(input.recordId||'')||!Array.isArray(input.files)||input.files.length>50){sendError(res,422,'资料文件信息无效');return;}
       const files=[];for(const file of input.files){if(!file||!/^\/media\/library-[a-f0-9]{32}\.(png|jpe?g|webp|gif|svg|glb|json|tres|pdf|mp4|mov|webm)$/.test(file.path||'')){sendError(res,422,'文件引用无效');return;}const bytes=await readFile(path.join(mediaDir,path.basename(file.path)));if(file.size!==bytes.length){sendError(res,422,'文件大小不符');return;}files.push({path:file.path,name:String(file.name||'').slice(0,200),type:String(file.type||'').slice(0,80),size:bytes.length,lastModified:Number(file.lastModified)||0});}
       const edit=store.libraryState().records[input.recordId];if(!edit){sendError(res,422,'请先保存资料信息');return;}
-      const item=store.saveLibraryFiles({recordId:input.recordId,topicId:edit.topicId,files,fields:{title:edit.title,note:edit.note},record:{parent_id:input.record?.parent_id||null,category:input.record?.category},assignments:{tagIds:edit.tagIds},updatedAt:new Date().toISOString()});sendJson(res,200,item);return;
+      const item=store.saveLibraryFiles({recordId:input.recordId,topicId:edit.topicId,files,fields:{title:edit.title,note:edit.note},record:{parent_id:input.record?.parent_id||null,category:input.record?.category},assignments:{tagIds:edit.tagIds},updatedAt:new Date().toISOString()},actorId);sendJson(res,200,item);return;
     }
     sendError(res,405,'方法不允许');return;
   }
@@ -272,7 +272,7 @@ async function handleApi(req, res, pathname, url, store, mediaDir) {
   if (pathname === '/api/records' && req.method === 'POST') {
     if (!guardLocalWrite(req, res)) return;
     const input = await readJson(req, BODY_LIMIT_JSON);
-    const record = store.create(input);
+    const record = store.create(input,actorId);
     sendJson(res, 201, { record });
     return;
   }
@@ -290,7 +290,7 @@ async function handleApi(req, res, pathname, url, store, mediaDir) {
   if (recordMatch && req.method === 'PATCH') {
     if (!guardLocalWrite(req, res)) return;
     const input = await readJson(req, BODY_LIMIT_JSON);
-    const record = store.patch(recordMatch[1], input);
+    const record = store.patch(recordMatch[1], input,actorId);
     if (!record) {
       sendError(res, 404, '记录不存在');
       return;
@@ -352,14 +352,20 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
       const url = new URL(req.url, `http://${req.headers.host || '127.0.0.1'}`);
       const pathname = url.pathname;
       if (pathname.startsWith('/api/')) {
+        let actorId;
         const writing = !['GET','HEAD'].includes(req.method);
         if (writing && !guardLocalWrite(req,res)) return;
+        if(pathname==='/api/auth/contributions' && req.method==='GET'){
+          const user=getAccounts().current(req);
+          return user ? sendJson(res,200,store.contributions(user.id)) : sendError(res,401,'请先登录');
+        }
         if (pathname === '/api/auth/session' && req.method === 'GET')
           return sendJson(res,200,{user:getAccounts().currentProfile(req)});
         if (pathname.startsWith('/api/auth/') && req.method === 'POST')
           return await getAccounts().handle(pathname.slice(10),req,res,await readJson(req,pathname === '/api/auth/profile' ? profileBodyLimit : 4096),sendJson,req.headers.host === configuredOrigin?.host);
         if (writing || pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
           const user = getAccounts().current(req);
+          actorId=user?.id;
           if (user?.role !== 'admin') return sendError(res,user ? 403 : 401,'请使用管理员账号登录');
           if(pathname === '/api/admin/reviews' && req.method === 'GET')return sendJson(res,200,{accepted:getAccounts().acceptedReviews()});
           const review=/^\/api\/admin\/reviews\/([a-f0-9]{64})$/.exec(pathname);
@@ -374,7 +380,7 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
               const input = await readJson(req, 512 * 1024);
               if (getAccounts().current(req)?.role !== 'admin') return sendError(res,403,'需要管理员权限');
               if (pathname.endsWith('/drafts')) return sendJson(res,200,{drafts:await generateDrafts(input,store,aiOptions)});
-              return sendJson(res,200,{records:store.confirmAiDrafts(input?.drafts)});
+              return sendJson(res,200,{records:store.confirmAiDrafts(input?.drafts,actorId)});
             }
             const input = await readJson(req,4096);
             const actor = getAccounts().current(req);
@@ -390,7 +396,7 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
             return sendError(res,409,'操作未生效，请刷新列表');
           }
         }
-        await handleApi(req, res, canonicalBookRoute(pathname), url, store, mediaDir);
+        await handleApi(req, res, canonicalBookRoute(pathname), url, store, mediaDir,actorId);
       } else if(pathname.startsWith('/media/')&&mediaDir!==MEDIA_DIR&&(req.method==='GET'||req.method==='HEAD')){
         if(!/^\/media\/[A-Za-z0-9._-]+$/.test(pathname)){sendError(res,403,'路径无效');return;}try{const bytes=await readFile(path.join(mediaDir,path.basename(pathname)));res.writeHead(200,{'Content-Type':CONTENT_TYPES[path.extname(pathname)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'"});res.end(req.method==='HEAD'?undefined:bytes);}catch{sendError(res,404,'文件不存在');}
       } else if (req.method === 'GET' || req.method === 'HEAD') {

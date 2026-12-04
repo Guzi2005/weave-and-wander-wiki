@@ -161,13 +161,16 @@ async function authenticate(request, db, action, body) {
   return reply(200,{user:withProfile(user,await db.prepare(profileRead).bind(user.id).first())},{'Set-Cookie':'ww_session='+token+cookieFlags+'; Max-Age='+maxAge});
 }
 
-async function route(request, db) {
+async function route(request, db, contributions) {
   const {pathname} = new URL(request.url);
   if (request.method === 'GET' && pathname === '/api/auth/session') {
     const user=await currentAccount(request,db);
     return reply(200,{user:user && withProfile(user,await db.prepare(profileRead).bind(user.id).first())});
   }
-
+  if(pathname==='/api/auth/contributions' && request.method==='GET'){
+    const user=await currentAccount(request,db);
+    return user ? reply(200,contributions[user.id] ?? {created:[],revised:[]}) : error(401,'请先登录');
+  }
   const admin = pathname === '/api/admin' || pathname.startsWith('/api/admin/');
   let actor, token;
   if (admin) {
@@ -242,8 +245,8 @@ async function route(request, db) {
   return error(404,'未知账户操作');
 }
 
-export async function handleAccounts(request, db) {
-  try { return await route(request,db); }
+export async function handleAccounts(request, db, contributions={}) {
+  try { return await route(request,db,contributions); }
   catch (failure) {
     if (failure instanceof Response) return failure;
     return error(500,'账户服务暂时无法处理请求');

@@ -40,24 +40,45 @@
 </div>
 <section id="profile" hidden>
 <figure class="profile-model">
-  <button type="button" id="profile-stage" aria-label="选择头像" title="选择头像"></button>
+  <div id="profile-stage" aria-label="个人形象三维预览"></div>
   <span class="profile-model-status" role="status">正在载入小人…</span>
 </figure>
 <header class="profile-heading">
   <p class="profile-kicker">个人主页</p>
-  <div class="editable" data-field="username"><h1 id="profile-name"></h1></div>
+  <h1 id="profile-name"></h1>
+  <a href="#settings" class="profile-settings-link">个人设置</a>
 </header>
 <div class="profile-info">
   <dl class="account-facts">
     <div><dt>邮箱</dt><dd id="identity"></dd></div><div><dt>身份</dt><dd id="account-role"></dd></div>
-    <div><dt>城市</dt><dd class="editable" data-field="city"><span></span></dd></div>
-    <div><dt>学历</dt><dd class="editable" data-field="education"><span></span></dd></div>
+    <div><dt>城市</dt><dd id="home-city"></dd></div>
+    <div><dt>学历</dt><dd id="home-education"></dd></div>
     <div><dt>UID</dt><dd><code id="identifier"></code></dd></div>
   </dl>
-  <nav class="profile-actions" aria-label="账户操作"><a id="reviews-link" href="/#/admin/reviews" hidden>待验收</a>
+  <nav class="profile-actions" aria-label="账户操作"><a id="reviews-link" href="/#/admin/reviews" hidden>待验收<span id="pending-review-count" hidden></span></a>
   <a id="admin-link" href="/admin.html" hidden>管理后台</a></nav>
-  <button type="button" id="logout">退出登录</button>
+  <section aria-label="个人贡献" class="profile-contributions">
+    <div><strong>创建的词条</strong><span data-latest="created"></span><a href="#created" aria-label="查看更多创建的词条">查看更多</a></div>
+    <div><strong>修订的词条</strong><span data-latest="revised"></span><a href="#revised" aria-label="查看更多修订的词条">查看更多</a></div>
+  </section>
+
 </div></section>
+<section id="settings" class="account-subpage" hidden>
+  <a class="profile-back" href="#profile">返回个人主页</a>
+  <h1>个人设置</h1>
+  <div class="settings-layout"><div class="settings-fields">
+    <dl class="account-facts">
+      <div><dt>用户名</dt><dd class="editable" data-field="username"><span></span></dd></div>
+      <div><dt>城市</dt><dd class="editable" data-field="city"><span></span></dd></div>
+      <div><dt>学历</dt><dd class="editable" data-field="education"><span></span></dd></div>
+    </dl>
+    <button type="button" id="logout">退出登录</button>
+  </div><div id="settings-model"><button type="button" id="choose-avatar" class="btn btn-quiet">选择头像</button></div></div>
+</section>
+<section id="contribution-list" class="account-subpage" hidden>
+  <a class="profile-back" href="#profile">返回个人主页</a>
+  <h1></h1><p role="status"></p><ul></ul>
+</section>
 <p role="status" id="message"></p>
 </main><script type="module" src="/account.js"></script>
 </body></html>

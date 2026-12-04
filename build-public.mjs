@@ -1,3 +1,4 @@
+import {contributionList} from './lib/contributions.mjs';
 import {normalizeImportedBookIds} from './lib/book-identifiers.mjs';
 import {canonicalBookId} from './public/library/book-identifiers.js';
 import {normalizeLibraryBookTitles} from './public/library/book-titles.js';
@@ -51,7 +52,7 @@ html = html.replace('/styles.css', `/styles.css?v=${PUBLIC_VERSION}`)
 await writeFile(path.join(output, 'index.html'), html);
 const accountPath = path.join(output, 'account.html');
 const accountHtml = await readFile(accountPath, 'utf8');
-const accountVersion = 'profile-20261204';
+const accountVersion = 'profile-20261204-contributions';
 await writeFile(accountPath, accountHtml.replace(/(src|href)="([^"]+\.(?:css|js))"/g,
   (_, attr, url) => `${attr}="${url}?v=${accountVersion}"`));
 const accountJsPath = path.join(output, 'account.js');
@@ -201,7 +202,9 @@ const publishedLibrary={...(db.library||{revision:0,topics:null,trees:null,recor
 // Inline the account handler so the Pages advanced-mode worker stays a single module.
 const accountModule = await readFile(path.join(root, 'cloud', 'accounts.mjs'), 'utf8');
 const accountHandler = accountModule.replace(/^export (?=(?:async )?function |const |class )/gm, '');
-const worker = `${canonicalBookId.toString()}\nconst handleAccounts = (() => {\n${accountHandler}\nreturn handleAccounts;\n})();\n` + `const RELATIONS=${JSON.stringify(db.relations || [])};\nconst RESEARCH=${JSON.stringify(researchResources)};\nconst RECORDS=${JSON.stringify(publicRecords)};\nconst QUESTIONS=${JSON.stringify(publicQuestions)};\nconst LIBRARY_ASSETS=${JSON.stringify(libraryAssets)};\nconst LIBRARY_STATE=${JSON.stringify(publishedLibrary)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
+const contributions=Object.fromEntries(Object.entries(db.contributions||{}).map(([uid,ledger])=>
+  [uid,contributionList(ledger,publicRecords,researchResources)]));
+const worker = `${canonicalBookId.toString()}\nconst handleAccounts = (() => {\n${accountHandler}\nreturn handleAccounts;\n})();\n` + `const CONTRIBUTIONS=${JSON.stringify(contributions)};\nconst RELATIONS=${JSON.stringify(db.relations || [])};\nconst RESEARCH=${JSON.stringify(researchResources)};\nconst RECORDS=${JSON.stringify(publicRecords)};\nconst QUESTIONS=${JSON.stringify(publicQuestions)};\nconst LIBRARY_ASSETS=${JSON.stringify(libraryAssets)};\nconst LIBRARY_STATE=${JSON.stringify(publishedLibrary)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
 const summary=r=>({id:r.id,title:r.title,record_type:r.record_type,category:r.category,
  status:r.status,parent_id:r.parent_id,collection_id:r.collection_id,culture:r.culture,
  media:r.media,revision:r.revision,updated_at:r.updated_at});
@@ -213,7 +216,7 @@ export default {async fetch(request,env){
    return Response.redirect(url.toString(),301);
  }
  if(url.pathname.startsWith('/api/auth/') || (url.pathname==='/api/admin/reviews'||url.pathname.startsWith('/api/admin/reviews/')) || ['/api/admin','/api/admin/invites','/api/admin/role','/api/admin/revoke'].includes(url.pathname)){
-   return handleAccounts(request,env.ACCOUNTS);
+   return handleAccounts(request,env.ACCOUNTS,CONTRIBUTIONS);
  }
  if(request.method!=='GET' && request.method!=='HEAD') return json({error:'只读站点'},405);
  if(url.pathname==='/api/relations')return json({relations:RELATIONS});

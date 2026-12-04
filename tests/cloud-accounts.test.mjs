@@ -30,9 +30,10 @@ test('云端账号从邀请注册到授权、撤销、限流及退出', async t 
     },
   };
   const base = 'https://wiki.example';
+  const contributions={};
   const call = (path,body,cookie='',origin=base) => handleAccounts(new Request(base+path,{
     method:body ? 'POST' : 'GET',headers:{'Content-Type':'application/json',origin,cookie},body:body ? JSON.stringify(body) : undefined
-  }),db);
+  }),db,contributions);
   const credentials = {username:'小竹',degree:'学士',university:'示例大学',email:'Admin@example.org',password:'测试账号',invite:'test-only'};
   const hash = createHash('sha256').update(credentials.invite).digest('hex');
   sqlite.prepare('INSERT INTO invites(id,hash,expires) VALUES(?,?,?)').run('bootstrap',hash,Date.now()+60000);
@@ -76,6 +77,12 @@ test('云端账号从邀请注册到授权、撤销、限流及退出', async t 
   const review='/api/admin/reviews/'+'a'.repeat(64);
   assert.equal((await call(review,{},cookie)).status,200);
   assert.deepEqual(await (await call('/api/admin/reviews',null,cookie)).json(),{accepted:['a'.repeat(64)]});
+  const entries={created:[{title:'新书',href:'#/record/WW-L-1'}],revised:[]};
+  contributions[user.email]=entries;
+  assert.equal((await call('/api/auth/contributions')).status,401);
+  assert.deepEqual(await (await call('/api/auth/contributions',null,cookie)).json(),{created:[],revised:[]});
+  contributions[user.id]=entries;
+  assert.deepEqual(await (await call('/api/auth/contributions',null,cookie)).json(),entries);
   const invitation = await call('/api/admin/invites',{},cookie);
   assert.equal(invitation.status,201);
   const {code} = await invitation.json();

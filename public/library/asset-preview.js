@@ -533,7 +533,11 @@ export function createAssetPreview(data){
       current=families.find(f=>f.id===slug || f.variants.some(v=>v.id===presetId));
       if(current)return braidPage(current.variants,current.id===slug?current.initial:presetId);
     }
-    if(!current)return '<h1>资料入口</h1><a href="#/assets">浏览资料库 →</a>';
+    if(!current){
+      const record=data.records.find(row=>row.id===slug);
+      if(!record)return '<h1>资料入口</h1><a href="#/assets">浏览资料库 →</a>';
+      current={id:record.id,title:record.title,kind:'files',record};
+    }
     current=withIllustrations(current,params.get('media'));
     beretParameters={...beretDefaults,...(current.entry?.id==='doctorate'?doctoratePreset.parameters:{})};beretModel=null;
     mediaIndex=0;mode=['images','books','motifs'].includes(current.kind)?'images':current.kind==='drawings'?'drawing':current.asset?'model':'image';

@@ -271,3 +271,26 @@ test('AI 确认遇到版本冲突或缺失引文时整批撤回', t => {
   assert.deepEqual(readFileSync(dataFile), before);
   assert.equal(store.count(), SEED_COUNT + 1);
 });
+test('贡献按实际操作者去重，同一资料库批次仅计有改动的条目', t=>{
+  const {store,dir}=makeStore();
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const first=store.create({title:'新书'},'alice');
+  const second=store.create({title:'手稿'},'bob');
+  store.setLibraryPart('records',{},[]);
+  const changes={
+    [first.id]:{title:'新书',note:'',tagIds:['test']},
+    [second.id]:{title:'手稿',note:'修改说明'}
+  };
+  store.setLibraryPart('records',changes,[],'alice');
+  store.setLibraryPart('records',changes,[],'bob');
+  store.patch(first.id,{title:'书稿'},'alice');
+  store.patch(second.id,{title:'手稿'},'bob');
+  store.load();
+  const link=(r,title)=>({href:'#/record/'+r.id,title});
+  assert.deepEqual(store.contributions('alice'),{
+    created:[link(first,'书稿')],revised:[link(first,'书稿'),link(second,'手稿')]
+  });
+  assert.deepEqual(store.contributions('bob'),{created:[link(second,'手稿')],revised:[]});
+  assert.deepEqual(store.contributions('other'),{created:[],revised:[]});
+  assert.equal(store.exportDump().contributions,undefined);
+});
