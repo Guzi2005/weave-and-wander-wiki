@@ -8,9 +8,13 @@ const levels=[-.5,.23,.36,.48,.59,.69,.79,.89];
 const cache=new Map();
 export const isPressedGlass=shape=>shape==='czechBird'||shape==='czechFlower';
 
-function sampleSurface(mesh,angle,pitch,glass){
+function sampleSurface(mesh,angle,pitch,glass,roll,faceted){
   const c=Math.cos(angle),s=Math.sin(angle),cp=Math.cos(pitch),sp=Math.sin(pitch);
-  const project=([x,y,z])=>{const v=x*s+y*c;return [x*c-y*s,v*cp-z*sp,v*sp+z*cp];};
+  const r=roll*Math.PI/180,cr=Math.cos(r),sr=Math.sin(r);
+  const project=([x,y,z])=>{
+    const ry=y*cr-z*sr,rz=y*sr+z*cr,v=x*s+ry*c;
+    return [x*c-ry*s,v*cp-rz*sp,v*sp+rz*cp];
+  };
   const points=mesh.vertices.map((p,i)=>{
     const [x,y,z]=project(p),[nx,ny,nz]=project(mesh.normals[i]);
     // Fixed upper-left diffuse light, with a modest sky fill on the shoulders.
@@ -35,6 +39,7 @@ function sampleSurface(mesh,angle,pitch,glass){
       if(z<=depths[i])continue;
       depths[i]=z;
       let tone=a[3]+u*(b[3]-a[3])+w*(d[3]-a[3]);
+      if(faceted)tone=Math.round((a[3]+b[3]+d[3])*2)/6;
       if(kind==='bore')tone*=.32;
       samples[i]=Math.max(.02,tone);
     }
@@ -112,10 +117,10 @@ function contours(samples,level){
   return result;
 }
 
-function view(shape,angle,pitch,glass){
-  const key=shape+' '+angle+' '+pitch+' '+glass;
+function view(shape,angle,pitch,glass,roll,faceted=false){
+  const key=shape+' '+angle+' '+pitch+' '+glass+' '+roll+' '+faceted;
   if(cache.has(key))return cache.get(key);
-  const {light,thickness}=sampleSurface(pressedMould(shape),angle,pitch,glass);
+  const {light,thickness}=sampleSurface(pressedMould(shape),angle,pitch,glass,roll,faceted);
   const bands=levels.map(level=>contours(light,level));
   const density=glass?[2.5,5.3].map(level=>contours(thickness,level)):[];
   const drawing={bands,density};
@@ -123,12 +128,12 @@ function view(shape,angle,pitch,glass){
   cache.set(key,drawing);
   return drawing;
 }
-export function pressedShadow(shape,angle,pitch,material){
-  return `<path d="${view(shape,angle,pitch,material==='glass').bands[0]}" fill-rule="evenodd"/>`;
+export function pressedShadow(shape,angle,pitch,material,roll=0){
+  return `<path d="${view(shape,angle,pitch,material==='glass',roll).bands[0]}" fill-rule="evenodd"/>`;
 }
-export function pressedStamp({shape,color,material},angle,id,pitch){
-  const {bands,density}=view(shape,angle,pitch,material==='glass'),base=color.slice(1).match(/../g).map(v=>parseInt(v,16));
-  const contrast={glass:.58,stone:.63,ceramic:.51,metal:.74,wood:.45,earthenware:.37}[material];
+export function pressedStamp({shape,color,material,angle:roll=0,faceted=false},angle,id,pitch){
+  const {bands,density}=view(shape,angle,pitch,material==='glass',roll,faceted),base=color.slice(1).match(/../g).map(v=>parseInt(v,16));
+  const contrast={glass:.58,stone:.63,ceramic:.51,metal:.74,wood:.45,earthenware:.37,pearl:.40,amber:.69,lacquer:.82,plastic:.5}[material];
   const path=(d,fill)=>`<path d="${d}" fill="${fill}" fill-rule="evenodd"/>`;
   const fills=bands.map((d,i)=>{
     if(!d)return '';

@@ -3,8 +3,9 @@ import {strandLayout} from './model.js';
 import {preparePlacement} from './placement.js';
 
 const ns='http://www.w3.org/2000/svg';
-export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,restore,commit,notice}){
-  let drag=null,suppressSlot=null;
+export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,restore,commit,rotate}){
+  let drag=null,lastWheel=null,suppressFreeClick=false;
+  const freeButton=ui.querySelector('[data-bead-action=free]');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const ghost=document.createElementNS(ns,'svg');
   ghost.classList.add('bead-ghost');ghost.setAttribute('aria-hidden','true');ghost.setAttribute('hidden','');
@@ -16,28 +17,45 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,re
     if(current.capture.hasPointerCapture(current.id))current.capture.releasePointerCapture(current.id);
     ghost.setAttribute('hidden','');ghost.replaceChildren();
     stage.classList.remove('bead-dragging');
-    if(redraw&&current.plan)restore();
+    if(current.freeMarkup!==undefined)freeButton.innerHTML=current.freeMarkup;
+    else if(redraw&&(current.plan||current.previewAngle!==undefined))restore();
   }
   function start(event){
-    if(drag||event.button!==0||!event.isPrimary)return;
-    const tile=event.target.closest('[data-slot]'),onStage=stage.contains(event.target);
-    if(!tile&&!onStage)return;
-    suppressSlot=null;
-    const {strand,view,tray,pickOnly}=context();
-    if(tile&&pickOnly)return;
-    const hit=event.target.closest('[data-ring-bead]');
-    const from=hit?Number(hit.dataset.ringBead):-1;
-    const source=tile?tray.find(s=>s.key===tile.dataset.slot)?.bead:strand.beads[from];
-    const capture=tile||stage;
+    const middle=event.button===1;
+    const onFree=freeButton?.contains(event.target);
+    if(drag||(!middle&&event.button!==0)||!event.isPrimary||(!onFree&&event.target.closest('button')))return;
+    const {strand,view,selected,free}=context(),hit=event.target.closest('[data-ring-bead]');
+    const from=!onFree&&hit?Number(hit.dataset.ringBead):!onFree&&middle?selected:-1;
+    const source=(onFree||(middle&&from<0))?free:strand.beads[from];
+    if(middle&&!source)return;
+    if(middle)event.preventDefault();
+    lastWheel=null;suppressFreeClick=false;
+    const origin=hit?new DOMPoint().matrixTransform(hit.getScreenCTM()):null;
+    const offset=origin?{x:origin.x-event.clientX,y:origin.y-event.clientY}:null;
+    // A vertical stroke down the middle rolls a bead. Its edges and lateral
+    // strokes through the centre remain available for reordering.
+    const central=!!hit&&Math.abs(offset.x)<=Math.max(2,hit.getBoundingClientRect().width*.22);
+    const capture=onFree?freeButton:stage;
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,from,source,offset,onFree,capture,
+      central,view,strand,moved:false,leftOrigin:false,slot:from,mode:middle?'roll':null};
     if(hit)select(from);
-    drag={id:event.pointerId,capture,x:event.clientX,y:event.clientY,from,source,tile:tile?.dataset.slot,
-      view,strand,moved:false,leftOrigin:false,slot:from};
     capture.setPointerCapture(event.pointerId);
-    if(onStage)stage.classList.add('bead-dragging');
-    if(hit){
-      const origin=new DOMPoint().matrixTransform(hit.getScreenCTM());
-      drag.offset={x:origin.x-event.clientX,y:origin.y-event.clientY};
-    }
+    stage.classList.add('bead-dragging');
+  }
+  function wheel(event){
+    const onFree=freeButton?.contains(event.target);
+    if(drag||event.ctrlKey||(!onFree&&event.target.closest('button')))return;
+    const {strand,selected,free}=context(),hit=event.target.closest('[data-ring-bead]');
+    const index=onFree?-1:hit?Number(hit.dataset.ringBead):selected;
+    const bead=index<0?free:strand.beads[index];
+    if(!bead||!event.deltaY)return;
+    event.preventDefault();
+    const distance=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?stage.clientHeight:1);
+    const delta=Math.sign(distance)*Math.max(1,Math.min(36,Math.round(Math.abs(distance)*.15)));
+    const record=lastWheel?.index!==index||lastWheel.bead!==bead||event.timeStamp-lastWheel.time>350;
+    rotate(index,(bead.angle??0)-delta,record);
+    const after=context();
+    lastWheel={index,time:event.timeStamp,bead:index<0?after.free:after.strand.beads[index]};
   }
   const tangent=(angle,pitch)=>Math.atan2(Math.sin(angle)*Math.cos(pitch),Math.cos(angle))*180/Math.PI;
 
@@ -50,10 +68,10 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,re
     for(const node of nodes){
       const id=Number(node.dataset.ringBead),shadow=shadows[id];
       if(id===from){node.remove();shadow.remove();continue;}
-      node.querySelector('.bead-pointer').setAttribute('visibility','hidden');
+      node.removeAttribute('data-selected');
       drag.figures.set(id,{node,shadow,tangent:tangent(positions[id].angle,view.pitch)});
     }
-    drag.stampAngle=from<0 ? .48 : positions[from].angle;
+    drag.stampAngle=positions[from].angle;
     ghost.innerHTML=`<g>${beadStamp(source,drag.stampAngle,'bead-in-hand',view.pitch)}</g>`;
     ghost.removeAttribute('hidden');
     drag.slot=null;
@@ -94,12 +112,30 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,re
   function update(event){
     if(!drag||drag.id!==event.pointerId)return;
     const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
-    if(!drag.moved&&Math.hypot(dx,dy)<(event.pointerType==='touch'?3:2))return;
+    if(!drag.moved&&Math.hypot(dx,dy)<(event.pointerType==='touch'?6:4))return;
+    drag.mode??=(drag.central||drag.onFree)&&Math.abs(dy)>Math.abs(dx)*1.3?'roll':'move';
     drag.moved=true;
+    if(drag.onFree)suppressFreeClick=true;
+    if(drag.mode==='roll'){
+      const angle=((Math.round((drag.source.angle??0)-dy*1.5)%360)+360)%360;
+      if(drag.previewAngle===angle)return;
+      if(drag.from<0){
+        drag.freeMarkup??=freeButton.innerHTML;
+        const art=freeButton.querySelector('svg > g');
+        if(art)art.innerHTML=beadStamp({...drag.source,angle},.48,'free-rolling');
+      }else{
+        const pose=strandLayout(drag.strand,drag.view).positions[drag.from];
+        const art=ring.querySelector(`[data-ring-bead="${drag.from}"] .bead-art`);
+        if(art)art.innerHTML=beadStamp({...drag.source,angle},pose.angle,'bead-rolling',drag.view.pitch);
+      }
+      drag.previewAngle=angle;
+      return;
+    }
+    if(drag.onFree)return;
     if(!drag.source){orbit(drag.view,dx,dy);return;}
     if(!drag.plan){
       drag.plan=preparePlacement(drag.strand,drag.source,drag.from,drag.view);
-      if(!drag.plan){notice('线长或珠数已达上限，无法串入这颗珠子。',true);suppressSlot=drag.tile;clear(false);return;}
+      if(!drag.plan){clear(false);return;}
       lift();
     }
     const screen=new DOMPoint(event.clientX+(drag.offset?.x??0),event.clientY+(drag.offset?.y??0));
@@ -116,7 +152,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,re
     // lifted never sticks to its original slot on the first few pixels of travel.
     const pose=drag.targetPose;
     const gapDistance=pose?Math.hypot(point.x-pose.x,point.y-pose.y)*units:Infinity;
-    drag.snapped=!!target && (drag.from<0 || drag.leftOrigin) && gapDistance<=snap+(drag.snapped?2:0);
+    drag.snapped=!!target && drag.leftOrigin && gapDistance<=snap+(drag.snapped?2:0);
     const centre=drag.snapped?new DOMPoint(pose.x,pose.y).matrixTransform(matrix):screen;
     const p=centre.matrixTransform(ghost.getScreenCTM().inverse());
     if(drag.snapped&&pose.angle!==drag.stampAngle){
@@ -131,31 +167,36 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,re
     if(drag?.id!==event.pointerId)return;
     update(event);
     if(!drag)return;
-    const {from,slot,plan,moved,tile,capture,previewView}=drag;
-    if(moved&&tile)suppressSlot=tile;
-    const changedOrder=from<0||from!==slot;
+    const {from,slot,plan,moved,previewView,previewAngle,source,mode,onFree}=drag;
+    if(mode==='roll'){
+      const angle=previewAngle??((source.angle??0)+15);
+      clear(true);
+      if(angle!==(source.angle??0))rotate(from,angle,true);
+      return;
+    }
+    const changedOrder=from!==slot;
     const place=plan&&slot>=0&&(changedOrder||previewView.yaw!==drag.view.yaw);
     clear(!place);
-    if(place)commit(plan.at(slot).strand,slot,tile,previewView,changedOrder);
-    else if(!moved&&from>=0)edit();
-    else if(!moved&&tile&&event.pointerType==='touch'){
-      // Some touch browsers omit the compatibility click immediately after a drag.
-      capture.click();
-      suppressSlot=tile;
+    if(place)commit(plan.at(slot).strand,slot,previewView,changedOrder);
+    else if(!moved&&!onFree){
+      if(from<0)select(-1);
+      edit();
     }
   }
-  ui.addEventListener('pointerdown',start,{signal});
-  ui.addEventListener('pointermove',update,{signal});
-  ui.addEventListener('pointerup',finish,{signal});
-  for(const type of ['pointercancel','lostpointercapture'])ui.addEventListener(type,event=>{
-    if(drag?.id===event.pointerId){if(drag.moved)suppressSlot=drag.tile;clear(true);}
+  for(const surface of [stage,freeButton]){
+    surface.addEventListener('pointerdown',start,{signal});
+    surface.addEventListener('pointermove',update,{signal});
+    surface.addEventListener('pointerup',finish,{signal});
+    surface.addEventListener('wheel',wheel,{signal,passive:false});
+    surface.addEventListener('auxclick',event=>{if(event.button===1)event.preventDefault();},{signal});
+    for(const type of ['pointercancel','lostpointercapture'])surface.addEventListener(type,event=>{
+      if(drag?.id===event.pointerId)clear(true);
+    },{signal});
+  }
+  freeButton.addEventListener('click',event=>{
+    if(!suppressFreeClick||!event.detail)return;
+    suppressFreeClick=false;event.preventDefault();event.stopPropagation();
   },{signal});
   signal.addEventListener('abort',()=>clear(false),{once:true});
-  return {
-    cancel(){if(!drag)return false;if(drag.moved)suppressSlot=drag.tile;clear(true);return true;},
-    consumedClick(button,event){
-      const consumed=suppressSlot&&event.detail!==0&&button.dataset.slot===suppressSlot;
-      suppressSlot=null;return consumed;
-    },
-  };
+  return {cancel(){lastWheel=null;if(!drag)return false;clear(true);return true;}};
 }

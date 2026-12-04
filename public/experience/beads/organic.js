@@ -12,7 +12,7 @@ const round=n=>Number(n.toFixed(3));
 function tones(color,material,angle,pitch){
   const base=color.slice(1).match(/../g).map(h=>parseInt(h,16));
   const mix=(target,weight)=>'#'+base.map((n,i)=>Math.round(n+(target[i]-n)*weight).toString(16).padStart(2,'0')).join('');
-  const strength={glass:.29,stone:.23,wood:.18,metal:.33,ceramic:.21,earthenware:.12}[material];
+  const strength={glass:.29,stone:.23,wood:.18,metal:.33,ceramic:.21,earthenware:.12,pearl:.38,amber:.31,lacquer:.44,plastic:.25}[material];
   const light=.5+.5*Math.cos(angle-.6)*Math.sin(pitch);
   return {base:color,light:mix([255,247,225],strength+light*.13),shade:mix([72,66,82],strength+.08-light*.06),
     deep:mix([48,49,63],strength+.28),warm:mix([208,165,129],.20)};
@@ -42,22 +42,26 @@ function pearl(t){
 }
 const surfaces={cowrie,baroque:pearl};
 const thickness={cowrie:COWRIE_RADII[2]/COWRIE_RADII[1],baroque:.84};
-function poseMatrix(shape,angle,pitch){
+function poseMatrix(shape,angle,pitch,roll=0){
   const c=Math.cos(angle),s=Math.sin(angle),flatten=Math.hypot(Math.cos(pitch),thickness[shape]*Math.sin(pitch));
-  return `matrix(${[c,s*flatten,-s,c*flatten,0,0].map(round).join(' ')})`;
+  const r=roll*Math.PI/180, depth=thickness[shape];
+  const tilt=pitch+r,cross=Math.hypot(Math.cos(tilt),depth*Math.sin(tilt))/flatten;
+  return `matrix(${[c,s*flatten,-s*cross,c*flatten*cross,0,0].map(round).join(' ')})`;
 }
 export const hasOrganicSurface=shape=>Object.hasOwn(outlines,shape)||isPressedGlass(shape);
-export function organicShadow(shape,angle,pitch,material){
-  if(isPressedGlass(shape))return pressedShadow(shape,angle,pitch,material);
-  return `<path transform="${poseMatrix(shape,angle,pitch)}" d="${outlines[shape]}"/>`;
+export function organicShadow(shape,angle,pitch,material,roll=0){
+  if(isPressedGlass(shape))return pressedShadow(shape,angle,pitch,material,roll);
+  return `<path transform="${poseMatrix(shape,angle,pitch,roll)}" d="${outlines[shape]}"/>`;
 }
-export function organicStamp({shape,material,color},angle,id,pitch){
-  if(isPressedGlass(shape))return pressedStamp({shape,material,color},angle,id,pitch);
+export function organicStamp({shape,material,color,angle:roll=0,faceted=false},angle,id,pitch){
+  if(isPressedGlass(shape))return pressedStamp({shape,material,color,angle:roll,faceted},angle,id,pitch);
   const silhouette=outlines[shape],t=tones(color,material,angle,pitch);
   const c=Math.cos(angle),s=Math.sin(angle);
   // A broad diffuse falloff turns the curved surfaces away from the light.
   const cx=round(50-19*c-22*s),cy=round(50+19*s-22*c);
+  const cuts=faceted?'<g opacity=".34">'+path('M-12 -5 -2 -7 -6 1Z M-2 -7 7 -5 1 1Z M1 1 9 2 4 7Z',t.light)+path('M-6 1 -2 -7 1 1Z M-6 1 1 1 -3 8Z',t.shade)+'</g>':'';
+  const showDetail=shape==='cowrie'?Math.max(0,Math.cos(roll*Math.PI/180)):1;
   const diffuse=`<radialGradient id="${id}-tone" cx="${cx}%" cy="${cy}%" r="83%"><stop stop-color="${t.light}"/><stop offset=".49" stop-color="${color}"/><stop offset=".83" stop-color="${t.shade}"/><stop offset="1" stop-color="${t.deep}"/></radialGradient>`;
-  return `<g transform="${poseMatrix(shape,angle,pitch)}"><defs><clipPath id="${id}"><path d="${silhouette}"/></clipPath>${diffuse}</defs>`
-    +path(silhouette,color)+path(silhouette,`url(#${id}-tone)`)+`<g clip-path="url(#${id})">${surfaces[shape](t)}${material==='earthenware'?clayGrain():''}</g></g>`;
+  return `<g transform="${poseMatrix(shape,angle,pitch,roll)}"><defs><clipPath id="${id}"><path d="${silhouette}"/></clipPath>${diffuse}</defs>`
+    +path(silhouette,color)+path(silhouette,`url(#${id}-tone)`)+`<g clip-path="url(#${id})"><g opacity="${showDetail}">${surfaces[shape](t)}</g>${cuts}${material==='earthenware'?clayGrain():''}</g></g>`;
 }
