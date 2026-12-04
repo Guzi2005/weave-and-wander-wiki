@@ -49,6 +49,14 @@ html = html.replace('/styles.css', `/styles.css?v=${PUBLIC_VERSION}`)
   .replace('/experience/experience.css', `/experience/experience.css?v=${PUBLIC_VERSION}`)
   .replace('/app.js', `/app.js?v=${PUBLIC_VERSION}-accounts`);
 await writeFile(path.join(output, 'index.html'), html);
+const accountPath = path.join(output, 'account.html');
+const accountHtml = await readFile(accountPath, 'utf8');
+const accountVersion = 'profile-20261204';
+await writeFile(accountPath, accountHtml.replace(/(src|href)="([^"]+\.(?:css|js))"/g,
+  (_, attr, url) => `${attr}="${url}?v=${accountVersion}"`));
+const accountJsPath = path.join(output, 'account.js');
+const accountJs = await readFile(accountJsPath, 'utf8');
+await writeFile(accountJsPath, accountJs.replace("'./viewer.js'", `'./viewer.js?v=${accountVersion}'`));
 const adminPath = path.join(output, 'admin.html');
 const adminHtml = await readFile(adminPath, 'utf8');
 await writeFile(adminPath, adminHtml.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="ww-public" content="true">'));

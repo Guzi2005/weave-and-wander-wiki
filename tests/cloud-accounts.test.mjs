@@ -33,12 +33,13 @@ test('云端账号从邀请注册到授权、撤销、限流及退出', async t 
   const call = (path,body,cookie='',origin=base) => handleAccounts(new Request(base+path,{
     method:body ? 'POST' : 'GET',headers:{'Content-Type':'application/json',origin,cookie},body:body ? JSON.stringify(body) : undefined
   }),db);
-  const credentials = {email:'Admin@example.org',password:'测试账号',invite:'test-only'};
+  const credentials = {username:'小竹',degree:'学士',university:'示例大学',email:'Admin@example.org',password:'测试账号',invite:'test-only'};
   const hash = createHash('sha256').update(credentials.invite).digest('hex');
   sqlite.prepare('INSERT INTO invites(id,hash,expires) VALUES(?,?,?)').run('bootstrap',hash,Date.now()+60000);
   assert.equal((await call('/api/admin')).status,401);
   assert.equal((await call('/api/auth/register',credentials,'','https://other.example')).status,403);
   assert.equal((await call('/api/auth/register',{...credentials,password:'x'.repeat(5000)})).status,413);
+  assert.equal((await call('/api/auth/register',{...credentials,username:'   '})).status,422);
   const [a,b] = await Promise.all([call('/api/auth/register',credentials),call('/api/auth/register',{...credentials,email:'someone@example.org'})]);
   assert.deepEqual([a.status,b.status].sort(),[200,403]);
   const created = a.ok ? a : b;
@@ -58,8 +59,20 @@ test('云端账号从邀请注册到授权、撤销、限流及退出', async t 
   assert.equal((await call('/api/auth/profile',{...profile,avatar:'invalid'},cookie)).status,422);
   assert.equal((await call('/api/auth/profile',profile,cookie)).status,200);
   const saved=(await (await call('/api/auth/session',null,cookie)).json()).user;
+  assert.equal(saved.degree,'学士');
+  assert.equal(saved.university,'示例大学');
   assert.equal(saved.city,'巴黎');
   assert.equal(saved.avatar,profile.avatar);
+  const secondAvatar='data:image/jpeg;base64,'+Buffer.from([255,216,255,224,255,217]).toString('base64');
+  const second=await call('/api/auth/profile',{initialAvatar:true,avatar:secondAvatar},cookie);
+  assert.equal((await second.json()).user.avatar,profile.avatar);
+  const cleared=await call('/api/auth/profile',{degree:''},cookie);
+  const changed=(await cleared.json()).user;
+  assert.equal(changed.username,'Emma');
+  assert.equal(changed.city,'巴黎');
+  assert.equal(changed.avatar,profile.avatar);
+  assert.equal(changed.degree,'');
+  assert.equal(changed.university,'示例大学');
   const review='/api/admin/reviews/'+'a'.repeat(64);
   assert.equal((await call(review,{},cookie)).status,200);
   assert.deepEqual(await (await call('/api/admin/reviews',null,cookie)).json(),{accepted:['a'.repeat(64)]});

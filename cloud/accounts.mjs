@@ -3,15 +3,44 @@ export function profileWrite(select='VALUES(?,?,?,?)') {
   return 'INSERT INTO account_profiles(uid,username,city,avatar) '+select+
     ' ON CONFLICT(uid) DO UPDATE SET username=excluded.username,city=excluded.city,avatar=excluded.avatar';
 }
-export const profileRead = 'SELECT username,city,avatar FROM account_profiles WHERE uid=?';
+export function patchProfileSQL(select="SELECT ?,COALESCE(?,''),COALESCE(?,''),COALESCE(?,'') WHERE TRUE") {
+  return 'INSERT INTO account_profiles(uid,username,city,avatar) '+select+
+    ' ON CONFLICT(uid) DO UPDATE SET username=COALESCE(?,username),city=COALESCE(?,city),'+
+    "avatar=CASE WHEN ? AND avatar<>'' THEN avatar ELSE COALESCE(?,avatar) END";
+}
+export function patchProfileArgs(uid,input,guard=[]) {
+  const username=input.username?.trim() ?? null, city=input.city?.trim() ?? null, avatar=input.avatar ?? null;
+  return [uid,username,city,avatar,...guard,username,city,input.initialAvatar===true?1:0,avatar];
+}
+export const educationSchema = 'CREATE TABLE IF NOT EXISTS account_education (uid TEXT PRIMARY KEY REFERENCES users(id), degree TEXT, university TEXT)';
+export const educationWrite = (select='VALUES(?,?,?)') =>
+  'INSERT INTO account_education(uid,degree,university) '+select+
+  ' ON CONFLICT(uid) DO UPDATE SET degree=COALESCE(excluded.degree,degree),university=COALESCE(excluded.university,university)';
+export const profileRead = `SELECT username,city,avatar,COALESCE(degree,'') AS degree,COALESCE(university,'') AS university
+  FROM account_profiles LEFT JOIN account_education USING(uid) WHERE uid=?`;
+function validText(value, max) {
+  return typeof value === 'string' && value.trim().length <= max && !/[\u0000-\u001f\u007f]/u.test(value);
+}
+function educationError(input) {
+  if (input.degree !== undefined && !validText(input.degree,48)) return '学历最多 48 个字符';
+  if (input.university !== undefined && !validText(input.university,120)) return '院校最多 120 个字符';
+  return '';
+}
+export function registrationError(input) {
+  if (!validText(input.username,48) || !input.username.trim()) return '请填写用户名，最多 48 个字符';
+  return educationError(input);
+}
 export function withProfile(user, profile) {
-  return {...user,username:'',city:'',avatar:'',...profile};
+  return {...user,username:'',city:'',avatar:'',degree:'',university:'',...profile};
 }
 export function validateProfile(input) {
-  if (!input || typeof input.username!=='string' || input.username.trim().length>48 ||
-      typeof input.city!=='string' || input.city.trim().length>80 ||
-      /[\u0000-\u001f\u007f]/u.test(input.username+input.city)) return '用户名最多 48 个字符，城市最多 80 个字符';
-  if (input.avatar==='') return '';
+  if (!input || typeof input!=='object' || Array.isArray(input)) return '账户资料格式错误';
+  if (input.username!==undefined && !validText(input.username,48)) return '用户名最多 48 个字符';
+  if (input.city!==undefined && !validText(input.city,80)) return '城市最多 80 个字符';
+  if (input.initialAvatar!==undefined && typeof input.initialAvatar!=='boolean') return '头像参数错误';
+  const invalidEducation=educationError(input);
+  if (invalidEducation) return invalidEducation;
+  if (input.avatar===undefined || input.avatar==='') return '';
   if (typeof input.avatar!=='string' || input.avatar.length>174787 ||
       !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(input.avatar)) return '请上传 128 KiB 以内的 JPEG 头像';
   try {
@@ -97,6 +126,8 @@ async function authenticate(request, db, action, body) {
 
   let user;
   if (action === 'register') {
+    const invalidProfile=registrationError(body);
+    if(invalidProfile)return error(422,invalidProfile);
     const code = typeof body.invite === 'string' ? body.invite.trim() : '';
     const invite = await digest(code);
     const invalid = () => error(403,'请填写有效且未使用的邀请码');
@@ -108,6 +139,8 @@ async function authenticate(request, db, action, body) {
         .bind(id,email,salt,hash,invite,now),
       db.prepare('UPDATE invites SET usedBy=? WHERE ' + activeInvite + ' AND EXISTS (SELECT 1 FROM users WHERE id=?)').bind(id,invite,now,id),
       db.prepare('SELECT id FROM invites WHERE ' + activeInvite).bind(invite,now),
+      db.prepare("INSERT INTO account_profiles(uid,username,city,avatar) SELECT id,?,'','' FROM users WHERE id=?").bind(body.username.trim(),id),
+      db.prepare('INSERT INTO account_education(uid,degree,university) SELECT id,?,? FROM users WHERE id=?').bind(body.degree?.trim() || null, body.university?.trim() || null,id),
     ]);
     if (!inserted.meta.changes) return available.results.length ? error(409,'邮箱已注册，请登录') : invalid();
     user = {id,email,role:'reader'};
@@ -134,6 +167,7 @@ async function route(request, db) {
     const user=await currentAccount(request,db);
     return reply(200,{user:user && withProfile(user,await db.prepare(profileRead).bind(user.id).first())});
   }
+
   const admin = pathname === '/api/admin' || pathname.startsWith('/api/admin/');
   let actor, token;
   if (admin) {
@@ -168,10 +202,14 @@ async function route(request, db) {
     const input=await readBody(request,profileBodyLimit);
     const invalid=validateProfile(input);
     if(invalid)return error(422,invalid);
-    const profile={username:input.username.trim(),city:input.city.trim(),avatar:input.avatar};
-    const write=profileWrite('SELECT ?,?,?,? WHERE EXISTS ('+sessionQuery+')');
-    const result=await db.prepare(write).bind(user.id,profile.username,profile.city,profile.avatar,token,Date.now()).run();
-    return result.meta.changes?reply(200,{user:withProfile(user,profile)}):error(401,'请重新登录');
+    const now=Date.now();
+    const write=patchProfileSQL("SELECT ?,COALESCE(?,''),COALESCE(?,''),COALESCE(?,'') WHERE EXISTS ("+sessionQuery+')');
+    const [result]=await db.batch([
+      db.prepare(write).bind(...patchProfileArgs(user.id,input,[token,now])),
+      db.prepare(educationWrite('SELECT ?,?,? WHERE EXISTS ('+sessionQuery+')'))
+        .bind(user.id,input.degree?.trim() ?? null,input.university?.trim() ?? null,token,now),
+    ]);
+    return result.meta.changes ? reply(200,{user:withProfile(user,await db.prepare(profileRead).bind(user.id).first())}) : error(401,'请重新登录');
   }
   const input = await readBody(request);
   if (pathname === '/api/auth/login' || pathname === '/api/auth/register')

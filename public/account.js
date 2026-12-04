@@ -1,4 +1,5 @@
 import './library/control-hint.js';
+import {mountProfileAvatar} from './library/profile-avatar.js';
 const form = document.querySelector('#credentials');
 const message = document.querySelector('#message');
 async function request(action, body) {
@@ -14,6 +15,9 @@ function showMode() {
   document.querySelector('.page-title').textContent = form.hidden ? '个人主页' : register ? '注册用户账户' : '用户登录';
   document.querySelector('#invite-field').hidden = !register;
   form.elements.invite.required = register;
+  document.querySelector('#registration-name').hidden = !register;
+  form.elements.username.disabled = !register;
+  form.elements.username.required = register;
   form.elements.password.autocomplete = register ? 'new-password' : 'current-password';
   document.querySelector('#submit-account').textContent = register ? '注册' : '登录';
   const switcher = document.querySelector('#switch-account');
@@ -21,15 +25,18 @@ function showMode() {
   switcher.href = register ? '#login' : '#register';
 }
 window.addEventListener('hashchange', () => { message.textContent = ''; showMode(); });
-const profileForm = document.querySelector('#profile-form');
-const profileFields = document.querySelector('#profile-fields');
-const saveProfile = document.querySelector('#save-profile');
-let avatar = '';
-function showAvatar(value) {
-  const img = document.querySelector('#avatar-preview');
-  img.hidden = !value;
-  if (value) img.src = value;
-  else img.removeAttribute('src');
+let profileUser = null;
+let writes = Promise.resolve();
+function updateFields(changes) {
+  const uid = profileUser?.id;
+  const job = writes.then(async () => {
+    if (!uid || uid !== profileUser?.id) throw new Error('请重新登录');
+    const user = await request('profile',changes);
+    if (profileUser?.id === uid) display(user);
+    return user;
+  });
+  writes = job.catch(() => {});
+  return job;
 }
 const profileStage = document.querySelector('#profile-stage');
 let profileViewer;
@@ -43,11 +50,11 @@ async function showModel(signedIn) {
   const status = profileStage.nextElementSibling;
   try {
     const {mountViewer} = await import('./viewer.js');
-    if (profileViewer || document.querySelector('#profile').hidden) return;
+    if (profileViewer || !profileUser || !profileStage.offsetWidth) return;
     status.textContent = '正在载入小人…';
     profileViewer = mountViewer(profileStage, {
       modelUrl:'/experience/profile-granddaughter.glb',
-      allowStatic:true, staticPose:true,
+      allowStatic:true, staticPose:true, bustPortrait:true, initialYaw:-30,
       onError:() => { status.textContent = '个人形象载入失败，请刷新重试'; }
     });
   } catch {
@@ -57,67 +64,68 @@ async function showModel(signedIn) {
 function display(user) {
   form.hidden = Boolean(user);
   form.closest('.account-leaf').hidden = Boolean(user);
-  if (!user) document.querySelector('.profile-edit').open = false;
+  if (profileUser?.id !== user?.id) {
+    for (const editor of document.querySelectorAll('.inline-editor')) {
+      editor.parentElement.classList.remove('editing');
+      editor.remove();
+    }
+  }
+  profileUser = user;
   showMode();
   document.querySelector('#profile').hidden = !user;
   showModel(Boolean(user));
   document.querySelector('#admin-link').hidden = user?.role !== 'admin';
   document.querySelector('#reviews-link').hidden = user?.role !== 'admin';
-  avatar = user?.avatar || '';
-  showAvatar(avatar);
-  profileForm.reset();
   if (user) {
-    profileForm.elements.username.value = user.username || '';
-    profileForm.elements.city.value = user.city || '';
-    const name = user.username || user.email.split('@')[0];
-    document.querySelector('#profile-name').textContent = name;
-    document.querySelector('#monogram').textContent = Array.from(name)[0]?.toUpperCase() || '我';
-    document.querySelector('#profile-city').textContent = user.city || '';
-    document.querySelector('#profile-city').hidden = !user.city;
+    document.querySelector('#profile-name').textContent = user.username || user.email.split('@')[0];
+    document.querySelector('[data-field=city] > span').textContent = user.city || '';
+    document.querySelector('[data-field=education] > span').textContent = [user.degree,user.university].filter(Boolean).join(' · ');
     document.querySelector('#identity').textContent = user.email;
     document.querySelector('#account-role').textContent = user.role === 'admin' ? '管理员' : '用户';
     document.querySelector('#identifier').textContent = user.id;
   }
+  avatarPicker.refresh();
 }
-const avatarFile = document.querySelector('#avatar-file');
-avatarFile.onchange = async () => {
-  const file = avatarFile.files[0];
-  if (!file) return;
-  let bitmap;
-  profileFields.disabled = saveProfile.disabled = true;
-  document.querySelector('#logout').disabled = true;
-  try {
-    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024)
-      throw new Error('请选择 10 MB 以内的 JPG、PNG 或 WebP 图片');
-    bitmap = await createImageBitmap(file);
-    const size = Math.min(bitmap.width, bitmap.height);
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = Math.min(256, size);
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#f5f1e7';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(bitmap, (bitmap.width-size)/2, (bitmap.height-size)/2, size, size, 0, 0, canvas.width, canvas.height);
-    avatar = canvas.toDataURL('image/jpeg', .84);
-    showAvatar(avatar);
-    message.textContent = '头像已选好，保存资料后生效';
-  } catch (error) {
-    avatarFile.value = '';
-    message.textContent = error.message || '图片读取失败';
-  } finally {
-    bitmap?.close();
-    profileFields.disabled = saveProfile.disabled = document.querySelector('#logout').disabled = false;
-  }
-};
-profileForm.onsubmit = async event => {
-  event.preventDefault();
-  const fields = {username:profileForm.elements.username.value.trim(),city:profileForm.elements.city.value.trim(),avatar};
-  profileFields.disabled = saveProfile.disabled = document.querySelector('#logout').disabled = true;
-  try {
-    display(await request('profile', fields));
-    message.textContent = '个人资料已保存';
-  } catch (error) { message.textContent = error.message; }
-  finally { profileFields.disabled = saveProfile.disabled = document.querySelector('#logout').disabled = false; }
-};
+const fieldNames = {username:'用户名',city:'城市',degree:'学位',university:'大学'};
+for (const row of document.querySelectorAll('[data-field]')) {
+  const field = row.dataset.field;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'edit-icon';
+  button.title = '编辑'+(fieldNames[field] || '学历');
+  button.setAttribute('aria-label',button.title);
+  button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 16-1 5 5-1L20 8l-4-4L4 16Zm10-10 4 4"/></svg>';
+  row.append(button);
+  button.onclick = () => {
+    const editor = document.createElement('form');
+    editor.className = 'inline-editor';
+    const keys = field === 'education' ? ['degree','university'] : [field];
+    for (const key of keys) {
+      const input = document.createElement('input');
+      input.name = key; input.placeholder = fieldNames[key]; input.setAttribute('aria-label',fieldNames[key]);
+      input.maxLength = {username:48, city:80, degree:48, university:120}[key];
+      input.required = key === 'username'; input.value = profileUser[key] || '';
+      editor.append(input);
+    }
+    const save = document.createElement('button'), cancel = document.createElement('button');
+    save.textContent = '保存'; cancel.textContent = '取消'; cancel.type = 'button';
+    editor.append(save,cancel);
+    row.classList.add('editing'); row.append(editor); editor.elements[0].focus();
+    const close = () => { editor.remove(); row.classList.remove('editing'); button.focus(); };
+    cancel.onclick = close;
+    editor.onkeydown = e => { if(e.key==='Escape' && !save.disabled) close(); };
+    editor.onsubmit = async e => {
+      e.preventDefault(); save.disabled = cancel.disabled = true;
+      try {await updateFields(Object.fromEntries(new FormData(editor))); close(); message.textContent='已保存';}
+      catch(error){message.textContent=error.message; save.disabled=cancel.disabled=false;}
+    };
+  };
+}
+const avatarPicker = mountProfileAvatar({
+  stage: profileStage, button: profileStage,
+  getViewer: () => profileViewer, getUser: () => profileUser,
+  saveAvatar: (avatar, {initial = false} = {}) => updateFields({avatar, initialAvatar: initial})
+});
 try { display(await request('session')); } catch { message.textContent = '无法连接账户服务，请刷新重试'; }
 form.onsubmit = async event => {
   event.preventDefault();

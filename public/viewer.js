@@ -274,6 +274,14 @@ export function mountViewer(container, options={}) {
       if(!options.allowStatic&&(!actions.idle||!actions.walk))throw Error('模型缺少 idle / walk 动画');
       const size=bounds.getSize(new T.Vector3());
       modelSize.copy(size);homeTarget=options.target?.clone() || bounds.getCenter(new T.Vector3());
+      if(options.bustPortrait){
+        const figure=new T.Box3().setFromObject(model,true);
+        const height=figure.max.y-figure.min.y;
+        figure.getCenter(homeTarget);
+        homeTarget.y=figure.max.y-height*.19;
+        cropHeight=height*.42;
+        cropWidth=height*.32;
+      }
       if(options.focusNodes?.length){
         pivot.rotation.y=T.MathUtils.degToRad(options.initialYaw||0);
         scene.updateMatrixWorld(true);
@@ -449,6 +457,36 @@ export function mountViewer(container, options={}) {
     camera.position.copy(homeTarget).add(offset.multiplyScalar(homeCamera.distanceTo(homeTarget)/Math.max(.01,oldDistance)));
     orbit.target.copy(homeTarget);orbit.update();needsRender=true;
   }
-  return{state,load,resetView,refit,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;},cleanup(){if(disposed)return;disposed=true;model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
+  function captureFrame(){
+    if(disposed || !state.modelReady || !container.clientWidth || !container.clientHeight)return null;
+    updateViewport(Infinity);
+    const canvas=renderer.domElement,side=Math.min(canvas.width,canvas.height);
+    const image=document.createElement('canvas');
+    image.width=image.height=256;
+    const previousYaw=pivot.rotation.y;
+    try{
+      pivot.rotation.y=T.MathUtils.degToRad(-30);
+      scene.updateMatrixWorld(true);
+      const bounds=new T.Box3().setFromObject(model,true);
+      const height=bounds.max.y-bounds.min.y;
+      const target=bounds.getCenter(new T.Vector3());
+      target.y=bounds.max.y-height*.215;
+      const view=camera.clone();
+      view.clearViewOffset();
+      view.aspect=canvas.width/canvas.height;
+      view.zoom=1;
+      view.updateProjectionMatrix();
+      const distance=height*.49/(2*Math.tan(T.MathUtils.degToRad(view.fov)/2)*Math.min(1,view.aspect));
+      view.position.copy(target).add(new T.Vector3(0,.035*height,distance));
+      view.lookAt(target);
+      renderer.render(scene,view);
+      image.getContext('2d').drawImage(canvas,(canvas.width-side)/2,(canvas.height-side)/2,side,side,0,0,256,256);
+      return image;
+    }finally{
+      pivot.rotation.y=previousYaw;
+      renderer.render(scene,camera);
+    }
+  }
+  return{state,load,resetView,refit,captureFrame,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;},cleanup(){if(disposed)return;disposed=true;model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
 }
 export function cleanup(handle){handle?.cleanup();}

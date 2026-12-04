@@ -16,7 +16,7 @@ test('注册、授权、重新登录与注销通过同一个写入权限检查',
     const post = (route, body, cookie='') => fetch(base+route,{
       method:'POST',headers:{'Content-Type':'application/json',cookie},body:JSON.stringify(body)
     });
-    const login = {email:'Reader@example.org',password:'竹',role:'admin'};
+    const login = {username:'小竹',degree:'学士',university:'示例大学',email:'Reader@example.org',password:'竹',role:'admin'};
     assert.equal((await post('/api/records',{})).status,401);
     const admin = accounts(file);
     const issue = () => admin.issueInvite().code;
@@ -25,6 +25,7 @@ test('注册、授权、重新登录与注销通过同一个写入权限检查',
     login.invite = issue();
     const registration = await post('/api/auth/register',login);
     const {user} = await registration.json();
+    assert.equal(user.username,'小竹');
     assert.equal(user.role,'reader');
     const readerCookie = registration.headers.get('set-cookie').split(';')[0];
     assert.equal((await post('/api/media',{},readerCookie)).status,403);
@@ -35,6 +36,8 @@ test('注册、授权、重新登录与注销通过同一个写入权限检查',
     const updated=await (await post('/api/auth/profile',{...profile,id:'someone-else'},readerCookie)).json();
     assert.equal(updated.user.username,'艾玛');
     assert.equal(updated.user.id,user.id);
+    assert.equal(updated.user.degree,'学士');
+    assert.equal(updated.user.university,'示例大学');
     assert.equal((await (await fetch(base+'/api/auth/session',{headers:{cookie:readerCookie}})).json()).user.city,'上海');
     assert.equal((await fetch(base+'/api/admin/reviews',{headers:{cookie:readerCookie}})).status,403);
     const review='/api/admin/reviews/'+'b'.repeat(64);
