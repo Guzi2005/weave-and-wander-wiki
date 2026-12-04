@@ -1,5 +1,6 @@
 // Small, single-stroke UI icons. Labels remain in the surrounding controls.
 const paths={
+  'building-arch':'<path d="M3 21l18 0"/><path d="M4 21v-15a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v15"/><path d="M9 21v-8a3 3 0 0 1 6 0v8"/>',
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
   'hanger':'<path d="M14 6a2 2 0 1 0 -4 0c0 1.667 .67 3 2 4h-.008l7.971 4.428a2 2 0 0 1 1.029 1.749v.823a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-.823a2 2 0 0 1 1.029 -1.749l7.971 -4.428" />',
   'scissors':'<path d="M6 7m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M6 17m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M8.6 8.6l10.4 10.4" /><path d="M8.6 15.4l10.4 -10.4" />',
@@ -41,13 +42,11 @@ const paths={
   map:'<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/>',
 };
 export function lineIcon(name){
-  if(name==='building-bank')
-    return '<img class="ui-line-icon" src="/library/icons/openmoji/classical-building.svg" width="24" height="24" alt="">';
   if(name==='stripe-fan'||name==='sample-cabinet')
     return `<img class="ui-line-icon" src="/experience/icons/${name}.webp" width="24" height="24" alt="">`;
   const path=paths[name];
   if(!path)throw new Error(`Unknown line icon: ${name}`);
-  return `<svg class="ui-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${path}</svg>`;
+  return `<svg class="ui-line-icon" data-symbol="${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${path}</svg>`;
 }
 
 // Category illustrations use the same spot colours as the Wiki masthead.

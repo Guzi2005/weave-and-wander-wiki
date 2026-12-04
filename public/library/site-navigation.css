@@ -16,7 +16,8 @@
 :is(.wiki-section-nav,.wiki-nav-list) .ui-line-icon{width:17px;height:17px;flex:none;color:var(--indigo)}
 :is(.wiki-section-nav,.wiki-nav-list) :is([data-icon=models],[data-icon=motifs],[data-icon=globe],[data-icon=hanger]) svg{color:#247d72}
 :is(.wiki-section-nav,.wiki-nav-list) :is([data-icon=images],[data-icon=nodes],[data-icon=scissors]) svg{color:#ad4655}
-:is(.wiki-section-nav,.wiki-nav-list) :is([data-icon=drawings],[data-icon=recipes],[data-icon=files],[data-icon=map],[data-icon=building-bank],[data-icon=archive]) svg{color:#796320}
+:is(.wiki-section-nav,.wiki-nav-list) :is([data-icon=drawings],[data-icon=recipes],[data-icon=files],[data-icon=map],[data-icon=archive]) svg{color:#796320}
+.ui-line-icon[data-symbol="building-arch"], :is(.wiki-section-nav,.wiki-nav-list) [data-icon=building-arch] svg{color:#49978c}
 @media(max-width:850px){.site-nav{position:relative}.site-nav .wiki-nav-group{position:static}.site-nav .wiki-nav-list{left:0;right:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.site-nav .wiki-nav-list[hidden]{display:none}}
 @media(max-width:640px){.site-nav{display:flex;flex-wrap:wrap;justify-content:flex-start}.site-nav>a[data-nav],.site-nav>.wiki-nav-group{flex:0 1 auto}.site-nav .wiki-nav-group>[data-nav]{flex:none;padding-left:5px}.wiki-section-nav{gap:0 13px}}
 
