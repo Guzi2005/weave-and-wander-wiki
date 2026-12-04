@@ -24,7 +24,7 @@ addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLi
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261204-sakura-titles';
+const PUBLIC_VERSION = 'wiki-20261204-black-silk';
 const chunkedAssets = {};
 
 try {
@@ -150,7 +150,7 @@ for (const entry of libraryAssets.nodes) {
 }
 await writeFile(nodeManifestPath,JSON.stringify(nodeManifest));
 const sourceRecords=[...db.records,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
-const publicMediaPath=/^\/(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:4dculture|limis)\/)?|media\/)[A-Za-z0-9._-]+$/;
+const publicMediaPath=/^\/(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:4dculture|limis|black-silk\/plates)\/)?|media\/)[A-Za-z0-9._-]+$/;
 const mediaPaths = sourceRecords.flatMap(record => (record.media || []).map(media => media.path).filter(p => publicMediaPath.test(p)));
 const researchResources = db.researchResources || [];
 for (const resource of researchResources) {
@@ -183,7 +183,7 @@ const publicRecords = sourceRecords.map(r => ({
   illustration_ids:r.illustration_ids, related_ids:r.related_ids, citations:r.citations?.map(({text,source,quote,title,author,site,language,url,date,modified,accessed,passage,anchor,section,figure,documentType})=>({text,source,quote,title,author,site,language,url,date,modified,accessed,passage,anchor,section,figure,documentType})),
   notes:r.collection_id==='costume_books'||r.collection_id==='bibliography'
     ? (r.notes||'').split(/\r?\n/).filter(line=>/^(出版社|出版年|ISBN|页数|装帧|语言|丛书|版次|册次|副标题|目录|简介)：/.test(line)).join('\n') : undefined,
-  pattern_text:r.pattern_text,
+  pattern_text:r.pattern_text, blackSilk:r.blackSilk,blackSilkNumber:r.blackSilkNumber,
   source:{author:r.source?.author || null,title:r.source?.title || null,year:r.source?.year || null,record_id:r.source?.record_id || null,captured_at:r.source?.captured_at || null,
     readerPath:r.source?.readerPath,branchHref:r.source?.branchHref,branchLabel:r.source?.branchLabel,places:r.source?.places,chapter:r.source?.chapter,regionHref:r.source?.regionHref,regionLabel:r.source?.regionLabel,pdfPage:r.source?.pdfPage,
     documentType:r.source?.documentType,language:r.source?.language,site:r.source?.site,date:r.source?.date,modified:r.source?.modified,accessed:r.source?.accessed,passage:r.source?.passage,anchor:r.source?.anchor,
@@ -208,7 +208,7 @@ const contributions=Object.fromEntries(Object.entries(db.contributions||{}).map(
   [uid,contributionList(ledger,publicRecords,researchResources)]));
 const bootstrapAsset = '/library/bootstrap-'+PUBLIC_VERSION+'.json';
 await writeFile(path.join(output,bootstrapAsset), JSON.stringify({data:{schema:'ww-library-v1',...libraryAssets,researchResources:researchResources,records:publicRecords},state:publishedLibrary}));
-const worker = `${canonicalBookId.toString()}\nconst handleAccounts = (() => {\n${accountHandler}\nreturn handleAccounts;\n})();\n` + `const CONTRIBUTIONS=${JSON.stringify(contributions)};\nconst RELATIONS=${JSON.stringify(db.relations || [])};\nconst RESEARCH=${JSON.stringify(researchResources)};\nconst RECORDS=${JSON.stringify(publicRecords)};\nconst QUESTIONS=${JSON.stringify(publicQuestions)};\nconst LIBRARY_ASSETS=${JSON.stringify(libraryAssets)};\nconst LIBRARY_STATE=${JSON.stringify(publishedLibrary)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
+const worker = `${canonicalBookId.toString()}\nconst handleAccounts = (() => {\n${accountHandler}\nreturn handleAccounts;\n})();\n` + `const CONTRIBUTIONS=${JSON.stringify(contributions)};\nconst RELATIONS=${JSON.stringify(db.relations || [])};\nconst RESEARCH=${JSON.stringify(researchResources)};\nconst RECORDS=${JSON.stringify(publicRecords)};\nconst QUESTIONS=${JSON.stringify(publicQuestions)};\nconst LIBRARY_STATE=${JSON.stringify(publishedLibrary)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
 const summary=r=>({id:r.id,title:r.title,record_type:r.record_type,category:r.category,
  status:r.status,parent_id:r.parent_id,collection_id:r.collection_id,culture:r.culture,
  media:r.media,revision:r.revision,updated_at:r.updated_at});

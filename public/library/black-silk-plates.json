@@ -1,0 +1,1262 @@
+{
+  "crest-hollyhock": {
+    "image": "/assets/research/black-silk/plates/crest-hollyhock.webp",
+    "cover": "/assets/research/black-silk/plates/crest-hollyhock-cover.webp",
+    "cols": 9,
+    "rows": 8,
+    "size": 160
+  },
+  "crest-morning-glory": {
+    "image": "/assets/research/black-silk/plates/crest-morning-glory.webp",
+    "cover": "/assets/research/black-silk/plates/crest-morning-glory-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-hemp": {
+    "image": "/assets/research/black-silk/plates/crest-hemp.webp",
+    "cover": "/assets/research/black-silk/plates/crest-hemp-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-common-reed": {
+    "image": "/assets/research/black-silk/plates/crest-common-reed.webp",
+    "cover": "/assets/research/black-silk/plates/crest-common-reed-cover.webp",
+    "cols": 2,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-net": {
+    "image": "/assets/research/black-silk/plates/crest-net.webp",
+    "cover": "/assets/research/black-silk/plates/crest-net-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-millet": {
+    "image": "/assets/research/black-silk/plates/crest-millet.webp",
+    "cover": "/assets/research/black-silk/plates/crest-millet-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-hermitage": {
+    "image": "/assets/research/black-silk/plates/crest-hermitage.webp",
+    "cover": "/assets/research/black-silk/plates/crest-hermitage-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-raft": {
+    "image": "/assets/research/black-silk/plates/crest-raft.webp",
+    "cover": "/assets/research/black-silk/plates/crest-raft-cover.webp",
+    "cols": 2,
+    "rows": 1,
+    "size": 160
+  },
+  "crest-anchor": {
+    "image": "/assets/research/black-silk/plates/crest-anchor.webp",
+    "cover": "/assets/research/black-silk/plates/crest-anchor-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-igeta": {
+    "image": "/assets/research/black-silk/plates/crest-igeta.webp",
+    "cover": "/assets/research/black-silk/plates/crest-igeta-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-stone": {
+    "image": "/assets/research/black-silk/plates/crest-stone.webp",
+    "cover": "/assets/research/black-silk/plates/crest-stone-cover.webp",
+    "cols": 5,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-bay-scallop": {
+    "image": "/assets/research/black-silk/plates/crest-bay-scallop.webp",
+    "cover": "/assets/research/black-silk/plates/crest-bay-scallop-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-ginkgo": {
+    "image": "/assets/research/black-silk/plates/crest-ginkgo.webp",
+    "cover": "/assets/research/black-silk/plates/crest-ginkgo-cover.webp",
+    "cols": 8,
+    "rows": 8,
+    "size": 160
+  },
+  "crest-izutsu": {
+    "image": "/assets/research/black-silk/plates/crest-izutsu.webp",
+    "cover": "/assets/research/black-silk/plates/crest-izutsu-cover.webp",
+    "cols": 6,
+    "rows": 6,
+    "size": 160
+  },
+  "crest-spool": {
+    "image": "/assets/research/black-silk/plates/crest-spool.webp",
+    "cover": "/assets/research/black-silk/plates/crest-spool-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-lightning": {
+    "image": "/assets/research/black-silk/plates/crest-lightning.webp",
+    "cover": "/assets/research/black-silk/plates/crest-lightning-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-rice-plant": {
+    "image": "/assets/research/black-silk/plates/crest-rice-plant.webp",
+    "cover": "/assets/research/black-silk/plates/crest-rice-plant-cover.webp",
+    "cols": 6,
+    "rows": 5,
+    "size": 160
+  },
+  "crest-rabbit": {
+    "image": "/assets/research/black-silk/plates/crest-rabbit.webp",
+    "cover": "/assets/research/black-silk/plates/crest-rabbit-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-hand-fan": {
+    "image": "/assets/research/black-silk/plates/crest-hand-fan.webp",
+    "cover": "/assets/research/black-silk/plates/crest-hand-fan-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-horse": {
+    "image": "/assets/research/black-silk/plates/crest-horse.webp",
+    "cover": "/assets/research/black-silk/plates/crest-horse-cover.webp",
+    "cols": 2,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-plum-blossom": {
+    "image": "/assets/research/black-silk/plates/crest-plum-blossom.webp",
+    "cover": "/assets/research/black-silk/plates/crest-plum-blossom-cover.webp",
+    "cols": 10,
+    "rows": 9,
+    "size": 160
+  },
+  "crest-gourd": {
+    "image": "/assets/research/black-silk/plates/crest-gourd.webp",
+    "cover": "/assets/research/black-silk/plates/crest-gourd-cover.webp",
+    "cols": 9,
+    "rows": 8,
+    "size": 160
+  },
+  "crest-scale": {
+    "image": "/assets/research/black-silk/plates/crest-scale.webp",
+    "cover": "/assets/research/black-silk/plates/crest-scale-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-shrimp": {
+    "image": "/assets/research/black-silk/plates/crest-shrimp.webp",
+    "cover": "/assets/research/black-silk/plates/crest-shrimp-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-arrowhead": {
+    "image": "/assets/research/black-silk/plates/crest-arrowhead.webp",
+    "cover": "/assets/research/black-silk/plates/crest-arrowhead-cover.webp",
+    "cols": 8,
+    "rows": 8,
+    "size": 160
+  },
+  "crest-japanese-fan": {
+    "image": "/assets/research/black-silk/plates/crest-japanese-fan.webp",
+    "cover": "/assets/research/black-silk/plates/crest-japanese-fan-cover.webp",
+    "cols": 10,
+    "rows": 9,
+    "size": 160
+  },
+  "crest-shellfish": {
+    "image": "/assets/research/black-silk/plates/crest-shellfish.webp",
+    "cover": "/assets/research/black-silk/plates/crest-shellfish-cover.webp",
+    "cols": 2,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-paddle": {
+    "image": "/assets/research/black-silk/plates/crest-paddle.webp",
+    "cover": "/assets/research/black-silk/plates/crest-paddle-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-fence": {
+    "image": "/assets/research/black-silk/plates/crest-fence.webp",
+    "cover": "/assets/research/black-silk/plates/crest-fence-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-key": {
+    "image": "/assets/research/black-silk/plates/crest-key.webp",
+    "cover": "/assets/research/black-silk/plates/crest-key-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-rabbitear-iris": {
+    "image": "/assets/research/black-silk/plates/crest-rabbitear-iris.webp",
+    "cover": "/assets/research/black-silk/plates/crest-rabbitear-iris-cover.webp",
+    "cols": 5,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-kaku": {
+    "image": "/assets/research/black-silk/plates/crest-kaku.webp",
+    "cover": "/assets/research/black-silk/plates/crest-kaku-cover.webp",
+    "cols": 7,
+    "rows": 7,
+    "size": 160
+  },
+  "crest-flame": {
+    "image": "/assets/research/black-silk/plates/crest-flame.webp",
+    "cover": "/assets/research/black-silk/plates/crest-flame-cover.webp",
+    "cols": 2,
+    "rows": 1,
+    "size": 160
+  },
+  "crest-kakuji": {
+    "image": "/assets/research/black-silk/plates/crest-kakuji.webp",
+    "cover": "/assets/research/black-silk/plates/crest-kakuji-cover.webp",
+    "cols": 13,
+    "rows": 13,
+    "size": 160
+  },
+  "crest-kaji": {
+    "image": "/assets/research/black-silk/plates/crest-kaji.webp",
+    "cover": "/assets/research/black-silk/plates/crest-kaji-cover.webp",
+    "cols": 7,
+    "rows": 7,
+    "size": 160
+  },
+  "crest-oak-leaf": {
+    "image": "/assets/research/black-silk/plates/crest-oak-leaf.webp",
+    "cover": "/assets/research/black-silk/plates/crest-oak-leaf-cover.webp",
+    "cols": 11,
+    "rows": 10,
+    "size": 160
+  },
+  "crest-sorrel": {
+    "image": "/assets/research/black-silk/plates/crest-sorrel.webp",
+    "cover": "/assets/research/black-silk/plates/crest-sorrel-cover.webp",
+    "cols": 10,
+    "rows": 10,
+    "size": 160
+  },
+  "crest-crab": {
+    "image": "/assets/research/black-silk/plates/crest-crab.webp",
+    "cover": "/assets/research/black-silk/plates/crest-crab-cover.webp",
+    "cols": 2,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-kabuto": {
+    "image": "/assets/research/black-silk/plates/crest-kabuto.webp",
+    "cover": "/assets/research/black-silk/plates/crest-kabuto-cover.webp",
+    "cols": 6,
+    "rows": 5,
+    "size": 160
+  },
+  "crest-kabura": {
+    "image": "/assets/research/black-silk/plates/crest-kabura.webp",
+    "cover": "/assets/research/black-silk/plates/crest-kabura-cover.webp",
+    "cols": 2,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-kamashiki": {
+    "image": "/assets/research/black-silk/plates/crest-kamashiki.webp",
+    "cover": "/assets/research/black-silk/plates/crest-kamashiki-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-kame": {
+    "image": "/assets/research/black-silk/plates/crest-kame.webp",
+    "cover": "/assets/research/black-silk/plates/crest-kame-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-kama": {
+    "image": "/assets/research/black-silk/plates/crest-kama.webp",
+    "cover": "/assets/research/black-silk/plates/crest-kama-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-karauchiwa": {
+    "image": "/assets/research/black-silk/plates/crest-karauchiwa.webp",
+    "cover": "/assets/research/black-silk/plates/crest-karauchiwa-cover.webp",
+    "cols": 5,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-karakasa": {
+    "image": "/assets/research/black-silk/plates/crest-karakasa.webp",
+    "cover": "/assets/research/black-silk/plates/crest-karakasa-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-karabana": {
+    "image": "/assets/research/black-silk/plates/crest-karabana.webp",
+    "cover": "/assets/research/black-silk/plates/crest-karabana-cover.webp",
+    "cols": 7,
+    "rows": 7,
+    "size": 160
+  },
+  "crest-kan": {
+    "image": "/assets/research/black-silk/plates/crest-kan.webp",
+    "cover": "/assets/research/black-silk/plates/crest-kan-cover.webp",
+    "cols": 6,
+    "rows": 6,
+    "size": 160
+  },
+  "crest-bellflower": {
+    "image": "/assets/research/black-silk/plates/crest-bellflower.webp",
+    "cover": "/assets/research/black-silk/plates/crest-bellflower-cover.webp",
+    "cols": 11,
+    "rows": 10,
+    "size": 160
+  },
+  "crest-chrysanthemum": {
+    "image": "/assets/research/black-silk/plates/crest-chrysanthemum.webp",
+    "cover": "/assets/research/black-silk/plates/crest-chrysanthemum-cover.webp",
+    "cols": 12,
+    "rows": 12,
+    "size": 160
+  },
+  "crest-arithmetic-block": {
+    "image": "/assets/research/black-silk/plates/crest-arithmetic-block.webp",
+    "cover": "/assets/research/black-silk/plates/crest-arithmetic-block-cover.webp",
+    "cols": 5,
+    "rows": 5,
+    "size": 160
+  },
+  "crest-kikkou": {
+    "image": "/assets/research/black-silk/plates/crest-kikkou.webp",
+    "cover": "/assets/research/black-silk/plates/crest-kikkou-cover.webp",
+    "cols": 7,
+    "rows": 7,
+    "size": 160
+  },
+  "crest-gyouyou": {
+    "image": "/assets/research/black-silk/plates/crest-gyouyou.webp",
+    "cover": "/assets/research/black-silk/plates/crest-gyouyou-cover.webp",
+    "cols": 5,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-kine": {
+    "image": "/assets/research/black-silk/plates/crest-kine.webp",
+    "cover": "/assets/research/black-silk/plates/crest-kine-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-paulownia": {
+    "image": "/assets/research/black-silk/plates/crest-paulownia.webp",
+    "cover": "/assets/research/black-silk/plates/crest-paulownia-cover.webp",
+    "cols": 12,
+    "rows": 11,
+    "size": 160
+  },
+  "crest-kuginuki": {
+    "image": "/assets/research/black-silk/plates/crest-kuginuki.webp",
+    "cover": "/assets/research/black-silk/plates/crest-kuginuki-cover.webp",
+    "cols": 5,
+    "rows": 5,
+    "size": 160
+  },
+  "crest-kudzu": {
+    "image": "/assets/research/black-silk/plates/crest-kudzu.webp",
+    "cover": "/assets/research/black-silk/plates/crest-kudzu-cover.webp",
+    "cols": 2,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-gardenia": {
+    "image": "/assets/research/black-silk/plates/crest-gardenia.webp",
+    "cover": "/assets/research/black-silk/plates/crest-gardenia-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-kutsuwa": {
+    "image": "/assets/research/black-silk/plates/crest-kutsuwa.webp",
+    "cover": "/assets/research/black-silk/plates/crest-kutsuwa-cover.webp",
+    "cols": 5,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-cloud": {
+    "image": "/assets/research/black-silk/plates/crest-cloud.webp",
+    "cover": "/assets/research/black-silk/plates/crest-cloud-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-cross": {
+    "image": "/assets/research/black-silk/plates/crest-cross.webp",
+    "cover": "/assets/research/black-silk/plates/crest-cross-cover.webp",
+    "cols": 2,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-wheel": {
+    "image": "/assets/research/black-silk/plates/crest-wheel.webp",
+    "cover": "/assets/research/black-silk/plates/crest-wheel-cover.webp",
+    "cols": 5,
+    "rows": 5,
+    "size": 160
+  },
+  "crest-walnut": {
+    "image": "/assets/research/black-silk/plates/crest-walnut.webp",
+    "cover": "/assets/research/black-silk/plates/crest-walnut-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-hoe": {
+    "image": "/assets/research/black-silk/plates/crest-hoe.webp",
+    "cover": "/assets/research/black-silk/plates/crest-hoe-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-sword": {
+    "image": "/assets/research/black-silk/plates/crest-sword.webp",
+    "cover": "/assets/research/black-silk/plates/crest-sword-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-genjikou": {
+    "image": "/assets/research/black-silk/plates/crest-genjikou.webp",
+    "cover": "/assets/research/black-silk/plates/crest-genjikou-cover.webp",
+    "cols": 10,
+    "rows": 9,
+    "size": 160
+  },
+  "crest-kougai": {
+    "image": "/assets/research/black-silk/plates/crest-kougai.webp",
+    "cover": "/assets/research/black-silk/plates/crest-kougai-cover.webp",
+    "cols": 2,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-nuphar": {
+    "image": "/assets/research/black-silk/plates/crest-nuphar.webp",
+    "cover": "/assets/research/black-silk/plates/crest-nuphar-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-gotoku": {
+    "image": "/assets/research/black-silk/plates/crest-gotoku.webp",
+    "cover": "/assets/research/black-silk/plates/crest-gotoku-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-kotoji": {
+    "image": "/assets/research/black-silk/plates/crest-kotoji.webp",
+    "cover": "/assets/research/black-silk/plates/crest-kotoji-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-koma": {
+    "image": "/assets/research/black-silk/plates/crest-koma.webp",
+    "cover": "/assets/research/black-silk/plates/crest-koma-cover.webp",
+    "cols": 2,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-koma-2": {
+    "image": "/assets/research/black-silk/plates/crest-koma-2.webp",
+    "cover": "/assets/research/black-silk/plates/crest-koma-2-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-cherry-blossom": {
+    "image": "/assets/research/black-silk/plates/crest-cherry-blossom.webp",
+    "cover": "/assets/research/black-silk/plates/crest-cherry-blossom-cover.webp",
+    "cols": 9,
+    "rows": 8,
+    "size": 160
+  },
+  "crest-bamboo-leaves": {
+    "image": "/assets/research/black-silk/plates/crest-bamboo-leaves.webp",
+    "cover": "/assets/research/black-silk/plates/crest-bamboo-leaves-cover.webp",
+    "cols": 11,
+    "rows": 11,
+    "size": 160
+  },
+  "crest-character": {
+    "image": "/assets/research/black-silk/plates/crest-character.webp",
+    "cover": "/assets/research/black-silk/plates/crest-character-cover.webp",
+    "cols": 9,
+    "rows": 8,
+    "size": 160
+  },
+  "crest-jigami": {
+    "image": "/assets/research/black-silk/plates/crest-jigami.webp",
+    "cover": "/assets/research/black-silk/plates/crest-jigami-cover.webp",
+    "cols": 5,
+    "rows": 5,
+    "size": 160
+  },
+  "crest-sippou": {
+    "image": "/assets/research/black-silk/plates/crest-sippou.webp",
+    "cover": "/assets/research/black-silk/plates/crest-sippou-cover.webp",
+    "cols": 6,
+    "rows": 6,
+    "size": 160
+  },
+  "crest-janome": {
+    "image": "/assets/research/black-silk/plates/crest-janome.webp",
+    "cover": "/assets/research/black-silk/plates/crest-janome-cover.webp",
+    "cols": 5,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-list-2285": {
+    "image": "/assets/research/black-silk/plates/crest-list-2285.webp",
+    "cover": "/assets/research/black-silk/plates/crest-list-2285-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-palm": {
+    "image": "/assets/research/black-silk/plates/crest-palm.webp",
+    "cover": "/assets/research/black-silk/plates/crest-palm-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-narcissus": {
+    "image": "/assets/research/black-silk/plates/crest-narcissus.webp",
+    "cover": "/assets/research/black-silk/plates/crest-narcissus-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-cedar": {
+    "image": "/assets/research/black-silk/plates/crest-cedar.webp",
+    "cover": "/assets/research/black-silk/plates/crest-cedar-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-hood": {
+    "image": "/assets/research/black-silk/plates/crest-hood.webp",
+    "cover": "/assets/research/black-silk/plates/crest-hood-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-bell": {
+    "image": "/assets/research/black-silk/plates/crest-bell.webp",
+    "cover": "/assets/research/black-silk/plates/crest-bell-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-pampas-grass": {
+    "image": "/assets/research/black-silk/plates/crest-pampas-grass.webp",
+    "cover": "/assets/research/black-silk/plates/crest-pampas-grass-cover.webp",
+    "cols": 2,
+    "rows": 1,
+    "size": 160
+  },
+  "crest-beach": {
+    "image": "/assets/research/black-silk/plates/crest-beach.webp",
+    "cover": "/assets/research/black-silk/plates/crest-beach-cover.webp",
+    "cols": 6,
+    "rows": 6,
+    "size": 160
+  },
+  "crest-sumiire-sumikiri": {
+    "image": "/assets/research/black-silk/plates/crest-sumiire-sumikiri.webp",
+    "cover": "/assets/research/black-silk/plates/crest-sumiire-sumikiri-cover.webp",
+    "cols": 5,
+    "rows": 5,
+    "size": 160
+  },
+  "crest-violet": {
+    "image": "/assets/research/black-silk/plates/crest-violet.webp",
+    "cover": "/assets/research/black-silk/plates/crest-violet-cover.webp",
+    "cols": 2,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-list-mizunokirikuchi": {
+    "image": "/assets/research/black-silk/plates/crest-list-mizunokirikuchi.webp",
+    "cover": "/assets/research/black-silk/plates/crest-list-mizunokirikuchi-cover.webp",
+    "cols": 2,
+    "rows": 1,
+    "size": 160
+  },
+  "crest-money": {
+    "image": "/assets/research/black-silk/plates/crest-money.webp",
+    "cover": "/assets/research/black-silk/plates/crest-money-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-white-radish": {
+    "image": "/assets/research/black-silk/plates/crest-white-radish.webp",
+    "cover": "/assets/research/black-silk/plates/crest-white-radish-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-hawk-feather": {
+    "image": "/assets/research/black-silk/plates/crest-hawk-feather.webp",
+    "cover": "/assets/research/black-silk/plates/crest-hawk-feather-cover.webp",
+    "cols": 8,
+    "rows": 7,
+    "size": 160
+  },
+  "crest-takaramusubi": {
+    "image": "/assets/research/black-silk/plates/crest-takaramusubi.webp",
+    "cover": "/assets/research/black-silk/plates/crest-takaramusubi-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-tama": {
+    "image": "/assets/research/black-silk/plates/crest-tama.webp",
+    "cover": "/assets/research/black-silk/plates/crest-tama-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-tachibana": {
+    "image": "/assets/research/black-silk/plates/crest-tachibana.webp",
+    "cover": "/assets/research/black-silk/plates/crest-tachibana-cover.webp",
+    "cols": 8,
+    "rows": 8,
+    "size": 160
+  },
+  "crest-chikiri": {
+    "image": "/assets/research/black-silk/plates/crest-chikiri.webp",
+    "cover": "/assets/research/black-silk/plates/crest-chikiri-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-tomoe": {
+    "image": "/assets/research/black-silk/plates/crest-tomoe.webp",
+    "cover": "/assets/research/black-silk/plates/crest-tomoe-cover.webp",
+    "cols": 9,
+    "rows": 8,
+    "size": 160
+  },
+  "crest-scissors": {
+    "image": "/assets/research/black-silk/plates/crest-scissors.webp",
+    "cover": "/assets/research/black-silk/plates/crest-scissors-cover.webp",
+    "cols": 2,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-clove": {
+    "image": "/assets/research/black-silk/plates/crest-clove.webp",
+    "cover": "/assets/research/black-silk/plates/crest-clove-cover.webp",
+    "cols": 7,
+    "rows": 7,
+    "size": 160
+  },
+  "crest-chouban": {
+    "image": "/assets/research/black-silk/plates/crest-chouban.webp",
+    "cover": "/assets/research/black-silk/plates/crest-chouban-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-butterfly": {
+    "image": "/assets/research/black-silk/plates/crest-butterfly.webp",
+    "cover": "/assets/research/black-silk/plates/crest-butterfly-cover.webp",
+    "cols": 9,
+    "rows": 9,
+    "size": 160
+  },
+  "crest-moon": {
+    "image": "/assets/research/black-silk/plates/crest-moon.webp",
+    "cover": "/assets/research/black-silk/plates/crest-moon-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-ivy": {
+    "image": "/assets/research/black-silk/plates/crest-ivy.webp",
+    "cover": "/assets/research/black-silk/plates/crest-ivy-cover.webp",
+    "cols": 8,
+    "rows": 8,
+    "size": 160
+  },
+  "crest-mallet": {
+    "image": "/assets/research/black-silk/plates/crest-mallet.webp",
+    "cover": "/assets/research/black-silk/plates/crest-mallet-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-tsuzumi": {
+    "image": "/assets/research/black-silk/plates/crest-tsuzumi.webp",
+    "cover": "/assets/research/black-silk/plates/crest-tsuzumi-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-antler-horn": {
+    "image": "/assets/research/black-silk/plates/crest-antler-horn.webp",
+    "cover": "/assets/research/black-silk/plates/crest-antler-horn-cover.webp",
+    "cols": 5,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-crane": {
+    "image": "/assets/research/black-silk/plates/crest-crane.webp",
+    "cover": "/assets/research/black-silk/plates/crest-crane-cover.webp",
+    "cols": 7,
+    "rows": 6,
+    "size": 160
+  },
+  "crest-clematis-florida": {
+    "image": "/assets/research/black-silk/plates/crest-clematis-florida.webp",
+    "cover": "/assets/research/black-silk/plates/crest-clematis-florida-cover.webp",
+    "cols": 5,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-chili": {
+    "image": "/assets/research/black-silk/plates/crest-chili.webp",
+    "cover": "/assets/research/black-silk/plates/crest-chili-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-torii": {
+    "image": "/assets/research/black-silk/plates/crest-torii.webp",
+    "cover": "/assets/research/black-silk/plates/crest-torii-cover.webp",
+    "cols": 2,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-nami": {
+    "image": "/assets/research/black-silk/plates/crest-nami.webp",
+    "cover": "/assets/research/black-silk/plates/crest-nami-cover.webp",
+    "cols": 5,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-nandina": {
+    "image": "/assets/research/black-silk/plates/crest-nandina.webp",
+    "cover": "/assets/research/black-silk/plates/crest-nandina-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-flag": {
+    "image": "/assets/research/black-silk/plates/crest-flag.webp",
+    "cover": "/assets/research/black-silk/plates/crest-flag-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-lotus": {
+    "image": "/assets/research/black-silk/plates/crest-lotus.webp",
+    "cover": "/assets/research/black-silk/plates/crest-lotus-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-bashou": {
+    "image": "/assets/research/black-silk/plates/crest-bashou.webp",
+    "cover": "/assets/research/black-silk/plates/crest-bashou-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-hagoita": {
+    "image": "/assets/research/black-silk/plates/crest-hagoita.webp",
+    "cover": "/assets/research/black-silk/plates/crest-hagoita-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-eggplant": {
+    "image": "/assets/research/black-silk/plates/crest-eggplant.webp",
+    "cover": "/assets/research/black-silk/plates/crest-eggplant-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-pink": {
+    "image": "/assets/research/black-silk/plates/crest-pink.webp",
+    "cover": "/assets/research/black-silk/plates/crest-pink-cover.webp",
+    "cols": 5,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-nanakusa": {
+    "image": "/assets/research/black-silk/plates/crest-nanakusa.webp",
+    "cover": "/assets/research/black-silk/plates/crest-nanakusa-cover.webp",
+    "cols": 1,
+    "rows": 1,
+    "size": 160
+  },
+  "crest-lespedeza": {
+    "image": "/assets/research/black-silk/plates/crest-lespedeza.webp",
+    "cover": "/assets/research/black-silk/plates/crest-lespedeza-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-letter": {
+    "image": "/assets/research/black-silk/plates/crest-letter.webp",
+    "cover": "/assets/research/black-silk/plates/crest-letter-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-ship": {
+    "image": "/assets/research/black-silk/plates/crest-ship.webp",
+    "cover": "/assets/research/black-silk/plates/crest-ship-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-grapes": {
+    "image": "/assets/research/black-silk/plates/crest-grapes.webp",
+    "cover": "/assets/research/black-silk/plates/crest-grapes-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-bag": {
+    "image": "/assets/research/black-silk/plates/crest-bag.webp",
+    "cover": "/assets/research/black-silk/plates/crest-bag-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-gourd-2": {
+    "image": "/assets/research/black-silk/plates/crest-gourd-2.webp",
+    "cover": "/assets/research/black-silk/plates/crest-gourd-2-cover.webp",
+    "cols": 5,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-hikiryou": {
+    "image": "/assets/research/black-silk/plates/crest-hikiryou.webp",
+    "cover": "/assets/research/black-silk/plates/crest-hikiryou-cover.webp",
+    "cols": 5,
+    "rows": 5,
+    "size": 160
+  },
+  "crest-holly": {
+    "image": "/assets/research/black-silk/plates/crest-holly.webp",
+    "cover": "/assets/research/black-silk/plates/crest-holly-cover.webp",
+    "cols": 6,
+    "rows": 5,
+    "size": 160
+  },
+  "crest-fire-bell": {
+    "image": "/assets/research/black-silk/plates/crest-fire-bell.webp",
+    "cover": "/assets/research/black-silk/plates/crest-fire-bell-cover.webp",
+    "cols": 2,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-sunlight": {
+    "image": "/assets/research/black-silk/plates/crest-sunlight.webp",
+    "cover": "/assets/research/black-silk/plates/crest-sunlight-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-clam": {
+    "image": "/assets/research/black-silk/plates/crest-clam.webp",
+    "cover": "/assets/research/black-silk/plates/crest-clam-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-feather-broom": {
+    "image": "/assets/research/black-silk/plates/crest-feather-broom.webp",
+    "cover": "/assets/research/black-silk/plates/crest-feather-broom-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-wisteria": {
+    "image": "/assets/research/black-silk/plates/crest-wisteria.webp",
+    "cover": "/assets/research/black-silk/plates/crest-wisteria-cover.webp",
+    "cols": 12,
+    "rows": 12,
+    "size": 160
+  },
+  "crest-pear": {
+    "image": "/assets/research/black-silk/plates/crest-pear.webp",
+    "cover": "/assets/research/black-silk/plates/crest-pear-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-noshi": {
+    "image": "/assets/research/black-silk/plates/crest-noshi.webp",
+    "cover": "/assets/research/black-silk/plates/crest-noshi-cover.webp",
+    "cols": 8,
+    "rows": 7,
+    "size": 160
+  },
+  "crest-feather-fan": {
+    "image": "/assets/research/black-silk/plates/crest-feather-fan.webp",
+    "cover": "/assets/research/black-silk/plates/crest-feather-fan-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-pigeon": {
+    "image": "/assets/research/black-silk/plates/crest-pigeon.webp",
+    "cover": "/assets/research/black-silk/plates/crest-pigeon-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-hanabishi": {
+    "image": "/assets/research/black-silk/plates/crest-hanabishi.webp",
+    "cover": "/assets/research/black-silk/plates/crest-hanabishi-cover.webp",
+    "cols": 9,
+    "rows": 9,
+    "size": 160
+  },
+  "crest-feather": {
+    "image": "/assets/research/black-silk/plates/crest-feather.webp",
+    "cover": "/assets/research/black-silk/plates/crest-feather-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-rhombus": {
+    "image": "/assets/research/black-silk/plates/crest-rhombus.webp",
+    "cover": "/assets/research/black-silk/plates/crest-rhombus-cover.webp",
+    "cols": 9,
+    "rows": 8,
+    "size": 160
+  },
+  "crest-bundou": {
+    "image": "/assets/research/black-silk/plates/crest-bundou.webp",
+    "cover": "/assets/research/black-silk/plates/crest-bundou-cover.webp",
+    "cols": 5,
+    "rows": 5,
+    "size": 160
+  },
+  "crest-hei": {
+    "image": "/assets/research/black-silk/plates/crest-hei.webp",
+    "cover": "/assets/research/black-silk/plates/crest-hei-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-pot": {
+    "image": "/assets/research/black-silk/plates/crest-pot.webp",
+    "cover": "/assets/research/black-silk/plates/crest-pot-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-sail": {
+    "image": "/assets/research/black-silk/plates/crest-sail.webp",
+    "cover": "/assets/research/black-silk/plates/crest-sail-cover.webp",
+    "cols": 6,
+    "rows": 5,
+    "size": 160
+  },
+  "crest-cup": {
+    "image": "/assets/research/black-silk/plates/crest-cup.webp",
+    "cover": "/assets/research/black-silk/plates/crest-cup-cover.webp",
+    "cols": 2,
+    "rows": 1,
+    "size": 160
+  },
+  "crest-phoenix": {
+    "image": "/assets/research/black-silk/plates/crest-phoenix.webp",
+    "cover": "/assets/research/black-silk/plates/crest-phoenix-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-star": {
+    "image": "/assets/research/black-silk/plates/crest-star.webp",
+    "cover": "/assets/research/black-silk/plates/crest-star-cover.webp",
+    "cols": 7,
+    "rows": 7,
+    "size": 160
+  },
+  "crest-peony": {
+    "image": "/assets/research/black-silk/plates/crest-peony.webp",
+    "cover": "/assets/research/black-silk/plates/crest-peony-cover.webp",
+    "cols": 9,
+    "rows": 9,
+    "size": 160
+  },
+  "crest-hoya": {
+    "image": "/assets/research/black-silk/plates/crest-hoya.webp",
+    "cover": "/assets/research/black-silk/plates/crest-hoya-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-axe": {
+    "image": "/assets/research/black-silk/plates/crest-axe.webp",
+    "cover": "/assets/research/black-silk/plates/crest-axe-cover.webp",
+    "cols": 4,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-masu": {
+    "image": "/assets/research/black-silk/plates/crest-masu.webp",
+    "cover": "/assets/research/black-silk/plates/crest-masu-cover.webp",
+    "cols": 5,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-pine": {
+    "image": "/assets/research/black-silk/plates/crest-pine.webp",
+    "cover": "/assets/research/black-silk/plates/crest-pine-cover.webp",
+    "cols": 6,
+    "rows": 6,
+    "size": 160
+  },
+  "crest-pine-needles": {
+    "image": "/assets/research/black-silk/plates/crest-pine-needles.webp",
+    "cover": "/assets/research/black-silk/plates/crest-pine-needles-cover.webp",
+    "cols": 7,
+    "rows": 7,
+    "size": 160
+  },
+  "crest-mamezou": {
+    "image": "/assets/research/black-silk/plates/crest-mamezou.webp",
+    "cover": "/assets/research/black-silk/plates/crest-mamezou-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-mamori": {
+    "image": "/assets/research/black-silk/plates/crest-mamori.webp",
+    "cover": "/assets/research/black-silk/plates/crest-mamori-cover.webp",
+    "cols": 5,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-mari": {
+    "image": "/assets/research/black-silk/plates/crest-mari.webp",
+    "cover": "/assets/research/black-silk/plates/crest-mari-cover.webp",
+    "cols": 2,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-maribasami": {
+    "image": "/assets/research/black-silk/plates/crest-maribasami.webp",
+    "cover": "/assets/research/black-silk/plates/crest-maribasami-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-swastika": {
+    "image": "/assets/research/black-silk/plates/crest-swastika.webp",
+    "cover": "/assets/research/black-silk/plates/crest-swastika-cover.webp",
+    "cols": 6,
+    "rows": 5,
+    "size": 160
+  },
+  "crest-myouga": {
+    "image": "/assets/research/black-silk/plates/crest-myouga.webp",
+    "cover": "/assets/research/black-silk/plates/crest-myouga-cover.webp",
+    "cols": 8,
+    "rows": 8,
+    "size": 160
+  },
+  "crest-centipede": {
+    "image": "/assets/research/black-silk/plates/crest-centipede.webp",
+    "cover": "/assets/research/black-silk/plates/crest-centipede-cover.webp",
+    "cols": 2,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-quince": {
+    "image": "/assets/research/black-silk/plates/crest-quince.webp",
+    "cover": "/assets/research/black-silk/plates/crest-quince-cover.webp",
+    "cols": 7,
+    "rows": 7,
+    "size": 160
+  },
+  "crest-maple": {
+    "image": "/assets/research/black-silk/plates/crest-maple.webp",
+    "cover": "/assets/research/black-silk/plates/crest-maple-cover.webp",
+    "cols": 5,
+    "rows": 5,
+    "size": 160
+  },
+  "crest-peach": {
+    "image": "/assets/research/black-silk/plates/crest-peach.webp",
+    "cover": "/assets/research/black-silk/plates/crest-peach-cover.webp",
+    "cols": 3,
+    "rows": 2,
+    "size": 160
+  },
+  "crest-moromuki": {
+    "image": "/assets/research/black-silk/plates/crest-moromuki.webp",
+    "cover": "/assets/research/black-silk/plates/crest-moromuki-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-arrow": {
+    "image": "/assets/research/black-silk/plates/crest-arrow.webp",
+    "cover": "/assets/research/black-silk/plates/crest-arrow-cover.webp",
+    "cols": 6,
+    "rows": 6,
+    "size": 160
+  },
+  "crest-arrowhead-2": {
+    "image": "/assets/research/black-silk/plates/crest-arrowhead-2.webp",
+    "cover": "/assets/research/black-silk/plates/crest-arrowhead-2-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-mountain": {
+    "image": "/assets/research/black-silk/plates/crest-mountain.webp",
+    "cover": "/assets/research/black-silk/plates/crest-mountain-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-yamagata": {
+    "image": "/assets/research/black-silk/plates/crest-yamagata.webp",
+    "cover": "/assets/research/black-silk/plates/crest-yamagata-cover.webp",
+    "cols": 5,
+    "rows": 5,
+    "size": 160
+  },
+  "crest-yamabuki": {
+    "image": "/assets/research/black-silk/plates/crest-yamabuki.webp",
+    "cover": "/assets/research/black-silk/plates/crest-yamabuki-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-yamanoji": {
+    "image": "/assets/research/black-silk/plates/crest-yamanoji.webp",
+    "cover": "/assets/research/black-silk/plates/crest-yamanoji-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-yuiwata": {
+    "image": "/assets/research/black-silk/plates/crest-yuiwata.webp",
+    "cover": "/assets/research/black-silk/plates/crest-yuiwata-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-snow": {
+    "image": "/assets/research/black-silk/plates/crest-snow.webp",
+    "cover": "/assets/research/black-silk/plates/crest-snow-cover.webp",
+    "cols": 6,
+    "rows": 5,
+    "size": 160
+  },
+  "crest-yotsume": {
+    "image": "/assets/research/black-silk/plates/crest-yotsume.webp",
+    "cover": "/assets/research/black-silk/plates/crest-yotsume-cover.webp",
+    "cols": 8,
+    "rows": 8,
+    "size": 160
+  },
+  "crest-orchid": {
+    "image": "/assets/research/black-silk/plates/crest-orchid.webp",
+    "cover": "/assets/research/black-silk/plates/crest-orchid-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-rikko": {
+    "image": "/assets/research/black-silk/plates/crest-rikko.webp",
+    "cover": "/assets/research/black-silk/plates/crest-rikko-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-gentian": {
+    "image": "/assets/research/black-silk/plates/crest-gentian.webp",
+    "cover": "/assets/research/black-silk/plates/crest-gentian-cover.webp",
+    "cols": 7,
+    "rows": 6,
+    "size": 160
+  },
+  "crest-cakraratna": {
+    "image": "/assets/research/black-silk/plates/crest-cakraratna.webp",
+    "cover": "/assets/research/black-silk/plates/crest-cakraratna-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-candle": {
+    "image": "/assets/research/black-silk/plates/crest-candle.webp",
+    "cover": "/assets/research/black-silk/plates/crest-candle-cover.webp",
+    "cols": 3,
+    "rows": 3,
+    "size": 160
+  },
+  "crest-dragon": {
+    "image": "/assets/research/black-silk/plates/crest-dragon.webp",
+    "cover": "/assets/research/black-silk/plates/crest-dragon-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  },
+  "crest-ring": {
+    "image": "/assets/research/black-silk/plates/crest-ring.webp",
+    "cover": "/assets/research/black-silk/plates/crest-ring-cover.webp",
+    "cols": 6,
+    "rows": 6,
+    "size": 160
+  },
+  "crest-wachigai": {
+    "image": "/assets/research/black-silk/plates/crest-wachigai.webp",
+    "cover": "/assets/research/black-silk/plates/crest-wachigai-cover.webp",
+    "cols": 6,
+    "rows": 5,
+    "size": 160
+  },
+  "crest-bracken": {
+    "image": "/assets/research/black-silk/plates/crest-bracken.webp",
+    "cover": "/assets/research/black-silk/plates/crest-bracken-cover.webp",
+    "cols": 4,
+    "rows": 4,
+    "size": 160
+  }
+}

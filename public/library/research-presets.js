@@ -29,6 +29,10 @@ export const chinaIchMuseum = {
 
 const presets=[
   {id:'china-folklore',title:'中国民俗学网',kind:'websites',summary:'中国民俗学会主办的民俗学研究与信息平台。',url:'https://www.chinafolklore.org/',cover:'/assets/china-folklore-logo.gif'},
+  {id:'black-silk', title:'京の黒染屋', kind:'websites', coverFit:'contain', brandHeading:true,
+    url:'https://www.black-silk.com/', cover:'/assets/research/black-silk/wordmark.png',
+    host:'馬場染工業株式会社', country:'日本', place:'日本 · 京都市', regionId:'world-392',
+    nodeRefs:['#/region/world-392'], directoryUrl:'https://www.black-silk.com/crest-list/'},
   {id:'shadow-digital-museum',title:'皮影数字博物馆',kind:'websites',coverFit:'contain',summary:'中国美术学院皮影数字博物馆，展示皮影艺术与相关数字资源。',url:'https://shadow.caa.edu.cn/',cover:'/assets/research/shadow-digital-museum-logo.png'},
   {id:'chinese-traditional-music-archive',title:'中国传统音乐录音档案',kind:'websites',summary:'中国艺术研究院建设的中国传统音乐录音档案与专题资源平台。',url:'https://www.ctmsa-cnaa.com/#/',cover:'/assets/research/chinese-traditional-music-archive-home.png'},
 

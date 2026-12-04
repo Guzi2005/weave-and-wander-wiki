@@ -55,6 +55,20 @@
   .ap-sakura-plate img { width:min(100%,4rem); }
 }
 
-.ap-detail-heading h1 .entry-inline-names {display:inline;margin:0;font-size:.62em;line-height:1.35}
+.ap-detail-heading h1 .entry-inline-names {display:inline;margin:0;font-size:1em;line-height:1.35}
 .ap-detail-heading h1 .entry-inline-names .entry-name {margin-inline-start:.5em;max-width:100%}
 .ap-media-modes[hidden] {display:none}
+
+.kamon-directory form,.kamon-actions {display:flex;flex-wrap:wrap;align-items:baseline;gap:.7rem 1rem}
+.kamon-directory :is(input,select) {font:inherit;max-width:100%;color:inherit;background:transparent;border:0;border-bottom:1px solid var(--line-dark)}
+.kamon-family-links {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,10em),1fr));gap:.4rem 1rem}
+.kamon-family-links a,.kamon-plates a {color:inherit;text-decoration:none}
+.kamon-family-links a:is(:hover,:focus-visible),.kamon-plates a:is(:hover,:focus-visible) span {text-decoration:underline}
+.kamon-directory small,.kamon-plates small {font-variant-numeric:tabular-nums;color:var(--ink-soft)}
+.kamon-plates {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,6.2rem),1fr));gap:1rem .5rem;list-style:none;padding:0}
+.kamon-plates a {display:grid;justify-items:center;gap:.16rem;text-align:center;line-height:1.25}
+.kamon-plates svg {width:100%;max-width:5rem;aspect-ratio:1}
+.kamon-single {max-width:21rem;margin:1rem auto;text-align:center}
+.kamon-single svg {display:block;width:100%;aspect-ratio:1}
+.kamon-legacy {margin-block:2rem}
+@media(max-width:600px){.kamon-plates{grid-template-columns:repeat(4,minmax(0,1fr));font-size:.82rem}}

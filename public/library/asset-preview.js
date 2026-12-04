@@ -1,3 +1,4 @@
+import {blackSilkPlate,kamonTags} from './black-silk.js';
 import {catalogText,indexNativeNames,languageRun} from './catalog-type.js';
 import {additionalNames,namedTitle,referenceUrl,webReference} from './web-reference.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
@@ -434,7 +435,7 @@ export function createAssetPreview(data){
     ).join('');
     return `<section class="ap-detail-section ap-pattern-text"${record.ai_pattern_text ? ` data-ai-section="${escape(record.id)}:pattern"` : ''}><h2>纹样说明</h2>${sections}</section>`;
   }
-  function detail(item){
+  function detail(item,params){
     const section=materialSections.find(section=>section.key===item.kind);
     const parent=item.record?.parent_id&&byId.get(item.record.parent_id);
     const model=item.kind==='drawings'&&byId.get(item.record.id);
@@ -464,14 +465,17 @@ export function createAssetPreview(data){
     const imageTagged=hasSourceImages(item.record);
     const imageLink=`<a class="ap-bookmark-tag" data-primary-tag href="${imageLibraryHref}">图像</a>`;
     const primaryTag=item.kind==='books' || (detailLabel==='图像' && imageTagged)?'':`<span class="ap-bookmark-tag" data-primary-tag>${escape(detailLabel)}</span>`;
-    const attribute=primaryTag+(imageTagged?imageLink:'');
-    if(sakuraIndex){
-      const variants=items.filter(other=>other.kind==='motifs' && other.record?.collection_id==='jp_sakura' && other.record.id!==sakuraPlateId)
-        .sort((a,b)=>a.record.id.localeCompare(b.record.id));
+    const kamon=item.record?.blackSilk;
+    const attribute=primaryTag+(imageTagged?imageLink:'')+(item.record?.source?.site_id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'')+(item.record?.blackSilkNumber?`<small data-primary-tag>家纹编号 ${escape(item.record.blackSilkNumber)}</small>`:'');
+    if(sakuraIndex || kamon){
+      const variants=sakuraIndex?items.filter(other=>other.kind==='motifs' && other.record?.collection_id==='jp_sakura' && other.record.id!==sakuraPlateId)
+        .sort((a,b)=>a.record.id.localeCompare(b.record.id)):[];
       const cells=variants.map(other=>`<li><a href="${assetHref(other.id)}">${image(other.cover,'')}<span>${escape(other.title)}</span></a></li>`).join('');
+      const representative=sakuraIndex?byId.get('images-WW-PAT-JP-SAKURA-14'):item;
+      const legacy=cells?`<ul class="ap-sakura-plate" aria-label="樱纹图版">${cells}</ul>`:'';
       return `${trail}<header class="ap-detail-heading has-pattern-diagram"><div class="ap-heading-copy"><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div></div>
-        <img class="ap-pattern-diagram" src="${escape(item.cover)}" alt="樱纹基本形"></header>
-        <ul class="ap-sakura-plate" aria-label="樱纹图版">${cells}</ul>${sourceFooter(item)}`;
+        <img class="ap-pattern-diagram" src="${escape(representative?.cover||item.cover)}" alt="${escape(representative?.title||item.title)}"></header>
+        ${kamon?blackSilkPlate(item.record,params):''}${legacy&&kamon?`<details class="kamon-legacy"><summary>赏录园樱纹图版 · ${variants.length}</summary>${legacy}</details>`:legacy}${sourceFooter(item)}`;
     }
     if(item.kind==='files')return `${trail}<header class="ap-detail-heading"><div><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div></div></header>${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
 
@@ -563,9 +567,9 @@ export function createAssetPreview(data){
       const index=(current.record.media||[]).findIndex(entry=>mediaKey(current.record,entry)===params.get('media'));
       if(index!==-1){mediaIndex=index;mode='images';}
     }
-    return detailWithReferences(current);
+    return detailWithReferences(current,params);
   }
-  function detailWithReferences(item){
+  function detailWithReferences(item,params=new URLSearchParams()){
     const record=item.record;
     const references=[];
     const siteInSidebar=websites.has(record?.source?.site_id);
@@ -606,7 +610,7 @@ export function createAssetPreview(data){
       const target = byId.get(id) || byId.get('images-'+id);
       return target ? `<li><a href="${assetHref(id)}">${catalogText(target.title,target.record?.names)}</a></li>` : '';
     }).join('');
-    return detail(item)+(regional||pictures)+(pictures && item.kind==='files'?mediaDialog():'')
+    return detail(item,params)+(regional||pictures)+(pictures && item.kind==='files'?mediaDialog():'')
       + (references.length ? `<section class="ap-detail-section entry-references" data-ai-section="${escape(record.id)}:references"><h2>资料来源</h2><ol>${references.map(ref=>'<li>'+ref+'</li>').join('')}</ol></section>` : '')
       + (evidence.length ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:citations"><h2>资料引文</h2><ul>${evidence.join('')}</ul></section>` : '')
       + (relatedLinks ? `<section class="ap-detail-section"><h2>关联条目</h2><ul>${relatedLinks}</ul></section>` : '');
@@ -621,7 +625,7 @@ export function createAssetPreview(data){
     }
     if(!current)return;
     events=new AbortController();
-    if(root.querySelector('.ap-sakura-plate'))return;
+    if(current.record?.blackSilk || root.querySelector('.ap-sakura-plate'))return;
     mountSourceMaps(root);
     if(current.kind==='books')mountContentsScans(root,events.signal);
     if(current?.entry?.id==='norse-band'){mountNorse(root,events.signal);return;}

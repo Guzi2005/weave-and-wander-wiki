@@ -73,6 +73,14 @@ body:has(.research-books) .site-header{background:var(--paper)}
 .research-card-site-logo .research-cover img{object-fit:contain;box-sizing:border-box;padding:1rem;opacity:1;filter:none}
 .research-card-site-logo .research-caption h3{text-shadow:none}
 .research-card-site-logo .research-caption{display:none}
+.research-card-site-logo .research-cover:has(img[src$="/black-silk/wordmark.png"]){background:#1e201e}
+.region-site-wordmark{display:block;width:9rem;max-width:100%;height:auto}
+.research-brand-heading{margin:1rem 0}
+.research-brand-heading .research-detail-cover{width:min(100%,23rem);height:auto}
+.research-brand-heading img[src$="/black-silk/wordmark.png"],
+.region-site-wordmark[src$="/black-silk/wordmark.png"],
+.rm-site-brand img[src$="/black-silk/wordmark.png"]{box-sizing:border-box;background:#1e201e;padding:.7rem 1rem}
+
 @media(max-width:560px){.research-card-humanities{min-height:175px}.research-card-humanities .research-cover{min-height:125px}.research-card-website{aspect-ratio:1.35/1}.research-card-website .research-caption{padding:.8rem}.research-card-website .research-caption h3{font-size:1.05rem}}
 @media(max-width:680px){.research-grid-humanities{grid-template-columns:1fr}}
 .research-page.research-overview{max-width:none;margin:.45rem 0 2rem}
