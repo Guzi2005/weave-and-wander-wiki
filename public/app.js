@@ -1129,6 +1129,11 @@ async function route() {
         const cleanup=await renderAtlas({view,el,api,setNavCurrent,params,pathPart,isStale,token,loadAssets,ensembleCard,recordCard});
         if(isStale(token))cleanup?.();else leaveAtlas=cleanup;
       }
+    } else if (pathPart === '/research/metadata' || pathPart.startsWith('/research/metadata/')) {
+      setNavCurrent('research');
+      if (pathPart !== '/research/metadata') history.replaceState(history.state,'','#/research/metadata');
+      const {renderMetadata} = await import('/library/metadata/reader.js');
+      if (!isStale(token)) await renderMetadata({view,el,params,isStale,token});
     } else if(pathPart.startsWith('/research/techniques/entries/')){
       const {renderTechnique}=await import('/library/ich/yanchuan.js');
       if(!isStale(token))renderTechnique({view,el,setNavCurrent,pathPart});

@@ -320,8 +320,9 @@ body:has(.research-books) .site-header{flex:none}
 
 .research-wall .wall-caption cite{font-style:italic}
 @media(max-width:620px) and (orientation:portrait){
- .research-wall .wall-caption,.research-wall .wall-item::after{display:none}
- .research-wall .building-sticker{grid-template-rows:minmax(0,1fr);padding:2px 4px;gap:0}
+ .research-wall .wall-caption{display:block;font-size:.85rem;line-height:1.2}
+ .research-wall .wall-item::after{display:block}
+ .research-wall .building-sticker{grid-template-rows:minmax(0,1fr) auto;padding:2px 4px;gap:0}
  .research-wall .wall-techniques,.research-wall .wall-websites{grid-column:1/-1}
  .research-wall .wall-websites{grid-row:4}.research-wall .wall-exhibitions{grid-row:5}
  #view .research-overview>.research-wall{grid-template-rows:1.15fr 1.35fr 1fr .95fr 1fr}
@@ -334,30 +335,19 @@ body:has(.research-books) .site-header{flex:none}
 
 .research-institution-logo{display:block;width:9rem;max-width:100%;height:auto}
 
-.metadata-guide { max-width: 60rem; margin: 2rem auto 5rem; overflow-wrap: anywhere; }
-.metadata-guide > p, .metadata-guide section > p { max-width: 48em; line-height: 1.85; }
-.metadata-guide section { margin: 2rem 0; scroll-margin-top: 5rem; }
-.metadata-guide h2 { margin: 0 0 .7rem; }
-.metadata-guide table { width: 100%; border-collapse: collapse; line-height: 1.65; }
-.metadata-guide td, .metadata-guide th { text-align: left; vertical-align: top; padding: .7rem; border-bottom: 1px solid #a5afa7; }
-.metadata-guide th:first-child { width: 36%; }
-.metadata-guide table code { white-space: normal; }
-.metadata-toc { display: flex; flex-wrap: wrap; gap: .65rem 1.25rem; padding: 1rem 0; border-block: 1px solid #a5afa7; }
-.metadata-directory { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: .5rem 1rem; padding: 0; list-style: none; }
-.metadata-directory a { display: grid; padding: .65rem 0; }
-.metadata-directory span, .metadata-kind { font-size: .875rem; }
-.metadata-facts { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1rem; }
-.metadata-facts dd { margin: 0; }
-.metadata-guide details { border-top: 1px solid #a5afa7; padding: 1rem 0; }
-.metadata-guide summary { cursor: pointer; font-weight: 600; }
-.metadata-guide pre { overflow: auto; white-space: pre-wrap; padding: 1rem; background: #f2f4ef; color: #20362c; }
-@media(max-width: 600px) { .metadata-guide td, .metadata-guide th { padding: .4rem; } }
-
-@media (min-width: 800px) {
-  .metadata-example-layout:has(aside) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(13rem, 1fr); gap: 2rem; }
-  .metadata-example-layout aside { padding-left: 1.2rem; border-left: 1px solid #a5afa7; align-self: start; }
+.metadata-guide { max-width: 65rem; margin: 2rem auto 5rem; padding-inline: .75rem; overflow-wrap: anywhere; }
+.metadata-guide > p { max-width: 46rem; line-height: 1.7; }
+.metadata-guide select { margin: .4rem 0 1.25rem; max-width: 100%; padding: .45rem; font: inherit; }
+.metadata-guide details { border-top: 1px solid #a5afa7; scroll-margin-top: 5rem; }
+.metadata-guide summary { cursor: pointer; padding: .75rem 0; font-weight: 600; }
+.metadata-guide table { width: 100%; table-layout: fixed; margin-bottom: 1.4rem; border-collapse: collapse; line-height: 1.55; }
+.metadata-guide caption { padding: .3rem 0 .7rem; text-align: left; }
+.metadata-guide th, .metadata-guide td { text-align: left; vertical-align: top; padding: .55rem; border-bottom: 1px solid #c6ccc6; }
+.metadata-guide thead th { background: #e8eee8; color: #213d32; }
+.metadata-guide thead th:first-child { width: 26%; }
+.metadata-guide thead th:last-child { width: 28%; }
+.metadata-guide th code { display: block; font-size: .83em; font-weight: normal; white-space: normal; }
+@media (max-width: 600px) {
+  .metadata-guide th, .metadata-guide td { padding: .4rem .25rem; }
+  .metadata-guide thead th:first-child { width: 29%; }
 }
-
-.metadata-example figure { margin: 0 0 1.25rem; }
-.metadata-example figure img { display: block; width: 100%; max-width: 48rem; height: auto; }
-.metadata-example figcaption { margin-top: .5rem; font-size: .9rem; line-height: 1.6; }

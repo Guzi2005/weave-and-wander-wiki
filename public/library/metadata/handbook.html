@@ -1,111 +1,572 @@
 <!doctype html>
-<html lang="zh-CN">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>元数据著录规范 · W&amp;W Wiki</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>元数据著录规范 · W&amp;W Wiki</title><link rel="stylesheet" href="/research.css"></head><body>
 <article class="metadata-guide">
 <h1>元数据著录规范</h1>
-<p>供资料贡献者、编目者和复核者使用。按手头资料选择条目，查字段，再对照虚构样例。版本日期为 2026 年 12 月 4 日。</p>
-<p class="metadata-offline"><a href="/#/research/metadata?section=templates">按条目模板浏览虚构示例</a> · <a href="./examples.json">读取示例数据</a></p>
-<section id="scope" data-ai-section="metadata-guide:scope">
-<h2>从手头的资料开始</h2>
-<p>先问要识别的对象是什么。一套衣服、其中的一条腰带、拍摄腰带的照片，以及刊登照片的图录各有自己的题名和编号。套装用组成关系连接腰带，腰带用正文配图连接照片，照片用引文指向图录及其页码。主题相同的材料可以跨条目复用。</p>
-<p>只有一张照片也可以建条目。写下能从图中观察到的形制、构图和颜色，标明照片的来处。原资料没有交代的作者、纤维、年代、馆名、地点、族属或许可留空；已核对但仍有歧义的判断写入说明，注明谁作出的判断以及依据。如果原件只题「毡帽」，题名可写「某馆藏毡帽」，描述帽身形态时另列观察。</p>
-<p>填表时先确认识别对象、所属模板、题名和资料来处，再按证据逐项补录。在样例中，null 表示字段可容纳一个值而本次未知，[] 表示尚未列出成员；缺省字段依其写入接口处理。数据库默认值、人工拟题和原资料用语分别记述。</p>
-<p>以下字段以入库后的名称表示。普通表单、管理员编目、资料库覆盖层和预置目录各有自己的写入范围。示例中的时间、机构、对象和引文均服务于编目演示。示例编号只在规范内互引。</p>
-</section>
-<section id="record" data-ai-section="metadata-guide:record">
-<h2>档案记录与多语名称</h2>
-<table><thead><tr><th>字段</th><th>格式与填写依据</th></tr></thead><tbody>
-<tr><td><code>id</code></td><td>稳定字符串。普通档案可自动生成；指定 ID 使用 WW- 加大写字母或数字的连字符分段，最长 60 字符。改题保留 ID。编号宜体现来源系列或馆藏体系，采集软件名不入号。</td></tr>
-<tr><td><code>title</code>、<code>names[].lang</code>、<code>names[].text</code></td><td>正式题名应可独立辨识对象，最长 120 字符。异名逐项记录 BCP 47 语种与原拼写，至多 50 项，各名称最长 200 字符。录入框每行写「lt | 名称」。普通英语用 en；同组确有英美异词时分别用 en-GB、en-US。乌克兰语拉丁转写用 uk-Latn。语种标记放在名称字段，原名保留变音符与转写体系。页面以 Ysabeau 排非英文拉丁文字；普通英文省略旗标，英美异词同列时分别标示。</td></tr>
-<tr><td><code>record_type</code>、<code>category</code></td><td>结构枚举 object 单件、ensemble 套装、component 部件。普通表单类别为服装、饰品、布艺、玩具、工具、其他、纹样、待分类。预置编目还使用图像、书目、地区、头饰、鞋履等；结构和类别分别填写。</td></tr>
-<tr><td><code>status</code>、<code>revision</code>、<code>created_at</code>、<code>updated_at</code></td><td>新档案默认待整理，可改为待考证、考证中、已整理。修订号与创建、更新时间由系统管理。“已整理”和页面的人工验收分别记录。</td></tr>
-<tr><td><code>culture.text</code>、<code>culture.attribution</code>、<code>ethnicities[]</code></td><td>文化归属陈述及其提供者，如 user 或 source；只有依据充分时再连接民族词条 ID。民族、居住地、藏馆所在地分别核对。</td></tr>
-<tr><td><code>place</code>、<code>date_text</code></td><td>地点和年代保留资料精度，可写「年代未详」或宽年代。制作地、使用地、拍摄地和现藏地在说明中明确角色。</td></tr>
-<tr><td><code>observations[]</code>、<code>notes</code></td><td>一条观察写一件可查的事，最多 50 条，每条至多 500 字符。笔记最多 4000 字符。事实引文以相同观察文本为锚。书目结构化笔记的公开规则见下。</td></tr>
-<tr><td><code>collection_id</code>、<code>parent_id</code>、<code>tagIds[]</code></td><td>分别表示来源批次、套装等组成关系、词表标签。父对象必须存在，链路不能成环。组图中的独立照片也应能从影像库进入。</td></tr>
-<tr><td><code>related_ids[]</code>、<code>illustration_ids[]</code>、<code>region_parent_id</code>、<code>local_entry_ids[]</code></td><td>分别是普通关联、顺序配图、直接上级地区和有依据的本地收录对象。图片链接到独立影像；同页按实际媒体去重。地区页分列下一级和本地条目，邻县保留邻接关系。</td></tr>
-</tbody></table>
-</section>
-<section id="evidence" data-ai-section="metadata-guide:evidence">
-<h2>来源、图注与媒体</h2>
-<p>来源正录写在 source，补充来源和逐条依据写在 citations。引书时指向书目和原书页；引站时指向站点及实际文章段落。侧栏用书封或站点品牌识别出处，正文保留理解图像所需的信息。无官方中译名的机构在中文题名中保留专名、翻译机构类型，书目著录保留机构原名。</p>
-<table><thead><tr><th>字段</th><th>格式与例子</th></tr></thead><tbody>
-<tr><td><code>author</code>、<code>title</code>、<code>site</code>、<code>year</code>、<code>language</code></td><td>作者或责任机构全名、文献或网页本题、网站名、书刊年份、语种。authorLanguage、siteLanguage 可在支持它们的展示层单独指定。</td></tr>
-<tr><td><code>documentType</code>、<code>date</code>、<code>modified</code>、<code>accessed</code></td><td>文献类型如 M/OL、EB/OL、DB/OL；分别填写发布、修订、实际访问日期。没有发布日期可只写访问日期。</td></tr>
-<tr><td><code>url</code>、<code>anchor</code>、<code>passage</code>、<code>section</code>、<code>figure</code></td><td>规范 HTTP(S) 地址、页内锚点、可搜索的原文短句、小节和原图号。优先用稳定锚点，或用 passage 生成文本片段定位。「查看原文」外链显示 ↗；站内条目及文内跳转使用普通链接。</td></tr>
-<tr><td><code>record_id</code>、<code>site_id</code>、<code>chapter</code>、<code>pages</code>、<code>pdfPage</code>、<code>readerPath</code>、<code>contents_url</code></td><td>书目 ID 或研究站点 ID，章节，原书印刷页，PDF 文件页，阅读文件和目录来源。印刷页 8 可以对应 PDF 第 12 页，两处独立著录。</td></tr>
-<tr><td><code>country</code>、<code>regionHref</code>、<code>regionLabel</code>、<code>branchHref</code>、<code>branchLabel</code>、<code>places[]</code></td><td>国别和可点击的地区、支系。多地点逐项给 label、href，可用 regionId 连接行政区划。文化区域与行政区分层，同名地区用 ID 区分。</td></tr>
-<tr><td><code>captured_at</code>、<code>place</code>、<code>license</code></td><td>来源的采集时间、地点和授权原文。保留馆藏号、摄影者署名及媒体自身的权利声明；许可未知留空。网络可访问性不能证明开放授权。</td></tr>
-<tr><td><code>citations[]</code></td><td>书目式引文复用上述作者、题名、地址、定位、日期等字段，可附 quote。事实式引文使用 text、source、quote，text 与观察原句对应。原话用引号，译文标明译者或本站译。</td></tr>
-<tr><td><code>media[].path</code>、<code>role</code>、<code>title</code>、<code>label</code></td><td>本站文件路径、角色、图题、图注。source 用于有出处的实物或资料影像；generated_concept 用于生成示意。合版保留分图顺序，分别对应图内对象、馆藏号、署名。独立影像进入图像分类。</td></tr>
-<tr><td><code>originalUrl</code>、<code>passage</code>、<code>width</code>、<code>height</code>、<code>focus.x</code>、<code>focus.y</code></td><td>原媒体地址、原图注定位、像素宽高、百分比焦点（0–100，默认各 50）。背景处理、裁切、上色或生成应写入图注，保留来源地址以供复核。</td></tr>
-</tbody></table>
-</section>
-<section id="books" data-ai-section="metadata-guide:books">
-<h2>书目、图录与书内图版</h2>
-<p>先辨认手头是哪一版，再记录版权页、目录和正文。一本书建一个可引用的书目条目，版次比较写在 editions。页码可以精确到图或段落。印刷本、扫描件和网络记录的页码各自保留。</p>
-<table><thead><tr><th>字段</th><th>填写方法</th></tr></thead><tbody>
-<tr><td><code>bookTitles</code>、<code>contributors[]</code>、<code>coverNote</code></td><td>chinese、foreign、subtitle、language 记录主副书名和语言；责任者逐项写 role、name，如编者、摄影者。书封代图和待核版次在封面说明中区分。</td></tr>
-<tr><td><code>facts[]</code>、<code>editions[]</code></td><td>基本事实用 [字段名, 值, 依据]。各版记录 year、statement、title、place、publisher、isbn[]、source，按实际版本列印刷地与 ISBN。可附 scan.item 和 pages[]（label、leaf、index），区分叶号与从零开始的扫描索引。</td></tr>
-<tr><td><code>contents</code>、<code>toc</code>、<code>tocSource</code>、<code>contentsImages</code>、<code>pagination</code></td><td>目录可为文本行；分级目录项写 title、level、locator（也接受 page 或 pages）。目录照片给 page、image，并注明目录来自纸本、书签或识读。印刷页与 PDF 对照放在 segments，每段列 pdfStart、pdfEnd、printStart，必要时保存 offset、anchors、source。</td></tr>
-<tr><td><code>imprints[]</code>、<code>extracts[]</code>、<code>introduction</code></td><td>版权页书影用 page、image。摘录用 [摘录类型, 页码依据, 文本]。有署名的介绍用 text、source、url；本站编写的简介标明编写依据。直接供稿保留署名和来源。</td></tr>
-<tr><td><code>nativeTerms</code>、<code>aiSections</code>、<code>supersededIntroduction</code></td><td>语种代码映射到原名列表，用于混排目录；小节键列表标识 AI 整理的部分；被替代的旧简介供迁移时识别旧默认值。</td></tr>
-</tbody></table>
-<p>示例引文为「雾汀织物室 编．双梭样带册．演示初版．雾汀：雾汀织物室，2004，第 8 页，图 2」。现实编目中照录已知信息。书目记录的公开笔记保留以「出版社、出版年、ISBN、页数、装帧、语言、丛书、版次、册次、副标题、目录、简介」和中文冒号起头的行。</p>
-</section>
-<section id="resources" data-ai-section="metadata-guide:resources">
-<h2>机构、展览、站点与策展</h2>
-<table><thead><tr><th>适用范围与字段</th><th>录入与版式</th></tr></thead><tbody>
-<tr><td>资源共有 <code>id kind title names summary cover url place ensembleIds nodeRefs</code></td><td>kind 取 institutions、exhibitions、websites。普通研究资料表单要求题名；简介最多 4000 字符，URL 用完整 HTTP(S) 地址，封面使用已上传图片。ensembleIds 指向套装；nodeRefs 指向图鉴地域、民族或类别节点。</td></tr>
-<tr><td>机构 <code>institutionType logo buildingSticker wallCover regionId</code></td><td>类型可选博物馆、专题图书馆、复原工作室、大学。识别标志和建筑封面分开；建筑卡可把官方标志置于建筑主体后方。regionId 只连接可核实的地域。</td></tr>
-<tr><td>展览 <code>host startDate endDate posterCover gallery articleBlocks</code></td><td>主办者与展出地分记；展期使用 YYYY-MM-DD，缺日留待补，结束日不能早于开始日。海报独立于 gallery 路径数组。原稿图文按 articleBlocks 的 text 或 image 顺序排。</td></tr>
-<tr><td>站点 <code>coverFit sections relatedResources sources</code></td><td>封面取站点自身品牌与标志，记录实际域名。小节以 key、title、text 组织；同项目机构、展览等用资源 ID 连接。sources 逐条保存网站或书目引文。</td></tr>
-<tr><td>专题 <code>id name note regions ethnicities collections</code>；策展 <code>id name cover topic</code></td><td>专题将记录汇集为一组，策展页面可指向专题。主题词树节点用 id、label、parentId、dimension、topicId、recordIds。根节点和末端标签承担不同导航作用。</td></tr>
-</tbody></table>
-</section>
-<section id="area" data-ai-section="metadata-guide:areas">
-<h2>地域、民族与分布</h2>
-<p>行政地区记录其上级、代码、地图边界来源；民族志区域记录原文化名称及划分依据；族群记录分布和文化材料。不同层级、邻接关系、文化分布应能在页面上辨认。无地区依据时留出空目录。</p>
-<table><thead><tr><th>记录</th><th>字段及结构</th></tr></thead><tbody>
-<tr><td>国家及地图单元</td><td>name、m49Code、m49Codes、isoAlpha2、isoAlpha3、regionCode、regionName、subRegionCode、subRegionName、intermediateRegionCode、intermediateRegionName。featureIndex 对应几何要素序号。名称来自对应词表。联合地图单元保留原有代码列表；图层原生 ID 与馆藏 ID 分开。</td></tr>
-<tr><td>行政与民族志地区</td><td>数据库地区用 category「地区」、names、region_parent_id、local_entry_ids、source.places。地图目录可另存 id、name、parent 或 nativeName、registerName、registerCode、neighbors；邻接县放在邻接字段。边界几何与来源归地图图层维护。</td></tr>
-<tr><td>地域和族群知识条目</td><td>共有 id、name、clothing、sources、fieldSources、evidence、caveat。省级写 geography，族群另写 summary、culture、distribution[]。分布项列 region、note、basis。sources 用 id、title、url、publisher、accessed、verification；fieldSources 将正文字段映射到来源 ID，evidence 保留支持该字段的依据。</td></tr>
-</tbody></table>
-</section>
-<section id="heritage" data-ai-section="metadata-guide:heritage">
-<h2>技艺、非遗项目和词表实体</h2>
-<table><thead><tr><th>模板</th><th>著录项</th></tr></thead><tbody>
-<tr><td>本站技艺</td><td>id、title、regions、ethnicities、cover、caption、studio、account、credit、tools[]。工作室与供稿账号照录；每个体验入口列 href、name。现场记录、复原演示和工坊绘图分别署名。</td></tr>
-<tr><td>国际名录项目</td><td>id、title、url、year、list、countryIds、conceptIds、conceptRoles、summary。概念角色保留原数据的 primary 或 secondary。译题与译介使用 titleZh、summaryZh，titleZhOfficial、summaryZhOfficial、titleZhSource 明示译文出处。</td></tr>
-<tr><td>决定、文件和影像</td><td>decisionUrl、decisions[]、documents[] 保存决定编号或文件题名及 url；nominationPassages[] 逐段存 lang、text、page、source，本站译段可用 siteTranslation 标记。项目照片按项目 ID 分组，照片用 id、credit、officialSize；作者署名随照片保留。</td></tr>
-<tr><td>国内名录项目</td><td>id、title、url、projectCode、nationalProjectId、category、year、batch、designation、area、provinceIds、protectionUnit、group、selectionReason、introduction、summary。国家项目序号与本站 ID 分开；区分新增、扩展等公布类型与遴选本项目进入专题的原因。</td></tr>
-<tr><td>国家、概念与可持续发展目标</td><td>词表实体 id、label、labelZh、url；概念另有 type，译名可用 labelZhOfficial 标出处状态。目标表使用 number、name、icon，按相应概念与项目建立索引。真实项目进入某名录、国别或目标页都需要来源支持。</td></tr>
-<tr><td>目录版本</td><td>国际目录 source、retrieved、graphSource、graphGenerated、entries、countries、concepts；国内目录 source、endpoint、retrieved、scope、selection、entries。记下数据批次、覆盖范围及遴选口径，方便以后比对。</td></tr>
-</tbody></table>
-</section>
-<section id="assets" data-ai-section="metadata-guide:assets">
-<h2>纹样、模型、配方、节点与附件</h2>
-<table><thead><tr><th>模板</th><th>著录项与用法</th></tr></thead><tbody>
-<tr><td>纹样</td><td>共用档案字段；pattern_text[] 按 heading、paragraphs[] 写图形结构、变体、使用位置和可查依据。单纯形似只写观察。图例和完整物件可分别引用。</td></tr>
-<tr><td>模型与 UV 图纸</td><td>资产表用档案 ID 作键，model 为模型文件基名，label、cover、drawing、drawing_label、staticPreview 描述显示和图纸。modelAvailable 由加载器验证后生成。几何重建、纹理推测等在说明中注明。模型、图纸可以是同一记录的两种视图。</td></tr>
-<tr><td>纹样配方与节点样式</td><td>清单行使用 id、label、image、note、parameters、recipe、evidence_status。配方可用 record_id 回到原档案；节点另有 model、group。parameters 的键随资产而定，例如重复数、色序、尺寸；保留原单位和参数版本。</td></tr>
-<tr><td>穿搭与建模配方</td><td>title、unit、parameters、steps、colorways、palette、references 和 outfits 分别描述题名、单位、参数、操作顺序、配色方案、颜色值、依据图及其搭配。每套搭配记录 id、title、model、references、colors、accessories、parts、notes 和可选的 sashLength。参考图给 id、label、image。模型展示可派生 focusNodes 与 initialYaw，分别限定可见节点和初始朝向。</td></tr>
-<tr><td>附件与阅读顺序</td><td>文件项用 id、name、type、path、size 等描述载体；资料库编辑覆盖层用 title、note、topicId、tagIds、mediaOrder、source.author、source.url。_files、_tagIds 等下划线字段属于运行时视图。正文引用仍落到档案和媒体本身。</td></tr>
-</tbody></table>
-</section>
-<section id="review" data-ai-section="metadata-guide:review">
-<h2>从编目到发布</h2>
-<p>普通档案新建时可填题名、异名、类型、类别、父项、集合、年代、笔记、观察、图片和来源。更新表单用 source_author、source_url、source_captured_at、source_place、source_license 和 culture_text 写入嵌套对象。普通媒体接口写入 path、role、label、focus；图题、原图地址与像素尺寸等来自编目数据。旧记录的 source.note 可供本地核对。普通媒体接口最多 50 项，接受 /media/ 或 /assets/ 下的安全单层文件名；预置研究图版可用经过公开构建筛选的子目录。补录保留已有 ID 和人工修改。</p>
-<p>题库从档案提取有证据的知识点。id、record_id、record_revision 识别题目与依据版本；prompt、options、correct_index、explanation、evidence_note、evidence_kind、game_versions 描述题面、依据和适用版本。答案序号从零起，选项 2 至 6 个且互异。status、reviewed_by、reviewed_at、needs_review 用于复核。题目的 revision、created_at、updated_at 由系统保存。evidence_kind 取 image_observation、user_clarification 或 source。公开题目限已批准且档案版本仍匹配的记录。</p>
-<p>关系图独立保存 from、to、label，两端为站内节点地址。正文按一级小节保存稳定的 data-ai-section，格式为「条目ID:小节键」，标题是容器的直接子元素 h2 或 summary。同一页和跨页都不能重用键。管理员在对应版本的小节按钮上验收；虚构示例的验收只表示格式复核。</p>
-<p>公开构建按字段与文件白名单导出。普通笔记、草稿、自动保存与本地文件路径各有单独的保存范围。发布前核对引用目标、图权、署名、原文定位和地区层级，并在公开构建中点一次从正文到影像、再到来源的完整路径。</p>
-</section>
-<section id="maintenance" data-ai-section="metadata-guide:maintenance">
-<h2>维护本规范</h2>
-<p>主文档是 public/library/metadata/handbook.html，模板和逐项虚构样例保存在同目录 examples.json。新增表单字段、改变取值或调整页面分节时，同次更新字段解释、至少一个相应样例和覆盖检查。只做展示用的字段须标明其所在层。虚构实物的示例配图用平涂纸纹、手绘轮廓或绘本场景。独立影像以 generated_concept 著录，图注标明「虚构示例 · AI 生成插画」。虚构图录的页码与图号属于著录演示。实际生成方式与画面说明随独立图版保存，正文按编号引用同一文件。</p>
-<p>核对普通写入看 lib/store.mjs，资料库覆盖层看 lib/library-schema.mjs，公开导出看 build-public.mjs；资产详情、引文与研究资源分别见 public/library/asset-preview.js、web-reference.js 和 public/research.js。名录及书目附表以 public/library/ich/ 和 public/library/research/ 的对应数据文件为准。运行 npm run check 和 npm test 后记入 DEVLOG.md。</p>
-</section>
-
-</article></html>
+<p>按资料类型展开字段表。实录取自所链接条目；多值字段展示首项或数量，长文节录。「—」表示该项没有公开值。资料缺失时留空。</p>
+<details id="record" data-ai-section="metadata-guide:record" open>
+<summary>档案与多语名称</summary>
+<table><caption>参照条目 · <a href="/#/asset/WW-4DC-LT-VYZOS">树皮编鞋（vyžos）</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">档案号<code>id</code></th><td>条目改题时沿用原号。自定义号以 WW- 开头，最多 60 字符。</td><td>WW-4DC-LT-VYZOS</td></tr>
+<tr><th scope="row">题名<code>title</code></th><td>以对象、形制或藏所辨识内容。拟题限于原资料可支持的信息，最多 120 字符。</td><td>树皮编鞋（vyžos）</td></tr>
+<tr><th scope="row">名称语种<code>names[].lang</code></th><td>填语种代码。普通英文用 en，英美异称并列时分别用 en-GB、en-US；拉丁转写可用 uk-Latn。</td><td>lt</td></tr>
+<tr><th scope="row">原名与异名<code>names[].text</code></th><td>逐个保留原拼写、变音符及大小写。无官方中译名的机构保留专名，可译机构类型。</td><td>vyžos</td></tr>
+<tr><th scope="row">对象结构<code>record_type</code></th><td>object 单件，ensemble 套装，component 部件。</td><td>object</td></tr>
+<tr><th scope="row">对象类别<code>category</code></th><td>表单可选服装、饰品、布艺、玩具、工具、其他、纹样、待分类。预置目录可细分图像、鞋履等。</td><td>鞋履</td></tr>
+<tr><th scope="row">整理状态<code>status</code></th><td>默认待整理；可标待考证、考证中、已整理。</td><td>已整理</td></tr>
+<tr><th scope="row">文化归属<code>culture.text</code></th><td>照录来源或贡献者的归属判断；材料未说明时留空。</td><td>—</td></tr>
+<tr><th scope="row">归属说明人<code>culture.attribution</code></th><td>与文化归属成对记录，保留来源或贡献者的归因。</td><td>—</td></tr>
+<tr><th scope="row">关联民族<code>ethnicities[]</code></th><td>使用词表中的族群 ID，须有归属依据。</td><td>—</td></tr>
+<tr><th scope="row">地点<code>place</code></th><td>注明制作、使用、拍摄或现藏等角色，保持资料的地理精度。</td><td>立陶宛</td></tr>
+<tr><th scope="row">年代<code>date_text</code></th><td>照录年份、时期或约数。缺确切年月时保留宽年代。</td><td>—</td></tr>
+<tr><th scope="row">可核对的观察<code>observations[]</code></th><td>每项记录一件可观察的事。最多 50 项，每项 500 字符。</td><td>用树皮编成，无鞋跟。文章记载十九世纪人们在不同季节和场合穿用这种鞋。</td></tr>
+<tr><th scope="row">编目笔记<code>notes</code></th><td>记录判断、歧义与依据，最多 4000 字符。普通笔记限本地，书目另有公开字段。</td><td>—</td></tr>
+<tr><th scope="row">来源集合<code>collection_id</code></th><td>属于同一采集批次或目录时填集合 ID。</td><td>fourdculture</td></tr>
+<tr><th scope="row">词表标签<code>tagIds[]</code></th><td>用词表节点 ID。影像是否收入影像库需结合类别、标签与媒体角色。</td><td>—</td></tr>
+<tr><th scope="row">一般关联<code>related_ids[]</code></th><td>列相关档案 ID。构成、配图、上下级各有专用字段。</td><td>WW-4DC-LT-AUKSTAITIJA</td></tr>
+<tr><th scope="row">正文图版<code>illustration_ids[]</code></th><td>按展示顺序列独立影像档案 ID，同页同图只展示一次。</td><td>WW-4DC-LT-FIG-17</td></tr>
+<tr><th scope="row">修订号<code>revision</code></th><td>系统每次修订时维护，知识题按此号核对所据版本。</td><td>1</td></tr>
+<tr><th scope="row">建档时间<code>created_at</code></th><td>由系统记录，采用含时区的时间戳。</td><td>—</td></tr>
+<tr><th scope="row">更新时间<code>updated_at</code></th><td>由系统记录最近一次更新的时间戳。</td><td>—</td></tr>
+</tbody></table></details>
+<details id="ensemble" data-ai-section="metadata-guide:ensemble">
+<summary>套装</summary>
+<table><caption>参照条目 · <a href="/#/asset/WW-MOS-001">摩梭人服饰套装</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">套装编号<code>id</code></th><td>作为部件引用的父对象。</td><td>WW-MOS-001</td></tr>
+<tr><th scope="row">结构<code>record_type</code></th><td>套装取 ensemble。</td><td>ensemble</td></tr>
+<tr><th scope="row">整体记录<code>observations[]</code></th><td>描述有依据的穿着与组合关系。</td><td>画面中央人物穿着头饰、红底花纹上衣与浅蓝长褶裙，裙摆下方可见深色鞋履局部。</td></tr>
+</tbody></table></details>
+<details id="component" data-ai-section="metadata-guide:component">
+<summary>服装部件</summary>
+<table><caption>参照条目 · <a href="/#/asset/WW-MOS-001-C01">黑色基底彩饰头饰与紫色米珠串</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">所属套装<code>parent_id</code></th><td>填写已存在的上级档案号。没有组成关系时留空。</td><td>WW-MOS-001</td></tr>
+<tr><th scope="row">部件类别<code>category</code></th><td>按部件本身的形制归类。</td><td>饰品</td></tr>
+<tr><th scope="row">结构<code>record_type</code></th><td>套装中单独著录的部件取 component。</td><td>component</td></tr>
+</tbody></table></details>
+<details id="evidence" data-ai-section="metadata-guide:evidence">
+<summary>文献来源与逐条引证</summary>
+<table><caption>参照条目 · <a href="/#/asset/WW-4DC-LT-FIG-17">Kupiškio民族志博物馆藏两双树皮编鞋</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">作者或责任机构<code>source.author</code></th><td>照录署名全称；未署名时留空。</td><td>4DCulture</td></tr>
+<tr><th scope="row">来源题名<code>source.title</code></th><td>照录所引文章、页面或文献的本题。</td><td>Lithuania</td></tr>
+<tr><th scope="row">网站名称<code>source.site</code></th><td>照录发布网站的品牌全称。</td><td>4DCulture Platform</td></tr>
+<tr><th scope="row">署名语种<code>source.authorLanguage</code></th><td>显示层可单独标注责任者名称的语种。</td><td>—</td></tr>
+<tr><th scope="row">站名语种<code>source.siteLanguage</code></th><td>站名与正文语种不同且可确认时填写。</td><td>—</td></tr>
+<tr><th scope="row">版本年份<code>source.year</code></th><td>取版权页、出版记录或来源所标年份。</td><td>—</td></tr>
+<tr><th scope="row">正文语种<code>source.language</code></th><td>按所引正文写语种代码。</td><td>en</td></tr>
+<tr><th scope="row">文献类型<code>source.documentType</code></th><td>按载体填标识，如 M/OL、EB/OL、DB/OL。</td><td>—</td></tr>
+<tr><th scope="row">发布日期<code>source.date</code></th><td>用原网页初次发布日。未知可空。</td><td>—</td></tr>
+<tr><th scope="row">修订日期<code>source.modified</code></th><td>只填原页面明示的修订日期。</td><td>2023-12-14</td></tr>
+<tr><th scope="row">访问日期<code>source.accessed</code></th><td>填实际打开并核对该来源的日期。</td><td>2026-12-04</td></tr>
+<tr><th scope="row">原文地址<code>source.url</code></th><td>使用可直达所引内容的 HTTP(S) 地址。</td><td>https://platform.4dculture.eu/portfolio-item/lithuania/</td></tr>
+<tr><th scope="row">段落锚点<code>source.anchor</code></th><td>原文有稳定的元素 ID 时填写。</td><td>—</td></tr>
+<tr><th scope="row">原文定位短句<code>source.passage</code></th><td>从目标段落逐字截取，供「查看原文」定位。</td><td>Figure 17. Bast shoes</td></tr>
+<tr><th scope="row">原文小节<code>source.section</code></th><td>保留标题的原始语言与拼写。</td><td>Shoes in Aukštaitija</td></tr>
+<tr><th scope="row">原图号<code>source.figure</code></th><td>逐图照录原编序；合版同时记录分图号。</td><td>图 17</td></tr>
+<tr><th scope="row">来源书目<code>source.record_id</code></th><td>引用本站已收录图书时填书目档案号。</td><td>—</td></tr>
+<tr><th scope="row">来源站点<code>source.site_id</code></th><td>引用已收录网站时填研究站点 ID，侧栏据此链接。</td><td>fourdculture</td></tr>
+<tr><th scope="row">章节<code>source.chapter</code></th><td>照录原书篇章名或章次。</td><td>—</td></tr>
+<tr><th scope="row">印刷页码<code>source.pages</code></th><td>照录页脚、书眉或目录所指页码，允许页段。</td><td>—</td></tr>
+<tr><th scope="row">PDF 文件页<code>source.pdfPage</code></th><td>从文件第一页起算，独立于印刷页。</td><td>—</td></tr>
+<tr><th scope="row">阅读文件<code>source.readerPath</code></th><td>填写本站已收录的阅读文件路径。</td><td>—</td></tr>
+<tr><th scope="row">目录来源<code>source.contents_url</code></th><td>填写可核对书目目录的原始网址。</td><td>—</td></tr>
+<tr><th scope="row">国别<code>source.country</code></th><td>录入来源明确讨论的国家。</td><td>立陶宛</td></tr>
+<tr><th scope="row">地区链接<code>source.regionHref</code></th><td>指向本站对应行政或文化区域页。</td><td>#/region/world-440</td></tr>
+<tr><th scope="row">地区名称<code>source.regionLabel</code></th><td>与地区链接对应，保留来源所用层级。</td><td>立陶宛</td></tr>
+<tr><th scope="row">支系链接<code>source.branchHref</code></th><td>能对应到具体支系时填写站内地址。</td><td>—</td></tr>
+<tr><th scope="row">支系名称<code>source.branchLabel</code></th><td>按资料原称著录。</td><td>—</td></tr>
+<tr><th scope="row">多地点名称<code>source.places[].label</code></th><td>每个地点单列，必要时说明其角色。</td><td>—</td></tr>
+<tr><th scope="row">多地点链接<code>source.places[].href</code></th><td>连接该地点自己的站内条目。</td><td>—</td></tr>
+<tr><th scope="row">地图单元<code>source.places[].regionId</code></th><td>仅在可对应行政区划时填地图单元 ID。</td><td>—</td></tr>
+<tr><th scope="row">采集时间<code>source.captured_at</code></th><td>记录原始采集日期；未知留空。</td><td>—</td></tr>
+<tr><th scope="row">采集地点<code>source.place</code></th><td>原资料记载的采集地点或场所。</td><td>—</td></tr>
+<tr><th scope="row">权利声明<code>source.license</code></th><td>照录许可条件与署名要求。未说明时留空。</td><td>—</td></tr>
+<tr><th scope="row">来源备注<code>source.note</code></th><td>旧记录的附注可在本地核对。</td><td>—</td></tr>
+<tr><th scope="row">观察锚点<code>citations[].text</code></th><td>与所支持的观察文本一致。</td><td>—</td></tr>
+<tr><th scope="row">引文出处<code>citations[].source</code></th><td>事实引文的简短出处，与所引陈述对应。</td><td>—</td></tr>
+<tr><th scope="row">引文<code>citations[].quote</code></th><td>逐字引用原话。译文注明翻译责任。</td><td>pakeitė muziejaus pavadinimą iš „Kupiškio etnografijos muziej…</td></tr>
+<tr><th scope="row">引文作者或责任机构<code>citations[].author</code></th><td>照录署名全称；未署名时留空。</td><td>Kupiškio muziejus</td></tr>
+<tr><th scope="row">引文来源题名<code>citations[].title</code></th><td>照录所引文章、页面或文献的本题。</td><td>Apie mus</td></tr>
+<tr><th scope="row">引文网站名称<code>citations[].site</code></th><td>照录发布网站的品牌全称。</td><td>—</td></tr>
+<tr><th scope="row">引文正文语种<code>citations[].language</code></th><td>按所引正文写语种代码。</td><td>lt</td></tr>
+<tr><th scope="row">引文文献类型<code>citations[].documentType</code></th><td>按载体填标识，如 M/OL、EB/OL、DB/OL。</td><td>—</td></tr>
+<tr><th scope="row">引文发布日期<code>citations[].date</code></th><td>用原网页初次发布日。未知可空。</td><td>—</td></tr>
+<tr><th scope="row">引文修订日期<code>citations[].modified</code></th><td>只填原页面明示的修订日期。</td><td>—</td></tr>
+<tr><th scope="row">引文访问日期<code>citations[].accessed</code></th><td>填实际打开并核对该来源的日期。</td><td>2026-12-04</td></tr>
+<tr><th scope="row">引文原文地址<code>citations[].url</code></th><td>使用可直达所引内容的 HTTP(S) 地址。</td><td>https://kupiskiomuziejus.lt/apie-mus/</td></tr>
+<tr><th scope="row">引文段落锚点<code>citations[].anchor</code></th><td>原文有稳定的元素 ID 时填写。</td><td>—</td></tr>
+<tr><th scope="row">引文原文定位短句<code>citations[].passage</code></th><td>从目标段落逐字截取，供「查看原文」定位。</td><td>2025 m. birželio 26 d. Kupiškio rajono taryba</td></tr>
+<tr><th scope="row">引文原文小节<code>citations[].section</code></th><td>保留标题的原始语言与拼写。</td><td>Muziejaus istorija</td></tr>
+<tr><th scope="row">引文原图号<code>citations[].figure</code></th><td>逐图照录原编序；合版同时记录分图号。</td><td>—</td></tr>
+</tbody></table></details>
+<details id="media" data-ai-section="metadata-guide:media">
+<summary>独立影像与图注</summary>
+<table><caption>参照条目 · <a href="/#/asset/WW-4DC-LT-FIG-17">Kupiškio民族志博物馆藏两双树皮编鞋</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">本站媒体<code>media[].path</code></th><td>已入库文件路径。预置图版可位于研究资产子目录。</td><td>/assets/research/4dculture/lt-17.png</td></tr>
+<tr><th scope="row">媒体角色<code>media[].role</code></th><td>source 为来源影像；generated_concept 为生成示意。</td><td>source</td></tr>
+<tr><th scope="row">图题<code>media[].title</code></th><td>据画面和可核出处拟题。</td><td>Kupiškio民族志博物馆藏两双树皮编鞋</td></tr>
+<tr><th scope="row">图注<code>media[].label</code></th><td>对应分图、对象、馆藏号与摄影署名。裁切或去底等处理可在此说明。</td><td>图 17 · 树皮编鞋。1 · KEM GEK 6623。2 · KEM GEK 6624。</td></tr>
+<tr><th scope="row">原图地址<code>media[].originalUrl</code></th><td>保存来源站点上的图像文件地址。</td><td>https://platform.4dculture.eu/wp-content/uploads/2023/07/17.p…</td></tr>
+<tr><th scope="row">原图注定位<code>media[].passage</code></th><td>截取可在原网页查找的图注文字。</td><td>Figure 17. Bast shoes</td></tr>
+<tr><th scope="row">像素宽<code>media[].width</code></th><td>从实际媒体文件读取。</td><td>693</td></tr>
+<tr><th scope="row">像素高<code>media[].height</code></th><td>从实际媒体文件读取。</td><td>252</td></tr>
+<tr><th scope="row">横向焦点<code>media[].focus.x</code></th><td>以宽度百分比记，0–100，默认 50。</td><td>50</td></tr>
+<tr><th scope="row">纵向焦点<code>media[].focus.y</code></th><td>以高度百分比记，0–100，默认 50。</td><td>50</td></tr>
+</tbody></table></details>
+<details id="books" data-ai-section="metadata-guide:books">
+<summary>图书画册与页码</summary>
+<table><caption>参照条目 · <a href="/#/asset/WW-BIB-9Z86FQAV">世界民族服饰图典：欧洲卷</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">中文书名<code>bookTitles.chinese</code></th><td>按题名页照录，属于译名时注明据何译本。</td><td>—</td></tr>
+<tr><th scope="row">外文书名<code>bookTitles.foreign</code></th><td>保留原文、正字法和专名大小写。</td><td>—</td></tr>
+<tr><th scope="row">副书名<code>bookTitles.subtitle</code></th><td>有明确主副题关系时填写。</td><td>—</td></tr>
+<tr><th scope="row">本版语种<code>bookTitles.language</code></th><td>按手中版本的正文语种填写，供确定主书名。</td><td>—</td></tr>
+<tr><th scope="row">版本事实<code>facts[]</code></th><td>每项按字段名、值、依据排列，分别核对版权页或目录记录。</td><td>出版社 · 安徽美术出版社 · —</td></tr>
+<tr><th scope="row">目录原行<code>contents[]</code></th><td>保留原目录顺序与定位信息。</td><td>—</td></tr>
+<tr><th scope="row">目录题名<code>toc[].title</code></th><td>按原目录逐行抄录。</td><td>罗马尼亚人</td></tr>
+<tr><th scope="row">目录层级<code>toc[].level</code></th><td>整数；按原书编排保留章、节从属。</td><td>1</td></tr>
+<tr><th scope="row">目录定位<code>toc[].locator</code></th><td>保存该行所标页码或原始位置。</td><td>p1</td></tr>
+<tr><th scope="row">单页<code>toc[].page</code></th><td>目录来源以单页形式提供时采用。</td><td>—</td></tr>
+<tr><th scope="row">页段<code>toc[].pages</code></th><td>目录来源给出多个页码或范围时采用。</td><td>—</td></tr>
+<tr><th scope="row">目录依据<code>tocSource</code></th><td>注明来自纸本目录、书签、书影或识读结果。</td><td>印刷目录 · PDF 第 11 页</td></tr>
+<tr><th scope="row">目录书影页<code>contentsImages[].page</code></th><td>与扫描文件的页序核对。</td><td>11</td></tr>
+<tr><th scope="row">目录书影<code>contentsImages[].image</code></th><td>填写该页的图像路径。</td><td>/assets/research/book-contents/m2n8k5uc-11.webp</td></tr>
+<tr><th scope="row">版权页书影页<code>imprints[].page</code></th><td>记录文件中载有出版信息的页。</td><td>3</td></tr>
+<tr><th scope="row">版权页书影<code>imprints[].image</code></th><td>记录对应扫描图像路径。</td><td>/assets/research/book-imprints/ww-bib-zot-9z86fqav-3.webp</td></tr>
+<tr><th scope="row">文件起页<code>pagination.segments[].pdfStart</code></th><td>同一页码偏移区段内的首个 PDF 页。</td><td>12</td></tr>
+<tr><th scope="row">文件止页<code>pagination.segments[].pdfEnd</code></th><td>该区段可确认的最后一个 PDF 页。</td><td>163</td></tr>
+<tr><th scope="row">印刷起页<code>pagination.segments[].printStart</code></th><td>与文件起页对应的印刷页码。</td><td>1</td></tr>
+<tr><th scope="row">页码差<code>pagination.segments[].offset</code></th><td>印刷页码减去 PDF 页码，分段保存。</td><td>-11</td></tr>
+<tr><th scope="row">校对点数<code>pagination.segments[].anchors</code></th><td>记录实际核对过的页码对数量。</td><td>24</td></tr>
+<tr><th scope="row">对照依据<code>pagination.segments[].source</code></th><td>说明用来确认该段页码关系的材料。</td><td>印刷目录与 PDF 同名书签交叉核对</td></tr>
+<tr><th scope="row">摘录<code>extracts[]</code></th><td>按摘录类型、页码依据、原文逐项记录。</td><td>序言摘录 · PDF 第 5 页 · 展现在大家面前的是一套关于世界民族服饰的资料集成 。 在这本书中 ， 编著者从搜实的数千幅来自欧洲 、 亚洲 、 美洲 、…</td></tr>
+<tr><th scope="row">书籍简介<code>introduction.text</code></th><td>保留署名介绍或依来源撰写的简介。</td><td>—</td></tr>
+<tr><th scope="row">简介出处<code>introduction.source</code></th><td>注明撰写者或刊载来源。</td><td>—</td></tr>
+<tr><th scope="row">简介原文<code>introduction.url</code></th><td>有可核网址时填写。</td><td>—</td></tr>
+<tr><th scope="row">原名词表<code>nativeTerms</code></th><td>用语种代码对应原词列表，保留变音符。</td><td>—</td></tr>
+<tr><th scope="row">待验收小节<code>aiSections[]</code></th><td>列 AI 整理的小节键，复核以正文小节为单位。</td><td>contents</td></tr>
+<tr><th scope="row">旧简介<code>supersededIntroduction</code></th><td>供迁移识别曾使用的默认文字。</td><td>图版呈现欧洲民族服饰。</td></tr>
+<tr><th scope="row">书目公开笔记<code>notes</code></th><td>按「出版社、出版年、ISBN、页数、装帧、语言、丛书、版次、册次、副标题、目录、简介」逐行著录，各项后用中文冒号。</td><td>出版社：安徽美术出版社 出版年：2006-12 册次：欧洲卷 简介：图版呈现欧洲民族服饰。</td></tr>
+</tbody></table></details>
+<details id="edition" data-ai-section="metadata-guide:edition">
+<summary>责任者、版次与扫描本</summary>
+<table><caption>参照条目 · <a href="/#/asset/WW-BIB-FCW-1989">Folk Costumes of the World</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">责任方式<code>contributors[].role</code></th><td>按原书区分著、编、译、绘、摄影等角色。</td><td>著者</td></tr>
+<tr><th scope="row">责任者<code>contributors[].name</code></th><td>照录该角色的署名。</td><td>Robert Harrold</td></tr>
+<tr><th scope="row">封面说明<code>coverNote</code></th><td>替代书影、版次待核等情况在此注明。</td><td>站内封面 · 原记录标为 1989 年，版次待核</td></tr>
+<tr><th scope="row">版本年份<code>editions[].year</code></th><td>采用这一版的出版年。</td><td>1978</td></tr>
+<tr><th scope="row">版次说明<code>editions[].statement</code></th><td>照录版次、印次或再版声明。</td><td>初版</td></tr>
+<tr><th scope="row">本版题名<code>editions[].title</code></th><td>书名有变化时逐版保留。</td><td>Folk Costumes of the World in Colour</td></tr>
+<tr><th scope="row">出版地<code>editions[].place</code></th><td>从版权页或该版目录著录。</td><td>Poole</td></tr>
+<tr><th scope="row">出版者<code>editions[].publisher</code></th><td>按该版署名全称记录。</td><td>Blandford Press</td></tr>
+<tr><th scope="row">ISBN<code>editions[].isbn[]</code></th><td>逐版逐号记录，缺号留空。</td><td>0713708689</td></tr>
+<tr><th scope="row">版本依据<code>editions[].source</code></th><td>保存支持本版著录的来源。</td><td>https://catalog.freelibrary.org/Record/102178</td></tr>
+<tr><th scope="row">扫描本标识<code>editions[].scan.item</code></th><td>保存原扫描平台的对象 ID。</td><td>—</td></tr>
+<tr><th scope="row">扫描页名称<code>editions[].scan.pages[].label</code></th><td>识别封面、扉页、版权页等。</td><td>—</td></tr>
+<tr><th scope="row">扫描叶号<code>editions[].scan.pages[].leaf</code></th><td>照录平台的叶号。</td><td>—</td></tr>
+<tr><th scope="row">扫描索引<code>editions[].scan.pages[].index</code></th><td>从 0 起算的文件序号。</td><td>—</td></tr>
+</tbody></table></details>
+<details id="institutions" data-ai-section="metadata-guide:institutions">
+<summary>人文机构</summary>
+<table><caption>参照条目 · <a href="/#/research/institutions/entries/kaunas-university-of-technology">考纳斯理工大学</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">资源编号<code>id</code></th><td>创建后保持稳定，供书目、站点与图鉴引用。</td><td>kaunas-university-of-technology</td></tr>
+<tr><th scope="row">资源类型<code>kind</code></th><td>人文机构取 institutions。</td><td>institutions</td></tr>
+<tr><th scope="row">机构名称<code>title</code></th><td>采用正式名称；可确认的中译名可作主标题。</td><td>考纳斯理工大学</td></tr>
+<tr><th scope="row">异名语种<code>names[].lang</code></th><td>按各语种分别著录。</td><td>lt</td></tr>
+<tr><th scope="row">异名<code>names[].text</code></th><td>照录机构自称，保持原文字母与变音符。</td><td>Kauno technologijos universitetas</td></tr>
+<tr><th scope="row">机构类别<code>institutionType</code></th><td>普通表单可选博物馆、专题图书馆、复原工作室、大学。</td><td>大学</td></tr>
+<tr><th scope="row">机构所在地<code>place</code></th><td>按官网地址著录，保持来源精度。</td><td>立陶宛 · 考纳斯</td></tr>
+<tr><th scope="row">行政区划<code>regionId</code></th><td>地址能对应地图单元时填区划 ID。</td><td>—</td></tr>
+<tr><th scope="row">简介<code>summary</code></th><td>据机构或项目资料说明职责及其与本馆藏的关系。</td><td>考纳斯理工大学是 4DCulture 的合作机构。校方项目档案将这项服饰与舞蹈的数字化研究列在机械工程与设计学院生产工程系…</td></tr>
+<tr><th scope="row">机构官网<code>url</code></th><td>填写官方主页或可识别机构的官方页面。</td><td>https://en.ktu.edu/</td></tr>
+<tr><th scope="row">卡片封面<code>cover</code></th><td>选用已入库封面图。</td><td>/assets/research/ktu-santaka-cover.webp</td></tr>
+<tr><th scope="row">机构标志<code>logo</code></th><td>优先采用机构公布的官方图形文件。</td><td>/assets/research/ktu-en.svg</td></tr>
+<tr><th scope="row">建筑剪影封面<code>buildingSticker</code></th><td>布尔值，采用建筑主体合成封面时启用。</td><td>true</td></tr>
+<tr><th scope="row">目录封面<code>wallCover</code></th><td>为研究资料目录提供专用图像时填写。</td><td>—</td></tr>
+<tr><th scope="row">关联套装<code>ensembleIds[]</code></th><td>关联已经建档的套装编号。</td><td>—</td></tr>
+<tr><th scope="row">图鉴节点<code>nodeRefs[]</code></th><td>指向地域、民族或类别的图鉴节点地址。</td><td>—</td></tr>
+</tbody></table></details>
+<details id="exhibitions" data-ai-section="metadata-guide:exhibitions">
+<summary>展览</summary>
+<table><caption>参照条目 · <a href="/#/research/exhibitions/entries/moroccan-caftan-2026">天方织绣：摩洛哥传统服饰展</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">展名<code>title</code></th><td>照录主办方给出的完整展名。</td><td>天方织绣：摩洛哥传统服饰展</td></tr>
+<tr><th scope="row">资源类型<code>kind</code></th><td>展览取 exhibitions。</td><td>exhibitions</td></tr>
+<tr><th scope="row">主办方<code>host</code></th><td>与展馆场地分别著录。</td><td>中国丝绸博物馆</td></tr>
+<tr><th scope="row">展出地<code>place</code></th><td>写明展馆、楼层或展厅，以展讯为据。</td><td>中国丝绸博物馆 · 纺织品文物修复展示馆、锦绣廊二楼</td></tr>
+<tr><th scope="row">开展日<code>startDate</code></th><td>确定到日时填 YYYY-MM-DD；仅知月份时在文字中保留并留空日期框。</td><td>2026-06-24</td></tr>
+<tr><th scope="row">闭展日<code>endDate</code></th><td>同一格式，结束日须不早于开展日。</td><td>2026-09-23</td></tr>
+<tr><th scope="row">海报作封面<code>posterCover</code></th><td>封面为海报时启用。</td><td>true</td></tr>
+<tr><th scope="row">展览封面<code>cover</code></th><td>采用主办方海报或有据的展览图像。</td><td>/assets/research/moroccan-caftan-2026.png</td></tr>
+<tr><th scope="row">展讯<code>url</code></th><td>链接到主办机构的展览页。</td><td>https://www.chinasilkmuseum.com/yz/info_18.aspx?itemid=31764</td></tr>
+<tr><th scope="row">展览图集<code>gallery[]</code></th><td>逐图记录本站路径，按展陈或图版顺序排列。</td><td>/assets/research/moroccan-caftan/gallery-1.jpg</td></tr>
+<tr><th scope="row">原稿段落<code>articleBlocks[].text</code></th><td>图文混排时保留段落原序和署名。</td><td>中国丝绸博物馆主办此次展览，摩洛哥王国文化部及其驻华大使馆提供支持。</td></tr>
+<tr><th scope="row">原稿插图<code>articleBlocks[].image</code></th><td>放在原稿对应位置，记录已入库图像路径。</td><td>—</td></tr>
+<tr><th scope="row">资源编号<code>id</code></th><td>创建后保持稳定，供书目、站点与图鉴引用。</td><td>moroccan-caftan-2026</td></tr>
+<tr><th scope="row">异名语种<code>names[].lang</code></th><td>按各语种分别著录。</td><td>—</td></tr>
+<tr><th scope="row">异名<code>names[].text</code></th><td>照录机构自称，保持原文字母与变音符。</td><td>—</td></tr>
+<tr><th scope="row">简介<code>summary</code></th><td>据机构或项目资料说明职责及其与本馆藏的关系。</td><td>—</td></tr>
+<tr><th scope="row">关联套装<code>ensembleIds[]</code></th><td>关联已经建档的套装编号。</td><td>—</td></tr>
+<tr><th scope="row">图鉴节点<code>nodeRefs[]</code></th><td>指向地域、民族或类别的图鉴节点地址。</td><td>—</td></tr>
+</tbody></table></details>
+<details id="websites" data-ai-section="metadata-guide:websites">
+<summary>站点</summary>
+<table><caption>参照条目 · <a href="/#/research/websites/entries/fourdculture">4DCulture</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">站名<code>title</code></th><td>照录网站自用品牌名称。</td><td>4DCulture</td></tr>
+<tr><th scope="row">资源类型<code>kind</code></th><td>站点取 websites。</td><td>websites</td></tr>
+<tr><th scope="row">站址<code>url</code></th><td>填写网站的正式入口。</td><td>https://platform.4dculture.eu/</td></tr>
+<tr><th scope="row">品牌封面<code>cover</code></th><td>采用网站自有标志与名称组合。</td><td>/assets/research/4dculture-brand.png</td></tr>
+<tr><th scope="row">封面适配<code>coverFit</code></th><td>需要完整显示标志时用 contain。</td><td>contain</td></tr>
+<tr><th scope="row">收录范围<code>summary</code></th><td>据网站介绍和实际栏目说明项目范围。</td><td>4DCulture 是一个以舞蹈和穿着为主题的欧洲教育项目。民俗百科收录立陶宛、德国、希腊、保加利亚和葡萄牙五国的材料，并…</td></tr>
+<tr><th scope="row">小节键<code>sections[].key</code></th><td>为需要独立验收的小节保存稳定键。</td><td>regions</td></tr>
+<tr><th scope="row">小节标题<code>sections[].title</code></th><td>准确概括这一节讨论的内容。</td><td>选材与地域</td></tr>
+<tr><th scope="row">小节正文<code>sections[].text</code></th><td>分述材料组织、图注或与本站的关系。</td><td>立陶宛篇先列出五个民族志区域，再集中介绍 Aukštaitija 地区十九世纪至二十世纪初的服饰。德国篇从地区差异讲到卢萨…</td></tr>
+<tr><th scope="row">关联研究资料<code>relatedResources[]</code></th><td>使用本站机构、展览、站点资源的 ID。</td><td>kaunas-university-of-technology</td></tr>
+<tr><th scope="row">参考来源<code>sources[]</code></th><td>每个网页或文献单列责任者、题名、URL 和可核日期。</td><td>author = 4DCulture …</td></tr>
+<tr><th scope="row">来源作者或责任机构<code>sources[].author</code></th><td>照录署名全称；未署名时留空。</td><td>4DCulture</td></tr>
+<tr><th scope="row">来源来源题名<code>sources[].title</code></th><td>照录所引文章、页面或文献的本题。</td><td>Folklorpedia</td></tr>
+<tr><th scope="row">来源网站名称<code>sources[].site</code></th><td>照录发布网站的品牌全称。</td><td>4DCulture Platform</td></tr>
+<tr><th scope="row">来源正文语种<code>sources[].language</code></th><td>按所引正文写语种代码。</td><td>en</td></tr>
+<tr><th scope="row">来源文献类型<code>sources[].documentType</code></th><td>按载体填标识，如 M/OL、EB/OL、DB/OL。</td><td>—</td></tr>
+<tr><th scope="row">来源发布日期<code>sources[].date</code></th><td>用原网页初次发布日。未知可空。</td><td>2023-02-23</td></tr>
+<tr><th scope="row">来源修订日期<code>sources[].modified</code></th><td>只填原页面明示的修订日期。</td><td>2023-05-23</td></tr>
+<tr><th scope="row">来源访问日期<code>sources[].accessed</code></th><td>填实际打开并核对该来源的日期。</td><td>2026-12-04</td></tr>
+<tr><th scope="row">来源原文地址<code>sources[].url</code></th><td>使用可直达所引内容的 HTTP(S) 地址。</td><td>https://platform.4dculture.eu/folklorpedia/</td></tr>
+<tr><th scope="row">来源段落锚点<code>sources[].anchor</code></th><td>原文有稳定的元素 ID 时填写。</td><td>—</td></tr>
+<tr><th scope="row">来源原文定位短句<code>sources[].passage</code></th><td>从目标段落逐字截取，供「查看原文」定位。</td><td>EUROPEAN ARTICLES</td></tr>
+<tr><th scope="row">来源原文小节<code>sources[].section</code></th><td>保留标题的原始语言与拼写。</td><td>—</td></tr>
+<tr><th scope="row">来源原图号<code>sources[].figure</code></th><td>逐图照录原编序；合版同时记录分图号。</td><td>—</td></tr>
+<tr><th scope="row">资源编号<code>id</code></th><td>创建后保持稳定，供书目、站点与图鉴引用。</td><td>fourdculture</td></tr>
+<tr><th scope="row">异名语种<code>names[].lang</code></th><td>按各语种分别著录。</td><td>—</td></tr>
+<tr><th scope="row">异名<code>names[].text</code></th><td>照录机构自称，保持原文字母与变音符。</td><td>—</td></tr>
+<tr><th scope="row">关联套装<code>ensembleIds[]</code></th><td>关联已经建档的套装编号。</td><td>—</td></tr>
+<tr><th scope="row">图鉴节点<code>nodeRefs[]</code></th><td>指向地域、民族或类别的图鉴节点地址。</td><td>—</td></tr>
+</tbody></table></details>
+<details id="world" data-ai-section="metadata-guide:world">
+<summary>国家与世界地图</summary>
+<table><caption>参照条目 · <a href="/#/region/world-440">立陶宛</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">国家或地图单元名称<code>name</code></th><td>使用本站所据地理词表名称。</td><td>立陶宛</td></tr>
+<tr><th scope="row">M49 主码<code>m49Code</code></th><td>以三位数字字符串保存，保留前导零。</td><td>440</td></tr>
+<tr><th scope="row">关联 M49 代码<code>m49Codes[]</code></th><td>组合地图单元可对应多个统计单元。</td><td>440</td></tr>
+<tr><th scope="row">两字母代码<code>isoAlpha2</code></th><td>照录对应 ISO 国家代码；无对应项时留空。</td><td>LT</td></tr>
+<tr><th scope="row">三字母代码<code>isoAlpha3</code></th><td>照录同一国家的三字母代码。</td><td>LTU</td></tr>
+<tr><th scope="row">大区代码<code>regionCode</code></th><td>采用 M49 地理大区编号。</td><td>150</td></tr>
+<tr><th scope="row">大区名称<code>regionName</code></th><td>与大区代码对应。</td><td>欧洲</td></tr>
+<tr><th scope="row">次区域代码<code>subRegionCode</code></th><td>采用 M49 次区域编号。</td><td>154</td></tr>
+<tr><th scope="row">次区域名<code>subRegionName</code></th><td>与次区域代码对应。</td><td>北欧</td></tr>
+<tr><th scope="row">中间区代码<code>intermediateRegionCode</code></th><td>仅在原词表设有此层时填写。</td><td>—</td></tr>
+<tr><th scope="row">中间区名称<code>intermediateRegionName</code></th><td>保持原词表层级。</td><td>—</td></tr>
+<tr><th scope="row">边界要素索引<code>featureIndex</code></th><td>对应当前地图文件的要素序号，由地图导入维护。</td><td>94</td></tr>
+</tbody></table></details>
+<details id="county" data-ai-section="metadata-guide:county">
+<summary>行政县</summary>
+<table><caption>参照条目 · <a href="/#/asset/WW-LT-COUNTY-AL">阿利图斯县</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">地区档案号<code>id</code></th><td>边界要素与县条目使用同一稳定编号。</td><td>WW-LT-COUNTY-AL</td></tr>
+<tr><th scope="row">中文显示名<code>name</code></th><td>与县条目题名一致。</td><td>阿利图斯县</td></tr>
+<tr><th scope="row">原文县名<code>nativeName</code></th><td>保留官方拼写与变音符。</td><td>Alytaus apskritis</td></tr>
+<tr><th scope="row">登记名称<code>registerName</code></th><td>保留来源登记册缩写及标点。</td><td>Alytaus apskr.</td></tr>
+<tr><th scope="row">登记代码<code>registerCode</code></th><td>采用原登记机构的编号。</td><td>1</td></tr>
+<tr><th scope="row">上级地区<code>parent</code></th><td>地图目录提供上级时保存其 ID。</td><td>—</td></tr>
+<tr><th scope="row">邻接地区<code>neighbors[]</code></th><td>有边界依据时记录邻县 ID。</td><td>—</td></tr>
+</tbody></table></details>
+<details id="area" data-ai-section="metadata-guide:areas">
+<summary>民族志地区</summary>
+<table><caption>参照条目 · <a href="/#/asset/WW-4DC-LT-AUKSTAITIJA">奥克施泰蒂亚（Aukštaitija）</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">上一级地区<code>region_parent_id</code></th><td>填已建档的直接上级。文化区划须以原资料为据。</td><td>—</td></tr>
+<tr><th scope="row">本地区收录条目<code>local_entry_ids[]</code></th><td>列有当地来源依据的档案，子地区单独展示。</td><td>WW-4DC-LT-FIG-01</td></tr>
+<tr><th scope="row">本地名称<code>names[].text</code></th><td>按资料照录原文化中的地区名。</td><td>Aukštaitija</td></tr>
+<tr><th scope="row">划分依据<code>source.section</code></th><td>链接到说明区域划分的原文小节。</td><td>General Info</td></tr>
+</tbody></table></details>
+<details id="province" data-ai-section="metadata-guide:province">
+<summary>省级地域资料</summary>
+<table><caption>参照条目 · <a href="/#/region/510000">四川省</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">区划编号<code>id</code></th><td>用已有区划节点号。</td><td>510000</td></tr>
+<tr><th scope="row">省级名称<code>name</code></th><td>与地图目录一致。</td><td>四川省</td></tr>
+<tr><th scope="row">地理概况<code>geography</code></th><td>据来源交代与条目有关的位置或地貌。</td><td>四川位于长江上游，由四川盆地与川西高原山地两大部分组成，人口较集中于盆地。不同海拔与地域的自然环境差异明显。</td></tr>
+<tr><th scope="row">服饰<code>clothing</code></th><td>说明当地可核实的服饰资料及适用范围。</td><td>成都蜀锦以花楼织机、纹样设计和织工协作为重要传统，色彩和图案通过织造形成。历代贸易与交流使蜀锦流传到多地。</td></tr>
+<tr><th scope="row">参考文献键<code>sources[].id</code></th><td>在本条文献表内唯一。</td><td>geography</td></tr>
+<tr><th scope="row">文献题名<code>sources[].title</code></th><td>按所引页面照录。</td><td>四川省</td></tr>
+<tr><th scope="row">文献地址<code>sources[].url</code></th><td>应可直接打开所引页。</td><td>https://zh.wikipedia.org/wiki/%E5%9B%9B%E5%B7%9D%E7%9C%81</td></tr>
+<tr><th scope="row">发布者<code>sources[].publisher</code></th><td>著录页面署名的机构全称。</td><td>维基百科（开放百科）</td></tr>
+<tr><th scope="row">访问日<code>sources[].accessed</code></th><td>用核对该页的实际日期。</td><td>2026-11-12</td></tr>
+<tr><th scope="row">核对记录<code>sources[].verification</code></th><td>保留来源可核性或复核状态的说明。</td><td>full-page</td></tr>
+<tr><th scope="row">字段引文表<code>fieldSources</code></th><td>按字段名填写本条参考文献键的列表。</td><td>geography = geography …</td></tr>
+<tr><th scope="row">字段依据<code>evidence</code></th><td>对应每个有证陈述保存依据语句。</td><td>geography = 四川位于长江上游，由四川盆地与川西高原山地两大部分组成，人口较集中于盆地。 …</td></tr>
+<tr><th scope="row">适用范围<code>caveat</code></th><td>说明材料涉及的时空范围及证据缺口。</td><td>服饰段落是地方传统或具体技艺的例证，不覆盖全省全部人群；地理环境、社会交往与历史共同作用，不能由地形直接推定服饰。</td></tr>
+</tbody></table></details>
+<details id="ethnic" data-ai-section="metadata-guide:ethnic">
+<summary>民族与分布</summary>
+<table><caption>参照条目 · <a href="/#/ethnic/ethnic-07">彝族</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">民族编号<code>id</code></th><td>沿用本站民族词表节点。</td><td>ethnic-07</td></tr>
+<tr><th scope="row">名称<code>name</code></th><td>与正式词表对应。原语异名另记。</td><td>彝族</td></tr>
+<tr><th scope="row">概况<code>summary</code></th><td>依据所引文献说明群体与地区。</td><td>彝族主要分布于云南、四川、贵州和广西，凉山、楚雄、红河等地区各有聚居地。高寒山地、河谷及半山区的差异，与丰富的地方文化和服…</td></tr>
+<tr><th scope="row">文化与生活<code>culture</code></th><td>按来源交代传统与生活背景。</td><td>农业与畜牧业在不同地区的组合不同。彝族年、火把节及地方性节庆，包含祭祖、歌舞和交往活动；织麻、刺绣等手工艺也与当地生产生活…</td></tr>
+<tr><th scope="row">服饰<code>clothing</code></th><td>记明材料所涉地区和群体。</td><td>国家民委按凉山、乌蒙山、红河等地域介绍多种传统服饰。凉山样式可见右衽衣、擦尔瓦或披毡与百褶裙；楚雄等地另有不同衣裤及绣饰。</td></tr>
+<tr><th scope="row">分布地区<code>distribution[].region</code></th><td>使用现有省级节点 ID。</td><td>530000</td></tr>
+<tr><th scope="row">分布说明<code>distribution[].note</code></th><td>按来源保留地域精度，写明分布或居住情形。</td><td>国家民委概况点名的分布省级地域；不表示仅在此地居住。</td></tr>
+<tr><th scope="row">分布依据<code>distribution[].basis</code></th><td>注明该关系的证据种类、范围或判断方式。</td><td>—</td></tr>
+<tr><th scope="row">参考文献键<code>sources[].id</code></th><td>在本条文献表内唯一。</td><td>overview</td></tr>
+<tr><th scope="row">文献题名<code>sources[].title</code></th><td>按所引页面照录。</td><td>彝族·概况</td></tr>
+<tr><th scope="row">文献地址<code>sources[].url</code></th><td>应可直接打开所引页。</td><td>https://www.neac.gov.cn/seac/ztzl/yz/gk.shtml</td></tr>
+<tr><th scope="row">发布者<code>sources[].publisher</code></th><td>著录页面署名的机构全称。</td><td>国家民族事务委员会</td></tr>
+<tr><th scope="row">访问日<code>sources[].accessed</code></th><td>用核对该页的实际日期。</td><td>2026-11-12</td></tr>
+<tr><th scope="row">核对记录<code>sources[].verification</code></th><td>保留来源可核性或复核状态的说明。</td><td>full-page</td></tr>
+<tr><th scope="row">字段引文表<code>fieldSources</code></th><td>按字段名填写本条参考文献键的列表。</td><td>summary = overview …</td></tr>
+<tr><th scope="row">字段依据<code>evidence</code></th><td>对应每个有证陈述保存依据语句。</td><td>distribution = 概况直接点名：云南、四川、贵州、广西。 …</td></tr>
+<tr><th scope="row">适用范围<code>caveat</code></th><td>说明材料涉及的时空范围及证据缺口。</td><td>此处概述来源记述的传统及地方样式，不代表所有成员或当代日常穿着；款式还随支系、地区、年代、年龄和使用场景变化。</td></tr>
+</tbody></table></details>
+<details id="techniques" data-ai-section="metadata-guide:techniques">
+<summary>技艺</summary>
+<table><caption>参照条目 · <a href="/#/research/techniques/entries/yanchuan-buduihua">陕北延川布堆画补丁艺术</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">技艺编号<code>id</code></th><td>保持稳定，供目录与地区页引用。</td><td>yanchuan-buduihua</td></tr>
+<tr><th scope="row">技艺名称<code>title</code></th><td>以供稿或采录所用的名称著录。</td><td>陕北延川布堆画补丁艺术</td></tr>
+<tr><th scope="row">关联地区<code>regions[]</code></th><td>按据可核的采录地或传承地填区划 ID。</td><td>610622</td></tr>
+<tr><th scope="row">关联民族<code>ethnicities[]</code></th><td>有依据才填族群 ID。</td><td>—</td></tr>
+<tr><th scope="row">技艺封面<code>cover</code></th><td>选择能辨认工艺的图像。</td><td>/experience/icons/cut-print.webp</td></tr>
+<tr><th scope="row">封面图注<code>caption</code></th><td>交代图像对象与制作、转绘方式。</td><td>工坊插画据延川布堆画鼠形作品转绘。</td></tr>
+<tr><th scope="row">工作室<code>studio</code></th><td>按记录者、供稿者提供的名称著录。</td><td>非遗天才妈妈延川布堆画布梦想工坊</td></tr>
+<tr><th scope="row">来源账号<code>account</code></th><td>照录公开供稿账号标识。</td><td>3880829847</td></tr>
+<tr><th scope="row">责任署名<code>credit</code></th><td>保留供稿方要求的完整署名。</td><td>小红书 · 非遗天才妈妈延川布堆画布梦想工坊（3880829847）</td></tr>
+<tr><th scope="row">体验入口<code>tools[].href</code></th><td>链接到相应本站工坊。</td><td>#/experience/cut</td></tr>
+<tr><th scope="row">体验名称<code>tools[].name</code></th><td>写明可操作的工具或体验名称。</td><td>剪贴编辑器</td></tr>
+</tbody></table></details>
+<details id="heritage" data-ai-section="metadata-guide:heritage">
+<summary>国际非遗名录项目</summary>
+<table><caption>参照条目 · <a href="/#/research/techniques/element/02077">摩洛哥卡夫坦长袍：艺术、传统与技艺</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">项目编号<code>id</code></th><td>沿用名录编号并保留前导零。</td><td>02077</td></tr>
+<tr><th scope="row">原题<code>title</code></th><td>照录官方项目名。</td><td>Moroccan Caftan: art, traditions and skills</td></tr>
+<tr><th scope="row">项目原页<code>url</code></th><td>链接到该项目的官方记录。</td><td>https://ich.unesco.org/en/RL/moroccan-caftan-art-traditions-a…</td></tr>
+<tr><th scope="row">列入年份<code>year</code></th><td>以名录公布年份为准。</td><td>2025</td></tr>
+<tr><th scope="row">名录种类<code>list</code></th><td>保留原目录的名录标识。</td><td>RL</td></tr>
+<tr><th scope="row">申报国家<code>countryIds[]</code></th><td>采用目录国家实体 ID，多国联合项目逐项保存。</td><td>country_137</td></tr>
+<tr><th scope="row">关联概念<code>conceptIds[]</code></th><td>采用名录词表概念 ID。</td><td>vocabulary_thesaurus_7891</td></tr>
+<tr><th scope="row">概念角色<code>conceptRoles</code></th><td>按概念 ID 保存 primary 或 secondary。</td><td>vocabulary_thesaurus_7891 = secondary …</td></tr>
+<tr><th scope="row">原文简介<code>summary</code></th><td>照录来源摘要，与译文分别保存。</td><td>Morocco&#x27;s caftan is a long tunic for all genders and ages, wo…</td></tr>
+<tr><th scope="row">中文题名<code>titleZh</code></th><td>采用有据的官方中译或注明本站译名。</td><td>摩洛哥卡夫坦长袍：艺术、传统与技艺</td></tr>
+<tr><th scope="row">中文简介<code>summaryZh</code></th><td>译文与原文可对读。</td><td>摩洛哥长袍“卡夫坦”是各种性别和年龄的人在婚礼、洗礼、成年礼和节庆时穿着的长衫，前襟居中开口，配有纽扣和手工刺绣。织工提供…</td></tr>
+<tr><th scope="row">题名译文性质<code>titleZhOfficial</code></th><td>布尔值，仅经核实的官方中译标真。</td><td>—</td></tr>
+<tr><th scope="row">简介译文性质<code>summaryZhOfficial</code></th><td>独立标记简介是否来自官方中译。</td><td>—</td></tr>
+<tr><th scope="row">中文题名出处<code>titleZhSource</code></th><td>注明译名来源。</td><td>—</td></tr>
+<tr><th scope="row">决定原页<code>decisionUrl</code></th><td>链接到委员会决定。</td><td>https://ich.unesco.org/en/decisions/20.COM/7.B.33</td></tr>
+<tr><th scope="row">决定题名<code>decisions[].title</code></th><td>保留正式决定号或标题。</td><td>20.COM 7.b.33</td></tr>
+<tr><th scope="row">决定链接<code>decisions[].url</code></th><td>填写该决定原文地址。</td><td>https://ich.unesco.org/en/decisions/20.COM/7.B.33</td></tr>
+<tr><th scope="row">文件题名<code>documents[].title</code></th><td>照录申报或决定文件原题。</td><td>Nomination form · English</td></tr>
+<tr><th scope="row">文件地址<code>documents[].url</code></th><td>指向相应原始文件。</td><td>https://ich.unesco.org/doc/download.php?versionID=82180</td></tr>
+<tr><th scope="row">申报段落语种<code>nominationPassages[].lang</code></th><td>标明所录段落的语种。</td><td>—</td></tr>
+<tr><th scope="row">段落文本<code>nominationPassages[].text</code></th><td>按页摘录，译段另记。</td><td>—</td></tr>
+<tr><th scope="row">段落页码<code>nominationPassages[].page</code></th><td>保留申报材料中的页码。</td><td>—</td></tr>
+<tr><th scope="row">段落出处<code>nominationPassages[].source</code></th><td>指明所属材料及版本。</td><td>—</td></tr>
+<tr><th scope="row">本站译段<code>nominationPassages[].siteTranslation</code></th><td>本站翻译时显式标记。</td><td>—</td></tr>
+</tbody></table></details>
+<details id="photos" data-ai-section="metadata-guide:photos">
+<summary>名录项目照片</summary>
+<table><caption>参照条目 · <a href="/#/research/techniques/element/02077">摩洛哥卡夫坦长袍：艺术、传统与技艺</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">照片编号<code>photos[].id</code></th><td>保留目录照片 ID。</td><td>19435</td></tr>
+<tr><th scope="row">图片署名<code>photos[].credit</code></th><td>逐张保留作者与权利人。</td><td>© Direction du Patrimoine culturel, Ministère de la Jeunesse,…</td></tr>
+<tr><th scope="row">原图规格<code>photos[].officialSize</code></th><td>记录来源提供的尺寸代号。</td><td>—</td></tr>
+<tr><th scope="row">拼版列数<code>columns</code></th><td>缩略图拼版的实际列数。</td><td>8</td></tr>
+<tr><th scope="row">拼版行数<code>rows</code></th><td>缩略图拼版的实际行数。</td><td>2</td></tr>
+<tr><th scope="row">拼版文件<code>sheet</code></th><td>索引使用的图像文件名。</td><td>02077-0c76f9849fdb.webp</td></tr>
+</tbody></table></details>
+<details id="national" data-ai-section="metadata-guide:national">
+<summary>国内非遗名录项目</summary>
+<table><caption>参照条目 · <a href="/#/research/techniques/china/15045">苗族服饰</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">记录编号<code>id</code></th><td>沿用项目数据库中该条记录的 ID。</td><td>15045</td></tr>
+<tr><th scope="row">公布名称<code>title</code></th><td>按公布批次的正式名称填写。</td><td>苗族服饰</td></tr>
+<tr><th scope="row">项目原页<code>url</code></th><td>直接指向官方项目介绍。</td><td>https://www.ihchina.cn/project_details/15045.html</td></tr>
+<tr><th scope="row">项目编号<code>projectCode</code></th><td>照录官方类别编号和项目序号组合。</td><td>Ⅹ-65</td></tr>
+<tr><th scope="row">国家项目序号<code>nationalProjectId</code></th><td>记录国家名录的项目序号。</td><td>513</td></tr>
+<tr><th scope="row">项目类别<code>category</code></th><td>采用正式分类。</td><td>民俗</td></tr>
+<tr><th scope="row">公布年份<code>year</code></th><td>对应本次公布批次。</td><td>2008</td></tr>
+<tr><th scope="row">公布批次<code>batch</code></th><td>照录原目录批次名称。</td><td>第二批</td></tr>
+<tr><th scope="row">公布类型<code>designation</code></th><td>区分新增项目、扩展项目等。</td><td>扩展项目</td></tr>
+<tr><th scope="row">申报地区<code>area</code></th><td>照录官方所列申报地区。</td><td>湖南省湘西土家族苗族自治州</td></tr>
+<tr><th scope="row">省级节点<code>provinceIds[]</code></th><td>连接本站相应省级区划。</td><td>430000</td></tr>
+<tr><th scope="row">保护单位<code>protectionUnit</code></th><td>以该记录所列单位全称著录。</td><td>湘西自治州毕果民族服饰研制中心</td></tr>
+<tr><th scope="row">专题分组<code>group</code></th><td>采用本站收录目录的分组。</td><td>服饰与鞋帽</td></tr>
+<tr><th scope="row">遴选依据<code>selectionReason</code></th><td>说明该项目与服饰或工艺专题的具体关系。</td><td>项目名含“服饰”，归入服饰与鞋帽</td></tr>
+<tr><th scope="row">项目介绍<code>introduction[]</code></th><td>按原文段落顺序录入。</td><td>从古代到近代，苗族经历了几次大规模的迁徙，在此过程中形成了特殊的民族文化。苗族文化最鲜明最具体的表现就是其多姿多彩的民族服…</td></tr>
+<tr><th scope="row">简要说明<code>summary</code></th><td>依据项目介绍压缩，保留限定范围。</td><td>苗族服饰是国家级非物质文化遗产代表性项目名录中的民俗项目。本子项公布于2008年（第二批）。申报地区或单位为湖南省湘西土家…</td></tr>
+</tbody></table></details>
+<details id="country" data-ai-section="metadata-guide:country">
+<summary>名录国家词条</summary>
+<table><caption>参照条目 · <a href="/#/research/techniques/country/country_137">摩洛哥</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">国家实体<code>id</code></th><td>使用名录内的国家节点 ID。</td><td>country_137</td></tr>
+<tr><th scope="row">原名<code>label</code></th><td>照录原词表名称。</td><td>Morocco</td></tr>
+<tr><th scope="row">中文名<code>labelZh</code></th><td>保留中文名称的出处状态。</td><td>摩洛哥</td></tr>
+<tr><th scope="row">国家原页<code>url</code></th><td>指向来源国家页。</td><td>https://ich.unesco.org/en/state/morocco-MA</td></tr>
+</tbody></table></details>
+<details id="concept" data-ai-section="metadata-guide:concept">
+<summary>名录概念词</summary>
+<table><caption>参照条目 · <a href="/#/research/techniques/concept/vocabulary_thesaurus_2063">手工艺人</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">概念编号<code>id</code></th><td>采用原词表的唯一标识。</td><td>vocabulary_thesaurus_2063</td></tr>
+<tr><th scope="row">原词<code>label</code></th><td>照录词表原文。</td><td>Craft workers</td></tr>
+<tr><th scope="row">词表类型<code>type</code></th><td>保留原系统标记，区分叙词表、名录和发展目标。</td><td>unesco</td></tr>
+<tr><th scope="row">中文词<code>labelZh</code></th><td>有官方中译时采用官方用词。</td><td>手工艺人</td></tr>
+<tr><th scope="row">官方译名标记<code>labelZhOfficial</code></th><td>只有可核实的官方中译才标记。</td><td>—</td></tr>
+<tr><th scope="row">词条原页<code>url</code></th><td>保存原词表术语链接。</td><td>https://ich.unesco.org/en/lists?term[]=vocabulary_thesaurus-2…</td></tr>
+</tbody></table></details>
+<details id="sdg" data-ai-section="metadata-guide:sdg">
+<summary>可持续发展目标</summary>
+<table><caption>参照条目 · <a href="/#/research/techniques/sdg/12">负责任消费和生产</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">目标编号<code>number</code></th><td>按目标表的 1–17 号著录。</td><td>12</td></tr>
+<tr><th scope="row">中文目标名<code>name</code></th><td>使用目标表对应名称。</td><td>负责任消费和生产</td></tr>
+<tr><th scope="row">目标图标<code>icon</code></th><td>用编号对应的官方图标文件。</td><td>/assets/sdg/C-WEB-Goal-12.png</td></tr>
+</tbody></table></details>
+<details id="catalog" data-ai-section="metadata-guide:catalog">
+<summary>国际名录批次</summary>
+<table><caption>批次目录 · <a href="/#/research/techniques/catalog/unesco">联合国教科文组织非物质文化遗产名录</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">目录来源<code>source</code></th><td>保存采集使用的目录入口。</td><td>https://ich.unesco.org/en/lists?text=&amp;term%5B%5D=vocabulary_i…</td></tr>
+<tr><th scope="row">采集日<code>retrieved</code></th><td>本批数据实际获取日期。</td><td>2026-11-29</td></tr>
+<tr><th scope="row">关系数据出处<code>graphSource</code></th><td>保存关系图数据原地址。</td><td>https://ich.unesco.org/dive/data/graph_en.json?v=20251212</td></tr>
+<tr><th scope="row">关系数据版本时间<code>graphGenerated</code></th><td>照录源图生成时间。</td><td>2026-02-23 16:10:50</td></tr>
+<tr><th scope="row">项目记录集<code>entries</code></th><td>本批收录的项目列表。</td><td>302 项</td></tr>
+<tr><th scope="row">国家词表<code>countries</code></th><td>同批目录的国家实体列表。</td><td>116 项</td></tr>
+<tr><th scope="row">概念词表<code>concepts</code></th><td>与项目关系对应的概念列表。</td><td>589 项</td></tr>
+</tbody></table></details>
+<details id="national-catalog" data-ai-section="metadata-guide:national-catalog">
+<summary>国内名录批次</summary>
+<table><caption>批次目录 · <a href="/#/research/techniques/catalog/china">中国非物质文化遗产名录</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">目录来源<code>source</code></th><td>保存官方目录入口。</td><td>https://www.ihchina.cn/project.html</td></tr>
+<tr><th scope="row">数据接口<code>endpoint</code></th><td>记录取得项目记录的查询接口。</td><td>https://www.ihchina.cn/getProject.html?category_id=16&amp;limit=5…</td></tr>
+<tr><th scope="row">采集日<code>retrieved</code></th><td>保存该批次获取日期。</td><td>2026-11-30</td></tr>
+<tr><th scope="row">数据范围<code>scope</code></th><td>说明所涵盖的项目与层级。</td><td>国家级名录中按项目名称筛选的服饰、鞋帽、刺绣花边、纺织染整和饰物制作相关子项。</td></tr>
+<tr><th scope="row">收录口径<code>selection</code></th><td>记录选入本站专题的条件。</td><td>method = 完整扫描官方名录子项的项目名称；保留不同申报地区的独立详情ID；不将戏剧舞蹈的服饰使用泛化为服饰项目。 …</td></tr>
+<tr><th scope="row">项目记录集<code>entries</code></th><td>纳入本批次的记录列表。</td><td>227 项</td></tr>
+</tbody></table></details>
+<details id="pattern" data-ai-section="metadata-guide:pattern">
+<summary>纹样</summary>
+<table><caption>参照条目 · <a href="/#/asset/WW-PAT-001">八达晕纹</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">小节题<code>pattern_text[].heading</code></th><td>分项写构形、变体或使用位置。</td><td>介绍</td></tr>
+<tr><th scope="row">纹样说明<code>pattern_text[].paragraphs[]</code></th><td>把图形观察与文献释义分别记录。</td><td>八达晕纹是一种结构八路相通、画面富丽堂皇的满地规矩花纹。八达晕纹产生于五代十国时期，发展并盛行于宋、明、清三代。</td></tr>
+</tbody></table></details>
+<details id="model" data-ai-section="metadata-guide:model">
+<summary>模型与 UV 图纸</summary>
+<table><caption>参照条目 · <a href="/#/asset/WW-MOS-001">摩梭人服饰套装</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">模型基名<code>model</code></th><td>与公开模型文件一致，按资产表绑定档案。</td><td>mosuo_ensemble</td></tr>
+<tr><th scope="row">显示名<code>label</code></th><td>指明整套模型或具体部件。</td><td>摩梭人套装整体</td></tr>
+<tr><th scope="row">模型封面<code>cover</code></th><td>填该版本模型预览图。</td><td>/assets/mosuo_ensemble-cover.png</td></tr>
+<tr><th scope="row">展开图<code>drawing</code></th><td>填写与此模型对应的图纸文件路径。</td><td>/assets/mosuo_ensemble-uv.svg</td></tr>
+<tr><th scope="row">图纸名<code>drawing_label</code></th><td>区分部件、展开图与 UV 图。</td><td>套装 UV 展开</td></tr>
+<tr><th scope="row">预览模式<code>staticPreview</code></th><td>按资产配置决定是否采用静态预览。</td><td>—</td></tr>
+<tr><th scope="row">模型可用性<code>modelAvailable</code></th><td>加载器按文件可用性得出。</td><td>true</td></tr>
+<tr><th scope="row">聚焦节点<code>focusNodes[]</code></th><td>预览特定部件时保存模型中的节点名。</td><td>—</td></tr>
+<tr><th scope="row">初始朝向<code>initialYaw</code></th><td>按展示配置记录初始水平角度。</td><td>—</td></tr>
+</tbody></table></details>
+<details id="recipe" data-ai-section="metadata-guide:recipe">
+<summary>纹样配方</summary>
+<table><caption>参照条目 · <a href="/#/asset/motif-stripe-overskirt">黄紫绿经向条纹布料</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">配方编号<code>id</code></th><td>在资产清单内唯一。</td><td>stripe-overskirt</td></tr>
+<tr><th scope="row">配方名<code>label</code></th><td>写明图形或织纹类型。</td><td>黄紫绿经向条纹布料</td></tr>
+<tr><th scope="row">预览图<code>image</code></th><td>与同版配方对应。</td><td>/assets/motifs/stripe-overskirt.png</td></tr>
+<tr><th scope="row">用途说明<code>note</code></th><td>指出适配对象与参数取值范围。</td><td>28 个重复单元；彩条按裙身周向 u 坐标生成。配方驱动罩裙彩条，不代替原物的纤维或织法鉴定。</td></tr>
+<tr><th scope="row">参数集<code>parameters</code></th><td>按配方键名保留数值、单位与色序。</td><td>base_color = 0e2732ff …</td></tr>
+<tr><th scope="row">配方文件<code>recipe</code></th><td>本站可读取的文件路径。</td><td>/assets/motifs/stripe-overskirt.tres</td></tr>
+<tr><th scope="row">所据档案<code>record_id</code></th><td>关联图鉴中实际使用该配方的档案。</td><td>WW-UKR-001-M01</td></tr>
+<tr><th scope="row">证据状态<code>evidence_status</code></th><td>区分通用生成、参照适配和来源记录。</td><td>用户参考适配</td></tr>
+</tbody></table></details>
+<details id="node" data-ai-section="metadata-guide:node">
+<summary>节点样式</summary>
+<table><caption>参照条目 · <a href="/#/asset/node-yi-adu-hat">阿都女郎帽</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">样式编号<code>id</code></th><td>使用节点清单中的稳定 ID。</td><td>yi-adu-hat</td></tr>
+<tr><th scope="row">模型<code>model</code></th><td>附带模型时保存模型基名。</td><td>yi_adu_hat</td></tr>
+<tr><th scope="row">样式组<code>group</code></th><td>决定样式所属目录。</td><td>hats</td></tr>
+<tr><th scope="row">生成参数<code>parameters</code></th><td>保留节点参数的名称、数值和单位。</td><td>帽高 / m = 0.5 …</td></tr>
+<tr><th scope="row">配方名<code>label</code></th><td>写明图形或织纹类型。</td><td>阿都女郎帽</td></tr>
+<tr><th scope="row">预览图<code>image</code></th><td>与同版配方对应。</td><td>/assets/node-styles/yi-adu-hat.webp</td></tr>
+<tr><th scope="row">用途说明<code>note</code></th><td>指出适配对象与参数取值范围。</td><td>—</td></tr>
+<tr><th scope="row">配方文件<code>recipe</code></th><td>本站可读取的文件路径。</td><td>/assets/node-styles/yi-adu-hat.json</td></tr>
+<tr><th scope="row">证据状态<code>evidence_status</code></th><td>区分通用生成、参照适配和来源记录。</td><td>—</td></tr>
+</tbody></table></details>
+<details id="outfit" data-ai-section="metadata-guide:outfit">
+<summary>穿搭与建模配方</summary>
+<table><caption>参照条目 · <a href="/#/asset/recipe-lhasa-bola">拉萨服（博拉）穿搭与建模配方</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">配方题名<code>title</code></th><td>标明服装或搭配对象。</td><td>拉萨服（博拉）穿搭与建模配方</td></tr>
+<tr><th scope="row">比例单位<code>unit</code></th><td>说明模型采用的测量基准。</td><td>1x 为站内模特头高</td></tr>
+<tr><th scope="row">建模参数<code>parameters</code></th><td>保存键名、单位及原值。</td><td>肩端下落 / x = 0.105 …</td></tr>
+<tr><th scope="row">操作顺序<code>steps[]</code></th><td>按实际穿着或建模先后列出步骤。</td><td>先穿藏式衬衣，左右领片沿颈根展开。领片、后领与袖子使用同一衬衣面料。</td></tr>
+<tr><th scope="row">配色方案<code>colorways</code></th><td>逐方案记录各部件的颜色。</td><td>P2 主模型 = 湖蓝衬衣 · 墨黑裙 · 同裙色腰带 …</td></tr>
+<tr><th scope="row">色板<code>palette</code></th><td>保存渲染用颜色值及所用表示法。</td><td>0.023 · 0.36 · 0.47 · 0.027 · 0.38 · 0.49 · 0.024 · 0.027 · 0.039 · 0.038 · 0.042 · 0.058</td></tr>
+<tr><th scope="row">依据图号<code>references[].id</code></th><td>供搭配方案逐图引用。</td><td>p1</td></tr>
+<tr><th scope="row">依据图说明<code>references[].label</code></th><td>说明图像能支持的判断。</td><td>P1 · 象牙白与宝蓝（镜面图，仅取配色）</td></tr>
+<tr><th scope="row">依据图文件<code>references[].image</code></th><td>保留相应图片路径。</td><td>/assets/research/lhasa-reference-p1.png</td></tr>
+<tr><th scope="row">搭配编号<code>outfits[].id</code></th><td>同一配方内唯一。</td><td>turquoise-ink</td></tr>
+<tr><th scope="row">搭配题名<code>outfits[].title</code></th><td>以部件或配色辨识。</td><td>湖蓝衬衣 × 墨黑博拉</td></tr>
+<tr><th scope="row">搭配模型<code>outfits[].model</code></th><td>与模型文件基名对应。</td><td>lhasa_ensemble</td></tr>
+<tr><th scope="row">搭配依据<code>outfits[].references[]</code></th><td>采用本配方内的依据图号。</td><td>p2</td></tr>
+<tr><th scope="row">部件颜色<code>outfits[].colors</code></th><td>按部件键保存颜色值。</td><td>shirt = #22a6c5 …</td></tr>
+<tr><th scope="row">配饰<code>outfits[].accessories[]</code></th><td>按实际佩戴项目记录。</td><td>black-hat</td></tr>
+<tr><th scope="row">组成部件<code>outfits[].parts[]</code></th><td>逐项列出。</td><td>湖蓝藏式衬衣及同色外翻领</td></tr>
+<tr><th scope="row">搭配说明<code>outfits[].notes[]</code></th><td>记录造型判断及其依据。</td><td>领口与衣袖均为衬衣面料，外裙保持无袖。</td></tr>
+<tr><th scope="row">腰带长度<code>outfits[].sashLength</code></th><td>有此参数的搭配按配方单位填写。</td><td>—</td></tr>
+</tbody></table></details>
+<details id="curation" data-ai-section="metadata-guide:curation">
+<summary>专题与数字策展</summary>
+<table><caption>参照条目 · <a href="/#/research/curation/game-basics">游戏基础资产</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">策展编号<code>id</code></th><td>用于专题页路由。</td><td>game-basics</td></tr>
+<tr><th scope="row">展题<code>name</code></th><td>使用策展页名称。</td><td>游戏基础资产</td></tr>
+<tr><th scope="row">策展封面<code>cover</code></th><td>选取能辨识专题的图像。</td><td>/assets/research/game-basics-cover.png</td></tr>
+<tr><th scope="row">关联专题<code>topic</code></th><td>保存资料库专题 ID。</td><td>topic-game-basics</td></tr>
+</tbody></table></details>
+<details id="topic" data-ai-section="metadata-guide:topic">
+<summary>资料库专题</summary>
+<table><caption>参照条目 · <a href="/#/research/curation/game-basics">游戏基础资产</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">专题编号<code>id</code></th><td>资料库专题对象的 id。</td><td>topic-game-basics</td></tr>
+<tr><th scope="row">专题名<code>name</code></th><td>资料库中的专题名称。</td><td>游戏基础资产</td></tr>
+<tr><th scope="row">专题说明<code>note</code></th><td>明确材料的收录范围。</td><td>—</td></tr>
+<tr><th scope="row">地区范围<code>regions[]</code></th><td>逐项关联地区。</td><td>—</td></tr>
+<tr><th scope="row">民族范围<code>ethnicities[]</code></th><td>有材料依据时关联族群。</td><td>—</td></tr>
+<tr><th scope="row">来源集合<code>collections[]</code></th><td>按来源批次纳入材料。</td><td>ww_game_basics</td></tr>
+</tbody></table></details>
+<details id="review" data-ai-section="metadata-guide:review">
+<summary>知识题与版本复核</summary>
+<table><caption>题目依据档案 · <a href="/#/asset/WW-L-MVSWUWIH-D3AFD3">摩梭人服饰补充影像｜什么是真正的摩梭？</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">题号<code>id</code></th><td>创建后保持稳定。</td><td>WW-Q-MVT2P90T-FFD182</td></tr>
+<tr><th scope="row">所据档案<code>record_id</code></th><td>必须能返回支持答案的记录。</td><td>WW-L-MVSWUWIH-D3AFD3</td></tr>
+<tr><th scope="row">依据版本<code>record_revision</code></th><td>记录出题时所据档案的修订号。</td><td>—</td></tr>
+<tr><th scope="row">题干<code>prompt</code></th><td>一题只问一个可查证的问题。</td><td>在时差岛《什么是真正的摩梭？》中，摩梭人对母亲的称呼写作什么？</td></tr>
+<tr><th scope="row">选项<code>options[]</code></th><td>2–6 个，内容互不重复。</td><td>阿咪</td></tr>
+<tr><th scope="row">正确选项<code>correct_index</code></th><td>按从 0 起算的序号填写。</td><td>0</td></tr>
+<tr><th scope="row">答案解释<code>explanation</code></th><td>说明证据如何支持答案。</td><td>字幕写作“阿咪”。</td></tr>
+<tr><th scope="row">依据类型<code>evidence_kind</code></th><td>image_observation、user_clarification 或 source。</td><td>—</td></tr>
+<tr><th scope="row">依据说明<code>evidence_note</code></th><td>指明对应图像、来源或供稿说明。</td><td>时差岛《什么是真正的摩梭？》，06:28。</td></tr>
+<tr><th scope="row">游戏版本<code>game_versions[]</code></th><td>有限定版本时逐项填写。</td><td>—</td></tr>
+<tr><th scope="row">审核状态<code>status</code></th><td>draft 为草稿；approved 表示审核通过。</td><td>approved</td></tr>
+<tr><th scope="row">审核者<code>reviewed_by</code></th><td>由实际审核者署名，批准时填写。</td><td>—</td></tr>
+<tr><th scope="row">审核时间<code>reviewed_at</code></th><td>批准时由系统记录。</td><td>—</td></tr>
+<tr><th scope="row">待复核<code>needs_review</code></th><td>依据档案版本变化时重新判断。</td><td>false</td></tr>
+<tr><th scope="row">题目修订号<code>revision</code></th><td>本地系统维护。</td><td>—</td></tr>
+<tr><th scope="row">创建时间<code>created_at</code></th><td>由本地系统记录。</td><td>—</td></tr>
+<tr><th scope="row">修改时间<code>updated_at</code></th><td>由本地系统记录。</td><td>—</td></tr>
+</tbody></table></details>
+<details id="attachment" data-ai-section="metadata-guide:attachment">
+<summary>附件与资料库编辑</summary>
+<table><caption>档案与编辑覆盖层 · <a href="/#/asset/WW-BIB-9Z86FQAV">世界民族服饰图典：欧洲卷</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">附件键<code>_files[].id</code></th><td>资料库按上传文件生成，供媒体排序引用。</td><td>—</td></tr>
+<tr><th scope="row">文件名<code>_files[].name</code></th><td>保留上传时的文件名称。</td><td>—</td></tr>
+<tr><th scope="row">文件类型<code>_files[].type</code></th><td>保存浏览器识别的 MIME 类型。</td><td>—</td></tr>
+<tr><th scope="row">文件大小<code>_files[].size</code></th><td>以字节记录。</td><td>—</td></tr>
+<tr><th scope="row">预览地址<code>_files[].path</code></th><td>由资料库加载器生成，适用于当前文件会话。</td><td>—</td></tr>
+<tr><th scope="row">覆盖题名<code>title</code></th><td>编辑时保存的显示题名。</td><td>世界民族服饰图典：欧洲卷</td></tr>
+<tr><th scope="row">编辑备注<code>note</code></th><td>本地保存；公开构建会清空此值。</td><td>—</td></tr>
+<tr><th scope="row">所属专题<code>topicId</code></th><td>引用实际存在的资料库专题 ID。</td><td>topic-costume-books</td></tr>
+<tr><th scope="row">分类标签<code>tagIds[]</code></th><td>使用现有标签节点 ID。</td><td>book-format-illustrated</td></tr>
+<tr><th scope="row">媒体顺序<code>mediaOrder[]</code></th><td>保存附件键或媒体路径的排列次序。</td><td>—</td></tr>
+<tr><th scope="row">来源责任者<code>source.author</code></th><td>更正署名时保留来源给出的全称。</td><td>张竞琼；崔荣荣；孙晔；梁惠娥；周开颜</td></tr>
+<tr><th scope="row">来源网址<code>source.url</code></th><td>保存可核对的 HTTP(S) 原页。</td><td>https://book.douban.com/subject/2101928/</td></tr>
+</tbody></table></details>
+<details id="tags" data-ai-section="metadata-guide:tags">
+<summary>主题词树与档案关系</summary>
+<table><caption>关联档案 · <a href="/#/asset/WW-BIB-9Z86FQAV">世界民族服饰图典：欧洲卷</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">节点编号<code>id</code></th><td>主题词树中唯一。</td><td>book-format-illustrated</td></tr>
+<tr><th scope="row">词条名<code>label</code></th><td>采用该分类维度的受控名称。</td><td>图鉴画册</td></tr>
+<tr><th scope="row">上级词<code>parentId</code></th><td>顶层留空，其他节点指向已存在的父词。</td><td>tree-book-format</td></tr>
+<tr><th scope="row">分类维度<code>dimension</code></th><td>区别对象类别、地域及自定义标签等。</td><td>book-format</td></tr>
+<tr><th scope="row">所属专题<code>topicId</code></th><td>仅限专题使用的词条关联专题 ID。</td><td>—</td></tr>
+<tr><th scope="row">关联档案<code>recordIds[]</code></th><td>用档案号标明该词条关联的记录。</td><td>—</td></tr>
+</tbody></table></details>
+<details id="relations" data-ai-section="metadata-guide:relations">
+<summary>关系与小节验收</summary>
+<table><caption>关系与验收所在条目 · <a href="/#/research/websites/entries/fourdculture">4DCulture</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">关系起点<code>from</code></th><td>填写来源节点的站内地址，有据可指才建立关系。</td><td>—</td></tr>
+<tr><th scope="row">关系终点<code>to</code></th><td>填写被关联节点的站内地址。</td><td>—</td></tr>
+<tr><th scope="row">关系名称<code>label</code></th><td>以关系方向为准，说明两个对象如何关联。</td><td>—</td></tr>
+<tr><th scope="row">内容验收键<code>data-ai-section</code></th><td>在一级容器写「条目ID:小节键」。标题为直接子元素 h2 或 summary，供管理员按版本验收。</td><td>fourdculture:summary</td></tr>
+</tbody></table></details>
+</article></body></html>

@@ -2,32 +2,30 @@ import {researchEntryHref} from './research-routes.js';
 import {researchSections} from './navigation-sections.js';
 import {yanchuan} from './ich/yanchuan.js';
 
-function sample(rows,limit){
-  const choices=[...rows];
-  for(let i=choices.length-1;i>0;i--){
-    const j=Math.floor(Math.random()*(i+1));
-    [choices[i],choices[j]]=[choices[j],choices[i]];
-  }
-  return choices.slice(0,limit);
-}
+export const researchReferenceIds = {
+  books:'WW-BIB-9Z86FQAV',
+  institutions:'kaunas-university-of-technology',
+  exhibitions:'moroccan-caftan-2026',
+  websites:'fourdculture',
+  techniques:yanchuan.id
+};
 
 export function researchWall(el,{books,resources}){
-  const local=r=>({...r,href:researchEntryHref(r)});
-  const groups={
-    books:books.map(r=>({...r,href:'#/asset/'+encodeURIComponent(r.id)})),
-    institutions:resources.filter(r=>r.kind==='institutions').map(local),
-    exhibitions:resources.filter(r=>r.kind==='exhibitions').map(local),
-    websites:resources.filter(r=>r.kind==='websites').map(local),
-    techniques:[yanchuan,
-      {title:'联合国教科文组织非物质文化遗产名录',href:'#/research/techniques/catalog/unesco',cover:'/assets/ich-photos/images/10331.webp'}]
+  const book=books.find(row=>row.id===researchReferenceIds.books);
+  const featured={
+    books:book && {...book,href:'#/asset/'+encodeURIComponent(book.id)},
+    techniques:yanchuan
   };
+  for(const kind of ['institutions','exhibitions','websites']){
+    const row=resources.find(resource=>resource.kind===kind && resource.id===researchReferenceIds[kind]);
+    if(row)featured[kind]={...row,href:researchEntryHref(row)};
+  }
   const wall=el('div',{class:'research-wall','aria-label':'研究资料分区'});
-  if(Math.random()<.5)wall.classList.add('wall-reverse');
   for(const {key,label,href} of researchSections.filter(row=>row.key!=='all')){
-    const items=sample(groups[key].filter(r=>r.cover),key==='books'||key==='institutions'?3:2);
-    const group=el('section',{class:'wall-group wall-'+key,'data-count':String(items.length),'aria-label':label});
+    const item=featured[key];
+    const group=el('section',{class:'wall-group wall-'+key,'data-count':item?'1':'0','aria-label':label});
     group.append(el('a',{class:'wall-label',href,text:label}));
-    for(const item of items){
+    if(item){
       const title=item.title.trim();
       const hanBook=key==='books' && /\p{Script=Han}/u.test(title) && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(title);
       const caption=hanBook && !(title.startsWith('《') && title.endsWith('》'))?'《'+title+'》':title;
@@ -39,8 +37,7 @@ export function researchWall(el,{books,resources}){
         tile.append(text);
       }
       img.onerror=()=>{
-        tile.remove();
-        group.dataset.count=String(group.querySelectorAll('.wall-item').length);
+        img.remove();
       };
       group.append(tile);
     }
