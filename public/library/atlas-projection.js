@@ -37,3 +37,31 @@ export function equalEarthPoint([longitude,latitude]){
   return [500+180*lon*Math.cos(theta)/(m*(a1+3*a2*t2+t6*(7*a3+9*a4*t2))),
     280+180*theta*(a1+a2*t2+t6*(a3+a4*t2))];
 }
+
+
+// A north-up cylindrical map. Miller's latitude spacing keeps both poles finite.
+const radians=Math.PI/180;
+const millerY=lat=>Math.asinh(Math.tan(.8*lat*radians))/.8;
+const atlasScale=280/millerY(90);
+export function flatAtlasPoint([longitude,latitude]){
+  const offset=(longitude-15+540)%360-180;
+  return [500+atlasScale*offset*radians,280-atlasScale*millerY(latitude)];
+}
+
+// The stored basemap is already projected. Each Equal Earth parallel has a
+// constant horizontal scale, so latitude alone determines the conversion.
+const parallels=Array.from({length:1801},(_,i)=>{
+  const latitude=90*Math.sin((i/1800-.5)*Math.PI);
+  const [east,north]=equalEarthPoint([105,latitude]);
+  return {north,y:flatAtlasPoint([15,latitude])[1],scale:atlasScale*Math.PI/2/(east-500)};
+});
+export function flattenWorldPoint([x,north]){
+  let lo=0,hi=parallels.length-1;
+  while(hi-lo>1){
+    const mid=(lo+hi)>>1;
+    if(parallels[mid].north<north)lo=mid;else hi=mid;
+  }
+  const a=parallels[lo],b=parallels[hi];
+  const t=Math.max(0,Math.min(1,(north-a.north)/(b.north-a.north)));
+  return [500+(x-500)*(a.scale+t*(b.scale-a.scale)),a.y+t*(b.y-a.y)];
+}

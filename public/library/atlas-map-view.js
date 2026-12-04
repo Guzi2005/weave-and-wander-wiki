@@ -1,6 +1,6 @@
 import {lithuaniaLayers,loadLithuaniaLayer} from './lithuania-map.js';
 import {drawWorldContext,drawWorldBorders,loadWorldMapData,topologyGeometryPath} from './world-map.js';
-import {equalEarthPoint} from './atlas-projection.js';
+import {flatAtlasPoint,flattenWorldPoint} from './atlas-projection.js';
 import {createRegionIndex,geometryPath} from './region-map.js';
 
 // The source SVG uses the local coordinate grid in tools/import-japan-boundaries.py.
@@ -187,11 +187,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     parent.append(path);return path;
   }
   let regionTimer,backgroundReady,divisionRequest=0;
-  // The Equal Earth world topology uses a 1000 × 560 frame with north up.
-  const subdivisionPoint=point=>{
-    const [east,north]=equalEarthPoint(point);
-    return [east,worldHeight-north];
-  };
+  const subdivisionPoint=flatAtlasPoint;
   const countryShapes=new Map(),datasets=new Map();
   function clearDivisions(){
     while(layer.lastElementChild!==background)layer.lastElementChild.remove();
@@ -293,8 +289,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   function loadBackground(){
     return backgroundReady??=loadAtlasWorld().then(({topology,data})=>{
       if(controller.signal.aborted)return;
-      const [x,y,right,top]=topology.bbox;
-      const project=([lon,lat])=>[(lon-x)*worldWidth/(right-x),(top-lat)*worldHeight/(top-y)];
+      const project=flattenWorldPoint;
       drawWorldContext(background,topology,project,'#faf9ef');
       const geometries=topology.objects['分国设色无底色'].geometries;
       for(const row of data.countries){
