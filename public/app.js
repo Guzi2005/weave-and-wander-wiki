@@ -14,9 +14,6 @@ import {renderPractice,renderHome,renderGuide,renderContribute} from '/player-pa
 import {REGION_TAGS, ETHNIC_TAGS} from '/tag-presets.js';
 // W&W Wiki 前端：hash 路由 + 原生 DOM。所有记录字段经 textContent 渲染，不注入 HTML。
 const cleanupViewer = handle => handle?.cleanup();
-import { renderQuestions } from '/questions.js';
-import { renderNodeStyles } from '/node-styles.js';
-import { renderMotifs } from '/motifs.js';
 import { buildArchiveEntries, pickThumbMedia } from '/archive-layout.js';
 
 const view = document.getElementById('view');
@@ -66,12 +63,10 @@ function showAccountLink() {
 showAccountLink();
 const PUBLIC_SITE = staticExport || !hasPermission(currentUser,'content');
 if (PUBLIC_SITE) document.documentElement.classList.add('public-site');
-const {mountSectionEdits}=await import('./library/section-edits.js');
-void mountSectionEdits(view,hasPermission(currentUser,'content'));
+void import('./library/section-edits.js').then(({mountSectionEdits})=>mountSectionEdits(view,hasPermission(currentUser,'content'))).catch(console.error);
 const canReview = hasPermission(currentUser,'reviews');
 if(canReview){
-  const {mountAiReviews}=await import('./library/ai-reviews.js');
-  mountAiReviews(view);
+  void import('./library/ai-reviews.js').then(({mountAiReviews})=>mountAiReviews(view)).catch(console.error);
 }
 let projectLibrary;
 async function getProjectLibrary(){
@@ -1171,10 +1166,16 @@ async function route() {
     } else if (pathPart === '/workshop') {
       await renderWorkshop(params,token);
     } else if (pathPart === '/node-styles') {
+      const {renderNodeStyles}=await import('/node-styles.js');
+      if(isStale(token))return;
       await renderNodeStyles(params, { view, el, tag, setNavCurrent, isStale, token });
     } else if (pathPart === '/motifs') {
+      const {renderMotifs}=await import('/motifs.js');
+      if(isStale(token))return;
       await renderMotifs(params, { view, el, tag, setNavCurrent, isStale, token });
     } else if (pathPart === '/questions' && !PUBLIC_SITE) {
+      const {renderQuestions}=await import('/questions.js');
+      if(isStale(token))return;
       await renderQuestions(params, { view, el, api, tag, field, setNavCurrent, questionStateTags, isStale, token });
     } else {
       document.title = '404 · W&W Wiki';

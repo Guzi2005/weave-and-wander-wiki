@@ -1,3 +1,4 @@
+import {bundlePublicPages} from './lib/bundle-public.mjs';
 import {contributionList} from './lib/contributions.mjs';
 import {normalizeImportedBookIds} from './lib/book-identifiers.mjs';
 import {canonicalBookId} from './public/library/book-identifiers.js';
@@ -23,7 +24,7 @@ addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLi
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261204-spinning-wheel';
+const PUBLIC_VERSION = 'wiki-20261204-loading-fix';
 const chunkedAssets = {};
 
 try {
@@ -205,6 +206,8 @@ const accountModule = await readFile(path.join(root, 'cloud', 'accounts.mjs'), '
 const accountHandler = accountModule.replace(/^export (?=(?:async )?function |const |class )/gm, '');
 const contributions=Object.fromEntries(Object.entries(db.contributions||{}).map(([uid,ledger])=>
   [uid,contributionList(ledger,publicRecords,researchResources)]));
+const bootstrapAsset = '/library/bootstrap-'+PUBLIC_VERSION+'.json';
+await writeFile(path.join(output,bootstrapAsset), JSON.stringify({data:{schema:'ww-library-v1',...libraryAssets,researchResources:researchResources,records:publicRecords},state:publishedLibrary}));
 const worker = `${canonicalBookId.toString()}\nconst handleAccounts = (() => {\n${accountHandler}\nreturn handleAccounts;\n})();\n` + `const CONTRIBUTIONS=${JSON.stringify(contributions)};\nconst RELATIONS=${JSON.stringify(db.relations || [])};\nconst RESEARCH=${JSON.stringify(researchResources)};\nconst RECORDS=${JSON.stringify(publicRecords)};\nconst QUESTIONS=${JSON.stringify(publicQuestions)};\nconst LIBRARY_ASSETS=${JSON.stringify(libraryAssets)};\nconst LIBRARY_STATE=${JSON.stringify(publishedLibrary)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
 const summary=r=>({id:r.id,title:r.title,record_type:r.record_type,category:r.category,
  status:r.status,parent_id:r.parent_id,collection_id:r.collection_id,culture:r.culture,
@@ -222,7 +225,7 @@ export default {async fetch(request,env){
  if(request.method!=='GET' && request.method!=='HEAD') return json({error:'只读站点'},405);
  if(url.pathname==='/api/relations')return json({relations:RELATIONS});
  if(url.pathname==='/api/research')return json({resources:RESEARCH});
- if(url.pathname==='/api/library/bootstrap')return json({data:{schema:'ww-library-v1',...LIBRARY_ASSETS,researchResources:RESEARCH,records:RECORDS},state:LIBRARY_STATE});
+ if(url.pathname==='/api/library/bootstrap')return env.ASSETS.fetch(new Request(new URL(${JSON.stringify(bootstrapAsset)},url),{method:request.method}));
  if(url.pathname==='/api/library/state')return json(LIBRARY_STATE);
  if(url.pathname==='/api/records'){
    const q=(url.searchParams.get('q')||'').toLowerCase();
@@ -279,4 +282,5 @@ export default {async fetch(request,env){
 `;
 await writeFile(path.join(output, '_worker.js'), worker);
 await writeFile(path.join(output, '_headers'), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:\n`);
+await bundlePublicPages(output, versionedLibrary);
 console.log(`Public build: ${publicRecords.length} records, ${publicQuestions.length} approved questions, ${modelNames.size} models; curated source images included.`);

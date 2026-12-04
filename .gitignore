@@ -11,3 +11,5 @@ dist-public/
 .local-development/
 .DS_Store
 .workbuddy/
+
+node_modules/
