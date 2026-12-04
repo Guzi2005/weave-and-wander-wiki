@@ -6,7 +6,7 @@
 
 [进入 Wiki](https://ww-wiki.fluorescentmice.fun/) · [游戏指南](https://ww-wiki.fluorescentmice.fun/#/guide)
 
-贡献者可在[元数据著录规范](https://ww-wiki.fluorescentmice.fun/#/research/metadata)按模板查虚构条目。规范原稿在 [handbook.html](public/library/metadata/handbook.html)，示例数据在 [examples.json](public/library/metadata/examples.json)。
+贡献者可在[元数据著录规范](https://ww-wiki.fluorescentmice.fun/#/research/metadata)按资料类型对照字段与本站实录。新增字段或调整著录规则时，同步更新[字段表原稿](public/library/metadata/handbook.html)及其参照条目。
 
 <table>
 <thead><tr><th>栏目</th><th>二级入口</th><th>可以在这里做什么</th></tr></thead>

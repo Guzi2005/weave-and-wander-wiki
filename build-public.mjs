@@ -23,7 +23,7 @@ addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLi
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
-const PUBLIC_VERSION = 'wiki-20261204-spinning-wheel';
+const PUBLIC_VERSION = 'wiki-20261204-field-tables';
 const chunkedAssets = {};
 
 try {
@@ -220,6 +220,11 @@ export default {async fetch(request,env){
    return handleAccounts(request,env.ACCOUNTS,CONTRIBUTIONS);
  }
  if(request.method!=='GET' && request.method!=='HEAD') return json({error:'只读站点'},405);
+ // Retired handbook files must not fall through to the Pages SPA document.
+ if(url.pathname.startsWith('/assets/research/metadata-examples/') ||
+    (url.pathname.startsWith('/library') && url.pathname.endsWith('/metadata/examples.json'))){
+   return new Response(null,{status:410});
+ }
  if(url.pathname==='/api/relations')return json({relations:RELATIONS});
  if(url.pathname==='/api/research')return json({resources:RESEARCH});
  if(url.pathname==='/api/library/bootstrap')return json({data:{schema:'ww-library-v1',...LIBRARY_ASSETS,researchResources:RESEARCH,records:RECORDS},state:LIBRARY_STATE});
