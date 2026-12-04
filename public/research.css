@@ -362,3 +362,19 @@ body:has(.research-books) .site-header{flex:none}
 
 .research-museum-hero.is-compact .institution-composite{width:28%;height:auto;flex:none}
 .institution-backdrop-logo{filter:drop-shadow(0 2px 3px #40362e80)}
+
+.institution-picture{position:relative;width:56%;flex:none}
+.institution-picture.compact{width:28%}
+.research-museum-hero.is-panoramic .institution-picture{width:100%}
+.institution-zoom{display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in}
+.research-museum-hero .institution-zoom :is(img,svg){display:block;width:100%;max-width:100%;height:auto}
+.institution-edit{position:absolute;right:0;bottom:0;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:50%;width:2rem;height:2rem;cursor:pointer}
+@media(hover:hover){.institution-picture:not(:hover):not(:focus-within) .institution-edit{opacity:0}}
+.institution-dialog{box-sizing:border-box;width:min(52rem,94vw);max-height:92dvh;overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:1rem}
+.institution-dialog::backdrop{background:#14211dd4}
+.institution-dialog>svg,.institution-dialog>img{display:block;width:100%;height:min(48dvh,32rem);object-fit:contain}
+.institution-dialog fieldset{display:flex;flex-wrap:wrap;gap:.65rem;border:0;border-top:1px solid var(--line);margin:.6rem 0}
+.institution-dialog label{display:flex;align-items:center;gap:.35rem}
+.institution-dialog input{width:clamp(4rem,12vw,9rem)}
+.research-museum-hero.is-compact .institution-zoom .institution-composite{width:100%;max-width:100%}
+.institution-dialog:not(:has(fieldset))>:is(img,svg){height:min(75dvh,46rem)}

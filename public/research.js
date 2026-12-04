@@ -1,3 +1,4 @@
+import {compositionKey,compositionValues,applyComposition,compositionViewer} from './library/institution-composition.js';
 import {catalogText,indexNativeNames} from './library/catalog-type.js';
 import {additionalNames,namedTitle,webReference,nameLines,readNameLines,nameFieldLabel,nameFieldExample} from './library/web-reference.js';
 import {externalLinkMark} from './library/external-link.js';
@@ -70,7 +71,7 @@ function revealShelfCovers(page){
   window.addEventListener('hashchange',()=>observer.disconnect(),{once:true});
 }
 
-export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,isStale,token,readOnly}){
+export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,isStale,token,readOnly,canEditComposition=false}){
   setNavCurrent('research');
   const [catalog,bootstrap,knowledge]=await Promise.all([api('/api/research'),api('/api/library/bootstrap'),loadKnowledgeBase()]);
   if(isStale(token))return;
@@ -84,6 +85,12 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const rawId=entryRoute?entryId:segment;
   const id=rawId&&decodeURIComponent(rawId),entry=resources.find(r=>r.id===id);
   const detail=entry&&(section==='item'||entryRoute&&entry.kind===section)&&!rest.length;
+  const compositions=new Map();
+  if(section==='institutions'||(detail && entry.kind==='institutions')){
+    const rows=await api('/api/section-edits',{cache:'no-store'}).catch(()=>[]);
+    if(isStale(token))return;
+    for(const row of rows)compositions.set(row.id,row);
+  }
   if(section==='item'&&detail){
     const query=location.hash.match(/\?.*$/)?.[0]||'';
     history.replaceState(history.state,'',researchEntryHref(entry)+query);
@@ -116,6 +123,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     }
     layer(entry.backdropLogo,16,15,1270,207).classList.add('institution-backdrop-logo');
     layer(entry.cover,140,79,facadeWidth,1021);
+    applyComposition(scene,compositionValues(compositions.get(compositionKey(entry.id))));
     return scene;
   }
   function card(r){
@@ -189,14 +197,13 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       page.prepend(el('h1',{class:'research-poster-heading'},[image]));
     }else if(entry.buildingSticker&&image){
       setTitle(entry.title);
-      const hero=el('header',{class:'research-museum-hero'},[image,el('h1',{text:entry.title})]);
+      const hero=el('header',{class:'research-museum-hero'},[compositionViewer(el,image,entry,compositions.get(compositionKey(entry.id)),canEditComposition,api),el('h1',{text:entry.title})]);
       if(entry.id==='cnarts-library')hero.classList.add('is-compact');
       const fit=()=>hero.classList.toggle('is-panoramic',image.naturalWidth>=2*image.naturalHeight);
       image.onload=fit;
       if(image.naturalWidth)fit();
       image.onerror=()=>image.remove();
       page.append(hero);
-      if(entry.originalPhoto)page.append(el('a',{class:'wiki-link',href:entry.originalPhoto,text:'查看建筑原照'}));
     }else{
       if(image)image.onerror=()=>image.remove();
       if(entry.kind==='institutions'&&image)page.append(image);

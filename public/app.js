@@ -1142,7 +1142,7 @@ async function route() {
       if(!isStale(token))await renderHeritage({view,el,api,setNavCurrent,params,pathPart,isStale,token});
     } else if(pathPart === '/research' || pathPart.startsWith('/research/')){
       const {renderResearch}=await import('/research.js');
-      if(!isStale(token))await renderResearch({view,el,api,setNavCurrent,params,pathPart,isStale,token,readOnly:PUBLIC_SITE});
+      if(!isStale(token))await renderResearch({view,el,api,setNavCurrent,params,pathPart,isStale,token,canEditComposition:hasPermission(currentUser,'content'),readOnly:PUBLIC_SITE});
     } else if(pathPart === '/archive'){
       await renderArchive(token,params);
     } else if(pathPart === '/practice'){
