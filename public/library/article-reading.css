@@ -1,11 +1,10 @@
-@import url("./article-fonts/faces.css");
 @import url("./article-fonts/runyuan.css");
 @import url("./article-fonts/regional/faces.css");
 
 #view.wiki-entry-reading {
   --entry-chinese: "Wiki RunYuan 45W", "Wiki Ming TC", var(--sans);
   --entry-text: Ysabeau, var(--sans);
-  --entry-title: "Wiki Typewriter Latin", var(--entry-chinese);
+  --entry-title: Ysabeau, var(--entry-chinese);
   font-family: var(--entry-text);
 }
 #view.wiki-entry-reading :is(p, li, dd, dt, blockquote, figcaption, small, th, td, label, input, button, select, textarea, .ich-original) {
@@ -25,7 +24,7 @@
 #view.wiki-entry-reading :is(h4,h6) { color: #534781; }
 
 #view.wiki-entry-reading h1:not(.research-poster-heading) {
-  font-size: clamp(2.25rem, 1.55rem + 2.7vw, 4rem);
+  font-size: clamp(1.9rem, 1.25rem + 2.3vw, 3.4rem);
   line-height: 1.18;
   overflow-wrap: anywhere;
   text-wrap: balance;

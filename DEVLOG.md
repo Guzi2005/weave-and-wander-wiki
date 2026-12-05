@@ -1,3 +1,37 @@
+## 2026-12-05 · 管理员页面工作区与按采集日期的 AI 资料队列
+
+- 新增「页面管理」入口，统一表格、画册、页面关系知识图谱的数据与筛选，提供彩色胶囊标签、按类型限定分类、批量状态与标签、来源摘录、独立调研笔记、附件和私有页面关系；沿用本站纸色、墨色、靛蓝和细线样式。公开页正文与管理元数据分开维护，修正原档案编辑对话框及表格选择器，避免多视图相互干扰。
+- 私有草稿与附件存放在账户库同目录，不进入公开记录、媒体或导出；读取、下载与写入均需 content 权限，支持原子保存与修订冲突检查。附件支持 PNG/JPEG/GIF/WebP、PDF 与 UTF-8 TXT，单个上限 8 MiB。
+- 支持飞书多维表格开放 API 读取（服务端需配置 WIKI_FEISHU_APP_ID / WIKI_FEISHU_APP_SECRET 并授予表格读取权限）及 UTF-8 CSV/TSV 导入，以采集表标识和记录ID去重；无记录ID时使用网址与标题。同日新增不会被日期水位跳过，源表更新保留已人工修改字段与原始快照。飞书附件不自动搬运，需另行上传或提供图片网址。
+- 新增「采集日期」与手动触发的日期排序 AI 队列，每批 1–10 条，支持失败重试、完成当前条目后停止、网页安全读取与可选图片文字识别；网页与图片读取共用公网地址/DNS 固定/跳转和大小限制。模型沿用 WIKI_AI_URL / WIKI_AI_MODEL / WIKI_AI_KEY；图片需视觉模型，识别结果单独标记为待人工核对，不覆盖原文和笔记，不自动发布。PDF 本轮仅存储，需补充原文或页面图片；未配置周期定时执行。
+- 验证：330 个 JS/MJS 文件语法检查通过，349 项测试全部通过，覆盖私有数据隔离、权限、上传、并发、CSV、飞书分页模拟、日期去重、队列失败重试、模拟模型与 OCR、图片 SSRF 防护。两处测试夹具改为分离公开媒体和私有数据目录。隔离预览服务已启动，但内置 Browser 面板未显示（NATIVE_BROWSER_VIEWPORT_UNAVAILABLE），三视图视觉验收与完整点击流程尚待继续；真实飞书表格及模型尚未联调。本轮未部署、未提交，保留原有未提交改动。
+
+## 2026-12-05 · 首页视口与无框漫游、登录排印及个人主页全面重构
+
+- **首页视口适配与无框漫游**：调整 `.home-portal`、`.home-introduction` 与 `.home-wander` 采用视口高度自适应比例；移除「漫游模式」下方小字说明，卡片改为无框、无底色、无条目编号的 4 列无感画廊样式，并采用 `object-fit: contain` 避免纹样与家纹缩略图裁切。
+- **登录页排印协调**：修复 `admin.css` 中 `input:is(..., #code)` ID 级特异性覆盖 `.account-field input` 下划线输入框的问题，统一标题、标签、无框横线输入框、靛蓝主按钮与静谧次级链接的字号与字族层级。
+- **个人主页交互与去冗余**：移除登录后的「已登录」提示及冗余的 `#settings`「个人设置」子页；将修改密码（弹窗表单）与退出账号改为纯色圆形图标按钮置于用户名行右侧；全字段行内编辑统一字号、以绿色对勾图标保存、无「取消」按钮并支持点击空白处或切换编辑其他字段自动退出，且用户名采用同行高横线输入避免排版抖动。
+- **学历双字段与高校代码检索**：新增 `public/library/universities.js` 覆盖中国全部 985/211 高校及 QS 世界前 100 高校，支持学校代码（如 `WHU` → 武汉大学）、中文名、简称与英文名实时检索，并在学历行同排提供可选学位下拉与高校检索框。
+- **多彩书签兴趣词与国别填色世界地图**：新增 `account_preferences` 持久化表（本地 SQLite 与云端 D1 同步支持）及 `public/library/profile-interests.js`，以多彩燕尾书签样式展示关注主题词，并复用 `world-map.topo.json` 展开交互式填色世界地图，点击国家即可切换关注并实时填色。
+- **全身待机三维形象、节点换装与圆形半身头像**：右侧人物升级为全身待机动画，新增 `public/library/profile-wardrobe.js` 提供衣架图标按钮与底部抽屉换装（肤色、发色、五官、耳饰、首饰、上装、下装、腰带结、套装、袜子、鞋子，支持跨模型骨骼重绑定与 CSP 合规色板）；左上角用户名左侧以圆形裁切展示半侧面半身头像，悬停压暗并滚动浮现「更新」，点击即从当前三维装扮重拍半身像并保存。
+- **封面拼图仅编辑模式可调、精细缩放与正文西文字号校准**：调整 `public/library/collage-zoom.js`，阅读态仅回放已保存取景，不再拦截滚轮/拖拽/捏合缩放，仅在点击编辑按钮进入编辑模式后才可调整封面组成与放缩；同时将拼图编辑与全屏看图（`image-reader.js`）的滚轮、键盘与双指缩放步进调细约 3 倍；为 `catalog-type.css` 中 `Ysabeau` `@font-face` 增加 `size-adjust: 116%`，使 Wiki 正文中西文与中文字高视觉对齐。
+- **宽窄两列个人主页、近全屏换装弹窗、待机东张西望与个人收藏/工坊陈列/去过足迹**：个人主页改为左宽右窄两列排布，右侧窄列承载带待机呼吸与自然东张西望/眨眼动画的全身小人；点击换装图标进入近全屏弹窗（`#wardrobe-dialog`，左大舞台右面板）；个人主页新增首批 5 项身份标签（`学生`、`学者`、`手工艺从业者`、`游戏美术`、`独立工作室`）、词条页静默书签收藏（`entry-favorite.js`）与「个人收藏」陈列、「工坊作品陈列」（对接本机素材柜并支持置顶）、以及世界地图「关注 / 去过」双层标记与斜纹叠加。
+- **移除顶栏常驻检索按钮**：从 `global-search.js` 与 `site-navigation.css` 移除一级导航栏旁/下方常驻的 `.wiki-search-trigger` 检索框，仅保留 `Ctrl+K` / `/` 快捷键唤出全站搜索面板。
+- **个人主页细节打磨与全局输入/地图焦点修复**：移除圆形头像描边并放大至 96px；`account.html` 引入词条标题同款「朝華打字機 + 汉仪润圆 45W」中西文字体组合用于用户名展示与编辑；修复 `styles.css` `input[type="text"]` 特异性与 `mobile-reading.css` `@media (any-pointer:coarse)` 在触屏笔记本上放大字号导致检索框出现框式残余与占位提示被裁切的问题，统一改为纯下划线输入；为 `.profile-world-country` 补齐 `outline: none` 消除点击世界地图国家时浏览器默认的圆角粗边框。
+- **词条与用户名字体统一为 Ysabeau + 汉仪润圆 45W、条目说明改为 Callout 卡片**：从 `article-reading.css` 移除打印机西文字体，将 Wiki 条目标题与个人主页用户名统一改为 `Ysabeau, "Wiki RunYuan 45W", "Wiki Ming TC", var(--sans)` 中西文隶书感字体组合；为 `asset-preview.js` 的「条目说明」小节加入 `.ap-entry-callout` 左侧石青绿竖线 + 浅纸底 Callout 卡片样式（保留 `data-ai-section` 与直接子元素 `<h2>`）。
+- **AI 验收标记改为可切换圆角方形纯色图标**：将 `ai-reviews.js` / `library.css` 中「AI生成」胶囊改为 `1.4rem` 圆角方形靛蓝纯色「AI」图标（已验收为同尺寸深绿「✓」图标）；前后端（`lib/accounts.mjs`、`server.mjs`、`cloud/accounts.mjs`）新增 `DELETE /api/admin/reviews/:hash`，支持管理员再次点击在「AI 待验收」与「✓ 已人工验收」之间往返切换。
+- **修复三维装扮项链与 `wearable-lag` 冲突**：`wearable-lag.js` 跳过 `InstancedMesh`，修复穿戴项链后重进个人主页触发 `three.module.js` morphTargets 报错的问题；修正 `admin.css` `.account-facts > div` 子代选择器避免挤压学历高校检索框宽度。
+- **收藏图标紧跟条目名 & 本页目录紧凑排印**：将 `entry-favorite.js` 的收藏书签改为纯图标并直接内联追加至条目 `<h1>` 末尾，不再换行占位；收紧 `library.css` 中 `.rm-article-toc`「本页目录」的标题字号（`11px`）、目录项字号（`11.5px`）与行间距（`padding: .13rem .32rem`、`line-height: 1.28`）。
+- **个人主页待验收盒高度与下划线输入框降部留白修复**：将 `.profile-actions a`（「待验收」与「管理后台」）加高至 `min-height: 4.2rem`；增大用户名与行内下划线输入框的行高与下内边距（`line-height: 1.32` + `padding-bottom: .12em` 等），彻底避免 `Ysabeau` 下伸字母（如 `g`/`y`/`p`/`q`）在编辑框底部被裁切。
+- **首页双页磁吸、看板分组统计与 7 行全透明反向漫游轮播墙**：`lib/library-assets.mjs` 扩充 `books` 与 `kamon` 统计；`player-pages.js` 移除播放/暂停与翻页按钮，改为每组 3 项的看板式自动轮播，并以文档级 `scroll-snap-type: y mandatory` 将首页分为首屏入口页与第二页全屏图墙；重写 `home-wander.js` 呈现无标题、无筛选、无底框的 7 行透明底匀速反向轮播墙（随机纹样——单色透明纹样与家纹按主题色彩色化、随机书、随机机构透明抠图、随机展览、随机站点、随机影像、随机技艺），支持悬停单行暂停与点击直达条目。
+- **掌心 AR 竖直稳立与脚踏实地**：`public/experience/palm/figure.js` 在掌心站立模式下将姿态法线以 0.94 权重拉回竖直向上并微沉足底接触点，消除手掌微倾导致人物歪斜浮空的问题。
+- **串珠工坊配色联动、宝石质感参数、黑/粉珍珠预设与手腕/项链 AR 试戴升级**：`controls.js` / `editor.js` 让备选珠型缩略图随当前颜色与材质实时重绘；`model.js`、`lighting.js`、`facets.js`、`organic.js`、`pressed-glass.js` 与 `try-on/bracelet.js` 新增可选的 `clarity`（透亮）、`marrow`（珠髓）、`sparkle`（闪点）宝石光学参数与实时滑块，同时新增球形「黑珍珠」（孔雀青紫晕彩）与「粉珍珠」（玫瑰香槟晕彩）经典预设；`try-on/wrist.js` 改用多基线 2D/3D 尺度拟合、结合掌长防手心/握拳缩水，并将前臂与指关节轴对齐画面角度以修复非手背视角的尺寸偏小与定位/角度偏差；`try-on/neck.js` 抬高颈基锚点并在嘴角关键点可见时按解剖比例锁定颈底，修复项链 AR 试戴偏下落在胸口的问题。
+- **图像细化标注与首页照片轮播过滤**：新增 `public/library/image-taxonomy.js` 及 `media_annotations` 持久化表与 `/api/media-annotations`、`/api/admin/media-annotations` 接口（本地 SQLite 与云端 D1 同步支持），将图像细分为「照片（彩色照片 / 单色照片）」「纹样」「图纸」并支持关联节日词条；`image-library.js` 增加类型筛选栏与角标；`home-wander.js` 首页第 6 行影像轮播严格过滤仅播放「照片」类。
+- **后台飞书多维表格风「图像管理」智能表格**：在 `/admin.html` 新增「图像管理」标签页（`public/library/admin-media-table.js`），内置视图筛选胶囊、冻结表头网格、缩略图灯箱、行内彩色单选下拉、节日多标签关联、勾选批量修改，以及兼容飞书多维表格的 UTF-8 BOM CSV 导出/导入。
+- **研究资料新增「世界日历」Tab 与节日词条体系**：在 `navigation-sections.js` 与 `app.js` 新增 `#/research/calendar` 与 `#/research/calendar/entries/:id` 路由并接入全站搜索与关系图谱；新增 `calendar-rules.js`（支持农历、除夕、天文二十四节气、公历固定日、星期序数如「5 月第二个星期日」及跨多日规则解析）、`calendar-data.js`（2026 年中国 16 项传统节日含小年 2 日与春节 7 日跨日及全部 24 节气）、`calendar-art.js`（38 幅定制黑色细线纯色填充 SVG 风味小插画 + 12 幅月度插画横幅）与 `calendar-pages.js` / `calendar.css`（月历左右翻页、跨日高亮、节日详情页与引用图像反链）。
+- **条目标题与个人主页用户名字号收敛**：将 `article-reading.css` 阅读页条目 `<h1>` 从 `clamp(2.25rem, 1.55rem + 2.7vw, 4rem)` 调小为 `clamp(1.9rem, 1.25rem + 2.3vw, 3.4rem)`；将 `account.css` 个人主页用户名与行内编辑输入框从 `clamp(2.15rem, 3.8vw, 3.15rem)` 调小为 `clamp(1.85rem, 3.2vw, 2.65rem)`，移动端同步从 `clamp(1.5rem, 6vw, 2.2rem)` 调小为 `clamp(1.35rem, 5.4vw, 1.95rem)`。
+- 验证：全仓语法检查通过，全量单元测试全部通过，公开构建及本地实时预览验证通过。
+
 ## 2026-12-04 · P0–P2 全站性能、检索漫游、SEO 与协作升级
 
 - **首屏与构建瘦身**：`app.js` 解除顶层 `await /api/auth/session` 对首屏的阻塞，改为渐进水合登录状态并仅在受控管理路由等待会话；清理约 530 行不可达的旧 `renderArchive`/`renderDetail` 死代码（`app.bundle.js` 165 KB → 141 KB）；修复 `line-icons.js` 重复 `search` 键告警。`build-public.mjs` 改用 Git 短提交号加内容哈希自动生成版本号、为 `_headers` 补齐版本化资源长效缓存、剔除 `library-<version>/` 对字体/图版/GeoJSON 的重复拷贝（28.8 MB → 4.8 MB），并将公开 API 快照拆至静态资源，使 `_worker.js` 从 1.04 MB 降至 36 KB。
