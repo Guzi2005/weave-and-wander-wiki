@@ -1,0 +1,28 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "aoqun",
+  "group": "garment-patterns",
+  "label": "民国袄裙",
+  "model": "aoqun",
+  "image": "/assets/node-styles/aoqun.webp",
+  "parameters": {
+    "preset": "apricot-black",
+    "topFabric": "aoqun-brocade-apricot",
+    "skirtFabric": "aoqun-skirt-black-jacquard",
+    "useOriginalTop": true,
+    "useOriginalSkirt": true,
+    "topColor": "#e1a333",
+    "skirtColor": "#191b1e",
+    "trimColor": "#f4f0e6",
+    "frogColor": "#f0e7d4",
+    "liningColor": "#ede6d8",
+    "trimStyle": "lace",
+    "collarHeight": 0.072,
+    "topHemHeight": 1.21,
+    "sleeveLength": 0.41,
+    "sleeveFlare": 1.08,
+    "skirtHemHeight": 0.44,
+    "skirtFlare": 0.45,
+    "patternScale": 1.15
+  }
+}

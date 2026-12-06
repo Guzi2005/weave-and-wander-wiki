@@ -121,3 +121,22 @@ test('admin-only wardrobe accessories are stripped for readers and preserved for
   assert.equal(kept.wardrobe.staffBadge, 'on');
   assert.equal(kept.wardrobe.armband, 'right');
 });
+
+test('enlarged staff badge uses W&W Wiki color-blocking and exposes dynamic avatar hook', () => {
+  assert.equal(staffBadgeDefaults.lanyardColor, '#3936a5');
+  assert.equal(staffBadgeDefaults.holderColor, '#247d72');
+  assert.equal(staffBadgeDefaults.cardAccent, '#bb4e59');
+  const vert = buildStaffBadge({ ...staffBadgeDefaults, orientation: 'vertical', avatarUrl: '/media/sample.jpg' });
+  assert.ok(vert.userData.badgeDimensions.cardW >= 0.11);
+  assert.ok(vert.userData.badgeDimensions.cardH >= 0.16);
+  assert.equal(typeof vert.userData.updateBadgeAvatar, 'function');
+  const horiz = buildStaffBadge({ ...staffBadgeDefaults, orientation: 'horizontal' });
+  assert.ok(horiz.userData.badgeDimensions.cardW >= 0.16);
+  assert.ok(horiz.userData.badgeDimensions.cardH >= 0.11);
+
+  const wardrobeSrc = readFileSync(new URL('../public/library/profile-wardrobe.js', import.meta.url), 'utf8');
+  assert.match(wardrobeSrc, /avatarUrl:\s*adminUser\?\.avatar/);
+  const pageSrc = readFileSync(new URL('../public/library/modern-accessories-page.js', import.meta.url), 'utf8');
+  assert.match(pageSrc, /\/api\/auth\/session/);
+  assert.match(pageSrc, /updateBadgeAvatar/);
+});

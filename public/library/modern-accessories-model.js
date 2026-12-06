@@ -6,34 +6,35 @@ const num = (v, fallback, min, max) => clamp(Number.isFinite(Number(v)) ? Number
 const isHex = s => typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s);
 
 export const modernAccessoryPalette = {
-  lanyardColor: ['#264b6e', '#1f2937', '#7b2d26', '#2e5c4e', '#6d5438', '#4f4668'],
-  holderColor: ['#2b3038', '#f0ece1', '#5a4638', '#33485c', '#6e2e2a', '#242426'],
-  cardAccent: ['#3b7a68', '#264b6e', '#a94438', '#b88a44', '#5b4b78', '#2f3640'],
-  claspColor: ['#c8cdd4', '#cfb06b', '#444850'],
+  lanyardColor: ['#3936a5', '#247d72', '#bb4e59', '#343a45', '#39b8a6', '#292780'],
+  holderColor: ['#247d72', '#3936a5', '#bb4e59', '#343a45', '#d6e3dc', '#292780'],
+  cardAccent: ['#bb4e59', '#3936a5', '#247d72', '#39b8a6', '#292780', '#343a45'],
+  claspColor: ['#e8c468', '#c8cdd4', '#343a45'],
   armbandColor: ['#b3322e', '#264b6e', '#2e5c4e', '#2b2d34', '#8b5e34', '#5c3c6b'],
   trimColor: ['#e8c468', '#f5f1e6', '#25272b', '#c94a42', '#70a8b8'],
 };
 
 export const staffBadgeDefaults = {
-  lanyardColor: '#264b6e',
-  holderColor: '#2b3038',
-  cardAccent: '#3b7a68',
-  claspColor: '#c8cdd4',
+  lanyardColor: '#3936a5',
+  holderColor: '#247d72',
+  cardAccent: '#bb4e59',
+  claspColor: '#e8c468',
   orientation: 'vertical',
-  lanyardLength: 0.28,
-  strapWidth: 0.016,
+  lanyardLength: 0.25,
+  strapWidth: 0.018,
   badgeScale: 1.0,
   badgeTilt: 4,
   chestOffset: 0.014,
   badgeTitle: 'W&W 馆员',
   badgeRole: '站务管理',
+  avatarUrl: '',
   attachMode: 'world',
 };
 
 export const staffBadgeSpecs = [
   ['lanyardLength', '挂绳长度', 0.16, 0.42, 0.01, ' m'],
   ['strapWidth', '挂带宽度', 0.010, 0.028, 0.001, ' m'],
-  ['badgeScale', '工牌缩放', 0.75, 1.35, 0.05, '×'],
+  ['badgeScale', '工牌缩放', 0.75, 1.50, 0.05, '×'],
   ['badgeTilt', '牌面仰角', -15, 15, 1, '°'],
   ['chestOffset', '胸前贴合余量', 0.005, 0.050, 0.001, ' m'],
 ];
@@ -41,10 +42,10 @@ export const staffBadgeSpecs = [
 export const armbandDefaults = {
   armbandColor: '#b3322e',
   trimColor: '#e8c468',
-  style: 'stripe',
+  style: 'plain',
   side: 'right',
   height: 1.52,
-  width: 0.085,
+  width: 0.130,
   thickness: 0.005,
   ease: 0.008,
   attachMode: 'world',
@@ -52,10 +53,72 @@ export const armbandDefaults = {
 
 export const armbandSpecs = [
   ['height', '佩戴高度', 1.42, 1.66, 0.01, ' m'],
-  ['width', '袖章宽幅', 0.055, 0.140, 0.005, ' m'],
+  ['width', '袖章宽幅', 0.065, 0.180, 0.005, ' m'],
   ['thickness', '布料厚度', 0.003, 0.012, 0.001, ' m'],
   ['ease', '贴合松量', 0.004, 0.065, 0.002, ' m'],
 ];
+
+const SITE_CONTRAST_POOL = ['#3936a5', '#247d72', '#bb4e59', '#39b8a6'];
+
+function pickContrastColors(accentHex) {
+  const norm = String(accentHex || '').toLowerCase();
+  const candidates = SITE_CONTRAST_POOL.filter(c => c !== norm);
+  return [candidates[0] || '#3936a5', candidates[1] || '#247d72'];
+}
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  ctx.lineTo(x + rr, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+  ctx.lineTo(x, y + rr);
+  ctx.quadraticCurveTo(x, y, x + rr, y);
+  ctx.closePath();
+}
+
+function drawAvatarFallback(ctx, x, y, w, h, accentHex, contrastHex) {
+  const cx = x + w / 2;
+  // Soft mint backdrop
+  ctx.fillStyle = '#e3f2eb';
+  ctx.fillRect(x, y, w, h);
+  // Geometric color-block corner accent behind bust
+  ctx.fillStyle = contrastHex;
+  ctx.globalAlpha = 0.14;
+  ctx.beginPath();
+  ctx.arc(x + w * 0.85, y + h * 0.2, w * 0.42, 0, tau);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  // VolumeDoll bust silhouette
+  ctx.fillStyle = '#4e3c36'; // Hair buns
+  ctx.beginPath();
+  ctx.arc(cx - w * 0.21, y + h * 0.47, w * 0.11, 0, tau);
+  ctx.arc(cx + w * 0.21, y + h * 0.47, w * 0.11, 0, tau);
+  ctx.fill();
+  // Shoulders tunic
+  ctx.fillStyle = contrastHex;
+  ctx.beginPath();
+  ctx.ellipse(cx, y + h * 0.94, w * 0.34, h * 0.28, 0, Math.PI, 0);
+  ctx.fill();
+  // Collar band
+  ctx.fillStyle = accentHex;
+  ctx.fillRect(cx - w * 0.11, y + h * 0.63, w * 0.22, h * 0.06);
+  // Head & neck
+  ctx.fillStyle = '#eec2ad';
+  ctx.fillRect(cx - w * 0.075, y + h * 0.54, w * 0.15, h * 0.11);
+  ctx.beginPath();
+  ctx.arc(cx, y + h * 0.40, w * 0.20, 0, tau);
+  ctx.fill();
+  // Hair cap
+  ctx.fillStyle = '#4e3c36';
+  ctx.beginPath();
+  ctx.arc(cx, y + h * 0.37, w * 0.21, Math.PI * 0.95, Math.PI * 2.05);
+  ctx.fill();
+}
 
 function makeCanvasTexture(width, height, draw) {
   if (typeof document === 'undefined') return null;
@@ -153,7 +216,7 @@ export function buildStaffBadge(input = {}) {
   const claspHex = isHex(p.claspColor) ? p.claspColor : staffBadgeDefaults.claspColor;
   const drop = num(p.lanyardLength, staffBadgeDefaults.lanyardLength, 0.14, 0.45);
   const strapW = num(p.strapWidth, staffBadgeDefaults.strapWidth, 0.008, 0.032);
-  const scale = num(p.badgeScale, staffBadgeDefaults.badgeScale, 0.65, 1.5);
+  const scale = num(p.badgeScale, staffBadgeDefaults.badgeScale, 0.65, 1.60);
   const tiltDeg = num(p.badgeTilt, staffBadgeDefaults.badgeTilt, -20, 20);
   const chestOff = num(p.chestOffset, staffBadgeDefaults.chestOffset, 0.004, 0.06);
   const horiz = p.orientation === 'horizontal';
@@ -164,7 +227,7 @@ export function buildStaffBadge(input = {}) {
 
   // Clasp pivot lies cleanly outside VolumeDoll collar/chest flower front surface (both modes share VolumeDoll body)
   const claspY = 1.93 - drop;
-  const chestFrontZ = (drop < 0.20 ? 0.195 : 0.228) + chestOff;
+  const chestFrontZ = (drop < 0.19 ? 0.198 : 0.228) + chestOff;
   const claspPos = new T.Vector3(0, claspY + yBias, chestFrontZ);
 
   const loop = [
@@ -198,65 +261,181 @@ export function buildStaffBadge(input = {}) {
 
   // Metal clasp & slot ring
   const metalMat = new T.MeshBasicMaterial({ color: claspHex });
-  const clasp = new T.Mesh(new T.CylinderGeometry(0.0085 * scale, 0.010 * scale, 0.022 * scale, 12), metalMat);
+  const clasp = new T.Mesh(new T.CylinderGeometry(0.010 * scale, 0.012 * scale, 0.026 * scale, 12), metalMat);
   clasp.name = 'LanyardClasp';
   clasp.position.set(0, 0.002 * scale, 0);
   pendant.add(clasp);
 
-  const ring = new T.Mesh(new T.TorusGeometry(0.0075 * scale, 0.0022 * scale, 8, 16), metalMat);
+  const ring = new T.Mesh(new T.TorusGeometry(0.009 * scale, 0.0026 * scale, 8, 16), metalMat);
   ring.name = 'BadgeSlotRing';
-  ring.position.set(0, -0.012 * scale, 0);
+  ring.position.set(0, -0.013 * scale, 0);
   pendant.add(ring);
 
-  const cardW = (horiz ? 0.112 : 0.082) * scale;
-  const cardH = (horiz ? 0.076 : 0.118) * scale;
+  const cardW = (horiz ? 0.164 : 0.118) * scale;
+  const cardH = (horiz ? 0.112 : 0.166) * scale;
   const holderMat = new T.MeshBasicMaterial({ color: holderHex });
-  const holder = new T.Mesh(roundedPlateGeometry(cardW + 0.010 * scale, cardH + 0.014 * scale, 0.005 * scale, 0.008 * scale), holderMat);
+  const holder = new T.Mesh(roundedPlateGeometry(cardW + 0.014 * scale, cardH + 0.018 * scale, 0.006 * scale, 0.010 * scale), holderMat);
   holder.name = 'BadgeHolder';
-  holder.position.set(0, -0.019 * scale - cardH * 0.5, 0);
+  holder.position.set(0, -0.021 * scale - cardH * 0.5, 0);
   pendant.add(holder);
 
-  const tex = makeCanvasTexture(256, horiz ? 180 : 340, (ctx, W, H) => {
-    ctx.fillStyle = '#f6f2e8';
+  const texW = horiz ? 680 : 512;
+  const texH = horiz ? 464 : 680;
+  const [contrast1, contrast2] = pickContrastColors(accentHex);
+  const titleText = String(p.badgeTitle || 'W&W 馆员').slice(0, 10);
+  const roleText = String(p.badgeRole || '站务管理').slice(0, 12);
+  let portraitBox = null;
+  let texDisposed = false;
+  let avatarToken = 0;
+
+  const tex = makeCanvasTexture(texW, texH, (ctx, W, H) => {
+    ctx.fillStyle = '#faf9f2';
     ctx.fillRect(0, 0, W, H);
-    // Header accent stripe
-    const barH = Math.round(H * 0.22);
+    // Bold W&W Wiki color-blocked header with geometric contrast corner block
+    const barH = Math.round(H * (horiz ? 0.21 : 0.19));
     ctx.fillStyle = accentHex;
     ctx.fillRect(0, 0, W, barH);
-    ctx.fillStyle = '#f6f2e8';
-    ctx.font = `bold ${Math.round(H * 0.075)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('W&W WIKI', W / 2, barH / 2);
-    // Portrait / emblem square
-    const boxSize = Math.round(Math.min(W, H) * 0.34);
-    const bx = Math.round((W - boxSize) / 2);
-    const by = barH + Math.round(H * 0.08);
-    ctx.fillStyle = '#e5dfd1';
-    ctx.fillRect(bx, by, boxSize, boxSize);
-    ctx.strokeStyle = accentHex;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(bx + 2, by + 2, boxSize - 4, boxSize - 4);
-    // Stylized 8-point star / stitch motif inside box
-    ctx.fillStyle = accentHex;
+    ctx.fillStyle = contrast1;
     ctx.beginPath();
-    const cx = W / 2, cy = by + boxSize / 2, r = boxSize * 0.26;
-    for (let i = 0; i < 8; i++) {
-      const a = i * Math.PI / 4;
-      const rad = i % 2 === 0 ? r : r * 0.45;
-      if (i === 0) ctx.moveTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
-      else ctx.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
-    }
+    ctx.moveTo(W * 0.68, 0);
+    ctx.lineTo(W, 0);
+    ctx.lineTo(W, barH);
+    ctx.lineTo(W * 0.60, barH);
     ctx.closePath();
     ctx.fill();
-    // Title & role
-    ctx.fillStyle = '#24272d';
-    ctx.font = `bold ${Math.round(H * 0.08)}px sans-serif`;
-    ctx.fillText(String(p.badgeTitle || 'W&W 馆员').slice(0, 10), W / 2, by + boxSize + Math.round(H * 0.11));
-    ctx.fillStyle = '#5a6069';
-    ctx.font = `${Math.round(H * 0.062)}px sans-serif`;
-    ctx.fillText(String(p.badgeRole || '站务管理').slice(0, 12), W / 2, by + boxSize + Math.round(H * 0.21));
+    // Header wordmark
+    ctx.fillStyle = '#faf9f2';
+    ctx.font = `bold ${Math.round(barH * (horiz ? 0.42 : 0.34))}px sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('W&W WIKI', Math.round(W * 0.065), barH / 2);
+    ctx.font = `bold ${Math.round(barH * 0.27)}px sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.fillText('STAFF', W - Math.round(W * 0.065), barH / 2);
+
+    // Bottom dual-tone Wiki masthead color stripe
+    const footH = Math.round(H * 0.065);
+    ctx.fillStyle = contrast2;
+    ctx.fillRect(0, H - footH, Math.round(W * 0.62), footH);
+    ctx.fillStyle = '#39b8a6';
+    ctx.fillRect(Math.round(W * 0.62), H - footH, W - Math.round(W * 0.62), footH);
+
+    // Portrait frame + text layout
+    const pad = Math.round(W * 0.08);
+    if (horiz) {
+      const bw = Math.round(W * 0.36);
+      const bh = bw;
+      const bx = pad;
+      const by = barH + Math.round((H - barH - footH - bh) / 2);
+      portraitBox = { x: bx, y: by, w: bw, h: bh, r: 16 };
+      const tx = bx + bw + Math.round(W * 0.06);
+      const tw = W - tx - pad;
+      ctx.fillStyle = '#343a45';
+      ctx.font = `bold ${Math.round(H * 0.105)}px sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.fillText(titleText, tx, by + bh * 0.34, tw);
+      // Role contrast pill
+      const pillH = Math.round(H * 0.11);
+      const pillY = by + bh * 0.56;
+      roundRectPath(ctx, tx, pillY, Math.min(tw, W * 0.42), pillH, pillH / 2);
+      ctx.fillStyle = contrast1;
+      ctx.fill();
+      ctx.fillStyle = '#faf9f2';
+      ctx.font = `bold ${Math.round(H * 0.064)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(roleText, tx + Math.min(tw, W * 0.42) / 2, pillY + pillH / 2, tw - 16);
+    } else {
+      const bw = Math.round(W * 0.54);
+      const bh = bw;
+      const bx = Math.round((W - bw) / 2);
+      const by = barH + Math.round(H * 0.065);
+      portraitBox = { x: bx, y: by, w: bw, h: bh, r: 18 };
+      ctx.fillStyle = '#343a45';
+      ctx.font = `bold ${Math.round(H * 0.072)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(titleText, W / 2, by + bh + Math.round(H * 0.095), W - pad * 2);
+      const pillW = Math.round(W * 0.62);
+      const pillH = Math.round(H * 0.068);
+      const pillX = Math.round((W - pillW) / 2);
+      const pillY = by + bh + Math.round(H * 0.145);
+      roundRectPath(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+      ctx.fillStyle = contrast1;
+      ctx.fill();
+      ctx.fillStyle = '#faf9f2';
+      ctx.font = `bold ${Math.round(H * 0.044)}px sans-serif`;
+      ctx.fillText(roleText, W / 2, pillY + pillH / 2, pillW - 20);
+    }
+
+    ctx.save();
+    roundRectPath(ctx, portraitBox.x, portraitBox.y, portraitBox.w, portraitBox.h, portraitBox.r);
+    ctx.clip();
+    drawAvatarFallback(ctx, portraitBox.x, portraitBox.y, portraitBox.w, portraitBox.h, accentHex, contrast2);
+    ctx.restore();
+    roundRectPath(ctx, portraitBox.x, portraitBox.y, portraitBox.w, portraitBox.h, portraitBox.r);
+    ctx.strokeStyle = contrast1;
+    ctx.lineWidth = 6;
+    ctx.stroke();
   });
+
+  function drawBadgeAvatar(nextUrl) {
+    avatarToken++;
+    const ticket = avatarToken;
+    if (!tex || texDisposed || !portraitBox) return;
+    const canvas = tex.image;
+    const ctx = canvas?.getContext?.('2d');
+    if (!ctx) return;
+    const src = typeof nextUrl === 'string' ? nextUrl.trim() : '';
+    if (!src) {
+      ctx.save();
+      roundRectPath(ctx, portraitBox.x, portraitBox.y, portraitBox.w, portraitBox.h, portraitBox.r);
+      ctx.clip();
+      drawAvatarFallback(ctx, portraitBox.x, portraitBox.y, portraitBox.w, portraitBox.h, accentHex, contrast2);
+      ctx.restore();
+      roundRectPath(ctx, portraitBox.x, portraitBox.y, portraitBox.w, portraitBox.h, portraitBox.r);
+      ctx.strokeStyle = contrast1;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      tex.needsUpdate = true;
+      p.onTextureUpdate?.();
+      return;
+    }
+    if (typeof Image === 'undefined') return;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (texDisposed || ticket !== avatarToken) return;
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      if (!iw || !ih) return;
+      const { x, y, w, h, r } = portraitBox;
+      const fit = Math.max(w / iw, h / ih);
+      const dw = iw * fit;
+      const dh = ih * fit;
+      ctx.save();
+      roundRectPath(ctx, x, y, w, h, r);
+      ctx.clip();
+      ctx.fillStyle = '#faf9f2';
+      ctx.fillRect(x, y, w, h);
+      ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+      ctx.restore();
+      roundRectPath(ctx, x, y, w, h, r);
+      ctx.strokeStyle = contrast1;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      tex.needsUpdate = true;
+      p.onTextureUpdate?.();
+    };
+    img.src = src;
+  }
+
+  if (tex) {
+    const baseDispose = tex.dispose.bind(tex);
+    tex.dispose = () => {
+      texDisposed = true;
+      baseDispose();
+    };
+    if (p.avatarUrl) drawBadgeAvatar(p.avatarUrl);
+  }
 
   const faceGeo = new T.PlaneGeometry(cardW, cardH);
   const faceMat = tex
@@ -264,9 +443,11 @@ export function buildStaffBadge(input = {}) {
     : new T.MeshBasicMaterial({ color: accentHex });
   const face = new T.Mesh(faceGeo, faceMat);
   face.name = 'BadgeCard';
-  face.position.set(0, -0.019 * scale - cardH * 0.5, 0.0042 * scale);
+  face.position.set(0, -0.021 * scale - cardH * 0.5, 0.0046 * scale);
   pendant.add(face);
 
+  root.userData.badgeDimensions = { cardW, cardH, horiz, scale };
+  root.userData.updateBadgeAvatar = drawBadgeAvatar;
   root.userData.badgeMotion = {
     pendant,
     restTilt,
@@ -294,11 +475,11 @@ export function updateBadgePhysics(root, dt, turn = 0) {
 
 const SKIRT_AVATAR_ARM = [
   [1.32, 0.289, 0.000, 0.127, 0.133],
-  [1.40, 0.279, 0.000, 0.115, 0.125],
-  [1.48, 0.268, 0.000, 0.100, 0.118],
-  [1.56, 0.254, 0.000, 0.087, 0.110],
-  [1.64, 0.225, 0.000, 0.083, 0.103],
-  [1.72, 0.195, 0.000, 0.080, 0.095],
+  [1.40, 0.279, 0.000, 0.116, 0.127],
+  [1.48, 0.266, 0.000, 0.105, 0.123],
+  [1.55, 0.250, 0.000, 0.100, 0.120],
+  [1.64, 0.224, 0.000, 0.096, 0.116],
+  [1.72, 0.195, 0.000, 0.093, 0.112],
 ];
 
 // Measured smooth VolumeDoll sleeve cross-section (shared by skirt-avatar.glb and profile-granddaughter.glb)
@@ -333,10 +514,10 @@ export function buildArmband(input = {}) {
   const mainHex = isHex(p.armbandColor) ? p.armbandColor : armbandDefaults.armbandColor;
   const trimHex = isHex(p.trimColor) ? p.trimColor : armbandDefaults.trimColor;
   const height = num(p.height, armbandDefaults.height, 1.38, 1.70);
-  const width = num(p.width, armbandDefaults.width, 0.045, 0.160);
+  const width = num(p.width, armbandDefaults.width, 0.055, 0.190);
   const thick = num(p.thickness, armbandDefaults.thickness, 0.002, 0.014);
   const ease = num(p.ease, armbandDefaults.ease, 0.002, 0.085);
-  const style = ['stripe', 'plain', 'emblem'].includes(p.style) ? p.style : 'stripe';
+  const style = ['stripe', 'plain', 'emblem'].includes(p.style) ? p.style : 'plain';
   const side = ['left', 'right', 'both'].includes(p.side) ? p.side : 'left';
 
   const root = new T.Group();

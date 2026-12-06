@@ -1,0 +1,24 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "qipao",
+  "group": "garment-patterns",
+  "label": "旗袍",
+  "model": "qipao",
+  "image": "/assets/node-styles/qipao.webp",
+  "parameters": {
+    "preset": "crimson-floral",
+    "fabric": "qipao-floral-red",
+    "useOriginalFabric": true,
+    "baseColor": "#9c292b",
+    "pipingColor": "#3d191b",
+    "frogColor": "#263532",
+    "liningColor": "#7a2022",
+    "collarHeight": 0.075,
+    "sleeveLength": 0.21,
+    "waistPinch": 0.55,
+    "hemHeight": 0.45,
+    "slitHeight": 0.24,
+    "hemFlare": 0.25,
+    "patternScale": 1.25
+  }
+}

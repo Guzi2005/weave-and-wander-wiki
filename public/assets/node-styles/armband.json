@@ -7,43 +7,43 @@
   "parameters": {
     "armbandColor": "#b3322e",
     "trimColor": "#e8c468",
-    "style": "stripe",
+    "style": "plain",
     "side": "right",
     "height": 1.52,
-    "width": 0.085,
+    "width": 0.13,
     "thickness": 0.005,
     "ease": 0.008,
     "attachMode": "world"
   },
   "palette": {
     "lanyardColor": [
-      "#264b6e",
-      "#1f2937",
-      "#7b2d26",
-      "#2e5c4e",
-      "#6d5438",
-      "#4f4668"
+      "#3936a5",
+      "#247d72",
+      "#bb4e59",
+      "#343a45",
+      "#39b8a6",
+      "#292780"
     ],
     "holderColor": [
-      "#2b3038",
-      "#f0ece1",
-      "#5a4638",
-      "#33485c",
-      "#6e2e2a",
-      "#242426"
+      "#247d72",
+      "#3936a5",
+      "#bb4e59",
+      "#343a45",
+      "#d6e3dc",
+      "#292780"
     ],
     "cardAccent": [
-      "#3b7a68",
-      "#264b6e",
-      "#a94438",
-      "#b88a44",
-      "#5b4b78",
-      "#2f3640"
+      "#bb4e59",
+      "#3936a5",
+      "#247d72",
+      "#39b8a6",
+      "#292780",
+      "#343a45"
     ],
     "claspColor": [
+      "#e8c468",
       "#c8cdd4",
-      "#cfb06b",
-      "#444850"
+      "#343a45"
     ],
     "armbandColor": [
       "#b3322e",

@@ -1,0 +1,73 @@
+/* Hide only operation hints that are transferred to their controls/canvases. */
+.design-toolrow .subtle,
+.preview-heading .subtle,
+#color-picker > .control-hint:last-child {
+  display: none;
+}
+
+/* Keep the description available to assistive tech and to the tooltip text resolver. */
+#sett-hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.fabric-tooltip {
+  position: fixed;
+  inset: auto;
+  z-index: 1000; /* Fallback only; the manual popover uses the native top layer. */
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  margin: 0;
+  padding: 6px 8px;
+  overflow: auto;
+  border: 1px solid #987486;
+  border-radius: 6px;
+  background: var(--accent, #54253e);
+  color: #f6efe5;
+  box-shadow: 0 3px 12px #342d3224;
+  font: 400 10px/1.45 'Microsoft YaHei', 'PingFang SC', Arial, sans-serif;
+  letter-spacing: 0;
+  text-align: left;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  cursor: default;
+  scrollbar-width: thin;
+  scrollbar-color: #b596a6 #54253e;
+}
+
+.fabric-tooltip[hidden] {
+  display: none;
+}
+
+.fabric-tooltip::backdrop {
+  background: transparent;
+  pointer-events: none;
+}
+
+#color-title:focus-visible,
+.sett-label:focus-visible,
+#stripe-preview:focus-visible,
+[data-tip-trigger]:focus-visible {
+  outline: 2px solid var(--purple, #9072b2);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+@media (forced-colors: active) {
+  .fabric-tooltip {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+}

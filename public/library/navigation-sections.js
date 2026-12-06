@@ -33,7 +33,7 @@ export const tabSections = {
   atlas: [{key:'atlas',label:'服饰地图',icon:'map',href:'#/atlas'},...materialSections],
   research: researchSections,
   experience: choices([
-    ['#/experience/skirt','百褶裙编辑器','hanger'], ['#/experience/aigala','爱情之眼挂件编辑器','nodes'], ['#/experience/cut','剪贴编辑器','scissors'],
+    ['#/experience/skirt','百褶裙编辑器','hanger'], ['#/experience/plaid','格纹生成器','grid'], ['#/experience/aigala','爱情之眼挂件编辑器','nodes'], ['#/experience/cut','剪贴编辑器','scissors'],
     ['#/experience/woodblock','木模戳编辑器','scissors'], ['#/experience/swatches','配色卡编辑器','color-swatch'], ['#/experience/palette','条带纹样编辑器','stripe-fan'], ['#/experience/shelf','我的图纸与色卡','sample-cabinet']
   ])
 };

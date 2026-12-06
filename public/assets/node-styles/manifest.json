@@ -213,6 +213,24 @@
         "绒球半径 / cm": 1.55,
         "下垂挂链 / 股": 2
       }
+    },
+    {
+      "id": "qipao",
+      "group": "garment-patterns",
+      "label": "旗袍",
+      "model": "qipao",
+      "image": "/assets/node-styles/qipao.webp",
+      "recipe": "/assets/node-styles/qipao.json",
+      "parameters": {}
+    },
+    {
+      "id": "aoqun",
+      "group": "garment-patterns",
+      "label": "民国袄裙",
+      "model": "aoqun",
+      "image": "/assets/node-styles/aoqun.webp",
+      "recipe": "/assets/node-styles/aoqun.json",
+      "parameters": {}
     }
   ],
   "schema": "ww-node-styles-v1",

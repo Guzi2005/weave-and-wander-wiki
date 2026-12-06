@@ -10,7 +10,7 @@ from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'public/assets/models'
-MANNEQUIN = ROOT / 'public/experience/skirt-avatar.glb'
+MANNEQUIN = ROOT / 'public/experience/profile-granddaughter.glb'
 
 scene = bpy.data.scenes.new('现代配饰 · 工牌与袖章')
 bpy.context.window.scene = scene

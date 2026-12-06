@@ -33,9 +33,13 @@ const path = require('path');
           });
         },
       }));
-      const gltf = await loader.loadAsync('/experience/skirt-avatar.glb');
+      const gltf = await loader.loadAsync('/experience/profile-granddaughter.glb');
       const avatar = gltf.scene;
       avatar.traverse(n => {
+        if (/^(PreviewThigh|ClosedEye)/i.test(n.name || '')) {
+          n.visible = false;
+          return;
+        }
         if (n.isMesh) {
           const mats = [].concat(n.material);
           for (const m of mats) {
@@ -50,8 +54,8 @@ const path = require('path');
       key.position.set(-2, 4, 4);
       scene.add(key);
 
-      const badge = buildStaffBadge({ ...staffBadgeDefaults, lanyardLength: 0.28, chestOffset: 0.014 });
-      const armband = buildArmband({ ...armbandDefaults, side: 'right', style: 'emblem', height: 1.52, ease: 0.008 });
+      const badge = buildStaffBadge({ ...staffBadgeDefaults });
+      const armband = buildArmband({ ...armbandDefaults });
       scene.add(badge, armband);
 
       const out = {};

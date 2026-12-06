@@ -12,8 +12,8 @@ import {createShelf} from './shelf-store.js';
 import {profileRadius,effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,parsePalette,paintLayer,layerRanges,exportSkirtSvg,referenceSkirt} from './skirt-model.js';
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={swatches:'palette-print',cut:'cut-print',skirt:'skirt-print',palette:'stripe-fan',shelf:'sample-cabinet'};
-const icon=name=>`<img src="${name==='woodblock'?'/experience/woodblock/blocks.png':name==='beads'?'/experience/beads/icon.webp':name==='aigala'?'/experience/aigala/icon.webp':'/experience/icons/'+(icons[name]||icons.shelf)+'.webp'}" width="144" height="144" alt="" draggable="false" decoding="async">`;
-const appNames={swatches:'配色卡编辑器',woodblock:'木模戳编辑器',beads:'串珠编辑器',aigala:'爱情之眼挂件编辑器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'我的图纸与色卡'};
+const icon=name=>`<img src="${name==='woodblock'?'/experience/woodblock/blocks.png':name==='beads'?'/experience/beads/icon.webp':name==='aigala'?'/experience/aigala/icon.webp':name==='plaid'?'/experience/plaid/favicon.svg':'/experience/icons/'+(icons[name]||icons.shelf)+'.webp'}" width="144" height="144" alt="" draggable="false" decoding="async">`;
+const appNames={swatches:'配色卡编辑器',woodblock:'木模戳编辑器',beads:'串珠编辑器',aigala:'爱情之眼挂件编辑器',plaid:'格纹生成器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'我的图纸与色卡'};
 let skirt=defaultSkirt(),palette=defaultPalette(),skirtName='彝族百褶裙 · 黑蓝',paletteName='靛紫与湖蓝',skirtId=null,paletteId=null;
 export function mountExperience(root,{app='home',drawing=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){
   const abort=new AbortController();let closeLoom=null;let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,seated=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer';
@@ -56,6 +56,7 @@ export function mountExperience(root,{app='home',drawing=null,sourceImage=null,s
           ${tool('cut','剪贴编辑器','剪出形状，叠成一张图纸。')}
           <a class="xp-art-credit" href="${yanchuan.href}" aria-label="图源 小红书 ${yanchuan.studio}（${yanchuan.account}），查看${yanchuan.title}词条">图源 <img src="/experience/icons/xiaohongshu.png" alt="小红书" width="16" height="16"> <strong>${yanchuan.studio}</strong>（${yanchuan.account}）</a>
         </div>
+        ${tool('plaid','格纹生成器','编排经纬条带、查阅 16 种格纹结构与苏格兰 Clan 格纹图鉴，支持 3D 垂坠预览与多格式导出。')}
         ${tool('woodblock','木模戳编辑器','选取印面，把纹样盖在布上。')}
         ${tool('beads','串珠编辑器','在珠盘上串起圆珠、管珠与隔片，编排配色和纹样。')}
         ${tool('aigala','爱情之眼挂件编辑器','以竹骨、同心绕线、绒球与串珠节点拼搭德昂族「艾格拉」，拨动试看角速度物理摆动。')}
@@ -68,6 +69,7 @@ export function mountExperience(root,{app='home',drawing=null,sourceImage=null,s
   }
   function shelfView(){const rows=entries();frame(`<div class="xp-toolbar"><label class="xp-file-button">导入图纸 / 色卡<input data-import type="file" accept=".json,.svg,.png,.jpg,.jpeg,.webp"></label><button data-action="backup">导出全部备份</button><span data-usage></span></div><p class="xp-note">缓存保存在当前浏览器。清理浏览器数据会移除缓存，重要作品请导出备份。支持剪贴原稿 .weave.json、分层裙图纸、串珠图纸、SVG / 图片及 Irisloom 条带 JSON。</p><div class="xp-shelf-grid">${rows.length?rows.map(r=>`<article class="xp-saved">${editable(r)?`<button type="button" class="xp-thumb-open" data-open="${escape(r.id)}" aria-label="打开" title="打开${escape(r.name)}">${thumbnail(r)}</button>`:thumbnail(r)}<h2>${escape(r.name)}</h2><p>${r.kind==='palette'?(r.payload?.schema==='ww-color-set'?'配色卡':'条带纹样'):r.payload?.schema==='ww-wiki-image'?'参考图':'图纸'} · ${new Date(r.updatedAt).toLocaleDateString('zh-CN')}</p><div>${r.payload?.schema==='ww-color-set' && r.payload.colors?.length<=64?`<button data-stripes-from="${escape(r.id)}">新建等宽条带纹样</button>`:''}<button data-export="${escape(r.id)}">导出</button><button data-delete="${escape(r.id)}">移除</button></div></article>`).join(''):'<p class="xp-empty">尚未保存图纸或色卡。</p>'}</div>`);try{const u=shelf.usage();root.querySelector('[data-usage]').textContent=`${u.count} / 40 份 · ${(u.bytes/1048576).toFixed(2)} / 4 MiB`;}catch(e){notice(e.message,true);}}
   function cut(){const url='/experience/papercut/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):'');frame(`<iframe class="xp-cut-frame" src="${escape(url)}" title="剪贴编辑器" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"></iframe>`);}
+  function plaid(){frame('<iframe class="xp-cut-frame" src="/experience/plaid/index.html" title="格纹生成器与格纹图鉴" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals allow-forms"></iframe>');}
   function paletteOptions(key,index){
     const palettes=entries().filter(row=>row.kind==='palette' && row.payload?.schema!=='ww-color-set');
     if(!palettes.length)return '';
@@ -295,7 +297,7 @@ export function mountExperience(root,{app='home',drawing=null,sourceImage=null,s
       closeLoom=()=>{controller.abort();closeBands();};
     }catch(error){if(!disposed && root.contains(host))notice('IrisLoom 未能打开：'+error.message,true);}
   }
-  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='cut')cut();else if(app==='woodblock')mountWoodblock(root,frame);else if(app==='skirt')skirtView();else if(app==='beads')mountBeads({root,frame,shelf,drawing,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
+  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='cut')cut();else if(app==='plaid')plaid();else if(app==='woodblock')mountWoodblock(root,frame);else if(app==='skirt')skirtView();else if(app==='beads')mountBeads({root,frame,shelf,drawing,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
   async function importFile(file,paletteOnly=false) {
     if(!file)return;
     if(file.size>6*1024*1024)throw Error('单个文件最多 6 MiB，请先导出精简文件。');

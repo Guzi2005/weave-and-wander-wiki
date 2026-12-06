@@ -286,6 +286,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
           desired.badgeTilt ?? staffBadgeDefaults.badgeTilt,
           desired.chestOffset ?? staffBadgeDefaults.chestOffset,
           adminUser?.username || '',
+          adminUser?.avatar || '',
         ])
       : '';
     if (nextBadgeKey !== badgeKey) {
@@ -305,6 +306,8 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
           chestOffset: desired.chestOffset ?? staffBadgeDefaults.chestOffset,
           badgeTitle: adminUser?.username || '管理员',
           badgeRole: '站务管理员',
+          avatarUrl: adminUser?.avatar || '',
+          onTextureUpdate: () => invalidate?.(),
           attachMode: 'bone',
         });
         (hostBones.get('Spine') || wardrobeGroup).add(badgeGroup);
@@ -318,7 +321,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
           desired.armband,
           desired.armbandColor || '',
           desired.armbandTrimColor || '',
-          desired.armbandStyle || 'stripe',
+          desired.armbandStyle || armbandDefaults.style,
           desired.armbandWidth ?? armbandDefaults.width,
           desired.armbandHeight ?? armbandDefaults.height,
           desired.armbandEase ?? armbandDefaults.ease,
@@ -544,17 +547,17 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
             + swatchesHTML('claspColor', '扣件金属色', modernAccessoryPalette.claspColor, staffBadgeDefaults.claspColor)
             + rangeHTML('lanyardLength', '挂绳长度', 0.16, 0.42, 0.01, staffBadgeDefaults.lanyardLength, ' m')
             + rangeHTML('strapWidth', '挂带宽度', 0.010, 0.028, 0.001, staffBadgeDefaults.strapWidth, ' m')
-            + rangeHTML('badgeScale', '工牌缩放', 0.75, 1.35, 0.05, staffBadgeDefaults.badgeScale, '×')
+            + rangeHTML('badgeScale', '工牌缩放', 0.75, 1.50, 0.05, staffBadgeDefaults.badgeScale, '×')
             + rangeHTML('badgeTilt', '牌面仰角', -15, 15, 1, staffBadgeDefaults.badgeTilt, '°')
             + rangeHTML('chestOffset', '胸前贴合余量', 0.005, 0.050, 0.001, staffBadgeDefaults.chestOffset, ' m')
           : '')
         + choicesHTML('armband', '袖章佩戴', [['off', '不佩戴'], ['right', '右臂'], ['left', '左臂'], ['both', '双臂']], 'off')
         + (state.armband && state.armband !== 'off'
-          ? choicesHTML('armbandStyle', '袖章式样', [['stripe', '双条纹'], ['emblem', '徽章款'], ['plain', '纯色款']], 'stripe')
+          ? choicesHTML('armbandStyle', '袖章式样', [['plain', '纯色款'], ['stripe', '双条纹'], ['emblem', '徽章款']], armbandDefaults.style)
             + swatchesHTML('armbandColor', '袖章颜色', modernAccessoryPalette.armbandColor, armbandDefaults.armbandColor)
             + swatchesHTML('armbandTrimColor', '饰边配色', modernAccessoryPalette.trimColor, armbandDefaults.trimColor)
             + rangeHTML('armbandHeight', '佩戴高度', 1.42, 1.66, 0.01, armbandDefaults.height, ' m')
-            + rangeHTML('armbandWidth', '袖章宽幅', 0.055, 0.140, 0.005, armbandDefaults.width, ' m')
+            + rangeHTML('armbandWidth', '袖章宽幅', 0.065, 0.180, 0.005, armbandDefaults.width, ' m')
             + rangeHTML('armbandEase', '贴合松量', 0.004, 0.065, 0.002, armbandDefaults.ease, ' m')
           : '');
     }

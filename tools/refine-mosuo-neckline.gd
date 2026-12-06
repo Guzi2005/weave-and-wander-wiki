@@ -9,7 +9,7 @@ var body_faces: Array[Vector3]=[]
 var neck_indices: Array[int]=[]
 var cloth_faces := PackedVector3Array()
 var profile := PackedVector2Array([
-	Vector2(.005,1.988),Vector2(.008,1.940),Vector2(-.040,1.904),
+	Vector2(.003,1.944),Vector2(-.038,1.908),
 	Vector2(-.151,1.854),Vector2(-.202,1.782),Vector2(-.229,1.50),Vector2(-.245,1.275)
 ])
 
@@ -48,10 +48,18 @@ func collar_point(t: float,u: float) -> Vector3:
 	var vertex: PackedVector3Array=blouse[Mesh.ARRAY_VERTEX]
 	var j := clampi(roundi(u*96),0,96)
 	var base := vertex[neck_indices[j]]
-	var gap := .042*t
+	var gap := .028*t
 	var angle := gap+u*(TAU-2*gap)
-	var top := Vector3(.110*sin(angle),1.994-.007*pow(maxf(0,cos(angle)),8),.103*cos(angle)+.009)
-	# Same actual vertices at the sewn base. The collar rolls inward smoothly.
+	var front_dist := minf(angle, TAU - angle)
+	var c_front := maxf(0.0, cos(angle))
+	var c_side := sin(angle) * sin(angle)
+	var corner_span := 0.58
+	var u_corner := clampf((front_dist - gap) / maxf(0.01, corner_span - gap), 0.0, 1.0)
+	var corner_round := sqrt(maxf(0.0, 1.0 - (1.0 - u_corner) * (1.0 - u_corner)))
+	var local_h := 0.062 * (1.0 - 0.24 * c_front * c_front + 0.10 * c_side) * (0.14 + 0.86 * corner_round)
+	var flare := 0.004 * c_side
+	var top := Vector3((.110 + flare)*sin(angle), 1.935 + local_h, (.103 + flare*0.6)*cos(angle)+.009)
+	# Same actual vertices at the sewn base. The collar curves into a Yuanbao arc at front.
 	var blend := t*t*(3-2*t)
 	return fit_body(Vector3(lerpf(base.x,top.x,blend),lerpf(base.y,top.y,t),lerpf(base.z,top.z,blend))) if t>0 else base
 
@@ -158,24 +166,24 @@ func refine(model: Node) -> void:
 			add(collar,collar_point(row/8.0,j/96.0),Vector2(j/96.0,row/8.0),blouse,neck_indices[j])
 	grid(collar,8,96)
 	parts.MosuoStandingCollar.mesh=finish(collar)
-	# The upper ivory binding is a flat ribbon following the collar rim.
+	# The upper ivory binding is a flat ribbon following the curved Yuanbao collar rim.
 	var edge := arrays()
 	for row in 2:
 		for j in 97:
-			var p := collar_point(1-row*.045,j/96.0)
-			p+=Vector3(p.x,0,p.z-.009).normalized()*.0008
+			var p := collar_point(1-row*.065,j/96.0)
+			p+=Vector3(p.x,0,p.z-.009).normalized()*.0010
 			add(edge,p,Vector2(j/96.0,row),blouse,neck_indices[j])
 	grid(edge,1,96)
 	parts.MosuoCollarIvoryEdge2.mesh=finish(edge)
 	parts.MosuoOverlappingLapelIvory.mesh=binding(.010,0,.0010)
 	parts.MosuoOverlappingLapelRed.mesh=binding(.0023,-.0043,.0017)
-	# A short flat return follows the opposite side of the collar opening.
+	# Small curved return right at the throat meeting point (no vertical priest-collar bar).
 	var original_profile := profile
-	profile=PackedVector2Array([Vector2(-.005,1.987),Vector2(-.008,1.940)])
+	profile=PackedVector2Array([Vector2(-.003,1.943),Vector2(-.007,1.936)])
 	parts.MosuoCollarReturn.mesh=binding(.0025,0,.0011)
 	profile=original_profile
 	for name in ["MosuoStandingCollar","MosuoCollarIvoryEdge2","MosuoOverlappingLapelIvory","MosuoOverlappingLapelRed","MosuoCollarReturn"]:
-		parts[name].set_meta("source_geometry","Mandarin collar sewn to blouse / flat diagonal binding v1")
+		parts[name].set_meta("source_geometry","Yuanbao curved collar sewn to blouse / flat diagonal binding v2")
 	var lower: PackedVector3Array=collar[Mesh.ARRAY_VERTEX]
 	for j in 97: assert(lower[j].distance_to(blouse[Mesh.ARRAY_VERTEX][neck_indices[j]])<.000001)
 

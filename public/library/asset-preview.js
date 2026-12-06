@@ -31,6 +31,7 @@ import {norsePage,mountNorse} from './norse-band.js';
 import {legWarmersPage,mountLegWarmers} from './leg-warmers.js';
 import {shellBandPage,mountShellBand} from './shell-band.js';
 import {staffBadgePage,mountStaffBadge,armbandPage,mountArmband} from './modern-accessories-page.js';
+import {qipaoPage,aoqunPage,mountQipao,mountAoqun} from './garment-patterns-page.js';
 import {deangAigalaPage,mountDeangAigala} from './ethnic-pendants-page.js';
 import {braidPage,mountBraid} from './braid-preview.js';
 import {materialSections,tabSections} from './navigation-sections.js';
@@ -119,6 +120,8 @@ export function createAssetItems(data){
   if(modernAccessories.length)items.push({id:'node-modern-accessories',kind:'nodes',title:'现代配饰',cover:'/assets/node-styles/modern-accessories-family.webp',children:modernAccessories});
   const ethnicPendants=items.filter(item=>item.group==='ethnic-pendants');
   if(ethnicPendants.length)items.push({id:'node-ethnic-pendants',kind:'nodes',title:'民族挂件',cover:'/assets/node-styles/ethnic-pendants-family.webp',children:ethnicPendants});
+  const garmentPatterns=items.filter(item=>item.group==='garment-patterns');
+  if(garmentPatterns.length)items.push({id:'node-garment-patterns',kind:'nodes',title:'服装版型',cover:'/assets/node-styles/garment-patterns-family.webp',children:garmentPatterns});
   const skirtCover='/experience/icons/skirt-dance-poster.webp';
   items.push({id:'node-skirts',kind:'nodes',title:'半身裙',cover:'/assets/node-styles/skirts-family.webp',children:[
     {id:'pleated-skirt',kind:'nodes',title:'百褶裙',cover:skirtCover,href:'#/experience/skirt'}
@@ -467,6 +470,7 @@ export function createAssetPreview(data){
     }else if(website)path.splice(0,path.length,['研究资料','#/research'],['站点','#/research/websites'],[website.title,researchEntryHref(website)]);
     if (item.group==='hats') path.push(['帽子',assetHref('node-hats')]);
     if (item.group==='modern-accessories') path.push(['现代配饰',assetHref('node-modern-accessories')]);
+    if (item.group==='garment-patterns') path.push(['服装版型',assetHref('node-garment-patterns')]);
     if (item.group==='ethnic-pendants') path.push(['民族挂件',assetHref('node-ethnic-pendants')]);
     if(parent&&item.kind!=='books'&&parent.id!==book?.id)path.push([parent.title,assetHref(parent.id)]);
     if(model)path.push([model.title,assetHref(model.id)]);
@@ -570,6 +574,8 @@ export function createAssetPreview(data){
     if(current?.entry?.id==='shell-band')return shellBandPage();
     if(current?.entry?.id==='staff-badge')return staffBadgePage();
     if(current?.entry?.id==='armband')return armbandPage();
+    if(current?.entry?.id==='qipao')return qipaoPage();
+    if(current?.entry?.id==='aoqun')return aoqunPage();
     if(current?.entry?.id==='deang-aigala')return deangAigalaPage();
     if(current?.children){
       return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],current.title)}<h1>${escape(current.title)}</h1><div class="ap-card-grid${current.id==='node-hats'?' ap-hat-row':''}">${current.children.map(card).join('')}</div>`;
@@ -662,6 +668,8 @@ export function createAssetPreview(data){
     if(current?.entry?.id==='shell-band'){mountShellBand(root,events.signal);return;}
     if(current?.entry?.id==='staff-badge'){mountStaffBadge(root,events.signal);return;}
     if(current?.entry?.id==='armband'){mountArmband(root,events.signal);return;}
+    if(current?.entry?.id==='qipao'){mountQipao(root,events.signal);return;}
+    if(current?.entry?.id==='aoqun'){mountAoqun(root,events.signal);return;}
     if(current?.entry?.id==='deang-aigala'){mountDeangAigala(root,events.signal);return;}
     if(current?.families||current?.children)return;
     if(current?.variants){mountBraid(root,current.variants,events.signal);return;}

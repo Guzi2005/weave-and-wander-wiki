@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#54253e">
+  <meta name="description" content="格物格纹工坊：编辑经纬条带与几何格纹，探索 16 种格纹结构及有出处的 Scottish clan 格纹图鉴，支持 3D 面料预览与多格式导出。">
+  <title>格物 · 格纹生成器与格纹图鉴</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./block-editor.css">
+  <link rel="stylesheet" href="./tooltips.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="m8 5-5 5 5 5M3 10h10a7 7 0 0 1 0 14" transform="translate(0 -3)"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m16 5 5 5-5 5m5-5H11a7 7 0 0 0 0 14" transform="translate(0 -3)"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h13l3 3v15H3V3h2Zm2 0v7h10V3M7 21v-7h10v7"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7V4h7l3 3h8v14H3V7Z"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 5h3c5 0 7 14 12 14h3m-4-4 4 4-4 4M3 19h3c5 0 7-14 12-14h3m-4-4 4 4-4 4"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h18v18H3ZM3 9h18M3 15h18M9 3v18m6-18v18"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 12V6a2 2 0 0 1 4 0v5-7a2 2 0 0 1 4 0v7-5a2 2 0 0 1 4 0v9c0 5-3 7-7 7-3 0-5-2-7-5l-3-4a2 2 0 0 1 3-2l2 2Z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 16 16"><path d="M5 4h.01M11 4h.01M5 8h.01M11 8h.01M5 12h.01M11 12h.01" stroke-width="3"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="m10 14 4-4M8 16l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 2 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 8a2.6 2.6 0 0 1 5 1c0 2-2.5 2-2.5 4m0 3h.01"/></symbol>
+  </defs></svg>
+  <header class="topbar">
+    <span class="brand" aria-label="格纹工坊"><span class="brand-mark"><i></i><i></i><i></i><i></i></span></span>
+    <span class="sync-indicator" title="设计仅保存在此设备">✓</span><span class="top-divider"></span>
+    <button class="icon-button" id="open-project" aria-label="打开项目" title="打开设计 JSON"><svg><use href="#i-folder"/></svg></button>
+    <button class="icon-button" id="help" aria-label="使用帮助" title="使用帮助"><svg><use href="#i-help"/></svg></button>
+    <nav class="workspace-tabs" aria-label="工作台"><div class="tab-shell current" data-tab="weave"><button id="mode-weave" class="workspace-tab current" aria-pressed="true"><span>❖</span><b>格纹</b><span class="tab-detail" data-detail></span></button></div><div class="tab-shell" data-tab="library"><button id="show-library" class="workspace-tab" type="button"><span>❖</span><b>格纹图鉴</b></button></div><button id="about" class="tab-plus" aria-label="关于工坊" title="关于工坊">+</button></nav>
+    <div class="top-actions"><button id="fullscreen" class="icon-button" aria-label="全屏工作台" title="全屏工作台"><svg><use href="#i-fit"/></svg></button><button class="button primary" id="open-export" title="导出格纹"><svg><use href="#i-download"/></svg><span>导出</span></button></div>
+  </header>
+  <div class="document-bar"><span class="breadcrumb">格纹工坊 /</span><input id="project-name" value="秋日野餐" aria-label="项目名称" maxlength="80"><span class="document-type">经纬与织造</span><div class="history-actions"><button id="undo" class="icon-button" aria-label="撤销" title="撤销 Ctrl / ⌘ Z" disabled><svg><use href="#i-undo"/></svg></button><button id="redo" class="icon-button" aria-label="重做" title="重做 Ctrl / ⌘ Shift Z" disabled><svg><use href="#i-redo"/></svg></button><button class="text-button" id="save-project">保存设计 JSON</button></div></div>
+  <div class="project-heading"><strong id="workspace-title">布料格纹制作</strong><span id="save-status">已保存在此浏览器</span><button class="text-button" id="open-block" data-tip="方格 / 三角单元 · 独立编辑，应用后可作为裁片">格子单元</button><button class="text-button" id="quick-library">格纹图鉴<small></small></button></div>
+  <nav id="mobile-surface-tabs" class="mobile-surface-tabs" aria-label="工作区视图"><button data-mobile-view="draft" class="selected" aria-pressed="true">图纸视图</button><button data-mobile-view="preview" aria-pressed="false">布料预览</button><button data-mobile-view="controls" aria-pressed="false">参数</button><span>设计保存在设备</span></nav>
+  <main class="workbench">
+    <dialog id="library-dialog" class="modal library-modal"><form method="dialog"><div class="modal-heading"><div><span class="eyebrow">PATTERN ATLAS / 纹样的结构与身份</span><h2>格纹图鉴</h2></div><button class="icon-button" aria-label="关闭图鉴"><svg><use href="#i-close"/></svg></button></div></form>
+      <div class="atlas-tabs" role="group" aria-label="图鉴分类"><button data-atlas-tab="patterns" class="selected" aria-pressed="true">结构模板 <small>16</small></button><button data-atlas-tab="clans" aria-pressed="false">Clan 登记 <small>10</small></button><button data-atlas-tab="workshop" aria-pressed="false">工坊配色 <small>06</small></button></div>
+      <p id="atlas-description" class="panel-description">先看结构，再载入编辑；通用类型不等于某个历史原版。</p>
+      <div class="atlas-search"><input id="atlas-search" type="search" placeholder="搜索中文 / English" aria-label="搜索图鉴" maxlength="80"><select id="atlas-family" aria-label="筛选结构或 clan"></select><span id="atlas-count" role="status"></span></div>
+      <div class="atlas-body"><div id="atlas-list" class="atlas-list" aria-label="图鉴条目"></div><article id="atlas-detail" class="atlas-detail" aria-live="polite"></article></div>
+      <button id="randomize" class="random-button" hidden><svg><use href="#i-shuffle"/></svg>试试偶然的配色<span>↗</span></button>
+    </dialog>
+    <section class="design-panel" aria-label="经纬纹样编辑">
+      <div class="preview-heading"><strong>纹样</strong><div class="design-tabs" role="group" aria-label="纹样查看方式"><div class="view-pair" role="group" aria-label="交织与色板"><button class="selected" data-design-view="woven" aria-pressed="true">交织</button><button data-design-view="bands" aria-pressed="false">色板</button></div><button data-design-view="chart" aria-pressed="false">上机图解</button></div><span class="subtle" hidden>经纬直接编辑</span><button id="draft-fit" class="text-button">复位视角</button><button id="toggle-guides" class="text-button" aria-pressed="true">隐藏辅助线</button></div>
+      <div class="design-toolrow"><button id="selected-color" class="selected-color" aria-label="编辑选中颜色" title="打开取色面板"></button><span id="selected-band-label">经线 01</span><span class="subtle">拖分界线调宽 · 空白拖动平移</span></div>
+      <div id="craft-row" class="craft-row" role="group" aria-label="图解工艺" hidden></div>
+      <div class="draft-stage" id="draft-stage"><canvas id="draft" aria-label="经纬纹样，点击选择，拖分界线调整宽度" tabindex="0"></canvas></div>
+      <div id="chart-legend" class="chart-legend" aria-live="polite" hidden></div>
+      <footer class="design-footer"><span id="draft-size"></span><span id="draft-footnote">经纬延展 · 中央交织</span></footer>
+    </section>
+    <section class="workspace" aria-label="格纹预览工作区">
+      <div class="preview-heading"><strong>布料预览</strong><div class="preview-modes" role="group" aria-label="布料预览方式"><button data-preview-mode="flat" class="selected" aria-pressed="true">平铺</button><button data-preview-mode="showcase" aria-pressed="false">物件</button><button data-preview-mode="avatar" aria-pressed="false">3D</button></div><button id="reset-preview" class="text-button">复位视角</button></div>
+      <div id="material-controls" class="material-controls" role="group" aria-label="3D 材质" hidden><label for="preview-material">材质<select id="preview-material"><option value="cotton">棉布</option><option value="wool">羊毛</option><option value="silk">丝绸</option></select></label><label class="material-thickness" for="preview-thickness">厚度<input id="preview-thickness" type="range" min="40" max="240" value="100"><output id="preview-thickness-value" for="preview-thickness">1.0×</output></label></div>
+      <div class="canvas-shell" id="canvas-shell">
+        <div id="showcase-tools" role="group" aria-label="物件" hidden></div>
+        <div class="stage" id="stage"><div class="canvas-label"><span class="eyebrow">LIVE FABRIC PREVIEW</span><span id="view-caption">无缝平铺 · 实时织造</span></div><canvas id="fabric" aria-label="布料格纹实时预览"></canvas><div class="swatch-caption"><span id="swatch-name">秋日野餐</span><span id="swatch-spec">2/2 斜纹 / 色织样本</span></div><div id="repeat-outline" class="repeat-outline" hidden><span>一个循环</span></div></div>
+        <div class="canvas-toolbar"><div class="view-tools"><button id="pan" class="icon-button active" aria-label="拖动画布" title="拖动布料平移"><svg><use href="#i-hand"/></svg></button><button id="repeat" class="icon-button" aria-label="显示循环边界" title="显示循环边界" aria-pressed="false"><svg><use href="#i-grid"/></svg></button></div><span class="toolbar-divider"></span><button id="zoom-out" class="icon-button" aria-label="缩小预览"><svg><use href="#i-minus"/></svg></button><span id="zoom-label" class="zoom-label">100%</span><button id="zoom-in" class="icon-button" aria-label="放大预览"><svg><use href="#i-plus"/></svg></button><span class="toolbar-divider"></span><button id="fit" class="icon-button" aria-label="重置视图" title="重置视图"><svg><use href="#i-fit"/></svg></button></div>
+      </div>
+      <footer class="workspace-footer"><span><i class="live-dot"></i>实时预览<span class="footer-separator">/</span><span id="repeat-size"></span></span><span class="desktop-hint">拖动平移 · 滚轮缩放<span class="footer-separator">/</span>所有设计留在你的设备</span></footer>
+    </section>
+    <aside class="inspector" aria-label="格纹参数">
+      <div class="inspector-heading"><span class="eyebrow">MAKE IT YOURS</span><h2>织一块自己的布</h2></div>
+      <details id="structure-section" class="control-section structure-section">
+        <summary class="section-heading"><h3 id="structure-title">结构与配方</h3></summary>
+        <div class="structure-body"><button id="inspect-origin" class="text-button">查看图鉴</button><p id="structure-summary" class="structure-summary" tabindex="0"></p><p id="structure-provenance" class="control-hint"></p><div id="sett-editor"><label for="sett-code" class="sett-label">当前方向的条带配方</label><textarea id="sett-code" rows="1" spellcheck="false" aria-describedby="sett-hint"></textarea><button id="apply-sett" class="add-button">应用配方</button><p id="sett-hint" class="control-hint">#颜色:根数，以空格分隔。对称时首尾按所填全宽保留，中间条带折返；不直接解析 SRT 的 slash 记法。</p><details class="sett-expanded"><summary>查看完整循环</summary><code id="sett-expanded"></code></details></div><div id="geometry-editor" hidden><label class="range-label" for="geometry-cell">几何单元 / px<output id="geometry-cell-value"></output></label><input id="geometry-cell" type="range" min="8" max="128" step="4" value="48"><div id="geometry-line-row"><label class="range-label" for="geometry-line">斜向细线 / px<output id="geometry-line-value"></output></label><input id="geometry-line" type="range" min="1" max="8" value="2"></div></div></div>
+      </details>
+      <section id="bands-section" class="control-section"><div class="section-heading"><h3 id="bands-title"><span>01</span>经纬条带</h3><span class="section-tag" id="band-count">6 条</span></div><div class="axis-tabs" role="tablist" aria-label="编辑方向"><button id="warp-tab" role="tab" aria-selected="true">经线 <small>纵向</small></button><button id="weft-tab" role="tab" aria-selected="false">纬线 <small>横向</small></button></div><label class="toggle-row"><span><svg><use href="#i-link"/></svg>经纬使用同一组条带</span><input id="link-axes" type="checkbox" role="switch" checked><i class="switch" aria-hidden="true"></i></label><div class="stripe-preview" id="stripe-preview"></div><div class="bands-legend"><span>颜色 / 纱线条带</span><span>纱线数</span></div><div id="bands" class="bands"></div><button id="add-band" class="add-button"><svg><use href="#i-plus"/></svg>添加条带</button><label class="toggle-row mirror-row"><span>对称循环 <small>首尾折返</small></span><input id="mirror" type="checkbox" role="switch" checked><i class="switch" aria-hidden="true"></i></label></section>
+      <section id="yarn-section" class="control-section"><div class="section-heading"><h3><span>02</span>纱线配色</h3><button id="next-palette" class="text-button" title="换一个主题色板并应用到当前纱线">换一组 ↗</button></div><div id="palette-themes" class="palette-themes" role="group" aria-label="主题色板"></div><div id="palette" class="palette"></div><p class="control-hint" id="palette-hint">燕麦与靛蓝</p></section>
+      <section id="weave-section" class="control-section"><div class="section-heading"><h3><span>03</span>织造细节</h3></div><div class="weave-options" role="group" aria-label="织法"><button data-weave="plain"><span class="weave-icon plain"></span>平纹<small>1 / 1</small></button><button data-weave="twill" class="selected"><span class="weave-icon twill"></span>斜纹<small>2 / 2</small></button><button data-weave="basket"><span class="weave-icon basket"></span>方平<small>2 × 2</small></button></div><label class="range-label" for="texture">纱线肌理<output id="texture-value">42%</output></label><input id="texture" type="range" min="0" max="100" value="42"><label class="range-label" for="pattern-scale">格纹大小<output id="scale-value">1.0×</output></label><input id="pattern-scale" type="range" min="40" max="240" value="100"><div class="range-ends"><span>细密</span><span>宽松</span></div></section>
+      <div class="inspector-bottom">经纬交织 · 本地设计</div>
+    </aside>
+  </main>
+  <div id="color-picker" class="color-picker" popover="auto" role="dialog" aria-labelledby="color-title">
+    <div class="color-heading"><strong id="color-title">纱线取色</strong><button id="color-close" class="icon-button" aria-label="关闭取色面板"><svg><use href="#i-close"/></svg></button></div>
+    <div class="color-field"><canvas id="color-sv" width="256" height="144" tabindex="0" role="slider" aria-label="饱和度与明度"></canvas><span id="color-cursor" aria-hidden="true"></span></div>
+    <label class="color-hue-label" for="color-hue">色相 <input id="color-hue" type="range" min="0" max="359" value="0" step="1"></label>
+    <div class="color-code-row"><span id="color-preview"></span><label>HEX<input id="color-hex" maxlength="7" spellcheck="false" aria-label="HEX 颜色"></label><input id="color-native" type="color" aria-label="系统颜色选择器" title="系统颜色选择器"></div>
+    <div class="color-channels"><select id="color-space" aria-label="颜色数值空间"><option value="rgb">RGB</option><option value="hsl">HSL</option></select><label><span id="color-l1">R</span><input id="color-c1" type="number" min="0" max="255" step="1" aria-label="颜色通道 1"></label><label><span id="color-l2">G</span><input id="color-c2" type="number" min="0" max="255" step="1" aria-label="颜色通道 2"></label><label><span id="color-l3">B</span><input id="color-c3" type="number" min="0" max="255" step="1" aria-label="颜色通道 3"></label></div>
+    <div class="color-actions"><button id="color-sample">从画布取色</button><button id="color-screen">屏幕吸管</button></div>
+    <p class="color-section-label">当前用色</p><div id="color-current" class="color-swatches"></div><p class="color-section-label">最近使用</p><div id="color-recent" class="color-swatches"></div><p id="color-error" class="color-error" role="status"></p>
+    <p class="control-hint">数值上滚轮微调 · Shift 加快 · Esc 关闭</p>
+  </div>
+  <dialog id="block-dialog" class="modal block-modal">
+    <form method="dialog"><div class="modal-heading"><h2>格子单元</h2><button class="icon-button" aria-label="关闭格子单元"><svg><use href="#i-close"/></svg></button></div></form>
+    <div class="block-body"><div class="block-surface"><canvas id="block-canvas" tabindex="0" data-tip="拖画 · Shift 点旋转 · Alt 点选择\n方向键选择 / 空格绘制 / R 旋转"></canvas><div class="block-status"><span id="block-selection"></span><button id="block-undo" class="text-button">撤销</button><button id="block-redo" class="text-button">重做</button><button id="block-rotate-cell" class="text-button">旋转选格</button></div></div>
+      <div class="block-inspector"><label>名称<input id="block-name" maxlength="80" aria-label="单元名称"></label><label>结构<select id="block-template" aria-label="单元结构"><option value="" disabled>自定义单元</option><option value="star">星形练习</option><option value="nine">九宫格</option><option value="pinwheel">风车</option></select></label><div class="block-dimensions"><label>经 / 列<input id="block-columns" type="number" min="2" max="8" step="1" aria-label="格子列数"></label><label>纬 / 行<input id="block-rows" type="number" min="2" max="8" step="1" aria-label="格子行数"></label></div><label>分格<select id="block-shape" aria-label="格子分割"><option value="solid">整格</option><option value="half" selected>半方三角</option><option value="quarter">四分三角</option></select><button id="block-turn" class="text-button" data-tip="新绘制格子的旋转角度">0°</button></label><div class="block-color-heading"><span>画色 / 底色</span><button class="text-button" data-tip-trigger data-tip="点色卡设画色 · Shift 点设底色\n底色标小圆点；颜色修改作用于整个单元" aria-label="用色提示">?</button></div><div id="block-colors" class="block-colors"></div><label>画色<input id="block-color" type="color" aria-label="单元画色"></label><label>底色<select id="block-background" aria-label="单元底色"></select></label><div class="block-exchange"><button id="block-import">打开单元</button><button id="block-json" data-tip="可编辑的 textile-grid-unit v1\n经纬轴序 + 原始项目；可通过打开项目回读">单元 JSON</button><button id="block-svg" data-tip="独立矢量多边形，可交给剪纸编辑器继续绘制\n不含肌理；本工坊不导入任意 SVG">矢量 SVG</button></div></div></div>
+    <div class="block-footer"><span>本地文件交换 · 尚未直连剪纸编辑器</span><button id="block-apply" class="button primary">应用为纹样</button></div>
+  </dialog>
+  <input id="block-file" type="file" accept=".json,application/json" hidden>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <input id="project-file" type="file" accept=".json,application/json" hidden>
+  <dialog id="export-dialog" class="modal"><form method="dialog"><div class="modal-heading"><div><span class="eyebrow">TAKE YOUR FABRIC HOME</span><h2>带走这块布</h2></div><button class="icon-button" aria-label="关闭导出窗口"><svg><use href="#i-close"/></svg></button></div></form><div class="export-preview"><canvas id="export-preview" aria-label="导出格纹预览"></canvas><span id="export-name"></span></div><div class="export-fields"><label>导出范围<select id="export-mode"><option value="repeat">一个无缝循环</option><option value="fabric">平铺布料画面</option></select></label><label>文件格式<select id="export-format"><option value="png">PNG 图片</option><option value="svg">SVG 文件（内嵌织纹位图）</option><option value="unit">格子单元 JSON（编辑器交换）</option><option value="chart-svg">图解 SVG（符号图纸）</option><option value="oxs">十字绣 OXS 1.0</option><option value="wif">梭织草图 WIF 1.1</option><option value="chart-text">逐行说明 TXT</option></select></label><label id="export-craft-row" hidden>图解工艺<select id="export-craft"></select></label><label>图片尺寸<select id="export-resolution"><option value="1024">1024 × 1024 px</option><option value="2048" selected>2048 × 2048 px</option><option value="4096">4096 × 4096 px</option></select></label></div><p id="export-note" class="export-note">原生循环尺寸，像素完整，不裁切纱线。</p><button id="download" class="button primary export-submit"><svg><use href="#i-download"/></svg>下载格纹</button></dialog>
+  <dialog id="info-dialog" class="modal info-modal"><form method="dialog"><div class="modal-heading"><h2 id="info-title">使用帮助</h2><button class="icon-button" aria-label="关闭帮助窗口"><svg><use href="#i-close"/></svg></button></div></form><div id="info-content"></div></dialog>
+</body>
+</html>

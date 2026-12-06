@@ -1,3 +1,60 @@
+## 2026-12-07 · 修正旗袍与摩梭上衣为圆弧元宝领、接入格纹生成器与格纹图鉴并部署上线
+
+- **旗袍、民国袄裙与摩梭上衣领口全面改为圆弧「元宝领」**：
+  - 废除旧版平顶直切缺口式“牧师领”造型：在 `public/library/garment-patterns-model.js` 将 `buildMandarinCollar` 重构为 `yuanbaoCollarPoint` + `buildYuanbaoCollar`（64 段周向 × 8 行细网格），前领左右端采用四分之一椭圆平滑下弧收口至喉部对接点，配连续圆弧领缘滚边与底滚边，并同步微调大襟领口盘扣坐标与「元宝领高度」参数标注（`public/library/garment-patterns-page.js`）；重导 `qipao.glb`、`aoqun.glb`、`qipao.json`、`aoqun.json` 及透明底封面 `qipao.webp`、`aoqun.webp`、`garment-patterns-family.webp`（同步在 `tools/render-garment-pattern-covers.cjs` 补充 `playwright` 回退加载）。
+  - 同步升级 `tools/refine-mosuo-neckline.gd`，使摩梭上衣领口采用同款前中圆弧下收的对称元宝领曲线（去除旧版前中竖向白条），通过 Godot 4.7.1 无头重建并经 `tools/patch-mosuo-neckline.mjs` 写回 `mosuo_top_001.glb`、`mosuo_ensemble.glb`、`mosuo_top_001.tscn`、`mosuo_ensemble.tscn`，重新渲染 `mosuo_top_001-cover.png` 与 `mosuo_ensemble-cover.png`。
+- **接入 Qoder 格纹生成器与格纹图鉴（剔除钩织模块）**：
+  - 将 Qoder 独立色织工坊的格纹生成与格纹库核心模块接入 `public/experience/plaid/`（含经纬条带直编、1/1 平纹 / 2/2 斜纹 / 2×2 方平、格子单元编辑器、上机图解与 PNG/SVG/JSON/OXS/WIF/TXT 导出、平铺/物件/WebGL 3D 棉布·羊毛·丝绸垂坠预览，以及含 16 种结构模板、苏格兰 Clan 登记与 6 组工坊配色的「格纹图鉴」）。
+  - 彻底剔除所有 `crochet*` 钩织源码、钩织图解配置与拼布/钩织标签页，顶栏仅保留「格纹」与「格纹图鉴」入口；清除全部内联 `style=` 属性以严格遵守全站 `style-src 'self'` CSP；在 `public/experience/desktop.js`、`public/library/navigation-sections.js` 与 `public/library/line-icons.js` 注册 `#/experience/plaid` 工坊卡片、导航项与 `sandbox` 权限（含 `allow-forms` 与弹窗直接关闭事件）。
+- **验证与上线**：
+  - 在 `tests/garment-patterns.test.mjs` 新增旗袍/民国袄裙元宝领前中下凹几何回归断言，新增 `tests/plaid-experience.test.mjs` 校验格纹生成器、16 套模板、Clan 配方、无钩织文件、CSP 零内联样式及导航路由；
+  - `npm run check`（358 个 JS/MJS 文件通过）、`npm test`（366/366 全部通过，0 失败）与 `npm run build:public` 全部通过；
+  - 浏览器实机核验 `#/asset/node-qipao`（圆弧元宝领与「元宝领高度」控件）、摩梭上衣与套装新封面、`#/experience/plaid`（经纬编辑、格纹图鉴载入/关闭、导出弹窗开关、3D 垂坠预览、无钩织界面）均为 0 控制台报错、0 CSP 违规。
+
+## 2026-12-07 · 加大「工牌」尺寸、应用全站主题撞色并联动管理员实时头像
+
+- **增大工牌几何尺幅与采用全站主题撞色**：在 `public/library/modern-accessories-model.js` 将工牌默认卡面放大至竖版 `0.118 × 0.166 m` / 横版 `0.164 × 0.112 m`（同步缩放护套厚度、金属扣环尺寸并将挂绳默认垂长调为 `0.25 m`，`badgeScale` 范围扩展至 `0.75–1.50×`）；色卡与默认方案改为全站主题撞色搭配——靛蓝挂绳 `#3936a5`、青碧卡套 `#247d72`、茜红卡头斜切块 `#bb4e59`、暖金扣件 `#e8c468` 及底栏双色条 `#247d72`/`#39b8a6` 配合暖纸卡面 `#faf9f2`（卡片内部自动按主色选配异色块，避免白色色点隐没背景并将次浅卡套色调整为 `#d6e3dc`）。
+- **接入管理员实时头像同步**：在 `buildStaffBadge` 为卡面纹理新增 `avatarUrl` 异步载入（中心裁剪圆角填充、`tex.needsUpdate = true` 与 `onTextureUpdate` 回调及纹理释放防抖保护），默认回退为全站同源人物半身剪影并挂载 `root.userData.updateBadgeAvatar`；在 `public/library/profile-wardrobe.js` 将 `adminUser?.avatar` 纳入 `nextBadgeKey` 变更检测并传入工牌构造器（在 `account.html` 更换管理员头像后小人胸前工牌随之实时刷新）；在 `public/library/modern-accessories-page.js`（`#/asset/node-staff-badge`）通过 `/api/auth/session` 读取当前管理员会话头像并在窗口聚焦/切回可见时自动重绘。
+- **重烘与验证**：同步更新 `tools/render-modern-accessory-covers.cjs` 与 `tests/modern-accessories.test.mjs`，重新导出 `staff_badge.glb`、`staff-badge.json`、`modern_accessories.blend` 及封面 `staff-badge.webp`、`modern-accessories-family.webp`；Playwright 实机核查竖版/横版布局、模拟管理员头像会话动态替换与 `#/assets?type=nodes` 均控制台零报错；`npm run check`（357 个 JS/MJS 文件通过）、`npm test`（363/363 全部通过，0 失败）与 `npm run build:public`（`wiki-ff78643-9f70cbf2`）全部通过。本轮未提交、未推送。
+
+## 2026-12-06 · 优化「现代配饰」工牌与袖章界面控件细节及默认参数
+
+- **调整袖章默认宽幅与款式**：在 `public/library/modern-accessories-model.js` 与 `public/library/profile-wardrobe.js` 将袖章默认式样调整为红色纯色款（`style: 'plain'`、`#b3322e`）、默认宽幅增至 `0.130 m`（调节范围扩展至 `0.065–0.180 m`），同步更新 `tools/render-modern-accessory-covers.cjs` 渲染默认加宽红色纯色袖章，并重新导出 `armband.glb`、`armband.json`、`modern_accessories.blend` 及封面 `armband.webp`、`modern-accessories-family.webp`。
+- **统一重构工牌/袖章交互控件与页眉**：
+  - 移除页眉冗长说明文字，在 `<h1>` 标题旁添加胶囊徽标「管理员only」（`.modern-acc-admin-pill`）；
+  - 将原 3 个独立下载文字链接归一收拢为右侧圆形「下载」图标下拉菜单（`.modern-acc-download-circle`，含悬停/展开白色高对比图标与 `.glb` / `.json` / `.blend` 三项下载）；
+  - 将单选控件改造成三段/两段式方框切换开关（`.modern-acc-switch` / `.modern-acc-seg`）；
+  - 去除全部色卡圆点描边（改为无边框纯色圆，激活态以中心反差小圆点标识）并与左侧标签、右侧自选色块及下方滑块轨道严格左对齐；
+  - 滑块改用无圆柄极简细长条竖块游标（`.modern-acc-controls input[type="range"]`）。
+- **验证**：Playwright 实机核查 `#/asset/node-armband`（含圆形下载菜单展开态）、`#/asset/node-staff-badge` 与 `#/assets?type=nodes` 均零控制台报错且视觉细节逐项确认；`npm run check`（344 个 JS/MJS 文件通过）、`npm test`（362/362 通过，0 失败）与 `npm run build:public`（`wiki-ff78643-9f70cbf2`，初次瞬时未解析重跑通过）均通过。本轮未提交、未推送。
+
+## 2026-12-06 · 恢复「现代配饰」全身下身展示并消除预览留白断层
+
+- **切换全身完整底模**：`public/library/modern-accessories-page.js`、`tools/render-modern-accessory-covers.cjs` 与 `tools/build-modern-accessories.py` 由无裙短上衣的 `public/experience/skirt-avatar.glb` 切换回携带平滑肩袖与完整腰带长裙（`WaistRibbon`、`LongSkirt`、`HemRibbon` 及鞋袜）的 `/experience/profile-granddaughter.glb`（`public/experience/skirt-preview.js` 继续保留使用 `skirt-avatar.glb`）。
+- **避免内层穿模与重烘封面**：在三维视图与封面脚本中自动隐藏内部占位腿部（`PreviewThigh`）与闭眼节点（`ClosedEye`）；重跑 `tools/build-modern-accessories.py` 更新 `public/assets/models/modern_accessories.blend`，并重跑 `tools/render-modern-accessory-covers.cjs` 刷新 `staff-badge.webp`、`armband.webp` 与 `modern-accessories-family.webp`，封面与详情页底部均可完整呈现绿色腰带与下裙衔接。
+- **验证**：Playwright 实机核查 `#/asset/node-armband`、`#/asset/node-staff-badge` 与 `#/assets?type=nodes` 均控制台零报错且画面下身衔接完整；`npm run check`（344 个 JS/MJS 文件通过）、`npm test`（362/362 通过，含初跑 `tests/aigala.test.mjs` 偶发阈值抖动后复跑全过）与 `npm run build:public`（`wiki-64f00d8-9f70cbf2`）均通过。本轮未提交、未推送。
+
+## 2026-12-06 · 平滑 `VolumeDoll` 肩部与袖笼连接曲线并同步更新全身底模与「现代配饰」
+
+- **消除肩臂连接凹陷**：在 `tools/export-profile-granddaughter.gd` 新增 `SmoothGarmentShell`（继承 `res://components/simple_garment.gd`），重构 `TailoredShell` 躯干上部与衣袖肩部截面环列（单调递变外缘斜率，在 `y=1.78–1.86` 填平肩袖交界凹槽并将袖笼根部圆顺收进肩线），保留原有胸前花朵/纽扣贴合厚度与 `arm_weights` 蒙皮权重；同时在脚本内增加 `--skirt-avatar` 静态顶点色烘焙导出分支（将 `Color` 正确经 `.srgb_to_linear()` 写入 `COLOR_0`），通过 Godot 4.7.1 无头导出更新 `public/experience/profile-granddaughter.glb` 与 `public/experience/skirt-avatar.glb`（`19103` 顶点，保留游戏仓库原脚本未改）。
+- **同步袖章贴合截面与重烘资产/封面**：更新 `public/library/modern-accessories-model.js` 中 `SKIRT_AVATAR_ARM` 采样截面使其紧密贴合平滑后的上臂衣袖；重跑 `tools/export-modern-accessories.mjs`、`tools/build-modern-accessories.py`、`tools/render-modern-accessory-covers.cjs` 与 `tools/render-worn-hat-covers.cjs`，刷新 `staff_badge.glb`、`armband.glb`、`modern_accessories.blend` 及 `staff-badge.webp`、`armband.webp`、`modern-accessories-family.webp` 封面。
+- **验证**：Playwright 实机核查 `#/asset/node-armband`、`#/experience/skirt`（含「坐姿」形变切换）与 `#/assets?type=nodes` 均控制台零报错且肩臂过渡平滑无凹陷；`npm run check`（344 个 JS/MJS 文件通过）、`npm test`（362/362 全部通过，0 失败）与 `npm run build:public`（`wiki-64f00d8-9f70cbf2`）全部通过。本轮未提交、未推送。
+
+## 2026-12-06 · 统一「节点样式」画廊卡片行高并修复「彝族黄伞」首页预览
+
+- **统一「节点样式」画廊卡片行高**：更新 `public/library/site-navigation.css` 中 `.ap-card-grid.ap-filter-results > .ap-kind-nodes` 规则，将节点样式列表所有卡片图片容器统一为与「发辫」「帽子」一致的行高（`height: clamp(6rem, 23vw, 11.5rem)`，`box-sizing: border-box`，桌面端统一为 `184px` 图片框 / `210px` 卡片总高），图片采用 `object-fit: contain` 自适应居中等比缩放，并同步调整「半身裙」横向长图在统一行高下的滚动画幅，消除「头带与发带」「现代配饰」「民族挂件」「服装版型」「彝族黄伞」「腿套」等卡片高度参差问题（次级子页与详情页底部条带保持原样不受影响）。
+- **修复「彝族黄伞」首页预览（`public/assets/node-styles/yi-yellow-umbrella.webp`）**：旧预览因俯视相机角度（`z=2.6`）导致对侧扇面花边高出近侧伞缘，产生“双层伞”错觉且竹骨遮挡。现直接基于权威三维几何模块 `public/library/umbrella-model.js` 在伞缘下方视角（`y=1.30`, `z=4.95`, 仰视中心 `y=1.03`）重新渲染为单层清透透明底 `720×720` RGBA WebP，完整呈现单层明黄油布伞面、清晰竹质伞骨与木质撑骨；同步校准 `tools/build-yi-umbrella.py` 相机机位与 `Standard` 色彩视图。
+- **验证**：Playwright 实机测量桌面端（`1440×1000`）9 张节点样式卡片均严格对齐为 `184px` 图片框高 / `210px` 卡片高、移动端（`390×844`）对齐为 `96px` / `122px`、`node-hats` / `node-garment-patterns` 子页保持未变并目视核查无裁切变形；`npm run check`（344 个 JS/MJS 文件通过）、`npm test`（362/362 全部通过，0 失败）与 `npm run build:public`（`wiki-64f00d8-9f70cbf2`）全部通过。本轮未提交、未推送。
+
+## 2026-12-06 · 新增「服装版型」节点样式（旗袍与民国袄裙提取版型及程序化织锦碎花贴图）
+
+- **7 组无缝丝绸与织锦提花布料贴图**：新增 `tools/generate-garment-fabrics.cjs`，在 `public/assets/node-styles/fabrics/` 生成 `512×512` 丝绸/提花平铺无缝 WebP 贴图：`qipao-floral-red.webp`（朱红散点碎花绉绸）、`aoqun-brocade-apricot.webp`（杏黄织锦云花缎）、`aoqun-brocade-ivory.webp`（米白暗花织锦缎）、`aoqun-brocade-royal.webp`（宝蓝凤尾牡丹织锦）、`aoqun-brocade-ginger.webp`（姜黄横纹暗花锦）、`aoqun-skirt-black-jacquard.webp`（玄黑提花花卉裙襕）与 `aoqun-skirt-silver-stripe.webp`（银灰竖纹提花缎）。
+- **旗袍与民国袄裙参数化提取版型模型**：新增 `public/library/garment-patterns-model.js` 与交互编辑页 `public/library/garment-patterns-page.js`，贴合流畅底模 `public/experience/profile-granddaughter.glb`（配套 `attachSmoothUnderbody` 平滑裸臂无缝衔接 `Mitten` 手腕）实现：
+  - **旗袍（`qipao`）**：平肩连袖、双壁立领、右衽圆弧大襟滚边、立体盘扣、左右开衩与包络裙身；内置朱红散花、黛青碎花、松烟墨花、月白暗锦 4 套配色方案，支持更换布料图案、主色/滚边/盘扣染底与立领/袖长/收腰/裙长/开衩/下摆微喇/图案密度调节（支持光泽保留重染色着色器）。
+  - **民国袄裙（`aoqun`）**：平肩连袖七分倒大袖（含撞色里衬及蕾丝/镶滚缘饰切换）、圆弧下摆短袄、立领斜襟盘扣与高腰及踝提花筒裙（底边映射花卉裙襕）；完整复刻杏黄织锦+黑提花裙、米白织锦+银灰条纹裙、宝蓝凤尾牡丹+黑提花裙、姜黄横纹锦+黑提花裙 4 款参考图鉴配色并开放自由裁剪参数。
+- **图鉴分组与资产管线**：在 `public/assets/node-styles/manifest.json` 与 `public/library/asset-preview.js` 新增「服装版型」（`node-garment-patterns`）大类卡片及路由；新增 `tools/export-garment-patterns.mjs`、`tools/build-republican-garments.py` 与 `tools/render-garment-pattern-covers.cjs`，导出 `qipao.glb`、`aoqun.glb`、`republican_garments.blend`（纳入 `build-public.mjs` 构建产物）、配方 JSON 及 `qipao.webp`、`aoqun.webp`、`garment-patterns-family.webp` 封面。
+- **验证**：新增 `tests/garment-patterns.test.mjs`；`npm run check`（344 个 JS/MJS 文件通过）、`npm test`（362/362 全部通过，0 失败）、`npm run build:public`（787 条记录、1 条已核准问答、36 个模型）及 Playwright 全套配色页面与封面图视觉核查均通过（0 控制台报错）。本轮未提交、未推送。
+
 ## 2026-12-06 · 升级「艾格拉」挂件编辑器为全屏竖排工坊、隶书感排印与挂绳自动散开并上线
 
 - **挂绳未取模扭转与自动散开回正**：移除 `public/experience/aigala/physics.js` 顶挂绳与下垂支链扭矩计算中的 `2π` 取模截断，改用连续累积扭转角（`MAX_CORD_TWIST = 8π`）搭配强化回弹系数与扭转圈数遥测（`cordTwist` / `cordTurns`），使多圈拧紧的挂绳在松手或停止驱动后自然散开回正至 `0°`；同步在 `public/experience/aigala/mesh.js` 将顶绳升级为 `24` 段 / `16` 采样点动态收缩双股螺旋管，`preview.js` 增加轻拨脉冲并暴露 `cordTurns`。

@@ -55,10 +55,12 @@ await copyFile(path.join(source, 'assets/models/lhasa-recipe.json'), path.join(o
 for(const name of await readdir(path.join(source,'assets/models'))){
   if(/^lhasa(?:_|-recipe)[a-z0-9_-]*\.(?:glb|webp|blend|json)$/.test(name))await copyFile(path.join(source,'assets/models',name),path.join(output,'assets/models',name));
 }
-try {
-  await copyFile(path.join(source, 'assets/models/modern_accessories.blend'), path.join(output, 'assets/models/modern_accessories.blend'));
-} catch (error) {
-  if (error.code !== 'ENOENT') throw error;
+for (const blendName of ['modern_accessories.blend', 'republican_garments.blend']) {
+  try {
+    await copyFile(path.join(source, 'assets/models', blendName), path.join(output, 'assets/models', blendName));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
 }
 for (const name of ['account.html', 'account.js', 'account.css', 'admin.html', 'admin.js', 'admin.css', 'app.js', 'atlas.js', 'atlas.css', 'research.js', 'research.css', 'archive-layout.js', 'bead-physics.js', 'index.html', 'motif-preview.js', 'motif-recipe.js', 'motifs.js', 'node-styles.js', 'player-pages.js', 'questions.js', 'styles.css', 'scrollbars.css', 'viewer.js']) {
   await copyFile(path.join(source, name), path.join(output, name));

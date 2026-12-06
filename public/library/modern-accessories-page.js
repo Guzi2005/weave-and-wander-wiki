@@ -1,4 +1,5 @@
 import { breadcrumbHTML } from './breadcrumb.js';
+import { lineIcon } from './line-icons.js?v=download-types';
 import {
   modernAccessoryPalette,
   staffBadgeDefaults,
@@ -17,19 +18,30 @@ function colorField(key, label, value, palette) {
   const swatches = (palette || []).map(hex =>
     `<button type="button" class="modern-acc-swatch" data-acc-swatch="${key}" data-val="${hex}" title="${hex}" aria-label="${label} ${hex}" aria-pressed="${String(value).toLowerCase() === hex.toLowerCase()}"></button>`
   ).join('');
-  return `<div class="modern-acc-color-row"><label>${label}<input type="color" data-acc="${key}" value="${escape(value)}"></label><div class="modern-acc-swatches">${swatches}</div></div>`;
+  return `<div class="modern-acc-color-row modern-acc-color-aligned"><span class="modern-acc-field-label">${label}</span><div class="modern-acc-swatches">${swatches}</div><input type="color" class="modern-acc-color-input" data-acc="${key}" value="${escape(value)}" aria-label="${label}"></div>`;
 }
 
 function radioField(key, label, options, current) {
   const items = options.map(([val, text]) =>
-    `<label class="modern-acc-radio"><input type="radio" name="acc-${key}" data-acc="${key}" value="${val}" ${current === val ? 'checked' : ''}><span>${text}</span></label>`
+    `<label class="modern-acc-seg"><input type="radio" name="acc-${key}" data-acc="${key}" value="${val}" ${current === val ? 'checked' : ''}><span>${text}</span></label>`
   ).join('');
-  return `<div class="modern-acc-radios"><span>${label}</span><div>${items}</div></div>`;
+  return `<div class="modern-acc-radios"><span class="modern-acc-field-label">${label}</span><div class="modern-acc-switch" role="radiogroup" aria-label="${label}">${items}</div></div>`;
 }
 
 function sliderField([key, label, min, max, step, unit], current) {
   const value = current ?? min;
-  return `<label>${label}<input type="range" data-acc="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><output data-acc-out="${key}">${value}${unit || ''}</output></label>`;
+  return `<label class="modern-acc-range-row"><span class="modern-acc-field-label">${label}</span><input type="range" data-acc="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><output data-acc-out="${key}">${value}${unit || ''}</output></label>`;
+}
+
+function downloadMenuHTML() {
+  return `<details class="ap-download-menu modern-acc-download-menu">
+    <summary class="ap-download-icon modern-acc-download-circle" aria-label="下载" title="下载">${lineIcon('download')}</summary>
+    <div class="ap-download-options">
+      <a href="#" data-acc-download="glb">${lineIcon('download-model')}<span>下载模型 .glb</span></a>
+      <a href="#" data-acc-download="json">${lineIcon('download-recipe')}<span>下载配方 .json</span></a>
+      <a href="/assets/models/modern_accessories.blend" download>${lineIcon('download')}<span>Blender 源文件</span></a>
+    </div>
+  </details>`;
 }
 
 function disposeAccessory(group) {
@@ -55,15 +67,11 @@ export function staffBadgePage() {
   return `<article class="shell-band-page modern-acc-page">
     ${breadcrumbHTML(['服饰图鉴', '#/assets'], ['节点样式', '#/assets?type=nodes'], ['现代配饰', '#/asset/node-modern-accessories'], '工牌')}
     <header class="ap-detail-heading">
-      <div class="ap-heading-copy">
+      <div class="modern-acc-title-row">
         <h1>工牌</h1>
-        <p class="modern-acc-lead">挂脖工牌参数化节点模型（管理员个人形象换装专属配饰）。支持切换竖版/横版卡套、挂绳/卡套/卡面/扣件多色搭配及垂坠尺寸；旋转模型可观察挂牌微摆物理响应。</p>
+        <span class="modern-acc-admin-pill">管理员only</span>
       </div>
-      <div class="ap-downloads">
-        <a href="#" data-acc-download="glb">下载模型 .glb</a>
-        <a href="#" data-acc-download="json">下载配方 .json</a>
-        <a href="/assets/models/modern_accessories.blend" download>Blender 源文件</a>
-      </div>
+      ${downloadMenuHTML()}
     </header>
     <div class="shell-band-editor modern-acc-editor">
       <div class="ap-stage" data-acc-stage="staff-badge"></div>
@@ -98,15 +106,11 @@ export function armbandPage() {
   return `<article class="shell-band-page modern-acc-page">
     ${breadcrumbHTML(['服饰图鉴', '#/assets'], ['节点样式', '#/assets?type=nodes'], ['现代配饰', '#/asset/node-modern-accessories'], '袖章')}
     <header class="ap-detail-heading">
-      <div class="ap-heading-copy">
+      <div class="modern-acc-title-row">
         <h1>袖章</h1>
-        <p class="modern-acc-lead">臂章织带参数化节点模型（管理员个人形象换装专属配饰）。贴合衣袖椭圆截面生成实体布壁、饰边条纹与别针扣件，可选左臂、右臂或双臂及多色织带方案。</p>
+        <span class="modern-acc-admin-pill">管理员only</span>
       </div>
-      <div class="ap-downloads">
-        <a href="#" data-acc-download="glb">下载模型 .glb</a>
-        <a href="#" data-acc-download="json">下载配方 .json</a>
-        <a href="/assets/models/modern_accessories.blend" download>Blender 源文件</a>
-      </div>
+      ${downloadMenuHTML()}
     </header>
     <div class="shell-band-editor modern-acc-editor">
       <div class="ap-stage" data-acc-stage="armband"></div>
@@ -114,7 +118,7 @@ export function armbandPage() {
         <fieldset>
           <legend>佩戴与款式</legend>
           ${radioField('side', '佩戴位置', [['left', '左臂'], ['right', '右臂'], ['both', '双臂']], d.side)}
-          ${radioField('style', '织带式样', [['stripe', '双条纹'], ['emblem', '徽章款'], ['plain', '纯色款']], d.style)}
+          ${radioField('style', '织带式样', [['plain', '纯色款'], ['stripe', '双条纹'], ['emblem', '徽章款']], d.style)}
         </fieldset>
         <fieldset>
           <legend>布料与饰边配色</legend>
@@ -166,9 +170,41 @@ async function mountAccessoryEditor(kind, root, signal) {
   function rebuild() {
     if (!avatar) return;
     disposeAccessory(accessory);
-    accessory = isBadge ? buildStaffBadge(params) : buildArmband(params);
+    accessory = isBadge
+      ? buildStaffBadge({ ...params, onTextureUpdate: () => viewer?.invalidate() })
+      : buildArmband(params);
     avatar.add(accessory);
     viewer?.invalidate();
+  }
+
+  async function syncAdminSessionAvatar() {
+    if (!isBadge || typeof fetch !== 'function' || signal.aborted) return;
+    try {
+      const res = await fetch('/api/auth/session', { cache: 'no-store', signal });
+      if (!res.ok || signal.aborted) return;
+      const data = await res.json();
+      const user = data?.user;
+      if (!user || user.role !== 'admin' || signal.aborted) return;
+      const nextAvatar = user.avatar || '';
+      if (params.avatarUrl !== nextAvatar) {
+        params.avatarUrl = nextAvatar;
+        if (accessory?.userData?.updateBadgeAvatar) {
+          accessory.userData.updateBadgeAvatar(nextAvatar);
+        } else {
+          rebuild();
+        }
+      }
+    } catch {
+      // Offline / static build: keep fallback emblem
+    }
+  }
+
+  if (isBadge) {
+    void syncAdminSessionAvatar();
+    globalThis.addEventListener?.('focus', () => void syncAdminSessionAvatar(), { signal });
+    globalThis.document?.addEventListener?.('visibilitychange', () => {
+      if (globalThis.document.visibilityState === 'visible') void syncAdminSessionAvatar();
+    }, { signal });
   }
 
   root.addEventListener('input', event => {
@@ -191,7 +227,8 @@ async function mountAccessoryEditor(kind, root, signal) {
       return;
     }
     if (event.target.closest('[data-acc-reset]')) {
-      params = { ...defaults, attachMode: 'world' };
+      const preservedAvatar = params.avatarUrl || '';
+      params = { ...defaults, avatarUrl: preservedAvatar, attachMode: 'world' };
       syncUI();
       rebuild();
       return;
@@ -217,6 +254,14 @@ async function mountAccessoryEditor(kind, root, signal) {
       a.download = `${kind}.${isGlb ? 'glb' : 'json'}`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const menu = dl.closest('details');
+      if (menu) menu.open = false;
+      return;
+    }
+    const blendDl = event.target.closest('.modern-acc-download-menu a[download]');
+    if (blendDl) {
+      const menu = blendDl.closest('details');
+      if (menu) menu.open = false;
     }
   }, { signal });
 
@@ -228,7 +273,7 @@ async function mountAccessoryEditor(kind, root, signal) {
     if (signal.aborted) return;
     viewer = mountViewer(stage, {
       root: stage,
-      modelUrl: '/experience/skirt-avatar.glb',
+      modelUrl: '/experience/profile-granddaughter.glb',
       allowStatic: true,
       staticPose: true,
       initialYaw: isBadge ? -8 : 26,
@@ -237,6 +282,10 @@ async function mountAccessoryEditor(kind, root, signal) {
       prepareModel(model) {
         model.traverse(node => {
           if (!node.isMesh) return;
+          if (/^PreviewThigh/i.test(node.name)) {
+            node.visible = false;
+            return;
+          }
           for (const m of [].concat(node.material || [])) {
             if (m) m.toneMapped = false;
           }
