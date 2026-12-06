@@ -1,6 +1,7 @@
 import { breadcrumbHTML } from './breadcrumb.js';
 import {
   AIGALA_PRESETS,
+  POMPOM_STYLES,
   computeAigalaLayout,
   defaultAigala,
   exportAigalaSvg,
@@ -8,7 +9,7 @@ import {
   parseAigala,
 } from '../experience/aigala/model.js';
 import { exportAigalaGLB } from '../experience/aigala/mesh.js';
-import { mountAigalaPreview } from '../experience/aigala/preview.js';
+import { ensureRunYuanFont, mountAigalaPreview } from '../experience/aigala/preview.js';
 
 const escape = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -25,7 +26,7 @@ function downloadFile(filename, payload, type) {
 export function deangAigalaPage() {
   const d = defaultAigala();
   const layout = computeAigalaLayout(d);
-  return `<article class="shell-band-page modern-acc-page">
+  return `<article class="shell-band-page modern-acc-page ag-node-detail-page">
     ${breadcrumbHTML(['服饰图鉴', '#/assets'], ['节点样式', '#/assets?type=nodes'], ['民族挂件', '#/asset/node-ethnic-pendants'], '德昂族爱情之眼（艾格拉）')}
     <header class="ap-detail-heading">
       <div class="ap-heading-copy">
@@ -67,7 +68,7 @@ export function deangAigalaPage() {
           <div class="ag-node-presets">
             ${AIGALA_PRESETS.map(p => `<button type="button" data-ag-node-preset="${p.id}" aria-pressed="${String(p.id === d.presetId)}">${escape(p.name)}</button>`).join('')}
           </div>
-          <p class="ag-hint" data-ag-preset-note style="margin:8px 0 0">${escape(AIGALA_PRESETS[0].note)}</p>
+          <p class="ag-hint" data-ag-preset-note>${escape(AIGALA_PRESETS[0].note)}</p>
         </fieldset>
         <fieldset>
           <legend>核心参数速调</legend>
@@ -75,10 +76,14 @@ export function deangAigalaPage() {
           <label class="ag-slider"><span>绒球半径</span><input type="range" data-ag-node-param="pompoms.radius" min="0.7" max="2.5" step="0.05" value="${d.pompoms.radius}"><output data-ag-node-out="pompoms.radius">${d.pompoms.radius} cm</output></label>
           <label class="ag-slider"><span>顶部挂绳长</span><input type="range" data-ag-node-param="cord.length" min="4.5" max="16.0" step="0.5" value="${d.cord.length}"><output data-ag-node-out="cord.length">${d.cord.length} cm</output></label>
           <div class="ag-radio-row">
+            <span>绒球工艺</span>
+            <div>${Object.entries(POMPOM_STYLES).map(([v, l]) => `<button type="button" data-ag-node-pomstyle="${v}" aria-pressed="${String(d.pompoms.style === v)}">${l}</button>`).join('')}</div>
+          </div>
+          <div class="ag-radio-row">
             <span>下垂分支</span>
             <div>${[0, 1, 2, 3].map(n => `<button type="button" data-ag-node-branches="${n}" aria-pressed="${String(d.tails.branches.length === n)}">${n === 0 ? '无穗' : `${n} 股`}</button>`).join('')}</div>
           </div>
-          <p class="ag-meta-line" data-ag-node-summary style="margin:6px 0 0">参数节点：${layout.nodeCount} 个 · 总高约 ${layout.totalHeightCm} cm</p>
+          <p class="ag-meta-line" data-ag-node-summary>参数节点：${layout.nodeCount} 个 · 总高约 ${layout.totalHeightCm} cm</p>
         </fieldset>
       </div>
     </div>
@@ -93,6 +98,7 @@ export function deangAigalaPage() {
 export async function mountDeangAigala(root, signal) {
   const stage = root.querySelector('[data-ag-detail-stage]');
   if (!stage) return;
+  ensureRunYuanFont();
 
   let design = defaultAigala();
   let spinMode = 'manual';
@@ -115,6 +121,7 @@ export async function mountDeangAigala(root, signal) {
   function syncUI() {
     const layout = computeAigalaLayout(design);
     root.querySelectorAll('[data-ag-node-preset]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.agNodePreset === design.presetId)));
+    root.querySelectorAll('[data-ag-node-pomstyle]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.agNodePomstyle === design.pompoms.style)));
     root.querySelectorAll('[data-ag-node-branches]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.agNodeBranches) === design.tails.branches.length)));
     const spinBtn = root.querySelector('[data-ag-node-spin]');
     if (spinBtn) spinBtn.setAttribute('aria-pressed', String(spinMode === 'spin'));
@@ -183,6 +190,19 @@ export async function mountDeangAigala(root, signal) {
       const note = root.querySelector('[data-ag-preset-note]');
       if (note) note.textContent = preset.note;
       preview.updateDesign(design, { refit: true });
+      syncUI();
+      return;
+    }
+    if (btn.dataset.agNodePomstyle) {
+      const draft = structuredClone(design);
+      draft.pompoms.style = btn.dataset.agNodePomstyle;
+      for (const b of draft.tails.branches) {
+        for (const n of b.nodes) {
+          if (n.type === 'pompom') n.style = btn.dataset.agNodePomstyle;
+        }
+      }
+      design = parseAigala(draft);
+      preview.updateDesign(design);
       syncUI();
       return;
     }

@@ -67,6 +67,19 @@ test('6 套德昂族爱情之眼预设往返校验、边界夹紧与 SVG/缩略�
   assert.equal(clamped.eye.size, 11);
   assert.equal(clamped.eye.aspect, 0.72);
   assert.equal(clamped.pompoms.radius, 2.6);
+
+  // Verify SVG branch coordinates stay below main eye bottom (never overlap eye center)
+  // and twin branch anchors stay tucked inside the bottom pompom radius
+  const classicLayout = computeAigalaLayout(defaultAigala());
+  assert.equal(classicLayout.branches.length, 2);
+  for (const b of classicLayout.branches) {
+    assert.ok(Math.abs(b.anchorLocal[0]) < defaultAigala().pompoms.radius * 0.01, 'branch anchor tucked within bottom pompom');
+    assert.ok(b.particles[1].worldInit[1] < classicLayout.eyeCenterY + classicLayout.eyeBottomLocalM * 0.8);
+  }
+  const classicSvg = exportAigalaSvg(defaultAigala());
+  const minBeadY = Math.min(...[...classicSvg.matchAll(/<ellipse[^>]*cy="([^"]+)"/g)].map(m => Number(m[1])));
+  const eyeCenterSvgY = -classicLayout.eyeCenterY / classicLayout.cmToM;
+  assert.ok(minBeadY > eyeCenterSvgY + classicLayout.ryCm, `beads cy (${minBeadY}) should be below main eye bottom (${eyeCenterSvgY + classicLayout.ryCm})`);
 });
 
 test('程序化三维网格支持 4/6/8 臂、双层错位及全类型挂链节点并导出合法 GLB', () => {
@@ -78,6 +91,20 @@ test('程序化三维网格支持 4/6/8 臂、双层错位及全类型挂链节�
     const built = buildAigalaMesh(design);
     assertFiniteMesh(built.root, 10);
     built.dispose();
+  }
+
+  for (const style of ['flocked', 'yarn']) {
+    const d = parseAigala({
+      ...defaultAigala(),
+      pompoms: { ...defaultAigala().pompoms, style },
+    });
+    const built = buildAigalaMesh(d);
+    assertFiniteMesh(built.root, 12);
+    built.dispose();
+    const glb = exportAigalaGLB(d);
+    assert.equal(new DataView(glb).getUint32(0, true), 0x46546c67);
+    const svg = exportAigalaSvg(d);
+    assert.match(svg, /^<svg/);
   }
 
   const ab = exportAigalaGLB(defaultAigala());
@@ -125,6 +152,20 @@ test('多级挂件物理：静止平衡、角速度扭转滞后、流苏离心�
     revSnap = physics.step(1 / 60, { mode: 'spin', angularVelocity: -7.5 });
   }
   assert.ok(revSnap.twistLag > 0.02, `expected positive twistLag on reverse spin, got ${revSnap.twistLag}`);
+
+  // Multi-turn wind-up must unwind all the way back to zero (no 2π trap)
+  physics.reset();
+  physics.impulse({ twist: Math.PI * 3.5, torque: 4.5, swingX: 0.3, swingZ: 0.8 });
+  const wound = physics.snapshot();
+  assert.ok(wound.twistLag > Math.PI * 3, `expected > 1.5 turns wind-up, got ${wound.twistLag}`);
+  applyAigalaPhysics(built.rig, wound);
+
+  let unwound = wound;
+  for (let i = 0; i < 540; i++) {
+    unwound = physics.step(1 / 60, { mode: 'manual', angularVelocity: 0 });
+  }
+  assert.ok(Math.abs(unwound.twistLag) < 0.08, `cord should automatically unwind back near 0, got ${unwound.twistLag}`);
+  assert.ok(Math.abs(unwound.tails[0].twist - unwound.diamondYaw) < 0.12, 'tail chain twist synced after unwind');
 
   // Impulse & settle back
   physics.impulse({ torque: 8.0, swingX: 0.9, swingZ: 1.4 });

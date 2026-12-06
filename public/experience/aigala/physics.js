@@ -4,12 +4,9 @@ const STEP = 1 / 120;
 const MAX_SUBSTEPS = 8;
 const ITERATIONS = 10;
 const MAX_SPEED = 12;
+const MAX_CORD_TWIST = Math.PI * 8;
 const EPS = 1e-8;
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
-
-function wrapAngle(a) {
-  return Math.atan2(Math.sin(a), Math.cos(a));
-}
 
 // Quaternion helpers [x, y, z, w]
 function quatMul(a, b) {
@@ -160,8 +157,16 @@ export function createAigalaPhysics(rawDesign, options = {}) {
     buildChains(false);
   }
 
-  function impulse({ torque = 0, swingX = 0, swingZ = 0 } = {}) {
+  function impulse({ torque = 0, swingX = 0, swingZ = 0, twist = 0 } = {}) {
     state.diamondOmega = clamp(state.diamondOmega + torque, -24, 24);
+    if (Number.isFinite(Number(twist)) && twist !== 0) {
+      state.diamondYaw = clamp(
+        state.diamondYaw + Number(twist),
+        state.anchorYaw - MAX_CORD_TWIST,
+        state.anchorYaw + MAX_CORD_TWIST,
+      );
+      state.twistLag = state.diamondYaw - state.anchorYaw;
+    }
     state.tiltVelX = clamp(state.tiltVelX + swingX, -8, 8);
     state.tiltVelZ = clamp(state.tiltVelZ + swingZ, -8, 8);
     for (const tail of state.tails) {
@@ -290,12 +295,24 @@ export function createAigalaPhysics(rawDesign, options = {}) {
     const cTorsion = 2.6 + params.damping * 14;
     const airDrag = 0.42 + params.damping * 4.8;
 
-    const twistErr = wrapAngle(state.anchorYaw - state.diamondYaw);
+    const rawCordTwist = state.diamondYaw - state.anchorYaw;
+    const absTwist = Math.abs(rawCordTwist);
+    const kEff = kTorsion * (1 + 0.14 * Math.min(6, absTwist));
+    const twistErr = -rawCordTwist;
     const quadDrag = state.diamondOmega * Math.abs(state.diamondOmega) * 0.14;
-    const dAlpha = kTorsion * twistErr - cTorsion * (state.diamondOmega - state.anchorOmega) - airDrag * state.diamondOmega - quadDrag;
+    const dAlpha = kEff * twistErr - cTorsion * (state.diamondOmega - state.anchorOmega) - airDrag * state.diamondOmega - quadDrag;
     state.diamondOmega = clamp(state.diamondOmega + dAlpha * h, -24, 24);
     state.diamondYaw += state.diamondOmega * h;
-    state.twistLag = wrapAngle(state.diamondYaw - state.anchorYaw);
+    const minYaw = state.anchorYaw - MAX_CORD_TWIST;
+    const maxYaw = state.anchorYaw + MAX_CORD_TWIST;
+    if (state.diamondYaw < minYaw) {
+      state.diamondYaw = minYaw;
+      if (state.diamondOmega < 0) state.diamondOmega = 0;
+    } else if (state.diamondYaw > maxYaw) {
+      state.diamondYaw = maxYaw;
+      if (state.diamondOmega > 0) state.diamondOmega = 0;
+    }
+    state.twistLag = state.diamondYaw - state.anchorYaw;
 
     const armLen = Math.max(0.06, Math.abs(layout.eyeCenterY));
     const kPend = (9.81 * params.gravity) / armLen;
@@ -377,8 +394,8 @@ export function createAigalaPhysics(rawDesign, options = {}) {
       limitBranchStrain(tail);
       resolveDiamondClearance(tail);
 
-      // Branch twist & tassel centrifugal flare
-      const twistErrChain = wrapAngle(state.diamondYaw - tail.chainTwist);
+      // Branch twist & tassel centrifugal flare (unwrapped so chains unwind in sync)
+      const twistErrChain = clamp(state.diamondYaw - tail.chainTwist, -Math.PI * 4, Math.PI * 4);
       const tAccel = 28 * params.cordStiffness * twistErrChain - (3.5 + params.damping * 10) * (tail.chainTwistVel - state.diamondOmega) - 1.4 * tail.chainTwistVel;
       tail.chainTwistVel = clamp(tail.chainTwistVel + tAccel * h, -26, 26);
       tail.chainTwist += tail.chainTwistVel * h;
@@ -443,7 +460,7 @@ export function createAigalaPhysics(rawDesign, options = {}) {
       };
     });
     const moving = maxSpeed > 0.004
-      || Math.abs(state.twistLag) > 0.002
+      || Math.abs(state.twistLag) > 0.004
       || Math.abs(state.tiltX) > 0.002
       || Math.abs(state.tiltZ) > 0.002;
     return {
@@ -452,6 +469,8 @@ export function createAigalaPhysics(rawDesign, options = {}) {
       omega: state.anchorOmega,
       diamondOmega: state.diamondOmega,
       twistLag: state.twistLag,
+      cordTwist: state.twistLag,
+      cordTurns: state.twistLag / (Math.PI * 2),
       tiltX: state.tiltX,
       tiltZ: state.tiltZ,
       cordAttachWorld: [...state.cordAttachWorld],

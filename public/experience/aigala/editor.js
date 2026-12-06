@@ -3,6 +3,7 @@ import {
   BEAD_MATERIALS,
   BEAD_SHAPES,
   DEANG_YARN_PALETTE,
+  POMPOM_STYLES,
   TAIL_NODE_TYPES,
   computeAigalaLayout,
   defaultAigala,
@@ -11,10 +12,32 @@ import {
   parseAigala,
 } from './model.js';
 import { exportAigalaGLB } from './mesh.js';
-import { mountAigalaPreview } from './preview.js';
+import { ensureRunYuanFont, mountAigalaPreview } from './preview.js';
 import { parsePalette } from '../skirt-model.js';
 
 const escape = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const RAIL_ICONS = {
+  presets: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><path d="M16.75 13.5L20 16.75 16.75 20 13.5 16.75z"/></svg>',
+  eye: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/><path d="M12 5.2L18.8 12 12 18.8 5.2 12z"/><path d="M12 9.2L14.8 12 12 14.8 9.2 12z"/></svg>',
+  pompoms: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.5"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2.2 2.2M15.8 15.8L18 18M18 6l-2.2 2.2M8.2 15.8L6 18"/></svg>',
+  tails: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="2.2"/><path d="M12 7.7v3M12 10.7c-2.6 1.2-4 2.8-4 4.8M12 10.7c2.6 1.2 4 2.8 4 4.8"/><circle cx="8" cy="17.5" r="2"/><circle cx="16" cy="17.5" r="2"/></svg>',
+  physics: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v5"/><circle cx="12" cy="11.5" r="2.5"/><path d="M5 13.5c0 3 3.1 5.2 7 5.2s7-2.2 7-5.2"/><path d="M17.2 11.2L19.5 13.5l-2.8 1.4"/></svg>',
+  undo: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  redo: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>',
+  save: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a1 1 0 0 1 1 1V20l-6.5-4.2L5.5 20V5.5a1 1 0 0 1 1-1z"/></svg>',
+  close: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  reset: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5a7.5 7.5 0 1 1 1.6 6.2"/><path d="M4.5 5v5.5H10"/></svg>',
+  more: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="17.5" cy="12" r="1.2"/></svg>',
+};
+
+const TAB_META = [
+  ['presets', '预设图谱', '六套三台山艾格拉预设'],
+  ['eye', '同心绕线', '竹木骨架与彩线色环'],
+  ['pompoms', '角点绒球', '工艺质感与四角配色'],
+  ['tails', '下垂挂链', '顶部悬绳与分支节点'],
+  ['physics', '角速度物理', '扭转阻尼与运动测试'],
+];
 
 function downloadBlob(filename, payload, type) {
   const blob = new Blob([payload], { type });
@@ -28,7 +51,7 @@ function downloadBlob(filename, payload, type) {
 
 function paletteDots(targetAttr, activeColor, extra = '') {
   return `<div class="ag-swatches">${DEANG_YARN_PALETTE.map(p =>
-    `<button type="button" class="ag-swatch" ${targetAttr} data-hex="${p.color}" title="${escape(p.name)}" aria-label="${escape(p.name)}" aria-pressed="${String(activeColor?.toLowerCase() === p.color)}" style="background:${p.color}" ${extra}></button>`
+    `<button type="button" class="ag-swatch" ${targetAttr} data-hex="${p.color}" title="${escape(p.name)}" aria-label="${escape(p.name)}" aria-pressed="${String(activeColor?.toLowerCase() === p.color)}" ${extra}></button>`
   ).join('')}</div>`;
 }
 
@@ -37,6 +60,8 @@ function slider(path, label, min, max, step, val, unit = '') {
 }
 
 export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
+  ensureRunYuanFont();
+
   let design = defaultAigala();
   let name = AIGALA_PRESETS[0].name;
   let savedId = null;
@@ -56,6 +81,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   }
 
   let tab = 'presets';
+  let toolsOpen = false;
   let viewMode = '3d'; // '3d' | 'svg'
   let backdrop = 'studio';
   let spinMode = 'manual';
@@ -67,80 +93,107 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   let preview = null;
   let liveTyping = false;
 
-  const tabs = [
-    ['presets', '预设'],
-    ['eye', '绕线'],
-    ['pompoms', '绒球'],
-    ['tails', '挂链'],
-    ['physics', '物理'],
-  ];
+  const initialLayout = computeAigalaLayout(design);
 
-  frame(`<div class="ag-studio">
-    <section class="ag-stage-col">
-      <div class="ag-titlebar">
-        <input class="ag-name" data-ag-name value="${escape(name)}" maxlength="100" aria-label="挂件作品名称">
-        <div class="ag-head-actions">
-          <button type="button" data-ag-action="undo" title="撤销" aria-label="撤销" disabled>↶</button>
-          <button type="button" data-ag-action="redo" title="重做" aria-label="重做" disabled>↷</button>
-          <button type="button" class="ag-save-btn" data-ag-action="save">存入素材柜</button>
-        </div>
+  frame(`<div class="ag-studio" data-backdrop="${backdrop}" data-view="${viewMode}" data-tab="${tab}">
+    <div class="ag-stage-3d" data-ag-stage></div>
+    <div class="ag-stage-svg" data-ag-svg hidden></div>
+
+    <div class="ag-caption">
+      <input class="ag-name" data-ag-name value="${escape(name)}" maxlength="100" aria-label="挂件作品名称">
+      <div class="ag-subline" data-ag-telemetry>
+        <span data-ag-summary>${initialLayout.nodeCount} 节点 · ${initialLayout.totalHeightCm} cm</span>
+        <span>悬轴 ω <strong data-tel="omega">0°/s</strong></span>
+        <span>挂绳扭转 <strong data-tel="lag">0°</strong></span>
+        <span>流苏 <strong data-tel="flare">0%</strong></span>
       </div>
-      <div class="ag-stage-wrap">
-        <div class="ag-stage-3d" data-ag-stage></div>
-        <div class="ag-stage-svg" data-ag-svg hidden></div>
-        <div class="ag-telemetry" data-ag-telemetry>
-          <span>悬轴 ω <strong data-tel="omega">0°/s</strong></span>
-          <span>主菱滞后 <strong data-tel="lag">0°</strong></span>
-          <span>流苏张角 <strong data-tel="flare">0%</strong></span>
-        </div>
+    </div>
+
+    <div class="ag-dock" role="toolbar" aria-label="视角与角速度物理控制">
+      <div class="ag-seg" role="group" aria-label="视图模式">
+        <button type="button" data-ag-view="3d" aria-pressed="true">立体</button>
+        <button type="button" data-ag-view="svg" aria-pressed="false">节点图</button>
       </div>
-      <div class="ag-stage-tools" role="toolbar" aria-label="物理预览与视角控制">
-        <div class="ag-seg" role="group" aria-label="视图模式">
-          <button type="button" data-ag-view="3d" aria-pressed="true">立体物理</button>
-          <button type="button" data-ag-view="svg" aria-pressed="false">节点图</button>
-        </div>
-        <div class="ag-seg" role="group" aria-label="背景">
-          <button type="button" data-ag-bg="studio" aria-pressed="true">影棚</button>
-          <button type="button" data-ag-bg="paper" aria-pressed="false">宣纸</button>
-          <button type="button" data-ag-bg="bamboo" aria-pressed="false">竹暖</button>
-        </div>
-        <div class="ag-spin-bar">
-          <button type="button" data-ag-spin-toggle aria-pressed="false">恒速旋转</button>
-          <label class="ag-spin-slider" title="调节悬轴角速度">
-            <span>ω</span>
-            <input type="range" data-ag-omega min="-360" max="360" step="10" value="${spinDeg}">
-            <output data-ag-omega-out>${spinDeg}°/s</output>
-          </label>
-        </div>
-        <div class="ag-impulse-bar">
-          <button type="button" data-ag-action="flick">轻拨</button>
-          <button type="button" data-ag-action="burst">疾转</button>
-          <button type="button" data-ag-action="stop">静止</button>
-          <button type="button" data-ag-action="reset-view">复位</button>
-        </div>
+      <span class="ag-dock-sep" aria-hidden="true"></span>
+      <div class="ag-seg" role="group" aria-label="背景">
+        <button type="button" data-ag-bg="studio" aria-pressed="true">影棚</button>
+        <button type="button" data-ag-bg="paper" aria-pressed="false">宣纸</button>
+        <button type="button" data-ag-bg="bamboo" aria-pressed="false">竹暖</button>
       </div>
-    </section>
-    <aside class="ag-panel" aria-label="参数化节点面板">
-      <nav class="ag-tabs" role="tablist">
-        ${tabs.map(([id, label]) => `<button type="button" role="tab" data-ag-tab="${id}" aria-selected="${String(id === tab)}">${label}</button>`).join('')}
-      </nav>
+      <span class="ag-dock-sep" aria-hidden="true"></span>
+      <div class="ag-spin-bar">
+        <button type="button" data-ag-spin-toggle aria-pressed="false">恒速</button>
+        <label class="ag-spin-slider" title="调节悬轴角速度">
+          <span>ω</span>
+          <input type="range" data-ag-omega min="-360" max="360" step="10" value="${spinDeg}">
+          <output data-ag-omega-out>${spinDeg}°/s</output>
+        </label>
+      </div>
+      <span class="ag-dock-sep" aria-hidden="true"></span>
+      <div class="ag-impulse-bar">
+        <button type="button" data-ag-action="flick" title="轻拨主菱与流苏">轻拨</button>
+        <button type="button" data-ag-action="twist" title="拧转挂绳并观察自动散开回正">拧绳</button>
+        <button type="button" data-ag-action="stop" title="停止并归位">静止</button>
+        <button type="button" class="ag-dock-icon" data-ag-action="reset-view" aria-label="复位视角" title="复位视角">${RAIL_ICONS.reset}</button>
+      </div>
+    </div>
+
+    <nav class="ag-rail" aria-label="参数工具栏">
+      ${TAB_META.map(([id, label]) => `
+        <button type="button" class="ag-rail-btn" data-ag-tab="${id}" data-tip="${label}" aria-label="${label}" aria-pressed="false">${RAIL_ICONS[id]}</button>
+      `).join('')}
+      <span class="ag-rail-gap" aria-hidden="true"></span>
+      <button type="button" class="ag-rail-util" data-ag-action="undo" data-tip="撤销" aria-label="撤销" disabled>${RAIL_ICONS.undo}</button>
+      <button type="button" class="ag-rail-util" data-ag-action="redo" data-tip="重做" aria-label="重做" disabled>${RAIL_ICONS.redo}</button>
+      <button type="button" class="ag-rail-util ag-rail-save" data-ag-action="save" data-tip="存入素材柜" aria-label="存入素材柜">${RAIL_ICONS.save}</button>
+    </nav>
+
+    <aside class="ag-drawer" aria-label="参数化节点面板">
+      <header class="ag-drawer-head">
+        <div>
+          <h2 data-ag-drawer-title>${TAB_META[0][1]}</h2>
+          <small data-ag-drawer-sub>${TAB_META[0][2]}</small>
+        </div>
+        <button type="button" class="ag-drawer-close" data-ag-action="close-drawer" aria-label="收起面板" title="收起面板">${RAIL_ICONS.close}</button>
+      </header>
       <div class="ag-panel-scroll" data-ag-body></div>
+      <footer class="ag-save-tools">
+        <button type="button" class="ag-primary" data-ag-action="save" data-ag-save-main>存入素材柜</button>
+        <details class="ag-export-menu">
+          <summary aria-label="导出与更多操作" title="导出与更多">${RAIL_ICONS.more}</summary>
+          <div class="ag-export-popover">
+            <button type="button" data-ag-action="export-glb">导出三维模型 .glb</button>
+            <button type="button" data-ag-action="export-json">导出节点配方 .json</button>
+            <button type="button" data-ag-action="export-svg">导出矢量节点图 .svg</button>
+            <button type="button" data-ag-action="randomize">山野随机配色</button>
+          </div>
+        </details>
+      </footer>
     </aside>
   </div>`);
 
+  const studioEl = root.querySelector('.ag-studio');
   const stageEl = root.querySelector('[data-ag-stage]');
   const svgEl = root.querySelector('[data-ag-svg]');
   const bodyEl = root.querySelector('[data-ag-body]');
+  const drawerTitleEl = root.querySelector('[data-ag-drawer-title]');
+  const drawerSubEl = root.querySelector('[data-ag-drawer-sub]');
+  const summaryEl = root.querySelector('[data-ag-summary]');
   const undoBtn = root.querySelector('[data-ag-action="undo"]');
   const redoBtn = root.querySelector('[data-ag-action="redo"]');
-  const saveBtn = root.querySelector('[data-ag-action="save"]');
+  const saveMainBtn = root.querySelector('[data-ag-save-main]');
+  const railSaveBtn = root.querySelector('.ag-rail-save');
+  const exportDetails = root.querySelector('.ag-export-menu');
 
   function syncTelemetry(tel) {
     const o = root.querySelector('[data-tel="omega"]');
     const l = root.querySelector('[data-tel="lag"]');
     const f = root.querySelector('[data-tel="flare"]');
     if (o) o.textContent = `${tel.omegaDeg}°/s`;
-    if (l) l.textContent = `${tel.twistLagDeg}°`;
+    if (l) {
+      const turns = Math.abs(tel.cordTurns || 0);
+      l.textContent = turns >= 0.9 ? `${tel.twistLagDeg}° (${turns.toFixed(1)} 圈)` : `${tel.twistLagDeg}°`;
+    }
     if (f) f.textContent = `${tel.maxFlare}%`;
   }
 
@@ -170,10 +223,31 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   }
 
   function syncToolbar() {
+    const layout = computeAigalaLayout(design);
+    if (summaryEl) summaryEl.textContent = `${layout.nodeCount} 节点 · ${layout.totalHeightCm} cm`;
+
+    studioEl.classList.toggle('tools-open', toolsOpen);
+    studioEl.dataset.backdrop = backdrop;
+    studioEl.dataset.view = viewMode;
+    studioEl.dataset.tab = tab;
+
+    const meta = TAB_META.find(([id]) => id === tab) || TAB_META[0];
+    if (drawerTitleEl) drawerTitleEl.textContent = meta[1];
+    if (drawerSubEl) drawerSubEl.textContent = meta[2];
+
     undoBtn.disabled = past.length === 0;
     redoBtn.disabled = future.length === 0;
-    saveBtn.textContent = savedId ? '保存修改' : '存入素材柜';
-    root.querySelectorAll('[data-ag-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.agTab === tab)));
+    const saveText = savedId ? '保存修改' : '存入素材柜';
+    if (saveMainBtn) saveMainBtn.textContent = saveText;
+    if (railSaveBtn) {
+      railSaveBtn.dataset.tip = saveText;
+      railSaveBtn.setAttribute('aria-label', saveText);
+      railSaveBtn.setAttribute('aria-pressed', String(Boolean(savedId)));
+    }
+
+    root.querySelectorAll('[data-ag-tab]').forEach(b => {
+      b.setAttribute('aria-pressed', String(toolsOpen && b.dataset.agTab === tab));
+    });
     root.querySelectorAll('[data-ag-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.agView === viewMode)));
     root.querySelectorAll('[data-ag-bg]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.agBg === backdrop)));
     stageEl.hidden = viewMode !== '3d';
@@ -206,13 +280,24 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     }
   }
 
+  function paintSwatches() {
+    bodyEl.querySelectorAll('.ag-swatch[data-hex]').forEach(btn => {
+      btn.style.backgroundColor = btn.dataset.hex;
+    });
+  }
+
   function renderPanel() {
     clampSelection();
+    renderPanelContent();
+    paintSwatches();
+  }
+
+  function renderPanelContent() {
     if (tab === 'presets') {
       const layout = computeAigalaLayout(design);
       bodyEl.innerHTML = `
         <div class="ag-section">
-          <h3>德昂族「艾格拉」传统与变体预设</h3>
+          <h3>德昂族「艾格拉」实物与变体预设</h3>
           <p class="ag-hint">德昂语「艾格拉」（Aigala）意为“眼睛盯上了你”，是云南芒市三台山乡等地的定情与祈福手作挂件。</p>
           <div class="ag-preset-grid">
             ${AIGALA_PRESETS.map(p => `
@@ -225,13 +310,10 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
           </div>
         </div>
         <div class="ag-section">
-          <h3>山野灵感与作品导出</h3>
-          <p class="ag-meta-line">当前结构：${layout.nodeCount} 个参数节点 · 总高约 ${layout.totalHeightCm} cm · ${design.tails.branches.length} 股挂链</p>
+          <h3>当前参数概览</h3>
+          <p class="ag-meta-line">${layout.nodeCount} 个参数节点 · 总高约 ${layout.totalHeightCm} cm · ${design.tails.branches.length} 股挂链</p>
           <div class="ag-action-row">
             <button type="button" data-ag-action="randomize">山野随机配色</button>
-            <button type="button" data-ag-action="export-glb">导出 .glb</button>
-            <button type="button" data-ag-action="export-json">导出 .json</button>
-            <button type="button" data-ag-action="export-svg">导出 .svg</button>
           </div>
         </div>`;
       return;
@@ -256,7 +338,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
         </div>
         <div class="ag-section">
           <div class="ag-row-head">
-            <h3>同心绕线节点（由内向外 ${e.rings.length} 圈）</h3>
+            <h3>同心绕线（内→外 ${e.rings.length} 圈）</h3>
             <div>
               <button type="button" data-ag-ring-op="reverse">反转</button>
               <button type="button" data-ag-ring-op="add" ${e.rings.length >= 10 ? 'disabled' : ''}>+ 加一圈</button>
@@ -292,7 +374,13 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const cornerNames = ['顶角', '右角', '底角', '左角'];
       bodyEl.innerHTML = `
         <div class="ag-section">
-          <h3>角点绒球配置</h3>
+          <h3>角点绒球工艺与配置</h3>
+          <div class="ag-radio-row">
+            <span>制作工艺</span>
+            <div>${Object.entries(POMPOM_STYLES).map(([v, l]) =>
+              `<button type="button" data-ag-pom-style="${v}" aria-pressed="${String(p.style === v)}">${l}</button>`
+            ).join('')}</div>
+          </div>
           <div class="ag-radio-row">
             <span>分布位置</span>
             <div>${[['all', '四角全配'], ['vertical', '上下双球'], ['sides', '左右双球'], ['none', '无角球']].map(([v, l]) =>
@@ -301,6 +389,9 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
           </div>
           ${slider('pompoms.radius', '绒球半径', 0.7, 2.5, 0.05, p.radius, ' cm')}
           ${slider('pompoms.fluff', '毛簇蓬松度', 0.15, 0.85, 0.02, p.fluff, '')}
+          <div class="ag-action-row">
+            <button type="button" data-ag-pom-sync>同步工艺至下垂绒球</button>
+          </div>
         </div>
         <div class="ag-section">
           <h3>绒球配色模式</h3>
@@ -384,10 +475,10 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     bodyEl.innerHTML = `
       <div class="ag-section">
         <h3>多级链接物理参数</h3>
-        <p class="ag-hint">主菱形绕顶部挂绳产生扭转滞后与复摆；下垂各分支通过世界空间 Verlet/PBD 链与分支间球体软碰撞实时解算。</p>
+        <p class="ag-hint">主菱形绕顶部悬绳发生未取模扭转，拧紧松手后会在扭转弹力下自动散开回正；下垂分支通过 Verlet/PBD 链与软碰撞解算。</p>
         ${slider('physics.gravity', '重力倍率', 0.4, 2.0, 0.05, ph.gravity, '×')}
         ${slider('physics.damping', '空气阻尼', 0.02, 0.32, 0.01, ph.damping, '')}
-        ${slider('physics.cordStiffness', '悬绳扭转刚度', 0.3, 2.4, 0.05, ph.cordStiffness, '×')}
+        ${slider('physics.cordStiffness', '悬绳回弹刚度', 0.3, 2.4, 0.05, ph.cordStiffness, '×')}
         <label class="ag-toggle"><span>分支间绒球/珠串碰撞排斥</span><input type="checkbox" data-ag="physics.chainCollision" ${ph.chainCollision ? 'checked' : ''}></label>
       </div>
       <div class="ag-section">
@@ -398,6 +489,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
           <button type="button" data-ag-motion="spin:90" aria-pressed="${String(spinMode === 'spin' && Math.abs(spinDeg) <= 130)}">慢速旋转 90°/s</button>
           <button type="button" data-ag-motion="spin:260" aria-pressed="${String(spinMode === 'spin' && Math.abs(spinDeg) > 130)}">疾速离心 260°/s</button>
           <button type="button" data-ag-motion="oscillate:180" aria-pressed="${String(spinMode === 'oscillate')}">往复扭转摆</button>
+          <button type="button" data-ag-action="twist">拧绳回正测试</button>
         </div>
         <p class="ag-meta-line">节点总数：${layout.nodeCount} · 总悬挂高度：${layout.totalHeightCm} cm</p>
       </div>`;
@@ -456,6 +548,9 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
 
     if (node.type === 'pompom') {
       return `<div class="ag-node-box">${moveBtns}
+        <div class="ag-radio-row"><span>制作工艺</span><div>${Object.entries(POMPOM_STYLES).map(([v, l]) =>
+          `<button type="button" data-ag-node-field="style" data-val="${v}" aria-pressed="${String(node.style === v)}">${l}</button>`
+        ).join('')}</div></div>
         ${slider('node.radius', '绒球半径', 0.6, 2.4, 0.05, node.radius, ' cm')}
         ${slider('node.fluff', '蓬松度', 0.15, 0.85, 0.02, node.fluff, '')}
         <label class="ag-color-inline"><span>绒球颜色</span><input type="color" data-ag-node="color" value="${node.color}"></label>
@@ -524,13 +619,27 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   function newTailNode(type) {
     if (type === 'cord') return { type: 'cord', length: 3.2, thickness: 0.26, style: 'braided', color: '#b7d922', braidColor: '#f7d017' };
     if (type === 'beads') return { type: 'beads', count: 4, size: 0.5, shape: 'round', material: 'glass', colors: ['#52b9e8', '#f7d017', '#f05a1a', '#e31c79'], accentCenter: false, accentColor: '#25b55a', accentSize: 0.9 };
-    if (type === 'pompom') return { type: 'pompom', radius: 1.35, color: '#df1720', fluff: 0.54 };
+    if (type === 'pompom') return { type: 'pompom', style: design.pompoms.style || 'flocked', radius: 1.35, color: '#df1720', fluff: 0.54 };
     if (type === 'miniEye') return { type: 'miniEye', size: 2.1, colors: ['#f7d017', '#1626a8', '#df1720'], stickColor: '#d4b886' };
     return { type: 'tassel', length: 4.6, strandCount: 16, spread: 0.42, colors: ['#df1720', '#f7d017', '#0c8c42', '#1299c2'], capColor: '#df1720' };
   }
 
   renderPanel();
   syncToolbar();
+
+  root.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      if (exportDetails?.open) {
+        exportDetails.open = false;
+        return;
+      }
+      if (toolsOpen) {
+        event.preventDefault();
+        toolsOpen = false;
+        syncToolbar();
+      }
+    }
+  }, { signal });
 
   root.addEventListener('input', event => {
     const target = event.target;
@@ -644,12 +753,21 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   }, { signal });
 
   root.addEventListener('click', event => {
+    if (exportDetails?.open && !event.target.closest('.ag-export-menu')) {
+      exportDetails.open = false;
+    }
     const btn = event.target.closest('button');
     if (!btn) return;
 
     if (btn.dataset.agTab) {
-      tab = btn.dataset.agTab;
-      renderPanel();
+      const clicked = btn.dataset.agTab;
+      if (toolsOpen && tab === clicked) {
+        toolsOpen = false;
+      } else {
+        tab = clicked;
+        toolsOpen = true;
+        renderPanel();
+      }
       syncToolbar();
       return;
     }
@@ -731,6 +849,23 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const draft = cloneForMutate();
       draft.eye.rings[i].color = btn.dataset.hex;
       commit(draft);
+      return;
+    }
+    if (btn.dataset.agPomStyle) {
+      const draft = cloneForMutate();
+      draft.pompoms.style = btn.dataset.agPomStyle;
+      commit(draft);
+      return;
+    }
+    if (btn.hasAttribute('data-ag-pom-sync')) {
+      const draft = cloneForMutate();
+      for (const b of draft.tails.branches) {
+        for (const n of b.nodes) {
+          if (n.type === 'pompom') n.style = draft.pompoms.style;
+        }
+      }
+      commit(draft);
+      notice(`已将全部绒球切换为「${POMPOM_STYLES[draft.pompoms.style]}」。`);
       return;
     }
     if (btn.dataset.agPomPlace) {
@@ -862,7 +997,10 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
 
     const action = btn.dataset.agAction;
     if (!action) return;
-    if (action === 'undo' && past.length) {
+    if (action === 'close-drawer') {
+      toolsOpen = false;
+      syncToolbar();
+    } else if (action === 'undo' && past.length) {
       future.push(structuredClone(design));
       commit(past.pop(), { record: false, refit: true });
     } else if (action === 'redo' && future.length) {
@@ -879,6 +1017,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
         notice(error.message, true);
       }
     } else if (action === 'randomize') {
+      if (exportDetails) exportDetails.open = false;
       const pool = DEANG_YARN_PALETTE.slice(0, 14).map(p => p.color);
       const pick = () => pool[Math.floor(Math.random() * pool.length)];
       const draft = cloneForMutate();
@@ -896,12 +1035,12 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       }
       commit(draft);
     } else if (action === 'flick') {
-      preview?.flick({ torque: 6.5, swingX: 0.65, swingZ: 1.5 });
-    } else if (action === 'burst') {
-      spinMode = 'spin';
-      spinDeg = 280;
-      preview?.setSpin({ mode: 'spin', degPerSec: 280 });
-      preview?.flick({ torque: 12.0, swingX: 0.4, swingZ: 1.8 });
+      preview?.flick({ torque: 7.5, swingX: 0.55, swingZ: 1.4 });
+    } else if (action === 'twist') {
+      spinMode = 'manual';
+      spinDeg = 0;
+      preview?.setSpin({ mode: 'manual', degPerSec: 0 });
+      preview?.flick({ twist: Math.PI * 3.5, torque: 4.5, swingX: 0.3, swingZ: 0.8 });
       syncToolbar();
       if (tab === 'physics') renderPanel();
     } else if (action === 'stop') {
@@ -912,10 +1051,13 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     } else if (action === 'reset-view') {
       preview?.resetView();
     } else if (action === 'export-glb') {
+      if (exportDetails) exportDetails.open = false;
       downloadBlob(`${(name || 'aigala').trim()}.glb`, exportAigalaGLB(design), 'model/gltf-binary');
     } else if (action === 'export-json') {
+      if (exportDetails) exportDetails.open = false;
       downloadBlob(`${(name || 'aigala').trim()}.json`, JSON.stringify(design, null, 2), 'application/json');
     } else if (action === 'export-svg') {
+      if (exportDetails) exportDetails.open = false;
       downloadBlob(`${(name || 'aigala').trim()}.svg`, exportAigalaSvg(design), 'image/svg+xml');
     }
   }, { signal });

@@ -37,27 +37,159 @@ function setUniformColor(geometry, shade = 1.0) {
   return geometry;
 }
 
-export function createPompomGeometry(radiusM, fluff = 0.52, seed = 1) {
-  const geo = new T.IcosahedronGeometry(radiusM, 2);
+function makeVelvetMaterial(hex) {
+  const col = new T.Color(hex);
+  return new T.MeshPhysicalMaterial({
+    color: col,
+    roughness: 0.96,
+    metalness: 0.0,
+    sheen: 0.95,
+    sheenRoughness: 0.78,
+    sheenColor: col.clone().lerp(new T.Color('#ffffff'), 0.48),
+    vertexColors: true,
+  });
+}
+
+function createFlockedPompomGeometry(radiusM, fluff = 0.52, seed = 1) {
+  const geo = new T.SphereGeometry(radiusM, 28, 20);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const v = new T.Vector3();
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i);
     const dir = v.clone().normalize();
-    const n1 = Math.sin(dir.x * 11.3 + seed * 1.7) * Math.cos(dir.y * 13.1 - seed * 0.9) * Math.sin(dir.z * 9.7 + seed * 2.3);
-    const n2 = Math.cos(dir.x * 23.0 - dir.z * 19.0 + seed * 3.1) * Math.sin(dir.y * 21.0 + seed);
-    const disp = (n1 * 0.65 + n2 * 0.35) * fluff * 0.19;
-    const scale = 1 + disp;
+    const soft = (Math.sin(dir.x * 3.1 + seed) * Math.cos(dir.y * 2.7 - seed) + Math.sin(dir.z * 3.5 + seed * 1.3)) * 0.012 * fluff;
+    const scale = 1 + soft;
     pos.setXYZ(i, v.x * scale, v.y * scale, v.z * scale);
-    const ao = T.MathUtils.clamp(0.84 + disp * 1.4, 0.72, 1.0);
-    colors[i * 3] = ao;
-    colors[i * 3 + 1] = ao;
-    colors[i * 3 + 2] = ao;
+    const vel = T.MathUtils.clamp(0.95 + Math.sin(dir.x * 19 + dir.y * 23 + dir.z * 17) * 0.035, 0.9, 1.0);
+    colors[i * 3] = vel;
+    colors[i * 3 + 1] = vel;
+    colors[i * 3 + 2] = vel;
   }
   geo.setAttribute('color', new T.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
   return geo;
+}
+
+function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1) {
+  const count = 96;
+  const sides = 5;
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  const positions = [];
+  const colors = [];
+  const indices = [];
+
+  const dir = new T.Vector3();
+  const splay = new T.Vector3();
+  const tangent = new T.Vector3();
+  const bitangent = new T.Vector3();
+  const ref = new T.Vector3();
+  const center = new T.Vector3();
+
+  const strandBaseR = radiusM * 0.148;
+  const r0 = radiusM * 0.42;
+
+  for (let k = 0; k < count; k++) {
+    const y = 1 - (k / (count - 1)) * 2;
+    const radXZ = Math.sqrt(Math.max(0, 1 - y * y));
+    const phi = golden * k + seed * 1.37;
+    dir.set(Math.cos(phi) * radXZ, y, Math.sin(phi) * radXZ).normalize();
+
+    ref.set(Math.abs(dir.y) < 0.9 ? 0 : 1, Math.abs(dir.y) < 0.9 ? 1 : 0, 0);
+    tangent.crossVectors(dir, ref).normalize();
+    bitangent.crossVectors(dir, tangent).normalize();
+
+    // Slight splay & hand-trimmed radial jitter
+    const j1 = Math.sin(k * 12.9898 + seed * 78.233);
+    const j2 = Math.cos(k * 43.123 + seed * 19.7);
+    splay.copy(dir)
+      .addScaledVector(tangent, j1 * 0.12)
+      .addScaledVector(bitangent, j2 * 0.12)
+      .normalize();
+
+    const rTip = radiusM * (0.87 + (0.5 + 0.5 * Math.sin(k * 9.7 + seed * 3.1)) * (0.08 + fluff * 0.22));
+    const rMid = (r0 + rTip) * 0.54;
+    const toneVar = 0.94 + j1 * 0.055;
+
+    const ringSpecs = [
+      { r: r0, w: strandBaseR * 0.82, shade: 0.48, d: dir },
+      { r: rMid, w: strandBaseR * 1.12, shade: T.MathUtils.clamp(0.86 * toneVar, 0.72, 1.0), d: splay },
+      { r: rTip, w: strandBaseR * 0.78, shade: T.MathUtils.clamp(0.98 * toneVar, 0.85, 1.0), d: splay },
+    ];
+
+    const baseV = positions.length / 3;
+    for (const rs of ringSpecs) {
+      center.copy(rs.d).multiplyScalar(rs.r);
+      for (let s = 0; s < sides; s++) {
+        const a = (s / sides) * TAU + j2 * 0.5;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        positions.push(
+          center.x + (tangent.x * ca + bitangent.x * sa) * rs.w,
+          center.y + (tangent.y * ca + bitangent.y * sa) * rs.w,
+          center.z + (tangent.z * ca + bitangent.z * sa) * rs.w,
+        );
+        colors.push(rs.shade, rs.shade, rs.shade);
+      }
+    }
+    // Rounded wool strand tip vertex
+    center.copy(splay).multiplyScalar(rTip + strandBaseR * 0.28);
+    const tipIdx = positions.length / 3;
+    positions.push(center.x, center.y, center.z);
+    const tipShade = T.MathUtils.clamp(1.0 * toneVar, 0.88, 1.0);
+    colors.push(tipShade, tipShade, tipShade);
+
+    for (let ring = 0; ring < 2; ring++) {
+      const a0 = baseV + ring * sides;
+      const b0 = baseV + (ring + 1) * sides;
+      for (let s = 0; s < sides; s++) {
+        const sn = (s + 1) % sides;
+        indices.push(a0 + s, b0 + s, b0 + sn, a0 + s, b0 + sn, a0 + sn);
+      }
+    }
+    const topRing = baseV + 2 * sides;
+    for (let s = 0; s < sides; s++) {
+      const sn = (s + 1) % sides;
+      indices.push(topRing + s, tipIdx, topRing + sn);
+    }
+  }
+
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function buildPompomObject(radiusM, hex, fluff = 0.52, style = 'flocked', seed = 1, name = 'Pompom') {
+  const group = new T.Group();
+  group.name = name;
+  if (style === 'yarn') {
+    const coreGeo = setUniformColor(new T.SphereGeometry(radiusM * 0.62, 16, 12), 0.52);
+    const core = new T.Mesh(coreGeo, makeYarnMaterial(hex, 0.96));
+    core.name = `${name}Core`;
+    const tuftsGeo = createYarnTuftsGeometry(radiusM, fluff, seed);
+    const tufts = new T.Mesh(tuftsGeo, makeYarnMaterial(hex, 0.94));
+    tufts.name = `${name}Tufts`;
+    group.add(core, tufts);
+    return group;
+  }
+
+  const sphere = new T.Mesh(createFlockedPompomGeometry(radiusM, fluff, seed), makeVelvetMaterial(hex));
+  sphere.name = `${name}Velvet`;
+  const haloGeo = new T.SphereGeometry(radiusM * (1 + 0.045 * fluff), 24, 16);
+  const haloMat = new T.MeshBasicMaterial({
+    color: new T.Color(hex),
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
+    side: T.BackSide,
+  });
+  const halo = new T.Mesh(haloGeo, haloMat);
+  halo.name = `${name}Halo`;
+  halo.userData.skipGlbExport = true;
+  group.add(sphere, halo);
+  return group;
 }
 
 function buildRingShellGeometry(vertsCm, f0, f1, turns, stickRadM, cmToM) {
@@ -314,8 +446,8 @@ export function buildAigalaMesh(rawDesign) {
   const cordRadM = cord.thickness * 0.5 * cmToM;
   const cordMatA = makeYarnMaterial(cord.color, 0.88);
   const cordMatB = makeYarnMaterial(cord.style === 'braided' ? cord.braidColor : cord.color, 0.88);
-  const topCordLeft = createDynamicTube(10, 6, cordRadM, cordMatA, 'TopCordL');
-  const topCordRight = createDynamicTube(10, 6, cordRadM, cordMatB, 'TopCordR');
+  const topCordLeft = createDynamicTube(24, 6, cordRadM, cordMatA, 'TopCordL');
+  const topCordRight = createDynamicTube(24, 6, cordRadM, cordMatB, 'TopCordR');
   root.add(topCordLeft.mesh, topCordRight.mesh);
 
   const topCordBeads = [];
@@ -342,10 +474,14 @@ export function buildAigalaMesh(rawDesign) {
     if (!activeCorners.has(i)) continue;
     const [vx, vy] = verts[i];
     const pRadM = pompoms.radius * cmToM;
-    const pGeo = createPompomGeometry(pRadM, pompoms.fluff, i + 1.5);
-    const pMat = makeYarnMaterial(pompomColorAt(pompoms, i, eye.arms), 0.94);
-    const pom = new T.Mesh(pGeo, pMat);
-    pom.name = `CornerPompom${i}`;
+    const pom = buildPompomObject(
+      pRadM,
+      pompomColorAt(pompoms, i, eye.arms),
+      pompoms.fluff,
+      pompoms.style,
+      i + 1.5,
+      `CornerPompom${i}`,
+    );
     pom.position.set(vx * cmToM, vy * cmToM, 0);
     diamondGroup.add(pom);
   }
@@ -395,15 +531,23 @@ export function buildAigalaMesh(rawDesign) {
       }
 
       if (att.kind === 'pompom') {
-        const pGeo = createPompomGeometry(att.node.radius * cmToM, att.node.fluff, 7 + branch.index * 3 + att.nodeIndex);
-        const pMat = makeYarnMaterial(att.node.color, 0.94);
-        const mesh = new T.Mesh(pGeo, pMat);
-        mesh.name = `TailPompom_${branch.index}_${att.nodeIndex}`;
-        branchGroup.add(mesh);
-        return { kind: 'pompom', att, mesh };
+        const linkCord = createDynamicTube(2, 5, 0.001, makeYarnMaterial('#dcd4c4', 0.85), `PomLink_${branch.index}_${att.nodeIndex}`);
+        branchGroup.add(linkCord.mesh);
+        const pomObj = buildPompomObject(
+          att.node.radius * cmToM,
+          att.node.color,
+          att.node.fluff,
+          att.node.style,
+          7 + branch.index * 3 + att.nodeIndex,
+          `TailPompom_${branch.index}_${att.nodeIndex}`,
+        );
+        branchGroup.add(pomObj);
+        return { kind: 'pompom', att, mesh: pomObj, linkCord };
       }
 
       if (att.kind === 'miniEye') {
+        const linkCord = createDynamicTube(2, 5, 0.001, makeYarnMaterial('#dcd4c4', 0.85), `MiniLink_${branch.index}_${att.nodeIndex}`);
+        branchGroup.add(linkCord.mesh);
         const miniConfig = {
           arms: 4,
           size: att.node.size,
@@ -416,10 +560,12 @@ export function buildAigalaMesh(rawDesign) {
         };
         const miniGroup = buildEyeCoreGroup(miniConfig, cmToM, `MiniEye_${branch.index}_${att.nodeIndex}`);
         branchGroup.add(miniGroup);
-        return { kind: 'miniEye', att, group: miniGroup };
+        return { kind: 'miniEye', att, group: miniGroup, linkCord };
       }
 
       // tassel
+      const linkCord = createDynamicTube(2, 5, 0.001, makeYarnMaterial(att.node.capColor, 0.85), `TasselLink_${branch.index}_${att.nodeIndex}`);
+      branchGroup.add(linkCord.mesh);
       const tasselGroup = new T.Group();
       tasselGroup.name = `TailTassel_${branch.index}_${att.nodeIndex}`;
       const capGeo = setUniformColor(new T.CylinderGeometry(0.0036, 0.0044, 0.0068, 12), 0.94);
@@ -442,7 +588,7 @@ export function buildAigalaMesh(rawDesign) {
         strands.push({ mesh: sMesh, az, radialWeight: ringRing });
       }
       branchGroup.add(tasselGroup);
-      return { kind: 'tassel', att, group: tasselGroup, strands, baseSpread: att.node.spread };
+      return { kind: 'tassel', att, group: tasselGroup, strands, baseSpread: att.node.spread, linkCord };
     });
 
     return { branchIndex: branch.index, group: branchGroup, attachments: attachmentRigs };
@@ -450,6 +596,7 @@ export function buildAigalaMesh(rawDesign) {
 
   const rig = {
     layout,
+    cordRadM,
     anchorGroup,
     topCordLeft,
     topCordRight,
@@ -497,8 +644,9 @@ const tmpQuat = new T.Quaternion();
 const tmpYawQuat = new T.Quaternion();
 const tmpStrandQuat = new T.Quaternion();
 const tmpAxis = new T.Vector3();
-const tmpPtsA = [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()];
-const tmpPtsB = [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()];
+const TOP_CORD_SAMPLES = 16;
+const tmpPtsA = Array.from({ length: TOP_CORD_SAMPLES }, () => new T.Vector3());
+const tmpPtsB = Array.from({ length: TOP_CORD_SAMPLES }, () => new T.Vector3());
 const DOWN = new T.Vector3(0, -1, 0);
 
 function samplePolyline(points, startIdx, endIdx, t, outPos, outDir) {
@@ -531,18 +679,25 @@ export function applyAigalaPhysics(rig, snap) {
   diamondGroup.position.set(snap.diamondPos[0], snap.diamondPos[1], snap.diamondPos[2]);
   diamondGroup.quaternion.set(snap.diamondQuat[0], snap.diamondQuat[1], snap.diamondQuat[2], snap.diamondQuat[3]);
 
-  // Top hanging loop connects anchor ring (r ~ 0.0055 m) down to diamond top apex
+  // Top hanging loop connects anchor ring (r ~ 0.0052 m) down to diamond top apex
+  // Uses unwrapped yaw delta so multi-turn twists form a smooth double helix and visibly unwind
   const topR = 0.0052;
   const ax = Math.cos(snap.anchorYaw) * topR;
   const az = -Math.sin(snap.anchorYaw) * topR;
   const bx = snap.cordAttachWorld[0];
   const by = snap.cordAttachWorld[1];
   const bz = snap.cordAttachWorld[2];
+  const twistRad = snap.diamondYaw - snap.anchorYaw;
+  const absTwist = Math.abs(twistRad);
+  const minSep = Math.max(0.0014, (rig.cordRadM || 0.0015) * 1.15);
+  const maxIdx = TOP_CORD_SAMPLES - 1;
 
-  for (let i = 0; i < 4; i++) {
-    const f = i / 3;
-    const midAngle = T.MathUtils.lerp(snap.anchorYaw, snap.diamondYaw, f);
-    const loopSpread = Math.sin((1 - f * 0.88) * Math.PI * 0.5) * 0.0065;
+  for (let i = 0; i < TOP_CORD_SAMPLES; i++) {
+    const f = i / maxIdx;
+    const midAngle = snap.anchorYaw + twistRad * f;
+    const baseSpread = Math.sin((1 - f * 0.86) * Math.PI * 0.5) * 0.0068;
+    const pinch = 1 / (1 + absTwist * 0.24 * Math.sin(f * Math.PI));
+    const loopSpread = i === 0 ? topR : Math.max(minSep, baseSpread * pinch);
     const ox = Math.cos(midAngle) * loopSpread;
     const oz = -Math.sin(midAngle) * loopSpread;
     const y = T.MathUtils.lerp(-0.002, by, f);
@@ -558,8 +713,8 @@ export function applyAigalaPhysics(rig, snap) {
 
   for (const tb of topCordBeads) {
     const src = tb.side < 0 ? tmpPtsA : tmpPtsB;
-    const exact = tb.frac * 3;
-    const i0 = Math.min(2, Math.floor(exact));
+    const exact = tb.frac * maxIdx;
+    const i0 = Math.min(maxIdx - 1, Math.floor(exact));
     tmpV0.copy(src[i0]).lerp(src[i0 + 1], exact - i0);
     tb.mesh.position.copy(tmpV0);
   }
@@ -598,6 +753,7 @@ export function applyAigalaPhysics(rig, snap) {
       } else if (item.kind === 'pompom') {
         const p = pts[att.particle];
         const prev = pts[att.prevParticle];
+        item.linkCord?.updatePoints([new T.Vector3(prev[0], prev[1], prev[2]), new T.Vector3(p[0], p[1], p[2])], 0, 0, false);
         item.mesh.position.set(p[0], p[1], p[2]);
         tmpDir.set(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]);
         if (tmpDir.lengthSq() > 1e-10) {
@@ -609,6 +765,7 @@ export function applyAigalaPhysics(rig, snap) {
       } else if (item.kind === 'miniEye') {
         const p = pts[att.particle];
         const prev = pts[att.prevParticle];
+        item.linkCord?.updatePoints([new T.Vector3(prev[0], prev[1], prev[2]), new T.Vector3(p[0], p[1], p[2])], 0, 0, false);
         item.group.position.set(p[0], p[1], p[2]);
         tmpDir.set(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]);
         if (tmpDir.lengthSq() > 1e-10) {
@@ -618,8 +775,10 @@ export function applyAigalaPhysics(rig, snap) {
           item.group.quaternion.copy(tmpQuat).multiply(tmpYawQuat);
         }
       } else if (item.kind === 'tassel') {
+        const prev = pts[att.prevParticle];
         const cap = pts[att.capParticle];
         const tip = pts[att.tipParticle];
+        item.linkCord?.updatePoints([new T.Vector3(prev[0], prev[1], prev[2]), new T.Vector3(cap[0], cap[1], cap[2])], 0, 0, false);
         item.group.position.set(cap[0], cap[1], cap[2]);
         tmpDir.set(tip[0] - cap[0], tip[1] - cap[1], tip[2] - cap[2]);
         if (tmpDir.lengthSq() < 1e-10) tmpDir.set(0, -1, 0);
@@ -679,7 +838,7 @@ export function exportAigalaGLB(rawDesign) {
   }
 
   root.traverse(part => {
-    if (!part.isMesh) return;
+    if (!part.isMesh || part.userData?.skipGlbExport) return;
     const g = part.geometry.clone().applyMatrix4(part.matrixWorld);
     g.computeBoundingBox();
     const pos = accessor(g.attributes.position.array, 'VEC3', 5126, g.boundingBox.min.toArray(), g.boundingBox.max.toArray());

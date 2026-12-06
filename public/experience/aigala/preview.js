@@ -4,6 +4,16 @@ import { computeAigalaLayout } from './model.js';
 import { createAigalaPhysics } from './physics.js';
 import { applyAigalaPhysics, buildAigalaMesh } from './mesh.js';
 
+export function ensureRunYuanFont() {
+  if (typeof document === 'undefined') return;
+  const existing = [...document.querySelectorAll('link[rel="stylesheet"]')];
+  if (existing.some(link => /article-reading|runyuan/.test(link.getAttribute('href') || ''))) return;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = document.querySelector('meta[name="ww-reading-css"]')?.content || '/library/article-reading.css';
+  document.head.append(link);
+}
+
 export function mountAigalaPreview(host, initialDesign, options = {}) {
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
@@ -133,7 +143,7 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
     pointers.delete(e.pointerId);
     if (e.type === 'pointerup' && tapInfo?.id === e.pointerId) {
       const dir = (e.clientX / Math.max(1, canvas.clientWidth) - 0.5) >= 0 ? -1 : 1;
-      physics.impulse({ torque: dir * 4.8, swingX: 0.4, swingZ: dir * 1.15 });
+      physics.impulse({ torque: dir * 6.2, swingX: 0.35, swingZ: dir * 1.0 });
       dirty = true;
     }
     if (tapInfo?.id === e.pointerId) tapInfo = null;
@@ -174,6 +184,7 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
         omegaDeg: Math.round(T.MathUtils.radToDeg(snap.omega)),
         diamondOmegaDeg: Math.round(T.MathUtils.radToDeg(snap.diamondOmega)),
         twistLagDeg: Math.round(T.MathUtils.radToDeg(snap.twistLag)),
+        cordTurns: Number(((snap.twistLag || 0) / (Math.PI * 2)).toFixed(2)),
         maxFlare: Math.round(maxFlare * 100),
         moving: snap.moving,
       });

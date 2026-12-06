@@ -125,6 +125,10 @@ def render_scene(placements, out_w, out_h, ss=2):
         lit = albedo * (hemi * 0.78 + ndotl_key * 0.92 + ndotl_fill * 0.42 + ndotl_rim * 0.32)
         spec_col = (1.0 - metal) * np.array([1.0, 0.97, 0.92], dtype=np.float32) + metal * albedo
         lit = lit + spec * spec_col
+        if rough >= 0.93 and metal < 0.1:
+            ndotv = np.clip(n[:, 2:3], 0.0, 1.0)
+            sheen = np.power(1.0 - ndotv, 2.4) * 0.24
+            lit = lit + sheen * (0.65 * albedo + 0.35)
 
         v0 = idx[:, 0]
         v1 = idx[:, 1]
