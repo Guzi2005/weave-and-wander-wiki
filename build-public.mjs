@@ -78,12 +78,14 @@ html = html.replace('/styles.css', `/styles.css?v=${PUBLIC_VERSION}`)
 await writeFile(path.join(output, 'index.html'), html);
 const accountPath = path.join(output, 'account.html');
 const accountHtml = await readFile(accountPath, 'utf8');
-const accountVersion = 'profile-20261204-return';
+const accountVersion = PUBLIC_VERSION;
 await writeFile(accountPath, accountHtml.replace(/(src|href)="([^"]+\.(?:css|js))"/g,
   (_, attr, url) => `${attr}="${url}?v=${accountVersion}"`));
 const accountJsPath = path.join(output, 'account.js');
 const accountJs = await readFile(accountJsPath, 'utf8');
-await writeFile(accountJsPath, accountJs.replace("'./viewer.js'", `'./viewer.js?v=${accountVersion}'`));
+await writeFile(accountJsPath, accountJs
+  .replace("'./viewer.js'", `'./viewer.js?v=${accountVersion}'`)
+  .replace(/('\.\/library\/[^']+\.js)'/g, `$1?v=${accountVersion}'`));
 const adminPath = path.join(output, 'admin.html');
 const adminHtml = await readFile(adminPath, 'utf8');
 await writeFile(adminPath, adminHtml.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="ww-public" content="true">'));

@@ -337,8 +337,7 @@ async function authenticate(request, db, action, body) {
     db.prepare('DELETE FROM sessions WHERE expires<=? OR token=?').bind(Date.now(),await sessionHash(request)),
     db.prepare('INSERT INTO sessions(token,uid,expires) VALUES(?,?,?)').bind(await digest(token), user.id, Date.now()+maxAge*1000),
   ]);
-  let prefs = null;
-  try { prefs = await db.prepare(preferencesRead).bind(user.id).first(); } catch {}
+  const prefs = await readPreferences(db, user.id);
   return reply(200,{user:withProfile(publicAccess(await db.prepare(accessSelect+' WHERE users.id=?').bind(user.id).first()),await db.prepare(profileRead).bind(user.id).first(),prefs)},{'Set-Cookie':'ww_session='+token+cookieFlags+'; Max-Age='+maxAge});
 }
 
@@ -378,12 +377,25 @@ async function changeAccess(db,actor,token,input){
   return saved.meta.changes?reply(200,{ok:true}):error(409,'用户或申请已变更');
 }
 
+async function ensurePreferencesSchema(db) {
+  try { await db.prepare(preferencesSchema).run(); } catch {}
+  try { await db.prepare("ALTER TABLE account_preferences ADD COLUMN extras TEXT NOT NULL DEFAULT '{}'").run(); } catch {}
+}
+
+async function readPreferences(db, uid) {
+  try {
+    return await db.prepare(preferencesRead).bind(uid).first();
+  } catch {
+    await ensurePreferencesSchema(db);
+    try { return await db.prepare(preferencesRead).bind(uid).first(); } catch { return null; }
+  }
+}
+
 async function route(request, db, contributions) {
   const {pathname} = new URL(request.url);
   if (request.method === 'GET' && pathname === '/api/auth/session') {
     const user=await currentAccount(request,db);
-    let prefs=null;
-    if (user) { try { prefs=await db.prepare(preferencesRead).bind(user.id).first(); } catch {} }
+    const prefs=user ? await readPreferences(db, user.id) : null;
     return reply(200,{user:user && withProfile(user,await db.prepare(profileRead).bind(user.id).first(),prefs)});
   }
   if(pathname==='/api/auth/contributions' && request.method==='GET'){
@@ -509,19 +521,26 @@ async function route(request, db, contributions) {
         .bind(user.id,input.degree?.trim() ?? null,input.university?.trim() ?? null,token,now),
     ]);
     if (!result.meta.changes) return error(401,'请重新登录');
-    let existingPrefs=null;
-    try { existingPrefs=await db.prepare(preferencesRead).bind(user.id).first(); } catch {}
-    const existingExtras=parseJSON(existingPrefs?.extras,{});
-    const [interests,countries,wardrobe,extras]=normalizePreferences(input,existingExtras,user);
-    if (interests!==null || countries!==null || wardrobe!==null || extras!==null) {
+    const existingPrefs = await readPreferences(db, user.id);
+    const existingExtras = parseJSON(existingPrefs?.extras, {});
+    const [interests, countries, wardrobe, extras] = normalizePreferences(input, existingExtras, user);
+    if (interests !== null || countries !== null || wardrobe !== null || extras !== null) {
+      const prefSql = preferencesWrite("SELECT ?,COALESCE(?,'[]'),COALESCE(?,'[]'),COALESCE(?,'{}'),COALESCE(?,'{}') WHERE EXISTS (" + sessionQuery + ')');
+      const runPrefWrite = () => db.prepare(prefSql)
+        .bind(user.id, interests, countries, wardrobe, extras, token, now, interests, countries, wardrobe, extras).run();
       try {
-        await db.prepare(preferencesWrite("SELECT ?,COALESCE(?,'[]'),COALESCE(?,'[]'),COALESCE(?,'{}'),COALESCE(?,'{}') WHERE EXISTS ("+sessionQuery+')'))
-          .bind(user.id,interests,countries,wardrobe,extras,token,now,interests,countries,wardrobe,extras).run();
-      } catch {}
+        await runPrefWrite();
+      } catch {
+        await ensurePreferencesSchema(db);
+        try {
+          await runPrefWrite();
+        } catch {
+          return error(500, '偏好设置保存失败，请稍后重试');
+        }
+      }
     }
-    let prefs=null;
-    try { prefs=await db.prepare(preferencesRead).bind(user.id).first(); } catch {}
-    return reply(200,{user:withProfile(user,await db.prepare(profileRead).bind(user.id).first(),prefs)});
+    const prefs = await readPreferences(db, user.id);
+    return reply(200, { user: withProfile(user, await db.prepare(profileRead).bind(user.id).first(), prefs) });
   }
   const input = await readBody(request);
   if (pathname === '/api/auth/password') {

@@ -27,7 +27,9 @@ const passwordForm = document.querySelector('#change-password');
 const passwordStatus = document.querySelector('#password-status');
 
 async function request(action, body) {
-  const options = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
+  const options = body
+    ? { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+    : { cache: 'no-store' };
   const response = await fetch('/api/auth/' + action, options);
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || '账户请求失败');
@@ -55,6 +57,9 @@ window.addEventListener('hashchange', () => { message.textContent = ''; renderAc
 let profileUser = null;
 let writes = Promise.resolve();
 let noticeTimer = 0;
+let pendingWardrobe = null;
+let wardrobeSeq = 0;
+let lastContributionsKey = '';
 function showTransientMessage(text, duration = 2200) {
   clearTimeout(noticeTimer);
   message.textContent = text;
@@ -65,10 +70,17 @@ function showTransientMessage(text, duration = 2200) {
 
 function updateFields(changes) {
   const uid = profileUser?.id;
+  const sentWardrobeSeq = 'wardrobe' in changes ? wardrobeSeq : -1;
   const job = writes.then(async () => {
     if (!uid || uid !== profileUser?.id) throw new Error('请重新登录');
     const user = await request('profile', changes);
-    if (profileUser?.id === uid) display(user);
+    if (profileUser?.id === uid) {
+      const merged = pendingWardrobe && sentWardrobeSeq !== wardrobeSeq
+        ? { ...user, wardrobe: { ...pendingWardrobe } }
+        : user;
+      if (sentWardrobeSeq === wardrobeSeq) pendingWardrobe = null;
+      display(merged);
+    }
     return user;
   });
   writes = job.catch(() => {});
@@ -161,11 +173,17 @@ const wardrobeUI = mountProfileWardrobe({
   getState: () => profileUser?.wardrobe || {},
   isAdmin: () => profileUser?.role === 'admin',
   onChange(nextState) {
-    modelRig?.apply(nextState, { isAdmin: profileUser?.role === 'admin', user: profileUser });
-    if (profileUser) profileUser.wardrobe = nextState;
+    const snapshot = { ...nextState };
+    modelRig?.apply(snapshot, { isAdmin: profileUser?.role === 'admin', user: profileUser });
+    if (profileUser) profileUser.wardrobe = snapshot;
+    pendingWardrobe = snapshot;
+    const seq = ++wardrobeSeq;
     clearTimeout(wardrobeSaveTimer);
     wardrobeSaveTimer = setTimeout(() => {
-      void updateFields({ wardrobe: nextState }).catch(() => {});
+      void updateFields({ wardrobe: snapshot }).catch(err => {
+        if (seq === wardrobeSeq) pendingWardrobe = null;
+        showTransientMessage(err?.message || '形象装扮保存失败，请重试', 2800);
+      });
     }, 350);
   },
   onCaptureAvatar() {
@@ -223,7 +241,10 @@ async function showModel(signedIn) {
 // —— 兴趣主题词（多彩书签）与国别世界地图 ——
 const interestsWidget = mountProfileInterests(document.querySelector('#profile-interests'), {
   getUser: () => profileUser,
-  onSave: patch => updateFields(patch),
+  onSave: patch => updateFields(patch).catch(err => {
+    showTransientMessage(err?.message || '保存失败，请稍后重试', 2800);
+    throw err;
+  }),
 });
 
 // —— 个人收藏与工坊作品陈列 ——
@@ -231,7 +252,10 @@ const showcaseWidget = mountProfileShowcase({
   favoritesHost: document.querySelector('#profile-favorites'),
   workshopHost: document.querySelector('#profile-workshop'),
   getUser: () => profileUser,
-  onSave: patch => updateFields(patch),
+  onSave: patch => updateFields(patch).catch(err => {
+    showTransientMessage(err?.message || '保存失败，请稍后重试', 2800);
+    throw err;
+  }),
 });
 
 // —— 首批身份标签 ——
@@ -300,20 +324,24 @@ async function loadContributions(page, version) {
 }
 
 function renderAccountPage() {
-  const version = ++loadVersion;
   showMode();
   const page = profileUser ? (['#created', '#revised'].includes(location.hash) ? location.hash.slice(1) : 'profile') : 'auth';
   home.hidden = page !== 'profile';
   contributionsPage.hidden = !['created', 'revised'].includes(page);
   void showModel(!home.hidden);
-  import('./library/profile-review-count.js').then(({ syncReviewCount }) => {
-    if (version === loadVersion) syncReviewCount(home.hidden ? null : profileUser);
-  }).catch(() => { document.querySelector('#pending-review-count').hidden = true; });
+  const contribKey = `${profileUser?.id || ''}:${page}`;
+  if (contribKey !== lastContributionsKey) {
+    lastContributionsKey = contribKey;
+    const version = ++loadVersion;
+    import('./library/profile-review-count.js').then(({ syncReviewCount }) => {
+      if (version === loadVersion) syncReviewCount(home.hidden ? null : profileUser);
+    }).catch(() => { document.querySelector('#pending-review-count').hidden = true; });
+    if (!contributionsPage.hidden || !home.hidden) void loadContributions(page, version);
+  }
   if (!contributionsPage.hidden) {
     const name = profileUser.username || profileUser.email.split('@')[0];
     contributionsPage.querySelector('h1').textContent = name + (page === 'created' ? '创建的词条' : '修订的词条');
   }
-  if (!contributionsPage.hidden || !home.hidden) void loadContributions(page, version);
   const title = page === 'auth'
     ? document.querySelector('.page-title').textContent
     : !contributionsPage.hidden

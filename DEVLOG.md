@@ -1,3 +1,13 @@
+## 2026-12-07 · 修复线上管理员主页信息保存后被重置与个人主页世界地图中国地图规范问题
+
+- **修复管理员主页无法保存信息、随即被重置的问题**：
+  - 根因定位：线上 Cloudflare D1 数据库 `ww-wiki-accounts` 缺失后增的 `account_preferences` 表（及 `media_annotations` 表），而 `cloud/accounts.mjs` 对 `preferencesRead` / `preferencesWrite` 使用了静默 `try/catch {}`，导致每次修改身份标签、主题词、关注/去过国别或管理员形象装扮（工牌/袖章）均静默写入失败并返回 `200 OK` + 空偏好，`account.js` 随即用空偏好重绘页面造成“刚改完马上被重置”。
+  - 修复方案：已在远端 D1 `ww-wiki-accounts` 幂等执行 `cloud/accounts.sql` 建齐 `account_preferences` 与 `media_annotations` 表；在 `cloud/accounts.mjs` 新增 `ensurePreferencesSchema` / `readPreferences` 自动容错补表逻辑，并在真正写入失败时返回 `500` 而不再静默回传空数据覆盖前端；在 `public/account.js` 为所有账户接口显式禁用缓存（`cache: 'no-store'`）、修复 350ms 换装防抖与并发字段保存之间的状态覆盖竞态、仅在用户或视图切换时重拉贡献列表，并显式提示保存错误；在 `build-public.mjs` 将 `account.html` 资源版本号由固定 `profile-20261204-return` 改为 `PUBLIC_VERSION` 并接入 `versionedLibrary`，彻底消除旧脚本缓存。
+- **修复个人主页世界地图中国地图规范问题**：
+  - 在 `public/library/profile-interests.js` 将自然资源部 1:1 亿世界地图（`world-map.topo.json`）的画布比例尺由被横向拉伸 11.6% 的 `1000×560` 恢复为严格等比原始投影 `1000×625`（中国大陆、台湾岛、海南岛、藏南、阿克赛钦形态无变形），为「克什米尔地区」「英国阿根廷争议地区」补绘中性陆地底色层（`.profile-world-disputed`，消除西部边界白洞），并在地图下方注明自然资源部标准地图服务系统来源说明；
+  - 在 `public/account.css` 废除原本几乎不可见的 `rgba(74,84,82,.25) / 0.5` 无缩放保护描边，按国界层级配置 `vector-effect: non-scaling-stroke` 的清晰实线已定国界与南海诸岛十段线（`.rm-world-border-national`）、虚线未定国界/地区界（`.rm-world-border-uncertain` / `.rm-world-border-region`）及停火线样式（`.rm-world-border-ceasefire`）。
+- **验证**：在 `tests/cloud-accounts.test.mjs` 新增缺失 `account_preferences` 表自动建表与管理员资料/偏好持久化回归测试，在 `tests/world-map.test.mjs` 新增个人主页自然资源部比例尺、争议地区填充与国界/十段线样式校验；`npm run check`、`npm test` 与 `npm run build:public` 全部通过并部署上线。
+
 ## 2026-12-07 · 修正人体底模手部轮廓（流畅带大拇指）、更名「近现代旗袍」并重绘满排节点样式卡片
 
 - **修正人体模型手部轮廓（去除肿大圆团手套，改为上下流畅且带大拇指造型）**：在 `tools/export-profile-granddaughter.gd` 重写 `ProfileAvatarDoll._build_shared_hand`，以与前臂手腕自然衔接的流线掌指轮廓（`rx ≈ 0.039–0.040 m`，不再向两侧鼓出）搭配内前侧平滑过渡的大拇指网格替换旧版宽大 `shared_hand.json` 手套，同步微调 `public/library/garment-patterns-model.js` 中 `attachSmoothUnderbody` 的前臂下端与手腕对齐坐标；通过 Godot 4.7.1 重导 `public/experience/profile-granddaughter.glb` 与 `public/experience/skirt-avatar.glb`（`11403` 顶点），并重绘 `qipao.webp`、`aoqun.webp`、`staff-badge.webp` 与 `armband.webp`。
@@ -7,6 +17,14 @@
   - `modern-accessories-family.webp`（`tools/render-modern-accessory-covers.cjs`）：5 位半身模特并排展示竖版工牌、横版工牌、红色纯色袖章、藏蓝条带袖章与青碧徽章袖章+工牌组合；
   - `headbands-family.webp`（新增 `tools/render-headband-and-pendant-family-covers.cjs`，在 `asset-preview.js` 接入 `node-headbands`）：4 位模特并排展示 2 层/4 层海贝头圈与青蓝/素白诺斯头环；
   - `ethnic-pendants-family.webp`：6 套德昂族爱情之眼预设横向排满全幅。
+
+## 2026-12-07 · 移除布鲁克林博物馆词条硬编码并改用框式卡片展示动态关联条目
+
+- **解除 `brooklyn-museum` 词条硬编码**：在 [research-presets.js](file:///d:/workspace/W&W%20Wiki/public/library/research-presets.js) 移除写死在博物馆预设中的 `馆藏与阿伊努文物` 小节、`relatedLinks` 超链接与单件馆藏来源条目，使博物馆词条仅保留机构自身的概要与建筑史信息。
+- **研究资料收录与关联条目改为动态框式卡片**：
+  - 在 [research.js](file:///d:/workspace/W&W%20Wiki/public/research.js) 复用 `regionCardGrid` 与 `recordCard`（[region-entry-cards.js](file:///d:/workspace/W&W%20Wiki/public/library/region-entry-cards.js)），将「本站收录条目」与「关联条目 / 关联服饰图鉴」全面由旧式文字超链接改为带缩略图、标题与分类标识的框式卡片（单国收录直接于卡片标示 `分类 · 国家`，并自动依据 `node.record_id` 反向发现引用馆藏记录的节点样式如「民族配饰 · 项链 / 手串」）。
+  - 在 [asset-preview.js](file:///d:/workspace/W&W%20Wiki/public/library/asset-preview.js) 为 `WW-BKM-12-446` 等馆藏条目动态补充「关联节点样式」卡片区块，与节点的「参考对象」卡片双向互通。
+- **验证**：更新 [tests/brooklyn-museum.test.mjs](file:///d:/workspace/W&W%20Wiki/tests/brooklyn-museum.test.mjs)，`npm run check`、`npm test`、`npm run build:public` 与 Playwright 实机核验（`#/research/institutions/entries/brooklyn-museum`、`#/asset/WW-BKM-12-446`、`#/research/websites/entries/fourdculture`、`#/research/institutions/entries/china-ich-museum`）全部通过，0 控制台报错、0 断图。
 
 ## 2026-12-07 · 重新提取布鲁克林博物馆（BKM）写实实景天际线建筑贴纸
 

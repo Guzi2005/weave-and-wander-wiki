@@ -71,6 +71,7 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       <div class="profile-world-stage">
         <div class="profile-world-tip" hidden></div>
         <div class="profile-world-slot" aria-busy="true"><span class="profile-world-loading">正在绘制世界地图…</span></div>
+        <p class="profile-world-note">底图采用<a href="https://bzdt.ch.mnr.gov.cn/" target="_blank" rel="noopener noreferrer">自然资源部标准地图服务系统 ↗</a> 1:1 亿世界地图（保留原比例尺及中国完整版图与南海诸岛十段线），目录依据联合国统计司 M49 编排。</p>
       </div>
     </div>
   `;
@@ -326,8 +327,10 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       for (const row of countriesDir) countryByCode.set(row.m49Code, row);
 
       const [minX, minY, maxX, maxY] = topology.bbox;
-      const project = pt => [((pt[0] - minX) / (maxX - minX)) * 1000, ((maxY - pt[1]) / (maxY - minY)) * 560];
-      const svg = svgEl('svg', { class: 'profile-world-svg', viewBox: '0 0 1000 560', role: 'group', 'aria-label': '世界地图，可切换标记关注或去过的国家' });
+      const mapW = 1000;
+      const mapH = Math.round(mapW * (maxY - minY) / (maxX - minX)) || 625;
+      const project = pt => [((pt[0] - minX) / (maxX - minX)) * mapW, ((maxY - pt[1]) / (maxY - minY)) * mapH];
+      const svg = svgEl('svg', { class: 'profile-world-svg', viewBox: `0 0 ${mapW} ${mapH}`, role: 'group', 'aria-label': '世界地图，可切换标记关注或去过的国家' });
 
       // 兼具「关注」与「去过」时的斜纹叠层图案
       const defs = svgEl('defs');
@@ -336,11 +339,18 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       defs.append(pattern);
       svg.append(defs);
 
+      const disputedLayer = svgEl('g', { class: 'profile-world-disputed', 'aria-hidden': 'true' });
       const countryLayer = svgEl('g', { class: 'profile-world-countries' });
       const hatchLayer = svgEl('g', { class: 'profile-world-hatch', 'aria-hidden': 'true' });
       const borderLayer = svgEl('g', { class: 'profile-world-borders', 'aria-hidden': 'true' });
 
       drawWorldContext(svg, topology, project, '#e6ece8');
+      for (const name of ['克什米尔地区', '英国阿根廷争议地区']) {
+        for (const geometry of topology.objects[name]?.geometries || []) {
+          const d = topologyGeometryPath(topology, geometry, project);
+          if (d) disputedLayer.append(svgEl('path', { d, 'fill-rule': 'evenodd' }));
+        }
+      }
       const geometries = topology.objects['分国设色无底色'].geometries;
       pathByCode.clear();
       visitedOverlayByCode.clear();
@@ -384,7 +394,7 @@ export function mountProfileInterests(host, { getUser, onSave }) {
         visitedOverlayByCode.set(row.m49Code, hatch);
       }
       drawWorldBorders(borderLayer, topology, project);
-      svg.append(countryLayer, hatchLayer, borderLayer);
+      svg.append(disputedLayer, countryLayer, hatchLayer, borderLayer);
       worldSlot.replaceChildren(svg);
       worldSlot.setAttribute('aria-busy', 'false');
       mapReady = true;

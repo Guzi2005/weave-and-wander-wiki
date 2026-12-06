@@ -146,3 +146,81 @@ test('云端账号从邀请注册到授权、撤销、限流及退出', async t 
   for (let i=0;i<16;i++) last = await call('/api/auth/login',{email:'random@example.org',password:'x'});
   assert.equal(last.status,429);
 });
+
+test('云端管理员主页修改信息与偏好在缺失 account_preferences 表时自动建表且持久化不重置', async t => {
+  const sqlite = new DatabaseSync(':memory:');
+  t.after(() => sqlite.close());
+  sqlite.exec(readFileSync(new URL('../cloud/accounts.sql', import.meta.url), 'utf8'));
+  // Simulate legacy Cloudflare D1 where account_preferences was not yet migrated
+  sqlite.exec('DROP TABLE account_preferences;');
+  const db = {
+    prepare(sql) {
+      const statement = args => ({
+        bind: (...params) => statement(params),
+        first: () => sqlite.prepare(sql).get(...args),
+        all: () => ({ results: sqlite.prepare(sql).all(...args) }),
+        run: () => ({ meta: sqlite.prepare(sql).run(...args) }),
+        execute: () => {
+          const q = sqlite.prepare(sql);
+          return q.columns().length ? { results: q.all(...args) } : { meta: q.run(...args) };
+        },
+      });
+      return statement([]);
+    },
+    batch(statements) {
+      sqlite.exec('BEGIN');
+      try {
+        const results = statements.map(s => s.execute());
+        sqlite.exec('COMMIT');
+        return results;
+      } catch (err) { sqlite.exec('ROLLBACK'); throw err; }
+    },
+  };
+  const base = 'https://wiki.example';
+  const call = (path, body, cookie = '') => handleAccounts(new Request(base + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', origin: base, cookie },
+    body: body ? JSON.stringify(body) : undefined,
+  }), db, {});
+  const hash = createHash('sha256').update('admin-invite').digest('hex');
+  sqlite.prepare('INSERT INTO invites(id,hash,expires) VALUES(?,?,?)').run('inv-1', hash, Date.now() + 60000);
+  const reg = await call('/api/auth/register', { username: '站务甲', email: 'chief@example.org', password: 'password123', invite: 'admin-invite' });
+  const created = (await reg.json()).user;
+  sqlite.prepare("UPDATE users SET role='admin' WHERE id=?").run(created.id);
+  const login = await call('/api/auth/login', { email: 'chief@example.org', password: 'password123' });
+  const cookie = login.headers.get('Set-Cookie').split(';')[0];
+
+  const saved1 = await call('/api/auth/profile', {
+    username: '新站务名',
+    city: '北京',
+    degree: '硕士',
+    university: '武汉大学',
+    identityTags: ['学者', '游戏美术'],
+    interests: ['刺绣', '蜡染'],
+    countries: ['156', '392'],
+    visitedCountries: ['156'],
+    wardrobe: { staffBadge: 'on', armband: 'left', armbandColor: '#b3322e' },
+  }, cookie);
+  assert.equal(saved1.status, 200);
+  const u1 = (await saved1.json()).user;
+  assert.equal(u1.username, '新站务名');
+  assert.equal(u1.city, '北京');
+  assert.equal(u1.degree, '硕士');
+  assert.equal(u1.university, '武汉大学');
+  assert.deepEqual(u1.identityTags, ['学者', '游戏美术']);
+  assert.deepEqual(u1.interests, ['刺绣', '蜡染']);
+  assert.deepEqual(u1.countries, ['156', '392']);
+  assert.deepEqual(u1.visitedCountries, ['156']);
+  assert.equal(u1.wardrobe.staffBadge, 'on');
+  assert.equal(u1.wardrobe.armband, 'left');
+
+  // Subsequent partial edit and fresh session read must retain all fields without resetting
+  const saved2 = await call('/api/auth/profile', { city: '上海' }, cookie);
+  assert.equal(saved2.status, 200);
+  const sess = await (await call('/api/auth/session', null, cookie)).json();
+  assert.equal(sess.user.username, '新站务名');
+  assert.equal(sess.user.city, '上海');
+  assert.deepEqual(sess.user.identityTags, ['学者', '游戏美术']);
+  assert.deepEqual(sess.user.countries, ['156', '392']);
+  assert.equal(sess.user.wardrobe.staffBadge, 'on');
+});

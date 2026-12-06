@@ -1162,12 +1162,17 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1000 / 560;
+  aspect-ratio: 1000 / 625;
+}
+.profile-world-disputed path {
+  fill: #e3e7e3;
+  stroke: none;
+  pointer-events: none;
 }
 .profile-world-country {
   fill: #d8e1dc;
   stroke: var(--paper);
-  stroke-width: .6;
+  stroke-width: .55;
   vector-effect: non-scaling-stroke;
   cursor: pointer;
   outline: none;
@@ -1191,11 +1196,37 @@
 .profile-world-country.is-selected:hover {
   opacity: .86;
 }
-.profile-world-borders path {
+.profile-world-borders .rm-world-border {
   fill: none;
-  stroke: rgba(74, 84, 82, .25);
-  stroke-width: .5;
   pointer-events: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.profile-world-borders .rm-world-border-national {
+  stroke: #495c56;
+  stroke-width: .9;
+}
+.profile-world-borders .rm-world-border-uncertain,
+.profile-world-borders .rm-world-border-region {
+  stroke: #61736d;
+  stroke-width: .8;
+  stroke-dasharray: 3 2;
+}
+.profile-world-borders .rm-world-border-ceasefire {
+  stroke: #955c50;
+  stroke-width: .85;
+  stroke-dasharray: 2 1.5;
+}
+.profile-world-note {
+  margin: .4rem 0 0;
+  font: 400 .74rem/1.55 var(--sans);
+  color: var(--ink-soft);
+}
+.profile-world-note a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .profile-world-loading {
   display: block;

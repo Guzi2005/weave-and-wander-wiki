@@ -111,3 +111,18 @@ test('Natural Earth detail retains all M49 routes, border classes and Baltic geo
   assert.equal(contains([19.50,55.55]),false,'Baltic Sea');
   assert.equal(contains([24.11,56.95]),false,'Riga');
 });
+
+test('个人主页世界地图严格保留自然资源部原比例尺、争议地区中性填充与清晰国界/十段线样式', async () => {
+  const [interestsJs, accountCss, mnr] = await Promise.all([
+    readFile(new URL('../public/library/profile-interests.js', import.meta.url), 'utf8'),
+    readFile(new URL('../public/account.css', import.meta.url), 'utf8'),
+    readJson('../public/library/world-map.topo.json'),
+  ]);
+  assert.ok(interestsJs.includes("loadWorldMapData('mnr')"), 'uses MNR standard world topology');
+  assert.ok(interestsJs.includes('profile-world-disputed') && interestsJs.includes('克什米尔地区'), 'fills disputed landmass neutrally');
+  const [minX, minY, maxX, maxY] = mnr.bbox;
+  assert.equal(Math.round(1000 * (maxY - minY) / (maxX - minX)), 625, 'MNR native aspect height is 625');
+  assert.ok(accountCss.includes('aspect-ratio: 1000 / 625'), 'CSS matches undistorted MNR aspect ratio');
+  assert.ok(accountCss.includes('.rm-world-border-national') && accountCss.includes('vector-effect: non-scaling-stroke'), 'national borders and ten-dash line stay legible');
+  assert.ok(accountCss.includes('.rm-world-border-uncertain') && accountCss.includes('.rm-world-border-ceasefire'), 'distinct uncertain & ceasefire border styles');
+});
