@@ -83,7 +83,7 @@ function disposeGroup(group) {
 export function qipaoPage() {
   const d = qipaoDefaults;
   return `<article class="shell-band-page modern-acc-page garment-pattern-page">
-    ${breadcrumbHTML(['服饰图鉴', '#/assets'], ['节点样式', '#/assets?type=nodes'], ['服装版型', '#/asset/node-garment-patterns'], '旗袍')}
+    ${breadcrumbHTML(['服饰图鉴', '#/assets'], ['节点样式', '#/assets?type=nodes'], ['近现代旗袍', '#/asset/node-garment-patterns'], '旗袍')}
     <header class="ap-detail-heading">
       <div class="ap-heading-copy">
         <h1>旗袍</h1>
@@ -124,7 +124,7 @@ export function qipaoPage() {
 export function aoqunPage() {
   const d = aoqunDefaults;
   return `<article class="shell-band-page modern-acc-page garment-pattern-page">
-    ${breadcrumbHTML(['服饰图鉴', '#/assets'], ['节点样式', '#/assets?type=nodes'], ['服装版型', '#/asset/node-garment-patterns'], '民国袄裙')}
+    ${breadcrumbHTML(['服饰图鉴', '#/assets'], ['节点样式', '#/assets?type=nodes'], ['近现代旗袍', '#/asset/node-garment-patterns'], '民国袄裙')}
     <header class="ap-detail-heading">
       <div class="ap-heading-copy">
         <h1>民国袄裙</h1>

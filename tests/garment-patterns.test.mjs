@@ -75,16 +75,16 @@ test('all 7 procedural silk/jacquard fabric textures exist and valid GLBs export
   }
 });
 
-test('node-styles exposes 服装版型 summary card and editable Qipao/Aoqun pattern pages', () => {
+test('node-styles exposes 近现代旗袍 summary card and editable Qipao/Aoqun pattern pages', () => {
   const manifest = JSON.parse(readFileSync(new URL('../public/assets/node-styles/manifest.json', import.meta.url), 'utf8'));
   const preview = createAssetPreview({ records: [], assets: {}, motifs: [], nodes: manifest.entries });
   const gallery = preview.render('assets', 'nodes');
   assert.ok(gallery.includes(`href="${assetHref('node-garment-patterns')}"`));
-  assert.match(gallery, /服装版型/);
-  assert.equal(gallery.includes(assetHref('node-qipao')), false, 'child grouped under 服装版型');
+  assert.match(gallery, /近现代旗袍/);
+  assert.equal(gallery.includes(assetHref('node-qipao')), false, 'child grouped under 近现代旗袍');
 
   const family = preview.render('asset:node-garment-patterns');
-  assert.match(family, /<h1>服装版型<\/h1>/);
+  assert.match(family, /<h1>近现代旗袍<\/h1>/);
   assert.ok(family.includes(`href="${assetHref('node-qipao')}"`));
   assert.ok(family.includes(`href="${assetHref('node-aoqun')}"`));
 

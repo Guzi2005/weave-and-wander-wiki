@@ -109,15 +109,15 @@ class ProfileAvatarDoll extends "res://scripts/volume_doll.gd":
 
 		# 1. Streamlined palm-to-fingers blade seamlessly continuing the bare wrist (rx ~ 0.040)
 		var palm_rings := [
-			[Vector3(0.000 * side, -0.520, 0.030), Vector2(0.037, 0.038)],
-			[Vector3(0.000 * side, -0.562, 0.030), Vector2(0.039, 0.040)],
-			[Vector3(0.001 * side, -0.602, 0.031), Vector2(0.041, 0.043)],
-			[Vector3(0.001 * side, -0.646, 0.032), Vector2(0.041, 0.044)],
-			[Vector3(0.000 * side, -0.690, 0.031), Vector2(0.037, 0.041)],
-			[Vector3(-0.002 * side, -0.730, 0.029), Vector2(0.030, 0.034)],
-			[Vector3(-0.003 * side, -0.758, 0.028), Vector2(0.020, 0.023)],
-			[Vector3(-0.004 * side, -0.772, 0.027), Vector2(0.010, 0.011)],
-			[Vector3(-0.004 * side, -0.777, 0.027), Vector2(0.001, 0.001)],
+			[Vector3(0.010 * side, -0.520, 0.030), Vector2(0.037, 0.038)],
+			[Vector3(0.015 * side, -0.562, 0.031), Vector2(0.039, 0.040)],
+			[Vector3(0.017 * side, -0.602, 0.032), Vector2(0.040, 0.043)],
+			[Vector3(0.017 * side, -0.646, 0.033), Vector2(0.039, 0.044)],
+			[Vector3(0.015 * side, -0.690, 0.032), Vector2(0.035, 0.041)],
+			[Vector3(0.012 * side, -0.730, 0.030), Vector2(0.028, 0.034)],
+			[Vector3(0.010 * side, -0.758, 0.029), Vector2(0.019, 0.023)],
+			[Vector3(0.009 * side, -0.772, 0.028), Vector2(0.010, 0.011)],
+			[Vector3(0.009 * side, -0.777, 0.028), Vector2(0.001, 0.001)],
 		]
 		var palm_segs := 24
 		var p_base := vertices.size()
@@ -136,22 +136,22 @@ class ProfileAvatarDoll extends "res://scripts/volume_doll.gd":
 				var b := a + palm_segs + 1
 				indices.append_array([a, a + 1, b, b, a + 1, b + 1])
 
-		# 2. Natural sculpted thumb emerging smoothly from the inner-front upper palm
+		# 2. Natural sculpted thumb emerging smoothly from the inner-front upper palm, clear of torso/hip
 		var thumb_centers := [
-			Vector3(-0.012 * side, -0.588, 0.044),
-			Vector3(-0.030 * side, -0.614, 0.055),
-			Vector3(-0.046 * side, -0.642, 0.064),
-			Vector3(-0.055 * side, -0.669, 0.068),
-			Vector3(-0.056 * side, -0.688, 0.067),
-			Vector3(-0.054 * side, -0.697, 0.065),
-			Vector3(-0.053 * side, -0.700, 0.064),
+			Vector3(0.002 * side, -0.580, 0.048),
+			Vector3(-0.015 * side, -0.606, 0.062),
+			Vector3(-0.031 * side, -0.632, 0.075),
+			Vector3(-0.040 * side, -0.656, 0.083),
+			Vector3(-0.042 * side, -0.674, 0.084),
+			Vector3(-0.040 * side, -0.683, 0.082),
+			Vector3(-0.039 * side, -0.686, 0.081),
 		]
 		var thumb_radii := [
-			Vector2(0.021, 0.021),
-			Vector2(0.0185, 0.0185),
-			Vector2(0.016, 0.016),
-			Vector2(0.014, 0.014),
-			Vector2(0.011, 0.011),
+			Vector2(0.020, 0.020),
+			Vector2(0.0175, 0.0175),
+			Vector2(0.0155, 0.0155),
+			Vector2(0.0135, 0.0135),
+			Vector2(0.0105, 0.0105),
 			Vector2(0.0055, 0.0055),
 			Vector2(0.001, 0.001),
 		]

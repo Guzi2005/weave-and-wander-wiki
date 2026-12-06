@@ -116,7 +116,7 @@ export function createAssetItems(data){
   }
   for(const entry of data.nodes.filter(entry=>!variants.includes(entry)&&entry.group!=='hats'))items.push(nodeItem(entry));
   const headbands=items.filter(item=>item.group==='headbands');
-  if(headbands.length)items.push({id:'node-headbands',kind:'nodes',title:'头带与发带',cover:headbands[0].cover,children:headbands});
+  if(headbands.length)items.push({id:'node-headbands',kind:'nodes',title:'头带与发带',cover:'/assets/node-styles/headbands-family.webp',children:headbands});
   const modernAccessories=items.filter(item=>item.group==='modern-accessories');
   if(modernAccessories.length)items.push({id:'node-modern-accessories',kind:'nodes',title:'现代配饰',cover:'/assets/node-styles/modern-accessories-family.webp',children:modernAccessories});
   const ethnicPendants=items.filter(item=>item.group==='ethnic-pendants');
@@ -124,7 +124,7 @@ export function createAssetItems(data){
   const ethnicAccessories=items.filter(item=>item.group==='ethnic-accessories');
   if(ethnicAccessories.length)items.push({id:'node-ethnic-accessories',kind:'nodes',title:'民族配饰',cover:'/assets/node-styles/ethnic-accessories-family.webp',children:ethnicAccessories});
   const garmentPatterns=items.filter(item=>item.group==='garment-patterns');
-  if(garmentPatterns.length)items.push({id:'node-garment-patterns',kind:'nodes',title:'服装版型',cover:'/assets/node-styles/garment-patterns-family.webp',children:garmentPatterns});
+  if(garmentPatterns.length)items.push({id:'node-garment-patterns',kind:'nodes',title:'近现代旗袍',cover:'/assets/node-styles/garment-patterns-family.webp',children:garmentPatterns});
   const skirtCover='/experience/icons/skirt-dance-poster.webp';
   items.push({id:'node-skirts',kind:'nodes',title:'半身裙',cover:'/assets/node-styles/skirts-family.webp',children:[
     {id:'pleated-skirt',kind:'nodes',title:'百褶裙',cover:skirtCover,href:'#/experience/skirt'}
@@ -480,7 +480,7 @@ export function createAssetPreview(data){
     }else if(website)path.splice(0,path.length,['研究资料','#/research'],[website.kind==='institutions'?'人文机构':'站点','#/research/'+website.kind],[website.title,researchEntryHref(website)]);
     if (item.group==='hats') path.push(['帽子',assetHref('node-hats')]);
     if (item.group==='modern-accessories') path.push(['现代配饰',assetHref('node-modern-accessories')]);
-    if (item.group==='garment-patterns') path.push(['服装版型',assetHref('node-garment-patterns')]);
+    if (item.group==='garment-patterns') path.push(['近现代旗袍',assetHref('node-garment-patterns')]);
     if (item.group==='ethnic-pendants') path.push(['民族挂件',assetHref('node-ethnic-pendants')]);
     if (item.group==='ethnic-accessories') path.push(['民族配饰',assetHref('node-ethnic-accessories')]);
     if(parent&&item.kind!=='books'&&parent.id!==book?.id)path.push([parent.title,assetHref(parent.id)]);

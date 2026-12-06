@@ -1,3 +1,13 @@
+## 2026-12-07 · 修正人体底模手部轮廓（流畅带大拇指）、更名「近现代旗袍」并重绘满排节点样式卡片
+
+- **修正人体模型手部轮廓（去除肿大圆团手套，改为上下流畅且带大拇指造型）**：在 `tools/export-profile-granddaughter.gd` 重写 `ProfileAvatarDoll._build_shared_hand`，以与前臂手腕自然衔接的流线掌指轮廓（`rx ≈ 0.039–0.040 m`，不再向两侧鼓出）搭配内前侧平滑过渡的大拇指网格替换旧版宽大 `shared_hand.json` 手套，同步微调 `public/library/garment-patterns-model.js` 中 `attachSmoothUnderbody` 的前臂下端与手腕对齐坐标；通过 Godot 4.7.1 重导 `public/experience/profile-granddaughter.glb` 与 `public/experience/skirt-avatar.glb`（`11403` 顶点），并重绘 `qipao.webp`、`aoqun.webp`、`staff-badge.webp` 与 `armband.webp`。
+- **「服装版型」更名「近现代旗袍」**：在 `public/library/asset-preview.js`、`public/library/garment-patterns-page.js` 与 `tests/garment-patterns.test.mjs` 将节点样式大类标题与面包屑统一更名为「近现代旗袍」（保持 `#/asset/node-garment-patterns` 路由兼容）。
+- **节点样式全景卡片站满一排人物与样式**：按与「帽子」「发辫」一致的 `1420×352`（4:1）满宽排布规格重绘各组封面：
+  - `garment-patterns-family.webp`（`tools/render-garment-pattern-covers.cjs`）：8 位全身模特并排展示全部 4 款旗袍与 4 款民国袄裙配色；
+  - `modern-accessories-family.webp`（`tools/render-modern-accessory-covers.cjs`）：5 位半身模特并排展示竖版工牌、横版工牌、红色纯色袖章、藏蓝条带袖章与青碧徽章袖章+工牌组合；
+  - `headbands-family.webp`（新增 `tools/render-headband-and-pendant-family-covers.cjs`，在 `asset-preview.js` 接入 `node-headbands`）：4 位模特并排展示 2 层/4 层海贝头圈与青蓝/素白诺斯头环；
+  - `ethnic-pendants-family.webp`：6 套德昂族爱情之眼预设横向排满全幅。
+
 ## 2026-12-07 · 重新提取布鲁克林博物馆（BKM）写实实景天际线建筑贴纸
 
 - **写实实景立面重建**：针对先前插画风格建筑图与站内其余人文机构实景抠图贴纸不统一的问题，基于 p3 日景主立面并结合 p2（全幅翼楼比例）与 p4（双柱端亭、檐顶站立雕像队列），使用 `image-generator` 重新生成无标语、无黄牌与路面杂物遮挡的纯天蓝背底写实建筑正立面原图。

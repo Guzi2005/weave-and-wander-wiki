@@ -1,5 +1,6 @@
 // Run against a local Wiki server with Playwright available on NODE_PATH.
-const { chromium } = require('@playwright/test');
+let chromium;
+try { ({ chromium } = require('@playwright/test')); } catch { ({ chromium } = require('playwright')); }
 const fs = require('fs');
 const path = require('path');
 
@@ -13,7 +14,7 @@ const path = require('path');
     await p.route('**/modern-capture', r =>
       r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }),
     );
-    await p.goto(new URL('/modern-capture', process.env.WIKI_URL || 'http://127.0.0.1:4318').href);
+    await p.goto(new URL('/modern-capture', process.env.WIKI_URL || 'http://127.0.0.1:4320').href);
     const images = await p.evaluate(async () => {
       const T = await import('/vendor/three/build/three.module.js');
       const { GLTFLoader } = await import('/vendor/three/addons/loaders/GLTFLoader.js');
@@ -22,6 +23,8 @@ const path = require('path');
       const cam = new T.OrthographicCamera(-0.56, 0.56, 0.52, -0.52, 0.01, 20);
       const ren = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
       ren.setSize(560, 520);
+      ren.outputColorSpace = T.SRGBColorSpace;
+
       const loader = new GLTFLoader();
       loader.register(parser => ({
         name: 'KHR_node_visibility',
@@ -73,12 +76,60 @@ const path = require('path');
       ren.render(scene, cam);
       out['armband'] = ren.domElement.toDataURL('image/webp', 0.96).split(',')[1];
 
-      badge.visible = true;
-      armband.visible = true;
-      cam.position.set(-0.95, 1.80, 3.0);
-      cam.lookAt(-0.02, 1.68, 0);
-      ren.render(scene, cam);
-      out['modern-accessories-family'] = ren.domElement.toDataURL('image/webp', 0.96).split(',')[1];
+      scene.remove(badge, armband);
+
+      // Render a full 5-person panoramic row (1420x352, upper-body busts with full uncropped heads)
+      const bustCam = new T.OrthographicCamera(-0.66, 0.66, 0.78, -0.78, 0.01, 20);
+      ren.setSize(380, 450);
+      const variants = [
+        {
+          cam: [0.35, 2.02, 3.2], target: [0, 1.95, 0],
+          items: () => [buildStaffBadge({ ...staffBadgeDefaults })],
+        },
+        {
+          cam: [0.25, 2.02, 3.2], target: [0, 1.95, 0],
+          items: () => [buildStaffBadge({ ...staffBadgeDefaults, orientation: 'horizontal', lanyardColor: '#bb4e59', holderColor: '#3936a5', cardAccent: '#247d72' })],
+        },
+        {
+          cam: [-1.45, 2.00, 2.85], target: [-0.04, 1.95, 0],
+          items: () => [buildArmband({ ...armbandDefaults, style: 'plain', armbandColor: '#b3322e' })],
+        },
+        {
+          cam: [-1.45, 2.00, 2.85], target: [-0.04, 1.95, 0],
+          items: () => [buildArmband({ ...armbandDefaults, style: 'stripe', armbandColor: '#264b6e', trimColor: '#e8c468' })],
+        },
+        {
+          cam: [-1.05, 2.00, 3.0], target: [-0.02, 1.95, 0],
+          items: () => [
+            buildArmband({ ...armbandDefaults, style: 'emblem', armbandColor: '#2e5c4e', trimColor: '#e8c468' }),
+            buildStaffBadge({ ...staffBadgeDefaults, lanyardColor: '#247d72', holderColor: '#bb4e59' }),
+          ],
+        },
+      ];
+
+      const row = document.createElement('canvas');
+      row.width = 1420;
+      row.height = 352;
+      const ctx = row.getContext('2d');
+      const dh = 352;
+      const dw = Math.round(dh * (380 / 450));
+      const padX = 16;
+      const step = (row.width - padX * 2 - dw) / (variants.length - 1);
+      for (let i = 0; i < variants.length; i++) {
+        const v = variants[i];
+        const added = v.items();
+        for (const obj of added) scene.add(obj);
+        bustCam.position.set(...v.cam);
+        bustCam.lookAt(...v.target);
+        ren.render(scene, bustCam);
+        const shot = ren.domElement.toDataURL('image/webp', 0.95);
+        for (const obj of added) scene.remove(obj);
+        const img = new Image();
+        img.src = shot;
+        await img.decode();
+        ctx.drawImage(img, Math.round(padX + i * step), 0, dw, dh);
+      }
+      out['modern-accessories-family'] = row.toDataURL('image/webp', 0.95).split(',')[1];
       return out;
     });
     for (const [name, data] of Object.entries(images)) {
@@ -86,6 +137,7 @@ const path = require('path');
         path.join(__dirname, '../public/assets/node-styles', name + '.webp'),
         Buffer.from(data, 'base64'),
       );
+      console.log('Saved cover:', name + '.webp');
     }
   } finally {
     await b.close();

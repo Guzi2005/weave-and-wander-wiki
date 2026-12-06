@@ -370,12 +370,12 @@ export function attachSmoothUnderbody(avatar) {
   // Tapered smooth bare arms seamlessly bridging shoulder into the sleek wrist & thumb hand
   for (const sign of [-1, 1]) {
     const rings = [
-      [1.78, sign * 0.158, 0.004, 0.054, 0.058],
-      [1.66, sign * 0.214, 0.008, 0.049, 0.052],
-      [1.50, sign * 0.258, 0.014, 0.045, 0.047],
-      [1.36, sign * 0.284, 0.022, 0.042, 0.044],
-      [1.26, sign * 0.298, 0.029, 0.040, 0.041],
-      [1.21, sign * 0.300, 0.030, 0.039, 0.040],
+      [1.78, sign * 0.160, 0.004, 0.054, 0.058],
+      [1.66, sign * 0.218, 0.008, 0.049, 0.052],
+      [1.50, sign * 0.264, 0.014, 0.045, 0.047],
+      [1.36, sign * 0.294, 0.022, 0.042, 0.044],
+      [1.26, sign * 0.310, 0.029, 0.040, 0.041],
+      [1.21, sign * 0.315, 0.031, 0.039, 0.040],
     ];
     const arm = new T.Mesh(latheProfile(rings, 24), skinMat);
     arm.name = 'PreviewArm' + (sign < 0 ? 'L' : 'R');
