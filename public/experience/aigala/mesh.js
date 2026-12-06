@@ -1,0 +1,740 @@
+import * as T from '../../vendor/three/build/three.module.js';
+import {
+  BEAD_MATERIALS,
+  computeAigalaLayout,
+  cornerPompomIndexes,
+  eyeVertices,
+  pompomColorAt,
+} from './model.js';
+
+const TAU = Math.PI * 2;
+const UP = new T.Vector3(0, 1, 0);
+
+function makeYarnMaterial(hex, roughness = 0.86, metalness = 0.0) {
+  return new T.MeshStandardMaterial({
+    color: new T.Color(hex),
+    roughness,
+    metalness,
+    vertexColors: true,
+    side: T.DoubleSide,
+  });
+}
+
+function makeBeadMaterial(hex, materialKey = 'glass') {
+  const spec = BEAD_MATERIALS[materialKey] || BEAD_MATERIALS.glass;
+  return new T.MeshStandardMaterial({
+    color: new T.Color(hex),
+    roughness: spec.roughness,
+    metalness: spec.metalness,
+  });
+}
+
+function setUniformColor(geometry, shade = 1.0) {
+  const count = geometry.attributes.position.count;
+  const colors = new Float32Array(count * 3);
+  colors.fill(shade);
+  geometry.setAttribute('color', new T.BufferAttribute(colors, 3));
+  return geometry;
+}
+
+export function createPompomGeometry(radiusM, fluff = 0.52, seed = 1) {
+  const geo = new T.IcosahedronGeometry(radiusM, 2);
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const v = new T.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const dir = v.clone().normalize();
+    const n1 = Math.sin(dir.x * 11.3 + seed * 1.7) * Math.cos(dir.y * 13.1 - seed * 0.9) * Math.sin(dir.z * 9.7 + seed * 2.3);
+    const n2 = Math.cos(dir.x * 23.0 - dir.z * 19.0 + seed * 3.1) * Math.sin(dir.y * 21.0 + seed);
+    const disp = (n1 * 0.65 + n2 * 0.35) * fluff * 0.19;
+    const scale = 1 + disp;
+    pos.setXYZ(i, v.x * scale, v.y * scale, v.z * scale);
+    const ao = T.MathUtils.clamp(0.84 + disp * 1.4, 0.72, 1.0);
+    colors[i * 3] = ao;
+    colors[i * 3 + 1] = ao;
+    colors[i * 3 + 2] = ao;
+  }
+  geo.setAttribute('color', new T.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildRingShellGeometry(vertsCm, f0, f1, turns, stickRadM, cmToM) {
+  const arms = vertsCm.length;
+  const radSteps = Math.max(2, Math.min(12, turns * 3));
+  const segPerEdge = 6;
+  const perimPts = arms * segPerEdge;
+
+  const positions = [];
+  const colors = [];
+  const indices = [];
+
+  const ringPoint = (f, edgeIdx, u) => {
+    const a = vertsCm[edgeIdx];
+    const b = vertsCm[(edgeIdx + 1) % arms];
+    const x = T.MathUtils.lerp(a[0], b[0], u) * f * cmToM;
+    const y = T.MathUtils.lerp(a[1], b[1], u) * f * cmToM;
+    const nearStick = Math.exp(-Math.pow(Math.min(u, 1 - u) * 6.5, 2));
+    const phase = ((f - f0) / Math.max(1e-4, f1 - f0)) * turns;
+    const rib = Math.sin(phase * TAU);
+    const baseZ = stickRadM * (1.28 - 0.36 * f) + 0.0012 * (1 - f);
+    const z = Math.max(0.0008, baseZ + rib * 0.00052 + nearStick * stickRadM * 0.42);
+    const shade = T.MathUtils.clamp(0.92 + rib * 0.075 + nearStick * 0.03, 0.78, 1.0);
+    return { x, y, z, shade };
+  };
+
+  // Front face vertices: (radSteps + 1) rings of perimPts
+  // Back face vertices: (radSteps + 1) rings of perimPts
+  const pushSurface = (sign) => {
+    const baseOffset = positions.length / 3;
+    for (let r = 0; r <= radSteps; r++) {
+      const f = T.MathUtils.lerp(f0, f1, r / radSteps);
+      for (let e = 0; e < arms; e++) {
+        for (let s = 0; s < segPerEdge; s++) {
+          const u = s / segPerEdge;
+          const pt = ringPoint(f, e, u);
+          positions.push(pt.x, pt.y, pt.z * sign);
+          colors.push(pt.shade, pt.shade, pt.shade);
+        }
+      }
+    }
+    for (let r = 0; r < radSteps; r++) {
+      const rowA = baseOffset + r * perimPts;
+      const rowB = baseOffset + (r + 1) * perimPts;
+      for (let p = 0; p < perimPts; p++) {
+        const pn = (p + 1) % perimPts;
+        if (sign > 0) {
+          indices.push(rowA + p, rowB + p, rowB + pn, rowA + p, rowB + pn, rowA + pn);
+        } else {
+          indices.push(rowA + p, rowB + pn, rowB + p, rowA + p, rowA + pn, rowB + pn);
+        }
+      }
+    }
+    return baseOffset;
+  };
+
+  const frontBase = pushSurface(1);
+  const backBase = pushSurface(-1);
+
+  // Stitch outer rim & inner rim between front and back
+  const stitchRim = (ringRow, outward) => {
+    const fRow = frontBase + ringRow * perimPts;
+    const bRow = backBase + ringRow * perimPts;
+    for (let p = 0; p < perimPts; p++) {
+      const pn = (p + 1) % perimPts;
+      if (outward) {
+        indices.push(fRow + p, bRow + p, bRow + pn, fRow + p, bRow + pn, fRow + pn);
+      } else {
+        indices.push(fRow + p, bRow + pn, bRow + p, fRow + p, fRow + pn, bRow + pn);
+      }
+    }
+  };
+  stitchRim(radSteps, true);
+  if (f0 > 0.03) stitchRim(0, false);
+
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildEyeCoreGroup(eyeConfig, cmToM, namePrefix = 'Eye') {
+  const group = new T.Group();
+  group.name = namePrefix;
+  const verts = eyeVertices(eyeConfig);
+  const stickRadM = eyeConfig.stickRadius * cmToM;
+  const stickMat = makeYarnMaterial(eyeConfig.stickColor, 0.72, 0.0);
+
+  const buildLayer = (rotAngle, zOffset, scale) => {
+    const layer = new T.Group();
+    layer.rotation.z = rotAngle;
+    layer.position.z = zOffset;
+
+    // Cross sticks
+    const arms = eyeConfig.arms;
+    for (let i = 0; i < Math.floor(arms / 2); i++) {
+      const [vx0, vy0] = verts[i];
+      const [vx1, vy1] = verts[i + Math.floor(arms / 2)];
+      const p0 = new T.Vector3(vx0, vy0, 0).multiplyScalar(scale * cmToM);
+      const p1 = new T.Vector3(vx1, vy1, 0).multiplyScalar(scale * cmToM);
+      const dir = p0.clone().sub(p1);
+      const ext = (eyeConfig.stickOverhang * cmToM) * 2;
+      const len = dir.length() + ext;
+      const stickGeo = setUniformColor(new T.CylinderGeometry(stickRadM * 0.92, stickRadM, len, 10), 0.96);
+      const stick = new T.Mesh(stickGeo, stickMat);
+      stick.name = `${namePrefix}Stick${i}`;
+      stick.position.copy(p0).add(p1).multiplyScalar(0.5);
+      stick.quaternion.setFromUnitVectors(UP, dir.normalize());
+      layer.add(stick);
+    }
+
+    // Center lashing knot
+    const knotGeo = setUniformColor(new T.SphereGeometry(stickRadM * 1.45, 10, 8), 0.94);
+    const knot = new T.Mesh(knotGeo, makeYarnMaterial(eyeConfig.rings[0].color, 0.88));
+    knot.name = `${namePrefix}CenterKnot`;
+    layer.add(knot);
+
+    // Concentric yarn rings
+    const totalTurns = eyeConfig.rings.reduce((s, r) => s + r.turns, 0);
+    let acc = 0;
+    const scaledVerts = verts.map(([vx, vy, a]) => [vx * scale, vy * scale, a]);
+    eyeConfig.rings.forEach((ring, idx) => {
+      const f0 = acc === 0 ? 0.02 : acc / totalTurns;
+      acc += ring.turns;
+      const f1 = acc / totalTurns;
+      const geo = buildRingShellGeometry(scaledVerts, f0, f1, ring.turns, stickRadM, cmToM);
+      const mesh = new T.Mesh(geo, makeYarnMaterial(ring.color, 0.88));
+      mesh.name = `${namePrefix}Ring${idx}`;
+      layer.add(mesh);
+    });
+    group.add(layer);
+  };
+
+  buildLayer(0, 0, 1.0);
+  if (eyeConfig.doubleLayer) {
+    buildLayer(Math.PI / eyeConfig.arms, -stickRadM * 2.1, 0.94);
+  }
+  return group;
+}
+
+function createDynamicTube(segments, radialSegs, radiusM, material, name) {
+  const vertsPerRing = radialSegs + 1;
+  const pos = new Float32Array((segments + 1) * vertsPerRing * 3);
+  const colors = new Float32Array((segments + 1) * vertsPerRing * 3);
+  colors.fill(0.95);
+  const idx = [];
+  for (let i = 0; i < segments; i++) {
+    const rowA = i * vertsPerRing;
+    const rowB = (i + 1) * vertsPerRing;
+    for (let j = 0; j < radialSegs; j++) {
+      idx.push(rowA + j, rowB + j, rowB + j + 1, rowA + j, rowB + j + 1, rowA + j + 1);
+    }
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new T.BufferAttribute(colors, 3));
+  geo.setIndex(idx);
+  const mesh = new T.Mesh(geo, material);
+  mesh.name = name;
+  mesh.frustumCulled = false;
+
+  const pA = new T.Vector3();
+  const pB = new T.Vector3();
+  const tangent = new T.Vector3();
+  const normal = new T.Vector3();
+  const binormal = new T.Vector3();
+  const ref = new T.Vector3(0, 0, 1);
+
+  function updatePoints(points, twistStart = 0, twistEnd = 0, stripeMod = false) {
+    if (points.length < 2) return;
+    const attr = geo.attributes.position;
+    const colAttr = geo.attributes.color;
+    for (let i = 0; i <= segments; i++) {
+      const f = i / segments;
+      const exact = f * (points.length - 1);
+      const i0 = Math.min(points.length - 2, Math.floor(exact));
+      const t = exact - i0;
+      pA.copy(points[i0]).lerp(points[i0 + 1], t);
+      if (i < segments) {
+        const nextF = (i + 1) / segments * (points.length - 1);
+        const n0 = Math.min(points.length - 2, Math.floor(nextF));
+        pB.copy(points[n0]).lerp(points[n0 + 1], nextF - n0);
+        tangent.subVectors(pB, pA);
+      }
+      if (tangent.lengthSq() < 1e-10) tangent.set(0, -1, 0);
+      tangent.normalize();
+      normal.crossVectors(tangent, ref);
+      if (normal.lengthSq() < 1e-6) normal.set(1, 0, 0);
+      normal.normalize();
+      binormal.crossVectors(tangent, normal).normalize();
+      const twist = T.MathUtils.lerp(twistStart, twistEnd, f);
+
+      for (let j = 0; j <= radialSegs; j++) {
+        const a = (j / radialSegs) * TAU + twist;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const vx = pA.x + (normal.x * ca + binormal.x * sa) * radiusM;
+        const vy = pA.y + (normal.y * ca + binormal.y * sa) * radiusM;
+        const vz = pA.z + (normal.z * ca + binormal.z * sa) * radiusM;
+        const vi = i * vertsPerRing + j;
+        attr.setXYZ(vi, vx, vy, vz);
+        if (stripeMod) {
+          const rib = 0.86 + 0.14 * Math.sin(f * 18 + (j / radialSegs) * TAU * 2);
+          colAttr.setXYZ(vi, rib, rib, rib);
+        }
+      }
+    }
+    attr.needsUpdate = true;
+    if (stripeMod) colAttr.needsUpdate = true;
+    geo.computeVertexNormals();
+  }
+
+  return { mesh, updatePoints };
+}
+
+function createBeadGeometry(shape, sizeCm, cmToM) {
+  const r = sizeCm * 0.5 * cmToM;
+  if (shape === 'oval') {
+    const g = new T.SphereGeometry(r, 14, 10);
+    g.scale(0.86, 1.32, 0.86);
+    return g;
+  }
+  if (shape === 'rice') {
+    const g = new T.SphereGeometry(r, 12, 10);
+    g.scale(0.74, 1.24, 0.74);
+    return g;
+  }
+  if (shape === 'barrel') {
+    const g = new T.CylinderGeometry(r * 0.9, r * 0.9, r * 1.75, 14);
+    return g;
+  }
+  return new T.SphereGeometry(r, 14, 10);
+}
+
+export function buildAigalaMesh(rawDesign) {
+  const layout = computeAigalaLayout(rawDesign);
+  const { design, cmToM, activeCorners, branches } = layout;
+  const { cord, eye, pompoms } = design;
+
+  const root = new T.Group();
+  root.name = 'DeangAigala';
+
+  // Top brass suspension ring & anchor group
+  const anchorGroup = new T.Group();
+  anchorGroup.name = 'TopAnchor';
+  const hookMat = new T.MeshStandardMaterial({ color: '#c8a962', roughness: 0.35, metalness: 0.75 });
+  const hookRing = new T.Mesh(new T.TorusGeometry(0.0048, 0.0012, 8, 18), hookMat);
+  hookRing.name = 'SuspensionRing';
+  anchorGroup.add(hookRing);
+  root.add(anchorGroup);
+
+  // Top hanging loop (2 helical strands from anchor ring down to diamond top attach)
+  const cordRadM = cord.thickness * 0.5 * cmToM;
+  const cordMatA = makeYarnMaterial(cord.color, 0.88);
+  const cordMatB = makeYarnMaterial(cord.style === 'braided' ? cord.braidColor : cord.color, 0.88);
+  const topCordLeft = createDynamicTube(10, 6, cordRadM, cordMatA, 'TopCordL');
+  const topCordRight = createDynamicTube(10, 6, cordRadM, cordMatB, 'TopCordR');
+  root.add(topCordLeft.mesh, topCordRight.mesh);
+
+  const topCordBeads = [];
+  if (cord.style === 'beaded') {
+    const beadGeo = new T.SphereGeometry(cordRadM * 2.1, 10, 8);
+    const beadMat = makeBeadMaterial(cord.braidColor, 'glass');
+    for (let s = 0; s < 4; s++) {
+      const m = new T.Mesh(beadGeo, beadMat);
+      m.name = `TopCordBead${s}`;
+      root.add(m);
+      topCordBeads.push({ mesh: m, side: s < 2 ? -1 : 1, frac: s % 2 === 0 ? 0.32 : 0.65 });
+    }
+  }
+
+  // Main diamond assembly
+  const diamondGroup = new T.Group();
+  diamondGroup.name = 'MainDiamond';
+  diamondGroup.position.set(0, layout.eyeCenterY, 0);
+  diamondGroup.add(buildEyeCoreGroup(eye, cmToM, 'MainEye'));
+
+  // Corner pompoms on main diamond
+  const verts = eyeVertices(eye);
+  for (let i = 0; i < verts.length; i++) {
+    if (!activeCorners.has(i)) continue;
+    const [vx, vy] = verts[i];
+    const pRadM = pompoms.radius * cmToM;
+    const pGeo = createPompomGeometry(pRadM, pompoms.fluff, i + 1.5);
+    const pMat = makeYarnMaterial(pompomColorAt(pompoms, i, eye.arms), 0.94);
+    const pom = new T.Mesh(pGeo, pMat);
+    pom.name = `CornerPompom${i}`;
+    pom.position.set(vx * cmToM, vy * cmToM, 0);
+    diamondGroup.add(pom);
+  }
+  root.add(diamondGroup);
+
+  // Hanging tail branches (world-space driven by Verlet particles)
+  const tailsGroup = new T.Group();
+  tailsGroup.name = 'HangingTails';
+  root.add(tailsGroup);
+
+  const tailRigs = branches.map(branch => {
+    const branchGroup = new T.Group();
+    branchGroup.name = `TailBranch${branch.index}`;
+    tailsGroup.add(branchGroup);
+
+    const attachmentRigs = branch.attachments.map(att => {
+      if (att.kind === 'cord') {
+        const tube = createDynamicTube(
+          Math.max(4, (att.endParticle - att.startParticle) * 2),
+          6,
+          att.node.thickness * 0.5 * cmToM,
+          makeYarnMaterial(att.node.color, 0.88),
+          `TailCord_${branch.index}_${att.nodeIndex}`,
+        );
+        branchGroup.add(tube.mesh);
+        return { kind: 'cord', att, tube };
+      }
+
+      if (att.kind === 'beads') {
+        const innerCord = createDynamicTube(
+          Math.max(2, (att.endParticle - att.startParticle) * 2),
+          5,
+          0.0009,
+          makeYarnMaterial('#dcd4c4', 0.85),
+          `BeadThread_${branch.index}_${att.nodeIndex}`,
+        );
+        branchGroup.add(innerCord.mesh);
+        const beads = att.beadPositions.map((bp, bIdx) => {
+          const bGeo = createBeadGeometry(bp.shape, bp.sizeCm, cmToM);
+          const bMat = makeBeadMaterial(bp.color, att.node.material);
+          const mesh = new T.Mesh(bGeo, bMat);
+          mesh.name = `TailBead_${branch.index}_${att.nodeIndex}_${bIdx}`;
+          branchGroup.add(mesh);
+          return { mesh, t: bp.t };
+        });
+        return { kind: 'beads', att, innerCord, beads };
+      }
+
+      if (att.kind === 'pompom') {
+        const pGeo = createPompomGeometry(att.node.radius * cmToM, att.node.fluff, 7 + branch.index * 3 + att.nodeIndex);
+        const pMat = makeYarnMaterial(att.node.color, 0.94);
+        const mesh = new T.Mesh(pGeo, pMat);
+        mesh.name = `TailPompom_${branch.index}_${att.nodeIndex}`;
+        branchGroup.add(mesh);
+        return { kind: 'pompom', att, mesh };
+      }
+
+      if (att.kind === 'miniEye') {
+        const miniConfig = {
+          arms: 4,
+          size: att.node.size,
+          aspect: 1.0,
+          stickRadius: 0.11,
+          stickOverhang: 0.28,
+          stickColor: att.node.stickColor,
+          doubleLayer: false,
+          rings: att.node.colors.map(c => ({ color: c, turns: 1 })),
+        };
+        const miniGroup = buildEyeCoreGroup(miniConfig, cmToM, `MiniEye_${branch.index}_${att.nodeIndex}`);
+        branchGroup.add(miniGroup);
+        return { kind: 'miniEye', att, group: miniGroup };
+      }
+
+      // tassel
+      const tasselGroup = new T.Group();
+      tasselGroup.name = `TailTassel_${branch.index}_${att.nodeIndex}`;
+      const capGeo = setUniformColor(new T.CylinderGeometry(0.0036, 0.0044, 0.0068, 12), 0.94);
+      const capMesh = new T.Mesh(capGeo, makeYarnMaterial(att.node.capColor, 0.85));
+      capMesh.name = `TasselCap_${branch.index}_${att.nodeIndex}`;
+      tasselGroup.add(capMesh);
+
+      const lenM = att.node.length * cmToM;
+      const strandCount = att.node.strandCount;
+      const strands = [];
+      for (let s = 0; s < strandCount; s++) {
+        const ringRing = s < Math.ceil(strandCount * 0.4) ? 0.45 : 0.95;
+        const az = (s / strandCount) * TAU + (s % 2) * 0.15;
+        const sColor = att.node.colors[s % att.node.colors.length];
+        const sGeo = setUniformColor(new T.CylinderGeometry(0.0011, 0.00145, lenM, 6), 0.94);
+        sGeo.translate(0, -lenM * 0.5, 0);
+        const sMesh = new T.Mesh(sGeo, makeYarnMaterial(sColor, 0.9));
+        sMesh.name = `TasselStrand_${branch.index}_${att.nodeIndex}_${s}`;
+        tasselGroup.add(sMesh);
+        strands.push({ mesh: sMesh, az, radialWeight: ringRing });
+      }
+      branchGroup.add(tasselGroup);
+      return { kind: 'tassel', att, group: tasselGroup, strands, baseSpread: att.node.spread };
+    });
+
+    return { branchIndex: branch.index, group: branchGroup, attachments: attachmentRigs };
+  });
+
+  const rig = {
+    layout,
+    anchorGroup,
+    topCordLeft,
+    topCordRight,
+    topCordBeads,
+    diamondGroup,
+    tailRigs,
+  };
+
+  // Initialize resting positions
+  const restTails = branches.map(b => ({
+    branchIndex: b.index,
+    worldPoints: b.particles.map(p => [...p.worldInit]),
+    twist: 0,
+    tasselFlare: 0,
+  }));
+  applyAigalaPhysics(rig, {
+    anchorYaw: 0,
+    diamondYaw: 0,
+    cordAttachWorld: [0, layout.eyeTopAttachY, 0],
+    diamondPos: [0, layout.eyeCenterY, 0],
+    diamondQuat: [0, 0, 0, 1],
+    tails: restTails,
+  });
+
+  function dispose() {
+    root.removeFromParent();
+    const geos = new Set();
+    const mats = new Set();
+    root.traverse(node => {
+      if (!node.isMesh) return;
+      if (node.geometry) geos.add(node.geometry);
+      for (const m of [].concat(node.material || [])) if (m) mats.add(m);
+    });
+    for (const g of geos) g.dispose();
+    for (const m of mats) m.dispose();
+  }
+
+  return { root, rig, dispose };
+}
+
+const tmpV0 = new T.Vector3();
+const tmpV1 = new T.Vector3();
+const tmpDir = new T.Vector3();
+const tmpQuat = new T.Quaternion();
+const tmpYawQuat = new T.Quaternion();
+const tmpStrandQuat = new T.Quaternion();
+const tmpAxis = new T.Vector3();
+const tmpPtsA = [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()];
+const tmpPtsB = [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()];
+const DOWN = new T.Vector3(0, -1, 0);
+
+function samplePolyline(points, startIdx, endIdx, t, outPos, outDir) {
+  const span = Math.max(1, endIdx - startIdx);
+  const exact = startIdx + clamp01(t) * span;
+  const i0 = Math.min(endIdx - 1, Math.max(startIdx, Math.floor(exact)));
+  const i1 = Math.min(points.length - 1, i0 + 1);
+  const f = exact - i0;
+  const a = points[i0];
+  const b = points[i1];
+  outPos.set(
+    a[0] + (b[0] - a[0]) * f,
+    a[1] + (b[1] - a[1]) * f,
+    a[2] + (b[2] - a[2]) * f,
+  );
+  outDir.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  if (outDir.lengthSq() < 1e-10) outDir.set(0, -1, 0);
+  else outDir.normalize();
+}
+
+function clamp01(v) {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+export function applyAigalaPhysics(rig, snap) {
+  if (!rig || !snap) return;
+  const { anchorGroup, topCordLeft, topCordRight, topCordBeads, diamondGroup, tailRigs } = rig;
+
+  anchorGroup.rotation.y = snap.anchorYaw;
+  diamondGroup.position.set(snap.diamondPos[0], snap.diamondPos[1], snap.diamondPos[2]);
+  diamondGroup.quaternion.set(snap.diamondQuat[0], snap.diamondQuat[1], snap.diamondQuat[2], snap.diamondQuat[3]);
+
+  // Top hanging loop connects anchor ring (r ~ 0.0055 m) down to diamond top apex
+  const topR = 0.0052;
+  const ax = Math.cos(snap.anchorYaw) * topR;
+  const az = -Math.sin(snap.anchorYaw) * topR;
+  const bx = snap.cordAttachWorld[0];
+  const by = snap.cordAttachWorld[1];
+  const bz = snap.cordAttachWorld[2];
+
+  for (let i = 0; i < 4; i++) {
+    const f = i / 3;
+    const midAngle = T.MathUtils.lerp(snap.anchorYaw, snap.diamondYaw, f);
+    const loopSpread = Math.sin((1 - f * 0.88) * Math.PI * 0.5) * 0.0065;
+    const ox = Math.cos(midAngle) * loopSpread;
+    const oz = -Math.sin(midAngle) * loopSpread;
+    const y = T.MathUtils.lerp(-0.002, by, f);
+    const cx = T.MathUtils.lerp(0, bx, f);
+    const cz = T.MathUtils.lerp(0, bz, f);
+    tmpPtsA[i].set(cx - ox, y, cz - oz);
+    tmpPtsB[i].set(cx + ox, y, cz + oz);
+  }
+  tmpPtsA[0].set(-ax, -0.002, -az);
+  tmpPtsB[0].set(ax, -0.002, az);
+  topCordLeft.updatePoints(tmpPtsA, snap.anchorYaw, snap.diamondYaw, false);
+  topCordRight.updatePoints(tmpPtsB, snap.anchorYaw, snap.diamondYaw, false);
+
+  for (const tb of topCordBeads) {
+    const src = tb.side < 0 ? tmpPtsA : tmpPtsB;
+    const exact = tb.frac * 3;
+    const i0 = Math.min(2, Math.floor(exact));
+    tmpV0.copy(src[i0]).lerp(src[i0 + 1], exact - i0);
+    tb.mesh.position.copy(tmpV0);
+  }
+
+  for (let b = 0; b < tailRigs.length; b++) {
+    const tr = tailRigs[b];
+    const tState = snap.tails[b];
+    if (!tState) continue;
+    const pts = tState.worldPoints;
+    const twist = tState.twist || 0;
+    const flare = tState.tasselFlare || 0;
+
+    for (const item of tr.attachments) {
+      const att = item.att;
+      if (item.kind === 'cord') {
+        const segPts = [];
+        for (let i = att.startParticle; i <= att.endParticle; i++) {
+          const p = pts[i];
+          segPts.push(new T.Vector3(p[0], p[1], p[2]));
+        }
+        item.tube.updatePoints(segPts, snap.diamondYaw, twist, att.node.style === 'braided');
+      } else if (item.kind === 'beads') {
+        const segPts = [];
+        for (let i = att.startParticle; i <= att.endParticle; i++) {
+          const p = pts[i];
+          segPts.push(new T.Vector3(p[0], p[1], p[2]));
+        }
+        item.innerCord.updatePoints(segPts, 0, 0, false);
+        for (const bead of item.beads) {
+          samplePolyline(pts, att.startParticle, att.endParticle, bead.t, tmpV0, tmpDir);
+          bead.mesh.position.copy(tmpV0);
+          tmpQuat.setFromUnitVectors(DOWN, tmpDir);
+          tmpYawQuat.setFromAxisAngle(UP, twist);
+          bead.mesh.quaternion.copy(tmpQuat).multiply(tmpYawQuat);
+        }
+      } else if (item.kind === 'pompom') {
+        const p = pts[att.particle];
+        const prev = pts[att.prevParticle];
+        item.mesh.position.set(p[0], p[1], p[2]);
+        tmpDir.set(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]);
+        if (tmpDir.lengthSq() > 1e-10) {
+          tmpDir.normalize();
+          tmpQuat.setFromUnitVectors(DOWN, tmpDir);
+          tmpYawQuat.setFromAxisAngle(UP, twist);
+          item.mesh.quaternion.copy(tmpQuat).multiply(tmpYawQuat);
+        }
+      } else if (item.kind === 'miniEye') {
+        const p = pts[att.particle];
+        const prev = pts[att.prevParticle];
+        item.group.position.set(p[0], p[1], p[2]);
+        tmpDir.set(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]);
+        if (tmpDir.lengthSq() > 1e-10) {
+          tmpDir.normalize();
+          tmpQuat.setFromUnitVectors(DOWN, tmpDir);
+          tmpYawQuat.setFromAxisAngle(UP, twist);
+          item.group.quaternion.copy(tmpQuat).multiply(tmpYawQuat);
+        }
+      } else if (item.kind === 'tassel') {
+        const cap = pts[att.capParticle];
+        const tip = pts[att.tipParticle];
+        item.group.position.set(cap[0], cap[1], cap[2]);
+        tmpDir.set(tip[0] - cap[0], tip[1] - cap[1], tip[2] - cap[2]);
+        if (tmpDir.lengthSq() < 1e-10) tmpDir.set(0, -1, 0);
+        else tmpDir.normalize();
+        tmpQuat.setFromUnitVectors(DOWN, tmpDir);
+        tmpYawQuat.setFromAxisAngle(UP, twist);
+        item.group.quaternion.copy(tmpQuat).multiply(tmpYawQuat);
+
+        const openAngle = Math.min(1.05, item.baseSpread * (0.38 + flare * 1.45));
+        for (const st of item.strands) {
+          const tilt = openAngle * st.radialWeight;
+          tmpAxis.set(-Math.sin(st.az), 0, Math.cos(st.az)).normalize();
+          tmpStrandQuat.setFromAxisAngle(tmpAxis, tilt);
+          st.mesh.quaternion.copy(tmpStrandQuat);
+          st.mesh.position.set(Math.cos(st.az) * 0.0022 * st.radialWeight, -0.0025, Math.sin(st.az) * 0.0022 * st.radialWeight);
+        }
+      }
+    }
+  }
+}
+
+export function exportAigalaGLB(rawDesign) {
+  const { root, dispose } = buildAigalaMesh(rawDesign);
+  root.updateMatrixWorld(true);
+  const doc = {
+    asset: { version: '2.0', generator: 'W&W ethnic-pendants nodes' },
+    scene: 0,
+    scenes: [{ nodes: [] }],
+    nodes: [],
+    meshes: [],
+    materials: [],
+    accessors: [],
+    bufferViews: [],
+    buffers: [{ byteLength: 0 }],
+  };
+  const chunks = [];
+  let length = 0;
+
+  function accessor(array, type, componentType, min, max) {
+    const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
+    const offset = length;
+    chunks.push(bytes);
+    length += bytes.length;
+    const pad = (4 - (length % 4)) % 4;
+    if (pad) {
+      chunks.push(new Uint8Array(pad));
+      length += pad;
+    }
+    const vi = doc.bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: bytes.length }) - 1;
+    return doc.accessors.push({
+      bufferView: vi,
+      componentType,
+      count: array.length / (type === 'VEC3' ? 3 : 1),
+      type,
+      ...(min ? { min, max } : {}),
+    }) - 1;
+  }
+
+  root.traverse(part => {
+    if (!part.isMesh) return;
+    const g = part.geometry.clone().applyMatrix4(part.matrixWorld);
+    g.computeBoundingBox();
+    const pos = accessor(g.attributes.position.array, 'VEC3', 5126, g.boundingBox.min.toArray(), g.boundingBox.max.toArray());
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const normal = accessor(g.attributes.normal.array, 'VEC3', 5126);
+    const attributes = { POSITION: pos, NORMAL: normal };
+    if (g.attributes.color) {
+      const colArr = g.attributes.color.array;
+      const rgba = colArr instanceof Float32Array ? colArr : new Float32Array(colArr);
+      attributes.COLOR_0 = accessor(rgba, 'VEC3', 5126);
+    }
+    const idxArray = g.index
+      ? new Uint32Array(g.index.array)
+      : Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i);
+    const index = accessor(idxArray, 'SCALAR', 5125);
+    const matSrc = Array.isArray(part.material) ? part.material[0] : part.material;
+    const color = matSrc?.color || new T.Color('#ffffff');
+    const mat = doc.materials.push({
+      name: part.name || 'Material',
+      pbrMetallicRoughness: {
+        baseColorFactor: [color.r, color.g, color.b, 1],
+        metallicFactor: matSrc?.metalness ?? 0,
+        roughnessFactor: matSrc?.roughness ?? 0.85,
+      },
+      doubleSided: true,
+    }) - 1;
+    const mesh = doc.meshes.push({
+      primitives: [{ attributes, indices: index, material: mat }],
+    }) - 1;
+    doc.scenes[0].nodes.push(doc.nodes.length);
+    doc.nodes.push({ name: part.name || `Node${mesh}`, mesh });
+    g.dispose();
+  });
+
+  doc.buffers[0].byteLength = length;
+  const raw = new TextEncoder().encode(JSON.stringify(doc));
+  const jsonLength = Math.ceil(raw.length / 4) * 4;
+  const output = new ArrayBuffer(12 + 8 + jsonLength + 8 + length);
+  const view = new DataView(output);
+  const bytes = new Uint8Array(output);
+  view.setUint32(0, 0x46546c67, true);
+  view.setUint32(4, 2, true);
+  view.setUint32(8, output.byteLength, true);
+  view.setUint32(12, jsonLength, true);
+  view.setUint32(16, 0x4e4f534a, true);
+  bytes.fill(32, 20, 20 + jsonLength);
+  bytes.set(raw, 20);
+  view.setUint32(20 + jsonLength, length, true);
+  view.setUint32(24 + jsonLength, 0x004e4942, true);
+  let offset = 28 + jsonLength;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+
+  dispose();
+  return output;
+}

@@ -1,0 +1,673 @@
+import * as T from '../vendor/three/build/three.module.js';
+import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { createAvatarAppearance } from './avatar-appearance.js';
+import { fitBlouse, makeSockPair } from './avatar-tailoring.js';
+import { waistTieGeometry } from './tied-strip.js';
+import { idleMotion } from '../experience/character-idle.js';
+import {
+  modernAccessoryPalette,
+  staffBadgeDefaults,
+  armbandDefaults,
+  buildStaffBadge,
+  updateBadgePhysics,
+  buildArmband,
+} from './modern-accessories-model.js';
+
+const SECTIONS = [
+  ['skin', '肤色'],
+  ['hair', '发色'],
+  ['face', '五官'],
+  ['earrings', '耳饰'],
+  ['jewelry', '首饰'],
+  ['top', '上装'],
+  ['bottom', '下装'],
+  ['ensemble', '套装'],
+  ['socks', '袜子'],
+  ['shoes', '鞋子'],
+];
+
+const PALETTES = {
+  skinColor: ['#e9bfa9', '#f6ddcd', '#d49a7a', '#ba805f', '#925d46', '#654334'],
+  hairColor: ['#252026', '#4e3730', '#765042', '#bc9360', '#d8c4a9', '#a6a4a5'],
+  eyeColor: ['#292321', '#634434', '#926c48', '#607152', '#526d82', '#97859d'],
+  jewelryColor: ['#bf9454', '#ccb46d', '#a5a8aa', '#b46d5d', '#657c70', '#815979'],
+  textile: ['#f7f2e4', '#33303c', '#485d89', '#31756d', '#ac4948', '#c99c52'],
+};
+
+const OUTFIT_CHOICES = {
+  top: [
+    ['default', '默认上衣'],
+    ['mosuo', '摩梭上衣'],
+    ['ukrainian', '乌克兰衬衣'],
+    ['basic', '基础衬衣'],
+    ['lhasa', '藏式衬衣'],
+  ],
+  bottom: [
+    ['default', '默认长裙'],
+    ['mosuo', '摩梭百褶裙'],
+    ['ukrainian', '乌克兰裙装'],
+    ['basic', '长裤'],
+    ['lhasa', '博拉裙'],
+  ],
+  shoes: [
+    ['default', '默认平底鞋'],
+    ['mosuo', '摩梭鞋履'],
+    ['ukrainian', '搭带鞋'],
+    ['basic', '基础鞋'],
+  ],
+};
+
+const ENSEMBLES = [
+  ['default', '默认装扮', { top: 'default', bottom: 'default', shoes: 'default' }],
+  ['mosuo', '摩梭套装', { top: 'mosuo', bottom: 'mosuo', shoes: 'mosuo' }],
+  ['ukrainian', '乌克兰套装', { top: 'ukrainian', bottom: 'ukrainian', shoes: 'ukrainian' }],
+  ['basic', '基础套装', { top: 'basic', bottom: 'basic', shoes: 'basic' }],
+  ['lhasa', '拉萨博拉', { top: 'lhasa', bottom: 'lhasa', shoes: 'basic' }],
+];
+
+const NECKLACE_PRESETS = {
+  pearl: { label: '珍珠', color: '#f4e8d0', necklaceLength: 0.76, necklaceLayers: 1, beadDiameter: 0.032, beadShape: 'round' },
+  agate: { label: '红玛瑙', color: '#9f4631', necklaceLength: 0.84, necklaceLayers: 2, beadDiameter: 0.035, beadShape: 'oval' },
+  gold: { label: '黄金细链', color: '#bf9454', necklaceLength: 0.8, necklaceLayers: 1, beadDiameter: 0.026, beadShape: 'faceted' },
+};
+
+const HAIR_MESHES = /^(HairCap|HairPart|LowBun\d*|_MeshInstance3D_8|BackSkullVolume|BangsLeftSwoop|BangsRightSwoop|SidePartLine|SidePonyTie|VoluminousSidePonytail)$/;
+const NATIVE_SOCKS = /^WhiteSock/;
+const NATIVE_TOP_MESHES = /^(TailoredShell|StandingCollar|CuffBinding\d*|CuffThickness\d*|SleeveLining\d*|Petal\d+|FlowerCenter|Button\d+)$/;
+const NATIVE_BOTTOM_MESHES = /^(LongSkirt|HemRibbon|FineHemRibbon|WaistRibbon)$/;
+const SLOTS = ['top', 'bottom', 'shoes'];
+const BASIC_FILES = { top: 'shirt', bottom: 'trousers', shoes: 'basic_shoes' };
+const isHex = s => typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s);
+
+function fileFor(slot, choice) {
+  if (!choice || choice === 'default') return null;
+  if (choice === 'mosuo') return 'mosuo_ensemble';
+  if (choice === 'lhasa') return 'lhasa_bola';
+  if (choice === 'ukrainian') return slot === 'top' ? 'ukrainian-blouse' : 'ukrainian_ensemble';
+  return choice === 'basic' ? BASIC_FILES[slot] : null;
+}
+
+function underShoe(mesh) {
+  return /^(FlatSole|ShoeUpper|InstepStrap)/.test(mesh.name);
+}
+
+function nativeSlot(node) {
+  if (NATIVE_TOP_MESHES.test(node.name)) return 'top';
+  if (NATIVE_BOTTOM_MESHES.test(node.name)) return 'bottom';
+  for (let p = node; p; p = p.parent) {
+    if (p.name === 'garment') return 'top';
+    if (p.name === 'skirt') return 'bottom';
+    if (/^shoe[LR]$/.test(p.name)) return 'shoes';
+  }
+  return null;
+}
+
+function donorSlot(node, file) {
+  if (file === 'lhasa_bola') return node.name.startsWith('LhasaShirt') ? 'top' : 'bottom';
+  if (file === 'ukrainian-blouse') return fitBlouse(node) ? 'top' : null;
+  if (Object.values(BASIC_FILES).includes(file)) return SLOTS.find(s => BASIC_FILES[s] === file) || null;
+  for (let p = node; p; p = p.parent) {
+    const name = p.name;
+    if (/^shoe[LR]$/.test(name)) return 'shoes';
+    if (file === 'mosuo_ensemble') {
+      if (/^Mosuo(?:MagentaEdgedInsole|InsoleBinding)/.test(name)) return 'shoes';
+      if (/^Mosuo(?:PleatedSkirt|RaisedRedHemStripe|BroadWaistSash|SashWovenLine)/.test(name)) return 'bottom';
+      if (/^Mosuo(?:Blouse|Cuff|StandingCollar|Collar|OverlappingLapel)/.test(name)) return 'top';
+    } else if (file === 'ukrainian_ensemble') {
+      if (/^Ukr(?:Underskirt|Overskirt|Apron|Sash|Tassel)/.test(name)) return 'bottom';
+      if (/^Ukr(?:Shirt|Cuffs)/.test(name)) return 'top';
+    }
+  }
+  return null;
+}
+
+function tintableMaterial(source) {
+  const mat = new T.MeshBasicMaterial({
+    color: source.color,
+    map: source.map,
+    alphaMap: source.alphaMap,
+    opacity: source.opacity,
+    transparent: source.transparent,
+    alphaTest: source.alphaTest,
+    side: source.side,
+    vertexColors: source.vertexColors,
+    depthWrite: source.depthWrite,
+  });
+  const weight = { value: 0 };
+  const tint = { value: new T.Color() };
+  mat.onBeforeCompile = function (shader) {
+    shader.uniforms.outfitTint = tint;
+    shader.uniforms.outfitTintWeight = weight;
+    shader.fragmentShader = 'uniform vec3 outfitTint;\nuniform float outfitTintWeight;\n' + shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+      float value = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
+      diffuseColor.rgb = mix(diffuseColor.rgb, outfitTint * (.2 + .8 * sqrt(value)), outfitTintWeight);`
+    );
+  };
+  mat.customProgramCacheKey = () => 'profile-wardrobe-cloth';
+  return {
+    mat,
+    apply(color) {
+      weight.value = isHex(color) ? 1 : 0;
+      if (weight.value) tint.value.set(color);
+    },
+  };
+}
+
+function collectHostBones(model) {
+  const map = new Map();
+  model.traverse(node => {
+    if (node.isBone && !map.has(node.name)) map.set(node.name, node);
+  });
+  return map;
+}
+
+function rebindToHost(mesh, hostBones) {
+  if (!mesh.isSkinnedMesh || !mesh.skeleton) return;
+  const matched = mesh.skeleton.bones.map(b => hostBones.get(b.name));
+  if (matched.every(Boolean)) {
+    const inv = mesh.skeleton.boneInverses.map(m => m.clone());
+    mesh.bind(new T.Skeleton(matched, inv), mesh.bindMatrix.clone());
+  }
+}
+
+export function createProfileModelRig(model, { invalidate = () => {}, onError = () => {} } = {}) {
+  const appearance = createAvatarAppearance(model, () => {});
+  const hostBones = collectHostBones(model);
+  const wardrobeGroup = new T.Group();
+  wardrobeGroup.name = 'ProfileWardrobe';
+  model.add(wardrobeGroup);
+
+  const hairPigments = [];
+  const native = { top: [], bottom: [], shoes: [] };
+  const nativeSocks = [];
+  const legShell = [];
+  const loaded = new Map();
+  const loading = new Map();
+  const socks = makeSockPair(() => {});
+  wardrobeGroup.add(socks.group);
+  socks.update('none');
+
+  let belt = null;
+  let beltKey = '';
+  let badgeGroup = null;
+  let badgeKey = '';
+  let armbandParts = [];
+  let armbandKey = '';
+  let isAdminUser = false;
+  let adminUser = null;
+  let desired = {};
+  let disposed = false;
+  let idleSeconds = 1.6;
+  let freezeLook = false;
+
+  function disposeNode(node) {
+    if (!node) return;
+    node.removeFromParent();
+    const geos = new Set();
+    const mats = new Set();
+    node.traverse(child => {
+      if (!child.isMesh) return;
+      if (child.geometry) geos.add(child.geometry);
+      for (const m of [].concat(child.material || [])) {
+        if (!m) continue;
+        if (m.map) m.map.dispose();
+        mats.add(m);
+      }
+    });
+    for (const g of geos) g.dispose();
+    for (const m of mats) m.dispose();
+  }
+
+  const headBone = model.getObjectByName('Head');
+  const neckBone = model.getObjectByName('Neck') || model.getObjectByName('Chest') || model.getObjectByName('Spine');
+  const openEyes = [];
+  const closedEyes = [];
+  model.traverse(node => {
+    if (!node.isMesh) return;
+    if (/^(BeanEye2?|_MeshInstance3D_5)$/.test(node.name)) openEyes.push(node);
+    if (/^(ClosedEye2?|_MeshInstance3D_6)$/.test(node.name)) closedEyes.push(node);
+  });
+
+  function wrapMesh(mesh) {
+    const dyed = [].concat(mesh.material).map(tintableMaterial);
+    mesh.material = Array.isArray(mesh.material) ? dyed.map(d => d.mat) : dyed[0].mat;
+    return { mesh, visible: mesh.visible, dyed };
+  }
+
+  model.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    if (HAIR_MESHES.test(mesh.name)) {
+      for (const mat of [].concat(mesh.material)) hairPigments.push({ mat, original: mat.color.clone() });
+    }
+    if (NATIVE_SOCKS.test(mesh.name)) {
+      nativeSocks.push({ mesh, visible: mesh.visible });
+    }
+    if (/^(Calf|PreviewThigh|LegMannequin)\d*$/.test(mesh.name)) {
+      legShell.push({ mesh, visible: mesh.visible });
+    }
+    const slot = nativeSlot(mesh);
+    if (slot) native[slot].push(wrapMesh(mesh));
+  });
+
+  function paint() {
+    if (disposed) return;
+    appearance.update(desired);
+
+    for (const { mat, original } of hairPigments) {
+      if (isHex(desired.hairColor)) mat.color.set(desired.hairColor);
+      else mat.color.copy(original);
+    }
+
+    const knot = desired.waistKnot || 'off';
+    const bKey = `${knot}:${desired.bottom || 'default'}`;
+    if (bKey !== beltKey) {
+      if (belt) { belt.removeFromParent(); belt.geometry.dispose(); belt.material.dispose(); belt = null; }
+      if (knot === 'bow' || knot === 'single-loop') {
+        const mat = new T.MeshBasicMaterial({ side: T.DoubleSide });
+        belt = new T.Mesh(waistTieGeometry(knot, desired.bottom || 'mosuo'), mat);
+        wardrobeGroup.add(belt);
+      }
+      beltKey = bKey;
+    }
+    if (belt) belt.material.color.set(desired.waistColor || '#9c453d');
+
+    const nextBadgeKey = isAdminUser && desired.staffBadge === 'on'
+      ? JSON.stringify([
+          desired.lanyardColor || '',
+          desired.holderColor || '',
+          desired.cardAccent || '',
+          desired.claspColor || '',
+          desired.badgeOrientation || 'vertical',
+          desired.lanyardLength ?? staffBadgeDefaults.lanyardLength,
+          desired.strapWidth ?? staffBadgeDefaults.strapWidth,
+          desired.badgeScale ?? staffBadgeDefaults.badgeScale,
+          desired.badgeTilt ?? staffBadgeDefaults.badgeTilt,
+          desired.chestOffset ?? staffBadgeDefaults.chestOffset,
+          adminUser?.username || '',
+        ])
+      : '';
+    if (nextBadgeKey !== badgeKey) {
+      disposeNode(badgeGroup);
+      badgeGroup = null;
+      if (nextBadgeKey) {
+        badgeGroup = buildStaffBadge({
+          lanyardColor: desired.lanyardColor || staffBadgeDefaults.lanyardColor,
+          holderColor: desired.holderColor || staffBadgeDefaults.holderColor,
+          cardAccent: desired.cardAccent || staffBadgeDefaults.cardAccent,
+          claspColor: desired.claspColor || staffBadgeDefaults.claspColor,
+          orientation: desired.badgeOrientation || 'vertical',
+          lanyardLength: desired.lanyardLength ?? staffBadgeDefaults.lanyardLength,
+          strapWidth: desired.strapWidth ?? staffBadgeDefaults.strapWidth,
+          badgeScale: desired.badgeScale ?? staffBadgeDefaults.badgeScale,
+          badgeTilt: desired.badgeTilt ?? staffBadgeDefaults.badgeTilt,
+          chestOffset: desired.chestOffset ?? staffBadgeDefaults.chestOffset,
+          badgeTitle: adminUser?.username || '管理员',
+          badgeRole: '站务管理员',
+          attachMode: 'bone',
+        });
+        (hostBones.get('Spine') || wardrobeGroup).add(badgeGroup);
+      }
+      badgeKey = nextBadgeKey;
+    }
+
+    const activeArmband = isAdminUser && ['left', 'right', 'both'].includes(desired.armband);
+    const nextArmbandKey = activeArmband
+      ? JSON.stringify([
+          desired.armband,
+          desired.armbandColor || '',
+          desired.armbandTrimColor || '',
+          desired.armbandStyle || 'stripe',
+          desired.armbandWidth ?? armbandDefaults.width,
+          desired.armbandHeight ?? armbandDefaults.height,
+          desired.armbandEase ?? armbandDefaults.ease,
+        ])
+      : '';
+    if (nextArmbandKey !== armbandKey) {
+      for (const part of armbandParts) disposeNode(part);
+      armbandParts = [];
+      if (nextArmbandKey) {
+        const built = buildArmband({
+          side: desired.armband,
+          armbandColor: desired.armbandColor || armbandDefaults.armbandColor,
+          trimColor: desired.armbandTrimColor || armbandDefaults.trimColor,
+          style: desired.armbandStyle || armbandDefaults.style,
+          width: desired.armbandWidth ?? armbandDefaults.width,
+          height: desired.armbandHeight ?? armbandDefaults.height,
+          ease: desired.armbandEase ?? armbandDefaults.ease,
+          attachMode: 'bone',
+        });
+        for (const child of [...built.children]) {
+          const boneName = child.userData.sideSign > 0 ? 'UpperArmR' : 'UpperArmL';
+          (hostBones.get(boneName) || wardrobeGroup).add(child);
+          armbandParts.push(child);
+        }
+      }
+      armbandKey = nextArmbandKey;
+    }
+
+    for (const slot of SLOTS) {
+      const file = fileFor(slot, desired[slot]);
+      const active = file && loaded.has(file) ? file : null;
+      for (const part of native[slot]) {
+        part.mesh.visible = !active && part.visible;
+        for (const dye of part.dyed) dye.apply(desired[slot + 'Color']);
+      }
+      for (const [name, asset] of loaded) {
+        for (const part of asset.groups[slot]) {
+          part.mesh.visible = name === active && part.visible;
+          if (part.mesh.visible) for (const dye of part.dyed) dye.apply(desired[slot + 'Color']);
+        }
+      }
+    }
+
+    const trousers = desired.bottom === 'basic' && loaded.has('trousers');
+    for (const p of legShell) p.mesh.visible = p.visible && !trousers;
+    const customSock = desired.sockLength && desired.sockLength !== 'default';
+    for (const s of nativeSocks) s.mesh.visible = !customSock && !trousers && s.visible;
+    socks.update(customSock ? desired.sockLength : 'none', desired.sockColor, trousers, desired.skinColor);
+    invalidate();
+  }
+
+  async function loadDonor(file) {
+    try {
+      const glbName = file === 'ukrainian-blouse' ? 'shirt' : file;
+      const gltf = await new GLTFLoader().loadAsync(`/assets/models/${glbName}.glb`);
+      if (disposed) return;
+      const groups = { top: [], bottom: [], shoes: [] };
+      const excluded = [];
+      gltf.scene.traverse(mesh => {
+        if (!mesh.isMesh) return;
+        let slot = donorSlot(mesh, file);
+        if (file === 'ukrainian_ensemble') {
+          if (slot === 'top' || mesh.name.startsWith('WhiteSockInstep')) slot = null;
+          if (slot === 'shoes' && underShoe(mesh)) mesh.geometry.translate(0, 0, -0.025);
+        }
+        if (file === 'mosuo_ensemble' && slot === 'shoes' && underShoe(mesh)) {
+          mesh.geometry.translate(0, 0, -0.025);
+        }
+        if (slot) {
+          rebindToHost(mesh, hostBones);
+          groups[slot].push(wrapMesh(mesh));
+        } else {
+          excluded.push(mesh);
+        }
+      });
+      for (const mesh of excluded) mesh.removeFromParent();
+      wardrobeGroup.add(gltf.scene);
+      loaded.set(file, { scene: gltf.scene, groups });
+      paint();
+      appearance.refitJewelry?.();
+    } catch (err) {
+      if (!disposed) onError(err);
+    } finally {
+      loading.delete(file);
+    }
+  }
+
+  function apply(next = {}, opts = {}) {
+    if (disposed) return;
+    if ('isAdmin' in opts) isAdminUser = Boolean(opts.isAdmin);
+    if ('user' in opts) adminUser = opts.user || null;
+    desired = { ...next };
+    for (const slot of SLOTS) {
+      const file = fileFor(slot, desired[slot]);
+      if (file && !loaded.has(file) && !loading.has(file)) {
+        loading.set(file, loadDonor(file));
+      }
+    }
+    paint();
+  }
+
+  function tickIdle(dt, paused = false, turn = 0) {
+    if (disposed || paused || freezeLook) return false;
+    idleSeconds += Math.min(Math.max(dt || 0, 0), 0.08);
+    const { look, nod, blink } = idleMotion(idleSeconds);
+    // 温和叠加东张西望（头颈联动）与自然眨眼，保持待机呼吸循环
+    if (headBone) {
+      headBone.rotation.y += look * 1.15;
+      headBone.rotation.x += nod * 1.1;
+      headBone.rotation.z += look * 0.14;
+    }
+    if (neckBone && neckBone !== headBone) {
+      neckBone.rotation.y += look * 0.28;
+    }
+    if (desired.eyeShape !== 'closed') {
+      const blinking = blink > 0.55;
+      for (const eye of openEyes) eye.visible = !blinking;
+      for (const eye of closedEyes) eye.visible = blinking;
+    }
+    if (badgeGroup) updateBadgePhysics(badgeGroup, dt, turn);
+    return true;
+  }
+
+  function setFreezeLook(flag) {
+    freezeLook = Boolean(flag);
+    if (freezeLook && desired.eyeShape !== 'closed') {
+      for (const eye of openEyes) eye.visible = true;
+      for (const eye of closedEyes) eye.visible = false;
+    }
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    appearance.dispose();
+    socks.dispose();
+    if (belt) { belt.removeFromParent(); belt.geometry.dispose(); belt.material.dispose(); }
+    disposeNode(badgeGroup);
+    badgeGroup = null;
+    for (const part of armbandParts) disposeNode(part);
+    armbandParts = [];
+    wardrobeGroup.removeFromParent();
+    loaded.clear();
+    loading.clear();
+  }
+
+  return { apply, tickIdle, setFreezeLook, dispose };
+}
+
+export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState, isAdmin = () => false, onChange, onCaptureAvatar }) {
+  let activeTab = 'top';
+  let state = { ...(getState?.() || {}) };
+  const stageSlot = dialog.querySelector('#wardrobe-stage-slot');
+  const panelHost = dialog.querySelector('#wardrobe-panel-host');
+
+  function swatchesHTML(key, label, colors, fallback, disabled = false) {
+    const current = (state[key] || fallback || '').toLowerCase();
+    return `<fieldset class="pw-group" ${disabled ? 'disabled' : ''}>
+      <legend>${label}</legend>
+      <div class="pw-swatches">
+        <button type="button" class="pw-swatch is-reset" data-pw="${key}" data-val="" aria-pressed="${!state[key]}" title="恢复原色">原</button>
+        ${colors.map(hex => `<button type="button" class="pw-swatch" data-pw="${key}" data-val="${hex}" data-pw-swatch="${hex}" aria-label="${label} ${hex}" aria-pressed="${current === hex.toLowerCase()}"></button>`).join('')}
+        <label class="pw-color-pick" title="自选${label}"><span>＋</span><input type="color" data-pw-color="${key}" value="${isHex(current) ? current : (colors[0] || '#314A62')}"></label>
+      </div>
+    </fieldset>`;
+  }
+
+  function choicesHTML(key, label, options, fallback) {
+    const current = state[key] ?? fallback;
+    return `<fieldset class="pw-group">
+      <legend>${label}</legend>
+      <div class="pw-choices">
+        ${options.map(([val, text]) => `<button type="button" data-pw="${key}" data-val="${val}" aria-pressed="${current === val}">${text}</button>`).join('')}
+      </div>
+    </fieldset>`;
+  }
+
+  function rangeHTML(key, label, min, max, step, fallback, unit = '') {
+    const val = state[key] ?? fallback;
+    return `<label class="pw-range"><span>${label}</span><output>${val}${unit}</output><input type="range" data-pw-range="${key}" min="${min}" max="${max}" step="${step}" value="${val}" data-unit="${unit}"></label>`;
+  }
+
+  function tabBody() {
+    if (activeTab === 'skin') return swatchesHTML('skinColor', '肤色', PALETTES.skinColor, '#e9bfa9');
+    if (activeTab === 'hair') return swatchesHTML('hairColor', '发色', PALETTES.hairColor, '#252026');
+    if (activeTab === 'face') {
+      return choicesHTML('faceShape', '脸型', [['original', '原始'], ['round', '圆润'], ['slim', '纤细']], 'original')
+        + choicesHTML('expression', '表情', [['smile', '微笑'], ['neutral', '平静']], 'smile')
+        + choicesHTML('eyeShape', '眼型', [['original', '原始'], ['round', '圆眼'], ['closed', '闭眼']], 'original')
+        + swatchesHTML('eyeColor', '瞳色', PALETTES.eyeColor, '#292321', state.eyeShape === 'closed');
+    }
+    if (activeTab === 'earrings') {
+      return choicesHTML('earrings', '耳饰', [['none', '无'], ['stud', '耳钉'], ['hoop', '耳圈'], ['drop', '坠饰']], 'none')
+        + swatchesHTML('earColor', '耳饰配色', PALETTES.jewelryColor, '#bf9454', !state.earrings || state.earrings === 'none');
+    }
+    if (activeTab === 'jewelry') {
+      const preset = NECKLACE_PRESETS[state.necklacePreset] || NECKLACE_PRESETS.pearl;
+      return choicesHTML('jewelry', '首饰', [['none', '无'], ['necklace', '项链']], 'none')
+        + (state.jewelry === 'necklace'
+          ? choicesHTML('necklacePreset', '项链款式', Object.entries(NECKLACE_PRESETS).map(([k, p]) => [k, p.label]), 'pearl')
+            + (state.necklacePreset === 'gold' ? '' : choicesHTML('beadShape', '珠形', [['round', '圆珠'], ['oval', '椭圆'], ['faceted', '切面']], preset.beadShape))
+            + rangeHTML('necklaceLength', '链长', 0.68, 1.10, 0.01, preset.necklaceLength, ' m')
+            + rangeHTML('necklaceLayers', '层数', 1, 3, 1, preset.necklaceLayers)
+            + swatchesHTML('jewelryColor', '珠链配色', PALETTES.jewelryColor, preset.color)
+          : '');
+    }
+    if (activeTab === 'ensemble') {
+      const matched = ENSEMBLES.find(([, , map]) => SLOTS.every(s => (state[s] || 'default') === map[s]))?.[0] || 'mixed';
+      return choicesHTML('ensemble', '整套换装', ENSEMBLES.map(([id, label]) => [id, label]), matched);
+    }
+    if (activeTab === 'socks') {
+      return choicesHTML('sockLength', '袜长', [['default', '默认'], ['none', '不穿'], ['ankle', '短袜'], ['crew', '中筒'], ['knee', '及膝']], 'default')
+        + swatchesHTML('sockColor', '袜色', PALETTES.textile, '#eee8dc', !state.sockLength || state.sockLength === 'default' || state.sockLength === 'none');
+    }
+    if (activeTab === 'modern' && isAdmin()) {
+      return `<p class="pw-admin-note">管理员专属配饰：可为个人形象佩戴挂脖工牌与袖章，支持多种织带配色与贴合尺寸调节。</p>`
+        + choicesHTML('staffBadge', '挂脖工牌', [['off', '不佩戴'], ['on', '佩戴工牌']], 'off')
+        + (state.staffBadge === 'on'
+          ? choicesHTML('badgeOrientation', '卡面方向', [['vertical', '竖版'], ['horizontal', '横版']], 'vertical')
+            + swatchesHTML('lanyardColor', '挂绳颜色', modernAccessoryPalette.lanyardColor, staffBadgeDefaults.lanyardColor)
+            + swatchesHTML('holderColor', '卡套颜色', modernAccessoryPalette.holderColor, staffBadgeDefaults.holderColor)
+            + swatchesHTML('cardAccent', '卡面主题色', modernAccessoryPalette.cardAccent, staffBadgeDefaults.cardAccent)
+            + swatchesHTML('claspColor', '扣件金属色', modernAccessoryPalette.claspColor, staffBadgeDefaults.claspColor)
+            + rangeHTML('lanyardLength', '挂绳长度', 0.16, 0.42, 0.01, staffBadgeDefaults.lanyardLength, ' m')
+            + rangeHTML('strapWidth', '挂带宽度', 0.010, 0.028, 0.001, staffBadgeDefaults.strapWidth, ' m')
+            + rangeHTML('badgeScale', '工牌缩放', 0.75, 1.35, 0.05, staffBadgeDefaults.badgeScale, '×')
+            + rangeHTML('badgeTilt', '牌面仰角', -15, 15, 1, staffBadgeDefaults.badgeTilt, '°')
+            + rangeHTML('chestOffset', '胸前贴合余量', 0.005, 0.050, 0.001, staffBadgeDefaults.chestOffset, ' m')
+          : '')
+        + choicesHTML('armband', '袖章佩戴', [['off', '不佩戴'], ['right', '右臂'], ['left', '左臂'], ['both', '双臂']], 'off')
+        + (state.armband && state.armband !== 'off'
+          ? choicesHTML('armbandStyle', '袖章式样', [['stripe', '双条纹'], ['emblem', '徽章款'], ['plain', '纯色款']], 'stripe')
+            + swatchesHTML('armbandColor', '袖章颜色', modernAccessoryPalette.armbandColor, armbandDefaults.armbandColor)
+            + swatchesHTML('armbandTrimColor', '饰边配色', modernAccessoryPalette.trimColor, armbandDefaults.trimColor)
+            + rangeHTML('armbandHeight', '佩戴高度', 1.42, 1.66, 0.01, armbandDefaults.height, ' m')
+            + rangeHTML('armbandWidth', '袖章宽幅', 0.055, 0.140, 0.005, armbandDefaults.width, ' m')
+            + rangeHTML('armbandEase', '贴合松量', 0.004, 0.065, 0.002, armbandDefaults.ease, ' m')
+          : '');
+    }
+    const slot = activeTab;
+    return choicesHTML(slot, '款式', OUTFIT_CHOICES[slot], 'default')
+      + swatchesHTML(slot + 'Color', '布料染色', PALETTES.textile, '')
+      + (slot === 'bottom'
+        ? choicesHTML('waistKnot', '系结腰带', [['off', '无'], ['single-loop', '单耳结'], ['bow', '蝴蝶结']], 'off')
+          + (state.waistKnot && state.waistKnot !== 'off' ? swatchesHTML('waistColor', '腰带配色', PALETTES.textile, '#9c453d') : '')
+        : '');
+  }
+
+  function render() {
+    const tabs = isAdmin() ? [...SECTIONS, ['modern', '现代配饰']] : SECTIONS;
+    if (!isAdmin() && activeTab === 'modern') activeTab = 'top';
+    panelHost.innerHTML = `
+      <header class="pw-head">
+        <strong>形象换装</strong>
+        <button type="button" class="pw-action-link" data-pw-capture>同步为头像</button>
+        <button type="button" class="pw-reset-all" title="恢复默认形象">重置</button>
+        <button type="button" class="pw-close" aria-label="关闭换装">×</button>
+      </header>
+      <nav class="pw-tabs" role="tablist" aria-label="装扮部位">
+        ${tabs.map(([id, label]) => `<button type="button" role="tab" data-pw-tab="${id}" aria-selected="${id === activeTab}">${label}</button>`).join('')}
+      </nav>
+      <div class="pw-body">${tabBody()}</div>
+    `;
+    for (const swatch of panelHost.querySelectorAll('[data-pw-swatch]')) {
+      swatch.style.setProperty('--sw', swatch.dataset.pwSwatch);
+    }
+  }
+
+  function setField(key, val) {
+    if (key === 'ensemble') {
+      const found = ENSEMBLES.find(([id]) => id === val);
+      if (found) {
+        Object.assign(state, found[2]);
+        delete state.topColor; delete state.bottomColor; delete state.shoesColor;
+      }
+    } else if (key === 'necklacePreset' || (key === 'jewelry' && val === 'necklace' && !state.necklacePreset)) {
+      const presetKey = key === 'necklacePreset' ? val : 'pearl';
+      const p = NECKLACE_PRESETS[presetKey];
+      state.jewelry = 'necklace';
+      state.necklacePreset = presetKey;
+      state.jewelryColor = p.color;
+      state.necklaceLength = p.necklaceLength;
+      state.necklaceLayers = p.necklaceLayers;
+      state.beadDiameter = p.beadDiameter;
+      state.beadShape = p.beadShape;
+    } else if (val === '' || val === null || val === undefined) {
+      delete state[key];
+    } else {
+      state[key] = val;
+    }
+    render();
+    onChange({ ...state });
+  }
+
+  function restoreStage() {
+    if (stage.parentElement !== homeHost) homeHost.prepend(stage);
+    button.setAttribute('aria-expanded', 'false');
+    button.classList.remove('is-open');
+  }
+
+  function openModal() {
+    if (dialog.open) return;
+    render();
+    stageSlot.append(stage);
+    dialog.showModal();
+    button.setAttribute('aria-expanded', 'true');
+    button.classList.add('is-open');
+  }
+
+  function closeModal() {
+    if (dialog.open) dialog.close();
+    else restoreStage();
+  }
+
+  button.onclick = () => { if (dialog.open) closeModal(); else openModal(); };
+  dialog.addEventListener('close', restoreStage);
+  dialog.addEventListener('click', e => { if (e.target === dialog) closeModal(); });
+
+  panelHost.addEventListener('click', e => {
+    const tab = e.target.closest('[data-pw-tab]');
+    if (tab) { activeTab = tab.dataset.pwTab; render(); return; }
+    if (e.target.closest('.pw-close')) { closeModal(); return; }
+    if (e.target.closest('[data-pw-capture]')) { onCaptureAvatar?.(); return; }
+    if (e.target.closest('.pw-reset-all')) { state = {}; render(); onChange({}); return; }
+    const btn = e.target.closest('[data-pw]');
+    if (btn && !btn.disabled) setField(btn.dataset.pw, btn.dataset.val);
+  });
+  panelHost.addEventListener('input', e => {
+    const colorInput = e.target.closest('[data-pw-color]');
+    if (colorInput) {
+      state[colorInput.dataset.pwColor] = colorInput.value;
+      onChange({ ...state });
+      return;
+    }
+    const rangeInput = e.target.closest('[data-pw-range]');
+    if (rangeInput) {
+      const num = Number(rangeInput.value);
+      state[rangeInput.dataset.pwRange] = num;
+      const out = rangeInput.parentElement.querySelector('output');
+      if (out) out.textContent = num + (rangeInput.dataset.unit || '');
+      onChange({ ...state });
+    }
+  });
+
+  return {
+    sync(next) {
+      state = { ...(next || {}) };
+      if (dialog.open) render();
+    },
+    close: closeModal,
+  };
+}

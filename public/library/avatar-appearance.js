@@ -2,26 +2,29 @@ import * as T from '../vendor/three/build/three.module.js';
 
 import {createAvatarJewelry} from './avatar-jewelry.js';
 
-const originalSkin=new T.Color('#e9bfa9');
-const inverseSkin=new T.Color(1/originalSkin.r,1/originalSkin.g,1/originalSkin.b);
-const skinMeshes=/^(Head2|RoundNose|Ear|EarInner|_MeshInstance3D_[34]|Neck|MannequinTorso|Calf2?|LegMannequin2?|Mitten2?|ArmMannequin(?:Thumb)?2?)$/;
-const eyes=new Set(['BeanEye','ClosedEye','_MeshInstance3D_5','_MeshInstance3D_6']);
-const closedEyes=new Set(['ClosedEye','_MeshInstance3D_6']);
+const fallbackSkin=new T.Color('#e9bfa9');
+const skinMeshes=/^(Head2|RoundNose|Ear2?|EarInner2?|_MeshInstance3D_[34]|Neck|MannequinTorso|Calf2?|PreviewThigh2?|LegMannequin2?|Mitten2?|ArmMannequin(?:Thumb)?2?)$/;
+const eyes=new Set(['BeanEye','BeanEye2','ClosedEye','ClosedEye2','_MeshInstance3D_5','_MeshInstance3D_6']);
+const closedEyes=new Set(['ClosedEye','ClosedEye2','_MeshInstance3D_6']);
 const isColor=s=>typeof s==='string' && /^#[0-9a-f]{6}$/i.test(s);
 
 export function createAvatarAppearance(model,styleMaterial){
   const pigments=[],eyeNodes=[],originalGeometry=new Map(),alteredGeometry=new Map();
+  let baseSkin=null;
   model.traverse(mesh=>{
     if(!mesh.isMesh)return;
     const skin=skinMeshes.test(mesh.name),eye=eyes.has(mesh.name);
     if(eye)eyeNodes.push([mesh,mesh.visible]);
     if(skin||eye){
       for(const material of [].concat(mesh.material)){
+        if(skin&&!baseSkin&&(mesh.name==='Head2'||mesh.name==='Neck'))baseSkin=material.color.clone();
         pigments.push({material,skin,original:material.color.clone()});
       }
     }
-    if(['Head2','Smile','BeanEye','_MeshInstance3D_5'].includes(mesh.name))originalGeometry.set(mesh,mesh.geometry);
+    if(['Head2','Smile','BeanEye','BeanEye2','_MeshInstance3D_5'].includes(mesh.name))originalGeometry.set(mesh,mesh.geometry);
   });
+  const refSkin=baseSkin||fallbackSkin;
+  const inverseSkin=new T.Color(1/Math.max(refSkin.r,1e-4),1/Math.max(refSkin.g,1e-4),1/Math.max(refSkin.b,1e-4));
 
   // Keep the actual game's skinned meshes and bind weights. Only the selected
   // parts receive a sculpted copy; every shape starts from the original vertices.

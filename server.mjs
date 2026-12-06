@@ -10,6 +10,8 @@ import {addLiangshanRecords} from './lib/liangshan-book.mjs';
 import {accounts} from './lib/accounts.mjs';
 import { generateDrafts } from './lib/ai-drafts.mjs';
 import {LibraryError} from './lib/library-schema.mjs';
+import {createAdminPageStore, AdminPageError, ADMIN_PAGE_FILES_URL} from './lib/admin-page-store.mjs';
+import {createPageIntake, parseCollectionCsv, collectionEntries, readFeishuTable} from './lib/page-intake.mjs';
 import {collectionStats,loadLibraryAssets} from './lib/library-assets.mjs';
 // W&W Wiki 本地服务器。仅监听 127.0.0.1:4318，Node 内置模块，无框架、无外部依赖。
 // 写操作（POST/PATCH）要求 Host 为本机回环地址，且 Origin（如存在）与 Host 一致。
@@ -130,6 +132,70 @@ async function readJson(req, limit) {
   } catch {
     throw new ValidationError('请求体不是合法 JSON');
   }
+}
+
+async function readPageWorkspaceJson(req, limit) {
+  try { return await readJson(req, limit); }
+  catch (error) {
+    if (error instanceof ValidationError || error.message === '请求体超过大小上限') throw new AdminPageError(error.message);
+    throw error;
+  }
+}
+
+// Called only within the existing admin + content permission gate.
+async function handlePageWorkspace(req, res, pathname, workspace, intake, aiOptions) {
+  const root = '/api/admin/page-workspace';
+  const privateHeaders = { 'Cache-Control': 'private, no-store' };
+  if (pathname === root + '/intake' && req.method === 'GET') return sendJson(res, 200, intake.status(), privateHeaders);
+  if (pathname === root + '/import' && req.method === 'POST') {
+    const input = await readPageWorkspaceJson(req, 16 * 1024 * 1024);
+    const {entries, skipped} = collectionEntries(parseCollectionCsv(input?.csv), input?.since);
+    return sendJson(res, 200, {...workspace.importEntries(entries, input?.sourceName || '飞书采集表'), skipped}, privateHeaders);
+  }
+  if (pathname === root + '/sync' && req.method === 'POST') {
+    const input = await readPageWorkspaceJson(req, 8192);
+    const {rows, sourceName} = await readFeishuTable(input?.tableUrl, aiOptions);
+    const {entries, skipped} = collectionEntries(rows, input?.since);
+    return sendJson(res, 200, {...workspace.importEntries(entries, sourceName), skipped,
+      attachmentNotice: '飞书附件不会自动搬运，请上传原文件或在「图片网址」列提供公开图片地址。'}, privateHeaders);
+  }
+  if (pathname === root + '/process' && req.method === 'POST') return sendJson(res, 202, intake.start(await readPageWorkspaceJson(req, 4096)), privateHeaders);
+  if (pathname === root + '/stop' && req.method === 'POST') return sendJson(res, 200, intake.stop(), privateHeaders);
+  if (pathname === root) {
+    if (req.method === 'GET') return sendJson(res, 200, { items: workspace.list() }, privateHeaders);
+    if (req.method === 'POST') {
+      const item = workspace.create(await readPageWorkspaceJson(req, 1024 * 1024));
+      return sendJson(res, 201, { item }, privateHeaders);
+    }
+    if (req.method === 'PATCH') {
+      // Up to 100 rows, each with three independent 40,000-character text fields.
+      const items = workspace.patch(await readPageWorkspaceJson(req, 48 * 1024 * 1024));
+      return sendJson(res, 200, { items }, privateHeaders);
+    }
+    return sendError(res, 405, '方法不允许');
+  }
+  if (pathname === root + '/files') {
+    if (req.method !== 'POST') return sendError(res, 405, '方法不允许');
+    const file = workspace.upload(await readPageWorkspaceJson(req, BODY_LIMIT_MEDIA));
+    return sendJson(res, 201, { file }, privateHeaders);
+  }
+  if (pathname.startsWith(ADMIN_PAGE_FILES_URL)) {
+    if (!['GET', 'HEAD'].includes(req.method)) return sendError(res, 405, '方法不允许');
+    const { file, bytes } = workspace.download(pathname.slice(ADMIN_PAGE_FILES_URL.length));
+    const encodedName = encodeURIComponent(file.name).replace(/['()*]/g, char => '%' + char.charCodeAt(0).toString(16).toUpperCase());
+    const disposition = file.mime.startsWith('image/') ? 'inline' : 'attachment';
+    res.writeHead(200, {
+      ...privateHeaders,
+      'Content-Type': file.mime + (file.mime === 'text/plain' ? '; charset=utf-8' : ''),
+      'Content-Length': bytes.length,
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Content-Disposition': `${disposition}; filename="attachment${path.extname(file.name).toLowerCase()}"; filename*=UTF-8''${encodedName}`,
+    });
+    res.end(req.method === 'HEAD' ? undefined : bytes);
+    return;
+  }
+  sendError(res, 404, '未知的 API 路径');
 }
 
 async function serveStatic(req, res, pathname) {
@@ -341,8 +407,19 @@ const configuredOrigin = process.env.WIKI_ORIGIN ? new URL(process.env.WIKI_ORIG
 if (configuredOrigin && configuredOrigin.protocol !== 'https:') throw new Error('WIKI_ORIGIN 需要 HTTPS');
 
 export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, accountFile = path.join(HERE,'data','accounts.sqlite') } = {}) {
+  const workspaceDirectory = path.dirname(path.resolve(accountFile));
+  for (const exposedDirectory of [PUBLIC_DIR, path.resolve(mediaDir)]) {
+    const relative = path.relative(exposedDirectory, workspaceDirectory);
+    if (!relative || (!relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative))) {
+      throw new Error('私有工作区不能存放在公开资源目录');
+    }
+  }
   let accountStore = auth;
   const getAccounts = () => accountStore ??= accounts(accountFile);
+  let pageWorkspace;
+  const getPageWorkspace = () => pageWorkspace ??= createAdminPageStore(accountFile);
+  let pageIntake;
+  const getPageIntake = () => pageIntake ??= createPageIntake(getPageWorkspace(), aiOptions);
   const server = http.createServer(async (req, res) => {
     try {
       // Apply the loopback Host check to reads too, so DNS rebinding cannot read
@@ -360,6 +437,7 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
       if (pathname.startsWith('/api/')) {
         let actorId;
         if(pathname==='/api/section-edits' && req.method==='GET')return sendJson(res,200,getAccounts().sectionEdits(url.searchParams.get('id')));
+        if(pathname==='/api/media-annotations' && req.method==='GET')return sendJson(res,200,{annotations:getAccounts().mediaAnnotations()});
         const writing = !['GET','HEAD'].includes(req.method);
         if (writing && !guardLocalWrite(req,res)) return;
         if(pathname==='/api/admin-applications' && req.method==='POST'){
@@ -382,11 +460,21 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
           if (user?.role !== 'admin') return sendError(res,user ? 403 : 401,'请使用管理员账号登录');
           const permission=routePermission(pathname);
           if(pathname!=='/api/admin' && !allowed(user,permission))return sendError(res,403,'缺少此项权限');
+          if (pathname === '/api/admin/page-workspace' || pathname.startsWith('/api/admin/page-workspace/')) {
+            return await handlePageWorkspace(req, res, pathname, getPageWorkspace(), getPageIntake(), aiOptions);
+          }
           if(pathname==='/api/admin/section-edits' && req.method==='PUT'){
             const input=await readJson(req,262144);
             if(!validSection(input))return sendError(res,422,'小节内容无效');
             return getAccounts().saveSection(input.id,input.revision,sectionPayload(input),user.id)
               ?sendJson(res,200,{revision:input.revision+1}):sendError(res,409,'该小节已被修改，请刷新核对');
+          }
+          if(pathname==='/api/admin/media-annotations' && req.method==='PUT'){
+            const input=await readJson(req,524288);
+            const list=Array.isArray(input?.items)?input.items:(input?.path?[input]:null);
+            if(!list)return sendError(res,422,'图像标注数据无效');
+            const out=getAccounts().saveMediaAnnotations(list,user.id);
+            return out.status===200?sendJson(res,200,{saved:out.saved,annotations:out.annotations}):sendError(res,out.status,out.error);
           }
           if(pathname==='/api/admin/section-edits/history' && req.method==='GET'){
             const id=url.searchParams.get('id');
@@ -405,8 +493,9 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
           if(pathname==='/api/admin/access' && req.method==='PATCH')return sendJson(res,...getAccounts().changeAccess(req,await readJson(req,4096)));
           if(pathname === '/api/admin/reviews' && req.method === 'GET')return sendJson(res,200,{accepted:getAccounts().acceptedReviews()});
           const review=/^\/api\/admin\/reviews\/([a-f0-9]{64})$/.exec(pathname);
-          if(review && ['GET','POST'].includes(req.method)){
+          if(review && ['GET','POST','DELETE'].includes(req.method)){
             if(req.method==='POST')getAccounts().acceptReview(review[1],user.id);
+            else if(req.method==='DELETE')getAccounts().revokeReview(review[1]);
             return sendJson(res,200,{accepted:getAccounts().hasReview(review[1])});
           }
           if (pathname === '/api/admin' && req.method === 'GET'){
@@ -485,7 +574,9 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
         sendError(res, 405, '方法不允许');
       }
     } catch (err) {
-      if (err instanceof ValidationError || err instanceof LibraryError) {
+      if (err instanceof AdminPageError) {
+        sendError(res, err.status, err.message);
+      } else if (err instanceof ValidationError || err instanceof LibraryError) {
         sendError(res, 422, err.message);
       } else if (err && err.message === '请求体超过大小上限') {
         sendError(res, 413, err.message);
@@ -495,7 +586,7 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
       }
     }
   });
-  server.on('close', () => accountStore?.close?.());
+  server.on('close', () => { pageIntake?.stop(); accountStore?.close?.(); });
   return server;
 }
 

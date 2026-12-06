@@ -5,6 +5,7 @@ import {loadKnowledgeBase} from './knowledge-base.js';
 import {lineIcon} from './line-icons.js';
 import {kamonImageHref} from './black-silk.js';
 import {tabSections} from './navigation-sections.js';
+import {CALENDAR_ENTRIES, calendarEntryHref} from './calendar-data.js';
 
 const fold = value => String(value ?? '').normalize('NFKC').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -150,6 +151,18 @@ export function loadSiteIndex() {
         search: fold(`${name} ${code} 四川`),
       });
     }
+    for (const cal of CALENDAR_ENTRIES) {
+      items.push({
+        group: '世界日历',
+        title: cal.title,
+        sub: [cal.category, cal.country, cal.dateRule?.label].filter(Boolean).join(' · '),
+        href: calendarEntryHref(cal.id),
+        cover: '',
+        wanderBucket: 'research',
+        rich: true,
+        search: fold([cal.title, cal.id, (cal.names || []).map(n => n.text).join(' '), cal.category, cal.country, cal.dateRule?.label, cal.summary].filter(Boolean).join(' ')),
+      });
+    }
     for (const tool of tabSections.experience || []) {
       items.push({
         group: '工坊体验',
@@ -186,18 +199,7 @@ export function pickWanderItems(items, {bucket = 'all', count = 3, exclude = new
 }
 
 export function mountGlobalSearch() {
-  const headerRow = document.querySelector('.site-header .header-row');
-  if (!headerRow || headerRow.querySelector('.wiki-search-trigger')) return;
-
-  const trigger = document.createElement('button');
-  trigger.type = 'button';
-  trigger.className = 'wiki-search-trigger';
-  trigger.setAttribute('aria-label', '全站搜索（Ctrl+K）');
-  trigger.setAttribute('aria-haspopup', 'dialog');
-  trigger.innerHTML = `${lineIcon('search')}<span class="wiki-search-label">搜索</span><kbd class="wiki-search-kbd">Ctrl K</kbd>`;
-  const nav = headerRow.querySelector('.site-nav');
-  if (nav) nav.after(trigger);
-  else headerRow.append(trigger);
+  if (document.querySelector('.wiki-search-dialog')) return;
 
   const dialog = document.createElement('dialog');
   dialog.className = 'wiki-search-dialog';
@@ -302,7 +304,6 @@ export function mountGlobalSearch() {
     if (dialog.open) dialog.close();
   }
 
-  trigger.addEventListener('click', openDialog);
   closeBtn.addEventListener('click', closeDialog);
   dialog.addEventListener('click', e => {
     if (e.target === dialog) closeDialog();

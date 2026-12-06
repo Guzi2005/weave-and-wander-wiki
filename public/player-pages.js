@@ -47,55 +47,73 @@ export function renderHome({view,el,setNavCurrent}) {
     el('h2',{text:title})
   ]));
   const stats=el('section',{class:'home-stats','aria-label':'资料库统计'});
-  const wander=el('section',{class:'home-wander','aria-label':'漫游模式'});
-  view.replaceChildren(el('section',{class:'home-portal'},[
+  const hero=el('section',{class:'home-page-hero'},[
     el('header',{class:'home-introduction'},[
       el('h1',{class:'page-title'},[el('span',{text:'以针线为索引，'}),el('span',{text:'探索世界'})]),
       stats
     ]),
-    el('nav',{class:'home-entries','aria-label':'栏目入口'},entries),
-    wander
-  ]));
+    el('nav',{class:'home-entries','aria-label':'栏目入口'},entries)
+  ]);
+  const wall=el('section',{class:'home-page-wall','aria-label':'漫游图墙'});
+  const portal=el('div',{class:'home-portal'},[hero,wall]);
+  view.replaceChildren(portal);
+  requestAnimationFrame(()=>{
+    if(!portal.isConnected)return;
+    const fit=()=>{
+      const top=portal.getBoundingClientRect().top+window.scrollY;
+      portal.style.setProperty('--home-top',Math.max(0,Math.round(top))+'px');
+    };
+    fit();
+    const observer=new ResizeObserver(fit);
+    for(const bar of document.querySelectorAll('.site-header,#section-nav'))observer.observe(bar);
+    window.addEventListener('hashchange',()=>observer.disconnect(),{once:true});
+  });
   void import('/library/home-wander.js').then(({mountHomeWander})=>{
-    if(wander.isConnected)mountHomeWander(wander,el);
-  }).catch(()=>{wander.hidden=true;});
+    if(wall.isConnected)mountHomeWander(wall,el);
+  }).catch(()=>{wall.hidden=true;});
   fetch('/library/collection-stats.json').then(response=>{
     if(!response.ok)throw Error();
     return response.json();
   }).then(data=>{
     if(!stats.isConnected)return;
-    const slides=[['records','资料条目'],['motifs','纹样条目'],['ensembles','套装档案'],['components','服饰部件']]
-      .filter(([key])=>Number.isSafeInteger(data[key]) && data[key]>=0);
-    if(!slides.length)return;
-    const count=el('strong'),label=el('span');
-    const slide=el('div',{class:'home-stat-slide'},[count,label]);
-    const previous=el('button',{type:'button','aria-label':'上一项统计',text:'‹'});
-    const next=el('button',{type:'button','aria-label':'下一项统计',text:'›'});
+    const metrics=[
+      ['records','资料条目'],
+      ['motifs','传统纹样'],
+      ['books','书目画册'],
+      ['kamon','日本家纹'],
+      ['components','服饰部件'],
+      ['ensembles','套装档案']
+    ].filter(([key])=>Number.isSafeInteger(data[key]) && data[key]>=0);
+    if(!metrics.length)return;
+    const groupSize=metrics.length>=6?3:Math.min(3,metrics.length);
+    const groups=[];
+    for(let i=0;i<metrics.length;i+=groupSize)groups.push(metrics.slice(i,i+groupSize));
+    const board=el('div',{class:'home-stat-board'});
+    stats.append(board);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    let index=0,paused=reduced.matches,timer;
-    const pause=el('button',{type:'button'});
-    function syncPause(){
-      pause.textContent=paused?'▷':'Ⅱ';pause.setAttribute('aria-label',paused?'播放轮播':'暂停轮播');
-    }
+    let index=0,timer;
     function show(step){
-      index=(index+step+slides.length)%slides.length;
-      const [key,title]=slides[index];
-      count.textContent=data[key].toLocaleString('zh-CN');label.textContent=title;
-      if(step && !reduced.matches)slide.animate([{opacity:.25,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'});
+      index=(index+step+groups.length)%groups.length;
+      const items=groups[index].map(([key,title])=>el('div',{class:'home-stat-cell'},[
+        el('strong',{text:data[key].toLocaleString('zh-CN')}),
+        el('span',{text:title})
+      ]));
+      board.replaceChildren(...items);
+      if(step && !reduced.matches){
+        board.animate([{opacity:.2,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:340,easing:'ease-out'});
+      }
     }
     function schedule(){
       clearTimeout(timer);
-      if(paused || !stats.isConnected)return;
+      if(groups.length<2 || reduced.matches || !stats.isConnected)return;
       timer=setTimeout(()=>{
         if(!stats.isConnected)return;
         if(!document.hidden && !stats.matches(':hover,:focus-within'))show(1);
         schedule();
-      },5000);
+      },4600);
     }
-    previous.onclick=()=>{show(-1);schedule();};next.onclick=()=>{show(1);schedule();};
-    pause.onclick=()=>{paused=!paused;syncPause();schedule();};
-    stats.append(slide,el('div',{class:'home-stat-controls'},[previous,pause,next]));
-    show(0);syncPause();schedule();
+    show(0);
+    schedule();
   }).catch(()=>{stats.hidden=true;});
 }
 

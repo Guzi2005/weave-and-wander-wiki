@@ -63,6 +63,11 @@ export function studioMarkup(){
         <fieldset class="bead-choices"><legend>珠型 <span data-shape-name></span></legend><div class="bead-shapes">${choices('shape',Object.fromEntries(Object.entries(SHAPES).filter(([key])=>key!=='facet')))}</div></fieldset>
         <label class="bead-finish"><span>光滑</span><input type="checkbox" role="switch" data-faceted aria-label="切面"><span>切面</span></label>
         <fieldset class="bead-choices"><legend>材质</legend><div class="bead-materials">${choices('material',MATERIALS)}</div><div class="bead-classics" data-classics></div></fieldset>
+        <fieldset class="bead-choices bead-gem-finish" data-gem-panel hidden><legend>宝石质感</legend>
+          <label class="bead-gem-row"><span>透亮</span><input type="range" data-gem-field="clarity" min="0" max="100" step="1" aria-label="透亮程度"><output data-gem-val="clarity"></output></label>
+          <label class="bead-gem-row"><span>珠髓</span><input type="range" data-gem-field="marrow" min="0" max="100" step="1" aria-label="内部珠髓"><output data-gem-val="marrow"></output></label>
+          <label class="bead-gem-row"><span>闪点</span><input type="range" data-gem-field="sparkle" min="0" max="100" step="1" aria-label="内部闪点"><output data-gem-val="sparkle"></output></label>
+        </fieldset>
         <div class="bead-size-row"><label for="bead-size-mm">珠径</label><div class="bead-stepper"><button data-step="-0.1" aria-label="减小珠径">−</button><input id="bead-size-mm" data-bead-field="size" type="number" min="2" max="24" step="0.1" aria-label="珠径（毫米）"><span>mm</span><button data-step="0.1" aria-label="增大珠径">＋</button></div><input type="range" data-size-range aria-label="珠径" min="2" max="24" step="0.1"></div>
         <div class="bead-color-row"><label class="bead-tint">颜色<input data-bead-field="color" type="text" maxlength="7" spellcheck="false" aria-label="自定义十六进制颜色"></label>
         <label class="bead-color-plus" title="打开调色板"><span aria-hidden="true">+</span><input type="color" data-color-picker aria-label="打开调色板"></label><div class="bead-colors">${colors.map(c=>`<button data-bead-color="${c}" aria-label="设为 ${c}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="${c}"/></svg></button>`).join('')}</div><button class="bead-dye" data-bead-action="dye" aria-label="给珠子染色" title="给珠子染色" aria-pressed="false">${beadIcon('bucket')}</button></div>

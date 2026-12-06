@@ -19,11 +19,11 @@ const optionIcons={
 const textile=['#f7f2e4','#33303c','#485d89','#31756d','#ac4948','#c99c52'];
 const icon=id=>`<span class="av-icon av-symbol-${id}" aria-hidden="true"></span>`;
 const outfits={
-  top:['摩梭上衣','乌克兰衬衣','基础衬衣','藏式衬衣'],
-  bottom:['摩梭百褶裙','乌克兰裙装','长裤','博拉裙与腰带'],
-  shoes:['摩梭鞋履','搭带鞋','基础鞋']
+  top:['默认上衣','摩梭上衣','乌克兰衬衣','基础衬衣','藏式衬衣'],
+  bottom:['默认长裙','摩梭百褶裙','乌克兰裙装','长裤','博拉裙与腰带'],
+  shoes:['默认平底鞋','摩梭鞋履','搭带鞋','基础鞋']
 };
-const looks=['mosuo','ukrainian','basic','lhasa'];
+const looks=['default','mosuo','ukrainian','basic','lhasa'];
 const outfitChoice=(look,slot)=>look==='lhasa'&&slot==='shoes'?'basic':look;
 const necklacePresets={
   pearl:{label:'珍珠',color:'#f4e8d0',necklaceLength:.76,necklaceLayers:1,beadDiameter:.032,beadShape:'round'},
@@ -41,7 +41,7 @@ function rememberColor(key,value){
   colorMemory.set(key,value);
   try{localStorage.setItem('ww:model-color:'+key,value);}catch{}
 }
-const state={top:'mosuo',bottom:'mosuo',shoes:'mosuo'};
+const state={top:'default',bottom:'default',shoes:'default'};
 export function modelToolbar(){
   return `<div class="av-tools"><div class="av-rail" role="group" aria-label="模特自定义">${sections.map(([id,name,symbol])=>`<button type="button" data-av-section="${id}" aria-expanded="false" aria-controls="av-panel" aria-label="${name}" title="${name}">${icon(symbol)}</button>`).join('')}</div><section class="av-panel" id="av-panel" aria-label="模特选项" hidden></section><small class="av-error" role="status" hidden></small></div>`;
 }
@@ -87,9 +87,9 @@ export function mountModelToolbar(root,signal,redraw,hair,toggle){
     }
     if(current==='ensemble'){
       const same=looks.find(v=>Object.keys(outfits).every(k=>state[k]===outfitChoice(v,k)))||'mixed';
-      return select('ensemble','整套更换',[...(same==='mixed'?[['mixed','自选搭配']]:[]),...looks.map((v,i)=>[v,['摩梭套装','乌克兰套装','基础套装','拉萨服（博拉）'][i]])],same);
+      return select('ensemble','整套更换',[...(same==='mixed'?[['mixed','自选搭配']]:[]),...looks.map((v,i)=>[v,['默认装扮','摩梭套装','乌克兰套装','基础套装','拉萨服（博拉）'][i]])],same);
     }
-    return select(current,'类型',outfits[current].map((label,i)=>[looks[i],label]),'mosuo')+color(current+'Color','配色','#ffffff')+
+    return select(current,'类型',outfits[current].map((label,i)=>[looks[i],label]),'default')+color(current+'Color','配色','#ffffff')+
       (current==='bottom'?select('waistKnot','系结腰带',[['off','无'],['single-loop','单耳结'],['bow','蝴蝶结']],'off')+
         (state.waistKnot&&state.waistKnot!=='off'?color('waistColor','腰带颜色','#9c453d'):''):'');
   }

@@ -62,18 +62,27 @@ const fs = require("fs"),
       key.position.set(-2, 4, 4);
       scene.add(key);
       const items = [
-        ["yi_adu_hat", "yi-adu-hat", 0, 1.03],
-        ["yi_liberation_cap_plain", "yi-liberation-cap-plain", 0.392, 1.03],
-        ["beret", "beret", 0.398, 1.08],
-        ["doctorate", "doctorate", 0.44, 1.04],
+        ["yi_adu_hat", "yi-adu-hat", 0, 0.995, 0, 2.412, 0.010, false],
+        ["yi_liberation_cap_plain", "yi-liberation-cap-plain", 0.392, 0.99, 0, 2.412, 0.012, false],
+        ["beret", "beret", 0.44, 0.975, -0.06, 2.415, 0.012, false],
+        ["doctorate", "doctorate", 0.44, 0.985, 0, 2.42, 0.014, true],
       ];
+      const basePos = pos.slice();
       const out = {};
-      for (const [file, slug, base, scale] of items) {
+      for (const [file, slug, base, scale, px, py, pz, tuckCrown] of items) {
+        for (let i = 0; i < basePos.length; i += 3) {
+          let x = basePos[i], y = basePos[i + 1], z = basePos[i + 2];
+          if (tuckCrown && y > 2.49) {
+            y -= 0.68 * (y - 2.49);
+          }
+          geo.attributes.position.setXYZ(i / 3, x, y, z);
+        }
+        geo.attributes.position.needsUpdate = true;
         const hat = (
           await new GLTFLoader().loadAsync("/assets/models/" + file + ".glb")
         ).scene;
         hat.scale.setScalar(scale);
-        hat.position.set(0, 2.47 - base * scale, 0.044);
+        hat.position.set(px, py - base * scale, pz);
         scene.add(hat);
         cam.position.set(1.7, 3.16, 4.3);
         cam.lookAt(0, 2.3, 0);

@@ -38,7 +38,7 @@ def import_baked(filename, accept):
     tail=raw[20+size:]
     normalized=struct.pack('<4sII',b'glTF',2,20+len(header)+len(tail))+struct.pack('<I4s',len(header),b'JSON')+header+tail
     with tempfile.TemporaryDirectory(prefix='ww-lhasa-import-') as tmp:
-        file=Path(tmp)/filename
+        file=Path(tmp)/Path(filename).name
         file.write_bytes(normalized)
         bpy.ops.import_scene.gltf(filepath=str(file))
     imported = set(bpy.data.objects) - before
@@ -62,8 +62,8 @@ def import_baked(filename, accept):
     return result
 
 
-skin = re.compile(r'^(Head2|RoundNose|Ear|EarInner|_MeshInstance3D_[3457]|Neck|MannequinTorso|Calf2?|LegMannequin2?|Mitten2?|ArmMannequin(?:Thumb)?2?|BeanEye|Eyebrow|Smile|HairCap|HairPart|FlatSole2?|ShoeUpper2?)$')
-body = import_baked('mosuo_ensemble.glb', lambda name: bool(skin.match(name)))
+skin = re.compile(r'^(Head2|RoundNose|Ear|EarInner|_MeshInstance3D_[3457]|Neck|Calf2?|PreviewThigh2?|Mitten2?|BeanEye|Eyebrow|Smile|HairCap|HairPart|FlatSole2?|ShoeUpper2?)$')
+body = import_baked('../../experience/profile-granddaughter.glb', lambda name: bool(skin.match(name)))
 clothes = import_baked('lhasa_bola.glb', lambda name: name.startswith('Lhasa'))
 assert any(canonical(obj.name) == 'Head2' for obj in body), 'Game mannequin head missing'
 assert any(canonical(obj.name) == 'Mitten' for obj in body), 'Game mannequin hands missing'
@@ -136,13 +136,67 @@ def accessories(outfit, collection):
     styles = outfit['accessories']
     if 'black-hat' in styles:
         mat = material('黑色宽檐帽', '#242628')
-        rings = [(2.49,.205,.210),(2.49,.395,.334),(2.515,.395,.334),
-                 (2.535,.264,.270),(2.71,.174,.169),(2.79,.100,.095)]
-        verts = [point(rx*math.cos(i*math.tau/64), y+.022*abs(math.cos(i*math.tau/64)),
-                       .024+rz*math.sin(i*math.tau/64)) for y,rx,rz in rings for i in range(64)]
-        faces = [(j*64+i,j*64+(i+1)%64,(j+1)*64+(i+1)%64,(j+1)*64+i) for j in range(len(rings)-1) for i in range(64)]
-        faces.append(tuple((len(rings)-1)*64+i for i in range(64)))
-        mesh_object('LhasaBlackHat', verts, faces, mat, collection)
+        lining_mat = material('帽腔内衬', '#15171a')
+        band_mat = material('帽带', '#181a1d')
+        # Sculpted Tibetan wide-brim felt hat (matches P2): snug crown opening seated at y≈2.43,
+        # subtle crown crease along the top center, and saddle-curved wide brim with 4mm edge thickness.
+        cols = 96
+        profile = [
+            # (t_brim_to_top, y_base, rx, rz, inward_inset)
+            (0.0, 2.426, .276, .284, 0.000),  # inner sweatband opening bottom
+            (0.1, 2.448, .271, .279, 0.000),  # crown inner rise
+            (0.2, 2.470, .284, .291, 0.000),  # brim inner underside
+            (0.3, 2.460, .354, .346, 0.000),  # brim mid underside
+            (0.4, 2.452, .430, .385, 0.000),  # brim outer bottom edge
+            (0.5, 2.457, .432, .387, 0.000),  # brim outer top edge (5mm edge thickness)
+            (0.6, 2.467, .354, .346, 0.000),  # brim mid top
+            (0.7, 2.480, .282, .290, 0.000),  # crown base / hatband root
+            (0.8, 2.514, .255, .265, 0.000),  # lower crown
+            (0.9, 2.602, .210, .223, 0.000),  # mid crown
+            (1.0, 2.702, .158, .176, 0.000),  # upper shoulder
+            (1.1, 2.767, .112, .138, 0.000),  # crown top rim
+            (1.2, 2.744, .052, .095, 0.000),  # top pinch crease inner
+            (1.3, 2.734, .000, .000, 0.000),  # top center dip
+        ]
+        verts = []
+        for idx, (tag, y_base, rx, rz, _) in enumerate(profile):
+            for i in range(cols):
+                a = i * math.tau / cols
+                ca, sa = math.cos(a), math.sin(a)
+                # Saddle brim curl: sides (+X / -X, ca^2) curl softly up, front/back dip subtly
+                brim_w = max(0.0, 1.0 - abs(idx - 4.5) / 3.0) if 2 <= idx <= 6 else 0.0
+                curl = (.048 * (ca * ca) - .014 * (sa * sa)) * (max(0.0, (rx - .28) / .15)) * (1.0 if 2 <= idx <= 6 else 0.0)
+                # Center-top pinch crease along front-back Z axis (sa)
+                pinch = -.016 * (ca * ca) if idx >= 10 else 0.0
+                # Slight natural front-back tilt (snug at brow & nape)
+                tilt_y = .012 * sa
+                verts.append(point(rx * ca, y_base + curl + pinch + tilt_y, .016 + rz * sa))
+        faces = [(j * cols + i, j * cols + (i + 1) % cols, (j + 1) * cols + (i + 1) % cols, (j + 1) * cols + i)
+                 for j in range(len(profile) - 2) for i in range(cols)]
+        # Close top center cap cleanly
+        top_center = len(verts) - cols
+        ring_prev = top_center - cols
+        for i in range(cols):
+            faces.append((ring_prev + i, ring_prev + (i + 1) % cols, top_center))
+        hat_obj = mesh_object('LhasaBlackHat', verts, faces, mat, collection)
+        hat_obj.data.materials.append(lining_mat)
+        for poly in hat_obj.data.polygons:
+            if max(poly.vertices) < 2 * cols:
+                poly.material_index = 1
+        for poly in hat_obj.data.polygons:
+            poly.use_smooth = True
+        # Subtle hatband wrapping the crown base
+        b_verts = []
+        for k, (yb, dr) in enumerate([(2.482, .004), (2.510, .004)]):
+            for i in range(cols):
+                a = i * math.tau / cols
+                rx = (.280 - k * .020) + dr
+                rz = (.288 - k * .020) + dr
+                b_verts.append(point(rx * math.cos(a), yb + .012 * math.sin(a), .016 + rz * math.sin(a)))
+        b_faces = [(i, (i + 1) % cols, cols + (i + 1) % cols, cols + i) for i in range(cols)]
+        band_obj = mesh_object('LhasaBlackHatBand', b_verts, b_faces, band_mat, collection)
+        for poly in band_obj.data.polygons:
+            poly.use_smooth = True
     if 'turquoise-necklace' in styles or 'red-cord' in styles:
         red = 'red-cord' in styles
         cord = material('颈绳', '#7c2634' if red else '#4b645b')
@@ -162,7 +216,7 @@ def accessories(outfit, collection):
             hit,normal,_,_=surface.ray_cast(Vector((0,0,height))+radial*.55,-radial,.55)
             if hit is None:raise ValueError('No neck or garment at necklace angle '+str(t))
             if normal.dot(radial)<0:normal.negate()
-            return hit+normal*(.004 if red else .009)
+            return hit+normal*(.0070 if red else .0125)
         coords=[on_garment(math.tau*i/192) for i in range(192)]
         tube('LhasaNeckCord',coords,.004 if red else .0045,cord,collection,True)
         if not red:
@@ -173,7 +227,7 @@ def accessories(outfit, collection):
     if 'silver-earrings' in styles:
         mat=material('银色垂饰','#c8d2d2')
         for side in [-1,1]:
-            coords=[point(side*.275+.023*math.cos(t),2.14+.040*math.sin(t),.025) for t in [math.tau*i/32 for i in range(32)]]
+            coords=[point(side*.276+.023*math.cos(t),2.135+.040*math.sin(t),.022) for t in [math.tau*i/32 for i in range(32)]]
             tube('LhasaSilverEarring',coords,.005,mat,collection,True)
 
 
@@ -192,12 +246,12 @@ for outfit in recipe['outfits']:
             # Tuck the crown under the hat while preserving the exposed fringe.
             for vertex in obj.data.vertices:
                 v=vertex.co
-                t=max(0,min(1,(v.z-2.505)/.04))
-                radius=math.hypot(v.x/.223,(v.y+.024)/.225)
+                t=max(0,min(1,(v.z-2.465)/.045))
+                radius=math.hypot(v.x/.194,(v.y+.016)/.204)
                 k=1+t*t*(3-2*t)*(1/max(1,radius)-1)
                 v.x*=k
-                v.y=(v.y+.024)*k-.024
-                v.z-=.32*max(0,v.z-2.505)
+                v.y=(v.y+.016)*k-.016
+                v.z-=.44*max(0,v.z-2.47)
         if name.startswith('Lhasa'):
             key='shirt' if name.startswith('LhasaShirt') else 'sash' if name.startswith('LhasaSash') else 'skirt'
             obj.data.materials.clear()

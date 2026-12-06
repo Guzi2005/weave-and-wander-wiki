@@ -1,16 +1,18 @@
 import './library/control-hint.js';
 import {hasPermission} from './library/account-permissions.js';
+import {mountAdminMediaTable} from './library/admin-media-table.js';
+import {mountAdminPageWorkspace} from './library/admin-page-workspace.js';
 const $ = selector => document.querySelector(selector);
 const text = (tag, content) => Object.assign(document.createElement(tag), {textContent:content});
 const notice = message => { $('#notice').textContent = message; };
 const permissionLabels={content:'内容编辑',reviews:'图书验收',invites:'邀请码',users:'人员权限'};
-const labels={records:'档案条目',users:'人员账户',applications:'权限申请',invites:'邀请码'};
+const labels={records:'档案条目',media:'图像管理',users:'人员账户',applications:'权限申请',invites:'邀请码'};
 const columns={records:['条目','类别','状态','操作'],users:['账户','权限','操作'],applications:['申请人','申请说明','申请时间','操作'],invites:['编号','到期时间','使用状态','操作']};
 const placeholders={records:'搜索标题或条目编号',users:'搜索用户名或邮箱',applications:'搜索申请人或申请说明',invites:'搜索邀请编号或状态'};
-const tabPermissions={records:'content',users:'users',applications:'users',invites:'invites'};
+const tabPermissions={pages:'content',records:'content',media:'content',users:'users',applications:'users',invites:'invites'};
 const accountsOnly=document.querySelector('meta[name="ww-public"]')?.content==='true';
-const data={records:[],users:[],applications:[],invites:[]};
-let self,tab,page=0,editing,accessTarget,loadVersion=0;
+const data={records:[],media:[],users:[],applications:[],invites:[]};
+let self,tab,page=0,editing,accessTarget,loadVersion=0,mediaTable,pageWorkspace;
 const pageSize = 20;
 async function api(path,method='GET',body) {
   const response = await fetch(path,{method,cache:'no-store',headers:body && {'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -27,6 +29,37 @@ async function api(path,method='GET',body) {
 async function load() {
   const version=++loadVersion;
   $('#list-panel').hidden=true;
+  $('#media-panel').hidden=true;
+  $('#pages-panel').hidden=true;
+  if(tab==='pages'){
+    for(const button of document.querySelectorAll('[data-tab]')){
+      button.setAttribute('aria-current',button.dataset.tab==='pages'?'page':'false');
+    }
+    $('#pages-panel').hidden=false;
+    pageWorkspace ??= mountAdminPageWorkspace({
+      container: $('#pages-panel'), api, notice,
+      onCount: count => { document.querySelector('[data-tab="pages"] b').textContent=String(count); },
+    });
+    await pageWorkspace.load();
+    return;
+  }
+  if(tab==='media'){
+    for(const button of document.querySelectorAll('[data-tab]')){
+      button.setAttribute('aria-current',button.dataset.tab==='media'?'page':'false');
+    }
+    $('#media-panel').hidden=false;
+    mediaTable ??= mountAdminMediaTable({
+      container: $('#media-panel'),
+      api,
+      notice,
+      onCount: count => {
+        const badge = document.querySelector('[data-tab="media"] b');
+        if (badge) badge.textContent = String(count);
+      },
+    });
+    await mediaTable.load();
+    return;
+  }
   if(tab==='records'){
     const result=await api('/api/records');
     if(version!==loadVersion)return;
@@ -49,7 +82,7 @@ async function initialize(){
   $('#review-link').hidden=!hasPermission(user,'reviews');
   for(const button of document.querySelectorAll('[data-tab]')){
     const key=button.dataset.tab;
-    button.hidden=!hasPermission(user,tabPermissions[key]) || (accountsOnly && key==='records');
+    button.hidden=!hasPermission(user,tabPermissions[key]) || (accountsOnly && (key==='records'||key==='pages'));
     if(!tab&&!button.hidden)tab=key;
   }
   if(!tab && $('#review-link').hidden){
@@ -123,8 +156,8 @@ function render() {
   page=Math.min(page,pages-1);
   const head=document.createElement('tr');
   for(const col of columns[tab]) head.append(text('th',col));
-  $('thead').replaceChildren(head);
-  const body=$('tbody');
+  $('#list-panel thead').replaceChildren(head);
+  const body=$('#list-panel tbody');
   body.replaceChildren();
   for(const row of rows.slice(page*pageSize,(page+1)*pageSize)){
     const tr=document.createElement('tr');
@@ -143,7 +176,8 @@ for(const button of document.querySelectorAll('[data-tab]')) button.onclick=asyn
 $('#query').oninput=()=>{page=0;render();};
 $('#prev').onclick=()=>{page--;render();};
 $('#next').onclick=()=>{page++;render();};
-const form=$('dialog form');
+const recordDialog=$('#record-dialog');
+const form=recordDialog.querySelector('form');
 function openEditor(record){
   editing=record;
   $('#form-title').textContent=record?'编辑条目':'新建条目';
@@ -151,9 +185,9 @@ function openEditor(record){
   form.elements.status.value=record?.status || '待整理';
   form.elements.status.disabled=!record;
   $('#form-error').textContent='';
-  $('dialog').showModal();form.elements.title.focus();
+  recordDialog.showModal();form.elements.title.focus();
 }
-$('#cancel').onclick=()=>$('dialog').close();
+$('#cancel').onclick=()=>recordDialog.close();
 form.onsubmit=async event=>{
   event.preventDefault();
   const button=form.querySelector('.primary');button.disabled=true;
@@ -162,9 +196,9 @@ form.onsubmit=async event=>{
     if(!title)throw new Error('请填写条目标题');
     if(editing)await api('/api/records/'+encodeURIComponent(editing.id),'PATCH',{title,status:form.elements.status.value});
     else await api('/api/records','POST',{title});
-    $('dialog').close();notice('条目已保存');
+    recordDialog.close();notice('条目已保存');
     await load();
-  }catch(error){if($('dialog').open)$('#form-error').textContent=error.message;else notice(error.message);}
+  }catch(error){if(recordDialog.open)$('#form-error').textContent=error.message;else notice(error.message);}
   finally{button.disabled=false;}
 };
 $('#action').onclick=async()=>{

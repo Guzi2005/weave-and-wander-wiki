@@ -1,0 +1,927 @@
+import {
+  AIGALA_PRESETS,
+  BEAD_MATERIALS,
+  BEAD_SHAPES,
+  DEANG_YARN_PALETTE,
+  TAIL_NODE_TYPES,
+  computeAigalaLayout,
+  defaultAigala,
+  exportAigalaSvg,
+  makeAigalaPreset,
+  parseAigala,
+} from './model.js';
+import { exportAigalaGLB } from './mesh.js';
+import { mountAigalaPreview } from './preview.js';
+import { parsePalette } from '../skirt-model.js';
+
+const escape = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function downloadBlob(filename, payload, type) {
+  const blob = new Blob([payload], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function paletteDots(targetAttr, activeColor, extra = '') {
+  return `<div class="ag-swatches">${DEANG_YARN_PALETTE.map(p =>
+    `<button type="button" class="ag-swatch" ${targetAttr} data-hex="${p.color}" title="${escape(p.name)}" aria-label="${escape(p.name)}" aria-pressed="${String(activeColor?.toLowerCase() === p.color)}" style="background:${p.color}" ${extra}></button>`
+  ).join('')}</div>`;
+}
+
+function slider(path, label, min, max, step, val, unit = '') {
+  return `<label class="ag-slider"><span>${label}</span><input type="range" data-ag="${path}" min="${min}" max="${max}" step="${step}" value="${val}"><output data-ag-out="${path}">${val}${unit}</output></label>`;
+}
+
+export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
+  let design = defaultAigala();
+  let name = AIGALA_PRESETS[0].name;
+  let savedId = null;
+
+  if (drawing) {
+    try {
+      const entry = shelf.list().find(r => r.id === drawing);
+      if (!entry) throw new Error('素材柜中找不到这份挂件图纸。');
+      design = parseAigala(entry.payload);
+      name = entry.name;
+      savedId = entry.id;
+    } catch (error) {
+      frame('<p class="ag-error-back"><a href="#/experience/aigala">新建德昂族爱情之眼挂件</a></p>');
+      notice(error.message, true);
+      return;
+    }
+  }
+
+  let tab = 'presets';
+  let viewMode = '3d'; // '3d' | 'svg'
+  let backdrop = 'studio';
+  let spinMode = 'manual';
+  let spinDeg = 120;
+  let selectedBranch = 0;
+  let selectedNode = 0;
+  const past = [];
+  const future = [];
+  let preview = null;
+  let liveTyping = false;
+
+  const tabs = [
+    ['presets', '预设'],
+    ['eye', '绕线'],
+    ['pompoms', '绒球'],
+    ['tails', '挂链'],
+    ['physics', '物理'],
+  ];
+
+  frame(`<div class="ag-studio">
+    <section class="ag-stage-col">
+      <div class="ag-titlebar">
+        <input class="ag-name" data-ag-name value="${escape(name)}" maxlength="100" aria-label="挂件作品名称">
+        <div class="ag-head-actions">
+          <button type="button" data-ag-action="undo" title="撤销" aria-label="撤销" disabled>↶</button>
+          <button type="button" data-ag-action="redo" title="重做" aria-label="重做" disabled>↷</button>
+          <button type="button" class="ag-save-btn" data-ag-action="save">存入素材柜</button>
+        </div>
+      </div>
+      <div class="ag-stage-wrap">
+        <div class="ag-stage-3d" data-ag-stage></div>
+        <div class="ag-stage-svg" data-ag-svg hidden></div>
+        <div class="ag-telemetry" data-ag-telemetry>
+          <span>悬轴 ω <strong data-tel="omega">0°/s</strong></span>
+          <span>主菱滞后 <strong data-tel="lag">0°</strong></span>
+          <span>流苏张角 <strong data-tel="flare">0%</strong></span>
+        </div>
+      </div>
+      <div class="ag-stage-tools" role="toolbar" aria-label="物理预览与视角控制">
+        <div class="ag-seg" role="group" aria-label="视图模式">
+          <button type="button" data-ag-view="3d" aria-pressed="true">立体物理</button>
+          <button type="button" data-ag-view="svg" aria-pressed="false">节点图</button>
+        </div>
+        <div class="ag-seg" role="group" aria-label="背景">
+          <button type="button" data-ag-bg="studio" aria-pressed="true">影棚</button>
+          <button type="button" data-ag-bg="paper" aria-pressed="false">宣纸</button>
+          <button type="button" data-ag-bg="bamboo" aria-pressed="false">竹暖</button>
+        </div>
+        <div class="ag-spin-bar">
+          <button type="button" data-ag-spin-toggle aria-pressed="false">恒速旋转</button>
+          <label class="ag-spin-slider" title="调节悬轴角速度">
+            <span>ω</span>
+            <input type="range" data-ag-omega min="-360" max="360" step="10" value="${spinDeg}">
+            <output data-ag-omega-out>${spinDeg}°/s</output>
+          </label>
+        </div>
+        <div class="ag-impulse-bar">
+          <button type="button" data-ag-action="flick">轻拨</button>
+          <button type="button" data-ag-action="burst">疾转</button>
+          <button type="button" data-ag-action="stop">静止</button>
+          <button type="button" data-ag-action="reset-view">复位</button>
+        </div>
+      </div>
+    </section>
+    <aside class="ag-panel" aria-label="参数化节点面板">
+      <nav class="ag-tabs" role="tablist">
+        ${tabs.map(([id, label]) => `<button type="button" role="tab" data-ag-tab="${id}" aria-selected="${String(id === tab)}">${label}</button>`).join('')}
+      </nav>
+      <div class="ag-panel-scroll" data-ag-body></div>
+    </aside>
+  </div>`);
+
+  const stageEl = root.querySelector('[data-ag-stage]');
+  const svgEl = root.querySelector('[data-ag-svg]');
+  const bodyEl = root.querySelector('[data-ag-body]');
+  const undoBtn = root.querySelector('[data-ag-action="undo"]');
+  const redoBtn = root.querySelector('[data-ag-action="redo"]');
+  const saveBtn = root.querySelector('[data-ag-action="save"]');
+
+  function syncTelemetry(tel) {
+    const o = root.querySelector('[data-tel="omega"]');
+    const l = root.querySelector('[data-tel="lag"]');
+    const f = root.querySelector('[data-tel="flare"]');
+    if (o) o.textContent = `${tel.omegaDeg}°/s`;
+    if (l) l.textContent = `${tel.twistLagDeg}°`;
+    if (f) f.textContent = `${tel.maxFlare}%`;
+  }
+
+  preview = mountAigalaPreview(stageEl, design, {
+    backdrop,
+    spinMode,
+    spinDegPerSec: spinDeg,
+    onTelemetry: syncTelemetry,
+  });
+
+  function commit(nextDesign, { record = true, refit = false, rebuildPanel = true } = {}) {
+    if (record) {
+      past.push(structuredClone(design));
+      if (past.length > 40) past.shift();
+      future.length = 0;
+    }
+    design = parseAigala(nextDesign);
+    preview?.updateDesign(design, { refit });
+    if (viewMode === 'svg') renderSvgStage();
+    if (rebuildPanel) renderPanel();
+    syncToolbar();
+    notice('');
+  }
+
+  function renderSvgStage() {
+    svgEl.innerHTML = exportAigalaSvg(design);
+  }
+
+  function syncToolbar() {
+    undoBtn.disabled = past.length === 0;
+    redoBtn.disabled = future.length === 0;
+    saveBtn.textContent = savedId ? '保存修改' : '存入素材柜';
+    root.querySelectorAll('[data-ag-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.agTab === tab)));
+    root.querySelectorAll('[data-ag-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.agView === viewMode)));
+    root.querySelectorAll('[data-ag-bg]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.agBg === backdrop)));
+    stageEl.hidden = viewMode !== '3d';
+    svgEl.hidden = viewMode !== 'svg';
+    const spinBtn = root.querySelector('[data-ag-spin-toggle]');
+    if (spinBtn) spinBtn.setAttribute('aria-pressed', String(spinMode === 'spin'));
+    const omegaInput = root.querySelector('[data-ag-omega]');
+    const omegaOut = root.querySelector('[data-ag-omega-out]');
+    if (omegaInput) omegaInput.value = String(spinDeg);
+    if (omegaOut) omegaOut.textContent = `${spinDeg}°/s`;
+  }
+
+  function clampSelection() {
+    const branches = design.tails.branches;
+    if (!branches.length) {
+      selectedBranch = 0;
+      selectedNode = 0;
+      return;
+    }
+    selectedBranch = Math.max(0, Math.min(selectedBranch, branches.length - 1));
+    const nodes = branches[selectedBranch].nodes;
+    selectedNode = Math.max(0, Math.min(selectedNode, nodes.length - 1));
+  }
+
+  function shelfPalettes() {
+    try {
+      return shelf.list().filter(r => r.kind === 'palette');
+    } catch {
+      return [];
+    }
+  }
+
+  function renderPanel() {
+    clampSelection();
+    if (tab === 'presets') {
+      const layout = computeAigalaLayout(design);
+      bodyEl.innerHTML = `
+        <div class="ag-section">
+          <h3>德昂族「艾格拉」传统与变体预设</h3>
+          <p class="ag-hint">德昂语「艾格拉」（Aigala）意为“眼睛盯上了你”，是云南芒市三台山乡等地的定情与祈福手作挂件。</p>
+          <div class="ag-preset-grid">
+            ${AIGALA_PRESETS.map(p => `
+              <button type="button" class="ag-preset-card" data-ag-preset="${p.id}" aria-pressed="${String(design.presetId === p.id)}">
+                <span class="ag-preset-thumb">${exportAigalaSvg(p.design)}</span>
+                <strong>${escape(p.name)}</strong>
+                <small>${escape(p.subtitle)}</small>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="ag-section">
+          <h3>山野灵感与作品导出</h3>
+          <p class="ag-meta-line">当前结构：${layout.nodeCount} 个参数节点 · 总高约 ${layout.totalHeightCm} cm · ${design.tails.branches.length} 股挂链</p>
+          <div class="ag-action-row">
+            <button type="button" data-ag-action="randomize">山野随机配色</button>
+            <button type="button" data-ag-action="export-glb">导出 .glb</button>
+            <button type="button" data-ag-action="export-json">导出 .json</button>
+            <button type="button" data-ag-action="export-svg">导出 .svg</button>
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (tab === 'eye') {
+      const e = design.eye;
+      const savedPalettes = shelfPalettes();
+      bodyEl.innerHTML = `
+        <div class="ag-section">
+          <h3>竹木骨架几何</h3>
+          <div class="ag-radio-row">
+            <span>骨架臂数</span>
+            <div>${[4, 6, 8].map(n => `<button type="button" data-ag-arms="${n}" aria-pressed="${String(e.arms === n)}">${n === 4 ? '4 十字' : n === 6 ? '6 六角' : '8 八角'}</button>`).join('')}</div>
+          </div>
+          <label class="ag-toggle"><span>双层错位叠加骨架</span><input type="checkbox" data-ag="eye.doubleLayer" ${e.doubleLayer ? 'checked' : ''}></label>
+          ${slider('eye.size', '菱形半径', 3.0, 10.5, 0.2, e.size, ' cm')}
+          ${slider('eye.aspect', '纵横长宽比', 0.75, 1.35, 0.02, e.aspect, '×')}
+          ${slider('eye.stickRadius', '竹签粗细', 0.10, 0.38, 0.01, e.stickRadius, ' cm')}
+          ${slider('eye.stickOverhang', '竹尖外露', 0.0, 1.6, 0.05, e.stickOverhang, ' cm')}
+          <label class="ag-color-inline"><span>竹骨颜色</span><input type="color" data-ag="eye.stickColor" value="${e.stickColor}"></label>
+        </div>
+        <div class="ag-section">
+          <div class="ag-row-head">
+            <h3>同心绕线节点（由内向外 ${e.rings.length} 圈）</h3>
+            <div>
+              <button type="button" data-ag-ring-op="reverse">反转</button>
+              <button type="button" data-ag-ring-op="add" ${e.rings.length >= 10 ? 'disabled' : ''}>+ 加一圈</button>
+            </div>
+          </div>
+          <div class="ag-ring-list">
+            ${e.rings.map((r, i) => `
+              <div class="ag-ring-row" data-ring-idx="${i}">
+                <span class="ag-ring-idx">${i === 0 ? '芯' : i + 1}</span>
+                <input type="color" data-ag-ring-color="${i}" value="${r.color}" aria-label="第 ${i + 1} 圈颜色">
+                <input type="range" data-ag-ring-turns="${i}" min="1" max="6" step="1" value="${r.turns}" title="绕线匝数">
+                <output>${r.turns} 匝</output>
+                <button type="button" data-ag-ring-up="${i}" ${i === 0 ? 'disabled' : ''} title="向内移">↑</button>
+                <button type="button" data-ag-ring-del="${i}" ${e.rings.length <= 2 ? 'disabled' : ''} title="移除">×</button>
+              </div>
+              <div class="ag-ring-quick">${paletteDots(`data-ag-ring-pick="${i}"`, r.color)}</div>
+            `).join('')}
+          </div>
+          ${savedPalettes.length ? `
+            <div class="ag-shelf-palettes">
+              <span>套用素材柜色卡：</span>
+              <select data-ag-apply-palette>
+                <option value="">选择色卡…</option>
+                ${savedPalettes.map(p => `<option value="${escape(p.id)}">${escape(p.name)}</option>`).join('')}
+              </select>
+            </div>` : ''}
+        </div>`;
+      return;
+    }
+
+    if (tab === 'pompoms') {
+      const p = design.pompoms;
+      const cornerNames = ['顶角', '右角', '底角', '左角'];
+      bodyEl.innerHTML = `
+        <div class="ag-section">
+          <h3>角点绒球配置</h3>
+          <div class="ag-radio-row">
+            <span>分布位置</span>
+            <div>${[['all', '四角全配'], ['vertical', '上下双球'], ['sides', '左右双球'], ['none', '无角球']].map(([v, l]) =>
+              `<button type="button" data-ag-pom-place="${v}" aria-pressed="${String(p.placement === v)}">${l}</button>`
+            ).join('')}</div>
+          </div>
+          ${slider('pompoms.radius', '绒球半径', 0.7, 2.5, 0.05, p.radius, ' cm')}
+          ${slider('pompoms.fluff', '毛簇蓬松度', 0.15, 0.85, 0.02, p.fluff, '')}
+        </div>
+        <div class="ag-section">
+          <h3>绒球配色模式</h3>
+          <div class="ag-radio-row">
+            <span>配色方式</span>
+            <div>${[['uniform', '统一单色'], ['axis', '纵横撞色'], ['custom', '四角独立']].map(([v, l]) =>
+              `<button type="button" data-ag-pom-mode="${v}" aria-pressed="${String(p.colorMode === v)}">${l}</button>`
+            ).join('')}</div>
+          </div>
+          ${p.colorMode === 'uniform' ? `
+            <label class="ag-color-inline"><span>统一球色</span><input type="color" data-ag-pom-color="0" value="${p.colors[0]}"></label>
+            ${paletteDots('data-ag-pom-pick="0"', p.colors[0])}
+          ` : p.colorMode === 'axis' ? `
+            <label class="ag-color-inline"><span>纵轴球色（上下）</span><input type="color" data-ag-pom-color="0" value="${p.colors[0]}"></label>
+            ${paletteDots('data-ag-pom-pick="0"', p.colors[0])}
+            <label class="ag-color-inline"><span>横轴球色（左右）</span><input type="color" data-ag-pom-color="1" value="${p.colors[1]}"></label>
+            ${paletteDots('data-ag-pom-pick="1"', p.colors[1])}
+          ` : cornerNames.map((cn, idx) => `
+            <label class="ag-color-inline"><span>${cn}</span><input type="color" data-ag-pom-color="${idx}" value="${p.colors[idx]}"></label>
+            ${paletteDots(`data-ag-pom-pick="${idx}"`, p.colors[idx])}
+          `).join('')}
+        </div>`;
+      return;
+    }
+
+    if (tab === 'tails') {
+      const c = design.cord;
+      const t = design.tails;
+      const branches = t.branches;
+      const curBranch = branches[selectedBranch];
+      const curNode = curBranch?.nodes[selectedNode];
+      bodyEl.innerHTML = `
+        <div class="ag-section">
+          <h3>顶部悬绳节点</h3>
+          <div class="ag-radio-row">
+            <span>挂绳式样</span>
+            <div>${[['braided', '双股麻花'], ['single', '纯色双线'], ['beaded', '穿珠挂绳']].map(([v, l]) =>
+              `<button type="button" data-ag-cord-style="${v}" aria-pressed="${String(c.style === v)}">${l}</button>`
+            ).join('')}</div>
+          </div>
+          ${slider('cord.length', '挂绳长度', 4.5, 18.0, 0.5, c.length, ' cm')}
+          ${slider('cord.thickness', '挂绳粗细', 0.14, 0.50, 0.02, c.thickness, ' cm')}
+          <label class="ag-color-inline"><span>主绳色</span><input type="color" data-ag="cord.color" value="${c.color}"></label>
+          ${c.style !== 'single' ? `<label class="ag-color-inline"><span>${c.style === 'beaded' ? '绳珠色' : '副股绞色'}</span><input type="color" data-ag="cord.braidColor" value="${c.braidColor}"></label>` : ''}
+        </div>
+        <div class="ag-section">
+          <h3>下垂挂链分支（${branches.length} 股）</h3>
+          <div class="ag-radio-row">
+            <span>分支数量</span>
+            <div>${[0, 1, 2, 3].map(n => `<button type="button" data-ag-branch-count="${n}" aria-pressed="${String(branches.length === n)}">${n === 0 ? '无穗' : `${n} 股`}</button>`).join('')}</div>
+          </div>
+          ${branches.length > 1 ? `
+            ${slider('tails.forkSpread', '分支展开距', 0.5, 4.8, 0.1, t.forkSpread, ' cm')}
+            <label class="ag-toggle"><span>各分支结构同步编辑</span><input type="checkbox" data-ag="tails.symmetric" ${t.symmetric ? 'checked' : ''}></label>
+          ` : ''}
+        </div>
+        ${branches.length ? `
+          <div class="ag-section">
+            <div class="ag-row-head">
+              <h3>节点链编排</h3>
+              ${branches.length > 1 && !t.symmetric ? `<div class="ag-branch-pills">${branches.map((_, i) => `<button type="button" data-ag-sel-branch="${i}" aria-pressed="${String(i === selectedBranch)}">第 ${i + 1} 股</button>`).join('')}</div>` : ''}
+            </div>
+            <div class="ag-chain-graph">
+              <span class="ag-chain-anchor">底锚点</span>
+              ${curBranch.nodes.map((n, ni) => `
+                <span class="ag-chain-arrow">→</span>
+                <button type="button" class="ag-chain-node" data-ag-sel-node="${ni}" aria-pressed="${String(ni === selectedNode)}">${escape(TAIL_NODE_TYPES[n.type])}</button>
+              `).join('')}
+            </div>
+            <div class="ag-add-nodes">
+              ${Object.entries(TAIL_NODE_TYPES).map(([k, lbl]) => `<button type="button" data-ag-add-node="${k}" ${curBranch.nodes.length >= 8 ? 'disabled' : ''}>+ ${lbl}</button>`).join('')}
+            </div>
+            ${curNode ? renderNodeInspector(curNode, curBranch.nodes.length) : ''}
+          </div>` : ''}`;
+      return;
+    }
+
+    // physics tab
+    const ph = design.physics;
+    const layout = computeAigalaLayout(design);
+    bodyEl.innerHTML = `
+      <div class="ag-section">
+        <h3>多级链接物理参数</h3>
+        <p class="ag-hint">主菱形绕顶部挂绳产生扭转滞后与复摆；下垂各分支通过世界空间 Verlet/PBD 链与分支间球体软碰撞实时解算。</p>
+        ${slider('physics.gravity', '重力倍率', 0.4, 2.0, 0.05, ph.gravity, '×')}
+        ${slider('physics.damping', '空气阻尼', 0.02, 0.32, 0.01, ph.damping, '')}
+        ${slider('physics.cordStiffness', '悬绳扭转刚度', 0.3, 2.4, 0.05, ph.cordStiffness, '×')}
+        <label class="ag-toggle"><span>分支间绒球/珠串碰撞排斥</span><input type="checkbox" data-ag="physics.chainCollision" ${ph.chainCollision ? 'checked' : ''}></label>
+      </div>
+      <div class="ag-section">
+        <h3>角速度运动测试模式</h3>
+        <div class="ag-motion-grid">
+          <button type="button" data-ag-motion="manual:0" aria-pressed="${String(spinMode === 'manual')}">自由手拨</button>
+          <button type="button" data-ag-motion="breeze:0" aria-pressed="${String(spinMode === 'breeze')}">山风微晃</button>
+          <button type="button" data-ag-motion="spin:90" aria-pressed="${String(spinMode === 'spin' && Math.abs(spinDeg) <= 130)}">慢速旋转 90°/s</button>
+          <button type="button" data-ag-motion="spin:260" aria-pressed="${String(spinMode === 'spin' && Math.abs(spinDeg) > 130)}">疾速离心 260°/s</button>
+          <button type="button" data-ag-motion="oscillate:180" aria-pressed="${String(spinMode === 'oscillate')}">往复扭转摆</button>
+        </div>
+        <p class="ag-meta-line">节点总数：${layout.nodeCount} · 总悬挂高度：${layout.totalHeightCm} cm</p>
+      </div>`;
+  }
+
+  function renderNodeInspector(node, totalNodes) {
+    const moveBtns = `<div class="ag-row-head">
+      <strong>编辑：${escape(TAIL_NODE_TYPES[node.type])}</strong>
+      <div>
+        <button type="button" data-ag-node-move="-1" ${selectedNode === 0 ? 'disabled' : ''}>上移</button>
+        <button type="button" data-ag-node-move="1" ${selectedNode >= totalNodes - 1 ? 'disabled' : ''}>下移</button>
+        <button type="button" data-ag-node-del ${totalNodes <= 1 ? 'disabled' : ''}>删除</button>
+      </div>
+    </div>`;
+
+    if (node.type === 'cord') {
+      return `<div class="ag-node-box">${moveBtns}
+        <div class="ag-radio-row"><span>绳体</span><div>
+          <button type="button" data-ag-node-field="style" data-val="braided" aria-pressed="${String(node.style === 'braided')}">麻花双色</button>
+          <button type="button" data-ag-node-field="style" data-val="single" aria-pressed="${String(node.style === 'single')}">单色</button>
+        </div></div>
+        ${slider('node.length', '绳段长度', 0.8, 10.0, 0.2, node.length, ' cm')}
+        ${slider('node.thickness', '绳径', 0.14, 0.55, 0.02, node.thickness, ' cm')}
+        <label class="ag-color-inline"><span>绳色</span><input type="color" data-ag-node="color" value="${node.color}"></label>
+        ${node.style === 'braided' ? `<label class="ag-color-inline"><span>副股色</span><input type="color" data-ag-node="braidColor" value="${node.braidColor}"></label>` : ''}
+      </div>`;
+    }
+
+    if (node.type === 'beads') {
+      return `<div class="ag-node-box">${moveBtns}
+        ${slider('node.count', '珠子颗数', 1, 12, 1, node.count, ' 颗')}
+        ${slider('node.size', '珠径', 0.30, 1.10, 0.02, node.size, ' cm')}
+        <div class="ag-radio-row"><span>珠形</span><div>${Object.entries(BEAD_SHAPES).map(([k, l]) =>
+          `<button type="button" data-ag-node-field="shape" data-val="${k}" aria-pressed="${String(node.shape === k)}">${l}</button>`
+        ).join('')}</div></div>
+        <div class="ag-radio-row"><span>材质</span><div>${Object.entries(BEAD_MATERIALS).map(([k, spec]) =>
+          `<button type="button" data-ag-node-field="material" data-val="${k}" aria-pressed="${String(node.material === k)}">${spec.label}</button>`
+        ).join('')}</div></div>
+        <label class="ag-toggle"><span>居中点缀异形大主珠</span><input type="checkbox" data-ag-node-check="accentCenter" ${node.accentCenter ? 'checked' : ''}></label>
+        ${node.accentCenter ? `
+          ${slider('node.accentSize', '主珠直径', 0.50, 1.60, 0.05, node.accentSize, ' cm')}
+          <label class="ag-color-inline"><span>主珠颜色</span><input type="color" data-ag-node="accentColor" value="${node.accentColor}"></label>
+        ` : ''}
+        <div class="ag-bead-colors">
+          <span>循环配色序列</span>
+          <div>${node.colors.map((hex, ci) => `
+            <span class="ag-seq-chip">
+              <input type="color" data-ag-node-seq="${ci}" value="${hex}">
+              ${node.colors.length > 1 ? `<button type="button" data-ag-seq-del="${ci}" title="删色">×</button>` : ''}
+            </span>
+          `).join('')}
+          ${node.colors.length < 8 ? `<button type="button" data-ag-seq-add>+</button>` : ''}</div>
+        </div>
+      </div>`;
+    }
+
+    if (node.type === 'pompom') {
+      return `<div class="ag-node-box">${moveBtns}
+        ${slider('node.radius', '绒球半径', 0.6, 2.4, 0.05, node.radius, ' cm')}
+        ${slider('node.fluff', '蓬松度', 0.15, 0.85, 0.02, node.fluff, '')}
+        <label class="ag-color-inline"><span>绒球颜色</span><input type="color" data-ag-node="color" value="${node.color}"></label>
+        ${paletteDots('data-ag-node-pick="color"', node.color)}
+      </div>`;
+    }
+
+    if (node.type === 'miniEye') {
+      return `<div class="ag-node-box">${moveBtns}
+        ${slider('node.size', '子菱半径', 1.2, 3.8, 0.1, node.size, ' cm')}
+        <label class="ag-color-inline"><span>竹骨颜色</span><input type="color" data-ag-node="stickColor" value="${node.stickColor}"></label>
+        <div class="ag-bead-colors">
+          <span>内→外彩线</span>
+          <div>${node.colors.map((hex, ci) => `
+            <span class="ag-seq-chip">
+              <input type="color" data-ag-node-seq="${ci}" value="${hex}">
+              ${node.colors.length > 2 ? `<button type="button" data-ag-seq-del="${ci}">×</button>` : ''}
+            </span>
+          `).join('')}
+          ${node.colors.length < 5 ? `<button type="button" data-ag-seq-add>+</button>` : ''}</div>
+        </div>
+      </div>`;
+    }
+
+    // tassel
+    return `<div class="ag-node-box">${moveBtns}
+      ${slider('node.length', '流苏长度', 2.2, 10.5, 0.2, node.length, ' cm')}
+      ${slider('node.strandCount', '丝束股数', 8, 26, 2, node.strandCount, ' 股')}
+      ${slider('node.spread', '静止散开度', 0.15, 0.85, 0.02, node.spread, '')}
+      <label class="ag-color-inline"><span>绕线帽色</span><input type="color" data-ag-node="capColor" value="${node.capColor}"></label>
+      <div class="ag-bead-colors">
+        <span>丝线混色</span>
+        <div>${node.colors.map((hex, ci) => `
+          <span class="ag-seq-chip">
+            <input type="color" data-ag-node-seq="${ci}" value="${hex}">
+            ${node.colors.length > 1 ? `<button type="button" data-ag-seq-del="${ci}">×</button>` : ''}
+          </span>
+        `).join('')}
+        ${node.colors.length < 8 ? `<button type="button" data-ag-seq-add>+</button>` : ''}</div>
+      </div>
+    </div>`;
+  }
+
+  function cloneForMutate() {
+    return structuredClone(design);
+  }
+
+  function syncBranchSymmetry(draft, sourceBranchIdx) {
+    if (!draft.tails.symmetric || draft.tails.branches.length <= 1) return;
+    const src = draft.tails.branches[sourceBranchIdx];
+    draft.tails.branches = draft.tails.branches.map((_, i) => (i === sourceBranchIdx ? src : structuredClone(src)));
+  }
+
+  function applyPathValue(obj, path, value) {
+    const [sec, key] = path.split('.');
+    if (sec === 'node') {
+      const branch = obj.tails.branches[selectedBranch];
+      if (!branch) return;
+      branch.nodes[selectedNode][key] = value;
+      syncBranchSymmetry(obj, selectedBranch);
+      return;
+    }
+    obj[sec][key] = value;
+  }
+
+  function newTailNode(type) {
+    if (type === 'cord') return { type: 'cord', length: 3.2, thickness: 0.26, style: 'braided', color: '#b7d922', braidColor: '#f7d017' };
+    if (type === 'beads') return { type: 'beads', count: 4, size: 0.5, shape: 'round', material: 'glass', colors: ['#52b9e8', '#f7d017', '#f05a1a', '#e31c79'], accentCenter: false, accentColor: '#25b55a', accentSize: 0.9 };
+    if (type === 'pompom') return { type: 'pompom', radius: 1.35, color: '#df1720', fluff: 0.54 };
+    if (type === 'miniEye') return { type: 'miniEye', size: 2.1, colors: ['#f7d017', '#1626a8', '#df1720'], stickColor: '#d4b886' };
+    return { type: 'tassel', length: 4.6, strandCount: 16, spread: 0.42, colors: ['#df1720', '#f7d017', '#0c8c42', '#1299c2'], capColor: '#df1720' };
+  }
+
+  renderPanel();
+  syncToolbar();
+
+  root.addEventListener('input', event => {
+    const target = event.target;
+    if (target.matches('[data-ag-name]')) {
+      name = target.value;
+      return;
+    }
+    if (target.matches('[data-ag-omega]')) {
+      spinDeg = target.valueAsNumber;
+      spinMode = Math.abs(spinDeg) < 1 ? 'manual' : 'spin';
+      preview?.setSpin({ mode: spinMode, degPerSec: spinDeg });
+      syncToolbar();
+      return;
+    }
+    if (target.dataset.ag) {
+      const path = target.dataset.ag;
+      const val = target.type === 'checkbox' ? target.checked : target.type === 'range' ? target.valueAsNumber : target.value;
+      const isRange = target.type === 'range';
+      const draft = cloneForMutate();
+      applyPathValue(draft, path, val);
+      const out = root.querySelector(`[data-ag-out="${path}"]`);
+      if (out) {
+        const unit = out.textContent.replace(/^-?\d+(?:\.\d+)?/, '');
+        out.textContent = `${val}${unit}`;
+      }
+      if (path.startsWith('physics.') && isRange) {
+        design = parseAigala(draft);
+        preview?.setPhysicsParams(design.physics);
+        return;
+      }
+      commit(draft, { record: !isRange || !liveTyping, rebuildPanel: !isRange });
+      if (isRange) liveTyping = true;
+      return;
+    }
+    if (target.dataset.agRingColor !== undefined) {
+      const idx = Number(target.dataset.agRingColor);
+      const draft = cloneForMutate();
+      draft.eye.rings[idx].color = target.value;
+      commit(draft, { record: false, rebuildPanel: false });
+      return;
+    }
+    if (target.dataset.agRingTurns !== undefined) {
+      const idx = Number(target.dataset.agRingTurns);
+      const draft = cloneForMutate();
+      draft.eye.rings[idx].turns = target.valueAsNumber;
+      if (target.nextElementSibling) target.nextElementSibling.textContent = `${target.valueAsNumber} 匝`;
+      commit(draft, { record: !liveTyping, rebuildPanel: false });
+      liveTyping = true;
+      return;
+    }
+    if (target.dataset.agPomColor !== undefined) {
+      const idx = Number(target.dataset.agPomColor);
+      const draft = cloneForMutate();
+      draft.pompoms.colors[idx] = target.value;
+      commit(draft, { record: false, rebuildPanel: false });
+      return;
+    }
+    if (target.dataset.agNode !== undefined) {
+      const key = target.dataset.agNode;
+      const draft = cloneForMutate();
+      const branch = draft.tails.branches[selectedBranch];
+      if (branch) {
+        branch.nodes[selectedNode][key] = target.value;
+        syncBranchSymmetry(draft, selectedBranch);
+        commit(draft, { record: false, rebuildPanel: false });
+      }
+      return;
+    }
+    if (target.dataset.agNodeCheck !== undefined) {
+      const key = target.dataset.agNodeCheck;
+      const draft = cloneForMutate();
+      const branch = draft.tails.branches[selectedBranch];
+      if (branch) {
+        branch.nodes[selectedNode][key] = target.checked;
+        syncBranchSymmetry(draft, selectedBranch);
+        commit(draft, { refit: true });
+      }
+      return;
+    }
+    if (target.dataset.agNodeSeq !== undefined) {
+      const ci = Number(target.dataset.agNodeSeq);
+      const draft = cloneForMutate();
+      const branch = draft.tails.branches[selectedBranch];
+      if (branch) {
+        branch.nodes[selectedNode].colors[ci] = target.value;
+        syncBranchSymmetry(draft, selectedBranch);
+        commit(draft, { record: false, rebuildPanel: false });
+      }
+    }
+  }, { signal });
+
+  root.addEventListener('change', event => {
+    liveTyping = false;
+    const target = event.target;
+    if (target.matches('[data-ag-apply-palette]') && target.value) {
+      try {
+        const entry = shelf.list().find(r => r.id === target.value);
+        if (!entry) return;
+        const colors = entry.payload?.schema === 'ww-color-set'
+          ? entry.payload.colors
+          : parsePalette(entry.payload).stripes.map(s => s.color);
+        if (colors.length >= 2) {
+          const draft = cloneForMutate();
+          draft.eye.rings = colors.slice(0, 8).map(c => ({ color: c, turns: 2 }));
+          commit(draft, { record: true });
+        }
+      } catch (error) {
+        notice(error.message, true);
+      }
+    }
+  }, { signal });
+
+  root.addEventListener('click', event => {
+    const btn = event.target.closest('button');
+    if (!btn) return;
+
+    if (btn.dataset.agTab) {
+      tab = btn.dataset.agTab;
+      renderPanel();
+      syncToolbar();
+      return;
+    }
+    if (btn.dataset.agView) {
+      viewMode = btn.dataset.agView;
+      if (viewMode === 'svg') renderSvgStage();
+      syncToolbar();
+      return;
+    }
+    if (btn.dataset.agBg) {
+      backdrop = btn.dataset.agBg;
+      preview?.setBackdrop(backdrop);
+      syncToolbar();
+      return;
+    }
+    if (btn.hasAttribute('data-ag-spin-toggle')) {
+      spinMode = spinMode === 'spin' ? 'manual' : 'spin';
+      if (spinMode === 'spin' && Math.abs(spinDeg) < 10) spinDeg = 120;
+      preview?.setSpin({ mode: spinMode, degPerSec: spinDeg });
+      syncToolbar();
+      if (tab === 'physics') renderPanel();
+      return;
+    }
+    if (btn.dataset.agMotion) {
+      const [m, deg] = btn.dataset.agMotion.split(':');
+      spinMode = m;
+      if (Number(deg)) spinDeg = Number(deg);
+      preview?.setSpin({ mode: spinMode, degPerSec: spinDeg });
+      syncToolbar();
+      renderPanel();
+      return;
+    }
+    if (btn.dataset.agPreset) {
+      const preset = AIGALA_PRESETS.find(p => p.id === btn.dataset.agPreset);
+      if (!preset) return;
+      name = preset.name;
+      const nameInput = root.querySelector('[data-ag-name]');
+      if (nameInput) nameInput.value = name;
+      commit(makeAigalaPreset(preset.id), { refit: true });
+      return;
+    }
+    if (btn.dataset.agArms) {
+      const draft = cloneForMutate();
+      draft.eye.arms = Number(btn.dataset.agArms);
+      commit(draft);
+      return;
+    }
+    if (btn.dataset.agRingOp) {
+      const draft = cloneForMutate();
+      if (btn.dataset.agRingOp === 'reverse') {
+        draft.eye.rings.reverse();
+      } else if (btn.dataset.agRingOp === 'add' && draft.eye.rings.length < 10) {
+        const nextCol = DEANG_YARN_PALETTE[(draft.eye.rings.length * 3) % DEANG_YARN_PALETTE.length].color;
+        draft.eye.rings.push({ color: nextCol, turns: 2 });
+      }
+      commit(draft);
+      return;
+    }
+    if (btn.dataset.agRingUp !== undefined) {
+      const i = Number(btn.dataset.agRingUp);
+      if (i > 0) {
+        const draft = cloneForMutate();
+        [draft.eye.rings[i - 1], draft.eye.rings[i]] = [draft.eye.rings[i], draft.eye.rings[i - 1]];
+        commit(draft);
+      }
+      return;
+    }
+    if (btn.dataset.agRingDel !== undefined) {
+      const i = Number(btn.dataset.agRingDel);
+      if (design.eye.rings.length > 2) {
+        const draft = cloneForMutate();
+        draft.eye.rings.splice(i, 1);
+        commit(draft);
+      }
+      return;
+    }
+    if (btn.dataset.agRingPick !== undefined) {
+      const i = Number(btn.dataset.agRingPick);
+      const draft = cloneForMutate();
+      draft.eye.rings[i].color = btn.dataset.hex;
+      commit(draft);
+      return;
+    }
+    if (btn.dataset.agPomPlace) {
+      const draft = cloneForMutate();
+      draft.pompoms.placement = btn.dataset.agPomPlace;
+      commit(draft);
+      return;
+    }
+    if (btn.dataset.agPomMode) {
+      const draft = cloneForMutate();
+      draft.pompoms.colorMode = btn.dataset.agPomMode;
+      commit(draft);
+      return;
+    }
+    if (btn.dataset.agPomPick !== undefined) {
+      const idx = Number(btn.dataset.agPomPick);
+      const draft = cloneForMutate();
+      draft.pompoms.colors[idx] = btn.dataset.hex;
+      commit(draft);
+      return;
+    }
+    if (btn.dataset.agCordStyle) {
+      const draft = cloneForMutate();
+      draft.cord.style = btn.dataset.agCordStyle;
+      commit(draft);
+      return;
+    }
+    if (btn.dataset.agBranchCount !== undefined) {
+      const targetCount = Number(btn.dataset.agBranchCount);
+      const draft = cloneForMutate();
+      const cur = draft.tails.branches;
+      while (cur.length < targetCount) {
+        const template = cur[0] ? structuredClone(cur[0]) : { nodes: [newTailNode('beads'), newTailNode('pompom'), newTailNode('tassel')] };
+        cur.push(template);
+      }
+      if (cur.length > targetCount) cur.length = targetCount;
+      commit(draft, { refit: true });
+      return;
+    }
+    if (btn.dataset.agSelBranch !== undefined) {
+      selectedBranch = Number(btn.dataset.agSelBranch);
+      selectedNode = 0;
+      renderPanel();
+      return;
+    }
+    if (btn.dataset.agSelNode !== undefined) {
+      selectedNode = Number(btn.dataset.agSelNode);
+      renderPanel();
+      return;
+    }
+    if (btn.dataset.agAddNode) {
+      const draft = cloneForMutate();
+      const branch = draft.tails.branches[selectedBranch];
+      if (branch && branch.nodes.length < 8) {
+        branch.nodes.push(newTailNode(btn.dataset.agAddNode));
+        selectedNode = branch.nodes.length - 1;
+        syncBranchSymmetry(draft, selectedBranch);
+        commit(draft, { refit: true });
+      }
+      return;
+    }
+    if (btn.dataset.agNodeMove) {
+      const delta = Number(btn.dataset.agNodeMove);
+      const draft = cloneForMutate();
+      const branch = draft.tails.branches[selectedBranch];
+      const next = selectedNode + delta;
+      if (branch && next >= 0 && next < branch.nodes.length) {
+        [branch.nodes[selectedNode], branch.nodes[next]] = [branch.nodes[next], branch.nodes[selectedNode]];
+        selectedNode = next;
+        syncBranchSymmetry(draft, selectedBranch);
+        commit(draft);
+      }
+      return;
+    }
+    if (btn.hasAttribute('data-ag-node-del')) {
+      const draft = cloneForMutate();
+      const branch = draft.tails.branches[selectedBranch];
+      if (branch && branch.nodes.length > 1) {
+        branch.nodes.splice(selectedNode, 1);
+        selectedNode = Math.max(0, selectedNode - 1);
+        syncBranchSymmetry(draft, selectedBranch);
+        commit(draft, { refit: true });
+      }
+      return;
+    }
+    if (btn.dataset.agNodeField) {
+      const draft = cloneForMutate();
+      const branch = draft.tails.branches[selectedBranch];
+      if (branch) {
+        branch.nodes[selectedNode][btn.dataset.agNodeField] = btn.dataset.val;
+        syncBranchSymmetry(draft, selectedBranch);
+        commit(draft);
+      }
+      return;
+    }
+    if (btn.dataset.agNodePick) {
+      const draft = cloneForMutate();
+      const branch = draft.tails.branches[selectedBranch];
+      if (branch) {
+        branch.nodes[selectedNode][btn.dataset.agNodePick] = btn.dataset.hex;
+        syncBranchSymmetry(draft, selectedBranch);
+        commit(draft);
+      }
+      return;
+    }
+    if (btn.hasAttribute('data-ag-seq-add')) {
+      const draft = cloneForMutate();
+      const branch = draft.tails.branches[selectedBranch];
+      const node = branch?.nodes[selectedNode];
+      if (node?.colors && node.colors.length < 8) {
+        node.colors.push(DEANG_YARN_PALETTE[(node.colors.length * 4) % DEANG_YARN_PALETTE.length].color);
+        syncBranchSymmetry(draft, selectedBranch);
+        commit(draft);
+      }
+      return;
+    }
+    if (btn.dataset.agSeqDel !== undefined) {
+      const ci = Number(btn.dataset.agSeqDel);
+      const draft = cloneForMutate();
+      const branch = draft.tails.branches[selectedBranch];
+      const node = branch?.nodes[selectedNode];
+      if (node?.colors && node.colors.length > 1) {
+        node.colors.splice(ci, 1);
+        syncBranchSymmetry(draft, selectedBranch);
+        commit(draft);
+      }
+      return;
+    }
+
+    const action = btn.dataset.agAction;
+    if (!action) return;
+    if (action === 'undo' && past.length) {
+      future.push(structuredClone(design));
+      commit(past.pop(), { record: false, refit: true });
+    } else if (action === 'redo' && future.length) {
+      past.push(structuredClone(design));
+      commit(future.pop(), { record: false, refit: true });
+    } else if (action === 'save') {
+      try {
+        const cleanName = (name || '').trim().slice(0, 100) || '德昂族爱情之眼';
+        const row = shelf.put({ id: savedId || undefined, kind: 'drawing', name: cleanName, payload: parseAigala(design) });
+        savedId = row.id;
+        syncToolbar();
+        notice('已保存到本机素材柜，可在个人主页或素材柜继续编辑。');
+      } catch (error) {
+        notice(error.message, true);
+      }
+    } else if (action === 'randomize') {
+      const pool = DEANG_YARN_PALETTE.slice(0, 14).map(p => p.color);
+      const pick = () => pool[Math.floor(Math.random() * pool.length)];
+      const draft = cloneForMutate();
+      draft.presetId = 'custom';
+      draft.eye.rings = draft.eye.rings.map(r => ({ ...r, color: pick() }));
+      const pCol = pick();
+      draft.pompoms.colors = [pCol, pick(), pCol, pick()];
+      draft.cord.color = pCol;
+      for (const b of draft.tails.branches) {
+        for (const n of b.nodes) {
+          if (n.type === 'pompom') n.color = pCol;
+          else if (n.type === 'tassel') n.colors = [pick(), pick(), pick(), pick()];
+          else if (n.type === 'beads') n.colors = [pick(), pick(), pick(), pick()];
+        }
+      }
+      commit(draft);
+    } else if (action === 'flick') {
+      preview?.flick({ torque: 6.5, swingX: 0.65, swingZ: 1.5 });
+    } else if (action === 'burst') {
+      spinMode = 'spin';
+      spinDeg = 280;
+      preview?.setSpin({ mode: 'spin', degPerSec: 280 });
+      preview?.flick({ torque: 12.0, swingX: 0.4, swingZ: 1.8 });
+      syncToolbar();
+      if (tab === 'physics') renderPanel();
+    } else if (action === 'stop') {
+      spinMode = 'manual';
+      preview?.resetPhysics();
+      syncToolbar();
+      if (tab === 'physics') renderPanel();
+    } else if (action === 'reset-view') {
+      preview?.resetView();
+    } else if (action === 'export-glb') {
+      downloadBlob(`${(name || 'aigala').trim()}.glb`, exportAigalaGLB(design), 'model/gltf-binary');
+    } else if (action === 'export-json') {
+      downloadBlob(`${(name || 'aigala').trim()}.json`, JSON.stringify(design, null, 2), 'application/json');
+    } else if (action === 'export-svg') {
+      downloadBlob(`${(name || 'aigala').trim()}.svg`, exportAigalaSvg(design), 'image/svg+xml');
+    }
+  }, { signal });
+
+  signal.addEventListener('abort', () => {
+    preview?.dispose();
+    preview = null;
+  }, { once: true });
+}

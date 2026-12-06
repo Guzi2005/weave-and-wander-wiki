@@ -1,4 +1,4 @@
-export const liangshanBookId = 'WW-BIB-NJSKSH93';
+export const liangshanBookId = 'WW-BIB-LSYZWWTP-2026';
 export const liangshanId = 'ethnic-07-liangshan';
 export const bookTitle = '凉山彝族文物图谱·服装';
 

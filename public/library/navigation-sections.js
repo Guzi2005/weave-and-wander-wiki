@@ -5,7 +5,8 @@ export const materialSections = [
 
 export const researchSections = [
   ['books','图书画册','recipes'], ['institutions','人文机构','building-arch'],
-  ['exhibitions','展览','images'], ['websites','站点','globe'], ['techniques','技艺与目录','motifs']
+  ['exhibitions','展览','images'], ['websites','站点','globe'], ['techniques','技艺与目录','motifs'],
+  ['calendar','世界日历','calendar']
 ].map(([key,label,icon])=>({key,label,icon,href:key==='all'?'#/research':'#/research/'+key}));
 
 const choices = rows => rows.map(([href,label,icon])=>({href,label,icon}));
@@ -32,7 +33,7 @@ export const tabSections = {
   atlas: [{key:'atlas',label:'服饰地图',icon:'map',href:'#/atlas'},...materialSections],
   research: researchSections,
   experience: choices([
-    ['#/experience/skirt','百褶裙编辑器','hanger'], ['#/experience/cut','剪贴编辑器','scissors'],
+    ['#/experience/skirt','百褶裙编辑器','hanger'], ['#/experience/aigala','爱情之眼挂件编辑器','nodes'], ['#/experience/cut','剪贴编辑器','scissors'],
     ['#/experience/woodblock','木模戳编辑器','scissors'], ['#/experience/swatches','配色卡编辑器','color-swatch'], ['#/experience/palette','条带纹样编辑器','stripe-fan'], ['#/experience/shelf','我的图纸与色卡','sample-cabinet']
   ])
 };

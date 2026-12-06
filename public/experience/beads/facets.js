@@ -187,19 +187,23 @@ export function beadStamp(bead,angle,clipId,pitch=PITCH,environment='studio'){
   const cr=Math.cos(roll),sr=Math.sin(roll);
   const points=mesh.vertices.map(([x,y,z])=>project([x,y*cr-z*sr,y*sr+z*cr],cos,sin,foreshortening,sinPitch));
   const flat=environment==='flat',strong=environment==='strong',palette=flat?printPalette(color):null;
-  const glass=material==='glass'&&!flat, visible=[], front=[];
+  const gem={clarity:bead.clarity,marrow:bead.marrow,sparkle:bead.sparkle};
+  const clarity=bead.clarity??(material==='glass'?.74:material==='stone'?.36:material==='amber'?.54:0);
+  const translucent=!flat&&(material==='glass'||(clarity>=.25&&(material==='stone'||material==='amber')));
+  const transmit=material==='glass'?(.28+.54*clarity):(.52*clarity);
+  const visible=[], front=[];
   for(const face of mesh.faces){
     const vertices=face.map(i=>points[i]);
     const normal=faceNormal(vertices);
     const back=normal[2]<0;
     if(normal[2]>0)front.push(face);
-    if(Math.abs(normal[2])<.001 || (back&&!glass))continue;
+    if(Math.abs(normal[2])<.001 || (back&&!translucent))continue;
     const lightNormal=back?normal.map(n=>-n):normal;
     const lit=faceted?lightNormal.map(v=>Math.round(v*5)/5):lightNormal;
     const key=-.51*lit[0]-.64*lit[1]+.57*lit[2];
     const fill=flat?palette[key<-.2?0:key<.19?1:key<.77?2:3]:faceColor(base,lit,material,strong);
     // Transmitted colour comes from the projected rear facets; oblique crown faces transmit less.
-    const opacity=glass&&!back?' fill-opacity="'+(.77-.36*normal[2]).toFixed(2)+'"':'';
+    const opacity=translucent&&!back?' fill-opacity="'+Math.max(.34,1-transmit*(.32+.45*normal[2])).toFixed(2)+'"':'';
     visible.push({depth:vertices.reduce((sum,v)=>sum+v[2],0)/vertices.length,
       path:'<path d="M'+vertices.map(point).join(' ')+'Z" fill="'+fill+'"'+opacity+'/>'});
   }
@@ -211,6 +215,6 @@ export function beadStamp(bead,angle,clipId,pitch=PITCH,environment='studio'){
   const gradient=polish?`<radialGradient id="${clipId}-polish" cx="32%" cy="25%" r="76%"><stop stop-color="${faceColor(base,[-.48,-.6,.64],material,strong)}"/><stop offset=".43" stop-color="${color}"/><stop offset="1" stop-color="${faceColor(base,[.65,.72,.24],material,strong)}"/></radialGradient>`:'';
   const finish=polish?`<path d="${outline}" fill="url(#${clipId}-polish)" opacity=".78"/>`:'';
   const grain=material==='earthenware'&&!flat?clayGrain(angle,pitch):'';
-  const sheen=flat?'':materialFinish(material,color,clipId,angle,bead.angle??0,strong);
+  const sheen=flat?'':materialFinish(material,color,clipId,angle,bead.angle??0,strong,gem);
   return `<defs>${gradient}<clipPath id="${clipId}"><path d="${outline}"/></clipPath></defs><g clip-path="url(#${clipId})"><path d="${outline}" fill="${color}"/><g shape-rendering="crispEdges">${visible.map(f=>f.path).join('')}</g>${finish}${sheen}${grain}</g>`;
 }

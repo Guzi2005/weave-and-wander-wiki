@@ -20,31 +20,35 @@ export function mountAiReviews(view){
       if(!section.isConnected)return;
       const endpoint='/api/admin/reviews/'+hash;
       const button=document.createElement('button');
-      button.type='button';button.className='ai-review-pill';button.textContent='AI生成';
+      button.type='button';button.className='ai-review-pill';button.textContent='AI';
+      button.setAttribute('aria-pressed','false');
       if(section.matches('.ap-book-catalog'))section.insertBefore(button,section.querySelector(':scope > [data-section-tools]'));
       else heading.append(button);
+      let isAccepted=false;
       async function update(method){
         button.disabled=true;
         try{
           const response=await fetch(endpoint,{method,cache:'no-store'});
           if(!response.ok)throw Error();
           const {accepted}=await response.json();
-          button.textContent=accepted?'✓':'AI生成';
-          button.classList.toggle('is-accepted',accepted);
-          button.setAttribute('aria-label',accepted?'已人工验收':'复核本节内容后点击验收');
-          button.title=accepted?'此版本已经人工验收':'复核本节内容后点击验收';
-          button.disabled=accepted;
-          if(accepted && method==='POST'){
+          isAccepted=Boolean(accepted);
+          button.textContent=isAccepted?'✓':'AI';
+          button.classList.toggle('is-accepted',isAccepted);
+          button.setAttribute('aria-pressed',String(isAccepted));
+          button.setAttribute('aria-label',isAccepted?'已人工验收，点击切换回待验收':'AI生成内容，复核后点击验收');
+          button.title=isAccepted?'已人工验收，再次点击切换回 AI 待验收':'AI生成内容，复核后点击标记为已人工验收';
+          button.disabled=false;
+          if(method==='POST' || method==='DELETE'){
             window.dispatchEvent(new CustomEvent(reviewUpdateKey,{detail:hash}));
-            try{localStorage.setItem(reviewUpdateKey,hash);}catch{}
+            try{localStorage.setItem(reviewUpdateKey,hash+':'+Date.now());}catch{}
             const query=new URLSearchParams(location.hash.split('?')[1]);
-            if(section.isConnected && query.get('review')===section.dataset.aiSection)location.hash='#/admin/reviews';
+            if(isAccepted && method==='POST' && section.isConnected && query.get('review')===section.dataset.aiSection)location.hash='#/admin/reviews';
           }
         }catch{
           button.title='验收服务暂不可用，点击重试';button.disabled=false;
         }
       }
-      button.onclick=event=>{event.preventDefault();event.stopPropagation();update('POST');};
+      button.onclick=event=>{event.preventDefault();event.stopPropagation();update(isAccepted?'DELETE':'POST');};
       await update('GET');
     }finally{pending.delete(section);}
   }

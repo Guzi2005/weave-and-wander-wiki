@@ -10,7 +10,7 @@ export function buildRibbonColliders(model){
   model.updateWorldMatrix(true,true);
   const inverse=model.matrixWorld.clone().invert(),parts=[];
   model.traverseVisible(mesh=>{
-    if(!mesh.isMesh||!(/Head2|HairCap|Neck|Torso|Mannequin|Calf|Mitten|Skirt|Apron|Blouse|Cuff|Sash|Shirt|Trouser|Shoe|Sole|Sleeve/i.test(mesh.name)))return;
+    if(!mesh.isMesh||!(/Head2|HairCap|Neck|Torso|Mannequin|TailoredShell|StandingCollar|PreviewThigh|Calf|Mitten|Skirt|Apron|Blouse|Cuff|Sash|Shirt|Trouser|Shoe|Sole|Sleeve/i.test(mesh.name)))return;
     const matrix=inverse.clone().multiply(mesh.matrixWorld),g=mesh.geometry;
     const points=Array.from({length:g.attributes.position.count},(_,i)=>mesh.getVertexPosition(i,new T.Vector3()).applyMatrix4(matrix));
     const box=new T.Box3().setFromPoints(points),height=box.max.y-box.min.y;

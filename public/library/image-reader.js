@@ -53,9 +53,9 @@ export function openImageReader({thumbs,index=0,continuous=false,trigger,signal}
     if(continuous && !event.ctrlKey && !event.metaKey)return;
     event.preventDefault();
     const at={x:event.clientX,y:event.clientY};
-    const sensitivity=event.ctrlKey ? .012 : .0025;
+    const sensitivity=event.ctrlKey ? .005 : .001;
     const pixels=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?pages.clientHeight:1);
-    zoom(at,at,Math.exp(Math.max(-2,Math.min(2,-pixels*sensitivity))));
+    zoom(at,at,Math.exp(Math.max(-.35,Math.min(.35,-pixels*sensitivity))));
   },{passive:false});
   pages.ondblclick=e=>{const at={x:e.clientX,y:e.clientY};zoom(at,at,scale!==1?1/scale:2);};
   pages.onpointerdown=e=>{
@@ -74,7 +74,7 @@ export function openImageReader({thumbs,index=0,continuous=false,trigger,signal}
     if(!['+','=','-','0'].includes(event.key))return;
     event.preventDefault();
     const box=pages.getBoundingClientRect(),at={x:box.x+box.width/2,y:box.y+box.height/2};
-    zoom(at,at,event.key==='0'?1/scale:event.key==='-' ? .8 : 1.25);
+    zoom(at,at,event.key==='0'?1/scale:event.key==='-' ? 1/1.08 : 1.08);
   });
   const close=()=>{if(dialog.open)dialog.close();};
   dialog.firstElementChild.onclick=close;

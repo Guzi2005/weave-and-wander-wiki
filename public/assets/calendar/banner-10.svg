@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" fill="none" stroke="#1d2226" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+  <rect width="960" height="540" fill="#ee9664" stroke="none"/>
+  <!-- Upper-left: Colombian Quibdo San Pacho festive pennants -->
+  <g>
+    <path d="M26 78Q140 128 286 92" stroke-width="3.5"/>
+    <path d="M44 85l38 11-18 52-28-40Z" fill="#f4cb42"/>
+    <path d="M96 98l40 6-14 54-32-38Z" fill="#469688"/>
+    <path d="M150 105l40 1-10 54-34-36Z" fill="#d94e43"/>
+    <path d="M204 104l40-6-4 54-38-32Z" fill="#7c63a6"/>
+    <path d="M254 96l34-10 0 52-36-26Z" fill="#fff7e2"/>
+  </g>
+  <!-- Upper-center: Golden Chrysanthemum -->
+  <g transform="translate(476,94)">
+    <g fill="#f7cf46">
+      <ellipse cx="0" cy="-36" rx="11" ry="24"/>
+      <ellipse cx="0" cy="36" rx="11" ry="24"/>
+      <ellipse cx="-36" cy="0" rx="24" ry="11"/>
+      <ellipse cx="36" cy="0" rx="24" ry="11"/>
+      <ellipse cx="-26" cy="-26" rx="11" ry="24" transform="rotate(-45 -26 -26)"/>
+      <ellipse cx="26" cy="-26" rx="11" ry="24" transform="rotate(45 26 -26)"/>
+      <ellipse cx="-26" cy="26" rx="11" ry="24" transform="rotate(45 -26 26)"/>
+      <ellipse cx="26" cy="26" rx="11" ry="24" transform="rotate(-45 26 26)"/>
+    </g>
+    <circle cx="0" cy="0" r="18" fill="#d95342"/>
+    <circle cx="0" cy="0" r="7" fill="#fff6de"/>
+  </g>
+  <!-- Upper-right: Japanese autumn red maple leaves -->
+  <g transform="translate(760,104) rotate(12)">
+    <path d="M0-58l14 26 28-14-14 28 32 10-28 18 14 22-30-6-6 26-10-24-28 8 12-24-30-14 30-14-14-26 28 12Z" fill="#d6453a"/>
+    <path d="M0-42v94M0 0l26-16M0 0l-26-14M0 16l24 14M0 16l-24 12" stroke-width="2.6"/>
+  </g>
+  <g transform="translate(868,170) rotate(-18) scale(.62)">
+    <path d="M0-58l14 26 28-14-14 28 32 10-28 18 14 22-30-6-6 26-10-24-28 8 12-24-30-14 30-14-14-26 28 12Z" fill="#f3c742"/>
+    <path d="M0-42v94M0 0l26-16M0 0l-26-14" stroke-width="3"/>
+  </g>
+  <!-- Lower-left: Afro-Colombian festival drum -->
+  <g transform="translate(154,432) rotate(-8)">
+    <path d="M-54-44h108l-14 86H-40Z" fill="#469688"/>
+    <path d="M-50-20h100l-5 28H-45Z" fill="#f4cb42"/>
+    <path d="M-47-6l16 14 16-14 15 14 16-14 16 14 14-14" stroke-width="3"/>
+    <ellipse cx="0" cy="-44" rx="54" ry="15" fill="#fff7e2"/>
+    <ellipse cx="0" cy="42" rx="40" ry="11" fill="#d94e43"/>
+    <path d="M-44-32l12 68M-16-29l6 70M16-29l-6 70M44-32l-12 68" stroke-width="2.6"/>
+  </g>
+  <!-- Lower-center: European woven autumn harvest ribbon bow -->
+  <g transform="translate(476,438)">
+    <path d="M-92 14c-14-22 10-44 42-28l50 22 50-22c32-16 56 6 42 28-12 18-40 16-92-4-52 20-80 22-92 4Z" fill="#7c63a6"/>
+    <path d="M-24 14l-26 48 24-6 18 14 14-56M24 14l26 48-24-6-18 14-14-56" fill="#f4cb42"/>
+    <circle cx="0" cy="6" r="18" fill="#d94e43"/>
+    <circle cx="0" cy="6" r="6" fill="#fff7e2"/>
+  </g>
+  <!-- Lower-right: Plump autumn persimmons on branch -->
+  <g transform="translate(790,424)">
+    <path d="M-84-54Q0-68 92-36" stroke="#4f3528" stroke-width="4.5"/>
+    <ellipse cx="-24" cy="4" rx="44" ry="36" fill="#e65c32"/>
+    <path d="M-46-28l22-14 22 14-9 12h-26Z" fill="#4f9462"/>
+    <ellipse cx="48" cy="18" rx="38" ry="32" fill="#f27a34"/>
+    <path d="M30-10l18-12 18 12-8 10H38Z" fill="#4f9462"/>
+  </g>
+  <!-- Sparkling floating stars & dots -->
+  <path d="M342 74l6 14 14 6-14 6-6 14-6-14-14-6 14-6Z" fill="#fff7e2"/>
+  <path d="M626 92l5 12 12 5-12 5-5 12-5-12-12-5 12-5Z" fill="#fff7e2"/>
+  <path d="M304 426l6 13 13 6-13 6-6 13-6-13-13-6 13-6Z" fill="#f7cf46"/>
+  <path d="M642 418l5 12 12 5-12 5-5 12-5-12-12-5 12-5Z" fill="#469688"/>
+  <circle cx="102" cy="240" r="8" fill="#fff7e2"/>
+  <circle cx="888" cy="296" r="9" fill="#f7cf46"/>
+  <!-- Centered 3D-extruded block lettering: OCTOBER -->
+  <g font-family="'Arial Black','Ysabeau',sans-serif" font-weight="900" font-size="118" text-anchor="middle" stroke="#1d2226" stroke-width="4.2" paint-order="stroke">
+    <!-- Extrusion shadow layer -->
+    <g transform="translate(9,10)">
+      <text x="192" y="314" fill="#2c665c">O</text>
+      <text x="290" y="314" fill="#c79b22">C</text>
+      <text x="382" y="314" fill="#57427c">T</text>
+      <text x="480" y="314" fill="#cfc3a8">O</text>
+      <text x="578" y="314" fill="#a8352c">B</text>
+      <text x="670" y="314" fill="#2c665c">E</text>
+      <text x="764" y="314" fill="#c79b22">R</text>
+    </g>
+    <!-- Front face layer -->
+    <text x="192" y="314" fill="#4aa091">O</text>
+    <text x="290" y="314" fill="#f7cf46">C</text>
+    <text x="382" y="314" fill="#856ab8">T</text>
+    <text x="480" y="314" fill="#fff7e2">O</text>
+    <text x="578" y="314" fill="#de5246">B</text>
+    <text x="670" y="314" fill="#4aa091">E</text>
+    <text x="764" y="314" fill="#f7cf46">R</text>
+  </g>
+</svg>

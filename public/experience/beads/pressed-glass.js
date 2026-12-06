@@ -132,7 +132,7 @@ function view(shape,angle,pitch,glass,roll,faceted=false){
 export function pressedShadow(shape,angle,pitch,material,roll=0){
   return `<path d="${view(shape,angle,pitch,material==='glass',roll).bands[0]}" fill-rule="evenodd"/>`;
 }
-export function pressedStamp({shape,color,material,angle:roll=0,faceted=false},angle,id,pitch,environment){
+export function pressedStamp({shape,color,material,angle:roll=0,faceted=false,clarity,marrow,sparkle},angle,id,pitch,environment){
   const {bands,density}=view(shape,angle,pitch,material==='glass',roll,faceted),base=color.slice(1).match(/../g).map(v=>parseInt(v,16));
   const contrast={glass:.58,stone:.63,ceramic:.51,metal:.74,wood:.45,earthenware:.37,pearl:.40,amber:.69,lacquer:.82,plastic:.5}[material];
   const path=(d,fill)=>`<path d="${d}" fill="${fill}" fill-rule="evenodd"/>`;
@@ -152,7 +152,8 @@ export function pressedStamp({shape,color,material,angle:roll=0,faceted=false},a
   // Apply transmission once to the whole bead, so overlapping tone bands do not
   // accumulate opacity. The thin rim can transmit a little of the underlying cord.
   const mask=!flat&&density.length?`<mask id="${id}-density" maskUnits="userSpaceOnUse" x="-16" y="-16" width="32" height="32"><rect x="-16" y="-16" width="32" height="32" fill="white" opacity=".68"/><g opacity=".58">${path(density[0],'white')}</g><g opacity=".64">${path(density[1],'white')}</g></mask>`:'';
-  const sheen=flat?'':materialFinish(material,color,id,angle,roll,strong);
+  const gem=material==='pearl'||material==='amber'?{clarity,marrow,sparkle}:{clarity:clarity??0,marrow:marrow??0,sparkle:sparkle??0};
+  const sheen=flat?'':materialFinish(material,color,id,angle,roll,strong,gem);
   const grain=!flat&&material==='earthenware'?clayGrain(angle,pitch):'';
   return `<defs><clipPath id="${id}"><path d="${bands[0]}" clip-rule="evenodd"/></clipPath>${mask}</defs><g clip-path="url(#${id})" ${mask?`mask="url(#${id}-density)"`:''}>${fills}${sheen}${grain}</g>`;
 }

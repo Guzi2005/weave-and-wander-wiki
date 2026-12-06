@@ -349,7 +349,11 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
           el('img',{src:t.cover,alt:'',loading:'lazy'}),el('span',{text:t.name})
         ]);
       });
-      page.append(el('section',{class:'research-topic-sheet'},[el('h2',{text:'数字策展专题'}),link(home+'/metadata','元数据著录规范'),el('nav',{class:'research-topic-cards','aria-label':'数字策展专题'},cards)]));
+      page.append(el('section',{class:'research-topic-sheet'},[
+        el('h2',{text:'数字策展专题'}),
+        el('div',{class:'research-topic-tools'},[link(home+'/calendar','世界日历'),link(home+'/metadata','元数据著录规范')]),
+        el('nav',{class:'research-topic-cards','aria-label':'数字策展专题'},cards)
+      ]));
     }
   }else{const title=section==='edit'&&readOnly?'请在本地编辑研究资料':'条目不存在';crumb(title);heading(title);}
   const layout=detail?el('div',{class:'research-article-layout'},[page]):page;

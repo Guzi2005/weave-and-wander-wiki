@@ -15,7 +15,7 @@ function collarProfile(model,spine){
     if(!o.isMesh)return;
     let n=o;
     while(n && n!==model){
-      if(/^(Neck$|MannequinTorso|MosuoBlouse|Mosuo(?:StandingCollar|Collar|OverlappingLapel)|UkrShirt|shirt)/i.test(n.name)){
+      if(/^(Neck$|MannequinTorso|TailoredShell|StandingCollar|MosuoBlouse|Mosuo(?:StandingCollar|Collar|OverlappingLapel)|UkrShirt|shirt)/i.test(n.name)){
         meshes.push(o);break;
       }
       n=n.parent;
@@ -108,7 +108,9 @@ export function createAvatarJewelry(model,styleMaterial){
   for(const type of ['stud','hoop','drop']){
     const pair=new T.Group();pairs[type]=pair;earRoot.add(pair);pair.visible=false;
     for(const sign of [-1,1]){
-      const pivot=new T.Group();pair.add(pivot);const hit=lobe(model.getObjectByName(sign===1?'_MeshInstance3D_3':'Ear'),head,sign);
+      const pivot=new T.Group();pair.add(pivot);
+      const earMesh=model.getObjectByName(sign===1?'_MeshInstance3D_3':'Ear')||(sign===1?model.getObjectByName('Ear2'):null);
+      const hit=earMesh?lobe(earMesh,head,sign):new T.Vector3(sign*.27,.23,.01);
       pivot.position.copy(hit);
       piece(pivot,new T.IcosahedronGeometry(type==='stud'?.016:.008,1)).position.z=.002;
       const swing=new T.Group();pivot.add(swing);mounts.push({swing,sign,type,state:{a:0,v:0}});
@@ -222,7 +224,7 @@ export function createAvatarJewelry(model,styleMaterial){
   function refit(){
     if(!neck.visible)return;
     const current=[];
-    model.traverseVisible(n=>{if(n.isMesh&&/Blouse|UkrShirt|shirt|Collar/i.test(n.name))current.push(n.uuid);});
+    model.traverseVisible(n=>{if(n.isMesh&&/TailoredShell|StandingCollar|Blouse|UkrShirt|shirt|Collar/i.test(n.name))current.push(n.uuid);});
     const key=current.join('/');
     if(key!==garmentSignature){garmentSignature=key;profile=null;build();}
   }

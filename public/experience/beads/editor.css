@@ -71,8 +71,13 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-shapes,.bead-materials,.bead-presets{display:grid;gap:2px}
 .bead-shapes{grid-template-columns:repeat(auto-fill,minmax(32px,1fr))}
 .bead-materials{grid-template-columns:repeat(5,minmax(0,1fr))}
-.bead-classics{display:flex;gap:4px;align-items:center;margin:5px 0 3px}
+.bead-classics{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:5px 0 3px}
 .bead-classics button{width:37px;justify-content:center}
+.bead-gem-finish{margin:2px 0 6px}
+.bead-gem-finish[hidden]{display:none}
+.bead-gem-row{display:grid;grid-template-columns:2.4rem minmax(0,1fr) 2.3rem;align-items:center;gap:6px;margin:2px 0}
+.bead-gem-row input[type=range]{width:100%;min-width:0;padding:0;accent-color:var(--bead-active);background:none}
+.bead-gem-row output{font:11px/1.2 var(--sans);color:var(--bead-muted);text-align:right;font-variant-numeric:tabular-nums}
 .bead-mat{display:flex;flex-direction:column;flex:1;min-height:0;margin-top:5px}
 .bead-layout-tools{display:flex;align-items:center;gap:4px;flex-wrap:wrap;align-self:flex-start;margin:4px 0 0 4px;padding:2px 3px;border-radius:5px;background:var(--bead-floor);min-height:32px}
 .bead-layout-tools button,.bead-studio .bead-dye{display:inline-grid;place-items:center;width:30px;height:30px;padding:0}

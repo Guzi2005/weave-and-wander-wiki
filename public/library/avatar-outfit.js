@@ -9,16 +9,28 @@ const basic={top:'shirt',bottom:'trousers',shoes:'basic_shoes'};
 // Multi-primitive GLTF nodes become Groups. Labels on the exported parent
 // distinguish clothing from skin, joints, hair and expressions.
 function fileFor(slot,choice){
+  if(!choice||choice==='default')return null;
+  if(choice==='mosuo')return 'mosuo_ensemble';
   if(choice==='lhasa')return 'lhasa_bola';
   if(choice==='ukrainian')return slot==='top'?'ukrainian-blouse':'ukrainian_ensemble';
   return choice==='basic'?basic[slot]:null;
 }
 function underShoe(mesh){return /^(FlatSole|ShoeUpper|InstepStrap)/.test(mesh.name);}
+const nativeTop=/^(TailoredShell|StandingCollar|CuffBinding\d*|CuffThickness\d*|SleeveLining\d*|Petal\d+|FlowerCenter|Button\d+)$/;
+const nativeBottom=/^(LongSkirt|HemRibbon|FineHemRibbon|WaistRibbon)$/;
 function garmentSlot(node,source){
+  if(source==='native'){
+    if(nativeTop.test(node.name))return 'top';
+    if(nativeBottom.test(node.name))return 'bottom';
+  }
   for(let part=node;part;part=part.parent){
     const name=part.name;
     if(/^shoe[LR]$/.test(name))return 'shoes';
-    if(source==='mosuo'){
+    if(source==='native'){
+      if(name==='garment')return 'top';
+      if(name==='skirt')return 'bottom';
+    }
+    if(source==='mosuo'||source==='native'){
       if(/^Mosuo(?:MagentaEdgedInsole|InsoleBinding)/.test(name))return 'shoes';
       if(/^Mosuo(?:PleatedSkirt|RaisedRedHemStripe|BroadWaistSash|SashWovenLine)/.test(name))return 'bottom';
       if(/^Mosuo(?:Blouse|Cuff|StandingCollar|Collar|OverlappingLapel)/.test(name))return 'top';
@@ -94,14 +106,10 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
   }
   model.traverse(mesh=>{
     if(!mesh.isMesh)return;
-    if(/^(Calf|LegMannequin)\d*$/.test(mesh.name))legShell.push({mesh,visible:mesh.visible});
-    const slot=garmentSlot(mesh,'mosuo');
+    if(/^(Calf|PreviewThigh|LegMannequin)\d*$/.test(mesh.name))legShell.push({mesh,visible:mesh.visible});
+    const slot=garmentSlot(mesh,'native');
     if(!slot)return;
     originals.push({mesh,material:mesh.material,visible:mesh.visible});
-    if(slot==='shoes'&&underShoe(mesh)){
-      shifted.push({mesh,original:mesh.geometry});
-      mesh.geometry=mesh.geometry.clone().translate(0,0,-.025);
-    }
     native[slot].push(styleMesh(mesh));
   });
   model.add(wardrobe);
@@ -149,13 +157,14 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
       const groups={top:[],bottom:[],shoes:[]},excluded=[];
       gltf.scene.traverse(mesh=>{
         if(!mesh.isMesh)return;
-        let slot=file==='ukrainian_ensemble'?garmentSlot(mesh,'ukrainian'):slots.find(s=>basic[s]===file);
+        let slot=file==='ukrainian_ensemble'?garmentSlot(mesh,'ukrainian'):file==='mosuo_ensemble'?garmentSlot(mesh,'mosuo'):slots.find(s=>basic[s]===file);
         if(file==='lhasa_bola')slot=mesh.name.startsWith('LhasaShirt')?'top':'bottom';
         if(file==='ukrainian-blouse')slot=fitBlouse(mesh)?'top':null;
         if(file==='ukrainian_ensemble'){
           if(slot==='top'||mesh.name.startsWith('WhiteSockInstep'))slot=null;
           if(slot==='shoes'&&underShoe(mesh))mesh.geometry.translate(0,0,-.025);
         }
+        if(file==='mosuo_ensemble'&&slot==='shoes'&&underShoe(mesh))mesh.geometry.translate(0,0,-.025);
         if(slot)groups[slot].push(styleMesh(mesh,file==='ukrainian_ensemble'&&/^Ukr(?:Underskirt|Overskirt|Apron)/.test(mesh.name)?skirtAngle:null));
         else excluded.push(mesh);
       });
@@ -172,7 +181,7 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
     get skirtTwist(){return skirtAngle.value;},
     update(appearance={}){
       if(disposed)return;
-      const state=Object.fromEntries(slots.flatMap(s=>[[s,appearance?.[s]||'mosuo'],[s+'Color',appearance?.[s+'Color']||null]]));
+      const state=Object.fromEntries(slots.flatMap(s=>[[s,appearance?.[s]||'default'],[s+'Color',appearance?.[s+'Color']||null]]));
       state.skinColor=appearance?.skinColor||null;state.sockLength=appearance?.sockLength||'none';state.sockColor=appearance?.sockColor||null;
       if(Object.keys(state).every(k=>state[k]===desired[k]))return;
       desired=state;

@@ -227,7 +227,7 @@ export function mountBraidRenderer(container,initialParams,signal) {
         new T.Vector3().setFromMatrixPosition(matrix).applyMatrix4(mesh.matrix).add(boneOrigin));
       shapeKey=key;
     }
-    if(mesh.geometry.userData.ribbonMotion?.length){
+    if(mesh.geometry.userData.ribbonMotion?.length||mesh.geometry.userData.hairMotionRanges?.length){
       environment??=buildRibbonColliders(mannequin);
       mannequin.updateWorldMatrix(true,true);
       const matrix=mannequin.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
@@ -267,7 +267,7 @@ export function mountBraidRenderer(container,initialParams,signal) {
     paths=result;
     const frame=braidPortraitFrame(params);
     viewer=mountViewer(container,{
-      portraitArea:container.parentElement.querySelector('.braid-frame'),root:container,modelUrl:'/assets/models/mosuo_ensemble.glb',staticPose:true,
+      portraitArea:container.parentElement.querySelector('.braid-frame'),root:container,modelUrl:'/experience/profile-granddaughter.glb',staticPose:true,
       initialYaw:frame.yaw,portraitHeight:frame.height,target:frame.target,
       pickSurface:{
         armed:()=>container.dataset.pickHead==='true',
@@ -290,8 +290,12 @@ export function mountBraidRenderer(container,initialParams,signal) {
       onError:error=>{container.textContent='模型加载失败：'+error.message;},
       prepareModel(model){
         mannequin=model;
-        model.getObjectByName('headwear').visible=false;
-        model.traverse(node=>{if(node.isMesh)for(const mat of [].concat(node.material))costumeInk(mat);});
+        const hw=model.getObjectByName('headwear');if(hw)hw.visible=false;
+        model.traverse(node=>{
+          if(!node.isMesh)return;
+          if(/^(LowBun\d*|_MeshInstance3D_8)$/.test(node.name))node.visible=false;
+          for(const mat of [].concat(node.material))costumeInk(mat);
+        });
         for(const name of ['HairCap','HairPart']){
           const hair=model.getObjectByName(name);
           if(hair)for(const material of [].concat(hair.material))hairMaterials.add(material);
@@ -303,7 +307,7 @@ export function mountBraidRenderer(container,initialParams,signal) {
         costumeInk(material);
         mesh=new T.Mesh(new T.BufferGeometry(),material);
         mesh.name='InteractivePathBraid';
-        const slot=model.getObjectByName('HeadwearSlot');
+        const slot=model.getObjectByName('HeadwearSlot')||model.getObjectByName('Head');
         slot.add(mesh);
         model.updateMatrixWorld(true);
         model.getObjectByName('Head').attach(mesh);

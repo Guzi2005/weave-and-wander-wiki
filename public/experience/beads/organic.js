@@ -54,8 +54,8 @@ export function organicShadow(shape,angle,pitch,material,roll=0){
   if(isPressedGlass(shape))return pressedShadow(shape,angle,pitch,material,roll);
   return `<path transform="${poseMatrix(shape,angle,pitch,roll)}" d="${outlines[shape]}"/>`;
 }
-export function organicStamp({shape,material,color,angle:roll=0,faceted=false},angle,id,pitch,environment){
-  if(isPressedGlass(shape))return pressedStamp({shape,material,color,angle:roll,faceted},angle,id,pitch,environment);
+export function organicStamp({shape,material,color,angle:roll=0,faceted=false,clarity,marrow,sparkle},angle,id,pitch,environment){
+  if(isPressedGlass(shape))return pressedStamp({shape,material,color,angle:roll,faceted,clarity,marrow,sparkle},angle,id,pitch,environment);
   const silhouette=outlines[shape],t=tones(color,material,angle,pitch);
   const flat=environment==='flat',strong=environment==='strong';
   if(strong){
@@ -71,7 +71,7 @@ export function organicStamp({shape,material,color,angle:roll=0,faceted=false},a
   const diffuse=`<radialGradient id="${id}-tone" cx="${cx}%" cy="${cy}%" r="83%"><stop stop-color="${t.light}"/><stop offset=".49" stop-color="${color}"/><stop offset=".83" stop-color="${t.shade}"/><stop offset="1" stop-color="${t.deep}"/></radialGradient>`;
   const detail=flat?(showDetail>.08?surfaces[shape](t,true):path('M-16 2Q0 12 16 0V12H-16Z',t.shade)):
     `<g opacity="${showDetail}">${surfaces[shape](t,false)}</g>`;
-  const sheen=flat?'':materialFinish(material,color,id,angle,roll,strong);
+  const sheen=flat?'':materialFinish(material,color,id,angle,roll,strong,{clarity,marrow,sparkle});
   return `<g transform="${poseMatrix(shape,angle,pitch,roll)}"><defs><clipPath id="${id}"><path d="${silhouette}"/></clipPath>${flat?'':diffuse}</defs>`
     +path(silhouette,color)+(flat?'':path(silhouette,`url(#${id}-tone)`))+`<g clip-path="url(#${id})">${detail}${sheen}${cuts}${material==='earthenware'&&!flat?clayGrain(angle,pitch):''}</g></g>`;
 }

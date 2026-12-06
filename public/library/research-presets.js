@@ -44,10 +44,10 @@ const presets=[
     siteSplit:30.28,siteUpper:81.3,
     siteImages:[{src:'/assets/research/4dculture-brand.png',alt:'4DCulture 标志'},{src:'/assets/research/4dculture-erasmus.png',alt:'欧盟 Erasmus+ 计划共同资助'},{src:'/assets/research/4dculture-platform.webp',alt:'4DCulture 平台首页'}],
     cover:'/assets/research/4dculture-brand.png', url:'https://platform.4dculture.eu/',
-    summary:'4DCulture 是一个以舞蹈和穿着为主题的欧洲教育项目。民俗百科收录立陶宛、德国、希腊、保加利亚和葡萄牙五国的材料，并与舞蹈虚拟现实体验、服饰和舞蹈课程相连。',
+    summary:'4DCulture 是由欧盟 Erasmus+ 计划资助、多国文化与高校机构合作的传统服饰与舞蹈数字化教育项目，下设欧洲五国（立陶宛、德国、希腊、保加利亚、葡萄牙）民俗百科及三维虚拟舞步、试衣体验课程。',
     sections:[
-      {key:'regions',title:'选材与地域',text:'立陶宛篇先列出五个民族志区域，再集中介绍 Aukštaitija 地区十九世纪至二十世纪初的服饰。德国篇从地区差异讲到卢萨蒂亚索布人的服饰，继而观察部分天主教社群的头饰与礼服。'},
-      {key:'captions',title:'怎样读图与名称',text:'立陶宛篇图 3 将三条格纹裙分别对应到馆藏编号，图 16 把四条腰带按织作方式分组。鞋履部分沿用 vyžos、naginės 和 medpadžiai 等名称，可用原词继续检索。各国篇章的图注详略不同，可循所列图号查对原页。'},
+      {key:'regions',title:'收录范围与民族志分区',text:'立陶宛部分涵盖奥克施泰蒂亚（Aukštaitija）、萨莫吉希亚（Žemaitija）、苏瓦尔基亚（Suvalkija）、祖基亚（Dzūkija）及小立陶宛五大民族志区域，并以十九世纪至二十世纪初奥克施泰蒂亚的衬衫、围裙、腰带、头饰与鞋履标本作为主干实证；德国、希腊、保加利亚与葡萄牙篇则分别依地区或教堂教区比较山地、海岛及多民族交界地带的传统装束。'},
+      {key:'captions',title:'馆藏索引与本地术语体系',text:'各图版依据原始页码编号对应到具体地方博物馆藏品号（如立陶宛 Kupiškio 民族志博物馆 KEM 与 Biržų 博物馆 BKM），同时保留 drobulė、sermėga、vyžos、naginės、sukman、sigouni、pafti、capa de honras 等原语言服饰专名，便于沿原始出处检索核对。'},
     ],
     relatedResources:['kaunas-university-of-technology'],
     sources:[
@@ -93,8 +93,8 @@ const presets=[
     ],
     place:'立陶宛 · 考纳斯', url:'https://en.ktu.edu/',
     logo:'/assets/research/ktu-en.svg', cover:'/assets/research/ktu-santaka-cover.webp', buildingSticker:true,
-    summary:'考纳斯理工大学是 4DCulture 的合作机构。校方项目档案将这项服饰与舞蹈的数字化研究列在机械工程与设计学院生产工程系名下。',
-    sections:[{key:'building',title:'封面建筑',text:'封面取景于考纳斯的 Santaka 科技谷。白色格架围住玻璃立面，深色体块立在一侧。建筑图由参考照片抠取，左上叠放校方英文标志。'}],
+    summary:'考纳斯理工大学（Kaunas University of Technology）为 4DCulture 项目的立陶宛合作高校；校方项目档案由其机械工程与设计学院生产工程系主持传统服饰与舞蹈动作捕捉的数字化研究。',
+    sections:[{key:'building',title:'建筑与馆舍定位',text:'站点机构徽章配图取景于立陶宛考纳斯的 Santaka 科技谷创新中心，主体建筑以白色网格框架围合玻璃幕墙及深色侧翼体块。'}],
     relatedResources:['fourdculture'],
     sources:[
       {author:'Kauno technologijos universitetas',title:'Kauno technologijos universitetas',language:'lt',url:'https://ktu.edu/',accessed:'2026-12-04'},

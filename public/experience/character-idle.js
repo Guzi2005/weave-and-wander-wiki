@@ -33,7 +33,7 @@ function seatedSwing(time) {
 // and bodice breathe together. Seated hands keep their support as the chest rises.
 export function createCharacterIdle(model) {
   const pieces=model.children.slice();
-  if (!pieces.some(n=>n.name.startsWith('MannequinTorso')) || !pieces.some(n=>n.name.startsWith('LhasaSkirtWrap'))) return null;
+  if (!pieces.some(n=>/^(MannequinTorso|LhasaShirtBody|TailoredShell)/.test(n.name)) || !pieces.some(n=>n.name.startsWith('LhasaSkirtWrap'))) return null;
   const chest=new T.Group(),arms=new T.Group(),head=new T.Group(),eyes=new T.Group();
   model.add(chest,arms); chest.add(head); head.add(eyes);
   const legs=[],braces=[];

@@ -23,7 +23,7 @@ export function createWearableLag(root) {
   const bounds=new Map();
   const v=new T.Vector3();
   root.traverse(mesh=>{
-    if(!mesh.isMesh || !mesh.geometry.attributes.position)return;
+    if(!mesh.isMesh || mesh.isInstancedMesh || !mesh.geometry.attributes.position)return;
     // Skinned skirts already follow the exported hem bones.
     if(mesh.isSkinnedMesh && /skirt|apron/i.test(mesh.name+' '+mesh.parent?.name) &&
       mesh.skeleton.bones.some(bone=>bone.name==='HemFront'))return;

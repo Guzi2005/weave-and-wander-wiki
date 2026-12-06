@@ -1,6 +1,39 @@
 export const accessSchema=`CREATE TABLE IF NOT EXISTS admin_grants(uid TEXT PRIMARY KEY REFERENCES users(id), grants TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS admin_applications(id TEXT PRIMARY KEY, uid TEXT UNIQUE NOT NULL REFERENCES users(id), reason TEXT NOT NULL, createdAt INTEGER NOT NULL);
 `;
+export const mediaAnnotationsSchema=`CREATE TABLE IF NOT EXISTS media_annotations(path TEXT PRIMARY KEY, imageKind TEXT NOT NULL DEFAULT '', photoTone TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', festivalIds TEXT NOT NULL DEFAULT '[]', note TEXT NOT NULL DEFAULT '', updatedBy TEXT NOT NULL DEFAULT '', updatedAt INTEGER NOT NULL DEFAULT 0);`;
+export const mediaAnnotationUpsertSQL=`INSERT INTO media_annotations(path,imageKind,photoTone,title,festivalIds,note,updatedBy,updatedAt) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(path) DO UPDATE SET imageKind=excluded.imageKind,photoTone=excluded.photoTone,title=excluded.title,festivalIds=excluded.festivalIds,note=excluded.note,updatedBy=excluded.updatedBy,updatedAt=excluded.updatedAt`;
+const validImageKinds=new Set(['','photo','pattern','drawing']);
+const validPhotoTones=new Set(['','color','monochrome']);
+export function parseMediaAnnotationInput(raw){
+  if(!raw||typeof raw!=='object'||typeof raw.path!=='string')return null;
+  const path=raw.path.trim();
+  if(!path||path.length>512)return null;
+  const imageKind=typeof raw.imageKind==='string'?raw.imageKind.trim():'';
+  if(!validImageKinds.has(imageKind))return null;
+  const photoTone=imageKind==='photo'&&typeof raw.photoTone==='string'?raw.photoTone.trim():'';
+  if(!validPhotoTones.has(photoTone))return null;
+  const title=typeof raw.title==='string'?raw.title.trim().slice(0,160):'';
+  const note=typeof raw.note==='string'?raw.note.trim().slice(0,400):'';
+  const rawFestivals=Array.isArray(raw.festivalIds)?raw.festivalIds:[];
+  if(rawFestivals.length>24)return null;
+  const festivalIds=[];
+  for(const id of rawFestivals){
+    if(typeof id!=='string'||!/^[a-z0-9-]{2,80}$/.test(id.trim()))return null;
+    const clean=id.trim();
+    if(!festivalIds.includes(clean))festivalIds.push(clean);
+  }
+  return {path,imageKind,photoTone,title,festivalIds,note};
+}
+export function mediaAnnotationsMap(rows){
+  const map={};
+  for(const row of rows||[]){
+    let festivalIds=[];
+    try{const parsed=JSON.parse(row.festivalIds||'[]');if(Array.isArray(parsed))festivalIds=parsed;}catch{}
+    map[row.path]={path:row.path,imageKind:row.imageKind||'',photoTone:row.photoTone||'',title:row.title||'',festivalIds,note:row.note||'',updatedAt:Number(row.updatedAt)||0};
+  }
+  return map;
+}
 export const allPermissions=['content','reviews','invites','users'];
 const accessColumns=`(SELECT grants FROM admin_grants WHERE uid=users.id) AS grants,
  EXISTS(SELECT 1 FROM admin_applications WHERE uid=users.id) AS pendingAdminApplication`;
@@ -49,10 +82,102 @@ export const educationSchema = 'CREATE TABLE IF NOT EXISTS account_education (ui
 export const educationWrite = (select='VALUES(?,?,?)') =>
   'INSERT INTO account_education(uid,degree,university) '+select+
   ' ON CONFLICT(uid) DO UPDATE SET degree=COALESCE(excluded.degree,degree),university=COALESCE(excluded.university,university)';
+export const preferencesSchema = "CREATE TABLE IF NOT EXISTS account_preferences (uid TEXT PRIMARY KEY REFERENCES users(id), interests TEXT NOT NULL DEFAULT '[]', countries TEXT NOT NULL DEFAULT '[]', wardrobe TEXT NOT NULL DEFAULT '{}', extras TEXT NOT NULL DEFAULT '{}')";
+export const preferencesWrite = (select="VALUES(?,COALESCE(?,'[]'),COALESCE(?,'[]'),COALESCE(?,'{}'),COALESCE(?,'{}'))") =>
+  'INSERT INTO account_preferences(uid,interests,countries,wardrobe,extras) '+select+
+  ' ON CONFLICT(uid) DO UPDATE SET interests=COALESCE(?,interests),countries=COALESCE(?,countries),wardrobe=COALESCE(?,wardrobe),extras=COALESCE(?,extras)';
+export const preferencesRead = 'SELECT interests,countries,wardrobe,extras FROM account_preferences WHERE uid=?';
+export const IDENTITY_TAG_ALLOWLIST = ['学生','学者','手工艺从业者','游戏美术','独立工作室'];
 export const profileRead = `SELECT username,city,avatar,COALESCE(degree,'') AS degree,COALESCE(university,'') AS university
   FROM account_profiles LEFT JOIN account_education USING(uid) WHERE uid=?`;
 function validText(value, max) {
   return typeof value === 'string' && value.trim().length <= max && !/[\u0000-\u001f\u007f]/u.test(value);
+}
+export const adminWardrobeKeys = new Set([
+  'staffBadge', 'lanyardColor', 'holderColor', 'cardAccent', 'claspColor',
+  'badgeOrientation', 'lanyardLength', 'strapWidth', 'badgeScale', 'badgeTilt', 'chestOffset',
+  'armband', 'armbandColor', 'armbandTrimColor', 'armbandStyle', 'armbandWidth', 'armbandHeight', 'armbandEase',
+]);
+const wardrobeKeys = new Set(['skinColor','hairColor','eyeColor','faceShape','expression','eyeShape','earrings','earColor','jewelry','jewelryColor','necklacePreset','beadShape','necklaceLength','necklaceLayers','beadDiameter','top','topColor','bottom','bottomColor','shoes','shoesColor','waistKnot','waistColor','sockLength','sockColor', ...adminWardrobeKeys]);
+export function normalizePreferences(input, existingExtras = {}, user = null) {
+  const isAdmin = user?.role === 'admin';
+  const interests = input.interests === undefined ? null : JSON.stringify([...new Set(input.interests.map(s => s.trim()).filter(Boolean))]);
+  const countries = input.countries === undefined ? null : JSON.stringify([...new Set(input.countries)]);
+  let wardrobe = null;
+  if (input.wardrobe !== undefined) {
+    const clean = {};
+    for (const [k, v] of Object.entries(input.wardrobe)) {
+      if (!wardrobeKeys.has(k) || (adminWardrobeKeys.has(k) && !isAdmin) || v === null || v === '' || v === undefined) continue;
+      clean[k] = typeof v === 'number' ? v : String(v).trim();
+    }
+    wardrobe = JSON.stringify(clean);
+  }
+  const hasExtras = input.visitedCountries !== undefined || input.identityTags !== undefined || input.favorites !== undefined || input.pinnedWorks !== undefined;
+  let extras = null;
+  if (hasExtras) {
+    const merged = { ...(existingExtras && typeof existingExtras === 'object' ? existingExtras : {}) };
+    if (input.visitedCountries !== undefined) merged.visitedCountries = [...new Set(input.visitedCountries)];
+    if (input.identityTags !== undefined) merged.identityTags = [...new Set(input.identityTags.filter(t => IDENTITY_TAG_ALLOWLIST.includes(t)))];
+    if (input.favorites !== undefined) {
+      const seen = new Set();
+      merged.favorites = [];
+      for (const item of input.favorites) {
+        const href = item.href.trim();
+        if (seen.has(href)) continue;
+        seen.add(href);
+        const clean = { href, title: item.title.trim() };
+        if (item.cover && typeof item.cover === 'string' && item.cover.trim()) clean.cover = item.cover.trim();
+        if (item.kind && typeof item.kind === 'string' && item.kind.trim()) clean.kind = item.kind.trim();
+        merged.favorites.push(clean);
+      }
+    }
+    if (input.pinnedWorks !== undefined) merged.pinnedWorks = [...new Set(input.pinnedWorks.map(s => s.trim()).filter(Boolean))];
+    extras = JSON.stringify(merged);
+  }
+  return [interests, countries, wardrobe, extras];
+}
+function preferencesError(input) {
+  if (input.interests !== undefined) {
+    if (!Array.isArray(input.interests) || input.interests.length > 30 || input.interests.some(s => !validText(s, 32) || !s.trim()))
+      return '兴趣主题词最多 30 个，每个不超过 32 字';
+  }
+  if (input.countries !== undefined) {
+    if (!Array.isArray(input.countries) || input.countries.length > 80 || input.countries.some(c => typeof c !== 'string' || !/^\d{3}$/.test(c)))
+      return '国别代码无效';
+  }
+  if (input.visitedCountries !== undefined) {
+    if (!Array.isArray(input.visitedCountries) || input.visitedCountries.length > 120 || input.visitedCountries.some(c => typeof c !== 'string' || !/^\d{3}$/.test(c)))
+      return '去过的国别代码无效';
+  }
+  if (input.identityTags !== undefined) {
+    if (!Array.isArray(input.identityTags) || input.identityTags.length > 6 || input.identityTags.some(t => typeof t !== 'string' || !IDENTITY_TAG_ALLOWLIST.includes(t)))
+      return '身份标签无效';
+  }
+  if (input.favorites !== undefined) {
+    if (!Array.isArray(input.favorites) || input.favorites.length > 36) return '个人收藏最多 36 条';
+    for (const item of input.favorites) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return '收藏条目格式无效';
+      if (!validText(item.href, 200) || !item.href.trim().startsWith('#/')) return '收藏地址无效';
+      if (!validText(item.title, 120) || !item.title.trim()) return '收藏标题无效';
+      if (item.cover !== undefined && item.cover !== '' && (!validText(item.cover, 240) || !item.cover.trim().startsWith('/'))) return '收藏封面地址无效';
+      if (item.kind !== undefined && !validText(item.kind, 24)) return '收藏分类无效';
+    }
+  }
+  if (input.pinnedWorks !== undefined) {
+    if (!Array.isArray(input.pinnedWorks) || input.pinnedWorks.length > 12 || input.pinnedWorks.some(s => !validText(s, 80) || !s.trim()))
+      return '工坊陈列列表无效';
+  }
+  if (input.wardrobe !== undefined) {
+    if (!input.wardrobe || typeof input.wardrobe !== 'object' || Array.isArray(input.wardrobe)) return '装扮配置格式错误';
+    for (const [k, v] of Object.entries(input.wardrobe)) {
+      if (!wardrobeKeys.has(k)) continue;
+      if (v !== null && v !== undefined && typeof v !== 'string' && typeof v !== 'number') return '装扮选项无效';
+      if (typeof v === 'string' && (!validText(v, 32))) return '装扮选项无效';
+      if (typeof v === 'number' && !Number.isFinite(v)) return '装扮数值无效';
+    }
+    if (JSON.stringify(input.wardrobe).length > 4096) return '装扮配置过大';
+  }
+  return '';
 }
 function educationError(input) {
   if (input.degree !== undefined && !validText(input.degree,48)) return '学历最多 48 个字符';
@@ -63,8 +188,27 @@ export function registrationError(input) {
   if (!validText(input.username,48) || !input.username.trim()) return '请填写用户名，最多 48 个字符';
   return educationError(input);
 }
-export function withProfile(user, profile) {
-  return {...user,username:'',city:'',avatar:'',degree:'',university:'',...profile};
+function parseJSON(text, fallback) {
+  try { return text ? JSON.parse(text) : fallback; } catch { return fallback; }
+}
+export function withProfile(user, profile, prefs) {
+  const extras = parseJSON(prefs?.extras, {});
+  const wardrobe = parseJSON(prefs?.wardrobe, {});
+  if (user?.role !== 'admin' && wardrobe && typeof wardrobe === 'object') {
+    for (const key of adminWardrobeKeys) delete wardrobe[key];
+  }
+  return {
+    ...user,
+    username:'',city:'',avatar:'',degree:'',university:'',
+    ...profile,
+    interests: parseJSON(prefs?.interests, []),
+    countries: parseJSON(prefs?.countries, []),
+    wardrobe,
+    visitedCountries: Array.isArray(extras.visitedCountries) ? extras.visitedCountries : [],
+    identityTags: Array.isArray(extras.identityTags) ? extras.identityTags : [],
+    favorites: Array.isArray(extras.favorites) ? extras.favorites : [],
+    pinnedWorks: Array.isArray(extras.pinnedWorks) ? extras.pinnedWorks : [],
+  };
 }
 export function validateProfile(input) {
   if (!input || typeof input!=='object' || Array.isArray(input)) return '账户资料格式错误';
@@ -73,6 +217,8 @@ export function validateProfile(input) {
   if (input.initialAvatar!==undefined && typeof input.initialAvatar!=='boolean') return '头像参数错误';
   const invalidEducation=educationError(input);
   if (invalidEducation) return invalidEducation;
+  const invalidPrefs=preferencesError(input);
+  if (invalidPrefs) return invalidPrefs;
   if (input.avatar===undefined || input.avatar==='') return '';
   if (typeof input.avatar!=='string' || input.avatar.length>174787 ||
       !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(input.avatar)) return '请上传 128 KiB 以内的 JPEG 头像';
@@ -191,7 +337,9 @@ async function authenticate(request, db, action, body) {
     db.prepare('DELETE FROM sessions WHERE expires<=? OR token=?').bind(Date.now(),await sessionHash(request)),
     db.prepare('INSERT INTO sessions(token,uid,expires) VALUES(?,?,?)').bind(await digest(token), user.id, Date.now()+maxAge*1000),
   ]);
-  return reply(200,{user:withProfile(publicAccess(await db.prepare(accessSelect+' WHERE users.id=?').bind(user.id).first()),await db.prepare(profileRead).bind(user.id).first())},{'Set-Cookie':'ww_session='+token+cookieFlags+'; Max-Age='+maxAge});
+  let prefs = null;
+  try { prefs = await db.prepare(preferencesRead).bind(user.id).first(); } catch {}
+  return reply(200,{user:withProfile(publicAccess(await db.prepare(accessSelect+' WHERE users.id=?').bind(user.id).first()),await db.prepare(profileRead).bind(user.id).first(),prefs)},{'Set-Cookie':'ww_session='+token+cookieFlags+'; Max-Age='+maxAge});
 }
 
 export const sectionWriteSQL='INSERT INTO section_edits(id,revision,changes) SELECT ?,1,? WHERE ?=0 OR EXISTS(SELECT 1 FROM section_edits WHERE id=?) ON CONFLICT(id) DO UPDATE SET revision=section_edits.revision+1,changes=excluded.changes WHERE section_edits.revision=?';
@@ -234,7 +382,9 @@ async function route(request, db, contributions) {
   const {pathname} = new URL(request.url);
   if (request.method === 'GET' && pathname === '/api/auth/session') {
     const user=await currentAccount(request,db);
-    return reply(200,{user:user && withProfile(user,await db.prepare(profileRead).bind(user.id).first())});
+    let prefs=null;
+    if (user) { try { prefs=await db.prepare(preferencesRead).bind(user.id).first(); } catch {} }
+    return reply(200,{user:user && withProfile(user,await db.prepare(profileRead).bind(user.id).first(),prefs)});
   }
   if(pathname==='/api/auth/contributions' && request.method==='GET'){
     const user=await currentAccount(request,db);
@@ -244,6 +394,14 @@ async function route(request, db, contributions) {
     const id=new URL(request.url).searchParams.get('id');
     const query=id?db.prepare('SELECT * FROM section_edits WHERE id=?').bind(id):db.prepare("SELECT * FROM section_edits WHERE id NOT LIKE 'site-collage:%'");
     return reply(200,(await query.all()).results);
+  }
+  if(pathname==='/api/media-annotations' && request.method==='GET'){
+    try{
+      const rows=(await db.prepare('SELECT path,imageKind,photoTone,title,festivalIds,note,updatedAt FROM media_annotations').all()).results;
+      return reply(200,{annotations:mediaAnnotationsMap(rows)});
+    }catch{
+      return reply(200,{annotations:{}});
+    }
   }
   const admin = pathname === '/api/admin' || pathname.startsWith('/api/admin/');
   let actor, token;
@@ -261,6 +419,21 @@ async function route(request, db, contributions) {
       if(!result.meta.changes)return error(409,'该小节已被修改，请刷新核对');
       try { await db.prepare(sectionHistoryInsertSQL).bind(id,revision+1,payload,actor.id,Date.now()).run(); } catch {}
       return reply(200,{revision:revision+1});
+    }
+    if(pathname==='/api/admin/media-annotations' && request.method==='PUT'){
+      const input=await readBody(request,524288);
+      const list=Array.isArray(input?.items)?input.items:(input?.path?[input]:null);
+      if(!list||!list.length||list.length>500)return error(422,'图像标注数据无效');
+      const parsed=[];
+      for(const row of list){
+        const clean=parseMediaAnnotationInput(row);
+        if(!clean)return error(422,'存在无效的图像标注项');
+        parsed.push(clean);
+      }
+      const now=Date.now();
+      await db.batch(parsed.map(item=>db.prepare(mediaAnnotationUpsertSQL).bind(item.path,item.imageKind,item.photoTone,item.title,JSON.stringify(item.festivalIds),item.note,actor.id,now)));
+      const rows=(await db.prepare('SELECT path,imageKind,photoTone,title,festivalIds,note,updatedAt FROM media_annotations').all()).results;
+      return reply(200,{saved:parsed.length,annotations:mediaAnnotationsMap(rows)});
     }
     if(pathname==='/api/admin/section-edits/history' && request.method==='GET'){
       const id=new URL(request.url).searchParams.get('id');
@@ -292,10 +465,14 @@ async function route(request, db, contributions) {
       return reply(200,{accepted:rows.results.map(row=>row.digest)});
     }
     const review=/^\/api\/admin\/reviews\/([a-f0-9]{64})$/.exec(pathname);
-    if(review && ['GET','POST'].includes(request.method)){
-      if(request.method==='POST'){
+    if(review && ['GET','POST','DELETE'].includes(request.method)){
+      if(request.method==='POST' || request.method==='DELETE'){
         if(request.headers.get('Origin')!==new URL(request.url).origin)return error(403,'请从本站提交');
-        await db.prepare('INSERT OR IGNORE INTO ai_reviews(digest,reviewer) SELECT ?,? WHERE '+grantGuard('reviews')).bind(review[1],actor.id,token,Date.now()).run();
+        if(request.method==='POST'){
+          await db.prepare('INSERT OR IGNORE INTO ai_reviews(digest,reviewer) SELECT ?,? WHERE '+grantGuard('reviews')).bind(review[1],actor.id,token,Date.now()).run();
+        }else{
+          await db.prepare('DELETE FROM ai_reviews WHERE digest=? AND '+grantGuard('reviews')).bind(review[1],token,Date.now()).run();
+        }
       }
       return reply(200,{accepted:!!await db.prepare('SELECT 1 FROM ai_reviews WHERE digest=?').bind(review[1]).first()});
     }
@@ -331,7 +508,20 @@ async function route(request, db, contributions) {
       db.prepare(educationWrite('SELECT ?,?,? WHERE EXISTS ('+sessionQuery+')'))
         .bind(user.id,input.degree?.trim() ?? null,input.university?.trim() ?? null,token,now),
     ]);
-    return result.meta.changes ? reply(200,{user:withProfile(user,await db.prepare(profileRead).bind(user.id).first())}) : error(401,'请重新登录');
+    if (!result.meta.changes) return error(401,'请重新登录');
+    let existingPrefs=null;
+    try { existingPrefs=await db.prepare(preferencesRead).bind(user.id).first(); } catch {}
+    const existingExtras=parseJSON(existingPrefs?.extras,{});
+    const [interests,countries,wardrobe,extras]=normalizePreferences(input,existingExtras,user);
+    if (interests!==null || countries!==null || wardrobe!==null || extras!==null) {
+      try {
+        await db.prepare(preferencesWrite("SELECT ?,COALESCE(?,'[]'),COALESCE(?,'[]'),COALESCE(?,'{}'),COALESCE(?,'{}') WHERE EXISTS ("+sessionQuery+')'))
+          .bind(user.id,interests,countries,wardrobe,extras,token,now,interests,countries,wardrobe,extras).run();
+      } catch {}
+    }
+    let prefs=null;
+    try { prefs=await db.prepare(preferencesRead).bind(user.id).first(); } catch {}
+    return reply(200,{user:withProfile(user,await db.prepare(profileRead).bind(user.id).first(),prefs)});
   }
   const input = await readBody(request);
   if (pathname === '/api/auth/password') {

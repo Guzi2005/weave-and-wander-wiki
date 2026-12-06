@@ -1,0 +1,1054 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "deang-aigala",
+  "label": "德昂族爱情之眼（艾格拉）",
+  "model": "deang_aigala",
+  "group": "ethnic-pendants",
+  "parameters": {
+    "schema": "ww-ethnic-pendant",
+    "version": 1,
+    "presetId": "santai-classic",
+    "cord": {
+      "style": "braided",
+      "length": 9.5,
+      "thickness": 0.28,
+      "color": "#df1720",
+      "braidColor": "#9f1118"
+    },
+    "eye": {
+      "arms": 4,
+      "size": 5.2,
+      "aspect": 1,
+      "stickRadius": 0.19,
+      "stickOverhang": 0.35,
+      "stickColor": "#d4b886",
+      "doubleLayer": false,
+      "rings": [
+        {
+          "color": "#f05a1a",
+          "turns": 2
+        },
+        {
+          "color": "#0c8c42",
+          "turns": 3
+        },
+        {
+          "color": "#f7d017",
+          "turns": 3
+        },
+        {
+          "color": "#e31c79",
+          "turns": 2
+        },
+        {
+          "color": "#1626a8",
+          "turns": 2
+        }
+      ]
+    },
+    "pompoms": {
+      "placement": "all",
+      "radius": 1.55,
+      "fluff": 0.54,
+      "colorMode": "uniform",
+      "colors": [
+        "#df1720",
+        "#df1720",
+        "#df1720",
+        "#df1720"
+      ]
+    },
+    "tails": {
+      "forkSpread": 2.8,
+      "symmetric": true,
+      "branches": [
+        {
+          "nodes": [
+            {
+              "type": "beads",
+              "count": 5,
+              "size": 0.52,
+              "shape": "round",
+              "material": "glass",
+              "colors": [
+                "#52b9e8",
+                "#f7d017",
+                "#f05a1a",
+                "#e31c79"
+              ],
+              "accentCenter": true,
+              "accentColor": "#25b55a",
+              "accentSize": 0.95
+            },
+            {
+              "type": "pompom",
+              "radius": 1.45,
+              "color": "#df1720",
+              "fluff": 0.54
+            },
+            {
+              "type": "tassel",
+              "length": 4.8,
+              "strandCount": 16,
+              "spread": 0.42,
+              "colors": [
+                "#df1720",
+                "#f7d017",
+                "#0c8c42",
+                "#1299c2",
+                "#e31c79"
+              ],
+              "capColor": "#df1720"
+            }
+          ]
+        },
+        {
+          "nodes": [
+            {
+              "type": "beads",
+              "count": 5,
+              "size": 0.52,
+              "shape": "round",
+              "material": "glass",
+              "colors": [
+                "#e31c79",
+                "#f05a1a",
+                "#f7d017",
+                "#52b9e8"
+              ],
+              "accentCenter": true,
+              "accentColor": "#25b55a",
+              "accentSize": 0.95
+            },
+            {
+              "type": "pompom",
+              "radius": 1.45,
+              "color": "#df1720",
+              "fluff": 0.54
+            },
+            {
+              "type": "tassel",
+              "length": 4.8,
+              "strandCount": 16,
+              "spread": 0.42,
+              "colors": [
+                "#df1720",
+                "#1299c2",
+                "#0c8c42",
+                "#f7d017",
+                "#e31c79"
+              ],
+              "capColor": "#df1720"
+            }
+          ]
+        }
+      ]
+    },
+    "physics": {
+      "gravity": 1,
+      "damping": 0.1,
+      "cordStiffness": 1,
+      "chainCollision": true
+    }
+  },
+  "palette": [
+    {
+      "color": "#df1720",
+      "name": "朱红"
+    },
+    {
+      "color": "#c91042",
+      "name": "绛红"
+    },
+    {
+      "color": "#f05a1a",
+      "name": "炽橙"
+    },
+    {
+      "color": "#ff6e14",
+      "name": "橘橙"
+    },
+    {
+      "color": "#f7d017",
+      "name": "明黄"
+    },
+    {
+      "color": "#b7d922",
+      "name": "青柠"
+    },
+    {
+      "color": "#0c8c42",
+      "name": "翠绿"
+    },
+    {
+      "color": "#0c8370",
+      "name": "孔雀青"
+    },
+    {
+      "color": "#1299c2",
+      "name": "湖蓝"
+    },
+    {
+      "color": "#1626a8",
+      "name": "靛蓝"
+    },
+    {
+      "color": "#9444b8",
+      "name": "丁香紫"
+    },
+    {
+      "color": "#e31c79",
+      "name": "玫红"
+    },
+    {
+      "color": "#f4977d",
+      "name": "桃粉"
+    },
+    {
+      "color": "#f2ecd8",
+      "name": "象牙白"
+    },
+    {
+      "color": "#1e2024",
+      "name": "墨黑"
+    },
+    {
+      "color": "#d4b886",
+      "name": "竹木"
+    }
+  ],
+  "presets": [
+    {
+      "id": "santai-classic",
+      "name": "三台山经典 · 彩珠双穗",
+      "subtitle": "十字竹骨五色同心绕线配四角正红绒球与双股玻璃彩珠流苏",
+      "design": {
+        "schema": "ww-ethnic-pendant",
+        "version": 1,
+        "presetId": "santai-classic",
+        "cord": {
+          "style": "braided",
+          "length": 9.5,
+          "thickness": 0.28,
+          "color": "#df1720",
+          "braidColor": "#9f1118"
+        },
+        "eye": {
+          "arms": 4,
+          "size": 5.2,
+          "aspect": 1,
+          "stickRadius": 0.19,
+          "stickOverhang": 0.35,
+          "stickColor": "#d4b886",
+          "doubleLayer": false,
+          "rings": [
+            {
+              "color": "#f05a1a",
+              "turns": 2
+            },
+            {
+              "color": "#0c8c42",
+              "turns": 3
+            },
+            {
+              "color": "#f7d017",
+              "turns": 3
+            },
+            {
+              "color": "#e31c79",
+              "turns": 2
+            },
+            {
+              "color": "#1626a8",
+              "turns": 2
+            }
+          ]
+        },
+        "pompoms": {
+          "placement": "all",
+          "radius": 1.55,
+          "fluff": 0.54,
+          "colorMode": "uniform",
+          "colors": [
+            "#df1720",
+            "#df1720",
+            "#df1720",
+            "#df1720"
+          ]
+        },
+        "tails": {
+          "forkSpread": 2.8,
+          "symmetric": true,
+          "branches": [
+            {
+              "nodes": [
+                {
+                  "type": "beads",
+                  "count": 5,
+                  "size": 0.52,
+                  "shape": "round",
+                  "material": "glass",
+                  "colors": [
+                    "#52b9e8",
+                    "#f7d017",
+                    "#f05a1a",
+                    "#e31c79"
+                  ],
+                  "accentCenter": true,
+                  "accentColor": "#25b55a",
+                  "accentSize": 0.95
+                },
+                {
+                  "type": "pompom",
+                  "radius": 1.45,
+                  "color": "#df1720",
+                  "fluff": 0.54
+                },
+                {
+                  "type": "tassel",
+                  "length": 4.8,
+                  "strandCount": 16,
+                  "spread": 0.42,
+                  "colors": [
+                    "#df1720",
+                    "#f7d017",
+                    "#0c8c42",
+                    "#1299c2",
+                    "#e31c79"
+                  ],
+                  "capColor": "#df1720"
+                }
+              ]
+            },
+            {
+              "nodes": [
+                {
+                  "type": "beads",
+                  "count": 5,
+                  "size": 0.52,
+                  "shape": "round",
+                  "material": "glass",
+                  "colors": [
+                    "#e31c79",
+                    "#f05a1a",
+                    "#f7d017",
+                    "#52b9e8"
+                  ],
+                  "accentCenter": true,
+                  "accentColor": "#25b55a",
+                  "accentSize": 0.95
+                },
+                {
+                  "type": "pompom",
+                  "radius": 1.45,
+                  "color": "#df1720",
+                  "fluff": 0.54
+                },
+                {
+                  "type": "tassel",
+                  "length": 4.8,
+                  "strandCount": 16,
+                  "spread": 0.42,
+                  "colors": [
+                    "#df1720",
+                    "#1299c2",
+                    "#0c8c42",
+                    "#f7d017",
+                    "#e31c79"
+                  ],
+                  "capColor": "#df1720"
+                }
+              ]
+            }
+          ]
+        },
+        "physics": {
+          "gravity": 1,
+          "damping": 0.1,
+          "cordStiffness": 1,
+          "chainCollision": true
+        }
+      }
+    },
+    {
+      "id": "sun-orange",
+      "name": "暖橙茶阳 · 编绳双球",
+      "subtitle": "绯红芯至朱红渐变暖阳菱形，配青柠双股麻花绳与彩虹大流苏",
+      "design": {
+        "schema": "ww-ethnic-pendant",
+        "version": 1,
+        "presetId": "sun-orange",
+        "cord": {
+          "style": "braided",
+          "length": 10.5,
+          "thickness": 0.28,
+          "color": "#d43628",
+          "braidColor": "#f05a1a"
+        },
+        "eye": {
+          "arms": 4,
+          "size": 5.8,
+          "aspect": 1,
+          "stickRadius": 0.2,
+          "stickOverhang": 0.3,
+          "stickColor": "#d4b886",
+          "doubleLayer": false,
+          "rings": [
+            {
+              "color": "#c91042",
+              "turns": 2
+            },
+            {
+              "color": "#f2ecd8",
+              "turns": 2
+            },
+            {
+              "color": "#f7d017",
+              "turns": 2
+            },
+            {
+              "color": "#ff6e14",
+              "turns": 4
+            },
+            {
+              "color": "#f05a1a",
+              "turns": 3
+            }
+          ]
+        },
+        "pompoms": {
+          "placement": "all",
+          "radius": 1.8,
+          "fluff": 0.6,
+          "colorMode": "uniform",
+          "colors": [
+            "#ff6e14",
+            "#ff6e14",
+            "#ff6e14",
+            "#ff6e14"
+          ]
+        },
+        "tails": {
+          "forkSpread": 3.2,
+          "symmetric": true,
+          "branches": [
+            {
+              "nodes": [
+                {
+                  "type": "cord",
+                  "length": 4.5,
+                  "thickness": 0.34,
+                  "style": "braided",
+                  "color": "#b7d922",
+                  "braidColor": "#f7d017"
+                },
+                {
+                  "type": "pompom",
+                  "radius": 1.65,
+                  "color": "#ff6e14",
+                  "fluff": 0.6
+                },
+                {
+                  "type": "tassel",
+                  "length": 5.5,
+                  "strandCount": 18,
+                  "spread": 0.48,
+                  "colors": [
+                    "#ff6e14",
+                    "#b7d922",
+                    "#0c8c42",
+                    "#e31c79",
+                    "#f2ecd8"
+                  ],
+                  "capColor": "#ff6e14"
+                }
+              ]
+            },
+            {
+              "nodes": [
+                {
+                  "type": "cord",
+                  "length": 4.5,
+                  "thickness": 0.34,
+                  "style": "braided",
+                  "color": "#b7d922",
+                  "braidColor": "#f7d017"
+                },
+                {
+                  "type": "pompom",
+                  "radius": 1.65,
+                  "color": "#ff6e14",
+                  "fluff": 0.6
+                },
+                {
+                  "type": "tassel",
+                  "length": 5.5,
+                  "strandCount": 18,
+                  "spread": 0.48,
+                  "colors": [
+                    "#ff6e14",
+                    "#0c8c42",
+                    "#b7d922",
+                    "#e31c79",
+                    "#f2ecd8"
+                  ],
+                  "capColor": "#ff6e14"
+                }
+              ]
+            }
+          ]
+        },
+        "physics": {
+          "gravity": 1,
+          "damping": 0.09,
+          "cordStiffness": 1.05,
+          "chainCollision": true
+        }
+      }
+    },
+    {
+      "id": "aigala-poster",
+      "name": "艾格拉 · 绛红青翠单穗",
+      "subtitle": "纵横撞色四角球配象牙双绳与桃粉单束长流苏",
+      "design": {
+        "schema": "ww-ethnic-pendant",
+        "version": 1,
+        "presetId": "aigala-poster",
+        "cord": {
+          "style": "single",
+          "length": 9,
+          "thickness": 0.24,
+          "color": "#f2ecd8",
+          "braidColor": "#f2ecd8"
+        },
+        "eye": {
+          "arms": 4,
+          "size": 5,
+          "aspect": 1,
+          "stickRadius": 0.17,
+          "stickOverhang": 0.25,
+          "stickColor": "#d4b886",
+          "doubleLayer": false,
+          "rings": [
+            {
+              "color": "#f05a1a",
+              "turns": 2
+            },
+            {
+              "color": "#f2ecd8",
+              "turns": 2
+            },
+            {
+              "color": "#0c8370",
+              "turns": 2
+            },
+            {
+              "color": "#f4977d",
+              "turns": 3
+            },
+            {
+              "color": "#f05a1a",
+              "turns": 1
+            },
+            {
+              "color": "#a8c6cb",
+              "turns": 2
+            }
+          ]
+        },
+        "pompoms": {
+          "placement": "all",
+          "radius": 1.45,
+          "fluff": 0.45,
+          "colorMode": "axis",
+          "colors": [
+            "#c91042",
+            "#0b9e84",
+            "#c91042",
+            "#0b9e84"
+          ]
+        },
+        "tails": {
+          "forkSpread": 1,
+          "symmetric": true,
+          "branches": [
+            {
+              "nodes": [
+                {
+                  "type": "beads",
+                  "count": 2,
+                  "size": 0.56,
+                  "shape": "oval",
+                  "material": "jade",
+                  "colors": [
+                    "#f2ecd8",
+                    "#f2ecd8"
+                  ],
+                  "accentCenter": false,
+                  "accentColor": "#f2ecd8",
+                  "accentSize": 0.8
+                },
+                {
+                  "type": "tassel",
+                  "length": 5.2,
+                  "strandCount": 16,
+                  "spread": 0.36,
+                  "colors": [
+                    "#f4977d",
+                    "#f4977d",
+                    "#f2ecd8"
+                  ],
+                  "capColor": "#f2ecd8"
+                }
+              ]
+            }
+          ]
+        },
+        "physics": {
+          "gravity": 1,
+          "damping": 0.11,
+          "cordStiffness": 0.9,
+          "chainCollision": true
+        }
+      }
+    },
+    {
+      "id": "basket-rainbow",
+      "name": "彩球簇垂 · 山花七彩",
+      "subtitle": "露竹尖小巧菱形，下方双股叠垂多颗高饱和五彩绒球",
+      "design": {
+        "schema": "ww-ethnic-pendant",
+        "version": 1,
+        "presetId": "basket-rainbow",
+        "cord": {
+          "style": "beaded",
+          "length": 8.5,
+          "thickness": 0.22,
+          "color": "#df1720",
+          "braidColor": "#f7d017"
+        },
+        "eye": {
+          "arms": 4,
+          "size": 4.5,
+          "aspect": 1,
+          "stickRadius": 0.16,
+          "stickOverhang": 0.55,
+          "stickColor": "#d4b886",
+          "doubleLayer": false,
+          "rings": [
+            {
+              "color": "#f7d017",
+              "turns": 2
+            },
+            {
+              "color": "#1299c2",
+              "turns": 2
+            },
+            {
+              "color": "#0c8c42",
+              "turns": 3
+            },
+            {
+              "color": "#9444b8",
+              "turns": 2
+            },
+            {
+              "color": "#df1720",
+              "turns": 2
+            }
+          ]
+        },
+        "pompoms": {
+          "placement": "none",
+          "radius": 1.3,
+          "fluff": 0.55,
+          "colorMode": "uniform",
+          "colors": [
+            "#ff6e14",
+            "#ff6e14",
+            "#ff6e14",
+            "#ff6e14"
+          ]
+        },
+        "tails": {
+          "forkSpread": 2.8,
+          "symmetric": false,
+          "branches": [
+            {
+              "nodes": [
+                {
+                  "type": "cord",
+                  "length": 1.4,
+                  "thickness": 0.22,
+                  "style": "single",
+                  "color": "#1299c2",
+                  "braidColor": "#1299c2"
+                },
+                {
+                  "type": "pompom",
+                  "radius": 1.4,
+                  "color": "#1258b8",
+                  "fluff": 0.58
+                },
+                {
+                  "type": "cord",
+                  "length": 1.2,
+                  "thickness": 0.22,
+                  "style": "single",
+                  "color": "#0c8c42",
+                  "braidColor": "#0c8c42"
+                },
+                {
+                  "type": "pompom",
+                  "radius": 1.55,
+                  "color": "#f7d017",
+                  "fluff": 0.6
+                },
+                {
+                  "type": "cord",
+                  "length": 1.2,
+                  "thickness": 0.22,
+                  "style": "single",
+                  "color": "#ff6e14",
+                  "braidColor": "#ff6e14"
+                },
+                {
+                  "type": "pompom",
+                  "radius": 1.45,
+                  "color": "#ff6e14",
+                  "fluff": 0.58
+                }
+              ]
+            },
+            {
+              "nodes": [
+                {
+                  "type": "cord",
+                  "length": 1.5,
+                  "thickness": 0.22,
+                  "style": "single",
+                  "color": "#ff6e14",
+                  "braidColor": "#ff6e14"
+                },
+                {
+                  "type": "pompom",
+                  "radius": 1.4,
+                  "color": "#ff6e14",
+                  "fluff": 0.58
+                },
+                {
+                  "type": "cord",
+                  "length": 1.3,
+                  "thickness": 0.22,
+                  "style": "single",
+                  "color": "#0c8c42",
+                  "braidColor": "#0c8c42"
+                },
+                {
+                  "type": "pompom",
+                  "radius": 1.35,
+                  "color": "#0c8c42",
+                  "fluff": 0.58
+                },
+                {
+                  "type": "cord",
+                  "length": 1.3,
+                  "thickness": 0.22,
+                  "style": "single",
+                  "color": "#9444b8",
+                  "braidColor": "#9444b8"
+                },
+                {
+                  "type": "pompom",
+                  "radius": 1.45,
+                  "color": "#6b1d96",
+                  "fluff": 0.58
+                }
+              ]
+            }
+          ]
+        },
+        "physics": {
+          "gravity": 1.05,
+          "damping": 0.08,
+          "cordStiffness": 0.95,
+          "chainCollision": true
+        }
+      }
+    },
+    {
+      "id": "elder-loom",
+      "name": "阿婆织锦 · 红蓝古韵双层",
+      "subtitle": "纵长双层错位竹骨主菱串联子菱形小艾格拉与彩珠流苏",
+      "design": {
+        "schema": "ww-ethnic-pendant",
+        "version": 1,
+        "presetId": "elder-loom",
+        "cord": {
+          "style": "braided",
+          "length": 9,
+          "thickness": 0.28,
+          "color": "#1626a8",
+          "braidColor": "#df1720"
+        },
+        "eye": {
+          "arms": 4,
+          "size": 6,
+          "aspect": 1.16,
+          "stickRadius": 0.2,
+          "stickOverhang": 0.9,
+          "stickColor": "#c9a66b",
+          "doubleLayer": true,
+          "rings": [
+            {
+              "color": "#9444b8",
+              "turns": 2
+            },
+            {
+              "color": "#df1720",
+              "turns": 2
+            },
+            {
+              "color": "#1626a8",
+              "turns": 3
+            },
+            {
+              "color": "#f2ecd8",
+              "turns": 2
+            },
+            {
+              "color": "#df1720",
+              "turns": 3
+            }
+          ]
+        },
+        "pompoms": {
+          "placement": "vertical",
+          "radius": 1.45,
+          "fluff": 0.52,
+          "colorMode": "uniform",
+          "colors": [
+            "#df1720",
+            "#1626a8",
+            "#df1720",
+            "#1626a8"
+          ]
+        },
+        "tails": {
+          "forkSpread": 1.2,
+          "symmetric": true,
+          "branches": [
+            {
+              "nodes": [
+                {
+                  "type": "beads",
+                  "count": 4,
+                  "size": 0.5,
+                  "shape": "barrel",
+                  "material": "ceramic",
+                  "colors": [
+                    "#f2ecd8",
+                    "#1626a8",
+                    "#df1720",
+                    "#f7d017"
+                  ],
+                  "accentCenter": false,
+                  "accentColor": "#1626a8",
+                  "accentSize": 0.85
+                },
+                {
+                  "type": "miniEye",
+                  "size": 2.3,
+                  "colors": [
+                    "#f7d017",
+                    "#1626a8",
+                    "#df1720"
+                  ],
+                  "stickColor": "#c9a66b"
+                },
+                {
+                  "type": "pompom",
+                  "radius": 1.25,
+                  "color": "#df1720",
+                  "fluff": 0.5
+                },
+                {
+                  "type": "tassel",
+                  "length": 4.5,
+                  "strandCount": 14,
+                  "spread": 0.4,
+                  "colors": [
+                    "#df1720",
+                    "#1626a8",
+                    "#f2ecd8"
+                  ],
+                  "capColor": "#1626a8"
+                }
+              ]
+            }
+          ]
+        },
+        "physics": {
+          "gravity": 1,
+          "damping": 0.1,
+          "cordStiffness": 1,
+          "chainCollision": true
+        }
+      }
+    },
+    {
+      "id": "dark-mountain",
+      "name": "乌黑茶山 · 墨红织纹",
+      "subtitle": "以德昂传统服饰黑、红、绿、金高对比织锦色调重构的护山守望样式",
+      "design": {
+        "schema": "ww-ethnic-pendant",
+        "version": 1,
+        "presetId": "dark-mountain",
+        "cord": {
+          "style": "braided",
+          "length": 9.8,
+          "thickness": 0.28,
+          "color": "#1e2024",
+          "braidColor": "#df1720"
+        },
+        "eye": {
+          "arms": 4,
+          "size": 5.4,
+          "aspect": 1,
+          "stickRadius": 0.19,
+          "stickOverhang": 0.35,
+          "stickColor": "#8d653e",
+          "doubleLayer": false,
+          "rings": [
+            {
+              "color": "#f2ecd8",
+              "turns": 2
+            },
+            {
+              "color": "#1e2024",
+              "turns": 2
+            },
+            {
+              "color": "#df1720",
+              "turns": 3
+            },
+            {
+              "color": "#1e2024",
+              "turns": 2
+            },
+            {
+              "color": "#0c8c42",
+              "turns": 2
+            },
+            {
+              "color": "#f7d017",
+              "turns": 2
+            }
+          ]
+        },
+        "pompoms": {
+          "placement": "all",
+          "radius": 1.5,
+          "fluff": 0.5,
+          "colorMode": "axis",
+          "colors": [
+            "#df1720",
+            "#1e2024",
+            "#df1720",
+            "#1e2024"
+          ]
+        },
+        "tails": {
+          "forkSpread": 2.7,
+          "symmetric": true,
+          "branches": [
+            {
+              "nodes": [
+                {
+                  "type": "beads",
+                  "count": 5,
+                  "size": 0.5,
+                  "shape": "rice",
+                  "material": "silver",
+                  "colors": [
+                    "#d7dde4",
+                    "#1e2024",
+                    "#df1720",
+                    "#f7d017"
+                  ],
+                  "accentCenter": true,
+                  "accentColor": "#8d653e",
+                  "accentSize": 0.9
+                },
+                {
+                  "type": "pompom",
+                  "radius": 1.35,
+                  "color": "#1e2024",
+                  "fluff": 0.5
+                },
+                {
+                  "type": "tassel",
+                  "length": 5,
+                  "strandCount": 16,
+                  "spread": 0.4,
+                  "colors": [
+                    "#1e2024",
+                    "#df1720",
+                    "#f7d017",
+                    "#0c8c42"
+                  ],
+                  "capColor": "#df1720"
+                }
+              ]
+            },
+            {
+              "nodes": [
+                {
+                  "type": "beads",
+                  "count": 5,
+                  "size": 0.5,
+                  "shape": "rice",
+                  "material": "silver",
+                  "colors": [
+                    "#d7dde4",
+                    "#1e2024",
+                    "#df1720",
+                    "#f7d017"
+                  ],
+                  "accentCenter": true,
+                  "accentColor": "#8d653e",
+                  "accentSize": 0.9
+                },
+                {
+                  "type": "pompom",
+                  "radius": 1.35,
+                  "color": "#1e2024",
+                  "fluff": 0.5
+                },
+                {
+                  "type": "tassel",
+                  "length": 5,
+                  "strandCount": 16,
+                  "spread": 0.4,
+                  "colors": [
+                    "#1e2024",
+                    "#df1720",
+                    "#f7d017",
+                    "#0c8c42"
+                  ],
+                  "capColor": "#df1720"
+                }
+              ]
+            }
+          ]
+        },
+        "physics": {
+          "gravity": 1,
+          "damping": 0.1,
+          "cordStiffness": 1.1,
+          "chainCollision": true
+        }
+      }
+    }
+  ]
+}

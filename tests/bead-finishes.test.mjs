@@ -33,3 +33,27 @@ test('转角和切面独立改变珠面，选择高亮只包住实际珠形',()=
   assert.match(svg,/fill="transparent"\/><g class="bead-art">/);
   assert.doesNotMatch(svg,/bead-pointer/);
 });
+
+test('珍珠提供球形黑珍珠与粉珍珠预设，宝石透亮/珠髓/闪点可持久化并改变渲染',()=>{
+  const pearls=MATERIAL_PRESETS.pearl;
+  const black=pearls.find(p=>p.name==='黑珍珠');
+  const pink=pearls.find(p=>p.name==='粉珍珠');
+  assert.equal(black?.bead.shape,'round');
+  assert.equal(pink?.bead.shape,'round');
+  assert.match(beadStamp(black.bead,.2,'blk',.45),/id="blk-nacre"/);
+  assert.match(beadStamp(pink.bead,.2,'pnk',.45),/id="pnk-nacre"/);
+
+  const raw={shape:'round',material:'stone',color:'#42776d',size:10,clarity:.82,marrow:.64,sparkle:.55};
+  const parsed=parseBead(raw);
+  assert.deepEqual({clarity:parsed.clarity,marrow:parsed.marrow,sparkle:parsed.sparkle},{clarity:.82,marrow:.64,sparkle:.55});
+  assert.throws(()=>parseBead({...raw,clarity:1.5}));
+  assert.throws(()=>parseBead({...raw,marrow:-0.1}));
+  assert.throws(()=>parseBead({...raw,sparkle:'high'}));
+
+  const plain=beadStamp({shape:'round',material:'stone',color:'#42776d',size:10,clarity:0,marrow:0,sparkle:0},.3,'gem0',.45);
+  const rich=beadStamp(parsed,.3,'gem1',.45);
+  assert.notEqual(plain,rich);
+  assert.match(rich,/id="gem1-clarity"/);
+  assert.match(rich,/id="gem1-marrow"/);
+  assert.doesNotMatch(rich,/NaN|undefined|Infinity/);
+});

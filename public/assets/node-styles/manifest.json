@@ -180,6 +180,39 @@
       "label": "腿套",
       "image": "/assets/node-styles/leg-warmers-model.webp",
       "parameters": {}
+    },
+    {
+      "id": "staff-badge",
+      "group": "modern-accessories",
+      "label": "工牌",
+      "model": "staff_badge",
+      "image": "/assets/node-styles/staff-badge.webp",
+      "recipe": "/assets/node-styles/staff-badge.json",
+      "parameters": {}
+    },
+    {
+      "id": "armband",
+      "group": "modern-accessories",
+      "label": "袖章",
+      "model": "armband",
+      "image": "/assets/node-styles/armband.webp",
+      "recipe": "/assets/node-styles/armband.json",
+      "parameters": {}
+    },
+    {
+      "id": "deang-aigala",
+      "group": "ethnic-pendants",
+      "label": "德昂族爱情之眼（艾格拉）",
+      "model": "deang_aigala",
+      "image": "/assets/node-styles/deang-aigala.webp",
+      "recipe": "/assets/node-styles/deang-aigala.json",
+      "parameters": {
+        "骨架臂数": 4,
+        "菱形半径 / cm": 5.2,
+        "同心绕线 / 圈": 5,
+        "绒球半径 / cm": 1.55,
+        "下垂挂链 / 股": 2
+      }
     }
   ],
   "schema": "ww-node-styles-v1",

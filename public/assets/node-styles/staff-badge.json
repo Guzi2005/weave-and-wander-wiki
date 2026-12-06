@@ -1,0 +1,68 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "staff-badge",
+  "label": "工牌",
+  "model": "staff_badge",
+  "group": "modern-accessories",
+  "parameters": {
+    "lanyardColor": "#264b6e",
+    "holderColor": "#2b3038",
+    "cardAccent": "#3b7a68",
+    "claspColor": "#c8cdd4",
+    "orientation": "vertical",
+    "lanyardLength": 0.28,
+    "strapWidth": 0.016,
+    "badgeScale": 1,
+    "badgeTilt": 4,
+    "chestOffset": 0.014,
+    "badgeTitle": "W&W 馆员",
+    "badgeRole": "站务管理",
+    "attachMode": "world"
+  },
+  "palette": {
+    "lanyardColor": [
+      "#264b6e",
+      "#1f2937",
+      "#7b2d26",
+      "#2e5c4e",
+      "#6d5438",
+      "#4f4668"
+    ],
+    "holderColor": [
+      "#2b3038",
+      "#f0ece1",
+      "#5a4638",
+      "#33485c",
+      "#6e2e2a",
+      "#242426"
+    ],
+    "cardAccent": [
+      "#3b7a68",
+      "#264b6e",
+      "#a94438",
+      "#b88a44",
+      "#5b4b78",
+      "#2f3640"
+    ],
+    "claspColor": [
+      "#c8cdd4",
+      "#cfb06b",
+      "#444850"
+    ],
+    "armbandColor": [
+      "#b3322e",
+      "#264b6e",
+      "#2e5c4e",
+      "#2b2d34",
+      "#8b5e34",
+      "#5c3c6b"
+    ],
+    "trimColor": [
+      "#e8c468",
+      "#f5f1e6",
+      "#25272b",
+      "#c94a42",
+      "#70a8b8"
+    ]
+  }
+}

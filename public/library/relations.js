@@ -4,6 +4,7 @@ import {activeTopics,INITIAL_TOPICS, recordsForTopic} from './library-management
 import {topicRoute} from './library-store.js';
 import {tagHref} from './knowledge-base.js';
 import {withResearchPresets} from './research-presets.js';
+import {CALENDAR_ENTRIES, calendarEntryHref} from './calendar-data.js';
 
 const assetPage = id => '#/asset/' + encodeURIComponent(id);
 const researchPage = id => '#/research/item/' + encodeURIComponent(id);
@@ -99,6 +100,14 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       add(href,entry.titleZh||entry.title,'ichElement');
       for(const id of entry.countryIds)connect(href,page('country',id),'列入国家','非遗名录项目');
       for(const id of entry.conceptIds)connect(href,page('concept',id),'UNESCO 关联概念','非遗名录项目');
+    }
+  }
+  for (const cal of CALENDAR_ENTRIES) {
+    const href = calendarEntryHref(cal.id);
+    add(href, cal.title, 'calendar');
+    for (const target of cal.nodeRefs || []) {
+      if (!nodes.has(target) && target.startsWith('#/region/')) add(target, cal.country || target.slice(9), 'region');
+      connect(href, target, '关联地域', '相关节日');
     }
   }
   for (const relation of relations)

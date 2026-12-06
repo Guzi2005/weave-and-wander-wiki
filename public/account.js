@@ -1,17 +1,39 @@
-import {hasPermission} from './library/account-permissions.js';
+import { hasPermission } from './library/account-permissions.js';
 import './library/control-hint.js';
-import {linkBackToWiki} from './library/wiki-return.js';
+import { linkBackToWiki } from './library/wiki-return.js';
+import { DEGREE_OPTIONS, searchUniversities } from './library/universities.js';
+import { mountProfileInterests } from './library/profile-interests.js';
+import { mountProfileShowcase } from './library/profile-showcase.js';
+import { createProfileModelRig, mountProfileWardrobe } from './library/profile-wardrobe.js';
+
+const IDENTITY_TAGS = ['学生', '学者', '手工艺从业者', '游戏美术', '独立工作室'];
+
 linkBackToWiki(document.querySelector('.account-return'));
-import {mountProfileAvatar} from './library/profile-avatar.js';
+
 const form = document.querySelector('#credentials');
 const message = document.querySelector('#message');
+const home = document.querySelector('#profile');
+const contributionsPage = document.querySelector('#contribution-list');
+const profileStage = document.querySelector('#profile-stage');
+const profileModelFigure = profileStage.closest('figure');
+const avatarBtn = document.querySelector('#profile-avatar-btn');
+const avatarImg = document.querySelector('#profile-avatar-img');
+const avatarFallback = document.querySelector('.profile-avatar-fallback');
+const wardrobeBtn = document.querySelector('#wardrobe-toggle');
+const wardrobeDialog = document.querySelector('#wardrobe-dialog');
+const identityTagsHost = document.querySelector('#identity-tags');
+const passwordDialog = document.querySelector('#password-dialog');
+const passwordForm = document.querySelector('#change-password');
+const passwordStatus = document.querySelector('#password-status');
+
 async function request(action, body) {
-  const options = body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {};
-  const response = await fetch('/api/auth/'+action, options);
+  const options = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
+  const response = await fetch('/api/auth/' + action, options);
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || '账户请求失败');
   return result.user;
 }
+
 const registering = () => location.hash === '#register';
 function showMode() {
   const register = registering();
@@ -27,57 +49,225 @@ function showMode() {
   switcher.textContent = register ? '已有账户，去登录' : '使用邀请码注册';
   switcher.href = register ? '#login' : '#register';
 }
+
 window.addEventListener('hashchange', () => { message.textContent = ''; renderAccountPage(); });
+
 let profileUser = null;
 let writes = Promise.resolve();
+let noticeTimer = 0;
+function showTransientMessage(text, duration = 2200) {
+  clearTimeout(noticeTimer);
+  message.textContent = text;
+  if (text && duration > 0) {
+    noticeTimer = setTimeout(() => { if (message.textContent === text) message.textContent = ''; }, duration);
+  }
+}
+
 function updateFields(changes) {
   const uid = profileUser?.id;
   const job = writes.then(async () => {
     if (!uid || uid !== profileUser?.id) throw new Error('请重新登录');
-    const user = await request('profile',changes);
+    const user = await request('profile', changes);
     if (profileUser?.id === uid) display(user);
     return user;
   });
   writes = job.catch(() => {});
   return job;
 }
-const profileStage = document.querySelector('#profile-stage');
-let profileViewer;
+
+// —— 圆形半身头像（裁剪半侧面半身快照 + 和谐暖纸背景） ——
+function matchingBackground(ctx) {
+  const pixels = ctx.getImageData(0, 0, 256, 256).data;
+  const hues = Array(12).fill(0);
+  for (let y = 2; y < 256; y += 5) for (let x = 2; x < 256; x += 5) {
+    const i = 4 * (y * 256 + x);
+    const [r, g, b, alpha] = pixels.subarray(i, i + 4);
+    const max = Math.max(r, g, b), chroma = max - Math.min(r, g, b);
+    if (alpha < 150 || chroma < 14 || max < 45) continue;
+    const hue = max === r ? (g - b) / chroma : max === g ? 2 + (b - r) / chroma : 4 + (r - g) / chroma;
+    hues[Math.round((hue + 6) * 2) % 12] += chroma * alpha;
+  }
+  const strongest = Math.max(...hues);
+  const hue = strongest ? hues.indexOf(strongest) * 30 : 38;
+  return `hsl(${hue} ${strongest ? 18 : 9}% 84%)`;
+}
+
+function captureAvatarJpeg(viewer) {
+  const source = viewer?.captureFrame();
+  if (!source) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const side = Math.min(source.width, source.height);
+  ctx.drawImage(source, (source.width - side) / 2, (source.height - side) / 2, side, side, 0, 0, 256, 256);
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.fillStyle = matchingBackground(ctx);
+  ctx.fillRect(0, 0, 256, 256);
+  return canvas.toDataURL('image/jpeg', 0.86);
+}
+
+let avatarBusy = false;
+let initialCapturedFor = null;
+function renderAvatarCircle(user) {
+  const name = user?.username || user?.email?.split('@')[0] || '我';
+  avatarFallback.textContent = name.slice(0, 1).toUpperCase();
+  const src = user?.avatar || '';
+  if (src) {
+    if (avatarImg.getAttribute('src') !== src) avatarImg.src = src;
+    avatarImg.hidden = false;
+  } else {
+    avatarImg.hidden = true;
+    avatarImg.removeAttribute('src');
+  }
+}
+
+async function captureAndSaveAvatar({ initial = false } = {}) {
+  if (avatarBusy || !profileUser || !profileViewer?.state.modelReady) return;
+  avatarBusy = true;
+  avatarBtn.classList.add('is-busy');
+  modelRig?.setFreezeLook(true);
+  try {
+    const dataUrl = captureAvatarJpeg(profileViewer);
+    if (!dataUrl) return;
+    await updateFields({ avatar: dataUrl, initialAvatar: initial });
+    if (!initial) showTransientMessage('头像已更新', 1800);
+  } catch (err) {
+    if (!initial) showTransientMessage(err.message || '头像更新失败', 2800);
+  } finally {
+    modelRig?.setFreezeLook(false);
+    avatarBusy = false;
+    avatarBtn.classList.remove('is-busy');
+  }
+}
+
+avatarBtn.onclick = () => {
+  if (!profileViewer?.state.modelReady) {
+    showTransientMessage('三维形象载入完成后即可更新头像', 2200);
+    return;
+  }
+  void captureAndSaveAvatar({ initial: false });
+};
+
+// —— 右侧全身待机小人与节点样式换装 ——
+let profileViewer = null;
+let modelRig = null;
+let wardrobeSaveTimer = 0;
+
+const wardrobeUI = mountProfileWardrobe({
+  button: wardrobeBtn,
+  dialog: wardrobeDialog,
+  stage: profileStage,
+  homeHost: profileModelFigure,
+  getState: () => profileUser?.wardrobe || {},
+  isAdmin: () => profileUser?.role === 'admin',
+  onChange(nextState) {
+    modelRig?.apply(nextState, { isAdmin: profileUser?.role === 'admin', user: profileUser });
+    if (profileUser) profileUser.wardrobe = nextState;
+    clearTimeout(wardrobeSaveTimer);
+    wardrobeSaveTimer = setTimeout(() => {
+      void updateFields({ wardrobe: nextState }).catch(() => {});
+    }, 350);
+  },
+  onCaptureAvatar() {
+    void captureAndSaveAvatar({ initial: false });
+  },
+});
+
+const modelReadyObserver = new MutationObserver(() => {
+  if (profileStage.dataset.modelReady === 'true' && profileUser && !profileUser.avatar && initialCapturedFor !== profileUser.id) {
+    initialCapturedFor = profileUser.id;
+    setTimeout(() => void captureAndSaveAvatar({ initial: true }), 180);
+  }
+});
+modelReadyObserver.observe(profileStage, { attributes: true, attributeFilter: ['data-model-ready'] });
+
 async function showModel(signedIn) {
   if (!signedIn) {
+    modelRig?.dispose();
+    modelRig = null;
     profileViewer?.cleanup();
     profileViewer = null;
+    wardrobeUI.close();
     delete profileStage.dataset.modelReady;
     return;
   }
   const status = profileStage.nextElementSibling;
   try {
-    const {mountViewer} = await import('./viewer.js');
+    const { mountViewer } = await import('./viewer.js');
     if (profileViewer || !profileUser || !profileStage.offsetWidth) return;
     status.textContent = '正在载入小人…';
     profileViewer = mountViewer(profileStage, {
-      modelUrl:'/experience/profile-granddaughter.glb',
-      allowStatic:true, staticPose:true, bustPortrait:true, initialYaw:-30,
-      onError:() => { status.textContent = '个人形象载入失败，请刷新重试'; }
+      modelUrl: '/experience/profile-granddaughter.glb',
+      allowStatic: false,
+      staticPose: false,
+      bustPortrait: false,
+      initialYaw: -18,
+      prepareModel(model) {
+        modelRig?.dispose();
+        modelRig = createProfileModelRig(model, {
+          invalidate: () => profileViewer?.invalidate(),
+          onError: () => showTransientMessage('部分服饰资源加载失败', 2400),
+        });
+        modelRig.apply(profileUser?.wardrobe || {}, { isAdmin: profileUser?.role === 'admin', user: profileUser });
+      },
+      onFrame(delta, _yaw, turn, meta) {
+        return modelRig?.tickIdle(delta, meta?.paused, turn) || false;
+      },
+      onError: () => { status.textContent = '个人形象载入失败，请刷新重试'; },
     });
   } catch {
     status.textContent = '无法显示三维形象，请检查浏览器的图形加速设置';
   }
 }
-const home = document.querySelector('#profile');
-const settings = document.querySelector('#settings');
-const contributionsPage = document.querySelector('#contribution-list');
-const figure = profileStage.closest('figure');
+
+// —— 兴趣主题词（多彩书签）与国别世界地图 ——
+const interestsWidget = mountProfileInterests(document.querySelector('#profile-interests'), {
+  getUser: () => profileUser,
+  onSave: patch => updateFields(patch),
+});
+
+// —— 个人收藏与工坊作品陈列 ——
+const showcaseWidget = mountProfileShowcase({
+  favoritesHost: document.querySelector('#profile-favorites'),
+  workshopHost: document.querySelector('#profile-workshop'),
+  getUser: () => profileUser,
+  onSave: patch => updateFields(patch),
+});
+
+// —— 首批身份标签 ——
+function renderIdentityTags(user) {
+  if (!identityTagsHost) return;
+  const active = new Set(Array.isArray(user?.identityTags) ? user.identityTags : []);
+  identityTagsHost.replaceChildren();
+  for (const tag of IDENTITY_TAGS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'profile-id-tag';
+    btn.textContent = tag;
+    btn.setAttribute('aria-pressed', String(active.has(tag)));
+    btn.onclick = () => {
+      if (!profileUser) return;
+      const next = active.has(tag)
+        ? [...active].filter(t => t !== tag)
+        : [...active, tag];
+      void updateFields({ identityTags: next }).catch(err => showTransientMessage(err.message, 2600));
+    };
+    identityTagsHost.append(btn);
+  }
+}
+
+// —— 贡献列表 ——
 let loadVersion = 0;
 function contributionLink(row) {
   const anchor = document.createElement('a');
-  const url = new URL(row.href,location.origin);
+  const url = new URL(row.href, location.origin);
   if (url.origin !== location.origin || !url.hash.startsWith('#/')) throw new Error('无效词条地址');
   anchor.href = url.href;
   anchor.textContent = row.title;
   return anchor;
 }
-async function loadContributions(page,version) {
+
+async function loadContributions(page, version) {
   const list = contributionsPage.querySelector('ul');
   const status = contributionsPage.querySelector('[role=status]');
   const rows = home.querySelectorAll('[data-latest]');
@@ -85,7 +275,7 @@ async function loadContributions(page,version) {
   status.textContent = '正在读取贡献…';
   for (const row of rows) row.textContent = '正在读取…';
   try {
-    const response = await fetch('/api/auth/contributions',{cache:'no-store'});
+    const response = await fetch('/api/auth/contributions', { cache: 'no-store' });
     if (!response.ok) throw new Error();
     const data = await response.json();
     if (version !== loadVersion) return;
@@ -108,38 +298,39 @@ async function loadContributions(page,version) {
     status.textContent = '贡献记录读取失败，请刷新重试';
   }
 }
-function renderAccountPage(){
+
+function renderAccountPage() {
   const version = ++loadVersion;
   showMode();
-  const page = profileUser ? (['#settings','#created','#revised'].includes(location.hash) ? location.hash.slice(1) : 'profile') : 'auth';
+  const page = profileUser ? (['#created', '#revised'].includes(location.hash) ? location.hash.slice(1) : 'profile') : 'auth';
   home.hidden = page !== 'profile';
-  settings.hidden = page !== 'settings';
-  contributionsPage.hidden = !['created','revised'].includes(page);
-  const showFigure = !home.hidden || !settings.hidden;
-  if (showFigure) {
-    const target = home.hidden ? document.querySelector('#settings-model') : home;
-    if (figure.parentElement !== target) target.prepend(figure);
-  }
-  showModel(showFigure);
-  import('./library/profile-review-count.js').then(({syncReviewCount})=>{
+  contributionsPage.hidden = !['created', 'revised'].includes(page);
+  void showModel(!home.hidden);
+  import('./library/profile-review-count.js').then(({ syncReviewCount }) => {
     if (version === loadVersion) syncReviewCount(home.hidden ? null : profileUser);
-  }).catch(()=>{document.querySelector('#pending-review-count').hidden = true;});
+  }).catch(() => { document.querySelector('#pending-review-count').hidden = true; });
   if (!contributionsPage.hidden) {
     const name = profileUser.username || profileUser.email.split('@')[0];
     contributionsPage.querySelector('h1').textContent = name + (page === 'created' ? '创建的词条' : '修订的词条');
   }
-  if (!contributionsPage.hidden || !home.hidden) void loadContributions(page,version);
-  const title = page === 'auth' ? document.querySelector('.page-title').textContent : !contributionsPage.hidden ? contributionsPage.querySelector('h1').textContent : settings.hidden ? '个人主页' : '个人设置';
+  if (!contributionsPage.hidden || !home.hidden) void loadContributions(page, version);
+  const title = page === 'auth'
+    ? document.querySelector('.page-title').textContent
+    : !contributionsPage.hidden
+      ? contributionsPage.querySelector('h1').textContent
+      : '个人主页';
   document.title = title + ' · W&W Wiki';
 }
+
+// —— 权限与管理员申请 ——
 const applyAdmin = document.querySelector('#apply-admin');
 const applicationStatus = document.querySelector('#application-status');
 let submittingApplicationFor = null;
 function showPermissions(user) {
-  const staff = hasPermission(user,'users');
-  const content = hasPermission(user,'content');
-  const invites = hasPermission(user,'invites');
-  const reviews = hasPermission(user,'reviews');
+  const staff = hasPermission(user, 'users');
+  const content = hasPermission(user, 'content');
+  const invites = hasPermission(user, 'invites');
+  const reviews = hasPermission(user, 'reviews');
   document.querySelector('#admin-link').hidden = !(staff || content || invites);
   document.querySelector('#reviews-link').hidden = !reviews;
   const roles = [];
@@ -154,6 +345,7 @@ function showPermissions(user) {
   applyAdmin.disabled = Boolean(user?.pendingAdminApplication || (user && submittingApplicationFor === user.id));
   applicationStatus.textContent = !applyAdmin.hidden && user?.pendingAdminApplication ? '申请待审核' : '';
 }
+
 applyAdmin.onclick = async () => {
   const user = profileUser;
   if (!user || applyAdmin.disabled || user.role === 'admin') return;
@@ -161,122 +353,287 @@ applyAdmin.onclick = async () => {
   applyAdmin.disabled = true;
   applicationStatus.textContent = '正在提交…';
   try {
-    const response = await fetch('/api/admin-applications',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    const response = await fetch('/api/admin-applications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || '申请提交失败，请重试');
     if (profileUser?.id === user.id) {
       profileUser.pendingAdminApplication = true;
       showPermissions(profileUser);
     }
-  } catch(error) {
+  } catch (error) {
     if (profileUser?.id === user.id) {
       applyAdmin.disabled = false;
       applicationStatus.textContent = error.message;
     }
   } finally { submittingApplicationFor = null; }
 };
-function display(user) {
-  form.hidden = Boolean(user);
-  form.closest('.account-leaf').hidden = Boolean(user);
-  if (profileUser?.id !== user?.id) {
-    for (const editor of document.querySelectorAll('.inline-editor')) {
-      editor.parentElement.classList.remove('editing');
-      editor.remove();
-    }
+
+// —— 无布局抖动的行内编辑（绿色对勾保存，点空白处或切换编辑其他字段自动取消） ——
+let activeEditorClose = null;
+function closeActiveEditor() {
+  if (activeEditorClose) {
+    const fn = activeEditorClose;
+    activeEditorClose = null;
+    fn();
   }
-  profileUser = user;
-  renderAccountPage();
-  showPermissions(user);
-  if (user) {
-    document.querySelector('#profile-name').textContent = user.username || user.email.split('@')[0];
-    const values = {username:user.username, city:user.city,
-      education:[user.degree,user.university].filter(Boolean).join(' · ')};
-    for (const [field,value] of Object.entries(values)) {
-      for (const label of document.querySelectorAll(`[data-field="${field}"] > span`)) label.textContent = value || '';
-    }
-    document.querySelector('#identity').textContent = user.email;
-    document.querySelector('#identifier').textContent = user.id;
-  }
-  avatarPicker.refresh();
 }
-const fieldNames = {username:'用户名',city:'城市',degree:'学位',university:'大学'};
+
+document.addEventListener('pointerdown', event => {
+  const editing = document.querySelector('.editable.editing');
+  if (editing && !editing.contains(event.target)) closeActiveEditor();
+});
+
+const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
+const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 16-1 5 5-1L20 8l-4-4L4 16Zm10-10 4 4"/></svg>';
+
+function createUniversityCombobox(initialValue) {
+  const wrap = document.createElement('div');
+  wrap.className = 'uni-combobox';
+  const input = document.createElement('input');
+  input.name = 'university';
+  input.type = 'text';
+  input.maxLength = 120;
+  input.autocomplete = 'off';
+  input.placeholder = '高校名或代码（如 WHU）';
+  input.setAttribute('aria-label', '大学');
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-expanded', 'false');
+  input.value = initialValue || '';
+
+  const list = document.createElement('ul');
+  list.className = 'uni-dropdown';
+  list.setAttribute('role', 'listbox');
+  list.hidden = true;
+
+  let activeIndex = -1;
+  let results = [];
+
+  function closeList() {
+    list.hidden = true;
+    activeIndex = -1;
+    input.setAttribute('aria-expanded', 'false');
+  }
+
+  function pick(item) {
+    input.value = item.name;
+    closeList();
+    input.focus();
+  }
+
+  function updateList() {
+    results = searchUniversities(input.value, 10);
+    list.replaceChildren();
+    activeIndex = -1;
+    for (const item of results) {
+      const li = document.createElement('li');
+      li.setAttribute('role', 'option');
+      const main = document.createElement('span');
+      main.className = 'uni-main';
+      const name = document.createElement('span');
+      name.className = 'uni-name';
+      name.textContent = item.name;
+      const code = document.createElement('span');
+      code.className = 'uni-code';
+      code.textContent = item.code;
+      main.append(name, code);
+      const tag = document.createElement('span');
+      tag.className = 'uni-tag';
+      tag.textContent = item.tag;
+      li.append(main, tag);
+      li.onpointerdown = e => e.preventDefault();
+      li.onclick = () => pick(item);
+      list.append(li);
+    }
+    list.hidden = !results.length;
+    input.setAttribute('aria-expanded', String(!list.hidden));
+  }
+
+  input.addEventListener('focus', updateList);
+  input.addEventListener('input', updateList);
+  input.addEventListener('keydown', e => {
+    if (list.hidden) return;
+    const items = [...list.children];
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      activeIndex = (activeIndex + 1) % items.length;
+      items.forEach((el, i) => el.setAttribute('aria-selected', String(i === activeIndex)));
+      items[activeIndex]?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      activeIndex = activeIndex <= 0 ? items.length - 1 : activeIndex - 1;
+      items.forEach((el, i) => el.setAttribute('aria-selected', String(i === activeIndex)));
+      items[activeIndex]?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && activeIndex >= 0 && results[activeIndex]) {
+      e.preventDefault();
+      pick(results[activeIndex]);
+    } else if (e.key === 'Escape') {
+      e.stopPropagation();
+      closeList();
+    }
+  });
+
+  wrap.append(input, list);
+  return { wrap, input };
+}
+
+const fieldNames = { username: '用户名', city: '城市', education: '学历' };
 for (const row of document.querySelectorAll('[data-field]')) {
   const field = row.dataset.field;
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'edit-icon';
-  button.title = '编辑'+(fieldNames[field] || '学历');
-  button.setAttribute('aria-label',button.title);
-  button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 16-1 5 5-1L20 8l-4-4L4 16Zm10-10 4 4"/></svg>';
+  button.title = '编辑' + (fieldNames[field] || '');
+  button.setAttribute('aria-label', button.title);
+  button.innerHTML = EDIT_ICON;
   row.append(button);
+
   button.onclick = () => {
+    if (!profileUser) return;
+    closeActiveEditor();
+
     const editor = document.createElement('form');
     editor.className = 'inline-editor';
-    const keys = field === 'education' ? ['degree','university'] : [field];
-    for (const key of keys) {
+    let focusTarget = null;
+
+    if (field === 'education') {
+      const select = document.createElement('select');
+      select.name = 'degree';
+      select.setAttribute('aria-label', '学位');
+      const currentDegree = profileUser.degree || '';
+      const hasPreset = DEGREE_OPTIONS.some(opt => opt.value === currentDegree);
+      for (const opt of DEGREE_OPTIONS) select.add(new Option(opt.label, opt.value));
+      if (currentDegree && !hasPreset) select.add(new Option(currentDegree, currentDegree));
+      select.value = currentDegree;
+
+      const combo = createUniversityCombobox(profileUser.university || '');
+      editor.append(select, combo.wrap);
+      focusTarget = combo.input;
+    } else {
       const input = document.createElement('input');
-      input.name = key; input.placeholder = fieldNames[key]; input.setAttribute('aria-label',fieldNames[key]);
-      input.maxLength = {username:48, city:80, degree:48, university:120}[key];
-      input.required = key === 'username'; input.value = profileUser[key] || '';
+      input.name = field;
+      input.placeholder = fieldNames[field];
+      input.setAttribute('aria-label', fieldNames[field]);
+      input.maxLength = field === 'username' ? 48 : 80;
+      input.required = field === 'username';
+      input.value = profileUser[field] || '';
       editor.append(input);
+      focusTarget = input;
     }
-    const save = document.createElement('button'), cancel = document.createElement('button');
-    save.textContent = '保存'; cancel.textContent = '取消'; cancel.type = 'button';
-    editor.append(save,cancel);
-    row.classList.add('editing'); row.append(editor); editor.elements[0].focus();
-    const close = () => { editor.remove(); row.classList.remove('editing'); button.focus(); };
-    cancel.onclick = close;
-    editor.onkeydown = e => { if(e.key==='Escape' && !save.disabled) close(); };
+
+    const save = document.createElement('button');
+    save.type = 'submit';
+    save.className = 'inline-save-btn';
+    save.title = '保存';
+    save.setAttribute('aria-label', '保存');
+    save.innerHTML = CHECK_ICON;
+    editor.append(save);
+
+    row.classList.add('editing');
+    row.append(editor);
+    focusTarget?.focus();
+    if (focusTarget?.tagName === 'INPUT') focusTarget.select();
+
+    const close = () => {
+      editor.remove();
+      row.classList.remove('editing');
+      if (activeEditorClose === close) activeEditorClose = null;
+    };
+    activeEditorClose = close;
+
+    editor.onkeydown = e => {
+      if (e.key === 'Escape' && !save.disabled) {
+        e.preventDefault();
+        close();
+      }
+    };
     editor.onsubmit = async e => {
-      e.preventDefault(); save.disabled = cancel.disabled = true;
-      try {await updateFields(Object.fromEntries(new FormData(editor))); close(); message.textContent='已保存';}
-      catch(error){message.textContent=error.message; save.disabled=cancel.disabled=false;}
+      e.preventDefault();
+      save.disabled = true;
+      try {
+        await updateFields(Object.fromEntries(new FormData(editor)));
+        close();
+      } catch (error) {
+        showTransientMessage(error.message, 2800);
+        save.disabled = false;
+      }
     };
   };
 }
-const avatarPicker = mountProfileAvatar({
-  stage: profileStage, button: profileStage,
-  getViewer: () => profileViewer, getUser: () => profileUser,
-  saveAvatar: (avatar, {initial = false} = {}) => updateFields({avatar, initialAvatar: initial})
-});
-document.querySelector('#choose-avatar').onclick = () => profileStage.click();
+
+function display(user) {
+  form.hidden = Boolean(user);
+  form.closest('.account-leaf').hidden = Boolean(user);
+  if (profileUser?.id !== user?.id) closeActiveEditor();
+  profileUser = user;
+  renderAccountPage();
+  showPermissions(user);
+  if (user) {
+    document.querySelector('#profile-name').textContent = user.username || user.email.split('@')[0];
+    document.querySelector('#home-city').textContent = user.city || '';
+    document.querySelector('#home-education').textContent = [user.degree, user.university].filter(Boolean).join(' · ');
+    document.querySelector('#identity').textContent = user.email;
+    document.querySelector('#identifier').textContent = user.id;
+    renderAvatarCircle(user);
+    renderIdentityTags(user);
+    wardrobeUI.sync(user.wardrobe || {});
+    modelRig?.apply(user.wardrobe || {}, { isAdmin: user.role === 'admin', user });
+    interestsWidget.refresh();
+    showcaseWidget.refresh();
+  }
+}
+
 try { display(await request('session')); } catch { message.textContent = '无法连接账户服务，请刷新重试'; }
+
 form.onsubmit = async event => {
   event.preventDefault();
   try {
     display(await request(registering() ? 'register' : 'login', Object.fromEntries(new FormData(form))));
     form.reset();
-    message.textContent = '已登录';
+    message.textContent = '';
   } catch (error) { message.textContent = error.message; }
 };
+
 document.querySelector('#logout').onclick = async () => {
-  try { await request('logout', {}); history.replaceState(null,'','#login'); display(null); message.textContent = '已退出'; }
-  catch (error) { message.textContent = error.message; }
+  try {
+    await request('logout', {});
+    history.replaceState(null, '', '#login');
+    display(null);
+    message.textContent = '';
+  } catch (error) { showTransientMessage(error.message, 2800); }
 };
 
-const passwordForm = document.querySelector('#change-password');
-if (passwordForm) {
-  passwordForm.onsubmit = async event => {
-    event.preventDefault();
-    message.textContent = '';
-    const currentPassword = passwordForm.elements.currentPassword.value;
-    const newPassword = passwordForm.elements.newPassword.value;
-    const confirmPassword = passwordForm.elements.confirmPassword.value;
-    if (newPassword !== confirmPassword) {
-      message.textContent = '两次输入的新密码不一致';
-      return;
-    }
-    try {
-      await request('password', {currentPassword, newPassword});
-      passwordForm.reset();
-      passwordForm.closest('details').open = false;
-      message.textContent = '密码已更新，其余设备已退出登录';
-    } catch (error) {
-      message.textContent = error.message;
-    }
-  };
-}
+// —— 修改密码弹窗 ——
+document.querySelector('#open-password-dialog').onclick = () => {
+  passwordForm.reset();
+  passwordStatus.textContent = '';
+  passwordDialog.showModal();
+};
+document.querySelector('#close-password-dialog').onclick = () => passwordDialog.close();
+passwordDialog.addEventListener('click', e => {
+  if (e.target === passwordDialog) passwordDialog.close();
+});
+passwordForm.onsubmit = async event => {
+  event.preventDefault();
+  passwordStatus.textContent = '';
+  const currentPassword = passwordForm.elements.currentPassword.value;
+  const newPassword = passwordForm.elements.newPassword.value;
+  const confirmPassword = passwordForm.elements.confirmPassword.value;
+  if (newPassword !== confirmPassword) {
+    passwordStatus.textContent = '两次输入的新密码不一致';
+    return;
+  }
+  try {
+    await request('password', { currentPassword, newPassword });
+    passwordForm.reset();
+    passwordDialog.close();
+    showTransientMessage('密码已更新', 2200);
+  } catch (error) {
+    passwordStatus.textContent = error.message;
+  }
+};
 
+// —— 登录页密码显示与邮箱联想 ——
 const password = form.elements.password;
 const eye = document.querySelector('#password-eye');
 function revealPassword(visible) {
@@ -301,7 +658,7 @@ function suggest() {
   options.replaceChildren();
   const parts = /^([^@\s]+)@([^@\s]*)$/.exec(email.value);
   if (!parts) return;
-  const domains = ['qq.com','gmail.com','163.com','126.com','outlook.com'];
+  const domains = ['qq.com', 'gmail.com', '163.com', '126.com', 'outlook.com'];
   for (const domain of domains.filter(name => name.startsWith(parts[2].toLowerCase()) && name !== parts[2].toLowerCase())) {
     const item = document.createElement('li');
     item.id = 'domain-' + options.childElementCount;

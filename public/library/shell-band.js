@@ -51,9 +51,9 @@ export async function mountShellBand(root,signal){
       if(field.nextElementSibling)field.nextElementSibling.value=field.value+(key==='size'?'×':'');
       rebuild();
     },{signal});
-    viewer=mountViewer(stage,{root:stage,modelUrl:'/assets/models/mosuo_ensemble.glb',staticPose:true,
+    viewer=mountViewer(stage,{root:stage,modelUrl:'/experience/profile-granddaughter.glb',staticPose:true,
       initialYaw:65,portraitHeight:1.13,target:new Vector3(0,2.32,0),
-      prepareModel(model){model.getObjectByName('headwear').visible=false;head=model.getObjectByName('Head');rebuild();},
+      prepareModel(model){const hw=model.getObjectByName('headwear');if(hw)hw.visible=false;model.traverse(n=>{if(n.isMesh&&/^(LowBun\d*|_MeshInstance3D_8)$/.test(n.name))n.visible=false;});head=model.getObjectByName('Head');rebuild();},
       pickSurface:{armed:()=>stage.dataset.pickHead==='true',targets:['Head2','HairCap','HairPart'],
         accept(model,point){const detail=coordinatesFromHeadLocal(head.worldToLocal(point.clone()));
           if(detail.elevation>=-25)stage.dispatchEvent(new CustomEvent('braid-attachment-pick',{detail}));}},

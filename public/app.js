@@ -8,6 +8,7 @@ import {headRatio} from './library/head-scale.js';
 import {retiredTopicRoutes} from './library/library-management.js';
 import {readPageJSON} from './library/read-page-json.js';
 import {mountPageHistory} from '/library/page-history.js';
+import {mountEntryFavorite} from '/library/entry-favorite.js';
 import {renderPractice,renderHome,renderGuide,renderContribute} from '/player-pages.js';
 // W&W Wiki 前端：hash 路由 + 原生 DOM。所有记录字段经 textContent 渲染，不注入 HTML。
 const cleanupViewer = handle => handle?.cleanup();
@@ -78,6 +79,7 @@ const authReady = readPageJSON('/api/auth/session', {cache:'no-store'}, 3500)
     canReview = hasPermission(user, 'reviews');
     document.documentElement.classList.toggle('public-site', PUBLIC_SITE);
     updateAccountLink(user);
+    mountEntryFavorite({view,getUser:()=>currentUser,setUser:u=>{currentUser=u;}});
     void import('./library/section-edits.js').then(({mountSectionEdits}) => mountSectionEdits(view, hasPermission(user, 'content'))).catch(console.error);
     if (canReview) {
       void import('./library/ai-reviews.js').then(({mountAiReviews}) => mountAiReviews(view)).catch(console.error);
@@ -636,6 +638,9 @@ async function route() {
     } else if(pathPart.startsWith('/research/techniques/entries/')){
       const {renderTechnique}=await import('/library/ich/yanchuan.js');
       if(!isStale(token))renderTechnique({view,el,setNavCurrent,pathPart});
+    } else if(pathPart === '/research/calendar' || pathPart.startsWith('/research/calendar/')){
+      const {renderCalendar}=await import('/library/calendar-pages.js');
+      if(!isStale(token))await renderCalendar({view,el,api,setNavCurrent,params,pathPart,isStale,token});
     } else if(pathPart === '/research/techniques' || pathPart.startsWith('/research/techniques/')){
       const {renderHeritage}=await import('/library/ich/pages.js');
       if(!isStale(token))await renderHeritage({view,el,api,setNavCurrent,params,pathPart,isStale,token});
@@ -702,6 +707,7 @@ async function route() {
     }
   }
   if(pendingNav)setNavCurrent(pendingNav);
+  mountEntryFavorite({view,getUser:()=>currentUser,setUser:u=>{currentUser=u;}});
   window.dispatchEvent(new Event('wiki-route-ready'));
   restoreReadingPosition();
 }

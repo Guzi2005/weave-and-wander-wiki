@@ -9,11 +9,10 @@ export function enableCollageZoom(tile,imageData,editing){
   let scale=limit(number(initial.scale,1),minScale,8);
   let x=number(initial.x,0),y=number(initial.y,0);
   let drag=null,pinch=null,lastTap=null,swallowClick=false;
-  const title=editing?'滚轮缩放，Shift 拖动平移，双击还原':'滚轮或双指缩放，双击还原';
-  tile.title=editing?'拖动换位；'+title:title;
-  tile.style.touchAction='pan-x pan-y';
+  const title=editing?'拖动换位；滚轮缩放，Shift 拖动平移，双击还原':'点击查看大图';
+  tile.title=title;
   tile.style.userSelect='none';
-  if(!editing){tile.setAttribute('aria-label',image.alt+' · '+title);}
+  if(!editing){tile.setAttribute('aria-label',(image.alt?image.alt+' · ':'')+title);}
 
   function draw(store){
     const width=tile.clientWidth,height=tile.clientHeight;
@@ -24,12 +23,17 @@ export function enableCollageZoom(tile,imageData,editing){
       x=limit(x,-xmax,xmax);y=limit(y,-ymax,ymax);
     }
     image.style.transform=scale===1?'none':`translate(${x*100}%,${y*100}%) scale(${scale})`;
-    tile.style.cursor=editing || scale>1?'grab':'zoom-in';
+    tile.style.cursor=editing?'grab':'zoom-in';
     if(store && editing){
       if(scale===1)delete imageData.view;
       else imageData.view={scale,x,y};
     }
   }
+  image.addEventListener('load',()=>draw(false),{once:true});
+  draw(false);
+  if(!editing)return;
+
+  tile.style.touchAction='pan-x pan-y';
   function point(clientX,clientY){
     const box=tile.getBoundingClientRect();
     return {x:(clientX-box.left)/box.width-.5,y:(clientY-box.top)/box.height-.5};
@@ -42,21 +46,19 @@ export function enableCollageZoom(tile,imageData,editing){
   function reset(){
     scale=limit(number(home.scale,1),minScale,8);x=number(home.x,0);y=number(home.y,0);draw(true);
   }
-  image.addEventListener('load',()=>draw(false),{once:true});
-  draw(false);
   tile.addEventListener('wheel',event=>{
     const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?tile.clientHeight:1);
     event.preventDefault();
     if(!delta)return;
     const center=point(event.clientX,event.clientY);
-    const sensitivity=event.ctrlKey ? .012 : .0025;
-    zoom(center,center,Math.exp(limit(-delta*sensitivity,-2,2)));
+    const sensitivity=event.ctrlKey ? .004 : .0008;
+    zoom(center,center,Math.exp(limit(-delta*sensitivity,-.28,.28)));
   },{passive:false});
   tile.addEventListener('dblclick',event=>{event.preventDefault();reset();});
   tile.addEventListener('keydown',event=>{
     const center={x:0,y:0};
-    if(event.key==='+' || event.key==='=')zoom(center,center,1.25);
-    else if(event.key==='-')zoom(center,center,.8);
+    if(event.key==='+' || event.key==='=')zoom(center,center,1.06);
+    else if(event.key==='-')zoom(center,center,1/1.06);
     else if(event.key==='Home' || event.key==='0')reset();
     else return;
     event.preventDefault();
@@ -96,7 +98,7 @@ export function enableCollageZoom(tile,imageData,editing){
   },{passive:false});
   tile.addEventListener('touchmove',event=>{
     const next=touchPair(event);
-    if(next && pinch){event.preventDefault();zoom(pinch.center,next.center,next.distance/pinch.distance);}
+    if(next && pinch){event.preventDefault();zoom(pinch.center,next.center,Math.pow(next.distance/pinch.distance,.7));}
     pinch=next;lastTap=null;
   },{passive:false});
   tile.addEventListener('touchend',event=>{

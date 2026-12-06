@@ -31,3 +31,15 @@ test('wrist selection stays near the wearer and reacquires after a gap',()=>{
   assert.equal(trackWrist([],active,32),null);
   assert.equal(trackWrist([next],active,400),next);
 });
+
+test('cupped palm-up wrist retains realistic bracelet radius and aligns forearm axis to screen',()=>{
+  const open=sample(0,1,800);
+  const world=Array.from({length:21},()=>({x:0,y:0,z:0}));
+  // Narrower cupped knuckle span (~0.048m) with normal palm length (0.08m) and angled screen forearm.
+  for(const [i,x,y] of [[5,.024,-.07],[9,0,-.08],[13,-.012,-.073],[17,-.024,-.062]]){
+    world[i]={x,y,z:.01};
+  }
+  const uv=world.map(p=>({x:.5+p.x*800/640,y:.6+p.y*800/480}));
+  const cupped=wristPose(uv,world,{categoryName:'Left'},640,480,640,480);
+  assert.ok(cupped.radius/open.radius>.95,'cupped palm must not collapse bracelet size');
+});

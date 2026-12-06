@@ -1,0 +1,64 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "armband",
+  "label": "袖章",
+  "model": "armband",
+  "group": "modern-accessories",
+  "parameters": {
+    "armbandColor": "#b3322e",
+    "trimColor": "#e8c468",
+    "style": "stripe",
+    "side": "right",
+    "height": 1.52,
+    "width": 0.085,
+    "thickness": 0.005,
+    "ease": 0.008,
+    "attachMode": "world"
+  },
+  "palette": {
+    "lanyardColor": [
+      "#264b6e",
+      "#1f2937",
+      "#7b2d26",
+      "#2e5c4e",
+      "#6d5438",
+      "#4f4668"
+    ],
+    "holderColor": [
+      "#2b3038",
+      "#f0ece1",
+      "#5a4638",
+      "#33485c",
+      "#6e2e2a",
+      "#242426"
+    ],
+    "cardAccent": [
+      "#3b7a68",
+      "#264b6e",
+      "#a94438",
+      "#b88a44",
+      "#5b4b78",
+      "#2f3640"
+    ],
+    "claspColor": [
+      "#c8cdd4",
+      "#cfb06b",
+      "#444850"
+    ],
+    "armbandColor": [
+      "#b3322e",
+      "#264b6e",
+      "#2e5c4e",
+      "#2b2d34",
+      "#8b5e34",
+      "#5c3c6b"
+    ],
+    "trimColor": [
+      "#e8c468",
+      "#f5f1e6",
+      "#25272b",
+      "#c94a42",
+      "#70a8b8"
+    ]
+  }
+}

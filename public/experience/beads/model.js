@@ -26,19 +26,33 @@ const samples = [
 export const BEAD_SAMPLES = samples.map(([name,shape,material,color,size])=>({name,bead:{shape,material,color,size}}));
 // Samples are independent recipes; applying one never edits the catalogue.
 const classicRecipes=[
-  ['石榴石','facet','stone','#853b50',7],['青金石','round','stone','#345782',9],
-  ['琥珀色切面玻璃','facet','glass','#c08c47',8],['水晶扁豆','lentil','glass','#b7d1dd',8],
+  ['石榴石','facet','stone','#853b50',7,{clarity:.48,marrow:.22,sparkle:.24}],['青金石','round','stone','#345782',9,{clarity:.12,marrow:.44,sparkle:.42}],['冰种翡翠','round','stone','#68a88b',9,{clarity:.72,marrow:.52,sparkle:.12}],
+  ['琥珀色切面玻璃','facet','glass','#c08c47',8,{clarity:.82,marrow:.08,sparkle:.24}],['水晶扁豆','lentil','glass','#b7d1dd',8,{clarity:.88,marrow:.14,sparkle:.34}],
   ['紫檀','round','wood','#653c37',9],['黄杨','oval','wood','#d7ae6e',8],
   ['黄铜隔片','disc','metal','#bd9553',6],['银管珠','tube','metal','#b8c1c5',8],
   ['氧化铁红陶','round','earthenware','#b4684a',10],['黑陶','tube','earthenware','#554f4d',9],
   ['青瓷','round','ceramic','#81aca0',9],['白瓷','oval','ceramic','#e8e4d8',8],
-  ['圆珍珠','round','pearl','#f4e9df',9],['淡水珍珠','oval','pearl','#eee6d9',8],['巴洛克珍珠','baroque','pearl','#e5ded8',12],
-  ['金珀','round','amber','#d99428',9],['蜜蜡原石','nugget','amber','#e7b757',11],
+  ['圆珍珠','round','pearl','#f4e9df',9],['黑珍珠','round','pearl','#2e333a',10],['粉珍珠','round','pearl','#e7b6be',9],['淡水珍珠','oval','pearl','#eee6d9',8],['巴洛克珍珠','baroque','pearl','#e5ded8',12],
+  ['金珀','round','amber','#d99428',9,{clarity:.76,marrow:.24,sparkle:.26}],['蜜蜡原石','nugget','amber','#e7b757',11,{clarity:.36,marrow:.64,sparkle:.14}],
   ['朱漆珠','round','lacquer','#ac3026',10],['黑漆瓜棱','melon','lacquer','#312e32',11],
   ['透明亚克力','facet','plastic','#b5cbd9',10],['彩色树脂方珠','cube','plastic','#e59283',9],
 ];
+export const GEM_MATERIALS = new Set(['stone', 'glass', 'amber']);
+export const GEM_DEFAULTS = {
+  stone: {clarity: .36, marrow: .38, sparkle: .14},
+  glass: {clarity: .74, marrow: .10, sparkle: .18},
+  amber: {clarity: .54, marrow: .34, sparkle: .16},
+};
+export function effectiveGemParams(bead) {
+  const base = GEM_DEFAULTS[bead?.material] || {clarity: 0, marrow: 0, sparkle: 0};
+  return {
+    clarity: bead?.clarity ?? base.clarity,
+    marrow: bead?.marrow ?? base.marrow,
+    sparkle: bead?.sparkle ?? base.sparkle,
+  };
+}
 export const MATERIAL_PRESETS=Object.fromEntries(Object.keys(MATERIALS).map(material=>[material,
-  classicRecipes.filter(row=>row[2]===material).map(([name,shape,,color,size])=>({name,bead:{shape,material,color,size}}))]));
+  classicRecipes.filter(row=>row[2]===material).map(([name,shape,,color,size,extra])=>({name,bead:{shape,material,color,size,...(extra||{})}}))]));
 
 export const PRESETS = [
   {name:'青瓷与朱砂', length:19, pattern:[1,2,0,3,5,2,0,2,5,3,0,2], repeat:2},
@@ -60,6 +74,12 @@ export function parseBead(b){
   const result={shape:b.shape,material:b.material,color:b.color.toLowerCase(),size:b.size};
   if(b.faceted!==undefined)result.faceted=b.faceted;
   if(b.angle!==undefined)result.angle=((b.angle%360)+360)%360;
+  for(const key of ['clarity','marrow','sparkle']){
+    if(b[key]!==undefined){
+      if(!Number.isFinite(b[key])||b[key]<0||b[key]>1)throw Error('图纸中的宝石质感参数无效。');
+      result[key]=Math.round(b[key]*100)/100;
+    }
+  }
   return result;
 }
 function parseLayer(raw) {

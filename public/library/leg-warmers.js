@@ -20,10 +20,10 @@ export function legWarmersPage(){
     <fieldset><legend>条带色卡</legend>${colors}</fieldset></div></div></article>`;
 }
 
-// Cross sections measured from LegMannequin in the mannequin's rest pose.
+// Cross sections measured from smooth VolumeDoll Calf + PreviewThigh in the rest pose.
 const sections=[
-  [.17,.132,.040,.072,.072],[.22,.132,.034,.076,.076],[.32,.133,.026,.084,.084],
-  [.44,.133,.020,.094,.094],[.58,.133,.018,.104,.106],[.70,.134,.024,.098,.100]
+  [.15,.150,.045,.053,.060],[.24,.150,.045,.057,.065],[.45,.150,.045,.074,.081],
+  [.61,.150,.045,.081,.085],[.70,.150,.045,.075,.079]
 ];
 function crossSection(y){
   let hi=1;
@@ -108,9 +108,9 @@ export async function mountLegWarmers(root,signal){
   },{signal});
   try{
     const {mountViewer}=await import('../viewer.js');if(signal.aborted)return;
-    viewer=mountViewer(stage,{root:stage,modelUrl:'/assets/models/mosuo_ensemble.glb',staticPose:true,initialYaw:12,
+    viewer=mountViewer(stage,{root:stage,modelUrl:'/experience/profile-granddaughter.glb',staticPose:true,initialYaw:12,
       target:new T.Vector3(0,.44,.04),portraitHeight:.94,prepareModel(model){
-        model.traverse(mesh=>{if(mesh.isMesh && !/^(LegMannequin|Calf|FlatSole|ShoeUpper)\d*$/.test(mesh.name))mesh.visible=false;});
+        model.traverse(mesh=>{if(mesh.isMesh && !/^(LegMannequin|Calf|PreviewThigh|FlatSole|ShoeUpper)\d*$/.test(mesh.name))mesh.visible=false;});
         material=new T.MeshBasicMaterial({map:stripeTexture(colors),side:T.DoubleSide});
         for(const side of [-1,1]){
           const mesh=new T.Mesh(sleeveGeometry(params,side),material);mesh.userData.side=side;sleeves.add(mesh);

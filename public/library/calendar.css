@@ -1,0 +1,200 @@
+/* 世界日历 · 黑色细线纯色填充插画月历与年视图（禁用旧衬线字体，统一使用 Ysabeau + 汉仪润圆 45W / 无衬线） */
+.wc-page{
+  --wc-display:"Ysabeau","Wiki RunYuan 45W","Wiki Ming TC",var(--sans);
+  --wc-ink:#1d2226;
+  max-width:72rem;
+  margin:0 auto 2.8rem;
+  font-family:var(--sans);
+}
+.wc-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:.75rem 1.2rem;
+  flex-wrap:wrap;margin:.45rem 0 1rem;
+}
+.wc-nav-group{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.wc-nav-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:.25rem;flex:none;white-space:nowrap;
+  min-width:max-content;height:2.1rem;padding:0 .75rem;
+  border:1.5px solid var(--wc-ink);border-radius:0;background:#fffaf0;color:var(--wc-ink);
+  font:600 13px/1 var(--sans);cursor:pointer;transition:background .15s ease,transform .12s ease;
+}
+.wc-nav-btn:hover,.wc-nav-btn:focus-visible{background:#f3c93e;transform:translateY(-1px)}
+.wc-nav-btn.is-ghost{background:transparent;border-color:var(--line-dark);color:var(--ink)}
+.wc-nav-btn.is-ghost:hover{background:var(--paper-deep);border-color:var(--wc-ink)}
+
+/* 改良年份选择器：紧凑编辑式步进 + 弹出菜单，淘汰臃肿原生下拉框 */
+.wc-year-picker{position:relative;display:inline-flex;align-items:center;border:1.5px solid var(--wc-ink);background:#fffaf0;height:2.1rem}
+.wc-year-step{
+  display:inline-flex;align-items:center;justify-content:center;width:1.75rem;height:100%;
+  border:0;background:transparent;color:var(--wc-ink);font:700 14px/1 var(--sans);cursor:pointer;
+}
+.wc-year-step:hover{background:#f3c93e}
+.wc-year-trigger{
+  display:inline-flex;align-items:center;gap:.28rem;height:100%;padding:0 .55rem;
+  border:0;border-inline:1px solid #1d222624;background:transparent;color:var(--wc-ink);
+  font:700 14px/1 var(--wc-display);letter-spacing:.04em;cursor:pointer;white-space:nowrap;
+}
+.wc-year-trigger:hover{background:#f8ebd0}
+.wc-year-trigger::after{content:"▾";font-size:10px;opacity:.65}
+.wc-year-menu{
+  position:absolute;top:calc(100% + 4px);left:0;z-index:30;min-width:100%;
+  display:grid;grid-template-columns:repeat(2,minmax(3.8rem,1fr));gap:2px;padding:4px;
+  background:#fffaf0;border:1.5px solid var(--wc-ink);box-shadow:3px 3px 0 var(--wc-ink);
+}
+.wc-year-menu[hidden]{display:none}
+.wc-year-opt{
+  border:0;background:transparent;color:var(--wc-ink);padding:.34rem .45rem;
+  font:600 13px/1.2 var(--sans);cursor:pointer;text-align:center;font-variant-numeric:tabular-nums;
+}
+.wc-year-opt:hover{background:#f3c93e}
+.wc-year-opt[aria-selected=true]{background:var(--wc-ink);color:#fffaf0}
+
+.wc-filters{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+.wc-filter-btn{
+  flex:none;white-space:nowrap;border:1.5px solid var(--wc-ink);border-radius:0;
+  background:transparent;color:var(--wc-ink);padding:.34rem .72rem;
+  font:500 12.5px/1.2 var(--sans);cursor:pointer;
+}
+.wc-filter-btn:hover{background:#f8ebd0}
+.wc-filter-btn[aria-pressed=true]{background:var(--wc-ink);color:#fffaf0}
+
+/* 年视图：12 张全球月历卡头组成的画册式总览 */
+.wc-year-head{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:.2rem 0 .85rem}
+.wc-year-head h1{margin:0;font:600 clamp(1.55rem,2.8vw,2.15rem)/1.25 var(--wc-display);color:var(--ink)}
+.wc-year-sub{margin:0;font:13px/1.5 var(--sans);color:var(--ink-soft)}
+.wc-year-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.1rem}
+.wc-month-card{
+  display:flex;flex-direction:column;text-decoration:none;color:var(--wc-ink);
+  border:1.8px solid var(--wc-ink);background:#fffdf8;overflow:hidden;
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+.wc-month-card:hover,.wc-month-card:focus-visible{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--wc-ink)}
+.wc-month-card-art{position:relative;aspect-ratio:16/9;background:var(--wc-bg,#f4c842);overflow:hidden;border-bottom:1.5px solid var(--wc-ink)}
+.wc-month-card-art img{display:block;width:100%;height:100%;object-fit:cover}
+.wc-month-card-body{padding:.62rem .75rem .72rem;display:grid;gap:.32rem;flex:1;align-content:start}
+.wc-month-card-top{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem}
+.wc-month-card-top strong{font:600 15px/1.25 var(--wc-display);color:var(--wc-ink)}
+.wc-month-card-top span{font:600 11px/1 var(--sans);color:var(--ink-soft);letter-spacing:.04em}
+.wc-month-card-chips{display:flex;flex-wrap:wrap;gap:.24rem .42rem;font:11.5px/1.4 var(--sans);color:var(--ink-soft)}
+.wc-month-card-chip{white-space:nowrap}
+.wc-month-card-chip::before{content:"· ";opacity:.45}
+.wc-month-card-chip:first-child::before{content:""}
+
+/* 月视图顶部 12 月切换带与卡头 */
+.wc-month-strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0;border:1.5px solid var(--wc-ink);border-bottom:0;background:#fffaf0}
+.wc-month-tab{border:0;border-right:1px solid #1d222633;background:transparent;color:var(--wc-ink);padding:.42rem .15rem;font:600 12px/1.2 var(--sans);cursor:pointer;text-align:center}
+.wc-month-tab:last-child{border-right:0}
+.wc-month-tab:hover{background:#f7ebd1}
+.wc-month-tab[aria-current=true]{background:var(--wc-ink);color:#fffaf0}
+
+.wc-banner{border:1.8px solid var(--wc-ink);border-bottom:0;background:var(--wc-bg,#f3c93e);overflow:hidden;line-height:0}
+.wc-banner-frame{position:relative;width:100%;aspect-ratio:16/6.2;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.wc-banner-img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+
+.wc-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-inline:1.8px solid var(--wc-ink);border-top:1.8px solid var(--wc-ink);background:#fffaf0}
+.wc-weekday{padding:.5rem .25rem;text-align:center;font:700 12.5px/1.2 var(--sans);letter-spacing:.08em;color:var(--wc-ink);border-right:1.2px solid #1d222626}
+.wc-weekday:last-child{border-right:0}
+.wc-weekday small{display:inline-block;margin-left:.28em;font-weight:500;color:#555d63;letter-spacing:0}
+
+/* 7 列月历格：呼应参考图全出血插画 + 无笨重白框的融入式黑字排版 */
+.wc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1.8px solid var(--wc-ink);border-left:1.8px solid var(--wc-ink);background:#fffdf8}
+.wc-cell{
+  position:relative;min-height:clamp(6.8rem,13.6vw,9.4rem);
+  border-right:1.8px solid var(--wc-ink);border-bottom:1.8px solid var(--wc-ink);
+  background:var(--wc-bg,#fffdf8);display:flex;flex-direction:column;justify-content:space-between;
+  padding:.34rem .4rem;box-sizing:border-box;overflow:hidden;
+}
+.wc-cell.is-empty{background:#f5f2ea}
+.wc-cell.is-today{box-shadow:inset 0 0 0 2.5px #d94e43}
+.wc-cell.has-event{padding:0}
+.wc-cell.is-span-mid{border-left:0}
+
+.wc-day-num{
+  position:relative;z-index:3;display:inline-block;
+  font:800 14.5px/1 var(--sans);color:var(--wc-ink);
+  font-variant-numeric:tabular-nums;
+}
+.wc-cell.has-event .wc-day-num{
+  position:absolute;top:.34rem;left:.4rem;
+  text-shadow:-1px -1px 0 #fffdf8,1px -1px 0 #fffdf8,-1px 1px 0 #fffdf8,1px 1px 0 #fffdf8,0 0 3px #fffdf8;
+}
+.wc-cell.is-today .wc-day-num{
+  padding:.1rem .32rem;border-radius:999px;background:#d94e43;color:#fffaf0;text-shadow:none;
+}
+
+.wc-event-card{
+  position:relative;display:flex;flex-direction:column;justify-content:flex-end;
+  width:100%;height:100%;min-height:inherit;text-decoration:none;color:var(--wc-ink);
+  padding:.32rem .34rem .36rem;box-sizing:border-box;transition:transform .16s ease;
+}
+.wc-event-card:hover,.wc-event-card:focus-visible{transform:scale(1.025);z-index:4}
+.wc-event-art{
+  position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;
+  padding:.42rem .06rem 0;
+}
+.wc-art-svg{display:block;width:100%;max-height:5.8rem;height:auto}
+
+/* 参考图式融入排版：无生硬矩形阴影贴纸，直接以黑字 + 干净纸白描边自然落于色块插画上 */
+.wc-event-label{
+  position:relative;z-index:2;display:inline-flex;align-items:baseline;justify-content:center;
+  gap:.22rem;flex-wrap:wrap;align-self:center;max-width:100%;
+  padding:.06rem .2rem;
+  font:700 13.5px/1.18 var(--wc-display);letter-spacing:.01em;color:var(--wc-ink);text-align:center;
+  text-shadow:-1.2px -1.2px 0 #fffdf8,1.2px -1.2px 0 #fffdf8,-1.2px 1.2px 0 #fffdf8,1.2px 1.2px 0 #fffdf8,0 -1.4px 0 #fffdf8,0 1.4px 0 #fffdf8,-1.4px 0 0 #fffdf8,1.4px 0 0 #fffdf8;
+}
+.wc-span-tag{font:700 10px/1 var(--sans);color:#8f2f27;white-space:nowrap}
+
+.wc-secondary-badges{position:absolute;top:.3rem;right:.3rem;z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:.2rem}
+.wc-secondary-pill{
+  display:inline-block;padding:.1rem .34rem;background:#fffaf0ee;
+  border:1.2px solid var(--wc-ink);color:var(--wc-ink);
+  font:600 10.5px/1.2 var(--sans);text-decoration:none;
+}
+.wc-secondary-pill:hover{background:#f3c93e}
+
+/* 月底摘要栏 */
+.wc-footer-sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1rem 1.8rem;margin-top:1.05rem;padding-top:.85rem;border-top:1.8px solid var(--wc-ink)}
+.wc-footer-col h2{margin:0 0 .45rem;font:700 12.5px/1.3 var(--sans);letter-spacing:.08em;color:var(--wc-ink);text-transform:uppercase}
+.wc-footer-list{list-style:none;margin:0;padding:0;display:grid;gap:.38rem}
+.wc-footer-list li{display:flex;align-items:baseline;justify-content:space-between;gap:.65rem;font:13px/1.45 var(--sans);border-bottom:1px dashed var(--line);padding-bottom:.28rem}
+.wc-footer-list a{font:600 14px/1.35 var(--wc-display);color:var(--ink);text-decoration:none}
+.wc-footer-list a:hover{color:var(--sage);text-decoration:underline;text-underline-offset:.2em}
+.wc-footer-country{display:inline-block;margin-left:.38rem;font:500 11px/1.2 var(--sans);color:var(--ink-soft)}
+.wc-footer-date{font:11.5px/1.3 var(--mono);color:var(--ink-soft);white-space:nowrap}
+.wc-footer-rule{font:12px/1.45 var(--sans);color:var(--ink-soft)}
+
+/* 节日词条详情页 */
+.wc-entry-hero{display:grid;grid-template-columns:minmax(11rem,16rem) minmax(0,1fr);gap:1.2rem 1.8rem;align-items:center;margin:.7rem 0 1.35rem;padding:1rem 1.2rem;border:1.8px solid var(--wc-ink);background:var(--wc-bg,#f8efe0)}
+.wc-entry-art-box{display:grid;place-items:center;padding:.5rem;background:#fffaf0;border:1.5px solid var(--wc-ink);box-shadow:3px 3px 0 var(--wc-ink)}
+.wc-entry-art-box .wc-art-svg{max-height:9rem}
+.wc-entry-head h1{margin:0 0 .3rem;font:600 clamp(1.65rem,3vw,2.25rem)/1.25 var(--wc-display);color:var(--wc-ink)}
+.wc-entry-en{margin:0 0 .55rem;font:500 1rem/1.4 "Ysabeau",var(--sans);color:#2d353b}
+.wc-entry-tags{display:flex;flex-wrap:wrap;gap:.35rem}
+.wc-entry-tag{display:inline-block;padding:.14rem .5rem;border:1.3px solid var(--wc-ink);background:#fffaf0;color:var(--wc-ink);font:600 11.5px/1.3 var(--sans)}
+.wc-entry-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.45rem 1.2rem;margin:0 0 1.4rem;padding:.9rem 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font:14px/1.6 var(--sans)}
+.wc-entry-facts dt{font-weight:600;color:var(--ink-soft);white-space:nowrap}
+.wc-entry-facts dd{margin:0;color:var(--ink)}
+.wc-entry-facts a{color:var(--indigo-deep);text-decoration:underline;text-underline-offset:.2em}
+.wc-entry-section{margin:1.2rem 0}
+.wc-entry-section h2{margin:0 0 .45rem;font:600 1.08rem/1.4 var(--wc-display);color:var(--ink)}
+.wc-entry-section p{margin:0;font:15px/1.85 var(--sans);color:var(--ink-soft)}
+.wc-ref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:.8rem;margin-top:.65rem}
+.wc-ref-card{display:grid;gap:.32rem;text-decoration:none;color:var(--ink)}
+.wc-ref-card img{width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--paper-deep);display:block}
+.wc-ref-card span{font:12.5px/1.4 var(--sans);color:var(--ink-soft)}
+.wc-ref-card:hover span{color:var(--sage);text-decoration:underline}
+
+@media(max-width:920px){
+  .wc-year-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:780px){
+  .wc-month-strip{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .wc-month-tab{border-bottom:1px solid #1d222626}
+  .wc-cell{min-height:5.5rem}
+  .wc-event-label{font-size:11.5px}
+  .wc-entry-hero{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  .wc-year-grid{grid-template-columns:1fr}
+  .wc-grid,.wc-weekdays{min-width:34rem}
+  .wc-calendar-scroll{overflow-x:auto}
+}

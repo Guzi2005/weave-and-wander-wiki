@@ -1,96 +1,250 @@
-import {loadSiteIndex, pickWanderItems} from './global-search.js';
-import {lineIcon} from './line-icons.js';
+import {readPageJSON} from './read-page-json.js';
+import {withResearchPresets} from './research-presets.js';
+import {researchEntryHref} from './research-routes.js';
+import {kamonImageHref} from './black-silk.js';
+import {recordImages, exhibitionImages, heritageImages} from './image-library.js';
+import {loadMediaAnnotations} from './image-taxonomy.js';
+import {yanchuan} from './ich/yanchuan.js';
+import {loadHeritageCatalog} from './ich/catalog-loader.js';
 
-const BUCKETS = [
-  ['all', '全部'],
-  ['costume', '服饰与模型'],
-  ['motifs', '纹样与家纹'],
-  ['research', '书目与研究'],
-  ['region', '地域风土'],
+const MOTIF_PALETTE = [
+  '#2f5d50',
+  '#314a62',
+  '#9a5449',
+  '#884453',
+  '#a6762e',
+  '#534781',
+  '#247d72',
+  '#6b7f5e',
+  '#40427d',
+  '#b15c41',
 ];
 
-export function mountHomeWander(container, el) {
-  let bucket = 'all';
-  let seen = new Set();
-  let items = null;
+const DARK_WORDMARKS = new Set([
+  '/assets/research/black-silk/wordmark.png',
+  '/assets/institution-cnarts-library.png',
+  '/assets/institution-cnmuseum.png',
+]);
 
-  const titleRow = el('div', {class: 'home-wander-head'}, [
-    el('div', {class: 'home-wander-copy'}, [
-      el('h2', {text: '漫游模式'}),
-      el('p', {text: '沿着一根针线，随机落入一件服饰、一枚家纹、一部图录或一处风土。'}),
-    ]),
-  ]);
+function shuffle(list) {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
-  const filterBar = el('div', {class: 'home-wander-filters', role: 'group', 'aria-label': '漫游范围'});
-  const filterBtns = BUCKETS.map(([key, label]) => {
-    const btn = el('button', {type: 'button', 'aria-pressed': String(key === bucket), text: label});
-    btn.onclick = () => {
-      if (bucket === key) return;
-      bucket = key;
-      seen.clear();
-      filterBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(k === bucket)));
-      renderCards();
-    };
-    filterBar.append(btn);
-    return [key, btn];
+function dedupeBySrc(items) {
+  const seen = new Set();
+  return items.filter(item => {
+    if (!item?.src || seen.has(item.src)) return false;
+    seen.add(item.src);
+    return true;
   });
+}
 
-  const reroll = el('button', {type: 'button', class: 'home-wander-btn', text: '换一组'});
-  const jump = el('button', {type: 'button', class: 'home-wander-btn is-primary'});
-  jump.innerHTML = `${lineIcon('compass')}<span>随机漫游 ↗</span>`;
+function fillCycle(items, minCount = 16) {
+  if (!items.length) return [];
+  const out = [...items];
+  while (out.length < minCount) {
+    out.push(...shuffle(items));
+  }
+  return out.slice(0, Math.max(minCount, Math.min(28, out.length)));
+}
 
-  const actions = el('div', {class: 'home-wander-actions'}, [reroll, jump]);
-  titleRow.append(actions);
-  const controls = el('div', {class: 'home-wander-bar'}, [filterBar]);
-  const cards = el('div', {class: 'home-wander-cards', 'aria-live': 'polite'});
-  const status = el('p', {class: 'home-wander-status', role: 'status', text: '正在整理漫游标本…'});
+function entryHrefForRecord(record) {
+  if (record.blackSilk) return '#/asset/images-' + encodeURIComponent(record.id);
+  return '#/asset/' + encodeURIComponent(record.id);
+}
 
-  container.replaceChildren(titleRow, controls, status, cards);
+function coverForRecord(record, assets) {
+  const raw = record.media?.[0]?.path || assets?.[record.id]?.cover || '';
+  return raw ? kamonImageHref(raw) : '';
+}
 
-  function renderCards() {
-    if (!items || !container.isConnected) return;
-    let picks = pickWanderItems(items, {bucket, count: 3, exclude: seen});
-    if (picks.length < 3) {
-      seen.clear();
-      picks = pickWanderItems(items, {bucket, count: 3});
+function buildTintFilters() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'hw-tint-defs');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const defs = document.createElementNS(ns, 'defs');
+  MOTIF_PALETTE.forEach((hex, idx) => {
+    const r = (parseInt(hex.slice(1, 3), 16) / 255).toFixed(4);
+    const g = (parseInt(hex.slice(3, 5), 16) / 255).toFixed(4);
+    const b = (parseInt(hex.slice(5, 7), 16) / 255).toFixed(4);
+    const filter = document.createElementNS(ns, 'filter');
+    filter.setAttribute('id', `hw-tint-${idx}`);
+    filter.setAttribute('color-interpolation-filters', 'sRGB');
+    const matrix = document.createElementNS(ns, 'feColorMatrix');
+    matrix.setAttribute('type', 'matrix');
+    // Maps both black-on-white and black-on-transparent monochrome artwork to
+    // pure theme color with crisp alpha transparency (off-white paper -> alpha 0).
+    matrix.setAttribute('values', `0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  -0.37 -0.37 -0.38 1.06 0`);
+    filter.append(matrix);
+    defs.append(filter);
+  });
+  svg.append(defs);
+  return svg;
+}
+
+function buildRowPools(records, assets, resources, heritageRows, annotations) {
+  // 1. 随机纹样（单色樱纹、日本家纹与白底线描纹样均按主题色彩色化，彩色绣片保留原色）
+  const motifPool = [];
+  for (const r of records) {
+    const cover = coverForRecord(r, assets);
+    if (!cover) continue;
+    const isMono = r.collection_id === 'jp_sakura' || Boolean(r.blackSilk) || r.collection_id === 'pattern_book_hqs_2021';
+    if (isMono || r.category === '纹样') {
+      motifPool.push({
+        title: r.title || r.id,
+        href: entryHrefForRecord(r),
+        src: cover,
+        mono: isMono,
+      });
     }
-    picks.forEach(p => seen.add(p.href));
-    status.textContent = '';
-    status.hidden = true;
-    cards.replaceChildren(...picks.map(item => {
-      const thumb = el('div', {class: 'home-wander-thumb' + (item.cover ? '' : ' is-text')});
-      if (item.cover) {
-        thumb.append(el('img', {src: item.cover, alt: '', loading: 'lazy', decoding: 'async'}));
-      } else {
-        thumb.append(el('span', {text: item.title.slice(0, 2)}));
-      }
-      return el('a', {class: 'home-wander-card', href: item.href}, [
-        thumb,
-        el('div', {class: 'home-wander-meta'}, [
-          el('small', {text: item.group}),
-          el('strong', {text: item.title}),
-          item.sub ? el('span', {text: item.sub}) : null,
-        ]),
-      ]);
-    }));
   }
 
-  reroll.onclick = () => renderCards();
-  jump.onclick = () => {
-    if (!items) return;
-    const [pick] = pickWanderItems(items, {bucket, count: 1, exclude: seen});
-    if (pick) {
-      seen.add(pick.href);
-      location.hash = pick.href;
-    }
-  };
+  // 2. 随机书
+  const bookPool = records
+    .filter(r => r.collection_id === 'costume_books' || r.collection_id === 'bibliography')
+    .map(r => ({
+      title: r.title || r.id,
+      href: '#/asset/' + encodeURIComponent(r.id),
+      src: coverForRecord(r, assets),
+    }))
+    .filter(item => item.src);
 
-  loadSiteIndex().then(loaded => {
-    items = loaded;
-    renderCards();
+  // 3. 随机机构（优先使用透明底建筑抠图与机构标志）
+  const instPool = [];
+  for (const r of resources.filter(row => row.kind === 'institutions')) {
+    const href = researchEntryHref(r);
+    if (r.cover) instPool.push({title: r.title, href, src: r.cover});
+    if (r.logo && r.logo !== r.cover) instPool.push({title: r.title, href, src: r.logo});
+    if (r.backdropLogo && r.backdropLogo !== r.cover) instPool.push({title: r.title, href, src: r.backdropLogo});
+  }
+
+  // 4. 随机展览
+  const exhibPool = [];
+  for (const r of resources.filter(row => row.kind === 'exhibitions')) {
+    const href = researchEntryHref(r);
+    if (r.cover) exhibPool.push({title: r.title, href, src: r.cover});
+    for (const src of r.gallery || []) {
+      exhibPool.push({title: r.title, href: href + '?photo=' + encodeURIComponent(src), src});
+    }
+    for (const block of r.articleBlocks || []) {
+      if (block.image) exhibPool.push({title: r.title, href: href + '?photo=' + encodeURIComponent(block.image), src: block.image});
+    }
+  }
+
+  // 5. 随机站点
+  const sitePool = [];
+  for (const r of resources.filter(row => row.kind === 'websites')) {
+    const href = researchEntryHref(r);
+    if (r.cover) sitePool.push({title: r.title, href, src: r.cover});
+    for (const img of r.siteImages || []) {
+      if (img?.src && img.src !== r.cover) sitePool.push({title: r.title, href, src: img.src});
+    }
+  }
+
+  // 6. 随机影像（仅播放「照片」类，排除纹样、图纸与模型预览）
+  const mediaPool = [
+    ...recordImages(records, annotations),
+    ...exhibitionImages(resources, annotations),
+  ]
+    .filter(row => row.imageKind === 'photo' && row.cover)
+    .map(row => ({
+      title: row.title,
+      href: row.href,
+      src: row.cover,
+    }));
+
+  // 7. 随机技艺
+  const techPool = [
+    ...(yanchuan?.cover ? [{title: yanchuan.title, href: yanchuan.href, src: yanchuan.cover}] : []),
+    ...heritageRows.map(row => ({
+      title: row.title,
+      href: row.href,
+      src: row.cover,
+    })),
+  ].filter(item => item.src);
+
+  return [
+    {key: 'motifs', label: '随机纹样', items: shuffle(dedupeBySrc(motifPool)).slice(0, 26), duration: 54},
+    {key: 'books', label: '随机书', items: shuffle(dedupeBySrc(bookPool)).slice(0, 24), duration: 60},
+    {key: 'institutions', label: '随机机构', items: shuffle(dedupeBySrc(instPool)), duration: 48},
+    {key: 'exhibitions', label: '随机展览', items: shuffle(dedupeBySrc(exhibPool)), duration: 56},
+    {key: 'websites', label: '随机站点', items: shuffle(dedupeBySrc(sitePool)), duration: 46},
+    {key: 'media', label: '随机影像', items: shuffle(dedupeBySrc(mediaPool)).slice(0, 24), duration: 62},
+    {key: 'techniques', label: '随机技艺', items: shuffle(dedupeBySrc(techPool)).slice(0, 24), duration: 52},
+  ];
+}
+
+function makeTile(el, item, colorIndex) {
+  const link = el('a', {
+    class: 'hw-tile',
+    href: item.href,
+    title: item.title,
+    'aria-label': item.title,
+  });
+  const img = el('img', {src: item.src, alt: '', loading: 'lazy', decoding: 'async'});
+  if (item.mono) {
+    img.classList.add(`hw-tint-${colorIndex % MOTIF_PALETTE.length}`);
+  } else if (DARK_WORDMARKS.has(item.src)) {
+    img.classList.add('hw-invert-dark');
+  }
+  img.onerror = () => link.remove();
+  link.append(img);
+  return link;
+}
+
+function renderRow(el, row, rowIndex) {
+  const dir = rowIndex % 2 === 0 ? 'left' : 'right';
+  const line = el('div', {
+    class: `hw-row hw-row-${row.key}`,
+    'data-dir': dir,
+    'aria-label': row.label,
+  });
+  const sequence = fillCycle(row.items, 16);
+  if (!sequence.length) return line;
+
+  const track = el('div', {class: 'hw-track'});
+  track.style.setProperty('--hw-duration', `${row.duration}s`);
+
+  const offsetSeed = Math.floor(Math.random() * MOTIF_PALETTE.length);
+  for (let pass = 0; pass < 2; pass++) {
+    const group = el('div', {class: 'hw-group', ...(pass === 1 ? {'aria-hidden': 'true'} : {})});
+    sequence.forEach((item, idx) => {
+      const tile = makeTile(el, item, offsetSeed + idx);
+      if (pass === 1) tile.tabIndex = -1;
+      group.append(tile);
+    });
+    track.append(group);
+  }
+  line.append(track);
+  return line;
+}
+
+export function mountHomeWander(container, el) {
+  let active = true;
+  const stop = () => { active = false; };
+  window.addEventListener('hashchange', stop, {once: true});
+
+  Promise.all([
+    readPageJSON('/api/library/bootstrap'),
+    fetch('/assets/ich-photos/photos.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})),
+    loadHeritageCatalog().catch(() => ({entries: []})),
+    loadMediaAnnotations().catch(() => ({})),
+  ]).then(([bootstrap, ichPhotos, ichCatalog, annotations]) => {
+    if (!active || !container.isConnected) return;
+    const records = bootstrap?.data?.records || [];
+    const assets = bootstrap?.data?.assets || {};
+    const resources = withResearchPresets(bootstrap?.data?.researchResources || []);
+    const heritageRows = heritageImages(ichPhotos || {}, ichCatalog?.entries || [], annotations);
+    const rows = buildRowPools(records, assets, resources, heritageRows, annotations);
+    container.replaceChildren(buildTintFilters(), ...rows.map((row, index) => renderRow(el, row, index)));
   }).catch(() => {
-    if (!container.isConnected) return;
-    status.hidden = false;
-    status.textContent = '漫游索引暂不可用，请刷新页面重试。';
+    if (container.isConnected) container.hidden = true;
   });
 }

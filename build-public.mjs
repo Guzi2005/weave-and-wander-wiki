@@ -55,6 +55,11 @@ await copyFile(path.join(source, 'assets/models/lhasa-recipe.json'), path.join(o
 for(const name of await readdir(path.join(source,'assets/models'))){
   if(/^lhasa(?:_|-recipe)[a-z0-9_-]*\.(?:glb|webp|blend|json)$/.test(name))await copyFile(path.join(source,'assets/models',name),path.join(output,'assets/models',name));
 }
+try {
+  await copyFile(path.join(source, 'assets/models/modern_accessories.blend'), path.join(output, 'assets/models/modern_accessories.blend'));
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
 for (const name of ['account.html', 'account.js', 'account.css', 'admin.html', 'admin.js', 'admin.css', 'app.js', 'atlas.js', 'atlas.css', 'research.js', 'research.css', 'archive-layout.js', 'bead-physics.js', 'index.html', 'motif-preview.js', 'motif-recipe.js', 'motifs.js', 'node-styles.js', 'player-pages.js', 'questions.js', 'styles.css', 'scrollbars.css', 'viewer.js']) {
   await copyFile(path.join(source, name), path.join(output, name));
 }
@@ -79,7 +84,7 @@ await writeFile(accountJsPath, accountJs.replace("'./viewer.js'", `'./viewer.js?
 const adminPath = path.join(output, 'admin.html');
 const adminHtml = await readFile(adminPath, 'utf8');
 await writeFile(adminPath, adminHtml.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="ww-public" content="true">'));
-for (const folder of ['experience', 'library', 'vendor', 'assets/books/liangshan-yi', 'assets/book-analysis', 'assets/guide', 'assets/research', 'assets/sdg', 'assets/ich-photos', 'assets/bench', 'assets/node-styles', 'assets/motifs', 'assets/patterns']) {
+for (const folder of ['experience', 'library', 'vendor', 'assets/calendar', 'assets/books/liangshan-yi', 'assets/book-analysis', 'assets/guide', 'assets/research', 'assets/sdg', 'assets/ich-photos', 'assets/bench', 'assets/node-styles', 'assets/motifs', 'assets/patterns']) {
   const from = path.join(source, folder);
   const to = path.join(output, folder);
   await mkdir(to, { recursive: true });
@@ -109,9 +114,9 @@ await cp(path.join(output, 'library'), path.join(output, versionedLibrary), {
     const rel = path.relative(path.join(output, 'library'), src);
     if (!rel) return true;
     const parts = rel.split(path.sep);
-    if (skipVersionedDirs.has(parts[0])) return false;
+    if (skipVersionedDirs.has(parts[0]) || parts.includes('book-scans')) return false;
     const base = parts[parts.length - 1];
-    if (skipVersionedFiles.has(base)) return false;
+    if (skipVersionedFiles.has(base) || base === 'book-ocr.json') return false;
     if (/\.(?:woff2|webp|png|jpe?g|gif|svg|css|geo\.json|topo\.json)$/i.test(base)) return false;
     return true;
   }

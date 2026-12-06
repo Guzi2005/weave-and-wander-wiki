@@ -49,3 +49,19 @@ test('limits bytes, content type and total time',async()=>{
   ]) await assert.rejects(readWebSource('https://museum.example',{resolve,request:async()=>result}),message);
   await assert.rejects(readWebSource('https://museum.example',{resolve:()=>new Promise(()=>{}),timeoutMs:10}),/超时/);
 });
+
+test('image collection keeps DNS pinning and rejects private redirects and non-image MIME', async () => {
+  const bytes = Buffer.from('fixture image bytes');
+  const result = await readWebSource('https://museum.example/image.png', {binaryImage:true, resolve, request:async(_url, options)=>{
+    options.lookup('museum.example', {all:false}, (_error, address)=>assert.equal(address, publicIp.address));
+    return response(bytes, {'content-type':'image/png'});
+  }});
+  assert.deepEqual(result.bytes, bytes);
+  assert.equal(result.mime, 'image/png');
+  await assert.rejects(readWebSource('https://museum.example/image', {binaryImage:true, resolve, request:async()=>response('<svg/>', {'content-type':'image/svg+xml'})}), /图片网址/);
+  await assert.rejects(readWebSource('https://museum.example/image', {binaryImage:true, resolve, request:async()=>response('', {location:'http://127.0.0.1/private'}, 302)}), /公网/);
+});
+
+test('remote image downloads enforce the 8 MiB byte limit', async () => {
+  await assert.rejects(readWebSource('https://museum.example/large', {binaryImage:true, resolve, request:async()=>response(Buffer.alloc(8*1024*1024+1), {'content-type':'image/png'})}), /8 MiB/);
+});

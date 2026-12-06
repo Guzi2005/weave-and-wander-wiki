@@ -405,7 +405,7 @@ export function mountViewer(container, options={}) {
     container.dataset.triangles=String(renderer.info.render.triangles);
     container.dataset.drawCalls=String(renderer.info.render.calls);
   }
-  frame=requestAnimationFrame(animate);load(options.modelUrl||'/assets/models/mosuo_ensemble.glb');
+  frame=requestAnimationFrame(animate);load(options.modelUrl||'/experience/profile-granddaughter.glb');
   function portraitPose(){
     return {camera:camera.position.clone(),target:orbit.target.clone(),zoom:camera.zoom,yaw:pivot.rotation.y,
       height:cropHeight,minWidth:cropWidth,home:homeTarget.clone()};

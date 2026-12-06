@@ -2,7 +2,8 @@ import {ethnicHeading} from './catalog-headings.js';
 
 // 目录中的鼓藏节、萨玛节、端节与踩亲节，分别见印刷页 6、48、60、64。
 const cataloguedSubjects = new Map([
-  ['WW-BIB-FIY5LXY8', ['ethnic-06','ethnic-12','ethnic-25','culture-gejia']]
+  ['WW-BIB-QDNSSMZ-JQFS', ['ethnic-06','ethnic-12','ethnic-25','culture-gejia']],
+  ['WW-BIB-GZSSMZ-BYZ-1983', ['ethnic-09']]
 ]);
 const culturalGroups = new Map([
   ['culture-gejia',{name:'革家人',href:'#/culture/gejia'}],

@@ -32,8 +32,8 @@ export function braidFamilies(nodes){
       preset('wreath','wreath-classic','单圈冠辫',{'发色':'#865338','圈数':1,'辫半宽 / m':.063,taper:.18}),
       preset('wreath','wreath-double','双圈冠辫',{'发色':'#a98152','圈数':2,'辫半宽 / m':.049,taper:.18})]],
     ['array','阵列细辫','array-loose',[
-      preset('array','array-loose','垂落细辫',{braid_count:24,'辫半宽 / m':.04,'径向厚度 / m':.014}),
-      preset('array','array-tied','细辫末端扎拢',{braid_count:36,bundle_tie:.8,'辫半宽 / m':.04,'径向厚度 / m':.012})]]
+      preset('array','array-loose','垂落细辫',{braid_count:24,'辫半宽 / m':.048,'径向厚度 / m':.022}),
+      preset('array','array-tied','细辫末端扎拢',{braid_count:36,bundle_tie:.8,'辫半宽 / m':.044,'径向厚度 / m':.018})]]
   ];
   return families.filter(([, , ,variants])=>variants.length).map(([style,title,preferred,variants])=>{
     const initial=variants.some(v=>v.id===preferred)?preferred:variants[0].id;

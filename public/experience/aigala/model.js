@@ -1,0 +1,1045 @@
+export const AIGALA_SCHEMA = 'ww-ethnic-pendant';
+export const AIGALA_VERSION = 1;
+
+export const DEANG_YARN_PALETTE = [
+  { color: '#df1720', name: '朱红' },
+  { color: '#c91042', name: '绛红' },
+  { color: '#f05a1a', name: '炽橙' },
+  { color: '#ff6e14', name: '橘橙' },
+  { color: '#f7d017', name: '明黄' },
+  { color: '#b7d922', name: '青柠' },
+  { color: '#0c8c42', name: '翠绿' },
+  { color: '#0c8370', name: '孔雀青' },
+  { color: '#1299c2', name: '湖蓝' },
+  { color: '#1626a8', name: '靛蓝' },
+  { color: '#9444b8', name: '丁香紫' },
+  { color: '#e31c79', name: '玫红' },
+  { color: '#f4977d', name: '桃粉' },
+  { color: '#f2ecd8', name: '象牙白' },
+  { color: '#1e2024', name: '墨黑' },
+  { color: '#d4b886', name: '竹木' },
+];
+
+export const BEAD_MATERIALS = {
+  glass: { label: '琉璃珠', roughness: 0.16, metalness: 0.05, clearcoat: 0.7 },
+  jade: { label: '润玉珠', roughness: 0.28, metalness: 0.02, clearcoat: 0.35 },
+  wood: { label: '原木珠', roughness: 0.72, metalness: 0.0, clearcoat: 0.05 },
+  silver: { label: '银饰珠', roughness: 0.22, metalness: 0.88, clearcoat: 0.2 },
+  ceramic: { label: '彩陶珠', roughness: 0.48, metalness: 0.04, clearcoat: 0.15 },
+};
+
+export const BEAD_SHAPES = {
+  round: '圆珠',
+  oval: '椭圆珠',
+  rice: '米珠',
+  barrel: '鼓珠',
+};
+
+export const TAIL_NODE_TYPES = {
+  cord: '编绳段',
+  beads: '串珠段',
+  pompom: '绒球',
+  miniEye: '子菱形',
+  tassel: '流苏',
+};
+
+const HEX_RE = /^#[0-9a-f]{6}$/i;
+const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+const round2 = n => Math.round(n * 100) / 100;
+
+function validHex(value, fallback) {
+  if (typeof value !== 'string') return fallback;
+  const trimmed = value.trim();
+  return HEX_RE.test(trimmed) ? trimmed.toLowerCase() : fallback;
+}
+
+function validNum(value, fallback, min, max) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return round2(clamp(n, min, max));
+}
+
+export const AIGALA_PRESETS = [
+  {
+    id: 'santai-classic',
+    name: '三台山经典 · 彩珠双穗',
+    subtitle: '十字竹骨五色同心绕线配四角正红绒球与双股玻璃彩珠流苏',
+    note: '取材自云南芒市三台山乡传统“爱情之眼”手作，以高饱和橙、绿、黄、玫红、靛蓝层层向外缠绕，下垂双股彩珠居中点缀透绿椭圆主珠。',
+    design: {
+      schema: AIGALA_SCHEMA,
+      version: AIGALA_VERSION,
+      presetId: 'santai-classic',
+      cord: { style: 'braided', length: 9.5, thickness: 0.28, color: '#df1720', braidColor: '#9f1118' },
+      eye: {
+        arms: 4,
+        size: 5.2,
+        aspect: 1.0,
+        stickRadius: 0.19,
+        stickOverhang: 0.35,
+        stickColor: '#d4b886',
+        doubleLayer: false,
+        rings: [
+          { color: '#f05a1a', turns: 2 },
+          { color: '#0c8c42', turns: 3 },
+          { color: '#f7d017', turns: 3 },
+          { color: '#e31c79', turns: 2 },
+          { color: '#1626a8', turns: 2 },
+        ],
+      },
+      pompoms: {
+        placement: 'all',
+        radius: 1.55,
+        fluff: 0.54,
+        colorMode: 'uniform',
+        colors: ['#df1720', '#df1720', '#df1720', '#df1720'],
+      },
+      tails: {
+        forkSpread: 2.8,
+        symmetric: true,
+        branches: [
+          {
+            nodes: [
+              {
+                type: 'beads',
+                count: 5,
+                size: 0.52,
+                shape: 'round',
+                material: 'glass',
+                colors: ['#52b9e8', '#f7d017', '#f05a1a', '#e31c79'],
+                accentCenter: true,
+                accentColor: '#25b55a',
+                accentSize: 0.95,
+              },
+              { type: 'pompom', radius: 1.45, color: '#df1720', fluff: 0.54 },
+              {
+                type: 'tassel',
+                length: 4.8,
+                strandCount: 16,
+                spread: 0.42,
+                colors: ['#df1720', '#f7d017', '#0c8c42', '#1299c2', '#e31c79'],
+                capColor: '#df1720',
+              },
+            ],
+          },
+          {
+            nodes: [
+              {
+                type: 'beads',
+                count: 5,
+                size: 0.52,
+                shape: 'round',
+                material: 'glass',
+                colors: ['#e31c79', '#f05a1a', '#f7d017', '#52b9e8'],
+                accentCenter: true,
+                accentColor: '#25b55a',
+                accentSize: 0.95,
+              },
+              { type: 'pompom', radius: 1.45, color: '#df1720', fluff: 0.54 },
+              {
+                type: 'tassel',
+                length: 4.8,
+                strandCount: 16,
+                spread: 0.42,
+                colors: ['#df1720', '#1299c2', '#0c8c42', '#f7d017', '#e31c79'],
+                capColor: '#df1720',
+              },
+            ],
+          },
+        ],
+      },
+      physics: { gravity: 1.0, damping: 0.1, cordStiffness: 1.0, chainCollision: true },
+    },
+  },
+  {
+    id: 'sun-orange',
+    name: '暖橙茶阳 · 编绳双球',
+    subtitle: '绯红芯至朱红渐变暖阳菱形，配青柠双股麻花绳与彩虹大流苏',
+    note: '参考三台山大号暖橙太阳配色实物：红芯衬乳白亮环，再向外过渡为明黄、橘橙与朱红边框，下垂青柠绿麻花编绳衔接暖橙双绒球。',
+    design: {
+      schema: AIGALA_SCHEMA,
+      version: AIGALA_VERSION,
+      presetId: 'sun-orange',
+      cord: { style: 'braided', length: 10.5, thickness: 0.28, color: '#d43628', braidColor: '#f05a1a' },
+      eye: {
+        arms: 4,
+        size: 5.8,
+        aspect: 1.0,
+        stickRadius: 0.2,
+        stickOverhang: 0.3,
+        stickColor: '#d4b886',
+        doubleLayer: false,
+        rings: [
+          { color: '#c91042', turns: 2 },
+          { color: '#f2ecd8', turns: 2 },
+          { color: '#f7d017', turns: 2 },
+          { color: '#ff6e14', turns: 4 },
+          { color: '#f05a1a', turns: 3 },
+        ],
+      },
+      pompoms: {
+        placement: 'all',
+        radius: 1.8,
+        fluff: 0.6,
+        colorMode: 'uniform',
+        colors: ['#ff6e14', '#ff6e14', '#ff6e14', '#ff6e14'],
+      },
+      tails: {
+        forkSpread: 3.2,
+        symmetric: true,
+        branches: [
+          {
+            nodes: [
+              { type: 'cord', length: 4.5, thickness: 0.34, style: 'braided', color: '#b7d922', braidColor: '#f7d017' },
+              { type: 'pompom', radius: 1.65, color: '#ff6e14', fluff: 0.6 },
+              {
+                type: 'tassel',
+                length: 5.5,
+                strandCount: 18,
+                spread: 0.48,
+                colors: ['#ff6e14', '#b7d922', '#0c8c42', '#e31c79', '#f2ecd8'],
+                capColor: '#ff6e14',
+              },
+            ],
+          },
+          {
+            nodes: [
+              { type: 'cord', length: 4.5, thickness: 0.34, style: 'braided', color: '#b7d922', braidColor: '#f7d017' },
+              { type: 'pompom', radius: 1.65, color: '#ff6e14', fluff: 0.6 },
+              {
+                type: 'tassel',
+                length: 5.5,
+                strandCount: 18,
+                spread: 0.48,
+                colors: ['#ff6e14', '#0c8c42', '#b7d922', '#e31c79', '#f2ecd8'],
+                capColor: '#ff6e14',
+              },
+            ],
+          },
+        ],
+      },
+      physics: { gravity: 1.0, damping: 0.09, cordStiffness: 1.05, chainCollision: true },
+    },
+  },
+  {
+    id: 'aigala-poster',
+    name: '艾格拉 · 绛红青翠单穗',
+    subtitle: '纵横撞色四角球配象牙双绳与桃粉单束长流苏',
+    note: '对应图鉴插画中的撞色礼仪样式：上下绛红、左右青翠的对称毛球点缀，象牙白主珠衔接桃粉流苏，适合轻量悬垂展示。',
+    design: {
+      schema: AIGALA_SCHEMA,
+      version: AIGALA_VERSION,
+      presetId: 'aigala-poster',
+      cord: { style: 'single', length: 9.0, thickness: 0.24, color: '#f2ecd8', braidColor: '#f2ecd8' },
+      eye: {
+        arms: 4,
+        size: 5.0,
+        aspect: 1.0,
+        stickRadius: 0.17,
+        stickOverhang: 0.25,
+        stickColor: '#d4b886',
+        doubleLayer: false,
+        rings: [
+          { color: '#f05a1a', turns: 2 },
+          { color: '#f2ecd8', turns: 2 },
+          { color: '#0c8370', turns: 2 },
+          { color: '#f4977d', turns: 3 },
+          { color: '#f05a1a', turns: 1 },
+          { color: '#a8c6cb', turns: 2 },
+        ],
+      },
+      pompoms: {
+        placement: 'all',
+        radius: 1.45,
+        fluff: 0.45,
+        colorMode: 'axis',
+        colors: ['#c91042', '#0b9e84', '#c91042', '#0b9e84'],
+      },
+      tails: {
+        forkSpread: 1.0,
+        symmetric: true,
+        branches: [
+          {
+            nodes: [
+              {
+                type: 'beads',
+                count: 2,
+                size: 0.56,
+                shape: 'oval',
+                material: 'jade',
+                colors: ['#f2ecd8', '#f2ecd8'],
+                accentCenter: false,
+                accentColor: '#f2ecd8',
+                accentSize: 0.8,
+              },
+              {
+                type: 'tassel',
+                length: 5.2,
+                strandCount: 16,
+                spread: 0.36,
+                colors: ['#f4977d', '#f4977d', '#f2ecd8'],
+                capColor: '#f2ecd8',
+              },
+            ],
+          },
+        ],
+      },
+      physics: { gravity: 1.0, damping: 0.11, cordStiffness: 0.9, chainCollision: true },
+    },
+  },
+  {
+    id: 'basket-rainbow',
+    name: '彩球簇垂 · 山花七彩',
+    subtitle: '露竹尖小巧菱形，下方双股叠垂多颗高饱和五彩绒球',
+    note: '还原竹筐手作中灵巧可爱的串球变体：菱形四角保留竹骨尖端而不加角球，改将宝蓝、橘橙、翠绿、明黄、紫红等绒球成串垂挂于下方。',
+    design: {
+      schema: AIGALA_SCHEMA,
+      version: AIGALA_VERSION,
+      presetId: 'basket-rainbow',
+      cord: { style: 'beaded', length: 8.5, thickness: 0.22, color: '#df1720', braidColor: '#f7d017' },
+      eye: {
+        arms: 4,
+        size: 4.5,
+        aspect: 1.0,
+        stickRadius: 0.16,
+        stickOverhang: 0.55,
+        stickColor: '#d4b886',
+        doubleLayer: false,
+        rings: [
+          { color: '#f7d017', turns: 2 },
+          { color: '#1299c2', turns: 2 },
+          { color: '#0c8c42', turns: 3 },
+          { color: '#9444b8', turns: 2 },
+          { color: '#df1720', turns: 2 },
+        ],
+      },
+      pompoms: {
+        placement: 'none',
+        radius: 1.3,
+        fluff: 0.55,
+        colorMode: 'uniform',
+        colors: ['#ff6e14', '#ff6e14', '#ff6e14', '#ff6e14'],
+      },
+      tails: {
+        forkSpread: 2.8,
+        symmetric: false,
+        branches: [
+          {
+            nodes: [
+              { type: 'cord', length: 1.4, thickness: 0.22, style: 'single', color: '#1299c2', braidColor: '#1299c2' },
+              { type: 'pompom', radius: 1.4, color: '#1258b8', fluff: 0.58 },
+              { type: 'cord', length: 1.2, thickness: 0.22, style: 'single', color: '#0c8c42', braidColor: '#0c8c42' },
+              { type: 'pompom', radius: 1.55, color: '#f7d017', fluff: 0.6 },
+              { type: 'cord', length: 1.2, thickness: 0.22, style: 'single', color: '#ff6e14', braidColor: '#ff6e14' },
+              { type: 'pompom', radius: 1.45, color: '#ff6e14', fluff: 0.58 },
+            ],
+          },
+          {
+            nodes: [
+              { type: 'cord', length: 1.5, thickness: 0.22, style: 'single', color: '#ff6e14', braidColor: '#ff6e14' },
+              { type: 'pompom', radius: 1.4, color: '#ff6e14', fluff: 0.58 },
+              { type: 'cord', length: 1.3, thickness: 0.22, style: 'single', color: '#0c8c42', braidColor: '#0c8c42' },
+              { type: 'pompom', radius: 1.35, color: '#0c8c42', fluff: 0.58 },
+              { type: 'cord', length: 1.3, thickness: 0.22, style: 'single', color: '#9444b8', braidColor: '#9444b8' },
+              { type: 'pompom', radius: 1.45, color: '#6b1d96', fluff: 0.58 },
+            ],
+          },
+        ],
+      },
+      physics: { gravity: 1.05, damping: 0.08, cordStiffness: 0.95, chainCollision: true },
+    },
+  },
+  {
+    id: 'elder-loom',
+    name: '阿婆织锦 · 红蓝古韵双层',
+    subtitle: '纵长双层错位竹骨主菱串联子菱形小艾格拉与彩珠流苏',
+    note: '融合织锦传承人示教中的红、宝蓝、象牙白纵长菱形与八角错位叠加结构，并在挂链中嵌套一颗子菱形“小艾格拉”，演示多级联结角速度滞后。',
+    design: {
+      schema: AIGALA_SCHEMA,
+      version: AIGALA_VERSION,
+      presetId: 'elder-loom',
+      cord: { style: 'braided', length: 9.0, thickness: 0.28, color: '#1626a8', braidColor: '#df1720' },
+      eye: {
+        arms: 4,
+        size: 6.0,
+        aspect: 1.16,
+        stickRadius: 0.2,
+        stickOverhang: 0.9,
+        stickColor: '#c9a66b',
+        doubleLayer: true,
+        rings: [
+          { color: '#9444b8', turns: 2 },
+          { color: '#df1720', turns: 2 },
+          { color: '#1626a8', turns: 3 },
+          { color: '#f2ecd8', turns: 2 },
+          { color: '#df1720', turns: 3 },
+        ],
+      },
+      pompoms: {
+        placement: 'vertical',
+        radius: 1.45,
+        fluff: 0.52,
+        colorMode: 'uniform',
+        colors: ['#df1720', '#1626a8', '#df1720', '#1626a8'],
+      },
+      tails: {
+        forkSpread: 1.2,
+        symmetric: true,
+        branches: [
+          {
+            nodes: [
+              {
+                type: 'beads',
+                count: 4,
+                size: 0.5,
+                shape: 'barrel',
+                material: 'ceramic',
+                colors: ['#f2ecd8', '#1626a8', '#df1720', '#f7d017'],
+                accentCenter: false,
+                accentColor: '#1626a8',
+                accentSize: 0.85,
+              },
+              {
+                type: 'miniEye',
+                size: 2.3,
+                colors: ['#f7d017', '#1626a8', '#df1720'],
+                stickColor: '#c9a66b',
+              },
+              { type: 'pompom', radius: 1.25, color: '#df1720', fluff: 0.5 },
+              {
+                type: 'tassel',
+                length: 4.5,
+                strandCount: 14,
+                spread: 0.4,
+                colors: ['#df1720', '#1626a8', '#f2ecd8'],
+                capColor: '#1626a8',
+              },
+            ],
+          },
+        ],
+      },
+      physics: { gravity: 1.0, damping: 0.1, cordStiffness: 1.0, chainCollision: true },
+    },
+  },
+  {
+    id: 'dark-mountain',
+    name: '乌黑茶山 · 墨红织纹',
+    subtitle: '以德昂传统服饰黑、红、绿、金高对比织锦色调重构的护山守望样式',
+    note: '德昂族传统男女衣装尤重墨黑与朱红的强烈对撞，并点缀茶绿与金黄。此样式用银珠与木珠混搭，呈现沉稳的古朴质感。',
+    design: {
+      schema: AIGALA_SCHEMA,
+      version: AIGALA_VERSION,
+      presetId: 'dark-mountain',
+      cord: { style: 'braided', length: 9.8, thickness: 0.28, color: '#1e2024', braidColor: '#df1720' },
+      eye: {
+        arms: 4,
+        size: 5.4,
+        aspect: 1.0,
+        stickRadius: 0.19,
+        stickOverhang: 0.35,
+        stickColor: '#8d653e',
+        doubleLayer: false,
+        rings: [
+          { color: '#f2ecd8', turns: 2 },
+          { color: '#1e2024', turns: 2 },
+          { color: '#df1720', turns: 3 },
+          { color: '#1e2024', turns: 2 },
+          { color: '#0c8c42', turns: 2 },
+          { color: '#f7d017', turns: 2 },
+        ],
+      },
+      pompoms: {
+        placement: 'all',
+        radius: 1.5,
+        fluff: 0.5,
+        colorMode: 'axis',
+        colors: ['#df1720', '#1e2024', '#df1720', '#1e2024'],
+      },
+      tails: {
+        forkSpread: 2.7,
+        symmetric: true,
+        branches: [
+          {
+            nodes: [
+              {
+                type: 'beads',
+                count: 5,
+                size: 0.5,
+                shape: 'rice',
+                material: 'silver',
+                colors: ['#d7dde4', '#1e2024', '#df1720', '#f7d017'],
+                accentCenter: true,
+                accentColor: '#8d653e',
+                accentSize: 0.9,
+              },
+              { type: 'pompom', radius: 1.35, color: '#1e2024', fluff: 0.5 },
+              {
+                type: 'tassel',
+                length: 5.0,
+                strandCount: 16,
+                spread: 0.4,
+                colors: ['#1e2024', '#df1720', '#f7d017', '#0c8c42'],
+                capColor: '#df1720',
+              },
+            ],
+          },
+          {
+            nodes: [
+              {
+                type: 'beads',
+                count: 5,
+                size: 0.5,
+                shape: 'rice',
+                material: 'silver',
+                colors: ['#d7dde4', '#1e2024', '#df1720', '#f7d017'],
+                accentCenter: true,
+                accentColor: '#8d653e',
+                accentSize: 0.9,
+              },
+              { type: 'pompom', radius: 1.35, color: '#1e2024', fluff: 0.5 },
+              {
+                type: 'tassel',
+                length: 5.0,
+                strandCount: 16,
+                spread: 0.4,
+                colors: ['#1e2024', '#df1720', '#f7d017', '#0c8c42'],
+                capColor: '#df1720',
+              },
+            ],
+          },
+        ],
+      },
+      physics: { gravity: 1.0, damping: 0.1, cordStiffness: 1.1, chainCollision: true },
+    },
+  },
+];
+
+export function makeAigalaPreset(indexOrId = 0) {
+  const entry = typeof indexOrId === 'number'
+    ? AIGALA_PRESETS[clamp(Math.floor(indexOrId), 0, AIGALA_PRESETS.length - 1)]
+    : AIGALA_PRESETS.find(p => p.id === indexOrId) || AIGALA_PRESETS[0];
+  return structuredClone(entry.design);
+}
+
+export function defaultAigala() {
+  return makeAigalaPreset(0);
+}
+
+function parseColorList(input, fallback) {
+  if (!Array.isArray(input) || !input.length) return [...fallback];
+  const out = input.slice(0, 12).map((c, idx) => validHex(c, fallback[idx % fallback.length]));
+  return out.length ? out : [...fallback];
+}
+
+function parseTailNode(node, idx) {
+  if (!node || typeof node !== 'object' || Array.isArray(node)) {
+    throw new Error(`挂链节点 #${idx + 1} 格式无效。`);
+  }
+  const type = node.type;
+  if (!Object.hasOwn(TAIL_NODE_TYPES, type)) {
+    throw new Error(`不支持的挂链节点类型：${String(type)}`);
+  }
+  if (type === 'cord') {
+    return {
+      type: 'cord',
+      length: validNum(node.length, 3.0, 0.8, 12.0),
+      thickness: validNum(node.thickness, 0.28, 0.12, 0.65),
+      style: ['single', 'braided'].includes(node.style) ? node.style : 'braided',
+      color: validHex(node.color, '#b7d922'),
+      braidColor: validHex(node.braidColor, '#f7d017'),
+    };
+  }
+  if (type === 'beads') {
+    return {
+      type: 'beads',
+      count: Math.round(validNum(node.count, 5, 1, 14)),
+      size: validNum(node.size, 0.52, 0.25, 1.25),
+      shape: Object.hasOwn(BEAD_SHAPES, node.shape) ? node.shape : 'round',
+      material: Object.hasOwn(BEAD_MATERIALS, node.material) ? node.material : 'glass',
+      colors: parseColorList(node.colors, ['#52b9e8', '#f7d017', '#f05a1a', '#e31c79']),
+      accentCenter: Boolean(node.accentCenter),
+      accentColor: validHex(node.accentColor, '#25b55a'),
+      accentSize: validNum(node.accentSize, 0.95, 0.4, 1.8),
+    };
+  }
+  if (type === 'pompom') {
+    return {
+      type: 'pompom',
+      radius: validNum(node.radius, 1.4, 0.6, 2.5),
+      color: validHex(node.color, '#df1720'),
+      fluff: validNum(node.fluff, 0.52, 0.15, 0.85),
+    };
+  }
+  if (type === 'miniEye') {
+    return {
+      type: 'miniEye',
+      size: validNum(node.size, 2.2, 1.2, 4.0),
+      colors: parseColorList(node.colors, ['#f7d017', '#1626a8', '#df1720']).slice(0, 6),
+      stickColor: validHex(node.stickColor, '#d4b886'),
+    };
+  }
+  return {
+    type: 'tassel',
+    length: validNum(node.length, 4.8, 2.0, 11.0),
+    strandCount: Math.round(validNum(node.strandCount, 16, 6, 28)),
+    spread: validNum(node.spread, 0.42, 0.15, 0.9),
+    colors: parseColorList(node.colors, ['#df1720', '#f7d017', '#0c8c42', '#1299c2']),
+    capColor: validHex(node.capColor, '#df1720'),
+  };
+}
+
+export function parseAigala(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new Error('爱情之眼挂件图纸必须是 JSON 对象。');
+  }
+  if (input.schema !== AIGALA_SCHEMA) {
+    throw new Error(`挂件图纸 schema 应为 ${AIGALA_SCHEMA}。`);
+  }
+  if (input.version !== AIGALA_VERSION) {
+    throw new Error(`不支持的挂件图纸版本：${String(input.version)}。`);
+  }
+  const cordIn = input.cord || {};
+  const eyeIn = input.eye || {};
+  const pomIn = input.pompoms || {};
+  const tailsIn = input.tails || {};
+  const physIn = input.physics || {};
+
+  if (!Array.isArray(eyeIn.rings) || eyeIn.rings.length < 2 || eyeIn.rings.length > 10) {
+    throw new Error('同心绕线需要 2 至 10 圈色带节点。');
+  }
+  const rings = eyeIn.rings.map((ring, i) => {
+    if (!ring || typeof ring !== 'object') throw new Error(`第 ${i + 1} 圈绕线参数无效。`);
+    return {
+      color: validHex(ring.color, DEANG_YARN_PALETTE[i % DEANG_YARN_PALETTE.length].color),
+      turns: Math.round(validNum(ring.turns, 2, 1, 8)),
+    };
+  });
+
+  if (tailsIn.branches !== undefined && (!Array.isArray(tailsIn.branches) || tailsIn.branches.length > 3)) {
+    throw new Error('下垂挂链最多支持 3 条分支。');
+  }
+  const branches = (tailsIn.branches || []).map((branch, bIdx) => {
+    if (!branch || !Array.isArray(branch.nodes) || branch.nodes.length === 0 || branch.nodes.length > 8) {
+      throw new Error(`第 ${bIdx + 1} 条挂链分支需要 1 至 8 个节点。`);
+    }
+    return { nodes: branch.nodes.map(parseTailNode) };
+  });
+
+  const arms = [4, 6, 8].includes(Number(eyeIn.arms)) ? Number(eyeIn.arms) : 4;
+  const pomColors = parseColorList(pomIn.colors, ['#df1720', '#df1720', '#df1720', '#df1720']);
+  while (pomColors.length < 4) pomColors.push(pomColors[pomColors.length - 1] || '#df1720');
+
+  return {
+    schema: AIGALA_SCHEMA,
+    version: AIGALA_VERSION,
+    presetId: typeof input.presetId === 'string' && input.presetId.trim() ? input.presetId.trim().slice(0, 48) : 'custom',
+    cord: {
+      style: ['single', 'braided', 'beaded'].includes(cordIn.style) ? cordIn.style : 'braided',
+      length: validNum(cordIn.length, 9.5, 4.0, 20.0),
+      thickness: validNum(cordIn.thickness, 0.28, 0.14, 0.55),
+      color: validHex(cordIn.color, '#df1720'),
+      braidColor: validHex(cordIn.braidColor, '#9f1118'),
+    },
+    eye: {
+      arms,
+      size: validNum(eyeIn.size, 5.2, 3.0, 11.0),
+      aspect: validNum(eyeIn.aspect, 1.0, 0.72, 1.38),
+      stickRadius: validNum(eyeIn.stickRadius, 0.19, 0.1, 0.4),
+      stickOverhang: validNum(eyeIn.stickOverhang, 0.35, 0.0, 1.8),
+      stickColor: validHex(eyeIn.stickColor, '#d4b886'),
+      doubleLayer: Boolean(eyeIn.doubleLayer),
+      rings,
+    },
+    pompoms: {
+      placement: ['all', 'vertical', 'sides', 'none'].includes(pomIn.placement) ? pomIn.placement : 'all',
+      radius: validNum(pomIn.radius, 1.55, 0.7, 2.6),
+      fluff: validNum(pomIn.fluff, 0.54, 0.15, 0.85),
+      colorMode: ['uniform', 'axis', 'custom'].includes(pomIn.colorMode) ? pomIn.colorMode : 'uniform',
+      colors: pomColors.slice(0, 4),
+    },
+    tails: {
+      forkSpread: validNum(tailsIn.forkSpread, 2.8, 0.4, 4.8),
+      symmetric: tailsIn.symmetric !== false,
+      branches,
+    },
+    physics: {
+      gravity: validNum(physIn.gravity, 1.0, 0.3, 2.2),
+      damping: validNum(physIn.damping, 0.1, 0.02, 0.35),
+      cordStiffness: validNum(physIn.cordStiffness, 1.0, 0.3, 2.5),
+      chainCollision: physIn.chainCollision !== false,
+    },
+  };
+}
+
+export function cornerPompomIndexes(placement, arms = 4) {
+  if (placement === 'none') return [];
+  if (placement === 'vertical') return [0, Math.floor(arms / 2)];
+  if (placement === 'sides') {
+    const out = [];
+    for (let i = 0; i < arms; i++) {
+      if (i !== 0 && i !== Math.floor(arms / 2)) out.push(i);
+    }
+    return out;
+  }
+  return Array.from({ length: arms }, (_, i) => i);
+}
+
+export function pompomColorAt(pompoms, index, arms = 4) {
+  const cols = pompoms.colors || ['#df1720'];
+  if (pompoms.colorMode === 'uniform') return cols[0];
+  if (pompoms.colorMode === 'axis') {
+    const isVert = index === 0 || index === Math.floor(arms / 2);
+    return isVert ? cols[0] : (cols[1] || cols[0]);
+  }
+  return cols[index % cols.length];
+}
+
+export function eyeVertices(eye) {
+  const arms = eye.arms || 4;
+  const rx = eye.size;
+  const ry = eye.size * (eye.aspect ?? 1.0);
+  const verts = [];
+  for (let i = 0; i < arms; i++) {
+    const a = (i / arms) * Math.PI * 2;
+    // i = 0 points straight up (+Y)
+    verts.push([Math.sin(a) * rx, Math.cos(a) * ry, a]);
+  }
+  return verts;
+}
+
+const CM_TO_M = 0.01;
+
+export function computeAigalaLayout(rawDesign) {
+  const design = parseAigala(rawDesign);
+  const { cord, eye, pompoms, tails } = design;
+  const activeCorners = new Set(cornerPompomIndexes(pompoms.placement, eye.arms));
+  const hasTopPompom = activeCorners.has(0);
+  const bottomIdx = Math.floor(eye.arms / 2);
+  const hasBottomPompom = activeCorners.has(bottomIdx);
+
+  const rxCm = eye.size;
+  const ryCm = eye.size * eye.aspect;
+  const topAnchorOffsetCm = hasTopPompom ? pompoms.radius * 0.65 : Math.max(0.2, eye.stickOverhang * 0.45);
+  const bottomAnchorOffsetCm = hasBottomPompom ? pompoms.radius * 0.72 : Math.max(0.2, eye.stickOverhang * 0.4);
+
+  const cordLenM = cord.length * CM_TO_M;
+  const eyeTopAttachY = -cordLenM;
+  const eyeCenterY = eyeTopAttachY - (ryCm + topAnchorOffsetCm) * CM_TO_M;
+  const eyeTopLocalM = (ryCm + topAnchorOffsetCm) * CM_TO_M;
+  const eyeBottomLocalM = -(ryCm + bottomAnchorOffsetCm) * CM_TO_M;
+
+  const branchCount = tails.branches.length;
+  const branches = tails.branches.map((branch, bIndex) => {
+    const spreadRatio = branchCount <= 1 ? 0 : (bIndex / (branchCount - 1) - 0.5) * 2;
+    const xOffCm = spreadRatio * tails.forkSpread * (branchCount === 2 ? 0.5 : 0.85);
+    const yOffCm = hasBottomPompom
+      ? -(ryCm + pompoms.radius * 0.68) + Math.abs(spreadRatio) * 0.22
+      : -(ryCm + eye.stickOverhang * 0.35);
+
+    const particles = [];
+    const attachments = [];
+    let cursorY = 0; // relative to branch anchor in meters (downward negative)
+    const addParticle = (yMeters, mass, radiusMeters, kind, nodeIndex, meta = {}) => {
+      const idx = particles.length;
+      particles.push({
+        index: idx,
+        localPos: [xOffCm * CM_TO_M + (meta.xDrift || 0), yMeters, 0],
+        worldInit: [xOffCm * CM_TO_M + (meta.xDrift || 0), eyeCenterY + yOffCm * CM_TO_M + yMeters, 0],
+        mass,
+        radius: radiusMeters,
+        kind,
+        nodeIndex,
+      });
+      return idx;
+    };
+
+    // Pin particle 0 at the branch anchor
+    addParticle(0, 0.01, 0.004, 'anchor', -1);
+
+    branch.nodes.forEach((node, nIndex) => {
+      if (node.type === 'cord') {
+        const segs = Math.max(2, Math.min(5, Math.round(node.length / 1.4)));
+        const startIdx = particles.length - 1;
+        const stepM = (node.length * CM_TO_M) / segs;
+        for (let s = 1; s <= segs; s++) {
+          cursorY -= stepM;
+          addParticle(cursorY, 0.004, node.thickness * 0.5 * CM_TO_M, 'cord', nIndex);
+        }
+        attachments.push({
+          kind: 'cord',
+          nodeIndex: nIndex,
+          node,
+          startParticle: startIdx,
+          endParticle: particles.length - 1,
+        });
+      } else if (node.type === 'beads') {
+        const count = node.count;
+        const centerI = Math.floor(count / 2);
+        const beadPositions = [];
+        const startIdx = particles.length - 1;
+        let totalSpanCm = 0;
+        const sizesCm = [];
+        for (let i = 0; i < count; i++) {
+          const isAccent = node.accentCenter && i === centerI;
+          const bSize = isAccent ? node.accentSize : node.size;
+          const aspectH = (node.shape === 'oval' || isAccent) ? 1.32 : node.shape === 'rice' ? 1.22 : node.shape === 'barrel' ? 0.92 : 1.0;
+          const hCm = bSize * aspectH + 0.08;
+          sizesCm.push({ bSize, hCm, isAccent });
+          totalSpanCm += hCm;
+        }
+        // Group beads along 1..3 physics particles for taut bead-strand rigidity
+        const segs = Math.max(1, Math.min(4, Math.ceil(totalSpanCm / 1.6)));
+        const segLenM = (totalSpanCm * CM_TO_M) / segs;
+        const startY = cursorY;
+        for (let s = 1; s <= segs; s++) {
+          cursorY -= segLenM;
+          addParticle(cursorY, 0.006, node.size * 0.55 * CM_TO_M, 'beads', nIndex);
+        }
+        let accCm = 0;
+        for (let i = 0; i < count; i++) {
+          const { bSize, hCm, isAccent } = sizesCm[i];
+          const midCm = accCm + hCm * 0.5;
+          accCm += hCm;
+          beadPositions.push({
+            t: clamp(midCm / Math.max(0.01, totalSpanCm), 0, 1),
+            sizeCm: bSize,
+            isAccent,
+            color: isAccent ? node.accentColor : node.colors[i % node.colors.length],
+            shape: isAccent ? 'oval' : node.shape,
+          });
+        }
+        attachments.push({
+          kind: 'beads',
+          nodeIndex: nIndex,
+          node,
+          startParticle: startIdx,
+          endParticle: particles.length - 1,
+          startY,
+          endY: cursorY,
+          beadPositions,
+        });
+      } else if (node.type === 'pompom') {
+        const gapM = 0.35 * CM_TO_M;
+        const radM = node.radius * CM_TO_M;
+        cursorY -= gapM + radM;
+        const pIdx = addParticle(cursorY, 0.016 * Math.pow(node.radius, 1.5), radM * 0.95, 'pompom', nIndex);
+        cursorY -= radM;
+        attachments.push({
+          kind: 'pompom',
+          nodeIndex: nIndex,
+          node,
+          particle: pIdx,
+          prevParticle: Math.max(0, pIdx - 1),
+        });
+      } else if (node.type === 'miniEye') {
+        const radM = node.size * CM_TO_M;
+        cursorY -= 0.45 * CM_TO_M + radM;
+        const pIdx = addParticle(cursorY, 0.022, radM * 0.85, 'miniEye', nIndex);
+        cursorY -= radM;
+        attachments.push({
+          kind: 'miniEye',
+          nodeIndex: nIndex,
+          node,
+          particle: pIdx,
+          prevParticle: Math.max(0, pIdx - 1),
+        });
+      } else if (node.type === 'tassel') {
+        const capDrop = 0.55 * CM_TO_M;
+        cursorY -= capDrop;
+        const capIdx = addParticle(cursorY, 0.01, 0.006, 'tasselCap', nIndex);
+        const tailM = node.length * CM_TO_M;
+        cursorY -= tailM;
+        const tipIdx = addParticle(cursorY, 0.014, 0.014, 'tasselTip', nIndex);
+        attachments.push({
+          kind: 'tassel',
+          nodeIndex: nIndex,
+          node,
+          capParticle: capIdx,
+          tipParticle: tipIdx,
+          prevParticle: Math.max(0, capIdx - 1),
+        });
+      }
+    });
+
+    const lengthCm = Math.abs(cursorY / CM_TO_M);
+    return {
+      index: bIndex,
+      spreadRatio,
+      anchorLocal: [xOffCm * CM_TO_M, yOffCm * CM_TO_M, 0],
+      anchorWorld: [xOffCm * CM_TO_M, eyeCenterY + yOffCm * CM_TO_M, 0],
+      particles,
+      attachments,
+      lengthCm: round2(lengthCm),
+    };
+  });
+
+  const maxTailCm = branches.reduce((m, b) => Math.max(m, b.lengthCm), 0);
+  const totalHeightCm = round2(cord.length + (ryCm * 2) + topAnchorOffsetCm + bottomAnchorOffsetCm + maxTailCm);
+  const nodeCount = 1 + eye.rings.length + activeCorners.size + branches.reduce((s, b) => s + b.attachments.length, 0);
+
+  return {
+    design,
+    cmToM: CM_TO_M,
+    rxCm,
+    ryCm,
+    cordLenM,
+    eyeTopAttachY,
+    eyeCenterY,
+    eyeTopLocalM,
+    eyeBottomLocalM,
+    activeCorners,
+    branches,
+    totalHeightCm,
+    nodeCount,
+  };
+}
+
+function escapeXml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function pompomSvg(cx, cy, r, color, fluff = 0.5) {
+  const teeth = 24;
+  const amp = r * (0.04 + fluff * 0.07);
+  const pts = [];
+  for (let i = 0; i < teeth; i++) {
+    const a = (i / teeth) * Math.PI * 2;
+    const rad = i % 2 === 0 ? r + amp : r - amp * 0.55;
+    pts.push(`${(cx + Math.cos(a) * rad).toFixed(2)},${(cy + Math.sin(a) * rad).toFixed(2)}`);
+  }
+  return `<polygon points="${pts.join(' ')}" fill="${escapeXml(color)}" stroke="#1e2024" stroke-opacity="0.18" stroke-width="0.35"/>`;
+}
+
+function eyeSvgMarkup(cx, cy, size, aspect, arms, rings, stickRadius, stickOverhang, stickColor, doubleLayer) {
+  const out = [];
+  const totalTurns = rings.reduce((s, r) => s + r.turns, 0);
+  const drawLayer = (rotAngle, scale) => {
+    const rx = size * scale;
+    const ry = size * aspect * scale;
+    // Sticks
+    for (let i = 0; i < arms; i++) {
+      const a = (i / arms) * Math.PI * 2 + rotAngle;
+      const sx = Math.sin(a) * (rx + stickOverhang);
+      const sy = -Math.cos(a) * (ry + stickOverhang);
+      out.push(`<line x1="${cx.toFixed(2)}" y1="${cy.toFixed(2)}" x2="${(cx + sx).toFixed(2)}" y2="${(cy + sy).toFixed(2)}" stroke="${escapeXml(stickColor)}" stroke-width="${(stickRadius * 2).toFixed(2)}" stroke-linecap="round"/>`);
+    }
+    // Concentric rings from outside in so inner rings layer neatly on top
+    let acc = totalTurns;
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const ring = rings[i];
+      const frac = Math.max(0.08, acc / totalTurns);
+      acc -= ring.turns;
+      const pts = [];
+      for (let k = 0; k < arms; k++) {
+        const a = (k / arms) * Math.PI * 2 + rotAngle;
+        pts.push(`${(cx + Math.sin(a) * rx * frac).toFixed(2)},${(cy - Math.cos(a) * ry * frac).toFixed(2)}`);
+      }
+      out.push(`<polygon points="${pts.join(' ')}" fill="${escapeXml(ring.color)}" stroke="#1e2024" stroke-opacity="0.22" stroke-width="0.14"/>`);
+    }
+    // Subtle yarn turn lines
+    let turnAcc = 0;
+    for (let i = 0; i < rings.length; i++) {
+      turnAcc += rings[i].turns;
+      const frac = turnAcc / totalTurns;
+      const pts = [];
+      for (let k = 0; k < arms; k++) {
+        const a = (k / arms) * Math.PI * 2 + rotAngle;
+        pts.push(`${(cx + Math.sin(a) * rx * frac).toFixed(2)},${(cy - Math.cos(a) * ry * frac).toFixed(2)}`);
+      }
+      out.push(`<polygon points="${pts.join(' ')}" fill="none" stroke="#000000" stroke-opacity="0.12" stroke-width="0.09"/>`);
+    }
+  };
+  if (doubleLayer) drawLayer(Math.PI / arms, 0.94);
+  drawLayer(0, 1.0);
+  return out.join('');
+}
+
+export function exportAigalaSvg(rawDesign) {
+  const layout = computeAigalaLayout(rawDesign);
+  const { design, rxCm, ryCm, activeCorners, branches, totalHeightCm } = layout;
+  const { cord, eye, pompoms } = design;
+
+  const halfSpanX = Math.max(rxCm + (activeCorners.size ? pompoms.radius : eye.stickOverhang) + 1.8, 7.5);
+  const topY = 0;
+  const cx = 0;
+  const eyeY = -layout.eyeCenterY / CM_TO_M; // SVG +Y is down
+
+  const items = [];
+  // Top hanging ring & cord
+  const topAttachY = -layout.eyeTopAttachY / CM_TO_M;
+  items.push(`<circle cx="${cx}" cy="${topY + 0.55}" r="0.45" fill="none" stroke="#9e875c" stroke-width="0.2"/>`);
+  const spreadTop = 0.65;
+  items.push(`<path d="M ${cx - spreadTop} ${topY + 0.8} Q ${cx - spreadTop * 0.55} ${(topY + topAttachY) * 0.5} ${cx} ${topAttachY}" fill="none" stroke="${escapeXml(cord.color)}" stroke-width="${cord.thickness.toFixed(2)}" stroke-linecap="round"/>`);
+  items.push(`<path d="M ${cx + spreadTop} ${topY + 0.8} Q ${cx + spreadTop * 0.55} ${(topY + topAttachY) * 0.5} ${cx} ${topAttachY}" fill="none" stroke="${escapeXml(cord.style === 'braided' ? cord.braidColor : cord.color)}" stroke-width="${cord.thickness.toFixed(2)}" stroke-linecap="round"/>`);
+  if (cord.style === 'beaded') {
+    for (const f of [0.3, 0.65]) {
+      const by = (topY + 0.8) + (topAttachY - (topY + 0.8)) * f;
+      const bx = spreadTop * (1 - f * 0.85);
+      items.push(`<circle cx="${(-bx).toFixed(2)}" cy="${by.toFixed(2)}" r="0.32" fill="${escapeXml(cord.braidColor)}"/>`);
+      items.push(`<circle cx="${bx.toFixed(2)}" cy="${by.toFixed(2)}" r="0.32" fill="${escapeXml(cord.braidColor)}"/>`);
+    }
+  }
+
+  // Main concentric eye
+  items.push(eyeSvgMarkup(cx, eyeY, eye.size, eye.aspect, eye.arms, eye.rings, eye.stickRadius, eye.stickOverhang, eye.stickColor, eye.doubleLayer));
+
+  // Corner pompoms
+  const verts = eyeVertices(eye);
+  for (let i = 0; i < verts.length; i++) {
+    if (!activeCorners.has(i)) continue;
+    const [vx, vy] = verts[i];
+    const px = cx + vx;
+    const py = eyeY - vy;
+    items.push(pompomSvg(px, py, pompoms.radius, pompomColorAt(pompoms, i, eye.arms), pompoms.fluff));
+  }
+
+  // Hanging tail branches
+  for (const branch of branches) {
+    const startX = branch.anchorLocal[0] / CM_TO_M;
+    const startY = eyeY - branch.anchorLocal[1] / CM_TO_M;
+    for (const att of branch.attachments) {
+      if (att.kind === 'cord') {
+        const y0 = eyeY - branch.particles[att.startParticle].localPos[1] / CM_TO_M;
+        const y1 = eyeY - branch.particles[att.endParticle].localPos[1] / CM_TO_M;
+        items.push(`<line x1="${startX.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${startX.toFixed(2)}" y2="${y1.toFixed(2)}" stroke="${escapeXml(att.node.color)}" stroke-width="${att.node.thickness.toFixed(2)}" stroke-linecap="round"/>`);
+        if (att.node.style === 'braided') {
+          items.push(`<line x1="${startX.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${startX.toFixed(2)}" y2="${y1.toFixed(2)}" stroke="${escapeXml(att.node.braidColor)}" stroke-width="${(att.node.thickness * 0.45).toFixed(2)}" stroke-dasharray="0.32 0.32" stroke-linecap="round"/>`);
+        }
+      } else if (att.kind === 'beads') {
+        const y0 = eyeY - att.startY / CM_TO_M;
+        const y1 = eyeY - att.endY / CM_TO_M;
+        items.push(`<line x1="${startX.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${startX.toFixed(2)}" y2="${y1.toFixed(2)}" stroke="#d8cfc0" stroke-width="0.14"/>`);
+        for (const bp of att.beadPositions) {
+          const by = y0 + (y1 - y0) * bp.t;
+          const rxB = bp.sizeCm * 0.5;
+          const ryB = bp.sizeCm * (bp.shape === 'oval' ? 0.68 : bp.shape === 'rice' ? 0.6 : 0.5);
+          items.push(`<ellipse cx="${startX.toFixed(2)}" cy="${by.toFixed(2)}" rx="${rxB.toFixed(2)}" ry="${ryB.toFixed(2)}" fill="${escapeXml(bp.color)}" stroke="#1e2024" stroke-opacity="0.22" stroke-width="0.1"/>`);
+          items.push(`<circle cx="${(startX - rxB * 0.3).toFixed(2)}" cy="${(by - ryB * 0.3).toFixed(2)}" r="${(rxB * 0.22).toFixed(2)}" fill="#ffffff" fill-opacity="0.55"/>`);
+        }
+      } else if (att.kind === 'pompom') {
+        const py = eyeY - branch.particles[att.particle].localPos[1] / CM_TO_M;
+        items.push(pompomSvg(startX, py, att.node.radius, att.node.color, att.node.fluff));
+      } else if (att.kind === 'miniEye') {
+        const py = eyeY - branch.particles[att.particle].localPos[1] / CM_TO_M;
+        const miniRings = att.node.colors.map(color => ({ color, turns: 1 }));
+        items.push(eyeSvgMarkup(startX, py, att.node.size, 1.0, 4, miniRings, 0.1, 0.25, att.node.stickColor, false));
+      } else if (att.kind === 'tassel') {
+        const capY = eyeY - branch.particles[att.capParticle].localPos[1] / CM_TO_M;
+        const tipY = eyeY - branch.particles[att.tipParticle].localPos[1] / CM_TO_M;
+        const halfSpread = (att.node.length * att.node.spread * 0.68);
+        const strands = Math.min(18, att.node.strandCount);
+        for (let s = 0; s < strands; s++) {
+          const u = strands === 1 ? 0 : (s / (strands - 1) - 0.5) * 2;
+          const col = att.node.colors[s % att.node.colors.length];
+          items.push(`<line x1="${(startX + u * 0.22).toFixed(2)}" y1="${capY.toFixed(2)}" x2="${(startX + u * halfSpread).toFixed(2)}" y2="${tipY.toFixed(2)}" stroke="${escapeXml(col)}" stroke-width="0.22" stroke-linecap="round"/>`);
+        }
+        items.push(`<rect x="${(startX - 0.36).toFixed(2)}" y="${(capY - 0.32).toFixed(2)}" width="0.72" height="0.48" rx="0.16" fill="${escapeXml(att.node.capColor)}"/>`);
+      }
+    }
+    void startY;
+  }
+
+  const minX = -halfSpanX;
+  const width = halfSpanX * 2;
+  const height = Math.max(18, totalHeightCm + 2.2);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX.toFixed(2)} -0.6 ${width.toFixed(2)} ${height.toFixed(2)}" width="360" height="${Math.round(360 * height / width)}">${items.join('')}</svg>`;
+}

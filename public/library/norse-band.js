@@ -50,10 +50,11 @@ export async function mountNorse(root,signal){
   try{
     const {mountViewer}=await import('../viewer.js');
     if(signal.aborted)return;
-    viewer=mountViewer(stage,{root:stage,modelUrl:'/assets/models/mosuo_ensemble.glb',staticPose:true,
+    viewer=mountViewer(stage,{root:stage,modelUrl:'/experience/profile-granddaughter.glb',staticPose:true,
       initialYaw:25,portraitHeight:1.5,target:new T.Vector3(0,2.15,0),
       prepareModel(model){
-        model.getObjectByName('headwear').visible=false;
+        const hw=model.getObjectByName('headwear');if(hw)hw.visible=false;
+        model.traverse(n=>{if(n.isMesh&&/^(LowBun\d*|_MeshInstance3D_8)$/.test(n.name))n.visible=false;});
         head=model.getObjectByName('Head');
         const sky=new T.HemisphereLight(0xfff7df,0x847b76,1.7);
         const key=new T.DirectionalLight(0xffedcf,2.1);

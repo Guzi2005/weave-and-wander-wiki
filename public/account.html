@@ -5,9 +5,11 @@
 <title>Wiki 账户 · W&amp;W Wiki</title>
 <link rel="icon" href="/assets/ww-logo.jpg">
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/library/catalog-type.css">
+<link rel="stylesheet" href="/library/article-fonts/runyuan.css">
+<link rel="stylesheet" href="/library/article-fonts/regional/faces.css">
 <link rel="stylesheet" href="/admin.css">
 <link rel="stylesheet" href="/account.css">
-<link rel="stylesheet" href="/library/profile-avatar.css">
 <link rel="stylesheet" href="/library/mobile-reading.css">
 <script type="module" src="/library/mobile-gestures.js"></script>
 </head>
@@ -43,52 +45,78 @@
 </div>
 <section id="profile" hidden>
 <figure class="profile-model">
-  <button type="button" id="profile-stage" aria-label="选择头像" title="选择头像"></button>
+  <div id="profile-stage" role="img" aria-label="个人三维形象"></div>
   <span class="profile-model-status" role="status">正在载入小人…</span>
+  <button type="button" id="wardrobe-toggle" class="profile-wardrobe-btn" aria-expanded="false" aria-controls="wardrobe-dialog" aria-label="换装" title="进入换装">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6a2 2 0 1 0-2-2c0 1.2 2 2 2 4l8 5.5a1.6 1.6 0 0 1-.9 2.9H4.9a1.6 1.6 0 0 1-.9-2.9L12 8"/></svg>
+  </button>
 </figure>
 <header class="profile-heading">
-  <p class="profile-kicker">个人主页</p>
-  <div class="editable" data-field="username"><h1 id="profile-name"></h1></div>
-  <a href="#settings" class="profile-settings-link">个人设置</a>
+  <button type="button" id="profile-avatar-btn" class="profile-avatar-circle" aria-label="更新头像" title="点击将当前三维形象更新为头像">
+    <img id="profile-avatar-img" alt="个人头像" hidden>
+    <span class="profile-avatar-fallback" aria-hidden="true"></span>
+    <span class="profile-avatar-overlay" aria-hidden="true">
+      <span class="avatar-reel"><span class="avatar-track"><span></span><span>更新</span></span></span>
+    </span>
+  </button>
+  <div class="profile-title-group">
+    <p class="profile-kicker">个人主页</p>
+    <div class="profile-name-row">
+      <div class="editable editable-name" data-field="username"><h1 id="profile-name"></h1></div>
+      <div class="profile-head-icons" role="group" aria-label="账户操作">
+        <button type="button" id="open-password-dialog" class="profile-circle-btn is-password" aria-label="修改密码" title="修改密码">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8m-3 3 2.5 2.5M16 7l2 2"/></svg>
+        </button>
+        <button type="button" id="logout" class="profile-circle-btn is-logout" aria-label="退出账号" title="退出账号">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
 </header>
 <div class="profile-info">
   <dl class="account-facts">
-    <div><dt>邮箱</dt><dd id="identity"></dd></div><div><dt>身份</dt><dd class="profile-role"><span id="account-role"></span>
+    <div><dt>邮箱</dt><dd id="identity"></dd></div>
+    <div><dt>身份</dt><dd class="profile-role"><span id="account-role"></span>
       <button type="button" id="apply-admin" aria-label="申请管理员权限" title="申请管理员权限" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
       <small id="application-status" role="status"></small></dd></div>
+    <div><dt>标签</dt><dd id="identity-tags" class="profile-identity-tags" role="group" aria-label="身份标签"></dd></div>
     <div><dt>城市</dt><dd class="editable" data-field="city"><span id="home-city"></span></dd></div>
     <div><dt>学历</dt><dd class="editable" data-field="education"><span id="home-education"></span></dd></div>
     <div><dt>UID</dt><dd><code id="identifier"></code></dd></div>
   </dl>
-  <nav class="profile-actions" aria-label="账户操作"><a id="reviews-link" href="/#/admin/reviews" hidden>待验收<span id="pending-review-count" hidden></span></a>
+  <nav class="profile-actions" aria-label="管理入口"><a id="reviews-link" href="/#/admin/reviews" hidden>待验收<span id="pending-review-count" hidden></span></a>
   <a id="admin-link" href="/admin.html" hidden>管理后台</a></nav>
+  <section id="profile-favorites" class="profile-showcase" aria-label="个人收藏"></section>
+  <section id="profile-workshop" class="profile-showcase" aria-label="工坊作品陈列"></section>
+  <section id="profile-interests" class="profile-interests" aria-label="感兴趣的主题词与世界地图"></section>
   <section aria-label="个人贡献" class="profile-contributions">
     <div><strong>创建的词条</strong><span data-latest="created"></span><a href="#created" aria-label="查看更多创建的词条">查看更多</a></div>
     <div><strong>修订的词条</strong><span data-latest="revised"></span><a href="#revised" aria-label="查看更多修订的词条">查看更多</a></div>
   </section>
-
-</div></section>
-<section id="settings" class="account-subpage" hidden>
-  <a class="profile-back" href="#profile">返回个人主页</a>
-  <h1>个人设置</h1>
-  <div class="settings-layout"><div class="settings-fields">
-    <dl class="account-facts">
-      <div><dt>用户名</dt><dd class="editable" data-field="username"><span></span></dd></div>
-      <div><dt>城市</dt><dd class="editable" data-field="city"><span></span></dd></div>
-      <div><dt>学历</dt><dd class="editable" data-field="education"><span></span></dd></div>
-    </dl>
-    <details class="account-password-box">
-      <summary>修改密码</summary>
-      <form id="change-password">
-        <div class="account-field"><label for="current-password">当前密码</label><input id="current-password" name="currentPassword" type="password" required autocomplete="current-password"></div>
-        <div class="account-field"><label for="new-password">新密码（至少 8 位）</label><input id="new-password" name="newPassword" type="password" required minlength="8" maxlength="1024" autocomplete="new-password"></div>
-        <div class="account-field"><label for="confirm-password">确认新密码</label><input id="confirm-password" name="confirmPassword" type="password" required minlength="8" maxlength="1024" autocomplete="new-password"></div>
-        <button type="submit" class="btn">更新密码</button>
-      </form>
-    </details>
-    <button type="button" id="logout">退出登录</button>
-  </div><div id="settings-model"><button type="button" id="choose-avatar" class="btn btn-quiet">选择头像</button></div></div>
+</div>
 </section>
+<dialog id="wardrobe-dialog" class="profile-wardrobe-dialog" aria-label="形象换装">
+  <div class="pw-modal-shell">
+    <div id="wardrobe-stage-slot" class="pw-modal-stage"></div>
+    <aside id="wardrobe-panel-host" class="pw-modal-panel"></aside>
+  </div>
+</dialog>
+<dialog id="password-dialog" class="profile-password-dialog" aria-labelledby="password-dialog-title">
+  <div class="dialog-head">
+    <h2 id="password-dialog-title">修改密码</h2>
+    <button type="button" class="dialog-close" id="close-password-dialog" aria-label="关闭">×</button>
+  </div>
+  <form id="change-password">
+    <div class="account-field"><label for="current-password">当前密码</label><input id="current-password" name="currentPassword" type="password" required autocomplete="current-password"></div>
+    <div class="account-field"><label for="new-password">新密码</label><input id="new-password" name="newPassword" type="password" required minlength="8" maxlength="1024" placeholder="至少 8 位" autocomplete="new-password"></div>
+    <div class="account-field"><label for="confirm-password">确认密码</label><input id="confirm-password" name="confirmPassword" type="password" required minlength="8" maxlength="1024" autocomplete="new-password"></div>
+    <p class="dialog-status" id="password-status" role="status"></p>
+    <div class="buttons">
+      <button type="submit" class="btn">更新密码</button>
+    </div>
+  </form>
+</dialog>
 <section id="contribution-list" class="account-subpage" hidden>
   <a class="profile-back" href="#profile">返回个人主页</a>
   <h1></h1><p role="status"></p><ul></ul>

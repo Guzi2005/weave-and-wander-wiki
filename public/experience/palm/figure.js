@@ -141,18 +141,19 @@ export function createFigureView(canvas) {
       avatar.position.copy(contact.lerpVectors(foot,seatContact,seatWeight)).addScaledVector(bentFootDelta,bend).negate();
     }
     const {x,y} = pose;
+    const groundY = pose.kind === 'palm' ? y + (pose.diameter ?? 0) * 0.035 : y;
     let size = pose.diameter !== undefined ? pose.diameter/footprint : Math.min(h*.59, w*.75/footprint);
     const frameFit=pose.frameFit??Number(pose.kind==='heart' || pose.kind==='shoulder');
-    const fitted=Math.min(size,Math.max(1,y*.92/(1-.36*seatWeight)));
+    const fitted=Math.min(size,Math.max(1,groundY*.92/(1-.36*seatWeight)));
     size=THREE.MathUtils.lerp(size,fitted,frameFit);
     camera.left = -x / size;
     camera.right = (w - x) / size;
-    camera.top = y / size;
-    camera.bottom = (y - h) / size;
+    camera.top = groundY / size;
+    camera.bottom = (groundY - h) / size;
     camera.updateProjectionMatrix();
-    // Balance over the seated contact. The shoulder still banks under the
-    // pelvis, but gravity keeps the hanging lower legs close to vertical.
-    normal.copy(pose.normal).lerp(up,.66*seatWeight).normalize();
+    // Keep a standing palm figure firmly upright while seated shoulders still bank gently.
+    const upright = pose.kind === 'palm' ? .94 : .66 * seatWeight;
+    normal.copy(pose.normal).lerp(up,upright).normalize();
     pivot.quaternion.setFromUnitVectors(up,normal);
     // Lift in screen-up coordinates so a banked palm cannot push the hop sideways.
     const lift=pose.lift??0;

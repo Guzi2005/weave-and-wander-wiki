@@ -2,6 +2,7 @@ import {catalogText} from './catalog-type.js';
 import {researchEntryHref} from './research-routes.js';
 import {withResearchPresets} from './research-presets.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
+import {classifyImage,imageKindBadge,loadMediaAnnotations} from './image-taxonomy.js';
 
 export const imageLibraryHref='#/assets?type=images';
 export const imageTag='representation-2';
@@ -29,7 +30,7 @@ export const hasSourceImages=record=>record?.media?.some((entry,index)=>collecte
 export function mediaKey(record,entry){
   return record._files?.find(file=>file.path===entry.path)?.id||entry.path;
 }
-export function recordImages(records){
+export function recordImages(records,annotations={}){
   const byPath=new Map();
   for(const record of records){
     const entries=(record.media||[]).filter((entry,index)=>collectedImage(record,entry,index));
@@ -39,33 +40,46 @@ export function recordImages(records){
       const plate=record.category==='图像' && entries.length===1;
       if(byPath.has(entry.path) && (!plate || byPath.get(entry.path).plate))continue;
       const href='#/asset/'+encodeURIComponent(record.id);
-      byPath.set(entry.path,{plate,cover:entry.path,title:plate?record.title:entry.title || (entries.length>1 && entry.label ? entry.label : record.title),
-        width:entry.width,height:entry.height,source:record.source?.site_id || 'records',
+      const baseTitle=plate?record.title:entry.title || (entries.length>1 && entry.label ? entry.label : record.title);
+      const source=record.source?.site_id || 'records';
+      const meta=classifyImage({record,entry,source,path:entry.path,title:baseTitle,label:entry.label,annotation:annotations[entry.path]});
+      byPath.set(entry.path,{plate,cover:entry.path,title:meta.titleOverride||baseTitle,recordId:record.id,recordTitle:record.title,
+        width:entry.width,height:entry.height,source,imageKind:meta.imageKind,photoTone:meta.photoTone,
+        festivalIds:meta.festivalIds,note:meta.note,annotated:meta.annotated,
         href:plate?href:href+'?media='+encodeURIComponent(media)});
     }
   }
   return [...byPath.values()];
 }
-function exhibitionImages(resources){
+export function exhibitionImages(resources,annotations={}){
   return resources.flatMap(resource=>{
-    const imageRow=(path,label)=>({cover:path,title:resource.title+' · '+label,source:'exhibitions',
-      href:researchEntryHref(resource)+'?photo='+encodeURIComponent(path)});
+    const imageRow=(path,label)=>{
+      const baseTitle=resource.title+' · '+label;
+      const meta=classifyImage({source:'exhibitions',path,title:baseTitle,label,annotation:annotations[path]});
+      return {cover:path,title:meta.titleOverride||baseTitle,source:'exhibitions',
+        imageKind:meta.imageKind,photoTone:meta.photoTone,festivalIds:meta.festivalIds,note:meta.note,annotated:meta.annotated,
+        href:researchEntryHref(resource)+'?photo='+encodeURIComponent(path)};
+    };
     return [...(resource.gallery||[]).map((path,i)=>imageRow(path,'展览图 '+(i+1))),
       ...(resource.articleBlocks||[]).filter(block=>block.image).map((block,i)=>imageRow(block.image,block.caption||'图 '+(i+1)))];
   });
 }
-export function heritageImages(photos,entries){
+export function heritageImages(photos,entries,annotations={}){
   const rows=[];
   for(const entry of entries){
     for(const [i,photo] of (photos[entry.id]||[]).entries()){
-      rows.push({cover:'/assets/ich-photos/images/'+photo.id+'.webp',title:(entry.titleZh||entry.title)+' · '+(i+1),
-        source:'unesco',href:'#/research/techniques/element/'+encodeURIComponent(entry.id)+'?photo='+encodeURIComponent(photo.id)});
+      const path='/assets/ich-photos/images/'+photo.id+'.webp';
+      const baseTitle=(entry.titleZh||entry.title)+' · '+(i+1);
+      const meta=classifyImage({source:'unesco',path,title:baseTitle,annotation:annotations[path]});
+      rows.push({cover:path,title:meta.titleOverride||baseTitle,
+        source:'unesco',imageKind:meta.imageKind,photoTone:meta.photoTone,festivalIds:meta.festivalIds,note:meta.note,annotated:meta.annotated,
+        href:'#/research/techniques/element/'+encodeURIComponent(entry.id)+'?photo='+encodeURIComponent(photo.id)});
     }
   }
   return rows;
 }
 let heritage;
-function loadHeritageImages(){
+export function loadHeritageImages(){
   if(!heritage)heritage=Promise.all([
     fetch('/assets/ich-photos/photos.json').then(response=>{
       if(!response.ok)throw new Error('非遗照片目录未能加载');
@@ -81,11 +95,38 @@ function unique(rows){
     seen.add(row.cover);return true;
   });
 }
-function galleryHref(source,page=1){
+const KIND_FILTERS=[
+  ['','全部类型'],
+  ['photo','照片'],
+  ['photo-color','彩色照片'],
+  ['photo-mono','单色照片'],
+  ['pattern','纹样'],
+  ['drawing','图纸'],
+];
+const KIND_SET=new Set(KIND_FILTERS.map(([k])=>k));
+function matchesKind(row,kind){
+  if(!kind)return true;
+  if(kind==='photo')return row.imageKind==='photo';
+  if(kind==='photo-color')return row.imageKind==='photo' && row.photoTone!=='monochrome';
+  if(kind==='photo-mono')return row.imageKind==='photo' && row.photoTone==='monochrome';
+  return row.imageKind===kind;
+}
+function galleryHref(source,kind='',page=1){
   const params=new URLSearchParams({type:'images'});
   if(source)params.set('source',source);
+  if(kind)params.set('kind',kind);
   if(page>1)params.set('page',String(page));
   return '#/assets?'+params;
+}
+function applyAnnotations(rows,annotations){
+  if(!annotations||!Object.keys(annotations).length)return rows;
+  return rows.map(row=>{
+    const ann=annotations[row.cover];
+    if(!ann)return row;
+    const meta=classifyImage({source:row.source,path:row.cover,title:row.title,annotation:ann});
+    return {...row,title:meta.titleOverride||row.title,imageKind:meta.imageKind,photoTone:meta.photoTone,
+      festivalIds:meta.festivalIds,note:meta.note,annotated:meta.annotated};
+  });
 }
 export function imageLibrary(data,params=new URLSearchParams(),items=[]){
   const resources=withResearchPresets(data.researchResources);
@@ -96,25 +137,33 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[]){
   const sources=new Map([['','全部'],['records','馆藏与资料'],['exhibitions','馆方展图'],['unesco','UNESCO']]);
   for(const site of resources.filter(r=>r.kind==='websites' && rows.some(image=>image.source===r.id)))sources.set(site.id,site.title);
   const source=sources.has(params.get('source'))?params.get('source'):'';
-  function results(extra=[]){
-    const matches=unique([...rows,...extra].filter(row=>!source||row.source===source));
+  const kind=KIND_SET.has(params.get('kind'))?params.get('kind'):'';
+  function results(extra=[],annotations={}){
+    const merged=applyAnnotations(unique([...rows,...extra]),annotations);
+    const matches=merged.filter(row=>(!source||row.source===source) && matchesKind(row,kind));
     const numPages=Math.max(1,Math.ceil(matches.length/pageSize));
     const page=Math.max(1,Math.min(numPages,parseInt(params.get('page'),10)||1));
-    const cards=matches.slice((page-1)*pageSize,page*pageSize).map(({cover,title,href,width,height})=>
-      `<a class="ap-card ap-kind-images" href="${esc(href)}"><div class="ap-card-image"><img loading="lazy" decoding="async" src="${esc(cover)}" alt="" ${width>0&&height>0?`width="${Number(width)}" height="${Number(height)}"`:''}></div><div class="ap-card-caption"><span>${catalogText(title)}</span></div></a>`).join('');
-    const link=(target,text)=>`<a href="${esc(galleryHref(source,target))}">${text}</a>`;
+    const cards=matches.slice((page-1)*pageSize,page*pageSize).map(({cover,title,href,width,height,imageKind,photoTone})=>{
+      const badge=imageKindBadge(imageKind,photoTone);
+      const badgeHtml=badge?`<em class="ap-img-badge is-${esc(imageKind)}${photoTone?' is-'+esc(photoTone):''}">${esc(badge)}</em>`:'';
+      return `<a class="ap-card ap-kind-images" href="${esc(href)}"><div class="ap-card-image"><img loading="lazy" decoding="async" src="${esc(cover)}" alt="" ${width>0&&height>0?`width="${Number(width)}" height="${Number(height)}"`:''}></div><div class="ap-card-caption"><span>${catalogText(title)}</span>${badgeHtml}</div></a>`;
+    }).join('');
+    const link=(target,text)=>`<a href="${esc(galleryHref(source,kind,target))}">${text}</a>`;
     const paging=numPages>1?`<nav class="ap-image-pages" aria-label="影像分页">${page>1?link(page-1,'上一页'):''}<span>第 ${page} / ${numPages} 页</span>${page<numPages?link(page+1,'下一页'):''}</nav>`:'';
-    return `<div class="lr-masonry ap-filter-results">${cards}</div>${paging}`;
+    return `<div class="lr-masonry ap-filter-results">${cards||'<p class="ap-empty">当前筛选条件下暂无图像。</p>'}</div>${paging}`;
   }
   return {
-    html:`<section class="ap-image-library"><h1>影像</h1><nav class="ap-image-sources" aria-label="按图像来源筛选">${[...sources].map(([id,name])=>`<a href="${esc(galleryHref(id))}"${source===id?' aria-current="page"':''}>${esc(name)}</a>`).join('')}</nav><div data-gallery-results>${source==='unesco'?'<p role="status">正在加载照片…</p>':results()}</div></section>`,
+    html:`<section class="ap-image-library"><h1>影像</h1><nav class="ap-image-sources" aria-label="按图像来源筛选">${[...sources].map(([id,name])=>`<a href="${esc(galleryHref(id,kind))}"${source===id?' aria-current="page"':''}>${esc(name)}</a>`).join('')}</nav><nav class="ap-image-sources ap-image-kinds" aria-label="按图像类型筛选">${KIND_FILTERS.map(([id,name])=>`<a href="${esc(galleryHref(source,id))}"${kind===id?' aria-current="page"':''}>${esc(name)}</a>`).join('')}</nav><div data-gallery-results>${source==='unesco'?'<p role="status">正在加载照片…</p>':results()}</div></section>`,
     async mount(root,signal){
-      if(source && source!=='unesco')return;
       const target=root.querySelector('[data-gallery-results]');
       if(!target)return;
+      const needHeritage=!source || source==='unesco';
       try{
-        const extra=await loadHeritageImages();
-        if(!signal.aborted)target.innerHTML=results(extra);
+        const [annotations,extra]=await Promise.all([
+          loadMediaAnnotations().catch(()=>({})),
+          needHeritage?loadHeritageImages():Promise.resolve([]),
+        ]);
+        if(!signal.aborted)target.innerHTML=results(extra,annotations);
       }catch{
         if(signal.aborted)return;
         const retry=document.createElement('button');

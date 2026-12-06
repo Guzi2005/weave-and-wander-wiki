@@ -3,7 +3,7 @@ import {researchSections} from './navigation-sections.js';
 import {yanchuan} from './ich/yanchuan.js';
 
 export const researchReferenceIds = {
-  books:'WW-BIB-9Z86FQAV',
+  books:'WW-BIB-SJMZFS-OZ-2006',
   institutions:'kaunas-university-of-technology',
   exhibitions:'moroccan-caftan-2026',
   websites:'fourdculture',
@@ -19,7 +19,7 @@ export function researchWall(el,{books,resources}){
     groups[kind]=resources.filter(row=>row.kind===kind).map(row=>({...row,href:researchEntryHref(row)}));
   }
   const wall=el('div',{class:'research-wall','aria-label':'研究资料分区'});
-  for(const {key,label,href} of researchSections.filter(row=>row.key!=='all')){
+  for(const {key,label,href} of researchSections.filter(row=>row.key!=='all' && row.key!=='calendar')){
     const limit={books:4,institutions:3,exhibitions:2,websites:3,techniques:2}[key];
     const candidates=groups[key].filter(row=>row.wallCover||row.cover);
     const featured=candidates.find(row=>row.id===researchReferenceIds[key]);
