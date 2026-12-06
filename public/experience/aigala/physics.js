@@ -106,10 +106,11 @@ export function createAigalaPhysics(rawDesign, options = {}) {
 
       for (let i = 0; i < count; i++) {
         const pt = branch.particles[i];
+        const off = rotateVec(state.diamondQuat, pt.localPos);
         const b = i * 3;
-        pos[b] = ax;
-        pos[b + 1] = ay + pt.localPos[1];
-        pos[b + 2] = az;
+        pos[b] = ax + off[0];
+        pos[b + 1] = ay + off[1];
+        pos[b + 2] = az + off[2];
         prev[b] = pos[b];
         prev[b + 1] = pos[b + 1];
         prev[b + 2] = pos[b + 2];
@@ -121,6 +122,7 @@ export function createAigalaPhysics(rawDesign, options = {}) {
         restLen[i] = Math.hypot(pos[b] - pos[a], pos[b + 1] - pos[a + 1], pos[b + 2] - pos[a + 2]);
       }
 
+      const forkLocal = count > 1 ? [...branch.particles[1].localPos] : [0, 0, 0];
       return {
         branchIndex: branch.index,
         count,
@@ -130,6 +132,7 @@ export function createAigalaPhysics(rawDesign, options = {}) {
         invMass,
         radii,
         anchorLocal: branch.anchorLocal,
+        forkLocal,
         chainTwist: state.diamondYaw,
         chainTwistVel: 0,
         tasselFlare: 0,
@@ -341,9 +344,17 @@ export function createAigalaPhysics(rawDesign, options = {}) {
         const tanZ = -state.diamondOmega * rx;
         const dragCouple = -0.05 * h;
 
-        let dx = vx + breezeStepX + tanX * dragCouple;
+        let forkX = 0, forkZ = 0;
+        if (i === 1 && (tail.forkLocal[0] !== 0 || tail.forkLocal[2] !== 0)) {
+          const targetOff = rotateVec(state.diamondQuat, tail.forkLocal);
+          const kFork = 65 * params.cordStiffness;
+          forkX = (ax + targetOff[0] - px) * kFork * h * h;
+          forkZ = (az + targetOff[2] - pz) * kFork * h * h;
+        }
+
+        let dx = vx + breezeStepX + tanX * dragCouple + forkX;
         let dy = vy + gravStep;
-        let dz = vz + breezeStepZ + tanZ * dragCouple;
+        let dz = vz + breezeStepZ + tanZ * dragCouple + forkZ;
         const disp = Math.hypot(dx, dy, dz);
         if (disp > maxDisp) {
           const s = maxDisp / disp;

@@ -35,6 +35,11 @@ export const BEAD_SHAPES = {
   barrel: '鼓珠',
 };
 
+export const POMPOM_STYLES = {
+  flocked: '表面植绒',
+  yarn: '粗毛线捆剪',
+};
+
 export const TAIL_NODE_TYPES = {
   cord: '编绳段',
   beads: '串珠段',
@@ -88,6 +93,7 @@ export const AIGALA_PRESETS = [
       },
       pompoms: {
         placement: 'all',
+        style: 'flocked',
         radius: 1.55,
         fluff: 0.54,
         colorMode: 'uniform',
@@ -110,7 +116,7 @@ export const AIGALA_PRESETS = [
                 accentColor: '#25b55a',
                 accentSize: 0.95,
               },
-              { type: 'pompom', radius: 1.45, color: '#df1720', fluff: 0.54 },
+              { type: 'pompom', style: 'flocked', radius: 1.45, color: '#df1720', fluff: 0.54 },
               {
                 type: 'tassel',
                 length: 4.8,
@@ -134,7 +140,7 @@ export const AIGALA_PRESETS = [
                 accentColor: '#25b55a',
                 accentSize: 0.95,
               },
-              { type: 'pompom', radius: 1.45, color: '#df1720', fluff: 0.54 },
+              { type: 'pompom', style: 'flocked', radius: 1.45, color: '#df1720', fluff: 0.54 },
               {
                 type: 'tassel',
                 length: 4.8,
@@ -178,6 +184,7 @@ export const AIGALA_PRESETS = [
       },
       pompoms: {
         placement: 'all',
+        style: 'yarn',
         radius: 1.8,
         fluff: 0.6,
         colorMode: 'uniform',
@@ -190,7 +197,7 @@ export const AIGALA_PRESETS = [
           {
             nodes: [
               { type: 'cord', length: 4.5, thickness: 0.34, style: 'braided', color: '#b7d922', braidColor: '#f7d017' },
-              { type: 'pompom', radius: 1.65, color: '#ff6e14', fluff: 0.6 },
+              { type: 'pompom', style: 'yarn', radius: 1.65, color: '#ff6e14', fluff: 0.6 },
               {
                 type: 'tassel',
                 length: 5.5,
@@ -204,7 +211,7 @@ export const AIGALA_PRESETS = [
           {
             nodes: [
               { type: 'cord', length: 4.5, thickness: 0.34, style: 'braided', color: '#b7d922', braidColor: '#f7d017' },
-              { type: 'pompom', radius: 1.65, color: '#ff6e14', fluff: 0.6 },
+              { type: 'pompom', style: 'yarn', radius: 1.65, color: '#ff6e14', fluff: 0.6 },
               {
                 type: 'tassel',
                 length: 5.5,
@@ -249,6 +256,7 @@ export const AIGALA_PRESETS = [
       },
       pompoms: {
         placement: 'all',
+        style: 'yarn',
         radius: 1.45,
         fluff: 0.45,
         colorMode: 'axis',
@@ -314,6 +322,7 @@ export const AIGALA_PRESETS = [
       },
       pompoms: {
         placement: 'none',
+        style: 'flocked',
         radius: 1.3,
         fluff: 0.55,
         colorMode: 'uniform',
@@ -326,21 +335,21 @@ export const AIGALA_PRESETS = [
           {
             nodes: [
               { type: 'cord', length: 1.4, thickness: 0.22, style: 'single', color: '#1299c2', braidColor: '#1299c2' },
-              { type: 'pompom', radius: 1.4, color: '#1258b8', fluff: 0.58 },
+              { type: 'pompom', style: 'flocked', radius: 1.4, color: '#1258b8', fluff: 0.58 },
               { type: 'cord', length: 1.2, thickness: 0.22, style: 'single', color: '#0c8c42', braidColor: '#0c8c42' },
-              { type: 'pompom', radius: 1.55, color: '#f7d017', fluff: 0.6 },
+              { type: 'pompom', style: 'flocked', radius: 1.55, color: '#f7d017', fluff: 0.6 },
               { type: 'cord', length: 1.2, thickness: 0.22, style: 'single', color: '#ff6e14', braidColor: '#ff6e14' },
-              { type: 'pompom', radius: 1.45, color: '#ff6e14', fluff: 0.58 },
+              { type: 'pompom', style: 'flocked', radius: 1.45, color: '#ff6e14', fluff: 0.58 },
             ],
           },
           {
             nodes: [
               { type: 'cord', length: 1.5, thickness: 0.22, style: 'single', color: '#ff6e14', braidColor: '#ff6e14' },
-              { type: 'pompom', radius: 1.4, color: '#ff6e14', fluff: 0.58 },
+              { type: 'pompom', style: 'flocked', radius: 1.4, color: '#ff6e14', fluff: 0.58 },
               { type: 'cord', length: 1.3, thickness: 0.22, style: 'single', color: '#0c8c42', braidColor: '#0c8c42' },
-              { type: 'pompom', radius: 1.35, color: '#0c8c42', fluff: 0.58 },
+              { type: 'pompom', style: 'flocked', radius: 1.35, color: '#0c8c42', fluff: 0.58 },
               { type: 'cord', length: 1.3, thickness: 0.22, style: 'single', color: '#9444b8', braidColor: '#9444b8' },
-              { type: 'pompom', radius: 1.45, color: '#6b1d96', fluff: 0.58 },
+              { type: 'pompom', style: 'flocked', radius: 1.45, color: '#6b1d96', fluff: 0.58 },
             ],
           },
         ],
@@ -376,6 +385,7 @@ export const AIGALA_PRESETS = [
       },
       pompoms: {
         placement: 'vertical',
+        style: 'yarn',
         radius: 1.45,
         fluff: 0.52,
         colorMode: 'uniform',
@@ -404,7 +414,7 @@ export const AIGALA_PRESETS = [
                 colors: ['#f7d017', '#1626a8', '#df1720'],
                 stickColor: '#c9a66b',
               },
-              { type: 'pompom', radius: 1.25, color: '#df1720', fluff: 0.5 },
+              { type: 'pompom', style: 'yarn', radius: 1.25, color: '#df1720', fluff: 0.5 },
               {
                 type: 'tassel',
                 length: 4.5,
@@ -449,6 +459,7 @@ export const AIGALA_PRESETS = [
       },
       pompoms: {
         placement: 'all',
+        style: 'yarn',
         radius: 1.5,
         fluff: 0.5,
         colorMode: 'axis',
@@ -471,7 +482,7 @@ export const AIGALA_PRESETS = [
                 accentColor: '#8d653e',
                 accentSize: 0.9,
               },
-              { type: 'pompom', radius: 1.35, color: '#1e2024', fluff: 0.5 },
+              { type: 'pompom', style: 'yarn', radius: 1.35, color: '#1e2024', fluff: 0.5 },
               {
                 type: 'tassel',
                 length: 5.0,
@@ -495,7 +506,7 @@ export const AIGALA_PRESETS = [
                 accentColor: '#8d653e',
                 accentSize: 0.9,
               },
-              { type: 'pompom', radius: 1.35, color: '#1e2024', fluff: 0.5 },
+              { type: 'pompom', style: 'yarn', radius: 1.35, color: '#1e2024', fluff: 0.5 },
               {
                 type: 'tassel',
                 length: 5.0,
@@ -564,6 +575,7 @@ function parseTailNode(node, idx) {
   if (type === 'pompom') {
     return {
       type: 'pompom',
+      style: Object.hasOwn(POMPOM_STYLES, node.style) ? node.style : 'flocked',
       radius: validNum(node.radius, 1.4, 0.6, 2.5),
       color: validHex(node.color, '#df1720'),
       fluff: validNum(node.fluff, 0.52, 0.15, 0.85),
@@ -651,6 +663,7 @@ export function parseAigala(input) {
     },
     pompoms: {
       placement: ['all', 'vertical', 'sides', 'none'].includes(pomIn.placement) ? pomIn.placement : 'all',
+      style: Object.hasOwn(POMPOM_STYLES, pomIn.style) ? pomIn.style : 'flocked',
       radius: validNum(pomIn.radius, 1.55, 0.7, 2.6),
       fluff: validNum(pomIn.fluff, 0.54, 0.15, 0.85),
       colorMode: ['uniform', 'axis', 'custom'].includes(pomIn.colorMode) ? pomIn.colorMode : 'uniform',
@@ -730,20 +743,28 @@ export function computeAigalaLayout(rawDesign) {
   const branchCount = tails.branches.length;
   const branches = tails.branches.map((branch, bIndex) => {
     const spreadRatio = branchCount <= 1 ? 0 : (bIndex / (branchCount - 1) - 0.5) * 2;
-    const xOffCm = spreadRatio * tails.forkSpread * (branchCount === 2 ? 0.5 : 0.85);
-    const yOffCm = hasBottomPompom
-      ? -(ryCm + pompoms.radius * 0.68) + Math.abs(spreadRatio) * 0.22
-      : -(ryCm + eye.stickOverhang * 0.35);
+    const anchorXCm = branchCount <= 1
+      ? 0
+      : spreadRatio * (hasBottomPompom ? Math.min(0.45, pompoms.radius * 0.28) : 0.28);
+    const anchorYCm = hasBottomPompom
+      ? -(ryCm + pompoms.radius * 0.78)
+      : -(ryCm + eye.stickOverhang * 0.25);
+    const targetXCm = branchCount <= 1
+      ? 0
+      : spreadRatio * tails.forkSpread * (branchCount === 2 ? 0.5 : 0.85);
+    const forkRampM = 0.018;
 
     const particles = [];
     const attachments = [];
     let cursorY = 0; // relative to branch anchor in meters (downward negative)
-    const addParticle = (yMeters, mass, radiusMeters, kind, nodeIndex, meta = {}) => {
+    const addParticle = (yMeters, mass, radiusMeters, kind, nodeIndex) => {
       const idx = particles.length;
+      const ramp = idx === 0 ? 0 : clamp(-yMeters / forkRampM, 0, 1);
+      const dxM = (targetXCm - anchorXCm) * CM_TO_M * ramp;
       particles.push({
         index: idx,
-        localPos: [xOffCm * CM_TO_M + (meta.xDrift || 0), yMeters, 0],
-        worldInit: [xOffCm * CM_TO_M + (meta.xDrift || 0), eyeCenterY + yOffCm * CM_TO_M + yMeters, 0],
+        localPos: [dxM, yMeters, 0],
+        worldInit: [anchorXCm * CM_TO_M + dxM, eyeCenterY + anchorYCm * CM_TO_M + yMeters, 0],
         mass,
         radius: radiusMeters,
         kind,
@@ -752,7 +773,7 @@ export function computeAigalaLayout(rawDesign) {
       return idx;
     };
 
-    // Pin particle 0 at the branch anchor
+    // Pin particle 0 at the branch anchor tucked into bottom pompom/apex
     addParticle(0, 0.01, 0.004, 'anchor', -1);
 
     branch.nodes.forEach((node, nIndex) => {
@@ -864,8 +885,8 @@ export function computeAigalaLayout(rawDesign) {
     return {
       index: bIndex,
       spreadRatio,
-      anchorLocal: [xOffCm * CM_TO_M, yOffCm * CM_TO_M, 0],
-      anchorWorld: [xOffCm * CM_TO_M, eyeCenterY + yOffCm * CM_TO_M, 0],
+      anchorLocal: [anchorXCm * CM_TO_M, anchorYCm * CM_TO_M, 0],
+      anchorWorld: [anchorXCm * CM_TO_M, eyeCenterY + anchorYCm * CM_TO_M, 0],
       particles,
       attachments,
       lengthCm: round2(lengthCm),
@@ -897,16 +918,35 @@ function escapeXml(str) {
   return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function pompomSvg(cx, cy, r, color, fluff = 0.5) {
-  const teeth = 24;
-  const amp = r * (0.04 + fluff * 0.07);
-  const pts = [];
-  for (let i = 0; i < teeth; i++) {
-    const a = (i / teeth) * Math.PI * 2;
-    const rad = i % 2 === 0 ? r + amp : r - amp * 0.55;
-    pts.push(`${(cx + Math.cos(a) * rad).toFixed(2)},${(cy + Math.sin(a) * rad).toFixed(2)}`);
+function darkenHex(hex, factor = 0.58) {
+  const clean = validHex(hex, '#df1720').slice(1);
+  const r = Math.round(parseInt(clean.slice(0, 2), 16) * factor);
+  const g = Math.round(parseInt(clean.slice(2, 4), 16) * factor);
+  const b = Math.round(parseInt(clean.slice(4, 6), 16) * factor);
+  return `#${[r, g, b].map(v => clamp(v, 0, 255).toString(16).padStart(2, '0')).join('')}`;
+}
+
+function pompomSvg(cx, cy, r, color, fluff = 0.5, style = 'flocked') {
+  const safeCol = escapeXml(color);
+  if (style === 'yarn') {
+    const core = darkenHex(color, 0.52);
+    const rays = 34;
+    const lines = [];
+    for (let i = 0; i < rays; i++) {
+      const a = (i / rays) * Math.PI * 2 + Math.sin(i * 2.1) * 0.07;
+      const jitter = 0.85 + ((Math.sin(i * 7.3 + cx) * 0.5 + 0.5) * 0.24) * (0.4 + fluff * 0.7);
+      const rEnd = r * jitter;
+      const x1 = cx + Math.cos(a) * (r * 0.3);
+      const y1 = cy + Math.sin(a) * (r * 0.3);
+      const x2 = cx + Math.cos(a) * rEnd;
+      const y2 = cy + Math.sin(a) * rEnd;
+      const col = i % 3 === 0 ? darkenHex(color, 0.84) : safeCol;
+      lines.push(`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${col}" stroke-width="${Math.max(0.22, r * 0.21).toFixed(2)}" stroke-linecap="round"/>`);
+    }
+    return `<g>${lines.join('')}<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(r * 0.56).toFixed(2)}" fill="${core}"/></g>`;
   }
-  return `<polygon points="${pts.join(' ')}" fill="${escapeXml(color)}" stroke="#1e2024" stroke-opacity="0.18" stroke-width="0.35"/>`;
+  const haloR = r * (1 + 0.04 + fluff * 0.05);
+  return `<g><circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${haloR.toFixed(2)}" fill="${safeCol}" fill-opacity="0.28"/><circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}" fill="${safeCol}" stroke="${darkenHex(color, 0.72)}" stroke-opacity="0.28" stroke-width="0.16"/><circle cx="${(cx - r * 0.26).toFixed(2)}" cy="${(cy - r * 0.28).toFixed(2)}" r="${(r * 0.34).toFixed(2)}" fill="#ffffff" fill-opacity="0.18"/></g>`;
 }
 
 function eyeSvgMarkup(cx, cy, size, aspect, arms, rings, stickRadius, stickOverhang, stickColor, doubleLayer) {
@@ -967,12 +1007,12 @@ export function exportAigalaSvg(rawDesign) {
   // Top hanging ring & cord
   const topAttachY = -layout.eyeTopAttachY / CM_TO_M;
   items.push(`<circle cx="${cx}" cy="${topY + 0.55}" r="0.45" fill="none" stroke="#9e875c" stroke-width="0.2"/>`);
-  const spreadTop = 0.65;
-  items.push(`<path d="M ${cx - spreadTop} ${topY + 0.8} Q ${cx - spreadTop * 0.55} ${(topY + topAttachY) * 0.5} ${cx} ${topAttachY}" fill="none" stroke="${escapeXml(cord.color)}" stroke-width="${cord.thickness.toFixed(2)}" stroke-linecap="round"/>`);
-  items.push(`<path d="M ${cx + spreadTop} ${topY + 0.8} Q ${cx + spreadTop * 0.55} ${(topY + topAttachY) * 0.5} ${cx} ${topAttachY}" fill="none" stroke="${escapeXml(cord.style === 'braided' ? cord.braidColor : cord.color)}" stroke-width="${cord.thickness.toFixed(2)}" stroke-linecap="round"/>`);
+  const spreadTop = 0.42;
+  items.push(`<path d="M ${cx - spreadTop} ${topY + 0.55} Q ${cx - spreadTop * 0.65} ${(topY + topAttachY) * 0.5} ${cx} ${topAttachY}" fill="none" stroke="${escapeXml(cord.color)}" stroke-width="${cord.thickness.toFixed(2)}" stroke-linecap="round"/>`);
+  items.push(`<path d="M ${cx + spreadTop} ${topY + 0.55} Q ${cx + spreadTop * 0.65} ${(topY + topAttachY) * 0.5} ${cx} ${topAttachY}" fill="none" stroke="${escapeXml(cord.style === 'braided' ? cord.braidColor : cord.color)}" stroke-width="${cord.thickness.toFixed(2)}" stroke-linecap="round"/>`);
   if (cord.style === 'beaded') {
     for (const f of [0.3, 0.65]) {
-      const by = (topY + 0.8) + (topAttachY - (topY + 0.8)) * f;
+      const by = (topY + 0.55) + (topAttachY - (topY + 0.55)) * f;
       const bx = spreadTop * (1 - f * 0.85);
       items.push(`<circle cx="${(-bx).toFixed(2)}" cy="${by.toFixed(2)}" r="0.32" fill="${escapeXml(cord.braidColor)}"/>`);
       items.push(`<circle cx="${bx.toFixed(2)}" cy="${by.toFixed(2)}" r="0.32" fill="${escapeXml(cord.braidColor)}"/>`);
@@ -989,53 +1029,67 @@ export function exportAigalaSvg(rawDesign) {
     const [vx, vy] = verts[i];
     const px = cx + vx;
     const py = eyeY - vy;
-    items.push(pompomSvg(px, py, pompoms.radius, pompomColorAt(pompoms, i, eye.arms), pompoms.fluff));
+    items.push(pompomSvg(px, py, pompoms.radius, pompomColorAt(pompoms, i, eye.arms), pompoms.fluff, pompoms.style));
   }
 
-  // Hanging tail branches
+  // Hanging tail branches (all coordinates derived directly from worldInit so anchors never drift)
+  const ptCm = (branch, idx) => {
+    const w = branch.particles[idx].worldInit;
+    return [w[0] / CM_TO_M, -w[1] / CM_TO_M];
+  };
   for (const branch of branches) {
-    const startX = branch.anchorLocal[0] / CM_TO_M;
-    const startY = eyeY - branch.anchorLocal[1] / CM_TO_M;
+    const [ax, ay] = ptCm(branch, 0);
+    items.push(`<circle cx="${ax.toFixed(2)}" cy="${ay.toFixed(2)}" r="0.22" fill="#9e875c" fill-opacity="0.75"/>`);
     for (const att of branch.attachments) {
       if (att.kind === 'cord') {
-        const y0 = eyeY - branch.particles[att.startParticle].localPos[1] / CM_TO_M;
-        const y1 = eyeY - branch.particles[att.endParticle].localPos[1] / CM_TO_M;
-        items.push(`<line x1="${startX.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${startX.toFixed(2)}" y2="${y1.toFixed(2)}" stroke="${escapeXml(att.node.color)}" stroke-width="${att.node.thickness.toFixed(2)}" stroke-linecap="round"/>`);
+        const segs = [];
+        for (let k = att.startParticle; k <= att.endParticle; k++) {
+          const [px, py] = ptCm(branch, k);
+          segs.push(`${k === att.startParticle ? 'M' : 'L'} ${px.toFixed(2)} ${py.toFixed(2)}`);
+        }
+        const d = segs.join(' ');
+        items.push(`<path d="${d}" fill="none" stroke="${escapeXml(att.node.color)}" stroke-width="${att.node.thickness.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`);
         if (att.node.style === 'braided') {
-          items.push(`<line x1="${startX.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${startX.toFixed(2)}" y2="${y1.toFixed(2)}" stroke="${escapeXml(att.node.braidColor)}" stroke-width="${(att.node.thickness * 0.45).toFixed(2)}" stroke-dasharray="0.32 0.32" stroke-linecap="round"/>`);
+          items.push(`<path d="${d}" fill="none" stroke="${escapeXml(att.node.braidColor)}" stroke-width="${(att.node.thickness * 0.45).toFixed(2)}" stroke-dasharray="0.32 0.32" stroke-linecap="round"/>`);
         }
       } else if (att.kind === 'beads') {
-        const y0 = eyeY - att.startY / CM_TO_M;
-        const y1 = eyeY - att.endY / CM_TO_M;
-        items.push(`<line x1="${startX.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${startX.toFixed(2)}" y2="${y1.toFixed(2)}" stroke="#d8cfc0" stroke-width="0.14"/>`);
+        const [x0, y0] = ptCm(branch, att.startParticle);
+        const [x1, y1] = ptCm(branch, att.endParticle);
+        items.push(`<line x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}" stroke="#d8cfc0" stroke-width="0.16" stroke-linecap="round"/>`);
         for (const bp of att.beadPositions) {
+          const bx = x0 + (x1 - x0) * bp.t;
           const by = y0 + (y1 - y0) * bp.t;
           const rxB = bp.sizeCm * 0.5;
           const ryB = bp.sizeCm * (bp.shape === 'oval' ? 0.68 : bp.shape === 'rice' ? 0.6 : 0.5);
-          items.push(`<ellipse cx="${startX.toFixed(2)}" cy="${by.toFixed(2)}" rx="${rxB.toFixed(2)}" ry="${ryB.toFixed(2)}" fill="${escapeXml(bp.color)}" stroke="#1e2024" stroke-opacity="0.22" stroke-width="0.1"/>`);
-          items.push(`<circle cx="${(startX - rxB * 0.3).toFixed(2)}" cy="${(by - ryB * 0.3).toFixed(2)}" r="${(rxB * 0.22).toFixed(2)}" fill="#ffffff" fill-opacity="0.55"/>`);
+          items.push(`<ellipse cx="${bx.toFixed(2)}" cy="${by.toFixed(2)}" rx="${rxB.toFixed(2)}" ry="${ryB.toFixed(2)}" fill="${escapeXml(bp.color)}" stroke="#1e2024" stroke-opacity="0.22" stroke-width="0.1"/>`);
+          items.push(`<circle cx="${(bx - rxB * 0.3).toFixed(2)}" cy="${(by - ryB * 0.3).toFixed(2)}" r="${(rxB * 0.22).toFixed(2)}" fill="#ffffff" fill-opacity="0.55"/>`);
         }
       } else if (att.kind === 'pompom') {
-        const py = eyeY - branch.particles[att.particle].localPos[1] / CM_TO_M;
-        items.push(pompomSvg(startX, py, att.node.radius, att.node.color, att.node.fluff));
+        const [lx, ly] = ptCm(branch, att.prevParticle);
+        const [px, py] = ptCm(branch, att.particle);
+        items.push(`<line x1="${lx.toFixed(2)}" y1="${ly.toFixed(2)}" x2="${px.toFixed(2)}" y2="${py.toFixed(2)}" stroke="#d8cfc0" stroke-width="0.16" stroke-linecap="round"/>`);
+        items.push(pompomSvg(px, py, att.node.radius, att.node.color, att.node.fluff, att.node.style));
       } else if (att.kind === 'miniEye') {
-        const py = eyeY - branch.particles[att.particle].localPos[1] / CM_TO_M;
+        const [lx, ly] = ptCm(branch, att.prevParticle);
+        const [px, py] = ptCm(branch, att.particle);
+        items.push(`<line x1="${lx.toFixed(2)}" y1="${ly.toFixed(2)}" x2="${px.toFixed(2)}" y2="${py.toFixed(2)}" stroke="#d8cfc0" stroke-width="0.16" stroke-linecap="round"/>`);
         const miniRings = att.node.colors.map(color => ({ color, turns: 1 }));
-        items.push(eyeSvgMarkup(startX, py, att.node.size, 1.0, 4, miniRings, 0.1, 0.25, att.node.stickColor, false));
+        items.push(eyeSvgMarkup(px, py, att.node.size, 1.0, 4, miniRings, 0.1, 0.25, att.node.stickColor, false));
       } else if (att.kind === 'tassel') {
-        const capY = eyeY - branch.particles[att.capParticle].localPos[1] / CM_TO_M;
-        const tipY = eyeY - branch.particles[att.tipParticle].localPos[1] / CM_TO_M;
-        const halfSpread = (att.node.length * att.node.spread * 0.68);
+        const [lx, ly] = ptCm(branch, att.prevParticle);
+        const [capX, capY] = ptCm(branch, att.capParticle);
+        const [tipX, tipY] = ptCm(branch, att.tipParticle);
+        items.push(`<line x1="${lx.toFixed(2)}" y1="${ly.toFixed(2)}" x2="${capX.toFixed(2)}" y2="${capY.toFixed(2)}" stroke="${escapeXml(att.node.capColor)}" stroke-width="0.18" stroke-linecap="round"/>`);
+        const halfSpread = att.node.length * att.node.spread * 0.68;
         const strands = Math.min(18, att.node.strandCount);
         for (let s = 0; s < strands; s++) {
           const u = strands === 1 ? 0 : (s / (strands - 1) - 0.5) * 2;
           const col = att.node.colors[s % att.node.colors.length];
-          items.push(`<line x1="${(startX + u * 0.22).toFixed(2)}" y1="${capY.toFixed(2)}" x2="${(startX + u * halfSpread).toFixed(2)}" y2="${tipY.toFixed(2)}" stroke="${escapeXml(col)}" stroke-width="0.22" stroke-linecap="round"/>`);
+          items.push(`<line x1="${(capX + u * 0.22).toFixed(2)}" y1="${capY.toFixed(2)}" x2="${(tipX + u * halfSpread).toFixed(2)}" y2="${tipY.toFixed(2)}" stroke="${escapeXml(col)}" stroke-width="0.22" stroke-linecap="round"/>`);
         }
-        items.push(`<rect x="${(startX - 0.36).toFixed(2)}" y="${(capY - 0.32).toFixed(2)}" width="0.72" height="0.48" rx="0.16" fill="${escapeXml(att.node.capColor)}"/>`);
+        items.push(`<rect x="${(capX - 0.36).toFixed(2)}" y="${(capY - 0.32).toFixed(2)}" width="0.72" height="0.48" rx="0.16" fill="${escapeXml(att.node.capColor)}"/>`);
       }
     }
-    void startY;
   }
 
   const minX = -halfSpanX;

@@ -199,7 +199,9 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
 }
 
 .ag-stage-tools button[aria-pressed="true"],
-.ag-panel button[aria-pressed="true"] {
+.ag-stage-tools button[aria-pressed="true"]:hover:not(:disabled),
+.ag-panel button[aria-pressed="true"]:not(.ag-preset-card),
+.ag-panel button[aria-pressed="true"]:not(.ag-preset-card):hover:not(:disabled) {
   background: var(--ag-indigo);
   border-color: var(--ag-indigo);
   color: #fff;
@@ -313,7 +315,8 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   background: #fff;
 }
 
-.ag-preset-card[aria-pressed="true"] {
+.ag-panel button.ag-preset-card[aria-pressed="true"],
+.ag-panel button.ag-preset-card[aria-pressed="true"]:hover:not(:disabled) {
   background: #eef4f1;
   border-color: var(--ag-indigo);
   color: var(--ag-ink);
