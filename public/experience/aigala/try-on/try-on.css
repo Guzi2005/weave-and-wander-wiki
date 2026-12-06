@@ -1,0 +1,47 @@
+#ar-modes {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(23, 32, 30, 0.86);
+  pointer-events: auto;
+  justify-self: center;
+}
+
+#ar-modes button {
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+#ar-modes button[aria-pressed="true"] {
+  background: #bdd9c7;
+  color: #162624;
+  font-weight: 600;
+}
+
+#ar-modes button:hover:not([aria-pressed="true"]) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+#back svg,
+#switch-camera svg {
+  fill: none;
+}
+
+#status {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(23, 32, 30, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  text-shadow: none;
+}

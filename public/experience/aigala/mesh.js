@@ -4,17 +4,95 @@ import {
   computeAigalaLayout,
   cornerPompomIndexes,
   eyeVertices,
+  pompomBackColorAt,
   pompomColorAt,
 } from './model.js';
 
 const TAU = Math.PI * 2;
 const UP = new T.Vector3(0, 1, 0);
 
-function makeYarnMaterial(hex, roughness = 0.86, metalness = 0.0) {
+let cachedWoolTextures = null;
+
+function getWoolTextures() {
+  if (cachedWoolTextures) return cachedWoolTextures;
+  const size = 128;
+  const bumpData = new Uint8Array(size * size * 4);
+  const albedoData = new Uint8Array(size * size * 4);
+
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const idx = (y * size + x) * 4;
+      // Coarse wool strand ridges across V + diagonal Z-twist plies along U/V
+      const strandWave = Math.pow(Math.abs(Math.sin(v * Math.PI * 6)), 0.45);
+      const plyWave = 0.5 + 0.5 * Math.sin((u * 14 + v * 12) * TAU);
+      const twistAlt = 0.5 + 0.5 * Math.cos((u * 28 - v * 6) * TAU);
+      // Tileable deterministic wool fuzz micro-grain
+      const grain = Math.sin((u * 41 + v * 29) * TAU) * Math.cos((u * 53 - v * 37) * TAU) * 0.5 + 0.5;
+
+      const height = T.MathUtils.clamp(
+        strandWave * 0.62 + plyWave * 0.24 + twistAlt * 0.06 + grain * 0.08,
+        0,
+        1,
+      );
+      const shade = T.MathUtils.clamp(0.84 + height * 0.16, 0, 1);
+
+      const bv = Math.round(height * 255);
+      const av = Math.round(shade * 255);
+      bumpData[idx] = bv;
+      bumpData[idx + 1] = bv;
+      bumpData[idx + 2] = bv;
+      bumpData[idx + 3] = 255;
+      albedoData[idx] = av;
+      albedoData[idx + 1] = av;
+      albedoData[idx + 2] = av;
+      albedoData[idx + 3] = 255;
+    }
+  }
+
+  const setupTex = (data) => {
+    const tex = new T.DataTexture(data, size, size, T.RGBAFormat);
+    tex.wrapS = T.RepeatWrapping;
+    tex.wrapT = T.RepeatWrapping;
+    tex.magFilter = T.LinearFilter;
+    tex.minFilter = T.LinearMipmapLinearFilter;
+    tex.generateMipmaps = true;
+    tex.needsUpdate = true;
+    return tex;
+  };
+
+  cachedWoolTextures = {
+    bumpMap: setupTex(bumpData),
+    albedoMap: setupTex(albedoData),
+  };
+  return cachedWoolTextures;
+}
+
+function makeStickMaterial(hex) {
   return new T.MeshStandardMaterial({
     color: new T.Color(hex),
+    roughness: 0.78,
+    metalness: 0.0,
+    vertexColors: true,
+    side: T.DoubleSide,
+  });
+}
+
+function makeYarnMaterial(hex, roughness = 0.98, bumpScale = 0.0021) {
+  const col = new T.Color(hex);
+  const { bumpMap, albedoMap } = getWoolTextures();
+  return new T.MeshPhysicalMaterial({
+    color: col,
     roughness,
-    metalness,
+    metalness: 0.0,
+    specularIntensity: 0.04,
+    sheen: 0.88,
+    sheenRoughness: 0.88,
+    sheenColor: col.clone().lerp(new T.Color('#ffffff'), 0.28),
+    map: albedoMap,
+    bumpMap,
+    bumpScale,
     vertexColors: true,
     side: T.DoubleSide,
   });
@@ -71,12 +149,14 @@ function createFlockedPompomGeometry(radiusM, fluff = 0.52, seed = 1) {
   return geo;
 }
 
-function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1) {
-  const count = 96;
+function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1, yarnThicknessM = 0.0024) {
+  const strandBaseR = Math.max(0.00045, yarnThicknessM * 0.5);
+  const count = Math.max(48, Math.min(180, Math.round((4 * Math.PI * radiusM * radiusM * 0.42) / (Math.PI * strandBaseR * strandBaseR))));
   const sides = 5;
   const golden = Math.PI * (3 - Math.sqrt(5));
   const positions = [];
   const colors = [];
+  const uvs = [];
   const indices = [];
 
   const dir = new T.Vector3();
@@ -86,7 +166,6 @@ function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1) {
   const ref = new T.Vector3();
   const center = new T.Vector3();
 
-  const strandBaseR = radiusM * 0.148;
   const r0 = radiusM * 0.42;
 
   for (let k = 0; k < count; k++) {
@@ -112,9 +191,9 @@ function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1) {
     const toneVar = 0.94 + j1 * 0.055;
 
     const ringSpecs = [
-      { r: r0, w: strandBaseR * 0.82, shade: 0.48, d: dir },
-      { r: rMid, w: strandBaseR * 1.12, shade: T.MathUtils.clamp(0.86 * toneVar, 0.72, 1.0), d: splay },
-      { r: rTip, w: strandBaseR * 0.78, shade: T.MathUtils.clamp(0.98 * toneVar, 0.85, 1.0), d: splay },
+      { r: r0, w: strandBaseR * 0.85, shade: 0.46, d: dir, v: 0 },
+      { r: rMid, w: strandBaseR * 1.08, shade: T.MathUtils.clamp(0.86 * toneVar, 0.72, 1.0), d: splay, v: 0.55 },
+      { r: rTip, w: strandBaseR * 0.8, shade: T.MathUtils.clamp(0.98 * toneVar, 0.85, 1.0), d: splay, v: 1.0 },
     ];
 
     const baseV = positions.length / 3;
@@ -129,14 +208,16 @@ function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1) {
           center.z + (tangent.z * ca + bitangent.z * sa) * rs.w,
         );
         colors.push(rs.shade, rs.shade, rs.shade);
+        uvs.push(s / sides, rs.v);
       }
     }
     // Rounded wool strand tip vertex
-    center.copy(splay).multiplyScalar(rTip + strandBaseR * 0.28);
+    center.copy(splay).multiplyScalar(rTip + strandBaseR * 0.25);
     const tipIdx = positions.length / 3;
     positions.push(center.x, center.y, center.z);
     const tipShade = T.MathUtils.clamp(1.0 * toneVar, 0.88, 1.0);
     colors.push(tipShade, tipShade, tipShade);
+    uvs.push(0.5, 1.2);
 
     for (let ring = 0; ring < 2; ring++) {
       const a0 = baseV + ring * sides;
@@ -156,20 +237,23 @@ function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1) {
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
   geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
+  geo.userData.yarnRadiusM = strandBaseR;
+  geo.userData.tuftCount = count;
   return geo;
 }
 
-export function buildPompomObject(radiusM, hex, fluff = 0.52, style = 'flocked', seed = 1, name = 'Pompom') {
+export function buildPompomObject(radiusM, hex, fluff = 0.52, style = 'flocked', seed = 1, name = 'Pompom', yarnThicknessM = 0.0024) {
   const group = new T.Group();
   group.name = name;
   if (style === 'yarn') {
-    const coreGeo = setUniformColor(new T.SphereGeometry(radiusM * 0.62, 16, 12), 0.52);
-    const core = new T.Mesh(coreGeo, makeYarnMaterial(hex, 0.96));
+    const coreGeo = setUniformColor(new T.SphereGeometry(radiusM * 0.62, 16, 12), 0.5);
+    const core = new T.Mesh(coreGeo, makeYarnMaterial(hex, 0.99, 0.0012));
     core.name = `${name}Core`;
-    const tuftsGeo = createYarnTuftsGeometry(radiusM, fluff, seed);
-    const tufts = new T.Mesh(tuftsGeo, makeYarnMaterial(hex, 0.94));
+    const tuftsGeo = createYarnTuftsGeometry(radiusM, fluff, seed, yarnThicknessM);
+    const tufts = new T.Mesh(tuftsGeo, makeYarnMaterial(hex, 0.98, 0.0016));
     tufts.name = `${name}Tufts`;
     group.add(core, tufts);
     return group;
@@ -194,12 +278,13 @@ export function buildPompomObject(radiusM, hex, fluff = 0.52, style = 'flocked',
 
 function buildRingShellGeometry(vertsCm, f0, f1, turns, stickRadM, cmToM) {
   const arms = vertsCm.length;
-  const radSteps = Math.max(2, Math.min(12, turns * 3));
+  const radSteps = Math.max(4, Math.min(24, turns * 4));
   const segPerEdge = 6;
   const perimPts = arms * segPerEdge;
 
   const positions = [];
   const colors = [];
+  const uvs = [];
   const indices = [];
 
   const ringPoint = (f, edgeIdx, u) => {
@@ -209,11 +294,14 @@ function buildRingShellGeometry(vertsCm, f0, f1, turns, stickRadM, cmToM) {
     const y = T.MathUtils.lerp(a[1], b[1], u) * f * cmToM;
     const nearStick = Math.exp(-Math.pow(Math.min(u, 1 - u) * 6.5, 2));
     const phase = ((f - f0) / Math.max(1e-4, f1 - f0)) * turns;
-    const rib = Math.sin(phase * TAU);
+    const pillow = Math.pow(0.5 + 0.5 * Math.sin(phase * TAU), 0.62) - 0.5;
     const baseZ = stickRadM * (1.28 - 0.36 * f) + 0.0012 * (1 - f);
-    const z = Math.max(0.0008, baseZ + rib * 0.00052 + nearStick * stickRadM * 0.42);
-    const shade = T.MathUtils.clamp(0.92 + rib * 0.075 + nearStick * 0.03, 0.78, 1.0);
-    return { x, y, z, shade };
+    const z = Math.max(0.0008, baseZ + pillow * 0.00095 + nearStick * stickRadM * 0.42);
+    const shade = T.MathUtils.clamp(0.90 + pillow * 0.14 + nearStick * 0.03, 0.76, 1.0);
+    const edgeLenM = Math.hypot(b[0] - a[0], b[1] - a[1]) * f * cmToM;
+    const uCoord = (edgeIdx + u) * (edgeLenM / 0.012);
+    const vCoord = phase * 0.42;
+    return { x, y, z, shade, uCoord, vCoord };
   };
 
   // Front face vertices: (radSteps + 1) rings of perimPts
@@ -228,6 +316,7 @@ function buildRingShellGeometry(vertsCm, f0, f1, turns, stickRadM, cmToM) {
           const pt = ringPoint(f, e, u);
           positions.push(pt.x, pt.y, pt.z * sign);
           colors.push(pt.shade, pt.shade, pt.shade);
+          uvs.push(pt.uCoord, pt.vCoord);
         }
       }
     }
@@ -268,6 +357,7 @@ function buildRingShellGeometry(vertsCm, f0, f1, turns, stickRadM, cmToM) {
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
   geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
   return geo;
@@ -278,7 +368,7 @@ function buildEyeCoreGroup(eyeConfig, cmToM, namePrefix = 'Eye') {
   group.name = namePrefix;
   const verts = eyeVertices(eyeConfig);
   const stickRadM = eyeConfig.stickRadius * cmToM;
-  const stickMat = makeYarnMaterial(eyeConfig.stickColor, 0.72, 0.0);
+  const stickMat = makeStickMaterial(eyeConfig.stickColor);
 
   const buildLayer = (rotAngle, zOffset, scale) => {
     const layer = new T.Group();
@@ -305,7 +395,7 @@ function buildEyeCoreGroup(eyeConfig, cmToM, namePrefix = 'Eye') {
 
     // Center lashing knot
     const knotGeo = setUniformColor(new T.SphereGeometry(stickRadM * 1.45, 10, 8), 0.94);
-    const knot = new T.Mesh(knotGeo, makeYarnMaterial(eyeConfig.rings[0].color, 0.88));
+    const knot = new T.Mesh(knotGeo, makeYarnMaterial(eyeConfig.rings[0].color, 0.98, 0.002));
     knot.name = `${namePrefix}CenterKnot`;
     layer.add(knot);
 
@@ -318,7 +408,7 @@ function buildEyeCoreGroup(eyeConfig, cmToM, namePrefix = 'Eye') {
       acc += ring.turns;
       const f1 = acc / totalTurns;
       const geo = buildRingShellGeometry(scaledVerts, f0, f1, ring.turns, stickRadM, cmToM);
-      const mesh = new T.Mesh(geo, makeYarnMaterial(ring.color, 0.88));
+      const mesh = new T.Mesh(geo, makeYarnMaterial(ring.color, 0.98, 0.0024));
       mesh.name = `${namePrefix}Ring${idx}`;
       layer.add(mesh);
     });
@@ -336,7 +426,16 @@ function createDynamicTube(segments, radialSegs, radiusM, material, name) {
   const vertsPerRing = radialSegs + 1;
   const pos = new Float32Array((segments + 1) * vertsPerRing * 3);
   const colors = new Float32Array((segments + 1) * vertsPerRing * 3);
+  const uvs = new Float32Array((segments + 1) * vertsPerRing * 2);
   colors.fill(0.95);
+  for (let i = 0; i <= segments; i++) {
+    const u = (i / segments) * 4;
+    for (let j = 0; j <= radialSegs; j++) {
+      const k = (i * vertsPerRing + j) * 2;
+      uvs[k] = u;
+      uvs[k + 1] = j / radialSegs;
+    }
+  }
   const idx = [];
   for (let i = 0; i < segments; i++) {
     const rowA = i * vertsPerRing;
@@ -348,6 +447,7 @@ function createDynamicTube(segments, radialSegs, radiusM, material, name) {
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.BufferAttribute(pos, 3));
   geo.setAttribute('color', new T.BufferAttribute(colors, 3));
+  geo.setAttribute('uv', new T.BufferAttribute(uvs, 2));
   geo.setIndex(idx);
   const mesh = new T.Mesh(geo, material);
   mesh.name = name;
@@ -444,8 +544,8 @@ export function buildAigalaMesh(rawDesign) {
 
   // Top hanging loop (2 helical strands from anchor ring down to diamond top attach)
   const cordRadM = cord.thickness * 0.5 * cmToM;
-  const cordMatA = makeYarnMaterial(cord.color, 0.88);
-  const cordMatB = makeYarnMaterial(cord.style === 'braided' ? cord.braidColor : cord.color, 0.88);
+  const cordMatA = makeYarnMaterial(cord.color, 0.96, 0.0018);
+  const cordMatB = makeYarnMaterial(cord.style === 'braided' ? cord.braidColor : cord.color, 0.96, 0.0018);
   const topCordLeft = createDynamicTube(24, 6, cordRadM, cordMatA, 'TopCordL');
   const topCordRight = createDynamicTube(24, 6, cordRadM, cordMatB, 'TopCordR');
   root.add(topCordLeft.mesh, topCordRight.mesh);
@@ -470,20 +570,47 @@ export function buildAigalaMesh(rawDesign) {
 
   // Corner pompoms on main diamond
   const verts = eyeVertices(eye);
+  const pYarnM = pompoms.yarnThickness * cmToM;
   for (let i = 0; i < verts.length; i++) {
     if (!activeCorners.has(i)) continue;
     const [vx, vy] = verts[i];
     const pRadM = pompoms.radius * cmToM;
-    const pom = buildPompomObject(
-      pRadM,
-      pompomColorAt(pompoms, i, eye.arms),
-      pompoms.fluff,
-      pompoms.style,
-      i + 1.5,
-      `CornerPompom${i}`,
-    );
-    pom.position.set(vx * cmToM, vy * cmToM, 0);
-    diamondGroup.add(pom);
+    if (pompoms.arrangement === 'paired') {
+      const zOff = Math.max(eye.stickRadius * cmToM * 0.85, pRadM * 0.56);
+      const pomFront = buildPompomObject(
+        pRadM,
+        pompomColorAt(pompoms, i, eye.arms),
+        pompoms.fluff,
+        pompoms.style,
+        i + 1.5,
+        `CornerPompom${i}Front`,
+        pYarnM,
+      );
+      pomFront.position.set(vx * cmToM, vy * cmToM, zOff);
+      const pomBack = buildPompomObject(
+        pRadM,
+        pompomBackColorAt(pompoms, i, eye.arms),
+        pompoms.fluff,
+        pompoms.style,
+        i + 19.3,
+        `CornerPompom${i}Back`,
+        pYarnM,
+      );
+      pomBack.position.set(vx * cmToM, vy * cmToM, -zOff);
+      diamondGroup.add(pomFront, pomBack);
+    } else {
+      const pom = buildPompomObject(
+        pRadM,
+        pompomColorAt(pompoms, i, eye.arms),
+        pompoms.fluff,
+        pompoms.style,
+        i + 1.5,
+        `CornerPompom${i}`,
+        pYarnM,
+      );
+      pom.position.set(vx * cmToM, vy * cmToM, 0);
+      diamondGroup.add(pom);
+    }
   }
   root.add(diamondGroup);
 
@@ -503,7 +630,7 @@ export function buildAigalaMesh(rawDesign) {
           Math.max(4, (att.endParticle - att.startParticle) * 2),
           6,
           att.node.thickness * 0.5 * cmToM,
-          makeYarnMaterial(att.node.color, 0.88),
+          makeYarnMaterial(att.node.color, 0.96, 0.0018),
           `TailCord_${branch.index}_${att.nodeIndex}`,
         );
         branchGroup.add(tube.mesh);
@@ -515,7 +642,7 @@ export function buildAigalaMesh(rawDesign) {
           Math.max(2, (att.endParticle - att.startParticle) * 2),
           5,
           0.0009,
-          makeYarnMaterial('#dcd4c4', 0.85),
+          makeYarnMaterial('#dcd4c4', 0.94, 0.0012),
           `BeadThread_${branch.index}_${att.nodeIndex}`,
         );
         branchGroup.add(innerCord.mesh);
@@ -531,22 +658,37 @@ export function buildAigalaMesh(rawDesign) {
       }
 
       if (att.kind === 'pompom') {
-        const linkCord = createDynamicTube(2, 5, 0.001, makeYarnMaterial('#dcd4c4', 0.85), `PomLink_${branch.index}_${att.nodeIndex}`);
+        const linkCord = createDynamicTube(2, 5, 0.001, makeYarnMaterial('#dcd4c4', 0.92), `PomLink_${branch.index}_${att.nodeIndex}`);
         branchGroup.add(linkCord.mesh);
-        const pomObj = buildPompomObject(
-          att.node.radius * cmToM,
-          att.node.color,
-          att.node.fluff,
-          att.node.style,
-          7 + branch.index * 3 + att.nodeIndex,
-          `TailPompom_${branch.index}_${att.nodeIndex}`,
-        );
+        const radM = att.node.radius * cmToM;
+        const tYarnM = att.node.yarnThickness * cmToM;
+        let pomObj;
+        if (att.node.paired) {
+          const zOff = radM * 0.56;
+          pomObj = new T.Group();
+          pomObj.name = `TailPompomPair_${branch.index}_${att.nodeIndex}`;
+          const front = buildPompomObject(radM, att.node.color, att.node.fluff, att.node.style, 7 + branch.index * 3 + att.nodeIndex, `TailPompomFront_${branch.index}_${att.nodeIndex}`, tYarnM);
+          front.position.z = zOff;
+          const back = buildPompomObject(radM, att.node.backColor, att.node.fluff, att.node.style, 29 + branch.index * 3 + att.nodeIndex, `TailPompomBack_${branch.index}_${att.nodeIndex}`, tYarnM);
+          back.position.z = -zOff;
+          pomObj.add(front, back);
+        } else {
+          pomObj = buildPompomObject(
+            radM,
+            att.node.color,
+            att.node.fluff,
+            att.node.style,
+            7 + branch.index * 3 + att.nodeIndex,
+            `TailPompom_${branch.index}_${att.nodeIndex}`,
+            tYarnM,
+          );
+        }
         branchGroup.add(pomObj);
         return { kind: 'pompom', att, mesh: pomObj, linkCord };
       }
 
       if (att.kind === 'miniEye') {
-        const linkCord = createDynamicTube(2, 5, 0.001, makeYarnMaterial('#dcd4c4', 0.85), `MiniLink_${branch.index}_${att.nodeIndex}`);
+        const linkCord = createDynamicTube(2, 5, 0.001, makeYarnMaterial('#dcd4c4', 0.94), `MiniLink_${branch.index}_${att.nodeIndex}`);
         branchGroup.add(linkCord.mesh);
         const miniConfig = {
           arms: 4,
@@ -564,12 +706,12 @@ export function buildAigalaMesh(rawDesign) {
       }
 
       // tassel
-      const linkCord = createDynamicTube(2, 5, 0.001, makeYarnMaterial(att.node.capColor, 0.85), `TasselLink_${branch.index}_${att.nodeIndex}`);
+      const linkCord = createDynamicTube(2, 5, 0.001, makeYarnMaterial(att.node.capColor, 0.95), `TasselLink_${branch.index}_${att.nodeIndex}`);
       branchGroup.add(linkCord.mesh);
       const tasselGroup = new T.Group();
       tasselGroup.name = `TailTassel_${branch.index}_${att.nodeIndex}`;
       const capGeo = setUniformColor(new T.CylinderGeometry(0.0036, 0.0044, 0.0068, 12), 0.94);
-      const capMesh = new T.Mesh(capGeo, makeYarnMaterial(att.node.capColor, 0.85));
+      const capMesh = new T.Mesh(capGeo, makeYarnMaterial(att.node.capColor, 0.96, 0.0016));
       capMesh.name = `TasselCap_${branch.index}_${att.nodeIndex}`;
       tasselGroup.add(capMesh);
 
@@ -582,7 +724,7 @@ export function buildAigalaMesh(rawDesign) {
         const sColor = att.node.colors[s % att.node.colors.length];
         const sGeo = setUniformColor(new T.CylinderGeometry(0.0011, 0.00145, lenM, 6), 0.94);
         sGeo.translate(0, -lenM * 0.5, 0);
-        const sMesh = new T.Mesh(sGeo, makeYarnMaterial(sColor, 0.9));
+        const sMesh = new T.Mesh(sGeo, makeYarnMaterial(sColor, 0.96, 0.0014));
         sMesh.name = `TasselStrand_${branch.index}_${att.nodeIndex}_${s}`;
         tasselGroup.add(sMesh);
         strands.push({ mesh: sMesh, az, radialWeight: ringRing });

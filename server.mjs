@@ -6,6 +6,7 @@ import {includePrintBook} from './public/library/uyghur-print-book.js';
 import {canonicalBookRoute} from './public/library/book-identifiers.js';
 import {addLithuaniaCounties} from './lib/lithuania-counties.mjs';
 import {addFourDCultureRecords} from './lib/fourdculture.mjs';
+import {addBrooklynMuseumRecords} from './lib/brooklyn-museum.mjs';
 import {addLiangshanRecords} from './lib/liangshan-book.mjs';
 import {accounts} from './lib/accounts.mjs';
 import { generateDrafts } from './lib/ai-drafts.mjs';
@@ -206,7 +207,7 @@ async function serveStatic(req, res, pathname) {
     sendError(res, 400, '路径编码无效');
     return;
   }
-  if (['/', '/experience/palm/', '/experience/beads/try-on/', '/experience/palettemaker/', '/experience/palettemaker/original/', '/experience/irisloom/studio/'].includes(rel)) rel += 'index.html';
+  if (['/', '/experience/palm/', '/experience/beads/try-on/', '/experience/aigala/try-on/', '/experience/palettemaker/', '/experience/palettemaker/original/', '/experience/irisloom/studio/'].includes(rel)) rel += 'index.html';
   const filePath = path.normalize(path.join(PUBLIC_DIR, rel));
   // 路径穿越防护：解析结果必须仍位于 public 目录内。
   if (!filePath.startsWith(PUBLIC_DIR + path.sep)) {
@@ -226,7 +227,7 @@ async function serveStatic(req, res, pathname) {
       'X-Content-Type-Options': 'nosniff',
     // Embedded GLB textures use object URLs: ImageBitmapLoader fetches them,
     // while TextureLoader's browser fallback displays them as images.
-    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self'"+((pathname.startsWith('/experience/papercut/') || rel === '/experience/palettemaker/original/index.html' || rel === '/experience/irisloom/studio/index.html')?" 'unsafe-inline'":"")+"; script-src 'self'"+(['/experience/palm/index.html','/experience/beads/try-on/index.html'].includes(rel) ? " 'wasm-unsafe-eval'" : "")+"; connect-src 'self' blob:; media-src 'self' blob:",
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self'"+((pathname.startsWith('/experience/papercut/') || rel === '/experience/palettemaker/original/index.html' || rel === '/experience/irisloom/studio/index.html')?" 'unsafe-inline'":"")+"; script-src 'self'"+(['/experience/palm/index.html','/experience/beads/try-on/index.html','/experience/aigala/try-on/index.html'].includes(rel) ? " 'wasm-unsafe-eval'" : "")+"; connect-src 'self' blob:; media-src 'self' blob:",
     });
     if (req.method === 'HEAD') {
       res.end();
@@ -602,7 +603,7 @@ if (isMain) {
   if (!/^(127\.0\.0\.1|localhost|\[::1\])$/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('本地预览仅允许回环 host 与 1–65535 端口');
   }
-  const store = createStore({ dataFile: DATA_FILE, seedFile: SEED_FILE, supplement: db => { addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLithuaniaCounties(db); normalizeLibraryBookTitles(db); } });
+  const store = createStore({ dataFile: DATA_FILE, seedFile: SEED_FILE, supplement: db => { addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); normalizeLibraryBookTitles(db); } });
   store.load();
   const server = buildServer(store);
   server.listen(port, host, () => {

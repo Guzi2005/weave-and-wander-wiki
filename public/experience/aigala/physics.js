@@ -6,6 +6,11 @@ const ITERATIONS = 10;
 const MAX_SPEED = 12;
 const MAX_CORD_TWIST = Math.PI * 8;
 const EPS = 1e-8;
+const CORD_SEG_LEN = 0.008;
+// A thick braided cord reads heavier than real cotton so its lag shows at pendant scale.
+const CORD_LINEAR_MASS = 0.12;
+const DIAMOND_MASS = 0.06;
+const ATTACH_MASS_SHARE = 0.15;
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 
 // Quaternion helpers [x, y, z, w]
@@ -64,10 +69,33 @@ export function createAigalaPhysics(rawDesign, options = {}) {
     diamondPos: [0, layout.eyeCenterY, 0],
     diamondQuat: [0, 0, 0, 1],
     cordAttachWorld: [0, layout.eyeTopAttachY, 0],
+    cord: null,
     twistLag: 0,
     tails: [],
     accumulator: 0,
   };
+
+  // Suspension chain: pinned ring, cord particles, diamond apex and diamond centre of mass.
+  function buildCord() {
+    const segs = clamp(Math.round(layout.cordLenM / CORD_SEG_LEN), 3, 16);
+    const segLen = layout.cordLenM / segs;
+    const count = segs + 2;
+    const pos = new Float64Array(count * 3);
+    const prev = new Float64Array(count * 3);
+    const restLen = new Float64Array(count - 1);
+    const invMass = new Float64Array(count);
+    for (let i = 0; i < count; i++) {
+      const b = i * 3;
+      pos[b + 1] = i <= segs ? -i * segLen : layout.eyeCenterY;
+      prev[b + 1] = pos[b + 1];
+      restLen[i] = i < segs ? segLen : Math.abs(layout.eyeCenterY - layout.eyeTopAttachY);
+      if (i === 0) continue;
+      invMass[i] = i < segs ? 1 / (CORD_LINEAR_MASS * segLen)
+        : i === segs ? 1 / (DIAMOND_MASS * ATTACH_MASS_SHARE)
+        : 1 / (DIAMOND_MASS * (1 - ATTACH_MASS_SHARE));
+    }
+    state.cord = { segs, count, pos, prev, restLen, invMass };
+  }
 
   function buildChains(preserveYaw = false) {
     if (!preserveYaw) {
@@ -83,10 +111,14 @@ export function createAigalaPhysics(rawDesign, options = {}) {
       state.twistLag = 0;
       state.accumulator = 0;
     }
-    const qSwing = quatMul(quatAxisAngle(0, 0, 1, state.tiltZ), quatAxisAngle(1, 0, 0, state.tiltX));
-    state.diamondQuat = quatFromSwingAndYaw(state.tiltX, state.tiltZ, state.diamondYaw);
-    state.diamondPos = rotateVec(qSwing, [0, layout.eyeCenterY, 0]);
-    state.cordAttachWorld = rotateVec(qSwing, [0, layout.eyeTopAttachY, 0]);
+    buildCord();
+    state.tiltX = 0;
+    state.tiltZ = 0;
+    state.tiltVelX = 0;
+    state.tiltVelZ = 0;
+    state.diamondQuat = quatFromSwingAndYaw(0, 0, state.diamondYaw);
+    state.diamondPos = [0, layout.eyeCenterY, 0];
+    state.cordAttachWorld = [0, layout.eyeTopAttachY, 0];
 
     state.tails = layout.branches.map(branch => {
       const count = branch.particles.length;
@@ -167,8 +199,17 @@ export function createAigalaPhysics(rawDesign, options = {}) {
       );
       state.twistLag = state.diamondYaw - state.anchorYaw;
     }
-    state.tiltVelX = clamp(state.tiltVelX + swingX, -8, 8);
-    state.tiltVelZ = clamp(state.tiltVelZ + swingZ, -8, 8);
+    const reach = Math.max(0.06, Math.abs(layout.eyeCenterY));
+    const vx = swingZ * reach;
+    const vz = -swingX * reach;
+    const cord = state.cord;
+    for (let i = 1; i < cord.count; i++) {
+      // The struck pendant drags the lower cord along while the ring end stays put.
+      const share = i < cord.count - 1 ? 0.5 * i / cord.segs : 1;
+      const b = i * 3;
+      cord.prev[b] -= vx * share * STEP;
+      cord.prev[b + 2] -= vz * share * STEP;
+    }
     for (const tail of state.tails) {
       for (let i = 1; i < tail.count; i++) {
         const b = i * 3;

@@ -21,7 +21,7 @@ export const staffBadgeDefaults = {
   claspColor: '#e8c468',
   orientation: 'vertical',
   lanyardLength: 0.25,
-  strapWidth: 0.018,
+  strapWidth: 0.028,
   badgeScale: 1.0,
   badgeTilt: 4,
   chestOffset: 0.014,
@@ -33,7 +33,7 @@ export const staffBadgeDefaults = {
 
 export const staffBadgeSpecs = [
   ['lanyardLength', '挂绳长度', 0.16, 0.42, 0.01, ' m'],
-  ['strapWidth', '挂带宽度', 0.010, 0.028, 0.001, ' m'],
+  ['strapWidth', '挂带宽度', 0.012, 0.044, 0.001, ' m'],
   ['badgeScale', '工牌缩放', 0.75, 1.50, 0.05, '×'],
   ['badgeTilt', '牌面仰角', -15, 15, 1, '°'],
   ['chestOffset', '胸前贴合余量', 0.005, 0.050, 0.001, ' m'],
@@ -215,7 +215,7 @@ export function buildStaffBadge(input = {}) {
   const accentHex = isHex(p.cardAccent) ? p.cardAccent : staffBadgeDefaults.cardAccent;
   const claspHex = isHex(p.claspColor) ? p.claspColor : staffBadgeDefaults.claspColor;
   const drop = num(p.lanyardLength, staffBadgeDefaults.lanyardLength, 0.14, 0.45);
-  const strapW = num(p.strapWidth, staffBadgeDefaults.strapWidth, 0.008, 0.032);
+  const strapW = num(p.strapWidth, staffBadgeDefaults.strapWidth, 0.010, 0.048);
   const scale = num(p.badgeScale, staffBadgeDefaults.badgeScale, 0.65, 1.60);
   const tiltDeg = num(p.badgeTilt, staffBadgeDefaults.badgeTilt, -20, 20);
   const chestOff = num(p.chestOffset, staffBadgeDefaults.chestOffset, 0.004, 0.06);
@@ -261,7 +261,9 @@ export function buildStaffBadge(input = {}) {
 
   // Metal clasp & slot ring
   const metalMat = new T.MeshBasicMaterial({ color: claspHex });
-  const clasp = new T.Mesh(new T.CylinderGeometry(0.010 * scale, 0.012 * scale, 0.026 * scale, 12), metalMat);
+  const claspTopR = Math.max(0.010 * scale, strapW * 0.42);
+  const claspBotR = Math.max(0.012 * scale, strapW * 0.46);
+  const clasp = new T.Mesh(new T.CylinderGeometry(claspTopR, claspBotR, 0.026 * scale, 12), metalMat);
   clasp.name = 'LanyardClasp';
   clasp.position.set(0, 0.002 * scale, 0);
   pendant.add(clasp);

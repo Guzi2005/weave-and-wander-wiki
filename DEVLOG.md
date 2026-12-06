@@ -1,3 +1,47 @@
+## 2026-12-07 · 重新提取布鲁克林博物馆（BKM）写实实景天际线建筑贴纸
+
+- **写实实景立面重建**：针对先前插画风格建筑图与站内其余人文机构实景抠图贴纸不统一的问题，基于 p3 日景主立面并结合 p2（全幅翼楼比例）与 p4（双柱端亭、檐顶站立雕像队列），使用 `image-generator` 重新生成无标语、无黄牌与路面杂物遮挡的纯天蓝背底写实建筑正立面原图。
+- **精细泛洪去背与无泛蓝边缘处理**：重构 [build-brooklyn-museum-assets.py](tools/build-brooklyn-museum-assets.py) 的 `cut_out_sky`，采用四角主色采样 + 外缘与封闭天隙连通域识别 + 2px 边界色彩解混与去蓝边（de-fringe）导出 `public/assets/research/brooklyn-museum/brooklyn-museum-skyline.webp`（`2000 × 720`，宽高比 `2.7778`），同步将 [research-presets.js](public/library/research-presets.js) 中 `brooklyn-museum.facadeWidth` 校准为 `2836`。
+- **验证**：`npm run check`、`npm test` 与 `npm run build:public` 全数通过；Playwright 实机截图核验 `#/research/institutions` 与 `#/research/institutions/entries/brooklyn-museum`，实景石材与玻璃入口亭质感自然、边缘在浅纸底上干净无蓝边、字标与天际线底边对齐，0 控制台报错、0 断图。随本次提交推送至 `origin/main`。
+
+## 2026-12-07 · 加宽「工牌」默认挂带并完成「布鲁克林博物馆」词条与馆藏摘抄收尾核验
+
+- **加宽「工牌」默认挂带并重导资产**：
+  - 在 `public/library/modern-accessories-model.js` 将 `staffBadgeDefaults.strapWidth` 从 `0.018` 加宽至 `0.028 m`，滑块与构造夹紧区间同步放宽至 `0.012–0.044 m`（构造限幅 `0.010–0.048 m`），并令金属扣件 `LanyardClasp` 半径随 `strapW` 自适应缩放（同步更新 `public/library/profile-wardrobe.js` 个人换装滑块范围）；
+  - 重导 `public/assets/models/staff_badge.glb`、`public/assets/node-styles/staff-badge.json`、`public/assets/models/modern_accessories.blend` 及封面 `public/assets/node-styles/staff-badge.webp`、`modern-accessories-family.webp`。
+- **接续并完善「布鲁克林博物馆」机构词条与「串绳玻璃珠（12.446）」图像收录**：
+  - 保留并核对已采集的 `lib/brooklyn-museum.mjs`、`tools/build-brooklyn-museum-assets.py`、`public/assets/research/brooklyn-museum/*`（天际线建筑透视立面图、官方双圆字标 `SVG/PNG` 及馆藏高清图 `beads-strung-on-cord-12.446.jpg`）、`server.mjs`、`build-public.mjs`、`public/library/image-library.js` 与 `public/library/asset-detail-ui.js`；
+  - 在 `lib/brooklyn-museum.mjs` 为 `WW-BKM-12-446` 补全 `culture` 与 `date_text`，将 `source.country` 修正为 `日本`（与馆藏产地及 `regionHref` 一致，使机构页「本站收录条目」正确归类），合并原 `notes` 入 `observations` 首段消除详情页导语重复；
+  - 在 `public/library/research-presets.js` 为 `brooklyn-museum` 补充 `nodeRefs: ['#/region/world-840']` 与 2004 年玻璃入口亭设计者（Polshek Partnership / 现 Ennead Architects）说明，移除未经证实的外部旧链；
+  - 在 `public/research.js` 为 `.institution-composite` SVG 增加 `preserveAspectRatio="xMidYMax meet"` 使宽幅天际线建筑卡贴合底线；在 `public/library/asset-preview.js` 统一机构面包屑为「人文机构」。
+- **测试、构建与实机核验**：
+  - 更新 `tests/modern-accessories.test.mjs`（校验默认挂带宽度及宽带网格有限性）并新增 `tests/brooklyn-museum.test.mjs`；
+  - 运行 `npm run check`（365 个 JS/MJS 文件通过）、`npm test`（370/370 全部通过，0 失败）与 `npm run build:public`（788 条记录，核对 `dist-public/assets/research/brooklyn-museum/` 与 `worker-data-*.json` 均已包含新增资源与条目）；
+  - Playwright 实机截图核验 `#/asset/node-staff-badge`、`#/research/institutions`、`#/research/institutions/entries/brooklyn-museum`、`#/assets?type=images&source=brooklyn-museum` 与 `#/asset/WW-BKM-12-446`，页面渲染、AI 小节标识、图库筛选与图片加载均正常，0 报错、0 断图。随本次提交推送至 `origin/main`。
+
+## 2026-12-07 · 把腾讯文档《2026-针脚与远方》两张子文档的智能表格迁入飞书
+
+- **数据来源**：腾讯文档 `DZUFLSXJrWkxoS2hM`（padId `300000000$eDnfNcrsuOAE`）经 `/dop-api/get/sheet` 读取，服务端快照与页面内部数据模型（`smartsheetAdapter.externalSheetSDK.core.base.blocks`）双向核对一致。文档共 5 张智能表，迁移目标是文末两个子文档的 3 张表。
+- **飞书落地（lark-cli 用户身份创建）**：Base「2026-针脚与远方 · 调研采集」（`LQUSbW9oOaFCx3sZ8KRcRZf6nNb`，时区 Asia/Shanghai）
+  - 「竞品与参考项目调研」（`tbloaQeWQQKUp6j5`）：14 列、7 条有效记录；主字段「网站/项目名」，保留采集日期（日期）、发布时间、网址、项目简介、开发者等文本列，开发主体 / base / 国别研究 / 内容主题 / 产品形态 / 核心功能 / 参考价值 7 个多选列按源选项名与色序映射为彩色胶囊，「剪藏」为附件列并已上传 12 张原图。
+  - 「图书」（`tblPfDENgsxHGHcK`）：仅结构（书名 / 采集日期 / 封面 / 采集深度 3 项单选），源表 6 行全空，未写入记录。
+  - 「网站」（`tblFoeROFjJCpjcG`，源表标题为「智能表格1」）：7 列、1 条记录（Kupiškio muziejus 官网，采集日期 2026-12-04，含剪藏截图）；源表「多选」列无任何选项，建为文本列。
+  - 「竞品与参考项目调研」与「网站」各加「画册」视图，封面取附件字段并设置可见字段。
+- **迁移规则**：仅迁移有内容的行（跳过只填了日期的空行与整表空行）；日期按 Asia/Shanghai 零点写入；附件经 `docimg*.docs.qq.com`（带 Referer）下载后用 `+record-upload-attachment` 上传，保留原文件名。
+- **验证**：`lark-cli base +table-list` / `+record-list` 读回核对——竞品表 7 条记录、附件 3/2/1/2/2/1/1 共 12 个；网站表 1 条记录、附件 1 个；图书表 0 条记录、字段与选项齐备。未提交、未推送。
+
+## 2026-12-07 · 创建飞书「W&W 调研采集」表并让导入器识别「类型 · 分类」
+
+- **飞书采集表（由官方 lark-cli 以用户身份创建）**：
+  - Base「W&W 调研采集」（`HAPTb4i8Fand9gsWhHLcCHVmnrc`）首表「调研采集」（`tbl6ScnBDFKeFigX`），时区 Asia/Shanghai，字段与站内导入器列名一一对应：标题、记录ID、采集日期（日期）、类型（单选 7 项）、分类（单选 38 项）、标签（多选）、网址（超链接文本）、原文摘录、调研笔记、待核实事项、图片网址、附件。
+  - 类型与分类按类型族分配彩色胶囊；因单选字段内「其他」重名，分类选项统一写作「类型 · 分类」，并附字段说明。
+  - 视图：默认「表格」、新增「画册」（封面取附件字段）与「按采集日期」（按采集日期升序）。
+- **导入器适配**：
+  - `lib/page-intake.mjs` 新增 `categoryFor`，接受「类型 · 分类」写法（分隔符支持 · ・ / ／ |），前缀与该行类型不符时报「分类与类型不匹配」，无前缀写法保持原有校验；CSV 与飞书接口共用同一逻辑。
+  - `tests/page-intake.test.mjs` 新增前缀分类用例（匹配通过、跨类型前缀拒绝、类型内非法分类拒绝）。
+- **验证**：`npm run check`（361 个 JS/MJS 文件通过）、`npm test`（368/368 全部通过，0 失败）；飞书字段与视图经 `lark-cli base +field-list` / `+view-list` 读回核对。
+- **限制**：站内「读取飞书新数据」仍需服务端配置 `WIKI_FEISHU_APP_ID` / `WIKI_FEISHU_APP_SECRET` 且该应用被加为该表协作者；本次仅用 CLI 的用户授权建表，未把任何凭据写入仓库或服务端。飞书附件不会自动搬运，PDF 不自动解析。未提交、未推送。
+
 ## 2026-12-07 · 修正旗袍与摩梭上衣为圆弧元宝领、接入格纹生成器与格纹图鉴并部署上线
 
 - **旗袍、民国袄裙与摩梭上衣领口全面改为圆弧「元宝领」**：
@@ -54,6 +98,13 @@
   - **民国袄裙（`aoqun`）**：平肩连袖七分倒大袖（含撞色里衬及蕾丝/镶滚缘饰切换）、圆弧下摆短袄、立领斜襟盘扣与高腰及踝提花筒裙（底边映射花卉裙襕）；完整复刻杏黄织锦+黑提花裙、米白织锦+银灰条纹裙、宝蓝凤尾牡丹+黑提花裙、姜黄横纹锦+黑提花裙 4 款参考图鉴配色并开放自由裁剪参数。
 - **图鉴分组与资产管线**：在 `public/assets/node-styles/manifest.json` 与 `public/library/asset-preview.js` 新增「服装版型」（`node-garment-patterns`）大类卡片及路由；新增 `tools/export-garment-patterns.mjs`、`tools/build-republican-garments.py` 与 `tools/render-garment-pattern-covers.cjs`，导出 `qipao.glb`、`aoqun.glb`、`republican_garments.blend`（纳入 `build-public.mjs` 构建产物）、配方 JSON 及 `qipao.webp`、`aoqun.webp`、`garment-patterns-family.webp` 封面。
 - **验证**：新增 `tests/garment-patterns.test.mjs`；`npm run check`（344 个 JS/MJS 文件通过）、`npm test`（362/362 全部通过，0 失败）、`npm run build:public`（787 条记录、1 条已核准问答、36 个模型）及 Playwright 全套配色页面与封面图视觉核查均通过（0 控制台报错）。本轮未提交、未推送。
+
+## 2026-12-07 · 升级「艾格拉」毛线质感、前后双球撞色、精简参数栏并新增 AR 试戴（项链/手拎）
+
+- **毛线质感与粗细解耦**：在 `public/experience/aigala/mesh.js` 为同心绕线、捆绳与流苏生成程序化无缝股捻毛线凹凸/明暗 `DataTexture` 并改为哑光 `MeshPhysicalMaterial`（`roughness: 0.96–0.98`、`specularIntensity: 0.04`、柔和织物 `sheen`），加深绕线股纹凹凸与折缝阴影，消除塑料光泽；将粗毛线绒球线径（`yarnThickness`）与球径彻底解耦并在工坊/挂链节点面板开放独立参数（`0.10–0.45 cm`），调大球径仅增加毛束根数。
+- **前后双球撞色与界面精简**：在 `public/experience/aigala/model.js`、`mesh.js` 与 `editor.js` 新增 `POMPOM_ARRANGEMENTS.paired`（`前后双球撞色`）、背面色板 `backColors` 及一键「前后对调」/ 同步下垂节点支持；移除 `"竹暖"` 背景并精简解释文字，采用更细 `2px` 滑轨配 `8px` 小圆柄及紧凑行距（[editor.css](file:///d:/workspace/W&W%20Wiki/public/experience/aigala/editor.css)）。
+- **新增 AR 实景互动试戴（`/experience/aigala/try-on/`）**：新增 `tracker.js`、`ar-stage.js`、`camera.js`、`index.html` 与 `try-on.css`，整合 MediaPipe `PoseLandmarker` 与 `HandLandmarker`（并在 `server.mjs` 与 `build-public.mjs` 为独立 AR 页面启用 `'wasm-unsafe-eval'` CSP），支持「当项链戴」（V 形颈绳挂至胸前并随晃动摆动）、「手捏拎起」（拇指与食指捏合滞回识别，带动摆动、捻绳扭转及自动回正）与「自动」无缝切换，工坊底栏/侧栏及详情页均可一键唤起。
+- **验证**：重导 `deang_aigala.glb` 与 `deang-aigala.json`；`tests/aigala.test.mjs` 新增哑光毛线质感、绒球线径解耦、前后双球网格与 AR 跟踪回归用例；`npm run check`（361 文件通过）、`npm test`（367/367 全通过）与 `npm run build:public` 全部通过；浏览器实机核查 `#/experience/aigala` 与 `/experience/aigala/try-on/` 均零控制台/CSP 报错。
 
 ## 2026-12-06 · 升级「艾格拉」挂件编辑器为全屏竖排工坊、隶书感排印与挂绳自动散开并上线
 

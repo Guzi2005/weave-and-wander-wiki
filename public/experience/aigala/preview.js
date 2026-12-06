@@ -14,6 +14,44 @@ export function ensureRunYuanFont() {
   document.head.append(link);
 }
 
+export function openAigalaArDialog(getDesign, signal) {
+  if (typeof document === 'undefined') return null;
+  const existing = document.querySelector('dialog.ag-ar-dialog');
+  if (existing) return existing;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'ag-ar-dialog';
+  dialog.setAttribute('aria-label', '德昂族爱情之眼 AR 试戴');
+  const frame = document.createElement('iframe');
+  frame.title = '德昂族爱情之眼 AR 试戴';
+  frame.allow = 'camera';
+  frame.src = '/experience/aigala/try-on/';
+  const ac = new AbortController();
+  const close = () => {
+    ac.abort();
+    signal?.removeEventListener('abort', close);
+    if (dialog.open) dialog.close();
+    dialog.remove();
+  };
+  window.addEventListener('message', event => {
+    if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
+    if (event.data === 'aigala:ready') {
+      const payload = typeof getDesign === 'function' ? getDesign() : getDesign;
+      frame.contentWindow.postMessage({ type: 'aigala:design', design: payload }, location.origin);
+    } else if (event.data === 'aigala:close') {
+      close();
+    }
+  }, { signal: ac.signal });
+  signal?.addEventListener('abort', close, { once: true });
+  dialog.addEventListener('cancel', e => {
+    e.preventDefault();
+    close();
+  }, { signal: ac.signal });
+  dialog.append(frame);
+  document.body.append(dialog);
+  dialog.showModal();
+  return dialog;
+}
+
 export function mountAigalaPreview(host, initialDesign, options = {}) {
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
@@ -226,7 +264,7 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
   }
 
   function setBackdrop(theme) {
-    backdrop = ['studio', 'paper', 'bamboo'].includes(theme) ? theme : 'studio';
+    backdrop = ['studio', 'paper'].includes(theme) ? theme : 'studio';
     applyBackdrop();
     dirty = true;
   }

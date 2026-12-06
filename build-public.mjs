@@ -8,6 +8,7 @@ import {normalizeLibraryBookTitles} from './public/library/book-titles.js';
 import {includePrintBook} from './public/library/uyghur-print-book.js';
 import {addLithuaniaCounties} from './lib/lithuania-counties.mjs';
 import {addFourDCultureRecords} from './lib/fourdculture.mjs';
+import {addBrooklynMuseumRecords} from './lib/brooklyn-museum.mjs';
 import {addLiangshanRecords} from './lib/liangshan-book.mjs';
 import {researchCoverPath} from './lib/store.mjs';
 import {collectionStats,loadLibraryAssets} from './lib/library-assets.mjs';
@@ -24,7 +25,7 @@ let db;
 try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'utf8')); }
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
 normalizeImportedBookIds(db);
-addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLithuaniaCounties(db);
+addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db);
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
@@ -194,7 +195,7 @@ for (const entry of libraryAssets.nodes) {
 }
 await writeFile(nodeManifestPath,JSON.stringify(nodeManifest));
 const sourceRecords=[...db.records,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
-const publicMediaPath=/^\/(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:4dculture|limis|black-silk\/plates)\/)?|media\/)[A-Za-z0-9._-]+$/;
+const publicMediaPath=/^\/(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:4dculture|limis|black-silk\/plates|brooklyn-museum)\/)?|media\/)[A-Za-z0-9._-]+$/;
 const mediaPaths = sourceRecords.flatMap(record => (record.media || []).map(media => media.path).filter(p => publicMediaPath.test(p)));
 const researchResources = db.researchResources || [];
 for (const resource of researchResources) {
@@ -359,7 +360,7 @@ export default {async fetch(request,env){
      return new Response(stream,{headers});
  }
  const response=await env.ASSETS.fetch(request);
- if(['/experience/palm/','/experience/palm/index.html','/experience/beads/try-on/','/experience/beads/try-on/index.html'].includes(url.pathname)){
+ if(['/experience/palm/','/experience/palm/index.html','/experience/beads/try-on/','/experience/beads/try-on/index.html','/experience/aigala/try-on/','/experience/aigala/try-on/index.html'].includes(url.pathname)){
    const palmResponse=new Response(response.body,response);
    palmResponse.headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' blob:; media-src 'self' blob:");
    return palmResponse;

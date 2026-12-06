@@ -34,6 +34,14 @@ test('CSV 保留引号与多行原文，采集日期支持同日与合法日期�
   assert.equal(collectionEntries([row('a', '2026-12-04'), row('b', '2026-12-05')], '2026-12-05').skipped, 1);
 });
 
+test('分类接受“类型 · 分类”写法并拒绝与类型不符的前缀', () => {
+  const typed = {...row('a', '2026-12-05'), 类型: '展品', 分类: '展品 · 纹样'};
+  assert.equal(collectionEntries([typed]).entries[0].category, '纹样');
+  assert.equal(collectionEntries([{...typed, 分类: '纹样'}]).entries[0].category, '纹样');
+  assert.throws(() => collectionEntries([{...typed, 分类: '网站 · 图像资源'}]), /不匹配/);
+  assert.throws(() => collectionEntries([{...typed, 分类: '展品 · 馆藏数据库'}]), /类型或分类/);
+});
+
 test('增量导入不遗漏同日新行、重复导入幂等、采集更新不覆盖人工修改', async t => {
   const {workspace} = await fixture(t);
   const first = collectionEntries([row('a', '2026-12-05')]).entries;

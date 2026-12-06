@@ -105,6 +105,7 @@ export function createAssetItems(data){
   const nodeItem=entry=>{
     const item={id:'node-'+entry.id,kind:'nodes',title:entry.label.replace(/^\d+\s*/,''),cover:entry.image,entry};
     if(entry.group)item.group=entry.group;
+    if(entry.href)item.href=entry.href;
     if(entry.model)item.asset={model:entry.model,cover:entry.image,modelAvailable:true,staticPreview:true};
     return item;
   };
@@ -120,6 +121,8 @@ export function createAssetItems(data){
   if(modernAccessories.length)items.push({id:'node-modern-accessories',kind:'nodes',title:'现代配饰',cover:'/assets/node-styles/modern-accessories-family.webp',children:modernAccessories});
   const ethnicPendants=items.filter(item=>item.group==='ethnic-pendants');
   if(ethnicPendants.length)items.push({id:'node-ethnic-pendants',kind:'nodes',title:'民族挂件',cover:'/assets/node-styles/ethnic-pendants-family.webp',children:ethnicPendants});
+  const ethnicAccessories=items.filter(item=>item.group==='ethnic-accessories');
+  if(ethnicAccessories.length)items.push({id:'node-ethnic-accessories',kind:'nodes',title:'民族配饰',cover:'/assets/node-styles/ethnic-accessories-family.webp',children:ethnicAccessories});
   const garmentPatterns=items.filter(item=>item.group==='garment-patterns');
   if(garmentPatterns.length)items.push({id:'node-garment-patterns',kind:'nodes',title:'服装版型',cover:'/assets/node-styles/garment-patterns-family.webp',children:garmentPatterns});
   const skirtCover='/experience/icons/skirt-dance-poster.webp';
@@ -130,7 +133,7 @@ export function createAssetItems(data){
 }
 export function createAssetPreview(data){
   for(const record of data.records)indexNativeNames(record.names);
-  const websites=new Map(withResearchPresets(data.researchResources).filter(row=>row.kind==='websites').map(site=>[site.id,site]));
+  const websites=new Map(withResearchPresets(data.researchResources).filter(row=>['websites','institutions'].includes(row.kind)).map(site=>[site.id,site]));
   let items=createAssetItems(data),byId=new Map(items.map(item=>[item.id,item]));
   let imageView=null;
   let filter='all',current=null,mode='',mediaIndex=0,viewer=null,serial=0,events=null;
@@ -346,7 +349,7 @@ export function createAssetPreview(data){
     const paragraphs = source.site_id ? [record.notes,...(record.observations||[])].filter(Boolean) : record.observations||[];
     const captionLabels = new Set(source.site_id ? (record.media||[]).map(entry=>entry.label) : []);
     const description = paragraphs.filter(line=>!captionLabels.has(line)).map(line => `<p>${catalogText(line,record.names)}</p>`).join('');
-    const curated=record.id.startsWith('WW-LT-COUNTY-') || source.site_id==='fourdculture';
+    const curated=record.id.startsWith('WW-LT-COUNTY-') || source.site_id==='fourdculture' || source.site_id==='brooklyn-museum';
     const body=description && curated ? `<section class="ap-detail-section ap-entry-callout" data-ai-section="${escape(record.id)}:description"><h2>条目说明</h2>${description}</section>` : description;
     return (affiliation||region?`<dl class="ich-facts">${affiliation}${region}</dl>`:'')+body;
   }
@@ -369,6 +372,13 @@ export function createAssetPreview(data){
     const sections = [...groups].map(([chapter,rows])=>
       `${chapter?`<h3>${escape(chapter)}</h3>`:''}<div class="lr-masonry">${rows.map(card).join('')}</div>`);
     return `<section class="ap-detail-section"><h2>图版与条目</h2>${sections.join('')}</section>`;
+  }
+  function referenceObject(item){
+    const id=item.entry?.record_id;
+    const record=id&&data.records.find(row=>row.id===id);
+    if(!record)return '';
+    const cover=record.media?.find(entry=>entry.role==='source')||record.media?.[0];
+    return `<section class="ap-detail-section"><h2>参考对象</h2><div class="ap-card-grid"><a class="ap-card" href="${assetHref(record.id)}">${cover?`<div class="ap-card-image">${image(cover.path,'',`width="${cover.width}" height="${cover.height}"`)}</div>`:''}<div class="ap-card-caption"><span>${catalogText(record.title,record.names)}</span>${record.place?`<small>${escape(record.place)}</small>`:''}</div></a></div></section>`;
   }
   function related(item){
     const lhasa=lhasaDetails(item,lhasaRecipe,items,card);
@@ -404,7 +414,7 @@ export function createAssetPreview(data){
       const more=(item.record.citations||[]).filter(ref=>ref.title);
       const citations=more.map(ref=>`<li>${webReference(ref)}${ref.quote?`<blockquote>${languageRun(ref.quote,ref.language)}</blockquote>`:''}</li>`).join('');
       siteCard=`<template data-source-site><div class="rm-toc-site">
-        <a class="rm-site-brand" href="${researchEntryHref(site)}">${site.cover?image(site.cover,site.title):escape(site.title)}</a>
+        <a class="rm-site-brand" href="${researchEntryHref(site)}">${site.backdropLogo||site.logo||site.cover?image(site.backdropLogo||site.logo||site.cover,site.title):escape(site.title)}</a>
         <small>${webReference(source,{compact:true})}</small>
         ${articleUrl?`<a class="rm-site-original" data-site-article href="${escape(articleUrl)}" target="_blank" rel="noopener noreferrer">查看原文${externalLinkMark(articleUrl)}</a>`:''}
         ${media(item).some(file=>/^https?:\/\//i.test(file.originalUrl||''))?`<a data-image-original target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(original||'')?`href="${escape(original)}"`:'hidden'}>查看原图${externalLinkMark(original)}</a>`:''}
@@ -467,11 +477,12 @@ export function createAssetPreview(data){
     if(website?.id==='black-silk'){
       path.push(['家纹',kamonDirectoryHref]);
       if(variant)path.push([item.title,assetHref(item.id)]);
-    }else if(website)path.splice(0,path.length,['研究资料','#/research'],['站点','#/research/websites'],[website.title,researchEntryHref(website)]);
+    }else if(website)path.splice(0,path.length,['研究资料','#/research'],[website.kind==='institutions'?'人文机构':'站点','#/research/'+website.kind],[website.title,researchEntryHref(website)]);
     if (item.group==='hats') path.push(['帽子',assetHref('node-hats')]);
     if (item.group==='modern-accessories') path.push(['现代配饰',assetHref('node-modern-accessories')]);
     if (item.group==='garment-patterns') path.push(['服装版型',assetHref('node-garment-patterns')]);
     if (item.group==='ethnic-pendants') path.push(['民族挂件',assetHref('node-ethnic-pendants')]);
+    if (item.group==='ethnic-accessories') path.push(['民族配饰',assetHref('node-ethnic-accessories')]);
     if(parent&&item.kind!=='books'&&parent.id!==book?.id)path.push([parent.title,assetHref(parent.id)]);
     if(model)path.push([model.title,assetHref(model.id)]);
     const sakuraPlateId='WW-PAT-JP-SAKURA-00';
@@ -540,7 +551,7 @@ export function createAssetPreview(data){
       ${map&&imageCount ? `<div class="ap-located-media ${imageCount===1?'ap-map-pair':'ap-map-sidebar'}"><div>${mediaLayout}</div><aside>${map}</aside></div>` : mediaLayout}
       ${plateDescription(item.record)}
       <div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'||!mediaModes.length?'hidden':''} role="group" aria-label="展示形式">${mediaModes.map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>
-      ${parameters(item)}${related(item)}${item.kind==='books'?'':sourceFooter(item)}
+      ${parameters(item)}${referenceObject(item)}${related(item)}${item.kind==='books'?'':sourceFooter(item)}
       ${mediaDialog()}`;
   }
   function render(id,assetType='all',params=new URLSearchParams()){

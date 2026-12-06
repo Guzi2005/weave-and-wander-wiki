@@ -9,7 +9,7 @@ import {
   parseAigala,
 } from '../experience/aigala/model.js';
 import { exportAigalaGLB } from '../experience/aigala/mesh.js';
-import { ensureRunYuanFont, mountAigalaPreview } from '../experience/aigala/preview.js';
+import { ensureRunYuanFont, mountAigalaPreview, openAigalaArDialog } from '../experience/aigala/preview.js';
 
 const escape = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -35,6 +35,7 @@ export function deangAigalaPage() {
       </div>
       <div class="ap-downloads">
         <a class="ag-workshop-cta" href="#/experience/aigala">在工坊编辑器中打开 →</a>
+        <a href="#" data-ag-node-ar>AR 试戴（项链 / 手拎）</a>
         <a href="#" data-ag-node-dl="glb">下载模型 .glb</a>
         <a href="#" data-ag-node-dl="json">下载配方 .json</a>
         <a href="#" data-ag-node-dl="svg">下载矢量图 .svg</a>
@@ -165,6 +166,12 @@ export async function mountDeangAigala(root, signal) {
   }, { signal });
 
   root.addEventListener('click', event => {
+    const arLink = event.target.closest('[data-ag-node-ar]');
+    if (arLink) {
+      event.preventDefault();
+      openAigalaArDialog(() => parseAigala(design), signal);
+      return;
+    }
     const dl = event.target.closest('[data-ag-node-dl]');
     if (dl) {
       event.preventDefault();

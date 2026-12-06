@@ -40,6 +40,11 @@ export const POMPOM_STYLES = {
   yarn: '粗毛线捆剪',
 };
 
+export const POMPOM_ARRANGEMENTS = {
+  single: '单球居中',
+  paired: '前后双球撞色',
+};
+
 export const TAIL_NODE_TYPES = {
   cord: '编绳段',
   beads: '串珠段',
@@ -94,10 +99,13 @@ export const AIGALA_PRESETS = [
       pompoms: {
         placement: 'all',
         style: 'flocked',
+        arrangement: 'single',
         radius: 1.55,
+        yarnThickness: 0.24,
         fluff: 0.54,
         colorMode: 'uniform',
         colors: ['#df1720', '#df1720', '#df1720', '#df1720'],
+        backColors: ['#f7d017', '#9444b8', '#f7d017', '#1299c2'],
       },
       tails: {
         forkSpread: 2.8,
@@ -116,7 +124,7 @@ export const AIGALA_PRESETS = [
                 accentColor: '#25b55a',
                 accentSize: 0.95,
               },
-              { type: 'pompom', style: 'flocked', radius: 1.45, color: '#df1720', fluff: 0.54 },
+              { type: 'pompom', style: 'flocked', radius: 1.45, yarnThickness: 0.24, color: '#df1720', paired: false, backColor: '#f7d017', fluff: 0.54 },
               {
                 type: 'tassel',
                 length: 4.8,
@@ -140,7 +148,7 @@ export const AIGALA_PRESETS = [
                 accentColor: '#25b55a',
                 accentSize: 0.95,
               },
-              { type: 'pompom', style: 'flocked', radius: 1.45, color: '#df1720', fluff: 0.54 },
+              { type: 'pompom', style: 'flocked', radius: 1.45, yarnThickness: 0.24, color: '#df1720', paired: false, backColor: '#f7d017', fluff: 0.54 },
               {
                 type: 'tassel',
                 length: 4.8,
@@ -185,10 +193,13 @@ export const AIGALA_PRESETS = [
       pompoms: {
         placement: 'all',
         style: 'yarn',
+        arrangement: 'single',
         radius: 1.8,
+        yarnThickness: 0.25,
         fluff: 0.6,
         colorMode: 'uniform',
         colors: ['#ff6e14', '#ff6e14', '#ff6e14', '#ff6e14'],
+        backColors: ['#f7d017', '#9444b8', '#f7d017', '#1299c2'],
       },
       tails: {
         forkSpread: 3.2,
@@ -197,7 +208,7 @@ export const AIGALA_PRESETS = [
           {
             nodes: [
               { type: 'cord', length: 4.5, thickness: 0.34, style: 'braided', color: '#b7d922', braidColor: '#f7d017' },
-              { type: 'pompom', style: 'yarn', radius: 1.65, color: '#ff6e14', fluff: 0.6 },
+              { type: 'pompom', style: 'yarn', radius: 1.65, yarnThickness: 0.25, color: '#ff6e14', paired: false, backColor: '#f7d017', fluff: 0.6 },
               {
                 type: 'tassel',
                 length: 5.5,
@@ -211,7 +222,7 @@ export const AIGALA_PRESETS = [
           {
             nodes: [
               { type: 'cord', length: 4.5, thickness: 0.34, style: 'braided', color: '#b7d922', braidColor: '#f7d017' },
-              { type: 'pompom', style: 'yarn', radius: 1.65, color: '#ff6e14', fluff: 0.6 },
+              { type: 'pompom', style: 'yarn', radius: 1.65, yarnThickness: 0.25, color: '#ff6e14', paired: false, backColor: '#f7d017', fluff: 0.6 },
               {
                 type: 'tassel',
                 length: 5.5,
@@ -257,10 +268,13 @@ export const AIGALA_PRESETS = [
       pompoms: {
         placement: 'all',
         style: 'yarn',
+        arrangement: 'single',
         radius: 1.45,
+        yarnThickness: 0.24,
         fluff: 0.45,
         colorMode: 'axis',
         colors: ['#c91042', '#0b9e84', '#c91042', '#0b9e84'],
+        backColors: ['#f7d017', '#9444b8', '#f7d017', '#1299c2'],
       },
       tails: {
         forkSpread: 1.0,
@@ -323,10 +337,13 @@ export const AIGALA_PRESETS = [
       pompoms: {
         placement: 'none',
         style: 'flocked',
+        arrangement: 'single',
         radius: 1.3,
+        yarnThickness: 0.24,
         fluff: 0.55,
         colorMode: 'uniform',
         colors: ['#ff6e14', '#ff6e14', '#ff6e14', '#ff6e14'],
+        backColors: ['#f7d017', '#9444b8', '#f7d017', '#1299c2'],
       },
       tails: {
         forkSpread: 2.8,
@@ -335,21 +352,21 @@ export const AIGALA_PRESETS = [
           {
             nodes: [
               { type: 'cord', length: 1.4, thickness: 0.22, style: 'single', color: '#1299c2', braidColor: '#1299c2' },
-              { type: 'pompom', style: 'flocked', radius: 1.4, color: '#1258b8', fluff: 0.58 },
+              { type: 'pompom', style: 'flocked', radius: 1.4, yarnThickness: 0.24, color: '#1258b8', paired: false, backColor: '#f7d017', fluff: 0.58 },
               { type: 'cord', length: 1.2, thickness: 0.22, style: 'single', color: '#0c8c42', braidColor: '#0c8c42' },
-              { type: 'pompom', style: 'flocked', radius: 1.55, color: '#f7d017', fluff: 0.6 },
+              { type: 'pompom', style: 'flocked', radius: 1.55, yarnThickness: 0.24, color: '#f7d017', paired: false, backColor: '#e31c79', fluff: 0.6 },
               { type: 'cord', length: 1.2, thickness: 0.22, style: 'single', color: '#ff6e14', braidColor: '#ff6e14' },
-              { type: 'pompom', style: 'flocked', radius: 1.45, color: '#ff6e14', fluff: 0.58 },
+              { type: 'pompom', style: 'flocked', radius: 1.45, yarnThickness: 0.24, color: '#ff6e14', paired: false, backColor: '#1299c2', fluff: 0.58 },
             ],
           },
           {
             nodes: [
               { type: 'cord', length: 1.5, thickness: 0.22, style: 'single', color: '#ff6e14', braidColor: '#ff6e14' },
-              { type: 'pompom', style: 'flocked', radius: 1.4, color: '#ff6e14', fluff: 0.58 },
+              { type: 'pompom', style: 'flocked', radius: 1.4, yarnThickness: 0.24, color: '#ff6e14', paired: false, backColor: '#f7d017', fluff: 0.58 },
               { type: 'cord', length: 1.3, thickness: 0.22, style: 'single', color: '#0c8c42', braidColor: '#0c8c42' },
-              { type: 'pompom', style: 'flocked', radius: 1.35, color: '#0c8c42', fluff: 0.58 },
+              { type: 'pompom', style: 'flocked', radius: 1.35, yarnThickness: 0.24, color: '#0c8c42', paired: false, backColor: '#f7d017', fluff: 0.58 },
               { type: 'cord', length: 1.3, thickness: 0.22, style: 'single', color: '#9444b8', braidColor: '#9444b8' },
-              { type: 'pompom', style: 'flocked', radius: 1.45, color: '#6b1d96', fluff: 0.58 },
+              { type: 'pompom', style: 'flocked', radius: 1.45, yarnThickness: 0.24, color: '#6b1d96', paired: false, backColor: '#f7d017', fluff: 0.58 },
             ],
           },
         ],
@@ -386,10 +403,13 @@ export const AIGALA_PRESETS = [
       pompoms: {
         placement: 'vertical',
         style: 'yarn',
+        arrangement: 'single',
         radius: 1.45,
+        yarnThickness: 0.24,
         fluff: 0.52,
         colorMode: 'uniform',
         colors: ['#df1720', '#1626a8', '#df1720', '#1626a8'],
+        backColors: ['#f7d017', '#9444b8', '#f7d017', '#1299c2'],
       },
       tails: {
         forkSpread: 1.2,
@@ -414,7 +434,7 @@ export const AIGALA_PRESETS = [
                 colors: ['#f7d017', '#1626a8', '#df1720'],
                 stickColor: '#c9a66b',
               },
-              { type: 'pompom', style: 'yarn', radius: 1.25, color: '#df1720', fluff: 0.5 },
+              { type: 'pompom', style: 'yarn', radius: 1.25, yarnThickness: 0.24, color: '#df1720', paired: false, backColor: '#f7d017', fluff: 0.5 },
               {
                 type: 'tassel',
                 length: 4.5,
@@ -460,10 +480,13 @@ export const AIGALA_PRESETS = [
       pompoms: {
         placement: 'all',
         style: 'yarn',
+        arrangement: 'paired',
         radius: 1.5,
+        yarnThickness: 0.24,
         fluff: 0.5,
         colorMode: 'axis',
         colors: ['#df1720', '#1e2024', '#df1720', '#1e2024'],
+        backColors: ['#f7d017', '#df1720', '#f7d017', '#df1720'],
       },
       tails: {
         forkSpread: 2.7,
@@ -482,7 +505,7 @@ export const AIGALA_PRESETS = [
                 accentColor: '#8d653e',
                 accentSize: 0.9,
               },
-              { type: 'pompom', style: 'yarn', radius: 1.35, color: '#1e2024', fluff: 0.5 },
+              { type: 'pompom', style: 'yarn', radius: 1.35, yarnThickness: 0.24, color: '#1e2024', paired: false, backColor: '#df1720', fluff: 0.5 },
               {
                 type: 'tassel',
                 length: 5.0,
@@ -506,7 +529,7 @@ export const AIGALA_PRESETS = [
                 accentColor: '#8d653e',
                 accentSize: 0.9,
               },
-              { type: 'pompom', style: 'yarn', radius: 1.35, color: '#1e2024', fluff: 0.5 },
+              { type: 'pompom', style: 'yarn', radius: 1.35, yarnThickness: 0.24, color: '#1e2024', paired: false, backColor: '#df1720', fluff: 0.5 },
               {
                 type: 'tassel',
                 length: 5.0,
@@ -577,7 +600,10 @@ function parseTailNode(node, idx) {
       type: 'pompom',
       style: Object.hasOwn(POMPOM_STYLES, node.style) ? node.style : 'flocked',
       radius: validNum(node.radius, 1.4, 0.6, 2.5),
+      yarnThickness: validNum(node.yarnThickness, 0.24, 0.1, 0.45),
       color: validHex(node.color, '#df1720'),
+      paired: Boolean(node.paired),
+      backColor: validHex(node.backColor, '#f7d017'),
       fluff: validNum(node.fluff, 0.52, 0.15, 0.85),
     };
   }
@@ -639,6 +665,8 @@ export function parseAigala(input) {
   const arms = [4, 6, 8].includes(Number(eyeIn.arms)) ? Number(eyeIn.arms) : 4;
   const pomColors = parseColorList(pomIn.colors, ['#df1720', '#df1720', '#df1720', '#df1720']);
   while (pomColors.length < 4) pomColors.push(pomColors[pomColors.length - 1] || '#df1720');
+  const pomBackColors = parseColorList(pomIn.backColors, ['#f7d017', '#9444b8', '#f7d017', '#1299c2']);
+  while (pomBackColors.length < 4) pomBackColors.push(pomBackColors[pomBackColors.length - 1] || '#f7d017');
 
   return {
     schema: AIGALA_SCHEMA,
@@ -664,10 +692,13 @@ export function parseAigala(input) {
     pompoms: {
       placement: ['all', 'vertical', 'sides', 'none'].includes(pomIn.placement) ? pomIn.placement : 'all',
       style: Object.hasOwn(POMPOM_STYLES, pomIn.style) ? pomIn.style : 'flocked',
+      arrangement: Object.hasOwn(POMPOM_ARRANGEMENTS, pomIn.arrangement) ? pomIn.arrangement : 'single',
       radius: validNum(pomIn.radius, 1.55, 0.7, 2.6),
+      yarnThickness: validNum(pomIn.yarnThickness, 0.24, 0.1, 0.45),
       fluff: validNum(pomIn.fluff, 0.54, 0.15, 0.85),
       colorMode: ['uniform', 'axis', 'custom'].includes(pomIn.colorMode) ? pomIn.colorMode : 'uniform',
       colors: pomColors.slice(0, 4),
+      backColors: pomBackColors.slice(0, 4),
     },
     tails: {
       forkSpread: validNum(tailsIn.forkSpread, 2.8, 0.4, 4.8),
@@ -698,6 +729,16 @@ export function cornerPompomIndexes(placement, arms = 4) {
 
 export function pompomColorAt(pompoms, index, arms = 4) {
   const cols = pompoms.colors || ['#df1720'];
+  if (pompoms.colorMode === 'uniform') return cols[0];
+  if (pompoms.colorMode === 'axis') {
+    const isVert = index === 0 || index === Math.floor(arms / 2);
+    return isVert ? cols[0] : (cols[1] || cols[0]);
+  }
+  return cols[index % cols.length];
+}
+
+export function pompomBackColorAt(pompoms, index, arms = 4) {
+  const cols = pompoms.backColors || ['#f7d017'];
   if (pompoms.colorMode === 'uniform') return cols[0];
   if (pompoms.colorMode === 'axis') {
     const isVert = index === 0 || index === Math.floor(arms / 2);
@@ -1029,6 +1070,9 @@ export function exportAigalaSvg(rawDesign) {
     const [vx, vy] = verts[i];
     const px = cx + vx;
     const py = eyeY - vy;
+    if (pompoms.arrangement === 'paired') {
+      items.push(pompomSvg(px + pompoms.radius * 0.34, py - pompoms.radius * 0.22, pompoms.radius * 0.92, pompomBackColorAt(pompoms, i, eye.arms), pompoms.fluff, pompoms.style));
+    }
     items.push(pompomSvg(px, py, pompoms.radius, pompomColorAt(pompoms, i, eye.arms), pompoms.fluff, pompoms.style));
   }
 
@@ -1068,6 +1112,9 @@ export function exportAigalaSvg(rawDesign) {
         const [lx, ly] = ptCm(branch, att.prevParticle);
         const [px, py] = ptCm(branch, att.particle);
         items.push(`<line x1="${lx.toFixed(2)}" y1="${ly.toFixed(2)}" x2="${px.toFixed(2)}" y2="${py.toFixed(2)}" stroke="#d8cfc0" stroke-width="0.16" stroke-linecap="round"/>`);
+        if (att.node.paired) {
+          items.push(pompomSvg(px + att.node.radius * 0.34, py - att.node.radius * 0.22, att.node.radius * 0.92, att.node.backColor, att.node.fluff, att.node.style));
+        }
         items.push(pompomSvg(px, py, att.node.radius, att.node.color, att.node.fluff, att.node.style));
       } else if (att.kind === 'miniEye') {
         const [lx, ly] = ptCm(branch, att.prevParticle);

@@ -11,7 +11,8 @@ import {
   parseAigala,
 } from '../public/experience/aigala/model.js';
 import { createAigalaPhysics } from '../public/experience/aigala/physics.js';
-import { applyAigalaPhysics, buildAigalaMesh, exportAigalaGLB } from '../public/experience/aigala/mesh.js';
+import { applyAigalaPhysics, buildAigalaMesh, buildPompomObject, exportAigalaGLB } from '../public/experience/aigala/mesh.js';
+import { detectPinchHold, resolveArTarget } from '../public/experience/aigala/try-on/tracker.js';
 import { workThumbnail } from '../public/experience/work-thumbnails.js';
 import { createAssetPreview, assetHref } from '../public/library/asset-preview.js';
 import { tabSections } from '../public/library/navigation-sections.js';
@@ -106,6 +107,37 @@ test('程序化三维网格支持 4/6/8 臂、双层错位及全类型挂链节�
     const svg = exportAigalaSvg(d);
     assert.match(svg, /^<svg/);
   }
+
+  // Paired front/back pompoms render both Front & Back meshes and both SVG circles
+  const paired = parseAigala({
+    ...defaultAigala(),
+    pompoms: {
+      ...defaultAigala().pompoms,
+      style: 'yarn',
+      arrangement: 'paired',
+      radius: 1.5,
+      yarnThickness: 0.24,
+      backColors: ['#f7d017', '#9444b8', '#f7d017', '#1299c2'],
+    },
+  });
+  const pairedBuilt = buildAigalaMesh(paired);
+  assert.ok(pairedBuilt.root.getObjectByName('CornerPompom0Front'));
+  assert.ok(pairedBuilt.root.getObjectByName('CornerPompom0Back'));
+  const ring0 = pairedBuilt.root.getObjectByName('MainEyeRing0');
+  assert.ok(ring0?.material?.bumpMap, 'yarn winding carries wool bumpMap');
+  assert.ok(ring0?.material?.roughness >= 0.95, 'yarn material is matte, not plastic');
+  pairedBuilt.dispose();
+
+  // Decoupled yarn thickness on yarn pompoms: changing radius keeps yarnRadiusM constant
+  const smallPom = buildPompomObject(0.012, '#df1720', 0.5, 'yarn', 1, 'Small', 0.0022);
+  const largePom = buildPompomObject(0.024, '#df1720', 0.5, 'yarn', 1, 'Large', 0.0022);
+  const thickYarnPom = buildPompomObject(0.024, '#df1720', 0.5, 'yarn', 1, 'Thick', 0.0040);
+  const sTufts = smallPom.getObjectByName('SmallTufts');
+  const lTufts = largePom.getObjectByName('LargeTufts');
+  const tTufts = thickYarnPom.getObjectByName('ThickTufts');
+  assert.equal(sTufts.geometry.userData.yarnRadiusM, lTufts.geometry.userData.yarnRadiusM);
+  assert.ok(lTufts.geometry.userData.tuftCount >= sTufts.geometry.userData.tuftCount);
+  assert.ok(tTufts.geometry.userData.yarnRadiusM > lTufts.geometry.userData.yarnRadiusM * 1.5);
 
   const ab = exportAigalaGLB(defaultAigala());
   const view = new DataView(ab);
@@ -219,4 +251,60 @@ test('节点样式列表纳入「民族挂件」分组并连通「德昂族爱�
   }
 
   assert.ok(tabSections.experience.some(item => item.href === '#/experience/aigala'));
+});
+
+test('AR 试戴跟踪：捏手识别滞回、自动切换项链/手拎与镜像坐标对齐', () => {
+  const mkHand = (thumbWorld, indexWorld, thumbUv, indexUv) => {
+    const uv = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.5 }));
+    const world = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 }));
+    uv[0] = { x: 0.5, y: 0.65 }; uv[5] = { x: 0.45, y: 0.5 };
+    uv[9] = { x: 0.5, y: 0.49 }; uv[13] = { x: 0.53, y: 0.5 }; uv[17] = { x: 0.56, y: 0.52 };
+    uv[4] = thumbUv; uv[8] = indexUv;
+    world[0] = { x: 0, y: 0.08, z: 0 }; world[5] = { x: -0.04, y: 0, z: 0 };
+    world[9] = { x: 0, y: -0.005, z: 0 }; world[13] = { x: 0.02, y: 0, z: 0 }; world[17] = { x: 0.045, y: 0.01, z: 0.01 };
+    world[4] = thumbWorld; world[8] = indexWorld;
+    return { uv, world, handedness: { categoryName: 'Right' } };
+  };
+
+  const pinched = mkHand(
+    { x: -0.01, y: -0.06, z: -0.02 },
+    { x: 0.005, y: -0.065, z: -0.02 },
+    { x: 0.48, y: 0.36 },
+    { x: 0.49, y: 0.37 },
+  );
+  const resPinch = detectPinchHold(pinched.uv, pinched.world, pinched.handedness, 960, 720, 960, 720, true, false);
+  assert.ok(resPinch && resPinch.pinching, 'close thumb and index tip triggers pinch hold');
+  assert.ok(resPinch.pxPerMeter > 200);
+
+  const slightOpen = mkHand(
+    { x: -0.02, y: -0.06, z: -0.02 },
+    { x: 0.022, y: -0.065, z: -0.02 },
+    { x: 0.46, y: 0.36 },
+    { x: 0.51, y: 0.37 },
+  );
+  const held = detectPinchHold(slightOpen.uv, slightOpen.world, slightOpen.handedness, 960, 720, 960, 720, true, true);
+  const notGrabbed = detectPinchHold(slightOpen.uv, slightOpen.world, slightOpen.handedness, 960, 720, 960, 720, true, false);
+  assert.equal(held.pinching, true, 'hysteresis maintains pinch grab at moderate finger gap');
+  assert.equal(notGrabbed.pinching, false);
+
+  const neck = { x: 300, y: 240, radius: 70 };
+  const openHand = mkHand(
+    { x: -0.05, y: -0.06, z: 0 },
+    { x: 0.06, y: -0.06, z: 0 },
+    { x: 0.35, y: 0.3 },
+    { x: 0.65, y: 0.3 },
+  );
+  const autoNeck = resolveArTarget({ mode: 'auto', hands: [openHand], pose: neck, vw: 960, vh: 720, width: 960, height: 720, mirror: true });
+  assert.equal(autoNeck.kind, 'necklace');
+  assert.equal(autoNeck.x, 660, 'necklace target x mirrors on front camera');
+
+  const autoPinch = resolveArTarget({ mode: 'auto', hands: [pinched], pose: neck, vw: 960, vh: 720, width: 960, height: 720, mirror: true });
+  assert.equal(autoPinch.kind, 'pinch', 'pinch overrides necklace in auto mode');
+
+  const forcedNeck = resolveArTarget({ mode: 'necklace', hands: [pinched], pose: neck, vw: 960, vh: 720, width: 960, height: 720, mirror: false });
+  assert.equal(forcedNeck.kind, 'necklace', 'forced necklace ignores pinch');
+  assert.equal(forcedNeck.x, 300);
+
+  const forcedPinchNoGrab = resolveArTarget({ mode: 'pinch', hands: [openHand], pose: neck, vw: 960, vh: 720, width: 960, height: 720, mirror: false });
+  assert.equal(forcedPinchNoGrab, null, 'forced pinch waits until hand pinches');
 });

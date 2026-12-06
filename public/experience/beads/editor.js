@@ -1,4 +1,4 @@
-import {SHAPES,PRESETS,MATERIAL_PRESETS,GEM_MATERIALS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,parseStrand,strandDrawing} from './model.js';
+import {SHAPES,PRESETS,MATERIAL_PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing} from './model.js';
 import {mountBeadDrag} from './drag.js';
 import {PITCH} from './facets.js';
 import {defaultTray,readTray,saveTray} from './tray.js';
@@ -6,8 +6,9 @@ import {beadIcon,studioMarkup,trayGroups,stamp} from './controls.js';
 
 const presetDrawings=PRESETS.map((_,i)=>JSON.stringify(makePreset(i)));
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
-export function mountBeads({root,frame,shelf,drawing,signal,notice}){
-  let strand=makePreset(0),name=PRESETS[0].name,id,tray;
+export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null}){
+  const start=Math.max(0,presetIndex(preset));
+  let strand=makePreset(start),name=PRESETS[start].name,id,tray;
   if(drawing){
     try{
       const entry=shelf.list().find(row=>row.id===drawing);
@@ -59,6 +60,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
   const placed=()=>state.selected>=0;
   const brush=()=>placed()?current().beads[state.selected]:free();
   const freeTray=bead=>state.tray.map(s=>s.key==='free'?{...s,bead:{...bead}}:s);
+  const pickGem=bead=>Object.fromEntries(GEM_KEYS.filter(k=>bead[k]!==undefined).map(k=>[k,bead[k]]));
   function apply(patch,{record=true,typing=false}={}){
     if(record){past.push(state);if(past.length>60)past.shift();future.length=0;}
     const old=state;
@@ -153,14 +155,11 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
 
     const activeColor=dye??bead.color;
     const gem=effectiveGemParams(bead);
-    const shapeKey=[activeColor,bead.material,state.environment,gem.clarity,gem.marrow,gem.sparkle].join('/');
+    const shapeKey=[activeColor,bead.material,state.environment,...GEM_KEYS.map(k=>gem[k])].join('/');
     if(renderedShapeKey!==shapeKey){
       ui.querySelectorAll('.bead-shapes button[data-choice="shape"]').forEach(btn=>{
         const key=btn.value,label=SHAPES[key];
-        const preview={shape:key,material:bead.material,color:activeColor,
-          ...(bead.clarity!==undefined?{clarity:bead.clarity}:{}),
-          ...(bead.marrow!==undefined?{marrow:bead.marrow}:{}),
-          ...(bead.sparkle!==undefined?{sparkle:bead.sparkle}:{})};
+        const preview={shape:key,material:bead.material,color:activeColor,...pickGem(bead)};
         btn.innerHTML=`${stamp(preview,'bead-choice-'+key,1,state.environment)}<span>${label}</span>`;
       });
       renderedShapeKey=shapeKey;
@@ -186,7 +185,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
     }
     const gemPanel=get('[data-gem-panel]');
     gemPanel.hidden=!GEM_MATERIALS.has(bead.material);
-    for(const key of ['clarity','marrow','sparkle']){
+    for(const key of GEM_KEYS){
       const pct=Math.round(gem[key]*100);
       get(`[data-gem-field="${key}"]`).value=String(pct);
       get(`[data-gem-val="${key}"]`).textContent=pct+'%';
@@ -208,8 +207,8 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
     action('undo').disabled=!past.length;action('redo').disabled=!future.length;
     action('remove').hidden=!placed()&&!slot?.key.startsWith('custom-');
     action('remove').textContent=placed()?'移除珠子':'移出珠盘';
-    ui.querySelector('[data-step="-0.1"]').disabled=bead.size<=2;
-    ui.querySelector('[data-step="0.1"]').disabled=bead.size>=24;
+    ui.querySelector('[data-step="-0.1"]').disabled=bead.size<=MIN_SIZE;
+    ui.querySelector('[data-step="0.1"]').disabled=bead.size>=MAX_SIZE;
   }
   function fit(beads,length=current().length){
     const required=Math.max(length,minimumLength(beads));
@@ -241,7 +240,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
     const prev=brush();if(prev[field]===value)return;
     const bead={...prev,[field]:value};
     if(field==='material'){
-      delete bead.clarity;delete bead.marrow;delete bead.sparkle;
+      for(const key of GEM_KEYS)delete bead[key];
     }
     if(prev.shape==='facet'){
       if(field!=='shape')bead.shape='round';
@@ -260,7 +259,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
   },{signal});
   sizeInput.addEventListener('blur',()=>{
     liveSize=null;
-    if(!sizeInput.value||!sizeInput.validity.valid)notice('珠径可设为 2 至 24 mm，精确到 0.1 mm。',true);
+    if(!sizeInput.value||!sizeInput.validity.valid)notice(`珠径可设为 ${MIN_SIZE} 至 ${MAX_SIZE} mm，精确到 0.1 mm。`,true);
     sizeInput.value=brush().size;
   },{signal});
   const slider=get('[data-size-range]');
@@ -332,12 +331,13 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice}){
     }
     if(b.dataset.classic!==undefined)return setBrush({...MATERIAL_PRESETS[brush().material][Number(b.dataset.classic)].bead});
     if(b.dataset.choice)return edit(b.dataset.choice,b.value);
-    if(b.dataset.step)return edit('size',clamp(Number((brush().size+Number(b.dataset.step)).toFixed(1)),2,24));
+    if(b.dataset.step)return edit('size',clamp(Number((brush().size+Number(b.dataset.step)).toFixed(1)),MIN_SIZE,MAX_SIZE));
     if(b.dataset.beadColor)return edit('color',b.dataset.beadColor);
     if(b.dataset.beadPreset!==undefined){
-      const key=b.dataset.beadPreset,empty=key==='empty';
-      apply({strand:empty?{...current(),beads:[]}:makePreset(+key),selected:-1,
-        name:id?state.name:empty?'我的串珠':PRESETS[+key].name,slot:'free'});return;
+      const key=b.dataset.beadPreset,empty=key==='empty',next=empty?null:makePreset(presetIndex(key));
+      const {mode}=next??{};
+      apply({strand:empty?{...current(),beads:[]}:next,selected:-1,...(mode?{mode}:{}),
+        name:id?state.name:empty?'我的串珠':PRESETS[presetIndex(key)].name,slot:'free'});return;
     }
     switch(b.dataset.beadAction){
       case 'modes':{

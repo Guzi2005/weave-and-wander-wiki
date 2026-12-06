@@ -112,6 +112,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const scene=document.createElementNS(ns,'svg');
     const facadeWidth=entry.facadeWidth ?? 1540;
     scene.setAttribute('viewBox',`0 0 ${140+facadeWidth} 1100`);
+    scene.setAttribute('preserveAspectRatio','xMidYMax meet');
     scene.setAttribute('class','institution-composite '+(attrs.class || ''));
     if (attrs.alt) {
       scene.setAttribute('role','img');
@@ -201,9 +202,10 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       setTitle(entry.title);
       const hero=el('header',{class:'research-museum-hero'},[compositionViewer(el,image,entry,compositions.get(compositionKey(entry.id)),canEditComposition,api),el('h1',{text:entry.title})]);
       if(entry.id==='cnarts-library')hero.classList.add('is-compact');
-      const fit=()=>hero.classList.toggle('is-panoramic',image.naturalWidth>=2*image.naturalHeight);
+      const fit=()=>{const w=image.naturalWidth||image.viewBox?.baseVal.width,h=image.naturalHeight||image.viewBox?.baseVal.height;hero.classList.toggle('is-panoramic',w>=2*h)};
       image.onload=fit;
-      if(image.naturalWidth)fit();
+      if(image.tagName.toLowerCase()==='svg')fit();
+      else if(image.naturalWidth)fit();
       image.onerror=()=>image.remove();
       page.append(hero);
     }else{
@@ -244,7 +246,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const logo=!websiteDetail&&entry.logo&&el('a',{href:entry.logo,'aria-label':entry.title+' · 机构标志'},[el('img',{class:'research-institution-logo',src:entry.logo,alt:entry.title+' · 官方标志'})]);
     const info=[['机构类型',entry.institutionType],['机构标志',logo],['所在地',place],[['institutions','websites'].includes(entry.kind)?'官网':'网址',website],[entry.kind==='websites'?'运营机构':'主办机构',entry.host],['地址',entry.address],['展期',dates]].filter(([,v])=>v);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
-    const curated=entry.id==='fourdculture' || entry.id==='kaunas-university-of-technology';
+    const curated=entry.id==='fourdculture' || entry.id==='kaunas-university-of-technology' || entry.id==='brooklyn-museum';
     if(curated && entry.summary)page.append(el('section',{'data-ai-section':entry.id+':summary'},[
       el('h2',{text:'简介'}),el('p',{class:'research-summary',text:entry.summary})
     ]));
@@ -270,7 +272,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       directory.insertAdjacentHTML('beforeend',blackSilkDirectory());
       page.append(directory);
       mountBlackSilkDirectory(directory,bootstrap.data.records);
-    }else if(entry.kind==='websites'){
+    }else{
       const groups=new Map();
       for(const record of records.filter(record=>record.source?.site_id===entry.id)){
         const country=record.source.country||'其他资料';
@@ -297,13 +299,13 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       }
       page.append(el('footer',{class:'research-sources',...(curated?{'data-ai-section':entry.id+':references'}:{})},[el('h2',{text:'资料来源'}),citations]));
     }
-    const related=[...(entry.ensembleIds||[]).map(i=>link(assetHref(i),ensembles.find(r=>r.id===i)?.title||i)),...(entry.nodeRefs||[]).filter(h=>!inlineRegionRefs.includes(h)).map(h=>link(h,nodes.find(n=>n.href===h)?.label||h))];
+    const related=[...(entry.ensembleIds||[]).map(i=>link(assetHref(i),ensembles.find(r=>r.id===i)?.title||i)),...(entry.nodeRefs||[]).filter(h=>!inlineRegionRefs.includes(h)).map(h=>link(h,nodes.find(n=>n.href===h)?.label||h)),...(entry.relatedLinks||[]).map(l=>link(l.href,l.label))];
     for(const resourceId of entry.relatedResources||[]){
       const resource=resources.find(row=>row.id===resourceId);
       if(resource)related.push(link(researchEntryHref(resource),resource.title));
     }
     if(related.length){
-      const label=entry.relatedResources?.length?'关联条目':'关联服饰图鉴';
+      const label=entry.relatedResources?.length||entry.relatedLinks?.length?'关联条目':'关联服饰图鉴';
       page.append(el('h2',{text:label}),nav(related,label));
     }
   }else if(entryRoute){

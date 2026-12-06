@@ -126,10 +126,13 @@ test('enlarged staff badge uses W&W Wiki color-blocking and exposes dynamic avat
   assert.equal(staffBadgeDefaults.lanyardColor, '#3936a5');
   assert.equal(staffBadgeDefaults.holderColor, '#247d72');
   assert.equal(staffBadgeDefaults.cardAccent, '#bb4e59');
+  assert.ok(staffBadgeDefaults.strapWidth >= 0.026, 'default lanyard strap widened proportionally to badge');
   const vert = buildStaffBadge({ ...staffBadgeDefaults, orientation: 'vertical', avatarUrl: '/media/sample.jpg' });
   assert.ok(vert.userData.badgeDimensions.cardW >= 0.11);
   assert.ok(vert.userData.badgeDimensions.cardH >= 0.16);
   assert.equal(typeof vert.userData.updateBadgeAvatar, 'function');
+  const wideStrap = buildStaffBadge({ ...staffBadgeDefaults, strapWidth: 0.036 });
+  assertFiniteGeometry(wideStrap, 5);
   const horiz = buildStaffBadge({ ...staffBadgeDefaults, orientation: 'horizontal' });
   assert.ok(horiz.userData.badgeDimensions.cardW >= 0.16);
   assert.ok(horiz.userData.badgeDimensions.cardH >= 0.11);

@@ -546,7 +546,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
             + swatchesHTML('cardAccent', '卡面主题色', modernAccessoryPalette.cardAccent, staffBadgeDefaults.cardAccent)
             + swatchesHTML('claspColor', '扣件金属色', modernAccessoryPalette.claspColor, staffBadgeDefaults.claspColor)
             + rangeHTML('lanyardLength', '挂绳长度', 0.16, 0.42, 0.01, staffBadgeDefaults.lanyardLength, ' m')
-            + rangeHTML('strapWidth', '挂带宽度', 0.010, 0.028, 0.001, staffBadgeDefaults.strapWidth, ' m')
+            + rangeHTML('strapWidth', '挂带宽度', 0.012, 0.044, 0.001, staffBadgeDefaults.strapWidth, ' m')
             + rangeHTML('badgeScale', '工牌缩放', 0.75, 1.50, 0.05, staffBadgeDefaults.badgeScale, '×')
             + rangeHTML('badgeTilt', '牌面仰角', -15, 15, 1, staffBadgeDefaults.badgeTilt, '°')
             + rangeHTML('chestOffset', '胸前贴合余量', 0.005, 0.050, 0.001, staffBadgeDefaults.chestOffset, ' m')

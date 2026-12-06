@@ -47,7 +47,7 @@ export async function braceletRenderer(canvas,design){
     const beads=await Promise.all(positions.map(async({angle,scale},i)=>{
       const bead=layer.beads[i];
       const key=[bead.shape,bead.material,bead.color,bead.angle??0,bead.faceted??(bead.shape==='facet'),
-        bead.clarity??'',bead.marrow??'',bead.sparkle??''].join('/');
+        ...['clarity','marrow','sparkle','frost','gloss','transmit','speckle'].map(k=>bead[k]??'')].join('/');
       if(!cache.has(key))cache.set(key,sprite(bead));
       return {angle:arc?arc.angle(angle/turn):angle,scale:arc?bead.size*arc.length/(layer.length*10*18):scale/radius,
         image:await cache.get(key)};

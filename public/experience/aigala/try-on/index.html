@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#171c1c">
+  <title>艾格拉 AR 试戴 · W&amp;W 工坊</title>
+  <link rel="stylesheet" href="../../palm/palm.css">
+  <link rel="stylesheet" href="./try-on.css">
+  <script type="module" src="./camera.js"></script>
+</head>
+<body>
+<main aria-label="艾格拉 AR 试戴">
+  <div id="stage">
+    <video muted playsinline aria-hidden="true"></video>
+    <canvas aria-label="德昂族爱情之眼 AR 实时互动预览"></canvas>
+  </div>
+  <header>
+    <button id="back" class="control" aria-label="返回挂件工坊" title="返回挂件工坊">
+      <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>
+    </button>
+    <div id="ar-modes" role="group" aria-label="交互模式">
+      <button type="button" data-ar-mode="auto" aria-pressed="true">自动</button>
+      <button type="button" data-ar-mode="necklace" aria-pressed="false">当项链戴</button>
+      <button type="button" data-ar-mode="pinch" aria-pressed="false">手捏拎起</button>
+    </div>
+    <button id="switch-camera" class="control" aria-label="切换摄像头" title="切换摄像头" hidden>
+      <svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 0 1 15-4l2 2m0-5v5h-5M21 14a9 9 0 0 1-15 4l-2-2m0 5v-5h5"/></svg>
+    </button>
+  </header>
+  <div class="dock">
+    <p id="status" role="status">轻点开启摄像头，可当项链试戴或用手捏住拎起</p>
+    <div class="actions">
+      <button id="camera" class="control shutter" aria-label="开启摄像头" title="开启摄像头" aria-pressed="false" disabled>
+        <svg viewBox="0 0 24 24">
+          <g class="start"><rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="m15.5 10 5.5-3v10l-5.5-3"/></g>
+          <rect class="stop" x="6" y="6" width="12" height="12" rx="2"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</main>
+</body>
+</html>

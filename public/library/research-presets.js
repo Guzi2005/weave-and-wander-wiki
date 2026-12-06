@@ -102,7 +102,34 @@ const presets=[
       {author:'National Innovation and Entrepreneurship Centre',site:'Kaunas University of Technology',title:'Santaka Valley',language:'en',url:'https://niec.ktu.edu/santaka-valley/',passage:'KTU Santaka Valley is a state-of-the-art science and innovations centre',accessed:'2026-12-04'}
     ]
   },
-  chinaIchMuseum
+  chinaIchMuseum,
+  {
+    id:'brooklyn-museum', kind:'institutions', institutionType:'博物馆', buildingSticker:true,
+    title:'布鲁克林博物馆', names:[{lang:'en',text:'Brooklyn Museum'}],
+    backdropLogo:'/assets/research/brooklyn-museum/brooklyn-museum-wordmark.png', facadeWidth:2836,
+    cover:'/assets/research/brooklyn-museum/brooklyn-museum-skyline.webp',
+    place:'美国 · 纽约州纽约市布鲁克林区', regionId:'world-840', country:'美国', nodeRefs:['#/region/world-840'],
+    address:'200 Eastern Parkway, Brooklyn, NY 11238', url:'https://www.brooklynmuseum.org/zh-CN',
+    summary:'布鲁克林博物馆（Brooklyn Museum）是位于纽约市布鲁克林区东公园路 200 号的综合艺术博物馆，前身为 1823 年成立的布鲁克林学徒图书馆，1897 年现馆舍开放。馆舍面积约 56 万平方英尺，为纽约市第二大博物馆，馆藏约 50 万件，涵盖古埃及、亚洲、欧洲、非洲、大洋洲与美国艺术。',
+    sections:[
+      {key:'building',title:'建筑与区位',text:'馆舍由 McKim, Mead & White 设计，为布杂艺术风格的钢框架石造建筑，西翼于 1897 年 10 月开放，中央入口亭于 1899 年获准增建。面向东公园路的北立面宽 510 英尺（约 160 米），中央门廊立六根爱奥尼柱，山花浮雕出自 Daniel Chester French，其上为低矮的碟形穹顶；入口两侧的寓意雕像《布鲁克林》与《曼哈顿》作于 1916 年，原属曼哈顿大桥的布鲁克林一侧，1963 年移至馆前。2004 年由 Polshek Partnership（现 Ennead Architects）设计落成的玻璃与钢入口亭及阶梯广场取代了原有台阶，即今日正门。'},
+      {key:'collection',title:'馆藏与阿伊努文物',text:'亚洲艺术部收藏阿伊努人的串绳玻璃珠（入藏编号 12.446，Herman Stutzer 捐赠，19 世纪末至 20 世纪初，长 126 cm），现陈列于二层亚洲展厅的日本艺术展区。本站依据馆藏照片逐颗记录了这条珠串的 95 颗玻璃珠，并收入珠串编辑器的「项链」「手串」预设。'}
+    ],
+    relatedLinks:[
+      {href:'#/asset/node-ethnic-accessories',label:'民族配饰（项链、手串）'},
+      {href:'#/asset/WW-BKM-12-446',label:'串绳玻璃珠'}
+    ],
+    sources:[
+      {author:'Brooklyn Museum',title:'Brooklyn Museum',site:'Brooklyn Museum',language:'zh-CN',accessed:'2026-12-07',
+        url:'https://www.brooklynmuseum.org/zh-CN',passage:'200 Eastern Parkway, Brooklyn, New York 11238-6052'},
+      {author:'Brooklyn Museum',title:'Beads Strung on Cord',site:'Brooklyn Museum',language:'en',accessed:'2026-12-07',
+        url:'https://www.brooklynmuseum.org/zh-CN/objects/6265',passage:'Ainu. Beads Strung on Cord, late 19th – early 20th century.'},
+      {author:'Brooklyn Museum',title:'Image services',site:'Brooklyn Museum',language:'en',accessed:'2026-12-07',
+        url:'https://www.brooklynmuseum.org/zh-CN/image-services',passage:'You may use and share images from the website for noncommercial purposes with proper attribution.'},
+      {author:'Wikipedia',title:'Brooklyn Museum',language:'en',accessed:'2026-12-07',
+        url:'https://en.wikipedia.org/wiki/Brooklyn_Museum',passage:'The Brooklyn Museum is an art museum in the New York City borough of Brooklyn.'}
+    ]
+  }
 ];
 
 export function withResearchPresets(resources = []) {

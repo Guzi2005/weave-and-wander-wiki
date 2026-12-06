@@ -135,7 +135,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[]){
   for(const {record} of items)if(record?.id && !records.has(record.id))records.set(record.id,record);
   const rows=[...recordImages(records.values()),...exhibitionImages(resources)];
   const sources=new Map([['','全部'],['records','馆藏与资料'],['exhibitions','馆方展图'],['unesco','UNESCO']]);
-  for(const site of resources.filter(r=>r.kind==='websites' && rows.some(image=>image.source===r.id)))sources.set(site.id,site.title);
+  for(const site of resources.filter(r=>['websites','institutions'].includes(r.kind) && rows.some(image=>image.source===r.id)))sources.set(site.id,site.title);
   const source=sources.has(params.get('source'))?params.get('source'):'';
   const kind=KIND_SET.has(params.get('kind'))?params.get('kind'):'';
   function results(extra=[],annotations={}){

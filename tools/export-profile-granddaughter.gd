@@ -63,6 +63,102 @@ class ProfileAvatarDoll extends "res://scripts/volume_doll.gd":
 	func _new_garment_shell() -> MeshInstance3D:
 		return SmoothGarmentShell.new()
 
+	func _append_tube_section(
+		centers: Array,
+		radii: Array,
+		segs: int,
+		vertices: PackedVector3Array,
+		normals: PackedVector3Array,
+		indices: PackedInt32Array
+	) -> void:
+		var base := vertices.size()
+		var rows := centers.size()
+		for r in rows:
+			var c: Vector3 = centers[r]
+			var rad: Vector2 = radii[r]
+			var tangent: Vector3
+			if r == 0:
+				tangent = (centers[1] - centers[0]).normalized()
+			elif r == rows - 1:
+				tangent = (centers[rows - 1] - centers[rows - 2]).normalized()
+			else:
+				tangent = (centers[r + 1] - centers[r - 1]).normalized()
+			var ref_up := Vector3(0.0, 0.0, 1.0) if absf(tangent.dot(Vector3(0.0, 0.0, 1.0))) < 0.92 else Vector3(1.0, 0.0, 0.0)
+			var u_axis := tangent.cross(ref_up).normalized()
+			var v_axis := tangent.cross(u_axis).normalized()
+			for j in segs + 1:
+				var a := TAU * float(j) / float(segs)
+				var ca := cos(a)
+				var sa := sin(a)
+				var offset := u_axis * (ca * rad.x) + v_axis * (sa * rad.y)
+				vertices.append(c + offset)
+				var nrm := (u_axis * (ca / maxf(rad.x, 0.0005)) + v_axis * (sa / maxf(rad.y, 0.0005))).normalized()
+				normals.append(nrm)
+		for r in rows - 1:
+			for j in segs:
+				var a := base + r * (segs + 1) + j
+				var b := a + segs + 1
+				indices.append_array([a, b, a + 1, b, b + 1, a + 1])
+
+	func _build_shared_hand(parent: Node3D, side: float, color: Color) -> void:
+		# Sleek, vertically continuous wrist-to-fingertip hand with an organic inner-front thumb
+		# (replaces the oversized bulbous shared_hand.json mitten).
+		var vertices := PackedVector3Array()
+		var normals := PackedVector3Array()
+		var indices := PackedInt32Array()
+
+		# 1. Streamlined palm-to-fingers blade seamlessly continuing the bare wrist (rx ~ 0.040)
+		var palm_rings := [
+			[Vector3(0.000 * side, -0.520, 0.030), Vector2(0.037, 0.038)],
+			[Vector3(0.000 * side, -0.562, 0.030), Vector2(0.039, 0.040)],
+			[Vector3(0.001 * side, -0.602, 0.031), Vector2(0.041, 0.043)],
+			[Vector3(0.001 * side, -0.646, 0.032), Vector2(0.041, 0.044)],
+			[Vector3(0.000 * side, -0.690, 0.031), Vector2(0.037, 0.041)],
+			[Vector3(-0.002 * side, -0.730, 0.029), Vector2(0.030, 0.034)],
+			[Vector3(-0.003 * side, -0.758, 0.028), Vector2(0.020, 0.023)],
+			[Vector3(-0.004 * side, -0.772, 0.027), Vector2(0.010, 0.011)],
+			[Vector3(-0.004 * side, -0.777, 0.027), Vector2(0.001, 0.001)],
+		]
+		var palm_segs := 24
+		var p_base := vertices.size()
+		for r in palm_rings.size():
+			var c: Vector3 = palm_rings[r][0]
+			var rad: Vector2 = palm_rings[r][1]
+			for j in palm_segs + 1:
+				var a := TAU * float(j) / float(palm_segs)
+				var sa := sin(a)
+				var ca := cos(a)
+				vertices.append(Vector3(c.x + rad.x * sa, c.y, c.z + rad.y * ca))
+				normals.append(Vector3(sa / maxf(rad.x, 0.001), 0.0, ca / maxf(rad.y, 0.001)).normalized())
+		for r in palm_rings.size() - 1:
+			for j in palm_segs:
+				var a := p_base + r * (palm_segs + 1) + j
+				var b := a + palm_segs + 1
+				indices.append_array([a, a + 1, b, b, a + 1, b + 1])
+
+		# 2. Natural sculpted thumb emerging smoothly from the inner-front upper palm
+		var thumb_centers := [
+			Vector3(-0.012 * side, -0.588, 0.044),
+			Vector3(-0.030 * side, -0.614, 0.055),
+			Vector3(-0.046 * side, -0.642, 0.064),
+			Vector3(-0.055 * side, -0.669, 0.068),
+			Vector3(-0.056 * side, -0.688, 0.067),
+			Vector3(-0.054 * side, -0.697, 0.065),
+			Vector3(-0.053 * side, -0.700, 0.064),
+		]
+		var thumb_radii := [
+			Vector2(0.021, 0.021),
+			Vector2(0.0185, 0.0185),
+			Vector2(0.016, 0.016),
+			Vector2(0.014, 0.014),
+			Vector2(0.011, 0.011),
+			Vector2(0.0055, 0.0055),
+			Vector2(0.001, 0.001),
+		]
+		_append_tube_section(thumb_centers, thumb_radii, 16, vertices, normals, indices)
+
+		_mesh(parent, "Mitten", vertices, normals, indices, color)
+
 	func _build_volume_body() -> void:
 		super._build_volume_body()
 		if skirt_avatar_mode:

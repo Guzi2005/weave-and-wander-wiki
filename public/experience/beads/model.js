@@ -1,4 +1,6 @@
 import {beadStamp, WIDTHS, PITCH} from './facets.js';
+import {glassParams} from './lighting.js';
+import {AINU_NECKLACE,AINU_BRACELET} from './necklace-ainu.js';
 import {COWRIE_COLOR} from '../../library/cowrie.js';
 import {hasOrganicSurface,organicShadow} from './organic.js';
 export const SHAPES = {round:'圆珠', oval:'橄榄珠', facet:'切面珠', tube:'管珠', disc:'隔片',
@@ -11,6 +13,8 @@ export const MAX_BEADS = 256;
 export const MAX_LAYERS = 8;
 export const MAX_LENGTH = 500;
 export const MIN_LENGTH = 3;
+export const MAX_SIZE = 32;
+export const MIN_SIZE = 2;
 
 const samples = [
   ['青瓷','round','ceramic','#6eaaa1',9], ['朱砂','facet','stone','#c65d46',10],
@@ -43,14 +47,8 @@ export const GEM_DEFAULTS = {
   glass: {clarity: .74, marrow: .10, sparkle: .18},
   amber: {clarity: .54, marrow: .34, sparkle: .16},
 };
-export function effectiveGemParams(bead) {
-  const base = GEM_DEFAULTS[bead?.material] || {clarity: 0, marrow: 0, sparkle: 0};
-  return {
-    clarity: bead?.clarity ?? base.clarity,
-    marrow: bead?.marrow ?? base.marrow,
-    sparkle: bead?.sparkle ?? base.sparkle,
-  };
-}
+export const GEM_KEYS = ['clarity', 'marrow', 'sparkle', 'frost', 'gloss', 'transmit', 'speckle'];
+export const effectiveGemParams = bead => glassParams(bead, bead?.material);
 export const MATERIAL_PRESETS=Object.fromEntries(Object.keys(MATERIALS).map(material=>[material,
   classicRecipes.filter(row=>row[2]===material).map(([name,shape,,color,size,extra])=>({name,bead:{shape,material,color,size,...(extra||{})}}))]));
 
@@ -58,23 +56,31 @@ export const PRESETS = [
   {name:'青瓷与朱砂', length:19, pattern:[1,2,0,3,5,2,0,2,5,3,0,2], repeat:2},
   {name:'林间木语', length:22, pattern:[4,6,2,4,5,3,4,2], repeat:3},
   {name:'靛蓝长链', length:42, pattern:[7,3,2,0,3,7,2,3], repeat:5},
+  {id:'ainu-necklace', name:'阿伊努项链', ...AINU_NECKLACE},
+  {id:'ainu-bracelet', name:'阿伊努手串', ...AINU_BRACELET},
 ];
-export function makePreset(index) {
-  const {length,pattern,repeat} = PRESETS[index];
-  const beads = Array.from({length:repeat},()=>pattern.map(i=>({...BEAD_SAMPLES[i].bead}))).flat();
-  return {schema:'ww-bead-strand',version:1,length:Math.max(length,minimumLength(beads)),beads};
+export function presetIndex(key){
+  const index=typeof key==='number'||/^\d+$/.test(key)?Number(key):PRESETS.findIndex(p=>p.id===key);
+  return Number.isInteger(index)&&index>=0&&index<PRESETS.length?index:-1;
+}
+export function makePreset(key) {
+  const index=presetIndex(key);
+  if(index<0)throw Error('未知的串珠款式。');
+  const {length,pattern,repeat,beads:preset,mode}=PRESETS[index];
+  const beads=preset?preset.map(b=>({...b})):Array.from({length:repeat},()=>pattern.map(i=>({...BEAD_SAMPLES[i].bead}))).flat();
+  return {schema:'ww-bead-strand',version:1,length:Math.max(length,minimumLength(beads)),beads,...(mode?{mode}:{})};
 }
 export const minimumLength = beads => Math.max(MIN_LENGTH, Math.ceil(beads.reduce((sum,b)=>sum+b.size*WIDTHS[b.shape],0)-1e-8)/10);
 export function parseBead(b){
   if (!b || typeof b.shape!=='string' || !Object.hasOwn(SHAPES,b.shape) || typeof b.material!=='string' || !Object.hasOwn(MATERIALS,b.material)
-    || typeof b.color!=='string' || !/^#[0-9a-f]{6}$/i.test(b.color) || !Number.isFinite(b.size) || b.size<2 || b.size>24)
+    || typeof b.color!=='string' || !/^#[0-9a-f]{6}$/i.test(b.color) || !Number.isFinite(b.size) || b.size<MIN_SIZE || b.size>MAX_SIZE)
     throw Error('图纸包含无效的珠子。');
   if ((b.faceted!==undefined && typeof b.faceted!=='boolean') || (b.angle!==undefined && !Number.isFinite(b.angle)))
     throw Error('图纸中的切面或珠子角度无效。');
   const result={shape:b.shape,material:b.material,color:b.color.toLowerCase(),size:b.size};
   if(b.faceted!==undefined)result.faceted=b.faceted;
   if(b.angle!==undefined)result.angle=((b.angle%360)+360)%360;
-  for(const key of ['clarity','marrow','sparkle']){
+  for(const key of GEM_KEYS){
     if(b[key]!==undefined){
       if(!Number.isFinite(b[key])||b[key]<0||b[key]>1)throw Error('图纸中的宝石质感参数无效。');
       result[key]=Math.round(b[key]*100)/100;

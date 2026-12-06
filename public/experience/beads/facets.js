@@ -1,7 +1,7 @@
 import {COWRIE_RADII} from '../../library/cowrie.js';
 import {hasOrganicSurface,organicStamp} from './organic.js';
 import {clayTint,clayGrain} from './earthenware.js';
-import {materialFinish,printPalette} from './lighting.js';
+import {materialFinish,printPalette,tint,glassParams} from './lighting.js';
 // Orthographic, face-lit meshes. Keep the same projection for the editor and shelf artwork.
 export const WIDTHS = {round:1, oval:1.36, facet:1, tube:1.18, disc:.42,
   cube:1, bicone:1.22, drop:1.35, melon:1, ring:1.1, flower:1, star:1.05,
@@ -187,10 +187,10 @@ export function beadStamp(bead,angle,clipId,pitch=PITCH,environment='studio'){
   const cr=Math.cos(roll),sr=Math.sin(roll);
   const points=mesh.vertices.map(([x,y,z])=>project([x,y*cr-z*sr,y*sr+z*cr],cos,sin,foreshortening,sinPitch));
   const flat=environment==='flat',strong=environment==='strong',palette=flat?printPalette(color):null;
-  const gem={clarity:bead.clarity,marrow:bead.marrow,sparkle:bead.sparkle};
-  const clarity=bead.clarity??(material==='glass'?.74:material==='stone'?.36:material==='amber'?.54:0);
+  const gem=glassParams(bead,material);
+  const clarity=gem.clarity;
   const translucent=!flat&&(material==='glass'||(clarity>=.25&&(material==='stone'||material==='amber')));
-  const transmit=material==='glass'?(.28+.54*clarity):(.52*clarity);
+  const {transmit,frost,gloss,speckle}=gem;
   const visible=[], front=[];
   for(const face of mesh.faces){
     const vertices=face.map(i=>points[i]);
@@ -201,9 +201,11 @@ export function beadStamp(bead,angle,clipId,pitch=PITCH,environment='studio'){
     const lightNormal=back?normal.map(n=>-n):normal;
     const lit=faceted?lightNormal.map(v=>Math.round(v*5)/5):lightNormal;
     const key=-.51*lit[0]-.64*lit[1]+.57*lit[2];
-    const fill=flat?palette[key<-.2?0:key<.19?1:key<.77?2:3]:faceColor(base,lit,material,strong);
+    const litFill=flat?palette[key<-.2?0:key<.19?1:key<.77?2:3]:faceColor(base,lit,material,strong);
+    // Frosted glass diffuses the internal facets into an even milky body.
+    const fill=frost>.005?tint(litFill,color,frost*.55):litFill;
     // Transmitted colour comes from the projected rear facets; oblique crown faces transmit less.
-    const opacity=translucent&&!back?' fill-opacity="'+Math.max(.34,1-transmit*(.32+.45*normal[2])).toFixed(2)+'"':'';
+    const opacity=translucent&&!back?' fill-opacity="'+Math.max(.34,1-transmit*(1-frost*.55)*(.32+.45*normal[2])).toFixed(2)+'"':'';
     visible.push({depth:vertices.reduce((sum,v)=>sum+v[2],0)/vertices.length,
       path:'<path d="M'+vertices.map(point).join(' ')+'Z" fill="'+fill+'"'+opacity+'/>'});
   }
@@ -212,9 +214,12 @@ export function beadStamp(bead,angle,clipId,pitch=PITCH,environment='studio'){
   // Blend the polygon lighting across curved polished surfaces while leaving
   // cylindrical rims, holes and the silhouette of a cut stone crisp.
   const polish=!flat&&!faceted && (shape==='round'||shape==='oval');
+  const sheen=polish?.78*(.45+gloss*1.1)*(1-frost*.45):0;
   const gradient=polish?`<radialGradient id="${clipId}-polish" cx="32%" cy="25%" r="76%"><stop stop-color="${faceColor(base,[-.48,-.6,.64],material,strong)}"/><stop offset=".43" stop-color="${color}"/><stop offset="1" stop-color="${faceColor(base,[.65,.72,.24],material,strong)}"/></radialGradient>`:'';
-  const finish=polish?`<path d="${outline}" fill="url(#${clipId}-polish)" opacity=".78"/>`:'';
+  const finish=polish?`<path d="${outline}" fill="url(#${clipId}-polish)" opacity="${sheen.toFixed(2)}"/>`:'';
+  // Light concentrates where it passes through the thinnest glass at the rim.
+  const glow=translucent&&transmit>.12&&frost<.98?`<radialGradient id="${clipId}-glow" cx="50%" cy="50%" r="50%"><stop offset=".56" stop-color="${color}" stop-opacity="0"/><stop offset=".9" stop-color="${tint(color,'#f4fbff',.5)}" stop-opacity="${(transmit*.36*(1-frost)).toFixed(2)}"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>`:'';
   const grain=material==='earthenware'&&!flat?clayGrain(angle,pitch):'';
-  const sheen=flat?'':materialFinish(material,color,clipId,angle,bead.angle??0,strong,gem);
-  return `<defs>${gradient}<clipPath id="${clipId}"><path d="${outline}"/></clipPath></defs><g clip-path="url(#${clipId})"><path d="${outline}" fill="${color}"/><g shape-rendering="crispEdges">${visible.map(f=>f.path).join('')}</g>${finish}${sheen}${grain}</g>`;
+  const surface=flat?'':materialFinish(material,color,clipId,angle,bead.angle??0,strong,gem);
+  return `<defs>${gradient}${glow}<clipPath id="${clipId}"><path d="${outline}"/></clipPath></defs><g clip-path="url(#${clipId})"><path d="${outline}" fill="${color}"/><g shape-rendering="crispEdges">${visible.map(f=>f.path).join('')}</g>${finish}${glow?`<path d="${outline}" fill="url(#${clipId}-glow)"/>`:''}${surface}${grain}</g>`;
 }

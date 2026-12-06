@@ -656,7 +656,7 @@ async function route() {
       const {mountExperience}=await import('/experience/desktop.js');
       if(isStale(token))return;
       activeExperience=mountExperience(view,{
-        app:pathPart.split('/')[2]||'home', drawing:params.get('drawing'),
+        app:pathPart.split('/')[2]||'home', drawing:params.get('drawing'), preset:(params.get('preset')||'').trim().slice(0,40),
         sourceImage:assetImagePath(params.get('source')), sourceName:(params.get('name')||'').trim().slice(0,100),
         onNavigate:app=>{location.hash='#/experience/'+app;}
       });

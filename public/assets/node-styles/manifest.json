@@ -215,6 +215,34 @@
       }
     },
     {
+      "id": "ainu-necklace",
+      "group": "ethnic-accessories",
+      "label": "项链",
+      "image": "/assets/node-styles/ainu-necklace.webp",
+      "recipe": "/experience/beads/necklace-ainu.js",
+      "href": "#/experience/beads?preset=ainu-necklace",
+      "record_id": "WW-BKM-12-446",
+      "parameters": {
+        "珠数": 95,
+        "线长 / cm": 127,
+        "最大珠径 / mm": 29.9
+      }
+    },
+    {
+      "id": "ainu-bracelet",
+      "group": "ethnic-accessories",
+      "label": "手串",
+      "image": "/assets/node-styles/ainu-bracelet.webp",
+      "recipe": "/experience/beads/necklace-ainu.js",
+      "href": "#/experience/beads?preset=ainu-bracelet",
+      "record_id": "WW-BKM-12-446",
+      "parameters": {
+        "珠数": 15,
+        "线长 / cm": 19,
+        "最大珠径 / mm": 16
+      }
+    },
+    {
       "id": "qipao",
       "group": "garment-patterns",
       "label": "旗袍",
