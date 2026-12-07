@@ -1,3 +1,13 @@
+## 2026-12-07 · 重构「艾格拉」逐股立体毛线缠绕网格、1:1 比例与灵动摆动 AR 项链
+
+- **重构逐股立体毛线缠绕与 3 股搓捻绒面材质**（`public/experience/aigala/mesh.js`）：
+  - 将 `buildRingShellGeometry` 从平滑薄膜壳重构为真正一根根并排紧密缠绕的**圆柱形羊毛线线圈**（`strandCount = 2..12` 股、每段 `6` 边圆管，中心线于十字竹木骨架交角处自动平滑包绕形成斜向凸起包脊），并在顶点色烘焙深层线间缝隙 AO，消除平滑平板感；
+  - 将 `getWoolTextures()` 升级为 `256×128` 3 股 Z 捻毛线凹凸高度图、切线空间 `normalMap`（`normalScale: 1.45–1.55`）与低光泽高对比纤维明暗图（`specularIntensity: 0.02`、`sheen: 0.95`），正反面、侧视及细绳均呈现清晰的搓捻羊毛线绒感；同步重导 `public/assets/models/deang_aigala.glb`（`955 KB`）与 `public/assets/node-styles/deang-aigala.json`。
+- **修复 AR 项链偏小、跟踪不准与僵硬问题**（`public/experience/aigala/try-on/tracker.js`、`ar-stage.js`、`camera.js`）：
+  - 新增 `trackNecklacePose`，改用真实肩宽基准（`0.37 m`）结合三维前后景透视缩短补偿、嘴部与颈窝中心对齐、`roll` 倾角、`yaw` 偏转及左右锁骨挂绳出绳点（`collarL`/`collarR`），并以速度自适应 1-Euro 滤波消除抖动与掉帧闪烁；
+  - 在 `ar-stage.js` 将僵硬直线双绳改为 **12 段曲线动态垂坠羊毛挂绳**，接入围绕挂绳顶点的次级胸前摆锤（侧向加速度惯性晃动、颠簸微弹、重心竖直回正、微弱呼吸摆及实时触屏拨动/旋转），顶部工具条补齐 `－ 1.0× ＋`（`0.75×–1.45×`）佩戴缩放微调（`public/experience/aigala/try-on/index.html`、`try-on.css`、`public/experience/aigala/editor.css`）。
+- **验证与发布**：`tests/aigala.test.mjs` 新增立体羊毛股数/`normalMap` 校验与 `trackNecklacePose` 1:1 比例/侧身防缩水回归测试；`npm run check`（365 文件通过）、`npm test`（`372/372` 全通过）与 `npm run build:public`（`wiki-31c3706-8721ee6a`，788 条记录）全部通过；浏览器近距特写与 AR 弹窗实机复核 0 控制台/CSP 报错，并完成 `origin/main` 推送与 Cloudflare Pages 部署上线。
+
 ## 2026-12-07 · 修复线上管理员主页信息保存后被重置与个人主页世界地图中国地图规范问题
 
 - **修复管理员主页无法保存信息、随即被重置的问题**：

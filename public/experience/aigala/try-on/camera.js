@@ -1,7 +1,6 @@
 import { defaultAigala, parseAigala } from '../model.js';
 import { createAigalaArRenderer } from './ar-stage.js';
-import { resolveArTarget } from './tracker.js';
-import { neckPose } from '../../beads/try-on/neck.js';
+import { resolveArTarget, trackNecklacePose } from './tracker.js';
 
 const $ = s => document.querySelector(s);
 const video = $('video');
@@ -10,8 +9,10 @@ const cameraBtn = $('#camera');
 const swapBtn = $('#switch-camera');
 const statusEl = $('#status');
 const stageEl = $('#stage');
+const scaleOutEl = $('#scale-val');
 
 let mode = 'auto'; // 'auto' | 'necklace' | 'pinch'
+let scaleMult = 1.0;
 let session = null;
 let ar = null;
 let initialized = false;
@@ -26,6 +27,12 @@ function setMode(next) {
   document.querySelectorAll('[data-ar-mode]').forEach(btn => {
     btn.setAttribute('aria-pressed', String(btn.dataset.arMode === mode));
   });
+}
+
+function adjustScale(delta) {
+  scaleMult = Math.max(0.75, Math.min(1.45, Math.round((scaleMult + delta) * 100) / 100));
+  if (ar) scaleMult = ar.setUserScale(scaleMult);
+  if (scaleOutEl) scaleOutEl.textContent = `${scaleMult.toFixed(1)}×`;
 }
 
 function setCameraButton(on) {
@@ -141,8 +148,8 @@ async function start(deviceId) {
     function frame(now) {
       if (session !== live) return;
       try {
-        if (now - lastSeen > 320) target = null;
-        if (video.readyState >= 2 && video.currentTime !== lastVideoTime && now - lastDetectTime >= 30) {
+        if (now - lastSeen > 480) target = null;
+        if (video.readyState >= 2 && video.currentTime !== lastVideoTime && now - lastDetectTime >= 24) {
           const dt = Number.isFinite(lastDetectTime) ? (now - lastDetectTime) / 1000 : 1 / 30;
           lastVideoTime = video.currentTime;
           lastDetectTime = now;
@@ -160,7 +167,7 @@ async function start(deviceId) {
             handedness: handRes.handedness?.[i]?.[0],
           })) || [];
           const pose = poseRes?.landmarks?.[0]
-            ? neckPose(poseRes.landmarks[0], poseRes.worldLandmarks?.[0], vw, vh, w, h)
+            ? trackNecklacePose(poseRes.landmarks[0], poseRes.worldLandmarks?.[0], vw, vh, w, h, mirror)
             : null;
 
           const next = resolveArTarget({ mode, hands, pose, vw, vh, width: w, height: h, mirror, prev: target, dt });
@@ -174,7 +181,7 @@ async function start(deviceId) {
         if (target?.kind === 'pinch') {
           setStatus('已捏住拎起 · 左右晃动或捻转指尖可带动流苏摆动');
         } else if (target?.kind === 'necklace') {
-          setStatus(mode === 'auto' ? '项链佩戴中 · 拇指与食指捏合即可拎上手' : '项链试戴中');
+          setStatus(mode === 'auto' ? '项链佩戴中 · 轻触屏幕可拨动，捏指可拎上手' : '项链试戴中 · 轻触或拖转挂件可拨动');
         } else if (mode === 'pinch') {
           setStatus('将手伸入画面，拇指与食指轻捏即可拎起挂件');
         } else if (mode === 'necklace') {
@@ -207,6 +214,7 @@ function init(rawDesign, autostart) {
     const design = parseAigala(rawDesign);
     ar?.dispose();
     ar = createAigalaArRenderer(canvas, design);
+    ar.setUserScale(scaleMult);
     cameraBtn.disabled = false;
     runStandbyLoop();
     if (autostart && !document.hidden) void start();
@@ -223,18 +231,18 @@ function back() {
   else location.href = '/#/experience/aigala';
 }
 
-// Standby touch/drag interaction on canvas before camera opens
+// Interactive horizontal drag spin & tap flick both before and during live AR
 let dragging = false;
 let lastX = 0;
 let startX = 0;
 stageEl.addEventListener('pointerdown', e => {
-  if (session || e.button !== 0) return;
+  if (e.button !== 0 || e.target.closest('header, .dock')) return;
   dragging = true;
   lastX = e.clientX;
   startX = e.clientX;
 });
 stageEl.addEventListener('pointermove', e => {
-  if (!dragging || session || !ar) return;
+  if (!dragging || !ar) return;
   const dx = e.clientX - lastX;
   lastX = e.clientX;
   ar.addDragSpin((dx * Math.PI * 2) / Math.max(240, canvas.clientWidth));
@@ -242,13 +250,16 @@ stageEl.addEventListener('pointermove', e => {
 const endDrag = e => {
   if (!dragging) return;
   dragging = false;
-  if (!session && Math.abs(e.clientX - startX) < 5) ar?.flick();
+  if (Math.abs(e.clientX - startX) < 6) ar?.flick();
 };
 stageEl.addEventListener('pointerup', endDrag);
 stageEl.addEventListener('pointercancel', endDrag);
 
 document.querySelectorAll('[data-ar-mode]').forEach(btn => {
   btn.addEventListener('click', () => setMode(btn.dataset.arMode));
+});
+document.querySelectorAll('[data-ar-scale]').forEach(btn => {
+  btn.addEventListener('click', () => adjustScale(Number(btn.dataset.arScale) * 0.1));
 });
 $('#back').onclick = back;
 cameraBtn.onclick = () => (session ? stop() : void start());

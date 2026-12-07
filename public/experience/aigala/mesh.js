@@ -15,35 +15,61 @@ let cachedWoolTextures = null;
 
 function getWoolTextures() {
   if (cachedWoolTextures) return cachedWoolTextures;
-  const size = 128;
-  const bumpData = new Uint8Array(size * size * 4);
-  const albedoData = new Uint8Array(size * size * 4);
+  const w = 256;
+  const h = 128;
+  const heightField = new Float32Array(w * h);
+  const bumpData = new Uint8Array(w * h * 4);
+  const normalData = new Uint8Array(w * h * 4);
+  const albedoData = new Uint8Array(w * h * 4);
 
-  for (let y = 0; y < size; y++) {
-    const v = y / size;
-    for (let x = 0; x < size; x++) {
-      const u = x / size;
-      const idx = (y * size + x) * 4;
-      // Coarse wool strand ridges across V + diagonal Z-twist plies along U/V
-      const strandWave = Math.pow(Math.abs(Math.sin(v * Math.PI * 6)), 0.45);
-      const plyWave = 0.5 + 0.5 * Math.sin((u * 14 + v * 12) * TAU);
-      const twistAlt = 0.5 + 0.5 * Math.cos((u * 28 - v * 6) * TAU);
-      // Tileable deterministic wool fuzz micro-grain
-      const grain = Math.sin((u * 41 + v * 29) * TAU) * Math.cos((u * 53 - v * 37) * TAU) * 0.5 + 0.5;
-
-      const height = T.MathUtils.clamp(
-        strandWave * 0.62 + plyWave * 0.24 + twistAlt * 0.06 + grain * 0.08,
+  for (let y = 0; y < h; y++) {
+    const v = y / h;
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      // Strong 3-ply Z-twist diagonal yarn ridges along tube axis (u) & circumference (v)
+      const ply3 = Math.pow(0.5 + 0.5 * Math.sin((u * 10 + v * 3) * TAU), 0.72);
+      const plySub = 0.5 + 0.5 * Math.sin((u * 26 + v * 7) * TAU);
+      const wrapMicro = 0.5 + 0.5 * Math.cos((v * 14 - u * 4) * TAU);
+      // Deterministic spun wool fuzz grain
+      const fuzz = 0.5 + 0.5 * Math.sin((u * 53 + v * 31) * TAU) * Math.cos((u * 71 - v * 43) * TAU);
+      heightField[y * w + x] = T.MathUtils.clamp(
+        ply3 * 0.58 + plySub * 0.22 + wrapMicro * 0.08 + fuzz * 0.12,
         0,
         1,
       );
-      const shade = T.MathUtils.clamp(0.84 + height * 0.16, 0, 1);
+    }
+  }
 
+  for (let y = 0; y < h; y++) {
+    const yPrev = (y - 1 + h) % h;
+    const yNext = (y + 1) % h;
+    for (let x = 0; x < w; x++) {
+      const xPrev = (x - 1 + w) % w;
+      const xNext = (x + 1) % w;
+      const idx = (y * w + x) * 4;
+      const height = heightField[y * w + x];
+
+      const dHdu = (heightField[y * w + xNext] - heightField[y * w + xPrev]) * 2.8;
+      const dHdv = (heightField[yNext * w + x] - heightField[yPrev * w + x]) * 2.4;
+      const invLen = 1 / Math.hypot(-dHdu, -dHdv, 1);
+      const nx = -dHdu * invLen;
+      const ny = -dHdv * invLen;
+      const nz = 1 * invLen;
+
+      const shade = T.MathUtils.clamp(0.74 + height * 0.26, 0, 1);
       const bv = Math.round(height * 255);
       const av = Math.round(shade * 255);
+
       bumpData[idx] = bv;
       bumpData[idx + 1] = bv;
       bumpData[idx + 2] = bv;
       bumpData[idx + 3] = 255;
+
+      normalData[idx] = Math.round((nx * 0.5 + 0.5) * 255);
+      normalData[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      normalData[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+      normalData[idx + 3] = 255;
+
       albedoData[idx] = av;
       albedoData[idx + 1] = av;
       albedoData[idx + 2] = av;
@@ -52,7 +78,7 @@ function getWoolTextures() {
   }
 
   const setupTex = (data) => {
-    const tex = new T.DataTexture(data, size, size, T.RGBAFormat);
+    const tex = new T.DataTexture(data, w, h, T.RGBAFormat);
     tex.wrapS = T.RepeatWrapping;
     tex.wrapT = T.RepeatWrapping;
     tex.magFilter = T.LinearFilter;
@@ -64,6 +90,7 @@ function getWoolTextures() {
 
   cachedWoolTextures = {
     bumpMap: setupTex(bumpData),
+    normalMap: setupTex(normalData),
     albedoMap: setupTex(albedoData),
   };
   return cachedWoolTextures;
@@ -79,18 +106,20 @@ function makeStickMaterial(hex) {
   });
 }
 
-function makeYarnMaterial(hex, roughness = 0.98, bumpScale = 0.0021) {
+export function makeYarnMaterial(hex, roughness = 0.99, bumpScale = 0.0024, normalStrength = 1.45) {
   const col = new T.Color(hex);
-  const { bumpMap, albedoMap } = getWoolTextures();
+  const { bumpMap, normalMap, albedoMap } = getWoolTextures();
   return new T.MeshPhysicalMaterial({
     color: col,
     roughness,
     metalness: 0.0,
-    specularIntensity: 0.04,
-    sheen: 0.88,
-    sheenRoughness: 0.88,
-    sheenColor: col.clone().lerp(new T.Color('#ffffff'), 0.28),
+    specularIntensity: 0.02,
+    sheen: 0.95,
+    sheenRoughness: 0.85,
+    sheenColor: col.clone().lerp(new T.Color('#ffffff'), 0.30),
     map: albedoMap,
+    normalMap,
+    normalScale: new T.Vector2(normalStrength, normalStrength),
     bumpMap,
     bumpScale,
     vertexColors: true,
@@ -276,83 +305,128 @@ export function buildPompomObject(radiusM, hex, fluff = 0.52, style = 'flocked',
   return group;
 }
 
-function buildRingShellGeometry(vertsCm, f0, f1, turns, stickRadM, cmToM) {
+function buildRingShellGeometry(vertsCm, f0, f1, turns, stickRadM, cmToM, ringSeed = 0) {
   const arms = vertsCm.length;
-  const radSteps = Math.max(4, Math.min(24, turns * 4));
+  const avgRadiusM = (vertsCm.reduce((s, v) => s + Math.hypot(v[0], v[1]), 0) / Math.max(1, arms)) * cmToM;
+  const bandSpanM = Math.max(0.002, (f1 - f0) * avgRadiusM);
+  const strandCount = Math.max(2, Math.min(12, Math.round(turns * 2.2)));
+  const rStrandM = T.MathUtils.clamp((bandSpanM / (strandCount * 2)) * 1.15, 0.00095, 0.0026);
   const segPerEdge = 6;
   const perimPts = arms * segPerEdge;
+  const radialSegs = 6;
+  const vertsPerRing = radialSegs + 1;
 
   const positions = [];
   const colors = [];
   const uvs = [];
   const indices = [];
 
-  const ringPoint = (f, edgeIdx, u) => {
-    const a = vertsCm[edgeIdx];
-    const b = vertsCm[(edgeIdx + 1) % arms];
-    const x = T.MathUtils.lerp(a[0], b[0], u) * f * cmToM;
-    const y = T.MathUtils.lerp(a[1], b[1], u) * f * cmToM;
-    const nearStick = Math.exp(-Math.pow(Math.min(u, 1 - u) * 6.5, 2));
-    const phase = ((f - f0) / Math.max(1e-4, f1 - f0)) * turns;
-    const pillow = Math.pow(0.5 + 0.5 * Math.sin(phase * TAU), 0.62) - 0.5;
-    const baseZ = stickRadM * (1.28 - 0.36 * f) + 0.0012 * (1 - f);
-    const z = Math.max(0.0008, baseZ + pillow * 0.00095 + nearStick * stickRadM * 0.42);
-    const shade = T.MathUtils.clamp(0.90 + pillow * 0.14 + nearStick * 0.03, 0.76, 1.0);
-    const edgeLenM = Math.hypot(b[0] - a[0], b[1] - a[1]) * f * cmToM;
-    const uCoord = (edgeIdx + u) * (edgeLenM / 0.012);
-    const vCoord = phase * 0.42;
-    return { x, y, z, shade, uCoord, vCoord };
-  };
+  for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
+    const sign = sideIdx === 0 ? 1 : -1;
 
-  // Front face vertices: (radSteps + 1) rings of perimPts
-  // Back face vertices: (radSteps + 1) rings of perimPts
-  const pushSurface = (sign) => {
-    const baseOffset = positions.length / 3;
-    for (let r = 0; r <= radSteps; r++) {
-      const f = T.MathUtils.lerp(f0, f1, r / radSteps);
+    for (let k = 0; k < strandCount; k++) {
+      const fBase = T.MathUtils.lerp(f0, f1, (k + 0.5) / strandCount);
+      const toneShift = 0.94 + Math.sin(k * 7.3 + ringSeed * 3.1 + sign) * 0.05;
+      const baseZ = stickRadM * (1.22 - 0.14 * fBase) + rStrandM * 0.42;
+
+      // Sample center polyline around this concentric wool coil
+      const loopPts = [];
+      const loopOut = [];
+      const loopR = [];
+      const loopLen = [];
+      let accLen = 0;
+
       for (let e = 0; e < arms; e++) {
+        const a = vertsCm[e];
+        const b = vertsCm[(e + 1) % arms];
+        const edgeDx = (b[0] - a[0]) * fBase * cmToM;
+        const edgeDy = (b[1] - a[1]) * fBase * cmToM;
+        const edgeLen = Math.max(1e-5, Math.hypot(edgeDx, edgeDy));
+        const mx = (a[0] + b[0]) * 0.5;
+        const my = (a[1] + b[1]) * 0.5;
+        let ox = -edgeDy / edgeLen;
+        let oy = edgeDx / edgeLen;
+        if (ox * mx + oy * my < 0) {
+          ox = -ox;
+          oy = -oy;
+        }
+
         for (let s = 0; s < segPerEdge; s++) {
           const u = s / segPerEdge;
-          const pt = ringPoint(f, e, u);
-          positions.push(pt.x, pt.y, pt.z * sign);
-          colors.push(pt.shade, pt.shade, pt.shade);
-          uvs.push(pt.uCoord, pt.vCoord);
+          const jitter = Math.sin((k * 13 + e * 7 + s * 5 + ringSeed) * 1.73) * 0.00014;
+          const fLocal = fBase + jitter / Math.max(0.01, avgRadiusM);
+          const sag = Math.sin(u * Math.PI) * 0.00018;
+          const x = T.MathUtils.lerp(a[0], b[0], u) * fLocal * cmToM - ox * sag;
+          const y = T.MathUtils.lerp(a[1], b[1], u) * fLocal * cmToM - oy * sag;
+          const nearStick = Math.exp(-Math.pow(Math.min(u, 1 - u) * 7.2, 2));
+          const z = (baseZ + nearStick * stickRadM * 0.52) * sign;
+          const localR = rStrandM * (1 + nearStick * 0.14);
+
+          if (loopPts.length > 0) {
+            const prev = loopPts[loopPts.length - 1];
+            accLen += Math.hypot(x - prev[0], y - prev[1], z - prev[2]);
+          }
+          loopPts.push([x, y, z]);
+          loopOut.push([ox, oy]);
+          loopR.push(localR);
+          loopLen.push(accLen);
         }
       }
-    }
-    for (let r = 0; r < radSteps; r++) {
-      const rowA = baseOffset + r * perimPts;
-      const rowB = baseOffset + (r + 1) * perimPts;
+
+      const startVert = positions.length / 3;
+      const totalPts = loopPts.length;
+      for (let pi = 0; pi < totalPts; pi++) {
+        const pPrev = loopPts[(pi - 1 + totalPts) % totalPts];
+        const pCurr = loopPts[pi];
+        const pNext = loopPts[(pi + 1) % totalPts];
+        const tdx = pNext[0] - pPrev[0];
+        const tdy = pNext[1] - pPrev[1];
+        const tLen = Math.max(1e-6, Math.hypot(tdx, tdy));
+        let nx = -tdy / tLen;
+        let ny = tdx / tLen;
+        if (nx * pCurr[0] + ny * pCurr[1] < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+        loopOut[pi] = [nx, ny];
+      }
+      const closeSegLen = Math.hypot(
+        loopPts[0][0] - loopPts[totalPts - 1][0],
+        loopPts[0][1] - loopPts[totalPts - 1][1],
+        loopPts[0][2] - loopPts[totalPts - 1][2],
+      );
+
+      for (let p = 0; p <= perimPts; p++) {
+        const pi = p % totalPts;
+        const [cx, cy, cz] = loopPts[pi];
+        const [ox, oy] = loopOut[pi];
+        const r = loopR[pi];
+        const uTex = (p === perimPts ? accLen + closeSegLen : loopLen[pi]) / 0.0095;
+
+        for (let j = 0; j <= radialSegs; j++) {
+          const a = (j / radialSegs) * TAU;
+          const ca = Math.cos(a);
+          const sa = Math.sin(a);
+          positions.push(cx + ox * ca * r, cy + oy * ca * r, cz + sa * r * sign);
+          const creaseAo = T.MathUtils.clamp((0.52 + 0.48 * Math.pow(0.5 + 0.5 * sa, 0.85)) * toneShift, 0.48, 1.0);
+          colors.push(creaseAo, creaseAo, creaseAo);
+          uvs.push(uTex, j / radialSegs);
+        }
+      }
+
       for (let p = 0; p < perimPts; p++) {
-        const pn = (p + 1) % perimPts;
-        if (sign > 0) {
-          indices.push(rowA + p, rowB + p, rowB + pn, rowA + p, rowB + pn, rowA + pn);
-        } else {
-          indices.push(rowA + p, rowB + pn, rowB + p, rowA + p, rowA + pn, rowB + pn);
+        const rowA = startVert + p * vertsPerRing;
+        const rowB = startVert + (p + 1) * vertsPerRing;
+        for (let j = 0; j < radialSegs; j++) {
+          if (sign > 0) {
+            indices.push(rowA + j, rowB + j, rowB + j + 1, rowA + j, rowB + j + 1, rowA + j + 1);
+          } else {
+            indices.push(rowA + j, rowB + j + 1, rowB + j, rowA + j, rowA + j + 1, rowB + j + 1);
+          }
         }
       }
     }
-    return baseOffset;
-  };
-
-  const frontBase = pushSurface(1);
-  const backBase = pushSurface(-1);
-
-  // Stitch outer rim & inner rim between front and back
-  const stitchRim = (ringRow, outward) => {
-    const fRow = frontBase + ringRow * perimPts;
-    const bRow = backBase + ringRow * perimPts;
-    for (let p = 0; p < perimPts; p++) {
-      const pn = (p + 1) % perimPts;
-      if (outward) {
-        indices.push(fRow + p, bRow + p, bRow + pn, fRow + p, bRow + pn, fRow + pn);
-      } else {
-        indices.push(fRow + p, bRow + pn, bRow + p, fRow + p, fRow + pn, bRow + pn);
-      }
-    }
-  };
-  stitchRim(radSteps, true);
-  if (f0 > 0.03) stitchRim(0, false);
+  }
 
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
@@ -360,6 +434,7 @@ function buildRingShellGeometry(vertsCm, f0, f1, turns, stickRadM, cmToM) {
   geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
+  geo.userData.strandCount = strandCount;
   return geo;
 }
 
@@ -407,8 +482,8 @@ function buildEyeCoreGroup(eyeConfig, cmToM, namePrefix = 'Eye') {
       const f0 = acc === 0 ? 0.02 : acc / totalTurns;
       acc += ring.turns;
       const f1 = acc / totalTurns;
-      const geo = buildRingShellGeometry(scaledVerts, f0, f1, ring.turns, stickRadM, cmToM);
-      const mesh = new T.Mesh(geo, makeYarnMaterial(ring.color, 0.98, 0.0024));
+      const geo = buildRingShellGeometry(scaledVerts, f0, f1, ring.turns, stickRadM, cmToM, idx * 1.9);
+      const mesh = new T.Mesh(geo, makeYarnMaterial(ring.color, 0.99, 0.0028, 1.55));
       mesh.name = `${namePrefix}Ring${idx}`;
       layer.add(mesh);
     });

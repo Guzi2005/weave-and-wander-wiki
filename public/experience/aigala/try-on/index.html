@@ -19,10 +19,17 @@
     <button id="back" class="control" aria-label="返回挂件工坊" title="返回挂件工坊">
       <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>
     </button>
-    <div id="ar-modes" role="group" aria-label="交互模式">
-      <button type="button" data-ar-mode="auto" aria-pressed="true">自动</button>
-      <button type="button" data-ar-mode="necklace" aria-pressed="false">当项链戴</button>
-      <button type="button" data-ar-mode="pinch" aria-pressed="false">手捏拎起</button>
+    <div class="ar-top-pills">
+      <div id="ar-modes" role="group" aria-label="交互模式">
+        <button type="button" data-ar-mode="auto" aria-pressed="true">自动</button>
+        <button type="button" data-ar-mode="necklace" aria-pressed="false">当项链戴</button>
+        <button type="button" data-ar-mode="pinch" aria-pressed="false">手捏拎起</button>
+      </div>
+      <div id="ar-scale" role="group" aria-label="佩戴大小微调">
+        <button type="button" data-ar-scale="-1" aria-label="缩小挂件" title="缩小">－</button>
+        <output id="scale-val">1.0×</output>
+        <button type="button" data-ar-scale="1" aria-label="放大挂件" title="放大">＋</button>
+      </div>
     </div>
     <button id="switch-camera" class="control" aria-label="切换摄像头" title="切换摄像头" hidden>
       <svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 0 1 15-4l2 2m0-5v5h-5M21 14a9 9 0 0 1-15 4l-2-2m0 5v-5h5"/></svg>

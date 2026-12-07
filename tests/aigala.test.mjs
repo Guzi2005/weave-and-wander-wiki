@@ -12,7 +12,7 @@ import {
 } from '../public/experience/aigala/model.js';
 import { createAigalaPhysics } from '../public/experience/aigala/physics.js';
 import { applyAigalaPhysics, buildAigalaMesh, buildPompomObject, exportAigalaGLB } from '../public/experience/aigala/mesh.js';
-import { detectPinchHold, resolveArTarget } from '../public/experience/aigala/try-on/tracker.js';
+import { detectPinchHold, resolveArTarget, trackNecklacePose } from '../public/experience/aigala/try-on/tracker.js';
 import { workThumbnail } from '../public/experience/work-thumbnails.js';
 import { createAssetPreview, assetHref } from '../public/library/asset-preview.js';
 import { tabSections } from '../public/library/navigation-sections.js';
@@ -125,7 +125,10 @@ test('程序化三维网格支持 4/6/8 臂、双层错位及全类型挂链节�
   assert.ok(pairedBuilt.root.getObjectByName('CornerPompom0Back'));
   const ring0 = pairedBuilt.root.getObjectByName('MainEyeRing0');
   assert.ok(ring0?.material?.bumpMap, 'yarn winding carries wool bumpMap');
+  assert.ok(ring0?.material?.normalMap, 'yarn winding carries 3-ply wool normalMap');
   assert.ok(ring0?.material?.roughness >= 0.95, 'yarn material is matte, not plastic');
+  assert.ok((ring0?.geometry?.userData?.strandCount || 0) >= 2, 'each concentric ring is built from discrete 3D wool strands');
+  assert.ok((ring0?.geometry?.getAttribute('position')?.count || 0) >= 400, '3D yarn coils carry rich strand geometry');
   pairedBuilt.dispose();
 
   // Decoupled yarn thickness on yarn pompoms: changing radius keeps yarnRadiusM constant
@@ -307,4 +310,27 @@ test('AR 试戴跟踪：捏手识别滞回、自动切换项链/手拎与镜像�
 
   const forcedPinchNoGrab = resolveArTarget({ mode: 'pinch', hands: [openHand], pose: neck, vw: 960, vh: 720, width: 960, height: 720, mirror: false });
   assert.equal(forcedPinchNoGrab, null, 'forced pinch waits until hand pinches');
+
+  // trackNecklacePose tests: 1:1 true scale, shoulder foreshortening compensation, roll & collar anchors
+  const poseUv = Array.from({ length: 25 }, () => ({ x: 0.5, y: 0.5, visibility: 0 }));
+  const poseWorld = Array.from({ length: 25 }, () => ({ x: 0, y: 0, z: 0 }));
+  poseUv[11] = { x: 0.65, y: 0.45, visibility: 0.95 };
+  poseUv[12] = { x: 0.35, y: 0.48, visibility: 0.95 };
+  poseUv[9] = { x: 0.52, y: 0.24, visibility: 0.9 };
+  poseUv[10] = { x: 0.48, y: 0.24, visibility: 0.9 };
+  poseWorld[11] = { x: 0.185, y: 0, z: 0 };
+  poseWorld[12] = { x: -0.185, y: 0.015, z: 0 };
+  const tracked = trackNecklacePose(poseUv, poseWorld, 960, 720, 960, 720, true);
+  assert.ok(tracked, 'trackNecklacePose resolves pose from shoulders');
+  // At 0.30 * 960 = 288 px horizontal span for 0.37 m shoulder width -> pxPerMeter ~ 778
+  assert.ok(tracked.pxPerMeter > 650 && tracked.pxPerMeter < 1050, `expected 1:1 physical scale (~780 px/m), got ${tracked.pxPerMeter}`);
+  assert.ok(tracked.collarL.x < tracked.x && tracked.collarR.x > tracked.x, 'collar cord anchors flank neck base cleanly');
+
+  // Turned torso foreshortening test: narrower 2D span with Z depth keeps scale compensating up
+  poseUv[11].x = 0.58;
+  poseUv[12].x = 0.42;
+  poseWorld[11] = { x: 0.10, y: 0, z: -0.155 };
+  poseWorld[12] = { x: -0.10, y: 0, z: 0.155 };
+  const turned = trackNecklacePose(poseUv, poseWorld, 960, 720, 960, 720, true);
+  assert.ok(turned.pxPerMeter > 600, `turned torso scale compensates foreshortening (${turned.pxPerMeter})`);
 });
