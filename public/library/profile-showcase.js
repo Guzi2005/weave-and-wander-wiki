@@ -141,9 +141,11 @@ export function mountProfileShowcase({ favoritesHost, workshopHost, getUser, onS
       const link = document.createElement('a');
       link.href = workHref(row);
       link.className = 'profile-work-link';
+      const kindText = workKindLabel(row);
+      link.setAttribute('aria-label', `${row.name}（${kindText}）`);
       link.innerHTML = `${renderWorkThumb(row)}<span class="profile-work-meta"><strong></strong><small></small></span>`;
       link.querySelector('strong').textContent = row.name;
-      link.querySelector('small').textContent = workKindLabel(row);
+      link.querySelector('small').textContent = kindText;
 
       const pinBtn = document.createElement('button');
       pinBtn.type = 'button';

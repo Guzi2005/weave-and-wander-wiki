@@ -1,17 +1,29 @@
 import { loadWorldMapData, loadWorldDirectory, topologyGeometryPath, drawWorldContext, drawWorldBorders, countryFlagEmoji } from './world-map.js';
 
 const NS = 'http://www.w3.org/2000/svg';
+// 本站配色方案清新版本（清岚靛、石青碧、新竹绿、杏陶珊瑚、藕荷紫、浅赭金）
 const BOOKMARK_PALETTE = [
-  '#314A62', // 靛蓝
-  '#6B7F5E', // 苔绿
-  '#9A5449', // 朱砂
-  '#226e63', // 石青绿
-  '#884453', // 绛紫
-  '#9d7438', // 赭黄
-  '#534781', // 绀紫
-  '#5a6f78', // 鸦青
+  '#4F7F9E', // 晴岚靛
+  '#559489', // 石青碧
+  '#6B9670', // 新竹绿
+  '#C8745C', // 杏陶红
+  '#7A709E', // 浅绛紫
+  '#B68B4C', // 浅赭黄
+  '#5A8B97', // 浅鸦青
+  '#9E6674', // 浅绯梅
 ];
-const VISITED_FILL = '#b86b43';
+// 世界地图「关注」清新冷青/草木色阶（与暖珊瑚「去过」形成明朗对比）
+const FOLLOW_MAP_PALETTE = [
+  '#6292B3', // 晴岚靛
+  '#5CA396', // 浅石青
+  '#7BA880', // 新竹绿
+  '#719BB8', // 远山缥
+  '#65A4A2', // 松石碧
+];
+const VISITED_MAP_FILL = '#DF876D'; // 清新柿陶珊瑚
+const VISITED_CHIP_COLOR = '#C86E54';
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 12;
 
 const CURATED_TOPICS = [
   '刺绣', '织锦', '蜡染', '植物染', '腰机织造', '百褶裙', '头饰', '发辫', '银饰',
@@ -20,10 +32,18 @@ const CURATED_TOPICS = [
   '乌克兰服饰', '立陶宛服饰', '丝绸之路', '织物材质', '礼服制度', '婚服',
 ];
 
-function colorFor(seed) {
+function hashSeed(seed) {
   let hash = 0;
   for (const ch of String(seed)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return BOOKMARK_PALETTE[hash % BOOKMARK_PALETTE.length];
+  return hash;
+}
+
+function colorFor(seed) {
+  return BOOKMARK_PALETTE[hashSeed(seed) % BOOKMARK_PALETTE.length];
+}
+
+function followMapColorFor(code) {
+  return FOLLOW_MAP_PALETTE[hashSeed('c-' + code) % FOLLOW_MAP_PALETTE.length];
 }
 
 function svgEl(tag, attrs = {}) {
@@ -45,16 +65,21 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       </div>
     </div>
     <div class="profile-bookmarks" role="list" aria-label="已选主题词"></div>
-    <div class="profile-world-block">
+    <div class="profile-world-block" data-editing="false" data-brush="follow">
       <div class="profile-world-head">
         <h3>世界地图</h3>
-        <div class="profile-map-modes" role="group" aria-label="地图标记模式">
-          <button type="button" data-map-mode="follow" aria-pressed="true">标记关注</button>
-          <button type="button" data-map-mode="visited" aria-pressed="false">标记去过</button>
+        <div class="profile-world-viewswitch" role="group" aria-label="地图模式切换">
+          <button type="button" data-world-editing="false" aria-pressed="true">查看</button>
+          <button type="button" data-world-editing="true" aria-pressed="false">编辑</button>
+        </div>
+        <div class="profile-map-modes" role="group" aria-label="地图标记画笔" hidden>
+          <button type="button" data-map-mode="follow" aria-pressed="true"><i class="brush-dot is-follow" aria-hidden="true"></i>标记关注</button>
+          <button type="button" data-map-mode="visited" aria-pressed="false"><i class="brush-dot is-visited" aria-hidden="true"></i>标记去过</button>
         </div>
         <div class="profile-map-legend" aria-hidden="true">
           <span class="legend-follow"><i></i>关注</span>
           <span class="legend-visited"><i></i>去过</span>
+          <span class="legend-both"><i></i>均已标记</span>
         </div>
         <button type="button" class="profile-world-toggle" aria-expanded="true">收起地图</button>
       </div>
@@ -68,19 +93,30 @@ export function mountProfileInterests(host, { getUser, onSave }) {
           <div class="profile-country-tags" data-list="visited" role="list" aria-label="去过的国家"></div>
         </div>
       </div>
-      <div class="profile-world-stage">
-        <div class="profile-world-tip" hidden></div>
-        <div class="profile-world-slot" aria-busy="true"><span class="profile-world-loading">正在绘制世界地图…</span></div>
-        <p class="profile-world-note">底图采用<a href="https://bzdt.ch.mnr.gov.cn/" target="_blank" rel="noopener noreferrer">自然资源部标准地图服务系统 ↗</a> 1:1 亿世界地图（保留原比例尺及中国完整版图与南海诸岛十段线），目录依据联合国统计司 M49 编排。</p>
+      <div class="profile-world-stage" data-zoomed="false">
+        <div class="profile-world-viewport">
+          <div class="profile-world-tip" hidden></div>
+          <div class="profile-world-slot" aria-busy="true"><span class="profile-world-loading">正在绘制世界地图…</span></div>
+          <div class="profile-world-zoom" role="group" aria-label="地图缩放控制">
+            <span class="profile-world-zoom-readout" aria-live="polite" hidden>1.0×</span>
+            <button type="button" data-zoom-action="in" aria-label="放大地图" title="放大地图">＋</button>
+            <button type="button" data-zoom-action="out" aria-label="缩小地图" title="缩小地图" disabled>−</button>
+            <button type="button" data-zoom-action="reset" aria-label="复位地图视图" title="复位视图" hidden>复位</button>
+          </div>
+        </div>
+        <p class="profile-world-note">底图采用<a href="https://bzdt.ch.mnr.gov.cn/" target="_blank" rel="noopener noreferrer">自然资源部标准地图服务系统 ↗</a> 1:1 亿世界地图（保留原比例尺及中国完整版图与南海诸岛十段线），目录依据联合国统计司 M49 编排；支持滚轮缩放与拖拽平移。</p>
       </div>
     </div>
   `;
 
   const bookmarksEl = host.querySelector('.profile-bookmarks');
+  const worldBlock = host.querySelector('.profile-world-block');
   const followRow = host.querySelector('[data-row="follow"]');
   const visitedRow = host.querySelector('[data-row="visited"]');
   const followTagsEl = host.querySelector('[data-list="follow"]');
   const visitedTagsEl = host.querySelector('[data-list="visited"]');
+  const viewSwitchButtons = [...host.querySelectorAll('[data-world-editing]')];
+  const mapModesEl = host.querySelector('.profile-map-modes');
   const modeButtons = [...host.querySelectorAll('[data-map-mode]')];
   const addBtn = host.querySelector('.profile-tag-add-btn');
   const popover = host.querySelector('.profile-tag-popover');
@@ -90,7 +126,12 @@ export function mountProfileInterests(host, { getUser, onSave }) {
   const worldStage = host.querySelector('.profile-world-stage');
   const worldSlot = host.querySelector('.profile-world-slot');
   const worldTip = host.querySelector('.profile-world-tip');
+  const zoomReadout = host.querySelector('.profile-world-zoom-readout');
+  const zoomInBtn = host.querySelector('[data-zoom-action="in"]');
+  const zoomOutBtn = host.querySelector('[data-zoom-action="out"]');
+  const zoomResetBtn = host.querySelector('[data-zoom-action="reset"]');
 
+  let editingMap = false; // false = 查看模式, true = 编辑模式
   let mapMode = 'follow'; // 'follow' | 'visited'
   let countriesDir = [];
   const countryByCode = new Map();
@@ -98,17 +139,151 @@ export function mountProfileInterests(host, { getUser, onSave }) {
   const visitedOverlayByCode = new Map();
   let mapReady = false;
   let saving = false;
+  let mapSvg = null;
+  let hatchPatternEl = null;
+  let mapW = 1000;
+  let mapH = 625;
+  let viewBox = { x: 0, y: 0, w: mapW, h: mapH };
+  let didDrag = false;
 
   const currentInterests = () => Array.isArray(getUser()?.interests) ? [...getUser().interests] : [];
   const currentCountries = () => Array.isArray(getUser()?.countries) ? [...getUser().countries] : [];
   const currentVisited = () => Array.isArray(getUser()?.visitedCountries) ? [...getUser().visitedCountries] : [];
 
+  function syncEditState() {
+    worldBlock.dataset.editing = String(editingMap);
+    worldBlock.dataset.brush = mapMode;
+    mapModesEl.hidden = !editingMap;
+    for (const b of viewSwitchButtons) {
+      b.setAttribute('aria-pressed', String((b.dataset.worldEditing === 'true') === editingMap));
+    }
+    for (const [code, path] of pathByCode) {
+      const row = countryByCode.get(code);
+      const name = row?.name || `M49:${code}`;
+      path.setAttribute(
+        'aria-label',
+        editingMap
+          ? `${name}，点击${mapMode === 'visited' ? '标记或取消去过' : '标记或取消关注'}`
+          : `${name}，点击前往地域词条`
+      );
+    }
+  }
+
+  for (const btn of viewSwitchButtons) {
+    btn.onclick = () => {
+      editingMap = btn.dataset.worldEditing === 'true';
+      syncEditState();
+    };
+  }
+
   for (const btn of modeButtons) {
     btn.onclick = () => {
       mapMode = btn.dataset.mapMode;
       for (const b of modeButtons) b.setAttribute('aria-pressed', String(b.dataset.mapMode === mapMode));
+      syncEditState();
     };
   }
+
+  function clampViewBox(box) {
+    const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, mapW / Math.max(1, box.w)));
+    const w = mapW / zoom;
+    const h = mapH / zoom;
+    const x = Math.max(0, Math.min(Math.max(0, mapW - w), box.x));
+    const y = Math.max(0, Math.min(Math.max(0, mapH - h), box.y));
+    return { x, y, w, h, zoom };
+  }
+
+  function applyViewBox(nextBox) {
+    const { x, y, w, h, zoom } = clampViewBox(nextBox);
+    viewBox = { x, y, w, h };
+    if (mapSvg) {
+      mapSvg.setAttribute('viewBox', `${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
+    }
+    if (hatchPatternEl) {
+      hatchPatternEl.setAttribute('patternTransform', `scale(${(1 / zoom).toFixed(4)}) rotate(45)`);
+    }
+    const zoomed = zoom > 1.02;
+    worldStage.dataset.zoomed = String(zoomed);
+    zoomReadout.hidden = !zoomed;
+    zoomReadout.textContent = `${zoom.toFixed(1)}×`;
+    zoomResetBtn.hidden = !zoomed;
+    zoomOutBtn.disabled = !zoomed;
+    zoomInBtn.disabled = zoom >= MAX_ZOOM - 0.05;
+  }
+
+  function zoomAround(factor, px = 0.5, py = 0.5) {
+    if (!mapSvg) return;
+    const curZoom = mapW / viewBox.w;
+    const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, curZoom * factor));
+    const nextW = mapW / nextZoom;
+    const nextH = mapH / nextZoom;
+    const anchorX = viewBox.x + px * viewBox.w;
+    const anchorY = viewBox.y + py * viewBox.h;
+    applyViewBox({ x: anchorX - px * nextW, y: anchorY - py * nextH, w: nextW, h: nextH });
+  }
+
+  zoomInBtn.onclick = () => zoomAround(1.45, 0.5, 0.5);
+  zoomOutBtn.onclick = () => zoomAround(1 / 1.45, 0.5, 0.5);
+  zoomResetBtn.onclick = () => applyViewBox({ x: 0, y: 0, w: mapW, h: mapH });
+
+  // 滚轮缩放（以指针位置为中心）
+  worldSlot.addEventListener('wheel', event => {
+    if (!mapSvg) return;
+    event.preventDefault();
+    const rect = mapSvg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const py = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+    const factor = Math.exp(-event.deltaY * 0.0014);
+    zoomAround(factor, px, py);
+  }, { passive: false });
+
+  // 放大后支持左键拖拽平移
+  let dragState = null;
+  worldSlot.addEventListener('pointerdown', event => {
+    if (!mapSvg || event.button !== 0) return;
+    if (mapW / viewBox.w <= 1.02) return;
+    dragState = {
+      pointerId: event.pointerId,
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+      startBoxX: viewBox.x,
+      startBoxY: viewBox.y,
+      moved: false,
+    };
+  });
+  worldSlot.addEventListener('pointermove', event => {
+    if (!dragState || event.pointerId !== dragState.pointerId || !mapSvg) return;
+    const dx = event.clientX - dragState.startClientX;
+    const dy = event.clientY - dragState.startClientY;
+    if (!dragState.moved && Math.hypot(dx, dy) > 4) {
+      dragState.moved = true;
+      didDrag = true;
+      worldStage.classList.add('is-dragging');
+      try { worldSlot.setPointerCapture(event.pointerId); } catch {}
+    }
+    if (!dragState.moved) return;
+    const rect = mapSvg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    applyViewBox({
+      x: dragState.startBoxX - dx * (viewBox.w / rect.width),
+      y: dragState.startBoxY - dy * (viewBox.h / rect.height),
+      w: viewBox.w,
+      h: viewBox.h,
+    });
+  });
+  function endDrag(event) {
+    if (!dragState || (event && event.pointerId !== dragState.pointerId)) return;
+    const wasMoved = dragState.moved;
+    dragState = null;
+    worldStage.classList.remove('is-dragging');
+    if (wasMoved) {
+      try { worldSlot.releasePointerCapture(event.pointerId); } catch {}
+      setTimeout(() => { didDrag = false; }, 0);
+    }
+  }
+  worldSlot.addEventListener('pointerup', endDrag);
+  worldSlot.addEventListener('pointercancel', endDrag);
 
   function closePopover() {
     popover.hidden = true;
@@ -165,7 +340,7 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       const chip = document.createElement('span');
       chip.className = 'profile-bookmark-tag is-country' + (mode === 'visited' ? ' is-visited' : '');
       chip.setAttribute('role', 'listitem');
-      chip.style.setProperty('--bm-color', mode === 'visited' ? VISITED_FILL : colorFor('c-' + code));
+      chip.style.setProperty('--bm-color', mode === 'visited' ? VISITED_CHIP_COLOR : followMapColorFor(code));
       const link = document.createElement('a');
       link.href = `/#/region/world-${code}`;
       link.className = 'profile-bookmark-label';
@@ -188,7 +363,7 @@ export function mountProfileInterests(host, { getUser, onSave }) {
     if (!interests.length) {
       const empty = document.createElement('span');
       empty.className = 'profile-bookmarks-empty';
-      empty.textContent = '点击右侧「＋ 添加」主题词，或在下方地图直接点选「关注」/「去过」的国家';
+      empty.textContent = '点击右侧「＋ 添加」主题词，或在下方地图切至「编辑」模式标记关注或去过的国家';
       bookmarksEl.append(empty);
     } else {
       for (const topic of interests) {
@@ -229,10 +404,12 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       const isFollow = followSet.has(code);
       const isVisited = visitedSet.has(code);
       path.classList.toggle('is-selected', isFollow || isVisited);
+      path.classList.toggle('is-follow', isFollow);
       path.classList.toggle('is-visited', isVisited);
+      path.classList.toggle('is-both', isFollow && isVisited);
       path.setAttribute('aria-pressed', String(isFollow || isVisited));
-      if (isFollow) path.style.fill = colorFor('c-' + code);
-      else if (isVisited) path.style.fill = VISITED_FILL;
+      if (isFollow) path.style.fill = followMapColorFor(code);
+      else if (isVisited) path.style.fill = VISITED_MAP_FILL;
       else path.style.fill = '';
       const overlay = visitedOverlayByCode.get(code);
       if (overlay) overlay.style.display = (isFollow && isVisited) ? '' : 'none';
@@ -319,6 +496,35 @@ export function mountProfileInterests(host, { getUser, onSave }) {
     worldStage.hidden = expanded;
   };
 
+  function countryTooltipText(row) {
+    const flag = countryFlagEmoji(row.isoAlpha2);
+    const isFollow = currentCountries().includes(row.m49Code);
+    const isVisited = currentVisited().includes(row.m49Code);
+    const tags = [];
+    if (isFollow) tags.push('关注');
+    if (isVisited) tags.push('去过');
+    const prefix = `${flag ? flag + ' ' : ''}${row.name}`;
+    if (editingMap) {
+      const activeMarked = mapMode === 'visited' ? isVisited : isFollow;
+      const action = activeMarked
+        ? (mapMode === 'visited' ? '点击取消去过' : '点击取消关注')
+        : (mapMode === 'visited' ? '点击标记去过' : '点击标记关注');
+      return `${prefix}${tags.length ? ' · ' + tags.join(' / ') : ''} · ${action}`;
+    }
+    return `${prefix}${tags.length ? ' · ' + tags.join(' / ') : ''} · 点击前往词条`;
+  }
+
+  function handleCountryActivate(row) {
+    if (didDrag) return;
+    if (editingMap) {
+      void toggleCountry(row.m49Code, mapMode).then(() => {
+        if (!worldTip.hidden) worldTip.textContent = countryTooltipText(row);
+      });
+    } else {
+      location.href = `/#/region/world-${row.m49Code}`;
+    }
+  }
+
   async function initMap() {
     try {
       const { topology, data } = await loadWorldMapData('mnr');
@@ -327,16 +533,19 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       for (const row of countriesDir) countryByCode.set(row.m49Code, row);
 
       const [minX, minY, maxX, maxY] = topology.bbox;
-      const mapW = 1000;
-      const mapH = Math.round(mapW * (maxY - minY) / (maxX - minX)) || 625;
+      mapW = 1000;
+      mapH = Math.round(mapW * (maxY - minY) / (maxX - minX)) || 625;
+      viewBox = { x: 0, y: 0, w: mapW, h: mapH };
       const project = pt => [((pt[0] - minX) / (maxX - minX)) * mapW, ((maxY - pt[1]) / (maxY - minY)) * mapH];
-      const svg = svgEl('svg', { class: 'profile-world-svg', viewBox: `0 0 ${mapW} ${mapH}`, role: 'group', 'aria-label': '世界地图，可切换标记关注或去过的国家' });
+      const svg = svgEl('svg', { class: 'profile-world-svg', viewBox: `0 0 ${mapW} ${mapH}`, role: 'group', 'aria-label': '世界地图，支持滚轮缩放及查看或编辑国家标记' });
+      mapSvg = svg;
 
-      // 兼具「关注」与「去过」时的斜纹叠层图案
+      // 兼具「关注」与「去过」时的清新双色丝织斜纹叠层
       const defs = svgEl('defs');
-      const pattern = svgEl('pattern', { id: 'profile-visited-hatch', width: '7', height: '7', patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
-      pattern.append(svgEl('line', { x1: '0', y1: '0', x2: '0', y2: '7', stroke: 'rgba(255,250,242,0.72)', 'stroke-width': '2' }));
+      const pattern = svgEl('pattern', { id: 'profile-visited-hatch', width: '8', height: '8', patternUnits: 'userSpaceOnUse', patternTransform: 'scale(1) rotate(45)' });
+      pattern.append(svgEl('line', { x1: '0', y1: '0', x2: '0', y2: '8', stroke: VISITED_MAP_FILL, 'stroke-width': '3.4', 'stroke-opacity': '0.88' }));
       defs.append(pattern);
+      hatchPatternEl = pattern;
       svg.append(defs);
 
       const disputedLayer = svgEl('g', { class: 'profile-world-disputed', 'aria-hidden': 'true' });
@@ -344,7 +553,7 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       const hatchLayer = svgEl('g', { class: 'profile-world-hatch', 'aria-hidden': 'true' });
       const borderLayer = svgEl('g', { class: 'profile-world-borders', 'aria-hidden': 'true' });
 
-      drawWorldContext(svg, topology, project, '#e6ece8');
+      drawWorldContext(svg, topology, project, '#eaf1ed');
       for (const name of ['克什米尔地区', '英国阿根廷争议地区']) {
         for (const geometry of topology.objects[name]?.geometries || []) {
           const d = topologyGeometryPath(topology, geometry, project);
@@ -363,7 +572,7 @@ export function mountProfileInterests(host, { getUser, onSave }) {
           tabindex: '0',
           role: 'button',
           'data-code': row.m49Code,
-          'aria-label': `${row.name}，点击标记`,
+          'aria-label': `${row.name}，点击前往地域词条`,
           'aria-pressed': 'false',
           'fill-rule': 'evenodd',
         });
@@ -376,17 +585,13 @@ export function mountProfileInterests(host, { getUser, onSave }) {
         hatch.style.display = 'none';
 
         p.addEventListener('pointerenter', () => {
-          const flag = countryFlagEmoji(row.isoAlpha2);
-          const tags = [];
-          if (currentCountries().includes(row.m49Code)) tags.push('关注');
-          if (currentVisited().includes(row.m49Code)) tags.push('去过');
-          worldTip.textContent = `${flag ? flag + ' ' : ''}${row.name}${tags.length ? ' · ' + tags.join(' / ') : ''}`;
+          worldTip.textContent = countryTooltipText(row);
           worldTip.hidden = false;
         });
         p.addEventListener('pointerleave', () => { worldTip.hidden = true; });
-        p.addEventListener('click', () => void toggleCountry(row.m49Code, mapMode));
+        p.addEventListener('click', () => handleCountryActivate(row));
         p.addEventListener('keydown', e => {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void toggleCountry(row.m49Code, mapMode); }
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleCountryActivate(row); }
         });
         countryLayer.append(p);
         hatchLayer.append(hatch);
@@ -398,6 +603,8 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       worldSlot.replaceChildren(svg);
       worldSlot.setAttribute('aria-busy', 'false');
       mapReady = true;
+      syncEditState();
+      applyViewBox(viewBox);
       renderTags();
     } catch {
       try {
