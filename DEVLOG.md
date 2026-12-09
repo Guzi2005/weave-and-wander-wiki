@@ -1587,3 +1587,13 @@
 - 验证：`npm run check` 通过（408 文件），`npm test` 401 项全过，`npm run build:public` 通过，
   产物含 `library/yi-headwrap-{model,page}.js`、`library/braid-crown-path.js` 与封面，且已进入版本化镜像。
 - 清理：删除 7 个一次性排查脚本 `tools/tmp-*.mjs`。
+
+## 2026-12-09 · 头帕封面重渲（补 e2c1171 的漏项）
+
+- `e2c1171` 入库的封面其实是「隐藏 HairCap/HairPart」那一版渲染结果：人物是光头，与头帕页和
+  其它帽子封面的带发造型不一致。当时改了渲染脚本的隐藏规则却没重渲，看图时看到的是旧文件。
+- 改为只收掉 `LowBun*` 与 `_MeshInstance3D_8` 后重渲，`public/assets/node-styles/yi-headwrap.webp`
+  16992 字节，线上哈希与本地一致（`6b4efc32…`）。
+- 验证：`npm test` 401 项全过，`npm run build:public` 通过；
+  部署 `https://700538c7.ww-wiki.pages.dev`，线上帽子汇总页五张卡片齐全、头帕页渲染正常、
+  顶栏青色 `rgb(57,184,166)`，无控制台错误、无失败请求。
