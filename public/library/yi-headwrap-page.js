@@ -18,7 +18,7 @@ const SLIDERS = [
   { key: 'layers', label: '叠压层数', min: 4, max: 12, step: 1 },
   { key: 'gableHeight', label: '正面人字坡高差 / m', min: 0.02, max: 0.16, step: 0.005 },
   { key: 'pitchHeight', label: '侧面人字坡高差 / m', min: 0.02, max: 0.16, step: 0.005 },
-  { key: 'backLift', label: '后缘上翘 / m', min: 0, max: 0.10, step: 0.005 },
+  { key: 'backLift', label: '后缘上翘 / m', min: 0, max: 0.20, step: 0.005 },
   { key: 'braidWidth', label: '盘辫半宽 / m', min: 0.03, max: 0.08, step: 0.002 },
 ];
 

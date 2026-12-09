@@ -17,7 +17,7 @@ export const WRAP_DEFAULTS = {
   layerThickness: 0.006,
   layerGap: 0.006,
   layers: 8,
-  backLift: 0.070,
+  backLift: 0.160,
   braidColor: '#302830',
   braidWidth: 0.052,
 };
