@@ -6,20 +6,19 @@ const safe = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<
 
 // 节点树：头帕由两个节点合成，各自可单独开关。
 const NODES = [
-  { id: 'tiles', name: 'WrapTiles', title: '千层瓦片', note: '长布在前后交替折回，端部形成连续 U 形折口；正面与侧面都成人字坡，最下层为红色。' },
-  { id: 'braid', name: 'CrownBraid', title: '头冠式盘辫', note: '复用发辫页的头冠式路径与编织节点，从额前和两侧压住瓦片，把层叠头帕固定住。' },
+  { id: 'tiles', name: 'WrapTiles', title: '千层瓦片', note: '长布在前后交替折回，端部形成连续 U 形折口；正面与侧面都成人字坡，脊线圆折，最下层为红色内衬。' },
+  { id: 'braid', name: 'CrownBraid', title: '头冠式盘辫', note: '复用发辫页的头冠式路径与编织节点；前高后低，前方压住前檐，绕到后脑落在高后翘下方。' },
 ];
 
 const SLIDERS = [
-  { key: 'frontLength', label: '前坡长度 / m', min: 0.18, max: 0.42, step: 0.01 },
-  { key: 'backLength', label: '后坡长度 / m', min: 0.18, max: 0.42, step: 0.01 },
-  { key: 'layerThickness', label: '单层厚度 / m', min: 0.004, max: 0.014, step: 0.001 },
+  { key: 'frontLength', label: '前坡长度 / m', min: 0.20, max: 0.42, step: 0.01 },
+  { key: 'backLength', label: '后坡长度 / m', min: 0.20, max: 0.44, step: 0.01 },
+  { key: 'layerThickness', label: '单层厚度 / m', min: 0.005, max: 0.018, step: 0.001 },
   { key: 'layerGap', label: '层间缝隙 / m', min: 0, max: 0.008, step: 0.001 },
-  { key: 'layers', label: '叠压层数', min: 4, max: 12, step: 1 },
-  { key: 'gableHeight', label: '正面人字坡高差 / m', min: 0.02, max: 0.16, step: 0.005 },
-  { key: 'pitchHeight', label: '侧面人字坡高差 / m', min: 0.02, max: 0.16, step: 0.005 },
+  { key: 'layers', label: '叠压层数', min: 4, max: 14, step: 1 },
+  { key: 'peakHeight', label: '脊顶高度 / m', min: 0.64, max: 0.76, step: 0.005 },
   { key: 'backLift', label: '后缘上翘 / m', min: 0, max: 0.20, step: 0.005 },
-  { key: 'braidWidth', label: '盘辫半宽 / m', min: 0.03, max: 0.08, step: 0.002 },
+  { key: 'braidWidth', label: '盘辫半宽 / m', min: 0.04, max: 0.09, step: 0.002 },
 ];
 
 export function yiHeadwrapPage() {
@@ -37,7 +36,7 @@ export function yiHeadwrapPage() {
   <header class="ap-detail-heading">
     <div class="ap-heading-copy">
       <h1>彝族头帕</h1>
-      <p class="modern-acc-lead">厚瓦片逐层叠成双向人字坡，最下层为红色；头冠式盘辫从额前与两侧压住固定。</p>
+      <p class="modern-acc-lead">长布前后交替折回叠成厚摞，正面与侧面都成人字坡，最下层为红色内衬；头冠式盘辫绑住下缘。</p>
     </div>
   </header>
   <div class="shell-band-editor modern-acc-editor">

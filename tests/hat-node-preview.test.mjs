@@ -215,7 +215,7 @@ test('彝族头帕详情页渲染合成节点页，模型模块导出齐备',asy
   assert.match(html,/data-yi-stage/);
   assert.match(html,/data-yi-node="tiles"/);
   assert.match(html,/data-yi-node="braid"/);
-  for(const key of ['frontLength','backLength','layerThickness','layers','gableHeight','braidWidth']){
+  for(const key of ['frontLength','backLength','layerThickness','layers','peakHeight','backLift','braidWidth']){
     assert.ok(html.includes(`data-yi-param="${key}"`),key);
   }
   // 页面 import 的三个符号必须真的存在，否则模块图在链接阶段就失败。
@@ -223,7 +223,7 @@ test('彝族头帕详情页渲染合成节点页，模型模块导出齐备',asy
   assert.equal(typeof model.buildYiHeadwrap,'function');
   assert.equal(typeof model.attachCrownBraid,'function');
   assert.equal(typeof model.WRAP_DEFAULTS,'object');
-  for(const key of ['frontLength','backLength','layerThickness','layers','gableHeight','braidWidth','surfaceColor','liningColor','braidColor']){
+  for(const key of ['frontLength','backLength','layerThickness','layers','peakHeight','backLift','braidWidth','surfaceColor','liningColor','braidColor']){
     assert.ok(key in model.WRAP_DEFAULTS,key);
   }
   // 盘辫路径模块同样被头帕复用。

@@ -1,4 +1,40 @@
-## 2026-12-09 · 修回「发型」父卡片结构下的测试断言，全量测试归零并上线部署
+## 2026-12-10 · 彝族头帕重做：真瓦片人字坡、盘辫绑住下缘，并修回渲染不出来的材质
+
+上一版头帕是一块平板方巾：正面坡只有 19°，层厚 0.006 在渲染尺度下看不见，盘辫还斜跨在顶面上。
+本轮按参考图与实测头部尺寸整体重做，并顺带查出一个「模型在真实页面上根本画不出来」的问题。
+
+- **先实测再建模**：新增 `.local-development/probe-scene-tree.cjs` 导出头像全部网格在 Head-local 下的包围盒，
+  得到头骨 x±0.27 / y 0–0.59 / z±0.288、眉毛 y≈0.35、耳 y 0.16–0.31、发帽顶 y=0.622。
+  头帕的檐口、脊顶、盘辫高度全部按这些数值定，不再靠目测。
+- **人字坡改成真的坡**（`public/library/yi-headwrap-model.js`）：脊线高度 `ridgeHeight()` 由前缘、脊顶、后缘三段构成，
+  前坡短陡、脊顶偏前（`peakV` 0.28）、后坡长；坡线在脊顶处斜率归零（`ease`），布是圆折过去而不是尖角。
+  横向 `gable` 用 `1-|u|^1.35`，檐口处更陡、贴着头，不外翻成斗笠。
+  正面与侧面因此都读得出人字形。
+- **层叠改成厚摞**：默认 9 层、单层 0.011、层间 0.002；端面按奇偶交替明暗，能一层层数出来。
+  最下一层用内衬色并放大 3%，从外缘露出一圈红。相邻两层在端部用 U 形布弯相连（偶数层前缘、奇数层后缘），
+  仍然是一条长布前后交替折回，不是若干独立实心板。
+- **底面改圆角矩形**：方形网格在四角按 `cornerRound` 向内收，布边成弧。
+  原来四角距轴 0.424，而盘辫环半径只有 0.32，四个角戳出去把辫子挡成了两截。
+- **盘辫改成沿头帕轮廓走一圈**：保留 `braid-crown-path.js` 的冠圈走向与起伏，
+  半径换成 `outlineRadius()`（头帕轮廓半径 + `braidOutset`），于是辫子贴着布边连续绕完一整圈；
+  高度前高后低（`braidFrontY` 0.565 / `braidBackY` 0.490），前方压住前檐，后脑落在后翘之下。
+  中途曾把 tilt 的分母写成 `frontLength - backLength`（负数），整圈辫子被倾斜 2.5 倍，已改回前后总跨度。
+- **修回「页面上画不出来」**：头帕与盘辫原来用 `MeshStandardMaterial`，但 viewer 是扁平着色管线——
+  `applyFlatMaterials()` 在 `prepareModel` 之前把网格统一转成不受光照的 `MeshBasicMaterial`，
+  之后才加入的头帕保留了受光材质，在无光照场景里渲染不出来（上一轮实时页里头帕是一团纯黑，就是这个原因）。
+  两个材质都改为 `MeshBasicMaterial({vertexColors, side: DoubleSide})`，与项目其余节点模型一致。
+  排查过程：离线对照实验确认裸 viewer 截图同样空白（截图方式问题），改用 `viewer.captureFrame()` 抓帧，
+  再用亮红 `MeshBasicMaterial` 替换判定出是材质而非几何或可见性问题。
+- **页面参数同步**（`public/library/yi-headwrap-page.js`）：`gableHeight` / `pitchHeight` 已被 `peakHeight` / `backLift` 取代，
+  滑杆改为前坡长度、后坡长度、单层厚度、层间缝隙、叠压层数、脊顶高度、后缘上翘、盘辫半宽；
+  颜色仍是表面、内衬、发色三项。`tests/hat-node-preview.test.mjs` 的断言同步更新。
+- **验证**：`npm run check` 通过（401 文件），`npm test` 401 项全过，`npm run build:public` 通过
+  （`wiki-62f7cfe-752c13df`，847 条记录、38 个模型）。
+  离线渲染五个角度（`wrap-r9-*`）与封面 `public/assets/node-styles/yi-headwrap.webp` 14002 字节已重出；
+  用项目真实 viewer 管线抓帧确认头帕与盘辫都正常画出。
+- **未做**：本轮没有启预览服务器（用户已取消后台服务且要求不重启），页面交互未做线上实测。
+
+
 
 上一轮把发辫并入新的「发型」父卡片后，`tests/asset-preview.test.mjs` 与 `tests/hat-node-preview.test.mjs` 仍有 5 项按旧的顶层结构断言（`node-braids` 应与 `node-hats` 平级），一直挂着未处理。
 
