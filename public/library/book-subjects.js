@@ -10,8 +10,13 @@ const culturalGroups = new Map([
   ['culture-mosuo',{name:'摩梭人',href:'#/culture/mosuo'}]
 ]);
 
+// 图书条目的判定：服饰文献合集、WW-BIB- 编号、图书形式标签三者之一即可。
+export function isBookRecord(record){
+  return !!record&&(record.collection_id==='costume_books'||record.id?.startsWith('WW-BIB-')||record._bookFormatIds?.length||record.tagIds?.some(id=>id.startsWith('book-format-')));
+}
+
 export function bookSubjectIds(record){
-  if(!record || !(record.collection_id==='costume_books'||record.id?.startsWith('WW-BIB-')||record._bookFormatIds?.length||record.tagIds?.some(id=>id.startsWith('book-format-'))))return [];
+  if(!isBookRecord(record))return [];
   return [...new Set([...(cataloguedSubjects.get(record.id)||[]),...(record.ethnicities||[]),...(record.culturalGroups||[])])];
 }
 

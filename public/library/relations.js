@@ -1,14 +1,17 @@
-import {bookSubjects} from './book-subjects.js';
+import {bookSubjects, isBookRecord} from './book-subjects.js';
 import {atlasNodes, atlasRecords} from '../atlas.js';
-import {activeTopics,INITIAL_TOPICS, recordsForTopic} from './library-management.js';
+import {activeTopics,INITIAL_TOPICS, recordsForTopic, retiredTopicRoutes} from './library-management.js';
 import {topicRoute} from './library-store.js';
 import {tagHref} from './knowledge-base.js';
 import {withResearchPresets} from './research-presets.js';
 import {CALENDAR_ENTRIES, calendarEntryHref} from './calendar-data.js';
+import {ethnoTagHref} from './ethno-regions.js';
 
 const assetPage = id => '#/asset/' + encodeURIComponent(id);
 const researchPage = id => '#/research/item/' + encodeURIComponent(id);
 const dimensions = {ethnic:'民族', region:'地域', category:'服饰类别'};
+const resourceKindLabels = {books:'图书画册', institutions:'人文机构', exhibitions:'展览', websites:'站点'};
+const resourceKindLabel = kind => resourceKindLabels[kind] || '研究资料';
 
 function recordKind(record) {
   if (record.record_type === 'ensemble' || record.record_type === 'component') return record.record_type;
@@ -17,7 +20,7 @@ function recordKind(record) {
   return 'record';
 }
 
-export function buildRelations(bootstrap, resources = [], knowledge, relations = [], heritage) {
+export function buildRelations(bootstrap, resources = [], knowledge, relations = [], heritage, china, ethnoRegions) {
   resources = withResearchPresets(resources);
   const nodes = new Map();
   const records = atlasRecords(bootstrap);
@@ -37,7 +40,11 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
 
   for (const record of records) add(assetPage(record.id), record.title, recordKind(record));
   for (const topic of topics) add(topicRoute(topic.id),topic.name,'topic');
-  for (const facet of facets) add(facet.href,facet.label,facet.dimension);
+  // 词表里预留的空分类（如「鲁哈巴」）没有任何记录，也没有任何研究资料引用，
+  // 加进图里只会变成永远连不上边的孤岛；但被研究资料引用的分面必须保留，
+  // 否则资料指向的地域分面会连不上，资料自己也少一条边。
+  const referencedFacets = new Set(resources.flatMap(resource => resource.nodeRefs || []));
+  for (const facet of facets) if (facet.recordIds.length || referencedFacets.has(facet.href)) add(facet.href,facet.label,facet.dimension);
   for (const resource of resources) add(researchPage(resource.id),resource.title,resource.kind);
   for (const region of knowledge?.provinces || []) add(tagHref(region.id),region.name,'region');
   for (const ethnic of knowledge?.ethnicities || []) {
@@ -49,6 +56,24 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     if (facet.dimension === 'region' || facet.dimension === 'ethnic')
       connect(facet.href,tagHref(facet.value),'背景条目','服饰图鉴');
   }
+  // 民族志区域标签：把 19 个地域标签与所辖行政单元连起来。
+  // 香港、澳门等没有民族分布也没有收录条目的省级地域，靠这层关系才不至于成为孤岛。
+  // 地市与县级单元不在 34 个省级词表里，按需补进图，标签才能连到具体地方。
+  const unitNames = new Map((ethnoRegions?.units || []).map(unit => [String(unit.adcode), unit.name]));
+  for (const tag of ethnoRegions?.tags || []) {
+    const href = ethnoTagHref(tag.id);
+    add(href, tag.name, 'ethnoRegion');
+    for (const adcode of tag.members || []) {
+      const code = String(adcode);
+      const target = tagHref(code);
+      if (!nodes.has(target)) {
+        const name = unitNames.get(code);
+        if (!name) continue;
+        add(target, name, 'division');
+      }
+      connect(href, target, '所辖行政单元', '所属地域标签');
+    }
+  }
 
   for (const record of records) {
     const href = assetPage(record.id);
@@ -56,6 +81,24 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       if(subject.kind==='民族')connect(href,subject.href,'涉及民族','相关图书');
     }
     if (record.parent_id) connect(href,assetPage(record.parent_id),'所属条目',record.record_type === 'component' ? '套装部件' : '附属资料');
+    // 详情页渲染过的关联：地区条目的下辖条目、插图、关联条目与来源地域。
+    // 没有这些边，object 类型的资料条目在图里会完全没有连接。
+    for (const id of record.local_entry_ids || []) connect(href,assetPage(id),'本地区收录条目','所属地区');
+    for (const id of record.illustration_ids || []) connect(href,assetPage(id),'插图','所属条目');
+    for (const id of record.related_ids || []) connect(href,assetPage(id),'关联条目','关联条目');
+    if (record.region_parent_id) connect(href,assetPage(record.region_parent_id),'所属地区','下辖条目');
+    for (const place of record.source?.places || (record.source?.regionHref ? [{href:record.source.regionHref,label:record.source.regionLabel}] : [])) {
+      if (!place?.href) continue;
+      if (!nodes.has(place.href)) add(place.href, place.label || place.href.split('/').pop(), 'region');
+      connect(href, place.href, '来源地域', '相关资料');
+    }
+    // 纹样按题材标签聚合，标签是字符串而非标签树节点，需要单独建节点。
+    for (const tag of record.category === '纹样' ? record._tagIds || [] : []) {
+      if (!tag || tag.startsWith('entry:') || tag === 'tree-entries') continue;
+      const target = '#/atlas/category/' + encodeURIComponent(tag);
+      if (!nodes.has(target)) add(target, tag, 'category');
+      connect(href, target, '纹样题材', '相关纹样');
+    }
   }
   // A library edit can change the author and URL while retaining the original source record.
   for (const record of bootstrap.data.records) {
@@ -86,9 +129,23 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
 
   for (const resource of resources) {
     const href = researchPage(resource.id);
-    connect(href,topicRoute('topic-' + resource.kind),'所属专题','研究资料');
+    // 机构、展览、站点等专题已退休，topicRoute 生成的是不存在的旧地址；
+    // 改用退休后实际落地的目录页，并把它补进图里。
+    const retired = retiredTopicRoutes.get('topic-' + resource.kind);
+    const directoryHref = retired || topicRoute('topic-' + resource.kind);
+    if (!nodes.has(directoryHref)) add(directoryHref, resourceKindLabel(resource.kind), 'directory');
+    connect(href,directoryHref,'所属栏目','研究资料');
     for (const id of resource.ensembleIds || []) connect(href,assetPage(id),'关联套装','研究资料');
-    for (const target of resource.nodeRefs || []) connect(href,target,'关联图鉴条目','研究资料');
+    // 资料引用的地域若还没进图，按 placeParts 里的名称补节点，
+    // 否则 connect 会静默丢边，资料只剩「所属栏目」一条边。
+    const partNames = new Map((resource.placeParts || []).map(part => [part.id, part.name]));
+    for (const target of resource.nodeRefs || []) {
+      if (!nodes.has(target) && target.startsWith('#/region/')) {
+        const name = partNames.get(target.slice('#/region/'.length));
+        if (name) add(target, name, 'region');
+      }
+      connect(href,target,'关联图鉴条目','研究资料');
+    }
   }
 
   if(heritage){
@@ -102,6 +159,38 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       for(const id of entry.conceptIds)connect(href,page('concept',id),'UNESCO 关联概念','非遗名录项目');
     }
   }
+  if(china){
+    // 国家级名录子项：按申报地区连省级地域，按官方类别、公布年份与服饰相关领域建分组节点。
+    const page=id=>'#/research/techniques/china/'+encodeURIComponent(id);
+    const groupHref=(key,value)=>'#/research/techniques/catalog/china?'+new URLSearchParams({[key]:value});
+    const groups=new Map();
+    function groupNode(key,value,label,kind){
+      if(!value)return null;
+      const href=groupHref(key,String(value));
+      if(!groups.has(href))groups.set(href,{href,label:label+' · '+value,kind});
+      return href;
+    }
+    for(const entry of china.entries||[]){
+      const href=page(entry.id);
+      add(href,entry.title,'chinaIch');
+      for(const id of entry.provinceIds||[]){
+        const target=tagHref(id);
+        if(!nodes.has(target))continue;
+        connect(href,target,'申报地区','国家级非遗项目');
+      }
+      for(const [key,value,label,kind] of [['category',entry.category,'官方类别','chinaCategory'],['group',entry.group,'服饰相关领域','chinaGroup'],['year',entry.year,'公布年份','chinaYear']]){
+        const target=groupNode(key,value,label,kind);
+        if(target){add(target,groups.get(target).label,kind);connect(href,target,label,'国家级非遗项目');}
+      }
+      // 同一项目编号下的不同申报地区子项互相关联，避免扩展项目成为孤岛。
+      if(entry.projectCode){
+        const target=groupHref('q',entry.projectCode);
+        if(!groups.has(target))groups.set(target,{href:target,label:'项目编号 · '+entry.projectCode,kind:'chinaProject'});
+        add(target,groups.get(target).label,'chinaProject');
+        connect(href,target,'项目编号','国家级非遗项目');
+      }
+    }
+  }
   for (const cal of CALENDAR_ENTRIES) {
     const href = calendarEntryHref(cal.id);
     add(href, cal.title, 'calendar');
@@ -110,6 +199,50 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       connect(href, target, '关联地域', '相关节日');
     }
   }
+  // ── 结构补边：让每个节点都能沿关系走到主图 ─────────────────────────────
+  // 行政区划（地市与县级单元）挂回所属省级地域。民族志区域标签只连到行政单元，
+  // 单元自己若不连省份，就会连同标签一起脱网成簇。
+  const provinceIds = new Set((knowledge?.provinces || []).map(region => region.id));
+  for (const node of [...nodes.values()]) {
+    const division = /^#\/region\/(\d{6})$/.exec(node.href);
+    if (!division || provinceIds.has(division[1])) continue;
+    const province = tagHref(division[1].slice(0, 2) + '0000');
+    if (nodes.has(province)) connect(node.href, province, '所属省份', '下辖行政区');
+  }
+  // 世界地图上的国家与地区统一挂到世界地图页，中国再连到 34 个省级地域，
+  // 否则海外资料与节日条目各自成簇，谁也走不到谁。
+  const worldMapHref = '#/region/abroad';
+  for (const node of [...nodes.values()]) {
+    if (!node.href.startsWith('#/region/world-')) continue;
+    if (!nodes.has(worldMapHref)) add(worldMapHref, '世界地图', 'worldMap');
+    connect(node.href, worldMapHref, '收录于世界地图', '收录国家与地区');
+  }
+  const chinaHref = '#/region/world-156';
+  if (nodes.has(chinaHref)) {
+    for (const region of knowledge?.provinces || []) connect(chinaHref, tagHref(region.id), '下辖省级地域', '所属国家');
+  }
+  // 图书条目统一挂到图书栏目，没有民族主题的图书（如纹样图鉴）才不会脱网。
+  const booksHref = '#/research/books';
+  for (const record of records) {
+    if (!isBookRecord(record)) continue;
+    const href = assetPage(record.id);
+    if (!nodes.has(booksHref)) add(booksHref, '图书画册', 'directory');
+    if (!nodes.get(href).edges.some(edge => edge.href === booksHref)) connect(href, booksHref, '所属栏目', '收录图书');
+  }
+
+  // 部分资料只记了来源国家、没有 places（如 4DC 的舞蹈与标注条目），
+  // 按国家名匹配图里已收录的世界地域节点补一条来源地域边。
+  const worldRegionByLabel = new Map();
+  for (const node of nodes.values()) if (node.href.startsWith('#/region/world-')) worldRegionByLabel.set(node.label, node.href);
+  for (const record of records) {
+    const country = record.source?.country;
+    const target = worldRegionByLabel.get(country);
+    if (!target) continue;
+    const href = assetPage(record.id);
+    if (nodes.get(href).edges.some(edge => edge.href === target)) continue;
+    connect(href, target, '来源地域', '相关资料');
+  }
+
   for (const relation of relations)
     connect(relation.from,relation.to,relation.label,'被关联 · ' + relation.label,relation);
 

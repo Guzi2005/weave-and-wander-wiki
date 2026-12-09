@@ -19,6 +19,7 @@ const path = require('path');
       const T = await import('/vendor/three/build/three.module.js');
       const { GLTFLoader } = await import('/vendor/three/addons/loaders/GLTFLoader.js');
       const { buildShellBand } = await import('/library/shell-band-model.js');
+      const { buildShellForeheadBand } = await import('/library/shell-forehead-band-model.js');
       const { buildNorseBand } = await import('/library/norse-band-model.js');
       const { placementMatrix } = await import('/library/braid-placement.js');
       const { AIGALA_PRESETS, makeAigalaPreset } = await import('/experience/aigala/model.js');
@@ -68,8 +69,12 @@ const path = require('path');
           build: () => buildShellBand({ size: 1, layers: 2, color: '#f6eedf' }),
         },
         {
-          yaw: 0.72, camY: 2.24, targetY: 2.16,
-          build: () => buildShellBand({ size: 1.05, layers: 4, color: '#eedab2' }),
+          yaw: 0.42, camY: 2.27, targetY: 2.18, singleName: 'shell-forehead-band-model',
+          build: () => buildShellForeheadBand(),
+        },
+        {
+          yaw: -0.58, camY: 2.27, targetY: 2.18,
+          build: () => buildShellForeheadBand({ count: 52, plaqueHeight: 1.95, redFiberColor: '#a63829' }),
         },
         {
           yaw: 0.45, camY: 2.24, targetY: 2.16,
@@ -81,13 +86,14 @@ const path = require('path');
         },
       ];
 
+      const out = {};
       const row = document.createElement('canvas');
       row.width = 1420;
       row.height = 352;
       const ctx = row.getContext('2d');
       const dh = 352;
       const dw = Math.round(dh * (380 / 410));
-      const padX = 48;
+      const padX = 24;
       const step = (row.width - padX * 2 - dw) / (headbandVariants.length - 1);
       for (let i = 0; i < headbandVariants.length; i++) {
         const v = headbandVariants[i];
@@ -99,13 +105,13 @@ const path = require('path');
         cam.lookAt(0, v.targetY, 0);
         ren.render(scene, cam);
         const shot = ren.domElement.toDataURL('image/webp', 0.95);
+        if (v.singleName) out[v.singleName] = shot.split(',')[1];
         head.remove(acc);
         const img = new Image();
         img.src = shot;
         await img.decode();
         ctx.drawImage(img, Math.round(padX + i * step), 0, dw, dh);
       }
-      const out = {};
       out['headbands-family'] = row.toDataURL('image/webp', 0.95).split(',')[1];
 
       // 2. Ethnic pendants family: all 6 Aigala presets cleanly arrayed across 1420x352

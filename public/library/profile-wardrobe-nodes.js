@@ -1,0 +1,883 @@
+import * as T from '../vendor/three/build/three.module.js';
+import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { buildBraidAssembly } from './braid-assembly.js';
+import { braidFamilies, bunAccessory } from './braid-catalog.js';
+import { placementMatrix } from './braid-placement.js';
+import { beretDefaults, buildBeret, doctoratePreset, updateHatPhysics } from './beret-model.js';
+import { buildShellBand } from './shell-band-model.js';
+import { buildShellForeheadBand, shellForeheadBandDefaults } from './shell-forehead-band-model.js';
+import { buildNorseBand } from './norse-band-model.js';
+import { legWarmerDefaults, buildLegWarmers } from './leg-warmers.js';
+import { buildUmbrella, updateUmbrella, umbrellaDefaults } from './umbrella-model.js';
+import {
+  UMBRELLA_WARDROBE_SCALE,
+  UMBRELLA_HANDLE_GRIP_Y,
+  RIGHT_HAND_GRIP_LOCAL,
+  evaluateUmbrellaPose,
+  applyUmbrellaHoldPose,
+  resetUmbrellaHoldBones,
+  skinStaticArmMeshesToHost,
+} from './umbrella-hold.js';
+import {
+  aoqunDefaults,
+  aoqunPresets,
+  attachSmoothUnderbody,
+  buildAoqun,
+  buildQipao,
+  qipaoDefaults,
+  qipaoPresets,
+  updateGarmentPhysics,
+} from './garment-patterns-model.js';
+import { AIGALA_PRESETS, makeAigalaPreset } from '../experience/aigala/model.js';
+import { buildAigalaMesh } from '../experience/aigala/mesh.js';
+import { AINU_BRACELET } from '../experience/beads/necklace-ainu.js';
+import {
+  SKIRT_ROWS,
+  buildLayerMesh,
+  layerRanges,
+  paintLayer,
+  referenceSkirt,
+} from '../experience/skirt-model.js';
+import { createSkirtRig } from '../experience/skirt-rig.js';
+
+const UP = new T.Vector3(0, 1, 0);
+const isHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+
+// 站内所有节点样式到个人主页形象换装能力的完整映射清单
+export const PROFILE_NODE_CATALOG = [
+  { id: 'legacy-single', tab: 'hair', field: 'braidStyle', label: '单圈盘旋' },
+  { id: 'double-yak', tab: 'hair', field: 'braidStyle', label: '双圈粗辫' },
+  { id: 'double-loose', tab: 'hair', field: 'braidStyle', label: '双圈 · 疏编' },
+  { id: 'double-dense', tab: 'hair', field: 'braidStyle', label: '双圈 · 密编' },
+  { id: 'single-copper', tab: 'hair', field: 'braidStyle', label: '单圈 · 棕色变体' },
+  { id: 'double-soft', tab: 'hair', field: 'braidStyle', label: '双圈 · 宽厚变体' },
+  { id: 'yi-adu-hat', tab: 'hat', field: 'hat', label: '阿都女郎帽' },
+  { id: 'yi-liberation-cap-plain', tab: 'hat', field: 'hat', label: '彝族解放帽' },
+  { id: 'beret', tab: 'hat', field: 'hat', label: '贝雷帽' },
+  { id: 'doctorate', tab: 'hat', field: 'hat', label: '博士帽' },
+  { id: 'shell-band', tab: 'headband', field: 'headband', label: '海贝头圈' },
+  { id: 'shell-forehead-band', tab: 'headband', field: 'headband', label: '贝片额带' },
+  { id: 'norse-band', tab: 'headband', field: 'headband', label: '诺斯头环' },
+  { id: 'yi-yellow-umbrella', tab: 'hand', field: 'umbrella', label: '彝族黄伞' },
+  { id: 'leg-warmers', tab: 'socks', field: 'legWarmers', label: '腿套' },
+  { id: 'staff-badge', tab: 'modern', field: 'staffBadge', label: '工牌' },
+  { id: 'armband', tab: 'modern', field: 'armband', label: '袖章' },
+  { id: 'deang-aigala', tab: 'jewelry', field: 'pendant', label: '德昂族爱情之眼（艾格拉）' },
+  { id: 'ainu-necklace', tab: 'jewelry', field: 'necklacePreset', label: '项链（阿伊努玻璃珠）' },
+  { id: 'ainu-bracelet', tab: 'jewelry', field: 'bracelet', label: '手串（阿伊努玻璃珠）' },
+  { id: 'qipao', tab: 'ensemble', field: 'top', label: '旗袍' },
+  { id: 'aoqun', tab: 'ensemble', field: 'top', label: '民国袄裙' },
+  { id: 'pleated-skirt', tab: 'bottom', field: 'bottom', label: '百褶裙' },
+];
+
+export const BRAID_STYLE_CHOICES = [
+  ['default', '原发式'],
+  ['double-yak', '双圈粗辫'],
+  ['legacy-single', '单圈盘旋'],
+  ['double-loose', '双圈疏编'],
+  ['double-dense', '双圈密编'],
+  ['single-copper', '棕色单圈'],
+  ['double-soft', '宽厚双圈'],
+  ['single-classic', '单麻花'],
+  ['single-ponytail', '单马尾'],
+  ['single-fish', '鱼骨辫'],
+  ['double-classic', '双麻花'],
+  ['double-ponytail', '双马尾'],
+  ['double-ribbon', '丝带双辫'],
+  ['scalp-feed', '贴头编辫'],
+  ['wreath-classic', '环头冠辫'],
+  ['array-loose', '阵列细辫'],
+  ['bun-coil', '圆盘发髻'],
+];
+
+export const HAT_CHOICES = [
+  ['none', '不戴帽'],
+  ['yi-adu-hat', '阿都女郎帽'],
+  ['yi-liberation-cap-plain', '彝族解放帽'],
+  ['beret', '贝雷帽'],
+  ['doctorate', '博士帽'],
+];
+
+export const HEADBAND_CHOICES = [
+  ['none', '无头带'],
+  ['shell-band', '海贝头圈'],
+  ['shell-forehead-band', '贝片额带'],
+  ['norse-band', '诺斯头环'],
+];
+
+export const PLEATED_SKIRT_PRESETS = [
+  ['blue', '靛蓝条纹款'],
+  ['green', '青绿拼色款'],
+  ['plum', '绛紫百褶款'],
+];
+
+export const GARMENT_PRESETS = {
+  qipao: qipaoPresets.map(p => [p.id, p.label]),
+  aoqun: aoqunPresets.map(p => [p.id, p.label]),
+};
+
+export const AIGALA_PENDANT_PRESETS = AIGALA_PRESETS.map(p => [p.id, p.name.split(' · ')[0]]);
+
+const CROWN_IDS = new Set(['legacy-single', 'double-yak', 'double-loose', 'double-dense', 'single-copper', 'double-soft']);
+const CROWN_FALLBACK_PARAMS = {
+  'legacy-single': { '圈数': 1, '编织股数': 3, '辫半宽 / m': 0.075, '交叉节距 / m': 0.16, '径向厚度 / m': 0.055, '发色': '#171319' },
+  'double-yak': { '圈数': 2, '编织股数': 3, '辫半宽 / m': 0.128, '交叉节距 / m': 0.35, '径向厚度 / m': 0.062, '发色': '#29252b' },
+  'double-loose': { '圈数': 2, '编织股数': 3, '辫半宽 / m': 0.12, '交叉节距 / m': 0.48, '径向厚度 / m': 0.065, '发色': '#29252b' },
+  'double-dense': { '圈数': 2, '编织股数': 3, '辫半宽 / m': 0.128, '交叉节距 / m': 0.23, '径向厚度 / m': 0.052, '发色': '#29252b' },
+  'single-copper': { '圈数': 1, '编织股数': 3, '辫半宽 / m': 0.1, '交叉节距 / m': 0.23, '径向厚度 / m': 0.055, '发色': '#82513c' },
+  'double-soft': { '圈数': 2, '编织股数': 3, '辫半宽 / m': 0.15, '交叉节距 / m': 0.4, '径向厚度 / m': 0.078, '发色': '#383136' },
+};
+
+const FAMILY_VARIANTS = new Map();
+for (const fam of braidFamilies([])) {
+  for (const v of fam.variants) FAMILY_VARIANTS.set(v.id, v);
+}
+for (const v of bunAccessory.variants) FAMILY_VARIANTS.set(v.id, v);
+
+const crownCurveCache = new Map();
+async function loadCrownCurve(id) {
+  const fileId = id === 'legacy-single' || id === 'single-copper' ? 'legacy-single' : 'double-yak';
+  const loops = (CROWN_FALLBACK_PARAMS[id]?.['圈数'] || 2);
+  const cacheKey = `${fileId}:${loops}`;
+  if (!crownCurveCache.has(cacheKey)) {
+    crownCurveCache.set(cacheKey, fetch(`/assets/node-styles/${fileId}.tres`)
+      .then(r => {
+        if (!r.ok) throw new Error('盘辫曲线读取失败');
+        return r.text();
+      })
+      .then(text => {
+        const match = /"points": PackedVector3Array\(([^)]+)\)/.exec(text);
+        if (!match) throw new Error('盘辫点列格式无效');
+        const values = match[1].split(',').map(Number);
+        const knots = [];
+        for (let i = 0; i < values.length; i += 9) {
+          knots.push({
+            incoming: new T.Vector3().fromArray(values, i),
+            outgoing: new T.Vector3().fromArray(values, i + 3),
+            position: new T.Vector3().fromArray(values, i + 6),
+          });
+        }
+        const path = new T.CurvePath();
+        for (let i = 1; i < knots.length; i++) {
+          const a = knots[i - 1], b = knots[i];
+          path.add(new T.CubicBezierCurve3(
+            a.position,
+            a.position.clone().add(a.outgoing),
+            b.position.clone().add(b.incoming),
+            b.position,
+          ));
+        }
+        return path;
+      })
+      .catch(err => {
+        crownCurveCache.delete(cacheKey);
+        throw err;
+      }));
+  }
+  return crownCurveCache.get(cacheKey);
+}
+
+function disposeSubtree(node) {
+  if (!node) return;
+  node.removeFromParent();
+  const geos = new Set();
+  const mats = new Set();
+  const texs = new Set();
+  node.traverse(child => {
+    if (!child.isMesh) return;
+    if (child.geometry) geos.add(child.geometry);
+    for (const m of [].concat(child.material || [])) {
+      if (!m) continue;
+      for (const val of Object.values(m)) {
+        if (val?.isTexture) texs.add(val);
+      }
+      mats.add(m);
+    }
+  });
+  for (const g of geos) g.dispose();
+  for (const m of mats) m.dispose();
+  for (const t of texs) t.dispose();
+}
+
+function buildAinuBraceletMesh() {
+  const beads = AINU_BRACELET.beads;
+  const group = new T.Group();
+  group.name = 'AinuBracelet';
+  const ringR = 0.047;
+  const n = beads.length;
+  const unitSphere = new T.SphereGeometry(0.5, 12, 9);
+  const mat = new T.MeshStandardMaterial({ roughness: 0.22, metalness: 0.06 });
+  const inst = new T.InstancedMesh(unitSphere, mat, n);
+  const dummy = new T.Object3D();
+  const col = new T.Color();
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const d = beads[i].size * 0.00145;
+    dummy.position.set(Math.cos(a) * ringR, 0, Math.sin(a) * ringR);
+    dummy.scale.setScalar(d);
+    dummy.updateMatrix();
+    inst.setMatrixAt(i, dummy.matrix);
+    col.set(beads[i].color);
+    inst.setColorAt(i, col);
+  }
+  inst.instanceMatrix.needsUpdate = true;
+  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+  group.add(inst);
+
+  const cordPts = [];
+  for (let i = 0; i <= 32; i++) {
+    const a = (i / 32) * Math.PI * 2;
+    cordPts.push(new T.Vector3(Math.cos(a) * (ringR - 0.001), 0, Math.sin(a) * (ringR - 0.001)));
+  }
+  const cord = new T.Mesh(
+    new T.TubeGeometry(new T.CatmullRomCurve3(cordPts, true), 32, 0.0022, 6, true),
+    new T.MeshBasicMaterial({ color: '#3b332d' }),
+  );
+  group.add(cord);
+  // 对齐右前臂 ForearmR 末段腕部（HandR 在 0.03, -0.31, 0.025）
+  group.position.set(0.026, -0.278, 0.022);
+  group.rotation.z = -0.10;
+  return group;
+}
+
+function buildPleatedSkirtOutfit({ preset = 'blue', color = '' } = {}) {
+  const design = referenceSkirt(preset || 'blue');
+  if (isHex(color)) {
+    const tint = new T.Color(color);
+    for (const layer of design.layers) {
+      for (const s of layer.palette.stripes) {
+        const c = new T.Color(s.color).lerp(tint, 0.72);
+        s.color = '#' + c.getHexString();
+      }
+      for (const s of layer.trim.stripes) {
+        const c = new T.Color(s.color).lerp(tint, 0.55);
+        s.color = '#' + c.getHexString();
+      }
+    }
+  }
+
+  const group = new T.Group();
+  group.name = 'WardrobePleatedSkirt';
+  const avatarScale = 0.78;
+  const invScale = 1 / avatarScale; // 将 0.78 比例底模群映射至 1.0 比例的 profile-granddaughter
+  const waistY = 1.31;
+  const skirtHeight = design.length / 100;
+  const bottomY = waistY - skirtHeight * invScale;
+  const rig = createSkirtRig(design, 0.02);
+  rig.root.position.y = bottomY;
+  rig.root.scale.setScalar(invScale);
+  group.add(rig.root);
+
+  const ranges = layerRanges(design);
+  const smooth = t => t * t * (3 - 2 * t);
+  const meshes = [];
+  design.layers.forEach((layer, i) => {
+    const data = buildLayerMesh(design, i, SKIRT_ROWS);
+    const geo = new T.BufferGeometry();
+    const pos = new T.Float32BufferAttribute(data.positions, 3);
+    const fittedWaist = Math.min(design.waist, 68) / (200 * Math.PI);
+    for (let j = 0; j < pos.count; j++) {
+      const x = -pos.getX(j);
+      const z = -pos.getZ(j);
+      const radius = Math.hypot(x, z);
+      const h = T.MathUtils.clamp(pos.getY(j) / skirtHeight, 0, 1);
+      const fit = smooth(h) / Math.max(0.001, radius);
+      const px = x * (1 + fit * (0.291 * avatarScale - fittedWaist * 1.035));
+      const pz = z * (1 + fit * (0.208 * avatarScale - fittedWaist * 0.97));
+      pos.setXYZ(j, px, pos.getY(j), pz);
+    }
+    geo.setAttribute('position', pos);
+    geo.setAttribute('uv', new T.Float32BufferAttribute(data.uvs, 2));
+    geo.setIndex(data.indices);
+    geo.computeVertexNormals();
+    rig.skin(geo, data.rows, data.columns, ranges[i]);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 256;
+    paintLayer(canvas.getContext('2d'), layer, canvas.width, canvas.height);
+    const tex = new T.CanvasTexture(canvas);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.wrapS = T.RepeatWrapping;
+    const mat = new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide });
+    const skinned = new T.SkinnedMesh(geo, mat);
+    skinned.name = `PleatedSkirtLayer${i}`;
+    skinned.frustumCulled = false;
+    skinned.bind(rig.skeleton, new T.Matrix4());
+    group.add(skinned);
+    meshes.push(skinned);
+  });
+
+  return { group, rig };
+}
+
+export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, invalidate = () => {}, onError = () => {} } = {}) {
+  const headBone = hostBones.get('Head') || model.getObjectByName('Head');
+  const headwearSlot = model.getObjectByName('HeadwearSlot') || headBone;
+  const spineBone = hostBones.get('Spine') || wardrobeGroup;
+  const upperArmRBone = hostBones.get('UpperArmR') || model.getObjectByName('UpperArmR');
+  const forearmRBone = hostBones.get('ForearmR') || wardrobeGroup;
+  const handRBone = hostBones.get('HandR') || model.getObjectByName('HandR') || forearmRBone;
+  const upperArmLBone = hostBones.get('UpperArmL') || model.getObjectByName('UpperArmL');
+  const forearmLBone = hostBones.get('ForearmL') || model.getObjectByName('ForearmL');
+  const hairMeshes = [];
+  let baseHairColor = '#252026';
+
+  model.traverse(node => {
+    if (!node.isMesh) return;
+    if (/^(LowBun\d*|_MeshInstance3D_8)$/.test(node.name)) {
+      hairMeshes.push({ mesh: node, visible: node.visible });
+    }
+    if (node.name === 'HairCap') {
+      const m = [].concat(node.material)[0];
+      if (m?.color) baseHairColor = '#' + m.color.getHexString();
+    }
+  });
+
+  // 为穿戴 StandardMaterial 的节点样式（贝片额带、诺斯头环、艾格拉、阿伊努手串等）提供柔和照明
+  if (!model.getObjectByName('WardrobeNodeLight')) {
+    const lightRig = new T.Group();
+    lightRig.name = 'WardrobeNodeLight';
+    lightRig.add(new T.HemisphereLight(0xfff7df, 0x847b76, 1.75));
+    const key = new T.DirectionalLight(0xffedcf, 1.9);
+    key.position.set(1.2, 4.0, 2.2);
+    lightRig.add(key);
+    model.add(lightRig);
+  }
+
+  let braidGroup = null;
+  let braidKey = '';
+  let braidSerial = 0;
+
+  let hatGroup = null;
+  let hatKey = '';
+  let hatSerial = 0;
+  const hatGlbCache = new Map();
+
+  let headbandGroup = null;
+  let headbandKey = '';
+
+  let pendantGroup = null;
+  let pendantKey = '';
+  let pendantSwing = { a: 0, v: 0 };
+
+  let braceletGroup = null;
+  let braceletKey = '';
+
+  let garmentGroup = null;
+  let garmentKey = '';
+  let smoothUnderbody = null;
+
+  let pleatedState = null;
+  let pleatedKey = '';
+
+  let legWarmerGroup = null;
+  let legWarmerKey = '';
+
+  const umbrellaState = {
+    active: false,
+    cloth: '',
+    current: 1,
+    target: 1,
+    builtCanopy: -1,
+    swayA: 0,
+    swayV: 0,
+    anchor: null,
+    mesh: null,
+  };
+
+  let lastDesired = {};
+  let disposed = false;
+
+  function syncHairVisibility(d) {
+    const hasCustomBraid = Boolean(d.braidStyle && d.braidStyle !== 'default');
+    const hasHatOrBand = Boolean((d.hat && d.hat !== 'none') || (d.headband && d.headband !== 'none'));
+    for (const h of hairMeshes) {
+      h.mesh.visible = h.visible && !hasCustomBraid && !hasHatOrBand;
+    }
+  }
+
+  function updateBraid(d) {
+    const styleId = d.braidStyle && d.braidStyle !== 'default' ? d.braidStyle : '';
+    const hairHex = isHex(d.hairColor) ? d.hairColor : (CROWN_FALLBACK_PARAMS[styleId]?.['发色'] || baseHairColor);
+    const nextKey = styleId ? `${styleId}:${hairHex}` : '';
+    if (nextKey === braidKey) return;
+    braidKey = nextKey;
+    const ticket = ++braidSerial;
+    disposeSubtree(braidGroup);
+    braidGroup = null;
+    if (!styleId || !headBone) {
+      invalidate();
+      return;
+    }
+
+    if (CROWN_IDS.has(styleId)) {
+      loadCrownCurve(styleId).then(path => {
+        if (disposed || ticket !== braidSerial) return;
+        const p = { ...CROWN_FALLBACK_PARAMS[styleId], 发色: hairHex, style: 'crown' };
+        const geo = buildBraidAssembly(p, path);
+        const mat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
+        braidGroup = new T.Mesh(geo, mat);
+        braidGroup.name = 'WardrobeCrownBraid';
+        (headwearSlot || headBone).add(braidGroup);
+        invalidate();
+      }).catch(err => onError(err));
+      return;
+    }
+
+    const variant = FAMILY_VARIANTS.get(styleId);
+    if (variant) {
+      const p = { ...variant.parameters, 发色: hairHex };
+      const geo = buildBraidAssembly(p);
+      const mat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
+      braidGroup = new T.Mesh(geo, mat);
+      braidGroup.name = 'WardrobeFamilyBraid';
+      headBone.add(braidGroup);
+      invalidate();
+    }
+  }
+
+  function loadHatGlb(name) {
+    if (!hatGlbCache.has(name)) {
+      hatGlbCache.set(name, new GLTFLoader().loadAsync(`/assets/models/${name}.glb`).catch(err => {
+        hatGlbCache.delete(name);
+        throw err;
+      }));
+    }
+    return hatGlbCache.get(name);
+  }
+
+  function updateHat(d) {
+    const hatId = d.hat && d.hat !== 'none' ? d.hat : '';
+    const color = isHex(d.hatColor) ? d.hatColor : '';
+    const nextKey = hatId ? `${hatId}:${color}` : '';
+    if (nextKey === hatKey) return;
+    hatKey = nextKey;
+    const ticket = ++hatSerial;
+    disposeSubtree(hatGroup);
+    hatGroup = null;
+    if (!hatId || !headBone) {
+      invalidate();
+      return;
+    }
+
+    if (hatId === 'beret' || hatId === 'doctorate') {
+      const base = hatId === 'doctorate' ? { ...beretDefaults, ...doctoratePreset.parameters } : { ...beretDefaults };
+      if (color) {
+        base.body = color;
+        base.band = '#' + new T.Color(color).multiplyScalar(0.68).getHexString();
+      }
+      const mesh = buildBeret(base);
+      if (hatId === 'doctorate') {
+        mesh.scale.setScalar(0.985);
+        mesh.position.set(0, -0.033, -0.021);
+      } else {
+        mesh.scale.setScalar(0.975);
+        mesh.position.set(-0.06, -0.034, -0.023);
+      }
+      hatGroup = mesh;
+      headBone.add(hatGroup);
+      invalidate();
+      return;
+    }
+
+    const glbName = hatId === 'yi-adu-hat' ? 'yi_adu_hat' : 'yi_liberation_cap_plain';
+    loadHatGlb(glbName).then(gltf => {
+      if (disposed || ticket !== hatSerial) return;
+      const clone = gltf.scene.clone(true);
+      clone.traverse(n => {
+        if (!n.isMesh) return;
+        n.geometry = n.geometry.clone();
+        const cloneMat = m => {
+          const cm = m.clone();
+          if (color && !/trim|strap|badge|band/i.test(n.name)) cm.color?.set(color);
+          return cm;
+        };
+        n.material = Array.isArray(n.material) ? n.material.map(cloneMat) : cloneMat(n.material);
+      });
+      if (hatId === 'yi-adu-hat') {
+        clone.scale.setScalar(0.995);
+        clone.position.set(0, 0.392, -0.025);
+      } else {
+        clone.scale.setScalar(0.99);
+        clone.position.set(0, 0.004, -0.023);
+      }
+      hatGroup = clone;
+      headBone.add(hatGroup);
+      invalidate();
+    }).catch(err => onError(err));
+  }
+
+  function updateHeadband(d) {
+    const id = d.headband && d.headband !== 'none' ? d.headband : '';
+    const color = isHex(d.headbandColor) ? d.headbandColor : '';
+    const accent = isHex(d.headbandAccent) ? d.headbandAccent : '';
+    const nextKey = id ? `${id}:${color}:${accent}` : '';
+    if (nextKey === headbandKey) return;
+    headbandKey = nextKey;
+    disposeSubtree(headbandGroup);
+    headbandGroup = null;
+    if (!id || !headBone) {
+      invalidate();
+      return;
+    }
+
+    let obj = null;
+    if (id === 'shell-band') {
+      obj = buildShellBand({ size: 1, layers: 2, ...(color ? { color } : {}) });
+    } else if (id === 'shell-forehead-band') {
+      obj = buildShellForeheadBand({
+        ...shellForeheadBandDefaults,
+        ...(color ? { shellColor: color } : {}),
+        ...(accent ? { redFiberColor: accent } : {}),
+      });
+    } else if (id === 'norse-band') {
+      obj = buildNorseBand({ color: color || '#85b5c7', fabric: 'wool', size: 1 });
+    }
+    if (obj) {
+      placementMatrix({ style: 'shell' }).decompose(obj.position, obj.quaternion, obj.scale);
+      headbandGroup = obj;
+      headBone.add(headbandGroup);
+    }
+    invalidate();
+  }
+
+  function updatePendant(d) {
+    const active = d.pendant === 'deang-aigala';
+    const presetId = AIGALA_PRESETS.some(p => p.id === d.pendantPreset) ? d.pendantPreset : AIGALA_PRESETS[0].id;
+    const nextKey = active ? `aigala:${presetId}` : '';
+    if (nextKey === pendantKey) return;
+    pendantKey = nextKey;
+    disposeSubtree(pendantGroup);
+    pendantGroup = null;
+    pendantSwing = { a: 0, v: 0 };
+    if (!active || !spineBone) {
+      invalidate();
+      return;
+    }
+
+    const design = makeAigalaPreset(presetId);
+    const { root: aigalaMesh } = buildAigalaMesh(design);
+    // 隐藏短直顶绳与铜环，改用绕颈双股长绳垂落至胸前正中
+    const topAnchor = aigalaMesh.getObjectByName('TopAnchor');
+    const topCordL = aigalaMesh.getObjectByName('TopCordL');
+    const topCordR = aigalaMesh.getObjectByName('TopCordR');
+    const topBeads = aigalaMesh.getObjectByName('TopCordBeads');
+    for (const part of [topAnchor, topCordL, topCordR, topBeads]) {
+      if (part) part.visible = false;
+    }
+
+    const wrapper = new T.Group();
+    wrapper.name = 'WardrobeDeangAigala';
+
+    // 绕颈双股羊毛挂绳（Spine 局部坐标：后领口 y≈0.43,z≈-0.06 绕至胸前挂点 y≈0.29,z≈0.142）
+    const cordColor = design.cord?.color || '#df1720';
+    const neckMat = new T.MeshStandardMaterial({ color: cordColor, roughness: 0.96, metalness: 0 });
+    const leftNeckPts = [
+      new T.Vector3(0.0, 0.43, -0.072),
+      new T.Vector3(-0.088, 0.425, 0.015),
+      new T.Vector3(-0.078, 0.37, 0.115),
+      new T.Vector3(-0.018, 0.285, 0.145),
+      new T.Vector3(0, 0.255, 0.152),
+    ];
+    const rightNeckPts = leftNeckPts.map(pt => new T.Vector3(-pt.x, pt.y, pt.z));
+    for (const pts of [leftNeckPts, rightNeckPts]) {
+      const geo = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, 0.0042, 6, false);
+      wrapper.add(new T.Mesh(geo, neckMat));
+    }
+
+    const pivot = new T.Group();
+    pivot.name = 'AigalaChestPivot';
+    pivot.position.set(0, 0.255, 0.152);
+    aigalaMesh.scale.setScalar(1.38);
+    // buildAigalaMesh 顶点从 y=0（顶部环）向下延伸，偏移使主菱顶角紧接挂点
+    const topGap = (design.cord?.length || 9.5) * 0.01 * 1.38;
+    aigalaMesh.position.set(0, topGap * 0.72, 0.016);
+    pivot.add(aigalaMesh);
+    wrapper.add(pivot);
+
+    pendantGroup = wrapper;
+    spineBone.add(pendantGroup);
+    invalidate();
+  }
+
+  function updateBracelet(d) {
+    const active = d.bracelet === 'ainu-bracelet';
+    const nextKey = active ? 'ainu-bracelet' : '';
+    if (nextKey === braceletKey) return;
+    braceletKey = nextKey;
+    disposeSubtree(braceletGroup);
+    braceletGroup = null;
+    if (active && forearmRBone) {
+      braceletGroup = buildAinuBraceletMesh();
+      forearmRBone.add(braceletGroup);
+    }
+    invalidate();
+  }
+
+  function updateExtractedGarment(d) {
+    const mode = (d.top === 'qipao' || d.bottom === 'qipao') ? 'qipao'
+      : (d.top === 'aoqun' || d.bottom === 'aoqun') ? 'aoqun' : '';
+    const presetList = mode === 'qipao' ? qipaoPresets : aoqunPresets;
+    const presetObj = presetList.find(p => p.id === d.garmentPreset) || presetList[0];
+    const topTint = isHex(d.topColor) ? d.topColor : '';
+    const bottomTint = isHex(d.bottomColor) ? d.bottomColor : '';
+    const nextKey = mode ? `${mode}:${presetObj.id}:${topTint}:${bottomTint}` : '';
+    if (nextKey === garmentKey) return;
+    garmentKey = nextKey;
+
+    disposeSubtree(garmentGroup);
+    garmentGroup = null;
+    if (smoothUnderbody) {
+      disposeSubtree(smoothUnderbody);
+      smoothUnderbody = null;
+    }
+
+    if (!mode) {
+      invalidate();
+      return;
+    }
+
+    smoothUnderbody = attachSmoothUnderbody(model);
+    if (mode === 'qipao') {
+      const p = {
+        ...qipaoDefaults,
+        ...presetObj.params,
+        preset: presetObj.id,
+        ...(topTint ? { baseColor: topTint, useOriginalFabric: false } : {}),
+      };
+      garmentGroup = buildQipao(p, { onTextureReady: invalidate });
+    } else {
+      const p = {
+        ...aoqunDefaults,
+        ...presetObj.params,
+        preset: presetObj.id,
+        ...(topTint ? { topColor: topTint, useOriginalTop: false } : {}),
+        ...(bottomTint ? { skirtColor: bottomTint, useOriginalSkirt: false } : {}),
+      };
+      garmentGroup = buildAoqun(p, { onTextureReady: invalidate });
+    }
+    skinStaticArmMeshesToHost(smoothUnderbody, model);
+    skinStaticArmMeshesToHost(garmentGroup, model);
+    wardrobeGroup.add(garmentGroup);
+    invalidate();
+  }
+
+  function updatePleatedSkirt(d) {
+    const active = d.bottom === 'pleated' && d.top !== 'qipao' && d.top !== 'aoqun';
+    const preset = ['blue', 'green', 'plum'].includes(d.pleatedPreset) ? d.pleatedPreset : 'blue';
+    const tint = isHex(d.bottomColor) ? d.bottomColor : '';
+    const nextKey = active ? `${preset}:${tint}` : '';
+    if (nextKey === pleatedKey) return;
+    pleatedKey = nextKey;
+    if (pleatedState) {
+      pleatedState.rig.dispose();
+      disposeSubtree(pleatedState.group);
+      pleatedState = null;
+    }
+    if (active) {
+      pleatedState = buildPleatedSkirtOutfit({ preset, color: tint });
+      wardrobeGroup.add(pleatedState.group);
+    }
+    invalidate();
+  }
+
+  function updateLegWarmers(d) {
+    const active = d.legWarmers === 'striped' && d.bottom !== 'basic';
+    const tint = isHex(d.legWarmerColor) ? d.legWarmerColor : '';
+    const nextKey = active ? `striped:${tint}` : '';
+    if (nextKey === legWarmerKey) return;
+    legWarmerKey = nextKey;
+    disposeSubtree(legWarmerGroup);
+    legWarmerGroup = null;
+    if (active) {
+      legWarmerGroup = buildLegWarmers({ ...legWarmerDefaults, ...(tint ? { color: tint } : {}) });
+      wardrobeGroup.add(legWarmerGroup);
+    }
+    invalidate();
+  }
+
+  function syncUmbrellaPose() {
+    if (!umbrellaState.active || !umbrellaState.anchor) return null;
+    return applyUmbrellaHoldPose({
+      spineBone,
+      upperArmR: upperArmRBone,
+      forearmR: forearmRBone,
+      handR: handRBone,
+      upperArmL: upperArmLBone,
+      forearmL: forearmLBone,
+      umbrellaAnchor: umbrellaState.anchor,
+      progress: umbrellaState.current,
+      swayAngle: umbrellaState.swayA,
+    });
+  }
+
+  function updateUmbrellaAcc(d) {
+    const active = d.umbrella === 'yi-yellow';
+    const openRaw = Number(d.umbrellaOpen);
+    const opening = Number.isFinite(openRaw) ? T.MathUtils.clamp(openRaw, 0, 1) : 1;
+    const cloth = isHex(d.umbrellaColor) ? d.umbrellaColor : umbrellaDefaults.cloth;
+
+    if (!active) {
+      if (umbrellaState.active) {
+        disposeSubtree(umbrellaState.anchor);
+        umbrellaState.active = false;
+        umbrellaState.anchor = null;
+        umbrellaState.mesh = null;
+        umbrellaState.cloth = '';
+        umbrellaState.builtCanopy = -1;
+        umbrellaState.swayA = 0;
+        umbrellaState.swayV = 0;
+        resetUmbrellaHoldBones({
+          upperArmR: upperArmRBone,
+          forearmR: forearmRBone,
+          handR: handRBone,
+          upperArmL: upperArmLBone,
+          forearmL: forearmLBone,
+        });
+        invalidate();
+      }
+      return;
+    }
+
+    if (!umbrellaState.active) {
+      const anchor = new T.Group();
+      anchor.name = 'UmbrellaHandAnchor';
+      anchor.position.copy(RIGHT_HAND_GRIP_LOCAL);
+      const canopyOpening = evaluateUmbrellaPose(opening).canopyOpening;
+      const mesh = buildUmbrella({ ...umbrellaDefaults, cloth }, canopyOpening);
+      mesh.scale.setScalar(UMBRELLA_WARDROBE_SCALE);
+      mesh.position.set(0, -UMBRELLA_HANDLE_GRIP_Y * UMBRELLA_WARDROBE_SCALE, 0);
+      anchor.add(mesh);
+      (handRBone || forearmRBone || spineBone).add(anchor);
+
+      umbrellaState.active = true;
+      umbrellaState.cloth = cloth;
+      umbrellaState.current = opening;
+      umbrellaState.target = opening;
+      umbrellaState.builtCanopy = canopyOpening;
+      umbrellaState.swayA = 0;
+      umbrellaState.swayV = 0;
+      umbrellaState.anchor = anchor;
+      umbrellaState.mesh = mesh;
+      syncUmbrellaPose();
+      invalidate();
+      return;
+    }
+
+    if (cloth !== umbrellaState.cloth && umbrellaState.mesh) {
+      umbrellaState.cloth = cloth;
+      updateUmbrella(umbrellaState.mesh, { ...umbrellaDefaults, cloth }, umbrellaState.builtCanopy);
+      invalidate();
+    }
+    if (Math.abs(opening - umbrellaState.target) > 1e-4) {
+      umbrellaState.target = opening;
+      invalidate();
+    }
+  }
+
+  function update(desired = {}) {
+    if (disposed) return;
+    lastDesired = { ...desired };
+    syncHairVisibility(lastDesired);
+    updateBraid(lastDesired);
+    updateHat(lastDesired);
+    updateHeadband(lastDesired);
+    updatePendant(lastDesired);
+    updateBracelet(lastDesired);
+    updateExtractedGarment(lastDesired);
+    updatePleatedSkirt(lastDesired);
+    updateLegWarmers(lastDesired);
+    updateUmbrellaAcc(lastDesired);
+  }
+
+  function tick(dt, turn = 0) {
+    if (disposed || !Number.isFinite(dt) || dt <= 0) return false;
+    let moved = false;
+    if (hatGroup && updateHatPhysics(hatGroup, dt, turn)) moved = true;
+    if (headbandGroup?.userData?.advanceCloth?.(dt, turn, false)) moved = true;
+    if (garmentGroup && updateGarmentPhysics(garmentGroup, dt, turn)) moved = true;
+    if (pleatedState?.rig) {
+      const omega = T.MathUtils.clamp((turn || 0) / Math.max(dt, 1e-4), -8, 8);
+      if (pleatedState.rig.step(dt, omega, 0.8)) moved = true;
+    }
+    if (pendantGroup) {
+      const pivot = pendantGroup.getObjectByName('AigalaChestPivot');
+      if (pivot) {
+        const drive = T.MathUtils.clamp(-turn * 6.5, -0.4, 0.4);
+        pendantSwing.v += (drive - 42 * pendantSwing.a - 5.2 * pendantSwing.v) * Math.min(dt, 0.04);
+        pendantSwing.a = T.MathUtils.clamp(pendantSwing.a + pendantSwing.v * Math.min(dt, 0.04), -0.35, 0.35);
+        pivot.rotation.z = pendantSwing.a;
+        pivot.rotation.x = Math.abs(pendantSwing.a) * 0.25;
+        if (Math.abs(pendantSwing.v) + Math.abs(pendantSwing.a) > 1e-4) moved = true;
+      }
+    }
+    if (umbrellaState.active && umbrellaState.mesh) {
+      const h = Math.min(dt, 0.04);
+      const diff = umbrellaState.target - umbrellaState.current;
+      let animating = false;
+      if (Math.abs(diff) > 1e-4) {
+        const step = Math.min(Math.abs(diff), dt * 0.95);
+        umbrellaState.current += Math.sign(diff) * step;
+        if (Math.abs(umbrellaState.target - umbrellaState.current) <= 1e-4) {
+          umbrellaState.current = umbrellaState.target;
+        }
+        animating = true;
+      }
+      const drive = T.MathUtils.clamp(-(turn || 0) * 3.8, -0.25, 0.25);
+      umbrellaState.swayV += (drive - 28 * umbrellaState.swayA - 5.5 * umbrellaState.swayV) * h;
+      umbrellaState.swayA = T.MathUtils.clamp(umbrellaState.swayA + umbrellaState.swayV * h, -0.22, 0.22);
+
+      const pose = syncUmbrellaPose();
+      if (pose && (Math.abs(pose.canopyOpening - umbrellaState.builtCanopy) >= 0.012
+        || (umbrellaState.current === umbrellaState.target && pose.canopyOpening !== umbrellaState.builtCanopy))) {
+        updateUmbrella(umbrellaState.mesh, { ...umbrellaDefaults, cloth: umbrellaState.cloth }, pose.canopyOpening);
+        umbrellaState.builtCanopy = pose.canopyOpening;
+      }
+      if (animating || Math.abs(umbrellaState.swayV) + Math.abs(umbrellaState.swayA) > 1e-4) moved = true;
+    }
+    return moved;
+  }
+
+  function overridesNative() {
+    return {
+      hideTop: lastDesired.top === 'qipao' || lastDesired.top === 'aoqun' || lastDesired.bottom === 'qipao' || lastDesired.bottom === 'aoqun',
+      hideBottom: lastDesired.bottom === 'pleated' || lastDesired.top === 'qipao' || lastDesired.top === 'aoqun' || lastDesired.bottom === 'qipao' || lastDesired.bottom === 'aoqun',
+    };
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    braidSerial++;
+    hatSerial++;
+    disposeSubtree(braidGroup);
+    disposeSubtree(hatGroup);
+    disposeSubtree(headbandGroup);
+    disposeSubtree(pendantGroup);
+    disposeSubtree(braceletGroup);
+    disposeSubtree(garmentGroup);
+    disposeSubtree(smoothUnderbody);
+    if (pleatedState) {
+      pleatedState.rig.dispose();
+      disposeSubtree(pleatedState.group);
+    }
+    disposeSubtree(legWarmerGroup);
+    if (umbrellaState.active) {
+      disposeSubtree(umbrellaState.anchor);
+      umbrellaState.active = false;
+      umbrellaState.anchor = null;
+      umbrellaState.mesh = null;
+      resetUmbrellaHoldBones({
+        upperArmR: upperArmRBone,
+        forearmR: forearmRBone,
+        handR: handRBone,
+        upperArmL: upperArmLBone,
+        forearmL: forearmLBone,
+      });
+    }
+    for (const h of hairMeshes) h.mesh.visible = h.visible;
+  }
+
+  return { update, tick, syncPose: syncUmbrellaPose, overridesNative, dispose };
+}

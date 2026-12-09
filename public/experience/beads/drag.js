@@ -3,7 +3,7 @@ import {strandLayout,cordPath} from './model.js';
 import {preparePlacement} from './placement.js';
 
 const ns='http://www.w3.org/2000/svg';
-export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,restore,commit,rotate,focus}){
+export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,zoomView,restore,commit,rotate,focus}){
   let drag=null,lastWheel=null,lastTap=null,suppressFreeClick=false;
   const freeButton=ui.querySelector('[data-bead-action=free]');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -44,13 +44,19 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,re
   }
   function wheel(event){
     const onFree=freeButton?.contains(event.target);
-    if(drag||event.ctrlKey||(!onFree&&event.target.closest('button')))return;
+    if(drag||(!onFree&&event.target.closest('button')))return;
     const {strand,selected,free}=context(),hit=event.target.closest('[data-ring-bead]');
-    const index=onFree?-1:hit?Number(hit.dataset.ringBead):selected;
-    const bead=index<0?free:strand.beads[index];
-    if(!bead||!event.deltaY)return;
-    event.preventDefault();
     const distance=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?stage.clientHeight:1);
+    if(!distance)return;
+    if(event.ctrlKey||(!hit&&!onFree)){
+      event.preventDefault();
+      zoomView?.(Math.exp(-distance*0.0018),event.clientX,event.clientY);
+      return;
+    }
+    const index=onFree?-1:Number(hit.dataset.ringBead);
+    const bead=index<0?free:strand.beads[index];
+    if(!bead)return;
+    event.preventDefault();
     const delta=Math.sign(distance)*Math.max(1,Math.min(36,Math.round(Math.abs(distance)*.15)));
     const record=lastWheel?.index!==index||lastWheel.bead!==bead||event.timeStamp-lastWheel.time>350;
     rotate(index,(bead.angle??0)-delta,record);

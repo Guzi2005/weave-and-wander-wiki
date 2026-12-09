@@ -19,17 +19,18 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   let trayError=false;
   try{tray=readTray(localStorage);}catch{tray=defaultTray();trayError=true;}
   let state={layers:strandLayers(strand),index:strand.activeLayer??0,mode:strand.mode??'bracelet',
-    environment:strand.environment??'studio',matColor:strand.matColor??'#eeeee6',name,tray,selected:-1,slot:'free'};
+    pinApex:Boolean(strand.pinApex),environment:strand.environment??'studio',matColor:strand.matColor??'#eeeee6',name,tray,selected:-1,slot:'free'};
   const current=()=>state.layers[state.index];
   function design(){
     const [first,...layers]=state.layers;
     return {schema:'ww-bead-strand',version:1,...first,layers,activeLayer:state.index,
-      mode:state.mode,environment:state.environment,matColor:state.matColor};
+      mode:state.mode,...(state.mode==='necklace'&&state.pinApex?{pinApex:true}:{}),
+      environment:state.environment,matColor:state.matColor};
   }
   let focused=-1,dye=null;const layerCache=new WeakMap();
   const past=[],future=[];
   let page='detail',liveSize=null,liveGem=null,renderedMaterial,renderedFree,renderedShapeKey;
-  let view={yaw:0,pitch:PITCH},ringFrame=0,renderedStrand,renderedView,renderedTray;
+  let view={yaw:0,pitch:PITCH,zoom:1,panX:0,panY:0},ringFrame=0,renderedStrand,renderedViewKey,renderedTray;
   frame(studioMarkup());
   const ui=root.querySelector('.bead-studio'),get=s=>ui.querySelector(s);
   const ring=get('[data-ring]'),stage=get('.bead-board-center'),sizeInput=get('[data-bead-field=size]');
@@ -70,8 +71,9 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     }
     state={...state,...patch};
     if(state.index!==old.index||state.mode!==old.mode||state.selected!==focused)focused=-1;
-    if(state.mode!==view.mode||state.environment!==view.environment)
-      view={...view,mode:state.mode,environment:state.environment};
+    if(state.mode!==old.mode)view={...view,zoom:1,panX:0,panY:0};
+    if(state.mode!==view.mode||state.environment!==view.environment||Boolean(state.pinApex)!==Boolean(view.pinApex))
+      view={...view,mode:state.mode,environment:state.environment,pinApex:Boolean(state.pinApex)};
     notice('');
     if(old.tray!==state.tray){
       try{saveTray(localStorage,old.tray,state.tray);}
@@ -96,37 +98,60 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     ui.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.page===page)));
     get('.bead-panel-scroll').scrollTop=0;
   }
+  const viewKey=v=>`${Number(v.yaw).toFixed(5)}:${Number(v.pitch).toFixed(5)}:${v.mode}:${v.environment}:${Boolean(v.pinApex)}`;
+  function zoomedViewBox(baseBox){
+    const [bx,by,bw,bh]=baseBox.split(' ').map(Number);
+    if(focused>=0){
+      const point=strandLayout(current(),view).positions[focused];
+      if(point){
+        const span=clamp(point.scale*42,10,120)/view.zoom;
+        const maxPan=bw*0.55;
+        const px=clamp(view.panX,-maxPan,maxPan),py=clamp(view.panY,-maxPan,maxPan);
+        return [point.x+px-span/2,point.y+py-span/2,span,span].join(' ');
+      }
+    }
+    if(view.zoom>1.001){
+      const w=bw/view.zoom,h=bh/view.zoom;
+      const px=clamp(view.panX,-bw*0.55,bw*0.55),py=clamp(view.panY,-bh*0.55,bh*0.55);
+      return [bx+(bw-w)/2+px,by+(bh-h)/2+py,w,h].join(' ');
+    }
+    return baseBox;
+  }
   function drawBackdrop(){
     const container=get('[data-other-layers]');
     const nodes=[];
+    const key=viewKey(view);
     if(focused<0)state.layers.forEach((layer,i)=>{
       if(i===state.index)return;
       let entry=layerCache.get(layer);
-      if(!entry||entry.view!==view||entry.index!==i){
+      if(!entry||entry.viewKey!==key||entry.index!==i){
         const node=document.createElementNS('http://www.w3.org/2000/svg','svg');
         node.innerHTML=strandDrawing(layer,{prefix:'stack-'+i,...view});
-        entry={node,view,index:i};layerCache.set(layer,entry);
+        entry={node,viewKey:key,index:i};layerCache.set(layer,entry);
       }
-      entry.node.setAttribute('viewBox',layerViewBox(state.layers,i,state.mode));nodes.push(entry.node);
+      entry.node.setAttribute('viewBox',zoomedViewBox(layerViewBox(state.layers,i,state.mode)));nodes.push(entry.node);
     });
     if(nodes.length!==container.children.length||nodes.some((n,i)=>container.children[i]!==n))container.replaceChildren(...nodes);
   }
   function drawRing(){
     drawBackdrop();
-    let box=layerViewBox(state.layers,state.index,state.mode);
-    if(focused>=0){
-      const point=strandLayout(current(),view).positions[focused];
-      if(point){
-        const span=clamp(point.scale*68,38,145);
-        box=[point.x-span/2,point.y-span/2,span,span].join(' ');
-      }
-    }
+    const baseBox=layerViewBox(state.layers,state.index,state.mode);
+    const box=zoomedViewBox(baseBox);
     ring.setAttribute('viewBox',box);
     action('unfocus').hidden=focused<0;
+    const isNecklace=state.mode==='necklace';
+    action('pin-apex').hidden=!isNecklace;
+    action('pin-apex').setAttribute('aria-pressed',String(isNecklace&&state.pinApex));
+    get('[data-pin-row]').hidden=!isNecklace;
+    get('[data-pin-apex]').checked=Boolean(state.pinApex);
+    get('[data-zoom-readout]').textContent=focused>=0&&view.zoom<=1.01?'聚焦':Math.round(view.zoom*100)+'%';
+    action('zoom-out').disabled=view.zoom<=1.01&&focused<0;
+    action('zoom-in').disabled=view.zoom>=11.99;
     const selected=placed()?state.selected:-1;
-    if(renderedStrand!==current()||renderedView!==view){
+    const key=viewKey(view);
+    if(renderedStrand!==current()||renderedViewKey!==key){
       ring.innerHTML=strandDrawing(current(),{prefix:'bead-ring',interactive:true,selected,...view});
-      renderedStrand=current();renderedView=view;
+      renderedStrand=current();renderedViewKey=key;
     }else{
       ring.querySelector('[data-selected]')?.removeAttribute('data-selected');
       ring.querySelector(`[data-ring-bead="${selected}"]`)?.setAttribute('data-selected','');
@@ -290,6 +315,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   }
   ui.addEventListener('change',({target})=>{
     if(target.matches('[data-mat-color]'))return apply({matColor:target.value});
+    if(target.matches('[data-pin-apex]'))return apply({pinApex:target.checked});
     if(target.matches('[data-layer-choice]'))return apply({index:Number(target.value),selected:-1},{record:false});
     if(target.matches('[data-faceted]'))return edit('faceted',target.checked);
     if(target.matches('[data-color-picker]'))return edit('color',target.value);
@@ -335,8 +361,8 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     if(b.dataset.beadColor)return edit('color',b.dataset.beadColor);
     if(b.dataset.beadPreset!==undefined){
       const key=b.dataset.beadPreset,empty=key==='empty',next=empty?null:makePreset(presetIndex(key));
-      const {mode}=next??{};
-      apply({strand:empty?{...current(),beads:[]}:next,selected:-1,...(mode?{mode}:{}),
+      const {mode,pinApex}=next??{};
+      apply({strand:empty?{...current(),beads:[]}:next,selected:-1,...(mode?{mode}:{}),pinApex:Boolean(pinApex),
         name:id?state.name:empty?'我的串珠':PRESETS[presetIndex(key)].name,slot:'free'});return;
     }
     switch(b.dataset.beadAction){
@@ -354,14 +380,17 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
         const layers=state.layers.filter((_,i)=>i!==state.index);
         apply({layers,index:Math.min(state.index,layers.length-1),selected:-1});break;
       }
-      case 'unfocus':focused=-1;drawRing();break;
+      case 'unfocus':focused=-1;view={...view,panX:0,panY:0};drawRing();break;
+      case 'pin-apex':apply({pinApex:!state.pinApex});break;
+      case 'zoom-in':zoomView(1.35);break;
+      case 'zoom-out':zoomView(1/1.35);break;
       case 'dye':dye=dye===null?brush().color:null;draw();break;
       case 'try-on':tryOn();break;
       case 'undo':history(false);break;
       case 'redo':history(true);break;
       case 'collapse':showPage(null);break;
       case 'free':useFree();break;
-      case 'reset-view':focused=-1;view={...view,yaw:0,pitch:PITCH};drawRing();break;
+      case 'reset-view':focused=-1;view={...view,yaw:0,pitch:PITCH,zoom:1,panX:0,panY:0};drawRing();break;
       case 'collect':{
         const key='custom-'+crypto.randomUUID(),bead={...brush()};
         const name=SHAPES[bead.shape]+' · '+bead.size+' mm';
@@ -401,9 +430,29 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     if(event.shiftKey)move(state.selected,next);
     else apply({selected:next},{record:false});
   },{signal});
+  function zoomView(factor,clientX,clientY){
+    const nextZoom=clamp(view.zoom*factor,1,12);
+    if(nextZoom<=1.01){
+      view={...view,zoom:1,panX:0,panY:0};
+    }else{
+      const baseBox=layerViewBox(state.layers,state.index,state.mode);
+      const [,,bw,bh]=baseBox.split(' ').map(Number);
+      let nextPanX=view.panX,nextPanY=view.panY;
+      if(clientX!=null&&clientY!=null&&ring.getScreenCTM()){
+        const pt=new DOMPoint(clientX,clientY).matrixTransform(ring.getScreenCTM().inverse());
+        const scaleChange=1-view.zoom/nextZoom;
+        const curBox=zoomedViewBox(baseBox).split(' ').map(Number);
+        const cx=curBox[0]+curBox[2]/2,cy=curBox[1]+curBox[3]/2;
+        nextPanX+=(pt.x-cx)*scaleChange;
+        nextPanY+=(pt.y-cy)*scaleChange;
+      }
+      view={...view,zoom:nextZoom,panX:clamp(nextPanX,-bw*0.55,bw*0.55),panY:clamp(nextPanY,-bh*0.55,bh*0.55)};
+    }
+    if(!ringFrame)ringFrame=requestAnimationFrame(()=>{ringFrame=0;drawRing();});
+  }
   const gestures=mountBeadDrag({ui,ring,stage,signal,notice,
     context:()=>({strand:current(),selected:state.selected,free:free(),view}),
-    focus:index=>{focused=focused===index?-1:index;drawRing();},
+    focus:index=>{focused=focused===index?-1:index;view={...view,panX:0,panY:0,zoom:focused>=0?1.2:1};drawRing();},
     select:index=>apply({selected:index},{record:false}),
     edit:()=>showPage('detail'),
     restore(){renderedStrand=null;drawRing();},
@@ -414,12 +463,21 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       apply({strand:{...current(),beads}},{record});
     },
     commit(strand,selected,previewView,changedOrder){
-      view=previewView;renderedStrand=null;
+      view={...view,...previewView};renderedStrand=null;
       apply({strand,selected},{record:changedOrder});
     },
+    zoomView,
     orbit(start,dx,dy){
-      view={...view,yaw:start.yaw+dx*2*Math.PI/Math.max(100,stage.clientWidth),
-        pitch:clamp(start.pitch+dy*Math.PI/Math.max(100,stage.clientHeight),-1.38,1.38)};
+      if((start.zoom??1)>1.05||focused>=0){
+        const cur=zoomedViewBox(layerViewBox(state.layers,state.index,state.mode)).split(' ').map(Number);
+        const [,,bw,bh]=layerViewBox(state.layers,state.index,state.mode).split(' ').map(Number);
+        const scaleX=cur[2]/Math.max(100,stage.clientWidth),scaleY=cur[3]/Math.max(100,stage.clientHeight);
+        view={...view,panX:clamp((start.panX??0)-dx*scaleX,-bw*0.55,bw*0.55),panY:clamp((start.panY??0)-dy*scaleY,-bh*0.55,bh*0.55)};
+      }else{
+        const keepYaw=state.mode==='necklace'&&state.pinApex;
+        view={...view,yaw:keepYaw?0:start.yaw+dx*2*Math.PI/Math.max(100,stage.clientWidth),
+          pitch:clamp(start.pitch+dy*Math.PI/Math.max(100,stage.clientHeight),-1.38,1.38)};
+      }
       if(!ringFrame)ringFrame=requestAnimationFrame(()=>{ringFrame=0;drawRing();});
     },
   });
@@ -432,7 +490,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     if(beads[index].color===dye)return;
     beads[index]={...beads[index],color:dye};apply({strand:{...current(),beads}});
   },{signal,capture:true});
-  view={...view,mode:state.mode,environment:state.environment};
+  view={...view,mode:state.mode,environment:state.environment,pinApex:Boolean(state.pinApex)};
   signal.addEventListener('abort',()=>cancelAnimationFrame(ringFrame),{once:true});
   showPage(page);draw();
   if(trayError)notice('本机珠盘暂不可读，已显示初始样珠。',true);

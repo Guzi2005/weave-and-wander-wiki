@@ -1,4 +1,5 @@
 import * as T from '../vendor/three/build/three.module.js';
+import { AINU_NECKLACE } from '../experience/beads/necklace-ainu.js';
 
 const tau=2*Math.PI;
 const clamp=T.MathUtils.clamp;
@@ -125,7 +126,7 @@ export function createAvatarJewelry(model,styleMaterial){
   let profile,signature='',garmentSignature='',appearance={},layers=[];
   const neckSpring={a:0,v:0},scratch=new T.Object3D(),tangent=new T.Vector3(),across=new T.Vector3(),radial=new T.Vector3();
   function clear(){
-    for(const l of layers){neck.remove(l.instances);l.instances.geometry.dispose();l.instances.dispose();}
+    for(const l of layers){neck.remove(l.instances);l.instances.geometry.dispose();if(l.ownMat)l.instances.material?.dispose?.();l.instances.dispose();}
     layers=[];
   }
   function redraw(){
@@ -146,7 +147,9 @@ export function createAvatarJewelry(model,styleMaterial){
         scratch.position.copy(l.points[i]);
         scratch.quaternion.setFromRotationMatrix(identity.makeBasis(tangent,across,radial));
         if(l.chain)scratch.rotateX(i%2?1.02:.14);
-        scratch.scale.copy(l.scale);scratch.updateMatrix();l.instances.setMatrixAt(i,scratch.matrix);
+        if(l.perBeadScale)scratch.scale.setScalar(l.samples[i].d);
+        else scratch.scale.copy(l.scale);
+        scratch.updateMatrix();l.instances.setMatrixAt(i,scratch.matrix);
       }
       l.instances.instanceMatrix.needsUpdate=true;
     }
@@ -154,7 +157,50 @@ export function createAvatarJewelry(model,styleMaterial){
   function build(){
     clear();
     profile??=collarProfile(model,spine);
-    const p=appearance,chain=p.necklacePreset==='gold',stone=p.necklacePreset==='agate';
+    const p=appearance,chain=p.necklacePreset==='gold',stone=p.necklacePreset==='agate',ainu=p.necklacePreset==='ainu';
+    if(ainu){
+      const beads=AINU_NECKLACE.beads;
+      const number=beads.length;
+      const requested=num(p.necklaceLength,1.02,.68,1.1);
+      const maxD=Math.max(...beads.map(b=>b.size))*.0018;
+      const back=.453;
+      function ainuTraj(drop){
+        let distance=0;
+        const samples=[];
+        for(let i=0;i<=96;i++){
+          const a=tau*i/96,weight=((Math.cos(a)+1)*.5)**1.7;
+          const y=back-drop*weight,r=profile(a,y)+maxD*.52+.006;
+          const pt=new T.Vector3(r*Math.sin(a),y,r*Math.cos(a));
+          if(i)distance+=pt.distanceTo(samples.at(-1).pt);
+          samples.push({a,y,weight,pt,distance});
+        }
+        return samples;
+      }
+      let lo=.05,hi=.52;
+      for(let k=0;k<10;k++){const mid=(lo+hi)*.5;if(ainuTraj(mid).at(-1).distance<requested)lo=mid;else hi=mid;}
+      const path=ainuTraj((lo+hi)*.5),total=path.at(-1).distance;
+      const g=new T.SphereGeometry(.5,12,9);
+      const mat=material('#ffffff',false);
+      const instances=new T.InstancedMesh(g,mat,number);
+      instances.frustumCulled=false;neck.add(instances);
+      const samples=[],points=[];
+      let j=1;
+      const tempCol=new T.Color();
+      for(let i=0;i<number;i++){
+        // Place index 0 at the nape (distance=0) and walk symmetrically so largest sky bead lands front-center.
+        const distance=total*i/number;
+        while(j<path.length-1&&path[j].distance<distance)j++;
+        const a=path[j-1],b=path[j],t=(distance-a.distance)/(b.distance-a.distance||1);
+        samples.push({a:T.MathUtils.lerp(a.a,b.a,t),y:T.MathUtils.lerp(a.y,b.y,t),weight:T.MathUtils.lerp(a.weight,b.weight,t),d:beads[i].size*.00175});
+        points.push(new T.Vector3());
+        tempCol.set(beads[i].color);
+        instances.setColorAt(i,tempCol);
+      }
+      if(instances.instanceColor)instances.instanceColor.needsUpdate=true;
+      layers.push({layer:0,chain:false,ownMat:true,clearance:maxD*.52+.006,instances,samples,points,scale:new T.Vector3(maxD,maxD,maxD),perBeadScale:true});
+      redraw();
+      return;
+    }
     const size=num(p.beadDiameter,.032,.018,.055);
     const count=Math.round(num(p.necklaceLayers,1,1,3));
     let previousFront=Infinity;

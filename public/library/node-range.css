@@ -1,0 +1,114 @@
+@charset "UTF-8";
+/* 节点样式参数轴统一外观。
+   基准是「提取版型裁剪参数」那一组：标签在左、细线轨道居中、方形小游标、数值右对齐。
+   本表在 index.html 里排在所有样式表之后，用于覆盖各节点页遗留的原生滑杆与圆点游标。
+   作用域只限节点样式详情页，不影响工坊体验与个人主页换装面板。 */
+
+:is(.shell-band-editor,
+    .modern-acc-controls,
+    .braid-page,
+    .ap-beret-controls,
+    .ag-node-detail-page .ag-node-detail-controls,
+    .ag-node-detail-page .ag-stage-tools) input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  height: 18px;
+  min-height: 18px;
+  cursor: pointer;
+  accent-color: var(--sage);
+}
+
+:is(.shell-band-editor,
+    .modern-acc-controls,
+    .braid-page,
+    .ap-beret-controls,
+    .ag-node-detail-page .ag-node-detail-controls,
+    .ag-node-detail-page .ag-stage-tools) input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  border: 0;
+  border-radius: 0;
+  background: var(--line-dark);
+}
+
+:is(.shell-band-editor,
+    .modern-acc-controls,
+    .braid-page,
+    .ap-beret-controls,
+    .ag-node-detail-page .ag-node-detail-controls,
+    .ag-node-detail-page .ag-stage-tools) input[type="range"]::-moz-range-track {
+  height: 3px;
+  border: 0;
+  border-radius: 0;
+  background: var(--line-dark);
+}
+
+:is(.shell-band-editor,
+    .modern-acc-controls,
+    .braid-page,
+    .ap-beret-controls,
+    .ag-node-detail-page .ag-node-detail-controls,
+    .ag-node-detail-page .ag-stage-tools) input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 6px;
+  height: 14px;
+  margin-top: -5.5px;
+  border: 0;
+  border-radius: 1px;
+  background: var(--sage);
+  cursor: pointer;
+}
+
+:is(.shell-band-editor,
+    .modern-acc-controls,
+    .braid-page,
+    .ap-beret-controls,
+    .ag-node-detail-page .ag-node-detail-controls,
+    .ag-node-detail-page .ag-stage-tools) input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 6px;
+  height: 14px;
+  border: 0;
+  border-radius: 1px;
+  background: var(--sage);
+  cursor: pointer;
+}
+
+:is(.shell-band-editor,
+    .modern-acc-controls,
+    .braid-page,
+    .ap-beret-controls,
+    .ag-node-detail-page .ag-node-detail-controls,
+    .ag-node-detail-page .ag-stage-tools) input[type="range"]:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+
+/* 右侧数值：等宽数字、右对齐、次要墨色。 */
+:is(.shell-band-editor,
+    .modern-acc-controls,
+    .braid-page,
+    .ap-beret-controls,
+    .ag-node-detail-page .ag-node-detail-controls) output {
+  min-width: 3.8em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+/* 头带 / 腿套 / 头环这类只有裸 fieldset 的节点页：标签左、轴居中拉伸、数值右。 */
+.shell-band-editor fieldset > label {
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.shell-band-editor fieldset > label > input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 80px;
+}

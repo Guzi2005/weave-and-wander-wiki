@@ -8,7 +8,7 @@ const source='https://www.xiaohongshu.com/discovery/item/6848f69d000000002102f80
 
 export function shellBandPage(){
   return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['头带与发带','#/asset/node-headbands'],'海贝头圈')}
-    <h1>海贝头圈</h1><p><a href="#/ethnic/ethnic-06">苗族</a> · 平塘海葩苗（卡罗式） · 甲茶镇上林村</p>
+    <h1>海贝头圈</h1><p><a href="#/ethnic/ethnic-06">苗族</a> · 平塘海葩苗（卡罗式） · <a href="#/region/522727106">甲茶镇</a></p>
     <div class="shell-band-editor"><div class="ap-stage" data-portrait></div><fieldset><legend>头圈参数</legend>
     <label>贝壳染色 <input type="color" data-shell="color" value="#f6eedf"></label>
     <label>贝壳大小 <input type="range" data-shell="size" min="0.7" max="1.4" step=".05" value="1"><output>1×</output></label>

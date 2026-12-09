@@ -1,6 +1,6 @@
 import { defaultAigala, parseAigala } from '../model.js';
-import { createAigalaArRenderer } from './ar-stage.js';
 import { resolveArTarget, trackNecklacePose } from './tracker.js';
+import { disposeArRuntime, getArDetector, onArProgress, prefetchArRuntime, prewarmArDetectors } from '../../ar-runtime.js';
 
 const $ = s => document.querySelector(s);
 const video = $('video');
@@ -17,9 +17,29 @@ let session = null;
 let ar = null;
 let initialized = false;
 let standbyRaf = 0;
+let stopProgress = null;
+// 识别器跨摄像头开关复用，不随会话销毁。
+const detectors = { hand: null, pose: null };
+
+// 页面一打开就预热：肩颈模型优先，手势模型排在其后，
+// 用户点下按钮时通常已经就绪，不必再等十几 MB 下载。
+prefetchArRuntime(['pose', 'hand']);
+prewarmArDetectors(['pose']).then(() => prewarmArDetectors(['hand']));
 
 function setStatus(text) {
   if (statusEl.textContent !== text) statusEl.textContent = text;
+}
+
+function watchProgress() {
+  stopProgress?.();
+  stopProgress = onArProgress(value => {
+    if (value < 1) setStatus(`正在准备识别模型… ${Math.round(value * 100)}%`);
+  });
+}
+
+function requestDetector(kind) {
+  if (detectors[kind]) return;
+  getArDetector(kind).then(detector => { detectors[kind] = detector; }).catch(() => {});
 }
 
 function setMode(next) {
@@ -56,11 +76,11 @@ function runStandbyLoop() {
 function stop(msg = '轻点开启摄像头，可当项链试戴或用手捏住拎起') {
   const old = session;
   session = null;
+  stopProgress?.();
+  stopProgress = null;
   if (old) {
     cancelAnimationFrame(old.frame);
     old.stream?.getTracks().forEach(t => t.stop());
-    old.handDetector?.close();
-    old.poseDetector?.close();
   }
   video.pause();
   video.srcObject = null;
@@ -109,36 +129,21 @@ async function start(deviceId) {
     if (session !== live) return;
 
     stageEl.classList.add('live');
-    setStatus('正在载入手势与肩颈识别模型…');
+    setStatus('正在准备识别模型…');
+    watchProgress();
 
-    const { FilesetResolver, HandLandmarker, PoseLandmarker } = await import('/vendor/mediapipe/vision_bundle.mjs');
-    const wasm = await FilesetResolver.forVisionTasks('/vendor/mediapipe/wasm');
-    if (session !== live) return;
-
-    const [handDetector, poseDetector] = await Promise.all([
-      HandLandmarker.createFromOptions(wasm, {
-        baseOptions: { modelAssetPath: '/vendor/mediapipe/hand_landmarker.task' },
-        runningMode: 'VIDEO',
-        numHands: 2,
-        minHandDetectionConfidence: 0.35,
-        minHandPresenceConfidence: 0.35,
-        minTrackingConfidence: 0.45,
-      }),
-      PoseLandmarker.createFromOptions(wasm, {
-        baseOptions: { modelAssetPath: '/vendor/mediapipe/pose_landmarker_lite.task' },
-        runningMode: 'VIDEO',
-        numPoses: 1,
-        outputSegmentationMasks: false,
-      }),
-    ]);
-
-    if (session !== live) {
-      handDetector.close();
-      poseDetector.close();
+    // 主模型先就绪就先出画面，另一个在后台补；手势模型没到之前捏起模式暂不可用。
+    const primary = mode === 'pinch' ? 'hand' : 'pose';
+    try {
+      detectors[primary] = await getArDetector(primary);
+    } catch {
+      if (session === live) stop('识别模型未能载入，轻点重试。');
       return;
     }
-    live.handDetector = handDetector;
-    live.poseDetector = poseDetector;
+    if (session !== live) return;
+    stopProgress?.();
+    stopProgress = null;
+    requestDetector(primary === 'pose' ? 'hand' : 'pose');
 
     let lastVideoTime = -1;
     let lastDetectTime = -Infinity;
@@ -149,6 +154,8 @@ async function start(deviceId) {
       if (session !== live) return;
       try {
         if (now - lastSeen > 480) target = null;
+        if (mode !== 'necklace') requestDetector('hand');
+        if (mode !== 'pinch') requestDetector('pose');
         if (video.readyState >= 2 && video.currentTime !== lastVideoTime && now - lastDetectTime >= 24) {
           const dt = Number.isFinite(lastDetectTime) ? (now - lastDetectTime) / 1000 : 1 / 30;
           lastVideoTime = video.currentTime;
@@ -158,8 +165,8 @@ async function start(deviceId) {
           const vw = video.videoWidth;
           const vh = video.videoHeight;
 
-          const handRes = mode === 'necklace' ? null : handDetector.detectForVideo(video, now);
-          const poseRes = mode === 'pinch' ? null : poseDetector.detectForVideo(video, now);
+          const handRes = mode === 'necklace' || !detectors.hand ? null : detectors.hand.detectForVideo(video, now);
+          const poseRes = mode === 'pinch' || !detectors.pose ? null : detectors.pose.detectForVideo(video, now);
 
           const hands = handRes?.landmarks?.map((uv, i) => ({
             uv,
@@ -183,11 +190,11 @@ async function start(deviceId) {
         } else if (target?.kind === 'necklace') {
           setStatus(mode === 'auto' ? '项链佩戴中 · 轻触屏幕可拨动，捏指可拎上手' : '项链试戴中 · 轻触或拖转挂件可拨动');
         } else if (mode === 'pinch') {
-          setStatus('将手伸入画面，拇指与食指轻捏即可拎起挂件');
+          setStatus(detectors.hand ? '将手伸入画面，拇指与食指轻捏即可拎起挂件' : '手势识别模型准备中，稍候即可捏起挂件');
         } else if (mode === 'necklace') {
           setStatus('请露出双肩与颈部，以固定挂绳位置');
         } else {
-          setStatus('请露出肩颈作项链佩戴，或捏起指尖拎起挂件');
+          setStatus(detectors.hand ? '请露出肩颈作项链佩戴，或捏起指尖拎起挂件' : '请露出肩颈作项链佩戴（手势模型准备中）');
         }
         live.frame = requestAnimationFrame(frame);
       } catch {
@@ -207,11 +214,14 @@ async function start(deviceId) {
   }
 }
 
-function init(rawDesign, autostart) {
+async function init(rawDesign, autostart) {
   if (initialized) return;
   initialized = true;
   try {
     const design = parseAigala(rawDesign);
+    // three 有 2MB 多，静态引入会挡在识别模型预热前面；改成按需加载，
+    // 页面一打开就能开始拉模型，渲染器晚一点到位不影响开摄像头。
+    const { createAigalaArRenderer } = await import('./ar-stage.js');
     ar?.dispose();
     ar = createAigalaArRenderer(canvas, design);
     ar.setUserScale(scaleMult);
@@ -271,15 +281,15 @@ swapBtn.onclick = () => {
   }
 };
 addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
-addEventListener('pagehide', () => stop());
+addEventListener('pagehide', () => { stop(); disposeArRuntime(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && session) stop(); });
 
 if (parent === window) {
-  init(defaultAigala(), false);
+  void init(defaultAigala(), false);
 } else {
   addEventListener('message', event => {
     if (event.origin === location.origin && event.source === parent && event.data?.type === 'aigala:design') {
-      init(event.data.design, true);
+      void init(event.data.design, true);
     }
   });
   parent.postMessage('aigala:ready', location.origin);

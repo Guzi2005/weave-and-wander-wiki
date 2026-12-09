@@ -66,7 +66,9 @@ test('grouped hat entries stay addressable while the node gallery shows one node
   }
   assert.equal(byId.get('node-legacy-image-only').asset,undefined);
   assert.equal(byId.get('node-legacy-image-only').group,undefined);
-  assert.ok(byId.has('node-braids'));
+  // 发辫收在「发型」父卡片下，不再与帽子平级；旧直链仍由子卡片索引兜住。
+  assert.equal(byId.has('node-braids'),false);
+  assert.ok(byId.get('node-hair').children.some(child=>child.id==='node-braids'));
   assert.equal(byId.get('node-legacy-single'),undefined);
 
   const summary=byId.get('node-hats');
@@ -77,10 +79,10 @@ test('grouped hat entries stay addressable while the node gallery shows one node
   assert.deepEqual(summary.children.map(item=>item.id),hats.map(node=>'node-'+node.id));
 });
 
-test('node gallery keeps the braid and hat summaries level and leaves generic image nodes alone',()=>{
+test('node gallery keeps the hair and hat summaries level and leaves generic image nodes alone',()=>{
   const preview=createAssetPreview(data);
   const gallery=preview.render('assets','nodes');
-  assert.ok(gallery.includes(`href="${assetHref('node-braids')}"`));
+  assert.ok(gallery.includes(`href="${assetHref('node-hair')}"`));
   assert.ok(gallery.includes(`href="${assetHref('node-hats')}"`));
   assert.match(gallery,/帽子/);
   assert.ok(gallery.includes(`href="${assetHref('node-legacy-image-only')}"`));
@@ -89,7 +91,11 @@ test('node gallery keeps the braid and hat summaries level and leaves generic im
   assert.equal((gallery.match(/class="ap-card ap-kind-nodes/g)||[]).length,4);
   assert.ok(gallery.includes(assetHref('node-skirts')));
   assert.match(preview.render('asset:node-skirts'),/href="#\/experience\/skirt"/);
-  assert.ok(gallery.indexOf(assetHref('node-braids'))<gallery.indexOf(assetHref('node-hats')));
+  assert.ok(gallery.indexOf(assetHref('node-hair'))<gallery.indexOf(assetHref('node-hats')));
+  // 发辫只在「发型」页内出现，旧直链继续渲染发辫页。
+  assert.equal(gallery.includes(assetHref('node-braids')),false);
+  assert.ok(preview.render('asset:node-hair').includes(assetHref('node-braids')));
+  assert.match(preview.render('asset:node-braids'),/<h1>发辫<\/h1>/);
 });
 
 test('node-hats summary shows three hat sub-cards with direct detail links and covers',()=>{

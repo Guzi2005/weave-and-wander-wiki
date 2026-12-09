@@ -13,6 +13,8 @@
 <meta property="og:image" content="https://ww-wiki.fluorescentmice.fun/assets/ww-logo.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/ww-logo.jpg" type="image/jpeg">
+<!-- 启动层样式必须最先加载且不参与打包：主样式表整体缺失时仍要能显示加载与失败提示。 -->
+<link rel="stylesheet" href="/library/boot.css">
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/library/library.css">
 <link rel="stylesheet" href="/library/object-masks.css">
@@ -39,6 +41,7 @@
 <link rel="stylesheet" href="/library/entry-cover.css">
 <link rel="stylesheet" href="/library/catalog-type.css">
 <link rel="stylesheet" href="/library/mobile-reading.css">
+<link rel="stylesheet" href="/library/node-range.css">
 <script type="module" src="/library/mobile-gestures.js"></script>
 </head>
 <body>
@@ -76,17 +79,32 @@
   <div id="view" aria-live="polite"></div>
 </main>
 <script type="module" src="/library/site-navigation.js?v=guide-fullscreen-1"></script>
-<div id="page-loading" class="route-loading" role="status" hidden>
-  <svg aria-hidden="true" viewBox="0 0 102 80" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="m16 72 15-43 17 43m-28-10h53m-8-1 8-33m0 33 10 11M35 67l22 3"/>
-    <path d="m32 9 46 14m-46 27 46-22" stroke-width="1.2"/>
-    <path d="M66 25h27m-17-5v11m4-10v9m4-8v7"/>
-    <g class="spinning-rim"><circle cx="31" cy="30" r="22"/><circle cx="31" cy="30" r="19" stroke-width="1"/>
-      <path d="M31 11v38M12 30h38M17.6 16.6l26.8 26.8m0-26.8L17.6 43.4"/><circle cx="31" cy="30" r="3" fill="currentColor"/></g>
-  </svg>
-  <span>正在加载页面</span><button class="btn" type="button" hidden>刷新本页</button>
+<div id="boot-layer" class="boot-layer" role="status" data-mode="boot">
+  <div class="boot-card">
+    <svg class="boot-spinner" aria-hidden="true" width="102" height="80" viewBox="0 0 102 80" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m16 72 15-43 17 43m-28-10h53m-8-1 8-33m0 33 10 11M35 67l22 3"/>
+      <path d="m32 9 46 14m-46 27 46-22" stroke-width="1.2"/>
+      <path d="M66 25h27m-17-5v11m4-10v9m4-8v7"/>
+      <g class="boot-rim"><circle cx="31" cy="30" r="22"/><circle cx="31" cy="30" r="19" stroke-width="1"/>
+        <path d="M31 11v38M12 30h38M17.6 16.6l26.8 26.8m0-26.8L17.6 43.4"/><circle cx="31" cy="30" r="3" fill="currentColor"/></g>
+    </svg>
+    <p class="boot-title" id="boot-title">正在加载页面</p>
+    <p class="boot-detail" id="boot-detail" hidden></p>
+    <div class="boot-actions" id="boot-actions" hidden>
+      <button class="boot-btn" id="boot-refresh" type="button">刷新本页</button>
+      <a class="boot-btn boot-btn-quiet" href="/">返回首页</a>
+    </div>
+    <!-- 脚本未接管时的纯 CSS 兜底：12 秒后显示，无需 JavaScript。 -->
+    <div class="boot-fallback">
+      <p class="boot-title">页面加载失败</p>
+      <p class="boot-detail">页面脚本没有启动，请刷新重试。</p>
+      <div class="boot-actions">
+        <a class="boot-btn" href="/">刷新本页</a>
+      </div>
+    </div>
+  </div>
 </div>
-<script src="/library/page-loading.js"></script>
+<script src="/library/boot.js"></script>
 <script type="module" id="wiki-app" src="/app.js"></script>
 </body>
 </html>

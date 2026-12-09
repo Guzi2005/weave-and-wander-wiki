@@ -1,0 +1,127 @@
+/* 启动层样式：独立于主样式表并最先加载。
+   加载中、加载缓慢、加载失败三种状态只依赖这一份样式，
+   主样式表整体缺失时页面仍然可读，不会退回浏览器默认排版。 */
+
+.boot-layer {
+  --boot-paper: #fafbf9;
+  --boot-ink: #242B2B;
+  --boot-soft: #4A5452;
+  --boot-indigo: #314A62;
+  --boot-indigo-deep: #273C50;
+  --boot-line: #d4ddda;
+  --boot-sage: #6B7F5E;
+  --boot-serif: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+  --boot-sans: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--boot-paper);
+  color: var(--boot-ink);
+  font: 14px/1.7 var(--boot-sans);
+}
+.boot-layer[hidden] { display: none; }
+
+.boot-card {
+  position: relative;
+  width: min(30rem, 100%);
+  text-align: center;
+}
+
+.boot-spinner {
+  display: block;
+  width: 5rem;
+  height: 4rem;
+  margin: 0 auto 14px;
+  color: var(--boot-sage);
+}
+.boot-spinner[hidden] { display: none; }
+.boot-rim {
+  transform-origin: 31px 30px;
+  animation: boot-spin 2.4s linear infinite;
+}
+
+.boot-title {
+  margin: 0;
+  font: 600 18px/1.5 var(--boot-serif);
+  letter-spacing: .02em;
+}
+.boot-detail {
+  margin: 8px 0 0;
+  color: var(--boot-soft);
+  font-size: 13px;
+  word-break: break-word;
+}
+.boot-detail[hidden] { display: none; }
+
+.boot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 18px;
+}
+.boot-actions[hidden] { display: none; }
+
+.boot-btn {
+  display: inline-block;
+  padding: 7px 18px;
+  border: 1px solid var(--boot-indigo);
+  border-radius: 2px;
+  background: var(--boot-indigo);
+  color: #fff;
+  font: 13px/1.6 var(--boot-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+.boot-btn:hover { background: var(--boot-indigo-deep); }
+.boot-btn:focus-visible { outline: 2px solid var(--boot-indigo); outline-offset: 2px; }
+.boot-btn-quiet { background: transparent; color: var(--boot-indigo); }
+.boot-btn-quiet:hover { background: rgba(49, 74, 98, .08); }
+
+/* 路由切换：只留居中小提示，不遮挡正在淡出的旧内容。 */
+.boot-layer[data-mode="route"] {
+  background: none;
+  pointer-events: none;
+  align-items: start;
+  padding-top: 36vh;
+}
+.boot-layer[data-mode="route"] .boot-card {
+  width: auto;
+  padding: 10px 18px;
+  background: var(--boot-paper);
+  border: 1px solid var(--boot-line);
+  pointer-events: auto;
+}
+.boot-layer[data-mode="route"] .boot-spinner { width: 3.2rem; height: 2.6rem; margin-bottom: 6px; }
+.boot-layer[data-mode="route"] .boot-title { font-size: 13px; font-weight: 400; color: var(--boot-soft); }
+
+/* 无脚本兜底：12 秒后纯 CSS 切换为失败提示，脚本接管后由 .boot-managed 关闭。 */
+.boot-layer:not(.boot-managed) .boot-card > :not(.boot-fallback) { animation: boot-hide 0s 12s forwards; }
+.boot-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  visibility: hidden;
+  animation: boot-show 0s 12s forwards;
+}
+.boot-layer.boot-managed .boot-fallback { display: none; }
+/* 失败态：整页只留失败卡片。主样式表缺失时其余内容会退回浏览器默认排版，
+   留着只会露出半成品页面。 */
+html.boot-failed body > *:not(#boot-layer) { display: none !important; }
+/* 入口封面是顶层 dialog，脚本未接管时同样要让它让位。 */
+body:has(> .boot-layer:not(.boot-managed)) dialog.entry-cover {
+  pointer-events: none;
+  animation: boot-hide 0s 12s forwards;
+}
+
+@keyframes boot-spin { to { transform: rotate(1turn); } }
+@keyframes boot-hide { to { visibility: hidden; } }
+@keyframes boot-show { to { visibility: visible; } }
+@media (prefers-reduced-motion: reduce) {
+  .boot-rim { animation: none; }
+}

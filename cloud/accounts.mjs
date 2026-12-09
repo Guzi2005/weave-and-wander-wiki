@@ -48,10 +48,16 @@ export function allowed(user,key){
 }
 export function routePermission(path){
   if(path.startsWith('/api/admin/reviews'))return 'reviews';
+  if(path.startsWith('/api/admin/origins'))return 'reviews';
   if(['/api/admin/revoke','/api/admin/invites'].includes(path))return 'invites';
   if(['/api/admin/role','/api/admin/access'].includes(path))return 'users';
   return 'content';
 }
+// 内容性质标：键为接口取值，值为展示文案。空值表示取消标注。
+export const ORIGINS=new Map([['original','原文'],['original-edited','原文·改'],['repost','转载'],['original-work','原创']]);
+export const ORIGIN_LABELS=Object.fromEntries(ORIGINS);
+// 校验入参：命中白名单则原样返回键，否则返回 ''（表示取消标注）。
+export const originValue=input=>typeof input==='string' && ORIGINS.has(input) ? input : '';
 export const applicantsSQL=`SELECT a.id,a.uid AS userId,u.email,COALESCE(p.username,'') AS username,a.reason,a.createdAt FROM admin_applications a JOIN users u ON u.id=a.uid LEFT JOIN account_profiles p ON p.uid=a.uid ORDER BY a.createdAt DESC`;
 export const rosterSQL='SELECT users.id,email,role,'+accessColumns+",COALESCE((SELECT username FROM account_profiles WHERE uid=users.id),'') AS username FROM users ORDER BY email";
 export function grantError(input,actor){
@@ -98,7 +104,15 @@ export const adminWardrobeKeys = new Set([
   'badgeOrientation', 'lanyardLength', 'strapWidth', 'badgeScale', 'badgeTilt', 'chestOffset',
   'armband', 'armbandColor', 'armbandTrimColor', 'armbandStyle', 'armbandWidth', 'armbandHeight', 'armbandEase',
 ]);
-const wardrobeKeys = new Set(['skinColor','hairColor','eyeColor','faceShape','expression','eyeShape','earrings','earColor','jewelry','jewelryColor','necklacePreset','beadShape','necklaceLength','necklaceLayers','beadDiameter','top','topColor','bottom','bottomColor','shoes','shoesColor','waistKnot','waistColor','sockLength','sockColor', ...adminWardrobeKeys]);
+const wardrobeKeys = new Set([
+  'skinColor', 'hairColor', 'eyeColor', 'faceShape', 'expression', 'eyeShape',
+  'earrings', 'earColor', 'jewelry', 'jewelryColor', 'necklacePreset', 'beadShape', 'necklaceLength', 'necklaceLayers', 'beadDiameter',
+  'top', 'topColor', 'bottom', 'bottomColor', 'shoes', 'shoesColor', 'waistKnot', 'waistColor', 'sockLength', 'sockColor',
+  'braidStyle', 'hat', 'hatColor', 'headband', 'headbandColor', 'headbandAccent',
+  'pendant', 'pendantPreset', 'bracelet', 'garmentPreset', 'pleatedPreset',
+  'legWarmers', 'legWarmerColor', 'umbrella', 'umbrellaColor', 'umbrellaOpen',
+  ...adminWardrobeKeys,
+]);
 export function normalizePreferences(input, existingExtras = {}, user = null) {
   const isAdmin = user?.role === 'admin';
   const interests = input.interests === undefined ? null : JSON.stringify([...new Set(input.interests.map(s => s.trim()).filter(Boolean))]);
@@ -415,6 +429,14 @@ async function route(request, db, contributions) {
       return reply(200,{annotations:{}});
     }
   }
+  if(pathname==='/api/origins' && request.method==='GET'){
+    try{
+      const rows=(await db.prepare('SELECT digest, origin FROM content_origins').all()).results;
+      return reply(200,{origins:Object.fromEntries(rows.map(row=>[row.digest,row.origin]))});
+    }catch{
+      return reply(200,{origins:{}});
+    }
+  }
   const admin = pathname === '/api/admin' || pathname.startsWith('/api/admin/');
   let actor, token;
   if (admin) {
@@ -487,6 +509,25 @@ async function route(request, db, contributions) {
         }
       }
       return reply(200,{accepted:!!await db.prepare('SELECT 1 FROM ai_reviews WHERE digest=?').bind(review[1]).first()});
+    }
+    if(pathname==='/api/admin/origins' && request.method==='GET'){
+      const [rows]=await db.batch([db.prepare('SELECT digest, origin FROM content_origins')]);
+      return reply(200,{origins:Object.fromEntries(rows.results.map(row=>[row.digest,row.origin]))});
+    }
+    const originPath=/^\/api\/admin\/origins\/([a-f0-9]{64})$/.exec(pathname);
+    if(originPath && ['GET','PUT','DELETE'].includes(request.method)){
+      if(request.method!=='GET'){
+        if(request.headers.get('Origin')!==new URL(request.url).origin)return error(403,'请从本站提交');
+        const value=request.method==='PUT' ? originValue((await readBody(request))?.origin) : '';
+        if(value){
+          await db.prepare('INSERT INTO content_origins(digest,origin,reviewer,updatedAt) SELECT ?,?,?,? WHERE '+grantGuard('reviews')
+            +' ON CONFLICT(digest) DO UPDATE SET origin=excluded.origin, reviewer=excluded.reviewer, updatedAt=excluded.updatedAt')
+            .bind(originPath[1],value,actor.id,Date.now()).run();
+        }else{
+          await db.prepare('DELETE FROM content_origins WHERE digest=? AND '+grantGuard('reviews')).bind(originPath[1],token,Date.now()).run();
+        }
+      }
+      return reply(200,{origin:(await db.prepare('SELECT origin FROM content_origins WHERE digest=?').bind(originPath[1]).first())?.origin||''});
     }
     if (request.method === 'GET' && pathname === '/api/admin') {
       const [users,invites] = await db.batch([

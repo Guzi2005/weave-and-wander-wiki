@@ -62,7 +62,10 @@ export function inferImageKind({record, entry, source, path = '', title = '', la
     return {imageKind: 'drawing', photoTone: ''};
   }
   if (source === 'exhibitions' || source === 'unesco') {
-    return {imageKind: 'photo', photoTone: MONO_RE.test(text) ? 'monochrome' : 'color'};
+    // UNESCO 影像的标题恒为「项目名 · 序号」，项目名里的「黑白」等词说的是节庆或题材而不是画面色彩，
+    // 例如「哥伦比亚帕斯托黑白狂欢节」的全部照片会被误判成单色照，所以这里只看文件路径与图注。
+    const toneText = source === 'unesco' ? [path, label].filter(Boolean).join(' ') : text;
+    return {imageKind: 'photo', photoTone: MONO_RE.test(toneText) ? 'monochrome' : 'color'};
   }
   if (col === 'mosuo_photo_001' || col === 'mosuo_video_002' || col === 'ukrainian_photo_001' || col === 'limis' || col === 'fourdculture') {
     return {imageKind: 'photo', photoTone: MONO_RE.test(text) ? 'monochrome' : 'color'};

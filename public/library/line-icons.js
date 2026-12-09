@@ -42,6 +42,14 @@ const paths={
   map:'<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/>',
   grid:'<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',
   calendar:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M16 3v4M8 3v4M4 11h16M8 15h2M14 15h2"/>',
+  // 书目创建工具用到的操作符号，同样取自 Tabler Icons 3.31.0（MIT）。
+  crop:'<path d="M7 3v12a2 2 0 0 0 2 2h12"/><path d="M17 21v-12a2 2 0 0 0 -2 -2h-12"/>',
+  upload:'<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 9l5 -5l5 5"/><path d="M12 4l0 12"/>',
+  'crosshair':'<circle cx="12" cy="12" r="8"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/>',
+  rotate:'<path d="M3 12a9 9 0 1 0 9 -9a9.75 9.75 0 0 0 -6.74 2.74l-2.74 2.74"/><path d="M3 3v5h5"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  trash:'<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/>',
+  check:'<path d="M5 12l5 5l10 -10"/>',
 };
 export function lineIcon(name){
   if(name==='stripe-fan'||name==='sample-cabinet')

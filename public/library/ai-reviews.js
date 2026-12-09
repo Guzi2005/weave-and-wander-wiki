@@ -1,6 +1,6 @@
 export async function reviewHash(section){
   const clean=section.cloneNode(true);
-  clean.querySelectorAll('[data-section-tools],.ai-review-pill').forEach(node=>node.remove());
+  clean.querySelectorAll('[data-section-tools],.ai-review-pill,.origin-marks-host').forEach(node=>node.remove());
   clean.querySelectorAll('[data-edit-key]').forEach(node=>node.removeAttribute('data-edit-key'));
   const bytes=new TextEncoder().encode(section.dataset.aiSection+'\n'+clean.innerHTML);
   const digest=await crypto.subtle.digest('SHA-256',bytes);

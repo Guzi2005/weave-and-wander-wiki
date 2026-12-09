@@ -1,4 +1,4 @@
-import {sectionPayload,validSection,allPermissions,allowed,routePermission,profileBodyLimit} from './cloud/accounts.mjs';
+import {sectionPayload,validSection,allPermissions,allowed,routePermission,profileBodyLimit,originValue} from './cloud/accounts.mjs';
 import {buildRobotsTxt, buildSitemapXml, renderEntryHtml} from './lib/seo-entry.mjs';
 import {withResearchPresets} from './public/library/research-presets.js';
 import {normalizeLibraryBookTitles} from './public/library/book-titles.js';
@@ -7,11 +7,14 @@ import {canonicalBookRoute} from './public/library/book-identifiers.js';
 import {addLithuaniaCounties} from './lib/lithuania-counties.mjs';
 import {addFourDCultureRecords} from './lib/fourdculture.mjs';
 import {addBrooklynMuseumRecords} from './lib/brooklyn-museum.mjs';
+import {addAustralianMuseumRecords} from './lib/australian-museum.mjs';
+import {normalizeModelCatalogRecords} from './lib/model-catalog.mjs';
 import {addLiangshanRecords} from './lib/liangshan-book.mjs';
 import {accounts} from './lib/accounts.mjs';
 import { generateDrafts } from './lib/ai-drafts.mjs';
 import {LibraryError} from './lib/library-schema.mjs';
 import {createAdminPageStore, AdminPageError, ADMIN_PAGE_FILES_URL} from './lib/admin-page-store.mjs';
+import {createBookEntry, BookEntryError} from './lib/admin-book-entry.mjs';
 import {createPageIntake, parseCollectionCsv, collectionEntries, readFeishuTable} from './lib/page-intake.mjs';
 import {collectionStats,loadLibraryAssets} from './lib/library-assets.mjs';
 // W&W Wiki 本地服务器。仅监听 127.0.0.1:4318，Node 内置模块，无框架、无外部依赖。
@@ -222,13 +225,16 @@ async function serveStatic(req, res, pathname) {
   }
   try {
     const data = await readFile(filePath);
-    res.writeHead(200, {
+    const headers = {
       'Content-Type': type,
       'X-Content-Type-Options': 'nosniff',
     // Embedded GLB textures use object URLs: ImageBitmapLoader fetches them,
     // while TextureLoader's browser fallback displays them as images.
-    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self'"+((pathname.startsWith('/experience/papercut/') || rel === '/experience/palettemaker/original/index.html' || rel === '/experience/irisloom/studio/index.html')?" 'unsafe-inline'":"")+"; script-src 'self'"+(['/experience/palm/index.html','/experience/beads/try-on/index.html','/experience/aigala/try-on/index.html'].includes(rel) ? " 'wasm-unsafe-eval'" : "")+"; connect-src 'self' blob:; media-src 'self' blob:",
-    });
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self'"+((pathname.startsWith('/experience/papercut/') || rel === '/experience/palettemaker/original/index.html' || rel === '/experience/irisloom/studio/index.html' || rel === '/library/error.html')?" 'unsafe-inline'":"")+"; script-src 'self'"+(['/experience/palm/index.html','/experience/beads/try-on/index.html','/experience/aigala/try-on/index.html'].includes(rel) ? " 'wasm-unsafe-eval'" : "")+"; connect-src 'self' blob:; media-src 'self' blob:",
+    };
+    // 与线上 _headers 一致：识别模型与 three 走长期缓存，二次进入不再重新下载。
+    if (rel.startsWith('/vendor/')) headers['Cache-Control'] = 'public, max-age=31536000, immutable';
+    res.writeHead(200, headers);
     if (req.method === 'HEAD') {
       res.end();
     } else {
@@ -439,6 +445,7 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
         let actorId;
         if(pathname==='/api/section-edits' && req.method==='GET')return sendJson(res,200,getAccounts().sectionEdits(url.searchParams.get('id')));
         if(pathname==='/api/media-annotations' && req.method==='GET')return sendJson(res,200,{annotations:getAccounts().mediaAnnotations()});
+        if(pathname==='/api/origins' && req.method==='GET')return sendJson(res,200,{origins:getAccounts().contentOrigins()});
         const writing = !['GET','HEAD'].includes(req.method);
         if (writing && !guardLocalWrite(req,res)) return;
         if(pathname==='/api/admin-applications' && req.method==='POST'){
@@ -492,12 +499,28 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
           }
           if(pathname==='/api/admin/access' && req.method==='GET')return sendJson(res,200,getAccounts().accessOverview());
           if(pathname==='/api/admin/access' && req.method==='PATCH')return sendJson(res,...getAccounts().changeAccess(req,await readJson(req,4096)));
+          if(pathname==='/api/admin/books' && req.method==='POST'){
+            return sendJson(res,201,await createBookEntry({
+              publicDir:PUBLIC_DIR,
+              bibliographyPath:path.join(PUBLIC_DIR,'library','research','book-bibliography.json'),
+              input:await readJson(req,BODY_LIMIT_MEDIA),store,actorId,
+            }));
+          }
           if(pathname === '/api/admin/reviews' && req.method === 'GET')return sendJson(res,200,{accepted:getAccounts().acceptedReviews()});
           const review=/^\/api\/admin\/reviews\/([a-f0-9]{64})$/.exec(pathname);
           if(review && ['GET','POST','DELETE'].includes(req.method)){
             if(req.method==='POST')getAccounts().acceptReview(review[1],user.id);
             else if(req.method==='DELETE')getAccounts().revokeReview(review[1]);
             return sendJson(res,200,{accepted:getAccounts().hasReview(review[1])});
+          }
+          if (pathname === '/api/admin/origins' && req.method === 'GET')return sendJson(res,200,{origins:getAccounts().contentOrigins()});
+          const originPath=/^\/api\/admin\/origins\/([a-f0-9]{64})$/.exec(pathname);
+          if(originPath && ['GET','PUT','DELETE'].includes(req.method)){
+            if(req.method==='PUT'){
+              const value=originValue((await readJson(req,4096))?.origin);
+              getAccounts().setContentOrigin(originPath[1],value,user.id);
+            }else if(req.method==='DELETE')getAccounts().setContentOrigin(originPath[1],'',user.id);
+            return sendJson(res,200,{origin:getAccounts().contentOrigin(originPath[1])});
           }
           if (pathname === '/api/admin' && req.method === 'GET'){
             const result=getAccounts().overview(user.id);
@@ -577,6 +600,8 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
     } catch (err) {
       if (err instanceof AdminPageError) {
         sendError(res, err.status, err.message);
+      } else if (err instanceof BookEntryError) {
+        sendError(res, err.status, err.message);
       } else if (err instanceof ValidationError || err instanceof LibraryError) {
         sendError(res, 422, err.message);
       } else if (err && err.message === '请求体超过大小上限') {
@@ -603,7 +628,7 @@ if (isMain) {
   if (!/^(127\.0\.0\.1|localhost|\[::1\])$/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('本地预览仅允许回环 host 与 1–65535 端口');
   }
-  const store = createStore({ dataFile: DATA_FILE, seedFile: SEED_FILE, supplement: db => { addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); normalizeLibraryBookTitles(db); } });
+  const store = createStore({ dataFile: DATA_FILE, seedFile: SEED_FILE, supplement: db => { addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addAustralianMuseumRecords(db); normalizeModelCatalogRecords(db); normalizeLibraryBookTitles(db); } });
   store.load();
   const server = buildServer(store);
   server.listen(port, host, () => {

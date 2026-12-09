@@ -323,6 +323,58 @@ function makeFabricMaterial(fabricId, hexColor, useOriginal, patternScale, onRea
 // Smooth tapered bare arms & subtle inner torso core so VolumeDoll looks seamless under short/7-point sleeves
 const DEFAULT_CLOTHING = /^(TailoredShell|LongSkirt|HemRibbon|FineHemRibbon|WaistRibbon|StandingCollar|Petal\d+|FlowerCenter|Button\d+|CuffBinding\d*|CuffThickness\d*|SleeveLining\d*)$/;
 
+// Lofted tube whose rings are perpendicular to an arbitrary axis (not forced parallel to the ground).
+// rings: [centerVector3, ru, rv]; u/v axes come from a stable frame around `axis`.
+function axisLoft(rings, axis, segs = 28, uScale = 1, vScale = 1) {
+  const pos = [], uv = [], idx = [];
+  const n = axis.clone().normalize();
+  // Stable frame: prefer world Z as the "v" reference, fall back to X when nearly parallel.
+  const ref = Math.abs(n.z) < 0.92 ? new T.Vector3(0, 0, 1) : new T.Vector3(1, 0, 0);
+  const uAxis = new T.Vector3().crossVectors(n, ref).normalize();
+  const vAxis = new T.Vector3().crossVectors(n, uAxis).normalize();
+  for (let r = 0; r < rings.length; r++) {
+    const [c, ru, rv] = rings[r];
+    const v = (r / Math.max(1, rings.length - 1)) * vScale;
+    for (let j = 0; j <= segs; j++) {
+      const a = (j / segs) * tau;
+      const su = Math.sin(a) * ru, sv = Math.cos(a) * rv;
+      pos.push(c.x + uAxis.x * su + vAxis.x * sv, c.y + uAxis.y * su + vAxis.y * sv, c.z + uAxis.z * su + vAxis.z * sv);
+      uv.push((j / segs) * uScale, v);
+    }
+  }
+  for (let r = 0; r < rings.length - 1; r++) {
+    for (let j = 0; j < segs; j++) {
+      const a = r * (segs + 1) + j, b = a + segs + 1;
+      idx.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+// Closed ring of points in the plane perpendicular to `axis`, for cuff piping.
+function axisRingPoints(center, axis, ru, rv, segs = 28) {
+  const n = axis.clone().normalize();
+  const ref = Math.abs(n.z) < 0.92 ? new T.Vector3(0, 0, 1) : new T.Vector3(1, 0, 0);
+  const uAxis = new T.Vector3().crossVectors(n, ref).normalize();
+  const vAxis = new T.Vector3().crossVectors(n, uAxis).normalize();
+  const pts = [];
+  for (let j = 0; j <= segs; j++) {
+    const a = (j / segs) * tau;
+    const su = Math.sin(a) * ru, sv = Math.cos(a) * rv;
+    pts.push(new T.Vector3(
+      center.x + uAxis.x * su + vAxis.x * sv,
+      center.y + uAxis.y * su + vAxis.y * sv,
+      center.z + uAxis.z * su + vAxis.z * sv,
+    ));
+  }
+  return pts;
+}
+
 function latheProfile(rings, segs = 28, uScale = 1, vScale = 1) {
   const pos = [], uv = [], idx = [];
   for (let r = 0; r < rings.length; r++) {
@@ -348,6 +400,32 @@ function latheProfile(rings, segs = 28, uScale = 1, vScale = 1) {
   return g;
 }
 
+// Bare-arm centreline shared by attachSmoothUnderbody and the sleeve builders, so sleeves
+// wrap the actual arm instead of cutting through it. Rows: [y, cx, cz, rx, rz].
+const ARM_PROFILE = [
+  [1.78, 0.160, 0.004, 0.054, 0.058],
+  [1.66, 0.218, 0.008, 0.049, 0.052],
+  [1.50, 0.264, 0.014, 0.045, 0.047],
+  [1.36, 0.294, 0.022, 0.042, 0.044],
+  [1.26, 0.310, 0.029, 0.040, 0.041],
+  [1.21, 0.315, 0.031, 0.039, 0.040],
+];
+
+// Interpolate the arm centreline + radii at height y (clamped to the profile range).
+function armSectionAt(y) {
+  const rows = ARM_PROFILE;
+  if (y >= rows[0][0]) return rows[0];
+  if (y <= rows[rows.length - 1][0]) return rows[rows.length - 1];
+  for (let i = 0; i < rows.length - 1; i++) {
+    const a = rows[i], b = rows[i + 1];
+    if (y <= a[0] && y >= b[0]) {
+      const t = (a[0] - y) / Math.max(1e-6, a[0] - b[0]);
+      return [y, lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(a[3], b[3], t), lerp(a[4], b[4], t)];
+    }
+  }
+  return rows[0];
+}
+
 export function attachSmoothUnderbody(avatar) {
   if (!avatar) return null;
   const existing = avatar.getObjectByName('SmoothUnderbody');
@@ -369,14 +447,7 @@ export function attachSmoothUnderbody(avatar) {
 
   // Tapered smooth bare arms seamlessly bridging shoulder into the sleek wrist & thumb hand
   for (const sign of [-1, 1]) {
-    const rings = [
-      [1.78, sign * 0.160, 0.004, 0.054, 0.058],
-      [1.66, sign * 0.218, 0.008, 0.049, 0.052],
-      [1.50, sign * 0.264, 0.014, 0.045, 0.047],
-      [1.36, sign * 0.294, 0.022, 0.042, 0.044],
-      [1.26, sign * 0.310, 0.029, 0.040, 0.041],
-      [1.21, sign * 0.315, 0.031, 0.039, 0.040],
-    ];
+    const rings = ARM_PROFILE.map(([y, cx, cz, rx, rz]) => [y, sign * cx, cz, rx, rz]);
     const arm = new T.Mesh(latheProfile(rings, 24), skinMat);
     arm.name = 'PreviewArm' + (sign < 0 ? 'L' : 'R');
     group.add(arm);
@@ -642,36 +713,47 @@ export function buildQipao(input = {}, opts = {}) {
   collar.name = 'QipaoCollar';
   root.add(collar);
 
-  // Cap / short sleeves flowing continuously from sloped shoulder line (平肩连袖顺滑过渡)
-  const shoulder = new T.Vector3(0.148, 1.825, 0.005);
-  const sleeveAxis = new T.Vector3(0.288 - 0.148, 1.28 - 1.825, 0.028 - 0.005).normalize();
+  // Cap / short sleeves following the bare-arm centreline (平肩连袖顺滑过渡).
+  // Rings are perpendicular to the local arm tangent, so the cuff hangs across the arm
+  // instead of being cut flat parallel to the ground, and the sleeve never cuts into the arm.
+  const shoulderY = 1.80;
+  const sleeveDrop = sleeveLen * 0.62;
   const sleeveTotalLen = sleeveLen + 0.055;
+  const sleeveMeshes = [];
   for (const sign of [-1, 1]) {
     const sRings = [];
     const steps = 7;
+    let cuffCenter = null, cuffAxis = null, cuffRu = 0, cuffRv = 0;
     for (let i = 0; i <= steps; i++) {
       const f = i / steps;
-      const dist = f * sleeveTotalLen;
-      const y = shoulder.y + sleeveAxis.y * dist;
-      const cx = sign * (shoulder.x + Math.abs(sleeveAxis.x) * dist);
-      const cz = shoulder.z + sleeveAxis.z * dist;
-      // Smooth shoulder taper into cap/short sleeve clearing bare arm without shoulder step
-      const rx = lerp(0.062, 0.084, smoothstep(0.15, 1.0, f));
-      const rz = lerp(0.104, 0.095, f);
-      sRings.push([y, cx, cz, rx, rz]);
+      const y = shoulderY - f * sleeveDrop;
+      const sec = armSectionAt(y);
+      // Local arm tangent from the centreline, so the ring plane tilts with the arm.
+      const above = armSectionAt(Math.min(1.78, y + 0.03));
+      const below = armSectionAt(Math.max(1.21, y - 0.03));
+      const tangent = new T.Vector3(
+        sign * (below[1] - above[1]),
+        below[0] - above[0],
+        below[2] - above[2],
+      ).normalize();
+      const center = new T.Vector3(sign * sec[1], y, sec[2]);
+      // Ease: shoulder cap wide enough to cover the deltoid, tightening to a fitted cuff
+      // that still clears the arm by a fixed margin.
+      const ease = smoothstep(0.15, 1.0, f);
+      const ru = lerp(0.066, sec[3] + 0.014, ease);
+      const rv = lerp(0.108, sec[4] + 0.016, ease);
+      sRings.push([center, ru, rv, tangent]);
+      if (i === steps) { cuffCenter = center; cuffAxis = tangent; cuffRu = ru; cuffRv = rv; }
     }
-    const sleeveGeo = latheProfile(sRings, 28, 0.40, sleeveTotalLen / 1.35);
+    // axisLoft needs one frame; use the cuff tangent so the whole tube leans with the arm.
+    const sleeveGeo = axisLoft(sRings.map(([c, ru, rv]) => [c, ru, rv]), cuffAxis, 28, 0.40, sleeveTotalLen / 1.35);
     const sleeve = new T.Mesh(sleeveGeo, bodyMat);
     sleeve.name = 'QipaoSleeve' + (sign < 0 ? 'L' : 'R');
     root.add(sleeve);
+    sleeveMeshes.push(sleeve);
 
-    // Cuff piping ring
-    const [cy, ccx, ccz, crx, crz] = sRings[sRings.length - 1];
-    const cPts = [];
-    for (let j = 0; j <= 28; j++) {
-      const a = (j / 28) * tau;
-      cPts.push(new T.Vector3(ccx + crx * Math.sin(a), cy, ccz + crz * Math.cos(a)));
-    }
+    // Cuff piping ring in the same perpendicular plane as the sleeve mouth
+    const cPts = axisRingPoints(cuffCenter, cuffAxis, cuffRu, cuffRv, 28);
     const cuffPipe = new T.Mesh(tubeFromPoints(cPts, 0.0032, 28, 8), pipeMat);
     cuffPipe.name = 'QipaoSleevePiping' + (sign < 0 ? 'L' : 'R');
     root.add(cuffPipe);
@@ -716,6 +798,10 @@ export function buildQipao(input = {}, opts = {}) {
     targets: [bodyMesh],
     twist: 0,
     vel: 0,
+    cloth: [
+      ...sleeveMeshes.map(mesh => createClothSolve(mesh, { pinRows: 2, stiffness: 0.70, gravity: 0.30, collider: 0.20 })),
+      createClothSolve(bodyMesh, { pinRows: 3, stiffness: 0.66, gravity: 0.42, collider: 0.26 }),
+    ],
   };
   return root;
 }
@@ -809,51 +895,68 @@ export function buildAoqun(input = {}, opts = {}) {
   addFrogButton(frogs, new T.Vector3(-0.172, 1.762, 0.140), frogMat, new T.Vector3(0.72, 0.45, 0.52), new T.Vector3(-0.48, 0.10, 0.87), 0.92);
   root.add(frogs);
 
-  // 2. Signature Wide 7-Point Bell Sleeves flowing continuously from sloped shoulder (平肩连袖倒大袖)
-  const shoulder = new T.Vector3(0.150, 1.825, 0.006);
-  const sleeveAxis = new T.Vector3(0.298 - 0.150, 1.24 - 1.825, 0.030 - 0.006).normalize();
+  // 2. Signature Wide 7-Point Bell Sleeves following the bare-arm centreline (平肩连袖倒大袖).
+  // Rings are perpendicular to the local arm tangent, so the wide cuff hangs across the arm
+  // instead of being cut flat parallel to the ground, and the sleeve clears the arm.
+  const shoulderY = 1.80;
+  const sleeveDrop = sleeveLen * 0.70;
   const sleeveTotalLen = sleeveLen + 0.060;
+  const aoqunSleeves = [];
   for (const sign of [-1, 1]) {
     const sRings = [];
     const liningRings = [];
     const steps = 9;
+    let cuffCenter = null, cuffAxis = null, cuffRu = 0, cuffRv = 0;
     for (let i = 0; i <= steps; i++) {
       const f = i / steps;
-      const dist = f * sleeveTotalLen;
-      const y = shoulder.y + sleeveAxis.y * dist;
-      const cx = sign * (shoulder.x + Math.abs(sleeveAxis.x) * dist);
-      const cz = shoulder.z + sleeveAxis.z * dist;
+      const y = shoulderY - f * sleeveDrop;
+      const sec = armSectionAt(y);
+      const above = armSectionAt(Math.min(1.78, y + 0.03));
+      const below = armSectionAt(Math.max(1.21, y - 0.03));
+      const tangent = new T.Vector3(
+        sign * (below[1] - above[1]),
+        below[0] - above[0],
+        below[2] - above[2],
+      ).normalize();
+      const center = new T.Vector3(sign * sec[1], y, sec[2]);
       const flareEase = Math.pow(f, 0.92);
-      const rx = lerp(0.070, 0.148 * sleeveFlare, flareEase);
-      const rz = lerp(0.112, 0.172 * sleeveFlare, flareEase);
-      sRings.push([y, cx, cz, rx, rz]);
-      if (f >= 0.42) liningRings.push([y + (i === steps ? 0.001 : 0), cx, cz, rx - 0.0035, rz - 0.0035]);
+      // Bell sleeve: starts as a fitted cap around the deltoid, flares toward the cuff.
+      const ru = lerp(0.072, 0.148 * sleeveFlare, flareEase);
+      const rv = lerp(0.114, 0.172 * sleeveFlare, flareEase);
+      sRings.push([center, ru, rv]);
+      if (f >= 0.42) liningRings.push([center.clone(), ru - 0.0035, rv - 0.0035]);
+      if (i === steps) { cuffCenter = center; cuffAxis = tangent; cuffRu = ru; cuffRv = rv; }
     }
-    const sleeve = new T.Mesh(latheProfile(sRings, 32, 0.56, sleeveTotalLen / 1.15), topMat);
+    const sleeve = new T.Mesh(axisLoft(sRings, cuffAxis, 32, 0.56, sleeveTotalLen / 1.15), topMat);
     sleeve.name = 'AoqunSleeve' + (sign < 0 ? 'L' : 'R');
     root.add(sleeve);
+    aoqunSleeves.push(sleeve);
 
-    const lining = new T.Mesh(latheProfile(liningRings, 32, 0.56, 0.4), liningMat);
+    const lining = new T.Mesh(axisLoft(liningRings, cuffAxis, 32, 0.56, 0.4), liningMat);
     lining.name = 'AoqunSleeveLining' + (sign < 0 ? 'L' : 'R');
     root.add(lining);
 
-    const [cy, ccx, ccz, crx, crz] = sRings[sRings.length - 1];
-    const cPts = [];
-    for (let j = 0; j <= 32; j++) {
-      const a = (j / 32) * tau;
-      cPts.push(new T.Vector3(ccx + crx * Math.sin(a), cy, ccz + crz * Math.cos(a)));
-    }
+    const cPts = axisRingPoints(cuffCenter, cuffAxis, cuffRu, cuffRv, 32);
     const cuffPipe = new T.Mesh(tubeFromPoints(cPts, isLace ? 0.0044 : 0.0036, 36, 8), trimMat);
     cuffPipe.name = 'AoqunCuffTrim' + (sign < 0 ? 'L' : 'R');
     root.add(cuffPipe);
 
     if (isLace) {
       const cLaceGeo = new T.TorusGeometry(0.0052, 0.0020, 5, 10);
+      const n = cuffAxis.clone().normalize();
+      const ref = Math.abs(n.z) < 0.92 ? new T.Vector3(0, 0, 1) : new T.Vector3(1, 0, 0);
+      const uAxis = new T.Vector3().crossVectors(n, ref).normalize();
+      const vAxis = new T.Vector3().crossVectors(n, uAxis).normalize();
       for (let j = 0; j < 26; j++) {
         const a = (j / 26) * tau;
+        const su = Math.sin(a) * cuffRu, sv = Math.cos(a) * cuffRv;
         const bead = new T.Mesh(cLaceGeo, trimMat);
         bead.name = 'AoqunCuffLace' + (sign < 0 ? 'L' : 'R');
-        bead.position.set(ccx + crx * Math.sin(a), cy - 0.003, ccz + crz * Math.cos(a));
+        bead.position.set(
+          cuffCenter.x + uAxis.x * su + vAxis.x * sv,
+          cuffCenter.y + uAxis.y * su + vAxis.y * sv,
+          cuffCenter.z + uAxis.z * su + vAxis.z * sv,
+        );
         bead.rotation.y = a;
         root.add(bead);
       }
@@ -877,8 +980,123 @@ export function buildAoqun(input = {}, opts = {}) {
     targets: [skirtMesh],
     twist: 0,
     vel: 0,
+    cloth: [
+      ...aoqunSleeves.map(mesh => createClothSolve(mesh, { pinRows: 2, stiffness: 0.68, gravity: 0.46, collider: 0.18 })),
+      createClothSolve(skirtMesh, { pinRows: 3, stiffness: 0.64, gravity: 0.50, collider: 0.24 }),
+    ],
   };
   return root;
+}
+
+// Cloth solve state for one garment: a pinned top row plus free rows below it.
+// Particles carry position/previous/rest; distance constraints keep the weave from stretching,
+// and a soft body collider keeps cloth outside the mannequin.
+function createClothSolve(mesh, { pinRows = 1, stiffness = 0.62, damping = 0.94, gravity = 0.55, collider = null, restBend = 0.18 } = {}) {
+  const geo = mesh.geometry;
+  const posAttr = geo.attributes.position;
+  const count = posAttr.count;
+  const index = geo.index;
+  if (!index || !count) return null;
+
+  const rest = new Float32Array(count * 3);
+  const prev = new Float32Array(count * 3);
+  const cur = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
+    rest[i * 3] = prev[i * 3] = cur[i * 3] = x;
+    rest[i * 3 + 1] = prev[i * 3 + 1] = cur[i * 3 + 1] = y;
+    rest[i * 3 + 2] = prev[i * 3 + 2] = cur[i * 3 + 2] = z;
+  }
+
+  // Vertex adjacency from the index buffer drives structural + bend constraints.
+  const neighbours = Array.from({ length: count }, () => new Set());
+  const tri = index.array;
+  for (let f = 0; f < tri.length; f += 3) {
+    const a = tri[f], b = tri[f + 1], c = tri[f + 2];
+    neighbours[a].add(b); neighbours[a].add(c);
+    neighbours[b].add(a); neighbours[b].add(c);
+    neighbours[c].add(a); neighbours[c].add(b);
+  }
+  const constraints = [];
+  const seen = new Set();
+  for (let i = 0; i < count; i++) {
+    for (const j of neighbours[i]) {
+      if (j <= i) continue;
+      const key = i * count + j;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const dx = rest[i * 3] - rest[j * 3], dy = rest[i * 3 + 1] - rest[j * 3 + 1], dz = rest[i * 3 + 2] - rest[j * 3 + 2];
+      constraints.push([i, j, Math.hypot(dx, dy, dz)]);
+    }
+  }
+
+  // Pinned rows = the highest vertices (shoulder / waist), found by scanning unique Y values.
+  const ys = Array.from(new Set(Array.from({ length: count }, (_, i) => +rest[i * 3 + 1].toFixed(4)))).sort((a, b) => b - a);
+  const pinSet = new Set();
+  for (let r = 0; r < Math.min(pinRows, ys.length); r++) {
+    const y = ys[r];
+    for (let i = 0; i < count; i++) if (Math.abs(rest[i * 3 + 1] - y) < 1e-4) pinSet.add(i);
+  }
+  // Free weight per vertex: 0 at the pin, ramping to 1 lower down, so cloth hangs instead of popping.
+  const lowest = ys[ys.length - 1] ?? 0, highest = ys[0] ?? 1;
+  const span = Math.max(1e-4, highest - lowest);
+  const weight = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    weight[i] = pinSet.has(i) ? 0 : clamp((highest - rest[i * 3 + 1]) / span, 0, 1);
+  }
+
+  return { mesh, geo, posAttr, count, rest, prev, cur, constraints, weight, stiffness, damping, gravity, collider, restBend, settled: false };
+}
+
+// One Verlet step. `sway` is the showcase turn rate, injected as a tangential push.
+function stepClothSolve(state, h, sway = 0) {
+  const { count, cur, prev, rest, weight, constraints, stiffness, damping, gravity, collider } = state;
+  const push = clamp(sway, -6, 6) * 0.004;
+  for (let i = 0; i < count; i++) {
+    const w = weight[i];
+    if (w <= 0) continue;
+    const o = i * 3;
+    const vx = (cur[o] - prev[o]) * damping;
+    const vy = (cur[o + 1] - prev[o + 1]) * damping;
+    const vz = (cur[o + 2] - prev[o + 2]) * damping;
+    prev[o] = cur[o]; prev[o + 1] = cur[o + 1]; prev[o + 2] = cur[o + 2];
+    // Tangential push perpendicular to the garment axis (x/z plane) plus gravity.
+    const rx = cur[o], rz = cur[o + 2];
+    const len = Math.hypot(rx, rz) || 1;
+    cur[o] += vx + (-rz / len) * push * w;
+    cur[o + 1] += vy - gravity * h * h * w;
+    cur[o + 2] += vz + (rx / len) * push * w;
+  }
+  for (let iter = 0; iter < 3; iter++) {
+    for (const [i, j, restLen] of constraints) {
+      const wi = weight[i], wj = weight[j];
+      if (wi <= 0 && wj <= 0) continue;
+      const oi = i * 3, oj = j * 3;
+      const dx = cur[oj] - cur[oi], dy = cur[oj + 1] - cur[oi + 1], dz = cur[oj + 2] - cur[oi + 2];
+      const d = Math.hypot(dx, dy, dz) || 1e-6;
+      const diff = (d - restLen) / d;
+      const k = stiffness * (wi + wj > 0 ? 1 : 0);
+      const si = wi / (wi + wj || 1), sj = wj / (wi + wj || 1);
+      cur[oi] += dx * diff * k * si; cur[oi + 1] += dy * diff * k * si; cur[oi + 2] += dz * diff * k * si;
+      cur[oj] -= dx * diff * k * sj; cur[oj + 1] -= dy * diff * k * sj; cur[oj + 2] -= dz * diff * k * sj;
+    }
+    if (collider) {
+      // Soft pull back toward the rest surface keeps the solved cloth off the body.
+      for (let i = 0; i < count; i++) {
+        const w = weight[i];
+        if (w <= 0) continue;
+        const o = i * 3;
+        cur[o] = lerp(cur[o], rest[o], collider * (1 - w * 0.5));
+        cur[o + 1] = lerp(cur[o + 1], rest[o + 1], collider * (1 - w * 0.5));
+        cur[o + 2] = lerp(cur[o + 2], rest[o + 2], collider * (1 - w * 0.5));
+      }
+    }
+  }
+  for (let i = 0; i < count; i++) {
+    const o = i * 3;
+    state.posAttr.setXYZ(i, cur[o], cur[o + 1], cur[o + 2]);
+  }
+  state.posAttr.needsUpdate = true;
 }
 
 // Gentle inertia lag on lower garment hem when rotating the showcase model
@@ -893,7 +1111,20 @@ export function updateGarmentPhysics(root, dt, turn = 0) {
   for (const mesh of m.targets) {
     if (mesh) mesh.rotation.y = m.twist;
   }
-  return Math.abs(m.vel) + Math.abs(m.twist) > 1e-4;
+  // Solve the hanging cloth (sleeves + skirt) with the same turn rate as the twist.
+  let moving = Math.abs(m.vel) + Math.abs(m.twist) > 1e-4;
+  if (m.cloth?.length) {
+    const sway = omega * 0.5;
+    for (const state of m.cloth) {
+      if (!state) continue;
+      const energy = Math.abs(sway) + (state.settled ? 0 : 1);
+      if (energy < 1e-3) continue;
+      stepClothSolve(state, h, sway);
+      state.settled = Math.abs(sway) < 1e-3;
+      moving = true;
+    }
+  }
+  return moving;
 }
 
 // Self-contained binary glTF 2.0 exporter preserving UVs & base colors

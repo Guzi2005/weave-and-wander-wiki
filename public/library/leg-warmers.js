@@ -11,6 +11,26 @@ const controls=[
   ['flare','下摆外扩比',1,1.35,.01,1.07,'×']
 ];
 
+export const legWarmerDefaults = {
+  ...Object.fromEntries(controls.map(([key,,,,,value])=>[key,value])),
+  colors: palette.map(([,color])=>color),
+};
+
+export function buildLegWarmers({color='', ...input}={}){
+  const params={...legWarmerDefaults, ...input};
+  const colors=[...(Array.isArray(input.colors)&&input.colors.length===6 ? input.colors : legWarmerDefaults.colors)];
+  if(/^#[0-9a-f]{6}$/i.test(color))colors[0]=color;
+  const material=new T.MeshBasicMaterial({map:stripeTexture(colors),side:T.DoubleSide});
+  const group=new T.Group();
+  group.name='LegWarmers';
+  for(const side of [-1,1]){
+    const mesh=new T.Mesh(sleeveGeometry(params,side),material);
+    mesh.userData.side=side;
+    group.add(mesh);
+  }
+  return group;
+}
+
 export function legWarmersPage(){
   const sliders=controls.map(([key,name,min,max,step,value,unit])=>
     `<label>${name}<input type="range" data-leg="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><output>${value} ${unit}</output></label>`).join('');

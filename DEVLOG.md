@@ -1,3 +1,169 @@
+## 2026-12-09 · 修回「发型」父卡片结构下的测试断言，全量测试归零
+
+上一轮把发辫并入新的「发型」父卡片后，`tests/asset-preview.test.mjs` 与 `tests/hat-node-preview.test.mjs` 仍有 5 项按旧的顶层结构断言（`node-braids` 应与 `node-hats` 平级），一直挂着未处理。
+
+- **先核实结构本身无回归再改测试**：`node-braids`、`node-legacy-single` 等旧直链全部仍能解析（`indexItems()` 会把 `children` 一并建索引，渲染时 `node-braids` 走 `families` 分支、`node-legacy-single` 走发辫预设分支）；顶层卡片数仍是 4，只是 `node-braids` 换成 `node-hair`。确认「发型」是真实功能（7 款游戏导出参数化发型 GLB + 封面 + 独立页面）而非重建丢失后，才更新断言。
+- **断言改为反映新结构并保留旧链接可用性**：顶层不再出现 `node-braids`（改为 `assert.equal(..., false)`），同时新增「旧直链仍渲染 `<h1>发辫</h1>`」「`node-hair` 页内含 `node-braids` 子卡片」两条断言；排序断言由 `node-braids` 改为 `node-hair` 仍在帽子之前。
+- **验证**：`npm test` 400 项全部通过（0 失败）。
+
+## 2026-12-09 · AR 试戴预热识别模型，关系图补齐脱网分量
+
+- **AR 准备时长改为并行**（新增 [`public/experience/ar-runtime.js`](public/experience/ar-runtime.js)）：原来两个试戴页都是「拿到摄像头权限 → 视频开始播放 → 才下载 wasm 与模型」，移动端等于串行等十几 MB。现在页面一打开就后台预取并创建识别器，摄像头授权与模型下载同时进行；模型字节直接以 `modelAssetBuffer` 交给 MediaPipe、wasm 走 blob 地址，不再二次请求；关闭摄像头不再销毁识别器，再开时直接复用；下载期间状态栏显示百分比。
+- **主模型先出画面**（[`public/experience/aigala/try-on/camera.js`](public/experience/aigala/try-on/camera.js)）：肩颈模型就绪即开始渲染，手势模型在后台补，捏起模式在其就绪前提示「准备中」。手串页只预热实际要用的那一个识别器（[`public/experience/beads/try-on/camera.js`](public/experience/beads/try-on/camera.js)）。
+- **three 改为按需加载**：两个试戴页原本静态引入 three（2MB 余），它排在模型预热前面，等于把 23MB 的模型下载又往后推了一截；改为动态 `import()`，页面打开即可开始拉模型。
+- **本地服务与线上缓存策略对齐**（[`server.mjs`](server.mjs)）：`/vendor/` 静态资源加 `Cache-Control: public, max-age=31536000, immutable`。
+- **关系图脱网分量从 19 个降到 1 个**（[`public/library/relations.js`](public/library/relations.js)）：行政区划单元连回所属省份；世界地域统一挂到世界地图页、中国连到 34 个省级地域；图书条目挂到图书栏目；只记来源国家、没有 places 的资料按国家名补来源地域边；研究资料引用但尚不存在的地域按 `placeParts` 补节点。新增 [`tools/audit-relation-graph.mjs`](tools/audit-relation-graph.mjs)（`npm run audit:relations`）可随时复核连通性。
+- **修回被误筛的地域分面**：研究资料引用的分面没有记录也被上一轮的「空分类不进图」过滤掉，导致中国工艺美术馆与北京分面断连；改为「有记录或被研究资料引用」才加入。
+- **验证**：无头 Edge 实测两个试戴页均正常初始化（按钮启用、three 渲染、pose 与 hand 识别器预热成功）；`npm run check`（398 文件）通过，`npm test` 400 项中 395 项通过，剩余 5 项失败均来自上一轮节点样式改动（`node-braids` 被并入新的「发型」父卡片，测试仍按顶层卡片断言），与本次改动无关，待确认结构后处理；`npm run build:public` 通过；关系图审计为 2643 节点、0 孤立节点、0 悬空边。
+
+## 2026-12-09 · 修复海贝头圈节点退化并统一节点样式参数轴外观
+
+- **海贝头圈退化根因是头皮法线朝内**（[`public/library/scalp-surface.js`](public/library/scalp-surface.js)）：`scalpSurfaceNormal` 用 `pv.cross(pu)` 求法线，实际得到的是指向 `SCALP_CENTER` 的朝内向量（抽样 104 个方位/仰角组合，修正前 91 个朝内）。`shell-band-model.js` 用它做两件事——把贝壳沿法线外推 `0.009×size`、以及决定贝壳正面朝向——于是贝壳被压进头发里、正面螺口朝内，深色绳圈反而浮在上面，看起来又小又黑。改为 `pu.cross(pv)` 并统一按径向校正一次，保证恒朝外；`braid-assembly.js` 只 import 未调用，`shell-forehead-band-model.js` 的贝片是双面实体网格，修正后贝片正面朝外、缝线绳外移，视觉无回退。
+- **节点样式参数轴统一为「提取版型裁剪参数」样式**（新增 [`public/library/node-range.css`](public/library/node-range.css)，在 [`public/index.html`](public/index.html) 排在所有样式表之后）：3px 细线轨道 + 6×14 方形小游标 + 标签在左、数值右对齐等宽。作用域限定节点样式详情页：`.shell-band-editor`（海贝头圈 / 贝片额带 / 诺斯头环 / 腿套）、`.modern-acc-controls`、`.braid-page`（发辫各页）、`.ap-beret-controls`（帽子与彝族黄伞）、`.ag-node-detail-page`（艾格拉）。工坊体验与个人主页换装面板不受影响。艾格拉深色舞台工具条上的角速度轴形状统一但保留浅色。
+- **验证**：无头 Chromium 实机截图核对海贝头圈（贝壳恢复饱满、螺口朝外，与 `shell-band-model.webp` 缩略图一致）、贝片额带、诺斯头环、腿套、贝雷帽、彝族黄伞、艾格拉、工牌、发辫节点面板；`npm run check`（390 文件）与 `npm test`（397 项）全部通过。
+- **未做**：`贝片额带` 节点页（`public/library/shell-forehead-band.js`，工作树未跟踪文件）尚未接入 `asset-preview.js` 路由，点开仍落到通用详情页；本次未擅自接线。
+
+## 2026-12-09 · 修复公开站点「展开该词条的关系图」失效，镜像补齐相对引用并加构建守卫
+
+线上 `#/relations` 整页报「Failed to fetch dynamically imported module」。根因在版本化模块镜像：`build-public.mjs` 把 `public/library` 复制到 `dist-public/library-<version>/` 时排除 `world-m49.json`，而镜像里的 `catalog-headings.js` 用 `import world from './world-m49.json'`、`world-map.js` 用 `new URL('./world-m49.json', import.meta.url)` 引用它。模块自身在镜像内，相对路径就解析到镜像里，Cloudflare Pages 的 SPA 回退返回 200 的首页 HTML，JSON 模块解析失败，整条动态导入链断掉。`relation-map.js → relations.js → book-subjects.js → catalog-headings.js` 正好在链上。
+
+- **镜像自动补齐相对引用**（新增 [`lib/versioned-mirror.mjs`](lib/versioned-mirror.mjs)）：`collectReferenced()` 扫出模块用相对路径引用的文件，`mirrorFilter()` 把它们连同父目录一并复制进镜像（`world-m49.json`、`china.geo.json`、`china-ethno-regions.geo.json`、`japan-boundaries.svg`、`atlas-map-view.css`、`book-covers/manifest.json` 等），其余大文件仍在 `/library/` 下保持单份。
+- **构建期守卫**：`build-public.mjs` 复制完镜像后跑 `findBrokenRefs()`，镜像内出现无法解析的引用就直接失败，不再等到线上白屏。
+- **源码期检查**（新增 [`tools/check-library-imports.mjs`](tools/check-library-imports.mjs)，已接入 `npm run check`）：`public/library` 下所有模块的相对引用与 `/library/` 绝对引用都必须能解析到实际文件。
+- **关系图补「节日」类型标签**（[`public/library/relation-map.js`](public/library/relation-map.js)）：`kinds` 缺 `calendar`，节日条目在图里显示成「条目」。
+- **验证**：重建后用本地静态服务器模拟 Pages + Worker 的只读站点（`/api/*` 走 `worker-data` 快照、未知路径回退首页），无头 Edge 实测 `#/relations?focus=#/research/techniques/element/00287` 正常渲染出「列入国家 · 1」「UNESCO 关联概念 · 29」「相关节日 · 1」；`npm run check`（389 文件）与 `npm test`（397 项）全部通过。
+
+## 2026-12-09 · 影像色调误判修正、方框页码、叙词表可持续发展目标分组
+
+- **卡片左下角不再显示「节点样式」「纹样」白色方块**（[`public/library/asset-preview.js`](public/library/asset-preview.js)）：`card()` 里的 `.ap-format` 类型角标在这两个页签下只是重复信息，改为不渲染，其余类型（模型、影像、图纸、配方、图书画册等）保持不变。
+- **修正「哥伦比亚帕斯托黑白狂欢节」影像被集体误标为单色照片**（[`public/library/image-taxonomy.js`](public/library/image-taxonomy.js)）：`MONO_RE` 含「黑白」，而 UNESCO 影像标题恒为「项目名 · 序号」，项目名里的「黑白」说的是题材不是画面色彩。UNESCO 来源改为只用文件路径与图注判断色调，9 张照片全部回到彩色照片；馆藏记录与展图仍按标题判断，行为不变。
+- **UNESCO 名录分页改为一整排方框页码**（新增 [`public/library/ich/page-navigation.js`](public/library/ich/page-navigation.js)）：把中国非遗名录的方框页码组件抽成共享模块，`ich/pages.js` 的 `paginate()` 与 `china-pages.js` 共用，取代原来的「← 上一页 n / total 下一页 →」。按可用宽度折叠页码，首尾页常驻。
+- **叙词表去掉圆点标记，可持续发展目标改为可展开分组**（[`public/library/ich/pages.js`](public/library/ich/pages.js)、[`public/library/ich/thesaurus.css`](public/library/ich/thesaurus.css)）：分组标题前的 `.ich-thesaurus-mark` 圆点全部移除；「可持续发展目标」不再是一行孤零零的链接，改成与其他组一致的 `details` 分组，展开后是 17 个官方图标小方卡（各带关联项目数），并保留索引页入口。
+- **验证**：无头 Edge 实测叙词表 7 个分组均无圆点、可持续发展目标分组含 17 个方卡；名录页渲染出 1–13 整排方框页码且当前页高亮，中国名录分页未受影响；节点样式与纹样页签卡片无角标；`npm run check`（387 个文件）与 `npm test`（397 项）全部通过。
+
+## 2026-12-09 · 优雅的加载失败页
+
+主样式表整体加载失败时页面会退回浏览器默认排版，加载指示器里的 SVG 撑满全屏，「刷新本页」只剩裸文字。改为三层兜底。
+
+- **启动层独立样式** `public/library/boot.css`：排在 `styles.css` 之前加载，且在 `lib/bundle-public.mjs` 里排除出 `wiki.bundle.css`，样式变量自带 `--boot-*` 前缀，不引用主样式表。
+- **失败卡片** `public/library/boot.js`：样式表、`#wiki-app` 脚本、模块求值抛错三类失败都切到居中失败卡片，含「刷新本页」和「返回首页」；失败态给 `<html>` 加 `boot-failed` 隐藏 body 其余内容，避免露出半成品页面。路由切换时降级为不遮挡内容的小提示。
+- **自包含错误页** `public/library/error.html`：启动样式自身也缺失时跳转过去，样式内联（该路径单独放开 `style-src 'unsafe-inline'`），只依赖一个可降级的 `error-page.js`；脚本未加载时刷新链接退回首页。
+- **纯 CSS 兜底**：`boot.js` 自身加载失败时，由 `boot.css` 的 12 秒动画切到失败提示，不需要 JavaScript。
+- 移除旧的 `public/library/page-loading.js` 与 `styles.css` 里的 `.route-loading` 规则。
+- 用无头 Edge 验证了主样式表缺失、启动样式缺失、启动脚本缺失三种失败场景与正常加载路径；项目检查与 397 项测试通过。
+
+## 2026-12-09 · 中国地图民族志区域视图：19 个地域标签的省/市/县级分色图层
+
+- **词表状态**：飞书「地域标签」19 个选项（7 个大区 + 12 个民族志区域）在 146 条图书记录里**一条都没用上**，是纯词表。所以图层只能按词表本身的地理含义建，不能靠已有数据反推。
+- **粒度**（用户确认）：有官方县级清单的用县级，其余用地市级；依据写进条目页。
+- **边界数据**：DataV GeoAtlas（与站内 `china.geo.json` 同源，35 features 字段结构一致）。抓取 33 个省的 `_full`（地市级）与 66 个地市/州的 `_full`（县级），共 99 个文件缓存于 `.local-development/ethno-geo/cache/`。
+  - 组装后 228 个单元（省级 34 / 地市级 85 / 县级 109），98536 点。
+  - Douglas-Peucker 抽稀（容差 0.02 度 ≈ 0.18px）→ 25972 点 / 621 KB，与现有省级图（25240 点 / 582 KB）精度相当。
+- **19 个标签的成员数与依据**：
+  | 标签 | 单元 | 依据 |
+  |---|---|---|
+  | 华北/东北/华东/华中/华南/西南/西北 | 5/3/8/3/5/5/5 省 | 通行地理分区，34 省全覆盖 |
+  | 青藏高原 | 2 省 + 59 县 | 《青藏高原生态保护法》+ 发改农经规〔2024〕971 号名录（唯一有法律定义） |
+  | 川西 | 35 县 | 川西高原口径，与法律名录四川省部分完全一致 |
+  | 东北三江流域 | 23 县市区 | 《黑龙江省造林绿化「十四五」规划》三江平原区官方列名 |
+  | 湘西黔东南 | 26 县 | 文旅部国家级文化生态保护区（湘西州 8 县 + 黔东南州 16 县）+ 苗疆历史地理（麻阳、松桃） |
+  | 黄土高原 | 37 地市 | 中科院黄土高原综合科学考察队 285 县研究范围（地市级近似） |
+  | 云贵高原 | 19 市 + 1 县 | 自然地理口径 + 学界通行范围 |
+  | 内蒙古草原 | 11 盟市 | 《内蒙古自治区「十四五」草原保护修复利用规划》北方防沙带 |
+  | 滇西南 | 5 州市 | 中国气象地理区划 + 《云南省「十四五」兴水润滇工程规划》 |
+  | 浙南闽东 | 4 市 | 2024 中央区域协调发展领导小组办公室口径（温州、丽水、南平、宁德） |
+  | 新疆南疆 | 5 地州 | 《新疆 2024 年统计公报》官方定义 |
+  | 岭南 | 5 省级 | 五岭界线 + 通行口径 |
+  | 闽南潮汕 | 6 市 | 文旅部闽南文化生态保护区（泉、漳、厦）+ 潮汕三市口径 |
+- **研究结论**：12 个民族志区域**大多没有县级权威定义**，只有 4 个有官方县级清单。文化地理学上文化区属「形式文化区」，有核心区与模糊边界，与有明确边界的行政区相对立；区划的「与行政区划尽量一致」原则只是操作简化。
+- **实现**：
+  - 新增 `public/library/ethno-regions.js`（图层切换、整图分色、图例点选、依据面板、条目页渲染）。
+  - 新增 `public/library/china-ethno-regions.geo.json`。
+  - `region-map.js`：中国面板加 `<details class="er-directory">`（懒加载，展开才取数据）；`article()` 加 `ethno:` 分支。
+  - `knowledge-base.js`：`tagHref` / `readTagRoute` 支持 `#/region/ethno/<id>`。
+  - `library.css`：方形极简样式，与 `rm-map` 同语言。
+- **踩的坑**：
+  - CSP `style-src 'self'` 拦截内联 `style="--er-fill:..."`，图例色块全变默认色。改用 `data-er-fill` + `style.setProperty()`。
+  - `city_geometry()` 初版误把省级 `_full.json` 当成该 adcode 自身，39 个地市报「无几何」。改为遍历省文件按 adcode 取。
+  - 地图槽原先放在图例与依据之后，被挤到页面底部。移进 `.er-panel` 置于图例之前。
+- **验证**：`npm run check` 387 文件通过，`npm test` 397 项全绿。无头 Edge 实机截图确认省级 / 七大区 / 民族志区域三层、选中高亮、依据与成员清单、真实站点路由 `#/region/ethno/qingzang-gaoyuan` 全部正常，控制台无错误。
+
+## 2026-12-09 · 飞书「图书」表 61 条上架：联网补齐元数据、回填飞书著录字段、新建 56 条站内书目条目
+
+- **数据源**：飞书 Base `HAPTb4i8Fand9gsWhHLcCHVmnrc` 表 `tbl6ScnBDFKeFigX`（61 条记录、54 张封面、26 字段）。本地工作区 `.local-development/lark/`（gitignore）留存 `books-flat.json`、`meta.json`（联网元数据）、`covers/`、`build/`。
+- **联网补齐 59/61 条元数据**：
+  - 4 条无书名记录靠**封面读出原文**补全：`33` 封面 `Чувашское народное искусство = Чăваш халăх искусстви` → Меджитова / Трофимов 编，Чувашское книжное издательство，1981，245 页，OCLC ocm09786063；`34` 封面三语并列题名 → Николаев / Иванов-Орков / Иванов 著，2002，М.–Чебоксары–Оренбург，400 页。`59` / `60` 全空未处理。
+  - `7` 黎锦据封面竖排「海南文物基础鉴定系列／国家文物进出境审核海南管理处 编著／陈江 主编」确认为科学出版社 2016，ISBN 9787030468857，341 页。
+  - `36` 贵州民族风情图鉴据封面纠错：实为三位著者（戴文年、杨民生、冒国安）加一位摄影（曹宪阳），页数 206，大 16 开盒装。
+  - `54` 北方四少数民族民间图案及缝布艺术作品集封面读出「胡秀杰 伊桑 编著／内蒙古出版集团 内蒙古文化出版社」；出版年、ISBN、页数公开书目库无著录，**未编造**。
+  - 检索未命中同名出版物 5 条（`16` `23` `38` `43` `45`）不补出版项，建条目只用飞书现有信息。
+- **飞书表改动**（已回读验证，35 字段 / 61 条）：
+  - 新增 9 列：`出版社` `出版地` `出版年` `ISBN` `装帧` `丛书` `著录页数` `著录出处` `著录备注`。
+  - **表内书名分工**：`图书名` 放外文原名（外文书直接填原文）、`汉译名` 放中文译名。两条俄文书的外文原名填进 `图书名`（select 列，已加两个俄文选项）。
+  - 原 `页数` 列一律未改，联网值另记 `著录页数`。
+- **页数冲突 19 条判定为版次差异**，非著录错：例 `40` Indonesian Textiles 1991 British Museum 版 192 页、1992 Icon Editions 版 208 页，飞书 196 页落在中间；`52` 衷藏雅尚 2018/2024 两版均著录 174 页而飞书记 181。仅 `33`（144 / 245）与 `36`（244 / 206）须翻实物版权页，备注已标【页数须以实物版权页核定】。
+- **站内条目**（[`data/records.json`](data/records.json) 119 → 175，[`public/library/research/book-bibliography.json`](public/library/research/book-bibliography.json) 82 → 138）：
+  - 新增 **56** 条 `costume_books` 记录，ID 形如 `WW-BIB-<ABBR>-<YEAR>`。
+  - **3 本重复书合并进已有条目**（不新建，notes 追加并补民族标签）：`15` → `WW-BIB-ZGMZFSBL-2001`；`18` → `WW-BIB-ZZFSTADG`；`20` → `WW-BIB-ZGXBSSMZ-1993`。
+  - **外文书名拆分规则**：只有飞书 `图书名` 本身是外文原名时才写 `bookTitles`，主 `title` 用原文、汉译名放 `bookTitles.chinese`。中文原名书的英译名**不能**写进 `bookTitles.foreign`，否则 `normalizeBookTitle` 会按 `language` 把主书名渲染成英文。共 11 条外文原名书 + 2 条俄文书。
+  - 民族标签 27 条（`ethnic-NN`，支系写法如「苗族-台江苗族」归主民族），省份 `place` 15 条。
+  - 书签款 tag 与外文斜体经无头 Edge 实机截图验证（`#/record/WW-BIB-TJMZFSWHYJ-2025` 贵州/苗族/台江苗族书签、`WW-BIB-CWSH-1981` 外文题名斜体、`WW-BIB-LTC-1999` 主标题英文原文）。
+  - 备份 `data/records.json.bak-20261209-1130`、`book-bibliography.json.bak-20261209-1130`；`npm run check` 383 文件通过，`npm test` 392 项全绿。
+- **发现的飞书录入错位（未擅自修改）**：`32` Traditional Indian Testiles 的 `外国民族` 标了「楚瓦什人」而 `34` 楚瓦什服饰该项为空（疑串行）；`54` 的 `作者` 选项作「胡秀洁」，封面与全部新闻报道均作「胡秀杰」。
+- **待办**：机构双向关联、地域标签民族志区域地图。
+
+## 2026-12-09 · 新增管理员书目条目创建工具（内建四锚点封面裁切）并裁切飞书 54 张图书封面
+
+- **管理员后台「新建书目」入口与创建工具**（[`public/admin-book.html`](public/admin-book.html)、[`public/library/admin-book-entry.js`](public/library/admin-book-entry.js)、[`public/library/admin-book-entry.css`](public/library/admin-book-entry.css)、[`public/admin.html`](public/admin.html)、[`public/admin.js`](public/admin.js)）：
+  - 在管理工作台导航新增「新建书目」入口（按 `content` 权限显示），新页录入书名（中/外文/副标题/语种）、条目编号、责任者、出版项、页数装帧语言丛书、民族与族群、简介、目录、出处与备注。
+  - **四锚点封面裁切**：上传原图后在画布上拖动四个方形锚点（方向键微调、Shift 为 10 像素），四边形之外实时压暗、右侧按透明棋盘格预览抠图；「自动识别四角」在浏览器内复刻 SOP 的边框背景泛洪 + 凸包最大内接四边形算法。裁切图与原图均以 WebP 提交。
+  - 界面沿用本站设计语言：方角、1px 细线、`--indigo / --sage / --rust` 配色、`lineIcon` 单线方形图标按钮（新增 `crop / upload / crosshair / rotate / plus / trash / check` 七个符号）。
+- **服务端写入与回滚**（[`lib/admin-book-entry.mjs`](lib/admin-book-entry.mjs)、[`lib/store.mjs`](lib/store.mjs)、[`server.mjs`](server.mjs)）：
+  - 新增 `POST /api/admin/books`（管理员 + `content` 权限）：校验先于写盘；原图写入 `public/assets`，裁切图写入 `public/library/book-covers`，并登记进新的 `book-covers/manifest.json`；记录经 `store.createBook` 建立（附加 `bookTitles / ethnicities / culturalGroups`），书目著录写入 `research/book-bibliography.json`。记录创建失败时回滚已落盘的封面与清单。
+  - `asset-preview.js` 改为「静态白名单 ∪ manifest.json」，新裁切封面无需再改源码即可生效。
+- **飞书「图书」表 54 张封面裁切**（`public/library/book-covers/lark-*.webp`、`public/assets/lark-*.webp`）：按现有 14 张成品的形态（沿书本真实轮廓抠出透明背景、不做透视校正）批量处理，其中 6 张（`09 / 11 / 15 / 25 / 30 / 55`）因自动分割缺口或带进相邻物体改为人工指定四角。
+- **验证**：新增 [`tests/admin-book-entry.test.mjs`](tests/admin-book-entry.test.mjs)（落盘、编号冲突、回滚、四类入参校验）；`npm run check` 通过 383 个文件，`npm test` 392 项全绿；用 Edge 无头实机截图核对了裁切区、民族标签与按钮区。
+
+## 2026-12-07 · 修复项链自然垂挂轮廓与固定顶点、开放 12× 串珠深缩放、重组模型结构与动作互通、上线人文机构地平线轮播
+
+- **串珠工坊：修复项链轮廓、支持固定顶点与 12× 深缩放**（[`public/experience/beads/model.js`](public/experience/beads/model.js)、[`public/experience/beads/necklace-ainu.js`](public/experience/beads/necklace-ainu.js)、[`public/experience/beads/editor.js`](public/experience/beads/editor.js)、[`public/experience/beads/drag.js`](public/experience/beads/drag.js)、[`public/experience/beads/controls.js`](public/experience/beads/controls.js)、[`public/experience/beads/editor.css`](public/experience/beads/editor.css)）：
+  - 对照布鲁克林博物馆阿伊努项链实照重构 `necklaceCurve`，由偏宽圆弧改为顶部圆拱、两侧修长顺直微收至底部主珠的垂挂廓形，并重绘 `ainu-necklace.webp` 与 `ethnic-accessories-family.webp`。
+  - 新增 `pinApex`（`AINU_NECKLACE` 默认开启）：锁定时 `yaw` 恒定居于首尾顶心（辅以顶部/底部微型顶点锚点标识）且允许绕俯仰角检视；并在设计页与顶栏工具条提供即时切换开关。
+  - 新增画布连续深缩放（`1×`–`12×`，空白处滚轮或 `Ctrl + 滚轮` 以指针为中心缩放、工具栏 `− / % / ＋` 步进、放大后左键平移与更深聚焦倍数）。
+- **模型栏目重组、子部件拆分、跨模型动作互通与舞台界面焕新**（[`tools/split-model-parts.mjs`](tools/split-model-parts.mjs)、[`tools/render-split-model-covers.cjs`](tools/render-split-model-covers.cjs)、[`lib/model-catalog.mjs`](lib/model-catalog.mjs)、[`public/assets/catalog.json`](public/assets/catalog.json)、[`server.mjs`](server.mjs)、[`build-public.mjs`](build-public.mjs)、[`public/viewer.js`](public/viewer.js)、[`public/library/recipe-gallery.js`](public/library/recipe-gallery.js)、[`public/library/asset-preview.js`](public/library/asset-preview.js)、[`public/library/library.css`](public/library/library.css)）：
+  - 无损拆分并压缩 GLB 子件：从乌克兰套装拆出独立「绑带鞋」（`ukrainian_shoes_001.glb`，入库 `WW-UKR-001-C06`），从摩梭人服饰套装拆出「宽幅织花腰带」（`mosuo_sash_001.glb`，入库 `WW-MOS-001-C04`）并同步从 `mosuo_top_001.glb` 移除腰带网格、重绘 3 套高清封面。
+  - 通过幂等迁移脚本将 `WW-GEN-001`「深色鞋履」更名为「圆头鞋」并归入「游戏基础模型（`ww_game_basics`）」，去除 `WW-UKR-001`「（参考照片适配）」后缀。
+  - 在 `viewer.js` 为所有标准 22 骨模型接入按骨轨按需共享裁切后的标准动作集（`idle` / `walk` / `sewing` / `handwork` / `sit` / `lie`）并持久化当前动作选择；同时重构模型列表（整套三维与参考原照并置 + 部件网格 / 游戏基础模型网格）与详情页悬浮磨砂动作胶囊、新增「原照对照」并排对比模式。
+- **人文机构栏目：90% 尺度单排地平线自动轮播**（[`public/library/institution-horizon.js`](public/library/institution-horizon.js)、[`public/research.js`](public/research.js)、[`public/research.css`](public/research.css)）：
+  - 将研究资料「人文机构」馆舍剪影列表缩小至约 90% 尺度并对齐到同一条地平线，构建双倍克隆轨道实现无限无缝自动巡航，同时支持滚轮横移、阈值防误触拖拽、键盘左右键与悬停/聚焦停泊，并预置急加载避免横移白块。
+- **验证**：新增 [`tests/beads-necklace-zoom.test.mjs`](tests/beads-necklace-zoom.test.mjs)、[`tests/model-catalog.test.mjs`](tests/model-catalog.test.mjs) 与 [`tests/institution-horizon.test.mjs`](tests/institution-horizon.test.mjs)；完成全部代码检查、测试、静态构建与 Playwright 实机截图验收。
+
+## 2026-12-07 · 实现个人主页手持彝族黄伞动作（手杖式 / 举伞 / 平滑过渡）与袖臂蒙皮联动
+
+- **手持动作编排、解析手臂 IK 与袖臂蒙皮**（[`public/library/umbrella-hold.js`](public/library/umbrella-hold.js)、[`public/library/profile-wardrobe-nodes.js`](public/library/profile-wardrobe-nodes.js)）：
+  - 新建 `umbrella-hold.js`，实现 `evaluateUmbrellaPose` 三段式无穿模动作编排：`p = 0` 时右手自然弯曲握住伞把、伞面收拢、伞尖前倾落于右前方地面形成**手杖式**；过渡阶段 `p ∈ (0, 0.48)` 保持伞面合拢向右前方顺滑抬起翻转再逐渐展开伞骨；`p = 1` 时右臂抬起握柄于肩前、微向内倾稳定**撑开举伞**，并随转身叠加轻柔滞后摇摆（`p = 0` 时锁定地面不漂移）。
+  - 实现 4 次迭代收敛的二段右臂解析 IK `solveTwoBoneArmIK` 与手部锚点锁定 `applyUmbrellaHoldPose`，配左侧手臂微幅平衡抬势；同步实现 `skinStaticArmMeshesToHost`，将旗袍与民国袄裙的静态 `PreviewArm` / `QipaoSleeve` / `AoqunSleeve` / `AoqunCuff` 网格自动绑定至宿主骨骼，避免举臂时断臂或穿模。
+  - 在 `profile-wardrobe-nodes.js` 将伞柄挂载至 `HandR` 手掌握持点 `UmbrellaHandAnchor`，状态切换时不重建节点而是通过 `tick` 在 ~1.05 s 内连续插值开合过渡。
+- **手持换装面板与抓拍定格保持**（[`public/library/profile-wardrobe.js`](public/library/profile-wardrobe.js)）：
+  - 在「手持」页新增**「手持姿态」**快捷切换（`收起 · 手杖式` / `半开过渡` / `撑开 · 举伞`）并联动 `0.02` 步进「开合过渡」滑杆；同步修正 `tickIdle` 在暂停与头像抓拍冻结期仍维持握伞骨骼姿态。
+- **验证**：新增 [`tests/umbrella-hold.test.mjs`](tests/umbrella-hold.test.mjs)；执行 `npm run check`、`npm test`、`npm run build:public` 与 Playwright 四态实机截图验证（手杖式、半开翻转、举伞、旗袍举伞与交互点击过渡）全部通过且 0 报错。
+
+## 2026-12-07 · 确立节点样式收录 SOP、收录澳大利亚博物馆与贝片额带节点、打通全站节点样式个人形象换装
+
+- **确立节点样式与来源收录 SOP**（[`.agents/skills/node-style-ingestion-sop/SKILL.md`](.agents/skills/node-style-ingestion-sop/SKILL.md)、[`AGENTS.md`](AGENTS.md)）：
+  - 固化“先检索查重与分析方案、向用户征求确认，再一次性落地实现”的两阶段标准作业程序，涵盖节点样式参数与分组归属、来源站点、人文机构（Logo 与真实建筑地平线剪影）、条目内位置地图、馆藏参考图像与个人主页形象换装接入。
+- **新增「贝片额带（Shell forehead band）」参数化节点并并入 `头带与发带` 分组**（[`public/library/shell-forehead-band-model.js`](public/library/shell-forehead-band-model.js)、[`public/library/shell-forehead-band.js`](public/library/shell-forehead-band.js)、[`public/assets/node-styles/manifest.json`](public/assets/node-styles/manifest.json)、[`public/library/asset-preview.js`](public/library/asset-preview.js)、[`tools/render-headband-and-pendant-family-covers.cjs`](tools/render-headband-and-pendant-family-covers.cjs)）：
+  - 基于澳大利亚博物馆藏品（藏品号 `E016557`，约 1900 年前采集于北昆士兰库克敦周边），建模 59 枚逐片叠压并贴合 `scalpSurfacePoint` 额弧线的鹦鹉螺珠母贝片，配双股树皮纤维纵向缝线、红褐色内衬与转折缠线及后脑平结，支持实时交互调参（贝片数、尺寸、贝壳弧度/反光与各绳线色彩）与 `.glb`/`.json` 导出。
+  - 将 `shell-forehead-band` 并入既有 `headbands` 分组卡片，重绘 `shell-forehead-band-model.webp` 与含 `shell-forehead-band` 的五人偶合集封面 `headbands-family.webp`。
+- **收录澳大利亚博物馆官网、机构与馆藏参考图，并落地条目内交互地图组件**（[`public/library/research-presets.js`](public/library/research-presets.js)、[`public/research.js`](public/research.js)、[`public/library/entry-location-map.js`](public/library/entry-location-map.js)、[`public/library/library.css`](public/library/library.css)、[`lib/australian-museum.mjs`](lib/australian-museum.mjs)、[`server.mjs`](server.mjs)、[`build-public.mjs`](build-public.mjs)、[`tools/build-australian-museum-assets.py`](tools/build-australian-museum-assets.py)）：
+  - 提取澳大利亚博物馆官网底栏三峰徽标（`am-logo.png`）、建馆 200 周年字标（`am-wordmark.svg`）、馆舍威廉街砂岩翼楼与 Crystal Hall 透明抠图地平线剪影（`australian-museum-skyline.webp`）及官方馆史简介，分别入库研究资料 `websites`（`australian-museum-site`）与 `institutions`（`australian-museum`）。
+  - 下载并入库实物参考图 `WW-AM-SHELL-BAND`（`shell-forehead-band.jpg`），双向关联贝片额带节点、澳大利亚博物馆网站/机构与大洋洲澳大利亚区域（`world-036`）。
+  - 新建通用 Equal Earth 15°E 条目内定位地图组件 `entry-location-map.js`（复用 `/assets/world-map/world-countries-detail.json` 与城市中心/采集地标记），装配至站点、机构（含悉尼与布鲁克林博物馆、Black Silk Press 坐标）及库图条目页。
+- **全站节点样式接入个人主页形象换装，并修复蒙皮与珠链渲染缺陷**（[`public/library/profile-wardrobe-nodes.js`](public/library/profile-wardrobe-nodes.js)、[`public/library/profile-wardrobe.js`](public/library/profile-wardrobe.js)、[`public/library/avatar-jewelry.js`](public/library/avatar-jewelry.js)、[`public/library/leg-warmers.js`](public/library/leg-warmers.js)、[`cloud/accounts.mjs`](cloud/accounts.mjs)）：
+  - 在 `PROFILE_NODE_CATALOG` 统一映射全站 22 个节点样式及 `pleated-skirt`，在 `/account.html` 换装面板开放民族盘辫与编发变体、阿都女郎帽、彝族解放帽、贝雷帽、博士帽、海贝头圈、贝片额带、诺斯头环、阿伊努玻璃珠项链/手串、德昂族爱情之眼（艾格拉）、旗袍与民国袄裙、百褶裙节点、腿套与彝族黄伞，并持久化至 `cloud/accounts.mjs`。
+  - 修复可视化验证中发现的两个缺陷：`avatar-jewelry.js` 重绘阿伊努变径珠链时 `perBeadScale` 分支引用未定义循环变量 `s` 导致的 `ReferenceError`；以及 `profile-wardrobe-nodes.js` 穿戴 `WardrobePleatedSkirt` 时因同时设置 `SkinnedMesh` 位置缩放与骨骼根变换导致的双重缩放上移至肩颈部的问题（改用单位绑定矩阵并仅变换 `rig.root`）。
+- **验证**：新增 [`tests/australian-museum.test.mjs`](tests/australian-museum.test.mjs) 与 [`tests/profile-wardrobe-nodes.test.mjs`](tests/profile-wardrobe-nodes.test.mjs)；`npm run check`、`npm test` 与 `npm run build:public` 全数通过，Playwright 无头浏览器实测图鉴、研究资料与 `/account.html` 换装双搭配均零控制台报错与零坏图。
+
 ## 2026-12-07 · 升级个人主页世界地图清新配色与查看/编辑/缩放体验、隶书感小标题及工坊悬停显名
 
 - **世界地图清新配色、双模式分离与滚轮缩放**（`public/library/profile-interests.js`、`public/account.css`）：
@@ -1340,3 +1506,14 @@
 ## 2026-12-04 · 机构建筑拼图编辑
 
 有内容编辑权限的管理员可分别调整院标与建筑的位置和缩放，通过带版本校验的编辑接口保存。访客点击拼图可放大。Edge 验证条目入口和模拟保存后的放大预览，项目检查及 317 项测试通过。
+
+## 2026-12-09 · 飞书录入阶段回填与封面替换
+
+- 图书表 144 条已上架书目「录入阶段」设为「在库」（134 条批量更新 + 3 条原已在库 + 8 条补名后回填）。机构表原无该字段，新建 select（信息准备 / 在库 / 验收完毕）后把 17 个机构全部设为「在库」。
+- 机构表 3 条占位行回填为站内已有的中国艺术研究院、中国艺术研究院艺术与文献馆、考纳斯理工大学，另新建布鲁克林博物馆与中国工艺美术馆·中国非物质文化遗产馆 2 条；机构类型补「专题图书馆」选项。
+- 补全 9 条无「图书名」的记录：按 ISBN 与著录责任者反查站内书目确认均已上架，外文书按规则把外文原名写进「图书名」。其中《北方四少数民族民间图案及缝布艺术作品集》由封面视觉识读补名，作者由「胡秀洁」按封面与备注核实改为「胡秀杰」。2 条自始空白的记录按用户要求删除。
+- 《Needlework through History: An Encyclopedia》封面换成用户提供的新图（`public/assets/needlework-through-history-cover.webp`，329×522），`data/records.json` 的 `media.path` 同步更新。
+- 项目检查通过（398 文件）。`npm test` 400 项中 5 项失败，均为 `node-braids` 相关：该项已被重构为 `node-hair` 的子卡片，测试断言仍按顶层节点查找，与本次改动无关。
+- 部署 `https://46fb18dd.ww-wiki.pages.dev`，无头 Edge 截图确认详情页显示新封面且无裁切。
+
+**踩坑**：`field-update` 会删除提交列表之外的选项，而 `field-list` 只返回前 50 个（实际 135 个）。第一次按回填前快照重建选项列表，误删了刚加的 8 个书名选项，导致 8 条记录书名被清空。正确做法是选项列表取「field-list 返回 ∪ 全部记录在用值」，并在 `field-update` 后等待约 8 秒再写记录，否则 `record-batch-update` 仍按旧字段定义校验而报 not_found。

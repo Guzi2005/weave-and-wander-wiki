@@ -16,6 +16,10 @@ test('注册、授权、重新登录与注销通过同一个写入权限检查',
     const post = (route, body, cookie='') => fetch(base+route,{
       method:'POST',headers:{'Content-Type':'application/json',cookie},body:JSON.stringify(body)
     });
+    const put = (route, body, cookie='') => fetch(base+route,{
+      method:'PUT',headers:{'Content-Type':'application/json',cookie},body:JSON.stringify(body)
+    });
+    const del = (route, cookie='') => fetch(base+route,{method:'DELETE',headers:{cookie}});
     const login = {username:'小竹',degree:'学士',university:'示例大学',email:'Reader@example.org',password:'竹',role:'admin'};
     assert.equal((await post('/api/records',{})).status,401);
     const admin = accounts(file);
@@ -43,6 +47,12 @@ test('注册、授权、重新登录与注销通过同一个写入权限检查',
     const review='/api/admin/reviews/'+'b'.repeat(64);
     assert.equal((await post(review,{},readerCookie)).status,403);
     assert.equal((await fetch(base+review)).status,401);
+    // 内容性质标：公开只读、写入需 reviews 权限、白名单外取值被拒。
+    const origin='/api/admin/origins/'+'c'.repeat(64);
+    assert.deepEqual(await (await fetch(base+'/api/origins')).json(),{origins:{}});
+    assert.equal((await put(origin,{origin:'original'},readerCookie)).status,403);
+    assert.equal((await fetch(base+'/api/admin/origins',{headers:{cookie:readerCookie}})).status,403);
+    assert.equal((await fetch(base+origin)).status,401);
     assert.equal((await post('/api/admin/invites',{},readerCookie)).status,403);
     assert.equal((await post('/api/auth/register',{...login,email:'other@example.org'})).status,403);
     login.invite = issue();
@@ -65,6 +75,17 @@ test('注册、授权、重新登录与注销通过同一个写入权限检查',
     assert.deepEqual(await (await post(review,{},cookie)).json(),{accepted:true});
     assert.deepEqual(await (await fetch(base+review,{headers:{cookie}})).json(),{accepted:true});
     assert.deepEqual(await (await fetch(base+'/api/admin/reviews',{headers:{cookie}})).json(),{accepted:['b'.repeat(64)]});
+    assert.deepEqual(await (await fetch(base+origin,{headers:{cookie}})).json(),{origin:''});
+    assert.deepEqual(await (await put(origin,{origin:'original'},cookie)).json(),{origin:'original'});
+    assert.deepEqual(await (await put(origin,{origin:'repost'},cookie)).json(),{origin:'repost'});
+    assert.deepEqual(await (await fetch(base+'/api/origins')).json(),{origins:{['c'.repeat(64)]:'repost'}});
+    assert.deepEqual(await (await fetch(base+'/api/admin/origins',{headers:{cookie}})).json(),{origins:{['c'.repeat(64)]:'repost'}});
+    // 白名单外的取值视为取消标注，不会写入。
+    assert.deepEqual(await (await put(origin,{origin:'篡改'},cookie)).json(),{origin:''});
+    assert.deepEqual(await (await fetch(base+'/api/origins')).json(),{origins:{}});
+    assert.deepEqual(await (await put(origin,{origin:'original-work'},cookie)).json(),{origin:'original-work'});
+    assert.deepEqual(await (await del(origin,cookie)).json(),{origin:''});
+    assert.deepEqual(await (await fetch(base+'/api/origins')).json(),{origins:{}});
     const issued = await post('/api/admin/invites',{},cookie);
     assert.equal(issued.status,201);
     const {code} = await issued.json();

@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS section_edits (id TEXT PRIMARY KEY, revision INTEGER 
 CREATE TABLE IF NOT EXISTS section_edit_history (id TEXT NOT NULL, revision INTEGER NOT NULL, changes TEXT NOT NULL, editor TEXT NOT NULL, savedAt INTEGER NOT NULL, PRIMARY KEY (id, revision));
 CREATE TABLE IF NOT EXISTS ai_reviews (digest TEXT PRIMARY KEY, reviewer TEXT NOT NULL);
 
+CREATE TABLE IF NOT EXISTS content_origins (digest TEXT PRIMARY KEY, origin TEXT NOT NULL, reviewer TEXT NOT NULL, updatedAt INTEGER NOT NULL DEFAULT 0);
+
 CREATE TABLE IF NOT EXISTS account_education (uid TEXT PRIMARY KEY REFERENCES users(id), degree TEXT, university TEXT);
 CREATE TABLE IF NOT EXISTS account_preferences (uid TEXT PRIMARY KEY REFERENCES users(id), interests TEXT NOT NULL DEFAULT '[]', countries TEXT NOT NULL DEFAULT '[]', wardrobe TEXT NOT NULL DEFAULT '{}', extras TEXT NOT NULL DEFAULT '{}');
 

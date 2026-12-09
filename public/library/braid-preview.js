@@ -150,7 +150,7 @@ export function braidPage(variants,initial){
     return parameterRow(s.key==='braid_count'&&style==='scalp'?{...s,min:1,max:48}:s,i,variantValue(variant,s.key));
   }).join('');
   return `<article data-braid class="braid-page">
-  ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['发辫','#/asset/node-braids'],title)}
+  ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['发型','#/asset/node-hair'],['发辫','#/asset/node-braids'],title)}
   <h1 class="braid-status">${safe(title)}</h1>
   <div class="braid-layout">
     <div class="braid-stage">

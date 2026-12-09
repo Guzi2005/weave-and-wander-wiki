@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>新建书目条目 · W&amp;W Wiki</title>
+<link rel="icon" href="/assets/ww-logo.jpg">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/admin.css">
+<link rel="stylesheet" href="/library/admin-book-entry.css">
+</head>
+<body class="bk-page">
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/" aria-label="W&amp;W Wiki 首页">
+      <img class="brand-logo" src="/assets/ww-logo.jpg" alt="">
+      <span class="brand-name">W&amp;W Wiki</span>
+      <span class="brand-sub">世界民族服饰的构成语法</span>
+    </a>
+    <a class="btn btn-quiet" href="/admin.html">管理工作台</a>
+  </div>
+</header>
+<main class="wrap bk-workbench">
+  <div class="index-heading"><h1 class="page-title">新建书目条目</h1></div>
+  <p id="notice" role="status">正在核对管理员权限…</p>
+  <a id="login" href="/account.html" hidden>前往账户页面 →</a>
+
+  <form id="entry" hidden novalidate>
+    <section class="bk-section">
+      <h2>书名</h2>
+      <div class="bk-grid">
+        <label>中文书名<input type="text" name="chinese" maxlength="200" placeholder="如：台江苗族服饰文化研究"></label>
+        <label>外文书名<input type="text" name="foreign" maxlength="300" placeholder="如：Study on the Culture of Hmong Costume"></label>
+        <label>副标题<input type="text" name="subtitle" maxlength="300"></label>
+        <label>书名语种<input type="text" name="language" maxlength="40" placeholder="zh / en / ru / ja" list="bk-languages"></label>
+      </div>
+      <datalist id="bk-languages"><option value="zh"><option value="en"><option value="ja"><option value="ru"><option value="cv"></datalist>
+      <label>条目编号（留空自动生成）<input type="text" name="id" maxlength="60" placeholder="WW-BIB-XXX-2025"></label>
+    </section>
+
+    <section class="bk-section">
+      <h2>封面</h2>
+      <p class="bk-hint">上传原图后在画面上拖动四个方形锚点贴住书角，右侧实时预览透明抠图。方向键可微调选中的锚点（Shift 为 10 像素）。</p>
+      <div class="bk-cover">
+        <div class="bk-stage-wrap">
+          <div class="bk-toolbar" role="group" aria-label="封面裁切">
+            <button type="button" class="bk-icon-btn" id="pick" aria-label="选择封面图片" title="选择封面图片"></button>
+            <button type="button" class="bk-icon-btn" id="auto" aria-label="自动识别四角" title="自动识别四角" disabled></button>
+            <button type="button" class="bk-icon-btn" id="reset" aria-label="铺满整张图" title="铺满整张图" disabled></button>
+            <button type="button" class="bk-icon-btn" id="clear" aria-label="移除封面" title="移除封面" disabled></button>
+            <span class="bk-readout" id="readout">尚未选择图片</span>
+          </div>
+          <div class="bk-stage" id="stage" hidden>
+            <canvas id="source" aria-label="封面原图与裁切锚点"></canvas>
+            <button type="button" class="bk-handle" data-anchor="0" aria-label="左上锚点"></button>
+            <button type="button" class="bk-handle" data-anchor="1" aria-label="右上锚点"></button>
+            <button type="button" class="bk-handle" data-anchor="2" aria-label="右下锚点"></button>
+            <button type="button" class="bk-handle" data-anchor="3" aria-label="左下锚点"></button>
+          </div>
+          <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+        </div>
+        <figure class="bk-preview">
+          <figcaption>透明抠图预览</figcaption>
+          <div class="bk-preview-slot" id="preview-slot"><p class="bk-empty">等待裁切</p></div>
+        </figure>
+      </div>
+      <label>封面说明<input type="text" name="coverNote" maxlength="200" placeholder="如：飞书附件原图 · 四锚点裁切"></label>
+    </section>
+
+    <section class="bk-section">
+      <h2>责任者</h2>
+      <div id="contributors" class="bk-rows"></div>
+      <button type="button" class="bk-add" id="add-contributor"></button>
+    </section>
+
+    <section class="bk-section">
+      <h2>出版</h2>
+      <div class="bk-grid">
+        <label>出版社<input type="text" name="publisher" maxlength="120"></label>
+        <label>出版地<input type="text" name="place" maxlength="60"></label>
+        <label>出版年<input type="text" name="year" maxlength="20" placeholder="2025"></label>
+        <label>版次说明<input type="text" name="statement" maxlength="60" placeholder="初版"></label>
+        <label>页数<input type="text" name="pages" maxlength="60" placeholder="309页"></label>
+        <label>装帧<input type="text" name="binding" maxlength="40" placeholder="平装"></label>
+        <label>语言<input type="text" name="bookLanguage" maxlength="60" placeholder="中文"></label>
+        <label>丛书<input type="text" name="series" maxlength="120"></label>
+      </div>
+      <label>ISBN（多个用空格或换行分隔）<input type="text" name="isbn" maxlength="120" placeholder="978-7-5228-4671-2"></label>
+      <label>版次出处<input type="url" name="editionSource" maxlength="500" placeholder="https://"></label>
+    </section>
+
+    <section class="bk-section">
+      <h2>民族与族群</h2>
+      <p class="bk-hint">勾选后以书签款标签呈现，可点击跳转到对应民族条目页。</p>
+      <div class="bk-chips" id="ethnicities" role="group" aria-label="民族"></div>
+      <label>族群（每行一个，编号形如 culture-gejia）<textarea name="culturalGroups" rows="2" placeholder="culture-gejia"></textarea></label>
+    </section>
+
+    <section class="bk-section">
+      <h2>简介</h2>
+      <label>内容简介<textarea name="introduction" rows="6" maxlength="4000"></textarea></label>
+      <div class="bk-grid">
+        <label>简介出处<input type="text" name="introductionSource" maxlength="200" placeholder="如：豆瓣 / 出版社官网"></label>
+        <label>简介链接<input type="url" name="introductionUrl" maxlength="500" placeholder="https://"></label>
+      </div>
+    </section>
+
+    <section class="bk-section">
+      <h2>目录</h2>
+      <p class="bk-hint">每行一节，格式：标题｜层级｜页码。层级 1–3，页码可省略。</p>
+      <label>目录<textarea name="toc" rows="8" placeholder="导论｜1｜1&#10;第一章 苗族服饰语言与地域文化｜1｜48"></textarea></label>
+      <label>目录出处<input type="text" name="tocSource" maxlength="200"></label>
+    </section>
+
+    <section class="bk-section">
+      <h2>其他</h2>
+      <label>条目出处链接<input type="url" name="sourceUrl" maxlength="500" placeholder="https://"></label>
+      <label>备注<textarea name="notes" rows="3" maxlength="2000"></textarea></label>
+    </section>
+
+    <p id="form-error" role="alert"></p>
+    <div class="bk-actions">
+      <a class="btn btn-quiet" href="/admin.html">取消</a>
+      <button class="btn primary" type="submit" id="submit">创建条目</button>
+    </div>
+  </form>
+
+  <section id="result" hidden>
+    <h2>条目已创建</h2>
+    <p id="result-text"></p>
+    <div class="bk-actions">
+      <a class="btn btn-quiet" id="result-link" href="/">查看条目</a>
+      <button class="btn primary" type="button" id="again">再建一条</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="/library/admin-book-entry.js"></script>
+</body></html>

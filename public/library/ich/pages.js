@@ -9,6 +9,7 @@ import {loadHeritageCatalog} from './catalog-loader.js';
 import {relationHref} from '../relation-entry.js';
 import {SDGS,SDG_INDEX,SDG_SOURCE,sdgNumber,sdgEntries,sdgTile} from './sdg.js';
 import {CHINA_INDEX,CHINA_CATALOG_TITLE,renderChinaHeritage} from './china-pages.js';
+import {pageNavigation} from './page-navigation.js';
 
 const root = '#/research/techniques';
 const unescoHref = root + '/catalog/unesco';
@@ -131,11 +132,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
       if (baseHref===unescoHref) return urlWith(params,{page:number===1?'':number});
       return baseHref+(number===1?'':'?page='+number);
     };
-    const nav = el('nav',{class:'ich-pages','aria-label':'项目列表分页'});
-    if(n>1) nav.append(link(to(n-1),'← 上一页'));
-    nav.append(el('span',{text:n+' / '+total}));
-    if(n<total) nav.append(link(to(n+1),'下一页 →'));
-    page.append(nav);
+    page.append(pageNavigation(el,n,total,to,{label:'项目列表分页'}));
   }
   const chronological = rows => [...rows].sort((a,b)=>Number(b.year)-Number(a.year)||a.id.localeCompare(b.id));
   const matched = (ids,byId) => ids.map(key=>byId.get(key)).filter(Boolean).flatMap(row=>[labelOf(row),row.label]);
@@ -344,7 +341,14 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     };
     for(const [type,label] of Object.entries(conceptGroups)){
       if(type==='sdg'){
-        page.append(el('p',{class:'ich-thesaurus-sdg'},[link(SDG_INDEX,label)]));
+        // 可持续发展目标与其他分组一样是可展开的一组，展开后是 17 个目标小方卡。
+        page.append(el('details',{class:'ich-more ich-thesaurus-group','data-group':'sdg'},[
+          el('summary',{text:label+' · '+SDGS.length+' 个目标'}),
+          el('nav',{class:'ich-thesaurus-sdg-grid','aria-label':'17个可持续发展目标'},SDGS.map(goal=>
+            sdgTile(el,goal.number,{count:sdgEntries(entries,concepts,goal.number).length})
+          )),
+          el('p',{class:'ich-thesaurus-sdg-link'},[link(SDG_INDEX,'查看可持续发展目标索引 →')])
+        ]));
         continue;
       }
       const terms=concepts.filter(term=>term.type===type).sort((a,b)=>labelOf(a).localeCompare(labelOf(b),'zh-CN'));
@@ -353,7 +357,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
       const attrs={class:'ich-more ich-thesaurus-group','data-group':type};
       if(cards)attrs.open='';
       page.append(el('details',attrs,[
-        el('summary',{},[el('span',{class:'ich-thesaurus-mark','aria-hidden':'true'}),label+' · '+terms.length+' 个概念']),
+        el('summary',{text:label+' · '+terms.length+' 个概念'}),
         cards
           ? el('ul',{class:'ich-thesaurus-cards'},terms.map(term=>el('li',{},[termLink(term)])))
           : list(terms.map(termLink),'ich-tags ich-thesaurus-tags')

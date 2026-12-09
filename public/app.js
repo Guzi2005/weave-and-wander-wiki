@@ -84,6 +84,7 @@ const authReady = readPageJSON('/api/auth/session', {cache:'no-store'}, 3500)
     if (canReview) {
       void import('./library/ai-reviews.js').then(({mountAiReviews}) => mountAiReviews(view)).catch(console.error);
     }
+    void import('./library/content-origins.js').then(({mountContentOrigins}) => mountContentOrigins(view, canReview)).catch(console.error);
     if (hasPermission(user, 'content') && /^#\/research\/(?:item\/|[^/]+\/entries\/)/.test(location.hash)) {
       void route();
     }

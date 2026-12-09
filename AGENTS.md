@@ -8,3 +8,7 @@ Preserve staged, unstaged, and untracked changes. `data/records.json` and `publi
 日常开发使用本目录。提交前核对工作树、分支、暂存差异和远端状态，运行项目检查。每次功能或修复完成后，在根目录 DEVLOG.md 按日期记录改动和验证结果，随代码一起提交。Git 提交标题和说明使用中文；推送后核对远端分支上的提交号。
 
 AI 整理的新增或改写正文必须在所属一级小节容器设置稳定且全站唯一的 `data-ai-section`（条目 ID 与小节键），一级小标题使用直接子元素 h2 或 summary。由管理员复核后通过页面按钮验收。直接引用的人工供稿保留署名与来源。
+
+## 节点样式与来源收录 SOP
+
+当用户给出博物馆/文物链接或参考图并索要对应节点样式时，读取并遵循项目技能 [node-style-ingestion-sop](.agents/skills/node-style-ingestion-sop/SKILL.md)：先抓取原页自主规划参数设计、分组归属（优先并入既有相近组）、来源站点（底栏/官网 Logo、自我介绍、经纬度地图）、机构（Logo 与馆舍地平线版）、馆藏图像与个人主页形象换装接入方案并向用户征求确认，再一次性落地实施。

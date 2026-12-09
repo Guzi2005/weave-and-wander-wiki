@@ -1,15 +1,18 @@
 import {readPageJSON} from './read-page-json.js';
 import {uyghurPrintBook} from './uyghur-print-book.js';
 import {sichuanProvinceMap,renderSichuanDivision} from './sichuan-divisions.js';
+import {guizhouProvinceMap,renderGuizhouDivision,guizhouDivision,guizhouTown} from './guizhou-divisions.js';
 import {renderLiangshanBranch,liangshanBranchLink} from './liangshan-branches.js';
 import {researchEntryHref} from './research-routes.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {chinaIchMuseum} from './research-presets.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export const tagHref=id=>id==='china'?'#/regions':id==='ethnic-index'?'#/ethnic':id.startsWith('ethnic-')?`#/ethnic/${encodeURIComponent(id)}`:`#/region/${encodeURIComponent(id)}`;
+export const tagHref=id=>id==='china'?'#/regions':id==='ethnic-index'?'#/ethnic':id.startsWith('ethnic-')?`#/ethnic/${encodeURIComponent(id)}`:id.startsWith('ethno:')?`#/region/ethno/${encodeURIComponent(id.slice(6))}`:`#/region/${encodeURIComponent(id)}`;
 export function readTagRoute(hash){
   if(/^#\/regions\/?$/.test(hash))return 'china';
   if(/^#\/ethnic\/?$/.test(hash))return 'ethnic-index';
+  const ethno=/^#\/region\/ethno\/([a-z0-9-]+)$/.exec(hash);
+  if(ethno)return 'ethno:'+ethno[1];
   return /^#\/(?:region|ethnic)\/([a-z0-9-]+)$/.exec(hash)?.[1]||'china';
 }
 function sourceUrl(url){const parsed=new URL(url);if(!['https:','http:'].includes(parsed.protocol))throw new Error('不支持的来源地址');return escape(parsed.href);}
@@ -112,12 +115,14 @@ export function renderKnowledgeArticle(id,knowledge){
   }
   const regionalArticle=renderLiangshanBranch(id);
   if(regionalArticle)return regionalArticle;
+  const guizhouArticle=renderGuizhouDivision(id);
+  if(guizhouArticle)return guizhouArticle;
   const ethnic=knowledge.ethnicMap.get(id);
   if(ethnic){
     const han=id==='ethnic-01';
     const distribution=han?`<p>广泛分布于全国各地。</p>${link('china','浏览中国地域索引')}`:`<div class="rm-distribution-links">${ethnic.distribution.map(edge=>`<div>${link(edge.region,knowledge.provinceMap.get(edge.region).name)}</div>`).join('')}</div>`;
     const notes=han?[]:ethnic.distribution.map(edge=>({label:knowledge.provinceMap.get(edge.region).name,text:edge.note}));
-    return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],['民族索引',tagHref('ethnic-index')],ethnic.name)}<div class="rm-eyebrow">Ethnic group entry</div><h1>${escape(ethnic.name)}</h1><p class="rm-lead">${escape(ethnic.summary)}</p>${section('文化与生活',`<p>${escape(ethnic.culture)}</p>`,ethnic.id+':culture')}${section('传统服饰',`<p>${escape(ethnic.clothing)}</p>${renderExcerpts(ethnic.clothingExcerpts)}`,ethnic.id+':clothing')}${ethnic.name==='苗族'?section('平塘海葩苗（卡罗式）','<p>甲茶镇上林村 · <a href="#/asset/node-shell-band">海贝头圈</a></p>'):''}${id==='ethnic-07'?liangshanBranchLink():''}${section('地域分布',distribution)}${uyghurPrintBook.ethnicities.includes(id)?section('相关图书',`<a href="#/asset/${uyghurPrintBook.id}">《${uyghurPrintBook.title}》</a>`):''}<div class="rm-actions">${link('ethnic-index','民族索引')}${link('china','中国地域索引')}</div>${references(ethnic,[],notes)}`;
+    return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],['民族索引',tagHref('ethnic-index')],ethnic.name)}<div class="rm-eyebrow">Ethnic group entry</div><h1>${escape(ethnic.name)}</h1><p class="rm-lead">${escape(ethnic.summary)}</p>${section('文化与生活',`<p>${escape(ethnic.culture)}</p>`,ethnic.id+':culture')}${section('传统服饰',`<p>${escape(ethnic.clothing)}</p>${renderExcerpts(ethnic.clothingExcerpts)}`,ethnic.id+':clothing')}${ethnic.name==='苗族'?section('平塘海葩苗（卡罗式）',`<p><a href="#/region/522727106">甲茶镇</a> · <a href="#/asset/node-shell-band">海贝头圈</a></p>`):''}${id==='ethnic-07'?liangshanBranchLink():''}${section('地域分布',distribution)}${uyghurPrintBook.ethnicities.includes(id)?section('相关图书',`<a href="#/asset/${uyghurPrintBook.id}">《${uyghurPrintBook.title}》</a>`):''}<div class="rm-actions">${link('ethnic-index','民族索引')}${link('china','中国地域索引')}</div>${references(ethnic,[],notes)}`;
   }
   const division = renderSichuanDivision(id);
   if (division) return division;
@@ -125,5 +130,5 @@ export function renderKnowledgeArticle(id,knowledge){
   const ethnics=regionEthnicities(knowledge,id);
   const notes=ethnics.map(row=>({label:row.name,text:row.distribution.find(edge=>edge.region===id).note}));
   const museums=chinaIchMuseum.regionId===id?section('博物馆',`<p><a href="${researchEntryHref(chinaIchMuseum)}">${escape(chinaIchMuseum.title)}</a></p>`):'';
-  return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],province.name)}<div class="rm-eyebrow">Region entry</div><h1>${escape(province.name)}</h1><p class="rm-lead">${escape(province.geography)}</p>${sichuanProvinceMap(id)}${section('地域与服饰',`<p>${escape(province.clothing)}</p>${renderExcerpts(province.clothingExcerpts)}`,province.id+':clothing')}${section('民族与文化',`<div class="rm-ethnic-chips">${ethnics.map(row=>link(row.id,row.name)).join('')}</div>`)}<div class="rm-actions">${link('china','中国地域索引')}${link('ethnic-index','民族索引')}</div>${museums}${references(province,ethnics,notes)}`;
+  return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],province.name)}<div class="rm-eyebrow">Region entry</div><h1>${escape(province.name)}</h1><p class="rm-lead">${escape(province.geography)}</p>${sichuanProvinceMap(id)}${guizhouProvinceMap(id)}${section('地域与服饰',`<p>${escape(province.clothing)}</p>${renderExcerpts(province.clothingExcerpts)}`,province.id+':clothing')}${section('民族与文化',`<div class="rm-ethnic-chips">${ethnics.map(row=>link(row.id,row.name)).join('')}</div>`)}<div class="rm-actions">${link('china','中国地域索引')}${link('ethnic-index','民族索引')}</div>${museums}${references(province,ethnics,notes)}`;
 }

@@ -80,6 +80,7 @@ async function initialize(){
   const {user}=await api('/api/auth/session');
   self=user?.id;
   $('#review-link').hidden=!hasPermission(user,'reviews');
+  $('#book-link').hidden=accountsOnly||!hasPermission(user,'content');
   for(const button of document.querySelectorAll('[data-tab]')){
     const key=button.dataset.tab;
     button.hidden=!hasPermission(user,tabPermissions[key]) || (accountsOnly && (key==='records'||key==='pages'));

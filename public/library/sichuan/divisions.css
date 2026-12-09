@@ -7,6 +7,13 @@
 .sc-division-map figcaption { color: var(--ink-soft); font: .78rem/1.6 var(--sans); margin-block: .5rem 1rem; }
 .sc-division-links { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
 .sc-division-links [aria-current] { font-weight: 700; }
+.sc-division-map .sc-town-dot { fill: var(--rust, #a5423f); stroke: var(--paper); stroke-width: 1.5; }
+.sc-division-map a:is(:focus-visible,:hover) .sc-town-dot { fill: var(--sage); }
+.sc-town-list { margin: 0 0 .6rem; padding-inline-start: 1.1rem; }
+.sc-town-list li { margin-block: .25rem; }
+.sc-town-list small { color: var(--ink-soft); font: .78rem var(--sans); margin-inline-start: .5rem; }
+.sc-division-note { color: var(--ink-soft); font: .82rem/1.7 var(--sans); margin-block: .4rem; }
+.sc-division-source { color: var(--ink-soft); font: .78rem/1.7 var(--sans); margin-block: .5rem 1rem; }
 
 .ap-source-map { width:100%; min-width:0; }
 .ap-source-map svg { width:100%; }

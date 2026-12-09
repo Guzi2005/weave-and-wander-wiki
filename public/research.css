@@ -195,6 +195,19 @@ body:has(.research-overview) .site-header{scroll-snap-align:start}
 .research-museum-card :is(img,.institution-composite){display:block;width:100%;height:clamp(13rem,22vw,21rem);object-fit:contain;object-position:center bottom}
 .research-museum-card h3{margin:.65rem auto 1rem;font:500 1rem/1.5 var(--serif);text-align:center;text-wrap:balance}
 
+/* 人文机构地平线：90% 卡片尺度 + 单排无限无缝自动轮播、滚轮横移与拖拽 */
+.institution-horizon-viewport{position:relative;overflow:hidden;width:100%;margin:.45rem 0 1.4rem;padding:.75rem 0 .2rem;cursor:grab;user-select:none;touch-action:pan-y;-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.institution-horizon-viewport.is-dragging{cursor:grabbing}
+.institution-horizon-track{display:flex;align-items:flex-end;width:max-content;will-change:transform}
+.institution-horizon-group{display:flex;align-items:flex-end;flex:none;gap:clamp(1.2rem,2.3vw,2.1rem);padding-right:clamp(1.2rem,2.3vw,2.1rem)}
+.institution-horizon-group .research-museum-card{flex:none;width:clamp(15.5rem,21vw,20.5rem)}
+.institution-horizon-group .research-museum-card :is(img,.institution-composite){height:clamp(11.6rem,19.6vw,18.9rem);transition:transform .24s ease}
+.institution-horizon-group .research-museum-card:hover :is(img,.institution-composite),.institution-horizon-group .research-museum-card:focus-visible :is(img,.institution-composite){transform:translateY(-3px)}
+.institution-horizon-group .research-museum-card h3{margin:.75rem auto .3rem;font-size:.94rem}
+.institution-horizon-group .institution-mark{flex:none;width:clamp(10.5rem,14vw,13.5rem);align-self:flex-end;padding:.45rem .45rem 2.35rem}
+.institution-horizon-group .institution-mark img{max-height:6.2rem}
+.institution-horizon-line{position:absolute;left:0;right:0;bottom:2.1rem;height:1px;background:linear-gradient(90deg,transparent,var(--line-dark) 8%,var(--line-dark) 92%,transparent);pointer-events:none}
+
 .research-sources{margin-top:2rem;font-size:.85rem}
 .research-article-layout{max-width:1280px;margin:2rem auto 4rem}
 .research-page.research-detail{max-width:none;min-width:0;margin:0}

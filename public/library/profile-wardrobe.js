@@ -12,18 +12,30 @@ import {
   updateBadgePhysics,
   buildArmband,
 } from './modern-accessories-model.js';
+import {
+  AIGALA_PENDANT_PRESETS,
+  BRAID_STYLE_CHOICES,
+  GARMENT_PRESETS,
+  HAT_CHOICES,
+  HEADBAND_CHOICES,
+  PLEATED_SKIRT_PRESETS,
+  createProfileNodeAccessories,
+} from './profile-wardrobe-nodes.js';
 
 const SECTIONS = [
   ['skin', '肤色'],
-  ['hair', '发色'],
+  ['hair', '发型'],
   ['face', '五官'],
+  ['hat', '帽子'],
+  ['headband', '头带'],
   ['earrings', '耳饰'],
   ['jewelry', '首饰'],
   ['top', '上装'],
   ['bottom', '下装'],
   ['ensemble', '套装'],
-  ['socks', '袜子'],
+  ['socks', '袜腿'],
   ['shoes', '鞋子'],
+  ['hand', '手持'],
 ];
 
 const PALETTES = {
@@ -41,6 +53,8 @@ const OUTFIT_CHOICES = {
     ['ukrainian', '乌克兰衬衣'],
     ['basic', '基础衬衣'],
     ['lhasa', '藏式衬衣'],
+    ['qipao', '旗袍（节点）'],
+    ['aoqun', '民国袄裙·短袄'],
   ],
   bottom: [
     ['default', '默认长裙'],
@@ -48,6 +62,9 @@ const OUTFIT_CHOICES = {
     ['ukrainian', '乌克兰裙装'],
     ['basic', '长裤'],
     ['lhasa', '博拉裙'],
+    ['pleated', '百褶裙（节点）'],
+    ['qipao', '旗袍下摆'],
+    ['aoqun', '民国袄裙·下裙'],
   ],
   shoes: [
     ['default', '默认平底鞋'],
@@ -63,12 +80,15 @@ const ENSEMBLES = [
   ['ukrainian', '乌克兰套装', { top: 'ukrainian', bottom: 'ukrainian', shoes: 'ukrainian' }],
   ['basic', '基础套装', { top: 'basic', bottom: 'basic', shoes: 'basic' }],
   ['lhasa', '拉萨博拉', { top: 'lhasa', bottom: 'lhasa', shoes: 'basic' }],
+  ['qipao', '民国旗袍', { top: 'qipao', bottom: 'qipao', shoes: 'default' }],
+  ['aoqun', '民国袄裙', { top: 'aoqun', bottom: 'aoqun', shoes: 'default' }],
 ];
 
 const NECKLACE_PRESETS = {
   pearl: { label: '珍珠', color: '#f4e8d0', necklaceLength: 0.76, necklaceLayers: 1, beadDiameter: 0.032, beadShape: 'round' },
   agate: { label: '红玛瑙', color: '#9f4631', necklaceLength: 0.84, necklaceLayers: 2, beadDiameter: 0.035, beadShape: 'oval' },
   gold: { label: '黄金细链', color: '#bf9454', necklaceLength: 0.8, necklaceLayers: 1, beadDiameter: 0.026, beadShape: 'faceted' },
+  ainu: { label: '阿伊努玻璃珠', color: '#6cb4db', necklaceLength: 1.02, necklaceLayers: 1, beadDiameter: 0.032, beadShape: 'round' },
 };
 
 const HAIR_MESHES = /^(HairCap|HairPart|LowBun\d*|_MeshInstance3D_8|BackSkullVolume|BangsLeftSwoop|BangsRightSwoop|SidePartLine|SidePonyTie|VoluminousSidePonytail)$/;
@@ -201,6 +221,12 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
   let disposed = false;
   let idleSeconds = 1.6;
   let freezeLook = false;
+  const nodeAccessories = createProfileNodeAccessories(model, {
+    hostBones,
+    wardrobeGroup,
+    invalidate,
+    onError,
+  });
 
   function disposeNode(node) {
     if (!node) return;
@@ -350,16 +376,19 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
       armbandKey = nextArmbandKey;
     }
 
+    nodeAccessories.update(desired);
+    const over = nodeAccessories.overridesNative();
     for (const slot of SLOTS) {
       const file = fileFor(slot, desired[slot]);
       const active = file && loaded.has(file) ? file : null;
+      const forcedOff = (slot === 'top' && over.hideTop) || (slot === 'bottom' && over.hideBottom);
       for (const part of native[slot]) {
-        part.mesh.visible = !active && part.visible;
+        part.mesh.visible = !active && !forcedOff && part.visible;
         for (const dye of part.dyed) dye.apply(desired[slot + 'Color']);
       }
       for (const [name, asset] of loaded) {
         for (const part of asset.groups[slot]) {
-          part.mesh.visible = name === active && part.visible;
+          part.mesh.visible = name === active && !forcedOff && part.visible;
           if (part.mesh.visible) for (const dye of part.dyed) dye.apply(desired[slot + 'Color']);
         }
       }
@@ -424,7 +453,11 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
   }
 
   function tickIdle(dt, paused = false, turn = 0) {
-    if (disposed || paused || freezeLook) return false;
+    if (disposed) return false;
+    if (paused || freezeLook) {
+      nodeAccessories.syncPose?.();
+      return false;
+    }
     idleSeconds += Math.min(Math.max(dt || 0, 0), 0.08);
     const { look, nod, blink } = idleMotion(idleSeconds);
     // 温和叠加东张西望（头颈联动）与自然眨眼，保持待机呼吸循环
@@ -442,6 +475,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
       for (const eye of closedEyes) eye.visible = blinking;
     }
     if (badgeGroup) updateBadgePhysics(badgeGroup, dt, turn);
+    nodeAccessories.tick(dt, turn);
     return true;
   }
 
@@ -457,6 +491,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
     if (disposed) return;
     disposed = true;
     appearance.dispose();
+    nodeAccessories.dispose();
     socks.dispose();
     if (belt) { belt.removeFromParent(); belt.geometry.dispose(); belt.material.dispose(); }
     disposeNode(badgeGroup);
@@ -506,7 +541,21 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
 
   function tabBody() {
     if (activeTab === 'skin') return swatchesHTML('skinColor', '肤色', PALETTES.skinColor, '#e9bfa9');
-    if (activeTab === 'hair') return swatchesHTML('hairColor', '发色', PALETTES.hairColor, '#252026');
+    if (activeTab === 'hair') {
+      return swatchesHTML('hairColor', '发色', PALETTES.hairColor, '#252026')
+        + choicesHTML('braidStyle', '发辫与发髻（节点样式）', BRAID_STYLE_CHOICES, 'default');
+    }
+    if (activeTab === 'hat') {
+      return choicesHTML('hat', '帽饰（节点样式）', HAT_CHOICES, 'none')
+        + (state.hat && state.hat !== 'none' ? swatchesHTML('hatColor', '帽身配色', PALETTES.textile, '') : '');
+    }
+    if (activeTab === 'headband') {
+      return choicesHTML('headband', '头带与发带（节点样式）', HEADBAND_CHOICES, 'none')
+        + (state.headband && state.headband !== 'none'
+          ? swatchesHTML('headbandColor', state.headband === 'shell-band' || state.headband === 'shell-forehead-band' ? '贝壳染色' : '头巾配色', PALETTES.textile, state.headband === 'norse-band' ? '#85b5c7' : '#f5efe3')
+            + (state.headband === 'shell-forehead-band' ? swatchesHTML('headbandAccent', '红植物纤维缠绕色', ['#9e3c2c', '#b3322e', '#6b5340', '#2b5f70', '#c89a2c'], '#9e3c2c') : '')
+          : '');
+    }
     if (activeTab === 'face') {
       return choicesHTML('faceShape', '脸型', [['original', '原始'], ['round', '圆润'], ['slim', '纤细']], 'original')
         + choicesHTML('expression', '表情', [['smile', '微笑'], ['neutral', '平静']], 'smile')
@@ -519,22 +568,42 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     }
     if (activeTab === 'jewelry') {
       const preset = NECKLACE_PRESETS[state.necklacePreset] || NECKLACE_PRESETS.pearl;
-      return choicesHTML('jewelry', '首饰', [['none', '无'], ['necklace', '项链']], 'none')
+      const isAinu = state.necklacePreset === 'ainu';
+      return choicesHTML('jewelry', '颈间珠链', [['none', '无'], ['necklace', '项链']], 'none')
         + (state.jewelry === 'necklace'
           ? choicesHTML('necklacePreset', '项链款式', Object.entries(NECKLACE_PRESETS).map(([k, p]) => [k, p.label]), 'pearl')
-            + (state.necklacePreset === 'gold' ? '' : choicesHTML('beadShape', '珠形', [['round', '圆珠'], ['oval', '椭圆'], ['faceted', '切面']], preset.beadShape))
+            + (state.necklacePreset === 'gold' || isAinu ? '' : choicesHTML('beadShape', '珠形', [['round', '圆珠'], ['oval', '椭圆'], ['faceted', '切面']], preset.beadShape))
             + rangeHTML('necklaceLength', '链长', 0.68, 1.10, 0.01, preset.necklaceLength, ' m')
-            + rangeHTML('necklaceLayers', '层数', 1, 3, 1, preset.necklaceLayers)
-            + swatchesHTML('jewelryColor', '珠链配色', PALETTES.jewelryColor, preset.color)
+            + (isAinu ? '' : rangeHTML('necklaceLayers', '层数', 1, 3, 1, preset.necklaceLayers))
+            + (isAinu ? '' : swatchesHTML('jewelryColor', '珠链配色', PALETTES.jewelryColor, preset.color))
+          : '')
+        + choicesHTML('bracelet', '民族手串', [['none', '无'], ['ainu-bracelet', '阿伊努玻璃珠手串']], 'none')
+        + choicesHTML('pendant', '民族挂件', [['none', '无'], ['deang-aigala', '德昂族爱情之眼（艾格拉）']], 'none')
+        + (state.pendant === 'deang-aigala'
+          ? choicesHTML('pendantPreset', '三台山预设', AIGALA_PENDANT_PRESETS, AIGALA_PENDANT_PRESETS[0][0])
           : '');
     }
     if (activeTab === 'ensemble') {
       const matched = ENSEMBLES.find(([, , map]) => SLOTS.every(s => (state[s] || 'default') === map[s]))?.[0] || 'mixed';
-      return choicesHTML('ensemble', '整套换装', ENSEMBLES.map(([id, label]) => [id, label]), matched);
+      const extMode = state.top === 'qipao' ? 'qipao' : state.top === 'aoqun' ? 'aoqun' : '';
+      return choicesHTML('ensemble', '整套换装', ENSEMBLES.map(([id, label]) => [id, label]), matched)
+        + (extMode ? choicesHTML('garmentPreset', '图鉴配色预设', GARMENT_PRESETS[extMode], GARMENT_PRESETS[extMode][0][0]) : '');
     }
     if (activeTab === 'socks') {
       return choicesHTML('sockLength', '袜长', [['default', '默认'], ['none', '不穿'], ['ankle', '短袜'], ['crew', '中筒'], ['knee', '及膝']], 'default')
-        + swatchesHTML('sockColor', '袜色', PALETTES.textile, '#eee8dc', !state.sockLength || state.sockLength === 'default' || state.sockLength === 'none');
+        + swatchesHTML('sockColor', '袜色', PALETTES.textile, '#eee8dc', !state.sockLength || state.sockLength === 'default' || state.sockLength === 'none')
+        + choicesHTML('legWarmers', '民族腿套（节点样式）', [['none', '无'], ['striped', '彝族条纹腿套']], 'none')
+        + (state.legWarmers === 'striped' ? swatchesHTML('legWarmerColor', '腿套底布色', ['#24232b', ...PALETTES.textile], '#24232b') : '');
+    }
+    if (activeTab === 'hand') {
+      const openVal = Number.isFinite(Number(state.umbrellaOpen)) ? Number(state.umbrellaOpen) : 1;
+      const poseVal = openVal <= 0.1 ? '0' : openVal >= 0.9 ? '1' : '0.55';
+      return choicesHTML('umbrella', '手持道具（节点样式）', [['none', '无'], ['yi-yellow', '彝族黄伞']], 'none')
+        + (state.umbrella === 'yi-yellow'
+          ? choicesHTML('umbrellaPose', '手持姿态', [['0', '收起 · 手杖式'], ['0.55', '半开过渡'], ['1', '撑开 · 举伞']], poseVal)
+            + rangeHTML('umbrellaOpen', '开合过渡', 0, 1, 0.02, 1)
+            + swatchesHTML('umbrellaColor', '伞面配色', ['#e5b847', '#df1720', '#2b5f70', '#31756d', '#f4ead8'], '#e5b847')
+          : '');
     }
     if (activeTab === 'modern' && isAdmin()) {
       return `<p class="pw-admin-note">管理员专属配饰：可为个人形象佩戴挂脖工牌与袖章，支持多种织带配色与贴合尺寸调节。</p>`
@@ -562,9 +631,12 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
           : '');
     }
     const slot = activeTab;
+    const extGarment = (slot === 'top' || slot === 'bottom') && (state[slot] === 'qipao' || state[slot] === 'aoqun') ? state[slot] : '';
     return choicesHTML(slot, '款式', OUTFIT_CHOICES[slot], 'default')
+      + (extGarment ? choicesHTML('garmentPreset', '图鉴配色预设', GARMENT_PRESETS[extGarment], GARMENT_PRESETS[extGarment][0][0]) : '')
+      + (slot === 'bottom' && state.bottom === 'pleated' ? choicesHTML('pleatedPreset', '百褶裙预设', PLEATED_SKIRT_PRESETS, 'blue') : '')
       + swatchesHTML(slot + 'Color', '布料染色', PALETTES.textile, '')
-      + (slot === 'bottom'
+      + (slot === 'bottom' && state.bottom !== 'pleated' && !extGarment
         ? choicesHTML('waistKnot', '系结腰带', [['off', '无'], ['single-loop', '单耳结'], ['bow', '蝴蝶结']], 'off')
           + (state.waistKnot && state.waistKnot !== 'off' ? swatchesHTML('waistColor', '腰带配色', PALETTES.textile, '#9c453d') : '')
         : '');
@@ -596,6 +668,20 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       if (found) {
         Object.assign(state, found[2]);
         delete state.topColor; delete state.bottomColor; delete state.shoesColor;
+        delete state.garmentPreset;
+      }
+    } else if (key === 'top' || key === 'bottom') {
+      if (val === 'qipao' || val === 'aoqun') {
+        state.top = val;
+        state.bottom = val;
+        delete state.garmentPreset;
+      } else {
+        const wasWhole = state[key] === 'qipao' || state[key] === 'aoqun';
+        state[key] = val;
+        if (wasWhole && (state.top === 'qipao' || state.top === 'aoqun' || state.bottom === 'qipao' || state.bottom === 'aoqun')) {
+          if (key === 'top') state.bottom = 'default';
+          else state.top = 'default';
+        }
       }
     } else if (key === 'necklacePreset' || (key === 'jewelry' && val === 'necklace' && !state.necklacePreset)) {
       const presetKey = key === 'necklacePreset' ? val : 'pearl';
@@ -607,6 +693,8 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       state.necklaceLayers = p.necklaceLayers;
       state.beadDiameter = p.beadDiameter;
       state.beadShape = p.beadShape;
+    } else if (key === 'umbrellaPose') {
+      state.umbrellaOpen = Number(val);
     } else if (val === '' || val === null || val === undefined) {
       delete state[key];
     } else {
@@ -662,6 +750,12 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       state[rangeInput.dataset.pwRange] = num;
       const out = rangeInput.parentElement.querySelector('output');
       if (out) out.textContent = num + (rangeInput.dataset.unit || '');
+      if (rangeInput.dataset.pwRange === 'umbrellaOpen') {
+        const poseVal = num <= 0.1 ? '0' : num >= 0.9 ? '1' : '0.55';
+        for (const pBtn of panelHost.querySelectorAll('[data-pw="umbrellaPose"]')) {
+          pBtn.setAttribute('aria-pressed', String(pBtn.dataset.val === poseVal));
+        }
+      }
       onChange({ ...state });
     }
   });

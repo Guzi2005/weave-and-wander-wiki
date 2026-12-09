@@ -27,6 +27,11 @@
       "drawing": "/assets/mosuo_skirt_001-uv.svg",
       "drawing_label": "长裙 UV 展开"
     },
+    "WW-MOS-001-C04": {
+      "model": "mosuo_sash_001",
+      "label": "宽幅织花腰带",
+      "cover": "/assets/mosuo_sash_001-cover.png"
+    },
     "WW-MOS-001-P01": {
       "model": "mosuo_insole_001",
       "label": "玫红镶边灰面鞋垫",
@@ -35,12 +40,12 @@
     },
     "WW-GEN-001": {
       "model": "basic_shoes",
-      "label": "通用基底鞋履（无文化归属）",
+      "label": "圆头鞋",
       "cover": "/assets/basic_shoes-cover.png"
     },
     "WW-UKR-001": {
       "model": "ukrainian_ensemble",
-      "label": "乌克兰套装整体",
+      "label": "乌克兰套装",
       "cover": "/assets/ukrainian_ensemble-cover.png",
       "drawing": "/assets/ukrainian_ensemble-uv.svg",
       "drawing_label": "套装 UV 展开"
@@ -77,6 +82,11 @@
       "model": "ukrainian_beads_001",
       "label": "黑白多圈珠串",
       "cover": "/assets/ukrainian_beads_001-cover.png"
+    },
+    "WW-UKR-001-C06": {
+      "model": "ukrainian_shoes_001",
+      "label": "绑带鞋",
+      "cover": "/assets/ukrainian_shoes_001-cover.png"
     },
     "WW-BASIC-000": {
       "model": "long_dress",

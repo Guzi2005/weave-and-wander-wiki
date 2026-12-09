@@ -709,23 +709,28 @@
   color: var(--indigo-deep);
   font-size: .84em;
 }
-#apply-admin {
-  display: inline-grid;
-  place-items: center;
-  width: 1.65rem;
-  height: 1.65rem;
-  padding: 0;
+/* 「申请成为管理员」：与身份胶囊同款的文字胶囊，方形极简 */
+.profile-role-apply {
   border: 1px solid var(--sage);
-  border-radius: 50%;
+  border-radius: 999px;
   background: transparent;
   color: var(--sage);
+  font: 400 .78rem/1.3 var(--sans);
+  padding: .16rem .68rem;
   cursor: pointer;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
 }
-#apply-admin svg { width: .95rem; height: .95rem; }
-#apply-admin:disabled { opacity: .5; cursor: default; }
+.profile-role-apply:hover { background: var(--sage); color: #fff; }
+.profile-role-apply:disabled { opacity: .55; cursor: default; background: transparent; color: var(--sage); }
 #application-status { color: var(--ink-soft); font-size: .84rem; }
 
-/* 身份标签（首批 5 项） */
+/* 身份标签（首批 5 项）：默认只陈列已选，点编辑 icon 后展开全部 */
+.profile-identity-tags-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .38rem;
+}
 .profile-identity-tags {
   display: flex;
   flex-wrap: wrap;
@@ -747,6 +752,33 @@
   color: var(--indigo-deep);
 }
 .profile-id-tag[aria-pressed="true"] {
+  background: var(--indigo);
+  border-color: var(--indigo);
+  color: #fff;
+}
+.profile-id-tag.is-empty {
+  border-style: dashed;
+  border-color: var(--line);
+  color: var(--ink-soft);
+  cursor: default;
+}
+/* 方形极简 icon 按钮，与本站 icon 按钮同语言 */
+.profile-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  padding: 0;
+  border: 1px solid var(--line-dark);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
+}
+.profile-icon-btn svg { width: .95rem; height: .95rem; }
+.profile-icon-btn:hover { border-color: var(--indigo); color: var(--indigo-deep); }
+.profile-icon-btn[aria-expanded="true"] {
   background: var(--indigo);
   border-color: var(--indigo);
   color: #fff;

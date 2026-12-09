@@ -78,9 +78,12 @@
   <dl class="account-facts">
     <div><dt>邮箱</dt><dd id="identity"></dd></div>
     <div><dt>身份</dt><dd class="profile-role"><span id="account-role"></span>
-      <button type="button" id="apply-admin" aria-label="申请管理员权限" title="申请管理员权限" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+      <button type="button" id="apply-admin" class="profile-role-apply" hidden>申请成为管理员</button>
       <small id="application-status" role="status"></small></dd></div>
-    <div><dt>标签</dt><dd id="identity-tags" class="profile-identity-tags" role="group" aria-label="身份标签"></dd></div>
+    <div><dt>标签</dt><dd class="profile-identity-tags-wrap">
+      <div id="identity-tags" class="profile-identity-tags" role="group" aria-label="身份标签"></div>
+      <button type="button" id="identity-tags-edit" class="profile-icon-btn" aria-label="编辑身份标签" title="编辑身份标签" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M14 6.5l3 3"/></svg></button>
+    </dd></div>
     <div><dt>城市</dt><dd class="editable" data-field="city"><span id="home-city"></span></dd></div>
     <div><dt>学历</dt><dd class="editable" data-field="education"><span id="home-education"></span></dd></div>
     <div><dt>UID</dt><dd><code id="identifier"></code></dd></div>

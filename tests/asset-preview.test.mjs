@@ -20,7 +20,11 @@ test('资料展示引用项目档案，覆盖现有资料形式和套装部件',
   assert.equal(items.filter(row=>row.kind==='models'&&row.record.record_type==='ensemble').length,3);
   assert.equal(items.filter(row=>row.kind==='models'&&row.record.parent_id==='WW-MOS-001'&&row.record.record_type==='component').length,3);
   const nodes=items.filter(row=>row.kind==='nodes');
-  const families=nodes.find(row=>row.id==='node-braids').families;
+  // 发辫不再是顶层卡片，它收在「发型」父卡片下面；顶层只剩「发型」这一张。
+  const hair=nodes.find(row=>row.id==='node-hair');
+  assert.equal(hair.title,'发型');
+  assert.equal(nodes.some(row=>row.id==='node-braids'),false);
+  const families=hair.children.find(row=>row.id==='node-braids').families;
   assert.ok(families.some(f=>f.style==='wreath')&&families.some(f=>f.id==='node-bun'));
   assert.deepEqual(families.find(f=>f.style==='crown').variants.map(v=>v.id),data.nodes.filter(v=>v.parameters?.['辫半宽 / m']!=null).map(v=>v.id));
   const hats=data.nodes.filter(row=>row.group==='hats');
@@ -52,9 +56,14 @@ test('节点样式汇总页展示帽子子卡片，子详情与直接链接保�
   const preview=createAssetPreview(data);
   const gallery=preview.render('assets','nodes');
   assert.ok(gallery.includes(assetHref('node-hats')));
-  assert.ok(gallery.includes(assetHref('node-braids')));
+  assert.ok(gallery.includes(assetHref('node-hair')));
   assert.match(gallery,/帽子/);
   for(const hat of hats)assert.equal(gallery.includes(assetHref('node-'+hat.id)),false,hat.id);
+
+  // 发辫收在「发型」下面，汇总页不再直出；但旧链接必须继续可用。
+  assert.equal(gallery.includes(assetHref('node-braids')),false);
+  assert.match(preview.render('asset:node-braids'),/<h1>发辫<\/h1>/);
+  assert.ok(preview.render('asset:node-hair').includes(assetHref('node-braids')));
 
   const summary=preview.render('asset:node-hats');
   assert.match(summary,/<h1>帽子<\/h1>/);
@@ -101,7 +110,7 @@ test('服饰资料库全部页以方块链接到各次级栏目',()=>{
   assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match=>match[1]),
     ['#/atlas',...['models','images','motifs','recipes','nodes'].map(key=>'#/assets?type='+key)]);
   assert.doesNotMatch(html,/<h2|data-toc-title|ap-card-grid/);
-  assert.match(preview.render('assets','nodes'),/href="#\/asset\/node-braids"/);
+  assert.match(preview.render('assets','nodes'),/href="#\/asset\/node-hair"/);
 });
 
 test('纹样正文链接指向现有条目，保留较长名称和原文', () => {

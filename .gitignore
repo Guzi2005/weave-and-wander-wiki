@@ -11,5 +11,7 @@ dist-public/
 .local-development/
 .DS_Store
 .workbuddy/
+vibe_images/
+*.bak-*
 
 node_modules/

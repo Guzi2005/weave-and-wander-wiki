@@ -1,10 +1,12 @@
 import {areaTechniques,divisionArticle,domesticDirectory} from './area-techniques.js';
 import {mountDivisionMap} from './sichuan-divisions.js';
+import {mountGuizhouDivisionMap} from './guizhou-divisions.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {lineIcon} from './line-icons.js';
 import {renderKnowledgeArticle,tagHref,recommendEthnicities} from './knowledge-base.js';
 import {mountMapLabels} from './region-labels.js';
 import {loadWorldDirectory,mountWorldMap,renderWorldArticle} from './world-map.js';
+import {ethnoTagHref,loadEthnoRegions,mountEthnoRegions,renderEthnoPanel,renderEthnoTagArticle} from './ethno-regions.js';
 // Shared module: the demo owns routing; a future Wiki adapter supplies onNavigate.
 const NS = 'http://www.w3.org/2000/svg';
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -59,7 +61,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
   let targetCamera={...camera}, cameraFrame=0, labelFrame=0, mapLabels=null;
   const reducedMotion=matchMedia('(prefers-reduced-motion:reduce)');
   const abort = new AbortController();
-  host.innerHTML = `<section class="rm-shell" aria-label="中国地域索引模块"><button type="button" class="rm-mobile-navigation" data-sidebar-toggle aria-controls="rm-sidebar" aria-expanded="false">地域与民族导航 ＋</button><aside class="rm-sidebar" id="rm-sidebar"><header class="rm-top"><div class="rm-eyebrow">Geographic index</div><h2>循地而览</h2><p>一方水土养一方人</p><div class="rm-tabs" role="tablist" aria-label="地图范围"><button id="rm-tab-china" class="rm-tab" role="tab" aria-selected="true" aria-controls="rm-panel-china">${lineIcon('map')}<span>中国</span></button><button id="rm-tab-abroad" class="rm-tab" role="tab" aria-selected="false" aria-controls="rm-panel-abroad" tabindex="-1">${lineIcon('globe')}<span>世界</span></button></div></header><section id="rm-panel-china" role="tabpanel" aria-labelledby="rm-tab-china"><div class="rm-map-wrap"><div class="rm-tooltip" hidden></div><div class="rm-map-slot" aria-busy="true"><p class="rm-note">正在展开地图…</p></div></div><div class="rm-tools"><button data-zoom="reset" aria-label="复位地图缩放与位置">复位</button></div><nav class="rm-small" aria-label="附近地域" hidden></nav><nav class="rm-small rm-recommended-ethnics" aria-label="相关民族推荐" hidden></nav><details class="rm-directory"><summary>全部省级地域 <span>· 34</span></summary><input class="rm-search" type="search" placeholder="查找省、自治区、直辖市…" aria-label="搜索地域"><nav class="rm-list" aria-label="省级地域目录"></nav></details><details class="rm-directory rm-ethnic-directory"><summary>民族目录 <span>· 56</span></summary><input class="rm-search rm-ethnic-search" type="search" placeholder="查找民族…" aria-label="搜索民族"><nav class="rm-list rm-ethnic-list" aria-label="民族目录"></nav><a class="rm-all-ethnics" href="#/ethnic" data-region="ethnic-index">全部民族与服饰介绍 →</a></details></section><section id="rm-panel-abroad" role="tabpanel" aria-labelledby="rm-tab-abroad" hidden><div class="rm-world-map-host" aria-label="世界国家与地区地图"></div><p class="rm-map-review-note">精细底图采用 <a href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/" target="_blank" rel="noopener noreferrer">Natural Earth 5.1.1 中国视角国界 ↗</a>，可切换至<a href="https://bzdt.ch.mnr.gov.cn/" target="_blank" rel="noopener noreferrer">自然资源部标准地图服务系统 ↗</a>的世界底图。目录依据<a href="https://unstats.un.org/unsd/methodology/m49/overview/" target="_blank" rel="noopener noreferrer">联合国统计司 M49 ↗</a>编排。</p></section></aside><article class="rm-article" aria-live="polite" aria-atomic="true"></article></section>`;
+  host.innerHTML = `<section class="rm-shell" aria-label="中国地域索引模块"><button type="button" class="rm-mobile-navigation" data-sidebar-toggle aria-controls="rm-sidebar" aria-expanded="false">地域与民族导航 ＋</button><aside class="rm-sidebar" id="rm-sidebar"><header class="rm-top"><div class="rm-eyebrow">Geographic index</div><h2>循地而览</h2><p>一方水土养一方人</p><div class="rm-tabs" role="tablist" aria-label="地图范围"><button id="rm-tab-china" class="rm-tab" role="tab" aria-selected="true" aria-controls="rm-panel-china">${lineIcon('map')}<span>中国</span></button><button id="rm-tab-abroad" class="rm-tab" role="tab" aria-selected="false" aria-controls="rm-panel-abroad" tabindex="-1">${lineIcon('globe')}<span>世界</span></button></div></header><section id="rm-panel-china" role="tabpanel" aria-labelledby="rm-tab-china"><div class="rm-map-wrap"><div class="rm-tooltip" hidden></div><div class="rm-map-slot" aria-busy="true"><p class="rm-note">正在展开地图…</p></div></div><div class="rm-tools"><button data-zoom="reset" aria-label="复位地图缩放与位置">复位</button></div><details class="rm-directory er-directory"><summary>民族志区域视图 <span>· 19 个地域标签</span></summary>${renderEthnoPanel()}</details><nav class="rm-small" aria-label="附近地域" hidden></nav><nav class="rm-small rm-recommended-ethnics" aria-label="相关民族推荐" hidden></nav><details class="rm-directory"><summary>全部省级地域 <span>· 34</span></summary><input class="rm-search" type="search" placeholder="查找省、自治区、直辖市…" aria-label="搜索地域"><nav class="rm-list" aria-label="省级地域目录"></nav></details><details class="rm-directory rm-ethnic-directory"><summary>民族目录 <span>· 56</span></summary><input class="rm-search rm-ethnic-search" type="search" placeholder="查找民族…" aria-label="搜索民族"><nav class="rm-list rm-ethnic-list" aria-label="民族目录"></nav><a class="rm-all-ethnics" href="#/ethnic" data-region="ethnic-index">全部民族与服饰介绍 →</a></details></section><section id="rm-panel-abroad" role="tabpanel" aria-labelledby="rm-tab-abroad" hidden><div class="rm-world-map-host" aria-label="世界国家与地区地图"></div><p class="rm-map-review-note">精细底图采用 <a href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/" target="_blank" rel="noopener noreferrer">Natural Earth 5.1.1 中国视角国界 ↗</a>，可切换至<a href="https://bzdt.ch.mnr.gov.cn/" target="_blank" rel="noopener noreferrer">自然资源部标准地图服务系统 ↗</a>的世界底图。目录依据<a href="https://unstats.un.org/unsd/methodology/m49/overview/" target="_blank" rel="noopener noreferrer">联合国统计司 M49 ↗</a>编排。</p></section></aside><article class="rm-article" aria-live="polite" aria-atomic="true"></article></section>`;
   const $ = selector => host.querySelector(selector);
   const paths = new Map();
   function ensureWorldMap(){
@@ -88,18 +90,40 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     $('.rm-list').innerHTML=matches.length?matches.map(r=>`<a href="${regionHref(r.id)}" data-region="${r.id}" ${current===r.id?'aria-current="page"':''}>${escape(r.short)}</a>`).join(''):'<p class="rm-empty">没有匹配的地域，请试试简称。</p>';
   }
   function article(id) {
+    if(id.startsWith('ethno:')){ethnoArticle(id.slice(6));return;}
     const worldArticle=renderWorldArticle(id,worldMap?.data||worldDirectory,records,knowledge);
     if(worldArticle!==null){$('.rm-article').innerHTML=worldArticle;return;}
     const extra=renderExtraArticle?.(id);
     if(extra!==null&&extra!==undefined){$('.rm-article').innerHTML=extra;return;}
     const content=divisionArticle(id)||renderKnowledgeArticle(id,knowledge);
-    if(content){const root=$('.rm-article');root.innerHTML=content+(id==='china'||/^\d{6}$/.test(id)?domesticDirectory(id,knowledge,records):areaTechniques(id));mountDivisionMap(root,geometryPath);return;}
+    if(content){const root=$('.rm-article');root.innerHTML=content+(id==='china'||/^\d{6,9}$/.test(id)?domesticDirectory(id,knowledge,records):areaTechniques(id));mountDivisionMap(root,geometryPath);mountGuizhouDivisionMap(root,geometryPath);return;}
     const name=id==='abroad'?'世界地图':id==='ukraine'?'乌克兰':'词条入口';
     const body=id==='abroad'?'<p class="rm-lead">按联合国 M49 洲与次区域筛选，点选国家或地区查看条目。民族与文化资料会按需扩展。</p>':id==='ukraine'?'<p class="rm-lead">乌克兰位于欧洲。项目收录了参考照片适配的服饰套装及相关部件。</p>':'<p class="rm-lead">从中国地域索引或民族索引继续浏览。</p>';
     const path=id==='ukraine'?[['服饰图鉴','#/atlas'],['世界地图','#/region/abroad']]:[['服饰图鉴','#/atlas']];
     $('.rm-article').innerHTML=`${breadcrumbHTML(...path,name)}<h1>${name}</h1>${body}<div class="rm-actions">${linkFallback('china','中国地域索引')}${linkFallback('ethnic-index','民族索引')}</div>`;
   }
   function linkFallback(id,name){return `<a href="${tagHref(id)}" data-region="${id}">${name} →</a>`;}
+
+  let ethnoPanel=null,ethnoPromise=null;
+  function ensureEthnoPanel(selected=''){
+    const details=$('.er-directory');
+    if(!details)return;
+    if(!ethnoPromise){
+      ethnoPromise=mountEthnoRegions(details,{selected,onSelectTag:id=>{if(id)onNavigate('ethno:'+id);}}).then(panel=>{ethnoPanel=panel;return panel;});
+      return;
+    }
+    ethnoPromise.then(panel=>panel?.select(selected));
+  }
+  async function ethnoArticle(tagId){
+    const revision=selectionRevision;
+    $('.rm-article').innerHTML='<p class="rm-note">正在读取地域标签…</p>';
+    const data=await loadEthnoRegions().catch(()=>null);
+    if(destroyed||revision!==selectionRevision)return;
+    const tag=data?.tags?.find(row=>row.id===tagId);
+    const name=tag?.name||'民族志区域';
+    const body=renderEthnoTagArticle(tagId,data)||'<p class="rm-lead">没有找到这个地域标签。</p>';
+    $('.rm-article').innerHTML=`${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],name)}<h1>${escape(name)}</h1>${body}`;
+  }
 
   let selectionRevision=0;
   async function select(id) {
@@ -118,6 +142,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
       if(destroyed || revision!==selectionRevision)return;
       worldMap?.select(id);
     }
+    if(id.startsWith('ethno:')){const details=$('.er-directory');if(details){details.open=true;ensureEthnoPanel(id.slice(6));}}
     article(id);
     onArticleRendered?.(id,$('.rm-article'));
   }
@@ -306,10 +331,12 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     $(`#rm-tab-${tab}`).addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const other=event.key==='Home'?'china':event.key==='End'?'abroad':tab==='china'?'abroad':'china';switchTab(other);$(`#rm-tab-${other}`).focus();}},{signal:abort.signal});
   }
   $('.rm-search').addEventListener('input',renderList,{signal:abort.signal});
+  const ethnoDetails=$('.er-directory');
+  ethnoDetails?.addEventListener('toggle',()=>{if(ethnoDetails.open)ensureEthnoPanel(current.startsWith('ethno:')?current.slice(6):'');},{signal:abort.signal});
   $('.rm-ethnic-search').addEventListener('input',renderEthnicList,{signal:abort.signal});
   host.addEventListener('input',event=>{if(event.target.matches('.rm-ethnic-catalog-search')){const q=event.target.value.trim();host.querySelectorAll('.rm-ethnic-entry').forEach(entry=>entry.hidden=!entry.dataset.name.includes(q));}},{signal:abort.signal});
   const resizeObserver=new ResizeObserver(scheduleLabels);resizeObserver.observe($('.rm-map-slot'));
   document.fonts?.ready.then(scheduleLabels);
   await load();
-  return {select,destroy(){destroyed=true;stopCamera();cancelAnimationFrame(labelFrame);resizeObserver.disconnect();mapLabels?.destroy();worldMap?.destroy();if(!worldMap)worldMapPromise?.then(map=>map.destroy());abort.abort();host.replaceChildren();}};
+  return {select,destroy(){destroyed=true;stopCamera();cancelAnimationFrame(labelFrame);resizeObserver.disconnect();mapLabels?.destroy();ethnoPanel?.destroy();worldMap?.destroy();if(!worldMap)worldMapPromise?.then(map=>map.destroy());abort.abort();host.replaceChildren();}};
 }

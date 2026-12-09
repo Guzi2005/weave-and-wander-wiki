@@ -1,0 +1,155 @@
+/* 新建书目条目：沿用本站方角、1px 线条与靛蓝/鼠尾草配色，图标按钮为 2rem 方形。 */
+.bk-workbench { max-width: 62rem; padding-bottom: 5rem; }
+.bk-workbench .index-heading { margin-bottom: 1rem; }
+.bk-page #notice { color: var(--ink-soft); }
+
+.bk-section { margin: 2rem 0; padding: 0 0 1.5rem; border-bottom: 1px solid var(--line); }
+.bk-section h2 {
+  margin: 0 0 .9rem;
+  font: 600 1.15rem/1.4 var(--serif);
+  letter-spacing: .06em;
+  color: var(--indigo-deep);
+}
+.bk-hint { margin: 0 0 .9rem; font-size: .82rem; line-height: 1.6; color: var(--ink-soft); }
+
+.bk-workbench label { display: block; margin: .9rem 0 0; font-size: .82rem; color: var(--ink-soft); }
+.bk-workbench :is(input:not([type=checkbox]), textarea, select) {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin-top: .35rem;
+  padding: .5rem .55rem;
+  font: inherit;
+  font-size: .92rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line-dark);
+  border-radius: 0;
+}
+.bk-workbench :is(input, textarea, select):focus-visible { outline: 2px solid var(--indigo); outline-offset: -1px; }
+.bk-workbench textarea { resize: vertical; line-height: 1.6; }
+
+.bk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0 1rem; }
+
+/* 方形极简图标按钮：与详情页下载按钮同一规格。 */
+.bk-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  padding: 0;
+  color: var(--sage);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  cursor: pointer;
+}
+.bk-icon-btn .ui-line-icon { width: 1.1rem; height: 1.1rem; }
+.bk-icon-btn:is(:hover, :focus-visible) { border-color: var(--line-dark); background: color-mix(in srgb, var(--sage) 7%, transparent); }
+.bk-icon-btn:focus-visible { outline: 2px solid var(--sage); outline-offset: 1px; }
+.bk-icon-btn:disabled { color: var(--line-dark); cursor: default; background: transparent; border-color: transparent; }
+
+.bk-add {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin-top: .7rem;
+  padding: .35rem .7rem;
+  font: inherit;
+  font-size: .82rem;
+  color: var(--indigo);
+  background: transparent;
+  border: 1px solid var(--line-dark);
+  border-radius: 0;
+  cursor: pointer;
+}
+.bk-add .ui-line-icon { width: .95rem; height: .95rem; }
+.bk-add:is(:hover, :focus-visible) { border-color: var(--indigo); background: rgba(49, 74, 98, .08); }
+
+.bk-cover { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.bk-toolbar { display: flex; align-items: center; gap: .25rem; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+.bk-readout { margin-left: auto; font: .74rem/1.4 var(--mono); color: var(--ink-soft); text-align: right; }
+
+.bk-stage {
+  position: relative;
+  margin-top: .75rem;
+  background: var(--paper-deep);
+  border: 1px solid var(--line-dark);
+  touch-action: none;
+  overflow: hidden;
+}
+.bk-stage canvas { display: block; width: 100%; height: auto; }
+.bk-handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  padding: 0;
+  background: var(--paper);
+  border: 2px solid var(--indigo);
+  border-radius: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.bk-handle:hover { background: var(--indigo); }
+.bk-handle:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+.bk-handle.is-active { background: var(--rust); border-color: var(--rust); cursor: grabbing; }
+
+.bk-preview { margin: 0; }
+.bk-preview figcaption { padding-bottom: .5rem; border-bottom: 1px solid var(--line); font-size: .82rem; color: var(--ink-soft); }
+.bk-preview-slot {
+  display: grid;
+  place-items: center;
+  min-height: 14rem;
+  margin-top: .75rem;
+  padding: .75rem;
+  border: 1px solid var(--line-dark);
+  /* 透明棋盘格：与详情页透明封面同一读法。 */
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(45deg, var(--line) 25%, transparent 25%, transparent 75%, var(--line) 75%),
+    linear-gradient(45deg, var(--line) 25%, transparent 25%, transparent 75%, var(--line) 75%);
+  background-size: 14px 14px;
+  background-position: 0 0, 7px 7px;
+}
+.bk-preview-slot canvas { display: block; max-width: 100%; max-height: 22rem; }
+.bk-empty { margin: 0; font-size: .8rem; color: var(--ink-soft); background: var(--paper); padding: .2rem .5rem; }
+
+.bk-rows { display: grid; gap: .5rem; }
+.bk-row { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 2rem; gap: .5rem; align-items: center; }
+.bk-row input { margin-top: 0 !important; }
+.bk-row .bk-icon-btn { color: var(--rust); }
+.bk-row .bk-icon-btn:is(:hover, :focus-visible) { border-color: var(--line-dark); background: color-mix(in srgb, var(--rust) 7%, transparent); }
+
+.bk-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.bk-chip { position: relative; }
+.bk-chip input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.bk-chip span {
+  display: inline-block;
+  padding: .28rem .6rem;
+  font-size: .82rem;
+  color: var(--ink-soft);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0;
+}
+.bk-chip input:checked + span { color: var(--paper); background: var(--indigo); border-color: var(--indigo); }
+.bk-chip input:focus-visible + span { outline: 2px solid var(--sage); outline-offset: 1px; }
+
+#form-error { margin: 1rem 0 0; color: var(--rust); }
+#form-error:empty { display: none; }
+.bk-actions { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; margin-top: 1.5rem; }
+/* styles.css:2129 把 .btn 背景覆盖成近透明，而 color:#fff 仍在，主按钮会白字压白底。
+   这里在本页作用域内恢复 .btn 的靛蓝实心主按钮与方角。 */
+.bk-page .btn { border-radius: 0; }
+.bk-page .btn.primary { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+.bk-page .btn.primary:hover { background: var(--indigo-deep); border-color: var(--indigo-deep); color: #fff; }
+.bk-page .btn-quiet { background: transparent; color: var(--indigo); border-color: var(--indigo); }
+.bk-page .btn-quiet:hover { background: rgba(49, 74, 98, .08); color: var(--indigo); }
+#result h2 { font: 600 1.15rem/1.4 var(--serif); color: var(--indigo-deep); }
+
+@media (max-width: 760px) {
+  .bk-cover { grid-template-columns: minmax(0, 1fr); }
+  .bk-row { grid-template-columns: 5.5rem minmax(0, 1fr) 2rem; }
+}

@@ -259,11 +259,24 @@ const showcaseWidget = mountProfileShowcase({
 });
 
 // —— 首批身份标签 ——
+// 默认只陈列已选中的胶囊；点「编辑」后才展开全部选项供点选。
+const identityTagsEdit = document.querySelector('#identity-tags-edit');
+let identityTagsEditing = false;
+
 function renderIdentityTags(user) {
   if (!identityTagsHost) return;
   const active = new Set(Array.isArray(user?.identityTags) ? user.identityTags : []);
   identityTagsHost.replaceChildren();
-  for (const tag of IDENTITY_TAGS) {
+  const tags = identityTagsEditing
+    ? IDENTITY_TAGS
+    : IDENTITY_TAGS.filter(tag => active.has(tag));
+  if (!tags.length) {
+    const none = document.createElement('span');
+    none.className = 'profile-id-tag is-empty';
+    none.textContent = '未选择';
+    identityTagsHost.append(none);
+  }
+  for (const tag of tags) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'profile-id-tag';
@@ -278,7 +291,13 @@ function renderIdentityTags(user) {
     };
     identityTagsHost.append(btn);
   }
+  if (identityTagsEdit) identityTagsEdit.setAttribute('aria-expanded', String(identityTagsEditing));
 }
+
+identityTagsEdit?.addEventListener('click', () => {
+  identityTagsEditing = !identityTagsEditing;
+  renderIdentityTags(profileUser);
+});
 
 // —— 贡献列表 ——
 let loadVersion = 0;

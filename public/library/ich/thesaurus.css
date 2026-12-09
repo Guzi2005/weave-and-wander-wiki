@@ -1,19 +1,22 @@
 /* Thesaurus category accents: one colour per major concept group. */
-.ich-thesaurus-group,.ich-thesaurus-sdg{--thesaurus-accent:#247d72}
+.ich-thesaurus-group{--thesaurus-accent:#247d72}
 .ich-thesaurus-group[data-group=domain]{--thesaurus-accent:#a85a32}
 .ich-thesaurus-group[data-group=main]{--thesaurus-accent:#247d72}
 .ich-thesaurus-group[data-group=unesco]{--thesaurus-accent:#3e5f9e}
 .ich-thesaurus-group[data-group=nature]{--thesaurus-accent:#4f7a35}
 .ich-thesaurus-group[data-group=threat]{--thesaurus-accent:#a5423f}
 .ich-thesaurus-group[data-group=biome]{--thesaurus-accent:#2f6f7e}
-.ich-thesaurus-sdg{--thesaurus-accent:#8a6110}
+.ich-thesaurus-group[data-group=sdg]{--thesaurus-accent:#8a6110}
 
 .ich-thesaurus-group{margin:.4rem 0 1rem;padding-inline-start:.85rem;border-inline-start:3px solid color-mix(in srgb,var(--thesaurus-accent) 55%,transparent)}
 .ich-thesaurus-group>summary{color:var(--thesaurus-accent);font-weight:600}
 .ich-thesaurus-group>summary::marker{color:var(--thesaurus-accent)}
-.ich-thesaurus-mark{display:inline-block;width:.55rem;height:.55rem;margin-inline-end:.45rem;border-radius:50%;background:var(--thesaurus-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--thesaurus-accent) 14%,transparent);vertical-align:.05em}
-.ich-thesaurus-sdg{margin:.8rem 0 1rem;padding:.15rem 0 .15rem .85rem;border-inline-start:3px solid var(--thesaurus-accent);font-weight:600}
-.ich-thesaurus-sdg a{color:var(--thesaurus-accent)}
+
+/* 可持续发展目标：17 个官方方形图标的小方卡。 */
+.ich-thesaurus-sdg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,4.6rem),1fr));gap:.55rem;margin:.65rem 0 .5rem}
+.ich-thesaurus-sdg-grid .sdg-tile small{font-size:10px}
+.ich-thesaurus-sdg-link{margin:.2rem 0 .4rem;font-size:.875rem}
+.ich-thesaurus-sdg-link a{color:var(--thesaurus-accent)}
 
 .ich-thesaurus-term{min-width:0}
 .ich-thesaurus-sep{color:color-mix(in srgb,currentColor 55%,transparent)}

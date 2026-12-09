@@ -17,7 +17,7 @@ export const FINISHES = {
 };
 const beads = rows => rows.map(([finish,color,size])=>({shape:'round',material:'glass',color,size,...FINISHES[finish]}));
 
-export const AINU_NECKLACE = {length:127, mode:'necklace', beads:beads([
+export const AINU_NECKLACE = {length:127, mode:'necklace', pinApex:true, beads:beads([
   ['cobalt', '#467294', 18.6],
   ['dark', '#332e31', 10.4],
   ['turq', '#99c5c6', 10.8],

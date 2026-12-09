@@ -1,4 +1,5 @@
 import {mountImageView} from '../image-view.js';
+import {openDialog,closeDialog,bindDialogMotion} from '../lightbox-motion.js';
 
 const base='/assets/ich-photos/';
 
@@ -74,15 +75,16 @@ export async function mountPhotoGallery(container,entry,el,photoId){
           ([key,text,label])=>el('button',{type:'button','data-image-zoom':key,'aria-label':label,text})
         )
       ]);
+      const hint=el('p',{class:'ap-image-hint',text:'滚轮缩放 · 拖拽移动'});
       const dialog=el('dialog',{class:'ap-lightbox','data-mode':'image','aria-label':'媒体全屏查看'},[
-        el('div',{class:'ap-lightbox-shell'},[close,viewport,controls])
+        el('div',{class:'ap-lightbox-shell'},[close,viewport,hint,controls])
       ]);
       container.append(dialog);
-      dialog.showModal();
+      openDialog(dialog);
       const cleanup=mountImageView(viewport,enlarged,controls);
-      const dismiss=()=>dialog.close();
+      const dismiss=()=>closeDialog(dialog);
       close.onclick=dismiss;
-      dialog.onclick=event=>{if(event.target===dialog)dismiss();};
+      bindDialogMotion(dialog);
       window.addEventListener('hashchange',dismiss,{once:true});
       dialog.onclose=()=>{
         window.removeEventListener('hashchange',dismiss);

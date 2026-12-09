@@ -66,9 +66,9 @@ export function presetIndex(key){
 export function makePreset(key) {
   const index=presetIndex(key);
   if(index<0)throw Error('未知的串珠款式。');
-  const {length,pattern,repeat,beads:preset,mode}=PRESETS[index];
+  const {length,pattern,repeat,beads:preset,mode,pinApex}=PRESETS[index];
   const beads=preset?preset.map(b=>({...b})):Array.from({length:repeat},()=>pattern.map(i=>({...BEAD_SAMPLES[i].bead}))).flat();
-  return {schema:'ww-bead-strand',version:1,length:Math.max(length,minimumLength(beads)),beads,...(mode?{mode}:{})};
+  return {schema:'ww-bead-strand',version:1,length:Math.max(length,minimumLength(beads)),beads,...(mode?{mode}:{}),...(pinApex?{pinApex}:{})};
 }
 export const minimumLength = beads => Math.max(MIN_LENGTH, Math.ceil(beads.reduce((sum,b)=>sum+b.size*WIDTHS[b.shape],0)-1e-8)/10);
 export function parseBead(b){
@@ -112,6 +112,10 @@ export function parseStrand(raw) {
     if(!['necklace','bracelet'].includes(raw.mode))throw Error('佩戴方式无效。');
     design.mode=raw.mode;
   }
+  if(raw.pinApex!==undefined){
+    if(typeof raw.pinApex!=='boolean')throw Error('固定顶点设置无效。');
+    design.pinApex=raw.pinApex;
+  }
   if(raw.environment!==undefined){
     if(!['studio','strong','flat'].includes(raw.environment))throw Error('渲染环境无效。');
     design.environment=raw.environment;
@@ -127,12 +131,13 @@ export function strandLayers(design) {
 }
 
 const turn=Math.PI*2;
-// The necklace tapers below the collarbone. Sample its arc length in the
-// unprojected plane so the spacing between beads stays even as it hangs.
+// 自然垂挂的修长项链轮廓：顶部圆弧承接颈后扣，两侧顺直微收向底部主珠汇拢。
 function necklaceCurve(t){
   const c=Math.cos(t),s=Math.sin(t);
-  return {x:.80*s*(1+.28*c),y:-1.15*c,
-    angle:Math.atan2(1.15*s,.80*(c+.28*(c*c-s*s)))};
+  const x=.58*(s+.13*s*c+.10*s*s*s);
+  const dx=.58*(c+.13*(c*c-s*s)+.30*s*s*c);
+  const y=-1.34*c,dy=1.34*s;
+  return {x,y,angle:Math.atan2(dy,dx)};
 }
 const necklaceDistances=[0],segments=192;
 for(let i=1;i<=segments;i++){
@@ -165,17 +170,19 @@ export function layerViewBox(layers,index,mode='bracelet'){
   return [-width/(2*zoom),(-height/2-dy)/zoom,width/zoom,height/zoom].join(' ');
 }
 
-export function strandLayout(strand,{yaw=0,pitch=PITCH,mode=strand.mode??'bracelet'}={}) {
+export function strandLayout(strand,{yaw=0,pitch=PITCH,mode=strand.mode??'bracelet',pinApex=Boolean(strand.pinApex)}={}) {
   const {beads,length} = strand;
+  const effectiveYaw = mode==='necklace'&&pinApex ? 0 : yaw;
   const circumference = length*10;
   const widthsMm = beads.map(b=>b.size*WIDTHS[b.shape]);
   const gap = (circumference-widthsMm.reduce((a,b)=>a+b,0))/(beads.length||1);
   const radiusMm = circumference/(mode==='necklace'?necklacePerimeter:turn);
-  const scale = Math.min(150/radiusMm,184/(radiusMm+Math.max(0,...beads.map(b=>b.size))/2));
+  const reach = mode==='necklace'?1.34:1;
+  const scale = Math.min(150/(radiusMm*reach),184/(radiusMm*reach+Math.max(0,...beads.map(b=>b.size))/2));
   let cursor = -(widthsMm[0]||0)/2;
   const radius = radiusMm*scale;
   const positions = beads.map((bead,i)=>{
-    const phase = yaw+(cursor+widthsMm[i]/2)/circumference*turn;
+    const phase = effectiveYaw+(cursor+widthsMm[i]/2)/circumference*turn;
     cursor += widthsMm[i]+gap;
     const {x,y,angle}=cordPoint(phase,pitch,mode);
     return {x:radius*x,y:radius*y,angle,phase,scale:bead.size*scale/18};
@@ -189,8 +196,9 @@ export function cordPath(radius,pitch,mode){
     return (i?'L':'M')+(p.x*radius).toFixed(3)+' '+(p.y*radius).toFixed(3);
   }).join('')+'Z';
 }
-export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=false,yaw=0,pitch=PITCH,mode=strand.mode,environment=strand.environment}={}) {
-  const {radius,positions}=strandLayout(strand,{yaw,pitch,mode}),foreshortening=Math.cos(pitch);
+export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=false,yaw=0,pitch=PITCH,mode=strand.mode,environment=strand.environment,pinApex=strand.pinApex}={}) {
+  const pinned = mode==='necklace' && Boolean(pinApex);
+  const {radius,positions}=strandLayout(strand,{yaw,pitch,mode,pinApex:pinned}),foreshortening=Math.cos(pitch);
   const beads=[],shadows=[];
   positions.forEach(({x,y,angle,phase,scale},i)=>{
     const bead=strand.beads[i], width=9*WIDTHS[bead.shape];
@@ -206,9 +214,15 @@ export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=fa
   const flat=environment==='flat',strong=environment==='strong';
   const filter=`<filter id="${prefix}-shadow" x="-30%" y="-30%" width="160%" height="165%"><feGaussianBlur stdDeviation="${strong?.6:1.8}"/></filter>`;
   const cord=mode==='necklace'?`<path d="${cordPath(radius,pitch,mode)}"`:`<ellipse rx="${radius}" ry="${radius*foreshortening}"`;
+  let apexMarks='';
+  if(pinned&&interactive){
+    const topY=cordPoint(0,pitch,mode).y*radius,botY=cordPoint(Math.PI,pitch,mode).y*radius;
+    apexMarks=`<g data-apex-pins opacity=".58" pointer-events="none" stroke="#9a8465" stroke-width="1.2" fill="#eeeee6"><circle cx="0" cy="${(topY-12).toFixed(2)}" r="2.6"/><line x1="0" y1="${(topY-9.4).toFixed(2)}" x2="0" y2="${topY.toFixed(2)}"/><circle cx="0" cy="${(botY+14).toFixed(2)}" r="2.6"/><line x1="0" y1="${(botY+11.4).toFixed(2)}" x2="0" y2="${botY.toFixed(2)}"/></g>`;
+  }
   return `${flat?'':'<defs>'+filter+'</defs>'}
     <g fill="${flat?'#adb0a0':'#5c5248'}"${flat?'':` opacity="${strong?.32:.16}" filter="url(#${prefix}-shadow)"`}>${shadows.join('')}</g>
     ${cord} data-cord="" fill="none" stroke="#9a8465" stroke-width="1.2"/>
+    ${apexMarks}
     ${beads.map(b=>b.svg).join('')}`;
 }
 export function exportStrandSvg(payload) {

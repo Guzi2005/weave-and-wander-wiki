@@ -1,10 +1,14 @@
 import {bookLinkTitle} from './book-link-title.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
+import {loadChinaCatalog} from './ich/china-catalog-loader.js';
+import {loadEthnoRegions} from './ethno-regions.js';
 import {connectForest} from './curved-forest.js';
 import {buildRelations} from './relations.js';
 import {loadKnowledgeBase} from './knowledge-base.js';
 
-const kinds={ichElement:'非遗项目',ichCountry:'国家',ichConcept:'概念',ensemble:'套装',component:'部件',record:'资料',book:'图书',pattern:'纹样',topic:'专题',ethnic:'民族',region:'地域',category:'服饰类别',institutions:'人文机构',exhibitions:'展览',websites:'站点'};
+const kinds={ichElement:'非遗项目',ichCountry:'国家',ichConcept:'概念',ensemble:'套装',component:'部件',record:'资料',book:'图书',pattern:'纹样',topic:'专题',ethnic:'民族',region:'地域',category:'服饰类别',institutions:'人文机构',exhibitions:'展览',websites:'站点',calendar:'节日',
+  chinaIch:'国家级非遗项目',chinaCategory:'官方类别',chinaGroup:'服饰相关领域',chinaYear:'公布年份',chinaProject:'项目编号',
+  ethnoRegion:'民族志区域',division:'行政区划',directory:'研究栏目',worldMap:'世界地图'};
 const mapHref=href=>'#/relations?'+new URLSearchParams({focus:href});
 const isAtlas=node=>node.href.startsWith('#/atlas/');
 const isResearch=node=>node.href.startsWith('#/research/item/');
@@ -14,8 +18,9 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
   const focus=params.get('focus');
   setNavCurrent(focus?.startsWith('#/atlas/')?'atlas':'research');
   view.replaceChildren(el('p',{role:'status',text:'正在读取条目关联…'}));
-  const [bootstrap,catalog,knowledge,curated,heritage]=await Promise.all([
-    api('/api/library/bootstrap'),api('/api/research'),loadKnowledgeBase(),api('/api/relations'),loadHeritageCatalog()
+  const [bootstrap,catalog,knowledge,curated,heritage,china,ethnoRegions]=await Promise.all([
+    api('/api/library/bootstrap'),api('/api/research'),loadKnowledgeBase(),api('/api/relations'),loadHeritageCatalog(),loadChinaCatalog(),
+    loadEthnoRegions().catch(()=>null)
   ]);
   if(isStale(token))return;
   let resources=catalog.resources,relations=curated.relations;
@@ -28,7 +33,7 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
   let disconnect=()=>{};
   function paint(){
     disconnect();
-    const graph=buildRelations(bootstrap,resources,knowledge,relations,heritage);
+    const graph=buildRelations(bootstrap,resources,knowledge,relations,heritage,china,ethnoRegions);
     const nodes=[...graph.values()];
     const node=focus?graph.get(focus):nodes.find(n=>n.kind==='ensemble')||nodes[0];
     const search=el('input',{type:'search','aria-label':'查找图中条目',placeholder:'搜索名称或档案编号'});

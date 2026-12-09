@@ -1,5 +1,6 @@
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {sichuanChildren} from './sichuan-divisions.js';
+import {guizhouChildren,guizhouDivision,townsIn} from './guizhou-divisions.js';
 import {divisions,divisionById,matchTechniques} from './technique-catalog.js';
 const escape=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export function areaTechniques(id){
@@ -8,9 +9,10 @@ export function areaTechniques(id){
 }
 export function domesticDirectory(id,knowledge,records){
   const children=id==='china' ? knowledge.provinces :
-    [...sichuanChildren(id),...divisions.filter(row=>row.parent===id && row.local)];
+    [...sichuanChildren(id),...guizhouChildren(id),...divisions.filter(row=>row.parent===id && row.local),
+     ...townsIn(id).map(town=>({id:town.id,name:town.name}))];
   const href='#/region/'+id;
-  const place=knowledge?.provinceMap.get(id)?.name || divisionById.get(id)?.name;
+  const place=knowledge?.provinceMap.get(id)?.name || divisionById.get(id)?.name || guizhouDivision(id)?.name;
   const assets=records.filter(row=>belongsTo(row,href)||row.regionId===id||row._tagIds?.includes(id)||
     (place && row.place===place));
   const areas=children.map(row=>({title:row.name,href:'#/region/'+row.id}));

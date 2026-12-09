@@ -13,6 +13,7 @@ const paths={
   Sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',
   necklace:'<path d="M4 4c0 9 3 14 8 14s8-5 8-14"/><path d="m12 16 2.4 3-2.4 3-2.4-3z"/>',
   bracelet:'<ellipse cx="12" cy="12" rx="9" ry="6"/><circle cx="12" cy="18" r="2"/>',
+  pin:'<path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
   bucket:'<path d="m4 11 8-8 8 8-8 8-8-8Zm0 0h16M7 2l6 6"/><path d="M20 15s-2 2.5-2 4a2 2 0 0 0 4 0c0-1.5-2-4-2-4Z"/>'
 };
 export const beadIcon=key=>paths[key]?`<svg viewBox="0 0 24 24" class="xp-tool-icon" aria-hidden="true">${paths[key]}</svg>`:toolIcon(key);
@@ -48,7 +49,9 @@ export function studioMarkup(){
         <select data-layer-choice aria-label="当前编辑的串"></select>
         <button data-bead-action="add-layer" aria-label="叠加当前串的副本" title="叠加当前串的副本">${toolIcon('Plus')}</button>
         <button data-bead-action="remove-layer" aria-label="移除当前串" title="移除当前串">${toolIcon('Trash2')}</button>
+        <button data-bead-action="pin-apex" aria-label="固定项链顶点" title="固定项链首尾顶点（不随拖动偏移）" aria-pressed="false" hidden>${beadIcon('pin')}</button>
         <button data-bead-action="unfocus" aria-label="退出聚焦" title="退出聚焦" hidden>${toolIcon('ScanLine')}</button>
+        <span class="bead-zoom-group" role="group" aria-label="画布缩放"><button data-bead-action="zoom-out" aria-label="缩小视角" title="缩小">−</button><span class="bead-zoom-readout" data-zoom-readout>100%</span><button data-bead-action="zoom-in" aria-label="放大视角" title="放大">＋</button></span>
       </div>
       <div class="bead-board-center"><div data-other-layers aria-hidden="true"></div><svg data-ring viewBox="-196 -180 392 360" tabindex="0" role="group" aria-label="首饰预览，双击聚焦珠子，拖动空白旋转，拖动珠子换位。左右键选珠，Shift 加左右键换位。"></svg></div>
       <div class="bead-board-foot"><button data-bead-action="free" aria-label="添加自由珠"></button><button data-bead-action="try-on" class="bead-try-button" aria-label="相机试戴" title="相机试戴"><svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button></div>
@@ -75,6 +78,7 @@ export function studioMarkup(){
       </div>
       <div data-panel="design" hidden><fieldset class="bead-choices"><legend>款式</legend><div class="bead-presets">${PRESETS.map((p,i)=>`<button data-bead-preset="${i}">${p.name}</button>`).join('')}<button data-bead-preset="empty">空白串线</button></div></fieldset>
         <label class="bead-length">线长<input data-bead-length type="number" min="3" max="${MAX_LENGTH}" step="0.1" aria-label="线长（厘米）"> cm</label>
+        <label class="bead-pin-row" data-pin-row hidden><input type="checkbox" role="switch" data-pin-apex aria-label="固定项链顶点"> 固定项链顶点（首尾居中对称）</label>
         </div>
       <div data-panel="environment" hidden><fieldset class="bead-choices"><legend>光照</legend><div class="bead-lights">${Object.entries(environments).map(([key,label])=>`<button data-light="${key}">${label}</button>`).join('')}</div></fieldset>
         <label class="bead-mat-color">桌垫颜色<input type="color" data-mat-color></label></div>

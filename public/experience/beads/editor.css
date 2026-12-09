@@ -81,6 +81,12 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-mat{display:flex;flex-direction:column;flex:1;min-height:0;margin-top:5px}
 .bead-layout-tools{display:flex;align-items:center;gap:4px;flex-wrap:wrap;align-self:flex-start;margin:4px 0 0 4px;padding:2px 3px;border-radius:5px;background:var(--bead-floor);min-height:32px}
 .bead-layout-tools button,.bead-studio .bead-dye{display:inline-grid;place-items:center;width:30px;height:30px;padding:0}
+.bead-zoom-group{display:inline-flex;align-items:center;gap:1px;border-left:1px solid #d5d7ce;padding-left:4px;margin-left:2px}
+.bead-zoom-group button{width:24px;height:28px;font:600 14px/1 var(--sans)}
+.bead-zoom-readout{min-width:34px;text-align:center;font:11px/1 var(--sans);color:var(--bead-muted);font-variant-numeric:tabular-nums}
+.bead-studio [data-bead-action=pin-apex][aria-pressed=true]{background:var(--bead-wash);color:var(--bead-active)}
+.bead-pin-row{display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer}
+.bead-pin-row[hidden]{display:none}
 .bead-studio [data-bead-action=modes]{border:1px solid var(--bead-muted);border-radius:4px}
 .bead-layout-tools [data-mode-options]:not([hidden]),.bead-lights{display:flex;gap:3px;align-items:center}
 .bead-layout-tools [data-mode],.bead-lights button{width:auto;padding:3px 8px}

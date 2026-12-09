@@ -1,4 +1,7 @@
 import {breadcrumb} from '../breadcrumb.js';
+import {pageNavigation} from './page-navigation.js';
+import {loadChinaCatalog} from './china-catalog-loader.js';
+import {relationHref} from '../relation-entry.js';
 
 export const CHINA_INDEX='#/research/techniques/catalog/china';
 export const CHINA_CATALOG_TITLE='国家级非物质文化遗产代表性项目名录';
@@ -8,53 +11,15 @@ const introduction=[
   '国家级名录将非物质文化遗产分为十大门类，其中五个门类的名称在2008年有所调整，并沿用至今。十大门类分别为：民间文学，传统音乐，传统舞蹈，传统戏剧，曲艺，传统体育、游艺与杂技，传统美术，传统技艺，传统医药，民俗。每个代表性项目都有一个专属的项目编号。编号中的罗马数字代表所属门类，如传统音乐类国家级项目“侗族大歌”的项目编号为“Ⅱ-28”。'
 ];
 const detailHref=id=>'#/research/techniques/china/'+id;
-let pending;
 async function load(){
-  if(!pending)pending=Promise.all(['/library/ich/china-catalog.json','/library/research/provinces.json'].map(async url=>{
-    const response=await fetch(url);
+  const [catalog,provinces]=await Promise.all([loadChinaCatalog(),fetch('/library/research/provinces.json').then(response=>{
     if(!response.ok)throw new Error('中国非遗目录未能加载');
     return response.json();
-  })).catch(error=>{pending=undefined;throw error;});
-  return pending;
+  })]);
+  return [catalog,provinces];
 }
-function pageNavigation(el,current,total,href){
-  const nav=el('nav',{class:'ich-number-pages','aria-label':'中国非遗项目分页'});
-  function arrow(n,label,symbol){
-    return n>=1&&n<=total
-      ? el('a',{href:href(n),'aria-label':label,text:symbol})
-      : el('span',{'aria-label':label,'aria-disabled':'true',role:'link',text:symbol});
-  }
-  const previous=arrow(current-1,'上一页','‹');
-  const next=arrow(current+1,'下一页','›');
-  const numbers=el('span',{class:'ich-page-numbers'});
-  nav.append(previous,numbers,next);
-  let lastCapacity=0;
-  function layout(){
-    const gap=parseFloat(getComputedStyle(nav).columnGap);
-    const size=previous.getBoundingClientRect().width;
-    const capacity=Math.max(5,Math.floor((nav.clientWidth+gap)/(size+gap))-2);
-    if(capacity===lastCapacity)return;
-    lastCapacity=capacity;
-    let start=1,end=total;
-    if(total>capacity){
-      start=Math.max(2,current-Math.floor((capacity-4)/2));
-      end=Math.min(total-1,start+capacity-5);
-      if(start<=3){start=1;end=capacity-2}
-      else if(end>=total-2){start=total-capacity+3;end=total}
-    }
-    const items=[];
-    function number(n){
-      items.push(el('a',{href:href(n),'aria-label':'第 '+n+' 页',
-        ...(n===current?{'aria-current':'page'}:{}),text:String(n)}));
-    }
-    const ellipsis=()=>items.push(el('span',{class:'ich-page-gap','aria-hidden':'true',text:'…'}));
-    if(start>1){number(1);ellipsis()}
-    for(let n=start;n<=end;n++)number(n);
-    if(end<total){ellipsis();number(total)}
-    numbers.replaceChildren(...items);
-  }
-  new ResizeObserver(layout).observe(nav);
-  return nav;
+function pageNavigationForChina(el,current,total,href){
+  return pageNavigation(el,current,total,href,{label:'中国非遗项目分页'});
 }
 export async function renderChinaHeritage({view,el,params,pathPart,isStale,token}){
   const [catalog,provinces]=await load();
@@ -86,6 +51,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
     page.append(facts);
     if(row.introduction?.length)page.append(el('h2',{text:'项目介绍'}),...row.introduction.map(text=>el('p',{class:'ich-summary',text})));
     page.append(el('p',{},[external(row.url,'中国非物质文化遗产网 · 官方项目档案 ↗')]));
+    page.append(el('p',{},[link(relationHref(detailHref(row.id)),'展开该词条的关系图 →')]));
   }else if(parts[3]!=='china'){
     page.append(el('section',{},[el('h2',{text:'简介'}),...introduction.map(text=>el('p',{class:'ich-summary',text}))]));
     const form=el('form',{class:'ich-filter',role:'search','aria-label':'筛选中国服饰相关非遗'});
@@ -126,7 +92,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
     if(!rows.length)page.append(el('p',{text:'没有符合条件的项目。'}));
     if(total>1){
       const href=n=>{const search=new URLSearchParams(params);search.set('page',String(n));return CHINA_INDEX+'?'+search;};
-      page.append(pageNavigation(el,current,total,href));
+      page.append(pageNavigationForChina(el,current,total,href));
     }
   }
   page.append(el('footer',{class:'ich-source-note'},[

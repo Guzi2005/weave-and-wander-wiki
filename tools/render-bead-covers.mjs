@@ -13,7 +13,7 @@ const edge = process.env.EDGE || 'C:/Program Files (x86)/Microsoft/Edge/Applicat
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bead-covers-'));
 const designs = Object.fromEntries(['ainu-necklace', 'ainu-bracelet'].map(key => [key, makePreset(key)]));
 // 串珠图形以原点为中心；单件封面用 layerViewBox 的取景范围，家族封面手工摆放。
-const drawing = (key, prefix) => strandDrawing(strandLayers(designs[key])[0], {prefix, mode: designs[key].mode});
+const drawing = (key, prefix) => strandDrawing(strandLayers(designs[key])[0], {prefix, mode: designs[key].mode, pinApex: designs[key].pinApex});
 const pages = {
   'ainu-necklace': [1040, 1040 * 416 / 452.7, `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="${layerViewBox(strandLayers(designs['ainu-necklace']), 0, 'necklace')}">${drawing('ainu-necklace', 'cover-necklace')}</svg>`],
   'ainu-bracelet': [1040, 1040 * 360 / 392, `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="${layerViewBox(strandLayers(designs['ainu-bracelet']), 0, 'bracelet')}">${drawing('ainu-bracelet', 'cover-bracelet')}</svg>`],

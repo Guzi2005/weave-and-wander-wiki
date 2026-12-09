@@ -36,14 +36,18 @@ export function scalpSurfacePoint(azimuthRad, elevationRad, clearance = 0) {
   return scalpDirection(azimuthRad, elevationRad).multiplyScalar(r).add(SCALP_CENTER);
 }
 
+// 始终返回朝外（远离 SCALP_CENTER）的法线。有限差分的叉乘顺序本身会给出朝内结果，
+// 所以统一按径向校正一次，避免调用方把饰件压进头皮或让正面朝里。
 export function scalpSurfaceNormal(azimuthRad, elevationRad) {
   const eps = 0.03;
   const p = scalpSurfacePoint(azimuthRad, elevationRad, 0);
+  const radial = p.clone().sub(SCALP_CENTER);
   const pu = scalpSurfacePoint(azimuthRad + eps, elevationRad, 0).sub(p);
   const pv = scalpSurfacePoint(azimuthRad, elevationRad + eps, 0).sub(p);
-  const n = pv.cross(pu);
-  if (n.lengthSq() < 1e-10) return scalpDirection(azimuthRad, elevationRad);
-  return n.normalize();
+  const n = pu.cross(pv);
+  if (n.lengthSq() < 1e-12) return radial.normalize();
+  n.normalize();
+  return n.dot(radial) < 0 ? n.negate() : n;
 }
 
 export function projectOntoScalp(point, clearance = 0) {

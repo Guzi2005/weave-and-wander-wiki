@@ -161,6 +161,19 @@
       "group": "headbands"
     },
     {
+      "id": "shell-forehead-band",
+      "label": "贝片额带",
+      "image": "/assets/node-styles/shell-forehead-band-model.webp",
+      "record_id": "WW-AM-SHELL-BAND",
+      "parameters": {
+        "贝片数量": 59,
+        "单片长度 / cm": 1.8,
+        "单片宽度 / cm": 0.8,
+        "绳总长 / cm": 119
+      },
+      "group": "headbands"
+    },
+    {
       "id": "yi-yellow-umbrella",
       "label": "彝族黄伞",
       "model": "yi-yellow-umbrella",

@@ -128,7 +128,7 @@ export function mountProfileShowcase({ favoritesHost, workshopHost, getUser, onS
     if (!sorted.length) {
       const empty = document.createElement('p');
       empty.className = 'profile-empty-note';
-      empty.innerHTML = '本机尚无工坊作品，前往 <a href="/#/experience/beads">串珠</a>、<a href="/#/experience/skirt">百褶裙</a> 或 <a href="/#/experience/swatches">配色卡</a> 工坊创作并保存后将自动陈列于此。';
+      empty.innerHTML = '尚无工坊作品，前往 <a href="/#/experience/beads">串珠</a>、<a href="/#/experience/skirt">百褶裙</a> 或 <a href="/#/experience/swatches">配色卡</a> 工坊创作并保存后将自动陈列于此。';
       grid.replaceWith(empty);
       return;
     }

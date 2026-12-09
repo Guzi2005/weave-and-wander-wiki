@@ -6,6 +6,23 @@ import { createBeadPhysics } from './bead-physics.js';
 import { seatedClip } from './experience/character-sit.js';
 import { createCharacterIdle } from './experience/character-idle.js';
 
+let sharedClipsPromise=null;
+function loadSharedClips(){
+  return (sharedClipsPromise??=new GLTFLoader()
+    .loadAsync('/assets/models/basic_shoes.glb')
+    .then(g=>g.animations||[])
+    .catch(err=>{sharedClipsPromise=null;throw err;}));
+}
+function filterClipForModel(clip,model){
+  const tracks=clip.tracks.filter(track=>Boolean(model.getObjectByName(track.name.split('.')[0])));
+  return tracks.length?new T.AnimationClip(clip.name,clip.duration,tracks):null;
+}
+let preferredMotionMode=(()=>{try{return sessionStorage.getItem('ww:viewer-motion')||'';}catch{return '';}})();
+function savePreferredMotion(mode){
+  preferredMotionMode=mode;
+  try{sessionStorage.setItem('ww:viewer-motion',mode);}catch{}
+}
+
 // Godot exports visibility for alternate eye meshes; Three does not yet ship
 // this extension. Honor its node state instead of showing both eye states.
 function nodeVisibility(parser) {
@@ -50,7 +67,7 @@ export function mountViewer(container, options={}) {
   const state={mode:'idle',pace:1,spinSpeed:45,spinVariation:0,paused:false,modelReady:false};
   const listeners=[];
   // 重挂载时沿用现有控件值，保持动作/节奏/暂停状态连续。
-  {const modeInit=c('motion-mode');if(modeInit?.value)state.mode=modeInit.value;
+  {const modeInit=c('motion-mode');if(modeInit?.value)state.mode=modeInit.value;else if(!options.portraitArea&&!options.staticPose&&preferredMotionMode)state.mode=preferredMotionMode;
   for(const[id,key]of[['pace','pace'],['spin-speed','spinSpeed'],['spin-variation','spinVariation']]){const input=c(id);if(input)state[key]=Number(input.value);}
   const pauseInit=c('pause-motion');if(pauseInit)state.paused=pauseInit.textContent==='继续动作';}
   let needsRender=true,portraitTransition=null;
@@ -243,6 +260,17 @@ export function mountViewer(container, options={}) {
       const version=new URL(import.meta.url).searchParams.get('v');
       if(version&&modelUrl.origin===location.origin)modelUrl.searchParams.set('v',version);
       const gltf=options.createModel?{scene:options.createModel(),animations:[]}:await new GLTFLoader().register(nodeVisibility).loadAsync(modelUrl.href);
+      if(!options.createModel&&!options.staticPose&&gltf.scene.getObjectByName('Hips')&&gltf.scene.getObjectByName('Spine')){
+        const donorClips=await loadSharedClips().catch(()=>[]);
+        const have=new Set(gltf.animations.map(c=>['walk','idle','sewing','handwork','sit','lie'].find(n=>c.name.endsWith(n))).filter(Boolean));
+        for(const clip of donorClips){
+          const key=['walk','idle','sewing','handwork','sit','lie'].find(n=>clip.name.endsWith(n));
+          if(key&&!have.has(key)){
+            const adapted=filterClipForModel(clip,gltf.scene);
+            if(adapted){gltf.animations.push(adapted);have.add(key);}
+          }
+        }
+      }
       if(disposed||serial!==request){release(gltf.scene);return;}
       if(model){clearStyle();beadPhysics?.dispose();beadPhysics=null;mixer?.stopAllAction();mixer?.uncacheRoot(model);pivot.remove(model);release(model);}
       model=gltf.scene;
@@ -266,6 +294,7 @@ export function mountViewer(container, options={}) {
       container.dataset.beadPhysics=String(!!beadPhysics?.active);
       for(const key of Object.keys(actions))delete actions[key];
       for(const clip of gltf.animations){const key=['walk','idle','sewing','handwork','sit','lie'].find(name=>clip.name.endsWith(name));if(key){actions[key]=mixer.clipAction(clip);if(['sit','lie'].includes(key)){actions[key].setLoop(T.LoopOnce,1);actions[key].clampWhenFinished=true;}}}
+      if(!actions[state.mode]&&!['idle','spin','turn','dance'].includes(state.mode))state.mode='idle';
       const select=c('motion-mode');
       if(select?.tagName==='SELECT'){
         select.replaceChildren();
@@ -308,10 +337,10 @@ export function mountViewer(container, options={}) {
   }
   on(c('motion-mode'),'click',event=>{
     const choice=event.target.closest('[data-motion-choice]');
-    if(choice){state.mode=choice.dataset.motionChoice;state.paused=false;elapsed=0;pivot.position.y=0;pivot.rotation.z=0;sync();}
+    if(choice){state.mode=choice.dataset.motionChoice;savePreferredMotion(state.mode);state.paused=false;elapsed=0;pivot.position.y=0;pivot.rotation.z=0;sync();}
     if(event.target.closest('[data-motion-pause]')){state.paused=!state.paused;sync();}
   });
-  on(c('motion-mode'),'change',e=>{state.mode=e.target.value;beadPhysics?.reset();sync();});
+  on(c('motion-mode'),'change',e=>{state.mode=e.target.value;savePreferredMotion(state.mode);beadPhysics?.reset();sync();});
   function updatePhysicsParameters(){beadPhysics?.setParameters?.({damping:Number(c('physics-damping')?.value??.08),gravityScale:Number(c('physics-gravity')?.value??1),beadDiameter:Number(c('bead-size')?.value??.008)});}
   for(const id of ['physics-damping','physics-gravity','bead-size'])on(c(id),'input',updatePhysicsParameters);
   on(c('reset-physics'),'click',()=>{updatePhysicsParameters();beadPhysics?.reset();});

@@ -8,6 +8,7 @@ import {externalLinkMark} from './external-link.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
 import {sourceMap,mountSourceMaps} from './source-map.js';
+import {entryLocationMapHTML,mountEntryLocationMaps} from './entry-location-map.js';
 import {canonicalBookId} from './book-identifiers.js';
 import {contentsList} from './book-contents.js';
 import {contentsScansHTML,mountContentsScans} from './contents-scans.js';
@@ -16,6 +17,7 @@ import {enableWheelPan} from './wheel-pan.js';
 import {umbrellaControls,mountUmbrellaControls} from './umbrella-controls.js';
 import {normaliseHatNumber,syncHatInputs,sideStops} from './hat-controls.js';
 import bibliography from './research/book-bibliography.json' with {type:'json'};
+import coverManifest from './book-covers/manifest.json' with {type:'json'};
 import {mountHatProfile} from './hat-profile-editor.js';
 import {beretDefaults,beretControls,buildBeret,replaceBeret,beretGLB,hatPresets,doctoratePreset,updateHatPhysics} from './beret-model.js';
 import {regionHeading,ethnicHeading} from './catalog-headings.js';
@@ -34,9 +36,12 @@ import {staffBadgePage,mountStaffBadge,armbandPage,mountArmband} from './modern-
 import {qipaoPage,aoqunPage,mountQipao,mountAoqun} from './garment-patterns-page.js';
 import {deangAigalaPage,mountDeangAigala} from './ethnic-pendants-page.js';
 import {braidPage,mountBraid} from './braid-preview.js';
+import {hairPage,mountHair} from './hair-style-page.js';
+import {hairStyles,braidHairStyles,looseHairStyles} from './hair-styles.js';
 import {materialSections,tabSections} from './navigation-sections.js';
 import {lineIcon} from './line-icons.js';
 import {mountImageView} from './image-view.js';
+import {openDialog,closeDialog,bindDialogMotion} from './lightbox-motion.js';
 import {createShelf} from '../experience/shelf-store.js';
 import {assetImagePath} from './asset-color-source.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -47,7 +52,8 @@ const image=(src,alt,extra='')=>!src?'<span class="lr-file-cover">资料文件</
 const resetIcon=()=>`<button class="ap-expand ap-reset" type="button" data-reset-view aria-label="复位视角" title="复位视角"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></svg></button>`;
 const expandIcon=kind=>`<button class="ap-expand" type="button" data-expand-media="${kind}" aria-label="${kind==='model'?'全屏查看三维模型':'全屏查看图片'}" title="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>`;
 const mediaDialog=()=>`<dialog class="ap-lightbox" aria-label="媒体全屏查看"><div class="ap-lightbox-shell"><button class="ap-lightbox-close" type="button" data-close-lightbox aria-label="关闭全屏查看"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="ap-lightbox-stage" data-lightbox-stage></div>
-  <div class="ap-image-controls" role="group" aria-label="图片工具"><button type="button" data-save-image title="添加至素材柜" aria-label="添加至素材柜"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5v8H3zM12 2v9m-4-4 4 4 4-4"/></svg></button><output data-shelf-feedback></output><button type="button" data-image-zoom="out" aria-label="缩小图片">−</button><button type="button" data-image-zoom="reset">适应窗口</button><button type="button" data-image-zoom="in" aria-label="放大图片">+</button><span>滚轮缩放 · 拖拽移动</span></div>
+  <p class="ap-image-hint" data-lightbox-hint hidden></p>
+  <div class="ap-image-controls" role="group" aria-label="图片工具"><button type="button" data-save-image title="添加至素材柜" aria-label="添加至素材柜"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5v8H3zM12 2v9m-4-4 4 4 4-4"/></svg></button><output data-shelf-feedback></output><button type="button" data-image-zoom="out" aria-label="缩小图片">−</button><button type="button" data-image-zoom="reset">适应窗口</button><button type="button" data-image-zoom="in" aria-label="放大图片">+</button></div>
   <div class="ap-lightbox-controls" data-lightbox-controls hidden></div></div></dialog>`;
 function isChineseEdition(item){
   const record=item.record||item;
@@ -101,7 +107,15 @@ export function createAssetItems(data){
     items.push({id:'motif-'+entry.id,kind:'recipes',title:entry.label,cover,asset,entry,record:data.records.find(r=>r.id===entry.record_id)});
   }
   const variants=data.nodes.filter(entry=>entry.parameters?.['辫半宽 / m']!=null);
-  if(variants.length)items.push({id:'node-braids',kind:'nodes',title:'发辫',cover:braidCover('family'),families:[...braidFamilies(variants),bunAccessory]});
+  if(variants.length){
+    // 「发型」是父卡片；符合发辫定义的收进其下的「发辫」子卡片，其余发型平铺在「发型」里。
+    const hairCard=style=>({id:'node-'+style.id,kind:'nodes',title:style.title,cover:'/assets/node-styles/hair/'+style.id+'.webp',hairStyle:style});
+    items.push({id:'node-hair',kind:'nodes',title:'发型',cover:braidCover('family'),children:[
+      {id:'node-braids',kind:'nodes',title:'发辫',cover:braidCover('family'),families:[...braidFamilies(variants),bunAccessory]},
+      ...braidHairStyles.map(hairCard),
+      ...looseHairStyles.map(hairCard),
+    ]});
+  }
   const nodeItem=entry=>{
     const item={id:'node-'+entry.id,kind:'nodes',title:entry.label.replace(/^\d+\s*/,''),cover:entry.image,entry};
     if(entry.group)item.group=entry.group;
@@ -131,10 +145,16 @@ export function createAssetItems(data){
   ]});
   return items;
 }
+// Nested cards (children of a family card) must be addressable by their own slug.
+const indexItems=list=>{
+  const map=new Map(list.map(item=>[item.id,item]));
+  for(const item of list)for(const child of item.children||[])if(!map.has(child.id))map.set(child.id,child);
+  return map;
+};
 export function createAssetPreview(data){
   for(const record of data.records)indexNativeNames(record.names);
   const websites=new Map(withResearchPresets(data.researchResources).filter(row=>['websites','institutions'].includes(row.kind)).map(site=>[site.id,site]));
-  let items=createAssetItems(data),byId=new Map(items.map(item=>[item.id,item]));
+  let items=createAssetItems(data),byId=indexItems(items);
   let imageView=null;
   let filter='all',current=null,mode='',mediaIndex=0,viewer=null,serial=0,events=null;
   let stopImageView = null, fullscreenMount=null, beretModel=null, beretParameters={...beretDefaults};
@@ -145,7 +165,9 @@ export function createAssetPreview(data){
     const cover = item.record?.media?.find(entry => entry.path === item.cover);
     const size = Number.isSafeInteger(cover?.width) && Number.isSafeInteger(cover?.height)
       ? `width="${cover.width}" height="${cover.height}"` : '';
-    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}<span class="ap-format">${labels[item.kind]}</span></div><div class="ap-card-caption"><span>${catalogText(item.kind==='books'?bookLinkTitle(item.title):item.title,item.record?.names)}</span></div></a>`;
+    // 节点样式与纹样页签下每张卡片同属一类，左下角类型角标只是重复信息。
+    const badge = item.kind==='nodes'||item.kind==='motifs' ? '' : `<span class="ap-format">${labels[item.kind]}</span>`;
+    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}${badge}</div><div class="ap-card-caption"><span>${catalogText(item.kind==='books'?bookLinkTitle(item.title):item.title,item.record?.names)}</span></div></a>`;
   }
 
   function gallery(){
@@ -166,7 +188,7 @@ export function createAssetPreview(data){
     const gridClass=['images','motifs'].includes(filter)?'lr-masonry':'ap-card-grid';
     return `<div class="${gridClass} ap-filter-results">${filtered.map(card).join('')}</div>`;
   }
-  const correctedCovers=new Set(['zotero-nf7j6m6m.webp', 'zotero-5ab8bgiw.webp', 'zotero-4yarlc59.webp', 'zotero-k5cvd82b.webp', 'zotero-r7keq75d.webp', 'zotero-qkndbsjz.webp', 'zotero-irde7we2.webp', 'zotero-er5zagnq.webp', 'zotero-mfr4fmwn.webp', 'zotero-47ahrdej.webp', 'book-20000-years-of-fashion.webp', 'zotero-vudxxqim.webp', 'zotero-g96netve.webp', 'zotero-qffxhelu.webp']);
+  const correctedCovers=new Set(['zotero-nf7j6m6m.webp', 'zotero-5ab8bgiw.webp', 'zotero-4yarlc59.webp', 'zotero-k5cvd82b.webp', 'zotero-r7keq75d.webp', 'zotero-qkndbsjz.webp', 'zotero-irde7we2.webp', 'zotero-er5zagnq.webp', 'zotero-mfr4fmwn.webp', 'zotero-47ahrdej.webp', 'book-20000-years-of-fashion.webp', 'zotero-vudxxqim.webp', 'zotero-g96netve.webp', 'zotero-qffxhelu.webp', ...coverManifest]);
   const media=item=>{
     const entries=item.record?.media||[];
     if(item.kind!=='books'||!entries.length)return entries;
@@ -238,7 +260,13 @@ export function createAssetPreview(data){
     const rows=Object.entries(item.entry.parameters).filter(([key,value])=>key!=='motif'&&key!=='sequence'&&typeof value!=='object');
     const textWidth=value=>Array.from(String(value)).reduce((width,char)=>width+(/[^\u0000-\u00ff]/u.test(char)?1:.55),0);
     const span=(key,value)=>Math.min(4,Math.max(1,Math.ceil(Math.max(textWidth(names[key]||key),textWidth(value))/14)));
-    return `<section class="ap-detail-section ap-recipe-section"><h2>配方参数</h2><dl class="ap-parameters ap-recipe-grid">${rows.map(([key,value])=>`<div style="--parameter-span:${span(key,value)}"><dt>${escape(names[key]||key)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></section>`;
+    return `<section class="ap-detail-section ap-recipe-section"><h2>配方参数</h2><dl class="ap-parameters ap-recipe-grid">${rows.map(([key,value])=>`<div data-parameter-span="${span(key,value)}"><dt>${escape(names[key]||key)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></section>`;
+  }
+  // 节点样式的说明正文：容器恒定存在，便于后续 AI 整理稿挂靠 data-ai-section。
+  function nodeNotes(item){
+    if(item.kind!=='nodes'||!item.entry)return '';
+    const lines=[item.entry.note,item.entry.evidence_status&&'依据：'+item.entry.evidence_status].filter(Boolean);
+    return `<section class="ap-detail-section ap-entry-callout" data-ai-section="${escape(item.id)}:notes"${lines.length?'':' hidden'}><h2>节点说明</h2>${lines.map(line=>`<p>${escape(line)}</p>`).join('')}</section>`;
   }
   function bookCatalog(item){
     if(!isBook(item.record))return '';
@@ -349,7 +377,7 @@ export function createAssetPreview(data){
     const paragraphs = source.site_id ? [record.notes,...(record.observations||[])].filter(Boolean) : record.observations||[];
     const captionLabels = new Set(source.site_id ? (record.media||[]).map(entry=>entry.label) : []);
     const description = paragraphs.filter(line=>!captionLabels.has(line)).map(line => `<p>${catalogText(line,record.names)}</p>`).join('');
-    const curated=record.id.startsWith('WW-LT-COUNTY-') || source.site_id==='fourdculture' || source.site_id==='brooklyn-museum';
+    const curated=record.id.startsWith('WW-LT-COUNTY-') || source.site_id==='fourdculture' || source.site_id==='brooklyn-museum' || source.site_id==='australian-museum';
     const body=description && curated ? `<section class="ap-detail-section ap-entry-callout" data-ai-section="${escape(record.id)}:description"><h2>条目说明</h2>${description}</section>` : description;
     return (affiliation||region?`<dl class="ich-facts">${affiliation}${region}</dl>`:'')+body;
   }
@@ -504,7 +532,15 @@ export function createAssetPreview(data){
     const imageTagged=hasSourceImages(item.record);
     const imageLink=`<a class="ap-bookmark-tag" data-primary-tag href="${imageLibraryHref}">图像</a>`;
     const primaryTag=item.kind==='books' || (detailLabel==='图像' && imageTagged)?'':`<span class="ap-bookmark-tag" data-primary-tag>${escape(detailLabel)}</span>`;
-    const attribute=primaryTag+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
+    // 以 record_id 反查节点样式：馆藏条目与参数化节点互相可达，无需在记录里写死链接。
+    const nodeLinks=(data.nodes||[]).filter(entry=>entry.record_id&&entry.record_id===item.record?.id)
+      .map(entry=>`<a class="ap-bookmark-tag" href="${assetHref('node-'+entry.id)}">关联节点样式 · ${escape(entry.label.replace(/^\d+\s*/,''))}</a>`).join('');
+    const attribute=primaryTag+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'')+nodeLinks;
+    const locationMap=entryLocationMapHTML({
+      regionId:item.record?.source?.regionHref?.split('/').pop(),
+      coordinates:item.record?.source?.coordinates,
+      place:item.record?.place,
+    });
     if(kamon){
       const aliases=sakuraIndex?items.filter(other=>other.kind==='motifs' && other.record?.collection_id==='jp_sakura' && other.record.id!==sakuraPlateId)
         .sort((a,b)=>a.record.id.localeCompare(b.record.id)):[];
@@ -550,12 +586,13 @@ export function createAssetPreview(data){
       ${item.lhasaOutfit||item.id==='recipe-lhasa-bola'?recipePalette(items.filter(row=>row.lhasaOutfit),item.lhasaOutfit?item.id:'recipe-lhasa-'+lhasaRecipe.outfits[0].id):''}
       ${map&&imageCount ? `<div class="ap-located-media ${imageCount===1?'ap-map-pair':'ap-map-sidebar'}"><div>${mediaLayout}</div><aside>${map}</aside></div>` : mediaLayout}
       ${plateDescription(item.record)}
+      ${locationMap}
       <div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'||!mediaModes.length?'hidden':''} role="group" aria-label="展示形式">${mediaModes.map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>
-      ${parameters(item)}${referenceObject(item)}${related(item)}${item.kind==='books'?'':sourceFooter(item)}
+      ${nodeNotes(item)}${parameters(item)}${referenceObject(item)}${related(item)}${item.kind==='books'?'':sourceFooter(item)}
       ${mediaDialog()}`;
   }
   function render(id,assetType='all',params=new URLSearchParams()){
-    items=createAssetItems(data);byId=new Map(items.map(item=>[item.id,item]));
+    items=createAssetItems(data);byId=indexItems(items);
     cleanup();
     imageView=null;
     if(id==='assets'){
@@ -588,14 +625,18 @@ export function createAssetPreview(data){
     if(current?.entry?.id==='qipao')return qipaoPage();
     if(current?.entry?.id==='aoqun')return aoqunPage();
     if(current?.entry?.id==='deang-aigala')return deangAigalaPage();
+    if(current?.hairStyle)return hairPage(current.hairStyle);
     if(current?.children){
-      return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],current.title)}<h1>${escape(current.title)}</h1><div class="ap-card-grid${current.id==='node-hats'?' ap-hat-row':''}">${current.children.map(card).join('')}</div>`;
+      const nested=current.children.find(child=>child.families);
+      const crumbs=[['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes']];
+      if(nested)crumbs.push([current.title,assetHref(current.id)]);
+      return `${breadcrumbHTML(...crumbs,current.title)}<h1>${escape(current.title)}</h1><div class="ap-card-grid${current.id==='node-hats'?' ap-hat-row':''}">${current.children.map(card).join('')}</div>`;
     }
     if(current?.families){
-      return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],'发辫')}<h1>发辫</h1><div class="ap-card-grid">${current.families.map(card).join('')}</div>`;
+      return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['发型','#/asset/node-hair'],'发辫')}<h1>发辫</h1><div class="ap-card-grid">${current.families.map(card).join('')}</div>`;
     }
     if(!current && slug.startsWith('node-')){
-      const families=byId.get('node-braids')?.families || [];
+      const families=items.find(item=>item.id==='node-hair')?.children?.find(child=>child.id==='node-braids')?.families || [];
       const presetId=slug.slice(5);
       current=families.find(f=>f.id===slug || f.variants.some(v=>v.id===presetId));
       if(current)return braidPage(current.variants,current.id===slug?current.initial:presetId);
@@ -673,6 +714,7 @@ export function createAssetPreview(data){
     events=new AbortController();
     if(current.record?.blackSilk || root.querySelector('.ap-sakura-plate'))return;
     mountSourceMaps(root);
+    mountEntryLocationMaps(root);
     if(current.kind==='books')mountContentsScans(root,events.signal);
     if(current?.entry?.id==='norse-band'){mountNorse(root,events.signal);return;}
     if(current?.entry?.id==='leg-warmers'){mountLegWarmers(root,events.signal);return;}
@@ -682,6 +724,7 @@ export function createAssetPreview(data){
     if(current?.entry?.id==='qipao'){mountQipao(root,events.signal);return;}
     if(current?.entry?.id==='aoqun'){mountAoqun(root,events.signal);return;}
     if(current?.entry?.id==='deang-aigala'){mountDeangAigala(root,events.signal);return;}
+    if(current?.hairStyle){mountHair(root,events.signal);return;}
     if(current?.families||current?.children)return;
     if(current?.variants){mountBraid(root,current.variants,events.signal);return;}
     const umbrella=current.entry?.id==='yi-yellow-umbrella'?mountUmbrellaControls(root,events.signal):null;
@@ -739,7 +782,7 @@ export function createAssetPreview(data){
       link.closest('details').open=false;
     },{signal:events.signal});
     const addExpand=(stage,kind)=>stage.insertAdjacentHTML('beforeend',expandIcon(kind));
-    const bindDialog=()=>{const dialog=root.querySelector('.ap-lightbox');if(!dialog)return;dialog.addEventListener('close',()=>{stopImageView?.();stopImageView=null;serial++;document.documentElement.classList.remove('has-media-lightbox');restoreModel();},{signal:events.signal});};
+    const bindDialog=()=>{const dialog=root.querySelector('.ap-lightbox');if(!dialog)return;bindDialogMotion(dialog);dialog.addEventListener('close',()=>{stopImageView?.();stopImageView=null;serial++;document.documentElement.classList.remove('has-media-lightbox');restoreModel();},{signal:events.signal});};
     const update=()=>{stopViewers();root.innerHTML=current?detailWithReferences(current):gallery();onContentChanged?.();bindDialog();syncHatInputs(root,beretParameters);root.querySelectorAll('[data-hat-value]').forEach(output=>{output.textContent=beretParameters[output.dataset.hatValue];});redrawHat=mountHatProfile(root,()=>beretParameters,events.signal);syncHatControls();startViewer();};
     const startViewer=async focusExpand=>{if(mode!=='model'||!current?.asset?.modelAvailable)return;const token=++serial,stage=root.querySelector('.ap-stage');if(!stage)return;try{const {mountViewer}=await import('/viewer.js');if(token!==serial||!stage.isConnected)return;viewer=mountViewer(stage,{root,allowStatic:true,focusNodes:current.asset.focusNodes,initialYaw:current.asset.initialYaw,staticPose:!!current.asset.staticPreview,onFrame:umbrella?.onFrame || (['beret','doctorate'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined),createModel:umbrella?.createModel || (['beret','doctorate'].includes(current.entry?.id)?()=>{beretModel=buildBeret(beretParameters);return beretModel;}:undefined),modelUrl:'/assets/models/'+current.asset.model+'.glb',onError:()=>{if(token!==serial||!stage.isConnected)return;viewer?.cleanup();viewer=null;stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;root.querySelector('.ap-viewer-controls').hidden=true;}});stage.insertAdjacentHTML('beforeend',resetIcon());addExpand(stage,'model');root.querySelector('.ap-viewer-controls').hidden=false;root.querySelector('[data-view-mode="model"] span').textContent='三维模型';if(focusExpand)stage.querySelector('.ap-expand')?.focus();}catch{if(token===serial&&stage.isConnected)stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;}};
     const openImage = (dialog,illustration) => {
@@ -757,7 +800,9 @@ export function createAssetPreview(data){
       dialog.querySelector('[data-shelf-feedback]').textContent='';
       stage.tabIndex = 0;
       stage.setAttribute('aria-label', '图片视图，放大后可拖拽或使用方向键移动');
-      dialog.showModal();
+      const hint = dialog.querySelector('[data-lightbox-hint]');
+      if (hint) { hint.textContent = '滚轮缩放 · 拖拽移动'; hint.hidden = false; }
+      openDialog(dialog);
       document.documentElement.classList.add('has-media-lightbox');
       stopImageView = mountImageView(stage, img, dialog.querySelector('.ap-image-controls'));
     };
@@ -768,7 +813,8 @@ export function createAssetPreview(data){
       dialog.dataset.mode='model';
       dialog.querySelector('[data-lightbox-stage]').replaceChildren(stage);
       const slot=dialog.querySelector('[data-lightbox-controls]');slot.replaceChildren(controls);slot.hidden=false;
-      dialog.showModal();document.documentElement.classList.add('has-media-lightbox');
+      const hint=dialog.querySelector('[data-lightbox-hint]');if(hint)hint.hidden=true;
+      openDialog(dialog);document.documentElement.classList.add('has-media-lightbox');
     };
     root.addEventListener('click',async event=>{
       if(event.target.closest('[data-read-scans]')){try{await openScans(root,current.record.id);}catch(error){root.querySelector('[data-scans]').textContent=error.message;}return;}
@@ -832,10 +878,10 @@ export function createAssetPreview(data){
         return;
       }
       if(button.dataset.expandMedia){const dialog=root.querySelector('.ap-lightbox');if(button.dataset.expandMedia==='model')await openModel(dialog);else openImage(dialog,button.closest('[data-illustration]')?.querySelector('img'));return;}
-      if(button.hasAttribute('data-close-lightbox')){button.closest('dialog')?.close();return;}
+      if(button.hasAttribute('data-close-lightbox')){closeDialog(button.closest('dialog'));return;}
       if(button.hasAttribute('data-start-viewer'))startViewer();
     },{signal:events.signal});
-    root.addEventListener('click',event=>{if(event.target.matches?.('.ap-lightbox'))event.target.close();},{signal:events.signal});
+    bindDialogMotion(root.querySelector('.ap-lightbox'));
     bindDialog();
     startViewer();
   }

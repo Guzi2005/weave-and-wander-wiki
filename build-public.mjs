@@ -9,9 +9,12 @@ import {includePrintBook} from './public/library/uyghur-print-book.js';
 import {addLithuaniaCounties} from './lib/lithuania-counties.mjs';
 import {addFourDCultureRecords} from './lib/fourdculture.mjs';
 import {addBrooklynMuseumRecords} from './lib/brooklyn-museum.mjs';
+import {addAustralianMuseumRecords} from './lib/australian-museum.mjs';
+import {normalizeModelCatalogRecords} from './lib/model-catalog.mjs';
 import {addLiangshanRecords} from './lib/liangshan-book.mjs';
 import {researchCoverPath} from './lib/store.mjs';
 import {collectionStats,loadLibraryAssets} from './lib/library-assets.mjs';
+import {collectReferenced,findBrokenRefs,mirrorFilter} from './lib/versioned-mirror.mjs';
 import { readFile, writeFile, mkdir, copyFile, readdir, rm, cp, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -25,7 +28,7 @@ let db;
 try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'utf8')); }
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
 normalizeImportedBookIds(db);
-addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db);
+addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addAustralianMuseumRecords(db); normalizeModelCatalogRecords(db);
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
@@ -109,23 +112,19 @@ if (avatarBytes.length > PART_SIZE) {
 // A new module path invalidates browsers' cached library dependency graph.
 // Copy only JS and tiny inlineable metadata into the versioned mirror so heavy
 // static assets (fonts, covers, GeoJSON/TopoJSON, catalog JSONs) stay single-copy under /library/.
+// Files that mirrored modules reference relatively must come along, otherwise the
+// browser resolves them inside the mirror and the whole dynamic import chain fails.
 const versionedLibrary = `library-${PUBLIC_VERSION}`;
-const skipVersionedDirs = new Set(['article-fonts', 'book-covers', 'icons', 'object-masks']);
-const skipVersionedFiles = new Set(['black-silk-catalog.json', 'black-silk-plates.json', 'patterns.json', 'world-m49.json']);
+const mirrorKeep = mirrorFilter(await collectReferenced(path.join(output, 'library')));
 await cp(path.join(output, 'library'), path.join(output, versionedLibrary), {
   recursive: true,
   force: true,
   filter(src) {
-    const rel = path.relative(path.join(output, 'library'), src);
-    if (!rel) return true;
-    const parts = rel.split(path.sep);
-    if (skipVersionedDirs.has(parts[0]) || parts.includes('book-scans')) return false;
-    const base = parts[parts.length - 1];
-    if (skipVersionedFiles.has(base) || base === 'book-ocr.json') return false;
-    if (/\.(?:woff2|webp|png|jpe?g|gif|svg|css|geo\.json|topo\.json)$/i.test(base)) return false;
-    return true;
+    return mirrorKeep(path.relative(path.join(output, 'library'), src));
   }
 });
+const mirrorProblems = await findBrokenRefs(path.join(output, versionedLibrary), {root: output, label: versionedLibrary});
+if (mirrorProblems.length) throw new Error('版本化模块镜像存在无法解析的引用：\n' + mirrorProblems.join('\n'));
 for (const entry of ['app.js', 'library/asset-preview.js', `${versionedLibrary}/asset-preview.js`]) {
   const target = path.join(output, entry);
   const source = await readFile(target, 'utf8');
@@ -197,7 +196,7 @@ for (const entry of libraryAssets.nodes) {
 }
 await writeFile(nodeManifestPath,JSON.stringify(nodeManifest));
 const sourceRecords=[...db.records,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
-const publicMediaPath=/^\/(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:4dculture|limis|black-silk\/plates|brooklyn-museum)\/)?|media\/)[A-Za-z0-9._-]+$/;
+const publicMediaPath=/^\/(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:4dculture|limis|black-silk\/plates|brooklyn-museum|australian-museum)\/)?|media\/)[A-Za-z0-9._-]+$/;
 const mediaPaths = sourceRecords.flatMap(record => (record.media || []).map(media => media.path).filter(p => publicMediaPath.test(p)));
 const researchResources = db.researchResources || [];
 for (const resource of researchResources) {
@@ -292,7 +291,7 @@ export default {async fetch(request,env){
    url.hostname='ww-wiki.fluorescentmice.fun';
    return Response.redirect(url.toString(),301);
  }
- if(url.pathname.startsWith('/api/auth/') || (url.pathname==='/api/admin/reviews'||url.pathname.startsWith('/api/admin/reviews/')) || ['/api/section-edits','/api/admin/section-edits','/api/admin/section-edits/history','/api/admin/section-edits/rollback','/api/admin-applications','/api/admin/access','/api/admin','/api/admin/invites','/api/admin/role','/api/admin/revoke'].includes(url.pathname)){
+ if(url.pathname.startsWith('/api/auth/') || (url.pathname==='/api/admin/reviews'||url.pathname.startsWith('/api/admin/reviews/')) || (url.pathname==='/api/admin/origins'||url.pathname.startsWith('/api/admin/origins/')) || ['/api/origins','/api/media-annotations','/api/section-edits','/api/admin/section-edits','/api/admin/section-edits/history','/api/admin/section-edits/rollback','/api/admin-applications','/api/admin/access','/api/admin','/api/admin/invites','/api/admin/role','/api/admin/revoke'].includes(url.pathname)){
    const contributions = url.pathname==='/api/auth/contributions' ? (await loadWorkerData(env,url)).contributions : {};
    return handleAccounts(request,env.ACCOUNTS,contributions);
  }
@@ -393,6 +392,15 @@ await writeFile(path.join(output, '_headers'), [
   '/account.html',
   '  Cache-Control: public, max-age=0, must-revalidate',
   '/admin.html',
+  '  Cache-Control: public, max-age=0, must-revalidate',
+  // 自包含错误页：样式内联在文档里，需要单独放开 style-src。
+  '/library/error.html',
+  "  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:",
+  '  Cache-Control: public, max-age=0, must-revalidate',
+  // 启动层资源必须每次回源校验，失败兜底不能被旧缓存拖住。
+  '/library/boot.css',
+  '  Cache-Control: public, max-age=0, must-revalidate',
+  '/library/boot.js',
   '  Cache-Control: public, max-age=0, must-revalidate',
   '/wiki.bundle.css',
   '  Cache-Control: public, max-age=31536000, immutable',

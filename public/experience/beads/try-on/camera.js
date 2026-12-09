@@ -1,14 +1,16 @@
-import {Euler,Quaternion} from '../../../vendor/three/build/three.module.js';
 import {makePreset,parseStrand} from '../model.js';
-import {braceletRenderer} from './bracelet.js';
 import {wristPose,trackWrist} from './wrist.js';
 import {neckPose} from './neck.js';
+import {disposeArRuntime,getArDetector,onArProgress,prefetchArRuntime,prewarmArDetectors} from '../../ar-runtime.js';
 
 const $=s=>document.querySelector(s);
 const video=$('video'),canvas=$('canvas'),button=$('#camera'),swap=$('#switch-camera');
-const previewBasis=new Quaternion().setFromEuler(new Euler(.8,.2,-.22));
-const necklaceBasis=new Quaternion().setFromEuler(new Euler(-.14,.12,0));
-let session=null,render,initialized=false,neck=false;
+// three 有 2MB 多，静态引入会挡在识别模型预热前面；改为按需加载。
+let previewBasis=null,necklaceBasis=null;
+let session=null,render,initialized=false,neck=false,detector=null,stopProgress=null;
+
+// 页面一打开先预热 wasm 运行时；具体要哪个识别器等图纸到位再定，避免白下 6MB。
+prefetchArRuntime([]);
 function message(mode,status=''){
   if($('#mode').textContent!==mode)$('#mode').textContent=mode;
   if($('#status').textContent!==status)$('#status').textContent=status;
@@ -24,9 +26,10 @@ function cameraButton(on){
 }
 function stop(status='轻点开启摄像头'){
   const old=session;session=null;
+  stopProgress?.();stopProgress=null;
   if(old){
     cancelAnimationFrame(old.frame);
-    old.stream?.getTracks().forEach(t=>t.stop());old.detector?.close();
+    old.stream?.getTracks().forEach(t=>t.stop());
   }
   video.pause();video.srcObject=null;$('#stage').classList.remove('live');
   swap.hidden=true;cameraButton(false);message(neck?'项链预览':'手串预览',status);preview();
@@ -49,16 +52,12 @@ async function start(deviceId){
     }).catch(()=>{});
     video.srcObject=stream;video.classList.toggle('mirror',mirror);
     await video.play();if(session!==live)return;
-    render(null,mirror);$('#stage').classList.add('live');message(neck?'正在载入肩部识别':'正在载入手部识别');
-    const {FilesetResolver,HandLandmarker,PoseLandmarker}=await import('/vendor/mediapipe/vision_bundle.mjs');
-    const wasm=await FilesetResolver.forVisionTasks('/vendor/mediapipe/wasm');
+    render(null,mirror);$('#stage').classList.add('live');message(neck?'正在准备肩部识别':'正在准备手部识别');
+    stopProgress=onArProgress(value=>{if(value<1)message(neck?'正在准备肩部识别':'正在准备手部识别',`识别模型 ${Math.round(value*100)}%`);});
+    try{detector=await getArDetector(neck?'pose':'hand');}
+    catch{if(session===live)stop('识别模型未能载入，轻点重试。');return;}
     if(session!==live)return;
-    const detector=neck?await PoseLandmarker.createFromOptions(wasm,{baseOptions:{modelAssetPath:'/vendor/mediapipe/pose_landmarker_lite.task'},
-      runningMode:'VIDEO',numPoses:1,outputSegmentationMasks:false}):
-      await HandLandmarker.createFromOptions(wasm,{baseOptions:{modelAssetPath:'/vendor/mediapipe/hand_landmarker.task'},
-      runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.35,minHandPresenceConfidence:.35,minTrackingConfidence:.45});
-    if(session!==live){detector.close();return;}
-    live.detector=detector;
+    stopProgress?.();stopProgress=null;
     let lastVideo=-1,lastFrame=-Infinity,lastSeen=-Infinity,pose=null;
     function frame(now){
       if(session!==live)return;
@@ -95,6 +94,14 @@ async function init(strand,autostart){
     const title=neck?'项链试戴':'手串试戴';
     document.title=title+' · W&W 工坊';$('main').setAttribute('aria-label',title);canvas.setAttribute('aria-label',title+'预览');
     message(title,'轻点开启摄像头');
+    // 图纸到位后才知道是手串还是项链，这时先预热真正要用的那个识别器，
+    // 再去加载 three，模型下载不必排在渲染器后面。
+    prefetchArRuntime([neck?'pose':'hand']);
+    prewarmArDetectors([neck?'pose':'hand']);
+    const [{Euler,Quaternion},{braceletRenderer}]=await Promise.all([
+      import('../../../vendor/three/build/three.module.js'),import('./bracelet.js')]);
+    previewBasis=new Quaternion().setFromEuler(new Euler(.8,.2,-.22));
+    necklaceBasis=new Quaternion().setFromEuler(new Euler(-.14,.12,0));
     render=await braceletRenderer(canvas,design);button.disabled=false;preview();
     if(autostart&&!document.hidden)await start();
   }catch{message('无法显示首饰','请返回排珠台重新试戴。');}
@@ -109,7 +116,7 @@ button.onclick=()=>session?stop():start();
 swap.onclick=()=>{const id=session?.next;if(id){stop();start(id);}};
 addEventListener('keydown',e=>{if(e.key==='Escape')back();});
 addEventListener('resize',preview);
-addEventListener('pagehide',()=>stop());
+addEventListener('pagehide',()=>{stop();disposeArRuntime();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&session)stop();});
 if(parent===window)init(makePreset(0),false);
 else{
