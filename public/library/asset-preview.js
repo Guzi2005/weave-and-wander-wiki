@@ -111,8 +111,7 @@ export function createAssetItems(data){
     // 「发型」是父卡片；符合发辫定义的收进其下的「发辫」子卡片，其余发型平铺在「发型」里。
     const hairCard=style=>({id:'node-'+style.id,kind:'nodes',title:style.title,cover:'/assets/node-styles/hair/'+style.id+'.webp',hairStyle:style});
     items.push({id:'node-hair',kind:'nodes',title:'发型',cover:braidCover('family'),children:[
-      {id:'node-braids',kind:'nodes',title:'发辫',cover:braidCover('family'),families:[...braidFamilies(variants),bunAccessory]},
-      ...braidHairStyles.map(hairCard),
+      {id:'node-braids',kind:'nodes',title:'发辫',cover:braidCover('family'),families:[...braidFamilies(variants),bunAccessory],children:braidHairStyles.map(hairCard)},
       ...looseHairStyles.map(hairCard),
     ]});
   }
@@ -145,10 +144,16 @@ export function createAssetItems(data){
   ]});
   return items;
 }
-// Nested cards (children of a family card) must be addressable by their own slug.
+// Nested cards (children of a family card, at any depth) must be addressable by their own slug.
 const indexItems=list=>{
-  const map=new Map(list.map(item=>[item.id,item]));
-  for(const item of list)for(const child of item.children||[])if(!map.has(child.id))map.set(child.id,child);
+  const map=new Map();
+  const walk=rows=>{
+    for(const item of rows||[]){
+      if(!map.has(item.id))map.set(item.id,item);
+      walk(item.children);
+    }
+  };
+  walk(list);
   return map;
 };
 export function createAssetPreview(data){
@@ -626,14 +631,16 @@ export function createAssetPreview(data){
     if(current?.entry?.id==='aoqun')return aoqunPage();
     if(current?.entry?.id==='deang-aigala')return deangAigalaPage();
     if(current?.hairStyle)return hairPage(current.hairStyle);
+    if(current?.families){
+      // 发辫卡片同时收录参数化辫子族与符合发辫定义的游戏内发型。
+      const extras=(current.children||[]).map(card).join('');
+      return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['发型','#/asset/node-hair'],'发辫')}<h1>发辫</h1><div class="ap-card-grid">${current.families.map(card).join('')}${extras}</div>`;
+    }
     if(current?.children){
       const nested=current.children.find(child=>child.families);
       const crumbs=[['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes']];
       if(nested)crumbs.push([current.title,assetHref(current.id)]);
       return `${breadcrumbHTML(...crumbs,current.title)}<h1>${escape(current.title)}</h1><div class="ap-card-grid${current.id==='node-hats'?' ap-hat-row':''}">${current.children.map(card).join('')}</div>`;
-    }
-    if(current?.families){
-      return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['发型','#/asset/node-hair'],'发辫')}<h1>发辫</h1><div class="ap-card-grid">${current.families.map(card).join('')}</div>`;
     }
     if(!current && slug.startsWith('node-')){
       const families=items.find(item=>item.id==='node-hair')?.children?.find(child=>child.id==='node-braids')?.families || [];

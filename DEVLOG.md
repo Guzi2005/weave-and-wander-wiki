@@ -1517,3 +1517,15 @@
 - 部署 `https://46fb18dd.ww-wiki.pages.dev`，无头 Edge 截图确认详情页显示新封面且无裁切。
 
 **踩坑**：`field-update` 会删除提交列表之外的选项，而 `field-list` 只返回前 50 个（实际 135 个）。第一次按回填前快照重建选项列表，误删了刚加的 8 个书名选项，导致 8 条记录书名被清空。正确做法是选项列表取「field-list 返回 ∪ 全部记录在用值」，并在 `field-update` 后等待约 8 秒再写记录，否则 `record-batch-update` 仍按旧字段定义校验而报 not_found。
+
+## 2026-12-09 · 旗袍布料解算与节点样式发型体系
+
+- `garment-patterns-model.js` 新增 `axisLoft()` / `axisRingPoints()`：袖环改为沿手臂轴线建立正交标架生成，袖口不再恒平行于地面。裸臂中心线抽成共享常量 `ARM_PROFILE` + `armSectionAt(y)`，袖子中心线与环半径都跟随手臂，袖口滚边用 `axisRingPoints()` 收口。袄裙阔袖与蕾丝珠同改。修复前袖口中心偏离手臂中心 0.024 导致穿模。
+- 新增 Verlet 布料解算 `createClothSolve()` / `stepClothSolve()`：从 index buffer 建邻接距离约束，顶部 pinRows 钉固、权重按高度渐变、collider 软回拉；`updateGarmentPhysics()` 在原 twist 逻辑后按摆动能量驱动，静止后 `settled` 跳过。旗袍袖子（pinRows 2 / stiffness 0.70 / gravity 0.30 / collider 0.20）与衣身、袄裙袖子与裙身均接入。
+- 节点样式新增「发型」父卡片，「发辫」收为其子卡片；`indexItems()` 改为递归遍历，使任意深度的子卡片都能按自身 slug 寻址。
+- 接入 11 款游戏内发型：7 款参数化发型（`garment_lab` 的 `HAIR_SLOT_OPTIONS`，由 `tools/export_wiki_hair.gd` 导出）与 4 款员工纸偶发型（`PaperDoll.hair_style` 0–3，由新增的 `tools/export_wiki_hair_legacy.gd` 导出）。其中「双侧麻花辫」符合发辫定义，收进「发辫」卡片。
+- 新增 `public/library/hair-styles.js`、`hair-style-page.js` 与 `public/assets/node-styles/hair/` 下 11 个 GLB + 封面。发型详情页加「斜侧 / 侧面 / 背面 / 正面」视角切换，脑后马尾与发髻可从侧面、背面看清。
+- `library.css` 新增 `.hair-view-angles` 分段按钮样式。
+- 项目检查通过（398 文件），`npm test` 400 项全过，`npm run build:public` 完成。
+
+**踩坑**：`VolumeDoll.configure()` 在 headless 下会中途退出（先建的平面插画与 rig 阶段失败），`_build_volume_head()` 根本没跑到，`hair_root` 是空的。导出脚本改为只搭最小 rig（`body_rig` + 直接调 `_build_volume_head()`）后正常。另外 `ShaderMaterial` 的 `use_vertex_color` 参数为 null 时 `bool(null)` 会报「Nonexistent 'bool' constructor」，要写成 `== true`。

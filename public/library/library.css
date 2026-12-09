@@ -633,6 +633,11 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .modern-acc-seg span{display:block;width:100%;padding:5px 8px;text-align:center;font:12px/1.35 var(--sans);color:var(--ink-soft);transition:background .15s,color .15s}
 .modern-acc-seg:hover span{background:color-mix(in srgb,var(--sage) 8%,transparent);color:var(--ink)}
 .modern-acc-seg input[type="radio"]:checked+span{background:var(--sage);color:var(--paper);font-weight:500}
+.hair-view-angles{display:flex;margin:8px 0;border:1px solid var(--line-dark);background:var(--paper);border-radius:2px;overflow:hidden}
+.hair-view-angles button{flex:1 1 0;margin:0;padding:5px 8px;border:0;border-left:1px solid var(--line-dark);background:transparent;font:12px/1.35 var(--sans);color:var(--ink-soft);cursor:pointer;transition:background .15s,color .15s}
+.hair-view-angles button:first-child{border-left:0}
+.hair-view-angles button:hover{background:color-mix(in srgb,var(--sage) 8%,transparent);color:var(--ink)}
+.hair-view-angles button[aria-pressed="true"]{background:var(--sage);color:var(--paper);font-weight:500}
 .modern-acc-seg input[type="radio"]:focus-visible+span{outline:2px solid var(--indigo);outline-offset:-2px}
 .modern-acc-color-row{display:grid;gap:6px;margin:8px 0}
 .modern-acc-color-row.modern-acc-color-aligned{display:grid;grid-template-columns:5.6em minmax(0,1fr) auto;align-items:center;gap:10px;margin:9px 0}
