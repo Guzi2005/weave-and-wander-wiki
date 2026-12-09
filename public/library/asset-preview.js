@@ -38,6 +38,7 @@ import {deangAigalaPage,mountDeangAigala} from './ethnic-pendants-page.js';
 import {braidPage,mountBraid} from './braid-preview.js';
 import {hairPage,mountHair} from './hair-style-page.js';
 import {hairStyles,braidHairStyles,looseHairStyles} from './hair-styles.js';
+import {yiHeadwrapPage,mountYiHeadwrap} from './yi-headwrap-page.js';
 import {materialSections,tabSections} from './navigation-sections.js';
 import {lineIcon} from './line-icons.js';
 import {mountImageView} from './image-view.js';
@@ -123,6 +124,7 @@ export function createAssetItems(data){
     return item;
   };
   const hatItems=data.nodes.filter(entry=>entry.group==='hats'&&!variants.includes(entry)).map(nodeItem);
+  hatItems.unshift({id:'node-yi-headwrap',kind:'nodes',title:'彝族头帕',cover:'/assets/node-styles/yi-headwrap.webp',yiHeadwrap:true,group:'hats'});
   if(hatItems.length){
     items.push({id:'node-hats',kind:'nodes',title:'帽子',cover:'/assets/node-styles/hats-family.webp',children:hatItems});
     items.push(...hatItems);
@@ -308,10 +310,17 @@ export function createAssetPreview(data){
       if(match)addFact(match[1],match[2]);else if(!/^(目录|简介)：/u.test(line))notes.push(line);
     }
     for(const [label,value,source] of entry?.facts||[])addFact(label,source==='PDF'?`PDF · ${value}`:value);
+    // 发行/印刷/印数/印张/定价/版次这类版权页细节默认收起，保持基本信息一眼可读。
+    // 按语义归类而非只认六个词：版印记录、开本印张、统一书号等同属这一组。
+    const COLLAPSED_FACTS=/^(发行|印刷|印数|印张|定价|版次|版印记录|开本印张|统一书号)$/u;
+    const mainRows=[],detailRows=[];
     for(const [label,values] of facts){
       if(label==='副标题' && titles?.subtitle)values.delete(titles.subtitle);
-      if(values.size)rows.push(`<dt>${escape(label)}</dt><dd>${[...values.values()].map(escape).join(' / ')}</dd>`);
+      if(!values.size)continue;
+      const row=`<dt>${escape(label)}</dt><dd>${[...values.values()].map(escape).join(' / ')}</dd>`;
+      (COLLAPSED_FACTS.test(label)?detailRows:mainRows).push(row);
     }
+    rows.push(...mainRows);
     rows.push(`<dt>档案编号</dt><dd>${escape(item.record.id)}</dd>`);
     const evidence=(entry?.imprints||[]).map(({image})=>
       `<details><summary>版权页</summary><a href="${escape(image)}" target="_blank" rel="noopener"><img class="ap-imprint" src="${escape(image)}" alt="版权页" loading="lazy"></a></details>`).join('');
@@ -329,8 +338,11 @@ export function createAssetPreview(data){
       field('扫描原页',scan?.pages.map(page=>`<a href="https://archive.org/details/${encodeURIComponent(scan.item)}/page/n${page.index}/mode/1up" target="_blank" rel="noreferrer" title="Internet Archive · 扫描叶号 ${page.leaf}">${escape(page.label)}</a>`).join(' '));
       return `<details class="ap-edition"${ed.primary?' open':''}><summary>${escape(ed.year)} 年 · ${escape(ed.statement)}</summary><dl>${fields.join('')}</dl></details>`;
     });
-    if(editions.length)rows.push(`<dt>版次</dt><dd class="ap-edition-fields">${editions.join('')}</dd>`);
-    return `<div class="ap-book-catalog"${reviewAttribute(item,entry,'catalog')}><h2>基本信息</h2><dl class="ich-facts">${rows.join('')}</dl>${notes.map(note=>`<p>${escape(note)}</p>`).join('')}${evidence}</div>`;
+    if(editions.length)detailRows.push(`<dt>版次</dt><dd class="ap-edition-fields">${editions.join('')}</dd>`);
+    const detailBlock=detailRows.length
+      ? `<details class="ap-book-print"><summary>版印信息</summary><dl class="ich-facts">${detailRows.join('')}</dl></details>`
+      : '';
+    return `<div class="ap-book-catalog"${reviewAttribute(item,entry,'catalog')}><h2>基本信息</h2><dl class="ich-facts">${rows.join('')}</dl>${detailBlock}${notes.map(note=>`<p>${escape(note)}</p>`).join('')}${evidence}</div>`;
   }
   function reviewAttribute(item,entry,section){
     return entry?.aiSections?.includes(section)?` data-ai-section="${escape(canonicalBookId(item.id))}:${section}"`:'';
@@ -630,6 +642,7 @@ export function createAssetPreview(data){
     if(current?.entry?.id==='qipao')return qipaoPage();
     if(current?.entry?.id==='aoqun')return aoqunPage();
     if(current?.entry?.id==='deang-aigala')return deangAigalaPage();
+    if(current?.yiHeadwrap)return yiHeadwrapPage();
     if(current?.hairStyle)return hairPage(current.hairStyle);
     if(current?.families){
       // 发辫卡片同时收录参数化辫子族与符合发辫定义的游戏内发型。
@@ -731,6 +744,7 @@ export function createAssetPreview(data){
     if(current?.entry?.id==='qipao'){mountQipao(root,events.signal);return;}
     if(current?.entry?.id==='aoqun'){mountAoqun(root,events.signal);return;}
     if(current?.entry?.id==='deang-aigala'){mountDeangAigala(root,events.signal);return;}
+    if(current?.yiHeadwrap){mountYiHeadwrap(root,events.signal);return;}
     if(current?.hairStyle){mountHair(root,events.signal);return;}
     if(current?.families||current?.children)return;
     if(current?.variants){mountBraid(root,current.variants,events.signal);return;}

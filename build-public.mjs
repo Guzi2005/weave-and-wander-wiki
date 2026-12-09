@@ -15,7 +15,7 @@ import {addLiangshanRecords} from './lib/liangshan-book.mjs';
 import {researchCoverPath} from './lib/store.mjs';
 import {collectionStats,loadLibraryAssets} from './lib/library-assets.mjs';
 import {collectReferenced,findBrokenRefs,mirrorFilter} from './lib/versioned-mirror.mjs';
-import { readFile, writeFile, mkdir, copyFile, readdir, rm, cp, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile, readdir, rm, cp, stat, access } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -196,7 +196,7 @@ for (const entry of libraryAssets.nodes) {
 }
 await writeFile(nodeManifestPath,JSON.stringify(nodeManifest));
 const sourceRecords=[...db.records,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
-const publicMediaPath=/^\/(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:4dculture|limis|black-silk\/plates|brooklyn-museum|australian-museum)\/)?|media\/)[A-Za-z0-9._-]+$/;
+const publicMediaPath=/^\/(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:4dculture|limis|black-silk\/plates|brooklyn-museum|australian-museum|uyghur-print)\/)?|media\/)[A-Za-z0-9._-]+$/;
 const mediaPaths = sourceRecords.flatMap(record => (record.media || []).map(media => media.path).filter(p => publicMediaPath.test(p)));
 const researchResources = db.researchResources || [];
 for (const resource of researchResources) {
@@ -217,6 +217,22 @@ for (const mediaPath of new Set(mediaPaths)) {
   const relative=mediaPath.slice(1),from=path.join(source,relative),to=path.join(output,relative);
   await mkdir(path.dirname(to),{recursive:true});
   await copyFile(from,to);
+}
+// 守卫：记录引用了实际存在的媒体文件，却不在公开白名单里，会在线上渲染成空占位符。
+// 这类遗漏只能靠肉眼发现，直接让构建失败。/library/book-covers/ 走 coverManifest 另一条复制路径，不在此列。
+const exists = async file => { try { await access(file); return true; } catch { return false; } };
+{
+  const dropped=[];
+  for (const record of sourceRecords) {
+    for (const media of record.media || []) {
+      const p=media.path;
+      if (!p || publicMediaPath.test(p) || p.startsWith('/library/book-covers/')) continue;
+      if (await exists(path.join(source,p.slice(1)))) dropped.push(`${record.id}  ${p}`);
+    }
+  }
+  if (dropped.length) {
+    throw new Error('以下媒体文件存在但被 publicMediaPath 白名单挡掉，线上会缺图；请把目录加进 build-public.mjs 的 publicMediaPath：\n  ' + [...new Set(dropped)].join('\n  '));
+  }
 }
 const publicRecords = sourceRecords.map(r => ({
   id:r.id, title:r.title, record_type:r.record_type, category:r.category,

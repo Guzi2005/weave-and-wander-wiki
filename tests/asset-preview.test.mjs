@@ -32,12 +32,16 @@ test('资料展示引用项目档案，覆盖现有资料形式和套装部件',
   const summary=nodes.find(row=>row.id==='node-hats');
   assert.equal(summary.title,'帽子');
   assert.equal(summary.families,undefined);
-  assert.deepEqual(summary.children.map(row=>row.id),hats.map(row=>'node-'+row.id));
+  // 彝族头帕是页面内合成的节点样式卡片（不进 manifest），排在 manifest 帽子之前。
+  assert.deepEqual(summary.children.map(row=>row.id),['node-yi-headwrap',...hats.map(row=>'node-'+row.id)]);
   for(const hat of hats){
     const row=nodes.find(item=>item.id==='node-'+hat.id);
     assert.equal(row.group,'hats');
     assert.equal(row.cover,hat.image);
   }
+  const headwrap=nodes.find(item=>item.id==='node-yi-headwrap');
+  assert.equal(headwrap.group,'hats');
+  assert.equal(headwrap.cover,'/assets/node-styles/yi-headwrap.webp');
   const ungrouped=data.nodes.filter(row=>!row.group&&row.parameters?.['辫半宽 / m']==null);
   assert.deepEqual(nodes.filter(row=>!row.group&&!row.families&&!row.children).map(row=>row.id),ungrouped.map(row=>'node-'+row.id));
   const preview=createAssetPreview(data);

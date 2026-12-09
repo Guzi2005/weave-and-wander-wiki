@@ -1,262 +1,221 @@
-// 彝族头帕（瓦片头帕）几何。
-//
-// 坐标空间与 scalp-surface.js 一致：Head 节点局部空间，+Z 朝脸、+Y 朝上、+X 朝右，
-// 头皮中心 SCALP_CENTER。头帕由四类节点拼成：
-//   WrapCap   帽身   —— 多层布叠缠盖住整个头顶，前低后高，带环状缠绕棱
-//   WrapBrim  前檐   —— 从额前向前下方弯垂的「瓦片」叠压，折边棱朝前，下缘露出内衬
-//   WrapTail  后尾   —— 从头顶后方翘起的一片弧形布，内侧朝前露出内衬
-//   WrapTies  侧垂带 —— 从头顶两侧垂到耳后的两条布带
-//
-// 「瓦片」是本模型的核心：每层布从前缘折回，再铺下一层，于是截面呈「之」字形，
-// 层与层之间形成一级级台阶和朝前的折边棱，而不是一整片平滑的帽檐。
+// 彝族头帕：厚瓦片层叠 + 头冠式盘辫压固两个节点。
+// Head-local：+Z 朝脸、+Y 朝上。最底层红色，其余为黑表布；盘辫压住前缘与两侧。
 import * as T from '../vendor/three/build/three.module.js';
-import { scalpSurfacePoint, scalpSurfaceNormal } from './scalp-surface.js';
+import { loadKnots, centerPath, CROWN_BRAID_DEFAULTS } from './braid-crown-path.js';
+import { buildBraidAssembly } from './braid-assembly.js';
 
-const TAU = Math.PI * 2;
-const rad = T.MathUtils.degToRad;
-const lerp = T.MathUtils.lerp;
+const smooth = (a, b, x) => T.MathUtils.smoothstep(x, a, b);
 
 export const WRAP_DEFAULTS = {
-  surfaceColor: '#1d1d21',
-  liningColor: '#b3142c',
-  frontLength: 0.135,
-  backLength: 0.25,
-  layerThickness: 0.0075,
-  layers: 5,
-  capLayers: 3,
+  surfaceColor: '#202024',
+  liningColor: '#b51231',
+  frontLength: 0.30,
+  backLength: 0.28,
+  halfWidth: 0.29,
+  gableHeight: 0.100,
+  pitchHeight: 0.110,
+  layerThickness: 0.006,
+  layerGap: 0.006,
+  layers: 8,
+  backLift: 0.070,
+  braidColor: '#302830',
+  braidWidth: 0.052,
 };
 
 function emptyBuffer() {
   return { positions: [], colors: [], indices: [] };
 }
 
-function pushQuad(buf, a, b, c, d, colA, colB, colC, colD) {
-  const base = buf.positions.length / 3;
-  buf.positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z);
-  buf.colors.push(colA.r, colA.g, colA.b, colB.r, colB.g, colB.b, colC.r, colC.g, colC.b, colD.r, colD.g, colD.b);
-  buf.indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+function pushVertex(buf, p, c) {
+  buf.positions.push(p.x, p.y, p.z);
+  buf.colors.push(c.r, c.g, c.b);
+  return buf.positions.length / 3 - 1;
+}
+
+function pushGrid(buf, rows, reverse = false) {
+  const start = buf.positions.length / 3;
+  const width = rows[0].length;
+  for (const row of rows) for (const cell of row) pushVertex(buf, cell.p, cell.c);
+  for (let v = 0; v < rows.length - 1; v++) {
+    for (let u = 0; u < width - 1; u++) {
+      const a = start + v * width + u;
+      const b = a + 1;
+      const c = a + width;
+      const d = c + 1;
+      if (reverse) buf.indices.push(a, c, b, b, c, d);
+      else buf.indices.push(a, b, c, b, d, c);
+    }
+  }
+}
+
+function pushQuad(buf, a, b, c, d, color) {
+  const ia = pushVertex(buf, a, color);
+  const ib = pushVertex(buf, b, color);
+  const ic = pushVertex(buf, c, color);
+  const id = pushVertex(buf, d, color);
+  buf.indices.push(ia, ib, ic, ib, id, ic);
 }
 
 function toGeometry(buf) {
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(buf.positions, 3));
-  g.setAttribute('color', new T.Float32BufferAttribute(buf.colors, 3));
-  g.setIndex(buf.indices);
-  g.computeVertexNormals();
-  return g;
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.Float32BufferAttribute(buf.positions, 3));
+  geometry.setAttribute('color', new T.Float32BufferAttribute(buf.colors, 3));
+  geometry.setIndex(buf.indices);
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
-const shade = (tint, k) => new T.Color(tint.r * k, tint.g * k, tint.b * k);
-
-// 沿伸出方向的弯曲：t 是归一化位移，返回径向位移与抬升。
-// bend>0 向上卷（后尾），bend<0 向下垂（前檐）。
-function arc(t, length, bend) {
-  return { r: length * t, h: bend * length * t * t };
+// 一片瓦的中面。u 左右、v 前后；两个方向分别形成「人」字坡。
+function tilePoint(P, u, v, layer, side = 0) {
+  const bottomExtra = layer === 0 ? 0.035 : 0;
+  const shrink = 1 + bottomExtra - layer * 0.009;
+  const x = u * P.halfWidth * shrink * (1 - 0.160 * Math.pow(Math.abs(v), 4));
+  const depth = v >= 0 ? P.frontLength : P.backLength;
+  const z = v * depth * shrink * (1 - 0.160 * Math.pow(Math.abs(u), 4));
+  const baseY = 0.460 + layer * (P.layerThickness + P.layerGap);
+  // 两个方向都是真正可读的人字陡坡，不是近乎平板的浅拱。
+  const roof = P.gableHeight * (1 - Math.pow(Math.abs(u), 1.25))
+    + P.pitchHeight * (1 - Math.pow(Math.abs(v), 1.25));
+  const rearCurl = P.backLift * Math.pow(smooth(0.52, 1, -v), 1.5);
+  const cornerEase = 0.010 * Math.pow(Math.abs(u * v), 2);
+  const y = baseY + roof + rearCurl - cornerEase + side * P.layerThickness / 2;
+  return new T.Vector3(x, y, z);
 }
 
-// 「之」字折叠截面。每层布从根部铺到前缘，折回，再铺下一层。
-// 返回若干段：{r0,h0,r1,h1,shade,lining,layer}。
-function tileProfile(layers, length, thickness, shrink, bend) {
-  const segs = [];
-  const CURVE_STEPS = 5;
-  for (let i = 0; i < layers; i++) {
-    const L = length * (1 - i * shrink);
-    const base = i * thickness;
-    const curve = t => {
-      const a = arc(t, L, bend);
-      return { r: a.r, h: base + a.h };
-    };
-    // 上表面（表布），分段以跟随弯曲
-    for (let s = 0; s < CURVE_STEPS; s++) {
-      const p0 = curve(s / CURVE_STEPS), p1 = curve((s + 1) / CURVE_STEPS);
-      const edge = Math.pow((s + 1) / CURVE_STEPS, 3);
-      segs.push({ r0: p0.r, h0: p0.h, r1: p1.r, h1: p1.h, shade: 0.7 + 0.24 * (s / CURVE_STEPS) + 0.14 * edge, lining: false, layer: i });
+function buildTile(P, layer) {
+  const buf = emptyBuffer();
+  const black = new T.Color(P.surfaceColor);
+  const red = new T.Color(P.liningColor);
+  const isBottom = layer === 0;
+  const N = 24;
+  const topRows = [];
+  const bottomRows = [];
+  for (let vi = 0; vi <= N; vi++) {
+    const v = -1 + 2 * vi / N;
+    const topRow = [];
+    const bottomRow = [];
+    for (let ui = 0; ui <= N; ui++) {
+      const u = -1 + 2 * ui / N;
+      const light = 0.88 + 0.12 * (1 - Math.max(Math.abs(u), Math.abs(v)));
+      const topColor = (isBottom ? red : black).clone().multiplyScalar(light);
+      const bottomColor = (isBottom ? red : black).clone().multiplyScalar(0.66);
+      topRow.push({ p: tilePoint(P, u, v, layer, 1), c: topColor });
+      bottomRow.push({ p: tilePoint(P, u, v, layer, -1), c: bottomColor });
     }
-    // 前缘折边棱：布在此处折回，棱朝前
-    const tip = curve(1);
-    segs.push({ r0: tip.r, h0: tip.h, r1: tip.r + thickness * 0.45, h1: tip.h - thickness * 0.5, shade: 1.24, lining: false, layer: i });
-    // 折回后的底面（内衬）
-    segs.push({ r0: tip.r + thickness * 0.45, h0: tip.h - thickness * 0.5, r1: tip.r, h1: tip.h - thickness, shade: 0.86, lining: true, layer: i });
-    const under = t => {
-      const a = arc(t, L, bend);
-      return { r: a.r, h: base + a.h - thickness };
-    };
-    for (let s = CURVE_STEPS - 1; s >= 0; s--) {
-      const p0 = under((s + 1) / CURVE_STEPS), p1 = under(s / CURVE_STEPS);
-      segs.push({ r0: p0.r, h0: p0.h, r1: p1.r, h1: p1.h, shade: 0.74, lining: true, layer: i });
-    }
+    topRows.push(topRow);
+    bottomRows.push(bottomRow);
   }
-  return segs;
-}
+  pushGrid(buf, topRows);
+  pushGrid(buf, bottomRows, true);
 
-// 把折叠截面沿方位角扫掠成瓦片曲面。taper 让两端收窄，模拟布片在太阳穴处被收住。
-function sweepTiles(buf, segs, azFrom, azTo, steps, base, outDir, lift, surface, lining, taper) {
-  for (const seg of segs) {
-    const cols = [];
-    for (let s = 0; s <= steps; s++) {
-      const u = s / steps;
-      const az = lerp(azFrom, azTo, u);
-      const wing = Math.abs(u - 0.5) * 2;
-      const reach = 1 - taper * Math.pow(wing, 2.2);
-      const p0 = base(az), o = outDir(az), l = lift(az);
-      const a = p0.clone().addScaledVector(o, seg.r0 * (seg.r0 > 0 ? reach : 1)).addScaledVector(l, seg.h0);
-      const b = p0.clone().addScaledVector(o, seg.r1 * (seg.r1 > 0 ? reach : 1)).addScaledVector(l, seg.h1);
-      const tint = seg.lining ? lining : surface;
-      const k = seg.shade * (1 - 0.24 * Math.pow(wing, 2.4));
-      cols.push([a, b, shade(tint, k)]);
-    }
-    for (let s = 0; s < steps; s++) {
-      const [a0, b0, c0] = cols[s];
-      const [a1, b1, c1] = cols[s + 1];
-      pushQuad(buf, a0, a1, b0, b1, c0, c1, c0, c1);
-    }
+  // 每片瓦都有完整厚度与独立灰阶；叠起来仍能直接数出层数。
+  const edge = isBottom
+    ? red.clone().multiplyScalar(1.08)
+    : black.clone().lerp(new T.Color('#777780'), 0.20 + 0.07 * (layer % 2));
+  for (let i = 0; i < N; i++) {
+    pushQuad(buf, topRows[0][i].p, bottomRows[0][i].p, topRows[0][i + 1].p, bottomRows[0][i + 1].p, edge);
+    pushQuad(buf, topRows[N][i + 1].p, bottomRows[N][i + 1].p, topRows[N][i].p, bottomRows[N][i].p, edge);
+    pushQuad(buf, topRows[i + 1][0].p, bottomRows[i + 1][0].p, topRows[i][0].p, bottomRows[i][0].p, edge);
+    pushQuad(buf, topRows[i][N].p, bottomRows[i][N].p, topRows[i + 1][N].p, bottomRows[i + 1][N].p, edge);
   }
+  return toGeometry(buf);
 }
 
-// 帽身：多层布叠缠盖住头顶。每层是一圈带环状缠绕棱的曲面，前低后高。
-function buildCap(buf, surface, lining, params) {
-  const steps = 84;
-  const rows = 16;
-  for (let layer = 0; layer < params.capLayers; layer++) {
-    const clearance = 0.005 + layer * params.layerThickness;
-    const grid = [];
-    for (let j = 0; j <= rows; j++) {
-      const v = j / rows;
-      const row = [];
-      for (let i = 0; i <= steps; i++) {
-        const az = (i / steps) * TAU - Math.PI;
-        const front = Math.cos(az);
-        // 下缘：前额压在眉毛上方，后脑收在发旋下方。
-        const elLow = lerp(30, 19, (front + 1) / 2);
-        const el = rad(lerp(elLow, 90, Math.pow(v, 0.86)));
-        // 缠绕棱：每层布绕过太阳穴时鼓起一道棱。
-        const wrapRidge = 0.0042 * Math.pow(Math.sin(v * Math.PI * 3 + layer * 1.7 + front * 1.2), 2) * (1 - v * 0.5);
-        row.push({ p: scalpSurfacePoint(az, el, clearance + wrapRidge), v, front });
-      }
-      grid.push(row);
+// 相邻两层之间不是断开的板缝，而是在端部折回的 U 形布弯。
+// 偶数层在前缘折回，奇数层在后缘折回，形成连续的千层折布。
+function buildFold(P, layer, front) {
+  const buf = emptyBuffer();
+  const black = new T.Color(P.surfaceColor);
+  const red = new T.Color(P.liningColor);
+  const U = 28;
+  const A = 10;
+  const v = front ? 1 : -1;
+  const sign = front ? 1 : -1;
+  const rows = [];
+  for (let ai = 0; ai <= A; ai++) {
+    const theta = Math.PI * ai / A;
+    const t = (1 - Math.cos(theta)) / 2;
+    const row = [];
+    for (let ui = 0; ui <= U; ui++) {
+      const u = -1 + 2 * ui / U;
+      const lower = tilePoint(P, u, v, layer);
+      const upper = tilePoint(P, u, v, layer + 1);
+      const p = lower.lerp(upper, t);
+      const radius = (P.layerThickness + P.layerGap) * 0.62;
+      p.z += sign * Math.sin(theta) * radius * (1 - 0.10 * Math.abs(u));
+      const c = red.clone().lerp(black, layer === 0 ? t : 1).multiplyScalar(0.82 + 0.18 * Math.sin(theta));
+      row.push({ p, c });
     }
-    for (let j = 0; j < rows; j++) {
-      for (let i = 0; i < steps; i++) {
-        const a = grid[j][i], b = grid[j][i + 1], c = grid[j + 1][i], d = grid[j + 1][i + 1];
-        const ridge = 0.5 + 0.5 * Math.sin(a.v * Math.PI * 3 + layer * 1.7 + a.front * 1.2);
-        const k = (0.6 + 0.3 * ridge + 0.1 * (1 - a.v)) * (1 - 0.1 * layer);
-        const col = shade(surface, k);
-        pushQuad(buf, a.p, b.p, c.p, d.p, col, col, col, col);
-      }
-    }
+    rows.push(row);
   }
-  // 帽身下缘的包边露出内衬。
-  const top = params.capLayers * params.layerThickness + 0.005;
-  for (let i = 0; i < steps; i++) {
-    const az0 = (i / steps) * TAU - Math.PI, az1 = ((i + 1) / steps) * TAU - Math.PI;
-    const elLow = a => rad(lerp(30, 19, (Math.cos(a) + 1) / 2));
-    const a = scalpSurfacePoint(az0, elLow(az0) - 0.05, top), b = scalpSurfacePoint(az1, elLow(az1) - 0.05, top);
-    const c = scalpSurfacePoint(az0, elLow(az0) - 0.14, top), d = scalpSurfacePoint(az1, elLow(az1) - 0.14, top);
-    const col = shade(lining, 0.9);
-    pushQuad(buf, a, b, c, d, col, col, col, col);
-  }
-}
-
-// 前檐：瓦片叠压，折边棱朝前，向下弯垂，下缘露出内衬。
-function buildBrim(buf, surface, lining, params) {
-  const half = rad(66);
-  const baseEl = rad(25);
-  const off = params.layerThickness * params.capLayers + 0.006;
-  const base = az => scalpSurfacePoint(az, baseEl, off);
-  const outDir = az => new T.Vector3(Math.sin(az), 0, Math.cos(az))
-    .multiplyScalar(Math.cos(rad(20)))
-    .add(new T.Vector3(0, -Math.sin(rad(20)), 0))
-    .normalize();
-  const lift = az => scalpSurfaceNormal(az, baseEl).lerp(new T.Vector3(0, 1, 0), 0.6).normalize();
-  const segs = tileProfile(params.layers, params.frontLength, params.layerThickness, 0.12, -0.55);
-  sweepTiles(buf, segs, -half, half, 44, base, outDir, lift, surface, lining, 0.5);
-}
-
-// 后尾：从头顶后方翘起的弧形布片，内侧朝前露出内衬。
-function buildTail(buf, surface, lining, params) {
-  const half = rad(56);
-  const baseEl = rad(74);
-  const off = params.layerThickness * params.capLayers + 0.006;
-  const base = az => scalpSurfacePoint(az, baseEl, off);
-  const outDir = az => {
-    const side = Math.sin(az);
-    return new T.Vector3(side * 0.5, 0.82, -0.34 - 0.14 * Math.abs(side)).normalize();
-  };
-  const lift = az => {
-    const side = Math.sin(az);
-    return new T.Vector3(side * 0.18, 0.28, -0.94).normalize();
-  };
-  const segs = tileProfile(params.layers, params.backLength, params.layerThickness, 0.12, 0.3);
-  sweepTiles(buf, segs, Math.PI - half, Math.PI + half, 36, base, outDir, lift, surface, lining, 0.24);
-}
-
-// 侧垂带：从头顶两侧垂到耳后。
-function buildTies(buf, surface, params) {
-  const thickness = params.layerThickness * 1.3;
-  const width = 0.028;
-  const rows = 24;
-  for (const side of [-1, 1]) {
-    const at = v => {
-      const az = side * rad(lerp(92, 104, v));
-      const el = rad(lerp(40, -24, v));
-      return scalpSurfacePoint(az, el, params.layerThickness * params.capLayers + 0.008);
-    };
-    for (let j = 0; j < rows; j++) {
-      const v0 = j / rows, v1 = (j + 1) / rows;
-      const p0 = at(v0), p1 = at(v1);
-      const tangent = p1.clone().sub(p0).normalize();
-      const n0 = scalpSurfaceNormal(side * rad(98), rad(lerp(40, -24, v0)));
-      const across = tangent.clone().cross(n0).normalize();
-      const k = 0.66 + 0.28 * Math.sin(v0 * Math.PI);
-      const col = shade(surface, k);
-      const a = p0.clone().addScaledVector(across, -width / 2), b = p0.clone().addScaledVector(across, width / 2);
-      const c = p1.clone().addScaledVector(across, -width / 2), d = p1.clone().addScaledVector(across, width / 2);
-      const e = a.clone().addScaledVector(n0, thickness), f = b.clone().addScaledVector(n0, thickness);
-      const g = c.clone().addScaledVector(n0, thickness), h = d.clone().addScaledVector(n0, thickness);
-      pushQuad(buf, a, b, c, d, col, col, col, col);
-      pushQuad(buf, e, f, g, h, col, col, col, col);
-    }
-  }
+  pushGrid(buf, rows);
+  return toGeometry(buf);
 }
 
 export function buildYiHeadwrap(input = {}) {
   const params = { ...WRAP_DEFAULTS, ...input };
-  const surface = new T.Color(params.surfaceColor);
-  const lining = new T.Color(params.liningColor);
+  const root = new T.Group();
+  root.name = 'YiHeadwrap';
+  const stack = new T.Group();
+  stack.name = 'WrapTiles';
   const material = new T.MeshStandardMaterial({
     vertexColors: true,
     side: T.DoubleSide,
-    roughness: 0.93,
+    roughness: 0.88,
     metalness: 0,
   });
+  const layers = Math.max(2, Math.round(params.layers));
+  for (let layer = 0; layer < layers; layer++) {
+    const tile = new T.Mesh(buildTile(params, layer), material);
+    tile.name = `TileLayer_${String(layer).padStart(2, '0')}${layer === 0 ? '_RedLining' : ''}`;
+    stack.add(tile);
+    if (layer < layers - 1) {
+      const front = layer % 2 === 0;
+      const fold = new T.Mesh(buildFold(params, layer, front), material);
+      fold.name = `Fold_${String(layer).padStart(2, '0')}_${front ? 'Front' : 'Back'}`;
+      stack.add(fold);
+    }
+  }
+  root.add(stack);
+  root.userData.params = params;
+  return root;
+}
 
-  const group = new T.Group();
-  group.name = 'YiHeadwrap';
-
-  const cap = emptyBuffer();
-  buildCap(cap, surface, lining, params);
-  const capMesh = new T.Mesh(toGeometry(cap), material);
-  capMesh.name = 'WrapCap';
-  group.add(capMesh);
-
-  const brim = emptyBuffer();
-  buildBrim(brim, surface, lining, params);
-  const brimMesh = new T.Mesh(toGeometry(brim), material);
-  brimMesh.name = 'WrapBrim';
-  group.add(brimMesh);
-
-  const tail = emptyBuffer();
-  buildTail(tail, surface, lining, params);
-  const tailMesh = new T.Mesh(toGeometry(tail), material);
-  tailMesh.name = 'WrapTail';
-  group.add(tailMesh);
-
-  const ties = emptyBuffer();
-  buildTies(ties, surface, params);
-  const tiesMesh = new T.Mesh(toGeometry(ties), material);
-  tiesMesh.name = 'WrapTies';
-  group.add(tiesMesh);
-
-  group.userData.params = params;
-  return group;
+// 头冠式盘辫从额前与两侧压住瓦片。复用原冠圈和编织几何，不投到瓦片顶面。
+export async function attachCrownBraid(head, params = {}, signal) {
+  const merged = { ...WRAP_DEFAULTS, ...params };
+  const knots = await loadKnots('legacy-single', signal);
+  const braidParams = {
+    ...CROWN_BRAID_DEFAULTS,
+    style: 'crown',
+    braid_count: 1,
+    '发色': merged.braidColor,
+    '辫半宽 / m': Number(merged.braidWidth) || WRAP_DEFAULTS.braidWidth,
+    '径向厚度 / m': Number(merged.braidDepth) || 0.034,
+    '交叉节距 / m': Number(merged.braidPitch) || 0.13,
+    '纤维纹理强度': 0.85,
+    puffiness: 0,
+  };
+  const source = centerPath(knots.slice(0, 11), 1).getSpacedPoints(96);
+  if (source.length > 2 && source[0].distanceTo(source[source.length - 1]) < 1e-4) source.pop();
+  // 头冠式绑辫水平箍在中下部：前方压住折层，后翘从辫后升起。
+  // 红色底层位于辫子下方，上层瓦片位于辫子上方，因此不是托圈。
+  const points = source.map(p => new T.Vector3(
+    p.x * 0.94,
+    p.y + 0.040,
+    p.z,
+  ));
+  const path = new T.CatmullRomCurve3(points, true, 'centripetal');
+  const geometry = buildBraidAssembly(braidParams, path);
+  const previous = head.getObjectByName('YiCrownBraid');
+  if (previous) previous.removeFromParent();
+  const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({
+    vertexColors: true,
+    side: T.DoubleSide,
+    roughness: 0.72,
+    metalness: 0,
+  }));
+  mesh.name = 'YiCrownBraid';
+  head.add(mesh);
+  return mesh;
 }

@@ -41,13 +41,26 @@ export function mountContentOrigins(view, editable = false) {
         body: JSON.stringify({origin: value}),
         cache: 'no-store',
       });
-      if (!response.ok) throw Error();
+      if (!response.ok) throw Error('HTTP ' + response.status);
       const {origin} = await response.json();
       if (cache) cache[digest] = origin || '';
       host.dataset.originValue = origin || '';
       render(host, origin || '');
-    } catch {
+    } catch (error) {
+      // 静默回滚会让点选看起来毫无反应；把失败原因摆到标上，鼠标悬停可看详情。
       render(host, host.dataset.originValue || '');
+      const group = host.querySelector('.origin-marks');
+      if (group) {
+        group.classList.add('is-failed');
+        const reason = error?.message === 'HTTP 401' || error?.message === 'HTTP 403'
+          ? '没有标注权限，请用管理员账号登录'
+          : '标注未能保存，请稍后重试';
+        for (const mark of group.querySelectorAll('.origin-mark')) {
+          mark.title = reason;
+          mark.setAttribute('aria-label', reason);
+        }
+      }
+      console.warn('内容性质标注保存失败：', error);
     } finally {
       host.removeAttribute('aria-busy');
     }
@@ -91,7 +104,7 @@ export function mountContentOrigins(view, editable = false) {
         event.stopPropagation();
         if (group.classList.contains('is-expanded')) { render(host, current); return; }
         group.classList.add('is-expanded');
-        // 展开成一排：当前标之后补上其余三项，末尾给一个「取消」。
+        // 展开成一排：当前标之后补上其余三项，末尾给一个「无」（清除标注）。
         for (const extra of ORIGIN_OPTIONS) {
           if (extra.value === current) continue;
           const item = document.createElement('button');
@@ -109,8 +122,9 @@ export function mountContentOrigins(view, editable = false) {
         const clear = document.createElement('button');
         clear.type = 'button';
         clear.className = 'origin-mark is-clear';
-        clear.textContent = '取消';
-        clear.setAttribute('aria-label', '取消内容性质标注');
+        clear.textContent = '无';
+        clear.setAttribute('aria-label', '设为无（清除内容性质标注）');
+        clear.title = '设为无';
         clear.addEventListener('click', async clickEvent => {
           clickEvent.preventDefault();
           clickEvent.stopPropagation();

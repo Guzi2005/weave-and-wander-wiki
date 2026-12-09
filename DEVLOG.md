@@ -1556,3 +1556,34 @@
 - `library/ethnic-pendants-page.js`：德昂艾格拉页启用 `framing: 'diamond'`。
 - 新增 `public/library/yi-headwrap-model.js`：彝族瓦片头帕几何（WrapCap / WrapBrim / WrapTail / WrapTies 四类节点，坐标空间同 `scalp-surface.js`），导出 `WRAP_DEFAULTS`。**目前没有任何页面引用它**，属预研件。
 - 验证：`npm run check` 通过（399 文件），`npm test` 400 项全过。
+
+## 2026-12-09 · 慢加载不再显示带框按钮（补 d0d8ff3 的漏项）
+
+- `d0d8ff3` 合并了 boot / route 两套加载样式并去掉 `.boot-fallback` 里的带框按钮，但漏了一处：
+  `boot.js` 的 `slowTimer`（`SLOW_AFTER = 16000`）在加载超过 16 秒时仍会 `actions.hidden = false`，
+  把 `#boot-actions`（带边框的「刷新本页」「返回首页」）放出来。这正是「偶尔 fallback 到带框版本」的来源。
+- 现在慢加载只把文案换成「加载时间较长」，带框按钮留给真正失败的 `fail()`。
+- 验证：`npm run check` 通过（408 文件），`tests/boot-fallback.test.mjs` 5 项全过。
+  `npm test` 400 项中 4 项失败，均为 node-yi-headwrap 接入后断言未跟上，单独 stash 本文件后依然失败。
+- 部署 `https://b0b04d8a.ww-wiki.pages.dev`；线上校验 boot.css 含 `#39b8a6`、route 无边框、
+  boot.js 慢加载不再放按钮、atlas.js 无「套装」标签。无头截图抓到慢加载态：青色纺车 + 无框 + 无按钮。
+
+## 2026-12-09 · 彝族头帕接入收尾：恢复被清空的模型、补封面、断言跟上
+
+- 工作树里 `public/library/yi-headwrap-model.js` 被清空成 0 字节，而 `yi-headwrap-page.js` 仍在 import
+  `WRAP_DEFAULTS / buildYiHeadwrap / attachCrownBraid`。`npm run check` 只查文件存在、不查导出符号，
+  所以这种断链能通过检查，但浏览器在模块链接阶段就会让整个 `asset-preview.js` 图失败。
+  已从上一轮构建产物 `dist-public/library/yi-headwrap-model.js` 恢复（247 行，千层人字折布 + 盘辫合成版）。
+- 新增 `public/assets/node-styles/yi-headwrap.webp`：按其它帽子封面规格（510×480、透明底、头肩裁切）
+  离线渲染。渲染脚本 `.local-development/render-headwrap-cover.cjs` 只收掉会被头帕压住的 `LowBun*` 与
+  `_MeshInstance3D_8`，保留发际与鬓发，与头帕页的隐藏规则一致。
+- `tests/asset-preview.test.mjs`、`tests/hat-node-preview.test.mjs`：头帕是页面内合成卡片（不进 manifest，
+  因此不触发个人主页换装的连带要求），排在 manifest 帽子之前，断言按四顶帽子更新。
+- 新增测试「彝族头帕详情页渲染合成节点页，模型模块导出齐备」：校验页面结构，并直接 import 模型与盘辫路径
+  模块确认导出存在——这类断链以后会被测试拦住，不再只靠构建产物兜底。
+- 实测（项目服务器 + 无头 Edge，1440×1100）：页面标题正确、画布 761×468、9 个滑块、2 个节点开关，
+  无控制台错误、无失败请求。交互逐项采样截图哈希：关闭千层片画面变化、重新打开后像素级完全恢复、
+  「叠压层数」拉满触发重建（读数 10）、切背面视角生效且 `aria-pressed` 同步。
+- 验证：`npm run check` 通过（408 文件），`npm test` 401 项全过，`npm run build:public` 通过，
+  产物含 `library/yi-headwrap-{model,page}.js`、`library/braid-crown-path.js` 与封面，且已进入版本化镜像。
+- 清理：删除 7 个一次性排查脚本 `tools/tmp-*.mjs`。
