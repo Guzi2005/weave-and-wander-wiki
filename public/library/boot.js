@@ -106,8 +106,9 @@
       layer.hidden = false;
     }
     slowTimer = setTimeout(() => {
+      // 慢加载只换文案：带边框的操作按钮留给真正失败的 fail()，
+      // 否则加载阶段会闪出带框版本。
       title.textContent = '加载时间较长';
-      actions.hidden = false;
     }, SLOW_AFTER);
   }
 
