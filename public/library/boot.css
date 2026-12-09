@@ -8,8 +8,9 @@
   --boot-soft: #4A5452;
   --boot-indigo: #314A62;
   --boot-indigo-deep: #273C50;
-  /* 与主样式表实际生效的 --sage 同值：加载提示用青色，不是灰橄榄。 */
-  --boot-sage: #247d72;
+  /* 加载提示与顶栏装饰线（.site-header 的 border-top）同款青色 #39b8a6，
+     不用主样式表的 --sage（#247d72，偏暗），否则与顶栏并排时明显不是同一个青。 */
+  --boot-sage: #39b8a6;
   --boot-serif: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
   --boot-sans: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
   position: fixed;
@@ -26,6 +27,9 @@
 
 .boot-card {
   position: relative;
+  display: grid;
+  justify-items: center;
+  gap: .45rem;
   width: min(30rem, 100%);
   text-align: center;
 }
@@ -34,7 +38,7 @@
   display: block;
   width: 5rem;
   height: 4rem;
-  margin: 0 auto 14px;
+  margin: 0;
   color: var(--boot-sage);
 }
 .boot-spinner[hidden] { display: none; }
@@ -45,8 +49,9 @@
 
 .boot-title {
   margin: 0;
-  font: 600 18px/1.5 var(--boot-serif);
+  font: 400 1rem/1.5 var(--boot-serif);
   letter-spacing: .02em;
+  color: var(--boot-sage);
 }
 .boot-detail {
   margin: 8px 0 0;
@@ -81,35 +86,29 @@
 .boot-btn-quiet { background: transparent; color: var(--boot-indigo); }
 .boot-btn-quiet:hover { background: rgba(49, 74, 98, .08); }
 
-/* 路由切换：与旧 .route-loading 一致——视口正中、无边框无底色，只留 spinner 和一行小字，
-   不遮挡正在淡出的旧内容。 */
+/* 加载提示只有一套样式：首屏启动与路由切换共用。
+   无边框、无底色、视口正中，只留纺车 spinner 和一行小字。 */
 .boot-layer[data-mode="route"] {
   background: none;
   pointer-events: none;
-  place-items: center;
-  padding: 24px;
 }
-.boot-layer[data-mode="route"] .boot-card {
-  width: auto;
-  display: grid;
-  justify-items: center;
-  gap: .45rem;
-  pointer-events: auto;
-}
-.boot-layer[data-mode="route"] .boot-spinner { width: 5rem; height: 4rem; margin-bottom: 0; }
-.boot-layer[data-mode="route"] .boot-title { font: 1rem/1.5 var(--boot-serif); font-weight: 400; color: var(--boot-sage); }
 
-/* 无脚本兜底：12 秒后纯 CSS 切换为失败提示，脚本接管后由 .boot-managed 关闭。 */
-.boot-layer:not(.boot-managed) .boot-card > :not(.boot-fallback) { animation: boot-hide 0s 12s forwards; }
+/* 无脚本兜底：脚本迟迟没接管时，12 秒后把加载提示换成失败提示。
+   只换文案，不引入边框按钮——加载阶段永远只有 spinner 和一行小字。 */
+.boot-layer:not(.boot-managed) .boot-card > .boot-spinner,
+.boot-layer:not(.boot-managed) .boot-card > #boot-title { animation: boot-hide 0s 12s forwards; }
 .boot-fallback {
   position: absolute;
   inset: 0;
   display: grid;
   align-content: center;
   justify-items: center;
+  gap: .45rem;
   visibility: hidden;
   animation: boot-show 0s 12s forwards;
 }
+.boot-fallback .boot-title { color: var(--boot-ink); }
+.boot-fallback .boot-detail { margin: 0; }
 .boot-layer.boot-managed .boot-fallback { display: none; }
 /* 失败态：整页只留失败卡片。主样式表缺失时其余内容会退回浏览器默认排版，
    留着只会露出半成品页面。 */

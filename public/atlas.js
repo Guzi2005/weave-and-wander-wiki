@@ -188,7 +188,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     page.append(el('p',{text:description}));
     if (entry) page.append(link('查看'+dimensions[node.dimension]+'背景与出处',tagHref(node.value)));
   }
-  function appendResults(container,summaryTag){
+  function appendResults(container){
     const chosen=nodes.filter(n=>params.get(n.dimension)===n.value);
     const matches = records.filter(r=>{
       if(!node && params.get('country') && !params.get('region')){
@@ -205,7 +205,6 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
       const terms=[r.title,r.id,...records.filter(c=>c.parent_id===r.id).map(c=>c.title),...nodes.filter(n=>n.recordIds.includes(r.id)).map(n=>n.label)];
       return terms.some(t=>t?.toLocaleLowerCase().includes(q));
     });
-    container.append(el(summaryTag,{text:'套装 · '+matches.length}));
     const grid = el('div',{class:'card-grid archive-grid home-ensembles'});
     for (const record of matches) {
       const components = records.filter(r=>r.parent_id===record.id && r.record_type==='component');
@@ -221,7 +220,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     }
   }
   if(node) {
-    appendResults(page,'h2');
+    appendResults(page);
     const related=resources.filter(r=>r.nodeRefs?.includes(node.href));
     if(related.length) page.append(el('h2',{text:'相关研究资料'}),el('ul',{},related.map(r=>el('li',{},[link(r.title,researchEntryHref(r))]))));
   }
@@ -239,7 +238,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
       history.pushState(null,'',hash);
       params=next;
       syncRegion();
-      list.replaceChildren();appendResults(list,'summary');
+      list.replaceChildren();appendResults(list);
       credit.hidden=country!=='russia';
       directory.setCountry(country);
     };
@@ -279,7 +278,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     const filters=el('aside',{id:'wa-map-sidebar',class:'wa-map-sidebar'},[directory.nav,reset]);
     const canvas=el('div',{class:'wa-map-canvas'});
     const list=el('details',{class:'wa-map-results'});
-    appendResults(list,'summary');
+    appendResults(list);
     const credit=el('small',{class:'wa-map-credit'},[
       link('© OpenStreetMap contributors','https://www.openstreetmap.org/copyright'),' · ',
       link('Wambacher / geoBoundaries','https://www.geoboundaries.org/'),' · ',
