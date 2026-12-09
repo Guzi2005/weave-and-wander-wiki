@@ -1517,7 +1517,7 @@
 - 机构表 3 条占位行回填为站内已有的中国艺术研究院、中国艺术研究院艺术与文献馆、考纳斯理工大学，另新建布鲁克林博物馆与中国工艺美术馆·中国非物质文化遗产馆 2 条；机构类型补「专题图书馆」选项。
 - 补全 9 条无「图书名」的记录：按 ISBN 与著录责任者反查站内书目确认均已上架，外文书按规则把外文原名写进「图书名」。其中《北方四少数民族民间图案及缝布艺术作品集》由封面视觉识读补名，作者由「胡秀洁」按封面与备注核实改为「胡秀杰」。2 条自始空白的记录按用户要求删除。
 - 《Needlework through History: An Encyclopedia》封面换成用户提供的新图（`public/assets/needlework-through-history-cover.webp`，329×522），`data/records.json` 的 `media.path` 同步更新。
-- 项目检查通过（398 文件）。`npm test` 400 项中 5 项失败，均为 `node-braids` 相关：该项已被重构为 `node-hair` 的子卡片，测试断言仍按顶层节点查找，与本次改动无关。
+- 项目检查通过（398 文件）。当时 `npm test` 400 项中有 5 项失败，均为 `node-braids` 相关：该项已重构为 `node-hair` 的子卡片，测试断言仍按顶层节点查找，与本次改动无关。该断言随后已在提交 `8b417c5` 同步更新，现 `npm test` 400 项全过。
 - 部署 `https://46fb18dd.ww-wiki.pages.dev`，无头 Edge 截图确认详情页显示新封面且无裁切。
 
 **踩坑**：`field-update` 会删除提交列表之外的选项，而 `field-list` 只返回前 50 个（实际 135 个）。第一次按回填前快照重建选项列表，误删了刚加的 8 个书名选项，导致 8 条记录书名被清空。正确做法是选项列表取「field-list 返回 ∪ 全部记录在用值」，并在 `field-update` 后等待约 8 秒再写记录，否则 `record-batch-update` 仍按旧字段定义校验而报 not_found。
@@ -1533,3 +1533,26 @@
 - 项目检查通过（398 文件），`npm test` 400 项全过，`npm run build:public` 完成。
 
 **踩坑**：`VolumeDoll.configure()` 在 headless 下会中途退出（先建的平面插画与 rig 阶段失败），`_build_volume_head()` 根本没跑到，`hair_root` 是空的。导出脚本改为只搭最小 rig（`body_rig` + 直接调 `_build_volume_head()`）后正常。另外 `ShaderMaterial` 的 `use_vertex_color` 参数为 null 时 `bool(null)` 会报「Nonexistent 'bool' constructor」，要写成 `== true`。
+
+## 2026-12-09 · 路由加载提示恢复青色与无框样式
+
+- `8b417c5` 把加载层从 `.route-loading` 换成 `.boot-layer` 时重做了样式：颜色写死成 `--boot-sage: #6B7F5E`（灰橄榄），route 模式加了 `1px` 边框与纸色底，spinner 缩到 3.2rem×2.6rem，位置也从视口正中改成 `padding-top: 36vh`。
+- 恢复为原 `.route-loading` 的观感：`--boot-sage` 改回 `#247d72`（与主样式表实际生效的 `--sage` 同值）；route 模式去掉边框与底色、spinner 回到 5rem×4rem、位置回到视口正中，文字改回 serif 1rem 青色。
+- 保持 `boot.css` 自给自足：颜色直接写死进 `--boot-*`，不引用主样式表变量，主样式表缺失时失败卡片仍然可读。`--boot-line` 随边框一起移除。
+- 验证：`npm run check` 通过（398 文件），`npm test` 400 项全过，`tests/boot-fallback.test.mjs` 5 项通过；无头 Edge 截图确认 route 模式为青色、正中、无框无底色。
+
+## 2026-12-09 · 脸型选项彻底移除
+
+- 之前只删了界面入口（`model-toolbar.js` 的 `optionIcons.faceShape` 与 face 面板选项、`profile-wardrobe.js` 的脸型选择行），塑形逻辑与后端白名单还留着。这次清干净：
+- `avatar-appearance.js`：删掉 `Head2` 的脸型塑形分支（`slim` / `round` 脸颊缩放），`originalGeometry` 不再登记 `Head2`，`update()` 的分支回到「Smile 走表情、其余走眼型」两路。`Head2` 在肤色基准（`baseSkin`）与头饰贴合（`braid-renderer`、`shell-band` 等 `targets`）里仍在用，未动。
+- `cloud/accounts.mjs`：`wardrobeKeys` 移除 `faceShape`，存量装扮配置下次保存时自动剥离该键。
+- 验证：`npm run check` 通过（399 文件），`npm test` 400 项全过；全仓 grep `faceShape` / `脸型` 在源码、样式、SQL 中零残留（构建缓存 `.wrangler/tmp` 与本地 `data/accounts.sqlite` 的 1 条历史值除外）。
+- 遗留：线上 D1 的存量 `faceShape` 未清（wrangler 远程查询当时网络不通）。前端已不读取该键，后端保存时自动剥除，不影响显示。
+
+## 2026-12-09 · 艾格拉线圈可读性与彝族头帕模型（随本次提交一并入库）
+
+- `experience/aigala/mesh.js`：线圈数改为「每声明圈数一圈」（`baseStrands = round(turns)`），线径范围放宽到 1.6–4.6mm，径向分段 6→8；靠近中心处按 `thin` 收细并补圈填满带面，相邻线圈交替抬高 `lap`，加深底面 AO（0.26–1.0）让圈间缝隙在任意缩放下保持暗部。`userData.strandCount` 改存 `baseStrands`。
+- `experience/aigala/preview.js`：新增 `options.framing === 'diamond'`，镜头只框住缠绕的眼部本体，让单圈毛线在缩略尺寸下可辨；默认 `'full'` 仍框住整个吊坠。
+- `library/ethnic-pendants-page.js`：德昂艾格拉页启用 `framing: 'diamond'`。
+- 新增 `public/library/yi-headwrap-model.js`：彝族瓦片头帕几何（WrapCap / WrapBrim / WrapTail / WrapTies 四类节点，坐标空间同 `scalp-surface.js`），导出 `WRAP_DEFAULTS`。**目前没有任何页面引用它**，属预研件。
+- 验证：`npm run check` 通过（399 文件），`npm test` 400 项全过。

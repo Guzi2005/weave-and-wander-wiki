@@ -120,9 +120,27 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
     const h = Math.max(1, host.clientHeight);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    const fovRad = T.MathUtils.degToRad(camera.fov);
+    // 'diamond' frames the wound eye itself so the individual coils stay readable;
+    // 'full' keeps the whole pendant (cord, eye, tails) in view for the workshop.
+    if (options.framing === 'diamond') {
+      const focusM = Math.max(0.1, (layout.ryCm * 2 + 3.4) * 0.01);
+      const focusW = Math.max(0.1, (layout.rxCm * 2 + 3.4) * 0.01);
+      const dist = Math.max(
+        focusM / (2 * Math.tan(fovRad * 0.5)),
+        focusW / (2 * Math.tan(fovRad * 0.5) * Math.max(0.45, camera.aspect)),
+        0.16,
+      );
+      if (resetTarget) {
+        orbit.target.set(0, layout.eyeCenterY, 0);
+        camera.position.set(0, layout.eyeCenterY + 0.012, dist);
+        orbit.update();
+      }
+      dirty = true;
+      return;
+    }
     const totalM = Math.max(0.18, layout.totalHeightCm * 0.01);
     const widthM = Math.max(0.14, (layout.rxCm * 2 + 4.5) * 0.01);
-    const fovRad = T.MathUtils.degToRad(camera.fov);
     const distY = (totalM * 1.24) / (2 * Math.tan(fovRad * 0.5));
     const distX = (widthM * 1.35) / (2 * Math.tan(fovRad * 0.5) * Math.max(0.45, camera.aspect));
     const dist = Math.max(distY, distX, 0.34);

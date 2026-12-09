@@ -557,8 +557,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
           : '');
     }
     if (activeTab === 'face') {
-      return choicesHTML('faceShape', '脸型', [['original', '原始'], ['round', '圆润'], ['slim', '纤细']], 'original')
-        + choicesHTML('expression', '表情', [['smile', '微笑'], ['neutral', '平静']], 'smile')
+      return choicesHTML('expression', '表情', [['smile', '微笑'], ['neutral', '平静']], 'smile')
         + choicesHTML('eyeShape', '眼型', [['original', '原始'], ['round', '圆眼'], ['closed', '闭眼']], 'original')
         + swatchesHTML('eyeColor', '瞳色', PALETTES.eyeColor, '#292321', state.eyeShape === 'closed');
     }

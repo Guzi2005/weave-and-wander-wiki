@@ -21,7 +21,7 @@ export function createAvatarAppearance(model,styleMaterial){
         pigments.push({material,skin,original:material.color.clone()});
       }
     }
-    if(['Head2','Smile','BeanEye','BeanEye2','_MeshInstance3D_5'].includes(mesh.name))originalGeometry.set(mesh,mesh.geometry);
+    if(['Smile','BeanEye','BeanEye2','_MeshInstance3D_5'].includes(mesh.name))originalGeometry.set(mesh,mesh.geometry);
   });
   const refSkin=baseSkin||fallbackSkin;
   const inverseSkin=new T.Color(1/Math.max(refSkin.r,1e-4),1/Math.max(refSkin.g,1e-4),1/Math.max(refSkin.b,1e-4));
@@ -60,13 +60,7 @@ export function createAvatarAppearance(model,styleMaterial){
       mesh.visible=a.eyeShape==='closed'?closedEyes.has(mesh.name):wasVisible;
     }
     for(const mesh of originalGeometry.keys()){
-      if(mesh.name==='Head2'){
-        const shape=['slim','round'].includes(a.faceShape)?a.faceShape:'';
-        shapeMesh(mesh,shape,point=>{
-          const cheek=1-T.MathUtils.smoothstep(Math.abs(point.y-2.19),.035,.20);
-          point.x*=1+cheek*(shape==='round'?.14:-.15);
-        });
-      }else if(mesh.name==='Smile'){
+      if(mesh.name==='Smile'){
         shapeMesh(mesh,a.expression==='neutral'?'neutral':'',point=>{point.y=2.141+(point.y-2.141)*.19;});
       }else{
         shapeMesh(mesh,a.eyeShape==='round'?'round':'',point=>{

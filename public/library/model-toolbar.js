@@ -10,7 +10,6 @@ const palettes={
   jewelryColor:['#bf9454','#ccb46d','#a5a8aa','#b46d5d','#657c70','#815979']
 };
 const optionIcons={
-  faceShape:{original:'face-id',round:'circle',slim:'oval-vertical'},
   expression:{smile:'mood-happy',neutral:'mood-neutral'},
   eyeShape:{original:'eye',round:'circle-dot',closed:'eye-closed'},
   earrings:{none:'circle-off',stud:'circle-dot',hoop:'circle',drop:'droplet'},
@@ -68,7 +67,7 @@ export function mountModelToolbar(root,signal,redraw,hair,toggle){
       const linked=toggle.getAttribute('aria-pressed')==='true';
       return color('baseHair','发色',originalHair)+locked('发型','当前发辫')+locked('卷发类型','由编织方式决定')+`<small>${linked?'发色联动中':'发型由当前节点控制'}</small>`;
     }
-    if(current==='face')return select('faceShape','脸型',[['original','原始'],['round','圆润'],['slim','纤细']],'original')+select('expression','表情',[['smile','微笑'],['neutral','平静']],'smile')+select('eyeShape','眼型',[['original','原始'],['round','圆眼'],['closed','闭眼']],'original')+color('eyeColor','瞳色','#292321',state.eyeShape==='closed');
+    if(current==='face')return select('expression','表情',[['smile','微笑'],['neutral','平静']],'smile')+select('eyeShape','眼型',[['original','原始'],['round','圆眼'],['closed','闭眼']],'original')+color('eyeColor','瞳色','#292321',state.eyeShape==='closed');
     if(current==='earrings'||current==='jewelry'){
       const ear=current==='earrings',key=ear?'earrings':'jewelry';
       if(ear)return select(key,'耳饰',[['none','无'],['stud','耳钉'],['hoop','耳圈'],['drop','坠饰']],'none')+color('earColor','耳饰配色','#bf9454',!state.earrings||state.earrings==='none');

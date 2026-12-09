@@ -107,6 +107,7 @@ export async function mountDeangAigala(root, signal) {
 
   const preview = mountAigalaPreview(stage, design, {
     backdrop: 'studio',
+    framing: 'diamond',
     spinMode,
     spinDegPerSec: spinDeg,
     onTelemetry(tel) {

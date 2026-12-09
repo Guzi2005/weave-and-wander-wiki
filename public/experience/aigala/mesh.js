@@ -309,11 +309,13 @@ function buildRingShellGeometry(vertsCm, f0, f1, turns, stickRadM, cmToM, ringSe
   const arms = vertsCm.length;
   const avgRadiusM = (vertsCm.reduce((s, v) => s + Math.hypot(v[0], v[1]), 0) / Math.max(1, arms)) * cmToM;
   const bandSpanM = Math.max(0.002, (f1 - f0) * avgRadiusM);
-  const strandCount = Math.max(2, Math.min(12, Math.round(turns * 2.2)));
-  const rStrandM = T.MathUtils.clamp((bandSpanM / (strandCount * 2)) * 1.15, 0.00095, 0.0026);
+  // One visible wrap per declared turn. A real aigala is wound with thick wool, so the
+  // coils stay legible at thumbnail size instead of blurring into a flat panel.
+  const baseStrands = Math.max(1, Math.round(turns));
+  const rStrandM = T.MathUtils.clamp((bandSpanM / (baseStrands * 2)) * 1.02, 0.0016, 0.0046);
   const segPerEdge = 6;
   const perimPts = arms * segPerEdge;
-  const radialSegs = 6;
+  const radialSegs = 8;
   const vertsPerRing = radialSegs + 1;
 
   const positions = [];
@@ -324,10 +326,20 @@ function buildRingShellGeometry(vertsCm, f0, f1, turns, stickRadM, cmToM, ringSe
   for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
     const sign = sideIdx === 0 ? 1 : -1;
 
+    // Near the centre a coil has very little perimeter, so a full-thickness wrap would
+    // bunch up at the corners. Thin the yarn there and add wraps to keep the band filled.
+    const fMid = (f0 + f1) / 2;
+    const thin = T.MathUtils.clamp(fMid / 0.2, 0.42, 1);
+    const strandCount = Math.max(1, Math.min(9, Math.round(baseStrands / thin)));
+    const rLocalM = rStrandM * thin;
+
     for (let k = 0; k < strandCount; k++) {
       const fBase = T.MathUtils.lerp(f0, f1, (k + 0.5) / strandCount);
-      const toneShift = 0.94 + Math.sin(k * 7.3 + ringSeed * 3.1 + sign) * 0.05;
-      const baseZ = stickRadM * (1.22 - 0.14 * fBase) + rStrandM * 0.42;
+      const toneShift = 0.93 + Math.sin(k * 7.3 + ringSeed * 3.1 + sign) * 0.07;
+      // Alternate coils ride slightly proud of their neighbours so each wrap reads as
+      // a separate length of yarn rather than a groove in one sheet.
+      const lap = (k % 2 === 0 ? 1 : -1) * rLocalM * 0.24;
+      const baseZ = stickRadM * (1.22 - 0.14 * fBase) + rLocalM * 0.42 + lap;
 
       // Sample center polyline around this concentric wool coil
       const loopPts = [];
@@ -360,7 +372,7 @@ function buildRingShellGeometry(vertsCm, f0, f1, turns, stickRadM, cmToM, ringSe
           const y = T.MathUtils.lerp(a[1], b[1], u) * fLocal * cmToM - oy * sag;
           const nearStick = Math.exp(-Math.pow(Math.min(u, 1 - u) * 7.2, 2));
           const z = (baseZ + nearStick * stickRadM * 0.52) * sign;
-          const localR = rStrandM * (1 + nearStick * 0.14);
+          const localR = rLocalM * (1 + nearStick * 0.14);
 
           if (loopPts.length > 0) {
             const prev = loopPts[loopPts.length - 1];
@@ -401,14 +413,15 @@ function buildRingShellGeometry(vertsCm, f0, f1, turns, stickRadM, cmToM, ringSe
         const [cx, cy, cz] = loopPts[pi];
         const [ox, oy] = loopOut[pi];
         const r = loopR[pi];
-        const uTex = (p === perimPts ? accLen + closeSegLen : loopLen[pi]) / 0.0095;
+        const uTex = (p === perimPts ? accLen + closeSegLen : loopLen[pi]) / 0.0125;
 
         for (let j = 0; j <= radialSegs; j++) {
           const a = (j / radialSegs) * TAU;
           const ca = Math.cos(a);
           const sa = Math.sin(a);
           positions.push(cx + ox * ca * r, cy + oy * ca * r, cz + sa * r * sign);
-          const creaseAo = T.MathUtils.clamp((0.52 + 0.48 * Math.pow(0.5 + 0.5 * sa, 0.85)) * toneShift, 0.48, 1.0);
+          // Deepen the underside so the gap between two coils stays dark at any zoom.
+          const creaseAo = T.MathUtils.clamp((0.36 + 0.64 * Math.pow(0.5 + 0.5 * sa, 0.8)) * toneShift, 0.26, 1.0);
           colors.push(creaseAo, creaseAo, creaseAo);
           uvs.push(uTex, j / radialSegs);
         }
@@ -434,7 +447,7 @@ function buildRingShellGeometry(vertsCm, f0, f1, turns, stickRadM, cmToM, ringSe
   geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
-  geo.userData.strandCount = strandCount;
+  geo.userData.strandCount = baseStrands;
   return geo;
 }
 
@@ -483,7 +496,7 @@ function buildEyeCoreGroup(eyeConfig, cmToM, namePrefix = 'Eye') {
       acc += ring.turns;
       const f1 = acc / totalTurns;
       const geo = buildRingShellGeometry(scaledVerts, f0, f1, ring.turns, stickRadM, cmToM, idx * 1.9);
-      const mesh = new T.Mesh(geo, makeYarnMaterial(ring.color, 0.99, 0.0028, 1.55));
+      const mesh = new T.Mesh(geo, makeYarnMaterial(ring.color, 0.99, 0.0042, 1.95));
       mesh.name = `${namePrefix}Ring${idx}`;
       layer.add(mesh);
     });

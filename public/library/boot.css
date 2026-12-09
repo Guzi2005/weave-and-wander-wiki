@@ -8,8 +8,8 @@
   --boot-soft: #4A5452;
   --boot-indigo: #314A62;
   --boot-indigo-deep: #273C50;
-  --boot-line: #d4ddda;
-  --boot-sage: #6B7F5E;
+  /* 与主样式表实际生效的 --sage 同值：加载提示用青色，不是灰橄榄。 */
+  --boot-sage: #247d72;
   --boot-serif: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
   --boot-sans: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
   position: fixed;
@@ -81,22 +81,23 @@
 .boot-btn-quiet { background: transparent; color: var(--boot-indigo); }
 .boot-btn-quiet:hover { background: rgba(49, 74, 98, .08); }
 
-/* 路由切换：只留居中小提示，不遮挡正在淡出的旧内容。 */
+/* 路由切换：与旧 .route-loading 一致——视口正中、无边框无底色，只留 spinner 和一行小字，
+   不遮挡正在淡出的旧内容。 */
 .boot-layer[data-mode="route"] {
   background: none;
   pointer-events: none;
-  align-items: start;
-  padding-top: 36vh;
+  place-items: center;
+  padding: 24px;
 }
 .boot-layer[data-mode="route"] .boot-card {
   width: auto;
-  padding: 10px 18px;
-  background: var(--boot-paper);
-  border: 1px solid var(--boot-line);
+  display: grid;
+  justify-items: center;
+  gap: .45rem;
   pointer-events: auto;
 }
-.boot-layer[data-mode="route"] .boot-spinner { width: 3.2rem; height: 2.6rem; margin-bottom: 6px; }
-.boot-layer[data-mode="route"] .boot-title { font-size: 13px; font-weight: 400; color: var(--boot-soft); }
+.boot-layer[data-mode="route"] .boot-spinner { width: 5rem; height: 4rem; margin-bottom: 0; }
+.boot-layer[data-mode="route"] .boot-title { font: 1rem/1.5 var(--boot-serif); font-weight: 400; color: var(--boot-sage); }
 
 /* 无脚本兜底：12 秒后纯 CSS 切换为失败提示，脚本接管后由 .boot-managed 关闭。 */
 .boot-layer:not(.boot-managed) .boot-card > :not(.boot-fallback) { animation: boot-hide 0s 12s forwards; }
