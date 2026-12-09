@@ -1,10 +1,14 @@
-## 2026-12-09 · 修回「发型」父卡片结构下的测试断言，全量测试归零
+## 2026-12-09 · 修回「发型」父卡片结构下的测试断言，全量测试归零并上线部署
 
 上一轮把发辫并入新的「发型」父卡片后，`tests/asset-preview.test.mjs` 与 `tests/hat-node-preview.test.mjs` 仍有 5 项按旧的顶层结构断言（`node-braids` 应与 `node-hats` 平级），一直挂着未处理。
 
 - **先核实结构本身无回归再改测试**：`node-braids`、`node-legacy-single` 等旧直链全部仍能解析（`indexItems()` 会把 `children` 一并建索引，渲染时 `node-braids` 走 `families` 分支、`node-legacy-single` 走发辫预设分支）；顶层卡片数仍是 4，只是 `node-braids` 换成 `node-hair`。确认「发型」是真实功能（7 款游戏导出参数化发型 GLB + 封面 + 独立页面）而非重建丢失后，才更新断言。
 - **断言改为反映新结构并保留旧链接可用性**：顶层不再出现 `node-braids`（改为 `assert.equal(..., false)`），同时新增「旧直链仍渲染 `<h1>发辫</h1>`」「`node-hair` 页内含 `node-braids` 子卡片」两条断言；排序断言由 `node-braids` 改为 `node-hair` 仍在帽子之前。
-- **验证**：`npm test` 400 项全部通过（0 失败）。
+- **验证**：`npm test` 400 项全部通过（0 失败）；`npm run check`（398 文件）与 `npm run build:public`（`wiki-8b417c5-748f68d6`，847 条记录、38 个模型）通过；关系图审计 2643 节点、0 孤立节点、0 悬空边、脱离主图仅剩游戏基础资产 17 节点。
+- **提交与推送**：`8b417c5`（270 个文件），远端 `origin/main` 提交号已核对一致。
+- **上线**：先执行 `wrangler d1 execute ww-wiki-accounts --remote --file cloud/accounts.sql` 应用 `content_origins` 新表（14 张表全部 `CREATE TABLE IF NOT EXISTS`，幂等；首次因网络抖动失败，重试成功并已查表确认 `content_origins` 存在），再 `wrangler pages deploy dist-public --project-name ww-wiki --branch main` 部署至 `https://e8ebf395.ww-wiki.pages.dev` / `https://ww-wiki.fluorescentmice.fun`。
+- **线上验收**：关系图整条动态导入链（含镜像内 `world-m49.json`、`china.geo.json`、`china-ethno-regions.geo.json`、`book-covers/manifest.json`）全部 200；用 CDP 实测 `#/relations` 完整渲染出「摩梭人服饰套装 · 资料关系图」及全部分组、14 个节点链接，**0 控制台错误**。加载失败页、AR 预热模块、贵州区划模块线上均可达。
+- **未入库的临时产物**：`vibe_images/`（12-07 的布鲁克林博物馆截图）与 `public/library/research/book-bibliography.json.bak-20261209-1130` 已加入 `.gitignore`，未提交、未删除。
 
 ## 2026-12-09 · AR 试戴预热识别模型，关系图补齐脱网分量
 
