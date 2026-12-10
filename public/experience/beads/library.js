@@ -1,3 +1,4 @@
+import {FROST_PRESETS} from './frosted.js';
 import {CZECH_PRESETS} from './czech.js';
 import {isCut} from './cuts.js';
 import {MATERIAL_PRESETS,SHAPES} from './model.js';
@@ -11,7 +12,7 @@ const builtins=[
   ...Object.entries(SHAPES).filter(([key])=>key!=='facet').map(([shape,name])=>({
     id:'base-'+shape,kind:'shape',name,shape,form:baseForm('base-'+shape),
   })),
-  ...STUDIO_PRESETS,...CZECH_PRESETS,
+  ...STUDIO_PRESETS,...FROST_PRESETS,...CZECH_PRESETS,
   ...Object.entries(MATERIAL_PRESETS).flatMap(([mat,rows])=>rows.map(({name,bead},i)=>({
     id:'classic-'+mat+'-'+i,name,kind:'preset',bead,
   }))),

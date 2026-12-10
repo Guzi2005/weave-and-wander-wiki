@@ -1,3 +1,4 @@
+import {frostPanel,frostMode,frostInput,syncFrost} from './frost-panel.js';
 import {craftPanel,craftInput,craftChoice,diePanel} from './craft-panel.js';
 import {hasDie} from './czech.js';
 import {isCut,roundness} from './cuts.js';
@@ -50,10 +51,12 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
       if(raw){bead=asRecipe(parseBead(JSON.parse(raw)));source=null;name='自调'+MATERIALS[bead.material];sessionStorage.removeItem(key);}
     }catch{notice('无法读取编辑器样珠，已打开默认样本。',true);}
   }
+  if(bead.frosted)tab='frost';
   const graph=mountGraph(get('.ng'),signal,(preview=true)=>{
     touched=true;notice('');
     const base=get('[data-cz-field=color]');
     if(base)base.value=bead.color;
+    if(tab==='frost')syncFrost(panel,bead);
     if(preview)render(true);
   });
   const narrow=matchMedia('(max-width: 780px)');
@@ -97,6 +100,12 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
   function nodes(){
     return `<div class="ml-blocks">${options('material',MATERIALS,bead.material)}</div>`;
   }
+  const frostSamples=()=>items.presets.filter(s=>s.id.startsWith('frost-'));
+  function frostTab(){
+    return `<div class="cz-samples">${frostSamples().map((s,i)=>
+      `<button data-frost-sample="${i}" title="${esc(s.name)}" aria-label="${esc(s.name)}" aria-pressed="${source?.id===s.id}">
+      ${stamp(s.bead,'frost-'+i,1.27)}<span>${esc(s.name.replace(/珠中珠|磨砂珠/g,''))}</span></button>`).join('')}</div>${frostPanel(bead)}`;
+  }
   const glassSamples=()=>items.presets.filter(s=>s.id.startsWith('czech-'));
   function czechTab(){
     return `<div class="cz-samples">${glassSamples().map((s,i)=>
@@ -121,11 +130,12 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
   }
   function drawPanel(){
     const top=panel.scrollTop,admin=library?.canPublish;
-    get('[data-tabs]').innerHTML=options('tab',{nodes:'材质库',shape:'珠型',czech:'捷克珠',...(admin?{site:'全站珠型'}:{})},tab);
+    get('[data-tabs]').innerHTML=options('tab',{nodes:'材质库',shape:'珠型',frost:'磨砂',czech:'捷克珠',...(admin?{site:'全站珠型'}:{})},tab);
     get('.ml-browser').hidden=tab!=='nodes';
     get('.ml-editor').classList.toggle('ml-forms',tab!=='nodes');
     const site=tab==='site',own=items.mine.some(r=>r.id===source?.id);
-    panel.innerHTML=`<input class="ml-title" data-title aria-label="${site?'珠型名称':'预设名称'}" maxlength="32" value="${esc(site?shapeName:name)}">`+(tab==='nodes'?nodes():tab==='czech'?czechTab():shapes());
+    panel.innerHTML=`<input class="ml-title" data-title aria-label="${site?'珠型名称':'预设名称'}" maxlength="32" value="${esc(site?shapeName:name)}">`+(tab==='nodes'?nodes():tab==='frost'?frostTab():tab==='czech'?czechTab():shapes());
+    if(tab==='frost')syncFrost(panel,bead);
     panel.scrollTop=top;
     const selected=site?items.shapes.find(r=>r.id===shapeId):source;
     const canEdit=selected&&(site||!own);
@@ -181,15 +191,20 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
       get('.ml-table').classList.toggle('dark',d.ground==='#383634');
       ui.querySelectorAll('[data-ground]').forEach(el=>el.setAttribute('aria-pressed',String(el===btn)));return;
     }
+    if(d.frostMode){
+      const next=frostMode(bead,d.frostMode);
+      if(next.frosted)bead.frosted=next.frosted;else delete bead.frosted;
+      drawPanel();render();return;
+    }
     if(d.cz){
       const next=craftChoice(bead,btn);
       if(next.czech)bead.czech=next.czech;else delete bead.czech;
       drawPanel();render();return;
     }
-    if(d.sample!==undefined||d.czSample!==undefined){
-      source=d.czSample!==undefined?glassSamples()[Number(d.czSample)]:samples()[Number(d.sample)];
+    if(d.sample!==undefined||d.czSample!==undefined||d.frostSample!==undefined){
+      source=d.frostSample!==undefined?frostSamples()[Number(d.frostSample)]:d.czSample!==undefined?glassSamples()[Number(d.czSample)]:samples()[Number(d.sample)];
       bead=structuredClone(asRecipe(source.bead));name=source.name;
-      syncShape();graph.load(bead);tab=bead.czech?'czech':'nodes';panel.scrollTop=0;draw();if(narrow.matches)drawer(false);return;
+      syncShape();graph.load(bead);tab=bead.frosted?'frost':bead.czech?'czech':'nodes';panel.scrollTop=0;draw();if(narrow.matches)drawer(false);return;
     }
     if(d.shape!==undefined){
       const row=items.shapes[Number(d.shape)];
@@ -209,7 +224,12 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
   panel.addEventListener('input',({target:t})=>{
     touched=true;
     const d=t.dataset;
-    if(d.czField){
+    if(d.frostField){
+      Object.assign(bead,frostInput(bead,t));
+      if(d.frostField==='color')graph.syncColor();
+      if(d.frostField==='transmit')graph.syncTransmission();
+      syncFrost(panel,bead);
+    }else if(d.czField){
       const updated=craftInput(bead,t);
       if(!updated)return;
       Object.assign(bead,updated);
@@ -241,6 +261,10 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
     if(signal.aborted)return;
     library=data;items=catalogue(data);
     if(source&&![...items.presets,...items.samples,...items.mine].some(item=>item.id===source.id))source=null;
+    if(!touched&&source&&preset?.startsWith('frost-')){
+      const sample=frostSamples().find(s=>s.id===preset);
+      if(sample){source=sample;bead=structuredClone(asRecipe(sample.bead));name=sample.name;tab='frost';graph.load(bead);}
+    }
     if(!touched&&source&&!preset){
       const first=items.presets[0];
       if(first){source=first;bead=structuredClone(asRecipe(first.bead));name=first.name;graph.load(bead);}

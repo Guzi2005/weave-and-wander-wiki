@@ -137,7 +137,7 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
 
 /* Shared die and glass controls in the two inspectors. */
 .ml [data-tabs]{gap:2px;justify-content:space-between}
-.ml [data-tabs] button{padding:6px 8px;white-space:nowrap}
+.ml [data-tabs] button{padding:6px 5px;white-space:nowrap}
 .cz-samples,.cz-options,.cz-fields{display:grid;gap:4px;grid-template-columns:repeat(5,minmax(0,1fr))}
 .cz-samples{row-gap:3px;margin:2px 0 12px}
 .ml .cz-samples button{display:grid;justify-items:center;font-size:10px;gap:1px;min-width:0;padding:3px 0}
@@ -158,5 +158,13 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
 .cz-fields input[type=color]::-webkit-color-swatch-wrapper{padding:0}
 .cz-fields input[type=color]::-webkit-color-swatch{border:none;border-radius:7px}
 .cz-fields small{font-size:10px;color:#687e72}
-.bead-studio [data-craft] summary{cursor:pointer;font-weight:550;font-size:12px;margin:7px 0;color:var(--bead-active)}
+.bead-studio :is([data-craft],.bead-frost) summary{cursor:pointer;font-weight:550;font-size:12px;margin:7px 0;color:var(--bead-active)}
 .bead-studio .cz-panel{padding-bottom:10px}
+.frost-control{display:grid;grid-template-columns:62px minmax(0,1fr) 40px;align-items:center;gap:7px;font-size:12px;color:#405d54;min-height:34px}
+.frost-control output{font-variant-numeric:tabular-nums;text-align:right}
+.frost-hint{display:block;font-size:11px;line-height:1.6;color:#577166;margin-top:6px}
+:is(.ml,.bead-studio) .frost-control input[type=range]{appearance:none;cursor:ew-resize;margin:0;padding:0;min-width:0;width:100%;height:22px;background:none;border:0;--rail:linear-gradient(to right,#478371 var(--fill),#34665122 var(--fill))}
+:is(.ml,.bead-studio) .frost-control input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:var(--rail)}
+:is(.ml,.bead-studio) .frost-control input[type=range]::-webkit-slider-thumb{appearance:none;margin-top:-4px;height:13px;width:13px;border-radius:50%;border:0;background:#2b6252}
+:is(.ml,.bead-studio) .frost-control input[type=range]::-moz-range-track{height:5px;border-radius:4px;background:var(--rail)}
+:is(.ml,.bead-studio) .frost-control input[type=range]::-moz-range-thumb{height:13px;width:13px;border-radius:50%;border:0;background:#2b6252}

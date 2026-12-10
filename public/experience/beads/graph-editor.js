@@ -303,7 +303,11 @@ export function mountGraph(root,signal,change){
   },{signal});
   const observer=new ResizeObserver(()=>{if(auto)fit();});
   observer.observe(view);signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
-  return {syncColor(){
+  return {syncTransmission(){
+    const surface=bead.finish.nodes.find(n=>n.type==='surface');
+    const el=nodes.querySelector('input[data-field$=":transmit"]');
+    if(el)el.value=String(Math.round(surface.values.transmit*100));
+  },syncColor(){
     for(const el of nodes.querySelectorAll('input[type=color][data-field]')){
       const [i,k]=el.dataset.field.split(':');
       if(find(i).values[k]==='base')el.value=bead.color;

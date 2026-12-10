@@ -1,3 +1,4 @@
+import {parseFrosted} from './frosted.js';
 import {dieNames,parseCraft,counts} from './czech.js';
 import {cutNames} from './cuts.js';
 import {parseGraph} from './graph.js';
@@ -73,6 +74,7 @@ export function parseBead(b){
   }
   if(b.finish!==undefined)result.finish=parseFinish(b.finish);
   if(b.form!==undefined)result.form=parseForm(b.form,b.shape);
+  if(b.frosted!==undefined)result.frosted=parseFrosted(b.frosted);
   if(b.czech!==undefined)result.czech=parseCraft(b.czech);
   if(b.seed!==undefined){requireValue(Number.isInteger(b.seed)&&between(b.seed,0,4294967295));result.seed=b.seed;}
   if(b.variation!==undefined){requireValue(between(b.variation,0,1));result.variation=b.variation;}

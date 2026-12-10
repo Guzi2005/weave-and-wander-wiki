@@ -108,23 +108,24 @@ function compile(graph,base,impression){
       for(let i=0;i<4;i++)s[i]=constant[i];
     }else{
       const fn={
+        coreMask:(_x,_y,_z,_nx,core)=>core*gain[3],
         dieMask:(x,y,z)=>(impression?.(x,y,z)??0)*gain[3],
         invert:()=>1-a[3],range:()=>mix(low[3],high[3],a[3]),
         multiply:()=>a[3]*b[3],add:()=>clamp(a[3]+b[3]),max:()=>Math.max(a[3],b[3]),
       }[type]??((x,y,z,nx)=>mask(type,x,y,z,values.scale,nx)*gain[3]);
-      steps.push((x,y,z,nx)=>{s[0]=s[1]=s[2]=s[3]=fn(x,y,z,nx);});
+      steps.push((x,y,z,nx,core)=>{s[0]=s[1]=s[2]=s[3]=fn(x,y,z,nx,core);});
     }
     return s;
   }
   // Height is a separate, minimal pass. Disconnected nodes do no work.
   const height=input(output,'bump'),heightSteps=steps.slice();
   const surface=Object.fromEntries(Object.keys(output.values).map(key=>[key,input(output,key)]));
-  const sample=(x,y,z,nx)=>{
-    for(let i=0;i<steps.length;i++)steps[i](x,y,z,nx);
+  const sample=(x,y,z,nx,core)=>{
+    for(let i=0;i<steps.length;i++)steps[i](x,y,z,nx,core);
     return surface;
   };
-  if(output.links.bump&&output.values.strength>0)sample.height=(x,y,z,nx)=>{
-    for(let i=0;i<heightSteps.length;i++)heightSteps[i](x,y,z,nx);
+  if(output.links.bump&&output.values.strength>0)sample.height=(x,y,z,nx,core)=>{
+    for(let i=0;i<heightSteps.length;i++)heightSteps[i](x,y,z,nx,core);
     return height[3]*output.values.strength;
   };
   return sample;
@@ -212,14 +213,16 @@ export function makeShader(bead,environment){
   const finish=bead.czech?glassFinish(bead,impression):null;
   const sample=compile(toGraph(materialNodes(bead)),rgb(bead.color),impression);
   const strong=environment==='strong',flat=environment==='flat',gem=isCut(bead.shape);
-  function shade(out,i,x,y,z,nx,ny,nz,depth,rear=0,rim){
-    const p=sample(x,y,z,nx),f=finish?.(p,x,y,z,nx,nz,rim),pigment=f?.color??p.color;
+  const frost=bead.frosted,inner=frost&&rgb(frost.core),haze=frost?.haze??0;
+  function shade(out,i,x,y,z,nx,ny,nz,depth,rear=0,rim,mask=0,innerLight=1){
+    const p=sample(x,y,z,nx,mask),f=finish?.(p,x,y,z,nx,nz,rim),pigment=f?.color??p.color;
     const rough=Math.max(.045,f?.rough??p.roughness[3]),power=2+1.9/(rough*rough+.007);
     const m=f?.metal??p.metal[3],strength=f?.transmit??p.transmit[3],transmit=clamp(strength),nacre=f?.nacre??p.nacre[3],glow=p.glow[3];
     const key=clamp(-.54*nx-.66*ny+.52*nz);
+    const visibility=frost?mask*frost.opacity*clamp(strength*1.23)*(1-m):0;
     if(flat){
       const shade=key>.72?1.09:key>.26?.95:.78;
-      for(let k=0;k<3;k++)out[i+k]=255*shade*pigment[k];
+      for(let k=0;k<3;k++)out[i+k]=255*shade*(visibility>.5?inner[k]:pigment[k]);
       out[i+3]=255;return;
     }
     const fresnel=.04+.96*(1-clamp(nz))**5;
@@ -243,6 +246,11 @@ export function makeShader(bead,environment){
     const clear=clamp(.64*strength)*(1-.8*rough*rough)*(1-m)*(1-.79*tintDepth);
     const alpha=1-clear*(1-fresnel)*(1-.77*edge)*(1-.58*Math.min(1,reflection))*
       (1-.69*Math.min(1,Math.abs(returnLight)+Math.abs(crown)*.7));
+    // Frost scatters light from both sides. The core occludes the cord,
+    // while the shell transmits the background and a little colour bleed.
+    const matte=haze*(2-haze),grain=frost?.grain&&haze?
+      frost.grain*haze*((noise(145*x,145*y,145*z)-.5)*.28+(noise(47*x,47*y,47*z)-.5)*.09):0;
+    const milk=(strong?.48:.62)+(strong?.45:.29)*key+.14*nz+.14*clamp(nx*.53+ny*.8)+.08*edge;
     for(let k=0;k<3;k++){
       const c=pigment[k],sky=env*(.93+.06*k);
       const body=c*diffuse;
@@ -254,11 +262,19 @@ export function makeShader(bead,environment){
       value=mix(value,sky,fresnel*(1-m)*(.78-.51*rough));
       value+=reflection*(.27+.14*transmit)*(1-m);
       if(nacre)value+=nacre*(.11*Math.sin(phase+2.1*k)*(.27+.73*(1-nz))+.08*clamp(-ny+.2));
+      if(frost){
+        const shell=c*milk+.046*(1-c)*transmit+.034*edge;
+        value=mix(value,shell,matte);
+        const through=inner[k]*(mix(innerLight,1,.55*haze)*(.79+.21*c));
+        const diffusion=visibility*(1-.072*haze*haze);
+        value=mix(value,through,diffusion)+grain*(1-.42*visibility);
+      }
       // Roll off highlights so nacre and pale glass retain colour under the key.
       if(value>.86)value=.86+.14*(1-Math.exp(-7.14*(value-.86)));
       out[i+k]=255*mix(value,c*1.14+.08,glow);
     }
-    out[i+3]=255*alpha;
+    const shellAlpha=mix(alpha,1-clamp(.32*strength)*(1-m)*(.48+.52*nz),matte);
+    out[i+3]=255*mix(shellAlpha,1,visibility);
   }
   shade.height=sample.height;return shade;
 }

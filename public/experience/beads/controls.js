@@ -74,9 +74,10 @@ export function studioMarkup(){
         <div class="bead-pearl-tools" data-pearl-tools hidden><button data-bead-action="shuffle">换一颗</button><button data-bead-action="lock">锁定珠形</button></div><label class="bead-gem-row bead-finish"><span>圆润度</span><input type="range" data-gem-field="roundness" min="0" max="100" step="1" aria-label="圆润度"><output data-gem-val="roundness"></output></label>
         <fieldset class="bead-choices"><legend>材质</legend><div class="bead-materials">${choices('material',MATERIALS)}</div><div class="bead-classics" data-classics></div>
           <div data-personal hidden><small>我的预设</small><div class="bead-classics" data-personal-list></div></div></fieldset>
+        <details class="bead-frost"><summary>磨砂与珠中珠</summary><div data-frost-panel></div></details>
         <div data-craft></div>
         <fieldset class="bead-choices bead-gem-finish" data-gem-panel hidden><legend>玻璃与宝石质感</legend>
-          ${GEM_KEYS.map(key=>`<label class="bead-gem-row"><span>${GEM_LABELS[key]}</span><input type="range" data-gem-field="${key}" min="0" max="${key==='transmit'?150:100}" step="1" aria-label="${GEM_LABELS[key]}"><output data-gem-val="${key}"></output></label>`).join('')}
+          ${GEM_KEYS.map(key=>`<label class="bead-gem-row" data-gem-row="${key}"><span>${GEM_LABELS[key]}</span><input type="range" data-gem-field="${key}" min="0" max="${key==='transmit'?150:100}" step="1" aria-label="${GEM_LABELS[key]}"><output data-gem-val="${key}"></output></label>`).join('')}
         </fieldset>
         <div class="bead-size-row"><label for="bead-size-mm">珠径</label><div class="bead-stepper"><button data-step="-0.1" aria-label="减小珠径">−</button><input id="bead-size-mm" data-bead-field="size" type="number" min="${MIN_SIZE}" max="${MAX_SIZE}" step="0.1" aria-label="珠径（毫米）"><span>mm</span><button data-step="0.1" aria-label="增大珠径">＋</button></div><input type="range" data-size-range aria-label="珠径" min="${MIN_SIZE}" max="${MAX_SIZE}" step="0.1"></div>
         <div class="bead-color-row"><label class="bead-tint">颜色<input data-bead-field="color" type="text" maxlength="7" spellcheck="false" aria-label="自定义十六进制颜色"></label>

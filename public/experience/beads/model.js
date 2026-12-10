@@ -1,3 +1,4 @@
+import {FROST_PRESETS} from './frosted.js';
 import {beadWidth} from './mesh.js';
 import {beadStamp, PITCH} from './facets.js';
 import {glassParams} from './lighting.js';
@@ -46,12 +47,20 @@ export const effectiveGemParams = bead => glassParams(bead, bead?.material);
 export const MATERIAL_PRESETS=Object.fromEntries(Object.keys(MATERIALS).map(material=>[material,
   classicRecipes.filter(row=>row[2]===material).map(([name,shape,,color,size,extra])=>({name,bead:{shape,material,color,size,...(extra||{})}}))]));
 
+// Pair each 12 mm frosted sphere with a 6 mm solid-coloured spacer.
+const rainbow=[['tea','#ffb735'],['blue','#203998'],['berry','#d41623'],['lemon','#f1b600'],
+  ['ink','#211e2b'],['pink','#ff7632'],['peach','#9f80cd'],['aqua','#c98231'],
+  ['blue','#83b833'],['berry','#b90d21'],['pink','#e85664'],['lemon','#e0e666']];
+const frostedBeads=rainbow.flatMap(([id,color])=>[
+  FROST_PRESETS.find(p=>p.id==='frost-'+id).bead,{...FROST_PRESETS.find(p=>p.id==='frost-matte').bead,color},
+]);
 export const PRESETS = [
   {name:'青瓷与朱砂', length:19, pattern:[1,2,0,3,5,2,0,2,5,3,0,2], repeat:2},
   {name:'林间木语', length:22, pattern:[4,6,2,4,5,3,4,2], repeat:3},
   {name:'靛蓝长链', length:42, pattern:[7,3,2,0,3,7,2,3], repeat:5},
   {id:'ainu-necklace', name:'阿伊努项链', ...AINU_NECKLACE},
   {id:'ainu-bracelet', name:'阿伊努手串', ...AINU_BRACELET},
+  {id:'frosted',name:'彩芯磨砂',length:21.6,beads:frostedBeads},
 ];
 export function presetIndex(key){
   const index=typeof key==='number'||/^\d+$/.test(key)?Number(key):PRESETS.findIndex(p=>p.id===key);
@@ -61,7 +70,7 @@ export function makePreset(key) {
   const index=presetIndex(key);
   if(index<0)throw Error('未知的串珠款式。');
   const {length,pattern,repeat,beads:preset,mode,pinApex}=PRESETS[index];
-  const beads=preset?preset.map(b=>({...b})):Array.from({length:repeat},()=>pattern.map(i=>({...BEAD_SAMPLES[i].bead}))).flat();
+  const beads=preset?preset.map(b=>structuredClone(b)):Array.from({length:repeat},()=>pattern.map(i=>({...BEAD_SAMPLES[i].bead}))).flat();
   return {schema:'ww-bead-strand',version:1,length:Math.max(length,minimumLength(beads)),beads,...(mode?{mode}:{}),...(pinApex?{pinApex}:{})};
 }
 export const minimumLength = beads => Math.max(MIN_LENGTH, Math.ceil(beads.reduce((sum,b)=>sum+b.size*beadWidth(b),0)-1e-8)/10);

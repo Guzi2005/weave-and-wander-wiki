@@ -161,6 +161,42 @@ function rasterize(mesh,rotate,buffer){
     }
   }
 }
+export const coreFit=bead=>Math.min(1,WIDTHS[bead.shape]*(bead.form?.length??1),bead.form?.depth??1);
+
+// Refract a camera ray at the outside surface, then intersect the inner
+// sphere in view space. The scattering footprint grows with the distance
+// travelled through the shell. No screen-space blur or fixed sprite.
+function traceCore(bead,rotate,buffer){
+  const {front,back,surface,width,height,n,span,perspective,panX,panY}=buffer;
+  const {radius,offset,haze,blur}=bead.frosted;
+  const fit=coreFit(bead);
+  const r=fit*radius,[cx,cy,cz]=rotate([offset*(fit-r)*.94,0,0]);
+  const eta=.82,mask=new Float32Array(width*height),light=new Float32Array(width*height);
+  const pixel=span/(9*n);
+  for(let i=0;i<front.length;i++){
+    if(front[i]===-Infinity)continue;
+    const k=i*6,px=(i%width-(width-1)*.5-n*panX)*pixel,py=(Math.floor(i/width)-(height-1)*.5-n*panY)*pixel;
+    const d=1-front[i]*perspective;
+    const x=px*d-cx,y=py*d-cy,z=front[i]/9-cz;
+    const ax=px*9*perspective,ay=py*9*perspective,inv=1/Math.sqrt(1+ax*ax+ay*ay);
+    const nx=surface[k+3],ny=surface[k+4],nz=surface[k+5];
+    const norm=(nz<0?-1:1)/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
+    const cosine=Math.max(0,(nz-nx*ax-ny*ay)*norm*inv);
+    const bend=norm*(eta*cosine-Math.sqrt(1-eta*eta*(1-cosine*cosine)));
+    const dx=eta*ax*inv+bend*nx,dy=eta*ay*inv+bend*ny,dz=-eta*inv+bend*nz;
+    const t=-(x*dx+y*dy+z*dz),dist2=Math.max(0,x*x+y*y+z*z-t*t);
+    const cap=Math.sqrt(Math.max(0,r*r-dist2)),entry=t-cap;
+    const thickness=(front[i]-back[i])/9;
+    if(t+cap<=0||thickness<=0)continue;
+    const spread=pixel*.58+fit*blur*(.07+.54*haze)*(.43+.76*Math.max(0,entry));
+    const a=Math.max(0,Math.min(1,.5+(r-Math.sqrt(dist2))/(2*spread)));
+    const clearance=Math.max(0,Math.min(1,.5+(thickness-entry)/(2*spread)));
+    mask[i]=a*a*(3-2*a)*Math.min(1,r/(spread*1.1))*clearance*clearance*(3-2*clearance);
+    const key=(-.54*(x+entry*dx)-.66*(y+entry*dy)+.52*(z+entry*dz))/r;
+    light[i]=.84+.22*Math.min(1,Math.max(0,key))+.06*cap/r;
+  }
+  return {mask,light};
+}
 export function renderPixels(bead,angle,pitch,environment,n,span,{yaw=0,panX=0,panY=0,perspective=0,width=n,height=n}={}){
   const rotate=rotation(angle,pitch,(bead.angle??0)*Math.PI/180,yaw);
   const front=new Float32Array(width*height).fill(-Infinity),back=new Float32Array(width*height).fill(Infinity);
@@ -170,6 +206,7 @@ export function renderPixels(bead,angle,pitch,environment,n,span,{yaw=0,panX=0,p
   const buffer={n,span,panX,panY,width,height,perspective,front,back,surface,rear,rim};
   if(['round','oval','facet'].includes(bead.shape)&&roundness(bead)===1&&!bead.form?.taper&&bead.czech?.method!=='table')traceOval(bead,rotate,buffer);
   else rasterize(geometry(bead),rotate,buffer);
+  const core=bead.frosted?.radius?traceCore(bead,rotate,buffer):null;
   const pixels=new Uint8ClampedArray(width*height*4),shade=makeShader(bead,environment);
   // Convert the connected height field to a tangent-plane normal. Derivatives
   // use bead units (not pixels), and never cross a silhouette or a deep seam.
@@ -177,7 +214,7 @@ export function renderPixels(bead,angle,pitch,environment,n,span,{yaw=0,panX=0,p
   if(heights)for(let i=0;i<width*height;i++){
     if(front[i]===-Infinity)continue;
     const k=i*6;
-    heights[i]=shade.height(surface[k],surface[k+1],surface[k+2],surface[k+3]);
+    heights[i]=shade.height(surface[k],surface[k+1],surface[k+2],surface[k+3],core?.mask[i]??0);
   }
   const delta=(i,j)=>Math.abs(front[i]-front[j])<4*span/n?heights[j]-heights[i]:0;
   for(let i=0;i<width*height;i++){
@@ -192,7 +229,7 @@ export function renderPixels(bead,angle,pitch,environment,n,span,{yaw=0,panX=0,p
       nx+=dot*nx-dx;ny+=dot*ny-dy;nz+=dot*nz;
     }
     const scale=(nz<0?-1:1)/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
-    shade(pixels,i*4,x,y,z,nx*scale,ny*scale,nz*scale,(front[i]-back[i])/18,rear?.[i]??0,rim?.[i]);
+    shade(pixels,i*4,x,y,z,nx*scale,ny*scale,nz*scale,(front[i]-back[i])/18,rear?.[i]??0,rim?.[i],core?.mask[i]??0,core?.light[i]??1);
     if(bead.shape==='cowrie'&&z>0){
       const t=x/(WIDTHS.cowrie*(bead.form?.length??1));
       if(Math.abs(y-slitCentre(t))<slitWidth(t)*(.84+.21*Math.cos(60*t)))

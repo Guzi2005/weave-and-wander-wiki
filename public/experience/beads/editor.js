@@ -1,3 +1,4 @@
+import {frostPanel,frostMode,frostInput,syncFrost} from './frost-panel.js';
 import {craftPanel,craftChoice,craftInput} from './craft-panel.js';
 import {hasDie} from './czech.js';
 import {isCut,roundness} from './cuts.js';
@@ -183,6 +184,28 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       library=next;refreshCatalogue();draw();
     }catch{if(!signal.aborted)notice('珠库暂不可用，当前显示内置样珠。',true);}
   }
+  const frost=get('[data-frost-panel]');
+  let editingFrost=null,frostEnabled;
+  function showFrost(bead){
+    if(frostEnabled!==!!bead.frosted){
+      frostEnabled=!!bead.frosted;
+      frost.innerHTML=frostPanel(bead);
+      if(frostEnabled)frost.parentElement.open=true;
+    }
+    syncFrost(frost,bead);
+  }
+  frost.addEventListener('input',({target})=>{
+    const before=brush(),updated=frostInput(before,target);
+    // Transmission edits clone the graph. Retain the original preset's storage scope.
+    if(privateFinishes.has(before.finish))privateFinishes.add(updated.finish);
+    const record=editingFrost!==target;
+    editingFrost=target;
+    if(placed()){
+      const beads=current().beads.slice();beads[state.selected]=updated;
+      apply({strand:{...current(),beads}},{record});
+    }else apply({tray:freeTray(updated),slot:'free'},{record});
+  },{signal});
+  for(const type of ['change','focusout'])frost.addEventListener(type,()=>{editingFrost=null;},{signal});
   const craft=get('[data-craft]');
   let editingCraft=null,shownCraft;
   function showCraft(bead){
@@ -275,8 +298,10 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       get('[data-personal-list]').innerHTML=items.mine.map((item,i)=>tile(item,site.length+i)).join('');
       renderedMaterial=bead.material;
     }
+    showFrost(bead);
     showCraft(bead);
     const gemPanel=get('[data-gem-panel]');
+    get('[data-gem-row=transmit]').hidden=!!bead.frosted;
     gemPanel.hidden=!!bead.finish||!GEM_MATERIALS.has(bead.material);
     get('[data-pearl-tools]').hidden=bead.shape!=='baroque';
     action('lock').setAttribute('aria-pressed',String(!!bead.locked));
@@ -432,6 +457,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       if(!placed())showPage('detail');
       return;
     }
+    if(b.dataset.frostMode)return setBrush(frostMode(brush(),b.dataset.frostMode));
     if(b.dataset.cz)return setBrush(craftChoice(brush(),b));
     if(b.dataset.classic!==undefined)return setBrush(instantiate(classics[Number(b.dataset.classic)].bead));
     if(b.dataset.form){
