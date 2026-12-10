@@ -422,6 +422,10 @@ img[src$="/minghuaji/minghuaji.png"],.research-card-site-logo .research-cover:ha
 #view .site-collage-tile img{display:block;width:100%;height:100%;max-height:none;object-fit:contain;margin:0}
 .site-collage-board[data-count="3"]:is([data-mode="left"],[data-mode="right"]){height:auto;aspect-ratio:var(--collage-aspect,2.59)}
 .website-collage.editing .chosen{outline:2px solid var(--teal,#187970);outline-offset:-2px}
+.website-collage.editing,.website-collage.editing *{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+.website-collage.editing .site-collage-tile img{pointer-events:none}
+.website-collage .site-collage-tile.is-moving{opacity:.55;cursor:grabbing!important}
+.website-collage .site-collage-tile.is-target,.website-collage .site-collage-tools .is-target{outline:3px dashed var(--sage);outline-offset:-4px}
 .site-collage-tools{position:absolute;right:.5rem;bottom:.5rem;display:flex;align-items:center;flex-wrap:wrap;gap:.2rem}
 .website-collage.editing .site-collage-tools,.website-collage:has([data-count="0"]) .site-collage-tools{position:static;padding:.3rem;justify-content:flex-end}
 .site-collage-tools:empty{display:none}
