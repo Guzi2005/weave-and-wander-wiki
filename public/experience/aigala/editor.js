@@ -19,6 +19,7 @@ import { parsePalette } from '../skirt-model.js';
 const escape = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const RAIL_ICONS = {
+  nodes: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>',
   presets: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><path d="M16.75 13.5L20 16.75 16.75 20 13.5 16.75z"/></svg>',
   eye: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/><path d="M12 5.2L18.8 12 12 18.8 5.2 12z"/><path d="M12 9.2L14.8 12 12 14.8 9.2 12z"/></svg>',
   pompoms: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.5"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2.2 2.2M15.8 15.8L18 18M18 6l-2.2 2.2M8.2 15.8L6 18"/></svg>',
@@ -34,11 +35,11 @@ const RAIL_ICONS = {
 };
 
 const TAB_META = [
-  ['presets', '预设图谱', '六套三台山艾格拉预设'],
-  ['eye', '同心绕线', '竹木骨架与彩线色环'],
-  ['pompoms', '角点绒球', '工艺质感与四角配色'],
-  ['tails', '下垂挂链', '顶部悬绳与分支节点'],
-  ['physics', '角速度物理', '扭转阻尼与运动测试'],
+  ['presets', '预设图谱', '六套三台山艾格拉预设', '预设'],
+  ['eye', '同心绕线', '竹木骨架与彩线色环', '绕线'],
+  ['pompoms', '角点绒球', '工艺质感与四角配色', '绒球'],
+  ['tails', '下垂挂链', '顶部悬绳与分支节点', '挂链'],
+  ['physics', '角速度物理', '扭转阻尼与运动测试', '物理'],
 ];
 
 function downloadBlob(filename, payload, type) {
@@ -99,7 +100,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
 
   frame(`<div class="ag-studio" data-backdrop="${backdrop}" data-view="${viewMode}" data-tab="${tab}">
     <div class="ag-stage-3d" data-ag-stage></div>
-    <div class="ag-stage-svg" data-ag-svg hidden></div>
+    <div class="ag-frame"><div class="ag-stage-svg" data-ag-svg hidden></div></div>
 
     <div class="ag-caption">
       <input class="ag-name" data-ag-name value="${escape(name)}" maxlength="100" aria-label="挂件作品名称">
@@ -141,18 +142,19 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       <button type="button" class="ag-dock-ar" data-ag-action="ar" title="开启摄像头体验项链佩戴或手捏拎起">AR 试戴</button>
     </div>
 
-    <nav class="ag-rail" aria-label="参数工具栏">
-      ${TAB_META.map(([id, label]) => `
-        <button type="button" class="ag-rail-btn" data-ag-tab="${id}" data-tip="${label}" aria-label="${label}" aria-pressed="false">${RAIL_ICONS[id]}</button>
-      `).join('')}
-      <span class="ag-rail-gap" aria-hidden="true"></span>
-      <button type="button" class="ag-rail-util ag-rail-ar" data-ag-action="ar" data-tip="AR 试戴" aria-label="AR 试戴">${RAIL_ICONS.ar}</button>
+    <nav class="ag-rail" aria-label="编辑工具栏">
       <button type="button" class="ag-rail-util" data-ag-action="undo" data-tip="撤销" aria-label="撤销" disabled>${RAIL_ICONS.undo}</button>
       <button type="button" class="ag-rail-util" data-ag-action="redo" data-tip="重做" aria-label="重做" disabled>${RAIL_ICONS.redo}</button>
       <button type="button" class="ag-rail-util ag-rail-save" data-ag-action="save" data-tip="存入素材柜" aria-label="存入素材柜">${RAIL_ICONS.save}</button>
+      <button type="button" class="ag-nodes" data-ag-action="nodes" aria-expanded="false" aria-controls="ag-node-menu">${RAIL_ICONS.nodes}节点</button>
     </nav>
 
-    <aside class="ag-drawer" aria-label="参数化节点面板">
+    <aside class="ag-drawer" id="ag-node-menu" aria-label="参数化节点面板" inert>
+      <nav class="ag-tabs" aria-label="节点分类">
+        ${TAB_META.map(([id, label, , shortLabel]) => `
+          <button type="button" data-ag-tab="${id}" aria-label="${label}" aria-pressed="false">${RAIL_ICONS[id]}${shortLabel}</button>
+        `).join('')}
+      </nav>
       <header class="ag-drawer-head">
         <div>
           <h2 data-ag-drawer-title>${TAB_META[0][1]}</h2>
@@ -177,6 +179,8 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   </div>`);
 
   const studioEl = root.querySelector('.ag-studio');
+  const nodesButton = studioEl.querySelector('.ag-nodes');
+  const drawer = studioEl.querySelector('.ag-drawer');
   const stageEl = root.querySelector('[data-ag-stage]');
   const svgEl = root.querySelector('[data-ag-svg]');
   const bodyEl = root.querySelector('[data-ag-body]');
@@ -202,6 +206,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   }
 
   preview = mountAigalaPreview(stageEl, design, {
+    frame: studioEl.querySelector('.ag-frame'),
     backdrop,
     spinMode,
     spinDegPerSec: spinDeg,
@@ -231,6 +236,8 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     if (summaryEl) summaryEl.textContent = `${layout.nodeCount} 节点 · ${layout.totalHeightCm} cm`;
 
     studioEl.classList.toggle('tools-open', toolsOpen);
+    nodesButton.setAttribute('aria-expanded', String(toolsOpen));
+    drawer.inert = !toolsOpen;
     studioEl.dataset.backdrop = backdrop;
     studioEl.dataset.view = viewMode;
     studioEl.dataset.tab = tab;
@@ -301,7 +308,6 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const layout = computeAigalaLayout(design);
       bodyEl.innerHTML = `
         <div class="ag-section">
-          <h3>预设图谱</h3>
           <div class="ag-preset-grid">
             ${AIGALA_PRESETS.map(p => `
               <button type="button" class="ag-preset-card" data-ag-preset="${p.id}" aria-pressed="${String(design.presetId === p.id)}">
@@ -656,19 +662,25 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     return { type: 'tassel', length: 4.6, strandCount: 16, spread: 0.42, colors: ['#df1720', '#f7d017', '#0c8c42', '#1299c2'], capColor: '#df1720' };
   }
 
-  renderPanel();
+  function showNodes(open) {
+    toolsOpen = open;
+    if (open) renderPanel();
+    else nodesButton.focus({ preventScroll: true });
+    syncToolbar();
+  }
+
   syncToolbar();
 
-  root.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
+  // Rebuilding a node can remove the focused input and return focus to body.
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) {
       if (exportDetails?.open) {
         exportDetails.open = false;
         return;
       }
       if (toolsOpen) {
         event.preventDefault();
-        toolsOpen = false;
-        syncToolbar();
+        showNodes(false);
       }
     }
   }, { signal });
@@ -798,16 +810,14 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     const btn = event.target.closest('button');
     if (!btn) return;
 
+    if (btn.dataset.agAction === 'nodes') {
+      showNodes(!toolsOpen);
+      return;
+    }
     if (btn.dataset.agTab) {
-      const clicked = btn.dataset.agTab;
-      if (toolsOpen && tab === clicked) {
-        toolsOpen = false;
-      } else {
-        tab = clicked;
-        toolsOpen = true;
-        renderPanel();
-      }
-      syncToolbar();
+      tab = btn.dataset.agTab;
+      bodyEl.scrollTop = 0;
+      showNodes(true);
       return;
     }
     if (btn.dataset.agView) {
@@ -1066,8 +1076,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     const action = btn.dataset.agAction;
     if (!action) return;
     if (action === 'close-drawer') {
-      toolsOpen = false;
-      syncToolbar();
+      showNodes(false);
     } else if (action === 'undo' && past.length) {
       future.push(structuredClone(design));
       commit(past.pop(), { record: false, refit: true });

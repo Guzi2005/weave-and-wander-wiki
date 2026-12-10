@@ -115,9 +115,15 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
   }
   applyBackdrop();
 
+  let pendingRefit = false;
   function fitCamera(resetTarget = true) {
-    const w = Math.max(1, host.clientWidth);
-    const h = Math.max(1, host.clientHeight);
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) {
+      pendingRefit ||= resetTarget;
+      return;
+    }
+    resetTarget ||= pendingRefit;
+    pendingRefit = false;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     const fovRad = T.MathUtils.degToRad(camera.fov);
@@ -143,7 +149,17 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
     const widthM = Math.max(0.14, (layout.rxCm * 2 + 4.5) * 0.01);
     const distY = (totalM * 1.24) / (2 * Math.tan(fovRad * 0.5));
     const distX = (widthM * 1.35) / (2 * Math.tan(fovRad * 0.5) * Math.max(0.45, camera.aspect));
-    const dist = Math.max(distY, distX, 0.34);
+    // Keep the WebGL surface edge-to-edge. Change only the projection when
+    // floating controls move, preserving the user's orbit and zoom distance.
+    const frame = options.frame;
+    const dist = frame ? Math.max(distY, .34) : Math.max(distY, distX, .34);
+    if (frame) {
+      const fw = Math.max(1, frame.clientWidth), fh = Math.max(1, frame.clientHeight);
+      const offsetX = (w - fw) / 2 - frame.offsetLeft;
+      const offsetY = (h - fh) / 2 - frame.offsetTop;
+      camera.zoom = dist * 2 * Math.tan(fovRad / 2) / h * Math.min(fh / (totalM * 1.11), fw / (widthM * 1.12));
+      camera.setViewOffset(w, h, offsetX, offsetY, w, h);
+    }
     if (resetTarget) {
       orbit.target.set(0, -totalM * 0.48, 0);
       camera.position.set(0, -totalM * 0.44, dist);
@@ -152,15 +168,16 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
     dirty = true;
   }
 
-  const resize = new ResizeObserver(() => {
+  const resize = new ResizeObserver(entries => {
     const w = host.clientWidth;
     const h = host.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w, h, false);
+    if (entries.some(entry => entry.target === host)) renderer.setSize(w, h, false);
     fitCamera(false);
     dirty = true;
   });
   resize.observe(host);
+  if (options.frame) resize.observe(options.frame);
   if (host.clientWidth && host.clientHeight) {
     renderer.setSize(host.clientWidth, host.clientHeight, false);
   }
@@ -257,9 +274,8 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
     scene.add(built.root);
     physics.setDesign(design);
     applyAigalaPhysics(built.rig, physics.snapshot());
-    if (refit || Math.abs(layout.totalHeightCm - prevHeight) > 2.5) {
-      fitCamera(true);
-    }
+    const reset = refit || Math.abs(layout.totalHeightCm - prevHeight) > 2.5;
+    if (reset || options.frame) fitCamera(reset);
     dirty = true;
   }
 
