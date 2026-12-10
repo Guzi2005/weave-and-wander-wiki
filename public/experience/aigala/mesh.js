@@ -4,6 +4,7 @@ import {
   computeAigalaLayout,
   cornerPompomIndexes,
   eyeVertices,
+  eyeWinding,
   pompomBackColorAt,
   pompomColorAt,
 } from './model.js';
@@ -305,208 +306,107 @@ export function buildPompomObject(radiusM, hex, fluff = 0.52, style = 'flocked',
   return group;
 }
 
-function buildRingShellGeometry(vertsCm, f0, f1, turns, stickRadM, cmToM, ringSeed = 0) {
-  const arms = vertsCm.length;
-  const avgRadiusM = (vertsCm.reduce((s, v) => s + Math.hypot(v[0], v[1]), 0) / Math.max(1, arms)) * cmToM;
-  const bandSpanM = Math.max(0.002, (f1 - f0) * avgRadiusM);
-  // One visible wrap per declared turn. A real aigala is wound with thick wool, so the
-  // coils stay legible at thumbnail size instead of blurring into a flat panel.
-  const baseStrands = Math.max(1, Math.round(turns));
-  const rStrandM = T.MathUtils.clamp((bandSpanM / (baseStrands * 2)) * 1.02, 0.0016, 0.0046);
-  const segPerEdge = 6;
-  const perimPts = arms * segPerEdge;
-  const radialSegs = 8;
-  const vertsPerRing = radialSegs + 1;
+// Sweep the entire thread before splitting at colour changes. A transported
+// frame keeps the cross section perpendicular even on the back of a skewer.
+function yarnSections(points, radius, cmToM) {
+  const centers = points.map(p => new T.Vector3(...p).multiplyScalar(cmToM));
+  const normal = new T.Vector3(), turn = new T.Quaternion();
+  let previous, length = 0;
+  return centers.map((center, i) => {
+    const incoming = center.clone().sub(centers[i - 1] ?? center);
+    length += incoming.length();
+    const outgoing = (centers[i + 1] ?? center).clone().sub(center);
+    const tangent = incoming.normalize().add(outgoing.normalize()).normalize();
+    if (!previous) {
+      normal.crossVectors(tangent, Math.abs(tangent.z) < .9 ? new T.Vector3(0, 0, 1) : UP).normalize();
+    } else {
+      normal.applyQuaternion(turn.setFromUnitVectors(previous, tangent)).normalize();
+    }
+    previous = tangent;
+    const binormal = new T.Vector3().crossVectors(tangent, normal);
+    return { center, normal: normal.clone(), binormal, u: length / (radius * cmToM * 12) };
+  });
+}
 
-  const positions = [];
-  const colors = [];
-  const uvs = [];
-  const indices = [];
-
-  for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
-    const sign = sideIdx === 0 ? 1 : -1;
-
-    // Near the centre a coil has very little perimeter, so a full-thickness wrap would
-    // bunch up at the corners. Thin the yarn there and add wraps to keep the band filled.
-    const fMid = (f0 + f1) / 2;
-    const thin = T.MathUtils.clamp(fMid / 0.2, 0.42, 1);
-    const strandCount = Math.max(1, Math.min(9, Math.round(baseStrands / thin)));
-    const rLocalM = rStrandM * thin;
-
-    for (let k = 0; k < strandCount; k++) {
-      const fBase = T.MathUtils.lerp(f0, f1, (k + 0.5) / strandCount);
-      const toneShift = 0.93 + Math.sin(k * 7.3 + ringSeed * 3.1 + sign) * 0.07;
-      // Alternate coils ride slightly proud of their neighbours so each wrap reads as
-      // a separate length of yarn rather than a groove in one sheet.
-      const lap = (k % 2 === 0 ? 1 : -1) * rLocalM * 0.24;
-      const baseZ = stickRadM * (1.22 - 0.14 * fBase) + rLocalM * 0.42 + lap;
-
-      // Sample center polyline around this concentric wool coil
-      const loopPts = [];
-      const loopOut = [];
-      const loopR = [];
-      const loopLen = [];
-      let accLen = 0;
-
-      for (let e = 0; e < arms; e++) {
-        const a = vertsCm[e];
-        const b = vertsCm[(e + 1) % arms];
-        const edgeDx = (b[0] - a[0]) * fBase * cmToM;
-        const edgeDy = (b[1] - a[1]) * fBase * cmToM;
-        const edgeLen = Math.max(1e-5, Math.hypot(edgeDx, edgeDy));
-        const mx = (a[0] + b[0]) * 0.5;
-        const my = (a[1] + b[1]) * 0.5;
-        let ox = -edgeDy / edgeLen;
-        let oy = edgeDx / edgeLen;
-        if (ox * mx + oy * my < 0) {
-          ox = -ox;
-          oy = -oy;
-        }
-
-        for (let s = 0; s < segPerEdge; s++) {
-          const u = s / segPerEdge;
-          const jitter = Math.sin((k * 13 + e * 7 + s * 5 + ringSeed) * 1.73) * 0.00014;
-          const fLocal = fBase + jitter / Math.max(0.01, avgRadiusM);
-          const sag = Math.sin(u * Math.PI) * 0.00018;
-          const x = T.MathUtils.lerp(a[0], b[0], u) * fLocal * cmToM - ox * sag;
-          const y = T.MathUtils.lerp(a[1], b[1], u) * fLocal * cmToM - oy * sag;
-          const nearStick = Math.exp(-Math.pow(Math.min(u, 1 - u) * 7.2, 2));
-          const z = (baseZ + nearStick * stickRadM * 0.52) * sign;
-          const localR = rLocalM * (1 + nearStick * 0.14);
-
-          if (loopPts.length > 0) {
-            const prev = loopPts[loopPts.length - 1];
-            accLen += Math.hypot(x - prev[0], y - prev[1], z - prev[2]);
-          }
-          loopPts.push([x, y, z]);
-          loopOut.push([ox, oy]);
-          loopR.push(localR);
-          loopLen.push(accLen);
-        }
-      }
-
-      const startVert = positions.length / 3;
-      const totalPts = loopPts.length;
-      for (let pi = 0; pi < totalPts; pi++) {
-        const pPrev = loopPts[(pi - 1 + totalPts) % totalPts];
-        const pCurr = loopPts[pi];
-        const pNext = loopPts[(pi + 1) % totalPts];
-        const tdx = pNext[0] - pPrev[0];
-        const tdy = pNext[1] - pPrev[1];
-        const tLen = Math.max(1e-6, Math.hypot(tdx, tdy));
-        let nx = -tdy / tLen;
-        let ny = tdx / tLen;
-        if (nx * pCurr[0] + ny * pCurr[1] < 0) {
-          nx = -nx;
-          ny = -ny;
-        }
-        loopOut[pi] = [nx, ny];
-      }
-      const closeSegLen = Math.hypot(
-        loopPts[0][0] - loopPts[totalPts - 1][0],
-        loopPts[0][1] - loopPts[totalPts - 1][1],
-        loopPts[0][2] - loopPts[totalPts - 1][2],
-      );
-
-      for (let p = 0; p <= perimPts; p++) {
-        const pi = p % totalPts;
-        const [cx, cy, cz] = loopPts[pi];
-        const [ox, oy] = loopOut[pi];
-        const r = loopR[pi];
-        const uTex = (p === perimPts ? accLen + closeSegLen : loopLen[pi]) / 0.0125;
-
-        for (let j = 0; j <= radialSegs; j++) {
-          const a = (j / radialSegs) * TAU;
-          const ca = Math.cos(a);
-          const sa = Math.sin(a);
-          positions.push(cx + ox * ca * r, cy + oy * ca * r, cz + sa * r * sign);
-          // Deepen the underside so the gap between two coils stays dark at any zoom.
-          const creaseAo = T.MathUtils.clamp((0.36 + 0.64 * Math.pow(0.5 + 0.5 * sa, 0.8)) * toneShift, 0.26, 1.0);
-          colors.push(creaseAo, creaseAo, creaseAo);
-          uvs.push(uTex, j / radialSegs);
-        }
-      }
-
-      for (let p = 0; p < perimPts; p++) {
-        const rowA = startVert + p * vertsPerRing;
-        const rowB = startVert + (p + 1) * vertsPerRing;
-        for (let j = 0; j < radialSegs; j++) {
-          if (sign > 0) {
-            indices.push(rowA + j, rowB + j, rowB + j + 1, rowA + j, rowB + j + 1, rowA + j + 1);
-          } else {
-            indices.push(rowA + j, rowB + j + 1, rowB + j, rowA + j, rowA + j + 1, rowB + j + 1);
-          }
-        }
+function windingTube(sections, radiusM, turns) {
+  const positions = [], normals = [], colors = [], uvs = [], indices = [];
+  const sides = 8, dir = new T.Vector3();
+  sections.forEach(({ center, normal, binormal, u }, i) => {
+    for (let j = 0; j <= sides; j++) {
+      const a = TAU * j / sides;
+      dir.copy(normal).multiplyScalar(Math.cos(a)).addScaledVector(binormal, Math.sin(a));
+      positions.push(center.x + dir.x * radiusM, center.y + dir.y * radiusM, center.z + dir.z * radiusM);
+      normals.push(dir.x, dir.y, dir.z);
+      const shade = .69 + .3 * Math.abs(dir.z);
+      colors.push(shade, shade, shade);
+      uvs.push(u, j / sides);
+      if (i && j < sides) {
+        const b = i * (sides + 1) + j, a = b - sides - 1;
+        indices.push(a, a + 1, b, b, a + 1, b + 1);
       }
     }
-  }
-
+  });
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
   geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
   geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
-  geo.computeVertexNormals();
-  geo.userData.strandCount = baseStrands;
+  geo.userData.strandCount = turns;
   return geo;
 }
 
 function buildEyeCoreGroup(eyeConfig, cmToM, namePrefix = 'Eye') {
   const group = new T.Group();
   group.name = namePrefix;
-  const verts = eyeVertices(eyeConfig);
   const stickRadM = eyeConfig.stickRadius * cmToM;
   const stickMat = makeStickMaterial(eyeConfig.stickColor);
-
-  const buildLayer = (rotAngle, zOffset, scale) => {
+  let frontDepth = 0;
+  const buildLayer = (rotAngle, scale) => {
     const layer = new T.Group();
     layer.rotation.z = rotAngle;
-    layer.position.z = zOffset;
-
-    // Cross sticks
-    const arms = eyeConfig.arms;
-    for (let i = 0; i < Math.floor(arms / 2); i++) {
-      const [vx0, vy0] = verts[i];
-      const [vx1, vy1] = verts[i + Math.floor(arms / 2)];
-      const p0 = new T.Vector3(vx0, vy0, 0).multiplyScalar(scale * cmToM);
-      const p1 = new T.Vector3(vx1, vy1, 0).multiplyScalar(scale * cmToM);
-      const dir = p0.clone().sub(p1);
-      const ext = (eyeConfig.stickOverhang * cmToM) * 2;
-      const len = dir.length() + ext;
-      const stickGeo = setUniformColor(new T.CylinderGeometry(stickRadM * 0.92, stickRadM, len, 10), 0.96);
+    const { poles, runs, finish, radius, ties, thread, depth } = eyeWinding(eyeConfig, scale);
+    if (frontDepth) layer.position.z = -(frontDepth + depth) * cmToM;
+    frontDepth = depth;
+    for (let i = 0; i < poles.length / 2; i++) {
+      const p = poles[i];
+      const len = (p.length + eyeConfig.stickOverhang) * 2 * cmToM;
+      const stickGeo = setUniformColor(new T.CylinderGeometry(stickRadM, stickRadM, len, 12), .96);
       const stick = new T.Mesh(stickGeo, stickMat);
       stick.name = `${namePrefix}Stick${i}`;
-      stick.position.copy(p0).add(p1).multiplyScalar(0.5);
-      stick.quaternion.setFromUnitVectors(UP, dir.normalize());
+      stick.position.z = p.z * cmToM;
+      stick.quaternion.setFromUnitVectors(UP, new T.Vector3(p.x, p.y, 0));
       layer.add(stick);
     }
 
-    // Center lashing knot
-    const knotGeo = setUniformColor(new T.SphereGeometry(stickRadM * 1.45, 10, 8), 0.94);
-    const knot = new T.Mesh(knotGeo, makeYarnMaterial(eyeConfig.rings[0].color, 0.98, 0.002));
-    knot.name = `${namePrefix}CenterKnot`;
+    // Cross-bind the hub in the gaps between the skewers.
+    const knot = new T.Group();
+    knot.name = namePrefix + 'CenterKnot';
+    const binding = makeYarnMaterial(eyeConfig.rings[0].color);
+    for (const tie of ties) {
+      knot.add(new T.Mesh(windingTube(yarnSections(tie, thread, cmToM), thread * cmToM, 3), binding));
+    }
     layer.add(knot);
 
-    // Concentric yarn rings
-    const totalTurns = eyeConfig.rings.reduce((s, r) => s + r.turns, 0);
-    let acc = 0;
-    const scaledVerts = verts.map(([vx, vy, a]) => [vx * scale, vy * scale, a]);
+    const path = [], starts = [];
+    for (const { band, wrap, span } of runs) {
+      if (starts[band] === undefined) starts.push(path.length);
+      path.push(...wrap, ...span.slice(1, -1));
+    }
+    path.push(...finish);
+    const sections = yarnSections(path, radius, cmToM);
     eyeConfig.rings.forEach((ring, idx) => {
-      const f0 = acc === 0 ? 0.02 : acc / totalTurns;
-      acc += ring.turns;
-      const f1 = acc / totalTurns;
-      const geo = buildRingShellGeometry(scaledVerts, f0, f1, ring.turns, stickRadM, cmToM, idx * 1.9);
-      const mesh = new T.Mesh(geo, makeYarnMaterial(ring.color, 0.99, 0.0042, 1.95));
+      const end = starts[idx + 1] ?? sections.length - 1;
+      const geo = windingTube(sections.slice(starts[idx], end + 1), radius * cmToM, ring.turns);
+      const mesh = new T.Mesh(geo, makeYarnMaterial(ring.color, .99, .0024, 1.15));
       mesh.name = `${namePrefix}Ring${idx}`;
       layer.add(mesh);
     });
     group.add(layer);
   };
 
-  buildLayer(0, 0, 1.0);
-  if (eyeConfig.doubleLayer) {
-    buildLayer(Math.PI / eyeConfig.arms, -stickRadM * 2.1, 0.94);
-  }
+  buildLayer(0, 1);
+  if (eyeConfig.doubleLayer) buildLayer(Math.PI / eyeConfig.arms, .94);
   return group;
 }
 

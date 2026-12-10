@@ -760,6 +760,79 @@ export function eyeVertices(eye) {
   return verts;
 }
 
+// Centimetres, +Z towards the viewer. Opposite arms belong to a single
+// bamboo skewer. Stack the skewers in the same order as the centre binding.
+export function eyeWinding(eye, scale = 1) {
+  const { arms, rings, stickRadius: bamboo } = eye;
+  const turns = rings.reduce((sum, ring) => sum + ring.turns, 0);
+  const poles = eyeVertices(eye).map(([x, y], i) => {
+    const length = Math.hypot(x, y);
+    return { x: x / length, y: y / length, length: length * scale,
+      z: (arms / 2 - 1 - 2 * (i % (arms / 2))) * bamboo };
+  });
+  const shortest = Math.min(...poles.map(p => p.length));
+  // Distance between adjacent taut strands, measured normal to each span.
+  const spacing = poles.map((p, i) => {
+    const q = poles[(i + 1) % arms];
+    return Math.abs(p.x * q.y - p.y * q.x) * p.length * q.length /
+      Math.hypot(p.x * p.length - q.x * q.length, p.y * p.length - q.y * q.length);
+  });
+  const mean = spacing.reduce((a, b) => a + b, 0) / arms;
+  const radius = Math.min(bamboo * 1.22, mean * .53 / (turns + .9));
+  const hub = Math.min(shortest * .45, (bamboo + 1.95 * radius) / Math.sin(2 * Math.PI / arms));
+  const top = poles[0].z + bamboo;
+  const runs = [];
+  // Advance by one pitch per circuit. The returning yarn rides over the
+  // incoming strand at the front of the pole, then leaves for the next pole.
+  function wrapAt(index, start = 0, end = 20) {
+    const p = poles[index % arms], wrap = [];
+    const pitch = (p.length - hub) / (turns + .75);
+    const station = hub + (index / arms + .31) * pitch;
+    for (let j = start; j <= end; j++) {
+      const u = j / 20, a = 2 * Math.PI * u;
+      const axial = station + .28 * pitch * (u - .5);
+      const lift = u > .75 ? 1.85 * radius * Math.cos(a) ** 2 : 0;
+      const orbit = bamboo + radius + lift;
+      const across = Math.sin(a) * orbit;
+      wrap.push([p.x * axial + p.y * across, p.y * axial - p.x * across, p.z + Math.cos(a) * orbit]);
+    }
+    return wrap;
+  }
+  for (let band = 0; band < rings.length; band++) {
+    for (let turn = 0; turn < rings[band].turns; turn++) {
+      for (let arm = 0; arm < arms; arm++) {
+        const wrap = wrapAt(runs.length, runs.length ? 0 : 10);
+        runs.push({ arm, band, wrap, span: [] });
+      }
+    }
+  }
+  // Start and finish on the back of the first skewer, half a wrap at
+  // each end. This also closes the last quadrant without a radial jump.
+  const finish = wrapAt(runs.length, 0, 10);
+  for (let i = 0; i < runs.length; i++) {
+    const run = runs[i], a = run.wrap.at(-1), b = runs[i + 1]?.wrap[0] ?? finish[0];
+    for (let j = 0; j <= 8; j++) {
+      const t = j / 8, smooth = t * t * (3 - 2 * t);
+      run.span.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * smooth]);
+    }
+  }
+  // Bind across two gaps in the star. The upper and lower passes clear
+  // the whole stack, including the extra skewers in six/eight-arm eyes.
+  const thread = Math.min(hub * .23, Math.max(radius, bamboo * .41));
+  const ties = [0, Math.floor(arms / 4)].map((gap, i) => {
+    const p = poles[gap], q = poles[gap + 1];
+    const angle = Math.atan2(p.y + q.y, p.x + q.x);
+    const dx = Math.cos(angle), dy = Math.sin(angle);
+    return Array.from({ length: 61 }, (_, j) => {
+      const a = Math.PI * j / 10, side = (j / 60 - .5) * thread * 5;
+      const w = Math.sin(a) * hub;
+      const z = Math.tanh(2.4 * Math.cos(a)) * (top + thread * (1.15 + 1.75 * i));
+      return [w * dx - side * dy, w * dy + side * dx, z];
+    });
+  });
+  return { poles, runs, finish, radius, thread, ties, depth: top + 4 * Math.max(radius, thread) };
+}
+
 const CM_TO_M = 0.01;
 
 export function computeAigalaLayout(rawDesign) {
@@ -990,47 +1063,33 @@ function pompomSvg(cx, cy, r, color, fluff = 0.5, style = 'flocked') {
   return `<g><circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${haloR.toFixed(2)}" fill="${safeCol}" fill-opacity="0.28"/><circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}" fill="${safeCol}" stroke="${darkenHex(color, 0.72)}" stroke-opacity="0.28" stroke-width="0.16"/><circle cx="${(cx - r * 0.26).toFixed(2)}" cy="${(cy - r * 0.28).toFixed(2)}" r="${(r * 0.34).toFixed(2)}" fill="#ffffff" fill-opacity="0.18"/></g>`;
 }
 
-function eyeSvgMarkup(cx, cy, size, aspect, arms, rings, stickRadius, stickOverhang, stickColor, doubleLayer) {
+function eyeSvgMarkup(cx, cy, eye) {
+  const { rings, stickRadius, stickColor, stickOverhang } = eye;
   const out = [];
-  const totalTurns = rings.reduce((s, r) => s + r.turns, 0);
-  const drawLayer = (rotAngle, scale) => {
-    const rx = size * scale;
-    const ry = size * aspect * scale;
-    // Sticks
-    for (let i = 0; i < arms; i++) {
-      const a = (i / arms) * Math.PI * 2 + rotAngle;
-      const sx = Math.sin(a) * (rx + stickOverhang);
-      const sy = -Math.cos(a) * (ry + stickOverhang);
-      out.push(`<line x1="${cx.toFixed(2)}" y1="${cy.toFixed(2)}" x2="${(cx + sx).toFixed(2)}" y2="${(cy + sy).toFixed(2)}" stroke="${escapeXml(stickColor)}" stroke-width="${(stickRadius * 2).toFixed(2)}" stroke-linecap="round"/>`);
+  const xy = ([x, y]) => x.toFixed(3) + ' ' + (-y).toFixed(3);
+  const line = points => 'M' + points.map(xy).join('L');
+  const stroke = (d, color, width) => out.push(`<path d="${d}" stroke="${escapeXml(color)}" stroke-width="${width.toFixed(3)}"/>`);
+  function drawLayer(rotation, scale) {
+    const { poles, runs, finish, radius, ties, thread } = eyeWinding(eye, scale);
+    out.push(`<g transform="translate(${cx} ${cy}) rotate(${rotation})" fill="none" stroke-linecap="round" stroke-linejoin="round">`);
+    // Behind the bamboo only the two sides of each loop are visible.
+    for (let i = poles.length / 2 - 1; i >= 0; i--) {
+      const { x, y, length } = poles[i], end = length + stickOverhang;
+      stroke(line([[-x * end, -y * end], [x * end, y * end]]), stickColor, 2 * stickRadius);
     }
-    // Concentric rings from outside in so inner rings layer neatly on top
-    let acc = totalTurns;
-    for (let i = rings.length - 1; i >= 0; i--) {
-      const ring = rings[i];
-      const frac = Math.max(0.08, acc / totalTurns);
-      acc -= ring.turns;
-      const pts = [];
-      for (let k = 0; k < arms; k++) {
-        const a = (k / arms) * Math.PI * 2 + rotAngle;
-        pts.push(`${(cx + Math.sin(a) * rx * frac).toFixed(2)},${(cy - Math.cos(a) * ry * frac).toFixed(2)}`);
-      }
-      out.push(`<polygon points="${pts.join(' ')}" fill="${escapeXml(ring.color)}" stroke="#1e2024" stroke-opacity="0.22" stroke-width="0.14"/>`);
+    for (const tie of ties) stroke(line(tie), rings[0].color, thread * 2);
+    for (const { wrap, span, band } of runs) {
+      // Orthographic projection: the straight span needs only its endpoints.
+      const front = wrap.slice(-6);
+      const d = (wrap.length > 11 ? line(wrap.slice(0, 6)) : '') + line([...front, span.at(-1)]);
+      stroke(d, rings[band].color, radius * 2);
+      stroke(d, '#ffffff21', radius * .52);
     }
-    // Subtle yarn turn lines
-    let turnAcc = 0;
-    for (let i = 0; i < rings.length; i++) {
-      turnAcc += rings[i].turns;
-      const frac = turnAcc / totalTurns;
-      const pts = [];
-      for (let k = 0; k < arms; k++) {
-        const a = (k / arms) * Math.PI * 2 + rotAngle;
-        pts.push(`${(cx + Math.sin(a) * rx * frac).toFixed(2)},${(cy - Math.cos(a) * ry * frac).toFixed(2)}`);
-      }
-      out.push(`<polygon points="${pts.join(' ')}" fill="none" stroke="#000000" stroke-opacity="0.12" stroke-width="0.09"/>`);
-    }
-  };
-  if (doubleLayer) drawLayer(Math.PI / arms, 0.94);
-  drawLayer(0, 1.0);
+    stroke(line(finish.slice(0, 6)), rings.at(-1).color, radius * 2);
+    out.push('</g>');
+  }
+  if (eye.doubleLayer) drawLayer(-180 / eye.arms, .94);
+  drawLayer(0, 1);
   return out.join('');
 }
 
@@ -1061,7 +1120,7 @@ export function exportAigalaSvg(rawDesign) {
   }
 
   // Main concentric eye
-  items.push(eyeSvgMarkup(cx, eyeY, eye.size, eye.aspect, eye.arms, eye.rings, eye.stickRadius, eye.stickOverhang, eye.stickColor, eye.doubleLayer));
+  items.push(eyeSvgMarkup(cx, eyeY, eye));
 
   // Corner pompoms
   const verts = eyeVertices(eye);
@@ -1121,7 +1180,7 @@ export function exportAigalaSvg(rawDesign) {
         const [px, py] = ptCm(branch, att.particle);
         items.push(`<line x1="${lx.toFixed(2)}" y1="${ly.toFixed(2)}" x2="${px.toFixed(2)}" y2="${py.toFixed(2)}" stroke="#d8cfc0" stroke-width="0.16" stroke-linecap="round"/>`);
         const miniRings = att.node.colors.map(color => ({ color, turns: 1 }));
-        items.push(eyeSvgMarkup(px, py, att.node.size, 1.0, 4, miniRings, 0.1, 0.25, att.node.stickColor, false));
+        items.push(eyeSvgMarkup(px, py, { size: att.node.size, arms: 4, rings: miniRings, stickRadius: .11, stickOverhang: .28, stickColor: att.node.stickColor }));
       } else if (att.kind === 'tassel') {
         const [lx, ly] = ptCm(branch, att.prevParticle);
         const [capX, capY] = ptCm(branch, att.capParticle);

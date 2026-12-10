@@ -6,6 +6,7 @@ import {
   AIGALA_SCHEMA,
   computeAigalaLayout,
   defaultAigala,
+  eyeWinding,
   exportAigalaSvg,
   makeAigalaPreset,
   parseAigala,
@@ -81,6 +82,46 @@ test('6 套德昂族爱情之眼预设往返校验、边界夹紧与 SVG/缩略�
   const minBeadY = Math.min(...[...classicSvg.matchAll(/<ellipse[^>]*cy="([^"]+)"/g)].map(m => Number(m[1])));
   const eyeCenterSvgY = -classicLayout.eyeCenterY / classicLayout.cmToM;
   assert.ok(minBeadY > eyeCenterSvgY + classicLayout.ryCm, `beads cy (${minBeadY}) should be below main eye bottom (${eyeCenterSvgY + classicLayout.ryCm})`);
+});
+
+test('彩线沿每根竹签绕足一周，逐圈外移，在背面起收线，换色处共用截面', () => {
+  for (const arms of [4, 6, 8]) {
+    const design = defaultAigala();
+    const eye = { ...design.eye, arms, aspect: 1.16 };
+    const { poles, runs, finish, radius } = eyeWinding(eye);
+    const turns = eye.rings.reduce((sum, ring) => sum + ring.turns, 0);
+    assert.equal(runs.length, turns * arms);
+    const angles = Array(arms).fill(0), stations = Array(arms).fill(0);
+    for (const [i, run] of [...runs, { arm: 0, wrap: finish }].entries()) {
+      const { arm, wrap, span } = run, pole = poles[arm];
+      assert.equal(arm, i % arms);
+      const station = wrap[0][0] * pole.x + wrap[0][1] * pole.y;
+      assert.ok(station > stations[arm] && station < pole.length);
+      stations[arm] = station;
+      let previous;
+      for (const [x, y, z] of wrap) {
+        const across = x * pole.y - y * pole.x, depth = z - pole.z;
+        assert.ok(Math.hypot(across, depth) >= eye.stickRadius + radius - 1e-8);
+        const a = Math.atan2(across, depth);
+        if (previous !== undefined) angles[arm] += Math.atan2(Math.sin(a - previous), Math.cos(a - previous));
+        previous = a;
+      }
+      if (span) {
+        assert.deepEqual(span[0], wrap.at(-1));
+        const next = runs[i + 1]?.wrap[0] ?? finish[0];
+        assert.ok(span.at(-1).every((v, j) => Math.abs(v - next[j]) < 1e-8));
+      }
+    }
+    assert.ok(angles.every(a => Math.abs(a / (2 * Math.PI) - turns) < 1e-8));
+    assert.ok(runs[0].wrap[0][2] < poles[0].z && finish.at(-1)[2] < poles[0].z);
+    const built = buildAigalaMesh({ ...design, eye });
+    for (let i = 1; i < eye.rings.length; i++) {
+      const section = k => built.root.getObjectByName('MainEyeRing' + k).geometry.attributes.position.array;
+      assert.deepEqual(section(i - 1).slice(-27), section(i).slice(0, 27));
+    }
+    built.dispose();
+    assert.doesNotMatch(exportAigalaSvg({ ...design, eye }), /<polygon/);
+  }
 });
 
 test('程序化三维网格支持 4/6/8 臂、双层错位及全类型挂链节点并导出合法 GLB', () => {
