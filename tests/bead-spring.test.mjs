@@ -40,12 +40,21 @@ test('四叶草有四片圆瓣、穿孔和侧壁，可独立换材质，样珠�
   }
   const {bead}=SPRING_PRESETS[0];
   assert.equal(bead.shape,'clover');
-  const mesh=pressedMould('clover');
+  const mesh=pressedMould('clover',bead.form);
   assert.deepEqual(new Set(mesh.indices.map(f=>f.kind)),new Set(['die','bore','rim']));
-  assert.ok(mesh.vertices.some(p=>p[2]>3.5)&&mesh.vertices.some(p=>p[2]<-3.5));
+  const z=mesh.vertices.map(p=>p[2]),peak=Math.max(...z);
+  assert.equal(Math.min(...z),-peak);
+  assert.ok(peak>2.6&&peak<3);
+  const center=Math.max(...mesh.vertices.filter(([x,y])=>Math.hypot(x,y)<.4).map(p=>p[2]));
+  assert.ok(peak-center<.15);
+  assert.ok(pressedMould('clover').vertices.some(p=>p[2]>3.5));
+  const necklace=makePreset('clover').beads.filter(b=>b.shape==='clover');
+  assert.equal(necklace.length,5);
+  for(const sample of necklace)assert.deepEqual(sample,bead);
   const pixels=draw(bead);
   const alpha=(x,y)=>pixels[((50+y)*101+50+x)*4+3];
   for(const s of [-1,1]){
+    assert.ok(alpha(0,29*s)>150&&alpha(29*s,0)>150);
     assert.equal(alpha(0,32*s),0);assert.equal(alpha(32*s,0),0);
     assert.ok(alpha(24*s,24)>150&&alpha(24*s,-24)>150);
   }

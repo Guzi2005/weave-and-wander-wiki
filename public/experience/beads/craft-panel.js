@@ -12,6 +12,7 @@ function measure(key,label,value,low=0,high=100,unit='%'){
 }
 const color=(k,label,v)=>`<label>${label}<input type="color" aria-label="${label}" data-cz-field="${k}" value="${v}"></label>`;
 export function diePanel(bead){
+  if(bead.shape==='clover')return `<div class="cz-fields">${measure('fullness','叶瓣饱满度',(bead.form?.fullness??.65)*100)}</div>`;
   if(!hasDie(bead.shape))return '';
   const f=bead.form??{},count=counts[bead.shape];
   return `<div class="cz-imprint"><span>压模纹样</span>${Object.entries(imprints).map(([key,name])=>

@@ -18,13 +18,25 @@ function path(start,...segments){
   }
   return points;
 }
+// The flat acrylic mould has broad shoulders and a shallow waist. At 65%
+// keep the original puffed outline for drawings without an explicit setting.
+function cloverDie(fullness=.65){
+  const flat=clamp(1-fullness/.65);
+  const waist=5.65+1.95*flat;
+  const quarter=path([0,-waist],[1.24,-waist,2.02+.48*flat,-8.8,5.17-.62*flat,-8.8],
+    [7.49-.28*flat,-8.8,8.92,-7.1,8.92,-5.04+.49*flat],
+    [8.92,-2.1-.4*flat,waist,-1.24,waist,0]);
+  const loop=Array.from({length:4},(_,i)=>quarter.slice(0,-1).map(([x,y])=>[[x,y],[-y,x],[-x,-y],[y,-x]][i])).flat();
+  loop.push(loop[0]);
+  function die(x,y){
+    const petals=bell((Math.abs(x)-4.55)/3.7)*bell((Math.abs(y)-4.55)/3.7);
+    const height=(.69+.83*(1-flat)*petals)*(.44+fullness);
+    return {height,displacement:0,recess:0};
+  }
+  return {loop,die,mark:()=>0};
+}
 function contour(shape,n){
   switch(shape){
-    case 'clover':{
-      const quarter=path([0,-5.65],[1.24,-5.65,2.02,-8.8,5.17,-8.8],[7.49,-8.8,8.92,-7.1,8.92,-5.04],
-        [8.92,-2.1,5.65,-1.24,5.65,0]);
-      return Array.from({length:4},(_,i)=>quarter.slice(0,-1).map(([x,y])=>[[x,y],[-y,x],[-x,-y],[y,-x]][i])).flat();
-    }
     case 'plumpFlower':return polar(24*n,a=>{
       const d=Math.acos(Math.cos(n*a))/n;
       const l=5.15,r=4.4;
@@ -155,6 +167,7 @@ function engrave(shape,n){
 }
 const cache=new Map();
 export function dieFor(shape,form={}){
+  if(shape==='clover')return cloverDie(form.fullness);
   const n=form.count??counts[shape]?.[1],key=shape+':'+n;
   if(!cache.has(key)){
     const loop=contour(shape,n);loop.push(loop[0]);
@@ -168,9 +181,7 @@ export function dieFor(shape,form={}){
     const r=Math.hypot(x,y);
     const m=shape==='plumpFlower'?bell(r*Math.sin(Math.acos(-Math.cos(n*Math.atan2(x,y)))/n)/(.4*scale))*clamp((8.8*scale-r)*2):mark(x,y);
     let dome=.48*bell(r/7.2);
-    if(shape==='clover'){
-      dome=.69+.83*bell((Math.abs(x)-4.55)/3.7)*bell((Math.abs(y)-4.55)/3.7);
-    }else if(shape==='plumpFlower'){
+    if(shape==='plumpFlower'){
       const a=Math.atan2(x,y),cos=Math.cos(Math.acos(Math.cos(n*a))/n);
       dome=.64+2.06*bell(Math.sqrt(Math.max(0,r*r+22.09-9.4*r*cos))/3.95);
     }else if(shape==='butterfly'){

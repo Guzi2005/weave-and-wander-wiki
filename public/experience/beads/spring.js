@@ -1,7 +1,8 @@
 import {makeNode} from './graph.js';
 
-const clover={shape:'clover',material:'plastic',size:15,color:'#70e6c9',
-  finish:{surface:{roughness:.33,transmit:.17,metal:0,glow:0,nacre:.05},layers:[]}};
+const clover={shape:'clover',material:'plastic',size:15,color:'#84efd0',
+  form:{id:'base-clover',length:1,depth:1,taper:0,fullness:.12},
+  finish:{surface:{roughness:.39,transmit:.08,metal:0,glow:0,nacre:0},layers:[]}};
 const silk=[['lilac','丁香紫','#a179b8','#eee6ff'],['pink','樱粉','#e9a7b3','#fff1e9'],['lime','青柠','#c4ca80','#ffffde']];
 export const SPRING_PRESETS=[
   {id:'acrylic-clover',kind:'preset',name:'薄荷四叶草亚克力珠',bead:clover},
