@@ -1,5 +1,5 @@
 import {MAX_BEADS,MAX_LENGTH,minimumLength,strandLayout,cordPoint} from './model.js';
-import {WIDTHS} from './facets.js';
+import {beadWidth} from './mesh.js';
 
 const turn=2*Math.PI;
 const angleDistance=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
@@ -29,7 +29,7 @@ export function preparePlacement(strand,bead,from,view){
   const full=[...rest,bead], length=Math.max(strand.length,minimumLength(full));
   if(full.length>MAX_BEADS||length>MAX_LENGTH)return null;
   const layout=strandLayout({...strand,beads:full,length},view);
-  const width=b=>WIDTHS[b.shape]*b.size;
+  const width=b=>beadWidth(b)*b.size;
   const circumference=length*10,gap=(circumference-full.reduce((s,b)=>s+width(b),0))/full.length;
   const angles=[view.yaw];
   let centre=rest.length?(width(bead)-width(rest[0]))/2:0;

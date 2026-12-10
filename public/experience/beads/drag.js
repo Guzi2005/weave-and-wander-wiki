@@ -1,3 +1,4 @@
+import {instantiate} from './materials.js';
 import {beadStamp} from './facets.js';
 import {strandLayout,cordPath} from './model.js';
 import {preparePlacement} from './placement.js';
@@ -77,7 +78,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,zo
       node.removeAttribute('data-selected');
       drag.figures.set(id,{node,shadow,tangent:tangent(positions[id].angle,view.pitch)});
     }
-    drag.stampAngle=positions[from].angle;
+    drag.stampAngle=positions[from]?.angle??.48;
     ghost.innerHTML=`<g>${beadStamp(source,drag.stampAngle,'bead-in-hand',view.pitch,view.environment)}</g>`;
     ghost.removeAttribute('hidden');
     drag.slot=null;
@@ -120,7 +121,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,zo
     if(!drag||drag.id!==event.pointerId)return;
     const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
     if(!drag.moved&&Math.hypot(dx,dy)<(event.pointerType==='touch'?6:4))return;
-    drag.mode??=(drag.central||drag.onFree)&&Math.abs(dy)>Math.abs(dx)*1.3?'roll':'move';
+    drag.mode??=drag.central&&Math.abs(dy)>Math.abs(dx)*1.3?'roll':'move';
     drag.moved=true;
     lastTap=null;
     if(drag.onFree)suppressFreeClick=true;
@@ -139,9 +140,9 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,zo
       drag.previewAngle=angle;
       return;
     }
-    if(drag.onFree)return;
     if(!drag.source){orbit(drag.view,dx,dy);return;}
     if(!drag.plan){
+      if(drag.onFree)drag.source=instantiate(drag.source);
       drag.plan=preparePlacement(drag.strand,drag.source,drag.from,drag.view);
       if(!drag.plan){clear(false);return;}
       lift();

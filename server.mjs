@@ -448,6 +448,11 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
         if(pathname==='/api/origins' && req.method==='GET')return sendJson(res,200,{origins:getAccounts().contentOrigins()});
         const writing = !['GET','HEAD'].includes(req.method);
         if (writing && !guardLocalWrite(req,res)) return;
+        if(pathname==='/api/bead-library'){
+          const input=writing?await readJson(req,8192):null;
+          res.setHeader('Cache-Control','private, no-store');
+          return sendJson(res,...await getAccounts().beadLibrary(req,input));
+        }
         if(pathname==='/api/admin-applications' && req.method==='POST'){
           const input=await readJson(req,4096);
           const user=getAccounts().current(req);

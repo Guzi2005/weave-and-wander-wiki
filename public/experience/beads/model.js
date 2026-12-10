@@ -1,20 +1,15 @@
-import {beadStamp, WIDTHS, PITCH} from './facets.js';
+import {beadWidth} from './mesh.js';
+import {beadStamp, PITCH} from './facets.js';
 import {glassParams} from './lighting.js';
 import {AINU_NECKLACE,AINU_BRACELET} from './necklace-ainu.js';
 import {COWRIE_COLOR} from '../../library/cowrie.js';
 import {hasOrganicSurface,organicShadow} from './organic.js';
-export const SHAPES = {round:'圆珠', oval:'橄榄珠', facet:'切面珠', tube:'管珠', disc:'隔片',
-  cube:'方糖珠', bicone:'双锥珠', drop:'水滴珠', melon:'瓜棱珠', ring:'圆环珠', flower:'花朵珠', star:'星形珠',
-  nugget:'琥珀原石',baroque:'巴洛克珍珠',pip:'捷克花瓣',lentil:'捷克扁豆',cowrie:'海贝',
-  czechFlower:'捷克花珠',czechBird:'捷克小鸟'};
-// Keep the original glazed porcelain finish and its persisted key for existing drawings.
-export const MATERIALS = {stone:'玉石', glass:'玻璃', wood:'木质', metal:'金属', earthenware:'陶', ceramic:'瓷',pearl:'珍珠',amber:'琥珀',lacquer:'漆',plastic:'塑料'};
+import {SHAPES,MATERIALS,MAX_SIZE,MIN_SIZE,GEM_KEYS,parseBead} from './recipe.js';
+export {SHAPES,MATERIALS,MAX_SIZE,MIN_SIZE,GEM_KEYS,parseBead};
 export const MAX_BEADS = 256;
 export const MAX_LAYERS = 8;
 export const MAX_LENGTH = 500;
 export const MIN_LENGTH = 3;
-export const MAX_SIZE = 32;
-export const MIN_SIZE = 2;
 
 const samples = [
   ['青瓷','round','ceramic','#6eaaa1',9], ['朱砂','facet','stone','#c65d46',10],
@@ -47,7 +42,6 @@ export const GEM_DEFAULTS = {
   glass: {clarity: .74, marrow: .10, sparkle: .18},
   amber: {clarity: .54, marrow: .34, sparkle: .16},
 };
-export const GEM_KEYS = ['clarity', 'marrow', 'sparkle', 'frost', 'gloss', 'transmit', 'speckle'];
 export const effectiveGemParams = bead => glassParams(bead, bead?.material);
 export const MATERIAL_PRESETS=Object.fromEntries(Object.keys(MATERIALS).map(material=>[material,
   classicRecipes.filter(row=>row[2]===material).map(([name,shape,,color,size,extra])=>({name,bead:{shape,material,color,size,...(extra||{})}}))]));
@@ -70,24 +64,7 @@ export function makePreset(key) {
   const beads=preset?preset.map(b=>({...b})):Array.from({length:repeat},()=>pattern.map(i=>({...BEAD_SAMPLES[i].bead}))).flat();
   return {schema:'ww-bead-strand',version:1,length:Math.max(length,minimumLength(beads)),beads,...(mode?{mode}:{}),...(pinApex?{pinApex}:{})};
 }
-export const minimumLength = beads => Math.max(MIN_LENGTH, Math.ceil(beads.reduce((sum,b)=>sum+b.size*WIDTHS[b.shape],0)-1e-8)/10);
-export function parseBead(b){
-  if (!b || typeof b.shape!=='string' || !Object.hasOwn(SHAPES,b.shape) || typeof b.material!=='string' || !Object.hasOwn(MATERIALS,b.material)
-    || typeof b.color!=='string' || !/^#[0-9a-f]{6}$/i.test(b.color) || !Number.isFinite(b.size) || b.size<MIN_SIZE || b.size>MAX_SIZE)
-    throw Error('图纸包含无效的珠子。');
-  if ((b.faceted!==undefined && typeof b.faceted!=='boolean') || (b.angle!==undefined && !Number.isFinite(b.angle)))
-    throw Error('图纸中的切面或珠子角度无效。');
-  const result={shape:b.shape,material:b.material,color:b.color.toLowerCase(),size:b.size};
-  if(b.faceted!==undefined)result.faceted=b.faceted;
-  if(b.angle!==undefined)result.angle=((b.angle%360)+360)%360;
-  for(const key of GEM_KEYS){
-    if(b[key]!==undefined){
-      if(!Number.isFinite(b[key])||b[key]<0||b[key]>1)throw Error('图纸中的宝石质感参数无效。');
-      result[key]=Math.round(b[key]*100)/100;
-    }
-  }
-  return result;
-}
+export const minimumLength = beads => Math.max(MIN_LENGTH, Math.ceil(beads.reduce((sum,b)=>sum+b.size*beadWidth(b),0)-1e-8)/10);
 function parseLayer(raw) {
   if (!raw || !Array.isArray(raw.beads) || raw.beads.length>MAX_BEADS)
     throw Error('图纸中的珠串无效。');
@@ -174,7 +151,7 @@ export function strandLayout(strand,{yaw=0,pitch=PITCH,mode=strand.mode??'bracel
   const {beads,length} = strand;
   const effectiveYaw = mode==='necklace'&&pinApex ? 0 : yaw;
   const circumference = length*10;
-  const widthsMm = beads.map(b=>b.size*WIDTHS[b.shape]);
+  const widthsMm = beads.map(b=>b.size*beadWidth(b));
   const gap = (circumference-widthsMm.reduce((a,b)=>a+b,0))/(beads.length||1);
   const radiusMm = circumference/(mode==='necklace'?necklacePerimeter:turn);
   const reach = mode==='necklace'?1.34:1;
@@ -196,19 +173,20 @@ export function cordPath(radius,pitch,mode){
     return (i?'L':'M')+(p.x*radius).toFixed(3)+' '+(p.y*radius).toFixed(3);
   }).join('')+'Z';
 }
-export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=false,yaw=0,pitch=PITCH,mode=strand.mode,environment=strand.environment,pinApex=strand.pinApex}={}) {
+export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=false,moving=false,focused=-1,yaw=0,pitch=PITCH,mode=strand.mode,environment=strand.environment,pinApex=strand.pinApex}={}) {
   const pinned = mode==='necklace' && Boolean(pinApex);
   const {radius,positions}=strandLayout(strand,{yaw,pitch,mode,pinApex:pinned}),foreshortening=Math.cos(pitch);
   const beads=[],shadows=[];
   positions.forEach(({x,y,angle,phase,scale},i)=>{
-    const bead=strand.beads[i], width=9*WIDTHS[bead.shape];
+    const bead=strand.beads[i], width=9*beadWidth(bead);
     const tangent=Math.atan2(Math.sin(angle)*foreshortening,Math.cos(angle))*180/Math.PI;
     const transform=`translate(${x} ${y}) scale(${scale})`;
-    const shadow=hasOrganicSurface(bead.shape)?organicShadow(bead.shape,angle,pitch,bead.material,bead.angle)
+    const stampId=(moving?'moving-':focused===i?'focus-':'')+prefix+'-face-'+i;
+    const shadow=hasOrganicSurface(bead.shape)?organicShadow(bead.shape,angle,pitch,bead.material,bead.angle,bead)
       :`<ellipse transform="rotate(${tangent})" rx="${width}" ry="7"/>`;
     shadows.push(`<g ${interactive?`data-bead-shadow="${i}"`:''} transform="${transform} translate(2.3 4.7)">${shadow}</g>`);
     beads.push({depth:-Math.cos(phase)*Math.sin(pitch),svg:`<g transform="translate(${x} ${y})" ${interactive?`data-ring-bead="${i}"${i===selected?' data-selected=""':''}`:''}>
-      <g transform="scale(${scale})">${interactive?`<ellipse rx="${width+2}" ry="11" transform="rotate(${tangent})" fill="transparent"/>`:''}<g class="bead-art">${beadStamp(bead,angle,prefix+'-face-'+i,pitch,environment)}</g></g></g>`});
+      <g transform="scale(${scale})">${interactive?`<ellipse rx="${width+2}" ry="11" transform="rotate(${tangent})" fill="transparent"/>`:''}<g class="bead-art">${beadStamp(bead,angle,stampId,pitch,environment)}</g></g></g>`});
   });
   beads.sort((a,b)=>a.depth-b.depth);
   const flat=environment==='flat',strong=environment==='strong';

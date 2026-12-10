@@ -1,3 +1,4 @@
+import {build as bundleWorker} from 'esbuild';
 import {bundlePublicPages} from './lib/bundle-public.mjs';
 import {buildRobotsTxt, buildSitemapXml, renderEntryHtml} from './lib/seo-entry.mjs';
 import {withResearchPresets} from './public/library/research-presets.js';
@@ -264,8 +265,8 @@ const publicQuestions = db.questions.filter(q => q.status === 'approved' &&
 
 const publishedLibrary={...(db.library||{revision:0,topics:null,trees:null,records:{}}),autosaves:[],records:Object.fromEntries(Object.entries(db.library?.records||{}).filter(([id])=>publicRecords.some(r=>r.id===id)).map(([id,row])=>[id,{...row,note:'',source:{author:row.source?.author||'',url:row.source?.url||''}}]))};
 // Inline the account handler so the Pages advanced-mode worker stays a single module.
-const accountModule = await readFile(path.join(root, 'cloud', 'accounts.mjs'), 'utf8');
-const accountHandler = accountModule.replace(/^export (?=(?:async )?function |const |class )/gm, '');
+const accountsBundle=await bundleWorker({entryPoints:[path.join(root,'cloud','accounts.mjs')],bundle:true,write:false,format:'iife',globalName:'accountAPI',target:'es2022'});
+const accountHandler=accountsBundle.outputFiles[0].text+'\nconst handleAccounts=accountAPI.handleAccounts;';
 const contributions=Object.fromEntries(Object.entries(db.contributions||{}).map(([uid,ledger])=>
   [uid,contributionList(ledger,publicRecords,researchResources)]));
 const bootstrapAsset = '/library/bootstrap-'+PUBLIC_VERSION+'.json';
@@ -307,7 +308,7 @@ export default {async fetch(request,env){
    url.hostname='ww-wiki.fluorescentmice.fun';
    return Response.redirect(url.toString(),301);
  }
- if(url.pathname.startsWith('/api/auth/') || (url.pathname==='/api/admin/reviews'||url.pathname.startsWith('/api/admin/reviews/')) || (url.pathname==='/api/admin/origins'||url.pathname.startsWith('/api/admin/origins/')) || ['/api/origins','/api/media-annotations','/api/section-edits','/api/admin/section-edits','/api/admin/section-edits/history','/api/admin/section-edits/rollback','/api/admin-applications','/api/admin/access','/api/admin','/api/admin/invites','/api/admin/role','/api/admin/revoke'].includes(url.pathname)){
+ if(url.pathname==='/api/bead-library' || url.pathname.startsWith('/api/auth/') || (url.pathname==='/api/admin/reviews'||url.pathname.startsWith('/api/admin/reviews/')) || (url.pathname==='/api/admin/origins'||url.pathname.startsWith('/api/admin/origins/')) || ['/api/origins','/api/media-annotations','/api/section-edits','/api/admin/section-edits','/api/admin/section-edits/history','/api/admin/section-edits/rollback','/api/admin-applications','/api/admin/access','/api/admin','/api/admin/invites','/api/admin/role','/api/admin/revoke'].includes(url.pathname)){
    const contributions = url.pathname==='/api/auth/contributions' ? (await loadWorkerData(env,url)).contributions : {};
    return handleAccounts(request,env.ACCOUNTS,contributions);
  }

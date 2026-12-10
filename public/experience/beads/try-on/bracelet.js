@@ -1,5 +1,6 @@
 import {Vector3} from '../../../vendor/three/build/three.module.js';
 import {strandLayers,strandLayout} from '../model.js';
+import {beadWidth} from '../mesh.js';
 import {beadStamp} from '../facets.js';
 
 const turn=2*Math.PI;
@@ -23,7 +24,8 @@ export async function braceletRenderer(canvas,design){
   const ctx=canvas.getContext('2d'),cache=new Map(),neck=design.mode==='necklace';
   async function sprite(bead){
     const image=new Image(128,128);
-    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-18 -18 36 36">'+
+    const span=Math.max(36,20*beadWidth(bead));
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="${-span/2} ${-span/2} ${span} ${span}">`+
       beadStamp(bead,0,'stone',.28,design.environment)+'</svg>';
     image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
     await image.decode();return image;
@@ -46,11 +48,10 @@ export async function braceletRenderer(canvas,design){
     const drop=drops.get(layer),arc=neck?necklaceAngles(drop):null;
     const beads=await Promise.all(positions.map(async({angle,scale},i)=>{
       const bead=layer.beads[i];
-      const key=[bead.shape,bead.material,bead.color,bead.angle??0,bead.faceted??(bead.shape==='facet'),
-        ...['clarity','marrow','sparkle','frost','gloss','transmit','speckle'].map(k=>bead[k]??'')].join('/');
+      const key=JSON.stringify(bead);
       if(!cache.has(key))cache.set(key,sprite(bead));
       return {angle:arc?arc.angle(angle/turn):angle,scale:arc?bead.size*arc.length/(layer.length*10*18):scale/radius,
-        image:await cache.get(key)};
+        span:Math.max(36,20*beadWidth(bead)),image:await cache.get(key)};
     }));
     return {shift,drop,beads};
   }));
@@ -98,7 +99,7 @@ export async function braceletRenderer(canvas,design){
     }
     visible.sort((p,q)=>q.z-p.z);
     for(const {x,y,dx,dy,bead} of visible){
-      const size=36*bead.scale*radius;
+      const size=bead.span*bead.scale*radius;
       ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));
       ctx.scale(.76+.24*Math.min(1,Math.hypot(dx,dy)),1);
       ctx.drawImage(bead.image,-size/2,-size/2,size,size);ctx.restore();

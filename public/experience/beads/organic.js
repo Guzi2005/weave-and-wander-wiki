@@ -1,3 +1,4 @@
+import {pearlPoint} from './materials.js';
 import {isPressedGlass,pressedShadow,pressedStamp} from './pressed-glass.js';
 import {materialFinish,printPalette,tint} from './lighting.js';
 import {clayGrain} from './earthenware.js';
@@ -50,13 +51,20 @@ function poseMatrix(shape,angle,pitch,roll=0){
   return `matrix(${[c,s*flatten,-s*cross,c*flatten*cross,0,0].map(round).join(' ')})`;
 }
 export const hasOrganicSurface=shape=>Object.hasOwn(outlines,shape)||isPressedGlass(shape);
-export function organicShadow(shape,angle,pitch,material,roll=0){
+function outline(shape,bead){
+  if(shape!=='baroque'||bead?.seed===undefined)return outlines[shape];
+  return 'M'+Array.from({length:80},(_,i)=>{
+    const a=i*Math.PI/40,[x,y]=pearlPoint(bead,Math.cos(a),Math.sin(a),0);
+    return round(x*10.62)+' '+round(y*9);
+  }).join(' L')+'Z';
+}
+export function organicShadow(shape,angle,pitch,material,roll=0,bead){
   if(isPressedGlass(shape))return pressedShadow(shape,angle,pitch,material,roll);
-  return `<path transform="${poseMatrix(shape,angle,pitch,roll)}" d="${outlines[shape]}"/>`;
+  return `<path transform="${poseMatrix(shape,angle,pitch,roll)}" d="${outline(shape,bead)}"/>`;
 }
 export function organicStamp({shape,material,color,angle:roll=0,faceted=false,...gem},angle,id,pitch,environment){
   if(isPressedGlass(shape))return pressedStamp({shape,material,color,angle:roll,faceted,...gem},angle,id,pitch,environment);
-  const silhouette=outlines[shape],t=tones(color,material,angle,pitch);
+  const silhouette=outline(shape,gem),t=tones(color,material,angle,pitch);
   const flat=environment==='flat',strong=environment==='strong';
   if(strong){
     t.deep=tint(t.deep,'#171b26',.52);t.shade=tint(t.shade,'#292c3c',.31);

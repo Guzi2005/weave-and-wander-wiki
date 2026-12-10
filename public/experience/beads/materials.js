@@ -1,0 +1,61 @@
+import {glassParams} from './lighting.js';
+
+export const layer=(type,color='#eddfbd',scale=4,amount=.7)=>({type,color,scale,amount,enabled:true});
+const base={
+  stone:[.32,0,.08,0],glass:[.12,0,.75,0],amber:[.22,0,.48,0],metal:[.24,.94,0,0],
+  ceramic:[.23,0,.03,0],earthenware:[.89,0,0,0],wood:[.62,0,0,0],pearl:[.32,.08,.09,.86],
+  lacquer:[.16,.09,0,0],plastic:[.3,0,.05,0],
+};
+export function materialNodes(bead){
+  if(bead.finish)return bead.finish;
+  let [roughness,metal,transmit,nacre]=base[bead.material],gem=glassParams(bead,bead.material);
+  const layers=[];
+  if(bead.transmit!==undefined||bead.clarity!==undefined)transmit=gem.transmit;
+  if(bead.gloss!==undefined)roughness=Math.max(.04,1-gem.gloss);
+  if(gem.frost)roughness=Math.min(1,roughness+.75*gem.frost);
+  if(gem.speckle)layers.push(layer('pore','#281f16',8,gem.speckle));
+  if(gem.marrow)layers.push(layer('cloud','#ffefd3',3,gem.marrow*.66));
+  if(gem.sparkle)layers.push(layer('fleck','#fff1ba',8,gem.sparkle));
+  if(bead.material==='earthenware')layers.push(layer('pore','#522e22',14,.48));
+  if(bead.material==='wood')layers.push(layer('grain','#40190b',7,.55));
+  return {layers,surface:{roughness,metal,transmit,nacre,glow:0}};
+}
+export function newSeed(){return crypto.getRandomValues(new Uint32Array(1))[0];}
+export function instantiate(bead){
+  return bead.shape==='baroque'&&!bead.locked?{...bead,seed:newSeed()}:{...bead};
+}
+// Smooth low-frequency lobes vary independently along the growth axis and
+// around the equator. The end points stay fixed at the strand spacing.
+export function pearlPoint(bead,x,y,z){
+  const a=(bead.seed??37)*.000173,b=(bead.seed??37)*.00381,v=bead.variation??.68;
+  const r=1+v*(.16*Math.sin(4*x+1.3*y+a)+.1*Math.cos(5*y+3*z+b)+.055*Math.sin(7*z+3*x+b+a)+.14*x*Math.cos(a));
+  return [x,y*r+v*.12*Math.sin(4*x+b)*(1-x*x),z*r*.89];
+}
+const cloud=layer('cloud','#e5e3bf',3,.34);
+const examples=[
+  ['turquoise','铁线绿松石','stone','#35a79d',[cloud,layer('vein','#443328',2.4,.86)],{roughness:.42}],
+  ['lapis','金星青金石','stone','#193b82',[layer('cloud','#90a7de',4,.32),layer('fleck','#f9ca61',6,.95)]],
+  ['agate','缠丝玛瑙','stone','#8e3824',[layer('bands','#ffe6bc',6,.91)],{transmit:.27}],
+  ['eye','镶蚀眼纹','stone','#432522',[layer('eye','#f3ddb3',3,1),layer('stripe','#ebd5ab',2,.94)],{roughness:.51},'oval'],
+  ['coral','红珊瑚','stone','#c43824',[layer('cloud','#ffa377',4,.28),layer('pore','#8b2720',8,.16)]],
+  ['malachite','孔雀石','stone','#094d40',[layer('malachite','#73d29a',7,.93)]],
+  ['jade','青白玉','stone','#91b59b',[layer('cloud','#fcf8de',3,.78)],{roughness:.39,transmit:.35}],
+  ['tiger','虎眼石','stone','#532409',[layer('fiber','#ffc653',7,.95)]],
+  ['silver','錾花旧银','metal','#aeb4b4',[layer('eye','#34353c',5,.88),layer('stripe','#504f51',2,.75)],{roughness:.36},'tube'],
+  ['brass','鎏金隔片','metal','#d99d44',[],{roughness:.21},'disc'],
+  ['amber','金绞蜜','amber','#cc6611',[layer('cloud','#ffdc80',4,.69)],{transmit:.56}],
+  ['pearl','巴洛克珠母','pearl','#eee1d7',[],{nacre:.89},'baroque'],
+  ['porcelain','青花瓷','ceramic','#efeade',[layer('bands','#184787',3,.93)]],
+  ['clay','粗砂陶','earthenware','#b5603d',[layer('pore','#462016',10,.78),layer('pore','#ffdab5',6,.38)]],
+  ['wood','棕榈木','wood','#aa6740',[layer('grain','#401604',6,.78)],{},'tube'],
+  ['glass','湖蓝琉璃','glass','#3298b0',[layer('cloud','#8befe0',3,.31)],{transmit:.84}],
+  ['frost','雾粉玻璃','glass','#f0a5bd',[],{roughness:.82,transmit:.5}],
+  ['resin','渐变树脂','plastic','#dd6299',[layer('gradient','#ffd75e',2,1)],{roughness:.19}],
+  ['gold','洒金漆','lacquer','#681d16',[layer('fleck','#ffd063',5,.94)]],
+  ['glow','夜光料','plastic','#a2dfc1',[],{glow:.76}],
+];
+export const STUDIO_PRESETS=examples.map(([id,name,material,color,layers,params,shape='round'])=>{
+  const bead={shape,material,color,size:10};
+  if(shape==='baroque')Object.assign(bead,{seed:18421,variation:.72});
+  return {id:'studio-'+id,name,kind:'preset',bead:{...bead,finish:{layers,surface:{...materialNodes(bead).surface,...params}}}};
+});

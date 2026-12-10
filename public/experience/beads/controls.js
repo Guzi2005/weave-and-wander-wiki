@@ -1,5 +1,6 @@
 import {toolIcon} from '../skirt-controls.js';
 import {SHAPES,MATERIALS,PRESETS,MAX_LENGTH,MAX_SIZE,MIN_SIZE,GEM_KEYS} from './model.js';
+import {beadWidth} from './mesh.js';
 import {beadStamp} from './facets.js';
 import {isSpecialSlot} from './tray.js';
 
@@ -18,6 +19,7 @@ const paths={
 };
 export const beadIcon=key=>paths[key]?`<svg viewBox="0 0 24 24" class="xp-tool-icon" aria-hidden="true">${paths[key]}</svg>`:toolIcon(key);
 export function stamp(bead,id,scale=1,environment='studio'){
+  if(bead.form)scale=Math.min(scale,1.48/beadWidth(bead),1.38/bead.form.depth);
   return `<svg viewBox="-16 -14 32 28" aria-hidden="true"><g transform="scale(${scale})">${beadStamp(bead,.48,id,undefined,environment)}</g></svg>`;
 }
 function choices(field,labels){
@@ -46,7 +48,7 @@ export function studioMarkup(){
       <div class="bead-mat"><div class="bead-layout-tools">
         <button data-bead-action="modes" aria-label="首饰模式" title="首饰模式" aria-expanded="false">${beadIcon('bracelet')}</button>
         <div data-mode-options hidden><button data-mode="bracelet">手串</button><button data-mode="necklace">项链</button></div>
-        <select data-layer-choice aria-label="当前编辑的串"></select>
+        <div data-layer-choice role="group" aria-label="当前编辑的串"></div>
         <button data-bead-action="add-layer" aria-label="叠加当前串的副本" title="叠加当前串的副本">${toolIcon('Plus')}</button>
         <button data-bead-action="remove-layer" aria-label="移除当前串" title="移除当前串">${toolIcon('Trash2')}</button>
         <button data-bead-action="pin-apex" aria-label="固定项链顶点" title="固定项链首尾顶点（不随拖动偏移）" aria-pressed="false" hidden>${beadIcon('pin')}</button>
@@ -59,15 +61,16 @@ export function studioMarkup(){
     </section>
     <nav class="bead-rail" aria-label="串珠工具">${Object.entries(pages).map(([key,[label,icon]])=>
       `<button data-page="${key}" aria-controls="bead-inspector" aria-label="${label}" title="${label}">${beadIcon(icon)}</button>`).join('')}</nav>
-    <aside class="bead-panel" id="bead-inspector"><header class="bead-panel-head"><button aria-label="收起工具" data-bead-action="collapse">${toolIcon('ChevronRight')}</button></header>
+    <aside class="bead-panel" id="bead-inspector"><header class="bead-panel-head"><button class="bead-lab-link" data-bead-action="lab" title="在新标签页编辑当前珠子">材质实验室 ↗</button><button aria-label="收起工具" data-bead-action="collapse">${toolIcon('ChevronRight')}</button></header>
     <div class="bead-panel-scroll">
       <div data-panel="tray">
         <div data-tray-groups></div><button class="bead-text-action" data-bead-action="collect">＋ 收入当前样珠</button></div>
       <div data-panel="detail" hidden>
         <label class="bead-slot-name" hidden>样珠名称<input data-slot-name maxlength="40"></label>
         <fieldset class="bead-choices"><legend>珠型 <span data-shape-name></span></legend><div class="bead-shapes">${choices('shape',Object.fromEntries(Object.entries(SHAPES).filter(([key])=>key!=='facet')))}</div></fieldset>
-        <label class="bead-finish"><span>光滑</span><input type="checkbox" role="switch" data-faceted aria-label="切面"><span>切面</span></label>
-        <fieldset class="bead-choices"><legend>材质</legend><div class="bead-materials">${choices('material',MATERIALS)}</div><div class="bead-classics" data-classics></div></fieldset>
+        <div class="bead-pearl-tools" data-pearl-tools hidden><button data-bead-action="shuffle">换一颗</button><button data-bead-action="lock">锁定珠形</button></div><label class="bead-finish"><span>光滑</span><input type="checkbox" role="switch" data-faceted aria-label="切面"><span>切面</span></label>
+        <fieldset class="bead-choices"><legend>材质</legend><div class="bead-materials">${choices('material',MATERIALS)}</div><div class="bead-classics" data-classics></div>
+          <div data-personal hidden><small>我的预设</small><div class="bead-classics" data-personal-list></div></div></fieldset>
         <fieldset class="bead-choices bead-gem-finish" data-gem-panel hidden><legend>玻璃与宝石质感</legend>
           ${GEM_KEYS.map(key=>`<label class="bead-gem-row"><span>${GEM_LABELS[key]}</span><input type="range" data-gem-field="${key}" min="0" max="100" step="1" aria-label="${GEM_LABELS[key]}"><output data-gem-val="${key}"></output></label>`).join('')}
         </fieldset>

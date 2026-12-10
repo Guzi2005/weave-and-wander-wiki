@@ -1,3 +1,4 @@
+import {parseLibraryItem} from '../public/experience/beads/recipe.js';
 export const accessSchema=`CREATE TABLE IF NOT EXISTS admin_grants(uid TEXT PRIMARY KEY REFERENCES users(id), grants TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS admin_applications(id TEXT PRIMARY KEY, uid TEXT UNIQUE NOT NULL REFERENCES users(id), reason TEXT NOT NULL, createdAt INTEGER NOT NULL);
 `;
@@ -405,8 +406,64 @@ async function readPreferences(db, uid) {
   }
 }
 
+
+export const beadLibrarySchema='CREATE TABLE IF NOT EXISTS bead_libraries(owner TEXT PRIMARY KEY,revision INTEGER NOT NULL,items TEXT NOT NULL)';
+// An administrator provisioned directly has no delegated grant, even when
+// a delegated user has been given all four dashboard permissions.
+export async function beadLibrary(query,token,method,input){
+  const session=token&&await query(sessionQuery,[token,Date.now()]);
+  const canPublish=session?.role==='admin'&&session.grants==null;
+  const owner=session?'user:'+session.id:null;
+  const fail=(code,error)=>[code,{error}];
+  const site=input?.scope==='site';
+  if(method!=='GET'){
+    if(!owner)return fail(401,'请登录后保存个人预设。');
+    if(!['PUT','DELETE'].includes(method)||!['site','mine'].includes(input?.scope))return fail(400,'无效的珠库操作。');
+    if(site&&!canPublish)return fail(403,'仅顶级管理员可以更改全站珠库。');
+  }
+  const read=async key=>{
+    const row=await query('SELECT revision,items FROM bead_libraries WHERE owner=?',[key]);
+    return {revision:row?.revision??0,items:JSON.parse(row?.items??'[]')};
+  };
+  if(method==='GET'){
+    const [published,mine]=await Promise.all([read('site'),owner?read(owner):null]);
+    return [200,{site:published,mine,canPublish}];
+  }
+  const {id,revision}=input;
+  if(typeof id!=='string'||!/^(?:[0-9a-f-]{36}|(?:base|classic|sample|studio)-[a-zA-Z0-9-]{1,48})$/.test(id))
+    return fail(422,'珠库编号无效。');
+  const key=site?'site':owner,library=await read(key);
+  if(revision!==library.revision)return fail(409,'珠库已有更新，请刷新后重试。');
+  const items=library.items.filter(row=>row.id!==id);
+  if(method==='DELETE'){
+    if(site&&/^(base|classic|sample|studio)-/.test(id))items.push({id,deleted:true});
+    else if(items.length===library.items.length)return fail(404,'找不到这条预设。');
+  }else{
+    let item;
+    try{item=parseLibraryItem(input.item);}catch(e){return fail(422,e.message);}
+    if(item.kind==='shape'){
+      if(!site)return fail(403,'个人库只可保存珠子预设。');
+      item.form.id=id;
+    }
+    if((id.startsWith('base-')&&item.kind!=='shape')||(/^(classic|sample|studio)-/.test(id)&&item.kind!=='preset')||
+       library.items.some(row=>row.id===id&&row.kind&&row.kind!==item.kind))return fail(422,'珠库条目类型不匹配。');
+    items.push({id,...item});
+  }
+  if(items.length>384)return fail(422,'珠库已满，请先移除不用的样珠。');
+  // Recheck session and privilege atomically with the revision.
+  const guard=sessionQuery+' AND users.id=?'+(site?" AND role='admin' AND NOT EXISTS(SELECT 1 FROM admin_grants WHERE uid=users.id)":'');
+  const sql='INSERT INTO bead_libraries(owner,revision,items) SELECT ?,?,? WHERE EXISTS ('+guard+') ON CONFLICT(owner) DO UPDATE SET revision=excluded.revision,items=excluded.items WHERE bead_libraries.revision=? RETURNING revision';
+  const saved=await query(sql,[key,revision+1,JSON.stringify(items),token,Date.now(),session.id,revision]);
+  return saved?[200,{revision:saved.revision,items}]:fail(409,'权限或珠库已更新，请刷新后重试。');
+}
+
 async function route(request, db, contributions) {
   const {pathname} = new URL(request.url);
+  if(pathname==='/api/bead-library'){
+    const input=request.method==='GET'?null:await readBody(request,8192);
+    await db.prepare(beadLibrarySchema).run();
+    return reply(...await beadLibrary((sql,args)=>db.prepare(sql).bind(...args).first(),await sessionHash(request),request.method,input));
+  }
   if (request.method === 'GET' && pathname === '/api/auth/session') {
     const user=await currentAccount(request,db);
     const prefs=user ? await readPreferences(db, user.id) : null;
