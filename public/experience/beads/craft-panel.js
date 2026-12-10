@@ -1,4 +1,6 @@
-import {hasDie,counts,methods,bodies,coats,accents,defaults} from './czech.js';
+import {stamp} from './controls.js';
+import {applyColourway,colourways,currentColourway} from './colourways.js';
+import {hasDie,counts,imprints,methods,bodies,coats,accents,defaults} from './czech.js';
 import {baseForm} from './library.js';
 
 function blocks(field,label,choices,current){
@@ -12,15 +14,31 @@ const color=(k,label,v)=>`<label>${label}<input type="color" aria-label="${label
 export function diePanel(bead){
   if(!hasDie(bead.shape))return '';
   const f=bead.form??{},count=counts[bead.shape];
-  return `<div class="cz-sub">压模</div><div class="cz-fields">
+  return `<div class="cz-imprint"><span>压模纹样</span>${Object.entries(imprints).map(([key,name])=>
+    `<button type="button" data-cz="imprint" value="${key}" aria-pressed="${(f.imprint??'recessed')===key}">${name}</button>`).join('')}</div><div class="cz-fields">
     ${count?measure('count',count[0],f.count??count[1],count[2],count[3],''):''}
     ${measure('relief','浮雕深度',(f.relief??.75)*100)}
     ${measure('fullness','饱满度',(f.fullness??.65)*100)}
     ${measure('pattern','纹样大小',(f.pattern??1)*100,55,125)}</div>`;
 }
+function palettePanel(bead){
+  const list=colourways[bead.shape];
+  if(!list)return '';
+  const current=currentColourway(bead);
+  return `<div class="cz-head">经典配色<span data-cz-current>${current?.name??'自调'}</span></div>
+    <div class="cz-colours" role="group" aria-label="经典配色">${list.map(({id,name,bead:sample})=>
+      `<button type="button" data-cz="palette" value="${id}" title="${name}" aria-label="${name}" aria-pressed="${current?.id===id}">${stamp(sample,'colour-'+sample.shape+'-'+id,1.34)}</button>`).join('')}</div>`;
+}
+export function syncPalette(panel,bead){
+  const label=panel.querySelector('[data-cz-current]');
+  if(!label)return;
+  const current=currentColourway(bead);
+  label.textContent=current?.name??'自调';
+  for(const btn of panel.querySelectorAll('[data-cz=palette]'))btn.setAttribute('aria-pressed',String(btn.value===current?.id));
+}
 export function craftPanel(bead){
   const f=bead.czech??defaults;
-  return `<div class="cz-panel">${diePanel(bead)}
+  return `<div class="cz-panel">${palettePanel(bead)}${diePanel(bead)}
     <div class="cz-head">捷克珠工艺<button type="button" data-cz="switch" aria-pressed="${!!bead.czech}">${bead.czech?'已启用':'启用'}</button></div>
     ${blocks('method','成形',methods,bead.czech?.method)}
     ${blocks('body','玻璃底料',bodies,bead.czech?.body)}
@@ -33,6 +51,11 @@ export function craftPanel(bead){
 }
 export function craftChoice(bead,button){
   const key=button.dataset.cz,next={...bead};
+  if(key==='palette')return applyColourway(bead,button.value);
+  if(key==='imprint'){
+    next.form={...(bead.form??baseForm('base-'+bead.shape)),imprint:button.value};
+    return next;
+  }
   if(key==='switch'&&bead.czech)delete next.czech;
   else next.czech={...defaults,...bead.czech,...(key==='switch'?{}:{[key]:button.value})};
   return next;

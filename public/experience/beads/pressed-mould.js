@@ -67,16 +67,20 @@ function birdDie(x,y){
 const bore=.82;
 const meshes=new Map();
 export function pressedMould(shape,form={},method='pressed'){
-  const custom=hasDie(shape)||shape==='clover',key=JSON.stringify([shape,form.relief,form.fullness,form.count,form.pattern,method]);
+  const custom=hasDie(shape)||shape==='clover',key=JSON.stringify([shape,form.relief,form.fullness,form.count,form.pattern,form.imprint,method]);
   if(meshes.has(key))return meshes.get(key);
   const flower=shape==='czechFlower';
   const {loop,die}=custom?dieFor(shape,form):{loop:outline(shape),die:flower?flowerDie:birdDie};
   const edgeDepth=flower?1.07:1.43,mid=.98;
-  function height(d,relief){
+  function height(d,relief,displacement=0){
     const rim=Math.max(0,Math.min(1,d/(shape==='clover'?2.55:1.7)));
     const z=mid+edgeDepth*Math.sqrt(rim*(2-rim))+rim*relief;
     if(method==='table'&&shape==='plumpFlower')return Math.min(z,4.04);
-    if(method==='table'&&custom)return Math.min(z,2.59)+rim*.42*relief;
+    if(method==='table'&&custom){
+      // Grind the plateau before cutting the impression into either face.
+      const offset=rim*displacement;
+      return Math.min(z-offset,2.59)+rim*.42*(relief-displacement)+offset;
+    }
     return z;
   }
   const vertices=[],indices=[],cavities=[],edges=[],cache=new Map();
@@ -85,7 +89,7 @@ export function pressedMould(shape,form={},method='pressed'){
     if(cache.has(key))return cache.get(key);
     const sign=Math.sign(layer);
     const relief=die(x,y);
-    const z=Math.abs(layer)===1?height(d,relief.height):Math.sqrt(Math.max(0,bore*bore-y*y));
+    const z=Math.abs(layer)===1?height(d,relief.height,relief.displacement):Math.sqrt(Math.max(0,bore*bore-y*y));
     const index=vertices.push([x,y,sign*z])-1;
     edges.push(Math.abs(layer)===1?Math.max(0,1-d/1.9):1);
     if(custom){cavities.push(relief.recess);cache.set(key,index);return index;}
@@ -137,7 +141,7 @@ export function pressedMould(shape,form={},method='pressed'){
       }
     }
   }
-  const step=shape==='seahorse'||shape==='birdCoin'?.235:custom?.355:.65,ys=[];
+  const step=['seahorse','birdCoin','dragonfly'].includes(shape)?.235:custom?.355:.65,ys=[];
   for(let y=-11.95;y< -bore-.25;y+=step)ys.push(y);
   for(let i=0;i<=6;i++)ys.push(-bore*Math.cos(i*Math.PI/6));
   for(let y=bore+.75*step;y<13;y+=step)ys.push(y);

@@ -162,7 +162,7 @@ export function dieFor(shape,form={}){
   }
   const {loop,ink}=cache.get(key),scale=form.pattern??1;
   const mark=(x,y)=>ink(x/scale,y/scale);
-  const raised=shape==='dragonfly'||shape==='seahorse';
+  const raised=form.imprint==='raised';
   const bulb=form.fullness??.65,relief=form.relief??.75;
   function die(x,y){
     const r=Math.hypot(x,y);
@@ -178,7 +178,9 @@ export function dieFor(shape,form={}){
     }else if(shape==='songbird')dome=1.43*bell((x+2.4)/5.6)*bell(y/2.38)+.73*bell((x-6.33)/3.4)*bell((y+3.5)/2.9);
     else if(shape==='pressedLeaf')dome=1.2*bell(x/3.65)*bell(y/8);
     else if(shape==='rayHeart')dome=.96*bell((Math.abs(x)-3.4)/4.9)*bell(y/6.4);
-    return {height:dome*(.44+bulb)+(shape==='seahorse'?.66:raised?1.09:-.77)*m*relief,recess:raised?0:.38*m*relief};
+    const depth=(shape==='seahorse'?.58:shape==='dragonfly'?.93:.77)*m*relief;
+    const displacement=raised?depth:-depth;
+    return {height:dome*(.44+bulb)+displacement,displacement,recess:raised?0:.5*depth};
   }
   return {loop,die,mark};
 }

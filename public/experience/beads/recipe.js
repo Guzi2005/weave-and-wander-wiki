@@ -1,5 +1,5 @@
 import {parseFrosted} from './frosted.js';
-import {dieNames,parseCraft,counts} from './czech.js';
+import {dieNames,parseCraft,counts,hasDie,imprints} from './czech.js';
 import {cutNames} from './cuts.js';
 import {parseGraph} from './graph.js';
 import {LAYERS,SURFACE} from './graph.js';
@@ -24,6 +24,10 @@ export function parseForm(f,shape){
   for(const k of ['relief','fullness','pattern'])if(f[k]!==undefined){
     requireValue(k==='pattern'?between(f[k],.55,1.25):between(f[k],0,1));
     result[k]=f[k];
+  }
+  if(f.imprint!==undefined){
+    requireValue(hasDie(shape)&&typeof f.imprint==='string'&&Object.hasOwn(imprints,f.imprint));
+    result.imprint=f.imprint;
   }
   if(f.count!==undefined){
     const bounds=counts[shape];

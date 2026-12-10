@@ -163,6 +163,7 @@ function glassFinish(bead,impression){
   const {shape,form,czech:f}=bead;
   const second=rgb(f.second),ink=metalTints[f.accent]??rgb(f.ink);
   const coat=metalTints[f.coat],tint=rgb(f.ink),color=[0,0,0];
+  const inset=hasDie(shape)&&form?.imprint!=='raised'?(form?.relief??.75):0;
   const result={color};
   return (p,x,y,z,nx,nz,rim)=>{
     const u=x/(form?.length??1),taper=1+u*(form?.taper??0)/(dieWidths[shape]??1);
@@ -214,7 +215,8 @@ function glassFinish(bead,impression){
       if(coat)c=mix(c,coat[k]*(.82+fine*.26),deposit);
       c=mix(c,[.22,.134,.074][k],stain);
       if(f.accent==='none')c*=1-.26*mark;
-      color[k]=mix(c,ink[k]*(.9+.17*fine),line);
+      const cavity=1-inset*(.12*mark+.23*4*mark*(1-mark));
+      color[k]=mix(c,ink[k]*(.9+.17*fine),line)*cavity;
     }
     result.metal=mix(metal,f.accent==='ink'?0:.63,line);
     result.rough=clamp(mix(rough+.17*stain,.32,line));

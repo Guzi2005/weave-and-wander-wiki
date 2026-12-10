@@ -1,5 +1,6 @@
 import {frostPanel,frostMode,frostInput,syncFrost} from './frost-panel.js';
-import {craftPanel,craftInput,craftChoice,diePanel} from './craft-panel.js';
+import {currentColourway} from './colourways.js';
+import {craftPanel,craftInput,craftChoice,diePanel,syncPalette} from './craft-panel.js';
 import {hasDie} from './czech.js';
 import {isCut,roundness} from './cuts.js';
 import {mountTurntable} from './turntable.js';
@@ -51,11 +52,12 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
       if(raw){bead=asRecipe(parseBead(JSON.parse(raw)));source=null;name='自调'+MATERIALS[bead.material];sessionStorage.removeItem(key);}
     }catch{notice('无法读取编辑器样珠，已打开默认样本。',true);}
   }
-  if(bead.frosted)tab='frost';
+  if(bead.frosted)tab='frost';else if(bead.czech)tab='czech';
   const graph=mountGraph(get('.ng'),signal,(preview=true)=>{
     touched=true;notice('');
     const base=get('[data-cz-field=color]');
     if(base)base.value=bead.color;
+    if(tab==='czech')syncPalette(panel,bead);
     if(tab==='frost')syncFrost(panel,bead);
     if(preview)render(true);
   });
@@ -198,7 +200,14 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
     }
     if(d.cz){
       const next=craftChoice(bead,btn);
-      if(next.czech)bead.czech=next.czech;else delete bead.czech;
+      const previous=currentColourway(bead);
+      Object.assign(bead,next);
+      if(!next.czech)delete bead.czech;
+      if(d.cz==='palette'){
+        const shape=SHAPES[bead.shape];
+        if(source?.id==='czech-'+bead.shape&&(name===source.name||name===previous?.name+shape))name=currentColourway(bead).name+shape;
+        graph.syncColor();graph.syncTransmission();
+      }
       drawPanel();render();return;
     }
     if(d.sample!==undefined||d.czSample!==undefined||d.frostSample!==undefined){
@@ -234,6 +243,7 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
       if(!updated)return;
       Object.assign(bead,updated);
       if(d.czField==='color')graph.syncColor();
+      syncPalette(panel,bead);
     }else if(d.title!==undefined){if(tab==='site')shapeName=t.value;else name=t.value;}
     else if(d.value){
       if(!t.validity.valid||!Number.isFinite(t.valueAsNumber))return;

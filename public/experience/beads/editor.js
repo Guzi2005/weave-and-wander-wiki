@@ -1,6 +1,6 @@
 import {boardRenderer,boardSpec} from './board.js';
 import {frostPanel,frostMode,frostInput,syncFrost} from './frost-panel.js';
-import {craftPanel,craftChoice,craftInput} from './craft-panel.js';
+import {craftPanel,craftChoice,craftInput,syncPalette} from './craft-panel.js';
 import {hasDie} from './czech.js';
 import {isCut,roundness} from './cuts.js';
 import {catalogue,applyShape,loadLibrary,escapeText,asRecipe} from './library.js';
@@ -234,6 +234,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     if(!updated)return;
     const record=editingCraft!==target;
     editingCraft=target;
+    syncPalette(craft,updated);
     if(placed()){
       const beads=current().beads.slice();beads[state.selected]=updated;
       apply({strand:{...current(),beads}},{record});
@@ -474,7 +475,11 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       return;
     }
     if(b.dataset.frostMode)return setBrush(frostMode(brush(),b.dataset.frostMode));
-    if(b.dataset.cz)return setBrush(craftChoice(brush(),b));
+    if(b.dataset.cz){
+      const before=brush(),next=craftChoice(before,b);
+      if(privateFinishes.has(before.finish))privateFinishes.add(next.finish);
+      return setBrush(next);
+    }
     if(b.dataset.classic!==undefined)return setBrush(instantiate(classics[Number(b.dataset.classic)].bead));
     if(b.dataset.form){
       const item=items.shapes.find(s=>s.id===b.dataset.form);
