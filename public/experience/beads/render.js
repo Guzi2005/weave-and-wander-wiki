@@ -1,3 +1,4 @@
+import {isMould} from './czech.js';
 import {roundness,isCut} from './cuts.js';
 import {beadMesh,WIDTHS} from './mesh.js';
 import {pressedMould} from './pressed-mould.js';
@@ -54,15 +55,17 @@ function roundedStone(shape,material,amount){
 }
 const meshes=new Map();
 function geometry(bead){
-  const {shape,material,form}=bead,amount=roundness(bead);
-  const key=JSON.stringify([shape,material,form,amount,bead.seed,bead.variation]);
+  const {shape,material,form}=bead,method=bead.czech?.method;
+  const amount=method==='fire'?.28+.72*roundness(bead):roundness(bead);
+  const key=JSON.stringify([shape,material,form,method,amount,bead.seed,bead.variation]);
   if(meshes.has(key))return meshes.get(key);
-  const pressed=shape==='czechFlower'||shape==='czechBird';
+  const pressed=isMould(shape);
   const organic=shape==='baroque'||shape==='cowrie';
   const sphere=['round','oval','facet'].includes(shape);
-  const raw=pressed?pressedMould(shape):organic||sphere&&amount===1?ellipsoid(bead):
+  const raw=pressed?pressedMould(shape,form,method):organic||sphere&&amount===1?ellipsoid(bead):
     sphere?roundedStone(shape,material,amount):beadMesh(shape,material,false);
   const vertices=raw.vertices.map(([x,y,z])=>{
+    if(method==='table'&&!pressed&&!organic)z=Math.max(-5.45,Math.min(5.45,z));
     const taper=1+(form?.taper??0)*x/(9*WIDTHS[shape]);
     return [x*(form?.length??1),y*taper,z*taper*(form?.depth??1)];
   });
@@ -77,7 +80,7 @@ function geometry(bead){
       triangles.push([a,b,c,amount<1?norm(normal):null]);
     }
   }
-  return remember(meshes,key,{vertices,triangles,normals:normals.map(norm),amount},32);
+  return remember(meshes,key,{vertices,triangles,normals:normals.map(norm),amount,edges:raw.edges},32);
 }
 function rotation(angle,pitch,roll,yaw){
   const c=Math.cos(angle),s=Math.sin(angle),p=Math.cos(pitch),q=Math.sin(pitch);
@@ -121,7 +124,7 @@ function pavilionLight([x,y,z]){
     .7*Math.exp(-65*(ry-.35*rx+.29)**2)-.5*Math.exp(-52*(ry+.45*rx-.34)**2);
 }
 function rasterize(mesh,rotate,buffer){
-  const {n,span,panX,panY,width,height,perspective,front,back,surface,rear}=buffer;
+  const {n,span,panX,panY,width,height,perspective,front,back,surface,rear,rim}=buffer;
   const points=mesh.vertices.map(p=>{
     const [x,y,z]=rotate(p),w=1/(1-z*perspective);
     return [n*(x*w/span+panX)+(width-1)/2,n*(y*w/span+panY)+(height-1)/2,z,w];
@@ -149,6 +152,7 @@ function rasterize(mesh,rotate,buffer){
       }
       if(depth<=front[idx])continue;
       front[idx]=depth;
+      if(rim)rim[idx]=i*mesh.edges[a]+j*mesh.edges[b]+k*mesh.edges[c];
       for(let l=0;l<3;l++){
         surface[6*idx+l]=(i*mesh.vertices[a][l]+j*mesh.vertices[b][l]+k*mesh.vertices[c][l])/9;
         const smooth=i*normals[a][l]+j*normals[b][l]+k*normals[c][l];
@@ -162,8 +166,9 @@ export function renderPixels(bead,angle,pitch,environment,n,span,{yaw=0,panX=0,p
   const front=new Float32Array(width*height).fill(-Infinity),back=new Float32Array(width*height).fill(Infinity);
   const surface=new Float32Array(width*height*6);
   const rear=isCut(bead.shape)?new Float32Array(width*height):null;
-  const buffer={n,span,panX,panY,width,height,perspective,front,back,surface,rear};
-  if(['round','oval','facet'].includes(bead.shape)&&roundness(bead)===1&&!bead.form?.taper)traceOval(bead,rotate,buffer);
+  const rim=isMould(bead.shape)&&bead.czech?new Float32Array(width*height):null;
+  const buffer={n,span,panX,panY,width,height,perspective,front,back,surface,rear,rim};
+  if(['round','oval','facet'].includes(bead.shape)&&roundness(bead)===1&&!bead.form?.taper&&bead.czech?.method!=='table')traceOval(bead,rotate,buffer);
   else rasterize(geometry(bead),rotate,buffer);
   const pixels=new Uint8ClampedArray(width*height*4),shade=makeShader(bead,environment);
   // Convert the connected height field to a tangent-plane normal. Derivatives
@@ -187,7 +192,7 @@ export function renderPixels(bead,angle,pitch,environment,n,span,{yaw=0,panX=0,p
       nx+=dot*nx-dx;ny+=dot*ny-dy;nz+=dot*nz;
     }
     const scale=(nz<0?-1:1)/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
-    shade(pixels,i*4,x,y,z,nx*scale,ny*scale,nz*scale,(front[i]-back[i])/18,rear?.[i]??0);
+    shade(pixels,i*4,x,y,z,nx*scale,ny*scale,nz*scale,(front[i]-back[i])/18,rear?.[i]??0,rim?.[i]);
     if(bead.shape==='cowrie'&&z>0){
       const t=x/(WIDTHS.cowrie*(bead.form?.length??1));
       if(Math.abs(y-slitCentre(t))<slitWidth(t)*(.84+.21*Math.cos(60*t)))

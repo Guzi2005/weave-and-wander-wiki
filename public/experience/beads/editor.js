@@ -1,3 +1,5 @@
+import {craftPanel,craftChoice,craftInput} from './craft-panel.js';
+import {hasDie} from './czech.js';
 import {isCut,roundness} from './cuts.js';
 import {catalogue,applyShape,loadLibrary,escapeText,asRecipe} from './library.js';
 import {instantiate,newSeed} from './materials.js';
@@ -167,6 +169,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   function refreshCatalogue(){
     items=catalogue(library);
     get('.bead-shapes').innerHTML=items.shapes.map(({id,name,shape},i)=>
+      (hasDie(shape)&&!hasDie(items.shapes[i-1]?.shape)?'<small class="bead-cut-title">捷克压制珠</small>':'')+
       (isCut(shape)&&!isCut(items.shapes[i-1]?.shape)?'<small class="bead-cut-title">宝石切型</small>':'')+
       `<button data-choice="shape" data-form="${id}" value="${shape}" title="${escapeText(name)}" aria-label="${escapeText(name)}"></button>`).join('');
     renderedTray=renderedShapeKey=renderedMaterial=null;
@@ -180,6 +183,35 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       library=next;refreshCatalogue();draw();
     }catch{if(!signal.aborted)notice('珠库暂不可用，当前显示内置样珠。',true);}
   }
+  const craft=get('[data-craft]');
+  let editingCraft=null,shownCraft;
+  function showCraft(bead){
+    if(editingCraft||bead===shownCraft)return;
+    const details=craft.querySelector('details');
+    const open=details?.open||((bead.czech&&!shownCraft?.czech)||hasDie(bead.shape)&&bead.shape!==shownCraft?.shape);
+    craft.innerHTML=`<details ${open?'open':''}><summary>捷克珠 · 压模与工艺</summary>${craftPanel(bead)}</details>`;
+    shownCraft=bead;
+  }
+  craft.addEventListener('input',({target})=>{
+    const updated=craftInput(brush(),target);
+    if(!updated)return;
+    const record=editingCraft!==target;
+    editingCraft=target;
+    if(placed()){
+      const beads=current().beads.slice();beads[state.selected]=updated;
+      apply({strand:{...current(),beads}},{record});
+    }else apply({tray:freeTray(updated),slot:'free'},{record});
+  },{signal});
+  craft.addEventListener('focusout',({target})=>{
+    if(!target.dataset.czField)return;
+    editingCraft=null;
+    if(!target.value||!target.validity.valid){shownCraft=null;showCraft(brush());}
+  },{signal});
+  craft.addEventListener('change',({target})=>{
+    if(!target.dataset.czField)return;
+    editingCraft=null;
+    if(brush().czech&&craft.querySelector('[data-cz=switch][aria-pressed=false]'))showCraft(brush());
+  },{signal});
   function draw(typing=false){
     drawRing();
     const {beads,length}=current(),bead=brush(),slot=placed()?null:currentSlot();
@@ -243,6 +275,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       get('[data-personal-list]').innerHTML=items.mine.map((item,i)=>tile(item,site.length+i)).join('');
       renderedMaterial=bead.material;
     }
+    showCraft(bead);
     const gemPanel=get('[data-gem-panel]');
     gemPanel.hidden=!!bead.finish||!GEM_MATERIALS.has(bead.material);
     get('[data-pearl-tools]').hidden=bead.shape!=='baroque';
@@ -399,6 +432,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       if(!placed())showPage('detail');
       return;
     }
+    if(b.dataset.cz)return setBrush(craftChoice(brush(),b));
     if(b.dataset.classic!==undefined)return setBrush(instantiate(classics[Number(b.dataset.classic)].bead));
     if(b.dataset.form){
       const item=items.shapes.find(s=>s.id===b.dataset.form);

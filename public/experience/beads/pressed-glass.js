@@ -7,7 +7,7 @@ import {clayGrain} from './earthenware.js';
 const grid=100,scale=3.35,centre=grid/2;
 const levels=[-.5,.23,.36,.48,.59,.69,.79,.89];
 const cache=new Map();
-export const isPressedGlass=shape=>shape==='czechBird'||shape==='czechFlower';
+export {isMould as isPressedGlass} from './czech.js';
 
 function sampleSurface(mesh,angle,pitch,glass,roll,faceted){
   const c=Math.cos(angle),s=Math.sin(angle),cp=Math.cos(pitch),sp=Math.sin(pitch);
@@ -118,10 +118,10 @@ function contours(samples,level){
   return result;
 }
 
-function view(shape,angle,pitch,glass,roll,faceted=false){
-  const key=shape+' '+angle+' '+pitch+' '+glass+' '+roll+' '+faceted;
+function view(shape,angle,pitch,glass,roll,faceted=false,form,method){
+  const key=shape+' '+angle+' '+pitch+' '+glass+' '+roll+' '+faceted+JSON.stringify([form,method]);
   if(cache.has(key))return cache.get(key);
-  const {light,thickness}=sampleSurface(pressedMould(shape),angle,pitch,glass,roll,faceted);
+  const {light,thickness}=sampleSurface(pressedMould(shape,form,method),angle,pitch,glass,roll,faceted);
   const bands=levels.map(level=>contours(light,level));
   const density=glass?[2.5,5.3].map(level=>contours(thickness,level)):[];
   const drawing={bands,density};
@@ -129,11 +129,11 @@ function view(shape,angle,pitch,glass,roll,faceted=false){
   cache.set(key,drawing);
   return drawing;
 }
-export function pressedShadow(shape,angle,pitch,material,roll=0){
-  return `<path d="${view(shape,angle,pitch,material==='glass',roll).bands[0]}" fill-rule="evenodd"/>`;
+export function pressedShadow(shape,angle,pitch,material,roll=0,bead){
+  return `<path d="${view(shape,angle,pitch,material==='glass',roll,false,bead?.form,bead?.czech?.method).bands[0]}" fill-rule="evenodd"/>`;
 }
 export function pressedStamp({shape,color,material,angle:roll=0,faceted=false,...gem},angle,id,pitch,environment){
-  const {bands,density}=view(shape,angle,pitch,material==='glass',roll,faceted),base=color.slice(1).match(/../g).map(v=>parseInt(v,16));
+  const {bands,density}=view(shape,angle,pitch,material==='glass',roll,faceted,gem.form,gem.czech?.method),base=color.slice(1).match(/../g).map(v=>parseInt(v,16));
   const contrast={glass:.58,stone:.63,ceramic:.51,metal:.74,wood:.45,earthenware:.37,pearl:.40,amber:.69,lacquer:.82,plastic:.5}[material];
   const path=(d,fill)=>`<path d="${d}" fill="${fill}" fill-rule="evenodd"/>`;
   const flat=environment==='flat',strong=environment==='strong';

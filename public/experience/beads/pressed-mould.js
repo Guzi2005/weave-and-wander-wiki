@@ -1,3 +1,5 @@
+import {hasDie} from './czech.js';
+import {dieFor} from './dies.js';
 // The rim at z=0 follows the workshop's original flower and bird outlines.
 // Distances and die depths use the same local units as beadStamp (18 across).
 const birdStart=[-12.8,-4.6];
@@ -64,15 +66,20 @@ function birdDie(x,y){
 }
 const bore=.82;
 const meshes=new Map();
-export function pressedMould(shape){
-  if(meshes.has(shape))return meshes.get(shape);
-  const flower=shape==='czechFlower',loop=outline(shape),die=flower?flowerDie:birdDie;
+export function pressedMould(shape,form={},method='pressed'){
+  const custom=hasDie(shape),key=JSON.stringify([shape,form.relief,form.fullness,form.count,form.pattern,method]);
+  if(meshes.has(key))return meshes.get(key);
+  const flower=shape==='czechFlower';
+  const {loop,die}=custom?dieFor(shape,form):{loop:outline(shape),die:flower?flowerDie:birdDie};
   const edgeDepth=flower?1.07:1.43,mid=.98;
   function height(d,relief){
     const rim=Math.max(0,Math.min(1,d/1.7));
-    return mid+edgeDepth*Math.sqrt(rim*(2-rim))+rim*relief;
+    const z=mid+edgeDepth*Math.sqrt(rim*(2-rim))+rim*relief;
+    if(method==='table'&&shape==='plumpFlower')return Math.min(z,4.04);
+    if(method==='table'&&custom)return Math.min(z,2.59)+rim*.42*relief;
+    return z;
   }
-  const vertices=[],indices=[],cavities=[],cache=new Map();
+  const vertices=[],indices=[],cavities=[],edges=[],cache=new Map();
   function vertex(p,layer){
     const {x,y,d}=p,key=p.id+':'+layer;
     if(cache.has(key))return cache.get(key);
@@ -80,6 +87,8 @@ export function pressedMould(shape){
     const relief=die(x,y);
     const z=Math.abs(layer)===1?height(d,relief.height):Math.sqrt(Math.max(0,bore*bore-y*y));
     const index=vertices.push([x,y,sign*z])-1;
+    edges.push(Math.abs(layer)===1?Math.max(0,1-d/1.9):1);
+    if(custom){cavities.push(relief.recess);cache.set(key,index);return index;}
     const r=.64;
     const concavity=(die(x-r,y).height+die(x+r,y).height+die(x,y-r).height+die(x,y+r).height)/4-relief.height;
     cavities.push(Math.min(.64,relief.recess+Math.max(0,concavity)*.70)*Math.min(1,Math.max(0,d)));
@@ -128,11 +137,11 @@ export function pressedMould(shape){
       }
     }
   }
-  const ys=[];
-  for(let y=-11.95;y< -bore-.25;y+=.65)ys.push(y);
+  const step=custom?.355:.65,ys=[];
+  for(let y=-11.95;y< -bore-.25;y+=step)ys.push(y);
   for(let i=0;i<=6;i++)ys.push(-bore*Math.cos(i*Math.PI/6));
-  for(let y=bore+.49;y<13;y+=.65)ys.push(y);
-  const rows=ys.map(y=>Array.from({length:46},(_,i)=>point(-14.57+i*.65,y)));
+  for(let y=bore+.75*step;y<13;y+=step)ys.push(y);
+  const rows=ys.map(y=>Array.from({length:Math.ceil(30/step)},(_,i)=>point(-14.57+i*step,y)));
   for(let j=1;j<rows.length;j++)for(let i=1;i<rows[j].length;i++){
     const a=rows[j-1][i-1],b=rows[j-1][i],c=rows[j][i],d=rows[j][i-1];
     const inside=Math.abs((a.y+c.y)/2)<bore;
@@ -146,6 +155,7 @@ export function pressedMould(shape){
     const nx=dy*ez-dz*ey,ny=dz*ex-dx*ez,nz=dx*ey-dy*ex;
     for(const i of [a,b,c]){normals[i][0]+=nx;normals[i][1]+=ny;normals[i][2]+=nz;}
   }
-  const mesh={vertices,indices,cavities,normals:normals.map(n=>{const len=Math.hypot(...n)||1;return n.map(v=>v/len);})};
-  meshes.set(shape,mesh);return mesh;
+  const mesh={vertices,indices,cavities,edges,normals:normals.map(n=>{const len=Math.hypot(...n)||1;return n.map(v=>v/len);})};
+  if(meshes.size>=18)meshes.delete(meshes.keys().next().value);
+  meshes.set(key,mesh);return mesh;
 }

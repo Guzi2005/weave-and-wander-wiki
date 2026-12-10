@@ -1,3 +1,5 @@
+import {dieFor} from './dies.js';
+import {hasDie,dieWidths} from './czech.js';
 import {isCut} from './cuts.js';
 import {toGraph} from './graph.js';
 import {materialNodes} from './materials.js';
@@ -79,7 +81,7 @@ function mask(type,x,y,z,s,nx){
 
 // Compile the reachable subgraph once per draw. Every output stores both RGB
 // and luminance so a colour can feed a scalar socket, or a mask a colour socket.
-function compile(graph,base){
+function compile(graph,base,impression){
   const byId=new Map(graph.nodes.map(n=>[n.id,n]));
   const output=graph.nodes.find(n=>n.type==='surface'),slots=new Map(),steps=[];
   function slot(v){
@@ -106,6 +108,7 @@ function compile(graph,base){
       for(let i=0;i<4;i++)s[i]=constant[i];
     }else{
       const fn={
+        dieMask:(x,y,z)=>(impression?.(x,y,z)??0)*gain[3],
         invert:()=>1-a[3],range:()=>mix(low[3],high[3],a[3]),
         multiply:()=>a[3]*b[3],add:()=>clamp(a[3]+b[3]),max:()=>Math.max(a[3],b[3]),
       }[type]??((x,y,z,nx)=>mask(type,x,y,z,values.scale,nx)*gain[3]);
@@ -127,13 +130,92 @@ function compile(graph,base){
   return sample;
 }
 
+const metalTints={gold:[1,.74,.32],silver:[.88,.93,.98],copper:[1,.56,.33],bronze:[.68,.43,.21],metal:[.68,.72,.78],burnt:[.44,.43,.46]};
+// The mould supplies an independent relief mask. Recessed paint follows it
+// even when a connected texture changes the colour of the glass underneath.
+function impressionFor({shape,form}){
+  if(!hasDie(shape))return null;
+  const {mark}=dieFor(shape,form);
+  return (x,y,z)=>{
+    const u=x/(form?.length??1),taper=1+u*(form?.taper??0)/dieWidths[shape];
+    const height=Math.abs(z)/(taper*(form?.depth??1));
+    return mark(u*9,y*9/taper)*clamp((height-.103)*16);
+  };
+}
+function glassFinish(bead,impression){
+  const {shape,form,czech:f}=bead;
+  const second=rgb(f.second),ink=metalTints[f.accent]??rgb(f.ink);
+  const coat=metalTints[f.coat],tint=rgb(f.ink),color=[0,0,0];
+  const result={color};
+  return (p,x,y,z,nx,nz,rim)=>{
+    const u=x/(form?.length??1),taper=1+u*(form?.taper??0)/(dieWidths[shape]??1);
+    const v=y/taper,h=Math.abs(z)/(taper*(form?.depth??1));
+    const edge=rim??clamp((.62-h)*2.45);
+    const mark=impression?impression(x,y,z):clamp((edge-.78)*4.6);
+    const fine=noise(u*51,v*51,z*51),patina=noise(u*8,v*8,z*8);
+    const age=f.wear*clamp(1.83*patina+fine-.69);
+    const table=f.method==='table',fire=f.method==='fire';
+    const cut=shape==='plumpFlower'?clamp((.451-h)*19):clamp(edge*1.72+.21*mark);
+    const coverage=f.amount*(table?cut:1)*(1-age*.73);
+    const line=f.accent==='none'?0:clamp(mark*1.48)*(1-age*.72);
+    let rough=p.roughness[3],transmit=p.transmit[3],metal=p.metal[3],nacre=p.nacre[3];
+    let blend=0;
+    if(f.body==='opaque')transmit=0;
+    if(f.body==='clear')transmit*=1.18;
+    if(f.body==='milk'){transmit*=.32;rough+=.08;}
+    if(f.body==='silk'){
+      const d=v+.36*u+.12*noise(u*1.7,v*1.7,z*2);
+      blend=.04+.52*noise(3,d*7,z*4)+.32*(noise(7,d*47,z)-.5)+.21*nx;
+      transmit*=.54;nacre+=.15;
+    }
+    if(f.body==='blend'){
+      blend=ease(clamp(.24+v*1.36+.17*u+.84*(cloud(2*u,2*v,z)-.5)));
+      transmit*=.34+1.12*blend;
+    }
+    if(fire)rough*=.54;
+    if(table)rough*=.56+.5*cut;
+    let deposit=coverage;
+    if(f.coat==='picasso'||f.coat==='travertine'){
+      deposit*=clamp(.25+edge*.78+mark*.92+patina*.82+fine*.36-.65);
+      rough+=deposit*.26;
+    }
+    if(f.coat==='lustre'||f.coat==='white'||f.coat==='tint')rough*=1-.68*coverage;
+    if(f.coat==='ab')nacre+=coverage*.91;
+    if(coat){
+      deposit*=.22+.78*clamp(edge*1.68+mark);
+      metal=mix(metal,.82,deposit);
+    }
+    const stain=age*clamp(.12+.73*edge+.62*mark);
+    for(let k=0;k<3;k++){
+      let c=mix(p.color[k],second[k],clamp(blend));
+      if(f.body==='milk')c=mix(c,1,.27);
+      if(f.coat==='tint'||f.coat==='white')c=mix(c,f.coat==='white'?1:tint[k],coverage*(.12+.46*(1-nz)));
+      if(f.coat==='picasso'||f.coat==='travertine'){
+        const earth=f.coat==='picasso'?[.124,.098,.084]:[.53,.35,.19];
+        c=mix(c,earth[k]*(.64+fine),deposit);
+      }
+      if(coat)c=mix(c,coat[k]*(.82+fine*.26),deposit);
+      c=mix(c,[.22,.134,.074][k],stain);
+      if(f.accent==='none')c*=1-.26*mark;
+      color[k]=mix(c,ink[k]*(.9+.17*fine),line);
+    }
+    result.metal=mix(metal,f.accent==='ink'?0:.63,line);
+    result.rough=clamp(mix(rough+.17*stain,.32,line));
+    result.clear=f.body==='clear';
+    result.transmit=Math.min(1.5,transmit)*(1-line)*(1-stain)*(1-(coat||['travertine','picasso'].includes(f.coat)?deposit:0));
+    result.nacre=clamp(nacre)*(1-line);
+    return result;
+  };
+}
 export function makeShader(bead,environment){
-  const sample=compile(toGraph(materialNodes(bead)),rgb(bead.color));
+  const impression=impressionFor(bead);
+  const finish=bead.czech?glassFinish(bead,impression):null;
+  const sample=compile(toGraph(materialNodes(bead)),rgb(bead.color),impression);
   const strong=environment==='strong',flat=environment==='flat',gem=isCut(bead.shape);
-  function shade(out,i,x,y,z,nx,ny,nz,depth,rear=0){
-    const p=sample(x,y,z,nx),pigment=p.color;
-    const rough=Math.max(.045,p.roughness[3]),power=2+1.9/(rough*rough+.007);
-    const m=p.metal[3],strength=p.transmit[3],transmit=clamp(strength),nacre=p.nacre[3],glow=p.glow[3];
+  function shade(out,i,x,y,z,nx,ny,nz,depth,rear=0,rim){
+    const p=sample(x,y,z,nx),f=finish?.(p,x,y,z,nx,nz,rim),pigment=f?.color??p.color;
+    const rough=Math.max(.045,f?.rough??p.roughness[3]),power=2+1.9/(rough*rough+.007);
+    const m=f?.metal??p.metal[3],strength=f?.transmit??p.transmit[3],transmit=clamp(strength),nacre=f?.nacre??p.nacre[3],glow=p.glow[3];
     const key=clamp(-.54*nx-.66*ny+.52*nz);
     if(flat){
       const shade=key>.72?1.09:key>.26?.95:.78;
@@ -157,14 +239,15 @@ export function makeShader(bead,environment){
     const phase=nacre?10*nz+2.4*noise(x*3,y*3,z*3)+1.4*path:0;
     const horizon=ease(clamp((ry+.1)/(rough+.12)));
     const edge=(1-nz)**2;
-    const clear=clamp(.64*strength)*(1-.8*rough*rough)*(1-m);
+    const tintDepth=f?.clear?1-Math.min(pigment[0],pigment[1],pigment[2]):0;
+    const clear=clamp(.64*strength)*(1-.8*rough*rough)*(1-m)*(1-.79*tintDepth);
     const alpha=1-clear*(1-fresnel)*(1-.77*edge)*(1-.58*Math.min(1,reflection))*
       (1-.69*Math.min(1,Math.abs(returnLight)+Math.abs(crown)*.7));
     for(let k=0;k<3;k++){
       const c=pigment[k],sky=env*(.93+.06*k);
       const body=c*diffuse;
-      const absorption=Math.exp(-(1-c)*(.35+path*1.65+edge*.88));
-      const glass=absorption*(.42+.48*nz+.82*caustic+.16*rough+.59*returnLight+.76*crown)
+      const absorption=Math.exp(-(1-c)*(.35+path*1.65+edge*.88+tintDepth*1.65));
+      const glass=absorption*(.42+.48*nz+.82*caustic+.16*rough+.27*tintDepth*nz+.59*returnLight+.76*crown)
         +.13*clamp(-returnLight)*(.7+.19*k)+.13*clamp(crown);
       let value=mix(body,glass,transmit);
       value=mix(value,c*(.22+sky*.93-.34*horizon+.3*clamp(ry)+reflection*1.06),m);

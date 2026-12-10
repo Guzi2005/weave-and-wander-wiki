@@ -1,3 +1,4 @@
+import {CZECH_PRESETS} from './czech.js';
 import {isCut} from './cuts.js';
 import {MATERIAL_PRESETS,SHAPES} from './model.js';
 import {defaultTray} from './tray.js';
@@ -10,7 +11,7 @@ const builtins=[
   ...Object.entries(SHAPES).filter(([key])=>key!=='facet').map(([shape,name])=>({
     id:'base-'+shape,kind:'shape',name,shape,form:baseForm('base-'+shape),
   })),
-  ...STUDIO_PRESETS,
+  ...STUDIO_PRESETS,...CZECH_PRESETS,
   ...Object.entries(MATERIAL_PRESETS).flatMap(([mat,rows])=>rows.map(({name,bead},i)=>({
     id:'classic-'+mat+'-'+i,name,kind:'preset',bead,
   }))),
@@ -32,7 +33,7 @@ export function catalogue(library){
 }
 export function applyShape(bead,item){
   const next={...bead,shape:item.shape};
-  if(item.id==='base-'+item.shape&&item.form.length===1&&item.form.depth===1&&item.form.taper===0)delete next.form;
+  if(item.id==='base-'+item.shape&&item.form.length===1&&item.form.depth===1&&item.form.taper===0&&Object.keys(item.form).length===4)delete next.form;
   else next.form={...item.form};
   if(item.shape!=='baroque'){
     delete next.seed;delete next.variation;delete next.locked;

@@ -1,10 +1,11 @@
+import {dieNames,parseCraft,counts} from './czech.js';
 import {cutNames} from './cuts.js';
 import {parseGraph} from './graph.js';
 import {LAYERS,SURFACE} from './graph.js';
 export const SHAPES = {round:'圆珠', oval:'橄榄珠', facet:'切面珠', tube:'管珠', disc:'隔片',
   cube:'方糖珠', bicone:'双锥珠', drop:'水滴珠', melon:'瓜棱珠', ring:'圆环珠', flower:'花朵珠', star:'星形珠',
   nugget:'琥珀原石',baroque:'巴洛克珍珠',pip:'捷克花瓣',lentil:'捷克扁豆',cowrie:'海贝',
-  czechFlower:'捷克花珠',czechBird:'捷克小鸟',...cutNames};
+  czechFlower:'捷克花珠',czechBird:'捷克小鸟',...dieNames,...cutNames};
 // Keep the original glazed porcelain finish and its persisted key for existing drawings.
 export const MATERIALS = {stone:'玉石', glass:'玻璃', wood:'木质', metal:'金属', earthenware:'陶', ceramic:'瓷',pearl:'珍珠',amber:'琥珀',lacquer:'漆',plastic:'塑料'};
 export const MAX_SIZE = 32;
@@ -15,10 +16,20 @@ export {LAYERS,SURFACE};
 const between=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
 const hex=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v);
 function requireValue(ok){if(!ok)throw Error('珠型或材质节点参数无效。');}
-export function parseForm(f){
+export function parseForm(f,shape){
   requireValue(f && typeof f.id==='string'&&/^[a-zA-Z0-9-]{1,64}$/.test(f.id)&&
     between(f.length,.5,1.65)&&between(f.depth,.35,1.5)&&between(f.taper,-.45,.45));
-  return {id:f.id,length:f.length,depth:f.depth,taper:f.taper};
+  const result={id:f.id,length:f.length,depth:f.depth,taper:f.taper};
+  for(const k of ['relief','fullness','pattern'])if(f[k]!==undefined){
+    requireValue(k==='pattern'?between(f[k],.55,1.25):between(f[k],0,1));
+    result[k]=f[k];
+  }
+  if(f.count!==undefined){
+    const bounds=counts[shape];
+    requireValue(bounds&&Number.isInteger(f.count)&&between(f.count,bounds[2],bounds[3]));
+    result.count=f.count;
+  }
+  return result;
 }
 export function parseFinish(f){
   if(f?.version===2)return parseGraph(f);
@@ -39,7 +50,7 @@ export function parseLibraryItem(item){
   const name=item.name.trim();
   if(item.kind==='shape'){
     requireValue(typeof item.shape==='string'&&Object.hasOwn(SHAPES,item.shape));
-    return {name,kind:'shape',shape:item.shape,form:parseForm(item.form)};
+    return {name,kind:'shape',shape:item.shape,form:parseForm(item.form,item.shape)};
   }
   requireValue(item.kind==='preset');
   return {name,kind:'preset',bead:parseBead(item.bead)};
@@ -61,7 +72,8 @@ export function parseBead(b){
     }
   }
   if(b.finish!==undefined)result.finish=parseFinish(b.finish);
-  if(b.form!==undefined)result.form=parseForm(b.form);
+  if(b.form!==undefined)result.form=parseForm(b.form,b.shape);
+  if(b.czech!==undefined)result.czech=parseCraft(b.czech);
   if(b.seed!==undefined){requireValue(Number.isInteger(b.seed)&&between(b.seed,0,4294967295));result.seed=b.seed;}
   if(b.variation!==undefined){requireValue(between(b.variation,0,1));result.variation=b.variation;}
   if(b.locked!==undefined){requireValue(typeof b.locked==='boolean');result.locked=b.locked;}

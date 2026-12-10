@@ -147,13 +147,14 @@ export function mountGraph(root,signal,change){
     const graph=bead.finish,box=view.getBoundingClientRect(),center=plane(box.x+box.width/2,box.y+box.height/2);
     const height=62+28*Object.keys(TYPES[type].fields).length;
     const boxes=graph.nodes.map(p=>({x:p.x,y:p.y,w:node(p.id).offsetWidth,h:node(p.id).offsetHeight}));
-    const xs=[center.x-86,...boxes.flatMap(p=>[p.x,p.x+p.w+46,p.x-218])];
+    const xs=[center.x-86,...boxes.flatMap(p=>[p.x,p.x-218,p.x+p.w+46])];
+    const output=graph.nodes.find(p=>p.type==='surface');
     const ys=[center.y-height/2,...boxes.flatMap(p=>[p.y,p.y+p.h+18,p.y-height-18])];
     let best=Infinity,pos=center;
     for(const x of xs)for(const y of ys){
       if(Math.abs(x)>10000||Math.abs(y)>10000||boxes.some(p=>
         x<p.x+p.w+24&&x+196>p.x&&y<p.y+p.h+12&&y+height+12>p.y))continue;
-      const score=Math.hypot(x+86-center.x,(y+height/2-center.y)*1.75);
+      const score=Math.hypot(x+86-center.x,(y+height/2-center.y)*1.75)+(x>=output.x?160:0);
       if(score<best){best=score;pos={x,y};}
     }
     const n=makeNode(type,'n'+index,clamp(Math.round(pos.x),-10000,10000),clamp(Math.round(pos.y),-10000,10000));
@@ -302,7 +303,12 @@ export function mountGraph(root,signal,change){
   },{signal});
   const observer=new ResizeObserver(()=>{if(auto)fit();});
   observer.observe(view);signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
-  return {load(next){
+  return {syncColor(){
+    for(const el of nodes.querySelectorAll('input[type=color][data-field]')){
+      const [i,k]=el.dataset.field.split(':');
+      if(find(i).values[k]==='base')el.value=bead.color;
+    }
+  },load(next){
     drag=null;bead=next;bead.finish=toGraph(bead.finish);selected=null;auto=true;
     past.length=future.length=0;toggleMenu(false);draw();
   }};

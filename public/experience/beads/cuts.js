@@ -9,6 +9,7 @@ export const cutWidths=Object.fromEntries(Object.entries(cuts).map(([k,v])=>[k,v
 export const isCut=shape=>Object.hasOwn(cuts,shape);
 export function roundness(bead){
   if(['cowrie','baroque'].includes(bead.shape))return 1;
+  if(bead.czech?.method==='fire'&&['round','oval'].includes(bead.shape)&&bead.faceted===undefined)return bead.roundness??.54;
   return bead.roundness??((bead.faceted??(bead.shape==='facet'||isCut(bead.shape)))?0:1);
 }
 const rectangle=(a,b)=>[[-a,-1],[a,-1],[1,-b],[1,b],[a,1],[-a,1],[-1,b],[-1,-b]];

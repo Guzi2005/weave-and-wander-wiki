@@ -59,7 +59,7 @@ function outline(shape,bead){
   }).join(' L')+'Z';
 }
 export function organicShadow(shape,angle,pitch,material,roll=0,bead){
-  if(isPressedGlass(shape))return pressedShadow(shape,angle,pitch,material,roll);
+  if(isPressedGlass(shape))return pressedShadow(shape,angle,pitch,material,roll,bead);
   return `<path transform="${poseMatrix(shape,angle,pitch,roll)}" d="${outline(shape,bead)}"/>`;
 }
 export function organicStamp({shape,material,color,angle:roll=0,faceted=false,...gem},angle,id,pitch,environment){

@@ -1,3 +1,4 @@
+import {hasDie} from './czech.js';
 import {isCut} from './cuts.js';
 import {toolIcon} from '../skirt-controls.js';
 import {SHAPES,MATERIALS,PRESETS,MAX_LENGTH,MAX_SIZE,MIN_SIZE,GEM_KEYS} from './model.js';
@@ -20,8 +21,9 @@ const paths={
 };
 export const beadIcon=key=>paths[key]?`<svg viewBox="0 0 24 24" class="xp-tool-icon" aria-hidden="true">${paths[key]}</svg>`:toolIcon(key);
 export function stamp(bead,id,scale=1,environment='studio'){
+  const face=isCut(bead.shape)||hasDie(bead.shape);
   if(bead.form)scale=Math.min(scale,1.48/beadWidth(bead),1.38/bead.form.depth);
-  return `<svg viewBox="-16 -14 32 28" aria-hidden="true"><g transform="scale(${scale})">${beadStamp(bead,isCut(bead.shape)?0:.48,id,isCut(bead.shape)?.1:undefined,environment)}</g></svg>`;
+  return `<svg viewBox="-16 -14 32 28" aria-hidden="true"><g transform="scale(${scale})">${beadStamp(bead,face?0:.48,id,face?.1:undefined,environment)}</g></svg>`;
 }
 function choices(field,labels){
   return Object.entries(labels).map(([key,label])=>{
@@ -72,6 +74,7 @@ export function studioMarkup(){
         <div class="bead-pearl-tools" data-pearl-tools hidden><button data-bead-action="shuffle">换一颗</button><button data-bead-action="lock">锁定珠形</button></div><label class="bead-gem-row bead-finish"><span>圆润度</span><input type="range" data-gem-field="roundness" min="0" max="100" step="1" aria-label="圆润度"><output data-gem-val="roundness"></output></label>
         <fieldset class="bead-choices"><legend>材质</legend><div class="bead-materials">${choices('material',MATERIALS)}</div><div class="bead-classics" data-classics></div>
           <div data-personal hidden><small>我的预设</small><div class="bead-classics" data-personal-list></div></div></fieldset>
+        <div data-craft></div>
         <fieldset class="bead-choices bead-gem-finish" data-gem-panel hidden><legend>玻璃与宝石质感</legend>
           ${GEM_KEYS.map(key=>`<label class="bead-gem-row"><span>${GEM_LABELS[key]}</span><input type="range" data-gem-field="${key}" min="0" max="${key==='transmit'?150:100}" step="1" aria-label="${GEM_LABELS[key]}"><output data-gem-val="${key}"></output></label>`).join('')}
         </fieldset>
