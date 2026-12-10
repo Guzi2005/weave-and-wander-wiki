@@ -7,7 +7,7 @@ import {externalLinkMark} from './library/external-link.js';
 import {enableWheelPan} from './library/wheel-pan.js';
 import {mountBookIndex} from './library/book-index.js';
 import {researchEntryHref} from './library/research-routes.js';
-import {researchWall} from './library/research-wall.js';
+import {exhibitionCaption,researchWall} from './library/research-wall.js';
 import {breadcrumb} from './library/breadcrumb.js';
 import {createAssetItems,renderBookshelf} from './library/asset-preview.js';
 import {mountRelationEntry} from './library/relation-entry.js';
@@ -91,7 +91,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const detail=entry&&(section==='item'||entryRoute&&entry.kind===section)&&!rest.length;
   const compositions=new Map();
   const websiteDetail=detail && entry.kind==='websites';
-  if(websiteDetail || section==='institutions'||(detail && entry.kind==='institutions')){
+  if(!section || websiteDetail || section==='institutions'||(detail && entry.kind==='institutions')){
     const rows=await api('/api/section-edits'+(websiteDetail?'?id='+encodeURIComponent(websiteCollageKey(entry.id)):''),{cache:'no-store'}).catch(()=>[]);
     if(isStale(token))return;
     for(const row of rows)compositions.set(row.id,row);
@@ -127,15 +127,15 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       scene.append(image);
       return image;
     }
-    layer(entry.backdropLogo,16,15,1270,207).classList.add('institution-backdrop-logo');
+    layer(entry.backdropLogo,...(entry.logoBox??[16,15,1270,207])).classList.add('institution-backdrop-logo');
     layer(entry.cover,140,79,facadeWidth,1021);
     applyComposition(scene,compositionValues(compositions.get(compositionKey(entry.id))));
     return scene;
   }
   function card(r){
-    if(r.posterCover&&r.cover)return el('a',{class:'research-poster-card',href:researchEntryHref(r)},[
-      el('img',{src:r.cover,alt:r.online?'':r.title,loading:'lazy'}),
-      r.online?el('span',{text:r.title}):null
+    if(r.kind==='exhibitions'&&r.cover)return el('a',{class:'research-poster-card',href:researchEntryHref(r)},[
+      el('img',{src:r.cover,alt:'',loading:'lazy'}),
+      el('span',{class:'exhibition-curtain',text:exhibitionCaption(r)})
     ]);
     if(r.kind==='institutions'&&r.cover){
       if(r.buildingSticker)return el('a',{class:'research-museum-card',href:researchEntryHref(r)},[
@@ -374,7 +374,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(!section){
       page.classList.add('research-overview');
       page.tabIndex=0;page.setAttribute('aria-label','研究资料，栏目与专题');
-      page.append(researchWall(el,{books,resources}));
+      page.append(researchWall(el,{books,resources,institutionImage}));
     }
 
     const rows=section?resources.filter(r=>r.kind===section):resources;

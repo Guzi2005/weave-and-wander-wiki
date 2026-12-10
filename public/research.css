@@ -145,7 +145,7 @@ html:has(.research-overview){overflow:hidden}
 .wall-institutions[data-count="3"]{grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
 .research-wall .wall-institutions[data-count="3"] > a:nth-child(n){grid-area:auto}
 .research-wall .building-sticker{grid-template-rows:minmax(0,1fr) auto;gap:.18rem;color:var(--ink);text-align:center}
-.research-wall .building-sticker img{min-height:0;max-height:none}
+.research-wall .building-sticker :is(img,.institution-composite){width:100%;height:100%;min-height:0;max-height:none}
 @media(max-width:680px){.research-grid-humanities{grid-template-columns:1fr}.research-grid-humanities .institution-mark img{max-width:22rem;max-height:5rem}}
 /* Snap at the document level so the catalogue navigation travels with page one. */
 html:has(.research-overview){overflow:auto;scroll-snap-type:y mandatory}
@@ -318,9 +318,22 @@ body:has(.research-books) .site-header{flex:none}
 }
 
 .research-grid.research-grid-exhibitions{grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))}
-.research-poster-card{display:block;align-self:start;color:inherit;text-decoration:none}
-.research-poster-card span{display:block;margin-top:.4rem;font:1.05rem/1.5 var(--serif)}
-.research-poster-card:is(:hover,:focus-visible) span{color:var(--teal);text-decoration:underline;text-underline-offset:.22em}
+.research-poster-card{position:relative;display:block;align-self:start;overflow:hidden;text-decoration:none}
+.research-poster-card,.wall-exhibitions .wall-item{container-type:inline-size}
+.research-poster-card .exhibition-curtain,.wall-exhibitions .wall-item .exhibition-curtain{
+  position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;
+  box-sizing:border-box;padding:clamp(.45rem,3.4cqi,1.25rem) 3%;
+  background:linear-gradient(transparent,#10101544 32%,#101015d9);color:#fff;
+  font:500 clamp(.8rem,3.55cqi,1.12rem)/1.5 var(--serif);text-align:center;text-wrap:balance;
+  text-decoration:none;text-shadow:0 1px 4px #0009;pointer-events:none;
+  transform:translateY(101%);transition:transform .32s cubic-bezier(.2,.75,.22,1)
+}
+.wall-exhibitions .wall-item .exhibition-curtain{flex-wrap:wrap;align-content:flex-end;line-height:1.35;font-size:clamp(.72rem,7.8cqi,.95rem)}
+.wall-exhibitions .exhibition-curtain bdi{max-width:100%}
+:is(.research-poster-card,.wall-exhibitions .wall-item):is(:hover,:focus-visible) .exhibition-curtain{transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){
+  .research-poster-card .exhibition-curtain,.wall-exhibitions .wall-item .exhibition-curtain{transition:none}
+}
 .online-exhibition-banner{display:block;margin-block:1rem}
 .online-exhibition-banner .research-detail-cover{width:100%;max-height:none}
 img[src$="/minghuaji/minghuaji.png"],.research-card-site-logo .research-cover:has(img[src$="/minghuaji/minghuaji.png"]){background:#752c2a}

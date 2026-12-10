@@ -4,10 +4,27 @@ import {readFileSync} from 'node:fs';
 import {withResearchPresets} from '../public/library/research-presets.js';
 import {buildRelations} from '../public/library/relations.js';
 import {entryLocationMapHTML} from '../public/library/entry-location-map.js';
+import {exhibitionCaption} from '../public/library/research-wall.js';
 
 const resources = withResearchPresets();
 const shows = resources.filter(r=>r.kind==='exhibitions' && r.id.startsWith('minghuaji-'));
 const parents = ['palace-museum','minghuaji'].map(id=>resources.find(r=>r.id===id));
+
+test('展览暗幕标题在机构与展名间只加一道分隔符',()=>{
+  assert.equal(exhibitionCaption(shows[0]),'【故宫博物院】|【典则：唐宋书画展（二期）】');
+  assert.equal(exhibitionCaption(resources.find(r=>r.id==='moroccan-caftan-2026')),'【中国丝绸博物馆】|【天方织绣：摩洛哥传统服饰展】');
+  assert.equal(exhibitionCaption({title:'测试展览'}),'【测试展览】');
+});
+
+test('故宫博物院分别载入院徽和带透明通道的太和殿天际线',()=>{
+  const [museum]=parents;
+  assert.ok(museum.buildingSticker && !museum.brandHeading);
+  assert.notEqual(museum.cover,museum.backdropLogo);
+  const image=readFileSync(new URL('../public'+museum.cover,import.meta.url));
+  assert.equal(image.toString('ascii',12,16),'VP8X');
+  assert.ok(image[20]&0x10);
+  assert.equal(readFileSync(new URL('../public'+museum.backdropLogo,import.meta.url)).toString('ascii',1,4),'PNG');
+});
 
 test('故宫名画记保留专题顺序、分期、独立展址与横幅',()=>{
   const ids = [15,14,13,12,10,9,8,7,6,3,2,1];

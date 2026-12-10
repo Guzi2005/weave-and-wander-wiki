@@ -10,7 +10,11 @@ export const researchReferenceIds = {
   techniques:yanchuan.id
 };
 
-export function researchWall(el,{books,resources}){
+export function exhibitionCaption({host,title}){
+  return [host,title].map(value=>value?.trim()).filter(Boolean).map(value=>'【'+value+'】').join('|');
+}
+
+export function researchWall(el,{books,resources,institutionImage}){
   const groups={
     books:books.map(row=>({...row,href:'#/asset/'+encodeURIComponent(row.id)})),
     techniques:[yanchuan,{title:'联合国教科文组织非物质文化遗产名录',href:'#/research/techniques/catalog/unesco',cover:'/assets/ich-photos/images/10331.webp'}]
@@ -30,16 +34,25 @@ export function researchWall(el,{books,resources}){
     }
     if(key==='exhibitions' && items.length===1 && items[0].gallery?.length){
       const exhibition=items[0],cover=exhibition.gallery[Math.floor(Math.random()*exhibition.gallery.length)];
-      items.push({title:exhibition.title+' · 展览图集',cover,href:exhibition.href+'?photo='+encodeURIComponent(cover)});
+      items.push({host:exhibition.host,title:exhibition.title+' · 展览图集',cover,href:exhibition.href+'?photo='+encodeURIComponent(cover)});
     }
     const group=el('section',{class:'wall-group wall-'+key,'data-count':String(items.length),'aria-label':label});
     group.append(el('a',{class:'wall-label',href,text:label}));
     for(const item of items){
       const title=item.title.trim();
       const hanBook=key==='books' && /\p{Script=Han}/u.test(title) && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(title);
-      const caption=hanBook && !(title.startsWith('《') && title.endsWith('》'))?'《'+title+'》':title;
-      const img=el('img',{src:item.wallCover||item.cover,alt:'',decoding:'async',class:item.coverFit==='contain'?'wall-image-contain':''});
+      const caption=key==='exhibitions'?exhibitionCaption(item):hanBook && !(title.startsWith('《') && title.endsWith('》'))?'《'+title+'》':title;
+      const img=key==='institutions'&&item.backdropLogo&&institutionImage
+        ?institutionImage(item,{alt:''})
+        :el('img',{src:item.wallCover||item.cover,alt:'',decoding:'async',class:item.coverFit==='contain'?'wall-image-contain':''});
       const tile=el('a',{class:key==='institutions'?'wall-item institution-mark'+(item.buildingSticker?' building-sticker':''):'wall-item',href:item.href,'aria-label':caption},[img]);
+      if(key==='exhibitions'){
+        const curtain=el('span',{class:'exhibition-curtain'});
+        const split=caption.indexOf('】|【');
+        if(split<0)curtain.textContent=caption;
+        else curtain.append(caption.slice(0,split+2),el('bdi',{text:caption.slice(split+2)}));
+        tile.append(curtain);
+      }
       if(key==='books'||key==='techniques'){
         const text=el('span',{class:'wall-caption'});
         text.append(key==='books'&&!hanBook?el('cite',{text:caption}):caption);

@@ -53,13 +53,15 @@ const exhibitionIds = exhibitions.map(row => row.id);
 export const palaceMuseumResources = [
   {
     id:museumId, title:'故宫博物院', names:[{lang:'en',text:'The Palace Museum'}],
-    kind:'institutions', institutionType:'博物馆', curated:true, brandHeading:true,
-    url:'https://www.dpm.org.cn/', cover:assets + 'palace-museum.png',
+    kind:'institutions', institutionType:'博物馆', curated:true, buildingSticker:true,
+    url:'https://www.dpm.org.cn/', cover:assets + 'taihe-skyline.webp',
+    backdropLogo:assets + 'palace-museum.png', logoBox:[20,10,1170,351], facadeWidth:3063,
     place:address, country:'中国', regionId:'110000', coordinates, nodeRefs:['#/atlas/region/110000'],
     summary:'故宫博物院于1925年10月10日在北京紫禁城开院。明清两代的宫殿、清宫旧藏和此后入藏的文物，共同构成这座博物馆的收藏。',
     sections:[{key:'dress', title:'从实物到画中衣冠', text:'院内宫廷历史部保管、研究和陈列织绣等文物。研究服饰时，可以把传世衣物与绘画放在一起看。前者保留用料和针法，后者呈现衣物穿在身上时的层次、姿态与使用场合。'}],
     relatedResources:[siteId, ...exhibitionIds],
     sources:[source('故宫博物院成立','https://www.dpm.org.cn/classify_detail/156833.html'),
+      source('太和殿（建筑示意图据馆方照片经 AI 处理）','https://www.dpm.org.cn/explore/building/236465.html'),
       source('关于故宫博物院与内设机构','https://www.dpm.org.cn/About.html'),
       source('联系我们','https://www.dpm.org.cn/singles_detail/252829.html')]
   },
