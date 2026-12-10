@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseBead,parseLibraryItem} from '../public/experience/beads/recipe.js';
+import {boardSpec} from '../public/experience/beads/board.js';
+import {makePreset,layerViewBox,parseStrand,strandLayout} from '../public/experience/beads/model.js';
+import {catalogue} from '../public/experience/beads/library.js';
+import {SPRING_PRESETS} from '../public/experience/beads/spring.js';
+import {renderPixels} from '../public/experience/beads/render.js';
+import {pressedMould} from '../public/experience/beads/pressed-mould.js';
+import {dieFor} from '../public/experience/beads/dies.js';
+
+const draw=(bead,pitch=0)=>renderPixels(bead,0,pitch,'studio',101,24);
+test('底座可选、保存与旧版兼容，切换底座不改变串线和珠位',()=>{
+  assert.equal(parseStrand(makePreset(0)).board,undefined);
+  for(const [key,material] of [['clover','flock'],['cat-eye','walnut']]){
+    const strand=makePreset(key);
+    assert.equal(strand.board,material);
+    assert.deepEqual(parseStrand(JSON.parse(JSON.stringify(strand))),strand);
+    const spec=boardSpec([strand],strand.mode,material,strandLayout);
+    assert.equal(spec.tracks[0].radius,strandLayout(strand).radius);
+    assert.equal(spec.tracks[0].dy,0);
+    for(const board of ['none','flock','walnut']){
+      const loaded=parseStrand({...strand,board});
+      assert.equal(loaded.board,board);
+      assert.deepEqual(strandLayout(loaded),strandLayout(strand));
+      assert.equal(layerViewBox([strand],0,strand.mode,board),layerViewBox([strand],-1,strand.mode,board));
+    }
+    for(const board of ['oak','__proto__',null,{}])assert.throws(()=>parseStrand({...strand,board}),/底座/);
+    const pair=[strand,{length:strand.length/2,beads:[]}];
+    const {tracks}=boardSpec(pair,strand.mode,material,strandLayout);
+    assert.equal(tracks[1].dy,-tracks[0].dy);
+    assert.ok(tracks[1].radius<tracks[0].radius);
+  }
+});
+
+test('四叶草有四片圆瓣、穿孔和侧壁，可独立换材质，样珠可入库',()=>{
+  for(const {id,...item} of SPRING_PRESETS){
+    assert.deepEqual(parseLibraryItem(item),item);
+    assert.ok(catalogue().presets.some(row=>row.id===id));
+  }
+  const {bead}=SPRING_PRESETS[0];
+  assert.equal(bead.shape,'clover');
+  const mesh=pressedMould('clover');
+  assert.deepEqual(new Set(mesh.indices.map(f=>f.kind)),new Set(['die','bore','rim']));
+  assert.ok(mesh.vertices.some(p=>p[2]>3.5)&&mesh.vertices.some(p=>p[2]<-3.5));
+  const pixels=draw(bead);
+  const alpha=(x,y)=>pixels[((50+y)*101+50+x)*4+3];
+  for(const s of [-1,1]){
+    assert.equal(alpha(0,32*s),0);assert.equal(alpha(32*s,0),0);
+    assert.ok(alpha(24*s,24)>150&&alpha(24*s,-24)>150);
+  }
+  assert.notDeepEqual(draw(bead,.97),pixels);
+  assert.equal(parseBead({...bead,material:'stone'}).shape,'clover');
+});
+test('猫眼光带与珠子转向联动，方向、宽度、强度可独立调节',()=>{
+  const {bead}=SPRING_PRESETS[1],pixels=draw(bead);
+  const rotate=b=>({...b,angle:86});
+  assert.notDeepEqual(pixels,draw(rotate(bead)));
+  for(const [field,v] of Object.entries({direction:.22,width:.85,gain:0})){
+    const next=structuredClone(bead);
+    next.finish.nodes[0].values[field]=v;
+    assert.notDeepEqual(pixels,draw(parseBead(next)));
+    if(field==='gain'){
+      const base=structuredClone(next);
+      delete base.finish.nodes[2].links.color;
+      assert.deepEqual(draw(rotate(next)),draw(rotate(base)));
+    }
+  }
+});
+test('新压纹保留小鸟的眼、羽端间隙与海马的卷尾、空心鳞格',()=>{
+  const bird=dieFor('birdCoin'),sea=dieFor('seahorse');
+  assert.ok(bird.mark(-4.04,-2.80)>.8);
+  assert.ok(bird.mark(0,3)<.1&&bird.mark(-.5,3)>.5&&bird.mark(1.5,3)>.8);
+  const gold=(x,y)=>sea.mark((x-358)/24,(y-310)/24);
+  assert.ok(gold(488,366)>.9&&gold(482,351)<.1);
+  assert.ok(gold(384,288)>.8&&gold(396,271)<.1);
+});

@@ -19,6 +19,7 @@ const pigments = {
   pearl:  {ambient:.69,diffuse:.38,sky:.32},
   amber:  {ambient:.50,diffuse:.64,sky:.045},
   lacquer:{ambient:.36,diffuse:.72,sky:.085},
+  resin:{ambient:.66,diffuse:.43,sky:.14},
   plastic:{ambient:.64,diffuse:.46,sky:.12},
   stone:  {ambient:.51,diffuse:.53,sky:.14},
   glass:  {ambient:.59,diffuse:.53,sky:.26},

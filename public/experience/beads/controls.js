@@ -1,3 +1,4 @@
+import {boards} from './board.js';
 import {hasDie} from './czech.js';
 import {isCut} from './cuts.js';
 import {toolIcon} from '../skirt-controls.js';
@@ -58,7 +59,7 @@ export function studioMarkup(){
         <button data-bead-action="unfocus" aria-label="退出聚焦" title="退出聚焦" hidden>${toolIcon('ScanLine')}</button>
         <span class="bead-zoom-group" role="group" aria-label="画布缩放"><button data-bead-action="zoom-out" aria-label="缩小视角" title="缩小">−</button><span class="bead-zoom-readout" data-zoom-readout>100%</span><button data-bead-action="zoom-in" aria-label="放大视角" title="放大">＋</button></span>
       </div>
-      <div class="bead-board-center"><div data-other-layers aria-hidden="true"></div><svg data-ring viewBox="-196 -180 392 360" tabindex="0" role="group" aria-label="首饰预览，双击聚焦珠子，拖动空白旋转，拖动珠子换位。左右键选珠，Shift 加左右键换位。"></svg></div>
+      <div class="bead-board-center"><svg data-board-base aria-hidden="true"><foreignObject><canvas xmlns="http://www.w3.org/1999/xhtml"></canvas></foreignObject></svg><div data-other-layers aria-hidden="true"></div><svg data-ring viewBox="-196 -180 392 360" tabindex="0" role="group" aria-label="首饰预览，双击聚焦珠子，拖动空白旋转，拖动珠子换位。左右键选珠，Shift 加左右键换位。"></svg></div>
       <div class="bead-board-foot"><button data-bead-action="free" aria-label="添加自由珠"></button><button data-bead-action="try-on" class="bead-try-button" aria-label="相机试戴" title="相机试戴"><svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button></div>
       </div>
     </section>
@@ -89,6 +90,7 @@ export function studioMarkup(){
         <label class="bead-pin-row" data-pin-row hidden><input type="checkbox" role="switch" data-pin-apex aria-label="固定项链顶点"> 固定项链顶点（首尾居中对称）</label>
         </div>
       <div data-panel="environment" hidden><fieldset class="bead-choices"><legend>光照</legend><div class="bead-lights">${Object.entries(environments).map(([key,label])=>`<button data-light="${key}">${label}</button>`).join('')}</div></fieldset>
+        <fieldset class="bead-choices"><legend>3D 排珠底座</legend><div class="bead-bases">${Object.entries(boards).map(([key,label])=>`<button data-board="${key}" aria-pressed="false"><i aria-hidden="true"></i>${label}</button>`).join('')}</div></fieldset>
         <label class="bead-mat-color">桌垫颜色<input type="color" data-mat-color></label></div>
     </div></aside></div>`;
 }

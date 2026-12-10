@@ -14,7 +14,7 @@ const round=n=>Number(n.toFixed(3));
 function tones(color,material,angle,pitch){
   const base=color.slice(1).match(/../g).map(h=>parseInt(h,16));
   const mix=(target,weight)=>'#'+base.map((n,i)=>Math.round(n+(target[i]-n)*weight).toString(16).padStart(2,'0')).join('');
-  const strength={glass:.29,stone:.23,wood:.18,metal:.33,ceramic:.21,earthenware:.12,pearl:.38,amber:.31,lacquer:.44,plastic:.25}[material];
+  const strength={glass:.29,stone:.23,wood:.18,metal:.33,ceramic:.21,earthenware:.12,pearl:.38,amber:.31,lacquer:.44,plastic:.25,resin:.29}[material];
   const light=.5+.5*Math.cos(angle-.6)*Math.sin(pitch);
   return {base:color,light:mix([255,247,225],strength+light*.13),shade:mix([72,66,82],strength+.08-light*.06),
     deep:mix([48,49,63],strength+.28),warm:mix([208,165,129],.20)};

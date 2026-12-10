@@ -207,7 +207,7 @@ export function renderPixels(bead,angle,pitch,environment,n,span,{yaw=0,panX=0,p
   if(['round','oval','facet'].includes(bead.shape)&&roundness(bead)===1&&!bead.form?.taper&&bead.czech?.method!=='table')traceOval(bead,rotate,buffer);
   else rasterize(geometry(bead),rotate,buffer);
   const core=bead.frosted?.radius?traceCore(bead,rotate,buffer):null;
-  const pixels=new Uint8ClampedArray(width*height*4),shade=makeShader(bead,environment);
+  const pixels=new Uint8ClampedArray(width*height*4),shade=makeShader(bead,environment,rotate);
   // Convert the connected height field to a tangent-plane normal. Derivatives
   // use bead units (not pixels), and never cross a silhouette or a deep seam.
   const heights=shade.height?new Float32Array(width*height):null;

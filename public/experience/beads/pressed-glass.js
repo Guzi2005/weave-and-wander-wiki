@@ -134,7 +134,7 @@ export function pressedShadow(shape,angle,pitch,material,roll=0,bead){
 }
 export function pressedStamp({shape,color,material,angle:roll=0,faceted=false,...gem},angle,id,pitch,environment){
   const {bands,density}=view(shape,angle,pitch,material==='glass',roll,faceted,gem.form,gem.czech?.method),base=color.slice(1).match(/../g).map(v=>parseInt(v,16));
-  const contrast={glass:.58,stone:.63,ceramic:.51,metal:.74,wood:.45,earthenware:.37,pearl:.40,amber:.69,lacquer:.82,plastic:.5}[material];
+  const contrast={glass:.58,stone:.63,ceramic:.51,metal:.74,wood:.45,earthenware:.37,pearl:.40,amber:.69,lacquer:.82,plastic:.5,resin:.47}[material];
   const path=(d,fill)=>`<path d="${d}" fill="${fill}" fill-rule="evenodd"/>`;
   const flat=environment==='flat',strong=environment==='strong';
   const palette=flat?printPalette(color):null;

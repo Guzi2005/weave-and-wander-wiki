@@ -53,6 +53,7 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
 .ml .ml-scroll,.ml .ml-swatches{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#385e4c35 transparent}
 .ml .ml-editor .ml-title:not([type=color]):not([type=file]){width:100%;background:#fff8;border:0;border-radius:12px;padding:6px 10px;margin:0 0 10px;color:inherit;font:500 15px/1.4 var(--sans)}
 .ml-blocks,.ml-shapes,.ml-pair{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.ml-blocks:has([data-material]){grid-template-columns:repeat(6,minmax(0,1fr))}
 .ml-blocks button{background:#ffffff60;padding:7px 1px;font-size:12px}
 .ml-blocks button[aria-pressed=true],.ml .ml-save>button:first-child{background:var(--accent);color:#fff}
 .ml-browser{display:flex;flex-direction:column;gap:8px}

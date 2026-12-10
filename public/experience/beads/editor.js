@@ -1,16 +1,18 @@
+import {boardRenderer,boardSpec} from './board.js';
 import {frostPanel,frostMode,frostInput,syncFrost} from './frost-panel.js';
 import {craftPanel,craftChoice,craftInput} from './craft-panel.js';
 import {hasDie} from './czech.js';
 import {isCut,roundness} from './cuts.js';
 import {catalogue,applyShape,loadLibrary,escapeText,asRecipe} from './library.js';
 import {instantiate,newSeed} from './materials.js';
-import {SHAPES,PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing} from './model.js';
+import {SHAPES,PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,cordPoint,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing} from './model.js';
 import {mountBeadDrag} from './drag.js';
 import {PITCH} from './facets.js';
 import {defaultTray,readTray,saveTray} from './tray.js';
 import {beadIcon,studioMarkup,trayGroups,stamp} from './controls.js';
 
-const presetDrawings=PRESETS.map((_,i)=>JSON.stringify(makePreset(i)));
+const layoutKey=({length,beads})=>JSON.stringify([length,beads]);
+const presetDrawings=PRESETS.map((_,i)=>layoutKey(makePreset(i)));
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null}){
   const start=Math.max(0,presetIndex(preset));
@@ -25,13 +27,13 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   let trayError=false;
   try{tray=readTray(localStorage);}catch{tray=defaultTray();trayError=true;}
   let state={layers:strandLayers(strand),index:strand.activeLayer??0,mode:strand.mode??'bracelet',
-    pinApex:Boolean(strand.pinApex),environment:strand.environment??'studio',matColor:strand.matColor??'#eeeee6',name,tray,selected:-1,slot:'free'};
+    pinApex:Boolean(strand.pinApex),board:strand.board??'none',environment:strand.environment??'studio',matColor:strand.matColor??'#eeeee6',name,tray,selected:-1,slot:'free'};
   const current=()=>state.layers[state.index];
   function design(){
     const [first,...layers]=state.layers;
     return {schema:'ww-bead-strand',version:1,...first,layers,activeLayer:state.index,
       mode:state.mode,...(state.mode==='necklace'&&state.pinApex?{pinApex:true}:{}),
-      environment:state.environment,matColor:state.matColor};
+      ...(state.board==='none'?{}:{board:state.board}),environment:state.environment,matColor:state.matColor};
   }
   let focused=-1,dye=null,moving=false;const layerCache=new WeakMap();
   const past=[],future=[];
@@ -127,6 +129,18 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     }
     return baseBox;
   }
+  const base=get('[data-board-base]'),surface=base.querySelector('foreignObject');
+  const renderBoard=boardRenderer(surface.querySelector('canvas'),cordPoint);
+  const layerBox=index=>layerViewBox(state.layers,index,state.mode,state.board);
+  function drawBoard(){
+    const enabled=state.board!=='none'&&focused<0;
+    base.style.display=enabled?'':'none';
+    if(!enabled)return;
+    base.setAttribute('viewBox',zoomedViewBox(layerBox(-1)));
+    const spec=boardSpec(state.layers,state.mode,state.board,strandLayout);
+    const bounds=renderBoard(spec,view.pitch,moving);
+    for(const [attr,value] of Object.entries(bounds))surface.setAttribute(attr,value);
+  }
   function drawBackdrop(){
     const container=get('[data-other-layers]');
     const nodes=[];
@@ -139,13 +153,13 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
         node.innerHTML=strandDrawing(layer,{prefix:'stack-'+i,moving,...view});
         entry={node,viewKey:key,index:i};layerCache.set(layer,entry);
       }
-      entry.node.setAttribute('viewBox',zoomedViewBox(layerViewBox(state.layers,i,state.mode)));nodes.push(entry.node);
+      entry.node.setAttribute('viewBox',zoomedViewBox(layerBox(i)));nodes.push(entry.node);
     });
     if(nodes.length!==container.children.length||nodes.some((n,i)=>container.children[i]!==n))container.replaceChildren(...nodes);
   }
   function drawRing(){
-    drawBackdrop();
-    const baseBox=layerViewBox(state.layers,state.index,state.mode);
+    drawBoard();drawBackdrop();
+    const baseBox=layerBox(state.index);
     const box=zoomedViewBox(baseBox);
     ring.setAttribute('viewBox',box);
     action('unfocus').hidden=focused<0;
@@ -248,6 +262,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     ui.style.setProperty('--mat',state.matColor);
     ui.classList.toggle('custom-mat',state.matColor!=='#eeeee6');
     get('[data-mat-color]').value=state.matColor;
+    for(const b of ui.querySelectorAll('[data-board]'))b.setAttribute('aria-pressed',String(b.dataset.board===state.board));
     for(const b of ui.querySelectorAll('[data-light]'))b.setAttribute('aria-pressed',String(b.dataset.light===state.environment));
     for(const b of ui.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode));
     if(action('modes').dataset.current!==state.mode){
@@ -328,7 +343,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     get('[data-bead-field=color]').value=dye??bead.color;
     ui.querySelectorAll('[data-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.form?b.dataset.form===formId:b.value===bead[b.dataset.choice])));
     ui.querySelectorAll('[data-bead-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.beadColor===(dye??bead.color))));
-    const preset=beads.length?String(presetDrawings.indexOf(JSON.stringify({schema:'ww-bead-strand',version:1,...current()}))):'empty';
+    const preset=beads.length?String(presetDrawings.indexOf(layoutKey(current()))):'empty';
     ui.querySelectorAll('[data-bead-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.beadPreset===preset)));
     action('undo').disabled=!past.length;action('redo').disabled=!future.length;
     action('remove').hidden=!placed()&&!slot?.key.startsWith('custom-');
@@ -449,6 +464,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       if(b.dataset.mode!==state.mode)apply({mode:b.dataset.mode,selected:-1});
       return;
     }
+    if(b.dataset.board){if(state.board!==b.dataset.board)apply({board:b.dataset.board});return;}
     if(b.dataset.light){if(b.dataset.light!==state.environment)apply({environment:b.dataset.light});return;}
     if(b.dataset.page){showPage(page===b.dataset.page?null:b.dataset.page);return;}
     if(b.dataset.slot){
@@ -470,8 +486,8 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     if(b.dataset.beadColor)return edit('color',b.dataset.beadColor);
     if(b.dataset.beadPreset!==undefined){
       const key=b.dataset.beadPreset,empty=key==='empty',next=empty?null:makePreset(presetIndex(key));
-      const {mode,pinApex}=next??{};
-      apply({strand:empty?{...current(),beads:[]}:next,selected:-1,...(mode?{mode}:{}),pinApex:Boolean(pinApex),
+      const {mode,pinApex,board}=next??{};
+      apply({strand:empty?{...current(),beads:[]}:next,selected:-1,...(mode?{mode}:{}),...(board?{board}:{}),pinApex:Boolean(pinApex),
         name:id?state.name:empty?'我的串珠':PRESETS[presetIndex(key)].name,slot:'free'});return;
     }
     switch(b.dataset.beadAction){
@@ -555,7 +571,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     if(nextZoom<=1.01){
       view={...view,zoom:1,panX:0,panY:0};
     }else{
-      const baseBox=layerViewBox(state.layers,state.index,state.mode);
+      const baseBox=layerBox(state.index);
       const [,,bw,bh]=baseBox.split(' ').map(Number);
       let nextPanX=view.panX,nextPanY=view.panY;
       if(clientX!=null&&clientY!=null&&ring.getScreenCTM()){
@@ -589,8 +605,8 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     zoomView,
     orbit(start,dx,dy,startY){
       if((start.zoom??1)>1.05||focused>=0){
-        const cur=zoomedViewBox(layerViewBox(state.layers,state.index,state.mode)).split(' ').map(Number);
-        const [,,bw,bh]=layerViewBox(state.layers,state.index,state.mode).split(' ').map(Number);
+        const cur=zoomedViewBox(layerBox(state.index)).split(' ').map(Number);
+        const [,,bw,bh]=layerBox(state.index).split(' ').map(Number);
         const scaleX=cur[2]/Math.max(100,stage.clientWidth),scaleY=cur[3]/Math.max(100,stage.clientHeight);
         view={...view,panX:clamp((start.panX??0)-dx*scaleX,-bw*0.55,bw*0.55),panY:clamp((start.panY??0)-dy*scaleY,-bh*0.55,bh*0.55)};
       }else{

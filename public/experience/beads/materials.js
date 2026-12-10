@@ -4,7 +4,7 @@ export const layer=(type,color='#eddfbd',scale=4,amount=.7)=>({type,color,scale,
 const base={
   stone:[.32,0,.08,0],glass:[.12,0,.75,0],amber:[.22,0,.48,0],metal:[.24,.94,0,0],
   ceramic:[.23,0,.03,0],earthenware:[.89,0,0,0],wood:[.62,0,0,0],pearl:[.32,.08,.09,.86],
-  lacquer:[.16,.09,0,0],plastic:[.3,0,.05,0],
+  lacquer:[.16,.09,0,0],plastic:[.3,0,.05,0],resin:[.31,0,.46,.04],
 };
 export function materialNodes(bead){
   if(bead.finish)return bead.finish;

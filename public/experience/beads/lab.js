@@ -261,9 +261,9 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
     if(signal.aborted)return;
     library=data;items=catalogue(data);
     if(source&&![...items.presets,...items.samples,...items.mine].some(item=>item.id===source.id))source=null;
-    if(!touched&&source&&preset?.startsWith('frost-')){
-      const sample=frostSamples().find(s=>s.id===preset);
-      if(sample){source=sample;bead=structuredClone(asRecipe(sample.bead));name=sample.name;tab='frost';graph.load(bead);}
+    if(!touched&&source&&preset){
+      const sample=items.presets.find(s=>s.id===preset);
+      if(sample){source=sample;bead=structuredClone(asRecipe(sample.bead));name=sample.name;tab=bead.frosted?'frost':bead.czech?'czech':'nodes';group=preset.startsWith('classic-')?'classic':'studio';graph.load(bead);}
     }
     if(!touched&&source&&!preset){
       const first=items.presets[0];

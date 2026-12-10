@@ -7,7 +7,7 @@ const dies={
 export const dieNames=Object.fromEntries(Object.entries(dies).map(([key,v])=>[key,v[0]]));
 export const dieWidths=Object.fromEntries(Object.entries(dies).map(([key,v])=>[key,v[1]]));
 export const hasDie=shape=>Object.hasOwn(dies,shape);
-export const isMould=shape=>hasDie(shape)||shape==='czechBird'||shape==='czechFlower';
+export const isMould=shape=>hasDie(shape)||shape==='clover'||shape==='czechBird'||shape==='czechFlower';
 export const counts={
   plumpFlower:['花瓣数',5,4,8],pressedLeaf:['叶脉对数',5,3,8],rayHeart:['放射纹数',18,8,26],
 };

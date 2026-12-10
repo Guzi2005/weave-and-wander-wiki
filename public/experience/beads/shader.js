@@ -81,7 +81,22 @@ function mask(type,x,y,z,s,nx){
 
 // Compile the reachable subgraph once per draw. Every output stores both RGB
 // and luminance so a colour can feed a scalar socket, or a mask a colour socket.
-function compile(graph,base,impression){
+// Parallel fibres return a fan of light. Resolve the half-vector in bead
+// coordinates so that both the band and the silk move when the bead turns.
+function catEye(pins,rotate){
+  const [a,b,c]=rotate([1,0,0]),[d,e,f]=rotate([0,1,0]);
+  const hx=-.31*a-.38*b+.87*c,hy=-.31*d-.38*e+.87*f;
+  return (x,y,z)=>{
+    const t=Math.PI*pins.direction[3],u=Math.cos(t),v=Math.sin(t);
+    const along=x*u+y*v,across=y*u-x*v;
+    const h=hx*u+hy*v,spread=.045+.58*pins.width[3];
+    const shift=(along-.74*h)/spread;
+    const silk=noise(4*along,89*across,15*z)-.5;
+    const band=Math.exp(-shift*shift)*.77+.23*Math.exp(-shift*shift*.18);
+    return clamp(pins.gain[3]*band*(.92+.31*silk)*(1-.76*h*h));
+  };
+}
+function compile(graph,base,impression,rotate){
   const byId=new Map(graph.nodes.map(n=>[n.id,n]));
   const output=graph.nodes.find(n=>n.type==='surface'),slots=new Map(),steps=[];
   function slot(v){
@@ -108,6 +123,7 @@ function compile(graph,base,impression){
       for(let i=0;i<4;i++)s[i]=constant[i];
     }else{
       const fn={
+        catEye:type==='catEye'?catEye(pins,rotate):null,
         coreMask:(_x,_y,_z,_nx,core)=>core*gain[3],
         dieMask:(x,y,z)=>(impression?.(x,y,z)??0)*gain[3],
         invert:()=>1-a[3],range:()=>mix(low[3],high[3],a[3]),
@@ -208,10 +224,10 @@ function glassFinish(bead,impression){
     return result;
   };
 }
-export function makeShader(bead,environment){
+export function makeShader(bead,environment,rotate=p=>p){
   const impression=impressionFor(bead);
   const finish=bead.czech?glassFinish(bead,impression):null;
-  const sample=compile(toGraph(materialNodes(bead)),rgb(bead.color),impression);
+  const sample=compile(toGraph(materialNodes(bead)),rgb(bead.color),impression,rotate);
   const strong=environment==='strong',flat=environment==='flat',gem=isCut(bead.shape);
   const frost=bead.frosted,inner=frost&&rgb(frost.core),haze=frost?.haze??0;
   function shade(out,i,x,y,z,nx,ny,nz,depth,rear=0,rim,mask=0,innerLight=1){
@@ -262,6 +278,7 @@ export function makeShader(bead,environment){
       value=mix(value,sky,fresnel*(1-m)*(.78-.51*rough));
       value+=reflection*(.27+.14*transmit)*(1-m);
       if(nacre)value+=nacre*(.11*Math.sin(phase+2.1*k)*(.27+.73*(1-nz))+.08*clamp(-ny+.2));
+      if(bead.material==='resin')value=mix(value,c*(.81+.24*key+.09*nz)+.033,.42*(1-m));
       if(frost){
         const shell=c*milk+.046*(1-c)*transmit+.034*edge;
         value=mix(value,shell,matte);
@@ -273,7 +290,7 @@ export function makeShader(bead,environment){
       if(value>.86)value=.86+.14*(1-Math.exp(-7.14*(value-.86)));
       out[i+k]=255*mix(value,c*1.14+.08,glow);
     }
-    const shellAlpha=mix(alpha,1-clamp(.32*strength)*(1-m)*(.48+.52*nz),matte);
+    const shellAlpha=mix(bead.material==='resin'?mix(alpha,1,.5):alpha,1-clamp(.32*strength)*(1-m)*(.48+.52*nz),matte);
     out[i+3]=255*mix(shellAlpha,1,visibility);
   }
   shade.height=sample.height;return shade;

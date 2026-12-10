@@ -6,6 +6,7 @@ const color=(name,initial='base')=>({name,initial,color:true});
 const textureFields={scale:{name:'密度',initial:4,constant:true},gain:value('强度',1)};
 export const TYPES={
   ...Object.fromEntries(Object.entries(LAYERS).map(([type,name])=>[type,{name,group:'texture',fields:textureFields}])),
+  catEye:{name:'树脂猫眼',group:'texture',fields:{direction:value('纤维方向',.65),width:value('光带宽度',.43),gain:value('强度',.89)}},
   coreMask:{name:'内珠投影',group:'texture',fields:{gain:value('强度',1)}},
   dieMask:{name:'压模纹样',group:'texture',fields:{gain:value('强度',1)}},
   mix:{name:'混合颜色',group:'color',color:true,fields:{factor:value('系数',.5),a:color('颜色 A'),b:color('颜色 B','#efe7c8')}},
