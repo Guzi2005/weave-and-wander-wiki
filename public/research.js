@@ -134,7 +134,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   }
   function card(r){
     if(r.posterCover&&r.cover)return el('a',{class:'research-poster-card',href:researchEntryHref(r)},[
-      el('img',{src:r.cover,alt:r.title,loading:'lazy'})
+      el('img',{src:r.cover,alt:r.online?'':r.title,loading:'lazy'}),
+      r.online?el('span',{text:r.title}):null
     ]);
     if(r.kind==='institutions'&&r.cover){
       if(r.buildingSticker)return el('a',{class:'research-museum-card',href:researchEntryHref(r)},[
@@ -198,6 +199,10 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(entry.brandHeading&&image){
       setTitle(entry.title);
       page.append(el('h1',{class:'research-brand-heading'},[image]));
+    }else if(entry.online&&entry.posterCover&&image){
+      image.alt='';
+      page.append(el('a',{href:entry.url,class:'online-exhibition-banner',target:'_blank',rel:'noopener noreferrer','aria-label':'进入线上展览 · '+entry.title},[image]));
+      heading(entry.title);
     }else if(entry.posterCover&&image){
       setTitle(entry.title);
       page.prepend(el('h1',{class:'research-poster-heading'},[image]));
@@ -220,7 +225,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(entry.titleLang)page.querySelector('h1')?.setAttribute('lang',entry.titleLang);
     if(entry.names?.length){
       const title=page.querySelector('h1');
-      if(title && !entry.posterCover)title.innerHTML=namedTitle(entry.title,entry.names);
+      if(title && !entry.posterCover && !title.querySelector('img'))title.innerHTML=namedTitle(entry.title,entry.names);
       const translations=el('div');
       translations.innerHTML=additionalNames(entry.title,entry.names);
       page.append(...translations.children);
@@ -245,11 +250,18 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         place.slice(0,index),link(inlineRegionRefs[0],region.name),place.slice(index+region.name.length)
       ]);
     }
-    const website=entry.url&&el('a',{href:entry.url,target:'_blank',rel:'noopener noreferrer',text:entry.url+externalLinkMark(entry.url)});
+    const website=entry.url&&el('a',{href:entry.url,target:'_blank',rel:'noopener noreferrer',text:(entry.online?'进入展览':entry.url)+externalLinkMark(entry.url)});
     const logo=!websiteDetail&&entry.logo&&el('a',{href:entry.logo,'aria-label':entry.title+' · 机构标志'},[el('img',{class:'research-institution-logo',src:entry.logo,alt:entry.title+' · 官方标志'})]);
-    const info=[['机构类型',entry.institutionType],['机构标志',logo],['所在地',place],[['institutions','websites'].includes(entry.kind)?'官网':'网址',website],[entry.kind==='websites'?'运营机构':'主办机构',entry.host],['地址',entry.address],['展期',dates]].filter(([,v])=>v);
+    const related=(entry.relatedResources||[]).map(id=>resources.find(row=>row.id===id)).filter(Boolean);
+    const host=related.find(row=>row.kind==='institutions'&&row.title===entry.host);
+    const shows=related.filter(row=>row.kind==='exhibitions'&&row.online);
+    const platform=(entry.online||shows.length)&&related.find(row=>row.kind==='websites');
+    const urlLabel=entry.online?'线上展览':['institutions','websites'].includes(entry.kind)?'官网':'网址';
+    const info=[['机构类型',entry.institutionType],['机构标志',logo],['所在地',place],[urlLabel,website],
+      [entry.kind==='websites'?'运营机构':'主办机构',host?link(researchEntryHref(host),host.title):entry.host],
+      ['展览平台',platform&&link(researchEntryHref(platform),platform.title)],['地址',entry.address],['展期',dates]].filter(([,v])=>v);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
-    const curated=entry.id==='fourdculture' || entry.id==='kaunas-university-of-technology' || entry.id==='brooklyn-museum' || entry.id==='australian-museum' || entry.id==='australian-museum-site';
+    const curated=entry.curated || entry.id==='fourdculture' || entry.id==='kaunas-university-of-technology' || entry.id==='brooklyn-museum' || entry.id==='australian-museum' || entry.id==='australian-museum-site';
     if(curated && entry.summary)page.append(el('section',{'data-ai-section':entry.id+':summary'},[
       el('h2',{text:'简介'}),el('p',{class:'research-summary',text:entry.summary})
     ]));
@@ -305,6 +317,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         }
       }
     }
+    if(shows.length)page.append(el('h2',{text:'线上展览'}),el('div',{class:'research-grid research-grid-exhibitions'},shows.map(card)));
     if(entry.sources?.length){
       const citations=el('ol');
       for(const source of entry.sources){
@@ -321,9 +334,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       ...(bootstrap.data.nodes||[]).filter(n=>n.record_id && siteRecordIds.has(n.record_id)).map(n=>({title:n.group==='ethnic-accessories'?'民族配饰 · '+n.label:n.label,href:assetHref('node-'+n.id),category:'节点样式',cover:n.image})),
       ...(entry.relatedLinks||[]).map(l=>({title:l.label,href:l.href,category:l.category,cover:l.cover})),
     ];
-    for(const resourceId of entry.relatedResources||[]){
-      const resource=resources.find(row=>row.id===resourceId);
-      if(resource)relatedCards.push({title:resource.title,href:researchEntryHref(resource),category:directories[resource.kind]||resource.institutionType,cover:resource.cover||resource.logo,names:resource.names});
+    for(const resource of related){
+      if(shows.includes(resource)||resource===host||resource===platform)continue;
+      relatedCards.push({title:resource.title,href:researchEntryHref(resource),category:directories[resource.kind]||resource.institutionType,cover:resource.cover||resource.logo,names:resource.names});
     }
     const hasCustomRelated=(entry.relatedResources?.length || entry.relatedLinks?.length || relatedCards.some(c=>c.category==='节点样式'));
     if(relatedCards.length){
@@ -405,7 +418,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   }
   if(detail){
     mountEntryLocationMaps(page);
-    mountRelationEntry(page,home+'/item/'+encodeURIComponent(entry.id),{exclude:inlineRegionRefs});
+    const shownResources=(entry.relatedResources||[]).map(id=>home+'/item/'+encodeURIComponent(id));
+    mountRelationEntry(page,home+'/item/'+encodeURIComponent(entry.id),{exclude:[...inlineRegionRefs,...shownResources]});
     const toc=createArticleToc();
     toc.mount('research:'+entry.id,page);
     window.addEventListener('hashchange',()=>toc.cleanup(),{once:true});

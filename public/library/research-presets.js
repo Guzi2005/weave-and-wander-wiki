@@ -1,3 +1,5 @@
+import {palaceMuseumResources} from './minghuaji.js';
+
 export const chinaIchMuseum = {
   id: 'china-ich-museum',
   title: '中国工艺美术馆 中国非物质文化遗产馆',
@@ -28,6 +30,7 @@ export const chinaIchMuseum = {
 };
 
 const presets=[
+  ...palaceMuseumResources,
   {id:'china-folklore',title:'中国民俗学网',kind:'websites',summary:'中国民俗学会主办的民俗学研究与信息平台。',url:'https://www.chinafolklore.org/',cover:'/assets/china-folklore-logo.gif'},
   {id:'black-silk', title:'京の黒染屋', titleLang:'ja', kind:'websites', coverFit:'contain', brandHeading:true,
     url:'https://www.black-silk.com/', cover:'/assets/research/black-silk/wordmark.png',

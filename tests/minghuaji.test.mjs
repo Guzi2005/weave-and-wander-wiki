@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {withResearchPresets} from '../public/library/research-presets.js';
+import {buildRelations} from '../public/library/relations.js';
+import {entryLocationMapHTML} from '../public/library/entry-location-map.js';
+
+const resources = withResearchPresets();
+const shows = resources.filter(r=>r.kind==='exhibitions' && r.id.startsWith('minghuaji-'));
+const parents = ['palace-museum','minghuaji'].map(id=>resources.find(r=>r.id===id));
+
+test('故宫名画记保留专题顺序、分期、独立展址与横幅',()=>{
+  const ids = [15,14,13,12,10,9,8,7,6,3,2,1];
+  assert.deepEqual(shows.map(r=>r.url),ids.map(id=>'https://minghuaji.dpm.org.cn/specialTopic/view/'+id));
+  assert.deepEqual(shows.slice(0,2).map(r=>r.title),['典则：唐宋书画展（二期）','典则：唐宋书画展（一期）']);
+  assert.equal(new Set(shows.map(r=>r.cover)).size,ids.length);
+  assert.equal(new Set(shows.map(r=>r.coverSource)).size,ids.length);
+  for(const r of shows){
+    assert.ok(r.online && r.posterCover && r.curated && r.summary);
+    assert.equal(r.sources[0].url,r.url);
+    assert.equal(readFileSync(new URL('../public'+r.cover,import.meta.url)).toString('ascii',8,12),'WEBP');
+  }
+});
+
+test('机构、站点与各展览的条目和图谱均双向互通，关联不重复',()=>{
+  const graph=buildRelations({data:{records:[],collections:[]},state:{}},[],{
+    provinces:[],ethnicities:[],provinceMap:new Map(),ethnicMap:new Map()
+  });
+  const key=id=>'#/research/item/'+id;
+  for(const r of [...parents,...shows]){
+    const targets=parents.includes(r)?[...parents.filter(p=>p!==r),...shows]:parents;
+    assert.deepEqual(r.relatedResources,targets.map(other=>other.id));
+    for(const target of targets){
+      assert.equal(graph.get(key(r.id)).edges.filter(e=>e.href===key(target.id)).length,1);
+    }
+  }
+  for(const r of parents){
+    const html=entryLocationMapHTML(r);
+    assert.match(html,/data-entry-map-region="156"/);
+    assert.match(html,/href="#\/region\/110000"/);
+    assert.ok(readFileSync(new URL('../public'+(r.logo||r.cover),import.meta.url)).length);
+  }
+});

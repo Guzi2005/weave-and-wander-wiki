@@ -95,7 +95,9 @@ export function entryLocationMapHTML({ regionId, coordinates, place, address } =
   const lat = Number(coordinates?.lat);
   const lng = Number(coordinates?.lng);
   if (!regionId || !Number.isFinite(lat) || !Number.isFinite(lng)) return '';
-  const code = String(regionId).replace(/^world-/, '');
+  // 国内省级条目沿用六位行政区划码，世界底图按联合国 M49 国家码索引。
+  const domestic = /^\d{6}$/.test(regionId);
+  const code = domestic ? '156' : String(regionId).replace(/^world-/, '');
   const label = coordinates.label || place || '';
   const coordText = formatCoordinates(lat, lng);
   return `<section class="entry-location-map" data-toc-title="地理位置" aria-label="地理位置地图">
@@ -105,7 +107,7 @@ export function entryLocationMapHTML({ regionId, coordinates, place, address } =
       <figcaption>
         <span class="entry-location-place">${esc(address || place || label)}</span>
         <span class="entry-location-coords">${esc(coordText)}</span>
-        <a href="#/region/${esc(String(regionId).startsWith('world-') ? regionId : `world-${code}`)}">查看所属地区条目 →</a>
+        <a href="#/region/${esc(domestic ? regionId : `world-${code}`)}">查看所属地区条目 →</a>
       </figcaption>
     </figure>
   </section>`;

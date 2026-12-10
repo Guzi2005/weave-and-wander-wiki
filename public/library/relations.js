@@ -135,6 +135,13 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     const directoryHref = retired || topicRoute('topic-' + resource.kind);
     if (!nodes.has(directoryHref)) add(directoryHref, resourceKindLabel(resource.kind), 'directory');
     connect(href,directoryHref,'所属栏目','研究资料');
+    // relatedResources 常在两端同时著录。connect 已生成反向链接，每对资料只连一次。
+    for (const id of resource.relatedResources || []) {
+      const target = researchPage(id);
+      if (!nodes.get(href).edges.some(edge => edge.href === target)) {
+        connect(href,target,resourceKindLabel(nodes.get(target)?.kind),resourceKindLabel(resource.kind));
+      }
+    }
     for (const id of resource.ensembleIds || []) connect(href,assetPage(id),'关联套装','研究资料');
     // 资料引用的地域若还没进图，按 placeParts 里的名称补节点，
     // 否则 connect 会静默丢边，资料只剩「所属栏目」一条边。
