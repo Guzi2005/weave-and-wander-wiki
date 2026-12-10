@@ -93,10 +93,25 @@ export function renderPixels(bead,angle,pitch,environment,n,span){
     }
   }
   const pixels=new Uint8ClampedArray(n*n*4),shade=makeShader(bead,environment);
+  // Convert the connected height field to a tangent-plane normal. Derivatives
+  // use bead units (not pixels), and never cross a silhouette or a deep seam.
+  const heights=shade.height?new Float32Array(n*n):null;
+  if(heights)for(let i=0;i<n*n;i++){
+    if(front[i]===-Infinity)continue;
+    const k=i*6;
+    heights[i]=shade.height(surface[k],surface[k+1],surface[k+2],surface[k+3]);
+  }
+  const delta=(i,j)=>Math.abs(front[i]-front[j])<4*span/n?heights[j]-heights[i]:0;
   for(let i=0;i<n*n;i++){
     if(front[i]===-Infinity)continue;
     const k=i*6,x=surface[k],y=surface[k+1],z=surface[k+2];
-    const nx=surface[k+3],ny=surface[k+4],nz=surface[k+5];
+    let nx=surface[k+3],ny=surface[k+4],nz=surface[k+5];
+    if(heights){
+      const slope=.68*n/span*(nz<0?-1:1);
+      const dx=(delta(i,i+1)-delta(i,i-1))*slope,dy=(delta(i,i+n)-delta(i,i-n))*slope;
+      const dot=(dx*nx+dy*ny)/(nx*nx+ny*ny+nz*nz||1);
+      nx+=dot*nx-dx;ny+=dot*ny-dy;nz+=dot*nz;
+    }
     const scale=(nz<0?-1:1)/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
     shade(pixels,i*4,x,y,z,nx*scale,ny*scale,nz*scale,(front[i]-back[i])/18);
     if(bead.shape==='cowrie'&&z>0){

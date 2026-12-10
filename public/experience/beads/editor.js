@@ -94,6 +94,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   }
   function showPage(next){
     page=next;
+    get('[data-panel-name]').textContent=({tray:'珠盘',detail:'样珠',design:'款式与线长',environment:'环境与渲染'})[page]??'';
     ui.classList.toggle('bead-open',!!page);
     get('.bead-panel').hidden=!page;
     if(page!=='detail')dye=null;
@@ -187,7 +188,8 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     for(const el of picker.children)el.setAttribute('aria-pressed',String(Number(el.dataset.layer)===state.index));
     action('add-layer').disabled=state.layers.length>=MAX_LAYERS;
     action('remove-layer').disabled=state.layers.length===1;
-    get('.bead-mat').style.backgroundColor=state.matColor;
+    ui.style.setProperty('--mat',state.matColor);
+    ui.classList.toggle('custom-mat',state.matColor!=='#eeeee6');
     get('[data-mat-color]').value=state.matColor;
     for(const b of ui.querySelectorAll('[data-light]'))b.setAttribute('aria-pressed',String(b.dataset.light===state.environment));
     for(const b of ui.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode));

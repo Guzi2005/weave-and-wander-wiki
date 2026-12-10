@@ -61,7 +61,7 @@ export function studioMarkup(){
     </section>
     <nav class="bead-rail" aria-label="串珠工具">${Object.entries(pages).map(([key,[label,icon]])=>
       `<button data-page="${key}" aria-controls="bead-inspector" aria-label="${label}" title="${label}">${beadIcon(icon)}</button>`).join('')}</nav>
-    <aside class="bead-panel" id="bead-inspector"><header class="bead-panel-head"><button class="bead-lab-link" data-bead-action="lab" title="在新标签页编辑当前珠子">材质实验室 ↗</button><button aria-label="收起工具" data-bead-action="collapse">${toolIcon('ChevronRight')}</button></header>
+    <aside class="bead-panel" id="bead-inspector"><header class="bead-panel-head"><h2 data-panel-name></h2><button class="bead-lab-link" data-bead-action="lab" title="在新标签页编辑当前珠子">材质实验室 ↗</button><button aria-label="收起工具" data-bead-action="collapse">${toolIcon('ChevronRight')}</button></header>
     <div class="bead-panel-scroll">
       <div data-panel="tray">
         <div data-tray-groups></div><button class="bead-text-action" data-bead-action="collect">＋ 收入当前样珠</button></div>

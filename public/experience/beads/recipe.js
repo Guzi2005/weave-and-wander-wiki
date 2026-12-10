@@ -1,3 +1,5 @@
+import {parseGraph} from './graph.js';
+import {LAYERS,SURFACE} from './graph.js';
 export const SHAPES = {round:'圆珠', oval:'橄榄珠', facet:'切面珠', tube:'管珠', disc:'隔片',
   cube:'方糖珠', bicone:'双锥珠', drop:'水滴珠', melon:'瓜棱珠', ring:'圆环珠', flower:'花朵珠', star:'星形珠',
   nugget:'琥珀原石',baroque:'巴洛克珍珠',pip:'捷克花瓣',lentil:'捷克扁豆',cowrie:'海贝',
@@ -8,8 +10,7 @@ export const MAX_SIZE = 32;
 export const MIN_SIZE = 2;
 export const GEM_KEYS = ['clarity', 'marrow', 'sparkle', 'frost', 'gloss', 'transmit', 'speckle'];
 
-export const LAYERS={cloud:'云絮',vein:'铁线',bands:'缠丝',malachite:'同心纹',fleck:'金砂',grain:'木理',gradient:'双色',eye:'眼纹',stripe:'镶带',fiber:'虎眼',pore:'砂粒'};
-export const SURFACE={roughness:'粗糙度',metal:'金属度',transmit:'透光',nacre:'珠光',glow:'自发光'};
+export {LAYERS,SURFACE};
 const between=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
 const hex=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v);
 function requireValue(ok){if(!ok)throw Error('珠型或材质节点参数无效。');}
@@ -19,6 +20,7 @@ export function parseForm(f){
   return {id:f.id,length:f.length,depth:f.depth,taper:f.taper};
 }
 export function parseFinish(f){
+  if(f?.version===2)return parseGraph(f);
   requireValue(f&&Array.isArray(f.layers)&&f.layers.length<=5);
   const surface={};
   for(const k of Object.keys(SURFACE)){

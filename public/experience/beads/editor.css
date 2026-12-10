@@ -32,9 +32,7 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-board-foot [data-bead-action=free]{touch-action:none;width:58px;height:50px;padding:4px;background:none}
 [data-bead-action=free] svg{display:block;width:100%;height:100%}
 [data-ring-bead][data-selected] .bead-art,[data-bead-action=free][aria-pressed=true] svg>g,.bead-studio :is([data-slot],[data-choice=shape])[aria-pressed=true] svg>g{
-  filter:drop-shadow(.8px 0 0 #383838) drop-shadow(-.8px 0 0 #383838)
-    drop-shadow(0 .8px 0 #383838) drop-shadow(0 -.8px 0 #383838)
-    drop-shadow(0 0 .8px #fff) drop-shadow(0 0 .8px #fff)
+  filter:drop-shadow(0 2px 2px #1c675f60) brightness(1.08)
 }
 .bead-camera-dialog[open]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#171c1c}
 .bead-camera-dialog iframe{display:block;width:100%;height:100%;border:0}
@@ -174,3 +172,54 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-studio input[type=range]::-webkit-slider-thumb{appearance:none;width:9px;height:15px;margin-top:-5px;background:var(--bead-active);border:0;border-radius:1px}
 .bead-studio input[type=range]::-moz-range-track{height:5px;background:var(--bead-wash)}
 .bead-studio input[type=range]::-moz-range-thumb{width:9px;height:15px;background:var(--bead-active);border:0;border-radius:1px}
+
+/* A single translucent inspector sits over the same uninterrupted work surface. */
+.bead-studio{padding:0 16px 16px;grid-template-columns:minmax(0,1fr) 48px var(--drawer);column-gap:10px;--bead-active:#266650;--bead-wash:#d6e6da}
+.bead-studio.bead-open{--drawer:clamp(300px,26vw,370px)}
+.bead-studio .bead-board{padding:8px 8px 0;position:relative}
+.bead-studio .bead-panel{padding:14px 15px 10px}
+.bead-studio .bead-panel-head{gap:4px;margin:0 0 8px}
+.bead-studio .bead-panel-head h2{font:600 16px var(--sans);margin-right:auto}
+.bead-studio .bead-rail{margin-top:9px;padding:5px;gap:5px;z-index:2;align-items:center}
+.bead-studio .bead-rail button{width:38px;height:38px;border-radius:15px}
+.bead-studio .bead-rail button[aria-expanded=true],.bead-studio .bead-edit-actions button:first-child{color:white;background:var(--bead-active)}
+.bead-studio .bead-mat{position:relative}
+.bead-studio.custom-mat .bead-mat{background:var(--mat);border-radius:20px}
+.bead-studio .bead-history,.bead-studio .bead-layout-tools,.bead-studio .bead-board-foot button{border:0;backdrop-filter:blur(18px);background:#ffffff75;border-radius:17px;box-shadow:0 5px 20px #2b4b3b09;padding:4px}
+.bead-studio .bead-titlebar{gap:10px}
+.bead-studio .bead-reading{margin-top:3px}
+.bead-studio .bead-layout-tools{margin:7px 0 0;gap:4px;padding:4px 7px}
+.bead-studio .bead-layout-tools [data-bead-action=modes],.bead-studio .bead-try-button:hover{border:0;border-radius:12px}
+.bead-studio .bead-board-foot{margin:0 4px 4px}
+.bead-studio button,.bead-studio .bead-layout-tools button,.bead-studio .bead-history button{border-radius:10px}
+.bead-studio .bead-panel-scroll{scrollbar-width:thin;scrollbar-color:#385e4c35 transparent;padding-right:2px}
+.bead-studio .bead-panel :is(fieldset,.bead-size-row,.bead-color-row){margin:0 0 12px}
+.bead-studio .bead-panel legend,.bead-studio .bead-bin h3{font:600 12px/1.6 var(--sans);color:var(--bead-ink);margin-bottom:4px}
+.bead-studio .bead-shapes,.bead-studio .bead-samples{grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:3px}
+.bead-studio .bead-shapes button{height:35px}
+.bead-studio .bead-shapes svg,.bead-studio .bead-samples svg{width:40px;height:33px}
+.bead-studio .bead-choices [aria-pressed=true],.bead-studio .bead-samples button[aria-pressed=true]{background:var(--bead-wash)}
+.bead-studio .bead-materials button{background:#ffffff73}
+.bead-studio .bead-materials button[aria-pressed=true]{background:var(--bead-active);color:white}
+.bead-studio .bead-edit-actions button,.bead-studio .bead-pearl-tools button{padding:7px 13px;font-size:12px}
+.bead-studio .bead-classics{margin:7px 0 0;gap:4px}
+.bead-studio .bead-classics button{height:38px;width:40px}
+.bead-studio .bead-classics svg{height:36px;width:40px}
+.bead-studio .bead-panel input:not([type=color]):not([type=file]):not([type=checkbox]):not([type=range]){border-radius:8px;background:#ffffffa1}
+.bead-studio .bead-colors{gap:4px}
+.bead-studio .bead-colors button{height:28px;width:27px}
+.bead-studio .bead-colors svg{width:23px;height:23px}
+@media(max-width:760px) and (orientation:portrait){
+  .bead-studio,.bead-studio.bead-open{grid-template-columns:minmax(0,1fr) 42px;padding:0 8px 8px;gap:6px}
+  .bead-studio .bead-board{padding:0}
+  .bead-studio .bead-rail{margin-top:103px;padding:4px}
+  .bead-studio .bead-rail button{width:34px;height:34px}
+  .bead-studio .bead-panel{padding:9px 12px;max-height:42dvh}
+  .bead-studio .bead-panel-head{margin-bottom:5px}
+  .bead-studio .bead-history{padding:2px}
+  .bead-studio .bead-layout-tools{padding:2px 4px;margin-top:1px}
+  .bead-studio .bead-board-center{margin-right:30px}
+  .bead-studio .bead-board-foot{margin:0;position:absolute;left:0;bottom:0;right:0;pointer-events:none}
+  .bead-board-foot button{pointer-events:auto}
+  .bead-studio .bead-board-foot [data-bead-action=free]{height:43px;width:47px}
+}

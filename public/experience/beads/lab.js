@@ -1,6 +1,7 @@
-import {SHAPES,MATERIALS,SURFACE,LAYERS,parseBead,GEM_KEYS} from './recipe.js';
+import {mountGraph,graphMarkup} from './graph-editor.js';
+import {SHAPES,MATERIALS,parseBead,GEM_KEYS} from './recipe.js';
 import {drawMaterial} from './render.js';
-import {STUDIO_PRESETS,layer,materialNodes,newSeed} from './materials.js';
+import {STUDIO_PRESETS,materialNodes,newSeed} from './materials.js';
 import {catalogue,baseForm,applyShape,asRecipe,loadLibrary,saveItem,escapeText as esc} from './library.js';
 import {beadWidth} from './mesh.js';
 import {stamp} from './controls.js';
@@ -13,20 +14,18 @@ const button=(cmd,label,title=label)=>`<button data-cmd="${cmd}" title="${title}
 function number(path,label,value,min=0,max=100,step=1,unit='%'){
   return `<label class="ml-value"><span>${label}</span><input type="number" data-value="${path}" aria-label="${label}" value="${Number(value.toFixed(2))}" min="${min}" max="${max}" step="${step}"><small>${unit}</small></label>`;
 }
-function color(path,label,value){
-  return `<label class="ml-color"><input data-color="${path}" aria-label="${label}" type="color" value="${value}"><output>${value.toUpperCase()}</output></label>`;
-}
 function template(){
   return `<div class="ml">
     <main class="ml-table">
-      <header><div><h2 data-name></h2><small data-spec></small></div><div class="ml-modes">${options('light',lights,'studio')}</div></header>
+      <header><div><h2 data-name></h2><small data-spec></small></div><div class="ml-modes">${options('light',lights,'studio')}</div><button data-drawer aria-expanded="true" aria-label="打开或收起侧栏" title="打开或收起侧栏"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M15 4v16"/></svg></button></header>
       <div class="ml-stage"><canvas aria-label="珠子实时预览，拖动旋转，双击复位"></canvas>
         <span>拖动旋转 · 双击复位</span><div class="ml-ground">${options('ground',{'#e7e6dc':'浅','#383634':'深'},'#e7e6dc')}</div>
       </div>
-      <section class="ml-browser"><nav>${options('group',groups,'studio')}</nav><div class="ml-swatches"></div></section>
+      ${graphMarkup()}
     </main>
     <aside class="ml-editor">
       <nav data-tabs></nav><div class="ml-scroll"></div>
+      <section class="ml-browser"><nav>${options('group',groups,'studio')}</nav><div class="ml-swatches"></div></section>
       <footer><div class="ml-save"></div><a href="#/experience/beads">前往串珠编辑器 →</a></footer>
     </aside></div>`;
 }
@@ -35,7 +34,7 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
   frame(template());
   const ui=root.querySelector('.ml'),get=s=>ui.querySelector(s);
   const canvas=get('canvas'),panel=get('.ml-scroll');
-  let touched=false,library,items=catalogue(),group='studio',tab='nodes',openTypes=false;
+  let touched=false,library,items=catalogue(),group='studio',tab='nodes';
   let source=STUDIO_PRESETS[0],bead=structuredClone(source.bead),name=source.name;
   let light='studio',yaw=0,pitch=.21,raf,timer,drag,busy=false;
   let shapeId='base-round',shapeName=SHAPES.round;
@@ -45,6 +44,17 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
       if(raw){bead=asRecipe(parseBead(JSON.parse(raw)));source=null;name='自调'+MATERIALS[bead.material];sessionStorage.removeItem(key);}
     }catch{notice('无法读取编辑器样珠，已打开默认样本。',true);}
   }
+  const graph=mountGraph(get('.ng'),signal,(preview=true)=>{
+    touched=true;notice('');if(preview)render(true);
+  });
+  const narrow=matchMedia('(max-width: 780px)');
+  function drawer(open){
+    ui.classList.toggle('ml-closed',!open);
+    get('[data-drawer]').setAttribute('aria-expanded',String(open));
+    get('.ml-editor').hidden=!open;
+  }
+  drawer(!narrow.matches);
+  narrow.addEventListener('change',()=>drawer(!narrow.matches),{signal});
   function syncShape(){
     shapeId=bead.form?.id??'base-'+(bead.shape==='facet'?'round':bead.shape);
     shapeName=items.shapes.find(r=>r.id===shapeId)?.name??SHAPES[bead.shape];
@@ -71,25 +81,8 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
       `<button data-sample="${i}" aria-pressed="${source?.id===row.id}" title="${esc(row.name)}">${stamp(asRecipe(row.bead),'ml-'+i,1.21)}<span>${esc(row.name)}</span></button>`).join('')||
       `<p>${group==='mine'&&!library?.mine?'登录后可在这里查看自己的预设。':'这里还没有样珠。'}</p>`;
   }
-  function layerMarkup(node,i){
-    const name=LAYERS[node.type];
-    return `<section class="ml-node" data-node="${i}" data-muted="${!node.enabled}">
-      <header><button data-toggle="${i}" aria-pressed="${node.enabled}" title="启用或停用${name}">${node.enabled?'●':'○'}</button>
-      <b>${name}</b>${color(i,'纹理颜色',node.color)}
-      <button data-up="${i}" aria-label="上移${name}" ${i?'':'disabled'}>↑</button>
-      <button data-down="${i}" aria-label="下移${name}" ${i===bead.finish.layers.length-1?'disabled':''}>↓</button>
-      <button data-drop="${i}" aria-label="移除${name}">×</button></header>
-      <div class="ml-pair">${number(i+'.scale','密度',node.scale,.5,24,.5,'×')}${number(i+'.amount','混合',node.amount*100)}</div>
-    </section>`;
-  }
   function nodes(){
-    const {layers,surface}=bead.finish;
-    return `<div class="ml-blocks">${options('material',MATERIALS,bead.material)}</div>
-      <section class="ml-node ml-base"><header><b>底色</b>${color('base','底色',bead.color)}</header></section>
-      ${layers.map(layerMarkup).join('')}
-      ${layers.length<5?`<div class="ml-add">${button('add',openTypes?'收起纹理':'＋ 添加纹理节点')}${openTypes?'<div class="ml-blocks">'+options('type',LAYERS)+'</div>':''}</div>`:''}
-      <section class="ml-node ml-output"><header><b>表面</b><small>材质输出</small></header>
-        <div class="ml-pair">${Object.entries(SURFACE).map(([key,label])=>number('surface.'+key,label,surface[key]*100)).join('')}</div></section>`;
+    return `<div class="ml-blocks">${options('material',MATERIALS,bead.material)}</div>`;
   }
   function shapes(){
     const form=bead.form??baseForm(shapeId);
@@ -105,7 +98,9 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
   }
   function drawPanel(){
     const top=panel.scrollTop,admin=library?.canPublish;
-    get('[data-tabs]').innerHTML=options('tab',{nodes:'材质节点',shape:'珠型',...(admin?{site:'全站珠型'}:{})},tab);
+    get('[data-tabs]').innerHTML=options('tab',{nodes:'材质库',shape:'珠型',...(admin?{site:'全站珠型'}:{})},tab);
+    get('.ml-browser').hidden=tab!=='nodes';
+    get('.ml-editor').classList.toggle('ml-forms',tab!=='nodes');
     const site=tab==='site',own=items.mine.some(r=>r.id===source?.id);
     panel.innerHTML=`<input class="ml-title" data-title aria-label="${site?'珠型名称':'预设名称'}" maxlength="32" value="${esc(site?shapeName:name)}">`+(tab==='nodes'?nodes():shapes());
     panel.scrollTop=top;
@@ -152,7 +147,8 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
     const btn=event.target.closest('button');
     if(!btn||busy)return;
     touched=true;
-    const d=btn.dataset,{layers}=bead.finish;
+    const d=btn.dataset;
+    if(d.drawer!==undefined)return drawer(ui.classList.contains('ml-closed'));
     notice('');
     if(d.group){group=d.group;browser();get('.ml-swatches').scrollTop=0;return;}
     if(d.tab){tab=d.tab;panel.scrollTop=0;drawPanel();render();return;}
@@ -164,23 +160,19 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
     }
     if(d.sample!==undefined){
       source=samples()[Number(d.sample)];bead=structuredClone(asRecipe(source.bead));name=source.name;
-      syncShape();openTypes=false;tab='nodes';panel.scrollTop=0;draw();return;
+      syncShape();graph.load(bead);tab='nodes';panel.scrollTop=0;draw();if(narrow.matches)drawer(false);return;
     }
     if(d.shape!==undefined){
       const row=items.shapes[Number(d.shape)];
-      bead=applyShape(bead,row);syncShape();
+      bead=applyShape(bead,row);syncShape();graph.load(bead);
     }else if(d.material){
-      bead.material=d.material;delete bead.finish;
+      if(bead.material===d.material)return;
+      bead.material=d.material;
       for(const key of GEM_KEYS)delete bead[key];
-      bead.finish=materialNodes(bead);openTypes=false;
-    }else if(d.type){layers.push(layer(d.type));openTypes=false;}
-    else if(d.toggle!==undefined)layers[d.toggle].enabled=!layers[d.toggle].enabled;
-    else if(d.drop!==undefined)layers.splice(Number(d.drop),1);
-    else if(d.up!==undefined||d.down!==undefined){
-      const i=Number(d.up??d.down),j=i+(d.up===undefined?1:-1);
-      [layers[i],layers[j]]=[layers[j],layers[i]];
-    }else if(d.cmd==='add')openTypes=!openTypes;
-    else if(d.cmd==='reroll')bead.seed=newSeed();
+      const output=bead.finish.nodes.find(n=>n.type==='surface');
+      Object.assign(output.values,materialNodes({material:d.material}).surface);
+      graph.load(bead);
+    }else if(d.cmd==='reroll')bead.seed=newSeed();
     else if(d.cmd==='lock')bead.locked=!bead.locked;
     else if(d.cmd==='cut')bead.faceted=!(bead.faceted??bead.shape==='facet');
     else if(d.cmd)return save(d.cmd);
@@ -190,16 +182,10 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
     touched=true;
     const d=t.dataset;
     if(d.title!==undefined){if(tab==='site')shapeName=t.value;else name=t.value;}
-    else if(d.color){
-      if(d.color==='base')bead.color=t.value;
-      else bead.finish.layers[d.color].color=t.value;
-      t.nextElementSibling.textContent=t.value.toUpperCase();
-    }else if(d.value){
+    else if(d.value){
       if(!t.validity.valid||!Number.isFinite(t.valueAsNumber))return;
       const [node,key]=d.value.split('.'),v=t.valueAsNumber;
       if(node==='form'){bead.form??=baseForm(shapeId);bead.form[key]=v/100;}
-      else if(node==='surface')bead.finish.surface[key]=v/100;
-      else if(key)bead.finish.layers[node][key]=key==='scale'?v:v/100;
       else bead[node]=node==='variation'?v/100:v;
     }
     render(true);
@@ -219,14 +205,16 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
   canvas.addEventListener('lostpointercapture',()=>{drag=null;render();},{signal});
   canvas.addEventListener('dblclick',()=>{yaw=0;pitch=.21;render();},{signal});
   signal.addEventListener('abort',()=>{clearTimeout(timer);cancelAnimationFrame(raf);},{once:true});
-  syncShape();draw();
+  syncShape();graph.load(bead);draw();
+  const observer=new ResizeObserver(()=>render(true));observer.observe(get('.ml-stage'));
+  signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
   function refresh(){return loadLibrary(signal).then(data=>{
     if(signal.aborted)return;
     library=data;items=catalogue(data);
     if(source&&![...items.presets,...items.samples,...items.mine].some(item=>item.id===source.id))source=null;
     if(!touched&&source&&!preset){
       const first=items.presets[0];
-      if(first){source=first;bead=structuredClone(asRecipe(first.bead));name=first.name;}
+      if(first){source=first;bead=structuredClone(asRecipe(first.bead));name=first.name;graph.load(bead);}
     }
     syncShape();draw();
   }).catch(e=>{if(!signal.aborted)notice(e.message,true);});}

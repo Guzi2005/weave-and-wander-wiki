@@ -1,3 +1,4 @@
+import {toGraph} from './graph.js';
 import {materialNodes} from './materials.js';
 
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -48,30 +49,69 @@ function mask(type,x,y,z,s,nx){
   return 0;
 }
 
-// Object-space pigment stack, followed by a studio reflection and transmission
-// pass. The two depth buffers give an optical path length for the current ray.
-export function makeShader(bead,environment){
-  const {layers,surface}=materialNodes(bead),base=rgb(bead.color);
-  const nodes=layers.filter(n=>n.enabled).map(n=>({...n,rgb:rgb(n.color)}));
-  const {roughness,metal,transmit,nacre,glow}=surface;
-  const strong=environment==='strong',flat=environment==='flat';
-  const rough=Math.max(.045,roughness),power=2+1.9/(rough*rough+.007);
-  const pigment=[0,0,0];
-  return (out,i,x,y,z,nx,ny,nz,depth)=>{
-    pigment[0]=base[0];pigment[1]=base[1];pigment[2]=base[2];
-    let gold=0;
-    for(const node of nodes){
-      const f=mask(node.type,x,y,z,node.scale,nx)*node.amount;
-      if(node.type==='fleck')gold=Math.max(gold,f);
-      for(let k=0;k<3;k++)pigment[k]=mix(pigment[k],node.rgb[k],f);
+// Compile the reachable subgraph once per draw. Every output stores both RGB
+// and luminance so a colour can feed a scalar socket, or a mask a colour socket.
+function compile(graph,base){
+  const byId=new Map(graph.nodes.map(n=>[n.id,n]));
+  const output=graph.nodes.find(n=>n.type==='surface'),slots=new Map(),steps=[];
+  function slot(v){
+    if(typeof v==='number')return [v,v,v,v];
+    const c=v==='base'?base:rgb(v);
+    return [...c,.2126*c[0]+.7152*c[1]+.0722*c[2]];
+  }
+  function input(node,key){
+    const source=node.links[key];
+    return source?compileNode(byId.get(source)):slot(node.values[key]);
+  }
+  function compileNode(node){
+    if(slots.has(node))return slots.get(node);
+    const s=slot(0),{type,values}=node;
+    slots.set(node,s);
+    const pins=Object.fromEntries(Object.keys(values).map(key=>[key,input(node,key)]));
+    const {a,b,factor,gain,low,high}=pins;
+    if(type==='mix'){
+      steps.push(()=>{
+        for(let i=0;i<4;i++)s[i]=mix(a[i],b[i],factor[3]);
+      });
+    }else if(type==='rgb'||type==='value'){
+      const constant=pins.tint??pins.v;
+      for(let i=0;i<4;i++)s[i]=constant[i];
+    }else{
+      const fn={
+        invert:()=>1-a[3],range:()=>mix(low[3],high[3],a[3]),
+        multiply:()=>a[3]*b[3],add:()=>clamp(a[3]+b[3]),max:()=>Math.max(a[3],b[3]),
+      }[type]??((x,y,z,nx)=>mask(type,x,y,z,values.scale,nx)*gain[3]);
+      steps.push((x,y,z,nx)=>{s[0]=s[1]=s[2]=s[3]=fn(x,y,z,nx);});
     }
+    return s;
+  }
+  // Height is a separate, minimal pass. Disconnected nodes do no work.
+  const height=input(output,'bump'),heightSteps=steps.slice();
+  const surface=Object.fromEntries(Object.keys(output.values).map(key=>[key,input(output,key)]));
+  const sample=(x,y,z,nx)=>{
+    for(let i=0;i<steps.length;i++)steps[i](x,y,z,nx);
+    return surface;
+  };
+  if(output.links.bump&&output.values.strength>0)sample.height=(x,y,z,nx)=>{
+    for(let i=0;i<heightSteps.length;i++)heightSteps[i](x,y,z,nx);
+    return height[3]*output.values.strength;
+  };
+  return sample;
+}
+
+export function makeShader(bead,environment){
+  const sample=compile(toGraph(materialNodes(bead)),rgb(bead.color));
+  const strong=environment==='strong',flat=environment==='flat';
+  function shade(out,i,x,y,z,nx,ny,nz,depth){
+    const p=sample(x,y,z,nx),pigment=p.color;
+    const rough=Math.max(.045,p.roughness[3]),power=2+1.9/(rough*rough+.007);
+    const m=p.metal[3],transmit=p.transmit[3],nacre=p.nacre[3],glow=p.glow[3];
     const key=clamp(-.54*nx-.66*ny+.52*nz);
     if(flat){
       const shade=key>.72?1.09:key>.26?.95:.78;
       for(let k=0;k<3;k++)out[i+k]=255*shade*pigment[k];
       out[i+3]=255;return;
     }
-    const m=Math.max(metal,gold);
     const fresnel=.04+.96*(1-clamp(nz))**5;
     const rx=2*nx*nz,ry=2*ny*nz,rz=2*nz*nz-1;
     const softbox=clamp(-.55*rx-.68*ry+.485*rz)**power;
@@ -95,5 +135,6 @@ export function makeShader(bead,environment){
       out[i+k]=255*mix(value,c*1.14+.08,glow);
     }
     out[i+3]=255*(1-transmit*(1-rough)*(.38+.18*nz)*(1-fresnel));
-  };
+  }
+  shade.height=sample.height;return shade;
 }
