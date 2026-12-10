@@ -40,7 +40,7 @@ export async function braceletRenderer(canvas,design){
     drops.set(layer,drop);lastDrop=drop;
   }
   const rows=await Promise.all(layers.map(async (layer,index)=>{
-    const {positions,radius}=strandLayout(layer);
+    const {positions,radius}=strandLayout(layer,{pitch:0});
     const half=Math.max(0,...positions.map(p=>p.scale*9/radius));
     if(index)offset+=previousHalf+half;
     const shift=offset;

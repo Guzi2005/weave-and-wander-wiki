@@ -21,7 +21,7 @@ export function glassParams(bead,material){
   const clarity=unit(bead?.clarity??base.clarity);
   return {clarity,marrow:unit(bead?.marrow??base.marrow),sparkle:unit(bead?.sparkle??base.sparkle),
     frost:unit(bead?.frost),gloss:Number.isFinite(bead?.gloss)?unit(bead.gloss):.5,speckle:unit(bead?.speckle),
-    transmit:unit(bead?.transmit??(material==='glass'?.28+.54*clarity:.52*clarity))};
+    transmit:Number.isFinite(bead?.transmit)?Math.max(0,Math.min(1.5,bead.transmit)):(material==='glass'?.28+.54*clarity:.52*clarity)};
 }
 
 const SPARKLE_SEEDS=[

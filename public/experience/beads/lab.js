@@ -1,3 +1,5 @@
+import {isCut,roundness} from './cuts.js';
+import {mountTurntable} from './turntable.js';
 import {mountGraph,graphMarkup} from './graph-editor.js';
 import {SHAPES,MATERIALS,parseBead,GEM_KEYS} from './recipe.js';
 import {drawMaterial} from './render.js';
@@ -18,8 +20,9 @@ function template(){
   return `<div class="ml">
     <main class="ml-table">
       <header><div><h2 data-name></h2><small data-spec></small></div><div class="ml-modes">${options('light',lights,'studio')}</div><button data-drawer aria-expanded="true" aria-label="打开或收起侧栏" title="打开或收起侧栏"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M15 4v16"/></svg></button></header>
-      <div class="ml-stage"><canvas aria-label="珠子实时预览，拖动旋转，双击复位"></canvas>
-        <span>拖动旋转 · 双击复位</span><div class="ml-ground">${options('ground',{'#e7e6dc':'浅','#383634':'深'},'#e7e6dc')}</div>
+      <div class="ml-stage"><canvas aria-label="珠子实时预览，拖动旋转，滚轮或双指缩放，双击复位"></canvas>
+        <span>拖动旋转 · 滚轮或双指缩放 · Shift 拖动平移</span>
+        <div class="ml-zoom"><button data-zoom="out" aria-label="缩小" disabled>−</button><button data-zoom="reset" title="复位视角和缩放" aria-label="复位视角和缩放">1×</button><button data-zoom="in" aria-label="放大">＋</button></div><div class="ml-ground">${options('ground',{'#e7e6dc':'浅','#383634':'深'},'#e7e6dc')}</div>
       </div>
       ${graphMarkup()}
     </main>
@@ -36,7 +39,8 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
   const canvas=get('canvas'),panel=get('.ml-scroll');
   let touched=false,library,items=catalogue(),group='studio',tab='nodes';
   let source=STUDIO_PRESETS[0],bead=structuredClone(source.bead),name=source.name;
-  let light='studio',yaw=0,pitch=.21,raf,timer,drag,busy=false;
+  let light='studio',raf,timer,busy=false;
+  const camera=mountTurntable(get('.ml-stage'),signal,render);
   let shapeId='base-round',shapeName=SHAPES.round;
   if(preset){
     try{
@@ -65,9 +69,13 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
     get('[data-name]').textContent=tab==='site'?shapeName:name;
     get('[data-spec]').textContent=[MATERIALS[bead.material],SHAPES[bead.shape],bead.size+' mm'].join('  ·  ');
     raf=requestAnimationFrame(()=>{
-      const span=Math.max(25,beadWidth(bead)*22,23*(bead.form?.depth??1));
-      const n=quick?216:Math.min(840,Math.max(360,Math.ceil(canvas.clientWidth*devicePixelRatio*1.35)));
-      drawMaterial(canvas,bead,yaw,pitch,light,n,span);
+      const w=canvas.clientWidth,h=canvas.clientHeight;
+      if(!w||!h)return;
+      const span=Math.max(24,beadWidth(bead)*22,23*(bead.form?.depth??1));
+      const density=Math.min(devicePixelRatio*1.45,Math.sqrt((quick?92000:1250000)/(w*h)));
+      const width=Math.round(w*density),height=Math.round(h*density);
+      drawMaterial(canvas,bead,0,camera.pitch,light,Math.min(width,height),span/camera.zoom,
+        {...camera,width,height});
     });
     if(quick)timer=setTimeout(()=>render(),150);
   }
@@ -86,15 +94,17 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
   }
   function shapes(){
     const form=bead.form??baseForm(shapeId);
-    return `<div class="ml-shapes">${items.shapes.map((s,i)=>
-      `<button data-shape="${i}" aria-pressed="${s.id===shapeId}">${stamp(applyShape({material:'ceramic',color:'#6d9a89'},s),'ms-'+i)}<span>${esc(s.name)}</span></button>`).join('')}</div>
-      <div class="ml-pair">${number('size','珠径',bead.size,2,32,.1,'mm')}${number('angle','自转',bead.angle??0,0,360,1,'°')}
+    const grid=items.shapes.map((s,i)=>
+      (isCut(s.shape)&&!isCut(items.shapes[i-1]?.shape)?'<small>宝石切型</small>':'')+
+      `<button data-shape="${i}" aria-pressed="${s.id===shapeId}">${stamp(applyShape({material:'ceramic',color:'#6d9a89'},s),'ms-'+i)}<span>${esc(s.name)}</span></button>`).join('');
+    return `<div class="ml-pair">${number('size','珠径',bead.size,2,32,.1,'mm')}${number('angle','自转',bead.angle??0,0,360,1,'°')}
       ${number('form.length','长度',form.length*100,50,165)}${number('form.depth','厚度',form.depth*100,35,150)}
       ${number('form.taper','收尖',form.taper*100,-45,45)}
+      ${['baroque','cowrie'].includes(bead.shape)?'':number('roundness','圆润度',roundness(bead)*100)}
       ${bead.shape==='baroque'?number('variation','异形度',(bead.variation??.68)*100):''}</div>
       ${bead.shape==='baroque'?`<div class="ml-inline">${button('reroll','换一颗')}${button('lock',bead.locked?'已锁定珠形':'锁定珠形')}</div>
-      <small>种子 ${bead.seed} · ${bead.locked?'串入时复用这一颗':'每次串入生成独立轮廓'}</small>`:
-      bead.shape==='cowrie'?'':`<div class="ml-inline">${button('cut',(bead.faceted??bead.shape==='facet')?'改为光滑':'改为切面')}</div>`}`;
+      <small>种子 ${bead.seed} · ${bead.locked?'串入时复用这一颗':'每次串入生成独立轮廓'}</small>`:''}
+      <div class="ml-shapes">${grid}</div>`;
   }
   function drawPanel(){
     const top=panel.scrollTop,admin=library?.canPublish;
@@ -174,7 +184,6 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
       graph.load(bead);
     }else if(d.cmd==='reroll')bead.seed=newSeed();
     else if(d.cmd==='lock')bead.locked=!bead.locked;
-    else if(d.cmd==='cut')bead.faceted=!(bead.faceted??bead.shape==='facet');
     else if(d.cmd)return save(d.cmd);
     drawPanel();render();
   },{signal});
@@ -186,6 +195,7 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
       if(!t.validity.valid||!Number.isFinite(t.valueAsNumber))return;
       const [node,key]=d.value.split('.'),v=t.valueAsNumber;
       if(node==='form'){bead.form??=baseForm(shapeId);bead.form[key]=v/100;}
+      else if(node==='roundness'){delete bead.faceted;bead.roundness=v/100;}
       else bead[node]=node==='variation'?v/100:v;
     }
     render(true);
@@ -195,15 +205,6 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
       const path=t.dataset.value;drawPanel();notice('数值超出可用范围，已恢复 '+get('[data-value="'+path+'"]').value,true);
     }
   },{signal});
-  canvas.addEventListener('pointerdown',e=>{
-    canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,yaw,pitch};
-  },{signal});
-  canvas.addEventListener('pointermove',e=>{
-    if(!drag)return;
-    yaw=drag.yaw+(e.clientX-drag.x)*.014;pitch=drag.pitch+(e.clientY-drag.y)*.014;render(true);
-  },{signal});
-  canvas.addEventListener('lostpointercapture',()=>{drag=null;render();},{signal});
-  canvas.addEventListener('dblclick',()=>{yaw=0;pitch=.21;render();},{signal});
   signal.addEventListener('abort',()=>{clearTimeout(timer);cancelAnimationFrame(raf);},{once:true});
   syncShape();graph.load(bead);draw();
   const observer=new ResizeObserver(()=>render(true));observer.observe(get('.ml-stage'));

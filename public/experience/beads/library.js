@@ -1,3 +1,4 @@
+import {isCut} from './cuts.js';
 import {MATERIAL_PRESETS,SHAPES} from './model.js';
 import {defaultTray} from './tray.js';
 import {STUDIO_PRESETS,materialNodes} from './materials.js';
@@ -36,7 +37,9 @@ export function applyShape(bead,item){
   if(item.shape!=='baroque'){
     delete next.seed;delete next.variation;delete next.locked;
   }
-  if(bead.shape==='facet')next.faceted=bead.faceted??true;
+  if(isCut(bead.shape)!==isCut(item.shape)||['baroque','cowrie'].includes(item.shape)){
+    delete next.roundness;delete next.faceted;
+  }else if(bead.shape==='facet'&&bead.roundness===undefined)next.faceted=bead.faceted??true;
   return next;
 }
 export async function loadLibrary(signal){

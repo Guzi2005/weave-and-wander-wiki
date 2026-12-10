@@ -1,3 +1,4 @@
+import {isCut,roundness} from './cuts.js';
 import {catalogue,applyShape,loadLibrary,escapeText,asRecipe} from './library.js';
 import {instantiate,newSeed} from './materials.js';
 import {SHAPES,PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing} from './model.js';
@@ -165,7 +166,8 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   }
   function refreshCatalogue(){
     items=catalogue(library);
-    get('.bead-shapes').innerHTML=items.shapes.map(({id,name,shape})=>
+    get('.bead-shapes').innerHTML=items.shapes.map(({id,name,shape},i)=>
+      (isCut(shape)&&!isCut(items.shapes[i-1]?.shape)?'<small class="bead-cut-title">宝石切型</small>':'')+
       `<button data-choice="shape" data-form="${id}" value="${shape}" title="${escapeText(name)}" aria-label="${escapeText(name)}"></button>`).join('');
     renderedTray=renderedShapeKey=renderedMaterial=null;
   }
@@ -257,7 +259,9 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     const formId=bead.form?.id??'base-'+(bead.shape==='facet'?'round':bead.shape);
     get('[data-shape-name]').textContent=items.shapes.find(s=>s.id===formId)?.name??SHAPES[bead.shape];
     get('.bead-finish').hidden=['baroque','cowrie'].includes(bead.shape);
-    get('[data-faceted]').checked=bead.faceted??(bead.shape==='facet');
+    const polish=Math.round(roundness(bead)*100);
+    get('[data-gem-field=roundness]').value=String(polish);
+    get('[data-gem-val=roundness]').textContent=polish+'%';
     get('[data-size-range]').value=bead.size;
     get('[data-color-picker]').value=dye??bead.color;
     get('.bead-slot-name').hidden=!slot?.key.startsWith('custom-');
@@ -309,7 +313,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     }
     if(prev.shape==='facet'){
       if(field!=='shape')bead.shape='round';
-      if(field!=='faceted')bead.faceted=prev.faceted??true;
+      if(prev.roundness===undefined)bead.faceted=prev.faceted??true;
     }
     setBrush(bead,typing);
   }
@@ -337,10 +341,11 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     const field=gemInput.dataset.gemField;
     gemInput.addEventListener('input',()=>{
       liveGem??={recorded:false};
-      const value=Math.round(clamp(gemInput.valueAsNumber,0,100))/100;
+      const value=Math.round(clamp(gemInput.valueAsNumber,0,Number(gemInput.max)))/100;
       const prev=brush();
       if(prev[field]===value)return;
       const bead={...prev,[field]:value};
+      if(field==='roundness')delete bead.faceted;
       const patch={};
       if(placed()){
         const beads=current().beads.slice();beads[state.selected]=bead;
@@ -356,7 +361,6 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   ui.addEventListener('change',({target})=>{
     if(target.matches('[data-mat-color]'))return apply({matColor:target.value});
     if(target.matches('[data-pin-apex]'))return apply({pinApex:target.checked});
-    if(target.matches('[data-faceted]'))return edit('faceted',target.checked);
     if(target.matches('[data-color-picker]'))return edit('color',target.value);
     if(target===sizeInput)return;
     if(target.matches('[data-bead-length]')){
@@ -523,7 +527,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       apply({strand,selected},{record:changedOrder});
     },
     zoomView,
-    orbit(start,dx,dy){
+    orbit(start,dx,dy,startY){
       if((start.zoom??1)>1.05||focused>=0){
         const cur=zoomedViewBox(layerViewBox(state.layers,state.index,state.mode)).split(' ').map(Number);
         const [,,bw,bh]=layerViewBox(state.layers,state.index,state.mode).split(' ').map(Number);
@@ -532,8 +536,9 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       }else{
         moving=true;
         const keepYaw=state.mode==='necklace'&&state.pinApex;
-        view={...view,yaw:keepYaw?0:start.yaw+dx*2*Math.PI/Math.max(100,stage.clientWidth),
-          pitch:clamp(start.pitch+dy*Math.PI/Math.max(100,stage.clientHeight),-1.38,1.38)};
+        const side=startY>stage.getBoundingClientRect().top+stage.clientHeight/2?-1:1;
+        view={...view,yaw:keepYaw?0:start.yaw+side*dx*2*Math.PI/Math.max(100,stage.clientWidth),
+          pitch:clamp(start.pitch-dy*Math.PI/Math.max(100,stage.clientHeight),-1.38,1.38)};
       }
       if(!ringFrame)ringFrame=requestAnimationFrame(()=>{ringFrame=0;drawRing();});
     },

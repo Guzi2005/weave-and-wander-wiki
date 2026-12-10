@@ -1,3 +1,4 @@
+import {roundness,isCut} from './cuts.js';
 import {beadMesh,WIDTHS} from './mesh.js';
 import {pressedMould} from './pressed-mould.js';
 import {pearlPoint} from './materials.js';
@@ -27,15 +28,40 @@ function ellipsoid(bead){
   }
   return {vertices,faces};
 }
+// Subdivide the original cut before projecting it towards a sphere. This
+// changes both the silhouette and the shading, without jumping at mid-travel.
+function roundedStone(shape,material,amount){
+  const mesh=beadMesh(shape,material,true);
+  if(!amount)return mesh;
+  const vertices=mesh.vertices.slice(),width=9*WIDTHS[shape];
+  let faces=mesh.faces.flatMap(face=>face.slice(2).map((v,i)=>[face[0],face[i+1],v]));
+  for(let pass=0;pass<3;pass++){
+    const edges=new Map();
+    function mid(i,j){
+      const key=Math.min(i,j)*65536+Math.max(i,j);
+      if(!edges.has(key))edges.set(key,vertices.push(vertices[i].map((p,k)=>(p+vertices[j][k])/2))-1);
+      return edges.get(key);
+    }
+    faces=faces.flatMap(([a,b,c])=>{
+      const u=mid(a,b),v=mid(b,c),w=mid(c,a);
+      return [[a,u,w],[u,b,v],[w,v,c],[u,v,w]];
+    });
+  }
+  return {faces,vertices:vertices.map(([x,y,z])=>{
+    const k=1-amount+amount/Math.hypot(x/width,y/9,z/9);
+    return [x*k,y*k,z*k];
+  })};
+}
 const meshes=new Map();
 function geometry(bead){
-  const {shape,material,form}=bead,cut=bead.faceted??(shape==='facet');
-  const key=JSON.stringify([shape,material,form,cut,bead.seed,bead.variation]);
+  const {shape,material,form}=bead,amount=roundness(bead);
+  const key=JSON.stringify([shape,material,form,amount,bead.seed,bead.variation]);
   if(meshes.has(key))return meshes.get(key);
   const pressed=shape==='czechFlower'||shape==='czechBird';
   const organic=shape==='baroque'||shape==='cowrie';
-  const smooth=organic||(!cut&&['round','oval','facet'].includes(shape));
-  const raw=pressed?pressedMould(shape):smooth?ellipsoid(bead):beadMesh(shape,material,cut);
+  const sphere=['round','oval','facet'].includes(shape);
+  const raw=pressed?pressedMould(shape):organic||sphere&&amount===1?ellipsoid(bead):
+    sphere?roundedStone(shape,material,amount):beadMesh(shape,material,false);
   const vertices=raw.vertices.map(([x,y,z])=>{
     const taper=1+(form?.taper??0)*x/(9*WIDTHS[shape]);
     return [x*(form?.length??1),y*taper,z*taper*(form?.depth??1)];
@@ -48,72 +74,120 @@ function geometry(bead){
       const [d,e,f]=vertices[c].map((p,i)=>p-vertices[a][i]);
       const normal=[v*f-w*e,w*d-u*f,u*e-v*d];
       for(const index of [a,b,c])for(let k=0;k<3;k++)normals[index][k]+=normal[k];
-      triangles.push([a,b,c,cut&&!organic?norm(normal):null]);
+      triangles.push([a,b,c,amount<1?norm(normal):null]);
     }
   }
-  return remember(meshes,key,{vertices,triangles,normals:normals.map(norm)},64);
+  return remember(meshes,key,{vertices,triangles,normals:normals.map(norm),amount},32);
 }
-function rotation(angle,pitch,roll){
+function rotation(angle,pitch,roll,yaw){
   const c=Math.cos(angle),s=Math.sin(angle),p=Math.cos(pitch),q=Math.sin(pitch);
-  const r=Math.cos(roll),t=Math.sin(roll);
+  const r=Math.cos(roll),t=Math.sin(roll),cy=Math.cos(yaw),sy=Math.sin(yaw);
   return ([x,y,z])=>{
     const b=y*r-z*t,h=z*r+y*t,v=x*s+b*c;
-    return [x*c-b*s,v*p-h*q,v*q+h*p];
+    const u=x*c-b*s,w=h*cy-u*sy;
+    return [u*cy+h*sy,v*p-w*q,v*q+w*p];
   };
 }
 
-// Orthographic z-buffer shared by the live turntable, the string and its exports.
-// Texture coordinates are interpolated in bead space, so veins follow a turned bead.
-export function renderPixels(bead,angle,pitch,environment,n,span){
-  const mesh=geometry(bead),rotate=rotation(angle,pitch,(bead.angle??0)*Math.PI/180);
+// Intersect a view ray with the ellipsoid in bead space. The gradient of
+// the implicit surface gives a seamless normal, even at maximum zoom.
+function traceOval(bead,rotate,buffer){
+  const {n,span,panX,panY,width,height,perspective,front,back,surface}=buffer;
+  const [ax,ay,az]=rotate([1,0,0]),[bx,by,bz]=rotate([0,1,0]),[cx,cy,cz]=rotate([0,0,1]);
+  const a=1/(9*WIDTHS[bead.shape]*(bead.form?.length??1))**2,b=1/81,c=1/(9*(bead.form?.depth??1))**2;
+  for(let row=0;row<height;row++)for(let col=0;col<width;col++){
+    const u=((col-(width-1)/2)/n-panX)*span,v=((row-(height-1)/2)/n-panY)*span;
+    const x=ax*u+ay*v,y=bx*u+by*v,z=cx*u+cy*v;
+    const dx=az-perspective*x,dy=bz-perspective*y,dz=cz-perspective*z;
+    const A=a*dx*dx+b*dy*dy+c*dz*dz,B=a*x*dx+b*y*dy+c*z*dz,C=a*x*x+b*y*y+c*z*z-1;
+    const disc=B*B-A*C;
+    if(disc<0)continue;
+    const d=Math.sqrt(disc),t=(d-B)/A,i=row*width+col,k=i*6;
+    front[i]=t;back[i]=(-d-B)/A;
+    const X=x+dx*t,Y=y+dy*t,Z=z+dz*t;
+    surface[k]=X/9;surface[k+1]=Y/9;surface[k+2]=Z/9;
+    const inv=1/Math.sqrt((X*a)**2+(Y*b)**2+(Z*c)**2);
+    surface[k+3]=(ax*a*X+bx*b*Y+cx*c*Z)*inv;
+    surface[k+4]=(ay*a*X+by*b*Y+cy*c*Z)*inv;
+    surface[k+5]=(az*a*X+bz*b*Y+cz*c*Z)*inv;
+  }
+}
+
+// Return of studio light from a polished pavilion. The reflected direction
+// samples a broad sky, a dark horizon and two narrow studio lights.
+function pavilionLight([x,y,z]){
+  const rx=2*x*z,ry=2*y*z,rz=2*z*z-1;
+  return .35*ry+.23*rz+.57*Math.tanh(7*(rx+.42*ry-.16))+
+    .7*Math.exp(-65*(ry-.35*rx+.29)**2)-.5*Math.exp(-52*(ry+.45*rx-.34)**2);
+}
+function rasterize(mesh,rotate,buffer){
+  const {n,span,panX,panY,width,height,perspective,front,back,surface,rear}=buffer;
   const points=mesh.vertices.map(p=>{
-    const [x,y,z]=rotate(p);return [n*(x/span+.5)-.5,n*(y/span+.5)-.5,z];
+    const [x,y,z]=rotate(p),w=1/(1-z*perspective);
+    return [n*(x*w/span+panX)+(width-1)/2,n*(y*w/span+panY)+(height-1)/2,z,w];
   });
   const normals=mesh.normals.map(rotate);
-  const front=new Float32Array(n*n).fill(-Infinity),back=new Float32Array(n*n).fill(Infinity);
-  const surface=new Float32Array(n*n*6);
   for(const [a,b,c,flat] of mesh.triangles){
     const [x,y,z]=points[a],[bx,by,bz]=points[b],[cx,cy,cz]=points[c];
     const u=bx-x,v=by-y,w=cx-x,h=cy-y,det=u*h-v*w;
     if(Math.abs(det)<1e-8)continue;
     const normal=flat&&rotate(flat);
-    const x1=Math.max(0,Math.ceil(Math.min(x,bx,cx))),x2=Math.min(n-1,Math.max(x,bx,cx));
-    const y1=Math.max(0,Math.ceil(Math.min(y,by,cy))),y2=Math.min(n-1,Math.max(y,by,cy));
+    const bounce=rear&&normal?pavilionLight(normal)*(1-mesh.amount):0;
+    const x1=Math.max(0,Math.ceil(Math.min(x,bx,cx))),x2=Math.min(width-1,Math.max(x,bx,cx));
+    const y1=Math.max(0,Math.ceil(Math.min(y,by,cy))),y2=Math.min(height-1,Math.max(y,by,cy));
     for(let row=y1;row<=y2;row++)for(let col=x1;col<=x2;col++){
-      const j=((col-x)*h-(row-y)*w)/det,k=((row-y)*u-(col-x)*v)/det,i=1-j-k;
+      let j=((col-x)*h-(row-y)*w)/det,k=((row-y)*u-(col-x)*v)/det,i=1-j-k;
       if(i<-.00001||j<-.00001||k<-.00001)continue;
-      const depth=i*z+j*bz+k*cz,idx=row*n+col;
-      back[idx]=Math.min(back[idx],depth);
+      if(perspective){
+        i*=points[a][3];j*=points[b][3];k*=points[c][3];
+        const sum=i+j+k;i/=sum;j/=sum;k/=sum;
+      }
+      const depth=i*z+j*bz+k*cz,idx=row*width+col;
+      if(depth<back[idx]){
+        back[idx]=depth;
+        if(rear)rear[idx]=bounce;
+      }
       if(depth<=front[idx])continue;
       front[idx]=depth;
       for(let l=0;l<3;l++){
         surface[6*idx+l]=(i*mesh.vertices[a][l]+j*mesh.vertices[b][l]+k*mesh.vertices[c][l])/9;
-        surface[6*idx+3+l]=normal?normal[l]:i*normals[a][l]+j*normals[b][l]+k*normals[c][l];
+        const smooth=i*normals[a][l]+j*normals[b][l]+k*normals[c][l];
+        surface[6*idx+3+l]=normal?normal[l]+mesh.amount*(smooth-normal[l]):smooth;
       }
     }
   }
-  const pixels=new Uint8ClampedArray(n*n*4),shade=makeShader(bead,environment);
+}
+export function renderPixels(bead,angle,pitch,environment,n,span,{yaw=0,panX=0,panY=0,perspective=0,width=n,height=n}={}){
+  const rotate=rotation(angle,pitch,(bead.angle??0)*Math.PI/180,yaw);
+  const front=new Float32Array(width*height).fill(-Infinity),back=new Float32Array(width*height).fill(Infinity);
+  const surface=new Float32Array(width*height*6);
+  const rear=isCut(bead.shape)?new Float32Array(width*height):null;
+  const buffer={n,span,panX,panY,width,height,perspective,front,back,surface,rear};
+  if(['round','oval','facet'].includes(bead.shape)&&roundness(bead)===1&&!bead.form?.taper)traceOval(bead,rotate,buffer);
+  else rasterize(geometry(bead),rotate,buffer);
+  const pixels=new Uint8ClampedArray(width*height*4),shade=makeShader(bead,environment);
   // Convert the connected height field to a tangent-plane normal. Derivatives
   // use bead units (not pixels), and never cross a silhouette or a deep seam.
-  const heights=shade.height?new Float32Array(n*n):null;
-  if(heights)for(let i=0;i<n*n;i++){
+  const heights=shade.height?new Float32Array(width*height):null;
+  if(heights)for(let i=0;i<width*height;i++){
     if(front[i]===-Infinity)continue;
     const k=i*6;
     heights[i]=shade.height(surface[k],surface[k+1],surface[k+2],surface[k+3]);
   }
   const delta=(i,j)=>Math.abs(front[i]-front[j])<4*span/n?heights[j]-heights[i]:0;
-  for(let i=0;i<n*n;i++){
+  for(let i=0;i<width*height;i++){
     if(front[i]===-Infinity)continue;
     const k=i*6,x=surface[k],y=surface[k+1],z=surface[k+2];
     let nx=surface[k+3],ny=surface[k+4],nz=surface[k+5];
     if(heights){
       const slope=.68*n/span*(nz<0?-1:1);
-      const dx=(delta(i,i+1)-delta(i,i-1))*slope,dy=(delta(i,i+n)-delta(i,i-n))*slope;
+      const dx=((i%width===width-1?0:delta(i,i+1))-(i%width?delta(i,i-1):0))*slope;
+      const dy=(delta(i,i+width)-delta(i,i-width))*slope;
       const dot=(dx*nx+dy*ny)/(nx*nx+ny*ny+nz*nz||1);
       nx+=dot*nx-dx;ny+=dot*ny-dy;nz+=dot*nz;
     }
     const scale=(nz<0?-1:1)/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
-    shade(pixels,i*4,x,y,z,nx*scale,ny*scale,nz*scale,(front[i]-back[i])/18);
+    shade(pixels,i*4,x,y,z,nx*scale,ny*scale,nz*scale,(front[i]-back[i])/18,rear?.[i]??0);
     if(bead.shape==='cowrie'&&z>0){
       const t=x/(WIDTHS.cowrie*(bead.form?.length??1));
       if(Math.abs(y-slitCentre(t))<slitWidth(t)*(.84+.21*Math.cos(60*t)))
@@ -122,10 +196,10 @@ export function renderPixels(bead,angle,pitch,environment,n,span){
   }
   return pixels;
 }
-export function drawMaterial(canvas,bead,angle,pitch,environment,n,span){
-  canvas.width=canvas.height=n;
+export function drawMaterial(canvas,bead,angle,pitch,environment,n,span,camera){
+  canvas.width=camera?.width??n;canvas.height=camera?.height??n;
   const ctx=canvas.getContext('2d');
-  ctx.putImageData(new ImageData(renderPixels(bead,angle,pitch,environment,n,span),n,n),0,0);
+  ctx.putImageData(new ImageData(renderPixels(bead,angle,pitch,environment,n,span,camera),canvas.width,canvas.height),0,0);
 }
 export function renderStamp(bead,angle,pitch,environment,id){
   if(typeof document==='undefined')return '';

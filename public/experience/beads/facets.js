@@ -1,3 +1,4 @@
+import {roundness} from './cuts.js';
 import {hasOrganicSurface,organicStamp} from './organic.js';
 import {clayTint,clayGrain} from './earthenware.js';
 import {materialFinish,printPalette,tint,glassParams} from './lighting.js';
@@ -76,12 +77,10 @@ function perimeter(frontFaces,points){
   return path;
 }
 export function beadStamp(bead,angle,clipId,pitch=PITCH,environment='studio'){
-  if(bead.finish||bead.form||bead.seed!==undefined){
-    const rendered=renderStamp(bead,angle,pitch,environment,clipId);
-    if(rendered)return rendered;
-  }
+  const rendered=renderStamp(bead,angle,pitch,environment,clipId);
+  if(rendered)return rendered;
   let {shape,material,color}=bead;
-  const faceted=bead.faceted??(shape==='facet'),roll=(bead.angle??0)*Math.PI/180;
+  const faceted=roundness(bead)<.5,roll=(bead.angle??0)*Math.PI/180;
   if(shape==='facet'&&!faceted)shape='round';
   if(material==='earthenware')color=clayTint(color);
   if(hasOrganicSurface(shape))return organicStamp({...bead,color},angle,clipId,pitch,environment);
@@ -110,7 +109,7 @@ export function beadStamp(bead,angle,clipId,pitch=PITCH,environment='studio'){
     // Frosted glass diffuses the internal facets into an even milky body.
     const fill=frost>.005?tint(litFill,color,frost*.55):litFill;
     // Transmitted colour comes from the projected rear facets; oblique crown faces transmit less.
-    const opacity=translucent&&!back?' fill-opacity="'+Math.max(.34,1-transmit*(1-frost*.55)*(.32+.45*normal[2])).toFixed(2)+'"':'';
+    const opacity=translucent&&!back?' fill-opacity="'+Math.max(.06,1-transmit*(1-frost*.55)*(.32+.45*normal[2])).toFixed(2)+'"':'';
     visible.push({depth:vertices.reduce((sum,v)=>sum+v[2],0)/vertices.length,
       path:'<path d="M'+vertices.map(point).join(' ')+'Z" fill="'+fill+'"'+opacity+'/>'});
   }

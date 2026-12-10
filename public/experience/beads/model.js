@@ -122,8 +122,8 @@ for(let i=1;i<=segments;i++){
   necklaceDistances.push(necklaceDistances[i-1]+Math.hypot(b.x-a.x,b.y-a.y));
 }
 const necklacePerimeter=necklaceDistances[segments];
-export function cordPoint(phase,pitch,mode='bracelet'){
-  if(mode!=='necklace')return {x:Math.sin(phase),y:-Math.cos(phase)*Math.cos(pitch),angle:phase};
+function cordPlane(phase,mode){
+  if(mode!=='necklace')return {x:Math.sin(phase),y:-Math.cos(phase),angle:phase};
   const distance=((phase%turn+turn)%turn)/turn*necklacePerimeter;
   let lo=0,hi=segments;
   while(hi-lo>1){
@@ -131,8 +131,13 @@ export function cordPoint(phase,pitch,mode='bracelet'){
     if(necklaceDistances[mid]<=distance)lo=mid;else hi=mid;
   }
   const blend=(distance-necklaceDistances[lo])/(necklaceDistances[hi]-necklaceDistances[lo]);
-  const p=necklaceCurve((lo+blend)*turn/segments);
-  return {...p,y:p.y*Math.cos(pitch)};
+  return necklaceCurve((lo+blend)*turn/segments);
+}
+export function cordPoint(phase,pitch,mode='bracelet'){
+  const {x,y,angle}=cordPlane(phase,mode);
+  const depth=y*Math.sin(pitch),reach=mode==='necklace'?1.34:1;
+  const magnification=1/(1-.18*depth/reach);
+  return {x:x*magnification,y:y*Math.cos(pitch)*magnification,angle,depth,magnification};
 }
 
 export function layerViewBox(layers,index,mode='bracelet'){
@@ -161,8 +166,8 @@ export function strandLayout(strand,{yaw=0,pitch=PITCH,mode=strand.mode??'bracel
   const positions = beads.map((bead,i)=>{
     const phase = effectiveYaw+(cursor+widthsMm[i]/2)/circumference*turn;
     cursor += widthsMm[i]+gap;
-    const {x,y,angle}=cordPoint(phase,pitch,mode);
-    return {x:radius*x,y:radius*y,angle,phase,scale:bead.size*scale/18};
+    const {x,y,angle,depth,magnification}=cordPoint(phase,pitch,mode);
+    return {x:radius*x,y:radius*y,angle,phase,depth,scale:bead.size*scale*magnification/18};
   });
   return {radius,positions};
 }
@@ -177,7 +182,7 @@ export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=fa
   const pinned = mode==='necklace' && Boolean(pinApex);
   const {radius,positions}=strandLayout(strand,{yaw,pitch,mode,pinApex:pinned}),foreshortening=Math.cos(pitch);
   const beads=[],shadows=[];
-  positions.forEach(({x,y,angle,phase,scale},i)=>{
+  positions.forEach(({x,y,angle,depth,scale},i)=>{
     const bead=strand.beads[i], width=9*beadWidth(bead);
     const tangent=Math.atan2(Math.sin(angle)*foreshortening,Math.cos(angle))*180/Math.PI;
     const transform=`translate(${x} ${y}) scale(${scale})`;
@@ -185,13 +190,13 @@ export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=fa
     const shadow=hasOrganicSurface(bead.shape)?organicShadow(bead.shape,angle,pitch,bead.material,bead.angle,bead)
       :`<ellipse transform="rotate(${tangent})" rx="${width}" ry="7"/>`;
     shadows.push(`<g ${interactive?`data-bead-shadow="${i}"`:''} transform="${transform} translate(2.3 4.7)">${shadow}</g>`);
-    beads.push({depth:-Math.cos(phase)*Math.sin(pitch),svg:`<g transform="translate(${x} ${y})" ${interactive?`data-ring-bead="${i}"${i===selected?' data-selected=""':''}`:''}>
+    beads.push({depth,svg:`<g transform="translate(${x} ${y})" ${interactive?`data-ring-bead="${i}"${i===selected?' data-selected=""':''}`:''}>
       <g transform="scale(${scale})">${interactive?`<ellipse rx="${width+2}" ry="11" transform="rotate(${tangent})" fill="transparent"/>`:''}<g class="bead-art">${beadStamp(bead,angle,stampId,pitch,environment)}</g></g></g>`});
   });
   beads.sort((a,b)=>a.depth-b.depth);
   const flat=environment==='flat',strong=environment==='strong';
   const filter=`<filter id="${prefix}-shadow" x="-30%" y="-30%" width="160%" height="165%"><feGaussianBlur stdDeviation="${strong?.6:1.8}"/></filter>`;
-  const cord=mode==='necklace'?`<path d="${cordPath(radius,pitch,mode)}"`:`<ellipse rx="${radius}" ry="${radius*foreshortening}"`;
+  const cord=`<path d="${cordPath(radius,pitch,mode)}"`;
   let apexMarks='';
   if(pinned&&interactive){
     const topY=cordPoint(0,pitch,mode).y*radius,botY=cordPoint(Math.PI,pitch,mode).y*radius;

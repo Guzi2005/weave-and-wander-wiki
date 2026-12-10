@@ -104,11 +104,8 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 @media(max-width:760px) and (orientation:portrait){.bead-layout-tools{margin-right:38px}}
 .bead-classics button{display:flex;align-items:center;gap:8px;text-align:left}
 .bead-classics svg{width:29px;height:23px}
-.bead-studio .bead-finish{display:flex;align-items:center;gap:6px;margin:5px 0 8px;cursor:pointer}
-.bead-studio label.bead-finish input[type=checkbox]{appearance:none;width:31px;height:18px;min-height:0;border-radius:12px;margin:0;padding:2px;background:#9da99e;cursor:pointer}
-.bead-finish input::before{content:'';display:block;width:14px;height:14px;border-radius:50%;background:white}
-.bead-studio label.bead-finish input[type=checkbox]:checked{background:var(--bead-active)}
-.bead-finish input:checked::before{transform:translateX(13px)}
+.bead-studio .bead-finish{margin:5px 0 8px;cursor:pointer}
+.bead-cut-title{grid-column:1/-1;margin:4px 0 0;font-size:11px;color:var(--bead-muted)}
 .bead-studio .bead-size-row input[type=range]{min-width:52px;width:65px;flex:1;padding:0;accent-color:var(--bead-active);background:none}
 .bead-colors{flex-wrap:wrap}
 .bead-studio .bead-color-plus{position:relative;display:grid;place-items:center;width:23px;height:23px;border:1px solid currentColor;border-radius:50%;color:var(--bead-active);font-size:16px;overflow:hidden;cursor:pointer}

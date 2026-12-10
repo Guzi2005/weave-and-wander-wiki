@@ -29,10 +29,11 @@ function markup(n,graph,base){
   const rows=Object.entries(t.fields).map(([key,f])=>{
     const v=n.values[key],link=n.links[key],input=f.constant?'':port(n.id,key,t.name+' · '+f.name+'输入',f.color);
     const ref='data-field="'+n.id+':'+key+'" aria-label="'+t.name+' · '+f.name+'"';
-    const scale=key==='scale';
+    const scale=key==='scale',amount=Number((v*(scale?1:100)).toFixed(2));
+    const step=scale?.1:Number.isInteger(amount)?1:.01;
     const content=link?`<button class="ng-connected" data-unlink="${n.id}:${key}" title="断开${f.name}">${TYPES[graph.nodes.find(s=>s.id===link).type].name} ×</button>`:
       key==='bump'?'<small>接入高度</small>':f.color?`<input type="color" ${ref} value="${v==='base'?base:v}">`:
-      `<span class="ng-num"><input ${ref} type="number" min="${scale?.5:0}" max="${scale?24:100}" step="${scale?.1:1}" value="${Number((v*(scale?1:100)).toFixed(2))}">${scale?'×':'%'}</span>`;
+      `<span class="ng-num"><input ${ref} type="number" min="${scale?.5:0}" max="${scale?24:key==='transmit'?150:100}" step="${step}" value="${amount}">${scale?'×':'%'}</span>`;
     return `<div class="ng-row">${input}<span>${f.name}</span>${content}</div>`;
   }).join('');
   return `<section data-id="${n.id}" data-kind="${t.group}" class="ng-node">

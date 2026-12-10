@@ -52,6 +52,15 @@ const examples=[
   ['frost','雾粉玻璃','glass','#f0a5bd',[],{roughness:.82,transmit:.5}],
   ['resin','渐变树脂','plastic','#dd6299',[layer('gradient','#ffd75e',2,1)],{roughness:.19}],
   ['gold','洒金漆','lacquer','#681d16',[layer('fleck','#ffd063',5,.94)]],
+  ['crystal','白水晶','glass','#d8edf1',[],{roughness:.065,transmit:1.46},'brilliant'],
+  ['tourmaline','西瓜碧玺','glass','#278c79',[layer('gradient','#f05280',3.8,1)],{roughness:.1,transmit:.94},'emerald'],
+  ['amethyst','紫水晶','stone','#61308c',[layer('cloud','#ba8abe',2,.46)],{roughness:.14,transmit:.79},'pearCut'],
+  ['moonstone','月光石','stone','#799cce',[layer('cloud','#e8f1fa',2.5,.86),layer('fiber','#adeaff',3,.62)],{nacre:.93,roughness:.28,transmit:.56}],
+  ['rose','粉晶','stone','#e490ad',[layer('cloud','#ffdfdf',3.3,.78),layer('vein','#ffe2dc',1.6,.22)],{roughness:.24,transmit:.69}],
+  ['goldstone','蓝金砂','glass','#15367e',[layer('fleck','#efca73',11,1),layer('fleck','#fff2c2',18,.72)],{roughness:.19,transmit:.29}],
+  ['bubble','虹彩玻璃','glass','#edaed6',[layer('gradient','#68dcf3',2.8,.92),layer('bubbles','#fff8e5',3.7,.95)],{roughness:.09,transmit:1.28,nacre:.9}],
+  ['rutile','金发晶','glass','#d89442',[layer('cloud','#fff0b9',2.7,.44),layer('rutile','#ffdb72',5.2,1)],{roughness:.17,transmit:.85}],
+  ['blue-agate','蓝纹玛瑙','stone','#83add6',[layer('bands','#f4eff5',7,.91),layer('bands','#edf4ff',15,.58)],{roughness:.26,transmit:.27}],
   ['glow','夜光料','plastic','#a2dfc1',[],{glow:.76}],
 ];
 export const STUDIO_PRESETS=examples.map(([id,name,material,color,layers,params,shape='round'])=>{

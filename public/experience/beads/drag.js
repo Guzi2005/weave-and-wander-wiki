@@ -87,8 +87,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,zo
     const preview=drag.plan.at(slot);
     const {radius,positions}=strandLayout(preview.strand,view);
     const cord=ring.querySelector('[data-cord]');
-    if(view.mode==='necklace')cord.setAttribute('d',cordPath(radius,view.pitch,view.mode));
-    else{cord.setAttribute('rx',radius);cord.setAttribute('ry',radius*Math.cos(view.pitch));}
+    cord.setAttribute('d',cordPath(radius,view.pitch,view.mode));
     // Reuse the cut and shaded artwork throughout the gesture. Only the poses change.
     const starts=new Map();
     if(!reduced.matches){
@@ -140,7 +139,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,zo
       drag.previewAngle=angle;
       return;
     }
-    if(!drag.source){orbit(drag.view,dx,dy);return;}
+    if(!drag.source){orbit(drag.view,dx,dy,drag.y);return;}
     if(!drag.plan){
       if(drag.onFree)drag.source=instantiate(drag.source);
       drag.plan=preparePlacement(drag.strand,drag.source,drag.from,drag.view);
@@ -169,7 +168,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,zo
       ghost.firstElementChild.innerHTML=beadStamp(drag.source,pose.angle,'bead-in-hand',drag.view.pitch,drag.view.environment);
     }
     ghost.toggleAttribute('data-snapped',drag.snapped);
-    ghost.firstElementChild.setAttribute('transform',`translate(${p.x} ${p.y}) scale(${units*drag.plan.scale})`);
+    ghost.firstElementChild.setAttribute('transform',`translate(${p.x} ${p.y}) scale(${units*(drag.snapped?pose.scale:drag.plan.scale)})`);
 
   }
   function finish(event){

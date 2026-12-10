@@ -1,4 +1,4 @@
-export const LAYERS={cloud:'云絮',vein:'铁线',bands:'缠丝',malachite:'同心纹',fleck:'金砂',grain:'木理',gradient:'双色',eye:'眼纹',stripe:'镶带',fiber:'虎眼',pore:'砂粒'};
+export const LAYERS={cloud:'云絮',vein:'铁线',bands:'缠丝',malachite:'同心纹',fleck:'金砂',grain:'木理',gradient:'双色',eye:'眼纹',stripe:'镶带',fiber:'虎眼',pore:'砂粒',rutile:'发晶金丝',bubbles:'气泡'};
 export const SURFACE={roughness:'粗糙度',metal:'金属度',transmit:'透光',nacre:'珠光',glow:'自发光'};
 
 const value=(name,initial=0)=>({name,initial});
@@ -15,7 +15,7 @@ export const TYPES={
   add:{name:'相加',group:'math',fields:{a:value('输入 A'),b:value('输入 B',.2)}},
   max:{name:'最大值',group:'math',fields:{a:value('输入 A'),b:value('输入 B')}},
   surface:{name:'材质输出',group:'surface',fields:{
-    color:color('基础色'),roughness:value('粗糙度',.35),metal:value('金属度'),transmit:value('透光率'),
+    color:color('基础色'),roughness:value('粗糙度',.35),metal:value('金属度'),transmit:value('透光强度'),
     bump:value('凹凸'),strength:{...value('起伏强度',.35),constant:true},nacre:value('珠光'),glow:value('自发光'),
   }},
 };
@@ -38,7 +38,7 @@ export function parseGraph(graph){
     for(const [key,f] of Object.entries(fields)){
       const v=n.values[key];
       if(f.color?typeof v!=='string'||(v!=='base'&&!/^#[a-f0-9]{6}$/i.test(v)):
-        !Number.isFinite(v)||(key==='scale'?v<.5||v>24:v<0||v>1))fail();
+        !Number.isFinite(v)||(key==='scale'?v<.5||v>24:v<0||v>(key==='transmit'?1.5:1)))fail();
       values[key]=v;
     }
     for(const [key,id] of Object.entries(n.links)){
@@ -74,7 +74,7 @@ export function toGraph(finish){
     const x=i*230,odd=i%2===1,last=i===layers.length-1;
     const factor=add(layer.type,x,odd?0:156,{scale:layer.scale,gain:layer.enabled?layer.amount:0});
     color=add('mix',x+230,odd?(last?78:0):156,{b:layer.color},{factor,...(color?{a:color}:{})});
-    if(layer.type==='fleck'){
+    if(layer.type==='fleck'||layer.type==='rutile'){
       metal=add('max',x+45,338,{b:surface.metal},{a:factor,...(metal?{b:metal}:{})});
     }
   }

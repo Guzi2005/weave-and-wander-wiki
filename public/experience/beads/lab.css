@@ -27,16 +27,22 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
 .ml-modes button,.ml-ground button{padding:5px 11px;font-size:12px}
 .ml .ml-modes button[aria-pressed=true],.ml .ml-ground button[aria-pressed=true],.ml nav button[aria-pressed=true]{background:#fffdf5e8;box-shadow:0 2px 6px #2446380d;font-weight:600}
 .ml [data-drawer]{background:#ffffff6e;padding:8px;display:grid;place-items:center}
-.ml .ml-stage{position:relative;display:grid;place-items:center;container-type:size}
-.ml-stage canvas{display:block;width:min(100cqw,105cqh,650px);height:auto;touch-action:none;cursor:grab;filter:drop-shadow(8px 14px 9px #241b1421)}
+.ml .ml-stage{position:relative;display:grid;place-items:center;overflow:hidden;container-type:size}
+.ml-stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;filter:drop-shadow(8px 14px 9px #241b1421)}
 .ml-stage canvas:active{cursor:grabbing}
-.ml-stage>span,.ml-ground{position:absolute;bottom:12px;left:14px}
+.ml-stage>span,.ml-ground,.ml-zoom{position:absolute;bottom:12px;left:14px}
+.ml-stage>span{top:10px;bottom:auto;pointer-events:none;text-shadow:0 1px 6px var(--ground,#eee)}
+.ml-zoom{display:flex;align-items:center;padding:2px;backdrop-filter:blur(14px);background:#ffffff94;color:var(--ink);border-radius:14px}
+.ml-zoom button{padding:4px 9px;font-size:15px;line-height:20px}
+.ml-zoom [data-zoom=reset]{min-width:52px;font-size:12px;font-variant-numeric:tabular-nums}
+.ml .ml-ground{backdrop-filter:blur(14px)}
 .ml-ground{left:auto;right:10px}
 .ml-ground button{font-size:11px}
 .ml-table.dark{color:#f5f2ec;--wash:#647a6d}
 .ml:has(.dark) .ml-table{background:radial-gradient(ellipse at 45% 30%,#52504d,#292e2b);border-radius:20px}
 .ml-table.dark :is(.ml-modes,.ml-ground,[data-drawer]){background:#ffffff24}
-.ml-table.dark button:hover{color:inherit}
+.ml-table.dark :is(.ml-ground,.ml-modes) button[aria-pressed=true]{color:var(--ink)}
+.ml-table.dark .ml-zoom{background:#f6faf0c9}
 .ml-editor,.bead-studio .bead-panel,.bead-studio .bead-rail,.ng-picker{
   background:var(--frost);backdrop-filter:blur(28px) saturate(142%);-webkit-backdrop-filter:blur(28px) saturate(142%);box-shadow:var(--depth);border-radius:22px;
 }
@@ -62,7 +68,8 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
 .ml .ml-value{background:#fff8;border-radius:10px;padding:6px 7px;font-size:12px;white-space:nowrap;justify-content:space-between;margin:0}
 .ml .ml-value input[type=number]:not([type=color]):not([type=file]){font:500 13px var(--sans);min-height:22px;color:inherit;text-align:right;border:0;padding:2px 0;width:44px;min-width:0;margin-left:auto;background:none;box-shadow:none}
 .ml-value small{width:14px}
-.ml-shapes{margin-bottom:12px}
+.ml-shapes{margin:12px 0}
+.ml-shapes>small{grid-column:1/-1;margin-top:5px}
 .ml-shapes svg{width:44px;height:35px}
 .ml-inline{margin:10px 0}
 .ml-inline button,.ml-admin button{background:#dfebe3}
@@ -113,7 +120,7 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
   .ml .ml-table{grid-template-rows:auto minmax(0,1fr) minmax(220px,49%)}
   .ml-table>header{padding:3px 4px 0;gap:6px}
   .ml .ml-editor{position:absolute;z-index:6;top:54px;right:8px;bottom:8px;width:min(338px,calc(100% - 16px));--frost:rgba(249,252,246,.83)}
-  .ml .ml-stage canvas{width:min(98cqw,100cqh)}
+  .ml .ml-stage>span{display:none}
   .ml-modes button{padding:5px 7px;font-size:11px}
   .ml-stage>span{font-size:10px;left:6px}
   .ng .ng-bar{gap:0;padding:6px}

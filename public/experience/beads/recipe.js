@@ -1,9 +1,10 @@
+import {cutNames} from './cuts.js';
 import {parseGraph} from './graph.js';
 import {LAYERS,SURFACE} from './graph.js';
 export const SHAPES = {round:'圆珠', oval:'橄榄珠', facet:'切面珠', tube:'管珠', disc:'隔片',
   cube:'方糖珠', bicone:'双锥珠', drop:'水滴珠', melon:'瓜棱珠', ring:'圆环珠', flower:'花朵珠', star:'星形珠',
   nugget:'琥珀原石',baroque:'巴洛克珍珠',pip:'捷克花瓣',lentil:'捷克扁豆',cowrie:'海贝',
-  czechFlower:'捷克花珠',czechBird:'捷克小鸟'};
+  czechFlower:'捷克花珠',czechBird:'捷克小鸟',...cutNames};
 // Keep the original glazed porcelain finish and its persisted key for existing drawings.
 export const MATERIALS = {stone:'玉石', glass:'玻璃', wood:'木质', metal:'金属', earthenware:'陶', ceramic:'瓷',pearl:'珍珠',amber:'琥珀',lacquer:'漆',plastic:'塑料'};
 export const MAX_SIZE = 32;
@@ -24,7 +25,7 @@ export function parseFinish(f){
   requireValue(f&&Array.isArray(f.layers)&&f.layers.length<=5);
   const surface={};
   for(const k of Object.keys(SURFACE)){
-    requireValue(between(f.surface?.[k],0,1));surface[k]=f.surface[k];
+    requireValue(between(f.surface?.[k],0,k==='transmit'?1.5:1));surface[k]=f.surface[k];
   }
   const layers=f.layers.map(n=>{
     requireValue(n&&typeof n.type==='string'&&Object.hasOwn(LAYERS,n.type)&&hex(n.color)&&
@@ -50,11 +51,12 @@ export function parseBead(b){
   if ((b.faceted!==undefined && typeof b.faceted!=='boolean') || (b.angle!==undefined && !Number.isFinite(b.angle)))
     throw Error('图纸中的切面或珠子角度无效。');
   const result={shape:b.shape,material:b.material,color:b.color.toLowerCase(),size:b.size};
-  if(b.faceted!==undefined)result.faceted=b.faceted;
+  if(b.roundness!==undefined){requireValue(between(b.roundness,0,1));result.roundness=b.roundness;}
+  else if(b.faceted!==undefined)result.faceted=b.faceted;
   if(b.angle!==undefined)result.angle=((b.angle%360)+360)%360;
   for(const key of GEM_KEYS){
     if(b[key]!==undefined){
-      if(!Number.isFinite(b[key])||b[key]<0||b[key]>1)throw Error('图纸中的宝石质感参数无效。');
+      if(!Number.isFinite(b[key])||b[key]<0||b[key]>(key==='transmit'?1.5:1))throw Error('图纸中的宝石质感参数无效。');
       result[key]=Math.round(b[key]*100)/100;
     }
   }

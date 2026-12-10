@@ -1,10 +1,11 @@
+import {isCut} from './cuts.js';
 import {toolIcon} from '../skirt-controls.js';
 import {SHAPES,MATERIALS,PRESETS,MAX_LENGTH,MAX_SIZE,MIN_SIZE,GEM_KEYS} from './model.js';
 import {beadWidth} from './mesh.js';
 import {beadStamp} from './facets.js';
 import {isSpecialSlot} from './tray.js';
 
-const GEM_LABELS={clarity:'透亮',marrow:'珠髓',sparkle:'闪点',frost:'毛玻璃程度',gloss:'光泽',transmit:'透光率',speckle:'斑点'};
+const GEM_LABELS={clarity:'透亮',marrow:'珠髓',sparkle:'闪点',frost:'毛玻璃程度',gloss:'光泽',transmit:'透光强度',speckle:'斑点'};
 
 const colors=['#6eaaa1','#42776d','#e5e1cd','#d8ab60','#c65d46','#9f7054','#4d6480','#ad859a'];
 const escape=text=>text.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,7 +21,7 @@ const paths={
 export const beadIcon=key=>paths[key]?`<svg viewBox="0 0 24 24" class="xp-tool-icon" aria-hidden="true">${paths[key]}</svg>`:toolIcon(key);
 export function stamp(bead,id,scale=1,environment='studio'){
   if(bead.form)scale=Math.min(scale,1.48/beadWidth(bead),1.38/bead.form.depth);
-  return `<svg viewBox="-16 -14 32 28" aria-hidden="true"><g transform="scale(${scale})">${beadStamp(bead,.48,id,undefined,environment)}</g></svg>`;
+  return `<svg viewBox="-16 -14 32 28" aria-hidden="true"><g transform="scale(${scale})">${beadStamp(bead,isCut(bead.shape)?0:.48,id,isCut(bead.shape)?.1:undefined,environment)}</g></svg>`;
 }
 function choices(field,labels){
   return Object.entries(labels).map(([key,label])=>{
@@ -68,11 +69,11 @@ export function studioMarkup(){
       <div data-panel="detail" hidden>
         <label class="bead-slot-name" hidden>样珠名称<input data-slot-name maxlength="40"></label>
         <fieldset class="bead-choices"><legend>珠型 <span data-shape-name></span></legend><div class="bead-shapes">${choices('shape',Object.fromEntries(Object.entries(SHAPES).filter(([key])=>key!=='facet')))}</div></fieldset>
-        <div class="bead-pearl-tools" data-pearl-tools hidden><button data-bead-action="shuffle">换一颗</button><button data-bead-action="lock">锁定珠形</button></div><label class="bead-finish"><span>光滑</span><input type="checkbox" role="switch" data-faceted aria-label="切面"><span>切面</span></label>
+        <div class="bead-pearl-tools" data-pearl-tools hidden><button data-bead-action="shuffle">换一颗</button><button data-bead-action="lock">锁定珠形</button></div><label class="bead-gem-row bead-finish"><span>圆润度</span><input type="range" data-gem-field="roundness" min="0" max="100" step="1" aria-label="圆润度"><output data-gem-val="roundness"></output></label>
         <fieldset class="bead-choices"><legend>材质</legend><div class="bead-materials">${choices('material',MATERIALS)}</div><div class="bead-classics" data-classics></div>
           <div data-personal hidden><small>我的预设</small><div class="bead-classics" data-personal-list></div></div></fieldset>
         <fieldset class="bead-choices bead-gem-finish" data-gem-panel hidden><legend>玻璃与宝石质感</legend>
-          ${GEM_KEYS.map(key=>`<label class="bead-gem-row"><span>${GEM_LABELS[key]}</span><input type="range" data-gem-field="${key}" min="0" max="100" step="1" aria-label="${GEM_LABELS[key]}"><output data-gem-val="${key}"></output></label>`).join('')}
+          ${GEM_KEYS.map(key=>`<label class="bead-gem-row"><span>${GEM_LABELS[key]}</span><input type="range" data-gem-field="${key}" min="0" max="${key==='transmit'?150:100}" step="1" aria-label="${GEM_LABELS[key]}"><output data-gem-val="${key}"></output></label>`).join('')}
         </fieldset>
         <div class="bead-size-row"><label for="bead-size-mm">珠径</label><div class="bead-stepper"><button data-step="-0.1" aria-label="减小珠径">−</button><input id="bead-size-mm" data-bead-field="size" type="number" min="${MIN_SIZE}" max="${MAX_SIZE}" step="0.1" aria-label="珠径（毫米）"><span>mm</span><button data-step="0.1" aria-label="增大珠径">＋</button></div><input type="range" data-size-range aria-label="珠径" min="${MIN_SIZE}" max="${MAX_SIZE}" step="0.1"></div>
         <div class="bead-color-row"><label class="bead-tint">颜色<input data-bead-field="color" type="text" maxlength="7" spellcheck="false" aria-label="自定义十六进制颜色"></label>
