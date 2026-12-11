@@ -7,6 +7,7 @@ import {
   computeAigalaLayout,
   defaultAigala,
   eyeWinding,
+  eyeWindingPlan,
   exportAigalaSvg,
   makeAigalaPreset,
   parseAigala,
@@ -89,7 +90,7 @@ test('彩线沿每根竹签绕足一周，逐圈外移，在背面起收线，�
     const design = defaultAigala();
     const eye = { ...design.eye, arms, aspect: 1.16 };
     const { poles, runs, finish, radius } = eyeWinding(eye);
-    const turns = eye.rings.reduce((sum, ring) => sum + ring.turns, 0);
+    const { turns } = eyeWindingPlan(eye);
     assert.equal(runs.length, turns * arms);
     const angles = Array(arms).fill(0), stations = Array(arms).fill(0);
     for (const [i, run] of [...runs, { arm: 0, wrap: finish }].entries()) {
@@ -124,6 +125,55 @@ test('彩线沿每根竹签绕足一周，逐圈外移，在背面起收线，�
     }
     built.dispose();
     assert.doesNotMatch(exportAigalaSvg({ ...design, eye }), /<polygon/);
+  }
+});
+
+test('毛线直径和密度控制实际匝数，旧配方保留色带比例和单面绕法', () => {
+  const d = defaultAigala();
+  assert.deepEqual(eyeWindingPlan(AIGALA_PRESETS[0].design.eye), eyeWindingPlan(d.eye));
+  const { radius, turns, bandTurns } = eyeWindingPlan(d.eye);
+  assert.equal(radius, .065);
+  assert.equal(turns, 31);
+  assert.deepEqual(bandTurns, [5, 8, 8, 5, 5]);
+  assert.equal(d.eye.doubleSided, false);
+  const loose = eyeWindingPlan({ ...d.eye, density: 70 });
+  assert.equal(loose.radius, radius);
+  assert.ok(loose.turns < turns);
+  const thin = eyeWindingPlan({ ...d.eye, yarnDiameter: .8 });
+  assert.ok(thin.radius < radius && thin.turns > turns);
+  const small = eyeWindingPlan({ ...d.eye, size: 3, yarnDiameter: 3.4, density: 50 });
+  assert.ok(small.bandTurns.every(n => n >= 1));
+  assert.equal(small.turns, small.bandTurns.reduce((a,b) => a+b, 0));
+});
+
+test('双面绕线在同一副骨架交替换面，每一匝两面的各边均连续且同色', () => {
+  for (const arms of [4, 6, 8]) {
+    const d = defaultAigala();
+    Object.assign(d.eye, { arms, doubleSided: true, yarnDiameter: 1.5, density: 108, aspect: 1.13 });
+    assert.deepEqual(parseAigala(JSON.parse(JSON.stringify(d))), d);
+    const { runs, poles, finish, bandTurns } = eyeWinding(d.eye);
+    const { turns } = eyeWindingPlan(d.eye);
+    assert.equal(runs.length, turns * arms * 2);
+    for (const [i, run] of runs.entries()) {
+      const p = poles[run.arm], a = run.span[0];
+      assert.equal(run.back, a[2] < p.z);
+      assert.deepEqual(a, run.wrap.at(-1));
+      const next = runs[i + 1]?.wrap[0] ?? finish[0];
+      assert.ok(run.span.at(-1).every((v, j) => Math.abs(v - next[j]) < 1e-8));
+      if (i % (2 * arms) >= arms) continue;
+      const other = runs[i + arms];
+      assert.equal(run.arm, other.arm);
+      assert.equal(run.band, other.band);
+      assert.notEqual(run.back, other.back);
+      assert.ok(run.span.every(([x,y], k) => Math.hypot(x - other.span[k][0], y - other.span[k][1]) < 1e-8));
+    }
+    const built = buildAigalaMesh(d);
+    const core = built.root.getObjectByName('MainEye');
+    assert.equal(core.children.length, 1);
+    assert.equal(core.children[0].children.filter(m => m.name.startsWith('MainEyeStick')).length, arms / 2);
+    assert.equal(core.getObjectByName('MainEyeRing0').geometry.userData.strandCount, bandTurns[0]);
+    built.dispose();
+    assert.doesNotMatch(exportAigalaSvg(d), /NaN|undefined/);
   }
 });
 

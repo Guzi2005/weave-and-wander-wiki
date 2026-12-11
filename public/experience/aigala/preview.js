@@ -102,7 +102,10 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
   let layout = computeAigalaLayout(design);
   let physics = createAigalaPhysics(design);
   let built = buildAigalaMesh(design);
-  scene.add(built.root);
+  // Flip the view independently of the physical twist, including during edits.
+  const display = new T.Group();
+  display.add(built.root);
+  scene.add(display);
 
   let spinMode = options.spinMode || 'manual'; // 'manual' | 'spin' | 'oscillate' | 'breeze'
   let spinRadPerSec = T.MathUtils.degToRad(options.spinDegPerSec ?? 0);
@@ -275,7 +278,7 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
     layout = computeAigalaLayout(design);
     built.dispose();
     built = buildAigalaMesh(design);
-    scene.add(built.root);
+    display.add(built.root);
     physics.setDesign(design);
     applyAigalaPhysics(built.rig, physics.snapshot());
     const reset = refit || Math.abs(layout.totalHeightCm - prevHeight) > 2.5;
@@ -308,7 +311,13 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
   }
 
   function resetView() {
+    display.rotation.y = 0;
     fitCamera(true);
+  }
+
+  function flip() {
+    display.rotation.y = display.rotation.y ? 0 : Math.PI;
+    dirty = true;
   }
 
   function resetPhysics() {
@@ -338,6 +347,7 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
     setPhysicsParams,
     setBackdrop,
     setEnvironment,
+    flip,
     resetView,
     resetPhysics,
     dispose,

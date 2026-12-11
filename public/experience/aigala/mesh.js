@@ -7,6 +7,7 @@ import {
   beadColor,
   eyeVertices,
   eyeWinding,
+  miniEyeConfig,
   pompomBackColorAt,
   pompomColorAt,
 } from './model.js';
@@ -289,29 +290,45 @@ function yarnSections(points, radius, cmToM) {
 }
 
 function windingTube(sections, radiusM, turns) {
-  const positions = [], normals = [], colors = [], uvs = [], indices = [];
   const sides = 8, dir = new T.Vector3();
-  sections.forEach(({ center, normal, binormal, u }, i) => {
+  const count = sections.length * (sides + 1);
+  const positions = new Float32Array(count * 3), normals = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3), uvs = new Float32Array(count * 2);
+  const indices = new (count > 65535 ? Uint32Array : Uint16Array)((sections.length - 1) * sides * 6);
+  let index = 0;
+  sections.forEach(({ center, normal, binormal, u, pole }, i) => {
     for (let j = 0; j <= sides; j++) {
+      const vertex = i * (sides + 1) + j;
       const a = TAU * j / sides;
       dir.copy(normal).multiplyScalar(Math.cos(a)).addScaledVector(binormal, Math.sin(a));
-      positions.push(center.x + dir.x * radiusM, center.y + dir.y * radiusM, center.z + dir.z * radiusM);
-      normals.push(dir.x, dir.y, dir.z);
+      // The fibres fan out along the skewer under tension. A taut span
+      // keeps its circular section, including at loose density settings.
+      const spread = pole ? .34 * (pole.x * dir.x + pole.y * dir.y) : 0;
+      positions[vertex * 3] = center.x + (dir.x + (pole ? pole.x * spread : 0)) * radiusM;
+      positions[vertex * 3 + 1] = center.y + (dir.y + (pole ? pole.y * spread : 0)) * radiusM;
+      positions[vertex * 3 + 2] = center.z + dir.z * radiusM;
+      dir.toArray(normals, vertex * 3);
       const shade = .69 + .3 * Math.abs(dir.z);
-      colors.push(shade, shade, shade);
-      uvs.push(u, j / sides);
+      colors.fill(shade, vertex * 3, vertex * 3 + 3);
+      uvs[vertex * 2] = u;
+      uvs[vertex * 2 + 1] = j / sides;
       if (i && j < sides) {
-        const b = i * (sides + 1) + j, a = b - sides - 1;
-        indices.push(a, a + 1, b, b, a + 1, b + 1);
+        const a = vertex - sides - 1;
+        indices[index++] = a;
+        indices[index++] = a + 1;
+        indices[index++] = vertex;
+        indices[index++] = vertex;
+        indices[index++] = a + 1;
+        indices[index++] = vertex + 1;
       }
     }
   });
   const geo = new T.BufferGeometry();
-  geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
-  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-  geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
-  geo.setIndex(indices);
+  geo.setAttribute('position', new T.BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new T.BufferAttribute(normals, 3));
+  geo.setAttribute('color', new T.BufferAttribute(colors, 3));
+  geo.setAttribute('uv', new T.BufferAttribute(uvs, 2));
+  geo.setIndex(new T.BufferAttribute(indices, 1));
   geo.userData.strandCount = turns;
   return geo;
 }
@@ -325,7 +342,7 @@ function buildEyeCoreGroup(eyeConfig, cmToM, namePrefix = 'Eye') {
   const buildLayer = (rotAngle, scale) => {
     const layer = new T.Group();
     layer.rotation.z = rotAngle;
-    const { poles, runs, finish, radius, ties, thread, depth } = eyeWinding(eyeConfig, scale);
+    const { poles, runs, finish, radius, ties, thread, tieTurns, depth, bandTurns } = eyeWinding(eyeConfig, scale);
     if (frontDepth) layer.position.z = -(frontDepth + depth) * cmToM;
     frontDepth = depth;
     for (let i = 0; i < poles.length / 2; i++) {
@@ -344,7 +361,7 @@ function buildEyeCoreGroup(eyeConfig, cmToM, namePrefix = 'Eye') {
     knot.name = namePrefix + 'CenterKnot';
     const binding = makeYarnMaterial(eyeConfig.rings[0].color);
     for (const tie of ties) {
-      knot.add(new T.Mesh(windingTube(yarnSections(tie, thread, cmToM), thread * cmToM, 3), binding));
+      knot.add(new T.Mesh(windingTube(yarnSections(tie, thread, cmToM), thread * cmToM, tieTurns), binding));
     }
     layer.add(knot);
 
@@ -355,9 +372,15 @@ function buildEyeCoreGroup(eyeConfig, cmToM, namePrefix = 'Eye') {
     }
     path.push(...finish);
     const sections = yarnSections(path, radius, cmToM);
+    let cursor = 0;
+    for (const { arm, wrap, span } of runs) {
+      for (let k = 0; k < wrap.length; k++) sections[cursor++].pole = poles[arm];
+      cursor += span.length - 2;
+    }
+    for (; cursor < sections.length; cursor++) sections[cursor].pole = poles[0];
     eyeConfig.rings.forEach((ring, idx) => {
       const end = starts[idx + 1] ?? sections.length - 1;
-      const geo = windingTube(sections.slice(starts[idx], end + 1), radius * cmToM, ring.turns);
+      const geo = windingTube(sections.slice(starts[idx], end + 1), radius * cmToM, bandTurns[idx]);
       const mesh = new T.Mesh(geo, makeYarnMaterial(ring.color, .99, .0024, 1.15));
       mesh.name = `${namePrefix}Ring${idx}`;
       layer.add(mesh);
@@ -665,16 +688,7 @@ export function buildAigalaMesh(rawDesign) {
       if (att.kind === 'miniEye') {
         const linkCord = createDynamicTube(2, 5, 0.001, makeYarnMaterial('#dcd4c4', 0.94), `MiniLink_${branch.index}_${att.nodeIndex}`);
         branchGroup.add(linkCord.mesh);
-        const miniConfig = {
-          arms: 4,
-          size: att.node.size,
-          aspect: 1.0,
-          stickRadius: 0.11,
-          stickOverhang: 0.28,
-          stickColor: att.node.stickColor,
-          doubleLayer: false,
-          rings: att.node.colors.map(c => ({ color: c, turns: 1 })),
-        };
+        const miniConfig = miniEyeConfig(att.node, eye);
         const miniGroup = buildEyeCoreGroup(miniConfig, cmToM, `MiniEye_${branch.index}_${att.nodeIndex}`);
         branchGroup.add(miniGroup);
         return { kind: 'miniEye', att, group: miniGroup, linkCord };

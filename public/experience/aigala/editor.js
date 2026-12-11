@@ -9,6 +9,7 @@ import {
   TAIL_NODE_TYPES,
   computeAigalaLayout,
   defaultAigala,
+  eyeWindingPlan,
   exportAigalaSvg,
   makeAigalaPreset,
   parseAigala,
@@ -264,6 +265,14 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
 
   function syncToolbar() {
     const layout = computeAigalaLayout(design);
+    const windingCount = bodyEl.querySelector('[data-ag-winding-count]');
+    if (windingCount) {
+      const { turns, bandTurns } = eyeWindingPlan(design.eye);
+      windingCount.textContent = design.eye.doubleSided ? `每面 ${turns} 匝` : `正面 ${turns} 匝`;
+      bodyEl.querySelectorAll('[data-ring-idx]').forEach((row, i) => {
+        row.querySelector('output').textContent = bandTurns[i] + ' 匝';
+      });
+    }
     const capacity = root.querySelector('[data-ag-capacity]');
     if (capacity) capacity.textContent = '按当前绳长，每侧穿 ' + layout.suspension.beads.length + ' 颗';
     if (summaryEl) summaryEl.textContent = `${layout.nodeCount} 节点 · ${layout.totalHeightCm} cm`;
@@ -364,7 +373,24 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     if (tab === 'eye') {
       const e = design.eye;
       const savedPalettes = shelfPalettes();
+      const { turns, bandTurns } = eyeWindingPlan(e);
       bodyEl.innerHTML = `
+        <div class="ag-section">
+          <div class="ag-row-head">
+            <h3>绕线方式</h3>
+            <button type="button" data-ag-flip>翻面查看</button>
+          </div>
+          <div class="ag-radio-row">
+            <span data-ag-winding-count>${e.doubleSided ? '每面' : '正面'} ${turns} 匝</span>
+            <div>
+              <button type="button" data-ag-sided="single" aria-pressed="${!e.doubleSided}">单面露骨架</button>
+              <button type="button" data-ag-sided="double" aria-pressed="${e.doubleSided}">双面绕线</button>
+            </div>
+          </div>
+          ${slider('eye.yarnDiameter', '毛线直径', .7, 3.4, .1, e.yarnDiameter, ' mm')}
+          ${slider('eye.density', '排线密度', 50, 135, 1, e.density, '%')}
+          <small class="ag-hint">100% 时相邻毛线贴合，调高后排得更紧。</small>
+        </div>
         <div class="ag-section">
           <h3>竹木骨架几何</h3>
           <div class="ag-radio-row">
@@ -380,7 +406,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
         </div>
         <div class="ag-section">
           <div class="ag-row-head">
-            <h3>同心绕线（内→外 ${e.rings.length} 圈）</h3>
+            <h3>色带宽度（由内向外）</h3>
             <div>
               <button type="button" data-ag-ring-op="reverse">反转</button>
               <button type="button" data-ag-ring-op="add" ${e.rings.length >= 10 ? 'disabled' : ''}>+ 加一圈</button>
@@ -391,8 +417,8 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
               <div class="ag-ring-row" data-ring-idx="${i}">
                 <span class="ag-ring-idx">${i === 0 ? '芯' : i + 1}</span>
                 <input type="color" data-ag-ring-color="${i}" value="${r.color}" aria-label="第 ${i + 1} 圈颜色">
-                <input type="range" data-ag-ring-turns="${i}" min="1" max="6" step="1" value="${r.turns}" title="绕线匝数">
-                <output>${r.turns} 匝</output>
+                <input type="range" data-ag-ring-turns="${i}" min="1" max="8" step="1" value="${r.turns}" aria-label="第 ${i + 1} 圈相对宽度" title="调节色带宽度，按比例分配匝数">
+                <output>${bandTurns[i]} 匝</output>
                 <button type="button" data-ag-ring-up="${i}" ${i === 0 ? 'disabled' : ''} title="向内移">↑</button>
                 <button type="button" data-ag-ring-del="${i}" ${e.rings.length <= 2 ? 'disabled' : ''} title="移除">×</button>
               </div>
@@ -774,7 +800,6 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const idx = Number(target.dataset.agRingTurns);
       const draft = cloneForMutate();
       draft.eye.rings[idx].turns = target.valueAsNumber;
-      if (target.nextElementSibling) target.nextElementSibling.textContent = `${target.valueAsNumber} 匝`;
       commit(draft, { record: !liveTyping, rebuildPanel: false });
       liveTyping = true;
       return;
@@ -907,6 +932,18 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const nameInput = root.querySelector('[data-ag-name]');
       if (nameInput) nameInput.value = name;
       commit(makeAigalaPreset(preset.id), { refit: true });
+      return;
+    }
+    if (btn.hasAttribute('data-ag-flip')) {
+      viewMode = '3d';
+      syncToolbar();
+      preview.flip();
+      return;
+    }
+    if (btn.dataset.agSided) {
+      const draft = cloneForMutate();
+      draft.eye.doubleSided = btn.dataset.agSided === 'double';
+      if (draft.eye.doubleSided !== design.eye.doubleSided) commit(draft);
       return;
     }
     if (btn.dataset.agArms) {
