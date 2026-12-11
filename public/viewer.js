@@ -1,3 +1,4 @@
+import {applyAvatarFlat} from './library/avatar-flat.js';
 import * as T from './vendor/three/build/three.module.js';
 import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from './vendor/three/addons/controls/OrbitControls.js';
@@ -172,25 +173,6 @@ export function mountViewer(container, options={}) {
   const grid=new T.GridHelper(3.2,16,0xbeb6a3,0xd8d1c2);grid.position.y=-.01;grid.visible=false;scene.add(grid);
   const actions={},outputs=options.outputs||{};
   function on(target,event,fn){if(target){target.addEventListener(event,fn);listeners.push([target,event,fn]);}}
-  function applyFlatMaterials(){
-    const convert=source=>{
-      if(source.isMeshBasicMaterial)return source;
-      if(!flatMaterials.has(source)){
-        flatMaterials.set(source,new T.MeshBasicMaterial({
-          color:source.color,map:source.map,alphaMap:source.alphaMap,
-          vertexColors:source.vertexColors,transparent:source.transparent,
-          opacity:source.opacity,alphaTest:source.alphaTest,
-          side:source.side,depthWrite:source.depthWrite,
-        }));
-      }
-      return flatMaterials.get(source);
-    };
-    model.traverse(node=>{
-      if(!node.isMesh)return;
-      originalMaterials.set(node,node.material);
-      node.material=Array.isArray(node.material)?node.material.map(convert):convert(node.material);
-    });
-  }
   function clearStyle(){
     for(const [mesh,material] of originalMaterials)mesh.material=material;
     originalMaterials.clear();
@@ -276,8 +258,8 @@ export function mountViewer(container, options={}) {
       model=gltf.scene;
       hips=model.getObjectByName('Hips');
       closeHairCrown(model);
-      applyFlatMaterials();
-      options.prepareModel?.(model);
+      applyAvatarFlat(model,originalMaterials,flatMaterials);
+      options.prepareModel?.(model,renderer);
       const bounds=new T.Box3().setFromObject(model);
       if(!options.staticPose){
         const sit=seatedClip(model,gltf.animations);

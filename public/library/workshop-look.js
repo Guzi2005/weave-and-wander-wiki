@@ -1,3 +1,5 @@
+import {applyAvatarFlat} from './avatar-flat.js';
+import {necklaceMotion,tailMotion} from './accessory-motion.js';
 import {neckPath} from './avatar-jewelry.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {parseStrand,strandLayers} from '../experience/beads/model.js';
@@ -39,7 +41,34 @@ function geometryFor(bead){
   g.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3));
   g.setIndex(triangles);
   g.computeVertexNormals();
+  // Like the avatar's own jewellery, bake a restrained tone into the vertices.
+  const normals=g.attributes.normal,colors=[];
+  for(let i=0;i<normals.count;i++){
+    const tone=.84+.16*Math.abs(normals.getZ(i));
+    colors.push(tone,tone,tone);
+  }
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   return g;
+}
+
+function beadMaterial(bead){
+  const mat=new T.MeshBasicMaterial({color:bead.color,side:T.DoubleSide,vertexColors:true});
+  const frost=bead.frosted;
+  if(!frost?.radius)return mat;
+  // View-space dye diffusion, with no specular light on the frosted shell.
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.coreDye={value:new T.Color(frost.core)};
+    shader.uniforms.coreShape={value:new T.Vector4(frost.radius,.025+.45*frost.blur,
+      frost.opacity,frost.offset*(1-frost.radius))};
+    shader.vertexShader='varying vec2 shellXY;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nshellXY = normalize(normalMatrix * normal).xy;');
+    shader.fragmentShader='varying vec2 shellXY; uniform vec3 coreDye; uniform vec4 coreShape;\n'+
+      shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float d = length(shellXY - vec2(coreShape.w,0.));
+      float fade = smoothstep(coreShape.x-coreShape.y,coreShape.x+coreShape.y,d);
+      diffuseColor.rgb = mix(diffuseColor.rgb,coreDye,(1.-fade)*coreShape.z);`);
+  };
+  return mat;
 }
 
 // Shoe sole to crown on profile-granddaughter. 160 cm is a fitting reference.
@@ -50,7 +79,7 @@ export const beadScale=1.65;
 const mm=modelPerMetre/1000;
 const beadMm=mm*beadScale;
 
-export function wornStrand(design,neck,profile,held=false,palmWidth=.11){
+export function wornStrand(design,neck,profile,held=false,palmWidth=.11,{sticker=false}={}){
   const root=new T.Group(),geometries=new Map();
   root.name=held?'WorkshopLoop':neck?'WorkshopNecklace':'WorkshopBracelet';
   if(!neck&&!held){root.position.set(.043-.3*(palmWidth-.11),-.34,.034);root.rotation.z=-.10;}
@@ -86,13 +115,14 @@ export function wornStrand(design,neck,profile,held=false,palmWidth=.11){
     const widths=layer.beads.map(b=>b.size*beadWidth(b));
     const total=widths.reduce((sum,w)=>sum+w,0);
     // Limit the preview enlargement on crowded strings without flattening beads.
-    const fit=neck?Math.min(1,curve.getLength()/(total*beadMm)):1;
+    const fit=neck||sticker?Math.min(1,curve.getLength()/(total*beadMm)):1;
     let offset=0;
     for(const [i,b] of layer.beads.entries()){
       const t=(offset+widths[i]/2)/total;
       offset+=widths[i];
-      if(!geometries.has(b.shape))geometries.set(b.shape,geometryFor(b));
-      const bead=new T.Mesh(geometries.get(b.shape),new T.MeshStandardMaterial({color:b.color,roughness:.55,side:T.DoubleSide,metalness:b.material==='metal'?.6:0}));
+      const key=b.shape+'-'+b.material;
+      if(!geometries.has(key))geometries.set(key,geometryFor(b));
+      const bead=new T.Mesh(geometries.get(key),beadMaterial(b));
       bead.position.copy(curve.getPointAt(t));
       bead.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),curve.getTangentAt(t));
       bead.rotateX((b.angle??0)*Math.PI/180);
@@ -100,6 +130,7 @@ export function wornStrand(design,neck,profile,held=false,palmWidth=.11){
       root.add(bead);
     }
   }
+  if(neck)root.userData.advance=necklaceMotion(root,profile);
   return root;
 }
 
@@ -107,7 +138,9 @@ export function heldWork(payload,invalidate){
   const group=new T.Group();
   group.position.set(.002,-.058,.018);
   if(payload.schema==='ww-ethnic-pendant'){
-    const {root}=buildAigalaMesh(payload);
+    const {root,rig}=buildAigalaMesh(payload);
+    group.userData.tails=tailMotion(rig,pendantScale);
+    applyAvatarFlat(root);
     root.scale.setScalar(pendantScale);group.add(root);
   }else if(payload.schema==='ww-bead-strand'){
     group.add(wornStrand(payload,false,null,true));

@@ -1,3 +1,5 @@
+import {applyAvatarFlat} from './avatar-flat.js';
+import {accessoryMotion,tailMotion} from './accessory-motion.js';
 import {collarProfile,neckPath} from './avatar-jewelry.js';
 import {wornStrand,heldWork,pendantScale} from './workshop-look.js';
 import * as T from '../vendor/three/build/three.module.js';
@@ -376,7 +378,9 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
   let pendantGroup = null;
   let pendantKey = '';
-  let pendantSwing = { a: 0, v: 0 };
+  const pendantSwing=accessoryMotion({length:.32,arm:.18,limit:.23});
+  const wristSwing=accessoryMotion({length:.095,arm:.09,damping:11,limit:.26});
+  const handSwing=accessoryMotion({length:.45,arm:.39,damping:5,limit:.47});
 
   // The earlier VolumeDoll has a broader mitten. Derive wrist clearance
   // from the loaded bind mesh so the profile and shelf can share a design.
@@ -573,14 +577,14 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     pendantKey = nextKey;
     disposeSubtree(pendantGroup);
     pendantGroup = null;
-    pendantSwing = { a: 0, v: 0 };
+    pendantSwing(0,0,true);
     if (!active || !spineBone) {
       invalidate();
       return;
     }
 
     const design = custom || makeAigalaPreset(presetId);
-    const { root: aigalaMesh } = buildAigalaMesh(design);
+    const { root: aigalaMesh, rig } = buildAigalaMesh(design);
     // 隐藏短直顶绳与铜环，改用绕颈双股长绳垂落至胸前正中
     const topAnchor = aigalaMesh.getObjectByName('TopAnchor');
     const topCordL = aigalaMesh.getObjectByName('TopCordL');
@@ -648,7 +652,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     pivot.add(aigalaMesh);
     wrapper.add(pivot);
 
-    pendantGroup = wrapper;
+    wrapper.userData.tails=tailMotion(rig,pendantScale);
+    pendantGroup = applyAvatarFlat(wrapper);
     spineBone.add(pendantGroup);
     invalidate();
   }
@@ -663,7 +668,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     braceletGroup = null;
     if (active && forearmRBone) {
       braceletGroup = custom ? wornStrand(custom,false,null,false,palmWidth) : buildAinuBraceletMesh();
-      forearmRBone.add(braceletGroup);
+      wristSwing(0,0,true);
+      forearmRBone.add(applyAvatarFlat(braceletGroup));
     }
     invalidate();
   }
@@ -853,6 +859,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     if (heldKey !== image) {
       disposeSubtree(held);
       heldKey = image;
+      handSwing(0,0,true);
       held = image ? heldWork(look.hand.payload,invalidate) : null;
       if (held) handRBone.add(held);
       else resetUmbrellaHoldBones({upperArmR:upperArmRBone,forearmR:forearmRBone,handR:handRBone,upperArmL:upperArmLBone,forearmL:forearmLBone});
@@ -880,10 +887,27 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     }
   }
 
-  function tick(dt, turn = 0) {
+  function tick(dt, turn = 0, reset = false) {
     if (disposed || !Number.isFinite(dt) || dt <= 0) return false;
     let moved = false;
-    if (held) posePrint();
+    if (held) {
+      posePrint();
+      const state=handSwing(dt,turn,reset);
+      if(state){
+        held.rotateZ(state.angle).rotateX(-state.lift*.52);
+        moved=true;
+      }
+      held.userData.tails?.(dt,turn,reset);
+    }
+    if(necklace?.userData.advance(dt,turn,reset))moved=true;
+    if(braceletGroup){
+      const state=wristSwing(dt,turn,reset);
+      if(state){
+        braceletGroup.rotation.y=state.angle;
+        braceletGroup.rotation.x=state.lift*.14;
+        moved=true;
+      }
+    }
     if (pleatedState?.rig) {
       const omega = T.MathUtils.clamp((turn || 0) / Math.max(dt, 1e-4), -8, 8);
       if (pleatedState.rig.step(dt, omega, 0.8)) moved = true;
@@ -894,12 +918,13 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     if (pendantGroup) {
       const pivot = pendantGroup.getObjectByName('AigalaChestPivot');
       if (pivot) {
-        const drive = T.MathUtils.clamp(-turn * 6.5, -0.4, 0.4);
-        pendantSwing.v += (drive - 42 * pendantSwing.a - 5.2 * pendantSwing.v) * Math.min(dt, 0.04);
-        pendantSwing.a = T.MathUtils.clamp(pendantSwing.a + pendantSwing.v * Math.min(dt, 0.04), -0.35, 0.35);
-        pivot.rotation.z = pendantSwing.a;
-        pivot.rotation.x = pivot.userData.restPitch - Math.abs(pendantSwing.a) * .12;
-        if (Math.abs(pendantSwing.v) + Math.abs(pendantSwing.a) > 1e-4) moved = true;
+        const state=pendantSwing(dt,turn,reset);
+        if(state){
+          pivot.rotation.z=state.angle;
+          pivot.rotation.x=pivot.userData.restPitch-state.lift*.29-Math.abs(state.angle)*.10;
+          moved=true;
+        }
+        pendantGroup.userData.tails(dt,turn,reset);
       }
     }
     if (umbrellaState.active && umbrellaState.mesh) {

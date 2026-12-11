@@ -237,7 +237,7 @@ async function showModel(signedIn) {
         modelRig.apply(profileUser?.wardrobe || {}, { isAdmin: profileUser?.role === 'admin', user: profileUser });
       },
       onFrame(delta, _yaw, turn, meta) {
-        return modelRig?.tickIdle(delta, meta?.paused, turn) || false;
+        return modelRig?.tickIdle(delta, meta?.paused, turn, meta?.reset) || false;
       },
       onError: () => { status.textContent = '个人形象载入失败，请刷新重试'; },
     });

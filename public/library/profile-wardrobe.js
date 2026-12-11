@@ -453,7 +453,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
     paint();
   }
 
-  function tickIdle(dt, paused = false, turn = 0) {
+  function tickIdle(dt, paused = false, turn = 0, reset = false) {
     if (disposed) return false;
     if (paused || freezeLook) {
       nodeAccessories.syncPose?.();
@@ -476,7 +476,8 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
       for (const eye of closedEyes) eye.visible = blinking;
     }
     if (badgeGroup) updateBadgePhysics(badgeGroup, dt, turn);
-    nodeAccessories.tick(dt, turn);
+    appearance.advance(dt,0,reset?0:turn);
+    nodeAccessories.tick(dt, turn, reset);
     return true;
   }
 

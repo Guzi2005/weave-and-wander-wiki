@@ -57,6 +57,27 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
   const on=(el,name,fn,opts)=>el.addEventListener(name,fn,{...opts,signal});
   let look=structuredClone(user?.workshopLook||{}),saved=structuredClone(look),rig,viewer,selected,page=0,filter='all',lastWheel=0,drag,serial=0,feedback,perPage,shown=[],saving=false;
   const examples=samples(),thumbs=new WeakMap();
+  const stickers=new WeakMap();
+  let renderPiece,job;
+  function renderVisible(){
+    clearTimeout(job);
+    if(!renderPiece||signal.aborted)return;
+    const pending=Array.from(room.querySelectorAll('[data-piece] img'),img=>({
+      img,row:shown[img.closest('[data-piece]').dataset.piece]
+    })).filter(({row})=>['pendant','bracelet','necklace'].includes(type(row)));
+    function next(){
+      if(signal.aborted||!pending.length)return;
+      if(!drag){
+        const {img,row}=pending.shift();
+        try{
+          if(!stickers.has(row))stickers.set(row,renderPiece(row.payload));
+          img.src=stickers.get(row);
+        }catch{/* Keep the original transparent drawing on unsupported GPUs. */}
+      }
+      if(pending.length)job=setTimeout(next,48);
+    }
+    job=setTimeout(next,80);
+  }
   function preview(row){
     if(!thumbs.has(row))thumbs.set(row,workThumbnail(row,true));
     return thumbs.get(row);
@@ -96,6 +117,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     });
     walls.forEach((w,i)=>w.innerHTML=columns.slice(i*n,i*n+n).filter(c=>c.items.length).map(c=>'<div class="sr-col">'+c.items.join('')+'</div>').join(''));
     for(const piece of room.querySelectorAll('[data-weight]'))piece.style.flex=piece.dataset.weight;
+    renderVisible();
     actions();
   }
   function update(){
@@ -230,15 +252,17 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     page=Math.floor((page*(perPage||0))/size);perPage=size;paint();
   }
   const observer=new ResizeObserver(resize);observer.observe(room);resize();update();
-  Promise.all([import('../viewer.js'),import('../library/profile-wardrobe.js')]).then(([{mountViewer},{createProfileModelRig}])=>{
+  Promise.all([import('../viewer.js'),import('../library/profile-wardrobe.js'),import('./shelf-sticker.js')]).then(([{mountViewer},{createProfileModelRig},{renderSticker}])=>{
     if(signal.aborted)return;
     viewer=mountViewer(stage,{modelUrl:'/experience/shelf-avatar.glb',initialYaw:-10,portraitHeight:2.93,portraitMinWidth:1.44,
-      prepareModel(model){
+      prepareModel(model,renderer){
+        renderPiece=design=>renderSticker(renderer,design);
+        renderVisible();
         rig=createProfileModelRig(model,{invalidate:()=>viewer?.invalidate(),onError:()=>say('部分服饰未能加载',true)});
         update();
-      },onFrame:(dt,yaw,turn,meta)=>rig?.tickIdle(dt,meta?.paused,turn),
+      },onFrame:(dt,yaw,turn,meta)=>rig?.tickIdle(dt,meta?.paused,turn,meta?.reset),
       onError:()=>say('人物加载失败，请检查模型资源',true)});
   }).catch(()=>say('无法显示人物，请检查浏览器图形加速',true));
-  signal.addEventListener('abort',()=>{clearTimeout(feedback);observer.disconnect();rig?.dispose();viewer?.cleanup();},{once:true});
+  signal.addEventListener('abort',()=>{clearTimeout(job);clearTimeout(feedback);observer.disconnect();rig?.dispose();viewer?.cleanup();},{once:true});
   return {refresh(next){rows=next;filter='all';selected=null;page=0;paint();update();}};
 }
