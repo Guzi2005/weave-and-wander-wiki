@@ -1,5 +1,6 @@
 import {Vector3} from '../../../vendor/three/build/three.module.js';
 import {strandLayers,strandLayout} from '../model.js';
+import {cordStrokes,defaultCord} from '../cord.js';
 import {beadWidth} from '../mesh.js';
 import {beadStamp} from '../facets.js';
 import {WRIST_ASPECT} from './wrist.js';
@@ -54,7 +55,7 @@ export async function braceletRenderer(canvas,design){
       return {angle:arc?arc.angle(angle/turn):angle,scale:arc?bead.size*arc.length/(layer.length*10*18):scale/radius,
         span:Math.max(36,20*beadWidth(bead)),image:await cache.get(key)};
     }));
-    return {shift,drop,beads};
+    return {shift,drop,beads,cord:layer.cord??defaultCord,unitsPerMm:(arc?.length??turn)/(layer.length*10)};
   }));
   const a=new Vector3(),b=new Vector3(),axis=new Vector3();
   return (pose,mirror,worn=true)=>{
@@ -85,14 +86,19 @@ export async function braceletRenderer(canvas,design){
           z:a.z*s+b.z*y+axis.z*z,dx:a.x*c-b.x*vertical*s+axis.x*dz,dy:a.y*c-b.y*vertical*s+axis.y*dz,
           visible:!worn||depthSpan<.16||depth<=depthSpan*.28};
       }
-      ctx.lineWidth=Math.max(1,radius*.022);ctx.strokeStyle='#977c55';ctx.beginPath();
+      ctx.beginPath();
       let pen=false;
       for(let i=0;i<=96;i++){
         const p=project(i*turn/96);
         if(!p.visible){pen=false;continue;}
         if(pen)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);pen=true;
       }
-      ctx.stroke();
+      ctx.save();
+      ctx.globalAlpha=row.cord.opacity;
+      for(const {color,width,dash} of cordStrokes(row.cord,radius*row.unitsPerMm)){
+        ctx.lineWidth=width;ctx.strokeStyle=color;ctx.setLineDash(dash??[]);ctx.stroke();
+      }
+      ctx.restore();
       for(const bead of row.beads){
         const p=project(bead.angle);
         if(p.visible)visible.push({...p,bead});

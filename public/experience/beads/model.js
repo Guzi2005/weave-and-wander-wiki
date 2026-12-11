@@ -1,4 +1,5 @@
 import {boardRenderer,boardSpec,boards,sampleLayout} from './board.js';
+import {cordDrawing,parseCord} from './cord.js';
 import {SPRING_DESIGNS} from './spring.js';
 import {FROST_PRESETS} from './frosted.js';
 import {beadWidth} from './mesh.js';
@@ -84,7 +85,7 @@ function parseLayer(raw) {
   const beads=raw.beads.map(parseBead);
   if (!Number.isFinite(raw.length) || raw.length<minimumLength(beads) || raw.length>MAX_LENGTH)
     throw Error('图纸的线长无效或不足以容纳珠子。');
-  return {length:raw.length,beads};
+  return {length:raw.length,beads,...(raw.cord===undefined?{}:{cord:parseCord(raw.cord)})};
 }
 export function parseStrand(raw) {
   if(raw?.schema!=='ww-bead-strand' || raw.version!==1)throw Error('串珠图纸格式或版本不受支持。');
@@ -117,6 +118,10 @@ export function parseStrand(raw) {
   if(raw.boardBeads!==undefined){
     if(!Array.isArray(raw.boardBeads)||raw.boardBeads.length>MAX_BEADS)throw Error('底座样珠数量无效。');
     design.boardBeads=raw.boardBeads.map(item=>{
+      if(item?.used!==undefined){
+        if(![0,1,2,'all'].includes(item.used))throw Error('底座样珠取用记录无效。');
+        return {bead:parseBead(item.bead),used:item.used};
+      }
       if(!item||![0,1].includes(item.well)||![item.u,item.v].every(n=>Number.isFinite(n)&&Math.abs(n)<=1))
         throw Error('底座样珠位置无效。');
       if(item.copy!==undefined&&![0,1,2].includes(item.copy))throw Error('底座样珠编号无效。');
@@ -130,7 +135,7 @@ export function parseStrand(raw) {
   return design;
 }
 export function strandLayers(design) {
-  return [{length:design.length,beads:design.beads},...(design.layers??[])];
+  return [{length:design.length,beads:design.beads,...(design.cord?{cord:design.cord}:{})},...(design.layers??[])];
 }
 
 const turn=Math.PI*2;
@@ -243,7 +248,7 @@ function complete(steps){
 export const strandDrawing=(strand,options)=>complete(strandFrames(strand,options));
 export function* strandFrames(strand,{prefix='strand',selected=-1,interactive=false,moving=false,focused=-1,zoom=1,yaw=0,pitch=PITCH,mode=strand.mode,environment=strand.environment,pinApex=strand.pinApex}={}) {
   const pinned = mode==='necklace' && Boolean(pinApex);
-  const {radius,positions}=strandLayout(strand,{yaw,pitch,mode,pinApex:pinned}),foreshortening=Math.cos(pitch);
+  const {radius,positions,pixelsPerMm}=strandLayout(strand,{yaw,pitch,mode,pinApex:pinned}),foreshortening=Math.cos(pitch);
   const beads=[],shadows=[];
   const flat=environment==='flat',strong=environment==='strong',live=interactive||prefix.startsWith('stack-');
   for(const [i,{x,y,angle,depth,scale}] of positions.entries()){
@@ -261,7 +266,7 @@ export function* strandFrames(strand,{prefix='strand',selected=-1,interactive=fa
     yield;
   }
   beads.sort((a,b)=>a.depth-b.depth);
-  const cord=`<path d="${cordPath(radius,pitch,mode)}"`;
+  const cord=cordDrawing(cordPath(radius,pitch,mode),strand.cord,pixelsPerMm);
   let apexMarks='';
   if(pinned&&interactive){
     const topY=cordPoint(0,pitch,mode).y*radius,botY=cordPoint(Math.PI,pitch,mode).y*radius;
@@ -269,7 +274,7 @@ export function* strandFrames(strand,{prefix='strand',selected=-1,interactive=fa
   }
   return `${flat?'':shadowDefs(prefix,strong)}
     <g fill="#33281c38" pointer-events="none">${shadows.join('')}</g>
-    ${cord} data-cord="" fill="none" stroke="#9a8465" stroke-width="1.2"/>
+    ${cord}
     ${apexMarks}
     ${beads.map(b=>b.svg).join('')}`;
 }

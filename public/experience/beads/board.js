@@ -72,6 +72,19 @@ export function sampleTarget(spec,pitch,point,samples,sample){
 
 const recipeKey=({angle,seed,...recipe})=>JSON.stringify(recipe);
 
+// Automatic tray copies are derived from recipes. Remember which ones have
+// been threaded so that the next layout doesn't put them straight back.
+export function threadedSamples(entries,layers,bead,sample){
+  const key=recipeKey(bead);
+  const next=entries.filter(p=>p!==sample?.entry);
+  if(sample&&!sample.custom)next.push({bead,used:sample.copy});
+  else if(!layers.some(layer=>layer.beads.some(b=>recipeKey(b)===key))){
+    // A newly threaded recipe came from outside the automatic supply.
+    if(!next.some(p=>p.used==='all'&&recipeKey(p.bead)===key))next.push({bead,used:'all'});
+  }
+  return next;
+}
+
 // Freeze the other visible samples at their actual packed positions. Otherwise
 // the next run of the spiral search can pull a neighbour into the vacated gap.
 export function movedSamples(entries,samples,sample,target){
@@ -96,12 +109,14 @@ export function sampleLayout(layers,spec,widthOf,entries=[]){
   }
   // A moved automatic sample still belongs to its recipe and copy. It must
   // neither consume extra space nor create a fourth copy on reload.
-  const loose=entries.filter(p=>p.copy===undefined);
+  const loose=entries.filter(p=>p.copy===undefined&&p.used===undefined);
+  const used=new Set(entries.filter(p=>p.used!==undefined).map(p=>p.used+recipeKey(p.bead)));
   const pins=new Map(entries.filter(p=>p.copy!==undefined).map(p=>[p.copy+recipeKey(p.bead),p]));
   if(!types.size&&!loose.length)return [];
   const scale=spec.pixelsPerMm;
   const size=bead=>bead.size*scale*.5*Math.max(1,widthOf(bead),bead.form?.depth??1);
-  const kinds=[...types.values()];
+  const kinds=[...types.values()].filter(b=>!used.has('all'+recipeKey(b)));
+  if(!kinds.length&&!loose.length)return [];
   const area=wells.reduce((a,w)=>a+(2*w.w-12)*(2*w.h-12),0);
   const areaUsed=3*kinds.reduce((sum,b)=>sum+size(b)**2,0)+loose.reduce((sum,p)=>sum+size(p.bead)**2,0);
   const budget=Math.min(loose.length ? .9 : 1,Math.sqrt(.46*area/(Math.PI*areaUsed)));
@@ -126,7 +141,9 @@ export function sampleLayout(layers,spec,widthOf,entries=[]){
     place(bead,basin,u*basin.w,v*basin.h,.48,entry);
   }
   for(let copy=0;copy<3;copy++)for(const [i,bead] of kinds.entries()){
-    const pin=pins.get(copy+recipeKey(bead));
+    const key=recipeKey(bead);
+    if(used.has(copy+key))continue;
+    const pin=pins.get(copy+key);
     const basin=wells[pin?.well]??wells[i%wells.length],phase=i*2.39996,offset=kinds.length>wells.length ? .53 : 0;
     const u=pin?.u??Math.sin(phase)*offset,v=pin?.v??Math.cos(phase)*offset;
     place(bead,basin,u*basin.w,v*basin.h,phase+copy*1.93,pin,copy);

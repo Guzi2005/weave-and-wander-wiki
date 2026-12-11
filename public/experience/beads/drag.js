@@ -2,6 +2,7 @@ import {instantiate} from './materials.js';
 import {beadStamp} from './facets.js';
 import {strandLayout,cordPath} from './model.js';
 import {preparePlacement} from './placement.js';
+import {updateCordPath} from './cord.js';
 
 const ns='http://www.w3.org/2000/svg';
 export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pan,zoomView,deposit,dragSample,pickSample,restore,commit,rotate,focus}){
@@ -15,6 +16,10 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
   function clear(redraw){
     if(!drag)return;
     const current=drag;drag=null;
+    clearTimeout(current.holdTimer);
+    current.lifted?.removeAttribute('opacity');
+    current.shadow?.removeAttribute('opacity');
+    freeButton.removeAttribute('data-held');
     if(current.capture.hasPointerCapture(current.id))current.capture.releasePointerCapture(current.id);
     ghost.setAttribute('hidden','');ghost.replaceChildren();
     stage.classList.remove('bead-dragging');
@@ -27,7 +32,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
     const onFree=freeButton.contains(event.target);
     if(drag||event.button>2||!event.isPrimary||(!onFree&&event.target.closest('button')))return;
     draggedRight=false;
-    const {strand,view,free}=context();
+    const {strand,view,free,board,samples}=context();
     const hit=right?null:event.target.closest('[data-ring-bead]');
     const sample=event.target.closest('[data-board-sample]');
     const from=hit?Number(hit.dataset.ringBead):-1;
@@ -46,6 +51,24 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
     if(hit)select(from);
     capture.setPointerCapture(event.pointerId);
     stage.classList.add('bead-dragging');
+    if(!middle&&!right&&board&&(sample||onFree)){
+      const press=drag;
+      press.needsHold=true;
+      press.holdTimer=setTimeout(()=>{
+        if(drag!==press||press.moved)return;
+        press.mode='thread';
+        if(sample){
+          press.stock=samples[+sample.dataset.boardSample];
+          press.source=press.stock.bead;
+          press.lifted=sample;
+          press.shadow=stage.querySelector('[data-sample-shadows]').children[+sample.dataset.boardSample];
+          press.sample=null;
+          press.lifted.setAttribute('opacity','0');
+          press.shadow.setAttribute('opacity','0');
+        }else freeButton.setAttribute('data-held','');
+        update(event);
+      },340);
+    }
   }
   function wheel(event){
     const onFree=freeButton?.contains(event.target);
@@ -76,7 +99,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
     const nodes=ring.querySelectorAll('[data-ring-bead]');
     const shadows=ring.querySelectorAll('[data-bead-shadow]');
     drag.figures=new Map();
-    for(const node of nodes){
+    for(const node of drag.plan?nodes:[]){
       const id=Number(node.dataset.ringBead),shadow=shadows[id];
       if(id===from){node.remove();shadow.remove();continue;}
       node.removeAttribute('data-selected');
@@ -90,8 +113,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
   function renderSlot(slot,view){
     const preview=drag.plan.at(slot);
     const {radius,positions}=strandLayout(preview.strand,view);
-    const cord=ring.querySelector('[data-cord]');
-    cord.setAttribute('d',cordPath(radius,view.pitch,view.mode));
+    updateCordPath(ring,cordPath(radius,view.pitch,view.mode));
     // Reuse the cut and shaded artwork throughout the gesture. Only the poses change.
     const starts=new Map();
     if(!reduced.matches){
@@ -123,7 +145,9 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
   function update(event){
     if(!drag||drag.id!==event.pointerId)return;
     const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
-    if(!drag.moved&&Math.hypot(dx,dy)<(event.pointerType==='touch'?6:4))return;
+    if(Math.hypot(dx,dy)>=(event.pointerType==='touch'?7:4))drag.travelled=true;
+    if(!drag.moved&&drag.mode!=='thread'&&Math.hypot(dx,dy)<(event.pointerType==='touch'?7:4))return;
+    clearTimeout(drag.holdTimer);
     drag.mode??=drag.central&&Math.abs(dy)>Math.abs(dx)*1.3?'roll':'move';
     drag.moved=true;
     lastTap=null;
@@ -165,8 +189,11 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
     }
     if(!drag.figures){
       if(drag.onFree)drag.source=instantiate(drag.source);
-      drag.plan=preparePlacement(drag.strand,drag.source,drag.from,drag.view);
-      if(!drag.plan&&!drag.onFree){clear(false);return;}
+      if(!drag.needsHold||drag.mode==='thread')drag.plan=preparePlacement(drag.strand,drag.source,drag.from,drag.view);
+      if(!drag.plan&&!drag.onFree){
+        if(drag.stock)notice('珠串已达到容量上限。',true);
+        clear(false);return;
+      }
       lift();
     }
     const screen=new DOMPoint(event.clientX+(drag.offset?.x??0),event.clientY+(drag.offset?.y??0));
@@ -203,7 +230,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
     if(drag?.id!==event.pointerId)return;
     update(event);
     if(!drag)return;
-    const {from,slot,plan,moved,previewView,previewAngle,source,mode,onFree}=drag;
+    const {from,slot,plan,moved,previewView,previewAngle,source,mode,onFree,stock}=drag;
     if(mode==='pan'||mode==='zoom'){
       clear(false);
       if(mode==='zoom'&&!moved){
@@ -212,7 +239,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
       }
       return;
     }
-    if(onFree&&moved&&mode!=='roll'&&deposit(event.clientX,event.clientY)){
+    if(onFree&&moved&&mode==='move'&&deposit(event.clientX,event.clientY,source)){
       clear(true);
       return;
     }
@@ -230,9 +257,10 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
       return;
     }
     const changedOrder=from!==slot;
-    const place=plan&&slot>=0&&(changedOrder||previewView.yaw!==drag.view.yaw);
+    const place=plan&&slot>=0&&(mode!=='thread'||drag.travelled)&&(changedOrder||previewView.yaw!==drag.view.yaw);
     clear(!place);
-    if(place)commit(plan.at(slot).strand,slot,previewView,changedOrder);
+    if(place)commit(plan.at(slot).strand,slot,previewView,changedOrder,mode==='thread'?{source,stock}:null);
+    else if(mode==='thread'&&onFree&&!plan)notice('珠串已达到容量上限。',true);
     else if(!moved&&!onFree){
       if(from<0)select(-1);
       const second=from>=0&&lastTap?.source===source&&lastTap.index===from&&event.timeStamp-lastTap.time<=350;
@@ -251,12 +279,13 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
     },{signal});
   }
   stage.addEventListener('contextmenu',event=>{
-    if(drag?.mode==='pan'||draggedRight){
+    if(drag?.mode==='pan'||drag?.needsHold||draggedRight){
       event.preventDefault();
       event.stopPropagation();
       draggedRight=false;
     }
   },{signal});
+  freeButton.addEventListener('contextmenu',event=>event.preventDefault(),{signal});
   freeButton.addEventListener('click',event=>{
     if(!suppressFreeClick||!event.detail)return;
     suppressFreeClick=false;event.preventDefault();event.stopPropagation();

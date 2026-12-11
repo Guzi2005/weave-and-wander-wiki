@@ -1,3 +1,4 @@
+import {cordDrawing,cordMaterials} from './cord.js';
 import {boards} from './board.js';
 import {hasDie} from './czech.js';
 import {isCut} from './cuts.js';
@@ -11,7 +12,7 @@ const GEM_LABELS={clarity:'透亮',marrow:'珠髓',sparkle:'闪点',frost:'毛�
 
 const colors=['#6eaaa1','#42776d','#e5e1cd','#d8ab60','#c65d46','#9f7054','#4d6480','#ad859a'];
 const escape=text=>text.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export const pages={tray:['珠盘','SwatchBook'],detail:['珠样','Palette'],design:['款式与线长','FileText'],environment:['环境与渲染','Sun']};
+export const pages={tray:['珠盘','SwatchBook'],detail:['珠样','Palette'],design:['款式与穿绳','FileText'],environment:['环境与渲染','Sun']};
 export const environments={studio:'柔光',strong:'强光',flat:'扁平化图纸'};
 const paths={
   Sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',
@@ -84,9 +85,16 @@ export function studioMarkup(){
         <label class="bead-color-plus" title="打开调色板"><span aria-hidden="true">+</span><input type="color" data-color-picker aria-label="打开调色板"></label><div class="bead-colors">${colors.map(c=>`<button data-bead-color="${c}" aria-label="设为 ${c}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="${c}"/></svg></button>`).join('')}</div><button class="bead-dye" data-bead-action="dye" aria-label="给珠子染色" title="给珠子染色" aria-pressed="false">${beadIcon('bucket')}</button></div>
         <div class="bead-edit-actions"><button data-bead-action="collect">收入珠盘</button><button data-bead-action="remove">移除</button></div>
       </div>
-      <div data-panel="design" hidden><fieldset class="bead-choices"><legend>款式</legend><div class="bead-presets">${PRESETS.map((p,i)=>`<button data-bead-preset="${i}"><svg aria-hidden="true"></svg><span>${p.name}</span></button>`).join('')}<button data-bead-preset="empty"><svg aria-hidden="true" viewBox="-196 -180 392 360"><ellipse rx="150" ry="133" fill="none" stroke="#9a8465" stroke-width="4"/></svg><span>空白串线</span></button></div></fieldset>
+      <div data-panel="design" hidden>
+        <fieldset class="bead-choices bead-cord"><legend>穿绳</legend>
+          <div class="bead-cord-materials">${Object.entries(cordMaterials).map(([material,{name,opacity}])=>
+            `<button data-cord-material="${material}" aria-pressed="false"><svg viewBox="0 0 44 18" aria-hidden="true">${cordDrawing('M4 5 Q22 19 40 5',{material,opacity,diameter:1},4)}</svg>${name}</button>`).join('')}</div>
+          <label class="bead-gem-row">线径<input data-cord-field="diameter" type="range" min="0.1" max="3" step="0.1" aria-label="线径（毫米）"><output data-cord-val="diameter"></output></label>
+          <label class="bead-gem-row">透明度<input data-cord-field="transparency" type="range" min="0" max="100" step="1" aria-label="穿绳透明度"><output data-cord-val="transparency"></output></label>
         <label class="bead-length">线长<input data-bead-length type="number" min="3" max="${MAX_LENGTH}" step="0.1" aria-label="线长（厘米）"> cm</label>
         <label class="bead-pin-row" data-pin-row hidden><input type="checkbox" role="switch" data-pin-apex aria-label="固定项链顶点"> 固定项链顶点（首尾居中对称）</label>
+        </fieldset>
+        <fieldset class="bead-choices"><legend>款式</legend><div class="bead-presets">${PRESETS.map((p,i)=>`<button data-bead-preset="${i}"><svg aria-hidden="true"></svg><span>${p.name}</span></button>`).join('')}<button data-bead-preset="empty"><svg aria-hidden="true" viewBox="-196 -180 392 360"><ellipse rx="150" ry="133" fill="none" stroke="#9a8465" stroke-width="4"/></svg><span>空白串线</span></button></div></fieldset>
         </div>
       <div data-panel="environment" hidden><fieldset class="bead-choices"><legend>光照</legend><div class="bead-lights">${Object.entries(environments).map(([key,label])=>`<button data-light="${key}">${label}</button>`).join('')}</div></fieldset>
         <fieldset class="bead-choices"><legend>3D 排珠底座</legend><div class="bead-bases">${Object.entries(boards).map(([key,label])=>`<button data-board="${key}" aria-pressed="false"><i aria-hidden="true"></i>${label}</button>`).join('')}</div></fieldset>
