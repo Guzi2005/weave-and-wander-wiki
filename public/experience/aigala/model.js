@@ -103,7 +103,7 @@ export const AIGALA_PRESETS = [
         arms: 4,
         size: 5.2,
         aspect: 1.0,
-        stickRadius: 0.19,
+        stickRadius: .08,
         stickOverhang: 0.35,
         stickColor: '#d4b886',
         doubleLayer: false,
@@ -196,7 +196,7 @@ export const AIGALA_PRESETS = [
         arms: 4,
         size: 5.8,
         aspect: 1.0,
-        stickRadius: 0.2,
+        stickRadius: .09,
         stickOverhang: 0.3,
         stickColor: '#d4b886',
         doubleLayer: false,
@@ -269,7 +269,7 @@ export const AIGALA_PRESETS = [
         arms: 4,
         size: 5.0,
         aspect: 1.0,
-        stickRadius: 0.17,
+        stickRadius: .075,
         stickOverhang: 0.25,
         stickColor: '#d4b886',
         doubleLayer: false,
@@ -338,7 +338,7 @@ export const AIGALA_PRESETS = [
         arms: 4,
         size: 4.5,
         aspect: 1.0,
-        stickRadius: 0.16,
+        stickRadius: .07,
         stickOverhang: 0.55,
         stickColor: '#d4b886',
         doubleLayer: false,
@@ -403,7 +403,7 @@ export const AIGALA_PRESETS = [
         arms: 4,
         size: 6.0,
         aspect: 1.16,
-        stickRadius: 0.2,
+        stickRadius: .09,
         stickOverhang: 0.9,
         stickColor: '#c9a66b',
         doubleLayer: true,
@@ -478,7 +478,7 @@ export const AIGALA_PRESETS = [
         arms: 4,
         size: 5.4,
         aspect: 1.0,
-        stickRadius: 0.19,
+        stickRadius: .08,
         stickOverhang: 0.35,
         stickColor: '#8d653e',
         doubleLayer: false,
@@ -734,7 +734,7 @@ export function parseAigala(input) {
       arms,
       size: validNum(eyeIn.size, 5.2, 3.0, 11.0),
       aspect: validNum(eyeIn.aspect, 1.0, 0.72, 1.38),
-      stickRadius: Math.round(validNum(Number(eyeIn.stickRadius) * 20, 2.4, .8, 4) * 10) / 200,
+      stickRadius: Math.round(validNum(Number(eyeIn.stickRadius) * 20, 1.6, .8, 4) * 10) / 200,
       stickOverhang: validNum(eyeIn.stickOverhang, 0.35, 0.0, 1.8),
       stickColor: validHex(eyeIn.stickColor, '#d4b886'),
       doubleLayer: Boolean(eyeIn.doubleLayer),
@@ -1429,6 +1429,27 @@ export function randomDesign(design, action, random = Math.random) {
   d.presetId = 'custom';
   if (action !== 'randomize') {
     d.eye.arms = pick([4,6,8].filter(n => n !== d.eye.arms));
+    // Diameter in tenths of a millimetre, stored as radius in centimetres.
+    d.eye.stickRadius = pick([10,12,14,15,16,17,18,20,24]) / 200;
+    const bands = d.eye.rings;
+    const bandCount = pick([4,5,6,7,8,9].filter(n => n !== bands.length));
+    const yarn = [...new Set(bands.map(band => band.color))];
+    // A combination can introduce new yarn even when the source is monochrome.
+    if (action === 'random-both' && yarn.length < 4) {
+      for (const {color} of DEANG_YARN_PALETTE) {
+        if (!yarn.includes(color)) yarn.push(color);
+        if (yarn.length === 4) break;
+      }
+    }
+    // Draw without replacement within each cycle.
+    let pool = [], last;
+    d.eye.rings = Array.from({length:bandCount}, () => {
+      if (!pool.length) pool = [...yarn];
+      const color = pick(pool.length > 1 ? pool.filter(c => c !== last) : pool);
+      pool.splice(pool.indexOf(color), 1);
+      last = color;
+      return {color, turns:pick([1,2,2,3,3,4,5,6])};
+    });
     d.eye.doubleLayer = random() < .3;
     d.eye.aspect = pick([.88,1,1.18]);
     d.pompoms.placement = pick(['all','vertical','sides']);
@@ -1459,6 +1480,16 @@ export function randomDesign(design, action, random = Math.random) {
   if (action !== 'random-structure') {
     const palette = DEANG_YARN_PALETTE.map(p => p.color);
     const colors = new Map();
+    // Distinct band colours must not collapse into one stripe after recolouring.
+    if (action === 'random-both') {
+      const available = new Set(palette);
+      for (const {color} of d.eye.rings) {
+        if (colors.has(color)) continue;
+        const replacement = pick([...available].filter(c => c !== color));
+        colors.set(color, replacement);
+        available.delete(replacement);
+      }
+    }
     function recolor(obj) {
       for (const [key,value] of Object.entries(obj)) {
         if (typeof value === 'object' && value) recolor(value);

@@ -290,13 +290,39 @@ test('随机结构、配色和组合互相独立，不更改原图纸', () => {
     const shape=randomDesign(d,'random-structure',()=>.42);
     const both=randomDesign(d,'random-both',()=>.42);
     assert.deepEqual(d,makeAigalaPreset(p.id));
-    assert.deepEqual(shape.eye.rings,d.eye.rings);
+    assert.notEqual(shape.eye.rings.length,d.eye.rings.length);
+    assert.ok(shape.eye.rings.every(b=>d.eye.rings.some(r=>r.color===b.color)));
+    assert.equal(shape.eye.stickRadius,both.eye.stickRadius);
+    assert.equal(palette.eye.stickRadius,d.eye.stickRadius);
     assert.notEqual(shape.eye.arms,d.eye.arms);
     assert.equal(palette.eye.arms,d.eye.arms);
     assert.notDeepEqual(palette.eye.rings,d.eye.rings);
-    assert.deepEqual(both.eye.rings,palette.eye.rings);
+    const widths = v => v.eye.rings.map(r=>r.turns);
+    assert.deepEqual(widths(palette),widths(d));
+    assert.deepEqual(widths(both),widths(shape));
+    assert.notDeepEqual(both.eye.rings,shape.eye.rings);
+    assert.ok(new Set(both.eye.rings.map(r=>r.color)).size>1);
     assert.equal(both.eye.arms,shape.eye.arms);
     for (const v of [shape,palette,both]) assert.doesNotThrow(()=>parseAigala(v));
+  }
+});
+
+test('结构和组合连续重抽色带数量与宽度，竹签直径中位数为 1.6 毫米', () => {
+  for (const action of ['random-structure','random-both']) {
+    let d=defaultAigala();
+    for (const band of d.eye.rings) band.color='#123456';
+    const radii=[],widths=new Set();
+    for (let i=0;i<99;i++) {
+      const old=d.eye.rings.length;
+      d=parseAigala(randomDesign(d,action,()=>(i+.5)/99));
+      assert.notEqual(d.eye.rings.length,old);
+      if(action==='random-both') assert.ok(new Set(d.eye.rings.map(r=>r.color)).size>=4);
+      else assert.ok(d.eye.rings.every(r=>r.color==='#123456'));
+      radii.push(d.eye.stickRadius);
+      for (const r of d.eye.rings) widths.add(r.turns);
+    }
+    assert.ok(widths.size>=5);
+    assert.equal(radii.sort((a,b)=>a-b)[49]*20,1.6);
   }
 });
 
