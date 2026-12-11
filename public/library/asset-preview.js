@@ -289,6 +289,9 @@ export function createAssetPreview(data){
     const lines=[item.entry.note,item.entry.evidence_status&&'依据：'+item.entry.evidence_status].filter(Boolean);
     return `<section class="ap-detail-section ap-entry-callout" data-ai-section="${escape(item.id)}:notes"${lines.length?'':' hidden'}><h2>节点说明</h2>${lines.map(line=>`<p>${escape(line)}</p>`).join('')}</section>`;
   }
+  function archiveNumber(record){
+    return record?.id ? `<dt>档案编号</dt><dd>${escape(record.id)}</dd>` : '';
+  }
   function bookCatalog(item){
     if(!isBook(item.record))return '';
     const rows=[],notes=[];
@@ -335,7 +338,7 @@ export function createAssetPreview(data){
       (COLLAPSED_FACTS.test(label)?detailRows:mainRows).push(row);
     }
     rows.push(...mainRows);
-    rows.push(`<dt>档案编号</dt><dd>${escape(item.record.id)}</dd>`);
+    rows.push(archiveNumber(item.record));
     const evidence=(entry?.imprints||[]).map(({image})=>
       `<details><summary>版权页</summary><a href="${escape(image)}" target="_blank" rel="noopener"><img class="ap-imprint" src="${escape(image)}" alt="版权页" loading="lazy"></a></details>`).join('');
     const editions=(entry?.editions||[]).map(ed=>{
@@ -487,17 +490,22 @@ export function createAssetPreview(data){
         <a class="rm-site-brand" href="${researchEntryHref(institution)}">${mark?image(mark,''):''}<span>${escape(institution.title)}</span></a>
       </div></template>`;
     }
-    if(source?.site_id==='black-silk'){
-      const metadata=`<template data-asset-metadata><dl class="kamon-metadata" aria-label="元数据"><dt>档案编号</dt><dd>${escape(item.record.id)}</dd></dl></template>`;
-      return siteCard+metadata;
-    }
+    const metadata=item.record?.id
+      ? `<template data-asset-metadata><dl class="kamon-metadata" aria-label="元数据">${archiveNumber(item.record)}</dl></template>`
+      : '';
+    const sidebar=bookCard+siteCard+metadata;
+    if(source?.site_id==='black-silk')return sidebar;
     // 穿搭与建模配方已并入本页预设区，这里只留整套的 Blender 源文件。
     if(item.id==='lhasa-bola')links.push('<a href="/assets/models/lhasa_outfits.blend" download>Blender 源文件</a>');
     if(item.entry?.recipe)links.push(`<a href="${escape(item.entry.recipe)}" download>${item.id==='lhasa-bola'||item.id.startsWith('recipe-lhasa-')?'博拉配方 JSON':item.entry.recipe.endsWith('.json')?'节点配方 JSON':'Godot 配方 .tres'}</a>`);
     if(item.asset?.modelAvailable)links.push(`<a href="/assets/models/${escape(item.asset.model)}.glb" download>模型文件 .glb</a>`);
     if(item.asset?.drawing)links.push(`<a href="${escape(item.asset.drawing)}" target="_blank" rel="noreferrer">UV 图纸</a>`);
-    if(siteCard && !links.length)return `${bookCard}${siteCard}<p class="ap-record-id">档案编号 · ${escape(item.record.id)}</p>`;
-    return `${bookCard}${siteCard}<footer class="rm-reference-footer"><details class="rm-sources"><summary>文件与来源</summary><p>${item.record?`档案编号：${escape(item.record.id)}`:item.entry?.model?'项目帽饰节点样式库':'项目发型节点样式库'}</p>${links.map(link=>`<p>${link}</p>`).join('')}${bookCard||siteCard||source?.accessed?'':source?.title?`<p>资料来源：${escape(source.author||'')}《${escape(source.title)}》${source.year?`（${escape(source.year)}）`:''}</p>`:source?.author?`<p>${escape(source.author)}</p>`:''}</details></footer>`;
+    const library=item.record?'':`<p>${item.entry?.model?'项目帽饰节点样式库':'项目发型节点样式库'}</p>`;
+    const citation=bookCard||siteCard||source?.accessed?'':source?.title
+      ? `<p>资料来源：${escape(source.author||'')}《${escape(source.title)}》${source.year?`（${escape(source.year)}）`:''}</p>`
+      : source?.author?`<p>${escape(source.author)}</p>`:'';
+    const contents=library+links.map(link=>`<p>${link}</p>`).join('')+citation;
+    return sidebar+(contents?`<footer class="rm-reference-footer"><details class="rm-sources"><summary>文件与来源</summary>${contents}</details></footer>`:'');
   }
   function patternText(record) {
     if (!record?.pattern_text?.length) return '';

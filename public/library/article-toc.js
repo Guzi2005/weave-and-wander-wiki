@@ -48,12 +48,13 @@ export function createArticleToc(resources){
     const recordId=id.replace(/^asset:(?:images-|drawing-)?/,'');
     const ltLayer=lithuaniaEntryLayer(recordId);
     const regionSites=regionSitesHTML(id,websites,h1.textContent.trim());
-    if(!regionSites&&!groups.length&&!ltLayer&&!article.querySelector('template[data-source-site],template[data-source-book]'))return;
+    if(!regionSites&&!groups.length&&!ltLayer&&!article.querySelector('template[data-asset-metadata],template[data-source-site],template[data-source-book]'))return;
     function item(entry,number){
       return `<li><button type="button" data-section="${entry.index}"><small>${number}</small><span>${esc(entry.label)}</span></button>${entry.children?.length?`<ol>${entry.children.map((child,i)=>item(child,number+'.'+(i+1))).join('')}</ol>`:''}</li>`;
     }
     const toc=document.createElement('aside');toc.className='rm-article-toc';toc.setAttribute('aria-label','本页目录');
     toc.innerHTML=`<details open><summary><span>本页目录</span><small>收起</small></summary><div class="rm-toc-body"><nav aria-label="文章章节"><ol>${groups.map((entry,i)=>item(entry,String(i+1))).join('')}</ol></nav></div></details>`;
+    if(!groups.length)toc.querySelector('nav').remove();
     if(regionSites)toc.querySelector('.rm-toc-body').insertAdjacentHTML('beforeend',regionSites);
     if(ltLayer)mountLithuaniaLocation(toc.querySelector('.rm-toc-body'),recordId,ltLayer);
     const sourceBook=article.querySelector('template[data-source-book]')?.content.firstElementChild;
@@ -75,21 +76,38 @@ export function createArticleToc(resources){
     }
     const media=matchMedia('(orientation:landscape) and (min-width:721px)'),abort=new AbortController();let raf=0;const opts={signal:abort.signal},details=toc.querySelector('details');
     if(id==='world-440')mountLithuaniaCountry(article,abort.signal);
+    // Sticky columns initially sit below the masthead. Reserve that space
+    // until scrolling brings them up to their sticky inset.
+    const sidebar=shell.querySelector(':scope > .rm-sidebar');
+    function fitColumn(column,active){
+      if(!column)return;
+      if(!active){column.style.removeProperty('--available-column-height');return;}
+      const top=Math.max(column.getBoundingClientRect().top,parseFloat(getComputedStyle(column).top)||0);
+      const height='max(8rem, calc(100dvh - '+Math.ceil(top)+'px - 1rem))';
+      if(column.style.getPropertyValue('--available-column-height')!==height){
+        column.style.setProperty('--available-column-height',height);
+      }
+    }
+    function fitColumns(){
+      fitColumn(toc,media.matches);
+      fitColumn(sidebar,innerWidth>720);
+    }
     const place=()=>{
       shell.classList.toggle('has-article-toc',media.matches);
       toc.classList.toggle('is-floating',!media.matches);
       shell.append(toc);
       details.open=media.matches;
+      fitColumns();
     };
     document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!media.matches&&details.open){details.open=false;toc.querySelector('summary').focus();}},opts);
     document.addEventListener('pointerdown',event=>{if(!media.matches&&details.open&&!toc.contains(event.target))details.open=false;},opts);
     const buttons=[...toc.querySelectorAll('[data-section]')];
-    const update=()=>{raf=0;let active=0;const atBottom=window.scrollY+innerHeight>=document.documentElement.scrollHeight-2;const threshold=atBottom?innerHeight*.6:160;for(let i=1;i<entries.length;i++)if(entries[i].element.getClientRects().length&&entries[i].element.getBoundingClientRect().top<=threshold)active=i;for(let i=0;i<buttons.length;i++){if(Number(buttons[i].dataset.section)===active)buttons[i].setAttribute('aria-current','location');else buttons[i].removeAttribute('aria-current');}};
+    const update=()=>{raf=0;fitColumns();let active=0;const atBottom=window.scrollY+innerHeight>=document.documentElement.scrollHeight-2;const threshold=atBottom?innerHeight*.6:160;for(let i=1;i<entries.length;i++)if(entries[i].element.getClientRects().length&&entries[i].element.getBoundingClientRect().top<=threshold)active=i;for(let i=0;i<buttons.length;i++){if(Number(buttons[i].dataset.section)===active)buttons[i].setAttribute('aria-current','location');else buttons[i].removeAttribute('aria-current');}};
     const schedule=()=>{if(!raf)raf=requestAnimationFrame(update);};
     toc.addEventListener('click',event=>{const button=event.target.closest('[data-section]');if(!button)return;const entry=entries[Number(button.dataset.section)];if(entry.element.matches('details'))entry.element.open=true;if(entry.element.matches('.rm-reference-footer')){const source=entry.element.querySelector('details');if(source)source.open=true;}if(!media.matches)details.open=false;entry.element.style.scrollMarginTop='28px';entry.element.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'start'});},opts);
     details.addEventListener('toggle',()=>{toc.querySelector('summary small').textContent=details.open?'收起':'展开';},opts);
     window.addEventListener('scroll',schedule,{...opts,passive:true});window.addEventListener('resize',schedule,opts);media.addEventListener('change',place,opts);place();update();
-    dispose=()=>{abort.abort();cancelAnimationFrame(raf);toc.remove();shell.classList.remove('has-article-toc');};
+    dispose=()=>{abort.abort();cancelAnimationFrame(raf);fitColumn(sidebar,false);toc.remove();shell.classList.remove('has-article-toc');};
   }
   return {mount,cleanup:()=>dispose()};
 }

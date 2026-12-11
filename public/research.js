@@ -388,6 +388,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const urlLabel=entry.online?'线上展览':['institutions','websites'].includes(entry.kind)?'官网':'网址';
     const info=[['机构类型',entry.institutionType],['机构标志',logo],['所在地',place],[urlLabel,website],
       [hostLabel,!host&&entry.host],['地址',entry.address],['展期',dates]].filter(([,v])=>v);
+    if(/^WW-R-/.test(entry.id))info.push(['档案编号',entry.id]);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
     const curated=entry.curated;
     if(curated && entry.summary)page.append(el('section',{'data-ai-section':entry.id+':summary',

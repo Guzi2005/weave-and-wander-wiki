@@ -902,3 +902,25 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .origin-mark.is-clear:hover{color:var(--rust);border-color:var(--rust);filter:none}
 /* 保存失败：整排标加虚线红框并降低不透明度，配合 title 说明原因，避免点选看起来毫无反应。 */
 .origin-marks.is-failed .origin-mark{opacity:.55;outline:1px dashed var(--rust);outline-offset:1px}
+
+/* 地域导航和条目目录各自滚动，到边界时不把滚轮传给正文。 */
+@media (min-width:721px) {
+  .rm-shell > .rm-sidebar {
+    position:sticky;
+    top:1rem;
+    align-self:start;
+    box-sizing:border-box;
+    max-height:var(--available-column-height,calc(100dvh - 2rem));
+    overflow-y:auto;
+    overscroll-behavior-y:contain;
+  }
+}
+.rm-article-toc:not(.is-floating),
+.rm-article-toc.is-floating .rm-toc-body {
+  overscroll-behavior-y:contain;
+}
+
+#view .has-article-toc > .rm-article-toc:not(.is-floating){
+  box-sizing:border-box;
+  max-height:var(--available-column-height,calc(100dvh - 2rem));
+}
