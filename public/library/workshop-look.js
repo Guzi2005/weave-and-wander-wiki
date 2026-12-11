@@ -123,6 +123,7 @@ export function wornStrand(design,neck,profile,held=false,palmWidth=.11,{sticker
       const key=b.shape+'-'+b.material;
       if(!geometries.has(key))geometries.set(key,geometryFor(b));
       const bead=new T.Mesh(geometries.get(key),beadMaterial(b));
+      bead.userData.strandFraction=t;
       bead.position.copy(curve.getPointAt(t));
       bead.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),curve.getTangentAt(t));
       bead.rotateX((b.angle??0)*Math.PI/180);

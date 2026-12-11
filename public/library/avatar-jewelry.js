@@ -1,3 +1,4 @@
+import {StrandContacts} from './pendant-cord-motion.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { AINU_NECKLACE } from '../experience/beads/necklace-ainu.js';
 
@@ -150,7 +151,13 @@ export function createAvatarJewelry(model,styleMaterial){
     for(const l of layers){neck.remove(l.instances);l.instances.geometry.dispose();if(l.ownMat)l.instances.material?.dispose?.();l.instances.dispose();}
     layers=[];
   }
-  function redraw(){
+  const contact=new StrandContacts();
+  let pendantField=null;
+  neck.userData.contact=contact;
+  neck.userData.avoid=field=>{pendantField=field;redraw(false);};
+  neck.userData.clearContact=()=>{if(pendantField){pendantField=null;redraw(false);}};
+  function redraw(refresh=true){
+    if(refresh){contact.clear();contact.changed=true;}
     if(!layers.length)return;
     for(const l of layers){
       const dir=neckSpring.a*(1+l.layer*.12);
@@ -158,7 +165,13 @@ export function createAvatarJewelry(model,styleMaterial){
         const s=l.samples[i],a=s.a+dir*s.weight*.22;
         const y=s.y+(1-Math.cos(dir))*.017*s.weight;
         const r=profile(a,y)+l.clearance;
-        l.points[i].set(r*Math.sin(a),y,r*Math.cos(a));
+        const point=l.points[i].set(r*Math.sin(a),y,r*Math.cos(a));
+        const radius=l.perBeadScale?s.d*.5:l.chain?.011:Math.max(l.scale.x,l.scale.y)*.5;
+        if(refresh)contact.add(point,radius);
+        if(pendantField){
+          const shift=pendantField.displacement(point,radius);
+          point.x+=shift*Math.sin(a);point.z+=shift*Math.cos(a);
+        }
       }
       for(let i=0;i<l.samples.length;i++){
         const n=l.points.length;

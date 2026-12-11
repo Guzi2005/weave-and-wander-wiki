@@ -1,3 +1,4 @@
+import {neckCordMotion,pendantContacts,StrandContacts} from './pendant-cord-motion.js';
 import {applyAvatarFlat} from './avatar-flat.js';
 import {accessoryMotion,tailMotion} from './accessory-motion.js';
 import {collarProfile,neckPath} from './avatar-jewelry.js';
@@ -609,6 +610,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     pendantKey = nextKey;
     disposeSubtree(pendantGroup);
     pendantGroup = null;
+    necklace?.userData.clearContact?.();
+    spineBone?.getObjectByName('AvatarNecklace')?.userData.clearContact?.();
     pendantSwing(0,0,true);
     if (!active || !spineBone) {
       invalidate();
@@ -632,25 +635,12 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     const cordColor = design.cord?.color || '#df1720';
     const neckMat = new T.MeshStandardMaterial({ color: cordColor, roughness: 0.96, metalness: 0 });
     const profile = collarProfile(model,spineBone);
-    // Let the thin cord lie inside the outer strand at the nape, then
-    // clear its front crossing without weaving around individual beads.
-    const beads = necklace?.children.filter(part=>part.geometry.type!=='TubeGeometry') || [];
     const front = .215;
     const leftNeckPts = Array.from({length:65},(_,i)=>{
       const {a,y:h}=neckPath(profile,Math.PI*(1-i/64),.453,.453-front,.009);
       const s=Math.sin(a),c=Math.cos(a);
       const seat=.023*T.MathUtils.smoothstep(c,.85,1);
-      let r=profile(a,h)+.009+seat;
-      if(c>.45)for(const bead of beads){
-        const {x,y,z}=bead.position;
-        const clearance=Math.max(bead.scale.x,bead.scale.y,bead.scale.z)*9+.009;
-        const across=Math.abs(x)*c-z*s;
-        const overlap=clearance**2-across**2-(y-h)**2;
-        if(overlap>0){
-          const outside=Math.abs(x)*s+z*c+Math.sqrt(overlap);
-          r+=Math.max(0,outside-r)*T.MathUtils.smoothstep(c,.45,.78);
-        }
-      }
+      const r=profile(a,h)+.009+seat;
       return new T.Vector3(-s*r,h,c*r);
     });
     // A taut cord bridges local depressions. Keep the end attachments fixed.
@@ -666,10 +656,11 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       }
     }
     const rightNeckPts = leftNeckPts.map(pt => new T.Vector3(-pt.x, pt.y, pt.z));
-    for (const pts of [leftNeckPts, rightNeckPts]) {
-      const geo = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 72, 0.0042, 6, false);
-      wrapper.add(new T.Mesh(geo, neckMat));
-    }
+    const cordMeshes=[leftNeckPts,rightNeckPts].map(pts=>{
+      const mesh=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),72,.0042,6,false),neckMat);
+      wrapper.add(mesh);
+      return mesh;
+    });
 
     const pivot = new T.Group();
     pivot.name = 'AigalaChestPivot';
@@ -687,6 +678,10 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     wrapper.userData.tails=tailMotion(rig,pendantScale,{
       root:aigalaMesh,frame:spineBone,profile:tailContactProfile(),onChest:true,
     });
+    const cord=neckCordMotion(cordMeshes,profile,pivot);
+    wrapper.userData.cord=cord;
+    wrapper.userData.collect=pendantContacts(cord,rig,pendantScale,aigalaMesh,wrapper.userData.tails);
+    wrapper.userData.contacts=new StrandContacts();
     pendantGroup = applyAvatarFlat(wrapper);
     spineBone.add(pendantGroup);
     invalidate();
@@ -933,7 +928,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       }
       if(held.userData.tails?.(dt,turn,reset))moved=true;
     }
-    if(necklace?.userData.advance(dt,turn,reset))moved=true;
+    const strandMoved=necklace?.userData.advance(dt,turn,reset);
+    if(strandMoved)moved=true;
     if(braceletGroup){
       const state=wristSwing(dt,turn,reset);
       if(state){
@@ -952,13 +948,28 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     if (pendantGroup) {
       const pivot = pendantGroup.getObjectByName('AigalaChestPivot');
       if (pivot) {
+        const worn=pendantGroup.userData;
+        const native=spineBone.children.find(o=>o.name==='AvatarNecklace'&&o.visible);
+        const outer=necklace?.userData.contact??native?.userData.contact;
+        const nativeChanged=native?.userData.contact?.changed;
+        if(nativeChanged)native.userData.contact.changed=false;
+        if(outer)outer.moving=!!(strandMoved||nativeChanged);
+        const cordMoved=worn.cord.step(dt,turn,reset,outer);
+        if(cordMoved)moved=true;
         const state=pendantSwing(dt,turn,reset);
         if(state){
           pivot.rotation.z=state.angle;
           pivot.rotation.x=pivot.userData.restPitch-state.lift*.29-Math.abs(state.angle)*.10;
           moved=true;
         }
-        if(pendantGroup.userData.tails(dt,turn,reset))moved=true;
+        const tailsMoved=worn.tails(dt,turn,reset,outer);
+        if(tailsMoved)moved=true;
+        if(outer&&(strandMoved||nativeChanged||cordMoved||state||tailsMoved)){
+          worn.contacts.clear();
+          worn.collect(worn.contacts);
+          necklace?.userData.avoid(worn.contacts);
+          native?.userData.avoid(worn.contacts);
+        }
       }
     }
     if (umbrellaState.active && umbrellaState.mesh) {

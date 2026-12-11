@@ -1,3 +1,4 @@
+import {neckCordMotion,StrandContacts} from '../public/library/pendant-cord-motion.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../public/vendor/three/build/three.module.js';
@@ -84,4 +85,45 @@ test('艾格拉尾链逐段贴合衣面，绒球与可弯曲的流苏保持连�
   assert.ok(Math.abs(cap.distanceTo(pom.mesh.position)-dist)<.003);
   assert.ok(geo.attributes.position.array.every(Number.isFinite));
   dispose();
+});
+
+test('绕颈绳两段共用活动挂点，转身时后颈固定并逐段保持衣面间距',()=>{
+  const profile=()=>.16,pivot=new T.Group();
+  const meshes=[-1,1].map(sign=>{
+    const path=new T.CatmullRomCurve3(Array.from({length:25},(_,i)=>{
+      const a=Math.PI*(1-i/24);
+      return new T.Vector3(sign*.17*Math.sin(a),.453-.22*i/24,.17*Math.cos(a));
+    }));
+    return new T.Mesh(new T.TubeGeometry(path,72,.0042,6,false));
+  });
+  const {step,links}=neckCordMotion(meshes,profile,pivot);
+  const knot=links[17].b,nape=links[0].a;
+  assert.equal(knot,links.at(-1).b);
+  assert.equal(nape,links[18].a);
+  for(let i=0;i<45;i++)step(1/60,i<14?.055:0);
+  assert.ok(pivot.position.distanceTo(knot.p)<1e-8);
+  assert.ok(nape.p.distanceTo(nape.rest)<1e-10);
+  assert.ok(links.every(({b})=>Math.hypot(b.p.x,b.p.z)>=.1661));
+  assert.ok(links.every(({a,b,length})=>Math.abs(a.p.distanceTo(b.p)-length)<.005));
+  let lag=0;
+  for(let i=0;i<12;i++){step(1/60,-.055);lag=Math.max(lag,Math.abs(knot.p.x));}
+  assert.ok(lag>.003);
+});
+
+test('叠戴接触向内外两侧分配位移，摘下挂件后珠子与绳还原',()=>{
+  const strand=wornStrand(makePreset(3),true,()=>.16);
+  const [cord,bead]=strand.children,orig=bead.position.clone(),bind=cord.geometry.attributes.position.array.slice();
+  const field=new StrandContacts(),inner=orig.clone();
+  strand.userData.contact.yieldInside(inner,.015);
+  assert.ok(Math.hypot(inner.x,inner.z)<Math.hypot(orig.x,orig.z));
+  field.add(inner,.015);
+  strand.userData.avoid(field);
+  const shifted=bead.position.clone();
+  assert.ok(shifted.distanceTo(inner)>=.015+9*Math.max(...bead.scale.toArray())-.0001);
+  assert.ok(cord.geometry.attributes.position.array.some((v,i)=>Math.abs(v-bind[i])>.001));
+  strand.userData.avoid(field);
+  assert.ok(shifted.distanceTo(bead.position)<1e-8);
+  strand.userData.clearContact();
+  assert.deepEqual(bead.position,orig);
+  assert.deepEqual(cord.geometry.attributes.position.array,bind);
 });

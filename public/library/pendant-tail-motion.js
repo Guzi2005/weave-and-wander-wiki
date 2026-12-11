@@ -48,7 +48,7 @@ export function tailMotion(rig,scale,{root,frame,profile,onChest=false}={}){
     if(r<min&&r>1e-6){p.x*=min/r;p.z*=min/r;}
   }
   let ready=false,acc=0,omega=0,quiet=0;
-  function advance(dt,turn=0,reset=false){
+  function advance(dt,turn=0,reset=false,outer){
     if(!Number.isFinite(dt)||dt<=0)return false;
     matrix.makeScale(scale,scale,scale);
     if(root){
@@ -66,7 +66,7 @@ export function tailMotion(rig,scale,{root,frame,profile,onChest=false}={}){
       }
       omega=acc=quiet=0;ready=true;
     }
-    if(changed||Math.abs(turn)>.00001)quiet=0;
+    if(changed||outer?.moving||Math.abs(turn)>.00001)quiet=0;
     if(quiet>.16)return false;
     last.copy(matrix);
     const target=reset?0:clamp(turn/dt,-9,9);
@@ -123,7 +123,10 @@ export function tailMotion(rig,scale,{root,frame,profile,onChest=false}={}){
             v.p.addScaledVector(delta,(gap-dist)*(1-share));
           }
         }
-        for(const {nodes} of chains)for(let i=1;i<nodes.length;i++)contact(nodes[i]);
+        for(const {nodes} of chains)for(let i=1;i<nodes.length;i++){
+          if(k===7)outer?.yieldInside(nodes[i].p,nodes[i].radius);
+          contact(nodes[i]);
+        }
       }
       for(const {nodes} of chains)for(const n of nodes)motion=Math.max(motion,n.p.distanceToSquared(n.prev));
     }
@@ -154,5 +157,6 @@ export function tailMotion(rig,scale,{root,frame,profile,onChest=false}={}){
     }
     return true;
   }
+  advance.chains=chains.map(chain=>chain.nodes);
   return advance;
 }
