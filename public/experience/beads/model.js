@@ -1,4 +1,5 @@
 import {boardRenderer,boardSpec,boards,sampleLayout} from './board.js';
+import {boardPoint,onTrack,rimClip,trackClips,clippedGroup,hiddenCord} from './recess.js';
 import {cordDrawing,parseCord} from './cord.js';
 import {SPRING_DESIGNS} from './spring.js';
 import {FROST_PRESETS} from './frosted.js';
@@ -187,7 +188,7 @@ export function layerViewBox(layers,index,mode='bracelet',board='none'){
   return [-width/(2*zoom),(-height/2-dy)/zoom,width/zoom,height/zoom].join(' ');
 }
 
-export function strandLayout(strand,{yaw=0,pitch=PITCH,mode=strand.mode??'bracelet',pinApex=Boolean(strand.pinApex)}={}) {
+export function strandLayout(strand,{yaw=0,pitch=PITCH,mode=strand.mode??'bracelet',pinApex=Boolean(strand.pinApex),track}={}) {
   const {beads,length} = strand;
   const effectiveYaw = mode==='necklace'&&pinApex ? 0 : yaw;
   const circumference = length*10;
@@ -201,13 +202,34 @@ export function strandLayout(strand,{yaw=0,pitch=PITCH,mode=strand.mode??'bracel
   const positions = beads.map((bead,i)=>{
     const phase = effectiveYaw+(cursor+widthsMm[i]/2)/circumference*turn;
     cursor += widthsMm[i]+gap;
+    if(track){
+      const height=bead.size*scale*track.scale/2;
+      const p=onTrack(cordPlane(phase,mode),radius,track,pitch,height);
+      return {...p,phase,scale:bead.size*scale*p.magnification/18};
+    }
     const {x,y,angle,depth,magnification}=cordPoint(phase,pitch,mode);
     return {x:radius*x,y:radius*y,angle,phase,depth,scale:bead.size*scale*magnification/18};
   });
   return {radius,positions,pixelsPerMm:scale};
 }
 
-export function cordPath(radius,pitch,mode){
+export function cordPath(radius,pitch,mode,track,positions){
+  if(track){
+    const stops=positions.length?positions:[{phase:0,height:2}];
+    const path=[];
+    let pen=false;
+    for(const [i,a] of stops.entries()){
+      const b=stops[(i+1)%stops.length],delta=b.phase-a.phase+(i===stops.length-1?turn:0);
+      const n=Math.max(1,Math.ceil(128*delta/turn));
+      for(let j=0;j<n+(i===stops.length-1?1:0);j++){
+        const p=onTrack(cordPlane(a.phase+j/n*delta,mode),radius,track,pitch,a.height+(b.height-a.height)*j/n);
+        if(hiddenCord(track.surface,p,pitch)){pen=false;continue;}
+        path.push((pen?'L':'M')+p.x.toFixed(3)+' '+p.y.toFixed(3));
+        pen=true;
+      }
+    }
+    return path.join('');
+  }
   return Array.from({length:128},(_,i)=>{
     const p=cordPoint(turn*i/128,pitch,mode);
     return (i?'L':'M')+(p.x*radius).toFixed(3)+' '+(p.y*radius).toFixed(3);
@@ -232,11 +254,21 @@ function beadShadow(id,rx,ry,strong){
     <ellipse cy="${ry*.1}" rx="${rx*1.14}" ry="${ry*1.08}" fill="url(#${id}-contact)"/>`;
 }
 
-export const sampleProjection=({x,y,radius,scale},pitch)=>{
-  const sin=Math.sin(pitch),cos=Math.cos(pitch),m=1/(1-.18*y*sin/150);
-  return {transform:`translate(${x*m} ${(y*cos-(radius-9)*sin)*m}) scale(${scale*m})`,
-    shadow:`translate(${x*m} ${(y*cos+9*sin)*m}) scale(${radius*m} ${radius*m*cos})`};
+export const sampleProjection=({x,y,radius,scale,height=radius},pitch,surface)=>{
+  const p=boardPoint(x,y,height-9,pitch),foot=boardPoint(x,y,-9,pitch);
+  return {depth:p.depth,transform:`translate(${p.x} ${p.y}) scale(${scale*p.m})`,
+    shadow:`translate(${foot.x} ${foot.y}) scale(${radius*p.m} ${radius*p.m*Math.cos(pitch)})`,
+    clip:rimClip(surface,pitch,x,y,-9,height,radius*1.24,scale*p.m),
+    shade:rimClip(surface,pitch,x,y,-9,height,radius*2,radius*p.m,true)};
 };
+
+export function strandPose(position,track,pitch,width,flat,rotation=0){
+  const {x,y,scale,height}=position;
+  const transform=`translate(${x} ${y})`;
+  const shadow=track?`translate(${x} ${y+height*Math.sin(pitch)*position.magnification/track.scale}) scale(${scale} ${scale*Math.cos(pitch)})`:
+    `${transform} scale(${scale})`;
+  return {transform,depth:position.depth,shadow:shadow+(flat?` translate(1 1.5) rotate(${rotation})`:''),...trackClips(track,position,pitch,width)};
+}
 
 // Exports can render synchronously. The editor also consumes these generators
 // one bead at a time so a new gesture can interrupt the final lighting pass.
@@ -246,27 +278,29 @@ function complete(steps){
   return result.value;
 }
 export const strandDrawing=(strand,options)=>complete(strandFrames(strand,options));
-export function* strandFrames(strand,{prefix='strand',selected=-1,interactive=false,moving=false,focused=-1,zoom=1,yaw=0,pitch=PITCH,mode=strand.mode,environment=strand.environment,pinApex=strand.pinApex}={}) {
+export function* strandFrames(strand,{prefix='strand',selected=-1,interactive=false,moving=false,focused=-1,zoom=1,yaw=0,pitch=PITCH,mode=strand.mode,environment=strand.environment,pinApex=strand.pinApex,track}={}) {
   const pinned = mode==='necklace' && Boolean(pinApex);
-  const {radius,positions,pixelsPerMm}=strandLayout(strand,{yaw,pitch,mode,pinApex:pinned}),foreshortening=Math.cos(pitch);
+  const {radius,positions,pixelsPerMm}=strandLayout(strand,{yaw,pitch,mode,pinApex:pinned,track}),foreshortening=Math.cos(pitch);
   const beads=[],shadows=[];
   const flat=environment==='flat',strong=environment==='strong',live=interactive||prefix.startsWith('stack-');
   for(const [i,{x,y,angle,depth,scale}] of positions.entries()){
     const bead=strand.beads[i], width=9*beadWidth(bead);
     const tangent=Math.atan2(Math.sin(angle)*foreshortening,Math.cos(angle))*180/Math.PI;
-    const transform=`translate(${x} ${y}) scale(${scale})`;
+    const pose=strandPose(positions[i],track,pitch,width/9,flat);
     const quality=focused===i?'focus-':zoom>=2&&interactive?'zoom-':moving?(scale<.75?'small-':'moving-'):'';
     const stampId=quality+prefix+'-face-'+i;
     const shadow=flat?(hasOrganicSurface(bead.shape)?organicShadow(bead.shape,angle,pitch,bead.material,bead.angle,bead)
       :`<ellipse transform="rotate(${tangent})" rx="${width}" ry="7"/>`):
       beadShadow(prefix,Math.hypot(width*Math.cos(angle),9*Math.sin(angle)),Math.hypot(width*Math.sin(angle),9*Math.cos(angle)),strong);
-    shadows.push(`<g ${live?`data-bead-shadow="${i}"`:''} transform="${transform}${flat?' translate(1 1.5)':''}">${shadow}</g>`);
-    beads.push({depth,svg:`<g transform="translate(${x} ${y})" ${live?`data-pose="${i}" data-tangent="${tangent}"`:''} ${interactive?`data-ring-bead="${i}"${i===selected?' data-selected=""':''}`:''}>
-      <g transform="scale(${scale})">${interactive?`<ellipse rx="${width+2}" ry="11" transform="rotate(${tangent})" fill="transparent"/>`:''}<g class="bead-art">${beadStamp(bead,angle,stampId,pitch,environment)}</g></g></g>`});
+    const shade=clippedGroup(prefix+'-shade-'+i,pose.shade,`${live?`data-bead-shadow="${i}"`:''} transform="${pose.shadow}"`);
+    shadows.push(shade+shadow+'</g>');
+    const group=clippedGroup(prefix+'-lip-'+i,pose.clip,`transform="${pose.transform}" ${live?`data-pose="${i}" data-depth="${depth}" data-tangent="${tangent}"`:''} ${interactive?`data-ring-bead="${i}"${i===selected?' data-selected=""':''}`:''}`);
+    beads.push({depth,svg:`${group}
+      <g transform="scale(${scale})">${interactive?`<ellipse class="bead-hit" rx="${width+2}" ry="11" transform="rotate(${tangent})" fill="transparent"/>`:''}<g class="bead-art">${beadStamp(bead,angle,stampId,pitch,environment)}</g></g></g>`});
     yield;
   }
   beads.sort((a,b)=>a.depth-b.depth);
-  const cord=cordDrawing(cordPath(radius,pitch,mode),strand.cord,pixelsPerMm);
+  const cord=cordDrawing(cordPath(radius,pitch,mode,track,positions),strand.cord,pixelsPerMm);
   let apexMarks='';
   if(pinned&&interactive){
     const topY=cordPoint(0,pitch,mode).y*radius,botY=cordPoint(Math.PI,pitch,mode).y*radius;
@@ -276,33 +310,36 @@ export function* strandFrames(strand,{prefix='strand',selected=-1,interactive=fa
     <g fill="#33281c38" pointer-events="none">${shadows.join('')}</g>
     ${cord}
     ${apexMarks}
-    ${beads.map(b=>b.svg).join('')}`;
+    ${track&&live&&!interactive?'<g opacity="0" data-stock-source="">':''}${beads.map(b=>b.svg).join('')}${track&&live&&!interactive?'</g>':''}`;
 }
 export const boardSamples=(...args)=>complete(sampleFrames(...args));
-export function* sampleFrames(samples,pitch,environment,interactive=false){
-  if(Math.cos(pitch)<.23||!samples.length)return '';
+export function* sampleFrames(samples,pitch,environment,interactive=false,surface){
+  if(!samples.length)return '';
   const flat=environment==='flat',strong=environment==='strong',shadows=[];
   const shape=flat?'<ellipse cx=".2" cy=".27" rx="1" ry="1" fill="#24170d50"/>':beadShadow('well',1,1,strong);
   const art=[];
   for(const [i,sample] of samples.entries()){
     const {radius,bead,scale,angle,custom}=sample;
-    const pose=sampleProjection(sample,pitch);
-    shadows.push(`<g transform="${pose.shadow}">${shape}</g>`);
+    const pose=sampleProjection(sample,pitch,surface);
+    shadows.push(clippedGroup('well-shade-'+i,pose.shade,`transform="${pose.shadow}"`)+shape+'</g>');
     const hit=interactive?`<circle r="${radius/scale}" fill="transparent" pointer-events="all"/>`:'';
-    art.push(`<g ${interactive?`data-board-sample="${i}"${custom?' data-loose=""':''}`:''} transform="${pose.transform}">${hit}${beadStamp(bead,angle,'sample-'+i,pitch,environment)}</g>`);
+    const group=clippedGroup('well-lip-'+i,pose.clip,`${interactive?`data-board-sample="${i}" data-depth="${pose.depth}"${custom?' data-loose=""':''}`:''} transform="${pose.transform}"`);
+    art.push({depth:pose.depth,svg:`${group}${hit}<g class="bead-art">${beadStamp(bead,angle,'sample-'+i,pitch,environment)}</g></g>`});
     yield;
   }
-  return `${flat?'':shadowDefs('well',strong)}<g ${interactive?'data-sample-shadows=""':''} pointer-events="none">${shadows.join('')}</g>${art.join('')}`;
+  art.sort((a,b)=>a.depth-b.depth);
+  return `${flat?'':shadowDefs('well',strong)}<g ${interactive?'data-sample-shadows=""':''} pointer-events="none">${shadows.join('')}</g>${interactive?'<g opacity="0" data-stock-source="">':''}${art.map(p=>p.svg).join('')}${interactive?'</g>':''}`;
 }
 export function exportStrandSvg(payload) {
   const design=parseStrand(payload),layers=strandLayers(design);
-  let base='';
+  let base='',tracks=[];
   if(design.board&&design.board!=='none'&&typeof document!=='undefined'){
     const canvas=document.createElement('canvas');
     const spec=boardSpec(layers,design.mode,design.board,strandLayout);
-    const {x,y,width,height}=boardRenderer(canvas,cordPoint)(spec,PITCH);
-    base=`<svg width="480" height="400" viewBox="${layerViewBox(layers,-1,design.mode,design.board)}"><image x="${x}" y="${y}" width="${width}" height="${height}" href="${canvas.toDataURL()}"/>${boardSamples(sampleLayout(layers,spec,beadWidth,design.boardBeads),PITCH,design.environment)}</svg>`;
+    const render=boardRenderer(canvas,cordPoint),{x,y,width,height}=render(spec,PITCH);
+    tracks=spec.tracks.map(t=>({...t,surface:render.surface()}));
+    base=`<svg width="480" height="400" viewBox="${layerViewBox(layers,-1,design.mode,design.board)}"><image x="${x}" y="${y}" width="${width}" height="${height}" href="${canvas.toDataURL()}"/>${boardSamples(sampleLayout(layers,spec,beadWidth,design.boardBeads),PITCH,design.environment,false,render.surface())}</svg>`;
   }
-  const drawing=layers.map((strand,i)=>`<svg width="480" height="400" viewBox="${layerViewBox(layers,i,design.mode,design.board)}">${strandDrawing(strand,{prefix:'export-'+i,mode:design.mode,environment:design.environment})}</svg>`).join('');
+  const drawing=layers.map((strand,i)=>`<svg width="480" height="400" viewBox="${layerViewBox(layers,i,design.mode,design.board)}">${strandDrawing(strand,{prefix:'export-'+i,mode:design.mode,environment:design.environment,track:tracks[i]})}</svg>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="400" viewBox="0 0 480 400"><rect width="480" height="400" fill="${design.matColor??'#eeeee6'}"/>${base}${drawing}</svg>`;
 }

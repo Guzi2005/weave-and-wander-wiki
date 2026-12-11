@@ -46,7 +46,7 @@ const falling=new WeakMap();
 export function toss(entry){
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)falling.set(entry,{});
 }
-export function animateDrop(base,node,shadow,entry,board){
+export function animateDrop(base,node,shadow,entry,board,orderScene){
   const motion=falling.get(entry);
   if(!motion||!node||!shadow)return;
   motion.start??=performance.now();
@@ -55,7 +55,7 @@ export function animateDrop(base,node,shadow,entry,board){
   const top=centre.f+node.getBoundingClientRect().height+12;
   if(top<=0||!units)return;
   const trajectory=flight(entry.bead.material,board,top);
-  const rest=node.getAttribute('transform');
+  const rest=node.getAttribute('transform'),clip=node.getAttribute('clip-path');
   let frame;
   function stop(){
     falling.delete(entry);
@@ -63,6 +63,8 @@ export function animateDrop(base,node,shadow,entry,board){
     node.setAttribute('transform',rest);
     shadow.removeAttribute('opacity');
     node.removeAttribute('data-falling');
+    if(clip)node.setAttribute('clip-path',clip);
+    if(node.isConnected)orderScene();
   }
   function tick(now){
     if(!node.isConnected)return;
@@ -74,6 +76,8 @@ export function animateDrop(base,node,shadow,entry,board){
     frame=requestAnimationFrame(tick);
   }
   node.setAttribute('data-falling','');
+  node.removeAttribute('clip-path');
+  node.parentNode.append(node);
   tick(performance.now());
   return stop;
 }

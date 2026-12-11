@@ -1,5 +1,6 @@
 import {nameDrawing} from '../drawing-name.js';
 import {beadWidth} from './mesh.js';
+import {updatePose} from './recess.js';
 import {boardRenderer,boardSpec,movedSamples,sampleLayout,sampleTarget,threadedSamples,wellPoint} from './board.js';
 import {animateDrop,landingPoints,toss} from './drop.js';
 import {cordDrawing,cordMaterials,defaultCord,updateCordPath} from './cord.js';
@@ -9,7 +10,7 @@ import {hasDie} from './czech.js';
 import {isCut,roundness} from './cuts.js';
 import {catalogue,applyShape,loadLibrary,escapeText,asRecipe} from './library.js';
 import {instantiate,newSeed} from './materials.js';
-import {SHAPES,PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,cordPath,cordPoint,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing,strandFrames,boardSamples,sampleFrames,sampleProjection} from './model.js';
+import {SHAPES,PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,cordPath,cordPoint,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing,strandFrames,boardSamples,sampleFrames,sampleProjection,strandPose} from './model.js';
 import {mountBeadDrag} from './drag.js';
 import {PITCH} from './facets.js';
 import {defaultTray,readTray,saveTray} from './tray.js';
@@ -23,7 +24,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 // artwork, keeping the projected tangent, front-to-back order and hit areas.
 function poseStrand(svg,strand,view){
   const {radius,positions}=strandLayout(strand,view);
-  updateCordPath(svg,cordPath(radius,view.pitch,view.mode));
+  updateCordPath(svg,cordPath(radius,view.pitch,view.mode,view.track,positions));
   const pins=svg.querySelector('[data-apex-pins]');
   if(pins){
     const top=cordPoint(0,view.pitch,view.mode).y*radius,bottom=cordPoint(Math.PI,view.pitch,view.mode).y*radius;
@@ -35,13 +36,12 @@ function poseStrand(svg,strand,view){
   const nodes=[...svg.querySelectorAll('[data-pose]')];
   const cos=Math.cos(view.pitch);
   for(const node of nodes){
-    const i=+node.dataset.pose,{x,y,angle,scale}=positions[i];
+    const i=+node.dataset.pose,{angle,scale}=positions[i];
     const rotation=Math.atan2(Math.sin(angle)*cos,Math.cos(angle))*180/Math.PI-Number(node.dataset.tangent);
-    const move=`translate(${x} ${y})`;
-    node.setAttribute('transform',move);
+    updatePose(node,shadows[i],strandPose(positions[i],view.track,view.pitch,beadWidth(strand.beads[i]),view.environment==='flat',rotation));
     node.lastElementChild.setAttribute('transform',`scale(${scale}) rotate(${rotation})`);
-    shadows[i].setAttribute('transform',`${move} scale(${scale})${view.environment==='flat'?` translate(1 1.5) rotate(${rotation})`:''}`);
   }
+  if(view.track)return; // Shared depth ordering also includes stock and other strands.
   nodes.sort((a,b)=>positions[a.dataset.pose].depth-positions[b.dataset.pose].depth);
   let next=null;
   for(let i=nodes.length-1;i>=0;i--){
@@ -175,19 +175,21 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     ui.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.page===page)));
     get('.bead-panel-scroll').scrollTop=0;
   }
-  const viewKey=v=>`${Number(v.yaw).toFixed(5)}:${Number(v.pitch).toFixed(5)}:${v.mode}:${v.environment}:${Boolean(v.pinApex)}`;
+  const viewKey=v=>`${Number(v.yaw).toFixed(5)}:${Number(v.pitch).toFixed(5)}:${v.mode}:${v.environment}:${Boolean(v.pinApex)}:${v.track?.scale}:${v.track?.dy}:${v.track?.surface.k}`;
   const ringKey=()=>viewKey(view)+':'+focused+':'+(view.zoom>=2);
-  const boardKey=()=>[state.mode,state.environment,view.pitch].join(':');
+  const boardKey=()=>[state.mode,state.environment,view.pitch,state.board,renderBoard.surface()?.k].join(':');
   const ringOptions=()=>({prefix:'bead-ring',interactive:true,selected:placed()?state.selected:-1,focused,...view});
   let refineFrame=0;
   function* refineView(){
     ring.innerHTML=yield* strandFrames(current(),ringOptions());
+    orderScene();
     renderedViewKey=ringKey();
     yield;
     if(focused>=0)return;
     if(state.board!=='none'){
-      base.querySelector('[data-board-samples]').innerHTML=yield* sampleFrames(samples,view.pitch,state.environment,true);
+      base.querySelector('[data-board-samples]').innerHTML=yield* sampleFrames(samples,view.pitch,state.environment,true,renderBoard.surface());
       sampleKey=boardKey();
+      orderScene();
       yield;
       drawBoard();
       yield;
@@ -195,8 +197,10 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     for(const [i,layer] of state.layers.entries()){
       if(i===state.index)continue;
       const entry=layerCache.get(layer);
-      entry.node.innerHTML=yield* strandFrames(layer,{prefix:'stack-'+i,...view});
-      entry.viewKey=viewKey(view);
+      const other={...view,track:trackAt(i)};
+      entry.node.innerHTML=yield* strandFrames(layer,{prefix:'stack-'+i,...other});
+      entry.viewKey=viewKey(other);
+      orderScene();
       yield;
     }
   }
@@ -233,7 +237,11 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       rect.width*units,rect.height*units].join(' ');
   }
   const base=get('[data-board-base]'),surface=base.querySelector('foreignObject');
-  const renderBoard=boardRenderer(surface.querySelector('canvas'),cordPoint,signal);
+  const renderBoard=boardRenderer(surface.querySelector('canvas'),cordPoint,signal,()=>{
+    if(!stage.classList.contains('bead-dragging')&&!moving)scheduleRing();
+  });
+  const trackAt=i=>state.board!=='none'&&focused<0&&boardSpecNow?
+    {...boardSpecNow.tracks[i],surface:renderBoard.surface()}:undefined;
   const layerBox=index=>layerViewBox(state.layers,index,state.mode,state.board);
   let sampleLayers,sampleKey,sampleBeads,boardSpecNow,samples=[];
   function addSample(bead,positions,fall){
@@ -261,9 +269,8 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     const inverse=base.getScreenCTM().inverse(),shadow=base.querySelector('[data-sample-shadows]').children[+node.dataset.boardSample];
     let target;
     function preview(position){
-      const pose=sampleProjection({...sample,...position},view.pitch);
-      node.setAttribute('transform',pose.transform);
-      shadow.setAttribute('transform',pose.shadow);
+      updatePose(node,shadow,sampleProjection({...sample,...position},view.pitch,renderBoard.surface()));
+      orderScene();
     }
     return {
       move(dx,dy){
@@ -281,6 +288,43 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     };
   }
   const stopDrops=new Set();
+  // Keep the original transforms in each layer's local coordinate system.
+  // SVG instances share its artwork, clips and animation in one depth order.
+  function orderScene(){
+    if(!view.track)return;
+    const nodes=[...ring.querySelectorAll('[data-pose]')];
+    const refs=new Map([...ring.querySelectorAll('use[data-source]')].map(n=>[n.dataset.source,n]));
+    function include(group,prefix,scale,dy){
+      if(!group)return;
+      const transform=`translate(0 ${(dy-view.track.dy)/view.track.scale}) scale(${scale/view.track.scale})`;
+      for(const source of group.children){
+        const id=prefix+(source.dataset.boardSample??source.dataset.pose);
+        if(source.id!==id)source.id=id;
+        let ref=refs.get(id);
+        if(!ref){
+          ref=document.createElementNS(ring.namespaceURI,'use');
+          ref.dataset.source=id;ref.setAttribute('href','#'+id);
+        }
+        refs.delete(id);
+        if(ref.getAttribute('transform')!==transform)ref.setAttribute('transform',transform);
+        ref.dataset.depth=source.hasAttribute('data-falling')?'Infinity':source.dataset.depth;
+        nodes.push(ref);
+      }
+    }
+    include(base.querySelector('[data-stock-source]'),'well-stock-',1,0);
+    for(const [i,layer] of state.layers.entries()){
+      if(i===state.index)continue;
+      const t=boardSpecNow.tracks[i];
+      include(layerCache.get(layer)?.node.querySelector('[data-stock-source]'),'strand-'+i+'-',t.scale,t.dy);
+    }
+    for(const node of refs.values())node.remove();
+    nodes.sort((a,b)=>a.dataset.depth-b.dataset.depth);
+    let next=null;
+    for(let i=nodes.length-1;i>=0;i--){
+      if(nodes[i].parentNode!==ring||nodes[i].nextElementSibling!==next)ring.insertBefore(nodes[i],next);
+      next=nodes[i];
+    }
+  }
   function drawBoard(){
     const enabled=state.board!=='none'&&focused<0;
     base.style.display=enabled?'':'none';
@@ -292,28 +336,26 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     const container=base.querySelector('[data-board-samples]');
     const key=boardKey();
     const shadows=container.querySelector('[data-sample-shadows]');
-    container.style.display=Math.cos(view.pitch)<.23?'none':'';
     if(moving&&sampleLayers===state.layers&&shadows){
       for(const stop of stopDrops)stop();
       stopDrops.clear();
       const nodes=container.querySelectorAll('[data-board-sample]');
-      samples.forEach((sample,i)=>{
-        const pose=sampleProjection(sample,view.pitch);
-        nodes[i].setAttribute('transform',pose.transform);
-        shadows.children[i].setAttribute('transform',pose.shadow);
-      });
+      for(const node of nodes){
+        const i=+node.dataset.boardSample;
+        updatePose(node,shadows.children[i],sampleProjection(samples[i],view.pitch,renderBoard.surface()));
+      }
       sampleKey=null;
       return;
     }
     if(sampleLayers!==state.layers||sampleKey!==key||sampleBeads!==state.boardBeads){
       sampleBeads=state.boardBeads;
       samples=sampleLayout(state.layers,spec,beadWidth,sampleBeads);
-      container.innerHTML=boardSamples(samples,view.pitch,state.environment,true);
+      container.innerHTML=boardSamples(samples,view.pitch,state.environment,true,renderBoard.surface());
       stopDrops.clear();
       const shade=container.querySelector('[data-sample-shadows]');
       if(shade)for(const node of container.querySelectorAll('[data-loose]')){
         const i=+node.dataset.boardSample;
-        const stop=animateDrop(base,node,shade.children[i],samples[i].entry,state.board);
+        const stop=animateDrop(base,node,shade.children[i],samples[i].entry,state.board,orderScene);
         if(stop)stopDrops.add(stop);
       }
       sampleLayers=state.layers;sampleKey=key;
@@ -323,16 +365,16 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   function drawBackdrop(){
     const container=get('[data-other-layers]');
     const nodes=[];
-    const key=viewKey(view);
     if(focused<0)state.layers.forEach((layer,i)=>{
       if(i===state.index)return;
+      const other={...view,track:trackAt(i)},key=viewKey(other);
       let entry=layerCache.get(layer);
       if(moving&&entry&&entry.index===i){
-        poseStrand(entry.node,layer,view);
+        poseStrand(entry.node,layer,other);
         entry.viewKey=null;
       }else if(!entry||entry.viewKey!==key||entry.index!==i){
         const node=document.createElementNS('http://www.w3.org/2000/svg','svg');
-        node.innerHTML=strandDrawing(layer,{prefix:'stack-'+i,moving,...view});
+        node.innerHTML=strandDrawing(layer,{prefix:'stack-'+i,moving,...other});
         entry={node,viewKey:key,index:i};layerCache.set(layer,entry);
       }
       entry.node.setAttribute('viewBox',zoomedViewBox(layerBox(i)));nodes.push(entry.node);
@@ -342,6 +384,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   function drawRing(resizing=false){
     cancelAnimationFrame(refineFrame);refineFrame=0;
     if(!resizing)drawBoard();
+    view={...view,track:trackAt(state.index)};
     drawBackdrop();
     const baseBox=layerBox(state.index);
     const box=zoomedViewBox(baseBox);
@@ -367,6 +410,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       ring.querySelector('[data-selected]')?.removeAttribute('data-selected');
       ring.querySelector(`[data-ring-bead="${selected}"]`)?.setAttribute('data-selected','');
     }
+    orderScene();
   }
   function refreshCatalogue(){
     pending.clear();
@@ -594,7 +638,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   }
   function useFree(){
     if(state.board!=='none'){
-      if(focused>=0||Math.cos(view.pitch)<.23){
+      if(focused>=0){
         focused=-1;view={...view,panX:0,panY:0,zoom:1,pitch:PITCH};drawRing();
       }
       addSample(instantiate(free()),landingPoints(boardSpecNow,samples),true);
@@ -857,7 +901,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       view={...view,...previewView};renderedStrand=null;
       apply({strand,selected,boardBeads},{record:changedOrder});
     },
-    zoomView,deposit,dragSample,
+    zoomView,deposit,dragSample,orderScene,
     pickSample(index){
       dye=null;
       apply({selected:-1,slot:'free',tray:freeTray(samples[index].bead)});

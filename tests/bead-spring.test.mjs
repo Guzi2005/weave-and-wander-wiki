@@ -9,6 +9,43 @@ import {SPRING_PRESETS} from '../public/experience/beads/spring.js';
 import {renderPixels} from '../public/experience/beads/render.js';
 import {pressedMould} from '../public/experience/beads/pressed-mould.js';
 import {dieFor} from '../public/experience/beads/dies.js';
+import {boardPoint,rimClip,hiddenCord} from '../public/experience/beads/recess.js';
+import {preparePlacement} from '../public/experience/beads/placement.js';
+
+test('槽沿只遮住近侧低处，正反侧视都可见珠顶，空槽的穿绳也受遮挡',()=>{
+  const surface={w:101,h:101,k:1,height:new Float32Array(101*101).fill(-11)};
+  for(const pitch of [1.36,-1.36]){
+    const sign=Math.sign(pitch);
+    surface.height.fill(-11);
+    const clip=()=>rimClip(surface,pitch,0,0,-11,9,12);
+    assert.equal(clip(),'');
+    const p={height:2,u:0,v:0};
+    assert.equal(hiddenCord(surface,p,pitch),false);
+    for(let i=17;i<28;i++)surface.height.fill(-1,(50+i*sign)*101,(51+i*sign)*101);
+    assert.match(clip(),/^M.*Z$/);
+    assert.equal(hiddenCord(surface,p,pitch),true);
+    assert.equal(rimClip(surface,-pitch,0,0,-11,9,12),'');
+    assert.equal(rimClip(surface,0,0,0,-11,9,12),'');
+  }
+});
+
+test('托盘、拖拽和串珠共用毫米尺寸和投影，侧视时不整体消失',()=>{
+  const s=makePreset('cat-eye'),spec=boardSpec([s],s.mode,s.board,strandLayout);
+  const stock=sampleLayout([s],spec,beadWidth),track=spec.tracks[0];
+  for(const pitch of [-1.38,.69,1.38]){
+    const view={pitch,yaw:.08,track};
+    const plan=preparePlacement(s,s.beads[0],0,view);
+    const positions=strandLayout(s,view).positions;
+    assert.ok(boardSamples(stock,pitch,'flat',true).includes('data-board-sample'));
+    for(const [i,p] of positions.entries()){
+      const center=boardPoint(p.u,p.v,p.height-11,pitch);
+      assert.equal(p.x,center.x);
+      assert.equal(p.y,center.y);
+      assert.ok(Math.abs(p.scale/center.m-stock[0].scale)<1e-6);
+      assert.equal(plan.locate(p,3)?.slot,i);
+    }
+  }
+});
 
 const draw=(bead,pitch=0)=>renderPixels(bead,0,pitch,'studio',101,24);
 
@@ -66,7 +103,7 @@ test('拖动已入槽和自动样珠保留相邻位置，倾斜时按珠心投�
   };
   for(const entries of [[],[{well:0,u:0,v:0,bead:s.beads[0]}]]){
     const samples=sampleLayout([s],spec,beadWidth,entries),sample=samples[0];
-    const y=entries.length?-30:75;
+    const y=entries.length?-24:75;
     const target=sampleTarget(spec,pitch,project({...sample,x:0,y}),samples,sample);
     assert.ok(target&&Math.abs(target.y-y)<1e-6);
     assert.equal(sampleTarget(spec,pitch,project(samples[1]),samples,sample),null);
@@ -92,8 +129,10 @@ test('珠盘样珠按配方去重，落在凹槽内，不计入作品',()=>{
     assert.deepEqual(s,before);
     if(id==='cat-eye')assert.equal(loose.length,9);
     const colors=new Set(loose.map(p=>p.bead.color));
-    assert.deepEqual(colors,new Set(s.beads.map(b=>b.color)));
+    if(id!=='frosted')assert.deepEqual(colors,new Set(s.beads.map(b=>b.color)));
+    else assert.ok(colors.size>=10,'大珠优先展示不同配方，放不下时减少副本');
     for(const [i,p] of loose.entries()){
+      assert.equal(p.scale,p.bead.size*spec.pixelsPerMm/18);
       assert.ok(spec.wells.some(w=>Math.abs(p.x)+p.radius<w.w&&Math.abs(p.y-w.y)+p.radius<w.h));
       for(const q of loose.slice(0,i))assert.ok(Math.hypot(p.x-q.x,p.y-q.y)>p.radius+q.radius);
     }

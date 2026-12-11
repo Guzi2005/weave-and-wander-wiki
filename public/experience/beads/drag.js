@@ -1,11 +1,13 @@
 import {instantiate} from './materials.js';
 import {beadStamp} from './facets.js';
-import {strandLayout,cordPath} from './model.js';
+import {strandLayout,cordPath,strandPose} from './model.js';
+import {beadWidth} from './mesh.js';
+import {updatePose} from './recess.js';
 import {preparePlacement} from './placement.js';
 import {updateCordPath} from './cord.js';
 
 const ns='http://www.w3.org/2000/svg';
-export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pan,zoomView,deposit,dragSample,pickSample,restore,commit,rotate,focus}){
+export function mountBeadDrag({ui,ring,stage,signal,notice,context,select,edit,orbit,pan,zoomView,deposit,dragSample,orderScene,pickSample,restore,commit,rotate,focus}){
   let draggedRight=false,drag=null,lastWheel=null,lastTap=null,suppressFreeClick=false;
   const freeButton=ui.querySelector('[data-bead-action=free]');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -34,7 +36,8 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
     draggedRight=false;
     const {strand,view,free,board,samples}=context();
     const hit=right?null:event.target.closest('[data-ring-bead]');
-    const sample=event.target.closest('[data-board-sample]');
+    const sample=event.target.matches('use[data-source^="well-stock-"]')?
+      document.getElementById(event.target.dataset.source):event.target.closest('[data-board-sample]');
     const from=hit?Number(hit.dataset.ringBead):-1;
     const source=onFree?free:strand.beads[from];
     if(middle||right)event.preventDefault();
@@ -60,6 +63,9 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
         if(sample){
           press.stock=samples[+sample.dataset.boardSample];
           press.source=press.stock.bead;
+          const origin=sample.getScreenCTM();
+          press.offset={x:origin.e-press.x,y:origin.f-press.y};
+          press.stockScale=Math.hypot(origin.a,origin.b);
           press.lifted=sample;
           press.shadow=stage.querySelector('[data-sample-shadows]').children[+sample.dataset.boardSample];
           press.sample=null;
@@ -95,7 +101,8 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
 
   function lift(){
     const {strand,view,from,source}=drag;
-    const {positions}=strandLayout(strand,view);
+    const {positions,pixelsPerMm}=strandLayout(strand,view);
+    drag.scale=positions[from]?.scale??source.size*pixelsPerMm/18;
     const nodes=ring.querySelectorAll('[data-ring-bead]');
     const shadows=ring.querySelectorAll('[data-bead-shadow]');
     drag.figures=new Map();
@@ -105,7 +112,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
       node.removeAttribute('data-selected');
       drag.figures.set(id,{node,shadow,tangent:tangent(positions[id].angle,view.pitch)});
     }
-    drag.stampAngle=positions[from]?.angle??.48;
+    drag.stampAngle=positions[from]?.angle??drag.stock?.angle??.48;
     ghost.innerHTML=`<g>${beadStamp(source,drag.stampAngle,'bead-in-hand',view.pitch,view.environment)}</g>`;
     ghost.removeAttribute('hidden');
     drag.slot=null;
@@ -113,7 +120,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
   function renderSlot(slot,view){
     const preview=drag.plan.at(slot);
     const {radius,positions}=strandLayout(preview.strand,view);
-    updateCordPath(ring,cordPath(radius,view.pitch,view.mode));
+    updateCordPath(ring,cordPath(radius,view.pitch,view.mode,view.track,positions));
     // Reuse the cut and shaded artwork throughout the gesture. Only the poses change.
     const starts=new Map();
     if(!reduced.matches){
@@ -125,13 +132,12 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
       const figure=drag.figures.get(id);
       if(!figure)return; // The moving bead is drawn once, in the pointer overlay.
       const {node,shadow}=figure,{x,y,angle,scale}=positions[index],direction=tangent(angle,view.pitch);
-      const move=`translate(${x} ${y})`;
+      const pose=strandPose(positions[index],view.track,view.pitch,beadWidth(preview.strand.beads[index]),view.environment==='flat',direction-figure.tangent);
       const start=starts.get(node);
       node.getAnimations().forEach(animation=>animation.cancel());
       shadow.getAnimations().forEach(animation=>animation.cancel());
-      node.setAttribute('transform',move);
+      updatePose(node,shadow,pose);
       node.lastElementChild.setAttribute('transform',`rotate(${direction-figure.tangent}) scale(${scale})`);
-      shadow.setAttribute('transform',`${move} scale(${scale})${view.environment==='flat'?` translate(1 1.5) rotate(${direction-figure.tangent})`:''}`);
       if(start&&Math.hypot(start.x-x,start.y-y)>.15){
         const timing={duration:90,easing:'ease-out'};
         node.animate([{transform:`translate(${start.x}px,${start.y}px)`},{transform:`translate(${x}px,${y}px)`}],
@@ -140,6 +146,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
       }
     });
     drag.targetPose=positions[slot];
+    orderScene();
     drag.slot=slot;drag.previewView=view;
   }
   function update(event){
@@ -202,7 +209,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
     const snap=touch?8:5;
     if(!drag.plan){
       const p=screen.matrixTransform(ghost.getScreenCTM().inverse());
-      ghost.firstElementChild.setAttribute('transform',`translate(${p.x} ${p.y}) scale(1.5)`);
+      ghost.firstElementChild.setAttribute('transform',`translate(${p.x} ${p.y}) scale(${units*drag.scale})`);
       return;
     }
     const approach=Math.max(touch?28:22,Math.min(42,drag.plan.scale*units*9));
@@ -223,7 +230,8 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
       ghost.firstElementChild.innerHTML=beadStamp(drag.source,pose.angle,'bead-in-hand',drag.view.pitch,drag.view.environment);
     }
     ghost.toggleAttribute('data-snapped',drag.snapped);
-    ghost.firstElementChild.setAttribute('transform',`translate(${p.x} ${p.y}) scale(${units*(drag.snapped?pose.scale:drag.plan.scale)})`);
+    const scale=drag.snapped?units*pose.scale:drag.stockScale??units*drag.scale;
+    ghost.firstElementChild.setAttribute('transform',`translate(${p.x} ${p.y}) scale(${scale})`);
 
   }
   function finish(event){

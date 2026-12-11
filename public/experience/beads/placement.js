@@ -1,12 +1,17 @@
 import {MAX_BEADS,MAX_LENGTH,minimumLength,strandLayout,cordPoint} from './model.js';
 import {beadWidth} from './mesh.js';
+import {onTrack} from './recess.js';
 
 const turn=2*Math.PI;
 const angleDistance=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 
 // Sample the visible cord in screen space so hit distances remain meaningful edge-on.
-function projectedArc(pitch,mode){
-  return Array.from({length:129},(_,i)=>cordPoint(turn*i/128,pitch,mode));
+function projectedArc({pitch,mode,track},layout,bead){
+  return Array.from({length:129},(_,i)=>{
+    if(!track)return cordPoint(turn*i/128,pitch,mode);
+    const p=onTrack(cordPoint(turn*i/128,0,mode),layout.radius,track,pitch,layout.pixelsPerMm*bead.size*track.scale/2);
+    return {x:p.x/layout.radius,y:p.y/layout.radius};
+  });
 }
 
 function nearestOnArc(arc,point,radius){
@@ -37,7 +42,7 @@ export function preparePlacement(strand,bead,from,view){
     centre+=width(neighbour)+gap;
     angles.push(view.yaw+turn*centre/circumference);
   }
-  const arc=projectedArc(view.pitch,view.mode);
+  const arc=projectedArc(view,layout,bead);
   const freeRadius=strandLayout({...strand,beads:rest},view).radius;
   return {
     scale:layout.positions.at(-1).scale,

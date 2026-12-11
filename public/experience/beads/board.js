@@ -32,7 +32,7 @@ export function boardSpec(layers,mode,material,layout){
     const {radius,positions}=plan;
     if(scale===1)pixelsPerMm=plan.pixelsPerMm;
     const half=Math.max(8,...positions.map(p=>9*p.scale*scale));
-    return {radius:radius*scale,dy:(i-(layers.length-1)/2)*spread,half:Math.min(42,Math.ceil((half+4)/2)*2)};
+    return {scale,radius:radius*scale,dy:(i-(layers.length-1)/2)*spread,half:Math.min(42,Math.ceil((half+4)/2)*2)};
   });
   const margin=Math.max(...tracks.map(t=>t.half))+16;
   const rise=spread*(layers.length-1)/2;
@@ -46,7 +46,7 @@ export function boardSpec(layers,mode,material,layout){
 // Undo the same perspective and recessed floor height used by the board renderer.
 export function wellPoint(spec,pitch,point,radius=0){
   const sin=Math.sin(pitch),cos=Math.cos(pitch);
-  if(cos<.23)return null;
+  if(cos<.1)return null;
   const y=(point.y+(radius-9)*sin)/(cos+.18*point.y*sin/150);
   const x=point.x*(1-.18*y*sin/150);
   const index=spec.wells.findIndex(w=>box(x-w.x,y-w.y,w.w,w.h,w.r)<=0);
@@ -57,7 +57,7 @@ export function wellPoint(spec,pitch,point,radius=0){
 
 // Inside a well, keep the centre one bead radius away from the rounded rim.
 export function sampleTarget(spec,pitch,point,samples,sample){
-  const pos=wellPoint(spec,pitch,point,sample.radius);
+  const pos=wellPoint(spec,pitch,point,sample.height??sample.radius);
   if(!pos)return null;
   const w=spec.wells[pos.well],inset=sample.radius+5;
   const r=Math.max(0,w.r-inset);
@@ -117,20 +117,19 @@ export function sampleLayout(layers,spec,widthOf,entries=[]){
   const size=bead=>bead.size*scale*.5*Math.max(1,widthOf(bead),bead.form?.depth??1);
   const kinds=[...types.values()].filter(b=>!used.has('all'+recipeKey(b)));
   if(!kinds.length&&!loose.length)return [];
-  const area=wells.reduce((a,w)=>a+(2*w.w-12)*(2*w.h-12),0);
-  const areaUsed=3*kinds.reduce((sum,b)=>sum+size(b)**2,0)+loose.reduce((sum,p)=>sum+size(p.bead)**2,0);
-  const budget=Math.min(loose.length ? .9 : 1,Math.sqrt(.46*area/(Math.PI*areaUsed)));
+  // A finite well can run out of space. Never miniaturise the stock or
+  // rescale beads already in the well when a new bead is dropped.
   const placed=[];
   function place(bead,basin,cx,cy,angle,entry,copy){
     const custom=copy===undefined;
-    const r=size(bead),radius=Math.min(r*budget,Math.min(basin.w,basin.h)-6);
-    if(radius<.8&&!custom)return;
+    const radius=size(bead);
+    if(radius+5>Math.min(basin.w,basin.h))return;
     for(let j=0;j<280;j++){
       const d=Math.sqrt(j/280)*Math.max(basin.w,basin.h)*1.65;
       const x=cx+Math.cos(j*2.4+angle)*d,y=cy+Math.sin(j*2.4+angle)*d;
       if(box(x,y,basin.w,basin.h,basin.r)>-radius-5+1e-7)continue;
       if(placed.some(p=>(x-p.x)**2+(y+basin.y-p.y)**2<(radius+p.radius+.65)**2))continue;
-      placed.push({x,y:y+basin.y,radius,bead,scale:scale*radius/r*bead.size/18,angle,custom,entry,copy,
+      placed.push({x,y:y+basin.y,radius,height:scale*bead.size/2,bead,scale:scale*bead.size/18,angle,custom,entry,copy,
         well:wells.indexOf(basin),u:x/basin.w,v:y/basin.h});
       break;
     }
@@ -282,7 +281,7 @@ function project(canvas,surface,pitch,quick){
   ctx.putImageData(image,0,0);
   return {x:-halfW,y:-halfH,width:halfW*2,height:halfH*2};
 }
-export function boardRenderer(canvas,point,signal){
+export function boardRenderer(canvas,point,signal,onReady){
   let key,surface,view,bounds,worker,timer,current;
   // Exports require a complete surface immediately. Interactive edits get a
   // small preview while a worker bakes the grain and height map off-thread.
@@ -290,6 +289,7 @@ export function boardRenderer(canvas,point,signal){
     if(id!==key||signal.aborted)return;
     surface=baked;
     bounds=project(canvas,surface,current.pitch,current.quick);
+    onReady?.();
   }
   if(signal&&typeof Worker==='function'&&typeof OffscreenCanvas==='function'){
     try{
@@ -302,7 +302,7 @@ export function boardRenderer(canvas,point,signal){
       signal.addEventListener('abort',()=>{clearTimeout(timer);worker?.terminate();},{once:true});
     }catch{worker=null;}
   }
-  return (spec,pitch,quick=false)=>{
+  function render(spec,pitch,quick=false){
     const id=JSON.stringify(spec);
     current={spec,pitch,quick};
     if(key!==id){
@@ -315,5 +315,7 @@ export function boardRenderer(canvas,point,signal){
     const camera=pitch+':'+quick;
     if(view!==camera){bounds=project(canvas,surface,pitch,quick||surface.k<1);view=camera;}
     return bounds;
-  };
+  }
+  render.surface=()=>surface;
+  return render;
 }

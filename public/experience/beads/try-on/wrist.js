@@ -70,17 +70,30 @@ export function wristPose(points,world,label,vw,vh,width,height,measure){
     basis,
     hand:label.categoryName,
   };
-  if(measure&&alongXY>.45&&sLen>8){
+  if(measure&&alongXY>.2&&sLen>8){
     // The camera sees the narrow axis of the wrist ellipse during a turn.
     const nx=-sy/sLen,ny=sx/sLen;
     const projected=radius*Math.hypot(across.x*nx+across.y*ny,WRIST_ASPECT*(depth.x*nx+depth.y*ny));
     if(projected>=10){
-      const fit=measure(pose.x,pose.y,nx,ny,projected);
+      const fit=measure(pose.x,pose.y,nx,ny,projected,pose.hand);
       if(fit){
+        const angle=fit.angle??0,c=Math.cos(angle),s=Math.sin(angle);
+        const normal=new Vector3(nx*c-ny*s,nx*s+ny*c,0);
+        // Carry wrist roll into the measured plane. A flexed palm can point
+        // at the camera while the forearm is still parallel to the screen.
+        const oldNormal=new Vector3(nx,ny,0);
+        const roll=across.dot(oldNormal);
+        const tilt=across.dot(new Vector3().crossVectors(along,oldNormal));
+        const z=along.z*(.68-.43*Math.abs(s));
+        along.set(normal.y,-normal.x,0).multiplyScalar(Math.sqrt(1-z*z)).setZ(z);
+        across.crossVectors(along,normal).multiplyScalar(tilt).addScaledVector(normal,roll).normalize();
+        depth.crossVectors(along,across);
+        basis.setFromRotationMatrix(new Matrix4().makeBasis(across,depth,along));
         pose.fitAge=0;
-        pose.x+=nx*fit.offset;
-        pose.y+=ny*fit.offset;
-        pose.radius*=fit.radius/projected;
+        pose.x+=normal.x*fit.offset;
+        pose.y+=normal.y*fit.offset;
+        pose.radius=fit.radius/Math.hypot(across.dot(normal),WRIST_ASPECT*depth.dot(normal));
+        pose.anchor={x:wrist.x+ux*shift,y:wrist.y+uy*shift};
       }
     }
   }
@@ -95,12 +108,18 @@ export function trackWrist(poses,previous,elapsed){
   if(cost(next)>previous.radius*4||elapsed>300)return next;
   // Ease out of an edge fit when a sleeve or motion blur briefly hides the wrist.
   if(next.fitAge===undefined&&previous.fitAge<180&&previous.hand===next.hand){
-    next={...next,fitAge:previous.fitAge+elapsed};
+    const anchor={x:next.x,y:next.y};
+    next={...next,fitAge:previous.fitAge+elapsed,anchor};
+    if(previous.anchor){
+      next.x+=previous.x-previous.anchor.x;
+      next.y+=previous.y-previous.anchor.y;
+    }
   }
   const k=1-Math.exp(-elapsed/58);
   const mix=(a,b)=>a+(b-a)*k;
   const radiusWeight=next.fitAge>0?1-Math.exp(-elapsed/180):k;
   const radius=previous.radius+(next.radius-previous.radius)*radiusWeight;
-  return {...next,x:mix(previous.x,next.x),y:mix(previous.y,next.y),radius,
-    basis:previous.basis.clone().slerp(next.basis,k)};
+  const anchor=previous.anchor&&next.anchor?{x:mix(previous.anchor.x,next.anchor.x),y:mix(previous.anchor.y,next.anchor.y)}:next.anchor;
+  return {...next,anchor,x:mix(previous.x,next.x),y:mix(previous.y,next.y),radius,
+    basis:previous.basis.clone().slerp(next.basis,radiusWeight)};
 }

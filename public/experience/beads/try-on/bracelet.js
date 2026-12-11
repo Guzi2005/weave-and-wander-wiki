@@ -71,6 +71,13 @@ export async function braceletRenderer(canvas,design){
     a.set(1,0,0).applyQuaternion(pose.basis);
     b.set(0,1,0).applyQuaternion(pose.basis);
     axis.set(0,0,1).applyQuaternion(pose.basis);
+    // The visible arc ends at the two screen-space tangencies, not at a
+    // fixed depth. Only the outer tips of beads turning behind the arm show.
+    const wrap=!neck&&worn&&Math.hypot(axis.x,axis.y)>.16;
+    const normal=Math.atan2(axis.x,-axis.y),nx=Math.cos(normal),ny=Math.sin(normal);
+    const an=a.x*nx+a.y*ny,bn=(b.x*nx+b.y*ny)*WRIST_ASPECT;
+    const edge=Math.hypot(an,bn);
+    const sign=Math.sign(b.z*an-a.z*bn);
     const visible=[];
     for(const row of rows){
       function project(t){
@@ -82,9 +89,10 @@ export async function braceletRenderer(canvas,design){
         // part of a necklace lies on the front of the chest.
         const depth=neck?a.z*s-axis.z*.74*c:a.z*s+b.z*y;
         const depthSpan=neck?Math.hypot(a.z,axis.z*.74):Math.hypot(a.z,b.z*WRIST_ASPECT);
+        const behind=wrap?sign*(an*c-bn*s)/edge:0;
         return {x:radius*(a.x*s+b.x*y+axis.x*z),y:radius*(a.y*s+b.y*y+axis.y*z),
           z:a.z*s+b.z*y+axis.z*z,dx:a.x*c-b.x*vertical*s+axis.x*dz,dy:a.y*c-b.y*vertical*s+axis.y*dz,
-          visible:!worn||depthSpan<.16||depth<=depthSpan*.28};
+          behind,visible:wrap?behind<=0:!worn||depthSpan<.16||depth<=depthSpan*.28};
       }
       ctx.beginPath();
       let pen=false;
@@ -101,13 +109,36 @@ export async function braceletRenderer(canvas,design){
       ctx.restore();
       for(const bead of row.beads){
         const p=project(bead.angle);
-        if(p.visible)visible.push({...p,bead});
+        if(p.visible||(p.behind>0&&p.behind<.64))visible.push({...p,bead});
       }
     }
     visible.sort((p,q)=>q.z-p.z);
-    for(const {x,y,dx,dy,bead} of visible){
+    if(wrap){
+      // Keep contact shadows on the skin. The back arc only protrudes past
+      // the silhouette and must not cast a second band across the wrist.
+      ctx.save();ctx.rotate(normal);ctx.beginPath();
+      ctx.rect(-edge*radius,-h-w,2*edge*radius,2*(h+w));ctx.clip();ctx.rotate(-normal);
+      ctx.fillStyle='#28170e';
+      for(const {x,y,bead,behind} of visible){
+        if(behind>0)continue;
+        const r=bead.scale*radius*9;
+        for(let i=0;i<4;i++){
+          ctx.globalAlpha=.055;
+          ctx.beginPath();ctx.arc(x+r*.09,y+r*.19,r*(.72+i*.16),0,turn);ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+    for(const {x,y,dx,dy,bead,behind} of visible){
       const size=bead.span*bead.scale*radius;
-      ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));
+      ctx.save();
+      if(behind>0){
+        const side=Math.sign(x*nx+y*ny);
+        ctx.rotate(normal);ctx.beginPath();
+        ctx.rect(side*edge*radius,-h-w,side*radius*2,2*(h+w));ctx.clip();
+        ctx.rotate(-normal);
+      }
+      ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));
       ctx.scale(.76+.24*Math.min(1,Math.hypot(dx,dy)),1);
       ctx.drawImage(bead.image,-size/2,-size/2,size,size);ctx.restore();
     }

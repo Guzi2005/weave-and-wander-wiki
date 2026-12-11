@@ -254,7 +254,7 @@ export function renderStamp(bead,angle,pitch,environment,id){
   const n=id.startsWith('thumb-')?48:id.startsWith('focus-')?768:id.startsWith('zoom-')?352:
     invariant&&/^(moving-|small-|sample-)/.test(id)?216:
     id.startsWith('moving-')?112:id.startsWith('small-')?80:
-    id.startsWith('export-')||id==='stone'?256:/^(bead-ring|stack-|bead-in-hand|bead-rolling)/.test(id)?216:104;
+    id.startsWith('export-')||id==='stone'?256:/^(bead-ring|stack-|bead-in-hand|bead-rolling|sample-)/.test(id)?216:104;
   // Physical diameter is applied by the SVG pose, not by the material shader.
   const {size,...appearance}=bead;
   const key=JSON.stringify([appearance,angle.toFixed(3),pitch.toFixed(3),environment,n]);
