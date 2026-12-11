@@ -1,3 +1,4 @@
+import { nameDrawing } from '../drawing-name.js';
 import { structureView, placeNode, bindStructureDrag } from './structure.js';
 import { illustrateChoices } from './samples.js';
 import { bindDock, dockControls } from './dock.js';
@@ -142,7 +143,6 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     <div class="ag-frame"><div class="ag-stage-svg" data-ag-svg hidden></div></div>
 
     <div class="ag-caption">
-      <input class="ag-name" data-ag-name value="${escape(name)}" maxlength="100" aria-label="挂件作品名称">
       <div class="ag-subline" data-ag-telemetry>
         <span data-ag-summary>${initialLayout.nodeCount} 节点 · ${initialLayout.totalHeightCm} cm</span>
         <span>悬轴 ω <strong data-tel="omega">0°/s</strong></span>
@@ -813,10 +813,6 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       moveBranch = target.checked;
       return;
     }
-    if (target.matches('[data-ag-name]')) {
-      name = target.value;
-      return;
-    }
     if (target.matches('[data-ag-omega]')) {
       spinDeg = target.valueAsNumber;
       spinMode = Math.abs(spinDeg) < 1 ? 'manual' : 'spin';
@@ -997,9 +993,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     if (btn.dataset.agPreset) {
       const preset = AIGALA_PRESETS.find(p => p.id === btn.dataset.agPreset);
       if (!preset) return;
-      name = preset.name;
-      const nameInput = root.querySelector('[data-ag-name]');
-      if (nameInput) nameInput.value = name;
+      if (!savedId) name = preset.name;
       commit(makeAigalaPreset(preset.id), { refit: true });
       return;
     }
@@ -1294,15 +1288,13 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       past.push(structuredClone(design));
       commit(future.pop(), { record: false, refit: true });
     } else if (action === 'save') {
-      try {
-        const cleanName = (name || '').trim().slice(0, 100) || '德昂族爱情之眼';
+      nameDrawing(root, signal, name, cleanName => {
         const row = shelf.put({ id: savedId || undefined, kind: 'drawing', name: cleanName, payload: parseAigala(design) });
+        name = row.name;
         savedId = row.id;
         syncToolbar();
         notice('已保存到本机素材柜，可在个人主页或素材柜继续编辑。');
-      } catch (error) {
-        notice(error.message, true);
-      }
+      });
     } else if (action === 'ar') {
       openAigalaArDialog(() => parseAigala(design), signal);
     } else if (['randomize','random-structure','random-both'].includes(action)) {

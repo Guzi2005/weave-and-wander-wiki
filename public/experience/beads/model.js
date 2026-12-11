@@ -62,7 +62,7 @@ export const PRESETS = [
   {name:'林间木语', length:22, pattern:[4,6,2,4,5,3,4,2], repeat:3},
   {name:'靛蓝长链', length:42, pattern:[7,3,2,0,3,7,2,3], repeat:5},
   {id:'ainu-necklace', name:'阿伊努项链', ...AINU_NECKLACE},
-  {id:'ainu-bracelet', name:'阿伊努手串', ...AINU_BRACELET},
+  {id:'ainu-bracelet', name:'海豹之歌', ...AINU_BRACELET},
   {id:'frosted',name:'彩芯磨砂',length:21.6,beads:frostedBeads},
   ...SPRING_DESIGNS,
 ];
@@ -113,6 +113,14 @@ export function parseStrand(raw) {
   if(raw.board!==undefined){
     if(typeof raw.board!=='string'||!Object.hasOwn(boards,raw.board))throw Error('排珠底座无效。');
     design.board=raw.board;
+  }
+  if(raw.boardBeads!==undefined){
+    if(!Array.isArray(raw.boardBeads)||raw.boardBeads.length>MAX_BEADS)throw Error('底座样珠数量无效。');
+    design.boardBeads=raw.boardBeads.map(item=>{
+      if(!item||![0,1].includes(item.well)||![item.u,item.v].every(n=>Number.isFinite(n)&&Math.abs(n)<=1))
+        throw Error('底座样珠位置无效。');
+      return {well:item.well,u:item.u,v:item.v,bead:parseBead(item.bead)};
+    });
   }
   if(raw.matColor!==undefined){
     if(typeof raw.matColor!=='string'||!/^#[a-f0-9]{6}$/i.test(raw.matColor))throw Error('桌垫颜色无效。');
@@ -230,13 +238,14 @@ export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=fa
     ${apexMarks}
     ${beads.map(b=>b.svg).join('')}`;
 }
-export function boardSamples(layers,spec,pitch,environment){
+export function boardSamples(samples,pitch,environment,interactive=false){
   const sin=Math.sin(pitch),cos=Math.cos(pitch);
   if(cos<.23)return '';
-  return sampleLayout(layers,spec,beadWidth).map(({x,y,radius,bead,scale,angle},i)=>{
+  return samples.map(({x,y,radius,bead,scale,angle,custom},i)=>{
     const m=1/(1-.18*y*sin/150),z=radius-9;
     const shadow=`<ellipse cy="${(y*cos+9*sin)*m}" cx="${x*m+1}" rx="${radius*m}" ry="${radius*m*cos}" fill="#30261d" opacity=".22"/>`;
-    return shadow+`<g transform="translate(${x*m} ${(y*cos-z*sin)*m}) scale(${scale*m})">${beadStamp(bead,angle,'sample-'+i,pitch,environment)}</g>`;
+    const hit=interactive?`<circle r="${radius/scale}" fill="transparent" pointer-events="all"/>`:'';
+    return shadow+`<g ${interactive?`data-board-sample="${i}"${custom?' data-loose=""':''}`:''} transform="translate(${x*m} ${(y*cos-z*sin)*m}) scale(${scale*m})">${hit}${beadStamp(bead,angle,'sample-'+i,pitch,environment)}</g>`;
   }).join('');
 }
 export function exportStrandSvg(payload) {
@@ -246,7 +255,7 @@ export function exportStrandSvg(payload) {
     const canvas=document.createElement('canvas');
     const spec=boardSpec(layers,design.mode,design.board,strandLayout);
     const {x,y,width,height}=boardRenderer(canvas,cordPoint)(spec,PITCH);
-    base=`<svg width="480" height="400" viewBox="${layerViewBox(layers,-1,design.mode,design.board)}"><image x="${x}" y="${y}" width="${width}" height="${height}" href="${canvas.toDataURL()}"/>${boardSamples(layers,spec,PITCH,design.environment)}</svg>`;
+    base=`<svg width="480" height="400" viewBox="${layerViewBox(layers,-1,design.mode,design.board)}"><image x="${x}" y="${y}" width="${width}" height="${height}" href="${canvas.toDataURL()}"/>${boardSamples(sampleLayout(layers,spec,beadWidth,design.boardBeads),PITCH,design.environment)}</svg>`;
   }
   const drawing=layers.map((strand,i)=>`<svg width="480" height="400" viewBox="${layerViewBox(layers,i,design.mode,design.board)}">${strandDrawing(strand,{prefix:'export-'+i,mode:design.mode,environment:design.environment})}</svg>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="400" viewBox="0 0 480 400"><rect width="480" height="400" fill="${design.matColor??'#eeeee6'}"/>${base}${drawing}</svg>`;

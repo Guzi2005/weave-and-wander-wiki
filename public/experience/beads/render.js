@@ -251,7 +251,7 @@ export function renderStamp(bead,angle,pitch,environment,id){
   const invariant=bead.shape==='round'&&roundness(bead)===1&&!bead.form&&!bead.czech&&
     !bead.frosted?.offset&&(!bead.frosted?.grain||environment==='flat')&&materialNodes(bead).layers?.length===0;
   if(invariant){angle=0;pitch=0;}
-  const n=id.startsWith('focus-')?768:id.startsWith('zoom-')?352:
+  const n=id.startsWith('thumb-')?48:id.startsWith('focus-')?768:id.startsWith('zoom-')?352:
     invariant&&/^(moving-|small-|sample-)/.test(id)?216:
     id.startsWith('moving-')?112:id.startsWith('small-')?80:
     id.startsWith('export-')||id==='stone'?256:/^(bead-ring|stack-|bead-in-hand|bead-rolling)/.test(id)?216:104;

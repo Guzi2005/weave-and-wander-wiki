@@ -5,14 +5,13 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 [data-app=beads] .xp-hud .xp-back{border:0}
 [data-app=beads] .xp-hud-icon,[data-app=beads] .xp-hud-shelf img{display:none}
 [data-app=beads] .xp-hud .xp-hud-shelf{color:var(--bead-ink)}
-.bead-studio{--drawer:0px;display:grid;grid-template-columns:minmax(0,1fr) 36px var(--drawer);grid-template-rows:minmax(0,1fr);height:100%;min-width:0;padding:0 clamp(8px,2vw,32px);color:var(--bead-ink);font-family:var(--sans)}
-.bead-studio.bead-open{--drawer:clamp(246px,25vw,320px)}
+.bead-studio{position:relative;height:100%;color:var(--bead-ink);font-family:var(--sans);--drawer:0px}
+.bead-studio.bead-open{--drawer:clamp(300px,26vw,370px)}
 .bead-board,.bead-panel{min-width:0;min-height:0;display:flex;flex-direction:column}
 .bead-board{padding:clamp(4px,1.4vh,16px) 0 0}
 .bead-titlebar,.bead-panel-head,.bead-current,.bead-tray-tools,.bead-size-row,.bead-edit-actions,.bead-color-row,.bead-tint,.bead-length{display:flex;align-items:center;gap:8px}
 .bead-titlebar,.bead-panel-head,.bead-tray-tools{justify-content:space-between}
 .bead-title{min-width:0;flex:1}
-.bead-studio input[data-bead-name]:not([type=color]):not([type=file]){width:100%;padding:0;background:transparent;color:var(--bead-ink);font:500 clamp(20px,2.35vw,36px)/1.3 var(--serif);letter-spacing:.035em}
 .bead-reading{display:flex;gap:8px;color:var(--bead-muted);font-size:12px}
 .bead-reading [data-count]::before{content:'·';margin-right:8px}
 .bead-history{display:flex;align-items:center}
@@ -31,7 +30,7 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-board-foot .bead-try-button:hover,.bead-board-foot .bead-try-button:focus-visible{border:1px solid currentColor}
 .bead-board-foot [data-bead-action=free]{touch-action:none;width:58px;height:50px;padding:4px;background:none}
 [data-bead-action=free] svg{display:block;width:100%;height:100%}
-[data-ring-bead][data-selected] .bead-art,[data-bead-action=free][aria-pressed=true] svg>g,.bead-studio :is([data-slot],[data-choice=shape])[aria-pressed=true] svg>g{
+[data-ring-bead][data-selected] .bead-art,.bead-studio :is([data-slot],[data-choice=shape])[aria-pressed=true] svg>g{
   filter:drop-shadow(0 2px 2px #1c675f60) brightness(1.08)
 }
 .bead-camera-dialog[open]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#171c1c}
@@ -132,7 +131,6 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-edit-actions{flex-wrap:wrap;gap:5px}
 .bead-edit-actions [data-bead-action=remove]{color:#95462f}
 @media(max-width:760px) and (orientation:portrait){
-  .bead-studio,.bead-studio.bead-open{grid-template-columns:minmax(0,1fr) 34px;grid-template-rows:minmax(0,1fr) auto;padding-inline:10px}
   .bead-board{grid-column:1/-1;grid-row:1;padding:2px 0 0}
   .bead-rail{grid-column:2;grid-row:1;z-index:1;margin-top:56px;padding:0}
   .bead-panel{grid-row:2;grid-column:1/-1;max-height:43dvh;padding:0 0 5px}
@@ -174,18 +172,16 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-context{position:absolute;z-index:50;background:#fffff6d9;backdrop-filter:blur(20px);border-radius:15px;box-shadow:0 8px 30px #1b382b25;padding:5px}
 .bead-context button{display:flex;gap:9px;align-items:center;padding:9px 15px;font:14px var(--sans)}
 .bead-context button svg{width:18px;height:18px}
-.bead-studio{position:relative;padding:0 16px 16px;grid-template-columns:minmax(0,1fr) 48px var(--drawer);column-gap:10px;--bead-active:#266650;--bead-wash:#d6e6da}
-.bead-studio.bead-open{--drawer:clamp(300px,26vw,370px)}
-.bead-studio .bead-board{padding:8px 8px 0;position:relative}
+.bead-studio{--bead-active:#266650;--bead-wash:#d6e6da;--gutter:16px;--hud:calc(48px + env(safe-area-inset-top,0px))}
 .bead-studio .bead-panel{padding:14px 15px 10px}
 .bead-studio .bead-panel-head{gap:4px;margin:0 0 8px}
 .bead-studio .bead-panel-head h2{font:600 16px var(--sans);margin-right:auto}
 .bead-studio .bead-rail{margin-top:9px;padding:5px;gap:5px;z-index:2;align-items:center}
 .bead-studio .bead-rail button{width:38px;height:38px;border-radius:15px}
 .bead-studio .bead-rail button[aria-expanded=true],.bead-studio .bead-edit-actions button:first-child{color:white;background:var(--bead-active)}
-.bead-studio .bead-mat{position:relative}
-.bead-studio.custom-mat .bead-mat{background:var(--mat);border-radius:20px}
-.bead-studio .bead-history,.bead-studio .bead-layout-tools,.bead-studio .bead-board-foot button{border:0;backdrop-filter:blur(18px);background:#ffffff75;border-radius:17px;box-shadow:0 5px 20px #2b4b3b09;padding:4px}
+
+.bead-studio.custom-mat .bead-mat{background:var(--mat)}
+.bead-studio .bead-history,.bead-studio .bead-layout-tools,.bead-studio .bead-board-foot .bead-try-button{border:0;backdrop-filter:blur(18px);background:#ffffff75;border-radius:17px;box-shadow:0 5px 20px #2b4b3b09;padding:4px}
 .bead-studio .bead-titlebar{gap:10px}
 .bead-studio .bead-reading{margin-top:3px}
 .bead-studio .bead-layout-tools{margin:7px 0 0;gap:4px;padding:4px 7px}
@@ -210,7 +206,7 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-studio .bead-colors button{height:28px;width:27px}
 .bead-studio .bead-colors svg{width:23px;height:23px}
 @media(max-width:760px) and (orientation:portrait){
-  .bead-studio,.bead-studio.bead-open{grid-template-columns:minmax(0,1fr) 42px;padding:0 8px 8px;gap:6px}
+
   .bead-studio .bead-board{padding:0}
   .bead-studio .bead-rail{margin-top:103px;padding:4px}
   .bead-studio .bead-rail button{width:34px;height:34px}
@@ -218,7 +214,6 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
   .bead-studio .bead-panel-head{margin-bottom:5px}
   .bead-studio .bead-history{padding:2px}
   .bead-studio .bead-layout-tools{padding:2px 4px;margin-top:1px}
-  .bead-studio .bead-board-center{margin-right:30px}
   .bead-studio .bead-board-foot{margin:0;position:absolute;left:0;bottom:0;right:0;pointer-events:none}
   .bead-board-foot button{pointer-events:auto}
   .bead-studio .bead-board-foot [data-bead-action=free]{height:43px;width:47px}
@@ -233,3 +228,51 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-bases [data-board=none] i{background:linear-gradient(150deg,transparent 47%,#84948b 48% 51%,transparent 52%),#4c73651c}
 .bead-bases [data-board=walnut] i{background:repeating-radial-gradient(ellipse at 28% 180%,#80543b 0 3px,#6a442e 4px 6px);box-shadow:inset 0 3px 3px #3d281ca6,0 3px #482a1c}
 .bead-bases [data-board=flock] i{background:radial-gradient(#aaa 30%,transparent 50%) 0 0/2px 2px,#c9cbc7;box-shadow:inset 0 3px 4px #585c598c,0 3px #888c89}
+
+/* All three projected surfaces share the full canvas. Only their initial
+   framing accounts for the floating controls. */
+.xp-app-shell[data-app=beads] .xp-workarea{position:absolute;inset:0}
+.xp-app-shell[data-app=beads] .xp-hud{position:absolute;inset:0 0 auto;pointer-events:none;padding-top:env(safe-area-inset-top,0px)}
+[data-app=beads] .xp-hud :is(a,button){pointer-events:auto}
+.xp-app-shell[data-app=beads] .xp-status{position:absolute;top:100px;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;background:#fffef3ed;border-radius:12px;margin:0;padding:6px 12px}
+.xp-app-shell[data-app=beads] .xp-status:empty{display:none}
+.bead-studio .bead-board,.bead-studio .bead-mat,.bead-studio .bead-board-center{position:absolute;inset:0;margin:0;padding:0}
+.bead-viewport{position:absolute;inset:calc(var(--hud) + 48px) calc(var(--drawer) + 78px) 54px var(--gutter);pointer-events:none}
+.bead-studio .bead-panel{position:absolute;right:var(--gutter);top:var(--hud);bottom:var(--gutter);width:var(--drawer);z-index:3}
+.bead-studio .bead-rail{position:absolute;top:var(--hud);right:calc(var(--drawer) + 1.5 * var(--gutter));margin:0}
+.bead-studio .bead-layout-tools{position:absolute;left:var(--gutter);top:var(--hud);margin:0;max-width:calc(100% - var(--drawer) - 260px);z-index:2}
+.bead-studio .bead-titlebar{position:absolute;right:calc(var(--drawer) + 88px);top:var(--hud);z-index:2;gap:12px}
+.bead-studio .bead-board-foot{position:absolute;inset:auto calc(var(--drawer) + 2 * var(--gutter)) var(--gutter) var(--gutter);margin:0;pointer-events:none;z-index:2}
+.bead-board-foot button{pointer-events:auto}
+.bead-studio .bead-board-foot .bead-try-button{border-radius:50%}
+.bead-studio .bead-board-foot button[data-bead-action=free]{width:72px;height:66px;padding:0;border:0;box-shadow:none;background:none;backdrop-filter:none}
+.bead-studio .bead-board-foot button[data-bead-action=free]:hover{transform:scale(1.08)}
+.bead-studio .bead-board-foot button[data-bead-action=free]:focus-visible{outline:2px dotted currentColor;border-radius:50%}
+.bead-board-center [data-ring]{pointer-events:none}
+.bead-board-center [data-ring-bead],.bead-board-center [data-board-sample]{pointer-events:auto;cursor:pointer}
+.bead-board-center [data-board-sample]:hover{filter:drop-shadow(0 0 2px #fff)}
+.bead-presets{gap:6px}
+.bead-studio .bead-presets button{display:grid;justify-items:center;gap:3px;padding:5px 3px 7px;background:#ffffff52}
+.bead-presets svg{width:100%;height:88px;pointer-events:none}
+.bead-studio .bead-presets button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--bead-active)}
+@media(max-width:1080px){
+  .bead-studio .bead-reading{position:absolute;right:0;top:44px;white-space:nowrap}
+}
+@media(max-width:760px) and (orientation:portrait){
+  .bead-studio,.bead-studio.bead-open{--gutter:9px;--drawer:0px;--sheet:0px}
+  .bead-studio.bead-open{--sheet:min(41dvh,380px)}
+  .bead-studio .bead-panel{inset:auto var(--gutter) var(--gutter);height:var(--sheet);width:auto}
+  .bead-studio .bead-rail{top:calc(var(--hud) + 53px);right:var(--gutter)}
+  .bead-studio .bead-layout-tools{max-width:calc(100% - 18px)}
+  .bead-studio .bead-titlebar{top:auto;bottom:calc(var(--sheet) + 22px);right:50%;transform:translateX(50%)}
+  .bead-studio .bead-reading{top:auto;bottom:43px;right:50%;transform:translateX(50%)}
+  .bead-studio .bead-board-foot{bottom:calc(var(--sheet) + 14px)}
+  .bead-viewport{inset:calc(var(--hud) + 54px) 38px calc(var(--sheet) + 75px) 6px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .bead-studio{--gutter:6px}
+  .bead-studio.bead-open{--drawer:min(40vw,300px)}
+  .bead-studio .bead-titlebar{top:auto;bottom:12px;right:calc(var(--drawer) + 70px)}
+  .bead-studio .bead-reading{display:none}
+  .bead-studio .bead-layout-tools{max-width:calc(100% - var(--drawer) - 80px)}
+}

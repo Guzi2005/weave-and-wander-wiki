@@ -43,9 +43,19 @@ export function boardSpec(layers,mode,material,layout){
   }):[{x:0,y:0,w:well,h:well,r:well}];
   return {mode,material,length,tracks,wells,pixelsPerMm,rx:(chain?83:150)+margin,ry:150+margin+rise,rise};
 }
-// Samples are visual references only. Pack in board coordinates, independently
-// of the orbit angle, and leave a clear margin on the rounded well walls.
-export function sampleLayout(layers,spec,widthOf){
+// Undo the same perspective and recessed floor height used by the board renderer.
+export function wellPoint(spec,pitch,point){
+  const sin=Math.sin(pitch),cos=Math.cos(pitch);
+  if(cos<.23)return null;
+  const y=(point.y-9*sin)/(cos+.18*point.y*sin/150);
+  const x=point.x*(1-.18*y*sin/150);
+  const index=spec.wells.findIndex(w=>box(x-w.x,y-w.y,w.w,w.h,w.r)<=0);
+  if(index<0)return null;
+  const w=spec.wells[index];
+  return {well:index,u:(x-w.x)/w.w,v:(y-w.y)/w.h};
+}
+
+export function sampleLayout(layers,spec,widthOf,loose=[]){
   const {wells}=spec;
   if(!wells.length)return [];
   const types=new Map();
@@ -54,25 +64,33 @@ export function sampleLayout(layers,spec,widthOf){
     const key=JSON.stringify(recipe);
     if(!types.has(key))types.set(key,bead);
   }
-  if(!types.size)return [];
+  if(!types.size&&!loose.length)return [];
   const scale=spec.pixelsPerMm;
-  const kinds=[...types.values()].map(bead=>({bead,r:bead.size*scale*.5*Math.max(1,widthOf(bead),bead.form?.depth??1)}));
+  const size=bead=>bead.size*scale*.5*Math.max(1,widthOf(bead),bead.form?.depth??1);
+  const kinds=[...types.values()];
   const area=wells.reduce((a,w)=>a+(2*w.w-12)*(2*w.h-12),0);
-  const budget=Math.min(1,Math.sqrt(.46*area/(3*Math.PI*kinds.reduce((a,k)=>a+k.r*k.r,0))));
+  const areaUsed=3*kinds.reduce((sum,b)=>sum+size(b)**2,0)+loose.reduce((sum,p)=>sum+size(p.bead)**2,0);
+  const budget=Math.min(loose.length ? .9 : 1,Math.sqrt(.46*area/(Math.PI*areaUsed)));
   const placed=[];
-  for(let copy=0;copy<3;copy++)for(const [i,kind] of kinds.entries()){
-    const basin=wells[i%wells.length],radius=kind.r*budget;
-    if(radius<.8)continue;
-    const phase=i*2.39996,offset=kinds.length>wells.length ? .53 : 0;
-    const cx=Math.sin(phase)*basin.w*offset,cy=Math.cos(phase)*basin.h*offset;
+  function place(bead,basin,cx,cy,angle,custom){
+    const r=size(bead),radius=Math.min(r*budget,Math.min(basin.w,basin.h)-6);
+    if(radius<.8&&!custom)return;
     for(let j=0;j<280;j++){
       const d=Math.sqrt(j/280)*Math.max(basin.w,basin.h)*1.65;
-      const x=cx+Math.cos(j*2.4+phase)*d,y=cy+Math.sin(j*2.4+phase)*d;
+      const x=cx+Math.cos(j*2.4+angle)*d,y=cy+Math.sin(j*2.4+angle)*d;
       if(box(x,y,basin.w,basin.h,basin.r)>-radius-5)continue;
       if(placed.some(p=>(x-p.x)**2+(y+basin.y-p.y)**2<(radius+p.radius+.65)**2))continue;
-      placed.push({x,y:y+basin.y,radius,bead:kind.bead,scale:scale*budget*kind.bead.size/18,angle:phase+copy*1.93});
+      placed.push({x,y:y+basin.y,radius,bead,scale:scale*radius/r*bead.size/18,angle,custom});
       break;
     }
+  }
+  for(const {bead,well,u,v} of loose){
+    const basin=wells[well]??wells[0];
+    place(bead,basin,u*basin.w,v*basin.h,.48,true);
+  }
+  for(let copy=0;copy<3;copy++)for(const [i,bead] of kinds.entries()){
+    const basin=wells[i%wells.length],phase=i*2.39996,offset=kinds.length>wells.length ? .53 : 0;
+    place(bead,basin,Math.sin(phase)*basin.w*offset,Math.cos(phase)*basin.h*offset,phase+copy*1.93,false);
   }
   return placed;
 }

@@ -33,7 +33,7 @@ test('串珠工坊支持至多 12× 放大与固定顶点UI开关', () => {
   const editorSrc = readFileSync(new URL('../public/experience/beads/editor.js', import.meta.url), 'utf8');
   const controlsSrc = readFileSync(new URL('../public/experience/beads/controls.js', import.meta.url), 'utf8');
   const dragSrc = readFileSync(new URL('../public/experience/beads/drag.js', import.meta.url), 'utf8');
-  assert.ok(editorSrc.includes('clamp(view.zoom*factor,1,12)'), '应支持最高 12× 视角放大');
+  assert.ok(editorSrc.includes('clamp(view.zoom*factor,.45,12)'), '应支持 45% 至 12× 视角缩放');
   assert.ok(editorSrc.includes('zoomView'), 'drag 与 editor 应打通 zoomView');
   assert.ok(dragSrc.includes('zoomView?.('), '滚轮与放大回调应接入 drag.js');
   assert.ok(controlsSrc.includes('data-bead-action="pin-apex"'), '工具栏应含固定顶点切换按钮');

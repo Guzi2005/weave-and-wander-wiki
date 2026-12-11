@@ -47,7 +47,6 @@ export function studioMarkup(){
     <div class="bead-context" role="menu" hidden><button role="menuitem" data-context-reset>${toolIcon('Orbit')}重设视角</button></div>
     <section class="bead-board" aria-label="排珠台">
       <header class="bead-titlebar"><div class="bead-title">
-        <input data-bead-name maxlength="100" type="text" aria-label="作品名称" title="编辑作品名称">
         <div class="bead-reading"><span data-reading></span><span data-count></span></div>
       </div><div class="bead-history">${historyButton(false)}${historyButton(true)}<button data-bead-action="reset-view" title="复位视角" aria-label="复位视角">${toolIcon('Orbit')}</button><button data-bead-action="save" title="保存到素材柜" aria-label="保存到素材柜">${toolIcon('Save')}</button></div></header>
       <div class="bead-mat"><div class="bead-layout-tools">
@@ -60,7 +59,7 @@ export function studioMarkup(){
         <button data-bead-action="unfocus" aria-label="退出聚焦" title="退出聚焦" hidden>${toolIcon('ScanLine')}</button>
         <span class="bead-zoom-group" role="group" aria-label="画布缩放"><button data-bead-action="zoom-out" aria-label="缩小视角" title="缩小">−</button><span class="bead-zoom-readout" data-zoom-readout>100%</span><button data-bead-action="zoom-in" aria-label="放大视角" title="放大">＋</button></span>
       </div>
-      <div class="bead-board-center"><svg data-board-base aria-hidden="true"><foreignObject><canvas xmlns="http://www.w3.org/1999/xhtml"></canvas></foreignObject><g data-board-samples=""></g></svg><div data-other-layers aria-hidden="true"></div><svg data-ring viewBox="-196 -180 392 360" tabindex="0" role="group" aria-label="首饰预览，双击聚焦珠子，拖动空白旋转，拖动珠子换位。左右键选珠，Shift 加左右键换位。"></svg></div>
+      <div class="bead-board-center"><div class="bead-viewport" aria-hidden="true"></div><svg data-board-base aria-hidden="true"><foreignObject><canvas xmlns="http://www.w3.org/1999/xhtml"></canvas></foreignObject><g data-board-samples=""></g></svg><div data-other-layers aria-hidden="true"></div><svg data-ring viewBox="-196 -180 392 360" tabindex="0" role="group" aria-label="首饰预览，双击聚焦珠子，左键拖动空白旋转，中键缩放，右键平移，拖动珠子换位。左右键选珠，Shift 加左右键换位。"></svg></div>
       <div class="bead-board-foot"><button data-bead-action="free" aria-label="添加自由珠"></button><button data-bead-action="try-on" class="bead-try-button" aria-label="相机试戴" title="相机试戴"><svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button></div>
       </div>
     </section>
@@ -86,7 +85,7 @@ export function studioMarkup(){
         <label class="bead-color-plus" title="打开调色板"><span aria-hidden="true">+</span><input type="color" data-color-picker aria-label="打开调色板"></label><div class="bead-colors">${colors.map(c=>`<button data-bead-color="${c}" aria-label="设为 ${c}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="${c}"/></svg></button>`).join('')}</div><button class="bead-dye" data-bead-action="dye" aria-label="给珠子染色" title="给珠子染色" aria-pressed="false">${beadIcon('bucket')}</button></div>
         <div class="bead-edit-actions"><button data-bead-action="collect">收入珠盘</button><button data-bead-action="remove">移除</button></div>
       </div>
-      <div data-panel="design" hidden><fieldset class="bead-choices"><legend>款式</legend><div class="bead-presets">${PRESETS.map((p,i)=>`<button data-bead-preset="${i}">${p.name}</button>`).join('')}<button data-bead-preset="empty">空白串线</button></div></fieldset>
+      <div data-panel="design" hidden><fieldset class="bead-choices"><legend>款式</legend><div class="bead-presets">${PRESETS.map((p,i)=>`<button data-bead-preset="${i}"><svg aria-hidden="true"></svg><span>${p.name}</span></button>`).join('')}<button data-bead-preset="empty"><svg aria-hidden="true" viewBox="-196 -180 392 360"><ellipse rx="150" ry="133" fill="none" stroke="#9a8465" stroke-width="4"/></svg><span>空白串线</span></button></div></fieldset>
         <label class="bead-length">线长<input data-bead-length type="number" min="3" max="${MAX_LENGTH}" step="0.1" aria-label="线长（厘米）"> cm</label>
         <label class="bead-pin-row" data-pin-row hidden><input type="checkbox" role="switch" data-pin-apex aria-label="固定项链顶点"> 固定项链顶点（首尾居中对称）</label>
         </div>

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseBead,parseLibraryItem} from '../public/experience/beads/recipe.js';
-import {boardSpec,sampleLayout} from '../public/experience/beads/board.js';
+import {boardSpec,sampleLayout,wellPoint} from '../public/experience/beads/board.js';
 import {beadWidth} from '../public/experience/beads/mesh.js';
 import {makePreset,layerViewBox,parseStrand,strandLayout} from '../public/experience/beads/model.js';
 import {catalogue} from '../public/experience/beads/library.js';
@@ -11,6 +11,24 @@ import {pressedMould} from '../public/experience/beads/pressed-mould.js';
 import {dieFor} from '../public/experience/beads/dies.js';
 
 const draw=(bead,pitch=0)=>renderPixels(bead,0,pitch,'studio',101,24);
+
+test('倾斜时可把自由珠放进两个样珠槽并随图纸保存，串长和串内珠不变',()=>{
+  const strand=makePreset('clover'),pitch=.72;
+  const spec=boardSpec([strand],strand.mode,strand.board,strandLayout);
+  const boardBeads=spec.wells.map(({x,y},well)=>{
+    const m=1/(1-.18*y*Math.sin(pitch)/150);
+    const pos=wellPoint(spec,pitch,{x:x*m,y:(y*Math.cos(pitch)+9*Math.sin(pitch))*m});
+    assert.equal(pos.well,well);
+    assert.ok(Math.abs(pos.v)<1e-6);
+    return {...pos,bead:makePreset('cat-eye').beads[well]};
+  });
+  const saved=parseStrand({...strand,boardBeads});
+  assert.deepEqual(saved,{...strand,boardBeads});
+  const samples=sampleLayout([strand],spec,beadWidth,saved.boardBeads);
+  assert.deepEqual(samples.filter(p=>p.custom).map(p=>p.bead),boardBeads.map(p=>p.bead));
+  assert.equal(wellPoint(spec,pitch,{x:300,y:0}),null);
+  assert.throws(()=>parseStrand({...strand,boardBeads:[{...boardBeads[0],u:2}]}));
+});
 
 test('珠盘样珠按配方去重，落在凹槽内，不计入作品',()=>{
   for(const id of ['clover','cat-eye','frosted']){

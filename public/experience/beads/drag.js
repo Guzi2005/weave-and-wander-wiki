@@ -4,8 +4,8 @@ import {strandLayout,cordPath} from './model.js';
 import {preparePlacement} from './placement.js';
 
 const ns='http://www.w3.org/2000/svg';
-export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,zoomView,restore,commit,rotate,focus}){
-  let drag=null,lastWheel=null,lastTap=null,suppressFreeClick=false;
+export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pan,zoomView,deposit,pickSample,restore,commit,rotate,focus}){
+  let draggedRight=false,drag=null,lastWheel=null,lastTap=null,suppressFreeClick=false;
   const freeButton=ui.querySelector('[data-bead-action=free]');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const ghost=document.createElementNS(ns,'svg');
@@ -22,14 +22,16 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,zo
     else if(redraw&&(current.plan||current.previewAngle!==undefined))restore();
   }
   function start(event){
-    const middle=event.button===1;
-    const onFree=freeButton?.contains(event.target);
-    if(drag||(!middle&&event.button!==0)||!event.isPrimary||(!onFree&&event.target.closest('button')))return;
-    const {strand,view,selected,free}=context(),hit=event.target.closest('[data-ring-bead]');
-    const from=!onFree&&hit?Number(hit.dataset.ringBead):!onFree&&middle?selected:-1;
-    const source=(onFree||(middle&&from<0))?free:strand.beads[from];
-    if(middle&&!source)return;
-    if(middle)event.preventDefault();
+    const middle=event.button===1,right=event.button===2;
+    const onFree=freeButton.contains(event.target);
+    if(drag||event.button>2||!event.isPrimary||(!onFree&&event.target.closest('button')))return;
+    draggedRight=false;
+    const {strand,view,free}=context();
+    const hit=right?null:event.target.closest('[data-ring-bead]');
+    const sample=event.target.closest('[data-board-sample]');
+    const from=hit?Number(hit.dataset.ringBead):-1;
+    const source=onFree?free:strand.beads[from];
+    if(middle||right)event.preventDefault();
     lastWheel=null;suppressFreeClick=false;
     const origin=hit?new DOMPoint().matrixTransform(hit.getScreenCTM()):null;
     const offset=origin?{x:origin.x-event.clientX,y:origin.y-event.clientY}:null;
@@ -38,7 +40,8 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,zo
     const central=!!hit&&Math.abs(offset.x)<=Math.max(2,hit.getBoundingClientRect().width*.22);
     const capture=onFree?freeButton:stage;
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,from,source,offset,onFree,capture,
-      central,view,strand,moved:false,leftOrigin:false,slot:from,mode:middle?'roll':null};
+      central,view,strand,moved:false,leftOrigin:false,slot:from,sample:sample?.dataset.boardSample,
+      mode:right?'pan':middle?(source?'roll':'zoom'):null};
     if(hit)select(from);
     capture.setPointerCapture(event.pointerId);
     stage.classList.add('bead-dragging');
@@ -123,6 +126,16 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,zo
     drag.mode??=drag.central&&Math.abs(dy)>Math.abs(dx)*1.3?'roll':'move';
     drag.moved=true;
     lastTap=null;
+    if(drag.mode==='pan'){
+      draggedRight=true;
+      pan(drag.view,dx,dy);
+      return;
+    }
+    if(drag.mode==='zoom'){
+      zoomView(Math.exp(((drag.lastY??0)-dy)*.009),drag.x,drag.y);
+      drag.lastY=dy;
+      return;
+    }
     if(drag.onFree)suppressFreeClick=true;
     if(drag.mode==='roll'){
       const angle=((Math.round((drag.source.angle??0)-dy*1.5)%360)+360)%360;
@@ -139,17 +152,26 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,zo
       drag.previewAngle=angle;
       return;
     }
-    if(!drag.source){orbit(drag.view,dx,dy,drag.y);return;}
-    if(!drag.plan){
+    if(!drag.source){
+      if(event.pointerType==='touch'&&drag.view.zoom>1.05)pan(drag.view,dx,dy);
+      else orbit(drag.view,dx,dy,drag.y);
+      return;
+    }
+    if(!drag.figures){
       if(drag.onFree)drag.source=instantiate(drag.source);
       drag.plan=preparePlacement(drag.strand,drag.source,drag.from,drag.view);
-      if(!drag.plan){clear(false);return;}
+      if(!drag.plan&&!drag.onFree){clear(false);return;}
       lift();
     }
     const screen=new DOMPoint(event.clientX+(drag.offset?.x??0),event.clientY+(drag.offset?.y??0));
     const matrix=ring.getScreenCTM(),units=Math.hypot(matrix.a,matrix.b);
     const point=screen.matrixTransform(matrix.inverse()),touch=event.pointerType==='touch';
     const snap=touch?8:5;
+    if(!drag.plan){
+      const p=screen.matrixTransform(ghost.getScreenCTM().inverse());
+      ghost.firstElementChild.setAttribute('transform',`translate(${p.x} ${p.y}) scale(1.5)`);
+      return;
+    }
     const approach=Math.max(touch?28:22,Math.min(42,drag.plan.scale*units*9));
     const target=drag.plan.locate(point,approach/units,drag.slot??-1);
     const slot=target?.slot??-1,yaw=target?.yaw??drag.view.yaw;
@@ -176,6 +198,24 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,zo
     update(event);
     if(!drag)return;
     const {from,slot,plan,moved,previewView,previewAngle,source,mode,onFree}=drag;
+    if(mode==='pan'||mode==='zoom'){
+      clear(false);
+      if(mode==='zoom'&&!moved){
+        const {selected,strand}=context();
+        if(selected>=0)rotate(selected,(strand.beads[selected].angle??0)+15,true);
+      }
+      return;
+    }
+    if(onFree&&moved&&mode!=='roll'&&deposit(event.clientX,event.clientY)){
+      clear(true);
+      return;
+    }
+    if(!moved&&drag.sample!==undefined){
+      const index=Number(drag.sample);
+      clear(false);
+      pickSample(index);
+      return;
+    }
     if(mode==='roll'){
       const angle=previewAngle??((source.angle??0)+15);
       clear(true);
@@ -203,6 +243,13 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,zo
       if(drag?.id===event.pointerId)clear(true);
     },{signal});
   }
+  stage.addEventListener('contextmenu',event=>{
+    if(drag?.mode==='pan'||draggedRight){
+      event.preventDefault();
+      event.stopPropagation();
+      draggedRight=false;
+    }
+  },{signal});
   freeButton.addEventListener('click',event=>{
     if(!suppressFreeClick||!event.detail)return;
     suppressFreeClick=false;event.preventDefault();event.stopPropagation();

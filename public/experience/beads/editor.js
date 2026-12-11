@@ -1,4 +1,6 @@
-import {boardRenderer,boardSpec} from './board.js';
+import {nameDrawing} from '../drawing-name.js';
+import {beadWidth} from './mesh.js';
+import {boardRenderer,boardSpec,sampleLayout,wellPoint} from './board.js';
 import {frostPanel,frostMode,frostInput,syncFrost} from './frost-panel.js';
 import {craftPanel,craftChoice,craftInput,syncPalette} from './craft-panel.js';
 import {hasDie} from './czech.js';
@@ -26,13 +28,14 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   }
   let trayError=false;
   try{tray=readTray(localStorage);}catch{tray=defaultTray();trayError=true;}
-  let state={layers:strandLayers(strand),index:strand.activeLayer??0,mode:strand.mode??'bracelet',
+  let state={boardBeads:strand.boardBeads??[],layers:strandLayers(strand),index:strand.activeLayer??0,mode:strand.mode??'bracelet',
     pinApex:Boolean(strand.pinApex),board:strand.board??'none',environment:strand.environment??'studio',matColor:strand.matColor??'#eeeee6',name,tray,selected:-1,slot:'free'};
   const current=()=>state.layers[state.index];
   function design(){
     const [first,...layers]=state.layers;
     return {schema:'ww-bead-strand',version:1,...first,layers,activeLayer:state.index,
       mode:state.mode,...(state.mode==='necklace'&&state.pinApex?{pinApex:true}:{}),
+      ...(state.boardBeads.length?{boardBeads:state.boardBeads}:{}),
       ...(state.board==='none'?{}:{board:state.board}),environment:state.environment,matColor:state.matColor};
   }
   let focused=-1,dye=null,moving=false;const layerCache=new WeakMap();
@@ -114,8 +117,19 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     if(!from.length)return;
     to.push(state);apply(from.pop(),{record:false});
   }
+  function previewPresets(){
+    const button=get('[data-bead-preset]:not([data-bead-preset=empty]) svg:empty');
+    if(!button||page!=='design'||signal.aborted)return;
+    const index=button.parentElement.dataset.beadPreset;
+    const preset=makePreset(index);
+    button.setAttribute('viewBox',layerViewBox([preset],0,preset.mode));
+    button.innerHTML=strandDrawing(preset,{prefix:'thumb-'+index,pitch:.32});
+    requestAnimationFrame(previewPresets);
+  }
   function showPage(next){
     page=next;
+    if(page==='design')requestAnimationFrame(previewPresets);
+    scheduleRing();
     get('[data-panel-name]').textContent=({tray:'珠盘',detail:'样珠',design:'款式与线长',environment:'环境与渲染'})[page]??'';
     ui.classList.toggle('bead-open',!!page);
     get('.bead-panel').hidden=!page;
@@ -127,38 +141,51 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     get('.bead-panel-scroll').scrollTop=0;
   }
   const viewKey=v=>`${Number(v.yaw).toFixed(5)}:${Number(v.pitch).toFixed(5)}:${v.mode}:${v.environment}:${Boolean(v.pinApex)}`;
+  function scheduleRing(){
+    if(!ringFrame)ringFrame=requestAnimationFrame(()=>{ringFrame=0;drawRing();});
+  }
   function zoomedViewBox(baseBox){
     const [bx,by,bw,bh]=baseBox.split(' ').map(Number);
-    if(focused>=0){
-      const point=strandLayout(current(),view).positions[focused];
-      if(point){
-        const span=clamp(point.scale*42,10,120)/view.zoom;
-        const maxPan=bw*0.55;
-        const px=clamp(view.panX,-maxPan,maxPan),py=clamp(view.panY,-maxPan,maxPan);
-        return [point.x+px-span/2,point.y+py-span/2,span,span].join(' ');
-      }
-    }
-    if(view.zoom>1.001){
-      const w=bw/view.zoom,h=bh/view.zoom;
-      const px=clamp(view.panX,-bw*0.55,bw*0.55),py=clamp(view.panY,-bh*0.55,bh*0.55);
-      return [bx+(bw-w)/2+px,by+(bh-h)/2+py,w,h].join(' ');
-    }
-    return baseBox;
+    const point=focused>=0?strandLayout(current(),view).positions[focused]:null;
+    const span=point?clamp(point.scale*42,10,120):0;
+    const w=(span||bw)/view.zoom,h=(span||bh)/view.zoom;
+    const frame=get('.bead-viewport').getBoundingClientRect(),rect=stage.getBoundingClientRect();
+    const units=Math.max(w/Math.max(1,frame.width),h/Math.max(1,frame.height));
+    const cx=(point?.x??bx+bw/2)+view.panX*bw;
+    const cy=(point?.y??by+bh/2)+view.panY*bh;
+    return [cx-(frame.left+frame.width/2-rect.left)*units,cy-(frame.top+frame.height/2-rect.top)*units,
+      rect.width*units,rect.height*units].join(' ');
   }
   const base=get('[data-board-base]'),surface=base.querySelector('foreignObject');
   const renderBoard=boardRenderer(surface.querySelector('canvas'),cordPoint);
   const layerBox=index=>layerViewBox(state.layers,index,state.mode,state.board);
-  let sampleLayers,sampleKey;
+  let sampleLayers,sampleKey,sampleBeads,boardSpecNow,samples=[];
+  function deposit(x,y){
+    if(!boardSpecNow||base.style.display==='none')return false;
+    const point=new DOMPoint(x,y).matrixTransform(base.getScreenCTM().inverse());
+    const position=wellPoint(boardSpecNow,view.pitch,point);
+    if(!position)return false;
+    const next=[...state.boardBeads,{...position,bead:free()}];
+    if(next.length>MAX_BEADS||sampleLayout(state.layers,boardSpecNow,beadWidth,next).filter(p=>p.custom).length!==next.length){
+      notice('底座中没有足够空间。',true);
+      return true;
+    }
+    apply({boardBeads:next,selected:-1,slot:'free'});
+    return true;
+  }
   function drawBoard(){
     const enabled=state.board!=='none'&&focused<0;
     base.style.display=enabled?'':'none';
     if(!enabled)return;
     base.setAttribute('viewBox',zoomedViewBox(layerBox(-1)));
     const spec=boardSpec(state.layers,state.mode,state.board,strandLayout);
+    boardSpecNow=spec;
     const bounds=renderBoard(spec,view.pitch,moving);
     const key=[state.mode,state.environment,view.pitch].join(':');
-    if(sampleLayers!==state.layers||sampleKey!==key){
-      base.querySelector('[data-board-samples]').innerHTML=boardSamples(state.layers,spec,view.pitch,state.environment);
+    if(sampleLayers!==state.layers||sampleKey!==key||sampleBeads!==state.boardBeads){
+      sampleBeads=state.boardBeads;
+      samples=sampleLayout(state.layers,spec,beadWidth,sampleBeads);
+      base.querySelector('[data-board-samples]').innerHTML=boardSamples(samples,view.pitch,state.environment,true);
       sampleLayers=state.layers;sampleKey=key;
     }
     for(const [attr,value] of Object.entries(bounds))surface.setAttribute(attr,value);
@@ -191,7 +218,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     get('[data-pin-row]').hidden=!isNecklace;
     get('[data-pin-apex]').checked=Boolean(state.pinApex);
     get('[data-zoom-readout]').textContent=focused>=0&&view.zoom<=1.01?'聚焦':Math.round(view.zoom*100)+'%';
-    action('zoom-out').disabled=view.zoom<=1.01&&focused<0;
+    action('zoom-out').disabled=view.zoom<=.451;
     action('zoom-in').disabled=view.zoom>=11.99;
     const selected=placed()?state.selected:-1;
     const key=viewKey(view)+':'+moving+':'+focused+':'+(view.zoom>=2);
@@ -351,7 +378,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       get(`[data-gem-val="${key}"]`).textContent=pct+'%';
     }
     get('[data-reading]').textContent=length+' cm';get('[data-count]').textContent=beads.length+' 颗珠子';
-    get('[data-bead-name]').value=state.name;get('[data-bead-length]').value=length;
+    get('[data-bead-length]').value=length;
     const formId=bead.form?.id??'base-'+(bead.shape==='facet'?'round':bead.shape);
     get('[data-shape-name]').textContent=items.shapes.find(s=>s.id===formId)?.name??SHAPES[bead.shape];
     get('.bead-finish').hidden=['baroque','cowrie'].includes(bead.shape);
@@ -465,8 +492,6 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
         notice(`请输入 ${min} 至 ${MAX_LENGTH} cm 的线长。`,true);target.value=current().length;return;
       }
       if(value!==current().length)apply({strand:{...current(),length:value}});
-    }else if(target.matches('[data-bead-name]')){
-      if(target.value.trim()!==state.name)apply({name:target.value.trim()});
     }else if(target.matches('[data-slot-name]')){
       const name=target.value.trim().slice(0,40);
       if(name&&name!==currentSlot()?.name)apply({tray:state.tray.map(s=>s.key===state.slot?{...s,name}:s)});
@@ -570,12 +595,16 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
         break;
       }
       case 'save':
-        try{id=shelf.put({id,kind:'drawing',name:state.name,payload:parseStrand(design())}).id;notice('串珠图纸已保存到本机素材柜。');}
-        catch(error){notice(error.message,true);}break;
+        nameDrawing(root,signal,id?name:state.name,cleanName=>{
+          const row=shelf.put({id,kind:'drawing',name:cleanName,payload:parseStrand(design())});
+          id=row.id;name=row.name;
+          notice('串珠图纸已保存到本机素材柜。');
+        });
+        break;
     }
   },{signal});
   document.addEventListener('keydown',event=>{
-    if(cameraDialog||event.defaultPrevented||event.isComposing)return;
+    if(cameraDialog||root.querySelector('.xp-drawing-name[open]')||event.defaultPrevented||event.isComposing)return;
     if(event.key==='Escape'&&!menu.hidden){dismissMenu();ring.focus({preventScroll:true});event.preventDefault();return;}
     if(event.key==='Escape'&&gestures.cancel()){event.preventDefault();return;}
     if(event.key==='Escape'&&(dye!==null||focused>=0)){dye=null;focused=-1;draw();return;}
@@ -595,30 +624,24 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     else apply({selected:next},{record:false});
   },{signal});
   function zoomView(factor,clientX,clientY){
-    const nextZoom=clamp(view.zoom*factor,1,12);
-    if(nextZoom<=1.01){
-      view={...view,zoom:1,panX:0,panY:0};
-    }else{
-      const baseBox=layerBox(state.index);
-      const [,,bw,bh]=baseBox.split(' ').map(Number);
-      let nextPanX=view.panX,nextPanY=view.panY;
-      if(clientX!=null&&clientY!=null&&ring.getScreenCTM()){
-        const pt=new DOMPoint(clientX,clientY).matrixTransform(ring.getScreenCTM().inverse());
-        const scaleChange=1-view.zoom/nextZoom;
-        const curBox=zoomedViewBox(baseBox).split(' ').map(Number);
-        const cx=curBox[0]+curBox[2]/2,cy=curBox[1]+curBox[3]/2;
-        nextPanX+=(pt.x-cx)*scaleChange;
-        nextPanY+=(pt.y-cy)*scaleChange;
-      }
-      view={...view,zoom:nextZoom,panX:clamp(nextPanX,-bw*0.55,bw*0.55),panY:clamp(nextPanY,-bh*0.55,bh*0.55)};
+    const zoom=clamp(view.zoom*factor,.45,12);
+    if(zoom===view.zoom)return;
+    let {panX,panY}=view;
+    if(clientX!=null&&clientY!=null){
+      const rect=get('.bead-viewport').getBoundingClientRect();
+      const [,,bw,bh]=layerBox(state.index).split(' ').map(Number);
+      const delta=(1-view.zoom/zoom)/ring.getScreenCTM().a;
+      panX+=(clientX-rect.left-rect.width/2)*delta/bw;
+      panY+=(clientY-rect.top-rect.height/2)*delta/bh;
     }
-    if(!ringFrame)ringFrame=requestAnimationFrame(()=>{ringFrame=0;drawRing();});
+    view={...view,zoom,panX:clamp(panX,-1,1),panY:clamp(panY,-1,1)};
+    scheduleRing();
   }
   const gestures=mountBeadDrag({ui,ring,stage,signal,notice,
     context:()=>({strand:current(),selected:state.selected,free:free(),view}),
     focus:index=>{focused=focused===index?-1:index;view={...view,panX:0,panY:0,zoom:focused>=0?1.2:1};drawRing();},
     select:index=>apply({selected:index},{record:false}),
-    edit:()=>showPage('detail'),
+    edit:()=>{if(page&&page!=='detail')showPage('detail');},
     restore(){renderedStrand=null;drawRing();},
     rotate(index,angle,record){
       const degrees=((angle%360)+360)%360;
@@ -630,21 +653,26 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       view={...view,...previewView};renderedStrand=null;
       apply({strand,selected},{record:changedOrder});
     },
-    zoomView,
+    zoomView,deposit,
+    pickSample(index){
+      dye=null;
+      apply({selected:-1,slot:'free',tray:freeTray(samples[index].bead)});
+      if(page)showPage('detail');
+    },
+    pan(start,dx,dy){
+      const [,,bw,bh]=layerBox(state.index).split(' ').map(Number);
+      const units=1/ring.getScreenCTM().a;
+      view={...view,panX:clamp(start.panX-dx*units/bw,-1,1),panY:clamp(start.panY-dy*units/bh,-1,1)};
+      scheduleRing();
+    },
     orbit(start,dx,dy,startY){
-      if((start.zoom??1)>1.05||focused>=0){
-        const cur=zoomedViewBox(layerBox(state.index)).split(' ').map(Number);
-        const [,,bw,bh]=layerBox(state.index).split(' ').map(Number);
-        const scaleX=cur[2]/Math.max(100,stage.clientWidth),scaleY=cur[3]/Math.max(100,stage.clientHeight);
-        view={...view,panX:clamp((start.panX??0)-dx*scaleX,-bw*0.55,bw*0.55),panY:clamp((start.panY??0)-dy*scaleY,-bh*0.55,bh*0.55)};
-      }else{
-        moving=true;
-        const keepYaw=state.mode==='necklace'&&state.pinApex;
-        const side=startY>stage.getBoundingClientRect().top+stage.clientHeight/2?-1:1;
-        view={...view,yaw:keepYaw?0:start.yaw+side*dx*2*Math.PI/Math.max(100,stage.clientWidth),
-          pitch:clamp(start.pitch-dy*Math.PI/Math.max(100,stage.clientHeight),-1.38,1.38)};
-      }
-      if(!ringFrame)ringFrame=requestAnimationFrame(()=>{ringFrame=0;drawRing();});
+      moving=true;
+      const keepYaw=state.mode==='necklace'&&state.pinApex;
+      const rect=get('.bead-viewport').getBoundingClientRect();
+      const side=startY>rect.top+rect.height/2?-1:1;
+      view={...view,yaw:keepYaw?0:start.yaw+side*dx*2*Math.PI/Math.max(100,rect.width),
+        pitch:clamp(start.pitch-dy*Math.PI/Math.max(100,rect.height),-1.38,1.38)};
+      scheduleRing();
     },
   });
   stage.addEventListener('pointerdown',event=>{
@@ -660,7 +688,10 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   stage.addEventListener('lostpointercapture',()=>{
     if(moving){moving=false;drawRing();}
   },{signal});
-  signal.addEventListener('abort',()=>cancelAnimationFrame(ringFrame),{once:true});
+  const resize=new ResizeObserver(scheduleRing);
+  resize.observe(get('.bead-viewport'));
+  resize.observe(stage);
+  signal.addEventListener('abort',()=>{resize.disconnect();cancelAnimationFrame(ringFrame);},{once:true});
   refreshCatalogue();showPage(page);draw();refreshLibrary();
   if(typeof BroadcastChannel!=='undefined'){
     const channel=new BroadcastChannel('ww-bead-library');
