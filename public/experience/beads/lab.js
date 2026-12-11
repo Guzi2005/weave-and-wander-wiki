@@ -204,7 +204,7 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
       if(!next.czech)delete bead.czech;
       if(d.cz==='palette'){
         const shape=SHAPES[bead.shape];
-        if(source?.id==='czech-'+bead.shape&&(name===source.name||name===previous?.name+shape))name=currentColourway(bead).name+shape;
+        if(source?.id.startsWith('czech-')&&source.bead.shape===bead.shape&&(name===source.name||name===previous?.name+shape))name=currentColourway(bead).name+shape;
         graph.syncColor();graph.syncTransmission();
       }
       drawPanel();render();return;

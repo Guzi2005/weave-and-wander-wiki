@@ -68,3 +68,22 @@ test('切换玻璃配色不拆透光连线，手动更改颜色后取消快选�
   assert.equal(applyColourway(bead,'lagoon').finish.surface.transmit,.83);
   assert.equal(bead.finish.surface.transmit,.16);
 });
+
+test('八种捷克珠的经典配色覆盖所有原样珠，切换与保存保留压模和工艺',()=>{
+  assert.equal(Object.keys(colourways).length,8);
+  for(const {bead} of CZECH_PRESETS){
+    assert.ok(currentColourway(bead));
+    const rows=colourways[bead.shape];
+    assert.ok(rows.length>=2);
+    for(const {id,name} of rows){
+      const next=applyColourway(bead,id);
+      const saved=parseLibraryItem({kind:'preset',name,bead:next}).bead;
+      assert.equal(currentColourway(saved)?.id,id);
+      assert.equal(saved.czech.method,bead.czech.method);
+      if(saved.czech.accent==='ink'){
+        const custom={...saved,czech:{...saved.czech,ink:'#112233'}};
+        assert.equal(currentColourway(custom),undefined);
+      }
+    }
+  }
+});
