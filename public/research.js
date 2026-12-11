@@ -391,9 +391,11 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(/^WW-R-/.test(entry.id))info.push(['档案编号',entry.id]);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
     const curated=entry.curated;
+    const original=entry.summaryTranslation && entry.summary && entry.sections?.find(part=>part.key===entry.summaryTranslation);
     if(curated && entry.summary)page.append(el('section',{'data-ai-section':entry.id+':summary',
-      ...(entry.summaryOrigin?{'data-content-origin':entry.summaryTranslation?'translation':entry.summaryOrigin}:{})},[
+      ...(entry.summaryOrigin?{'data-content-origin':original?'translation':entry.summaryOrigin}:{})},[
       el('h2',{text:entry.summaryHeading||'简介'}),
+      ...(original?[el('blockquote',{class:'entry-original',lang:original.lang||'en',text:original.text})]:[]),
       ...entry.summary.split(/\n\n+/).map(text=>el('p',{class:'research-summary',text}))
     ]));
     else if(entry.summary)page.append(el('p',{class:'research-summary','data-toc-title':'简介',text:entry.summary}));
@@ -402,6 +404,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         ?el('img',{src:block.image,alt:'馆方正文插图 '+Math.ceil(i/2),loading:'lazy'})
         :el('p',{class:'research-summary',text:block.text}))));
     for(const section of entry.sections||[]){
+      if(section===original)continue;
       const paragraph=el('p',{class:'research-summary'});
       paragraph.innerHTML=catalogText(section.text);
       const content=[el('h2',{text:section.title}),paragraph];

@@ -1,3 +1,5 @@
+import {buildRelations} from '../public/library/relations.js';
+import {renderWorldArticle} from '../public/library/world-map.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
@@ -60,6 +62,25 @@ test('串绳玻璃珠（12.446）动态关联机构与珠串节点样式且支�
   assert.match(detail, /href="#\/asset\/node-ainu-necklace"/);
   assert.match(detail, /href="#\/asset\/node-ainu-bracelet"/);
   assert.match(detail, /On ceremonial occasions, some of which are still celebrated in Ainu communities/);
-  const intro = '布鲁克林博物馆（Brooklyn Museum）亚洲艺术部藏阿伊努玻璃珠串，入藏编号 12.446。';
-  assert.equal(detail.split(intro).length - 1, 1);
+  assert.doesNotMatch(detail,/条目说明|珠串编辑器的|展签译文：/);
+  assert.match(detail,/data-content-origin="translation"><h2>展签<\/h2>\s*<blockquote[^>]+lang="en">[^<]+<\/blockquote>\s*<p lang="zh-CN">在仪式场合/);
+  assert.match(detail,/data-asset-metadata>[\s\S]*<dt>入藏编号<\/dt><dd>12\.446<\/dd>[\s\S]*<dt>档案编号<\/dt><dd>WW-BKM-12-446<\/dd>/);
+  assert.equal(detail.match(/档案编号/g)?.length,1);
+  assert.match(detail,/href="#\/ethnic\/ethnic-ainu">阿伊努民族（Ainu）/);
+  assert.match(detail,/data-image-original[^>]*><svg/);
+  assert.doesNotMatch(detail,/>查看原图/);
+});
+
+test('阿伊努民族关联日本及馆藏，支持双向访问',()=>{
+  const db={records:[]};
+  addBrooklynMuseumRecords(db);
+  const href='#/ethnic/ethnic-ainu';
+  const nodes=buildRelations({data:db});
+  for(const other of ['#/asset/WW-BKM-12-446','#/region/world-392']){
+    assert.ok(nodes.get(href).edges.some(edge=>edge.href===other));
+    assert.ok(nodes.get(other).edges.some(edge=>edge.href===href));
+  }
+  const html=renderWorldArticle('ethnic-ainu',{},db.records);
+  assert.match(html,/阿伊努民族/);
+  assert.match(html,/串绳玻璃珠/);
 });

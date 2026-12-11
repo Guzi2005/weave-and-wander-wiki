@@ -238,7 +238,7 @@ const exists = async file => { try { await access(file); return true; } catch { 
 const publicRecords = sourceRecords.map(r => ({
   id:r.id, title:r.title, record_type:r.record_type, category:r.category,
   status:r.status, parent_id:r.parent_id, collection_id:r.collection_id,
-  culture:r.culture, place:r.place, date_text:r.date_text,
+  culture:r.culture, place:r.place, date_text:r.date_text, museumObject:r.museumObject,
   observations:(r.observations || []).filter(x => !/\/(?:assets|media)\//.test(x)),
   names:r.names?.map(({lang,text})=>({lang,text})),
   ethnicities:r.ethnicities, tagIds:r.tagIds, contents:r.contents, bookTitles:r.bookTitles,

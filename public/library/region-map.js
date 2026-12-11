@@ -1,3 +1,4 @@
+import {peopleById} from './world-peoples.js';
 import {areaTechniques,divisionArticle,domesticDirectory} from './area-techniques.js';
 import {mountDivisionMap} from './sichuan-divisions.js';
 import {mountGuizhouDivisionMap} from './guizhou-divisions.js';
@@ -134,13 +135,14 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     current=id;
     $('.rm-shell').classList.toggle('is-asset-page',id==='assets'||id.startsWith('asset:')||id.startsWith('culture:')||id==='contribute');
     hideTip();
-    switchTab(['abroad','ukraine'].includes(id)||id.startsWith('world-')?'abroad':'china');
-    const world=id==='abroad'||id.startsWith('world-');
+    const mapId=peopleById.get(id)?.region||id;
+    const world=mapId==='abroad'||mapId.startsWith('world-');
+    switchTab(world||id==='ukraine'?'abroad':'china');
     if(!world || (previous!=='abroad' && !previous.startsWith('world-')))updateChinaSelection(id,previous);
     if(world){
       worldDirectory??=worldMap?.data || await loadWorldDirectory().catch(()=>null);
       if(destroyed || revision!==selectionRevision)return;
-      worldMap?.select(id);
+      worldMap?.select(mapId);
     }
     if(id.startsWith('ethno:')){const details=$('.er-directory');if(details){details.open=true;ensureEthnoPanel(id.slice(6));}}
     article(id);

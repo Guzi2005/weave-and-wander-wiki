@@ -69,11 +69,11 @@ export function createArticleToc(resources){
       }
       toc.querySelector('.rm-toc-body').append(book);
     }
-    const metadata=article.querySelector('template[data-asset-metadata]')?.content.firstElementChild;
-    if(metadata)toc.querySelector('.rm-toc-body').append(metadata.cloneNode(true));
     for(const template of article.querySelectorAll('template[data-source-site]')){
       toc.querySelector('.rm-toc-body').append(template.content.cloneNode(true));
     }
+    const metadata=article.querySelector('template[data-asset-metadata]')?.content.firstElementChild;
+    if(metadata)toc.querySelector('.rm-toc-body').append(metadata.cloneNode(true));
     const media=matchMedia('(orientation:landscape) and (min-width:721px)'),abort=new AbortController();let raf=0;const opts={signal:abort.signal},details=toc.querySelector('details');
     if(id==='world-440')mountLithuaniaCountry(article,abort.signal);
     // Sticky columns initially sit below the masthead. Reserve that space

@@ -1,3 +1,4 @@
+import {peopleById} from './world-peoples.js';
 import {blackSilkDirectory,mountBlackSilkDirectory,kamonImageHref,kamonDirectoryHref,blackSilkPlate,selectedKamonVariant,kamonTags} from './black-silk.js';
 import {catalogText,indexNativeNames,languageRun} from './catalog-type.js';
 import {additionalNames,namedTitle,referenceUrl,webReference} from './web-reference.js';
@@ -399,21 +400,56 @@ export function createAssetPreview(data){
     const pages = source.pages ?? source.page;
     return formatBookPages(pages);
   }
+  function objectMetadata(record){
+    if(!record)return '';
+    const source=record.source||{};
+    const object=record.museumObject;
+    const rows=[];
+    function field(label,value,href){
+      if(!value)return;
+      const text=escape(value);
+      rows.push(`<dt>${label}</dt><dd>${href?.startsWith('#/')?`<a href="${escape(href)}">${text}</a>`:text}</dd>`);
+    }
+    const places=source.places??[{href:source.regionHref,label:source.regionLabel}];
+    for(const place of places)if(place.href?.startsWith('#/')&&place.label)
+      field('地区',regionHeading(place.regionId||place.href.split('/').pop(),place.label),place.href);
+    if(source.branchHref?.startsWith('#/ethnic/')&&source.branchLabel)
+      field('所属支系',ethnicHeading(source.branchHref.split('/').pop(),source.branchLabel),source.branchHref);
+    if(object){
+      const museum=websites.get(source.site_id);
+      if(museum)field('收藏机构',museum.title,researchEntryHref(museum));
+      field('入藏编号',object.accession);
+      field('所属收藏',object.department);
+      for(const id of record.ethnicities||[]){
+        const group=peopleById.get(id);
+        field('民族',group?group.name+'（'+group.native+'）':ethnicHeading(id),'#/ethnic/'+encodeURIComponent(id));
+      }
+      if(!record.ethnicities?.length)field('文化',record.culture?.text);
+      field('年代',record.date_text);
+      field('产地',record.place);
+      field('类别',object.type);
+      field('材质',object.material);
+      field('尺寸',object.dimensions);
+      field('入藏来源',object.credit);
+      field('展厅',object.gallery);
+      field('摄影',object.photographer);
+    }
+    return rows.join('')+archiveNumber(record);
+  }
   function plateDescription(record) {
-    const source = record?.source;
+    const source=record?.source;
+    const label=record?.museumObject?.label;
+    if(label?.original){
+      return `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description" data-content-origin="${label.translation?'translation':'original'}"><h2>展签</h2>
+        <blockquote class="entry-original" lang="${escape(label.lang||'en')}">${escape(label.original)}</blockquote>
+        ${label.translation?`<p lang="zh-CN">${escape(label.translation)}</p>`:''}</section>`;
+    }
     if (!source?.record_id && !source?.site_id && !source?.accessed) return '';
-    const places = source.places ?? [{href:source.regionHref,label:source.regionLabel}];
-    const links = places.filter(p=>p.href?.startsWith('#/') && p.label)
-      .map(p=>`<a href="${escape(p.href)}">${escape(regionHeading(p.regionId || p.href.split('/').pop(),p.label))}</a>`);
-    const region = links.length ? `<dt>地区</dt><dd>${links.join('、')}</dd>` : '';
-    const affiliation = source.branchHref?.startsWith('#/ethnic/') && source.branchLabel
-      ? `<dt>所属支系</dt><dd><a href="${escape(source.branchHref)}">${escape(ethnicHeading(source.branchHref.split('/').pop(),source.branchLabel))}</a></dd>` : '';
     const paragraphs = source.site_id ? [record.notes,...(record.observations||[])].filter(Boolean) : record.observations||[];
     const captionLabels = new Set(source.site_id ? (record.media||[]).map(entry=>entry.label) : []);
     const description = paragraphs.filter(line=>!captionLabels.has(line)).map(line => `<p>${catalogText(line,record.names)}</p>`).join('');
-    const curated=record.id.startsWith('WW-LT-COUNTY-') || source.site_id==='fourdculture' || source.site_id==='brooklyn-museum' || source.site_id==='australian-museum';
-    const body=description && curated ? `<section class="ap-detail-section ap-entry-callout" data-ai-section="${escape(record.id)}:description"><h2>条目说明</h2>${description}</section>` : description;
-    return (affiliation||region?`<dl class="ich-facts">${affiliation}${region}</dl>`:'')+body;
+    const heading=record.museumObject?.heading || (record.category==='地区'?'地区概况':source.site_id==='fourdculture'?'图像背景':'');
+    return description && heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>` : description;
   }
   function bookPlates(book) {
     const entries = data.records.filter(record => record.source?.record_id === book.id);
@@ -477,11 +513,14 @@ export function createAssetPreview(data){
       const more=(item.record.citations||[]).filter(ref=>ref.title);
       const citations=more.map(ref=>`<li>${webReference(ref)}${ref.quote?`<blockquote>${languageRun(ref.quote,ref.language)}</blockquote>`:''}</li>`).join('');
       siteCard=`<template data-source-site><div class="rm-toc-site">
-        <a class="rm-site-brand" href="${researchEntryHref(site)}">${site.backdropLogo||site.logo||site.cover?image(site.backdropLogo||site.logo||site.cover,site.title):escape(site.title)}</a>
-        <small>${webReference(source,{compact:true})}</small>
-        ${articleUrl?`<a class="rm-site-original" data-site-article href="${escape(articleUrl)}" target="_blank" rel="noopener noreferrer">查看原文${externalLinkMark(articleUrl)}</a>`:''}
-        ${media(item).some(file=>/^https?:\/\//i.test(file.originalUrl||''))?`<a data-image-original target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(original||'')?`href="${escape(original)}"`:'hidden'}>查看原图${externalLinkMark(original)}</a>`:''}
-        ${citations?`<div class="rm-site-citations"><small>其他资料来源</small><ol>${citations}</ol></div>`:''}
+        <div class="rm-source-identity">
+          <a class="rm-site-brand" href="${researchEntryHref(site)}">${site.backdropLogo||site.logo||site.cover?image(site.backdropLogo||site.logo||site.cover,site.title):escape(site.title)}</a>
+          <div class="rm-site-citations"><small>${webReference(source,{compact:true})}</small>${citations?`<ol>${citations}</ol>`:''}</div>
+        </div>
+        <div class="rm-source-actions">
+          ${articleUrl?`<a class="rm-site-original" data-site-article href="${escape(articleUrl)}" target="_blank" rel="noopener noreferrer">查看原文</a>`:''}
+          ${media(item).some(file=>/^https?:\/\//i.test(file.originalUrl||''))?`<a data-image-original aria-label="查看原图" title="查看原图" target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(original||'')?`href="${escape(original)}"`:'hidden'}>${lineIcon('images')}</a>`:''}
+        </div>
       </div></template>`;
     }
     if(institution?.kind==='institutions'&&institution!==site){
@@ -491,7 +530,7 @@ export function createAssetPreview(data){
       </div></template>`;
     }
     const metadata=item.record?.id
-      ? `<template data-asset-metadata><dl class="kamon-metadata" aria-label="元数据">${archiveNumber(item.record)}</dl></template>`
+      ? `<template data-asset-metadata><dl class="kamon-metadata" aria-label="元数据">${objectMetadata(item.record)}</dl></template>`
       : '';
     const sidebar=bookCard+siteCard+metadata;
     if(source?.site_id==='black-silk')return sidebar;
@@ -619,8 +658,8 @@ export function createAssetPreview(data){
         <div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${isModel?resetIcon():''}${isModel||selectedFile(item)?expandIcon(isModel?'model':'image'):''}</div>${thumbnails}</div>
         ${images.length ? `<figcaption class="ap-caption" data-image-caption${caption ? '' : ' hidden'}>${catalogText(caption,item.record?.names)}</figcaption>` : ''}
         ${plateLink}
-        ${!websites.has(item.record?.source?.site_id) && images.some(entry=>entry.passage) && item.record?.source?.url ? `<a data-image-location target="_blank" rel="noopener noreferrer" ${images[mediaIndex]?.passage?`href="${escape(referenceUrl({...item.record.source,passage:images[mediaIndex].passage}))}"`:'hidden'}>定位原文图注${externalLinkMark(item.record.source.url)}</a>` : ''}
-        ${!websites.has(item.record?.source?.site_id) && images.some(entry=>/^https?:\/\//i.test(entry.originalUrl||'')) ? `<a class="ap-image-original" data-image-original target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(images[mediaIndex]?.originalUrl||'')?`href="${escape(images[mediaIndex].originalUrl)}"`:'hidden'}>在来源站查看原图${externalLinkMark(images[mediaIndex]?.originalUrl)}</a>` : ''}
+        ${!websites.has(item.record?.source?.website_id) && !websites.has(item.record?.source?.site_id) && images.some(entry=>entry.passage) && item.record?.source?.url ? `<a data-image-location target="_blank" rel="noopener noreferrer" ${images[mediaIndex]?.passage?`href="${escape(referenceUrl({...item.record.source,passage:images[mediaIndex].passage}))}"`:'hidden'}>定位原文图注${externalLinkMark(item.record.source.url)}</a>` : ''}
+        ${!websites.has(item.record?.source?.website_id) && !websites.has(item.record?.source?.site_id) && images.some(entry=>/^https?:\/\//i.test(entry.originalUrl||'')) ? `<a class="ap-image-original" data-image-original target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(images[mediaIndex]?.originalUrl||'')?`href="${escape(images[mediaIndex].originalUrl)}"`:'hidden'}>在来源站查看原图${externalLinkMark(images[mediaIndex]?.originalUrl)}</a>` : ''}
       </figure>`;
     const mediaModes=modes(item);
     const mediaLayout=item.kind==='books'?`<div class="ap-book-overview" data-toc-title="基本信息">${mediaFigure}${bookCatalog(item)}</div>${bookContents(item)}${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
@@ -909,7 +948,7 @@ export function createAssetPreview(data){
           if(original.hidden)original.removeAttribute('href');
           else {
             original.href=entry.originalUrl;
-            original.textContent=(sidebar?'查看原图':'在来源站查看原图')+externalLinkMark(entry.originalUrl);
+            if(original.classList.contains('ap-image-original'))original.textContent='在来源站查看原图'+externalLinkMark(entry.originalUrl);
           }
         }
         return;

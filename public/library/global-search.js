@@ -1,3 +1,4 @@
+import {worldPeoples} from './world-peoples.js';
 import {readPageJSON} from './read-page-json.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
@@ -98,7 +99,7 @@ export function loadSiteIndex() {
         search: fold(`${p.name} ${p.shortName || ''} ${p.id} 中国 地区`),
       });
     }
-    for (const e of knowledge.ethnicities || []) {
+    for (const e of [...(knowledge.ethnicities||[]),...worldPeoples]) {
       items.push({
         group: '地域与民族',
         title: e.name,
@@ -107,7 +108,7 @@ export function loadSiteIndex() {
         cover: '',
         wanderBucket: 'region',
         rich: true,
-        search: fold(`${e.name} ${e.id} 民族`),
+        search: fold(`${e.name} ${e.native||''} ${e.country||''} ${e.id} 民族`),
       });
     }
     for (const c of world.countries || []) {

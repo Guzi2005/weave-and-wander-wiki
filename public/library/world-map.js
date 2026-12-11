@@ -1,3 +1,4 @@
+import {worldPeoples,peopleById} from './world-peoples.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {matchTechniques} from './technique-catalog.js';
 import {renderLithuaniaMap,lithuaniaNames,lithuaniaNameReferences,lithuaniaEntryLayer,lithuaniaLayers} from './lithuania-map.js';
@@ -126,6 +127,13 @@ export function countryFlagEmoji(isoAlpha2){
   return String.fromCodePoint(...[...isoAlpha2].map(letter=>0x1f1e6+letter.charCodeAt(0)-65));
 }
 export function renderWorldArticle(id,data,records=[],knowledge=null){
+  const people=peopleById.get(id);
+  if(people){
+    const cards=records.filter(record=>record.ethnicities?.includes(id)).map(recordCard);
+    return breadcrumbHTML(['服饰图鉴','#/atlas'],[people.country,'#/region/'+people.region],people.name)
+      +`<h1>${esc(people.name)}</h1><p lang="en">${esc(people.native)}</p>`
+      +regionSection(id,'objects','相关馆藏',regionCardGrid(cards));
+  }
   if(id.startsWith('world-continent-')){
     const countries=(data?.countries||[]).filter(row=>row.regionCode===id.slice('world-continent-'.length));
     const children=countries.map(row=>({title:row.name,href:'#/region/'+worldCountryRoute(row)}));
@@ -160,7 +168,9 @@ export function renderWorldArticle(id,data,records=[],knowledge=null){
   }
   local.push(...matchTechniques({region:id}));
   const images=pictures.size?'<div class="ap-illustration-grid">'+[...pictures.values()].join('')+'</div>':'';
-  const catalog=(id==='world-392'?japanPrefecturesSection():regionSection(id,'subregions','下一级地区',regionCardGrid(children)))+
+  const groups=worldPeoples.filter(g=>g.region===id).map(g=>({title:g.name,href:'#/ethnic/'+g.id}));
+  const catalog=(groups.length?regionSection(id,'peoples','民族',regionCardGrid(groups)):'')+
+    (id==='world-392'?japanPrefecturesSection():regionSection(id,'subregions','下一级地区',regionCardGrid(children)))+
     regionSection(id,'local-entries','本地区收录条目',regionCardGrid(local,new Set(pictures.keys()))+images);
   return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],areaLabel)}<div class="rm-eyebrow">World region · UN M49</div><h1>${esc(areaLabel)}</h1>${id==='world-440'?lithuaniaNames():''}<dl class="rm-world-facts"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}</dl>${id==='world-440'?renderLithuaniaMap()+`<p><a href="${lithuaniaCountyAtlas}">查看全国行政县地图</a></p>`:''}${catalog}${id==='world-440'?lithuaniaNameReferences():''}<div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>`;
 }

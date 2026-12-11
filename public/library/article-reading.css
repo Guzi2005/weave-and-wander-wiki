@@ -45,3 +45,14 @@
   --entry-text:var(--sans);
   font-family:var(--sans);
 }
+
+#view .entry-original{
+  margin:.75rem 0 1rem;
+  max-width:68ch;
+  padding:.2rem 0 .2rem 1.15rem;
+  border-inline-start:3px solid var(--sage);
+  color:var(--ink-soft);
+  font:400 1.12rem/1.6 Ysabeau,var(--sans);
+  white-space:pre-line;
+}
+#view .entry-original+p{max-width:70ch;line-height:1.9}

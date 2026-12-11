@@ -1,3 +1,4 @@
+import {peopleById} from './world-peoples.js';
 import {bookSubjects, isBookRecord} from './book-subjects.js';
 import {atlasNodes, atlasRecords} from '../atlas.js';
 import {activeTopics,INITIAL_TOPICS, recordsForTopic, retiredTopicRoutes} from './library-management.js';
@@ -77,6 +78,16 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
 
   for (const record of records) {
     const href = assetPage(record.id);
+    for(const id of record.ethnicities||[]){
+      const people=peopleById.get(id);
+      if(!people)continue;
+      if(!nodes.has(tagHref(id))){
+        add(tagHref(id),people.name,'ethnic');
+        add(tagHref(people.region),people.country,'region');
+        connect(tagHref(id),tagHref(people.region),'关联地区','相关民族');
+      }
+      connect(href,tagHref(id),'民族','相关馆藏');
+    }
     for(const subject of bookSubjects(record)){
       if(subject.kind==='民族')connect(href,subject.href,'涉及民族','相关图书');
     }
