@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import {
   AIGALA_PRESETS,
   AIGALA_SCHEMA,
+  YARN_SAMPLES,
   computeAigalaLayout,
   defaultAigala,
   eyeWinding,
@@ -11,7 +12,9 @@ import {
   exportAigalaSvg,
   makeAigalaPreset,
   parseAigala,
+  pompomSvg,
 } from '../public/experience/aigala/model.js';
+import { placeNode, structureView } from '../public/experience/aigala/structure.js';
 import { createAigalaPhysics } from '../public/experience/aigala/physics.js';
 import { applyAigalaPhysics, buildAigalaMesh, buildPompomObject, exportAigalaGLB } from '../public/experience/aigala/mesh.js';
 import { detectPinchHold, resolveArTarget, trackNecklacePose } from '../public/experience/aigala/try-on/tracker.js';
@@ -146,6 +149,96 @@ test('毛线直径和密度控制实际匝数，旧配方保留色带比例和�
   assert.equal(small.turns, small.bandTurns.reduce((a,b) => a+b, 0));
 });
 
+test('毛线样本可回读，绒毛沿绕线与绑结分布且只封闭自由线头', () => {
+  const d = defaultAigala();
+  for (const sample of Object.values(YARN_SAMPLES)) {
+    Object.assign(d.eye, sample);
+    assert.deepEqual(parseAigala(JSON.parse(JSON.stringify(d))), d);
+  }
+  Object.assign(d.eye, YARN_SAMPLES['长绒']);
+  const long = buildAigalaMesh(d);
+  const mesh = name => long.root.getObjectByName('MainEye' + name);
+  assert.ok(mesh('Fuzz0') && mesh('KnotFuzz0'));
+  const capIndices = geo => geo.index.count - (geo.attributes.position.count / 9 - 1) * 48;
+  assert.equal(capIndices(mesh('CenterKnot').children[0].geometry), 36);
+  assert.equal(capIndices(mesh('Ring0').geometry), 18);
+  assert.equal(capIndices(mesh('Ring1').geometry), 0);
+  assert.equal(capIndices(mesh('Ring' + (d.eye.rings.length - 1)).geometry), 18);
+  Object.assign(d.eye, { fuzzDensity: 0, texture: 0, softness: 0 });
+  const bare = buildAigalaMesh(d);
+  assert.equal(bare.root.getObjectByName('MainEyeFuzz0'), undefined);
+  assert.equal(bare.root.getObjectByName('MainEyeKnotFuzz0'), undefined);
+  const ring = bare.root.getObjectByName('MainEyeRing0');
+  assert.equal(ring.material.normalScale.x, 0);
+  assert.notDeepEqual(ring.geometry.attributes.position.array, mesh('Ring0').geometry.attributes.position.array);
+  long.dispose();
+  bare.dispose();
+});
+
+test('节点复制深拷贝配色，同股排序可同步，跨股移动独立并移除空股', () => {
+  const d = defaultAigala();
+  const t = d.tails, [a, b] = t.branches;
+  assert.deepEqual(placeNode(t, 0, 0, 0, 1, true), [0, 1]);
+  assert.deepEqual(a.nodes, b.nodes);
+  assert.notEqual(a.nodes[0].colors, a.nodes[1].colors);
+  assert.notEqual(a.nodes[1].colors, b.nodes[1].colors);
+  assert.deepEqual(placeNode(t, 0, 0, 0, 3), [0, 2]);
+  assert.equal(b.nodes[1].type, 'pompom');
+  assert.equal(placeNode(t, 0, 0, 0, 1), null);
+  assert.deepEqual(placeNode(t, 0, 2, 1, 0), [1, 0]);
+  assert.equal(t.symmetric, false);
+  assert.deepEqual([a.nodes.length, b.nodes.length], [3, 5]);
+  t.corners = true;
+  const [left, right] = computeAigalaLayout(d).branches;
+  assert.ok(left.anchorLocal[0] < -.02 && right.anchorLocal[0] > .02);
+  assert.equal(right.particles[right.attachments[3].startParticle].kind, 'exit');
+  assert.deepEqual(parseAigala(JSON.parse(JSON.stringify(d))), d);
+  for (let i = 0; i < 3; i++) assert.ok(placeNode(t, 0, 0, 1, 0));
+  assert.equal(t.branches.length, 1);
+  assert.equal(placeNode(t, 0, 0, 0, 1, true), null);
+  assert.equal(t.branches[0].nodes.length, 8);
+});
+
+test('结构图按挂点连接图纸，节点可访问名称不占据绘图区域', () => {
+  for (const preset of AIGALA_PRESETS) {
+    const d = makeAigalaPreset(preset.id);
+    const html = structureView(d, 0, 0, false);
+    assert.match(html, /class="ag-links"/);
+    assert.doesNotMatch(html, /NaN|undefined|>串珠段<|>绒球<|>流苏</);
+    assert.equal([...html.matchAll(/data-ag-sel-node=/g)].length, d.tails.branches.flatMap(b => b.nodes).length);
+    if (d.tails.branches.length > 1) {
+      d.tails.corners = true;
+      assert.notEqual(structureView(d, 0, 0, false), html);
+    }
+  }
+});
+
+test('毛线捆剪的图纸和网格均没有芯球，角球和分支的线径可从 0.3 调至 5.5 mm', () => {
+  const d = defaultAigala();
+  const counts = [];
+  for (const yarnThickness of [.03, .06, .12, .55]) {
+    for (const p of [d.pompoms, d.tails.branches[0].nodes[1]]) {
+      Object.assign(p, { style: 'yarn', yarnThickness });
+      const svg = pompomSvg(0, 0, p.radius, '#b31313', p);
+      assert.doesNotMatch(svg, /circle|ellipse|NaN/);
+      assert.match(svg, /<path/);
+    }
+    assert.deepEqual(parseAigala(JSON.parse(JSON.stringify(d))), d);
+    const ball = buildPompomObject(.015, '#b31313', .55, 'yarn', 2, 'Ball', yarnThickness / 100);
+    assert.deepEqual(ball.children.map(m => m.name), ['BallTufts']);
+    counts.push(ball.children[0].geometry.userData.tuftCount);
+  }
+  assert.ok(counts.every((n,i) => !i || n < counts[i-1]));
+});
+
+test('经典柔绒保留柔边，捆剪毛束数量随密度增加', () => {
+  const make = (style, density) => buildPompomObject(.015, '#d92832', .55, style, 2, 'Ball', .0024, { density });
+  assert.ok(make('velvet', .5).getObjectByName('BallHalo'));
+  assert.ok(make('flocked', .5).getObjectByName('BallPile').material.alphaMap);
+  const count = density => make('yarn', density).getObjectByName('BallTufts').geometry.userData.tuftCount;
+  assert.ok(count(.78) > 500 && count(1) > count(.78) && count(.78) > count(.15));
+});
+
 test('双面绕线在同一副骨架交替换面，每一匝两面的各边均连续且同色', () => {
   for (const arms of [4, 6, 8]) {
     const d = defaultAigala();
@@ -233,7 +326,7 @@ test('程序化三维网格支持 4/6/8 臂、双层错位及全类型挂链节�
     built.dispose();
   }
 
-  for (const style of ['flocked', 'yarn']) {
+  for (const style of ['flocked', 'velvet', 'yarn']) {
     const d = parseAigala({
       ...defaultAigala(),
       pompoms: { ...defaultAigala().pompoms, style },
@@ -264,7 +357,7 @@ test('程序化三维网格支持 4/6/8 臂、双层错位及全类型挂链节�
   assert.ok(pairedBuilt.root.getObjectByName('CornerPompom0Back'));
   const ring0 = pairedBuilt.root.getObjectByName('MainEyeRing0');
   assert.ok(ring0?.material?.bumpMap, 'yarn winding carries wool bumpMap');
-  assert.ok(ring0?.material?.normalMap, 'yarn winding carries 3-ply wool normalMap');
+  assert.ok(ring0?.material?.normalMap, 'yarn winding carries a fibre normal map');
   assert.ok(ring0?.material?.roughness >= 0.95, 'yarn material is matte, not plastic');
   assert.ok((ring0?.geometry?.userData?.strandCount || 0) >= 2, 'each concentric ring is built from discrete 3D wool strands');
   assert.ok((ring0?.geometry?.getAttribute('position')?.count || 0) >= 400, '3D yarn coils carry rich strand geometry');

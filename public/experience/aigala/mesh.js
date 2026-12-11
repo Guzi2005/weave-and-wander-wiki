@@ -12,14 +12,17 @@ import {
   pompomColorAt,
 } from './model.js';
 import { flock } from './flock.js';
+import { noiseSource, woolNap } from './wool.js';
 
 const TAU = Math.PI * 2;
 const UP = new T.Vector3(0, 1, 0);
 
-let cachedWoolTextures = null;
+const woolTextures = new Map();
 
-function getWoolTextures() {
-  if (cachedWoolTextures) return cachedWoolTextures;
+function getWoolTextures(twist = .06) {
+  const level = Math.round(twist * 10);
+  if (woolTextures.has(level)) return woolTextures.get(level);
+  const rand = noiseSource(17);
   const w = 256;
   const h = 128;
   const heightField = new Float32Array(w * h);
@@ -31,17 +34,12 @@ function getWoolTextures() {
     const v = y / h;
     for (let x = 0; x < w; x++) {
       const u = x / w;
-      // Strong 3-ply Z-twist diagonal yarn ridges along tube axis (u) & circumference (v)
-      const ply3 = Math.pow(0.5 + 0.5 * Math.sin((u * 10 + v * 3) * TAU), 0.72);
-      const plySub = 0.5 + 0.5 * Math.sin((u * 26 + v * 7) * TAU);
-      const wrapMicro = 0.5 + 0.5 * Math.cos((v * 14 - u * 4) * TAU);
-      // Deterministic spun wool fuzz grain
-      const fuzz = 0.5 + 0.5 * Math.sin((u * 53 + v * 31) * TAU) * Math.cos((u * 71 - v * 43) * TAU);
-      heightField[y * w + x] = T.MathUtils.clamp(
-        ply3 * 0.58 + plySub * 0.22 + wrapMicro * 0.08 + fuzz * 0.12,
-        0,
-        1,
-      );
+      // Aperiodic-looking longitudinal fibres, with a separately controlled
+      // ply. All frequencies close on both texture seams.
+      const wave = v + .012 * Math.sin(TAU * (u * 2 + v * 4)) + .006 * Math.sin(TAU * (3*u - v*8));
+      const grain = Math.sin(TAU * (wave * 23 + u)) * .12 + Math.cos(TAU * (wave * 39 - u * 2)) * .09;
+      const ply = Math.cos(TAU * (v * 3 + u * level)) * level * .029;
+      heightField[y * w + x] = T.MathUtils.clamp(.5 + grain + ply + (rand() - .5) * .27, 0, 1);
     }
   }
 
@@ -61,7 +59,7 @@ function getWoolTextures() {
       const ny = -dHdv * invLen;
       const nz = 1 * invLen;
 
-      const shade = T.MathUtils.clamp(0.74 + height * 0.26, 0, 1);
+      const shade = T.MathUtils.clamp(0.89 + height * 0.11, 0, 1);
       const bv = Math.round(height * 255);
       const av = Math.round(shade * 255);
 
@@ -93,12 +91,13 @@ function getWoolTextures() {
     return tex;
   };
 
-  cachedWoolTextures = {
+  const maps = {
     bumpMap: setupTex(bumpData),
     normalMap: setupTex(normalData),
     albedoMap: setupTex(albedoData),
   };
-  return cachedWoolTextures;
+  woolTextures.set(level, maps);
+  return maps;
 }
 
 function makeStickMaterial(hex) {
@@ -111,22 +110,22 @@ function makeStickMaterial(hex) {
   });
 }
 
-export function makeYarnMaterial(hex, roughness = 0.99, bumpScale = 0.0024, normalStrength = 1.45) {
+export function makeYarnMaterial(hex, roughness = 0.99, bumpScale = 0.0024, normalStrength = .26, wool) {
   const col = new T.Color(hex);
-  const { bumpMap, normalMap, albedoMap } = getWoolTextures();
+  const { bumpMap, normalMap, albedoMap } = getWoolTextures(wool?.twist);
   return new T.MeshPhysicalMaterial({
     color: col,
     roughness,
     metalness: 0.0,
     specularIntensity: 0.02,
-    sheen: 0.95,
+    sheen: .24 + (wool?.softness ?? .72) * .54,
     sheenRoughness: 0.85,
-    sheenColor: col.clone().lerp(new T.Color('#ffffff'), 0.30),
-    map: albedoMap,
+    sheenColor: col.clone().lerp(new T.Color('#ffffff'), .095),
+    map: wool?.texture === 0 ? null : albedoMap,
     normalMap,
-    normalScale: new T.Vector2(normalStrength, normalStrength),
+    normalScale: new T.Vector2(1, 1).multiplyScalar(wool ? wool.texture * .92 : normalStrength),
     bumpMap,
-    bumpScale,
+    bumpScale: wool ? .0006 * wool.texture : bumpScale * .2,
     vertexColors: true,
     side: T.DoubleSide,
   });
@@ -153,10 +152,14 @@ function setUniformColor(geometry, shade = 1.0) {
   return geometry;
 }
 
-function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1, yarnThicknessM = 0.0024) {
-  const strandBaseR = Math.max(0.00045, yarnThicknessM * 0.5);
-  const count = Math.max(48, Math.min(180, Math.round((4 * Math.PI * radiusM * radiusM * 0.42) / (Math.PI * strandBaseR * strandBaseR))));
-  const sides = 5;
+function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1, yarnThicknessM = 0.0012, density = .78) {
+  const strandBaseR = yarnThicknessM * .5;
+  // Group sub-pixel ends on very fine yarn so even a large ornament can
+  // be rotated live. Tight roots meet at the tie and fan towards the cut.
+  const tuftR = Math.hypot(strandBaseR, radiusM * .026);
+  const count = Math.round(Math.max(64, 4 * (radiusM / tuftR) ** 2) * (.48 + density * .92));
+  const fine = Math.min(1, strandBaseR / (radiusM * .055));
+  const sides = count > 1200 ? 4 : 7;
   const golden = Math.PI * (3 - Math.sqrt(5));
   const positions = [];
   const colors = [];
@@ -170,7 +173,7 @@ function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1, yarnThicknessM
   const ref = new T.Vector3();
   const center = new T.Vector3();
 
-  const r0 = radiusM * 0.42;
+  const r0 = 0;
 
   for (let k = 0; k < count; k++) {
     const y = 1 - (k / (count - 1)) * 2;
@@ -186,18 +189,19 @@ function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1, yarnThicknessM
     const j1 = Math.sin(k * 12.9898 + seed * 78.233);
     const j2 = Math.cos(k * 43.123 + seed * 19.7);
     splay.copy(dir)
-      .addScaledVector(tangent, j1 * 0.12)
-      .addScaledVector(bitangent, j2 * 0.12)
+      .addScaledVector(tangent, j1 * .055 * fine)
+      .addScaledVector(bitangent, j2 * .055 * fine)
       .normalize();
 
-    const rTip = radiusM * (0.87 + (0.5 + 0.5 * Math.sin(k * 9.7 + seed * 3.1)) * (0.08 + fluff * 0.22));
-    const rMid = (r0 + rTip) * 0.54;
+    const rTip = radiusM * (.96 + Math.sin(k * 9.7 + seed * 3.1) * (.02 + fluff * .09) * (.36 + .64 * fine));
+    const rMid = rTip * .52;
     const toneVar = 0.94 + j1 * 0.055;
 
     const ringSpecs = [
-      { r: r0, w: strandBaseR * 0.85, shade: 0.46, d: dir, v: 0 },
-      { r: rMid, w: strandBaseR * 1.08, shade: T.MathUtils.clamp(0.86 * toneVar, 0.72, 1.0), d: splay, v: 0.55 },
-      { r: rTip, w: strandBaseR * 0.8, shade: T.MathUtils.clamp(0.98 * toneVar, 0.85, 1.0), d: splay, v: 1.0 },
+      { r: r0, w: tuftR * .18, shade: .46, d: dir, v: 0 },
+      { r: rMid, w: tuftR * .78, shade: .65 * toneVar, d: dir, v: .55 },
+      { r: rTip - tuftR * .28, w: tuftR * 1.08, shade: .9 * toneVar, d: splay, v: 1 },
+      { r: rTip + tuftR * .18, w: tuftR * .76, shade: toneVar, d: splay, v: 1.1 },
     ];
 
     const baseV = positions.length / 3;
@@ -216,25 +220,25 @@ function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1, yarnThicknessM
       }
     }
     // Rounded wool strand tip vertex
-    center.copy(splay).multiplyScalar(rTip + strandBaseR * 0.25);
+    center.copy(splay).multiplyScalar(rTip + tuftR * .39);
     const tipIdx = positions.length / 3;
     positions.push(center.x, center.y, center.z);
     const tipShade = T.MathUtils.clamp(1.0 * toneVar, 0.88, 1.0);
     colors.push(tipShade, tipShade, tipShade);
     uvs.push(0.5, 1.2);
 
-    for (let ring = 0; ring < 2; ring++) {
+    for (let ring = 0; ring < ringSpecs.length - 1; ring++) {
       const a0 = baseV + ring * sides;
       const b0 = baseV + (ring + 1) * sides;
       for (let s = 0; s < sides; s++) {
         const sn = (s + 1) % sides;
-        indices.push(a0 + s, b0 + s, b0 + sn, a0 + s, b0 + sn, a0 + sn);
+        indices.push(a0 + s, b0 + sn, b0 + s, a0 + s, a0 + sn, b0 + sn);
       }
     }
-    const topRing = baseV + 2 * sides;
+    const topRing = baseV + (ringSpecs.length - 1) * sides;
     for (let s = 0; s < sides; s++) {
       const sn = (s + 1) % sides;
-      indices.push(topRing + s, tipIdx, topRing + sn);
+      indices.push(topRing + s, topRing + sn, tipIdx);
     }
   }
 
@@ -249,28 +253,33 @@ function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1, yarnThicknessM
   return geo;
 }
 
-export function buildPompomObject(radiusM, hex, fluff = 0.52, style = 'flocked', seed = 1, name = 'Pompom', yarnThicknessM = 0.0024, pile = {}) {
+export function buildPompomObject(radiusM, hex, fluff = 0.52, style = 'flocked', seed = 1, name = 'Pompom', yarnThicknessM = 0.0012, pile = {}) {
   const group = new T.Group();
   group.name = name;
   if (style === 'yarn') {
-    const coreGeo = setUniformColor(new T.SphereGeometry(radiusM * 0.62, 16, 12), 0.5);
-    const core = new T.Mesh(coreGeo, makeYarnMaterial(hex, 0.99, 0.0012));
-    core.name = `${name}Core`;
-    const tuftsGeo = createYarnTuftsGeometry(radiusM, fluff, seed, yarnThicknessM);
+    const tuftsGeo = createYarnTuftsGeometry(radiusM, fluff, seed, yarnThicknessM, pile.density);
     const tufts = new T.Mesh(tuftsGeo, makeYarnMaterial(hex, 0.98, 0.0016));
     tufts.name = `${name}Tufts`;
-    group.add(core, tufts);
+    group.add(tufts);
     return group;
   }
 
-  flock(group, radiusM, hex, fluff, seed, pile);
+  flock(group, radiusM, hex, fluff, seed, pile, style);
   return group;
 }
 
 // Sweep the entire thread before splitting at colour changes. A transported
 // frame keeps the cross section perpendicular even on the back of a skewer.
-function yarnSections(points, radius, cmToM) {
-  const centers = points.map(p => new T.Vector3(...p).multiplyScalar(cmToM));
+function yarnSections(points, radius, cmToM, softness = 0) {
+  const raw = points.map(p => new T.Vector3(...p).multiplyScalar(cmToM));
+  // Ease abrupt changes of direction by up to one thread radius. Let the
+  // wool compress into the skewer and neighbouring strands at crossings.
+  const centers = raw.map((p, i) => {
+    if (!softness || !i || i === raw.length - 1) return p;
+    const a = raw[i - 1].clone().sub(p), b = raw[i + 1].clone().sub(p);
+    const reach = Math.min(radius * cmToM, a.length() * .43, b.length() * .43);
+    return p.clone().addScaledVector(a.normalize().add(b.normalize()), reach * softness * .75);
+  });
   const normal = new T.Vector3(), turn = new T.Quaternion();
   let previous, length = 0;
   return centers.map((center, i) => {
@@ -289,12 +298,14 @@ function yarnSections(points, radius, cmToM) {
   });
 }
 
-function windingTube(sections, radiusM, turns) {
+function windingTube(sections, radiusM, turns, capStart = true, capEnd = true) {
   const sides = 8, dir = new T.Vector3();
   const count = sections.length * (sides + 1);
   const positions = new Float32Array(count * 3), normals = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3), uvs = new Float32Array(count * 2);
-  const indices = new (count > 65535 ? Uint32Array : Uint16Array)((sections.length - 1) * sides * 6);
+  const indices = new (count > 65535 ? Uint32Array : Uint16Array)(
+    (sections.length - 1) * sides * 6 + (Number(capStart) + Number(capEnd)) * (sides - 2) * 3,
+  );
   let index = 0;
   sections.forEach(({ center, normal, binormal, u, pole }, i) => {
     for (let j = 0; j <= sides; j++) {
@@ -324,6 +335,12 @@ function windingTube(sections, radiusM, turns) {
     }
   });
   const geo = new T.BufferGeometry();
+  // Seal only the free ends. Adjacent colour bands share their full rim.
+  for (let j = 1; j < sides - 1; j++) {
+    const end = count - sides - 1;
+    if (capStart) { indices.set([0, j + 1, j], index); index += 3; }
+    if (capEnd) { indices.set([end, end + j, end + j + 1], index); index += 3; }
+  }
   geo.setAttribute('position', new T.BufferAttribute(positions, 3));
   geo.setAttribute('normal', new T.BufferAttribute(normals, 3));
   geo.setAttribute('color', new T.BufferAttribute(colors, 3));
@@ -359,9 +376,15 @@ function buildEyeCoreGroup(eyeConfig, cmToM, namePrefix = 'Eye') {
     // Cross-bind the hub in the gaps between the skewers.
     const knot = new T.Group();
     knot.name = namePrefix + 'CenterKnot';
-    const binding = makeYarnMaterial(eyeConfig.rings[0].color);
-    for (const tie of ties) {
-      knot.add(new T.Mesh(windingTube(yarnSections(tie, thread, cmToM), thread * cmToM, tieTurns), binding));
+    const binding = makeYarnMaterial(eyeConfig.rings[0].color, .99, .001, .25, eyeConfig);
+    for (const [i, tie] of ties.entries()) {
+      const strip = yarnSections(tie, thread, cmToM, eyeConfig.softness);
+      knot.add(new T.Mesh(windingTube(strip, thread * cmToM, tieTurns), binding));
+      const nap = woolNap(strip, thread * cmToM, eyeConfig.rings[0].color, eyeConfig, i + 27);
+      if (nap) {
+        nap.name = namePrefix + 'KnotFuzz' + i;
+        knot.add(nap);
+      }
     }
     layer.add(knot);
 
@@ -371,7 +394,7 @@ function buildEyeCoreGroup(eyeConfig, cmToM, namePrefix = 'Eye') {
       path.push(...wrap, ...span.slice(1, -1));
     }
     path.push(...finish);
-    const sections = yarnSections(path, radius, cmToM);
+    const sections = yarnSections(path, radius, cmToM, eyeConfig.softness);
     let cursor = 0;
     for (const { arm, wrap, span } of runs) {
       for (let k = 0; k < wrap.length; k++) sections[cursor++].pole = poles[arm];
@@ -380,8 +403,14 @@ function buildEyeCoreGroup(eyeConfig, cmToM, namePrefix = 'Eye') {
     for (; cursor < sections.length; cursor++) sections[cursor].pole = poles[0];
     eyeConfig.rings.forEach((ring, idx) => {
       const end = starts[idx + 1] ?? sections.length - 1;
-      const geo = windingTube(sections.slice(starts[idx], end + 1), radius * cmToM, bandTurns[idx]);
-      const mesh = new T.Mesh(geo, makeYarnMaterial(ring.color, .99, .0024, 1.15));
+      const strip = sections.slice(starts[idx], end + 1);
+      const geo = windingTube(strip, radius * cmToM, bandTurns[idx], !idx, end === sections.length - 1);
+      const mesh = new T.Mesh(geo, makeYarnMaterial(ring.color, .99, .001, .25, eyeConfig));
+      const nap = woolNap(strip, radius * cmToM, ring.color, eyeConfig, idx + 3);
+      if (nap) {
+        nap.name = namePrefix + 'Fuzz' + idx;
+        layer.add(nap);
+      }
       mesh.name = `${namePrefix}Ring${idx}`;
       layer.add(mesh);
     });
@@ -988,11 +1017,12 @@ export function exportAigalaGLB(rawDesign) {
     const mat = doc.materials.push({
       name: part.name || 'Material',
       pbrMetallicRoughness: {
-        baseColorFactor: [color.r, color.g, color.b, 1],
+        baseColorFactor: [color.r, color.g, color.b, part.userData.opacity ?? 1],
         metallicFactor: matSrc?.metalness ?? 0,
         roughnessFactor: matSrc?.roughness ?? 0.85,
       },
       doubleSided: !part.userData.singleSided,
+      ...(part.userData.opacity ? { alphaMode: 'BLEND' } : {}),
     }) - 1;
     const mesh = doc.meshes.push({
       primitives: [{ attributes, indices: index, material: mat }],

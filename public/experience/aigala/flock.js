@@ -1,56 +1,86 @@
 import * as T from '../../vendor/three/build/three.module.js';
+import { noiseSource } from './wool.js';
 
-// Distribute tapered tufts over a dyed felt core. Keep the fibre normals
-// outward so fine strands catch soft light without a white plastic rim.
-export function flock(group, radius, hex, fluff, seed, { density = .78, pileLength = .85, mottling = .35 }) {
-  let state = (Math.round(seed * 1009) + 1) >>> 0;
-  const random = () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296);
-  const length = Math.min(radius * .32, pileLength * .001);
-  const base = radius - length * .43;
-  const material = new T.MeshStandardMaterial({
-    color: hex, vertexColors: true, metalness: 0, roughness: 1, toneMapped: false,
-  });
-  const core = new T.SphereGeometry(base, 36, 26);
-  const values = new Float32Array(core.attributes.position.count * 3);
-  for (let i = 0; i < values.length; i += 3) {
-    values.fill(.72 + (random() - .5) * mottling * .55, i, i + 3);
+let grain;
+function pileGrain() {
+  if (grain) return grain;
+  const random = noiseSource(51);
+  const data = new Uint8Array(768 * 384 * 4);
+  for (let i = 0; i < data.length; i += 4) {
+    const value = 255 * random() ** 1.65;
+    data.fill(value, i, i + 3);
+    data[i + 3] = 255;
+  }
+  grain = new T.DataTexture(data, 768, 384);
+  grain.wrapS = grain.wrapT = T.RepeatWrapping;
+  grain.minFilter = T.LinearMipmapLinearFilter;
+  grain.magFilter = T.LinearFilter;
+  grain.generateMipmaps = grain.needsUpdate = true;
+  return grain;
+}
+
+// A continuous dyed surface carries the body colour. Progressively lighter
+// shells share one grain pattern so the pile stays attached during rotation.
+export function flock(group, radius, hex, fluff, seed, { density = .78, pileLength = .85, mottling = .35 }, style) {
+  const classic = style === 'velvet';
+  const length = Math.min(radius * .29, pileLength * .001);
+  const segments = classic ? 32 : 32 + Math.round(40 * density);
+  const core = new T.SphereGeometry(1, segments, Math.round(segments * .72));
+  const pos = core.attributes.position, uv = core.attributes.uv;
+  const values = new Float32Array(pos.count * 3);
+  const v = new T.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const { x, y, z } = v;
+    const wave = Math.sin(5*x + seed) * Math.cos(7*y - seed) + Math.sin(6*z + seed);
+    const speckle = Math.sin(97*x + 137*y + 31*z + seed) * Math.cos(119*z - 61*x);
+    const relief = wave * fluff * .12 + speckle * (classic ? .02 : .18);
+    v.multiplyScalar(radius + length * (relief - (classic ? 0 : .35)));
+    pos.setXYZ(i, v.x, v.y, v.z);
+    uv.setX(i, uv.getX(i) + seed * .137);
+    const tone = classic ? .95 + .035 * wave : .77 + mottling * (.45 * speckle + .065 * wave);
+    values.fill(T.MathUtils.clamp(tone, .26, 1), i*3, i*3+3);
   }
   core.setAttribute('color', new T.BufferAttribute(values, 3));
+  const material = new T.MeshPhysicalMaterial({
+    color: hex, vertexColors: true, roughness: .99, metalness: 0,
+    toneMapped: classic, specularIntensity: .03, sheen: classic ? .95 : .46,
+    sheenRoughness: .9, sheenColor: new T.Color(hex).lerp(new T.Color('#ffffff'), classic ? .48 : .05),
+    ...(classic ? {} : { bumpMap: pileGrain(), bumpScale: .00017 * density }),
+  });
+  if (!classic) {
+    // Preserve fine light/dark flecks even when the diffuse lighting is flat.
+    material.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>',
+        `#include <color_fragment>
+         diffuseColor.rgb *= 0.72 + 0.72 * texture2D(bumpMap, vBumpMapUv).r;`);
+    };
+  }
   const ball = new T.Mesh(core, material);
   ball.name = group.name + 'Velvet';
   group.add(ball);
-
-  const count = Math.round((850 + density * 4700) * T.MathUtils.clamp(radius / .015, .65, 1.6));
-  const points = new Float32Array(count * 9), normals = new Float32Array(points.length);
-  const colors = new Float32Array(points.length);
-  const n = new T.Vector3(), side = new T.Vector3(), lean = new T.Vector3(), point = new T.Vector3();
-  for (let i = 0; i < count; i++) {
-    const y = 1 - 2 * (i + .5) / count, r = Math.sqrt(1 - y * y);
-    const phi = i * 2.39996323 + seed + (random() - .5) * .035;
-    n.set(Math.cos(phi) * r, y, Math.sin(phi) * r);
-    side.set(-Math.sin(phi), 0, Math.cos(phi)).applyAxisAngle(n, random() * Math.PI * 2);
-    lean.crossVectors(side, n);
-    const width = radius * (.009 + .018 * random());
-    const height = length * (.87 + (random() - .4) * fluff * 1.5);
-    const shade = .76 + (random() - .5) * mottling * .98;
-    const bend = (.35 + random()) * (fluff + .24);
-    for (let j = 0; j < 3; j++) {
-      const k = i * 9 + j * 3;
-      point.copy(n).multiplyScalar(base + (j === 2 ? height : -.09 * length));
-      if (j === 2) point.addScaledVector(lean, length * bend);
-      else point.addScaledVector(side, j ? -width : width);
-      point.toArray(points, k);
-      point.copy(n).addScaledVector(lean, bend * .35).normalize().toArray(normals, k);
-      colors.fill(Math.min(1, shade * (j === 2 ? 1.31 : .67)), k, k + 3);
+  const layers = classic ? 1 : 3 + Math.round(density * 3);
+  for (let i = 1; i <= layers; i++) {
+    const t = i / layers;
+    const shell = classic
+      ? new T.MeshBasicMaterial({ color: hex, opacity: .22, side: T.BackSide })
+      : new T.MeshLambertMaterial({ color: hex, alphaMap: pileGrain(), vertexColors: true,
+        opacity: (.32 + density * .65) * (1 - .81*t), toneMapped: false });
+    if (!classic) {
+      // Fade the silhouette of each shell so it never draws a hard ring.
+      shell.onBeforeCompile = shader => {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>',
+          `#include <normal_fragment_begin>
+           diffuseColor.a *= smoothstep(0.0, 0.26, dot(normal, normalize(vViewPosition)));`);
+      };
     }
+    shell.transparent = true;
+    shell.depthWrite = false;
+    const pile = new T.Mesh(core, shell);
+    pile.scale.setScalar(classic ? 1 + .045 * fluff : 1 + length / radius * t * (.78 + fluff * .77));
+    pile.name = group.name + (classic ? 'Halo' : i === 1 ? 'Pile' : 'Pile' + i);
+    pile.userData.skipGlbExport = true;
+    pile.renderOrder = i;
+    group.add(pile);
   }
-  const geo = new T.BufferGeometry();
-  geo.setAttribute('position', new T.BufferAttribute(points, 3));
-  geo.setAttribute('normal', new T.BufferAttribute(normals, 3));
-  geo.setAttribute('color', new T.BufferAttribute(colors, 3));
-  // Back-facing blades would have their shading normals inverted by Three.
-  const pile = new T.Mesh(geo, material);
-  pile.userData.singleSided = true;
-  pile.name = group.name + 'Pile';
-  group.add(pile);
 }

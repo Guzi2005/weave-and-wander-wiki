@@ -32,6 +32,11 @@
       "yarnDiameter": 1.3,
       "density": 115,
       "doubleSided": false,
+      "texture": 0.38,
+      "twist": 0.1,
+      "fuzzLength": 0.35,
+      "fuzzDensity": 0.55,
+      "softness": 0.78,
       "rings": [
         {
           "color": "#f05a1a",
@@ -60,7 +65,7 @@
       "style": "flocked",
       "arrangement": "single",
       "radius": 1.55,
-      "yarnThickness": 0.24,
+      "yarnThickness": 0.12,
       "pileLength": 0.85,
       "density": 0.78,
       "mottling": 0.35,
@@ -82,6 +87,7 @@
     "tails": {
       "forkSpread": 2.8,
       "symmetric": true,
+      "corners": false,
       "branches": [
         {
           "nodes": [
@@ -108,7 +114,7 @@
               "type": "pompom",
               "style": "flocked",
               "radius": 1.45,
-              "yarnThickness": 0.24,
+              "yarnThickness": 0.12,
               "color": "#df1720",
               "paired": false,
               "backColor": "#f7d017",
@@ -158,7 +164,7 @@
               "type": "pompom",
               "style": "flocked",
               "radius": 1.45,
-              "yarnThickness": 0.24,
+              "yarnThickness": 0.12,
               "color": "#df1720",
               "paired": false,
               "backColor": "#f7d017",
@@ -319,6 +325,11 @@
           "yarnDiameter": 1.3,
           "density": 115,
           "doubleSided": false,
+          "texture": 0.38,
+          "twist": 0.1,
+          "fuzzLength": 0.35,
+          "fuzzDensity": 0.55,
+          "softness": 0.78,
           "rings": [
             {
               "color": "#f05a1a",
@@ -347,7 +358,7 @@
           "style": "flocked",
           "arrangement": "single",
           "radius": 1.55,
-          "yarnThickness": 0.24,
+          "yarnThickness": 0.12,
           "pileLength": 0.85,
           "density": 0.78,
           "mottling": 0.35,
@@ -369,6 +380,7 @@
         "tails": {
           "forkSpread": 2.8,
           "symmetric": true,
+          "corners": false,
           "branches": [
             {
               "nodes": [
@@ -395,7 +407,7 @@
                   "type": "pompom",
                   "style": "flocked",
                   "radius": 1.45,
-                  "yarnThickness": 0.24,
+                  "yarnThickness": 0.12,
                   "color": "#df1720",
                   "paired": false,
                   "backColor": "#f7d017",
@@ -445,7 +457,7 @@
                   "type": "pompom",
                   "style": "flocked",
                   "radius": 1.45,
-                  "yarnThickness": 0.24,
+                  "yarnThickness": 0.12,
                   "color": "#df1720",
                   "paired": false,
                   "backColor": "#f7d017",
@@ -512,6 +524,11 @@
           "yarnDiameter": 1.3,
           "density": 115,
           "doubleSided": false,
+          "texture": 0.38,
+          "twist": 0.1,
+          "fuzzLength": 0.35,
+          "fuzzDensity": 0.55,
+          "softness": 0.78,
           "rings": [
             {
               "color": "#c91042",
@@ -540,7 +557,7 @@
           "style": "yarn",
           "arrangement": "single",
           "radius": 1.8,
-          "yarnThickness": 0.25,
+          "yarnThickness": 0.12,
           "pileLength": 0.85,
           "density": 0.78,
           "mottling": 0.35,
@@ -562,6 +579,7 @@
         "tails": {
           "forkSpread": 3.2,
           "symmetric": true,
+          "corners": false,
           "branches": [
             {
               "nodes": [
@@ -577,7 +595,7 @@
                   "type": "pompom",
                   "style": "yarn",
                   "radius": 1.65,
-                  "yarnThickness": 0.25,
+                  "yarnThickness": 0.12,
                   "color": "#ff6e14",
                   "paired": false,
                   "backColor": "#f7d017",
@@ -616,7 +634,7 @@
                   "type": "pompom",
                   "style": "yarn",
                   "radius": 1.65,
-                  "yarnThickness": 0.25,
+                  "yarnThickness": 0.12,
                   "color": "#ff6e14",
                   "paired": false,
                   "backColor": "#f7d017",
@@ -683,6 +701,11 @@
           "yarnDiameter": 1.3,
           "density": 115,
           "doubleSided": false,
+          "texture": 0.38,
+          "twist": 0.1,
+          "fuzzLength": 0.35,
+          "fuzzDensity": 0.55,
+          "softness": 0.78,
           "rings": [
             {
               "color": "#f05a1a",
@@ -715,7 +738,7 @@
           "style": "yarn",
           "arrangement": "single",
           "radius": 1.45,
-          "yarnThickness": 0.24,
+          "yarnThickness": 0.12,
           "pileLength": 0.85,
           "density": 0.78,
           "mottling": 0.35,
@@ -737,6 +760,7 @@
         "tails": {
           "forkSpread": 1,
           "symmetric": true,
+          "corners": false,
           "branches": [
             {
               "nodes": [
@@ -813,6 +837,11 @@
           "yarnDiameter": 1.3,
           "density": 115,
           "doubleSided": false,
+          "texture": 0.38,
+          "twist": 0.1,
+          "fuzzLength": 0.35,
+          "fuzzDensity": 0.55,
+          "softness": 0.78,
           "rings": [
             {
               "color": "#f7d017",
@@ -841,7 +870,7 @@
           "style": "flocked",
           "arrangement": "single",
           "radius": 1.3,
-          "yarnThickness": 0.24,
+          "yarnThickness": 0.12,
           "pileLength": 0.85,
           "density": 0.78,
           "mottling": 0.35,
@@ -863,6 +892,7 @@
         "tails": {
           "forkSpread": 2.8,
           "symmetric": false,
+          "corners": false,
           "branches": [
             {
               "nodes": [
@@ -878,7 +908,7 @@
                   "type": "pompom",
                   "style": "flocked",
                   "radius": 1.4,
-                  "yarnThickness": 0.24,
+                  "yarnThickness": 0.12,
                   "color": "#1258b8",
                   "paired": false,
                   "backColor": "#f7d017",
@@ -899,7 +929,7 @@
                   "type": "pompom",
                   "style": "flocked",
                   "radius": 1.55,
-                  "yarnThickness": 0.24,
+                  "yarnThickness": 0.12,
                   "color": "#f7d017",
                   "paired": false,
                   "backColor": "#e31c79",
@@ -920,7 +950,7 @@
                   "type": "pompom",
                   "style": "flocked",
                   "radius": 1.45,
-                  "yarnThickness": 0.24,
+                  "yarnThickness": 0.12,
                   "color": "#ff6e14",
                   "paired": false,
                   "backColor": "#1299c2",
@@ -945,7 +975,7 @@
                   "type": "pompom",
                   "style": "flocked",
                   "radius": 1.4,
-                  "yarnThickness": 0.24,
+                  "yarnThickness": 0.12,
                   "color": "#ff6e14",
                   "paired": false,
                   "backColor": "#f7d017",
@@ -966,7 +996,7 @@
                   "type": "pompom",
                   "style": "flocked",
                   "radius": 1.35,
-                  "yarnThickness": 0.24,
+                  "yarnThickness": 0.12,
                   "color": "#0c8c42",
                   "paired": false,
                   "backColor": "#f7d017",
@@ -987,7 +1017,7 @@
                   "type": "pompom",
                   "style": "flocked",
                   "radius": 1.45,
-                  "yarnThickness": 0.24,
+                  "yarnThickness": 0.12,
                   "color": "#6b1d96",
                   "paired": false,
                   "backColor": "#f7d017",
@@ -1040,6 +1070,11 @@
           "yarnDiameter": 1.3,
           "density": 115,
           "doubleSided": false,
+          "texture": 0.38,
+          "twist": 0.1,
+          "fuzzLength": 0.35,
+          "fuzzDensity": 0.55,
+          "softness": 0.78,
           "rings": [
             {
               "color": "#9444b8",
@@ -1068,7 +1103,7 @@
           "style": "yarn",
           "arrangement": "single",
           "radius": 1.45,
-          "yarnThickness": 0.24,
+          "yarnThickness": 0.12,
           "pileLength": 0.85,
           "density": 0.78,
           "mottling": 0.35,
@@ -1090,6 +1125,7 @@
         "tails": {
           "forkSpread": 1.2,
           "symmetric": true,
+          "corners": false,
           "branches": [
             {
               "nodes": [
@@ -1126,7 +1162,7 @@
                   "type": "pompom",
                   "style": "yarn",
                   "radius": 1.25,
-                  "yarnThickness": 0.24,
+                  "yarnThickness": 0.12,
                   "color": "#df1720",
                   "paired": false,
                   "backColor": "#f7d017",
@@ -1191,6 +1227,11 @@
           "yarnDiameter": 1.3,
           "density": 115,
           "doubleSided": false,
+          "texture": 0.38,
+          "twist": 0.1,
+          "fuzzLength": 0.35,
+          "fuzzDensity": 0.55,
+          "softness": 0.78,
           "rings": [
             {
               "color": "#f2ecd8",
@@ -1223,7 +1264,7 @@
           "style": "yarn",
           "arrangement": "paired",
           "radius": 1.5,
-          "yarnThickness": 0.24,
+          "yarnThickness": 0.12,
           "pileLength": 0.85,
           "density": 0.78,
           "mottling": 0.35,
@@ -1245,6 +1286,7 @@
         "tails": {
           "forkSpread": 2.7,
           "symmetric": true,
+          "corners": false,
           "branches": [
             {
               "nodes": [
@@ -1271,7 +1313,7 @@
                   "type": "pompom",
                   "style": "yarn",
                   "radius": 1.35,
-                  "yarnThickness": 0.24,
+                  "yarnThickness": 0.12,
                   "color": "#1e2024",
                   "paired": false,
                   "backColor": "#df1720",
@@ -1320,7 +1362,7 @@
                   "type": "pompom",
                   "style": "yarn",
                   "radius": 1.35,
-                  "yarnThickness": 0.24,
+                  "yarnThickness": 0.12,
                   "color": "#1e2024",
                   "paired": false,
                   "backColor": "#df1720",

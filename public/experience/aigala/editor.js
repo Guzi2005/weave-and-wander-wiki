@@ -1,3 +1,4 @@
+import { structureView, placeNode, bindStructureDrag, componentDrawing } from './structure.js';
 import { bindDock, dockControls } from './dock.js';
 import {
   AIGALA_PRESETS,
@@ -7,6 +8,7 @@ import {
   POMPOM_ARRANGEMENTS,
   POMPOM_STYLES,
   TAIL_NODE_TYPES,
+  YARN_SAMPLES,
   computeAigalaLayout,
   defaultAigala,
   eyeWindingPlan,
@@ -37,10 +39,10 @@ const RAIL_ICONS = {
 };
 
 const TAB_META = [
+  ['tails', '节点结构', '点选编辑 · 拖动排序或移到另一股', '结构'],
   ['presets', '预设图谱', '六套三台山艾格拉预设', '预设'],
   ['eye', '同心绕线', '竹木骨架与彩线色环', '绕线'],
   ['pompoms', '角点绒球', '工艺质感与四角配色', '绒球'],
-  ['tails', '下垂挂链', '顶部悬绳与分支节点', '挂链'],
   ['physics', '角速度物理', '扭转阻尼与运动测试', '物理'],
 ];
 
@@ -71,6 +73,7 @@ const pileSamples = {
 };
 
 function pileControls(prefix, p) {
+  if (p.style === 'yarn') return slider(prefix + '.density', '捆剪密度', .1, 1, .01, p.density);
   if (p.style !== 'flocked') return '';
   return [
     `<div class="ag-radio-row"><span>绒面</span><div>${Object.keys(pileSamples).map(name =>
@@ -112,7 +115,8 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     }
   }
 
-  let tab = 'presets';
+  let tab = 'tails';
+  let cordSelected = false;
   let toolsOpen = false;
   let viewMode = '3d'; // '3d' | 'svg'
   let backdrop = 'studio';
@@ -255,6 +259,14 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     preview?.updateDesign(design, { refit });
     if (viewMode === 'svg') renderSvgStage();
     if (rebuildPanel) renderPanel();
+    else if (tab === 'tails' && !cordSelected) {
+      bodyEl.querySelectorAll(`[data-ag-sel-node="${selectedNode}"]`).forEach(el => {
+        const col = +el.dataset.col;
+        if (design.tails.symmetric || col === selectedBranch) {
+          el.innerHTML = componentDrawing(design.tails.branches[col].nodes[selectedNode], design.eye);
+        }
+      });
+    }
     syncToolbar();
     notice('');
   }
@@ -343,6 +355,10 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     clampSelection();
     renderPanelContent();
     paintSwatches();
+    bodyEl.querySelectorAll('.ag-corner').forEach(el => {
+      el.style.left = el.dataset.x + '%';
+      el.style.top = el.dataset.y + 'px';
+    });
   }
 
   function renderPanelContent() {
@@ -362,7 +378,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
         </div>
         <div class="ag-section">
           <h3>当前结构</h3>
-          <p class="ag-meta-line">${layout.nodeCount} 个参数节点 · 总高约 ${layout.totalHeightCm} cm · ${design.tails.branches.length} 股挂链</p>
+          <p class="ag-meta-line">${layout.nodeCount} 个参数节点 · 总高约 ${layout.totalHeightCm} cm · ${design.tails.branches.length} 股垂饰</p>
           <div class="ag-action-row">
             <button type="button" data-ag-action="randomize">山野随机配色</button>
           </div>
@@ -390,6 +406,16 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
           ${slider('eye.yarnDiameter', '毛线直径', .7, 3.4, .1, e.yarnDiameter, ' mm')}
           ${slider('eye.density', '排线密度', 50, 135, 1, e.density, '%')}
           <small class="ag-hint">100% 时相邻毛线贴合，调高后排得更紧。</small>
+        </div>
+        <div class="ag-section">
+          <h3>毛线质感</h3>
+          <div class="ag-action-row">${Object.keys(YARN_SAMPLES).map(name =>
+            `<button type="button" data-ag-yarn="${name}">${name}</button>`).join('')}</div>
+          ${slider('eye.texture', '纤维纹理', 0, 1, .01, e.texture)}
+          ${slider('eye.twist', '捻度', 0, 1, .1, e.twist)}
+          ${slider('eye.softness', '柔软度', 0, 1, .01, e.softness)}
+          ${slider('eye.fuzzLength', '绒毛长度', 0, 1.5, .01, e.fuzzLength, ' mm')}
+          ${slider('eye.fuzzDensity', '绒毛密度', 0, 1, .01, e.fuzzDensity)}
         </div>
         <div class="ag-section">
           <h3>竹木骨架几何</h3>
@@ -462,7 +488,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
             ).join('')}</div>
           </div>
           ${slider('pompoms.radius', '绒球半径', 0.7, 2.5, 0.05, p.radius, ' cm')}
-          ${p.style === 'yarn' ? slider('pompoms.yarnThickness', '毛线粗细', 0.10, 0.45, 0.01, p.yarnThickness, ' cm') : ''}
+          ${p.style === 'yarn' ? slider('pompoms.yarnThickness', '毛线直径', .3, 5.5, .1, +(p.yarnThickness * 10).toFixed(1), ' mm') : ''}
           ${slider('pompoms.fluff', '毛簇蓬松度', 0.15, 0.85, 0.02, p.fluff, '')}
           ${pileControls('pompoms', p)}
           <div class="ag-action-row">
@@ -518,7 +544,22 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const curNode = curBranch?.nodes[selectedNode];
       bodyEl.innerHTML = `
         <div class="ag-section">
-          <h3>顶部悬绳节点</h3>
+          ${structureView(design, selectedBranch, selectedNode, cordSelected || !branches.length,
+            !cordSelected && curNode ? renderNodeActions(curNode, curBranch.nodes.length) : '')}
+          ${branches.length > 1 ? `
+            <div class="ag-radio-row"><span>挂点</span><div>
+              <button type="button" data-ag-corners="bottom" aria-pressed="${!t.corners}">集中底角</button>
+              <button type="button" data-ag-corners="sides" aria-pressed="${t.corners}">分挂各角</button>
+            </div></div>
+            ${t.corners ? '' : slider('tails.forkSpread', '分支间距', .5, 4.8, .1, t.forkSpread, ' cm')}
+          ` : ''}
+          ${!cordSelected || !branches.length ? `
+            <div class="ag-add-nodes">
+              ${Object.entries(TAIL_NODE_TYPES).map(([k,lbl]) => `<button type="button" title="插到所选节点下方" data-ag-add-node="${k}" ${curBranch?.nodes.length >= 8 ? 'disabled' : ''}>+ ${lbl}</button>`).join('')}
+            </div>
+          ` : ''}
+          ${!cordSelected && curNode ? renderNodeInspector(curNode) : `
+          <h3>顶部挂绳</h3>
           <label class="ag-toggle"><span>附件 · 铜挂环</span><input type="checkbox" data-ag="cord.ring" ${c.ring ? 'checked' : ''}></label>
           <div class="ag-radio-row">
             <span>挂绳式样</span>
@@ -537,36 +578,8 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
             <small data-ag-capacity>按当前绳长，每侧穿 ${computeAigalaLayout(design).suspension.beads.length} 颗</small>
             ${beadChoices(c, true)}
           ` : ''}
-        </div>
-        <div class="ag-section">
-          <h3>下垂挂链分支（${branches.length} 股）</h3>
-          <div class="ag-radio-row">
-            <span>分支数量</span>
-            <div>${[0, 1, 2, 3].map(n => `<button type="button" data-ag-branch-count="${n}" aria-pressed="${String(branches.length === n)}">${n === 0 ? '无穗' : `${n} 股`}</button>`).join('')}</div>
-          </div>
-          ${branches.length > 1 ? `
-            ${slider('tails.forkSpread', '分支展开距', 0.5, 4.8, 0.1, t.forkSpread, ' cm')}
-            <label class="ag-toggle"><span>各分支结构同步编辑</span><input type="checkbox" data-ag="tails.symmetric" ${t.symmetric ? 'checked' : ''}></label>
-          ` : ''}
-        </div>
-        ${branches.length ? `
-          <div class="ag-section">
-            <div class="ag-row-head">
-              <h3>节点链编排</h3>
-              ${branches.length > 1 && !t.symmetric ? `<div class="ag-branch-pills">${branches.map((_, i) => `<button type="button" data-ag-sel-branch="${i}" aria-pressed="${String(i === selectedBranch)}">第 ${i + 1} 股</button>`).join('')}</div>` : ''}
-            </div>
-            <div class="ag-chain-graph">
-              <span class="ag-chain-anchor">底锚点</span>
-              ${curBranch.nodes.map((n, ni) => `
-                <span class="ag-chain-arrow">→</span>
-                <button type="button" class="ag-chain-node" data-ag-sel-node="${ni}" aria-pressed="${String(ni === selectedNode)}">${escape(TAIL_NODE_TYPES[n.type])}</button>
-              `).join('')}
-            </div>
-            <div class="ag-add-nodes">
-              ${Object.entries(TAIL_NODE_TYPES).map(([k, lbl]) => `<button type="button" data-ag-add-node="${k}" ${curBranch.nodes.length >= 8 ? 'disabled' : ''}>+ ${lbl}</button>`).join('')}
-            </div>
-            ${curNode ? renderNodeInspector(curNode, curBranch.nodes.length) : ''}
-          </div>` : ''}`;
+          `}
+        </div>`;
       return;
     }
 
@@ -595,18 +608,22 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       </div>`;
   }
 
-  function renderNodeInspector(node, totalNodes) {
-    const moveBtns = `<div class="ag-row-head">
-      <strong>编辑：${escape(TAIL_NODE_TYPES[node.type])}</strong>
+  function renderNodeActions(node, totalNodes) {
+    return `<div class="ag-row-head">
+      <strong>${selectedBranch + 1} 股 · ${escape(TAIL_NODE_TYPES[node.type])}</strong>
       <div>
+        <button type="button" data-ag-copy ${totalNodes >= 8 ? 'disabled' : ''}>复制</button>
+        <button type="button" data-ag-parallel ${design.tails.branches.length >= 3 ? 'disabled' : ''}>并排复制</button>
         <button type="button" data-ag-node-move="-1" ${selectedNode === 0 ? 'disabled' : ''}>上移</button>
         <button type="button" data-ag-node-move="1" ${selectedNode >= totalNodes - 1 ? 'disabled' : ''}>下移</button>
-        <button type="button" data-ag-node-del ${totalNodes <= 1 ? 'disabled' : ''}>删除</button>
+        <button type="button" data-ag-node-del>${totalNodes === 1 ? '删此股' : '删除'}</button>
       </div>
     </div>`;
+  }
 
+  function renderNodeInspector(node) {
     if (node.type === 'cord') {
-      return `<div class="ag-node-box">${moveBtns}
+      return `<div class="ag-node-box">
         <div class="ag-radio-row"><span>绳体</span><div>
           <button type="button" data-ag-node-field="style" data-val="braided" aria-pressed="${String(node.style === 'braided')}">麻花双色</button>
           <button type="button" data-ag-node-field="style" data-val="single" aria-pressed="${String(node.style === 'single')}">单色</button>
@@ -619,7 +636,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     }
 
     if (node.type === 'beads') {
-      return `<div class="ag-node-box">${moveBtns}
+      return `<div class="ag-node-box">
         ${slider('node.count', '珠子颗数', 1, 24, 1, node.count, ' 颗')}
         ${slider('node.size', '珠径', .25, 1.25, .01, node.size, ' cm')}
         ${slider('node.spacing', '珠间距', 0, 1.5, .01, node.spacing, ' cm')}
@@ -645,12 +662,12 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     }
 
     if (node.type === 'pompom') {
-      return `<div class="ag-node-box">${moveBtns}
+      return `<div class="ag-node-box">
         <div class="ag-radio-row"><span>制作工艺</span><div>${Object.entries(POMPOM_STYLES).map(([v, l]) =>
           `<button type="button" data-ag-node-field="style" data-val="${v}" aria-pressed="${String(node.style === v)}">${l}</button>`
         ).join('')}</div></div>
         ${slider('node.radius', '绒球半径', 0.6, 2.4, 0.05, node.radius, ' cm')}
-        ${node.style === 'yarn' ? slider('node.yarnThickness', '毛线粗细', 0.10, 0.45, 0.01, node.yarnThickness, ' cm') : ''}
+        ${node.style === 'yarn' ? slider('node.yarnThickness', '毛线直径', .3, 5.5, .1, +(node.yarnThickness * 10).toFixed(1), ' mm') : ''}
         ${slider('node.fluff', '蓬松度', 0.15, 0.85, 0.02, node.fluff, '')}
         ${pileControls('node', node)}
         <label class="ag-color-inline"><span>${node.paired ? '正面球色' : '绒球颜色'}</span><input type="color" data-ag-node="color" value="${node.color}"></label>
@@ -664,7 +681,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     }
 
     if (node.type === 'miniEye') {
-      return `<div class="ag-node-box">${moveBtns}
+      return `<div class="ag-node-box">
         ${slider('node.size', '子菱半径', 1.2, 3.8, 0.1, node.size, ' cm')}
         <label class="ag-color-inline"><span>竹骨颜色</span><input type="color" data-ag-node="stickColor" value="${node.stickColor}"></label>
         <div class="ag-bead-colors">
@@ -681,7 +698,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     }
 
     // tassel
-    return `<div class="ag-node-box">${moveBtns}
+    return `<div class="ag-node-box">
       ${slider('node.length', '流苏长度', 2.2, 10.5, 0.2, node.length, ' cm')}
       ${slider('node.strandCount', '丝束股数', 8, 26, 2, node.strandCount, ' 股')}
       ${slider('node.spread', '静止散开度', 0.15, 0.85, 0.02, node.spread, '')}
@@ -706,7 +723,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   function syncBranchSymmetry(draft, sourceBranchIdx) {
     if (!draft.tails.symmetric || draft.tails.branches.length <= 1) return;
     const src = draft.tails.branches[sourceBranchIdx];
-    draft.tails.branches = draft.tails.branches.map((_, i) => (i === sourceBranchIdx ? src : structuredClone(src)));
+    for (const branch of draft.tails.branches) if (branch !== src) branch.nodes = structuredClone(src.nodes);
   }
 
   function applyPathValue(obj, path, value) {
@@ -720,6 +737,20 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     }
     obj[sec][key] = value;
   }
+
+  function movePiece(from, index, to, slot, copy = false) {
+    const draft = cloneForMutate();
+    const selected = placeNode(draft.tails, from, index, to, slot, copy);
+    if (!selected) {
+      if (from !== to) notice('每股最多放 8 个节点。', true);
+      return;
+    }
+    [selectedBranch, selectedNode] = selected;
+    cordSelected = false;
+    commit(draft, { refit: from !== to || copy });
+    if (from !== to) notice('已移至另一股，各股可独立编辑。');
+  }
+  bindStructureDrag(bodyEl, signal, movePiece);
 
   function newTailNode(type) {
     if (type === 'cord') return { type: 'cord', length: 3.2, thickness: 0.26, style: 'braided', color: '#b7d922', braidColor: '#f7d017' };
@@ -774,7 +805,9 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const val = target.type === 'checkbox' ? target.checked : target.type === 'range' ? target.valueAsNumber : target.value;
       const isRange = target.type === 'range';
       const draft = cloneForMutate();
-      applyPathValue(draft, path, val);
+      // Drawings store lengths in cm. The two yarn gauges are edited in mm.
+      applyPathValue(draft, path, path.endsWith('.yarnThickness') ? Math.round(val * 10) / 100 : val);
+      if (path === 'tails.symmetric' && val) syncBranchSymmetry(draft, selectedBranch);
       const out = root.querySelector(`[data-ag-out="${path}"]`);
       if (out) {
         const unit = out.textContent.replace(/^-?\d+(?:\.\d+)?/, '');
@@ -1075,7 +1108,46 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       commit(draft);
       return;
     }
+    if (btn.dataset.agYarn) {
+      const draft = cloneForMutate();
+      Object.assign(draft.eye, YARN_SAMPLES[btn.dataset.agYarn]);
+      commit(draft);
+      return;
+    }
+    if (btn.dataset.agPart) {
+      tab = btn.dataset.agPart;
+      bodyEl.scrollTop = 0;
+      showNodes(true);
+      return;
+    }
+    if (btn.hasAttribute('data-ag-cord-select')) {
+      cordSelected = true;
+      renderPanel();
+      return;
+    }
+    if (btn.dataset.agCorners) {
+      const draft = cloneForMutate();
+      draft.tails.corners = btn.dataset.agCorners === 'sides';
+      commit(draft, { refit: true });
+      return;
+    }
+    if (btn.hasAttribute('data-ag-copy')) {
+      movePiece(selectedBranch, selectedNode, selectedBranch, selectedNode + 1, true);
+      return;
+    }
+    if (btn.hasAttribute('data-ag-parallel')) {
+      const draft = cloneForMutate();
+      const branches = draft.tails.branches;
+      if (branches.length >= 3) return;
+      const node = structuredClone(branches[selectedBranch].nodes[selectedNode]);
+      draft.tails.symmetric = false;
+      branches.splice(++selectedBranch, 0, { nodes: [node] });
+      selectedNode = 0;
+      commit(draft, { refit: true });
+      return;
+    }
     if (btn.dataset.agBranchCount !== undefined) {
+      cordSelected = false;
       const targetCount = Number(btn.dataset.agBranchCount);
       const draft = cloneForMutate();
       const cur = draft.tails.branches;
@@ -1087,45 +1159,42 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       commit(draft, { refit: true });
       return;
     }
-    if (btn.dataset.agSelBranch !== undefined) {
-      selectedBranch = Number(btn.dataset.agSelBranch);
-      selectedNode = 0;
-      renderPanel();
-      return;
-    }
     if (btn.dataset.agSelNode !== undefined) {
+      cordSelected = false;
+      selectedBranch = Number(btn.dataset.col);
       selectedNode = Number(btn.dataset.agSelNode);
       renderPanel();
+      const actions = bodyEl.querySelector('.ag-tree .ag-row-head');
+      if (actions) actions.scrollIntoView({ block: 'nearest' });
       return;
     }
     if (btn.dataset.agAddNode) {
       const draft = cloneForMutate();
       const branch = draft.tails.branches[selectedBranch];
-      if (branch && branch.nodes.length < 8) {
-        branch.nodes.push(newTailNode(btn.dataset.agAddNode));
-        selectedNode = branch.nodes.length - 1;
+      if (!branch) {
+        draft.tails.branches.push({ nodes: [newTailNode(btn.dataset.agAddNode)] });
+        cordSelected = false;
+        commit(draft, { refit: true });
+      } else if (branch.nodes.length < 8) {
+        selectedNode++;
+        branch.nodes.splice(selectedNode, 0, newTailNode(btn.dataset.agAddNode));
         syncBranchSymmetry(draft, selectedBranch);
         commit(draft, { refit: true });
       }
       return;
     }
     if (btn.dataset.agNodeMove) {
-      const delta = Number(btn.dataset.agNodeMove);
-      const draft = cloneForMutate();
-      const branch = draft.tails.branches[selectedBranch];
-      const next = selectedNode + delta;
-      if (branch && next >= 0 && next < branch.nodes.length) {
-        [branch.nodes[selectedNode], branch.nodes[next]] = [branch.nodes[next], branch.nodes[selectedNode]];
-        selectedNode = next;
-        syncBranchSymmetry(draft, selectedBranch);
-        commit(draft);
-      }
+      const down = Number(btn.dataset.agNodeMove) > 0;
+      movePiece(selectedBranch, selectedNode, selectedBranch, selectedNode + (down ? 2 : -1));
       return;
     }
     if (btn.hasAttribute('data-ag-node-del')) {
       const draft = cloneForMutate();
       const branch = draft.tails.branches[selectedBranch];
-      if (branch && branch.nodes.length > 1) {
+      if (branch?.nodes.length === 1) {
+        draft.tails.branches.splice(selectedBranch, 1);
+        commit(draft, { refit: true });
+      } else if (branch) {
         branch.nodes.splice(selectedNode, 1);
         selectedNode = Math.max(0, selectedNode - 1);
         syncBranchSymmetry(draft, selectedBranch);
