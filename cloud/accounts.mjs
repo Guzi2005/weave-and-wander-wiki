@@ -127,7 +127,7 @@ export function normalizePreferences(input, existingExtras = {}, user = null) {
     }
     wardrobe = JSON.stringify(clean);
   }
-  const hasExtras = input.visitedCountries !== undefined || input.identityTags !== undefined || input.favorites !== undefined || input.pinnedWorks !== undefined;
+  const hasExtras = input.workshopLook !== undefined || input.visitedCountries !== undefined || input.identityTags !== undefined || input.favorites !== undefined || input.pinnedWorks !== undefined;
   let extras = null;
   if (hasExtras) {
     const merged = { ...(existingExtras && typeof existingExtras === 'object' ? existingExtras : {}) };
@@ -146,12 +146,24 @@ export function normalizePreferences(input, existingExtras = {}, user = null) {
         merged.favorites.push(clean);
       }
     }
+    if (input.workshopLook !== undefined) merged.workshopLook = input.workshopLook;
     if (input.pinnedWorks !== undefined) merged.pinnedWorks = [...new Set(input.pinnedWorks.map(s => s.trim()).filter(Boolean))];
     extras = JSON.stringify(merged);
   }
   return [interests, countries, wardrobe, extras];
 }
 function preferencesError(input) {
+  if (input.workshopLook !== undefined) {
+    const look = input.workshopLook;
+    if (!look || typeof look !== 'object' || Array.isArray(look)) return '试搭格式错误';
+    if (new TextEncoder().encode(JSON.stringify(look)).length > 160 * 1024) return '搭配超过 160 KiB，请减少作品后再保存';
+    const schemas = {skirt:'ww-layered-skirt', pendant:'ww-ethnic-pendant', bracelet:'ww-bead-strand', necklace:'ww-bead-strand', hand:'hand-print'};
+    for (const [slot, item] of Object.entries(look)) {
+      if (!Object.hasOwn(schemas,slot) || !item || typeof item.id !== 'string' || !validText(item.id,120) ||
+          typeof item.name !== 'string' || !validText(item.name,120) || (item.payload?.schema !== schemas[slot] && !(slot==='hand' && ['ww-ethnic-pendant','ww-bead-strand'].includes(item.payload?.schema)))) return '试搭作品无效';
+      if (slot === 'hand' && item.payload.schema==='hand-print' && !/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(item.payload.image)) return '手持图案无效';
+    }
+  }
   if (input.interests !== undefined) {
     if (!Array.isArray(input.interests) || input.interests.length > 30 || input.interests.some(s => !validText(s, 32) || !s.trim()))
       return '兴趣主题词最多 30 个，每个不超过 32 字';
@@ -222,6 +234,7 @@ export function withProfile(user, profile, prefs) {
     visitedCountries: Array.isArray(extras.visitedCountries) ? extras.visitedCountries : [],
     identityTags: Array.isArray(extras.identityTags) ? extras.identityTags : [],
     favorites: Array.isArray(extras.favorites) ? extras.favorites : [],
+    ...(extras.workshopLook ? {workshopLook:extras.workshopLook} : {}),
     pinnedWorks: Array.isArray(extras.pinnedWorks) ? extras.pinnedWorks : [],
   };
 }

@@ -1,3 +1,4 @@
+import {readLook,dress} from './workshop-look.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { createAvatarAppearance } from './avatar-appearance.js';
@@ -442,7 +443,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
     if (disposed) return;
     if ('isAdmin' in opts) isAdminUser = Boolean(opts.isAdmin);
     if ('user' in opts) adminUser = opts.user || null;
-    desired = { ...next };
+    desired = dress(next, readLook(adminUser?.workshopLook));
     for (const slot of SLOTS) {
       const file = fileFor(slot, desired[slot]);
       if (file && !loaded.has(file) && !loading.has(file)) {

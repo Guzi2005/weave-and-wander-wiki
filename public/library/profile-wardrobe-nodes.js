@@ -1,3 +1,5 @@
+import {collarProfile} from './avatar-jewelry.js';
+import {wornStrand,heldWork} from './workshop-look.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { buildBraidAssembly } from './braid-assembly.js';
@@ -240,8 +242,8 @@ function buildAinuBraceletMesh() {
   return group;
 }
 
-function buildPleatedSkirtOutfit({ preset = 'blue', color = '' } = {}) {
-  const design = referenceSkirt(preset || 'blue');
+function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom } = {}) {
+  const design = custom || referenceSkirt(preset || 'blue');
   if (isHex(color)) {
     const tint = new T.Color(color);
     for (const layer of design.layers) {
@@ -543,9 +545,10 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   }
 
   function updatePendant(d) {
-    const active = d.pendant === 'deang-aigala';
+    const custom = d.workshop?.pendant?.payload;
+    const active = custom || d.pendant === 'deang-aigala';
     const presetId = AIGALA_PRESETS.some(p => p.id === d.pendantPreset) ? d.pendantPreset : AIGALA_PRESETS[0].id;
-    const nextKey = active ? `aigala:${presetId}` : '';
+    const nextKey = custom ? JSON.stringify(custom) : active ? `aigala:${presetId}` : '';
     if (nextKey === pendantKey) return;
     pendantKey = nextKey;
     disposeSubtree(pendantGroup);
@@ -556,14 +559,14 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       return;
     }
 
-    const design = makeAigalaPreset(presetId);
+    const design = custom || makeAigalaPreset(presetId);
     const { root: aigalaMesh } = buildAigalaMesh(design);
     // 隐藏短直顶绳与铜环，改用绕颈双股长绳垂落至胸前正中
     const topAnchor = aigalaMesh.getObjectByName('TopAnchor');
     const topCordL = aigalaMesh.getObjectByName('TopCordL');
     const topCordR = aigalaMesh.getObjectByName('TopCordR');
     const topBeads = aigalaMesh.getObjectByName('TopCordBeads');
-    for (const part of [topAnchor, topCordL, topCordR, topBeads]) {
+    for (const part of [topAnchor, topCordL, topCordR, topBeads, aigalaMesh.getObjectByName('CordFold')]) {
       if (part) part.visible = false;
     }
 
@@ -580,6 +583,12 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       new T.Vector3(-0.018, 0.285, 0.145),
       new T.Vector3(0, 0.255, 0.152),
     ];
+    const depth = custom ? Math.max(.23,collarProfile(model,spineBone)(0,.255)+.03) : .152;
+    if (custom) {
+      leftNeckPts[2].z=.16;
+      leftNeckPts[3].z=depth-.01;
+      leftNeckPts[4].z=depth;
+    }
     const rightNeckPts = leftNeckPts.map(pt => new T.Vector3(-pt.x, pt.y, pt.z));
     for (const pts of [leftNeckPts, rightNeckPts]) {
       const geo = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, 0.0042, 6, false);
@@ -588,11 +597,11 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
     const pivot = new T.Group();
     pivot.name = 'AigalaChestPivot';
-    pivot.position.set(0, 0.255, 0.152);
-    aigalaMesh.scale.setScalar(1.38);
+    pivot.position.set(0, 0.255, depth);
+    aigalaMesh.scale.setScalar(custom ? 1.85 : 1.38);
     // buildAigalaMesh 顶点从 y=0（顶部环）向下延伸，偏移使主菱顶角紧接挂点
     const topGap = (design.cord?.length || 9.5) * 0.01 * 1.38;
-    aigalaMesh.position.set(0, topGap * 0.72, 0.016);
+    aigalaMesh.position.set(0, custom ? design.cord.length*.0185 : topGap * 0.72, 0.016);
     pivot.add(aigalaMesh);
     wrapper.add(pivot);
 
@@ -602,14 +611,15 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   }
 
   function updateBracelet(d) {
-    const active = d.bracelet === 'ainu-bracelet';
-    const nextKey = active ? 'ainu-bracelet' : '';
+    const custom = d.workshop?.bracelet?.payload;
+    const active = custom || d.bracelet === 'ainu-bracelet';
+    const nextKey = custom ? JSON.stringify(custom) : active ? 'ainu-bracelet' : '';
     if (nextKey === braceletKey) return;
     braceletKey = nextKey;
     disposeSubtree(braceletGroup);
     braceletGroup = null;
     if (active && forearmRBone) {
-      braceletGroup = buildAinuBraceletMesh();
+      braceletGroup = custom ? wornStrand(custom,false) : buildAinuBraceletMesh();
       forearmRBone.add(braceletGroup);
     }
     invalidate();
@@ -667,7 +677,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     const active = d.bottom === 'pleated' && d.top !== 'qipao' && d.top !== 'aoqun';
     const preset = ['blue', 'green', 'plum'].includes(d.pleatedPreset) ? d.pleatedPreset : 'blue';
     const tint = isHex(d.bottomColor) ? d.bottomColor : '';
-    const nextKey = active ? `${preset}:${tint}` : '';
+    const custom = d.workshop?.skirt?.payload;
+    const nextKey = custom ? JSON.stringify(custom) : active ? `${preset}:${tint}` : '';
     if (nextKey === pleatedKey) return;
     pleatedKey = nextKey;
     if (pleatedState) {
@@ -676,7 +687,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       pleatedState = null;
     }
     if (active) {
-      pleatedState = buildPleatedSkirtOutfit({ preset, color: tint });
+      pleatedState = buildPleatedSkirtOutfit({preset, color: custom ? '' : tint, custom});
       wardrobeGroup.add(pleatedState.group);
     }
     invalidate();
@@ -776,6 +787,32 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     }
   }
 
+  let necklace, held, necklaceKey, heldKey;
+  const grip = new T.Group(), facing = new T.Quaternion();
+  function posePrint(){
+    if (!held) return;
+    applyUmbrellaHoldPose({spineBone,upperArmR:upperArmRBone,forearmR:forearmRBone,handR:handRBone,
+      upperArmL:upperArmLBone,forearmL:forearmLBone,umbrellaAnchor:grip,progress:.54,swayAngle:0});
+    handRBone.getWorldQuaternion(held.quaternion).invert().multiply(model.getWorldQuaternion(facing));
+  }
+  function updateWorkshop(look){
+    const strand = look?.necklace?.payload, key = JSON.stringify(strand);
+    if (key !== necklaceKey) {
+      disposeSubtree(necklace);
+      necklaceKey = key;
+      necklace = strand ? wornStrand(strand,true,collarProfile(model,spineBone)) : null;
+      if (necklace) spineBone.add(necklace);
+    }
+    const image = JSON.stringify(look?.hand?.payload);
+    if (heldKey !== image) {
+      disposeSubtree(held);
+      heldKey = image;
+      held = image ? heldWork(look.hand.payload,invalidate) : null;
+      if (held) handRBone.add(held);
+      else resetUmbrellaHoldBones({upperArmR:upperArmRBone,forearmR:forearmRBone,handR:handRBone,upperArmL:upperArmLBone,forearmL:forearmLBone});
+    }
+  }
+
   function update(desired = {}) {
     if (disposed) return;
     lastDesired = { ...desired };
@@ -785,6 +822,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     updateHeadband(lastDesired);
     updatePendant(lastDesired);
     updateBracelet(lastDesired);
+    updateWorkshop(lastDesired.workshop);
     updateExtractedGarment(lastDesired);
     updatePleatedSkirt(lastDesired);
     updateLegWarmers(lastDesired);
@@ -794,6 +832,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   function tick(dt, turn = 0) {
     if (disposed || !Number.isFinite(dt) || dt <= 0) return false;
     let moved = false;
+    posePrint();
     if (hatGroup && updateHatPhysics(hatGroup, dt, turn)) moved = true;
     if (headbandGroup?.userData?.advanceCloth?.(dt, turn, false)) moved = true;
     if (garmentGroup && updateGarmentPhysics(garmentGroup, dt, turn)) moved = true;
@@ -856,6 +895,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     disposeSubtree(headbandGroup);
     disposeSubtree(pendantGroup);
     disposeSubtree(braceletGroup);
+    disposeSubtree(held);
+    disposeSubtree(necklace);
     disposeSubtree(garmentGroup);
     disposeSubtree(smoothUnderbody);
     if (pleatedState) {
@@ -879,5 +920,5 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     for (const h of hairMeshes) h.mesh.visible = h.visible;
   }
 
-  return { update, tick, syncPose: syncUmbrellaPose, overridesNative, dispose };
+  return { update, tick, syncPose: () => held ? posePrint() : syncUmbrellaPose(), overridesNative, dispose };
 }

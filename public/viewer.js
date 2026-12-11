@@ -520,6 +520,12 @@ export function mountViewer(container, options={}) {
       renderer.render(scene,camera);
     }
   }
-  return{state,load,resetView,refit,captureFrame,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;},cleanup(){if(disposed)return;disposed=true;model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
+  function projectBone(name){
+    const bone=model?.getObjectByName(name);
+    if(!bone)return null;
+    const p=bone.getWorldPosition(new T.Vector3()).project(camera),rect=canvas.getBoundingClientRect();
+    return {x:rect.left+(1+p.x)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2};
+  }
+  return{state,load,resetView,refit,projectBone,captureFrame,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;},cleanup(){if(disposed)return;disposed=true;model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
 }
 export function cleanup(handle){handle?.cleanup();}

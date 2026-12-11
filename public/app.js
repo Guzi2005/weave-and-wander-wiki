@@ -595,7 +595,7 @@ async function route() {
   view.classList.toggle('wiki-entry-reading', isReading);
   if (isReading) ensureReadingStyles();
 
-  const needsAuth = pathPart.startsWith('/research/') || pathPart === '/contribute' || pathPart === '/admin/reviews' || pathPart === '/intake' || pathPart === '/questions' || pathPart === '/contribute/library' || pathPart === '/research/edit' || pathPart.startsWith('/research/edit/') || params.has('review');
+  const needsAuth = pathPart === '/experience/shelf' || pathPart.startsWith('/research/') || pathPart === '/contribute' || pathPart === '/admin/reviews' || pathPart === '/intake' || pathPart === '/questions' || pathPart === '/contribute/library' || pathPart === '/research/edit' || pathPart.startsWith('/research/edit/') || params.has('review');
   if (needsAuth) {
     await authReady;
     if (isStale(token)) return;
@@ -657,6 +657,7 @@ async function route() {
       const {mountExperience}=await import('/experience/desktop.js');
       if(isStale(token))return;
       activeExperience=mountExperience(view,{
+        user:currentUser, onUserChange:user=>{currentUser=user;},
         app:pathPart.split('/')[2]||'home', drawing:params.get('drawing'), preset:(params.get('preset')||'').trim().slice(0,40),
         sourceImage:assetImagePath(params.get('source')), sourceName:(params.get('name')||'').trim().slice(0,100),
         onNavigate:app=>{location.hash='#/experience/'+app;}

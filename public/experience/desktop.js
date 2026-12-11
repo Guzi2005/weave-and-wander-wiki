@@ -10,14 +10,15 @@ import {parseAigala} from './aigala/model.js';
 import {mountHemEditor} from './skirt-hem-editor.js';
 import {skirtDrawer,refreshStripes,drawerPages,toolIcon,layerDrawing} from './skirt-controls.js';
 import {yanchuan} from '../library/ich/yanchuan.js';
+import {mountShelf} from './shelf-room.js';
 import {createShelf} from './shelf-store.js';
 import {profileRadius,effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,parsePalette,paintLayer,layerRanges,exportSkirtSvg,referenceSkirt} from './skirt-model.js';
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={'material-lab':'stripe-fan',swatches:'palette-print',cut:'cut-print',skirt:'skirt-print',palette:'stripe-fan',shelf:'sample-cabinet'};
 const icon=name=>`<img src="${name==='woodblock'?'/experience/woodblock/blocks.png':name==='beads'?'/experience/beads/icon.webp':name==='aigala'?'/experience/aigala/icon.webp':name==='plaid'?'/experience/plaid/favicon.svg':'/experience/icons/'+(icons[name]||icons.shelf)+'.webp'}" width="144" height="144" alt="" draggable="false" decoding="async">`;
-const appNames={'material-lab':'材质实验室',swatches:'配色卡编辑器',woodblock:'木模戳编辑器',beads:'串珠编辑器',aigala:'爱情之眼挂件编辑器',plaid:'格纹生成器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'我的图纸与色卡'};
+const appNames={'material-lab':'材质实验室',swatches:'配色卡编辑器',woodblock:'木模戳编辑器',beads:'串珠编辑器',aigala:'爱情之眼挂件编辑器',plaid:'格纹生成器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'素材柜'};
 let skirt=defaultSkirt(),palette=defaultPalette(),skirtName='彝族百褶裙 · 黑蓝',paletteName='靛紫与湖蓝',skirtId=null,paletteId=null;
-export function mountExperience(root,{app='home',drawing=null,preset=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){
+export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',drawing=null,preset=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){
   const abort=new AbortController();let closeLoom=null;let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,seated=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer';
   let initialLoomImage=app==='palette'?sourceImage:null;
   if(initialLoomImage){paletteId=null;paletteName=((sourceName||'参考图')+' · 条带').slice(0,100);palette=defaultPalette();}
@@ -70,7 +71,12 @@ export function mountExperience(root,{app='home',drawing=null,preset=null,source
         ${recent.length?`<ul>${recent.map(row=>`<li><button type="button" data-open="${escape(row.id)}">${thumbnail(row)}<span>${escape(row.name)}</span></button></li>`).join('')}</ul>`:`<p>${rows.length?'已导入的文件可在素材柜中查看。':'保存作品后，可在这里继续编辑。'}</p>`}
       </section></div>`);
   }
-  function shelfView(){const rows=entries();frame(`<div class="xp-toolbar"><label class="xp-file-button">导入图纸 / 色卡<input data-import type="file" accept=".json,.svg,.png,.jpg,.jpeg,.webp"></label><button data-action="backup">导出全部备份</button><span data-usage></span></div><p class="xp-note">缓存保存在当前浏览器。清理浏览器数据会移除缓存，重要作品请导出备份。支持剪贴原稿 .weave.json、分层裙图纸、串珠图纸、SVG / 图片及 Irisloom 条带 JSON。</p><div class="xp-shelf-grid">${rows.length?rows.map(r=>`<article class="xp-saved">${editable(r)?`<button type="button" class="xp-thumb-open" data-open="${escape(r.id)}" aria-label="打开" title="打开${escape(r.name)}">${thumbnail(r)}</button>`:thumbnail(r)}<h2>${escape(r.name)}</h2><p>${r.kind==='palette'?(r.payload?.schema==='ww-color-set'?'配色卡':'条带纹样'):r.payload?.schema==='ww-wiki-image'?'参考图':'图纸'} · ${new Date(r.updatedAt).toLocaleDateString('zh-CN')}</p><div>${r.payload?.schema==='ww-color-set' && r.payload.colors?.length<=64?`<button data-stripes-from="${escape(r.id)}">新建等宽条带纹样</button>`:''}<button data-export="${escape(r.id)}">导出</button><button data-delete="${escape(r.id)}">移除</button></div></article>`).join(''):'<p class="xp-empty">尚未保存图纸或色卡。</p>'}</div>`);try{const u=shelf.usage();root.querySelector('[data-usage]').textContent=`${u.count} / 40 份 · ${(u.bytes/1048576).toFixed(2)} / 4 MiB`;}catch(e){notice(e.message,true);}}
+  let room;
+  function shelfView(){
+    if(room){room.refresh(entries());return;}
+    room=mountShelf({root,frame,rows:entries(),editable,notice,signal:abort.signal,user,onUserChange});
+  }
+
   function cut(){const url='/experience/papercut/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):'');frame(`<iframe class="xp-cut-frame" src="${escape(url)}" title="剪贴编辑器" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"></iframe>`);}
   function plaid(){frame('<iframe class="xp-cut-frame" src="/experience/plaid/index.html" title="格纹生成器与格纹图鉴" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals allow-forms"></iframe>');}
   function paletteOptions(key,index){

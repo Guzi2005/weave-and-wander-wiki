@@ -9,7 +9,7 @@ const identity=new T.Matrix4();
 // In the export each garment and skin is in the same rig bind coordinates.
 // Slice the visible neck/garment triangles with horizontal rays, caching
 // the outside radius in a cylindrical lookup for fitting and contact.
-function collarProfile(model,spine){
+export function collarProfile(model,spine){
   model.updateWorldMatrix(true,true);
   const meshes=[];
   model.traverseVisible(o=>{

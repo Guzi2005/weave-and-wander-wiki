@@ -18,7 +18,7 @@ function stripesSvg(payload){
   return `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 ${total} 1" preserveAspectRatio="none">${bands.join('')}</svg>`;
 }
 
-export function workThumbnail(row){
+export function workThumbnail(row,transparent=false){
   const {payload}=row;
   let src,strip=false;
   try{
@@ -31,9 +31,11 @@ export function workThumbnail(row){
       let svg;
       if(row.kind==='palette'){svg=stripesSvg(payload);strip=true;}
       else if(payload.schema==='ww-layered-skirt')svg=exportSkirtSvg(payload);
-      else if(payload.schema==='ww-bead-strand')svg=exportStrandSvg(payload);
+      else if(payload.schema==='ww-bead-strand')svg=transparent
+        ? exportStrandSvg({...payload,board:'none'}).replace(/<rect width="480" height="400" [^>]+\/>/,'')
+        : exportStrandSvg(payload);
       else if(payload.schema==='ww-ethnic-pendant')svg=exportAigalaSvg(payload);
-      else if(payload.format==='weave-papercut')svg=generateSvgMarkup(payload.project);
+      else if(payload.format==='weave-papercut')svg=generateSvgMarkup(payload.project,{includeBackground:!transparent});
       else throw Error();
       // Render saved SVGs in image context, including user-imported artwork.
       src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);

@@ -174,13 +174,21 @@ const wardrobeUI = mountProfileWardrobe({
   isAdmin: () => profileUser?.role === 'admin',
   onChange(nextState) {
     const snapshot = { ...nextState };
+    const look = profileUser?.workshopLook;
+    if (look) {
+      // Changing a wardrobe slot replaces only that workshop piece.
+      for (const [slot,keys] of Object.entries({skirt:['bottom','bottomColor','pleatedPreset','garmentPreset','top'],
+        bracelet:['bracelet'],necklace:['jewelry','necklacePreset'],pendant:['pendant','pendantPreset'],hand:['umbrella']})){
+        if (keys.some(k=>snapshot[k]!==profileUser.wardrobe?.[k])) delete look[slot];
+      }
+    }
     modelRig?.apply(snapshot, { isAdmin: profileUser?.role === 'admin', user: profileUser });
     if (profileUser) profileUser.wardrobe = snapshot;
     pendingWardrobe = snapshot;
     const seq = ++wardrobeSeq;
     clearTimeout(wardrobeSaveTimer);
     wardrobeSaveTimer = setTimeout(() => {
-      void updateFields({ wardrobe: snapshot }).catch(err => {
+      void updateFields({ wardrobe: snapshot, ...(look ? {workshopLook:look} : {}) }).catch(err => {
         if (seq === wardrobeSeq) pendingWardrobe = null;
         showTransientMessage(err?.message || '形象装扮保存失败，请重试', 2800);
       });
