@@ -3,7 +3,7 @@ import {researchEntryHref} from './library/research-routes.js';
 import {breadcrumb} from './library/breadcrumb.js';
 import {lineIcon} from './library/line-icons.js';
 import {countryFlagEmoji,loadWorldDirectory,worldCountryRoute} from './library/world-map.js';
-import {mountAtlasMap} from './library/atlas-map-view.js';
+import {mountAtlasMap,loadAtlasWorld} from './library/atlas-map-view.js';
 import {mountRegionMap} from './library/region-map.js';
 import {mountRelationEntry} from './library/relation-entry.js';
 import {activeTopics,INITIAL_TOPICS} from './library/library-management.js';
@@ -165,6 +165,7 @@ function atlasDirectory(el,knowledge,country,regions,onRegion){
 
 export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isStale,token,loadAssets,ensembleCard,recordCard}) {
   setNavCurrent('atlas');
+  if(pathPart==='/atlas')loadAtlasWorld().catch(()=>{});
   view.replaceChildren(el('p',{role:'status',text:'正在加载服饰图鉴…'}));
   const page = el('section',{class:'wa-atlas archive-content'});
   const [bootstrap,knowledge,research] = await Promise.all([api('/api/library/bootstrap'),loadKnowledgeBase(),api('/api/research'),loadAssets()]);
@@ -188,19 +189,27 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     page.append(el('p',{text:description}));
     if (entry) page.append(link('查看'+dimensions[node.dimension]+'背景与出处',tagHref(node.value)));
   }
+  const regionsByRecord=new Map();
+  for(const facet of nodes)if(facet.dimension==='region'){
+    for(const id of facet.recordIds){
+      if(!regionsByRecord.has(id))regionsByRecord.set(id,[]);
+      regionsByRecord.get(id).push(facet.value);
+    }
+  }
   function appendResults(container){
     const chosen=nodes.filter(n=>params.get(n.dimension)===n.value);
     const matches = records.filter(r=>{
+      if(r.record_type!=='ensemble')return false;
       if(!node && params.get('country') && !params.get('region')){
-        const ids=nodes.filter(n=>n.dimension==='region' && n.recordIds.includes(r.id)).map(n=>n.value);
+        const ids=regionsByRecord.get(r.id)||[];
         if(params.get('country')==='lithuania' && !ids.some(id=>id==='world-440'||/立陶宛|Lithuania/i.test(id)))return false;
         if(params.get('country')==='japan' && !ids.some(id=>/^world-392(?:-|$)|日本|Japan/i.test(id)))return false;
         if(params.get('country')==='russia' && !ids.some(id=>id==='world-643'||/俄罗斯|Russia/i.test(id)))return false;
         if(params.get('country')==='china' && !ids.some(id=>knowledge.provinceMap.has(id)||withinRegion(id,'china')||id==='中国'))return false;
       }
-      if(!node && params.get('region') && !nodes.some(n=>n.dimension==='region' && n.recordIds.includes(r.id) && withinRegion(n.value,params.get('region'))))return false;
+      if(!node && params.get('region') && !regionsByRecord.get(r.id)?.some(value=>withinRegion(value,params.get('region'))))return false;
       if(['ethnic','category'].some(key=>params.get(key)&&!chosen.some(n=>n.dimension===key)))return false;
-      if(r.record_type!=='ensemble'||!(node?[node]:chosen.filter(n=>n.dimension!=='region')).every(n=>n.recordIds.includes(r.id)))return false;
+      if(!(node?[node]:chosen.filter(n=>n.dimension!=='region')).every(n=>n.recordIds.includes(r.id)))return false;
       if(!q)return true;
       const terms=[r.title,r.id,...records.filter(c=>c.parent_id===r.id).map(c=>c.title),...nodes.filter(n=>n.recordIds.includes(r.id)).map(n=>n.label)];
       return terms.some(t=>t?.toLocaleLowerCase().includes(q));
@@ -286,7 +295,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     ]);
     credit.hidden=country!=='russia';
     const stage=el('div',{class:'wa-map-stage'},[canvas,form,list,credit]);
-    const shell=el('section',{class:'wa-map-workspace','aria-label':'服饰地图'},[filters,stage]);
+    const shell=el('section',{class:'wa-map-workspace','aria-label':'地图'},[filters,stage]);
     filterButton.onclick=()=>{
       shell.classList.toggle('wa-show-filters');
       filterButton.setAttribute('aria-expanded',String(shell.classList.contains('wa-show-filters')));
@@ -296,7 +305,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     const navResize=new ResizeObserver(size);
     for(const nav of document.querySelectorAll('.site-header,#section-nav'))navResize.observe(nav);
     size();window.addEventListener('resize',size);
-    document.title='服饰地图 · W&W Wiki';
+    document.title='地图 · W&W Wiki';
     let map;
     try {map=await mountAtlasMap(canvas,{country,lithuaniaLayer:params.get('layer'),onCountry:(c,layer)=>setLocation(c,'',false,layer),onRegion:(id,focus)=>setLocation('china',id,focus),region,focusRegion:params.get('focus')==='1'});}
     catch {canvas.textContent='地图加载失败，请刷新重试。';}
@@ -313,7 +322,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     // Keep the index readable while the map loads, including on a failed map request.
     host.querySelector('.rm-article').replaceChildren(page);
     if(node)mountRelationEntry(page,node.href);
-    document.title=(node?.label || '服饰地图')+' · W&W Wiki';
+    document.title=(node?.label || '地图')+' · W&W Wiki';
     const map=await mounting;
     if(isStale(token)){map.destroy();return;}
     const region=node?.dimension==='region'?node.value:params.get('region');

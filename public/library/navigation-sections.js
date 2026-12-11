@@ -31,7 +31,7 @@ export const tabSections = {
     ['#/guide?section=residence','换个驻地','home-move'],
     ['#/practice','答题练习','list-check']
   ]),
-  atlas: [{key:'atlas',label:'服饰地图',icon:'map',href:'#/atlas'},...materialSections],
+  atlas: [{key:'atlas',label:'地图',icon:'map',href:'#/atlas'},...materialSections],
   research: researchSections,
   experience: choices([
     ['#/experience/skirt','百褶裙编辑器','hanger'], ['#/experience/plaid','格纹生成器','grid'], ['#/experience/aigala','爱情之眼挂件编辑器','nodes'], ['#/experience/cut','剪贴编辑器','scissors'],

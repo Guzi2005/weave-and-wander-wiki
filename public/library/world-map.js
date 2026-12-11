@@ -1,3 +1,4 @@
+import russianDivisions from './russia-directory.json' with {type:'json'};
 import {worldPeoples,peopleById} from './world-peoples.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {matchTechniques} from './technique-catalog.js';
@@ -110,15 +111,20 @@ export function drawWorldContext(layer,topology,project,fill){
   layer.append(context);
 }
 
-export function drawWorldBorders(borderLayer,topology,project){
+export function worldBorders(topology,project){
+  const rows=[];
   const styles={'已定国界':'national','未定国界':'uncertain','地区界':'region',
     '停火线、军事分界线':'ceasefire','克什米尔地区':'region','英国阿根廷争议地区':'uncertain'};
   for(const [name,style] of Object.entries(styles)){
     for(const geometry of topology.objects[name]?.geometries||[]){
       const d=lineGeometryPath(topology,geometry,project)||topologyGeometryPath(topology,geometry,project);
-      if(d)borderLayer.append(svgEl('path',{d,class:'rm-world-border rm-world-border-'+style}));
+      if(d)rows.push({d,class:'rm-world-border rm-world-border-'+style});
     }
   }
+  return rows;
+}
+export function drawWorldBorders(borderLayer,topology,project){
+  for(const row of worldBorders(topology,project))borderLayer.append(svgEl('path',row));
 }
 
 export function worldCountryRoute(row){return countryRoute(row.m49Code);}
@@ -130,7 +136,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null){
   const people=peopleById.get(id);
   if(people){
     const cards=records.filter(record=>record.ethnicities?.includes(id)).map(recordCard);
-    return breadcrumbHTML(['服饰图鉴','#/atlas'],[people.country,'#/region/'+people.region],people.name)
+    return breadcrumbHTML(['地图','#/atlas'],[people.country,'#/region/'+people.region],people.name)
       +`<h1>${esc(people.name)}</h1><p lang="en">${esc(people.native)}</p>`
       +regionSection(id,'objects','相关馆藏',regionCardGrid(cards));
   }
@@ -140,15 +146,27 @@ export function renderWorldArticle(id,data,records=[],knowledge=null){
     return '<h1>'+esc(countries[0]?.regionName||'大洲')+'</h1>'+regionSection(id,'subregions','国家与地区',regionCardGrid(children))+
       regionSection(id,'local-entries','本地区收录条目',regionCardGrid(matchTechniques({region:id})));
   }
+  if(id.startsWith('world-643-ru-')){
+    const division=russianDivisions.find(row=>row.id.toLowerCase()===id.slice(10));
+    if(division){
+      const href='#/region/world-643/adm1/'+division.id.toLowerCase();
+      const local=records.filter(r=>belongsTo(r,href)).map(recordCard);
+      return breadcrumbHTML(['地图','#/atlas'],['俄罗斯','#/region/world-643'],division.name)+
+        `<h1>${esc(division.name)}</h1><p lang="en">${esc(division.nameEn)}</p>
+        <dl class="ich-facts" aria-label="元数据"><dt>区域类型</dt><dd>联邦主体</dd><dt>区划代码</dt><dd>${esc(division.id)}</dd><dt>档案编号</dt><dd>WW-GEO-643-ADM1-${esc(division.id)}</dd></dl>`+
+        (local.length?regionSection(id,'local-entries','本地区收录条目',regionCardGrid(local)):'');
+    }
+  }
   if(id.startsWith('world-392-'))return renderJapanDivision(id,records);
   if(!id.startsWith('world-'))return null;
   const code=id.slice(6),matched=data?.countries?.filter(row=>row.m49Codes.includes(code))||[];
-  if(!matched.length)return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],'世界区域词条')}<div class="rm-eyebrow">World region · M49</div><h1>世界区域词条</h1><p class="rm-lead">这个 M49 区域尚未对应到当前比例尺的国家面。</p>`;
+  if(!matched.length)return `${breadcrumbHTML(['地图','#/atlas'],['世界地图','#/region/abroad'],'世界区域词条')}<div class="rm-eyebrow">World region · M49</div><h1>世界区域词条</h1><p class="rm-lead">这个 M49 区域尚未对应到当前比例尺的国家面。</p>`;
   const labels=[...new Set(matched.map(row=>row.name))];
   const row=matched[0],areaLabel=labels.join('、');
   const codes=[...new Set(matched.flatMap(item=>item.m49Codes))];
   const entries=records.filter(record=>belongsTo(record,'#/region/'+id) || labels.includes(record.place));
   const children=id==='world-156'?(knowledge?.provinces||[]).map(row=>({title:row.name,href:'#/region/'+row.id})):[];
+  if(id==='world-643')for(const row of russianDivisions)children.push({title:row.name,href:'#/region/world-643/adm1/'+row.id.toLowerCase(),category:'联邦主体'});
   const pictures=new Map(),local=[];
   const isKamon=record=>id==='world-392' && (record.blackSilk || record.collection_id==='jp_sakura');
   if(entries.some(isKamon)){
@@ -159,7 +177,8 @@ export function renderWorldArticle(id,data,records=[],knowledge=null){
     if(record.category==='地区'){
       if(!record.region_parent_id){
         const layer=id==='world-440' && lithuaniaLayers[lithuaniaEntryLayer(record.id)];
-        children.push({...recordCard(record),category:layer?.name||record.category});
+        const card=recordCard(record);
+        children.push({...card,category:layer?.name||card.category});
       }
     }else if(record.category==='图像' && plateImage(record)){
       const entry=plateImage(record);
@@ -168,11 +187,18 @@ export function renderWorldArticle(id,data,records=[],knowledge=null){
   }
   local.push(...matchTechniques({region:id}));
   const images=pictures.size?'<div class="ap-illustration-grid">'+[...pictures.values()].join('')+'</div>':'';
+  const areas=new Map();
+  for(const child of children){
+    const key=child.category||'行政区划';
+    if(!areas.has(key))areas.set(key,[]);
+    areas.get(key).push(child);
+  }
+  const areaGrid=[...areas].map(([key,rows])=>(areas.size>1?'<h3>'+esc(key)+'</h3>':'')+regionCardGrid(rows)).join('');
   const groups=worldPeoples.filter(g=>g.region===id).map(g=>({title:g.name,href:'#/ethnic/'+g.id}));
   const catalog=(groups.length?regionSection(id,'peoples','民族',regionCardGrid(groups)):'')+
-    (id==='world-392'?japanPrefecturesSection():regionSection(id,'subregions','下一级地区',regionCardGrid(children)))+
+    (id==='world-392'?japanPrefecturesSection():regionSection(id,'subregions',areas.size>1?'地域索引':'下一级地区',areaGrid))+
     regionSection(id,'local-entries','本地区收录条目',regionCardGrid(local,new Set(pictures.keys()))+images);
-  return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],areaLabel)}<div class="rm-eyebrow">World region · UN M49</div><h1>${esc(areaLabel)}</h1>${id==='world-440'?lithuaniaNames():''}<dl class="rm-world-facts"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}</dl>${id==='world-440'?renderLithuaniaMap()+`<p><a href="${lithuaniaCountyAtlas}">查看全国行政县地图</a></p>`:''}${catalog}${id==='world-440'?lithuaniaNameReferences():''}<div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>`;
+  return `${breadcrumbHTML(['地图','#/atlas'],['世界地图','#/region/abroad'],areaLabel)}<div class="rm-eyebrow">World region · UN M49</div><h1>${esc(areaLabel)}</h1>${id==='world-440'?lithuaniaNames():''}<dl class="rm-world-facts"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}</dl>${id==='world-440'?renderLithuaniaMap()+`<p><a href="${lithuaniaCountyAtlas}">查看全国行政县地图</a></p>`:''}${catalog}${id==='world-440'?lithuaniaNameReferences():''}<div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>`;
 }
 
 export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/region/${id}`;},currentId='',onRecovered}={}){
@@ -250,7 +276,7 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
     updateSelectionStyles();
   }
   function select(id,{force=false}={}){
-    const code=id.startsWith('world-392-')?'392':id.slice(6);
+    const code=id.slice(6).split('-')[0];
     const row=rows.find(item=>item.m49Codes.includes(code));
     const route=row?worldCountryRoute(row):id;
     if(!force && route===currentId)return;
@@ -286,19 +312,17 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
     const countries=topology.objects['分国设色无底色'].geometries;
     const svg=svgEl('svg',{class:'rm-world-map',viewBox:`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`,role:'group','aria-label':'按国家和地区选择的世界地图'});
     const countryLayer=svgEl('g',{class:'rm-world-country-layer'}),borderLayer=svgEl('g',{class:'rm-world-border-layer','aria-hidden':'true'});
-    let lithuaniaTap=null;
-    // Keep the second tap associated with the first point even if the camera has
-    // already moved the small country out from under the pointer.
+    let firstTap=null;
+    const routes={'156':'#/atlas?country=china','392':'#/atlas?country=japan','440':lithuaniaCountyAtlas,'643':'#/atlas?country=russia'};
+    // The camera may already have moved the first country away from the pointer.
     svg.addEventListener('click',event=>{
-      if(!multiSelect && event.detail && lithuaniaTap && performance.now()-lithuaniaTap.time<450
-          && Math.hypot(event.clientX-lithuaniaTap.x,event.clientY-lithuaniaTap.y)<8){
-        event.preventDefault();event.stopPropagation();lithuaniaTap=null;location.hash=lithuaniaCountyAtlas;return;
+      if(multiSelect||!event.detail){firstTap=null;return;}
+      if(firstTap&&performance.now()-firstTap.time<450&&Math.hypot(event.clientX-firstTap.x,event.clientY-firstTap.y)<8){
+        event.preventDefault();event.stopPropagation();location.hash=firstTap.href;firstTap=null;return;
       }
-      lithuaniaTap=event.detail && event.target.dataset.worldCode==='440'?{time:performance.now(),x:event.clientX,y:event.clientY}:null;
+      const href=routes[event.target.dataset.worldCode];
+      firstTap=href?{href,time:performance.now(),x:event.clientX,y:event.clientY}:null;
     },{capture:true,signal:abort.signal});
-    svg.addEventListener('dblclick',event=>{
-      if(!multiSelect && event.target.dataset.worldCode==='440'){event.preventDefault();location.hash=lithuaniaCountyAtlas;}
-    },{signal:abort.signal});
     drawWorldContext(svg,topology,project,'#dce8df');
     for(const row of rows){
       const feature=countries[row.featureIndex],path=svgEl('path',{d:topologyGeometryPath(topology,feature,project),class:'rm-world-country',tabindex:0,role:'button','aria-label':`${row.name}，查看 M49 地域条目`,'data-world-code':row.m49Code,'data-region-code':rowRegionKey(row),'fill-rule':'evenodd'});

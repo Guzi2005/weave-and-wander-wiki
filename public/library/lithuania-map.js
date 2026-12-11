@@ -1,3 +1,4 @@
+import {recordHref} from './geography.js';
 import {additionalNames,languageText,referenceUrl,webReference} from './web-reference.js';
 const ethnicIds=new Set(['AUKSTAITIJA','ZEMAITIJA','SUVALKIJA','DZUKIJA','MINOR']);
 const countyIds=new Set(['AL','KU','KL','MR','PN','SA','TA','TE','UT','VL']);
@@ -55,7 +56,7 @@ export function renderLithuaniaFeatures(features,layer,selected=''){
   const shapes=features.map(({geometry,properties:{id,name,nativeName}},index)=>{
     const path=`<path fill-rule="evenodd" d="${pathForGeometry(geometry)}"></path>`;
     if(!id)return `<g class="lt-map-excluded"><title>${esc(name)}</title>${path}</g>`;
-    return `<a class="lt-map-area lt-swatch-${index}" href="#/asset/${encodeURIComponent(id)}" ${selected===id?'aria-current="page"':''} aria-label="${esc(name+' · '+nativeName)}"><title>${esc(name+' · '+nativeName)}</title>${path}</a>`;
+    return `<a class="lt-map-area lt-swatch-${index}" href="${recordHref(id)}" ${selected===id?'aria-current="page"':''} aria-label="${esc(name+' · '+nativeName)}"><title>${esc(name+' · '+nativeName)}</title>${path}</a>`;
   }).join('');
   const svg=`<svg class="lt-map-svg" viewBox="0 0 585 449" role="group" aria-label="立陶宛${label}地图">${shapes}</svg>`;
   if(selected){
@@ -63,7 +64,7 @@ export function renderLithuaniaFeatures(features,layer,selected=''){
     if(!current)return '';
     return `${svg}<p class="lt-map-caption"><i></i>${esc(current.properties.name)}</p><a class="lt-map-parent" href="#/region/world-440${layer==='county'?'?layer=counties':''}">立陶宛 · ${label}地图</a>`;
   }
-  const rows=features.filter(f=>f.properties.id).map(({properties:{id,name,nativeName}},index)=>`<li><a class="lt-swatch-${index}" href="#/asset/${encodeURIComponent(id)}"><i></i><span>${esc(name)}<small>${languageText(nativeName,'lt')}</small></span></a></li>`).join('');
+  const rows=features.filter(f=>f.properties.id).map(({properties:{id,name,nativeName}},index)=>`<li><a class="lt-swatch-${index}" href="${recordHref(id)}"><i></i><span>${esc(name)}<small>${languageText(nativeName,'lt')}</small></span></a></li>`).join('');
   return `${svg}<ul class="lt-map-legend">${rows}</ul>${renderCredit(layer)}`;
 }
 function loadInto(element,layer,id=''){

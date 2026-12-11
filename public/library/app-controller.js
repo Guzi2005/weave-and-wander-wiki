@@ -1,3 +1,4 @@
+import {geographicId,geography,recordHref} from './geography.js';
 import {researchEntryHref} from './research-routes.js';
 import {mountRelationEntry} from './relation-entry.js';
 import {topicRoute,routeTopic} from './library-store.js';
@@ -18,7 +19,7 @@ export function createProjectLibrary(view,{readOnly=false}={}){
   const assets=createAssetPreview(store.data),libraryView=createLibraryModule(store.data,knowledge,store),toc=createArticleToc(store.data.researchResources);
   return {persistence,store,assets,libraryView,toc,knowledge};
  }
- function idFor(hash){const path=hash.split('?')[0];if(path==='#/contribute/library')return'contribute';if(['#/archive','#/assets'].includes(path))return'assets';if(path.startsWith('#/culture/'))return'culture:'+decodeURIComponent(path.slice(10));const match=/^#\/(?:asset|record)\/([^/]+)$/.exec(path);return match?'asset:'+decodeURIComponent(match[1]):readTagRoute(path);}
+ function idFor(hash){const path=hash.split('?')[0];if(/^#\/region\/world-643\/adm1\/ru-[a-z]+$/.test(path))return 'world-643-'+path.split('/').pop();const geo=geographicId(path);if(geo)return 'asset:'+geo;if(path==='#/contribute/library')return'contribute';if(['#/archive','#/assets'].includes(path))return'assets';if(path.startsWith('#/culture/'))return'culture:'+decodeURIComponent(path.slice(10));const match=/^#\/(?:asset|record)\/([^/]+)$/.exec(path);return match?'asset:'+decodeURIComponent(match[1]):readTagRoute(path);}
  async function render(hash){
   const token=++latest;attached=true;if(!instance)view.innerHTML='<p class="rm-note" role="status">正在加载资料库…</p>';
   try{
@@ -35,7 +36,7 @@ export function createProjectLibrary(view,{readOnly=false}={}){
          mountEnsembleLinks(anchor,canonicalRecord,instance.store,instance.knowledge);
        }
        if(canonicalRecord && instance.store.data.records.some(r=>r.id===canonicalRecord)){
-         if(canonicalRecord!=='WW-MOS-001-P01')mountRelationEntry(root,'#/asset/'+encodeURIComponent(canonicalRecord));
+         if(canonicalRecord!=='WW-MOS-001-P01')mountRelationEntry(root,recordHref(canonicalRecord));
        } else if(id.startsWith('culture:')){
          mountRelationEntry(root,topicRoute(routeTopic(id)));
        } else if(instance.knowledge.ethnicMap.has(id)||instance.knowledge.provinceMap.has(id)){
@@ -52,7 +53,12 @@ export function createProjectLibrary(view,{readOnly=false}={}){
    }).catch(error=>{instance.mapReady=null;throw error;});}
    await instance.mapReady;
    if(token!==latest||!attached)return;
-   const id=idFor(hash),y=scrollY,sameTopic=id.startsWith('culture:')&&id===lastId;
+   const id=idFor(hash),geo=id.startsWith('asset:')&&geography(id.slice(6));
+   if(geo && hash.split('?')[0]!==geo.href){
+     hash=geo.href+hash.slice(hash.split('?')[0].length);
+     history.replaceState(history.state,'',hash);
+   }
+   const y=scrollY,sameTopic=id.startsWith('culture:')&&id===lastId;
    await instance.map.select(id);
    if(token!==latest||!attached)return;
    lastId=id;

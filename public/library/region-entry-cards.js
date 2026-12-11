@@ -1,3 +1,4 @@
+import {recordHref,geography} from './geography.js';
 import {catalogText} from './catalog-type.js';
 import {plateImage} from './plate-figure.js';
 
@@ -5,8 +6,8 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 
 export function recordCard(record){
   const file=plateImage(record);
-  return {title:record.title, href:'#/asset/'+encodeURIComponent(record.id), names:record.names,
-    category:record.category, cover:file?.path && /\.(?:png|webp|jpe?g|avif|gif|svg)(?:[?#]|$)/i.test(file.path)?file.path:null};
+  return {title:record.title, href:recordHref(record.id), names:record.names,
+    category:geography(record.id)?.label||record.category, cover:file?.path && /\.(?:png|webp|jpe?g|avif|gif|svg)(?:[?#]|$)/i.test(file.path)?file.path:null};
 }
 
 export function regionCardGrid(items,usedImages=new Set()){

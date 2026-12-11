@@ -41,7 +41,7 @@ export function createLibraryReading(store,knowledge){
     const topic=store.topic(routeTopic(id));
     if(topic){events=new AbortController();root.addEventListener('click',e=>{const button=e.target.closest('[data-live-tag],[data-live-clear]');if(!button)return;const query=new URLSearchParams(options.params||location.hash.split('?')[1]||'');if(button.hasAttribute('data-live-clear'))for(const key of [...query.keys()])if(key.startsWith('tag:'))query.delete(key);if(button.dataset.liveTag){const key=button.dataset.liveGroup;if(query.get(key)===button.dataset.liveTag)query.delete(key);else query.set(key,button.dataset.liveTag);}if(options.onFilter)options.onFilter(query);else location.hash=topicRoute(topic.id).slice(1)+(query.size?'?'+query:'');},{signal:events.signal});return;}
     if(id.startsWith('asset:')){
-      const recordId=id.slice(6).replace(/^images-|^drawing-/,'');const record=store.data.records.find(r=>r.id===recordId);if(!record)return;
+      const recordId=id.slice(6).replace(/^images-|^drawing-/,'');const record=store.data.records.find(r=>r.id===recordId);if(!record||record.category==='地区')return;
       const topics=store.snapshot.topics.filter(topic=>store.records(topic.id).some(row=>row.id===recordId));
       const badges=new Map();
       for(const topic of topics){

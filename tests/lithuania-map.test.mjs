@@ -1,3 +1,4 @@
+import {recordHref} from '../public/library/geography.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -29,7 +30,7 @@ test('立陶宛两类区划分别链接到五个民族志区域与十个行政�
     const html=renderLithuaniaFeatures(features,layer);
     for(const id of ids){
       assert.equal(lithuaniaEntryLayer(id),layer);
-      assert.equal(html.split('href="#/asset/'+id+'"').length-1,2);
+      assert.equal(html.split('href="'+recordHref(id)+'"').length-1,2);
       const sidebar=renderLithuaniaFeatures(features,layer,id);
       assert.equal(sidebar.split('aria-current="page"').length-1,1);
       assert.ok(sidebar.includes('href="#/region/world-440'+(layer==='county'?'?layer=counties':'')+'"'));

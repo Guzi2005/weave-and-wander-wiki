@@ -1,3 +1,4 @@
+import {recordHref,geography} from './geography.js';
 import {peopleById} from './world-peoples.js';
 import {bookSubjects, isBookRecord} from './book-subjects.js';
 import {atlasNodes, atlasRecords} from '../atlas.js';
@@ -8,13 +9,14 @@ import {withResearchPresets} from './research-presets.js';
 import {CALENDAR_ENTRIES, calendarEntryHref} from './calendar-data.js';
 import {ethnoTagHref} from './ethno-regions.js';
 
-const assetPage = id => '#/asset/' + encodeURIComponent(id);
+const assetPage=recordHref;
 const researchPage = id => '#/research/item/' + encodeURIComponent(id);
 const dimensions = {ethnic:'民族', region:'地域', category:'服饰类别'};
 const resourceKindLabels = {books:'图书画册', institutions:'人文机构', exhibitions:'展览', websites:'站点'};
 const resourceKindLabel = kind => resourceKindLabels[kind] || '研究资料';
 
 function recordKind(record) {
+  if(geography(record.id))return 'region';
   if (record.record_type === 'ensemble' || record.record_type === 'component') return record.record_type;
   if (record._bookFormatIds?.length) return 'book';
   if (record.category === '纹样') return 'pattern';

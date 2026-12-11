@@ -1,3 +1,4 @@
+import {geography,recordHref,archiveCode} from './geography.js';
 import {peopleById} from './world-peoples.js';
 import {blackSilkDirectory,mountBlackSilkDirectory,kamonImageHref,kamonDirectoryHref,blackSilkPlate,selectedKamonVariant,kamonTags} from './black-silk.js';
 import {catalogText,indexNativeNames,languageRun} from './catalog-type.js';
@@ -47,7 +48,7 @@ import {openDialog,closeDialog,bindDialogMotion} from './lightbox-motion.js';
 import {createShelf} from '../experience/shelf-store.js';
 import {assetImagePath} from './asset-color-source.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export const assetHref=id=>`#/asset/${encodeURIComponent(id)}`;
+export const assetHref=recordHref;
 const labels={all:'全部',models:'模型',images:'影像',drawings:'UV 图纸',motifs:'纹样',colors:'颜色',nodes:'节点样式',files:'参考资料',books:'图书画册'};
 const patternAliases = {'古钱纹':'钱纹', '八宝纹':'八吉祥纹', '饕餮纹':'兽面纹'};
 const image=(src,alt,extra='')=>!src?'<span class="lr-file-cover">资料文件</span>':`<img src="${escape(src)}" alt="${escape(alt)}" loading="lazy" decoding="async" ${extra}>`;
@@ -294,7 +295,7 @@ export function createAssetPreview(data){
     return `<section class="ap-detail-section ap-entry-callout" data-ai-section="${escape(item.id)}:notes"${lines.length?'':' hidden'}><h2>节点说明</h2>${lines.map(line=>`<p>${escape(line)}</p>`).join('')}</section>`;
   }
   function archiveNumber(record){
-    return record?.id ? `<dt>档案编号</dt><dd>${escape(record.id)}</dd>` : '';
+    return record?.id ? `<dt>档案编号</dt><dd>${escape(archiveCode(record.id))}</dd>` : '';
   }
   function bookCatalog(item){
     if(!isBook(item.record))return '';
@@ -418,6 +419,18 @@ export function createAssetPreview(data){
       field('地区',regionHeading(place.regionId||place.href.split('/').pop(),place.label),place.href);
     if(source.branchHref?.startsWith('#/ethnic/')&&source.branchLabel)
       field('所属支系',ethnicHeading(source.branchHref.split('/').pop(),source.branchLabel),source.branchHref);
+    const geo=geography(record.id);
+    if(geo){
+      field('区域类型',geo.label);
+      const parent=byId.get(record.region_parent_id);
+      if(parent)field('所属地区',parent.title,recordHref(parent.id));
+      if(geo.county){
+        field('登记名称',geo.county.registerName);
+        field('县代码',String(geo.county.registerCode));
+        const neighbors=geo.county.neighbors.map(id=>byId.get(id)).filter(Boolean);
+        if(neighbors.length)rows.push('<dt>相邻</dt><dd>'+neighbors.map(row=>`<a href="${recordHref(row.id)}">${escape(row.title)}</a>`).join('、')+'</dd>');
+      }
+    }
     if(object){
       const museum=websites.get(source.site_id);
       if(museum)field('收藏机构',museum.title,researchEntryHref(museum));
@@ -450,7 +463,9 @@ export function createAssetPreview(data){
     if (!source?.record_id && !source?.site_id && !source?.accessed) return '';
     const paragraphs = source.site_id ? [record.notes,...(record.observations||[])].filter(Boolean) : record.observations||[];
     const captionLabels = new Set(source.site_id ? (record.media||[]).map(entry=>entry.label) : []);
-    const description = paragraphs.filter(line=>!captionLabels.has(line)).map(line => `<p>${catalogText(line,record.names)}</p>`).join('');
+    const county=geography(record?.id)?.county;
+    const description = paragraphs.filter(line=>!captionLabels.has(line)&&!(county&&
+      (line.startsWith(county.name+'是立陶宛十个县之一。地址登记册以')||line.startsWith('按登记册的县界，'+county.name+'与')))).map(line => `<p>${catalogText(line,record.names)}</p>`).join('');
     const heading=record.museumObject?.heading || (record.category==='地区'?'地区概况':source.site_id==='fourdculture'?'图像背景':'');
     return description && heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>` : description;
   }
@@ -591,7 +606,13 @@ export function createAssetPreview(data){
     const website=websites.get(item.record?.source?.site_id);
     const kamon=item.record?.blackSilk;
     const variant=selectedKamonVariant(kamon,params);
-    if(website?.id==='black-silk'){
+    const geo=geography(item.record?.id);
+    if(geo){
+      path.splice(0,path.length,['地图','#/atlas']);
+      if(geo.parent!=='abroad')path.push([item.record.source.regionLabel||item.record.place,'#/region/'+geo.parent]);
+      const area=byId.get(item.record.region_parent_id);
+      if(area)path.push([area.title,recordHref(area.id)]);
+    }else if(website?.id==='black-silk'){
       path.push(['家纹',kamonDirectoryHref]);
       if(variant)path.push([item.title,assetHref(item.id)]);
     }else if(website)path.splice(0,path.length,['研究资料','#/research'],[website.kind==='institutions'?'人文机构':'站点','#/research/'+website.kind],[website.title,researchEntryHref(website)]);
@@ -617,7 +638,7 @@ export function createAssetPreview(data){
     const imageCount=media(item).length;
     const trail=breadcrumbHTML(...path,westernBook?{italic:title}:title)+(imageCount===0?map:'');
     const category = item.record?.category;
-    const detailLabel = item.kind === 'books' ? labels.books : category && !['其他','待分类'].includes(category) ? category : labels[item.kind];
+    const detailLabel = geo?.label || (item.kind === 'books' ? labels.books : category && !['其他','待分类'].includes(category) ? category : labels[item.kind]);
     const imageTagged=hasSourceImages(item.record);
     const imageLink=`<a class="ap-bookmark-tag" data-primary-tag href="${imageLibraryHref}">图像</a>`;
     const primaryTag=item.kind==='books' || (detailLabel==='图像' && imageTagged)?'':`<span class="ap-bookmark-tag" data-primary-tag>${escape(detailLabel)}</span>`;
@@ -782,7 +803,7 @@ export function createAssetPreview(data){
       }
     }
     const pictured=new Set(record?.illustration_ids||[]);
-    const listed=new Set(pictured);
+    const listed=new Set([...pictured,...(geography(record?.id)?.county?.neighbors||[])]);
     const pictures=illustrations(item);
     let regional='';
     if(record?.category==='地区'){

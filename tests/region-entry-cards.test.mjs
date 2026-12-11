@@ -38,3 +38,37 @@ test('凉山县级目录采用行政隶属，图版采用来源的地区标引',
   assert.match(section(county,'local-entries'),/#\/asset\/plate/);
   assert.doesNotMatch(section(county,'subregions'),/#\/asset\/plate/);
 });
+
+test('地域编号与来源解耦、地址可逆，行政县和民族志区域不混作上下级',async()=>{
+  const {archiveCode,recordHref,geographicId,geography}=await import('../public/library/geography.js');
+  const areas=db.records.filter(record=>record.category==='地区');
+  const codes=new Set();
+  for(const record of areas){
+    const {id}=record;
+    assert.ok(geography(id),id);
+    assert.match(archiveCode(id),/^WW-GEO-(?:\d{3}|X)-/);
+    assert.ok(!codes.has(archiveCode(id)));
+    codes.add(archiveCode(id));
+    assert.equal(geographicId(recordHref(id)),id);
+    assert.doesNotMatch(recordHref(id),/4dc|asset/i);
+    if(record.region_parent_id)assert.equal(geography(record.region_parent_id).parent,geography(id).parent);
+  }
+  assert.equal(recordHref('WW-4DC-BG-GALICHNIK'),'#/region/world-807/place/galichnik');
+  assert.equal(recordHref('WW-4DC-LT-SHIRT'),'#/asset/WW-4DC-LT-SHIRT');
+  const area=preview.render('asset:WW-4DC-LT-AUKSTAITIJA');
+  assert.match(area,/WW-GEO-440-ETHNO-AUKSTAITIJA/);
+  assert.doesNotMatch(area.split('</nav>')[0],/4DCulture/);
+  const county=preview.render('asset:WW-LT-COUNTY-KU');
+  assert.match(county,/data-asset-metadata>[\s\S]*<dt>县代码<\/dt><dd>2<\/dd><dt>相邻<\/dt><dd><a href="#\/region\/world-440\/adm1\/1"/);
+  assert.doesNotMatch(county,/按登记册的县界|县代码为|<h2>关联条目/);
+});
+
+test('联邦主体目录与地图边界一一对应',()=>{
+  const load=name=>JSON.parse(readFileSync(new URL('../public/library/'+name,import.meta.url)));
+  const rows=load('russia-directory.json');
+  assert.deepEqual(rows,load('russia.geo.json').features.map(f=>f.properties));
+  for(const row of rows){
+    const html=renderWorldArticle('world-643-'+row.id.toLowerCase(),{});
+    assert.ok(html.includes('WW-GEO-643-ADM1-'+row.id));
+  }
+});

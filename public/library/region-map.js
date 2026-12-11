@@ -1,3 +1,4 @@
+import {geography} from './geography.js';
 import {peopleById} from './world-peoples.js';
 import {areaTechniques,divisionArticle,domesticDirectory} from './area-techniques.js';
 import {mountDivisionMap} from './sichuan-divisions.js';
@@ -72,7 +73,8 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
       if(!destroyed && current.startsWith('world-'))select(current);
     }}).then(instance=>{
       worldMap=instance;
-      if(!destroyed && (current==='abroad'||current.startsWith('world-')))worldMap.select(current);
+      const key=mapTarget(current);
+      if(!destroyed && (key==='abroad'||key.startsWith('world-')))worldMap.select(key);
       return instance;
     }).catch(error=>{worldMapPromise=null;throw error;});
     return worldMapPromise;
@@ -100,7 +102,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     if(content){const root=$('.rm-article');root.innerHTML=content+(id==='china'||/^\d{6,9}$/.test(id)?domesticDirectory(id,knowledge,records):areaTechniques(id));mountDivisionMap(root,geometryPath);mountGuizhouDivisionMap(root,geometryPath);return;}
     const name=id==='abroad'?'世界地图':id==='ukraine'?'乌克兰':'词条入口';
     const body=id==='abroad'?'<p class="rm-lead">按联合国 M49 洲与次区域筛选，点选国家或地区查看条目。民族与文化资料会按需扩展。</p>':id==='ukraine'?'<p class="rm-lead">乌克兰位于欧洲。项目收录了参考照片适配的服饰套装及相关部件。</p>':'<p class="rm-lead">从中国地域索引或民族索引继续浏览。</p>';
-    const path=id==='ukraine'?[['服饰图鉴','#/atlas'],['世界地图','#/region/abroad']]:[['服饰图鉴','#/atlas']];
+    const path=id==='ukraine'?[['地图','#/atlas'],['世界地图','#/region/abroad']]:[['地图','#/atlas']];
     $('.rm-article').innerHTML=`${breadcrumbHTML(...path,name)}<h1>${name}</h1>${body}<div class="rm-actions">${linkFallback('china','中国地域索引')}${linkFallback('ethnic-index','民族索引')}</div>`;
   }
   function linkFallback(id,name){return `<a href="${tagHref(id)}" data-region="${id}">${name} →</a>`;}
@@ -123,10 +125,13 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     const tag=data?.tags?.find(row=>row.id===tagId);
     const name=tag?.name||'民族志区域';
     const body=renderEthnoTagArticle(tagId,data)||'<p class="rm-lead">没有找到这个地域标签。</p>';
-    $('.rm-article').innerHTML=`${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],name)}<h1>${escape(name)}</h1>${body}`;
+    $('.rm-article').innerHTML=`${breadcrumbHTML(['地图','#/atlas'],['中国地域索引',tagHref('china')],name)}<h1>${escape(name)}</h1>${tag?`<dl class="rm-world-facts" aria-label="元数据"><dt>区域类型</dt><dd>${tag.level==='macro'?'地理大区':'民族志区域'}</dd><dt>档案编号</dt><dd>WW-GEO-156-${tag.level==='macro'?'AREA':'ETHNO'}-${escape(tag.id.toUpperCase())}</dd></dl>`:''}${body}`;
   }
 
   let selectionRevision=0;
+  function mapTarget(id){
+    return peopleById.get(id)?.region||(id.startsWith('asset:')&&geography(id.slice(6))?.parent)||id;
+  }
   async function select(id) {
     const revision=++selectionRevision,previous=current;
     $('.rm-shell').classList.toggle('is-contribution-page',id==='contribute');
@@ -135,7 +140,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     current=id;
     $('.rm-shell').classList.toggle('is-asset-page',id==='assets'||id.startsWith('asset:')||id.startsWith('culture:')||id==='contribute');
     hideTip();
-    const mapId=peopleById.get(id)?.region||id;
+    const mapId=mapTarget(id);
     const world=mapId==='abroad'||mapId.startsWith('world-');
     switchTab(world||id==='ukraine'?'abroad':'china');
     if(!world || (previous!=='abroad' && !previous.startsWith('world-')))updateChinaSelection(id,previous);

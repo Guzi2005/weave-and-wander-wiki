@@ -50,5 +50,5 @@ for i, feature in enumerate(features):
     neighbors = [f['properties']['id'] for j, f in enumerate(features)
                  if j != i and len(points[i] & points[j]) > 2]
     catalogue.append({**feature['properties'], 'neighbors': neighbors})
-dest = Path(__file__).resolve().parents[1] / 'lib/lithuania-counties.json'
+dest = Path(__file__).resolve().parents[1] / 'public/library/lt-register.json'
 dest.write_text(json.dumps(catalogue, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')

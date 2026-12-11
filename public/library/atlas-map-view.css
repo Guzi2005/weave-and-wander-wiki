@@ -23,3 +23,11 @@
 .av-lt-excluded{fill:#eceeea;stroke:#a8b3ad;stroke-width:.6;vector-effect:non-scaling-stroke}
 @media(max-width:480px){.av-scope{left:6px;max-width:calc(100% - 56px);flex-wrap:wrap}.av-scope button,.av-scope>a{padding:.4rem;font-size:.75rem}}
 @media(prefers-reduced-motion:reduce){.av-face{transition:none}}
+
+.av-scope{max-width:calc(100% - 68px);flex-wrap:wrap;line-height:1.45}
+.av-scope>a{color:var(--indigo);text-decoration:none;overflow-wrap:anywhere}
+.av-scope>a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.2em}
+.av-scope button{white-space:nowrap}
+.av-children .av-face{fill:#eef5ed;stroke:#548881}
+.av-children .av-face:hover,.av-children .av-face.av-selected{fill:#bedfd6}
+.av-map:has(.av-surface:active) .av-face{transition:none}

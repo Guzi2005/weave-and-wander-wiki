@@ -25,7 +25,7 @@ test('站点条目保留已有资料，图版、出处与双向关联均可解�
   assert.equal(records.filter(r=>r.source.country==='立陶宛'&&r.category==='地区').length,5);
   const map=JSON.parse(readFileSync(new URL('../public/library/world-m49.json',import.meta.url)));
   const article=renderWorldArticle('world-440',map,records);
-  assert.match(article,/WW-4DC-LT-AUKSTAITIJA/);
+  assert.ok(article.includes('#/region/world-440/ethno/aukstaitija'));
   assert.doesNotMatch(article,/资料状态|Beli Mel/);
   const shoes=byId.get('WW-4DC-LT-VYZOS');
   assert.ok(shoes.related_ids.includes('WW-4DC-LT-FIG-17'));

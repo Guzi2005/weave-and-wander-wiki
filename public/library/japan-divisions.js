@@ -43,13 +43,13 @@ export function renderJapanDivision(id,records=[]) {
   if(!row)return null;
   const isCity=row===city;
   const label=isCity?'市':row.name.slice(-1);
-  const crumbs=[['服饰图鉴','#/atlas'],['世界地图','#/region/abroad'],['日本',countryHref]];
+  const crumbs=[['地图','#/atlas'],['世界地图','#/region/abroad'],['日本',countryHref]];
   if(isCity)crumbs.push([kyoto.name,hrefFor(kyoto)]);
   const shape=mapShape(row)+(row===kyoto?mapShape(city,true):'');
   const codeLabel=isCity?'市区町村代码':'都道府县代码';
   let article=breadcrumbHTML(...crumbs,row.name)+`<h1>${row.name}</h1>`;
   if(row.name!==row.ja)article+=`<p class="entry-other-names"><span lang="ja">🇯🇵 ${row.ja}</span></p>`;
-  article+=`<dl class="rm-world-facts"><dt>行政区类型</dt><dd>${label}</dd><dt>${codeLabel}</dt><dd>${row.code}</dd></dl>`;
+  article+=`<dl class="rm-world-facts" aria-label="元数据"><dt>行政区类型</dt><dd>${label}</dd><dt>${codeLabel}</dt><dd>${row.code}</dd><dt>档案编号</dt><dd>WW-GEO-392-ADM${isCity?2:1}-${row.code}</dd></dl>`;
   article+=map(shape,row.box,row.name+(row===kyoto?'及京都市边界':'边界'));
   if(row===kyoto)article+=regionSection(id,'cities','市',regionCardGrid([{title:city.name,href:hrefFor(city)}]));
   const entries=records.filter(record=>belongsTo(record,hrefFor(row)) || record.place===row.name);

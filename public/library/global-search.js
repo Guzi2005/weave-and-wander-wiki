@@ -1,3 +1,5 @@
+import russianDivisions from './russia-directory.json' with {type:'json'};
+import {recordHref,archiveCode,geography} from './geography.js';
 import {worldPeoples} from './world-peoples.js';
 import {readPageJSON} from './read-page-json.js';
 import {withResearchPresets} from './research-presets.js';
@@ -16,7 +18,7 @@ let poolPromise = null;
 function entryHrefForRecord(record) {
   if (record.blackSilk) return '#/asset/images-' + encodeURIComponent(record.id);
   if (record.category === '地区' && record.id.startsWith('world-')) return '#/region/' + encodeURIComponent(record.id);
-  return '#/asset/' + encodeURIComponent(record.id);
+  return recordHref(record.id);
 }
 
 function coverForRecord(record, assets) {
@@ -42,10 +44,10 @@ export function loadSiteIndex() {
     for (const r of records) {
       const isBook = r.collection_id === 'costume_books' || r.collection_id === 'bibliography';
       const isKamon = Boolean(r.blackSilk);
-      const group = isKamon ? '日本家纹' : isBook ? '图书画册' : '服饰与纹样';
+      const group = geography(r.id)?'地域与民族':isKamon ? '日本家纹' : isBook ? '图书画册' : '服饰与纹样';
       const names = (r.names || []).map(n => n.text).join(' ');
       const cover = coverForRecord(r, assets);
-      const sub = [r.place || r.source?.country, r.category, r.id].filter(Boolean).join(' · ');
+      const sub = [r.place || r.source?.country, geography(r.id)?.label||r.category, archiveCode(r.id)].filter(Boolean).join(' · ');
       items.push({
         group,
         title: r.title || r.id,
@@ -54,7 +56,7 @@ export function loadSiteIndex() {
         cover,
         wanderBucket: isKamon ? 'motifs' : isBook ? 'research' : (r.category === '纹样' ? 'motifs' : 'costume'),
         rich: Boolean(cover || r.observations?.length || r.pattern_text?.length || assets[r.id]),
-        search: fold([r.title, r.id, names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.blackSilk?.title].filter(Boolean).join(' ')),
+        search: fold([r.title, r.id, archiveCode(r.id), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.blackSilk?.title].filter(Boolean).join(' ')),
       });
       if (isKamon) {
         const baseHref = '#/asset/images-' + encodeURIComponent(r.id);
@@ -113,17 +115,23 @@ export function loadSiteIndex() {
     }
     for (const c of world.countries || []) {
       const title = c.zh || c.name || c.en;
-      if (!title || !c.code) continue;
+      const code=c.m49Code||c.code;
+      if (!title || !code) continue;
       items.push({
         group: '地域与民族',
         title,
         sub: [c.en, c.regionZh || c.subregionZh].filter(Boolean).join(' · '),
-        href: '#/region/world-' + encodeURIComponent(c.code),
+        href: '#/region/world-' + encodeURIComponent(code),
         cover: '',
         wanderBucket: 'region',
         rich: false,
-        search: fold(`${title} ${c.en || ''} ${c.code} ${c.regionZh || ''}`),
+        search: fold(`${title} ${c.en || ''} ${code} ${c.regionZh || ''}`),
       });
+    }
+    for(const row of russianDivisions){
+      items.push({group:'地域与民族',title:row.name,sub:'俄罗斯 · 联邦主体',
+        href:'#/region/world-643/adm1/'+row.id.toLowerCase(),cover:'',wanderBucket:'region',rich:false,
+        search:fold([row.name,row.nameEn,'俄罗斯','WW-GEO-643-ADM1-'+row.id].join(' '))});
     }
     for (const jp of Array.isArray(japan) ? japan : []) {
       if (!jp?.code || !jp?.name) continue;

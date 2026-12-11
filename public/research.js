@@ -431,7 +431,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       mountBlackSilkDirectory(directory,bootstrap.data.records);
     }else{
       const groups=new Map();
-      const siteRecords=records.filter(record=>record.source?.site_id===entry.id || record.source?.website_id===entry.id);
+      const siteRecords=records.filter(record=>record.category!=='地区' && (record.source?.site_id===entry.id || record.source?.website_id===entry.id));
       for(const record of siteRecords){
         const country=record.source.country||'其他资料';
         if(!groups.has(country))groups.set(country,[]);
