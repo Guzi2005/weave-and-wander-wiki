@@ -12,16 +12,6 @@ const BOOKMARK_PALETTE = [
   '#5A8B97', // 浅鸦青
   '#9E6674', // 浅绯梅
 ];
-// 世界地图「关注」清新冷青/草木色阶（与暖珊瑚「去过」形成明朗对比）
-const FOLLOW_MAP_PALETTE = [
-  '#6292B3', // 晴岚靛
-  '#5CA396', // 浅石青
-  '#7BA880', // 新竹绿
-  '#719BB8', // 远山缥
-  '#65A4A2', // 松石碧
-];
-const VISITED_MAP_FILL = '#DF876D'; // 清新柿陶珊瑚
-const VISITED_CHIP_COLOR = '#C86E54';
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 12;
 
@@ -40,10 +30,6 @@ function hashSeed(seed) {
 
 function colorFor(seed) {
   return BOOKMARK_PALETTE[hashSeed(seed) % BOOKMARK_PALETTE.length];
-}
-
-function followMapColorFor(code) {
-  return FOLLOW_MAP_PALETTE[hashSeed('c-' + code) % FOLLOW_MAP_PALETTE.length];
 }
 
 function svgEl(tag, attrs = {}) {
@@ -104,7 +90,6 @@ export function mountProfileInterests(host, { getUser, onSave }) {
             <button type="button" data-zoom-action="reset" aria-label="复位地图视图" title="复位视图" hidden>复位</button>
           </div>
         </div>
-        <p class="profile-world-note">底图采用<a href="https://bzdt.ch.mnr.gov.cn/" target="_blank" rel="noopener noreferrer">自然资源部标准地图服务系统 ↗</a> 1:1 亿世界地图（保留原比例尺及中国完整版图与南海诸岛十段线），目录依据联合国统计司 M49 编排；支持滚轮缩放与拖拽平移。</p>
       </div>
     </div>
   `;
@@ -340,7 +325,7 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       const chip = document.createElement('span');
       chip.className = 'profile-bookmark-tag is-country' + (mode === 'visited' ? ' is-visited' : '');
       chip.setAttribute('role', 'listitem');
-      chip.style.setProperty('--bm-color', mode === 'visited' ? VISITED_CHIP_COLOR : followMapColorFor(code));
+      chip.style.setProperty('--bm-color', mode === 'visited' ? 'var(--map-fresh-visited)' : 'var(--map-fresh-follow)');
       const link = document.createElement('a');
       link.href = `/#/region/world-${code}`;
       link.className = 'profile-bookmark-label';
@@ -408,9 +393,6 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       path.classList.toggle('is-visited', isVisited);
       path.classList.toggle('is-both', isFollow && isVisited);
       path.setAttribute('aria-pressed', String(isFollow || isVisited));
-      if (isFollow) path.style.fill = followMapColorFor(code);
-      else if (isVisited) path.style.fill = VISITED_MAP_FILL;
-      else path.style.fill = '';
       const overlay = visitedOverlayByCode.get(code);
       if (overlay) overlay.style.display = (isFollow && isVisited) ? '' : 'none';
     }
@@ -543,7 +525,7 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       // 兼具「关注」与「去过」时的清新双色丝织斜纹叠层
       const defs = svgEl('defs');
       const pattern = svgEl('pattern', { id: 'profile-visited-hatch', width: '8', height: '8', patternUnits: 'userSpaceOnUse', patternTransform: 'scale(1) rotate(45)' });
-      pattern.append(svgEl('line', { x1: '0', y1: '0', x2: '0', y2: '8', stroke: VISITED_MAP_FILL, 'stroke-width': '3.4', 'stroke-opacity': '0.88' }));
+      pattern.append(svgEl('line', { x1: '0', y1: '0', x2: '0', y2: '8', stroke: 'var(--map-fresh-visited)', 'stroke-width': '3.4', 'stroke-opacity': '0.88' }));
       defs.append(pattern);
       hatchPatternEl = pattern;
       svg.append(defs);
@@ -553,7 +535,7 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       const hatchLayer = svgEl('g', { class: 'profile-world-hatch', 'aria-hidden': 'true' });
       const borderLayer = svgEl('g', { class: 'profile-world-borders', 'aria-hidden': 'true' });
 
-      drawWorldContext(svg, topology, project, '#eaf1ed');
+      drawWorldContext(svg, topology, project, 'var(--map-fresh-land)');
       for (const name of ['克什米尔地区', '英国阿根廷争议地区']) {
         for (const geometry of topology.objects[name]?.geometries || []) {
           const d = topologyGeometryPath(topology, geometry, project);

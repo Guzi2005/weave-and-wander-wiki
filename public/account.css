@@ -1,11 +1,11 @@
 :root {
   --profile-display-font: Ysabeau, "Wiki RunYuan 45W", "Wiki Ming TC", var(--sans);
-  --map-fresh-follow: #6292B3;
-  --map-fresh-follow-deep: #3D6B8B;
-  --map-fresh-visited: #DF876D;
-  --map-fresh-visited-deep: #B85E45;
-  --map-fresh-land: #E2EBE6;
-  --map-fresh-sea: #F4F8F6;
+  --map-fresh-follow: var(--sage);
+  --map-fresh-follow-deep: color-mix(in srgb, var(--sage) 80%, var(--ink));
+  --map-fresh-visited: var(--rust);
+  --map-fresh-visited-deep: color-mix(in srgb, var(--rust) 80%, var(--ink));
+  --map-fresh-land: color-mix(in srgb, var(--sage) 23%, var(--paper));
+  --map-fresh-sea: var(--paper);
 }
 .account-spread:has(#profile:not([hidden])) {
   max-width: 78rem;
@@ -1147,7 +1147,7 @@
   padding: .24rem .88rem .24rem .62rem;
   background: color-mix(in srgb, var(--bm-color) 13%, var(--paper));
   border-left: 3.5px solid var(--bm-color);
-  color: color-mix(in srgb, var(--bm-color) 86%, var(--ink));
+  color: color-mix(in srgb, var(--bm-color) 52%, var(--ink));
   font: 500 .82rem/1.35 var(--sans);
   clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%);
   transition: background .16s ease, transform .15s ease;
@@ -1281,7 +1281,7 @@
   border-radius: 1.5px;
 }
 .profile-map-legend .legend-follow i {
-  background: linear-gradient(135deg, #6292B3 0%, #5CA396 100%);
+  background: var(--map-fresh-follow);
 }
 .profile-map-legend .legend-visited i {
   background: var(--map-fresh-visited);
@@ -1289,8 +1289,8 @@
 .profile-map-legend .legend-both i {
   background: repeating-linear-gradient(
     -45deg,
-    #6292B3 0 2.5px,
-    #DF876D 2.5px 5px
+    var(--map-fresh-follow) 0 2.5px,
+    var(--map-fresh-visited) 2.5px 5px
   );
 }
 .profile-country-rows {
@@ -1421,7 +1421,7 @@
   user-select: none;
 }
 .profile-world-disputed path {
-  fill: #e7eeea;
+  fill: var(--map-fresh-land);
   stroke: none;
   pointer-events: none;
 }
@@ -1442,14 +1442,20 @@
   stroke: var(--indigo-deep);
   stroke-width: 1.4;
 }
-.profile-world-block[data-editing="false"] .profile-world-country:hover {
-  fill: #cadbd4;
+.profile-world-block[data-editing="false"] .profile-world-country:not(.is-selected):hover {
+  fill: var(--line-dark);
 }
-.profile-world-block[data-editing="true"][data-brush="follow"] .profile-world-country:hover {
+.profile-world-block[data-editing="true"][data-brush="follow"] .profile-world-country:not(.is-selected):hover {
   fill: color-mix(in srgb, var(--map-fresh-follow) 52%, var(--map-fresh-land));
 }
-.profile-world-block[data-editing="true"][data-brush="visited"] .profile-world-country:hover {
+.profile-world-block[data-editing="true"][data-brush="visited"] .profile-world-country:not(.is-selected):hover {
   fill: color-mix(in srgb, var(--map-fresh-visited) 58%, var(--map-fresh-land));
+}
+.profile-world-country.is-follow {
+  fill: var(--map-fresh-follow);
+}
+.profile-world-country.is-visited:not(.is-follow) {
+  fill: var(--map-fresh-visited);
 }
 .profile-world-country.is-selected {
   stroke: var(--paper);
@@ -1466,29 +1472,19 @@
   stroke-linejoin: round;
 }
 .profile-world-borders .rm-world-border-national {
-  stroke: #6d837b;
+  stroke: var(--ink-soft);
   stroke-width: .85;
 }
 .profile-world-borders .rm-world-border-uncertain,
 .profile-world-borders .rm-world-border-region {
-  stroke: #859992;
+  stroke: var(--sage);
   stroke-width: .75;
   stroke-dasharray: 3 2;
 }
 .profile-world-borders .rm-world-border-ceasefire {
-  stroke: #b57a6c;
+  stroke: var(--rust);
   stroke-width: .8;
   stroke-dasharray: 2 1.5;
-}
-.profile-world-note {
-  margin: .4rem 0 0;
-  font: 400 .74rem/1.55 var(--sans);
-  color: var(--ink-soft);
-}
-.profile-world-note a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 .profile-world-loading {
   display: block;

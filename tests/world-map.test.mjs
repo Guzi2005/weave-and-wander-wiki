@@ -127,13 +127,15 @@ test('个人主页世界地图严格保留自然资源部原比例尺、争议�
   assert.ok(accountCss.includes('.rm-world-border-uncertain') && accountCss.includes('.rm-world-border-ceasefire'), 'distinct uncertain & ceasefire border styles');
 });
 
-test('个人主页支持地图查看/编辑切换、清新配色与滚轮缩放，以及隶书感小标题与工坊悬停显名', async () => {
+test('个人主页支持地图查看/编辑切换、站点配色与滚轮缩放，以及隶书感小标题与工坊悬停显名', async () => {
   const [interestsJs, accountCss] = await Promise.all([
     readFile(new URL('../public/library/profile-interests.js', import.meta.url), 'utf8'),
     readFile(new URL('../public/account.css', import.meta.url), 'utf8'),
   ]);
   assert.ok(interestsJs.includes('data-editing="false"') && interestsJs.includes('data-world-editing="true"'), 'distinguishes view mode and edit mode');
-  assert.ok(interestsJs.includes('FOLLOW_MAP_PALETTE') && interestsJs.includes('VISITED_MAP_FILL'), 'uses fresh site palette for follow and visited fills');
+  assert.match(accountCss, /--map-fresh-follow: var\(--sage\)/);
+  assert.match(accountCss, /--map-fresh-visited: var\(--rust\)/);
+  assert.doesNotMatch(interestsJs, /profile-world-note|底图采用/);
   assert.ok(interestsJs.includes("addEventListener('wheel'") && interestsJs.includes('data-zoom-action="reset"'), 'supports mouse wheel zoom and zoom controls');
   assert.ok(accountCss.includes('--profile-display-font: Ysabeau, "Wiki RunYuan 45W"'), 'defines RunYuan display font token');
   assert.match(accountCss, /\.profile-section-head h2\s*\{[^}]*var\(--profile-display-font\)/, 'section h2 uses lishu-feel display font');

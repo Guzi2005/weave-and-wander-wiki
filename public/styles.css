@@ -140,7 +140,6 @@ body {
   color: var(--indigo);
 }
 .btn-quiet:hover { background: rgba(49, 74, 98, 0.08); }
-.btn:disabled { opacity: 0.5; cursor: default; }
 
 label {
   display: block;
@@ -2126,10 +2125,11 @@ body {
 .toolbar,.form-actions,.preview-style {
   border-color:var(--line);background:transparent;box-shadow:none;
 }
-.btn,button.btn,select,input,textarea {
+.btn-quiet,select,input,textarea {
   border-color:var(--line-dark);border-radius:3px;background:rgba(255,255,255,.26);
 }
-.btn:hover,button.btn:hover { border-color:var(--indigo);color:var(--indigo);background:rgba(57,54,165,.04); }
+.btn-quiet:hover { border-color:var(--indigo);color:var(--indigo);background:rgba(57,54,165,.04); }
+.btn:disabled { cursor:default; opacity:1; background:var(--paper-deep); border-color:var(--line-dark); color:var(--ink-soft); }
 .model-viewer canvas { background:transparent; }
 .preview-style { background:rgba(250,249,242,.82); }
 
