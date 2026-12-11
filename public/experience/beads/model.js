@@ -4,6 +4,7 @@ import {cordDrawing,parseCord} from './cord.js';
 import {SPRING_DESIGNS} from './spring.js';
 import {FROST_PRESETS} from './frosted.js';
 import {beadWidth} from './mesh.js';
+import {beadSupport} from './render.js';
 import {beadStamp, PITCH} from './facets.js';
 import {glassParams} from './lighting.js';
 import {AINU_NECKLACE,AINU_BRACELET} from './necklace-ainu.js';
@@ -199,22 +200,26 @@ export function strandLayout(strand,{yaw=0,pitch=PITCH,mode=strand.mode??'bracel
   const scale = Math.min(150/(radiusMm*reach),184/(radiusMm*reach+Math.max(0,...beads.map(b=>b.size))/2));
   let cursor = -(widthsMm[0]||0)/2;
   const radius = radiusMm*scale;
+  const supports=beads.map(b=>b.size*scale*beadSupport(b)/2);
+  const floor=Math.max(0,...supports);
   const positions = beads.map((bead,i)=>{
     const phase = effectiveYaw+(cursor+widthsMm[i]/2)/circumference*turn;
     cursor += widthsMm[i]+gap;
     if(track){
-      const height=bead.size*scale*track.scale/2;
+      const height=supports[i]*track.scale;
       const p=onTrack(cordPlane(phase,mode),radius,track,pitch,height);
       return {...p,phase,scale:bead.size*scale*p.magnification/18};
     }
     const {x,y,angle,depth,magnification}=cordPoint(phase,pitch,mode);
-    return {x:radius*x,y:radius*y,angle,phase,depth,scale:bead.size*scale*magnification/18};
+    const height=supports[i]-floor;
+    return {x:radius*x,y:radius*y-height*Math.sin(pitch)*magnification,angle,phase,height,
+      depth:depth+height*Math.cos(pitch)/radius,scale:bead.size*scale*magnification/18};
   });
   return {radius,positions,pixelsPerMm:scale};
 }
 
-export function cordPath(radius,pitch,mode,track,positions){
-  if(track){
+export function cordPath(radius,pitch,mode,track,positions=[]){
+  if(track||positions.some(p=>p.height)){
     const stops=positions.length?positions:[{phase:0,height:2}];
     const path=[];
     let pen=false;
@@ -222,7 +227,13 @@ export function cordPath(radius,pitch,mode,track,positions){
       const b=stops[(i+1)%stops.length],delta=b.phase-a.phase+(i===stops.length-1?turn:0);
       const n=Math.max(1,Math.ceil(128*delta/turn));
       for(let j=0;j<n+(i===stops.length-1?1:0);j++){
-        const p=onTrack(cordPlane(a.phase+j/n*delta,mode),radius,track,pitch,a.height+(b.height-a.height)*j/n);
+        const phase=a.phase+j/n*delta,height=a.height+(b.height-a.height)*j/n;
+        if(!track){
+          const p=cordPoint(phase,pitch,mode);
+          path.push((path.length?'L':'M')+(p.x*radius).toFixed(3)+' '+(p.y*radius-height*Math.sin(pitch)*p.magnification).toFixed(3));
+          continue;
+        }
+        const p=onTrack(cordPlane(phase,mode),radius,track,pitch,height);
         if(hiddenCord(track.surface,p,pitch)){pen=false;continue;}
         path.push((pen?'L':'M')+p.x.toFixed(3)+' '+p.y.toFixed(3));
         pen=true;

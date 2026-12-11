@@ -6,10 +6,15 @@ const turn=2*Math.PI;
 const angleDistance=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 
 // Sample the visible cord in screen space so hit distances remain meaningful edge-on.
-function projectedArc({pitch,mode,track},layout,bead){
+function projectedArc({pitch,mode,track},layout){
+  const height=layout.positions.at(-1).height;
   return Array.from({length:129},(_,i)=>{
-    if(!track)return cordPoint(turn*i/128,pitch,mode);
-    const p=onTrack(cordPoint(turn*i/128,0,mode),layout.radius,track,pitch,layout.pixelsPerMm*bead.size*track.scale/2);
+    if(!track){
+      const p=cordPoint(turn*i/128,pitch,mode);
+      p.y-=height*Math.sin(pitch)*p.magnification/layout.radius;
+      return p;
+    }
+    const p=onTrack(cordPoint(turn*i/128,0,mode),layout.radius,track,pitch,height);
     return {x:p.x/layout.radius,y:p.y/layout.radius};
   });
 }
@@ -42,7 +47,7 @@ export function preparePlacement(strand,bead,from,view){
     centre+=width(neighbour)+gap;
     angles.push(view.yaw+turn*centre/circumference);
   }
-  const arc=projectedArc(view,layout,bead);
+  const arc=projectedArc(view,layout);
   const freeRadius=strandLayout({...strand,beads:rest},view).radius;
   return {
     scale:layout.positions.at(-1).scale,

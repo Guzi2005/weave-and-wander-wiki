@@ -97,9 +97,10 @@ export function updatePose(node,shadow,pose){
 export function trackClips(track,position,pitch,width){
   if(!track?.surface)return {};
   const {u,v,height}=position;
-  const span=height*Math.max(1,width)*1.32;
+  const unit=position.scale*track.scale;
+  const span=Math.max(height,unit*9/position.magnification)*Math.max(1,width)*1.32;
   return {
     clip:rimClip(track.surface,pitch,u,v,-11,height,span,track.scale),
-    shade:rimClip(track.surface,pitch,u,v,-11,height,span*1.6,height*position.magnification/9,true)
+    shade:rimClip(track.surface,pitch,u,v,-11,height,span*1.6,unit,true)
   };
 }

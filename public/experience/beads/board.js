@@ -1,6 +1,7 @@
 // The grooves use the same arc-length samples and units as the thread.
 // Cache the milled surface in its own coordinates. Only the projection
 // needs to change while the user tilts the board.
+import {beadSupport} from './render.js';
 export const boards={none:'无底座',walnut:'黑胡桃木',flock:'灰色植绒'};
 const tau=2*Math.PI;
 const clamp=t=>Math.min(1,Math.max(0,t));
@@ -129,7 +130,7 @@ export function sampleLayout(layers,spec,widthOf,entries=[]){
       const x=cx+Math.cos(j*2.4+angle)*d,y=cy+Math.sin(j*2.4+angle)*d;
       if(box(x,y,basin.w,basin.h,basin.r)>-radius-5+1e-7)continue;
       if(placed.some(p=>(x-p.x)**2+(y+basin.y-p.y)**2<(radius+p.radius+.65)**2))continue;
-      placed.push({x,y:y+basin.y,radius,height:scale*bead.size/2,bead,scale:scale*bead.size/18,angle,custom,entry,copy,
+      placed.push({x,y:y+basin.y,radius,height:scale*bead.size*beadSupport(bead)/2,bead,scale:scale*bead.size/18,angle,custom,entry,copy,
         well:wells.indexOf(basin),u:x/basin.w,v:y/basin.h});
       break;
     }
@@ -248,6 +249,7 @@ function project(canvas,surface,pitch,quick){
   if(canvas.width!==W)canvas.width=W;
   if(canvas.height!==H)canvas.height=H;
   const ctx=canvas.getContext('2d'),image=ctx.createImageData(W,H),out=image.data;
+  const depth=quick?null:new Float32Array(W*H).fill(-Infinity);
   const last=new Int32Array(W).fill(-1);
   for(let j=0;j<h;j+=quick&&k>2?2:1){
     const row=dir>0?j:h-1-j,y=(row-h/2)/k;
@@ -263,6 +265,7 @@ function project(canvas,surface,pitch,quick){
       const begin=from<0?to:from+dir;
       for(let v=begin;dir*(to-v)>=0;v+=dir){
         const dst=(v*W+col)*4;
+        if(depth)depth[dst/4]=y*sine+(side?-1-18*(v-from)/(to-from):z)*cosine;
         if(side){
           const t=(v-from)/(to-from),u=(col-W/2)/(density*halfW);
           const light=.82-.19*t-.24*u-.28*u*u+.07*random(col,v);
@@ -279,6 +282,7 @@ function project(canvas,surface,pitch,quick){
     }
   }
   ctx.putImageData(image,0,0);
+  canvas.boardDepth=depth?{depth,W,H,halfW,halfH}:null;
   return {x:-halfW,y:-halfH,width:halfW*2,height:halfH*2};
 }
 export function boardRenderer(canvas,point,signal,onReady){

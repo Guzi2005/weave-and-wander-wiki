@@ -82,6 +82,20 @@ function geometry(bead){
   }
   return remember(meshes,key,{vertices,triangles,normals:normals.map(norm),amount,edges:raw.edges},32);
 }
+const isOval=bead=>['round','oval','facet'].includes(bead.shape)&&roundness(bead)===1&&!bead.form?.taper&&bead.czech?.method!=='table';
+const supports=new WeakMap();
+// Distance from the bore axis to the work surface in units of nominal radius.
+// Rolling a flat or asymmetric bead changes which vertex touches the tray.
+export function beadSupport(bead){
+  const angle=bead.angle??0,known=supports.get(bead);
+  if(known?.angle===angle)return known.height;
+  const roll=angle*Math.PI/180,s=Math.sin(roll),c=Math.cos(roll);
+  let height=0;
+  if(isOval(bead))height=Math.hypot(s,c*(bead.form?.depth??1));
+  else for(const [,y,z] of geometry(bead).vertices)height=Math.max(height,-(y*s+z*c)/9);
+  supports.set(bead,{angle,height});
+  return height;
+}
 function rotation(angle,pitch,roll,yaw){
   const c=Math.cos(angle),s=Math.sin(angle),p=Math.cos(pitch),q=Math.sin(pitch);
   const r=Math.cos(roll),t=Math.sin(roll),cy=Math.cos(yaw),sy=Math.sin(yaw);
@@ -197,15 +211,16 @@ function traceCore(bead,rotate,buffer){
   }
   return {mask,light};
 }
-export function renderPixels(bead,angle,pitch,environment,n,span,{yaw=0,panX=0,panY=0,perspective=0,width=n,height=n}={}){
+export function renderPixels(bead,angle,pitch,environment,n,span,{yaw=0,panX=0,panY=0,perspective=0,width=n,height=n,capture}={}){
   const rotate=rotation(angle,pitch,(bead.angle??0)*Math.PI/180,yaw);
   const front=new Float32Array(width*height).fill(-Infinity),back=new Float32Array(width*height).fill(Infinity);
   const surface=new Float32Array(width*height*6);
   const rear=isCut(bead.shape)?new Float32Array(width*height):null;
   const rim=isMould(bead.shape)&&bead.czech?new Float32Array(width*height):null;
   const buffer={n,span,panX,panY,width,height,perspective,front,back,surface,rear,rim};
-  if(['round','oval','facet'].includes(bead.shape)&&roundness(bead)===1&&!bead.form?.taper&&bead.czech?.method!=='table')traceOval(bead,rotate,buffer);
+  if(isOval(bead))traceOval(bead,rotate,buffer);
   else rasterize(geometry(bead),rotate,buffer);
+  if(capture)capture.front=front;
   const core=bead.frosted?.radius?traceCore(bead,rotate,buffer):null;
   const pixels=new Uint8ClampedArray(width*height*4),shade=makeShader(bead,environment,rotate);
   // Convert the connected height field to a tangent-plane normal. Derivatives

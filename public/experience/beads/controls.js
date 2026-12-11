@@ -1,9 +1,10 @@
-import {cordDrawing,cordMaterials} from './cord.js';
+import {cordMaterials} from './cord.js';
 import {boards} from './board.js';
 import {hasDie} from './czech.js';
 import {isCut} from './cuts.js';
 import {toolIcon} from '../skirt-controls.js';
-import {MATERIALS,PRESETS,MAX_LENGTH,MAX_SIZE,MIN_SIZE,GEM_KEYS} from './model.js';
+import {galleryMarkup} from './gallery.js';
+import {MATERIALS,MAX_LENGTH,MAX_SIZE,MIN_SIZE,GEM_KEYS} from './model.js';
 import {beadWidth} from './mesh.js';
 import {beadStamp} from './facets.js';
 import {isSpecialSlot} from './tray.js';
@@ -44,6 +45,7 @@ export function trayGroups(tray){
 
 export function studioMarkup(){
   return `<div class="bead-studio">
+    <div data-discard aria-hidden="true"><span>${toolIcon('Trash2')}<small>丢弃</small></span></div>
     <div class="bead-context" role="menu" hidden><button role="menuitem" data-context-reset>${toolIcon('Orbit')}重设视角</button></div>
     <section class="bead-board" aria-label="排珠台">
       <header class="bead-titlebar"><div class="bead-title">
@@ -59,42 +61,44 @@ export function studioMarkup(){
         <button data-bead-action="unfocus" aria-label="退出聚焦" title="退出聚焦" hidden>${toolIcon('ScanLine')}</button>
         <span class="bead-zoom-group" role="group" aria-label="画布缩放"><button data-bead-action="zoom-out" aria-label="缩小视角" title="缩小">−</button><span class="bead-zoom-readout" data-zoom-readout>100%</span><button data-bead-action="zoom-in" aria-label="放大视角" title="放大">＋</button></span>
       </div>
-      <div class="bead-board-center"><div class="bead-viewport" aria-hidden="true"></div><svg data-board-base aria-hidden="true"><foreignObject><canvas xmlns="http://www.w3.org/1999/xhtml"></canvas></foreignObject><g data-board-samples=""></g></svg><div data-other-layers aria-hidden="true"></div><svg data-ring viewBox="-196 -180 392 360" tabindex="0" role="group" aria-label="首饰预览，双击聚焦珠子，左键拖动空白旋转，中键缩放，右键平移，拖动珠子换位。左右键选珠，Shift 加左右键换位。"></svg></div>
+      <div class="bead-board-center"><div class="bead-viewport" aria-hidden="true"></div><svg data-board-base aria-hidden="true"><foreignObject><canvas xmlns="http://www.w3.org/1999/xhtml"></canvas></foreignObject><g data-board-samples=""></g></svg><div data-other-layers aria-hidden="true"></div><svg data-ring viewBox="-196 -180 392 360" tabindex="0" role="group" aria-label="首饰预览，双击聚焦珠子，左键拖动空白旋转，中键缩放，右键平移，拖动珠子换位，拖到左侧丢弃。左右键选珠，Shift 加左右键换位。"></svg></div>
       <div class="bead-board-foot"><button data-bead-action="free" aria-label="添加自由珠"></button><button data-bead-action="try-on" class="bead-try-button" aria-label="相机试戴" title="相机试戴"><svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button></div>
       </div>
     </section>
     <nav class="bead-rail" aria-label="串珠工具">${Object.entries(pages).map(([key,[label,icon]])=>
-      `<button data-page="${key}" aria-controls="bead-inspector" aria-label="${label}" title="${label}">${beadIcon(icon)}</button>`).join('')}</nav>
+      `<button data-page="${key}" aria-controls="bead-inspector" aria-label="${label}" title="${label}">${beadIcon(icon)}<span>${({tray:'珠盘',detail:'样珠',design:'款式',environment:'环境'})[key]}</span></button>`).join('')}</nav>
     <aside class="bead-panel" id="bead-inspector"><header class="bead-panel-head"><h2 data-panel-name></h2><button class="bead-lab-link" data-bead-action="lab" title="在新标签页编辑当前珠子">材质实验室 ↗</button><button aria-label="收起工具" data-bead-action="collapse">${toolIcon('ChevronRight')}</button></header>
     <div class="bead-panel-scroll">
       <div data-panel="tray">
         <div data-tray-groups></div><button class="bead-text-action" data-bead-action="collect">＋ 收入当前样珠</button></div>
       <div data-panel="detail" hidden>
         <label class="bead-slot-name" hidden>样珠名称<input data-slot-name maxlength="40"></label>
-        <fieldset class="bead-choices"><legend>珠型 <span data-shape-name></span></legend><div class="bead-shapes"></div></fieldset>
-        <div class="bead-pearl-tools" data-pearl-tools hidden><button data-bead-action="shuffle">换一颗</button><button data-bead-action="lock">锁定珠形</button></div><label class="bead-gem-row bead-finish"><span>圆润度</span><input type="range" data-gem-field="roundness" min="0" max="100" step="1" aria-label="圆润度"><output data-gem-val="roundness"></output></label>
+        <div class="bead-primary">
+        <div class="bead-size-row"><label for="bead-size-mm">珠径</label><div class="bead-stepper"><button data-step="-0.1" aria-label="减小珠径">−</button><input id="bead-size-mm" data-bead-field="size" type="number" min="${MIN_SIZE}" max="${MAX_SIZE}" step="0.1" aria-label="珠径（毫米）"><span>mm</span><button data-step="0.1" aria-label="增大珠径">＋</button></div><input type="range" data-size-range aria-label="珠径" min="${MIN_SIZE}" max="${MAX_SIZE}" step="0.1"></div>
+        <div class="bead-color-row"><label class="bead-tint">颜色<input data-bead-field="color" type="text" maxlength="7" spellcheck="false" aria-label="自定义十六进制颜色"></label>
+        <label class="bead-color-plus" title="打开调色板"><span aria-hidden="true">+</span><input type="color" data-color-picker aria-label="打开调色板"></label><div class="bead-colors">${colors.map(c=>`<button data-bead-color="${c}" aria-label="设为 ${c}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="${c}"/></svg></button>`).join('')}</div><button class="bead-dye" data-bead-action="dye" aria-label="给珠子染色" title="给珠子染色" aria-pressed="false">${beadIcon('bucket')}</button></div>
+        </div>
         <fieldset class="bead-choices"><legend>材质</legend><div class="bead-materials">${choices('material',MATERIALS)}</div><div class="bead-classics" data-classics></div>
           <div data-personal hidden><small>我的预设</small><div class="bead-classics" data-personal-list></div></div></fieldset>
+        <fieldset class="bead-choices"><legend>珠型 <span data-shape-name></span></legend><div class="bead-shapes" id="bead-shape-grid"></div><button class="bead-expand" data-bead-action="more-shapes" aria-controls="bead-shape-grid" aria-expanded="false">全部珠型</button></fieldset>
+        <div class="bead-pearl-tools" data-pearl-tools hidden><button data-bead-action="shuffle">换一颗</button><button data-bead-action="lock">锁定珠形</button></div><label class="bead-gem-row bead-finish"><span>圆润度</span><input type="range" data-gem-field="roundness" min="0" max="100" step="1" aria-label="圆润度"><output data-gem-val="roundness"></output></label>
         <details class="bead-frost"><summary>磨砂与珠中珠</summary><div data-frost-panel></div></details>
         <div data-craft></div>
         <fieldset class="bead-choices bead-gem-finish" data-gem-panel hidden><legend>玻璃与宝石质感</legend>
           ${GEM_KEYS.map(key=>`<label class="bead-gem-row" data-gem-row="${key}"><span>${GEM_LABELS[key]}</span><input type="range" data-gem-field="${key}" min="0" max="${key==='transmit'?150:100}" step="1" aria-label="${GEM_LABELS[key]}"><output data-gem-val="${key}"></output></label>`).join('')}
         </fieldset>
-        <div class="bead-size-row"><label for="bead-size-mm">珠径</label><div class="bead-stepper"><button data-step="-0.1" aria-label="减小珠径">−</button><input id="bead-size-mm" data-bead-field="size" type="number" min="${MIN_SIZE}" max="${MAX_SIZE}" step="0.1" aria-label="珠径（毫米）"><span>mm</span><button data-step="0.1" aria-label="增大珠径">＋</button></div><input type="range" data-size-range aria-label="珠径" min="${MIN_SIZE}" max="${MAX_SIZE}" step="0.1"></div>
-        <div class="bead-color-row"><label class="bead-tint">颜色<input data-bead-field="color" type="text" maxlength="7" spellcheck="false" aria-label="自定义十六进制颜色"></label>
-        <label class="bead-color-plus" title="打开调色板"><span aria-hidden="true">+</span><input type="color" data-color-picker aria-label="打开调色板"></label><div class="bead-colors">${colors.map(c=>`<button data-bead-color="${c}" aria-label="设为 ${c}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="${c}"/></svg></button>`).join('')}</div><button class="bead-dye" data-bead-action="dye" aria-label="给珠子染色" title="给珠子染色" aria-pressed="false">${beadIcon('bucket')}</button></div>
         <div class="bead-edit-actions"><button data-bead-action="collect">收入珠盘</button><button data-bead-action="remove">移除</button></div>
       </div>
       <div data-panel="design" hidden>
-        <fieldset class="bead-choices bead-cord"><legend>穿绳</legend>
-          <div class="bead-cord-materials">${Object.entries(cordMaterials).map(([material,{name,opacity}])=>
-            `<button data-cord-material="${material}" aria-pressed="false"><svg viewBox="0 0 44 18" aria-hidden="true">${cordDrawing('M4 5 Q22 19 40 5',{material,opacity,diameter:1},4)}</svg>${name}</button>`).join('')}</div>
+        <fieldset class="bead-choices bead-cord" aria-label="穿绳">
+          <div class="bead-cord-materials">${Object.entries(cordMaterials).map(([material,{name}])=>
+            `<button data-cord-material="${material}" aria-label="${name}" aria-pressed="false"><canvas width="168" height="128" aria-hidden="true"></canvas><span>${name}</span></button>`).join('')}</div>
           <label class="bead-gem-row">线径<input data-cord-field="diameter" type="range" min="0.1" max="3" step="0.1" aria-label="线径（毫米）"><output data-cord-val="diameter"></output></label>
           <label class="bead-gem-row">透明度<input data-cord-field="transparency" type="range" min="0" max="100" step="1" aria-label="穿绳透明度"><output data-cord-val="transparency"></output></label>
         <label class="bead-length">线长<input data-bead-length type="number" min="3" max="${MAX_LENGTH}" step="0.1" aria-label="线长（厘米）"> cm</label>
         <label class="bead-pin-row" data-pin-row hidden><input type="checkbox" role="switch" data-pin-apex aria-label="固定项链顶点"> 固定项链顶点（首尾居中对称）</label>
         </fieldset>
-        <fieldset class="bead-choices"><legend>款式</legend><div class="bead-presets">${PRESETS.map((p,i)=>`<button data-bead-preset="${i}"><svg aria-hidden="true"></svg><span>${p.name}</span></button>`).join('')}<button data-bead-preset="empty"><svg aria-hidden="true" viewBox="-196 -180 392 360"><ellipse rx="150" ry="133" fill="none" stroke="#9a8465" stroke-width="4"/></svg><span>空白串线</span></button></div></fieldset>
+        <fieldset class="bead-choices"><legend>款式</legend>${galleryMarkup()}</fieldset>
         </div>
       <div data-panel="environment" hidden><fieldset class="bead-choices"><legend>光照</legend><div class="bead-lights">${Object.entries(environments).map(([key,label])=>`<button data-light="${key}">${label}</button>`).join('')}</div></fieldset>
         <fieldset class="bead-choices"><legend>3D 排珠底座</legend><div class="bead-bases">${Object.entries(boards).map(([key,label])=>`<button data-board="${key}" aria-pressed="false"><i aria-hidden="true"></i>${label}</button>`).join('')}</div></fieldset>

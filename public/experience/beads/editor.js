@@ -4,6 +4,8 @@ import {updatePose} from './recess.js';
 import {boardRenderer,boardSpec,movedSamples,sampleLayout,sampleTarget,threadedSamples,wellPoint} from './board.js';
 import {animateDrop,landingPoints,toss} from './drop.js';
 import {cordDrawing,cordMaterials,defaultCord,updateCordPath} from './cord.js';
+import {sceneView,previewGallery} from './scene-view.js';
+import {arrangeGallery} from './gallery.js';
 import {frostPanel,frostMode,frostInput,syncFrost} from './frost-panel.js';
 import {craftPanel,craftChoice,craftInput,syncPalette} from './craft-panel.js';
 import {hasDie} from './czech.js';
@@ -81,6 +83,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   frame(studioMarkup());
   const ui=root.querySelector('.bead-studio'),get=s=>ui.querySelector(s);
   const ring=get('[data-ring]'),stage=get('.bead-board-center'),sizeInput=get('[data-bead-field=size]');
+  const refineScene=sceneView(stage,signal);
   const action=key=>get(`[data-bead-action="${key}"]`);
   const menu=get('.bead-context'),resetMenu=get('[data-context-reset]');
   function dismissMenu(){menu.hidden=true;}
@@ -151,21 +154,17 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     if(!from.length)return;
     to.push(state);apply(from.pop(),{record:false});
   }
-  function previewPresets(){
-    const button=get('[data-bead-preset]:not([data-bead-preset=empty]) svg:empty');
-    if(!button||page!=='design'||signal.aborted)return;
-    const index=button.parentElement.dataset.beadPreset;
-    const preset=makePreset(index);
-    button.setAttribute('viewBox',layerViewBox([preset],0,preset.mode));
-    button.innerHTML=strandDrawing(preset,{prefix:'thumb-'+index,pitch:.32});
-    requestAnimationFrame(previewPresets);
-  }
+  const previewPresets=previewGallery(ui,signal,()=>page==='design');
   function showPage(next){
     page=next;
+    action('lab').hidden=page!=='detail';
     scheduleThumbnails();
-    if(page==='design')requestAnimationFrame(previewPresets);
+    if(page==='design'){
+      arrangeGallery(get('.bead-presets'));
+      requestAnimationFrame(previewPresets);
+    }
     scheduleRing();
-    get('[data-panel-name]').textContent=({tray:'珠盘',detail:'样珠',design:'款式与穿绳',environment:'环境与渲染'})[page]??'';
+    get('[data-panel-name]').textContent=({tray:'珠盘',detail:'样珠',design:'穿绳',environment:'环境与渲染'})[page]??'';
     ui.classList.toggle('bead-open',!!page);
     get('.bead-panel').hidden=!page;
     if(page!=='detail')dye=null;
@@ -185,7 +184,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     orderScene();
     renderedViewKey=ringKey();
     yield;
-    if(focused>=0)return;
+    if(focused>=0){queueScene();return;}
     if(state.board!=='none'){
       base.querySelector('[data-board-samples]').innerHTML=yield* sampleFrames(samples,view.pitch,state.environment,true,renderBoard.surface());
       sampleKey=boardKey();
@@ -203,12 +202,14 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       orderScene();
       yield;
     }
+    queueScene();
   }
   function finishOrbit(){
     if(!moving)return;
     cancelAnimationFrame(ringFrame);ringFrame=0;
     drawRing(); // Apply the final pointer position before the first batch.
     moving=false;
+    if(!view.track)queueScene();
     const steps=refineView();
     function batch(){
       if(!stage.classList.contains('bead-dragging')){
@@ -288,6 +289,10 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     };
   }
   const stopDrops=new Set();
+  function queueScene(){
+    refineScene({state,view,ring,base,focused,moving,stock:samples,tracks:boardSpecNow?.tracks,
+      other:i=>layerCache.get(state.layers[i]).node,board:surface.querySelector('canvas').boardDepth});
+  }
   // Keep the original transforms in each layer's local coordinate system.
   // SVG instances share its artwork, clips and animation in one depth order.
   function orderScene(){
@@ -355,7 +360,10 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       const shade=container.querySelector('[data-sample-shadows]');
       if(shade)for(const node of container.querySelectorAll('[data-loose]')){
         const i=+node.dataset.boardSample;
-        const stop=animateDrop(base,node,shade.children[i],samples[i].entry,state.board,orderScene);
+        const stop=animateDrop(base,node,shade.children[i],samples[i].entry,state.board,()=>{
+          orderScene();
+          if(!moving)scheduleRing();
+        });
         if(stop)stopDrops.add(stop);
       }
       sampleLayers=state.layers;sampleKey=key;
@@ -411,6 +419,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       ring.querySelector(`[data-ring-bead="${selected}"]`)?.setAttribute('data-selected','');
     }
     orderScene();
+    queueScene();
   }
   function refreshCatalogue(){
     pending.clear();
@@ -420,6 +429,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       (isCut(shape)&&!isCut(items.shapes[i-1]?.shape)?'<small class="bead-cut-title">宝石切型</small>':'')+
       `<button data-choice="shape" data-form="${id}" value="${shape}" title="${escapeText(name)}" aria-label="${escapeText(name)}"></button>`).join('');
     renderedTray=renderedShapeKey=renderedMaterial=null;
+    action('more-shapes').hidden=items.shapes.length<=12;
   }
   async function refreshLibrary(){
     const request=++requestId;
@@ -501,10 +511,14 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   function scheduleThumbnails(){
     if(!thumbnailFrame&&page==='detail'&&pending.size)thumbnailFrame=requestAnimationFrame(renderThumbnails);
   }
-  function previewShapes(bead,color){
+  function previewShapes(bead,color,formId){
     const recipe={material:bead.material,color,finish:bead.finish,...pickGem(bead)};
     const buttons=ui.querySelectorAll('.bead-shapes button[data-choice="shape"]');
-    buttons.forEach((btn,i)=>pending.set(btn,applyShape(recipe,items.shapes[i])));
+    buttons.forEach((btn,i)=>{
+      pending.delete(btn);
+      if(i<12||btn.parentElement.classList.contains('expanded')||btn.dataset.form===formId)
+        pending.set(btn,applyShape(recipe,items.shapes[i]));
+    });
   }
   function draw(typing=false){
     drawRing(typing&&placed());
@@ -530,10 +544,11 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     if(ui.dataset.light!==state.environment){renderedFree=null;renderedMaterial=null;renderedShapeKey=null;ui.dataset.light=state.environment;}
 
     const activeColor=dye??bead.color;
+    const formId=bead.form?.id??'base-'+(bead.shape==='facet'?'round':bead.shape);
     const gem=effectiveGemParams(bead);
-    const shapeKey=[activeColor,bead.material,JSON.stringify(bead.finish),state.environment,...GEM_KEYS.map(k=>gem[k])].join('/');
+    const shapeKey=[formId,activeColor,bead.material,JSON.stringify(bead.finish),state.environment,...GEM_KEYS.map(k=>gem[k])].join('/');
     if(renderedShapeKey!==shapeKey){
-      previewShapes(bead,activeColor);
+      previewShapes(bead,activeColor,formId);
       renderedShapeKey=shapeKey;
     }
 
@@ -586,7 +601,6 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     get('[data-reading]').textContent=length+' cm';get('[data-count]').textContent=beads.length+' 颗珠子';
     get('[data-bead-length]').value=length;
     syncCord(current().cord??defaultCord);
-    const formId=bead.form?.id??'base-'+(bead.shape==='facet'?'round':bead.shape);
     get('[data-shape-name]').textContent=items.shapes.find(s=>s.id===formId)?.name??SHAPES[bead.shape];
     get('.bead-finish').hidden=['baroque','cowrie'].includes(bead.shape);
     const polish=Math.round(roundness(bead)*100);
@@ -621,13 +635,18 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     const setting=()=>({...(current().cord??defaultCord),...(input.dataset.cordField==='diameter'?
       {diameter:input.valueAsNumber}:{opacity:(100-input.valueAsNumber)/100})});
     input.addEventListener('input',()=>{
+      stage.classList.add('bead-cord-input');
       const cord=setting();
       const {pixelsPerMm}=strandLayout(current(),view);
       const path=ring.querySelector('[data-cord]').getAttribute('d');
       ring.querySelector('[data-cord-style]').outerHTML=cordDrawing(path,cord,pixelsPerMm);
       syncCord(cord);
     },{signal});
-    input.addEventListener('change',()=>apply({strand:{...current(),cord:setting()}}),{signal});
+    input.addEventListener('change',()=>{
+      stage.classList.remove('bead-cord-input');
+      apply({strand:{...current(),cord:setting()}});
+    },{signal});
+    input.addEventListener('pointerup',()=>stage.classList.remove('bead-cord-input'),{signal});
   }
   function fit(beads,length=current().length){
     const required=Math.max(length,minimumLength(beads));
@@ -789,6 +808,16 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
         name:id?state.name:empty?'我的串珠':PRESETS[presetIndex(key)].name,slot:'free'});return;
     }
     switch(b.dataset.beadAction){
+      case 'more-shapes':{
+        const open=b.getAttribute('aria-expanded')!=='true';
+        b.setAttribute('aria-expanded',String(open));
+        b.textContent=open?'收起珠型':'全部珠型';
+        get('.bead-shapes').classList.toggle('expanded',open);
+        renderedShapeKey=null;
+        draw();
+        if(!open)get('.bead-shapes').scrollIntoView({block:'nearest'});
+        break;
+      }
       case 'lab':{
         const key=crypto.randomUUID();
         try{sessionStorage.setItem('bead-lab-'+key,JSON.stringify(brush()));}catch{}
@@ -832,10 +861,8 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
         showPage('tray');break;
       }
       case 'remove':{
-        if(placed()){
-          const beads=current().beads.filter((_,i)=>i!==state.selected);
-          apply({strand:{...current(),beads},selected:-1,slot:'free'});
-        }else if(state.slot?.startsWith('custom-')){
+        if(placed())discard(state.selected);
+        else if(state.slot?.startsWith('custom-')){
           apply({tray:state.tray.filter(s=>s.key!==state.slot),slot:'free'});
         }
         break;
@@ -862,6 +889,9 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     }
   },{signal});
   ring.addEventListener('keydown',event=>{
+    if(state.selected>=0&&['Delete','Backspace'].includes(event.key)){
+      event.preventDefault();gestures.cancel();discard(state.selected);return;
+    }
     if(state.selected<0||!['ArrowLeft','ArrowRight'].includes(event.key))return;
     event.preventDefault();
     gestures.cancel();
@@ -883,7 +913,19 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     view={...view,zoom,panX:clamp(panX,-1,1),panY:clamp(panY,-1,1)};
     scheduleRing();
   }
-  const gestures=mountBeadDrag({ui,ring,stage,signal,notice,
+  function discard(from,stock){
+    renderedStrand=null;
+    if(stock){
+      const boardBeads=stock.custom?state.boardBeads.filter(entry=>entry!==stock.entry):
+        threadedSamples(state.boardBeads,state.layers,stock.bead,stock);
+      if(boardBeads.length>MAX_BEADS){drawRing();notice('底座记录已满。',true);return;}
+      apply({boardBeads});
+    }else if(from>=0&&from<current().beads.length){
+      const beads=current().beads.filter((_,i)=>i!==from);
+      apply({strand:{...current(),beads},selected:-1,slot:'free'});
+    }
+  }
+  const gestures=mountBeadDrag({ui,ring,stage,signal,notice,discard,
     context:()=>({strand:current(),selected:state.selected,free:free(),view,board:state.board!=='none',samples}),
     focus:index=>{focused=focused===index?-1:index;view={...view,panX:0,panY:0,zoom:focused>=0?1.2:1};drawRing();},
     select:index=>apply({selected:index},{record:false}),
