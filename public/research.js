@@ -363,7 +363,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const curated=entry.curated;
     if(curated && entry.summary)page.append(el('section',{'data-ai-section':entry.id+':summary',
       ...(entry.summaryOrigin?{'data-content-origin':entry.summaryOrigin}:{})},[
-      el('h2',{text:entry.summaryHeading||'简介'}),el('p',{class:'research-summary',text:entry.summary})
+      el('h2',{text:entry.summaryHeading||'简介'}),
+      ...entry.summary.split(/\n\n+/).map(text=>el('p',{class:'research-summary',text}))
     ]));
     else if(entry.summary)page.append(el('p',{class:'research-summary','data-toc-title':'简介',text:entry.summary}));
     if(entry.articleBlocks?.length)page.append(el('section',{class:'research-exhibition-text','aria-label':'展览概述'},

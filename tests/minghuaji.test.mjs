@@ -29,8 +29,10 @@ test('故宫博物院分别载入院徽和带透明通道的太和殿天际线',
 test('故宫名画记仅保留三项服饰相关专题及各自的展址与横幅',()=>{
   const ids = [8,3,1];
   assert.deepEqual(shows.map(r=>r.url),ids.map(id=>'https://minghuaji.dpm.org.cn/specialTopic/view/'+id));
-  assert.deepEqual(shows.map(r=>r.title),['千秋佳人','众生百态','新春文化“佳”宴']);
-  assert.deepEqual([...parents,...shows].map(r=>r.summaryOrigin),['original-edited','original-edited','original-edited','original-edited','original']);
+  assert.deepEqual(shows.map(r=>r.title),['千秋佳人','众生百态','新春佳宴']);
+  assert.deepEqual([...parents,...shows].map(r=>r.summaryOrigin),['original-edited','original-edited','original','original-edited','original']);
+  assert.equal(shows[0].summary.split('\n\n').length,3);
+  assert.deepEqual(shows[0].sections.map(s=>s.origin),['original','original']);
   assert.ok(parents.every(r=>!r.sections?.length));
   assert.equal(new Set(shows.map(r=>r.cover)).size,ids.length);
   assert.equal(new Set(shows.map(r=>r.coverSource)).size,ids.length);
