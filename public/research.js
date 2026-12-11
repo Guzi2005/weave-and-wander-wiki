@@ -1,3 +1,4 @@
+import {lineIcon} from './library/line-icons.js';
 import {websiteCollage,websiteCollageKey} from './library/website-collage.js';
 import {compositionKey,compositionValues,applyComposition,compositionViewer} from './library/institution-composition.js';
 import {mountInstitutionHorizon} from './library/institution-horizon.js';
@@ -134,6 +135,23 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     applyComposition(scene,compositionValues(compositions.get(compositionKey(entry.id))));
     return scene;
   }
+  function iconLink(href,label,symbol){
+    const a=el('a',{href,class:'research-action',title:label,'aria-label':label});
+    a.innerHTML=lineIcon(symbol);
+    return a;
+  }
+  function editLink(r){
+    return iconLink(home+'/edit/'+encodeURIComponent(r.id),'编辑'+r.title,'pencil');
+  }
+  function horizonItem(r){
+    const caption=el('span',{class:'horizon-caption',text:r.title});
+    const picture=institutionImage(r,{alt:'',draggable:'false'});
+    const item=el('div',{class:'horizon-item'},[
+      el('a',{class:'horizon-entry',href:researchEntryHref(r),'aria-label':r.title},[picture,caption])
+    ]);
+    if(!readOnly&&canEditComposition)item.append(editLink(r));
+    return item;
+  }
   function card(r){
     if(r.kind==='exhibitions'&&r.cover)return el('a',{class:'research-poster-card',href:researchEntryHref(r)},[
       el('img',{src:r.cover,alt:'',loading:'lazy'}),
@@ -195,7 +213,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     editor(entry||{institutionType:institutionCategories.find(row=>row.slug===params.get('category'))?.label,ensembleIds:suite?[suite.id]:[],nodeRefs:nodes.some(n=>n.href===focus)?[focus]:[],kind:editableKinds.includes(params.get('kind'))?params.get('kind'):'institutions'});
   }else if(detail){
     await renderDetail(entry,page,crumb,heading,setTitle,canEditComposition);
-    if(canEditComposition&&!readOnly&&!websiteDetail)page.querySelector('h1')?.after(link(home+'/edit/'+encodeURIComponent(entry.id),'编辑条目','research-add'));
+    if(canEditComposition&&!readOnly&&!websiteDetail)page.querySelector('h1')?.after(editLink(entry));
   }else if(entryRoute){
     crumb('条目不存在');heading('条目不存在');
   }else if(section==='institutions'){
@@ -206,14 +224,18 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       const institutions=resources.filter(row=>row.kind==='institutions');
       const horizon=el('div',{class:'institution-horizon-viewport',tabindex:'0',role:'region','aria-label':'人文机构天际线，支持自动轮播、滚轮横移与拖拽浏览'},[
         el('div',{class:'institution-horizon-track','data-horizon-track':''},[
-          el('div',{class:'institution-horizon-group','data-horizon-primary':''},institutions.map(card)),
+          el('div',{class:'institution-horizon-group','data-horizon-primary':''},institutions.filter(r=>r.cover).map(horizonItem)),
         ]),
         el('div',{class:'institution-horizon-line','aria-hidden':'true'}),
       ]);
+      page.classList.add('institution-index');
       page.append(horizon);
       mountInstitutionHorizon(horizon);
       page.append(el('div',{class:'institution-categories'},institutionCategories.map(row=>
         el('a',{href:categoryHref(row)},[el('h2',{text:row.label}),el('span',{text:institutions.filter(r=>categoryOf(r)===row.label).length+' 条'})]))));
+      const unpictured=institutions.filter(r=>!r.cover);
+      if(unpictured.length)page.append(el('div',{class:'institution-text-index'},unpictured.map(r=>
+        el('div',{},[link(researchEntryHref(r),r.title),!readOnly&&canEditComposition?editLink(r):null]))));
     }else if(category){
       heading(category.label);
       const rows=resources.filter(row=>row.kind==='institutions'&&categoryOf(row)===category.label);
@@ -256,7 +278,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   if(!readOnly&&!detail&&['institutions','exhibitions'].includes(section)&&(!id||category)){
     const query=new URLSearchParams({kind:section});
     if(category)query.set('category',category.slug);
-    const add=link(home+'/edit?'+query,section==='institutions'?'+ 新增机构':'+ 新增展览','research-add');
+    const add=iconLink(home+'/edit?'+query,section==='institutions'?'新增机构':'新增展览','plus');
+    add.classList.add('research-create');
     page.firstElementChild.after(add);
   }
   const layout=detail||section==='edit'&&!readOnly?el('div',{class:'research-article-layout'},[page]):page;
