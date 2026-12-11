@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { normalizeModelCatalogRecords } from '../lib/model-catalog.mjs';
-import { modelGallery } from '../public/library/recipe-gallery.js';
+import { modelGallery } from '../public/library/model-gallery.js';
 
 function readGlbHeaderInfo(relPath) {
   const buf = readFileSync(new URL(`../public/assets/models/${relPath}`, import.meta.url));

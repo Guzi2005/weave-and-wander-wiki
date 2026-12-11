@@ -6,6 +6,7 @@ import {additionalNames,namedTitle,webReference,nameLines,readNameLines,nameFiel
 import {externalLinkMark} from './library/external-link.js';
 import {enableWheelPan} from './library/wheel-pan.js';
 import {mountBookIndex} from './library/book-index.js';
+import {isBookRecord} from './library/book-subjects.js';
 import {researchEntryHref} from './library/research-routes.js';
 import {exhibitionCaption,researchWall} from './library/research-wall.js';
 import {breadcrumb} from './library/breadcrumb.js';
@@ -83,7 +84,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   for(const entry of [...resources,...records])indexNativeNames(entry.names);
   const topics=[...new Map([...INITIAL_TOPICS,...activeTopics(bootstrap.state?.topics||[])].map(t=>[t.id,t])).values()];
   const nodes=atlasNodes(records,topics,knowledge,resources),ensembles=records.filter(r=>r.record_type==='ensemble');
-  const books=records.filter(r=>r._bookFormatIds?.length).map(r=>({id:r.id,title:r.title,kind:'books',record:r,summary:[r.source?.author,r.source?.year,r.bookFormat].filter(Boolean).join(' · '),cover:r.media?.[0]?.path,url:r.source?.url}));
+  // 书架收全部书目：未标图书形式的录入新书也在内，检索卡的「检得 N 册」即书目当前总数。
+  const books=records.filter(isBookRecord).map(r=>({id:r.id,title:r.title,kind:'books',record:r,summary:[r.source?.author,r.source?.year,r.bookFormat].filter(Boolean).join(' · '),cover:r.media?.[0]?.path,url:r.source?.url}));
   const [, ,section,segment,entryId,...rest]=pathPart.split('/');
   const entryRoute=editableKinds.includes(section)&&segment==='entries';
   const rawId=entryRoute?entryId:segment;

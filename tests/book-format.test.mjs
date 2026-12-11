@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {atlasRecords} from '../public/atlas.js';
 import {createAssetItems,createAssetPreview} from '../public/library/asset-preview.js';
+import {isBookRecord} from '../public/library/book-subjects.js';
+import {isBookRecord as isShelfBook} from '../public/library/image-library.js';
 import fixture from './fixtures/library-data.mjs';
 
 test('seed includes the new books and their format assignments for fresh deployments',()=>{
@@ -75,4 +77,23 @@ test('旧书号和现书号指向同一待验收目录，清理的简介不会�
   assert.doesNotMatch(html,/<h2>内容简介<\/h2>|PDF 第 \d+ 页/);
   record.notes='简介：管理员后来录入的简介。';
   assert.match(preview.render('asset:'+record.id),/管理员后来录入的简介/);
+});
+
+test('图书录入新增的书未标图书形式也入书目，上架并计入检索卡总数',()=>{
+  // /api/admin/books 写入的记录只有服饰文献合集与 WW-BIB- 编号，没有任何标签。
+  const entered={id:'WW-BIB-NEW-2026',title:'新录入的服饰图册',category:'其他',collection_id:'costume_books',status:'待整理',
+    media:[{path:'/library/book-covers/new.webp',role:'source'}],notes:'出版社：某出版社\n出版年：2026'};
+  assert.equal(isBookRecord(entered),true);
+  assert.equal(isShelfBook(entered),true,'详情页与书架须用同一口径认书');
+  assert.equal(isBookRecord({...entered,id:'WW-4DC-LT-SKIRT',collection_id:'ukrainian_photo_001'}),false);
+  assert.equal(isBookRecord(null),false);
+  const data={...fixture,records:[...fixture.records,entered]};
+  const rows=createAssetItems(data).filter(row=>row.id===entered.id||row.id==='images-'+entered.id);
+  assert.deepEqual(rows.map(row=>row.kind),['books'],'录入的书按图书打开，不再当作参考影像');
+  const html=createAssetPreview(data).render('asset:'+entered.id);
+  assert.match(html,/\/library\/book-covers\/new\.webp/);
+  assert.match(html,/<dl class="ich-facts">/);
+  // 研究资料页的书架与检索卡按同一口径取书，「检得 N 册」即书目当前总数。
+  const research=readFileSync(new URL('../public/research.js',import.meta.url),'utf8');
+  assert.match(research,/const books=records\.filter\(isBookRecord\)/);
 });

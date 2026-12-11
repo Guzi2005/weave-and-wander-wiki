@@ -1,38 +1,8 @@
+// 模型页的目录版式：复刻套装（含原照对照）、游戏基础模型与其他模型三个分区。
+// 带参考照片的配方已并入模型详情页当预设，配方列表页不再存在。
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const href=item=>'#/asset/'+encodeURIComponent(item.id);
 
-function swatch(item){
-  const colors=Object.values(item.lhasaOutfit.colors).filter(c=>/^#[\da-f]{6}$/i.test(c));
-  return '<svg aria-hidden="true" viewBox="0 0 '+colors.length+' 1" preserveAspectRatio="none">'+colors.map((c,i)=>'<rect x="'+i+'" width="1" height="1" fill="'+c+'"/>').join('')+'</svg>';
-}
-export function recipePalette(items,current){
-  return '<nav class="ap-recipe-swatches" aria-label="配方色卡">'+items.map(item=>
-    '<a href="'+href(item)+'" title="'+esc(item.title)+'" aria-label="'+esc(item.title)+'"'+(item.id===current?' aria-current="page"':'')+'>'+swatch(item)+'</a>').join('')+'</nav>';
-}
-function face(item,worn,drawing,title){
-  return '<a class="ap-card ap-recipe-face" href="'+href(item)+'"><div class="ap-card-image"><img src="'+esc(worn)+'" alt="'+esc(item.title)+'穿着效果"><img class="ap-recipe-drawing" src="'+esc(drawing)+'" alt="'+esc(item.title)+'图纸"></div><div class="ap-card-caption">'+esc(title)+'</div></a>';
-}
-export function recipeGallery(rows,card){
-  const variants=rows.filter(i=>i.lhasaOutfit);
-  const options=variants.map((item,i)=>'<button type="button" data-recipe-index="'+i+'" aria-pressed="'+(i===0)+'" aria-label="'+esc(item.title)+'" title="'+esc(item.title)+'">'+swatch(item)+'</button>').join('');
-  const faces=variants.map((item,i)=>'<div data-recipe-face="'+i+'"'+(i?' hidden':'')+'>'+face(item,item.cover,'/assets/models/'+item.asset.model+'-drawing.webp','拉萨服（博拉）')+'</div>').join('');
-  const family=variants.length?'<article class="ap-recipe-family">'+faces+'<div class="ap-recipe-swatches" role="group" aria-label="配方色卡">'+options+'</div></article>':'';
-  const others=rows.filter(i=>!i.lhasaOutfit&&(!variants.length||i.id!=='recipe-lhasa-bola')).map(item=>{
-    const id=item.entry?.id;
-    if(!['stripe-overskirt','tassel-sash'].includes(id))return card(item);
-    return face(item,'/assets/motifs/'+id+'-worn.webp','/assets/motifs/'+id+'-drawing.webp',item.title);
-  });
-  return '<div class="ap-catalog-grid ap-recipe-gallery">'+family+others.join('')+'</div>';
-}
-export function mountRecipeGallery(root,signal){
-  root.addEventListener('click',event=>{
-    const button=event.target.closest('[data-recipe-index]');
-    if(!button)return;
-    const group=button.closest('.ap-recipe-family');
-    group.querySelectorAll('[data-recipe-index]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
-    group.querySelectorAll('[data-recipe-face]').forEach(el=>el.hidden=el.dataset.recipeFace!==button.dataset.recipeIndex);
-  },{signal});
-}
 export function modelGallery(rows,card){
   const byId=new Map(rows.map(i=>[i.id,i]));
   const ensembles=rows.filter(i=>i.record?.record_type==='ensemble');

@@ -9,7 +9,7 @@ const model=name=>{const bytes=readFileSync(new URL('assets/models/'+name+'.glb'
 const names=doc=>new Set(doc.nodes.map(n=>n.name?.replace(/\.\d+$/,'')));
 
 test('five independent Lhasa recipes retain the supplied reference relationships and downloadable files',()=>{
-  const items=createLhasaItems(recipe),outfits=items.filter(item=>item.lhasaOutfit);
+  const items=createLhasaItems(recipe),outfits=items.find(item=>item.id==='lhasa-bola').presets;
   assert.equal(outfits.length,5);
   assert.equal(new Set(items.map(item=>item.id)).size,items.length);
   assert.equal(items.find(item=>item.id==='lhasa-bola').asset.model,'lhasa_ensemble');

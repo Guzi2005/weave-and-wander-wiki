@@ -3,10 +3,11 @@ import {researchEntryHref} from './research-routes.js';
 import {withResearchPresets} from './research-presets.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
 import {classifyImage,imageKindBadge,loadMediaAnnotations} from './image-taxonomy.js';
+import {isBookRecord} from './book-subjects.js';
 
 export const imageLibraryHref='#/assets?type=images';
 export const imageTag='representation-2';
-export const isBookRecord=record=>Boolean(record?._bookFormatIds?.length || record?._tagIds?.some(id=>id.startsWith('book-format-')) || record?.tagIds?.some(id=>id.startsWith('book-format-')));
+export {isBookRecord};
 const pageSize=48;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function collectedImage(record,entry,index){

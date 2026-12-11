@@ -1,7 +1,8 @@
+// 「颜色」承接原「配方」页签的位置，将来收录民族特色配色与颜色讲究；带参考照片的配方已并入模型页当预设。
 export const materialSections = [
   ['models','模型'], ['images','影像'],
-  ['motifs','纹样'], ['recipes','配方'], ['nodes','节点样式']
-].map(([key,label])=>({key,label,icon:key,href:key==='all'?'#/assets':'#/assets?type='+key}));
+  ['motifs','纹样'], ['colors','颜色','color-swatch'], ['nodes','节点样式']
+].map(([key,label,icon])=>({key,label,icon:icon||key,href:key==='all'?'#/assets':'#/assets?type='+key}));
 
 export const researchSections = [
   ['books','图书画册','recipes'], ['institutions','人文机构','building-arch'],

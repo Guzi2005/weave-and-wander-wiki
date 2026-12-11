@@ -12,7 +12,8 @@ import {entryLocationMapHTML} from './entry-location-map.js';
 import {canonicalBookId} from './book-identifiers.js';
 import {contentsList} from './book-contents.js';
 import {contentsScansHTML,mountContentsScans} from './contents-scans.js';
-import {recipeGallery,modelGallery,mountRecipeGallery,recipePalette} from './recipe-gallery.js';
+import {modelGallery} from './model-gallery.js';
+import {presetCards} from './model-presets.js';
 import {enableWheelPan} from './wheel-pan.js';
 import {umbrellaControls,mountUmbrellaControls} from './umbrella-controls.js';
 import {normaliseHatNumber,syncHatInputs,sideStops} from './hat-controls.js';
@@ -38,7 +39,6 @@ import {deangAigalaPage,mountDeangAigala} from './ethnic-pendants-page.js';
 import {braidPage,mountBraid} from './braid-preview.js';
 import {hairPage,mountHair} from './hair-style-page.js';
 import {hairStyles,braidHairStyles,looseHairStyles} from './hair-styles.js';
-import {yiHeadwrapPage,mountYiHeadwrap} from './yi-headwrap-page.js';
 import {materialSections,tabSections} from './navigation-sections.js';
 import {lineIcon} from './line-icons.js';
 import {mountImageView} from './image-view.js';
@@ -47,7 +47,7 @@ import {createShelf} from '../experience/shelf-store.js';
 import {assetImagePath} from './asset-color-source.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const assetHref=id=>`#/asset/${encodeURIComponent(id)}`;
-const labels={all:'全部',models:'模型',images:'影像',drawings:'UV 图纸',motifs:'纹样',recipes:'配方',nodes:'节点样式',files:'参考资料',books:'图书画册'};
+const labels={all:'全部',models:'模型',images:'影像',drawings:'UV 图纸',motifs:'纹样',colors:'颜色',nodes:'节点样式',files:'参考资料',books:'图书画册'};
 const patternAliases = {'古钱纹':'钱纹', '八宝纹':'八吉祥纹', '饕餮纹':'兽面纹'};
 const image=(src,alt,extra='')=>!src?'<span class="lr-file-cover">资料文件</span>':`<img src="${escape(src)}" alt="${escape(alt)}" loading="lazy" decoding="async" ${extra}>`;
 const resetIcon=()=>`<button class="ap-expand ap-reset" type="button" data-reset-view aria-label="复位视角" title="复位视角"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></svg></button>`;
@@ -100,12 +100,16 @@ export function createAssetItems(data){
     if(!isBook(record)&&(record.record_type==='ensemble'||record.collection_id==='mosuo_video_002'||(!asset&&record.media?.length)))items.push({id:'images-'+record.id,kind:record.category==='纹样'?'motifs':'images',title:record.record_type==='ensemble'?record.title+' · 参考影像':record.title,cover:record.media.find(m=>m.role==='source')?.path,record,asset});
     if(asset?.drawing)items.push({id:'drawing-'+record.id,kind:'drawings',title:record.title+' · UV',cover:asset.drawing,record,asset});
   }
-  for(const entry of data.motifs){
-    const focusNodes={'stripe-overskirt':['UkrOverskirtWoven'],'tassel-sash':['UkrTasselL','UkrTasselR','UkrSashWrap']}[entry.id];
-    const cover=focusNodes?'/assets/motifs/'+entry.id+'-worn.webp':entry.image;
-    const asset=focusNodes?{model:'ukrainian_ensemble',modelAvailable:true,cover,focusNodes,
-      initialYaw:entry.id==='stripe-overskirt'?-149:-7,drawing:'/assets/motifs/'+entry.id+'-drawing.webp'}:undefined;
-    items.push({id:'motif-'+entry.id,kind:'recipes',title:entry.label,cover,asset,entry,record:data.records.find(r=>r.id===entry.record_id)});
+  // 纹样配方并入乌克兰套装模型页当预设：复用同一套模型，按 focusNodes 与初始朝向聚焦到对应部件。
+  const ukrainian=items.find(item=>item.id==='WW-UKR-001');
+  if(ukrainian){
+    ukrainian.presets=data.motifs.map(entry=>{
+      const focusNodes={'stripe-overskirt':['UkrOverskirtWoven'],'tassel-sash':['UkrTasselL','UkrTasselR','UkrSashWrap']}[entry.id];
+      const cover=focusNodes?'/assets/motifs/'+entry.id+'-worn.webp':entry.image;
+      const asset=focusNodes?{model:'ukrainian_ensemble',modelAvailable:true,cover,focusNodes,
+        initialYaw:entry.id==='stripe-overskirt'?-149:-7,drawing:'/assets/motifs/'+entry.id+'-drawing.webp'}:undefined;
+      return {id:'motif-'+entry.id,title:entry.label,cover,asset,entry,record:data.records.find(r=>r.id===entry.record_id)};
+    });
   }
   const variants=data.nodes.filter(entry=>entry.parameters?.['辫半宽 / m']!=null);
   if(variants.length){
@@ -124,7 +128,6 @@ export function createAssetItems(data){
     return item;
   };
   const hatItems=data.nodes.filter(entry=>entry.group==='hats'&&!variants.includes(entry)).map(nodeItem);
-  hatItems.unshift({id:'node-yi-headwrap',kind:'nodes',title:'彝族头帕',cover:'/assets/node-styles/yi-headwrap.webp',yiHeadwrap:true,group:'hats'});
   if(hatItems.length){
     items.push({id:'node-hats',kind:'nodes',title:'帽子',cover:'/assets/node-styles/hats-family.webp',children:hatItems});
     items.push(...hatItems);
@@ -158,10 +161,20 @@ const indexItems=list=>{
   walk(list);
   return map;
 };
+// 预设不在顶层列表里，单独建索引：旧配方直链 #/asset/<预设 id> 靠它落到宿主模型页。
+const indexPresets=list=>{
+  const map=new Map();
+  for(const item of list)for(const preset of item.presets||[])map.set(preset.id,item.id);
+  return map;
+};
+// 选中预设后，模型页整体换成该变体的模型、参考照片、参数与下载链接，页面仍是同一个模型页。
+const withPreset=(item,preset)=>({...item,id:preset.id,title:preset.title,cover:preset.cover,
+  asset:preset.asset,entry:preset.entry,record:preset.record,lhasaOutfit:preset.lhasaOutfit,
+  presetHost:item.id,presetId:preset.id});
 export function createAssetPreview(data){
   for(const record of data.records)indexNativeNames(record.names);
   const websites=new Map(withResearchPresets(data.researchResources).filter(row=>['websites','institutions'].includes(row.kind)).map(site=>[site.id,site]));
-  let items=createAssetItems(data),byId=indexItems(items);
+  let items=createAssetItems(data),byId=indexItems(items),presetHosts=indexPresets(items);
   let imageView=null;
   let filter='all',current=null,mode='',mediaIndex=0,viewer=null,serial=0,events=null;
   let stopImageView = null, fullscreenMount=null, beretModel=null, beretParameters={...beretDefaults};
@@ -190,7 +203,8 @@ export function createAssetPreview(data){
       const others=filtered.filter(item=>item.record?.source?.site_id!=='black-silk');
       return `<div class="lr-masonry ap-filter-results">${[entry,...others].map(card).join('')}</div>`;
     }
-    if(filter==='recipes')return recipeGallery(filtered,card);
+    // 「颜色」承接原「配方」页签，配方已并入模型页当预设；配色内容待整理。
+    if(filter==='colors')return '<section class="ap-detail-section ap-colors-empty"><h1>颜色</h1><p>民族特色配色与颜色讲究整理中。</p></section>';
     if(filter==='models')return modelGallery(filtered,card);
     const gridClass=['images','motifs'].includes(filter)?'lr-masonry':'ap-card-grid';
     return `<div class="${gridClass} ap-filter-results">${filtered.map(card).join('')}</div>`;
@@ -252,9 +266,9 @@ export function createAssetPreview(data){
   function modes(item){
     const choices=[];
     if(item.asset?.cover)choices.push(['model','模型图']);
-    if(media(item).some(entry=>entry.path) && (item.asset || ['books','recipes','nodes'].includes(item.kind)))choices.push(['images',item.kind==='books'?'封面':'参考影像']);
-    if(item.asset?.drawing)choices.push(['drawing',item.kind==='recipes'?'配方图纸':'UV 图纸']);
-    if(!item.asset&&(item.kind==='recipes'||item.kind==='nodes'))choices.push(['image',item.kind==='recipes'?'配方效果':'节点效果']);
+    if(media(item).some(entry=>entry.path) && (item.asset || ['books','nodes'].includes(item.kind)))choices.push(['images',item.kind==='books'?'封面':'参考影像']);
+    if(item.asset?.drawing)choices.push(['drawing',item.presetId?'配方图纸':'UV 图纸']);
+    if(!item.asset&&item.kind==='nodes')choices.push(['image','节点效果']);
     return choices;
   }
   function selectedFile(item){return mode==='images'?media(item)[mediaIndex]?.path:mode==='drawing'?item.asset.drawing:item.cover;}
@@ -477,8 +491,9 @@ export function createAssetPreview(data){
       const metadata=`<template data-asset-metadata><dl class="kamon-metadata" aria-label="元数据"><dt>档案编号</dt><dd>${escape(item.record.id)}</dd></dl></template>`;
       return siteCard+metadata;
     }
-    if(item.id==='lhasa-bola')links.push('<a href="#/asset/recipe-lhasa-bola">穿搭与建模配方</a>','<a href="/assets/models/lhasa_outfits.blend" download>Blender 源文件</a>');
-    if(item.entry?.recipe)links.push(`<a href="${escape(item.entry.recipe)}" download>${item.id.startsWith('recipe-lhasa-')?'博拉配方 JSON':item.entry.recipe.endsWith('.json')?'节点配方 JSON':'Godot 配方 .tres'}</a>`);
+    // 穿搭与建模配方已并入本页预设区，这里只留整套的 Blender 源文件。
+    if(item.id==='lhasa-bola')links.push('<a href="/assets/models/lhasa_outfits.blend" download>Blender 源文件</a>');
+    if(item.entry?.recipe)links.push(`<a href="${escape(item.entry.recipe)}" download>${item.id==='lhasa-bola'||item.id.startsWith('recipe-lhasa-')?'博拉配方 JSON':item.entry.recipe.endsWith('.json')?'节点配方 JSON':'Godot 配方 .tres'}</a>`);
     if(item.asset?.modelAvailable)links.push(`<a href="/assets/models/${escape(item.asset.model)}.glb" download>模型文件 .glb</a>`);
     if(item.asset?.drawing)links.push(`<a href="${escape(item.asset.drawing)}" target="_blank" rel="noreferrer">UV 图纸</a>`);
     if(siteCard && !links.length)return `${bookCard}${siteCard}<p class="ap-record-id">档案编号 · ${escape(item.record.id)}</p>`;
@@ -607,16 +622,16 @@ export function createAssetPreview(data){
         ${diagram ? `<img class="ap-pattern-diagram" src="${escape(diagram.path)}" alt="${escape(item.title)}示意图" decoding="async">` : ''}
       </header>
       ${patternText(item.record)}
-      ${item.lhasaOutfit||item.id==='recipe-lhasa-bola'?recipePalette(items.filter(row=>row.lhasaOutfit),item.lhasaOutfit?item.id:'recipe-lhasa-'+lhasaRecipe.outfits[0].id):''}
       ${map&&imageCount ? `<div class="ap-located-media ${imageCount===1?'ap-map-pair':'ap-map-sidebar'}"><div>${mediaLayout}</div><aside>${map}</aside></div>` : mediaLayout}
       ${plateDescription(item.record)}
       ${locationMap}
       <div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'||!mediaModes.length?'hidden':''} role="group" aria-label="展示形式">${mediaModes.map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>
+      ${presetCards(item)}
       ${nodeNotes(item)}${parameters(item)}${referenceObject(item)}${related(item)}${item.kind==='books'?'':sourceFooter(item)}
       ${mediaDialog()}`;
   }
   function render(id,assetType='all',params=new URLSearchParams()){
-    items=createAssetItems(data);byId=indexItems(items);
+    items=createAssetItems(data);byId=indexItems(items);presetHosts=indexPresets(items);
     cleanup();
     imageView=null;
     if(id==='assets'){
@@ -634,6 +649,9 @@ export function createAssetPreview(data){
       return `${breadcrumbHTML(['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],'家纹')}<h1>家纹</h1>${blackSilkDirectory()}`;
     }
     current=byId.get(slug)||byId.get('images-'+slug);
+    // 旧配方直链落到宿主模型页，并按直链选中对应预设；?preset= 走同一条路。
+    let presetId=params.get('preset')||null;
+    if(presetHosts.has(slug)){current=byId.get(presetHosts.get(slug));presetId=slug;}
     if(!current && slug.startsWith('WW-BIB-')){
       current=items.find(item=>item.kind==='books' && canonicalBookId(item.id)===canonicalBookId(slug));
     }
@@ -649,7 +667,6 @@ export function createAssetPreview(data){
     if(current?.entry?.id==='qipao')return qipaoPage();
     if(current?.entry?.id==='aoqun')return aoqunPage();
     if(current?.entry?.id==='deang-aigala')return deangAigalaPage();
-    if(current?.yiHeadwrap)return yiHeadwrapPage();
     if(current?.hairStyle)return hairPage(current.hairStyle);
     if(current?.families){
       // 发辫卡片同时收录参数化辫子族与符合发辫定义的游戏内发型。
@@ -673,6 +690,8 @@ export function createAssetPreview(data){
       if(!record)return '<h1>资料入口</h1><a href="#/assets">浏览资料库 →</a>';
       current={id:record.id,title:record.title,kind:'files',record};
     }
+    const activePreset=current.presets?.find(row=>row.id===presetId);
+    if(activePreset)current=withPreset(current,activePreset);
     current=withIllustrations(current,params.get('media'));
     beretParameters={...beretDefaults,...(current.entry?.id==='doctorate'?doctoratePreset.parameters:{})};beretModel=null;
     mediaIndex=0;mode=['images','books','motifs'].includes(current.kind)?'images':current.kind==='drawings'?'drawing':current.asset?'model':'image';
@@ -731,7 +750,6 @@ export function createAssetPreview(data){
   function mount(root,{onContentChanged}={}){
     if(root.querySelector('.kamon-directory')){mountBlackSilkDirectory(root,data.records);return;}
     if(imageView){events=new AbortController();imageView.mount(root,events.signal);return;}
-    if(!current&&filter==='recipes'){events=new AbortController();mountRecipeGallery(root,events.signal);return;}
     const skirtRow=root.querySelector('[href="#/asset/node-skirts"] .ap-card-image');
     if(skirtRow){
       events=new AbortController();
@@ -750,7 +768,6 @@ export function createAssetPreview(data){
     if(current?.entry?.id==='qipao'){mountQipao(root,events.signal);return;}
     if(current?.entry?.id==='aoqun'){mountAoqun(root,events.signal);return;}
     if(current?.entry?.id==='deang-aigala'){mountDeangAigala(root,events.signal);return;}
-    if(current?.yiHeadwrap){mountYiHeadwrap(root,events.signal);return;}
     if(current?.hairStyle){mountHair(root,events.signal);return;}
     if(current?.families||current?.children)return;
     if(current?.variants){mountBraid(root,current.variants,events.signal);return;}

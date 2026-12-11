@@ -76,8 +76,7 @@ test('grouped hat entries stay addressable while the node gallery shows one node
   assert.equal(summary.title,'帽子');
   assert.equal(summary.cover,'/assets/node-styles/hats-family.webp');
   assert.equal(summary.families,undefined);
-  // 彝族头帕是页面内合成的节点样式卡片（不进 manifest），排在 manifest 帽子之前。
-  assert.deepEqual(summary.children.map(item=>item.id),['node-yi-headwrap',...hats.map(node=>'node-'+node.id)]);
+  assert.deepEqual(summary.children.map(item=>item.id),hats.map(node=>'node-'+node.id));
 });
 
 test('node gallery keeps the hair and hat summaries level and leaves generic image nodes alone',()=>{
@@ -99,7 +98,7 @@ test('node gallery keeps the hair and hat summaries level and leaves generic ima
   assert.match(preview.render('asset:node-braids'),/<h1>发辫<\/h1>/);
 });
 
-test('node-hats summary shows four hat sub-cards with direct detail links and covers',()=>{
+test('node-hats summary shows three hat sub-cards with direct detail links and covers',()=>{
   const preview=createAssetPreview(data);
   const html=preview.render('asset:node-hats');
   assert.match(html,/<h1>帽子<\/h1>/);
@@ -110,11 +109,7 @@ test('node-hats summary shows four hat sub-cards with direct detail links and co
     assert.ok(html.includes(`src="${node.image}"`),node.id);
     assert.ok(html.includes(node.label),node.id);
   }
-  // 合成卡片彝族头帕不来自 manifest，自带封面与标题。
-  assert.ok(html.includes(`href="${assetHref('node-yi-headwrap')}"`));
-  assert.ok(html.includes('src="/assets/node-styles/yi-headwrap.webp"'));
-  assert.ok(html.includes('彝族头帕'));
-  assert.equal((html.match(/class="ap-card ap-kind-nodes/g)||[]).length,4);
+  assert.equal((html.match(/class="ap-card ap-kind-nodes/g)||[]).length,3);
 });
 
 test('beret shape edits use the profile panel and the square board belongs to the doctorate',()=>{
@@ -206,29 +201,4 @@ test('hat manifest references existing recipes and standalone GLBs without chara
       assert.ok(Math.abs(vertices.max[1]-vertices.min[1])<1e-6);
     }
   }
-});
-
-test('彝族头帕详情页渲染合成节点页，模型模块导出齐备',async()=>{
-  const preview=createAssetPreview(data);
-  const html=preview.render('asset:node-yi-headwrap');
-  assert.match(html,/<h1>彝族头帕<\/h1>/);
-  assert.match(html,/data-yi-stage/);
-  assert.match(html,/data-yi-node="tiles"/);
-  assert.match(html,/data-yi-node="braid"/);
-  for(const key of ['frontLength','backLength','layerThickness','layers','peakHeight','backLift','braidWidth']){
-    assert.ok(html.includes(`data-yi-param="${key}"`),key);
-  }
-  // 页面 import 的三个符号必须真的存在，否则模块图在链接阶段就失败。
-  const model=await import('../public/library/yi-headwrap-model.js');
-  assert.equal(typeof model.buildYiHeadwrap,'function');
-  assert.equal(typeof model.attachCrownBraid,'function');
-  assert.equal(typeof model.WRAP_DEFAULTS,'object');
-  for(const key of ['frontLength','backLength','layerThickness','layers','peakHeight','backLift','braidWidth','surfaceColor','liningColor','braidColor']){
-    assert.ok(key in model.WRAP_DEFAULTS,key);
-  }
-  // 盘辫路径模块同样被头帕复用。
-  const path=await import('../public/library/braid-crown-path.js');
-  assert.equal(typeof path.loadKnots,'function');
-  assert.equal(typeof path.centerPath,'function');
-  assert.equal(typeof path.CROWN_BRAID_DEFAULTS,'object');
 });

@@ -15,7 +15,7 @@ test('贡献列表可打开尚未添加媒体或来源的文字条目',()=>{
 
 test('资料展示引用项目档案，覆盖现有资料形式和套装部件',()=>{
   assert.deepEqual(data.records.map(row=>row.id),seed.records.map(row=>row.id));
-  assert.deepEqual(new Set(items.map(row=>row.kind)),new Set(['models','images','drawings','recipes','nodes','books']));
+  assert.deepEqual(new Set(items.map(row=>row.kind)),new Set(['models','images','drawings','nodes','books']));
   assert.equal(new Set(items.map(row=>row.id)).size,items.length);
   assert.equal(items.filter(row=>row.kind==='models'&&row.record.record_type==='ensemble').length,3);
   assert.equal(items.filter(row=>row.kind==='models'&&row.record.parent_id==='WW-MOS-001'&&row.record.record_type==='component').length,3);
@@ -32,16 +32,12 @@ test('资料展示引用项目档案，覆盖现有资料形式和套装部件',
   const summary=nodes.find(row=>row.id==='node-hats');
   assert.equal(summary.title,'帽子');
   assert.equal(summary.families,undefined);
-  // 彝族头帕是页面内合成的节点样式卡片（不进 manifest），排在 manifest 帽子之前。
-  assert.deepEqual(summary.children.map(row=>row.id),['node-yi-headwrap',...hats.map(row=>'node-'+row.id)]);
+  assert.deepEqual(summary.children.map(row=>row.id),hats.map(row=>'node-'+row.id));
   for(const hat of hats){
     const row=nodes.find(item=>item.id==='node-'+hat.id);
     assert.equal(row.group,'hats');
     assert.equal(row.cover,hat.image);
   }
-  const headwrap=nodes.find(item=>item.id==='node-yi-headwrap');
-  assert.equal(headwrap.group,'hats');
-  assert.equal(headwrap.cover,'/assets/node-styles/yi-headwrap.webp');
   const ungrouped=data.nodes.filter(row=>!row.group&&row.parameters?.['辫半宽 / m']==null);
   assert.deepEqual(nodes.filter(row=>!row.group&&!row.families&&!row.children).map(row=>row.id),ungrouped.map(row=>'node-'+row.id));
   const preview=createAssetPreview(data);
@@ -112,7 +108,7 @@ test('服饰资料库全部页以方块链接到各次级栏目',()=>{
   const preview=createAssetPreview(data);
   const html=preview.render('assets');
   assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match=>match[1]),
-    ['#/atlas',...['models','images','motifs','recipes','nodes'].map(key=>'#/assets?type='+key)]);
+    ['#/atlas',...['models','images','motifs','colors','nodes'].map(key=>'#/assets?type='+key)]);
   assert.doesNotMatch(html,/<h2|data-toc-title|ap-card-grid/);
   assert.match(preview.render('assets','nodes'),/href="#\/asset\/node-hair"/);
 });
