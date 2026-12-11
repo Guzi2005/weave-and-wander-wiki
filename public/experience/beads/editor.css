@@ -171,7 +171,10 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-studio input[type=range]::-moz-range-thumb{width:9px;height:15px;background:var(--bead-active);border:0;border-radius:1px}
 
 /* A single translucent inspector sits over the same uninterrupted work surface. */
-.bead-studio{padding:0 16px 16px;grid-template-columns:minmax(0,1fr) 48px var(--drawer);column-gap:10px;--bead-active:#266650;--bead-wash:#d6e6da}
+.bead-context{position:absolute;z-index:50;background:#fffff6d9;backdrop-filter:blur(20px);border-radius:15px;box-shadow:0 8px 30px #1b382b25;padding:5px}
+.bead-context button{display:flex;gap:9px;align-items:center;padding:9px 15px;font:14px var(--sans)}
+.bead-context button svg{width:18px;height:18px}
+.bead-studio{position:relative;padding:0 16px 16px;grid-template-columns:minmax(0,1fr) 48px var(--drawer);column-gap:10px;--bead-active:#266650;--bead-wash:#d6e6da}
 .bead-studio.bead-open{--drawer:clamp(300px,26vw,370px)}
 .bead-studio .bead-board{padding:8px 8px 0;position:relative}
 .bead-studio .bead-panel{padding:14px 15px 10px}

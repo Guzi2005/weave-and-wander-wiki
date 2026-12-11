@@ -3,7 +3,7 @@ import {hasOrganicSurface,organicStamp} from './organic.js';
 import {clayTint,clayGrain} from './earthenware.js';
 import {materialFinish,printPalette,tint,glassParams} from './lighting.js';
 import {beadMesh, WIDTHS, PITCH} from './mesh.js';
-import {renderStamp} from './render.js';
+import {renderPixels,renderStamp} from './render.js';
 export {WIDTHS,PITCH};
 function project([x,y,z],cos,sin,foreshortening,sinPitch){
   const across=x*sin+y*cos;
@@ -78,6 +78,18 @@ function perimeter(frontFaces,points){
   return path;
 }
 export function beadStamp(bead,angle,clipId,pitch=PITCH,environment='studio'){
+  // A centred core has radial symmetry. Sample the same optical model
+  // along a diameter and let SVG resolve the edge at any zoom or print DPI.
+  if(environment==='flat'&&bead.shape==='round'&&roundness(bead)===1&&bead.frosted?.radius&&
+      !bead.frosted.offset&&!bead.form&&!bead.czech&&bead.finish?.layers?.length===0){
+    const row=renderPixels(bead,0,0,environment,80,18,{width:81,height:1});
+    const id=clipId+'-core',stops=[];
+    for(let j=0;j<=40;j+=2){
+      const i=(40+j)*4;
+      stops.push(`<stop offset="${j/40}" stop-color="rgb(${row[i]},${row[i+1]},${row[i+2]})"/>`);
+    }
+    return `<defs><radialGradient id="${id}">${stops.join('')}</radialGradient></defs><circle r="9" fill="url(#${id})"/>`;
+  }
   const rendered=renderStamp(bead,angle,pitch,environment,clipId);
   if(rendered)return rendered;
   let {shape,material,color}=bead;

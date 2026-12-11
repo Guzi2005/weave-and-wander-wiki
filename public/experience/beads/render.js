@@ -2,7 +2,7 @@ import {isMould} from './czech.js';
 import {roundness,isCut} from './cuts.js';
 import {beadMesh,WIDTHS} from './mesh.js';
 import {pressedMould} from './pressed-mould.js';
-import {pearlPoint} from './materials.js';
+import {materialNodes,pearlPoint} from './materials.js';
 import {makeShader} from './shader.js';
 import {slitCentre,slitWidth} from '../../library/cowrie.js';
 
@@ -246,11 +246,25 @@ export function drawMaterial(canvas,bead,angle,pitch,environment,n,span,camera){
 export function renderStamp(bead,angle,pitch,environment,id){
   if(typeof document==='undefined')return '';
   const span=Math.max(30,20*WIDTHS[bead.shape]*(bead.form?.length??1),22*(bead.form?.depth??1));
-  const n=id.startsWith('focus-')?640:id.startsWith('moving-')?64:
-    id.startsWith('export-')||id==='stone'?224:id.startsWith('bead-ring')?168:104;
+  // A uniformly dyed sphere has no orientation-dependent features. Reuse
+  // the full-resolution stamp instead of repainting it on every orbit.
+  const invariant=bead.shape==='round'&&roundness(bead)===1&&!bead.form&&!bead.czech&&
+    !bead.frosted?.offset&&(!bead.frosted?.grain||environment==='flat')&&materialNodes(bead).layers?.length===0;
+  if(invariant){angle=0;pitch=0;}
+  const n=id.startsWith('focus-')?768:id.startsWith('zoom-')?352:
+    invariant&&/^(moving-|small-|sample-)/.test(id)?216:
+    id.startsWith('moving-')?112:id.startsWith('small-')?80:
+    id.startsWith('export-')||id==='stone'?256:/^(bead-ring|stack-|bead-in-hand|bead-rolling)/.test(id)?216:104;
   const key=JSON.stringify([bead,angle.toFixed(3),pitch.toFixed(3),environment,n]);
   if(cache.has(key))return cache.get(key);
   const canvas=document.createElement('canvas');
   drawMaterial(canvas,bead,angle,pitch,environment,n,span);
-  return remember(cache,key,'<image pointer-events="none" x="'+(-span/2)+'" y="'+(-span/2)+'" width="'+span+'" height="'+span+'" href="'+canvas.toDataURL()+'"/>',180);
+  // Resolve subpixel coverage in premultiplied alpha before SVG transforms.
+  // A fractional silhouette stays smooth even as the image crosses pixel centres.
+  const stamp=document.createElement('canvas');
+  stamp.width=stamp.height=Math.round(n*(n>=168 ? .875 : .8));
+  const ctx=stamp.getContext('2d');
+  ctx.imageSmoothingQuality='high';
+  ctx.drawImage(canvas,0,0,stamp.width,stamp.height);
+  return remember(cache,key,'<image pointer-events="none" x="'+(-span/2)+'" y="'+(-span/2)+'" width="'+span+'" height="'+span+'" href="'+stamp.toDataURL()+'"/>',180);
 }

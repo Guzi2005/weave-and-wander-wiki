@@ -5,7 +5,7 @@ import {hasDie} from './czech.js';
 import {isCut,roundness} from './cuts.js';
 import {catalogue,applyShape,loadLibrary,escapeText,asRecipe} from './library.js';
 import {instantiate,newSeed} from './materials.js';
-import {SHAPES,PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,cordPoint,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing} from './model.js';
+import {SHAPES,PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,cordPoint,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing,boardSamples} from './model.js';
 import {mountBeadDrag} from './drag.js';
 import {PITCH} from './facets.js';
 import {defaultTray,readTray,saveTray} from './tray.js';
@@ -45,6 +45,22 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   const ui=root.querySelector('.bead-studio'),get=s=>ui.querySelector(s);
   const ring=get('[data-ring]'),stage=get('.bead-board-center'),sizeInput=get('[data-bead-field=size]');
   const action=key=>get(`[data-bead-action="${key}"]`);
+  const menu=get('.bead-context'),resetMenu=get('[data-context-reset]');
+  function dismissMenu(){menu.hidden=true;}
+  ui.addEventListener('contextmenu',event=>{
+    event.preventDefault();
+    menu.hidden=false;
+    const rect=ui.getBoundingClientRect();
+    menu.style.left=clamp(event.clientX-rect.left,5,rect.width-menu.offsetWidth-5)+'px';
+    menu.style.top=clamp(event.clientY-rect.top,5,rect.height-menu.offsetHeight-5)+'px';
+    resetMenu.focus({preventScroll:true});
+  },{signal});
+  document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target))dismissMenu();},{signal,capture:true});
+  for(const type of ['resize','blur','wheel'])window.addEventListener(type,dismissMenu,{signal,passive:true});
+  menu.addEventListener('focusout',dismissMenu,{signal});
+  resetMenu.addEventListener('click',()=>{
+    dismissMenu();action('reset-view').click();ring.focus({preventScroll:true});
+  },{signal});
   let cameraDialog;
   function tryOn(){
     if(cameraDialog||!state.layers.some(s=>s.beads.length))return;
@@ -132,6 +148,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   const base=get('[data-board-base]'),surface=base.querySelector('foreignObject');
   const renderBoard=boardRenderer(surface.querySelector('canvas'),cordPoint);
   const layerBox=index=>layerViewBox(state.layers,index,state.mode,state.board);
+  let sampleLayers,sampleKey;
   function drawBoard(){
     const enabled=state.board!=='none'&&focused<0;
     base.style.display=enabled?'':'none';
@@ -139,6 +156,11 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     base.setAttribute('viewBox',zoomedViewBox(layerBox(-1)));
     const spec=boardSpec(state.layers,state.mode,state.board,strandLayout);
     const bounds=renderBoard(spec,view.pitch,moving);
+    const key=[state.mode,state.environment,view.pitch].join(':');
+    if(sampleLayers!==state.layers||sampleKey!==key){
+      base.querySelector('[data-board-samples]').innerHTML=boardSamples(state.layers,spec,view.pitch,state.environment);
+      sampleLayers=state.layers;sampleKey=key;
+    }
     for(const [attr,value] of Object.entries(bounds))surface.setAttribute(attr,value);
   }
   function drawBackdrop(){
@@ -172,7 +194,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     action('zoom-out').disabled=view.zoom<=1.01&&focused<0;
     action('zoom-in').disabled=view.zoom>=11.99;
     const selected=placed()?state.selected:-1;
-    const key=viewKey(view)+':'+moving+':'+focused;
+    const key=viewKey(view)+':'+moving+':'+focused+':'+(view.zoom>=2);
     if(renderedStrand!==current()||renderedViewKey!==key){
       ring.innerHTML=strandDrawing(current(),{prefix:'bead-ring',interactive:true,selected,moving,focused,...view});
       renderedStrand=current();renderedViewKey=key;
@@ -554,6 +576,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   },{signal});
   document.addEventListener('keydown',event=>{
     if(cameraDialog||event.defaultPrevented||event.isComposing)return;
+    if(event.key==='Escape'&&!menu.hidden){dismissMenu();ring.focus({preventScroll:true});event.preventDefault();return;}
     if(event.key==='Escape'&&gestures.cancel()){event.preventDefault();return;}
     if(event.key==='Escape'&&(dye!==null||focused>=0)){dye=null;focused=-1;draw();return;}
     if(event.key==='Escape'&&page){showPage(null);return;}

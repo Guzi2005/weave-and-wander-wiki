@@ -26,15 +26,57 @@ function wood(x,y){
 export function boardSpec(layers,mode,material,layout){
   const chain=mode==='necklace',spread=chain?27:34;
   const length=Math.max(...layers.map(l=>l.length));
+  let pixelsPerMm;
   const tracks=layers.map((layer,i)=>{
-    const {radius,positions}=layout(layer,{pitch:0,mode}),scale=layer.length/length;
+    const plan=layout(layer,{pitch:0,mode}),scale=layer.length/length;
+    const {radius,positions}=plan;
+    if(scale===1)pixelsPerMm=plan.pixelsPerMm;
     const half=Math.max(8,...positions.map(p=>9*p.scale*scale));
     return {radius:radius*scale,dy:(i-(layers.length-1)/2)*spread,half:Math.min(42,Math.ceil((half+4)/2)*2)};
   });
   const margin=Math.max(...tracks.map(t=>t.half))+16;
   const rise=spread*(layers.length-1)/2;
-  return {mode,material,length,tracks,rx:(chain?83:150)+margin,ry:150+margin+rise,rise};
+  const well=Math.min(...tracks.map(t=>t.radius-t.half-Math.abs(t.dy)-21));
+  const wells=well<=24?[]:chain?[-1,1].map(sign=>{
+    const size=Math.min(60,well*.77),w=Math.min(32,well*.43);
+    return {x:0,y:sign*(size/2+4),w,h:size/2-2,r:Math.min(12,w*.45)};
+  }):[{x:0,y:0,w:well,h:well,r:well}];
+  return {mode,material,length,tracks,wells,pixelsPerMm,rx:(chain?83:150)+margin,ry:150+margin+rise,rise};
 }
+// Samples are visual references only. Pack in board coordinates, independently
+// of the orbit angle, and leave a clear margin on the rounded well walls.
+export function sampleLayout(layers,spec,widthOf){
+  const {wells}=spec;
+  if(!wells.length)return [];
+  const types=new Map();
+  for(const layer of layers)for(const bead of layer.beads){
+    const {angle,seed,...recipe}=bead;
+    const key=JSON.stringify(recipe);
+    if(!types.has(key))types.set(key,bead);
+  }
+  if(!types.size)return [];
+  const scale=spec.pixelsPerMm;
+  const kinds=[...types.values()].map(bead=>({bead,r:bead.size*scale*.5*Math.max(1,widthOf(bead),bead.form?.depth??1)}));
+  const area=wells.reduce((a,w)=>a+(2*w.w-12)*(2*w.h-12),0);
+  const budget=Math.min(1,Math.sqrt(.46*area/(3*Math.PI*kinds.reduce((a,k)=>a+k.r*k.r,0))));
+  const placed=[];
+  for(let copy=0;copy<3;copy++)for(const [i,kind] of kinds.entries()){
+    const basin=wells[i%wells.length],radius=kind.r*budget;
+    if(radius<.8)continue;
+    const phase=i*2.39996,offset=kinds.length>wells.length ? .53 : 0;
+    const cx=Math.sin(phase)*basin.w*offset,cy=Math.cos(phase)*basin.h*offset;
+    for(let j=0;j<280;j++){
+      const d=Math.sqrt(j/280)*Math.max(basin.w,basin.h)*1.65;
+      const x=cx+Math.cos(j*2.4+phase)*d,y=cy+Math.sin(j*2.4+phase)*d;
+      if(box(x,y,basin.w,basin.h,basin.r)>-radius-5)continue;
+      if(placed.some(p=>(x-p.x)**2+(y+basin.y-p.y)**2<(radius+p.radius+.65)**2))continue;
+      placed.push({x,y:y+basin.y,radius,bead:kind.bead,scale:scale*budget*kind.bead.size/18,angle:phase+copy*1.93});
+      break;
+    }
+  }
+  return placed;
+}
+
 function ruler(ctx,spec,point){
   const {material,mode,length,tracks}=spec;
   if(tracks.length!==1)return;
@@ -69,7 +111,7 @@ function ruler(ctx,spec,point){
   }
 }
 function bake(spec,point){
-  const {rx,ry,tracks,material,mode,rise}=spec;
+  const {rx,ry,tracks,material,mode}=spec;
   const chain=mode==='necklace',walnut=material==='walnut';
   const k=Math.min(2.7,610/ry),w=Math.ceil((rx+2)*k)*2,h=Math.ceil((ry+2)*k)*2;
   const tile=document.createElement('canvas');tile.width=w;tile.height=h;
@@ -91,19 +133,13 @@ function bake(spec,point){
   }
   const channel=ctx.getImageData(0,0,w,h).data;
   const height=new Float32Array(w*h),pigment=ctx.createImageData(w,h);
-  const edge=tracks[0].half,well=tracks[0].radius-edge-21;
+  const {wells}=spec;
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const x=(i-w/2)/k,y=(j-h/2)/k,index=j*w+i;
     const border=chain?-box(x,y,rx,ry,y>0?rx*.83:28):-box(x,y,rx,ry,rx);
     if(border<0){height[index]=-20;continue;}
     let recess=0;
-    if(!rise&&well>24){
-      if(chain){
-        const halfW=Math.min(32,well*.43),halfH=Math.min(60,well*.77);
-        const d=box(x,Math.abs(y)-halfH/2-4,halfW,halfH/2-2,Math.min(12,halfW*.45));
-        recess=ease(-d/7);
-      }else recess=ease((well-Math.sqrt(x*x+y*y))/9);
-    }
+    for(const basin of wells)recess=Math.max(recess,ease(-box(x,y-basin.y,basin.w,basin.h,basin.r)/(chain?7:9)));
     const groove=channel[4*index]/255;
     height[index]=-1-4*(1-ease(border/5))-Math.max(10*groove,8*recess);
   }
@@ -133,13 +169,12 @@ function bake(spec,point){
 function project(canvas,surface,pitch,quick){
   const {w,h,k,height,walnut,color}=surface;
   const sine=Math.sin(pitch),cosine=Math.cos(pitch),dir=sine<0?-1:1;
-  const density=quick?1.02:2.65,halfW=Math.ceil(w/k*.66),halfH=Math.ceil(h/k*.7+16);
+  const density=quick?1.82:2.85,halfW=Math.ceil(w/k*.66),halfH=Math.ceil(h/k*.7+16);
   const W=Math.ceil(halfW*density)*2,H=Math.ceil(halfH*density)*2;
   canvas.width=W;canvas.height=H;
   const ctx=canvas.getContext('2d'),image=ctx.createImageData(W,H),out=image.data;
   const last=new Int32Array(W).fill(-1);
-  const stride=quick?2:1;
-  for(let j=0;j<h;j+=stride){
+  for(let j=0;j<h;j++){
     const row=dir>0?j:h-1-j,y=(row-h/2)/k;
     const m=1/(1-.18*y*sine/150),step=k/(density*m);
     const d=y*cosine;

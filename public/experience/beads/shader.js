@@ -239,8 +239,9 @@ export function makeShader(bead,environment,rotate=p=>p){
     const key=clamp(-.54*nx-.66*ny+.52*nz);
     const visibility=frost?mask*frost.opacity*clamp(strength*1.23)*(1-m):0;
     if(flat){
-      const shade=key>.72?1.09:key>.26?.95:.78;
-      for(let k=0;k<3;k++)out[i+k]=255*shade*(visibility>.5?inner[k]:pigment[k]);
+      // Preserve continuous pigment masks in the drawing, without studio highlights.
+      const shade=frost ? .96+.04*nz : key>.72?1.09:key>.26?.95:.78;
+      for(let k=0;k<3;k++)out[i+k]=255*shade*(visibility?pigment[k]+(inner[k]-pigment[k])*visibility:pigment[k]);
       out[i+3]=255;return;
     }
     const fresnel=.04+.96*(1-clamp(nz))**5;

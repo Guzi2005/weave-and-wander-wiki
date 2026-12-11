@@ -1277,7 +1277,6 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       draft.eye.rings = draft.eye.rings.map(r => ({ ...r, color: pick() }));
       const pCol = pick();
       draft.pompoms.colors = [pCol, pick(), pCol, pick()];
-      draft.cord.color = pCol;
       for (const b of draft.tails.branches) {
         for (const n of b.nodes) {
           if (n.type === 'pompom') n.color = pCol;

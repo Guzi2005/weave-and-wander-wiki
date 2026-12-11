@@ -1,4 +1,4 @@
-import {boardRenderer,boardSpec,boards} from './board.js';
+import {boardRenderer,boardSpec,boards,sampleLayout} from './board.js';
 import {SPRING_DESIGNS} from './spring.js';
 import {FROST_PRESETS} from './frosted.js';
 import {beadWidth} from './mesh.js';
@@ -125,11 +125,13 @@ export function strandLayers(design) {
 }
 
 const turn=Math.PI*2;
-// 自然垂挂的修长项链轮廓：顶部圆弧承接颈后扣，两侧顺直微收向底部主珠汇拢。
+// 以弧长定位的项链轨迹，同时用于串线和珠盘凹槽。
 function necklaceCurve(t){
   const c=Math.cos(t),s=Math.sin(t);
-  const x=.58*(s+.13*s*c+.10*s*s*s);
-  const dx=.58*(c+.13*(c*c-s*s)+.30*s*s*c);
+  // Broader shoulders give both ends a round turn. Keep the analytic
+  // tangent in sync for beads, ruler ticks and the drag projection.
+  const x=.74*s*(1+.34*c*c);
+  const dx=.74*c*(1+.34*(c*c-2*s*s));
   const y=-1.34*c,dy=1.34*s;
   return {x,y,angle:Math.atan2(dy,dx)};
 }
@@ -188,7 +190,7 @@ export function strandLayout(strand,{yaw=0,pitch=PITCH,mode=strand.mode??'bracel
     const {x,y,angle,depth,magnification}=cordPoint(phase,pitch,mode);
     return {x:radius*x,y:radius*y,angle,phase,depth,scale:bead.size*scale*magnification/18};
   });
-  return {radius,positions};
+  return {radius,positions,pixelsPerMm:scale};
 }
 
 export function cordPath(radius,pitch,mode){
@@ -197,7 +199,7 @@ export function cordPath(radius,pitch,mode){
     return (i?'L':'M')+(p.x*radius).toFixed(3)+' '+(p.y*radius).toFixed(3);
   }).join('')+'Z';
 }
-export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=false,moving=false,focused=-1,yaw=0,pitch=PITCH,mode=strand.mode,environment=strand.environment,pinApex=strand.pinApex}={}) {
+export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=false,moving=false,focused=-1,zoom=1,yaw=0,pitch=PITCH,mode=strand.mode,environment=strand.environment,pinApex=strand.pinApex}={}) {
   const pinned = mode==='necklace' && Boolean(pinApex);
   const {radius,positions}=strandLayout(strand,{yaw,pitch,mode,pinApex:pinned}),foreshortening=Math.cos(pitch);
   const beads=[],shadows=[];
@@ -205,10 +207,11 @@ export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=fa
     const bead=strand.beads[i], width=9*beadWidth(bead);
     const tangent=Math.atan2(Math.sin(angle)*foreshortening,Math.cos(angle))*180/Math.PI;
     const transform=`translate(${x} ${y}) scale(${scale})`;
-    const stampId=(moving?'moving-':focused===i?'focus-':'')+prefix+'-face-'+i;
+    const quality=focused===i?'focus-':zoom>=2&&interactive?'zoom-':moving?(scale<.75?'small-':'moving-'):'';
+    const stampId=quality+prefix+'-face-'+i;
     const shadow=hasOrganicSurface(bead.shape)?organicShadow(bead.shape,angle,pitch,bead.material,bead.angle,bead)
       :`<ellipse transform="rotate(${tangent})" rx="${width}" ry="7"/>`;
-    shadows.push(`<g ${interactive?`data-bead-shadow="${i}"`:''} transform="${transform} translate(2.3 4.7)">${shadow}</g>`);
+    shadows.push(`<g ${interactive?`data-bead-shadow="${i}"`:''} transform="${transform} translate(${environment==='flat'?'1 1.5':'2.3 4.7'})">${shadow}</g>`);
     beads.push({depth,svg:`<g transform="translate(${x} ${y})" ${interactive?`data-ring-bead="${i}"${i===selected?' data-selected=""':''}`:''}>
       <g transform="scale(${scale})">${interactive?`<ellipse rx="${width+2}" ry="11" transform="rotate(${tangent})" fill="transparent"/>`:''}<g class="bead-art">${beadStamp(bead,angle,stampId,pitch,environment)}</g></g></g>`});
   });
@@ -222,10 +225,19 @@ export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=fa
     apexMarks=`<g data-apex-pins opacity=".58" pointer-events="none" stroke="#9a8465" stroke-width="1.2" fill="#eeeee6"><circle cx="0" cy="${(topY-12).toFixed(2)}" r="2.6"/><line x1="0" y1="${(topY-9.4).toFixed(2)}" x2="0" y2="${topY.toFixed(2)}"/><circle cx="0" cy="${(botY+14).toFixed(2)}" r="2.6"/><line x1="0" y1="${(botY+11.4).toFixed(2)}" x2="0" y2="${botY.toFixed(2)}"/></g>`;
   }
   return `${flat?'':'<defs>'+filter+'</defs>'}
-    <g fill="${flat?'#adb0a0':'#5c5248'}"${flat?'':` opacity="${strong?.32:.16}" filter="url(#${prefix}-shadow)"`}>${shadows.join('')}</g>
+    <g fill="${flat?'#33281c38':'#5c5248'}"${flat?'':` opacity="${strong?.32:.16}" filter="url(#${prefix}-shadow)"`}>${shadows.join('')}</g>
     ${cord} data-cord="" fill="none" stroke="#9a8465" stroke-width="1.2"/>
     ${apexMarks}
     ${beads.map(b=>b.svg).join('')}`;
+}
+export function boardSamples(layers,spec,pitch,environment){
+  const sin=Math.sin(pitch),cos=Math.cos(pitch);
+  if(cos<.23)return '';
+  return sampleLayout(layers,spec,beadWidth).map(({x,y,radius,bead,scale,angle},i)=>{
+    const m=1/(1-.18*y*sin/150),z=radius-9;
+    const shadow=`<ellipse cy="${(y*cos+9*sin)*m}" cx="${x*m+1}" rx="${radius*m}" ry="${radius*m*cos}" fill="#30261d" opacity=".22"/>`;
+    return shadow+`<g transform="translate(${x*m} ${(y*cos-z*sin)*m}) scale(${scale*m})">${beadStamp(bead,angle,'sample-'+i,pitch,environment)}</g>`;
+  }).join('');
 }
 export function exportStrandSvg(payload) {
   const design=parseStrand(payload),layers=strandLayers(design);
@@ -234,7 +246,7 @@ export function exportStrandSvg(payload) {
     const canvas=document.createElement('canvas');
     const spec=boardSpec(layers,design.mode,design.board,strandLayout);
     const {x,y,width,height}=boardRenderer(canvas,cordPoint)(spec,PITCH);
-    base=`<svg width="480" height="400" viewBox="${layerViewBox(layers,-1,design.mode,design.board)}"><image x="${x}" y="${y}" width="${width}" height="${height}" href="${canvas.toDataURL()}"/></svg>`;
+    base=`<svg width="480" height="400" viewBox="${layerViewBox(layers,-1,design.mode,design.board)}"><image x="${x}" y="${y}" width="${width}" height="${height}" href="${canvas.toDataURL()}"/>${boardSamples(layers,spec,PITCH,design.environment)}</svg>`;
   }
   const drawing=layers.map((strand,i)=>`<svg width="480" height="400" viewBox="${layerViewBox(layers,i,design.mode,design.board)}">${strandDrawing(strand,{prefix:'export-'+i,mode:design.mode,environment:design.environment})}</svg>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="400" viewBox="0 0 480 400"><rect width="480" height="400" fill="${design.matColor??'#eeeee6'}"/>${base}${drawing}</svg>`;

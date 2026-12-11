@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseBead,parseLibraryItem} from '../public/experience/beads/recipe.js';
-import {boardSpec} from '../public/experience/beads/board.js';
+import {boardSpec,sampleLayout} from '../public/experience/beads/board.js';
+import {beadWidth} from '../public/experience/beads/mesh.js';
 import {makePreset,layerViewBox,parseStrand,strandLayout} from '../public/experience/beads/model.js';
 import {catalogue} from '../public/experience/beads/library.js';
 import {SPRING_PRESETS} from '../public/experience/beads/spring.js';
@@ -10,6 +11,22 @@ import {pressedMould} from '../public/experience/beads/pressed-mould.js';
 import {dieFor} from '../public/experience/beads/dies.js';
 
 const draw=(bead,pitch=0)=>renderPixels(bead,0,pitch,'studio',101,24);
+
+test('珠盘样珠按配方去重，落在凹槽内，不计入作品',()=>{
+  for(const id of ['clover','cat-eye','frosted']){
+    const s=makePreset(id),before=structuredClone(s);
+    const spec=boardSpec([s],s.mode,'flock',strandLayout);
+    const loose=sampleLayout([s],spec,beadWidth);
+    assert.deepEqual(s,before);
+    if(id==='cat-eye')assert.equal(loose.length,9);
+    const colors=new Set(loose.map(p=>p.bead.color));
+    assert.deepEqual(colors,new Set(s.beads.map(b=>b.color)));
+    for(const [i,p] of loose.entries()){
+      assert.ok(spec.wells.some(w=>Math.abs(p.x)+p.radius<w.w&&Math.abs(p.y-w.y)+p.radius<w.h));
+      for(const q of loose.slice(0,i))assert.ok(Math.hypot(p.x-q.x,p.y-q.y)>p.radius+q.radius);
+    }
+  }
+});
 test('底座可选、保存与旧版兼容，切换底座不改变串线和珠位',()=>{
   assert.equal(parseStrand(makePreset(0)).board,undefined);
   for(const [key,material] of [['clover','flock'],['cat-eye','walnut']]){

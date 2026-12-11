@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {FROST_PRESETS} from '../public/experience/beads/frosted.js';
 import {frostInput,frostMode} from '../public/experience/beads/frost-panel.js';
 import {parseBead,parseLibraryItem} from '../public/experience/beads/recipe.js';
-import {makePreset,parseStrand} from '../public/experience/beads/model.js';
+import {makePreset,parseStrand,strandDrawing} from '../public/experience/beads/model.js';
 import {makeNode,parseGraph,toGraph} from '../public/experience/beads/graph.js';
 import {renderPixels} from '../public/experience/beads/render.js';
 
@@ -11,6 +11,18 @@ const blue=FROST_PRESETS[0].bead;
 const sample=patch=>({...blue,frosted:{...blue.frosted,...patch}});
 const draw=(bead,angle=0)=>renderPixels(bead,angle,0,'studio',101,24);
 const red=(image,x=0)=>image[4*(50*101+50+x)];
+
+test('扁平图纸保留磨砂色芯的连续扩散和偏心方向',()=>{
+  const svg=strandDrawing(makePreset('frosted'),{environment:'flat'});
+  assert.equal(svg.match(/<radialGradient /g)?.length,12);
+  assert.doesNotMatch(svg,/NaN|undefined/);
+  const flat=(f,angle=0)=>renderPixels(sample(f),angle,0,'flat',101,24);
+  const image=flat({});
+  assert.ok(new Set(Array.from({length:28},(_,x)=>red(image,x))).size>12);
+  assert.deepEqual(flat({radius:0}),flat({opacity:0}));
+  const off={offset:.75,radius:.25};
+  assert.ok(red(flat(off),21)+80<red(flat(off,Math.PI),21));
+});
 
 test('磨砂预设在珠库和图纸中完整往返，同色珠可单独编辑',()=>{
   for(const {id,...item} of FROST_PRESETS)assert.deepEqual(parseLibraryItem(item),item,id);
