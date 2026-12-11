@@ -22,7 +22,7 @@ export function collarProfile(model,spine){
       n=n.parent;
     }
   });
-  const slices=40,sectors=64,low=-.09,high=.49;
+  const slices=64,sectors=64,low=-.40,high=.49;
   const bins=Array.from({length:slices+1},()=>[]);
   const vert=new T.Vector3();
   const toSpine=spine.matrixWorld.clone().invert();
@@ -67,6 +67,27 @@ export function collarProfile(model,spine){
     const row=i=>T.MathUtils.lerp(samples[i*sectors+a0],samples[i*sectors+a1],fa-Math.floor(fa));
     return Math.max(.052,T.MathUtils.lerp(row(y0),row(y1),fy-y0));
   };
+}
+
+// Trace the front in the chest plane. An angular sweep at decreasing heights
+// would pick up the sleeves as soon as the necklace drops below the shoulder.
+export function neckPath(profile,phase,back,drop,clearance){
+  const c=Math.cos(phase),s=Math.sin(phase);
+  const shoulder=back-Math.min(.028,drop*.23);
+  if(c<=0)return {a:phase,y:shoulder+(back-shoulder)*c*c,weight:0};
+  const weight=c**1.65;
+  const y=shoulder-(shoulder-back+drop)*weight;
+  const width=profile(Math.sign(s)*Math.PI/2,shoulder)+clearance;
+  const x=Math.abs(s)*(width+Math.min(.035,drop*.08)*c+Math.min(.07,drop*.09)*c**8);
+  // Solve x = r(angle, height) sin(angle) on the front half only.
+  let lo=0,hi=Math.PI/2;
+  for(let i=0;i<14;i++){
+    const mid=(lo+hi)/2;
+    if((profile(Math.sign(s)*mid,y)+clearance)*Math.sin(mid)<x)lo=mid;
+    else hi=mid;
+  }
+  const a=(s<0?tau-(lo+hi)/2:(lo+hi)/2);
+  return {a:s===0?0:a,y,weight};
 }
 
 function lobe(mesh,head,sign){
@@ -168,8 +189,8 @@ export function createAvatarJewelry(model,styleMaterial){
         let distance=0;
         const samples=[];
         for(let i=0;i<=96;i++){
-          const a=tau*i/96,weight=((Math.cos(a)+1)*.5)**1.7;
-          const y=back-drop*weight,r=profile(a,y)+maxD*.52+.006;
+          const {a,y,weight}=neckPath(profile,tau*i/96,back,drop,maxD*.52+.006);
+          const r=profile(a,y)+maxD*.52+.006;
           const pt=new T.Vector3(r*Math.sin(a),y,r*Math.cos(a));
           if(i)distance+=pt.distanceTo(samples.at(-1).pt);
           samples.push({a,y,weight,pt,distance});
@@ -215,8 +236,8 @@ export function createAvatarJewelry(model,styleMaterial){
         let distance=0;
         const samples=[];
         for(let i=0;i<=96;i++){
-          const a=tau*i/96,weight=((Math.cos(a)+1)*.5)**1.7;
-          const y=back-drop*weight,r=profile(a,y)+clearance;
+          const {a,y,weight}=neckPath(profile,tau*i/96,back,drop,clearance);
+          const r=profile(a,y)+clearance;
           const pt=new T.Vector3(r*Math.sin(a),y,r*Math.cos(a));
           if(i)distance+=pt.distanceTo(samples.at(-1).pt);
           samples.push({a,y,weight,pt,distance});

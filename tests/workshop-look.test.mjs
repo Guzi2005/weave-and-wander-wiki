@@ -63,3 +63,22 @@ test('试搭统一放大珠径，手持保留原串长和相同的珠子比例',
     }
   }
 });
+
+test('长项链从领口垂在胸前，不沿宽袖向外绕行',()=>{
+  const profile=(a,y)=>{
+    const across=.10+Math.max(0,.43-y)*.85;
+    const depth=Math.min(.20,.09+Math.max(0,.43-y)*.5);
+    return 1/Math.hypot(Math.sin(a)/across,Math.cos(a)/depth);
+  };
+  const long=wornStrand(makePreset(3),true,profile);
+  const path=long.children[0].geometry.parameters.path;
+  const points=path.getSpacedPoints(240);
+  const front=points.filter(p=>p.y<.25);
+  assert.ok(front.length>100);
+  assert.ok(front.every(p=>Math.abs(p.x)<.205&&p.z>.12));
+  assert.ok(Math.abs(points[120].x)<.001&&points[120].y<-.25);
+  for(let i=1;i<120;i++)assert.ok(points[i].y<=points[i-1].y+.001);
+  const width=long.children.slice(1).reduce((sum,b)=>sum+18*b.scale.x,0);
+  assert.ok(width<=path.getLength()+.001);
+  assert.equal(long.children[1].scale.x,long.children[1].scale.y);
+});

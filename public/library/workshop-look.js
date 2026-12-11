@@ -1,3 +1,4 @@
+import {neckPath} from './avatar-jewelry.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {parseStrand,strandLayers} from '../experience/beads/model.js';
 import {cordMaterials,defaultCord} from '../experience/beads/cord.js';
@@ -58,29 +59,34 @@ export function wornStrand(design,neck,profile,held=false,palmWidth=.11){
     const half=Math.max(1,...layer.beads.map(b=>b.size*Math.max(1,b.form?.depth??1)))*beadMm/2;
     const clearance=half+.006,level=stack+half;
     stack+=2*half+.005;
-    const y=.264-level-Math.min(.60,Math.max(0,layer.length-42)*.007);
     const radius=layer.length*10*mm/(2*Math.PI);
-    const curve=new T.CatmullRomCurve3(Array.from({length:64},(_,i)=>{
+    const curve=new T.CatmullRomCurve3(Array.from({length:neck?144:64},(_,i)=>{
+      if(neck){
+        // Start at the nape so the centre bead hangs at the lowest point.
+        const phase=Math.PI+i*Math.PI/72,back=.453;
+        const drop=.19+level+Math.min(.60,Math.max(0,layer.length-42)*.007);
+        const {a,y}=neckPath(profile,phase,back,drop,level+.006);
+        const surface=Math.max(profile(a,y),profile(a,y-half),profile(a,y+half));
+        const waist=.231*T.MathUtils.smoothstep(-y,.14,.26);
+        const r=Math.max(surface,waist)+level+.006;
+        return new T.Vector3(Math.sin(a)*r,y,Math.cos(a)*r);
+      }
       const a=i*Math.PI/32,s=Math.sin(a),c=Math.cos(a);
       if(held){
         // Ramanujan perimeter correction keeps the hanging ellipse at design length.
         const r=radius*2/(6-Math.sqrt(3.5*4.5));
         return new T.Vector3(.75*r*s,1.25*r*(c-1),level);
       }
-      if(!neck){
-        const r=Math.max(palmWidth*.5+.006+clearance,radius);
-        return new T.Vector3(r*s,level,r*c);
-      }
-      const h=.455-(.455-y)*((1+c)*.5)**1.7;
-      const surface=Math.max(profile(a,h),profile(a,h-half),profile(a,h+half),
-        (.214+.105*(1-T.MathUtils.smoothstep(h,-.36,-.12)))*T.MathUtils.smoothstep(c,.65,.97));
-      const r=surface+level+.008;
-      return new T.Vector3(s*r,h,c*r);
+      const r=Math.max(palmWidth*.5+.006+clearance,radius);
+      return new T.Vector3(r*s,level,r*c);
     }),true);
+    if(neck)curve.arcLengthDivisions=576;
     const cord=layer.cord||defaultCord;
     root.add(new T.Mesh(new T.TubeGeometry(curve,80,cord.diameter*beadMm/2,6,true),new T.MeshBasicMaterial({color:cordMaterials[cord.material].color})));
     const widths=layer.beads.map(b=>b.size*beadWidth(b));
     const total=widths.reduce((sum,w)=>sum+w,0);
+    // Limit the preview enlargement on crowded strings without flattening beads.
+    const fit=neck?Math.min(1,curve.getLength()/(total*beadMm)):1;
     let offset=0;
     for(const [i,b] of layer.beads.entries()){
       const t=(offset+widths[i]/2)/total;
@@ -90,7 +96,7 @@ export function wornStrand(design,neck,profile,held=false,palmWidth=.11){
       bead.position.copy(curve.getPointAt(t));
       bead.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),curve.getTangentAt(t));
       bead.rotateX((b.angle??0)*Math.PI/180);
-      bead.scale.set(b.form?.length??1,1,b.form?.depth??1).multiplyScalar(b.size*beadMm/18);
+      bead.scale.set(b.form?.length??1,1,b.form?.depth??1).multiplyScalar(b.size*beadMm*fit/18);
       root.add(bead);
     }
   }

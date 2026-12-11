@@ -1,4 +1,4 @@
-import {collarProfile} from './avatar-jewelry.js';
+import {collarProfile,neckPath} from './avatar-jewelry.js';
 import {wornStrand,heldWork,pendantScale} from './workshop-look.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
@@ -596,31 +596,53 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     const cordColor = design.cord?.color || '#df1720';
     const neckMat = new T.MeshStandardMaterial({ color: cordColor, roughness: 0.96, metalness: 0 });
     const profile = collarProfile(model,spineBone);
-    // Only push the cord outward where it crosses a bead at the same height.
+    // Let the thin cord lie inside the outer strand at the nape, then
+    // clear its front crossing without weaving around individual beads.
     const beads = necklace?.children.filter(part=>part.geometry.type!=='TubeGeometry') || [];
-    const front = .275;
-    const leftNeckPts = Array.from({length:33},(_,i)=>{
-      const a=Math.PI*(1-i/32), h=.45-(.45-front)*((1+Math.cos(a))*.5)**1.7;
+    const front = .215;
+    const leftNeckPts = Array.from({length:65},(_,i)=>{
+      const {a,y:h}=neckPath(profile,Math.PI*(1-i/64),.453,.453-front,.009);
       const s=Math.sin(a),c=Math.cos(a);
-      let r=Math.max(profile(a,h)+.01,.259*T.MathUtils.smoothstep(c,.75,1));
-      for(const bead of beads){
+      const seat=.023*T.MathUtils.smoothstep(c,.85,1);
+      let r=profile(a,h)+.009+seat;
+      if(c>.45)for(const bead of beads){
         const {x,y,z}=bead.position;
         const clearance=Math.max(bead.scale.x,bead.scale.y,bead.scale.z)*9+.009;
         const across=Math.abs(x)*c-z*s;
         const overlap=clearance**2-across**2-(y-h)**2;
-        if(overlap>0)r=Math.max(r,Math.abs(x)*s+z*c+Math.sqrt(overlap));
+        if(overlap>0){
+          const outside=Math.abs(x)*s+z*c+Math.sqrt(overlap);
+          r+=Math.max(0,outside-r)*T.MathUtils.smoothstep(c,.45,.78);
+        }
       }
       return new T.Vector3(-s*r,h,c*r);
     });
+    // A taut cord bridges local depressions. Keep the end attachments fixed.
+    for(let pass=0;pass<12;pass++){
+      const prev=leftNeckPts.map(p=>p.clone());
+      for(let i=1;i<prev.length-1;i++){
+        const mid=prev[i-1].clone().lerp(prev[i+1],.5);
+        const p=leftNeckPts[i];
+        p.lerp(mid,.65);
+        const radius=Math.hypot(p.x,p.z);
+        const min=profile(Math.atan2(p.x,p.z),p.y)+.006;
+        if(radius<min){p.x*=min/radius;p.z*=min/radius;}
+      }
+    }
     const rightNeckPts = leftNeckPts.map(pt => new T.Vector3(-pt.x, pt.y, pt.z));
     for (const pts of [leftNeckPts, rightNeckPts]) {
-      const geo = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, 0.0042, 6, false);
+      const geo = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 72, 0.0042, 6, false);
       wrapper.add(new T.Mesh(geo, neckMat));
     }
 
     const pivot = new T.Group();
     pivot.name = 'AigalaChestPivot';
     pivot.position.copy(leftNeckPts.at(-1));
+    // Keep the woven diamond rigid, fitting its inclination to the chest
+    // below the suspension point. The fringe then falls clear of the waist.
+    const lower=profile(0,front-.25)+.032;
+    pivot.userData.restPitch=-Math.atan2(Math.max(0,lower-pivot.position.z),.25);
+    pivot.rotation.x=pivot.userData.restPitch;
     aigalaMesh.scale.setScalar(pendantScale);
     aigalaMesh.position.set(0,design.cord.length*.01*pendantScale,0);
     pivot.add(aigalaMesh);
@@ -876,7 +898,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
         pendantSwing.v += (drive - 42 * pendantSwing.a - 5.2 * pendantSwing.v) * Math.min(dt, 0.04);
         pendantSwing.a = T.MathUtils.clamp(pendantSwing.a + pendantSwing.v * Math.min(dt, 0.04), -0.35, 0.35);
         pivot.rotation.z = pendantSwing.a;
-        pivot.rotation.x = -.065 - Math.abs(pendantSwing.a) * .25;
+        pivot.rotation.x = pivot.userData.restPitch - Math.abs(pendantSwing.a) * .12;
         if (Math.abs(pendantSwing.v) + Math.abs(pendantSwing.a) > 1e-4) moved = true;
       }
     }
