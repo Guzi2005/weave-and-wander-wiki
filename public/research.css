@@ -323,15 +323,14 @@ body:has(.research-books) .site-header{flex:none}
 .research-poster-card{position:relative;display:block;align-self:start;overflow:hidden;text-decoration:none}
 .research-poster-card,.wall-exhibitions .wall-item{container-type:inline-size}
 .research-poster-card .exhibition-curtain,.wall-exhibitions .wall-item .exhibition-curtain{
-  position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;
+  position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:flex-start;
   box-sizing:border-box;padding:clamp(.45rem,2.6cqi,1.1rem) 1%;
   background:linear-gradient(transparent,#10101544 32%,#101015d9);color:#fff;
-  font:400 clamp(.92rem,3.8cqi,1.46rem)/1.4 Ysabeau,"Wiki RunYuan 45W","Wiki Ming TC",var(--sans);text-align:center;text-wrap:balance;
+  font:400 clamp(.92rem,3.8cqi,1.46rem)/1.4 Ysabeau,"Wiki RunYuan 45W","Wiki Ming TC",var(--sans);text-align:left;text-wrap:pretty;
   text-decoration:none;text-shadow:0 1px 4px #0009;pointer-events:none;
   transform:translateY(101%);transition:transform .32s cubic-bezier(.2,.75,.22,1)
 }
 .wall-exhibitions .wall-item .exhibition-curtain{flex-wrap:wrap;align-content:flex-end;line-height:1.35;font-size:clamp(.72rem,7.8cqi,.95rem)}
-.wall-exhibitions .exhibition-curtain bdi{max-width:100%}
 :is(.research-poster-card,.wall-exhibitions .wall-item):is(:hover,:focus-visible) .exhibition-curtain{transform:translateY(0)}
 @media(prefers-reduced-motion:reduce){
   .research-poster-card .exhibition-curtain,.wall-exhibitions .wall-item .exhibition-curtain{transition:none}

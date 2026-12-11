@@ -11,7 +11,7 @@ export const researchReferenceIds = {
 };
 
 export function exhibitionCaption({host,title}){
-  return [host,title].map(value=>value?.trim()).filter(Boolean).map(value=>'【'+value+'】').join('|');
+  return [host,title].map(value=>value?.trim()).filter(Boolean).join(' | ');
 }
 
 export function researchWall(el,{books,resources,institutionImage}){
@@ -47,11 +47,7 @@ export function researchWall(el,{books,resources,institutionImage}){
         :el('img',{src:item.wallCover||item.cover,alt:'',decoding:'async',class:item.coverFit==='contain'?'wall-image-contain':''});
       const tile=el('a',{class:key==='institutions'?'wall-item institution-mark'+(item.buildingSticker?' building-sticker':''):'wall-item',href:item.href,'aria-label':caption},[img]);
       if(key==='exhibitions'){
-        const curtain=el('span',{class:'exhibition-curtain'});
-        const split=caption.indexOf('】|【');
-        if(split<0)curtain.textContent=caption;
-        else curtain.append(caption.slice(0,split+2),el('bdi',{text:caption.slice(split+2)}));
-        tile.append(curtain);
+        tile.append(el('span',{class:'exhibition-curtain',text:caption}));
       }
       if(key==='books'||key==='techniques'){
         const text=el('span',{class:'wall-caption'});

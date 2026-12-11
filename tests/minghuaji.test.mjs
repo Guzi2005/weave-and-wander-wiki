@@ -11,9 +11,9 @@ const shows = resources.filter(r=>r.kind==='exhibitions' && r.id.startsWith('min
 const parents = ['palace-museum','minghuaji'].map(id=>resources.find(r=>r.id===id));
 
 test('展览暗幕标题在机构与展名间只加一道分隔符',()=>{
-  assert.equal(exhibitionCaption(shows[0]),'【故宫博物院】|【千秋佳人】');
-  assert.equal(exhibitionCaption(resources.find(r=>r.id==='moroccan-caftan-2026')),'【中国丝绸博物馆】|【天方织绣：摩洛哥传统服饰展】');
-  assert.equal(exhibitionCaption({title:'测试展览'}),'【测试展览】');
+  assert.equal(exhibitionCaption(shows[0]),'故宫博物院 | 千秋佳人');
+  assert.equal(exhibitionCaption(resources.find(r=>r.id==='moroccan-caftan-2026')),'中国丝绸博物馆 | 天方织绣：摩洛哥传统服饰展');
+  assert.equal(exhibitionCaption({title:'测试展览'}),'测试展览');
 });
 
 test('故宫博物院分别载入院徽和带透明通道的太和殿天际线',()=>{
