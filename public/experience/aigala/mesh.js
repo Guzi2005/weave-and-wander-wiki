@@ -836,7 +836,7 @@ export function buildAigalaMesh(rawDesign) {
         const ringRing = s < Math.ceil(strandCount * 0.4) ? 0.45 : 0.95;
         const az = (s / strandCount) * TAU + (s % 2) * 0.15;
         const sColor = att.node.colors[s % att.node.colors.length];
-        const sGeo = setUniformColor(new T.CylinderGeometry(0.0011, 0.00145, lenM, 6), 0.94);
+        const sGeo = setUniformColor(new T.CylinderGeometry(0.0011, 0.00145, lenM, 6, 4), 0.94);
         sGeo.translate(0, -lenM * 0.5, 0);
         const sMesh = new T.Mesh(sGeo, makeYarnMaterial(sColor, 0.96, 0.0014));
         sMesh.name = `TasselStrand_${branch.index}_${att.nodeIndex}_${s}`;
@@ -977,9 +977,15 @@ export function applyAigalaPhysics(rig, snap) {
     tb.mesh.quaternion.setFromUnitVectors(DOWN, tmpDir);
   }
 
+  applyAigalaTails(tailRigs,snap.tails,snap.diamondYaw);
+}
+
+// Both the workshop and the worn model map their simulated particles to
+// the same cords, beads, knots and tassel geometry.
+export function applyAigalaTails(tailRigs,tails,yaw=0){
   for (let b = 0; b < tailRigs.length; b++) {
     const tr = tailRigs[b];
-    const tState = snap.tails[b];
+    const tState = tails[b];
     if (!tState) continue;
     const pts = tState.worldPoints;
     const twist = tState.twist || 0;
@@ -993,7 +999,7 @@ export function applyAigalaPhysics(rig, snap) {
           const p = pts[i];
           segPts.push(new T.Vector3(p[0], p[1], p[2]));
         }
-        item.tube.updatePoints(segPts, snap.diamondYaw, twist, att.node.style === 'braided');
+        item.tube.updatePoints(segPts, yaw, twist, att.node.style === 'braided');
       } else if (item.kind === 'beads') {
         const segPts = [];
         for (let i = att.startParticle; i <= att.endParticle; i++) {
@@ -1035,7 +1041,7 @@ export function applyAigalaPhysics(rig, snap) {
       } else if (item.kind === 'tassel') {
         const prev = pts[att.prevParticle];
         const cap = pts[att.capParticle];
-        const tip = pts[att.tipParticle];
+        const tip = tState.tasselDirections?.[att.tipParticle] ?? pts[att.tipParticle];
         item.linkCord?.updatePoints([new T.Vector3(prev[0], prev[1], prev[2]), new T.Vector3(cap[0], cap[1], cap[2])], 0, 0, false);
         item.group.position.set(cap[0], cap[1], cap[2]);
         tmpDir.set(tip[0] - cap[0], tip[1] - cap[1], tip[2] - cap[2]);

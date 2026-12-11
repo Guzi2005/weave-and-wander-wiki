@@ -279,6 +279,11 @@ function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom } = {}) {
 
   const ranges = layerRanges(design);
   const smooth = t => t * t * (3 - 2 * t);
+  // Conservative polar envelope of the fitted pleats. Sample while building
+  // the cloth instead of intersecting its dense triangles every physics step.
+  const sectors=32,bands=64,envelope=new Float32Array(sectors*bands);
+  const cell=(angle,y)=>[T.MathUtils.euclideanModulo(angle/(2*Math.PI)*sectors,sectors),
+    T.MathUtils.clamp(y/waistY*(bands-1),0,bands-1)];
   const meshes = [];
   design.layers.forEach((layer, i) => {
     const [top,bottom] = ranges[i];
@@ -304,6 +309,20 @@ function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom } = {}) {
       const push = Math.max(1,limit/Math.max(.00001,Math.hypot(px,pz)));
       pos.setXYZ(j, px*push, py, pz*push);
     }
+    for(let row=0;row<=data.rows;row++){
+      const base=row*(data.columns+1);
+      for(let col=0;col<data.columns;col+=Math.max(1,Math.floor(data.columns/(sectors*8)))){
+        const j=base+col,x=pos.getX(j),z=pos.getZ(j);
+        const [a,y]=cell(Math.atan2(x,z),bottomY+pos.getY(j)*invScale);
+        const k=Math.floor(a),r=Math.hypot(x,z)*invScale;
+        const neighbor=(row===data.rows?Math.max(0,row-1):row+1)*(data.columns+1)+col;
+        const [,adj]=cell(0,bottomY+pos.getY(neighbor)*invScale);
+        for(let h=Math.floor(Math.min(y,adj));h<=Math.ceil(Math.max(y,adj));h++){
+          const idx=h*sectors+k;
+          envelope[idx]=Math.max(envelope[idx],r);
+        }
+      }
+    }
     geo.setAttribute('position', pos);
     geo.setAttribute('uv', new T.Float32BufferAttribute(data.uvs, 2));
     geo.setIndex(data.indices);
@@ -327,7 +346,14 @@ function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom } = {}) {
     meshes.push(skinned);
   });
 
-  return { group, rig, contactMap };
+  function surface(angle,y){
+    if(y>waistY||y<Math.max(.012,bottomY))return 0;
+    const [a,h]=cell(angle,y);
+    const at=row=>T.MathUtils.lerp(envelope[row*sectors+Math.floor(a)],
+      envelope[row*sectors+(Math.floor(a)+1)%sectors],a%1);
+    return T.MathUtils.lerp(at(Math.floor(h)),at(Math.ceil(h)),h%1);
+  }
+  return { group, rig, contactMap, surface };
 }
 
 export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, invalidate = () => {}, onError = () => {} } = {}) {
@@ -568,11 +594,17 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     invalidate();
   }
 
+  function tailContactProfile(){
+    const torso=collarProfile(model,spineBone,true);
+    const spineY=wardrobeGroup.worldToLocal(spineBone.getWorldPosition(new T.Vector3())).y;
+    return (a,y)=>Math.max(torso(a,y),pleatedState?.surface(a,y+spineY)??0);
+  }
+
   function updatePendant(d) {
     const custom = d.workshop?.pendant?.payload;
     const active = custom || d.pendant === 'deang-aigala';
     const presetId = AIGALA_PRESETS.some(p => p.id === d.pendantPreset) ? d.pendantPreset : AIGALA_PRESETS[0].id;
-    const nextKey = active ? JSON.stringify([custom || presetId,d.top,d.workshop?.necklace?.payload]) : '';
+    const nextKey = active ? JSON.stringify([custom || presetId,d.top,d.bottom,d.garmentPreset,d.workshop?.skirt?.id,d.workshop?.necklace?.payload]) : '';
     if (nextKey === pendantKey) return;
     pendantKey = nextKey;
     disposeSubtree(pendantGroup);
@@ -652,7 +684,9 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     pivot.add(aigalaMesh);
     wrapper.add(pivot);
 
-    wrapper.userData.tails=tailMotion(rig,pendantScale);
+    wrapper.userData.tails=tailMotion(rig,pendantScale,{
+      root:aigalaMesh,frame:spineBone,profile:tailContactProfile(),onChest:true,
+    });
     pendantGroup = applyAvatarFlat(wrapper);
     spineBone.add(pendantGroup);
     invalidate();
@@ -855,12 +889,12 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       necklace = strand ? wornStrand(strand,true,collarProfile(model,spineBone)) : null;
       if (necklace) spineBone.add(necklace);
     }
-    const image = JSON.stringify(look?.hand?.payload);
+    const image = look?.hand ? JSON.stringify([look.hand.payload,lastDesired.top,lastDesired.bottom,lastDesired.garmentPreset]) : '';
     if (heldKey !== image) {
       disposeSubtree(held);
       heldKey = image;
       handSwing(0,0,true);
-      held = image ? heldWork(look.hand.payload,invalidate) : null;
+      held = image ? heldWork(look.hand.payload,invalidate,look.hand.payload.schema==='ww-ethnic-pendant'?{frame:spineBone,profile:tailContactProfile()}:undefined) : null;
       if (held) handRBone.add(held);
       else resetUmbrellaHoldBones({upperArmR:upperArmRBone,forearmR:forearmRBone,handR:handRBone,upperArmL:upperArmLBone,forearmL:forearmLBone});
     }
@@ -874,10 +908,10 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     updateHat(lastDesired);
     updateHeadband(lastDesired);
     updateExtractedGarment(lastDesired);
+    updatePleatedSkirt(lastDesired);
     updateBracelet(lastDesired);
     updateWorkshop(lastDesired.workshop);
     updatePendant(lastDesired);
-    updatePleatedSkirt(lastDesired);
     updateLegWarmers(lastDesired);
     updateUmbrellaAcc(lastDesired);
     if (!umbrellaState.active && !held) {
@@ -897,7 +931,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
         held.rotateZ(state.angle).rotateX(-state.lift*.52);
         moved=true;
       }
-      held.userData.tails?.(dt,turn,reset);
+      if(held.userData.tails?.(dt,turn,reset))moved=true;
     }
     if(necklace?.userData.advance(dt,turn,reset))moved=true;
     if(braceletGroup){
@@ -924,7 +958,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
           pivot.rotation.x=pivot.userData.restPitch-state.lift*.29-Math.abs(state.angle)*.10;
           moved=true;
         }
-        pendantGroup.userData.tails(dt,turn,reset);
+        if(pendantGroup.userData.tails(dt,turn,reset))moved=true;
       }
     }
     if (umbrellaState.active && umbrellaState.mesh) {

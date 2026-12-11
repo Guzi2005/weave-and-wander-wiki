@@ -77,20 +77,4 @@ export function necklaceMotion(root,profile){
   };
 }
 
-// Each tassel branch rotates around its own knot, independently of the eye.
-export function tailMotion(rig,scale){
-  const tails=rig.tailRigs.map(({group},i)=>{
-    const particles=rig.layout.branches[i].particles;
-    const anchor=new T.Vector3(...particles[0].worldInit);
-    const length=anchor.distanceTo(new T.Vector3(...particles.at(-1).worldInit));
-    return {group,anchor,step:accessoryMotion({length:Math.max(.09,length*scale),arm:.075,damping:8,limit:.24})};
-  });
-  return (dt,turn,reset)=>{
-    for(const {group,anchor,step} of tails){
-      const state=step(dt,turn,reset);
-      if(!state)continue;
-      group.rotation.set(-state.lift*.26,0,state.angle);
-      group.position.copy(anchor).applyQuaternion(group.quaternion).negate().add(anchor);
-    }
-  };
-}
+export {tailMotion} from './pendant-tail-motion.js';

@@ -134,12 +134,12 @@ export function wornStrand(design,neck,profile,held=false,palmWidth=.11,{sticker
   return root;
 }
 
-export function heldWork(payload,invalidate){
+export function heldWork(payload,invalidate,contact){
   const group=new T.Group();
   group.position.set(.002,-.058,.018);
   if(payload.schema==='ww-ethnic-pendant'){
     const {root,rig}=buildAigalaMesh(payload);
-    group.userData.tails=tailMotion(rig,pendantScale);
+    group.userData.tails=tailMotion(rig,pendantScale,{root,...contact});
     applyAvatarFlat(root);
     root.scale.setScalar(pendantScale);group.add(root);
   }else if(payload.schema==='ww-bead-strand'){

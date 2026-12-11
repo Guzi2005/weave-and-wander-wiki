@@ -9,20 +9,20 @@ const identity=new T.Matrix4();
 // In the export each garment and skin is in the same rig bind coordinates.
 // Slice the visible neck/garment triangles with horizontal rays, caching
 // the outside radius in a cylindrical lookup for fitting and contact.
-export function collarProfile(model,spine){
+export function collarProfile(model,spine,includeWaist=false){
   model.updateWorldMatrix(true,true);
   const meshes=[];
   model.traverseVisible(o=>{
     if(!o.isMesh)return;
     let n=o;
     while(n && n!==model){
-      if(/^(Neck$|MannequinTorso|TailoredShell|StandingCollar|MosuoBlouse|Mosuo(?:StandingCollar|Collar|OverlappingLapel)|UkrShirt|shirt)/i.test(n.name)){
+      if((includeWaist&&/^(WaistRibbon|LongSkirt|QipaoBody|AoqunTop|AoqunSkirt|FlowerCenter|FlowerPetal|Button\d)/.test(n.name))||/^(Neck$|MannequinTorso|TailoredShell|StandingCollar|MosuoBlouse|Mosuo(?:StandingCollar|Collar|OverlappingLapel)|UkrShirt|shirt)/i.test(n.name)){
         meshes.push(o);break;
       }
       n=n.parent;
     }
   });
-  const slices=64,sectors=64,low=-.40,high=.49;
+  const slices=includeWaist?112:64,sectors=64,low=includeWaist?-.96:-.40,high=.49;
   const bins=Array.from({length:slices+1},()=>[]);
   const vert=new T.Vector3();
   const toSpine=spine.matrixWorld.clone().invert();

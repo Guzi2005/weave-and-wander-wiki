@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {accessoryMotion} from '../public/library/accessory-motion.js';
+import * as T from '../public/vendor/three/build/three.module.js';
+import {buildAigalaMesh} from '../public/experience/aigala/mesh.js';
+import {accessoryMotion,tailMotion} from '../public/library/accessory-motion.js';
 import {wornStrand,heldWork} from '../public/library/workshop-look.js';
 import {makePreset} from '../public/experience/beads/model.js';
 import {makeAigalaPreset} from '../public/experience/aigala/model.js';
@@ -44,13 +46,42 @@ test('珠链固定后颈，绳珠同步，反转与重置不会累积偏移',()=
   assert.ok(necklace.children.every(o=>o.material.isMeshBasicMaterial));
 });
 
-test('手持艾格拉沿用角色平涂材质，流苏独立绕结点回摆',()=>{
+test('手持艾格拉保留平涂材质，绒球随前段运动而分支根保持固定',()=>{
   const work=heldWork(makeAigalaPreset(0));
   work.traverse(o=>{if(o.isMesh)assert.ok(o.material.isMeshBasicMaterial);});
   const branch=work.getObjectByName('HangingTails').children[0];
-  work.userData.tails(1/30,.1);
-  assert.ok(branch.rotation.z<0);
-  work.userData.tails(1/30,0,true);
+  const bead=branch.getObjectByName('TasselCap_0_2').parent;
+  const start=bead.position.clone();
+  for(let i=0;i<20;i++)work.userData.tails(1/120,.035);
+  assert.ok(bead.position.distanceTo(start)>.001);
   assert.equal(branch.rotation.z,0);
   assert.ok(branch.position.length()<1e-7);
+});
+
+test('艾格拉尾链逐段贴合衣面，绒球与可弯曲的流苏保持连接',()=>{
+  const {root,rig,dispose}=buildAigalaMesh(makeAigalaPreset(0));
+  const frame=new T.Group();
+  root.position.z=.135;
+  frame.add(root);
+  const profile=(_a,y)=>.18+.05*Math.min(1,Math.max(0,-y*2));
+  const step=tailMotion(rig,1,{root,frame,profile,onChest:true});
+  const tr=rig.tailRigs[0];
+  const pom=tr.attachments.find(a=>a.kind==='pompom');
+  const tassel=tr.attachments.find(a=>a.kind==='tassel');
+  const geo=tassel.strands[0].mesh.geometry;
+  const rest=geo.attributes.position.array.slice();
+  for(let i=0;i<240;i++)step(1/120,i<24?.022:0);
+  const center=pom.mesh.getWorldPosition(new T.Vector3());
+  const radius=rig.layout.branches[0].particles[pom.att.particle].radius;
+  assert.ok(Math.hypot(center.x,center.z)>=profile(0,center.y)+radius-.0001);
+  assert.ok(geo.parameters.heightSegments>=4);
+  assert.ok(geo.attributes.position.array.some((v,i)=>Math.abs(v-rest[i])>.0001));
+  const other=rig.tailRigs[1].attachments.find(a=>a.kind==='pompom').mesh;
+  assert.ok(pom.mesh.position.distanceTo(other.position)>radius*1.8);
+  const cap=tassel.group.position;
+  const link=rig.layout.branches[0].particles;
+  const dist=new T.Vector3(...link[tassel.att.capParticle].worldInit).distanceTo(new T.Vector3(...link[tassel.att.prevParticle].worldInit));
+  assert.ok(Math.abs(cap.distanceTo(pom.mesh.position)-dist)<.003);
+  assert.ok(geo.attributes.position.array.every(Number.isFinite));
+  dispose();
 });
