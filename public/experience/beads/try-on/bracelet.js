@@ -2,6 +2,7 @@ import {Vector3} from '../../../vendor/three/build/three.module.js';
 import {strandLayers,strandLayout} from '../model.js';
 import {beadWidth} from '../mesh.js';
 import {beadStamp} from '../facets.js';
+import {WRIST_ASPECT} from './wrist.js';
 
 const turn=2*Math.PI;
 
@@ -73,13 +74,13 @@ export async function braceletRenderer(canvas,design){
     for(const row of rows){
       function project(t){
         const s=Math.sin(t),c=Math.cos(t);
-        const vertical=neck?(c>0?row.drop:.24):.76;
+        const vertical=neck?(c>0?row.drop:.24):WRIST_ASPECT;
         const y=vertical*c,z=neck?-.74*c:-row.shift;
         const dz=neck ? .74*s : 0;
         // Only the body-facing side of the loop is obscured. The lower
         // part of a necklace lies on the front of the chest.
         const depth=neck?a.z*s-axis.z*.74*c:a.z*s+b.z*y;
-        const depthSpan=neck?Math.hypot(a.z,axis.z*.74):Math.hypot(a.z,b.z*.76);
+        const depthSpan=neck?Math.hypot(a.z,axis.z*.74):Math.hypot(a.z,b.z*WRIST_ASPECT);
         return {x:radius*(a.x*s+b.x*y+axis.x*z),y:radius*(a.y*s+b.y*y+axis.y*z),
           z:a.z*s+b.z*y+axis.z*z,dx:a.x*c-b.x*vertical*s+axis.x*dz,dy:a.y*c-b.y*vertical*s+axis.y*dz,
           visible:!worn||depthSpan<.16||depth<=depthSpan*.28};

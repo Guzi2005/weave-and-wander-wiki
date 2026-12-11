@@ -2,9 +2,10 @@ import {Vector3,Matrix4,Quaternion} from '../../../vendor/three/build/three.modu
 import {screenPoint} from '../../palm/tracking.js';
 
 const SCALE_PAIRS=[[0,5],[0,9],[0,13],[0,17],[5,17],[5,9],[9,13],[13,17]];
+export const WRIST_ASPECT=.76;
 
 // Pose in unmirrored camera pixels, with positive depth away from the lens.
-export function wristPose(points,world,label,vw,vh,width,height){
+export function wristPose(points,world,label,vw,vh,width,height,measure){
   if(!points||!world||!label?.categoryName||points.length<21||world.length<21)return null;
   const screen=i=>screenPoint(points[i],vw,vh,width,height,false);
   const wrist=screen(0),knuckle=screen(9),indexMcp=screen(5),pinkyMcp=screen(17);
@@ -50,10 +51,10 @@ export function wristPose(points,world,label,vw,vh,width,height){
     if(across.lengthSq()>.01)across.normalize();
   }
 
-  // Cupped or palm-up hands shrink knuckle span; palm length keeps the wrist size realistic.
-  const wristMetric=Math.max(span,palmLen*.86);
-  const radius=(wristMetric*.62+.005)*scale;
-  if(radius<4||radius>Math.max(width,height)*.55)return null;
+  // Bound noisy knuckle spans with palm length, including when the fingers curl.
+  const wristMetric=Math.min(palmLen*.97,Math.max(span,palmLen*.86));
+  const radius=wristMetric*.40*scale;
+  if(!Number.isFinite(radius)||radius<4||radius>Math.max(width,height)*.55)return null;
 
   const depth=new Vector3().crossVectors(along,across).normalize();
   const basis=new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(across,depth,along));
@@ -62,23 +63,44 @@ export function wristPose(points,world,label,vw,vh,width,height){
   const ux=sLen>1?-sx/sLen:-along.x/Math.max(.001,Math.hypot(along.x,along.y));
   const uy=sLen>1?-sy/sLen:-along.y/Math.max(.001,Math.hypot(along.x,along.y));
   const shift=Math.max(sLen*.28,radius*.42);
-  return {
+  const pose={
     x:wrist.x+ux*shift,
     y:wrist.y+uy*shift,
     radius,
     basis,
     hand:label.categoryName,
   };
+  if(measure&&alongXY>.45&&sLen>8){
+    // The camera sees the narrow axis of the wrist ellipse during a turn.
+    const nx=-sy/sLen,ny=sx/sLen;
+    const projected=radius*Math.hypot(across.x*nx+across.y*ny,WRIST_ASPECT*(depth.x*nx+depth.y*ny));
+    if(projected>=10){
+      const fit=measure(pose.x,pose.y,nx,ny,projected);
+      if(fit){
+        pose.fitAge=0;
+        pose.x+=nx*fit.offset;
+        pose.y+=ny*fit.offset;
+        pose.radius*=fit.radius/projected;
+      }
+    }
+  }
+  return pose;
 }
 
 export function trackWrist(poses,previous,elapsed){
   if(!poses.length)return null;
   if(!previous)return poses.reduce((a,b)=>a.radius>=b.radius?a:b);
   const cost=p=>Math.hypot(p.x-previous.x,p.y-previous.y)+(p.hand===previous.hand?0:previous.radius*.45);
-  const next=poses.reduce((a,b)=>cost(a)<=cost(b)?a:b);
+  let next=poses.reduce((a,b)=>cost(a)<=cost(b)?a:b);
   if(cost(next)>previous.radius*4||elapsed>300)return next;
+  // Ease out of an edge fit when a sleeve or motion blur briefly hides the wrist.
+  if(next.fitAge===undefined&&previous.fitAge<180&&previous.hand===next.hand){
+    next={...next,fitAge:previous.fitAge+elapsed};
+  }
   const k=1-Math.exp(-elapsed/58);
   const mix=(a,b)=>a+(b-a)*k;
-  return {...next,x:mix(previous.x,next.x),y:mix(previous.y,next.y),radius:mix(previous.radius,next.radius),
+  const radiusWeight=next.fitAge>0?1-Math.exp(-elapsed/180):k;
+  const radius=previous.radius+(next.radius-previous.radius)*radiusWeight;
+  return {...next,x:mix(previous.x,next.x),y:mix(previous.y,next.y),radius,
     basis:previous.basis.clone().slerp(next.basis,k)};
 }

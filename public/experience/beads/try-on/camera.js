@@ -1,5 +1,6 @@
 import {makePreset,parseStrand} from '../model.js';
 import {wristPose,trackWrist} from './wrist.js';
+import {wristSampler} from './wrist-edges.js';
 import {neckPose} from './neck.js';
 import {disposeArRuntime,getArDetector,onArProgress,prefetchArRuntime,prewarmArDetectors} from '../../ar-runtime.js';
 
@@ -59,6 +60,7 @@ async function start(deviceId){
     if(session!==live)return;
     stopProgress?.();stopProgress=null;
     let lastVideo=-1,lastFrame=-Infinity,lastSeen=-Infinity,pose=null;
+    const measure=neck?null:wristSampler(video,canvas);
     function frame(now){
       if(session!==live)return;
       try{
@@ -68,7 +70,7 @@ async function start(deviceId){
           const result=detector.detectForVideo(video,now);
           const size=[video.videoWidth,video.videoHeight,canvas.clientWidth,canvas.clientHeight];
           const poses=result.landmarks.map((p,i)=>neck?neckPose(p,result.worldLandmarks[i],...size):
-            wristPose(p,result.worldLandmarks[i],result.handedness[i]?.[0],...size)).filter(Boolean);
+            wristPose(p,result.worldLandmarks[i],result.handedness[i]?.[0],...size,measure)).filter(Boolean);
           const next=trackWrist(poses,pose,now-lastSeen);
           if(next){pose=next;lastSeen=now;}
         }
