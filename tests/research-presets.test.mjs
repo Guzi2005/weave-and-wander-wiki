@@ -6,6 +6,19 @@ import {buildRelations} from '../public/library/relations.js';
 import {renderKnowledgeArticle} from '../public/library/knowledge-base.js';
 
 const read = name => JSON.parse(readFileSync(new URL('../public/library/research/'+name, import.meta.url),'utf8'));
+test('机构与站点的简介和正文均注明原文性质及可复核来源',()=>{
+  const keys=new Set();
+  for(const entry of withResearchPresets().filter(r=>['institutions','websites'].includes(r.kind))){
+    assert.ok(entry.curated && entry.summary && entry.sources?.length,entry.id);
+    assert.ok(entry.sources.every(s=>s.title && (s.bookId || /^https?:\/\//.test(s.url))),entry.id);
+    for(const part of [{key:'summary',origin:entry.summaryOrigin},...entry.sections||[]]){
+      const id=entry.id+':'+part.key;
+      assert.ok(part.key && !keys.has(id),id);
+      keys.add(id);
+      assert.ok(['original','original-edited'].includes(part.origin),id);
+    }
+  }
+});
 const provinces = read('provinces.json');
 const ethnicities = [...read('ethnic-a.json'),...read('ethnic-b.json')];
 const knowledge = {provinces,ethnicities,provinceMap:new Map(provinces.map(p=>[p.id,p])),ethnicMap:new Map(ethnicities.map(e=>[e.id,e]))};

@@ -360,7 +360,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const info=[['机构类型',entry.institutionType],['机构标志',logo],['所在地',place],[urlLabel,website],
       [hostLabel,!host&&entry.host],['地址',entry.address],['展期',dates]].filter(([,v])=>v);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
-    const curated=entry.curated || entry.id==='fourdculture' || entry.id==='kaunas-university-of-technology' || entry.id==='brooklyn-museum' || entry.id==='australian-museum' || entry.id==='australian-museum-site';
+    const curated=entry.curated;
     if(curated && entry.summary)page.append(el('section',{'data-ai-section':entry.id+':summary',
       ...(entry.summaryOrigin?{'data-content-origin':entry.summaryOrigin}:{})},[
       el('h2',{text:entry.summaryHeading||'简介'}),el('p',{class:'research-summary',text:entry.summary})
@@ -374,7 +374,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       const paragraph=el('p',{class:'research-summary'});
       paragraph.innerHTML=catalogText(section.text);
       const content=[el('h2',{text:section.title}),paragraph];
-      if(curated && section.key)page.append(el('section',{'data-ai-section':entry.id+':'+section.key},content));
+      if(section.lang)paragraph.lang=section.lang;
+      if(curated && section.key)page.append(el('section',{'data-ai-section':entry.id+':'+section.key,
+        ...(section.origin?{'data-content-origin':section.origin}:{})},content));
       else page.append(...content);
     }
     const locationMap=entryLocationMapHTML(entry);
@@ -422,7 +424,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       const citations=el('ol');
       for(const source of entry.sources){
         const row=el('li');
-        row.innerHTML=webReference(source);
+        if(source.bookId)row.append(source.author+' 编，',link(assetHref(source.bookId),'《'+source.title+'》'));
+        else row.innerHTML=webReference(source);
         citations.append(row);
       }
       page.append(el('footer',{class:'research-sources',...(curated?{'data-ai-section':entry.id+':references'}:{})},[el('h2',{text:'资料来源'}),citations]));
