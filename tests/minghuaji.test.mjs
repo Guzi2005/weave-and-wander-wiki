@@ -11,7 +11,7 @@ const shows = resources.filter(r=>r.kind==='exhibitions' && r.id.startsWith('min
 const parents = ['palace-museum','minghuaji'].map(id=>resources.find(r=>r.id===id));
 
 test('展览暗幕标题在机构与展名间只加一道分隔符',()=>{
-  assert.equal(exhibitionCaption(shows[0]),'【故宫博物院】|【典则：唐宋书画展（二期）】');
+  assert.equal(exhibitionCaption(shows[0]),'【故宫博物院】|【千秋佳人】');
   assert.equal(exhibitionCaption(resources.find(r=>r.id==='moroccan-caftan-2026')),'【中国丝绸博物馆】|【天方织绣：摩洛哥传统服饰展】');
   assert.equal(exhibitionCaption({title:'测试展览'}),'【测试展览】');
 });
@@ -26,10 +26,12 @@ test('故宫博物院分别载入院徽和带透明通道的太和殿天际线',
   assert.equal(readFileSync(new URL('../public'+museum.backdropLogo,import.meta.url)).toString('ascii',1,4),'PNG');
 });
 
-test('故宫名画记保留专题顺序、分期、独立展址与横幅',()=>{
-  const ids = [15,14,13,12,10,9,8,7,6,3,2,1];
+test('故宫名画记仅保留三项服饰相关专题及各自的展址与横幅',()=>{
+  const ids = [8,3,1];
   assert.deepEqual(shows.map(r=>r.url),ids.map(id=>'https://minghuaji.dpm.org.cn/specialTopic/view/'+id));
-  assert.deepEqual(shows.slice(0,2).map(r=>r.title),['典则：唐宋书画展（二期）','典则：唐宋书画展（一期）']);
+  assert.deepEqual(shows.map(r=>r.title),['千秋佳人','众生百态','新春文化“佳”宴']);
+  assert.deepEqual([...parents,...shows].map(r=>r.summaryOrigin),['original-edited','original-edited','original-edited','original-edited','original']);
+  assert.ok(parents.every(r=>!r.sections?.length));
   assert.equal(new Set(shows.map(r=>r.cover)).size,ids.length);
   assert.equal(new Set(shows.map(r=>r.coverSource)).size,ids.length);
   for(const r of shows){
@@ -37,6 +39,21 @@ test('故宫名画记保留专题顺序、分期、独立展址与横幅',()=>{
     assert.equal(r.sources[0].url,r.url);
     assert.equal(readFileSync(new URL('../public'+r.cover,import.meta.url)).toString('ascii',8,12),'WEBP');
   }
+});
+
+test('条目按坐标加载本地街区图，点图可在开放街图中查看同一地点',()=>{
+  for(const r of resources.filter(r=>r.coordinates)){
+    const {lat,lng}=r.coordinates;
+    const html=entryLocationMapHTML(r);
+    const path='/assets/research/locations/'+lat+','+lng+'.webp';
+    assert.ok(html.includes('src="'+path+'"'),r.title);
+    assert.ok(html.includes('#map=16/'+lat+'/'+lng),r.title);
+    assert.match(html,/openstreetmap\.org\/copyright/);
+    assert.equal(readFileSync(new URL('../public'+path,import.meta.url)).toString('ascii',8,12),'WEBP');
+  }
+  const other=entryLocationMapHTML({regionId:'world-392',coordinates:{lat:35,lng:135}});
+  assert.match(other,/#map=16\/35\/135/);
+  assert.doesNotMatch(other,/<img/);
 });
 
 test('机构、站点与各展览的条目和图谱均双向互通，关联不重复',()=>{

@@ -455,8 +455,8 @@ const presets=[
       '#/atlas/region/310000'
     ],
     coordinates: {
-      lat: 31.202927,
-      lng: 121.413711,
+      lat: 31.206218,
+      lng: 121.410545,
       label: '东华大学延安路校区'
     },
     url: 'https://web.dhu.edu.cn/mtc/4057/list.htm',
@@ -490,8 +490,8 @@ const presets=[
       '#/atlas/region/520000'
     ],
     coordinates: {
-      lat: 26.647145,
-      lng: 106.643063,
+      lat: 26.651213,
+      lng: 106.639051,
       label: '贵阳观山湖区 · 林城东路'
     },
     url: 'https://ww.gzmuseum.com/',
@@ -525,8 +525,8 @@ const presets=[
       '#/atlas/region/310000'
     ],
     coordinates: {
-      lat: 31.23097,
-      lng: 121.47093,
+      lat: 31.232619,
+      lng: 121.466619,
       label: '南京西路 325 号'
     },
     url: 'https://www.shh-shrhmuseum.org.cn/',

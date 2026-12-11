@@ -33,6 +33,11 @@ export function applySection(section,heading,id){
   for(const [i,original,value] of stored?.changes||[]){
     if(source[i]===original)nodes[i].data=value;
   }
+  // 人工改过的段落应按新内容取标，避免沿用初始原文标记。
+  if(section.dataset.contentOrigin && nodes.some((node,i)=>node.data!==source[i])){
+    delete section.dataset.contentOrigin;
+    section.dispatchEvent(new CustomEvent('section-saved',{bubbles:true}));
+  }
   const layout=section.matches('.ap-book-contents') && section.querySelector(':scope > .ap-contents-columns:has(> .contents-scans + div)');
   const columns=layout || null,scanPercent=stored?.scanPercent;
   setScanWidth(columns,scanPercent);

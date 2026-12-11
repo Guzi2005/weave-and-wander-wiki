@@ -8,7 +8,7 @@ import {externalLinkMark} from './external-link.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
 import {sourceMap,mountSourceMaps} from './source-map.js';
-import {entryLocationMapHTML,mountEntryLocationMaps} from './entry-location-map.js';
+import {entryLocationMapHTML} from './entry-location-map.js';
 import {canonicalBookId} from './book-identifiers.js';
 import {contentsList} from './book-contents.js';
 import {contentsScansHTML,mountContentsScans} from './contents-scans.js';
@@ -450,7 +450,8 @@ export function createAssetPreview(data){
       const pages=pageReference(source);
       bookCard=`<template data-source-book><a class="rm-toc-book" href="${assetHref(source.record_id)}">${cover}<span>${escape(book?.kind==='books'?bookLinkTitle(title):title)}${pages?' · '+escape(pages):''}</span></a></template>`;
     }
-    const site=websites.get(source?.site_id);
+    const institution=websites.get(source?.site_id);
+    const site=websites.get(source?.website_id)||institution;
     let siteCard='';
     if(site){
       const entry=media(item)[mediaIndex];
@@ -464,6 +465,12 @@ export function createAssetPreview(data){
         ${articleUrl?`<a class="rm-site-original" data-site-article href="${escape(articleUrl)}" target="_blank" rel="noopener noreferrer">查看原文${externalLinkMark(articleUrl)}</a>`:''}
         ${media(item).some(file=>/^https?:\/\//i.test(file.originalUrl||''))?`<a data-image-original target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(original||'')?`href="${escape(original)}"`:'hidden'}>查看原图${externalLinkMark(original)}</a>`:''}
         ${citations?`<div class="rm-site-citations"><small>其他资料来源</small><ol>${citations}</ol></div>`:''}
+      </div></template>`;
+    }
+    if(institution?.kind==='institutions'&&institution!==site){
+      const mark=institution.backdropLogo||institution.logo;
+      siteCard+=`<template data-source-site><div class="rm-toc-site"><small>来源机构</small>
+        <a class="rm-site-brand" href="${researchEntryHref(institution)}">${mark?image(mark,''):''}<span>${escape(institution.title)}</span></a>
       </div></template>`;
     }
     if(source?.site_id==='black-silk'){
@@ -678,7 +685,7 @@ export function createAssetPreview(data){
   function detailWithReferences(item,params=new URLSearchParams()){
     const record=item.record;
     const references=[];
-    const siteInSidebar=websites.has(record?.source?.site_id);
+    const siteInSidebar=websites.has(record?.source?.site_id)||websites.has(record?.source?.website_id);
     if(!siteInSidebar && record?.source?.accessed && record.source.url)references.push(webReference(record.source));
     const evidence=[];
     for(const citation of record?.citations||[]){
@@ -734,7 +741,6 @@ export function createAssetPreview(data){
     events=new AbortController();
     if(current.record?.blackSilk || root.querySelector('.ap-sakura-plate'))return;
     mountSourceMaps(root);
-    mountEntryLocationMaps(root);
     if(current.kind==='books')mountContentsScans(root,events.signal);
     if(current?.entry?.id==='norse-band'){mountNorse(root,events.signal);return;}
     if(current?.entry?.id==='leg-warmers'){mountLegWarmers(root,events.signal);return;}

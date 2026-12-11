@@ -70,8 +70,9 @@ export function createArticleToc(resources){
     }
     const metadata=article.querySelector('template[data-asset-metadata]')?.content.firstElementChild;
     if(metadata)toc.querySelector('.rm-toc-body').append(metadata.cloneNode(true));
-    const sourceSite=article.querySelector('template[data-source-site]')?.content.firstElementChild;
-    if(sourceSite)toc.querySelector('.rm-toc-body').append(sourceSite.cloneNode(true));
+    for(const template of article.querySelectorAll('template[data-source-site]')){
+      toc.querySelector('.rm-toc-body').append(template.content.cloneNode(true));
+    }
     const media=matchMedia('(orientation:landscape) and (min-width:721px)'),abort=new AbortController();let raf=0;const opts={signal:abort.signal},details=toc.querySelector('details');
     if(id==='world-440')mountLithuaniaCountry(article,abort.signal);
     const place=()=>{

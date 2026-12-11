@@ -43,9 +43,12 @@ export function mountContentOrigins(view, editable = false) {
       });
       if (!response.ok) throw Error('HTTP ' + response.status);
       const {origin} = await response.json();
-      if (cache) cache[digest] = origin || '';
-      host.dataset.originValue = origin || '';
-      render(host, origin || '');
+      if (cache) {
+        if (origin) cache[digest] = origin;
+        else delete cache[digest];
+      }
+      host.dataset.originValue = origin || host.dataset.defaultOrigin || '';
+      render(host, host.dataset.originValue);
     } catch (error) {
       // 静默回滚会让点选看起来毫无反应；把失败原因摆到标上，鼠标悬停可看详情。
       render(host, host.dataset.originValue || '');
@@ -122,9 +125,9 @@ export function mountContentOrigins(view, editable = false) {
         const clear = document.createElement('button');
         clear.type = 'button';
         clear.className = 'origin-mark is-clear';
-        clear.textContent = '无';
-        clear.setAttribute('aria-label', '设为无（清除内容性质标注）');
-        clear.title = '设为无';
+        clear.textContent = host.dataset.defaultOrigin ? '还原' : '无';
+        clear.title = host.dataset.defaultOrigin ? '还原条目预设标注' : '设为无（清除内容性质标注）';
+        clear.setAttribute('aria-label', clear.title);
         clear.addEventListener('click', async clickEvent => {
           clickEvent.preventDefault();
           clickEvent.stopPropagation();
@@ -145,13 +148,21 @@ export function mountContentOrigins(view, editable = false) {
       const digest = await reviewHash(section);
       if (!section.isConnected) return;
       const origins = await loadAll();
-      const current = origins[digest] || '';
+      const current = origins[digest] ?? section.dataset.contentOrigin ?? '';
       if (!editable && !current) return;
       const host = document.createElement('span');
       host.className = 'origin-marks-host';
       host.dataset.originDigest = digest;
       host.dataset.originValue = current;
+      if (section.dataset.contentOrigin) host.dataset.defaultOrigin = section.dataset.contentOrigin;
       render(host, current);
+      if (!editable && section.dataset.contentOrigin) {
+        const badge = document.createElement('span');
+        badge.className = 'ai-review-pill';
+        badge.textContent = 'AI';
+        badge.title = 'AI 整理，来源见文末';
+        host.prepend(badge);
+      }
       heading.append(host);
     } finally {
       pending.delete(section);
@@ -169,6 +180,7 @@ export function mountContentOrigins(view, editable = false) {
   view.addEventListener('section-saved', event => {
     const section = event.target.closest('[data-ai-section]');
     if (!section) return;
+    delete section.dataset.contentOrigin;
     section.querySelector('.origin-marks-host')?.remove();
     attach(section);
   });

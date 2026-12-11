@@ -18,7 +18,7 @@ import {withResearchPresets} from './library/research-presets.js';
 import {recordCard,regionCardGrid} from './library/region-entry-cards.js';
 import {mountCurationCover} from './library/curation-cover.js';
 import {createArticleToc} from './library/article-toc.js';
-import {entryLocationMapHTML,mountEntryLocationMaps} from './library/entry-location-map.js';
+import {entryLocationMapHTML} from './library/entry-location-map.js';
 const curations=[
   {id:'eight-pointed-star',name:'八角星与人们',cover:'/assets/research/eight-pointed-star-cover.png'},
   {id:'game-basics',name:'游戏基础资产',topic:'topic-game-basics',cover:'/assets/research/game-basics-cover.png'}
@@ -266,7 +266,6 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(selected)requestAnimationFrame(()=>{if(selected.isConnected)selected.scrollIntoView({block:'center'});});
   }
   if(detail){
-    mountEntryLocationMaps(page);
     const shownResources=(entry.relatedResources||[]).map(id=>home+'/item/'+encodeURIComponent(id));
     mountRelationEntry(page,home+'/item/'+encodeURIComponent(entry.id),{exclude:[...inlineRegionRefs,...shownResources]});
     const toc=createArticleToc();
@@ -336,17 +335,33 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const website=entry.url&&el('a',{href:entry.url,target:'_blank',rel:'noopener noreferrer',text:(entry.online?'进入展览':entry.url)+externalLinkMark(entry.url)});
     const logo=!websiteDetail&&entry.logo&&el('a',{href:entry.logo,'aria-label':entry.title+' · 机构标志'},[el('img',{class:'research-institution-logo',src:entry.logo,alt:entry.title+' · 官方标志'})]);
     const related=(entry.relatedResources||[]).map(id=>resources.find(row=>row.id===id)).filter(Boolean);
-    const host=related.find(row=>row.kind==='institutions'&&row.title===entry.host);
+    const institutions=related.filter(row=>row.kind==='institutions');
+    const host=institutions.find(row=>row.title===entry.host)
+      || (entry.host&&institutions.length===1?institutions[0]:resources.find(row=>row.kind==='institutions'&&row.title===entry.host));
+    if(host&&!institutions.includes(host))institutions.push(host);
     const shows=related.filter(row=>row.kind==='exhibitions'&&row.online);
-    const platform=(entry.online||shows.length)&&related.find(row=>row.kind==='websites');
+    const platforms=related.filter(row=>row.kind==='websites');
+    const hostLabel=entry.kind==='websites'?'运营机构':'主办机构';
+    for(const ref of [...institutions,...platforms]){
+      const label=ref===host?hostLabel:ref.kind==='institutions'?'关联机构':entry.online?'展览平台':'关联网站';
+      const brand=ref.backdropLogo||ref.logo||(ref.brandHeading&&ref.cover);
+      const template=el('template',{'data-source-site':''});
+      template.content.append(el('div',{class:'rm-toc-site'},[
+        el('small',{text:label}),
+        el('a',{class:'rm-site-brand',href:researchEntryHref(ref)},[
+          ...(brand?[el('img',{src:brand,alt:''})]:[]),el('span',{text:ref.title})
+        ])
+      ]));
+      page.append(template);
+    }
     const urlLabel=entry.online?'线上展览':['institutions','websites'].includes(entry.kind)?'官网':'网址';
     const info=[['机构类型',entry.institutionType],['机构标志',logo],['所在地',place],[urlLabel,website],
-      [entry.kind==='websites'?'运营机构':'主办机构',host?link(researchEntryHref(host),host.title):entry.host],
-      ['展览平台',platform&&link(researchEntryHref(platform),platform.title)],['地址',entry.address],['展期',dates]].filter(([,v])=>v);
+      [hostLabel,!host&&entry.host],['地址',entry.address],['展期',dates]].filter(([,v])=>v);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
     const curated=entry.curated || entry.id==='fourdculture' || entry.id==='kaunas-university-of-technology' || entry.id==='brooklyn-museum' || entry.id==='australian-museum' || entry.id==='australian-museum-site';
-    if(curated && entry.summary)page.append(el('section',{'data-ai-section':entry.id+':summary'},[
-      el('h2',{text:'简介'}),el('p',{class:'research-summary',text:entry.summary})
+    if(curated && entry.summary)page.append(el('section',{'data-ai-section':entry.id+':summary',
+      ...(entry.summaryOrigin?{'data-content-origin':entry.summaryOrigin}:{})},[
+      el('h2',{text:entry.summaryHeading||'简介'}),el('p',{class:'research-summary',text:entry.summary})
     ]));
     else if(entry.summary)page.append(el('p',{class:'research-summary','data-toc-title':'简介',text:entry.summary}));
     if(entry.articleBlocks?.length)page.append(el('section',{class:'research-exhibition-text','aria-label':'展览概述'},
@@ -418,7 +433,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       ...(entry.relatedLinks||[]).map(l=>({title:l.label,href:l.href,category:l.category,cover:l.cover})),
     ];
     for(const resource of related){
-      if(shows.includes(resource)||resource===host||resource===platform)continue;
+      if(shows.includes(resource)||institutions.includes(resource)||platforms.includes(resource))continue;
       relatedCards.push({title:resource.title,href:researchEntryHref(resource),category:directories[resource.kind]||resource.institutionType,cover:resource.cover||resource.logo,names:resource.names});
     }
     const hasCustomRelated=(entry.relatedResources?.length || entry.relatedLinks?.length || relatedCards.some(c=>c.category==='节点样式'));
