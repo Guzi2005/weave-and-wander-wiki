@@ -349,7 +349,7 @@ export function exportStrandSvg(payload) {
     const spec=boardSpec(layers,design.mode,design.board,strandLayout);
     const render=boardRenderer(canvas,cordPoint),{x,y,width,height}=render(spec,PITCH);
     tracks=spec.tracks.map(t=>({...t,surface:render.surface()}));
-    base=`<svg width="480" height="400" viewBox="${layerViewBox(layers,-1,design.mode,design.board)}"><image x="${x}" y="${y}" width="${width}" height="${height}" href="${canvas.toDataURL()}"/>${boardSamples(sampleLayout(layers,spec,beadWidth,design.boardBeads),PITCH,design.environment,false,render.surface())}</svg>`;
+    base=`<svg width="480" height="400" viewBox="${layerViewBox(layers,-1,design.mode,design.board)}"><image x="${x}" y="${y}" width="${width}" height="${height}" href="${canvas.toDataURL()}"/>${boardSamples(sampleLayout(spec,design.boardBeads),PITCH,design.environment,false,render.surface())}</svg>`;
   }
   const drawing=layers.map((strand,i)=>`<svg width="480" height="400" viewBox="${layerViewBox(layers,i,design.mode,design.board)}">${strandDrawing(strand,{prefix:'export-'+i,mode:design.mode,environment:design.environment,track:tracks[i]})}</svg>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="400" viewBox="0 0 480 400"><rect width="480" height="400" fill="${design.matColor??'#eeeee6'}"/>${base}${drawing}</svg>`;

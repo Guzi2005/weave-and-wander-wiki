@@ -1,6 +1,7 @@
 // The grooves use the same arc-length samples and units as the thread.
 // Cache the milled surface in its own coordinates. Only the projection
 // needs to change while the user tilts the board.
+import {beadWidth} from './mesh.js';
 import {beadSupport} from './render.js';
 export const boards={none:'无底座',walnut:'黑胡桃木',flock:'灰色植绒'};
 const tau=2*Math.PI;
@@ -71,84 +72,92 @@ export function sampleTarget(spec,pitch,point,samples,sample){
   return {well:pos.well,u:tx/w.w,v:ty/w.h,x:tx+w.x,y:ty+w.y};
 }
 
-const recipeKey=({angle,seed,...recipe})=>JSON.stringify(recipe);
-
-// Automatic tray copies are derived from recipes. Remember which ones have
-// been threaded so that the next layout doesn't put them straight back.
-export function threadedSamples(entries,layers,bead,sample){
-  const key=recipeKey(bead);
-  const next=entries.filter(p=>p!==sample?.entry);
-  if(sample&&!sample.custom)next.push({bead,used:sample.copy});
-  else if(!layers.some(layer=>layer.beads.some(b=>recipeKey(b)===key))){
-    // A newly threaded recipe came from outside the automatic supply.
-    if(!next.some(p=>p.used==='all'&&recipeKey(p.bead)===key))next.push({bead,used:'all'});
+// Rolling a bead or varying an unlocked pearl does not create another style.
+export function strandSamples(beads){
+  const kinds=new Map();
+  for(const bead of beads){
+    const {angle,seed,...style}=bead;
+    if(bead.locked)style.seed=seed;
+    const key=JSON.stringify(style,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?
+      Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+    const row=kinds.get(key);
+    if(row)row.count++;
+    else kinds.set(key,{bead,count:1});
   }
-  return next;
+  return [...kinds.values()];
 }
 
-// Freeze the other visible samples at their actual packed positions. Otherwise
-// the next run of the spiral search can pull a neighbour into the vacated gap.
+// Entries are physical beads, not references to recipes on the strand. Pin
+// their actual positions when moving one so a neighbour cannot fill its gap.
 export function movedSamples(entries,samples,sample,target){
-  const positions=new Map();
-  const pins=[];
-  for(const p of samples){
-    const {well,u,v}=p===sample?target:p;
-    const item={well,u,v,bead:p.bead};
-    if(p.custom)positions.set(p.entry,item);
-    else pins.push({...item,copy:p.copy});
-  }
-  return entries.filter(p=>p.copy===undefined).map(p=>positions.get(p)??p).concat(pins);
+  const positions=new Map(samples.map(p=>[p.entry,p===sample?target:p]));
+  return entries.map(entry=>{
+    const position=positions.get(entry);
+    if(!position)return entry;
+    const {well,u,v}=position;
+    return {...entry,well,u,v};
+  });
 }
 
-export function sampleLayout(layers,spec,widthOf,entries=[]){
-  const {wells}=spec;
-  if(!wells.length)return [];
-  const types=new Map();
-  for(const layer of layers)for(const bead of layer.beads){
-    const key=recipeKey(bead);
-    if(!types.has(key))types.set(key,bead);
+export function takeSample(entries,sample){
+  return sample?entries.filter(entry=>entry!==sample.entry):entries;
+}
+
+// The same packing pass handles restored positions, manual drops and presets.
+// A full well rejects additional beads without shrinking or moving earlier ones.
+function placeSample(spec,placed,entry){
+  const {bead,well,u,v,copy}=entry,scale=spec.pixelsPerMm;
+  const basin=spec.wells[well]??spec.wells[0];
+  if(!basin)return;
+  const radius=bead.size*scale*.5*Math.max(1,beadWidth(bead),bead.form?.depth??1);
+  if(radius+5>Math.min(basin.w,basin.h))return;
+  const angle=copy===undefined?.48:.48+copy*1.93;
+  for(let j=0;j<280;j++){
+    const d=Math.sqrt(j/280)*Math.max(basin.w,basin.h)*1.65;
+    const x=u*basin.w+Math.cos(j*2.4+angle)*d,y=v*basin.h+Math.sin(j*2.4+angle)*d;
+    if(box(x,y,basin.w,basin.h,basin.r)>-radius-5+1e-7)continue;
+    if(placed.some(p=>(x+basin.x-p.x)**2+(y+basin.y-p.y)**2<(radius+p.radius+.65)**2))continue;
+    const sample={x:x+basin.x,y:y+basin.y,radius,height:scale*bead.size*beadSupport(bead)/2,
+      bead,scale:scale*bead.size/18,angle,custom:copy===undefined,entry,
+      well:spec.wells.indexOf(basin),u:x/basin.w,v:y/basin.h};
+    placed.push(sample);
+    return sample;
   }
-  // A moved automatic sample still belongs to its recipe and copy. It must
-  // neither consume extra space nor create a fourth copy on reload.
-  const loose=entries.filter(p=>p.copy===undefined&&p.used===undefined);
-  const used=new Set(entries.filter(p=>p.used!==undefined).map(p=>p.used+recipeKey(p.bead)));
-  const pins=new Map(entries.filter(p=>p.copy!==undefined).map(p=>[p.copy+recipeKey(p.bead),p]));
-  if(!types.size&&!loose.length)return [];
-  const scale=spec.pixelsPerMm;
-  const size=bead=>bead.size*scale*.5*Math.max(1,widthOf(bead),bead.form?.depth??1);
-  const kinds=[...types.values()].filter(b=>!used.has('all'+recipeKey(b)));
-  if(!kinds.length&&!loose.length)return [];
-  // A finite well can run out of space. Never miniaturise the stock or
-  // rescale beads already in the well when a new bead is dropped.
+}
+
+export function sampleLayout(spec,entries=[]){
   const placed=[];
-  function place(bead,basin,cx,cy,angle,entry,copy){
-    const custom=copy===undefined;
-    const radius=size(bead);
-    if(radius+5>Math.min(basin.w,basin.h))return;
-    for(let j=0;j<280;j++){
-      const d=Math.sqrt(j/280)*Math.max(basin.w,basin.h)*1.65;
-      const x=cx+Math.cos(j*2.4+angle)*d,y=cy+Math.sin(j*2.4+angle)*d;
-      if(box(x,y,basin.w,basin.h,basin.r)>-radius-5+1e-7)continue;
-      if(placed.some(p=>(x-p.x)**2+(y+basin.y-p.y)**2<(radius+p.radius+.65)**2))continue;
-      placed.push({x,y:y+basin.y,radius,height:scale*bead.size*beadSupport(bead)/2,bead,scale:scale*bead.size/18,angle,custom,entry,copy,
-        well:wells.indexOf(basin),u:x/basin.w,v:y/basin.h});
+  for(const entry of entries)if(entry.used===undefined)placeSample(spec,placed,entry);
+  return placed;
+}
+
+// Only preset selection creates stock. Give every recipe a chance before
+// placing extra copies, and keep manually placed beads ahead of the new batch.
+export function presetSamples(spec,beads,previous,limit,random=Math.random){
+  const entries=previous.filter(p=>p.copy===undefined&&p.used===undefined);
+  if(!spec.wells.length||!beads.length)return entries;
+  const placed=sampleLayout(spec,entries);
+  const kinds=strandSamples(beads).map(({bead})=>({bead,total:1+Math.floor(random()*3)}));
+  for(let i=kinds.length-1;i>0;i--){
+    const j=Math.floor(random()*(i+1));
+    [kinds[i],kinds[j]]=[kinds[j],kinds[i]];
+  }
+  let well=Math.floor(random()*spec.wells.length);
+  for(let copy=0;copy<3;copy++)for(const {bead,total} of kinds){
+    if(entries.length>=limit)return entries;
+    if(copy>=total)continue;
+    const t=random()*Math.PI*2,r=.64*Math.sqrt(random());
+    for(let i=0;i<spec.wells.length;i++){
+      const entry={bead:{...bead},copy,well:(well+i)%spec.wells.length,u:r*Math.cos(t),v:r*Math.sin(t)};
+      const sample=placeSample(spec,placed,entry);
+      if(!sample)continue;
+      entry.u=sample.u;entry.v=sample.v;
+      entries.push(entry);
+      well=(entry.well+1)%spec.wells.length;
       break;
     }
   }
-  for(const entry of loose){
-    const {bead,well,u,v}=entry;
-    const basin=wells[well]??wells[0];
-    place(bead,basin,u*basin.w,v*basin.h,.48,entry);
-  }
-  for(let copy=0;copy<3;copy++)for(const [i,bead] of kinds.entries()){
-    const key=recipeKey(bead);
-    if(used.has(copy+key))continue;
-    const pin=pins.get(copy+key);
-    const basin=wells[pin?.well]??wells[i%wells.length],phase=i*2.39996,offset=kinds.length>wells.length ? .53 : 0;
-    const u=pin?.u??Math.sin(phase)*offset,v=pin?.v??Math.cos(phase)*offset;
-    place(bead,basin,u*basin.w,v*basin.h,phase+copy*1.93,pin,copy);
-  }
-  return placed;
+  return entries;
 }
 
 function ruler(ctx,spec,point){

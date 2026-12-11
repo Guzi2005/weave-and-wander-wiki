@@ -1,7 +1,7 @@
 import {nameDrawing} from '../drawing-name.js';
 import {beadWidth} from './mesh.js';
 import {updatePose} from './recess.js';
-import {boardRenderer,boardSpec,movedSamples,sampleLayout,sampleTarget,threadedSamples,wellPoint} from './board.js';
+import {boardRenderer,boardSpec,movedSamples,presetSamples,sampleLayout,sampleTarget,strandSamples,takeSample,wellPoint} from './board.js';
 import {animateDrop,landingPoints,toss} from './drop.js';
 import {cordDrawing,cordMaterials,defaultCord,updateCordPath} from './cord.js';
 import {sceneView,previewGallery} from './scene-view.js';
@@ -12,7 +12,7 @@ import {hasDie} from './czech.js';
 import {isCut,roundness} from './cuts.js';
 import {catalogue,applyShape,loadLibrary,escapeText,asRecipe} from './library.js';
 import {instantiate,newSeed} from './materials.js';
-import {SHAPES,PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,cordPath,cordPoint,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing,strandFrames,boardSamples,sampleFrames,sampleProjection,strandPose} from './model.js';
+import {SHAPES,MATERIALS,PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,cordPath,cordPoint,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing,strandFrames,boardSamples,sampleFrames,sampleProjection,strandPose} from './model.js';
 import {mountBeadDrag} from './drag.js';
 import {PITCH} from './facets.js';
 import {defaultTray,readTray,saveTray} from './tray.js';
@@ -64,9 +64,14 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   }
   let trayError=false;
   try{tray=readTray(localStorage);}catch{tray=defaultTray();trayError=true;}
-  let state={boardBeads:strand.boardBeads??[],layers:strandLayers(strand),index:strand.activeLayer??0,mode:strand.mode??'bracelet',
+  let state={boardBeads:strand.boardBeads?.filter(p=>p.used===undefined)??[],layers:strandLayers(strand),index:strand.activeLayer??0,mode:strand.mode??'bracelet',
     pinApex:Boolean(strand.pinApex),board:strand.board??'none',environment:strand.environment??'studio',matColor:strand.matColor??'#eeeee6',name,tray,selected:-1,slot:'free'};
   const current=()=>state.layers[state.index];
+  function stockForPreset(layer,mode,board){
+    const layers=state.layers.map((s,i)=>i===state.index?layer:s);
+    return presetSamples(boardSpec(layers,mode,board,strandLayout),layer.beads,state.boardBeads,MAX_BEADS);
+  }
+  if(!drawing)state.boardBeads=stockForPreset(current(),state.mode,state.board);
   function design(){
     const [first,...layers]=state.layers;
     return {schema:'ww-bead-strand',version:1,...first,layers,activeLayer:state.index,
@@ -157,6 +162,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   const previewPresets=previewGallery(ui,signal,()=>page==='design');
   function showPage(next){
     page=next;
+    if(page==='tray')syncCurrentBin();
     action('lab').hidden=page!=='detail';
     scheduleThumbnails();
     if(page==='design'){
@@ -245,24 +251,27 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     {...boardSpecNow.tracks[i],surface:renderBoard.surface()}:undefined;
   const layerBox=index=>layerViewBox(state.layers,index,state.mode,state.board);
   let sampleLayers,sampleKey,sampleBeads,boardSpecNow,samples=[];
-  function addSample(bead,positions,fall){
+  function addSample(bead,positions,fall,from=-1){
     for(const {well,u,v} of positions){
       const entry={well,u,v,bead},next=[...state.boardBeads,entry];
       if(next.length>MAX_BEADS)break;
-      const layout=sampleLayout(state.layers,boardSpecNow,beadWidth,next);
-      if(layout.filter(p=>p.custom).length!==next.filter(p=>p.copy===undefined&&p.used===undefined).length)continue;
+      const landed=sampleLayout(boardSpecNow,next).find(p=>p.entry===entry);
+      if(!landed)continue;
+      entry.u=landed.u;entry.v=landed.v;
       if(fall)toss(entry);
-      apply({boardBeads:next,selected:-1,slot:'free'});
+      const patch={boardBeads:next,selected:-1,slot:'free'};
+      if(from>=0)patch.strand={...current(),beads:current().beads.filter((_,i)=>i!==from)};
+      apply(patch);
       return;
     }
     notice('底座中没有足够空间。',true);
   }
-  function deposit(x,y,bead){
+  function deposit(x,y,bead,from){
     if(!boardSpecNow||base.style.display==='none')return false;
     const point=new DOMPoint(x,y).matrixTransform(base.getScreenCTM().inverse());
     const position=wellPoint(boardSpecNow,view.pitch,point);
     if(!position)return false;
-    addSample(bead,[position],false);
+    addSample(bead,[position],false,from);
     return true;
   }
   function dragSample(node){
@@ -354,7 +363,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     }
     if(sampleLayers!==state.layers||sampleKey!==key||sampleBeads!==state.boardBeads){
       sampleBeads=state.boardBeads;
-      samples=sampleLayout(state.layers,spec,beadWidth,sampleBeads);
+      samples=sampleLayout(spec,sampleBeads);
       container.innerHTML=boardSamples(samples,view.pitch,state.environment,true,renderBoard.surface());
       stopDrops.clear();
       const shade=container.querySelector('[data-sample-shadows]');
@@ -494,22 +503,26 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   },{signal});
   // Changing a material can invalidate dozens of thumbnails. Only finish
   // the latest batch, and leave the whole frame to direct manipulation.
-  const pending=new Map();
+  const pending=new Map(),binPending=new Map();
   let thumbnailFrame=0;
   function renderThumbnails(){
     thumbnailFrame=0;
-    if(signal.aborted||page!=='detail')return;
+    if(signal.aborted||!['detail','tray'].includes(page))return;
+    const queue=page==='tray'?binPending:pending;
     const end=performance.now()+6;
-    if(!moving&&!refineFrame)for(const [btn,recipe] of pending){
-      pending.delete(btn);
+    if(!moving&&!refineFrame)for(const [btn,recipe] of queue){
+      queue.delete(btn);
       if(!btn.isConnected)continue;
-      btn.innerHTML=stamp(recipe,btn.dataset.form?'bead-choice-'+btn.dataset.form:'classic-'+btn.dataset.classic,1,state.environment);
+      const id=queue===binPending?'in-use-'+btn.parentElement.dataset.currentSample:
+        btn.dataset.form?'bead-choice-'+btn.dataset.form:'classic-'+btn.dataset.classic;
+      btn.innerHTML=stamp(recipe,id,1,state.environment);
       if(performance.now()>=end)break;
     }
-    if(pending.size)thumbnailFrame=requestAnimationFrame(renderThumbnails);
+    scheduleThumbnails();
   }
   function scheduleThumbnails(){
-    if(!thumbnailFrame&&page==='detail'&&pending.size)thumbnailFrame=requestAnimationFrame(renderThumbnails);
+    if(!thumbnailFrame&&(page==='detail'&&pending.size||page==='tray'&&binPending.size))
+      thumbnailFrame=requestAnimationFrame(renderThumbnails);
   }
   function previewShapes(bead,color,formId){
     const recipe={material:bead.material,color,finish:bead.finish,...pickGem(bead)};
@@ -520,8 +533,23 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
         pending.set(btn,applyShape(recipe,items.shapes[i]));
     });
   }
+  const currentList=get('[data-current-list]');
+  let currentRows=[],binBeads,binEnvironment;
+  function syncCurrentBin(){
+    if(binBeads===current().beads&&binEnvironment===state.environment)return;
+    binBeads=current().beads;binEnvironment=state.environment;
+    currentRows=strandSamples(binBeads);
+    get('[data-current-bin]').hidden=!currentRows.length;
+    binPending.clear();
+    currentList.innerHTML=currentRows.map(({bead,count},i)=>{
+      const label=`${MATERIALS[bead.material]} · ${SHAPES[bead.shape]} · ${bead.size} mm · ${count} 颗`;
+      return `<button data-current-sample="${i}" aria-label="${label}" title="${label}"><span data-current-art></span><span>×${count}</span></button>`;
+    }).join('');
+    currentList.querySelectorAll('[data-current-art]').forEach((node,i)=>binPending.set(node,currentRows[i].bead));
+  }
   function draw(typing=false){
     drawRing(typing&&placed());
+    if(page==='tray')syncCurrentBin();
     const {beads,length}=current(),bead=brush(),slot=placed()?null:currentSlot();
     action('try-on').disabled=!state.layers.some(s=>s.beads.length);
     const picker=get('[data-layer-choice]');
@@ -779,6 +807,12 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     if(b.dataset.board){if(state.board!==b.dataset.board)apply({board:b.dataset.board});return;}
     if(b.dataset.light){if(b.dataset.light!==state.environment)apply({environment:b.dataset.light});return;}
     if(b.dataset.page){showPage(page===b.dataset.page?null:b.dataset.page);return;}
+    if(b.dataset.currentSample!==undefined){
+      const {bead}=currentRows[+b.dataset.currentSample];
+      apply({tray:freeTray(bead),slot:'free',selected:-1});
+      showPage('detail');
+      return;
+    }
     if(b.dataset.slot){
       const s=trayView.find(s=>s.key===b.dataset.slot);
       apply({tray:freeTray(s.bead),slot:s.key});
@@ -802,9 +836,9 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     if(b.dataset.beadColor)return edit('color',b.dataset.beadColor);
     if(b.dataset.beadPreset!==undefined){
       const key=b.dataset.beadPreset,empty=key==='empty',next=empty?null:makePreset(presetIndex(key));
-      const {mode,pinApex,board}=next??{};
-      apply({strand:empty?{...current(),beads:[]}:{...next,cord:current().cord},selected:-1,
-        boardBeads:state.boardBeads.filter(p=>p.used===undefined),...(mode?{mode}:{}),...(board?{board}:{}),pinApex:Boolean(pinApex),
+      const {mode=state.mode,pinApex,board=state.board}=next??{};
+      const strand=empty?{...current(),beads:[]}:{...next,cord:current().cord};
+      apply({strand,selected:-1,boardBeads:stockForPreset(strand,mode,board),mode,board,pinApex:Boolean(pinApex),
         name:id?state.name:empty?'我的串珠':PRESETS[presetIndex(key)].name,slot:'free'});return;
     }
     switch(b.dataset.beadAction){
@@ -916,17 +950,14 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   function discard(from,stock){
     renderedStrand=null;
     if(stock){
-      const boardBeads=stock.custom?state.boardBeads.filter(entry=>entry!==stock.entry):
-        threadedSamples(state.boardBeads,state.layers,stock.bead,stock);
-      if(boardBeads.length>MAX_BEADS){drawRing();notice('底座记录已满。',true);return;}
-      apply({boardBeads});
+      apply({boardBeads:takeSample(state.boardBeads,stock)});
     }else if(from>=0&&from<current().beads.length){
       const beads=current().beads.filter((_,i)=>i!==from);
       apply({strand:{...current(),beads},selected:-1,slot:'free'});
     }
   }
   const gestures=mountBeadDrag({ui,ring,stage,signal,notice,discard,
-    context:()=>({strand:current(),selected:state.selected,free:free(),view,board:state.board!=='none',samples}),
+    context:()=>({strand:current(),selected:state.selected,free:free(),view,board:state.board!=='none',samples,currentRows}),
     focus:index=>{focused=focused===index?-1:index;view={...view,panX:0,panY:0,zoom:focused>=0?1.2:1};drawRing();},
     select:index=>apply({selected:index},{record:false}),
     edit:()=>{if(page&&page!=='detail')showPage('detail');},
@@ -937,9 +968,8 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       const beads=current().beads.slice();beads[index]={...beads[index],angle:degrees};
       apply({strand:{...current(),beads}},{record});
     },
-    commit(strand,selected,previewView,changedOrder,transfer){
-      const boardBeads=transfer?threadedSamples(state.boardBeads,state.layers,transfer.source,transfer.stock):state.boardBeads;
-      if(boardBeads.length>MAX_BEADS){renderedStrand=null;drawRing();notice('底座中没有足够空间。',true);return;}
+    commit(strand,selected,previewView,changedOrder,stock){
+      const boardBeads=takeSample(state.boardBeads,stock);
       view={...view,...previewView};renderedStrand=null;
       apply({strand,selected,boardBeads},{record:changedOrder});
     },

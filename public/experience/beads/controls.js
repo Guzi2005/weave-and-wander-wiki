@@ -45,7 +45,7 @@ export function trayGroups(tray){
 
 export function studioMarkup(){
   return `<div class="bead-studio">
-    <div data-discard aria-hidden="true"><span>${toolIcon('Trash2')}<small>丢弃</small></span></div>
+    <div data-discard aria-hidden="true"></div>
     <div class="bead-context" role="menu" hidden><button role="menuitem" data-context-reset>${toolIcon('Orbit')}重设视角</button></div>
     <section class="bead-board" aria-label="排珠台">
       <header class="bead-titlebar"><div class="bead-title">
@@ -70,6 +70,7 @@ export function studioMarkup(){
     <aside class="bead-panel" id="bead-inspector"><header class="bead-panel-head"><h2 data-panel-name></h2><button class="bead-lab-link" data-bead-action="lab" title="在新标签页编辑当前珠子">材质实验室 ↗</button><button aria-label="收起工具" data-bead-action="collapse">${toolIcon('ChevronRight')}</button></header>
     <div class="bead-panel-scroll">
       <div data-panel="tray">
+        <section class="bead-bin" data-current-bin hidden><h3>本串</h3><div class="bead-samples" data-current-list></div></section>
         <div data-tray-groups></div><button class="bead-text-action" data-bead-action="collect">＋ 收入当前样珠</button></div>
       <div data-panel="detail" hidden>
         <label class="bead-slot-name" hidden>样珠名称<input data-slot-name maxlength="40"></label>

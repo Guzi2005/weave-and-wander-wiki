@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseBead,parseLibraryItem} from '../public/experience/beads/recipe.js';
-import {boardSpec,movedSamples,sampleLayout,sampleTarget,wellPoint} from '../public/experience/beads/board.js';
-import {beadWidth} from '../public/experience/beads/mesh.js';
+import {boardSpec,movedSamples,presetSamples,sampleLayout,sampleTarget,wellPoint} from '../public/experience/beads/board.js';
 import {boardSamples,makePreset,layerViewBox,parseStrand,sampleFrames,sampleProjection,strandDrawing,strandFrames,strandLayout} from '../public/experience/beads/model.js';
 import {catalogue} from '../public/experience/beads/library.js';
 import {SPRING_PRESETS} from '../public/experience/beads/spring.js';
@@ -31,7 +30,7 @@ test('槽沿只遮住近侧低处，正反侧视都可见珠顶，空槽的穿�
 
 test('托盘、拖拽和串珠共用毫米尺寸和投影，侧视时不整体消失',()=>{
   const s=makePreset('cat-eye'),spec=boardSpec([s],s.mode,s.board,strandLayout);
-  const stock=sampleLayout([s],spec,beadWidth),track=spec.tracks[0];
+  const stock=sampleLayout(spec,presetSamples(spec,s.beads,[],256,()=>.4)),track=spec.tracks[0];
   for(const pitch of [-1.38,.69,1.38]){
     const view={pitch,yaw:.08,track};
     const plan=preparePlacement(s,s.beads[0],0,view);
@@ -52,7 +51,7 @@ const draw=(bead,pitch=0)=>renderPixels(bead,0,pitch,'studio',101,24);
 test('拖动后的分帧精绘与一次绘制一致，投影落在槽底且不会盖住相邻珠子',()=>{
   const strand=makePreset('cat-eye'),pitch=.68;
   const spec=boardSpec([strand],strand.mode,strand.board,strandLayout);
-  const samples=sampleLayout([strand],spec,beadWidth);
+  const samples=sampleLayout(spec,presetSamples(spec,strand.beads,[],256,()=>.4));
   const finish=(frames,count)=>{
     for(let i=0;i<count;i++)assert.equal(frames.next().done,false);
     const last=frames.next();
@@ -89,30 +88,32 @@ test('倾斜时可把自由珠放进两个样珠槽并随图纸保存，串长�
   });
   const saved=parseStrand({...strand,boardBeads});
   assert.deepEqual(saved,{...strand,boardBeads});
-  const samples=sampleLayout([strand],spec,beadWidth,saved.boardBeads);
+  const samples=sampleLayout(spec,saved.boardBeads);
   assert.deepEqual(samples.filter(p=>p.custom).map(p=>p.bead),boardBeads.map(p=>p.bead));
   assert.equal(wellPoint(spec,pitch,{x:300,y:0}),null);
   assert.throws(()=>parseStrand({...strand,boardBeads:[{...boardBeads[0],u:2}]}));
 });
 
-test('拖动已入槽和自动样珠保留相邻位置，倾斜时按珠心投影，保存后不增加副本',()=>{
+test('拖动已入槽和预设样珠保留相邻位置，倾斜时按珠心投影，保存后不增加副本',()=>{
   const s=makePreset('cat-eye'),spec=boardSpec([s],s.mode,s.board,strandLayout),pitch=.84;
   const project=({x,y,radius})=>{
     const m=1/(1-.18*y*Math.sin(pitch)/150);
     return {x:x*m,y:(y*Math.cos(pitch)+(9-radius)*Math.sin(pitch))*m};
   };
-  for(const entries of [[],[{well:0,u:0,v:0,bead:s.beads[0]}]]){
-    const samples=sampleLayout([s],spec,beadWidth,entries),sample=samples[0];
-    const y=entries.length?-24:75;
+  for(const custom of [true,false]){
+    const entries=[{well:0,u:0,v:0,bead:s.beads[0],...(!custom?{copy:1}:{})},
+      {well:0,u:.58,v:0,bead:s.beads[1],copy:0}];
+    const samples=sampleLayout(spec,entries),sample=samples[0];
+    const y=custom?-24:75;
     const target=sampleTarget(spec,pitch,project({...sample,x:0,y}),samples,sample);
     assert.ok(target&&Math.abs(target.y-y)<1e-6);
     assert.equal(sampleTarget(spec,pitch,project(samples[1]),samples,sample),null);
     assert.equal(sampleTarget(spec,pitch,{x:600,y:0},samples,sample),null);
     const boardBeads=movedSamples(entries,samples,sample,target);
     const saved=parseStrand(JSON.parse(JSON.stringify({...s,boardBeads})));
-    const after=sampleLayout([saved],spec,beadWidth,saved.boardBeads);
+    const after=sampleLayout(spec,saved.boardBeads);
     assert.equal(after.length,samples.length);
-    assert.equal(after.filter(p=>p.custom).length,entries.length);
+    assert.equal(after.filter(p=>p.custom).length,Number(custom));
     for(const [i,p] of after.entries()){
       const old=i?samples[i]:target;
       assert.ok(Math.hypot(p.x-old.x,p.y-old.y)<1e-6);
@@ -121,11 +122,11 @@ test('拖动已入槽和自动样珠保留相邻位置，倾斜时按珠心投�
   }
 });
 
-test('珠盘样珠按配方去重，落在凹槽内，不计入作品',()=>{
+test('预设优先摆入各配方的首颗样珠，落在凹槽内，不计入作品',()=>{
   for(const id of ['clover','cat-eye','frosted']){
     const s=makePreset(id),before=structuredClone(s);
     const spec=boardSpec([s],s.mode,'flock',strandLayout);
-    const loose=sampleLayout([s],spec,beadWidth);
+    const loose=sampleLayout(spec,presetSamples(spec,s.beads,[],256,()=>.92));
     assert.deepEqual(s,before);
     if(id==='cat-eye')assert.equal(loose.length,9);
     const colors=new Set(loose.map(p=>p.bead.color));
