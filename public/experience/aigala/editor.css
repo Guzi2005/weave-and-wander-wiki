@@ -91,6 +91,14 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   min-height: 0;
 }
 
+.ag-studio, .ag-studio * {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ag-studio :is(input[type=text],textarea,[contenteditable=true]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
 .ag-studio {
   position: relative;
   width: 100%;
@@ -521,21 +529,6 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   transition-delay: 0s;
 }
 
-.ag-drawer-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px 9px;
-}
-
-.ag-drawer-head h2 {
-  margin: 0;
-  font: 400 18px / 1.25 var(--ag-title-font);
-  color: var(--ink);
-}
-
 .ag-panel-scroll {
   flex: 1;
   min-height: 0;
@@ -631,8 +624,8 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
 
 /* 节点参数 */
 .ag-drawer .ag-section {
-  padding-bottom: 10px;
-  margin-bottom: 10px;
+  padding-bottom: 4px;
+  margin-bottom: 8px;
   border-bottom: 0;
 }
 
@@ -774,6 +767,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   margin-bottom: 8px;
 }
 
+.ag-row-head [data-ag-winding-count] { color: var(--ink-soft); font-size: 12px; }
 .ag-row-head h3 {
   margin: 0;
 }
@@ -899,7 +893,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   .ag-studio .ag-frame {left:calc(clamp(135px,18vw,264px) + var(--ag-gutter))}
 }
 @media (max-width:720px) {
-  .ag-plan {width:23vw;top:calc(var(--ag-hud) + 72px)}
+  .ag-plan {width:23vw;top:calc(var(--ag-hud) + 42px)}
   .ag-studio.tools-open .ag-plan {bottom:calc(var(--ag-sheet) + var(--ag-lower) + 8px)}
   .ag-studio .ag-frame {left:20vw}
 }
@@ -1143,6 +1137,19 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   .ag-frame { top: calc(var(--ag-hud) + 76px); }
 }
 
+@media (orientation: portrait) {
+  .ag-studio .ag-rail { flex-direction:column-reverse; padding:3px; gap:1px; }
+  .ag-studio .ag-rail button.ag-nodes { width:38px; height:38px; padding:0; }
+  .ag-rail .ag-nodes span, .ag-tabs button span { display:none; }
+  .ag-tabs button { height:38px; }
+  .ag-tabs button .xp-tool-icon { width:20px; height:20px; }
+  .ag-studio .ag-rail button[data-tip]::after {right:calc(100% + 6px);top:4px}
+}
+@media (orientation:portrait) and (min-width:721px) {
+  .ag-studio .ag-rail {right:calc(var(--ag-gutter) + var(--ag-drawer) + 8px)}
+  .ag-studio:not(.tools-open) .ag-rail {right:var(--ag-gutter)}
+  .ag-studio .ag-drawer {top:calc(var(--ag-hud) + 8px)}
+}
 @media (max-width: 720px) {
   .xp-app-shell[data-app="aigala"] {
     --ag-gutter: 10px;
@@ -1160,7 +1167,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   .ag-subline span:nth-child(n+3) { display: none; }
   .ag-rail { top: calc(var(--ag-hud) + 5px); }
   .ag-rail button.ag-rail-util { display: none; }
-  .ag-frame { top: calc(var(--ag-hud) + 59px); }
+  .ag-frame { top: calc(var(--ag-hud) + 34px); }
   .ag-studio.tools-open .ag-frame {
     bottom: calc(var(--ag-sheet) + var(--ag-lower) + 6px);
     right: var(--ag-gutter);
@@ -1171,15 +1178,11 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
     height: var(--ag-sheet);
     transform: translateY(10px);
   }
-  .ag-studio.tools-open .ag-rail {
-    flex-direction: column-reverse;
-  }
+
   .ag-studio.tools-open .ag-rail button.ag-rail-util { display: inline-flex; }
   .ag-studio.tools-open :is(.ag-dock,.ag-dock-handle,.ag-environment) { display: none; }
   .ag-tabs { padding: 6px 8px 0; }
-  .ag-tabs button { height: 44px; gap: 2px; }
-  .ag-drawer-head { padding: 3px 12px; }
-  .ag-drawer-head h2 { font-size: 16px; }
+  .ag-tabs button { height: 38px; gap: 2px; }
 
   .ag-panel-scroll { padding: 5px 13px 10px; }
   .ag-save-tools { padding: 6px 10px; }
@@ -1230,7 +1233,6 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   .ag-studio.tools-open .ag-frame { top: calc(var(--ag-hud) + 28px); right: min(49vw, 372px); bottom: var(--ag-lower); }
   .ag-tabs button { height: 34px; }
   .ag-tabs .xp-tool-icon { display: none; }
-  .ag-drawer-head { padding: 4px 12px; }
   .ag-caption { max-width: 38vw; top: var(--ag-hud); }
 }
 

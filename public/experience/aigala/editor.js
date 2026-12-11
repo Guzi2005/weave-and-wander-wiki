@@ -39,7 +39,6 @@ const RAIL_ICONS = {
   physics: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v5"/><circle cx="12" cy="11.5" r="2.5"/><path d="M5 13.5c0 3 3.1 5.2 7 5.2s7-2.2 7-5.2"/><path d="M17.2 11.2L19.5 13.5l-2.8 1.4"/></svg>',
   undo: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
   redo: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>',
-  save: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a1 1 0 0 1 1 1V20l-6.5-4.2L5.5 20V5.5a1 1 0 0 1 1-1z"/></svg>',
   ar: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.2"/></svg>',
   dice: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-14 12 12)"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path stroke-width="2.8" stroke-linecap="round" d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></g></svg>',
   reset: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5a7.5 7.5 0 1 1 1.6 6.2"/><path d="M4.5 5v5.5H10"/></svg>',
@@ -191,21 +190,15 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     <nav class="ag-rail" aria-label="编辑工具栏">
       <button type="button" class="ag-rail-util" data-ag-action="undo" data-tip="撤销" aria-label="撤销" disabled>${RAIL_ICONS.undo}</button>
       <button type="button" class="ag-rail-util" data-ag-action="redo" data-tip="重做" aria-label="重做" disabled>${RAIL_ICONS.redo}</button>
-      <button type="button" class="ag-rail-util ag-rail-save" data-ag-action="save" data-tip="存入素材柜" aria-label="存入素材柜">${RAIL_ICONS.save}</button>
-      <button type="button" class="ag-nodes" data-ag-action="nodes" aria-expanded="false" aria-controls="ag-node-menu">${RAIL_ICONS.nodes}节点</button>
+      <button type="button" class="ag-nodes" aria-label="节点" title="节点" data-ag-action="nodes" aria-expanded="false" aria-controls="ag-node-menu">${RAIL_ICONS.nodes}<span>节点</span></button>
     </nav>
 
     <aside class="ag-drawer" id="ag-node-menu" aria-label="参数化节点面板" inert>
       <nav class="ag-tabs" aria-label="节点分类">
         ${TAB_META.map(([id, label, shortLabel]) => `
-          <button type="button" data-ag-tab="${id}" aria-label="${label}" aria-pressed="false">${RAIL_ICONS[id]}${shortLabel}</button>
+          <button type="button" data-ag-tab="${id}" aria-label="${label}" title="${label}" aria-pressed="false">${RAIL_ICONS[id]}<span>${shortLabel}</span></button>
         `).join('')}
       </nav>
-      <header class="ag-drawer-head">
-        <div>
-          <h2 data-ag-drawer-title>${TAB_META[0][1]}</h2>
-        </div>
-      </header>
       <div class="ag-panel-scroll" data-ag-body></div>
       <footer class="ag-save-tools">
         <button type="button" class="ag-primary" data-ag-action="save" data-ag-save-main>存入素材柜</button>
@@ -236,13 +229,11 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   const stageEl = root.querySelector('[data-ag-stage]');
   const svgEl = root.querySelector('[data-ag-svg]');
   const bodyEl = root.querySelector('[data-ag-body]');
-  const drawerTitleEl = root.querySelector('[data-ag-drawer-title]');
   const plan = root.querySelector('.ag-plan');
   const summaryEl = root.querySelector('[data-ag-summary]');
   const undoBtn = root.querySelector('[data-ag-action="undo"]');
   const redoBtn = root.querySelector('[data-ag-action="redo"]');
   const saveMainBtn = root.querySelector('[data-ag-save-main]');
-  const railSaveBtn = root.querySelector('.ag-rail-save');
   const menus = [...drawer.querySelectorAll('details.ag-export-menu')];
 
   function syncTelemetry(tel) {
@@ -279,6 +270,19 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     else renderPlan();
     syncToolbar();
     notice('');
+  }
+
+  function switchDesign(next, refit) {
+    commit(next, {refit});
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (viewMode === '3d') {
+      preview?.flick({torque: 2.6, swingX: .22, swingZ: .94});
+    } else {
+      svgEl.querySelector('svg')?.animate(
+        [0, -3, 2, -1, .4, 0].map(angle => ({transform: `rotate(${angle}deg)`, transformOrigin: '50% 0'})),
+        {duration: 620, easing: 'ease-out'}
+      );
+    }
   }
 
   function renderSvgStage() {
@@ -318,20 +322,10 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     studioEl.dataset.view = viewMode;
     studioEl.dataset.tab = tab;
 
-    const meta = TAB_META.find(([id]) => id === tab) || TAB_META[0];
-    if (drawerTitleEl) drawerTitleEl.textContent = meta[1];
-
-
     undoBtn.disabled = past.length === 0;
     redoBtn.disabled = future.length === 0;
     const saveText = savedId ? '保存修改' : '存入素材柜';
     if (saveMainBtn) saveMainBtn.textContent = saveText;
-    if (railSaveBtn) {
-      railSaveBtn.dataset.tip = saveText;
-      railSaveBtn.setAttribute('aria-label', saveText);
-      railSaveBtn.setAttribute('aria-pressed', String(Boolean(savedId)));
-    }
-
     root.querySelectorAll('[data-ag-tab]').forEach(b => {
       b.setAttribute('aria-pressed', String(toolsOpen && b.dataset.agTab === tab));
     });
@@ -459,11 +453,10 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
         </div>
         <div class="ag-section">
           <div class="ag-row-head">
-            <h3>绕线方式</h3>
+            <span data-ag-winding-count>${e.doubleSided ? '每面' : '正面'} ${turns} 匝</span>
             <button type="button" data-ag-flip>翻面查看</button>
           </div>
           <div class="ag-radio-row">
-            <span data-ag-winding-count>${e.doubleSided ? '每面' : '正面'} ${turns} 匝</span>
             <div>
               <button type="button" data-ag-sided="single" aria-pressed="${!e.doubleSided}">单面露骨架</button>
               <button type="button" data-ag-sided="double" aria-pressed="${e.doubleSided}">双面绕线</button>
@@ -484,7 +477,6 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
           ${slider('eye.fuzzDensity', '绒毛密度', 0, 1, .01, e.fuzzDensity)}
         </div>
         <div class="ag-section">
-          <h3>竹木骨架几何</h3>
           <div class="ag-radio-row">
             <span>骨架臂数 <b>${e.arms}</b></span>
             <div>${[4, 6, 8].map(n => `<button type="button" data-ag-arms="${n}" aria-label="${n} 臂骨架" aria-pressed="${String(e.arms === n)}"></button>`).join('')}</div>
@@ -535,12 +527,11 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
           </div>
         </div>
         <div class="ag-section">
-          <div class="ag-row-head">
-            <h3>${p.arrangement === 'paired' ? '正面与背面撞色配色' : '绒球配色模式'}</h3>
-            ${p.arrangement === 'paired' ? `<button type="button" data-ag-pom-swap>前后对调</button>` : ''}
-          </div>
           <div class="ag-radio-row">
-            <span>配色方式</span>
+            <div class="ag-row-head">
+              <span>配色方式</span>
+              ${p.arrangement === 'paired' ? `<button type="button" data-ag-pom-swap>前后对调</button>` : ''}
+            </div>
             <div>${[['uniform', '统一单色'], ['axis', '纵横撞色'], ['custom', '各角独立']].map(([v, l]) =>
               `<button type="button" data-ag-pom-mode="${v}" aria-pressed="${String(p.colorMode === v)}">${l}</button>`
             ).join('')}</div>
@@ -590,7 +581,6 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
             ${branches.length > 1 ? `<label><input type="checkbox" data-ag="tails.symmetric" ${t.symmetric ? 'checked':''}>各股同步</label>` : ''}
           </div>
           ${!cordSelected && curNode ? renderNodeInspector(curNode) : `
-          <h3>顶部挂绳</h3>
           <label class="ag-toggle"><span>附件 · 铜挂环</span><input type="checkbox" data-ag="cord.ring" ${c.ring ? 'checked' : ''}></label>
           <div class="ag-radio-row">
             <span>挂绳式样</span>
@@ -632,14 +622,12 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     const ph = design.physics;
     bodyEl.innerHTML = `
       <div class="ag-section">
-        <h3>物理参数</h3>
         ${slider('physics.gravity', '重力倍率', 0.4, 2.0, 0.05, ph.gravity, '×')}
         ${slider('physics.damping', '空气阻尼', 0.02, 0.32, 0.01, ph.damping, '')}
         ${slider('physics.cordStiffness', '悬绳回弹', 0.3, 2.4, 0.05, ph.cordStiffness, '×')}
         <label class="ag-toggle"><span>分支碰撞排斥</span><input type="checkbox" data-ag="physics.chainCollision" ${ph.chainCollision ? 'checked' : ''}></label>
       </div>
       <div class="ag-section">
-        <h3>运动测试</h3>
         <div class="ag-motion-grid">
           <button type="button" data-ag-motion="manual:0" aria-pressed="${String(spinMode === 'manual')}">自由手拨</button>
           <button type="button" data-ag-motion="breeze:0" aria-pressed="${String(spinMode === 'breeze')}">山风微晃</button>
@@ -1035,7 +1023,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       if (!preset) return;
       if (!savedId) name = preset.name;
       selectedBand = 0;
-      commit(makeAigalaPreset(preset.id), { refit: true });
+      switchDesign(makeAigalaPreset(preset.id), true);
       return;
     }
     if (btn.hasAttribute('data-ag-flip')) {
@@ -1337,7 +1325,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       openAigalaArDialog(() => parseAigala(design), signal);
     } else if (['randomize','random-structure','random-both'].includes(action)) {
       menus.forEach(menu => menu.open = false);
-      commit(randomDesign(design, action), { refit: action !== 'randomize' });
+      switchDesign(randomDesign(design, action), action !== 'randomize');
     } else if (action === 'flick') {
       preview?.flick({ torque: 7.5, swingX: 0.55, swingZ: 1.4 });
     } else if (action === 'twist') {
