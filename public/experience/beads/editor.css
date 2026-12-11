@@ -253,6 +253,8 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-board-center [data-board-sample]{cursor:grab}
 .bead-board-center.bead-dragging [data-board-sample]{cursor:grabbing}
 .bead-board-center [data-board-sample]:hover{filter:drop-shadow(0 0 2px #fff)}
+.bead-studio :is([data-slot],[data-classic],[data-bead-action=free]) svg{filter:drop-shadow(1px 2px 1px #20120b52) drop-shadow(3px 4px 3px #24170c33)}
+.bead-studio[data-light=flat] :is([data-slot],[data-classic],[data-bead-action=free]) svg{filter:drop-shadow(1px 2px 0 #20120b42)}
 .bead-presets{gap:6px}
 .bead-studio .bead-presets button{display:grid;justify-items:center;gap:3px;padding:5px 3px 7px;background:#ffffff52}
 .bead-presets svg{width:100%;height:88px;pointer-events:none}

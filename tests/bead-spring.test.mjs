@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {parseBead,parseLibraryItem} from '../public/experience/beads/recipe.js';
 import {boardSpec,movedSamples,sampleLayout,sampleTarget,wellPoint} from '../public/experience/beads/board.js';
 import {beadWidth} from '../public/experience/beads/mesh.js';
-import {makePreset,layerViewBox,parseStrand,strandLayout} from '../public/experience/beads/model.js';
+import {boardSamples,makePreset,layerViewBox,parseStrand,sampleFrames,sampleProjection,strandDrawing,strandFrames,strandLayout} from '../public/experience/beads/model.js';
 import {catalogue} from '../public/experience/beads/library.js';
 import {SPRING_PRESETS} from '../public/experience/beads/spring.js';
 import {renderPixels} from '../public/experience/beads/render.js';
@@ -11,6 +11,34 @@ import {pressedMould} from '../public/experience/beads/pressed-mould.js';
 import {dieFor} from '../public/experience/beads/dies.js';
 
 const draw=(bead,pitch=0)=>renderPixels(bead,0,pitch,'studio',101,24);
+
+test('拖动后的分帧精绘与一次绘制一致，投影落在槽底且不会盖住相邻珠子',()=>{
+  const strand=makePreset('cat-eye'),pitch=.68;
+  const spec=boardSpec([strand],strand.mode,strand.board,strandLayout);
+  const samples=sampleLayout([strand],spec,beadWidth);
+  const finish=(frames,count)=>{
+    for(let i=0;i<count;i++)assert.equal(frames.next().done,false);
+    const last=frames.next();
+    assert.equal(last.done,true);
+    return last.value;
+  };
+  for(const environment of ['studio','strong','flat']){
+    const view={pitch,environment,interactive:true};
+    const ring=finish(strandFrames(strand,view),strand.beads.length);
+    assert.equal(ring,strandDrawing(strand,view));
+    const markup=finish(sampleFrames(samples,pitch,environment,true),samples.length);
+    assert.equal(markup,boardSamples(samples,pitch,environment,true));
+    assert.equal(markup.includes('id="well-contact"'),environment!=='flat');
+    assert.equal(ring.includes('id="strand-cast"'),environment!=='flat');
+    assert.ok(markup.lastIndexOf('fill="url(#well-cast)"')<markup.indexOf('data-board-sample="0"'));
+    assert.doesNotMatch(ring+markup,/NaN|Infinity|feGaussianBlur/);
+  }
+  const sample=samples[0],pose=sampleProjection(sample,pitch);
+  const y=transform=>Number(transform.split(' ')[1].split(')')[0]);
+  assert.ok(y(pose.shadow)>y(pose.transform));
+  const upright=sampleProjection(sample,0);
+  assert.equal(y(upright.shadow),y(upright.transform));
+});
 
 test('倾斜时可把自由珠放进两个样珠槽并随图纸保存，串长和串内珠不变',()=>{
   const strand=makePreset('clover'),pitch=.72;

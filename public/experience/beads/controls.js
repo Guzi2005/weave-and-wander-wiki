@@ -2,7 +2,7 @@ import {boards} from './board.js';
 import {hasDie} from './czech.js';
 import {isCut} from './cuts.js';
 import {toolIcon} from '../skirt-controls.js';
-import {SHAPES,MATERIALS,PRESETS,MAX_LENGTH,MAX_SIZE,MIN_SIZE,GEM_KEYS} from './model.js';
+import {MATERIALS,PRESETS,MAX_LENGTH,MAX_SIZE,MIN_SIZE,GEM_KEYS} from './model.js';
 import {beadWidth} from './mesh.js';
 import {beadStamp} from './facets.js';
 import {isSpecialSlot} from './tray.js';
@@ -28,8 +28,7 @@ export function stamp(bead,id,scale=1,environment='studio'){
 }
 function choices(field,labels){
   return Object.entries(labels).map(([key,label])=>{
-    const icon=field==='shape'?stamp({shape:key,material:'ceramic',color:'#76a18e'},'bead-choice-'+key):'';
-    return `<button data-choice="${field}" value="${key}" title="${label}" aria-label="${label}" aria-pressed="false">${icon}<span>${label}</span></button>`;
+    return `<button data-choice="${field}" value="${key}" title="${label}" aria-label="${label}" aria-pressed="false"><span>${label}</span></button>`;
   }).join('');
 }
 function historyButton(redo){
@@ -71,7 +70,7 @@ export function studioMarkup(){
         <div data-tray-groups></div><button class="bead-text-action" data-bead-action="collect">＋ 收入当前样珠</button></div>
       <div data-panel="detail" hidden>
         <label class="bead-slot-name" hidden>样珠名称<input data-slot-name maxlength="40"></label>
-        <fieldset class="bead-choices"><legend>珠型 <span data-shape-name></span></legend><div class="bead-shapes">${choices('shape',Object.fromEntries(Object.entries(SHAPES).filter(([key])=>key!=='facet')))}</div></fieldset>
+        <fieldset class="bead-choices"><legend>珠型 <span data-shape-name></span></legend><div class="bead-shapes"></div></fieldset>
         <div class="bead-pearl-tools" data-pearl-tools hidden><button data-bead-action="shuffle">换一颗</button><button data-bead-action="lock">锁定珠形</button></div><label class="bead-gem-row bead-finish"><span>圆润度</span><input type="range" data-gem-field="roundness" min="0" max="100" step="1" aria-label="圆润度"><output data-gem-val="roundness"></output></label>
         <fieldset class="bead-choices"><legend>材质</legend><div class="bead-materials">${choices('material',MATERIALS)}</div><div class="bead-classics" data-classics></div>
           <div data-personal hidden><small>我的预设</small><div class="bead-classics" data-personal-list></div></div></fieldset>

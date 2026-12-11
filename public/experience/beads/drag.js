@@ -109,7 +109,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
       shadow.getAnimations().forEach(animation=>animation.cancel());
       node.setAttribute('transform',move);
       node.lastElementChild.setAttribute('transform',`rotate(${direction-figure.tangent}) scale(${scale})`);
-      shadow.setAttribute('transform',`${move} scale(${scale}) translate(2.3 4.7) rotate(${direction-figure.tangent})`);
+      shadow.setAttribute('transform',`${move} scale(${scale})${view.environment==='flat'?` translate(1 1.5) rotate(${direction-figure.tangent})`:''}`);
       if(start&&Math.hypot(start.x-x,start.y-y)>.15){
         const timing={duration:90,easing:'ease-out'};
         node.animate([{transform:`translate(${start.x}px,${start.y}px)`},{transform:`translate(${x}px,${y}px)`}],

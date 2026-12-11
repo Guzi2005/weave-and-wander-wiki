@@ -9,6 +9,7 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 .xp [hidden]{display:none!important}
 .xp-app-shell{position:fixed;inset:0;z-index:2000;padding:0;display:flex;flex-direction:column;overflow:hidden;background:#e9ede7;--paper:#f6f5ef;--ink:#223b3e;--ink-soft:#73827e;--sage:#296d65;--line:#d8ded5;--sans:"Segoe UI","Microsoft YaHei",sans-serif;font-family:var(--sans)}
 .xp-hud{height:52px;flex:none;display:flex;align-items:center;gap:13px;padding:0 18px;background:#172a30;color:#e7ede5;border-bottom:1px solid #ffffff13;z-index:5}
+.xp-app-shell:not([data-app=shelf]) .xp-hud h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .xp-hud h1{font:500 14px var(--sans);margin:0;color:inherit;white-space:nowrap}
 .xp-hud a,.xp-hud button{color:inherit}
 .xp-hud .xp-back{font:24px var(--sans);padding:4px 10px 5px 0;border-right:1px solid #ffffff20;line-height:1}
@@ -39,7 +40,6 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 .xp-inspector-head h2{font:600 13px var(--sans);margin:0;letter-spacing:.1em}
 .xp-inspector-head button{display:none;border:0;font-size:22px;padding:0 5px;line-height:1;background:none}
 .xp-inspector-scroll{min-height:0;flex:1;overflow:auto;padding:16px;overscroll-behavior:contain}
-.xp-design-name{display:flex;flex-direction:column;gap:5px;color:#71847d}
 .xp-app-shell input:not([type=color]):not([type=file]),.xp-app-shell select{border-radius:5px;background:#fff9;border-color:#d7ded5;min-height:33px}
 .xp-presets{display:flex;gap:7px;margin:12px 0 18px}
 .xp-presets button{flex:1;border-radius:5px;padding:7px 5px;background:#e9ece4;font-size:11px}
@@ -407,12 +407,9 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 
 .xp-app-shell[data-app=palette] .xp-workarea{padding:0}
 .loom-toolbar.xp-toolbar{padding:10px clamp(12px,3vw,32px);margin:0;justify-content:space-between;gap:8px 20px}
-.loom-toolbar .loom-title{min-width:0;flex:1 1 16rem}
-.loom-title input{width:min(100%,24rem);min-width:0;flex:1}
 .loom-files{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 @media(max-width:600px){
   .loom-toolbar.xp-toolbar{gap:6px}
-  .loom-toolbar .loom-title{flex-basis:100%}
   .loom-files .xp-file-button,.loom-files button{padding:7px 10px}
 }
 

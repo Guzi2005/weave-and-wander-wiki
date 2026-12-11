@@ -167,11 +167,12 @@ function ruler(ctx,spec,point){
     }
   }
 }
-function bake(spec,point){
+export function bakeBoard(spec,point,preview=false){
   const {rx,ry,tracks,material,mode}=spec;
   const chain=mode==='necklace',walnut=material==='walnut';
-  const k=Math.min(2.7,610/ry),w=Math.ceil((rx+2)*k)*2,h=Math.ceil((ry+2)*k)*2;
-  const tile=document.createElement('canvas');tile.width=w;tile.height=h;
+  const k=preview?.8:Math.min(2.7,610/ry),w=Math.ceil((rx+2)*k)*2,h=Math.ceil((ry+2)*k)*2;
+  const tile=typeof OffscreenCanvas==='function'?new OffscreenCanvas(w,h):document.createElement('canvas');
+  tile.width=w;tile.height=h;
   const ctx=tile.getContext('2d',{willReadFrequently:true});
   ctx.setTransform(k,0,0,k,w/2,h/2);ctx.lineJoin='round';
   // Nested strokes rasterise a rounded transverse channel profile.
@@ -183,7 +184,7 @@ function bake(spec,point){
       ctx.lineTo(p.x*track.radius,p.y*track.radius+track.dy);
     }
     ctx.closePath();
-    for(let n=40;n>=1;n--){
+    for(let n=40;n>=1;n-=preview?4:1){
       const d=n/40,col=Math.round(255*(1-ease((d-.28)/.72)));
       ctx.lineWidth=2*track.half*d;ctx.strokeStyle='rgb('+col+','+col+','+col+')';ctx.stroke();
     }
@@ -209,7 +210,7 @@ function bake(spec,point){
     const dy=((height[index+w]<=-20?z:height[index+w])-(height[index-w]<=-20?z:height[index-w]))*k*.5;
     const light=(.81+.34*dx+.51*dy)/Math.sqrt(1+dx*dx+dy*dy);
     const shade=(.4+.74*light)*(1+.019*(z+1))*(1-.038*y/ry);
-    const grain=walnut?wood(x,y)+9*random(i,j):22*random(i,j)+9*random(i>>1,j>>1)+5*random(i>>3,j>>3);
+    const grain=preview?8*random(i,j):walnut?wood(x,y)+9*random(i,j):22*random(i,j)+9*random(i>>1,j>>1)+5*random(i>>3,j>>3);
     const p=index*4;
     pixels[p]=((walnut?116:182)+grain)*shade;
     pixels[p+1]=((walnut?75:184)+grain*(walnut?.77:1))*shade;
@@ -218,20 +219,21 @@ function bake(spec,point){
   }
   ctx.globalCompositeOperation='source-over';ctx.putImageData(pigment,0,0);
   ruler(ctx,spec,point);
-  return {w,h,k,height,walnut,color:ctx.getImageData(0,0,w,h).data};
+  return {w,h,k,rx,ry,height,walnut,color:ctx.getImageData(0,0,w,h).data};
 }
 
 // Walk each projected column from the far lip towards the viewer. A raised
 // lip naturally hides the far part of a well. Extrude the near edge to the foot.
 function project(canvas,surface,pitch,quick){
-  const {w,h,k,height,walnut,color}=surface;
+  const {w,h,k,rx,ry,height,walnut,color}=surface;
   const sine=Math.sin(pitch),cosine=Math.cos(pitch),dir=sine<0?-1:1;
-  const density=quick?1.82:2.85,halfW=Math.ceil(w/k*.66),halfH=Math.ceil(h/k*.7+16);
+  const density=quick?1.35:2.85,halfW=Math.ceil((rx+2)*1.32),halfH=Math.ceil((ry+2)*1.4+16);
   const W=Math.ceil(halfW*density)*2,H=Math.ceil(halfH*density)*2;
-  canvas.width=W;canvas.height=H;
+  if(canvas.width!==W)canvas.width=W;
+  if(canvas.height!==H)canvas.height=H;
   const ctx=canvas.getContext('2d'),image=ctx.createImageData(W,H),out=image.data;
   const last=new Int32Array(W).fill(-1);
-  for(let j=0;j<h;j++){
+  for(let j=0;j<h;j+=quick&&k>2?2:1){
     const row=dir>0?j:h-1-j,y=(row-h/2)/k;
     const m=1/(1-.18*y*sine/150),step=k/(density*m);
     const d=y*cosine;
@@ -263,13 +265,38 @@ function project(canvas,surface,pitch,quick){
   ctx.putImageData(image,0,0);
   return {x:-halfW,y:-halfH,width:halfW*2,height:halfH*2};
 }
-export function boardRenderer(canvas,point){
-  let key,surface,view,bounds;
+export function boardRenderer(canvas,point,signal){
+  let key,surface,view,bounds,worker,timer,current;
+  // Exports require a complete surface immediately. Interactive edits get a
+  // small preview while a worker bakes the grain and height map off-thread.
+  function ready(id,baked){
+    if(id!==key||signal.aborted)return;
+    surface=baked;
+    bounds=project(canvas,surface,current.pitch,current.quick);
+  }
+  if(signal&&typeof Worker==='function'&&typeof OffscreenCanvas==='function'){
+    try{
+      worker=new Worker(new URL('./board-worker.js',import.meta.url),{type:'module'});
+      worker.onmessage=({data})=>ready(data.id,data.surface);
+      worker.onerror=()=>{
+        worker.terminate();worker=null;clearTimeout(timer);
+        if(current)ready(key,bakeBoard(current.spec,point));
+      };
+      signal.addEventListener('abort',()=>{clearTimeout(timer);worker?.terminate();},{once:true});
+    }catch{worker=null;}
+  }
   return (spec,pitch,quick=false)=>{
     const id=JSON.stringify(spec);
-    if(key!==id){key=id;surface=bake(spec,point);view=null;}
+    current={spec,pitch,quick};
+    if(key!==id){
+      key=id;surface=bakeBoard(spec,point,!!worker);view=null;
+      if(worker){
+        clearTimeout(timer);
+        timer=setTimeout(()=>worker.postMessage({id,spec}),60);
+      }
+    }
     const camera=pitch+':'+quick;
-    if(view!==camera){bounds=project(canvas,surface,pitch,quick);view=camera;}
+    if(view!==camera){bounds=project(canvas,surface,pitch,quick||surface.k<1);view=camera;}
     return bounds;
   };
 }

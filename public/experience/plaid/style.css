@@ -51,9 +51,7 @@ h2,h3,p{margin:0}
 .top-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .topbar .button.primary{height:35px;min-width:36px;box-shadow:0 2px 5px #54253e30;padding:8px 11px}
 .document-bar{height:32px;display:flex;align-items:center;padding:0 10px;gap:3px;border-bottom:1px solid var(--line);background:#e9e6e0;font-size:11px;color:var(--accent)}
-.breadcrumb{margin-right:0;white-space:nowrap}
-#project-name{border:1px solid transparent;background:none;padding:3px;font-size:11px;width:80px;min-width:0;border-radius:3px}
-#project-name:hover,#project-name:focus{border-color:#c8bdc2}
+#project-name{width:100%;min-width:0;border:1px solid #c8bdc2;background:white;color:inherit;padding:7px;border-radius:4px}
 .document-type{font-size:10px;color:#807783;white-space:nowrap}
 .history-actions{margin-left:auto;display:flex;align-items:center;gap:7px;flex-shrink:0}
 .project-heading{height:45px;display:flex;align-items:center;gap:18px;padding:0 11px;border-bottom:1px solid var(--line)}
@@ -402,7 +400,6 @@ body[data-mode=crochet] #structure-section,body[data-mode=crochet] #bands-sectio
   .topbar .button.primary>span{display:none}
   .document-bar{height:30px;padding:0 8px;font-size:9px}
   .document-type{display:none}
-  #project-name{font-size:10px;width:76px}
   .history-actions{gap:2px}
   .history-actions .text-button{font-size:8px}
   .project-heading{height:34px;gap:7px;padding:0 9px}

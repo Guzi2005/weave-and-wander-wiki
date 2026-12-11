@@ -7,7 +7,7 @@ import {hasDie} from './czech.js';
 import {isCut,roundness} from './cuts.js';
 import {catalogue,applyShape,loadLibrary,escapeText,asRecipe} from './library.js';
 import {instantiate,newSeed} from './materials.js';
-import {SHAPES,PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,cordPoint,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing,boardSamples,sampleProjection} from './model.js';
+import {SHAPES,PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,cordPath,cordPoint,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing,strandFrames,boardSamples,sampleFrames,sampleProjection} from './model.js';
 import {mountBeadDrag} from './drag.js';
 import {PITCH} from './facets.js';
 import {defaultTray,readTray,saveTray} from './tray.js';
@@ -16,6 +16,39 @@ import {beadIcon,studioMarkup,trayGroups,stamp} from './controls.js';
 const layoutKey=({length,beads})=>JSON.stringify([length,beads]);
 const presetDrawings=PRESETS.map((_,i)=>layoutKey(makePreset(i)));
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+
+// During an orbit the bead recipes do not change. Reuse the already shaded
+// artwork, keeping the projected tangent, front-to-back order and hit areas.
+function poseStrand(svg,strand,view){
+  const {radius,positions}=strandLayout(strand,view);
+  const cord=svg.querySelector('[data-cord]');
+  cord.setAttribute('d',cordPath(radius,view.pitch,view.mode));
+  const pins=svg.querySelector('[data-apex-pins]');
+  if(pins){
+    const top=cordPoint(0,view.pitch,view.mode).y*radius,bottom=cordPoint(Math.PI,view.pitch,view.mode).y*radius;
+    const [a,b,c,d]=pins.children;
+    a.setAttribute('cy',top-12);b.setAttribute('y1',top-9.4);b.setAttribute('y2',top-5);
+    c.setAttribute('cy',bottom+12);d.setAttribute('y1',bottom+9.4);d.setAttribute('y2',bottom+5);
+  }
+  const shadows=svg.querySelectorAll('[data-bead-shadow]');
+  const nodes=[...svg.querySelectorAll('[data-pose]')];
+  const cos=Math.cos(view.pitch);
+  for(const node of nodes){
+    const i=+node.dataset.pose,{x,y,angle,scale}=positions[i];
+    const rotation=Math.atan2(Math.sin(angle)*cos,Math.cos(angle))*180/Math.PI-Number(node.dataset.tangent);
+    const move=`translate(${x} ${y})`;
+    node.setAttribute('transform',move);
+    node.lastElementChild.setAttribute('transform',`scale(${scale}) rotate(${rotation})`);
+    shadows[i].setAttribute('transform',`${move} scale(${scale})${view.environment==='flat'?` translate(1 1.5) rotate(${rotation})`:''}`);
+  }
+  nodes.sort((a,b)=>positions[a.dataset.pose].depth-positions[b.dataset.pose].depth);
+  let next=null;
+  for(let i=nodes.length-1;i>=0;i--){
+    if(nodes[i].nextElementSibling!==next)svg.insertBefore(nodes[i],next);
+    next=nodes[i];
+  }
+}
+
 export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null}){
   const start=Math.max(0,presetIndex(preset));
   let strand=makePreset(start),name=PRESETS[start].name,id,tray;
@@ -128,6 +161,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   }
   function showPage(next){
     page=next;
+    scheduleThumbnails();
     if(page==='design')requestAnimationFrame(previewPresets);
     scheduleRing();
     get('[data-panel-name]').textContent=({tray:'珠盘',detail:'样珠',design:'款式与线长',environment:'环境与渲染'})[page]??'';
@@ -141,6 +175,47 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     get('.bead-panel-scroll').scrollTop=0;
   }
   const viewKey=v=>`${Number(v.yaw).toFixed(5)}:${Number(v.pitch).toFixed(5)}:${v.mode}:${v.environment}:${Boolean(v.pinApex)}`;
+  const ringKey=()=>viewKey(view)+':'+focused+':'+(view.zoom>=2);
+  const boardKey=()=>[state.mode,state.environment,view.pitch].join(':');
+  const ringOptions=()=>({prefix:'bead-ring',interactive:true,selected:placed()?state.selected:-1,focused,...view});
+  let refineFrame=0;
+  function* refineView(){
+    ring.innerHTML=yield* strandFrames(current(),ringOptions());
+    renderedViewKey=ringKey();
+    yield;
+    if(focused>=0)return;
+    if(state.board!=='none'){
+      base.querySelector('[data-board-samples]').innerHTML=yield* sampleFrames(samples,view.pitch,state.environment,true);
+      sampleKey=boardKey();
+      yield;
+      drawBoard();
+      yield;
+    }
+    for(const [i,layer] of state.layers.entries()){
+      if(i===state.index)continue;
+      const entry=layerCache.get(layer);
+      entry.node.innerHTML=yield* strandFrames(layer,{prefix:'stack-'+i,...view});
+      entry.viewKey=viewKey(view);
+      yield;
+    }
+  }
+  function finishOrbit(){
+    if(!moving)return;
+    cancelAnimationFrame(ringFrame);ringFrame=0;
+    drawRing(); // Apply the final pointer position before the first batch.
+    moving=false;
+    const steps=refineView();
+    function batch(){
+      if(!stage.classList.contains('bead-dragging')){
+        const end=performance.now()+7;
+        do{
+          if(steps.next().done){refineFrame=0;return;}
+        }while(performance.now()<end);
+      }
+      refineFrame=requestAnimationFrame(batch);
+    }
+    refineFrame=requestAnimationFrame(batch);
+  }
   function scheduleRing(){
     if(!ringFrame)ringFrame=requestAnimationFrame(()=>{ringFrame=0;drawRing();});
   }
@@ -157,7 +232,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       rect.width*units,rect.height*units].join(' ');
   }
   const base=get('[data-board-base]'),surface=base.querySelector('foreignObject');
-  const renderBoard=boardRenderer(surface.querySelector('canvas'),cordPoint);
+  const renderBoard=boardRenderer(surface.querySelector('canvas'),cordPoint,signal);
   const layerBox=index=>layerViewBox(state.layers,index,state.mode,state.board);
   let sampleLayers,sampleKey,sampleBeads,boardSpecNow,samples=[];
   function deposit(x,y){
@@ -175,7 +250,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   }
   function dragSample(node){
     const sample=samples[+node.dataset.boardSample],start=new DOMPoint().matrixTransform(node.getScreenCTM());
-    const inverse=base.getScreenCTM().inverse(),shadow=node.previousElementSibling;
+    const inverse=base.getScreenCTM().inverse(),shadow=base.querySelector('[data-sample-shadows]').children[+node.dataset.boardSample];
     let target;
     function preview(position){
       const pose=sampleProjection({...sample,...position},view.pitch);
@@ -202,14 +277,27 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     base.style.display=enabled?'':'none';
     if(!enabled)return;
     base.setAttribute('viewBox',zoomedViewBox(layerBox(-1)));
-    const spec=boardSpec(state.layers,state.mode,state.board,strandLayout);
+    const spec=moving&&boardSpecNow?boardSpecNow:boardSpec(state.layers,state.mode,state.board,strandLayout);
     boardSpecNow=spec;
     const bounds=renderBoard(spec,view.pitch,moving);
-    const key=[state.mode,state.environment,view.pitch].join(':');
+    const container=base.querySelector('[data-board-samples]');
+    const key=boardKey();
+    const shadows=container.querySelector('[data-sample-shadows]');
+    container.style.display=Math.cos(view.pitch)<.23?'none':'';
+    if(moving&&sampleLayers===state.layers&&shadows){
+      const nodes=container.querySelectorAll('[data-board-sample]');
+      samples.forEach((sample,i)=>{
+        const pose=sampleProjection(sample,view.pitch);
+        nodes[i].setAttribute('transform',pose.transform);
+        shadows.children[i].setAttribute('transform',pose.shadow);
+      });
+      sampleKey=null;
+      return;
+    }
     if(sampleLayers!==state.layers||sampleKey!==key||sampleBeads!==state.boardBeads){
       sampleBeads=state.boardBeads;
       samples=sampleLayout(state.layers,spec,beadWidth,sampleBeads);
-      base.querySelector('[data-board-samples]').innerHTML=boardSamples(samples,view.pitch,state.environment,true);
+      container.innerHTML=boardSamples(samples,view.pitch,state.environment,true);
       sampleLayers=state.layers;sampleKey=key;
     }
     for(const [attr,value] of Object.entries(bounds))surface.setAttribute(attr,value);
@@ -217,11 +305,14 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   function drawBackdrop(){
     const container=get('[data-other-layers]');
     const nodes=[];
-    const key=viewKey(view)+':'+moving;
+    const key=viewKey(view);
     if(focused<0)state.layers.forEach((layer,i)=>{
       if(i===state.index)return;
       let entry=layerCache.get(layer);
-      if(!entry||entry.viewKey!==key||entry.index!==i){
+      if(moving&&entry&&entry.index===i){
+        poseStrand(entry.node,layer,view);
+        entry.viewKey=null;
+      }else if(!entry||entry.viewKey!==key||entry.index!==i){
         const node=document.createElementNS('http://www.w3.org/2000/svg','svg');
         node.innerHTML=strandDrawing(layer,{prefix:'stack-'+i,moving,...view});
         entry={node,viewKey:key,index:i};layerCache.set(layer,entry);
@@ -230,8 +321,10 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     });
     if(nodes.length!==container.children.length||nodes.some((n,i)=>container.children[i]!==n))container.replaceChildren(...nodes);
   }
-  function drawRing(){
-    drawBoard();drawBackdrop();
+  function drawRing(resizing=false){
+    cancelAnimationFrame(refineFrame);refineFrame=0;
+    if(!resizing)drawBoard();
+    drawBackdrop();
     const baseBox=layerBox(state.index);
     const box=zoomedViewBox(baseBox);
     ring.setAttribute('viewBox',box);
@@ -245,9 +338,12 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     action('zoom-out').disabled=view.zoom<=.451;
     action('zoom-in').disabled=view.zoom>=11.99;
     const selected=placed()?state.selected:-1;
-    const key=viewKey(view)+':'+moving+':'+focused+':'+(view.zoom>=2);
-    if(renderedStrand!==current()||renderedViewKey!==key){
-      ring.innerHTML=strandDrawing(current(),{prefix:'bead-ring',interactive:true,selected,moving,focused,...view});
+    const key=ringKey();
+    if(resizing||(moving&&renderedStrand===current())){
+      poseStrand(ring,current(),view);
+      renderedViewKey=null;
+    }else if(renderedStrand!==current()||renderedViewKey!==key){
+      ring.innerHTML=strandDrawing(current(),ringOptions());
       renderedStrand=current();renderedViewKey=key;
     }else{
       ring.querySelector('[data-selected]')?.removeAttribute('data-selected');
@@ -255,6 +351,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     }
   }
   function refreshCatalogue(){
+    pending.clear();
     items=catalogue(library);
     get('.bead-shapes').innerHTML=items.shapes.map(({id,name,shape},i)=>
       (hasDie(shape)&&!hasDie(items.shapes[i-1]?.shape)?'<small class="bead-cut-title">捷克压制珠</small>':'')+
@@ -323,8 +420,32 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     editingCraft=null;
     if(brush().czech&&craft.querySelector('[data-cz=switch][aria-pressed=false]'))showCraft(brush());
   },{signal});
+  // Changing a material can invalidate dozens of thumbnails. Only finish
+  // the latest batch, and leave the whole frame to direct manipulation.
+  const pending=new Map();
+  let thumbnailFrame=0;
+  function renderThumbnails(){
+    thumbnailFrame=0;
+    if(signal.aborted||page!=='detail')return;
+    const end=performance.now()+6;
+    if(!moving&&!refineFrame)for(const [btn,recipe] of pending){
+      pending.delete(btn);
+      if(!btn.isConnected)continue;
+      btn.innerHTML=stamp(recipe,btn.dataset.form?'bead-choice-'+btn.dataset.form:'classic-'+btn.dataset.classic,1,state.environment);
+      if(performance.now()>=end)break;
+    }
+    if(pending.size)thumbnailFrame=requestAnimationFrame(renderThumbnails);
+  }
+  function scheduleThumbnails(){
+    if(!thumbnailFrame&&page==='detail'&&pending.size)thumbnailFrame=requestAnimationFrame(renderThumbnails);
+  }
+  function previewShapes(bead,color){
+    const recipe={material:bead.material,color,finish:bead.finish,...pickGem(bead)};
+    const buttons=ui.querySelectorAll('.bead-shapes button[data-choice="shape"]');
+    buttons.forEach((btn,i)=>pending.set(btn,applyShape(recipe,items.shapes[i])));
+  }
   function draw(typing=false){
-    drawRing();
+    drawRing(typing&&placed());
     const {beads,length}=current(),bead=brush(),slot=placed()?null:currentSlot();
     action('try-on').disabled=!state.layers.some(s=>s.beads.length);
     const picker=get('[data-layer-choice]');
@@ -350,11 +471,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     const gem=effectiveGemParams(bead);
     const shapeKey=[activeColor,bead.material,JSON.stringify(bead.finish),state.environment,...GEM_KEYS.map(k=>gem[k])].join('/');
     if(renderedShapeKey!==shapeKey){
-      ui.querySelectorAll('.bead-shapes button[data-choice="shape"]').forEach(btn=>{
-        const item=items.shapes.find(s=>s.id===btn.dataset.form);
-        const preview=applyShape({material:bead.material,color:activeColor,finish:bead.finish,...pickGem(bead)},item);
-        btn.innerHTML=`${stamp(preview,'bead-choice-'+item.id,1,state.environment)}<span>${escapeText(item.name)}</span>`;
-      });
+      previewShapes(bead,activeColor);
       renderedShapeKey=shapeKey;
     }
 
@@ -379,14 +496,17 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     }
     ui.querySelectorAll('[data-slot]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.slot===state.slot)));
     if(renderedMaterial!==bead.material){
-      const tile=({name,bead:sample},i)=>`<button data-classic="${i}" title="${escapeText(name)}" aria-label="${escapeText(name)} · ${SHAPES[sample.shape]} · ${sample.size} mm">${stamp(sample,'classic-'+i,1,state.environment)}</button>`;
+      for(const btn of ui.querySelectorAll('[data-classic]'))pending.delete(btn);
+      const tile=({name,bead:sample},i)=>`<button data-classic="${i}" title="${escapeText(name)}" aria-label="${escapeText(name)} · ${SHAPES[sample.shape]} · ${sample.size} mm"></button>`;
       const site=items.presets.filter(p=>p.bead.material===bead.material).map(p=>({...p,bead:asRecipe(p.bead)}));
       classics=[...site,...items.mine];
       get('[data-classics]').innerHTML=site.map(tile).join('');
       get('[data-personal]').hidden=!items.mine.length;
       get('[data-personal-list]').innerHTML=items.mine.map((item,i)=>tile(item,site.length+i)).join('');
+      for(const btn of ui.querySelectorAll('[data-classic]'))pending.set(btn,classics[+btn.dataset.classic].bead);
       renderedMaterial=bead.material;
     }
+    scheduleThumbnails();
     showFrost(bead);
     showCraft(bead);
     const gemPanel=get('[data-gem-panel]');
@@ -473,8 +593,13 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     liveSize??={length:current().length,recorded:false};
     if(sizeInput.value!==''&&sizeInput.validity.valid)edit('size',sizeInput.valueAsNumber,true);
   },{signal});
-  sizeInput.addEventListener('blur',()=>{
+  function finishSize(){
+    const changed=liveSize?.recorded&&placed();
     liveSize=null;
+    if(changed)drawRing();
+  }
+  sizeInput.addEventListener('blur',()=>{
+    finishSize();
     if(!sizeInput.value||!sizeInput.validity.valid)notice(`珠径可设为 ${MIN_SIZE} 至 ${MAX_SIZE} mm，精确到 0.1 mm。`,true);
     sizeInput.value=brush().size;
   },{signal});
@@ -483,7 +608,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     liveSize??={length:current().length,recorded:false};
     edit('size',slider.valueAsNumber,true);sizeInput.value=brush().size;
   },{signal});
-  slider.addEventListener('change',()=>{liveSize=null;},{signal});
+  slider.addEventListener('change',finishSize,{signal});
   for(const gemInput of ui.querySelectorAll('[data-gem-field]')){
     const field=gemInput.dataset.gemField;
     gemInput.addEventListener('input',()=>{
@@ -709,13 +834,11 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     beads[index]={...beads[index],color:dye};apply({strand:{...current(),beads}});
   },{signal,capture:true});
   view={...view,mode:state.mode,environment:state.environment,pinApex:Boolean(state.pinApex)};
-  stage.addEventListener('lostpointercapture',()=>{
-    if(moving){moving=false;drawRing();}
-  },{signal});
+  stage.addEventListener('lostpointercapture',finishOrbit,{signal});
   const resize=new ResizeObserver(scheduleRing);
   resize.observe(get('.bead-viewport'));
   resize.observe(stage);
-  signal.addEventListener('abort',()=>{resize.disconnect();cancelAnimationFrame(ringFrame);},{once:true});
+  signal.addEventListener('abort',()=>{resize.disconnect();cancelAnimationFrame(ringFrame);cancelAnimationFrame(refineFrame);cancelAnimationFrame(thumbnailFrame);},{once:true});
   refreshCatalogue();showPage(page);draw();refreshLibrary();
   if(typeof BroadcastChannel!=='undefined'){
     const channel=new BroadcastChannel('ww-bead-library');

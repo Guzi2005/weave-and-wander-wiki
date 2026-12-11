@@ -1,4 +1,5 @@
 import {assetImagePath} from '../library/asset-color-source.js';
+import {nameDrawing} from './drawing-name.js';
 
 export function parseColorSet(input) {
   if (input?.schema !== 'ww-color-set' || input.version !== 1 || !Array.isArray(input.colors)) {
@@ -30,8 +31,8 @@ export function swatchThumbnail(payload) {
   return `<span class="xp-work-thumb" aria-hidden="true"><svg viewBox="0 0 ${columns} ${rows}" preserveAspectRatio="none">${cells}</svg></span>`;
 }
 
-export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceName, signal, notice}) {
-  let savedId = drawing;
+export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceName, signal, notice, requestName = nameDrawing}) {
+  let savedId = drawing, savedName;
   let referencePath = assetImagePath(sourceImage), referenceName = sourceName;
   let draft = null, editor, original;
 
@@ -84,7 +85,7 @@ export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceN
           const payload = parseColorSet(row.payload);
           referencePath = payload.sourceImage || null;
           referenceName = payload.sourceName || '';
-          send({type: 'ww-swatches-load', name: row.name, payload, sourceImage: referencePath, sourceName: referenceName});
+          send({type: 'ww-swatches-load', name: savedName || row.name, payload, sourceImage: referencePath, sourceName: referenceName});
         }
       } else if (event.data?.type === 'ww-swatches-edit' && original) {
         draft = readDraft(event.data);
@@ -94,10 +95,13 @@ export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceN
         if (savedId && !shelf.list().some(row => row.id === savedId && row.payload?.schema === 'ww-color-set')) {
           throw Error('原配色卡已移除，请从工坊桌面新建。');
         }
-        const row = shelf.put({id: savedId, kind: 'palette', ...next});
-        savedId = row.id;
-        draft = null;
-        send({type: 'ww-swatches-result', ok: true, message: '配色卡已存入本机素材柜。'});
+        requestName(root,signal,savedName || next.name,name=>{
+          const row = shelf.put({id: savedId, kind: 'palette', name, payload:next.payload});
+          savedId = row.id;
+          savedName = row.name;
+          draft = null;
+          send({type: 'ww-swatches-result', ok: true, name:row.name, message: '配色卡已存入本机素材柜。'});
+        });
       }
     } catch (error) {
       notice(error.message, true);

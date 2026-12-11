@@ -130,6 +130,7 @@ el('png').onclick = () => {
   link.click();
 };
 el('save').hidden = !embed;
+el('name').hidden = embed;
 el('save').onclick = () => send({type:'ww-swatches-save',name:el('name').value.trim(),sourceImage, payload:payload()});
 
 // A small woven sample gives the eyedropper a local image on first use.
@@ -150,7 +151,10 @@ extract();
 if (embed) {
   window.addEventListener('message', ({origin, source, data}) => {
     if (origin !== location.origin || source !== parent || !data) return;
-    if (data.type === 'ww-swatches-result') notify(data.message);
+    if (data.type === 'ww-swatches-result') {
+      if (data.ok && data.name) el('name').value = data.name;
+      notify(data.message);
+    }
     if (data.type === 'ww-swatches-load') {
       const values = data.payload?.colors;
       if (!Array.isArray(values) || !values.length || values.length > 512 || !values.every(c => /^#[0-9a-f]{6}$/i.test(c))) return;

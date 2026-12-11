@@ -48,7 +48,9 @@ test('EasyPalette hands off an unsaved draft to the fine editor before saving to
   globalThis.window = {addEventListener: (_type, listener) => {onMessage=listener;}};
   globalThis.location = {origin};
   try {
-    mountSwatches({root, frame, shelf, sourceImage:asset, sourceName:'布样', notice:assert.fail});
+    let confirmName;
+    mountSwatches({root, frame, shelf, sourceImage:asset, sourceName:'布样', notice:assert.fail,
+      requestName:(_root,_signal,name,save)=>{assert.equal(name,'手工色样');confirmName=save;}});
     assert.match(frames[0].html, /palettemaker\/original\/\?embed=1/);
     deliver({type:'ww-swatches-ready'});
     assert.deepEqual(messages.pop(), {type:'ww-swatches-image', name:'布样', url:asset});
@@ -62,6 +64,8 @@ test('EasyPalette hands off an unsaved draft to the fine editor before saving to
     assert.equal(loaded.sourceImage, asset);
     assert.deepEqual(loaded.payload.colors, payload.colors);
     deliver({type:'ww-swatches-save', name:loaded.name, sourceImage:null, payload:loaded.payload});
+    assert.equal(entries.length,0);
+    confirmName('手工色样');
     assert.deepEqual(entries[0].payload, payload);
     mountSwatches({root, frame, shelf, drawing:'test', notice:assert.fail});
     assert.match(frames.at(-1).html, /palettemaker\/\?embed=1/);

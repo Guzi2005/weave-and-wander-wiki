@@ -22,7 +22,6 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
 .ml header,.ml nav,.ml-inline,.ml-save,.ml-admin,.ml-editor footer,.ml-value,.ml-modes,.ml-ground{display:flex;align-items:center;gap:5px}
 .ml-table>header{padding:7px 4px 0 14px;gap:12px}
 .ml-table>header>div:first-child{flex:1}
-.ml-table h2{margin:0 0 3px;font:500 clamp(21px,2.1vw,34px)/1.32 var(--serif);color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ml-modes,.ml-ground{padding:3px;flex:none;white-space:nowrap;border-radius:14px;background:#ffffff5e;gap:0}
 .ml-modes button,.ml-ground button{padding:5px 11px;font-size:12px}
 .ml .ml-modes button[aria-pressed=true],.ml .ml-ground button[aria-pressed=true],.ml nav button[aria-pressed=true]{background:#fffdf5e8;box-shadow:0 2px 6px #2446380d;font-weight:600}
@@ -131,7 +130,7 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
 }
 @media(max-height:570px){
   .ml .ml-table{grid-template-rows:auto minmax(0,1fr) minmax(145px,53%)}
-  .ml-table>header h2{font-size:17px}.ml-table>header small,.ml-stage>span{display:none}
+  .ml-table>header small,.ml-stage>span{display:none}
   .ml .ml-editor{gap:6px;padding:8px 12px}
   .ml-editor:not(.ml-forms) .ml-scroll{max-height:102px}
 }

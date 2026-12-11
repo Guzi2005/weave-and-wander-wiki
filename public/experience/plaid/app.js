@@ -967,9 +967,6 @@ function renderCrochet() {
   syncSelectedColor();
   renderPalette(crochetState.palette);
   colorPicker.refresh();
-  $('project-name').value = crochetState.name;
-  $('project-name').style.width = `${Math.max(70, Math.min(150, crochetState.name.length * 12 + 8))}px`;
-  $('swatch-name').textContent = crochetState.name;
   $('swatch-spec').textContent = `${stats.total} 目 / ${crochetState.rows.length} ${rounds ? '圈不断线' : '行往返'}`;
   $('undo').disabled = !past.length; $('redo').disabled = !future.length;
   renderTabDetails();
@@ -1003,8 +1000,7 @@ function render(bands = true) {
   $('open-export').title = '导出布料图片'; $('download').lastChild.textContent = '下载布料';
   if (workspaceMode === 'patch') renderPatchControls();
   if (bands) renderBands(); else syncBands();
-  $('project-name').value = project.name; $('project-name').style.width = `${Math.max(70, Math.min(150, project.name.length * 12 + 8))}px`;
-  $('swatch-name').textContent = project.name; $('band-count').textContent = `${currentBands().length} 条`;
+  $('band-count').textContent = `${currentBands().length} 条`;
   $('warp-tab').setAttribute('aria-selected', String(axis === 'warp')); $('weft-tab').setAttribute('aria-selected', String(axis === 'weft'));
   $('link-axes').checked = state.linked; $('mirror').checked = state.mirror;
   const expanded = expandedBands(currentBands(), state.mirror);
@@ -1314,6 +1310,7 @@ function updateExport() {
   if (chartFormat) $('export-note').textContent = chartFormatNote(format);
   const info = workspaceMode === 'weave' ? originInfo(state) : null;
   if (info?.type === 'clan') $('export-note').textContent += ` ${info.unchanged ? `公开配方示意 · ${info.entry.countSource}。` : `此图为已改动的衍生设计，不代表${info.entry.ref ? '原登记纹样' : '文献原配方'}。`} 此工具不授予生产或商业使用权，请核实原设计权利。`;
+  $('project-name').value = currentProject().name;
   $('export-name').textContent = `${currentProject().name}${info?.type === 'clan' && !info.unchanged ? ' / 衍生设计' : ''}`;
   const canvas = $('export-preview'); canvas.width = 700; canvas.height = 264;
   if ((patch || crochet) && repeat) { const c = canvas.getContext('2d'), factor = Math.min(canvas.width / sample.width, canvas.height / sample.height); c.clearRect(0, 0, canvas.width, canvas.height); c.drawImage(sample, (canvas.width - sample.width * factor) / 2, (canvas.height - sample.height * factor) / 2, sample.width * factor, sample.height * factor); }

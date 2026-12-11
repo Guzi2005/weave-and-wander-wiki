@@ -23,7 +23,7 @@ function number(path,label,value,min=0,max=100,step=1,unit='%'){
 function template(){
   return `<div class="ml">
     <main class="ml-table">
-      <header><div><h2 data-name></h2><small data-spec></small></div><div class="ml-modes">${options('light',lights,'studio')}</div><button data-drawer aria-expanded="true" aria-label="打开或收起侧栏" title="打开或收起侧栏"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M15 4v16"/></svg></button></header>
+      <header><div><small data-spec></small></div><div class="ml-modes">${options('light',lights,'studio')}</div><button data-drawer aria-expanded="true" aria-label="打开或收起侧栏" title="打开或收起侧栏"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M15 4v16"/></svg></button></header>
       <div class="ml-stage"><canvas aria-label="珠子实时预览，拖动旋转，滚轮或双指缩放，双击复位"></canvas>
         <span>拖动旋转 · 滚轮或双指缩放 · Shift 拖动平移</span>
         <div class="ml-zoom"><button data-zoom="out" aria-label="缩小" disabled>−</button><button data-zoom="reset" title="复位视角和缩放" aria-label="复位视角和缩放">1×</button><button data-zoom="in" aria-label="放大">＋</button></div><div class="ml-ground">${options('ground',{'#e7e6dc':'浅','#383634':'深'},'#e7e6dc')}</div>
@@ -76,7 +76,6 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
   }
   function render(quick=false){
     cancelAnimationFrame(raf);clearTimeout(timer);
-    get('[data-name]').textContent=tab==='site'?shapeName:name;
     get('[data-spec]').textContent=[MATERIALS[bead.material],SHAPES[bead.shape],bead.size+' mm'].join('  ·  ');
     raf=requestAnimationFrame(()=>{
       const w=canvas.clientWidth,h=canvas.clientHeight;
