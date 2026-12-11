@@ -304,6 +304,15 @@ export function mountGlobalSearch() {
     if (dialog.open) dialog.close();
   }
 
+  const trigger=document.createElement('button');
+  trigger.type='button';
+  trigger.className='wiki-search-trigger';
+  trigger.title='全站搜索（Ctrl / ⌘ + K）';
+  trigger.setAttribute('aria-label','全站搜索');
+  trigger.setAttribute('aria-haspopup','dialog');
+  trigger.innerHTML=lineIcon('search');
+  trigger.addEventListener('click',openDialog);
+  document.querySelector('.site-header')?.append(trigger);
   closeBtn.addEventListener('click', closeDialog);
   dialog.addEventListener('click', e => {
     if (e.target === dialog) closeDialog();

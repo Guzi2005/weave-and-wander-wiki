@@ -1,8 +1,9 @@
-import {reviewHash} from './ai-reviews.js';
+import {reviewHash,aiLabel,paintReview} from './ai-reviews.js';
 
 // 内容性质标：与紫色 AI 标同一挂载点（data-ai-section 的首个 h2 / summary）。
 export const ORIGIN_OPTIONS = [
   {value: 'original', label: '原文'},
+  {value: 'translation', label: 'AI翻译'},
   {value: 'original-edited', label: '原文·改'},
   {value: 'repost', label: '转载'},
   {value: 'original-work', label: '原创'},
@@ -10,7 +11,7 @@ export const ORIGIN_OPTIONS = [
 
 /**
  * 为带 data-ai-section 的小节挂内容性质标。
- * 未标注时管理员看到淡色「标」占位；单击当前标展开其余三项成一排，点选即切换。
+ * 未标注时管理员看到淡色「标」占位；单击当前标展开其他选项成一排，点选即切换。
  * 只读访客只看得到已标注的标。服务端不可用时静默降级，不打断阅读。
  */
 export function mountContentOrigins(view, editable = false) {
@@ -48,6 +49,8 @@ export function mountContentOrigins(view, editable = false) {
         else delete cache[digest];
       }
       host.dataset.originValue = origin || host.dataset.defaultOrigin || '';
+      const review=host.parentElement?.querySelector('.ai-review-pill');
+      if(review)paintReview(review,host.dataset.originValue);
       render(host, host.dataset.originValue);
     } catch (error) {
       // 静默回滚会让点选看起来毫无反应；把失败原因摆到标上，鼠标悬停可看详情。
@@ -84,12 +87,12 @@ export function mountContentOrigins(view, editable = false) {
       button.type = 'button';
       button.className = 'origin-mark';
       if (option.value) button.dataset.origin = option.value;
-      button.textContent = option.label;
+      button.textContent = option.value==='translation'?'原文':option.label;
 
       if (!editable) {
         button.disabled = true;
-        button.setAttribute('aria-label', '内容性质：' + option.label);
-        button.title = '内容性质：' + option.label;
+        button.setAttribute('aria-label', '内容性质：' + button.textContent);
+        button.title = '内容性质：' + button.textContent;
         group.append(button);
         continue;
       }
@@ -107,7 +110,7 @@ export function mountContentOrigins(view, editable = false) {
         event.stopPropagation();
         if (group.classList.contains('is-expanded')) { render(host, current); return; }
         group.classList.add('is-expanded');
-        // 展开成一排：当前标之后补上其余三项，末尾给一个「无」（清除标注）。
+        // 展开成一排：当前标之后补上其他选项，末尾给一个「无」（清除标注）。
         for (const extra of ORIGIN_OPTIONS) {
           if (extra.value === current) continue;
           const item = document.createElement('button');
@@ -156,11 +159,14 @@ export function mountContentOrigins(view, editable = false) {
       host.dataset.originValue = current;
       if (section.dataset.contentOrigin) host.dataset.defaultOrigin = section.dataset.contentOrigin;
       render(host, current);
-      if (!editable && section.dataset.contentOrigin) {
+      const label=aiLabel(current);
+      const review=heading.querySelector('.ai-review-pill');
+      if(review)paintReview(review,current);
+      if (!editable && label && (section.dataset.contentOrigin||current==='translation')) {
         const badge = document.createElement('span');
         badge.className = 'ai-review-pill';
-        badge.textContent = 'AI';
-        badge.title = 'AI 整理，来源见文末';
+        badge.textContent = label;
+        badge.title = label+'，来源见文末';
         host.prepend(badge);
       }
       heading.append(host);

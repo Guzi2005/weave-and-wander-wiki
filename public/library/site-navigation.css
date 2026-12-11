@@ -171,6 +171,15 @@ body:has(.home-portal) .site-header{scroll-snap-align:start}
   display:block;width:var(--account-corner-size,4rem);aspect-ratio:1;
   background:var(--rust);color:white;clip-path:polygon(0 0,100% 0,100% 100%);
 }
+.site-header .wiki-search-trigger{
+  position:absolute;z-index:3;right:0;top:calc(-1 * var(--account-border-top,0px));
+  width:var(--account-corner-size,4rem);aspect-ratio:1;
+  clip-path:polygon(0 0,0 100%,100% 100%);
+  background:transparent;border:0;padding:0;color:var(--ink);cursor:pointer;
+}
+.wiki-search-trigger .ui-line-icon{position:absolute;left:12%;bottom:12%;width:29%;height:29%;color:inherit}
+.wiki-search-trigger:is(:hover,:focus-visible){color:var(--sage)}
+.wiki-search-trigger:focus-visible .ui-line-icon{outline:2px solid currentColor;outline-offset:2px}
 .account-reel {position:absolute;top:.3rem;right:.25rem;width:1.8rem;height:1.5rem;overflow:hidden}
 .account-track {display:block;font:600 .78rem/1 var(--sans)}
 .account-track>span {height:1.5rem;display:grid;place-items:center}

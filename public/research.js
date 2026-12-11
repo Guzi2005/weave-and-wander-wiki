@@ -392,7 +392,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
     const curated=entry.curated;
     if(curated && entry.summary)page.append(el('section',{'data-ai-section':entry.id+':summary',
-      ...(entry.summaryOrigin?{'data-content-origin':entry.summaryOrigin}:{})},[
+      ...(entry.summaryOrigin?{'data-content-origin':entry.summaryTranslation?'translation':entry.summaryOrigin}:{})},[
       el('h2',{text:entry.summaryHeading||'简介'}),
       ...entry.summary.split(/\n\n+/).map(text=>el('p',{class:'research-summary',text}))
     ]));
@@ -407,7 +407,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       const content=[el('h2',{text:section.title}),paragraph];
       if(section.lang)paragraph.lang=section.lang;
       if(curated && section.key)page.append(el('section',{'data-ai-section':entry.id+':'+section.key,
-        ...(section.origin?{'data-content-origin':section.origin}:{})},content));
+        ...(section.origin?{'data-content-origin':section.translation?'translation':section.origin}:{})},content));
       else page.append(...content);
     }
     const locationMap=entryLocationMapHTML(entry);

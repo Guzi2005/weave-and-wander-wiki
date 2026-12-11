@@ -28,6 +28,10 @@ function merge(base,row){
   if(!row)return base;
   const patch=JSON.parse(row.payload);
   const result={...base,...patch,id:row.id,revision:row.revision};
+  if(patch.summary!==undefined && patch.summary!==base?.summary){
+    delete result.summaryTranslation;
+    delete result.summaryOrigin;
+  }
   if(base && patch.place!==undefined && patch.place!==base.place)delete result.placeParts;
   if(patch.cover!==undefined && base?.cover!==patch.cover){
     delete result.wallCover;

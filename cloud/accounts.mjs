@@ -55,7 +55,7 @@ export function routePermission(path){
   return 'content';
 }
 // 内容性质标：键为接口取值，值为展示文案。空值表示取消标注。
-export const ORIGINS=new Map([['original','原文'],['original-edited','原文·改'],['repost','转载'],['original-work','原创']]);
+export const ORIGINS=new Map([['original','原文'],['translation','AI翻译'],['original-edited','原文·改'],['repost','转载'],['original-work','原创']]);
 export const ORIGIN_LABELS=Object.fromEntries(ORIGINS);
 // 校验入参：命中白名单则原样返回键，否则返回 ''（表示取消标注）。
 export const originValue=input=>typeof input==='string' && ORIGINS.has(input) ? input : '';

@@ -268,6 +268,7 @@ const presets=[
     url:'https://www.brooklynmuseum.org/zh-CN',
     curated: true,
     summary: "布鲁克林博物馆希望通过艺术改变个人的生活，推动社会变革。",
+    summaryTranslation: true,
     summaryOrigin: "original-edited",
     sections: [{key: "mission",title: "馆方原文",text: "The Brooklyn Museum strives to be a place where art is a powerful force for personal transformation and social change.",lang: "en",origin: "original"}],
     sources: [

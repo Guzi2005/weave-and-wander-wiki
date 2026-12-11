@@ -1,3 +1,17 @@
+export function aiLabel(origin){
+  if(origin==='translation')return 'AI翻译';
+  if(['original','repost','original-work'].includes(origin))return '';
+  return 'AI总结';
+}
+
+export function paintReview(button,origin){
+  const accepted=button.getAttribute('aria-pressed')==='true';
+  const label=aiLabel(origin);
+  button.textContent=accepted?'✓':label||'待审';
+  button.title=accepted?'已人工验收，点击切换回待验收':(label||'原始资料')+'，复核后点击验收';
+  button.setAttribute('aria-label',button.title);
+}
+
 export async function reviewHash(section){
   const clean=section.cloneNode(true);
   clean.querySelectorAll('[data-section-tools],.ai-review-pill,.origin-marks-host').forEach(node=>node.remove());
@@ -20,8 +34,10 @@ export function mountAiReviews(view){
       if(!section.isConnected)return;
       const endpoint='/api/admin/reviews/'+hash;
       const button=document.createElement('button');
-      button.type='button';button.className='ai-review-pill';button.textContent='AI';
+      button.type='button';button.className='ai-review-pill';
       button.setAttribute('aria-pressed','false');
+      const paint=()=>paintReview(button,heading.querySelector('.origin-marks-host')?.dataset.originValue??section.dataset.contentOrigin);
+      paint();
       if(section.matches('.ap-book-catalog'))section.insertBefore(button,section.querySelector(':scope > [data-section-tools]'));
       else heading.append(button);
       let isAccepted=false;
@@ -32,11 +48,9 @@ export function mountAiReviews(view){
           if(!response.ok)throw Error();
           const {accepted}=await response.json();
           isAccepted=Boolean(accepted);
-          button.textContent=isAccepted?'✓':'AI';
           button.classList.toggle('is-accepted',isAccepted);
           button.setAttribute('aria-pressed',String(isAccepted));
-          button.setAttribute('aria-label',isAccepted?'已人工验收，点击切换回待验收':'AI生成内容，复核后点击验收');
-          button.title=isAccepted?'已人工验收，再次点击切换回 AI 待验收':'AI生成内容，复核后点击标记为已人工验收';
+          paint();
           button.disabled=false;
           if(method==='POST' || method==='DELETE'){
             window.dispatchEvent(new CustomEvent(reviewUpdateKey,{detail:hash}));
