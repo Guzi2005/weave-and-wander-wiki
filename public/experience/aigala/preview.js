@@ -83,16 +83,20 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
   rim.position.set(-0.4, 1.4, -2.2);
   scene.add(hemi, key, fill, rim);
 
-  // Minimal wooden suspension peg above the anchor ring
-  const pegGroup = new T.Group();
-  const peg = new T.Mesh(
-    new T.CylinderGeometry(0.0028, 0.0028, 0.11, 10),
-    new T.MeshStandardMaterial({ color: '#b79462', roughness: 0.65 }),
-  );
-  peg.rotation.z = Math.PI * 0.5;
-  peg.position.set(0, 0.006, 0);
-  pegGroup.add(peg);
-  scene.add(pegGroup);
+  const lights = [hemi, key, fill, rim].map(light => ({
+    light, color: light.color.clone(), strength: light.intensity,
+  }));
+  const ground = hemi.groundColor.clone();
+  function setEnvironment({ background, tint, intensity }) {
+    const filter = new T.Color(tint);
+    host.style.background = background || '';
+    for (const { light, color, strength } of lights) {
+      light.color.copy(color).multiply(filter);
+      light.intensity = strength * intensity / 100;
+    }
+    hemi.groundColor.copy(ground).multiply(filter);
+    dirty = true;
+  }
 
   let design = initialDesign;
   let layout = computeAigalaLayout(design);
@@ -323,8 +327,6 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
     resize.disconnect();
     orbit.dispose();
     built.dispose();
-    peg.geometry.dispose();
-    peg.material.dispose();
     renderer.dispose();
     host.replaceChildren();
   }
@@ -335,6 +337,7 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
     flick,
     setPhysicsParams,
     setBackdrop,
+    setEnvironment,
     resetView,
     resetPhysics,
     dispose,

@@ -110,6 +110,9 @@ test('彩线沿每根竹签绕足一周，逐圈外移，在背面起收线，�
         assert.deepEqual(span[0], wrap.at(-1));
         const next = runs[i + 1]?.wrap[0] ?? finish[0];
         assert.ok(span.at(-1).every((v, j) => Math.abs(v - next[j]) < 1e-8));
+        const fraction = (point, p) => (point[0] * p.x + point[1] * p.y) / p.length;
+        assert.ok(Math.abs(fraction(span[0], pole) - fraction(next, poles[(arm + 1) % arms])) < 1e-8,
+          '同一匝正面的各边在相同位置转角');
       }
     }
     assert.ok(angles.every(a => Math.abs(a / (2 * Math.PI) - turns) < 1e-8));
@@ -122,6 +125,51 @@ test('彩线沿每根竹签绕足一周，逐圈外移，在背面起收线，�
     built.dispose();
     assert.doesNotMatch(exportAigalaSvg({ ...design, eye }), /<polygon/);
   }
+});
+
+test('挂绳默认直接折回，选配铜环时穿环，串珠留距并按绳长限量', () => {
+  const d = defaultAigala();
+  const bare = buildAigalaMesh(d);
+  assert.equal(bare.root.getObjectByName('SuspensionRing'), undefined);
+  assert.ok(bare.root.getObjectByName('CordFold'));
+  bare.dispose();
+  Object.assign(d.cord, { ring: true, style: 'beaded', beadShape: 'bicone', beadMaterial: 'gold',
+    beadSize: .5, beadGap: .22, beadCount: 16, length: 6 });
+  assert.deepEqual(parseAigala(JSON.parse(JSON.stringify(d))), d);
+  const { root, rig, dispose } = buildAigalaMesh(d);
+  const { beads, start } = rig.layout.suspension;
+  assert.ok(beads.length > 1 && beads.length < d.cord.beadCount);
+  assert.ok(Math.abs((beads[1] - beads[0]) * (d.cord.length - start) - .8) < 1e-8);
+  assert.equal(rig.topCordBeads.length, 2 * beads.length);
+  const ring = root.getObjectByName('SuspensionRing');
+  const bottom = ring.position.y - ring.geometry.parameters.radius;
+  for (const [i, tube] of [rig.topCordLeft, rig.topCordRight].entries()) {
+    const pos = tube.mesh.geometry.attributes.position;
+    assert.ok(Math.abs(pos.getY(0) - bottom) < .002);
+    assert.ok(pos.getZ(0) * (i ? -1 : 1) > 0);
+  }
+  assert.match(exportAigalaSvg(d), /#bb894c/);
+  dispose();
+});
+
+test('植绒长短、密度、毛色及下垂串珠的珠距和串线可独立回读', () => {
+  const d = defaultAigala();
+  const [bead, pom] = d.tails.branches[0].nodes;
+  Object.assign(pom, { pileLength: 1.8, density: .96, mottling: .7, color: '#090810' });
+  Object.assign(bead, { spacing: .37, threadColor: '#ada731', threadSize: .18, shape: 'disc', material: 'pearl' });
+  assert.deepEqual(parseAigala(JSON.parse(JSON.stringify(d))), d);
+  const att = computeAigalaLayout(d).branches[0].attachments[0];
+  const [a, b] = att.beadPositions;
+  const pitch = (b.t - a.t) * (att.startY - att.endY) * 100;
+  assert.ok(Math.abs(pitch - bead.size * .42 - bead.spacing) < 1e-8);
+  assert.match(exportAigalaSvg(d), /stroke="#ada731" stroke-width="0.18"/);
+  const sample = settings => buildPompomObject(.015, pom.color, .5, 'flocked', 11, 'Test', .002, settings).getObjectByName('TestPile');
+  const dense = sample(pom), sparse = sample({ ...pom, density: .1 });
+  assert.equal(dense.material.color.getHexString(), '090810');
+  assert.ok(dense.geometry.attributes.position.count > sparse.geometry.attributes.position.count);
+  assert.deepEqual(dense.geometry.attributes.position.array, sample(pom).geometry.attributes.position.array);
+  assert.notDeepEqual(dense.geometry.attributes.position.array, sample({ ...pom, pileLength: .2 }).geometry.attributes.position.array);
+  assert.notDeepEqual(dense.geometry.attributes.color.array, sample({ ...pom, mottling: 0 }).geometry.attributes.color.array);
 });
 
 test('程序化三维网格支持 4/6/8 臂、双层错位及全类型挂链节点并导出合法 GLB', () => {

@@ -1,3 +1,4 @@
+import { bindDock, dockControls } from './dock.js';
 import {
   AIGALA_PRESETS,
   BEAD_MATERIALS,
@@ -62,6 +63,33 @@ function slider(path, label, min, max, step, val, unit = '') {
   return `<label class="ag-slider"><span>${label}</span><input type="range" data-ag="${path}" min="${min}" max="${max}" step="${step}" value="${val}"><output data-ag-out="${path}">${val}${unit}</output></label>`;
 }
 
+const pileSamples = {
+  '短密绒': { pileLength: .85, density: .94, mottling: .38, fluff: .43 },
+  '细平绒': { pileLength: .35, density: .82, mottling: .13, fluff: .17 },
+  '蓬松长绒': { pileLength: 2, density: .74, mottling: .56, fluff: .77 },
+};
+
+function pileControls(prefix, p) {
+  if (p.style !== 'flocked') return '';
+  return [
+    `<div class="ag-radio-row"><span>绒面</span><div>${Object.keys(pileSamples).map(name =>
+      `<button type="button" data-ag-pile="${prefix}" data-val="${name}">${name}</button>`
+    ).join('')}</div></div>`,
+    slider(prefix + '.pileLength', '绒毛长度', .15, 2.5, .05, p.pileLength, ' mm'),
+    slider(prefix + '.density', '植绒密度', .1, 1, .01, p.density),
+    slider(prefix + '.mottling', '毛色深浅差', 0, 1, .01, p.mottling),
+  ].join('');
+}
+
+function beadChoices(bead, top = false) {
+  return [['shape', '珠形', BEAD_SHAPES], ['material', '材质', BEAD_MATERIALS]].map(([key, label, choices]) => {
+    const field = top ? (key === 'shape' ? 'beadShape' : 'beadMaterial') : key;
+    return `<div class="ag-radio-row"><span>${label}</span><div>${Object.entries(choices).map(([k, spec]) =>
+      `<button type="button" data-ag-${top ? 'cord' : 'node'}-field="${field}" data-val="${k}" aria-pressed="${bead[field] === k}">${spec.label ?? spec}</button>`
+    ).join('')}</div></div>`;
+  }).join('');
+}
+
 export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   ensureRunYuanFont();
 
@@ -112,7 +140,8 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       </div>
     </div>
 
-    <div class="ag-dock" role="toolbar" aria-label="视角与角速度物理控制">
+    ${dockControls}
+    <div class="ag-dock" id="ag-toolbar" role="toolbar" aria-label="视角与角速度物理控制">
       <div class="ag-seg" role="group" aria-label="视图模式">
         <button type="button" data-ag-view="3d" aria-pressed="true">立体</button>
         <button type="button" data-ag-view="svg" aria-pressed="false">节点图</button>
@@ -121,6 +150,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       <div class="ag-seg" role="group" aria-label="背景">
         <button type="button" data-ag-bg="studio" aria-pressed="true">影棚</button>
         <button type="button" data-ag-bg="paper" aria-pressed="false">宣纸</button>
+        <button type="button" aria-controls="ag-environment" aria-expanded="false">环境</button>
       </div>
       <span class="ag-dock-sep" aria-hidden="true"></span>
       <div class="ag-spin-bar">
@@ -212,6 +242,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     spinDegPerSec: spinDeg,
     onTelemetry: syncTelemetry,
   });
+  const selectBackdrop = bindDock(studioEl, preview, signal);
 
   function commit(nextDesign, { record = true, refit = false, rebuildPanel = true } = {}) {
     if (record) {
@@ -233,6 +264,8 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
 
   function syncToolbar() {
     const layout = computeAigalaLayout(design);
+    const capacity = root.querySelector('[data-ag-capacity]');
+    if (capacity) capacity.textContent = '按当前绳长，每侧穿 ' + layout.suspension.beads.length + ' 颗';
     if (summaryEl) summaryEl.textContent = `${layout.nodeCount} 节点 · ${layout.totalHeightCm} cm`;
 
     studioEl.classList.toggle('tools-open', toolsOpen);
@@ -405,6 +438,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
           ${slider('pompoms.radius', '绒球半径', 0.7, 2.5, 0.05, p.radius, ' cm')}
           ${p.style === 'yarn' ? slider('pompoms.yarnThickness', '毛线粗细', 0.10, 0.45, 0.01, p.yarnThickness, ' cm') : ''}
           ${slider('pompoms.fluff', '毛簇蓬松度', 0.15, 0.85, 0.02, p.fluff, '')}
+          ${pileControls('pompoms', p)}
           <div class="ag-action-row">
             <button type="button" data-ag-pom-sync>同步工艺与排布至下垂绒球</button>
           </div>
@@ -459,6 +493,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       bodyEl.innerHTML = `
         <div class="ag-section">
           <h3>顶部悬绳节点</h3>
+          <label class="ag-toggle"><span>附件 · 铜挂环</span><input type="checkbox" data-ag="cord.ring" ${c.ring ? 'checked' : ''}></label>
           <div class="ag-radio-row">
             <span>挂绳式样</span>
             <div>${[['braided', '双股麻花'], ['single', '纯色双线'], ['beaded', '穿珠挂绳']].map(([v, l]) =>
@@ -469,6 +504,13 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
           ${slider('cord.thickness', '挂绳粗细', 0.14, 0.50, 0.02, c.thickness, ' cm')}
           <label class="ag-color-inline"><span>主绳色</span><input type="color" data-ag="cord.color" value="${c.color}"></label>
           ${c.style !== 'single' ? `<label class="ag-color-inline"><span>${c.style === 'beaded' ? '绳珠色' : '副股绞色'}</span><input type="color" data-ag="cord.braidColor" value="${c.braidColor}"></label>` : ''}
+          ${c.style === 'beaded' ? `
+            ${slider('cord.beadCount', '每侧珠数上限', 1, 16, 1, c.beadCount, ' 颗')}
+            ${slider('cord.beadSize', '珠径', .25, 1.2, .01, c.beadSize, ' cm')}
+            ${slider('cord.beadGap', '珠间距', 0, 1.5, .01, c.beadGap, ' cm')}
+            <small data-ag-capacity>按当前绳长，每侧穿 ${computeAigalaLayout(design).suspension.beads.length} 颗</small>
+            ${beadChoices(c, true)}
+          ` : ''}
         </div>
         <div class="ag-section">
           <h3>下垂挂链分支（${branches.length} 股）</h3>
@@ -552,14 +594,12 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
 
     if (node.type === 'beads') {
       return `<div class="ag-node-box">${moveBtns}
-        ${slider('node.count', '珠子颗数', 1, 12, 1, node.count, ' 颗')}
-        ${slider('node.size', '珠径', 0.30, 1.10, 0.02, node.size, ' cm')}
-        <div class="ag-radio-row"><span>珠形</span><div>${Object.entries(BEAD_SHAPES).map(([k, l]) =>
-          `<button type="button" data-ag-node-field="shape" data-val="${k}" aria-pressed="${String(node.shape === k)}">${l}</button>`
-        ).join('')}</div></div>
-        <div class="ag-radio-row"><span>材质</span><div>${Object.entries(BEAD_MATERIALS).map(([k, spec]) =>
-          `<button type="button" data-ag-node-field="material" data-val="${k}" aria-pressed="${String(node.material === k)}">${spec.label}</button>`
-        ).join('')}</div></div>
+        ${slider('node.count', '珠子颗数', 1, 24, 1, node.count, ' 颗')}
+        ${slider('node.size', '珠径', .25, 1.25, .01, node.size, ' cm')}
+        ${slider('node.spacing', '珠间距', 0, 1.5, .01, node.spacing, ' cm')}
+        ${beadChoices(node)}
+        ${slider('node.threadSize', '串线粗细', .04, .25, .01, node.threadSize, ' cm')}
+        <label class="ag-color-inline"><span>串线颜色</span><input type="color" data-ag-node="threadColor" value="${node.threadColor}"></label>
         <label class="ag-toggle"><span>居中点缀异形大主珠</span><input type="checkbox" data-ag-node-check="accentCenter" ${node.accentCenter ? 'checked' : ''}></label>
         ${node.accentCenter ? `
           ${slider('node.accentSize', '主珠直径', 0.50, 1.60, 0.05, node.accentSize, ' cm')}
@@ -586,6 +626,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
         ${slider('node.radius', '绒球半径', 0.6, 2.4, 0.05, node.radius, ' cm')}
         ${node.style === 'yarn' ? slider('node.yarnThickness', '毛线粗细', 0.10, 0.45, 0.01, node.yarnThickness, ' cm') : ''}
         ${slider('node.fluff', '蓬松度', 0.15, 0.85, 0.02, node.fluff, '')}
+        ${pileControls('node', node)}
         <label class="ag-color-inline"><span>${node.paired ? '正面球色' : '绒球颜色'}</span><input type="color" data-ag-node="color" value="${node.color}"></label>
         ${paletteDots('data-ag-node-pick="color"', node.color)}
         <label class="ag-toggle"><span>前后双球撞色</span><input type="checkbox" data-ag-node-check="paired" ${node.paired ? 'checked' : ''}></label>
@@ -657,7 +698,11 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   function newTailNode(type) {
     if (type === 'cord') return { type: 'cord', length: 3.2, thickness: 0.26, style: 'braided', color: '#b7d922', braidColor: '#f7d017' };
     if (type === 'beads') return { type: 'beads', count: 4, size: 0.5, shape: 'round', material: 'glass', colors: ['#52b9e8', '#f7d017', '#f05a1a', '#e31c79'], accentCenter: false, accentColor: '#25b55a', accentSize: 0.9 };
-    if (type === 'pompom') return { type: 'pompom', style: design.pompoms.style || 'flocked', radius: 1.35, yarnThickness: design.pompoms.yarnThickness || 0.24, color: '#df1720', paired: design.pompoms.arrangement === 'paired', backColor: '#f7d017', fluff: 0.54 };
+    if (type === 'pompom') {
+      const { style, yarnThickness, fluff, pileLength, density, mottling, arrangement } = design.pompoms;
+      return { type, style, yarnThickness, fluff, pileLength, density, mottling,
+        radius: 1.35, color: '#df1720', paired: arrangement === 'paired', backColor: '#f7d017' };
+    }
     if (type === 'miniEye') return { type: 'miniEye', size: 2.1, colors: ['#f7d017', '#1626a8', '#df1720'], stickColor: '#d4b886' };
     return { type: 'tassel', length: 4.6, strandCount: 16, spread: 0.42, colors: ['#df1720', '#f7d017', '#0c8c42', '#1299c2'], capColor: '#df1720' };
   }
@@ -826,10 +871,16 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       syncToolbar();
       return;
     }
+    if (btn.getAttribute('aria-controls') === 'ag-environment' && viewMode === 'svg') {
+      viewMode = '3d';
+      syncToolbar();
+      return;
+    }
     if (btn.dataset.agBg) {
       backdrop = btn.dataset.agBg;
       preview?.setBackdrop(backdrop);
       syncToolbar();
+      selectBackdrop(backdrop);
       return;
     }
     if (btn.hasAttribute('data-ag-spin-toggle')) {
@@ -927,7 +978,9 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
         for (const n of b.nodes) {
           if (n.type === 'pompom') {
             n.style = draft.pompoms.style;
-            n.yarnThickness = draft.pompoms.yarnThickness;
+            for (const key of ['yarnThickness', 'fluff', 'pileLength', 'density', 'mottling']) {
+              n[key] = draft.pompoms[key];
+            }
             n.paired = paired;
             if (paired && (!n.backColor || n.backColor === n.color)) {
               n.backColor = draft.pompoms.backColors[0] || '#f7d017';
@@ -962,6 +1015,20 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const idx = Number(btn.dataset.agPomBackPick);
       const draft = cloneForMutate();
       draft.pompoms.backColors[idx] = btn.dataset.hex;
+      commit(draft);
+      return;
+    }
+    if (btn.dataset.agPile) {
+      const draft = cloneForMutate();
+      for (const [key, value] of Object.entries(pileSamples[btn.dataset.val])) {
+        applyPathValue(draft, btn.dataset.agPile + '.' + key, value);
+      }
+      commit(draft);
+      return;
+    }
+    if (btn.dataset.agCordField) {
+      const draft = cloneForMutate();
+      draft.cord[btn.dataset.agCordField] = btn.dataset.val;
       commit(draft);
       return;
     }

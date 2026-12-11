@@ -18,12 +18,21 @@ export const DEANG_YARN_PALETTE = [
   { color: '#f2ecd8', name: '象牙白' },
   { color: '#1e2024', name: '墨黑' },
   { color: '#d4b886', name: '竹木' },
+  { color: '#fa006f', name: '品红' },
+  { color: '#ff9112', name: '金橙' },
+  { color: '#0050ee', name: '宝蓝' },
+  { color: '#520995', name: '深紫' },
+  { color: '#00af6a', name: '碧绿' },
+  { color: '#f8faff', name: '雪白' },
+  { color: '#090810', name: '乌黑' },
 ];
 
 export const BEAD_MATERIALS = {
   glass: { label: '琉璃珠', roughness: 0.16, metalness: 0.05, clearcoat: 0.7 },
   jade: { label: '润玉珠', roughness: 0.28, metalness: 0.02, clearcoat: 0.35 },
   wood: { label: '原木珠', roughness: 0.72, metalness: 0.0, clearcoat: 0.05 },
+  gold: { label: '金色珠', roughness: .28, metalness: .62 },
+  pearl: { label: '珍珠', roughness: .34, metalness: .08 },
   silver: { label: '银饰珠', roughness: 0.22, metalness: 0.88, clearcoat: 0.2 },
   ceramic: { label: '彩陶珠', roughness: 0.48, metalness: 0.04, clearcoat: 0.15 },
 };
@@ -33,6 +42,9 @@ export const BEAD_SHAPES = {
   oval: '椭圆珠',
   rice: '米珠',
   barrel: '鼓珠',
+  disc: '隔片',
+  facet: '切面珠',
+  bicone: '双锥珠',
 };
 
 export const POMPOM_STYLES = {
@@ -551,7 +563,7 @@ export function makeAigalaPreset(indexOrId = 0) {
   const entry = typeof indexOrId === 'number'
     ? AIGALA_PRESETS[clamp(Math.floor(indexOrId), 0, AIGALA_PRESETS.length - 1)]
     : AIGALA_PRESETS.find(p => p.id === indexOrId) || AIGALA_PRESETS[0];
-  return structuredClone(entry.design);
+  return parseAigala(entry.design);
 }
 
 export function defaultAigala() {
@@ -562,6 +574,15 @@ function parseColorList(input, fallback) {
   if (!Array.isArray(input) || !input.length) return [...fallback];
   const out = input.slice(0, 12).map((c, idx) => validHex(c, fallback[idx % fallback.length]));
   return out.length ? out : [...fallback];
+}
+
+export const beadHeight = shape => ({ oval: 1.32, rice: 1.24, barrel: .875, disc: .42, bicone: 1.16 }[shape] ?? 1);
+function pileSettings(obj) {
+  return {
+    pileLength: validNum(obj.pileLength, .85, .15, 2.5),
+    density: validNum(obj.density, .78, .1, 1),
+    mottling: validNum(obj.mottling, .35, 0, 1),
+  };
 }
 
 function parseTailNode(node, idx) {
@@ -585,7 +606,10 @@ function parseTailNode(node, idx) {
   if (type === 'beads') {
     return {
       type: 'beads',
-      count: Math.round(validNum(node.count, 5, 1, 14)),
+      count: Math.round(validNum(node.count, 5, 1, 24)),
+      spacing: validNum(node.spacing, .08, 0, 1.5),
+      threadColor: validHex(node.threadColor, '#dcd4c4'),
+      threadSize: validNum(node.threadSize, .13, .04, .25),
       size: validNum(node.size, 0.52, 0.25, 1.25),
       shape: Object.hasOwn(BEAD_SHAPES, node.shape) ? node.shape : 'round',
       material: Object.hasOwn(BEAD_MATERIALS, node.material) ? node.material : 'glass',
@@ -604,6 +628,7 @@ function parseTailNode(node, idx) {
       color: validHex(node.color, '#df1720'),
       paired: Boolean(node.paired),
       backColor: validHex(node.backColor, '#f7d017'),
+      ...pileSettings(node),
       fluff: validNum(node.fluff, 0.52, 0.15, 0.85),
     };
   }
@@ -674,6 +699,12 @@ export function parseAigala(input) {
     presetId: typeof input.presetId === 'string' && input.presetId.trim() ? input.presetId.trim().slice(0, 48) : 'custom',
     cord: {
       style: ['single', 'braided', 'beaded'].includes(cordIn.style) ? cordIn.style : 'braided',
+      ring: cordIn.ring === true,
+      beadCount: Math.round(validNum(cordIn.beadCount, 2, 1, 16)),
+      beadSize: validNum(cordIn.beadSize, .56, .25, 1.2),
+      beadGap: validNum(cordIn.beadGap, .24, 0, 1.5),
+      beadShape: Object.hasOwn(BEAD_SHAPES, cordIn.beadShape) ? cordIn.beadShape : 'round',
+      beadMaterial: Object.hasOwn(BEAD_MATERIALS, cordIn.beadMaterial) ? cordIn.beadMaterial : 'glass',
       length: validNum(cordIn.length, 9.5, 4.0, 20.0),
       thickness: validNum(cordIn.thickness, 0.28, 0.14, 0.55),
       color: validHex(cordIn.color, '#df1720'),
@@ -695,6 +726,7 @@ export function parseAigala(input) {
       arrangement: Object.hasOwn(POMPOM_ARRANGEMENTS, pomIn.arrangement) ? pomIn.arrangement : 'single',
       radius: validNum(pomIn.radius, 1.55, 0.7, 2.6),
       yarnThickness: validNum(pomIn.yarnThickness, 0.24, 0.1, 0.45),
+      ...pileSettings(pomIn),
       fluff: validNum(pomIn.fluff, 0.54, 0.15, 0.85),
       colorMode: ['uniform', 'axis', 'custom'].includes(pomIn.colorMode) ? pomIn.colorMode : 'uniform',
       colors: pomColors.slice(0, 4),
@@ -778,20 +810,23 @@ export function eyeWinding(eye, scale = 1) {
       Math.hypot(p.x * p.length - q.x * q.length, p.y * p.length - q.y * q.length);
   });
   const mean = spacing.reduce((a, b) => a + b, 0) / arms;
-  const radius = Math.min(bamboo * 1.22, mean * .53 / (turns + .9));
+  const radius = Math.min(bamboo * 1.45, mean * .55 / (turns + .9));
   const hub = Math.min(shortest * .45, (bamboo + 1.95 * radius) / Math.sin(2 * Math.PI / arms));
   const top = poles[0].z + bamboo;
   const runs = [];
-  // Advance by one pitch per circuit. The returning yarn rides over the
-  // incoming strand at the front of the pole, then leaves for the next pole.
+  // All spans in a circuit meet at the same fraction of the arm. Step out
+  // one pitch only behind the first skewer, with the join hidden underneath.
   function wrapAt(index, start = 0, end = 20) {
     const p = poles[index % arms], wrap = [];
-    const pitch = (p.length - hub) / (turns + .75);
-    const station = hub + (index / arms + .31) * pitch;
+    const inner = p.length * (hub / shortest);
+    const pitch = (p.length - inner) / turns;
+    const level = Math.floor(index / arms);
     for (let j = start; j <= end; j++) {
       const u = j / 20, a = 2 * Math.PI * u;
-      const axial = station + .28 * pitch * (u - .5);
-      const lift = u > .75 ? 1.85 * radius * Math.cos(a) ** 2 : 0;
+      const step = clamp((u - .25) * 2, 0, 1);
+      const advance = index % arms ? 0 : 1 - step * step * (3 - 2 * step);
+      const axial = inner + (level + .5 - advance) * pitch;
+      const lift = u > .75 ? .48 * radius * Math.cos(a) ** 2 : 0;
       const orbit = bamboo + radius + lift;
       const across = Math.sin(a) * orbit;
       wrap.push([p.x * axial + p.y * across, p.y * axial - p.x * across, p.z + Math.cos(a) * orbit]);
@@ -835,6 +870,26 @@ export function eyeWinding(eye, scale = 1) {
 
 const CM_TO_M = 0.01;
 
+// Dimensions in cm, shared by the moving cord and the flat drawing.
+function hangingCord(cord) {
+  const start = cord.ring ? 1.38 : .63;
+  const rise = cord.ring ? .12 + cord.thickness / 2 : start;
+  const height = cord.beadSize * beadHeight(cord.beadShape);
+  const pitch = height + cord.beadGap;
+  const length = cord.length - start;
+  const capacity = Math.max(1, Math.floor((length * .8 + cord.beadGap) / pitch));
+  const count = cord.style === 'beaded' ? Math.min(capacity, cord.beadCount) : 0;
+  const beads = Array.from({ length: count }, (_, i) => .5 + (i - (count - 1) / 2) * pitch / length);
+  return { start, rise, beads };
+}
+
+export function cordSpread(cord, f) {
+  const wanted = cord.style === 'beaded' ? Math.max(.64, cord.beadSize * .64) : .64;
+  const neck = cord.ring ? .12 + cord.thickness / 2 : .63;
+  const width = neck + (wanted - neck) * Math.min(1, f * 10);
+  return width * Math.min(1, (1 - f) * 10, 1 - .35 * f + (cord.style === 'beaded' ? .3 : 0));
+}
+
 export function computeAigalaLayout(rawDesign) {
   const design = parseAigala(rawDesign);
   const { cord, eye, pompoms, tails } = design;
@@ -848,6 +903,7 @@ export function computeAigalaLayout(rawDesign) {
   const topAnchorOffsetCm = hasTopPompom ? pompoms.radius * 0.65 : Math.max(0.2, eye.stickOverhang * 0.45);
   const bottomAnchorOffsetCm = hasBottomPompom ? pompoms.radius * 0.72 : Math.max(0.2, eye.stickOverhang * 0.4);
 
+  const suspension = hangingCord(cord);
   const cordLenM = cord.length * CM_TO_M;
   const eyeTopAttachY = -cordLenM;
   const eyeCenterY = eyeTopAttachY - (ryCm + topAnchorOffsetCm) * CM_TO_M;
@@ -916,8 +972,7 @@ export function computeAigalaLayout(rawDesign) {
         for (let i = 0; i < count; i++) {
           const isAccent = node.accentCenter && i === centerI;
           const bSize = isAccent ? node.accentSize : node.size;
-          const aspectH = (node.shape === 'oval' || isAccent) ? 1.32 : node.shape === 'rice' ? 1.22 : node.shape === 'barrel' ? 0.92 : 1.0;
-          const hCm = bSize * aspectH + 0.08;
+          const hCm = bSize * beadHeight(isAccent ? 'oval' : node.shape) + node.spacing;
           sizesCm.push({ bSize, hCm, isAccent });
           totalSpanCm += hCm;
         }
@@ -1017,6 +1072,7 @@ export function computeAigalaLayout(rawDesign) {
     rxCm,
     ryCm,
     cordLenM,
+    suspension,
     eyeTopAttachY,
     eyeCenterY,
     eyeTopLocalM,
@@ -1040,7 +1096,7 @@ function darkenHex(hex, factor = 0.58) {
   return `#${[r, g, b].map(v => clamp(v, 0, 255).toString(16).padStart(2, '0')).join('')}`;
 }
 
-function pompomSvg(cx, cy, r, color, fluff = 0.5, style = 'flocked') {
+function pompomSvg(cx, cy, r, color, { fluff, style, pileLength, density, mottling }) {
   const safeCol = escapeXml(color);
   if (style === 'yarn') {
     const core = darkenHex(color, 0.52);
@@ -1059,8 +1115,14 @@ function pompomSvg(cx, cy, r, color, fluff = 0.5, style = 'flocked') {
     }
     return `<g>${lines.join('')}<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(r * 0.56).toFixed(2)}" fill="${core}"/></g>`;
   }
-  const haloR = r * (1 + 0.04 + fluff * 0.05);
-  return `<g><circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${haloR.toFixed(2)}" fill="${safeCol}" fill-opacity="0.28"/><circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}" fill="${safeCol}" stroke="${darkenHex(color, 0.72)}" stroke-opacity="0.28" stroke-width="0.16"/><circle cx="${(cx - r * 0.26).toFixed(2)}" cy="${(cy - r * 0.28).toFixed(2)}" r="${(r * 0.34).toFixed(2)}" fill="#ffffff" fill-opacity="0.18"/></g>`;
+  const length = Math.min(r * .32, pileLength * .1);
+  const count = Math.round(54 + density * 100);
+  const contour = Array.from({ length: count }, (_, i) => {
+    const a = 2 * Math.PI * i / count;
+    const edge = r + length * (.27 + fluff * .64) * Math.sin(i * 2.4 + cx);
+    return [(cx + Math.cos(a) * edge).toFixed(3), (cy + Math.sin(a) * edge).toFixed(3)].join(' ');
+  });
+  return `<path d="M${contour.join('L')}Z" fill="${safeCol}" stroke="${darkenHex(color, 1 - .42 * mottling)}" stroke-width="${length * .44}" stroke-linejoin="round"/>`;
 }
 
 function eyeSvgMarkup(cx, cy, eye) {
@@ -1093,30 +1155,49 @@ function eyeSvgMarkup(cx, cy, eye) {
   return out.join('');
 }
 
+// Metal and nacre finishes tint the cycle colours in both preview formats.
+export function beadColor(hex, material) {
+  const tint = { gold: ['f5ac31', .72], silver: ['e3e6ef', .82], pearl: ['fff6ee', .6] }[material];
+  if (!tint) return hex;
+  const [finish, weight] = tint;
+  return '#' + [0, 2, 4].map(i => {
+    const a = parseInt(hex.slice(i + 1, i + 3), 16);
+    const b = parseInt(finish.slice(i, i + 2), 16);
+    const channel = (a ** 2.2 * (1 - weight) + b ** 2.2 * weight) ** (1 / 2.2);
+    return Math.round(channel).toString(16).padStart(2, '0');
+  }).join('');
+}
+
+function svgBead(x, y, size, shape, hex, material) {
+  const color = beadColor(hex, material);
+  const rx = size * .5 * (shape === 'rice' ? .74 : shape === 'oval' ? .86 : 1);
+  const ry = size * .5 * beadHeight(shape);
+  if (shape === 'disc' || shape === 'barrel') return `<rect x="${x-rx}" y="${y-ry}" width="${2*rx}" height="${2*ry}" rx="${ry*.36}" fill="${color}"/>`;
+  if (shape === 'bicone' || shape === 'facet') return `<path d="M${x} ${y-ry}l${rx} ${ry} -${rx} ${ry} -${rx} -${ry}Z" fill="${color}"/>`;
+  return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${color}"/>`;
+}
+
 export function exportAigalaSvg(rawDesign) {
   const layout = computeAigalaLayout(rawDesign);
   const { design, rxCm, ryCm, activeCorners, branches, totalHeightCm } = layout;
   const { cord, eye, pompoms } = design;
 
   const halfSpanX = Math.max(rxCm + (activeCorners.size ? pompoms.radius : eye.stickOverhang) + 1.8, 7.5);
-  const topY = 0;
   const cx = 0;
   const eyeY = -layout.eyeCenterY / CM_TO_M; // SVG +Y is down
 
   const items = [];
-  // Top hanging ring & cord
-  const topAttachY = -layout.eyeTopAttachY / CM_TO_M;
-  items.push(`<circle cx="${cx}" cy="${topY + 0.55}" r="0.45" fill="none" stroke="#9e875c" stroke-width="0.2"/>`);
-  const spreadTop = 0.42;
-  items.push(`<path d="M ${cx - spreadTop} ${topY + 0.55} Q ${cx - spreadTop * 0.65} ${(topY + topAttachY) * 0.5} ${cx} ${topAttachY}" fill="none" stroke="${escapeXml(cord.color)}" stroke-width="${cord.thickness.toFixed(2)}" stroke-linecap="round"/>`);
-  items.push(`<path d="M ${cx + spreadTop} ${topY + 0.55} Q ${cx + spreadTop * 0.65} ${(topY + topAttachY) * 0.5} ${cx} ${topAttachY}" fill="none" stroke="${escapeXml(cord.style === 'braided' ? cord.braidColor : cord.color)}" stroke-width="${cord.thickness.toFixed(2)}" stroke-linecap="round"/>`);
-  if (cord.style === 'beaded') {
-    for (const f of [0.3, 0.65]) {
-      const by = (topY + 0.55) + (topAttachY - (topY + 0.55)) * f;
-      const bx = spreadTop * (1 - f * 0.85);
-      items.push(`<circle cx="${(-bx).toFixed(2)}" cy="${by.toFixed(2)}" r="0.32" fill="${escapeXml(cord.braidColor)}"/>`);
-      items.push(`<circle cx="${bx.toFixed(2)}" cy="${by.toFixed(2)}" r="0.32" fill="${escapeXml(cord.braidColor)}"/>`);
-    }
+  const { start, rise, beads } = layout.suspension;
+  if (cord.ring) items.push('<circle cy=".74" r=".64" fill="none" stroke="#bb894c" stroke-width=".21"/>');
+  for (const sign of [-1, 1]) {
+    const color = sign > 0 && cord.style === 'braided' ? cord.braidColor : cord.color;
+    const line = Array.from({ length: 25 }, (_, i) => {
+      const f = i / 24;
+      return [sign * cordSpread(cord, f), start + f * (cord.length - start)];
+    });
+    const bow = cord.ring ? '0 ' + (start - rise) : '0 0';
+    items.push(`<path d="M${bow} Q${sign * rise} ${start-rise} ${line.map(p => p.map(v => v.toFixed(3)).join(' ')).join(' L')}" fill="none" stroke="${color}" stroke-width="${cord.thickness}" stroke-linecap="round"/>`);
+    for (const f of beads) items.push(svgBead(sign * cordSpread(cord, f), start + f * (cord.length - start), cord.beadSize, cord.beadShape, cord.braidColor, cord.beadMaterial));
   }
 
   // Main concentric eye
@@ -1130,9 +1211,9 @@ export function exportAigalaSvg(rawDesign) {
     const px = cx + vx;
     const py = eyeY - vy;
     if (pompoms.arrangement === 'paired') {
-      items.push(pompomSvg(px + pompoms.radius * 0.34, py - pompoms.radius * 0.22, pompoms.radius * 0.92, pompomBackColorAt(pompoms, i, eye.arms), pompoms.fluff, pompoms.style));
+      items.push(pompomSvg(px + pompoms.radius * 0.34, py - pompoms.radius * 0.22, pompoms.radius * 0.92, pompomBackColorAt(pompoms, i, eye.arms), pompoms));
     }
-    items.push(pompomSvg(px, py, pompoms.radius, pompomColorAt(pompoms, i, eye.arms), pompoms.fluff, pompoms.style));
+    items.push(pompomSvg(px, py, pompoms.radius, pompomColorAt(pompoms, i, eye.arms), pompoms));
   }
 
   // Hanging tail branches (all coordinates derived directly from worldInit so anchors never drift)
@@ -1158,23 +1239,18 @@ export function exportAigalaSvg(rawDesign) {
       } else if (att.kind === 'beads') {
         const [x0, y0] = ptCm(branch, att.startParticle);
         const [x1, y1] = ptCm(branch, att.endParticle);
-        items.push(`<line x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}" stroke="#d8cfc0" stroke-width="0.16" stroke-linecap="round"/>`);
+        items.push(`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${att.node.threadColor}" stroke-width="${att.node.threadSize}"/>`);
         for (const bp of att.beadPositions) {
-          const bx = x0 + (x1 - x0) * bp.t;
-          const by = y0 + (y1 - y0) * bp.t;
-          const rxB = bp.sizeCm * 0.5;
-          const ryB = bp.sizeCm * (bp.shape === 'oval' ? 0.68 : bp.shape === 'rice' ? 0.6 : 0.5);
-          items.push(`<ellipse cx="${bx.toFixed(2)}" cy="${by.toFixed(2)}" rx="${rxB.toFixed(2)}" ry="${ryB.toFixed(2)}" fill="${escapeXml(bp.color)}" stroke="#1e2024" stroke-opacity="0.22" stroke-width="0.1"/>`);
-          items.push(`<circle cx="${(bx - rxB * 0.3).toFixed(2)}" cy="${(by - ryB * 0.3).toFixed(2)}" r="${(rxB * 0.22).toFixed(2)}" fill="#ffffff" fill-opacity="0.55"/>`);
+          items.push(svgBead(x0 + (x1-x0)*bp.t, y0 + (y1-y0)*bp.t, bp.sizeCm, bp.shape, bp.color, att.node.material));
         }
       } else if (att.kind === 'pompom') {
         const [lx, ly] = ptCm(branch, att.prevParticle);
         const [px, py] = ptCm(branch, att.particle);
         items.push(`<line x1="${lx.toFixed(2)}" y1="${ly.toFixed(2)}" x2="${px.toFixed(2)}" y2="${py.toFixed(2)}" stroke="#d8cfc0" stroke-width="0.16" stroke-linecap="round"/>`);
         if (att.node.paired) {
-          items.push(pompomSvg(px + att.node.radius * 0.34, py - att.node.radius * 0.22, att.node.radius * 0.92, att.node.backColor, att.node.fluff, att.node.style));
+          items.push(pompomSvg(px + att.node.radius * 0.34, py - att.node.radius * 0.22, att.node.radius * 0.92, att.node.backColor, att.node));
         }
-        items.push(pompomSvg(px, py, att.node.radius, att.node.color, att.node.fluff, att.node.style));
+        items.push(pompomSvg(px, py, att.node.radius, att.node.color, att.node));
       } else if (att.kind === 'miniEye') {
         const [lx, ly] = ptCm(branch, att.prevParticle);
         const [px, py] = ptCm(branch, att.particle);

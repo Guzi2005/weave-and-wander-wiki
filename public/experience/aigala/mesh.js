@@ -3,11 +3,14 @@ import {
   BEAD_MATERIALS,
   computeAigalaLayout,
   cornerPompomIndexes,
+  cordSpread,
+  beadColor,
   eyeVertices,
   eyeWinding,
   pompomBackColorAt,
   pompomColorAt,
 } from './model.js';
+import { flock } from './flock.js';
 
 const TAU = Math.PI * 2;
 const UP = new T.Vector3(0, 1, 0);
@@ -130,8 +133,12 @@ export function makeYarnMaterial(hex, roughness = 0.99, bumpScale = 0.0024, norm
 
 function makeBeadMaterial(hex, materialKey = 'glass') {
   const spec = BEAD_MATERIALS[materialKey] || BEAD_MATERIALS.glass;
-  return new T.MeshStandardMaterial({
-    color: new T.Color(hex),
+  const color = new T.Color(beadColor(hex, materialKey));
+  return new T.MeshPhysicalMaterial({
+    color,
+    clearcoat: spec.clearcoat ?? .18,
+    sheen: materialKey === 'pearl' ? .65 : 0,
+    sheenColor: 0xffdcec,
     roughness: spec.roughness,
     metalness: spec.metalness,
   });
@@ -143,40 +150,6 @@ function setUniformColor(geometry, shade = 1.0) {
   colors.fill(shade);
   geometry.setAttribute('color', new T.BufferAttribute(colors, 3));
   return geometry;
-}
-
-function makeVelvetMaterial(hex) {
-  const col = new T.Color(hex);
-  return new T.MeshPhysicalMaterial({
-    color: col,
-    roughness: 0.96,
-    metalness: 0.0,
-    sheen: 0.95,
-    sheenRoughness: 0.78,
-    sheenColor: col.clone().lerp(new T.Color('#ffffff'), 0.48),
-    vertexColors: true,
-  });
-}
-
-function createFlockedPompomGeometry(radiusM, fluff = 0.52, seed = 1) {
-  const geo = new T.SphereGeometry(radiusM, 28, 20);
-  const pos = geo.attributes.position;
-  const colors = new Float32Array(pos.count * 3);
-  const v = new T.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    const dir = v.clone().normalize();
-    const soft = (Math.sin(dir.x * 3.1 + seed) * Math.cos(dir.y * 2.7 - seed) + Math.sin(dir.z * 3.5 + seed * 1.3)) * 0.012 * fluff;
-    const scale = 1 + soft;
-    pos.setXYZ(i, v.x * scale, v.y * scale, v.z * scale);
-    const vel = T.MathUtils.clamp(0.95 + Math.sin(dir.x * 19 + dir.y * 23 + dir.z * 17) * 0.035, 0.9, 1.0);
-    colors[i * 3] = vel;
-    colors[i * 3 + 1] = vel;
-    colors[i * 3 + 2] = vel;
-  }
-  geo.setAttribute('color', new T.BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  return geo;
 }
 
 function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1, yarnThicknessM = 0.0024) {
@@ -275,7 +248,7 @@ function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1, yarnThicknessM
   return geo;
 }
 
-export function buildPompomObject(radiusM, hex, fluff = 0.52, style = 'flocked', seed = 1, name = 'Pompom', yarnThicknessM = 0.0024) {
+export function buildPompomObject(radiusM, hex, fluff = 0.52, style = 'flocked', seed = 1, name = 'Pompom', yarnThicknessM = 0.0024, pile = {}) {
   const group = new T.Group();
   group.name = name;
   if (style === 'yarn') {
@@ -289,20 +262,7 @@ export function buildPompomObject(radiusM, hex, fluff = 0.52, style = 'flocked',
     return group;
   }
 
-  const sphere = new T.Mesh(createFlockedPompomGeometry(radiusM, fluff, seed), makeVelvetMaterial(hex));
-  sphere.name = `${name}Velvet`;
-  const haloGeo = new T.SphereGeometry(radiusM * (1 + 0.045 * fluff), 24, 16);
-  const haloMat = new T.MeshBasicMaterial({
-    color: new T.Color(hex),
-    transparent: true,
-    opacity: 0.22,
-    depthWrite: false,
-    side: T.BackSide,
-  });
-  const halo = new T.Mesh(haloGeo, haloMat);
-  halo.name = `${name}Halo`;
-  halo.userData.skipGlbExport = true;
-  group.add(sphere, halo);
+  flock(group, radiusM, hex, fluff, seed, pile);
   return group;
 }
 
@@ -506,9 +466,23 @@ function createBeadGeometry(shape, sizeCm, cmToM) {
     g.scale(0.74, 1.24, 0.74);
     return g;
   }
-  if (shape === 'barrel') {
-    const g = new T.CylinderGeometry(r * 0.9, r * 0.9, r * 1.75, 14);
+  if (shape === 'facet') {
+    const g = new T.IcosahedronGeometry(r, 0);
+    g.scale(1, 1 / .8506508, 1);
+    g.computeVertexNormals();
     return g;
+  }
+  if (['disc', 'barrel', 'bicone'].includes(shape)) {
+    const h = shape === 'disc' ? .42 : .875;
+    const profile = shape === 'bicone'
+      ? [[.2,-1.16],[.32,-1.16],[1,0],[.32,1.16],[.2,1.16]]
+      : [[.2,-h],[.82,-h],[.96,-h+.06],[1,-h+.18],[1,h-.18],[.96,h-.06],[.82,h],[.2,h]];
+    profile.push(profile[0]);
+    const geometry = new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x*r, y*r)), shape === 'bicone' ? 10 : 20);
+    if (shape !== 'bicone') return geometry;
+    const flat = geometry.toNonIndexed();
+    flat.computeVertexNormals();
+    return flat;
   }
   return new T.SphereGeometry(r, 14, 10);
 }
@@ -521,32 +495,45 @@ export function buildAigalaMesh(rawDesign) {
   const root = new T.Group();
   root.name = 'DeangAigala';
 
-  // Top brass suspension ring & anchor group
+  // In the bare loop the bight lies in the picture plane. On a ring it
+  // passes through the opening and folds over the bottom rail in depth.
   const anchorGroup = new T.Group();
   anchorGroup.name = 'TopAnchor';
-  const hookMat = new T.MeshStandardMaterial({ color: '#c8a962', roughness: 0.35, metalness: 0.75 });
-  const hookRing = new T.Mesh(new T.TorusGeometry(0.0048, 0.0012, 8, 18), hookMat);
-  hookRing.name = 'SuspensionRing';
-  anchorGroup.add(hookRing);
   root.add(anchorGroup);
-
-  // Top hanging loop (2 helical strands from anchor ring down to diamond top attach)
-  const cordRadM = cord.thickness * 0.5 * cmToM;
-  const cordMatA = makeYarnMaterial(cord.color, 0.96, 0.0018);
-  const cordMatB = makeYarnMaterial(cord.style === 'braided' ? cord.braidColor : cord.color, 0.96, 0.0018);
-  const topCordLeft = createDynamicTube(24, 6, cordRadM, cordMatA, 'TopCordL');
-  const topCordRight = createDynamicTube(24, 6, cordRadM, cordMatB, 'TopCordR');
+  const { start, rise, beads } = layout.suspension;
+  if (cord.ring) {
+    const brass = new T.MeshStandardMaterial({ color: '#cc9450', roughness: .32, metalness: .56 });
+    const ring = new T.Mesh(new T.TorusGeometry(.0064, .00105, 12, 48), brass);
+    ring.position.y = -.0074;
+    ring.name = 'SuspensionRing';
+    anchorGroup.add(ring);
+  }
+  const cordRadM = cord.thickness * .5 * cmToM;
+  const cordMatA = makeYarnMaterial(cord.color, .96, .0018);
+  const cordMatB = makeYarnMaterial(cord.style === 'braided' ? cord.braidColor : cord.color, .96, .0018);
+  const arc = Array.from({ length: 25 }, (_, i) => {
+    const a = Math.PI * i / 24, offset = rise * Math.cos(a);
+    return [cord.ring ? 0 : -offset, -start + rise * Math.sin(a), cord.ring ? offset : 0];
+  });
+  const bight = new T.Mesh(windingTube(yarnSections(arc, cordRadM, cmToM), cordRadM, 1), cordMatA);
+  bight.name = 'CordFold';
+  anchorGroup.add(bight);
+  const topCordLeft = createDynamicTube(TOP_CORD_SAMPLES - 1, 8, cordRadM, cordMatA, 'TopCordL');
+  const topCordRight = createDynamicTube(TOP_CORD_SAMPLES - 1, 8, cordRadM, cordMatB, 'TopCordR');
   root.add(topCordLeft.mesh, topCordRight.mesh);
 
   const topCordBeads = [];
-  if (cord.style === 'beaded') {
-    const beadGeo = new T.SphereGeometry(cordRadM * 2.1, 10, 8);
-    const beadMat = makeBeadMaterial(cord.braidColor, 'glass');
-    for (let s = 0; s < 4; s++) {
-      const m = new T.Mesh(beadGeo, beadMat);
-      m.name = `TopCordBead${s}`;
-      root.add(m);
-      topCordBeads.push({ mesh: m, side: s < 2 ? -1 : 1, frac: s % 2 === 0 ? 0.32 : 0.65 });
+  if (beads.length) {
+    const group = new T.Group();
+    group.name = 'TopCordBeads';
+    root.add(group);
+    const geo = createBeadGeometry(cord.beadShape, cord.beadSize, cmToM);
+    const mat = makeBeadMaterial(cord.braidColor, cord.beadMaterial);
+    for (const side of [-1, 1]) for (const frac of beads) {
+      const mesh = new T.Mesh(geo, mat);
+      mesh.name = 'TopCordBead' + topCordBeads.length;
+      group.add(mesh);
+      topCordBeads.push({ mesh, side, frac });
     }
   }
 
@@ -572,7 +559,7 @@ export function buildAigalaMesh(rawDesign) {
         pompoms.style,
         i + 1.5,
         `CornerPompom${i}Front`,
-        pYarnM,
+        pYarnM, pompoms,
       );
       pomFront.position.set(vx * cmToM, vy * cmToM, zOff);
       const pomBack = buildPompomObject(
@@ -582,7 +569,7 @@ export function buildAigalaMesh(rawDesign) {
         pompoms.style,
         i + 19.3,
         `CornerPompom${i}Back`,
-        pYarnM,
+        pYarnM, pompoms,
       );
       pomBack.position.set(vx * cmToM, vy * cmToM, -zOff);
       diamondGroup.add(pomFront, pomBack);
@@ -594,7 +581,7 @@ export function buildAigalaMesh(rawDesign) {
         pompoms.style,
         i + 1.5,
         `CornerPompom${i}`,
-        pYarnM,
+        pYarnM, pompoms,
       );
       pom.position.set(vx * cmToM, vy * cmToM, 0);
       diamondGroup.add(pom);
@@ -629,8 +616,8 @@ export function buildAigalaMesh(rawDesign) {
         const innerCord = createDynamicTube(
           Math.max(2, (att.endParticle - att.startParticle) * 2),
           5,
-          0.0009,
-          makeYarnMaterial('#dcd4c4', 0.94, 0.0012),
+          att.node.threadSize * cmToM * .5,
+          makeYarnMaterial(att.node.threadColor, 0.94, 0.0012),
           `BeadThread_${branch.index}_${att.nodeIndex}`,
         );
         branchGroup.add(innerCord.mesh);
@@ -655,9 +642,9 @@ export function buildAigalaMesh(rawDesign) {
           const zOff = radM * 0.56;
           pomObj = new T.Group();
           pomObj.name = `TailPompomPair_${branch.index}_${att.nodeIndex}`;
-          const front = buildPompomObject(radM, att.node.color, att.node.fluff, att.node.style, 7 + branch.index * 3 + att.nodeIndex, `TailPompomFront_${branch.index}_${att.nodeIndex}`, tYarnM);
+          const front = buildPompomObject(radM, att.node.color, att.node.fluff, att.node.style, 7 + branch.index * 3 + att.nodeIndex, `TailPompomFront_${branch.index}_${att.nodeIndex}`, tYarnM, att.node);
           front.position.z = zOff;
-          const back = buildPompomObject(radM, att.node.backColor, att.node.fluff, att.node.style, 29 + branch.index * 3 + att.nodeIndex, `TailPompomBack_${branch.index}_${att.nodeIndex}`, tYarnM);
+          const back = buildPompomObject(radM, att.node.backColor, att.node.fluff, att.node.style, 29 + branch.index * 3 + att.nodeIndex, `TailPompomBack_${branch.index}_${att.nodeIndex}`, tYarnM, att.node);
           back.position.z = -zOff;
           pomObj.add(front, back);
         } else {
@@ -668,7 +655,7 @@ export function buildAigalaMesh(rawDesign) {
             att.node.style,
             7 + branch.index * 3 + att.nodeIndex,
             `TailPompom_${branch.index}_${att.nodeIndex}`,
-            tYarnM,
+            tYarnM, att.node,
           );
         }
         branchGroup.add(pomObj);
@@ -774,7 +761,7 @@ const tmpQuat = new T.Quaternion();
 const tmpYawQuat = new T.Quaternion();
 const tmpStrandQuat = new T.Quaternion();
 const tmpAxis = new T.Vector3();
-const TOP_CORD_SAMPLES = 16;
+const TOP_CORD_SAMPLES = 49;
 const tmpPtsA = Array.from({ length: TOP_CORD_SAMPLES }, () => new T.Vector3());
 const tmpPtsB = Array.from({ length: TOP_CORD_SAMPLES }, () => new T.Vector3());
 const DOWN = new T.Vector3(0, -1, 0);
@@ -809,11 +796,7 @@ export function applyAigalaPhysics(rig, snap) {
   diamondGroup.position.set(snap.diamondPos[0], snap.diamondPos[1], snap.diamondPos[2]);
   diamondGroup.quaternion.set(snap.diamondQuat[0], snap.diamondQuat[1], snap.diamondQuat[2], snap.diamondQuat[3]);
 
-  // Top hanging loop connects anchor ring (r ~ 0.0052 m) down to diamond top apex
-  // Uses unwrapped yaw delta so multi-turn twists form a smooth double helix and visibly unwind
-  const topR = 0.0052;
-  const ax = Math.cos(snap.anchorYaw) * topR;
-  const az = -Math.sin(snap.anchorYaw) * topR;
+  const { design: { cord }, suspension, cmToM } = rig.layout;
   const bx = snap.cordAttachWorld[0];
   const by = snap.cordAttachWorld[1];
   const bz = snap.cordAttachWorld[2];
@@ -824,20 +807,20 @@ export function applyAigalaPhysics(rig, snap) {
 
   for (let i = 0; i < TOP_CORD_SAMPLES; i++) {
     const f = i / maxIdx;
-    const midAngle = snap.anchorYaw + twistRad * f;
-    const baseSpread = Math.sin((1 - f * 0.86) * Math.PI * 0.5) * 0.0068;
-    const pinch = 1 / (1 + absTwist * 0.24 * Math.sin(f * Math.PI));
-    const loopSpread = i === 0 ? topR : Math.max(minSep, baseSpread * pinch);
+    const fold = cord.ring ? Math.PI * .5 * Math.max(0, 1 - f * 6) : 0;
+    const midAngle = snap.anchorYaw + twistRad * f + fold;
+    const baseSpread = cordSpread(cord, f) * cmToM;
+    const pinch = 1 / (1 + absTwist * .24 * Math.sin(f * Math.PI));
+    const separation = cord.style === 'beaded' ? Math.max(minSep, cord.beadSize * cmToM * .5) : minSep;
+    const loopSpread = Math.min(baseSpread, Math.max(separation, baseSpread * pinch));
     const ox = Math.cos(midAngle) * loopSpread;
     const oz = -Math.sin(midAngle) * loopSpread;
-    const y = T.MathUtils.lerp(-0.002, by, f);
+    const y = T.MathUtils.lerp(-suspension.start * cmToM, by, f);
     const cx = T.MathUtils.lerp(0, bx, f);
     const cz = T.MathUtils.lerp(0, bz, f);
     tmpPtsA[i].set(cx - ox, y, cz - oz);
     tmpPtsB[i].set(cx + ox, y, cz + oz);
   }
-  tmpPtsA[0].set(-ax, -0.002, -az);
-  tmpPtsB[0].set(ax, -0.002, az);
   topCordLeft.updatePoints(tmpPtsA, snap.anchorYaw, snap.diamondYaw, false);
   topCordRight.updatePoints(tmpPtsB, snap.anchorYaw, snap.diamondYaw, false);
 
@@ -847,6 +830,8 @@ export function applyAigalaPhysics(rig, snap) {
     const i0 = Math.min(maxIdx - 1, Math.floor(exact));
     tmpV0.copy(src[i0]).lerp(src[i0 + 1], exact - i0);
     tb.mesh.position.copy(tmpV0);
+    tmpDir.subVectors(src[i0 + 1], src[i0]).normalize();
+    tb.mesh.quaternion.setFromUnitVectors(DOWN, tmpDir);
   }
 
   for (let b = 0; b < tailRigs.length; b++) {
@@ -993,7 +978,7 @@ export function exportAigalaGLB(rawDesign) {
         metallicFactor: matSrc?.metalness ?? 0,
         roughnessFactor: matSrc?.roughness ?? 0.85,
       },
-      doubleSided: true,
+      doubleSided: !part.userData.singleSided,
     }) - 1;
     const mesh = doc.meshes.push({
       primitives: [{ attributes, indices: index, material: mat }],

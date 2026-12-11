@@ -10,6 +10,12 @@
     "presetId": "santai-classic",
     "cord": {
       "style": "braided",
+      "ring": false,
+      "beadCount": 2,
+      "beadSize": 0.56,
+      "beadGap": 0.24,
+      "beadShape": "round",
+      "beadMaterial": "glass",
       "length": 9.5,
       "thickness": 0.28,
       "color": "#df1720",
@@ -52,6 +58,9 @@
       "arrangement": "single",
       "radius": 1.55,
       "yarnThickness": 0.24,
+      "pileLength": 0.85,
+      "density": 0.78,
+      "mottling": 0.35,
       "fluff": 0.54,
       "colorMode": "uniform",
       "colors": [
@@ -76,6 +85,9 @@
             {
               "type": "beads",
               "count": 5,
+              "spacing": 0.08,
+              "threadColor": "#dcd4c4",
+              "threadSize": 0.13,
               "size": 0.52,
               "shape": "round",
               "material": "glass",
@@ -97,6 +109,9 @@
               "color": "#df1720",
               "paired": false,
               "backColor": "#f7d017",
+              "pileLength": 0.85,
+              "density": 0.78,
+              "mottling": 0.35,
               "fluff": 0.54
             },
             {
@@ -120,6 +135,9 @@
             {
               "type": "beads",
               "count": 5,
+              "spacing": 0.08,
+              "threadColor": "#dcd4c4",
+              "threadSize": 0.13,
               "size": 0.52,
               "shape": "round",
               "material": "glass",
@@ -141,6 +159,9 @@
               "color": "#df1720",
               "paired": false,
               "backColor": "#f7d017",
+              "pileLength": 0.85,
+              "density": 0.78,
+              "mottling": 0.35,
               "fluff": 0.54
             },
             {
@@ -232,6 +253,34 @@
     {
       "color": "#d4b886",
       "name": "竹木"
+    },
+    {
+      "color": "#fa006f",
+      "name": "品红"
+    },
+    {
+      "color": "#ff9112",
+      "name": "金橙"
+    },
+    {
+      "color": "#0050ee",
+      "name": "宝蓝"
+    },
+    {
+      "color": "#520995",
+      "name": "深紫"
+    },
+    {
+      "color": "#00af6a",
+      "name": "碧绿"
+    },
+    {
+      "color": "#f8faff",
+      "name": "雪白"
+    },
+    {
+      "color": "#090810",
+      "name": "乌黑"
     }
   ],
   "presets": [
@@ -245,6 +294,12 @@
         "presetId": "santai-classic",
         "cord": {
           "style": "braided",
+          "ring": false,
+          "beadCount": 2,
+          "beadSize": 0.56,
+          "beadGap": 0.24,
+          "beadShape": "round",
+          "beadMaterial": "glass",
           "length": 9.5,
           "thickness": 0.28,
           "color": "#df1720",
@@ -287,6 +342,9 @@
           "arrangement": "single",
           "radius": 1.55,
           "yarnThickness": 0.24,
+          "pileLength": 0.85,
+          "density": 0.78,
+          "mottling": 0.35,
           "fluff": 0.54,
           "colorMode": "uniform",
           "colors": [
@@ -311,6 +369,9 @@
                 {
                   "type": "beads",
                   "count": 5,
+                  "spacing": 0.08,
+                  "threadColor": "#dcd4c4",
+                  "threadSize": 0.13,
                   "size": 0.52,
                   "shape": "round",
                   "material": "glass",
@@ -332,6 +393,9 @@
                   "color": "#df1720",
                   "paired": false,
                   "backColor": "#f7d017",
+                  "pileLength": 0.85,
+                  "density": 0.78,
+                  "mottling": 0.35,
                   "fluff": 0.54
                 },
                 {
@@ -355,6 +419,9 @@
                 {
                   "type": "beads",
                   "count": 5,
+                  "spacing": 0.08,
+                  "threadColor": "#dcd4c4",
+                  "threadSize": 0.13,
                   "size": 0.52,
                   "shape": "round",
                   "material": "glass",
@@ -376,6 +443,9 @@
                   "color": "#df1720",
                   "paired": false,
                   "backColor": "#f7d017",
+                  "pileLength": 0.85,
+                  "density": 0.78,
+                  "mottling": 0.35,
                   "fluff": 0.54
                 },
                 {
@@ -414,6 +484,12 @@
         "presetId": "sun-orange",
         "cord": {
           "style": "braided",
+          "ring": false,
+          "beadCount": 2,
+          "beadSize": 0.56,
+          "beadGap": 0.24,
+          "beadShape": "round",
+          "beadMaterial": "glass",
           "length": 10.5,
           "thickness": 0.28,
           "color": "#d43628",
@@ -456,6 +532,9 @@
           "arrangement": "single",
           "radius": 1.8,
           "yarnThickness": 0.25,
+          "pileLength": 0.85,
+          "density": 0.78,
+          "mottling": 0.35,
           "fluff": 0.6,
           "colorMode": "uniform",
           "colors": [
@@ -493,6 +572,9 @@
                   "color": "#ff6e14",
                   "paired": false,
                   "backColor": "#f7d017",
+                  "pileLength": 0.85,
+                  "density": 0.78,
+                  "mottling": 0.35,
                   "fluff": 0.6
                 },
                 {
@@ -529,6 +611,9 @@
                   "color": "#ff6e14",
                   "paired": false,
                   "backColor": "#f7d017",
+                  "pileLength": 0.85,
+                  "density": 0.78,
+                  "mottling": 0.35,
                   "fluff": 0.6
                 },
                 {
@@ -567,6 +652,12 @@
         "presetId": "aigala-poster",
         "cord": {
           "style": "single",
+          "ring": false,
+          "beadCount": 2,
+          "beadSize": 0.56,
+          "beadGap": 0.24,
+          "beadShape": "round",
+          "beadMaterial": "glass",
           "length": 9,
           "thickness": 0.24,
           "color": "#f2ecd8",
@@ -613,6 +704,9 @@
           "arrangement": "single",
           "radius": 1.45,
           "yarnThickness": 0.24,
+          "pileLength": 0.85,
+          "density": 0.78,
+          "mottling": 0.35,
           "fluff": 0.45,
           "colorMode": "axis",
           "colors": [
@@ -637,6 +731,9 @@
                 {
                   "type": "beads",
                   "count": 2,
+                  "spacing": 0.08,
+                  "threadColor": "#dcd4c4",
+                  "threadSize": 0.13,
                   "size": 0.56,
                   "shape": "oval",
                   "material": "jade",
@@ -682,6 +779,12 @@
         "presetId": "basket-rainbow",
         "cord": {
           "style": "beaded",
+          "ring": false,
+          "beadCount": 2,
+          "beadSize": 0.56,
+          "beadGap": 0.24,
+          "beadShape": "round",
+          "beadMaterial": "glass",
           "length": 8.5,
           "thickness": 0.22,
           "color": "#df1720",
@@ -724,6 +827,9 @@
           "arrangement": "single",
           "radius": 1.3,
           "yarnThickness": 0.24,
+          "pileLength": 0.85,
+          "density": 0.78,
+          "mottling": 0.35,
           "fluff": 0.55,
           "colorMode": "uniform",
           "colors": [
@@ -761,6 +867,9 @@
                   "color": "#1258b8",
                   "paired": false,
                   "backColor": "#f7d017",
+                  "pileLength": 0.85,
+                  "density": 0.78,
+                  "mottling": 0.35,
                   "fluff": 0.58
                 },
                 {
@@ -779,6 +888,9 @@
                   "color": "#f7d017",
                   "paired": false,
                   "backColor": "#e31c79",
+                  "pileLength": 0.85,
+                  "density": 0.78,
+                  "mottling": 0.35,
                   "fluff": 0.6
                 },
                 {
@@ -797,6 +909,9 @@
                   "color": "#ff6e14",
                   "paired": false,
                   "backColor": "#1299c2",
+                  "pileLength": 0.85,
+                  "density": 0.78,
+                  "mottling": 0.35,
                   "fluff": 0.58
                 }
               ]
@@ -819,6 +934,9 @@
                   "color": "#ff6e14",
                   "paired": false,
                   "backColor": "#f7d017",
+                  "pileLength": 0.85,
+                  "density": 0.78,
+                  "mottling": 0.35,
                   "fluff": 0.58
                 },
                 {
@@ -837,6 +955,9 @@
                   "color": "#0c8c42",
                   "paired": false,
                   "backColor": "#f7d017",
+                  "pileLength": 0.85,
+                  "density": 0.78,
+                  "mottling": 0.35,
                   "fluff": 0.58
                 },
                 {
@@ -855,6 +976,9 @@
                   "color": "#6b1d96",
                   "paired": false,
                   "backColor": "#f7d017",
+                  "pileLength": 0.85,
+                  "density": 0.78,
+                  "mottling": 0.35,
                   "fluff": 0.58
                 }
               ]
@@ -879,6 +1003,12 @@
         "presetId": "elder-loom",
         "cord": {
           "style": "braided",
+          "ring": false,
+          "beadCount": 2,
+          "beadSize": 0.56,
+          "beadGap": 0.24,
+          "beadShape": "round",
+          "beadMaterial": "glass",
           "length": 9,
           "thickness": 0.28,
           "color": "#1626a8",
@@ -921,6 +1051,9 @@
           "arrangement": "single",
           "radius": 1.45,
           "yarnThickness": 0.24,
+          "pileLength": 0.85,
+          "density": 0.78,
+          "mottling": 0.35,
           "fluff": 0.52,
           "colorMode": "uniform",
           "colors": [
@@ -945,6 +1078,9 @@
                 {
                   "type": "beads",
                   "count": 4,
+                  "spacing": 0.08,
+                  "threadColor": "#dcd4c4",
+                  "threadSize": 0.13,
                   "size": 0.5,
                   "shape": "barrel",
                   "material": "ceramic",
@@ -976,6 +1112,9 @@
                   "color": "#df1720",
                   "paired": false,
                   "backColor": "#f7d017",
+                  "pileLength": 0.85,
+                  "density": 0.78,
+                  "mottling": 0.35,
                   "fluff": 0.5
                 },
                 {
@@ -1012,6 +1151,12 @@
         "presetId": "dark-mountain",
         "cord": {
           "style": "braided",
+          "ring": false,
+          "beadCount": 2,
+          "beadSize": 0.56,
+          "beadGap": 0.24,
+          "beadShape": "round",
+          "beadMaterial": "glass",
           "length": 9.8,
           "thickness": 0.28,
           "color": "#1e2024",
@@ -1058,6 +1203,9 @@
           "arrangement": "paired",
           "radius": 1.5,
           "yarnThickness": 0.24,
+          "pileLength": 0.85,
+          "density": 0.78,
+          "mottling": 0.35,
           "fluff": 0.5,
           "colorMode": "axis",
           "colors": [
@@ -1082,6 +1230,9 @@
                 {
                   "type": "beads",
                   "count": 5,
+                  "spacing": 0.08,
+                  "threadColor": "#dcd4c4",
+                  "threadSize": 0.13,
                   "size": 0.5,
                   "shape": "rice",
                   "material": "silver",
@@ -1103,6 +1254,9 @@
                   "color": "#1e2024",
                   "paired": false,
                   "backColor": "#df1720",
+                  "pileLength": 0.85,
+                  "density": 0.78,
+                  "mottling": 0.35,
                   "fluff": 0.5
                 },
                 {
@@ -1125,6 +1279,9 @@
                 {
                   "type": "beads",
                   "count": 5,
+                  "spacing": 0.08,
+                  "threadColor": "#dcd4c4",
+                  "threadSize": 0.13,
                   "size": 0.5,
                   "shape": "rice",
                   "material": "silver",
@@ -1146,6 +1303,9 @@
                   "color": "#1e2024",
                   "paired": false,
                   "backColor": "#df1720",
+                  "pileLength": 0.85,
+                  "density": 0.78,
+                  "mottling": 0.35,
                   "fluff": 0.5
                 },
                 {

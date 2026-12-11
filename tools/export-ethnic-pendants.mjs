@@ -22,7 +22,7 @@ writeFileSync(
     group: 'ethnic-pendants',
     parameters: defaultDesign,
     palette: DEANG_YARN_PALETTE,
-    presets: AIGALA_PRESETS.map(({ id, name, subtitle, design }) => ({ id, name, subtitle, design })),
+    presets: AIGALA_PRESETS.map(({ id, name, subtitle }) => ({ id, name, subtitle, design: makeAigalaPreset(id) })),
   }, null, 2) + '\n',
 );
 
