@@ -204,8 +204,11 @@ export function createAssetPreview(data){
       const others=filtered.filter(item=>item.record?.source?.site_id!=='black-silk');
       return `<div class="lr-masonry ap-filter-results">${[entry,...others].map(card).join('')}</div>`;
     }
-    // 「颜色」承接原「配方」页签，配方已并入模型页当预设；配色内容待整理。
-    if(filter==='colors')return '<section class="ap-detail-section ap-colors-empty"><h1>颜色</h1><p>民族特色配色与颜色讲究整理中。</p></section>';
+    if(filter==='colors')return `<div class="lr-masonry ap-filter-results">
+      <a class="ap-card ap-kind-colors" href="#/asset/color-spectrum">
+        <div class="ap-card-image">${image('/library/color-spectrum/qunqing.png','IrisVista 国色光谱 · 群青','width="1837" height="988"')}</div>
+        <div class="ap-card-caption"><span>${catalogText('国色光谱 · 901 种中国传统色')}</span></div>
+      </a></div>`;
     if(filter==='models')return modelGallery(filtered,card);
     const gridClass=['images','motifs'].includes(filter)?'lr-masonry':'ap-card-grid';
     return `<div class="${gridClass} ap-filter-results">${filtered.map(card).join('')}</div>`;
@@ -691,6 +694,19 @@ export function createAssetPreview(data){
     }
     if(!id.startsWith('asset:')){current=null;return null;}
     const slug=id.slice(6);
+    if(slug==='color-spectrum'){
+      current=null;
+      return `<link rel="stylesheet" href="/library/color-spectrum/spectrum.css">
+        <h1>国色光谱</h1><a href="#/assets?type=colors">返回颜色</a>
+        <dialog class="iv-spectrum" aria-label="国色光谱">
+          <canvas tabindex="0" autofocus aria-label="用左右方向键切换颜色，按空格随机转动"></canvas>
+          <header><a href="#/assets?type=colors"><span aria-hidden="true">←</span> 返回</a>
+            <span>国色光谱 · <b data-count></b> 种中国传统色</span></header>
+          <div class="iv-label"><button data-name title="复制色名"></button>
+            <button data-hex title="复制色值"></button><span role="status"></span></div>
+          <div class="iv-hint">滚轮旋转浏览 · 拖拽自由探索 · 点击转转盘</div>
+        </dialog>`;
+    }
     if(slug==='jp-kamon'){
       current=null;
       return `${breadcrumbHTML(['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],'家纹')}<h1>家纹</h1>${blackSilkDirectory()}`;
@@ -795,6 +811,15 @@ export function createAssetPreview(data){
       + (relatedLinks ? `<section class="ap-detail-section"><h2>关联条目</h2><ul>${relatedLinks}</ul></section>` : '');
   }
   function mount(root,{onContentChanged}={}){
+    const spectrum=root.querySelector('.iv-spectrum');
+    if(spectrum){
+      events=new AbortController();
+      const {signal}=events;
+      import('./color-spectrum/spectrum.js').then(({mountSpectrum})=>{
+        if(!signal.aborted&&spectrum.isConnected)mountSpectrum(spectrum,signal);
+      }).catch(()=>{if(!signal.aborted)root.querySelector('h1').textContent='国色光谱加载失败，请刷新重试';});
+      return;
+    }
     if(root.querySelector('.kamon-directory')){mountBlackSilkDirectory(root,data.records);return;}
     if(imageView){events=new AbortController();imageView.mount(root,events.signal);return;}
     const skirtRow=root.querySelector('[href="#/asset/node-skirts"] .ap-card-image');

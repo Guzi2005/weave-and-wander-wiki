@@ -1,0 +1,41 @@
+html:has(.iv-spectrum[open]){overflow:hidden}
+dialog.iv-spectrum {
+  position:fixed;inset:0;margin:0;padding:0;border:0;max-width:none;max-height:none;
+  width:100%;height:100%;overflow:hidden;background:#0a0a0f;color:#fffffff2;
+  font:12px var(--sans);letter-spacing:.12em;overscroll-behavior:none;
+}
+dialog.iv-spectrum.iv-light {color:#191925}
+.iv-spectrum::backdrop {background:#0a0a0f}
+.iv-spectrum canvas {
+  display:block;position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;
+  outline:none;mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent);
+}
+.iv-spectrum canvas:active {cursor:grabbing}
+.iv-spectrum header {
+  position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  padding:calc(12px + env(safe-area-inset-top)) clamp(12px,2vw,26px);pointer-events:none;
+}
+.iv-spectrum header>span {font:11px monospace;letter-spacing:.16em;opacity:.65}
+.iv-spectrum header a {pointer-events:auto;color:inherit;text-decoration:none;font:600 13px var(--sans);opacity:.8}
+.iv-spectrum header a:hover {opacity:1}
+.iv-spectrum header a span {font-size:19px;vertical-align:-1px}
+.iv-spectrum .iv-label {
+  position:absolute;left:50%;top:78%;transform:translate(-50%,-50%);pointer-events:none;
+  text-align:center;white-space:nowrap;
+}
+#view .iv-spectrum .iv-label button {
+  display:block;margin:auto;padding:4px 12px;border:0;background:none;color:inherit;
+  pointer-events:auto;cursor:pointer;font:bold clamp(26px,min(9vw,7vh),60px)/1.25
+  "Source Han Serif SC","Noto Serif SC","STSong","SimSun",serif;
+  letter-spacing:.14em;text-indent:.14em;user-select:text;
+}
+#view .iv-spectrum .iv-label [data-hex] {margin-top:1vh;font-size:clamp(16px,2.6vh,23px);letter-spacing:.04em;opacity:.7}
+#view .iv-spectrum .iv-label button:hover {opacity:1;background:#ffffff16;border-radius:6px}
+.iv-spectrum [role=status] {position:absolute;left:50%;transform:translateX(-50%);top:100%}
+.iv-spectrum .iv-hint {
+  position:absolute;bottom:max(3%,env(safe-area-inset-bottom));width:100%;text-align:center;
+  font-size:11px;opacity:.66;pointer-events:none;animation:iv-fade 1s 5s forwards;
+}
+@keyframes iv-fade {to{opacity:0}}
+@media(max-height:480px){.iv-spectrum .iv-hint{display:none}.iv-spectrum header{padding-top:4px}}
+@media(max-width:520px){.iv-spectrum header>span{font-size:10px;letter-spacing:.06em}}
