@@ -697,3 +697,4 @@ export async function handleAccounts(request, db, contributions={}) {
     return error(500,'账户服务暂时无法处理请求');
   }
 }
+export {readBody,reply};

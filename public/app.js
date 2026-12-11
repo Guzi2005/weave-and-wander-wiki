@@ -595,7 +595,7 @@ async function route() {
   view.classList.toggle('wiki-entry-reading', isReading);
   if (isReading) ensureReadingStyles();
 
-  const needsAuth = pathPart === '/admin/reviews' || pathPart === '/intake' || pathPart === '/questions' || pathPart === '/contribute/library' || pathPart === '/research/edit' || pathPart.startsWith('/research/edit/') || params.has('review');
+  const needsAuth = pathPart.startsWith('/research/') || pathPart === '/contribute' || pathPart === '/admin/reviews' || pathPart === '/intake' || pathPart === '/questions' || pathPart === '/contribute/library' || pathPart === '/research/edit' || pathPart.startsWith('/research/edit/') || params.has('review');
   if (needsAuth) {
     await authReady;
     if (isStale(token)) return;
@@ -647,7 +647,7 @@ async function route() {
       if(!isStale(token))await renderHeritage({view,el,api,setNavCurrent,params,pathPart,isStale,token});
     } else if(pathPart === '/research' || pathPart.startsWith('/research/')){
       const {renderResearch}=await import('/research.js');
-      if(!isStale(token))await renderResearch({view,el,api,setNavCurrent,params,pathPart,isStale,token,canEditComposition:hasPermission(currentUser,'content'),readOnly:PUBLIC_SITE});
+      if(!isStale(token))await renderResearch({view,el,api,setNavCurrent,params,pathPart,isStale,token,canEditComposition:hasPermission(currentUser,'content'),readOnly:!hasPermission(currentUser,'content')});
     } else if(pathPart === '/practice'){
       await renderPractice({view,el,api,setNavCurrent,isStale,token});
     } else if(pathPart === '/guide'){
@@ -666,7 +666,7 @@ async function route() {
     } else if(pathPart === '/questions' && PUBLIC_SITE){
       setNavCurrent('contribute');view.replaceChildren(el('h1',{class:'page-title',text:'题库编辑'}),el('p',{text:'题库编辑请在本地工程中打开。'}),el('a',{href:'#/contribute',text:'返回参与共创'}));
     } else if(pathPart === '/contribute'){
-      renderContribute({view,el,setNavCurrent,readOnly:PUBLIC_SITE});
+      renderContribute({view,el,setNavCurrent,readOnly:!hasPermission(currentUser,'content')});
     } else if (pathPart === '/intake' && !PUBLIC_SITE) {
       renderIntake();
     } else if (pathPart === '/workshop') {

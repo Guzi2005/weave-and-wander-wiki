@@ -6,3 +6,7 @@ compatibility_date = "2026-11-03"
 binding = "ACCOUNTS"
 database_name = "ww-wiki-accounts"
 database_id = "f362b1e7-8cd1-4214-b5a6-4c2808049aaf"
+
+[[env.production.r2_buckets]]
+binding = "RESEARCH_MEDIA"
+bucket_name = "ww-wiki-research-media"

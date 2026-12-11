@@ -252,7 +252,13 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         el('nav',{class:'research-topic-cards','aria-label':'数字策展专题'},cards)
       ]));
     }
-  }else{const title=section==='edit'&&readOnly?'请在本地编辑研究资料':'条目不存在';crumb(title);heading(title);}
+  }else{const title=section==='edit'&&readOnly?'请使用有内容编辑权限的管理员账号登录':'条目不存在';crumb(title);heading(title);}
+  if(!readOnly&&!detail&&['institutions','exhibitions'].includes(section)&&(!id||category)){
+    const query=new URLSearchParams({kind:section});
+    if(category)query.set('category',category.slug);
+    const add=link(home+'/edit?'+query,section==='institutions'?'+ 新增机构':'+ 新增展览','research-add');
+    page.firstElementChild.after(add);
+  }
   const layout=detail||section==='edit'&&!readOnly?el('div',{class:'research-article-layout'},[page]):page;
   const collage=websiteDetail && websiteCollage(el,entry,compositions.get(websiteCollageKey(entry.id)),canEditComposition,api);
   view.replaceChildren(...(collage?[collage,layout]:[layout]));
@@ -466,7 +472,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     control('summary','简介','textarea');control('url','外部网址','url');control('cover','封面图片路径');
     const upload=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp'});
     form.append(el('label',{},['上传封面',upload]));
-    const institution=control('institutionType','机构类型','select',institutionCategories.map(row=>[row.label,row.label]));
+    const types=institutionCategories.map(row=>row.label);
+    if(r.institutionType&&!types.includes(r.institutionType))types.push(r.institutionType);
+    const institution=control('institutionType','机构类型','select',types.map(label=>[label,label]));
     const policy=el('small',{text:institutionPolicy});institution.title=policy.textContent;
     const place=control('place','所在地'),host=control('host','主办机构'),start=control('startDate','开始日期','date'),end=control('endDate','结束日期','date');
     page.classList.add('research-detail');

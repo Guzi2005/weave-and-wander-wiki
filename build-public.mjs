@@ -265,18 +265,19 @@ const publicQuestions = db.questions.filter(q => q.status === 'approved' &&
 
 const publishedLibrary={...(db.library||{revision:0,topics:null,trees:null,records:{}}),autosaves:[],records:Object.fromEntries(Object.entries(db.library?.records||{}).filter(([id])=>publicRecords.some(r=>r.id===id)).map(([id,row])=>[id,{...row,note:'',source:{author:row.source?.author||'',url:row.source?.url||''}}]))};
 // Inline the account handler so the Pages advanced-mode worker stays a single module.
-const accountsBundle=await bundleWorker({entryPoints:[path.join(root,'cloud','accounts.mjs')],bundle:true,write:false,format:'iife',globalName:'accountAPI',target:'es2022'});
-const accountHandler=accountsBundle.outputFiles[0].text+'\nconst handleAccounts=accountAPI.handleAccounts;';
+const accountsBundle=await bundleWorker({entryPoints:[path.join(root,'cloud','research.mjs')],bundle:true,write:false,format:'iife',globalName:'accountAPI',target:'es2022'});
+const accountHandler=accountsBundle.outputFiles[0].text;
 const contributions=Object.fromEntries(Object.entries(db.contributions||{}).map(([uid,ledger])=>
   [uid,contributionList(ledger,publicRecords,researchResources)]));
 const bootstrapAsset = '/library/bootstrap-'+PUBLIC_VERSION+'.json';
 const workerDataAsset = '/library/worker-data-'+PUBLIC_VERSION+'.json';
 const allResearchPresets = withResearchPresets(researchResources);
-await writeFile(path.join(output,bootstrapAsset), JSON.stringify({data:{schema:'ww-library-v1',...libraryAssets,researchResources:researchResources,records:publicRecords},state:publishedLibrary}));
+await writeFile(path.join(output,bootstrapAsset), JSON.stringify({data:{schema:'ww-library-v1',...libraryAssets,researchResources:allResearchPresets,records:publicRecords},state:publishedLibrary}));
 await writeFile(path.join(output,workerDataAsset), JSON.stringify({
   contributions,
   relations: db.relations || [],
   research: researchResources,
+  researchBase: allResearchPresets,
   researchSeo: allResearchPresets.map(r => ({id: r.id, kind: r.kind, title: r.title, summary: r.summary || r.place || '', cover: r.wallCover || r.cover || ''})),
   records: publicRecords,
   questions: publicQuestions,
@@ -290,7 +291,7 @@ await writeFile(path.join(output, 'sitemap.xml'), buildSitemapXml(
 ));
 const seoEntrySource = (await readFile(path.join(root, 'lib', 'seo-entry.mjs'), 'utf8'))
   .replace(/^export (?=(?:async )?function |const |class )/gm, '');
-const worker = `${canonicalBookId.toString()}\nconst renderEntryHtml = (() => {\n${seoEntrySource}\nreturn renderEntryHtml;\n})();\nconst handleAccounts = (() => {\n${accountHandler}\nreturn handleAccounts;\n})();\n` + `const WORKER_DATA_ASSET=${JSON.stringify(workerDataAsset)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
+const worker = `${canonicalBookId.toString()}\nconst renderEntryHtml = (() => {\n${seoEntrySource}\nreturn renderEntryHtml;\n})();\nconst researchAPI = (() => {\n${accountHandler}\nreturn accountAPI;\n})();\n` + `const WORKER_DATA_ASSET=${JSON.stringify(workerDataAsset)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
 let cachedDataPromise;
 function loadWorkerData(env, url) {
   return cachedDataPromise ??= env.ASSETS.fetch(new Request(new URL(WORKER_DATA_ASSET, url)))
@@ -310,7 +311,10 @@ export default {async fetch(request,env){
  }
  if(url.pathname==='/api/bead-library' || url.pathname.startsWith('/api/auth/') || (url.pathname==='/api/admin/reviews'||url.pathname.startsWith('/api/admin/reviews/')) || (url.pathname==='/api/admin/origins'||url.pathname.startsWith('/api/admin/origins/')) || ['/api/origins','/api/media-annotations','/api/section-edits','/api/admin/section-edits','/api/admin/section-edits/history','/api/admin/section-edits/rollback','/api/admin-applications','/api/admin/access','/api/admin','/api/admin/invites','/api/admin/role','/api/admin/revoke'].includes(url.pathname)){
    const contributions = url.pathname==='/api/auth/contributions' ? (await loadWorkerData(env,url)).contributions : {};
-   return handleAccounts(request,env.ACCOUNTS,contributions);
+   return researchAPI.handleAccounts(request,env.ACCOUNTS,contributions);
+ }
+ if(url.pathname==='/api/research'||url.pathname.startsWith('/api/research/')||url.pathname==='/api/media'||url.pathname.startsWith('/media/ww-research-')){
+   return researchAPI.handleResearch(request,env,()=>loadWorkerData(env,url));
  }
  if(request.method!=='GET' && request.method!=='HEAD') return json({error:'只读站点'},405);
  // Retired handbook files must not fall through to the Pages SPA document.
@@ -330,16 +334,18 @@ export default {async fetch(request,env){
  }
  const resEntryMatch=url.pathname.match(/^\\/research-entry\\/([A-Za-z0-9._-]+)$/);
  if(resEntryMatch){
-   const {researchSeo}=await loadWorkerData(env,url);
+
    const id=decodeURIComponent(resEntryMatch[1]);
-   const r=researchSeo.find(x=>x.id===id);
+   const r=await researchAPI.lookupResearch(env.ACCOUNTS,id,(await loadWorkerData(env,url)).researchBase);
    if(!r)return htmlPage('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>404 · W&amp;W Wiki</title><p>资料不存在。</p><a href="/">返回首页</a></html>',404);
    const hashTarget='#/research/'+(r.kind||'institutions')+'/entries/'+encodeURIComponent(r.id);
-   return htmlPage(renderEntryHtml({origin:url.origin,title:r.title,description:r.summary,image:r.cover,canonicalPath:'/research-entry/'+encodeURIComponent(r.id),hashTarget}));
+   return htmlPage(renderEntryHtml({origin:url.origin,title:r.title,description:r.summary||r.place||"",image:r.wallCover||r.cover||"",canonicalPath:'/research-entry/'+encodeURIComponent(r.id),hashTarget}));
  }
  if(url.pathname==='/api/relations')return json({relations:(await loadWorkerData(env,url)).relations});
- if(url.pathname==='/api/research')return json({resources:(await loadWorkerData(env,url)).research});
- if(url.pathname==='/api/library/bootstrap')return env.ASSETS.fetch(new Request(new URL(${JSON.stringify(bootstrapAsset)},url),{method:request.method}));
+ if(url.pathname==='/api/library/bootstrap'){
+   const response=await env.ASSETS.fetch(new Request(new URL(${JSON.stringify(bootstrapAsset)},url)));
+   return researchAPI.liveBootstrap(response,env.ACCOUNTS);
+ }
  if(url.pathname==='/api/library/state')return json((await loadWorkerData(env,url)).libraryState);
  if(url.pathname==='/api/records'){
    const {records:RECORDS}=await loadWorkerData(env,url);
