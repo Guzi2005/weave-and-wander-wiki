@@ -12,6 +12,7 @@ import {
   exportAigalaSvg,
   makeAigalaPreset,
   parseAigala,
+  randomDesign,
   pompomSvg,
 } from '../public/experience/aigala/model.js';
 import { placeNode, structureView } from '../public/experience/aigala/structure.js';
@@ -210,6 +211,53 @@ test('结构图按挂点连接图纸，节点可访问名称不占据绘图区�
       d.tails.corners = true;
       assert.notEqual(structureView(d, 0, 0, false), html);
     }
+  }
+});
+
+test('整支拖动保留后代顺序，拒绝放入自身或超出目标股上限', () => {
+  const {tails} = defaultAigala();
+  const [left,right] = tails.branches;
+  const suffix = left.nodes.slice(1);
+  assert.equal(placeNode(tails,0,1,0,2,false,true),null);
+  assert.deepEqual(placeNode(tails,0,1,1,1,false,true),[1,1]);
+  assert.deepEqual(right.nodes.slice(1,3),suffix);
+  assert.equal(left.nodes.length,1);
+  assert.equal(tails.symmetric,false);
+  while (right.nodes.length<8) right.nodes.push(structuredClone(right.nodes[0]));
+  const before=structuredClone(tails);
+  assert.equal(placeNode(tails,0,0,1,0,false,true),null);
+  assert.deepEqual(tails,before);
+  assert.deepEqual(placeNode(tails,1,6,0,0,false,true),[0,0]);
+  assert.deepEqual(left.nodes.slice(0,2),before.branches[1].nodes.slice(6));
+});
+
+test('常驻图纸支持逐角选取，独立导出不带编辑控件', () => {
+  const d=defaultAigala();
+  d.eye.arms=8;
+  d.pompoms.colorMode='custom';
+  d.pompoms.colors=Array(8).fill('#ffffff');
+  d.pompoms.colors[7]='#123456';
+  const html=structureView(d,0,0,false,'pompoms',7);
+  assert.match(html,/data-corner="7" aria-pressed="true"/);
+  assert.equal(html.match(/aria-pressed="true"/g).length,1);
+  assert.equal(parseAigala(d).pompoms.colors[7],'#123456');
+  assert.doesNotMatch(exportAigalaSvg(d),/data-ag-|role="button"/);
+});
+
+test('随机结构、配色和组合互相独立，不更改原图纸', () => {
+  for (const p of AIGALA_PRESETS) {
+    const d=makeAigalaPreset(p.id);
+    const palette=randomDesign(d,'randomize',()=>.42);
+    const shape=randomDesign(d,'random-structure',()=>.42);
+    const both=randomDesign(d,'random-both',()=>.42);
+    assert.deepEqual(d,makeAigalaPreset(p.id));
+    assert.deepEqual(shape.eye.rings,d.eye.rings);
+    assert.notEqual(shape.eye.arms,d.eye.arms);
+    assert.equal(palette.eye.arms,d.eye.arms);
+    assert.notDeepEqual(palette.eye.rings,d.eye.rings);
+    assert.deepEqual(both.eye.rings,palette.eye.rings);
+    assert.equal(both.eye.arms,shape.eye.arms);
+    for (const v of [shape,palette,both]) assert.doesNotThrow(()=>parseAigala(v));
   }
 });
 

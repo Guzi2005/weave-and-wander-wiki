@@ -1,16 +1,17 @@
-import { TAIL_NODE_TYPES, cornerPompomIndexes, eyeVertices, pompomColorAt, pompomBackColorAt, pompomSvg, svgBead, miniEyeConfig } from './model.js';
+import { exportAigalaSvg, eyeVertices, pompomSvg, svgBead, miniEyeConfig } from './model.js';
 
 // A slot is a gap in the original column, before removal of the source.
-export function placeNode(tails, from, index, to, slot, copy = false) {
+export function placeNode(tails, from, index, to, slot, copy = false, branchMove = false) {
   const { branches } = tails;
   const source = branches[from]?.nodes, target = branches[to]?.nodes;
   if (!source?.[index] || !target || slot < 0 || slot > target.length) return null;
   const same = from === to;
-  if ((copy || !same) && target.length >= 8) return null;
-  if (same && !copy && (slot === index || slot === index + 1)) return null;
-  const node = copy ? structuredClone(source[index]) : source.splice(index, 1)[0];
-  if (same && !copy && slot > index) slot--;
-  target.splice(slot, 0, node);
+  const count = branchMove && !copy ? source.length - index : 1;
+  if ((copy || !same) && target.length + count > 8) return null;
+  if (same && !copy && slot >= index && slot <= index + count) return null;
+  const nodes = copy ? [structuredClone(source[index])] : source.splice(index, count);
+  if (same && !copy && slot > index) slot -= count;
+  target.splice(slot, 0, ...nodes);
   if (!same) {
     tails.symmetric = false;
     if (!source.length) {
@@ -69,122 +70,82 @@ export function componentDrawing(n, eye) {
     `<rect x="-4.5" y="-19" width="9" height="8" rx="2" fill="${n.capColor}"/>`);
 }
 
-export function structureView(design, branch, index, cordSelected, actions = '') {
-  const { tails, cord, eye, pompoms } = design;
-  const columns = tails.branches, corners = cornerPompomIndexes(pompoms.placement, eye.arms);
-  const vertices = eyeVertices(eye).map(([x,y]) => [50 + x/eye.size*22, 88 - y/eye.size*33/Math.max(1,eye.aspect)]);
-  const bottom = eye.arms/2, side = Math.ceil(eye.arms/4);
-  const links = columns.map((_, i) => {
-    const offset = i - (columns.length-1)/2;
-    const arm = tails.corners && offset ? (offset < 0 ? eye.arms-side : side) : bottom;
-    const [x,y] = vertices[arm], end = (i+.5)*100/columns.length;
-    return `<path d="M${x} ${y} C${x} ${y+26} ${end} 126 ${end} 152"/>`;
-  });
-  const controls = corners.map(i => {
-    const [x,y] = vertices[i];
-    return `<button type="button" class="ag-corner" data-x="${x}" data-y="${y}" data-ag-part="pompoms"
-      title="角绒球" aria-label="第 ${i+1} 个角绒球">${pomDrawing(pompoms, pompomColorAt(pompoms,i,eye.arms), pompomBackColorAt(pompoms,i,eye.arms))}</button>`;
-  });
-  return `<div class="ag-tree">
-    <div class="ag-trunk">
-      <svg class="ag-links" viewBox="0 0 100 152" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M50 33V88"/>${vertices.map(([x,y]) => `<path d="M50 88L${x} ${y}"/>`).join('')}${links.join('')}
-      </svg>
-      <button type="button" data-ag-cord-select aria-label="挂绳" title="挂绳" aria-pressed="${cordSelected}">
-        ${drawing(`<path d="M0 19Q-18 -16 0 -16Q18 -16 0 19" stroke="${cord.color}" stroke-width="3" fill="none"/>` +
-          (cord.ring ? '<circle cy="-15" r="4" fill="none" stroke="#dbad6c" stroke-width="2"/>' : ''))}</button>
-      <button type="button" data-ag-part="eye" title="主菱形" aria-label="主菱形">${eyeDrawing(eye)}</button>
-      ${controls.join('')}
-    </div>
-    <div class="ag-columns">${columns.map(({nodes}, col) => `
-      <div class="ag-column" data-ag-column="${col}">
-        ${nodes.map((n, row) => `<button type="button" class="ag-piece" data-ag-sel-node="${row}" data-col="${col}"
-          title="${TAIL_NODE_TYPES[n.type]}" aria-label="第 ${col+1} 股第 ${row+1} 个${TAIL_NODE_TYPES[n.type]}"
-          aria-pressed="${!cordSelected && col === branch && row === index}">
-          ${componentDrawing(n, eye)}
-        </button>`).join('')}
-      </div>`).join('')}</div>
-    ${actions}
-    <div class="ag-radio-row ag-branch-tools"><span>并排</span><div>
-      ${[0,1,2,3].map(n => `<button type="button" data-ag-branch-count="${n}" aria-pressed="${columns.length === n}">${n ? n+' 股' : '无'}</button>`).join('')}
-    </div>
-    ${columns.length > 1 ? `<label>同步 <input type="checkbox" data-ag="tails.symmetric" ${tails.symmetric ? 'checked':''}></label>` : ''}
-    </div>
-  </div>`;
+export function structureView(design, branch, index, cordSelected, part = '', corner = 0) {
+  // Keep narrow strands pickable even if the actual threads nearly coincide.
+  const diagram = structuredClone(design);
+  diagram.tails.forkSpread = Math.max(4.6, diagram.tails.forkSpread);
+  const selected = part === 'pompoms' ? `data-corner="${corner}"` : part === 'eye'
+    ? 'data-ag-part="eye"' : cordSelected ? 'data-ag-cord-select'
+    : `data-ag-sel-node="${index}" data-col="${branch}"`;
+  return '<div class="ag-links">' + exportAigalaSvg(diagram, true)
+    .replace(selected, selected + ' aria-pressed="true"') + '</div>';
 }
 
-export function bindStructureDrag(body, signal, onPlace) {
-  let drag, raf;
+export function bindStructureDrag(body, signal, onPlace, withBranch) {
+  let drag;
   function clean() {
     if (!drag) return;
-    cancelAnimationFrame(raf);
-    drag.ghost?.remove();
-    drag.source.classList.remove('moving');
-    drag.marker?.classList.remove('before', 'after');
+    for (const el of drag.group) el.removeAttribute('transform');
+    drag.line?.remove();
     drag = null;
   }
-  function track() {
-    const { x, y, ghost, source } = drag;
-    if (!source.isConnected) return clean();
-    const rect = body.getBoundingClientRect();
-    if (y < rect.top + 26) body.scrollTop -= 6;
-    if (y > rect.bottom - 26) body.scrollTop += 6;
-    ghost.style.transform = `translate(${x - ghost.offsetWidth / 2}px,${y - 20}px)`;
-    drag.marker?.classList.remove('before', 'after');
-    drag.drop = null;
-    const area = source.closest('.ag-columns').getBoundingClientRect();
-    if (x >= area.left - 8 && x <= area.right + 8 && y >= area.top - 18 && y <= area.bottom + 18) {
-      const columns = body.querySelectorAll('[data-ag-column]');
-      const col = Math.max(0, Math.min(columns.length-1, Math.floor((x-area.left)*columns.length/area.width)));
-      const pieces = [...columns[col].children];
-      const before = pieces.findIndex(el => {
-        const r = el.getBoundingClientRect();
-        return y < r.top + r.height/2;
-      });
-      const row = before < 0 ? pieces.length : before;
-      drag.marker = pieces[row] || pieces.at(-1);
-      drag.marker.classList.add(before < 0 ? 'after' : 'before');
-      drag.drop = [col, row];
+  body.addEventListener('keydown', e => {
+    if (e.key === 'Escape') clean();
+    if (e.target.matches('g[role=button]') && ['Enter',' '].includes(e.key)) {
+      e.preventDefault();
+      e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));
     }
-    raf = requestAnimationFrame(track);
-  }
+  }, {signal});
   body.addEventListener('pointerdown', e => {
     const source = e.target.closest('[data-ag-sel-node]');
     if (!source || !e.isPrimary || e.button !== 0) return;
-    drag = { source, id:e.pointerId, x:e.clientX, y:e.clientY };
+    const svg = source.ownerSVGElement;
+    const pieces = [...svg.querySelectorAll('[data-ag-sel-node]')];
+    const from = +source.dataset.col, index = +source.dataset.agSelNode;
+    const branch = withBranch() && !e.altKey;
+    const group = pieces.filter(el => el === source || (branch && +el.dataset.col === from && +el.dataset.agSelNode > index));
+    const columns = [];
+    for (const el of pieces) (columns[+el.dataset.col] ??= []).push(el.getBBox());
+    drag = {source, svg, group, columns, from, index, branch, id:e.pointerId, x:e.clientX, y:e.clientY};
     source.setPointerCapture(e.pointerId);
-  }, { signal });
-  body.addEventListener('pointermove', e => {
+  }, {signal});
+  function move(e) {
     if (drag?.id !== e.pointerId) return;
-    if (!drag.ghost) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
-      const ghost = document.createElement('span');
-      ghost.className = 'ag-piece-ghost';
-      ghost.append(drag.source.querySelector('svg').cloneNode(true));
-      drag.ghost = ghost;
-      body.closest('.ag-studio').append(ghost);
-      drag.source.classList.add('moving');
-      track();
+    const {svg, group, columns, x, y} = drag;
+    if (!drag.line && Math.hypot(e.clientX-x,e.clientY-y)<5) return;
+    const matrix = svg.getScreenCTM().inverse();
+    const point = (x,y) => new DOMPoint(x,y).matrixTransform(matrix);
+    const start = point(x,y), p = point(e.clientX,e.clientY);
+    for (const el of group) el.setAttribute('transform',`translate(${p.x-start.x} ${p.y-start.y})`);
+    const box = svg.viewBox.baseVal;
+    const centers = columns.map(col => col.at(-1).x + col.at(-1).width/2);
+    const to = centers.reduce((best,c,i) => Math.abs(c-p.x)<Math.abs(centers[best]-p.x)?i:best,0);
+    const col = columns[to];
+    const before = col.findIndex(r => p.y < r.y+r.height/2);
+    const slot = before === -1 ? col.length : before;
+    const ty = col[slot]?.y ?? col.at(-1).y+col.at(-1).height;
+    const valid = p.x>=box.x && p.x<=box.x+box.width && p.y>=col[0].y-2 && p.y<=box.y+box.height;
+    drag.drop = valid ? [to,slot] : null;
+    if (!drag.line) {
+      drag.line = document.createElementNS(svg.namespaceURI,'path');
+      drag.line.setAttribute('class','ag-drop');
+      svg.append(drag.line);
     }
-    drag.x = e.clientX;
-    drag.y = e.clientY;
-  }, { signal });
-  body.addEventListener('pointerup', e => {
+    drag.line.setAttribute('d',valid ? `M${centers[to]-1.8} ${ty}h3.6` : '');
+  }
+  body.addEventListener('pointermove',move,{signal});
+  body.addEventListener('pointerup',e=>{
     if (drag?.id !== e.pointerId) return;
-    if (!drag.ghost) return clean();
-    cancelAnimationFrame(raf);
-    drag.x = e.clientX;
-    drag.y = e.clientY;
-    track();
-    if (!drag) return;
-    const { source, drop } = drag;
+    move(e);
+    const {source, from, index, branch, drop, line} = drag;
     clean();
-    const suppressClick = ev => ev.stopPropagation();
-    source.addEventListener('click', suppressClick, { once:true, signal });
-    setTimeout(() => source.removeEventListener('click', suppressClick), 0);
-    if (drop) onPlace(+source.dataset.col, +source.dataset.agSelNode, ...drop);
-  }, { signal });
-  for (const type of ['lostpointercapture','pointercancel']) body.addEventListener(type, clean, { signal });
-  window.addEventListener('blur', clean, { signal });
-  signal.addEventListener('abort', clean, { once:true });
+    if (!line) return;
+    const suppress = ev => ev.stopPropagation();
+    source.addEventListener('click',suppress,{once:true,signal});
+    setTimeout(()=>source.removeEventListener('click',suppress),0);
+    if (drop) onPlace(from,index,...drop,false,branch);
+  },{signal});
+  for (const type of ['lostpointercapture','pointercancel']) body.addEventListener(type,clean,{signal});
+  window.addEventListener('blur',clean,{signal});
+  signal.addEventListener('abort',clean,{once:true});
 }

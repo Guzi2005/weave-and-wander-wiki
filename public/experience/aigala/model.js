@@ -85,8 +85,7 @@ function validNum(value, fallback, min, max) {
 export const AIGALA_PRESETS = [
   {
     id: 'santai-classic',
-    name: '三台山经典 · 彩珠双穗',
-    subtitle: '十字竹骨五色同心绕线配四角正红绒球与双股玻璃彩珠流苏',
+    name: '三台山',
     note: '取材自云南芒市三台山乡传统“爱情之眼”手作，以高饱和橙、绿、黄、玫红、靛蓝层层向外缠绕，下垂双股彩珠居中点缀透绿椭圆主珠。',
     design: {
       schema: AIGALA_SCHEMA,
@@ -179,8 +178,7 @@ export const AIGALA_PRESETS = [
   },
   {
     id: 'sun-orange',
-    name: '暖橙茶阳 · 编绳双球',
-    subtitle: '绯红芯至朱红渐变暖阳菱形，配青柠双股麻花绳与彩虹大流苏',
+    name: '暖橙茶阳',
     note: '参考三台山大号暖橙太阳配色实物：红芯衬乳白亮环，再向外过渡为明黄、橘橙与朱红边框，下垂青柠绿麻花编绳衔接暖橙双绒球。',
     design: {
       schema: AIGALA_SCHEMA,
@@ -253,8 +251,7 @@ export const AIGALA_PRESETS = [
   },
   {
     id: 'aigala-poster',
-    name: '艾格拉 · 绛红青翠单穗',
-    subtitle: '纵横撞色四角球配象牙双绳与桃粉单束长流苏',
+    name: '绛红青翠',
     note: '对应图鉴插画中的撞色礼仪样式：上下绛红、左右青翠的对称毛球点缀，象牙白主珠衔接桃粉流苏，适合轻量悬垂展示。',
     design: {
       schema: AIGALA_SCHEMA,
@@ -323,8 +320,7 @@ export const AIGALA_PRESETS = [
   },
   {
     id: 'basket-rainbow',
-    name: '彩球簇垂 · 山花七彩',
-    subtitle: '露竹尖小巧菱形，下方双股叠垂多颗高饱和五彩绒球',
+    name: '七彩山花',
     note: '还原竹筐手作中灵巧可爱的串球变体：菱形四角保留竹骨尖端而不加角球，改将宝蓝、橘橙、翠绿、明黄、紫红等绒球成串垂挂于下方。',
     design: {
       schema: AIGALA_SCHEMA,
@@ -389,8 +385,7 @@ export const AIGALA_PRESETS = [
   },
   {
     id: 'elder-loom',
-    name: '阿婆织锦 · 红蓝古韵双层',
-    subtitle: '纵长双层错位竹骨主菱串联子菱形小艾格拉与彩珠流苏',
+    name: '红蓝织锦',
     note: '融合织锦传承人示教中的红、宝蓝、象牙白纵长菱形与八角错位叠加结构，并在挂链中嵌套一颗子菱形“小艾格拉”，演示多级联结角速度滞后。',
     design: {
       schema: AIGALA_SCHEMA,
@@ -465,8 +460,7 @@ export const AIGALA_PRESETS = [
   },
   {
     id: 'dark-mountain',
-    name: '乌黑茶山 · 墨红织纹',
-    subtitle: '以德昂传统服饰黑、红、绿、金高对比织锦色调重构的护山守望样式',
+    name: '黑茶红山',
     note: '德昂族传统男女衣装尤重墨黑与朱红的强烈对撞，并点缀茶绿与金黄。此样式用银珠与木珠混搭，呈现沉稳的古朴质感。',
     design: {
       schema: AIGALA_SCHEMA,
@@ -750,8 +744,8 @@ export function parseAigala(input) {
       ...pileSettings(pomIn),
       fluff: validNum(pomIn.fluff, 0.54, 0.15, 0.85),
       colorMode: ['uniform', 'axis', 'custom'].includes(pomIn.colorMode) ? pomIn.colorMode : 'uniform',
-      colors: pomColors.slice(0, 4),
-      backColors: pomBackColors.slice(0, 4),
+      colors: pomColors.slice(0, 8),
+      backColors: pomBackColors.slice(0, 8),
     },
     tails: {
       forkSpread: validNum(tailsIn.forkSpread, 2.8, 0.4, 4.8),
@@ -1267,7 +1261,7 @@ export function svgBead(x, y, size, shape, hex, material) {
   return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${color}"/>`;
 }
 
-export function exportAigalaSvg(rawDesign) {
+export function exportAigalaSvg(rawDesign, interactive = false) {
   const layout = computeAigalaLayout(rawDesign);
   const { design, rxCm, ryCm, activeCorners, branches, totalHeightCm } = layout;
   const { cord, eye, pompoms } = design;
@@ -1277,6 +1271,12 @@ export function exportAigalaSvg(rawDesign) {
   const eyeY = -layout.eyeCenterY / CM_TO_M; // SVG +Y is down
 
   const items = [];
+  // The editor uses the same geometry as the exported drawing, with selectable groups.
+  const begin = (label, attrs) => {
+    if (interactive) items.push(`<g role="button" tabindex="0" aria-label="${label}" ${attrs}><title>${label}</title>`);
+  };
+  const end = () => { if (interactive) items.push('</g>'); };
+  begin('挂绳', 'data-ag-cord-select');
   const { start, rise, beads } = layout.suspension;
   if (cord.ring) items.push('<circle cy=".74" r=".64" fill="none" stroke="#bb894c" stroke-width=".21"/>');
   for (const sign of [-1, 1]) {
@@ -1290,8 +1290,10 @@ export function exportAigalaSvg(rawDesign) {
     for (const f of beads) items.push(svgBead(sign * cordSpread(cord, f), start + f * (cord.length - start), cord.beadSize, cord.beadShape, cord.braidColor, cord.beadMaterial));
   }
 
-  // Main concentric eye
+  end();
+  begin('主菱形', 'data-ag-part="eye"');
   items.push(eyeSvgMarkup(cx, eyeY, eye));
+  end();
 
   // Corner pompoms
   const verts = eyeVertices(eye);
@@ -1300,10 +1302,12 @@ export function exportAigalaSvg(rawDesign) {
     const [vx, vy] = verts[i];
     const px = cx + vx;
     const py = eyeY - vy;
+    begin(`第 ${i+1} 个角绒球`, `data-ag-part="pompoms" data-corner="${i}"`);
     if (pompoms.arrangement === 'paired') {
       items.push(pompomSvg(px + pompoms.radius * 0.34, py - pompoms.radius * 0.22, pompoms.radius * 0.92, pompomBackColorAt(pompoms, i, eye.arms), pompoms));
     }
     items.push(pompomSvg(px, py, pompoms.radius, pompomColorAt(pompoms, i, eye.arms), pompoms));
+    end();
   }
 
   // Hanging tail branches (all coordinates derived directly from worldInit so anchors never drift)
@@ -1315,6 +1319,8 @@ export function exportAigalaSvg(rawDesign) {
     const [ax, ay] = ptCm(branch, 0);
     items.push(`<circle cx="${ax.toFixed(2)}" cy="${ay.toFixed(2)}" r="0.22" fill="#9e875c" fill-opacity="0.75"/>`);
     for (const att of branch.attachments) {
+      begin(`第 ${branch.index+1} 股第 ${att.nodeIndex+1} 个${TAIL_NODE_TYPES[att.kind]}`,
+        `data-ag-sel-node="${att.nodeIndex}" data-col="${branch.index}"`);
       if (att.kind === 'cord') {
         const segs = [];
         for (let k = att.startParticle; k <= att.endParticle; k++) {
@@ -1360,6 +1366,7 @@ export function exportAigalaSvg(rawDesign) {
         }
         items.push(`<rect x="${(capX - 0.36).toFixed(2)}" y="${(capY - 0.32).toFixed(2)}" width="0.72" height="0.48" rx="0.16" fill="${escapeXml(att.node.capColor)}"/>`);
       }
+      end();
     }
   }
 
@@ -1367,4 +1374,45 @@ export function exportAigalaSvg(rawDesign) {
   const width = halfSpanX * 2;
   const height = Math.max(18, totalHeightCm + 2.2);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX.toFixed(2)} -0.6 ${width.toFixed(2)} ${height.toFixed(2)}" width="360" height="${Math.round(360 * height / width)}">${items.join('')}</svg>`;
+}
+
+export function randomDesign(design, action, random = Math.random) {
+  const d = structuredClone(design);
+  const pick = values => values[Math.floor(random() * values.length)];
+  d.presetId = 'custom';
+  if (action !== 'randomize') {
+    d.eye.arms = pick([4,6,8].filter(n => n !== d.eye.arms));
+    d.eye.doubleLayer = random() < .3;
+    d.eye.aspect = pick([.88,1,1.18]);
+    d.pompoms.placement = pick(['all','vertical','sides']);
+    const source = d.tails.branches.length ? d.tails.branches : defaultAigala().tails.branches;
+    const count = pick([1,2,3]);
+    d.tails.corners = count > 1 && random() < .5;
+    d.tails.branches = Array.from({length:count}, (_,i) => {
+      const b = structuredClone(source[d.tails.symmetric ? 0 : i % source.length]);
+      if (!i || !d.tails.symmetric) {
+        const end = b.nodes.at(-1).type === 'tassel' ? b.nodes.pop() : null;
+        if (b.nodes.length > 1 && random() < .5) b.nodes.reverse();
+        if (b.nodes.length && b.nodes.length < 7 && random() < .5) b.nodes.push(structuredClone(pick(b.nodes)));
+        if (end) b.nodes.push(end);
+      }
+      return b;
+    });
+  }
+  if (action !== 'random-structure') {
+    const palette = DEANG_YARN_PALETTE.map(p => p.color);
+    const colors = new Map();
+    function recolor(obj) {
+      for (const [key,value] of Object.entries(obj)) {
+        if (typeof value === 'object' && value) recolor(value);
+        else if (key !== 'stickColor' && typeof value === 'string' && HEX_RE.test(value)) {
+          if (!colors.has(value)) colors.set(value,pick(palette.filter(c => c !== value)));
+          obj[key] = colors.get(value);
+        }
+      }
+    }
+    recolor(d);
+  }
+  if (d.tails.symmetric) for (const b of d.tails.branches.slice(1)) b.nodes = structuredClone(d.tails.branches[0].nodes);
+  return d;
 }

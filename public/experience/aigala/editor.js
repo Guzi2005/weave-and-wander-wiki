@@ -1,4 +1,5 @@
-import { structureView, placeNode, bindStructureDrag, componentDrawing } from './structure.js';
+import { structureView, placeNode, bindStructureDrag } from './structure.js';
+import { illustrateChoices } from './samples.js';
 import { bindDock, dockControls } from './dock.js';
 import {
   AIGALA_PRESETS,
@@ -15,6 +16,9 @@ import {
   exportAigalaSvg,
   makeAigalaPreset,
   parseAigala,
+  randomDesign,
+  pompomColorAt,
+  pompomBackColorAt,
 } from './model.js';
 import { exportAigalaGLB } from './mesh.js';
 import { ensureRunYuanFont, mountAigalaPreview, openAigalaArDialog } from './preview.js';
@@ -33,17 +37,17 @@ const RAIL_ICONS = {
   redo: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>',
   save: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a1 1 0 0 1 1 1V20l-6.5-4.2L5.5 20V5.5a1 1 0 0 1 1-1z"/></svg>',
   ar: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.2"/></svg>',
-  close: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  dice: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-14 12 12)"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path stroke-width="2.8" stroke-linecap="round" d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></g></svg>',
   reset: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5a7.5 7.5 0 1 1 1.6 6.2"/><path d="M4.5 5v5.5H10"/></svg>',
-  more: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="17.5" cy="12" r="1.2"/></svg>',
+  download: '<svg class="xp-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>',
 };
 
 const TAB_META = [
-  ['tails', '节点结构', '点选编辑 · 拖动排序或移到另一股', '结构'],
-  ['presets', '预设图谱', '六套三台山艾格拉预设', '预设'],
-  ['eye', '同心绕线', '竹木骨架与彩线色环', '绕线'],
-  ['pompoms', '角点绒球', '工艺质感与四角配色', '绒球'],
-  ['physics', '角速度物理', '扭转阻尼与运动测试', '物理'],
+  ['tails', '节点结构', '结构'],
+  ['presets', '预设图谱', '预设'],
+  ['eye', '同心绕线', '绕线'],
+  ['pompoms', '角点绒球', '绒球'],
+  ['physics', '角速度物理', '物理'],
 ];
 
 function downloadBlob(filename, payload, type) {
@@ -118,6 +122,8 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   let tab = 'tails';
   let cordSelected = false;
   let toolsOpen = false;
+  let moveBranch = true;
+  let selectedCorner = 0;
   let viewMode = '3d'; // '3d' | 'svg'
   let backdrop = 'studio';
   let spinMode = 'manual';
@@ -177,6 +183,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       <button type="button" class="ag-dock-ar" data-ag-action="ar" title="开启摄像头体验项链佩戴或手捏拎起">AR 试戴</button>
     </div>
 
+    <aside class="ag-plan" aria-label="结构图纸"></aside>
     <nav class="ag-rail" aria-label="编辑工具栏">
       <button type="button" class="ag-rail-util" data-ag-action="undo" data-tip="撤销" aria-label="撤销" disabled>${RAIL_ICONS.undo}</button>
       <button type="button" class="ag-rail-util" data-ag-action="redo" data-tip="重做" aria-label="重做" disabled>${RAIL_ICONS.redo}</button>
@@ -186,27 +193,33 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
 
     <aside class="ag-drawer" id="ag-node-menu" aria-label="参数化节点面板" inert>
       <nav class="ag-tabs" aria-label="节点分类">
-        ${TAB_META.map(([id, label, , shortLabel]) => `
+        ${TAB_META.map(([id, label, shortLabel]) => `
           <button type="button" data-ag-tab="${id}" aria-label="${label}" aria-pressed="false">${RAIL_ICONS[id]}${shortLabel}</button>
         `).join('')}
       </nav>
       <header class="ag-drawer-head">
         <div>
           <h2 data-ag-drawer-title>${TAB_META[0][1]}</h2>
-          <small data-ag-drawer-sub>${TAB_META[0][2]}</small>
         </div>
-        <button type="button" class="ag-drawer-close" data-ag-action="close-drawer" aria-label="收起面板" title="收起面板">${RAIL_ICONS.close}</button>
       </header>
       <div class="ag-panel-scroll" data-ag-body></div>
       <footer class="ag-save-tools">
         <button type="button" class="ag-primary" data-ag-action="save" data-ag-save-main>存入素材柜</button>
-        <details class="ag-export-menu">
-          <summary aria-label="导出与更多操作" title="导出与更多">${RAIL_ICONS.more}</summary>
+        <details class="ag-export-menu ag-random-menu" name="ag-menu">
+          <summary aria-label="随机生成" title="随机生成">${RAIL_ICONS.dice}</summary>
+          <div class="ag-export-popover">
+            <button type="button" data-ag-action="randomize">随机配色</button>
+            <button type="button" data-ag-action="random-structure">随机结构</button>
+            <button type="button" data-ag-action="random-both">随机组合</button>
+          </div>
+        </details>
+        <details class="ag-export-menu" name="ag-menu">
+          <summary aria-label="下载" title="下载">${RAIL_ICONS.download}</summary>
           <div class="ag-export-popover">
             <button type="button" data-ag-action="export-glb">导出三维模型 .glb</button>
             <button type="button" data-ag-action="export-json">导出节点配方 .json</button>
             <button type="button" data-ag-action="export-svg">导出矢量节点图 .svg</button>
-            <button type="button" data-ag-action="randomize">山野随机配色</button>
+
           </div>
         </details>
       </footer>
@@ -220,13 +233,13 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   const svgEl = root.querySelector('[data-ag-svg]');
   const bodyEl = root.querySelector('[data-ag-body]');
   const drawerTitleEl = root.querySelector('[data-ag-drawer-title]');
-  const drawerSubEl = root.querySelector('[data-ag-drawer-sub]');
+  const plan = root.querySelector('.ag-plan');
   const summaryEl = root.querySelector('[data-ag-summary]');
   const undoBtn = root.querySelector('[data-ag-action="undo"]');
   const redoBtn = root.querySelector('[data-ag-action="redo"]');
   const saveMainBtn = root.querySelector('[data-ag-save-main]');
   const railSaveBtn = root.querySelector('.ag-rail-save');
-  const exportDetails = root.querySelector('.ag-export-menu');
+  const menus = [...drawer.querySelectorAll('details.ag-export-menu')];
 
   function syncTelemetry(tel) {
     const o = root.querySelector('[data-tel="omega"]');
@@ -259,14 +272,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     preview?.updateDesign(design, { refit });
     if (viewMode === 'svg') renderSvgStage();
     if (rebuildPanel) renderPanel();
-    else if (tab === 'tails' && !cordSelected) {
-      bodyEl.querySelectorAll(`[data-ag-sel-node="${selectedNode}"]`).forEach(el => {
-        const col = +el.dataset.col;
-        if (design.tails.symmetric || col === selectedBranch) {
-          el.innerHTML = componentDrawing(design.tails.branches[col].nodes[selectedNode], design.eye);
-        }
-      });
-    }
+    else renderPlan();
     syncToolbar();
     notice('');
   }
@@ -286,7 +292,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       });
     }
     const capacity = root.querySelector('[data-ag-capacity]');
-    if (capacity) capacity.textContent = '按当前绳长，每侧穿 ' + layout.suspension.beads.length + ' 颗';
+    if (capacity) capacity.textContent = '每侧 ' + layout.suspension.beads.length + ' 颗';
     if (summaryEl) summaryEl.textContent = `${layout.nodeCount} 节点 · ${layout.totalHeightCm} cm`;
 
     studioEl.classList.toggle('tools-open', toolsOpen);
@@ -298,7 +304,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
 
     const meta = TAB_META.find(([id]) => id === tab) || TAB_META[0];
     if (drawerTitleEl) drawerTitleEl.textContent = meta[1];
-    if (drawerSubEl) drawerSubEl.textContent = meta[2];
+
 
     undoBtn.disabled = past.length === 0;
     redoBtn.disabled = future.length === 0;
@@ -351,19 +357,21 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     });
   }
 
+  function renderPlan() {
+    plan.innerHTML = structureView(design, selectedBranch, selectedNode,
+      cordSelected || !design.tails.branches.length, tab, selectedCorner);
+  }
+
   function renderPanel() {
     clampSelection();
+    renderPlan();
     renderPanelContent();
     paintSwatches();
-    bodyEl.querySelectorAll('.ag-corner').forEach(el => {
-      el.style.left = el.dataset.x + '%';
-      el.style.top = el.dataset.y + 'px';
-    });
+    illustrateChoices(bodyEl, newTailNode, design.eye);
   }
 
   function renderPanelContent() {
     if (tab === 'presets') {
-      const layout = computeAigalaLayout(design);
       bodyEl.innerHTML = `
         <div class="ag-section">
           <div class="ag-preset-grid">
@@ -371,17 +379,13 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
               <button type="button" class="ag-preset-card" data-ag-preset="${p.id}" aria-pressed="${String(design.presetId === p.id)}">
                 <span class="ag-preset-thumb">${exportAigalaSvg(p.design)}</span>
                 <strong>${escape(p.name)}</strong>
-                <small>${escape(p.subtitle)}</small>
+
               </button>
             `).join('')}
           </div>
         </div>
         <div class="ag-section">
-          <h3>当前结构</h3>
-          <p class="ag-meta-line">${layout.nodeCount} 个参数节点 · 总高约 ${layout.totalHeightCm} cm · ${design.tails.branches.length} 股垂饰</p>
-          <div class="ag-action-row">
-            <button type="button" data-ag-action="randomize">山野随机配色</button>
-          </div>
+          <button type="button" class="ag-random-wide" data-ag-action="randomize">随机配色</button>
         </div>`;
       return;
     }
@@ -405,7 +409,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
           </div>
           ${slider('eye.yarnDiameter', '毛线直径', .7, 3.4, .1, e.yarnDiameter, ' mm')}
           ${slider('eye.density', '排线密度', 50, 135, 1, e.density, '%')}
-          <small class="ag-hint">100% 时相邻毛线贴合，调高后排得更紧。</small>
+
         </div>
         <div class="ag-section">
           <h3>毛线质感</h3>
@@ -465,10 +469,13 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
 
     if (tab === 'pompoms') {
       const p = design.pompoms;
-      const cornerNames = ['顶角', '右角', '底角', '左角'];
+      const arms = design.eye.arms;
+      const cornerNames = arms === 4 ? ['顶角', '右角', '底角', '左角'] : Array.from({length:arms}, (_,i)=>`第 ${i+1} 角`);
+      const corner = selectedCorner % arms;
       bodyEl.innerHTML = `
         <div class="ag-section">
-          <h3>角点绒球工艺与排列</h3>
+          <label class="ag-color-inline"><span>${cornerNames[corner]}球色</span><input type="color" data-ag-corner-color="${corner}" value="${pompomColorAt(p,corner,arms)}"></label>
+          ${p.arrangement === 'paired' ? `<label class="ag-color-inline"><span>${cornerNames[corner]}背面</span><input type="color" data-ag-corner-back="${corner}" value="${pompomBackColorAt(p,corner,arms)}"></label>` : ''}
           <div class="ag-radio-row">
             <span>制作工艺</span>
             <div>${Object.entries(POMPOM_STYLES).map(([v, l]) =>
@@ -483,7 +490,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
           </div>
           <div class="ag-radio-row">
             <span>分布位置</span>
-            <div>${[['all', '四角全配'], ['vertical', '上下双球'], ['sides', '左右双球'], ['none', '无角球']].map(([v, l]) =>
+            <div>${[['all', '各角全配'], ['vertical', '上下双球'], ['sides', '左右双球'], ['none', '无角球']].map(([v, l]) =>
               `<button type="button" data-ag-pom-place="${v}" aria-pressed="${String(p.placement === v)}">${l}</button>`
             ).join('')}</div>
           </div>
@@ -502,7 +509,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
           </div>
           <div class="ag-radio-row">
             <span>配色方式</span>
-            <div>${[['uniform', '统一单色'], ['axis', '纵横撞色'], ['custom', '四角独立']].map(([v, l]) =>
+            <div>${[['uniform', '统一单色'], ['axis', '纵横撞色'], ['custom', '各角独立']].map(([v, l]) =>
               `<button type="button" data-ag-pom-mode="${v}" aria-pressed="${String(p.colorMode === v)}">${l}</button>`
             ).join('')}</div>
           </div>
@@ -525,11 +532,11 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
               ${paletteDots('data-ag-pom-back-pick="1"', p.backColors[1])}
             ` : ''}
           ` : cornerNames.map((cn, idx) => `
-            <label class="ag-color-inline"><span>${cn}${p.arrangement === 'paired' ? ' · 正面' : ''}</span><input type="color" data-ag-pom-color="${idx}" value="${p.colors[idx]}"></label>
-            ${paletteDots(`data-ag-pom-pick="${idx}"`, p.colors[idx])}
+            <label class="ag-color-inline"><span>${cn}${p.arrangement === 'paired' ? ' · 正面' : ''}</span><input type="color" data-ag-pom-color="${idx}" value="${pompomColorAt(p,idx,arms)}"></label>
+            ${paletteDots(`data-ag-pom-pick="${idx}"`, pompomColorAt(p,idx,arms))}
             ${p.arrangement === 'paired' ? `
-              <label class="ag-color-inline"><span>${cn} · 背面</span><input type="color" data-ag-pom-back-color="${idx}" value="${p.backColors[idx]}"></label>
-              ${paletteDots(`data-ag-pom-back-pick="${idx}"`, p.backColors[idx])}
+              <label class="ag-color-inline"><span>${cn} · 背面</span><input type="color" data-ag-pom-back-color="${idx}" value="${pompomBackColorAt(p,idx,arms)}"></label>
+              ${paletteDots(`data-ag-pom-back-pick="${idx}"`, pompomBackColorAt(p,idx,arms))}
             ` : ''}
           `).join('')}
         </div>`;
@@ -544,20 +551,11 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const curNode = curBranch?.nodes[selectedNode];
       bodyEl.innerHTML = `
         <div class="ag-section">
-          ${structureView(design, selectedBranch, selectedNode, cordSelected || !branches.length,
-            !cordSelected && curNode ? renderNodeActions(curNode, curBranch.nodes.length) : '')}
-          ${branches.length > 1 ? `
-            <div class="ag-radio-row"><span>挂点</span><div>
-              <button type="button" data-ag-corners="bottom" aria-pressed="${!t.corners}">集中底角</button>
-              <button type="button" data-ag-corners="sides" aria-pressed="${t.corners}">分挂各角</button>
-            </div></div>
-            ${t.corners ? '' : slider('tails.forkSpread', '分支间距', .5, 4.8, .1, t.forkSpread, ' cm')}
-          ` : ''}
-          ${!cordSelected || !branches.length ? `
-            <div class="ag-add-nodes">
-              ${Object.entries(TAIL_NODE_TYPES).map(([k,lbl]) => `<button type="button" title="插到所选节点下方" data-ag-add-node="${k}" ${curBranch?.nodes.length >= 8 ? 'disabled' : ''}>+ ${lbl}</button>`).join('')}
-            </div>
-          ` : ''}
+          ${!cordSelected && curNode ? renderNodeActions(curNode, curBranch.nodes.length) : ''}
+          <div class="ag-switches">
+            <label><input type="checkbox" data-ag-follow ${moveBranch ? 'checked':''}>整支拖动</label>
+            ${branches.length > 1 ? `<label><input type="checkbox" data-ag="tails.symmetric" ${t.symmetric ? 'checked':''}>各股同步</label>` : ''}
+          </div>
           ${!cordSelected && curNode ? renderNodeInspector(curNode) : `
           <h3>顶部挂绳</h3>
           <label class="ag-toggle"><span>附件 · 铜挂环</span><input type="checkbox" data-ag="cord.ring" ${c.ring ? 'checked' : ''}></label>
@@ -575,17 +573,31 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
             ${slider('cord.beadCount', '每侧珠数上限', 1, 16, 1, c.beadCount, ' 颗')}
             ${slider('cord.beadSize', '珠径', .25, 1.2, .01, c.beadSize, ' cm')}
             ${slider('cord.beadGap', '珠间距', 0, 1.5, .01, c.beadGap, ' cm')}
-            <small data-ag-capacity>按当前绳长，每侧穿 ${computeAigalaLayout(design).suspension.beads.length} 颗</small>
+            <small data-ag-capacity>每侧 ${computeAigalaLayout(design).suspension.beads.length} 颗</small>
             ${beadChoices(c, true)}
           ` : ''}
           `}
+          <div class="ag-radio-row"><span>并排</span><div>
+            ${[0,1,2,3].map(n => `<button type="button" data-ag-branch-count="${n}" aria-pressed="${branches.length === n}">${n ? n+' 股' : '无'}</button>`).join('')}
+          </div></div>
+          ${branches.length > 1 ? `
+            <div class="ag-radio-row"><span>挂点</span><div>
+              <button type="button" data-ag-corners="bottom" aria-pressed="${!t.corners}">集中底角</button>
+              <button type="button" data-ag-corners="sides" aria-pressed="${t.corners}">分挂各角</button>
+            </div></div>
+            ${t.corners ? '' : slider('tails.forkSpread', '分支间距', .5, 4.8, .1, t.forkSpread, ' cm')}
+          ` : ''}
+          ${!cordSelected || !branches.length ? `
+            <div class="ag-add-nodes">
+              ${Object.entries(TAIL_NODE_TYPES).map(([k,lbl]) => `<button type="button" title="插到所选节点下方" data-ag-add-node="${k}" ${curBranch?.nodes.length >= 8 ? 'disabled' : ''}>+ ${lbl}</button>`).join('')}
+            </div>
+          ` : ''}
         </div>`;
       return;
     }
 
     // physics tab
     const ph = design.physics;
-    const layout = computeAigalaLayout(design);
     bodyEl.innerHTML = `
       <div class="ag-section">
         <h3>物理参数</h3>
@@ -604,7 +616,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
           <button type="button" data-ag-motion="oscillate:180" aria-pressed="${String(spinMode === 'oscillate')}">往复扭转摆</button>
           <button type="button" data-ag-action="twist">拧绳回正</button>
         </div>
-        <p class="ag-meta-line">节点：${layout.nodeCount} · 悬高：${layout.totalHeightCm} cm</p>
+
       </div>`;
   }
 
@@ -717,7 +729,12 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   }
 
   function cloneForMutate() {
-    return structuredClone(design);
+    const draft = structuredClone(design);
+    for (const key of ['colors','backColors']) {
+      const colors = draft.pompoms[key];
+      if (colors.length < draft.eye.arms) draft.pompoms[key] = Array.from({length:draft.eye.arms}, (_,i)=>colors[i%colors.length]);
+    }
+    return draft;
   }
 
   function syncBranchSymmetry(draft, sourceBranchIdx) {
@@ -738,23 +755,25 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     obj[sec][key] = value;
   }
 
-  function movePiece(from, index, to, slot, copy = false) {
+  function movePiece(from, index, to, slot, copy = false, branchMove = false) {
     const draft = cloneForMutate();
-    const selected = placeNode(draft.tails, from, index, to, slot, copy);
+    const selected = placeNode(draft.tails, from, index, to, slot, copy, branchMove);
     if (!selected) {
       if (from !== to) notice('每股最多放 8 个节点。', true);
       return;
     }
     [selectedBranch, selectedNode] = selected;
     cordSelected = false;
+    tab = 'tails';
+    toolsOpen = true;
     commit(draft, { refit: from !== to || copy });
-    if (from !== to) notice('已移至另一股，各股可独立编辑。');
+    bodyEl.scrollTop = 0;
   }
-  bindStructureDrag(bodyEl, signal, movePiece);
+  bindStructureDrag(plan, signal, movePiece, () => moveBranch);
 
   function newTailNode(type) {
     if (type === 'cord') return { type: 'cord', length: 3.2, thickness: 0.26, style: 'braided', color: '#b7d922', braidColor: '#f7d017' };
-    if (type === 'beads') return { type: 'beads', count: 4, size: 0.5, shape: 'round', material: 'glass', colors: ['#52b9e8', '#f7d017', '#f05a1a', '#e31c79'], accentCenter: false, accentColor: '#25b55a', accentSize: 0.9 };
+    if (type === 'beads') return { type: 'beads', threadColor:'#d4b886', count: 4, size: 0.5, shape: 'round', material: 'glass', colors: ['#52b9e8', '#f7d017', '#f05a1a', '#e31c79'], accentCenter: false, accentColor: '#25b55a', accentSize: 0.9 };
     if (type === 'pompom') {
       const { style, yarnThickness, fluff, pileLength, density, mottling, arrangement } = design.pompoms;
       return { type, style, yarnThickness, fluff, pileLength, density, mottling,
@@ -771,13 +790,14 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     syncToolbar();
   }
 
+  renderPlan();
   syncToolbar();
 
   // Rebuilding a node can remove the focused input and return focus to body.
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) {
-      if (exportDetails?.open) {
-        exportDetails.open = false;
+      if (menus.some(menu => menu.open)) {
+        menus.forEach(menu => menu.open = false);
         return;
       }
       if (toolsOpen) {
@@ -789,6 +809,10 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
 
   root.addEventListener('input', event => {
     const target = event.target;
+    if (target.matches('[data-ag-follow]')) {
+      moveBranch = target.checked;
+      return;
+    }
     if (target.matches('[data-ag-name]')) {
       name = target.value;
       return;
@@ -834,6 +858,18 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const draft = cloneForMutate();
       draft.eye.rings[idx].turns = target.valueAsNumber;
       commit(draft, { record: !liveTyping, rebuildPanel: false });
+      liveTyping = true;
+      return;
+    }
+    if (target.matches('[data-ag-corner-color],[data-ag-corner-back]')) {
+      const draft = cloneForMutate();
+      const p = draft.pompoms, arms = draft.eye.arms;
+      const front = Array.from({length:arms},(_,i)=>pompomColorAt(p,i,arms));
+      const back = Array.from({length:arms},(_,i)=>pompomBackColorAt(p,i,arms));
+      if (target.dataset.agCornerColor !== undefined) front[+target.dataset.agCornerColor] = target.value;
+      else back[+target.dataset.agCornerBack] = target.value;
+      Object.assign(p,{colors:front,backColors:back,colorMode:'custom'});
+      commit(draft,{record:!liveTyping,rebuildPanel:false});
       liveTyping = true;
       return;
     }
@@ -888,6 +924,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   root.addEventListener('change', event => {
     liveTyping = false;
     const target = event.target;
+    if (target.closest('.ag-panel-scroll') && target.type === 'color') renderPanel();
     if (target.matches('[data-ag-apply-palette]') && target.value) {
       try {
         const entry = shelf.list().find(r => r.id === target.value);
@@ -907,10 +944,8 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   }, { signal });
 
   root.addEventListener('click', event => {
-    if (exportDetails?.open && !event.target.closest('.ag-export-menu')) {
-      exportDetails.open = false;
-    }
-    const btn = event.target.closest('button');
+    for (const menu of menus) if (!menu.contains(event.target)) menu.open = false;
+    const btn = event.target.closest('button, .ag-plan g[role=button]');
     if (!btn) return;
 
     if (btn.dataset.agAction === 'nodes') {
@@ -919,6 +954,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     }
     if (btn.dataset.agTab) {
       tab = btn.dataset.agTab;
+      if (tab === 'tails') cordSelected = false;
       bodyEl.scrollTop = 0;
       showNodes(true);
       return;
@@ -1116,13 +1152,16 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     }
     if (btn.dataset.agPart) {
       tab = btn.dataset.agPart;
+      selectedCorner = Number(btn.dataset.corner || 0);
       bodyEl.scrollTop = 0;
       showNodes(true);
       return;
     }
     if (btn.hasAttribute('data-ag-cord-select')) {
       cordSelected = true;
-      renderPanel();
+      tab = 'tails';
+      bodyEl.scrollTop = 0;
+      showNodes(true);
       return;
     }
     if (btn.dataset.agCorners) {
@@ -1163,9 +1202,9 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       cordSelected = false;
       selectedBranch = Number(btn.dataset.col);
       selectedNode = Number(btn.dataset.agSelNode);
-      renderPanel();
-      const actions = bodyEl.querySelector('.ag-tree .ag-row-head');
-      if (actions) actions.scrollIntoView({ block: 'nearest' });
+      tab = 'tails';
+      bodyEl.scrollTop = 0;
+      showNodes(true);
       return;
     }
     if (btn.dataset.agAddNode) {
@@ -1248,9 +1287,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
 
     const action = btn.dataset.agAction;
     if (!action) return;
-    if (action === 'close-drawer') {
-      showNodes(false);
-    } else if (action === 'undo' && past.length) {
+    if (action === 'undo' && past.length) {
       future.push(structuredClone(design));
       commit(past.pop(), { record: false, refit: true });
     } else if (action === 'redo' && future.length) {
@@ -1268,23 +1305,9 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       }
     } else if (action === 'ar') {
       openAigalaArDialog(() => parseAigala(design), signal);
-    } else if (action === 'randomize') {
-      if (exportDetails) exportDetails.open = false;
-      const pool = DEANG_YARN_PALETTE.slice(0, 14).map(p => p.color);
-      const pick = () => pool[Math.floor(Math.random() * pool.length)];
-      const draft = cloneForMutate();
-      draft.presetId = 'custom';
-      draft.eye.rings = draft.eye.rings.map(r => ({ ...r, color: pick() }));
-      const pCol = pick();
-      draft.pompoms.colors = [pCol, pick(), pCol, pick()];
-      for (const b of draft.tails.branches) {
-        for (const n of b.nodes) {
-          if (n.type === 'pompom') n.color = pCol;
-          else if (n.type === 'tassel') n.colors = [pick(), pick(), pick(), pick()];
-          else if (n.type === 'beads') n.colors = [pick(), pick(), pick(), pick()];
-        }
-      }
-      commit(draft);
+    } else if (['randomize','random-structure','random-both'].includes(action)) {
+      menus.forEach(menu => menu.open = false);
+      commit(randomDesign(design, action), { refit: action !== 'randomize' });
     } else if (action === 'flick') {
       preview?.flick({ torque: 7.5, swingX: 0.55, swingZ: 1.4 });
     } else if (action === 'twist') {
@@ -1302,13 +1325,13 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     } else if (action === 'reset-view') {
       preview?.resetView();
     } else if (action === 'export-glb') {
-      if (exportDetails) exportDetails.open = false;
+      menus.forEach(menu => menu.open = false);
       downloadBlob(`${(name || 'aigala').trim()}.glb`, exportAigalaGLB(design), 'model/gltf-binary');
     } else if (action === 'export-json') {
-      if (exportDetails) exportDetails.open = false;
+      menus.forEach(menu => menu.open = false);
       downloadBlob(`${(name || 'aigala').trim()}.json`, JSON.stringify(design, null, 2), 'application/json');
     } else if (action === 'export-svg') {
-      if (exportDetails) exportDetails.open = false;
+      menus.forEach(menu => menu.open = false);
       downloadBlob(`${(name || 'aigala').trim()}.svg`, exportAigalaSvg(design), 'image/svg+xml');
     }
   }, { signal });
