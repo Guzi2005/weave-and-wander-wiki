@@ -9,6 +9,8 @@ import {
   defaultAigala,
   eyeWinding,
   eyeWindingPlan,
+  hangingCord,
+  minCordBead,
   exportAigalaSvg,
   makeAigalaPreset,
   parseAigala,
@@ -613,4 +615,65 @@ test('AR 试戴跟踪：捏手识别滞回、自动切换项链/手拎与镜像�
   poseWorld[12] = { x: -0.10, y: 0, z: 0.155 };
   const turned = trackNecklacePose(poseUv, poseWorld, 960, 720, 960, 720, true);
   assert.ok(turned.pxPerMeter > 600, `turned torso scale compensates foreshortening (${turned.pxPerMeter})`);
+});
+
+test('侧挂串珠以各自角球为挂点，旋转和回落时保持段长', () => {
+  const distance = (a,b) => Math.hypot(...a.map((x,i)=>x-b[i]));
+  for (const arms of [4,6,8]) {
+    const d = defaultAigala();
+    d.tails.corners = true;
+    d.eye.arms = arms;
+    for (const b of d.tails.branches) b.nodes[0].count = 12;
+    const layout = computeAigalaLayout(d);
+    const physics = createAigalaPhysics(d);
+    for (let frame=0; frame<500; frame++) {
+      const snap = physics.step(1/60,frame<200 ? {mode:'spin',angularVelocity:6} : {mode:'manual',angularVelocity:0});
+      for (const [i,tail] of snap.tails.entries()) {
+        const {particles,attachments} = layout.branches[i];
+        for (let j=1; j<=attachments[0].endParticle; j++) {
+          const rest = distance(particles[j-1].worldInit,particles[j].worldInit);
+          const length = distance(tail.worldPoints[j-1],tail.worldPoints[j]);
+          assert.ok(length >= rest*.99 && length <= rest*1.006);
+        }
+      }
+    }
+    assert.equal(physics.snapshot().moving,false);
+  }
+});
+
+test('竹签直径以 0.1 毫米步进，挂绳按实际珠宽和节距联动', () => {
+  const d=defaultAigala();
+  for(const [radius,expected] of [[.01,.04],[.045,.045],[.38,.2]]) {
+    d.eye.stickRadius=radius;
+    assert.equal(parseAigala(d).eye.stickRadius,expected);
+  }
+  Object.assign(d.cord,{style:'beaded',thickness:.14,beadShape:'round',beadSize:.25,beadGap:0,beadCount:120,length:16});
+  const thin = hangingCord(parseAigala(d).cord);
+  assert.ok(thin.capacity>16);
+  d.cord.thickness=.5;
+  const thick=parseAigala(d).cord;
+  assert.equal(thick.beadSize,.58);
+  assert.equal(minCordBead(.5,'rice'),.79);
+  assert.ok(hangingCord(thick).capacity<thin.capacity);
+  assert.ok(hangingCord({...thick,beadGap:.3}).capacity<hangingCord(thick).capacity);
+  assert.equal(hangingCord(thick).beads.length,hangingCord(thick).capacity);
+});
+
+test('双色麻花在折返和垂绳都使用两条分开的绞股', () => {
+  const d=defaultAigala();
+  Object.assign(d.cord,{style:'braided',color:'#ff3333',braidColor:'#0044aa'});
+  d.tails.branches[0].nodes[0]={type:'cord',style:'braided',length:5,thickness:.3,color:'#11bb22',braidColor:'#ee66aa'};
+  const mesh=buildAigalaMesh(d);
+  try {
+    for(const key of ['CordFold','TailCord_0_0']) {
+      const group=mesh.root.getObjectByName(key);
+      assert.equal(group.children.length,2);
+      const [a,b]=group.children;
+      assert.notEqual(a.material.color.getHex(),b.material.color.getHex());
+      assert.notDeepEqual(a.geometry.attributes.position.array,b.geometry.attributes.position.array);
+      assert.ok(a.geometry.attributes.position.array.every(Number.isFinite));
+    }
+    const svg=exportAigalaSvg(d);
+    for(const hex of ['#ff3333','#0044aa','#11bb22','#ee66aa']) assert.ok(svg.split(hex).length>3);
+  } finally {mesh.dispose();}
 });

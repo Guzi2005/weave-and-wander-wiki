@@ -297,7 +297,9 @@ export function createAigalaPhysics(rawDesign, options = {}) {
   }
 
   function resolveDiamondClearance(tail) {
-    const clearY = state.diamondPos[1] + layout.eyeBottomLocalM * 0.85;
+    // A side strand hangs from its own moving corner. A shared bottom
+    // plane would force its first links to stretch through the entire eye.
+    const clearY = tail.pos[1];
     for (let i = 1; i < tail.count; i++) {
       const b = i * 3;
       if (tail.pos[b + 1] > clearY) {

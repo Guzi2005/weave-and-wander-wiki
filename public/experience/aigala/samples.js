@@ -1,5 +1,5 @@
 import { componentDrawing } from './structure.js';
-import { YARN_SAMPLES, svgBead } from './model.js';
+import { BEAD_RAMPS as ramps, YARN_SAMPLES, svgBead, braidSvg } from './model.js';
 
 const inks = ['#d96755','#e5b45b','#609c90','#6387ba'];
 const dot = (x,y,r=3,c=inks[0]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
@@ -30,6 +30,7 @@ function diagram(d) {
     return svgBead(0,0,19,d.val,inks[2],'glass');
   }
   const style = d.agCordStyle || (field==='style' && ['single','braided'].includes(d.val) ? d.val : '');
+  if (style==='braided') return braidSvg([[-7,13],[-10,-4],[-8,-10],[-4,-13],[0,-14],[4,-13],[8,-10],[10,-4],[7,13]],5,inks[2],inks[1],2.35);
   if (style) return path('M-4 13Q-14 -12 0 -12Q14 -12 4 13',inks[2],3) +
     (style==='single'?'':Array.from({length:6},(_,i)=>[-1,1].map(sign=>dot(sign*(4+3*Math.sin(i*.63)),i*4-8,style==='beaded'?2.6:1.5,inks[1])).join('')).join(''));
   return '';
@@ -37,12 +38,6 @@ function diagram(d) {
 
 // Small orthographic material studies. The sphere uses a diffuse normal field,
 // individual fibres and a material-specific grazing colour.
-const ramps = {
-  glass:['#214258','#39899d','#a6edf2','#e6fcff'], jade:['#375c4b','#85ad86','#cde3b5','#edf6da'],
-  wood:['#512c20','#ad6647','#dda071','#edc08f'], ceramic:['#6d312a','#c06040','#ea9b6b','#ffcca0'],
-  pearl:['#85778a','#c4b4ae','#fff0da','#fffcf8'], gold:['#774317','#b47a2a','#fff0af','#ffdb78'],
-  silver:['#434959','#9da4b1','#f4faff','#c1ccdf'],
-};
 function sample(kind) {
   const canvas = document.createElement('canvas');
   canvas.width=canvas.height=96;

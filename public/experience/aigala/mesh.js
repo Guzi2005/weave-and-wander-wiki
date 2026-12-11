@@ -1,6 +1,7 @@
 import * as T from '../../vendor/three/build/three.module.js';
 import {
   BEAD_MATERIALS,
+  BEAD_RAMPS,
   computeAigalaLayout,
   cornerPompomIndexes,
   cordSpread,
@@ -59,7 +60,7 @@ function getWoolTextures(twist = .06) {
       const ny = -dHdv * invLen;
       const nz = 1 * invLen;
 
-      const shade = T.MathUtils.clamp(0.89 + height * 0.11, 0, 1);
+      const shade = T.MathUtils.clamp(.74 + height * .43, 0, 1);
       const bv = Math.round(height * 255);
       const av = Math.round(shade * 255);
 
@@ -118,9 +119,9 @@ export function makeYarnMaterial(hex, roughness = 0.99, bumpScale = 0.0024, norm
     roughness,
     metalness: 0.0,
     specularIntensity: 0.02,
-    sheen: .24 + (wool?.softness ?? .72) * .54,
+    sheen: .27 + (wool?.softness ?? .72) * .6,
     sheenRoughness: 0.85,
-    sheenColor: col.clone().lerp(new T.Color('#ffffff'), .095),
+    sheenColor: col.clone().lerp(new T.Color('#fff1e7'), .16),
     map: wool?.texture === 0 ? null : albedoMap,
     normalMap,
     normalScale: new T.Vector2(1, 1).multiplyScalar(wool ? wool.texture * .92 : normalStrength),
@@ -134,14 +135,46 @@ export function makeYarnMaterial(hex, roughness = 0.99, bumpScale = 0.0024, norm
 function makeBeadMaterial(hex, materialKey = 'glass') {
   const spec = BEAD_MATERIALS[materialKey] || BEAD_MATERIALS.glass;
   const color = new T.Color(beadColor(hex, materialKey));
-  return new T.MeshPhysicalMaterial({
-    color,
-    clearcoat: spec.clearcoat ?? .18,
-    sheen: materialKey === 'pearl' ? .65 : 0,
-    sheenColor: 0xffdcec,
-    roughness: spec.roughness,
-    metalness: spec.metalness,
+  const mat = new T.MeshPhysicalMaterial({
+    color, clearcoat: spec.clearcoat ?? .18, roughness: spec.roughness,
+    metalness: spec.metalness, sheen: materialKey === 'pearl' ? .65 : 0,
+    sheenColor: 0xffdcec, toneMapped: false,
   });
+  // Sample the same four stops as the button, in view space. Keep the
+  // diffuse dye and the studio lights live, including on metal finishes.
+  const ramp = (BEAD_RAMPS[materialKey] || BEAD_RAMPS.glass).map(c=>new T.Color(c));
+  const dye = new T.Color(hex);
+  const tint = {glass:.72,jade:.34,wood:.17,ceramic:.32,pearl:.2,gold:.12,silver:.1}[materialKey] ?? .5;
+  for (let i=0;i<4;i++) {
+    const dyed = dye.clone().multiplyScalar([.24,.82,1.1,1.2][i]);
+    if (i>1) dyed.lerp(new T.Color('#fff8ea'), i===2 ? .29 : .66);
+    ramp[i].lerp(dyed,tint);
+  }
+  const sheen = ['glass','gold','pearl','silver'].includes(materialKey);
+  mat.customProgramCacheKey = ()=>'aigala-'+materialKey;
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.agRamp = {value:ramp};
+    shader.vertexShader = 'varying vec3 agLocal;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nagLocal = position;');
+    shader.fragmentShader = 'uniform vec3 agRamp[4]; varying vec3 agLocal;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      vec3 n = normalize(normal);
+      float t = clamp(length(n.xy - vec2(-.34,.45)) / 1.34,0.,1.);
+      vec3 col = mix(agRamp[3],agRamp[2],smoothstep(0.,.32,t));
+      col = mix(col,agRamp[1],smoothstep(.32,.74,t));
+      col = mix(col,agRamp[0],smoothstep(.74,1.,t));
+      ${sheen ? `float ribbon = n.y - .34*n.x;
+        col = mix(col,agRamp[3],.32*exp(-22.*pow(abs(ribbon-.33),2.)));
+        col *= 1.0-.21*exp(-35.*pow(abs(ribbon+.12),2.));` : ''}
+      ${materialKey==='wood' ? `vec3 q = normalize(agLocal);
+        float phase = 48.*length(q.xy+vec2(.83,.71)) + 1.4*sin(q.y*7.+q.z);
+        float grain = smoothstep(.48,.98,sin(phase));
+        col *= 1.0-.34*mix(grain,.3,smoothstep(.4,3.2,fwidth(phase)));` : ''}
+      vec3 illumination = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse)
+                        / max(diffuseColor.rgb,vec3(.001));
+      outgoingLight = col * min(illumination,vec3(2.5)) + .16 * (reflectedLight.directSpecular + reflectedLight.indirectSpecular);
+      #include <opaque_fragment>`);
+  };
+  return mat;
 }
 
 function setUniformColor(geometry, shade = 1.0) {
@@ -248,6 +281,14 @@ function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1, yarnThicknessM
   geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
+  // Blend end-fibre normals toward the bundle envelope, retaining the
+  // cut silhouette without tiny black pits between neighbouring tips.
+  const normal = geo.attributes.normal, outward = new T.Vector3(), fibre = new T.Vector3();
+  for (let i=0;i<normal.count;i++) {
+    outward.fromBufferAttribute(geo.attributes.position,i).normalize();
+    fibre.fromBufferAttribute(normal,i).lerp(outward,.68).normalize();
+    normal.setXYZ(i,fibre.x,fibre.y,fibre.z);
+  }
   geo.userData.yarnRadiusM = strandBaseR;
   geo.userData.tuftCount = count;
   return geo;
@@ -258,7 +299,8 @@ export function buildPompomObject(radiusM, hex, fluff = 0.52, style = 'flocked',
   group.name = name;
   if (style === 'yarn') {
     const tuftsGeo = createYarnTuftsGeometry(radiusM, fluff, seed, yarnThicknessM, pile.density);
-    const tufts = new T.Mesh(tuftsGeo, makeYarnMaterial(hex, 0.98, 0.0016));
+    const tufts = new T.Mesh(tuftsGeo, makeYarnMaterial(hex, 0.98, 0.0016, .1));
+    tufts.material.side = T.FrontSide;
     tufts.name = `${name}Tufts`;
     group.add(tufts);
     return group;
@@ -506,15 +548,53 @@ function createDynamicTube(segments, radialSegs, radiusM, material, name) {
   return { mesh, updatePoints };
 }
 
+// Parallel-transport the cross section along the cord so a bend or a
+// rotating suspension doesn't flip the two plies at a world-axis crossing.
+function braidedCord(cord, length, name) {
+  const radius = cord.thickness * .005;
+  const turns = Math.max(1, Math.round(length / (cord.thickness * 3.6)));
+  const segments = turns * 12;
+  const mesh = new T.Group();
+  mesh.name = name;
+  const plies = [cord.color,cord.braidColor].map((hex,i) => {
+    const tube = createDynamicTube(segments,8,radius*.55,makeYarnMaterial(hex),name+'Ply'+i);
+    mesh.add(tube.mesh);
+    return {tube,points:Array.from({length:segments+1},()=>new T.Vector3())};
+  });
+  const normal = new T.Vector3(), side = new T.Vector3(), tangent = new T.Vector3();
+  const center = new T.Vector3(), offset = new T.Vector3();
+  function updatePoints(path, yaw=0) {
+    const distances = [0];
+    for (let i=1;i<path.length;i++) distances.push(distances[i-1]+path[i].distanceTo(path[i-1]));
+    normal.set(Math.cos(yaw),0,-Math.sin(yaw));
+    for (let i=0,j=1;i<=segments;i++) {
+      const s = i/segments * distances.at(-1);
+      while (j<path.length-1 && distances[j]<s) j++;
+      center.copy(path[j-1]).lerp(path[j],(s-distances[j-1])/Math.max(1e-9,distances[j]-distances[j-1]));
+      tangent.subVectors(path[j],path[j-1]).normalize();
+      side.crossVectors(tangent,normal);
+      if (side.lengthSq()<1e-8) side.set(0,0,1).cross(tangent);
+      side.normalize();
+      normal.crossVectors(side,tangent).normalize();
+      const angle=TAU*turns*i/segments;
+      offset.copy(normal).multiplyScalar(Math.cos(angle)).addScaledVector(side,Math.sin(angle));
+      plies[0].points[i].copy(center).addScaledVector(offset,radius*.47);
+      plies[1].points[i].copy(center).addScaledVector(offset,-radius*.47);
+    }
+    for(const ply of plies) ply.tube.updatePoints(ply.points);
+  }
+  return {mesh,updatePoints};
+}
+
 function createBeadGeometry(shape, sizeCm, cmToM) {
   const r = sizeCm * 0.5 * cmToM;
   if (shape === 'oval') {
-    const g = new T.SphereGeometry(r, 14, 10);
+    const g = new T.SphereGeometry(r, 32, 24);
     g.scale(0.86, 1.32, 0.86);
     return g;
   }
   if (shape === 'rice') {
-    const g = new T.SphereGeometry(r, 12, 10);
+    const g = new T.SphereGeometry(r, 28, 20);
     g.scale(0.74, 1.24, 0.74);
     return g;
   }
@@ -536,7 +616,7 @@ function createBeadGeometry(shape, sizeCm, cmToM) {
     flat.computeVertexNormals();
     return flat;
   }
-  return new T.SphereGeometry(r, 14, 10);
+  return new T.SphereGeometry(r, 32, 24);
 }
 
 export function buildAigalaMesh(rawDesign) {
@@ -561,18 +641,32 @@ export function buildAigalaMesh(rawDesign) {
     anchorGroup.add(ring);
   }
   const cordRadM = cord.thickness * .5 * cmToM;
-  const cordMatA = makeYarnMaterial(cord.color, .96, .0018);
-  const cordMatB = makeYarnMaterial(cord.style === 'braided' ? cord.braidColor : cord.color, .96, .0018);
   const arc = Array.from({ length: 25 }, (_, i) => {
     const a = Math.PI * i / 24, offset = rise * Math.cos(a);
     return [cord.ring ? 0 : -offset, -start + rise * Math.sin(a), cord.ring ? offset : 0];
   });
-  const bight = new T.Mesh(windingTube(yarnSections(arc, cordRadM, cmToM), cordRadM, 1), cordMatA);
-  bight.name = 'CordFold';
-  anchorGroup.add(bight);
-  const topCordLeft = createDynamicTube(TOP_CORD_SAMPLES - 1, 8, cordRadM, cordMatA, 'TopCordL');
-  const topCordRight = createDynamicTube(TOP_CORD_SAMPLES - 1, 8, cordRadM, cordMatB, 'TopCordR');
-  root.add(topCordLeft.mesh, topCordRight.mesh);
+  let topCordLeft, topCordRight, braid;
+  if (cord.style === 'braided') {
+    braid = braidedCord(cord,2*(cord.length-start)+Math.PI*rise,'CordFold');
+    braid.arc = arc.slice(1,-1).map(()=>new T.Vector3());
+    braid.updateFold = yaw => {
+      const c=Math.cos(yaw), s=Math.sin(yaw);
+      braid.arc.forEach((v,i)=>{
+        const [x,y,z]=arc[i+1];
+        v.set((x*c+z*s)*cmToM,y*cmToM,(z*c-x*s)*cmToM);
+      });
+      braid.updatePoints([...tmpPtsA].reverse().concat(braid.arc,tmpPtsB),yaw);
+    };
+    root.add(braid.mesh);
+  } else {
+    const mat = makeYarnMaterial(cord.color, .96, .0018);
+    const bight = new T.Mesh(windingTube(yarnSections(arc, cordRadM, cmToM), cordRadM, 1), mat);
+    bight.name = 'CordFold';
+    anchorGroup.add(bight);
+    topCordLeft = createDynamicTube(TOP_CORD_SAMPLES - 1, 8, cordRadM, mat, 'TopCordL');
+    topCordRight = createDynamicTube(TOP_CORD_SAMPLES - 1, 8, cordRadM, mat, 'TopCordR');
+    root.add(topCordLeft.mesh, topCordRight.mesh);
+  }
 
   const topCordBeads = [];
   if (beads.length) {
@@ -653,7 +747,9 @@ export function buildAigalaMesh(rawDesign) {
 
     const attachmentRigs = branch.attachments.map(att => {
       if (att.kind === 'cord') {
-        const tube = createDynamicTube(
+        const tube = att.node.style === 'braided'
+          ? braidedCord(att.node,att.node.length,`TailCord_${branch.index}_${att.nodeIndex}`)
+          : createDynamicTube(
           Math.max(4, (att.endParticle - att.startParticle) * 2),
           6,
           att.node.thickness * 0.5 * cmToM,
@@ -760,6 +856,7 @@ export function buildAigalaMesh(rawDesign) {
     anchorGroup,
     topCordLeft,
     topCordRight,
+    braid,
     topCordBeads,
     diamondGroup,
     tailRigs,
@@ -864,8 +961,11 @@ export function applyAigalaPhysics(rig, snap) {
     tmpPtsA[i].set(cx - ox, y, cz - oz);
     tmpPtsB[i].set(cx + ox, y, cz + oz);
   }
-  topCordLeft.updatePoints(tmpPtsA, snap.anchorYaw, snap.diamondYaw, false);
-  topCordRight.updatePoints(tmpPtsB, snap.anchorYaw, snap.diamondYaw, false);
+  if (rig.braid) rig.braid.updateFold(snap.anchorYaw);
+  else {
+    topCordLeft.updatePoints(tmpPtsA, snap.anchorYaw, snap.diamondYaw);
+    topCordRight.updatePoints(tmpPtsB, snap.anchorYaw, snap.diamondYaw);
+  }
 
   for (const tb of topCordBeads) {
     const src = tb.side < 0 ? tmpPtsA : tmpPtsB;

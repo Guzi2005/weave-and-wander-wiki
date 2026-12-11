@@ -552,8 +552,8 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   flex: none;
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 32px 40px;
-  gap: 1px;
+  grid-template-columns: 1fr 32px 32px;
+  gap: 6px;
   padding: 9px 12px;
   background: transparent;
 }
@@ -578,7 +578,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
 
 .ag-export-menu summary {
   list-style: none;
-  width: 34px;
+  width: 32px;
   height: 32px;
   box-sizing: border-box;
   display: grid;
@@ -678,15 +678,15 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
 .ag-preset-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
+  gap: 3px 2px;
 }
 
 .ag-drawer .ag-preset-card {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 5px;
-  padding: 8px;
+  gap: 2px;
+  padding: 4px 2px;
   text-align: center;
   cursor: pointer;
   border: 0;
@@ -705,7 +705,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
 }
 
 .ag-preset-thumb {
-  height: 82px;
+  height: 74px;
   display: grid;
   place-items: center;
   border-radius: 3px;
@@ -714,7 +714,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
 }
 
 .ag-preset-thumb svg {
-  max-height: 76px;
+  max-height: 72px;
   max-width: 100%;
   width: auto;
   height: auto;
@@ -778,25 +778,19 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   margin: 0;
 }
 
-.ag-ring-list {
-  display: grid;
-  gap: 4px;
-}
-
-.ag-ring-row {
-  display: grid;
-  grid-template-columns: 20px 28px minmax(0, 1fr) 32px 24px 24px;
-  align-items: center;
-  gap: 5px;
-}
-
-.ag-ring-idx {
-  font-size: 11px;
-  color: var(--ink-soft);
-  text-align: center;
-}
-
-.ag-ring-row input[type="color"],
+.ag-bands {display:grid;grid-template-columns:minmax(80px,36%) minmax(0,1fr);gap:10px;align-items:center}
+.ag-bands svg {width:100%;cursor:pointer;touch-action:manipulation}
+.ag-bands polygon {transition:filter .12s}
+.ag-bands polygon:hover {filter:brightness(1.18)}
+.ag-band-tools,.ag-band-keys {display:flex;align-items:center;gap:4px}
+.ag-band-tools {justify-content:space-between}
+.ag-band-keys {margin-top:8px}
+.ag-band-keys button[data-ag-band] {flex:1;height:15px;padding:0;border-radius:3px}
+.ag-band-keys button[aria-pressed=true] {box-shadow:0 3px 0 var(--sage)}
+.ag-bands .ag-slider input[type=range] {min-width:0}
+.ag-bands .ag-slider output {min-width:3em}
+.ag-radio-row > span b {color:var(--sage);margin-left:4px}
+.ag-band-tools input[type="color"],
 .ag-color-inline input[type="color"] {
   width: 28px;
   height: 22px;
@@ -807,22 +801,11 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   cursor: pointer;
 }
 
-.ag-ring-row input[type="range"] {
-  width: 100%;
-  min-width: 0;
+.ag-panel-scroll .ag-band-tools button:not(.ag-swatch):not(.ag-preset-card) {padding:4px;flex:1;white-space:nowrap}
+@media(max-width:350px) {
+  .ag-bands {grid-template-columns:72px minmax(0,1fr);gap:6px}
+  .ag-band-tools {gap:2px}
 }
-
-.ag-ring-row output {
-  font-size: 11px;
-  color: var(--ink-soft);
-  text-align: right;
-}
-
-.ag-ring-row button {
-  padding: 2px 0;
-  text-align: center;
-}
-
 .ag-swatches {
   display: flex;
   flex-wrap: wrap;
@@ -907,10 +890,8 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
 .ag-panel-scroll .ag-section button.ag-random-wide:not(.ag-swatch):not(.ag-preset-card) {
   width:100%; background:var(--sage); color:#28231d; height:36px;
 }
-.ag-save-tools .ag-primary {border-radius:9px 0 0 9px}
-.ag-save-tools .ag-random-menu summary {background:var(--sage);color:#28231d;border-radius:0 9px 9px 0;width:32px}
-.ag-save-tools .ag-random-menu summary:hover {background:#ffe5be}
-.ag-save-tools .ag-export-menu:last-child {margin-left:6px}
+.ag-random-menu .ag-export-popover { min-width:0; width:max-content; white-space:nowrap }
+.ag-export-menu[open] summary {background:var(--paper-deep);color:var(--sage)}
 .ag-save-tools .xp-tool-icon {width:19px;height:19px}
 .ag-save-tools .ag-export-popover {z-index:3}
 @media (min-width:721px) {

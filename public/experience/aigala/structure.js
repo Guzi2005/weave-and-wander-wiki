@@ -1,4 +1,4 @@
-import { exportAigalaSvg, eyeVertices, pompomSvg, svgBead, miniEyeConfig } from './model.js';
+import { braidSvg, exportAigalaSvg, eyeVertices, pompomSvg, svgBead, miniEyeConfig } from './model.js';
 
 // A slot is a gap in the original column, before removal of the source.
 export function placeNode(tails, from, index, to, slot, copy = false, branchMove = false) {
@@ -62,8 +62,9 @@ export function componentDrawing(n, eye) {
         n.shape, accent ? n.accentColor : n.colors[i%n.colors.length], n.material);
     }).join(''));
   }
-  if (n.type === 'cord') return drawing(`<path stroke="${n.color}" stroke-width="5" d="M0 -20V20"/>
-    <path stroke="${n.style === 'braided' ? n.braidColor : n.color}" stroke-width="2" stroke-dasharray="4 4" d="M0 -20V20"/>`);
+  if (n.type === 'cord') return drawing(n.style === 'braided'
+    ? braidSvg([[0,-18],[0,18]],6,n.color,n.braidColor)
+    : `<path stroke="${n.color}" stroke-width="5" d="M0 -20V20"/>`);
   const spread = Math.min(16, 6 + n.spread * 18);
   return drawing(Array.from({ length: 13 }, (_, i) =>
     `<path fill="none" stroke="${n.colors[i%n.colors.length]}" stroke-width="2.3" d="M0 -14L${spread*(i-6)/6} ${16+2*Math.sin(i*7)}"/>`).join('') +

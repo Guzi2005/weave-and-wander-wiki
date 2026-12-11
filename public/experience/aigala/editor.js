@@ -14,6 +14,9 @@ import {
   computeAigalaLayout,
   defaultAigala,
   eyeWindingPlan,
+  eyeVertices,
+  hangingCord,
+  minCordBead,
   exportAigalaSvg,
   makeAigalaPreset,
   parseAigala,
@@ -125,6 +128,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
   let toolsOpen = false;
   let moveBranch = true;
   let selectedCorner = 0;
+  let selectedBand = 0;
   let viewMode = '3d'; // '3d' | 'svg'
   let backdrop = 'studio';
   let spinMode = 'manual';
@@ -287,12 +291,24 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     if (windingCount) {
       const { turns, bandTurns } = eyeWindingPlan(design.eye);
       windingCount.textContent = design.eye.doubleSided ? `每面 ${turns} 匝` : `正面 ${turns} 匝`;
-      bodyEl.querySelectorAll('[data-ring-idx]').forEach((row, i) => {
-        row.querySelector('output').textContent = bandTurns[i] + ' 匝';
-      });
+      const diagram = bodyEl.querySelector('[data-ag-bands]');
+      diagram.innerHTML = bandDrawing(design.eye,bandTurns);
+      bodyEl.querySelector('[data-ag-band-width]').textContent = bandTurns[selectedBand] + ' 匝';
+      for (const b of bodyEl.querySelectorAll('button[data-ag-band]')) {
+        b.style.backgroundColor = design.eye.rings[+b.dataset.agBand].color;
+      }
     }
-    const capacity = root.querySelector('[data-ag-capacity]');
-    if (capacity) capacity.textContent = '每侧 ' + layout.suspension.beads.length + ' 颗';
+    const count = bodyEl.querySelector('[data-ag="cord.beadCount"]');
+    if (count) {
+      const c = design.cord;
+      const size = bodyEl.querySelector('[data-ag="cord.beadSize"]');
+      count.max = layout.suspension.capacity;
+      count.value = layout.suspension.beads.length;
+      size.min = minCordBead(c.thickness, c.beadShape);
+      size.value = c.beadSize;
+      bodyEl.querySelector('[data-ag-out="cord.beadCount"]').textContent = count.value + ' 颗';
+      bodyEl.querySelector('[data-ag-out="cord.beadSize"]').textContent = size.value + ' cm';
+    }
     if (summaryEl) summaryEl.textContent = `${layout.nodeCount} 节点 · ${layout.totalHeightCm} cm`;
 
     studioEl.classList.toggle('tools-open', toolsOpen);
@@ -368,6 +384,20 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     renderPanelContent();
     paintSwatches();
     illustrateChoices(bodyEl, newTailNode, design.eye);
+    for (const key of bodyEl.querySelectorAll('button[data-ag-band]')) key.style.backgroundColor = design.eye.rings[+key.dataset.agBand].color;
+  }
+
+  function bandDrawing(eye, bandTurns) {
+    const vertices = eyeVertices(eye);
+    const scale = 49 / (eye.size * Math.max(1,eye.aspect));
+    const total = bandTurns.reduce((a,b)=>a+b,0);
+    let cumulative = 0;
+    return eye.rings.map((ring,i) => {
+      cumulative += bandTurns[i];
+      const k = scale * cumulative / total;
+      const points = vertices.map(([x,y])=>[x*k,-y*k].join(',')).join(' ');
+      return `<polygon data-ag-band="${i}" points="${points}" fill="${ring.color}"/>`;
+    }).reverse().join('');
   }
 
   function renderPanelContent() {
@@ -394,7 +424,43 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const e = design.eye;
       const savedPalettes = shelfPalettes();
       const { turns, bandTurns } = eyeWindingPlan(e);
+      selectedBand = Math.min(selectedBand, e.rings.length - 1);
+      const r = e.rings[selectedBand];
       bodyEl.innerHTML = `
+        <div class="ag-section">
+          <div class="ag-row-head">
+            <h3>色带</h3>
+            <div>
+              <button type="button" data-ag-ring-op="reverse">反转</button>
+              <button type="button" data-ag-ring-op="add" ${e.rings.length >= 10 ? 'disabled' : ''}>+ 加一圈</button>
+            </div>
+          </div>
+          <div class="ag-bands">
+            <svg viewBox="-51 -51 102 102" data-ag-bands aria-hidden="true">${bandDrawing(e,bandTurns)}</svg>
+            <div>
+              <div class="ag-band-tools">
+                <input type="color" data-ag-ring-color="${selectedBand}" value="${r.color}" aria-label="色带颜色">
+                <button type="button" data-ag-shift="-1" ${!selectedBand?'disabled':''}>内移</button>
+                <button type="button" data-ag-shift="1" ${selectedBand===e.rings.length-1?'disabled':''}>外移</button>
+                <button type="button" data-ag-ring-del="${selectedBand}" ${e.rings.length<=2?'disabled':''}>删除</button>
+              </div>
+              <label class="ag-slider"><span>宽度</span>
+                <input type="range" data-ag-ring-turns="${selectedBand}" min="1" max="8" step="1" value="${r.turns}">
+                <output data-ag-band-width>${bandTurns[selectedBand]} 匝</output>
+              </label>
+              ${paletteDots(`data-ag-ring-pick="${selectedBand}"`, r.color)}
+            </div>
+          </div>
+          <div class="ag-band-keys">${e.rings.map((band,i)=>`<button type="button" data-ag-band="${i}" aria-label="色带 ${i+1}" aria-pressed="${i===selectedBand}"></button>`).join('')}</div>
+          ${savedPalettes.length ? `
+            <div class="ag-shelf-palettes">
+              <span>套用素材柜色卡：</span>
+              <select data-ag-apply-palette>
+                <option value="">选择色卡…</option>
+                ${savedPalettes.map(p => `<option value="${escape(p.id)}">${escape(p.name)}</option>`).join('')}
+              </select>
+            </div>` : ''}
+        </div>
         <div class="ag-section">
           <div class="ag-row-head">
             <h3>绕线方式</h3>
@@ -424,45 +490,15 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
         <div class="ag-section">
           <h3>竹木骨架几何</h3>
           <div class="ag-radio-row">
-            <span>骨架臂数</span>
-            <div>${[4, 6, 8].map(n => `<button type="button" data-ag-arms="${n}" aria-pressed="${String(e.arms === n)}">${n === 4 ? '4 十字' : n === 6 ? '6 六角' : '8 八角'}</button>`).join('')}</div>
+            <span>骨架臂数 <b>${e.arms}</b></span>
+            <div>${[4, 6, 8].map(n => `<button type="button" data-ag-arms="${n}" aria-label="${n} 臂骨架" aria-pressed="${String(e.arms === n)}"></button>`).join('')}</div>
           </div>
           <label class="ag-toggle"><span>双层错位叠加骨架</span><input type="checkbox" data-ag="eye.doubleLayer" ${e.doubleLayer ? 'checked' : ''}></label>
           ${slider('eye.size', '菱形半径', 3.0, 10.5, 0.2, e.size, ' cm')}
           ${slider('eye.aspect', '纵横长宽比', 0.75, 1.35, 0.02, e.aspect, '×')}
-          ${slider('eye.stickRadius', '竹签粗细', 0.10, 0.38, 0.01, e.stickRadius, ' cm')}
+          ${slider('eye.stickRadius', '竹签直径', .8, 4, .1, +(e.stickRadius * 20).toFixed(1), ' mm')}
           ${slider('eye.stickOverhang', '竹尖外露', 0.0, 1.6, 0.05, e.stickOverhang, ' cm')}
           <label class="ag-color-inline"><span>竹骨颜色</span><input type="color" data-ag="eye.stickColor" value="${e.stickColor}"></label>
-        </div>
-        <div class="ag-section">
-          <div class="ag-row-head">
-            <h3>色带宽度（由内向外）</h3>
-            <div>
-              <button type="button" data-ag-ring-op="reverse">反转</button>
-              <button type="button" data-ag-ring-op="add" ${e.rings.length >= 10 ? 'disabled' : ''}>+ 加一圈</button>
-            </div>
-          </div>
-          <div class="ag-ring-list">
-            ${e.rings.map((r, i) => `
-              <div class="ag-ring-row" data-ring-idx="${i}">
-                <span class="ag-ring-idx">${i === 0 ? '芯' : i + 1}</span>
-                <input type="color" data-ag-ring-color="${i}" value="${r.color}" aria-label="第 ${i + 1} 圈颜色">
-                <input type="range" data-ag-ring-turns="${i}" min="1" max="8" step="1" value="${r.turns}" aria-label="第 ${i + 1} 圈相对宽度" title="调节色带宽度，按比例分配匝数">
-                <output>${bandTurns[i]} 匝</output>
-                <button type="button" data-ag-ring-up="${i}" ${i === 0 ? 'disabled' : ''} title="向内移">↑</button>
-                <button type="button" data-ag-ring-del="${i}" ${e.rings.length <= 2 ? 'disabled' : ''} title="移除">×</button>
-              </div>
-              <div class="ag-ring-quick">${paletteDots(`data-ag-ring-pick="${i}"`, r.color)}</div>
-            `).join('')}
-          </div>
-          ${savedPalettes.length ? `
-            <div class="ag-shelf-palettes">
-              <span>套用素材柜色卡：</span>
-              <select data-ag-apply-palette>
-                <option value="">选择色卡…</option>
-                ${savedPalettes.map(p => `<option value="${escape(p.id)}">${escape(p.name)}</option>`).join('')}
-              </select>
-            </div>` : ''}
         </div>`;
       return;
     }
@@ -549,6 +585,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const branches = t.branches;
       const curBranch = branches[selectedBranch];
       const curNode = curBranch?.nodes[selectedNode];
+      const suspension = hangingCord(c);
       bodyEl.innerHTML = `
         <div class="ag-section">
           ${!cordSelected && curNode ? renderNodeActions(curNode, curBranch.nodes.length) : ''}
@@ -570,10 +607,9 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
           <label class="ag-color-inline"><span>主绳色</span><input type="color" data-ag="cord.color" value="${c.color}"></label>
           ${c.style !== 'single' ? `<label class="ag-color-inline"><span>${c.style === 'beaded' ? '绳珠色' : '副股绞色'}</span><input type="color" data-ag="cord.braidColor" value="${c.braidColor}"></label>` : ''}
           ${c.style === 'beaded' ? `
-            ${slider('cord.beadCount', '每侧珠数上限', 1, 16, 1, c.beadCount, ' 颗')}
-            ${slider('cord.beadSize', '珠径', .25, 1.2, .01, c.beadSize, ' cm')}
+            ${slider('cord.beadCount', '每侧珠数', 1, suspension.capacity, 1, suspension.beads.length, ' 颗')}
+            ${slider('cord.beadSize', '珠径', minCordBead(c.thickness,c.beadShape), 1.2, .01, c.beadSize, ' cm')}
             ${slider('cord.beadGap', '珠间距', 0, 1.5, .01, c.beadGap, ' cm')}
-            <small data-ag-capacity>每侧 ${computeAigalaLayout(design).suspension.beads.length} 颗</small>
             ${beadChoices(c, true)}
           ` : ''}
           `}
@@ -825,8 +861,8 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const val = target.type === 'checkbox' ? target.checked : target.type === 'range' ? target.valueAsNumber : target.value;
       const isRange = target.type === 'range';
       const draft = cloneForMutate();
-      // Drawings store lengths in cm. The two yarn gauges are edited in mm.
-      applyPathValue(draft, path, path.endsWith('.yarnThickness') ? Math.round(val * 10) / 100 : val);
+      // The bamboo is stored as a radius in cm and edited as a diameter in mm.
+      applyPathValue(draft, path, path === 'eye.stickRadius' ? Math.round(val * 10) / 200 : path.endsWith('.yarnThickness') ? Math.round(val * 10) / 100 : val);
       if (path === 'tails.symmetric' && val) syncBranchSymmetry(draft, selectedBranch);
       const out = root.querySelector(`[data-ag-out="${path}"]`);
       if (out) {
@@ -846,7 +882,8 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const idx = Number(target.dataset.agRingColor);
       const draft = cloneForMutate();
       draft.eye.rings[idx].color = target.value;
-      commit(draft, { record: false, rebuildPanel: false });
+      commit(draft, { record: !liveTyping, rebuildPanel: false });
+      liveTyping = true;
       return;
     }
     if (target.dataset.agRingTurns !== undefined) {
@@ -941,6 +978,13 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
 
   root.addEventListener('click', event => {
     for (const menu of menus) if (!menu.contains(event.target)) menu.open = false;
+    const band = event.target.closest('[data-ag-band]');
+    if (band) {
+      selectedBand = +band.dataset.agBand;
+      renderPanel();
+      if (band.tagName === 'BUTTON') bodyEl.querySelector('button[data-ag-band][aria-pressed=true]').focus({preventScroll:true});
+      return;
+    }
     const btn = event.target.closest('button, .ag-plan g[role=button]');
     if (!btn) return;
 
@@ -994,6 +1038,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const preset = AIGALA_PRESETS.find(p => p.id === btn.dataset.agPreset);
       if (!preset) return;
       if (!savedId) name = preset.name;
+      selectedBand = 0;
       commit(makeAigalaPreset(preset.id), { refit: true });
       return;
     }
@@ -1019,20 +1064,23 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const draft = cloneForMutate();
       if (btn.dataset.agRingOp === 'reverse') {
         draft.eye.rings.reverse();
+        selectedBand = draft.eye.rings.length - 1 - selectedBand;
       } else if (btn.dataset.agRingOp === 'add' && draft.eye.rings.length < 10) {
         const nextCol = DEANG_YARN_PALETTE[(draft.eye.rings.length * 3) % DEANG_YARN_PALETTE.length].color;
         draft.eye.rings.push({ color: nextCol, turns: 2 });
+        selectedBand = draft.eye.rings.length - 1;
       }
       commit(draft);
       return;
     }
-    if (btn.dataset.agRingUp !== undefined) {
-      const i = Number(btn.dataset.agRingUp);
-      if (i > 0) {
-        const draft = cloneForMutate();
-        [draft.eye.rings[i - 1], draft.eye.rings[i]] = [draft.eye.rings[i], draft.eye.rings[i - 1]];
-        commit(draft);
-      }
+    if (btn.dataset.agShift) {
+      const draft = cloneForMutate();
+      const next = selectedBand + Number(btn.dataset.agShift);
+      const rings = draft.eye.rings;
+      if (!rings[next]) return;
+      [rings[next], rings[selectedBand]] = [rings[selectedBand], rings[next]];
+      selectedBand = next;
+      commit(draft);
       return;
     }
     if (btn.dataset.agRingDel !== undefined) {

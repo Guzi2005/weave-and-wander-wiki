@@ -27,6 +27,13 @@ export const DEANG_YARN_PALETTE = [
   { color: '#090810', name: '乌黑' },
 ];
 
+export const BEAD_RAMPS = {
+  glass:['#214258','#39899d','#a6edf2','#e6fcff'], jade:['#375c4b','#85ad86','#cde3b5','#edf6da'],
+  wood:['#512c20','#ad6647','#dda071','#edc08f'], ceramic:['#6d312a','#c06040','#ea9b6b','#ffcca0'],
+  pearl:['#85778a','#c4b4ae','#fff0da','#fffcf8'], gold:['#774317','#b47a2a','#fff0af','#ffdb78'],
+  silver:['#434959','#9da4b1','#f4faff','#c1ccdf'],
+};
+
 export const BEAD_MATERIALS = {
   glass: { label: '琉璃珠', roughness: 0.16, metalness: 0.05, clearcoat: 0.7 },
   jade: { label: '润玉珠', roughness: 0.28, metalness: 0.02, clearcoat: 0.35 },
@@ -698,6 +705,8 @@ export function parseAigala(input) {
     return { nodes: branch.nodes.map(parseTailNode) };
   });
 
+  const thickness = validNum(cordIn.thickness, .28, .14, .55);
+  const beadShape = Object.hasOwn(BEAD_SHAPES, cordIn.beadShape) ? cordIn.beadShape : 'round';
   const arms = [4, 6, 8].includes(Number(eyeIn.arms)) ? Number(eyeIn.arms) : 4;
   const pomColors = parseColorList(pomIn.colors, ['#df1720', '#df1720', '#df1720', '#df1720']);
   while (pomColors.length < 4) pomColors.push(pomColors[pomColors.length - 1] || '#df1720');
@@ -711,13 +720,13 @@ export function parseAigala(input) {
     cord: {
       style: ['single', 'braided', 'beaded'].includes(cordIn.style) ? cordIn.style : 'braided',
       ring: cordIn.ring === true,
-      beadCount: Math.round(validNum(cordIn.beadCount, 2, 1, 16)),
-      beadSize: validNum(cordIn.beadSize, .56, .25, 1.2),
+      beadCount: Math.round(validNum(cordIn.beadCount, 2, 1, 160)),
+      beadSize: Math.max(minCordBead(thickness, beadShape), validNum(cordIn.beadSize, .56, .25, 1.2)),
       beadGap: validNum(cordIn.beadGap, .24, 0, 1.5),
-      beadShape: Object.hasOwn(BEAD_SHAPES, cordIn.beadShape) ? cordIn.beadShape : 'round',
+      beadShape,
       beadMaterial: Object.hasOwn(BEAD_MATERIALS, cordIn.beadMaterial) ? cordIn.beadMaterial : 'glass',
       length: validNum(cordIn.length, 9.5, 4.0, 20.0),
-      thickness: validNum(cordIn.thickness, 0.28, 0.14, 0.55),
+      thickness,
       color: validHex(cordIn.color, '#df1720'),
       braidColor: validHex(cordIn.braidColor, '#9f1118'),
     },
@@ -725,7 +734,7 @@ export function parseAigala(input) {
       arms,
       size: validNum(eyeIn.size, 5.2, 3.0, 11.0),
       aspect: validNum(eyeIn.aspect, 1.0, 0.72, 1.38),
-      stickRadius: validNum(eyeIn.stickRadius, 0.19, 0.1, 0.4),
+      stickRadius: Math.round(validNum(Number(eyeIn.stickRadius) * 20, 2.4, .8, 4) * 10) / 200,
       stickOverhang: validNum(eyeIn.stickOverhang, 0.35, 0.0, 1.8),
       stickColor: validHex(eyeIn.stickColor, '#d4b886'),
       doubleLayer: Boolean(eyeIn.doubleLayer),
@@ -935,7 +944,13 @@ export function miniEyeConfig(node, eye) {
 const CM_TO_M = 0.01;
 
 // Dimensions in cm, shared by the moving cord and the flat drawing.
-function hangingCord(cord) {
+export function minCordBead(thickness, shape) {
+  const width = shape === 'rice' ? .74 : shape === 'oval' ? .86 : 1;
+  // Leave a visible wall on both sides of the bore; round up to the UI step.
+  return Math.max(.25, Math.ceil((thickness + .08) / width * 100 - 1e-8) / 100);
+}
+
+export function hangingCord(cord) {
   const start = cord.ring ? 1.38 : .63;
   const rise = cord.ring ? .12 + cord.thickness / 2 : start;
   const height = cord.beadSize * beadHeight(cord.beadShape);
@@ -944,7 +959,33 @@ function hangingCord(cord) {
   const capacity = Math.max(1, Math.floor((length * .8 + cord.beadGap) / pitch));
   const count = cord.style === 'beaded' ? Math.min(capacity, cord.beadCount) : 0;
   const beads = Array.from({ length: count }, (_, i) => .5 + (i - (count - 1) / 2) * pitch / length);
-  return { start, rise, beads };
+  return { start, rise, beads, capacity };
+}
+
+// Project a two-ply cord, alternating the strand in front at each crossing.
+export function braidSvg(points, thickness, color, braidColor, pitch = 3.6) {
+  const lengths = [0];
+  for (let i=1;i<points.length;i++) {
+    lengths.push(lengths[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
+  }
+  const length = lengths.at(-1);
+  const steps = Math.max(2, Math.round(2*length / (pitch*thickness)));
+  let result = '', k = 1;
+  for (let i=0;i<steps;i++) {
+    const paths = ['', ''];
+    for (let j=0;j<=6;j++) {
+      const s = (i+j/6)*length/steps;
+      while (k<points.length-1 && lengths[k]<s) k++;
+      const [x,y] = points[k-1], dx=points[k][0]-x, dy=points[k][1]-y;
+      const len=Math.max(.00001,lengths[k]-lengths[k-1]), f=(s-lengths[k-1])/len;
+      for (let b=0;b<2;b++) {
+        const offset=(b ? 1 : -1)*thickness*.23*Math.cos(Math.PI*(i+j/6))/len;
+        paths[b]+=(j?'L':'M')+(x+dx*f-dy*offset).toFixed(3)+' '+(y+dy*f+dx*offset).toFixed(3);
+      }
+    }
+    for (const b of [i%2,1-i%2]) result+=`<path d="${paths[b]}" stroke="${b?braidColor:color}" stroke-width="${thickness*.55}" fill="none" stroke-linecap="round"/>`;
+  }
+  return result;
 }
 
 export function cordSpread(cord, f) {
@@ -985,7 +1026,7 @@ export function computeAigalaLayout(rawDesign) {
     const anchorXCm = side ? vx : branchCount <= 1
       ? 0
       : spreadRatio * (hasBottomPompom ? Math.min(0.45, pompoms.radius * 0.28) : 0.28);
-    const anchorYCm = side ? vy - (activeCorners.has(vertex) ? pompoms.radius * .7 : 0) : hasBottomPompom
+    const anchorYCm = side ? vy - (activeCorners.has(vertex) ? pompoms.radius * .96 : 0) : hasBottomPompom
       ? -(ryCm + pompoms.radius * 0.78)
       : -(ryCm + eye.stickOverhang * 0.25);
     const targetXCm = side ? vx : branchCount <= 1
@@ -1241,9 +1282,9 @@ function eyeSvgMarkup(cx, cy, eye) {
 
 // Metal and nacre finishes tint the cycle colours in both preview formats.
 export function beadColor(hex, material) {
-  const tint = { gold: ['f5ac31', .72], silver: ['e3e6ef', .82], pearl: ['fff6ee', .6] }[material];
-  if (!tint) return hex;
-  const [finish, weight] = tint;
+  const weight = {gold:.85,silver:.88,pearl:.74,wood:.83,ceramic:.68,jade:.6}[material];
+  if (!weight) return hex;
+  const finish = BEAD_RAMPS[material][1].slice(1);
   return '#' + [0, 2, 4].map(i => {
     const a = parseInt(hex.slice(i + 1, i + 3), 16);
     const b = parseInt(finish.slice(i, i + 2), 16);
@@ -1280,13 +1321,19 @@ export function exportAigalaSvg(rawDesign, interactive = false) {
   const { start, rise, beads } = layout.suspension;
   if (cord.ring) items.push('<circle cy=".74" r=".64" fill="none" stroke="#bb894c" stroke-width=".21"/>');
   for (const sign of [-1, 1]) {
-    const color = sign > 0 && cord.style === 'braided' ? cord.braidColor : cord.color;
+    const color = cord.color;
     const line = Array.from({ length: 25 }, (_, i) => {
       const f = i / 24;
       return [sign * cordSpread(cord, f), start + f * (cord.length - start)];
     });
     const bow = cord.ring ? '0 ' + (start - rise) : '0 0';
-    items.push(`<path d="M${bow} Q${sign * rise} ${start-rise} ${line.map(p => p.map(v => v.toFixed(3)).join(' ')).join(' L')}" fill="none" stroke="${color}" stroke-width="${cord.thickness}" stroke-linecap="round"/>`);
+    if (cord.style === 'braided') {
+      const turn = Array.from({length:12},(_,i)=>{
+        const a = i*Math.PI/24;
+        return [sign*rise*Math.sin(a),start-rise*Math.cos(a)];
+      });
+      items.push(braidSvg(turn.concat(line),cord.thickness,color,cord.braidColor));
+    } else items.push(`<path d="M${bow} Q${sign * rise} ${start-rise} ${line.map(p => p.map(v => v.toFixed(3)).join(' ')).join(' L')}" fill="none" stroke="${color}" stroke-width="${cord.thickness}" stroke-linecap="round"/>`);
     for (const f of beads) items.push(svgBead(sign * cordSpread(cord, f), start + f * (cord.length - start), cord.beadSize, cord.beadShape, cord.braidColor, cord.beadMaterial));
   }
 
@@ -1328,10 +1375,10 @@ export function exportAigalaSvg(rawDesign, interactive = false) {
           segs.push(`${k === att.startParticle ? 'M' : 'L'} ${px.toFixed(2)} ${py.toFixed(2)}`);
         }
         const d = segs.join(' ');
-        items.push(`<path d="${d}" fill="none" stroke="${escapeXml(att.node.color)}" stroke-width="${att.node.thickness.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`);
         if (att.node.style === 'braided') {
-          items.push(`<path d="${d}" fill="none" stroke="${escapeXml(att.node.braidColor)}" stroke-width="${(att.node.thickness * 0.45).toFixed(2)}" stroke-dasharray="0.32 0.32" stroke-linecap="round"/>`);
-        }
+          items.push(braidSvg([ptCm(branch,att.startParticle),ptCm(branch,att.endParticle)],
+            att.node.thickness,att.node.color,att.node.braidColor));
+        } else items.push(`<path d="${d}" fill="none" stroke="${escapeXml(att.node.color)}" stroke-width="${att.node.thickness.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`);
       } else if (att.kind === 'beads') {
         const [x0, y0] = ptCm(branch, att.startParticle);
         const [x1, y1] = ptCm(branch, att.endParticle);
