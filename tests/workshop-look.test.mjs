@@ -4,7 +4,7 @@ import {normalizePreferences,validateProfile,withProfile} from '../cloud/account
 import {referenceSkirt} from '../public/experience/skirt-model.js';
 import {makeAigalaPreset} from '../public/experience/aigala/model.js';
 import {makePreset} from '../public/experience/beads/model.js';
-import {readLook,dress,wornStrand,heldWork,modelPerMetre} from '../public/library/workshop-look.js';
+import {readLook,dress,wornStrand,heldWork,modelPerMetre,beadScale} from '../public/library/workshop-look.js';
 
 const piece=payload=>({id:'shelf-one',name:'工坊图纸',payload});
 test('试搭快照可独立于本机素材柜保存，不覆盖原衣橱和收藏',()=>{
@@ -48,7 +48,7 @@ test('手持与佩戴的珠串按图纸保留多层、珠数和颜色',()=>{
   }
 });
 
-test('试搭以毫米还原珠径，手持改变轨迹但不放大珠子',()=>{
+test('试搭统一放大珠径，手持保留原串长和相同的珠子比例',()=>{
   const design=makePreset(2);
   assert.equal(design.mode,'necklace');
   const neck=wornStrand(design,true,()=>.18);
@@ -58,8 +58,8 @@ test('试搭以毫米还原珠径，手持改变轨迹但不放大珠子',()=>{
   for(const [i,b] of design.beads.entries()){
     for(const group of [neck,hand]){
       const mesh=group.children[i+1];
-      assert.ok(Math.abs(mesh.scale.y*group.scale.y*18/modelPerMetre*1000-b.size)<1e-6);
-      if(group===neck)assert.ok(Math.hypot(mesh.position.x,mesh.position.z)>.18+b.size*modelPerMetre/2000);
+      assert.ok(Math.abs(mesh.scale.y*group.scale.y*18/modelPerMetre*1000-b.size*beadScale)<1e-6);
+      if(group===neck)assert.ok(Math.hypot(mesh.position.x,mesh.position.z)>.18+b.size*beadScale*modelPerMetre/2000);
     }
   }
 });

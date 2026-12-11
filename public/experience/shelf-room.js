@@ -34,15 +34,6 @@ async function printOf(row){
 
 export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserChange}){
   frame(`<section class="sr-room">
-    <svg class="sr-defs" width="0" height="0" aria-hidden="true">
-      <defs><filter id="sr-cut" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
-        <feMorphology in="SourceAlpha" operator="dilate" radius="4" result="rim"/>
-        <feFlood flood-color="#286653"/><feComposite in2="rim" operator="in" result="edge"/>
-        <feMorphology in="SourceAlpha" operator="dilate" radius="2" result="inside"/>
-        <feFlood flood-color="#fffef6"/><feComposite in2="inside" operator="in"/>
-        <feMerge><feMergeNode in="edge"/><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
-      </filter></defs>
-    </svg>
     <div class="sr-top">
       <nav aria-label="作品分类"></nav>
       <div class="sr-files"><label>＋ 导入<input data-import type="file" accept=".json,.svg,.png,.jpg,.jpeg,.webp"></label>
@@ -164,13 +155,24 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     e.preventDefault();
     if(performance.now()-lastWheel>420){turn(Math.sign(e.deltaY));lastWheel=performance.now();}
   },{passive:false});
+  function takeOff(slot){
+    serial++;
+    if(selected?.id===look[slot]?.id)selected=null;
+    delete look[slot];
+    update();
+  }
   on(room,'click',e=>{
     const b=e.target.closest('button');if(!b)return;
     const d=b.dataset;
     if(d.group){filter=d.group;page=0;selected=null;paint();}
     if(d.step)turn(Number(d.step));
-    if(d.piece!==undefined)wear(shown[d.piece]);
-    if(d.off){serial++;delete look[d.off];update();}
+    if(d.piece!==undefined){
+      const row=shown[d.piece];
+      const slot=Object.keys(look).find(k=>look[k].id===row.id);
+      if(slot)takeOff(slot);
+      else wear(row);
+    }
+    if(d.off)takeOff(d.off);
     if(d.hold!==undefined&&selected)wear(selected,'hand');
     if(d.reset!==undefined){serial++;look=structuredClone(saved);selected=null;update();}
     if(d.save!==undefined)save();
@@ -230,7 +232,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
   const observer=new ResizeObserver(resize);observer.observe(room);resize();update();
   Promise.all([import('../viewer.js'),import('../library/profile-wardrobe.js')]).then(([{mountViewer},{createProfileModelRig}])=>{
     if(signal.aborted)return;
-    viewer=mountViewer(stage,{modelUrl:'/experience/profile-granddaughter.glb',initialYaw:-10,portraitHeight:2.93,portraitMinWidth:1.44,
+    viewer=mountViewer(stage,{modelUrl:'/experience/shelf-avatar.glb',initialYaw:-10,portraitHeight:2.93,portraitMinWidth:1.44,
       prepareModel(model){
         rig=createProfileModelRig(model,{invalidate:()=>viewer?.invalidate(),onError:()=>say('部分服饰未能加载',true)});
         update();

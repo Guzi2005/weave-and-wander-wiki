@@ -43,15 +43,19 @@ function geometryFor(bead){
 
 // Shoe sole to crown on profile-granddaughter. 160 cm is a fitting reference.
 export const modelPerMetre=(2.646-.009)/1.60;
+// Emphasise small details on the stylised avatar without stretching cord paths.
+export const pendantScale=modelPerMetre*1.3;
+export const beadScale=1.65;
 const mm=modelPerMetre/1000;
+const beadMm=mm*beadScale;
 
-export function wornStrand(design,neck,profile,held=false){
+export function wornStrand(design,neck,profile,held=false,palmWidth=.11){
   const root=new T.Group(),geometries=new Map();
   root.name=held?'WorkshopLoop':neck?'WorkshopNecklace':'WorkshopBracelet';
-  if(!neck&&!held){root.position.set(.03,-.344,.043);root.rotation.z=-.10;}
+  if(!neck&&!held){root.position.set(.043-.3*(palmWidth-.11),-.34,.034);root.rotation.z=-.10;}
   let stack=0;
   for(const layer of strandLayers(design)){
-    const half=Math.max(1,...layer.beads.map(b=>b.size*Math.max(1,b.form?.depth??1)))*mm/2;
+    const half=Math.max(1,...layer.beads.map(b=>b.size*Math.max(1,b.form?.depth??1)))*beadMm/2;
     const clearance=half+.006,level=stack+half;
     stack+=2*half+.005;
     const y=.264-level-Math.min(.60,Math.max(0,layer.length-42)*.007);
@@ -64,7 +68,7 @@ export function wornStrand(design,neck,profile,held=false){
         return new T.Vector3(.75*r*s,1.25*r*(c-1),level);
       }
       if(!neck){
-        const r=Math.max(.058+clearance,radius);
+        const r=Math.max(palmWidth*.5+.006+clearance,radius);
         return new T.Vector3(r*s,level,r*c);
       }
       const h=.455-(.455-y)*((1+c)*.5)**1.7;
@@ -74,7 +78,7 @@ export function wornStrand(design,neck,profile,held=false){
       return new T.Vector3(s*r,h,c*r);
     }),true);
     const cord=layer.cord||defaultCord;
-    root.add(new T.Mesh(new T.TubeGeometry(curve,80,cord.diameter*mm/2,6,true),new T.MeshBasicMaterial({color:cordMaterials[cord.material].color})));
+    root.add(new T.Mesh(new T.TubeGeometry(curve,80,cord.diameter*beadMm/2,6,true),new T.MeshBasicMaterial({color:cordMaterials[cord.material].color})));
     const widths=layer.beads.map(b=>b.size*beadWidth(b));
     const total=widths.reduce((sum,w)=>sum+w,0);
     let offset=0;
@@ -86,7 +90,7 @@ export function wornStrand(design,neck,profile,held=false){
       bead.position.copy(curve.getPointAt(t));
       bead.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),curve.getTangentAt(t));
       bead.rotateX((b.angle??0)*Math.PI/180);
-      bead.scale.set(b.form?.length??1,1,b.form?.depth??1).multiplyScalar(b.size*mm/18);
+      bead.scale.set(b.form?.length??1,1,b.form?.depth??1).multiplyScalar(b.size*beadMm/18);
       root.add(bead);
     }
   }
@@ -98,7 +102,7 @@ export function heldWork(payload,invalidate){
   group.position.set(.002,-.058,.018);
   if(payload.schema==='ww-ethnic-pendant'){
     const {root}=buildAigalaMesh(payload);
-    root.scale.setScalar(modelPerMetre);group.add(root);
+    root.scale.setScalar(pendantScale);group.add(root);
   }else if(payload.schema==='ww-bead-strand'){
     group.add(wornStrand(payload,false,null,true));
   }else group.add(heldPrint(payload.image,invalidate));

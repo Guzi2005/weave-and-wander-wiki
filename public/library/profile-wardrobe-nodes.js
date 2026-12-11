@@ -1,5 +1,5 @@
 import {collarProfile} from './avatar-jewelry.js';
-import {wornStrand,heldWork,modelPerMetre} from './workshop-look.js';
+import {wornStrand,heldWork,pendantScale} from './workshop-look.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { buildBraidAssembly } from './braid-assembly.js';
@@ -378,6 +378,11 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   let pendantKey = '';
   let pendantSwing = { a: 0, v: 0 };
 
+  // The earlier VolumeDoll has a broader mitten. Derive wrist clearance
+  // from the loaded bind mesh so the profile and shelf can share a design.
+  const palm = model.getObjectByName('Mitten2')?.geometry;
+  if (palm && !palm.boundingBox) palm.computeBoundingBox();
+  const palmWidth = palm?.boundingBox?.getSize(new T.Vector3()).x ?? .11;
   let braceletGroup = null;
   let braceletKey = '';
 
@@ -593,11 +598,11 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     const profile = collarProfile(model,spineBone);
     // Only push the cord outward where it crosses a bead at the same height.
     const beads = necklace?.children.filter(part=>part.geometry.type!=='TubeGeometry') || [];
-    const front = .255;
+    const front = .275;
     const leftNeckPts = Array.from({length:33},(_,i)=>{
       const a=Math.PI*(1-i/32), h=.45-(.45-front)*((1+Math.cos(a))*.5)**1.7;
       const s=Math.sin(a),c=Math.cos(a);
-      let r=Math.max(profile(a,h)+.01,.247*T.MathUtils.smoothstep(c,.75,1));
+      let r=Math.max(profile(a,h)+.01,.259*T.MathUtils.smoothstep(c,.75,1));
       for(const bead of beads){
         const {x,y,z}=bead.position;
         const clearance=Math.max(bead.scale.x,bead.scale.y,bead.scale.z)*9+.009;
@@ -616,8 +621,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     const pivot = new T.Group();
     pivot.name = 'AigalaChestPivot';
     pivot.position.copy(leftNeckPts.at(-1));
-    aigalaMesh.scale.setScalar(modelPerMetre);
-    aigalaMesh.position.set(0,design.cord.length*.01*modelPerMetre,0);
+    aigalaMesh.scale.setScalar(pendantScale);
+    aigalaMesh.position.set(0,design.cord.length*.01*pendantScale,0);
     pivot.add(aigalaMesh);
     wrapper.add(pivot);
 
@@ -635,7 +640,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     disposeSubtree(braceletGroup);
     braceletGroup = null;
     if (active && forearmRBone) {
-      braceletGroup = custom ? wornStrand(custom,false) : buildAinuBraceletMesh();
+      braceletGroup = custom ? wornStrand(custom,false,null,false,palmWidth) : buildAinuBraceletMesh();
       forearmRBone.add(braceletGroup);
     }
     invalidate();
@@ -871,7 +876,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
         pendantSwing.v += (drive - 42 * pendantSwing.a - 5.2 * pendantSwing.v) * Math.min(dt, 0.04);
         pendantSwing.a = T.MathUtils.clamp(pendantSwing.a + pendantSwing.v * Math.min(dt, 0.04), -0.35, 0.35);
         pivot.rotation.z = pendantSwing.a;
-        pivot.rotation.x = -.015 - Math.abs(pendantSwing.a) * .25;
+        pivot.rotation.x = -.065 - Math.abs(pendantSwing.a) * .25;
         if (Math.abs(pendantSwing.v) + Math.abs(pendantSwing.a) > 1e-4) moved = true;
       }
     }
