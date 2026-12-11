@@ -1,3 +1,4 @@
+import { sample } from '../experience/aigala/samples.js';
 import { breadcrumbHTML } from './breadcrumb.js';
 import {
   AIGALA_PRESETS,
@@ -31,32 +32,28 @@ export function deangAigalaPage() {
     <header class="ap-detail-heading">
       <div class="ap-heading-copy">
         <h1>德昂族爱情之眼（艾格拉）</h1>
-        <p class="modern-acc-lead"><a href="#/ethnic/ethnic-46">德昂族</a> · 德昂语 Aigala · 云南德宏芒市三台山乡传统手工定情挂件。由十字竹骨、同心彩线绕织、角点绒球与下垂串珠流苏节点构成；左右拖转悬轴或调节角速度滑块，可实时观察挂绳扭转滞后与流苏离心物理响应。</p>
+        <p class="modern-acc-lead"><a href="#/ethnic/ethnic-46">德昂族</a> · 德昂语 Aigala · 云南德宏芒市三台山乡传统手工定情挂件。由十字竹骨、同心彩线绕织、角点绒球与下垂串珠流苏节点构成。</p>
       </div>
       <div class="ap-downloads">
-        <a class="ag-workshop-cta" href="#/experience/aigala">在工坊编辑器中打开 →</a>
-        <a href="#" data-ag-node-ar>AR 试戴（项链 / 手拎）</a>
-        <a href="#" data-ag-node-dl="glb">下载模型 .glb</a>
-        <a href="#" data-ag-node-dl="json">下载配方 .json</a>
-        <a href="#" data-ag-node-dl="svg">下载矢量图 .svg</a>
+        <a class="ag-workshop-cta" href="#/experience/aigala">进入工坊 ↗</a>
+        <a href="#" data-ag-node-ar>AR 试戴</a>
+        <details class="ag-export"><summary>下载</summary>
+          <div><a href="#" data-ag-node-dl="glb">模型 GLB</a>
+          <a href="#" data-ag-node-dl="json">配方 JSON</a>
+          <a href="#" data-ag-node-dl="svg">图纸 SVG</a></div>
+        </details>
       </div>
     </header>
     <div class="ag-node-detail-editor">
       <div class="ag-node-detail-stage-wrap">
-        <div class="ag-node-detail-stage" data-ag-detail-stage>
-          <div class="ag-telemetry">
-            <span>悬轴 ω <strong data-ag-tel="omega">0°/s</strong></span>
-            <span>主菱滞后 <strong data-ag-tel="lag">0°</strong></span>
-            <span>流苏张角 <strong data-ag-tel="flare">0%</strong></span>
-          </div>
+        <div class="ag-node-detail-stage" data-ag-detail-stage></div>
+        <div class="ag-telemetry">
+          <span>转速 <strong data-ag-tel="omega">0°/s</strong></span>
+          <span>滞后 <strong data-ag-tel="lag">0°</strong></span>
+          <span>张角 <strong data-ag-tel="flare">0%</strong></span>
         </div>
         <div class="ag-stage-tools" role="toolbar" aria-label="角速度物理预览控制">
           <button type="button" data-ag-node-spin aria-pressed="false">恒速旋转</button>
-          <label class="ag-spin-slider">
-            <span>角速度 ω</span>
-            <input type="range" data-ag-node-omega min="-360" max="360" step="10" value="120">
-            <output data-ag-node-omega-out>120°/s</output>
-          </label>
           <button type="button" data-ag-node-act="flick">轻拨</button>
           <button type="button" data-ag-node-act="burst">疾转</button>
           <button type="button" data-ag-node-act="stop">静止</button>
@@ -65,17 +62,17 @@ export function deangAigalaPage() {
       </div>
       <div class="ag-node-detail-controls">
         <fieldset>
-          <legend>三台山预设图谱（6 套）</legend>
+          <legend>三台山图谱</legend>
           <div class="ag-node-presets">
-            ${AIGALA_PRESETS.map(p => `<button type="button" data-ag-node-preset="${p.id}" aria-pressed="${String(p.id === d.presetId)}">${escape(p.name)}</button>`).join('')}
+            ${AIGALA_PRESETS.map(p => `<button type="button" data-ag-node-preset="${p.id}" aria-pressed="${String(p.id === d.presetId)}"><span aria-hidden="true">${exportAigalaSvg(p.design)}</span>${escape(p.name)}</button>`).join('')}
           </div>
-          <p class="ag-hint" data-ag-preset-note>${escape(AIGALA_PRESETS[0].note)}</p>
+
         </fieldset>
         <fieldset>
-          <legend>核心参数速调</legend>
+          <legend>尺寸与工艺</legend>
           <label class="ag-slider"><span>菱形半径</span><input type="range" data-ag-node-param="eye.size" min="3.2" max="10.0" step="0.2" value="${d.eye.size}"><output data-ag-node-out="eye.size">${d.eye.size} cm</output></label>
           <label class="ag-slider"><span>绒球半径</span><input type="range" data-ag-node-param="pompoms.radius" min="0.7" max="2.5" step="0.05" value="${d.pompoms.radius}"><output data-ag-node-out="pompoms.radius">${d.pompoms.radius} cm</output></label>
-          <label class="ag-slider"><span>顶部挂绳长</span><input type="range" data-ag-node-param="cord.length" min="4.5" max="16.0" step="0.5" value="${d.cord.length}"><output data-ag-node-out="cord.length">${d.cord.length} cm</output></label>
+          <label class="ag-slider"><span>挂绳长度</span><input type="range" data-ag-node-param="cord.length" min="4.5" max="16.0" step="0.5" value="${d.cord.length}"><output data-ag-node-out="cord.length">${d.cord.length} cm</output></label>
           <div class="ag-radio-row">
             <span>绒球工艺</span>
             <div>${Object.entries(POMPOM_STYLES).map(([v, l]) => `<button type="button" data-ag-node-pomstyle="${v}" aria-pressed="${String(d.pompoms.style === v)}">${l}</button>`).join('')}</div>
@@ -84,7 +81,8 @@ export function deangAigalaPage() {
             <span>下垂分支</span>
             <div>${[0, 1, 2, 3].map(n => `<button type="button" data-ag-node-branches="${n}" aria-pressed="${String(d.tails.branches.length === n)}">${n === 0 ? '无穗' : `${n} 股`}</button>`).join('')}</div>
           </div>
-          <p class="ag-meta-line" data-ag-node-summary>参数节点：${layout.nodeCount} 个 · 总高约 ${layout.totalHeightCm} cm</p>
+          <label class="ag-slider"><span>角速度</span><input type="range" data-ag-node-omega min="-360" max="360" step="10" value="120"><output data-ag-node-omega-out>120°/s</output></label>
+          <p class="ag-meta-line" data-ag-node-summary>${layout.nodeCount} 个节点 · 总高约 ${layout.totalHeightCm} cm</p>
         </fieldset>
       </div>
     </div>
@@ -101,13 +99,16 @@ export async function mountDeangAigala(root, signal) {
   if (!stage) return;
   ensureRunYuanFont();
 
+  for (const button of root.querySelectorAll('[data-ag-node-pomstyle]')) {
+    button.prepend(sample(button.dataset.agNodePomstyle));
+  }
   let design = defaultAigala();
   let spinMode = 'manual';
   let spinDeg = 120;
 
   const preview = mountAigalaPreview(stage, design, {
-    backdrop: 'studio',
-    framing: 'diamond',
+    framing: 'full',
+    frame: stage,
     spinMode,
     spinDegPerSec: spinDeg,
     onTelemetry(tel) {
@@ -144,7 +145,7 @@ export async function mountDeangAigala(root, signal) {
     if (cordOut) cordOut.textContent = `${design.cord.length} cm`;
     if (cordIn) cordIn.value = String(design.cord.length);
     const summary = root.querySelector('[data-ag-node-summary]');
-    if (summary) summary.textContent = `参数节点：${layout.nodeCount} 个 · 总高约 ${layout.totalHeightCm} cm`;
+    if (summary) summary.textContent = `${layout.nodeCount} 个节点 · 总高约 ${layout.totalHeightCm} cm`;
   }
 
   root.addEventListener('input', event => {
@@ -167,6 +168,17 @@ export async function mountDeangAigala(root, signal) {
   }, { signal });
 
   root.addEventListener('click', event => {
+    const workshop = event.target.closest('.ag-workshop-cta');
+    if (workshop && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      try {
+        sessionStorage.setItem('ww.aigala.entry', JSON.stringify(design));
+        event.preventDefault();
+        location.hash = '#/experience/aigala?preset=entry';
+      } catch { /* The plain link still opens the workshop. */ }
+      return;
+    }
+    const menu = root.querySelector('.ag-export');
+    if (!event.target.closest('.ag-export summary')) menu.open = false;
     const arLink = event.target.closest('[data-ag-node-ar]');
     if (arLink) {
       event.preventDefault();
@@ -195,9 +207,10 @@ export async function mountDeangAigala(root, signal) {
       const preset = AIGALA_PRESETS.find(p => p.id === btn.dataset.agNodePreset);
       if (!preset) return;
       design = makeAigalaPreset(preset.id);
-      const note = root.querySelector('[data-ag-preset-note]');
-      if (note) note.textContent = preset.note;
       preview.updateDesign(design, { refit: true });
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        preview.flick({ torque: 2.6, swingX: .22, swingZ: .94 });
+      }
       syncUI();
       return;
     }

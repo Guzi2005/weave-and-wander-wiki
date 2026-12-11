@@ -38,7 +38,7 @@ function diagram(d) {
 
 // Small orthographic material studies. The sphere uses a diffuse normal field,
 // individual fibres and a material-specific grazing colour.
-function sample(kind) {
+export function sample(kind) {
   const canvas = document.createElement('canvas');
   canvas.width=canvas.height=96;
   const c=canvas.getContext('2d');

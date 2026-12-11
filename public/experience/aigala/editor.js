@@ -101,13 +101,19 @@ function beadChoices(bead, top = false) {
   }).join('');
 }
 
-export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
+export function mountAigala({ root, frame, shelf, drawing, preset, signal, notice }) {
   ensureRunYuanFont();
 
   let design = defaultAigala();
   let name = AIGALA_PRESETS[0].name;
   let savedId = null;
 
+  if (!drawing && preset === 'entry') {
+    try {
+      design = parseAigala(JSON.parse(sessionStorage.getItem('ww.aigala.entry')));
+      name = AIGALA_PRESETS.find(p => p.id === design.presetId)?.name || '艾格拉';
+    } catch { notice('未找到条目中的试调图纸，已打开默认图谱。', true); }
+  }
   if (drawing) {
     try {
       const entry = shelf.list().find(r => r.id === drawing);

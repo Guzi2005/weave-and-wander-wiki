@@ -587,6 +587,10 @@ test('节点样式列表纳入「民族挂件」分组并连通「德昂族爱�
   assert.match(detail, /href="#\/experience\/aigala"/);
   assert.match(detail, /data-ai-section="node-deang-aigala:notes"/);
   assert.match(detail, /data-ag-node-omega/);
+  assert.equal((detail.match(/data-ag-node-preset=/g) || []).length, AIGALA_PRESETS.length);
+  assert.match(detail, /data-ag-detail-stage><\/div>/);
+  assert.match(detail, /ag-node-presets[\s\S]*?<svg/);
+  assert.doesNotMatch(detail, /data-ag-preset-note/);
 
   for (const rel of [
     '../public/assets/node-styles/deang-aigala.webp',

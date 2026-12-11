@@ -162,8 +162,8 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
     const dist = frame ? Math.max(distY, .34) : Math.max(distY, distX, .34);
     if (frame) {
       const fw = Math.max(1, frame.clientWidth), fh = Math.max(1, frame.clientHeight);
-      const offsetX = (w - fw) / 2 - frame.offsetLeft;
-      const offsetY = (h - fh) / 2 - frame.offsetTop;
+      const offsetX = frame === host ? 0 : (w - fw) / 2 - frame.offsetLeft;
+      const offsetY = frame === host ? 0 : (h - fh) / 2 - frame.offsetTop;
       camera.zoom = dist * 2 * Math.tan(fovRad / 2) / h * Math.min(fh / (totalM * 1.11), fw / (widthM * 1.12));
       camera.setViewOffset(w, h, offsetX, offsetY, w, h);
     }
@@ -184,7 +184,7 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
     dirty = true;
   });
   resize.observe(host);
-  if (options.frame) resize.observe(options.frame);
+  if (options.frame && options.frame !== host) resize.observe(options.frame);
   if (host.clientWidth && host.clientHeight) {
     renderer.setSize(host.clientWidth, host.clientHeight, false);
   }
