@@ -779,14 +779,15 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
 }
 
 .ag-bands {display:grid;grid-template-columns:minmax(80px,36%) minmax(0,1fr);gap:10px;align-items:center}
-.ag-bands svg {width:100%;cursor:pointer;touch-action:manipulation}
-.ag-bands polygon {transition:filter .12s}
-.ag-bands polygon:hover {filter:brightness(1.18)}
+.ag-bands svg {width:100%;aspect-ratio:1;cursor:pointer;touch-action:manipulation}
+.ag-bands [data-ag-band] {transition:filter .12s;stroke-linejoin:round}
+.ag-bands [data-ag-band]:hover {filter:brightness(1.18)}
 .ag-band-tools,.ag-band-keys {display:flex;align-items:center;gap:4px}
 .ag-band-tools {justify-content:space-between}
 .ag-band-keys {margin-top:8px}
-.ag-band-keys button[data-ag-band] {flex:1;height:15px;padding:0;border-radius:3px}
+.ag-panel-scroll .ag-band-keys button[data-ag-band] {flex:1;min-width:0;height:24px;padding:0;border-radius:5px;cursor:grab;touch-action:none;user-select:none}
 .ag-band-keys button[aria-pressed=true] {box-shadow:0 3px 0 var(--sage)}
+.ag-panel-scroll .ag-band-keys button.ag-sorting {position:relative;z-index:1;cursor:grabbing;scale:1.04;box-shadow:0 0 0 2px #fff9,0 3px 9px #0006}
 .ag-bands .ag-slider input[type=range] {min-width:0}
 .ag-bands .ag-slider output {min-width:3em}
 .ag-radio-row > span b {color:var(--sage);margin-left:4px}

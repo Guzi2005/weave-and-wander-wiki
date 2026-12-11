@@ -119,7 +119,8 @@ export function parseStrand(raw) {
     design.boardBeads=raw.boardBeads.map(item=>{
       if(!item||![0,1].includes(item.well)||![item.u,item.v].every(n=>Number.isFinite(n)&&Math.abs(n)<=1))
         throw Error('底座样珠位置无效。');
-      return {well:item.well,u:item.u,v:item.v,bead:parseBead(item.bead)};
+      if(item.copy!==undefined&&![0,1,2].includes(item.copy))throw Error('底座样珠编号无效。');
+      return {well:item.well,u:item.u,v:item.v,bead:parseBead(item.bead),...(item.copy===undefined?{}:{copy:item.copy})};
     });
   }
   if(raw.matColor!==undefined){
@@ -238,14 +239,19 @@ export function strandDrawing(strand,{prefix='strand',selected=-1,interactive=fa
     ${apexMarks}
     ${beads.map(b=>b.svg).join('')}`;
 }
+export function sampleProjection({x,y,radius,scale},pitch){
+  const sin=Math.sin(pitch),cos=Math.cos(pitch),m=1/(1-.18*y*sin/150);
+  return {transform:`translate(${x*m} ${(y*cos-(radius-9)*sin)*m}) scale(${scale*m})`,
+    shadow:`translate(${x*m+1} ${(y*cos+9*sin)*m}) scale(${m} ${m*cos})`};
+}
 export function boardSamples(samples,pitch,environment,interactive=false){
-  const sin=Math.sin(pitch),cos=Math.cos(pitch);
-  if(cos<.23)return '';
-  return samples.map(({x,y,radius,bead,scale,angle,custom},i)=>{
-    const m=1/(1-.18*y*sin/150),z=radius-9;
-    const shadow=`<ellipse cy="${(y*cos+9*sin)*m}" cx="${x*m+1}" rx="${radius*m}" ry="${radius*m*cos}" fill="#30261d" opacity=".22"/>`;
+  if(Math.cos(pitch)<.23)return '';
+  return samples.map((sample,i)=>{
+    const {radius,bead,scale,angle,custom}=sample;
+    const pose=sampleProjection(sample,pitch);
+    const shadow=`<circle transform="${pose.shadow}" r="${radius}" fill="#30261d" opacity=".22"/>`;
     const hit=interactive?`<circle r="${radius/scale}" fill="transparent" pointer-events="all"/>`:'';
-    return shadow+`<g ${interactive?`data-board-sample="${i}"${custom?' data-loose=""':''}`:''} transform="translate(${x*m} ${(y*cos-z*sin)*m}) scale(${scale*m})">${hit}${beadStamp(bead,angle,'sample-'+i,pitch,environment)}</g>`;
+    return shadow+`<g ${interactive?`data-board-sample="${i}"${custom?' data-loose=""':''}`:''} transform="${pose.transform}">${hit}${beadStamp(bead,angle,'sample-'+i,pitch,environment)}</g>`;
   }).join('');
 }
 export function exportStrandSvg(payload) {

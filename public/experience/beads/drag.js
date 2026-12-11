@@ -4,7 +4,7 @@ import {strandLayout,cordPath} from './model.js';
 import {preparePlacement} from './placement.js';
 
 const ns='http://www.w3.org/2000/svg';
-export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pan,zoomView,deposit,pickSample,restore,commit,rotate,focus}){
+export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pan,zoomView,deposit,dragSample,pickSample,restore,commit,rotate,focus}){
   let draggedRight=false,drag=null,lastWheel=null,lastTap=null,suppressFreeClick=false;
   const freeButton=ui.querySelector('[data-bead-action=free]');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -18,6 +18,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
     if(current.capture.hasPointerCapture(current.id))current.capture.releasePointerCapture(current.id);
     ghost.setAttribute('hidden','');ghost.replaceChildren();
     stage.classList.remove('bead-dragging');
+    if(redraw)current.sampleDrag?.cancel();
     if(current.freeMarkup!==undefined)freeButton.innerHTML=current.freeMarkup;
     else if(redraw&&(current.plan||current.previewAngle!==undefined))restore();
   }
@@ -40,7 +41,7 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
     const central=!!hit&&Math.abs(offset.x)<=Math.max(2,hit.getBoundingClientRect().width*.22);
     const capture=onFree?freeButton:stage;
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,from,source,offset,onFree,capture,
-      central,view,strand,moved:false,leftOrigin:false,slot:from,sample:sample?.dataset.boardSample,
+      central,view,strand,moved:false,leftOrigin:false,slot:from,sample,
       mode:right?'pan':middle?(source?'roll':'zoom'):null};
     if(hit)select(from);
     capture.setPointerCapture(event.pointerId);
@@ -136,6 +137,11 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
       drag.lastY=dy;
       return;
     }
+    if(drag.sample){
+      drag.sampleDrag??=dragSample(drag.sample);
+      drag.sampleDrag.move(dx,dy);
+      return;
+    }
     if(drag.onFree)suppressFreeClick=true;
     if(drag.mode==='roll'){
       const angle=((Math.round((drag.source.angle??0)-dy*1.5)%360)+360)%360;
@@ -210,10 +216,11 @@ export function mountBeadDrag({ui,ring,stage,signal,context,select,edit,orbit,pa
       clear(true);
       return;
     }
-    if(!moved&&drag.sample!==undefined){
-      const index=Number(drag.sample);
+    if(drag.sample){
+      const {sample,sampleDrag}=drag;
       clear(false);
-      pickSample(index);
+      if(moved)sampleDrag.finish();
+      else pickSample(+sample.dataset.boardSample);
       return;
     }
     if(mode==='roll'){

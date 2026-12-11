@@ -1,6 +1,7 @@
 import { nameDrawing } from '../drawing-name.js';
 import { structureView, placeNode, bindStructureDrag } from './structure.js';
 import { illustrateChoices } from './samples.js';
+import { bandDrawing, bindBandDrag, moveBand } from './bands.js';
 import { bindDock, dockControls } from './dock.js';
 import {
   AIGALA_PRESETS,
@@ -14,7 +15,6 @@ import {
   computeAigalaLayout,
   defaultAigala,
   eyeWindingPlan,
-  eyeVertices,
   hangingCord,
   minCordBead,
   exportAigalaSvg,
@@ -292,7 +292,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       const { turns, bandTurns } = eyeWindingPlan(design.eye);
       windingCount.textContent = design.eye.doubleSided ? `每面 ${turns} 匝` : `正面 ${turns} 匝`;
       const diagram = bodyEl.querySelector('[data-ag-bands]');
-      diagram.innerHTML = bandDrawing(design.eye,bandTurns);
+      diagram.innerHTML = bandDrawing(design.eye,selectedBand,{turns,bandTurns});
       bodyEl.querySelector('[data-ag-band-width]').textContent = bandTurns[selectedBand] + ' 匝';
       for (const b of bodyEl.querySelectorAll('button[data-ag-band]')) {
         b.style.backgroundColor = design.eye.rings[+b.dataset.agBand].color;
@@ -387,18 +387,14 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
     for (const key of bodyEl.querySelectorAll('button[data-ag-band]')) key.style.backgroundColor = design.eye.rings[+key.dataset.agBand].color;
   }
 
-  function bandDrawing(eye, bandTurns) {
-    const vertices = eyeVertices(eye);
-    const scale = 49 / (eye.size * Math.max(1,eye.aspect));
-    const total = bandTurns.reduce((a,b)=>a+b,0);
-    let cumulative = 0;
-    return eye.rings.map((ring,i) => {
-      cumulative += bandTurns[i];
-      const k = scale * cumulative / total;
-      const points = vertices.map(([x,y])=>[x*k,-y*k].join(',')).join(' ');
-      return `<polygon data-ag-band="${i}" points="${points}" fill="${ring.color}"/>`;
-    }).reverse().join('');
+  function reorderBand(from,to) {
+    const draft = cloneForMutate();
+    if (!draft.eye.rings[to] || !draft.eye.rings[from]) return;
+    draft.eye.rings = moveBand(draft.eye.rings,from,to);
+    selectedBand = to;
+    commit(draft);
   }
+  bindBandDrag(bodyEl,signal,()=>design.eye,reorderBand);
 
   function renderPanelContent() {
     if (tab === 'presets') {
@@ -436,7 +432,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
             </div>
           </div>
           <div class="ag-bands">
-            <svg viewBox="-51 -51 102 102" data-ag-bands aria-hidden="true">${bandDrawing(e,bandTurns)}</svg>
+            <svg viewBox="-51 -51 102 102" data-ag-bands aria-hidden="true">${bandDrawing(e,selectedBand,{turns,bandTurns})}</svg>
             <div>
               <div class="ag-band-tools">
                 <input type="color" data-ag-ring-color="${selectedBand}" value="${r.color}" aria-label="色带颜色">
@@ -1074,13 +1070,7 @@ export function mountAigala({ root, frame, shelf, drawing, signal, notice }) {
       return;
     }
     if (btn.dataset.agShift) {
-      const draft = cloneForMutate();
-      const next = selectedBand + Number(btn.dataset.agShift);
-      const rings = draft.eye.rings;
-      if (!rings[next]) return;
-      [rings[next], rings[selectedBand]] = [rings[selectedBand], rings[next]];
-      selectedBand = next;
-      commit(draft);
+      reorderBand(selectedBand,selectedBand + Number(btn.dataset.agShift));
       return;
     }
     if (btn.dataset.agRingDel !== undefined) {

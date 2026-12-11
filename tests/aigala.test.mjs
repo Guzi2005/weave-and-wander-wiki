@@ -18,6 +18,7 @@ import {
   pompomSvg,
 } from '../public/experience/aigala/model.js';
 import { placeNode, structureView } from '../public/experience/aigala/structure.js';
+import { bandDrawing, moveBand } from '../public/experience/aigala/bands.js';
 import { createAigalaPhysics } from '../public/experience/aigala/physics.js';
 import { applyAigalaPhysics, buildAigalaMesh, buildPompomObject, exportAigalaGLB } from '../public/experience/aigala/mesh.js';
 import { detectPinchHold, resolveArTarget, trackNecklacePose } from '../public/experience/aigala/try-on/tracker.js';
@@ -244,6 +245,42 @@ test('常驻图纸支持逐角选取，独立导出不带编辑控件', () => {
   assert.equal(html.match(/aria-pressed="true"/g).length,1);
   assert.equal(parseAigala(d).pompoms.colors[7],'#123456');
   assert.doesNotMatch(exportAigalaSvg(d),/data-ag-|role="button"/);
+});
+
+test('十圈含同色窄带仍逐圈挖空，跨位排序连同宽度移动并保留双层骨架', () => {
+  const eye=defaultAigala().eye;
+  eye.rings=Array.from({length:10},(_,i)=>({color:i===1?'#fafafa':'#153780',turns:i===1?8:1}));
+  for(const arms of [4,6,8]){
+    const svg=bandDrawing({...eye,arms,doubleLayer:true},1);
+    assert.equal(svg.match(/fill-rule="evenodd"/g).length,20);
+    assert.equal(svg.match(/data-ag-band="\d+" d="[^"]+ZM/g).length,18);
+    assert.doesNotMatch(svg,/NaN|undefined/);
+    for(let i=0;i<10;i++)assert.equal(svg.split(`data-ag-band="${i}"`).length,3);
+  }
+  const moved=moveBand(eye.rings,1,9);
+  assert.equal(moved[9].turns,8);
+  assert.equal(moved[9].color,'#fafafa');
+  assert.deepEqual(moveBand(moved,9,1),eye.rings);
+});
+
+test('连续随机结构和组合能增减下方绒球，保留对称、非空分支和末端流苏', () => {
+  const count=b=>b.nodes.filter(n=>n.type==='pompom').length;
+  for(const action of ['random-structure','random-both']){
+    let d=defaultAigala();
+    d.tails.symmetric=true;
+    const branch=d.tails.branches[0],ball=branch.nodes.find(n=>n.type==='pompom');
+    branch.nodes=[ball,ball,ball,{type:'tassel'}];
+    for(const [r,n] of [[0,0],[.99,3],[.4,1],[.65,2],[.1,0]]){
+      d=parseAigala(randomDesign(d,action,()=>r));
+      for(const b of d.tails.branches){
+        assert.equal(count(b),n);
+        assert.equal(b.nodes.at(-1).type,'tassel');
+        assert.deepEqual(b,d.tails.branches[0]);
+      }
+    }
+    d.tails.branches=[{nodes:[ball]}];
+    assert.equal(count(parseAigala(randomDesign(d,action,()=>0)).tails.branches[0]),1);
+  }
 });
 
 test('随机结构、配色和组合互相独立，不更改原图纸', () => {

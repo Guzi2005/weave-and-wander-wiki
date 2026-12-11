@@ -44,10 +44,10 @@ export function boardSpec(layers,mode,material,layout){
   return {mode,material,length,tracks,wells,pixelsPerMm,rx:(chain?83:150)+margin,ry:150+margin+rise,rise};
 }
 // Undo the same perspective and recessed floor height used by the board renderer.
-export function wellPoint(spec,pitch,point){
+export function wellPoint(spec,pitch,point,radius=0){
   const sin=Math.sin(pitch),cos=Math.cos(pitch);
   if(cos<.23)return null;
-  const y=(point.y-9*sin)/(cos+.18*point.y*sin/150);
+  const y=(point.y+(radius-9)*sin)/(cos+.18*point.y*sin/150);
   const x=point.x*(1-.18*y*sin/150);
   const index=spec.wells.findIndex(w=>box(x-w.x,y-w.y,w.w,w.h,w.r)<=0);
   if(index<0)return null;
@@ -55,15 +55,49 @@ export function wellPoint(spec,pitch,point){
   return {well:index,u:(x-w.x)/w.w,v:(y-w.y)/w.h};
 }
 
-export function sampleLayout(layers,spec,widthOf,loose=[]){
+// Inside a well, keep the centre one bead radius away from the rounded rim.
+export function sampleTarget(spec,pitch,point,samples,sample){
+  const pos=wellPoint(spec,pitch,point,sample.radius);
+  if(!pos)return null;
+  const w=spec.wells[pos.well],inset=sample.radius+5;
+  const r=Math.max(0,w.r-inset);
+  const x=pos.u*w.w,y=pos.v*w.h;
+  const cx=Math.sign(x)*Math.min(Math.abs(x),w.w-inset-r);
+  const cy=Math.sign(y)*Math.min(Math.abs(y),w.h-inset-r);
+  const k=Math.min(1,r/(Math.hypot(x-cx,y-cy)||1));
+  const tx=cx+(x-cx)*k,ty=cy+(y-cy)*k;
+  if(samples.some(p=>p!==sample&&Math.hypot(tx+w.x-p.x,ty+w.y-p.y)<sample.radius+p.radius+.65))return null;
+  return {well:pos.well,u:tx/w.w,v:ty/w.h,x:tx+w.x,y:ty+w.y};
+}
+
+const recipeKey=({angle,seed,...recipe})=>JSON.stringify(recipe);
+
+// Freeze the other visible samples at their actual packed positions. Otherwise
+// the next run of the spiral search can pull a neighbour into the vacated gap.
+export function movedSamples(entries,samples,sample,target){
+  const positions=new Map();
+  const pins=[];
+  for(const p of samples){
+    const {well,u,v}=p===sample?target:p;
+    const item={well,u,v,bead:p.bead};
+    if(p.custom)positions.set(p.entry,item);
+    else pins.push({...item,copy:p.copy});
+  }
+  return entries.filter(p=>p.copy===undefined).map(p=>positions.get(p)??p).concat(pins);
+}
+
+export function sampleLayout(layers,spec,widthOf,entries=[]){
   const {wells}=spec;
   if(!wells.length)return [];
   const types=new Map();
   for(const layer of layers)for(const bead of layer.beads){
-    const {angle,seed,...recipe}=bead;
-    const key=JSON.stringify(recipe);
+    const key=recipeKey(bead);
     if(!types.has(key))types.set(key,bead);
   }
+  // A moved automatic sample still belongs to its recipe and copy. It must
+  // neither consume extra space nor create a fourth copy on reload.
+  const loose=entries.filter(p=>p.copy===undefined);
+  const pins=new Map(entries.filter(p=>p.copy!==undefined).map(p=>[p.copy+recipeKey(p.bead),p]));
   if(!types.size&&!loose.length)return [];
   const scale=spec.pixelsPerMm;
   const size=bead=>bead.size*scale*.5*Math.max(1,widthOf(bead),bead.form?.depth??1);
@@ -72,25 +106,30 @@ export function sampleLayout(layers,spec,widthOf,loose=[]){
   const areaUsed=3*kinds.reduce((sum,b)=>sum+size(b)**2,0)+loose.reduce((sum,p)=>sum+size(p.bead)**2,0);
   const budget=Math.min(loose.length ? .9 : 1,Math.sqrt(.46*area/(Math.PI*areaUsed)));
   const placed=[];
-  function place(bead,basin,cx,cy,angle,custom){
+  function place(bead,basin,cx,cy,angle,entry,copy){
+    const custom=copy===undefined;
     const r=size(bead),radius=Math.min(r*budget,Math.min(basin.w,basin.h)-6);
     if(radius<.8&&!custom)return;
     for(let j=0;j<280;j++){
       const d=Math.sqrt(j/280)*Math.max(basin.w,basin.h)*1.65;
       const x=cx+Math.cos(j*2.4+angle)*d,y=cy+Math.sin(j*2.4+angle)*d;
-      if(box(x,y,basin.w,basin.h,basin.r)>-radius-5)continue;
+      if(box(x,y,basin.w,basin.h,basin.r)>-radius-5+1e-7)continue;
       if(placed.some(p=>(x-p.x)**2+(y+basin.y-p.y)**2<(radius+p.radius+.65)**2))continue;
-      placed.push({x,y:y+basin.y,radius,bead,scale:scale*radius/r*bead.size/18,angle,custom});
+      placed.push({x,y:y+basin.y,radius,bead,scale:scale*radius/r*bead.size/18,angle,custom,entry,copy,
+        well:wells.indexOf(basin),u:x/basin.w,v:y/basin.h});
       break;
     }
   }
-  for(const {bead,well,u,v} of loose){
+  for(const entry of loose){
+    const {bead,well,u,v}=entry;
     const basin=wells[well]??wells[0];
-    place(bead,basin,u*basin.w,v*basin.h,.48,true);
+    place(bead,basin,u*basin.w,v*basin.h,.48,entry);
   }
   for(let copy=0;copy<3;copy++)for(const [i,bead] of kinds.entries()){
-    const basin=wells[i%wells.length],phase=i*2.39996,offset=kinds.length>wells.length ? .53 : 0;
-    place(bead,basin,Math.sin(phase)*basin.w*offset,Math.cos(phase)*basin.h*offset,phase+copy*1.93,false);
+    const pin=pins.get(copy+recipeKey(bead));
+    const basin=wells[pin?.well]??wells[i%wells.length],phase=i*2.39996,offset=kinds.length>wells.length ? .53 : 0;
+    const u=pin?.u??Math.sin(phase)*offset,v=pin?.v??Math.cos(phase)*offset;
+    place(bead,basin,u*basin.w,v*basin.h,phase+copy*1.93,pin,copy);
   }
   return placed;
 }

@@ -1439,8 +1439,18 @@ export function randomDesign(design, action, random = Math.random) {
       const b = structuredClone(source[d.tails.symmetric ? 0 : i % source.length]);
       if (!i || !d.tails.symmetric) {
         const end = b.nodes.at(-1).type === 'tassel' ? b.nodes.pop() : null;
+        // Resample a count, independent of how many times the dice were rolled.
+        const balls = b.nodes.filter(n => n.type === 'pompom');
+        const other = b.nodes.length - balls.length + Number(!!end);
+        const target = clamp(pick([0,1,1,2,3]), other ? 0 : 1, 8 - other);
+        let kept = 0;
+        b.nodes = b.nodes.filter(n => n.type !== 'pompom' || ++kept <= target);
+        for (let j = balls.length; j < target; j++) {
+          const ball = balls.length ? structuredClone(pick(balls)) :
+            parseTailNode({type:'pompom', color:pick(d.pompoms.colors)}, j);
+          b.nodes.splice(Math.floor(random() * (b.nodes.length + 1)), 0, ball);
+        }
         if (b.nodes.length > 1 && random() < .5) b.nodes.reverse();
-        if (b.nodes.length && b.nodes.length < 7 && random() < .5) b.nodes.push(structuredClone(pick(b.nodes)));
         if (end) b.nodes.push(end);
       }
       return b;

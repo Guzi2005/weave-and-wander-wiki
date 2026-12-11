@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseBead,parseLibraryItem} from '../public/experience/beads/recipe.js';
-import {boardSpec,sampleLayout,wellPoint} from '../public/experience/beads/board.js';
+import {boardSpec,movedSamples,sampleLayout,sampleTarget,wellPoint} from '../public/experience/beads/board.js';
 import {beadWidth} from '../public/experience/beads/mesh.js';
 import {makePreset,layerViewBox,parseStrand,strandLayout} from '../public/experience/beads/model.js';
 import {catalogue} from '../public/experience/beads/library.js';
@@ -28,6 +28,32 @@ test('倾斜时可把自由珠放进两个样珠槽并随图纸保存，串长�
   assert.deepEqual(samples.filter(p=>p.custom).map(p=>p.bead),boardBeads.map(p=>p.bead));
   assert.equal(wellPoint(spec,pitch,{x:300,y:0}),null);
   assert.throws(()=>parseStrand({...strand,boardBeads:[{...boardBeads[0],u:2}]}));
+});
+
+test('拖动已入槽和自动样珠保留相邻位置，倾斜时按珠心投影，保存后不增加副本',()=>{
+  const s=makePreset('cat-eye'),spec=boardSpec([s],s.mode,s.board,strandLayout),pitch=.84;
+  const project=({x,y,radius})=>{
+    const m=1/(1-.18*y*Math.sin(pitch)/150);
+    return {x:x*m,y:(y*Math.cos(pitch)+(9-radius)*Math.sin(pitch))*m};
+  };
+  for(const entries of [[],[{well:0,u:0,v:0,bead:s.beads[0]}]]){
+    const samples=sampleLayout([s],spec,beadWidth,entries),sample=samples[0];
+    const y=entries.length?-30:75;
+    const target=sampleTarget(spec,pitch,project({...sample,x:0,y}),samples,sample);
+    assert.ok(target&&Math.abs(target.y-y)<1e-6);
+    assert.equal(sampleTarget(spec,pitch,project(samples[1]),samples,sample),null);
+    assert.equal(sampleTarget(spec,pitch,{x:600,y:0},samples,sample),null);
+    const boardBeads=movedSamples(entries,samples,sample,target);
+    const saved=parseStrand(JSON.parse(JSON.stringify({...s,boardBeads})));
+    const after=sampleLayout([saved],spec,beadWidth,saved.boardBeads);
+    assert.equal(after.length,samples.length);
+    assert.equal(after.filter(p=>p.custom).length,entries.length);
+    for(const [i,p] of after.entries()){
+      const old=i?samples[i]:target;
+      assert.ok(Math.hypot(p.x-old.x,p.y-old.y)<1e-6);
+    }
+    assert.throws(()=>parseStrand({...s,boardBeads:[{...boardBeads[0],copy:3}]}));
+  }
 });
 
 test('珠盘样珠按配方去重，落在凹槽内，不计入作品',()=>{

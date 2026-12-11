@@ -1,13 +1,13 @@
 import {nameDrawing} from '../drawing-name.js';
 import {beadWidth} from './mesh.js';
-import {boardRenderer,boardSpec,sampleLayout,wellPoint} from './board.js';
+import {boardRenderer,boardSpec,movedSamples,sampleLayout,sampleTarget,wellPoint} from './board.js';
 import {frostPanel,frostMode,frostInput,syncFrost} from './frost-panel.js';
 import {craftPanel,craftChoice,craftInput,syncPalette} from './craft-panel.js';
 import {hasDie} from './czech.js';
 import {isCut,roundness} from './cuts.js';
 import {catalogue,applyShape,loadLibrary,escapeText,asRecipe} from './library.js';
 import {instantiate,newSeed} from './materials.js';
-import {SHAPES,PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,cordPoint,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing,boardSamples} from './model.js';
+import {SHAPES,PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,cordPoint,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing,boardSamples,sampleProjection} from './model.js';
 import {mountBeadDrag} from './drag.js';
 import {PITCH} from './facets.js';
 import {defaultTray,readTray,saveTray} from './tray.js';
@@ -166,12 +166,36 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
     const position=wellPoint(boardSpecNow,view.pitch,point);
     if(!position)return false;
     const next=[...state.boardBeads,{...position,bead:free()}];
-    if(next.length>MAX_BEADS||sampleLayout(state.layers,boardSpecNow,beadWidth,next).filter(p=>p.custom).length!==next.length){
+    if(next.length>MAX_BEADS||sampleLayout(state.layers,boardSpecNow,beadWidth,next).filter(p=>p.custom).length!==next.filter(p=>p.copy===undefined).length){
       notice('底座中没有足够空间。',true);
       return true;
     }
     apply({boardBeads:next,selected:-1,slot:'free'});
     return true;
+  }
+  function dragSample(node){
+    const sample=samples[+node.dataset.boardSample],start=new DOMPoint().matrixTransform(node.getScreenCTM());
+    const inverse=base.getScreenCTM().inverse(),shadow=node.previousElementSibling;
+    let target;
+    function preview(position){
+      const pose=sampleProjection({...sample,...position},view.pitch);
+      node.setAttribute('transform',pose.transform);
+      shadow.setAttribute('transform',pose.shadow);
+    }
+    return {
+      move(dx,dy){
+        const point=new DOMPoint(start.x+dx,start.y+dy).matrixTransform(inverse);
+        const hit=sampleTarget(boardSpecNow,view.pitch,point,samples,sample);
+        if(hit){target=hit;preview(hit);}
+      },
+      cancel(){preview(sample);},
+      finish(){
+        if(!target||Math.hypot(target.x-sample.x,target.y-sample.y)<.01){preview(sample);return;}
+        const next=movedSamples(state.boardBeads,samples,sample,target);
+        if(next.length>MAX_BEADS){preview(sample);notice('底座中没有足够空间。',true);return;}
+        apply({boardBeads:next});
+      }
+    };
   }
   function drawBoard(){
     const enabled=state.board!=='none'&&focused<0;
@@ -653,7 +677,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       view={...view,...previewView};renderedStrand=null;
       apply({strand,selected},{record:changedOrder});
     },
-    zoomView,deposit,
+    zoomView,deposit,dragSample,
     pickSample(index){
       dye=null;
       apply({selected:-1,slot:'free',tray:freeTray(samples[index].bead)});

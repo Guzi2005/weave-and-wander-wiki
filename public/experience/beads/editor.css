@@ -250,6 +250,8 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-studio .bead-board-foot button[data-bead-action=free]:focus-visible{outline:2px dotted currentColor;border-radius:50%}
 .bead-board-center [data-ring]{pointer-events:none}
 .bead-board-center [data-ring-bead],.bead-board-center [data-board-sample]{pointer-events:auto;cursor:pointer}
+.bead-board-center [data-board-sample]{cursor:grab}
+.bead-board-center.bead-dragging [data-board-sample]{cursor:grabbing}
 .bead-board-center [data-board-sample]:hover{filter:drop-shadow(0 0 2px #fff)}
 .bead-presets{gap:6px}
 .bead-studio .bead-presets button{display:grid;justify-items:center;gap:3px;padding:5px 3px 7px;background:#ffffff52}
