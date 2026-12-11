@@ -63,7 +63,7 @@ const frostedBeads=rainbow.flatMap(([id,color])=>[
 export const PRESETS = [
   {name:'青瓷与朱砂', length:19, pattern:[1,2,0,3,5,2,0,2,5,3,0,2], repeat:2},
   {name:'林间木语', length:22, pattern:[4,6,2,4,5,3,4,2], repeat:3},
-  {name:'靛蓝长链', length:42, pattern:[7,3,2,0,3,7,2,3], repeat:5},
+  {name:'靛蓝长链', mode:'necklace', length:42, pattern:[7,3,2,0,3,7,2,3], repeat:5},
   {id:'ainu-necklace', name:'阿伊努项链', ...AINU_NECKLACE},
   {id:'ainu-bracelet', name:'海豹之歌', ...AINU_BRACELET},
   {id:'frosted',name:'彩芯磨砂',length:21.6,beads:frostedBeads},

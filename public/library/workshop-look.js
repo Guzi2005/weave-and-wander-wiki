@@ -41,25 +41,42 @@ function geometryFor(bead){
   return g;
 }
 
-export function wornStrand(design,neck,profile){
+// Shoe sole to crown on profile-granddaughter. 160 cm is a fitting reference.
+export const modelPerMetre=(2.646-.009)/1.60;
+const mm=modelPerMetre/1000;
+
+export function wornStrand(design,neck,profile,held=false){
   const root=new T.Group(),geometries=new Map();
-  root.name=neck?'WorkshopNecklace':'WorkshopBracelet';
-  if(!neck){root.position.set(.03,-.314,.025);root.rotation.z=-.10;}
-  for(const [index,layer] of strandLayers(design).entries()){
-    const y=.255-index*.026-Math.min(.13,Math.max(0,layer.length-42)*.003);
-    const curve=neck?new T.CatmullRomCurve3(Array.from({length:64},(_,i)=>{
-      const a=Math.PI+i*Math.PI/32,h=.455-(.455-y)*((1+Math.cos(a))*.5)**1.7;
-      const radius=profile(a,h)+.018;
-      return new T.Vector3(Math.sin(a)*radius,h,Math.cos(a)*radius);
-    }),true):new T.CatmullRomCurve3(Array.from({length:16},(_,i)=>{
-      const a=i*Math.PI/8;
-      return new T.Vector3(.048*Math.sin(a),index*.024,.048*Math.cos(a));
+  root.name=held?'WorkshopLoop':neck?'WorkshopNecklace':'WorkshopBracelet';
+  if(!neck&&!held){root.position.set(.03,-.344,.043);root.rotation.z=-.10;}
+  let stack=0;
+  for(const layer of strandLayers(design)){
+    const half=Math.max(1,...layer.beads.map(b=>b.size*Math.max(1,b.form?.depth??1)))*mm/2;
+    const clearance=half+.006,level=stack+half;
+    stack+=2*half+.005;
+    const y=.264-level-Math.min(.60,Math.max(0,layer.length-42)*.007);
+    const radius=layer.length*10*mm/(2*Math.PI);
+    const curve=new T.CatmullRomCurve3(Array.from({length:64},(_,i)=>{
+      const a=i*Math.PI/32,s=Math.sin(a),c=Math.cos(a);
+      if(held){
+        // Ramanujan perimeter correction keeps the hanging ellipse at design length.
+        const r=radius*2/(6-Math.sqrt(3.5*4.5));
+        return new T.Vector3(.75*r*s,1.25*r*(c-1),level);
+      }
+      if(!neck){
+        const r=Math.max(.058+clearance,radius);
+        return new T.Vector3(r*s,level,r*c);
+      }
+      const h=.455-(.455-y)*((1+c)*.5)**1.7;
+      const surface=Math.max(profile(a,h),profile(a,h-half),profile(a,h+half),
+        (.214+.105*(1-T.MathUtils.smoothstep(h,-.36,-.12)))*T.MathUtils.smoothstep(c,.65,.97));
+      const r=surface+level+.008;
+      return new T.Vector3(s*r,h,c*r);
     }),true);
     const cord=layer.cord||defaultCord;
-    root.add(new T.Mesh(new T.TubeGeometry(curve,80,cord.diameter*.0016,6,true),new T.MeshBasicMaterial({color:cordMaterials[cord.material].color})));
+    root.add(new T.Mesh(new T.TubeGeometry(curve,80,cord.diameter*mm/2,6,true),new T.MeshBasicMaterial({color:cordMaterials[cord.material].color})));
     const widths=layer.beads.map(b=>b.size*beadWidth(b));
     const total=widths.reduce((sum,w)=>sum+w,0);
-    const scale=Math.min(.003,curve.getLength()/Math.max(layer.length*10,total));
     let offset=0;
     for(const [i,b] of layer.beads.entries()){
       const t=(offset+widths[i]/2)/total;
@@ -69,7 +86,7 @@ export function wornStrand(design,neck,profile){
       bead.position.copy(curve.getPointAt(t));
       bead.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),curve.getTangentAt(t));
       bead.rotateX((b.angle??0)*Math.PI/180);
-      bead.scale.set(b.form?.length??1,1,b.form?.depth??1).multiplyScalar(b.size*scale/18);
+      bead.scale.set(b.form?.length??1,1,b.form?.depth??1).multiplyScalar(b.size*mm/18);
       root.add(bead);
     }
   }
@@ -81,14 +98,9 @@ export function heldWork(payload,invalidate){
   group.position.set(.002,-.058,.018);
   if(payload.schema==='ww-ethnic-pendant'){
     const {root}=buildAigalaMesh(payload);
-    root.scale.setScalar(1.6);group.add(root);
+    root.scale.setScalar(modelPerMetre);group.add(root);
   }else if(payload.schema==='ww-bead-strand'){
-    const loop=wornStrand(payload,false);
-    loop.rotation.set(Math.PI/2,0,0);
-    const scale=payload.mode==='necklace'?2.6:1.45;
-    loop.scale.set(scale,scale,scale*1.2);
-    loop.position.set(0,-.048*scale*1.2,0);
-    group.add(loop);
+    group.add(wornStrand(payload,false,null,true));
   }else group.add(heldPrint(payload.image,invalidate));
   return group;
 }

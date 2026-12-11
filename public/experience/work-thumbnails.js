@@ -1,8 +1,49 @@
 import {assetImagePath} from '../library/asset-color-source.js';
-import {exportSkirtSvg,parsePalette} from './skirt-model.js';
+import {exportSkirtSvg,parsePalette,paintLayer} from './skirt-model.js';
 import {exportStrandSvg} from './beads/model.js';
 import {exportAigalaSvg} from './aigala/model.js';
 import {generateSvgMarkup} from './papercut/thumbnail-renderer.js';
+import {buildProjection} from './skirt-projections.js';
+
+// Paint narrow strips of the actual fabric along the pattern editor's fan rays.
+function skirtFan(design){
+  const panels=design.layers.map((_,i)=>buildProjection(design,i,'fan',1));
+  let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity;
+  for(const points of panels)for(let i=0;i<points.length;i+=3){
+    left=Math.min(left,points[i]);right=Math.max(right,points[i]);
+    top=Math.max(top,points[i+1]);bottom=Math.min(bottom,points[i+1]);
+  }
+  const scale=960/Math.max(right-left,top-bottom);
+  const canvas=document.createElement('canvas'),cloth=document.createElement('canvas');
+  canvas.width=Math.ceil((right-left)*scale)+2;
+  canvas.height=Math.ceil((top-bottom)*scale)+2;
+  const ctx=canvas.getContext('2d');
+  cloth.width=2048;cloth.height=384;
+  panels.forEach((points,i)=>{
+    paintLayer(cloth.getContext('2d'),design.layers[i],cloth.width,cloth.height);
+    const pattern=ctx.createPattern(cloth,'repeat');
+    const stride=points.length/2,count=stride/3-1;
+    for(let j=0;j<count;j++){
+      const a=j*3,b=a+stride;
+      const x=1+(points[a]-left)*scale,y=1+(top-points[a+1])*scale;
+      // A trapezoid may widen in either direction. Paint to its actual edges.
+      ctx.beginPath();
+      for(const k of [a,a+3,b+3,b])ctx.lineTo(1+(points[k]-left)*scale,1+(top-points[k+1])*scale);
+      ctx.closePath();
+      const dx=(points[b]-points[a])*scale,dy=(points[a+1]-points[b+1])*scale;
+      const width=scale*Math.max(Math.hypot(points[a+3]-points[a],points[a+4]-points[a+1]),
+        Math.hypot(points[b+3]-points[b],points[b+4]-points[b+1]));
+      ctx.lineWidth=1.3;
+      const strip=cloth.width/count;
+      const len=Math.hypot(dx,dy);
+      pattern.setTransform(new DOMMatrix([dy/len*width/strip,-dx/len*width/strip,dx/cloth.height,dy/cloth.height,
+        x-dy/len*width*j,y+dx/len*width*j]));
+      ctx.fillStyle=ctx.strokeStyle=pattern;
+      ctx.stroke();ctx.fill();
+    }
+  });
+  return canvas.toDataURL();
+}
 
 function stripesSvg(payload){
   const rows=payload.schema==='ww-color-set'?payload.colors.map(color=>({color,weight:1})):payload;
@@ -24,6 +65,8 @@ export function workThumbnail(row,transparent=false){
   try{
     if(payload.schema==='ww-wiki-image'){
       src=assetImagePath(payload.path);if(!src)throw Error();
+    }else if(transparent&&payload.schema==='ww-layered-skirt'&&typeof document!=='undefined'){
+      src=skirtFan(payload);
     }else if(payload.schema==='ww-drawing-file'){
       if(!/^data:image\/(?:png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/]+=*$/i.test(payload.data))throw Error();
       src=payload.data;

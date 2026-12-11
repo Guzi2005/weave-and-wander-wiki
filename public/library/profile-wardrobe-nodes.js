@@ -1,5 +1,5 @@
 import {collarProfile} from './avatar-jewelry.js';
-import {wornStrand,heldWork} from './workshop-look.js';
+import {wornStrand,heldWork,modelPerMetre} from './workshop-look.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { buildBraidAssembly } from './braid-assembly.js';
@@ -34,12 +34,14 @@ import { AIGALA_PRESETS, makeAigalaPreset } from '../experience/aigala/model.js'
 import { buildAigalaMesh } from '../experience/aigala/mesh.js';
 import { AINU_BRACELET } from '../experience/beads/necklace-ainu.js';
 import {
-  SKIRT_ROWS,
+  SKIRT_ROWS, effectiveDrape,
   buildLayerMesh,
   layerRanges,
   paintLayer,
   referenceSkirt,
 } from '../experience/skirt-model.js';
+import {groundProfile} from '../experience/skirt-ground.js';
+import {legRadius,legTexture,applyLegContact} from '../experience/skirt-leg-contact.js';
 import { createSkirtRig } from '../experience/skirt-rig.js';
 
 const UP = new T.Vector3(0, 1, 0);
@@ -260,12 +262,15 @@ function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom } = {}) {
 
   const group = new T.Group();
   group.name = 'WardrobePleatedSkirt';
-  const avatarScale = 0.78;
-  const invScale = 1 / avatarScale; // 将 0.78 比例底模群映射至 1.0 比例的 profile-granddaughter
+  // Fit the stylised lower body separately: a 92 cm skirt reaches the ankle.
+  const invScale = (1.31 - .20) / .92;
+  const avatarScale = 1 / invScale;
   const waistY = 1.31;
   const skirtHeight = design.length / 100;
   const bottomY = waistY - skirtHeight * invScale;
-  const rig = createSkirtRig(design, 0.02);
+  const floor = (.012 - bottomY) * avatarScale;
+  const cloth = effectiveDrape(design), contactMap = legTexture();
+  const rig = createSkirtRig(design, floor);
   rig.root.position.y = bottomY;
   rig.root.scale.setScalar(invScale);
   group.add(rig.root);
@@ -274,7 +279,10 @@ function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom } = {}) {
   const smooth = t => t * t * (3 - 2 * t);
   const meshes = [];
   design.layers.forEach((layer, i) => {
-    const data = buildLayerMesh(design, i, SKIRT_ROWS);
+    const [top,bottom] = ranges[i];
+    const rows = skirtHeight*(1-bottom) < floor+.055
+      ? Math.max(SKIRT_ROWS,Math.ceil(skirtHeight*(bottom-top)/.009)) : SKIRT_ROWS;
+    const data = buildLayerMesh(design, i, rows);
     const geo = new T.BufferGeometry();
     const pos = new T.Float32BufferAttribute(data.positions, 3);
     const fittedWaist = Math.min(design.waist, 68) / (200 * Math.PI);
@@ -284,9 +292,15 @@ function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom } = {}) {
       const radius = Math.hypot(x, z);
       const h = T.MathUtils.clamp(pos.getY(j) / skirtHeight, 0, 1);
       const fit = smooth(h) / Math.max(0.001, radius);
-      const px = x * (1 + fit * (0.291 * avatarScale - fittedWaist * 1.035));
-      const pz = z * (1 + fit * (0.208 * avatarScale - fittedWaist * 0.97));
-      pos.setXYZ(j, px, pos.getY(j), pz);
+      const y = pos.getY(j);
+      const contact = y < floor+.06 ? groundProfile(y,floor,Math.atan2(x,z),cloth) : null;
+      const spread = (contact?.out ?? 0) / Math.max(.001,radius);
+      const px = x * (1 + fit * (.298 * avatarScale - fittedWaist * 1.035) + spread);
+      const pz = z * (1 + fit * (.222 * avatarScale - fittedWaist * .97) + spread);
+      const py = contact?.y ?? y;
+      const limit = avatarScale*legRadius(Math.atan2(px,pz),bottomY+py*invScale);
+      const push = Math.max(1,limit/Math.max(.00001,Math.hypot(px,pz)));
+      pos.setXYZ(j, px*push, py, pz*push);
     }
     geo.setAttribute('position', pos);
     geo.setAttribute('uv', new T.Float32BufferAttribute(data.uvs, 2));
@@ -302,6 +316,7 @@ function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom } = {}) {
     tex.colorSpace = T.SRGBColorSpace;
     tex.wrapS = T.RepeatWrapping;
     const mat = new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide });
+    applyLegContact(mat,contactMap,group,new T.Vector2());
     const skinned = new T.SkinnedMesh(geo, mat);
     skinned.name = `PleatedSkirtLayer${i}`;
     skinned.frustumCulled = false;
@@ -310,7 +325,7 @@ function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom } = {}) {
     meshes.push(skinned);
   });
 
-  return { group, rig };
+  return { group, rig, contactMap };
 }
 
 export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, invalidate = () => {}, onError = () => {} } = {}) {
@@ -548,7 +563,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     const custom = d.workshop?.pendant?.payload;
     const active = custom || d.pendant === 'deang-aigala';
     const presetId = AIGALA_PRESETS.some(p => p.id === d.pendantPreset) ? d.pendantPreset : AIGALA_PRESETS[0].id;
-    const nextKey = custom ? JSON.stringify(custom) : active ? `aigala:${presetId}` : '';
+    const nextKey = active ? JSON.stringify([custom || presetId,d.top,d.workshop?.necklace?.payload]) : '';
     if (nextKey === pendantKey) return;
     pendantKey = nextKey;
     disposeSubtree(pendantGroup);
@@ -573,22 +588,25 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     const wrapper = new T.Group();
     wrapper.name = 'WardrobeDeangAigala';
 
-    // 绕颈双股羊毛挂绳（Spine 局部坐标：后领口 y≈0.43,z≈-0.06 绕至胸前挂点 y≈0.29,z≈0.142）
     const cordColor = design.cord?.color || '#df1720';
     const neckMat = new T.MeshStandardMaterial({ color: cordColor, roughness: 0.96, metalness: 0 });
-    const leftNeckPts = [
-      new T.Vector3(0.0, 0.43, -0.072),
-      new T.Vector3(-0.088, 0.425, 0.015),
-      new T.Vector3(-0.078, 0.37, 0.115),
-      new T.Vector3(-0.018, 0.285, 0.145),
-      new T.Vector3(0, 0.255, 0.152),
-    ];
-    const depth = custom ? Math.max(.23,collarProfile(model,spineBone)(0,.255)+.03) : .152;
-    if (custom) {
-      leftNeckPts[2].z=.16;
-      leftNeckPts[3].z=depth-.01;
-      leftNeckPts[4].z=depth;
-    }
+    const profile = collarProfile(model,spineBone);
+    // Only push the cord outward where it crosses a bead at the same height.
+    const beads = necklace?.children.filter(part=>part.geometry.type!=='TubeGeometry') || [];
+    const front = .255;
+    const leftNeckPts = Array.from({length:33},(_,i)=>{
+      const a=Math.PI*(1-i/32), h=.45-(.45-front)*((1+Math.cos(a))*.5)**1.7;
+      const s=Math.sin(a),c=Math.cos(a);
+      let r=Math.max(profile(a,h)+.01,.247*T.MathUtils.smoothstep(c,.75,1));
+      for(const bead of beads){
+        const {x,y,z}=bead.position;
+        const clearance=Math.max(bead.scale.x,bead.scale.y,bead.scale.z)*9+.009;
+        const across=Math.abs(x)*c-z*s;
+        const overlap=clearance**2-across**2-(y-h)**2;
+        if(overlap>0)r=Math.max(r,Math.abs(x)*s+z*c+Math.sqrt(overlap));
+      }
+      return new T.Vector3(-s*r,h,c*r);
+    });
     const rightNeckPts = leftNeckPts.map(pt => new T.Vector3(-pt.x, pt.y, pt.z));
     for (const pts of [leftNeckPts, rightNeckPts]) {
       const geo = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, 0.0042, 6, false);
@@ -597,11 +615,9 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
     const pivot = new T.Group();
     pivot.name = 'AigalaChestPivot';
-    pivot.position.set(0, 0.255, depth);
-    aigalaMesh.scale.setScalar(custom ? 1.85 : 1.38);
-    // buildAigalaMesh 顶点从 y=0（顶部环）向下延伸，偏移使主菱顶角紧接挂点
-    const topGap = (design.cord?.length || 9.5) * 0.01 * 1.38;
-    aigalaMesh.position.set(0, custom ? design.cord.length*.0185 : topGap * 0.72, 0.016);
+    pivot.position.copy(leftNeckPts.at(-1));
+    aigalaMesh.scale.setScalar(modelPerMetre);
+    aigalaMesh.position.set(0,design.cord.length*.01*modelPerMetre,0);
     pivot.add(aigalaMesh);
     wrapper.add(pivot);
 
@@ -682,6 +698,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     if (nextKey === pleatedKey) return;
     pleatedKey = nextKey;
     if (pleatedState) {
+      pleatedState.contactMap.dispose();
       pleatedState.rig.dispose();
       disposeSubtree(pleatedState.group);
       pleatedState = null;
@@ -789,14 +806,16 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
   let necklace, held, necklaceKey, heldKey;
   const grip = new T.Group(), facing = new T.Quaternion();
+  const displayGrip = new T.Vector3(.47,.015,.36);
   function posePrint(){
     if (!held) return;
     applyUmbrellaHoldPose({spineBone,upperArmR:upperArmRBone,forearmR:forearmRBone,handR:handRBone,
-      upperArmL:upperArmLBone,forearmL:forearmLBone,umbrellaAnchor:grip,progress:.54,swayAngle:0});
+      upperArmL:upperArmLBone,forearmL:forearmLBone,umbrellaAnchor:grip,gripTarget:displayGrip,progress:.54,swayAngle:0});
+    if (pleatedState && upperArmLBone) upperArmLBone.rotation.z = -.23;
     handRBone.getWorldQuaternion(held.quaternion).invert().multiply(model.getWorldQuaternion(facing));
   }
   function updateWorkshop(look){
-    const strand = look?.necklace?.payload, key = JSON.stringify(strand);
+    const strand = look?.necklace?.payload, key = JSON.stringify([strand,lastDesired.top]);
     if (key !== necklaceKey) {
       disposeSubtree(necklace);
       necklaceKey = key;
@@ -820,26 +839,31 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     updateBraid(lastDesired);
     updateHat(lastDesired);
     updateHeadband(lastDesired);
-    updatePendant(lastDesired);
+    updateExtractedGarment(lastDesired);
     updateBracelet(lastDesired);
     updateWorkshop(lastDesired.workshop);
-    updateExtractedGarment(lastDesired);
+    updatePendant(lastDesired);
     updatePleatedSkirt(lastDesired);
     updateLegWarmers(lastDesired);
     updateUmbrellaAcc(lastDesired);
+    if (!umbrellaState.active && !held) {
+      const spread = pleatedState || braceletGroup ? .23 : 0;
+      if (upperArmRBone) upperArmRBone.rotation.z = spread;
+      if (upperArmLBone) upperArmLBone.rotation.z = -spread;
+    }
   }
 
   function tick(dt, turn = 0) {
     if (disposed || !Number.isFinite(dt) || dt <= 0) return false;
     let moved = false;
-    posePrint();
-    if (hatGroup && updateHatPhysics(hatGroup, dt, turn)) moved = true;
-    if (headbandGroup?.userData?.advanceCloth?.(dt, turn, false)) moved = true;
-    if (garmentGroup && updateGarmentPhysics(garmentGroup, dt, turn)) moved = true;
+    if (held) posePrint();
     if (pleatedState?.rig) {
       const omega = T.MathUtils.clamp((turn || 0) / Math.max(dt, 1e-4), -8, 8);
       if (pleatedState.rig.step(dt, omega, 0.8)) moved = true;
     }
+    if (hatGroup && updateHatPhysics(hatGroup, dt, turn)) moved = true;
+    if (headbandGroup?.userData?.advanceCloth?.(dt, turn, false)) moved = true;
+    if (garmentGroup && updateGarmentPhysics(garmentGroup, dt, turn)) moved = true;
     if (pendantGroup) {
       const pivot = pendantGroup.getObjectByName('AigalaChestPivot');
       if (pivot) {
@@ -847,7 +871,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
         pendantSwing.v += (drive - 42 * pendantSwing.a - 5.2 * pendantSwing.v) * Math.min(dt, 0.04);
         pendantSwing.a = T.MathUtils.clamp(pendantSwing.a + pendantSwing.v * Math.min(dt, 0.04), -0.35, 0.35);
         pivot.rotation.z = pendantSwing.a;
-        pivot.rotation.x = Math.abs(pendantSwing.a) * 0.25;
+        pivot.rotation.x = -.015 - Math.abs(pendantSwing.a) * .25;
         if (Math.abs(pendantSwing.v) + Math.abs(pendantSwing.a) > 1e-4) moved = true;
       }
     }
@@ -900,6 +924,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     disposeSubtree(garmentGroup);
     disposeSubtree(smoothUnderbody);
     if (pleatedState) {
+      pleatedState.contactMap.dispose();
       pleatedState.rig.dispose();
       disposeSubtree(pleatedState.group);
     }

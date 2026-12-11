@@ -139,6 +139,7 @@ export function applyUmbrellaHoldPose({
   upperArmL = null,
   forearmL = null,
   umbrellaAnchor,
+  gripTarget,
   progress,
   swayAngle = 0,
   floorY = 0.012,
@@ -167,7 +168,7 @@ export function applyUmbrellaHoldPose({
   const rotatedGrip = RIGHT_HAND_GRIP_LOCAL.clone();
   let ik = null;
   for (let pass = 0; pass < 4; pass++) {
-    const wristTarget = pose.gripInSpine.clone().sub(rotatedGrip);
+    const wristTarget = (gripTarget ?? pose.gripInSpine).clone().sub(rotatedGrip);
     ik = solveTwoBoneArmIK({ shoulderPos, v1Rest, v2Rest, wristTarget });
     const qHand = ik.qUpper.clone().multiply(ik.qForeLocal).multiply(qHandLocal);
     rotatedGrip.copy(RIGHT_HAND_GRIP_LOCAL).applyQuaternion(qHand);

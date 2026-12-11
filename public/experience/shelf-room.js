@@ -34,6 +34,15 @@ async function printOf(row){
 
 export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserChange}){
   frame(`<section class="sr-room">
+    <svg class="sr-defs" width="0" height="0" aria-hidden="true">
+      <defs><filter id="sr-cut" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+        <feMorphology in="SourceAlpha" operator="dilate" radius="4" result="rim"/>
+        <feFlood flood-color="#286653"/><feComposite in2="rim" operator="in" result="edge"/>
+        <feMorphology in="SourceAlpha" operator="dilate" radius="2" result="inside"/>
+        <feFlood flood-color="#fffef6"/><feComposite in2="inside" operator="in"/>
+        <feMerge><feMergeNode in="edge"/><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter></defs>
+    </svg>
     <div class="sr-top">
       <nav aria-label="作品分类"></nav>
       <div class="sr-files"><label>＋ 导入<input data-import type="file" accept=".json,.svg,.png,.jpg,.jpeg,.webp"></label>
@@ -84,7 +93,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
       `<button data-group="examples" aria-pressed="${filter==='examples'}">示例</button>`:'<span>试搭示例</span>';
     q('output').textContent=(page+1)+' / '+count;
     room.querySelectorAll('[data-step]').forEach(b=>b.disabled=count===1);
-    const n=perPage>=8?2:1;
+    const n=wideLayout?2:1;
     const columns=Array.from({length:n*2},()=>({height:0,items:[]}));
     shown.forEach((row,i)=>{
       const side=i%2,group=columns.slice(side*n,side*n+n);
@@ -210,15 +219,18 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     if(e.type==='pointerup'&&target?.closest('.sr-center'))wear(row,hand?'hand':wearSlot(row.payload));
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])on(room,event,finish);
+  let wideLayout;
   function resize(){
-    const size=room.clientWidth<760?(room.clientHeight<550?4:6):room.clientHeight<620?8:12;
-    if(size===perPage)return;
+    const size=room.clientWidth<760?(room.clientHeight<480?4:room.clientHeight<610?6:room.clientHeight<740?8:10):room.clientHeight<540?8:room.clientHeight<650?12:14;
+    const wide=room.clientWidth>=760;
+    if(size===perPage&&wide===wideLayout)return;
+    wideLayout=wide;
     page=Math.floor((page*(perPage||0))/size);perPage=size;paint();
   }
   const observer=new ResizeObserver(resize);observer.observe(room);resize();update();
   Promise.all([import('../viewer.js'),import('../library/profile-wardrobe.js')]).then(([{mountViewer},{createProfileModelRig}])=>{
     if(signal.aborted)return;
-    viewer=mountViewer(stage,{modelUrl:'/experience/profile-granddaughter.glb',initialYaw:-10,portraitHeight:3.1,portraitMinWidth:1.55,
+    viewer=mountViewer(stage,{modelUrl:'/experience/profile-granddaughter.glb',initialYaw:-10,portraitHeight:2.93,portraitMinWidth:1.44,
       prepareModel(model){
         rig=createProfileModelRig(model,{invalidate:()=>viewer?.invalidate(),onError:()=>say('部分服饰未能加载',true)});
         update();
