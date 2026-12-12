@@ -53,7 +53,7 @@ function svgNode(tag,attributes={}){
   return node;
 }
 
-export async function mountAtlasMap(host,{country='',region='',focusRegion=false,lithuaniaLayer='',onCountry,onRegion}={}){
+export async function mountAtlasMap(host,{footer,credits,country='',region='',focusRegion=false,lithuaniaLayer='',onCountry,onRegion}={}){
   if(!Object.hasOwn(names,country))country='';
   const sheet=new URL('./atlas-map-view.css',import.meta.url).href;
   if(!Array.from(document.styleSheets).some(s=>s.href===sheet)&&!document.querySelector('link[data-atlas-sheet]')){
@@ -70,7 +70,10 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   credit.href='https://www.naturalearthdata.com/downloads/10m-cultural-vectors/';
   credit.target='_blank';credit.rel='noopener noreferrer';
   credit.textContent='世界底图 · Natural Earth ↗';
-  wrap.append(plane,scope,tools,label,credit);host.replaceChildren(wrap);
+  wrap.append(plane,scope,tools);
+  (footer||wrap).append(label);
+  (credits||wrap).prepend(credit);
+  host.replaceChildren(wrap);
   const controller=new AbortController(),options={signal:controller.signal};
   function button(parent,text,title,action){
     const b=document.createElement('button');b.type='button';b.textContent=text;b.title=title;b.setAttribute('aria-label',title);
@@ -496,5 +499,5 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
   svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(e.target,true);}},options);
   fitWorld();resize=new ResizeObserver(fitWorld);resize.observe(svg);
   await chooseCountry(country,true);
-  return {destroy(){clearTimeout(regionTimer);clearTimeout(settleTimer);flight?.animation.cancel();cancelAnimationFrame(frame);resize.disconnect();controller.abort();wrap.remove();}};
+  return {destroy(){clearTimeout(regionTimer);clearTimeout(settleTimer);flight?.animation.cancel();cancelAnimationFrame(frame);resize.disconnect();controller.abort();label.remove();credit.remove();wrap.remove();}};
 }

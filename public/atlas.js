@@ -301,7 +301,9 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
       link('ODbL 1.0','https://opendatacommons.org/licenses/odbl/1-0/')
     ]);
     credit.hidden=country!=='russia';
-    const stage=el('div',{class:'wa-map-stage'},[canvas,form,list,credit]);
+    const credits=el('div',{class:'wa-map-credits'},[credit]);
+    const footer=el('div',{class:'wa-map-footer'},[list,credits]);
+    const stage=el('div',{class:'wa-map-stage'},[canvas,form,footer]);
     const shell=el('section',{class:'wa-map-workspace','aria-label':'地图'},[filters,stage]);
     filterButton.onclick=()=>{
       shell.classList.toggle('wa-show-filters');
@@ -314,7 +316,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     size();window.addEventListener('resize',size);
     document.title='地图 · W&W Wiki';
     let map;
-    try {map=await mountAtlasMap(canvas,{country,lithuaniaLayer:params.get('layer'),onCountry:(c,layer)=>setLocation(c,'',false,layer),onRegion:(id,focus)=>setLocation('china',id,focus),region,focusRegion:params.get('focus')==='1'});}
+    try {map=await mountAtlasMap(canvas,{footer,credits,country,lithuaniaLayer:params.get('layer'),onCountry:(c,layer)=>setLocation(c,'',false,layer),onRegion:(id,focus)=>setLocation('china',id,focus),region,focusRegion:params.get('focus')==='1'});}
     catch {canvas.textContent='地图加载失败，请刷新重试。';}
     const cleanup=()=>{navResize.disconnect();window.removeEventListener('resize',size);map?.destroy?.();};
     if(isStale(token)){cleanup();return;}
