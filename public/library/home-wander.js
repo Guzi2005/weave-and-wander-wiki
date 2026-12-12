@@ -199,6 +199,40 @@ function makeTile(el, item, colorIndex) {
   return link;
 }
 
+function enableRowWheel(line, track, dir) {
+  let travel = 0;
+  let staticOffset = 0;
+  line.addEventListener('pointerleave', () => { travel = 0; });
+  line.addEventListener('wheel', event => {
+    if (event.ctrlKey || event.metaKey || event.defaultPrevented || !event.cancelable) return;
+    const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+    // Let the page finish snapping before taking over vertical wheel input.
+    if (!horizontal && line.parentElement.getBoundingClientRect().top > 2) return;
+    const width = line.clientWidth;
+    const cycle = track.getBoundingClientRect().width / 2;
+    if (cycle <= width) return;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? width : 1;
+    const delta = (horizontal ? event.deltaX : event.deltaY) * unit;
+    const next = Math.max(-cycle, Math.min(cycle, travel + delta));
+    const step = next - travel;
+    if (!step) return;
+    event.preventDefault();
+    travel = next;
+
+    // Seek the paused CSS loop so pointer leave resumes at the same frame.
+    const animation = track.getAnimations().find(a => a.animationName === 'hw-scroll-' + dir);
+    if (animation) {
+      const duration = animation.effect.getTiming().duration;
+      const time = animation.currentTime + (dir === 'left' ? step : -step) * duration / cycle;
+      animation.currentTime = ((time % duration) + duration) % duration;
+    } else {
+      // Reduced motion disables autoplay, but manual navigation still works.
+      staticOffset = ((staticOffset + step) % cycle + cycle) % cycle;
+      track.style.transform = `translateX(${-50 * staticOffset / cycle}%)`;
+    }
+  }, {passive: false});
+}
+
 function renderRow(el, row, rowIndex) {
   const dir = rowIndex % 2 === 0 ? 'left' : 'right';
   const line = el('div', {
@@ -223,6 +257,7 @@ function renderRow(el, row, rowIndex) {
     track.append(group);
   }
   line.append(track);
+  enableRowWheel(line, track, dir);
   return line;
 }
 
