@@ -16,7 +16,9 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
   min-width: 0;
 }
 #view .shell-band-editor > .ap-stage {
-  height: min(68dvh,68cqi,48rem);
+  border: 0;
+  background: transparent;
+  height: min(74dvh,78cqi,54rem);
   min-height: min(260px,60dvh);
 }
 #view .ag-node-detail-page .ag-node-detail-stage {
@@ -72,7 +74,7 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 @container node-detail (max-width: 640px) {
   #view :is(.shell-band-editor,.ag-node-detail-editor) { grid-template-columns:minmax(0,1fr); gap:1rem }
   #view :is(.shell-band-editor,.ag-node-detail-editor) > :first-child { position:relative; top:auto }
-  #view .shell-band-editor > .ap-stage { height:min(48dvh,90cqi); min-height:0 }
+  #view .shell-band-editor > .ap-stage { height:min(54dvh,108cqi); min-height:0 }
   #view .ag-node-detail-page .ag-node-detail-stage { height:min(42dvh,86cqi) }
   #view .ag-node-detail-page > header { flex-wrap:wrap }
   #view .ag-node-detail-page .ap-downloads { width:100%; justify-content:start }
@@ -90,9 +92,112 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 
 /* Leave the floating history and reference buttons a clear edge on touch layouts. */
 @media (max-width:720px), (any-pointer:coarse) {
-  #view :is(.shell-band-editor,.ag-node-detail-editor) > :last-child {
-    padding-inline-end: max(0px,calc(var(--floating-right) + var(--floating-hit) - 1rem));
-  }
+  #view :is(.shell-band-editor,.ag-node-detail-editor) { --menu-end: max(.9rem,calc(var(--floating-right) + var(--floating-hit) - 1rem)) }
   #view .shell-band-editor .modern-acc-color-aligned { grid-template-columns:4.5em minmax(0,1fr) auto }
   #view .shell-band-editor fieldset > label { gap:.35rem }
+}
+
+/* Reserve the unobstructed part of the canvas for portrait framing. */
+#view .shell-band-editor:has(> .headwear-frame) {
+  grid-template-columns: clamp(260px,31cqi,318px) minmax(0,1fr);
+  gap: 0;
+  isolation: isolate;
+}
+#view .shell-band-editor > [data-portrait] {
+  grid-area: 1 / 1 / 2 / -1;
+  position: relative;
+  top: auto;
+  align-self: stretch;
+  height: 100%;
+  min-height: min(74dvh,78cqi,52rem);
+  contain: size;
+}
+.headwear-frame {
+  grid-area: 1 / 2;
+  align-self: stretch;
+  pointer-events: none;
+}
+#view .shell-band-editor > .headwear-frame + fieldset {
+  grid-area: 1 / 1;
+  align-self: start;
+  position: relative;
+  padding: .9rem var(--menu-end,.9rem) .9rem .9rem;
+}
+#view :is(.shell-band-editor,.ag-node-detail-editor) > :last-child,
+#view .ap-download-menu .ap-download-options {
+  background: rgb(244 248 241 / .46);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 6px 26px rgb(34 60 47 / .055);
+}
+#view .ap-download-menu .ap-download-options { background: rgb(248 249 242 / .82) }
+#view .ap-download-menu .ap-download-options a { border-radius: 9px }
+#view :is(.shell-band-editor,.ag-node-detail-editor) > :last-child:not(fieldset) { padding: .9rem var(--menu-end,.9rem) .9rem .9rem }
+#view .shell-band-editor > fieldset > legend { float:left; width:100%; margin-bottom:.45rem }
+#view .shell-band-editor > fieldset > label { clear:both; gap:.45rem; margin:.55rem 0 }
+#view .shell-band-editor > fieldset > label:has(input[type=color]) { justify-content:space-between }
+#view .shell-band-editor input[type=color] {
+  appearance:none;
+  width: 2.4rem;
+  height: 1.35rem;
+  border-radius: 20px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.shell-band-editor input[type=color]::-webkit-color-swatch-wrapper { padding:0 }
+.shell-band-editor input[type=color]::-webkit-color-swatch { border:0; border-radius:20px }
+.shell-band-editor input[type=color]::-moz-color-swatch { border:0; border-radius:20px }
+#view .shell-band-editor .braid-placement { margin:1rem 0 0; padding:0; border:0 }
+.shell-band-editor .braid-placement-heading { color:var(--sage) }
+#view .shell-band-editor .braid-placement-fields {
+  display:grid;
+  grid-template-columns: minmax(0,1fr) minmax(108px,1fr);
+  gap:.5rem;
+  margin-top:.45rem;
+}
+#view .shell-band-editor [data-scalp-map] { width:100%; max-width:130px; justify-self:center }
+.shell-band-editor .braid-placement-fields > div { display:grid; gap:.3rem }
+.shell-band-editor .braid-placement-fields label { display:flex; align-items:center; justify-content:space-between }
+#view .shell-band-editor .braid-placement-fields input[type=number] {
+  appearance:textfield;
+  border:0;
+  border-radius:6px;
+  text-align:center;
+  background:rgb(255 255 255 / .54);
+}
+.shell-band-editor input[type=number]::-webkit-inner-spin-button { appearance:none }
+#view .shell-band-editor :where([data-pick-root],.modern-acc-actions button,.garment-preset-btn,select) {
+  background:transparent;
+  border:0;
+  border-radius:8px;
+  cursor:pointer;
+  color:var(--sage);
+}
+#view .shell-band-editor > fieldset select { flex:1; width:0 }
+#view .shell-band-editor [data-pick-root] {
+  display:grid;
+  place-items:center;
+  justify-self:end;
+  padding:0;
+  width:34px;
+  height:34px;
+  border-radius:50%;
+}
+#view .shell-band-editor :where([data-pick-root],.modern-acc-actions button,.garment-preset-btn,select):is(:hover,[aria-pressed=true]) {
+  background:color-mix(in srgb,var(--sage) 12%,transparent);
+}
+#view .shell-band-editor [data-pick-root][aria-pressed=true] { background:var(--sage); color:var(--paper) }
+.shell-band-editor [data-pick-head] canvas { cursor:crosshair }
+#view .shell-band-editor :is(canvas,.ap-stage,[data-scalp-map],input,button,select):focus { outline:none }
+#view .shell-band-editor :is(input,button,select):focus-visible { box-shadow:0 0 0 3px color-mix(in srgb,var(--sage) 22%,transparent) }
+.shell-band-editor [data-scalp-map]:focus-visible [data-scalp-dot] { stroke:var(--ink); stroke-width:2 }
+@container node-detail (max-width:640px) {
+  #view .shell-band-editor:has(> .headwear-frame) { grid-template-columns:minmax(0,1fr) }
+  #view .shell-band-editor > [data-portrait] { min-height:min(56dvh,112cqi) }
+  .headwear-frame { grid-area:1 / 1 }
+  #view .shell-band-editor > .headwear-frame + fieldset { grid-area:2 / 1 }
 }

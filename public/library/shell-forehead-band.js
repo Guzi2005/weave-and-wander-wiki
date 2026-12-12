@@ -30,7 +30,7 @@ export function shellForeheadBandPage() {
       ${nodeDownloads('data-sfb-dl')}
     </header>
     <div class="shell-band-editor">
-      <div class="ap-stage" data-portrait></div>
+      <div class="ap-stage" data-portrait></div><div class="headwear-frame" aria-hidden="true"></div>
       <fieldset>
         <legend>额带与贝片参数</legend>
         <label>贝片数量 <input type="range" data-sfb="count" min="24" max="72" step="1" value="${d.count}"><output>${d.count} 片</output></label>
@@ -41,7 +41,7 @@ export function shellForeheadBandPage() {
         <label>鹦鹉螺贝片色 <input type="color" data-sfb="shellColor" value="${d.shellColor}"></label>
         <label>树皮纤维绳色 <input type="color" data-sfb="cordColor" value="${d.cordColor}"></label>
         <label>红植物纤维缠绕色 <input type="color" data-sfb="redFiberColor" value="${d.redFiberColor}"></label>
-        ${placementControls('佩戴位置', '拖动定位点，或点选模特头部调整佩戴倾角。')}
+        ${placementControls('佩戴位置', '')}
       </fieldset>
     </div>
     <details class="ap-detail-section" data-ai-section="node-shell-forehead-band:notes">
@@ -135,8 +135,10 @@ export async function mountShellForeheadBand(root, signal) {
       modelUrl: '/experience/profile-granddaughter.glb',
       staticPose: true,
       initialYaw: 28,
-      portraitHeight: 1.15,
-      target: new Vector3(0, 2.31, 0),
+      portraitArea: root.querySelector('.headwear-frame'),
+      portraitHeight: .95,
+      portraitMinWidth: .92,
+      target: new Vector3(0, 2.26, 0),
       prepareModel(model) {
         const hw = model.getObjectByName('headwear');
         if (hw) hw.visible = false;
