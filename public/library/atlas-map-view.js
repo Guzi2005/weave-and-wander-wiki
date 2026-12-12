@@ -91,7 +91,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
       const name=country==='lithuania'?lithuaniaLayerLabel(key):view;
       const active=country==='lithuania'?ltLayer:chinaEthno?'ethnic':'admin';
       const b=button(scope,name,'查看'+name,()=>chooseCountry(country,false,key));
-      if(country==='lithuania')b.title=view.attribution;
+      if(view.attribution)b.title=view.attribution;
       b.setAttribute('aria-pressed',String(!depth&&key===active));
     }
     link(names[country],country==='china'?'#/regions':'#/region/world-'+codes[country]+(country==='lithuania'&&ltLayer==='county'?'?layer=counties':''));
