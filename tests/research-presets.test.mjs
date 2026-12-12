@@ -65,3 +65,16 @@ test('立陶宛民间艺术家协会与站点互链，会徽和联合站标分�
     assert.equal(graph.get('#/research/item/'+a.id).edges.filter(edge=>edge.href==='#/research/item/'+b.id).length,1);
   }
 });
+
+test('辅仁大学与中华服饰文化中心保持独立条目，机构隶属关系由中心反向生成',()=>{
+  const rows=withResearchPresets().filter(r=>r.kind==='institutions');
+  const school='fu-jen-catholic-university',center='fju-chinese-costume-culture-center';
+  assert.equal(rows.find(r=>r.id===center).parentInstitutionId,school);
+  assert.ok(rows.some(r=>r.id===school));
+  const graph=buildRelations({data:{records:[],collections:[]},state:{}},[],knowledge);
+  for(const [from,to,label] of [[center,school,'上级机构'],[school,center,'下属机构']]){
+    assert.deepEqual(graph.get('#/research/item/'+from).edges.filter(e=>e.href==='#/research/item/'+to).map(e=>e.label),[label]);
+  }
+  for(const id of ['qapqal-sibo-pattern-committee','muc-ethnic-craft-group','hainan-ich-audit-office'])assert.ok(!rows.some(r=>r.id===id));
+  assert.ok(readFileSync(new URL('../public'+chinaIchMuseum.logo,import.meta.url)).length);
+});

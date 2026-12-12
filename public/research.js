@@ -242,7 +242,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       page.classList.add('institution-index');
       page.append(horizon);
       mountInstitutionHorizon(horizon);
-      page.append(el('div',{class:'institution-categories'},institutionCategories.map(row=>
+      page.append(el('div',{class:'institution-categories'},institutionCategories.filter(row=>!row.hideWhenEmpty||institutions.some(r=>categoryOf(r)===row.label)).map(row=>
         el('a',{href:categoryHref(row)},[el('h2',{text:row.label}),el('span',{text:institutions.filter(r=>categoryOf(r)===row.label).length+' 条'})]))));
       const unpictured=institutions.filter(r=>!r.cover);
       if(unpictured.length)page.append(el('div',{class:'institution-text-index'},unpictured.map(r=>
@@ -397,7 +397,15 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       page.append(template);
     }
     const urlLabel=entry.online?'线上展览':['institutions','websites'].includes(entry.kind)?'官网':'网址';
-    const info=[['机构类型',entry.institutionType],['机构标志',logo],['法人代码',entry.legalEntityCode],['所在地',place],[urlLabel,website],
+    const hierarchy=[];
+    if(entry.kind==='institutions'){
+      const parentInstitution=resources.find(r=>r.kind==='institutions'&&r.id===entry.parentInstitutionId);
+      if(parentInstitution)hierarchy.push(['所属机构',el('span',{class:'research-place'},[link(researchEntryHref(parentInstitution),parentInstitution.title),entry.parentDepartment?' · '+entry.parentDepartment:null])]);
+      for(const child of resources.filter(r=>r.kind==='institutions'&&r.parentInstitutionId===entry.id)){
+        hierarchy.push(['下属机构',link(researchEntryHref(child),child.title)]);
+      }
+    }
+    const info=[['机构类型',entry.institutionType],...hierarchy,['机构标志',logo],['法人代码',entry.legalEntityCode],['所在地',place],[urlLabel,website],
       [hostLabel,!host&&entry.host],['地址',entry.address],['展期',dates]].filter(([,v])=>v);
     if(/^WW-R-/.test(entry.id))info.push(['档案编号',entry.id]);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));

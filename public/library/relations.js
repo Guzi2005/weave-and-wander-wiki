@@ -148,6 +148,9 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     const directoryHref = retired || topicRoute('topic-' + resource.kind);
     if (!nodes.has(directoryHref)) add(directoryHref, resourceKindLabel(resource.kind), 'directory');
     connect(href,directoryHref,'所属栏目','研究资料');
+    if(resource.parentInstitutionId){
+      connect(href,researchPage(resource.parentInstitutionId),'上级机构','下属机构');
+    }
     // relatedResources 常在两端同时著录。connect 已生成反向链接，每对资料只连一次。
     for (const id of resource.relatedResources || []) {
       const target = researchPage(id);

@@ -6,6 +6,7 @@ export const chinaIchMuseum = {
     kind: 'institutions',
     buildingSticker: true,
     institutionType: '博物馆',
+    logo: '/assets/research/china-ich-museum-wordmark.png',
     cover: '/assets/research/china-ich-museum-cutout.png',
     wallCover: '/assets/research/china-ich-museum-wall.webp',
     place: '北京市朝阳区湖景东路16号',
@@ -446,9 +447,6 @@ const presets=[
       '#/atlas/region/710000'
     ],
     url: 'https://www.fju.edu.tw/',
-    relatedResources: [
-      'fju-chinese-costume-culture-center'
-    ],
     curated: true,
     summary: "辅仁大学于1925年创校。1961年在台湾复校，哲学研究所开始招生。1963年设立三个学院、十个学系。",
     summaryOrigin: "original-edited",
@@ -472,9 +470,8 @@ const presets=[
       '#/atlas/region/710000'
     ],
     url: 'https://ctccc.tc.fju.edu.tw/',
-    relatedResources: [
-      'fu-jen-catholic-university'
-    ],
+    parentInstitutionId: 'fu-jen-catholic-university',
+    parentDepartment: '织品服装学系',
     curated: true,
     summary: "1993年，辅仁大学在织品服装研究所下设立中华服饰文化中心。中心收藏、研究和展示传统服饰，并通过服饰推动东西方文化交流。",
     summaryOrigin: "original-edited",
@@ -560,81 +557,6 @@ const presets=[
         author: "University of Leeds",
         title: "About the University of Leeds",
         url: "https://www.leeds.ac.uk/about",
-        accessed: "2026-12-11"
-      }
-    ]
-  },
-  {
-    id: 'hainan-ich-audit-office',
-    kind: 'institutions',
-    institutionType: '文物行政机构',
-    title: '国家文物进出境审核海南管理处',
-    place: '海南省海口市琼山区龙昆南路 112 号金霖花园 45 栋',
-    regionId: '460000',
-    nodeRefs: [
-      '#/atlas/region/460000'
-    ],
-    url: 'https://lwt.hainan.gov.cn/xxgk_55333/0100/0102/zsdw/202411/t20241128_3776074.html',
-    curated: true,
-    summary: "国家文物进出境审核海南管理处受国家文物局、海南省文物局指定，负责文物进出境审核与鉴定、涉案文物鉴定评估，并提供文物鉴定咨询。",
-    summaryOrigin: "original-edited",
-    sources: [
-      {
-        author: "海南省旅游和文化广电体育厅",
-        title: "国家文物进出境审核海南管理处",
-        url: "https://lwt.hainan.gov.cn/xxgk_55333/0100/0102/zsdw/202411/t20241128_3776074.html",
-        accessed: "2026-12-11"
-      }
-    ]
-  },
-  {
-    id: 'muc-ethnic-craft-group',
-    kind: 'institutions',
-    institutionType: '大学',
-    title: '中央民族大学民族工艺美术品课题组',
-    place: '北京市海淀区中关村南大街 27 号',
-    regionId: '110000',
-    nodeRefs: [
-      '#/atlas/region/110000'
-    ],
-    curated: true,
-    summaryHeading: "编纂作品",
-    summary: "《少数民族工艺美术品》",
-    summaryOrigin: "original",
-    sources: [
-      {
-        bookId: "WW-BIB-SSMZGYMSP-2013",
-        title: "少数民族工艺美术品",
-        author: "中央民族大学民族工艺美术品课题组"
-      }
-    ],
-    url: ""
-  },
-  {
-    id: 'qapqal-sibo-pattern-committee',
-    kind: 'institutions',
-    institutionType: '编纂机构',
-    title: '察布查尔锡伯自治县《锡伯族民间图案集》编纂委员会',
-    place: '新疆维吾尔自治区伊犁哈萨克自治州察布查尔锡伯自治县',
-    regionId: '650000',
-    nodeRefs: [
-      '#/atlas/region/650000'
-    ],
-    url: '',
-    curated: true,
-    summaryHeading: "编纂作品",
-    summary: "《锡伯族民间图案集》",
-    summaryOrigin: "original",
-    sources: [
-      {
-        bookId: "WW-BIB-XBZMZTAJ-1994",
-        title: "锡伯族民间图案集",
-        author: "察布查尔锡伯自治县《锡伯族民间图案集》编纂委员会"
-      },
-      {
-        author: "新疆维吾尔自治区锡伯语言学会",
-        title: "锡伯族出版资料",
-        url: "https://www.xjxbyyxh.com/articles/show/939",
         accessed: "2026-12-11"
       }
     ]
