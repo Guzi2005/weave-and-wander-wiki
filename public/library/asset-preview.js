@@ -524,7 +524,10 @@ export function createAssetPreview(data){
     const record=id&&data.records.find(row=>row.id===id);
     if(!record)return '';
     const cover=record.media?.find(entry=>entry.role==='source')||record.media?.[0];
-    return `<section class="ap-detail-section"><h2>参考对象</h2><div class="ap-card-grid"><a class="ap-card" href="${assetHref(record.id)}">${cover?`<div class="ap-card-image">${image(cover.path,'',`width="${cover.width}" height="${cover.height}"`)}</div>`:''}<div class="ap-card-caption"><span>${catalogText(record.title,record.names)}</span>${record.place?`<small>${escape(record.place)}</small>`:''}</div></a></div></section>`;
+    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>参考文物</small>
+      <a href="${assetHref(record.id)}">${cover?image(cover.path,''):''}<span>${catalogText(record.title,record.names)}</span></a>
+    </div></template>`;
+    return object+sourceFooter({record},true);
   }
   function related(item){
     const lhasa=lhasaDetails(item,lhasaRecipe,items,card);
@@ -537,8 +540,9 @@ export function createAssetPreview(data){
     const rows=items.filter(row=>row.kind==='models'&&(parentId?row.record.parent_id===parentId:item.record?.collection_id&&row.record.collection_id===item.record.collection_id));
     return rows.length?`<section class="ap-detail-section"><h2>${item.record.record_type==='ensemble'?'套装部件':'同组资产'}</h2><div class="ap-card-grid">${rows.filter(row=>row.id!==item.id).map(card).join('')}</div></section>`:'';
   }
-  function sourceFooter(item){
+  function sourceFooter(item,referencesOnly=false){
     const source=item.record?.source;
+    const node=item.kind==='nodes'&&item.entry;
     const links=[];if(!source?.record_id && !source?.accessed && source?.url&&/^https?:\/\//i.test(source.url))links.push(`<a href="${escape(source.url)}" target="_blank" rel="noreferrer">${escape(source.title&&(isBook(item.record)||byId.get(source.record_id)?.kind==='books')?bookLinkTitle(source.title):source.title||source.author||'原始来源')}${externalLinkMark(source.url)}</a>`);
     if (!source?.record_id && source?.contents_url && /^https?:\/\//i.test(source.contents_url)) {
       links.push(`<a href="${escape(source.contents_url)}" target="_blank" rel="noreferrer">页码依据 · 公开目录${externalLinkMark(source.contents_url)}</a>`);
@@ -574,6 +578,7 @@ export function createAssetPreview(data){
     if(institution?.kind==='institutions'&&institution!==site){
       siteCard+=institutionReference(institution,'来源机构');
     }
+    if(referencesOnly)return bookCard+siteCard;
     const metadata=item.record?.id
       ? `<template data-asset-metadata><dl class="kamon-metadata" aria-label="元数据">${objectMetadata(item.record)}</dl></template>`
       : '';
@@ -581,10 +586,10 @@ export function createAssetPreview(data){
     if(source?.site_id==='black-silk')return sidebar;
     // 穿搭与建模配方已并入本页预设区，这里只留整套的 Blender 源文件。
     if(item.id==='lhasa-bola')links.push('<a href="/assets/models/lhasa_outfits.blend" download>Blender 源文件</a>');
-    if(item.entry?.recipe)links.push(`<a href="${escape(item.entry.recipe)}" download>${item.id==='lhasa-bola'||item.id.startsWith('recipe-lhasa-')?'博拉配方 JSON':item.entry.recipe.endsWith('.json')?'节点配方 JSON':'Godot 配方 .tres'}</a>`);
-    if(item.asset?.modelAvailable)links.push(`<a href="/assets/models/${escape(item.asset.model)}.glb" download>模型文件 .glb</a>`);
+    if(!node&&item.entry?.recipe)links.push(`<a href="${escape(item.entry.recipe)}" download>${item.id==='lhasa-bola'||item.id.startsWith('recipe-lhasa-')?'博拉配方 JSON':item.entry.recipe.endsWith('.json')?'节点配方 JSON':'Godot 配方 .tres'}</a>`);
+    if(!node&&item.asset?.modelAvailable)links.push(`<a href="/assets/models/${escape(item.asset.model)}.glb" download>模型文件 .glb</a>`);
     if(item.asset?.drawing)links.push(`<a href="${escape(item.asset.drawing)}" target="_blank" rel="noreferrer">UV 图纸</a>`);
-    const library=item.record?'':`<p>${item.entry?.model?'项目帽饰节点样式库':'项目发型节点样式库'}</p>`;
+    const library=item.record||node?'':`<p>${item.entry?.model?'项目帽饰节点样式库':'项目发型节点样式库'}</p>`;
     const citation=bookCard||siteCard||source?.accessed?'':source?.title
       ? `<p>资料来源：${escape(source.author||'')}《${escape(source.title)}》${source.year?`（${escape(source.year)}）`:''}</p>`
       : source?.author?`<p>${escape(source.author)}</p>`:'';
@@ -705,7 +710,7 @@ export function createAssetPreview(data){
       : null;
     const isModel=mode==='model'&&item.asset?.modelAvailable;
     const stageMedia=isModel?`${image(item.cover,item.title,'loading="eager"')}<span class="ap-model-loading" role="status">正在加载三维预览…</span>`:`<div class="ap-main-image">${image(selectedFile(item),caption || item.title,'loading="eager"')}</div>`;
-    const mediaFigure=`<figure class="ap-detail-media${hasThumbnails?' has-thumbnails':''}"${item.kind==='books'?'':item.record?.pattern_text?.length?' data-toc-title="图例"':' data-toc-title="资料预览"'}>
+    const mediaFigure=`<figure class="ap-detail-media${item.kind==='nodes'?' node-media':''}${hasThumbnails?' has-thumbnails':''}"${item.kind==='books'?'':item.record?.pattern_text?.length?' data-toc-title="图例"':' data-toc-title="资料预览"'}>
         <div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${isModel?resetIcon():''}${isModel||selectedFile(item)?expandIcon(isModel?'model':'image'):''}</div>${thumbnails}</div>
         ${images.length ? `<figcaption class="ap-caption" data-image-caption${caption ? '' : ' hidden'}>${catalogText(caption,item.record?.names)}</figcaption>` : ''}
         ${plateLink}
@@ -771,7 +776,7 @@ export function createAssetPreview(data){
       return braidPage(current.variants,slug.startsWith('node-bun-')?slug.slice(5):current.initial);
     }
     const editor=nodeEditors.get(current?.entry?.id);
-    if(editor)return editor.page();
+    if(editor)return editor.page()+referenceObject(current);
     if(current?.hairStyle)return hairPage(current.hairStyle);
     if(current?.families){
       // 发辫卡片同时收录参数化辫子族与符合发辫定义的游戏内发型。
@@ -872,6 +877,18 @@ export function createAssetPreview(data){
     if(!current)return;
     events=new AbortController();
     if(current.record?.blackSilk || root.querySelector('.ap-sakura-plate'))return;
+    const menu=root.querySelector('.ap-download-menu');
+    if(menu){
+      document.addEventListener('click',event=>{
+        if(!menu.contains(event.target)||event.target.closest('.ap-download-options a'))menu.open=false;
+      },{signal:events.signal});
+      document.addEventListener('keydown',event=>{
+        if(event.key==='Escape'&&menu.open){
+          menu.open=false;
+          menu.querySelector('summary').focus();
+        }
+      },{signal:events.signal});
+    }
     mountSourceMaps(root);
     if(current.kind==='books')mountContentsScans(root,events.signal);
     const editor=nodeEditors.get(current?.entry?.id);

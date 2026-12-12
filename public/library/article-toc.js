@@ -53,7 +53,10 @@ export function createArticleToc(resources){
     }
     const toc=document.createElement('aside');toc.className='rm-article-toc';toc.setAttribute('aria-label','本页目录');
     toc.innerHTML=`<details open><summary><span>本页目录</span><small>收起</small></summary><div class="rm-toc-body"><nav aria-label="文章章节"><ol>${groups.map((entry,i)=>item(entry,String(i+1))).join('')}</ol></nav></div></details>`;
-    if(!groups.length)toc.querySelector('nav').remove();
+    if(!groups.length){
+      toc.querySelector('nav').remove();
+      if(article.querySelector('template[data-source-site]'))toc.querySelector('summary span').textContent='参考资料';
+    }
     if(regionSites)toc.querySelector('.rm-toc-body').insertAdjacentHTML('beforeend',regionSites);
     if(ltLayer)mountLithuaniaLocation(toc.querySelector('.rm-toc-body'),recordId,ltLayer);
     const sourceBook=article.querySelector('template[data-source-book]')?.content.firstElementChild;

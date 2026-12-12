@@ -1,3 +1,4 @@
+import {recipeMenu,bindRecipe} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {placementControls,mountPlacement} from './braid-position-ui.js';
 import {coordinatesFromHeadLocal,placementMatrix} from './braid-placement.js';
@@ -7,14 +8,14 @@ import * as T from '../vendor/three/build/three.module.js';
 export function norsePage(){
   const fabrics=Object.entries(scarfFabrics).map(([key,fabric])=>`<option value="${key}">${fabric.name}</option>`).join('');
   return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['头带与发带','#/asset/node-headbands'],'诺斯头环')}
-  <h1>诺斯头环</h1><div class="shell-band-editor"><div class="ap-stage" data-portrait></div>
+  <header class="ap-detail-heading"><h1>诺斯头环</h1>${recipeMenu()}</header><div class="shell-band-editor"><div class="ap-stage" data-portrait></div>
   <fieldset><legend>头巾与头环</legend><label>头巾颜色 <input type="color" data-norse="color" value="#85b5c7"></label>
   <label>头巾材质 <select data-norse="fabric">${fabrics}</select></label>
   <label>头巾尺寸 <input type="range" data-norse="size" min=".65" max="1.4" step=".05" value="1"><output>1×</output></label>
-  ${placementControls('佩戴位置','拖动定位点，或点选模特头部。')}</fieldset></div><section class="norse-references"><h2>参考照片</h2><div>${['蓝色头巾','白色头巾'].map((label,i)=>{
+  ${placementControls('佩戴位置','拖动定位点，或点选模特头部。')}</fieldset></div><template data-source-site><div class="rm-toc-site node-photos"><small>参考照片</small><div>${['蓝色头巾','白色头巾'].map((label,i)=>{
     const src='/assets/node-styles/norse-reference-'+(i+2)+'.webp';
     return `<a href="${src}" target="_blank" rel="noopener"><img src="${src}" loading="lazy" alt="${label}上的串接金属头环"></a>`;
-  }).join('')}</div></section></article>`;
+  }).join('')}</div></div></template></article>`;
 }
 
 export async function mountNorse(root,signal){
@@ -28,6 +29,7 @@ export async function mountNorse(root,signal){
   }
   const placement=mountPlacement(root,signal,place);
   placement.reset('shell');
+  bindRecipe(root,signal,()=>({id:'norse-band',parameters:{...params,...placement.parameters()}}));
   function release(){
     if(!accessory)return;
     const materials=new Set();

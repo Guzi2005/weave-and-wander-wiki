@@ -1,3 +1,4 @@
+import {nodeDownloads} from './asset-detail-ui.js';
 import { sample } from '../experience/aigala/samples.js';
 import { breadcrumbHTML } from './breadcrumb.js';
 import {
@@ -37,11 +38,7 @@ export function deangAigalaPage() {
       <div class="ap-downloads">
         <a class="ag-workshop-cta" href="#/experience/aigala">进入工坊 ↗</a>
         <a href="#" data-ag-node-ar>AR 试戴</a>
-        <details class="ag-export"><summary>下载</summary>
-          <div><a href="#" data-ag-node-dl="glb">模型 GLB</a>
-          <a href="#" data-ag-node-dl="json">配方 JSON</a>
-          <a href="#" data-ag-node-dl="svg">图纸 SVG</a></div>
-        </details>
+        ${nodeDownloads('data-ag-node-dl', '', true)}
       </div>
     </header>
     <div class="ag-node-detail-editor">
@@ -177,8 +174,7 @@ export async function mountDeangAigala(root, signal) {
       } catch { /* The plain link still opens the workshop. */ }
       return;
     }
-    const menu = root.querySelector('.ag-export');
-    if (!event.target.closest('.ag-export summary')) menu.open = false;
+
     const arLink = event.target.closest('[data-ag-node-ar]');
     if (arLink) {
       event.preventDefault();

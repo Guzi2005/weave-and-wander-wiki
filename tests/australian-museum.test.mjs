@@ -85,6 +85,8 @@ test('北昆士兰贝片额带馆藏图像建库、关联节点样式并入头�
   const nodeView = createAssetPreview(all).render('asset:node-shell-forehead-band');
   assert.match(nodeView, /data-ai-section="node-shell-forehead-band:notes"/);
   assert.match(nodeView, /WW-AM-SHELL-BAND/);
+  assert.equal(nodeView.match(/template data-source-site/g)?.length, 3);
+  assert.match(nodeView, /class="ap-download-menu"/);
   assert.match(nodeView, /data-portrait/);
   assert.match(nodeView, /data-sfb="count"/);
   assert.doesNotMatch(nodeView, /\bstyle=/i);

@@ -1,3 +1,4 @@
+import {recipeMenu,bindRecipe} from './asset-detail-ui.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 
@@ -35,7 +36,7 @@ export function legWarmersPage(){
   const sliders=controls.map(([key,name,min,max,step,value,unit])=>
     `<label>${name}<input type="range" data-leg="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><output>${value} ${unit}</output></label>`).join('');
   const colors=palette.map(([name,color],i)=>`<label>${name}<input type="color" data-leg-color="${i}" value="${color}"></label>`).join('');
-  return `<article>${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],'腿套')}<h1>腿套</h1>
+  return `<article>${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],'腿套')}<header class="ap-detail-heading"><h1>腿套</h1>${recipeMenu()}</header>
     <div class="shell-band-editor"><div class="ap-stage" data-leg-stage></div><div><fieldset><legend>腿套尺寸</legend>${sliders}</fieldset>
     <fieldset><legend>条带色卡</legend>${colors}</fieldset></div></div></article>`;
 }
@@ -101,6 +102,7 @@ export async function mountLegWarmers(root,signal){
   const stage=root.querySelector('[data-leg-stage]');
   const params=Object.fromEntries(controls.map(([key,,,,,value])=>[key,value]));
   const colors=palette.map(([,color])=>color);
+  bindRecipe(root,signal,()=>({id:'leg-warmers',parameters:{...params,colors}}));
   const sleeves=new T.Group();let viewer,material;
   function reshape(){
     for(const mesh of sleeves.children){mesh.geometry.dispose();mesh.geometry=sleeveGeometry(params,mesh.userData.side);}

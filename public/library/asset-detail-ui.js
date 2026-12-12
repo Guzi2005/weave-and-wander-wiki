@@ -2,11 +2,42 @@ import {lineIcon} from './line-icons.js?v=download-types';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const href=id=>'#/asset/'+encodeURIComponent(id);
 
+export function downloadMenu(choices){
+  if(!choices)return '';
+  return `<details class="ap-download-menu"><summary class="ap-download-icon" aria-label="下载" title="下载">${lineIcon('download')}</summary><div class="ap-download-options">${choices}</div></details>`;
+}
+
+export function nodeDownloads(attribute,blend='',drawing=false){
+  const option=(format,label,icon)=>`<a href="#" ${attribute}="${format}">${lineIcon(icon)}<span>${label}</span></a>`;
+  return downloadMenu(
+    option('glb','模型 GLB','download-model')+
+    option('json','配方 JSON','download-recipe')+
+    (drawing?option('svg','图纸 SVG','drawings'):'')+
+    (blend?`<a href="${escape(blend)}" download>${lineIcon('download')}<span>Blender 源文件</span></a>`:'')
+  );
+}
+
+export function recipeMenu(){
+  return downloadMenu(`<a href="#" data-node-recipe>${lineIcon('download-recipe')}<span>配方 JSON</span></a>`);
+}
+
+export function bindRecipe(root,signal,read){
+  root.querySelector('[data-node-recipe]').addEventListener('click',event=>{
+    event.preventDefault();
+    const recipe={schema:'ww-node-recipe-v1',...read()};
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(recipe,null,2)],{type:'application/json'}));
+    link.download=recipe.id+'.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  },{signal});
+}
+
 export function downloadIcons(item){
-  const link=(url,label,icon)=>`<a href="${escape(url)}" download aria-label="${label}">${lineIcon(icon)}<span>${label}</span></a>`;
-  const choices=(item.asset?.modelAvailable?link('/assets/models/'+item.asset.model+'.glb','下载模型','download-model'):'')+(item.entry?.recipe?link(item.entry.recipe,'下载配方','download-recipe'):'');
+  const link=(url,label,icon,caption)=>`<a href="${escape(url)}" download aria-label="${label}">${lineIcon(icon)}<span>${item.kind==='nodes'?caption:label}</span></a>`;
+  const choices=(item.asset?.modelAvailable?link('/assets/models/'+item.asset.model+'.glb','下载模型','download-model','模型 GLB'):'')+(item.entry?.recipe?link(item.entry.recipe,'下载配方','download-recipe','配方 '+item.entry.recipe.split('.').pop().toUpperCase()):'');
   const editor=item.entry?.href?`<a class="ap-open-editor" href="${escape(item.entry.href)}">打开编辑器</a>`:'';
-  return editor+(choices?`<details class="ap-download-menu"><summary class="ap-download-icon" aria-label="下载" title="下载">${lineIcon('download')}</summary><div class="ap-download-options">${choices}</div></details>`:'');
+  return editor+downloadMenu(choices);
 }
 
 export function relatedStickers(item,items){

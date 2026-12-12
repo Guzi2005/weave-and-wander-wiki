@@ -1,0 +1,98 @@
+/* The article width excludes the catalogue navigation and the source rail. */
+article:has(> .shell-band-editor), .ag-node-detail-page {
+  container: node-detail / inline-size;
+  min-width: 0;
+}
+#view :is(.shell-band-editor,.ag-node-detail-editor) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) clamp(17rem,36cqi,23rem);
+  gap: clamp(12px,2cqi,32px);
+  align-items: start;
+  margin-block: .7rem 1.4rem;
+}
+#view :is(.shell-band-editor,.ag-node-detail-editor) > :first-child {
+  position: sticky;
+  top: 1rem;
+  min-width: 0;
+}
+#view .shell-band-editor > .ap-stage {
+  height: min(68dvh,68cqi,48rem);
+  min-height: min(260px,60dvh);
+}
+#view .ag-node-detail-page .ag-node-detail-stage {
+  height: min(57dvh,60cqi,42rem);
+}
+#view :is(.shell-band-editor,.ag-node-detail-editor) :is(fieldset,input,select),
+#view :is(.shell-band-editor,.ag-node-detail-editor) > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#view .shell-band-editor fieldset {
+  border: 0;
+  padding: .4rem 0;
+  margin: 0;
+  font: 13px/1.5 var(--sans);
+}
+#view .shell-band-editor legend { padding: 0; color: var(--sage); font-weight: 600 }
+.shell-band-editor fieldset > label > input[type=range] { flex: 1; width: 0 }
+.shell-band-editor fieldset > label > output { white-space: nowrap; text-align: end }
+.shell-band-editor .braid-placement-fields { flex-wrap: wrap }
+#view .shell-band-editor .braid-placement-fields input[type=number] { width: 4em }
+#view article:has(> .shell-band-editor) > header,
+#view .ag-node-detail-page > header {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: .65rem;
+}
+#view .ag-node-detail-page .ap-downloads { display:flex; align-items:center; flex-wrap:wrap; justify-content:end; gap:.55rem }
+#view .ag-node-detail-page .ap-downloads > a { white-space:nowrap }
+#view .ap-download-menu { flex: none; margin: 0; position: relative }
+#view .ap-download-menu > summary {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  scroll-margin-top: 8rem;
+  cursor: pointer;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink);
+  background: transparent;
+}
+#view .ap-download-menu:is(:hover,[open]) > summary { background: color-mix(in srgb,var(--sage) 16%,transparent) }
+#view .ap-download-menu .ap-download-options { width:max-content; max-width:calc(100vw - 2rem); z-index:30 }
+#view .ap-download-menu .ap-download-options a { font:13px/1.4 var(--sans); color:var(--ink); margin:0; border:0 }
+#view .braid-page > .ap-download-menu { position:absolute; top:.15rem; right:.65rem; z-index:12 }
+#view .braid-page .rm-history-row { padding-right:44px }
+#view .rm-toc-site.node-photos img, #view .node-object img { display:block; width:100%; height:auto; object-fit:contain; max-height:13rem; margin-block:.55rem }
+#view .node-photos p { overflow-wrap:anywhere; line-height:1.55 }
+@container node-detail (max-width: 640px) {
+  #view :is(.shell-band-editor,.ag-node-detail-editor) { grid-template-columns:minmax(0,1fr); gap:1rem }
+  #view :is(.shell-band-editor,.ag-node-detail-editor) > :first-child { position:relative; top:auto }
+  #view .shell-band-editor > .ap-stage { height:min(48dvh,90cqi); min-height:0 }
+  #view .ag-node-detail-page .ag-node-detail-stage { height:min(42dvh,86cqi) }
+  #view .ag-node-detail-page > header { flex-wrap:wrap }
+  #view .ag-node-detail-page .ap-downloads { width:100%; justify-content:start }
+  #view .ag-node-detail-page .ap-download-menu { margin-left:auto }
+  #view .ag-node-detail-page .ag-node-presets { grid-template-columns:repeat(auto-fit,minmax(68px,1fr)) }
+  #view .ag-node-detail-page .ag-radio-row > div { flex-wrap:wrap }
+}
+
+#view .rm-shell:has(.node-photos,.node-object) .rm-article-toc.is-floating .rm-toc-body { width:min(15rem,68vw) }
+#view .ap-detail-media.node-media .ap-stage { height:clamp(200px,56dvh,620px) }
+#view .ap-detail-media.node-media .ap-stage .ap-main-image { height:100% }
+@media (max-width:720px) {
+  #view .ap-detail-media.node-media .ap-stage { height:min(52dvh,95vw) }
+}
+
+/* Leave the floating history and reference buttons a clear edge on touch layouts. */
+@media (max-width:720px), (any-pointer:coarse) {
+  #view :is(.shell-band-editor,.ag-node-detail-editor) > :last-child {
+    padding-inline-end: max(0px,calc(var(--floating-right) + var(--floating-hit) - 1rem));
+  }
+  #view .shell-band-editor .modern-acc-color-aligned { grid-template-columns:4.5em minmax(0,1fr) auto }
+  #view .shell-band-editor fieldset > label { gap:.35rem }
+}

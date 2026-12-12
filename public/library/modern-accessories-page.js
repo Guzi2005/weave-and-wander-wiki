@@ -1,5 +1,5 @@
+import {nodeDownloads} from './asset-detail-ui.js';
 import { breadcrumbHTML } from './breadcrumb.js';
-import { lineIcon } from './line-icons.js?v=download-types';
 import {
   modernAccessoryPalette,
   staffBadgeDefaults,
@@ -33,17 +33,6 @@ function sliderField([key, label, min, max, step, unit], current) {
   return `<label class="modern-acc-range-row"><span class="modern-acc-field-label">${label}</span><input type="range" data-acc="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><output data-acc-out="${key}">${value}${unit || ''}</output></label>`;
 }
 
-function downloadMenuHTML() {
-  return `<details class="ap-download-menu modern-acc-download-menu">
-    <summary class="ap-download-icon modern-acc-download-circle" aria-label="下载" title="下载">${lineIcon('download')}</summary>
-    <div class="ap-download-options">
-      <a href="#" data-acc-download="glb">${lineIcon('download-model')}<span>下载模型 .glb</span></a>
-      <a href="#" data-acc-download="json">${lineIcon('download-recipe')}<span>下载配方 .json</span></a>
-      <a href="/assets/models/modern_accessories.blend" download>${lineIcon('download')}<span>Blender 源文件</span></a>
-    </div>
-  </details>`;
-}
-
 function disposeAccessory(group) {
   if (!group) return;
   group.removeFromParent();
@@ -71,7 +60,7 @@ export function staffBadgePage() {
         <h1>工牌</h1>
         <span class="modern-acc-admin-pill">管理员only</span>
       </div>
-      ${downloadMenuHTML()}
+      ${nodeDownloads('data-acc-download', '/assets/models/modern_accessories.blend')}
     </header>
     <div class="shell-band-editor modern-acc-editor">
       <div class="ap-stage" data-acc-stage="staff-badge"></div>
@@ -110,7 +99,7 @@ export function armbandPage() {
         <h1>袖章</h1>
         <span class="modern-acc-admin-pill">管理员only</span>
       </div>
-      ${downloadMenuHTML()}
+      ${nodeDownloads('data-acc-download', '/assets/models/modern_accessories.blend')}
     </header>
     <div class="shell-band-editor modern-acc-editor">
       <div class="ap-stage" data-acc-stage="armband"></div>
@@ -258,7 +247,7 @@ async function mountAccessoryEditor(kind, root, signal) {
       if (menu) menu.open = false;
       return;
     }
-    const blendDl = event.target.closest('.modern-acc-download-menu a[download]');
+    const blendDl = event.target.closest('.ap-download-menu a[download]');
     if (blendDl) {
       const menu = blendDl.closest('details');
       if (menu) menu.open = false;

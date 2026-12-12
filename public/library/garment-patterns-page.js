@@ -1,3 +1,4 @@
+import {nodeDownloads} from './asset-detail-ui.js';
 import { breadcrumbHTML } from './breadcrumb.js';
 import {
   fabricCatalog,
@@ -89,11 +90,7 @@ export function qipaoPage() {
         <h1>旗袍</h1>
         <p class="modern-acc-lead">民国风格元宝领右衽修身旗袍（提取版型）。采用包络裁片、前领圆弧元宝领、左右高开衩、右衽滚边与立体盘扣；支持朱红散点碎花绉绸及暗花织锦等布料生成贴图，并可微调开衩、腰省与裙长参数。</p>
       </div>
-      <div class="ap-downloads">
-        <a href="#" data-gp-download="glb">下载模型 .glb</a>
-        <a href="#" data-gp-download="json">下载配方 .json</a>
-        <a href="/assets/models/republican_garments.blend" download>Blender 源文件</a>
-      </div>
+      ${nodeDownloads('data-gp-download', '/assets/models/republican_garments.blend')}
     </header>
     <div class="shell-band-editor modern-acc-editor">
       <div class="ap-stage" data-gp-stage="qipao"></div>
@@ -130,11 +127,7 @@ export function aoqunPage() {
         <h1>民国袄裙</h1>
         <p class="modern-acc-lead">民国七分倒大袖短袄配高腰及踝提花筒裙（提取版型）。上袄带元宝领、圆弧下摆与撞色里袖镶边，下裙支持玄黑提花花卉裙襕与银灰竖纹暗花缎，复刻四组经典民国配色方案并可自由改色。</p>
       </div>
-      <div class="ap-downloads">
-        <a href="#" data-gp-download="glb">下载模型 .glb</a>
-        <a href="#" data-gp-download="json">下载配方 .json</a>
-        <a href="/assets/models/republican_garments.blend" download>Blender 源文件</a>
-      </div>
+      ${nodeDownloads('data-gp-download', '/assets/models/republican_garments.blend')}
     </header>
     <div class="shell-band-editor modern-acc-editor">
       <div class="ap-stage" data-gp-stage="aoqun"></div>

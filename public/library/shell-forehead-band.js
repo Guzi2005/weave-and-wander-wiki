@@ -1,3 +1,4 @@
+import {nodeDownloads} from './asset-detail-ui.js';
 import { breadcrumbHTML } from './breadcrumb.js';
 import { mountPlacement, placementControls } from './braid-position-ui.js';
 import { coordinatesFromHeadLocal, placementMatrix } from './braid-placement.js';
@@ -6,11 +7,6 @@ import {
   shellForeheadBandDefaults,
   shellForeheadBandGLB,
 } from './shell-forehead-band-model.js';
-
-const MUSEUM_RECORD_HREF = '#/asset/WW-AM-SHELL-BAND';
-const MUSEUM_PAGE_HREF = '#/research/institutions/entries/australian-museum';
-const SITE_PAGE_HREF = '#/research/websites/entries/australian-museum-site';
-const PHOTO_SRC = '/assets/research/australian-museum/shell-forehead-band.jpg';
 
 function downloadFile(filename, payload, type) {
   const blob = new Blob([payload], { type });
@@ -31,10 +27,7 @@ export function shellForeheadBandPage() {
         <h1>贝片额带</h1>
         <p class="modern-acc-lead"><a href="#/region/world-036">澳大利亚</a> · 北昆士兰古古亚兰吉（Gugu-Yalanji，「jil-nga」）。59 片 1.8 × 0.8 cm 中央钻孔矩形鹦鹉螺贝片叠瓦穿于 119 cm 双股手搓树皮纤维绳，贴肤绳侧与系结末段缠绕红植物纤维；并入「头带与发带」并与「海贝头圈」共同形成双贝壳头带对照组。</p>
       </div>
-      <div class="ap-downloads">
-        <a href="#" data-sfb-dl="glb">下载模型 .glb</a>
-        <a href="#" data-sfb-dl="json">下载配方 .json</a>
-      </div>
+      ${nodeDownloads('data-sfb-dl')}
     </header>
     <div class="shell-band-editor">
       <div class="ap-stage" data-portrait></div>
@@ -51,23 +44,6 @@ export function shellForeheadBandPage() {
         ${placementControls('佩戴位置', '拖动定位点，或点选模特头部调整佩戴倾角。')}
       </fieldset>
     </div>
-    <section class="ap-detail-section">
-      <h2>参考对象与馆藏出处</h2>
-      <div class="ap-card-grid">
-        <a class="ap-card" href="${MUSEUM_RECORD_HREF}">
-          <div class="ap-card-image"><img src="${PHOTO_SRC}" width="900" height="663" alt="北昆士兰古古亚兰吉贝片额带实物照片" loading="lazy"></div>
-          <div class="ap-card-caption"><span>北昆士兰贝片额带（jil-nga）</span><small>澳大利亚博物馆 · 1905 年</small></div>
-        </a>
-        <a class="ap-card" href="${MUSEUM_PAGE_HREF}">
-          <div class="ap-card-image"><img src="/assets/research/australian-museum/am-logo.png" alt="澳大利亚博物馆标志" loading="lazy"></div>
-          <div class="ap-card-caption"><span>澳大利亚博物馆（机构）</span><small>悉尼 · 威廉街 1 号</small></div>
-        </a>
-        <a class="ap-card" href="${SITE_PAGE_HREF}">
-          <div class="ap-card-image"><img src="/assets/research/australian-museum/am-logo.png" alt="澳大利亚博物馆官网" loading="lazy"></div>
-          <div class="ap-card-caption"><span>澳大利亚博物馆官网（站点）</span><small>First Nations Collections</small></div>
-        </a>
-      </div>
-    </section>
     <details class="ap-detail-section" data-ai-section="node-shell-forehead-band:notes">
       <summary>馆藏工艺与参数说明</summary>
       <p><strong>器物结构</strong>：以 59 片 1.8 × 0.8 cm 的矩形鹦鹉螺贝片正中钻孔后穿入 119 cm 双股手搓树皮纤维绳并拉紧，令贝片顺前额轮廓呈叠瓦状连续排布；在紧贴皮肤的绳段及两侧末段缠绕赤红色植物纤维，便于在额头或颈项系结。古古亚兰吉男性作额带佩戴，女性与部分邻近语群男性则将其作项链佩戴。</p>

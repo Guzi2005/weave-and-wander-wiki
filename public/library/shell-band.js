@@ -1,3 +1,4 @@
+import {recipeMenu,bindRecipe} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {mountPlacement,placementControls} from './braid-position-ui.js';
 import {coordinatesFromHeadLocal,placementMatrix} from './braid-placement.js';
@@ -8,14 +9,14 @@ const source='https://www.xiaohongshu.com/discovery/item/6848f69d000000002102f80
 
 export function shellBandPage(){
   return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['头带与发带','#/asset/node-headbands'],'海贝头圈')}
-    <h1>海贝头圈</h1><p><a href="#/ethnic/ethnic-06">苗族</a> · 平塘海葩苗（卡罗式） · <a href="#/region/522727106">甲茶镇</a></p>
+    <header class="ap-detail-heading"><h1>海贝头圈</h1>${recipeMenu()}</header><p><a href="#/ethnic/ethnic-06">苗族</a> · 平塘海葩苗（卡罗式） · <a href="#/region/522727106">甲茶镇</a></p>
     <div class="shell-band-editor"><div class="ap-stage" data-portrait></div><fieldset><legend>头圈参数</legend>
     <label>贝壳染色 <input type="color" data-shell="color" value="#f6eedf"></label>
     <label>贝壳大小 <input type="range" data-shell="size" min="0.7" max="1.4" step=".05" value="1"><output>1×</output></label>
     <label>层数 <input type="range" data-shell="layers" min="1" max="4" step="1" value="2"><output>2</output></label>
     ${placementControls('佩戴位置','拖动定位点，或点选模特头部。')}</fieldset></div>
-    <details><summary>参考照片与出处</summary><p><a href="${source}" target="_blank" rel="noreferrer">linman《贝壳的印记｜平塘海葩苗（卡罗式）》 · 小红书</a></p>
-    <img src="${cover}" width="320" alt="两排浅色海贝从耳后斜绕向头顶"><img src="${dir}shell-band-qr.png" width="180" alt="小红书原帖二维码"></details></article>`;
+    <template data-source-site><div class="rm-toc-site node-photos"><small>参考照片与出处</small><p><a href="${source}" target="_blank" rel="noreferrer">linman《贝壳的印记｜平塘海葩苗（卡罗式）》 · 小红书</a></p>
+    <img src="${cover}" width="320" alt="两排浅色海贝从耳后斜绕向头顶"><img src="${dir}shell-band-qr.png" width="180" alt="小红书原帖二维码"></div></template></article>`;
 }
 
 export async function mountShellBand(root,signal){
@@ -32,6 +33,7 @@ export async function mountShellBand(root,signal){
     }
     const placement=mountPlacement(root,signal,place);
     placement.reset('shell');
+    bindRecipe(root,signal,()=>({id:'shell-band',parameters:{...values,...placement.parameters()}}));
     function release(){
       if(!band)return;
       band.removeFromParent();

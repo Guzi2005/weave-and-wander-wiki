@@ -1,3 +1,4 @@
+import {recipeMenu,bindRecipe} from './asset-detail-ui.js';
 import {mountStreamerEditor} from './braid-streamers.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {bunAccessory} from './braid-catalog.js';
@@ -151,7 +152,7 @@ export function braidPage(variants,initial){
   }).join('');
   return `<article data-braid class="braid-page">
   ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['发型','#/asset/node-hair'],['发辫','#/asset/node-braids'],title)}
-  <h1 class="braid-status">${safe(title)}</h1>
+  ${recipeMenu()}<h1 class="braid-status">${safe(title)}</h1>
   <div class="braid-layout">
     <div class="braid-stage">
       ${modelToolbar()}
@@ -277,6 +278,7 @@ export async function mountBraid(root,variants,signal){
     }
     return false;
   };
+  bindRecipe(root,signal,()=>({id:selected().id||'braid',label:selected().label,parameters:draw()}));
   function draw(){
     const params={...selected().parameters,...placement.parameters(),node_section:root.querySelector('.braid-stage').dataset.nodeSection||'',appearance:appearance(),style:selected().style||'crown',weave_mode:weave.value,ribbon_slot:-1,ribbon_tail:0,strand_materials:materials.slice(0,weave.value==='ponytail'?1:Number(strands.value))};
     for(const field of editor.querySelectorAll('[data-part=color]')){
