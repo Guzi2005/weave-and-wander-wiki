@@ -85,11 +85,19 @@ test('北昆士兰贝片额带馆藏图像建库、关联节点样式并入头�
   const nodeView = createAssetPreview(all).render('asset:node-shell-forehead-band');
   assert.match(nodeView, /data-ai-section="node-shell-forehead-band:notes"/);
   assert.match(nodeView, /WW-AM-SHELL-BAND/);
+  assert.match(nodeView, /data-portrait/);
+  assert.match(nodeView, /data-sfb="count"/);
   assert.doesNotMatch(nodeView, /\bstyle=/i);
 
   const group = buildShellForeheadBand(shellForeheadBandDefaults);
   const plaques = group.getObjectByName('ShellPlaques');
   assert.ok(plaques && plaques.count === 59);
+  for (let i = 0; i < plaques.count; i++) {
+    const [x, y, z] = plaques.instanceMatrix.array.slice(i * 16 + 12, i * 16 + 15);
+    const cosine = (z + .012) / .334;
+    assert.ok(Math.abs(Math.hypot(x / .310, cosine) - 1) < 1e-6);
+    assert.ok(Math.abs(y - .330 - .055 * cosine) < 1e-6);
+  }
   const glb = shellForeheadBandGLB(shellForeheadBandDefaults);
   assert.ok(glb.byteLength > 4096);
   const magic = new DataView(glb).getUint32(0, true);

@@ -588,7 +588,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       obj = buildNorseBand({ color: color || '#85b5c7', fabric: 'wool', size: 1 });
     }
     if (obj) {
-      placementMatrix({ style: 'shell' }).decompose(obj.position, obj.quaternion, obj.scale);
+      placementMatrix({ style: id === 'shell-forehead-band' ? 'forehead' : 'shell' }).decompose(obj.position, obj.quaternion, obj.scale);
       headbandGroup = obj;
       headBone.add(headbandGroup);
     }

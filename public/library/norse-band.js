@@ -61,7 +61,7 @@ export async function mountNorse(root,signal){
         key.position.set(1.2,4,2);model.add(sky,key);rebuild();
       },
       onFrame:(dt,yaw,turn,{reset})=>accessory?.userData.advanceCloth(dt,turn,reset),
-      pickSurface:{armed:()=>stage.dataset.pickHead==='true',targets:['Head2','HairCap','HairPart'],
+      pickSurface:{armed:()=>stage.dataset.pickHead==='true',targets:['Head2','HairCap'],
         accept(model,point){
           const detail=coordinatesFromHeadLocal(head.worldToLocal(point.clone()));
           if(detail.elevation>=-25)stage.dispatchEvent(new CustomEvent('braid-attachment-pick',{detail}));

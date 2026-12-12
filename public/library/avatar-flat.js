@@ -1,8 +1,50 @@
 import * as T from '../vendor/three/build/three.module.js';
 
+// Project the legacy part onto the cap in bind space. The mask multiplies
+// the current hair dye and follows the cap's skin weights during animation.
+function paintHairPart(root){
+  const cap=root.getObjectByName('HairCap');
+  const part=root.getObjectByName('SidePartLine') || root.getObjectByName('HairPart');
+  if(!cap?.isMesh || !part?.isMesh || Array.isArray(cap.material) || cap.material.map)return;
+  const geometry=cap.geometry;
+  const positions=geometry.attributes.position;
+  part.geometry.computeBoundingBox();
+  const {min,max}=part.geometry.boundingBox;
+  const width=64, height=128;
+  const pixels=new Uint8Array(width*height*4).fill(255);
+  for(let y=0;y<height;y++){
+    const t=(y+.5)/height;
+    const taper=T.MathUtils.smoothstep(Math.min(t,1-t),0,.08);
+    for(let x=0;x<width;x++){
+      const distance=Math.abs((x+.5)/width-.5);
+      const shade=255-64*taper*(1-T.MathUtils.smoothstep(distance,.045,.095));
+      const start=(y*width+x)*4;
+      pixels.fill(shade,start,start+3);
+    }
+  }
+  const uv=new T.BufferAttribute(new Float32Array(positions.count*2),2);
+  for(let i=0;i<positions.count;i++){
+    const t=(positions.getZ(i)-min.z)/(max.z-min.z);
+    const center=part.name==='SidePartLine' ? T.MathUtils.lerp(max.x-.0035,min.x+.0035,t*t) : (min.x+max.x)/2;
+    uv.setXY(i,.5+(positions.getX(i)-center)/.04,t);
+  }
+  geometry.setAttribute('uv',uv);
+  const mask=new T.DataTexture(pixels,width,height);
+  mask.generateMipmaps=true;
+  mask.minFilter=T.LinearMipmapLinearFilter;
+  mask.magFilter=T.LinearFilter;
+  mask.needsUpdate=true;
+  cap.material.map=mask;
+  cap.material.needsUpdate=true;
+  part.removeFromParent();
+  part.geometry.dispose();
+  for(const material of [].concat(part.material))material.dispose();
+}
+
 // Preserve the avatar's unlit dyes, vertex shading and cutout masks. The
 // viewer restores GLTF materials on unload; workshop meshes own their copies.
 export function applyAvatarFlat(root,originals,cache=new Map()){
+  paintHairPart(root);
   function convert(source){
     if(source.isMeshBasicMaterial)return source;
     if(!cache.has(source)){

@@ -54,7 +54,7 @@ export async function mountShellBand(root,signal){
     viewer=mountViewer(stage,{root:stage,modelUrl:'/experience/profile-granddaughter.glb',staticPose:true,
       initialYaw:65,portraitHeight:1.13,target:new Vector3(0,2.32,0),
       prepareModel(model){const hw=model.getObjectByName('headwear');if(hw)hw.visible=false;model.traverse(n=>{if(n.isMesh&&/^(LowBun\d*|_MeshInstance3D_8)$/.test(n.name))n.visible=false;});head=model.getObjectByName('Head');rebuild();},
-      pickSurface:{armed:()=>stage.dataset.pickHead==='true',targets:['Head2','HairCap','HairPart'],
+      pickSurface:{armed:()=>stage.dataset.pickHead==='true',targets:['Head2','HairCap'],
         accept(model,point){const detail=coordinatesFromHeadLocal(head.worldToLocal(point.clone()));
           if(detail.elevation>=-25)stage.dispatchEvent(new CustomEvent('braid-attachment-pick',{detail}));}},
       onError:error=>{stage.textContent='预览加载失败：'+error.message;}

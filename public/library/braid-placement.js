@@ -4,7 +4,7 @@ import {SCALP_CENTER,scalpSurfacePoint} from './scalp-surface.js';
 const radii=new T.Vector3(.306,.328,.316);
 const center=SCALP_CENTER;
 const rad=T.MathUtils.degToRad,deg=T.MathUtils.radToDeg;
-const native={shell:[0,50],single:[deg(1.95),deg(.11)],double:[deg(1.65),deg(.11)],array:[180,deg(.11)],
+const native={shell:[0,50],forehead:[0,16],single:[deg(1.95),deg(.11)],double:[deg(1.65),deg(.11)],array:[180,deg(.11)],
   scalp:[0,21],bun:[180,16],wreath:[180,0],crown:[180,82]};
 export function defaultAttachment(style='crown',mode='classic'){
   const [azimuth,elevation]=mode==='ponytail'&&style==='single'?[146,30]:

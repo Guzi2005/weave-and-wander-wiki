@@ -1,5 +1,4 @@
 import * as T from '../vendor/three/build/three.module.js';
-import { scalpSurfaceNormal, scalpSurfacePoint } from './scalp-surface.js';
 
 export const shellForeheadBandDefaults = {
   count: 59,
@@ -55,7 +54,7 @@ function createNautilusPlaqueGeometry(w, h, shellColor) {
       for (let c = 0; c <= cols; c++) {
         const u = c / cols; // 0..1 left..right
         const xNorm = u * 2 - 1;
-        const corner = Math.max(0, (Math.abs(xNorm) - 0.72) * (Math.abs(yNorm) - 0.78));
+        const corner = Math.max(0, Math.abs(xNorm) - 0.72) * Math.max(0, Math.abs(yNorm) - 0.78);
         const taper = 1 - corner * 0.75;
         const x = xNorm * (w * 0.5) * taper;
         const y = yNorm * (h * 0.5) * taper;
@@ -69,6 +68,7 @@ function createNautilusPlaqueGeometry(w, h, shellColor) {
         const edgeAmber = Math.max(0, (Math.abs(yNorm) - 0.62) / 0.38) * 0.22;
         const sheen = 0.88 + 0.14 * (1 - Math.abs(xNorm * 0.4)) + 0.06 * Math.sin(yNorm * 3.1 + 0.5);
         const col = base.clone().multiplyScalar(sheen).lerp(amber, edgeAmber);
+        if (c === 0 || c === cols) col.multiplyScalar(0.74);
         if (holeDip > 0.38) col.lerp(holeShade, clamp((holeDip - 0.38) / 0.62, 0, 0.85));
         colors.push(col.r, col.g, col.b);
       }
@@ -115,10 +115,9 @@ function createNautilusPlaqueGeometry(w, h, shellColor) {
   return geo;
 }
 
-function browAngleForAzimuth(azRad) {
-  // 眉心正前（az=0）位于约 +16° 额头正中，经太阳穴向耳后轻缓落至约 +4°
-  const frontFactor = Math.cos(clamp(azRad, -Math.PI * 0.72, Math.PI * 0.72));
-  return degToRad(4 + 12.5 * Math.pow(Math.max(0, frontFactor), 0.75));
+// A tensioned band spans the hairline in one plane, including the rear ties.
+function bandPoint(az) {
+  return new T.Vector3(0.310 * Math.sin(az), 0.330 + 0.055 * Math.cos(az), -0.012 + 0.334 * Math.cos(az));
 }
 
 function addTwineTube(group, points, radius, color, name = 'Cord') {
@@ -167,12 +166,11 @@ export function buildShellForeheadBand(input = {}) {
   const plaques = new T.InstancedMesh(plaqueGeo, plaqueMat, p.count);
   plaques.name = 'ShellPlaques';
 
-  const upRef = new T.Vector3(0, 1, 0);
+  const localUp = new T.Vector3(0, 0.334, -0.055).normalize();
   const dummy = new T.Object3D();
   const baseColor = new T.Color('#ffffff');
   const warmTint = new T.Color('#f7ead7');
 
-  const centerTrack = [];
   const innerSkinTrack = [];
   const stitchUpper = [];
   const stitchLower = [];
@@ -181,20 +179,14 @@ export function buildShellForeheadBand(input = {}) {
   for (let i = 0; i < p.count; i++) {
     const u = p.count === 1 ? 0.5 : i / (p.count - 1);
     const az = (u - 0.5) * spanRad;
-    const el = browAngleForAzimuth(az);
-    const normal = scalpSurfaceNormal(az, el);
-    const rightDir = new T.Vector3().crossVectors(upRef, normal).normalize();
-    const localUp = new T.Vector3().crossVectors(normal, rightDir).normalize();
-
-    // 叠瓦倾角与逐片贴合高度微阶差，让前后贝片自然搭叠不穿插
-    const stepShift = (i % 2 === 0 ? 0.0005 : -0.0005) + 0.0032 * p.overlap;
-    const radialClearance = 0.0068 + (u * 0.0004) + (i % 2) * 0.00045;
-    const pos = scalpSurfacePoint(az, el, radialClearance);
+    const pos = bandPoint(az);
+    const rightDir = new T.Vector3(0.310 * Math.cos(az), -0.055 * Math.sin(az), -0.334 * Math.sin(az)).normalize();
+    const normal = rightDir.clone().cross(localUp);
 
     const pitch = p.overlap * 0.58; // 围绕 localUp 略微倾斜形成叠瓦搭接
     const yawJitter = (hash01(i + 1) - 0.5) * 0.045;
     const basis = new T.Matrix4().makeBasis(rightDir, localUp, normal);
-    dummy.position.copy(pos).addScaledVector(normal, stepShift * 0.2);
+    dummy.position.copy(pos);
     dummy.quaternion.setFromRotationMatrix(basis);
     dummy.rotateY(pitch);
     dummy.rotateZ(yawJitter);
@@ -205,19 +197,10 @@ export function buildShellForeheadBand(input = {}) {
     const chipTint = baseColor.clone().lerp(warmTint, hash01(i * 3.7 + 5) * 0.65);
     plaques.setColorAt(i, chipTint);
 
-    const holeOuter = scalpSurfacePoint(az, el, radialClearance + 0.0022);
-    const holeInner = scalpSurfacePoint(az, el, 0.0026);
-    centerTrack.push(holeOuter);
-    innerSkinTrack.push(holeInner);
-
-    // 照相可见穿在贝片正面的双股树皮绳缝线（每片上下微偏且沿法向略起伏）
-    const pulse = (i % 2 === 0 ? 0.0014 : 0.0005);
-    stitchUpper.push(
-      holeOuter.clone().addScaledVector(localUp, stitchOffsets[1]).addScaledVector(normal, pulse),
-    );
-    stitchLower.push(
-      holeOuter.clone().addScaledVector(localUp, stitchOffsets[0]).addScaledVector(normal, pulse),
-    );
+    const holeOuter = pos.clone().addScaledVector(normal, 0.003);
+    innerSkinTrack.push(pos.clone().addScaledVector(normal, -0.004));
+    stitchUpper.push(holeOuter.clone().addScaledVector(localUp, stitchOffsets[1]));
+    stitchLower.push(holeOuter.clone().addScaledVector(localUp, stitchOffsets[0]));
   }
   plaques.instanceMatrix.needsUpdate = true;
   if (plaques.instanceColor) plaques.instanceColor.needsUpdate = true;
@@ -228,11 +211,7 @@ export function buildShellForeheadBand(input = {}) {
   addTwineTube(group, stitchLower, 0.0018, p.cordColor, 'TwineStitchLower');
 
   // 贴肤侧防磨红植物纤维缠绕内绳（仅保留于前额至颞部内侧紧贴绳段）
-  const innerRedPoints = [];
-  for (let i = 1; i < innerSkinTrack.length - 1; i += 2) {
-    innerRedPoints.push(innerSkinTrack[i]);
-  }
-  addTwineTube(group, innerRedPoints, 0.0020, p.redFiberColor, 'RedInnerFiberWrap');
+  addTwineTube(group, innerSkinTrack, 0.0020, p.redFiberColor, 'RedInnerFiberWrap');
 
   // 两侧从末端贝片延伸至后脑系结的树皮绑绳 + 近端红植纤缠绕段
   for (const sign of [-1, 1]) {
@@ -243,30 +222,29 @@ export function buildShellForeheadBand(input = {}) {
     for (let s = 0; s <= 6; s++) {
       const t = s / 6;
       const az = T.MathUtils.lerp(startAz, redEndAz, t);
-      const el = T.MathUtils.lerp(browAngleForAzimuth(startAz), degToRad(1), t);
-      redSeg.push(scalpSurfacePoint(az, el, 0.0052));
+      redSeg.push(bandPoint(az));
     }
     cordSeg.push(redSeg[redSeg.length - 1].clone());
-    const napeAz = sign * Math.PI * 0.985;
+    const napeAz = sign * Math.PI;
     for (let s = 1; s <= 10; s++) {
       const t = s / 10;
       const az = T.MathUtils.lerp(redEndAz, napeAz, t);
-      const el = T.MathUtils.lerp(degToRad(1), degToRad(-3), t);
-      cordSeg.push(scalpSurfacePoint(az, el, 0.0046));
+      cordSeg.push(bandPoint(az));
     }
     // 后脑收结与轻垂绳尾
     const knotBase = cordSeg[cordSeg.length - 1].clone();
-    cordSeg.push(
+    const tails = [knotBase,
       knotBase.clone().add(new T.Vector3(sign * 0.014, -0.042, -0.024)),
       knotBase.clone().add(new T.Vector3(sign * 0.028, -0.105, -0.032)),
       knotBase.clone().add(new T.Vector3(sign * 0.034, -0.155, -0.022)),
-    );
+    ];
+    addTwineTube(group, tails, 0.002, p.cordColor, `Tail${sign}`);
     addTwineTube(group, redSeg, 0.0026, p.redFiberColor, `RedTransitionWrap${sign > 0 ? 'R' : 'L'}`);
     addTwineTube(group, cordSeg, 0.0020, p.cordColor, `RearBarkCord${sign > 0 ? 'R' : 'L'}`);
   }
 
   // 后脑结节小球体，收束左右绳端
-  const napeCenter = scalpSurfacePoint(Math.PI, degToRad(-3), 0.0056);
+  const napeCenter = bandPoint(Math.PI);
   const knotMesh = new T.Mesh(
     new T.IcosahedronGeometry(0.0062, 1),
     new T.MeshBasicMaterial({ color: p.cordColor }),
@@ -342,8 +320,10 @@ export function shellForeheadBandGLB(input = {}) {
       },
       doubleSided: true,
     }) - 1;
+    const attributes = { POSITION: pos, NORMAL: normal };
+    if (g.attributes.color) attributes.COLOR_0 = accessor(new Float32Array(g.attributes.color.array), 'VEC3', 5126);
     const meshIdx = doc.meshes.push({
-      primitives: [{ attributes: { POSITION: pos, NORMAL: normal }, indices: index, material: matIdx }],
+      primitives: [{ attributes, indices: index, material: matIdx }],
     }) - 1;
     doc.scenes[0].nodes.push(doc.nodes.length);
     doc.nodes.push({ name, mesh: meshIdx });

@@ -93,12 +93,12 @@ export async function mountShellForeheadBand(root, signal) {
 
     function place() {
       if (!band) return;
-      placementMatrix({ style: 'shell', ...placement.parameters() }).decompose(band.position, band.quaternion, band.scale);
+      placementMatrix({ style: 'forehead', ...placement.parameters() }).decompose(band.position, band.quaternion, band.scale);
       viewer?.invalidate();
     }
 
     const placement = mountPlacement(root, signal, place);
-    placement.reset('shell');
+    placement.reset('forehead');
 
     function release() {
       if (!band) return;
@@ -172,7 +172,7 @@ export async function mountShellForeheadBand(root, signal) {
       },
       pickSurface: {
         armed: () => stage.dataset.pickHead === 'true',
-        targets: ['Head2', 'HairCap', 'HairPart'],
+        targets: ['Head2', 'HairCap'],
         accept(model, point) {
           const detail = coordinatesFromHeadLocal(head.worldToLocal(point.clone()));
           if (detail.elevation >= -25) stage.dispatchEvent(new CustomEvent('braid-attachment-pick', { detail }));

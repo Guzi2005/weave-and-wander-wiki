@@ -48,6 +48,19 @@ import {mountImageView} from './image-view.js';
 import {openDialog,closeDialog,bindDialogMotion} from './lightbox-motion.js';
 import {createShelf} from '../experience/shelf-store.js';
 import {assetImagePath} from './asset-color-source.js';
+import {shellForeheadBandPage,mountShellForeheadBand} from './shell-forehead-band.js';
+
+const nodeEditors=new Map([
+  ['norse-band', {page:norsePage, mount:mountNorse}],
+  ['leg-warmers', {page:legWarmersPage, mount:mountLegWarmers}],
+  ['shell-band', {page:shellBandPage, mount:mountShellBand}],
+  ['shell-forehead-band', {page:shellForeheadBandPage, mount:mountShellForeheadBand}],
+  ['staff-badge', {page:staffBadgePage, mount:mountStaffBadge}],
+  ['armband', {page:armbandPage, mount:mountArmband}],
+  ['qipao', {page:qipaoPage, mount:mountQipao}],
+  ['aoqun', {page:aoqunPage, mount:mountAoqun}],
+  ['deang-aigala', {page:deangAigalaPage, mount:mountDeangAigala}],
+]);
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const assetHref=recordHref;
 const labels={all:'全部',models:'模型',images:'影像',drawings:'UV 图纸',motifs:'纹样',colors:'颜色',nodes:'节点样式',files:'参考资料',books:'图书画册'};
@@ -757,14 +770,8 @@ export function createAssetPreview(data){
       current=bunAccessory;
       return braidPage(current.variants,slug.startsWith('node-bun-')?slug.slice(5):current.initial);
     }
-    if(current?.entry?.id==='norse-band')return norsePage();
-    if(current?.entry?.id==='leg-warmers')return legWarmersPage();
-    if(current?.entry?.id==='shell-band')return shellBandPage();
-    if(current?.entry?.id==='staff-badge')return staffBadgePage();
-    if(current?.entry?.id==='armband')return armbandPage();
-    if(current?.entry?.id==='qipao')return qipaoPage();
-    if(current?.entry?.id==='aoqun')return aoqunPage();
-    if(current?.entry?.id==='deang-aigala')return deangAigalaPage();
+    const editor=nodeEditors.get(current?.entry?.id);
+    if(editor)return editor.page();
     if(current?.hairStyle)return hairPage(current.hairStyle);
     if(current?.families){
       // 发辫卡片同时收录参数化辫子族与符合发辫定义的游戏内发型。
@@ -867,14 +874,8 @@ export function createAssetPreview(data){
     if(current.record?.blackSilk || root.querySelector('.ap-sakura-plate'))return;
     mountSourceMaps(root);
     if(current.kind==='books')mountContentsScans(root,events.signal);
-    if(current?.entry?.id==='norse-band'){mountNorse(root,events.signal);return;}
-    if(current?.entry?.id==='leg-warmers'){mountLegWarmers(root,events.signal);return;}
-    if(current?.entry?.id==='shell-band'){mountShellBand(root,events.signal);return;}
-    if(current?.entry?.id==='staff-badge'){mountStaffBadge(root,events.signal);return;}
-    if(current?.entry?.id==='armband'){mountArmband(root,events.signal);return;}
-    if(current?.entry?.id==='qipao'){mountQipao(root,events.signal);return;}
-    if(current?.entry?.id==='aoqun'){mountAoqun(root,events.signal);return;}
-    if(current?.entry?.id==='deang-aigala'){mountDeangAigala(root,events.signal);return;}
+    const editor=nodeEditors.get(current?.entry?.id);
+    if(editor){editor.mount(root,events.signal);return;}
     if(current?.hairStyle){mountHair(root,events.signal);return;}
     if(current?.families||current?.children)return;
     if(current?.variants){mountBraid(root,current.variants,events.signal);return;}

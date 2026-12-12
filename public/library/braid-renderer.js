@@ -271,7 +271,7 @@ export function mountBraidRenderer(container,initialParams,signal) {
       initialYaw:frame.yaw,portraitHeight:frame.height,target:frame.target,
       pickSurface:{
         armed:()=>container.dataset.pickHead==='true',
-        targets:['Head2','HairCap','HairPart'],
+        targets:['Head2','HairCap'],
         accept(model,worldPoint){
           const head=model.getObjectByName('Head');
           const point=head.worldToLocal(worldPoint.clone());
@@ -296,10 +296,8 @@ export function mountBraidRenderer(container,initialParams,signal) {
           if(/^(LowBun\d*|_MeshInstance3D_8)$/.test(node.name))node.visible=false;
           for(const mat of [].concat(node.material))costumeInk(mat);
         });
-        for(const name of ['HairCap','HairPart']){
-          const hair=model.getObjectByName(name);
-          if(hair)for(const material of [].concat(hair.material))hairMaterials.add(material);
-        }
+        const hair=model.getObjectByName('HairCap');
+        if(hair)for(const material of [].concat(hair.material))hairMaterials.add(material);
         appearanceAdapter=createAvatarAppearance(model,costumeInk);
         outfitAdapter=createAvatarOutfit(model,{styleMaterial:costumeInk,invalidate:()=>{environment=null;if(mesh&&!pending)pending=requestAnimationFrame(rebuild);appearanceAdapter?.refitJewelry();viewer?.invalidate();},
           onError:error=>container.dispatchEvent(new CustomEvent('avatar-outfit-error',{bubbles:true,detail:error}))});
