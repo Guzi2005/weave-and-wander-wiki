@@ -43,8 +43,16 @@ test('故宫名画记仅保留三项服饰相关专题及各自的展址与横�
   }
 });
 
-test('条目按坐标加载本地街区图，点图可在开放街图中查看同一地点',()=>{
-  for(const r of resources.filter(r=>r.coordinates)){
+test('站点不显示运营机构的地理位置，旧站点带有坐标也不绘图',()=>{
+  const [museum,site]=parents;
+  assert.equal(site.place,undefined);
+  assert.equal(site.coordinates,undefined);
+  assert.equal(entryLocationMapHTML({...museum,kind:'websites'}),'');
+  for(const row of resources.filter(r=>r.kind==='websites'))assert.equal(entryLocationMapHTML(row),'',row.title);
+});
+
+test('实体条目按坐标加载本地街区图，点图可在开放街图中查看同一地点',()=>{
+  for(const r of resources.filter(r=>r.coordinates&&r.kind!=='websites')){
     const {lat,lng}=r.coordinates;
     const html=entryLocationMapHTML(r);
     const path='/assets/research/locations/'+lat+','+lng+'.webp';
@@ -70,10 +78,10 @@ test('机构、站点与各展览的条目和图谱均双向互通，关联不�
       assert.equal(graph.get(key(r.id)).edges.filter(e=>e.href===key(target.id)).length,1);
     }
   }
+  const html=entryLocationMapHTML(parents[0]);
+  assert.match(html,/data-entry-map-region="156"/);
+  assert.match(html,/href="#\/region\/110000"/);
   for(const r of parents){
-    const html=entryLocationMapHTML(r);
-    assert.match(html,/data-entry-map-region="156"/);
-    assert.match(html,/href="#\/region\/110000"/);
     assert.ok(readFileSync(new URL('../public'+(r.logo||r.cover),import.meta.url)).length);
   }
 });

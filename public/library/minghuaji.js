@@ -57,7 +57,7 @@ export const palaceMuseumResources = [
   {
     id:siteId, title:'故宫名画记', kind:'websites', curated:true, host:'故宫博物院',
     url:site + '/', cover:assets + 'minghuaji.png', coverFit:'contain', logo:assets + 'minghuaji.png',
-    country:'中国', place:address, regionId:'110000', coordinates, nodeRefs:['#/atlas/region/110000'],
+    country:'中国',
     summaryOrigin:'original-edited',
     summary:'故宫名画记是故宫博物院官网的中国古代绘画鉴赏栏目，收录《清明上河图》《韩熙载夜宴图》《千里江山图》等院藏名作。画面可连续放大，画中标注还提供音视频导览和相关论文。',
     relatedResources:[museumId, ...exhibitionIds],

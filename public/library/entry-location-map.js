@@ -21,7 +21,8 @@ const streetMaps = new Set([
   '31.206218,121.410545', '26.651213,106.639051', '31.232619,121.466619', '-15.4758,145.2471',
 ]);
 
-export function entryLocationMapHTML({ regionId, coordinates, place, address } = {}) {
+export function entryLocationMapHTML({ kind, regionId, coordinates, place, address } = {}) {
+  if (kind === 'websites') return '';
   const lat = Number(coordinates?.lat);
   const lng = Number(coordinates?.lng);
   if (!regionId || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat)>90 || Math.abs(lng)>180) return '';
