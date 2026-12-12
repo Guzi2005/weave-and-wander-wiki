@@ -301,6 +301,13 @@ export function createAssetPreview(data){
     if(!isBook(item.record))return '';
     const rows=[],notes=[];
     const titles=item.record.bookTitles;
+    const catalog=item.record.mapCatalog;
+    if(catalog){
+      rows.push(`<dt>相关地图</dt><dd><a href="${escape(catalog.mapHref)}">${escape(item.record.place)}地图版本</a></dd>`);
+      if(catalog.org)rows.push(`<dt>关联机构</dt><dd><a href="${escape(catalog.org.href)}">${escape(catalog.org.title)}</a></dd>`);
+      if(catalog.place)rows.push(`<dt>出版地</dt><dd>${escape(catalog.place)}</dd>`);
+      rows.push(`<dt>著录出处</dt><dd><a href="${escape(catalog.url)}" target="_blank" rel="noreferrer">查看原始资料</a></dd>`);
+    }
     for(const [label,value] of [['中文书名',titles?.chinese],['外文书名',titles?.foreign],['副标题',titles?.subtitle]]){
       if(value)rows.push(`<dt>${label}</dt><dd>${escape(value)}</dd>`);
     }
@@ -367,7 +374,7 @@ export function createAssetPreview(data){
     return `<div class="ap-book-catalog"${reviewAttribute(item,entry,'catalog')}><h2>基本信息</h2><dl class="ich-facts">${rows.join('')}</dl>${detailBlock}${notes.map(note=>`<p>${escape(note)}</p>`).join('')}${evidence}</div>`;
   }
   function reviewAttribute(item,entry,section){
-    return entry?.aiSections?.includes(section)?` data-ai-section="${escape(canonicalBookId(item.id))}:${section}"`:'';
+    return (item.record?.mapCatalog||entry?.aiSections?.includes(section))?` data-ai-section="${escape(canonicalBookId(item.id))}:${section}"`:'';
   }
   function bookContents(item){
     if(!isBook(item.record))return '';

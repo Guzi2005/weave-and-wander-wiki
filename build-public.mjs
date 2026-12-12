@@ -1,3 +1,4 @@
+import {includeMapBooks} from './public/library/map-sources.js';
 import sharp from 'sharp';
 import {isBookRecord} from './public/library/book-subjects.js';
 import {build as bundleWorker} from 'esbuild';
@@ -31,7 +32,7 @@ let db;
 try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'utf8')); }
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
 normalizeImportedBookIds(db);
-addLiangshanRecords(db); includePrintBook(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addAustralianMuseumRecords(db); normalizeModelCatalogRecords(db);
+addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addAustralianMuseumRecords(db); normalizeModelCatalogRecords(db);
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;

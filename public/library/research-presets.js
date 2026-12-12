@@ -1,3 +1,4 @@
+import {mapInstitutions} from './map-sources.js';
 import {palaceMuseumResources} from './minghuaji.js';
 
 export const chinaIchMuseum = {
@@ -41,6 +42,7 @@ const ltsMasthead='/assets/research/lts/site.png';
 const ltsSource=(title,path)=>({author:ltsName,title,url:ltsHome+path,accessed:'2026-12-13'});
 
 const presets=[
+  ...mapInstitutions,
   {
     id:'lt-lts', kind:'institutions', institutionType:'协会与学会',
     title:'立陶宛民间艺术家协会', names:[{lang:'lt',text:ltsName},{lang:'lt',text:'LTS'}],

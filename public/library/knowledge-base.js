@@ -1,5 +1,6 @@
 import {readPageJSON} from './read-page-json.js';
 import {uyghurPrintBook} from './uyghur-print-book.js';
+import {chinaDivisionArticle} from './china-prefectures.js';
 import {sichuanProvinceMap,renderSichuanDivision} from './sichuan-divisions.js';
 import {guizhouProvinceMap,renderGuizhouDivision,guizhouDivision,guizhouTown} from './guizhou-divisions.js';
 import {renderLiangshanBranch,liangshanBranchLink} from './liangshan-branches.js';
@@ -126,9 +127,9 @@ export function renderKnowledgeArticle(id,knowledge){
   }
   const division = renderSichuanDivision(id);
   if (division) return division;
-  const province=knowledge.provinceMap.get(id);if(!province)return null;
+  const province=knowledge.provinceMap.get(id);if(!province)return chinaDivisionArticle(id,knowledge)||null;
   const ethnics=regionEthnicities(knowledge,id);
   const notes=ethnics.map(row=>({label:row.name,text:row.distribution.find(edge=>edge.region===id).note}));
   const museums=chinaIchMuseum.regionId===id?section('博物馆',`<p><a href="${researchEntryHref(chinaIchMuseum)}">${escape(chinaIchMuseum.title)}</a></p>`):'';
-  return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],province.name)}<div class="rm-eyebrow">Region entry</div><h1>${escape(province.name)}</h1><p class="rm-lead">${escape(province.geography)}</p>${sichuanProvinceMap(id)}${guizhouProvinceMap(id)}${section('地域与服饰',`<p>${escape(province.clothing)}</p>${renderExcerpts(province.clothingExcerpts)}`,province.id+':clothing')}${section('民族与文化',`<div class="rm-ethnic-chips">${ethnics.map(row=>link(row.id,row.name)).join('')}</div>`)}<div class="rm-actions">${link('china','中国地域索引')}${link('ethnic-index','民族索引')}</div>${museums}${references(province,ethnics,notes)}`;
+  return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],province.name)}<div class="rm-eyebrow">Region entry</div><h1>${escape(province.name)}</h1><p class="rm-lead">${escape(province.geography)}</p><p><a href="#/atlas?country=china&amp;region=${id}&amp;focus=1">查看下辖地区地图</a></p>${sichuanProvinceMap(id)}${guizhouProvinceMap(id)}${section('地域与服饰',`<p>${escape(province.clothing)}</p>${renderExcerpts(province.clothingExcerpts)}`,province.id+':clothing')}${section('民族与文化',`<div class="rm-ethnic-chips">${ethnics.map(row=>link(row.id,row.name)).join('')}</div>`)}<div class="rm-actions">${link('china','中国地域索引')}${link('ethnic-index','民族索引')}</div>${museums}${references(province,ethnics,notes)}`;
 }

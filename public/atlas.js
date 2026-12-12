@@ -1,3 +1,5 @@
+import {includeMapBooks} from './library/map-sources.js';
+import {chinaDivisions,chinaDivision} from './library/china-prefectures.js';
 import {matchTechniques,divisions,withinRegion} from './library/technique-catalog.js';
 import {researchEntryHref} from './library/research-routes.js';
 import {breadcrumb} from './library/breadcrumb.js';
@@ -17,6 +19,7 @@ const hrefFor = (dimension,value) => '#/atlas/' + dimension + '/' + encodeURICom
 
 // The editor can add named categories below its 服装 or 服饰类别 tree.
 export function atlasRecords(bootstrap) {
+  includeMapBooks(bootstrap.data);
   const byId = new Map((bootstrap.state?.trees || LIBRARY_TAGS).map(tag=>[tag.id,tag]));
   function isGarmentCategory(tag) {
     let parent=byId.get(tag.parentId);
@@ -96,6 +99,7 @@ function atlasDirectory(el,knowledge,country,regions,onRegion){
     groups.push({parent,section,links,title});
   }
   entries(china,'省级地域',knowledge.provinces);
+  entries(china,'地市与直辖区县',chinaDivisions);
   entries(china,'民族目录',knowledge.ethnicities);
   function filter(){
     const query=input.value.trim().toLowerCase();
@@ -254,13 +258,14 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
       directory.setCountry(country);
     };
     const regions=new Map([...nodes.filter(n=>n.dimension==='region').map(n=>[n.value,n.label]),
-      ...knowledge.provinces.map(row=>[row.id,row.name]),...divisions.map(row=>[row.id,row.name])]);
+      ...knowledge.provinces.map(row=>[row.id,row.name]),...divisions.map(row=>[row.id,row.name]),...chinaDivisions.map(row=>[row.id,row.name])]);
     function chooseRegion(id){
       const query=new URLSearchParams(params);
       query.delete('focus');query.delete('layer');
       if(id){
         query.set('region',id);
-        if(/^\d{6}$/.test(id)||id==='world-156')query.set('country','china');else query.delete('country');
+        if(chinaDivision(id))query.set('focus','1');
+        if(chinaDivision(id)||/^\d{6}$/.test(id)||id==='world-156')query.set('country','china');else query.delete('country');
       }else query.delete('region');
       location.hash='/atlas?'+(query.size?query:'view=ensembles');
     }

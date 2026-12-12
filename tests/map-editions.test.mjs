@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {adminCountries} from '../public/library/adm1.js';
+import {mapEditions,mapVersionSection} from '../public/library/map-editions.js';
+import {includeMapBooks,mapBooks,mapInstitutions} from '../public/library/map-sources.js';
+import {lithuaniaSwatch,lithuaniaLayerLabel} from '../public/library/lithuania-map.js';
+
+test('专题版次可回溯图版与书目，地图只用短后缀',async()=>{
+  for(const [code,country] of Object.entries(adminCountries)){
+    const {ethnic,costume}=mapEditions(country.key);
+    const data=JSON.parse(await readFile(new URL('../public/library/'+country.key+'-ethnography.geo.json',import.meta.url)));
+    assert.equal(data.source.url,ethnic.book.url);
+    assert.equal(new Set(data.features.map(f=>f.properties.id)).size,{poland:19,belarus:6,russia:11}[country.key]);
+    const html=mapVersionSection(country,code,String);
+    assert.ok(html.includes('data-ai-section="world-'+code+':map-editions"'));
+    for(const view of [ethnic,costume]){
+      assert.match(view.label,/（.{1,8}）$/u);
+      assert.ok(html.includes('#/asset/'+view.book.id));
+    }
+    for(const point of costume.points){
+      assert.ok(Number.isFinite(point.lat)&&Number.isFinite(point.lon)&&point.ref);
+      assert.ok(html.includes(point.url));
+    }
+  }
+  assert.equal(lithuaniaLayerLabel('county'),'行政县');
+  assert.equal(lithuaniaLayerLabel('ethnic'),'民族志区域（EKGT）');
+  for(let i=0;i<5;i++)assert.equal(lithuaniaSwatch('ethnic',i),lithuaniaSwatch('county',i));
+});
+
+test('地图书目可重复加载、保留本地条目，关联机构双向可达',()=>{
+  const local={id:mapBooks[0].id,title:'本地修订'};
+  const db={records:[local]};
+  includeMapBooks(db);includeMapBooks(db);
+  assert.equal(db.records.length,mapBooks.length);
+  assert.equal(db.records[0],local);
+  for(const book of mapBooks.filter(r=>r.org)){
+    const org=mapInstitutions.find(o=>o.id===book.org);
+    const record=db.records.find(r=>r.id===book.id);
+    assert.ok(org.relatedLinks.some(link=>link.href==='#/asset/'+book.id));
+    assert.ok(record.mapCatalog.org.href.endsWith('/'+org.id));
+  }
+});

@@ -3126,6 +3126,28 @@
   ]
  },
  "WW-BIB-FDCAP-1991": {
+  "contributors": [
+   {"role": "著者", "name": "Henryk Matyka"},
+   {"role": "绘者", "name": "Mark Attrill"}
+  ],
+  "editions": [
+   {
+    "year": "1991",
+    "statement": "作者自版",
+    "title": "The Folk Dance & Costume Atlas of Poland",
+    "place": "Rainham, Essex",
+    "publisher": "Henryk Matyka",
+    "source": "https://bhp.ihpan.edu.pl/index.php?KatID=0&typ=record&001=IHPAN22217157",
+    "scan": {
+     "item": "folkdancecostume0000unse",
+     "pages": [
+      {"label": "扉页", "leaf": 5, "index": 4},
+      {"label": "版权页", "leaf": 6, "index": 5},
+      {"label": "末页", "leaf": 595, "index": 594}
+     ]
+    }
+   }
+  ],
   "nativeTerms": {
    "pl": [
     "Warmia",
@@ -3156,8 +3178,23 @@
    ],
    [
     "ISBN",
-    "0951820303",
-    "PDF 第 6 页"
+    "0951820303 / 9780951820308",
+    "版权页（ISBN-10）及相应 ISBN-13"
+   ],
+   [
+    "页数",
+    "iv, 583 页",
+    "原书前置页和索引末页"
+   ],
+   [
+    "语言",
+    "英语",
+    "原书"
+   ],
+   [
+    "印刷",
+    "Britton & Walland Printers Ltd.",
+    "版权页"
    ]
   ],
   "toc": [],
@@ -3174,8 +3211,8 @@
    ],
    [
     "内容简介（据原书编写）",
-    "PDF 第 9–11、14 页",
-    "按地区介绍波兰民间舞蹈，把服装、音乐和舞步放在同一地域传统中考察，并记录部分地区的婚俗与舞蹈特点。"
+    "作者导言，第 2 页",
+    "Henryk Matyka 从波兰东北部的瓦尔米亚和马祖里写起，逐地介绍当地的服饰与舞蹈。各章先交代地域、历史与族群，再介绍服装，尤其是礼拜、婚礼等场合穿的盛装。书中还记录地方乐器、乐队组成与舞步。在舞步资料较少的地区，作者用婚礼习俗说明舞蹈出现的场合。"
    ]
   ],
   "tocSource": "PDF 书签",

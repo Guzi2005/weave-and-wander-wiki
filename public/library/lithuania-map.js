@@ -4,7 +4,7 @@ const ethnicIds=new Set(['AUKSTAITIJA','ZEMAITIJA','SUVALKIJA','DZUKIJA','MINOR'
 const countyIds=new Set(['AL','KU','KL','MR','PN','SA','TA','TE','UT','VL']);
 export const lithuaniaLayers={
   ethnic:{
-    name:'民族志区域',source:'EKGT 2025',
+    name:'民族志区域',source:'EKGT',
     attribution:'立陶宛民族文化保护委员会（EKGT）2025 年核准图，边界采用 2025 年 3 月空间数据，另叠加区域公园范围',
     file:'lithuania-ethnography.geo.json'},
   county:{name:'行政县',file:'lithuania-counties.geo.json'}
@@ -54,7 +54,7 @@ export function renderLithuaniaMap(){
 }
 function renderCredit(layer){
   if(layer==='ethnic'){
-    return `<p class="lt-map-note">相邻民族志区域之间常有 10–15 公里宽的文化过渡带。维尔纽斯和考纳斯市区依照原图留白。委员会说明中列出的例外包括维尔纽斯的 Pavilnių、Verkių 区域公园和考纳斯市内的 Kauno marių 区域公园部分。</p><p class="lt-map-credit">保护区边界取自 <a href="https://services.arcgis.com/xyrPaheAKnQkwhNT/arcgis/rest/services/Lietuvos_saugomos_teritorijos_WFL1/FeatureServer/1" target="_blank" rel="noopener noreferrer">Regioniniai parkai</a>。民族志区域界线取自 Etninės kultūros globos taryba. ${mapReference(ethnicSource,'Lietuvos etnografiniai regionai')} [地理数据]. Viešoji įstaiga Statybos sektoriaus vystymo agentūra, 2025-03-04 [引用日期 2026-12-04].</p><p class="lt-map-credit">委员会于 2025 年 5 月 13 日核准更新图，修订了基层行政界线与地名。Etninės kultūros globos taryba. ${mapReference(ekgt,'Lietuvos etnografinių regionų žemėlapis','2025 m. gegužės 13 dienos EKGT nutarimu patvirtintas')} [地图/在线]. 2025-05-13 [引用日期 2026-12-04].</p>`;
+    return `<p class="lt-map-note">相邻民族志区域之间常有 10–15 公里宽的文化过渡带。维尔纽斯和考纳斯市区依照原图留白。委员会说明中列出的例外包括维尔纽斯的 Pavilnių、Verkių 区域公园和考纳斯市内的 Kauno marių 区域公园部分。</p><p class="lt-map-credit">保护区边界取自 <a href="https://services.arcgis.com/xyrPaheAKnQkwhNT/arcgis/rest/services/Lietuvos_saugomos_teritorijos_WFL1/FeatureServer/1" target="_blank" rel="noopener noreferrer">Regioniniai parkai</a>。民族志区域界线取自 Etninės kultūros globos taryba. ${mapReference(ethnicSource,'Lietuvos etnografiniai regionai')} [地理数据]. Viešoji įstaiga Statybos sektoriaus vystymo agentūra, 2025-03-04 [引用日期 2026-12-04].</p><p class="lt-map-credit"><a href="#/research/institutions/entries/ekgt">立陶宛民族文化保护委员会</a>于 2025 年 5 月 13 日核准更新图，修订了基层行政界线与地名。Etninės kultūros globos taryba. ${mapReference(ekgt,'Lietuvos etnografinių regionų žemėlapis','2025 m. gegužės 13 dienos EKGT nutarimu patvirtintas')} [地图/在线]. 2025-05-13 [引用日期 2026-12-04].</p>`;
   }
   return `<p class="lt-map-credit">VĮ Registrų centras, Adresų registras. ${mapReference(countySource,'Lietuvos Respublikos apskritys')} [地理数据]. UAB „Hnit Baltic“, 2026-03 [引用日期 2026-12-04]. CC BY 4.0.</p>`;
 }
@@ -63,7 +63,7 @@ function pathForGeometry(geometry){
   return polygons.flatMap(polygon=>polygon.map(ring=>ring.map(([lon,lat],i)=>(i?'L':'M')+((lon-20.8)*92+9).toFixed(2)+' '+((56.50-lat)*160+8).toFixed(2)).join('')+'Z')).join('');
 }
 export function lithuaniaSwatch(layer,index){
-  return (layer==='ethnic'?'lt-ethnic-':'lt-swatch-')+index;
+  return 'lt-swatch-'+index;
 }
 export function renderLithuaniaFeatures(features,layer,selected=''){
   const label=lithuaniaLayers[layer].name;

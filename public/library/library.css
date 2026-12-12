@@ -692,7 +692,6 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .lt-map-area:hover path,.lt-map-area:focus-visible path{stroke:#1b635a;stroke-width:1.4}
 .lt-map-park path{fill:#fff;stroke:none}
 .lt-map-excluded path{fill:#fff;stroke:#a8b3ad}
-.lt-ethnic-0{--lt-fill:#c9edaa}.lt-ethnic-1{--lt-fill:#efaead}.lt-ethnic-2{--lt-fill:#f7f1ad}.lt-ethnic-3{--lt-fill:#f6cd87}.lt-ethnic-4{--lt-fill:#b1cbea}
 .lt-map-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:.35rem .65rem;padding:0!important;list-style:none}
 .lt-map-legend li{margin:0!important}.lt-map-legend a{display:flex;gap:.45rem;align-items:baseline;padding:.2rem 0;line-height:1.5}
 .lt-map-legend small{display:block;color:var(--ink-soft);font-size:.78em}.lt-map-legend i,.lt-map-caption i{display:inline-block;flex:none;width:.76em;height:.76em;background:var(--lt-fill);border:1px solid #5f8a80b3}

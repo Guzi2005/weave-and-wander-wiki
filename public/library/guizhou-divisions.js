@@ -78,7 +78,7 @@ export function renderGuizhouDivision(id) {
   const towns = townsIn(id);
   return `${breadcrumbHTML(...crumbs,row.name)}<div class="rm-eyebrow">Division entry</div><h1>${row.name}</h1>
     <dl class="ich-facts"><dt>上级行政区</dt><dd>${link(parent)}</dd><dt>行政区划代码</dt><dd>${id}</dd></dl>
-    ${mapSection(prefecture ? id : row.parent, prefecture ? null : id)}
+    ${mapSection(directory[id] ? id : row.parent, directory[id] ? null : id)}
     ${towns.length ? townSection(towns) : ''}`;
 }
 

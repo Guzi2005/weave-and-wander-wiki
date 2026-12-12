@@ -31,3 +31,6 @@
 .av-children .av-face{fill:#eef5ed;stroke:#548881}
 .av-children .av-face:hover,.av-children .av-face.av-selected{fill:#bedfd6}
 .av-map:has(.av-surface:active) .av-face{transition:none}
+.av-divisions[data-layer=costume] .av-face{stroke:var(--indigo,#464c83);stroke-width:10;stroke-linecap:round;pointer-events:stroke}
+.av-divisions[data-layer=costume] .av-face:is(:hover,:focus-visible,.av-selected){stroke:#b64f57;stroke-width:14}
+.av-name{max-width:70%}

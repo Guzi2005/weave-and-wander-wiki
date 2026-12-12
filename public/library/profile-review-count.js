@@ -1,3 +1,4 @@
+import {includeMapBooks} from './map-sources.js';
 import {reviewUpdateKey} from './ai-reviews.js';
 import {hasPermission} from './account-permissions.js';
 
@@ -14,6 +15,7 @@ async function entries(){
   if(!response.ok)throw new Error('书目读取失败');
   const {data,state={}}=await response.json();
   includePrintBook(data);
+  includeMapBooks(data);
   const snapshot=new Map(Object.entries(LIBRARY_KEYS).map(([field,key])=>[key,state[field]]));
   data.records=deriveLibrary(data,LIBRARY_TAGS,(key,fallback)=>snapshot.get(key)??fallback,state.autosaves).records;
   return createAssetPreview(data).bookReviewEntries();
