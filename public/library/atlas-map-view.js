@@ -278,7 +278,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
             if(controller.signal.aborted)return [];
             slice=performance.now();
           }
-          shapes.push({name:row.name,id:row.id,d:geometryPath(row.feature.geometry,subdivisionPoint,id==='lithuania'?3:2)});
+          shapes.push({name:row.name,id:row.id,isPark:row.protected,d:geometryPath(row.feature.geometry,subdivisionPoint,id==='lithuania'?3:2)});
         }
         return shapes;
       }).catch(error=>{datasets.delete(datasetKey);throw error;}));
@@ -294,7 +294,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
       for(const [index,row] of rows.entries()){
         if(id==='japan'&&row.id.length>12)continue;
         if(id==='lithuania'&&!row.id){
-          const area=svgNode('path',{class:'av-lt-excluded',d:row.d,'data-name':row.name});
+          const area=svgNode('path',{class:row.isPark?'av-lt-park':'av-lt-excluded',fill:'#438b68','fill-rule':'evenodd',d:row.d,'data-name':row.name});
           const title=svgNode('title');title.textContent=row.name;area.append(title);group.append(area);continue;
         }
         if(!row.name){layer.append(svgNode('path',{class:'av-border',d:row.d}));continue;}

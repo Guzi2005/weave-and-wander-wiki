@@ -43,7 +43,7 @@ export function renderLithuaniaMap(){
 }
 function renderCredit(layer){
   if(layer==='ethnic'){
-    return `<p class="lt-map-note">相邻民族志区域之间常有 10–15 公里宽的文化过渡带。灰色表示维尔纽斯与考纳斯未划入民族志区域的市区，两市部分受保护的公园仍归属相应区域。</p><p class="lt-map-credit">界线取自 Etninės kultūros globos taryba. ${mapReference(ethnicSource,'Lietuvos etnografiniai regionai')} [地理数据]. Viešoji įstaiga Statybos sektoriaus vystymo agentūra, 2025-03-04 [引用日期 2026-12-04].</p><p class="lt-map-credit">委员会于 2025 年 5 月 13 日核准更新图，修订了基层行政界线与地名。Etninės kultūros globos taryba. ${mapReference(ekgt,'Lietuvos etnografinių regionų žemėlapis','2025 m. gegužės 13 dienos EKGT nutarimu patvirtintas')} [地图/在线]. 2025-05-13 [引用日期 2026-12-04].</p>`;
+    return `<p class="lt-map-note">相邻民族志区域之间常有 10–15 公里宽的文化过渡带。灰色为维尔纽斯和考纳斯未划入五个民族志区域的市区。绿色标出三处例外，即维尔纽斯的 Pavilnių、Verkių 区域公园和考纳斯市内的 Kauno marių 区域公园部分。</p><p class="lt-map-credit">保护区边界取自 <a href="https://services.arcgis.com/xyrPaheAKnQkwhNT/arcgis/rest/services/Lietuvos_saugomos_teritorijos_WFL1/FeatureServer/1" target="_blank" rel="noopener noreferrer">Regioniniai parkai</a>。民族志区域界线取自 Etninės kultūros globos taryba. ${mapReference(ethnicSource,'Lietuvos etnografiniai regionai')} [地理数据]. Viešoji įstaiga Statybos sektoriaus vystymo agentūra, 2025-03-04 [引用日期 2026-12-04].</p><p class="lt-map-credit">委员会于 2025 年 5 月 13 日核准更新图，修订了基层行政界线与地名。Etninės kultūros globos taryba. ${mapReference(ekgt,'Lietuvos etnografinių regionų žemėlapis','2025 m. gegužės 13 dienos EKGT nutarimu patvirtintas')} [地图/在线]. 2025-05-13 [引用日期 2026-12-04].</p>`;
   }
   return `<p class="lt-map-credit">VĮ Registrų centras, Adresų registras. ${mapReference(countySource,'Lietuvos Respublikos apskritys')} [地理数据]. UAB „Hnit Baltic“, 2026-03 [引用日期 2026-12-04]. CC BY 4.0.</p>`;
 }
@@ -53,8 +53,9 @@ function pathForGeometry(geometry){
 }
 export function renderLithuaniaFeatures(features,layer,selected=''){
   const label=lithuaniaLayers[layer].name;
-  const shapes=features.map(({geometry,properties:{id,name,nativeName}},index)=>{
+  const shapes=features.map(({geometry,properties:{id,name,nativeName,protected:isPark}},index)=>{
     const path=`<path fill-rule="evenodd" d="${pathForGeometry(geometry)}"></path>`;
+    if(isPark)return `<g fill="#438b68"><title>${esc(name)}</title>${path}</g>`;
     if(!id)return `<g class="lt-map-excluded"><title>${esc(name)}</title>${path}</g>`;
     return `<a class="lt-map-area lt-swatch-${index}" href="${recordHref(id)}" ${selected===id?'aria-current="page"':''} aria-label="${esc(name+' · '+nativeName)}"><title>${esc(name+' · '+nativeName)}</title>${path}</a>`;
   }).join('');
@@ -64,7 +65,7 @@ export function renderLithuaniaFeatures(features,layer,selected=''){
     if(!current)return '';
     return `${svg}<p class="lt-map-caption"><i></i>${esc(current.properties.name)}</p><a class="lt-map-parent" href="#/region/world-440${layer==='county'?'?layer=counties':''}">立陶宛 · ${label}地图</a>`;
   }
-  const rows=features.filter(f=>f.properties.id).map(({properties:{id,name,nativeName}},index)=>`<li><a class="lt-swatch-${index}" href="${recordHref(id)}"><i></i><span>${esc(name)}<small>${languageText(nativeName,'lt')}</small></span></a></li>`).join('');
+  const rows=features.filter(f=>f.properties.id).map(({properties:{id,name,nativeName,protected:isPark}},index)=>`<li><a class="lt-swatch-${index}" href="${recordHref(id)}"><i></i><span>${esc(name)}<small>${languageText(nativeName,'lt')}</small></span></a></li>`).join('');
   return `${svg}<ul class="lt-map-legend">${rows}</ul>${renderCredit(layer)}`;
 }
 function loadInto(element,layer,id=''){

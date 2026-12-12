@@ -1,4 +1,4 @@
-"""Extract tagged region vectors from EKGT's GeoPDF; requires pypdf.
+"""Extract tagged region vectors from EKGT's GeoPDF; requires pypdf and shapely.
 
 Run from the repository root with an optional local copy of the source PDF.
 The WMS 1.1.1 request fixes the longitude/latitude axis order and viewport.
@@ -11,6 +11,37 @@ from pathlib import Path
 from urllib.request import urlopen
 
 from pypdf import PdfReader
+from shapely.geometry import shape, mapping, MultiPolygon
+from shapely import set_precision, union_all
+
+PARKS_URL = ("https://services.arcgis.com/xyrPaheAKnQkwhNT/arcgis/rest/services/"
+             "Lietuvos_saugomos_teritorijos_WFL1/FeatureServer/1/query?"
+             "where=1%3D1&outFields=*&outSR=4326&maxAllowableOffset=0.00015&f=geojson")
+
+
+def apply_park_exceptions(data, parks):
+    # https://ekgt.lt/etnografiniai-regionai/zemelapis/
+    cities = data["features"][-1]
+    boundary = shape(cities["geometry"])
+    codes = {"0700000000023", "0700000000028", "0700000000021"}
+    parts = []
+    for feature in parks["features"]:
+        props = feature["properties"]
+        if props["id"] not in codes:
+            continue
+        park = shape(feature["geometry"]).buffer(0).intersection(boundary)
+        if park.geom_type == "GeometryCollection":
+            park = MultiPolygon([part for part in park.geoms if part.geom_type == "Polygon"])
+        assert park.area > 0
+        parts.append(park)
+        data["features"].append({"type": "Feature", "properties": {
+            "id": "", "protected": True, "name": props["pavadinima"],
+            "nativeName": props["pavadinima"]}, "geometry": mapping(set_precision(park, .00001))})
+    assert len(parts) == 3
+    cities["geometry"] = mapping(set_precision(boundary.difference(union_all(parts)), .00001))
+    data["parkSource"] = PARKS_URL
+    return data
+
 
 URL = ("https://www.geoportal.lt/mapproxy/etnografinis_zemelapis?"
        "SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=Etnografiniai_regionai"
@@ -98,5 +129,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     content = args.pdf.read_bytes() if args.pdf else urlopen(URL, timeout=90).read()
     destination = Path("public/library/lithuania-ethnography.geo.json")
-    destination.write_text(json.dumps(extract(PdfReader(BytesIO(content))), ensure_ascii=False,
+    parks = json.load(urlopen(PARKS_URL, timeout=90))
+    data = apply_park_exceptions(extract(PdfReader(BytesIO(content))), parks)
+    destination.write_text(json.dumps(data, ensure_ascii=False,
                                       separators=(",", ":"))+"\n", encoding="utf-8")

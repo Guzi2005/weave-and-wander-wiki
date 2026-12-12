@@ -57,3 +57,11 @@ test('十个县治的经纬度各自只落入对应的行政县',()=>{
   ];
   for(const [id,x,y] of seats)assert.deepEqual(covering(counties,x,y).map(f=>f.properties.id),['WW-LT-COUNTY-'+id]);
 });
+
+test('两市灰区避开 EKGT 指明的三处区域公园',()=>{
+  for(const [x,y] of [[25.328,54.778],[25.3565,54.6853],[24.031,54.8876]]){
+    const overlays=covering(ethnic,x,y).filter(row=>!row.properties.id);
+    assert.equal(overlays.length,1);
+    assert.equal(overlays[0].properties.protected,true);
+  }
+});
