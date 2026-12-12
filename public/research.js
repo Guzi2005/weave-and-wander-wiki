@@ -1,3 +1,4 @@
+import {institutionCategories} from './library/institution-categories.js';
 import {lineIcon} from './library/line-icons.js';
 import {websiteCollage,websiteCollageKey} from './library/website-collage.js';
 import {compositionKey,compositionValues,applyComposition,compositionViewer} from './library/institution-composition.js';
@@ -31,12 +32,6 @@ const directories={books:'图书画册',institutions:'人文机构',exhibitions:
 const editableKinds=['institutions','exhibitions','websites'];
 const home='#/research';
 const assetHref=id=>'#/asset/'+encodeURIComponent(id);
-const institutionCategories=[
-  {slug:'museums',label:'博物馆'},
-  {slug:'specialist-libraries',label:'专题图书馆'},
-  {slug:'reconstruction-studios',label:'复原工作室'},
-  {slug:'universities',label:'大学'}
-];
 const categoryOf=r=>r.institutionType||'博物馆';
 const categoryHref=category=>home+'/institutions/'+category.slug;
 const institutionPolicy='以博物馆为主，图书馆限服饰、纺织或相关研究领域的专题图书馆。';
@@ -240,7 +235,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       const institutions=resources.filter(row=>row.kind==='institutions');
       const horizon=el('div',{class:'institution-horizon-viewport',tabindex:'0',role:'region','aria-label':'人文机构天际线，支持自动轮播、滚轮横移与拖拽浏览'},[
         el('div',{class:'institution-horizon-track','data-horizon-track':''},[
-          el('div',{class:'institution-horizon-group','data-horizon-primary':''},institutions.filter(r=>r.cover).map(horizonItem)),
+          el('div',{class:'institution-horizon-group','data-horizon-primary':''},institutions.filter(r=>r.cover&&!(r.logoOnly&&r.cover===r.logo)).map(horizonItem)),
         ]),
         el('div',{class:'institution-horizon-line','aria-hidden':'true'}),
       ]);
@@ -324,7 +319,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const parent=entry.kind==='institutions'&&institutionCategories.find(row=>row.label===categoryOf(entry));
     page.classList.add('research-detail');
     crumb([directories[entry.kind],home+'/'+entry.kind],...(parent?[[parent.label,categoryHref(parent)]]:[]),entry.title);
-    const image=!websiteDetail&&entry.cover&&institutionImage(entry,{class:'research-detail-cover',alt:entry.title});
+    const image=!websiteDetail&&entry.cover&&!(entry.logoOnly&&entry.cover===entry.logo)&&institutionImage(entry,{class:'research-detail-cover',alt:entry.title});
     if(entry.brandHeading&&image){
       setTitle(entry.title);
       page.append(el('h1',{class:'research-brand-heading'},[image]));
@@ -402,7 +397,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       page.append(template);
     }
     const urlLabel=entry.online?'线上展览':['institutions','websites'].includes(entry.kind)?'官网':'网址';
-    const info=[['机构类型',entry.institutionType],['机构标志',logo],['所在地',place],[urlLabel,website],
+    const info=[['机构类型',entry.institutionType],['机构标志',logo],['法人代码',entry.legalEntityCode],['所在地',place],[urlLabel,website],
       [hostLabel,!host&&entry.host],['地址',entry.address],['展期',dates]].filter(([,v])=>v);
     if(/^WW-R-/.test(entry.id))info.push(['档案编号',entry.id]);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));

@@ -1,0 +1,12 @@
+export const institutionCategories=[
+  {slug:'museums',label:'博物馆'},
+  {slug:'specialist-libraries',label:'专题图书馆'},
+  {slug:'reconstruction-studios',label:'复原工作室'},
+  {slug:'universities',label:'大学'},
+  {slug:'associations',label:'协会与学会'},
+  {slug:'research-institutes',label:'研究机构'},
+  {slug:'heritage-authorities',label:'文物行政机构'},
+  {slug:'editorial-institutions',label:'编纂机构'}
+];
+
+export const institutionTypes=institutionCategories.map(row=>row.label);

@@ -33,7 +33,39 @@ export const chinaIchMuseum = {
     ]
   };
 
+const ltsName='Lietuvos tautodailininkų sąjunga';
+const ltsHome='https://www.lietuvostautodaile.lt/';
+const ltsLogo='/assets/research/lts/association.jpg';
+const ltsMasthead='/assets/research/lts/site.png';
+const ltsSource=(title,path)=>({author:ltsName,title,url:ltsHome+path,accessed:'2026-12-13'});
+
 const presets=[
+  {
+    id:'lt-lts', kind:'institutions', institutionType:'协会与学会',
+    title:'立陶宛民间艺术家协会', names:[{lang:'lt',text:ltsName},{lang:'lt',text:'LTS'}],
+    logo:ltsLogo, cover:ltsLogo, logoOnly:true,
+    country:'立陶宛', regionId:'world-440', place:'立陶宛 · 维尔纽斯',
+    address:'Stiklių g. 16, LT-01131 Vilnius', legalEntityCode:'190766761',
+    url:ltsHome+'apie-lts/', nodeRefs:['#/region/world-440'], relatedResources:['lietuvos-tautodaile'],
+    curated:true, summaryOrigin:'original-edited',
+    summary:'立陶宛民间艺术家协会（LTS）是由民间艺术创作者自愿组成的非营利团体。协会设有织造、针织、首饰制作和编结等专业组，举办展览、市集和创作研讨会，并维护会员的著作权。',
+    sections:[
+      {key:'history',title:'沿革',origin:'original-edited',text:'1966 年 3 月 1 日，立陶宛民间艺术社（Lietuvos liaudies meno draugija）成立，起初涵盖合唱、戏剧、音乐、民间美术和舞蹈。1968 年，活动范围收束到民间美术。1989 年，团体改用现名。'},
+      {key:'exhibitions',title:'展藏与出版',origin:'original-edited',text:'协会从会员作品中选藏展品，曾在日本、印度、墨西哥等国展出。《民间艺术年鉴》（Tautodailės metraštis）以图文记录艺术家的作品和展事。'}
+    ],
+    sources:[ltsSource('Apie LTS','apie-lts/'),ltsSource('Kontaktai','kontaktai/'),
+      {author:'Visuotinė lietuvių enciklopedija',title:ltsName,url:'https://www.vle.lt/straipsnis/lietuvos-tautodailininku-sajunga/',accessed:'2026-12-13'}]
+  },
+  {
+    id:'lietuvos-tautodaile', kind:'websites', title:'立陶宛民间艺术',
+    names:[{lang:'lt',text:'Lietuvos Tautodailė'}],url:ltsHome,
+    cover:ltsMasthead, logo:ltsMasthead, coverFit:'contain', siteSplit:30,
+    siteImages:[{src:ltsMasthead,alt:'LTS 与 LTKA 网站联合标识'},{src:'/assets/research/lts/home.webp',alt:'立陶宛民间艺术网站首页'}],
+    relatedResources:['lt-lts'], curated:true, summaryOrigin:'original-edited',
+    summary:'立陶宛民间艺术家协会（LTS）与立陶宛民间艺术创作者协会（LTKA）在此共同发布展览、出版物和艺术家资料。网站按地区分会刊载活动消息，也可按创作门类浏览作品。',
+    sections:[{key:'collections',title:'织造与首饰',origin:'original-edited',text:'创作门类（Kūrybos žanrai）下的织造（Audimas）与首饰（Juvelyrika）各有专栏。协会藏品（LTS Fondai）另设首饰类目。历年出版的《民间艺术年鉴》收在出版（Leidyba）栏目下。'}],
+    sources:[ltsSource('Lietuvos Tautodailė',''),ltsSource('Audimas','kurybos-zanrai/audimas/'),ltsSource('LTS Fondai · Juvelyrika','lts-fondai/juvelyrika/'),ltsSource('Metraščiai','leidyba/metrasciai/')]
+  },
   ...palaceMuseumResources,
   {
     id:'china-folklore',

@@ -49,3 +49,19 @@ test('museum and Beijing are connected in both directions and the province artic
   assert.match(renderKnowledgeArticle('110000',knowledge), /href="#\/research\/institutions\/entries\/china-ich-museum"/);
   assert.equal(knowledge.provinceMap.get(chinaIchMuseum.regionId)?.name,'北京市');
 });
+
+test('立陶宛民间艺术家协会与站点互链，会徽和联合站标分开保存',async()=>{
+  const {researchFields}=await import('../lib/research-fields.mjs');
+  const {institutionCategories}=await import('../public/library/institution-categories.js');
+  const entries=withResearchPresets();
+  const org=entries.find(e=>e.id==='lt-lts'),site=entries.find(e=>e.id==='lietuvos-tautodaile');
+  assert.equal(researchFields(org,[]).institutionType,'协会与学会');
+  assert.equal(institutionCategories.find(c=>c.label===org.institutionType).slug,'associations');
+  assert.notEqual(org.logo,site.logo);
+  for(const src of [org.logo,...site.siteImages.map(i=>i.src)])assert.ok(readFileSync(new URL('../public'+src,import.meta.url)).length);
+  const graph=buildRelations({data:{records:[],collections:[]},state:{}},[],knowledge);
+  for(const [a,b] of [[org,site],[site,org]]){
+    assert.ok(a.relatedResources.includes(b.id));
+    assert.equal(graph.get('#/research/item/'+a.id).edges.filter(edge=>edge.href==='#/research/item/'+b.id).length,1);
+  }
+});
