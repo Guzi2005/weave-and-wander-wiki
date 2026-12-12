@@ -399,6 +399,13 @@ img[src$="/minghuaji/minghuaji.png"],.research-card-site-logo .research-cover:ha
 .research-site-index a{text-underline-offset:.2em}
 
 .research-institution-logo{display:block;width:9rem;max-width:100%;height:auto}
+.museum-attributes{display:flex;flex-wrap:wrap;gap:.3rem .5rem}
+.museum-attributes>span{background:color-mix(in srgb,var(--sage) 12%,transparent);padding:0 .5em;font-size:.93em}
+.research-institution-logo[src$="/guizhou-museum-logo.png"]{width:70px}
+#view .research-info a:has(> .research-institution-logo[src$="/smtc-logo.png"]){
+  display:block;max-width:32rem;background:#323840!important
+}
+.research-institution-logo[src$="/smtc-logo.png"]{width:100%}
 #view .research-info a:has(> .research-institution-logo[src$="/china-ich-museum-wordmark.png"]){
   display:block;max-width:42rem;background-color:var(--sage)!important;
 }

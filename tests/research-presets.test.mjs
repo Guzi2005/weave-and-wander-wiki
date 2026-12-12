@@ -105,3 +105,22 @@ test('维尔纽斯民族文化中心与官网双向关联，站点拼图资源�
   assert.equal(site.siteImages.length,2);
   for(const {src} of site.siteImages)assert.ok(readFileSync(new URL('../public'+src,import.meta.url)).length);
 });
+
+test('中博网场馆来源逐馆对应，仅著录稳定属性，保留新馆开放与建馆的区别',()=>{
+  const rows=withResearchPresets();
+  const site=rows.find(r=>r.id==='zhongbo');
+  assert.equal(site.kind,'websites');
+  assert.equal(site.relatedResources.length,5);
+  for(const id of site.relatedResources){
+    const r=rows.find(row=>row.id===id);
+    assert.ok(r.sources.some(s=>s.url===site.url+'museum/'+r.museumProfile.uuid));
+    assert.ok(!r.museumProfile.tags.includes('免费'));
+  }
+  assert.equal(rows.find(r=>r.id==='china-ich-museum').museumProfile.dateLabel,'新馆开放');
+  assert.ok(!rows.some(r=>r.id==='yunnan-ethnic-research-institute'));
+  const museum=rows.find(r=>r.id==='shanghai-textile-costume-museum');
+  assert.equal(museum.parentInstitutionId,'donghua-university');
+  assert.equal(rows.find(r=>r.id===museum.parentInstitutionId).institutionType,'大学');
+  for(const src of [museum.logo,rows.find(r=>r.id==='guizhou-provincial-museum').logo,...site.siteImages.map(item=>item.src)])
+    assert.ok(readFileSync(new URL('../public'+src,import.meta.url)).length);
+});

@@ -47,7 +47,44 @@ const etnoHome='https://www.etno.lt/';
 const etnoLogo='/assets/research/etno/logo.png';
 const etnoSource=(title,path)=>({author:etnoName,title,url:etnoHome+path,accessed:'2026-12-13'});
 
+const zhongboHome='https://mus.museum.cn/';
+const zhongboLogo='/assets/research/zhongbo-logo.png';
+const zhongboSource=(title,path)=>({author:'中博网',title,url:zhongboHome+path,accessed:'2026-12-13'});
+// 场馆页的“建馆时间”有时指新馆开馆。逐馆核对事件，仅摘录稳定属性。
+const museumProfiles=new Map([
+  ['palace-museum',{uuid:'e9295e84-9e19-4f51-8cec-15396220182d',tags:['历史文化类','国有博物馆','国家一级'],dateLabel:'建馆时间',date:'1925-10-10',organizer:'文化和旅游部'}],
+  ['china-ich-museum',{uuid:'e1781b27-09fe-4dda-acc0-b430201af396',tags:['艺术类','国有博物馆'],dateLabel:'新馆开放',date:'2022-02-05',organizer:'文化和旅游部'}],
+  ['shanghai-textile-costume-museum',{uuid:'bc71a2d9-28d7-4228-b1c5-9eb4304ffc1c',tags:['历史文化类','国有博物馆'],dateLabel:'开馆时间',date:'2009-01-05'}],
+  ['guizhou-provincial-museum',{uuid:'b151aa31-aded-4464-b318-e8294b8368fd',tags:['综合地志类','国有博物馆','国家一级'],dateLabel:'开馆时间',date:'1958-05-04',organizer:'贵州省文化和旅游厅'}],
+  ['shanghai-history-museum',{uuid:'e426c572-fa6e-4b65-891f-58e90f3a8def',tags:['历史文化类','国有博物馆','国家一级'],dateLabel:'新馆开放',date:'2018-03-26',organizer:'上海市文化和旅游局、上海市文物局'}]
+]);
+function withMuseumProfile(entry){
+  const profile=museumProfiles.get(entry.id);
+  if(!profile)return entry;
+  return {...entry,museumProfile:profile,sources:[...entry.sources,zhongboSource(entry.title,'museum/'+profile.uuid)]};
+}
+
 const presets=[
+  {
+    id:'zhongbo',kind:'websites',title:'中博网',url:zhongboHome,
+    logo:zhongboLogo,cover:zhongboLogo,coverFit:'contain',siteSplit:30,
+    siteImages:[{src:zhongboLogo,alt:'中博网标志'},{src:'/assets/research/zhongbo-home.webp',alt:'中博网首页'}],
+    curated:true,summaryOrigin:'original-edited',
+    summary:'中博网汇集博物馆、展览、藏品与公共教育资源。博物馆栏目可按地区查找场馆，也可直接检索馆名。',
+    sections:[{key:'venues',title:'场馆档案',origin:'original-edited',text:'场馆概况列出博物馆的类别、性质、建馆时间和举办部门。场馆简介介绍馆史和收藏特色，展览与藏品栏目可继续查阅相关资料。'}],
+    relatedResources:[...museumProfiles.keys()],
+    sources:[zhongboSource('中博网',''),zhongboSource('博物馆','museum')]
+  },
+  {
+    id:'donghua-university',kind:'institutions',institutionType:'大学',title:'东华大学',
+    names:[{lang:'en',text:'Donghua University'},{lang:'en',text:'DHU'}],
+    place:'上海市',regionId:'310000',nodeRefs:['#/atlas/region/310000'],url:'https://www.dhu.edu.cn/',
+    curated:true,summaryOrigin:'original-edited',
+    summary:'东华大学是教育部直属高校，设有松江、延安路和新华路三个校区。纺织科学与工程、材料科学与工程入选国家“双一流”建设学科。',
+    sections:[{key:'history',title:'沿革',origin:'original-edited',text:'学校的办学源流可追溯至张謇于 1912 年创办的纺织染传习所。1951 年，交通大学纺织系等院系合并组建华东纺织工学院。学校于 1985 年更名为中国纺织大学，1999 年改用现名。'}],
+    sources:[{author:'东华大学',title:'学校介绍',url:'https://www.dhu.edu.cn/xxjs_18902/list.htm',accessed:'2026-12-13'},
+      {author:'东华大学',title:'学校章程',url:'https://www.dhu.edu.cn/xxzc/list.psp',accessed:'2026-12-13'}]
+  },
   ...mapInstitutions,
   ...polishInstitutions,
   {
@@ -537,37 +574,6 @@ const presets=[
     ]
   },
   {
-    id: 'yunnan-ethnic-research-institute',
-    kind: 'institutions',
-    institutionType: '研究机构',
-    title: '云南省民族研究所民族艺术研究室',
-    place: '云南省昆明市',
-    regionId: '530000',
-    nodeRefs: [
-      '#/atlas/region/530000'
-    ],
-    url: '',
-    curated: true,
-    summaryHeading: "编纂作品",
-    summary: "《云南少数民族织绣纹样》",
-    summaryOrigin: "original",
-    sources: [
-      {
-        bookId: "WW-BIB-YNSSMZZXWY-1987",
-        title: "云南少数民族织绣纹样",
-        author: "云南省民族研究所民族艺术研究室"
-      },
-      {
-        author: "中国少数民族文化大辞典·综合卷",
-        title: "云南少数民族织绣纹样",
-        language: "zh",
-        url: "https://mall.cnki.net/reference/R2006071890002218.html",
-        passage: "云南省民族研究所民族艺术研究室编,文物出版社1987年版,16开,224页",
-        accessed: "2026-12-09"
-      }
-    ]
-  },
-  {
     id: 'university-of-leeds',
     kind: 'institutions',
     institutionType: '大学',
@@ -602,7 +608,11 @@ const presets=[
     kind: 'institutions',
     institutionType: '博物馆',
     title: '上海纺织服饰博物馆',
-    place: '上海市长宁区中山西路 849 号东华大学延安路校区教学大楼 4 层',
+    parentInstitutionId:'donghua-university',
+    names:[{lang:'en',text:'Shanghai Museum of Textile and Costume'}],
+    logo:'/assets/research/smtc-logo.png',
+    place:'上海市长宁区东华大学延安路校区',
+    address:'延安西路 1882 号或中山西路 849 号（近中山西路校门）',
     regionId: '310000',
     nodeRefs: [
       '#/atlas/region/310000'
@@ -612,11 +622,14 @@ const presets=[
       lng: 121.410545,
       label: '东华大学延安路校区'
     },
-    url: 'https://web.dhu.edu.cn/mtc/4057/list.htm',
+    url: 'https://web.dhu.edu.cn/mtc/',
     curated: true,
     summary: "东华大学在原纺织史博物馆和服饰博物馆的基础上建成上海纺织服饰博物馆。展览以中国纺织服饰的发展历史和纺织服饰科技为主线。",
     summaryOrigin: "original-edited",
     sources: [
+      {
+        author:"上海纺织服饰博物馆",title:"交通指南",url:"https://web.dhu.edu.cn/mtc/4090/list.htm",accessed:"2026-12-13"
+      },
       {
         author: "东华大学",
         title: "上海纺织服饰博物馆概况",
@@ -648,9 +661,11 @@ const presets=[
       lng: 106.639051,
       label: '贵阳观山湖区 · 林城东路'
     },
-    url: 'https://ww.gzmuseum.com/',
+    logo:'/assets/research/guizhou-museum-logo.png',
+    names:[{lang:'en',text:'Guizhou Provincial Museum'}],
+    url: 'https://www.gzmuseum.com/',
     curated: true,
-    summary: "贵州省博物馆是一座省级综合性博物馆，1953年开始筹建，1958年开馆。2016年10月，博物馆由贵阳市云岩区北京路迁至观山湖区林城东路。",
+    summary: "贵州省博物馆是一座省级综合性博物馆，1953年开始筹建，1958年开馆。2016年10月，博物馆由贵阳市云岩区北京路迁至观山湖区林城东路，新馆于2017年9月30日正式对外开放。",
     summaryOrigin: "original-edited",
     sources: [
       {
@@ -690,7 +705,7 @@ const presets=[
     ]
   }
 
-];
+].map(withMuseumProfile);
 
 export function withResearchPresets(resources = []) {
   if (!Array.isArray(resources)) throw new TypeError('resources 必须是数组');

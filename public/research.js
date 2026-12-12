@@ -415,7 +415,12 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         hierarchy.push(['下属机构',link(researchEntryHref(child),child.title)]);
       }
     }
-    const info=[['机构类型',entry.institutionType],...hierarchy,['机构标志',logo],['法人代码',entry.legalEntityCode],['所在地',place],[urlLabel,website],
+    const profile=entry.museumProfile;
+    const museumRows=profile?[
+      ['场馆属性',el('span',{class:'museum-attributes'},profile.tags.map(text=>el('span',{text})))],
+      [profile.dateLabel,profile.date],['举办部门',profile.organizer]
+    ]:[];
+    const info=[['机构类型',entry.institutionType],...museumRows,...hierarchy,['机构标志',logo],['法人代码',entry.legalEntityCode],['所在地',place],[urlLabel,website],
       [hostLabel,!host&&entry.host],['地址',entry.address],['展期',dates]].filter(([,v])=>v);
     if(/^WW-R-/.test(entry.id))info.push(['档案编号',entry.id]);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
