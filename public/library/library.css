@@ -942,7 +942,7 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 
 .ap-book-overview:not(:has(figure)) .ap-book-catalog{grid-column:1/-1}
 #view .org-reference{display:grid;gap:.45rem;text-decoration:none;color:inherit;justify-items:start;line-height:1.45}
-#view .org-reference:hover span{text-decoration:underline;text-underline-offset:.18em}
+#view .org-reference:not(.toc-reference):hover span{text-decoration:underline;text-underline-offset:.18em}
 .org-reference img{display:block;object-fit:contain;max-width:100%;height:auto}
 .org-reference .org-mark{max-height:4rem;object-position:left;width:auto}
 .org-reference .org-building{width:100%;max-height:10rem}
@@ -967,3 +967,43 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .edition-index li :is(small,span){color:var(--ink-soft)}
 .edition-books{display:flex;flex-wrap:wrap;gap:.4rem 1rem;padding-block:.9rem;border-block:1px solid var(--line);font-size:.94rem}
 #view .edition-panel a:is(:hover,:focus-visible){color:var(--sage);text-decoration:underline;text-underline-offset:.23em}
+
+/* 目录与关联封面 */
+#view .rm-article-toc nav button>span{font-size:.875rem;line-height:1.3125rem}
+#view .rm-article-toc :is(.rm-toc-site>small,.rm-region-sites h2){
+  font:500 1rem/1.4 var(--sans);color:inherit
+}
+#view.wiki-entry-reading .rm-article-toc :is(.rm-toc-site>small,.rm-region-sites h2){
+  font-family:var(--entry-title);font-weight:400;color:#226e63
+}
+#view .rm-article-toc:not(.is-floating) .rm-toc-body:has(.toc-reference){width:100%;min-width:0}
+#view .rm-article-toc.is-floating .rm-toc-body:has(.toc-reference){width:min(15rem,70vw)}
+#view .rm-article-toc .toc-reference{
+  position:relative;display:grid;justify-items:stretch;align-items:center;gap:0;
+  overflow:hidden;isolation:isolate;text-decoration:none;min-width:0;width:100%;
+  box-sizing:border-box;grid-template-columns:minmax(0,1fr)
+}
+#view .toc-reference .toc-collage{display:grid;width:100%;height:auto;aspect-ratio:2.5;overflow:hidden}
+#view .toc-reference .toc-collage[data-count="1"]{aspect-ratio:auto;max-height:10rem}
+#view .toc-reference .toc-collage[data-count="1"] img{max-height:10rem}
+#view .toc-reference .toc-collage .site-collage-tile img{width:100%;height:100%;object-fit:contain}
+#view .toc-reference :is(.org-mark,.org-building,.region-site-wordmark){justify-self:center;max-width:100%;object-fit:contain}
+#view .toc-reference .org-mark{max-height:6rem;object-position:center}
+#view .toc-reference:has(.org-building) .org-mark{max-height:3.5rem;justify-self:start}
+#view .toc-reference .toc-reference-name{
+  position:absolute;inset:auto 0 0;z-index:1;box-sizing:border-box;
+  background:linear-gradient(transparent,rgba(21,48,46,.93) 50%);color:white;
+  padding:1.15rem .55rem .38rem;font:400 .875rem/1.4 var(--entry-title,var(--sans));text-wrap:balance;
+  overflow-wrap:anywhere;transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.7,.25,1)
+}
+#view .toc-reference:is(:hover,:focus-visible) .toc-reference-name{transform:none}
+#view .toc-reference.is-unillustrated .toc-reference-name{
+  position:static;transform:none;padding:.9rem .75rem;background:var(--sage);color:white
+}
+@media (hover:none),(pointer:coarse){
+  #view .toc-reference:not(.is-unillustrated){min-height:5rem}
+  #view .toc-reference .toc-reference-name{transform:none}
+}
+@media (prefers-reduced-motion:reduce){
+  #view .toc-reference .toc-reference-name{transition:none}
+}

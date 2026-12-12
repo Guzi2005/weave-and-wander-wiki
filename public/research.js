@@ -2,7 +2,7 @@ import {institutionMark,institutionReference} from './library/institution-refere
 import {openImageReader} from './library/image-reader.js';
 import {institutionCategories} from './library/institution-categories.js';
 import {lineIcon} from './library/line-icons.js';
-import {websiteCollage,websiteCollageKey} from './library/website-collage.js';
+import {websiteCollage,websiteCollageKey,websiteThumbnail} from './library/website-collage.js';
 import {compositionKey,compositionValues,applyComposition,compositionViewer} from './library/institution-composition.js';
 import {mountInstitutionHorizon} from './library/institution-horizon.js';
 import {catalogText,indexNativeNames} from './library/catalog-type.js';
@@ -401,17 +401,17 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const platforms=related.filter(row=>row.kind==='websites');
     const hostLabel=entry.kind==='websites'?'运营机构':'主办机构';
     for(const ref of [...institutions,...platforms]){
-      const label=ref===host?hostLabel:ref.kind==='institutions'?'关联机构':entry.online?'展览平台':'关联网站';
+      const label=ref===host?hostLabel:ref.kind==='institutions'?'关联机构':entry.online?'展览平台':'关联站点';
       if(ref.kind==='institutions'){
         page.insertAdjacentHTML('beforeend',institutionReference(ref,label));
         continue;
       }
-      const brand=ref.backdropLogo||ref.logo||(ref.brandHeading&&ref.cover);
+      const cover=websiteThumbnail(el,ref,compositions.get(websiteCollageKey(ref.id)));
       const template=el('template',{'data-source-site':''});
       template.content.append(el('div',{class:'rm-toc-site'},[
         el('small',{text:label}),
         el('a',{class:'rm-site-brand',href:researchEntryHref(ref)},[
-          ...(brand?[el('img',{src:brand,alt:''})]:[]),el('span',{text:ref.title})
+          ...(cover?[cover]:[]),el('span',{text:ref.title})
         ])
       ]));
       page.append(template);

@@ -11,10 +11,9 @@ export function regionSitesHTML(id,sites,countryName){
       [site.cityRegionId,site.regionId].some(region=>region?.startsWith(id+'-')))));
   if(!matches.length)return '';
   const links=matches.map(site=>{
-    const brand=site.brandHeading && site.cover
-      ? `<img class="region-site-wordmark" src="${esc(site.cover)}" alt="${esc(site.title)}">`
-      : esc(site.title);
-    return `<li><a href="${esc(researchEntryHref(site))}">${brand}</a></li>`;
+    const cover=site.cover||site.logo||site.siteImages?.[0]?.src;
+    const brand=cover?`<img class="region-site-wordmark" src="${esc(cover)}" alt="" loading="lazy">`:'';
+    return `<li><a href="${esc(researchEntryHref(site))}">${brand}<span>${esc(site.title)}</span></a></li>`;
   });
   return `<section class="rm-region-sites" aria-label="本地区站点"><h2>本地区站点</h2><ul>${links.join('')}</ul></section>`;
 }
@@ -71,6 +70,19 @@ export function createArticleToc(resources){
     }
     for(const template of article.querySelectorAll('template[data-source-site]')){
       toc.querySelector('.rm-toc-body').append(template.content.cloneNode(true));
+    }
+    // Only decorate references in the rail. Inline credits and citation controls stay unchanged.
+    for(const card of toc.querySelectorAll('.rm-toc-site > a,.rm-region-sites li > a,.rm-toc-book')){
+      const name=card.querySelector(':scope > span:last-child');
+      if(!name)continue;
+      card.classList.add('toc-reference');
+      name.classList.add('toc-reference-name');
+      card.setAttribute('aria-label',name.textContent);
+      const fallback=()=>card.classList.toggle('is-unillustrated',!card.querySelector('img'));
+      for(const img of card.querySelectorAll('img')){
+        img.addEventListener('error',()=>{img.remove();fallback();},{once:true});
+      }
+      fallback();
     }
     const metadata=article.querySelector('template[data-asset-metadata]')?.content.firstElementChild;
     if(metadata)toc.querySelector('.rm-toc-body').append(metadata.cloneNode(true));

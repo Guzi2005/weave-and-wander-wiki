@@ -50,6 +50,16 @@ function initial(entry,row){
   return defaults;
 }
 
+export function websiteThumbnail(el,entry,row){
+  const {images,layout,split,upper}=initial(entry,row);
+  if(!images.length)return null;
+  const board=el('span',{class:'site-collage-board toc-collage','data-count':images.length,'data-mode':layout},
+    images.map(({src})=>el('span',{class:'site-collage-tile'},[el('img',{src,alt:'',loading:'lazy'})])));
+  board.style.setProperty('--split',split+'%');
+  board.style.setProperty('--upper',upper+'%');
+  return board;
+}
+
 // Leave room for three images and the layout inside the section API's 256 KiB limit.
 async function readPicture(file){
   if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('请选择 PNG、JPEG 或 WebP 图片');
