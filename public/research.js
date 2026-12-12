@@ -233,9 +233,10 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(!id){
       setTitle(directories.institutions);
       const institutions=resources.filter(row=>row.kind==='institutions');
+      const hasFacade=r=>r.cover&&!(r.logoOnly&&r.cover===r.logo);
       const horizon=el('div',{class:'institution-horizon-viewport',tabindex:'0',role:'region','aria-label':'人文机构天际线，支持自动轮播、滚轮横移与拖拽浏览'},[
         el('div',{class:'institution-horizon-track','data-horizon-track':''},[
-          el('div',{class:'institution-horizon-group','data-horizon-primary':''},institutions.filter(r=>r.cover&&!(r.logoOnly&&r.cover===r.logo)).map(horizonItem)),
+          el('div',{class:'institution-horizon-group','data-horizon-primary':''},institutions.filter(hasFacade).map(horizonItem)),
         ]),
         el('div',{class:'institution-horizon-line','aria-hidden':'true'}),
       ]);
@@ -244,7 +245,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       mountInstitutionHorizon(horizon);
       page.append(el('div',{class:'institution-categories'},institutionCategories.filter(row=>!row.hideWhenEmpty||institutions.some(r=>categoryOf(r)===row.label)).map(row=>
         el('a',{href:categoryHref(row)},[el('h2',{text:row.label}),el('span',{text:institutions.filter(r=>categoryOf(r)===row.label).length+' 条'})]))));
-      const unpictured=institutions.filter(r=>!r.cover);
+      const unpictured=institutions.filter(r=>!hasFacade(r));
       if(unpictured.length)page.append(el('div',{class:'institution-text-index'},unpictured.map(r=>
         el('div',{},[link(researchEntryHref(r),r.title),!readOnly&&canEditComposition?editLink(r):null]))));
     }else if(category){
@@ -399,6 +400,15 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const urlLabel=entry.online?'线上展览':['institutions','websites'].includes(entry.kind)?'官网':'网址';
     const hierarchy=[];
     if(entry.kind==='institutions'){
+      for(const org of resources){
+        if(org.kind!=='institutions')continue;
+        const outgoing=entry.institutionLinks?.find(ref=>ref.id===org.id);
+        const ref=outgoing||org.institutionLinks?.find(ref=>ref.id===entry.id);
+        if(!ref)continue;
+        hierarchy.push([outgoing?ref.label:ref.inverse,el('span',{class:'research-place'},[
+          link(researchEntryHref(org),org.title),ref.period?'（'+ref.period+'）':null
+        ])]);
+      }
       const parentInstitution=resources.find(r=>r.kind==='institutions'&&r.id===entry.parentInstitutionId);
       if(parentInstitution)hierarchy.push(['所属机构',el('span',{class:'research-place'},[link(researchEntryHref(parentInstitution),parentInstitution.title),entry.parentDepartment?' · '+entry.parentDepartment:null])]);
       for(const child of resources.filter(r=>r.kind==='institutions'&&r.parentInstitutionId===entry.id)){

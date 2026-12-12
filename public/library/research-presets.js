@@ -1,4 +1,5 @@
 import {mapInstitutions} from './map-sources.js';
+import {polishInstitutions} from './polish-institutions.js';
 import {palaceMuseumResources} from './minghuaji.js';
 
 export const chinaIchMuseum = {
@@ -43,6 +44,7 @@ const ltsSource=(title,path)=>({author:ltsName,title,url:ltsHome+path,accessed:'
 
 const presets=[
   ...mapInstitutions,
+  ...polishInstitutions,
   {
     id:'lt-lts', kind:'institutions', institutionType:'协会与学会',
     title:'立陶宛民间艺术家协会', names:[{lang:'lt',text:ltsName},{lang:'lt',text:'LTS'}],
@@ -437,6 +439,9 @@ const presets=[
     kind: 'institutions',
     institutionType: '大学',
     title: '辅仁大学',
+    logo: '/assets/research/fju-emblem.png',
+    cover: '/assets/research/fju-emblem.png',
+    logoOnly: true,
     names: [
       {
         lang: 'en',
@@ -458,7 +463,9 @@ const presets=[
         title: "學校沿革",
         url: "https://www.fju.edu.tw/m/history.html",
         accessed: "2026-12-11"
-      }
+      },
+      {author:'天主教輔仁大學',title:'校徽與校旗',url:'https://www.fju.edu.tw/flag.jsp',accessed:'2026-12-13'},
+      {author:'PeoPo 公民新聞',title:'輔仁大學校徽',url:'https://www.peopo.org/events/Schools_2019/assets/images/C_12.png',accessed:'2026-12-13'}
     ]
   },
   {

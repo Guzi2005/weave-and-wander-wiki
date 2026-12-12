@@ -148,6 +148,10 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     const directoryHref = retired || topicRoute('topic-' + resource.kind);
     if (!nodes.has(directoryHref)) add(directoryHref, resourceKindLabel(resource.kind), 'directory');
     connect(href,directoryHref,'所属栏目','研究资料');
+    for(const ref of resource.institutionLinks||[]){
+      const period=ref.period?'（'+ref.period+'）':'';
+      connect(href,researchPage(ref.id),ref.label+period,ref.inverse+period);
+    }
     if(resource.parentInstitutionId){
       connect(href,researchPage(resource.parentInstitutionId),'上级机构','下属机构');
     }

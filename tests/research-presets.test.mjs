@@ -78,3 +78,18 @@ test('辅仁大学与中华服饰文化中心保持独立条目，机构隶属�
   for(const id of ['qapqal-sibo-pattern-committee','muc-ethnic-craft-group','hainan-ich-audit-office'])assert.ok(!rows.some(r=>r.id===id));
   assert.ok(readFileSync(new URL('../public'+chinaIchMuseum.logo,import.meta.url)).length);
 });
+
+test('波兰民族学会图书馆区分创办单位和历史合作，保留图集链接且不增设站点',()=>{
+  const rows=withResearchPresets();
+  const library='jan-czekanowski-library',university='university-of-wroclaw';
+  for(const id of ['ptl',library,university])assert.equal(rows.filter(e=>e.id===id&&e.kind==='institutions').length,1);
+  assert.ok(rows.find(r=>r.id==='ptl').relatedLinks.some(r=>r.href==='#/asset/WW-BIB-PL-APSL'));
+  assert.ok(!rows.some(r=>r.kind==='websites'&&r.url?.includes('ptl.info.pl')));
+  const lib=rows.find(r=>r.id===library);
+  assert.equal(lib.institutionType,'专题图书馆');
+  assert.ok(!lib.url&&!lib.parentInstitutionId);
+  const graph=buildRelations({data:{records:[],collections:[]},state:{}},[],knowledge);
+  for(const [from,to,label] of [[library,'ptl','创办学会'],['ptl',library,'所办图书馆'],[library,university,'原合作大学（1953–2024）'],[university,library,'原合作图书馆（1953–2024）']]){
+    assert.deepEqual(graph.get('#/research/item/'+from).edges.filter(e=>e.href==='#/research/item/'+to).map(e=>e.label),[label]);
+  }
+});

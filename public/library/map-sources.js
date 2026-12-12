@@ -1,7 +1,7 @@
+import {polishAtlas,polishSociety} from './polish-institutions.js';
 import {researchEntryHref} from './research-routes.js';
 
 const ekgtMap='https://www.ekgt.lt/etnografiniai-regionai/zemelapis/';
-const polishAtlas='https://ptl.info.pl/dzialalnosc-wydawnicza/serie-ptl/52,Atlas-Polskich-Strojow-Ludowych.html';
 const proceedings='https://publish.sutd.ru/docs/content/sb_cifrtransform_2025.pdf';
 const russianAtlas='https://www.booksite.ru/fulltext/russkije/index.htm';
 const source=(author,title,url)=>({author,title,url,accessed:'2026-12-13'});
@@ -14,13 +14,7 @@ export const mapInstitutions=[
     sections:[{key:'map',title:'民族志区域地图',text:'委员会于 2003 年委托绘制立陶宛民族志区域图。2022 年和 2023 年先后核准修订图，2025 年 5 月 13 日核准的版本进一步校订了基层行政界线、地名和行政中心名称。'}],
     sources:[source('EKGT','EKGT įkūrimo aplinkybės','https://www.ekgt.lt/apie-mus/tarybos-istorija/ekgt-ikurimo-aplinkybes.html'),source('EKGT','Lietuvos etnografinių regionų žemėlapis',ekgtMap)]
   },
-  {
-    id:'ptl',title:'波兰民族学会',native:'Polskie Towarzystwo Ludoznawcze',abbr:'PTL',
-    lang:'pl',institutionType:'协会与学会',country:'波兰',place:'波兰 · 弗罗茨瓦夫',code:'616',url:'https://ptl.info.pl/',
-    summary:'学会于 1895 年在利沃夫成立，总部现设于弗罗茨瓦夫。1948 年，学会与波兰文化艺术部签订《波兰民俗服饰图集》的出版协议。',
-    sections:[{key:'atlas',title:'服饰图集',text:'图集自 1949 年起按地区或城市分册出版。各册记录服饰流行范围、男女服装的差异、制作材料与装饰工艺，并附分布图。'}],
-    sources:[source('PTL','Historia Polskiego Towarzystwa Ludoznawczego','https://ptl.info.pl/o-ptl/historia'),source('PTL','Atlas Polskich Strojów Ludowych',polishAtlas),source('PTL','Kontakt','https://ptl.info.pl/kontakt')]
-  },
+  {...polishSociety},
   {
     id:'iea-ras',title:'俄罗斯科学院米克卢霍-马克莱民族学与人类学研究所',native:'Институт этнологии и антропологии им. Н. Н. Миклухо-Маклая РАН',abbr:'ИЭА РАН',
     lang:'ru',institutionType:'研究机构',country:'俄罗斯',place:'俄罗斯 · 莫斯科',code:'643',url:'https://iea-ras.ru/',
@@ -65,7 +59,7 @@ for(const org of mapInstitutions){
   org.curated=true;
   org.summaryOrigin='original-edited';
   for(const section of org.sections)section.origin='original-edited';
-  org.names=[{lang:org.lang,text:org.native},{lang:org.lang,text:org.abbr}];
+  org.names??=[{lang:org.lang,text:org.native},{lang:org.lang,text:org.abbr}];
   org.regionId='world-'+org.code;
   org.relatedLinks=mapBooks.filter(book=>book.org===org.id).map(book=>({href:'#/asset/'+book.id,label:book.title,category:'图书画册'}));
   if(org.id==='ekgt')org.relatedLinks.push({href:'#/region/world-440',label:'立陶宛民族志区域图',category:'地图'});
