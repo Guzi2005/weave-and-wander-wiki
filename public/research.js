@@ -41,10 +41,23 @@ const categoryOf=r=>r.institutionType||'博物馆';
 const categoryHref=category=>home+'/institutions/'+category.slug;
 const institutionPolicy='以博物馆为主，图书馆限服饰、纺织或相关研究领域的专题图书馆。';
 
+const shelfUrl='';
 function revealShelfCovers(page){
   function load(link,priority){
     const img=link.querySelector('img[data-cover]');
     if(!img)return;
+    img.onerror=()=>{
+      if(img.dataset.original && img.getAttribute('src')!==img.dataset.original){
+        img.src=img.dataset.original;
+        link.style.setProperty('--spine-cover','url('+JSON.stringify(img.src)+')');
+        return;
+      }
+      const title=document.createElement('span');
+      title.className='ap-book-placeholder';
+      title.textContent=img.alt;
+      img.replaceWith(title);
+      delete link.dataset.binding;
+    };
     img.fetchPriority=priority;
     img.src=img.dataset.cover;
     delete img.dataset.cover;
@@ -60,6 +73,7 @@ function revealShelfCovers(page){
     };
     if(img.complete)show();else img.addEventListener('load',show,{once:true});
   }
+  const margin=innerWidth<=760?'60px':'160px';
   const observer=new IntersectionObserver(entries=>{
     for(const entry of entries){
       if(!entry.isIntersecting)continue;
@@ -69,7 +83,7 @@ function revealShelfCovers(page){
       const visible=box.right>Math.max(0,row.left)&&box.left<Math.min(innerWidth,row.right)&&box.bottom>0&&box.top<innerHeight;
       load(entry.target,visible?'high':'low');
     }
-  },{rootMargin:'160px',scrollMargin:'160px'});
+  },{rootMargin:margin,scrollMargin:margin});
   for(const link of page.querySelectorAll('.ap-book:has(img[data-cover])')){
     link.dataset.binding='closed';
     observer.observe(link);
@@ -79,14 +93,16 @@ function revealShelfCovers(page){
 
 export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,isStale,token,readOnly,canEditComposition=false}){
   setNavCurrent('research');
-  const [catalog,bootstrap,knowledge]=await Promise.all([api('/api/research'),api('/api/library/bootstrap'),loadKnowledgeBase()]);
+  const browse=pathPart==='/research/books'||pathPart==='/research';
+  const library=browse&&shelfUrl?api(shelfUrl).catch(()=>api('/api/library/bootstrap')):api('/api/library/bootstrap');
+  const [catalog,bootstrap,knowledge]=await Promise.all([api('/api/research'),library,browse?null:loadKnowledgeBase()]);
   if(isStale(token))return;
   const resources=withResearchPresets(catalog.resources),records=atlasRecords(bootstrap);
   for(const entry of [...resources,...records])indexNativeNames(entry.names);
   const topics=[...new Map([...INITIAL_TOPICS,...activeTopics(bootstrap.state?.topics||[])].map(t=>[t.id,t])).values()];
-  const nodes=atlasNodes(records,topics,knowledge,resources),ensembles=records.filter(r=>r.record_type==='ensemble');
+  const nodes=browse?[]:atlasNodes(records,topics,knowledge,resources),ensembles=records.filter(r=>r.record_type==='ensemble');
   // 书架收全部书目：未标图书形式的录入新书也在内，检索卡的「检得 N 册」即书目当前总数。
-  const books=records.filter(isBookRecord).map(r=>({id:r.id,title:r.title,kind:'books',record:r,summary:[r.source?.author,r.source?.year,r.bookFormat].filter(Boolean).join(' · '),cover:r.media?.[0]?.path,url:r.source?.url}));
+  const books=records.filter(isBookRecord).map(r=>({id:r.id,title:r.title,kind:'books',record:r,summary:[r.source?.author,r.source?.year,r.bookFormat].filter(Boolean).join(' · '),cover:r.thumbnail||r.media?.[0]?.path,url:r.source?.url}));
   const [, ,section,segment,entryId,...rest]=pathPart.split('/');
   const entryRoute=editableKinds.includes(section)&&segment==='entries';
   const rawId=entryRoute?entryId:segment;

@@ -68,9 +68,22 @@ export function renderHome({view,el,setNavCurrent}) {
     for(const bar of document.querySelectorAll('.site-header,#section-nav'))observer.observe(bar);
     window.addEventListener('hashchange',()=>observer.disconnect(),{once:true});
   });
-  void import('/library/home-wander.js').then(({mountHomeWander})=>{
+  const loadWall=()=>import('/library/home-wander.js').then(({mountHomeWander})=>{
     if(wall.isConnected)mountHomeWander(wall,el);
   }).catch(()=>{wall.hidden=true;});
+  // On phones the second screen must not compete with the four entry tiles.
+  if(matchMedia('(max-width: 760px), (pointer: coarse)').matches){
+    const stop=()=>window.removeEventListener('scroll',onScroll);
+    function onScroll(){
+      if(!wall.isConnected)return stop();
+      if(window.scrollY<8 || wall.getBoundingClientRect().top>innerHeight)return;
+      stop();
+      loadWall();
+    }
+    window.addEventListener('scroll',onScroll,{passive:true});
+    window.addEventListener('hashchange',stop,{once:true});
+    requestAnimationFrame(onScroll);
+  }else loadWall();
   fetch('/library/collection-stats.json').then(response=>{
     if(!response.ok)throw Error();
     return response.json();

@@ -78,7 +78,7 @@ export function renderBookshelf(books){
     });
     return `<div class="ap-decorative-spines ap-spines-${variant}" aria-hidden="true">${pieces.join('')}</div>`;
   };
-  const book=item=>`<a class="ap-book" href="${assetHref(item.id)}" aria-label="查看图书：${escape(item.title)}" title="${escape(item.title)}"><span class="ap-book-cover">${item.cover?`<img data-cover="${escape(item.cover)}" alt="${escape(item.title)}" decoding="async">`:`<span class="ap-book-placeholder">${escape(bookLinkTitle(item.title))}</span>`}</span></a>`;
+  const book=item=>`<a class="ap-book" style="--face-ratio:${Number(item.record?.faceRatio)||.7}" href="${assetHref(item.id)}" aria-label="查看图书：${escape(item.title)}" title="${escape(item.title)}"><span class="ap-book-cover">${item.cover?`<img data-original="${escape(item.record?.media?.[0]?.path||'')}" data-cover="${escape(item.cover)}" alt="${escape(item.title)}" decoding="async">`:`<span class="ap-book-placeholder">${escape(bookLinkTitle(item.title))}</span>`}</span></a>`;
   const groups=[[],[]];
   for(const item of books)groups[isChineseEdition(item)?0:1].push(item);
   const rows=groups.map((items,i)=>{
@@ -219,7 +219,7 @@ export function createAssetPreview(data){
     const entries=item.record?.media||[];
     if(item.kind!=='books'||!entries.length)return entries;
     const cover=entries[0],name=cover.path?.split('/').pop();
-    return correctedCovers.has(name)?[{...cover,path:new URL('./book-covers/'+name,import.meta.url).pathname},...entries.slice(1)]:entries;
+    return correctedCovers.has(name)?[{...cover,path:'/library/book-covers/'+name},...entries.slice(1)]:entries;
   };
   function linkedPlate(record,entry){
     if(!entry || record?.category==='图像')return null;

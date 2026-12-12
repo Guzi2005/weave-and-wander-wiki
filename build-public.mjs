@@ -1,3 +1,5 @@
+import sharp from 'sharp';
+import {isBookRecord} from './public/library/book-subjects.js';
 import {build as bundleWorker} from 'esbuild';
 import {bundlePublicPages} from './lib/bundle-public.mjs';
 import {buildRobotsTxt, buildSitemapXml, renderEntryHtml} from './lib/seo-entry.mjs';
@@ -115,6 +117,7 @@ if (avatarBytes.length > PART_SIZE) {
 // static assets (fonts, covers, GeoJSON/TopoJSON, catalog JSONs) stay single-copy under /library/.
 // Files that mirrored modules reference relatively must come along, otherwise the
 // browser resolves them inside the mirror and the whole dynamic import chain fails.
+const shelfAsset='/library/shelf-'+PUBLIC_VERSION+'.json';
 const versionedLibrary = `library-${PUBLIC_VERSION}`;
 const mirrorKeep = mirrorFilter(await collectReferenced(path.join(output, 'library')));
 await cp(path.join(output, 'library'), path.join(output, versionedLibrary), {
@@ -141,7 +144,7 @@ await writeFile(path.join(output, 'player-pages.js'), publicPlayerPages.replaceA
 for (const entry of ['research.js','atlas.js']) {
   const target=path.join(output,entry);
   const module=await readFile(target,'utf8');
-  await writeFile(target,module.replaceAll("'./library/",`'/${versionedLibrary}/`)
+  await writeFile(target,module.replace("const shelfUrl='';","const shelfUrl='"+shelfAsset+"';").replaceAll("'./library/",`'/${versionedLibrary}/`)
     .replace("'./atlas.js'",`'/atlas.js?v=${PUBLIC_VERSION}'`));
 }
 const publicMotifs=await readFile(path.join(output,'motifs.js'),'utf8');
@@ -197,7 +200,7 @@ for (const entry of libraryAssets.nodes) {
 }
 await writeFile(nodeManifestPath,JSON.stringify(nodeManifest));
 const sourceRecords=[...db.records,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
-const publicMediaPath=/^\/(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:4dculture|limis|black-silk\/plates|brooklyn-museum|australian-museum|uyghur-print)\/)?|media\/)[A-Za-z0-9._-]+$/;
+const publicMediaPath=/^\/(?:library\/book-covers\/[A-Za-z0-9_-]+\.webp|(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:4dculture|limis|black-silk\/plates|brooklyn-museum|australian-museum|uyghur-print)\/)?|media\/)[A-Za-z0-9._-]+)$/;
 const mediaPaths = sourceRecords.flatMap(record => (record.media || []).map(media => media.path).filter(p => publicMediaPath.test(p)));
 const researchResources = db.researchResources || [];
 for (const resource of researchResources) {
@@ -220,14 +223,14 @@ for (const mediaPath of new Set(mediaPaths)) {
   await copyFile(from,to);
 }
 // 守卫：记录引用了实际存在的媒体文件，却不在公开白名单里，会在线上渲染成空占位符。
-// 这类遗漏只能靠肉眼发现，直接让构建失败。/library/book-covers/ 走 coverManifest 另一条复制路径，不在此列。
+// 这类遗漏只能靠肉眼发现，直接让构建失败。
 const exists = async file => { try { await access(file); return true; } catch { return false; } };
 {
   const dropped=[];
   for (const record of sourceRecords) {
     for (const media of record.media || []) {
       const p=media.path;
-      if (!p || publicMediaPath.test(p) || p.startsWith('/library/book-covers/')) continue;
+      if (!p || publicMediaPath.test(p)) continue;
       if (await exists(path.join(source,p.slice(1)))) dropped.push(`${record.id}  ${p}`);
     }
   }
@@ -264,6 +267,28 @@ const publicQuestions = db.questions.filter(q => q.status === 'approved' &&
     game_versions:q.game_versions,status:q.status,needs_review:false}));
 
 const publishedLibrary={...(db.library||{revision:0,topics:null,trees:null,records:{}}),autosaves:[],records:Object.fromEntries(Object.entries(db.library?.records||{}).filter(([id])=>publicRecords.some(r=>r.id===id)).map(([id,row])=>[id,{...row,note:'',source:{author:row.source?.author||'',url:row.source?.url||''}}]))};
+// Browse views only need the searchable bibliography, not models or pattern data.
+const shelfRecords=[];
+const shelfDir='/library/thumbs-'+PUBLIC_VERSION;
+await mkdir(path.join(output,shelfDir),{recursive:true});
+for(const record of publicRecords){
+  const edit=publishedLibrary.records[record.id];
+  if(!isBookRecord({...record,tagIds:edit?.tagIds||record.tagIds}))continue;
+  const original=record.media[0]?.path;
+  if(!original && sourceRecords.find(r=>r.id===record.id)?.media?.length)throw new Error('未导出封面 '+record.id);
+  const row={...record,media:record.media.slice(0,1)};
+  if(original){
+    // Keep filename suffixes for the silhouette selectors in shelf-covers.css.
+    const thumb=shelfDir+'/'+path.basename(original)+(/\.webp$/i.test(original)?'':'.webp');
+    const {width,height}=await sharp(path.join(output,original)).rotate()
+      .resize(520,520,{fit:'inside',withoutEnlargement:true}).webp({quality:78}).toFile(path.join(output,thumb));
+    row.thumbnail=thumb;
+    row.faceRatio=width/height;
+  }
+  shelfRecords.push(row);
+}
+const shelfEdits=Object.fromEntries(shelfRecords.map(r=>[r.id,publishedLibrary.records[r.id]]));
+await writeFile(path.join(output,shelfAsset),JSON.stringify({data:{records:shelfRecords},state:{trees:publishedLibrary.trees,records:shelfEdits}}));
 // Inline the account handler so the Pages advanced-mode worker stays a single module.
 const accountsBundle=await bundleWorker({entryPoints:[path.join(root,'cloud','research.mjs')],bundle:true,write:false,format:'iife',globalName:'accountAPI',target:'es2022'});
 const accountHandler=accountsBundle.outputFiles[0].text;
