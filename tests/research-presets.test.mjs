@@ -93,3 +93,15 @@ test('波兰民族学会图书馆区分创办单位和历史合作，保留图�
     assert.deepEqual(graph.get('#/research/item/'+from).edges.filter(e=>e.href==='#/research/item/'+to).map(e=>e.label),[label]);
   }
 });
+
+test('维尔纽斯民族文化中心与官网双向关联，站点拼图资源齐全',async()=>{
+  const {researchFields}=await import('../lib/research-fields.mjs');
+  const entries=withResearchPresets();
+  const org=entries.find(r=>r.id==='vilnius-ethnic-culture-centre'),site=entries.find(r=>r.id==='etno-lt');
+  assert.equal(researchFields(org,[]).institutionType,'文化中心');
+  assert.equal(site.kind,'websites');
+  assert.deepEqual(site.relatedResources,[org.id]);
+  assert.deepEqual(org.relatedResources,[site.id]);
+  assert.equal(site.siteImages.length,2);
+  for(const {src} of site.siteImages)assert.ok(readFileSync(new URL('../public'+src,import.meta.url)).length);
+});

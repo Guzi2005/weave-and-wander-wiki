@@ -42,9 +42,36 @@ const ltsLogo='/assets/research/lts/association.jpg';
 const ltsMasthead='/assets/research/lts/site.png';
 const ltsSource=(title,path)=>({author:ltsName,title,url:ltsHome+path,accessed:'2026-12-13'});
 
+const etnoName='Vilniaus etninės kultūros centras';
+const etnoHome='https://www.etno.lt/';
+const etnoLogo='/assets/research/etno/logo.png';
+const etnoSource=(title,path)=>({author:etnoName,title,url:etnoHome+path,accessed:'2026-12-13'});
+
 const presets=[
   ...mapInstitutions,
   ...polishInstitutions,
+  {
+    id:'vilnius-ethnic-culture-centre',kind:'institutions',institutionType:'文化中心',
+    title:'维尔纽斯民族文化中心',names:[{lang:'lt',text:etnoName},{lang:'en',text:'Vilnius Ethnic Culture Centre'}],
+    logo:etnoLogo,cover:etnoLogo,logoOnly:true,
+    country:'立陶宛',regionId:'world-440',place:'立陶宛 · 维尔纽斯',
+    address:'Ankštoji g. 3-1, LT-01110 Vilnius',legalEntityCode:'188208831',
+    url:etnoHome+'apie-mus/',nodeRefs:['#/region/world-440'],relatedResources:['etno-lt'],
+    curated:true,summaryOrigin:'original-edited',
+    summary:'维尔纽斯民族文化中心由维尔纽斯市政府于 1992 年设立，主要从事民族文化教育、城市节庆组织和出版工作。',
+    sections:[{key:'festivals',title:'城市节庆',origin:'original-edited',text:'中心举办春分和秋分庆典、谢肉节（Užgavėnės）及国际民俗节「Skamba skamba kankliai」。2007 年，中心恢复了维尔纽斯战前的草木集市（Žolynų turgus）传统。'}],
+    sources:[etnoSource('Apie mus','apie-mus/'),etnoSource('Kontaktai','kontaktai/'),etnoSource('Vilnius Ethnic Culture Centre','en/')]
+  },
+  {
+    id:'etno-lt',kind:'websites',title:'维尔纽斯民族文化中心官网',
+    names:[{lang:'lt',text:etnoName}],url:etnoHome,relatedResources:['vilnius-ethnic-culture-centre'],
+    logo:etnoLogo,cover:etnoLogo,coverFit:'contain',siteSplit:30,
+    siteImages:[{src:etnoLogo,alt:'维尔纽斯民族文化中心标志'},{src:'/assets/research/etno/home.webp',alt:'维尔纽斯民族文化中心官网首页'}],
+    curated:true,summaryOrigin:'original-edited',
+    summary:'网站发布维尔纽斯的传统节庆、工艺工作坊和民俗讲座信息。出版物（Leidiniai）栏目收录图书、音像资料和手工材料包。',
+    sections:[{key:'weaving',title:'织带与编绳',origin:'original-edited',text:'在教育活动（Edukacija）栏目中，可以查找卡片织带（Juostų vijimas kaladėlėmis）、用织带筘织素带（Beraščių juostų audimas skieteliu）和圆绳编结（Apvalių juostelių pynimas）三种课程。'}],
+    sources:[etnoSource('Titulinis',''),etnoSource('Visi edukaciniai užsiėmimai','edukacijos/edukacija/visi-edukaciniai-uzsiemimai/'),etnoSource('Leidiniai','edukacijos/leidiniai/'),etnoSource('Logotipas','images/logo.svg')]
+  },
   {
     id:'lt-lts', kind:'institutions', institutionType:'协会与学会',
     title:'立陶宛民间艺术家协会', names:[{lang:'lt',text:ltsName},{lang:'lt',text:'LTS'}],
