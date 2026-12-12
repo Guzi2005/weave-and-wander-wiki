@@ -1,4 +1,4 @@
-import {lithuaniaLayers,loadLithuaniaLayer} from './lithuania-map.js';
+import {lithuaniaLayers,loadLithuaniaLayer,lithuaniaSwatch} from './lithuania-map.js';
 import {recordHref} from './geography.js';
 import {ethnoTagHref,loadEthnoRegions} from './ethno-regions.js';
 import {flatAtlasPoint} from './atlas-projection.js';
@@ -22,8 +22,8 @@ async function loadJapanShapes(project,options){
 }
 
 const NS='http://www.w3.org/2000/svg';
-const names={china:'中国',russia:'俄罗斯',lithuania:'立陶宛',japan:'日本'};
-const codes={china:'156',japan:'392',lithuania:'440',russia:'643'};
+const names={china:'中国',russia:'俄罗斯',lithuania:'立陶宛',japan:'日本',poland:'波兰',belarus:'白俄罗斯'};
+const codes={china:'156',japan:'392',lithuania:'440',russia:'643',poland:'616',belarus:'112'};
 const childFiles={'510000':'sichuan','511100':'sichuan','513400':'sichuan','520000':'guizhou','522700':'guizhou'};
 let worldData;
 function projectWorld(){
@@ -86,7 +86,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     button(scope,'‹ 世界地图','返回世界地图',()=>chooseCountry(''));
     const views=country==='lithuania'?{county:'行政县',ethnic:'民族志区域'}:
       country==='china'?{admin:'省级区划',ethnic:'民族志区域'}:
-      {admin:country==='japan'?'都道府县':'联邦主体'};
+      {admin:{japan:'都道府县',poland:'省',belarus:'州与直辖市',russia:'联邦主体'}[country]};
     for(const [key,name] of Object.entries(views)){
       const active=country==='lithuania'?ltLayer:chinaEthno?'ethnic':'admin';
       const b=button(scope,name,'查看'+name,()=>chooseCountry(country,false,key));
@@ -96,7 +96,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
     if(selected){
       const {region:id,name,division}=selected.dataset;
       const href=!division?'#/region/'+id:division==='lithuania'?recordHref(id):
-        division==='russia'?'#/region/world-643/adm1/'+id.toLowerCase():
+        ['russia','poland','belarus'].includes(division)?'#/region/world-'+codes[division]+'/adm1/'+id.toLowerCase():
         id.startsWith('ethno:')?ethnoTagHref(id.slice(6)):'#/region/'+id;
       link(name,href);
     }
@@ -263,7 +263,7 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
       datasets.set(id,loadJapanShapes(subdivisionPoint,options).catch(error=>{datasets.delete(id);throw error;}));
     }
     if(!datasets.has(datasetKey)){
-      const geometry=id==='lithuania'?loadLithuaniaLayer(ltLayer):fetch(new URL(id==='china'?'./china.geo.json':'./russia.geo.json',import.meta.url),options).then(response=>{
+      const geometry=id==='lithuania'?loadLithuaniaLayer(ltLayer):fetch(new URL('./'+id+'.geo.json',import.meta.url),options).then(response=>{
         if(!response.ok)throw Error('区划数据加载失败');
         return response.json();
       });
@@ -294,13 +294,13 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
       for(const [index,row] of rows.entries()){
         if(id==='japan'&&row.id.length>12)continue;
         if(id==='lithuania'&&!row.id){
-          const area=svgNode('path',{class:row.isPark?'av-lt-park':'av-lt-excluded',fill:'#438b68','fill-rule':'evenodd',d:row.d,'data-name':row.name});
+          const area=svgNode('path',{class:row.isPark?'av-lt-park':'av-lt-excluded',fill:'#fff','fill-rule':'evenodd',d:row.d,'data-name':row.name});
           const title=svgNode('title');title.textContent=row.name;area.append(title);group.append(area);continue;
         }
         if(!row.name){layer.append(svgNode('path',{class:'av-border',d:row.d}));continue;}
         const path=face(row.d,row.name,row.id,null,group);
         path.dataset.division=id;
-        if(id==='lithuania')path.classList.add('lt-swatch-'+index);
+        if(id==='lithuania')path.classList.add(lithuaniaSwatch(ltLayer,index));
       }
       if(initial&&focusRegion&&region&&id==='china'&&!selected&&!chinaEthno){
         for(const parent of [region.slice(0,2)+'0000',region.slice(0,4)+'00']){

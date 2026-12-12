@@ -1,4 +1,4 @@
-import russianDivisions from './russia-directory.json' with {type:'json'};
+import {adminCountries,divisionType,divisionHref} from './adm1.js';
 import {worldPeoples,peopleById} from './world-peoples.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {matchTechniques} from './technique-catalog.js';
@@ -146,14 +146,15 @@ export function renderWorldArticle(id,data,records=[],knowledge=null){
     return '<h1>'+esc(countries[0]?.regionName||'大洲')+'</h1>'+regionSection(id,'subregions','国家与地区',regionCardGrid(children))+
       regionSection(id,'local-entries','本地区收录条目',regionCardGrid(matchTechniques({region:id})));
   }
-  if(id.startsWith('world-643-ru-')){
-    const division=russianDivisions.find(row=>row.id.toLowerCase()===id.slice(10));
+  const countryCode=id.slice(6,9),country=adminCountries[countryCode];
+  if(country&&id.startsWith('world-'+countryCode+'-')){
+    const division=country.rows.find(row=>row.id.toLowerCase()===id.slice(10));
     if(division){
-      const href='#/region/world-643/adm1/'+division.id.toLowerCase();
+      const href=divisionHref(countryCode,division);
       const local=records.filter(r=>belongsTo(r,href)).map(recordCard);
-      return breadcrumbHTML(['地图','#/atlas'],['俄罗斯','#/region/world-643'],division.name)+
+      return breadcrumbHTML(['地图','#/atlas'],[country.name,'#/region/world-'+countryCode],division.name)+
         `<h1>${esc(division.name)}</h1><p lang="en">${esc(division.nameEn)}</p>
-        <dl class="ich-facts" aria-label="元数据"><dt>区域类型</dt><dd>联邦主体</dd><dt>区划代码</dt><dd>${esc(division.id)}</dd><dt>档案编号</dt><dd>WW-GEO-643-ADM1-${esc(division.id)}</dd></dl>`+
+        <dl class="ich-facts" aria-label="元数据"><dt>区域类型</dt><dd>${divisionType(country,division)}</dd><dt>区划代码</dt><dd>${esc(division.id)}</dd><dt>档案编号</dt><dd>WW-GEO-${countryCode}-ADM1-${esc(division.id)}</dd></dl>`+
         (local.length?regionSection(id,'local-entries','本地区收录条目',regionCardGrid(local)):'');
     }
   }
@@ -166,7 +167,9 @@ export function renderWorldArticle(id,data,records=[],knowledge=null){
   const codes=[...new Set(matched.flatMap(item=>item.m49Codes))];
   const entries=records.filter(record=>belongsTo(record,'#/region/'+id) || labels.includes(record.place));
   const children=id==='world-156'?(knowledge?.provinces||[]).map(row=>({title:row.name,href:'#/region/'+row.id})):[];
-  if(id==='world-643')for(const row of russianDivisions)children.push({title:row.name,href:'#/region/world-643/adm1/'+row.id.toLowerCase(),category:'联邦主体'});
+  if(adminCountries[code]){
+    for(const row of country.rows)children.push({title:row.name,href:divisionHref(code,row),category:divisionType(country,row)});
+  }
   const pictures=new Map(),local=[];
   const isKamon=record=>id==='world-392' && (record.blackSilk || record.collection_id==='jp_sakura');
   if(entries.some(isKamon)){
@@ -313,7 +316,7 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
     const svg=svgEl('svg',{class:'rm-world-map',viewBox:`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`,role:'group','aria-label':'按国家和地区选择的世界地图'});
     const countryLayer=svgEl('g',{class:'rm-world-country-layer'}),borderLayer=svgEl('g',{class:'rm-world-border-layer','aria-hidden':'true'});
     let firstTap=null;
-    const routes={'156':'#/atlas?country=china','392':'#/atlas?country=japan','440':lithuaniaCountyAtlas,'643':'#/atlas?country=russia'};
+    const routes={'156':'#/atlas?country=china','392':'#/atlas?country=japan','440':lithuaniaCountyAtlas,'643':'#/atlas?country=russia','616':'#/atlas?country=poland','112':'#/atlas?country=belarus'};
     // The camera may already have moved the first country away from the pointer.
     svg.addEventListener('click',event=>{
       if(multiSelect||!event.detail){firstTap=null;return;}

@@ -1,4 +1,4 @@
-import russianDivisions from './russia-directory.json' with {type:'json'};
+import {adminCountries,divisionType,divisionHref} from './adm1.js';
 import {recordHref,archiveCode,geography} from './geography.js';
 import {worldPeoples} from './world-peoples.js';
 import {readPageJSON} from './read-page-json.js';
@@ -128,10 +128,12 @@ export function loadSiteIndex() {
         search: fold(`${title} ${c.en || ''} ${code} ${c.regionZh || ''}`),
       });
     }
-    for(const row of russianDivisions){
-      items.push({group:'地域与民族',title:row.name,sub:'俄罗斯 · 联邦主体',
-        href:'#/region/world-643/adm1/'+row.id.toLowerCase(),cover:'',wanderBucket:'region',rich:false,
-        search:fold([row.name,row.nameEn,'俄罗斯','WW-GEO-643-ADM1-'+row.id].join(' '))});
+    for(const [code,country] of Object.entries(adminCountries)){
+      for(const row of country.rows){
+        items.push({group:'地域与民族',title:row.name,sub:country.name+' · '+divisionType(country,row),
+          href:divisionHref(code,row),cover:'',wanderBucket:'region',rich:false,
+          search:fold([row.name,row.nameEn,country.name,'WW-GEO-'+code+'-ADM1-'+row.id].join(' '))});
+      }
     }
     for (const jp of Array.isArray(japan) ? japan : []) {
       if (!jp?.code || !jp?.name) continue;

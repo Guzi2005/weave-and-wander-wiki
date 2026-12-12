@@ -204,6 +204,8 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
         const ids=regionsByRecord.get(r.id)||[];
         if(params.get('country')==='lithuania' && !ids.some(id=>id==='world-440'||/立陶宛|Lithuania/i.test(id)))return false;
         if(params.get('country')==='japan' && !ids.some(id=>/^world-392(?:-|$)|日本|Japan/i.test(id)))return false;
+        if(params.get('country')==='poland' && !ids.some(id=>/^world-616|波兰|Poland/i.test(id)))return false;
+        if(params.get('country')==='belarus' && !ids.some(id=>/^world-112|白俄罗斯|Belarus/i.test(id)))return false;
         if(params.get('country')==='russia' && !ids.some(id=>id==='world-643'||/俄罗斯|Russia/i.test(id)))return false;
         if(params.get('country')==='china' && !ids.some(id=>knowledge.provinceMap.has(id)||withinRegion(id,'china')||id==='中国'))return false;
       }
@@ -236,7 +238,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
   if (!node) {
     const region=params.get('region');
     const requestedCountry=params.get('country');
-    const country=['china','russia','lithuania','japan'].includes(requestedCountry)?requestedCountry:(/^\d{6}$/.test(region)?'china':'');
+    const country=['china','russia','lithuania','japan','poland','belarus'].includes(requestedCountry)?requestedCountry:(/^\d{6}$/.test(region)?'china':'');
     const setLocation=(country,region='',focus=false,layer='')=>{
       const next=new URLSearchParams(params);
       for(const [key,value] of Object.entries({country,region,layer,focus:focus?'1':''})) {

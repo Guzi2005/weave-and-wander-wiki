@@ -19,7 +19,7 @@ export function createProjectLibrary(view,{readOnly=false}={}){
   const assets=createAssetPreview(store.data),libraryView=createLibraryModule(store.data,knowledge,store),toc=createArticleToc(store.data.researchResources);
   return {persistence,store,assets,libraryView,toc,knowledge};
  }
- function idFor(hash){const path=hash.split('?')[0];if(/^#\/region\/world-643\/adm1\/ru-[a-z]+$/.test(path))return 'world-643-'+path.split('/').pop();const geo=geographicId(path);if(geo)return 'asset:'+geo;if(path==='#/contribute/library')return'contribute';if(['#/archive','#/assets'].includes(path))return'assets';if(path.startsWith('#/culture/'))return'culture:'+decodeURIComponent(path.slice(10));const match=/^#\/(?:asset|record)\/([^/]+)$/.exec(path);return match?'asset:'+decodeURIComponent(match[1]):readTagRoute(path);}
+ function idFor(hash){const path=hash.split('?')[0];if(/^#\/region\/world-(643|616|112)\/adm1\/(ru|pl|by)-[a-z0-9]+$/.test(path))return path.split('/')[2]+'-'+path.split('/').pop();const geo=geographicId(path);if(geo)return 'asset:'+geo;if(path==='#/contribute/library')return'contribute';if(['#/archive','#/assets'].includes(path))return'assets';if(path.startsWith('#/culture/'))return'culture:'+decodeURIComponent(path.slice(10));const match=/^#\/(?:asset|record)\/([^/]+)$/.exec(path);return match?'asset:'+decodeURIComponent(match[1]):readTagRoute(path);}
  async function render(hash){
   const token=++latest;attached=true;if(!instance)view.innerHTML='<p class="rm-note" role="status">正在加载资料库…</p>';
   try{

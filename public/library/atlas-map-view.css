@@ -8,7 +8,7 @@
 .av-face[data-country]{fill:#247d721f}.av-face[data-country],.av-face[data-region]{cursor:pointer}
 .av-divisions[data-layer] .av-face{fill:var(--lt-fill);stroke:#5f8a80b3;stroke-width:.9}
 .av-surface:has(.av-divisions[data-layer]) .av-face[data-country=lithuania]{fill:#fbfaf4;stroke:none}
-.av-divisions[data-layer] .av-face:is(:hover,:focus-visible){fill:#247d7266;stroke:#1b635a;stroke-width:1.5}
+.av-divisions[data-layer] .av-face:is(:hover,:focus-visible,.av-selected){fill:var(--lt-fill);stroke:#1b635a;stroke-width:1.5}
 .av-face:hover{fill:#247d7238}.av-face:focus{outline:none}.av-map .av-face:focus-visible{fill:#247d724d;stroke:#1b635a;stroke-width:2}.av-face.av-selected{fill:#247d7259;stroke:#1b635a}
 .av-border{pointer-events:none;fill:none;stroke:#7f9c9573;stroke-width:.7;vector-effect:non-scaling-stroke}
 .av-scope,.av-tools,.av-name{position:absolute;z-index:1;background:#fcfbf4e0;backdrop-filter:blur(6px);box-shadow:0 1px 5px #12352e1a}
@@ -20,7 +20,7 @@
 .av-credit{position:absolute;bottom:4px;left:6px;background:#fcfbf4dc;color:#4f6761;padding:1px 4px;font-size:10px}
 
 .av-scope>a{padding:.45rem .65rem;font-size:.8rem;color:inherit}
-.av-lt-excluded{fill:#eceeea;stroke:#a8b3ad;stroke-width:.6;vector-effect:non-scaling-stroke}
+.av-lt-excluded{fill:#fff;stroke:#a8b3ad;stroke-width:.6;vector-effect:non-scaling-stroke}
 @media(max-width:480px){.av-scope{left:6px;max-width:calc(100% - 56px);flex-wrap:wrap}.av-scope button,.av-scope>a{padding:.4rem;font-size:.75rem}}
 @media(prefers-reduced-motion:reduce){.av-face{transition:none}}
 
