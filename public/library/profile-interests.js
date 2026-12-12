@@ -1,17 +1,7 @@
 import { loadWorldMapData, loadWorldDirectory, topologyGeometryPath, drawWorldContext, drawWorldBorders, countryFlagEmoji } from './world-map.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-// 本站配色方案清新版本（清岚靛、石青碧、新竹绿、杏陶珊瑚、藕荷紫、浅赭金）
-const BOOKMARK_PALETTE = [
-  '#4F7F9E', // 晴岚靛
-  '#559489', // 石青碧
-  '#6B9670', // 新竹绿
-  '#C8745C', // 杏陶红
-  '#7A709E', // 浅绛紫
-  '#B68B4C', // 浅赭黄
-  '#5A8B97', // 浅鸦青
-  '#9E6674', // 浅绯梅
-];
+const BOOKMARK_PALETTE = ['var(--map-follow-fill)', 'var(--map-both-fill)', 'var(--map-visited-fill)'];
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 12;
 
@@ -121,11 +111,9 @@ export function mountProfileInterests(host, { getUser, onSave }) {
   let countriesDir = [];
   const countryByCode = new Map();
   const pathByCode = new Map();
-  const visitedOverlayByCode = new Map();
   let mapReady = false;
   let saving = false;
   let mapSvg = null;
-  let hatchPatternEl = null;
   let mapW = 1000;
   let mapH = 625;
   let viewBox = { x: 0, y: 0, w: mapW, h: mapH };
@@ -183,9 +171,6 @@ export function mountProfileInterests(host, { getUser, onSave }) {
     viewBox = { x, y, w, h };
     if (mapSvg) {
       mapSvg.setAttribute('viewBox', `${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
-    }
-    if (hatchPatternEl) {
-      hatchPatternEl.setAttribute('patternTransform', `scale(${(1 / zoom).toFixed(4)}) rotate(45)`);
     }
     const zoomed = zoom > 1.02;
     worldStage.dataset.zoomed = String(zoomed);
@@ -316,7 +301,7 @@ export function mountProfileInterests(host, { getUser, onSave }) {
     }
   }
 
-  function buildCountryChips(container, codes, mode) {
+  function buildCountryChips(container, codes, mode, both) {
     container.replaceChildren();
     for (const code of codes) {
       const row = countryByCode.get(code);
@@ -325,7 +310,7 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       const chip = document.createElement('span');
       chip.className = 'profile-bookmark-tag is-country' + (mode === 'visited' ? ' is-visited' : '');
       chip.setAttribute('role', 'listitem');
-      chip.style.setProperty('--bm-color', mode === 'visited' ? 'var(--map-fresh-visited)' : 'var(--map-fresh-follow)');
+      chip.classList.toggle('is-both', both.has(code));
       const link = document.createElement('a');
       link.href = `/#/region/world-${code}`;
       link.className = 'profile-bookmark-label';
@@ -376,8 +361,10 @@ export function mountProfileInterests(host, { getUser, onSave }) {
     const visitedCodes = currentVisited();
     followRow.hidden = !followCodes.length;
     visitedRow.hidden = !visitedCodes.length;
-    buildCountryChips(followTagsEl, followCodes, 'follow');
-    buildCountryChips(visitedTagsEl, visitedCodes, 'visited');
+    const visited = new Set(visitedCodes);
+    const both = new Set(followCodes.filter(code => visited.has(code)));
+    buildCountryChips(followTagsEl, followCodes, 'follow', both);
+    buildCountryChips(visitedTagsEl, visitedCodes, 'visited', both);
     paintMapSelection();
   }
 
@@ -393,8 +380,6 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       path.classList.toggle('is-visited', isVisited);
       path.classList.toggle('is-both', isFollow && isVisited);
       path.setAttribute('aria-pressed', String(isFollow || isVisited));
-      const overlay = visitedOverlayByCode.get(code);
-      if (overlay) overlay.style.display = (isFollow && isVisited) ? '' : 'none';
     }
   }
 
@@ -522,17 +507,8 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       const svg = svgEl('svg', { class: 'profile-world-svg', viewBox: `0 0 ${mapW} ${mapH}`, role: 'group', 'aria-label': '世界地图，支持滚轮缩放及查看或编辑国家标记' });
       mapSvg = svg;
 
-      // 兼具「关注」与「去过」时的清新双色丝织斜纹叠层
-      const defs = svgEl('defs');
-      const pattern = svgEl('pattern', { id: 'profile-visited-hatch', width: '8', height: '8', patternUnits: 'userSpaceOnUse', patternTransform: 'scale(1) rotate(45)' });
-      pattern.append(svgEl('line', { x1: '0', y1: '0', x2: '0', y2: '8', stroke: 'var(--map-fresh-visited)', 'stroke-width': '3.4', 'stroke-opacity': '0.88' }));
-      defs.append(pattern);
-      hatchPatternEl = pattern;
-      svg.append(defs);
-
       const disputedLayer = svgEl('g', { class: 'profile-world-disputed', 'aria-hidden': 'true' });
       const countryLayer = svgEl('g', { class: 'profile-world-countries' });
-      const hatchLayer = svgEl('g', { class: 'profile-world-hatch', 'aria-hidden': 'true' });
       const borderLayer = svgEl('g', { class: 'profile-world-borders', 'aria-hidden': 'true' });
 
       drawWorldContext(svg, topology, project, 'var(--map-fresh-land)');
@@ -544,7 +520,6 @@ export function mountProfileInterests(host, { getUser, onSave }) {
       }
       const geometries = topology.objects['分国设色无底色'].geometries;
       pathByCode.clear();
-      visitedOverlayByCode.clear();
       for (const row of countriesDir) {
         const d = topologyGeometryPath(topology, geometries[row.featureIndex], project);
         if (!d) continue;
@@ -558,14 +533,6 @@ export function mountProfileInterests(host, { getUser, onSave }) {
           'aria-pressed': 'false',
           'fill-rule': 'evenodd',
         });
-        const hatch = svgEl('path', {
-          d,
-          fill: 'url(#profile-visited-hatch)',
-          'fill-rule': 'evenodd',
-          'pointer-events': 'none',
-        });
-        hatch.style.display = 'none';
-
         p.addEventListener('pointerenter', () => {
           worldTip.textContent = countryTooltipText(row);
           worldTip.hidden = false;
@@ -576,12 +543,10 @@ export function mountProfileInterests(host, { getUser, onSave }) {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleCountryActivate(row); }
         });
         countryLayer.append(p);
-        hatchLayer.append(hatch);
         pathByCode.set(row.m49Code, p);
-        visitedOverlayByCode.set(row.m49Code, hatch);
       }
       drawWorldBorders(borderLayer, topology, project);
-      svg.append(disputedLayer, countryLayer, hatchLayer, borderLayer);
+      svg.append(disputedLayer, countryLayer, borderLayer);
       worldSlot.replaceChildren(svg);
       worldSlot.setAttribute('aria-busy', 'false');
       mapReady = true;

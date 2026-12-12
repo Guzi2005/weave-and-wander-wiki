@@ -4,8 +4,18 @@
   --map-fresh-follow-deep: color-mix(in srgb, var(--sage) 80%, var(--ink));
   --map-fresh-visited: var(--rust);
   --map-fresh-visited-deep: color-mix(in srgb, var(--rust) 80%, var(--ink));
-  --map-fresh-land: color-mix(in srgb, var(--sage) 23%, var(--paper));
-  --map-fresh-sea: var(--paper);
+  --map-follow-fill: color-mix(in srgb, var(--map-fresh-follow) 62%, var(--paper));
+  --map-visited-fill: color-mix(in srgb, var(--map-fresh-visited) 60%, var(--paper));
+  --map-both-fill: color-mix(in srgb, var(--indigo) 65%, var(--paper));
+  --map-fresh-land: var(--paper);
+  --map-fresh-sea: color-mix(in srgb, var(--line) 72%, var(--paper));
+  --map-outline: color-mix(in srgb, var(--line-dark) 78%, var(--ink-soft));
+}
+@font-face {
+  font-family: 'Atlas Country Flags';
+  src: url('./vendor/twemoji-country-flags/TwemojiCountryFlags.bin') format('woff2');
+  font-display: swap;
+  unicode-range: U+1F1E6-1F1FF;
 }
 .account-spread:has(#profile:not([hidden])) {
   max-width: 78rem;
@@ -1145,15 +1155,25 @@
   align-items: center;
   gap: .28rem;
   padding: .24rem .88rem .24rem .62rem;
-  background: color-mix(in srgb, var(--bm-color) 13%, var(--paper));
-  border-left: 3.5px solid var(--bm-color);
-  color: color-mix(in srgb, var(--bm-color) 52%, var(--ink));
+  background: color-mix(in srgb, var(--bm-color) 19%, var(--paper));
+  border-left: 2px solid var(--bm-color);
+  color: color-mix(in srgb, var(--bm-color) 20%, var(--ink));
   font: 500 .82rem/1.35 var(--sans);
   clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%);
   transition: background .16s ease, transform .15s ease;
 }
+.profile-bookmark-tag.is-country {
+  --bm-color: var(--map-follow-fill);
+  font-family: 'Atlas Country Flags', var(--sans);
+}
+.profile-bookmark-tag.is-country.is-visited {
+  --bm-color: var(--map-visited-fill);
+}
+.profile-bookmark-tag.is-country.is-both {
+  --bm-color: var(--map-both-fill);
+}
 .profile-bookmark-tag:hover {
-  background: color-mix(in srgb, var(--bm-color) 21%, var(--paper));
+  background: color-mix(in srgb, var(--bm-color) 32%, var(--paper));
 }
 .profile-bookmark-label {
   color: inherit;
@@ -1248,10 +1268,10 @@
   border-radius: 50%;
 }
 .profile-map-modes .brush-dot.is-follow {
-  background: var(--map-fresh-follow);
+  background: var(--map-follow-fill);
 }
 .profile-map-modes .brush-dot.is-visited {
-  background: var(--map-fresh-visited);
+  background: var(--map-visited-fill);
 }
 .profile-map-modes button[aria-pressed="true"] {
   color: var(--map-fresh-follow-deep);
@@ -1281,17 +1301,13 @@
   border-radius: 1.5px;
 }
 .profile-map-legend .legend-follow i {
-  background: var(--map-fresh-follow);
+  background: var(--map-follow-fill);
 }
 .profile-map-legend .legend-visited i {
-  background: var(--map-fresh-visited);
+  background: var(--map-visited-fill);
 }
 .profile-map-legend .legend-both i {
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--map-fresh-follow) 0 2.5px,
-    var(--map-fresh-visited) 2.5px 5px
-  );
+  background: var(--map-both-fill);
 }
 .profile-country-rows {
   display: grid;
@@ -1427,12 +1443,16 @@
 }
 .profile-world-country {
   fill: var(--map-fresh-land);
-  stroke: var(--paper);
-  stroke-width: .55;
+  stroke: var(--map-outline);
+  stroke-width: .5;
   vector-effect: non-scaling-stroke;
   cursor: pointer;
   outline: none;
   transition: fill .16s ease, opacity .16s ease;
+}
+.profile-world-country.is-selected {
+  stroke: var(--paper);
+  stroke-width: 1.1;
 }
 .profile-world-country:focus,
 .profile-world-country:focus-visible {
@@ -1452,14 +1472,13 @@
   fill: color-mix(in srgb, var(--map-fresh-visited) 58%, var(--map-fresh-land));
 }
 .profile-world-country.is-follow {
-  fill: var(--map-fresh-follow);
+  fill: var(--map-follow-fill);
 }
 .profile-world-country.is-visited:not(.is-follow) {
-  fill: var(--map-fresh-visited);
+  fill: var(--map-visited-fill);
 }
-.profile-world-country.is-selected {
-  stroke: var(--paper);
-  stroke-width: .7;
+.profile-world-country.is-both {
+  fill: var(--map-both-fill);
 }
 .profile-world-country.is-selected:hover {
   opacity: .88;
@@ -1472,8 +1491,8 @@
   stroke-linejoin: round;
 }
 .profile-world-borders .rm-world-border-national {
-  stroke: var(--ink-soft);
-  stroke-width: .85;
+  stroke: var(--map-outline);
+  stroke-width: .65;
 }
 .profile-world-borders .rm-world-border-uncertain,
 .profile-world-borders .rm-world-border-region {
