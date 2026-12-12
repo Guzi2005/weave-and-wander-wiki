@@ -77,13 +77,17 @@ const presets=[
   },
   {
     id:'donghua-university',kind:'institutions',institutionType:'大学',title:'东华大学',
+    logo:'/assets/research/dhu-emblem.png',cover:'/assets/research/dhu-library.jpg',
+    buildingSticker:true,facadeWidth:1506,logoBox:[690,110,266,266],buildingName:'松江校区图书馆',
     names:[{lang:'en',text:'Donghua University'},{lang:'en',text:'DHU'}],
     place:'上海市',regionId:'310000',nodeRefs:['#/atlas/region/310000'],url:'https://www.dhu.edu.cn/',
     curated:true,summaryOrigin:'original-edited',
     summary:'东华大学是教育部直属高校，设有松江、延安路和新华路三个校区。纺织科学与工程、材料科学与工程入选国家“双一流”建设学科。',
-    sections:[{key:'history',title:'沿革',origin:'original-edited',text:'学校的办学源流可追溯至张謇于 1912 年创办的纺织染传习所。1951 年，交通大学纺织系等院系合并组建华东纺织工学院。学校于 1985 年更名为中国纺织大学，1999 年改用现名。'}],
+    sections:[{key:'history',title:'沿革',origin:'original-edited',timeline:true,text:'1912 年，张謇创办纺织染传习所，东华大学的办学源流可追溯至此。1951 年，交通大学纺织系等院系合并组建华东纺织工学院。1985 年，学校更名为中国纺织大学。1999 年，学校更名为东华大学。'}],
     sources:[{author:'东华大学',title:'学校介绍',url:'https://www.dhu.edu.cn/xxjs_18902/list.htm',accessed:'2026-12-13'},
-      {author:'东华大学',title:'学校章程',url:'https://www.dhu.edu.cn/xxzc/list.psp',accessed:'2026-12-13'}]
+      {author:'东华大学',title:'学校章程',url:'https://www.dhu.edu.cn/xxzc/list.psp',accessed:'2026-12-13'},
+      {author:'东华大学',title:'校徽',url:'https://www.dhu.edu.cn/_upload/tpl/0b/3f/2879/template2879/image/logo.png',accessed:'2026-12-13'},
+      {author:'东华大学',title:'2025 年本科新生报到手册 · 图书馆介绍',url:'https://zs.dhu.edu.cn/_upload/article/files/4e/4e/a603a73a4cb98975c903b200161d/21df7fa6-0237-4b1d-b266-34e226c9f091.pdf#page=7',accessed:'2026-12-13'}]
   },
   ...mapInstitutions,
   ...polishInstitutions,

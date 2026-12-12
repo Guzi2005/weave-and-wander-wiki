@@ -1,3 +1,4 @@
+import {sectionTimeline} from './library/section-timeline.js';
 import {institutionMark,institutionReference} from './library/institution-reference.js';
 import {openImageReader} from './library/image-reader.js';
 import {institutionCategories} from './library/institution-categories.js';
@@ -333,7 +334,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(entry.kind==='institutions'){
       setTitle(entry.title);
       if(image){
-        const facade=el('img',{src:entry.cover,alt:entry.title+' · 建筑',class:'research-detail-cover'});
+        const facade=el('img',{src:entry.cover,alt:entry.title+' · '+(entry.buildingName||'建筑'),class:'research-detail-cover'});
         const viewer=compositionViewer(el,facade,entry,compositions.get(compositionKey(entry.id)),canEditComposition,api,image);
         page.append(el('header',{class:'research-museum-hero institution-facade'},[viewer]));
       }
@@ -460,6 +461,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       paragraph.innerHTML=catalogText(section.text);
       const content=[el('h2',{text:section.title}),paragraph];
       if(section.lang)paragraph.lang=section.lang;
+      if(section.timeline)content.splice(1,0,sectionTimeline(el,paragraph,section.timeline));
       if(curated && section.key)page.append(el('section',{'data-ai-section':entry.id+':'+section.key,
         ...(section.origin?{'data-content-origin':section.translation?'translation':section.origin}:{})},content));
       else page.append(...content);
