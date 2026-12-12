@@ -939,3 +939,31 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
   box-sizing:border-box;
   max-height:var(--available-column-height,calc(100dvh - 2rem));
 }
+
+.ap-book-overview:not(:has(figure)) .ap-book-catalog{grid-column:1/-1}
+#view .org-reference{display:grid;gap:.45rem;text-decoration:none;color:inherit;justify-items:start;line-height:1.45}
+#view .org-reference:hover span{text-decoration:underline;text-underline-offset:.18em}
+.org-reference img{display:block;object-fit:contain;max-width:100%;height:auto}
+.org-reference .org-mark{max-height:4rem;object-position:left;width:auto}
+.org-reference .org-building{width:100%;max-height:10rem}
+.org-reference .org-mark:is([src$="/china-ich-museum-wordmark.png"],[src$="/smtc-logo.png"]){background:#364740;padding:.4rem;box-sizing:border-box}
+#view dd .org-reference{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
+
+.edition-panel{container-type:inline-size}
+.edition-layers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.8rem}
+.edition-layer{position:relative;border-top:2px solid var(--sage);background:color-mix(in srgb,var(--sage) 6%,transparent);padding:.9rem}
+.edition-layer:nth-child(2){border-color:#47418b}
+.edition-layer:nth-child(3){border-color:#ac4554}
+#view .edition-panel a{color:inherit;text-decoration:none}
+#view .edition-layer>a{display:block;font-size:1.12rem;color:var(--sage);padding-bottom:.4rem}
+.edition-layer>a:before{content:"";position:absolute;inset:0}
+.edition-layer p a{position:relative}
+#view .edition-layer>a:after{content:"›";float:right}
+#view .edition-layer p{margin:0;font-size:.9rem;line-height:1.65}
+.edition-index summary{cursor:pointer;padding:.8rem 0}
+.edition-index ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem;list-style:none;padding:0}
+.edition-index li a{display:grid;gap:.2rem;padding:.6rem;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.edition-index li :is(small,span){color:var(--ink-soft)}
+.edition-books{display:flex;flex-wrap:wrap;gap:.4rem 1rem;padding-block:.9rem;border-block:1px solid var(--line);font-size:.94rem}
+#view .edition-panel a:is(:hover,:focus-visible){color:var(--sage);text-decoration:underline;text-underline-offset:.23em}

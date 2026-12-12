@@ -18,13 +18,13 @@ export function applyComposition(svg,values){
   });
 }
 
-export function compositionViewer(el,image,entry,row,canEdit,api){
+export function compositionViewer(el,image,entry,row,canEdit,api,composite=image){
   const holder=el('div',{class:'institution-picture'+(entry.id==='cnarts-library'?' compact':'')});
   const zoom=el('button',{type:'button',class:'institution-zoom','aria-label':'放大查看'+entry.title},[image]);
   holder.append(zoom);
   const editable=entry.backdropLogo && canEdit;
   function open(edit){
-    const preview=image.cloneNode(true);
+    const preview=(edit?composite:image).cloneNode(true);
     preview.removeAttribute('class');
     const close=el('button',{type:'button',class:'btn btn-quiet',text:'关闭'});
     const dialog=el('dialog',{class:'institution-dialog','aria-label':edit?'编辑机构拼图':'放大查看机构图片'},[close,preview]);
@@ -53,7 +53,7 @@ export function compositionViewer(el,image,entry,row,canEdit,api){
         try{
           const result=await api('/api/admin/section-edits',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
           row={revision:result.revision,changes:JSON.stringify(changes)};
-          applyComposition(image,values);
+          applyComposition(composite,values);
           if(dialog.open)dialog.close();
         }catch(error){status.textContent=error.message;save.disabled=false;dialog.querySelectorAll('input').forEach(input=>input.disabled=false);}
       };

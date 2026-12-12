@@ -327,7 +327,7 @@ const presets=[
     place:'立陶宛 · 考纳斯',
     url:'https://en.ktu.edu/',
     logo:'/assets/research/ktu-en.svg',
-    cover:'/assets/research/ktu-santaka-cover.webp',
+    cover:'/assets/research/ktu-santaka-cover.webp',coverIncludesLogo:true,
     buildingSticker:true,
     relatedResources:['fourdculture'],
     curated: true,

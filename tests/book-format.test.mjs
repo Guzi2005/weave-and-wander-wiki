@@ -36,7 +36,7 @@ test('book formats resolve from the built-in vocabulary before user tree edits e
 });
 
 test('tagged book details render cover, contents, catalog fields, and introduction',()=>{
-  const record={id:'WW-BIB-TEST',title:'服饰工艺图解',category:'其他',_bookFormatIds:['book-format-illustrated'],source:{author:'某作者'},notes:'出版社：某出版社\n出版年：2024\nISBN：9780000000000\n简介：以服饰形制为主题。\n目录：第一章 起源\n目录：第二章 形制',media:[]};
+  const record={id:'WW-BIB-TEST',title:'服饰工艺图解',category:'其他',_bookFormatIds:['book-format-illustrated'],source:{author:'某作者'},notes:'出版社：某出版社\n出版年：2024\nISBN：9780000000000\n简介：以服饰形制为主题。\n目录：第一章 起源\n目录：第二章 形制',media:[{role:"source",path:"/library/book-covers/apsl-series.webp"}]};
   const preview=createAssetPreview({...fixture,records:[...fixture.records,record]});
   const html=preview.render('asset:'+record.id);
   const cover=html.indexOf('ap-detail-media');
@@ -96,4 +96,18 @@ test('图书录入新增的书未标图书形式也入书目，上架并计入�
   // 研究资料页的书架与检索卡按同一口径取书，「检得 N 册」即书目当前总数。
   const research=readFileSync(new URL('../public/research.js',import.meta.url),'utf8');
   assert.match(research,/const books=records\.filter\(isBookRecord\)/);
+});
+
+test('系列书目采用学会题图，在著录和侧栏分别引用机构，缺图时省略预览',async()=>{
+  const {includeMapBooks}=await import('../public/library/map-sources.js');
+  const data={...fixture,records:[...fixture.records]};
+  includeMapBooks(data);
+  const preview=createAssetPreview(data);
+  const html=preview.render('asset:WW-BIB-PL-APSL');
+  assert.match(html,/apsl-series.webp/);
+  assert.equal(html.match(/ptl-logo.png/g)?.length,2);
+  assert.match(html,/data-source-site/);
+  const missing=preview.render('asset:WW-BIB-BY-BNA-1981');
+  assert.doesNotMatch(missing,/资料文件|ap-detail-media/);
+  assert.match(missing,/ap-book-catalog/);
 });

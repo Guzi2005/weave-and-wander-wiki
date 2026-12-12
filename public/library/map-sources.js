@@ -37,7 +37,7 @@ export const mapBooks=[
     detail:'副标题：Scenariusze warsztatów dotyczące kultury i dziedzictwa narodowego Polski',
     intro:'这本教学用书围绕波兰文化与民族遗产设计工作坊。第 31 页附图《波兰民族志区域》同时标注大区、地方群体与地名，图上的群体名称不能单独确定各自的分布边界。'},
   {id:'WW-BIB-PL-APSL',title:'Atlas Polskich Strojów Ludowych',chinese:'波兰民俗服饰图集',language:'pl',lang:'波兰语',country:'波兰',
-    org:'ptl',author:'Polskie Towarzystwo Ludoznawcze',year:'1949–',publisher:'Polskie Towarzystwo Ludoznawcze',url:polishAtlas,
+    org:'ptl',cover:'/library/book-covers/apsl-series.webp',author:'Polskie Towarzystwo Ludoznawcze',year:'1949–',publisher:'Polskie Towarzystwo Ludoznawcze',url:polishAtlas,
     detail:'册次：分册连续出版',intro:'图集以地方服饰为单位出版。首册由 Roman Reinfuss 撰写，记录什恰夫尼察一带山民的服饰。各册的分布图对应特定服饰及调查地域。'},
   {id:'WW-BIB-BY-BNA-1981',title:'Беларускае народнае адзенне',chinese:'白俄罗斯民间服饰',language:'be',lang:'白俄罗斯语',country:'白俄罗斯',
     author:'Міхась Раманюк',year:'1981',publisher:'Беларусь',place:'Мінск',url:'https://books.google.com/books?id=ajtSMQAACAAJ',
@@ -75,8 +75,8 @@ export function includeMapBooks(db){
     db.records.push({
       id:book.id,title:book.title,category:'其他',record_type:'object',collection_id:'costume_books',status:'已整理',revision:1,
       bookTitles:{foreign:book.title,chinese:book.chinese,language:book.language},
-      source:{author:book.author,year:book.year,url:book.url},notes,media:[],place:book.country,
-      mapCatalog:{mapHref:'#/region/world-'+({'波兰':'616','俄罗斯':'643','白俄罗斯':'112'})[book.country],place:book.place,org:org&&{title:org.title,href:researchEntryHref(org)},url:book.url}
+      source:{author:book.author,year:book.year,url:book.url},notes,media:book.cover?[{path:book.cover,role:"source"}]:[],place:book.country,
+      mapCatalog:{mapHref:'#/region/world-'+({'波兰':'616','俄罗斯':'643','白俄罗斯':'112'})[book.country],place:book.place,org:org&&{id:org.id,title:org.title,href:researchEntryHref(org)},url:book.url}
     });
   }
 }

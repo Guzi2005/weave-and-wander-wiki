@@ -1,3 +1,4 @@
+import {institutionReference} from './institution-reference.js';
 import {geography,recordHref,archiveCode} from './geography.js';
 import {peopleById} from './world-peoples.js';
 import {blackSilkDirectory,mountBlackSilkDirectory,kamonImageHref,kamonDirectoryHref,blackSilkPlate,selectedKamonVariant,kamonTags} from './black-silk.js';
@@ -51,7 +52,7 @@ const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 export const assetHref=recordHref;
 const labels={all:'全部',models:'模型',images:'影像',drawings:'UV 图纸',motifs:'纹样',colors:'颜色',nodes:'节点样式',files:'参考资料',books:'图书画册'};
 const patternAliases = {'古钱纹':'钱纹', '八宝纹':'八吉祥纹', '饕餮纹':'兽面纹'};
-const image=(src,alt,extra='')=>!src?'<span class="lr-file-cover">资料文件</span>':`<img src="${escape(src)}" alt="${escape(alt)}" loading="lazy" decoding="async" ${extra}>`;
+const image=(src,alt,extra='')=>!src?'':`<img src="${escape(src)}" alt="${escape(alt)}" loading="lazy" decoding="async" ${extra}>`;
 const resetIcon=()=>`<button class="ap-expand ap-reset" type="button" data-reset-view aria-label="复位视角" title="复位视角"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></svg></button>`;
 const expandIcon=kind=>`<button class="ap-expand" type="button" data-expand-media="${kind}" aria-label="${kind==='model'?'全屏查看三维模型':'全屏查看图片'}" title="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>`;
 const mediaDialog=()=>`<dialog class="ap-lightbox" aria-label="媒体全屏查看"><div class="ap-lightbox-shell"><button class="ap-lightbox-close" type="button" data-close-lightbox aria-label="关闭全屏查看"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="ap-lightbox-stage" data-lightbox-stage></div>
@@ -302,9 +303,19 @@ export function createAssetPreview(data){
     const rows=[],notes=[];
     const titles=item.record.bookTitles;
     const catalog=item.record.mapCatalog;
+    const entry=bibliography[canonicalBookId(item.id)];
+    const credits=new Set([item.record.source?.author,...(entry?.contributors||[]).map(c=>c.name)]
+      .flatMap(name=>String(name||'').split(/[;；、]/)).map(name=>name.trim()).filter(Boolean));
+    for(const org of websites.values()){
+      if(org.kind!=='institutions')continue;
+      const explicit=[catalog?.org?.id,item.record.source?.site_id].includes(org.id);
+      if(explicit||credits.has(org.title)||org.names?.some(n=>credits.has(n.text))){
+        rows.push('<dt>关联机构</dt><dd>'+institutionReference(org,'',true)+'</dd>'+institutionReference(org,'关联机构'));
+      }
+    }
     if(catalog){
       rows.push(`<dt>相关地图</dt><dd><a href="${escape(catalog.mapHref)}">${escape(item.record.place)}地图版本</a></dd>`);
-      if(catalog.org)rows.push(`<dt>关联机构</dt><dd><a href="${escape(catalog.org.href)}">${escape(catalog.org.title)}</a></dd>`);
+      if(catalog.org&&!websites.has(catalog.org.id))rows.push('<dt>关联机构</dt><dd><a href="'+escape(catalog.org.href)+'">'+escape(catalog.org.title)+'</a></dd>');
       if(catalog.place)rows.push(`<dt>出版地</dt><dd>${escape(catalog.place)}</dd>`);
       rows.push(`<dt>著录出处</dt><dd><a href="${escape(catalog.url)}" target="_blank" rel="noreferrer">查看原始资料</a></dd>`);
     }
@@ -312,7 +323,6 @@ export function createAssetPreview(data){
       if(value)rows.push(`<dt>${label}</dt><dd>${escape(value)}</dd>`);
     }
     if(item.record.ethnicities?.length)rows.push('<dt>民族</dt><dd>'+item.record.ethnicities.map(id=>`<a href="#/ethnic/${encodeURIComponent(id)}">${escape(ethnicHeading(id))}</a>`).join('、')+'</dd>');
-    const entry=bibliography[canonicalBookId(item.id)];
     for(const {role,name} of entry?.contributors||[])rows.push(`<dt>${escape(role)}</dt><dd>${escape(name)}</dd>`);
     const author=item.record.source?.author;
     if(!entry?.contributors?.length && author)rows.push(`<dt>作者</dt><dd>${escape(author)}</dd>`);
@@ -371,7 +381,7 @@ export function createAssetPreview(data){
     const detailBlock=detailRows.length
       ? `<details class="ap-book-print"><summary>版印信息</summary><dl class="ich-facts">${detailRows.join('')}</dl></details>`
       : '';
-    return `<div class="ap-book-catalog"${reviewAttribute(item,entry,'catalog')}><h2>基本信息</h2><dl class="ich-facts">${rows.join('')}</dl>${detailBlock}${notes.map(note=>`<p>${escape(note)}</p>`).join('')}${evidence}</div>`;
+    return `<div class="ap-book-catalog"${reviewAttribute(item,entry,'catalog')}><h2 hidden>基本信息</h2><dl class="ich-facts">${rows.join('')}</dl>${detailBlock}${notes.map(note=>`<p>${escape(note)}</p>`).join('')}${evidence}</div>`;
   }
   function reviewAttribute(item,entry,section){
     return (item.record?.mapCatalog||entry?.aiSections?.includes(section))?` data-ai-section="${escape(canonicalBookId(item.id))}:${section}"`:'';
@@ -539,7 +549,7 @@ export function createAssetPreview(data){
       const citations=more.map(ref=>`<li>${webReference(ref)}${ref.quote?`<blockquote>${languageRun(ref.quote,ref.language)}</blockquote>`:''}</li>`).join('');
       siteCard=`<template data-source-site><div class="rm-toc-site">
         <div class="rm-source-identity">
-          <a class="rm-site-brand" href="${researchEntryHref(site)}">${site.backdropLogo||site.logo||site.cover?image(site.backdropLogo||site.logo||site.cover,site.title):escape(site.title)}</a>
+          <a class="rm-site-brand" href="${researchEntryHref(site)}">${site.backdropLogo||site.logo||site.cover?image(site.backdropLogo||site.logo||site.cover,site.title):escape(site.title)}${site.kind==='institutions'&&site.cover&&!site.logoOnly&&(site.logo||site.backdropLogo)&&site.cover!==(site.logo||site.backdropLogo)?image(site.cover,''):''}</a>
           <div class="rm-site-citations"><small>${webReference(source,{compact:true})}</small>${citations?`<ol>${citations}</ol>`:''}</div>
         </div>
         <div class="rm-source-actions">
@@ -549,10 +559,7 @@ export function createAssetPreview(data){
       </div></template>`;
     }
     if(institution?.kind==='institutions'&&institution!==site){
-      const mark=institution.backdropLogo||institution.logo;
-      siteCard+=`<template data-source-site><div class="rm-toc-site"><small>来源机构</small>
-        <a class="rm-site-brand" href="${researchEntryHref(institution)}">${mark?image(mark,''):''}<span>${escape(institution.title)}</span></a>
-      </div></template>`;
+      siteCard+=institutionReference(institution,'来源机构');
     }
     const metadata=item.record?.id
       ? `<template data-asset-metadata><dl class="kamon-metadata" aria-label="元数据">${objectMetadata(item.record)}</dl></template>`
@@ -693,7 +700,7 @@ export function createAssetPreview(data){
         ${!websites.has(item.record?.source?.website_id) && !websites.has(item.record?.source?.site_id) && images.some(entry=>/^https?:\/\//i.test(entry.originalUrl||'')) ? `<a class="ap-image-original" data-image-original target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(images[mediaIndex]?.originalUrl||'')?`href="${escape(images[mediaIndex].originalUrl)}"`:'hidden'}>在来源站查看原图${externalLinkMark(images[mediaIndex]?.originalUrl)}</a>` : ''}
       </figure>`;
     const mediaModes=modes(item);
-    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview" data-toc-title="基本信息">${mediaFigure}${bookCatalog(item)}</div>${bookContents(item)}${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
+    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview" data-toc-title="著录项">${selectedFile(item)?mediaFigure:""}${bookCatalog(item)}</div>${bookContents(item)}${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
     return `${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
         <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}${names}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div><div class="mp-asset-links">${attribute}</div></div>

@@ -517,3 +517,13 @@ img[src$="/minghuaji/minghuaji.png"],.research-card-site-logo .research-cover:ha
 .research-draft fieldset{display:flex;flex-wrap:wrap;gap:.5rem 1rem;max-height:16rem;overflow:auto;border:0;padding:.6rem 0;min-width:0}
 .research-draft fieldset label{display:flex;gap:.35rem;align-items:center}
 .research-draft>details{font-size:.94rem;margin-block:.5rem}
+
+.research-detail .institution-facade{display:block;margin:0 0 1rem}
+.institution-facade .institution-picture{width:100%}
+.institution-facade .institution-zoom img.research-detail-cover{object-fit:contain;max-width:100%;max-height:clamp(9rem,32vh,23rem);margin:0 auto}
+.institution-title-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-block:1rem}
+.institution-title-row h1{margin:0;min-width:0;overflow-wrap:anywhere;text-wrap:balance}
+.institution-title-row button{border:0;cursor:zoom-in;padding:0;background:none;flex:0 0 30%;max-width:17rem}
+.institution-title-row .research-institution-logo{margin-left:auto;max-height:clamp(3rem,7vw,5.5rem);width:auto;object-fit:contain;object-position:right}
+.institution-title-row button:has(img:is([src$="/china-ich-museum-wordmark.png"],[src$="/smtc-logo.png"])){background:#364740;padding:.3rem}
+.institution-title-row .research-institution-logo[src$="/china-ich-museum-wordmark.png"]{padding:0;max-width:100%}

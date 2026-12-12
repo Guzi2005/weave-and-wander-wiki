@@ -25,7 +25,7 @@ async function showLinks(section, focus, exclude) {
     for (const link of section.parentElement.querySelectorAll('.ap-detail-heading .mp-asset-links a[href]')) {
       shown.add(link.hash);
     }
-    const edges = (graph.get(focus)?.edges || []).filter(edge => !shown.has(edge.href));
+    const edges = (graph.get(focus)?.edges || []).filter(edge => edge.label!=='所属栏目' && !shown.has(edge.href));
     const ordered = [...edges.filter(edge => edge.relation), ...edges.filter(edge => !edge.relation)];
     const list = document.createElement('ul');
     for (const edge of ordered.slice(0, 6)) {
