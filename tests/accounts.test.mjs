@@ -31,6 +31,7 @@ test('注册、授权、重新登录与注销通过同一个写入权限检查',
     const {user} = await registration.json();
     assert.equal(user.username,'小竹');
     assert.equal(user.role,'reader');
+    assert.match(registration.headers.get('set-cookie'), /HttpOnly; SameSite=Strict; Max-Age=2592000/);
     const readerCookie = registration.headers.get('set-cookie').split(';')[0];
     assert.equal((await post('/api/media',{},readerCookie)).status,403);
     assert.equal((await fetch(base+'/api/admin',{headers:{cookie:readerCookie}})).status,403);

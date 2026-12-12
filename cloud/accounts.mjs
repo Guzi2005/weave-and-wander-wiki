@@ -258,14 +258,21 @@ export function validateProfile(input) {
 }
 
 const utf8 = new TextEncoder();
-const hours = 3600;
-const maxAge = 8 * hours;
+const daySeconds = 86400;
+export const sessionLifetime = 30 * daySeconds;
+export function sessionRenewal(expires, now) {
+  const next = now + sessionLifetime * 1000;
+  return expires > now && next - expires >= daySeconds * 1000 ? next : null;
+}
+export const renewSessionSQL = 'UPDATE sessions SET expires=? WHERE token=? AND expires=? AND expires>?';
 const bodyLimit = 4096;
 const cookieFlags = '; Path=/; HttpOnly; Secure; SameSite=Strict';
 const hex = bytes => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
 const randomHex = size => hex(crypto.getRandomValues(new Uint8Array(size)));
 const digest = async text => hex(await crypto.subtle.digest('SHA-256', utf8.encode(text)));
-export const sessionQuery=accessSelect+' JOIN sessions ON sessions.uid=users.id WHERE token=? AND expires>?';
+const activeSessionJoin=' JOIN sessions ON sessions.uid=users.id WHERE token=? AND expires>?';
+export const sessionQuery=accessSelect+activeSessionJoin;
+export const sessionStatusQuery='SELECT users.id,email,role,expires,'+accessColumns+' FROM users'+activeSessionJoin;
 const activeInvite = 'hash=? AND revoked=0 AND usedBy IS NULL AND expires>?';
 
 function reply(status, body, extra = {}) {
@@ -273,8 +280,13 @@ function reply(status, body, extra = {}) {
 }
 const error = (status, message) => reply(status, {error:message});
 
-async function sessionHash(request) {
+function sessionToken(request) {
   const token = /(?:^|;\s*)ww_session=([0-9a-f]{64})(?:;|$)/.exec(request.headers.get('Cookie') || '')?.[1];
+  return token || '';
+}
+
+async function sessionHash(request) {
+  const token = sessionToken(request);
   return token ? digest(token) : '';
 }
 
@@ -363,10 +375,10 @@ async function authenticate(request, db, action, body) {
   const token = randomHex(32);
   await db.batch([
     db.prepare('DELETE FROM sessions WHERE expires<=? OR token=?').bind(Date.now(),await sessionHash(request)),
-    db.prepare('INSERT INTO sessions(token,uid,expires) VALUES(?,?,?)').bind(await digest(token), user.id, Date.now()+maxAge*1000),
+    db.prepare('INSERT INTO sessions(token,uid,expires) VALUES(?,?,?)').bind(await digest(token), user.id, Date.now()+sessionLifetime*1000),
   ]);
   const prefs = await readPreferences(db, user.id);
-  return reply(200,{user:withProfile(publicAccess(await db.prepare(accessSelect+' WHERE users.id=?').bind(user.id).first()),await db.prepare(profileRead).bind(user.id).first(),prefs)},{'Set-Cookie':'ww_session='+token+cookieFlags+'; Max-Age='+maxAge});
+  return reply(200,{user:withProfile(publicAccess(await db.prepare(accessSelect+' WHERE users.id=?').bind(user.id).first()),await db.prepare(profileRead).bind(user.id).first(),prefs)},{'Set-Cookie':'ww_session='+token+cookieFlags+'; Max-Age='+sessionLifetime});
 }
 
 export const sectionWriteSQL='INSERT INTO section_edits(id,revision,changes) SELECT ?,1,? WHERE ?=0 OR EXISTS(SELECT 1 FROM section_edits WHERE id=?) ON CONFLICT(id) DO UPDATE SET revision=section_edits.revision+1,changes=excluded.changes WHERE section_edits.revision=?';
@@ -478,9 +490,22 @@ async function route(request, db, contributions) {
     return reply(...await beadLibrary((sql,args)=>db.prepare(sql).bind(...args).first(),await sessionHash(request),request.method,input));
   }
   if (request.method === 'GET' && pathname === '/api/auth/session') {
-    const user=await currentAccount(request,db);
-    const prefs=user ? await readPreferences(db, user.id) : null;
-    return reply(200,{user:user && withProfile(user,await db.prepare(profileRead).bind(user.id).first(),prefs)});
+    const token = sessionToken(request);
+    if (!token) return reply(200, {user:null});
+    const hash = await digest(token);
+    const now = Date.now();
+    const session = await db.prepare(sessionStatusQuery).bind(hash, now).first();
+    if (!session) return reply(200, {user:null});
+    const {expires, ...account} = session;
+    const next = sessionRenewal(expires, now);
+    const headers = {};
+    if (next) {
+      const result = await db.prepare(renewSessionSQL).bind(next, hash, expires, Date.now()).run();
+      if (result.meta.changes) headers['Set-Cookie'] = 'ww_session=' + token + cookieFlags + '; Max-Age=' + sessionLifetime;
+    }
+    const prefs = await readPreferences(db, account.id);
+    const profile = await db.prepare(profileRead).bind(account.id).first();
+    return reply(200, {user:withProfile(publicAccess(account), profile, prefs)}, headers);
   }
   if(pathname==='/api/auth/contributions' && request.method==='GET'){
     const user=await currentAccount(request,db);
@@ -670,9 +695,9 @@ async function route(request, db, contributions) {
     await db.batch([
       db.prepare('UPDATE users SET salt=?,hash=? WHERE id=?').bind(nextSalt, nextHash, user.id),
       db.prepare('DELETE FROM sessions WHERE uid=?').bind(user.id),
-      db.prepare('INSERT INTO sessions(token,uid,expires) VALUES(?,?,?)').bind(await digest(nextToken), user.id, now + maxAge * 1000),
+      db.prepare('INSERT INTO sessions(token,uid,expires) VALUES(?,?,?)').bind(await digest(nextToken), user.id, now + sessionLifetime * 1000),
     ]);
-    return reply(200, {ok: true}, {'Set-Cookie': 'ww_session=' + nextToken + cookieFlags + '; Max-Age=' + maxAge});
+    return reply(200, {ok: true}, {'Set-Cookie': 'ww_session=' + nextToken + cookieFlags + '; Max-Age=' + sessionLifetime});
   }
   if (pathname === '/api/auth/login' || pathname === '/api/auth/register')
     return authenticate(request,db,pathname.split('/').pop(),input);

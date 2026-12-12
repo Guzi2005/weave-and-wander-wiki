@@ -465,7 +465,7 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
           return user ? sendJson(res,200,store.contributions(user.id)) : sendError(res,401,'请先登录');
         }
         if (pathname === '/api/auth/session' && req.method === 'GET')
-          return sendJson(res,200,{user:getAccounts().currentProfile(req)});
+          return await getAccounts().handle('session',req,res,null,sendJson,req.headers.host === configuredOrigin?.host);
         if (pathname.startsWith('/api/auth/') && req.method === 'POST')
           return await getAccounts().handle(pathname.slice(10),req,res,await readJson(req,pathname === '/api/auth/profile' ? profileBodyLimit : 4096),sendJson,req.headers.host === configuredOrigin?.host);
         if (writing || pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
