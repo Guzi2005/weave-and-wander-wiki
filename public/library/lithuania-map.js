@@ -3,8 +3,14 @@ import {additionalNames,languageText,referenceUrl,webReference} from './web-refe
 const ethnicIds=new Set(['AUKSTAITIJA','ZEMAITIJA','SUVALKIJA','DZUKIJA','MINOR']);
 const countyIds=new Set(['AL','KU','KL','MR','PN','SA','TA','TE','UT','VL']);
 export const lithuaniaLayers={
-  ethnic:{name:'民族志区域',file:'lithuania-ethnography.geo.json'},
-  county:{name:'行政县',file:'lithuania-counties.geo.json'}
+  ethnic:{
+    name:'民族志区域',source:'EKGT 2025',
+    attribution:'立陶宛民族文化保护委员会（EKGT）2025 年核准图，边界采用 2025 年 3 月空间数据，另叠加区域公园范围',
+    file:'lithuania-ethnography.geo.json'},
+  county:{
+    name:'行政县',source:'登记中心 2026',
+    attribution:'立陶宛登记中心（Registrų centras）地址登记数据，Hnit Baltic 发布，2026 年 3 月更新',
+    file:'lithuania-counties.geo.json'}
 };
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cache=new Map();
@@ -38,8 +44,12 @@ export function lithuaniaNameReferences(){
   }));
   return '<section class="rm-knowledge-section entry-references" data-toc-title="资料来源"><h2>资料来源</h2><ol>'+rows.map(row=>'<li>'+row+'</li>').join('')+'</ol></section>';
 }
+export function lithuaniaLayerLabel(key){
+  const {name,source}=lithuaniaLayers[key];
+  return name+'（'+source+'）';
+}
 export function renderLithuaniaMap(){
-  return `<section class="rm-knowledge-section lt-country-map" data-toc-title="立陶宛地区地图"><h2>立陶宛地区地图</h2><div class="lt-map-switch" role="group" aria-label="地图图层">${Object.entries(lithuaniaLayers).map(([key,{name}])=>`<button type="button" aria-pressed="${key==='ethnic'}" data-lt-layer="${key}">${name}</button>`).join('')}</div><div data-lt-content aria-live="polite"></div></section>`;
+  return `<section class="rm-knowledge-section lt-country-map" data-toc-title="立陶宛地区地图"><h2>立陶宛地区地图</h2><div class="lt-map-switch" role="group" aria-label="地图图层">${Object.entries(lithuaniaLayers).map(([key,{attribution}])=>`<button type="button" aria-pressed="${key==='ethnic'}" data-lt-layer="${key}" title="${esc(attribution)}">${lithuaniaLayerLabel(key)}</button>`).join('')}</div><div data-lt-content aria-live="polite"></div></section>`;
 }
 function renderCredit(layer){
   if(layer==='ethnic'){

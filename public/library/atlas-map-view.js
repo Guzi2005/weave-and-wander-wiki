@@ -1,4 +1,4 @@
-import {lithuaniaLayers,loadLithuaniaLayer,lithuaniaSwatch} from './lithuania-map.js';
+import {lithuaniaLayers,lithuaniaLayerLabel,loadLithuaniaLayer,lithuaniaSwatch} from './lithuania-map.js';
 import {recordHref} from './geography.js';
 import {ethnoTagHref,loadEthnoRegions} from './ethno-regions.js';
 import {flatAtlasPoint} from './atlas-projection.js';
@@ -84,12 +84,14 @@ export async function mountAtlasMap(host,{country='',region='',focusRegion=false
       return;
     }
     button(scope,'‹ 世界地图','返回世界地图',()=>chooseCountry(''));
-    const views=country==='lithuania'?{county:'行政县',ethnic:'民族志区域'}:
+    const views=country==='lithuania'?lithuaniaLayers:
       country==='china'?{admin:'省级区划',ethnic:'民族志区域'}:
       {admin:{japan:'都道府县',poland:'省',belarus:'州与直辖市',russia:'联邦主体'}[country]};
-    for(const [key,name] of Object.entries(views)){
+    for(const [key,view] of Object.entries(views)){
+      const name=country==='lithuania'?lithuaniaLayerLabel(key):view;
       const active=country==='lithuania'?ltLayer:chinaEthno?'ethnic':'admin';
       const b=button(scope,name,'查看'+name,()=>chooseCountry(country,false,key));
+      if(country==='lithuania')b.title=view.attribution;
       b.setAttribute('aria-pressed',String(!depth&&key===active));
     }
     link(names[country],country==='china'?'#/regions':'#/region/world-'+codes[country]+(country==='lithuania'&&ltLayer==='county'?'?layer=counties':''));
