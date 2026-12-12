@@ -700,16 +700,16 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .lt-swatch-5{--lt-fill:#d3dff0}.lt-swatch-6{--lt-fill:#f3d6d6}.lt-swatch-7{--lt-fill:#e3ebc6}.lt-swatch-8{--lt-fill:#c9e6dc}.lt-swatch-9{--lt-fill:#ecdfcd}
 
 .ap-record-id{font:normal .78rem/1.5 var(--sans);color:var(--ink-soft);overflow-wrap:anywhere}
-.rm-toc-site .rm-site-original{display:block;box-sizing:border-box;width:100%;padding:.45rem .55rem;border:1px solid #346649;background:#346649;color:white;text-align:center;text-decoration:none;font:600 .88rem/1.5 var(--sans)}
-.rm-toc-site .rm-site-original:hover,.rm-toc-site .rm-site-original:focus-visible{background:#264e36;color:white}
+.rm-toc-site .rm-site-original{display:block;box-sizing:border-box;width:100%;padding:.45rem .55rem;border:1px solid var(--sage);background:var(--sage);color:white;text-align:center;text-decoration:none;font:400 .88rem/1.5 var(--sans)}
+.rm-toc-site .rm-site-original:hover,.rm-toc-site .rm-site-original:focus-visible{background:color-mix(in srgb,var(--sage) 84%,black);color:white}
 .rm-source-identity{display:contents}
 .rm-source-identity .rm-site-citations{grid-row:3;font:400 .8rem/1.5 var(--sans);color:var(--ink-soft)}
 .rm-source-identity:not(:hover,:focus-within) .rm-site-citations{display:none;transition:display .35s allow-discrete}
 .rm-source-actions{display:flex;grid-row:2;min-width:0}
 .rm-source-actions:empty{display:none}
 .rm-source-actions .rm-site-original{flex:1;min-width:0}
-.rm-source-actions [data-image-original]:not([hidden]){display:grid;place-items:center;flex:0 0 2.6rem;color:white;background:#346649;border-left:1px solid #ffffff70}
-.rm-source-actions [data-image-original]:is(:hover,:focus-visible){background:#264e36}
+.rm-source-actions [data-image-original]:not([hidden]){display:grid;place-items:center;flex:0 0 2.6rem;color:white;background:var(--sage);border-left:1px solid #ffffff70}
+.rm-source-actions [data-image-original]:is(:hover,:focus-visible){background:color-mix(in srgb,var(--sage) 84%,black)}
 .rm-source-actions .ui-line-icon{color:inherit;width:1.15rem;height:1.15rem}
 .kamon-metadata dd+dt{margin-top:.48rem}
 .kamon-metadata dd{line-height:1.5}

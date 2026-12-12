@@ -388,8 +388,8 @@ body:has(.braid-page)>.site-header,body:has(.braid-page) #section-nav{display:no
 .hw-tint-9{filter:url(#hw-tint-9)}
 
 /* 词条标题行内静默收藏书签图标 */
-.wiki-fav-btn{display:inline-flex;align-items:center;justify-content:center;width:1.65rem;height:1.65rem;margin-inline-start:.28em;padding:0;border:0;background:transparent;color:var(--ink-soft);font-size:1rem;line-height:1;cursor:pointer;vertical-align:middle;transform:translateY(-.06em);transition:color .16s ease,transform .14s ease}
-.wiki-fav-btn svg{width:1.15rem;height:1.15rem;display:block}
+.wiki-fav-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-inline-start:.18em;padding:0;border:0;background:transparent;color:var(--ink-soft);font-size:1rem;line-height:1;cursor:pointer;vertical-align:middle;transform:translateY(-.06em);transition:color .16s ease,transform .14s ease}
+.wiki-fav-btn svg{width:30px;height:30px;display:block}
 .wiki-fav-btn:hover,.wiki-fav-btn:focus-visible{color:var(--indigo-deep)}
 .wiki-fav-btn:active{transform:translateY(-.06em) scale(.92)}
 .wiki-fav-btn.is-saved{color:var(--rust)}

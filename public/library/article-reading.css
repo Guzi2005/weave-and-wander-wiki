@@ -1,6 +1,15 @@
 @import url("./article-fonts/runyuan.css");
 @import url("./article-fonts/regional/faces.css");
 
+/* Titles use the unscaled Latin face alongside the Chinese title face. */
+@font-face {
+  font-family: "Ysabeau Title";
+  src: url("./ysabeau-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0041-005A, U+0061-007A, U+00C0-024F, U+1E00-1EFF;
+}
+
 #view.wiki-entry-reading {
   --entry-chinese: "Wiki RunYuan 45W", "Wiki Ming TC", var(--sans);
   --entry-text: Ysabeau, var(--sans);
@@ -24,6 +33,7 @@
 #view.wiki-entry-reading :is(h4,h6) { color: #534781; }
 
 #view.wiki-entry-reading h1:not(.research-poster-heading) {
+  font-family: "Ysabeau Title", var(--entry-title);
   font-size: clamp(1.9rem, 1.25rem + 2.3vw, 3.4rem);
   line-height: 1.18;
   overflow-wrap: anywhere;
@@ -56,3 +66,9 @@
   white-space:pre-line;
 }
 #view .entry-original+p{max-width:70ch;line-height:1.9}
+
+#view h1 .entry-inline-names .entry-name:has([lang|="en"]) {
+  font-size: .66em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
