@@ -243,8 +243,6 @@ body:has(.research-overview) .site-header{scroll-snap-align:start}
 .research-museum-hero.is-panoramic{display:block}
 .research-museum-hero.is-panoramic .research-detail-cover{width:100%;max-width:none}
 .research-museum-hero.is-panoramic h1{margin-top:1rem}
-/* The museum panorama has transparent space above the roof. */
-.research-museum-hero img[src$="/china-ich-museum-cutout.png"]{object-fit:cover;object-position:center bottom}
 .rm-article-toc nav{display:block}
 @media (orientation:landscape) and (min-width:721px){
  .research-article-layout.has-article-toc{display:grid;grid-template-columns:minmax(0,1fr) clamp(150px,16vw,210px);gap:clamp(1.5rem,4vw,4rem)}
@@ -403,15 +401,13 @@ img[src$="/minghuaji/minghuaji.png"],.research-card-site-logo .research-cover:ha
 .museum-attributes>span{background:color-mix(in srgb,var(--sage) 12%,transparent);padding:0 .5em;font-size:.93em}
 .research-institution-logo[src$="/guizhou-museum-logo.png"]{width:70px}
 #view .research-info a:has(> .research-institution-logo[src$="/smtc-logo.png"]){
-  display:block;max-width:32rem;background:#323840!important
+  display:block;max-width:32rem
 }
 .research-institution-logo[src$="/smtc-logo.png"]{width:100%}
 #view .research-info a:has(> .research-institution-logo[src$="/china-ich-museum-wordmark.png"]){
-  display:block;max-width:42rem;background-color:var(--sage)!important;
+  display:block;max-width:42rem
 }
-.research-institution-logo[src$="/china-ich-museum-wordmark.png"]{
-  width:100%;max-width:42rem;box-sizing:border-box;padding:clamp(.45rem,1vw,1rem)
-}
+.research-institution-logo[src$="/china-ich-museum-wordmark.png"]{width:100%}
 
 .metadata-guide { max-width: 65rem; margin: 2rem auto 5rem; padding-inline: .75rem; overflow-wrap: anywhere; }
 .metadata-guide > p { max-width: 46rem; line-height: 1.7; }
@@ -442,12 +438,11 @@ img[src$="/minghuaji/minghuaji.png"],.research-card-site-logo .research-cover:ha
 @media(hover:hover){.institution-picture:not(:hover):not(:focus-within) .institution-edit{opacity:0}}
 .institution-dialog{box-sizing:border-box;width:min(52rem,94vw);max-height:92dvh;overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:1rem}
 .institution-dialog::backdrop{background:#14211dd4}
-.institution-dialog>svg,.institution-dialog>img{display:block;width:100%;height:min(48dvh,32rem);object-fit:contain}
+.institution-dialog>svg{display:block;width:100%;height:min(48dvh,32rem);object-fit:contain}
 .institution-dialog fieldset{display:flex;flex-wrap:wrap;gap:.65rem;border:0;border-top:1px solid var(--line);margin:.6rem 0}
 .institution-dialog label{display:flex;align-items:center;gap:.35rem}
 .institution-dialog input{width:clamp(4rem,12vw,9rem)}
 .research-museum-hero.is-compact .institution-zoom .institution-composite{width:100%;max-width:100%}
-.institution-dialog:not(:has(fieldset))>:is(img,svg){height:min(75dvh,46rem)}
 .research-wall :is(.wall-exhibitions,.wall-websites) .wall-item::after{content:none}
 
 /* Site-entry frontispiece stays edge to edge while the article retains its measure. */
@@ -520,10 +515,13 @@ img[src$="/minghuaji/minghuaji.png"],.research-card-site-logo .research-cover:ha
 
 .research-detail .institution-facade{display:block;margin:0 0 1rem}
 .institution-facade .institution-picture{width:100%}
-.institution-facade .institution-zoom img.research-detail-cover{object-fit:contain;max-width:100%;max-height:clamp(9rem,32vh,23rem);margin:0 auto}
+.institution-facade .institution-zoom img.research-detail-cover{width:auto;height:auto;object-fit:contain;object-position:center;max-width:100%;max-height:clamp(9rem,32vh,23rem);margin:0 auto}
 .institution-title-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-block:1rem}
 .institution-title-row h1{margin:0;min-width:0;overflow-wrap:anywhere;text-wrap:balance}
-.institution-title-row button{border:0;cursor:zoom-in;padding:0;background:none;flex:0 0 30%;max-width:17rem}
+.institution-title-row button{border:0;cursor:zoom-in;padding:0;background:none;flex:0 0 30%;min-width:0;min-height:44px;max-width:17rem}
 .institution-title-row .research-institution-logo{margin-left:auto;max-height:clamp(3rem,7vw,5.5rem);width:auto;object-fit:contain;object-position:right}
-.institution-title-row button:has(img:is([src$="/china-ich-museum-wordmark.png"],[src$="/smtc-logo.png"])){background:#364740;padding:.3rem}
-.institution-title-row .research-institution-logo[src$="/china-ich-museum-wordmark.png"]{padding:0;max-width:100%}
+/* 白色馆标在浅色纸面上以深墨显示，全屏看图保留原色。 */
+:is(.research-institution-logo,.org-mark)[src$="/china-ich-museum-wordmark.png"],
+.institution-backdrop-logo[href$="/china-ich-museum-wordmark.png"]{filter:brightness(.22)}
+:is(.research-institution-logo,.org-mark)[src$="/smtc-logo.png"],
+.institution-backdrop-logo[href$="/smtc-logo.png"]{filter:brightness(.66)}

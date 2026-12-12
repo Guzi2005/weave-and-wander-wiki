@@ -946,7 +946,6 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .org-reference img{display:block;object-fit:contain;max-width:100%;height:auto}
 .org-reference .org-mark{max-height:4rem;object-position:left;width:auto}
 .org-reference .org-building{width:100%;max-height:10rem}
-.org-reference .org-mark:is([src$="/china-ich-museum-wordmark.png"],[src$="/smtc-logo.png"]){background:#364740;padding:.4rem;box-sizing:border-box}
 #view dd .org-reference{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
 dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 
