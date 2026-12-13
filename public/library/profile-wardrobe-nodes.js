@@ -963,7 +963,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
     updateUmbrellaAcc(lastDesired);
     if (!umbrellaState.active && !held) {
-      const spread = ['estonian','kiutkuub'].includes(lastDesired.bottom) ? .30 : lastDesired.bottom==='ukrainian' ? .245 : pleatedState || braceletGroup ? .23 : lastDesired.top==='chaobu' ? .078 : 0;
+      const spread = lastDesired.bottom==='estonian' ? .21 : lastDesired.bottom==='kiutkuub' ? .30 : lastDesired.bottom==='ukrainian' ? .245 : pleatedState || braceletGroup ? .23 : lastDesired.top==='chaobu' ? .078 : 0;
       if (upperArmRBone) upperArmRBone.rotation.z = spread;
       if (upperArmLBone) upperArmLBone.rotation.z = -spread;
     }
@@ -986,7 +986,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     // The animation mixer rewrites the shoulders on every idle frame.
     // Leave room for the full skirt without overriding held-object poses.
     if(['ukrainian','estonian','kiutkuub'].includes(lastDesired.bottom)&&!held&&!umbrellaState.active){
-      const clearance=lastDesired.bottom==='ukrainian'?.245:.30;
+      const clearance=lastDesired.bottom==='ukrainian'?.245:lastDesired.bottom==='estonian'?.21:.30;
       if(upperArmRBone)upperArmRBone.rotation.z=Math.max(clearance,upperArmRBone.rotation.z);
       if(upperArmLBone)upperArmLBone.rotation.z=Math.min(-clearance,upperArmLBone.rotation.z);
     }

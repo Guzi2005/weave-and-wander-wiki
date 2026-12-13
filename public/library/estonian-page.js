@@ -11,7 +11,7 @@ const specs={
  kirivoo:['织纹腰带 · Kirivöö','belt',beltDefaults,buildKirivoo,'民族配饰','ethnic-accessories',.55,1.54,'绕腰重叠的织带覆盖裙腰，外层的菱形纹由两种线色交织。纹样依照片简化。',north+'juuru/juuru-naine'],
  kiutkuub:['Kihelkonna 压褶裙 · Kiutkuub / Küütkuub','island',islandDefaults,buildKiutkuub,'半身裙','skirts',1.55,1,'萨雷马岛 Kihelkonna 地方款。彩条在褶峰上，围裙下方留平，底边有红带与内衬。下摆可模拟衬边夹入松根或金属丝后的支撑。配穿上衣仅供搭配。','https://rahvaroivad.ee/regioonid/saared/kihelkonna/kihelkonna-naine'],
  pastlad:['爱沙尼亚系带皮鞋 · Pastlad','shoes',pastladDefaults,buildPastlad,'鞋履','footwear',.6,.22,'低帮皮面沿鞋头收拢，系带在脚背和踝后交叉。','https://rahvaroivad.ee/regioonid/louna-eesti/helme/helme-naine'],
- 'estonian-skirt':['爱沙尼亚织纹裙 · Pikitriibuline seelik（纵纹款）','skirt',skirtDefaults,buildEstonianSkirt,'半身裙','skirts',1.55,.97,'四款纵纹和一款湖蓝细格横带共用自然下垂的裙身。配色和条宽由舞蹈照片估算。',north+'keila/keila-naine']
+ 'estonian-skirt':['爱沙尼亚织纹裙 · Pikitriibuline seelik（纵纹款）','skirt',skirtDefaults,buildEstonianSkirt,'半身裙','skirts',1.64,.89,'四款纵纹和一款湖蓝细格横带共用自然下垂的裙身。配色和条宽由舞蹈照片估算。',north+'keila/keila-naine']
 };
 const colors={color:'底色',flower:'绣花',leaf:'枝叶',thread:'纹线',red:'褶峰彩条',dark:'深底',stripe:'间色'};
 const ranges={
@@ -20,7 +20,7 @@ const ranges={
  belt:[['width','带宽',.8,1.32],['repeat','菱纹循环',8,28,1],['wraps','重叠圈数',1,4,1]],
  island:[['length','裙长',.83,1.16],['flare','下摆宽度',.75,1.2],['folds','褶纹周期',32,96,2],['depth','褶深',.4,1.45],['flat','前腹留平比例',0,.32,.01],['stiffness','底边支撑',0,1.5],['swing','摆动幅度',0,2]],
  shoes:[['toe','鞋头宽度',.7,1.4],['thickness','皮革厚度',.6,1.3],['gathers','鞋头收褶',7,20,1],['strap','系带宽度',.65,1.6],['height','绕踝高度',.6,1.65],['turns','绕踝圈数',1,4,1]],
- skirt:[['length','裙长',.78,1.13],['flare','下摆宽度',.68,1.22],['gather','腰间收量',0,1.6],['swing','摆动幅度',0,2]]
+ skirt:[['length','裙长',.78,1.11],['flare','下摆宽度',.68,1.22],['gather','腰间收量',0,1.6],['swing','摆动幅度',0,2]]
 };
 const range=([key,label,min,max,step=.05],value)=>`<label>${label}<input type="range" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><output>${value}</output></label>`;
 function page(id){
@@ -57,7 +57,7 @@ async function mount(root,signal,id){
  function pose(){
    for(const side of ['L','R']){
      const arm=avatar.getObjectByName('UpperArm'+side);
-     arm.rotation.z=(side==='L'?-1:1)*(.30+lift);
+     arm.rotation.z=(side==='L'?-1:1)*((kind==='island'?.30:.21)+lift);
      moveShoulder(arm,avatar.getObjectByName('Forearm'+side));
    }
  }

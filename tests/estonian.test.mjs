@@ -178,3 +178,41 @@ test('身筒与内衫分离，前衩下端接合，敞口袖不缝腕带',async(
    for(const side of ['L','R'])assert.equal(!!shirt.getObjectByName('EstonianSleeveCuff'+side),sleeveEnd==='gathered');
  }
 });
+
+test('织带各圈上下同围，五款自然裙收窄并延长至踝上',async()=>{
+ const {buildKirivoo}=await import('../public/library/estonian-model.js');
+ const turns=buildKirivoo({wraps:4,width:1.32}).children;
+ assert.equal(turns.length,4);
+ for(const mesh of turns){
+   const {position:p,uv}=mesh.geometry.attributes;
+   let stride=1;
+   while(uv.getY(stride)===uv.getY(0))stride++;
+   for(let i=stride;i<p.count;i++){
+     assert.equal(p.getX(i),p.getX(i%stride));
+     assert.equal(p.getZ(i),p.getZ(i%stride));
+   }
+ }
+ const skirt=buildEstonianSkirt().getObjectByName('EstonianSkirt');
+ skirt.geometry.computeBoundingBox();
+ const {min,max}=skirt.geometry.boundingBox;
+ assert.ok(min.y>.27&&min.y<.32);
+ assert.ok(max.x-min.x<1.1);
+});
+test('翻领自领窝上翻再落下，转身后仍连接前后片',async()=>{
+ const {buildEstonianBlouse}=await import('../public/library/estonian-model.js');
+ for(const width of [.94,1.18]){
+   const shirt=buildEstonianBlouse({width,collar:width});
+   const pieces=shirt.userData.pattern(),collar=pieces.find(p=>p.name==='Collar');
+   const bodyIds=new Set(pieces.filter(p=>p.name.startsWith('Kaised')).flatMap(p=>p.vertices.map(v=>v[2])));
+   for(const [, ,id] of collar.vertices.slice(0,collar.columns))assert.ok(bodyIds.has(id));
+   const p=shirt.getObjectByName('Collar').geometry.attributes.position;
+   for(let frame=0;frame<6;frame++){
+     shirt.userData.advance(1/60,.04);
+     assert.ok(p.array.every(Number.isFinite));
+     for(let i=0;i<collar.columns;i++){
+       assert.ok(p.getY(i+2*collar.columns)>p.getY(i));
+       assert.ok(p.getY(p.count-collar.columns+i)<p.getY(i));
+     }
+   }
+ }
+});

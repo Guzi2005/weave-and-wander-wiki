@@ -9,12 +9,20 @@ export function sewnCloth(root,color){
    points.push({rest:new T.Vector3(x,y,z),bone,fixed});
    return points.length-1;
  };
- function panel(name,w,h,place,cut,uv=(u,v)=>[u,1-v],slit=null){
+ function panel(name,w,h,place,cut,uv=(u,v)=>[u,1-v],slit=null,gather=null){
    // Duplicate a column along the opening, welding it again below the cut.
    const split=slit?.column??-1,cols=w+Number(!!slit);
    const ids=[],pattern=[],tex=[],index=[],stride=cols+1;
    const column=i=>i+Number(!!slit&&i>split);
-   function link(a,b,k){if(points[ids[a]].follow||points[ids[b]].follow)return;links.push(ids[a],ids[b],pattern[a].distanceTo(pattern[b]),k)}
+   function link(a,b,k){
+     if(points[ids[a]].follow||points[ids[b]].follow)return;
+     // Gathering takes up weft at the stitch line without shortening the
+     // warp or changing the cut dimensions exported for the cloth panel.
+     const from=pattern[a],to=pattern[b];
+     const ease=gather?gather((Math.floor(a/stride)+Math.floor(b/stride))/(2*h)):1;
+     const rest=Math.hypot((from.x-to.x)*ease,from.y-to.y);
+     links.push(ids[a],ids[b],rest,k);
+   }
    for(let j=0;j<=h;j++)for(let c=0;c<=cols;c++){
      const i=c-Number(!!slit&&c>split),a=ids.length,u=i/w,v=j/h;
      const duplicate=!!slit&&c===split+1;
@@ -44,7 +52,7 @@ export function sewnCloth(root,color){
  function bendAcross(a,b,span){
    links.push(a,b,span,.105);
  }
- function solve(gravity,bend){
+ function solve(gravity,bend,finishDrape){
    const x=points.map(p=>p.rest.clone()),prev=x.map(p=>p.clone()),goal=x.map(p=>p.clone());
    const weights=points.map(p=>Number(!p.fixed)),edges=new Float32Array(links);
    const inv=new T.Matrix4(),frames=new Map(),tmp=new T.Vector3(),shoulder=new T.Vector3();
@@ -173,6 +181,16 @@ export function sewnCloth(root,color){
      seamNodes.get(id).push([piece.mesh.geometry,i]);
    });
    const seams=[...seamNodes.values()].filter(entries=>entries.length>1);
+   // Filter the gathered seam allowance across panels. Use the same shared
+   // particles on both sides so the finish cannot pull the sleeve apart.
+   const allowance=new Set();
+   for(const piece of pieces)if(/^EstonianSleeve[LR]$/.test(piece.mesh.name)){
+     for(const id of piece.ids.slice(0,piece.columns*6)){
+       allowance.add(id);
+       for(const j of neighbors[id])allowance.add(j);
+     }
+   }
+   const filtered=Array.from(allowance,i=>[i,new T.Vector3()]);
    const ref=new T.Vector3(),sum=new T.Vector3();
    function draw(){
      for(let i=0;i<x.length;i++){
@@ -181,10 +199,18 @@ export function sewnCloth(root,color){
        p.multiplyScalar(.4);
        for(const j of adj)p.addScaledVector(x[j],.6/adj.size);
      }
+     for(let pass=0;pass<3;pass++){
+       for(const [i,q] of filtered){
+         q.copy(display[i]).multiplyScalar(.35);
+         for(const id of neighbors[i])q.addScaledVector(display[id],.65/neighbors[i].size);
+       }
+       for(const [i,q] of filtered)display[i].copy(q);
+     }
      for(let i=0;i<points.length;i++){
        const f=points[i].follow;
        if(f){display[i].copy(display[f.a]).lerp(display[f.b],f.t);display[i].y+=f.dy}
      }
+     finishDrape?.(display);
      for(const {mesh,ids} of pieces){
        const g=mesh.geometry,pos=g.attributes.position;
        for(let i=0;i<ids.length;i++){const p=display[ids[i]];pos.setXYZ(i,p.x,p.y,p.z)}
