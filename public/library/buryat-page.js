@@ -78,7 +78,7 @@ async function mount(root,signal,id){
   const stage=$('[data-bur-stage]'), status=$('[data-bur-status]');
   const pair=$('[data-pair]'), motif=$('[data-motif]');
   const pieces=[...root.querySelectorAll('[data-piece]')].map(el=>el.dataset.piece);
-  const groups={}, base=[];
+  const groups={}, base=[], arms=[];
   let avatar,viewer,underbody,texture,mode='chin',full=id==='chaobu',spin=0;
   const height=()=>full?3.05:1.55;
   const target=()=>new T.Vector3(0,full?1.53:2.34,0);
@@ -112,6 +112,7 @@ async function mount(root,signal,id){
     if(underbody){
       underbody.visible=id==='chaobu'||pair.checked;
       for(const part of base)part.visible=!underbody.visible;
+      for(const {bone,rest,sign} of arms)bone.rotation.z=rest+(underbody.visible?sign*.078:0);
     }
     viewer?.invalidate();
   }
@@ -206,6 +207,10 @@ async function mount(root,signal,id){
       if(pair){
         model.traverse(part=>{if(part.isMesh&&part.visible)base.push(part);});
         underbody=attachSmoothUnderbody(model);
+        for(const sign of [-1,1]){
+          const bone=model.getObjectByName(sign<0?'UpperArmL':'UpperArmR');
+          if(bone)arms.push({bone,rest:bone.rotation.z,sign});
+        }
         for(let i=base.length-1;i>=0;i--)if(base[i].visible)base.splice(i,1);
       }
       const sun=new T.DirectionalLight(0xffedcf,1.9);

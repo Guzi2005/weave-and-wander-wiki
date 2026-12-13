@@ -43,8 +43,8 @@ test('红缨随真实头骨转动滞后，急停时回摆并落回帽面，暂�
   let overshoot=false,ticks=0;
   while(ticks<300&&advance(1/60,1.2,0)){
     const tip=point(pos,65);
-    const t=(.872-tip.y)/.469;
-    assert.ok(Math.hypot(tip.x,tip.z/1.075)>=.324*t*(1.5-.5*t)-.004);
+    const t=(.872-tip.y)/.387;
+    assert.ok(Math.hypot(tip.x,tip.z/1.075)>=.324*t-.004);
     overshoot ||= tip.x>resting.x+.005;
     ticks++;
   }
@@ -52,4 +52,12 @@ test('红缨随真实头骨转动滞后，急停时回摆并落回帽面，暂�
   assert.ok(point(pos,65).distanceTo(resting)<.004);
   advance(1/60,0,0,{reset:true});
   assert.ok(point(pos,65).distanceTo(initial)<1e-6);
+});
+
+test('红缨角帽的侧母线从毛边上方直达帽尖',()=>{
+  const p=buildTasselHat().getObjectByName('BuryatCrown').geometry.attributes.position;
+  for(const column of [0,20,40,80]){
+    const a=point(p,38*160+column),b=point(p,64*160+column);
+    assert.ok(a.lerp(b,.5).distanceTo(point(p,51*160+column))<1e-6);
+  }
 });

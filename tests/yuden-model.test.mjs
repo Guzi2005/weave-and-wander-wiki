@@ -57,3 +57,20 @@ test('尤登帽中断翻折后从当前形状接续，最终回到初始位置',
   hat.userData.setMode('open');settle(hat);
   assert.deepEqual(pos,initial);
 });
+
+test('尤登帽垂耳系带侧倾后按世界重力回落，绳长保持不变',()=>{
+  const hat=buildYuden({mode:'open'});
+  const rope=positions(hat.getObjectByName('YudenTie'));
+  function center(i){
+    const a=hat.position.clone().fromBufferAttribute(rope,i*6);
+    const b=hat.position.clone().fromBufferAttribute(rope,i*6+3);
+    return hat.localToWorld(a.lerp(b,.5));
+  }
+  hat.rotation.set(.33,.6,-.44);
+  hat.userData.advance(1/60);
+  assert.ok(Math.abs(center(48).x-center(0).x)>.05);
+  for(let i=0;i<360;i++)hat.userData.advance(1/60);
+  const delta=center(48).sub(center(0));
+  assert.ok(Math.abs(delta.y+.37)<1e-4);
+  assert.ok(Math.hypot(delta.x,delta.z)<1e-4);
+});

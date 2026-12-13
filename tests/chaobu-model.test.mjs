@@ -44,3 +44,18 @@ test('朝布袖筒和袖口绑定左右手臂，权重和为一',()=>{
     }
   }
 });
+
+test('朝布从肩头到袖口连续放宽，小翻领与首扣留有间距',()=>{
+  const robe=buildChaobu();
+  const sleeve=robe.getObjectByName('ChaobuSleeveR').geometry.attributes.position;
+  let previous=0;
+  for(let row=0;row<=36;row++){
+    const outer=sleeve.getX(row*49+12);
+    assert.ok(outer>=previous);
+    previous=outer;
+  }
+  const bounds=name=>new T.Box3().setFromObject(robe.getObjectByName(name));
+  const collar=bounds('ChaobuCollar');
+  assert.ok(collar.max.x<.18&&collar.min.y>bounds('ChaobuButton0').max.y);
+  assert.ok(bounds('ChaobuHem').min.y<.23);
+});

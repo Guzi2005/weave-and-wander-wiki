@@ -17,8 +17,8 @@ function dimensions(p){
   const peak=.445+.427*T.MathUtils.clamp(p.height,.85,1.45);
   const brim=T.MathUtils.clamp(p.brim,.65,1.4);
   function crown(y){
-    const t=T.MathUtils.clamp((peak-y)/(peak-.403),0,1);
-    return radius*t*(1.5-.5*t);
+    const t=T.MathUtils.clamp((peak-y)/(peak-.485),0,1);
+    return radius*t;
   }
   // The lining follows the nape, with two deeper lobes over the ears.
   function bottom(cosine){
@@ -66,7 +66,7 @@ function hatBody(group,p,d){
     const y=T.MathUtils.lerp(d.bottom(Math.cos(a))+.015,d.peak,t);
     const flute=Math.pow(.5+.5*Math.cos(a*ribs),9);
     const stitch=Math.pow(.5+.5*Math.cos(t*tau*8),14);
-    return [d.crown(y)*(1-.013*flute-.002*stitch),y,1-.27*flute-.15*stitch];
+    return [d.crown(y),y,1-.27*flute-.15*stitch];
   }),p.color);
 
   // The folded fur has a rounded cross-section and a separate inner return.

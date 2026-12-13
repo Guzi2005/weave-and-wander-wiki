@@ -192,7 +192,11 @@ function decoration(root,p,points,side,thread){
 function makeTie(root,p,side,anchor,thread){
   const draw=piping(root,'YudenTie',thread,49,.005,6);
   const fringe=Array.from({length:p.tassel?9:0},()=>piping(root,'YudenFringe',thread,3,.0016,4));
-  return ({chin,front,back,rolled,neck},sway)=>{
+  const down=v(),radial=v();
+  return ({chin,front,back,rolled,neck},sway,gravity)=>{
+    down.copy(gravity);
+    down.x+=sway*.32;
+    down.normalize();
     // Each tie follows its own ear. Pull the tips together only after the
     // flaps arrive, then cross and double back through the loop.
     const tension=smoothstep(chin+front+back,.68,1);
@@ -203,37 +207,50 @@ function makeTie(root,p,side,anchor,thread){
     const knots=[anchor,tied(.006,.009,.008),tied(-.032,.033,.016),
       tied(-.073,.026,.025),tied(-.054,.005,.03,-1),tied(.008,-.002,.026,-1),
       tied(.022,.011,.035,-1),tied(.008,.017,.044),tied(-.013,-.008,.041),
-      tied(-.033,-.042,.041),tied(-.058,-.115*p.cordLength,.035)];
+      tied(-.025,-.025,.041)];
     const curve=new T.CatmullRomCurve3(knots);
     // Feed the free end around the loop progressively. Preserve the
     // remaining cord as a hanging tail until the second crossing closes.
-    const path=curve.getSpacedPoints(48);
-    const fed=smoothstep(tension,0,.92);
+    const fed=smoothstep(tension,0,.96);
+    const knotEnd=32*fed;
     const exit=curve.getPointAt(fed);
-    const length=curve.getLength();
-    for(let i=0;i<path.length;i++){
-      const t=i/48;
-      const free=anchor.clone();
-      free.x+=side*(.025*t+.014*sin(t*PI))+.13*t*t*sway;
-      free.x-=side*rolled*t*.15;
-      free.y-=t*.37*p.cordLength*(1-.42*neck-.66*rolled);
-      free.z+=t*(.042-.13*rolled-.06*neck);
-      if(t>fed){
-        const rest=(t-fed)*length;
-        path[i].copy(exit);
-        path[i].y-=rest;
-        path[i].x-=side*.16*rest;
-        path[i].z+=rest*.035*depth;
+    const path=[anchor];
+    const looseLength=lerp(.37,.107,fed)*p.cordLength;
+    // March down from the last secured point. On a folded crown the
+    // string slides along the fabric until it clears the brim.
+    const folded=front+back+rolled;
+    function drop(origin,step){
+      const point=origin.clone().addScaledVector(down,step);
+      if(folded>.001){
+        radial.set(point.x,0,point.z+.012);
+        const r=radial.length();
+        const height=clamp((point.y-.414)/(.452*p.height),0,1);
+        const clearance=(.352*(1+(p.width-1)*.5)*Math.pow(1-height,.78)+.066)*folded;
+        if(r>0&&r<clearance){
+          point.addScaledVector(radial,(clearance-r)/r);
+          point.sub(origin).setLength(step).add(origin);
+        }
       }
-      path[i].lerp(free,1-smoothstep(tension,0,.55));
-      path[i].x+=tension*.038*sway*t*t;
+      return point;
+    }
+    for(let i=1;i<=48;i++){
+      if(i<=knotEnd){
+        path.push(curve.getPointAt(i/32));
+        continue;
+      }
+      const origin=i-1<knotEnd?exit:path[i-1];
+      const step=looseLength*Math.min(1,i-knotEnd)/(48-knotEnd);
+      path.push(drop(origin,step));
     }
     draw(path);
     const tip=path.at(-1);
+    if(!fringe.length)return;
+    const middle=drop(tip,.024);
+    const end=drop(middle,.04);
     fringe.forEach((render,i)=>{
       const a=i*2*PI/fringe.length;
-      render([tip,tip.clone().add(v(.005*sin(a),-.024,.005*cos(a))),
-        tip.clone().add(v(.013*sin(a)+.015*sway,-.064-.006*cos(3*a),.014*cos(a)))]);
+      render([tip,middle.clone().add(v(.005*sin(a),0,.005*cos(a))),
+        end.clone().addScaledVector(down,.006*cos(3*a)).add(v(.013*sin(a),0,.014*cos(a)))]);
     });
   };
 }
@@ -256,17 +273,27 @@ export function buildYuden(params={}){
   const weights=Object.fromEntries(modes.map(mode=>[mode,Number(mode===target)]));
   let desired=target,sway=0,speed=0;
   const guide={...weights};
+  const gravity=v(0,-1,0),direction=gravity.clone(),velocity=v(),orientation=new T.Quaternion();
   function draw(){
     sheet.update(weights,sway);
-    for(const update of details)update(weights,sway);
+    for(const update of details)update(weights,sway,direction);
   }
   group.userData.setMode=mode=>{
     if(modes.includes(mode))desired=mode;
   };
   group.userData.ownsClothMotion=true;
-  group.userData.advance=(dt,yaw=0,spin=0)=>{
+  group.userData.advance=(dt,yaw=0,spin=0,motion={})=>{
     const h=clamp(dt,0,.08);
-    if(weights[desired]===1&&!spin&&!speed&&!sway)return false;
+    // Transform world gravity into the head frame, including roll and
+    // pitch. A damped pendulum follows changes instead of snapping.
+    group.getWorldQuaternion(orientation);
+    gravity.set(0,-1,0).applyQuaternion(orientation.invert());
+    const moving=direction.distanceToSquared(gravity)+velocity.lengthSq()>1e-10;
+    if(weights[desired]===1&&!spin&&!speed&&!sway&&!moving)return false;
+    if(motion.reset){
+      direction.copy(gravity);
+      velocity.setScalar(0);
+    }
     // Unroll the current fold before crossing to a different knot. Stored
     // weights are retained on interruption, so even a reversal is continuous.
     const unfolding=modes.some(mode=>mode!=='open'&&mode!==desired&&weights[mode]>.035);
@@ -286,6 +313,10 @@ export function buildYuden(params={}){
     speed-=clamp(spin,-.3,.3)*3;
     for(let remaining=h;remaining>1e-6;){
       const step=Math.min(1/120,remaining);
+      velocity.addScaledVector(gravity,step*36/p.cordLength)
+        .addScaledVector(direction,-step*36/p.cordLength).multiplyScalar(Math.exp(-5*step));
+      direction.addScaledVector(velocity,step).normalize();
+      velocity.addScaledVector(direction,-velocity.dot(direction));
       speed-=(k*sway+1.3*Math.sqrt(k)*speed)*step;
       sway=clamp(sway+speed*step,-.75,.75);remaining-=step;
     }

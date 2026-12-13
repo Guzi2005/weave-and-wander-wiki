@@ -933,7 +933,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     updateLegWarmers(lastDesired);
     updateUmbrellaAcc(lastDesired);
     if (!umbrellaState.active && !held) {
-      const spread = pleatedState || braceletGroup ? .23 : 0;
+      const spread = pleatedState || braceletGroup ? .23 : lastDesired.top==='chaobu' ? .078 : 0;
       if (upperArmRBone) upperArmRBone.rotation.z = spread;
       if (upperArmLBone) upperArmLBone.rotation.z = -spread;
     }

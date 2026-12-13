@@ -82,7 +82,7 @@ export function buildChaobu(input={}) {
   const fabric = color=>new T.MeshBasicMaterial({color,side:T.DoubleSide,vertexColors:true});
   const cloth = fabric(p.color), edge = fabric(p.trim), cord = fabric(p.cord), silver = fabric(p.metal);
   const leather = fabric(new T.Color(p.trim).multiplyScalar(.65));
-  const hem = 1.91-1.59*clamp(p.length,.7,1.12);
+  const hem = 1.91-1.705*clamp(p.length,.7,1.08);
   const thickness = .004*clamp(p.thickness,.5,2);
   function add(name,geo,material,side='') {
     shade(geo,material===silver);
@@ -98,10 +98,10 @@ export function buildChaobu(input={}) {
 
   const width = clamp(p.width,.9,1.25);
   const rings = [
-    [hem,.445*p.flare,.315*p.flare,.014],
-    [1.12,.308,.205,.01],[1.36,.268,.183,0],
-    [1.63,.276,.181,0],[1.77,.271,.166,0],
-    [1.82,.243,.147,0],[1.876,.165,.119,0],[1.91,.113,.098,0]
+    [hem,.453*p.flare,.292*p.flare,.014],
+    [1.07,.304,.213,.018],[1.22,.287,.205,.012],[1.36,.264,.183,0],
+    [1.63,.251,.181,0],[1.77,.234,.166,0],
+    [1.82,.21,.147,0],[1.876,.157,.119,0],[1.91,.113,.098,0]
   ];
   function body(angle,y,offset=0) {
     const hi = y>=1.91 ? rings.length-1 : Math.max(1,rings.findIndex(row=>row[0]>=y));
@@ -109,10 +109,13 @@ export function buildChaobu(input={}) {
     const t = clamp((y-a[0])/(b[0]-a[0]),0,1);
     const ease = lerp(width,1,smoothstep(y,1.72,1.91));
     const drape = 1-smoothstep(y,hem,1.34);
-    const ripple = drape*(.013*Math.sin(angle*9)+.006*Math.sin(angle*15));
-    const rx = lerp(a[1],b[1],t)*ease+offset+ripple;
-    const rz = lerp(a[2],b[2],t)*ease+offset+ripple;
-    return point(Math.sin(angle)*rx,y,lerp(a[3],b[3],t)+Math.cos(angle)*rz);
+    const ripple = drape*(.005*Math.sin(angle*9)+.003*Math.sin(angle*15));
+    // Reserve room for the two thighs even at the narrowest chest setting.
+    const hip=smoothstep(y,.66,1.02)*(1-smoothstep(y,1.14,1.32));
+    const rx = Math.max(.303*hip,lerp(a[1],b[1],t)*ease)+offset+ripple;
+    const rz = Math.max(.216*hip,lerp(a[2],b[2],t)*ease)+offset+ripple;
+    const seat=1+.06*hip*Math.sin(angle*2)**2;
+    return point(Math.sin(angle)*rx*seat,y,lerp(a[3],b[3],t)+Math.cos(angle)*rz*seat);
   }
   const rowY = v=>lerp(hem,1.91,v);
   const lining = fabric(new T.Color(p.color).multiplyScalar(.67));
@@ -124,37 +127,44 @@ export function buildChaobu(input={}) {
   // The folded collar runs from one front point around the nape to the
   // other. Its two outer corners fall lower than the centre-back fold.
   function collar(u,v) {
-    const a = lerp(.03+.22*v,tau-.03-.22*v,u);
+    const a = lerp(.03+.34*v,tau-.03-.34*v,u);
     const lapel = Math.pow(Math.abs(2*u-1),12);
-    const y = 1.965-.042*lapel-v*p.collar*(.106+.055*lapel);
+    const y = 1.956-.038*lapel-v*p.collar*(.069+.014*lapel);
     const base = body(a,clamp(y,1.78,1.91));
-    const roll = .015+.016*Math.sin(Math.PI*v)+.012*v;
-    return point(base.x+roll*Math.sin(a),y,base.z+roll*Math.cos(a));
+    const roll = .008+.009*Math.sin(Math.PI*v)+.009*v;
+    return point((base.x+roll*Math.sin(a))*(1-.093*v),y,base.z+roll*Math.cos(a));
   }
   add('ChaobuCollar',surface(80,12,collar),cloth);
   add('ChaobuCollarEdge',pipe(80,u=>collar(u,1),thickness*.82),edge);
   for (const sign of [-1,1]) {
     const side=sign<0?'L':'R';
     add('ChaobuCollarReturn'+side,pipe(10,v=>collar(sign<0?0:1,v),thickness*.82),edge);
-    const cuffY=1.79-.592*clamp(p.sleeve,.8,1.15);
+    // A dropped shoulder cut in one sweep with the sleeve. The outer
+    // edge leaves the neckline tangentially, while the underarm opens
+    // into a broad gusset. Keep the wrist inside the tilted cuff.
+    const cuffY=1.89-.703*clamp(p.sleeve,.8,1.12);
     function sleeve(u,v,offset=0) {
-      const angle=u*tau;
-      const y=lerp(1.825,cuffY,v);
-      const x=.19+.135*(1-Math.exp(-v*3));
-      const cap=smoothstep(v,0,.18);
-      const radius=lerp(.018,.105,Math.sqrt(cap))+
-        .012*Math.sin(v*Math.PI)+(.095*p.cuff-.105)*smoothstep(v,.55,1);
-      const ease=radius*(1+.037*Math.sin(6*angle+v*4))+offset;
-      return point(sign*(x+Math.sin(angle)*ease),y, .033*v+Math.cos(angle)*ease*1.12);
+      const angle=u*tau, lateral=Math.sin(angle);
+      const shoulder=Math.sqrt(v);
+      const fullness=smoothstep(v,.26,1);
+      const outer=.123+.31*shoulder+.062*v-.062*v*v;
+      const inner=.083+.101*smoothstep(v,.03,.63)+.013*v;
+      const radius=(outer-inner)*.5+.12*(p.cuff-1)*fullness;
+      const center=(outer+inner)*.5;
+      const fall=.018*Math.cos(3*angle+.55*v)*Math.sin(Math.PI*v);
+      const depth=.057+.084*smoothstep(shoulder,0,.53)-.016*fullness;
+      const x=center+lateral*(radius+offset+fall*.25);
+      const y=lerp(1.89,cuffY,v)+.008*lateral*v*v;
+      return point(sign*x,y,.029*v+Math.cos(angle)*(depth+offset+fall));
     }
     add('ChaobuSleeve'+side,surface(48,36,sleeve),cloth,side);
     add('ChaobuSleeveLining'+side,surface(48,14,(u,v)=>sleeve(u,.66+.34*v,-thickness)),lining,side);
     add('ChaobuCuff'+side,pipe(48,u=>sleeve(u,1),thickness),edge,side);
   }
   const buttons=clamp(Math.round(p.buttons),3,7);
-  const spacing=Math.min(.149*p.spacing,.79/(buttons-1));
+  const spacing=Math.min(.128*p.spacing,.79/(buttons-1));
   for (let i=0; i<buttons; i++) {
-    const y=1.805-i*spacing;
+    const y=1.785-i*spacing;
     const front=(a,dy,z)=>body(a,y+dy,z);
     if (p.closure==='leather') {
       for (const sign of [-1,1]) {
@@ -163,7 +173,7 @@ export function buildChaobu(input={}) {
       }
       add('ChaobuToggle'+i,pipe(12,u=>front(.18*(u-.5),.056*(u-.5),.033),.009),leather);
     } else {
-      add('ChaobuCord'+i,pipe(32,u=>front((u-.5)*1.13,.003*Math.cos(u*tau),.008),.005),cord);
+      add('ChaobuCord'+i,pipe(32,u=>front((u-.5)*1.06,.003*Math.cos(u*tau),.008),.005),cord);
       const button=new T.SphereGeometry(.014,16,12);
       const centre=front(-.012,0,.02);
       button.translate(...centre.toArray());
