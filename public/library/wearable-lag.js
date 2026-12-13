@@ -24,6 +24,11 @@ export function createWearableLag(root) {
   const v=new T.Vector3();
   root.traverse(mesh=>{
     if(!mesh.isMesh || mesh.isInstancedMesh || !mesh.geometry.attributes.position)return;
+    // Procedural garments update their own vertex buffers. Cloning those
+    // buffers would disconnect the renderer from the live simulation.
+    for(let owner=mesh;owner&&owner!==root.parent;owner=owner.parent){
+      if(owner.userData?.ownsClothMotion)return;
+    }
     // Skinned skirts already follow the exported hem bones.
     if(mesh.isSkinnedMesh && /skirt|apron/i.test(mesh.name+' '+mesh.parent?.name) &&
       mesh.skeleton.bones.some(bone=>bone.name==='HemFront'))return;

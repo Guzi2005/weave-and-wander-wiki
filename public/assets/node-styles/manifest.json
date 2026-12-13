@@ -272,6 +272,29 @@
       "image": "/assets/node-styles/aoqun.webp",
       "recipe": "/assets/node-styles/aoqun.json",
       "parameters": {}
+    },
+    {
+      "id": "yuden",
+      "label": "尤登帽",
+      "group": "hats",
+      "image": "/assets/node-styles/yuden.webp",
+      "parameters": {},
+      "record_id": "WW-BUR-001"
+    },
+    {
+      "id": "buryat-tassel",
+      "label": "红缨角帽",
+      "group": "hats",
+      "image": "/assets/node-styles/buryat-tassel.webp",
+      "parameters": {}
+    },
+    {
+      "id": "chaobu",
+      "label": "布里亚特雨袍（朝布）",
+      "group": "garment-patterns",
+      "image": "/assets/node-styles/chaobu.webp",
+      "parameters": {},
+      "record_id": "WW-BUR-002"
     }
   ],
   "schema": "ww-node-styles-v1",

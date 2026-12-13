@@ -1,0 +1,46 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../public/vendor/three/build/three.module.js';
+import {buildChaobu} from '../public/library/chaobu-model.js';
+
+test('朝布翻领、里层、五道银扣与皮搭扣可以独立成型',()=>{
+  const robe=buildChaobu();
+  for (const name of ['ChaobuCollar','ChaobuLining','ChaobuHem','ChaobuPlacket','ChaobuSleeveL','ChaobuSleeveR']) {
+    assert.ok(robe.getObjectByName(name)?.isMesh);
+  }
+  assert.equal(robe.children.filter(mesh=>mesh.name.startsWith('ChaobuButton')).length,5);
+  const leather=buildChaobu({closure:'leather',length:1.08,buttons:7,spacing:1.15,flare:1.4});
+  assert.equal(leather.children.filter(mesh=>mesh.name.startsWith('ChaobuToggle')).length,7);
+  assert.ok(new T.Box3().setFromObject(leather).min.y < new T.Box3().setFromObject(robe).min.y);
+  for (const mesh of leather.children) {
+    assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite),mesh.name);
+  }
+});
+
+test('朝布转身时衣摆与袖口滞后，领口固定，停止后回落',()=>{
+  const robe=buildChaobu();
+  const attributes=['ChaobuBody','ChaobuCuffL','ChaobuCollar'].map(name=>robe.getObjectByName(name).geometry.attributes.position);
+  const snapshots=attributes.map(position=>position.array.slice());
+  for(let i=0;i<20;i++)robe.userData.advance(1/60,0,.06);
+  assert.notDeepEqual(attributes[0].array,snapshots[0]);
+  assert.notDeepEqual(attributes[1].array,snapshots[1]);
+  assert.deepEqual(attributes[2].array,snapshots[2]);
+  for(let i=0;i<180;i++)robe.userData.advance(1/60,0,0);
+  attributes.forEach((pos,i)=>assert.deepEqual(pos.array,snapshots[i]));
+});
+
+test('朝布袖筒和袖口绑定左右手臂，权重和为一',()=>{
+  const bones=['Spine','UpperArmL','ForearmL','UpperArmR','ForearmR'].map(name=>Object.assign(new T.Bone(),{name}));
+  const model=new T.Group();
+  const host=new T.SkinnedMesh();
+  host.bind(new T.Skeleton(bones));model.add(host);
+  const robe=buildChaobu({model});
+  for(const side of ['L','R']){
+    for(const part of ['Sleeve','Cuff']){
+      const sleeve=robe.getObjectByName('Chaobu'+part+side);
+      assert.equal(sleeve.skeleton,host.skeleton);
+      const weights=sleeve.geometry.attributes.skinWeight;
+      for(let i=0;i<weights.count;i++)assert.ok(Math.abs(weights.getX(i)+weights.getY(i)+weights.getZ(i)-1)<1e-6);
+    }
+  }
+});

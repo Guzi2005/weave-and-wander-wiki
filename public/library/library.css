@@ -1012,3 +1012,24 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .ap-pattern-directories .ap-card-image img{width:100%;height:100%;object-fit:contain}
 .ap-directory-source{margin:.5rem 0 1.25rem;color:var(--muted)}
 @media(max-width:600px){.ap-pattern-directories{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.bur-editor{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:24px;align-items:start;margin:20px 0}
+.bur-view{position:sticky;top:72px}
+.bur-view [data-bur-stage]{height:clamp(340px,66vh,780px);position:relative;overflow:hidden;background:radial-gradient(ellipse,#f6eee0,#d3c5b4);border-radius:16px}
+.bur-view canvas{display:block;width:100%;height:100%;touch-action:none}
+.bur-fields,.bur-fields fieldset{display:grid;gap:12px;min-width:0}
+.bur-fields fieldset{border:1px solid #92846555;border-radius:12px;padding:14px;margin:0}
+.bur-fields legend,.bur-page summary{font-weight:600}
+.bur-page summary{cursor:pointer;padding:8px 0}
+.bur-fields label,.bur-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bur-fields select{max-width:100%;padding:6px}
+.bur-fields input[type=range]{flex:1;min-width:80px;accent-color:#345851}
+.bur-fields input[type=color]{width:42px;height:30px;padding:1px;cursor:pointer}
+.bur-fields output{min-width:3em;font-variant-numeric:tabular-nums}
+.bur-dyes,.bur-modes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.bur-modes{grid-template-columns:repeat(3,1fr)}
+.bur-page [hidden]{display:none}
+.bur-actions{margin-top:10px}
+.bur-page button{cursor:pointer;border:1px solid #99886966;border-radius:8px;color:inherit;background:transparent;padding:8px}
+.bur-page button:hover,.bur-page button[aria-pressed=true]{background:#31534f;color:white}
+@media(max-width:760px){.bur-editor{grid-template-columns:minmax(0,1fr)}.bur-view{position:relative;top:auto}.bur-view [data-bur-stage]{height:48vh}}

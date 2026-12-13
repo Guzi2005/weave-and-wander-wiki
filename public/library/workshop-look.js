@@ -26,7 +26,7 @@ export function readLook(input={}){
 export function dress(base,look){
   const outfit={...base,workshop:look};
   if(look.skirt){
-    if(['qipao','aoqun'].includes(base.top))outfit.top='default';
+    if(['qipao','aoqun','chaobu'].includes(base.top))outfit.top='default';
     outfit.bottom='pleated';
   }
   if(look.necklace)outfit.jewelry='none';

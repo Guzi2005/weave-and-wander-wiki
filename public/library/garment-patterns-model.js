@@ -1130,6 +1130,10 @@ export function updateGarmentPhysics(root, dt, turn = 0) {
 // Self-contained binary glTF 2.0 exporter preserving UVs & base colors
 export function garmentPatternGLB(kind, parameters = {}) {
   const model = kind === 'aoqun' ? buildAoqun(parameters) : buildQipao(parameters);
+  return wearableGLB(model,kind,parameters);
+}
+
+export function wearableGLB(model,kind,parameters = {}) {
   model.updateMatrixWorld(true);
   const doc = {
     asset: { version: '2.0', generator: 'W&W extracted garment pattern nodes' },
@@ -1138,27 +1142,47 @@ export function garmentPatternGLB(kind, parameters = {}) {
   };
   const chunks = [];
   let length = 0;
-  function accessor(array, type, componentType, min, max) {
+  function appendView(array) {
     const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
     const offset = length;
     chunks.push(bytes);
     length += bytes.length;
     const pad = (4 - length % 4) % 4;
     if (pad) { chunks.push(new Uint8Array(pad)); length += pad; }
+    return doc.bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: bytes.length }) - 1;
+  }
+  const textures = new Map();
+  function accessor(array, type, componentType, min, max) {
+    const vi=appendView(array);
     const compCount = type === 'VEC3' ? 3 : type === 'VEC2' ? 2 : 1;
-    const vi = doc.bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: bytes.length }) - 1;
     return doc.accessors.push({ bufferView: vi, componentType, count: array.length / compCount, type, ...(min ? { min, max } : {}) }) - 1;
   }
   const defaults = kind === 'aoqun' ? aoqunDefaults : qipaoDefaults;
-  model.traverse(part => {
+  model.traverseVisible(part => {
     if (!part.isMesh) return;
     const g = part.geometry.clone().applyMatrix4(part.matrixWorld);
+    if(!g.attributes.normal)g.computeVertexNormals();
+    if(part.material.side===T.BackSide){
+      for(let i=0;i<g.attributes.normal.array.length;i++)g.attributes.normal.array[i]*=-1;
+    }
     g.computeBoundingBox();
     const pos = accessor(g.attributes.position.array, 'VEC3', 5126, g.boundingBox.min.toArray(), g.boundingBox.max.toArray());
     const normal = accessor(g.attributes.normal.array, 'VEC3', 5126);
     const uvAttr = g.attributes.uv;
+    const patch = part.name==='YudenMotif' && part.material.map;
+    if(patch && uvAttr){
+      if(patch.flipY)for(let i=0;i<uvAttr.count;i++)uvAttr.setY(i,1-uvAttr.getY(i));
+      if(!textures.has(patch)){
+        const bytes=Uint8Array.from(atob(patch.image.toDataURL('image/png').split(',')[1]),ch=>ch.charCodeAt(0));
+        const source=(doc.images??=[]).push({mimeType:'image/png',bufferView:appendView(bytes)})-1;
+        textures.set(patch,(doc.textures??=[]).push({source})-1);
+      }
+    }
     const uv = uvAttr ? accessor(uvAttr.array, 'VEC2', 5126) : null;
     const idxArray = g.index ? new Uint32Array(g.index.array) : Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i);
+    if(part.material.side===T.BackSide){
+      for(let i=0;i<idxArray.length;i+=3)[idxArray[i],idxArray[i+1]]=[idxArray[i+1],idxArray[i]];
+    }
     const index = accessor(idxArray, 'SCALAR', 5125);
     const fallbackColor = new T.Color(
       part.name.includes('Skirt') ? (parameters.skirtColor || defaults.skirtColor || '#191b1e')
@@ -1168,13 +1192,18 @@ export function garmentPatternGLB(kind, parameters = {}) {
             : part.name.includes('Lining') ? (parameters.liningColor || defaults.liningColor || '#ede6d8')
               : (parameters.baseColor || parameters.topColor || defaults.baseColor || defaults.topColor || '#9c292b')
     );
-    const color = part.material?.map ? fallbackColor : (part.material?.color || fallbackColor);
+    const color = part.material?.map && !patch ? fallbackColor : (part.material?.color || fallbackColor);
     const mat = doc.materials.push({
       name: part.name,
-      pbrMetallicRoughness: { baseColorFactor: [color.r, color.g, color.b, 1], metallicFactor: 0, roughnessFactor: 0.92 },
-      doubleSided: true,
+      pbrMetallicRoughness: { baseColorFactor: [color.r, color.g, color.b, 1], metallicFactor: part.material.metalness??0, roughnessFactor: part.material.roughness??0.92 },
+      doubleSided: part.material.side===T.DoubleSide,
     }) - 1;
+    if(patch){
+      doc.materials[mat].alphaMode='BLEND';
+      doc.materials[mat].pbrMetallicRoughness.baseColorTexture={index:textures.get(patch)};
+    }
     const attrs = { POSITION: pos, NORMAL: normal, ...(uv !== null ? { TEXCOORD_0: uv } : {}) };
+    if(g.attributes.color)attrs.COLOR_0=accessor(g.attributes.color.array,'VEC3',5126);
     const mesh = doc.meshes.push({ primitives: [{ attributes: attrs, indices: index, material: mat }] }) - 1;
     doc.scenes[0].nodes.push(doc.nodes.length);
     doc.nodes.push({ name: part.name, mesh });

@@ -1,3 +1,6 @@
+import {rainSets,yudenModes} from './buryat-presets.js';
+const wholeGarments = ['qipao','aoqun','chaobu'];
+const rainChoices = rainSets.map(set=>[set.id,set.label]);
 import {readLook,dress} from './workshop-look.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
@@ -54,6 +57,7 @@ const OUTFIT_CHOICES = {
     ['ukrainian', '乌克兰衬衣'],
     ['basic', '基础衬衣'],
     ['lhasa', '藏式衬衣'],
+    ['chaobu','朝布雨袍'],
     ['qipao', '旗袍（节点）'],
     ['aoqun', '民国袄裙·短袄'],
   ],
@@ -64,6 +68,7 @@ const OUTFIT_CHOICES = {
     ['basic', '长裤'],
     ['lhasa', '博拉裙'],
     ['pleated', '百褶裙（节点）'],
+    ['chaobu','朝布滚边'],
     ['qipao', '旗袍下摆'],
     ['aoqun', '民国袄裙·下裙'],
   ],
@@ -76,6 +81,7 @@ const OUTFIT_CHOICES = {
 };
 
 const ENSEMBLES = [
+  ['buryat','布里亚特雨具',{top:'chaobu',bottom:'chaobu',hat:'yuden',shoes:'basic'}],
   ['default', '默认装扮', { top: 'default', bottom: 'default', shoes: 'default' }],
   ['mosuo', '摩梭套装', { top: 'mosuo', bottom: 'mosuo', shoes: 'mosuo' }],
   ['ukrainian', '乌克兰套装', { top: 'ukrainian', bottom: 'ukrainian', shoes: 'ukrainian' }],
@@ -457,7 +463,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
     if (disposed) return false;
     if (paused || freezeLook) {
       nodeAccessories.syncPose?.();
-      return false;
+      return nodeAccessories.advanceFold(dt);
     }
     idleSeconds += Math.min(Math.max(dt || 0, 0), 0.08);
     const { look, nod, blink } = idleMotion(idleSeconds);
@@ -549,6 +555,8 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     }
     if (activeTab === 'hat') {
       return choicesHTML('hat', '帽饰（节点样式）', HAT_CHOICES, 'none')
+        + (state.hat==='yuden'?choicesHTML('yudenMode','戴法',yudenModes,'chin')+choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
+        + (state.hat==='buryat-tassel'?swatchesHTML('tasselColor','缨穗',PALETTES.textile,'#c92325'):'')
         + (state.hat && state.hat !== 'none' ? swatchesHTML('hatColor', '帽身配色', PALETTES.textile, '') : '');
     }
     if (activeTab === 'headband') {
@@ -588,6 +596,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       const matched = ENSEMBLES.find(([, , map]) => SLOTS.every(s => (state[s] || 'default') === map[s]))?.[0] || 'mixed';
       const extMode = state.top === 'qipao' ? 'qipao' : state.top === 'aoqun' ? 'aoqun' : '';
       return choicesHTML('ensemble', '整套换装', ENSEMBLES.map(([id, label]) => [id, label]), matched)
+        + (state.top==='chaobu'?choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
         + (extMode ? choicesHTML('garmentPreset', '图鉴配色预设', GARMENT_PRESETS[extMode], GARMENT_PRESETS[extMode][0][0]) : '');
     }
     if (activeTab === 'socks') {
@@ -634,6 +643,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     const slot = activeTab;
     const extGarment = (slot === 'top' || slot === 'bottom') && (state[slot] === 'qipao' || state[slot] === 'aoqun') ? state[slot] : '';
     return choicesHTML(slot, '款式', OUTFIT_CHOICES[slot], 'default')
+      + (state[slot]==='chaobu'?choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
       + (extGarment ? choicesHTML('garmentPreset', '图鉴配色预设', GARMENT_PRESETS[extGarment], GARMENT_PRESETS[extGarment][0][0]) : '')
       + (slot === 'bottom' && state.bottom === 'pleated' ? choicesHTML('pleatedPreset', '百褶裙预设', PLEATED_SKIRT_PRESETS, 'blue') : '')
       + swatchesHTML(slot + 'Color', '布料染色', PALETTES.textile, '')
@@ -667,19 +677,21 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     if (key === 'ensemble') {
       const found = ENSEMBLES.find(([id]) => id === val);
       if (found) {
+        if(val==='buryat')delete state.hatColor;
+        else if(state.top==='chaobu'&&state.hat==='yuden')delete state.hat;
         Object.assign(state, found[2]);
         delete state.topColor; delete state.bottomColor; delete state.shoesColor;
         delete state.garmentPreset;
       }
     } else if (key === 'top' || key === 'bottom') {
-      if (val === 'qipao' || val === 'aoqun') {
+      if (wholeGarments.includes(val)) {
         state.top = val;
         state.bottom = val;
         delete state.garmentPreset;
       } else {
-        const wasWhole = state[key] === 'qipao' || state[key] === 'aoqun';
+        const wasWhole = wholeGarments.includes(state[key]);
         state[key] = val;
-        if (wasWhole && (state.top === 'qipao' || state.top === 'aoqun' || state.bottom === 'qipao' || state.bottom === 'aoqun')) {
+        if (wasWhole && (wholeGarments.includes(state.top)||wholeGarments.includes(state.bottom))) {
           if (key === 'top') state.bottom = 'default';
           else state.top = 'default';
         }
@@ -694,6 +706,10 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       state.necklaceLayers = p.necklaceLayers;
       state.beadDiameter = p.beadDiameter;
       state.beadShape = p.beadShape;
+    } else if(key==='buryatPreset'){
+      state.buryatPreset=val;
+      if(state.hat==='yuden')delete state.hatColor;
+      if(state.top==='chaobu'){delete state.topColor;delete state.bottomColor;}
     } else if (key === 'umbrellaPose') {
       state.umbrellaOpen = Number(val);
     } else if (val === '' || val === null || val === undefined) {

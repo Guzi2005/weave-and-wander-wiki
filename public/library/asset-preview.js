@@ -52,7 +52,9 @@ import {createShelf} from '../experience/shelf-store.js';
 import {assetImagePath} from './asset-color-source.js';
 import {shellForeheadBandPage,mountShellForeheadBand} from './shell-forehead-band.js';
 
+import {buryatEditors} from './buryat-page.js';
 const nodeEditors=new Map([
+  ...buryatEditors,
   ['norse-band', {page:norsePage, mount:mountNorse}],
   ['leg-warmers', {page:legWarmersPage, mount:mountLegWarmers}],
   ['shell-band', {page:shellBandPage, mount:mountShellBand}],
@@ -160,7 +162,7 @@ export function createAssetItems(data){
   const ethnicAccessories=items.filter(item=>item.group==='ethnic-accessories');
   if(ethnicAccessories.length)items.push({id:'node-ethnic-accessories',kind:'nodes',title:'民族配饰',cover:'/assets/node-styles/ethnic-accessories-family.webp',children:ethnicAccessories});
   const garmentPatterns=items.filter(item=>item.group==='garment-patterns');
-  if(garmentPatterns.length)items.push({id:'node-garment-patterns',kind:'nodes',title:'近现代旗袍',cover:'/assets/node-styles/garment-patterns-family.webp',children:garmentPatterns});
+  if(garmentPatterns.length)items.push({id:'node-garment-patterns',kind:'nodes',title:'服装版型',cover:'/assets/node-styles/garment-patterns-family.webp',children:garmentPatterns});
   const skirtCover='/experience/icons/skirt-dance-poster.webp';
   items.push({id:'node-skirts',kind:'nodes',title:'半身裙',cover:'/assets/node-styles/skirts-family.webp',children:[
     {id:'pleated-skirt',kind:'nodes',title:'百褶裙',cover:skirtCover,href:'#/experience/skirt'}
@@ -534,7 +536,7 @@ export function createAssetPreview(data){
     const record=id&&data.records.find(row=>row.id===id);
     if(!record)return '';
     const cover=record.media?.find(entry=>entry.role==='source')||record.media?.[0];
-    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>参考文物</small>
+    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${record.collection_id==='buryat'?'参考影像':'参考文物'}</small>
       <a href="${assetHref(record.id)}">${cover?image(cover.path,''):''}<span>${catalogText(record.title,record.names)}</span></a>
     </div></template>`;
     return object+sourceFooter({record},true);
@@ -663,7 +665,7 @@ export function createAssetPreview(data){
     }else if(website)path.splice(0,path.length,['研究资料','#/research'],[website.kind==='institutions'?'人文机构':'站点','#/research/'+website.kind],[website.title,researchEntryHref(website)]);
     if (item.group==='hats') path.push(['帽子',assetHref('node-hats')]);
     if (item.group==='modern-accessories') path.push(['现代配饰',assetHref('node-modern-accessories')]);
-    if (item.group==='garment-patterns') path.push(['近现代旗袍',assetHref('node-garment-patterns')]);
+    if (item.group==='garment-patterns') path.push(['服装版型',assetHref('node-garment-patterns')]);
     if (item.group==='ethnic-pendants') path.push(['民族挂件',assetHref('node-ethnic-pendants')]);
     if (item.group==='ethnic-accessories') path.push(['民族配饰',assetHref('node-ethnic-accessories')]);
     if(parent&&item.kind!=='books'&&parent.id!==book?.id)path.push([parent.title,assetHref(parent.id)]);
@@ -688,7 +690,7 @@ export function createAssetPreview(data){
     const imageLink=`<a class="ap-bookmark-tag" data-primary-tag href="${imageLibraryHref}">图像</a>`;
     const primaryTag=item.kind==='books' || (detailLabel==='图像' && imageTagged)?'':`<span class="ap-bookmark-tag" data-primary-tag>${escape(detailLabel)}</span>`;
     // 以 record_id 反查节点样式：馆藏条目与参数化节点互相可达，无需在记录里写死链接。
-    const nodeLinks=(data.nodes||[]).filter(entry=>entry.record_id&&entry.record_id===item.record?.id)
+    const nodeLinks=(data.nodes||[]).filter(entry=>entry.record_id&&(entry.record_id===item.record?.id||(entry.id==='yuden'&&item.record?.id==='WW-BUR-003')))
       .map(entry=>`<a class="ap-bookmark-tag" href="${assetHref('node-'+entry.id)}">关联节点样式 · ${escape(entry.label.replace(/^\d+\s*/,''))}</a>`).join('');
     const attribute=primaryTag+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'')+nodeLinks;
     const locationMap=entryLocationMapHTML({

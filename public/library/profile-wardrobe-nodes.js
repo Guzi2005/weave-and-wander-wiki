@@ -1,3 +1,7 @@
+import {buildYuden} from './yuden-model.js';
+import {buildChaobu} from './chaobu-model.js';
+import {buildTasselHat} from './buryat-tassel-model.js';
+import {rainSet,yudenPalette} from './buryat-presets.js';
 import {neckCordMotion,pendantContacts,StrandContacts} from './pendant-cord-motion.js';
 import {applyAvatarFlat} from './avatar-flat.js';
 import {accessoryMotion,tailMotion} from './accessory-motion.js';
@@ -60,6 +64,9 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'double-soft', tab: 'hair', field: 'braidStyle', label: '双圈 · 宽厚变体' },
   { id: 'yi-adu-hat', tab: 'hat', field: 'hat', label: '阿都女郎帽' },
   { id: 'yi-liberation-cap-plain', tab: 'hat', field: 'hat', label: '彝族解放帽' },
+  { id: 'yuden', tab: 'hat', field: 'hat', label: '尤登帽' },
+  { id: 'buryat-tassel', tab: 'hat', field: 'hat', label: '红缨角帽' },
+  { id: 'chaobu', tab: 'ensemble', field: 'top', label: '布里亚特雨袍' },
   { id: 'beret', tab: 'hat', field: 'hat', label: '贝雷帽' },
   { id: 'doctorate', tab: 'hat', field: 'hat', label: '博士帽' },
   { id: 'shell-band', tab: 'headband', field: 'headband', label: '海贝头圈' },
@@ -98,7 +105,7 @@ export const BRAID_STYLE_CHOICES = [
 ];
 
 export const HAT_CHOICES = [
-  ['none', '不戴帽'],
+  ['none', '不戴帽'], ['yuden','尤登帽'], ['buryat-tassel','红缨角帽'],
   ['yi-adu-hat', '阿都女郎帽'],
   ['yi-liberation-cap-plain', '彝族解放帽'],
   ['beret', '贝雷帽'],
@@ -503,8 +510,12 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   function updateHat(d) {
     const hatId = d.hat && d.hat !== 'none' ? d.hat : '';
     const color = isHex(d.hatColor) ? d.hatColor : '';
-    const nextKey = hatId ? `${hatId}:${color}` : '';
-    if (nextKey === hatKey) return;
+    const accent = hatId==='yuden' ? d.buryatPreset : hatId==='buryat-tassel' ? d.tasselColor : '';
+    const nextKey = hatId ? JSON.stringify([hatId,color,accent]) : '';
+    if (nextKey === hatKey) {
+      hatGroup?.userData.setMode?.(d.yudenMode||'chin');
+      return;
+    }
     hatKey = nextKey;
     const ticket = ++hatSerial;
     disposeSubtree(hatGroup);
@@ -514,6 +525,15 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       return;
     }
 
+    if(hatId==='yuden'||hatId==='buryat-tassel'){
+      const tint=color?{color}:{};
+      hatGroup=hatId==='yuden'
+        ? buildYuden({...yudenPalette(d.buryatPreset),...tint,mode:d.yudenMode||'chin'})
+        : buildTasselHat({...tint,...(isHex(d.tasselColor)?{cord:d.tasselColor}:{})});
+      headBone.add(hatGroup);
+      invalidate();
+      return;
+    }
     if (hatId === 'beret' || hatId === 'doctorate') {
       const base = hatId === 'doctorate' ? { ...beretDefaults, ...doctoratePreset.parameters } : { ...beretDefaults };
       if (color) {
@@ -704,10 +724,11 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   }
 
   function updateExtractedGarment(d) {
-    const mode = (d.top === 'qipao' || d.bottom === 'qipao') ? 'qipao'
+    const mode = (d.top==='chaobu'||d.bottom==='chaobu') ? 'chaobu'
+      : (d.top === 'qipao' || d.bottom === 'qipao') ? 'qipao'
       : (d.top === 'aoqun' || d.bottom === 'aoqun') ? 'aoqun' : '';
     const presetList = mode === 'qipao' ? qipaoPresets : aoqunPresets;
-    const presetObj = presetList.find(p => p.id === d.garmentPreset) || presetList[0];
+    const presetObj = mode==='chaobu'?rainSet(d.buryatPreset):presetList.find(p => p.id === d.garmentPreset) || presetList[0];
     const topTint = isHex(d.topColor) ? d.topColor : '';
     const bottomTint = isHex(d.bottomColor) ? d.bottomColor : '';
     const nextKey = mode ? `${mode}:${presetObj.id}:${topTint}:${bottomTint}` : '';
@@ -727,7 +748,9 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     }
 
     smoothUnderbody = attachSmoothUnderbody(model);
-    if (mode === 'qipao') {
+    if(mode==='chaobu'){
+      garmentGroup=buildChaobu({...presetObj.params,...(topTint?{color:topTint}:{}),...(bottomTint?{trim:bottomTint}:{}),model});
+    }else if (mode === 'qipao') {
       const p = {
         ...qipaoDefaults,
         ...presetObj.params,
@@ -746,13 +769,13 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       garmentGroup = buildAoqun(p, { onTextureReady: invalidate });
     }
     skinStaticArmMeshesToHost(smoothUnderbody, model);
-    skinStaticArmMeshesToHost(garmentGroup, model);
+    if(mode!=='chaobu')skinStaticArmMeshesToHost(garmentGroup, model);
     wardrobeGroup.add(garmentGroup);
     invalidate();
   }
 
   function updatePleatedSkirt(d) {
-    const active = d.bottom === 'pleated' && d.top !== 'qipao' && d.top !== 'aoqun';
+    const active = d.bottom === 'pleated' && d.top !== 'qipao' && d.top !== 'aoqun' && d.top !== 'chaobu';
     const preset = ['blue', 'green', 'plum'].includes(d.pleatedPreset) ? d.pleatedPreset : 'blue';
     const tint = isHex(d.bottomColor) ? d.bottomColor : '';
     const custom = d.workshop?.skirt?.payload;
@@ -942,6 +965,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       const omega = T.MathUtils.clamp((turn || 0) / Math.max(dt, 1e-4), -8, 8);
       if (pleatedState.rig.step(dt, omega, 0.8)) moved = true;
     }
+    if(hatGroup?.userData.advance?.(dt,0,turn,{reset}))moved=true;
+    if(garmentGroup?.userData.advance?.(dt,0,turn,{reset}))moved=true;
     if (hatGroup && updateHatPhysics(hatGroup, dt, turn)) moved = true;
     if (headbandGroup?.userData?.advanceCloth?.(dt, turn, false)) moved = true;
     if (garmentGroup && updateGarmentPhysics(garmentGroup, dt, turn)) moved = true;
@@ -1000,9 +1025,10 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   }
 
   function overridesNative() {
+    const whole=[lastDesired.top,lastDesired.bottom].some(value=>['qipao','aoqun','chaobu'].includes(value));
     return {
-      hideTop: lastDesired.top === 'qipao' || lastDesired.top === 'aoqun' || lastDesired.bottom === 'qipao' || lastDesired.bottom === 'aoqun',
-      hideBottom: lastDesired.bottom === 'pleated' || lastDesired.top === 'qipao' || lastDesired.top === 'aoqun' || lastDesired.bottom === 'qipao' || lastDesired.bottom === 'aoqun',
+      hideTop: whole,
+      hideBottom: lastDesired.bottom === 'pleated' || whole,
     };
   }
 
@@ -1042,5 +1068,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     for (const h of hairMeshes) h.mesh.visible = h.visible;
   }
 
-  return { update, tick, syncPose: () => held ? posePrint() : syncUmbrellaPose(), overridesNative, dispose };
+  function advanceFold(dt){
+    return hatGroup?.userData.setMode ? hatGroup.userData.advance(dt) : false;
+  }
+  return { update, tick, advanceFold, syncPose: () => held ? posePrint() : syncUmbrellaPose(), overridesNative, dispose };
 }

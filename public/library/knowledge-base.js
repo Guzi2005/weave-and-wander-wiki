@@ -1,3 +1,4 @@
+import {buryatSources} from './buryat-presets.js';
 import {readPageJSON} from './read-page-json.js';
 import {uyghurPrintBook} from './uyghur-print-book.js';
 import {chinaDivisionArticle} from './china-prefectures.js';
@@ -114,6 +115,13 @@ export function renderKnowledgeArticle(id,knowledge){
     const indexSource={sources:[{id:'index',title:'中华民族各民族',url:'https://www.neac.gov.cn/seac/ztzl/zgmzjs/index.shtml',publisher:'国家民族事务委员会',accessed:'2026-11-12'}],fieldSources:{}};
     return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],'民族索引')}<div class="rm-eyebrow">Ethnic group index</div><h1>民族索引</h1><p class="rm-lead">查阅民族文化与服饰，沿相关词条继续探索。</p><label class="rm-catalog-label">查找民族<input type="search" class="rm-ethnic-catalog-search rm-search" placeholder="例如：土家族、苗族、汉族"></label><div class="rm-han-overview">${catalogEntry(knowledge.ethnicMap.get('ethnic-01'))}</div><h2 class="rm-catalog-heading">少数民族</h2><div class="rm-ethnic-catalog">${knowledge.ethnicities.filter(row=>row.id!=='ethnic-01').map(catalogEntry).join('')}</div>${references(indexSource)}`;
   }
+  if(id==='ethnic-buryat'){
+    return `${breadcrumbHTML(['民族索引','#/ethnic'],['蒙古族','#/ethnic/ethnic-02'],'布里亚特蒙古族')}
+      <h1>布里亚特蒙古族</h1>
+      ${section('地域与服饰',`<p>中国境内的布里亚特蒙古族主要聚居在内蒙古呼伦贝尔市鄂温克族自治旗的锡尼河流域。春夏出牧时，毛呢尤登帽可按风雨、日晒和劳作需要卷放帽扇。与它搭配的宽大雨袍称作朝布，也写作朝巴。冬季的红缨角帽则以毛皮护住耳颈。</p>
+      <a href="${buryatSources.paper}">耐日《布里亚特蒙古人的帽饰文化——以尤登帽为例》</a> · <a href="${buryatSources.hat}">内蒙古新闻网</a> · <a href="${buryatSources.rain}">内蒙古区情网</a>`,'ethnic-buryat:clothing')}
+      ${section('穿戴与影像','<p><a href="#/asset/node-yuden">尤登帽</a> · <a href="#/asset/node-chaobu">雨袍与配帽</a> · <a href="#/asset/node-buryat-tassel">红缨角帽</a></p><a href="#/asset/WW-BUR-001">草原尤登帽摄影</a> · <a href="#/asset/WW-BUR-002">雨袍配色</a> · <a href="#/asset/WW-BUR-003">实物细节与戴法</a>','ethnic-buryat:gallery')}`;
+  }
   const regionalArticle=renderLiangshanBranch(id);
   if(regionalArticle)return regionalArticle;
   const guizhouArticle=renderGuizhouDivision(id);
@@ -123,7 +131,7 @@ export function renderKnowledgeArticle(id,knowledge){
     const han=id==='ethnic-01';
     const distribution=han?`<p>广泛分布于全国各地。</p>${link('china','浏览中国地域索引')}`:`<div class="rm-distribution-links">${ethnic.distribution.map(edge=>`<div>${link(edge.region,knowledge.provinceMap.get(edge.region).name)}</div>`).join('')}</div>`;
     const notes=han?[]:ethnic.distribution.map(edge=>({label:knowledge.provinceMap.get(edge.region).name,text:edge.note}));
-    return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],['民族索引',tagHref('ethnic-index')],ethnic.name)}<div class="rm-eyebrow">Ethnic group entry</div><h1>${escape(ethnic.name)}</h1><p class="rm-lead">${escape(ethnic.summary)}</p>${section('文化与生活',`<p>${escape(ethnic.culture)}</p>`,ethnic.id+':culture')}${section('传统服饰',`<p>${escape(ethnic.clothing)}</p>${renderExcerpts(ethnic.clothingExcerpts)}`,ethnic.id+':clothing')}${ethnic.name==='苗族'?section('平塘海葩苗（卡罗式）',`<p><a href="#/region/522727106">甲茶镇</a> · <a href="#/asset/node-shell-band">海贝头圈</a></p>`):''}${id==='ethnic-07'?liangshanBranchLink():''}${section('地域分布',distribution)}${uyghurPrintBook.ethnicities.includes(id)?section('相关图书',`<a href="#/asset/${uyghurPrintBook.id}">《${uyghurPrintBook.title}》</a>`):''}<div class="rm-actions">${link('ethnic-index','民族索引')}${link('china','中国地域索引')}</div>${references(ethnic,[],notes)}`;
+    return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],['民族索引',tagHref('ethnic-index')],ethnic.name)}<div class="rm-eyebrow">Ethnic group entry</div><h1>${escape(ethnic.name)}</h1><p class="rm-lead">${escape(ethnic.summary)}</p>${section('文化与生活',`<p>${escape(ethnic.culture)}</p>`,ethnic.id+':culture')}${section('传统服饰',`<p>${escape(ethnic.clothing)}</p>${renderExcerpts(ethnic.clothingExcerpts)}`,ethnic.id+':clothing')}${id==='ethnic-02'?section('布里亚特蒙古族','<a href="#/ethnic/ethnic-buryat">尤登帽、雨袍与红缨角帽</a>','ethnic-02:buryat'):''}${ethnic.name==='苗族'?section('平塘海葩苗（卡罗式）',`<p><a href="#/region/522727106">甲茶镇</a> · <a href="#/asset/node-shell-band">海贝头圈</a></p>`):''}${id==='ethnic-07'?liangshanBranchLink():''}${section('地域分布',distribution)}${uyghurPrintBook.ethnicities.includes(id)?section('相关图书',`<a href="#/asset/${uyghurPrintBook.id}">《${uyghurPrintBook.title}》</a>`):''}<div class="rm-actions">${link('ethnic-index','民族索引')}${link('china','中国地域索引')}</div>${references(ethnic,[],notes)}`;
   }
   const division = renderSichuanDivision(id);
   if (division) return division;
