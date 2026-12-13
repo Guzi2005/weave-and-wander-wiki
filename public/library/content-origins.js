@@ -11,10 +11,13 @@ export const ORIGIN_OPTIONS = [
 
 /**
  * 为带 data-ai-section 的小节挂内容性质标。
- * 未标注时管理员看到淡色「标」占位；单击当前标展开其他选项成一排，点选即切换。
+ * 未标注时管理员看到淡色「标」占位；右键打开标注菜单，点选即切换。
  * 只读访客只看得到已标注的标。服务端不可用时静默降级，不打断阅读。
  */
 export function mountContentOrigins(view, editable = false) {
+  let dismiss;
+  view.addEventListener('pointerdown',e=>{if(!e.target.closest('.origin-marks.is-expanded'))dismiss?.()});
+  view.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss?.()});
   const pending = new WeakSet();
   let cache = null;
 
@@ -32,6 +35,7 @@ export function mountContentOrigins(view, editable = false) {
   }
 
   async function save(host, value) {
+    dismiss?.();
     const digest = host.dataset.originDigest;
     if (!digest) return;
     host.setAttribute('aria-busy', 'true');
@@ -89,28 +93,25 @@ export function mountContentOrigins(view, editable = false) {
       if (option.value) button.dataset.origin = option.value;
       button.textContent = option.value==='translation'?'原文':option.label;
 
-      if (!editable) {
-        button.disabled = true;
-        button.setAttribute('aria-label', '内容性质：' + button.textContent);
-        button.title = '内容性质：' + button.textContent;
-        group.append(button);
-        continue;
-      }
-
-      if (!option.value) {
-        button.classList.add('is-empty');
-        button.setAttribute('aria-label', '尚未标注内容性质，点击选择');
-        button.title = '标注内容性质';
-      } else {
-        button.title = '点击改标';
-      }
-
-      button.addEventListener('click', event => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (group.classList.contains('is-expanded')) { render(host, current); return; }
+      if(!option.value)button.classList.add('is-empty');
+      const url=host.dataset.originUrl;
+      button.title=[url?'查看信息源':option.label,editable?'右键修改标注':''].filter(Boolean).join(' · ');
+      button.addEventListener('click',event=>{
+        event.preventDefault();event.stopPropagation();
+        if(url)window.open(url,'_blank','noopener,noreferrer');
+        else if(editable&&!option.value)openMenu(event);
+        else host.closest('article')?.querySelector('.research-sources,.rm-reference-footer')?.scrollIntoView({block:'center'});
+      });
+      function openMenu(event){
+        event.preventDefault();event.stopPropagation();
+        dismiss?.();
+        if(!group.isConnected)return;
         group.classList.add('is-expanded');
-        // 展开成一排：当前标之后补上其他选项，末尾给一个「无」（清除标注）。
+        const menu=document.createElement('span');
+        menu.className='origin-menu';
+        group.append(menu);
+        dismiss=()=>{menu.remove();group.classList.remove('is-expanded');dismiss=null};
+
         for (const extra of ORIGIN_OPTIONS) {
           if (extra.value === current) continue;
           const item = document.createElement('button');
@@ -123,7 +124,7 @@ export function mountContentOrigins(view, editable = false) {
             clickEvent.stopPropagation();
             await save(host, extra.value);
           });
-          group.append(item);
+          menu.append(item);
         }
         const clear = document.createElement('button');
         clear.type = 'button';
@@ -136,8 +137,10 @@ export function mountContentOrigins(view, editable = false) {
           clickEvent.stopPropagation();
           await save(host, '');
         });
-        group.append(clear);
-      });
+        menu.append(clear);
+        if(menu.getBoundingClientRect().right>innerWidth)menu.style.inset='100% 0 auto auto';
+      }
+      if(editable)button.addEventListener('contextmenu',openMenu);
       group.append(button);
     }
     host.replaceChildren(group);
@@ -158,6 +161,10 @@ export function mountContentOrigins(view, editable = false) {
       host.dataset.originDigest = digest;
       host.dataset.originValue = current;
       if (section.dataset.contentOrigin) host.dataset.defaultOrigin = section.dataset.contentOrigin;
+      const source=section.closest('[data-origin-url]')?.dataset.originUrl||
+        section.querySelector('a[href^="http"]')?.href||
+        view.querySelector('[data-site-article],.research-sources a[href],.rm-reference-footer a[href]')?.href;
+      if(source&&/^(https?:\/\/|#\/)/i.test(source))host.dataset.originUrl=source;
       render(host, current);
       const label=aiLabel(current);
       const review=heading.querySelector('.ai-review-pill');

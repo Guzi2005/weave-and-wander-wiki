@@ -1619,3 +1619,6 @@
     padding-top: .5rem;
   }
 }
+.profile-flag{display:inline-flex;align-items:center;position:relative}
+.profile-flag a{font:1.65rem/1.25 "Atlas Country Flags","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;text-decoration:none}
+.profile-flag .profile-bookmark-remove{position:absolute;top:-.45rem;right:-.35rem}

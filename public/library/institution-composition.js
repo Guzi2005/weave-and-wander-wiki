@@ -1,69 +1,107 @@
 import {openImageReader} from './image-reader.js';
 
 const fields=['x','y','scale'];
-const limits=[[-1000,1000],[-800,800],[25,200]];
-const defaults=()=>[[0,0,100],[0,0,100]];
+export const limits=[[-2400,2400],[-1800,1800],[10,400]];
 export const compositionKey=id=>'institution:'+id+':composition';
+export const svgNode=(tag,attrs={})=>{
+  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [name,value] of Object.entries(attrs))node.setAttribute(name,value);
+  return node;
+};
 
-export function compositionValues(row){
-  const values=defaults();
-  for(const [index,key,text] of JSON.parse(row?.changes||'[]')){
-    const axis=index%3,layer=Math.floor(index/3),n=Number(text);
-    if(layer<2 && key===fields[axis] && Number.isFinite(n) && n>=limits[axis][0] && n<=limits[axis][1])values[layer][axis]=n;
-  }
-  return values;
+function validMask(mask){
+  return Array.isArray(mask)&&mask.length>=3&&mask.length<=600&&mask.every(p=>
+    Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&n>=0&&n<=100));
 }
-export function applyComposition(svg,values){
-  Array.from(svg.children).forEach((image,i)=>{
-    const [x,y,scale]=values[i],left=image.x.baseVal.value,top=image.y.baseVal.value;
-    image.setAttribute('transform',`translate(${x+left} ${y+top}) scale(${scale/100}) translate(${-left} ${-top})`);
+export function compositionValues(row,entry={}){
+  const state={layers:[[0,0,100],[0,0,100]],masks:[null,entry.coverMask||null],ratios:[null,entry.coverAspect||null],front:false};
+  let changes;
+  try{changes=JSON.parse(row?.changes||'[]')}catch{return state}
+  if(!Array.isArray(changes))return state;
+  for(const item of changes){
+    if(!Array.isArray(item))continue;
+    const [index,key,text]=item;
+    if(!Number.isInteger(index)||index<0)continue;
+    if(index<6){
+      const axis=index%3,n=Number(text);
+      if(key===fields[axis]&&Number.isFinite(n)&&n>=limits[axis][0]&&n<=limits[axis][1])state.layers[Math.floor(index/3)][axis]=n;
+    }else if(index<=7&&key==='outline'){
+      try{
+        const [source,mask,ratio]=JSON.parse(text);
+        if(source===[entry.backdropLogo||entry.logo,entry.cover][index-6]&&(mask===null||validMask(mask))){state.masks[index-6]=mask;if(Number.isFinite(ratio)&&ratio>0)state.ratios[index-6]=ratio;}
+      }catch{/* Ignore malformed outlines without dropping valid transforms. */}
+    }else if(index===8&&key==='front')state.front=text==='1';
+  }
+  return state;
+}
+export function compositionChanges(state,entry){
+  const changes=state.layers.flat().map((n,i)=>[i,fields[i%3],String(n)]);
+  state.masks.forEach((mask,i)=>{
+    if(mask!==null&&!validMask(mask))throw new Error('轮廓需要 3 至 600 个有效节点');
+    changes.push([6+i,'outline',JSON.stringify([i?entry.cover:entry.backdropLogo||entry.logo,mask,state.ratios[i]])]);
   });
+  return [...changes,[8,'front',state.front?'1':'0']];
+}
+export function maskStyle(points){
+  return validMask(points)?'polygon('+points.map(([x,y])=>x+'% '+y+'%').join(',')+')':'';
+}
+export function applyComposition(svg,state){
+  const layers=[...svg.querySelectorAll('image')].sort((a,b)=>Number(a.dataset.layer)-Number(b.dataset.layer));
+  layers.forEach((image,i)=>{
+    const [x,y,scale]=state.layers[i],left=image.x.baseVal.value,top=image.y.baseVal.value;
+    image.setAttribute('transform',`translate(${x+left} ${y+top}) scale(${scale/100}) translate(${-left} ${-top})`);
+    const clip=maskStyle(state.masks[i]);image.style.clipPath=clip?clip+' fill-box':'';
+  });
+  svg.append(layers[state.front?0:1]);
+}
+
+// Match the SVG image box to its intrinsic aspect before applying percentage masks.
+export function institutionScene(entry,row,attrs={},state=compositionValues(row,entry)){
+  const width=(entry.facadeWidth??1540)+140;
+  const scene=svgNode('svg',{viewBox:'0 0 '+width+' 1100',preserveAspectRatio:'xMidYMax meet',class:'institution-composite '+(attrs.class||'')});
+  if(attrs.alt){scene.setAttribute('role','img');scene.setAttribute('aria-label',attrs.alt)}
+  else scene.setAttribute('aria-hidden','true');
+  function layer(i,href,[x,y,w,h]){
+    const ratio=state.ratios[i];
+    if(state.masks[i]&&ratio){
+      const iw=Math.min(w,h*ratio),ih=iw/ratio;
+      x+=(w-iw)/2;y+=(h-ih)/2;w=iw;h=ih;
+    }
+    const image=svgNode('image',{href,x,y,width:w,height:h,'data-layer':i});
+    if(!i)image.classList.add('institution-backdrop-logo');
+    scene.append(image);
+  }
+  layer(0,entry.backdropLogo||entry.logo,entry.logoBox??[16,15,1270,207]);
+  layer(1,entry.cover,entry.coverBox??(entry.backdropLogo?[140,79,width-140,1021]:[0,258,width,842]));
+  applyComposition(scene,state);
+  return scene;
 }
 
 export function compositionViewer(el,image,entry,row,canEdit,api,composite=image){
   const holder=el('div',{class:'institution-picture'+(entry.id==='cnarts-library'?' compact':'')});
   const zoom=el('button',{type:'button',class:'institution-zoom','aria-label':'放大查看'+entry.title},[image]);
   holder.append(zoom);
-  const editable=entry.backdropLogo && canEdit;
-  function openEditor(){
-    const preview=composite.cloneNode(true);
-    preview.removeAttribute('class');
-    const close=el('button',{type:'button',class:'btn btn-quiet',text:'关闭'});
-    const dialog=el('dialog',{class:'institution-dialog','aria-label':'编辑机构拼图'},[close,preview]);
-    holder.append(dialog);
-    close.onclick=()=>dialog.close();
-    dialog.onclose=()=>dialog.remove();
-    const values=compositionValues(row);
-    for(const [i,label] of ['机构标志','建筑'].entries()){
-      const group=el('fieldset',{},[el('legend',{text:label})]);
-      for(const [axis,name] of ['左右','上下','缩放'].entries()){
-        const input=el('input',{type:'range',min:limits[axis][0],max:limits[axis][1],value:values[i][axis]});
-        input.oninput=()=>{values[i][axis]=Number(input.value);applyComposition(preview,values);};
-        group.append(el('label',{},[name,input]));
-      }
-      dialog.append(group);
-    }
-    const save=el('button',{type:'button',class:'btn',text:'保存拼图'});
-    const status=el('span',{role:'status'});
-    dialog.append(save,status);
-    save.onclick=async()=>{
-      const changes=values.flat().map((n,index)=>[index,fields[index%3],String(n)]);
-      const payload={id:compositionKey(entry.id),revision:row?.revision||0,changes};
-      save.disabled=true;
-      dialog.querySelectorAll('input').forEach(input=>input.disabled=true);
-      try{
+  zoom.onclick=()=>openImageReader({thumbs:[image],trigger:zoom});
+  const render=()=>{
+    const state=compositionValues(row,entry);
+    image.style.clipPath=maskStyle(state.masks[1]);
+    const mark=holder.closest('.research-detail')?.querySelector('.research-institution-logo');
+    if(mark)mark.style.clipPath=maskStyle(state.masks[0]);
+    if(composite.localName==='svg')applyComposition(composite,state);
+  };
+  render();
+  if(canEdit&&composite.localName==='svg'){
+    const edit=el('button',{type:'button',class:'institution-edit',title:'抠图与排版','aria-label':'抠图与排版',text:'✎'});
+    edit.onclick=async()=>{
+      const {editComposition}=await import('./institution-editor.js');
+      editComposition(el,entry,row,async state=>{
+        const changes=compositionChanges(state,entry);
+        const payload={id:compositionKey(entry.id),revision:row?.revision||0,changes};
         const result=await api('/api/admin/section-edits',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
         row={revision:result.revision,changes:JSON.stringify(changes)};
-        applyComposition(composite,values);
-        if(dialog.open)dialog.close();
-      }catch(error){status.textContent=error.message;save.disabled=false;dialog.querySelectorAll('input').forEach(input=>input.disabled=false);}
+        render();
+      });
     };
-    dialog.showModal();
-  }
-  zoom.onclick=()=>openImageReader({thumbs:[image],trigger:zoom});
-  if(editable){
-    const edit=el('button',{type:'button',class:'institution-edit',title:'编辑拼图','aria-label':'编辑拼图',text:'✎'});
-    edit.onclick=openEditor;
     holder.append(edit);
   }
   return holder;

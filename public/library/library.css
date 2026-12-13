@@ -1002,3 +1002,7 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 @media (prefers-reduced-motion:reduce){
   #view .toc-reference .toc-reference-name{transition:none}
 }
+.org-reference .institution-composite{width:100%;height:auto;display:block}
+.origin-marks.is-expanded{position:relative;z-index:10}
+.origin-menu{position:absolute;inset:100% auto auto 0;display:grid;gap:.35rem;padding:.5rem;background:var(--paper);box-shadow:0 3px 16px #15362f33;border-radius:.4rem}
+.origin-menu .origin-mark{height:2rem;min-width:5rem}

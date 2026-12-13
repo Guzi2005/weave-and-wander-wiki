@@ -486,7 +486,7 @@ export function createAssetPreview(data){
     const source=record?.source;
     const label=record?.museumObject?.label;
     if(label?.original){
-      return `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description" data-content-origin="${label.translation?'translation':'original'}"><h2>展签</h2>
+      return `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description" data-origin-url="${escape(source?.url||'')}" data-content-origin="${label.translation?'translation':'original'}"><h2>展签</h2>
         <blockquote class="entry-original" lang="${escape(label.lang||'en')}">${escape(label.original)}</blockquote>
         ${label.translation?`<p lang="zh-CN">${escape(label.translation)}</p>`:''}</section>`;
     }

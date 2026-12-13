@@ -77,10 +77,17 @@ const presets=[
     country:'立陶宛',regionId:'world-440',place:'立陶宛 · 维尔纽斯',address:'Arsenalo g. 1, LT-01143 Vilnius',
     url:lnmHome+'en/about-the-museum/',nodeRefs:['#/region/world-440'],relatedResources:['lnm-lt'],
     logo:lnmLogo,cover:'/assets/research/lnm/new-arsenal.jpg',buildingName:'新军械库（Naujasis arsenalas）',
-    buildingSticker:true,facadeWidth:983,logoBox:[157,12,810,217],
+    buildingSticker:true,facadeWidth:1326,logoBox:[100,85,820,219],coverBox:[-50,12,1466,1100],
+    coverAspect:4/3,coverMask:[
+      [342,1656],[386,1583],[390,1509],[397,1498],[403,1348],[391,1332],[388,1316],[427,1301],[547,1217],[649,1138],[740,1074],[805,1052],
+      [806,1020],[801,1016],[808,1008],[869,1011],[868,1026],[929,1003],[929,967],[926,963],[934,956],[976,959],[976,940],[983,933],[1033,936],[1033,920],[1018,908],
+      [1101,872],[1198,822],[1210,821],[1211,808],[1222,803],[1303,810],[1302,824],[1347,806],[1347,759],[1339,755],[1347,750],[1346,745],[1361,738],[1445,745],[1441,750],[1448,755],[1442,759],[1442,768],
+      [1580,709],[1786,612],[1945,522],[2100,437],[2099,364],[2088,353],[2094,346],[2089,339],[2124,320],[2250,331],[2246,345],[2364,277],[2488,202],[2560,155],
+      [2560,1813],[2176,1777],[1696,1738],[1643,1736],[1640,1729],[1434,1734],[1434,1741],[1010,1740],[650,1693],[650,1687],[671,1684],[674,1677],[696,1672],[446,1663],[341,1659]
+    ].map(([x,y])=>[x/2560*100,y/1920*100]),
     curated:true,summaryOrigin:'original-edited',
     summary:'立陶宛国家博物馆的馆史可追溯至 1855 年创办的维尔纽斯古物博物馆。馆方在维尔纽斯及其他城市设有多处展馆，收藏和研究立陶宛的考古遗物、历史文献与民间生活用品。',
-    sections:[{key:'festive-dress',title:'节庆服饰',origin:'original-edited',text:'馆藏中有一批 19 世纪至 20 世纪初的农民节庆服饰。2007 年，博物馆设立纺织品复原工作坊。研究人员从馆藏中挑选服装和面料样本，参照图像、文字记录和研究文献核对细节，再由织工、裁缝、刺绣师等制作复制品和复原件，配成整套服装展出。'}],
+    sections:[{key:'festive-dress',sourceUrl:lnmWorkshop().url,title:'节庆服饰',origin:'original-edited',text:'馆藏中有一批 19 世纪至 20 世纪初的农民节庆服饰。2007 年，博物馆设立纺织品复原工作坊。研究人员从馆藏中挑选服装和面料样本，参照图像、文字记录和研究文献核对细节，再由织工、裁缝、刺绣师等制作复制品和复原件，配成整套服装展出。'}],
     sources:[lnmSource('About the museum','en/about-the-museum/'),lnmSource('Collections','en/collections/'),lnmWorkshop(),
       lnmSource('Contacts','en/contacts/'),lnmSource('New Arsenal','en/museums/new-arsenal/'),
       lnmSource('新军械库外景','wp-content/uploads/2021/04/naujasis-arsenalas-2-scaled.jpg'),
@@ -93,7 +100,7 @@ const presets=[
     siteImages:[{src:lnmLogo,alt:'立陶宛国家博物馆标志'},{src:'/assets/research/lnm/home.png',alt:'立陶宛国家博物馆英文首页'}],
     relatedResources:['national-museum-of-lithuania','lnm-textile-workshop'],curated:true,summaryOrigin:'original-edited',
     summary:'立陶宛国家博物馆官网提供立陶宛语和英语页面。首页按展馆列出展览和活动，也可从虚拟博物馆（Virtual museum）进入线上展览。',
-    sections:[{key:'textile-workshop',title:'纺织品复原工作坊',origin:'original-edited',text:'英文首页底部的研究（Research）栏目中，馆藏（Collections）介绍各类收藏。纺织品复原工作坊（Textile reconstruction workshop）链接通往立陶宛语页面 Tekstilės atkūrimo dirbtuvės，介绍如何根据历史样本复原 18 世纪至 20 世纪初的农民节庆服装。'}],
+    sections:[{key:'textile-workshop',sourceUrl:lnmWorkshop().url,title:'纺织品复原工作坊',origin:'original-edited',text:'英文首页底部的研究（Research）栏目中，馆藏（Collections）介绍各类收藏。纺织品复原工作坊（Textile reconstruction workshop）链接通往立陶宛语页面 Tekstilės atkūrimo dirbtuvės，介绍如何根据历史样本复原 18 世纪至 20 世纪初的农民节庆服装。'}],
     sources:[lnmSource('National Museum of Lithuania','en/'),lnmSource('Collections','en/collections/'),lnmWorkshop()]
   },
   {
@@ -102,7 +109,7 @@ const presets=[
     parentInstitutionId:'national-museum-of-lithuania',parentDepartment:'民族文化与人类学藏品部',
     country:'立陶宛',place:'立陶宛 · 维尔纽斯',regionId:'world-440',nodeRefs:['#/region/world-440'],
     url:lnmWorkshop().url,relatedResources:['lnm-lt'],logo:lnmLogo,cover:'/assets/research/lnm/workshop-loom.jpg',
-    buildingName:'工作坊的手工织机',logoBox:[435,12,810,217],curated:true,summaryOrigin:'original-edited',
+    nonArchitectural:true,buildingName:'工作坊的手工织机',logoBox:[435,12,810,217],curated:true,summaryOrigin:'original-edited',
     summary:'纺织品复原工作坊于 2007 年在立陶宛国家博物馆民族文化与人类学藏品部成立，复制和复原 18 世纪至 20 世纪初的农民节庆服饰。',
     sections:[
       {key:'reconstruction',title:'从样本到成衣',origin:'original-edited',text:'馆员从藏品中选取服装和面料样本，再对照图像、文字记录和研究文献核实细节。织工在手织机上织出麻布、毛织物和半毛织物，裁缝按旧衣的裁片和缝法制作成衣。刺绣、编结、制鞋和首饰工匠也参与复原，最后由馆员搭配成套。'},

@@ -5,7 +5,7 @@ import {openImageReader} from './library/image-reader.js';
 import {institutionCategories} from './library/institution-categories.js';
 import {lineIcon} from './library/line-icons.js';
 import {websiteCollage,websiteCollageKey,websiteThumbnail} from './library/website-collage.js';
-import {compositionKey,compositionValues,applyComposition,compositionViewer} from './library/institution-composition.js';
+import {compositionKey,compositionValues,institutionScene,maskStyle,compositionViewer} from './library/institution-composition.js';
 import {mountInstitutionHorizon} from './library/institution-horizon.js';
 import {catalogText,indexNativeNames} from './library/catalog-type.js';
 import {additionalNames,namedTitle,webReference,nameLines,readNameLines,nameFieldLabel,nameFieldExample} from './library/web-reference.js';
@@ -109,8 +109,10 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const detail=entry&&(section==='item'||entryRoute&&entry.kind===section)&&!rest.length;
   const compositions=new Map();
   const websiteDetail=detail && entry.kind==='websites';
-  if(section==='edit'||!section || websiteDetail || section==='institutions'||(detail && entry.kind==='institutions')){
-    const rows=await api('/api/section-edits'+(websiteDetail?'?id='+encodeURIComponent(websiteCollageKey(entry.id)):''),{cache:'no-store'}).catch(()=>[]);
+  if(section==='edit'||!section || detail || section==='institutions'){
+    const paths=['/api/section-edits'];
+    if(websiteDetail)paths.push('/api/section-edits?id='+encodeURIComponent(websiteCollageKey(entry.id)));
+    const rows=(await Promise.all(paths.map(path=>api(path,{cache:'no-store'}).catch(()=>[])))).flat();
     if(isStale(token))return;
     for(const row of rows)compositions.set(row.id,row);
   }
@@ -129,27 +131,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const crumb=(...segments)=>page.append(breadcrumb(el,['研究资料',home],...segments));
   function institutionImage(entry, attrs) {
     if (entry.coverIncludesLogo||!institutionMark(entry)||entry.logoOnly||entry.cover===institutionMark(entry)) return el('img',{src:entry.cover,...attrs});
-    const ns='http://www.w3.org/2000/svg';
-    const scene=document.createElementNS(ns,'svg');
-    const facadeWidth=entry.facadeWidth ?? 1540;
-    scene.setAttribute('viewBox',`0 0 ${140+facadeWidth} 1100`);
-    scene.setAttribute('preserveAspectRatio','xMidYMax meet');
-    scene.setAttribute('class','institution-composite '+(attrs.class || ''));
-    if (attrs.alt) {
-      scene.setAttribute('role','img');
-      scene.setAttribute('aria-label',attrs.alt);
-    } else scene.setAttribute('aria-hidden','true');
-    function layer(href,x,y,width,height) {
-      const image=document.createElementNS(ns,'image');
-      for(const [key,value] of Object.entries({href,x,y,width,height})) image.setAttribute(key,value);
-      scene.append(image);
-      return image;
-    }
-    layer(institutionMark(entry),...(entry.logoBox??[16,15,1270,207])).classList.add('institution-backdrop-logo');
-    if(entry.backdropLogo)layer(entry.cover,140,79,facadeWidth,1021);
-    else layer(entry.cover,0,258,140+facadeWidth,842);
-    applyComposition(scene,compositionValues(compositions.get(compositionKey(entry.id))));
-    return scene;
+    return institutionScene(entry,compositions.get(compositionKey(entry.id)),attrs);
   }
   function iconLink(href,label,symbol){
     const a=el('a',{href,class:'research-action',title:label,'aria-label':label});
@@ -174,7 +156,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       el('span',{class:'exhibition-curtain',text:exhibitionCaption(r)})
     ]);
     if(r.kind==='institutions'&&r.cover){
-      if(r.buildingSticker)return el('a',{class:'research-museum-card',href:researchEntryHref(r)},[
+      if(r.buildingSticker||institutionMark(r)&&!r.logoOnly&&institutionMark(r)!==r.cover)return el('a',{class:'research-museum-card',href:researchEntryHref(r)},[
         institutionImage(r,{alt:'',loading:'lazy'}),el('h3',{text:r.title})
       ]);
       return el('a',{class:'institution-mark',href:researchEntryHref(r)},[
@@ -238,7 +220,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(!id){
       setTitle(directories.institutions);
       const institutions=resources.filter(row=>row.kind==='institutions');
-      const hasFacade=r=>r.cover&&!(r.logoOnly&&r.cover===r.logo);
+      const hasFacade=r=>!r.nonArchitectural&&r.cover&&!(r.logoOnly&&r.cover===r.logo);
       const horizon=el('div',{class:'institution-horizon-viewport',tabindex:'0',role:'region','aria-label':'人文机构天际线，支持自动轮播、滚轮横移与拖拽浏览'},[
         el('div',{class:'institution-horizon-track','data-horizon-track':''},[
           el('div',{class:'institution-horizon-group','data-horizon-primary':''},institutions.filter(hasFacade).map(horizonItem)),
@@ -322,7 +304,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       }
     }
     mountRelationEntry(page,home+'/item/'+encodeURIComponent(entry.id),{exclude:[...inlineRegionRefs,...shownResources]});
-    const toc=createArticleToc();
+    const toc=createArticleToc(resources,compositions);
     toc.mount('research:'+entry.id,page);
     window.addEventListener('hashchange',()=>toc.cleanup(),{once:true});
   }
@@ -344,6 +326,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       const src=institutionMark(entry);
       if(src){
         const mark=el('img',{src,alt:entry.title+' · 机构标志',class:'research-institution-logo'});
+        mark.style.clipPath=maskStyle(compositionValues(compositions.get(compositionKey(entry.id)),entry).masks[0]);
         const button=el('button',{type:'button','aria-label':'放大查看机构标志'},[mark]);
         button.onclick=()=>openImageReader({thumbs:[mark],trigger:button});
         row.append(button);
@@ -364,6 +347,15 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       if(entry.kind==='institutions'&&image)page.append(image);
       heading(entry.title);
       if(entry.kind!=='institutions'&&image)page.append(image);
+    }
+    if(entry.kind==='exhibitions'){
+      page.classList.add('exhibition-entry');
+      const title=page.querySelector('h1');
+      if(entry.online&&entry.url){
+        const row=el('div',{class:'exhibition-title-row'});
+        const jump=el('a',{href:entry.url,target:'_blank',rel:'noopener noreferrer',title:'进入线上展览','aria-label':'进入线上展览',text:'↗'});
+        title.before(row);row.append(title,jump);
+      }
     }
     if(entry.titleLang)page.querySelector('h1')?.setAttribute('lang',entry.titleLang);
     if(entry.names?.length){
@@ -429,9 +421,10 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         page.insertAdjacentHTML('beforeend',institutionReference(org,(outgoing?ref.label:ref.inverse)+(ref.period?'（'+ref.period+'）':'')));
       }
       const parentInstitution=resources.find(r=>r.kind==='institutions'&&r.id===entry.parentInstitutionId);
+      if(parentInstitution&&!institutions.includes(parentInstitution))page.insertAdjacentHTML('beforeend',institutionReference(parentInstitution,'所属机构'));
       if(parentInstitution)hierarchy.push(['所属机构',el('span',{class:'research-place'},[link(researchEntryHref(parentInstitution),parentInstitution.title),entry.parentDepartment?' · '+entry.parentDepartment:null])]);
       for(const child of resources.filter(r=>r.kind==='institutions'&&r.parentInstitutionId===entry.id)){
-        hierarchy.push(['下属机构',link(researchEntryHref(child),child.title)]);
+        if(!institutions.includes(child))page.insertAdjacentHTML('beforeend',institutionReference(child,'附属机构'));
       }
     }
     const profile=entry.museumProfile;
@@ -439,12 +432,14 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       ['场馆属性',el('span',{class:'museum-attributes'},profile.tags.map(text=>el('span',{text})))],
       [profile.dateLabel,profile.date],['举办部门',profile.organizer]
     ]:[];
-    const info=[['机构类型',entry.institutionType],...museumRows,...hierarchy,['法人代码',entry.legalEntityCode],['所在地',!websiteDetail&&place],[urlLabel,website],
+    const info=[['机构类型',entry.institutionType],...museumRows,...hierarchy,['法人代码',entry.legalEntityCode],['所在地',!websiteDetail&&place],[urlLabel,!(entry.kind==='exhibitions'&&entry.online)&&website],
       [hostLabel,!host&&entry.host],['地址',!websiteDetail&&entry.address],['展期',dates]].filter(([,v])=>v);
     if(entry.kind==='websites' && websiteCode(entry.id))info.push(['档案编号',websiteCode(entry.id)]);
     else if(/^WW-R-/.test(entry.id))info.push(['档案编号',entry.id]);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
     const curated=entry.curated;
+    const sourceOf=part=>part?.sourceUrl||entry.url||entry.sources?.find(s=>s.url)?.url||'';
+    page.dataset.originUrl=sourceOf();
     const original=entry.summaryTranslation && entry.summary && entry.sections?.find(part=>part.key===entry.summaryTranslation);
     if(curated && entry.summary)page.append(el('section',{'data-ai-section':entry.id+':summary',
       ...(entry.summaryOrigin?{'data-content-origin':original?'translation':entry.summaryOrigin}:{})},[
@@ -457,6 +452,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       entry.articleBlocks.map((block,i)=>block.image
         ?el('img',{src:block.image,alt:'馆方正文插图 '+Math.ceil(i/2),loading:'lazy'})
         :el('p',{class:'research-summary',text:block.text}))));
+    const units=entry.kind==='exhibitions'&&entry.sections?.some(s=>/^第.+单元/.test(s.title))
+      ?el('div',{class:'exhibition-units','data-toc-title':'展览单元'},[el('h2',{text:'展览单元'})]):null;
     for(const section of entry.sections||[]){
       if(section===original)continue;
       const paragraph=el('p',{class:'research-summary'});
@@ -464,9 +461,11 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       const content=[el('h2',{text:section.title}),paragraph];
       if(section.lang)paragraph.lang=section.lang;
       if(section.timeline)content.splice(1,0,sectionTimeline(el,paragraph,section.timeline));
-      if(curated && section.key)page.append(el('section',{'data-ai-section':entry.id+':'+section.key,
+      const unit=units&&/^第.+单元/.test(section.title);
+      if(unit&&!units.parentElement)page.append(units);
+      if(curated && section.key)(unit?units:page).append(el('section',{'data-ai-section':entry.id+':'+section.key,'data-origin-url':sourceOf(section),
         ...(section.origin?{'data-content-origin':section.translation?'translation':section.origin}:{})},content));
-      else page.append(...content);
+      else (unit?units:page).append(...content);
     }
     const locationMap=entryLocationMapHTML(entry);
     if(locationMap){

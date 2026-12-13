@@ -1,3 +1,4 @@
+import {institutionScene,compositionKey} from './institution-composition.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
 import {lithuaniaEntryLayer,mountLithuaniaCountry,mountLithuaniaLocation} from './lithuania-map.js';
@@ -17,8 +18,9 @@ export function regionSitesHTML(id,sites,countryName){
   });
   return `<section class="rm-region-sites" aria-label="本地区站点"><h2>本地区站点</h2><ul>${links.join('')}</ul></section>`;
 }
-export function createArticleToc(resources){
-  const websites=withResearchPresets(resources).filter(site=>site.kind==='websites');
+export function createArticleToc(resources,compositions){
+  const all=withResearchPresets(resources);
+  const websites=all.filter(site=>site.kind==='websites');
   let dispose=()=>{};
   function mount(id,article){
     dispose();
@@ -74,14 +76,28 @@ export function createArticleToc(resources){
     for(const template of article.querySelectorAll('template[data-source-site]')){
       toc.querySelector('.rm-toc-body').append(template.content.cloneNode(true));
     }
+    let savedCompositions;
     // Only decorate references in the rail. Inline credits and citation controls stay unchanged.
     for(const card of toc.querySelectorAll('.rm-toc-site > a,.rm-region-sites li > a,.rm-toc-book')){
       const name=card.querySelector(':scope > span:last-child');
       if(!name)continue;
+      const org=card.dataset.orgId&&all.find(r=>r.id===card.dataset.orgId);
+      if(org&&card.querySelector('.org-building')&&card.querySelector('.org-mark')){
+        const key=compositionKey(org.id);
+        card.replaceChildren(institutionScene(org,compositions?.get(key)),name);
+        if(!compositions){
+          savedCompositions??=fetch('/api/section-edits',{cache:'no-store'})
+            .then(res=>res.ok?res.json():[]).catch(()=>[]);
+          savedCompositions.then(rows=>{
+            const row=rows.find(item=>item.id===key);
+            if(row&&card.isConnected)card.replaceChildren(institutionScene(org,row),name);
+          });
+        }
+      }
       card.classList.add('toc-reference');
       name.classList.add('toc-reference-name');
       card.setAttribute('aria-label',name.textContent);
-      const fallback=()=>card.classList.toggle('is-unillustrated',!card.querySelector('img'));
+      const fallback=()=>card.classList.toggle('is-unillustrated',!card.querySelector('img,svg.institution-composite'));
       for(const img of card.querySelectorAll('img')){
         img.addEventListener('error',()=>{img.remove();fallback();},{once:true});
       }

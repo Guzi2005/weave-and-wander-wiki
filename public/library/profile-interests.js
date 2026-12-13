@@ -301,20 +301,20 @@ export function mountProfileInterests(host, { getUser, onSave }) {
     }
   }
 
-  function buildCountryChips(container, codes, mode, both) {
+  function buildCountryChips(container, codes, mode) {
     container.replaceChildren();
     for (const code of codes) {
       const row = countryByCode.get(code);
       const name = row?.name || `M49:${code}`;
       const flag = countryFlagEmoji(row?.isoAlpha2);
       const chip = document.createElement('span');
-      chip.className = 'profile-bookmark-tag is-country' + (mode === 'visited' ? ' is-visited' : '');
+      chip.className = 'profile-flag';
       chip.setAttribute('role', 'listitem');
-      chip.classList.toggle('is-both', both.has(code));
       const link = document.createElement('a');
       link.href = `/#/region/world-${code}`;
-      link.className = 'profile-bookmark-label';
-      link.textContent = `${flag ? flag + ' ' : ''}${name}`;
+      link.className = 'profile-flag-link';
+      link.textContent = flag || '🏳️';
+      link.setAttribute('aria-label',name);
       link.title = `前往 ${name} 地域词条`;
       const del = document.createElement('button');
       del.type = 'button';
@@ -361,10 +361,8 @@ export function mountProfileInterests(host, { getUser, onSave }) {
     const visitedCodes = currentVisited();
     followRow.hidden = !followCodes.length;
     visitedRow.hidden = !visitedCodes.length;
-    const visited = new Set(visitedCodes);
-    const both = new Set(followCodes.filter(code => visited.has(code)));
-    buildCountryChips(followTagsEl, followCodes, 'follow', both);
-    buildCountryChips(visitedTagsEl, visitedCodes, 'visited', both);
+    buildCountryChips(followTagsEl, followCodes, 'follow');
+    buildCountryChips(visitedTagsEl, visitedCodes, 'visited');
     paintMapSelection();
   }
 
