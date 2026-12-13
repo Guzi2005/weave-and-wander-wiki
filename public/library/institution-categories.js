@@ -7,6 +7,7 @@ export const institutionCategories=[
   {slug:'associations',label:'协会与学会'},
   {slug:'research-institutes',label:'研究机构'},
   {slug:'heritage-authorities',label:'文物行政机构',hideWhenEmpty:true},
+  {slug:'government-agencies',label:'政府机构',hideWhenEmpty:true},
   {slug:'editorial-institutions',label:'编纂机构',hideWhenEmpty:true}
 ];
 

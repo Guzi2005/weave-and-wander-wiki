@@ -18,22 +18,51 @@ const editions={
   }
 };
 const gregNote='GREG（2010）依据苏联《世界民族图集》整理历史族群分布。混居区并列显示族名，原图分类沿用当时的称谓。留白表示图源未覆盖，不代表无人居住。';
-for(const {key} of Object.values(additions))editions[key]={ethnic:['GREG','GREG-2010',gregNote]};
+for(const {key} of Object.values(additions))editions[key]={distribution:['GREG','GREG-2010',gregNote]};
 export const japanMap={key:'japan',type:'都道府县'};
-editions.japan={ethnic:['GREG','GREG-2010',gregNote+' 日本部分只列日本人和阿伊努人两类。北海道的五处阿伊努人图斑不代表其全部传统活动范围，原图也未单列琉球人。']};
+editions.japan={distribution:['GREG','GREG-2010',gregNote+' 日本部分只列日本人和阿伊努人两类。北海道的五处阿伊努人图斑不代表其全部传统活动范围，原图也未单列琉球人。']};
 export function mapEditions(country){
   const views={};
+  if(country==='latvia')views.culture={
+    label:'民族志区域（CSB）',file:'latvia-lands',url:'https://data.gov.lv/dati/dataset/vesturiskas-zemes',
+    note:'拉脱维亚中央统计局依据《拉脱维亚历史地域法》附件及历史地图整理五个历史文化区。法定名称为历史地域（vēsturiskās zemes），与现行自治市、城市分界不同。本站简化了边界线。'
+  };
   for(const [key,[suffix,id,note]] of Object.entries(editions[country]||{})){
     const points=key==='costume'?costumeLocalities[country]:null;
     if(points&&!points.length)continue;
     const book=mapBooks.find(b=>b.id==='WW-BIB-'+id);
-    views[key]={label:(points?'服饰':'民族志区域')+'（'+suffix+'）',book,note,points};
+    const distribution=key==='distribution';
+    const title=points?'服饰':distribution?'民族分布':'民族志区域';
+    views[key]={label:title+'（'+suffix+'）',book,note,points,file:distribution?country+'-ethnography':undefined};
   }
   if(country==='ireland')views.provinces={label:'传统省份（爱尔兰旅游局）',file:'ireland-provinces',
     url:'https://www.ireland.com/en-us/help-and-advice/practical-information/irelands-counties-and-provinces/',
     note:'按爱尔兰旅游局列出的郡与传统省份对应关系合并。阿尔斯特只显示共和国境内的卡文、多尼戈尔和莫纳亨三郡。'};
   return views;
 }
+
+// Before GREG had a separate category, its public URLs used layer=ethnic.
+export function resolveMapLayer(country,layer){
+  const views=mapEditions(country);
+  if(layer==='ethnic'&&views.distribution)return 'distribution';
+  return Object.hasOwn(views,layer)?layer:'';
+}
+
+// Research leads are separate from rendered layers. Topic maps and museum
+// collections alone do not define the limits of a cultural region.
+const culturalStudies={
+  japan:['国立历史民俗博物馆 · 地域性研究','https://rekihaku.repo.nii.ac.jp/record/511/files/kenkyuhokoku_035_08.pdf#page=17','日本民俗学对地域类型与文化领域有不同划分。大林太良比较东西、南北及沿海文化，文化厅《日本民俗地图》第八卷则专论衣生活。'],
+  estonia:['爱沙尼亚露天博物馆 · 导览','https://pood.evm.ee/en/toode/guide-to-the-estonian-open-air-museum/','馆内按北部、西部、南部和岛屿组织乡村建筑展陈。四区可用于比较聚落文化，展区布局本身不能确定地理界线。'],
+  ukraine:['利沃夫大学 · 历史民族志分区研究','https://ojstest.lnu.edu.ua/bulletins/index.php/history/article/download/752/768#page=1','乌克兰历史民族志分区须结合地方文化与历史沿革考察。行政区和自然地理分区各有不同的划分依据。'],
+  finland:['坦佩雷大学 · 芬兰文化区图','https://trepo.tuni.fi/bitstream/10024/67510/1/951-44-6367-6.pdf#page=40','参见图 4（Suomen kulttuurialueet）。芬兰文化区在东西差异之外还有更细的地域划分。'],
+  germany:['波恩大学 · 德国民俗地图集','https://www.iak.uni-bonn.de/de/museen/adv','图集按民俗项目绘制分布图。调查范围跨越今天的德国国界，各项习俗的分布也有差异。'],
+  france:['欧洲与地中海文明博物馆 · 范热内普藏品','https://mucem.org/les-collections-du-mucem/explorez-les-collections/?author=Arnold+Van+Gennep','《法国民俗地图集》的调查问卷可用于追溯民俗采集方法，问卷本身未划定全国文化区。'],
+  mongolia:['蒙古国立大学 · 巴达姆哈坦田野影像','https://catalog.num.edu.mn/cgi-bin/koha/opac-ISBDdetail.pl?biblionumber=139914','田野照片记录地方服饰、礼仪与日常生活。拍摄地点仅能定位个案。'],
+  uk:['爱丁堡大学 · 苏格兰研究档案','https://sssa-search.is.ed.ac.uk/','档案收录苏格兰地方民俗资料，覆盖范围限于区域研究。'],
+  ireland:['爱尔兰国家民俗收藏','https://www.duchas.ie/en/info/cbe-collections','地方民俗调查与传统四省的划分依据不同。地图中的传统省份单独列出。'],
+  bulgaria:['保加利亚旅游部 · 分区文献附图','https://www.tourism.government.bg/sites/trsm.gateway.bg/archive/files/useruploads/files/turisticheska_politika/pril_7-koncepcia.pdf#page=2','附图收录历史群体划分方案，读图时须区分地方群体、综合文化区和旅游区。'],
+  usa:['史密森学会 · 美洲印第安人国家博物馆','https://americanindian.si.edu/exhibitions/infinityofnations/arctic-subarctic.html','该展览按美洲原住民文化区组织馆藏。北极与亚北极等文化区跨越国界，适用范围限于相应的原住民文化。']
+};
 
 export function mapVersionSection(country,code,esc){
   const admin=country.key==='japan'?'<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html">日本国土交通省 · 国土数值信息 N03</a> · 2025 年 1 月 1 日':country.key==='latvia'?'<a href="https://www.geoboundaries.org/api/current/gbOpen/LVA/ADM1/">Geoportal of Latvia / geoBoundaries 2021</a> · CC BY 4.0。按 2025 年 7 月调整，将瓦拉克利亚尼并入马多纳。':country.key==='russia'?
@@ -60,7 +89,15 @@ export function mapVersionSection(country,code,esc){
       '</ul>地点坐标来自 <a href="https://www.geonames.org/">GeoNames</a>（CC BY 4.0）。</details>';
   }
   if(country.key==='poland')books.set('WW-BIB-FDCAP-1991','波兰民间舞蹈与服饰图集');
+  if(country.key==='japan'){
+    for(const book of mapBooks.filter(b=>b.country==='日本'))books.set(book.id,book.chinese);
+    orgs.set('jp-bunka',mapInstitutions.find(o=>o.id==='jp-bunka'));
+  }
+  if(country.key==='latvia')orgs.set('lv-csb',mapInstitutions.find(o=>o.id==='lv-csb'));
+  const study=culturalStudies[country.key];
+  const reading=study?'<h3>文化区研究</h3><p>'+esc(study[2])+' <a href="'+esc(study[1])+'">'+esc(study[0])+'</a></p>':
+    country.key==='latvia'?'<p><a href="https://likumi.lv/ta/id/324253-latviesu-vesturisko-zemju-likums">《拉脱维亚历史地域法》及附件</a></p>':'';
   const refs=[...books].map(([id,title])=>'<a href="#/asset/'+id+'">《'+esc(title)+'》</a>').join('');
-  return '<section class="region-entry-section edition-panel" data-ai-section="world-'+code+':map-editions"><h2>地图版本</h2><div class="edition-layers">'+layers.join('')+'</div>'+index+
+  return '<section class="region-entry-section edition-panel" data-ai-section="world-'+code+':map-editions"><h2>地图版本</h2><div class="edition-layers">'+layers.join('')+'</div>'+index+reading+
     '<div class="edition-books"><strong>参考书目</strong>'+refs+'</div>'+[...orgs.values()].map(org=>institutionReference(org,'地图来源机构')).join('')+'</section>';
 }

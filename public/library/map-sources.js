@@ -7,7 +7,23 @@ const russianAtlas='https://www.booksite.ru/fulltext/russkije/index.htm';
 const source=(author,title,url)=>({author,title,url,accessed:'2026-12-13'});
 
 const gregUrl='https://icr.ethz.ch/data/greg/';
+const lvLaw='https://likumi.lv/ta/id/324253-latviesu-vesturisko-zemju-likums';
+const jpClothing='https://ndlsearch.ndl.go.jp/books/R100000002-I000007582538';
 export const mapInstitutions=[
+  {
+    id:'lv-csb',title:'拉脱维亚中央统计局',native:'Centrālā statistikas pārvalde',abbr:'CSB',
+    lang:'lv',institutionType:'政府机构',country:'拉脱维亚',place:'拉脱维亚 · 里加',code:'428',url:'https://www.csp.gov.lv/en',
+    summary:'拉脱维亚中央统计局编制官方统计资料，并在国家开放数据平台发布地理边界数据。',
+    sections:[{key:'lands',title:'历史地域界线',text:'统计局依据《拉脱维亚历史地域法》附件一所列地方，结合行政界线、地图和历史文献，整理了五个历史地域的矢量边界。'}],
+    sources:[source('CSB','Vēsturiskās zemes','https://data.gov.lv/dati/dataset/vesturiskas-zemes'),source('Saeima','Latviešu vēsturisko zemju likums',lvLaw)]
+  },
+  {
+    id:'jp-bunka',title:'日本文化厅',native:'文化庁',abbr:'Agency for Cultural Affairs',
+    lang:'ja',institutionType:'政府机构',country:'日本',place:'日本 · 京都',code:'392',url:'https://www.bunka.go.jp/',
+    summary:'日本文化厅主管文化艺术振兴与文化财保护。其编纂的《日本民俗地图》按主题记录各地民俗。',
+    sections:[{key:'clothing',title:'衣生活调查',text:'《日本民俗地图》第八卷以衣生活为主题，地图与解说书配套出版。读图时需按各幅图的调查项目辨别分布范围。'}],
+    sources:[source('文化庁','文化財','https://www.bunka.go.jp/seisaku/bunkazai/index.html'),source('国立国会図書館','日本民俗地図 8（衣生活）',jpClothing)]
+  },
   {
     id:'eth-icr',title:'苏黎世联邦理工学院国际冲突研究组',native:'International Conflict Research, ETH Zurich',abbr:'ICR',
     lang:'en',institutionType:'研究机构',country:'瑞士',place:'瑞士 · 苏黎世',code:'756',url:'https://icr.ethz.ch/',
@@ -40,6 +56,14 @@ export const mapInstitutions=[
 ];
 
 export const mapBooks=[
+  {id:'WW-BIB-JP-OBAYASHI-1990',title:'東と西海と山 : 日本の文化領域',chinese:'东与西、海与山：日本的文化区域',language:'ja',lang:'日语',country:'日本',
+    author:'大林太良',year:'1990',publisher:'小学館',place:'東京',url:'https://ci.nii.ac.jp/ncid/BN04550246',
+    detail:'CiNii Books：BN04550246',
+    intro:'大林太良从东西、南北、太平洋侧与日本海侧等方向讨论日本的文化差异，并把沿海文化和森林生态纳入比较。不同问题对应不同的地域划分。'},
+  {id:'WW-BIB-JP-MINZOKU-1982',title:'日本民俗地図 8 (衣生活)',chinese:'日本民俗地图 8（衣生活）',language:'ja',lang:'日语',country:'日本',
+    org:'jp-bunka',author:'文化庁 編',year:'1982',publisher:'国土地理協会',place:'東京',url:jpClothing,
+    detail:'1982 年 6 月。含解说书共两册，27 厘米。',
+    intro:'文化厅编纂的衣生活专题地图，附解说书。可用于对照各地衣着习俗的分布，单项习俗的分界不能直接推广为综合文化区界。'},
   {id:'WW-BIB-GREG-2010',title:'Representing Ethnic Groups in Space: A New Dataset',chinese:'族群的空间表达：一套新数据',language:'en',lang:'英语',country:'世界',
     org:'eth-icr',author:'Nils B. Weidmann, Jan Ketil Rød, Lars-Erik Cederman',year:'2010',url:gregUrl,
     detail:'刊载：Journal of Peace Research，47（4），491–499',
@@ -74,6 +98,7 @@ for(const org of mapInstitutions){
   org.names??=[{lang:org.lang,text:org.native},{lang:org.lang,text:org.abbr}];
   org.regionId='world-'+org.code;
   org.relatedLinks=mapBooks.filter(book=>book.org===org.id).map(book=>({href:'#/asset/'+book.id,label:book.title,category:'图书画册'}));
+  if(org.id==='lv-csb')org.relatedLinks.push({href:'#/atlas?country=latvia&layer=culture',label:'拉脱维亚历史地域图',category:'地图'});
   if(org.id==='ekgt')org.relatedLinks.push({href:'#/region/world-440',label:'立陶宛民族志区域图',category:'地图'});
 }
 
@@ -88,7 +113,7 @@ export function includeMapBooks(db){
       id:book.id,title:book.title,category:'其他',record_type:'object',collection_id:'costume_books',status:'已整理',revision:1,
       bookTitles:{foreign:book.title,chinese:book.chinese,language:book.language},
       source:{author:book.author,year:book.year,url:book.url},notes,media:book.cover?[{path:book.cover,role:"source"}]:[],place:book.country,
-      mapCatalog:{mapHref:book.country==='世界'?'#/atlas':'#/region/world-'+({'波兰':'616','俄罗斯':'643','白俄罗斯':'112'})[book.country],place:book.place,org:org&&{id:org.id,title:org.title,href:researchEntryHref(org)},url:book.url}
+      mapCatalog:{mapHref:book.country==='世界'?'#/atlas':'#/region/world-'+({'日本':'392','波兰':'616','俄罗斯':'643','白俄罗斯':'112'})[book.country],place:book.place,org:org&&{id:org.id,title:org.title,href:researchEntryHref(org)},url:book.url}
     });
   }
 }

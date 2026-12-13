@@ -1,5 +1,5 @@
 import {adminByKey} from './adm1.js';
-import {mapEditions} from './map-editions.js';
+import {mapEditions,resolveMapLayer} from './map-editions.js';
 import {chinaDivision,chinaChildren,loadChinaChildren} from './china-prefectures.js';
 import {lithuaniaLayers,lithuaniaLayerLabel,loadLithuaniaLayer,lithuaniaSwatch} from './lithuania-map.js';
 import {recordHref} from './geography.js';
@@ -86,7 +86,7 @@ export async function mountAtlasMap(host,{footer,credits,country='',region='',fo
   }
   let ltLayer=lithuaniaLayer==='ethnic'?'ethnic':'county';
   let chinaEthno=country==='china'&&lithuaniaLayer==='ethnic';
-  let theme=Object.hasOwn(mapEditions(country),lithuaniaLayer)?lithuaniaLayer:'';
+  let theme=resolveMapLayer(country,lithuaniaLayer);
   let depth=0;
   function renderScope(){
     scope.replaceChildren();
@@ -119,10 +119,10 @@ export async function mountAtlasMap(host,{footer,credits,country='',region='',fo
     if(theme){
       const {book}=views[theme];
       const a=document.createElement('a');a.href=book?'#/asset/'+book.id:views[theme].url;a.textContent='图源';scope.append(a);
-      if(country==='japan'&&theme==='ethnic'){
+      if((country==='japan'&&theme==='distribution')||theme==='culture'){
         const legend=document.createElement('div');
-        legend.className='av-japan-legend';
-        for(const path of layer.querySelectorAll('.av-divisions[data-layer="ethnic"] .av-face[data-division="japan"]')){
+        legend.className='av-region-legend';
+        for(const path of layer.querySelectorAll('.av-divisions[data-layer="'+theme+'"] .av-face[data-division="'+country+'"]')){
           const name=path.dataset.name.split(' · ')[0];
           const item=button(legend,name,'聚焦'+name+'分布区',()=>activate(path,true));
           item.classList.add([...path.classList].find(cls=>cls.startsWith('lt-swatch-')));

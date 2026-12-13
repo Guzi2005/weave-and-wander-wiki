@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {adminCountries} from '../public/library/adm1.js';
-import {mapEditions,mapVersionSection} from '../public/library/map-editions.js';
+import {mapEditions,mapVersionSection,resolveMapLayer} from '../public/library/map-editions.js';
 import {includeMapBooks,mapBooks,mapInstitutions} from '../public/library/map-sources.js';
 import {lithuaniaSwatch,lithuaniaLayerLabel} from '../public/library/lithuania-map.js';
 
@@ -59,23 +59,40 @@ test('十一国区划目录、边界和 GREG 历史分布图对应，保留混�
         assert.match(f.geometry.type,/^(Multi)?Polygon$/);
       }
     }
-    const view=mapEditions(key).ethnic;
+    const view=mapEditions(key).distribution;
     assert.equal(view.book.url,ethnic.source.url);
-    assert.equal(view.label,'民族志区域（GREG）');
+    assert.equal(view.label,'民族分布（GREG）');
     assert.ok(mapVersionSection(country,code,String).includes('#/asset/'+view.book.id));
   }
   assert.ok((await load('latvia-ethnography')).features.some(f=>f.properties.name.includes('、')));
   assert.equal((await load(mapEditions('ireland').provinces.file)).features.length,4);
 });
 
-test('日本民族志版保留北海道五处阿伊努人图斑，行政版注明国土交通省来源',async()=>{
+test('日本民族分布版保留北海道五处阿伊努人图斑，行政版注明国土交通省来源',async()=>{
   const {japanMap}=await import('../public/library/map-editions.js');
   const {features,source}=JSON.parse(await readFile(new URL('../public/library/japan-ethnography.geo.json',import.meta.url)));
-  assert.equal(mapEditions('japan').ethnic.book.url,source.url);
+  assert.equal(mapEditions('japan').distribution.book.url,source.url);
   assert.deepEqual(features.map(f=>f.properties.nativeName),['Ainu','Japanese']);
   assert.equal(features[0].geometry.coordinates.length,5);
   const html=mapVersionSection(japanMap,'392',String);
   assert.match(html,/国土交通省/);
-  assert.match(html,/country=japan&amp;layer=ethnic/);
+  assert.match(html,/country=japan&amp;layer=distribution/);
+  assert.match(html,/WW-BIB-JP-OBAYASHI-1990/);
+  assert.match(html,/WW-BIB-JP-MINZOKU-1982/);
   assert.match(html,/WW-BIB-GREG-2010/);
+});
+
+test('历史族群分布和本国文化区可分别访问，旧地址仍打开原图',async()=>{
+  for(const key of [...Object.values(adminCountries).map(c=>c.key),'japan']){
+    const views=mapEditions(key);
+    assert.equal(resolveMapLayer(key,'ethnic'),views.distribution?'distribution':'ethnic');
+    assert.ok(!Object.values(views).some(v=>v.label==='民族志区域（GREG）'));
+  }
+  const {culture,distribution}=mapEditions('latvia');
+  assert.notEqual(culture.file,distribution.file);
+  const data=JSON.parse(await readFile(new URL('../public/library/'+culture.file+'.geo.json',import.meta.url)));
+  assert.equal(data.source.url,culture.url);
+  const html=mapVersionSection(adminCountries['428'],'428',String);
+  assert.ok(html.includes(data.source.law)&&html.includes('data-org-id="lv-csb"'));
+  assert.deepEqual(data.features.map(f=>f.properties.nativeName).sort(),['Kurzeme','Latgale','Sēlija','Vidzeme','Zemgale']);
 });
