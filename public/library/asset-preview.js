@@ -246,7 +246,19 @@ export function createAssetPreview(data){
         <div class="ap-card-image">${image('/library/color-spectrum/qunqing.png','IrisVista 国色光谱 · 群青','width="1837" height="988"')}</div>
         <div class="ap-card-caption"><span>${catalogText('国色光谱 · 901 种中国传统色')}</span></div>
       </a></div>`;
-    if(filter==='models')return modelGallery(filtered,card);
+    if(filter==='models'){
+      // Keep a single parameter editor and canonical URL for each live garment.
+      const look=byId.get('node-simuna');
+      if(look){
+        const source=data.records.find(r=>r.id===look.entry.record_id);
+        filtered.push({...look,record:{record_type:'ensemble',media:source?.media}});
+        for(const key of ['simuna-hat','simuna-braid','simuna-beads','kaised','kirivoo','simuna-apron','estonian-skirt']){
+          const part=byId.get('node-'+key);
+          if(part)filtered.push({...part,record:{parent_id:look.id}});
+        }
+      }
+      return modelGallery(filtered,card);
+    }
     const gridClass=['images','motifs'].includes(filter)?'lr-masonry':'ap-card-grid';
     return `<div class="${gridClass} ap-filter-results">${filtered.map(card).join('')}</div>`;
   }

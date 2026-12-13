@@ -1,3 +1,4 @@
+import {ukrainianCloth} from './ukrainian-cloth.js';
 import {fabrics,leathers} from './estonian-model.js';
 import {simunaLook,simunaFabric} from './simuna.js';
 const estonianChoices=[...fabrics,simunaFabric].map(f=>[f.id,f.label]);
@@ -57,7 +58,7 @@ const OUTFIT_CHOICES = {
   top: [
     ['default', '默认上衣'],
     ['mosuo', '摩梭上衣'],
-    ['ukrainian', '乌克兰衬衣'],
+    ['ukrainian', '乌克兰长衬衫'],
     ['estonian', '刺绣短上衣 · Käised'],
     ['alussark','无袖内衫 · Alussärk'],
     ['basic', '基础衬衣'],
@@ -151,7 +152,7 @@ function donorSlot(node, file) {
       if (/^Mosuo(?:PleatedSkirt|RaisedRedHemStripe|BroadWaistSash|SashWovenLine)/.test(name)) return 'bottom';
       if (/^Mosuo(?:Blouse|Cuff|StandingCollar|Collar|OverlappingLapel)/.test(name)) return 'top';
     } else if (file === 'ukrainian_ensemble') {
-      if (/^Ukr(?:Underskirt|Overskirt|Apron|Sash|Tassel)/.test(name)) return 'bottom';
+      if (/^Ukr(?:Overskirt|Apron|Sash|Tassel)/.test(name)) return 'bottom';
       if (/^Ukr(?:Shirt|Cuffs|NeckBow|Beads)/.test(name)) return 'top';
     }
   }
@@ -449,7 +450,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
       });
       for (const mesh of excluded) mesh.removeFromParent();
       wardrobeGroup.add(gltf.scene);
-      loaded.set(file, { scene: gltf.scene, groups });
+      loaded.set(file, { scene: gltf.scene, groups, cloth: ukrainianCloth(gltf.scene) });
       paint();
       appearance.refitJewelry?.();
     } catch (err) {
@@ -475,9 +476,10 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
 
   function tickIdle(dt, paused = false, turn = 0, reset = false) {
     if (disposed) return false;
+    const clothMoved = loaded.get('ukrainian_ensemble')?.cloth?.advance(dt, turn, reset);
     if (paused || freezeLook) {
       nodeAccessories.syncPose?.();
-      return nodeAccessories.advanceFold(dt);
+      return nodeAccessories.advanceFold(dt) || !!clothMoved;
     }
     idleSeconds += Math.min(Math.max(dt || 0, 0), 0.08);
     const { look, nod, blink } = idleMotion(idleSeconds);

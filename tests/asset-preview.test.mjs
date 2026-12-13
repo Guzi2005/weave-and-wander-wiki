@@ -218,3 +218,14 @@ test('布里亚特和爱沙尼亚节点共用详情页标题、下载和参数�
     assert.ok(html.includes(`data-ai-section="node-${id}:notes"`),id);
   }
 });
+
+test('模型库展示西穆纳整套、参考影像与可编辑部件，沿用节点地址',()=>{
+  const record={id:'WW-EST-002',title:'Simuna',media:[{role:'source',path:'/source.webp'}]};
+  const preview=createAssetPreview({...data,records:[...data.records,record]});
+  const html=preview.render('assets','models');
+  assert.ok(html.includes('href="#/asset/node-simuna"'));
+  assert.ok(html.includes('src="/source.webp"'));
+  for(const key of ['simuna-hat','simuna-braid','simuna-apron','simuna-beads','kaised','kirivoo','estonian-skirt']){
+    assert.ok(html.includes('href="#/asset/node-'+key+'"'),key);
+  }
+});

@@ -25,7 +25,7 @@ function attribute(array,type,componentType,count,bounds={}){
 }
 function make(name,construct){
   const points=[],indices=[],uv=[],joint=[],weight=[],tints=[];
-  function grid(columns,rows,sample){
+  function grid(columns,rows,sample,skip,stitch,flip=false){
     const start=points.length/3;
     for(let j=0;j<=rows;j++)for(let i=0;i<=columns;i++){
       const u=i/columns,v=j/rows;
@@ -40,9 +40,10 @@ function make(name,construct){
         if(idx<0)throw Error(bone);
         joint.push(idx);weight.push(w);
       }
-      if(i<columns&&j<rows){
+      if(i<columns&&j<rows&&!skip?.(i,j)){
         const a=start+j*(columns+1)+i,b=a+columns+1;
-        indices.push(a,b,a+1,a+1,b,b+1);
+        const cell=flip?[a,a+1,b,a+1,b+1,b]:[a,b,a+1,a+1,b,b+1];
+        indices.push(...(stitch?cell.map(k=>stitch(k-start,start)):cell));
       }
     }
   }
@@ -60,7 +61,17 @@ function make(name,construct){
   function oval(x,y,z,rx,ry,rz,color,tone=1){
     grid(12,8,(u,v)=>[x+rx*sin(PI*v)*sin(tau*u),y+ry*cos(PI*v),z+rz*sin(PI*v)*cos(tau*u),color,tone]);
   }
-  construct(grid,tube,oval);
+  construct(grid,tube,oval,points);
+  // Compact away the armhole cut-outs and duplicate seam allowances.
+  if(name==='UkrShirt'){
+    const used=[...new Set(indices)].sort((a,b)=>a-b),ids=new Map(used.map((k,i)=>[k,i]));
+    bodyCount=used.filter(k=>k<145*145).length;
+    for(let i=0;i<indices.length;i++)indices[i]=ids.get(indices[i]);
+    for(const [arr,size] of [[points,3],[uv,2],[joint,4],[weight,4],[tints,1],[loose,3]]){
+      used.forEach((k,i)=>{for(let j=0;j<size;j++)arr[i*size+j]=arr[k*size+j]});
+      arr.length=used.length*size;
+    }
+  }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(points,3));
   g.setIndex(indices);g.computeVertexNormals();g.computeBoundingBox();
@@ -68,7 +79,10 @@ function make(name,construct){
   const rgb=new Float32Array(count*3);
   tints.forEach(([color,tone],i)=>{
     const facing=abs(-.38*n.getX(i)+.54*n.getY(i)+.75*n.getZ(i));
-    const l=tone*(.63+.42*facing);
+    const shade=name==='UkrShirt'&&i<bodyCount
+      ? lerp(.76+.21*abs(cos(tau*uv[2*i]+.35)),.63+.42*facing,smooth(points[3*i+1],1.58,1.75))
+      : .63+.42*facing;
+    const l=tone*shade;
     rgb.set([color.r*l,color.g*l,color.b*l],3*i);
   });
   const attrs={
@@ -91,6 +105,8 @@ function make(name,construct){
 
 // The two banks of three pressed tucks share the skirt surface with the
 // warp stripes. Each has a rounded fold, shadowed return and a flat gap.
+let bodyCount;
+const loose=[];
 const tucks=[.655,.678,.701,.787,.810,.833];
 function hemWeights(a,v){
   const hem=smooth(v,.29,1),x=sin(a)**2,waist=1-smooth(v,.09,.29);
@@ -139,10 +155,9 @@ make('UkrOverskirtWoven',grid=>{
     }
   }
 });
-make('UkrUnderskirt',grid=>grid(112,36,(u,v)=>{
-  const a=tau*u,r=.005*sin(a*32)*v;
-  return [(.193+.264*v+r)*sin(a),1.49-1.155*v+.006*v*cos(5*a),(.164+.174*v+r)*cos(a),white,1,hemWeights(a,v)];
-}));
+// Retire the separate white skirt from older rig exports.
+const legacy=doc.nodes.find(n=>n.name==='UkrUnderskirt');
+if(legacy){delete legacy.mesh;delete legacy.skin;legacy.name='LegacyHemAnchor'}
 make('UkrApron',grid=>grid(92,78,(u,v)=>{
   const a=(u-.5)*lerp(1.89,1.32,v),spread=pow(v*.916,.736)*smooth(v,0,.104);
   const dart=(.014*sin(u*PI*9+v)+.006*sin(u*PI*17))*pow(1-v,1.3)*smooth(v,0,.13);
@@ -160,27 +175,57 @@ function profile(rows,v){
     return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
   });
 }
-make('UkrShirt',grid=>{
-  const torso=[[1.938,.094,.092],[1.889,.17,.132],[1.81,.216,.172],[1.704,.236,.197],[1.605,.224,.187],[1.56,.187,.15],[1.51,.179,.14]];
-  grid(144,54,(u,v)=>{
-    const [y,w,d]=profile(torso,v),a=u*tau;
+make('UkrShirt',(grid,tube,oval,body)=>{
+  // One straight grain from gathered neckline to ankle. The untied state
+  // retains the same stitches and opens the compressed waist folds.
+  const torso=[[1.938,.094,.092],[1.889,.17,.132],[1.81,.216,.172],[1.704,.236,.197],[1.605,.224,.187],[1.56,.187,.15],[1.49,.174,.14]];
+  const upper=48,rows=144;
+  grid(144,rows,(u,t)=>{
+    const j=Math.round(t*rows),v=Math.min(1,j/upper),below=Math.max(0,(j-upper)/(rows-upper));
+    const [top,w,d]=profile(torso,v),a=u*tau;
+    const y=top-1.155*below+.006*below*cos(5*a);
     const fold=pow(.5+.5*cos(17*a+.8*sin(4*v+3*a)),3);
-    const r=-.016*fold*(.35+abs(2*v-1))*sin(PI*v)**.4;
-    return [(w+r)*sin(a),y,(d+r)*cos(a),white,1-.1*fold];
-  });
+    const r=-.016*fold*(.35+abs(2*v-1))*sin(PI*v)**.4+.006*sin(a*32)*below;
+    const gap=.021*sin(PI*Math.min(1,j/22))**.8*exp(-Math.min(u,1-u)*30);
+    const x=(w+.283*below+r)*sin(a)+(u<.5?gap:-gap),z=(d+.198*below+r)*cos(a);
+    const release=smooth(1.79-y,0,.2);
+    const wave=.01*sin(17*a+.6*sin(y*4));
+    loose.push(release*((.245+.025*below+wave)*sin(a)-x),0,release*((.196+.023*below+wave)*cos(a)-z));
+    return [x,y,z,white,(j<22&&(u===0||u===1)?.68:1)-.085*fold,hemWeights(a,below),u,t];
+  },(i,j)=>j>=4&&j<24&&[36,108].some(c=>i>=c-10&&i<c+10),
+    k=>k%145===144&&Math.floor(k/145)>=22?k-144:k);
   for(const sign of [-1,1]){
     const side=sign<0?'L':'R';
     const sleeve=[[1.90,.13,.023,.045],[1.855,.18,.068,.091],[1.765,.211,.094,.107],[1.623,.246,.112,.111],[1.475,.282,.12,.119],[1.355,.304,.121,.12],[1.287,.31,.096,.103],[1.245,.31,.069,.073]];
+    // Walk the rectangular armhole perimeter, sharing all 80 boundary
+    // vertices with the sleeve head, including the underarm.
+    function seam(i){
+      const n=(i+10)%80,c=sign>0?36:108;
+      const col=n<20?-10+n:n<40?10:n<60?50-n:-10;
+      const row=n<20?4:n<40?n-16:n<60?24:84-n;
+      return row*145+c+sign*col;
+    }
     grid(80,56,(u,v)=>{
       const [y,x,w,d]=profile(sleeve,v),a=tau*u;
       const fold=(.5+.5*sin(11*a+2.6*v+sin(3*a)))**3;
       const gather=.026*fold*smooth(v,.39,.94);
       const shoulder=smooth(y,1.71,1.884),elbow=1-smooth(y,1.42,1.61);
-      return [sign*(x+(w-gather)*sin(a)),y,.028*v+(d-gather)*cos(a),white,1-.14*fold*v,
-        {Spine:shoulder,['UpperArm'+side]:1-shoulder-elbow,['Forearm'+side]:elbow}];
-    });
+      const k=seam(Math.round(80*u))*3;
+      const blend=smooth(v,0,.27);
+      loose.push(0,0,0);
+      return [lerp(body[k],sign*(x+(w-gather)*sin(a)),blend),
+        lerp(body[k+1],y,blend),lerp(body[k+2],.028*v+(d-gather)*cos(a),blend),white,1-.14*fold*v,
+        {Spine:shoulder,['UpperArm'+side]:1-shoulder-elbow,['Forearm'+side]:elbow},u,v];
+    },null,(k,start)=>k<81?seam(k):start+k-(k%81===80?80:0),sign<0);
   }
 });
+const shirt=doc.meshes[doc.nodes.find(n=>n.name==='UkrShirt').mesh];
+const delta=new T.Float32BufferAttribute(loose,3);
+const bounds=new T.Box3().setFromBufferAttribute(delta);
+shirt.primitives[0].targets=[{POSITION:attribute(delta.array,'VEC3',5126,delta.count,{min:bounds.min.toArray(),max:bounds.max.toArray()})}];
+shirt.weights=[0];
+shirt.extras={targetNames:['Unbelted']};
+doc.nodes.find(n=>n.name==='UkrShirt').extras={bodyCount};
 make('UkrCuffs',grid=>{
   for(const side of [-1,1])grid(48,10,(u,v)=>{
     const r=.075+.005*sin(PI*v);
@@ -293,9 +338,13 @@ try{
   writeGLB(source,doc,Buffer.concat(chunks));
   const all=doc.nodes.filter(n=>n.mesh!==undefined).map(n=>n.name);
   for(const [id,pattern] of Object.entries({
-    ensemble:/.*/,undershirt_001:/^Ukr(Shirt|Cuffs|Underskirt|NeckBow)/,
+    ensemble:/.*/,undershirt_001:/^Ukr(Shirt|Cuffs|NeckBow)/,
     overskirt_001:/^UkrOverskirt/,apron_001:/^UkrApron/,sash_001:/^Ukr(Sash|Tassel)/,beads_001:/^UkrBeads/
   })){
+    if(id==='undershirt_001'){
+      shirt.weights=[1];
+      writeGLB(source,doc,Buffer.concat(chunks));
+    }
     console.log(id,extractSubModel(source,file(id),new Set(all.filter(name=>pattern.test(name)))));
   }
 }finally{rmSync(source,{force:true});rmdirSync(tmp);}

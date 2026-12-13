@@ -1,3 +1,4 @@
+import {ukrainianCloth} from './library/ukrainian-cloth.js';
 import {applyAvatarFlat} from './library/avatar-flat.js';
 import * as T from './vendor/three/build/three.module.js';
 import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
@@ -134,7 +135,7 @@ export function mountViewer(container, options={}) {
       if(hit)options.pickSurface.accept(model,hit.point);
     });
   }
-  let wearableLag=null;
+  let wearableLag=null,ukr=null,lastYaw=0;
   let callbackYaw=0, hems=[], previousLag=0;
   const turnSpring=createTurnSpring();
   let hips=null;
@@ -144,9 +145,12 @@ export function mountViewer(container, options={}) {
     forward.set(0,0,1).applyQuaternion(hips.getWorldQuaternion(hipsRotation));
     return forward.x*forward.x+forward.z*forward.z>1e-6?Math.atan2(forward.x,forward.z):pivot.rotation.y;
   }
-  function resetCloth(){turnSpring.reset(garmentYaw());}
+  function resetCloth(){lastYaw=garmentYaw();turnSpring.reset(lastYaw);ukr?.reset()}
   function simulateCloth(dt) {
-    const clothLag=turnSpring.advance(garmentYaw(),dt);
+    const yaw=garmentYaw(),delta=yaw-lastYaw;
+    lastYaw=yaw;
+    if(ukr?.advance(dt,Math.atan2(Math.sin(delta),Math.cos(delta))))needsRender=true;
+    const clothLag=turnSpring.advance(yaw,dt);
     if(hems.length && Math.abs(previousLag-clothLag)>.00001)needsRender=true;
     previousLag=clothLag;
     if(wearableLag?.(clothLag))needsRender=true;
@@ -267,7 +271,10 @@ export function mountViewer(container, options={}) {
       }
       characterIdle=options.staticPose || gltf.animations.some(clip=>clip.name.endsWith('idle'))?null:createCharacterIdle(model);
       pivot.add(model);mixer=new T.AnimationMixer(model);currentAction=null;
-      hems=['HemL','HemR','HemFront','HemBack'].map(name=>model.getObjectByName(name))
+      ukr=ukrainianCloth(model);
+      lastYaw=garmentYaw();
+      // Preserve animated hem bones, but skip the extra rigid turn spring.
+      hems=ukr?[]:['HemL','HemR','HemFront','HemBack'].map(name=>model.getObjectByName(name))
         .filter(Boolean).map(bone=>({bone,rest:bone.position.clone(),delta:new T.Vector3()}));
       wearableLag=options.createModel || options.portraitArea ? null : createWearableLag(model);
       beadPhysics=createBeadPhysics(model,scene);

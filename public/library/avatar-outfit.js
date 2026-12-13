@@ -1,3 +1,4 @@
+import {ukrainianCloth} from './ukrainian-cloth.js';
 import {waistTieGeometry} from './tied-strip.js';
 import {makeSockPair} from './avatar-tailoring.js';
 import * as T from '../vendor/three/build/three.module.js';
@@ -35,14 +36,14 @@ function garmentSlot(node,source){
       if(/^Mosuo(?:PleatedSkirt|RaisedRedHemStripe|BroadWaistSash|SashWovenLine)/.test(name))return 'bottom';
       if(/^Mosuo(?:Blouse|Cuff|StandingCollar|Collar|OverlappingLapel)/.test(name))return 'top';
     }else{
-      if(/^Ukr(?:Underskirt|Overskirt|Apron|Sash|Tassel)/.test(name))return 'bottom';
+      if(/^Ukr(?:Overskirt|Apron|Sash|Tassel)/.test(name))return 'bottom';
       if(/^Ukr(?:Shirt|Cuffs|NeckBow|Beads)/.test(name))return 'top';
     }
   }
   return null;
 }
 
-function tintable(source,styleMaterial,twist){
+function tintable(source,styleMaterial){
   const mat=new T.MeshBasicMaterial({
     color:source.color,map:source.map,alphaMap:source.alphaMap,
     opacity:source.opacity,transparent:source.transparent,alphaTest:source.alphaTest,
@@ -53,20 +54,13 @@ function tintable(source,styleMaterial,twist){
   const weight={value:0},tint={value:new T.Color()};
   mat.onBeforeCompile=function(shader,renderer){
     style.call(this,shader,renderer);
-    if(twist){
-      shader.uniforms.skirtAngle=twist;
-      shader.vertexShader='uniform float skirtAngle;\n'+shader.vertexShader.replace('#include <project_vertex>',`
-        float lag=skirtAngle*(1.-smoothstep(.28,1.42,position.y));
-        transformed.xz=mat2(cos(lag),-sin(lag),sin(lag),cos(lag))*transformed.xz;
-        #include <project_vertex>`);
-    }
     shader.uniforms.outfitTint=tint;
     shader.uniforms.outfitTintWeight=weight;
     shader.fragmentShader='uniform vec3 outfitTint;\nuniform float outfitTintWeight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       float value = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
       diffuseColor.rgb = mix(diffuseColor.rgb, outfitTint * (.2 + .8 * sqrt(value)), outfitTintWeight);`);
   };
-  mat.customProgramCacheKey=()=>twist?'outfit-skirt':'outfit-cloth';
+  mat.customProgramCacheKey=()=>'outfit-cloth';
   return {mat,apply(color){
     weight.value=/^#[0-9a-f]{6}$/i.test(color)?1:0;
     if(weight.value)tint.value.set(color);
@@ -98,8 +92,8 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
   const socks=makeSockPair(styleMaterial),legShell=[],shifted=[],skirtAngle={value:0};
   let velocity=0;
   wardrobe.add(socks.group);socks.update('none');
-  function styleMesh(mesh,twist){
-    const dyed=[].concat(mesh.material).map(mat=>tintable(mat,styleMaterial,twist));
+  function styleMesh(mesh){
+    const dyed=[].concat(mesh.material).map(mat=>tintable(mat,styleMaterial));
     materials.push(...dyed);
     mesh.material=Array.isArray(mesh.material)?dyed.map(d=>d.mat):dyed[0].mat;
     return {mesh,visible:mesh.visible,dyed};
@@ -165,14 +159,14 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
           if(slot==='shoes'&&(underShoe(mesh)||mesh.name.startsWith('WhiteSockInstep')))mesh.geometry.translate(0,0,-.025);
         }
         if(file==='mosuo_ensemble'&&slot==='shoes'&&underShoe(mesh))mesh.geometry.translate(0,0,-.025);
-        if(slot)groups[slot].push(styleMesh(mesh,file==='ukrainian_ensemble'&&/^Ukr(?:Underskirt|Overskirt|Apron)/.test(mesh.name)?skirtAngle:null));
+        if(slot)groups[slot].push(styleMesh(mesh));
         else excluded.push(mesh);
       });
       // Retain the donor rig in its bind pose; the game exports garments in
       // shared model coordinates. No donor mannequin is added to the preview.
       for(const mesh of excluded)mesh.removeFromParent();
       wardrobe.add(gltf.scene);
-      loaded.set(file,{scene:gltf.scene,groups,release});
+      loaded.set(file,{scene:gltf.scene,groups,release,cloth:ukrainianCloth(gltf.scene)});
       paint();
     }catch(error){if(!disposed)onError(error);}
     finally{loaders.delete(manager);loading.delete(file);}
@@ -192,11 +186,13 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
       paint();
     },
     advance(dt,yaw,spin){
-      if(disposed||desired.bottom!=='ukrainian'||!loaded.has('ukrainian_ensemble')){
-        velocity=0;skirtAngle.value=0;return false;
+      if(disposed)return false;
+      const moved=loaded.get('ukrainian_ensemble')?.cloth?.advance(dt,spin);
+      if(desired.bottom!=='ukrainian'||!loaded.has('ukrainian_ensemble')){
+        velocity=0;skirtAngle.value=0;return !!moved;
       }
       const turn=Math.atan2(Math.sin(spin||0),Math.cos(spin||0));
-      if(!turn&&!velocity&&!skirtAngle.value)return false;
+      if(!turn&&!velocity&&!skirtAngle.value)return !!moved;
       const step=Math.min(Math.max(dt,0),.04);
       velocity=velocity*Math.exp(-8*step)-skirtAngle.value*44*step-turn*4;
       skirtAngle.value=T.MathUtils.clamp(skirtAngle.value+velocity*step,-.24,.24);

@@ -1,0 +1,224 @@
+import {Vector3,Matrix4,MathUtils} from '../vendor/three/build/three.module.js';
+
+const {sin,cos,PI}=Math;
+const {clamp,lerp,smoothstep}=MathUtils;
+const h=1/120;
+
+// Small material-space sheets drive the high resolution pleats. Distances
+// are measured in the dressed rest pose so the six tuck returns survive.
+function sheet(cols,rows,sample,closed=true){
+  const points=[],links=[],stride=closed?cols:cols+1;
+  for(let j=0;j<=rows;j++)for(let i=0;i<stride;i++){
+    const [x,y,z,weight]=sample(i/cols,j/rows);
+    const rest=new Vector3(x,y,z);
+    points.push({rest,x:rest.clone(),prev:rest.clone(),offset:new Vector3(),weight});
+  }
+  const at=(i,j)=>points[j*stride+(i+stride)%stride];
+  function join(a,b,k){
+    if(a.weight+b.weight)links.push({a,b,k:k/(a.weight+b.weight),length:a.rest.distanceTo(b.rest)});
+  }
+  for(let j=0;j<=rows;j++)for(let i=0;i<stride;i++){
+    const a=at(i,j);
+    if(j)join(a,at(i,j-1),.98);
+    if(j>=2)join(a,at(i,j-2),.32);
+    if(closed||i>=2)join(a,at(i-2,j),.15);
+    if(closed||i){
+      join(a,at(i-1,j),.9);
+      if(j){
+        join(a,at(i-1,j-1),.43);
+        join(at(i-1,j),at(i,j-1),.43);
+      }
+    }
+  }
+  const d=new Vector3();
+  const inertia=new Vector3();
+  function step(omega,alpha){
+    for(const {x,prev,rest,weight} of points){
+      if(!weight)continue;
+      d.subVectors(x,prev).multiplyScalar(.964);
+      prev.copy(x);
+      const radial=omega*omega;
+      const vx=d.x;
+      d.x+=h*h*(radial*x.x-alpha*x.z-2*omega*d.z/h)*weight;
+      d.z+=h*h*(radial*x.z+alpha*x.x+2*omega*vx/h)*weight;
+      d.y-=9.81*h*h*weight;
+      d.addScaledVector(inertia,-weight*h*h);
+      // Soft contact with the animated body in bind space.
+      x.add(d).lerp(rest,.002+(1-weight)*.06);
+    }
+    for(let pass=0;pass<4;pass++){
+      for(const {a,b,k,length} of links){
+        d.subVectors(a.x,b.x);
+        const distance=d.length();
+        if(distance<1e-7)continue;
+        d.multiplyScalar(k*(length-distance)/distance);
+        a.x.addScaledVector(d,a.weight);
+        b.x.addScaledVector(d,-b.weight);
+      }
+    }
+    for(const p of points){
+      d.subVectors(p.x,p.rest).clampLength(0,.13*p.weight);
+      p.x.copy(p.rest).add(d);
+    }
+  }
+  function bind(i,u,v,gain){
+    const x=u*cols,y=v*rows,a=Math.min(cols-1,Math.floor(x)),b=Math.min(rows-1,Math.floor(y));
+    return {i,lt:at(a,b).offset,rt:at(a+1,b).offset,lb:at(a,b+1).offset,rb:at(a+1,b+1).offset,
+      s:x-a,t:y-b,gain};
+  }
+  return {bind,step,points,inertia};
+}
+
+export function ukrainianCloth(root){
+  // Part exports keep empty transform nodes for the rest of the rig.
+  function mesh(name){
+    const node=root.getObjectByName(name);
+    return node?.isMesh?node:null;
+  }
+  const shirt=mesh('UkrShirt');
+  const skirt=mesh('UkrOverskirtWoven'),apron=mesh('UkrApron');
+  if(!shirt?.userData.bodyCount&&!skirt&&!apron)return null;
+  const systems=[],pieces=[];
+  function add(...args){
+    const panel=sheet(...args);
+    systems.push(panel);
+    return panel;
+  }
+  const field=add(28,22,(u,v)=>{
+    const a=u*2*PI;
+    return [(.207+.414*v**.736)*sin(a),1.5-1.109*v,(.176+.245*v**.736)*cos(a),smoothstep(v,.04,.36)];
+  });
+  function piece(mesh,bind){
+    const {position,uv}=mesh.geometry.attributes;
+    const links=[];
+    for(let i=0;i<position.count;i++)bind(i,uv.getX(i),1-uv.getY(i),links);
+    pieces.push({mesh,position,base:position.array.slice(),links});
+  }
+  if(skirt)piece(skirt,(i,u,v,list)=>list.push(field.bind(i,u,v,1)));
+  if(apron){
+    const arc=(u,v)=>(u-.5)*lerp(1.89,1.32,v);
+    const bib=add(12,19,(u,v)=>{
+      const a=arc(u,v),w=v**.736;
+      return [(.246+.39*w)*sin(a),1.5-1.026*v,(.218+.23*w)*cos(a),smoothstep(v,.03,.31)];
+    },false);
+    // Keep the apron riding the striped skirt but allow its free edge to lag.
+    piece(apron,(i,u,v,list)=>list.push(field.bind(i,(1+arc(u,v)/(2*PI))%1,v*.925,.88),bib.bind(i,u,v,.12)));
+  }
+  // Motion of attachment points relative to the rig. Removing the root
+  // transform avoids applying the viewer's rotation twice.
+  const tracks=[],inverse=new Matrix4(),diff=new Vector3();
+  function track(panel,name){
+    const bone=(shirt??skirt??apron).skeleton?.bones.find(b=>b.name===name);
+    if(bone)tracks.push({panel,bone,last:null,velocity:new Vector3()});
+  }
+  track(field,'Hips');
+  const body=shirt?.userData.bodyCount;
+  let loose=false;
+  if(body){
+    const linen=add(24,30,(u,v)=>{
+      const a=u*2*PI;
+      return [(.22+.05*v)*sin(a),1.94-1.605*v,.195*cos(a),smoothstep(v,.09,.38)];
+    });
+    const sleeves=[-1,1].map(side=>add(10,14,(u,v)=>{
+      const a=u*2*PI;
+      return [side*(.18+.13*v+.105*sin(a)),1.87-.62*v,.11*cos(a),.55*sin(PI*v)**2];
+    }));
+    track(sleeves[0],'HandL');
+    track(sleeves[1],'HandR');
+    track(linen,'Spine');
+    const perSleeve=(shirt.geometry.attributes.position.count-body)/2;
+    piece(shirt,(i,u,v,list)=>{
+      if(i>=body){
+        list.push(sleeves[Math.floor((i-body)/perSleeve)].bind(i,u,v,1));
+        return;
+      }
+      const lower=clamp((v*3-1)*.5,0,1);
+      const t=v<1/3?v*.84:.28+lower*.72;
+      const free=linen.bind(i,u,t,1);
+      free.unbelted=true;
+      list.push(free);
+      const bound=lower>0?field.bind(i,u,lower,1):linen.bind(i,u,t,.35*smoothstep(1/3-v,0,.12));
+      bound.unbelted=false;
+      list.push(bound);
+    });
+  }
+  const left=new Vector3(),right=new Vector3();
+  function draw(){
+    for(const {mesh,position,base,links} of pieces){
+      if(!mesh.visible)continue;
+      const out=position.array;
+      out.set(base);
+      for(const {i,lt,rt,lb,rb,s,t,gain,unbelted} of links){
+        if(unbelted!==undefined&&unbelted!==loose)continue;
+        left.lerpVectors(lt,rt,s).lerp(right.lerpVectors(lb,rb,s),t).multiplyScalar(gain);
+        out[3*i]+=left.x;out[3*i+1]+=left.y;out[3*i+2]+=left.z;
+      }
+      position.needsUpdate=true;
+    }
+  }
+  // Subtract the settled gravitational sag already present in the export.
+  let acc=0,omega=0,angle=0,idle=0,ready=false;
+  let remaining=80;
+  function settle(count){
+    for(const panel of systems){
+      const saved=panel.inertia.clone();
+      panel.inertia.set(0,0,0);
+      for(let i=0;i<count;i++)panel.step(0,0);
+      panel.inertia.copy(saved);
+      if(count<remaining)continue;
+      for(const p of panel.points){p.quiet=p.x.clone();p.prev.copy(p.x)}
+    }
+    remaining-=count;
+    ready=!remaining;
+  }
+  function reset(){
+    for(const t of tracks){
+      t.last=null;t.velocity.set(0,0,0);t.panel.inertia.set(0,0,0);
+    }
+    if(!ready)remaining=80;
+    for(const panel of systems)for(const p of panel.points){
+      p.x.copy(p.quiet??p.rest);p.prev.copy(p.x);p.offset.set(0,0,0);
+    }
+    acc=omega=angle=idle=0;
+    for(const {position,base} of pieces){position.array.set(base);position.needsUpdate=true}
+  }
+  function advance(dt,turn=0,restart=false){
+    const released=!!body&&!skirt?.visible;
+    if(body)shirt.morphTargetInfluences[0]=released?1:0;
+    if(restart||released!==loose){loose=released;reset()}
+    if(!Number.isFinite(dt)||dt<=0||!pieces.some(p=>p.mesh.visible))return false;
+    root.updateWorldMatrix(true,false);
+    inverse.copy(root.matrixWorld).invert();
+    for(const t of tracks){
+      const current=t.bone.getWorldPosition(diff).applyMatrix4(inverse);
+      if(!t.last){t.last=current.clone();continue}
+      const span=Math.max(1/240,dt);
+      current.sub(t.last);
+      t.last.add(current);
+      current.multiplyScalar(1/span);
+      const force=t.panel.inertia;
+      force.subVectors(current,t.velocity).multiplyScalar(1/span).clampLength(0,18);
+      t.velocity.lerp(current,1-Math.exp(-35*span));
+      if(force.lengthSq()>.08)idle=2.6;
+    }
+    if(Math.abs(turn)>1e-6)idle=2.6;
+    if(!ready)settle(idle?remaining:Math.min(4,remaining));
+    if(!idle)return false;
+    acc+=Math.min(dt,.08);angle+=turn;
+    const speed=clamp(angle/acc,-6,6);
+    while(acc+1e-10>=h){
+      const prior=omega;
+      omega=lerp(prior,speed,.19);
+      for(const panel of systems)panel.step(omega,clamp((omega-prior)/h,-95,95));
+      angle*=1-h/acc;acc-=h;idle-=h;
+    }
+    if(idle<=0)reset();
+    else{
+      const fade=smoothstep(idle,0,.6);
+      for(const panel of systems)for(const p of panel.points)p.offset.subVectors(p.x,p.quiet).multiplyScalar(fade);
+      draw();
+    }
+    return true;
+  }
+  return {advance,reset};
+}

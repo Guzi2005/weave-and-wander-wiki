@@ -26,7 +26,7 @@ export function modelGallery(rows,card){
       <div class="ap-card-caption"><span>${esc(lead.title)}</span><small>${parts.length} 件部件</small></div>
     </a>`;
     showcases.push(`<section class="ap-model-showcase">
-      <header class="ap-model-showcase-head"><h2>${esc(lead.title)}</h2><a class="ap-model-showcase-link" href="${href(lead)}">检视整套与原照对照 →</a></header>
+      <header class="ap-model-showcase-head"><h2>${esc(lead.title)}</h2><a class="ap-model-showcase-link" href="${href(lead)}">${lead.kind==='nodes'?'试穿与调整套装':'检视整套与原照对照'} →</a></header>
       <div class="ap-model-showcase-body">${heroHtml}<div class="ap-model-parts-grid">${parts.map(card).join('')}</div></div>
     </section>`);
   }
