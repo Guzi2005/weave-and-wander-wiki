@@ -7,11 +7,33 @@ import {isBookRecord} from '../public/library/book-subjects.js';
 import {websiteCode} from '../public/library/website-code.js';
 
 import {patternCode} from '../public/library/pattern-code.js';
+export function ensureRelations(){
+  for(const name of ['纹样','影像资料','站点','展品']){
+    const fields=call('field-list',tables[name]).fields;
+    const missing=[];
+    for(const target of ['图书','展览','机构']){
+      const spec={name:'关联'+target,type:'link',multiple:true,link_table:tables[target],bidirectional:true,bidirectional_link_field_name:'关联'+name};
+      const f=fields.find(x=>x.name===spec.name);
+      if(!f)missing.push(spec);
+      else if(f.link_table!==spec.link_table)throw Error(name+spec.name+'目标表错误');
+      else if(!f.bidirectional){
+        throw Error(name+spec.name+'需迁移单向字段');
+      }
+    }
+    if(missing.length){
+      console.log(name,'补双向',missing.map(x=>x.name));
+      if(apply)call('field-create',tables[name],missing);
+    }
+  }
+}
+ensureRelations();
+const parentField=call('field-list',tables.纹样).fields.find(x=>x.id==='fldRMXWGsQ');
+if(!parentField||parentField.multiple||parentField.bidirectional||parentField.link_table!==tables.纹样)throw Error('请核对纹样视图绑定的父记录字段');
 const text=name=>({name,type:'text'});
 const link=name=>({name:'关联'+name,type:'link',link_table:tables[name],multiple:true});
 const schema={
   纹样:[],影像资料:[],
-  站点:['编号','网址','简介','标志链接','Wiki链接','运营机构',link('机构')],
+  站点:['编号','网址','简介','标志链接','Wiki链接','运营机构'],
   展览:['展览链接','主视觉链接','Wiki链接','主办机构','地点','简介',link('站点')],
   展品:['Wiki链接','图片链接','品类','出处','来源编号','地域','图版',link('站点')]
 };
@@ -75,7 +97,10 @@ function sync(name,rows){
       // 飞书网址字段回读为 Markdown 链接。
       if(prev==='['+v+']('+v+')')continue;
       if(k==='缩略图'){if(!prev?.length)changed[k]=v;continue}
-      if(k.startsWith('关联')||k==='父记录'||k==='子记录'){
+      if(k===parentField.name){
+        if(!prev?.length)changed[k]=v;
+        else if(prev[0].id!==v[0].id)throw Error('已有不同父记录 '+row.编号);
+      }else if(k.startsWith('关联')){
         const merged=refs([...(prev||[]),...v].map(x=>x.id));
         if(merged.length!==(prev||[]).length)changed[k]=merged;
       }else if(k==='开展'||k==='闭展'){
@@ -126,8 +151,8 @@ const describe=({r,row})=>{
 const originals=read('展品');
 const byCode=new Map(originals.map(x=>[x.编号,x]));
 const patterns=[],pictures=[],objects=[],parents=new Map();
-const rootJP='WW-PAT-JP-KAMON',rootBook='WW-PAT-HQS-2021';
-const yi='WW-PAT-LSYI';
+const rootJP='WW-PAT-JP-KAMON',rootBook='WW-BIB-HQS-2021';
+const yi='WW-BIB-LSYZWWTP-2026';
 patterns.push({编号:yi,纹样名:'凉山彝族文物图谱·服装',层级:'图书总目',来源编号:'WW-BIB-LSYZWWTP-2026',Wiki链接:root+'#/asset/WW-BIB-LSYZWWTP-2026'});
 patterns.push({编号:rootJP,纹样名:'日本家纹',层级:'总目',Wiki链接:root+'#/asset/jp-kamon'},
   {编号:rootBook,纹样名:'中国经典纹样图鉴',层级:'图书总目',来源编号:'WW-BIB-HQS-2021',Wiki链接:root+'#/asset/WW-BIB-HQS-2021'});
@@ -153,18 +178,24 @@ for(const entry of entries){
 }
 console.log('分流',objects.length,patterns.length,pictures.length);
 sync('展品',objects);
+const bookIds=index(books,'编号');
+for(const row of [...pictures,...patterns]){
+  const id=bookIds.get(row.来源编号);
+  if(id)row.关联图书=refs([id]);
+}
 sync('影像资料',pictures);
-let savedPatterns=sync('纹样',patterns);
+const savedPatterns=sync('纹样',patterns);
 const ids=index(savedPatterns,'编号');
 if(apply&&[...parents.values()].some(key=>!ids.has(key)))throw Error('纹样缺少父记录');
+const links=patterns.filter(x=>parents.has(x.编号)).map(x=>({
+  编号:x.编号,纹样名:x.纹样名,Wiki链接:x.Wiki链接,
+  [parentField.name]:refs([ids.get(parents.get(x.编号))])
+}));
 if([...parents.values()].every(key=>ids.has(key))){
-  const links=patterns.map(x=>({编号:x.编号,纹样名:x.纹样名,Wiki链接:x.Wiki链接,
-    父记录:refs([ids.get(parents.get(x.编号))]),
-    子记录:refs([...parents].filter(([,p])=>p===x.编号).map(([k])=>ids.get(k)))}));
-  savedPatterns=sync('纹样',links);
-  if(apply)for(const row of links){
-    const saved=savedPatterns.find(x=>x.编号===row.编号);
-    for(const k of ['父记录','子记录'])if(row[k].some(v=>!saved[k]?.some(x=>x.id===v.id)))throw Error('层级缺失 '+row.编号);
+  const linked=index(sync('纹样',links),'编号');
+  if(apply)for(const row of read('纹样')){
+    const parent=parents.get(row.编号);
+    if(parent&&row[parentField.name]?.[0]?.id!==linked.get(parent))throw Error('层级缺失 '+row.编号);
   }
 }
 if(process.argv.includes('--thumbnails'))await import('./sync-lark-thumbnails.mjs');
