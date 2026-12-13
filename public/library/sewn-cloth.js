@@ -238,8 +238,18 @@ export function sewnCloth(root,color){
      draw();quiet=0;acc=0;
    }
    settle();
+   // Offline sampling and playback use shared seam particles before lace and collar finishing.
+   root.userData.clothSample=()=>({
+     positions:x.flatMap(p=>p.toArray()),links,
+     pinned:points.map(p=>!!(p.fixed||p.follow))
+   });
+   root.userData.bakedPose={count:x.length,apply(sample){
+     for(let i=0;i<x.length;i++)x[i].fromArray(sample,i*3);
+     draw();
+   }};
    root.userData.bindCloth=model=>{bind(model);settle()};
    root.userData.advance=(dt,turn=0,reset=false)=>{
+     if(root.userData.bakedPose.active)return false;
      if(reset){settle();return true}
      if(pose()||Math.abs(turn)>.0001)quiet=0;
      if(quiet>90)return false;

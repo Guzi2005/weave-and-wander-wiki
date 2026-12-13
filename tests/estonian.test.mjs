@@ -216,3 +216,24 @@ test('翻领自领窝上翻再落下，转身后仍连接前后片',async()=>{
    }
  }
 });
+
+test('Käised 烘焙抬臂与当前缝合网格匹配，支持反拖、插值和坏缓存拒绝',async()=>{
+ const {readKaisedBake}=await import('../public/library/kaised-bake.js');
+ const {buildEstonianBlouse}=await import('../public/library/estonian-model.js');
+ const shirt=buildEstonianBlouse(),cloth=shirt.userData.bakedPose;
+ const data=Uint8Array.from(readFileSync('public/assets/node-styles/kaised-lift.bin')).buffer;
+ assert.throws(()=>readKaisedBake(data,cloth.count+1));
+ assert.throws(()=>readKaisedBake(data.slice(0,-2),cloth.count));
+ const sample=readKaisedBake(data,cloth.count);
+ const low=sample(0).slice(),high=sample(45).slice();
+ assert.ok(low.some((v,i)=>Math.abs(v-high[i])>.2));
+ const next=sample(3).slice();
+ assert.ok(sample(1.5).every((v,i)=>Math.abs(v-(low[i]+next[i])/2)<1e-6));
+ cloth.active=true;
+ for(const angle of [0,45,38,0]){
+   cloth.apply(sample(angle));
+   assert.equal(shirt.userData.advance(1/30,.1),false);
+   shirt.traverse(m=>{if(m.geometry)assert.ok(m.geometry.attributes.position.array.every(Number.isFinite))});
+ }
+ assert.deepEqual(sample(0),low);
+});

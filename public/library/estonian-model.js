@@ -433,6 +433,7 @@ export function estonianOutfit({top,bottom,shoes,topColor,bottomColor,shoesColor
      const blouse=buildEstonianBlouse({sleeveEnd:estonianSleeve||kaisedDefaults.sleeveEnd,color:topColor||kaisedDefaults.color,flower:estonianFlower||kaisedDefaults.flower,...params.blouse});
      group.add(blouse);
      group.userData.bindCloth=blouse.userData.bindCloth;
+     group.userData.bakedPose=blouse.userData.bakedPose;
      group.userData.pattern=blouse.userData.pattern;
      group.userData.advance=blouse.userData.advance;
    }

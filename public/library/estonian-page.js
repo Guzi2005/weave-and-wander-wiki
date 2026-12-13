@@ -1,4 +1,5 @@
 import {moveShoulder} from './shoulder-motion.js';
+import {readKaisedBake} from './kaised-bake.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {wearableGLB,attachSmoothUnderbody} from './garment-patterns-model.js';
@@ -35,6 +36,7 @@ function page(id){
  <label ${['island','shift'].includes(key)?'hidden':''}>织纹配方<select data-fabric>${fabrics.map(f=>`<option value="${f.id}" ${f.id==='marine'?'selected':''}>${f.label}</option>`).join('')}</select></label>
  <label>皮革<select data-leather>${leathers.map(([c,t])=>`<option value="${c}">${t}</option>`).join('')}</select></label>
  ${key==='blouse'?'<label>袖口<select data-sleeve-end><option value="gathered">收口长袖</option><option value="open">敞口半袖 · 试配</option></select></label><label>抬臂试穿<input type="range" data-lift min="0" max="45" value="0"><output>0°</output></label>':''}
+ ${key==='blouse'?'<label>布料模式<select data-solver><option value="live">实时解算</option><option value="baked">NeDO 烘焙 · 实验</option></select></label><small data-bake-note>烘焙支持默认收口长袖，调整版型将切回实时解算。</small>':''}
  <fieldset><legend>${title}</legend>${ranges[key].map(r=>range(r,defaults[r[0]])).join('')}
  ${Object.keys(defaults).filter(k=>colors[k]&&!shoe).map(k=>`<label>${colors[k]}<input type="color" data-dye="${k}" value="${defaults[k]}"></label>`).join('')}</fieldset>
  ${key!=='skirt'?'':`<fieldset><legend>布面与底边</legend><canvas data-swatch width="320" height="96"></canvas><div data-pattern></div><div class="bur-actions"><button data-edit="stripes">增加色条</button><button data-edit="border">增加底边</button><button data-edit="reset">还原配方</button></div>
@@ -54,6 +56,41 @@ async function mount(root,signal,id){
  const [,kind,defaults,build,,,closeHeight,closeY]=specs[id],shoe=id==='pastlad';
  const $=s=>root.querySelector(s),stage=$('[data-est-stage]');
  let lift=0;
+ const mode=$('[data-solver]'),note=$('[data-bake-note]');
+ if(mode)mode.disabled=true;
+ let baked,loading=false;
+ function updateBake(){
+   if(!mode||!group)return;
+   const compatible=Object.keys(defaults).every(k=>part[k]===defaults[k]||['color','flower','leaf'].includes(k));
+   mode.disabled=!compatible;
+   if(!compatible)mode.value='live';
+   const cloth=group.userData.bakedPose;
+   cloth.active=!!baked&&mode.value==='baked';
+   if(cloth.active)cloth.apply(baked($('[data-lift]').valueAsNumber));
+   note.textContent=cloth.active?'16 帧插值 · 拖动抬臂可往返查看。转身不额外模拟惯性。':
+     !compatible?'恢复默认收口长袖版型后可启用烘焙。':
+     loading?'正在读取抬臂缓存…':'烘焙支持默认收口长袖，调整版型将切回实时解算。';
+ }
+ async function loadBake(){
+   if(!baked&&!loading&&mode.value==='baked'){
+     const count=group.userData.bakedPose.count;
+     loading=true;
+     updateBake();
+     try{
+       const response=await fetch('/assets/node-styles/kaised-lift.bin',{signal});
+       if(!response.ok)throw Error('缓存不可用');
+       const buffer=await response.arrayBuffer();
+       if(signal.aborted)return;
+       baked=readKaisedBake(buffer,count);
+     }catch{
+       if(signal.aborted)return;
+       mode.value='live';
+       note.textContent='缓存加载失败，继续实时解算。';
+       return;
+     }finally{loading=false}
+   }
+   redraw();
+ }
  function pose(){
    for(const side of ['L','R']){
      const arm=avatar.getObjectByName('UpperArm'+side);
@@ -79,6 +116,7 @@ async function mount(root,signal,id){
    avatar.add(group);
    pose();
    group.userData.bindCloth?.(avatar);
+   updateBake();
    if(kind==='skirt')$('[data-swatch]').getContext('2d').drawImage(group.getObjectByName('EstonianSkirt').material.map.image,0,0,320,96);
    viewer?.invalidate?.();
  }
@@ -96,8 +134,11 @@ async function mount(root,signal,id){
  },{signal});
  $('.bur-fields').addEventListener('input',({target:e})=>{
    const f=params.skirt.fabric,key=e.dataset.key;
+   if(e.matches('[data-solver]')){loadBake();return}
    if(e.matches('[data-lift]')){
      lift=e.valueAsNumber*Math.PI/180;
+     if(avatar)pose();
+     updateBake();
      e.nextElementSibling.value=e.value+'°';
      frame();
      viewer?.invalidate?.();return;
@@ -129,7 +170,9 @@ async function mount(root,signal,id){
    if(fmt==='png')a.href=clothCanvas(part.fabric).toDataURL();
    else{
      const mesh=fmt==='glb'?build({...part,withBelt:kind==='skirt'}):null;
-     const data=mesh?wearableGLB(mesh,id,part):JSON.stringify({id,params:part,panels:kind==='blouse'?group.userData.pattern?.():undefined},null,2);
+     const bakedDegrees=group?.userData.bakedPose?.active?$('[data-lift]').valueAsNumber:undefined;
+     if(mesh&&bakedDegrees!==undefined)mesh.userData.bakedPose.apply(baked(bakedDegrees));
+     const data=mesh?wearableGLB(mesh,id,part):JSON.stringify({id,params:part,bakedDegrees,panels:kind==='blouse'?group.userData.pattern?.():undefined},null,2);
      dispose(mesh);a.href=URL.createObjectURL(new Blob([data],{type:mesh?'model/gltf-binary':'application/json'}));
      setTimeout(()=>URL.revokeObjectURL(a.href),1500);
    }
