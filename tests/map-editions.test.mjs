@@ -67,3 +67,15 @@ test('十一国区划目录、边界和 GREG 历史分布图对应，保留混�
   assert.ok((await load('latvia-ethnography')).features.some(f=>f.properties.name.includes('、')));
   assert.equal((await load(mapEditions('ireland').provinces.file)).features.length,4);
 });
+
+test('日本民族志版保留北海道五处阿伊努人图斑，行政版注明国土交通省来源',async()=>{
+  const {japanMap}=await import('../public/library/map-editions.js');
+  const {features,source}=JSON.parse(await readFile(new URL('../public/library/japan-ethnography.geo.json',import.meta.url)));
+  assert.equal(mapEditions('japan').ethnic.book.url,source.url);
+  assert.deepEqual(features.map(f=>f.properties.nativeName),['Ainu','Japanese']);
+  assert.equal(features[0].geometry.coordinates.length,5);
+  const html=mapVersionSection(japanMap,'392',String);
+  assert.match(html,/国土交通省/);
+  assert.match(html,/country=japan&amp;layer=ethnic/);
+  assert.match(html,/WW-BIB-GREG-2010/);
+});

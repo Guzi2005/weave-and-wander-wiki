@@ -100,7 +100,9 @@ greg='https://icr.ethz.ch/data/greg/'
 def ethnography():
  r=shapefile.Reader(str(cache/'full.zip'),encoding='latin1')
  translations={}
- for line in """Kazakhs 哈萨克人
+ for line in """Ainu 阿伊努人
+Japanese 日本人
+Kazakhs 哈萨克人
 Uriankhai-Monchak 乌梁海蒙查克人
 Olöts 厄鲁特人
 Khalka-Mongols 喀尔喀蒙古人
@@ -182,10 +184,13 @@ US Americans 美国人（原图分类）""".splitlines():
   k,v=line.rsplit(' ',1)
   translations[k]=v
  historical={'MNG':'MG','LVA':'UR','EST':'UR','UKR':'UR','DEU':'GE,GW','GBR':'UK','IRL':'EI','BGR':'BU','FIN':'FI','FRA':'FR','USA':'US'}
+ # Japan already uses MLIT prefectures. Only use Natural Earth as a clipping mask here.
+ ne=shapefile.Reader(str(cache/'ne2.zip'))
+ japan=union_all([shape(ne.shape(x.oid).__geo_interface__).buffer(0) for x in ne.iterRecords() if x.adm0_a3=='JPN'])
+ historical['JPN']='JA'
  for iso,fips in historical.items():
-  c=countries[iso]
+  c={'key':'japan','mask':japan} if iso=='JPN' else countries[iso]
   key=c['key']
-  admin=json.loads((out/(key+'.geo.json')).read_text(encoding='utf8'))['features']
   mask=c['mask']
   zones=defaultdict(list)
   for row in r.iterShapeRecords(bbox=mask.bounds):
@@ -198,9 +203,14 @@ US Americans 美国人（原图分类）""".splitlines():
   for i,(names,parts) in enumerate(sorted(zones.items())):
    props=dict(id=iso+'-GREG-'+str(i+1),name='、'.join(translations[t] for t in names),nativeName=' / '.join(names))
    features.append(feature(props,union_all(parts)))
+  if iso=='JPN':
+   # Reuse the same simplified edges for the five enclaves and the surrounding polygon.
+   ainu,japanese=features
+   japanese['geometry']=mapping(shape(japanese['geometry']).difference(shape(ainu['geometry'])))
   print(iso,len(features))
   save(key+'-ethnography.geo.json',dict(type='FeatureCollection',source=dict(url=greg,edition='GREG 2010'),features=features))
   if iso=='IRL':
+   admin=json.loads((out/(key+'.geo.json')).read_text(encoding='utf8'))['features']
    features=[]
    for line in ['Ulster 阿尔斯特 CN DL MN','Connacht 康诺特 G LM MO RN SO','Munster 芒斯特 CE CO KY LK TA WD','Leinster 伦斯特 CW D KE KK LS LD LH MH OY WH WX WW']:
     en,zh,*codes=line.split()

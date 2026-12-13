@@ -119,6 +119,17 @@ export async function mountAtlasMap(host,{footer,credits,country='',region='',fo
     if(theme){
       const {book}=views[theme];
       const a=document.createElement('a');a.href=book?'#/asset/'+book.id:views[theme].url;a.textContent='图源';scope.append(a);
+      if(country==='japan'&&theme==='ethnic'){
+        const legend=document.createElement('div');
+        legend.className='av-japan-legend';
+        for(const path of layer.querySelectorAll('.av-divisions[data-layer="ethnic"] .av-face[data-division="japan"]')){
+          const name=path.dataset.name.split(' · ')[0];
+          const item=button(legend,name,'聚焦'+name+'分布区',()=>activate(path,true));
+          item.classList.add([...path.classList].find(cls=>cls.startsWith('lt-swatch-')));
+          item.setAttribute('aria-pressed',String(path===selected));
+        }
+        if(legend.childElementCount)scope.append(legend);
+      }
       if(selected?.dataset.ref){
         const ref=document.createElement('a');ref.href=selected.dataset.url;ref.textContent='查看图版';ref.title=selected.dataset.ref;
         if(country==='poland')ref.textContent=ref.title;
@@ -312,7 +323,7 @@ export async function mountAtlasMap(host,{footer,credits,country='',region='',fo
         id:'ethno:'+tag.id,name:tag.name,d:units.filter(unit=>unit.tags.includes(tag.id)).map(unit=>geometryPath(unit.geometry,subdivisionPoint)).join(' ')
       }))).catch(error=>{datasets.delete(datasetKey);throw error;}));
     }
-    if(id==='japan' && !datasets.has(id)){
+    if(id==='japan' && !theme && !datasets.has(id)){
       datasets.set(id,loadJapanShapes(subdivisionPoint,options).catch(error=>{datasets.delete(id);throw error;}));
     }
     if(!datasets.has(datasetKey)){
@@ -346,7 +357,7 @@ export async function mountAtlasMap(host,{footer,credits,country='',region='',fo
       if(!['lithuania','finland','ukraine','france','usa'].includes(id)&&!edition?.points)group.setAttribute('clip-path','url(#atlas-clip-'+id+')');
       layer.append(group);
       for(const [index,row] of rows.entries()){
-        if(id==='japan'&&row.id.length>12)continue;
+        if(id==='japan'&&!theme&&row.id.length>12)continue;
         if(id==='lithuania'&&!row.id){
           const area=svgNode('path',{class:row.isPark?'av-lt-park':'av-lt-excluded',fill:'#fff','fill-rule':'evenodd',d:row.d,'data-name':row.name});
           const title=svgNode('title');title.textContent=row.name;area.append(title);group.append(area);continue;
@@ -355,7 +366,7 @@ export async function mountAtlasMap(host,{footer,credits,country='',region='',fo
         const title=theme&&row.nativeName?row.name+' · '+row.nativeName:row.name;
         const path=face(row.d,title,row.id,null,group);
         if(edition?.points)Object.assign(path.dataset,{ref:row.ref,url:row.url});
-        else if(theme)path.classList.add('lt-swatch-'+(index%10));
+        else if(theme)path.classList.add('lt-swatch-'+(id==='japan'?(row.nativeName==='Ainu'?6:3):index%10));
         path.dataset.division=id;
         if(id==='lithuania')path.classList.add(lithuaniaSwatch(ltLayer,index));
       }

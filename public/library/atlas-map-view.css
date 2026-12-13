@@ -36,3 +36,6 @@
 .av-name{max-width:70%}
 .av-scope.av-overview{max-height:min(26dvh,9rem);overflow:auto;overscroll-behavior:contain}
 .av-scope.av-overview button{padding:.36rem .52rem}
+.av-japan-legend{display:flex;flex-basis:100%;border-top:1px solid var(--line)}
+.av-japan-legend button{display:inline-flex;align-items:center;gap:.4em}
+.av-japan-legend button::before{content:'';width:.85em;height:.85em;background:var(--lt-fill);border:1px solid #5f8a80b3}

@@ -19,6 +19,8 @@ const editions={
 };
 const gregNote='GREG（2010）依据苏联《世界民族图集》整理历史族群分布。混居区并列显示族名，原图分类沿用当时的称谓。留白表示图源未覆盖，不代表无人居住。';
 for(const {key} of Object.values(additions))editions[key]={ethnic:['GREG','GREG-2010',gregNote]};
+export const japanMap={key:'japan',type:'都道府县'};
+editions.japan={ethnic:['GREG','GREG-2010',gregNote+' 日本部分只列日本人和阿伊努人两类。北海道的五处阿伊努人图斑不代表其全部传统活动范围，原图也未单列琉球人。']};
 export function mapEditions(country){
   const views={};
   for(const [key,[suffix,id,note]] of Object.entries(editions[country]||{})){
@@ -34,7 +36,7 @@ export function mapEditions(country){
 }
 
 export function mapVersionSection(country,code,esc){
-  const admin=country.key==='latvia'?'<a href="https://www.geoboundaries.org/api/current/gbOpen/LVA/ADM1/">Geoportal of Latvia / geoBoundaries 2021</a> · CC BY 4.0。按 2025 年 7 月调整，将瓦拉克利亚尼并入马多纳。':country.key==='russia'?
+  const admin=country.key==='japan'?'<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html">日本国土交通省 · 国土数值信息 N03</a> · 2025 年 1 月 1 日':country.key==='latvia'?'<a href="https://www.geoboundaries.org/api/current/gbOpen/LVA/ADM1/">Geoportal of Latvia / geoBoundaries 2021</a> · CC BY 4.0。按 2025 年 7 月调整，将瓦拉克利亚尼并入马多纳。':country.key==='russia'?
     '<a href="https://www.geoboundaries.org/">geoBoundaries</a> · OpenStreetMap 贡献者 / Wambacher，ODbL 1.0':
     '<a href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/">Natural Earth 1∶1000 万一级行政区</a>';
 

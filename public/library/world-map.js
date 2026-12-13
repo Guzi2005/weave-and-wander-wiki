@@ -1,4 +1,4 @@
-import {mapVersionSection} from './map-editions.js';
+import {japanMap,mapVersionSection} from './map-editions.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
 import {worldPeoples,peopleById} from './world-peoples.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
@@ -147,8 +147,8 @@ export function renderWorldArticle(id,data,records=[],knowledge=null){
     return '<h1>'+esc(countries[0]?.regionName||'大洲')+'</h1>'+regionSection(id,'subregions','国家与地区',regionCardGrid(children))+
       regionSection(id,'local-entries','本地区收录条目',regionCardGrid(matchTechniques({region:id})));
   }
-  const countryCode=id.slice(6,9),country=adminCountries[countryCode];
-  if(country&&id.startsWith('world-'+countryCode+'-')){
+  const countryCode=id.slice(6,9),country=countryCode==='392'?japanMap:adminCountries[countryCode];
+  if(country?.rows&&id.startsWith('world-'+countryCode+'-')){
     const division=country.rows.find(row=>row.id.toLowerCase()===id.slice(10));
     if(division){
       const href=divisionHref(countryCode,division);
