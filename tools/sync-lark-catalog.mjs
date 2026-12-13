@@ -1,3 +1,4 @@
+import {patternDirectories,patternDirectory} from '../public/library/pattern-directories.js';
 // 从本地公开目录单向同步。默认预演，--apply 写入。凭据由 lark-cli 管理。
 import {apply,call,read,tables,root} from './lark-client.mjs';
 import {buildPageCatalog} from '../public/library/admin-page-model.js';
@@ -151,11 +152,11 @@ const describe=({r,row})=>{
 const originals=read('展品');
 const byCode=new Map(originals.map(x=>[x.编号,x]));
 const patterns=[],pictures=[],objects=[],parents=new Map();
-const rootJP='WW-PAT-JP-KAMON',rootBook='WW-BIB-HQS-2021';
-const yi='WW-BIB-LSYZWWTP-2026';
-patterns.push({编号:yi,纹样名:'凉山彝族文物图谱·服装',层级:'图书总目',来源编号:'WW-BIB-LSYZWWTP-2026',Wiki链接:root+'#/asset/WW-BIB-LSYZWWTP-2026'});
-patterns.push({编号:rootJP,纹样名:'日本家纹',层级:'总目',Wiki链接:root+'#/asset/jp-kamon'},
-  {编号:rootBook,纹样名:'中国经典纹样图鉴',层级:'图书总目',来源编号:'WW-BIB-HQS-2021',Wiki链接:root+'#/asset/WW-BIB-HQS-2021'});
+const rootJP='WW-PAT-JP-KAMON';
+patterns.push({编号:rootJP,纹样名:'日本家纹',层级:'总目',Wiki链接:root+'#/asset/jp-kamon'});
+for(const d of patternDirectories){
+  patterns.push({编号:d.id,纹样名:d.title,层级:'总目',来源编号:d.bookId,Wiki链接:root+'#/asset/'+d.id});
+}
 for(const entry of entries){
   const {r}=entry, item=describe(entry),old=byCode.get(r.id);
   if((r.museumObject&&r.source?.author&&r.source?.url)||r.id==='WW-LIMIS-ZM-E-1819'){
@@ -170,8 +171,7 @@ for(const entry of entries){
     continue;
   }
   const code=patternCode(r.id,r.category);
-  const book=r.source?.record_id==='WW-BIB-HQS-2021';
-  const parent=r.id.startsWith('WW-LSYI-')?yi:book?rootBook:r.blackSilk?rootJP:r.collection_id==='jp_sakura'?rootJP+'-SAKURA':null;
+  const parent=patternDirectory(r)?.id||(r.blackSilk?rootJP:r.collection_id==='jp_sakura'?rootJP+'-SAKURA':null);
   if(parent)parents.set(code,parent);
   patterns.push({...data,编号:code,纹样名:展品名,层级:r.blackSilk?'纹系':'单纹',
     分类:r.blackSilk?.tags.join('、')||r.tagIds?.join('、'),书页:Array.isArray(r.source?.pages)?r.source.pages.join('–'):r.source?.pages,原站序号:r.blackSilkNumber});

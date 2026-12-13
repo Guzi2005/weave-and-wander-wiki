@@ -1,3 +1,4 @@
+import {patternDirectories,patternDirectory} from './pattern-directories.js';
 import {institutionReference} from './institution-reference.js';
 import {geography,recordHref,archiveCode} from './geography.js';
 import {peopleById} from './world-peoples.js';
@@ -214,10 +215,18 @@ export function createAssetPreview(data){
       return `<nav class="ap-directory" aria-label="服饰图鉴栏目">${tiles.join('')}</nav>`;
     }
     const filtered=items.filter(item=>item.kind===filter&&!item.group);
-    if(filter==='motifs' && filtered.some(item=>item.record?.blackSilk)){
-      const entry={id:'jp-kamon',kind:'motifs',title:'家纹',cover:'/assets/patterns/sakura/14.png'};
-      const others=filtered.filter(item=>item.record?.source?.site_id!=='black-silk');
-      return `<div class="lr-masonry ap-filter-results">${[entry,...others].map(card).join('')}</div>`;
+    if(filter==='motifs'){
+      const groups=[];
+      if(filtered.some(item=>item.record?.blackSilk)){
+        groups.push({id:'jp-kamon',kind:'motifs',title:'日本家纹',cover:'/assets/patterns/sakura/14.png'});
+      }
+      for(const directory of patternDirectories){
+        const cover=filtered.find(item=>patternDirectory(item.record)===directory&&item.cover)?.cover;
+        if(cover)groups.push({...directory,kind:'motifs',cover});
+      }
+      const others=filtered.filter(item=>!patternDirectory(item.record)&&item.record?.source?.site_id!=='black-silk');
+      return `<nav class="ap-pattern-directories" aria-label="纹样总目">${groups.map(card).join('')}</nav>
+        ${others.length?`<div class="lr-masonry ap-filter-results">${others.map(card).join('')}</div>`:''}`;
     }
     if(filter==='colors')return `<div class="lr-masonry ap-filter-results">
       <a class="ap-card ap-kind-colors" href="#/asset/color-spectrum">
@@ -639,13 +648,16 @@ export function createAssetPreview(data){
     const kamon=item.record?.blackSilk;
     const variant=selectedKamonVariant(kamon,params);
     const geo=geography(item.record?.id);
-    if(geo){
+    const directory=patternDirectory(item.record);
+    if(directory){
+      path.splice(0,path.length,['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],[directory.title,assetHref(directory.id)]);
+    }else if(geo){
       path.splice(0,path.length,['地图','#/atlas']);
       if(geo.parent!=='abroad')path.push([item.record.source.regionLabel||item.record.place,'#/region/'+geo.parent]);
       const area=byId.get(item.record.region_parent_id);
       if(area)path.push([area.title,recordHref(area.id)]);
     }else if(website?.id==='black-silk'){
-      path.push(['家纹',kamonDirectoryHref]);
+      path.push(['日本家纹',kamonDirectoryHref]);
       if(variant)path.push([item.title,assetHref(item.id)]);
     }else if(website)path.splice(0,path.length,['研究资料','#/research'],[website.kind==='institutions'?'人文机构':'站点','#/research/'+website.kind],[website.title,researchEntryHref(website)]);
     if (item.group==='hats') path.push(['帽子',assetHref('node-hats')]);
@@ -760,9 +772,18 @@ export function createAssetPreview(data){
           <div class="iv-hint">滚轮旋转浏览 · 拖拽自由探索 · 点击转转盘</div>
         </dialog>`;
     }
+    const directory=patternDirectories.find(d=>d.id===slug);
+    if(directory){
+      current=null;
+      const children=items.filter(item=>item.kind==='motifs'&&patternDirectory(item.record)===directory);
+      return `${breadcrumbHTML(['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],directory.title)}
+        <h1>${escape(directory.title)}</h1>
+        <p class="ap-directory-source">${children.length} 条纹样 · 来源 <a href="${assetHref(directory.bookId)}">《${escape(directory.bookTitle)}》</a></p>
+        <div class="lr-masonry ap-filter-results">${children.map(card).join('')}</div>`;
+    }
     if(slug==='jp-kamon'){
       current=null;
-      return `${breadcrumbHTML(['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],'家纹')}<h1>家纹</h1>${blackSilkDirectory()}`;
+      return `${breadcrumbHTML(['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],'日本家纹')}<h1>日本家纹</h1>${blackSilkDirectory()}`;
     }
     current=byId.get(slug)||byId.get('images-'+slug);
     // 旧配方直链落到宿主模型页，并按直链选中对应预设；?preset= 走同一条路。

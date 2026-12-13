@@ -1,3 +1,4 @@
+import {patternDirectories,patternDirectory} from './pattern-directories.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
 import {recordHref,archiveCode,geography} from './geography.js';
 import {worldPeoples} from './world-peoples.js';
@@ -41,6 +42,11 @@ export function loadSiteIndex() {
     const research = withResearchPresets(bootstrap?.data?.researchResources || []);
     const items = [];
 
+    for(const d of patternDirectories){
+      const sample=records.find(r=>patternDirectory(r)===d);
+      if(sample)items.push({group:'服饰与纹样',title:d.title,sub:'纹样总目',href:recordHref(d.id),
+        cover:coverForRecord(sample,assets),wanderBucket:'motifs',rich:true,search:fold([d.id,d.title,d.bookTitle].join(' '))});
+    }
     for (const r of records) {
       const isBook = r.collection_id === 'costume_books' || r.collection_id === 'bibliography';
       const isKamon = Boolean(r.blackSilk);

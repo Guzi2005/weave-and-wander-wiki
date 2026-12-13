@@ -186,3 +186,22 @@ test('头带与发带归集海贝和诺斯头环，腿套保留独立入口',()=
   assert.match(preview.render('asset:node-norse-band'),/羊毛/);
   assert.match(preview.render('asset:node-leg-warmers'),/下摆/);
 });
+
+test('书源纹样在首页只展示总目，详情可回到总目并访问来源书',()=>{
+  const records=[
+    {id:'WW-PAT-001',title:'八达晕纹',category:'纹样',source:{record_id:'WW-BIB-HQS-2021'},media:[{role:'source',path:'/sample.jpg'}]},
+    {id:'WW-LSYI-P018-03',title:'纹饰局部',category:'纹样',source:{record_id:'WW-BIB-LSYZWWTP-2026'},media:[{role:'source',path:'/sample2.jpg'}]}
+  ];
+  const preview=createAssetPreview({...data,records});
+  const home=preview.render('assets','motifs');
+  assert.doesNotMatch(home,/八达晕纹|纹饰局部/);
+  for(const [i,r] of records.entries()){
+    const id='WW-PAT-GROUP-00000'+(i+1);
+    assert.ok(home.includes('#/asset/'+id));
+    const page=preview.render('asset:'+id);
+    assert.ok(page.includes('#/asset/'+r.source.record_id));
+    assert.ok(page.includes('#/asset/images-'+r.id));
+    assert.ok(!page.includes(records[1-i].title));
+    assert.ok(preview.render('asset:images-'+r.id).includes('#/asset/'+id));
+  }
+});
