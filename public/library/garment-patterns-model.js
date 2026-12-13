@@ -1242,6 +1242,7 @@ export function wearableGLB(model,kind,parameters = {}) {
     }) - 1;
     if(patch){
       if(part.name==='YudenMotif')doc.materials[mat].alphaMode='BLEND';
+      if(part.material.alphaTest>0)Object.assign(doc.materials[mat],{alphaMode:'MASK',alphaCutoff:part.material.alphaTest});
       doc.materials[mat].pbrMetallicRoughness.baseColorTexture={index:textures.get(patch)};
     }
     const attrs = { POSITION: pos, NORMAL: normal, ...(uv !== null ? { TEXCOORD_0: uv } : {}) };

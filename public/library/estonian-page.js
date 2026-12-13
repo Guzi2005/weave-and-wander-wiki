@@ -72,7 +72,7 @@ async function mount(root,signal,id){
    const cloth=group.userData.bakedPose;
    cloth.active=!!baked&&mode.value==='baked';
    if(cloth.active)cloth.apply(baked($('[data-lift]').valueAsNumber));
-   note.textContent=cloth.active?'16 帧插值 · 拖动抬臂可往返查看。转身不额外模拟惯性。':
+   note.textContent=cloth.active?'16 帧插值 · 拖动抬臂可往返查看。转身时上衣不模拟惯性。'+(kind==='simuna'?'垂带和发辫仍实时解算。':''):
      !compatible?'恢复默认收口长袖版型后可启用烘焙。':
      loading?'正在读取抬臂缓存…':'烘焙支持默认收口长袖，调整版型将切回实时解算。';
  }
@@ -209,12 +209,12 @@ async function mount(root,signal,id){
      model.add(new T.HemisphereLight(0xfffaf0,0xa39894,1.7),sun);
      redraw();stage.dataset.ready='true';
    },
-   onFrame(dt,yaw,turn){
+   onFrame(dt,yaw,turn,{reset=false}={}){
      pose();
      const before=spin;spin=Math.max(0,spin-dt);
      const delta=Math.PI*(Math.cos(Math.PI*spin/1.8)-Math.cos(Math.PI*before/1.8));
      avatar.rotation.y+=delta;
-     return group.userData.advance?.(dt,turn+delta)||!!delta;
+     return group.userData.advance?.(dt,turn+delta,reset)||!!delta;
    },onError(){$('[role=status]').textContent='模特加载失败，请刷新重试。';}
  });
  signal.addEventListener('abort',()=>{dispose(group);dispose(headdress);viewer.cleanup();},{once:true});

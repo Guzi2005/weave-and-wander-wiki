@@ -282,7 +282,8 @@ test('turns leave the knot fixed while the two tails lag, curl and settle',()=>{
   const positions=ribbon.geometry.attributes.position.array,rest=positions.slice();
   const fixedStart=cols*2*3*tailRows;
   const span=(a,i)=>Math.hypot(...[0,1,2].map(k=>a[i+k]-a[i+k+cols*6]));
-  assert.ok(head.userData.advance(1/60,.2));
+  // A bounded angular acceleration needs several substeps to move the tip.
+  for(let i=0;i<5;i++)assert.ok(head.userData.advance(1/60,.05));
   assert.deepEqual(positions.slice(fixedStart,-fixedStart),rest.slice(fixedStart,-fixedStart));
   assert.ok(Math.abs(positions[0]-rest[0])>.02);
   assert.ok(Math.abs(positions.at(-3)-rest.at(-3))>.02);
@@ -346,4 +347,25 @@ test('colour helpers preserve the requested ribbon and crown tint metadata', () 
   assert.deepEqual(read(crown.material.userData.hatColor), { r: 10, g: 27, b: 61 });
   assert.deepEqual(read(ribbon.material.userData.ribbonColor), { r: 244, g: 184, b: 200 });
   assert.equal(crown.material.map, null, 'Node has no DOM canvas; geometry/material still works');
+});
+
+test('Simuna cloth and braid respond independently to the same turn at 30, 60 and 120 Hz', () => {
+  const samples = [30, 60, 120].map(fps => {
+    const head = buildSimunaHead();
+    const vertices = name => head.getObjectByName(name).geometry.attributes.position.array;
+    const ribbon = vertices('SimunaRibbon'), braid = vertices('SimunaBraidStrand0');
+    const rest = ribbon.slice(), hair = braid.slice();
+    for (let frame = 0; frame < fps * .3; frame++) head.userData.advance(1 / fps, 3 / fps);
+    const tail = ribbon[0] - rest[0], tip = braid.at(-3) - hair.at(-3);
+    assert.ok(tail > tip && tip > .02);
+    assert.equal(braid[0], hair[0]);
+    assert.ok(Math.abs(tail - (ribbon.at(-3) - rest.at(-3))) > .001);
+    head.userData.advance(0, 0, true);
+    assert.deepEqual(ribbon, rest);
+    assert.deepEqual(braid, hair);
+    return [tail, tip];
+  });
+  for (const sample of samples.slice(1)) {
+    sample.forEach((value, i) => assert.ok(Math.abs(value - samples[0][i]) < 1e-5));
+  }
 });

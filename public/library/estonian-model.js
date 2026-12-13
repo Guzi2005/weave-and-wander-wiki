@@ -1,4 +1,4 @@
-import {simunaFabric,buildSimunaApron,brassClasp} from './simuna.js';
+import {simunaFabric,buildSimunaApron,brassClasp,simunaLinen,simunaLace} from './simuna.js';
 import {sewnCloth} from './sewn-cloth.js';
 import * as T from '../vendor/three/build/three.module.js';
 const {sin,cos,PI}=Math, tau=2*PI;
@@ -207,23 +207,6 @@ function embroideredLinen(p){
    ctx.bezierCurveTo(x+45,-7,x+86,-60,x+128,-25);ctx.stroke();
    ctx.beginPath();ctx.moveTo(x+52,-26);ctx.quadraticCurveTo(x+39,-49,x+55,-77);ctx.stroke();
    for(const [dx,y,t] of [[20,-21,-.7],[48,-48,-1.05],[48,-40,.8],[86,-34,.54],[112,-32,-.36]])petal(x+dx,y,7,17,t,p.leaf);
-   if(p.simuna){
-     const navy=p.leaf;
-     for(const side of [-1,1]){
-       petal(x+58+side*22,-57,16,27,side*.45,p.flower);
-       petal(x+58+side*31,-57,7,26,side*.64,navy);
-     }
-     ctx.save();ctx.beginPath();ctx.ellipse(x+58,-61,15,34,0,0,tau);ctx.clip();
-     ctx.fillStyle=navy;ctx.fillRect(x+42,-98,32,72);
-     ctx.fillStyle=i%2?'#fff8eb':p.flower;
-     for(let k=0;k<12;k++)for(let j=0;j<6;j++)if(!((k+j*i)%2))ctx.fillRect(x+40+j*6,-97+k*6,6,6);
-     ctx.restore();
-     ctx.strokeStyle='#8a2a45';ctx.lineWidth=2;
-     for(const y of [-116,-6]){
-       ctx.beginPath();for(let j=0;j<=16;j++)ctx.lineTo(x+8*j,y+6*(j%2));ctx.stroke();
-     }
-     continue;
-   }
    for(let j=0;j<8;j++)petal(x+54,-86,8,14,j*PI/4,i%2?p.flower:'#dd7931');
    ctx.fillStyle='#ebad37';ctx.beginPath();ctx.arc(x+54,-86,8,0,tau);ctx.fill();
    for(let j=0;j<5;j++)petal(x+97,-62,4,7,j*tau/5,i%2?'#3a6894':p.flower);
@@ -241,6 +224,7 @@ export function buildEstonianBlouse(options={}){
  const mix=T.MathUtils.lerp;
  // The front and back share the shoulder and side stitches. Leave an
  // armhole and four open intervals at each underarm for the square gusset.
+ let woven,laceMap;
  function body(f,front){
    const piece=panel(f>0?'KaisedLinen':'KaisedBack',W,H,(i,j,u,v,right)=>{
      const t=2*u-1,b=Math.abs(t),side=Math.sign(t);
@@ -264,7 +248,7 @@ export function buildEstonianBlouse(options={}){
      return particle(x,y,f*z,'Spine',(!j&&b<=.61)||(split&&!b&&j<4));
    },(u,v)=>[panelWidth*(u-.5)*(1+(p.hemEase-1)*Math.max(0,(v*H-A)/(H-A))),.355*p.length*v],(u,v)=>[(f>0?u:2-u)*.5,1-v],f>0?slit:null,v=>mix(.626/p.width,1,T.MathUtils.smoothstep(v,0,.68)));
    if(typeof document!=='undefined'){
-     const m=piece.mesh.material;m.color.set('#fff');m.map=embroideredLinen(p);
+     const m=piece.mesh.material;m.color.set('#fff');m.map=woven??=(p.simuna?simunaLinen(p):embroideredLinen(p));
    }
    return piece;
  }
@@ -299,6 +283,12 @@ export function buildEstonianBlouse(options={}){
      points[id].follow={a,b,t:t-l,dy};return id;
    },(u,v)=>[panelWidth*u,.012*v]);
    lace.mesh.material.color.set('#f2eadb');
+   if(p.simuna&&typeof document!=='undefined'){
+     lace.mesh.name='SimunaLace';
+     lace.mesh.material.map=laceMap??=simunaLace();
+     lace.mesh.material.alphaTest=.24;
+     lace.mesh.material.color.set('#fffefa');
+   }
  }
  // One doubled rectangular collar, turned outwards. The short ends do
  // not meet at the throat. Follow the neckline from front to back and around.
@@ -321,11 +311,26 @@ export function buildEstonianBlouse(options={}){
  const rowEnd=new T.Vector3(),avg=new T.Vector3();
  const clasp=p.simuna?brassClasp(p.buttonSize):null;
  if(clasp)root.add(clasp);
+ const sleeveFronts=new Set();
  function turnCollar(display){
    if(clasp){
+     // Keep the inner sleeve behind the free embroidered front at rest.
+     for(const id of sleeveFronts){
+       const q=display[id],fade=T.MathUtils.smoothstep;
+       const weight=fade(q.y,1.39,1.56)*(1-fade(q.y,1.68,1.79))*(1-fade(Math.abs(q.x),.21,.3));
+       q.z-=.05*weight*fade(q.z,0,.105);
+     }
      const a=display[front.at(W/2,7)],b=display[front.at(W/2,7,true)];
      clasp.position.copy(a).lerp(b,.5);
-     clasp.position.z+=.014;
+     // Stay on the placket centre, above the linen and between the red rows.
+     clasp.position.x*=.14;
+     clasp.position.y+=.001;
+     clasp.position.z=Math.max(.196,clasp.position.z+.017);
+     for(let j=0;j<slit.rows;j++){
+       const left=display[front.at(W/2,j)],right=display[front.at(W/2,j,true)];
+       const width=j<7?.012*(1-j/7):j===8?.003:0;
+       left.x=clasp.position.x-width;right.x=clasp.position.x+width;
+     }
    }
    for(let i=0;i<=40;i++){
      const leaf=edgePoints[i],angle=tau*i/40;
@@ -393,6 +398,7 @@ export function buildEstonianBlouse(options={}){
        points[id].yoke=1-j/9;
      }
      points[id].elbowBlend=T.MathUtils.smoothstep(v,open?.65:.38,open?1:.68);
+     if(p.simuna&&j>G)sleeveFronts.add(id);
      if(!i)sleeveSeam[j]=id;
      return id;
    },(u,v)=>[u*.875*p.fullness,v*(open?.363:.572)*p.sleeve],undefined,null,v=>{

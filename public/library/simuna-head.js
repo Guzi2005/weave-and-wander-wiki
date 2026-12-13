@@ -1,3 +1,4 @@
+import {headDrape} from './simuna-drape.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {
   SCALP_CENTER,
@@ -802,56 +803,6 @@ function buildBow(p, materials) {
   bow.name='SimunaBow';
   bow.position.copy(crownPoint(Math.PI,.47,CROWN_CLEARANCE+.003).point);
   bow.add(mesh);
-  // Integrate the two lowest bending modes of each hanging end. Rebuild
-  // from rotated rest segments so the centreline cannot stretch on a turn.
-  const pos=geometry.attributes.position,rest=pos.array.slice();
-  const ends=[-1,1].map(sign=>({
-    sign,root:sign<0?tailRows:count-1-tailRows,
-    length:(sign<0 ? .986 : .91)*p.ribbonLength,
-    swing:0,velocity:0,lag:0,rate:0,
-  }));
-  const delta=new T.Vector3(),origin=new T.Vector3(),v=new T.Vector3();
-  bow.userData.advance=(dt,turn=0,reset=false)=>{
-    let changed=false;
-    for(const state of ends){
-      const {root,sign,length}=state;
-      if(!turn&&!state.swing&&!state.lag&&!state.velocity&&!state.rate)continue;
-      changed=true;
-      if(reset)state.swing=state.velocity=state.lag=state.rate=0;
-      else {
-        state.swing=clamp(state.swing+turn*.62/length,-.42,.42);
-        const duration=clamp(dt,0,.08),steps=Math.ceil(duration*120);
-        for(let i=0;i<steps;i++){
-          const h=duration/steps;
-          state.velocity-=h*(22/length*Math.sin(state.swing)+4.2*state.velocity);
-          state.swing+=h*state.velocity;
-          state.rate+=h*(55/length*(state.swing-state.lag)-6.5*state.rate);
-          state.lag+=h*state.rate;
-        }
-        if(Math.abs(state.swing)+Math.abs(state.lag)+Math.abs(state.velocity)+Math.abs(state.rate)<.0003)
-          state.swing=state.velocity=state.lag=state.rate=0;
-      }
-      origin.copy(frames[root].center);
-      for(let i=1;i<=tailRows;i++){
-        const row=root+i*sign,center=frames[row].center,t=i/tailRows;
-        const angle=lerp(state.swing,state.lag,t)*smoothstep(t,0,.36);
-        const c=Math.cos(angle),s=Math.sin(angle);
-        delta.copy(center).sub(frames[row-sign].center);
-        origin.x+=c*delta.x-s*delta.y;
-        origin.y+=s*delta.x+c*delta.y;
-        origin.z+=delta.z;
-        for(let j=row*cols*2;j<(row+1)*cols*2;j++){
-          v.fromArray(rest,j*3).sub(center);
-          pos.setXYZ(j,origin.x+c*v.x-s*v.y,origin.y+s*v.x+c*v.y,origin.z+v.z);
-        }
-      }
-    }
-    if(changed){
-      pos.needsUpdate=true;
-      geometry.computeVertexNormals();
-    }
-    return changed;
-  };
   return bow;
 }
 
@@ -1111,7 +1062,6 @@ export function buildSimunaHead(p = {}) {
     const silverRim = buildSilverRim(materials);
     const bow=buildBow(params,materials);
     hat.add(outside, lining, silverRim, crownSeam(materials), bow);
-    root.userData.advance=bow.userData.advance;
     hat.userData = {
       crown: {
         clearance: CROWN_CLEARANCE,
@@ -1125,5 +1075,6 @@ export function buildSimunaHead(p = {}) {
   }
 
   if (params.braid) root.add(buildBraid(params, materials));
+  root.userData.advance=headDrape(root);
   return root;
 }
