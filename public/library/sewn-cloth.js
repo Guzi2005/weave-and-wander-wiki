@@ -83,8 +83,8 @@ export function sewnCloth(root,color){
        if(frames.size)tmp.applyMatrix4(frames.get('Spine').matrix);
        delta.copy(joint).sub(tmp);
        center.copy(joint);
-       center.x+=Math.sign(origin.x)*.021;
-       center.y+=.009;
+       center.x+=Math.sign(origin.x)*.009;
+       center.y-=.006;
        center.z+=.005;
      }
    }
@@ -105,8 +105,15 @@ export function sewnCloth(root,color){
      for(let i=0;i<x.length;i++){
        const p=points[i],target=goal[i];
        tmp.copy(p.rest).applyMatrix4(frames.get(p.bone).matrix);
+       if(p.elbowBlend!==undefined){
+         const side=p.bone.slice(-1);
+         tmp.copy(p.rest).applyMatrix4(frames.get('UpperArm'+side).matrix);
+         shoulder.copy(p.rest).applyMatrix4(frames.get('Forearm'+side).matrix);
+         tmp.lerp(shoulder,p.elbowBlend);
+       }
        if(!p.fixed&&(p.bone==='Spine'||p.shoulderBlend!==undefined)){
          const girdle=shoulders[p.rest.x<0?0:1];
+         if(p.bone==='Spine'&&p.shoulderBlend)tmp.copy(p.rest).applyMatrix4(frames.get(p.rest.x<0?'UpperArmL':'UpperArmR').matrix);
          const pull=T.MathUtils.smoothstep(Math.abs(p.rest.x),.10,.208)
            *T.MathUtils.smoothstep(p.rest.y,1.64,1.805);
          shoulder.copy(p.rest).applyMatrix4(frames.get('Spine').matrix).addScaledVector(girdle.delta,pull);
@@ -123,14 +130,23 @@ export function sewnCloth(root,color){
        const p=x[i];
        // Shirt clearance includes the linen shift. Narrow the collider above the shoulders.
        const f=T.MathUtils.smoothstep(p.y,1.795,1.985);
-       const rx=.239-.139*f,rz=.188-.101*f;
+       const rx=.225-.125*f,rz=.188-.101*f;
        const q=p.x*p.x/(rx*rx)+p.z*p.z/(rz*rz);
        if(q<1&&q>1e-9){const k=1/Math.sqrt(q);p.x*=k;p.z*=k}
 
+       // A sloped collarbone-to-arm envelope, following shoulder elevation.
+       const shoulder=shoulders[p.x<0?0:1];
+       const dx=Math.abs(p.x),depth=Math.abs(p.z-.005);
+       if(dx>.09&&dx<.337&&depth<.105&&p.y>shoulder.center.y+.012){
+         const lift=shoulder.delta.y;
+         const crown=1.95-.38*(dx-.11)-2.9*Math.max(0,dx-.18)**2
+           +lift*T.MathUtils.smoothstep(dx,.11,.238)-.09*(depth/.105)**2;
+         p.y=Math.max(p.y,crown);
+       }
        // Clavicle to deltoid, above the upper-arm capsule.
        const cap=shoulders[p.x<0?0:1].center;
        tmp.copy(p).sub(cap);
-       const radius=.104,d2=tmp.lengthSq();
+       const radius=.094,d2=tmp.lengthSq();
        if(d2<radius*radius&&d2>1e-10)p.addScaledVector(tmp,radius/Math.sqrt(d2)-1);
        for(const c of capsules){
          tmp.copy(p).sub(c.start);
@@ -150,7 +166,7 @@ export function sewnCloth(root,color){
        // Limit drift on large pose changes without pinning folds to a skin.
        tmp.copy(goal[i]).sub(p);
        const d=tmp.lengthSq();
-       const limit=points[i].bone==='Spine'?.042:.036;
+       const limit=points[i].yoke!==undefined?.044-.024*points[i].yoke:points[i].bone==='Spine'?.051:.042;
        if(d>limit*limit)p.addScaledVector(tmp,1-limit/Math.sqrt(d));
      }
      for(let pass=0;pass<4;pass++){

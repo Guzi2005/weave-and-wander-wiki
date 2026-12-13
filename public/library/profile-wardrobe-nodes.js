@@ -1,4 +1,6 @@
 import {moveShoulder,restoreShoulder} from './shoulder-motion.js';
+import {buildSimunaHead} from './simuna-head.js';
+import {buildSimunaBeads} from './simuna-beads.js';
 import {estonianOutfit,fitPastlad} from './estonian-model.js';
 import {buildYuden} from './yuden-model.js';
 import {buildChaobu} from './chaobu-model.js';
@@ -69,6 +71,11 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'yi-liberation-cap-plain', tab: 'hat', field: 'hat', label: '彝族解放帽' },
   { id: 'yuden', tab: 'hat', field: 'hat', label: '尤登帽' },
   { id: 'buryat-tassel', tab: 'hat', field: 'hat', label: '红缨角帽' },
+  { id:'simuna',tab:'ensemble',field:'ensemble',label:'Simuna 女装' },
+  { id:'simuna-apron',tab:'ensemble',field:'simunaApron',label:'Simuna 围裙' },
+  { id:'simuna-beads',tab:'ensemble',field:'simunaRed',label:'Simuna 四串项链' },
+  { id:'simuna-hat',tab:'ensemble',field:'simunaHat',label:'Simuna 蓝帽' },
+  { id:'simuna-braid',tab:'ensemble',field:'simunaBraid',label:'单麻花辫' },
   { id:'kaised',tab:'top',field:'top',label:'刺绣短上衣 · Käised' },
   { id:'alussark',tab:'top',field:'top',label:'无袖内衫 · Alussärk' },
   { id:'kirivoo',tab:'bottom',field:'estonianBelt',label:'织纹腰带 · Kirivöö' },
@@ -444,10 +451,26 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   let pleatedState = null;
   let pleatedKey = '';
 
-  let estonian,estKey;
+  let estonian,estKey,simunaHead,simunaNeck,ornamentsKey;
+  function updateSimuna(d){
+    const key=JSON.stringify([d.simunaHat,d.simunaBraid,d.simunaRed,d.simunaMulti,d.hatColor,d.ribbonLength,d.ribbonColor,d.braidLength,d.hairColor,d.beadSize,d.drop]);
+    if(key===ornamentsKey)return;
+    ornamentsKey=key;
+    disposeSubtree(simunaHead);disposeSubtree(simunaNeck);
+    simunaHead=simunaNeck=null;
+    const hat=d.simunaHat==='on',braid=d.simunaBraid==='on';
+    if(hat||braid){
+      simunaHead=buildSimunaHead({...d,hat,braid});
+      headBone.add(simunaHead);
+    }
+    if(d.simunaRed==='on'||d.simunaMulti==='on'){
+      simunaNeck=buildSimunaBeads({...d,red:d.simunaRed==='on',multicolor:d.simunaMulti==='on'});
+      wardrobeGroup.add(simunaNeck);
+    }
+  }
   function updateEstonian(d){
     const active=['estonian','kiutkuub'].includes(d.bottom)||['estonian','alussark'].includes(d.top)||d.estonianBelt==='kirivoo'||d.shoes==='pastlad';
-    const key=active?JSON.stringify([d.bottom,d.top,d.shoes,d.estonianFabric,d.skinColor,d.estonianBelt,d.estonianFlower,d.estonianSleeve,d.estonianThread,d.topColor,d.bottomColor,d.shoesColor,d.sockLength,d.sockColor]):'';
+    const key=active?JSON.stringify([d.simunaShirt,d.simunaApron,d.apronWidth,d.apronLength,d.apronColor,d.tapeWidth,d.folds,d.shirtWidth,d.hemEase,d.sleeveEase,d.bottom,d.top,d.shoes,d.estonianFabric,d.skinColor,d.estonianBelt,d.estonianFlower,d.estonianSleeve,d.estonianThread,d.topColor,d.bottomColor,d.shoesColor,d.sockLength,d.sockColor]):'';
     if(key===estKey)return;
     estKey=key;
     disposeSubtree(estonian);
@@ -482,7 +505,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     const hasCustomBraid = Boolean(d.braidStyle && d.braidStyle !== 'default');
     const hasHatOrBand = Boolean((d.hat && d.hat !== 'none') || (d.headband && d.headband !== 'none'));
     for (const h of hairMeshes) {
-      h.mesh.visible = h.visible && !hasCustomBraid && !hasHatOrBand;
+      h.mesh.visible = h.visible && d.simunaHat!=='on' && d.simunaBraid!=='on' && !hasCustomBraid && !hasHatOrBand;
     }
   }
 
@@ -969,6 +992,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     }
     syncShoulders();
     updateEstonian(lastDesired);
+    updateSimuna(lastDesired);
   }
 
   function tick(dt, turn = 0, reset = false) {
@@ -1075,6 +1099,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   }
 
   function dispose() {
+    disposeSubtree(simunaHead);disposeSubtree(simunaNeck);
     if (disposed) return;
     disposed = true;
     disposeSubtree(estonian);

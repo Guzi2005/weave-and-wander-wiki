@@ -1,4 +1,4 @@
-import {Vector3,MathUtils} from '../vendor/three/build/three.module.js';
+import {Quaternion,Vector3,MathUtils} from '../vendor/three/build/three.module.js';
 
 // The GLB has humeri but no separate clavicles. Approximate the shoulder
 // girdle with an arc about the sternum in spine space. Derive elevation
@@ -29,4 +29,22 @@ export function restoreShoulder(arm){
   if(!rest)return;
   arm.position.copy(rest);
   arm.parent?.children.find(b=>b.name===(rest.x>0?'ShoulderGirdleR':'ShoulderGirdleL'))?.position.copy(rest);
+}
+
+// The rest mesh already splays the humerus and bends the forearm inward.
+// Match bone directions, without changing the relaxed pose or bone lengths.
+export function poseBlouseArm(model,side,lift){
+  const arm=model.getObjectByName('UpperArm'+side);
+  const elbow=model.getObjectByName('Forearm'+side);
+  const hand=model.getObjectByName('Hand'+side);
+  const sign=side==='L'?-1:1;
+  const t=MathUtils.clamp(lift/58,0,1);
+  const horizontal=new Vector3(sign,0,0);
+  const end=new Quaternion().setFromUnitVectors(elbow.position.clone().normalize(),horizontal);
+  arm.rotation.set(0,0,sign*.21);
+  arm.quaternion.slerp(end,t);
+  const local=horizontal.applyQuaternion(end.invert());
+  const straight=new Quaternion().setFromUnitVectors(hand.position.clone().normalize(),local);
+  elbow.quaternion.identity().slerp(straight,MathUtils.smoothstep(t,0,1));
+  moveShoulder(arm,elbow);
 }

@@ -7,18 +7,19 @@ const fs=require('node:fs');
    const page=await browser.newPage();
    await page.route('**/est-capture',r=>r.fulfill({contentType:'text/html',body:'<main></main>'}));
    await page.goto((process.env.WIKI_URL||'http://127.0.0.1:4318')+'/est-capture');
-   const output=await page.evaluate(async()=>{
+   const output=await page.evaluate(async simunaOnly=>{
      const T=await import('/vendor/three/build/three.module.js');
      const {buildPastlad,buildEstonianSkirt,buildEstonianBlouse,buildKirivoo,buildShift,buildKiutkuub,leathers,fabrics}=await import('/library/estonian-model.js');
+     const {simunaSpecs}=await import('/library/simuna-style.js');
      const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
      renderer.setSize(800,800);
-     function render(model,shoe,r=shoe?.355:.70,h=shoe?.145:1){
+     function render(model,shoe,r=shoe?.355:.70,h=shoe?.145:1,angle=null){
        const scene=new T.Scene(),light=new T.DirectionalLight(0xfff6e6,2);
        light.position.set(-3,5,3);
        scene.add(model,new T.HemisphereLight(0xffffff,0xcac1b5,1.75),light);
        const cam=new T.OrthographicCamera(-r,r,r,-r,.01,10);
        const center=new T.Vector3(0,h,shoe?.10:0);
-       cam.position.copy(center).add(new T.Vector3(shoe?1.7:.48,shoe?1.3:.44,3));cam.lookAt(center);
+       cam.position.copy(center).add(new T.Vector3(shoe?1.7:angle===null?.48:3*Math.sin(angle),shoe?1.3:angle===null?.44:.22,3*Math.cos(angle)));cam.lookAt(center);
        renderer.render(scene,cam);
        const c=document.createElement('canvas');c.width=c.height=800;
        c.getContext('2d').drawImage(renderer.domElement,0,0);return c;
@@ -44,10 +45,29 @@ const fs=require('node:fs');
        }
        return c;
      }
-     const garments=await banner(['qipao','aoqun','chaobu',kaised,alussark]);
+     const simuna={};
+     for(const [id,[r,y,a]] of Object.entries({
+       simuna:[1.42,1.39,.16],'simuna-apron':[.65,.98,-.26],'simuna-beads':[.245,1.90,.32],
+       'simuna-hat':[.69,.12,2.1],'simuna-braid':[.52,-.23,2.82]
+     })){
+       const [,,defaults,make]=simunaSpecs[id];
+       simuna[id]=render(make(defaults),false,r,y,a);
+     }
+     const {GLTFLoader}=await import('/vendor/three/addons/loaders/GLTFLoader.js');
+     const {createProfileModelRig}=await import('/library/profile-wardrobe.js');
+     const {simunaLook}=await import('/library/simuna.js');
+     const {scene:avatar}=await new GLTFLoader().loadAsync('/experience/profile-granddaughter.glb');
+     const rig=createProfileModelRig(avatar);
+     rig.apply(simunaLook);
+     for(let i=0;i<42;i++)rig.tickIdle(1/60,false);
+     simuna.simuna=render(avatar,false,1.43,1.37,-.24);
+     const garments=await banner(['qipao','aoqun','chaobu',kaised,alussark,simuna.simuna,simuna['simuna-apron']]);
+     simuna['hats-family']=await banner(['yi-adu-hat','yi-liberation-cap-plain','beret','doctorate','yuden','buryat-tassel',simuna['simuna-hat']]);
+     simuna['ethnic-pendants-family']=await banner(['deang-aigala',simuna['simuna-beads']]);
+     simuna['simuna-braids-family']=await banner(['previews/family',simuna['simuna-braid']]);
      const accessories=await banner(['ainu-necklace','ainu-bracelet',kirivoo]);
-     return Object.fromEntries(Object.entries({kaised,alussark,kirivoo,kiutkuub,'garment-patterns-family':garments,'ethnic-accessories-family':accessories,pastlad:shoes[0],'footwear-family':family,'estonian-skirt':skirt}).map(([k,c])=>[k,c.toDataURL('image/webp',.96).split(',')[1]]));
-   });
+     return Object.fromEntries(Object.entries({...simuna,kaised,'garment-patterns-family':garments,...(simunaOnly?{}:{alussark,kirivoo,kiutkuub,'ethnic-accessories-family':accessories,pastlad:shoes[0],'footwear-family':family,'estonian-skirt':skirt})}).map(([k,c])=>[k,c.toDataURL('image/webp',.96).split(',')[1]]));
+   },!!process.env.SIMUNA_ONLY);
    for(const [k,data] of Object.entries(output))fs.writeFileSync('public/assets/node-styles/'+k+'.webp',Buffer.from(data,'base64'));
  }finally{await browser.close()}
 })();

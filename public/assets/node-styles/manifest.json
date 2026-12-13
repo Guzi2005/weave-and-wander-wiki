@@ -342,6 +342,46 @@
       "group": "skirts",
       "image": "/assets/node-styles/kiutkuub.webp",
       "parameters": {}
+    },
+    {
+      "id": "simuna",
+      "label": "西穆纳女装 · Simuna",
+      "group": "garment-patterns",
+      "image": "/assets/node-styles/simuna.webp",
+      "parameters": {},
+      "record_id": "WW-EST-002"
+    },
+    {
+      "id": "simuna-apron",
+      "label": "细带围裙 · Põll",
+      "group": "garment-patterns",
+      "image": "/assets/node-styles/simuna-apron.webp",
+      "parameters": {},
+      "record_id": "WW-EST-002"
+    },
+    {
+      "id": "simuna-beads",
+      "label": "四串珠链 · Simuna",
+      "group": "ethnic-pendants",
+      "image": "/assets/node-styles/simuna-beads.webp",
+      "parameters": {},
+      "record_id": "WW-EST-002"
+    },
+    {
+      "id": "simuna-hat",
+      "label": "蓝缎帽 · Pottmüts",
+      "group": "hats",
+      "image": "/assets/node-styles/simuna-hat.webp",
+      "parameters": {},
+      "record_id": "WW-EST-002"
+    },
+    {
+      "id": "simuna-braid",
+      "label": "单麻花辫 · Simuna",
+      "group": "braids",
+      "image": "/assets/node-styles/simuna-braid.webp",
+      "parameters": {},
+      "record_id": "WW-EST-002"
     }
   ],
   "schema": "ww-node-styles-v1",

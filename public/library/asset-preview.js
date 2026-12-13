@@ -155,6 +155,11 @@ export function createAssetItems(data){
     items.push(...hatItems);
   }
   for(const entry of data.nodes.filter(entry=>!variants.includes(entry)&&entry.group!=='hats'))items.push(nodeItem(entry));
+  const braidGroup=items.find(item=>item.id==='node-hair')?.children.find(item=>item.id==='node-braids');
+  if(braidGroup){
+    braidGroup.children.push(...items.filter(item=>item.group==='braids'));
+    braidGroup.cover='/assets/node-styles/simuna-braids-family.webp';
+  }
   const headbands=items.filter(item=>item.group==='headbands');
   if(headbands.length)items.push({id:'node-headbands',kind:'nodes',title:'头带与发带',cover:'/assets/node-styles/headbands-family.webp',children:headbands});
   const modernAccessories=items.filter(item=>item.group==='modern-accessories');
@@ -513,7 +518,7 @@ export function createAssetPreview(data){
     const county=geography(record?.id)?.county;
     const description = paragraphs.filter(line=>!captionLabels.has(line)&&!(county&&
       (line.startsWith(county.name+'是立陶宛十个县之一。地址登记册以')||line.startsWith('按登记册的县界，'+county.name+'与')))).map(line => `<p>${catalogText(line,record.names)}</p>`).join('');
-    const heading=(record.collection_id==='estonian-dance'?'影像出处与服饰':'') || record.museumObject?.heading || (record.collection_id==='ukrainian_photo_001'?'照片与模型':'') || (record.category==='地区'?'地区概况':source.site_id==='fourdculture'?'图像背景':'');
+    const heading=(['estonian-dance','simuna'].includes(record.collection_id)?'影像出处与服饰':'') || record.museumObject?.heading || (record.collection_id==='ukrainian_photo_001'?'照片与模型':'') || (record.category==='地区'?'地区概况':source.site_id==='fourdculture'?'图像背景':'');
     return description && heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>` : description;
   }
   function bookPlates(book) {
@@ -541,7 +546,7 @@ export function createAssetPreview(data){
     const record=id&&data.records.find(row=>row.id===id);
     if(!record)return '';
     const cover=record.media?.find(entry=>entry.role==='source')||record.media?.[0];
-    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${['buryat','estonian-dance'].includes(record.collection_id)?'参考影像':'参考文物'}</small>
+    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${['buryat','estonian-dance','simuna'].includes(record.collection_id)?'参考影像':'参考文物'}</small>
       <a href="${assetHref(record.id)}">${cover?image(cover.path,''):''}<span>${catalogText(record.title,record.names)}</span></a>
     </div></template>`;
     return object+sourceFooter({record},true);

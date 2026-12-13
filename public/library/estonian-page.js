@@ -1,4 +1,4 @@
-import {moveShoulder} from './shoulder-motion.js';
+import {moveShoulder,poseBlouseArm} from './shoulder-motion.js';
 import {readKaisedBake} from './kaised-bake.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -6,17 +6,18 @@ import {wearableGLB,attachSmoothUnderbody} from './garment-patterns-model.js';
 import {skinStaticArmMeshesToHost} from './umbrella-hold.js';
 import {buildEstonianBlouse,buildShift,buildKirivoo,buildKiutkuub,kaisedDefaults,shiftDefaults,beltDefaults,islandDefaults,fitPastlad,fabrics,leathers,skirtDefaults,pastladDefaults,estonianOutfit,buildPastlad,buildEstonianSkirt,clothCanvas} from './estonian-model.js';
 const north='https://rahvaroivad.ee/regioonid/pohja-eesti/';
-const specs={
- kaised:['刺绣短上衣 · Käised','blouse',kaisedDefaults,buildEstonianBlouse,'服装版型','garment-patterns',.98,1.61,'前后衣片、袖片与方形腋片沿缝线连接。拖动抬臂滑块可观察衣摆受力。下载的 GLB 为静态试衣样，参数文件附平面裁片坐标与缝合点编号。Juuru 与 Simuna 的记载提供了平裁、腋下插片和袖口的依据。照片未拍到完整领口，领型与花枝为示意。',north+'simuna/simuna-naine'],
+import {simunaSpecs,simunaRanges,simunaControls,simunaOutfit} from './simuna-style.js';
+const specs={...simunaSpecs,
+ kaised:['刺绣短上衣 · Käised','blouse',kaisedDefaults,buildEstonianBlouse,'服装版型','garment-patterns',.98,1.61,'前后衣片、袖片与方形腋片沿缝线连接。拖动抬臂滑块可观察衣摆受力。下载的 GLB 为静态试衣样，参数文件附平面裁片坐标与缝合点编号。Juuru 与 Simuna 的记载提供了平裁、腋下插片和袖口的依据。花枝为示意，另可查看西穆纳女装的红蓝刺绣款。',north+'simuna/simuna-naine'],
  alussark:['无袖内衫 · Alussärk','shift',shiftDefaults,buildShift,'服装版型','garment-patterns',1.72,1.23,'白麻内衫穿在短上衣之下。单件预览展示被外裙遮住的下半段，长度按模特比例估算。',north+'juuru/juuru-naine'],
  kirivoo:['织纹腰带 · Kirivöö','belt',beltDefaults,buildKirivoo,'民族配饰','ethnic-accessories',.55,1.54,'绕腰重叠的织带覆盖裙腰，外层的菱形纹由两种线色交织。纹样依照片简化。',north+'juuru/juuru-naine'],
  kiutkuub:['Kihelkonna 压褶裙 · Kiutkuub / Küütkuub','island',islandDefaults,buildKiutkuub,'半身裙','skirts',1.55,1,'萨雷马岛 Kihelkonna 地方款。彩条在褶峰上，围裙下方留平，底边有红带与内衬。下摆可模拟衬边夹入松根或金属丝后的支撑。配穿上衣仅供搭配。','https://rahvaroivad.ee/regioonid/saared/kihelkonna/kihelkonna-naine'],
  pastlad:['爱沙尼亚系带皮鞋 · Pastlad','shoes',pastladDefaults,buildPastlad,'鞋履','footwear',.6,.22,'低帮皮面沿鞋头收拢，系带在脚背和踝后交叉。','https://rahvaroivad.ee/regioonid/louna-eesti/helme/helme-naine'],
  'estonian-skirt':['爱沙尼亚织纹裙 · Pikitriibuline seelik（纵纹款）','skirt',skirtDefaults,buildEstonianSkirt,'半身裙','skirts',1.64,.89,'四款纵纹和一款湖蓝细格横带共用自然下垂的裙身。配色和条宽由舞蹈照片估算。',north+'keila/keila-naine']
 };
-const colors={color:'底色',flower:'绣花',leaf:'枝叶',thread:'纹线',red:'褶峰彩条',dark:'深底',stripe:'间色'};
-const ranges={
- blouse:[['bending','布料抗弯',.2,2,.05],['length','衣长',.83,1.16],['width','身筒放量',.94,1.18],['sleeve','袖长',.86,1.045,.01],['fullness','袖肥',.78,1.25],['cuff','袖口宽度',.9,1.35],['collar','翻领宽度',.7,1.25],['embroidery','绣带高度',.6,1.55],['lace','花边宽度',.4,1.65]],
+const colors={hatColor:'帽面',ribbonColor:'粉飘带',hairColor:'发色',apronColor:'围裙',redColor:'红珠',color:'底色',flower:'绣花',leaf:'枝叶',thread:'纹线',red:'褶峰彩条',dark:'深底',stripe:'间色'};
+const ranges={...simunaRanges,
+ blouse:[['bending','布料抗弯',.2,2,.05],['length','衣长',.83,1.16],['width','身筒放量',.86,1.24],['hemEase','下摆宽度',.88,1.24],['sleeve','袖长',.86,1.045,.01],['fullness','袖肥',.78,1.25],['cuff','袖口宽度',.9,1.35],['collar','翻领宽度',.7,1.25],['embroidery','绣带高度',.6,1.55],['lace','花边宽度',.4,1.65]],
  shift:[['length','内衫长度',.76,1.18],['width','胸围',1,1.12]],
  belt:[['width','带宽',.8,1.32],['repeat','菱纹循环',8,28,1],['wraps','重叠圈数',1,4,1]],
  island:[['length','裙长',.83,1.16],['flare','下摆宽度',.75,1.2],['folds','褶纹周期',32,96,2],['depth','褶深',.4,1.45],['flat','前腹留平比例',0,.32,.01],['stiffness','底边支撑',0,1.5],['swing','摆动幅度',0,2]],
@@ -27,41 +28,44 @@ const range=([key,label,min,max,step=.05],value)=>`<label>${label}<input type="r
 function page(id){
  const [title,key,defaults,,label,family,,,notes,source]=specs[id];
  const parent=[label,'#/asset/node-'+family];
- const shoe=id==='pastlad';
+ const shoe=id==='pastlad',special=!!simunaSpecs[id];
  return `<article class="bur-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],parent,title)}
- <h1>${title}</h1><a href="#/region/world-233">爱沙尼亚</a> · ${Object.keys(specs).filter(k=>k!==id).map(k=>`<a href="#/asset/node-${k}">${specs[k][0].split(' · ')[1]}</a>`).join(' · ')}
+ <h1>${title}</h1><a href="#/region/world-233">爱沙尼亚</a> · ${Object.keys(specs).filter(k=>k!==id).map(k=>`<a href="#/asset/node-${k}">${specs[k][0].split(' · ')[simunaSpecs[k]?0:1]}</a>`).join(' · ')}
  <div class="bur-editor"><div class="bur-view"><div class="ap-stage" data-est-stage></div>
- <div class="bur-actions"><button data-zoom>${key==='skirt'?'局部特写':'全身'}</button><button data-spin>转身</button><button data-save="glb">下载 GLB</button><button data-save="json">下载参数</button></div></div>
+ <div class="bur-actions"><button data-zoom>${key==='skirt'||key==='simuna'?'局部特写':'全身'}</button><button data-spin>转身</button><button data-save="glb">下载 GLB</button><button data-save="json">下载参数</button></div></div>
  <div class="bur-fields">
- <label ${['island','shift'].includes(key)?'hidden':''}>织纹配方<select data-fabric>${fabrics.map(f=>`<option value="${f.id}" ${f.id==='marine'?'selected':''}>${f.label}</option>`).join('')}</select></label>
- <label>皮革<select data-leather>${leathers.map(([c,t])=>`<option value="${c}">${t}</option>`).join('')}</select></label>
- ${key==='blouse'?'<label>袖口<select data-sleeve-end><option value="gathered">收口长袖</option><option value="open">敞口半袖 · 试配</option></select></label><label>抬臂试穿<input type="range" data-lift min="0" max="45" value="0"><output>0°</output></label>':''}
- ${key==='blouse'?'<label>布料模式<select data-solver><option value="live">实时解算</option><option value="baked">NeDO 烘焙 · 实验</option></select></label><small data-bake-note>烘焙支持默认收口长袖，调整版型将切回实时解算。</small>':''}
+ <label ${special||['island','shift'].includes(key)?'hidden':''}>织纹配方<select data-fabric>${fabrics.map(f=>`<option value="${f.id}" ${f.id==='marine'?'selected':''}>${f.label}</option>`).join('')}</select></label>
+ <label ${special?'hidden':''}>皮革<select data-leather>${leathers.map(([c,t])=>`<option value="${c}">${t}</option>`).join('')}</select></label>
+ ${key==='blouse'?'<label>袖口<select data-sleeve-end><option value="gathered">收口长袖</option><option value="open">敞口半袖 · 试配</option></select></label><label>抬臂试穿<input type="range" data-lift min="0" max="58" value="0"><output>0°</output></label>':''}
+ ${special?simunaControls(defaults):''}
+ ${key==='simuna'?'<label>抬臂试穿<input type="range" data-lift min="0" max="58" value="0"><output>0°</output></label>':''}
+ ${key==='blouse'||key==='simuna'?'<label>布料模式<select data-solver><option value="live">实时解算</option><option value="baked">NeDO 烘焙 · 实验</option></select></label><small data-bake-note>烘焙支持默认收口长袖，调整版型将切回实时解算。</small>':''}
  <fieldset><legend>${title}</legend>${ranges[key].map(r=>range(r,defaults[r[0]])).join('')}
- ${Object.keys(defaults).filter(k=>colors[k]&&!shoe).map(k=>`<label>${colors[k]}<input type="color" data-dye="${k}" value="${defaults[k]}"></label>`).join('')}</fieldset>
+ ${Object.keys(defaults).filter(k=>colors[k]&&!shoe&&typeof defaults[k]==='string').map(k=>`<label>${colors[k]}<input type="color" data-dye="${k}" value="${defaults[k]}"></label>`).join('')}</fieldset>
  ${key!=='skirt'?'':`<fieldset><legend>布面与底边</legend><canvas data-swatch width="320" height="96"></canvas><div data-pattern></div><div class="bur-actions"><button data-edit="stripes">增加色条</button><button data-edit="border">增加底边</button><button data-edit="reset">还原配方</button></div>
  <button data-save="png">下载布料平铺图</button></fieldset>`}
  <output role="status"></output></div></div>
  <details data-ai-section="node-${id}:notes"><summary>形制与出处</summary>
  <p>${notes}</p><a target="_blank" rel="noreferrer" href="${source}">Eesti Rahvarõivad · 形制资料</a>
  ${key==='blouse'?'<p>前端分开的翻领参考 <a href="https://rahvaroivad.ee/regioonid/pohja-eesti/iisaku/iisaku-naine">Iisaku 的 Käised</a>。收口长袖见西穆纳短上衣。敞口半袖借鉴同页 Särk 衬衫的无袖带做法，供比较试穿，尚无该地 Käised 同款实物依据。</p>':''}
- ${key==='island'?'':`<p><a href="#/asset/WW-EST-001">舞蹈影像与出处</a> · <a href="https://www.pinterest.com/pin/556476097685607895/">Viiga 上传的 Estonian folk dancers!</a></p><img src="/assets/research/rahvaroivas/source-qr.svg" width="145" alt="Pinterest 来源二维码">`}
+ ${special?'<p>服饰制作 Maris Kõrgemäe · 摄影 Sandra Urvak</p><a href="#/asset/WW-EST-002">官网四视图与来源</a> · 串珠编辑器 <a href="#/experience/beads?preset=simuna-multicolor-1">彩珠一</a> · <a href="#/experience/beads?preset=simuna-multicolor-2">彩珠二</a> · <a href="#/experience/beads?preset=simuna-red-1">红珠一</a> · <a href="#/experience/beads?preset=simuna-red-2">红珠二</a>':key==='island'?'':`<p><a href="#/asset/WW-EST-001">舞蹈影像与出处</a> · <a href="https://www.pinterest.com/pin/556476097685607895/">Viiga 上传的 Estonian folk dancers!</a></p><img src="/assets/research/rahvaroivas/source-qr.svg" width="145" alt="Pinterest 来源二维码">`}
  </details></article>`;
 }
 function dispose(root){
  root?.removeFromParent();
- root?.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose();});
+ root?.traverse(m=>{m.geometry?.dispose();for(const mat of [].concat(m.material||[])){mat.map?.dispose();mat.bumpMap?.dispose();mat.dispose()}if(m.isInstancedMesh)m.dispose()});
 }
 async function mount(root,signal,id){
  const [,kind,defaults,build,,,closeHeight,closeY]=specs[id],shoe=id==='pastlad';
  const $=s=>root.querySelector(s),stage=$('[data-est-stage]');
- let lift=0;
+ let lift=0,headdress;
+ const special=!!simunaSpecs[id];
  const mode=$('[data-solver]'),note=$('[data-bake-note]');
  if(mode)mode.disabled=true;
  let baked,loading=false;
  function updateBake(){
    if(!mode||!group)return;
-   const compatible=Object.keys(defaults).every(k=>part[k]===defaults[k]||['color','flower','leaf'].includes(k));
+   const compatible=kind==='simuna'?['shirtWidth','sleeveEase','hemEase'].every(k=>part[k]===1):Object.keys(defaults).every(k=>part[k]===defaults[k]||['color','flower','leaf'].includes(k));
    mode.disabled=!compatible;
    if(!compatible)mode.value='live';
    const cloth=group.userData.bakedPose;
@@ -93,13 +97,14 @@ async function mount(root,signal,id){
  }
  function pose(){
    for(const side of ['L','R']){
+     if(kind==='blouse'||kind==='simuna'){poseBlouseArm(avatar,side,$('[data-lift]').valueAsNumber);continue}
      const arm=avatar.getObjectByName('UpperArm'+side);
      arm.rotation.z=(side==='L'?-1:1)*((kind==='island'?.30:.21)+lift);
      moveShoulder(arm,avatar.getObjectByName('Forearm'+side));
    }
  }
  const params={skirt:structuredClone(skirtDefaults),shoes:{...pastladDefaults}},part=params[kind]=structuredClone(defaults);
- let avatar,group,viewer,full=kind==='skirt',spin=0;
+ let avatar,group,viewer,full=kind==='skirt'||kind==='simuna',spin=0;
  function pattern(){
    if(kind!=='skirt')return;
    const f=params.skirt.fabric;
@@ -110,7 +115,12 @@ async function mount(root,signal,id){
  function redraw(){
    if(!avatar)return;
    dispose(group);
-   group=estonianOutfit({top:kind==='shift'?'alussark':'estonian',bottom:kind==='island'?'kiutkuub':kind==='shift'&&!full?'none':'estonian',shoes:'pastlad'},params);
+   if(special){
+     dispose(headdress);
+     headdress=new T.Group();
+     avatar.getObjectByName('Head').add(headdress);
+     group=simunaOutfit({...part,...(kind==='braid'?{hat:false}:{})},headdress);
+   }else group=estonianOutfit({top:kind==='shift'?'alussark':'estonian',bottom:kind==='island'?'kiutkuub':kind==='shift'&&!full?'none':'estonian',shoes:'pastlad'},params);
    skinStaticArmMeshesToHost(group,avatar);
    fitPastlad(group,avatar);
    avatar.add(group);
@@ -134,6 +144,7 @@ async function mount(root,signal,id){
  },{signal});
  $('.bur-fields').addEventListener('input',({target:e})=>{
    const f=params.skirt.fabric,key=e.dataset.key;
+   if(e.dataset.piece)part[e.dataset.piece]=e.value==='on';
    if(e.matches('[data-solver]')){loadBake();return}
    if(e.matches('[data-lift]')){
      lift=e.valueAsNumber*Math.PI/180;
@@ -157,7 +168,7 @@ async function mount(root,signal,id){
  },{signal});
  const height=()=>full?3.02:closeHeight,target=()=>new T.Vector3(0,full?1.49:closeY,shoe?.09:0);
  const frame=()=>viewer?.setPortraitFrame(height(),target(),undefined,{
-   minWidth:kind==='blouse'?Math.max(full?1.52:1.32,1.39+.83*Math.sin(lift)):full?1.52:closeHeight<.7?.72:1.53,center:true,fit:true
+   minWidth:kind==='blouse'||kind==='simuna'?Math.max(full?1.52:1.32,1.39+.83*Math.sin(lift)):full?1.52:closeHeight<.7?.72:1.53,center:true,fit:true
  });
  $('[data-zoom]').addEventListener('click',e=>{
    full=!full;if(kind==='shift')redraw();e.target.textContent=full?'局部特写':'全身';
@@ -170,9 +181,9 @@ async function mount(root,signal,id){
    if(fmt==='png')a.href=clothCanvas(part.fabric).toDataURL();
    else{
      const mesh=fmt==='glb'?build({...part,withBelt:kind==='skirt'}):null;
-     const bakedDegrees=group?.userData.bakedPose?.active?$('[data-lift]').valueAsNumber:undefined;
+     const bakedDegrees=mode&&group?.userData.bakedPose?.active?$('[data-lift]').valueAsNumber:undefined;
      if(mesh&&bakedDegrees!==undefined)mesh.userData.bakedPose.apply(baked(bakedDegrees));
-     const data=mesh?wearableGLB(mesh,id,part):JSON.stringify({id,params:part,bakedDegrees,panels:kind==='blouse'?group.userData.pattern?.():undefined},null,2);
+     const data=mesh?wearableGLB(mesh,id,part):JSON.stringify({id,params:part,bakedDegrees,panels:kind==='blouse'||kind==='simuna'?group.userData.pattern?.():undefined},null,2);
      dispose(mesh);a.href=URL.createObjectURL(new Blob([data],{type:mesh?'model/gltf-binary':'application/json'}));
      setTimeout(()=>URL.revokeObjectURL(a.href),1500);
    }
@@ -180,9 +191,10 @@ async function mount(root,signal,id){
  },{signal});
  const {mountViewer}=await import('../viewer.js');
  if(signal.aborted)return;
- viewer=mountViewer(stage,{root:stage,staticPose:true,allowStatic:true,initialYaw:shoe?26:8,portraitHeight:height(),portraitMinWidth:closeHeight<.7?.72:kind==='blouse'?1.39:1.52,target:target(),
+ viewer=mountViewer(stage,{root:stage,staticPose:true,allowStatic:true,initialYaw:kind==='braid'?162:kind==='hat'?118:shoe?26:8,portraitHeight:height(),portraitMinWidth:closeHeight<.7?.72:kind==='blouse'?1.39:1.52,target:target(),
    prepareModel(model){
      avatar=model;
+     if(special)model.traverse(n=>{if(/^(LowBun\d*|_MeshInstance3D_8)$/.test(n.name))n.visible=false});
      attachSmoothUnderbody(model);
      const underbody=model.getObjectByName('SmoothUnderbody');
      underbody.visible=kind==='shift'||kind==='blouse';
@@ -203,6 +215,6 @@ async function mount(root,signal,id){
      return group.userData.advance?.(dt,turn+delta)||!!delta;
    },onError(){$('[role=status]').textContent='模特加载失败，请刷新重试。';}
  });
- signal.addEventListener('abort',()=>{dispose(group);viewer.cleanup();},{once:true});
+ signal.addEventListener('abort',()=>{dispose(group);dispose(headdress);viewer.cleanup();},{once:true});
 }
 export const estonianEditors=Object.keys(specs).map(id=>[id,{page:()=>page(id),mount:(root,signal)=>mount(root,signal,id)}]);

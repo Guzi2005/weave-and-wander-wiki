@@ -1199,7 +1199,8 @@ export function wearableGLB(model,kind,parameters = {}) {
   const defaults = kind === 'aoqun' ? aoqunDefaults : qipaoDefaults;
   model.traverseVisible(part => {
     if (!part.isMesh) return;
-    const g = part.geometry.clone().applyMatrix4(part.matrixWorld);
+    const g = part.geometry.clone();
+    if(!part.isInstancedMesh)g.applyMatrix4(part.matrixWorld);
     if(!g.attributes.normal)g.computeVertexNormals();
     if(part.material.side===T.BackSide){
       for(let i=0;i<g.attributes.normal.array.length;i++)g.attributes.normal.array[i]*=-1;
@@ -1208,7 +1209,8 @@ export function wearableGLB(model,kind,parameters = {}) {
     const pos = accessor(g.attributes.position.array, 'VEC3', 5126, g.boundingBox.min.toArray(), g.boundingBox.max.toArray());
     const normal = accessor(g.attributes.normal.array, 'VEC3', 5126);
     const uvAttr = g.attributes.uv;
-    const patch = ['YudenMotif','EstonianSkirt','EstonianBelt','KaisedLinen','KaisedBack','Kiutkuub'].includes(part.name) && part.material.map;
+    const patch = (['YudenMotif','EstonianSkirt','EstonianBelt','KaisedLinen','KaisedBack','Kiutkuub'].includes(part.name) ||
+      (part.name.startsWith('Simuna')&&part.material.map?.isCanvasTexture)) && part.material.map;
     if(patch && uvAttr){
       if(patch.flipY)for(let i=0;i<uvAttr.count;i++)uvAttr.setY(i,1-uvAttr.getY(i));
       if(!textures.has(patch)){
@@ -1243,9 +1245,38 @@ export function wearableGLB(model,kind,parameters = {}) {
     }
     const attrs = { POSITION: pos, NORMAL: normal, ...(uv !== null ? { TEXCOORD_0: uv } : {}) };
     if(g.attributes.color)attrs.COLOR_0=accessor(g.attributes.color.array,'VEC3',5126);
-    const mesh = doc.meshes.push({ primitives: [{ attributes: attrs, indices: index, material: mat }] }) - 1;
-    doc.scenes[0].nodes.push(doc.nodes.length);
-    doc.nodes.push({ name: part.name, mesh });
+    const primitives = Array.isArray(part.material) ? g.groups.map(group=>{
+      const m=part.material[group.materialIndex];
+      const material=doc.materials.push({doubleSided:m.side===T.DoubleSide,pbrMetallicRoughness:{
+        baseColorFactor:[...m.color.toArray(),1],metallicFactor:m.metalness,roughnessFactor:m.roughness
+      }})-1;
+      return {attributes:attrs,indices:accessor(idxArray.slice(group.start,group.start+group.count),'SCALAR',5125),material};
+    }) : [{ attributes: attrs, indices: index, material: mat }];
+    // Reuse geometry per bead shape. glTF nodes carry individual placement and tint.
+    const variants=new Map();
+    for(let i=0;i<(part.isInstancedMesh?part.count:1);i++){
+      const node={name:part.name};
+      const tint=new T.Color();
+      if(part.isInstancedMesh){
+        const transform=new T.Matrix4();
+        part.getMatrixAt(i,transform);
+        node.matrix=transform.premultiply(part.matrixWorld).toArray();
+        if(part.instanceColor)part.getColorAt(i,tint);
+      }
+      const key=tint.getHex();
+      if(!variants.has(key)){
+        if(part.instanceColor){
+          const rgb=tint.multiply(color);
+          const material=doc.materials.push({...doc.materials[mat],pbrMetallicRoughness:{
+            ...doc.materials[mat].pbrMetallicRoughness,baseColorFactor:[...rgb.toArray(),1]
+          }})-1;
+          variants.set(key,doc.meshes.push({primitives:[{...primitives[0],material}]})-1);
+        }else variants.set(key,doc.meshes.push({primitives})-1);
+      }
+      node.mesh=variants.get(key);
+      doc.scenes[0].nodes.push(doc.nodes.length);
+      doc.nodes.push(node);
+    }
     g.dispose();
   });
   doc.buffers[0].byteLength = length;
@@ -1267,7 +1298,7 @@ export function wearableGLB(model,kind,parameters = {}) {
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
   model.traverse(part => {
     part.geometry?.dispose();
-    part.material?.dispose();
+    for(const material of [].concat(part.material||[]))material.dispose();
   });
   return output;
 }

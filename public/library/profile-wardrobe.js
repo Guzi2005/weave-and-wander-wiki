@@ -1,5 +1,6 @@
 import {fabrics,leathers} from './estonian-model.js';
-const estonianChoices=fabrics.map(f=>[f.id,f.label]);
+import {simunaLook,simunaFabric} from './simuna.js';
+const estonianChoices=[...fabrics,simunaFabric].map(f=>[f.id,f.label]);
 import {rainSets,yudenModes} from './buryat-presets.js';
 const wholeGarments = ['qipao','aoqun','chaobu'];
 const rainChoices = rainSets.map(set=>[set.id,set.label]);
@@ -88,6 +89,7 @@ const OUTFIT_CHOICES = {
 };
 
 const ENSEMBLES = [
+  ['simuna','Simuna · 西穆纳女装',simunaLook],
   ['kiutkuub','Kihelkonna 裙搭配',{top:'estonian',bottom:'kiutkuub',shoes:'pastlad',sockLength:'knee',sockColor:'#f2eee8',waistKnot:'off',legWarmers:'none'}],
   ['estonian','爱沙尼亚民间舞',{top:'estonian',bottom:'estonian',shoes:'pastlad',sockLength:'knee',sockColor:'#f2eee8',waistKnot:'off',legWarmers:'none'}],
   ['buryat','布里亚特雨具',{top:'chaobu',bottom:'chaobu',hat:'yuden',shoes:'basic'}],
@@ -605,9 +607,10 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
           : '');
     }
     if (activeTab === 'ensemble') {
-      const matched = ENSEMBLES.find(([, , map]) => SLOTS.every(s => (state[s] || 'default') === map[s]))?.[0] || 'mixed';
+      const matched = ENSEMBLES.find(([name, , map]) => (name==='simuna')===(state.simunaShirt==='on'||state.estonianFabric==='simuna')&&SLOTS.every(s => (state[s] || 'default') === map[s]))?.[0] || 'mixed';
       const extMode = state.top === 'qipao' ? 'qipao' : state.top === 'aoqun' ? 'aoqun' : '';
       return choicesHTML('ensemble', '整套换装', ENSEMBLES.map(([id, label]) => [id, label]), matched)
+        + (state.top==='estonian'||state.bottom==='estonian'?simunaFields():'')
         + (state.bottom==='estonian'?choicesHTML('estonianFabric','织纹配方',estonianChoices,'marine'):'')
         + (state.top==='chaobu'?choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
         + (extMode ? choicesHTML('garmentPreset', '图鉴配色预设', GARMENT_PRESETS[extMode], GARMENT_PRESETS[extMode][0][0]) : '');
@@ -660,7 +663,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       + (extGarment ? choicesHTML('garmentPreset', '图鉴配色预设', GARMENT_PRESETS[extGarment], GARMENT_PRESETS[extGarment][0][0]) : '')
       + (slot === 'bottom' && state.bottom === 'pleated' ? choicesHTML('pleatedPreset', '百褶裙预设', PLEATED_SKIRT_PRESETS, 'blue') : '')
       + (slot==='bottom'&&state.bottom==='estonian'?choicesHTML('estonianFabric','织纹配方',estonianChoices,'marine'):'')
-      + (slot==='top'&&state.top==='estonian'?choicesHTML('estonianSleeve','袖口',[['gathered','收口长袖'],['open','敞口半袖 · 试配']],'gathered')+swatchesHTML('estonianFlower','下摆绣花',PALETTES.textile,'#c33136'):'')
+      + (slot==='top'&&state.top==='estonian'?rangeHTML('shirtWidth','身筒放量',.86,1.24,.02,1)+rangeHTML('hemEase','下摆宽度',.88,1.24,.02,1)+rangeHTML('sleeveEase','袖肥',.78,1.25,.01,1)+choicesHTML('estonianSleeve','袖口',[['gathered','收口长袖'],['open','敞口半袖 · 试配']],'gathered')+swatchesHTML('estonianFlower','下摆绣花',PALETTES.textile,'#c33136'):'')
       + (slot==='bottom'?choicesHTML('estonianBelt','织纹腰带 · Kirivöö',[['auto','随裙装'],['kirivoo','佩戴'],['off','不佩戴']],'auto'):'')
       + (slot==='bottom'&&state.estonianBelt!=='off'&&(state.estonianBelt==='kirivoo'||['kiutkuub','estonian'].includes(state.bottom))?swatchesHTML('estonianThread','腰带纹线',PALETTES.textile,'#f6dfbb'):'')
       + (state[slot]==='pastlad'?choicesHTML('shoesColor','皮革',leathers,leathers[0][0]):swatchesHTML(slot + 'Color', slot==='bottom'&&['estonian','kiutkuub'].includes(state.bottom)?'织带底色':'布料染色', PALETTES.textile, ''))
@@ -690,15 +693,29 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     }
   }
 
+  function simunaFields(){
+    const toggle=(key,label)=>choicesHTML(key,label,[['on','佩戴'],['off','取下']],'off');
+    return choicesHTML('simunaShirt','短衫纹样',[['off','花枝'],['on','Simuna · 红蓝绣带与铜扣']],'off')
+      +toggle('simunaApron','蓝围裙与细织带')+toggle('simunaHat','蓝帽与粉飘带')+toggle('simunaBraid','单麻花辫')
+      +toggle('simunaRed','双层红珠')+toggle('simunaMulti','锁骨彩珠')
+      +(state.simunaApron==='on'?rangeHTML('apronWidth','围裙宽度',.72,1.22,.02,1)+rangeHTML('apronLength','围裙长度',.6,1.1,.02,1)+rangeHTML('folds','围裙褶数',3,10,1,6)+rangeHTML('tapeWidth','织带宽度',.6,1.5,.05,1)+swatchesHTML('apronColor','围裙配色',PALETTES.textile,'#548cb8'):'')
+      +(state.simunaHat==='on'?rangeHTML('ribbonLength','飘带长度',.6,1.3,.05,1)+swatchesHTML('ribbonColor','飘带配色',PALETTES.textile,'#db8298'):'')
+      +(state.simunaBraid==='on'?rangeHTML('braidLength','辫长',.6,1.3,.05,1):'')
+      +(state.simunaRed==='on'||state.simunaMulti==='on'?rangeHTML('beadSize','珠径倍率',.75,1.4,.05,1)+rangeHTML('drop','珠串垂度',.86,1.15,.01,1):'');
+  }
+
   function setField(key, val) {
     if (key === 'ensemble') {
       const found = ENSEMBLES.find(([id]) => id === val);
       if (found) {
         if(val==='buryat')delete state.hatColor;
         else if(state.top==='chaobu'&&state.hat==='yuden')delete state.hat;
+        for(const key of Object.keys(state))if(key.startsWith('simuna'))delete state[key];
+        if(state.estonianFabric==='simuna')delete state.estonianFabric;
         delete state.estonianBelt;
         Object.assign(state, found[2]);
         delete state.topColor; delete state.bottomColor; delete state.shoesColor;
+        if(val==='simuna')state.shoesColor=simunaLook.shoesColor;
         delete state.garmentPreset;
       }
     } else if (key === 'top' || key === 'bottom') {

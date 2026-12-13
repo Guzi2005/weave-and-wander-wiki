@@ -106,6 +106,9 @@ export const adminWardrobeKeys = new Set([
   'armband', 'armbandColor', 'armbandTrimColor', 'armbandStyle', 'armbandWidth', 'armbandHeight', 'armbandEase',
 ]);
 const wardrobeKeys = new Set([
+  'simunaApron','simunaHat','simunaShirt','simunaBraid','simunaRed','simunaMulti',
+  'apronWidth','apronLength','folds','tapeWidth','apronColor','ribbonLength','ribbonColor',
+  'braidLength','beadSize','drop','shirtWidth','hemEase','sleeveEase',
   'skinColor', 'hairColor', 'eyeColor', 'expression', 'eyeShape',
   'earrings', 'earColor', 'jewelry', 'jewelryColor', 'necklacePreset', 'beadShape', 'necklaceLength', 'necklaceLayers', 'beadDiameter',
   'top', 'topColor', 'bottom', 'bottomColor', 'shoes', 'shoesColor', 'waistKnot', 'waistColor', 'sockLength', 'sockColor',

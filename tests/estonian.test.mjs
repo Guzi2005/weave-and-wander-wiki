@@ -9,7 +9,7 @@ import {withResearchPresets} from '../public/library/research-presets.js';
 
 test('爱沙尼亚影像只注入一次，区分上传出处与协会资料',()=>{
  const db={records:[]};addEstoniaRecords(db);addEstoniaRecords(db);
- assert.equal(db.records.length,1);
+ assert.equal(db.records.length,2);
  const [r]=db.records;
  assert.match(r.source.url,/556476097685607895/);
  assert.equal(r.source.regionHref,'#/region/world-233');
@@ -227,8 +227,8 @@ test('Käised 烘焙抬臂与当前缝合网格匹配，支持反拖、插值和
  const sample=readKaisedBake(data,cloth.count);
  const low=sample(0).slice(),high=sample(45).slice();
  assert.ok(low.some((v,i)=>Math.abs(v-high[i])>.2));
- const next=sample(3).slice();
- assert.ok(sample(1.5).every((v,i)=>Math.abs(v-(low[i]+next[i])/2)<1e-6));
+ const next=sample(58/15).slice();
+ assert.ok(sample(29/15).every((v,i)=>Math.abs(v-(low[i]+next[i])/2)<1e-6));
  cloth.active=true;
  for(const angle of [0,45,38,0]){
    cloth.apply(sample(angle));
@@ -236,4 +236,53 @@ test('Käised 烘焙抬臂与当前缝合网格匹配，支持反拖、插值和
    shirt.traverse(m=>{if(m.geometry)assert.ok(m.geometry.attributes.position.array.every(Number.isFinite))});
  }
  assert.deepEqual(sample(0),low);
+});
+
+test('试穿抬到顶点时肩肘腕齐平，往返不改变骨长和初始弯度',async()=>{
+ const {GLTFLoader}=await import('../public/vendor/three/addons/loaders/GLTFLoader.js');
+ const {poseBlouseArm}=await import('../public/library/shoulder-motion.js');
+ const bytes=readFileSync('public/experience/profile-granddaughter.glb');
+ const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer,'');
+ for(const side of ['L','R']){
+   const bones=['UpperArm','Forearm','Hand'].map(n=>scene.getObjectByName(n+side));
+   const lengths=bones.slice(1).map(b=>b.position.length());
+   for(const lift of [0,22,58,30,0]){
+     poseBlouseArm(scene,side,lift);
+     scene.updateMatrixWorld(true);
+     const [s,e,w]=bones.map(b=>b.getWorldPosition(b.position.clone()));
+     assert.ok(Math.abs(s.distanceTo(e)-lengths[0])<1e-6);
+     assert.ok(Math.abs(e.distanceTo(w)-lengths[1])<1e-6);
+     if(lift===58)assert.ok(Math.abs(s.y-e.y)+Math.abs(e.y-w.y)+Math.abs(s.z-w.z)<1e-6);
+     if(!lift)assert.ok(bones[1].quaternion.w===1&&w.y<e.y);
+   }
+ }
+});
+
+test('Simuna 套装来源、共边围裙及参数化裁片',async()=>{
+ const db={records:[]};addEstoniaRecords(db);
+ const photo=db.records.find(r=>r.id==='WW-EST-002');
+ assert.equal(photo.media.length,4);
+ assert.match(photo.source.author,/Sandra Urvak/);
+ for(const m of photo.media)assert.ok(readFileSync('public'+m.path).length>5000);
+ const nodes=JSON.parse(readFileSync('public/assets/node-styles/manifest.json')).entries.filter(e=>e.record_id===photo.id);
+ assert.equal(nodes.length,5);
+ const {simunaSpecs}=await import('../public/library/simuna-style.js');
+ for(const node of nodes){
+   assert.ok(simunaSpecs[node.id]);
+   assert.ok(readFileSync('public'+node.image).length>300);
+ }
+ const {buildSimunaApron}=await import('../public/library/simuna.js');
+ const g=buildSimunaApron().children[0].geometry;
+ const ids=g.index.array;
+ const stitch=g.groups[1].start;
+ const tape=new Set(ids.slice(0,stitch));
+ assert.equal(new Set(ids.slice(stitch).filter(i=>tape.has(i))).size,113);
+ const {buildEstonianBlouse}=await import('../public/library/estonian-model.js');
+ const cuts=p=>buildEstonianBlouse(p).userData.pattern();
+ const span=(parts,name)=>{
+   const xs=parts.find(row=>row.name===name).vertices.map(q=>q[0]);
+   return Math.max(...xs)-Math.min(...xs);
+ };
+ const standard=cuts({}),wide=cuts({hemEase:1.12,fullness:1.16});
+ for(const name of ['KaisedLinen','EstonianSleeveR'])assert.ok(span(wide,name)>span(standard,name)*1.1);
 });

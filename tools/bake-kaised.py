@@ -101,4 +101,4 @@ print("selected step", best_step, "max offset", (poses-result).abs().max().item(
 q = ((result.cpu().numpy() - [0, 1.5, 0])*20000).round()
 if np.abs(q).max() > 32767:
     raise ValueError("Pose outside quantization bounds")
-out.write_bytes(struct.pack("<4sII", b"KAI1", len(pins), len(poses)) + q.astype("<i2").tobytes())
+out.write_bytes(struct.pack("<4sII", b"KAI2", len(pins), len(poses)) + q.astype("<i2").tobytes())

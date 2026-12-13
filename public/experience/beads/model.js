@@ -8,6 +8,7 @@ import {beadSupport} from './render.js';
 import {beadStamp, PITCH} from './facets.js';
 import {glassParams} from './lighting.js';
 import {AINU_NECKLACE,AINU_BRACELET} from './necklace-ainu.js';
+import {SIMUNA_STRANDS} from './necklace-simuna.js';
 import {COWRIE_COLOR} from '../../library/cowrie.js';
 import {hasOrganicSurface,organicShadow} from './organic.js';
 import {SHAPES,MATERIALS,MAX_SIZE,MIN_SIZE,GEM_KEYS,parseBead} from './recipe.js';
@@ -68,6 +69,8 @@ export const PRESETS = [
   {id:'ainu-bracelet', name:'海豹之歌', ...AINU_BRACELET},
   {id:'frosted',name:'彩芯磨砂',length:21.6,beads:frostedBeads},
   ...SPRING_DESIGNS,
+  // Appended last so existing saved drawings and preset indices keep their meaning.
+  ...SIMUNA_STRANDS,
 ];
 export function presetIndex(key){
   const index=typeof key==='number'||/^\d+$/.test(key)?Number(key):PRESETS.findIndex(p=>p.id===key);

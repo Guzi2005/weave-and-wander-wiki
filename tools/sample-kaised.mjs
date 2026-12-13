@@ -2,7 +2,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {GLTFLoader} from '../public/vendor/three/addons/loaders/GLTFLoader.js';
 import {buildEstonianBlouse} from '../public/library/estonian-model.js';
-import {moveShoulder} from '../public/library/shoulder-motion.js';
+import {poseBlouseArm} from '../public/library/shoulder-motion.js';
 
 const data=readFileSync(new URL('../public/experience/profile-granddaughter.glb',import.meta.url));
 const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer,'');
@@ -12,9 +12,7 @@ const cloth=shirt.userData;
 const frames=[];
 for(let i=0;i<=15;i++){
   for(const side of ['L','R']){
-    const arm=scene.getObjectByName('UpperArm'+side);
-    arm.rotation.z=(side==='L'?-1:1)*(.21+i*Math.PI/60);
-    moveShoulder(arm,scene.getObjectByName('Forearm'+side));
+    poseBlouseArm(scene,side,i*58/15);
   }
   if(!i)cloth.bindCloth(scene);
   for(let j=0;j<(i?10:40);j++)cloth.advance(1/60);
