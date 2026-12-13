@@ -1,3 +1,4 @@
+import {nodeDownloads} from './asset-detail-ui.js';
 import {moveShoulder,poseBlouseArm} from './shoulder-motion.js';
 import {readKaisedBake} from './kaised-bake.js';
 import * as T from '../vendor/three/build/three.module.js';
@@ -29,27 +30,27 @@ function page(id){
  const [title,key,defaults,,label,family,,,notes,source]=specs[id];
  const parent=[label,'#/asset/node-'+family];
  const shoe=id==='pastlad',special=!!simunaSpecs[id];
- return `<article class="bur-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],parent,title)}
- <h1>${title}</h1><a href="#/region/world-233">爱沙尼亚</a> · ${Object.keys(specs).filter(k=>k!==id).map(k=>`<a href="#/asset/node-${k}">${specs[k][0].split(' · ')[simunaSpecs[k]?0:1]}</a>`).join(' · ')}
- <div class="bur-editor"><div class="bur-view"><div class="ap-stage" data-est-stage></div>
- <div class="bur-actions"><button data-zoom>${key==='skirt'||key==='simuna'?'局部特写':'全身'}</button><button data-spin>转身</button><button data-save="glb">下载 GLB</button><button data-save="json">下载参数</button></div></div>
- <div class="bur-fields">
+ return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],parent,title)}
+ <header class="ap-detail-heading"><h1>${title}</h1>${nodeDownloads("data-save")}</header><p><a href="#/region/world-233">爱沙尼亚</a> · <a href="#/asset/WW-EST-${special?'002':'001'}">参考影像</a></p>
+    <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-est-stage></div>
+    <div class="outfit-fields"><div class="modern-acc-actions"><button data-zoom>${key==='skirt'||key==='simuna'?'局部特写':'全身'}</button><button data-spin>转身</button></div>
  <label ${special||['island','shift'].includes(key)?'hidden':''}>织纹配方<select data-fabric>${fabrics.map(f=>`<option value="${f.id}" ${f.id==='marine'?'selected':''}>${f.label}</option>`).join('')}</select></label>
  <label ${special?'hidden':''}>皮革<select data-leather>${leathers.map(([c,t])=>`<option value="${c}">${t}</option>`).join('')}</select></label>
  ${key==='blouse'?'<label>袖口<select data-sleeve-end><option value="gathered">收口长袖</option><option value="open">敞口半袖 · 试配</option></select></label><label>抬臂试穿<input type="range" data-lift min="0" max="58" value="0"><output>0°</output></label>':''}
  ${special?simunaControls(defaults):''}
  ${key==='simuna'?'<label>抬臂试穿<input type="range" data-lift min="0" max="58" value="0"><output>0°</output></label>':''}
  ${key==='blouse'||key==='simuna'?'<label>布料模式<select data-solver><option value="live">实时解算</option><option value="baked">NeDO 烘焙 · 实验</option></select></label><small data-bake-note>烘焙支持默认收口长袖，调整版型将切回实时解算。</small>':''}
- <fieldset><legend>${title}</legend>${ranges[key].map(r=>range(r,defaults[r[0]])).join('')}
+ <fieldset><legend>尺寸与配色</legend>${ranges[key].map(r=>range(r,defaults[r[0]])).join('')}
  ${Object.keys(defaults).filter(k=>colors[k]&&!shoe&&typeof defaults[k]==='string').map(k=>`<label>${colors[k]}<input type="color" data-dye="${k}" value="${defaults[k]}"></label>`).join('')}</fieldset>
- ${key!=='skirt'?'':`<fieldset><legend>布面与底边</legend><canvas data-swatch width="320" height="96"></canvas><div data-pattern></div><div class="bur-actions"><button data-edit="stripes">增加色条</button><button data-edit="border">增加底边</button><button data-edit="reset">还原配方</button></div>
+ ${key!=='skirt'?'':`<fieldset><legend>布面与底边</legend><canvas data-swatch width="320" height="96"></canvas><div data-pattern></div><div class="modern-acc-actions"><button data-edit="stripes">增加色条</button><button data-edit="border">增加底边</button><button data-edit="reset">还原配方</button></div>
  <button data-save="png">下载布料平铺图</button></fieldset>`}
  <output role="status"></output></div></div>
  <details data-ai-section="node-${id}:notes"><summary>形制与出处</summary>
  <p>${notes}</p><a target="_blank" rel="noreferrer" href="${source}">Eesti Rahvarõivad · 形制资料</a>
  ${key==='blouse'?'<p>前端分开的翻领参考 <a href="https://rahvaroivad.ee/regioonid/pohja-eesti/iisaku/iisaku-naine">Iisaku 的 Käised</a>。收口长袖见西穆纳短上衣。敞口半袖借鉴同页 Särk 衬衫的无袖带做法，供比较试穿，尚无该地 Käised 同款实物依据。</p>':''}
  ${special?'<p>服饰制作 Maris Kõrgemäe · 摄影 Sandra Urvak</p><a href="#/asset/WW-EST-002">官网四视图与来源</a> · 串珠编辑器 <a href="#/experience/beads?preset=simuna-multicolor-1">彩珠一</a> · <a href="#/experience/beads?preset=simuna-multicolor-2">彩珠二</a> · <a href="#/experience/beads?preset=simuna-red-1">红珠一</a> · <a href="#/experience/beads?preset=simuna-red-2">红珠二</a>':key==='island'?'':`<p><a href="#/asset/WW-EST-001">舞蹈影像与出处</a> · <a href="https://www.pinterest.com/pin/556476097685607895/">Viiga 上传的 Estonian folk dancers!</a></p><img src="/assets/research/rahvaroivas/source-qr.svg" width="145" alt="Pinterest 来源二维码">`}
- </details></article>`;
+ </details>
+ <details><summary>相关节点</summary>${Object.keys(specs).filter(k=>k!==id).map(k=>`<a href="#/asset/node-${k}">${specs[k][0].split(' · ')[simunaSpecs[k]?0:1]}</a>`).join(' · ')}</details></article>`;
 }
 function dispose(root){
  root?.removeFromParent();
@@ -131,7 +132,7 @@ async function mount(root,signal,id){
    viewer?.invalidate?.();
  }
  pattern();
- $('.bur-fields').addEventListener('click',({target:e})=>{
+ $('.outfit-fields').addEventListener('click',({target:e})=>{
    const f=params.skirt.fabric;
    if(e.dataset.edit==='reset')params.skirt.fabric=structuredClone(fabrics.find(row=>row.id===f.id));
    else if(e.dataset.edit)f[e.dataset.edit].push(['#9d3743',2]);
@@ -142,7 +143,7 @@ async function mount(root,signal,id){
    }else return;
    pattern();redraw();
  },{signal});
- $('.bur-fields').addEventListener('input',({target:e})=>{
+ $('.outfit-fields').addEventListener('input',({target:e})=>{
    const f=params.skirt.fabric,key=e.dataset.key;
    if(e.dataset.piece)part[e.dataset.piece]=e.value==='on';
    if(e.matches('[data-solver]')){loadBake();return}
@@ -175,7 +176,8 @@ async function mount(root,signal,id){
    frame();
  },{signal});
  $('[data-spin]').addEventListener('click',()=>{spin=1.8;},{signal});
- for(const b of root.querySelectorAll('[data-save]'))b.addEventListener('click',()=>{
+ for(const b of root.querySelectorAll('[data-save]'))b.addEventListener('click',event=>{
+   event.preventDefault();
    const fmt=b.dataset.save,a=document.createElement('a');
    a.download=id+'.'+fmt;
    if(fmt==='png')a.href=clothCanvas(part.fabric).toDataURL();

@@ -201,3 +201,24 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
   .headwear-frame { grid-area:1 / 1 }
   #view .shell-band-editor > .headwear-frame + fieldset { grid-area:2 / 1 }
 }
+
+/* Clothing uses the shared node controls, with the model in its own column
+   so a long list of pattern parameters does not resize the camera. */
+@container node-detail (width > 640px) {
+  #view .shell-band-editor.outfit-editor { grid-template-columns:clamp(260px,31cqi,318px) minmax(0,1fr) }
+  #view .outfit-editor > .ap-stage { grid-area:1 / 2; top:5rem }
+  #view .outfit-editor > .outfit-fields { grid-area:1 / 1 }
+}
+#view .outfit-editor .outfit-fields [hidden] { display:none }
+.outfit-fields { font:13px/1.5 var(--sans) }
+.outfit-fields label { display:flex; align-items:center; justify-content:space-between; gap:.45rem; margin:.55rem 0 }
+#view .outfit-fields :is(select,input[type=range]) { flex:1; width:0 }
+#view .outfit-fields select { text-align:end; padding:.25rem }
+.outfit-fields output { font-variant-numeric:tabular-nums; white-space:nowrap }
+.outfit-fields summary { cursor:pointer; color:var(--sage); padding:.35rem 0 }
+.outfit-fields .bur-dyes { display:grid; grid-template-columns:1fr 1fr; column-gap:1rem }
+#view .outfit-fields .modern-acc-actions { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:.25rem; margin:0 0 .5rem }
+#view .outfit-fields .bur-modes { grid-auto-flow:row; grid-template-columns:repeat(3,1fr) }
+#view .outfit-fields button { padding:.4rem .15rem; font:inherit; color:var(--sage); border:0; background:transparent; cursor:pointer }
+#view .outfit-fields button[aria-pressed=true] { background:var(--sage); color:var(--paper) }
+#view .outfit-fields input[type=checkbox] { accent-color:var(--sage) }

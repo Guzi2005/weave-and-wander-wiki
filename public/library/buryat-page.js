@@ -1,3 +1,4 @@
+import {nodeDownloads} from './asset-detail-ui.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {buildYuden} from './yuden-model.js';
@@ -50,8 +51,8 @@ function page(id){
   const sets=rainSets.map(set=>`<option value="${set.id}">${set.label} · ${set.source}</option>`).join('');
   const rain=`<label>帽袍配色<select data-rain>${sets}</select></label>
     <label>帽子款式<select data-style><option value="match">同色毛呢</option><option value="red">红帽金边</option><option value="leather">赭红皮革</option></select></label>
-    <div class="bur-modes" role="group" aria-label="尤登帽戴法">${modes}</div>
-    <label><input type="checkbox" data-pair checked> 搭配${robe?'尤登帽':'朝布雨袍'}</label>`;
+    <div class="bur-modes modern-acc-actions" role="group" aria-label="尤登帽戴法">${modes}</div>
+    <label>搭配${robe?'尤登帽':'朝布雨袍'}<input type="checkbox" data-pair checked></label>`;
   const notes=winter?`<p>角帽前额高，后缘垂至颈部。毛皮遮护耳颈，红丝从顶珠下披向帽身。拖动模特再松手，可观察缨穗回落。</p>
     <a href="${buryatSources.hat}">内蒙古新闻网 · 布里亚特蒙古族服饰</a> · <a href="${buryatSources.silk}">俄罗斯民族志博物馆 · 帽饰资料</a>`:
     `<p>尤登帽由两片弧形裁片合缝。放下帽扇可以挡风，卷起后檐、把帽扇系至额前或脑后便可露耳。朝布是宽松的御雨外衣，图中五道横绳沿对襟排列。尺寸以模特比例为准。</p>
@@ -59,14 +60,16 @@ function page(id){
     <a href="${buryatSources.paper}">耐日《布里亚特蒙古人的帽饰文化——以尤登帽为例》</a> · <a href="${buryatSources.rain}">内蒙古区情网</a>
     <p><a href="${photoLink}" target="_blank" rel="noreferrer">蒙古族摄影师 srgleng《☄️草原尤登帽～》</a> · <a href="#/asset/WW-BUR-001">查看摄影原图</a></p>
     <img width="145" src="/assets/research/buryat/source-qr.png" alt="草原尤登帽原帖二维码">`;
-  return `<article class="bur-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],parent,titles[id])}
-    <h1>${titles[id]}</h1><a href="#/ethnic/ethnic-02">蒙古族</a> · <a href="#/ethnic/ethnic-buryat">布里亚特蒙古族</a>
-    <div class="bur-editor"><div class="bur-view"><div class="ap-stage" data-bur-stage></div>
-    <div class="bur-actions"><button data-frame>${robe?'帽饰特写':'全身'}</button><button data-spin>转身</button>
-    <button data-buryat-download="glb">下载 GLB</button><button data-buryat-download="json">下载参数</button></div></div>
-    <div class="bur-fields">${winter?'':rain}${garmentControls(id)}${winter?'':`<details data-partner><summary>配套参数</summary>${garmentControls(robe?'yuden':'chaobu')}</details>`}
+  return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],parent,titles[id])}
+    <header class="ap-detail-heading"><h1>${titles[id]}</h1>${nodeDownloads("data-buryat-download")}</header><p><a href="#/ethnic/ethnic-02">蒙古族</a> · <a href="#/ethnic/ethnic-buryat">布里亚特蒙古族</a></p>
+    <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-bur-stage></div>
+    <div class="outfit-fields"><div class="modern-acc-actions"><button data-frame>${robe?'帽饰特写':'全身'}</button><button data-spin>转身</button></div>${winter?'':rain}${garmentControls(id)}${winter?'':`<details data-partner><summary>配套参数</summary>${garmentControls(robe?'yuden':'chaobu')}</details>`}
     <output role="status" data-bur-status></output></div></div>
-    <details data-ai-section="node-${id}:notes"><summary>形制与出处</summary>${notes}</details></article>`;
+    <details data-ai-section="node-${id}:notes"><summary>形制与出处</summary>${notes}</details>
+    ${winter?`<template data-source-site><div class="rm-toc-site node-photos"><small>帽饰资料</small>
+      <p><a href="${buryatSources.hat}" target="_blank" rel="noreferrer">内蒙古新闻网 · 布里亚特蒙古族服饰</a></p>
+      <p><a href="${buryatSources.silk}" target="_blank" rel="noreferrer">俄罗斯民族志博物馆 · 帽饰资料</a></p>
+    </div></template>`:''}</article>`;
 }
 
 function release(group){
@@ -188,7 +191,8 @@ async function mount(root,signal,id){
   },{signal});
   $('[data-spin]').addEventListener('click',()=>{if(!spin)spin=1.6;},{signal});
   for(const button of root.querySelectorAll('[data-buryat-download]')){
-    button.addEventListener('click',()=>{
+    button.addEventListener('click',event=>{
+      event.preventDefault();
       const format=button.dataset.buryatDownload, params=parameters(id);
       const data=format==='glb'?wearableGLB(build(id,false),id,params):JSON.stringify({id,params},null,2);
       const a=document.createElement('a');

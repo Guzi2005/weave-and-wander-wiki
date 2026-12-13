@@ -207,3 +207,14 @@ test('书源纹样在首页只展示总目，详情可回到总目并访问来�
     assert.ok(preview.render('asset:images-'+r.id).includes('#/asset/'+id));
   }
 });
+
+test('布里亚特和爱沙尼亚节点共用详情页标题、下载和参数布局',async()=>{
+  const {buryatEditors}=await import('../public/library/buryat-page.js');
+  const {estonianEditors}=await import('../public/library/estonian-page.js');
+  for(const [id,editor] of [...buryatEditors,...estonianEditors]){
+    const html=editor.page();
+    assert.match(html,/<header class="ap-detail-heading">.*ap-download-menu.*="glb".*="json".*<\/header>/,id);
+    assert.match(html,/class="shell-band-editor outfit-editor"><div class="ap-stage"/,id);
+    assert.ok(html.includes(`data-ai-section="node-${id}:notes"`),id);
+  }
+});

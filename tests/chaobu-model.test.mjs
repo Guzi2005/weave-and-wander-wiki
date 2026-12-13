@@ -59,3 +59,17 @@ test('朝布从肩头到袖口连续放宽，小翻领与首扣留有间距',()=
   assert.ok(collar.max.x<.18&&collar.min.y>bounds('ChaobuButton0').max.y);
   assert.ok(bounds('ChaobuHem').min.y<.23);
 });
+
+test('朝布左右袖山在不同袖长下都盖住锁骨外段和肩峰',()=>{
+  for(const sleeve of [.8,1,1.12]){
+    const robe=buildChaobu({sleeve,width:.9,collar:.8});
+    for(const side of ['L','R']){
+      const mesh=robe.getObjectByName('ChaobuSleeve'+side);
+      for(const [x,y] of [[.124,1.912],[.157,1.894],[.194,1.877],[.222,1.855],[.236,1.838]]){
+        const ray=new T.Raycaster(new T.Vector3(side==='L'?-x:x,2,0),new T.Vector3(0,-1,0));
+        const hit=ray.intersectObject(mesh)[0];
+        assert.ok(hit?.point.y>y,`${side} sleeve=${sleeve} x=${x}`);
+      }
+    }
+  }
+});

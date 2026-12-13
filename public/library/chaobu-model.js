@@ -101,7 +101,7 @@ export function buildChaobu(input={}) {
     [hem,.453*p.flare,.292*p.flare,.014],
     [1.07,.304,.213,.018],[1.22,.287,.205,.012],[1.36,.264,.183,0],
     [1.63,.251,.181,0],[1.77,.234,.166,0],
-    [1.82,.21,.147,0],[1.876,.157,.119,0],[1.91,.113,.098,0]
+    [1.82,.221,.152,0],[1.876,.185,.129,0],[1.91,.133,.105,0]
   ];
   function body(angle,y,offset=0) {
     const hi = y>=1.91 ? rings.length-1 : Math.max(1,rings.findIndex(row=>row[0]>=y));
@@ -143,21 +143,23 @@ export function buildChaobu(input={}) {
     // edge leaves the neckline tangentially, while the underarm opens
     // into a broad gusset. Keep the wrist inside the tilted cuff.
     const cuffY=1.89-.703*clamp(p.sleeve,.8,1.12);
+    // Keep the sleeve head above the sloping clavicle, even with a
+    // shortened sleeve. Allocate more rows to the turn over the deltoid.
     function sleeve(u,v,offset=0) {
       const angle=u*tau, lateral=Math.sin(angle);
       const shoulder=Math.sqrt(v);
       const fullness=smoothstep(v,.26,1);
-      const outer=.123+.31*shoulder+.062*v-.062*v*v;
+      const outer=.099+.444*shoulder-.11*v;
       const inner=.083+.101*smoothstep(v,.03,.63)+.013*v;
       const radius=(outer-inner)*.5+.12*(p.cuff-1)*fullness;
       const center=(outer+inner)*.5;
       const fall=.018*Math.cos(3*angle+.55*v)*Math.sin(Math.PI*v);
-      const depth=.057+.084*smoothstep(shoulder,0,.53)-.016*fullness;
+      const depth=.034+.107*smoothstep(shoulder,0,.53)-.016*fullness;
       const x=center+lateral*(radius+offset+fall*.25);
-      const y=lerp(1.89,cuffY,v)+.008*lateral*v*v;
+      const y=lerp(1.938,1.235,v)+(cuffY-1.235)*fullness+.008*lateral*v*v;
       return point(sign*x,y,.029*v+Math.cos(angle)*(depth+offset+fall));
     }
-    add('ChaobuSleeve'+side,surface(48,36,sleeve),cloth,side);
+    add('ChaobuSleeve'+side,surface(48,36,(u,v)=>sleeve(u,v*v)),cloth,side);
     add('ChaobuSleeveLining'+side,surface(48,14,(u,v)=>sleeve(u,.66+.34*v,-thickness)),lining,side);
     add('ChaobuCuff'+side,pipe(48,u=>sleeve(u,1),thickness),edge,side);
   }
