@@ -106,7 +106,7 @@ test('colour arguments are normalized and reach the crown, satin and hair materi
   assert.equal(crown.material.color.getHexString(), '123456');
   assert.equal(crown.material.userData.weave, 'brocade');
 
-  const ribbon = model.getObjectByName('SimunaRibbonL');
+  const ribbon = model.getObjectByName('SimunaRibbon');
   assert.equal(ribbon.material.userData.ribbonColor, '#abcdef');
   assert.equal(ribbon.material.color.getHexString(), 'abcdef');
   assert.equal(ribbon.material.isMeshPhysicalMaterial, true);
@@ -256,37 +256,40 @@ test('braid starts at the nape clear of the skull and hangs behind the body', ()
   }
 });
 
-test('two wide satin ribbons reach the waist, have thickness, UVs and V-notched ends', () => {
-  const model = buildSimunaHead({ braid: false });
-  const bow = model.getObjectByName('SimunaBow');
-  assert.ok(bow.position.z < -0.3, 'bow is fixed behind the crown');
-
-  for (const side of ['L', 'R']) {
-    const ribbon = model.getObjectByName(`SimunaRibbon${side}`);
-    assert.ok(ribbon);
-    assert.ok(ribbon.userData.width >= 0.05, 'wide ribbon');
-    assert.ok(ribbon.userData.thickness >= 0.003, 'solid satin thickness');
-    assert.ok(ribbon.userData.notch > 0.01, 'swallow-tail cut');
-    assert.ok(ribbon.geometry.index.count > 1200);
-    assert.ok(ribbon.geometry.getAttribute('uv'));
-    assert.ok(ribbon.geometry.getAttribute('normal'));
-    assert.equal(ribbon.material.isMeshPhysicalMaterial, true);
-
-    const loop = model.getObjectByName(`SimunaBowLoop${side}`);
-    assert.ok(loop);
-    assert.equal(loop.userData.closed, true);
-    assert.ok(loop.geometry.index.count > 1000);
-    assert.ok(loop.userData.width >= 0.04);
+test('one continuous double-sided satin strip passes through the knot and both tails',()=>{
+  const bow=buildSimunaHead({braid:false}).getObjectByName('SimunaBow');
+  assert.ok(bow.position.z<-.3);
+  assert.equal(bow.children.length,1);
+  const ribbon=bow.getObjectByName('SimunaRibbon');
+  const {geometry,userData}=ribbon;
+  assert.ok(userData.width>.15&&userData.thickness>=.003);
+  assert.ok(geometry.attributes.normal&&geometry.attributes.uv);
+  const directed=new Set(), ids=geometry.index.array;
+  const size=geometry.attributes.position.count;
+  for(let i=0;i<ids.length;i+=3){
+    for(let j=0;j<3;j++) directed.add(ids[i+j]*size+ids[i+(j+1)%3]);
   }
+  assert.equal(directed.size,ids.length);
+  for(const edge of directed)assert.ok(directed.has((edge%size)*size+Math.floor(edge/size)));
+  const bounds=new T.Box3().setFromObject(bow);
+  assert.ok(bounds.min.y<-.4&&bounds.min.y>-.56);
+});
 
-  assert.ok(model.getObjectByName('SimunaBowKnot'));
-  assert.ok(model.getObjectByName('SimunaBowPin'));
-  assert.ok(model.getObjectByName('SimunaRibbonHemL'));
-  assert.ok(model.getObjectByName('SimunaRibbonHemR'));
-
-  const bounds = new T.Box3().setFromObject(model);
-  assert.ok(bounds.min.y < -0.40 && bounds.min.y > -0.56,
-    `default ribbons reach the waist (${bounds.min.y})`);
+test('turns leave the knot fixed while the two tails lag, curl and settle',()=>{
+  const head=buildSimunaHead();
+  const ribbon=head.getObjectByName('SimunaRibbon');
+  const {cols,tailRows}=ribbon.userData;
+  const positions=ribbon.geometry.attributes.position.array,rest=positions.slice();
+  const fixedStart=cols*2*3*tailRows;
+  const span=(a,i)=>Math.hypot(...[0,1,2].map(k=>a[i+k]-a[i+k+cols*6]));
+  assert.ok(head.userData.advance(1/60,.2));
+  assert.deepEqual(positions.slice(fixedStart,-fixedStart),rest.slice(fixedStart,-fixedStart));
+  assert.ok(Math.abs(positions[0]-rest[0])>.02);
+  assert.ok(Math.abs(positions.at(-3)-rest.at(-3))>.02);
+  for(const i of [0,positions.length-cols*12])assert.ok(Math.abs(span(positions,i)-span(rest,i))<.001);
+  for(let i=0;i<450;i++)head.userData.advance(1/60);
+  assert.equal(head.userData.advance(1/60),false);
+  assert.deepEqual(positions,rest);
 });
 
 test('ribbonLength and braidLength act as multipliers while hat geometry stays put', () => {
@@ -339,7 +342,7 @@ test('string toggles, null input and numeric multipliers are tolerated', () => {
 test('colour helpers preserve the requested ribbon and crown tint metadata', () => {
   const model = buildSimunaHead({ hatColor: '#0a1b3d', ribbonColor: '#f4b8c8' });
   const crown = model.getObjectByName('SimunaCrown');
-  const ribbon = model.getObjectByName('SimunaRibbonR');
+  const ribbon = model.getObjectByName('SimunaRibbon');
   assert.deepEqual(read(crown.material.userData.hatColor), { r: 10, g: 27, b: 61 });
   assert.deepEqual(read(ribbon.material.userData.ribbonColor), { r: 244, g: 184, b: 200 });
   assert.equal(crown.material.map, null, 'Node has no DOM canvas; geometry/material still works');

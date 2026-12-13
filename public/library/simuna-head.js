@@ -289,7 +289,7 @@ function makeBrocadeTextures(hatColor) {
 
 function paintSatin(ctx, width, height, ribbonColor) {
   const base = hexToRgb(ribbonColor);
-  const light = mixRgb(base, { r: 255, g: 247, b: 250 }, 0.52);
+  const light = mixRgb(base, { r: 255, g: 247, b: 250 }, 0.21);
   const dark = mixRgb(base, { r: 56, g: 18, b: 32 }, 0.38);
   const sheen = ctx.createLinearGradient(0, 0, width, 0);
   sheen.addColorStop(0, rgba(dark));
@@ -444,14 +444,6 @@ function createMaterials(p) {
     roughness: 0.34,
   });
 
-  const gold = new T.MeshStandardMaterial({
-    color: '#c9a24c',
-    metalness: 0.86,
-    roughness: 0.28,
-  });
-  gold.name = 'SimunaGold';
-  gold.userData.finish = 'gold-thread';
-
   const satinMaterial = new T.MeshPhysicalMaterial({
     color: satin.map ? '#ffffff' : p.ribbonColor,
     map: satin.map,
@@ -496,7 +488,7 @@ function createMaterials(p) {
   });
   hairGather.name = 'SimunaHairGather';
 
-  return { fabric, lining, silver, silverGroove, gold, satin: satinMaterial, satinEdge, hair, hairBand, hairGather };
+  return { fabric, lining, silver, silverGroove, satin: satinMaterial, satinEdge, hair, hairBand, hairGather };
 }
 
 // ---------------------------------------------------------------------------
@@ -676,76 +668,96 @@ function crownSeam(materials) {
 // Ribbon / bow geometry
 // ---------------------------------------------------------------------------
 
-function buildRibbon(points, options = {}) {
-  const {
-    closed = false,
-    samples = 96,
-    width = 0.05,
-    thickness = 0.0034,
-    widthProfile = () => 1,
-    twistFn = () => 0,
-    crease = 0,
-    wave = 0,
-    notch = 0,
-  } = options;
-  const curve = new T.CatmullRomCurve3(points, closed, 'centripetal', 0.5);
-  const count = closed ? samples : samples + 1;
-  const lateral = 8;
-  const cols = lateral + 1;
-  const ref = new T.Vector3(0, 0, 1);
-  const frames = [];
-  for (let i = 0; i < count; i++) {
-    const t = i / samples;
-    const center = curve.getPointAt(t);
-    const tangent = curve.getTangentAt(t).normalize();
-    const side = ref.clone().cross(tangent);
-    if (side.lengthSq() < 1e-9) side.set(1, 0, 0);
-    side.normalize();
-    const out = tangent.clone().cross(side).normalize();
-    const twist = twistFn(t);
-    if (twist) {
-      const q = new T.Quaternion().setFromAxisAngle(tangent, twist);
-      side.applyQuaternion(q);
-      out.applyQuaternion(q);
+// From one cut end to the other. Guides carry the centre, gathered half
+// width and warp orientation through both hairpin folds and the centre wrap.
+function buildBow(p, materials) {
+  const tailRows=84, lateral=16, cols=lateral+1, thickness=.003;
+  const frames=[];
+  const add=(center,width,axis,fold)=>frames.push({center,width,axis,fold});
+  function tail(sign) {
+    const outer=sign>0;
+    const length=(outer ? .91 : .986)*p.ribbonLength;
+    for(let i=0;i<=tailRows;i++){
+      const t=(outer ? i : tailRows-i)/tailRows;
+      const d=length*t;
+      const release=1-Math.exp(-d/.117);
+      const x=outer
+        ? .044-.168*release+.025*Math.sin(6*d)*release
+        : -.016+.09*release+.017*Math.sin(5*d+.3)*release;
+      const y=(outer ? -.018 : -.047)-d;
+      // Clear the nape and braid before approaching the upper back.
+      const z=(outer ? -.109+.023*release : -.046)-.036*smoothstep(d,.04,.31)
+        +.077*smoothstep(d,.36,.82)+.008*Math.sin(9*d)*release;
+      const twist=outer ? -.46+.82*release-.5*Math.sin(7*d)
+        : .42-.45*release+.25*Math.sin(6*d);
+      add(new T.Vector3(x,y,z),outer ? .043+.055*release : .032+.066*release,
+        new T.Vector3(Math.cos(twist),0,Math.sin(twist)),.011-.004*release);
     }
-    frames.push({ center, tangent, side, out, t });
   }
-
-  const positions = [];
-  const uvs = [];
-  const indices = [];
-  const along = [0];
-  for (let i = 1; i < count; i++) {
-    along.push(along[i - 1] + frames[i].center.distanceTo(frames[i - 1].center));
+  tail(-1);
+  // x, y, z, half width, crosswise direction. The near return passes
+  // over the gathered centre, the opposite return runs under the wrap.
+  const guides=[
+    [-.016,-.047,-.046,.032,1,0,.46],
+    [-.022,.005,-.037,.025,1,.4,-.4],
+    [-.068,.027,-.007,.048,.26,1,0],
+    [-.137,.035,.027,.065,.16,1,.16],
+    [-.166,.028,.007,.065,.18,1,.1],
+    [-.141,.021,-.023,.062,.16,1,0],
+    [-.084,.009,-.057,.052,.11,1,-.1],
+    [-.009,.001,-.064,.029,0,1,.04],
+    [.082,.014,-.054,.054,-.12,1,.12],
+    [.148,.029,-.026,.069,-.28,1,.04],
+    [.159,.023,.004,.069,-.23,1,0],
+    [.132,.029,.025,.06,-.21,1,-.1],
+    [.057,.005,-.009,.037,-.3,1,0],
+    [.011,-.029,-.021,.024,-1,.6,0],
+    [-.006,-.045,-.044,.03,-1,.08,0],
+    [-.012,-.026,-.082,.033,-1,-.16,0],
+    [-.006,.021,-.091,.036,-1,-.21,0],
+    [.005,.049,-.055,.033,-1,-.15,0],
+    [.01,.037,-.024,.029,-1,.1,0],
+    [.018,-.008,-.028,.025,-1,.1,-.2],
+    [.038,-.009,-.053,.023,-1,0,-.4],
+    [.054,-.004,-.089,.026,-1,.2,.1],
+    [.044,-.018,-.109,.043,-1,0,.5],
+  ];
+  const path=new T.CatmullRomCurve3(guides.map(g=>new T.Vector3(...g.slice(0,3))));
+  const steps=(guides.length-1)*7;
+  for(let i=1;i<steps;i++){
+    const k=Math.floor(i/7), f=i/7-k, a=guides[k], b=guides[k+1];
+    const val=j=>lerp(a[j],b[j],f);
+    add(path.getPoint(i/steps),val(3),new T.Vector3(val(4),val(5),val(6)),.008);
   }
-
-  for (let i = 0; i < count; i++) {
-    const frame = frames[i];
-    const w = width * widthProfile(frame.t);
-    for (let layer = 0; layer < 2; layer++) {
-      const layerOffset = (layer === 0 ? 1 : -1) * thickness * 0.5;
-      for (let j = 0; j <= lateral; j++) {
-        const s = (j / lateral) * 2 - 1;
-        let point = frame.center.clone()
-          .addScaledVector(frame.side, w * s)
-          .addScaledVector(frame.out, layerOffset - crease * (1 - Math.abs(s)) + wave * Math.sin(frame.t * TAU * 2.6 + s * 1.4) * s * s);
-        if (!closed && notch) {
-          // Spread the swallow-tail shortening over the last few rows so the
-          // ribbon cannot fold back through itself at the cut edge.
-          const endPull = smoothstep(frame.t, 0.9, 1);
-          point = point.addScaledVector(frame.tangent, -notch * (1 - Math.abs(s)) * endPull);
-        }
-        positions.push(point.x, point.y, point.z);
-        uvs.push((s + 1) * 0.5, along[i] / 0.11);
+  tail(1);
+  const count=frames.length;
+  const positions=[],uvs=[],indices=[];
+  let distance=0;
+  for(let i=0;i<count;i++){
+    const {center,width,axis,fold}=frames[i];
+    if(i)distance+=center.distanceTo(frames[i-1].center);
+    const tangent=frames[Math.min(count-1,i+1)].center.clone()
+      .sub(frames[Math.max(0,i-1)].center).normalize();
+    const side=axis.addScaledVector(tangent,-axis.dot(tangent)).normalize();
+    if(i&&side.dot(frames[i-1].axis)<0)side.negate();
+    const normal=tangent.clone().cross(side);
+    const end=smoothstep(Math.abs(i-(count-1)/2),(count-1)/2-6,(count-1)/2);
+    for(const layer of [-1,1]){
+      for(let j=0;j<=lateral;j++){
+        const s=2*j/lateral-1;
+        const ripple=fold*(Math.cos(s*4.6+1.1*Math.sin(distance*9))+.42*Math.sin(s*8+distance*5));
+        const q=center.clone().addScaledVector(side,width*s)
+          .addScaledVector(normal,ripple+layer*thickness/2)
+          .addScaledVector(tangent,Math.sign((count-1)/2-i)*end*.018*(1-Math.abs(s)));
+        positions.push(q.x,q.y,q.z);
+        uvs.push(j/lateral,distance/.46);
       }
     }
   }
-
   const front = (i, j) => 2 * i * cols + j;
   const back = (i, j) => (2*i+1) * cols + j;
-  const quads = closed ? count : count - 1;
-  for (let i = 0; i < quads; i++) {
-    const ni = (i + 1) % count;
+  for (let i = 0; i < count-1; i++) {
+    const ni = i+1;
     for (let j = 0; j < lateral; j++) {
       indices.push(
         front(i, j), front(i, j + 1), front(ni, j),
@@ -756,14 +768,14 @@ function buildRibbon(points, options = {}) {
         back(i, j + 1), back(ni, j), back(ni, j + 1),
       );
     }
-    for (const edge of [0, lateral]) {
-      indices.push(
-        front(i, edge), front(ni, edge), back(i, edge),
-        front(ni, edge), back(ni, edge), back(i, edge),
-      );
-    }
+    indices.push(
+      front(i,0), front(ni,0), back(i,0),
+      front(ni,0), back(ni,0), back(i,0),
+      front(ni,lateral), front(i,lateral), back(i,lateral),
+      back(ni,lateral), front(ni,lateral), back(i,lateral),
+    );
   }
-  if (!closed) {
+  {
     const last = count - 1;
     for (let j = 0; j < lateral; j++) {
       indices.push(
@@ -782,121 +794,67 @@ function buildRibbon(points, options = {}) {
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
 
-  const edgePoints = [];
-  if (!closed) {
-    for (let j = 0; j <= lateral; j++) {
-      const s = (j / lateral) * 2 - 1;
-      edgePoints.push(frames[count - 1].center.clone()
-        .addScaledVector(frames[count - 1].side, width * widthProfile(1) * s)
-        .addScaledVector(frames[count - 1].tangent, -notch * (1 - Math.abs(s)))
-        .addScaledVector(frames[count - 1].out,
-          thickness * 0.5 - crease * (1 - Math.abs(s))
-          + wave * Math.sin(frames[count - 1].t * TAU * 2.6 + s * 1.4) * s * s));
+  const mesh=new T.Mesh(geometry,materials.satin);
+  mesh.name='SimunaRibbon';
+  mesh.userData={width:.186,thickness,tailRows,cols,lengthMultiplier:p.ribbonLength};
+  mesh.frustumCulled=false;
+  const bow=new T.Group();
+  bow.name='SimunaBow';
+  bow.position.copy(crownPoint(Math.PI,.47,CROWN_CLEARANCE+.003).point);
+  bow.add(mesh);
+  // Integrate the two lowest bending modes of each hanging end. Rebuild
+  // from rotated rest segments so the centreline cannot stretch on a turn.
+  const pos=geometry.attributes.position,rest=pos.array.slice();
+  const ends=[-1,1].map(sign=>({
+    sign,root:sign<0?tailRows:count-1-tailRows,
+    length:(sign<0 ? .986 : .91)*p.ribbonLength,
+    swing:0,velocity:0,lag:0,rate:0,
+  }));
+  const delta=new T.Vector3(),origin=new T.Vector3(),v=new T.Vector3();
+  bow.userData.advance=(dt,turn=0,reset=false)=>{
+    let changed=false;
+    for(const state of ends){
+      const {root,sign,length}=state;
+      if(!turn&&!state.swing&&!state.lag&&!state.velocity&&!state.rate)continue;
+      changed=true;
+      if(reset)state.swing=state.velocity=state.lag=state.rate=0;
+      else {
+        state.swing=clamp(state.swing+turn*.62/length,-.42,.42);
+        const duration=clamp(dt,0,.08),steps=Math.ceil(duration*120);
+        for(let i=0;i<steps;i++){
+          const h=duration/steps;
+          state.velocity-=h*(22/length*Math.sin(state.swing)+4.2*state.velocity);
+          state.swing+=h*state.velocity;
+          state.rate+=h*(55/length*(state.swing-state.lag)-6.5*state.rate);
+          state.lag+=h*state.rate;
+        }
+        if(Math.abs(state.swing)+Math.abs(state.lag)+Math.abs(state.velocity)+Math.abs(state.rate)<.0003)
+          state.swing=state.velocity=state.lag=state.rate=0;
+      }
+      origin.copy(frames[root].center);
+      for(let i=1;i<=tailRows;i++){
+        const row=root+i*sign,center=frames[row].center,t=i/tailRows;
+        const angle=lerp(state.swing,state.lag,t)*smoothstep(t,0,.36);
+        const c=Math.cos(angle),s=Math.sin(angle);
+        delta.copy(center).sub(frames[row-sign].center);
+        origin.x+=c*delta.x-s*delta.y;
+        origin.y+=s*delta.x+c*delta.y;
+        origin.z+=delta.z;
+        for(let j=row*cols*2;j<(row+1)*cols*2;j++){
+          v.fromArray(rest,j*3).sub(center);
+          pos.setXYZ(j,origin.x+c*v.x-s*v.y,origin.y+s*v.x+c*v.y,origin.z+v.z);
+        }
+      }
     }
-  }
-  return { geometry, curve, edgePoints, width, thickness, closed, notch };
+    if(changed){
+      pos.needsUpdate=true;
+      geometry.computeVertexNormals();
+    }
+    return changed;
+  };
+  return bow;
 }
 
-function buildBow(p, materials) {
-  const group = new T.Group();
-  group.name = 'SimunaBow';
-  group.position.copy(crownPoint(Math.PI,.47,CROWN_CLEARANCE+.008).point);
-
-  for (const sign of [-1, 1]) {
-    const sideName = sign < 0 ? 'L' : 'R';
-    // Flat folded loops turn back in depth at the edges of the bow.
-    const loopPoints = [
-      [sign*.006,.006,-.009],
-      [sign*.062,.024,-.009],
-      [sign*.132,.034,.018],
-      [sign*.145,.032,.005],
-      [sign*.130,.029,-.022],
-      [sign*.058,.011,-.049],
-      [sign*.009,-.005,-.032],
-    ].map(([x, y, z]) => new T.Vector3(x, y, z));
-    const loop = buildRibbon(loopPoints, {
-      closed: true,
-      samples: 88,
-      width: 0.066,
-      thickness: 0.0036,
-      crease: 0.0034,
-      wave: 0.0018,
-      widthProfile: t => 0.52 + 0.48 * Math.sin(Math.PI * t),
-      twistFn: t => Math.sin(t * TAU + (sign > 0 ? 0 : Math.PI)) * 0.11,
-    });
-    const loopMesh = new T.Mesh(loop.geometry, materials.satin);
-    loopMesh.name = `SimunaBowLoop${sideName}`;
-    loopMesh.userData = { closed: true, width: 0.066, thickness: 0.0036 };
-    group.add(loopMesh);
-
-    const tailPoints = [
-      [sign * 0.004, 0, -0.006],
-      [sign * 0.022, -0.10, -0.014],
-      [sign * 0.038, -0.26, -0.026],
-      [sign * 0.052, -0.45, -0.030],
-      [sign * 0.066, -0.64, -0.024],
-      [sign * 0.080, -0.84, -0.012],
-      [sign * 0.090, -1.08, 0.004],
-    ].map(([x, y, z]) => {
-      const stretch = .865*p.ribbonLength;
-      return new T.Vector3(x*1.56 + .038*Math.sin(-y*6), y * stretch, z-.078*smoothstep(-y,0,.22)+.053*smoothstep(-y,.38,.96));
-    });
-    const tail = buildRibbon(tailPoints, {
-      samples: 112,
-      width: 0.091,
-      thickness: 0.0034,
-      crease: 0.0045,
-      wave: 0.0026,
-      notch: 0.018,
-      widthProfile: t => 0.9 + 0.1 * Math.sin(Math.PI * t),
-      twistFn: t => 0.32 * Math.sin(t * Math.PI * 2.2 + (sign > 0 ? 0.6 : 2.2)),
-    });
-    const tailMesh = new T.Mesh(tail.geometry, materials.satin);
-    tailMesh.name = `SimunaRibbon${sideName}`;
-    tailMesh.userData = {
-      width: 0.091,
-      thickness: 0.0034,
-      notch: 0.018,
-      lengthMultiplier: p.ribbonLength,
-    };
-    group.add(tailMesh);
-
-    if (tail.edgePoints.length > 1) {
-      const hemCurve = new T.CatmullRomCurve3(tail.edgePoints, false, 'centripetal');
-      const hem = new T.Mesh(
-        new T.TubeGeometry(hemCurve, 32, 0.0012, 5, false),
-        materials.satinEdge,
-      );
-      hem.name = `SimunaRibbonHem${sideName}`;
-      group.add(hem);
-    }
-  }
-
-  const knot = new T.Group();
-  knot.name = 'SimunaBowKnot';
-  const core = new T.Mesh(new T.SphereGeometry(0.019, 20, 14), materials.satin);
-  core.scale.set(1.2, 1, 0.72);
-  core.name = 'SimunaBowKnotCore';
-  const wrapA = new T.Mesh(new T.TorusGeometry(0.019, 0.0055, 8, 24), materials.satin);
-  wrapA.position.z = 0.004;
-  wrapA.rotation.z = 0.34;
-  wrapA.scale.set(1.25, 1, 0.8);
-  wrapA.name = 'SimunaBowWrapA';
-  const wrapB = new T.Mesh(new T.TorusGeometry(0.019, 0.0055, 8, 24), materials.satin);
-  wrapB.position.z = 0.001;
-  wrapB.rotation.z = -0.36;
-  wrapB.scale.set(1.25, 1, 0.8);
-  wrapB.name = 'SimunaBowWrapB';
-  const pin = new T.Mesh(new T.SphereGeometry(0.0035, 10, 8), materials.gold);
-  pin.position.z = -0.017;
-  pin.name = 'SimunaBowPin';
-  knot.add(core, wrapA, wrapB, pin);
-  group.add(knot);
-
-  return group;
-}
-
-// ---------------------------------------------------------------------------
 // Single three-strand plait
 // ---------------------------------------------------------------------------
 
@@ -1151,7 +1109,9 @@ export function buildSimunaHead(p = {}) {
     const lining = new T.Mesh(buildCrownSurface(true), materials.lining);
     lining.name = 'SimunaCrownLining';
     const silverRim = buildSilverRim(materials);
-    hat.add(outside, lining, silverRim, crownSeam(materials), buildBow(params, materials));
+    const bow=buildBow(params,materials);
+    hat.add(outside, lining, silverRim, crownSeam(materials), bow);
+    root.userData.advance=bow.userData.advance;
     hat.userData = {
       crown: {
         clearance: CROWN_CLEARANCE,
