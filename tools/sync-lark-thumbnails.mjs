@@ -9,9 +9,11 @@ if(apply){
   writeFileSync(lock,String(process.pid),{flag:'wx'});
   process.on('exit',()=>rmSync(lock,{force:true}));
 }
-const rows=read('展品');
+const sources=['展品','纹样','影像资料'];
+const load=()=>sources.flatMap(name=>read(name).map(row=>({...row,table:tables[name],field:name==='展品'?'展品图':'缩略图'})));
+const rows=load();
 for(const row of rows)row.图片链接=row.图片链接?.replace(/^\[(.+)\]\(\1\)$/,'$1');
-const tasks=rows.filter(r=>!r.展品图?.length && r.图片链接?.startsWith(root+'assets/'));
+const tasks=rows.filter(r=>!r[r.field]?.length && r.图片链接?.startsWith(root+'assets/'));
 console.log('待上传',tasks.length,'无图片链接',rows.filter(r=>!r.图片链接).length);
 let done=0;
 async function worker(){
@@ -29,7 +31,7 @@ async function worker(){
         const {stdout}=await promisify(execFile)(win?process.execPath:'lark-cli',[
           ...(win?[process.env.APPDATA+'/npm/node_modules/@larksuite/cli/scripts/run.js']:[]),
           '--profile',profile,'--as','user','base','+record-upload-attachment','--base-token',base,
-          '--table-id',tables.展品,'--record-id',r.record_id,'--field-id','展品图','--file',file,'--format','json']);
+          '--table-id',r.table,'--record-id',r.record_id,'--field-id',r.field,'--file',file,'--format','json']);
         if(!JSON.parse(stdout).ok)throw Error('附件写入失败');
       }
       if(++done%50===0||done===1)console.log('完成',done);
@@ -42,7 +44,7 @@ async function worker(){
 }
 await Promise.all(Array.from({length:6},worker));
 console.log('处理完成',done);
-const result=apply&&done?read('展品'):rows;
-const counts=result.map(x=>x.展品图?.length||0);
+const result=apply&&done?load():rows;
+const counts=result.map(x=>x[x.field]?.length||0);
 console.log('单图',counts.filter(n=>n===1).length,'多图',counts.filter(n=>n>1).length,'无图',counts.filter(n=>!n).length);
-if(apply&&result.some(x=>x.图片链接&&!x.展品图?.length))throw Error('有缩略图尚未写入，请复跑补齐');
+if(apply&&result.some(x=>x.图片链接&&!x[x.field]?.length))throw Error('有缩略图尚未写入，请复跑补齐');

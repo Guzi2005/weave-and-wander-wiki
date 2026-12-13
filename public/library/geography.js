@@ -1,3 +1,4 @@
+import {patternCode} from './pattern-code.js';
 import counties from './lt-register.json' with {type:'json'};
 
 // The source ID stays immutable for annotations, saved edits and image associations.
@@ -35,4 +36,4 @@ group('620','PT','place','MIRANDA-DO-DOURO NAZARE');
 export const geography=id=>byId.get(id);
 export const geographicId=path=>byPath.get(path);
 export const recordHref=id=>geography(id)?.href||'#/asset/'+encodeURIComponent(id);
-export const archiveCode=id=>geography(id)?.code||id;
+export const archiveCode=(id,category)=>geography(id)?.code||patternCode(id,category);

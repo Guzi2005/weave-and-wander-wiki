@@ -309,7 +309,7 @@ export function createAssetPreview(data){
     return `<section class="ap-detail-section ap-entry-callout" data-ai-section="${escape(item.id)}:notes"${lines.length?'':' hidden'}><h2>节点说明</h2>${lines.map(line=>`<p>${escape(line)}</p>`).join('')}</section>`;
   }
   function archiveNumber(record){
-    return record?.id ? `<dt>档案编号</dt><dd>${escape(archiveCode(record.id))}</dd>` : '';
+    return record?.id ? `<dt>档案编号</dt><dd>${escape(archiveCode(record.id,record.category))}</dd>` : '';
   }
   function bookCatalog(item){
     if(!isBook(item.record))return '';

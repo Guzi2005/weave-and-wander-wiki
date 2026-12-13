@@ -6,14 +6,16 @@ import {isBookRecord} from '../public/library/book-subjects.js';
 
 import {websiteCode} from '../public/library/website-code.js';
 
+import {patternCode} from '../public/library/pattern-code.js';
 const text=name=>({name,type:'text'});
 const link=name=>({name:'关联'+name,type:'link',link_table:tables[name],multiple:true});
 const schema={
+  纹样:[],影像资料:[],
   站点:['编号','网址','简介','标志链接','Wiki链接','运营机构',link('机构')],
   展览:['展览链接','主视觉链接','Wiki链接','主办机构','地点','简介',link('站点')],
   展品:['Wiki链接','图片链接','品类','出处','来源编号','地域','图版',link('站点')]
 };
-const titles={站点:'站点名',展览:'展览名',展品:'展品名'};
+const titles={纹样:'纹样名',影像资料:'资料名',站点:'站点名',展览:'展览名',展品:'展品名'};
 const bootstrap=await (await fetch('http://127.0.0.1:4327/api/library/bootstrap')).json();
 const resources=withResearchPresets(bootstrap.data.researchResources);
 const records=new Map(bootstrap.data.records.map(r=>[r.id,r]));
@@ -72,7 +74,8 @@ function sync(name,rows){
       const prev=old?.[k];
       // 飞书网址字段回读为 Markdown 链接。
       if(prev==='['+v+']('+v+')')continue;
-      if(k.startsWith('关联')){
+      if(k==='缩略图'){if(!prev?.length)changed[k]=v;continue}
+      if(k.startsWith('关联')||k==='父记录'||k==='子记录'){
         const merged=refs([...(prev||[]),...v].map(x=>x.id));
         if(merged.length!==(prev||[]).length)changed[k]=merged;
       }else if(k==='开展'||k==='闭展'){
@@ -114,11 +117,54 @@ for(const site of sites){
 sync('展览',shows.map(r=>({编号:r.id,展览名:r.title,展览类型:[r.online?'线上展':'特展'],展览链接:r.url,主视觉链接:asset(r.cover),Wiki链接:wiki(r),
   主办机构:r.host,地点:r.place,开展:r.startDate,闭展:r.endDate,简介:r.summary||r.articleBlocks?.find(x=>x.text)?.text,
   关联机构:orgLinks(r),关联站点:refs((r.relatedResources||[]).map(id=>siteIds.get(id)))})));
-sync('展品',entries.map(({r,row})=>{
+const describe=({r,row})=>{
   const s=r.source||{},book=records.get(s.record_id);
   return {编号:r.id,展品名:r.title,品类:r.category,Wiki链接:root+row.href,展品链接:s.url,图片链接:asset(row.cover || r.illustration_ids?.map(id=>covers.get(id)).find(Boolean)),
     出处:book?.title||s.title||s.site,来源编号:s.record_id||(sites.some(x=>x.id===s.site_id)?websiteCode(s.site_id):s.site_id),地域:r.place||s.country,图版:s.figure,
     关联图书:refs([bookNames.get(book?.title)]),关联机构:refs([orgIds.get(s.site_id)]),关联站点:refs([siteIds.get(s.site_id),siteIds.get(s.website_id)])};
-}));
-
+};
+const originals=read('展品');
+const byCode=new Map(originals.map(x=>[x.编号,x]));
+const patterns=[],pictures=[],objects=[],parents=new Map();
+const rootJP='WW-PAT-JP-KAMON',rootBook='WW-PAT-HQS-2021';
+const yi='WW-PAT-LSYI';
+patterns.push({编号:yi,纹样名:'凉山彝族文物图谱·服装',层级:'图书总目',来源编号:'WW-BIB-LSYZWWTP-2026',Wiki链接:root+'#/asset/WW-BIB-LSYZWWTP-2026'});
+patterns.push({编号:rootJP,纹样名:'日本家纹',层级:'总目',Wiki链接:root+'#/asset/jp-kamon'},
+  {编号:rootBook,纹样名:'中国经典纹样图鉴',层级:'图书总目',来源编号:'WW-BIB-HQS-2021',Wiki链接:root+'#/asset/WW-BIB-HQS-2021'});
+for(const entry of entries){
+  const {r}=entry, item=describe(entry),old=byCode.get(r.id);
+  if((r.museumObject&&r.source?.author&&r.source?.url)||r.id==='WW-LIMIS-ZM-E-1819'){
+    objects.push({...item,收藏机构:r.source.author,馆藏号:r.museumObject?.accession||r.source.section,数字化优先级:old?.数字化优先级||'高'});
+    continue;
+  }
+  const {展品名,展品链接,关联图书,关联机构,...common}=item;
+  const data={...common,原编号:r.id,来源链接:展品链接,采集日期:old?.采集日期,
+    缩略图:old?.展品图?.map(({file_token})=>({file_token}))};
+  if(r.category!=='纹样'&&!r.blackSilk&&!r.id.startsWith('WW-PAT-')){
+    pictures.push({...data,资料名:展品名});
+    continue;
+  }
+  const code=patternCode(r.id,r.category);
+  const book=r.source?.record_id==='WW-BIB-HQS-2021';
+  const parent=r.id.startsWith('WW-LSYI-')?yi:book?rootBook:r.blackSilk?rootJP:r.collection_id==='jp_sakura'?rootJP+'-SAKURA':null;
+  if(parent)parents.set(code,parent);
+  patterns.push({...data,编号:code,纹样名:展品名,层级:r.blackSilk?'纹系':'单纹',
+    分类:r.blackSilk?.tags.join('、')||r.tagIds?.join('、'),书页:Array.isArray(r.source?.pages)?r.source.pages.join('–'):r.source?.pages,原站序号:r.blackSilkNumber});
+}
+console.log('分流',objects.length,patterns.length,pictures.length);
+sync('展品',objects);
+sync('影像资料',pictures);
+let savedPatterns=sync('纹样',patterns);
+const ids=index(savedPatterns,'编号');
+if(apply&&[...parents.values()].some(key=>!ids.has(key)))throw Error('纹样缺少父记录');
+if([...parents.values()].every(key=>ids.has(key))){
+  const links=patterns.map(x=>({编号:x.编号,纹样名:x.纹样名,Wiki链接:x.Wiki链接,
+    父记录:refs([ids.get(parents.get(x.编号))]),
+    子记录:refs([...parents].filter(([,p])=>p===x.编号).map(([k])=>ids.get(k)))}));
+  savedPatterns=sync('纹样',links);
+  if(apply)for(const row of links){
+    const saved=savedPatterns.find(x=>x.编号===row.编号);
+    for(const k of ['父记录','子记录'])if(row[k].some(v=>!saved[k]?.some(x=>x.id===v.id)))throw Error('层级缺失 '+row.编号);
+  }
+}
 if(process.argv.includes('--thumbnails'))await import('./sync-lark-thumbnails.mjs');

@@ -47,7 +47,7 @@ export function loadSiteIndex() {
       const group = geography(r.id)?'地域与民族':isKamon ? '日本家纹' : isBook ? '图书画册' : '服饰与纹样';
       const names = (r.names || []).map(n => n.text).join(' ');
       const cover = coverForRecord(r, assets);
-      const sub = [r.place || r.source?.country, geography(r.id)?.label||r.category, archiveCode(r.id)].filter(Boolean).join(' · ');
+      const sub = [r.place || r.source?.country, geography(r.id)?.label||r.category, archiveCode(r.id,r.category)].filter(Boolean).join(' · ');
       items.push({
         group,
         title: r.title || r.id,
@@ -56,7 +56,7 @@ export function loadSiteIndex() {
         cover,
         wanderBucket: isKamon ? 'motifs' : isBook ? 'research' : (r.category === '纹样' ? 'motifs' : 'costume'),
         rich: Boolean(cover || r.observations?.length || r.pattern_text?.length || assets[r.id]),
-        search: fold([r.title, r.id, archiveCode(r.id), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.blackSilk?.title].filter(Boolean).join(' ')),
+        search: fold([r.title, r.id, archiveCode(r.id,r.category), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.blackSilk?.title].filter(Boolean).join(' ')),
       });
       if (isKamon) {
         const baseHref = '#/asset/images-' + encodeURIComponent(r.id);
