@@ -1,3 +1,4 @@
+import {gregRegion} from './greg.js';
 import additions from './atlas-countries.json' with {type:'json'};
 import {costumeLocalities} from './costume-localities.js';
 import {mapBooks,mapInstitutions} from './map-sources.js';
@@ -17,7 +18,7 @@ const editions={
     costume:['1967','RU-IEA-1967','据苏联科学院民族志研究所 1967 年版图集，主题为十九世纪中叶至二十世纪初的俄罗斯族农民服饰。']
   }
 };
-const gregNote='GREG（2010）依据苏联《世界民族图集》整理历史族群分布。混居区并列显示族名，原图分类沿用当时的称谓。留白表示图源未覆盖，不代表无人居住。';
+const gregNote='GREG（2010）依据苏联《世界民族图集》整理历史族群分布。同一族群跨国同色，混居区条纹表示多个族群共居，不表示人口比例，原图分类沿用当时的称谓。留白表示图源未覆盖，不代表无人居住。';
 for(const {key} of Object.values(additions))editions[key]={distribution:['GREG','GREG-2010',gregNote]};
 export const japanMap={key:'japan',type:'都道府县'};
 editions.japan={distribution:['GREG','GREG-2010',gregNote+' 日本部分只列日本人和阿伊努人两类。北海道的五处阿伊努人图斑不代表其全部传统活动范围，原图也未单列琉球人。']};
@@ -27,13 +28,17 @@ export function mapEditions(country){
     label:'民族志区域（CSB）',file:'latvia-lands',url:'https://data.gov.lv/dati/dataset/vesturiskas-zemes',
     note:'拉脱维亚中央统计局依据《拉脱维亚历史地域法》附件及历史地图整理五个历史文化区。法定名称为历史地域（vēsturiskās zemes），与现行自治市、城市分界不同。本站简化了边界线。'
   };
-  for(const [key,[suffix,id,note]] of Object.entries(editions[country]||{})){
+  const versions={...editions[country]};
+  if(!versions.distribution&&(['poland','belarus','russia','china','lithuania',''].includes(country)||gregRegion(country))){
+    versions.distribution=['GREG','GREG-2010',gregNote];
+  }
+  for(const [key,[suffix,id,note]] of Object.entries(versions)){
     const points=key==='costume'?costumeLocalities[country]:null;
     if(points&&!points.length)continue;
     const book=mapBooks.find(b=>b.id==='WW-BIB-'+id);
     const distribution=key==='distribution';
     const title=points?'服饰':distribution?'民族分布':'民族志区域';
-    views[key]={label:title+'（'+suffix+'）',book,note,points,file:distribution?country+'-ethnography':undefined};
+    views[key]={label:title+'（'+suffix+'）',book,note,points,file:distribution?'greg':undefined};
   }
   if(country==='ireland')views.provinces={label:'传统省份（爱尔兰旅游局）',file:'ireland-provinces',
     url:'https://www.ireland.com/en-us/help-and-advice/practical-information/irelands-counties-and-provinces/',
@@ -44,7 +49,7 @@ export function mapEditions(country){
 // Before GREG had a separate category, its public URLs used layer=ethnic.
 export function resolveMapLayer(country,layer){
   const views=mapEditions(country);
-  if(layer==='ethnic'&&views.distribution)return 'distribution';
+  if(layer==='ethnic'&&editions[country]?.distribution)return 'distribution';
   return Object.hasOwn(views,layer)?layer:'';
 }
 

@@ -1,3 +1,4 @@
+import {gregRegion} from './library/greg.js';
 import {adminByKey} from './library/adm1.js';
 import {includeMapBooks} from './library/map-sources.js';
 import {chinaDivisions,chinaDivision} from './library/china-prefectures.js';
@@ -207,6 +208,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
       if(r.record_type!=='ensemble')return false;
       if(!node && params.get('country') && !params.get('region')){
         const ids=regionsByRecord.get(r.id)||[];
+        if(gregRegion(params.get('country'))&&!ids.some(id=>id.startsWith(params.get('country'))))return false;
         if(params.get('country')==='lithuania' && !ids.some(id=>id==='world-440'||/立陶宛|Lithuania/i.test(id)))return false;
         if(params.get('country')==='japan' && !ids.some(id=>/^world-392(?:-|$)|日本|Japan/i.test(id)))return false;
         const country=adminByKey[params.get('country')];
@@ -246,7 +248,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
   if (!node) {
     const region=params.get('region');
     const requestedCountry=params.get('country');
-    const country=['china','lithuania','japan'].includes(requestedCountry)||Object.hasOwn(adminByKey,requestedCountry)?requestedCountry:(/^\d{6}$/.test(region)?'china':'');
+    const country=gregRegion(requestedCountry)||['china','lithuania','japan'].includes(requestedCountry)||Object.hasOwn(adminByKey,requestedCountry)?requestedCountry:(/^\d{6}$/.test(region)?'china':'');
     const setLocation=(country,region='',focus=false,layer='')=>{
       const next=new URLSearchParams(params);
       for(const [key,value] of Object.entries({country,region,layer,focus:focus?'1':''})) {

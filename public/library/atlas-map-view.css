@@ -37,5 +37,8 @@
 .av-scope.av-overview{max-height:min(26dvh,9rem);overflow:auto;overscroll-behavior:contain}
 .av-scope.av-overview button{padding:.36rem .52rem}
 .av-region-legend{display:flex;flex-wrap:wrap;flex-basis:100%;border-top:1px solid var(--line)}
-.av-region-legend button{display:inline-flex;align-items:center;gap:.4em}
-.av-region-legend button::before{content:'';width:.85em;height:.85em;background:var(--lt-fill);border:1px solid #5f8a80b3}
+.av-region-legend :is(button,span){display:inline-flex;align-items:center;gap:.4em}
+.av-region-legend :is(button,span)::before{content:'';width:.85em;height:.85em;background:var(--lt-fill);border:1px solid #5f8a80b3}
+.av-region-legend span{padding-block:.35rem}
+.av-divisions[data-layer=distribution] .av-face{stroke:#527c7566;stroke-width:.55}
+.av-divisions[data-layer=distribution] .av-face:is(:hover,:focus-visible,.av-selected){stroke:#1b635a;stroke-width:1.5}

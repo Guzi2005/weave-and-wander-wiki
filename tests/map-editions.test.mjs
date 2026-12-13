@@ -85,7 +85,7 @@ test('日本民族分布版保留北海道五处阿伊努人图斑，行政版�
 test('历史族群分布和本国文化区可分别访问，旧地址仍打开原图',async()=>{
   for(const key of [...Object.values(adminCountries).map(c=>c.key),'japan']){
     const views=mapEditions(key);
-    assert.equal(resolveMapLayer(key,'ethnic'),views.distribution?'distribution':'ethnic');
+    assert.equal(resolveMapLayer(key,'ethnic'),views.ethnic?'ethnic':'distribution');
     assert.ok(!Object.values(views).some(v=>v.label==='民族志区域（GREG）'));
   }
   const {culture,distribution}=mapEditions('latvia');
@@ -95,4 +95,51 @@ test('历史族群分布和本国文化区可分别访问，旧地址仍打开�
   const html=mapVersionSection(adminCountries['428'],'428',String);
   assert.ok(html.includes(data.source.law)&&html.includes('data-org-id="lv-csb"'));
   assert.deepEqual(data.features.map(f=>f.properties.nativeName).sort(),['Kurzeme','Latgale','Sēlija','Vidzeme','Zemgale']);
+});
+
+test('GREG 全球分片均能按本站 M49 国家面访问，混居区编号互异',async()=>{
+  const {hasGreg,gregRegion,gregName}=await import('../public/library/greg.js');
+  const load=async file=>JSON.parse(await readFile(new URL('../public/library/'+file+'.json',import.meta.url)));
+  const {countries,groups}=await load('greg-groups');
+  const directory=await load('world-m49');
+  const covered=directory.countries.filter(row=>hasGreg(row.m49Code));
+  assert.equal(covered.length,202);
+  assert.equal(covered.length,Object.keys(countries).length);
+  const used=new Set();
+  for(const chunk of new Set(Object.values(countries))){
+    const rows=await load('greg/'+chunk);
+    for(const [code,areas] of Object.entries(rows)){
+      assert.equal(countries[code],chunk);
+      assert.ok(gregRegion('world-'+code)&&areas.length);
+      for(const [ids,d] of areas){
+        assert.ok(ids.length>=1&&ids.length<=3&&ids.length===new Set(ids).size);
+        assert.ok(d.startsWith('M')&&d.endsWith('Z')&&!/NaN|Infinity/.test(d));
+        for(const id of ids){
+          used.add(id);
+          assert.ok(gregName(ids).includes(groups[id][0]));
+        }
+      }
+    }
+  }
+  assert.equal(used.size,921);
+  for(const id of ['china','lithuania','russia','poland','belarus','world-356','']){
+    assert.equal(resolveMapLayer(id,'distribution'),'distribution');
+  }
+  assert.equal(resolveMapLayer('world-010','distribution'),'');
+});
+
+test('GREG 混居图斑按全球族群编号着色，顺序和国家不改变颜色',async()=>{
+  const {gregPaint,gregColor}=await import('../public/library/greg.js');
+  const nodes=[];
+  function node(tag,attrs){
+    if(tag==='rect')nodes.push(attrs.fill);
+    return {append(){}};
+  }
+  const colors=gregPaint(node(),node);
+  const russian=colors.paint([944]),ukrainian=colors.paint([1157]);
+  assert.notEqual(russian,ukrainian);
+  assert.equal(russian,gregColor(944));
+  colors.paint([944,1157]);
+  colors.paint([1157,944,226]);
+  assert.deepEqual(nodes,[russian,ukrainian,ukrainian,russian,gregColor(226)]);
 });
