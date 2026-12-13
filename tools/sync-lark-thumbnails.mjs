@@ -47,4 +47,4 @@ console.log('处理完成',done);
 const result=apply&&done?load():rows;
 const counts=result.map(x=>x[x.field]?.length||0);
 console.log('单图',counts.filter(n=>n===1).length,'多图',counts.filter(n=>n>1).length,'无图',counts.filter(n=>!n).length);
-if(apply&&result.some(x=>x.图片链接&&!x[x.field]?.length))throw Error('有缩略图尚未写入，请复跑补齐');
+if(apply&&result.some(x=>x.图片链接?.startsWith(root+'assets/')&&!x[x.field]?.length))throw Error('有缩略图尚未写入，请复跑补齐');

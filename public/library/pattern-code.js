@@ -133,3 +133,9 @@ export function patternCode(id,category){
     .replace(/^WW-PAT-JP-SAKURA-00$/,'WW-PAT-JP-KAMON-SAKURA')
     .replace(/^WW-PAT-JP-SAKURA-/,'WW-PAT-JP-KAMON-SAKURA-');
 }
+
+export function kamonVariantCode(row,index){
+  const [number]=row.blackSilk.variants[index];
+  const occurrence=row.blackSilk.variants.slice(0,index).filter(v=>v[0]===number).length+1;
+  return patternCode(row.id)+'-'+number+(occurrence>1?'-'+occurrence:'');
+}

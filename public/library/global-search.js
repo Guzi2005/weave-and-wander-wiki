@@ -1,3 +1,4 @@
+import {kamonVariantCode} from './pattern-code.js';
 import {patternDirectories,patternDirectory} from './pattern-directories.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
 import {recordHref,archiveCode,geography} from './geography.js';
@@ -47,6 +48,7 @@ export function loadSiteIndex() {
       if(sample)items.push({group:'服饰与纹样',title:d.title,sub:'纹样总目',href:recordHref(d.id),
         cover:coverForRecord(sample,assets),wanderBucket:'motifs',rich:true,search:fold([d.id,d.title,d.bookTitle].join(' '))});
     }
+    const sakuraCodes=new Map(records.filter(r=>r.blackSilkNumber).map(r=>[r.blackSilkNumber,archiveCode(r.id)]));
     for (const r of records) {
       const isBook = r.collection_id === 'costume_books' || r.collection_id === 'bibliography';
       const isKamon = Boolean(r.blackSilk);
@@ -67,6 +69,7 @@ export function loadSiteIndex() {
       if (isKamon) {
         const baseHref = '#/asset/images-' + encodeURIComponent(r.id);
         r.blackSilk.variants.forEach(([num, name], idx) => {
+          const code=(r.collection_id==='jp_sakura'&&sakuraCodes.get(num))||kamonVariantCode(r,idx);
           items.push({
             group: '日本家纹',
             title: name,
@@ -75,7 +78,7 @@ export function loadSiteIndex() {
             cover: '',
             wanderBucket: null,
             rich: false,
-            search: fold(`${name} ${num} ${r.title} ${r.blackSilk.title}`),
+            search: fold(`${code} ${name} ${num} ${r.title} ${r.blackSilk.title}`),
           });
         });
       }

@@ -1,3 +1,4 @@
+import {kamonChildren} from './kamon-children.mjs';
 import {patternDirectories,patternDirectory} from '../public/library/pattern-directories.js';
 // 从本地公开目录单向同步。默认预演，--apply 写入。凭据由 lark-cli 管理。
 import {apply,call,read,tables,root} from './lark-client.mjs';
@@ -58,9 +59,9 @@ for(const r of resources.filter(x=>x.kind==='institutions')){
 const refs=ids=>[...new Set(ids.filter(Boolean))].map(id=>({id}));
 const asset=path=>path?.startsWith('/')&&!path.startsWith('//')?root+path.slice(1):undefined;
 const siteIds=new Map();
-function sync(name,rows){
+function sync(name,rows,current=read(name)){
   const table=tables[name],title=titles[name];
-  const current=read(name);
+
   const fields=call('field-list',table).fields;
   const find=k=>fields.find(f=>f.name===k);
   function update(field,body){
@@ -126,10 +127,12 @@ function sync(name,rows){
   const edits=Object.entries(updates);
   for(let i=0;i<edits.length;i+=100)call('record-batch-update',table,{update_records:Object.fromEntries(edits.slice(i,i+100))});
   for(let i=0;i<create.length;i+=100)call('record-batch-create',table,{create_records:create.slice(i,i+100)});
-  const after=read(name);
+  const after=edits.length||create.length?read(name):current;
+  const result=new Map(after.filter(x=>x.编号).map(x=>[x.编号,x]));
+  if(result.size!==after.filter(x=>x.编号).length)throw Error(name+'回读编号重复');
   for(const row of rows){
-    const saved=after.filter(x=>x.编号===row.编号);
-    if(saved.length!==1||first(saved[0][title])!==row[title]||saved[0].Wiki链接!==row.Wiki链接)throw Error('回读未通过 '+row.编号);
+    const saved=result.get(row.编号);
+    if(!saved||first(saved[title])!==row[title]||saved.Wiki链接!==row.Wiki链接||row[parentField.name]?.length&&saved[parentField.name]?.[0]?.id!==row[parentField.name][0].id)throw Error('回读未通过 '+row.编号);
   }
   return after;
 }
@@ -192,10 +195,7 @@ const links=patterns.filter(x=>parents.has(x.编号)).map(x=>({
   [parentField.name]:refs([ids.get(parents.get(x.编号))])
 }));
 if([...parents.values()].every(key=>ids.has(key))){
-  const linked=index(sync('纹样',links),'编号');
-  if(apply)for(const row of read('纹样')){
-    const parent=parents.get(row.编号);
-    if(parent&&row[parentField.name]?.[0]?.id!==linked.get(parent))throw Error('层级缺失 '+row.编号);
-  }
+  const children=kamonChildren(entries.map(x=>x.r),savedPatterns,root);
+  sync('纹样',[...links,...children],savedPatterns);
 }
 if(process.argv.includes('--thumbnails'))await import('./sync-lark-thumbnails.mjs');

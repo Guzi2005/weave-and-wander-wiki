@@ -1,3 +1,4 @@
+import {kamonVariantCode} from './pattern-code.js';
 import {patternDirectories,patternDirectory} from './pattern-directories.js';
 import {institutionReference} from './institution-reference.js';
 import {geography,recordHref,archiveCode} from './geography.js';
@@ -317,8 +318,8 @@ export function createAssetPreview(data){
     const lines=[item.entry.note,item.entry.evidence_status&&'依据：'+item.entry.evidence_status].filter(Boolean);
     return `<section class="ap-detail-section ap-entry-callout" data-ai-section="${escape(item.id)}:notes"${lines.length?'':' hidden'}><h2>节点说明</h2>${lines.map(line=>`<p>${escape(line)}</p>`).join('')}</section>`;
   }
-  function archiveNumber(record){
-    return record?.id ? `<dt>档案编号</dt><dd>${escape(archiveCode(record.id,record.category))}</dd>` : '';
+  function archiveNumber(record,code){
+    return record?.id ? `<dt>档案编号</dt><dd>${escape(code||archiveCode(record.id,record.category))}</dd>` : '';
   }
   function bookCatalog(item){
     if(!isBook(item.record))return '';
@@ -443,7 +444,7 @@ export function createAssetPreview(data){
     const pages = source.pages ?? source.page;
     return formatBookPages(pages);
   }
-  function objectMetadata(record){
+  function objectMetadata(record,code){
     if(!record)return '';
     const source=record.source||{};
     const object=record.museumObject;
@@ -489,7 +490,7 @@ export function createAssetPreview(data){
       field('展厅',object.gallery);
       field('摄影',object.photographer);
     }
-    return rows.join('')+archiveNumber(record);
+    return rows.join('')+archiveNumber(record,code);
   }
   function plateDescription(record) {
     const source=record?.source;
@@ -589,7 +590,7 @@ export function createAssetPreview(data){
     }
     if(referencesOnly)return bookCard+siteCard;
     const metadata=item.record?.id
-      ? `<template data-asset-metadata><dl class="kamon-metadata" aria-label="元数据">${objectMetadata(item.record)}</dl></template>`
+      ? `<template data-asset-metadata><dl class="kamon-metadata" aria-label="元数据">${objectMetadata(item.record,item.variantCode)}</dl></template>`
       : '';
     const sidebar=bookCard+siteCard+metadata;
     if(source?.site_id==='black-silk')return sidebar;
@@ -696,12 +697,13 @@ export function createAssetPreview(data){
       place:item.record?.place,
     });
     if(kamon){
+      const variantCode=variant?(alias?archiveCode(alias.record.id):kamonVariantCode(item.record,Number(params.get('slot'))-1)):null;
       const aliases=sakuraIndex?items.filter(other=>other.kind==='motifs' && other.record?.collection_id==='jp_sakura' && other.record.id!==sakuraPlateId)
         .sort((a,b)=>a.record.id.localeCompare(b.record.id)):[];
       const representative=sakuraIndex?byId.get('images-WW-PAT-JP-SAKURA-14'):item;
       return `${trail}<header class="ap-detail-heading${variant?'':' has-pattern-diagram'}"><div class="ap-heading-copy"><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div></div>
         ${variant?'':image(kamonImageHref(representative?.cover||item.cover),representative?.title||item.title,'class="ap-pattern-diagram"')}</header>
-        ${blackSilkPlate(item.record,params,aliases)}${sourceFooter(item)}`;
+        ${blackSilkPlate(item.record,params,aliases)}${sourceFooter({...item,variantCode})}`;
     }
     if(item.kind==='files')return `${trail}<header class="ap-detail-heading"><div><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div></div></header>${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
 
@@ -772,7 +774,7 @@ export function createAssetPreview(data){
           <div class="iv-hint">滚轮旋转浏览 · 拖拽自由探索 · 点击转转盘</div>
         </dialog>`;
     }
-    const directory=patternDirectories.find(d=>d.id===slug);
+    const directory=patternDirectories.find(d=>d.id===slug||d.legacyId===slug);
     if(directory){
       current=null;
       const children=items.filter(item=>item.kind==='motifs'&&patternDirectory(item.record)===directory);

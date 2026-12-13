@@ -196,7 +196,7 @@ test('书源纹样在首页只展示总目，详情可回到总目并访问来�
   const home=preview.render('assets','motifs');
   assert.doesNotMatch(home,/八达晕纹|纹饰局部/);
   for(const [i,r] of records.entries()){
-    const id='WW-PAT-GROUP-00000'+(i+1);
+    const id=['WW-PAT-CN-CLASSIC-ATLAS','WW-PAT-CN-LIANGSHAN-YI'][i];
     assert.ok(home.includes('#/asset/'+id));
     const page=preview.render('asset:'+id);
     assert.ok(page.includes('#/asset/'+r.source.record_id));
