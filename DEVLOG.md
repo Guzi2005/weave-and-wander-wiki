@@ -1,3 +1,9 @@
+## 2026-12-13 · 飞书主字段与展品缩略图
+
+- 展品和站点原位迁移为编号主字段。站点使用 WW-WEB-英文缩写，保留原路由键。迁移脚本仅用于旧表，日常同步无需运行。
+- 4327 服务运行时，npm run sync:lark 预演，npm run sync:lark -- --apply 增量写入。LARK_PROFILE 和 LARK_BASE_TOKEN 从环境或本机 .local-development/lark/catalog.env 读取，登录由 lark-cli 管理。
+- 展品图取封面或首张可用关联图版，生成最长边 160px、质量 38 的 JPEG，仅补空附件。回读 644 行均为单图，复跑零变更。npm run check 和 npm test（508 项）通过。
+
 ## 2026-12-13 · 飞书展览、展品和站点同步
 
 - 本地 4327 服务启动后，设置 LARK_PROFILE 和 LARK_BASE_TOKEN，运行 node tools/sync-lark-catalog.mjs 预演，加 --apply 写入。按编号单向更新，排除图书，保留已有附件和人工分类。图片以链接同步。

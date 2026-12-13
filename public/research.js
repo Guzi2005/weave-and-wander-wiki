@@ -1,3 +1,4 @@
+import {websiteCode} from './library/website-code.js';
 import {sectionTimeline} from './library/section-timeline.js';
 import {institutionMark,institutionReference} from './library/institution-reference.js';
 import {openImageReader} from './library/image-reader.js';
@@ -440,7 +441,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     ]:[];
     const info=[['机构类型',entry.institutionType],...museumRows,...hierarchy,['法人代码',entry.legalEntityCode],['所在地',!websiteDetail&&place],[urlLabel,website],
       [hostLabel,!host&&entry.host],['地址',!websiteDetail&&entry.address],['展期',dates]].filter(([,v])=>v);
-    if(/^WW-R-/.test(entry.id))info.push(['档案编号',entry.id]);
+    if(entry.kind==='websites' && websiteCode(entry.id))info.push(['档案编号',websiteCode(entry.id)]);
+    else if(/^WW-R-/.test(entry.id))info.push(['档案编号',entry.id]);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
     const curated=entry.curated;
     const original=entry.summaryTranslation && entry.summary && entry.sections?.find(part=>part.key===entry.summaryTranslation);

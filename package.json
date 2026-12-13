@@ -5,6 +5,7 @@
   "type": "module",
   "description": "W&W Wiki：本地编辑与只读公开站点",
   "scripts": {
+    "sync:lark": "node --env-file-if-exists=.local-development/lark/catalog.env tools/sync-lark-catalog.mjs --thumbnails",
     "start": "node server.mjs",
     "dev": "node server.mjs",
     "build:public": "node build-public.mjs",

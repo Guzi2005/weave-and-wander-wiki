@@ -1,47 +1,11 @@
 // 从本地公开目录单向同步。默认预演，--apply 写入。凭据由 lark-cli 管理。
-import {execFileSync} from 'node:child_process';
-import {mkdirSync,writeFileSync,unlinkSync} from 'node:fs';
+import {apply,call,read,tables,root} from './lark-client.mjs';
 import {buildPageCatalog} from '../public/library/admin-page-model.js';
 import {withResearchPresets} from '../public/library/research-presets.js';
 import {isBookRecord} from '../public/library/book-subjects.js';
 
-const apply=process.argv.includes('--apply');
-const base=process.env.LARK_BASE_TOKEN, profile=process.env.LARK_PROFILE;
-if(!base || !profile)throw Error('请指定 LARK_BASE_TOKEN 和 LARK_PROFILE');
-const root='https://ww-wiki.fluorescentmice.fun/';
-const dir='.local-development/lark';
-mkdirSync(dir,{recursive:true});
-function call(action,table,body,...flags){
-  const file=dir+'/payload-'+process.pid+'.json';
-  const args=['--profile',profile,'--as','user','base','+'+action,'--base-token',base,'--format','json'];
-  if(table)args.push('--table-id',table);
-  if(body){
-    writeFileSync(file,JSON.stringify(body));
-    args.push('--json','@'+file);
-  }
-  try{
-    const win=process.platform==='win32';
-    const stdout=execFileSync(win?process.execPath:'lark-cli',[
-      ...(win?[process.env.APPDATA+'/npm/node_modules/@larksuite/cli/scripts/run.js']:[]),...args,...flags
-    ],{encoding:'utf8',maxBuffer:32000000,stdio:['ignore','pipe','pipe']});
-    const result=JSON.parse(stdout);
-    if(!result.ok)throw Error(result.error?.message);
-    return result.data;
-  }catch(e){
-    throw Error(action+' '+table+' '+(e.stderr||e.stdout||e.message).slice(0,500));
-  }finally{if(body)unlinkSync(file)}
-}
-const tables=Object.fromEntries(call('table-list').tables.map(t=>[t.name,t.id]));
-for(const name of ['站点','展览','展品','机构','图书'])if(!tables[name])throw Error('缺少表 '+name);
-function read(name){
-  const rows=[];
-  for(;;){
-    const result=call('record-list',tables[name],null,'--limit','200','--offset',String(rows.length));
-    rows.push(...result.record_id_list.map((id,i)=>({record_id:id,...Object.fromEntries(result.fields.map((f,j)=>[f,result.data[i][j]]))})));
-    if(!result.has_more)return rows;
-    if(!result.data.length)throw Error('分页读取中断');
-  }
-}
+import {websiteCode} from '../public/library/website-code.js';
+
 const text=name=>({name,type:'text'});
 const link=name=>({name:'关联'+name,type:'link',link_table:tables[name],multiple:true});
 const schema={
@@ -56,6 +20,7 @@ const records=new Map(bootstrap.data.records.map(r=>[r.id,r]));
 const catalog=buildPageCatalog(bootstrap,bootstrap.data.researchResources);
 const entries=catalog.filter(r=>r.type==='展品').map(row=>({row,r:records.get(decodeURIComponent(row.href.slice(8)))}))
   .filter(({r})=>r&&!isBookRecord(r));
+const covers=new Map(entries.map(({r,row})=>[r.id,row.cover]));
 const shows=resources.filter(r=>r.kind==='exhibitions');
 const sites=resources.filter(r=>r.kind==='websites');
 const first=x=>Array.isArray(x)?x[0]:x;
@@ -77,9 +42,9 @@ function sync(name,rows){
     console.log(name,'调整',body.name);
     if(apply)call('field-update',table,body,'--field-id',field.id,'--yes');
   }
-  if(name==='站点'&&!find(title)){
-    if(!find('文本')||current.some(x=>x.文本))throw Error('站点主列已有内容');
-    update(find('文本'),text(title));
+  if(!find(title)||!find('编号')||find('迁移编号')||
+    (name==='站点'&&current.some(x=>x.编号&&!/^WW-WEB-/.test(x.编号)))){
+    throw Error(name+' 请先完成编号迁移');
   }
   if(name==='展览'){
     if(find(title).type==='select'&&!find(title).options.length&&!current.some(x=>first(x[title])))update(find(title),text(title));
@@ -96,6 +61,7 @@ function sync(name,rows){
     }else if(Object.entries(row).every(([k,v])=>k==='record_id'||v==null||v===''||Array.isArray(v)&&!v.length))empty.push(row);
     else if(first(row[title])&&rows.some(x=>x[title]===first(row[title])))throw Error('请先核对未编号同名记录 '+first(row[title]));
   }
+  if(rows.some(x=>!x.编号))throw Error('缺少编号');
   if(new Set(rows.map(x=>x.编号)).size!==rows.length)throw Error('本地编号重复');
   const create=[],updates={};
   for(const row of rows){
@@ -105,7 +71,7 @@ function sync(name,rows){
       if(!v||Array.isArray(v)&&!v.length)continue;
       const prev=old?.[k];
       // 飞书网址字段回读为 Markdown 链接。
-      if(find(k)?.style?.type==='url' && prev==='['+v+']('+v+')')continue;
+      if(prev==='['+v+']('+v+')')continue;
       if(k.startsWith('关联')){
         const merged=refs([...(prev||[]),...v].map(x=>x.id));
         if(merged.length!==(prev||[]).length)changed[k]=merged;
@@ -140,14 +106,19 @@ function sync(name,rows){
 }
 const wiki=r=>root+'#/research/'+r.kind+'/entries/'+encodeURIComponent(r.id);
 const orgLinks=r=>refs([orgNames.get(r.host),...(r.relatedResources||[]).map(id=>orgIds.get(id))]);
-const saved=sync('站点',sites.map(r=>({编号:r.id,站点名:r.title,网址:r.url,简介:r.summary,标志链接:asset(r.logo||r.cover),Wiki链接:wiki(r),运营机构:r.host,关联机构:orgLinks(r)})));
-for(const x of saved)if(x.编号)siteIds.set(x.编号,x.record_id);
+const saved=sync('站点',sites.map(r=>({编号:websiteCode(r.id),站点名:r.title,网址:r.url,简介:r.summary,标志链接:asset(r.logo||r.cover),Wiki链接:wiki(r),运营机构:r.host,关联机构:orgLinks(r)})));
+for(const site of sites){
+  const x=saved.find(row=>row.编号===websiteCode(site.id));
+  if(x)siteIds.set(site.id,x.record_id);
+}
 sync('展览',shows.map(r=>({编号:r.id,展览名:r.title,展览类型:[r.online?'线上展':'特展'],展览链接:r.url,主视觉链接:asset(r.cover),Wiki链接:wiki(r),
   主办机构:r.host,地点:r.place,开展:r.startDate,闭展:r.endDate,简介:r.summary||r.articleBlocks?.find(x=>x.text)?.text,
   关联机构:orgLinks(r),关联站点:refs((r.relatedResources||[]).map(id=>siteIds.get(id)))})));
 sync('展品',entries.map(({r,row})=>{
   const s=r.source||{},book=records.get(s.record_id);
-  return {编号:r.id,展品名:r.title,品类:r.category,Wiki链接:root+row.href,展品链接:s.url,图片链接:asset(row.cover),
-    出处:book?.title||s.title||s.site,来源编号:s.record_id||s.site_id,地域:r.place||s.country,图版:s.figure,
+  return {编号:r.id,展品名:r.title,品类:r.category,Wiki链接:root+row.href,展品链接:s.url,图片链接:asset(row.cover || r.illustration_ids?.map(id=>covers.get(id)).find(Boolean)),
+    出处:book?.title||s.title||s.site,来源编号:s.record_id||(sites.some(x=>x.id===s.site_id)?websiteCode(s.site_id):s.site_id),地域:r.place||s.country,图版:s.figure,
     关联图书:refs([bookNames.get(book?.title)]),关联机构:refs([orgIds.get(s.site_id)]),关联站点:refs([siteIds.get(s.site_id),siteIds.get(s.website_id)])};
 }));
+
+if(process.argv.includes('--thumbnails'))await import('./sync-lark-thumbnails.mjs');
