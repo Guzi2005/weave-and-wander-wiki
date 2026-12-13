@@ -64,7 +64,38 @@ function withMuseumProfile(entry){
   return {...entry,museumProfile:profile,sources:[...entry.sources,zhongboSource(entry.title,'museum/'+profile.uuid)]};
 }
 
+const lnmHome='https://lnm.lt/';
+const lnmName='Lietuvos nacionalinis muziejus';
+const lnmLogo='/assets/research/lnm/logo.png';
+const lnmSource=(title,path)=>({author:lnmName,title,url:lnmHome+path,accessed:'2026-12-13'});
+const lnmWorkshop=()=>lnmSource('Tekstilės atkūrimo dirbtuvės','tekstiles-atkurimo-dirbtuves/');
+
 const presets=[
+  {
+    id:'national-museum-of-lithuania',kind:'institutions',institutionType:'博物馆',
+    title:'立陶宛国家博物馆',names:[{lang:'lt',text:lnmName},{lang:'lt',text:'LNM'},{lang:'en',text:'National Museum of Lithuania'}],
+    country:'立陶宛',regionId:'world-440',place:'立陶宛 · 维尔纽斯',address:'Arsenalo g. 1, LT-01143 Vilnius',
+    url:lnmHome+'en/about-the-museum/',nodeRefs:['#/region/world-440'],relatedResources:['lnm-lt'],
+    logo:lnmLogo,cover:'/assets/research/lnm/new-arsenal.jpg',buildingName:'新军械库（Naujasis arsenalas）',
+    buildingSticker:true,facadeWidth:983,logoBox:[157,12,810,217],
+    curated:true,summaryOrigin:'original-edited',
+    summary:'立陶宛国家博物馆的馆史可追溯至 1855 年创办的维尔纽斯古物博物馆。馆方在维尔纽斯及其他城市设有多处展馆，收藏和研究立陶宛的考古遗物、历史文献与民间生活用品。',
+    sections:[{key:'festive-dress',title:'节庆服饰',origin:'original-edited',text:'馆藏中有一批 19 世纪至 20 世纪初的农民节庆服饰。2007 年，博物馆设立纺织品复原工作坊。研究人员从馆藏中挑选服装和面料样本，参照图像、文字记录和研究文献核对细节，再由织工、裁缝、刺绣师等制作复制品和复原件，配成整套服装展出。'}],
+    sources:[lnmSource('About the museum','en/about-the-museum/'),lnmSource('Collections','en/collections/'),lnmWorkshop(),
+      lnmSource('Contacts','en/contacts/'),lnmSource('New Arsenal','en/museums/new-arsenal/'),
+      lnmSource('新军械库外景','wp-content/uploads/2021/04/naujasis-arsenalas-2-scaled.jpg'),
+      lnmSource('馆标','wp-content/uploads/2021/04/LNM-logotipas-baltas-RGB.png')]
+  },
+  {
+    id:'lnm-lt',kind:'websites',title:'立陶宛国家博物馆官网',url:lnmHome+'en/',
+    names:[{lang:'lt',text:lnmName},{lang:'en',text:'National Museum of Lithuania'}],
+    logo:lnmLogo,cover:lnmLogo,coverFit:'contain',siteSplit:30,
+    siteImages:[{src:lnmLogo,alt:'立陶宛国家博物馆标志'},{src:'/assets/research/lnm/home.png',alt:'立陶宛国家博物馆英文首页'}],
+    relatedResources:['national-museum-of-lithuania'],curated:true,summaryOrigin:'original-edited',
+    summary:'立陶宛国家博物馆官网提供立陶宛语和英语页面。首页按展馆列出展览和活动，也可从虚拟博物馆（Virtual museum）进入线上展览。',
+    sections:[{key:'textile-workshop',title:'纺织品复原工作坊',origin:'original-edited',text:'英文首页底部的研究（Research）栏目中，馆藏（Collections）介绍各类收藏。纺织品复原工作坊（Textile reconstruction workshop）链接通往立陶宛语页面 Tekstilės atkūrimo dirbtuvės，介绍如何根据历史样本复原 18 世纪至 20 世纪初的农民节庆服装。'}],
+    sources:[lnmSource('National Museum of Lithuania','en/'),lnmSource('Collections','en/collections/'),lnmWorkshop()]
+  },
   {
     id:'zhongbo',kind:'websites',title:'中博网',url:zhongboHome,
     logo:zhongboLogo,cover:zhongboLogo,coverFit:'contain',siteSplit:30,

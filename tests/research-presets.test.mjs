@@ -124,3 +124,18 @@ test('中博网场馆来源逐馆对应，仅著录稳定属性，保留新馆�
   for(const src of [museum.logo,rows.find(r=>r.id==='guizhou-provincial-museum').logo,...site.siteImages.map(item=>item.src)])
     assert.ok(readFileSync(new URL('../public'+src,import.meta.url)).length);
 });
+
+test('立陶宛国家博物馆与官网双向关联，馆舍、馆标及首页截图分别可用',()=>{
+  const entries=withResearchPresets();
+  const museum=entries.find(r=>r.id==='national-museum-of-lithuania');
+  const site=entries.find(r=>r.id==='lnm-lt');
+  assert.equal(museum.institutionType,'博物馆');
+  assert.equal(museum.regionId,'world-440');
+  assert.equal(site.url,'https://lnm.lt/en/');
+  assert.deepEqual(site.relatedResources,[museum.id]);
+  assert.deepEqual(museum.relatedResources,[site.id]);
+  assert.equal(site.siteImages[0].src,museum.logo);
+  const images=new Set([museum.cover,...site.siteImages.map(i=>i.src)]);
+  assert.equal(images.size,3);
+  for(const src of images)assert.ok(readFileSync(new URL('../public'+src,import.meta.url)).length);
+});
