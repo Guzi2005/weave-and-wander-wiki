@@ -447,14 +447,15 @@ export function mountViewer(container, options={}) {
       mixPortrait(portraitTransition.from,to,1);portraitTransition=null;orbit.update();
     }
   }
-  function setPortraitFrame(height,target,yaw,{minWidth=0,center=false}={}){
+  function setPortraitFrame(height,target,yaw,{minWidth=0,center=false,fit=false}={}){
     if(!options.staticPose)return;
     const pose=portraitPose(),shift=target.clone().sub(homeTarget);
     options.portraitHeight=height;options.portraitMinWidth=minWidth;options.target=target.clone();
     pose.height=height;pose.minWidth=minWidth;pose.home.copy(target);
     if(center){
       pose.zoom=1;pose.target.copy(target);
-      pose.camera.copy(target).add(new T.Vector3(0,.15,Math.max(3,height,minWidth/aspect)));
+      const distance=fit?Math.max(height,minWidth/aspect)/(2*Math.tan(T.MathUtils.degToRad(camera.fov)/2))+modelSize.z/2:Math.max(3,height,minWidth/aspect);
+      pose.camera.copy(target).add(new T.Vector3(0,.15,distance));
     }else{
       pose.target.add(shift);pose.camera.add(shift);
     }

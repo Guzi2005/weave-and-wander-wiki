@@ -1,3 +1,4 @@
+import {sewnCloth} from './sewn-cloth.js';
 import * as T from '../vendor/three/build/three.module.js';
 const {sin,cos,PI}=Math, tau=2*PI;
 // Each band has a colour and a relative width. Border coordinates are measured up from the hem.
@@ -64,23 +65,16 @@ export function buildEstonianSkirt(options={}){
    const roll=a+.045*sin(3*a+v)+.027*v*sin(5*a);
    const r=p.gather*(1-Math.exp(-22*v))*(.016*sin(19*roll)*Math.exp(-5*v)+(.012+.015*v)*sin(8*roll+.4)+.011*cos(5*roll));
    const spread=p.flare*(.095*(1-Math.exp(-7*v))+.313*v);
-   return [(.199+spread+r)*sin(a),1.521-1.082*v*p.length+.009*v*cos(5*a),(.173+.81*spread+r)*cos(a)];
+   return [(.224+spread+r)*sin(a),1.521-1.082*v*p.length+.009*v*cos(5*a),(.173+.81*spread+r)*cos(a)];
  });
  if(typeof document!=='undefined'){
    const map=new T.CanvasTexture(clothCanvas(f));map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;skirt.material.map=map;
  }
- const belt=surface(root,'EstonianBelt',p.belt||'#823343',144,8,(a,v)=>[(.209+.026*v)*sin(a),1.587-.093*v,(.184+.024*v)*cos(a)]);
- if(typeof document!=='undefined'){
-   const c=document.createElement('canvas');c.width=1536;c.height=96;
-   const ctx=c.getContext('2d');ctx.fillStyle=p.belt||'#823343';ctx.fillRect(0,0,1536,96);ctx.fillStyle='#ebd7ad';
-   for(const y of [6,13,80,87])ctx.fillRect(0,y,1536,3);
-   for(let i=0;i<256;i++)for(let j=-4;j<=4;j++){
-     const d=Math.abs(i%16-8)+Math.abs(j);
-     if(d===4||d===1||d===10)ctx.fillRect(i*6,45+j*6,6,6);
-   }
-   belt.material.color.set('#ffffff');belt.material.map=new T.CanvasTexture(c);belt.material.map.colorSpace=T.SRGBColorSpace;
- }
- const pos=skirt.geometry.attributes.position,rest=pos.array.slice();
+ if(p.withBelt!==false)root.add(buildKirivoo({color:p.belt||beltDefaults.color,...p.beltOptions}));
+ return addSkirtMotion(root,skirt,p);
+}
+function addSkirtMotion(root,skirt,p){
+ const panels=[skirt,root.getObjectByName('Toot')].filter(Boolean).map(mesh=>({mesh,pos:mesh.geometry.attributes.position,rest:mesh.geometry.attributes.position.array.slice()}));
  let angle=0,speed=0;
  root.userData.advance=(dt,turn,reset)=>{
    dt=Math.min(dt,.04);
@@ -88,11 +82,14 @@ export function buildEstonianSkirt(options={}){
    if(!angle&&!speed)return false;
    angle=reset?0:T.MathUtils.clamp(angle+speed*dt,-.26,.26);
    if(Math.abs(angle)+Math.abs(speed)<.0001)angle=speed=0;
+   for(const {mesh,pos,rest} of panels){
    for(let i=0;i<pos.count;i++){
-     const v=1-skirt.geometry.attributes.uv.getY(i),a=angle*v*v,x=rest[i*3],z=rest[i*3+2];
+     const v=(mesh.name==='Toot'?.935:0)+(mesh.name==='Toot'?.065:1)*(1-mesh.geometry.attributes.uv.getY(i)),a=angle*v*v,x=rest[i*3],z=rest[i*3+2];
      pos.setXYZ(i,x*cos(a)+z*sin(a),rest[i*3+1],z*cos(a)-x*sin(a));
    }
-   pos.needsUpdate=true;skirt.geometry.computeVertexNormals();return true;
+   pos.needsUpdate=true;mesh.geometry.computeVertexNormals();
+   }
+   return true;
  };
  return root;
 }
@@ -141,40 +138,222 @@ export function buildPastlad(options={}){
  }
  return root;
 }
-export function buildEstonianBlouse(color='#fff9ee'){
- const root=new T.Group();
- surface(root,'Linen',color,96,32,(a,v)=>{
-   const [y,x,z]=section([[1.936,.094,.098],[1.885,.16,.138],[1.796,.206,.171],[1.684,.222,.189],[1.60,.219,.187],[1.56,.182,.164],[1.51,.174,.154]],v);
-   const d=.008*sin(18*a+.4*sin(v*5))*sin(v*PI);
-   return [(x+d)*sin(a),y,(z+d)*cos(a)];
- });
- for(const s of [-1,1]){
-   const suffix=s<0?'L':'R';
-   surface(root,'EstonianSleeve'+suffix,color,56,36,(a,v)=>{
-     const [y,x,r]=section([[1.898,.125,.025],[1.848,.166,.081],[1.745,.203,.099],[1.55,.259,.105],[1.353,.295,.106],[1.286,.31,.085],[1.264,.31,.056],[1.21,.315,.056]],v);
-     const w=r+.006*sin(12*a+.6*v)*sin(PI*v);
-     return [x*s+w*sin(a),y,.022+w*cos(a)];
-   });
-   for(let i=0;i<5;i++){
-     const a=s*(.39+i*.29);
-     for(let j=0;j<6;j++){
-       const t=tau*j/6;
-       const petal=new T.Mesh(new T.SphereGeometry(.008,8,6),new T.MeshStandardMaterial({color:j%2?'#ae3841':'#d68933'}));
-       petal.name='CollarEmbroidery';
-       petal.position.set(.159*sin(a)+.01*cos(t),1.888+.01*sin(t),.14*cos(a)+.006);
-       root.add(petal);
-     }
+export const kaisedDefaults={bending:1,color:'#fffaf3',length:1,width:1,sleeve:1,fullness:1,cuff:1,collar:1,flower:'#c33136',leaf:'#367352',embroidery:1,lace:1};
+export const shiftDefaults={color:'#f5f0e6',length:1,width:1};
+export const beltDefaults={color:'#86303e',thread:'#f6dfbb',width:1,repeat:16,wraps:2};
+export const islandDefaults={length:1,flare:1,swing:1,folds:64,depth:1,flat:.16,stiffness:1,red:'#ae2837',dark:'#201d28',stripe:'#21475c'};
+
+export function buildShift(options={}){
+ const p={...shiftDefaults,...options},root=new T.Group();
+ // Two panels meet along the shoulder straps. Interpolate from the scoop and
+ // shoulder seams to a closed ring below the armholes.
+ for(const face of [-1,1]){
+   const g=new T.PlaneGeometry(1,1,80,64),pos=g.attributes.position;
+   for(let i=0;i<pos.count;i++){
+     const u=pos.getX(i)*2,v=.5-pos.getY(i),a=u*PI/2;
+     const drop=face===1?.068:.042;
+     const opening=Math.min(1,Math.abs(u)/.55);
+     const start=1.884-.081*u**4-drop*cos(opening*PI/2)**2;
+     const y=start-(start-1.56)*Math.min(1,v*3)-Math.max(0,v*1.5-.5)*p.length;
+     const shoulder=T.MathUtils.smoothstep(y,1.76,1.93);
+     const hip=T.MathUtils.smoothstep(y,1.18,1.56);
+     const x=y>=1.56?.216+.008*sin((y-1.56)*9)-.121*shoulder**1.35:.325-.109*hip;
+     const z=y>=1.56?.163-.064*shoulder**1.4:.229-.066*hip;
+     const hole=.46*sin(PI*T.MathUtils.clamp((1.84-y)/.17,0,1));
+     const angle=a-hole*u**5;
+     const strap=1-.185*T.MathUtils.smoothstep(y,1.75,1.82);
+     pos.setXYZ(i,x*p.width*strap*sin(angle),y,face*z*cos(angle));
    }
+   g.computeVertexNormals();
+   const mesh=new T.Mesh(g,new T.MeshStandardMaterial({side:T.DoubleSide,color:p.color,roughness:.95}));
+   mesh.name='Alussark';root.add(mesh);
  }
  return root;
 }
-export function estonianOutfit({top,bottom,shoes,topColor,bottomColor,shoesColor,estonianFabric,sockLength,sockColor},params={}){
- const group=new T.Group();
- if(top==='estonian')group.add(buildEstonianBlouse(topColor||undefined));
- if(bottom==='estonian'){
-   const skirt=buildEstonianSkirt({fabric:fabrics.find(f=>f.id===estonianFabric)||fabrics[1],belt:bottomColor,...params.skirt});
-   group.add(skirt);group.userData.advance=skirt.userData.advance;
+
+// A repeating band of climbing stems, leaves and stitched rosettes on the lower edge.
+function embroideredLinen(p){
+ const c=document.createElement('canvas');c.width=2048;c.height=512;
+ const ctx=c.getContext('2d');ctx.fillStyle=p.color;ctx.fillRect(0,0,c.width,c.height);
+ ctx.translate(0,495);ctx.scale(1,p.embroidery);
+ function petal(x,y,r,l,angle,color){
+   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.fillStyle=color;
+   ctx.beginPath();ctx.ellipse(0,-l,r,l,0,0,tau);ctx.fill();
+   ctx.strokeStyle='#fff6dc88';ctx.lineWidth=1.6;
+   for(let i=1;i<6;i++){ctx.beginPath();ctx.moveTo(-r*.65,-i*l*.28);ctx.lineTo(r*.65,-i*l*.28-4);ctx.stroke()}
+   ctx.restore();
  }
+ for(let i=0;i<16;i++){
+   const x=i*128;
+   ctx.strokeStyle=p.leaf;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,-25);
+   ctx.bezierCurveTo(x+45,-7,x+86,-60,x+128,-25);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(x+52,-26);ctx.quadraticCurveTo(x+39,-49,x+55,-77);ctx.stroke();
+   for(const [dx,y,t] of [[20,-21,-.7],[48,-48,-1.05],[48,-40,.8],[86,-34,.54],[112,-32,-.36]])petal(x+dx,y,7,17,t,p.leaf);
+   for(let j=0;j<8;j++)petal(x+54,-86,8,14,j*PI/4,i%2?p.flower:'#dd7931');
+   ctx.fillStyle='#ebad37';ctx.beginPath();ctx.arc(x+54,-86,8,0,tau);ctx.fill();
+   for(let j=0;j<5;j++)petal(x+97,-62,4,7,j*tau/5,i%2?'#3a6894':p.flower);
+ }
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map;
+}
+export function buildEstonianBlouse(options={}){
+ const p={...kaisedDefaults,...(typeof options==='string'?{color:options}:options)},root=new T.Group();
+ const {panel,particle,points,solve}=sewnCloth(root,p.color);
+ const W=40,H=26,A=16,G=4,S=30;
+ const hem=1.653-(p.length-1)*.274;
+ const mix=T.MathUtils.lerp;
+ // The front and back share the shoulder and side stitches. Leave an
+ // armhole and four open intervals at each underarm for the square gusset.
+ function body(f,front){
+   const piece=panel(f>0?'KaisedLinen':'KaisedBack',W,H,(i,j,u,v)=>{
+     const t=2*u-1,b=Math.abs(t),side=Math.sign(t);
+     if(front&&((!j&&b>=.499)||(j>=A+G&&(i===0||i===W))))return front.at(i,j);
+     const neck=Math.min(1,b*2),shoulder=Math.max(0,b*2-1);
+     const x0=side*(.102*sin(neck*PI/2)+.086*shoulder);
+     const z0=.099*cos(neck*PI/2);
+     const y0=1.933-.175*shoulder**1.18;
+     const a=t*PI/2,r=Math.min(1,j/A),g=Math.max(0,(j-A)/(H-A));
+     const sideZ=j<=A?.107*sin(PI*r)+.038*r:.038*Math.max(0,1-(j-A)/G);
+     const x=mix(x0,(.177+.056*g)*p.width*sin(a),r)+.035*sin(a)*sin(PI*r);
+     const z=mix(z0,.192*cos(a),r)+sideZ*b**3+.005*sin(6*PI*t)*v;
+     const y=mix(y0,1.697,r)+(hem-1.697)*g;
+     return particle(x,y,f*z,'Spine',!j&&b<=.61);
+   },(u,v)=>[.672*p.width*u,.262*p.length*v],(u,v)=>[(f>0?u:2-u)*.5,1-v]);
+   if(typeof document!=='undefined'){
+     const m=piece.mesh.material;m.color.set('#fff');m.map=embroideredLinen(p);
+   }
+   return piece;
+ }
+ const front=body(1),back=body(-1,front);
+ function trim(name,n,h,edge,offset,width,length){
+   return panel(name,n,h,(i,j,u,v)=>{
+     const id=edge(i),q=points[id];
+     if(!j)return id;
+     const {x,y,z}=q.rest;
+     return particle(x,y+offset(u,v),z,q.bone,true);
+   },(u,v)=>[width*u,length*v]);
+ }
+ // Scallops follow the simulated hem. Interpolate between the actual hem particles.
+ for(const piece of [front,back]){
+   const edge=i=>piece.at(i,H);
+   const lace=panel('Lace',W*6,2,(i,j,u,v)=>{
+     const t=i/6,l=Math.floor(t),a=edge(l),b=edge(Math.min(W,l+1));
+     if(!j&&l===t)return a;
+     const q=points[a].rest.clone().lerp(points[b].rest,t-l);
+     const dy=-p.lace*v*(.006+.008*(1-cos(80*PI*u))*.5);
+     const id=particle(q.x,q.y+dy,q.z,'Spine',true);
+     points[id].follow={a,b,t:t-l,dy};return id;
+   },(u,v)=>[.672*p.width*u,.012*v]);
+   lace.mesh.material.color.set('#f2eadb');
+   trim('Collar',20,3,i=>piece.at(10+i,0),(u,v)=>v*p.collar*.028,.316,.028);
+ }
+ for(const side of [-1,1]){
+   const suffix=side<0?'L':'R',col=side<0?0:W;
+   const edge=i=>i<=A?front.at(col,A-i):back.at(col,i-A);
+   const N=A*2,cuffY=1.88-.606*p.sleeve;
+   const sleeveSeam=[];
+   const sleeve=panel('EstonianSleeve'+suffix,N,S,(i,j,u,v)=>{
+     if(!j)return edge(i);
+     if(i===N&&j>=G)return sleeveSeam[j];
+     const a=2*PI*(u-.5),t=Math.min(1,j/7);
+     const start=points[edge(i)].rest;
+     const cx=.16+.15*(1-(1-v)**1.45);
+     const R=(.102+.039*v+.014*sin(9*a+.7*v))*p.fullness;
+     const r=mix(R,.076*p.cuff,T.MathUtils.smoothstep(v,.88,1));
+     const x=side*(cx+r*cos(a));
+     const y=mix(1.738,cuffY,v)+.042*cos(a)*(1-v);
+     const z=.028*v-r*sin(a)+(1-2*u)*.038*Math.max(0,1-j/G);
+     const id=particle(mix(start.x,x,t),mix(start.y,y,t),mix(start.z,z,t),
+       (v<.5?'UpperArm':'Forearm')+suffix,j===S);
+     if(!i)sleeveSeam[j]=id;
+     return id;
+   },(u,v)=>[u*.764*p.fullness,v*.538*p.sleeve]);
+   panel('EstonianSleeveGusset'+suffix,G,G,(i,j,u,v)=>{
+     if(!j)return front.at(col,A+i);
+     if(!i)return sleeve.at(0,j);
+     if(i===G)return back.at(col,A+G-j);
+     if(j===G)return sleeve.at(N,G-i);
+     const q=points[front.at(col,A+i)].rest.clone().lerp(points[sleeve.at(N,G-i)].rest,v);
+     return particle(q.x,q.y,q.z,'UpperArm'+suffix);
+   },(u,v)=>[.058*u,.058*v]);
+   trim('EstonianSleeveCuff'+suffix,N,4,i=>sleeve.at(i,S),(u,v)=>-.064*v,.48*p.cuff,.064);
+ }
+ solve(9.81,p.bending);
+ return root;
+}
+export function buildKirivoo(options={}){
+ const p={...beltDefaults,...options},root=new T.Group();
+ const belt=surface(root,'EstonianBelt',p.color,144,8,(a,v)=>[(.239+.031*v)*sin(a),1.542+p.width*(.045-.093*v),(.184+.032*v)*cos(a)]);
+ if(typeof document!=='undefined'){
+   const c=document.createElement('canvas');c.width=1536;c.height=96;
+   const ctx=c.getContext('2d');ctx.fillStyle=p.color;ctx.fillRect(0,0,1536,96);ctx.fillStyle=p.thread;
+   for(const y of [6,13,80,87])ctx.fillRect(0,y,1536,3);
+   for(let i=0;i<16*p.repeat;i++)for(let j=-4;j<=4;j++){
+     const d=Math.abs(i%16-8)+Math.abs(j);
+     if(d===4||d===1||d===10)ctx.fillRect(i*96/p.repeat,45+j*6,Math.ceil(96/p.repeat),6);
+   }
+   belt.material.color.set('#ffffff');belt.material.map=new T.CanvasTexture(c);belt.material.map.colorSpace=T.SRGBColorSpace;
+ }
+
+ // The last turn covers the previous layers and the end tucks under at the back.
+ for(let j=1;j<p.wraps;j++){
+   surface(root,'BeltTurn',p.color,96,4,(a,v)=>[
+    (.236+.031*v-.003*j)*sin(a),1.542+p.width*(.045-.093*v)+j*.005,(.181+.032*v-.003*j)*cos(a)]);
+ }
+ return root;
+}
+export function buildKiutkuub(options={}){
+ const p={...islandDefaults,...options},root=new T.Group();
+ // The stripe centre follows the outward ridge, including the first full fold beyond the apron.
+ const n=p.folds*10;
+ function panel(a,v,inset=0){
+   const fold=T.MathUtils.smoothstep(Math.abs(a)/PI,p.flat,p.flat+.035);
+   const phase=a*p.folds,crest=cos(phase);
+   const depth=.015*p.depth*(.5+.5*v)*fold;
+   const radius=.224+p.flare*(.11*(1-Math.exp(-6*v))+.256*v)+depth*(crest-.18*cos(2*phase))
+      +.028*p.stiffness*v**3*cos(4*a)-inset;
+   return [radius*sin(a),1.519-1.02*p.length*v,.86*radius*cos(a)];
+ }
+ const skirt=surface(root,'Kiutkuub',p.dark,n,30,panel);
+ if(typeof document!=='undefined'){
+   const c=document.createElement('canvas');c.width=p.folds*48;c.height=512;
+   const ctx=c.getContext('2d');
+   for(let i=0;i<c.width;i+=48){
+     for(const [x,w,color] of [[0,8,p.red],[8,16,p.dark],[24,16,p.stripe],[40,8,p.red]]){
+       ctx.fillStyle=color;ctx.fillRect(i+x,0,w,512);
+     }
+   }
+   ctx.fillStyle=p.red;ctx.fillRect(0,505,c.width,7);
+   skirt.material.color.set('#ffffff');skirt.material.map=new T.CanvasTexture(c);skirt.material.map.colorSpace=T.SRGBColorSpace;
+   skirt.material.map.anisotropy=8;
+ }
+ surface(root,'Toot',p.dark,n,3,(a,v)=>panel(a,.935+.065*v,.004));
+ if(p.withBelt!==false)root.add(buildKirivoo({color:p.belt||beltDefaults.color,...p.beltOptions}));
+ return addSkirtMotion(root,skirt,p);
+}
+export function estonianOutfit({top,bottom,shoes,topColor,bottomColor,shoesColor,estonianFabric,estonianBelt,estonianFlower,estonianThread,sockLength,sockColor},params={}){
+ const group=new T.Group();
+ if(top==='estonian'||top==='alussark'){
+   group.add(buildShift({color:top==='alussark'&&topColor||shiftDefaults.color,...params.shift}));
+   if(top==='estonian'){
+     const blouse=buildEstonianBlouse({color:topColor||kaisedDefaults.color,flower:estonianFlower||kaisedDefaults.flower,...params.blouse});
+     group.add(blouse);
+     group.userData.bindCloth=blouse.userData.bindCloth;
+     group.userData.pattern=blouse.userData.pattern;
+     group.userData.advance=blouse.userData.advance;
+   }
+ }
+ const beltOptions={thread:estonianThread||beltDefaults.thread,...params.belt};
+ if(bottom==='estonian'||bottom==='kiutkuub'){
+   const regional=bottom==='kiutkuub';
+   const skirt=(regional?buildKiutkuub:buildEstonianSkirt)({fabric:fabrics.find(f=>f.id===estonianFabric)||fabrics[1],belt:bottomColor,withBelt:estonianBelt!=='off',beltOptions,...(regional?params.island:params.skirt)});
+   group.add(skirt);
+   const advance=group.userData.advance;
+   group.userData.advance=(...args)=>{
+     const moved=advance?.(...args);
+     return skirt.userData.advance(...args)||moved;
+   };
+ }
+ else if(estonianBelt==='kirivoo')group.add(buildKirivoo(beltOptions));
  if(shoes==='pastlad'){
    group.add(buildPastlad({...shoesColor&&{color:shoesColor},...params.shoes}));
    for(const sign of [-1,1]){

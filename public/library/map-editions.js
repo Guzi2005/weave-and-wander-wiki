@@ -1,3 +1,4 @@
+import {estonianRegionIndex} from './estonian-regions.js';
 import {gregRegion} from './greg.js';
 import additions from './atlas-countries.json' with {type:'json'};
 import {costumeLocalities} from './costume-localities.js';
@@ -79,7 +80,7 @@ export function mapVersionSection(country,code,esc){
   const countryUrl='#/atlas?country='+country.key;
   const layer=(href,label,note)=>'<div class="edition-layer"><a href="'+href+'">'+esc(label)+'</a><p>'+note+'</p></div>';
   layers.push(layer(countryUrl,country.type+' · 行政区划',admin+(additions[code]&&country.key!=='latvia'?' 5.1.1。':'')+scope));
-  let index='';
+  let index=country.key==='estonia'?estonianRegionIndex():'';
   for(const [key,{label,book,note,points,url}] of Object.entries(mapEditions(country.key))){
     if(!book){
       layers.push(layer(countryUrl+'&amp;layer='+key,label,esc(note)+' <a href="'+url+'">分区出处</a>'));

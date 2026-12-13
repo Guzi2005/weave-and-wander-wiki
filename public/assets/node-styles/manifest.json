@@ -306,11 +306,42 @@
     },
     {
       "id": "estonian-skirt",
-      "label": "爱沙尼亚织纹裙",
+      "label": "爱沙尼亚织纹裙 · Pikitriibuline seelik（纵纹款）",
       "group": "skirts",
       "image": "/assets/node-styles/estonian-skirt.webp",
       "parameters": {},
       "record_id": "WW-EST-001"
+    },
+    {
+      "id": "kaised",
+      "label": "刺绣短上衣 · Käised",
+      "group": "garment-patterns",
+      "image": "/assets/node-styles/kaised.webp",
+      "parameters": {},
+      "record_id": "WW-EST-001"
+    },
+    {
+      "id": "alussark",
+      "label": "无袖内衫 · Alussärk",
+      "group": "garment-patterns",
+      "image": "/assets/node-styles/alussark.webp",
+      "parameters": {},
+      "record_id": "WW-EST-001"
+    },
+    {
+      "id": "kirivoo",
+      "label": "织纹腰带 · Kirivöö",
+      "group": "ethnic-accessories",
+      "image": "/assets/node-styles/kirivoo.webp",
+      "parameters": {},
+      "record_id": "WW-EST-001"
+    },
+    {
+      "id": "kiutkuub",
+      "label": "Kihelkonna 压褶裙 · Kiutkuub / Küütkuub",
+      "group": "skirts",
+      "image": "/assets/node-styles/kiutkuub.webp",
+      "parameters": {}
     }
   ],
   "schema": "ww-node-styles-v1",

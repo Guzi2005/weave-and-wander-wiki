@@ -107,14 +107,14 @@ async function render() {
           const sun=new T.DirectionalLight(0xfff6ee,1.6);sun.position.set(1,4,2);
           model.add(new T.HemisphereLight(0xffffff,0x938887,1.7),sun);
           window.dress=fabric=>{
-            rig.apply({top:'estonian',bottom:'estonian',shoes:'pastlad',estonianFabric:fabric});
+            rig.apply({top:'estonian',bottom:fabric==='kiutkuub'?'kiutkuub':'estonian',shoes:'pastlad',estonianFabric:fabric});
             window.estViewer.invalidate();
           };
           window.dress('wine');
         },onFrame(dt){return rig.tickIdle(dt,true)}});
     });
     await page.waitForFunction(()=>window.dress);
-    for(const fabric of ['wine','marine','grove','honey','lake']){
+    for(const fabric of ['wine','marine','grove','honey','lake','kiutkuub']){
       await page.evaluate(id=>window.dress(id),fabric);
       await page.waitForTimeout(300);
       figures.push((await page.screenshot({omitBackground:true})).toString('base64'));

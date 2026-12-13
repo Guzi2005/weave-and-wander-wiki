@@ -403,12 +403,19 @@ function latheProfile(rings, segs = 28, uScale = 1, vScale = 1) {
 // Bare-arm centreline shared by attachSmoothUnderbody and the sleeve builders, so sleeves
 // wrap the actual arm instead of cutting through it. Rows: [y, cx, cz, rx, rz].
 const ARM_PROFILE = [
-  [1.78, 0.160, 0.004, 0.054, 0.058],
-  [1.66, 0.218, 0.008, 0.049, 0.052],
-  [1.50, 0.264, 0.014, 0.045, 0.047],
-  [1.36, 0.294, 0.022, 0.042, 0.044],
-  [1.26, 0.310, 0.029, 0.040, 0.041],
-  [1.21, 0.315, 0.031, 0.039, 0.040],
+  [1.820, 0.123, 0.004, 0.009, 0.022],
+  [1.803, 0.132, 0.004, 0.021, 0.042],
+  [1.780, 0.139, 0.004, 0.033, 0.054],
+  [1.756, 0.148, 0.004, 0.041, 0.062],
+  [1.720, 0.163, 0.005, 0.052, 0.068],
+  [1.690, 0.176, 0.006, 0.058, 0.071],
+  [1.640, 0.196, 0.008, 0.065, 0.072],
+  [1.500, 0.253, 0.014, 0.066, 0.069],
+  [1.420, 0.276, 0.018, 0.067, 0.069],
+  [1.360, 0.292, 0.022, 0.068, 0.068],
+  [1.300, 0.304, 0.026, 0.067, 0.067],
+  [1.260, 0.310, 0.029, 0.065, 0.065],
+  [1.210, 0.315, 0.031, 0.064, 0.064],
 ];
 
 // Interpolate the arm centreline + radii at height y (clamped to the profile range).
@@ -424,6 +431,17 @@ function armSectionAt(y) {
     }
   }
   return rows[0];
+}
+
+export function addBareArms(group,skinMat){
+  // Tapered smooth bare arms seamlessly bridging shoulder into the sleek wrist & thumb hand
+  for (const sign of [-1, 1]) {
+    const rings = ARM_PROFILE.map(([y, cx, cz, rx, rz]) => [y, sign * cx, cz, rx, rz]);
+    const arm = new T.Mesh(latheProfile(rings, 24), skinMat);
+    arm.name = 'PreviewArm' + (sign < 0 ? 'L' : 'R');
+    group.add(arm);
+  }
+
 }
 
 export function attachSmoothUnderbody(avatar) {
@@ -445,14 +463,7 @@ export function attachSmoothUnderbody(avatar) {
   group.name = 'SmoothUnderbody';
   const skinMat = new T.MeshBasicMaterial({ color: skinColor, side: T.DoubleSide });
 
-  // Tapered smooth bare arms seamlessly bridging shoulder into the sleek wrist & thumb hand
-  for (const sign of [-1, 1]) {
-    const rings = ARM_PROFILE.map(([y, cx, cz, rx, rz]) => [y, sign * cx, cz, rx, rz]);
-    const arm = new T.Mesh(latheProfile(rings, 24), skinMat);
-    arm.name = 'PreviewArm' + (sign < 0 ? 'L' : 'R');
-    group.add(arm);
-  }
-
+  addBareArms(group,skinMat);
   // Smooth lower torso / waist skin core so boxy Aoqun hems look solid from below
   const torsoRings = [
     [1.52, 0, 0.004, 0.190, 0.125],
@@ -1169,7 +1180,7 @@ export function wearableGLB(model,kind,parameters = {}) {
     const pos = accessor(g.attributes.position.array, 'VEC3', 5126, g.boundingBox.min.toArray(), g.boundingBox.max.toArray());
     const normal = accessor(g.attributes.normal.array, 'VEC3', 5126);
     const uvAttr = g.attributes.uv;
-    const patch = ['YudenMotif','EstonianSkirt','EstonianBelt'].includes(part.name) && part.material.map;
+    const patch = ['YudenMotif','EstonianSkirt','EstonianBelt','KaisedLinen','KaisedBack','Kiutkuub'].includes(part.name) && part.material.map;
     if(patch && uvAttr){
       if(patch.flipY)for(let i=0;i<uvAttr.count;i++)uvAttr.setY(i,1-uvAttr.getY(i));
       if(!textures.has(patch)){

@@ -2,41 +2,64 @@ import * as T from '../vendor/three/build/three.module.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {wearableGLB,attachSmoothUnderbody} from './garment-patterns-model.js';
 import {skinStaticArmMeshesToHost} from './umbrella-hold.js';
-import {fitPastlad,fabrics,leathers,skirtDefaults,pastladDefaults,estonianOutfit,buildPastlad,buildEstonianSkirt,clothCanvas} from './estonian-model.js';
+import {buildEstonianBlouse,buildShift,buildKirivoo,buildKiutkuub,kaisedDefaults,shiftDefaults,beltDefaults,islandDefaults,fitPastlad,fabrics,leathers,skirtDefaults,pastladDefaults,estonianOutfit,buildPastlad,buildEstonianSkirt,clothCanvas} from './estonian-model.js';
+const north='https://rahvaroivad.ee/regioonid/pohja-eesti/';
+const specs={
+ kaised:['刺绣短上衣 · Käised','blouse',kaisedDefaults,buildEstonianBlouse,'服装版型','garment-patterns',.98,1.61,'前后衣片、袖片与方形腋片沿缝线连接。拖动抬臂滑块可观察衣摆受力。下载的 GLB 为静态试衣样，参数文件附平面裁片坐标与缝合点编号。Juuru 与 Simuna 的记载提供了平裁、腋下插片和袖口的依据。照片未拍到完整领口，领型与花枝为示意。',north+'simuna/simuna-naine'],
+ alussark:['无袖内衫 · Alussärk','shift',shiftDefaults,buildShift,'服装版型','garment-patterns',1.72,1.23,'白麻内衫穿在短上衣之下。单件预览展示被外裙遮住的下半段，长度按模特比例估算。',north+'juuru/juuru-naine'],
+ kirivoo:['织纹腰带 · Kirivöö','belt',beltDefaults,buildKirivoo,'民族配饰','ethnic-accessories',.55,1.54,'绕腰重叠的织带覆盖裙腰，外层的菱形纹由两种线色交织。纹样依照片简化。',north+'juuru/juuru-naine'],
+ kiutkuub:['Kihelkonna 压褶裙 · Kiutkuub / Küütkuub','island',islandDefaults,buildKiutkuub,'半身裙','skirts',1.55,1,'萨雷马岛 Kihelkonna 地方款。彩条在褶峰上，围裙下方留平，底边有红带与内衬。下摆可模拟衬边夹入松根或金属丝后的支撑。配穿上衣仅供搭配。','https://rahvaroivad.ee/regioonid/saared/kihelkonna/kihelkonna-naine'],
+ pastlad:['爱沙尼亚系带皮鞋 · Pastlad','shoes',pastladDefaults,buildPastlad,'鞋履','footwear',.6,.22,'低帮皮面沿鞋头收拢，系带在脚背和踝后交叉。','https://rahvaroivad.ee/regioonid/louna-eesti/helme/helme-naine'],
+ 'estonian-skirt':['爱沙尼亚织纹裙 · Pikitriibuline seelik（纵纹款）','skirt',skirtDefaults,buildEstonianSkirt,'半身裙','skirts',1.55,.97,'四款纵纹和一款湖蓝细格横带共用自然下垂的裙身。配色和条宽由舞蹈照片估算。',north+'keila/keila-naine']
+};
+const colors={color:'底色',flower:'绣花',leaf:'枝叶',thread:'纹线',red:'褶峰彩条',dark:'深底',stripe:'间色'};
 const ranges={
+ blouse:[['bending','布料抗弯',.2,2,.05],['length','衣长',.83,1.16],['width','衣身宽度',.98,1.12],['sleeve','袖长',.86,1.045,.01],['fullness','袖肥',.78,1.25],['cuff','腕口宽度',.9,1.35],['collar','领高',.3,1.8],['embroidery','绣带高度',.6,1.55],['lace','花边宽度',.4,1.65]],
+ shift:[['length','内衫长度',.76,1.18],['width','胸围',1,1.12]],
+ belt:[['width','带宽',.8,1.32],['repeat','菱纹循环',8,28,1],['wraps','重叠圈数',1,4,1]],
+ island:[['length','裙长',.83,1.16],['flare','下摆宽度',.75,1.2],['folds','褶纹周期',32,96,2],['depth','褶深',.4,1.45],['flat','前腹留平比例',0,.32,.01],['stiffness','底边支撑',0,1.5],['swing','摆动幅度',0,2]],
  shoes:[['toe','鞋头宽度',.7,1.4],['thickness','皮革厚度',.6,1.3],['gathers','鞋头收褶',7,20,1],['strap','系带宽度',.65,1.6],['height','绕踝高度',.6,1.65],['turns','绕踝圈数',1,4,1]],
  skirt:[['length','裙长',.78,1.13],['flare','下摆宽度',.68,1.22],['gather','腰间收量',0,1.6],['swing','摆动幅度',0,2]]
 };
 const range=([key,label,min,max,step=.05],value)=>`<label>${label}<input type="range" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><output>${value}</output></label>`;
-function page(shoe){
- const title=shoe?'爱沙尼亚系带皮鞋 · Pastlad':'爱沙尼亚织纹裙';
- const parent=shoe?['鞋履','#/asset/node-footwear']:['半身裙','#/asset/node-skirts'];
+function page(id){
+ const [title,key,defaults,,label,family,,,notes,source]=specs[id];
+ const parent=[label,'#/asset/node-'+family];
+ const shoe=id==='pastlad';
  return `<article class="bur-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],parent,title)}
- <h1>${title}</h1><a href="#/region/world-233">爱沙尼亚</a> · <a href="#/asset/node-${shoe?'estonian-skirt':'pastlad'}">${shoe?'搭配织纹裙':'搭配系带皮鞋'}</a>
+ <h1>${title}</h1><a href="#/region/world-233">爱沙尼亚</a> · ${Object.keys(specs).filter(k=>k!==id).map(k=>`<a href="#/asset/node-${k}">${specs[k][0].split(' · ')[1]}</a>`).join(' · ')}
  <div class="bur-editor"><div class="bur-view"><div class="ap-stage" data-est-stage></div>
- <div class="bur-actions"><button data-zoom>${shoe?'全身':'裙身特写'}</button><button data-spin>转身</button><button data-save="glb">下载 GLB</button><button data-save="json">下载参数</button></div></div>
+ <div class="bur-actions"><button data-zoom>${key==='skirt'?'局部特写':'全身'}</button><button data-spin>转身</button><button data-save="glb">下载 GLB</button><button data-save="json">下载参数</button></div></div>
  <div class="bur-fields">
- <label>织纹配方<select data-fabric>${fabrics.map(f=>`<option value="${f.id}" ${f.id==='marine'?'selected':''}>${f.label}</option>`).join('')}</select></label>
+ <label ${['island','shift'].includes(key)?'hidden':''}>织纹配方<select data-fabric>${fabrics.map(f=>`<option value="${f.id}" ${f.id==='marine'?'selected':''}>${f.label}</option>`).join('')}</select></label>
  <label>皮革<select data-leather>${leathers.map(([c,t])=>`<option value="${c}">${t}</option>`).join('')}</select></label>
- <fieldset><legend>${shoe?'鞋身与绑带':'自然垂坠'}</legend>${ranges[shoe?'shoes':'skirt'].map(r=>range(r,(shoe?pastladDefaults:skirtDefaults)[r[0]])).join('')}</fieldset>
- ${shoe?'':`<fieldset><legend>布面与底边</legend><canvas data-swatch width="320" height="96"></canvas><div data-pattern></div><div class="bur-actions"><button data-edit="stripes">增加色条</button><button data-edit="border">增加底边</button><button data-edit="reset">还原配方</button></div>
+ ${key==='blouse'?'<label>抬臂试穿<input type="range" data-lift min="0" max="45" value="0"><output>0°</output></label>':''}
+ <fieldset><legend>${title}</legend>${ranges[key].map(r=>range(r,defaults[r[0]])).join('')}
+ ${Object.keys(defaults).filter(k=>colors[k]&&!shoe).map(k=>`<label>${colors[k]}<input type="color" data-dye="${k}" value="${defaults[k]}"></label>`).join('')}</fieldset>
+ ${key!=='skirt'?'':`<fieldset><legend>布面与底边</legend><canvas data-swatch width="320" height="96"></canvas><div data-pattern></div><div class="bur-actions"><button data-edit="stripes">增加色条</button><button data-edit="border">增加底边</button><button data-edit="reset">还原配方</button></div>
  <button data-save="png">下载布料平铺图</button></fieldset>`}
  <output role="status"></output></div></div>
- <details data-ai-section="node-${shoe?'pastlad':'estonian-skirt'}:notes"><summary>形制与出处</summary>
- <p>${shoe?'低帮皮面沿鞋头收拢，系带从鞋口延伸，在脚背和踝后交叉。圈数和绕踝高度可按舞鞋外观调整。':'裙腰收进织带，柔软的布料向下散开。纵线来自织物自身的色条，转身时布纹随裙摆移动。五种布料按照片从左往右排列，色值和条宽依照片估算。'}</p>
- <a href="#/asset/WW-EST-001">参考影像与地区资料</a> · <a href="https://www.pinterest.com/pin/556476097685607895/" target="_blank" rel="noreferrer">Viiga 上传的 Estonian folk dancers!</a>
- <p><img src="/assets/research/rahvaroivas/source-qr.svg" width="145" alt="Pinterest 来源二维码"></p></details></article>`;
+ <details data-ai-section="node-${id}:notes"><summary>形制与出处</summary>
+ <p>${notes}</p><a target="_blank" rel="noreferrer" href="${source}">Eesti Rahvarõivad · 形制资料</a>
+ ${key==='island'?'':`<p><a href="#/asset/WW-EST-001">舞蹈影像与出处</a> · <a href="https://www.pinterest.com/pin/556476097685607895/">Viiga 上传的 Estonian folk dancers!</a></p><img src="/assets/research/rahvaroivas/source-qr.svg" width="145" alt="Pinterest 来源二维码">`}
+ </details></article>`;
 }
 function dispose(root){
  root?.removeFromParent();
  root?.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose();});
 }
-async function mount(root,signal,shoe){
+async function mount(root,signal,id){
+ const [,kind,defaults,build,,,closeHeight,closeY]=specs[id],shoe=id==='pastlad';
  const $=s=>root.querySelector(s),stage=$('[data-est-stage]');
- const params={skirt:structuredClone(skirtDefaults),shoes:{...pastladDefaults}},part=shoe?params.shoes:params.skirt;
- let avatar,group,viewer,full=!shoe,spin=0;
+ let lift=0;
+ function pose(){
+   avatar.getObjectByName('UpperArmL').rotation.z=-.30-lift;
+   avatar.getObjectByName('UpperArmR').rotation.z=.30+lift;
+ }
+ const params={skirt:structuredClone(skirtDefaults),shoes:{...pastladDefaults}},part=params[kind]=structuredClone(defaults);
+ let avatar,group,viewer,full=kind==='skirt',spin=0;
  function pattern(){
-   if(shoe)return;
+   if(kind!=='skirt')return;
    const f=params.skirt.fabric;
    const fields=(key,title)=>f[key].map((row,i)=>`<label>${title} ${i+1}<input aria-label="颜色" type="color" data-cell="${key}:${i}:0" value="${row[0]}"><input aria-label="宽度" type="range" data-cell="${key}:${i}:1" min=".2" max="20" step=".1" value="${row[1]}"><output>${row[1]}</output><button type="button" data-delete="${key}:${i}" aria-label="删除${title} ${i+1}">−</button></label>`).join('');
    $('[data-pattern]').innerHTML=range(['repeat','横向循环',4,40,1],f.repeat)+fields('stripes','色条')+fields('border','底边')+(f.grid?range(['grid','格纹行数',8,60,1],f.grid):'')+
@@ -45,11 +68,13 @@ async function mount(root,signal,shoe){
  function redraw(){
    if(!avatar)return;
    dispose(group);
-   group=estonianOutfit({top:'estonian',bottom:'estonian',shoes:'pastlad'},params);
+   group=estonianOutfit({top:kind==='shift'?'alussark':'estonian',bottom:kind==='island'?'kiutkuub':kind==='shift'&&!full?'none':'estonian',shoes:'pastlad'},params);
    skinStaticArmMeshesToHost(group,avatar);
    fitPastlad(group,avatar);
    avatar.add(group);
-   if(!shoe)$('[data-swatch]').getContext('2d').drawImage(group.getObjectByName('EstonianSkirt').material.map.image,0,0,320,96);
+   pose();
+   group.userData.bindCloth?.(avatar);
+   if(kind==='skirt')$('[data-swatch]').getContext('2d').drawImage(group.getObjectByName('EstonianSkirt').material.map.image,0,0,320,96);
    viewer?.invalidate?.();
  }
  pattern();
@@ -66,6 +91,13 @@ async function mount(root,signal,shoe){
  },{signal});
  $('.bur-fields').addEventListener('input',({target:e})=>{
    const f=params.skirt.fabric,key=e.dataset.key;
+   if(e.matches('[data-lift]')){
+     lift=e.valueAsNumber*Math.PI/180;
+     e.nextElementSibling.value=e.value+'°';
+     frame();
+     viewer?.invalidate?.();return;
+   }
+   if(e.dataset.dye)part[e.dataset.dye]=e.value;
    if(e.matches('[data-fabric]')){params.skirt.fabric=structuredClone(fabrics.find(f=>f.id===e.value));pattern();}
    if(e.matches('[data-leather]'))params.shoes.color=e.value;
    if(key?.startsWith('band'))f.bands[Number(key.slice(4))][1]=e.valueAsNumber;
@@ -76,19 +108,22 @@ async function mount(root,signal,shoe){
    if(e.type==='range')e.nextElementSibling.value=e.value;
    redraw();
  },{signal});
- const height=()=>full?3.02:shoe?.6:1.55,target=()=>new T.Vector3(0,full?1.49:shoe?.22:.97,shoe?.09:0);
+ const height=()=>full?3.02:closeHeight,target=()=>new T.Vector3(0,full?1.49:closeY,shoe?.09:0);
+ const frame=()=>viewer?.setPortraitFrame(height(),target(),undefined,{
+   minWidth:kind==='blouse'?Math.max(full?1.52:1.32,1.39+.83*Math.sin(lift)):full?1.52:closeHeight<.7?.72:1.53,center:true,fit:true
+ });
  $('[data-zoom]').addEventListener('click',e=>{
-   full=!full;e.target.textContent=full?(shoe?'鞋履特写':'裙身特写'):'全身';
-   viewer?.setPortraitFrame(height(),target(),undefined,{minWidth:full?1.52:shoe?.72:1.53,center:true});
+   full=!full;if(kind==='shift')redraw();e.target.textContent=full?'局部特写':'全身';
+   frame();
  },{signal});
  $('[data-spin]').addEventListener('click',()=>{spin=1.8;},{signal});
  for(const b of root.querySelectorAll('[data-save]'))b.addEventListener('click',()=>{
-   const fmt=b.dataset.save,id=shoe?'pastlad':'estonian-skirt',a=document.createElement('a');
+   const fmt=b.dataset.save,a=document.createElement('a');
    a.download=id+'.'+fmt;
    if(fmt==='png')a.href=clothCanvas(part.fabric).toDataURL();
    else{
-     const mesh=fmt==='glb'?(shoe?buildPastlad:buildEstonianSkirt)(part):null;
-     const data=mesh?wearableGLB(mesh,id,part):JSON.stringify({id,params:part},null,2);
+     const mesh=fmt==='glb'?build({...part,withBelt:kind==='skirt'}):null;
+     const data=mesh?wearableGLB(mesh,id,part):JSON.stringify({id,params:part,panels:kind==='blouse'?group.userData.pattern?.():undefined},null,2);
      dispose(mesh);a.href=URL.createObjectURL(new Blob([data],{type:mesh?'model/gltf-binary':'application/json'}));
      setTimeout(()=>URL.revokeObjectURL(a.href),1500);
    }
@@ -96,11 +131,13 @@ async function mount(root,signal,shoe){
  },{signal});
  const {mountViewer}=await import('../viewer.js');
  if(signal.aborted)return;
- viewer=mountViewer(stage,{root:stage,staticPose:true,allowStatic:true,initialYaw:shoe?26:8,portraitHeight:height(),portraitMinWidth:shoe?.72:1.52,target:target(),
+ viewer=mountViewer(stage,{root:stage,staticPose:true,allowStatic:true,initialYaw:shoe?26:8,portraitHeight:height(),portraitMinWidth:closeHeight<.7?.72:kind==='blouse'?1.39:1.52,target:target(),
    prepareModel(model){
      avatar=model;
      attachSmoothUnderbody(model);
-     model.getObjectByName('SmoothUnderbody').visible=false;
+     const underbody=model.getObjectByName('SmoothUnderbody');
+     underbody.visible=kind==='shift'||kind==='blouse';
+     skinStaticArmMeshesToHost(underbody,model);
      for(const s of ['L','R']){
        model.getObjectByName('shoe'+s).visible=false;
 
@@ -110,14 +147,13 @@ async function mount(root,signal,shoe){
      redraw();stage.dataset.ready='true';
    },
    onFrame(dt,yaw,turn){
-     avatar.getObjectByName('UpperArmL').rotation.z=-.25;
-     avatar.getObjectByName('UpperArmR').rotation.z=.25;
+     pose();
      const before=spin;spin=Math.max(0,spin-dt);
      const delta=Math.PI*(Math.cos(Math.PI*spin/1.8)-Math.cos(Math.PI*before/1.8));
      avatar.rotation.y+=delta;
-     return group.userData.advance(dt,turn+delta)||!!delta;
+     return group.userData.advance?.(dt,turn+delta)||!!delta;
    },onError(){$('[role=status]').textContent='模特加载失败，请刷新重试。';}
  });
  signal.addEventListener('abort',()=>{dispose(group);viewer.cleanup();},{once:true});
 }
-export const estonianEditors=['pastlad','estonian-skirt'].map((id,i)=>[id,{page:()=>page(!i),mount:(root,signal)=>mount(root,signal,!i)}]);
+export const estonianEditors=Object.keys(specs).map(id=>[id,{page:()=>page(id),mount:(root,signal)=>mount(root,signal,id)}]);

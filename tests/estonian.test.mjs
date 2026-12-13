@@ -17,7 +17,7 @@ test('爱沙尼亚影像只注入一次，区分上传出处与协会资料',()=
  const gallery=imageLibrary(db,new URLSearchParams('source=pinterest'));
  assert.match(gallery.html,/href="#\/asset\/WW-EST-001"/);
  const nodes=JSON.parse(readFileSync('public/assets/node-styles/manifest.json')).entries;
- assert.deepEqual(nodes.filter(n=>n.record_id===r.id).map(n=>n.id),['pastlad','estonian-skirt']);
+ assert.deepEqual(nodes.filter(n=>n.record_id===r.id).map(n=>n.id),['pastlad','estonian-skirt','kaised','alussark','kirivoo']);
  for(const id of [r.source.site_id,r.source.website_id]){
    const site=withResearchPresets().find(s=>s.id===id);
    assert.equal(site.regionId,'world-233');
@@ -50,4 +50,76 @@ test('每只鞋一根连续鞋带，整套与独立导出均有有效几何',()=
  const outfit=estonianOutfit({top:'estonian',bottom:'estonian',shoes:'pastlad'});
  assert.ok(outfit.getObjectByName('EstonianSleeveR'));
  outfit.traverse(m=>{if(m.isMesh)assert.ok(m.geometry.attributes.position.array.every(Number.isFinite),m.name)});
+});
+
+test('Kihelkonna 前片平整、侧面密褶，四件单品可独立导出',async()=>{
+ const {buildKiutkuub,buildEstonianBlouse,buildShift,buildKirivoo}=await import('../public/library/estonian-model.js');
+ const skirt=buildKiutkuub({stiffness:0,folds:64});
+ const p=skirt.getObjectByName('Kiutkuub').geometry.attributes.position;
+ const radius=i=>Math.hypot(p.getX(i),p.getZ(i)/.86);
+ assert.ok(Math.abs(radius(320)-radius(325))<1e-6);
+ assert.ok(radius(480)-radius(485)>.01);
+ const rest=p.array.slice();
+ skirt.userData.advance(.025,.12);
+ assert.notDeepEqual(p.array,rest);
+ skirt.userData.advance(.025,0,true);
+ assert.deepEqual(p.array,rest);
+ for(const [id,model] of Object.entries({kiutkuub:skirt,kaised:buildEstonianBlouse(),alussark:buildShift(),kirivoo:buildKirivoo()})){
+   model.traverse(m=>{if(m.isMesh)assert.ok(m.geometry.attributes.position.array.every(Number.isFinite),id)});
+   assert.equal(new DataView(wearableGLB(model,id)).getUint32(0,true),0x46546c67);
+ }
+});
+test('四区地方目录与原站交互地图',async()=>{
+ const {estonianRegionIndex}=await import('../public/library/estonian-regions.js');
+ const html=estonianRegionIndex();
+ assert.match(html,/href="https:\/\/rahvaroivad.ee\/"/);
+ assert.equal(html.match(/<details/g).length,4);
+ assert.equal(new Set([...html.matchAll(/<li><a href="([^"]+)"/g)].map(m=>m[1])).size,109);
+});
+test('肩颈曲面与头部动画的静止高度一致',()=>{
+ const file=readFileSync('public/experience/profile-granddaughter.glb'),end=20+file.readUInt32LE(12);
+ const doc=JSON.parse(file.subarray(20,end));
+ const neck=doc.nodes.find(n=>n.name==='Neck');
+ assert.ok(doc.accessors[doc.meshes[neck.mesh].primitives[0].attributes.POSITION].count>4000);
+ const head=doc.nodes.findIndex(n=>n.name==='Head'),height=doc.nodes[head].translation[1];
+ assert.ok(Math.abs(height-.464)<1e-6);
+ for(const clip of doc.animations)for(const {target,sampler} of clip.channels){
+   if(target.node!==head||target.path!=='translation')continue;
+   const a=doc.accessors[clip.samplers[sampler].output],v=doc.bufferViews[a.bufferView];
+   for(let i=0;i<a.count;i++)assert.equal(file.readFloatLE(end+8+v.byteOffset+(a.byteOffset||0)+i*(v.byteStride||12)+4),height);
+ }
+});
+
+test('Käised 缝合线共享粒子，转身解算后袖根保持闭合，复位可重复',async()=>{
+ const {buildEstonianBlouse}=await import('../public/library/estonian-model.js');
+ const blouse=buildEstonianBlouse(),parts=blouse.userData.pattern();
+ const get=name=>parts.find(p=>p.name===name);
+ const front=get('KaisedLinen'),back=get('KaisedBack');
+ const ids=p=>new Set(p.vertices.map(v=>v[2]));
+ const shared=(a,b)=>[...ids(a)].filter(id=>ids(b).has(id));
+ for(const side of ['L','R']){
+   const sleeve=get('EstonianSleeve'+side),gusset=get('EstonianSleeveGusset'+side);
+   assert.equal(shared(sleeve,front).length,17);
+   assert.equal(shared(sleeve,back).length,17);
+   assert.equal(shared(gusset,front).length,5);
+   assert.equal(shared(gusset,back).length,5);
+   assert.equal(shared(gusset,sleeve).length,9);
+   assert.equal(shared(sleeve,get('EstonianSleeveCuff'+side)).length,sleeve.columns-1);
+ }
+ const pos=name=>blouse.getObjectByName(name).geometry.attributes.position;
+ const start=pos(front.name).array.slice();
+ for(let i=0;i<10;i++)blouse.userData.advance(1/60,.055);
+ assert.notDeepEqual(start,pos(front.name).array);
+ const seen=new Map();
+ for(const p of parts.filter(p=>/Kaised|Sleeve/.test(p.name))){
+   const xyz=pos(p.name);
+   assert.ok(xyz.array.every(Number.isFinite));
+   p.vertices.forEach(([, ,id],i)=>{
+     const point=[xyz.getX(i),xyz.getY(i),xyz.getZ(i)];
+     if(seen.has(id))assert.deepEqual(point,seen.get(id));
+     seen.set(id,point);
+   });
+ }
+ blouse.userData.advance(1/60,0,true);
+ assert.deepEqual(start,pos(front.name).array);
 });

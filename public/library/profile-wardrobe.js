@@ -57,7 +57,8 @@ const OUTFIT_CHOICES = {
     ['default', '默认上衣'],
     ['mosuo', '摩梭上衣'],
     ['ukrainian', '乌克兰衬衣'],
-    ['estonian', '爱沙尼亚刺绣衫'],
+    ['estonian', '刺绣短上衣 · Käised'],
+    ['alussark','无袖内衫 · Alussärk'],
     ['basic', '基础衬衣'],
     ['lhasa', '藏式衬衣'],
     ['chaobu','朝布雨袍'],
@@ -68,7 +69,8 @@ const OUTFIT_CHOICES = {
     ['default', '默认长裙'],
     ['mosuo', '摩梭百褶裙'],
     ['ukrainian', '乌克兰裙装'],
-    ['estonian', '爱沙尼亚织纹裙'],
+    ['estonian', '织纹裙 · Pikitriibuline seelik'],
+    ['kiutkuub','Kihelkonna · Kiutkuub'],
     ['basic', '长裤'],
     ['lhasa', '博拉裙'],
     ['pleated', '百褶裙（节点）'],
@@ -80,12 +82,13 @@ const OUTFIT_CHOICES = {
     ['default', '默认平底鞋'],
     ['mosuo', '摩梭鞋履'],
     ['ukrainian', '搭带鞋'],
-    ['pastlad', '爱沙尼亚系带皮鞋'],
+    ['pastlad', '系带皮鞋 · Pastlad'],
     ['basic', '基础鞋'],
   ],
 };
 
 const ENSEMBLES = [
+  ['kiutkuub','Kihelkonna 裙搭配',{top:'estonian',bottom:'kiutkuub',shoes:'pastlad',sockLength:'knee',sockColor:'#f2eee8',waistKnot:'off',legWarmers:'none'}],
   ['estonian','爱沙尼亚民间舞',{top:'estonian',bottom:'estonian',shoes:'pastlad',sockLength:'knee',sockColor:'#f2eee8',waistKnot:'off',legWarmers:'none'}],
   ['buryat','布里亚特雨具',{top:'chaobu',bottom:'chaobu',hat:'yuden',shoes:'basic'}],
   ['default', '默认装扮', { top: 'default', bottom: 'default', shoes: 'default' }],
@@ -259,7 +262,8 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
   }
 
   const headBone = model.getObjectByName('Head');
-  const neckBone = model.getObjectByName('Neck') || model.getObjectByName('Chest') || model.getObjectByName('Spine');
+  // Neck is also the name of the skinned torso mesh. Only rotate a real joint.
+  const neckBone = hostBones.get('Neck');
   const openEyes = [];
   const closedEyes = [];
   model.traverse(node => {
@@ -408,7 +412,10 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
     }
 
     const trousers = desired.bottom === 'basic' && loaded.has('trousers');
-    for (const p of legShell) p.mesh.visible = p.visible && !trousers;
+    for (const p of legShell) {
+      const underLongSkirt = (!desired.bottom || desired.bottom==='default') && !over.hideBottom && p.mesh.name.startsWith('PreviewThigh');
+      p.mesh.visible = p.visible && !trousers && !underLongSkirt;
+    }
     const customSock = desired.sockLength && desired.sockLength !== 'default';
     for (const s of nativeSocks) s.mesh.visible = desired.shoes!=='pastlad' && !customSock && !trousers && s.visible;
     socks.update(desired.shoes==='pastlad'?'none':customSock ? desired.sockLength : 'none', desired.sockColor, trousers && desired.shoes!=='pastlad', desired.skinColor);
@@ -653,7 +660,10 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       + (extGarment ? choicesHTML('garmentPreset', '图鉴配色预设', GARMENT_PRESETS[extGarment], GARMENT_PRESETS[extGarment][0][0]) : '')
       + (slot === 'bottom' && state.bottom === 'pleated' ? choicesHTML('pleatedPreset', '百褶裙预设', PLEATED_SKIRT_PRESETS, 'blue') : '')
       + (slot==='bottom'&&state.bottom==='estonian'?choicesHTML('estonianFabric','织纹配方',estonianChoices,'marine'):'')
-      + (state[slot]==='pastlad'?choicesHTML('shoesColor','皮革',leathers,leathers[0][0]):swatchesHTML(slot + 'Color', slot==='bottom'&&state.bottom==='estonian'?'织带底色':'布料染色', PALETTES.textile, ''))
+      + (slot==='top'&&state.top==='estonian'?swatchesHTML('estonianFlower','下摆绣花',PALETTES.textile,'#c33136'):'')
+      + (slot==='bottom'?choicesHTML('estonianBelt','织纹腰带 · Kirivöö',[['auto','随裙装'],['kirivoo','佩戴'],['off','不佩戴']],'auto'):'')
+      + (slot==='bottom'&&state.estonianBelt!=='off'&&(state.estonianBelt==='kirivoo'||['kiutkuub','estonian'].includes(state.bottom))?swatchesHTML('estonianThread','腰带纹线',PALETTES.textile,'#f6dfbb'):'')
+      + (state[slot]==='pastlad'?choicesHTML('shoesColor','皮革',leathers,leathers[0][0]):swatchesHTML(slot + 'Color', slot==='bottom'&&['estonian','kiutkuub'].includes(state.bottom)?'织带底色':'布料染色', PALETTES.textile, ''))
       + (slot === 'bottom' && state.bottom !== 'pleated' && !extGarment
         ? choicesHTML('waistKnot', '系结腰带', [['off', '无'], ['single-loop', '单耳结'], ['bow', '蝴蝶结']], 'off')
           + (state.waistKnot && state.waistKnot !== 'off' ? swatchesHTML('waistColor', '腰带配色', PALETTES.textile, '#9c453d') : '')
@@ -686,6 +696,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       if (found) {
         if(val==='buryat')delete state.hatColor;
         else if(state.top==='chaobu'&&state.hat==='yuden')delete state.hat;
+        delete state.estonianBelt;
         Object.assign(state, found[2]);
         delete state.topColor; delete state.bottomColor; delete state.shoesColor;
         delete state.garmentPreset;

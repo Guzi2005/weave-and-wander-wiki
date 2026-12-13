@@ -31,6 +31,7 @@ import {
 import {
   aoqunDefaults,
   aoqunPresets,
+  addBareArms,
   attachSmoothUnderbody,
   buildAoqun,
   buildQipao,
@@ -67,6 +68,10 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'yi-liberation-cap-plain', tab: 'hat', field: 'hat', label: '彝族解放帽' },
   { id: 'yuden', tab: 'hat', field: 'hat', label: '尤登帽' },
   { id: 'buryat-tassel', tab: 'hat', field: 'hat', label: '红缨角帽' },
+  { id:'kaised',tab:'top',field:'top',label:'刺绣短上衣 · Käised' },
+  { id:'alussark',tab:'top',field:'top',label:'无袖内衫 · Alussärk' },
+  { id:'kirivoo',tab:'bottom',field:'estonianBelt',label:'织纹腰带 · Kirivöö' },
+  { id:'kiutkuub',tab:'bottom',field:'bottom',label:'Kihelkonna · Kiutkuub' },
   { id: 'pastlad', tab: 'shoes', field: 'shoes', label: '爱沙尼亚系带皮鞋' },
   { id: 'estonian-skirt', tab: 'bottom', field: 'bottom', label: '爱沙尼亚织纹裙' },
   { id: 'chaobu', tab: 'ensemble', field: 'top', label: '布里亚特雨袍' },
@@ -436,17 +441,19 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
   let estonian,estKey;
   function updateEstonian(d){
-    const active=d.bottom==='estonian'||d.top==='estonian'||d.shoes==='pastlad';
-    const key=active?JSON.stringify([d.bottom,d.top,d.shoes,d.estonianFabric,d.topColor,d.bottomColor,d.shoesColor,d.sockLength,d.sockColor]):'';
+    const active=['estonian','kiutkuub'].includes(d.bottom)||['estonian','alussark'].includes(d.top)||d.estonianBelt==='kirivoo'||d.shoes==='pastlad';
+    const key=active?JSON.stringify([d.bottom,d.top,d.shoes,d.estonianFabric,d.skinColor,d.estonianBelt,d.estonianFlower,d.estonianThread,d.topColor,d.bottomColor,d.shoesColor,d.sockLength,d.sockColor]):'';
     if(key===estKey)return;
     estKey=key;
     disposeSubtree(estonian);
     estonian=null;
     if(!active)return;
     estonian=estonianOutfit(d);
+    if(d.top==='alussark')addBareArms(estonian,new T.MeshBasicMaterial({color:d.skinColor||model.getObjectByName('Neck')?.material?.color||'#efc6af',side:T.DoubleSide}));
     skinStaticArmMeshesToHost(estonian,model);
     fitPastlad(estonian,model);
     wardrobeGroup.add(estonian);
+    estonian.userData.bindCloth?.(model);
   }
   let legWarmerGroup = null;
   let legWarmerKey = '';
@@ -948,13 +955,14 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     updateWorkshop(lastDesired.workshop);
     updatePendant(lastDesired);
     updateLegWarmers(lastDesired);
-    updateEstonian(lastDesired);
+
     updateUmbrellaAcc(lastDesired);
     if (!umbrellaState.active && !held) {
-      const spread = ['ukrainian','estonian'].includes(lastDesired.bottom) ? .245 : pleatedState || braceletGroup ? .23 : lastDesired.top==='chaobu' ? .078 : 0;
+      const spread = ['estonian','kiutkuub'].includes(lastDesired.bottom) ? .30 : lastDesired.bottom==='ukrainian' ? .245 : pleatedState || braceletGroup ? .23 : lastDesired.top==='chaobu' ? .078 : 0;
       if (upperArmRBone) upperArmRBone.rotation.z = spread;
       if (upperArmLBone) upperArmLBone.rotation.z = -spread;
     }
+    updateEstonian(lastDesired);
   }
 
   function tick(dt, turn = 0, reset = false) {
@@ -971,9 +979,10 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     }
     // The animation mixer rewrites the shoulders on every idle frame.
     // Leave room for the full skirt without overriding held-object poses.
-    if(['ukrainian','estonian'].includes(lastDesired.bottom)&&!held&&!umbrellaState.active){
-      if(upperArmRBone)upperArmRBone.rotation.z=Math.max(.245,upperArmRBone.rotation.z);
-      if(upperArmLBone)upperArmLBone.rotation.z=Math.min(-.245,upperArmLBone.rotation.z);
+    if(['ukrainian','estonian','kiutkuub'].includes(lastDesired.bottom)&&!held&&!umbrellaState.active){
+      const clearance=lastDesired.bottom==='ukrainian'?.245:.30;
+      if(upperArmRBone)upperArmRBone.rotation.z=Math.max(clearance,upperArmRBone.rotation.z);
+      if(upperArmLBone)upperArmLBone.rotation.z=Math.min(-clearance,upperArmLBone.rotation.z);
     }
     const strandMoved=necklace?.userData.advance(dt,turn,reset);
     if(strandMoved)moved=true;
@@ -1052,8 +1061,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   function overridesNative() {
     const whole=[lastDesired.top,lastDesired.bottom].some(value=>['qipao','aoqun','chaobu'].includes(value));
     return {
-      hideTop: whole || lastDesired.top==='estonian',
-      hideBottom: ['pleated','estonian'].includes(lastDesired.bottom) || whole,
+      hideTop: whole || ['estonian','alussark'].includes(lastDesired.top),
+      hideBottom: ['pleated','estonian','kiutkuub'].includes(lastDesired.bottom) || whole,
     };
   }
 

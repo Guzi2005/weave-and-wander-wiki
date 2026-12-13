@@ -220,7 +220,10 @@ const presets=[
     nodeRefs:['#/region/world-233'],relatedResources:['rahvaroivas'],
     curated:true,summaryOrigin:'original-edited',
     summary:'爱沙尼亚民俗服饰资料站按历史教区（kihelkond）整理各地的传统服饰资料。',
-    sections:[{key:'parishes',sourceUrl:rahvaroivadHome,title:'教区索引',origin:'original-edited',text:'站点以历史教区为入口，分别整理各地区的民俗服饰资料。教区是爱沙尼亚民俗服饰研究中常用的地域单位，同一教区的资料集中在一处，便于对照。'}],
+    sections:[
+      {key:'parishes',sourceUrl:rahvaroivadHome,title:'服饰地图与教区索引',origin:'original-edited',text:'首页交互地图分北部、西部、南部和群岛四个服饰区。各区目录收录历史教区、岛屿和地方文化区，可按地名查找当地服饰。'},
+      {key:'kihelkonna',sourceUrl:rahvaroivadHome+'regioonid/saared/kihelkonna/kihelkonna-naine',title:'Kihelkonna 女装搭配',origin:'original-edited',text:'Kiutkuub 的前片在围裙（põll）下留平，两侧与后身排密褶。还可对照短背心（liistik）、胸巾（rinnarätt）与独立系挂的口袋（lahttasku）研究穿戴层次。'}
+    ],
     sources:[{author:'Eesti Rahvarõivad',title:'Eesti Rahvarõivad',url:rahvaroivadHome,accessed:'2026-12-14'}]
   },
   ...palaceMuseumResources,

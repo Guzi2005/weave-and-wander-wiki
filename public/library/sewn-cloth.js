@@ -1,0 +1,173 @@
+import * as T from '../vendor/three/build/three.module.js';
+
+// A panel has two coordinate systems: the cut in the plane (rest lengths),
+// and its initial placement on the doll. Sewing reuses particle IDs across
+// panels, leaving independent UVs on each side of every seam.
+export function sewnCloth(root,color){
+ const points=[],links=[],pieces=[];
+ const particle=(x,y,z,bone='Spine',fixed=false)=>{
+   points.push({rest:new T.Vector3(x,y,z),bone,fixed});
+   return points.length-1;
+ };
+ function panel(name,w,h,place,cut,uv=(u,v)=>[u,1-v]){
+   const ids=[],pattern=[],tex=[],index=[],stride=w+1;
+   function link(a,b,k){if(points[ids[a]].follow||points[ids[b]].follow)return;links.push(ids[a],ids[b],pattern[a].distanceTo(pattern[b]),k)}
+   for(let j=0;j<=h;j++)for(let i=0;i<=w;i++){
+     const a=ids.length,u=i/w,v=j/h;
+     ids.push(place(i,j,u,v));
+     pattern.push(new T.Vector2(...cut(u,v)));
+     tex.push(...uv(u,v));
+     if(i)link(a,a-1,.86);
+     if(j)link(a,a-stride,.88);
+     if(i&&j){link(a,a-stride-1,.25);link(a-1,a-stride,.25)}
+     if(i>1)link(a,a-2,.09);
+     if(j>1)link(a,a-2*stride,.09);
+     // Long warp constraints resist accumulated stretch under the weight of the hem.
+     if(j>=4)link(a,a-4*stride,.6);
+     if(j>=8)link(a,a-8*stride,.4);
+     if(i<w&&j<h)index.push(a,a+stride,a+1,a+1,a+stride,a+stride+1);
+   }
+   const g=new T.BufferGeometry();
+   g.setAttribute('position',new T.BufferAttribute(new Float32Array(ids.length*3),3).setUsage(T.DynamicDrawUsage));
+   g.setAttribute('uv',new T.Float32BufferAttribute(tex,2));g.setIndex(index);
+   const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color,roughness:.9,side:T.DoubleSide}));
+   mesh.name=name;mesh.frustumCulled=false;root.add(mesh);
+   const piece={mesh,ids,at:(i,j)=>ids[j*stride+i],pattern};
+   piece.columns=stride;pieces.push(piece);return piece;
+ }
+ function solve(gravity,bend){
+   const x=points.map(p=>p.rest.clone()),prev=x.map(p=>p.clone()),goal=x.map(p=>p.clone());
+   const weights=points.map(p=>Number(!p.fixed)),edges=new Float32Array(links);
+   const inv=new T.Matrix4(),frames=new Map(),tmp=new T.Vector3();
+   let avatar,acc=0,quiet=0;
+   function bind(model){
+     avatar=model;
+     const skeleton=model.getObjectByName('Neck')?.skeleton;
+     if(!skeleton)return;
+     skeleton.bones.forEach((bone,i)=>{
+       frames.set(bone.name,{bone,offset:skeleton.boneInverses[i],matrix:new T.Matrix4()});
+     });
+   }
+   const capsules=['L','R'].flatMap(s=>[
+     ['UpperArm'+s,'Forearm'+s,.076],['Forearm'+s,'Hand'+s,.074]
+   ]).map(([a,b,r])=>({a,b,r,start:new T.Vector3(),axis:new T.Vector3()}));
+   for(const c of capsules){
+     const side=c.a.endsWith('L')?-1:1,upper=c.a.startsWith('Upper');
+     c.start.set(side*(upper?.155:.27),upper?1.79:1.48,0);
+     c.axis.set(side*(upper?.115:.03),-.31,upper?0:.025);
+     c.len=c.axis.lengthSq();
+   }
+   function pose(){
+     if(!frames.size)return false;
+     avatar.updateWorldMatrix(true,false);
+     for(const {bone} of frames.values())bone.updateWorldMatrix(true,false);
+     inv.copy(avatar.matrixWorld).invert();
+     for(const f of frames.values())f.matrix.multiplyMatrices(inv,f.bone.matrixWorld).multiply(f.offset);
+     for(const c of capsules){
+       c.start.setFromMatrixPosition(frames.get(c.a).bone.matrixWorld).applyMatrix4(inv);
+       c.axis.setFromMatrixPosition(frames.get(c.b).bone.matrixWorld).applyMatrix4(inv).sub(c.start);
+       c.len=Math.max(.00001,c.axis.lengthSq());
+     }
+     let changed=false;
+     for(let i=0;i<x.length;i++){
+       const p=points[i],target=goal[i];
+       tmp.copy(p.rest).applyMatrix4(frames.get(p.bone).matrix);
+       if(tmp.distanceToSquared(target)>1e-9)changed=true;
+       target.copy(tmp);
+     }
+     return changed;
+   }
+   function project(){
+     for(let i=0;i<x.length;i++){
+       if(!weights[i])continue;
+       const p=x[i];
+       // Shirt clearance includes the linen shift. Narrow the collider above the shoulders.
+       const f=T.MathUtils.smoothstep(p.y,1.76,1.94);
+       const rx=.237-.145*f,rz=.188-.096*f;
+       const q=p.x*p.x/(rx*rx)+p.z*p.z/(rz*rz);
+       if(q<1&&q>1e-9){const k=1/Math.sqrt(q);p.x*=k;p.z*=k}
+
+       for(const c of capsules){
+         tmp.copy(p).sub(c.start);
+         tmp.addScaledVector(c.axis,-T.MathUtils.clamp(tmp.dot(c.axis)/c.len,0,1));
+         const d=tmp.lengthSq();
+         if(d<c.r*c.r&&d>1e-10)p.addScaledVector(tmp,c.r/Math.sqrt(d)-1);
+       }
+     }
+   }
+   function step(turn){
+     for(let i=0;i<x.length;i++){
+       const p=x[i],old=prev[i];
+       if(!weights[i]){old.copy(goal[i]);p.copy(old);continue}
+       tmp.copy(p).sub(old).multiplyScalar(.93).clampLength(0,.032);
+       old.copy(p);p.add(tmp);p.y-=gravity/3600;
+       p.z+=turn*p.x*.24;p.x-=turn*old.z*.24;
+       // Limit drift on large pose changes without pinning folds to a skin.
+       tmp.copy(goal[i]).sub(p);
+       const d=tmp.lengthSq();
+       const limit=points[i].bone==='Spine'?.042:.036;
+       if(d>limit*limit)p.addScaledVector(tmp,1-limit/Math.sqrt(d));
+     }
+     for(let pass=0;pass<4;pass++){
+       for(let j=0;j<edges.length;j+=4){
+         const a=edges[j],b=edges[j+1],mass=weights[a]+weights[b];
+         if(!mass||a===b)continue;
+         const dx=x[b].x-x[a].x,dy=x[b].y-x[a].y,dz=x[b].z-x[a].z;
+         const len=Math.sqrt(dx*dx+dy*dy+dz*dz);
+         if(len<1e-8)continue;
+         const k=edges[j+3],s=(1-edges[j+2]/len)*(k<.12?k*bend:k)/mass;
+         if(weights[a]){x[a].x+=s*dx;x[a].y+=s*dy;x[a].z+=s*dz}
+         if(weights[b]){x[b].x-=s*dx;x[b].y-=s*dy;x[b].z-=s*dz}
+       }
+       project();
+     }
+   }
+   // Filter sub-grid wrinkles once across sewn boundaries, without averaging
+   // the independent UVs or feeding smoothed positions back into dynamics.
+   const neighbors=x.map(()=>new Set()),display=x.map(p=>p.clone());
+   for(let i=0;i<edges.length;i+=4){
+     if(edges[i+3]<.8)continue;
+     const a=edges[i],b=edges[i+1];neighbors[a].add(b);neighbors[b].add(a);
+   }
+   function draw(){
+     for(let i=0;i<x.length;i++){
+       const p=display[i].copy(x[i]),adj=neighbors[i];
+       if(!weights[i]||!adj.size)continue;
+       p.multiplyScalar(.4);
+       for(const j of adj)p.addScaledVector(x[j],.6/adj.size);
+     }
+     for(let i=0;i<points.length;i++){
+       const f=points[i].follow;
+       if(f){display[i].copy(display[f.a]).lerp(display[f.b],f.t);display[i].y+=f.dy}
+     }
+     for(const {mesh,ids} of pieces){
+       const g=mesh.geometry,pos=g.attributes.position;
+       for(let i=0;i<ids.length;i++){const p=display[ids[i]];pos.setXYZ(i,p.x,p.y,p.z)}
+       pos.needsUpdate=true;g.computeVertexNormals();g.boundingSphere=null;
+     }
+   }
+   function settle(){
+     pose();
+     for(let i=0;i<x.length;i++){x[i].copy(goal[i]);prev[i].copy(goal[i])}
+     for(let j=0;j<12;j++)step(0);
+     draw();quiet=0;acc=0;
+   }
+   settle();
+   root.userData.bindCloth=model=>{bind(model);settle()};
+   root.userData.advance=(dt,turn=0,reset=false)=>{
+     if(reset){settle();return true}
+     if(pose()||Math.abs(turn)>.0001)quiet=0;
+     if(quiet>90)return false;
+     acc+=Math.min(.05,dt);
+     const n=Math.floor(acc*60);
+     if(!n)return true;
+     acc-=n/60;quiet+=n;
+     for(let i=0;i<n;i++)step(T.MathUtils.clamp(turn/n,-.1,.1));
+     draw();return true;
+   };
+   root.userData.pattern=()=>pieces.map(({mesh,columns,ids,pattern})=>({
+     name:mesh.name,columns,vertices:pattern.map((q,i)=>[q.x,q.y,ids[i]])
+   }));
+ }
+ return {particle,panel,solve,points};
+}
