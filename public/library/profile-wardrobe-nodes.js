@@ -1,3 +1,4 @@
+import {estonianOutfit,fitPastlad} from './estonian-model.js';
 import {buildYuden} from './yuden-model.js';
 import {buildChaobu} from './chaobu-model.js';
 import {buildTasselHat} from './buryat-tassel-model.js';
@@ -66,6 +67,8 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'yi-liberation-cap-plain', tab: 'hat', field: 'hat', label: '彝族解放帽' },
   { id: 'yuden', tab: 'hat', field: 'hat', label: '尤登帽' },
   { id: 'buryat-tassel', tab: 'hat', field: 'hat', label: '红缨角帽' },
+  { id: 'pastlad', tab: 'shoes', field: 'shoes', label: '爱沙尼亚系带皮鞋' },
+  { id: 'estonian-skirt', tab: 'bottom', field: 'bottom', label: '爱沙尼亚织纹裙' },
   { id: 'chaobu', tab: 'ensemble', field: 'top', label: '布里亚特雨袍' },
   { id: 'beret', tab: 'hat', field: 'hat', label: '贝雷帽' },
   { id: 'doctorate', tab: 'hat', field: 'hat', label: '博士帽' },
@@ -431,6 +434,20 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   let pleatedState = null;
   let pleatedKey = '';
 
+  let estonian,estKey;
+  function updateEstonian(d){
+    const active=d.bottom==='estonian'||d.top==='estonian'||d.shoes==='pastlad';
+    const key=active?JSON.stringify([d.bottom,d.top,d.shoes,d.estonianFabric,d.topColor,d.bottomColor,d.shoesColor,d.sockLength,d.sockColor]):'';
+    if(key===estKey)return;
+    estKey=key;
+    disposeSubtree(estonian);
+    estonian=null;
+    if(!active)return;
+    estonian=estonianOutfit(d);
+    skinStaticArmMeshesToHost(estonian,model);
+    fitPastlad(estonian,model);
+    wardrobeGroup.add(estonian);
+  }
   let legWarmerGroup = null;
   let legWarmerKey = '';
 
@@ -931,9 +948,10 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     updateWorkshop(lastDesired.workshop);
     updatePendant(lastDesired);
     updateLegWarmers(lastDesired);
+    updateEstonian(lastDesired);
     updateUmbrellaAcc(lastDesired);
     if (!umbrellaState.active && !held) {
-      const spread = lastDesired.bottom==='ukrainian' ? .245 : pleatedState || braceletGroup ? .23 : lastDesired.top==='chaobu' ? .078 : 0;
+      const spread = ['ukrainian','estonian'].includes(lastDesired.bottom) ? .245 : pleatedState || braceletGroup ? .23 : lastDesired.top==='chaobu' ? .078 : 0;
       if (upperArmRBone) upperArmRBone.rotation.z = spread;
       if (upperArmLBone) upperArmLBone.rotation.z = -spread;
     }
@@ -953,7 +971,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     }
     // The animation mixer rewrites the shoulders on every idle frame.
     // Leave room for the full skirt without overriding held-object poses.
-    if(lastDesired.bottom==='ukrainian'&&!held&&!umbrellaState.active){
+    if(['ukrainian','estonian'].includes(lastDesired.bottom)&&!held&&!umbrellaState.active){
       if(upperArmRBone)upperArmRBone.rotation.z=Math.max(.245,upperArmRBone.rotation.z);
       if(upperArmLBone)upperArmLBone.rotation.z=Math.min(-.245,upperArmLBone.rotation.z);
     }
@@ -967,6 +985,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
         moved=true;
       }
     }
+    if(estonian?.userData.advance?.(dt,turn,reset))moved=true;
     if (pleatedState?.rig) {
       const omega = T.MathUtils.clamp((turn || 0) / Math.max(dt, 1e-4), -8, 8);
       if (pleatedState.rig.step(dt, omega, 0.8)) moved = true;
@@ -1033,14 +1052,15 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   function overridesNative() {
     const whole=[lastDesired.top,lastDesired.bottom].some(value=>['qipao','aoqun','chaobu'].includes(value));
     return {
-      hideTop: whole,
-      hideBottom: lastDesired.bottom === 'pleated' || whole,
+      hideTop: whole || lastDesired.top==='estonian',
+      hideBottom: ['pleated','estonian'].includes(lastDesired.bottom) || whole,
     };
   }
 
   function dispose() {
     if (disposed) return;
     disposed = true;
+    disposeSubtree(estonian);
     braidSerial++;
     hatSerial++;
     disposeSubtree(braidGroup);

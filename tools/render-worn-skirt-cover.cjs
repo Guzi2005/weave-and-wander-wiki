@@ -1,5 +1,5 @@
 // Render the node-gallery cover against a local Wiki server (Playwright on NODE_PATH).
-const { chromium } = require('@playwright/test');
+const { chromium } = require('playwright-core');
 const { writeFileSync } = require('node:fs');
 const path = require('node:path');
 
@@ -70,7 +70,7 @@ for(const [index,[upper,mid,low,trim]] of hangingSkirts.entries()){
 }
 
 async function render() {
-  const browser = await chromium.launch({channel:'msedge', args:['--enable-unsafe-swiftshader']});
+  const browser = await chromium.launch({args:['--enable-unsafe-swiftshader']});
   try {
     const page = await browser.newPage({viewport:{width:260,height:418}});
     await page.route('**/skirt-capture', route => route.fulfill({contentType:'text/html',
@@ -91,6 +91,32 @@ async function render() {
       }, design);
       await page.waitForLoadState('networkidle');
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      figures.push((await page.screenshot({omitBackground:true})).toString('base64'));
+    }
+    await page.evaluate(async()=>{
+      window.preview?.cleanup?.();
+      const {mountViewer}=await import('/viewer.js');
+      const {createProfileModelRig}=await import('/library/profile-wardrobe.js');
+      const T=await import('/vendor/three/build/three.module.js');
+      const stage=document.querySelector('main');
+      stage.replaceChildren();
+      let rig;
+      window.estViewer=mountViewer(stage,{root:stage,staticPose:true,allowStatic:true,portraitHeight:2.85,
+        target:new T.Vector3(0,1.44,0),prepareModel(model){
+          rig=createProfileModelRig(model);
+          const sun=new T.DirectionalLight(0xfff6ee,1.6);sun.position.set(1,4,2);
+          model.add(new T.HemisphereLight(0xffffff,0x938887,1.7),sun);
+          window.dress=fabric=>{
+            rig.apply({top:'estonian',bottom:'estonian',shoes:'pastlad',estonianFabric:fabric});
+            window.estViewer.invalidate();
+          };
+          window.dress('wine');
+        },onFrame(dt){return rig.tickIdle(dt,true)}});
+    });
+    await page.waitForFunction(()=>window.dress);
+    for(const fabric of ['wine','marine','grove','honey','lake']){
+      await page.evaluate(id=>window.dress(id),fabric);
+      await page.waitForTimeout(300);
       figures.push((await page.screenshot({omitBackground:true})).toString('base64'));
     }
     const result = await page.evaluate(async frames => {

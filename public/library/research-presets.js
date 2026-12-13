@@ -50,6 +50,8 @@ const etnoSource=(title,path)=>({author:etnoName,title,url:etnoHome+path,accesse
 const zhongboHome='https://mus.museum.cn/';
 const zhongboLogo='/assets/research/zhongbo-logo.png';
 const zhongboSource=(title,path)=>({author:'中博网',title,url:zhongboHome+path,accessed:'2026-12-13'});
+const rahvaroivadHome='https://rahvaroivad.ee/';
+const rahvaroivadLogo='/assets/research/rahvaroivas/logo.svg';
 // 场馆页的“建馆时间”有时指新馆开馆。逐馆核对事件，仅摘录稳定属性。
 const museumProfiles=new Map([
   ['palace-museum',{uuid:'e9295e84-9e19-4f51-8cec-15396220182d',tags:['历史文化类','国有博物馆','国家一级'],dateLabel:'建馆时间',date:'1925-10-10',organizer:'文化和旅游部'}],
@@ -191,6 +193,35 @@ const presets=[
     summary:'立陶宛民间艺术家协会（LTS）与立陶宛民间艺术创作者协会（LTKA）在此共同发布展览、出版物和艺术家资料。网站按地区分会刊载活动消息，也可按创作门类浏览作品。',
     sections:[{key:'collections',title:'织造与首饰',origin:'original-edited',text:'创作门类（Kūrybos žanrai）下的织造（Audimas）与首饰（Juvelyrika）各有专栏。协会藏品（LTS Fondai）另设首饰类目。历年出版的《民间艺术年鉴》收在出版（Leidyba）栏目下。'}],
     sources:[ltsSource('Lietuvos Tautodailė',''),ltsSource('Audimas','kurybos-zanrai/audimas/'),ltsSource('LTS Fondai · Juvelyrika','lts-fondai/juvelyrika/'),ltsSource('Metraščiai','leidyba/metrasciai/')]
+  },
+  {
+    id:'rahvaroivas',kind:'institutions',institutionType:'协会与学会',
+    title:'MTÜ Rahvarõivas',names:[{lang:'et',text:'Rahvarõivas'}],
+    logo:rahvaroivadLogo,cover:'/assets/research/rahvaroivas/logo.png',logoOnly:true,
+    country:'爱沙尼亚',regionId:'world-233',place:'爱沙尼亚 · 塔林',
+    coordinates:{lat:59.438691,lng:24.746261,label:'MTÜ Rahvarõivas · Pikk 22'},address:'Pikk 22, Tallinn',url:rahvaroivadHome,
+    nodeRefs:['#/region/world-233'],relatedResources:['rahvaroivad'],
+    curated:true,summaryOrigin:'original-edited',
+    summary:'MTÜ Rahvarõivas 是爱沙尼亚的民俗服饰协会，会址在塔林老城 Pikk 22。',
+    sections:[{key:'organization',sourceUrl:rahvaroivadHome,title:'协会与联盟',origin:'original-edited',text:'MTÜ 是爱沙尼亚语 mittetulundusühing 的缩写，指非营利协会。协会隶属于爱沙尼亚民间艺术与手工艺联盟（Eesti Rahvakunsti ja Käsitöö Liit）。'}],
+    sources:[{author:'Eesti Rahvarõivad',title:'MTÜ Rahvarõivas',url:rahvaroivadHome,accessed:'2026-12-14'}]
+  },
+  {
+    id:'rahvaroivad',kind:'websites',title:'爱沙尼亚民俗服饰',
+    names:[{lang:'et',text:'Eesti Rahvarõivad'}],
+    url:rahvaroivadHome,host:'MTÜ Rahvarõivas',
+    logo:rahvaroivadLogo,cover:'/assets/research/rahvaroivas/dancers.jpg',siteSplit:35,
+    siteImages:[
+      {src:rahvaroivadLogo,alt:'Eesti Rahvarõivad 标志'},
+      {src:'/assets/research/rahvaroivas/dancers.jpg',alt:'爱沙尼亚民俗服饰舞蹈演出'}
+    ],
+    brandHeading:true,country:'爱沙尼亚',regionId:'world-233',place:'爱沙尼亚 · 塔林',
+    coordinates:{lat:59.438691,lng:24.746261,label:'MTÜ Rahvarõivas · Pikk 22'},address:'Pikk 22, Tallinn',
+    nodeRefs:['#/region/world-233'],relatedResources:['rahvaroivas'],
+    curated:true,summaryOrigin:'original-edited',
+    summary:'爱沙尼亚民俗服饰资料站按历史教区（kihelkond）整理各地的传统服饰资料。',
+    sections:[{key:'parishes',sourceUrl:rahvaroivadHome,title:'教区索引',origin:'original-edited',text:'站点以历史教区为入口，分别整理各地区的民俗服饰资料。教区是爱沙尼亚民俗服饰研究中常用的地域单位，同一教区的资料集中在一处，便于对照。'}],
+    sources:[{author:'Eesti Rahvarõivad',title:'Eesti Rahvarõivad',url:rahvaroivadHome,accessed:'2026-12-14'}]
   },
   ...palaceMuseumResources,
   {

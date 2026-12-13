@@ -295,6 +295,22 @@
       "image": "/assets/node-styles/chaobu.webp",
       "parameters": {},
       "record_id": "WW-BUR-002"
+    },
+    {
+      "id": "pastlad",
+      "label": "爱沙尼亚系带皮鞋 · Pastlad",
+      "group": "footwear",
+      "image": "/assets/node-styles/pastlad.webp",
+      "parameters": {},
+      "record_id": "WW-EST-001"
+    },
+    {
+      "id": "estonian-skirt",
+      "label": "爱沙尼亚织纹裙",
+      "group": "skirts",
+      "image": "/assets/node-styles/estonian-skirt.webp",
+      "parameters": {},
+      "record_id": "WW-EST-001"
     }
   ],
   "schema": "ww-node-styles-v1",

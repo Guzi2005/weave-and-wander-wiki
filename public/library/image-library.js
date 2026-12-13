@@ -42,7 +42,7 @@ export function recordImages(records,annotations={}){
       if(byPath.has(entry.path) && (!plate || byPath.get(entry.path).plate))continue;
       const href='#/asset/'+encodeURIComponent(record.id);
       const baseTitle=plate?record.title:entry.title || (entries.length>1 && entry.label ? entry.label : record.title);
-      const source=record.source?.site_id || 'records';
+      const source=record.source?.site==='Pinterest'?'pinterest':record.source?.site_id || 'records';
       const meta=classifyImage({record,entry,source,path:entry.path,title:baseTitle,label:entry.label,annotation:annotations[entry.path]});
       byPath.set(entry.path,{plate,cover:entry.path,title:meta.titleOverride||baseTitle,recordId:record.id,recordTitle:record.title,
         width:entry.width,height:entry.height,source,imageKind:meta.imageKind,photoTone:meta.photoTone,
@@ -136,6 +136,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[]){
   for(const {record} of items)if(record?.id && !records.has(record.id))records.set(record.id,record);
   const rows=[...recordImages(records.values()),...exhibitionImages(resources)];
   const sources=new Map([['','全部'],['records','馆藏与资料'],['exhibitions','馆方展图'],['unesco','UNESCO']]);
+  if(rows.some(image=>image.source==='pinterest'))sources.set('pinterest','Pinterest');
   for(const site of resources.filter(r=>['websites','institutions'].includes(r.kind) && rows.some(image=>image.source===r.id)))sources.set(site.id,site.title);
   const source=sources.has(params.get('source'))?params.get('source'):'';
   const kind=KIND_SET.has(params.get('kind'))?params.get('kind'):'';

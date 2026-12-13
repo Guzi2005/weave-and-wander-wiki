@@ -1,3 +1,5 @@
+import {fabrics,leathers} from './estonian-model.js';
+const estonianChoices=fabrics.map(f=>[f.id,f.label]);
 import {rainSets,yudenModes} from './buryat-presets.js';
 const wholeGarments = ['qipao','aoqun','chaobu'];
 const rainChoices = rainSets.map(set=>[set.id,set.label]);
@@ -55,6 +57,7 @@ const OUTFIT_CHOICES = {
     ['default', '默认上衣'],
     ['mosuo', '摩梭上衣'],
     ['ukrainian', '乌克兰衬衣'],
+    ['estonian', '爱沙尼亚刺绣衫'],
     ['basic', '基础衬衣'],
     ['lhasa', '藏式衬衣'],
     ['chaobu','朝布雨袍'],
@@ -65,6 +68,7 @@ const OUTFIT_CHOICES = {
     ['default', '默认长裙'],
     ['mosuo', '摩梭百褶裙'],
     ['ukrainian', '乌克兰裙装'],
+    ['estonian', '爱沙尼亚织纹裙'],
     ['basic', '长裤'],
     ['lhasa', '博拉裙'],
     ['pleated', '百褶裙（节点）'],
@@ -76,11 +80,13 @@ const OUTFIT_CHOICES = {
     ['default', '默认平底鞋'],
     ['mosuo', '摩梭鞋履'],
     ['ukrainian', '搭带鞋'],
+    ['pastlad', '爱沙尼亚系带皮鞋'],
     ['basic', '基础鞋'],
   ],
 };
 
 const ENSEMBLES = [
+  ['estonian','爱沙尼亚民间舞',{top:'estonian',bottom:'estonian',shoes:'pastlad',sockLength:'knee',sockColor:'#f2eee8',waistKnot:'off',legWarmers:'none'}],
   ['buryat','布里亚特雨具',{top:'chaobu',bottom:'chaobu',hat:'yuden',shoes:'basic'}],
   ['default', '默认装扮', { top: 'default', bottom: 'default', shoes: 'default' }],
   ['mosuo', '摩梭套装', { top: 'mosuo', bottom: 'mosuo', shoes: 'mosuo' }],
@@ -387,7 +393,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
     for (const slot of SLOTS) {
       const file = fileFor(slot, desired[slot]);
       const active = file && loaded.has(file) ? file : null;
-      const forcedOff = (slot === 'top' && over.hideTop) || (slot === 'bottom' && over.hideBottom);
+      const forcedOff = (slot==='shoes' && desired.shoes==='pastlad') || (slot === 'top' && over.hideTop) || (slot === 'bottom' && over.hideBottom);
       for (const part of native[slot]) {
         part.mesh.visible = !active && !forcedOff && part.visible;
         for (const dye of part.dyed) dye.apply(desired[slot + 'Color']);
@@ -404,8 +410,8 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
     const trousers = desired.bottom === 'basic' && loaded.has('trousers');
     for (const p of legShell) p.mesh.visible = p.visible && !trousers;
     const customSock = desired.sockLength && desired.sockLength !== 'default';
-    for (const s of nativeSocks) s.mesh.visible = !customSock && !trousers && s.visible;
-    socks.update(customSock ? desired.sockLength : 'none', desired.sockColor, trousers, desired.skinColor);
+    for (const s of nativeSocks) s.mesh.visible = desired.shoes!=='pastlad' && !customSock && !trousers && s.visible;
+    socks.update(desired.shoes==='pastlad'?'none':customSock ? desired.sockLength : 'none', desired.sockColor, trousers && desired.shoes!=='pastlad', desired.skinColor);
     invalidate();
   }
 
@@ -595,6 +601,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       const matched = ENSEMBLES.find(([, , map]) => SLOTS.every(s => (state[s] || 'default') === map[s]))?.[0] || 'mixed';
       const extMode = state.top === 'qipao' ? 'qipao' : state.top === 'aoqun' ? 'aoqun' : '';
       return choicesHTML('ensemble', '整套换装', ENSEMBLES.map(([id, label]) => [id, label]), matched)
+        + (state.bottom==='estonian'?choicesHTML('estonianFabric','织纹配方',estonianChoices,'marine'):'')
         + (state.top==='chaobu'?choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
         + (extMode ? choicesHTML('garmentPreset', '图鉴配色预设', GARMENT_PRESETS[extMode], GARMENT_PRESETS[extMode][0][0]) : '');
     }
@@ -645,7 +652,8 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       + (state[slot]==='chaobu'?choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
       + (extGarment ? choicesHTML('garmentPreset', '图鉴配色预设', GARMENT_PRESETS[extGarment], GARMENT_PRESETS[extGarment][0][0]) : '')
       + (slot === 'bottom' && state.bottom === 'pleated' ? choicesHTML('pleatedPreset', '百褶裙预设', PLEATED_SKIRT_PRESETS, 'blue') : '')
-      + swatchesHTML(slot + 'Color', '布料染色', PALETTES.textile, '')
+      + (slot==='bottom'&&state.bottom==='estonian'?choicesHTML('estonianFabric','织纹配方',estonianChoices,'marine'):'')
+      + (state[slot]==='pastlad'?choicesHTML('shoesColor','皮革',leathers,leathers[0][0]):swatchesHTML(slot + 'Color', slot==='bottom'&&state.bottom==='estonian'?'织带底色':'布料染色', PALETTES.textile, ''))
       + (slot === 'bottom' && state.bottom !== 'pleated' && !extGarment
         ? choicesHTML('waistKnot', '系结腰带', [['off', '无'], ['single-loop', '单耳结'], ['bow', '蝴蝶结']], 'off')
           + (state.waistKnot && state.waistKnot !== 'off' ? swatchesHTML('waistColor', '腰带配色', PALETTES.textile, '#9c453d') : '')

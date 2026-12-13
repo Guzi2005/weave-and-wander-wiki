@@ -229,7 +229,7 @@ export function skinStaticArmMeshesToHost(group, model) {
 
   const targets = [];
   group.traverse(node => {
-    if (node.isMesh && !node.isSkinnedMesh && /^(PreviewArm|QipaoSleeve|AoqunSleeve|AoqunCuff)/i.test(node.name)) {
+    if (node.isMesh && !node.isSkinnedMesh && /^(PreviewArm|EstonianSleeve|QipaoSleeve|AoqunSleeve|AoqunCuff)/i.test(node.name)) {
       targets.push(node);
     }
   });

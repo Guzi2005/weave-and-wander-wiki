@@ -16,7 +16,9 @@ export function formatCoordinates(lat, lng) {
 }
 
 // 北向街区图以 WGS84 坐标为中心。没有本地底图的新增地点仍可打开精确坐标。
+const tallinn='59.438691,24.746261';
 const streetMaps = new Set([
+  tallinn,
   '39.91743,116.39078', '35.0088,135.7544', '40.6712,-73.9636', '-33.8744,151.2133',
   '31.206218,121.410545', '26.651213,106.639051', '31.232619,121.466619', '-15.4758,145.2471',
 ]);
@@ -35,7 +37,7 @@ export function entryLocationMapHTML({ kind, regionId, coordinates, place, addre
         <img loading="lazy" src="/assets/research/locations/${key}.webp" alt="${esc(label)}周边街区图">
         <span class="entry-map-pin">${esc(label)}</span>
       </a>
-      <small class="entry-map-credit"><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></small>` : '';
+      <small class="entry-map-credit">${key===tallinn?'':'<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · '}<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></small>` : '';
   return `<section class="entry-location-map" data-toc-title="地理位置" aria-label="地理位置地图">
     <h2>地理位置</h2>
     <figure class="entry-location-figure" data-entry-map-region="${esc(code)}">

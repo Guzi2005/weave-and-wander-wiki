@@ -52,9 +52,11 @@ import {createShelf} from '../experience/shelf-store.js';
 import {assetImagePath} from './asset-color-source.js';
 import {shellForeheadBandPage,mountShellForeheadBand} from './shell-forehead-band.js';
 
+import {estonianEditors} from './estonian-page.js';
 import {buryatEditors} from './buryat-page.js';
 const nodeEditors=new Map([
   ...buryatEditors,
+  ...estonianEditors,
   ['norse-band', {page:norsePage, mount:mountNorse}],
   ['leg-warmers', {page:legWarmersPage, mount:mountLegWarmers}],
   ['shell-band', {page:shellBandPage, mount:mountShellBand}],
@@ -163,9 +165,12 @@ export function createAssetItems(data){
   if(ethnicAccessories.length)items.push({id:'node-ethnic-accessories',kind:'nodes',title:'民族配饰',cover:'/assets/node-styles/ethnic-accessories-family.webp',children:ethnicAccessories});
   const garmentPatterns=items.filter(item=>item.group==='garment-patterns');
   if(garmentPatterns.length)items.push({id:'node-garment-patterns',kind:'nodes',title:'服装版型',cover:'/assets/node-styles/garment-patterns-family.webp',children:garmentPatterns});
+  const footwear=items.filter(item=>item.group==='footwear');
+  if(footwear.length)items.push({id:'node-footwear',kind:'nodes',title:'鞋履',cover:'/assets/node-styles/footwear-family.webp',children:footwear});
   const skirtCover='/experience/icons/skirt-dance-poster.webp';
   items.push({id:'node-skirts',kind:'nodes',title:'半身裙',cover:'/assets/node-styles/skirts-family.webp',children:[
-    {id:'pleated-skirt',kind:'nodes',title:'百褶裙',cover:skirtCover,href:'#/experience/skirt'}
+    {id:'pleated-skirt',kind:'nodes',title:'百褶裙',cover:skirtCover,href:'#/experience/skirt'},
+    ...items.filter(item=>item.group==='skirts')
   ]});
   return items;
 }
@@ -508,7 +513,7 @@ export function createAssetPreview(data){
     const county=geography(record?.id)?.county;
     const description = paragraphs.filter(line=>!captionLabels.has(line)&&!(county&&
       (line.startsWith(county.name+'是立陶宛十个县之一。地址登记册以')||line.startsWith('按登记册的县界，'+county.name+'与')))).map(line => `<p>${catalogText(line,record.names)}</p>`).join('');
-    const heading=record.museumObject?.heading || (record.collection_id==='ukrainian_photo_001'?'照片与模型':'') || (record.category==='地区'?'地区概况':source.site_id==='fourdculture'?'图像背景':'');
+    const heading=(record.collection_id==='estonian-dance'?'影像出处与服饰':'') || record.museumObject?.heading || (record.collection_id==='ukrainian_photo_001'?'照片与模型':'') || (record.category==='地区'?'地区概况':source.site_id==='fourdculture'?'图像背景':'');
     return description && heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>` : description;
   }
   function bookPlates(book) {
@@ -536,7 +541,7 @@ export function createAssetPreview(data){
     const record=id&&data.records.find(row=>row.id===id);
     if(!record)return '';
     const cover=record.media?.find(entry=>entry.role==='source')||record.media?.[0];
-    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${record.collection_id==='buryat'?'参考影像':'参考文物'}</small>
+    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${['buryat','estonian-dance'].includes(record.collection_id)?'参考影像':'参考文物'}</small>
       <a href="${assetHref(record.id)}">${cover?image(cover.path,''):''}<span>${catalogText(record.title,record.names)}</span></a>
     </div></template>`;
     return object+sourceFooter({record},true);
@@ -588,7 +593,7 @@ export function createAssetPreview(data){
       </div></template>`;
     }
     if(institution?.kind==='institutions'&&institution!==site){
-      siteCard+=institutionReference(institution,'来源机构');
+      siteCard+=institutionReference(institution,item.record?.collection_id==='estonian-dance'?'形制参考机构':'来源机构');
     }
     if(referencesOnly)return bookCard+siteCard;
     const metadata=item.record?.id
@@ -662,9 +667,11 @@ export function createAssetPreview(data){
     }else if(website?.id==='black-silk'){
       path.push(['日本家纹',kamonDirectoryHref]);
       if(variant)path.push([item.title,assetHref(item.id)]);
-    }else if(website)path.splice(0,path.length,['研究资料','#/research'],[website.kind==='institutions'?'人文机构':'站点','#/research/'+website.kind],[website.title,researchEntryHref(website)]);
+    }else if(website&&item.record?.collection_id!=='estonian-dance')path.splice(0,path.length,['研究资料','#/research'],[website.kind==='institutions'?'人文机构':'站点','#/research/'+website.kind],[website.title,researchEntryHref(website)]);
     if (item.group==='hats') path.push(['帽子',assetHref('node-hats')]);
     if (item.group==='modern-accessories') path.push(['现代配饰',assetHref('node-modern-accessories')]);
+    if (item.group==='footwear') path.push(['鞋履',assetHref('node-footwear')]);
+    if (item.group==='skirts') path.push(['半身裙',assetHref('node-skirts')]);
     if (item.group==='garment-patterns') path.push(['服装版型',assetHref('node-garment-patterns')]);
     if (item.group==='ethnic-pendants') path.push(['民族挂件',assetHref('node-ethnic-pendants')]);
     if (item.group==='ethnic-accessories') path.push(['民族配饰',assetHref('node-ethnic-accessories')]);
@@ -691,7 +698,7 @@ export function createAssetPreview(data){
     const primaryTag=item.kind==='books' || (detailLabel==='图像' && imageTagged)?'':`<span class="ap-bookmark-tag" data-primary-tag>${escape(detailLabel)}</span>`;
     // 以 record_id 反查节点样式：馆藏条目与参数化节点互相可达，无需在记录里写死链接。
     const nodeLinks=(data.nodes||[]).filter(entry=>entry.record_id&&(entry.record_id===item.record?.id||(entry.id==='yuden'&&item.record?.id==='WW-BUR-003')))
-      .map(entry=>`<a class="ap-bookmark-tag" href="${assetHref('node-'+entry.id)}">关联节点样式 · ${escape(entry.label.replace(/^\d+\s*/,''))}</a>`).join('');
+      .map(entry=>`<a class="ap-bookmark-tag" data-primary-tag href="${assetHref('node-'+entry.id)}">关联节点样式 · ${escape(entry.label.replace(/^\d+\s*/,''))}</a>`).join('');
     const attribute=primaryTag+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'')+nodeLinks;
     const locationMap=entryLocationMapHTML({
       regionId:item.record?.source?.regionHref?.split('/').pop(),

@@ -1169,7 +1169,7 @@ export function wearableGLB(model,kind,parameters = {}) {
     const pos = accessor(g.attributes.position.array, 'VEC3', 5126, g.boundingBox.min.toArray(), g.boundingBox.max.toArray());
     const normal = accessor(g.attributes.normal.array, 'VEC3', 5126);
     const uvAttr = g.attributes.uv;
-    const patch = part.name==='YudenMotif' && part.material.map;
+    const patch = ['YudenMotif','EstonianSkirt','EstonianBelt'].includes(part.name) && part.material.map;
     if(patch && uvAttr){
       if(patch.flipY)for(let i=0;i<uvAttr.count;i++)uvAttr.setY(i,1-uvAttr.getY(i));
       if(!textures.has(patch)){
@@ -1199,7 +1199,7 @@ export function wearableGLB(model,kind,parameters = {}) {
       doubleSided: part.material.side===T.DoubleSide,
     }) - 1;
     if(patch){
-      doc.materials[mat].alphaMode='BLEND';
+      if(part.name==='YudenMotif')doc.materials[mat].alphaMode='BLEND';
       doc.materials[mat].pbrMetallicRoughness.baseColorTexture={index:textures.get(patch)};
     }
     const attrs = { POSITION: pos, NORMAL: normal, ...(uv !== null ? { TEXCOORD_0: uv } : {}) };

@@ -1033,3 +1033,6 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .bur-page button{cursor:pointer;border:1px solid #99886966;border-radius:8px;color:inherit;background:transparent;padding:8px}
 .bur-page button:hover,.bur-page button[aria-pressed=true]{background:#31534f;color:white}
 @media(max-width:760px){.bur-editor{grid-template-columns:minmax(0,1fr)}.bur-view{position:relative;top:auto}.bur-view [data-bur-stage]{height:48vh}}
+[data-swatch]{width:100%;height:auto;border-radius:6px}
+[data-pattern]{display:grid;gap:6px}
+[data-pattern] button{min-width:28px;padding:2px 6px}
