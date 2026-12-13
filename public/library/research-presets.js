@@ -130,6 +130,7 @@ const presets=[
   {
     id:'donghua-university',kind:'institutions',institutionType:'大学',title:'东华大学',
     logo:'/assets/research/dhu-emblem.png',cover:'/assets/research/dhu-library.jpg',
+    legacyCssMask:true,coverAspect:1210/619,coverMask:[[6.6,85.6],[5.3,28],[6,23],[7.5,19.7],[18,26],[18,30],[21,35],[25,39],[32,43],[32,45],[38,47],[43,46],[48,42],[48,39],[53,39],[54,45],[54,53],[60,55],[61,55],[61,50],[63,47],[63,49],[65.5,44],[66,37.5],[75.6,34.6],[75.6,42],[90.5,39.5],[94,47],[97,56],[99,68],[100,76],[100,85.6]],
     buildingSticker:true,facadeWidth:1506,logoBox:[690,110,266,266],buildingName:'松江校区图书馆',
     names:[{lang:'en',text:'Donghua University'},{lang:'en',text:'DHU'}],
     place:'上海市',regionId:'310000',nodeRefs:['#/atlas/region/310000'],url:'https://www.dhu.edu.cn/',

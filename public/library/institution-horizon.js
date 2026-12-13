@@ -1,3 +1,4 @@
+import {fitScene} from './institution-bounds.js';
 export function wrapOffset(offset, span) {
   if (!Number.isFinite(span) || span <= 0) return 0;
   return ((offset % span) + span) % span;
@@ -25,6 +26,9 @@ export function mountInstitutionHorizon(viewport, signal) {
   clone.setAttribute('aria-hidden', 'true');
   for (const el of clone.querySelectorAll('a, button, [tabindex]')) {
     el.setAttribute('tabindex', '-1');
+  }
+  for(const scene of clone.querySelectorAll('svg.institution-composite')){
+    fitScene(scene,[...scene.querySelectorAll('image[data-crop]')]);
   }
   track.append(clone);
   for (const img of track.querySelectorAll('img')) {

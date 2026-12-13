@@ -66,11 +66,13 @@ export function editComposition(el,entry,row,save){
     remove.disabled=selected<0;
     undo.disabled=!past.length;redo.disabled=!future.length;
     commit.disabled=state.masks.some((m,i)=>m?.length&&(!ratios[i]||m.length<3));
+    canvas.classList.toggle('is-layout',!cut);
     if(!cut){
+      const frozen=pointers.size&&svg?.getAttribute('viewBox');
       svg=institutionScene(entry,row,{}, {...state,ratios});
-      svg.style.aspectRatio=svg.viewBox.baseVal.width+' / 1100';
+      if(frozen){svg.dataset.dragging='true';svg.setAttribute('viewBox',frozen)}
       svg.classList.add('composition-frame');
-      hint.textContent='拖动所选图层，滚轮或双指缩放。画框以外的部分不会显示。';
+      hint.textContent='拖动所选图层，滚轮或双指缩放。松手后画框自动贴合内容。';
     }else{
       const h=1000/(ratios[layer]||1);
       svg=svgNode('svg',{viewBox:[(cx-50/zoom)*10,(cy-50/zoom)*h/100,1000/zoom,h/zoom].join(' ')});
@@ -169,8 +171,9 @@ export function editComposition(el,entry,row,save){
       }
     }
     drag=null;
+    if(!cut&&!pointers.size)draw();
   };
-  canvas.onpointercancel=e=>{pointers.delete(e.pointerId);drag=null};
+  canvas.onpointercancel=e=>{pointers.delete(e.pointerId);drag=null;if(!cut)draw()};
   dialog.showModal();draw();
   sources.forEach((src,i)=>{
     const img=new Image();

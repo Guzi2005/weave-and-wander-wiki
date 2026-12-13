@@ -1,3 +1,4 @@
+import {fitScene} from './institution-bounds.js';
 import {openImageReader} from './image-reader.js';
 
 const fields=['x','y','scale'];
@@ -27,7 +28,9 @@ export function compositionValues(row,entry={}){
       if(key===fields[axis]&&Number.isFinite(n)&&n>=limits[axis][0]&&n<=limits[axis][1])state.layers[Math.floor(index/3)][axis]=n;
     }else if(index<=7&&key==='outline'){
       try{
-        const [source,mask,ratio]=JSON.parse(text);
+        const [source,mask,ratio,explicit]=JSON.parse(text);
+        // Old layouts stored null while the building silhouette was applied in CSS.
+        if(index===7&&entry.legacyCssMask&&!explicit&&mask===null)continue;
         if(source===[entry.backdropLogo||entry.logo,entry.cover][index-6]&&(mask===null||validMask(mask))){state.masks[index-6]=mask;if(Number.isFinite(ratio)&&ratio>0)state.ratios[index-6]=ratio;}
       }catch{/* Ignore malformed outlines without dropping valid transforms. */}
     }else if(index===8&&key==='front')state.front=text==='1';
@@ -38,7 +41,7 @@ export function compositionChanges(state,entry){
   const changes=state.layers.flat().map((n,i)=>[i,fields[i%3],String(n)]);
   state.masks.forEach((mask,i)=>{
     if(mask!==null&&!validMask(mask))throw new Error('轮廓需要 3 至 600 个有效节点');
-    changes.push([6+i,'outline',JSON.stringify([i?entry.cover:entry.backdropLogo||entry.logo,mask,state.ratios[i]])]);
+    changes.push([6+i,'outline',JSON.stringify([i?entry.cover:entry.backdropLogo||entry.logo,mask,state.ratios[i],true])]);
   });
   return [...changes,[8,'front',state.front?'1':'0']];
 }
@@ -50,9 +53,11 @@ export function applyComposition(svg,state){
   layers.forEach((image,i)=>{
     const [x,y,scale]=state.layers[i],left=image.x.baseVal.value,top=image.y.baseVal.value;
     image.setAttribute('transform',`translate(${x+left} ${y+top}) scale(${scale/100}) translate(${-left} ${-top})`);
+    image.dataset.crop=JSON.stringify([state.masks[i],state.layers[i]]);
     const clip=maskStyle(state.masks[i]);image.style.clipPath=clip?clip+' fill-box':'';
   });
   svg.append(layers[state.front?0:1]);
+  fitScene(svg,layers);
 }
 
 // Match the SVG image box to its intrinsic aspect before applying percentage masks.
@@ -61,6 +66,13 @@ export function institutionScene(entry,row,attrs={},state=compositionValues(row,
   const scene=svgNode('svg',{viewBox:'0 0 '+width+' 1100',preserveAspectRatio:'xMidYMax meet',class:'institution-composite '+(attrs.class||'')});
   if(attrs.alt){scene.setAttribute('role','img');scene.setAttribute('aria-label',attrs.alt)}
   else scene.setAttribute('aria-hidden','true');
+  if(entry.coverIncludesLogo){
+    const photo=svgNode('image',{href:entry.cover,x:0,y:0,width,height:1100});
+    photo.dataset.crop=JSON.stringify([null,[0,0,100]]);
+    scene.append(photo);
+    fitScene(scene,[photo]);
+    return scene;
+  }
   function layer(i,href,[x,y,w,h]){
     const ratio=state.ratios[i];
     if(state.masks[i]&&ratio){
@@ -87,10 +99,9 @@ export function compositionViewer(el,image,entry,row,canEdit,api,composite=image
     image.style.clipPath=maskStyle(state.masks[1]);
     const mark=holder.closest('.research-detail')?.querySelector('.research-institution-logo');
     if(mark)mark.style.clipPath=maskStyle(state.masks[0]);
-    if(composite.localName==='svg')applyComposition(composite,state);
   };
   render();
-  if(canEdit&&composite.localName==='svg'){
+  if(canEdit&&!entry.coverIncludesLogo&&composite.localName==='svg'){
     const edit=el('button',{type:'button',class:'institution-edit',title:'抠图与排版','aria-label':'抠图与排版',text:'✎'});
     edit.onclick=async()=>{
       const {editComposition}=await import('./institution-editor.js');

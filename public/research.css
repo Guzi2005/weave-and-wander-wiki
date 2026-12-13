@@ -199,7 +199,7 @@ body:has(.research-overview) .site-header{scroll-snap-align:start}
 .curation-empty{padding:1rem}
 .research-museum-card{display:block;color:var(--ink);text-decoration:none;align-self:start;background:transparent}
 .research-grid:has(.research-museum-card){grid-template-columns:repeat(auto-fit,minmax(min(100%,23rem),1fr))}
-.research-museum-card :is(img,.institution-composite){display:block;width:100%;height:clamp(13rem,22vw,21rem);object-fit:contain;object-position:center bottom}
+.research-museum-card :is(img,.institution-composite){display:block;width:100%;height:auto;object-fit:contain;object-position:center bottom}
 .research-museum-card h3{margin:.65rem auto 1rem;font:500 1rem/1.5 var(--serif);text-align:center;text-wrap:balance}
 
 /* 馆舍沿同一地平线排列，名称和操作浮在建筑前景，不挤动相邻卡片。 */
@@ -526,12 +526,7 @@ img[src$="/minghuaji/minghuaji.png"],.research-card-site-logo .research-cover:ha
 :is(.research-institution-logo,.org-mark)[src$="/smtc-logo.png"],
 .institution-backdrop-logo[href$="/smtc-logo.png"]{filter:brightness(.66)}
 
-/* 东华大学图书馆。仅在条目、机构封面中沿屋顶取景，看图器仍使用整幅校方照片。 */
-:is(.institution-facade,.org-reference) img[src$="/dhu-library.jpg"],
-.institution-composite image[href$="/dhu-library.jpg"]{
-  clip-path:polygon(6.6% 85.6%,5.3% 28%,6% 23%,7.5% 19.7%,18% 26%,18% 30%,21% 35%,25% 39%,32% 43%,32% 45%,38% 47%,43% 46%,48% 42%,48% 39%,53% 39%,54% 45%,54% 53%,60% 55%,61% 55%,61% 50%,63% 47%,63% 49%,65.5% 44%,66% 37.5%,75.6% 34.6%,75.6% 42%,90.5% 39.5%,94% 47%,97% 56%,99% 68%,100% 76%,100% 85.6%);
-}
-.org-reference .org-building[src$="/dhu-library.jpg"]{width:auto;margin-inline:auto}
+
 .research-detail .chronology{display:block;margin:0 0 1rem;font:inherit;color:inherit}
 .chronology[hidden],.chronology[data-mode="paragraph"] .chronology-list,
 .chronology:not([hidden],[data-mode="paragraph"]) + .research-summary{display:none}
@@ -579,4 +574,9 @@ img[src$="/minghuaji/minghuaji.png"],.research-card-site-logo .research-cover:ha
 #view .exhibition-jump:hover{filter:brightness(1.2)}
 #view .exhibition-units>section>h2{font-size:1.15rem;margin-top:1.1rem;border:0}
 .composition-canvas{display:grid;place-items:center;grid-template:100% / 100%}
-.composition-canvas svg.composition-frame{width:auto;max-width:100%;height:auto;max-height:100%;outline:1px dashed #435b56;overflow:hidden}
+.composition-canvas.is-layout{display:block;height:auto;min-height:0}
+.composition-canvas svg.composition-frame{width:100%;height:auto;overflow:hidden}
+.composition-canvas svg.composition-frame[data-dragging]{overflow:visible}
+.institution-dialog:has(.is-layout) .composition-tools{position:sticky;z-index:1;background:var(--paper);padding-block:.3rem}
+.institution-dialog .composition-tools:first-child{top:0}
+.institution-dialog .composition-tools:last-child{bottom:0}

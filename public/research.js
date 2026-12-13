@@ -130,7 +130,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const heading=title=>{setTitle(title);page.append(el('h1',{text:title}));};
   const crumb=(...segments)=>page.append(breadcrumb(el,['研究资料',home],...segments));
   function institutionImage(entry, attrs) {
-    if (entry.coverIncludesLogo||!institutionMark(entry)||entry.logoOnly||entry.cover===institutionMark(entry)) return el('img',{src:entry.cover,...attrs});
+    if (entry.kind!=='institutions'||!institutionMark(entry)||entry.logoOnly||entry.cover===institutionMark(entry)) return el('img',{src:entry.cover,...attrs});
     return institutionScene(entry,compositions.get(compositionKey(entry.id)),attrs);
   }
   function iconLink(href,label,symbol){
