@@ -660,7 +660,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       + (extGarment ? choicesHTML('garmentPreset', '图鉴配色预设', GARMENT_PRESETS[extGarment], GARMENT_PRESETS[extGarment][0][0]) : '')
       + (slot === 'bottom' && state.bottom === 'pleated' ? choicesHTML('pleatedPreset', '百褶裙预设', PLEATED_SKIRT_PRESETS, 'blue') : '')
       + (slot==='bottom'&&state.bottom==='estonian'?choicesHTML('estonianFabric','织纹配方',estonianChoices,'marine'):'')
-      + (slot==='top'&&state.top==='estonian'?swatchesHTML('estonianFlower','下摆绣花',PALETTES.textile,'#c33136'):'')
+      + (slot==='top'&&state.top==='estonian'?choicesHTML('estonianSleeve','袖口',[['gathered','收口长袖'],['open','敞口半袖 · 试配']],'gathered')+swatchesHTML('estonianFlower','下摆绣花',PALETTES.textile,'#c33136'):'')
       + (slot==='bottom'?choicesHTML('estonianBelt','织纹腰带 · Kirivöö',[['auto','随裙装'],['kirivoo','佩戴'],['off','不佩戴']],'auto'):'')
       + (slot==='bottom'&&state.estonianBelt!=='off'&&(state.estonianBelt==='kirivoo'||['kiutkuub','estonian'].includes(state.bottom))?swatchesHTML('estonianThread','腰带纹线',PALETTES.textile,'#f6dfbb'):'')
       + (state[slot]==='pastlad'?choicesHTML('shoesColor','皮革',leathers,leathers[0][0]):swatchesHTML(slot + 'Color', slot==='bottom'&&['estonian','kiutkuub'].includes(state.bottom)?'织带底色':'布料染色', PALETTES.textile, ''))

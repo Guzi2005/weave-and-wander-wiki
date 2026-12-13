@@ -1,3 +1,4 @@
+import {moveShoulder,restoreShoulder} from './shoulder-motion.js';
 import {estonianOutfit,fitPastlad} from './estonian-model.js';
 import {buildYuden} from './yuden-model.js';
 import {buildChaobu} from './chaobu-model.js';
@@ -381,6 +382,10 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   const handRBone = hostBones.get('HandR') || model.getObjectByName('HandR') || forearmRBone;
   const upperArmLBone = hostBones.get('UpperArmL') || model.getObjectByName('UpperArmL');
   const forearmLBone = hostBones.get('ForearmL') || model.getObjectByName('ForearmL');
+  function syncShoulders(){
+    moveShoulder(upperArmRBone,forearmRBone);
+    moveShoulder(upperArmLBone,forearmLBone);
+  }
   const hairMeshes = [];
   let baseHairColor = '#252026';
 
@@ -442,14 +447,14 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   let estonian,estKey;
   function updateEstonian(d){
     const active=['estonian','kiutkuub'].includes(d.bottom)||['estonian','alussark'].includes(d.top)||d.estonianBelt==='kirivoo'||d.shoes==='pastlad';
-    const key=active?JSON.stringify([d.bottom,d.top,d.shoes,d.estonianFabric,d.skinColor,d.estonianBelt,d.estonianFlower,d.estonianThread,d.topColor,d.bottomColor,d.shoesColor,d.sockLength,d.sockColor]):'';
+    const key=active?JSON.stringify([d.bottom,d.top,d.shoes,d.estonianFabric,d.skinColor,d.estonianBelt,d.estonianFlower,d.estonianSleeve,d.estonianThread,d.topColor,d.bottomColor,d.shoesColor,d.sockLength,d.sockColor]):'';
     if(key===estKey)return;
     estKey=key;
     disposeSubtree(estonian);
     estonian=null;
     if(!active)return;
     estonian=estonianOutfit(d);
-    if(d.top==='alussark')addBareArms(estonian,new T.MeshBasicMaterial({color:d.skinColor||model.getObjectByName('Neck')?.material?.color||'#efc6af',side:T.DoubleSide}));
+    if(d.top==='alussark'||(d.top==='estonian'&&d.estonianSleeve==='open'))addBareArms(estonian,new T.MeshBasicMaterial({color:d.skinColor||model.getObjectByName('Neck')?.material?.color||'#efc6af',side:T.DoubleSide}));
     skinStaticArmMeshesToHost(estonian,model);
     fitPastlad(estonian,model);
     wardrobeGroup.add(estonian);
@@ -962,6 +967,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       if (upperArmRBone) upperArmRBone.rotation.z = spread;
       if (upperArmLBone) upperArmLBone.rotation.z = -spread;
     }
+    syncShoulders();
     updateEstonian(lastDesired);
   }
 
@@ -994,7 +1000,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
         moved=true;
       }
     }
-    if(estonian?.userData.advance?.(dt,turn,reset))moved=true;
+
     if (pleatedState?.rig) {
       const omega = T.MathUtils.clamp((turn || 0) / Math.max(dt, 1e-4), -8, 8);
       if (pleatedState.rig.step(dt, omega, 0.8)) moved = true;
@@ -1055,6 +1061,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       }
       if (animating || Math.abs(umbrellaState.swayV) + Math.abs(umbrellaState.swayA) > 1e-4) moved = true;
     }
+    syncShoulders();
+    if(estonian?.userData.advance?.(dt,turn,reset))moved=true;
     return moved;
   }
 
@@ -1100,11 +1108,13 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
         forearmL: forearmLBone,
       });
     }
+    restoreShoulder(upperArmRBone);
+    restoreShoulder(upperArmLBone);
     for (const h of hairMeshes) h.mesh.visible = h.visible;
   }
 
   function advanceFold(dt){
     return hatGroup?.userData.setMode ? hatGroup.userData.advance(dt) : false;
   }
-  return { update, tick, advanceFold, syncPose: () => held ? posePrint() : syncUmbrellaPose(), overridesNative, dispose };
+  return { update, tick, advanceFold, syncPose: () => {if(held)posePrint();else syncUmbrellaPose();syncShoulders()}, overridesNative, dispose };
 }

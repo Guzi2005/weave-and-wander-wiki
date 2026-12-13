@@ -123,3 +123,58 @@ test('Käised 缝合线共享粒子，转身解算后袖根保持闭合，复位
  blouse.userData.advance(1/60,0,true);
  assert.deepEqual(start,pos(front.name).array);
 });
+
+test('肩带随上臂方向移动，锁骨等长，左右对称且重复抬臂无漂移',async()=>{
+ const {moveShoulder}=await import('../public/library/shoulder-motion.js');
+ const {Bone}=await import('../public/vendor/three/build/three.module.js');
+ const file=readFileSync('public/experience/profile-granddaughter.glb');
+ const glb=JSON.parse(file.subarray(20,20+file.readUInt32LE(12)));
+ for(const sign of [-1,1]){
+   const suffix=sign<0?'L':'R';
+   const spine=new Bone(),arm=new Bone(),elbow=new Bone(),cap=new Bone();
+   cap.name='ShoulderGirdle'+suffix;
+   const index=glb.nodes.findIndex(n=>n.name===cap.name);
+   assert.ok(glb.skins[0].joints.includes(index));
+   arm.position.fromArray(glb.nodes[index].translation);
+   elbow.position.fromArray(glb.nodes.find(n=>n.name==='Forearm'+suffix).translation);
+   spine.add(arm,cap);arm.add(elbow);
+   const rest=arm.position.clone(),hinge=rest.clone();
+   hinge.x*=.15;
+   for(let cycle=0;cycle<3;cycle++){
+     let height=rest.y;
+     for(let i=0;i<=60;i++){
+       arm.rotation.z=sign*i*.02;
+       moveShoulder(arm,elbow);
+       assert.ok(arm.position.y>=height&&arm.position.y-height<.003);
+       assert.ok(Math.abs(arm.position.distanceTo(hinge)-rest.distanceTo(hinge))<1e-7);
+       assert.ok(cap.position.equals(arm.position));
+       height=arm.position.y;
+     }
+     assert.ok(height-rest.y>.03&&height-rest.y<.06);
+     assert.ok(Math.abs(arm.position.x)<Math.abs(rest.x));
+     arm.rotation.set(0,0,0);
+     moveShoulder(arm,elbow);
+     assert.ok(rest.distanceTo(arm.position)<1e-7);
+   }
+   arm.rotation.x=-1;
+   moveShoulder(arm,elbow);
+   assert.ok(arm.position.z>rest.z);
+ }
+});
+
+test('身筒与内衫分离，前衩下端接合，敞口袖不缝腕带',async()=>{
+ const {buildEstonianBlouse}=await import('../public/library/estonian-model.js');
+ for(const sleeveEnd of ['open','gathered']){
+   const shirt=buildEstonianBlouse({sleeveEnd});
+   const panels=shirt.userData.pattern(),front=panels.find(p=>p.name==='KaisedLinen');
+   const top=front.vertices,mid=front.columns/2-1;
+   assert.notEqual(top[mid][2],top[mid+1][2]);
+   const base=front.columns*9+mid;
+   assert.equal(top[base][2],top[base+1][2]);
+   const hem=shirt.getObjectByName('KaisedLinen').geometry.attributes.position;
+   assert.ok(hem.getZ(hem.count-front.columns+mid)>.175);
+   const collar=shirt.getObjectByName('Collar').geometry.attributes.position;
+   assert.ok(collar.getY(collar.count-1)<collar.getY(0));
+   for(const side of ['L','R'])assert.equal(!!shirt.getObjectByName('EstonianSleeveCuff'+side),sleeveEnd==='gathered');
+ }
+});

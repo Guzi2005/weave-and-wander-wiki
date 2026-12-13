@@ -1,3 +1,4 @@
+import {moveShoulder} from './shoulder-motion.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {wearableGLB,attachSmoothUnderbody} from './garment-patterns-model.js';
@@ -14,7 +15,7 @@ const specs={
 };
 const colors={color:'底色',flower:'绣花',leaf:'枝叶',thread:'纹线',red:'褶峰彩条',dark:'深底',stripe:'间色'};
 const ranges={
- blouse:[['bending','布料抗弯',.2,2,.05],['length','衣长',.83,1.16],['width','衣身宽度',.98,1.12],['sleeve','袖长',.86,1.045,.01],['fullness','袖肥',.78,1.25],['cuff','腕口宽度',.9,1.35],['collar','领高',.3,1.8],['embroidery','绣带高度',.6,1.55],['lace','花边宽度',.4,1.65]],
+ blouse:[['bending','布料抗弯',.2,2,.05],['length','衣长',.83,1.16],['width','身筒放量',.94,1.18],['sleeve','袖长',.86,1.045,.01],['fullness','袖肥',.78,1.25],['cuff','袖口宽度',.9,1.35],['collar','翻领宽度',.7,1.25],['embroidery','绣带高度',.6,1.55],['lace','花边宽度',.4,1.65]],
  shift:[['length','内衫长度',.76,1.18],['width','胸围',1,1.12]],
  belt:[['width','带宽',.8,1.32],['repeat','菱纹循环',8,28,1],['wraps','重叠圈数',1,4,1]],
  island:[['length','裙长',.83,1.16],['flare','下摆宽度',.75,1.2],['folds','褶纹周期',32,96,2],['depth','褶深',.4,1.45],['flat','前腹留平比例',0,.32,.01],['stiffness','底边支撑',0,1.5],['swing','摆动幅度',0,2]],
@@ -33,7 +34,7 @@ function page(id){
  <div class="bur-fields">
  <label ${['island','shift'].includes(key)?'hidden':''}>织纹配方<select data-fabric>${fabrics.map(f=>`<option value="${f.id}" ${f.id==='marine'?'selected':''}>${f.label}</option>`).join('')}</select></label>
  <label>皮革<select data-leather>${leathers.map(([c,t])=>`<option value="${c}">${t}</option>`).join('')}</select></label>
- ${key==='blouse'?'<label>抬臂试穿<input type="range" data-lift min="0" max="45" value="0"><output>0°</output></label>':''}
+ ${key==='blouse'?'<label>袖口<select data-sleeve-end><option value="gathered">收口长袖</option><option value="open">敞口半袖 · 试配</option></select></label><label>抬臂试穿<input type="range" data-lift min="0" max="45" value="0"><output>0°</output></label>':''}
  <fieldset><legend>${title}</legend>${ranges[key].map(r=>range(r,defaults[r[0]])).join('')}
  ${Object.keys(defaults).filter(k=>colors[k]&&!shoe).map(k=>`<label>${colors[k]}<input type="color" data-dye="${k}" value="${defaults[k]}"></label>`).join('')}</fieldset>
  ${key!=='skirt'?'':`<fieldset><legend>布面与底边</legend><canvas data-swatch width="320" height="96"></canvas><div data-pattern></div><div class="bur-actions"><button data-edit="stripes">增加色条</button><button data-edit="border">增加底边</button><button data-edit="reset">还原配方</button></div>
@@ -41,6 +42,7 @@ function page(id){
  <output role="status"></output></div></div>
  <details data-ai-section="node-${id}:notes"><summary>形制与出处</summary>
  <p>${notes}</p><a target="_blank" rel="noreferrer" href="${source}">Eesti Rahvarõivad · 形制资料</a>
+ ${key==='blouse'?'<p>前端分开的翻领参考 <a href="https://rahvaroivad.ee/regioonid/pohja-eesti/iisaku/iisaku-naine">Iisaku 的 Käised</a>。收口长袖见西穆纳短上衣。敞口半袖借鉴同页 Särk 衬衫的无袖带做法，供比较试穿，尚无该地 Käised 同款实物依据。</p>':''}
  ${key==='island'?'':`<p><a href="#/asset/WW-EST-001">舞蹈影像与出处</a> · <a href="https://www.pinterest.com/pin/556476097685607895/">Viiga 上传的 Estonian folk dancers!</a></p><img src="/assets/research/rahvaroivas/source-qr.svg" width="145" alt="Pinterest 来源二维码">`}
  </details></article>`;
 }
@@ -53,8 +55,11 @@ async function mount(root,signal,id){
  const $=s=>root.querySelector(s),stage=$('[data-est-stage]');
  let lift=0;
  function pose(){
-   avatar.getObjectByName('UpperArmL').rotation.z=-.30-lift;
-   avatar.getObjectByName('UpperArmR').rotation.z=.30+lift;
+   for(const side of ['L','R']){
+     const arm=avatar.getObjectByName('UpperArm'+side);
+     arm.rotation.z=(side==='L'?-1:1)*(.30+lift);
+     moveShoulder(arm,avatar.getObjectByName('Forearm'+side));
+   }
  }
  const params={skirt:structuredClone(skirtDefaults),shoes:{...pastladDefaults}},part=params[kind]=structuredClone(defaults);
  let avatar,group,viewer,full=kind==='skirt',spin=0;
@@ -97,6 +102,7 @@ async function mount(root,signal,id){
      frame();
      viewer?.invalidate?.();return;
    }
+   if(e.matches('[data-sleeve-end]'))part.sleeveEnd=e.value;
    if(e.dataset.dye)part[e.dataset.dye]=e.value;
    if(e.matches('[data-fabric]')){params.skirt.fabric=structuredClone(fabrics.find(f=>f.id===e.value));pattern();}
    if(e.matches('[data-leather]'))params.shoes.color=e.value;

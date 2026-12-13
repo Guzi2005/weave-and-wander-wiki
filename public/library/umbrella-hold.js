@@ -1,3 +1,4 @@
+import {moveShoulder,restoreShoulder} from './shoulder-motion.js';
 import * as T from '../vendor/three/build/three.module.js';
 
 export const UMBRELLA_WARDROBE_SCALE = 0.80;
@@ -160,6 +161,7 @@ export function applyUmbrellaHoldPose({
   const wristPitch = T.MathUtils.lerp(-0.18, 0.14, smootherstep(0, 1, pose.progress));
   const qHandLocal = new T.Quaternion().setFromEuler(new T.Euler(wristPitch, 0, 0));
 
+  restoreShoulder(upperArmR);
   const shoulderPos = upperArmR.position.clone();
   const v1Rest = forearmR.position.clone();
   const v2Rest = handR.position.clone();
@@ -167,9 +169,11 @@ export function applyUmbrellaHoldPose({
   // Fixed-point refinement accounts for rotated hand grip offset to sub-millimeter accuracy
   const rotatedGrip = RIGHT_HAND_GRIP_LOCAL.clone();
   let ik = null;
-  for (let pass = 0; pass < 4; pass++) {
+  for (let pass = 0; pass < 8; pass++) {
     const wristTarget = (gripTarget ?? pose.gripInSpine).clone().sub(rotatedGrip);
     ik = solveTwoBoneArmIK({ shoulderPos, v1Rest, v2Rest, wristTarget });
+    moveShoulder(upperArmR,forearmR,ik.qUpper);
+    shoulderPos.copy(upperArmR.position);
     const qHand = ik.qUpper.clone().multiply(ik.qForeLocal).multiply(qHandLocal);
     rotatedGrip.copy(RIGHT_HAND_GRIP_LOCAL).applyQuaternion(qHand);
   }
@@ -186,6 +190,7 @@ export function applyUmbrellaHoldPose({
     forearmL.quaternion.setFromEuler(new T.Euler(elbowBend, 0, 0));
   }
 
+  moveShoulder(upperArmL,forearmL);
   const qHandInSpine = ik.qUpper.clone().multiply(ik.qForeLocal).multiply(qHandLocal);
   umbrellaAnchor.position.copy(RIGHT_HAND_GRIP_LOCAL);
   umbrellaAnchor.quaternion.copy(qHandInSpine.clone().invert().multiply(targetShaftQuat));
@@ -194,6 +199,8 @@ export function applyUmbrellaHoldPose({
 }
 
 export function resetUmbrellaHoldBones({ upperArmR, forearmR, handR, upperArmL, forearmL }) {
+  restoreShoulder(upperArmR);
+  restoreShoulder(upperArmL);
   for (const bone of [upperArmR, forearmR, handR, upperArmL, forearmL]) {
     if (bone) bone.quaternion.copy(IDENTITY_Q);
   }
@@ -243,7 +250,8 @@ export function skinStaticArmMeshesToHost(group, model) {
     const isRight = /R$/.test(mesh.name) || (mesh.geometry.boundingBox?.max?.x ?? 0) > 0.05;
     const iUpper = isRight ? idxUpperR : idxUpperL;
     const iFore = isRight ? idxForeR : idxForeL;
-    const isBareArm = /^PreviewArm/i.test(mesh.name);
+    const girdle=boneIndex.get(isRight?'ShoulderGirdleR':'ShoulderGirdleL');
+
 
     const n = pos.count;
     const indices = new Uint16Array(n * 4);
@@ -251,13 +259,19 @@ export function skinStaticArmMeshesToHost(group, model) {
     for (let v = 0; v < n; v++) {
       const y = pos.getY(v) + mesh.position.y;
       const off = v * 4;
-      if (!isBareArm && y > 1.75) {
-        const wSpine = smootherstep(1.75, 1.85, y);
-        const wUpper = 1 - wSpine;
+      const shoulder = mesh.userData.shoulderWeights?.[v];
+      if (shoulder !== undefined || y > 1.75) {
+        const wUpper = shoulder ?? (1 - smootherstep(1.75, 1.85, y));
+        const wSpine = 1 - wUpper;
         indices[off] = iUpper;
         indices[off + 1] = idxSpine;
         weights[off] = wUpper;
-        weights[off + 1] = wSpine;
+        // The shoulder surface translates with the girdle, while the medial
+        // clavicle remains anchored to the chest. Only the humerus twists.
+        const clavicle=girdle===undefined?0:wSpine*smootherstep(.108,.282,Math.abs(pos.getX(v)));
+        weights[off + 1] = wSpine-clavicle;
+        indices[off + 2] = girdle??idxSpine;
+        weights[off + 2] = clavicle;
       } else if (y >= 1.55) {
         indices[off] = iUpper;
         weights[off] = 1;

@@ -13,9 +13,9 @@ assert.ok(hips>=0&&spine>=0);
 // Sections are [half width, height, half depth]. Keep the collar anchor fixed.
 const line=new CatmullRomCurve3([
  [.179,1.42,.124],[.19,1.52,.132],[.191,1.64,.139],[.19,1.70,.136],
- [.182,1.744,.13],[.169,1.777,.123],[.151,1.807,.115],[.128,1.839,.104],
- [.107,1.869,.094],[.092,1.895,.087],[.086,1.923,.084],[.086,1.957,.082],
- [.087,2.014,.083],[.094,2.1,.087]
+ [.19,1.756,.134],[.183,1.804,.13],[.162,1.85,.117],[.134,1.892,.102],
+ [.106,1.934,.088],[.093,1.963,.084],[.087,1.989,.082],
+ [.085,2.014,.083],[.094,2.1,.087]
 ].map(p=>new Vector3(...p)));
 const data={POSITION:[],NORMAL:[],TANGENT:[],JOINTS_0:[],WEIGHTS_0:[],indices:[]};
 const N=64,M=65;
@@ -107,6 +107,29 @@ for(const id of tracks){
  a.min[1]=a.max[1]=height;
  replacements.set(a.bufferView,bytes);
 }
+// Append auxiliary shoulder joints without renumbering the animation targets.
+// Their bind positions coincide with the humeral heads. At runtime they
+// follow clavicular translation without inheriting humeral rotation.
+const skin=doc.skins[neck.skin],bind=doc.accessors[skin.inverseBindMatrices];
+const view=doc.bufferViews[bind.bufferView];
+assert.equal(bind.type,'MAT4');
+assert.equal(bind.count,skin.joints.length);
+assert.equal(view.byteLength,64*bind.count);
+const matrices=bin.subarray(view.byteOffset||0,(view.byteOffset||0)+view.byteLength);
+const blocks=[matrices];
+for(const side of ['L','R']){
+ const name='ShoulderGirdle'+side;
+ if(skin.joints.some(id=>doc.nodes[id].name===name))continue;
+ const index=joints.indexOf('UpperArm'+side);
+ assert.ok(index>=0);
+ const source=doc.nodes[skin.joints[index]];
+ const id=doc.nodes.push({name,translation:[...source.translation]})-1;
+ doc.nodes[skin.joints[spine]].children.push(id);
+ skin.joints.push(id);
+ blocks.push(matrices.subarray(64*index,64*(index+1)));
+}
+bind.count=skin.joints.length;
+replacements.set(bind.bufferView,Buffer.concat(blocks));
 const chunks=[];
 let size=0;
 for(const [id,view] of doc.bufferViews.entries()){

@@ -403,13 +403,13 @@ function latheProfile(rings, segs = 28, uScale = 1, vScale = 1) {
 // Bare-arm centreline shared by attachSmoothUnderbody and the sleeve builders, so sleeves
 // wrap the actual arm instead of cutting through it. Rows: [y, cx, cz, rx, rz].
 const ARM_PROFILE = [
-  [1.820, 0.123, 0.004, 0.009, 0.022],
-  [1.803, 0.132, 0.004, 0.021, 0.042],
-  [1.780, 0.139, 0.004, 0.033, 0.054],
-  [1.756, 0.148, 0.004, 0.041, 0.062],
-  [1.720, 0.163, 0.005, 0.052, 0.068],
-  [1.690, 0.176, 0.006, 0.058, 0.071],
-  [1.640, 0.196, 0.008, 0.065, 0.072],
+  [1.880, 0.111, 0.004, 0.011, 0.024],
+  [1.857, 0.125, 0.004, 0.027, 0.044],
+  [1.832, 0.139, 0.004, 0.038, 0.056],
+  [1.800, 0.150, 0.004, 0.047, 0.063],
+  [1.760, 0.161, 0.005, 0.055, 0.070],
+  [1.710, 0.177, 0.006, 0.060, 0.072],
+  [1.640, 0.198, 0.008, 0.065, 0.072],
   [1.500, 0.253, 0.014, 0.066, 0.069],
   [1.420, 0.276, 0.018, 0.067, 0.069],
   [1.360, 0.292, 0.022, 0.068, 0.068],
@@ -433,15 +433,43 @@ function armSectionAt(y) {
   return rows[0];
 }
 
+// Oblique sections run from the clavicle over the deltoid to the axilla.
+// [outer x/y, inner x/y, depth radius, outer/inner upper-arm influence].
+// The medial edge starts inside the rib cage and drops below the shoulder
+// pivot. A horizontal ring there would pinch to a point on abduction.
+const shoulderSections=[
+  [.100,1.925, .108,1.670, .052, 0,0],
+  [.124,1.912, .124,1.662, .068, .01,.035],
+  [.157,1.894, .133,1.654, .079, .025,.10],
+  [.194,1.877, .137,1.655, .084, .045,.20],
+  [.222,1.855, .140,1.652, .085, .11,.34],
+  [.236,1.838, .143,1.652, .082, .15,.56],
+  [.254,1.782, .149,1.647, .079, .62,.78],
+  [.263,1.703, .155,1.618, .076, .94,.92],
+  [.280,1.641, .164,1.572, .073, 1,1],
+  [.297,1.573, .175,1.548, .070, 1,1]
+];
+
 export function addBareArms(group,skinMat){
-  // Tapered smooth bare arms seamlessly bridging shoulder into the sleek wrist & thumb hand
-  for (const sign of [-1, 1]) {
-    const rings = ARM_PROFILE.map(([y, cx, cz, rx, rz]) => [y, sign * cx, cz, rx, rz]);
-    const arm = new T.Mesh(latheProfile(rings, 24), skinMat);
-    arm.name = 'PreviewArm' + (sign < 0 ? 'L' : 'R');
+  const segments=32;
+  for(const sign of [-1,1]){
+    const upper=shoulderSections.map(([x,y,ix,iy,r])=>[(y+iy)/2,(x+ix)/2,.006,(x-ix)/2,r]);
+    const rings=upper.concat(ARM_PROFILE.filter(row=>row[0]<=1.5));
+    const geometry=latheProfile(rings.map(([y,x,z,r,d])=>[y,sign*x,z,r,d]),segments);
+    const pos=geometry.attributes.position,influence=[];
+    shoulderSections.forEach(([,y,,iy,,outer,inner],row)=>{
+      for(let j=0;j<=segments;j++){
+        const i=row*(segments+1)+j,t=(1+sign*Math.sin(tau*j/segments))*.5;
+        pos.setY(i,lerp(iy,y,t));
+        influence.push(lerp(inner,outer,t));
+      }
+    });
+    geometry.computeVertexNormals();
+    const arm=new T.Mesh(geometry,skinMat);
+    arm.userData.shoulderWeights=influence;
+    arm.name='PreviewArm'+(sign<0?'L':'R');
     group.add(arm);
   }
-
 }
 
 export function attachSmoothUnderbody(avatar) {

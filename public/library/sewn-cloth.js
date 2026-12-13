@@ -9,36 +9,45 @@ export function sewnCloth(root,color){
    points.push({rest:new T.Vector3(x,y,z),bone,fixed});
    return points.length-1;
  };
- function panel(name,w,h,place,cut,uv=(u,v)=>[u,1-v]){
-   const ids=[],pattern=[],tex=[],index=[],stride=w+1;
+ function panel(name,w,h,place,cut,uv=(u,v)=>[u,1-v],slit=null){
+   // Duplicate a column along the opening, welding it again below the cut.
+   const split=slit?.column??-1,cols=w+Number(!!slit);
+   const ids=[],pattern=[],tex=[],index=[],stride=cols+1;
+   const column=i=>i+Number(!!slit&&i>split);
    function link(a,b,k){if(points[ids[a]].follow||points[ids[b]].follow)return;links.push(ids[a],ids[b],pattern[a].distanceTo(pattern[b]),k)}
-   for(let j=0;j<=h;j++)for(let i=0;i<=w;i++){
-     const a=ids.length,u=i/w,v=j/h;
-     ids.push(place(i,j,u,v));
+   for(let j=0;j<=h;j++)for(let c=0;c<=cols;c++){
+     const i=c-Number(!!slit&&c>split),a=ids.length,u=i/w,v=j/h;
+     const duplicate=!!slit&&c===split+1;
+     ids.push(duplicate&&j>=slit.rows?ids[a-1]:place(i,j,u,v,duplicate));
      pattern.push(new T.Vector2(...cut(u,v)));
      tex.push(...uv(u,v));
-     if(i)link(a,a-1,.86);
+     if(i&&!duplicate)link(a,a-1,.86);
      if(j)link(a,a-stride,.88);
-     if(i&&j){link(a,a-stride-1,.25);link(a-1,a-stride,.25)}
-     if(i>1)link(a,a-2,.09);
+     if(i&&j&&!duplicate){link(a,a-stride-1,.25);link(a-1,a-stride,.25)}
+     if(i>1&&!duplicate&&(!slit||c!==split+2))link(a,a-2,.09);
      if(j>1)link(a,a-2*stride,.09);
      // Long warp constraints resist accumulated stretch under the weight of the hem.
      if(j>=4)link(a,a-4*stride,.6);
      if(j>=8)link(a,a-8*stride,.4);
-     if(i<w&&j<h)index.push(a,a+stride,a+1,a+1,a+stride,a+stride+1);
+     if(c<cols&&c!==split&&j<h)index.push(a,a+stride,a+1,a+1,a+stride,a+stride+1);
    }
    const g=new T.BufferGeometry();
    g.setAttribute('position',new T.BufferAttribute(new Float32Array(ids.length*3),3).setUsage(T.DynamicDrawUsage));
    g.setAttribute('uv',new T.Float32BufferAttribute(tex,2));g.setIndex(index);
    const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color,roughness:.9,side:T.DoubleSide}));
    mesh.name=name;mesh.frustumCulled=false;root.add(mesh);
-   const piece={mesh,ids,at:(i,j)=>ids[j*stride+i],pattern};
+   const piece={mesh,ids,at:(i,j,right=false)=>ids[j*stride+column(i)+Number(right&&i===split)],pattern};
    piece.columns=stride;pieces.push(piece);return piece;
+ }
+ // Couple the first interior rows across a sewn edge so that the join
+ // resists folding back on itself. Retain ease at the gathered sleeve head.
+ function bendAcross(a,b,span){
+   links.push(a,b,span,.105);
  }
  function solve(gravity,bend){
    const x=points.map(p=>p.rest.clone()),prev=x.map(p=>p.clone()),goal=x.map(p=>p.clone());
    const weights=points.map(p=>Number(!p.fixed)),edges=new Float32Array(links);
-   const inv=new T.Matrix4(),frames=new Map(),tmp=new T.Vector3();
+   const inv=new T.Matrix4(),frames=new Map(),tmp=new T.Vector3(),shoulder=new T.Vector3();
    let avatar,acc=0,quiet=0;
    function bind(model){
      avatar=model;
@@ -57,6 +66,21 @@ export function sewnCloth(root,color){
      c.axis.set(side*(upper?.115:.03),-.31,upper?0:.025);
      c.len=c.axis.lengthSq();
    }
+   const shoulders=[capsules[0],capsules[2]].map(c=>({
+     origin:c.start.clone(),center:c.start.clone(),delta:new T.Vector3(),joint:c.start
+   }));
+   function followClavicles(){
+     for(const {origin,center,delta,joint} of shoulders){
+       tmp.copy(origin);
+       if(frames.size)tmp.applyMatrix4(frames.get('Spine').matrix);
+       delta.copy(joint).sub(tmp);
+       center.copy(joint);
+       center.x+=Math.sign(origin.x)*.021;
+       center.y+=.009;
+       center.z+=.005;
+     }
+   }
+   followClavicles();
    function pose(){
      if(!frames.size)return false;
      avatar.updateWorldMatrix(true,false);
@@ -68,10 +92,18 @@ export function sewnCloth(root,color){
        c.axis.setFromMatrixPosition(frames.get(c.b).bone.matrixWorld).applyMatrix4(inv).sub(c.start);
        c.len=Math.max(.00001,c.axis.lengthSq());
      }
+     followClavicles();
      let changed=false;
      for(let i=0;i<x.length;i++){
        const p=points[i],target=goal[i];
        tmp.copy(p.rest).applyMatrix4(frames.get(p.bone).matrix);
+       if(!p.fixed&&(p.bone==='Spine'||p.shoulderBlend!==undefined)){
+         const girdle=shoulders[p.rest.x<0?0:1];
+         const pull=T.MathUtils.smoothstep(Math.abs(p.rest.x),.10,.208)
+           *T.MathUtils.smoothstep(p.rest.y,1.64,1.805);
+         shoulder.copy(p.rest).applyMatrix4(frames.get('Spine').matrix).addScaledVector(girdle.delta,pull);
+         tmp.lerp(shoulder,1-(p.shoulderBlend??0));
+       }
        if(tmp.distanceToSquared(target)>1e-9)changed=true;
        target.copy(tmp);
      }
@@ -82,11 +114,16 @@ export function sewnCloth(root,color){
        if(!weights[i])continue;
        const p=x[i];
        // Shirt clearance includes the linen shift. Narrow the collider above the shoulders.
-       const f=T.MathUtils.smoothstep(p.y,1.76,1.94);
-       const rx=.237-.145*f,rz=.188-.096*f;
+       const f=T.MathUtils.smoothstep(p.y,1.795,1.985);
+       const rx=.239-.139*f,rz=.188-.101*f;
        const q=p.x*p.x/(rx*rx)+p.z*p.z/(rz*rz);
        if(q<1&&q>1e-9){const k=1/Math.sqrt(q);p.x*=k;p.z*=k}
 
+       // Clavicle to deltoid, above the upper-arm capsule.
+       const cap=shoulders[p.x<0?0:1].center;
+       tmp.copy(p).sub(cap);
+       const radius=.104,d2=tmp.lengthSq();
+       if(d2<radius*radius&&d2>1e-10)p.addScaledVector(tmp,radius/Math.sqrt(d2)-1);
        for(const c of capsules){
          tmp.copy(p).sub(c.start);
          tmp.addScaledVector(c.axis,-T.MathUtils.clamp(tmp.dot(c.axis)/c.len,0,1));
@@ -129,6 +166,14 @@ export function sewnCloth(root,color){
      if(edges[i+3]<.8)continue;
      const a=edges[i],b=edges[i+1];neighbors[a].add(b);neighbors[b].add(a);
    }
+   // Match normals on different UV islands, retaining winding on mirrored pieces.
+   const seamNodes=new Map();
+   for(const piece of pieces)piece.ids.forEach((id,i)=>{
+     if(!seamNodes.has(id))seamNodes.set(id,[]);
+     seamNodes.get(id).push([piece.mesh.geometry,i]);
+   });
+   const seams=[...seamNodes.values()].filter(entries=>entries.length>1);
+   const ref=new T.Vector3(),sum=new T.Vector3();
    function draw(){
      for(let i=0;i<x.length;i++){
        const p=display[i].copy(x[i]),adj=neighbors[i];
@@ -144,6 +189,20 @@ export function sewnCloth(root,color){
        const g=mesh.geometry,pos=g.attributes.position;
        for(let i=0;i<ids.length;i++){const p=display[ids[i]];pos.setXYZ(i,p.x,p.y,p.z)}
        pos.needsUpdate=true;g.computeVertexNormals();g.boundingSphere=null;
+     }
+     for(const entries of seams){
+       ref.fromBufferAttribute(entries[0][0].attributes.normal,entries[0][1]);
+       sum.set(0,0,0);
+       for(const [g,i] of entries){
+         tmp.fromBufferAttribute(g.attributes.normal,i);
+         sum.addScaledVector(tmp,tmp.dot(ref)<0?-1:1);
+       }
+       sum.normalize();
+       for(const [g,i] of entries){
+         const normal=g.attributes.normal;
+         const sign=tmp.fromBufferAttribute(normal,i).dot(ref)<0?-1:1;
+         normal.setXYZ(i,sign*sum.x,sign*sum.y,sign*sum.z);
+       }
      }
    }
    function settle(){
@@ -169,5 +228,5 @@ export function sewnCloth(root,color){
      name:mesh.name,columns,vertices:pattern.map((q,i)=>[q.x,q.y,ids[i]])
    }));
  }
- return {particle,panel,solve,points};
+ return {particle,panel,solve,points,bendAcross};
 }
