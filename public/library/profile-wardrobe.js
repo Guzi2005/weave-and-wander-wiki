@@ -5,7 +5,7 @@ import {readLook,dress} from './workshop-look.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { createAvatarAppearance } from './avatar-appearance.js';
-import { fitBlouse, makeSockPair } from './avatar-tailoring.js';
+import { makeSockPair } from './avatar-tailoring.js';
 import { waistTieGeometry } from './tied-strip.js';
 import { idleMotion } from '../experience/character-idle.js';
 import {
@@ -110,7 +110,7 @@ function fileFor(slot, choice) {
   if (!choice || choice === 'default') return null;
   if (choice === 'mosuo') return 'mosuo_ensemble';
   if (choice === 'lhasa') return 'lhasa_bola';
-  if (choice === 'ukrainian') return slot === 'top' ? 'ukrainian-blouse' : 'ukrainian_ensemble';
+  if (choice === 'ukrainian') return 'ukrainian_ensemble';
   return choice === 'basic' ? BASIC_FILES[slot] : null;
 }
 
@@ -131,7 +131,6 @@ function nativeSlot(node) {
 
 function donorSlot(node, file) {
   if (file === 'lhasa_bola') return node.name.startsWith('LhasaShirt') ? 'top' : 'bottom';
-  if (file === 'ukrainian-blouse') return fitBlouse(node) ? 'top' : null;
   if (Object.values(BASIC_FILES).includes(file)) return SLOTS.find(s => BASIC_FILES[s] === file) || null;
   for (let p = node; p; p = p.parent) {
     const name = p.name;
@@ -142,7 +141,7 @@ function donorSlot(node, file) {
       if (/^Mosuo(?:Blouse|Cuff|StandingCollar|Collar|OverlappingLapel)/.test(name)) return 'top';
     } else if (file === 'ukrainian_ensemble') {
       if (/^Ukr(?:Underskirt|Overskirt|Apron|Sash|Tassel)/.test(name)) return 'bottom';
-      if (/^Ukr(?:Shirt|Cuffs)/.test(name)) return 'top';
+      if (/^Ukr(?:Shirt|Cuffs|NeckBow|Beads)/.test(name)) return 'top';
     }
   }
   return null;
@@ -395,8 +394,9 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
       }
       for (const [name, asset] of loaded) {
         for (const part of asset.groups[slot]) {
-          part.mesh.visible = name === active && !forcedOff && part.visible;
-          if (part.mesh.visible) for (const dye of part.dyed) dye.apply(desired[slot + 'Color']);
+          const sock = name==='ukrainian_ensemble' && /^(WhiteSockInstep|UkrStockings)/.test(part.mesh.name);
+          part.mesh.visible = name === active && !forcedOff && part.visible && !(sock && desired.sockLength && desired.sockLength!=='default');
+          if (part.mesh.visible) for (const dye of part.dyed) dye.apply(sock ? desired.sockColor : desired[slot + 'Color']);
         }
       }
     }
@@ -411,8 +411,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
 
   async function loadDonor(file) {
     try {
-      const glbName = file === 'ukrainian-blouse' ? 'shirt' : file;
-      const gltf = await new GLTFLoader().loadAsync(`/assets/models/${glbName}.glb`);
+      const gltf = await new GLTFLoader().loadAsync(`/assets/models/${file}.glb`);
       if (disposed) return;
       const groups = { top: [], bottom: [], shoes: [] };
       const excluded = [];
@@ -420,8 +419,8 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
         if (!mesh.isMesh) return;
         let slot = donorSlot(mesh, file);
         if (file === 'ukrainian_ensemble') {
-          if (slot === 'top' || mesh.name.startsWith('WhiteSockInstep')) slot = null;
-          if (slot === 'shoes' && underShoe(mesh)) mesh.geometry.translate(0, 0, -0.025);
+          if (mesh.name==='UkrStockings') slot='shoes';
+          if (slot === 'shoes' && (underShoe(mesh)||mesh.name.startsWith('WhiteSockInstep'))) mesh.geometry.translate(0, 0, -0.025);
         }
         if (file === 'mosuo_ensemble' && slot === 'shoes' && underShoe(mesh)) {
           mesh.geometry.translate(0, 0, -0.025);

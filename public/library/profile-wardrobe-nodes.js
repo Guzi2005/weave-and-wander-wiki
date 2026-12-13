@@ -933,7 +933,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     updateLegWarmers(lastDesired);
     updateUmbrellaAcc(lastDesired);
     if (!umbrellaState.active && !held) {
-      const spread = pleatedState || braceletGroup ? .23 : lastDesired.top==='chaobu' ? .078 : 0;
+      const spread = lastDesired.bottom==='ukrainian' ? .245 : pleatedState || braceletGroup ? .23 : lastDesired.top==='chaobu' ? .078 : 0;
       if (upperArmRBone) upperArmRBone.rotation.z = spread;
       if (upperArmLBone) upperArmLBone.rotation.z = -spread;
     }
@@ -950,6 +950,12 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
         moved=true;
       }
       if(held.userData.tails?.(dt,turn,reset))moved=true;
+    }
+    // The animation mixer rewrites the shoulders on every idle frame.
+    // Leave room for the full skirt without overriding held-object poses.
+    if(lastDesired.bottom==='ukrainian'&&!held&&!umbrellaState.active){
+      if(upperArmRBone)upperArmRBone.rotation.z=Math.max(.245,upperArmRBone.rotation.z);
+      if(upperArmLBone)upperArmLBone.rotation.z=Math.min(-.245,upperArmLBone.rotation.z);
     }
     const strandMoved=necklace?.userData.advance(dt,turn,reset);
     if(strandMoved)moved=true;

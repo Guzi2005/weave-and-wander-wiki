@@ -124,7 +124,7 @@ export function createAssetItems(data){
   const ukrainian=items.find(item=>item.id==='WW-UKR-001');
   if(ukrainian){
     ukrainian.presets=data.motifs.map(entry=>{
-      const focusNodes={'stripe-overskirt':['UkrOverskirtWoven'],'tassel-sash':['UkrTasselL','UkrTasselR','UkrSashWrap']}[entry.id];
+      const focusNodes={'stripe-overskirt':['UkrOverskirtWoven'],'tassel-sash':['UkrTasselL','UkrTasselR','UkrTasselShortL','UkrTasselShortR','UkrSashKnot','UkrSashWrap']}[entry.id];
       const cover=focusNodes?'/assets/motifs/'+entry.id+'-worn.webp':entry.image;
       const asset=focusNodes?{model:'ukrainian_ensemble',modelAvailable:true,cover,focusNodes,
         initialYaw:entry.id==='stripe-overskirt'?-149:-7,drawing:'/assets/motifs/'+entry.id+'-drawing.webp'}:undefined;
@@ -508,7 +508,7 @@ export function createAssetPreview(data){
     const county=geography(record?.id)?.county;
     const description = paragraphs.filter(line=>!captionLabels.has(line)&&!(county&&
       (line.startsWith(county.name+'是立陶宛十个县之一。地址登记册以')||line.startsWith('按登记册的县界，'+county.name+'与')))).map(line => `<p>${catalogText(line,record.names)}</p>`).join('');
-    const heading=record.museumObject?.heading || (record.category==='地区'?'地区概况':source.site_id==='fourdculture'?'图像背景':'');
+    const heading=record.museumObject?.heading || (record.collection_id==='ukrainian_photo_001'?'照片与模型':'') || (record.category==='地区'?'地区概况':source.site_id==='fourdculture'?'图像背景':'');
     return description && heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>` : description;
   }
   function bookPlates(book) {

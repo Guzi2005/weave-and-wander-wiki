@@ -6,7 +6,7 @@
 			"id": "stripe-overskirt",
 			"image": "/assets/motifs/stripe-overskirt.png",
 			"label": "黄紫绿经向条纹布料",
-			"note": "28 个重复单元；彩条按裙身周向 u 坐标生成。配方驱动罩裙彩条，不代替原物的纤维或织法鉴定。",
+			"note": "裙面沿周向重复 28 次，竖条随两组各三道横向压褶起伏。配方驱动罩裙彩条，不代替原物的纤维或织法鉴定。",
 			"parameters": {
 				"base_color": "0e2732ff",
 				"motif": "warp_stripe",
@@ -46,7 +46,7 @@
 			"id": "tassel-sash",
 			"image": "/assets/motifs/tassel-sash.png",
 			"label": "黄紫混色毛线团流苏",
-			"note": "毛线段、末端绒球、长度、散开程度、半径、双色和随机种子均可调。当前应用于高位黄色腰带两端。",
+			"note": "毛线段、末端绒球、长度、散开程度、半径、双色和随机种子均可调。套装模型在两条长带末端各配一束黄紫混色长穗，在腰结下另配两束短穗。",
 			"parameters": {
 				"colors": [
 					"d9b13bff",

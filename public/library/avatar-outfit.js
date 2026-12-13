@@ -1,5 +1,5 @@
 import {waistTieGeometry} from './tied-strip.js';
-import {fitBlouse,makeSockPair} from './avatar-tailoring.js';
+import {makeSockPair} from './avatar-tailoring.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
 
@@ -12,7 +12,7 @@ function fileFor(slot,choice){
   if(!choice||choice==='default')return null;
   if(choice==='mosuo')return 'mosuo_ensemble';
   if(choice==='lhasa')return 'lhasa_bola';
-  if(choice==='ukrainian')return slot==='top'?'ukrainian-blouse':'ukrainian_ensemble';
+  if(choice==='ukrainian')return 'ukrainian_ensemble';
   return choice==='basic'?basic[slot]:null;
 }
 function underShoe(mesh){return /^(FlatSole|ShoeUpper|InstepStrap)/.test(mesh.name);}
@@ -36,7 +36,7 @@ function garmentSlot(node,source){
       if(/^Mosuo(?:Blouse|Cuff|StandingCollar|Collar|OverlappingLapel)/.test(name))return 'top';
     }else{
       if(/^Ukr(?:Underskirt|Overskirt|Apron|Sash|Tassel)/.test(name))return 'bottom';
-      if(/^Ukr(?:Shirt|Cuffs)/.test(name))return 'top';
+      if(/^Ukr(?:Shirt|Cuffs|NeckBow|Beads)/.test(name))return 'top';
     }
   }
   return null;
@@ -138,8 +138,9 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
         for(const dye of part.dyed)dye.apply(desired[slot+'Color']);
       }
       for(const [name,asset] of loaded)for(const part of asset.groups[slot]){
-        part.mesh.visible=name===active&&part.visible;
-        if(part.mesh.visible)for(const dye of part.dyed)dye.apply(desired[slot+'Color']);
+        const sock=name==='ukrainian_ensemble'&&/^(WhiteSockInstep|UkrStockings)/.test(part.mesh.name);
+        part.mesh.visible=name===active&&part.visible&&!(sock&&desired.sockLength!=='default');
+        if(part.mesh.visible)for(const dye of part.dyed)dye.apply(sock?desired.sockColor:desired[slot+'Color']);
       }
     }
     const trousers=desired.bottom==='basic'&&loaded.has('trousers');
@@ -151,7 +152,7 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
     const manager=new T.LoadingManager();
     loaders.add(manager);
     try{
-      const gltf=await new GLTFLoader(manager).loadAsync('/assets/models/'+(file==='ukrainian-blouse'?'shirt':file)+'.glb');
+      const gltf=await new GLTFLoader(manager).loadAsync('/assets/models/'+file+'.glb');
       const release=resources(gltf.scene);
       if(disposed){release();return;}
       const groups={top:[],bottom:[],shoes:[]},excluded=[];
@@ -159,10 +160,9 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
         if(!mesh.isMesh)return;
         let slot=file==='ukrainian_ensemble'?garmentSlot(mesh,'ukrainian'):file==='mosuo_ensemble'?garmentSlot(mesh,'mosuo'):slots.find(s=>basic[s]===file);
         if(file==='lhasa_bola')slot=mesh.name.startsWith('LhasaShirt')?'top':'bottom';
-        if(file==='ukrainian-blouse')slot=fitBlouse(mesh)?'top':null;
         if(file==='ukrainian_ensemble'){
-          if(slot==='top'||mesh.name.startsWith('WhiteSockInstep'))slot=null;
-          if(slot==='shoes'&&underShoe(mesh))mesh.geometry.translate(0,0,-.025);
+          if(mesh.name==='UkrStockings')slot='shoes';
+          if(slot==='shoes'&&(underShoe(mesh)||mesh.name.startsWith('WhiteSockInstep')))mesh.geometry.translate(0,0,-.025);
         }
         if(file==='mosuo_ensemble'&&slot==='shoes'&&underShoe(mesh))mesh.geometry.translate(0,0,-.025);
         if(slot)groups[slot].push(styleMesh(mesh,file==='ukrainian_ensemble'&&/^Ukr(?:Underskirt|Overskirt|Apron)/.test(mesh.name)?skirtAngle:null));
@@ -182,7 +182,7 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
     update(appearance={}){
       if(disposed)return;
       const state=Object.fromEntries(slots.flatMap(s=>[[s,appearance?.[s]||'default'],[s+'Color',appearance?.[s+'Color']||null]]));
-      state.skinColor=appearance?.skinColor||null;state.sockLength=appearance?.sockLength||'none';state.sockColor=appearance?.sockColor||null;
+      state.skinColor=appearance?.skinColor||null;state.sockLength=appearance?.sockLength||'default';state.sockColor=appearance?.sockColor||null;
       if(Object.keys(state).every(k=>state[k]===desired[k]))return;
       desired=state;
       for(const slot of slots){

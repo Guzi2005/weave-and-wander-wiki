@@ -44,7 +44,7 @@ async function run(){
     const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});renderer.setSize(704,600);
     scene.add(new T.HemisphereLight(0xffffff,0xe1d7c5,2.6));
     const results={};
-    for(const [id,names,angle,pad] of [['stripe-overskirt',['UkrOverskirtWoven'],2.6,1.15],['tassel-sash',['UkrTasselL','UkrTasselR','UkrSashWrap'],.13,1.38]]){
+    for(const [id,names,angle,pad] of [['stripe-overskirt',['UkrOverskirtWoven'],2.6,1.15],['tassel-sash',['UkrTasselL','UkrTasselR','UkrTasselShortL','UkrTasselShortR','UkrSashKnot','UkrSashWrap'],.13,1.38]]){
       const box=new T.Box3();for(const name of names)box.expandByObject(model.getObjectByName(name),true);
       const center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());
       const h=Math.max(size.y,size.x*600/704)*pad/2,w=h*704/600;
@@ -52,8 +52,8 @@ async function run(){
       cam.position.copy(center).add(new T.Vector3(Math.sin(angle),.09,Math.cos(angle)).multiplyScalar(5));cam.lookAt(center);
       renderer.render(scene,cam);results[id]=renderer.domElement.toDataURL('image/webp',.95);
     }
-    // Isolate the finished belt and both tassels for its coloured front elevation.
-    const parts=['UkrSashWrap','UkrSashKnot','UkrTasselL','UkrTasselR'];
+    // Isolate the finished belt and all four tassels for its coloured front elevation.
+    const parts=['UkrSashWrap','UkrSashKnot','UkrTasselL','UkrTasselR','UkrTasselShortL','UkrTasselShortR'];
     const box=new T.Box3();for(const name of parts)box.expandByObject(model.getObjectByName(name),true);
     model.traverse(obj=>{if(!obj.isMesh)return;let owner=obj;while(owner&&!parts.includes(owner.name))owner=owner.parent;obj.visible=!!owner;});
     const center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3()),h=Math.max(size.y,size.x*600/704)*.63,w=h*704/600;
