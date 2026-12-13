@@ -6,7 +6,15 @@ const proceedings='https://publish.sutd.ru/docs/content/sb_cifrtransform_2025.pd
 const russianAtlas='https://www.booksite.ru/fulltext/russkije/index.htm';
 const source=(author,title,url)=>({author,title,url,accessed:'2026-12-13'});
 
+const gregUrl='https://icr.ethz.ch/data/greg/';
 export const mapInstitutions=[
+  {
+    id:'eth-icr',title:'苏黎世联邦理工学院国际冲突研究组',native:'International Conflict Research, ETH Zurich',abbr:'ICR',
+    lang:'en',institutionType:'研究机构',country:'瑞士',place:'瑞士 · 苏黎世',code:'756',url:'https://icr.ethz.ch/',
+    summary:'研究组关注国际和国内冲突，研究族群不平等、民族主义与国家形成，并整理历史族群分布及冲突数据。',
+    sections:[{key:'greg',title:'族群空间数据',text:'研究组发布的 GREG 数据集把苏联《世界民族图集》中的族群分布转为 8,969 个多边形。一个图斑可同时记录多个群体。'}],
+    sources:[source('ETH Zürich','International Conflict Research','https://icr.ethz.ch/'),source('ICR','Geo-referencing of Ethnic Groups',gregUrl)]
+  },
   {
     id:'ekgt',title:'立陶宛民族文化保护委员会',native:'Etninės kultūros globos taryba',abbr:'EKGT',
     lang:'lt',institutionType:'研究机构',country:'立陶宛',place:'立陶宛 · 维尔纽斯',code:'440',url:'https://www.ekgt.lt/',
@@ -32,6 +40,10 @@ export const mapInstitutions=[
 ];
 
 export const mapBooks=[
+  {id:'WW-BIB-GREG-2010',title:'Representing Ethnic Groups in Space: A New Dataset',chinese:'族群的空间表达：一套新数据',language:'en',lang:'英语',country:'世界',
+    org:'eth-icr',author:'Nils B. Weidmann, Jan Ketil Rød, Lars-Erik Cederman',year:'2010',url:gregUrl,
+    detail:'刊载：Journal of Peace Research，47（4），491–499',
+    intro:'论文介绍 GREG 的地图数字化方法。图斑表达历史图集中的族群分布，混居图斑保留多个群体。本站按国家底图裁切，原图名称与历史分布不能直接用于推断当代人口比例或服饰流行范围。'},
   {id:'WW-BIB-PL-DPG-2016',title:'Dziedzictwo ponad granicami',chinese:'跨越国界的遗产',language:'pl',lang:'波兰语',country:'波兰',
     author:'Magdalena Zylik',year:'2016',place:'Poznań',isbn:'978-83-946371-0-1',url:'https://jbc.bj.uj.edu.pl/Content/375854/PDF/NDIGOZ018762.pdf#page=31',
     detail:'副标题：Scenariusze warsztatów dotyczące kultury i dziedzictwa narodowego Polski',
@@ -76,7 +88,7 @@ export function includeMapBooks(db){
       id:book.id,title:book.title,category:'其他',record_type:'object',collection_id:'costume_books',status:'已整理',revision:1,
       bookTitles:{foreign:book.title,chinese:book.chinese,language:book.language},
       source:{author:book.author,year:book.year,url:book.url},notes,media:book.cover?[{path:book.cover,role:"source"}]:[],place:book.country,
-      mapCatalog:{mapHref:'#/region/world-'+({'波兰':'616','俄罗斯':'643','白俄罗斯':'112'})[book.country],place:book.place,org:org&&{id:org.id,title:org.title,href:researchEntryHref(org)},url:book.url}
+      mapCatalog:{mapHref:book.country==='世界'?'#/atlas':'#/region/world-'+({'波兰':'616','俄罗斯':'643','白俄罗斯':'112'})[book.country],place:book.place,org:org&&{id:org.id,title:org.title,href:researchEntryHref(org)},url:book.url}
     });
   }
 }

@@ -317,7 +317,7 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
     const svg=svgEl('svg',{class:'rm-world-map',viewBox:`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`,role:'group','aria-label':'按国家和地区选择的世界地图'});
     const countryLayer=svgEl('g',{class:'rm-world-country-layer'}),borderLayer=svgEl('g',{class:'rm-world-border-layer','aria-hidden':'true'});
     let firstTap=null;
-    const routes={'156':'#/atlas?country=china','392':'#/atlas?country=japan','440':lithuaniaCountyAtlas,'643':'#/atlas?country=russia','616':'#/atlas?country=poland','112':'#/atlas?country=belarus'};
+    const routes={'156':'#/atlas?country=china','392':'#/atlas?country=japan','440':lithuaniaCountyAtlas,...Object.fromEntries(Object.entries(adminCountries).map(([code,c])=>[code,'#/atlas?country='+c.key]))};
     // The camera may already have moved the first country away from the pointer.
     svg.addEventListener('click',event=>{
       if(multiSelect||!event.detail){firstTap=null;return;}

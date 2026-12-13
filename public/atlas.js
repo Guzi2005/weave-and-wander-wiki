@@ -1,3 +1,4 @@
+import {adminByKey} from './library/adm1.js';
 import {includeMapBooks} from './library/map-sources.js';
 import {chinaDivisions,chinaDivision} from './library/china-prefectures.js';
 import {matchTechniques,divisions,withinRegion} from './library/technique-catalog.js';
@@ -208,9 +209,12 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
         const ids=regionsByRecord.get(r.id)||[];
         if(params.get('country')==='lithuania' && !ids.some(id=>id==='world-440'||/立陶宛|Lithuania/i.test(id)))return false;
         if(params.get('country')==='japan' && !ids.some(id=>/^world-392(?:-|$)|日本|Japan/i.test(id)))return false;
-        if(params.get('country')==='poland' && !ids.some(id=>/^world-616|波兰|Poland/i.test(id)))return false;
-        if(params.get('country')==='belarus' && !ids.some(id=>/^world-112|白俄罗斯|Belarus/i.test(id)))return false;
-        if(params.get('country')==='russia' && !ids.some(id=>id==='world-643'||/俄罗斯|Russia/i.test(id)))return false;
+        const country=adminByKey[params.get('country')];
+        if(country?.code){
+          const aliases={uk:['United Kingdom','Britain'],usa:['United States'],mongolia:['蒙古']}[country.key]||[];
+          const terms=[country.name,...aliases,...(country.key==='uk'?[]:[country.key])].map(t=>t.toLowerCase());
+          if(!ids.some(id=>id.startsWith('world-'+country.code)||id.toLowerCase()===country.key||terms.some(term=>id.toLowerCase().includes(term))))return false;
+        }
         if(params.get('country')==='china' && !ids.some(id=>knowledge.provinceMap.has(id)||withinRegion(id,'china')||id==='中国'))return false;
       }
       if(!node && params.get('region') && !regionsByRecord.get(r.id)?.some(value=>withinRegion(value,params.get('region'))))return false;
@@ -242,7 +246,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
   if (!node) {
     const region=params.get('region');
     const requestedCountry=params.get('country');
-    const country=['china','russia','lithuania','japan','poland','belarus'].includes(requestedCountry)?requestedCountry:(/^\d{6}$/.test(region)?'china':'');
+    const country=['china','lithuania','japan'].includes(requestedCountry)||Object.hasOwn(adminByKey,requestedCountry)?requestedCountry:(/^\d{6}$/.test(region)?'china':'');
     const setLocation=(country,region='',focus=false,layer='')=>{
       const next=new URLSearchParams(params);
       for(const [key,value] of Object.entries({country,region,layer,focus:focus?'1':''})) {

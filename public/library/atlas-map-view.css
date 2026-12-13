@@ -34,3 +34,5 @@
 .av-divisions[data-layer=costume] .av-face{stroke:var(--indigo,#464c83);stroke-width:10;stroke-linecap:round;pointer-events:stroke}
 .av-divisions[data-layer=costume] .av-face:is(:hover,:focus-visible,.av-selected){stroke:#b64f57;stroke-width:14}
 .av-name{max-width:70%}
+.av-scope.av-overview{max-height:min(26dvh,9rem);overflow:auto;overscroll-behavior:contain}
+.av-scope.av-overview button{padding:.36rem .52rem}

@@ -1,3 +1,4 @@
+import {adminByKey} from './adm1.js';
 import {mapEditions} from './map-editions.js';
 import {chinaDivision,chinaChildren,loadChinaChildren} from './china-prefectures.js';
 import {lithuaniaLayers,lithuaniaLayerLabel,loadLithuaniaLayer,lithuaniaSwatch} from './lithuania-map.js';
@@ -26,6 +27,10 @@ async function loadJapanShapes(project,options){
 const NS='http://www.w3.org/2000/svg';
 const names={china:'中国',russia:'俄罗斯',lithuania:'立陶宛',japan:'日本',poland:'波兰',belarus:'白俄罗斯'};
 const codes={china:'156',japan:'392',lithuania:'440',russia:'643',poland:'616',belarus:'112'};
+for(const {key,name,code} of Object.values(adminByKey)){
+  names[key]=name;
+  codes[key]=code;
+}
 const childFiles={'511100':'sichuan','513400':'sichuan','522700':'guizhou'};
 function hasChildren(id){
   return id==='world-392-26'||Object.hasOwn(childFiles,id)||chinaChildren(id).length>0;
@@ -85,6 +90,7 @@ export async function mountAtlasMap(host,{footer,credits,country='',region='',fo
   let depth=0;
   function renderScope(){
     scope.replaceChildren();
+    scope.classList.toggle('av-overview',!country&&!selected);
     const link=(text,href)=>{
       const a=document.createElement('a');a.textContent=text+'词条';a.href=href;scope.append(a);
     };
@@ -101,7 +107,7 @@ export async function mountAtlasMap(host,{footer,credits,country='',region='',fo
     button(scope,'‹ 世界地图','返回世界地图',()=>chooseCountry(''));
     const views=country==='lithuania'?lithuaniaLayers:
       country==='china'?{admin:'省级区划',ethnic:'民族志区域'}:
-      {admin:{japan:'都道府县',poland:'省',belarus:'州与直辖市',russia:'联邦主体'}[country],...mapEditions(country)};
+      {admin:country==='japan'?'都道府县':country==='ukraine'?'一级区划':adminByKey[country].type,...mapEditions(country)};
     for(const [key,view] of Object.entries(views)){
       const name=country==='lithuania'?lithuaniaLayerLabel(key):view.label||view;
       const active=country==='lithuania'?ltLayer:chinaEthno?'ethnic':theme||'admin';
@@ -112,7 +118,7 @@ export async function mountAtlasMap(host,{footer,credits,country='',region='',fo
     link(names[country],country==='china'?'#/regions':'#/region/world-'+codes[country]+(country==='lithuania'&&ltLayer==='county'?'?layer=counties':''));
     if(theme){
       const {book}=views[theme];
-      const a=document.createElement('a');a.href='#/asset/'+book.id;a.textContent='图源';scope.append(a);
+      const a=document.createElement('a');a.href=book?'#/asset/'+book.id:views[theme].url;a.textContent='图源';scope.append(a);
       if(selected?.dataset.ref){
         const ref=document.createElement('a');ref.href=selected.dataset.url;ref.textContent='查看图版';ref.title=selected.dataset.ref;
         if(country==='poland')ref.textContent=ref.title;
@@ -123,7 +129,7 @@ export async function mountAtlasMap(host,{footer,credits,country='',region='',fo
     if(selected){
       const {region:id,name,division}=selected.dataset;
       const href=!division?'#/region/'+id:division==='lithuania'?recordHref(id):
-        ['russia','poland','belarus'].includes(division)?'#/region/world-'+codes[division]+'/adm1/'+id.toLowerCase():
+        Object.hasOwn(adminByKey,division)?'#/region/world-'+codes[division]+'/adm1/'+id.toLowerCase():
         id.startsWith('ethno:')?ethnoTagHref(id.slice(6)):'#/region/'+id;
       link(name,href);
     }
@@ -310,7 +316,7 @@ export async function mountAtlasMap(host,{footer,credits,country='',region='',fo
       datasets.set(id,loadJapanShapes(subdivisionPoint,options).catch(error=>{datasets.delete(id);throw error;}));
     }
     if(!datasets.has(datasetKey)){
-      const geometry=id==='lithuania'?loadLithuaniaLayer(ltLayer):fetch(new URL('./'+id+(theme==='ethnic'?'-ethnography':'')+'.geo.json',import.meta.url),options).then(response=>{
+      const geometry=id==='lithuania'?loadLithuaniaLayer(ltLayer):fetch(new URL('./'+(edition?.file||id+(theme==='ethnic'?'-ethnography':''))+'.geo.json',import.meta.url),options).then(response=>{
         if(!response.ok)throw Error('区划数据加载失败');
         return response.json();
       });
@@ -337,7 +343,7 @@ export async function mountAtlasMap(host,{footer,credits,country='',region='',fo
       const group=svgNode('g',{class:changingLayer?'av-divisions av-layer-swap':'av-divisions'});
       if(id==='lithuania')group.dataset.layer=ltLayer;
       if(theme)group.dataset.layer=theme;
-      if(id!=='lithuania'&&!edition?.points)group.setAttribute('clip-path','url(#atlas-clip-'+id+')');
+      if(!['lithuania','finland','ukraine','france','usa'].includes(id)&&!edition?.points)group.setAttribute('clip-path','url(#atlas-clip-'+id+')');
       layer.append(group);
       for(const [index,row] of rows.entries()){
         if(id==='japan'&&row.id.length>12)continue;
@@ -407,11 +413,19 @@ export async function mountAtlasMap(host,{footer,credits,country='',region='',fo
   }
   function focusPath(path){
     stopFlight();
-    const b=path.getBBox();
-    const ratio=Math.max(1/zoomLimit(),Math.min(1,Math.max(b.width/home[2],b.height/home[3])*1.55));
+    // Focus the mainland without losing remote islands or overseas regions from the layer.
+    const extent=path.dataset.region==='US-AK'?[-164.99,72,-130,54]:{usa:[-125,49,-66,25],france:[-5,51,10,41],uk:[-9,61,2,50],ukraine:[22,52.5,40.5,44]}[path.dataset.country];
+    let b=path.getBBox();
+    if(extent){
+      const [x,y]=subdivisionPoint(extent.slice(0,2)),[east,south]=subdivisionPoint(extent.slice(2));
+      b={x,y,width:east-x,height:south-y};
+    }
+    const top=Math.min(.48,(scope.offsetTop+scope.offsetHeight+8)/viewportHeight);
+    const bottom=.12;
+    const ratio=Math.max(1/zoomLimit(),Math.min(1,Math.max(b.width/home[2]*1.4,b.height/home[3]*1.1/(1-top-bottom))));
     const w=home[2]*ratio,h=home[3]*ratio;
     const x=b.x+(b.width-w)/2;
-    camera([x,b.y+(b.height-h)/2,w,h],true);
+    camera([x,b.y+(b.height-h)/2-h*(top-bottom)/2,w,h],true);
   }
   async function expandChildren(path,restoring=false){
     const {region:id,division}=path.dataset;

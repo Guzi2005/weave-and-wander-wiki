@@ -1,3 +1,4 @@
+import additions from './atlas-countries.json' with {type:'json'};
 import {costumeLocalities} from './costume-localities.js';
 import {mapBooks,mapInstitutions} from './map-sources.js';
 import {institutionReference} from './institution-reference.js';
@@ -16,6 +17,8 @@ const editions={
     costume:['1967','RU-IEA-1967','据苏联科学院民族志研究所 1967 年版图集，主题为十九世纪中叶至二十世纪初的俄罗斯族农民服饰。']
   }
 };
+const gregNote='GREG（2010）依据苏联《世界民族图集》整理历史族群分布。混居区并列显示族名，原图分类沿用当时的称谓。留白表示图源未覆盖，不代表无人居住。';
+for(const {key} of Object.values(additions))editions[key]={ethnic:['GREG','GREG-2010',gregNote]};
 export function mapEditions(country){
   const views={};
   for(const [key,[suffix,id,note]] of Object.entries(editions[country]||{})){
@@ -24,20 +27,28 @@ export function mapEditions(country){
     const book=mapBooks.find(b=>b.id==='WW-BIB-'+id);
     views[key]={label:(points?'服饰':'民族志区域')+'（'+suffix+'）',book,note,points};
   }
+  if(country==='ireland')views.provinces={label:'传统省份（爱尔兰旅游局）',file:'ireland-provinces',
+    url:'https://www.ireland.com/en-us/help-and-advice/practical-information/irelands-counties-and-provinces/',
+    note:'按爱尔兰旅游局列出的郡与传统省份对应关系合并。阿尔斯特只显示共和国境内的卡文、多尼戈尔和莫纳亨三郡。'};
   return views;
 }
 
 export function mapVersionSection(country,code,esc){
-  const admin=country.key==='russia'?
+  const admin=country.key==='latvia'?'<a href="https://www.geoboundaries.org/api/current/gbOpen/LVA/ADM1/">Geoportal of Latvia / geoBoundaries 2021</a> · CC BY 4.0。按 2025 年 7 月调整，将瓦拉克利亚尼并入马多纳。':country.key==='russia'?
     '<a href="https://www.geoboundaries.org/">geoBoundaries</a> · OpenStreetMap 贡献者 / Wambacher，ODbL 1.0':
     '<a href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/">Natural Earth 1∶1000 万一级行政区</a>';
 
+  const scope={uk:'按四个构成国合并。',ireland:'按共和国 26 个传统郡合并，地方政府辖区另有划分。',france:'含本土 13 个大区和 5 个海外大区。',finland:'含奥兰自治区。',usa:'含 50 州及华盛顿哥伦比亚特区。',ukraine:'含克里米亚自治共和国、基辅市和塞瓦斯托波尔市。'}[country.key]||'';
   const layers=[],books=new Map(),orgs=new Map();
   const countryUrl='#/atlas?country='+country.key;
   const layer=(href,label,note)=>'<div class="edition-layer"><a href="'+href+'">'+esc(label)+'</a><p>'+note+'</p></div>';
-  layers.push(layer(countryUrl,country.type+' · 行政区划',admin));
+  layers.push(layer(countryUrl,country.type+' · 行政区划',admin+(additions[code]&&country.key!=='latvia'?' 5.1.1。':'')+scope));
   let index='';
-  for(const [key,{label,book,note,points}] of Object.entries(mapEditions(country.key))){
+  for(const [key,{label,book,note,points,url}] of Object.entries(mapEditions(country.key))){
+    if(!book){
+      layers.push(layer(countryUrl+'&amp;layer='+key,label,esc(note)+' <a href="'+url+'">分区出处</a>'));
+      continue;
+    }
     const org=mapInstitutions.find(row=>row.id===book.org);
     if(org)orgs.set(org.id,org);
     books.set(book.id,book.chinese);

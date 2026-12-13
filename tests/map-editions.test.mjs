@@ -7,7 +7,8 @@ import {includeMapBooks,mapBooks,mapInstitutions} from '../public/library/map-so
 import {lithuaniaSwatch,lithuaniaLayerLabel} from '../public/library/lithuania-map.js';
 
 test('专题版次可回溯图版与书目，地图只用短后缀',async()=>{
-  for(const [code,country] of Object.entries(adminCountries)){
+  for(const code of ['616','112','643']){
+    const country=adminCountries[code];
     const {ethnic,costume}=mapEditions(country.key);
     const data=JSON.parse(await readFile(new URL('../public/library/'+country.key+'-ethnography.geo.json',import.meta.url)));
     assert.equal(data.source.url,ethnic.book.url);
@@ -29,7 +30,7 @@ test('专题版次可回溯图版与书目，地图只用短后缀',async()=>{
 });
 
 test('地图书目可重复加载、保留本地条目，关联机构双向可达',()=>{
-  const local={id:mapBooks[0].id,title:'本地修订'};
+  const local={id:mapBooks.find(b=>!b.org).id,title:'本地修订'};
   const db={records:[local]};
   includeMapBooks(db);includeMapBooks(db);
   assert.equal(db.records.length,mapBooks.length);
@@ -40,4 +41,29 @@ test('地图书目可重复加载、保留本地条目，关联机构双向可�
     assert.ok(org.relatedLinks.some(link=>link.href==='#/asset/'+book.id));
     assert.ok(record.mapCatalog.org.href.endsWith('/'+org.id));
   }
+});
+
+test('十一国区划目录、边界和 GREG 历史分布图对应，保留混居组合',async()=>{
+  const counts={mongolia:[22,15],latvia:[42,11],estonia:[15,4],ukraine:[27,16],germany:[16,4],uk:[4,7],
+    ireland:[26,1],bulgaria:[28,5],finland:[19,5],france:[18,10],usa:[51,41]};
+  const load=async name=>JSON.parse(await readFile(new URL('../public/library/'+name+'.geo.json',import.meta.url)));
+  for(const [key,[adminCount,ethnicCount]] of Object.entries(counts)){
+    const [code,country]=Object.entries(adminCountries).find(([,c])=>c.key===key);
+    const admin=await load(key),ethnic=await load(key+'-ethnography');
+    assert.deepEqual(admin.features.map(f=>f.properties),country.rows);
+    for(const [layer,count] of [[admin,adminCount],[ethnic,ethnicCount]]){
+      assert.equal(layer.features.length,count);
+      assert.equal(new Set(layer.features.map(f=>f.properties.id)).size,count);
+      for(const f of layer.features){
+        assert.ok(f.properties.name&&f.geometry.coordinates.length);
+        assert.match(f.geometry.type,/^(Multi)?Polygon$/);
+      }
+    }
+    const view=mapEditions(key).ethnic;
+    assert.equal(view.book.url,ethnic.source.url);
+    assert.equal(view.label,'民族志区域（GREG）');
+    assert.ok(mapVersionSection(country,code,String).includes('#/asset/'+view.book.id));
+  }
+  assert.ok((await load('latvia-ethnography')).features.some(f=>f.properties.name.includes('、')));
+  assert.equal((await load(mapEditions('ireland').provinces.file)).features.length,4);
 });
