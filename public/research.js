@@ -351,10 +351,10 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(entry.kind==='exhibitions'){
       page.classList.add('exhibition-entry');
       const title=page.querySelector('h1');
-      if(entry.online&&entry.url){
+      if(!title.classList.contains('research-poster-heading')){
         const row=el('div',{class:'exhibition-title-row'});
-        const jump=el('a',{href:entry.url,target:'_blank',rel:'noopener noreferrer',title:'进入线上展览','aria-label':'进入线上展览',text:'↗'});
-        title.before(row);row.append(title,jump);
+        title.before(row);row.append(title);
+        if(entry.online&&entry.url)row.append(el('a',{class:'exhibition-jump',href:entry.url,target:'_blank',rel:'noopener noreferrer',title:'进入线上展览','aria-label':'进入线上展览',text:'↗'}));
       }
     }
     if(entry.titleLang)page.querySelector('h1')?.setAttribute('lang',entry.titleLang);

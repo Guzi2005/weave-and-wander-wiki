@@ -569,10 +569,14 @@ img[src$="/minghuaji/minghuaji.png"],.research-card-site-logo .research-cover:ha
 .composition-canvas{touch-action:none;user-select:none;height:54dvh;background:repeating-conic-gradient(#deded8 0 25%,#f4f3ee 0 50%) 0/22px 22px;cursor:grab}
 .composition-canvas svg{display:block;width:100%;height:100%}
 .composition-canvas circle{cursor:move}
-#view.wiki-entry-reading .exhibition-entry h1:not(.research-poster-heading){font-size:clamp(1.38rem,2.6vw,2rem);line-height:1.35;margin-block:.6rem}
-.exhibition-title-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
-#view .exhibition-title-row>a{display:grid;place-items:center;width:2.7rem;aspect-ratio:1;flex:none;background:var(--indigo);color:white;text-decoration:none;font:1.55rem/1 sans-serif;border-radius:.4rem}
-#view .exhibition-title-row>a:hover{filter:brightness(1.2)}
+#view.wiki-entry-reading .exhibition-entry h1:not(.research-poster-heading){font-size:clamp(1.75rem,1.4rem + 1.45vw,2.65rem);line-height:1.3;margin:.6rem 0;min-width:0;overflow-wrap:anywhere}
+.exhibition-title-row{display:flex;align-items:center;gap:.45rem}
+#view .exhibition-entry .research-action{flex:none;width:1.75rem;height:1.75rem;border-radius:.35rem;background:transparent;color:var(--sage,#217b72);position:relative}
+#view .exhibition-entry .research-action:is(:hover,:focus-visible){background:var(--sage,#217b72);color:white}
+.exhibition-entry .research-action .ui-line-icon{width:1rem;height:1rem}
+@media(pointer:coarse){.exhibition-entry .research-action::after{content:"";position:absolute;inset:-8px}}
+#view .exhibition-title-row>.exhibition-jump{display:grid;place-items:center;margin-left:auto;width:2.7rem;aspect-ratio:1;flex:none;background:var(--indigo);color:white;text-decoration:none;font:1.55rem/1 sans-serif;border-radius:.4rem}
+#view .exhibition-jump:hover{filter:brightness(1.2)}
 #view .exhibition-units>section>h2{font-size:1.15rem;margin-top:1.1rem;border:0}
 .composition-canvas{display:grid;place-items:center;grid-template:100% / 100%}
 .composition-canvas svg.composition-frame{width:auto;max-width:100%;height:auto;max-height:100%;outline:1px dashed #435b56;overflow:hidden}
