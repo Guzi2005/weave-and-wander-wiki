@@ -114,7 +114,7 @@ function svgNode(tag, attrs = {}, text) {
   return node;
 }
 
-export function mountAdminPageWorkspace({container, api, notice, onCount}) {
+export function mountAdminPageWorkspace({container, api, notice, onCount, production=false}) {
   const prefix = `pw-${++workspaceSequence}`;
   let catalog = [], items = [], rows = [], edges = [];
   let rowById = new Map(), catalogById = new Map();
@@ -217,7 +217,12 @@ export function mountAdminPageWorkspace({container, api, notice, onCount}) {
   const intakeContainer = el('div');
   root.append(heading, intakeContainer, scopeBar, toolbar, viewBar, message, error, bulkBar, tagSuggestions, results, pager, dialog);
   container.append(root);
-  mountPageIntake({container: intakeContainer, api, reload: load});
+  if (production) {
+    headingCopy.replaceChildren(el('h2','pw-title','站内页面'),el('p','pw-muted','打开条目即可在原页编辑，保存后列表自动更新。'));
+    scopeBar.remove(); newButton.remove(); statusFilter.closest('label')?.remove();
+    search.placeholder='搜索标题、编号、简介或标签';
+    categoryFilter.closest('label')?.querySelector('.pw-field-label')?.replaceChildren('分类');
+  } else mountPageIntake({container: intakeContainer, api, reload: load});
 
   function hiddenByHost() {
     for (let node = container; node; node = node.parentElement) {
@@ -317,6 +322,25 @@ export function mountAdminPageWorkspace({container, api, notice, onCount}) {
     }
   }
 
+  // 浏览器内的保存通知立即刷新。其他设备只轮询版本，避免重复下载全库。
+  let lastRevision, checking=false;
+  async function refreshIfVisible(event) {
+    if (hiddenByHost() || document.hidden || busy || editor || checking) return;
+    if (event?.type==='storage' && event.key!=='ww-catalog-change') return;
+    if (event) return load();
+    if (loading) return;
+    checking=true;
+    try {
+      const {revision}=await api('/api/research/version');
+      if (revision!==lastRevision && !loading && !hiddenByHost()) await load();
+    } catch (reason) { report('自动刷新失败，'+errorText(reason),true); }
+    finally { checking=false; }
+  }
+  window.addEventListener('storage',refreshIfVisible);
+  window.addEventListener('focus',refreshIfVisible);
+  document.addEventListener('visibilitychange',refreshIfVisible);
+  if (production) window.setInterval(refreshIfVisible,15000);
+
   async function load() {
     if (busy || editor?.uploading) { deferredLoad = true; return; }
     const version = ++loadVersion;
@@ -326,20 +350,22 @@ export function mountAdminPageWorkspace({container, api, notice, onCount}) {
     syncControls();
     if (!loaded) renderResults();
     try {
-      const [bootstrap, research, relations, workspace] = await Promise.all([
-        api('/api/library/bootstrap'), api('/api/research'), api('/api/relations'), api('/api/admin/page-workspace'),
+      const [bootstrap, relations, workspace] = await Promise.all([
+        api('/api/library/bootstrap'), api('/api/relations'), production ? {items:[]} : api('/api/admin/page-workspace'),
       ]);
       if (version !== loadVersion) return;
-      if (!Array.isArray(workspace.items) || !Array.isArray(research.resources) || !Array.isArray(relations.relations)) {
+      const resources=bootstrap.data?.researchResources;
+      if (!Array.isArray(workspace.items) || !Array.isArray(resources) || !Array.isArray(relations.relations)) {
         throw new Error('资料接口返回格式不完整，未替换现有列表。');
       }
-      const nextCatalog = buildPageCatalog(bootstrap, research.resources, relations.relations);
+      const nextCatalog = buildPageCatalog(bootstrap, resources, relations.relations);
       // Validate the model result before replacing the visible cache.
       mergePageRows(nextCatalog, workspace.items);
       catalog = nextCatalog; items = workspace.items;
       rebuildRows();
       loaded = true;
-      report(`已读取 ${rows.length} 项。站内正文与工作区管理信息分开保存。`);
+      lastRevision=resources.reduce((sum,row)=>sum+(Number(row.revision)||0),0);
+      report(production?'':`已读取 ${rows.length} 项。站内正文与工作区管理信息分开保存。`);
     } catch (reason) {
       if (version !== loadVersion) return;
       report(`读取失败：${errorText(reason)}${loaded ? ' 仍显示上次成功读取的资料。' : ' 可点击「刷新」重试。'}`, true);
@@ -502,6 +528,22 @@ export function mountAdminPageWorkspace({container, api, notice, onCount}) {
   }
 
   function renderTable(slice) {
+    if (production) {
+      const wrap=el('div','pw-table-wrap'),table=el('table','pw-table pw-live-table');
+      const header=table.createTHead().insertRow();
+      for (const title of ['站内页面','类型','分类','简介','来源']) header.append(el('th','',title));
+      const body=table.createTBody();
+      for (const row of slice) {
+        const tr=body.insertRow();
+        tr.insertCell().append(link(row.title,row.href));
+        tr.insertCell().append(tagChip(row.type));
+        tr.insertCell().textContent=row.category||'—';
+        tr.insertCell().textContent=shortText(row.excerpt,90)||'—';
+        if (row.sourceUrl) tr.insertCell().append(link('原文',row.sourceUrl));
+        else tr.insertCell().textContent='—';
+      }
+      wrap.append(table);results.append(wrap);return;
+    }
     const wrap = el('div', 'pw-table-wrap');
     wrap.tabIndex = 0;
     wrap.setAttribute('role', 'region');
@@ -586,7 +628,7 @@ export function mountAdminPageWorkspace({container, api, notice, onCount}) {
     slice.forEach(row => {
       const card = el('article', 'pw-card');
       card.classList.toggle('is-selected', selected.has(row.id));
-      const open = button('', () => openEditor(row), 'pw-card-open');
+      const open = production ? link('',row.href,'pw-card-open') : button('', () => openEditor(row), 'pw-card-open');
       open.dataset.pwWrite = '';
       const content = el('span', 'pw-card-body');
       content.append(el('span', 'pw-card-kicker', `${row.type || '资料'} · ${row.category || '未分类'}`),
@@ -599,7 +641,7 @@ export function mountAdminPageWorkspace({container, api, notice, onCount}) {
       const footer = el('div', 'pw-card-footer');
       const choose = el('label', 'pw-card-choose');
       choose.append(checkbox(row, checked => card.classList.toggle('is-selected', checked)), el('span', '', row.status || '待整理'));
-      footer.append(choose);
+      if(!production)footer.append(choose);
       footer.append(row.published ? link('打开页面', row.href) : el('span', 'pw-origin pw-origin-draft', '待录入资料'));
       card.append(open, footer); gallery.append(card);
     });
@@ -687,7 +729,7 @@ export function mountAdminPageWorkspace({container, api, notice, onCount}) {
     if (graphFocus) {
       const row = rowById.get(graphFocus);
       inspector.append(el('span', 'pw-eyebrow', '当前聚焦'), el('h3', '', row.title), el('p', 'pw-muted', `${scope.rows.length - 1} 个筛选内邻居 · ${scope.incident.length} 条关系${scope.excluded ? `；另有 ${scope.excluded} 条关系被筛选排除` : ''}`));
-      const edit = button('编辑工作区信息', () => openEditor(row)); edit.dataset.pwWrite = ''; inspector.append(edit);
+      if(!production)inspector.append(button('编辑工作区信息', () => openEditor(row)));
       if (row.published) inspector.append(link('打开页面', row.href));
       const list = el('ul', 'pw-neighbors');
       for (const edge of scope.incident) {
@@ -716,6 +758,7 @@ export function mountAdminPageWorkspace({container, api, notice, onCount}) {
   }
 
   function openEditor(row = null, patch = {}, focusSection = '') {
+    if (production) { if(row?.href)link('',row.href).click(); return; }
     if (busy || loading || !loaded || editor?.uploading) return;
     if (editor && editor.dirty && !window.confirm('有一份未保存的编辑。放弃它并打开另一份资料？')) { resumeEditor(); return; }
     const initial = rowPayload(row || {type: PAGE_TYPES[0] || '', status: PAGE_STATUSES[0] || '待整理'});

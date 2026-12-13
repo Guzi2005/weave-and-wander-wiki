@@ -132,7 +132,12 @@ test('立陶宛国家博物馆与官网双向关联，馆舍、馆标及首页�
   assert.equal(museum.institutionType,'博物馆');
   assert.equal(museum.regionId,'world-440');
   assert.equal(site.url,'https://lnm.lt/en/');
-  assert.deepEqual(site.relatedResources,[museum.id]);
+  const workshop=entries.find(r=>r.id==='lnm-textile-workshop');
+  assert.equal(workshop.parentInstitutionId,museum.id);
+  assert.equal(workshop.institutionType,'复原工作室');
+  assert.ok(readFileSync(new URL('../public'+workshop.cover,import.meta.url)).length);
+  assert.deepEqual(workshop.relatedResources,[site.id]);
+  assert.deepEqual(site.relatedResources,[museum.id,workshop.id]);
   assert.deepEqual(museum.relatedResources,[site.id]);
   assert.equal(site.siteImages[0].src,museum.logo);
   const images=new Set([museum.cover,...site.siteImages.map(i=>i.src)]);

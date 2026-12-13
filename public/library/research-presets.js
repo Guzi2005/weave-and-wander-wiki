@@ -91,10 +91,24 @@ const presets=[
     names:[{lang:'lt',text:lnmName},{lang:'en',text:'National Museum of Lithuania'}],
     logo:lnmLogo,cover:lnmLogo,coverFit:'contain',siteSplit:30,
     siteImages:[{src:lnmLogo,alt:'立陶宛国家博物馆标志'},{src:'/assets/research/lnm/home.png',alt:'立陶宛国家博物馆英文首页'}],
-    relatedResources:['national-museum-of-lithuania'],curated:true,summaryOrigin:'original-edited',
+    relatedResources:['national-museum-of-lithuania','lnm-textile-workshop'],curated:true,summaryOrigin:'original-edited',
     summary:'立陶宛国家博物馆官网提供立陶宛语和英语页面。首页按展馆列出展览和活动，也可从虚拟博物馆（Virtual museum）进入线上展览。',
     sections:[{key:'textile-workshop',title:'纺织品复原工作坊',origin:'original-edited',text:'英文首页底部的研究（Research）栏目中，馆藏（Collections）介绍各类收藏。纺织品复原工作坊（Textile reconstruction workshop）链接通往立陶宛语页面 Tekstilės atkūrimo dirbtuvės，介绍如何根据历史样本复原 18 世纪至 20 世纪初的农民节庆服装。'}],
     sources:[lnmSource('National Museum of Lithuania','en/'),lnmSource('Collections','en/collections/'),lnmWorkshop()]
+  },
+  {
+    id:'lnm-textile-workshop',kind:'institutions',institutionType:'复原工作室',
+    title:'纺织品复原工作坊',names:[{lang:'lt',text:'Tekstilės atkūrimo dirbtuvės'},{lang:'en',text:'Textile reconstruction workshop'}],
+    parentInstitutionId:'national-museum-of-lithuania',parentDepartment:'民族文化与人类学藏品部',
+    country:'立陶宛',place:'立陶宛 · 维尔纽斯',regionId:'world-440',nodeRefs:['#/region/world-440'],
+    url:lnmWorkshop().url,relatedResources:['lnm-lt'],logo:lnmLogo,cover:'/assets/research/lnm/workshop-loom.jpg',
+    buildingName:'工作坊的手工织机',logoBox:[435,12,810,217],curated:true,summaryOrigin:'original-edited',
+    summary:'纺织品复原工作坊于 2007 年在立陶宛国家博物馆民族文化与人类学藏品部成立，复制和复原 18 世纪至 20 世纪初的农民节庆服饰。',
+    sections:[
+      {key:'reconstruction',title:'从样本到成衣',origin:'original-edited',text:'馆员从藏品中选取服装和面料样本，再对照图像、文字记录和研究文献核实细节。织工在手织机上织出麻布、毛织物和半毛织物，裁缝按旧衣的裁片和缝法制作成衣。刺绣、编结、制鞋和首饰工匠也参与复原，最后由馆员搭配成套。'},
+      {key:'materials',title:'用料与染色',origin:'original-edited',text:'今天能取得的纤维原料与 19 世纪已有差异。工作坊沿用传统织机，用植物染料和市售染料染色。部分衣片和装饰采用与当年用料相近的机制面料及辅料。'}
+    ],
+    sources:[lnmWorkshop(),lnmSource('工作坊织机','wp-content/uploads/2021/06/tekstiles-atkurimo-dirbtuves4-scaled.jpg'),lnmSource('National Museum of Lithuania','en/')]
   },
   {
     id:'zhongbo',kind:'websites',title:'中博网',url:zhongboHome,

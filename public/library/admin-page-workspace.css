@@ -333,3 +333,7 @@ dialog.pw-dialog {
 @media (prefers-reduced-motion: reduce) {
   .pw-workspace *, .pw-dialog * { scroll-behavior: auto; }
 }
+
+.pw-workspace .pw-live-table { min-width: 680px; }
+.pw-live-table td:first-child { width: 28%; overflow-wrap: anywhere; }
+.pw-live-table td:nth-child(4) { width: 40%; }

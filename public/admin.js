@@ -10,7 +10,7 @@ const labels={records:'档案条目',media:'图像管理',users:'人员账户',a
 const columns={records:['条目','类别','状态','操作'],users:['账户','权限','操作'],applications:['申请人','申请说明','申请时间','操作'],invites:['编号','到期时间','使用状态','操作']};
 const placeholders={records:'搜索标题或条目编号',users:'搜索用户名或邮箱',applications:'搜索申请人或申请说明',invites:'搜索邀请编号或状态'};
 const tabPermissions={pages:'content',records:'content',media:'content',users:'users',applications:'users',invites:'invites'};
-const accountsOnly=document.querySelector('meta[name="ww-public"]')?.content==='true';
+const production=document.querySelector('meta[name="ww-public"]')?.content==='true';
 const data={records:[],media:[],users:[],applications:[],invites:[]};
 let self,tab,page=0,editing,accessTarget,loadVersion=0,mediaTable,pageWorkspace;
 const pageSize = 20;
@@ -37,7 +37,7 @@ async function load() {
     }
     $('#pages-panel').hidden=false;
     pageWorkspace ??= mountAdminPageWorkspace({
-      container: $('#pages-panel'), api, notice,
+      container: $('#pages-panel'), api, notice, production,
       onCount: count => { document.querySelector('[data-tab="pages"] b').textContent=String(count); },
     });
     await pageWorkspace.load();
@@ -80,10 +80,10 @@ async function initialize(){
   const {user}=await api('/api/auth/session');
   self=user?.id;
   $('#review-link').hidden=!hasPermission(user,'reviews');
-  $('#book-link').hidden=accountsOnly||!hasPermission(user,'content');
+  $('#book-link').hidden=production||!hasPermission(user,'content');
   for(const button of document.querySelectorAll('[data-tab]')){
     const key=button.dataset.tab;
-    button.hidden=!hasPermission(user,tabPermissions[key]) || (accountsOnly && (key==='records'||key==='pages'));
+    button.hidden=!hasPermission(user,tabPermissions[key]) || (production && key==='records');
     if(!tab&&!button.hidden)tab=key;
   }
   if(!tab && $('#review-link').hidden){

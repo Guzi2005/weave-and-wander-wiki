@@ -72,3 +72,14 @@ test('胶囊颜色在视图与刷新之间保持稳定', () => {
     assert.ok(TAG_COLORS.includes(tagColor(label)));
   }
 });
+
+test('正式站管理目录读取站内更新的机构资料和隶属关系',()=>{
+  const id='lnm-textile-workshop';
+  const rows=buildPageCatalog(bootstrap,[{id,kind:'institutions',title:'复原工作坊修订稿',summary:'更新后的简介',institutionType:'复原工作室',parentInstitutionId:'national-museum-of-lithuania'}]);
+  const matches=rows.filter(row=>row.href.endsWith('/'+id));
+  assert.equal(matches.length,1);
+  assert.equal(matches[0].title,'复原工作坊修订稿');
+  assert.equal(matches[0].excerpt,'更新后的简介');
+  assert.equal(matches[0].category,'复原工作室');
+  assert.ok(matches[0].links.some(ref=>ref.target.endsWith('/national-museum-of-lithuania')));
+});

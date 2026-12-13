@@ -85,6 +85,10 @@ export async function handleResearch(request,env,load){
   const path=new URL(request.url).pathname,db=env.ACCOUNTS;
   try{
     if(['GET','HEAD'].includes(request.method)){
+      if(path==='/api/research/version'){
+        const {revision}=await db.prepare('SELECT COALESCE(SUM(revision),0) AS revision FROM research_entries').first();
+        return reply(200,{revision});
+      }
       if(path==='/api/research')return reply(200,{resources:overlay((await load()).researchBase,await rows(db))});
       const media=mediaPath.exec(path);
       if(!media)return failure(404,'资源不存在');

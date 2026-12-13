@@ -185,6 +185,9 @@ async function api(path, options = {}) {
   if (!res.ok) {
     throw new Error((body && body.error) || `请求失败（${res.status}）`);
   }
+  if (/^\/api\/(research|records|library|relations|admin\/section-edits)(\/|$)/.test(path) && !['GET','HEAD'].includes((options.method||'GET').toUpperCase())) {
+    try { localStorage.setItem('ww-catalog-change',String(Date.now())); } catch { /* 后台回到前台时也会重新读取 */ }
+  }
   return body;
 }
 

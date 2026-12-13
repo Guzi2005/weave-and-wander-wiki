@@ -46,7 +46,7 @@ export function buildPageCatalog(bootstrap, resources = [], relations = []) {
       status: '已录入', published: true, revision: 0,
       tags: [...new Set([...(record?._tagIds || []).map(tag => tagNames.get(tag)).filter(Boolean), ...(calendar?.tags || [])])],
       sourceUrl: resource?.url || record?.source?.url || '', cover,
-      excerpt: '', notes: '', uncertainties: '', attachments: [],
+      excerpt: resource?.summary || '', notes: '', uncertainties: '', attachments: [],
       links: node.edges.filter(edge => !edge.reverse).map(edge => ({target: canonical(edge.href), label: edge.label})),
       updatedAt: record?.updated_at || resource?.updated_at || '',
     });
