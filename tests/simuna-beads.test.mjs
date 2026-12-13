@@ -43,7 +43,7 @@ test('Simuna beads build four visible strands at the specified neck and chest an
   ]);
   assert.equal(group.userData.neckY, 1.949);
   assert.equal(group.userData.chestZ, .197);
-  close(group.userData.shortMinY, 1.89, 'short strands must stop at the collarbone');
+  close(group.userData.shortMinY, 1.916, 'short strands must stop at the collarbone');
   const redMins = group.userData.redMinY.slice().sort((a, b) => a - b);
   close(redMins[0], 1.80, 'lower red strand');
   close(redMins[1], 1.84, 'upper red strand');
@@ -73,7 +73,7 @@ test('red and multicolor switches and beadSize/drop multipliers are honoured', (
   assert.equal(noRed.children.length, 2);
   assert.equal(noRed.userData.red, false);
   assert.equal(noRed.getObjectByName('SimunaRed1'), undefined);
-  close(boxOf(noRed).min.y, 1.89, 'only multicolor rows remain');
+  close(boxOf(noRed).min.y, 1.916, 'only multicolor rows remain');
 
   const noMulti = buildSimunaBeads({multicolor:false});
   assert.equal(noMulti.children.length, 2);
@@ -95,7 +95,7 @@ test('red and multicolor switches and beadSize/drop multipliers are honoured', (
 
   const halfDrop = buildSimunaBeads({drop:.5});
   close(boxOf(halfDrop).min.y, 1.949 - (1.949 - 1.80) * .5, 'drop scales the red descent');
-  close(halfDrop.userData.shortMinY, 1.949 - (1.949 - 1.89) * .5, 'drop scales the collar descent');
+  close(halfDrop.userData.shortMinY, 1.949 - (1.949 - 1.916) * .5, 'drop scales the collar descent');
 
   const normal = buildSimunaBeads();
   const large = buildSimunaBeads({beadSize:1.5});
@@ -163,7 +163,7 @@ test('four Simuna presets join the bead editor without moving the Ainu examples'
   }
 
   const multicolorPresets = presets.filter(item => item.role === 'multicolor');
-  const expectedColors = new Set(['#f2eee4', '#c22f37', '#e78b9d', '#74b8c0', '#3d6ca8']);
+  const expectedColors = new Set(['#fff4e8', '#86243a', '#e89798', '#387c7e', '#374569']);
   for (const preset of multicolorPresets) {
     const colors = new Set(preset.beads.map(item => item.color));
     assert.deepEqual(colors, expectedColors);
@@ -177,4 +177,25 @@ test('four Simuna presets join the bead editor without moving the Ainu examples'
       return color.r > color.g && color.r > color.b && item.transmit >= .5;
     }));
   }
+});
+
+test('Simuna strands descend to the front, lag behind a turn and settle with fixed napes',()=>{
+  const root=buildSimunaBeads();
+  const samples=root.children.map(group=>{
+    const mesh=group.children.find(c=>c.isInstancedMesh);
+    const cord=group.children[0].geometry.attributes.position;
+    const a=mesh.instanceMatrix.array;
+    const back=16*Math.floor(mesh.count/2);
+    assert.ok(a[back+13]>a[13]+.05);
+    return {a,rest:a.slice(),back,cord,cordRest:cord.array.slice()};
+  });
+  assert.ok(root.userData.advance(1/60,.18));
+  for(const {a,rest,back,cord,cordRest} of samples){
+    assert.ok(a[12]<rest[12]);
+    assert.equal(a[back+12],rest[back+12]);
+    assert.ok(cord.array[0]<cordRest[0]);
+  }
+  for(let i=0;i<300;i++)root.userData.advance(1/60);
+  assert.equal(root.userData.advance(1/60),false);
+  for(const {a,rest} of samples)assert.deepEqual(a,rest);
 });

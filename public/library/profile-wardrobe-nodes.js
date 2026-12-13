@@ -799,7 +799,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       return;
     }
 
-    smoothUnderbody = attachSmoothUnderbody(model);
+    smoothUnderbody = attachSmoothUnderbody(model,{coveredShoulders:mode==='chaobu'});
     if(mode==='chaobu'){
       garmentGroup=buildChaobu({...presetObj.params,...(topTint?{color:topTint}:{}),...(bottomTint?{trim:bottomTint}:{}),model});
     }else if (mode === 'qipao') {
@@ -1086,6 +1086,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       if (animating || Math.abs(umbrellaState.swayV) + Math.abs(umbrellaState.swayA) > 1e-4) moved = true;
     }
     syncShoulders();
+    if(simunaNeck?.userData.advance(dt,turn,reset))moved=true;
     if(estonian?.userData.advance?.(dt,turn,reset))moved=true;
     return moved;
   }

@@ -339,6 +339,13 @@ export function buildEstonianBlouse(options={}){
      sample(b,leaf).lerp(sample(b+1,rowEnd),row-b);
      const nx=-sin(angle),nz=cos(angle);
      leaf.x+=.008*nx;leaf.z+=.009*nz;leaf.y+=.005;
+     // Simuna's folded points turn outwards, clear of the brass clasp.
+     if(p.simuna&&piece===front){
+       const opening=1-T.MathUtils.smoothstep(k,0,6);
+       leaf.x+=half*.078*opening;
+       leaf.y+=.062*opening;
+       leaf.z-=.018*opening;
+     }
    }
    // Stiffen the doubled outer edge across the small neckline gathers.
    for(let i=0;i<=40;i++){

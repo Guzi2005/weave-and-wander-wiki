@@ -73,3 +73,16 @@ test('朝布左右袖山在不同袖长下都盖住锁骨外段和肩峰',()=>{
     }
   }
 });
+
+test('穿雨袍时省去肩部网格，换回素体时恢复完整手臂',async()=>{
+  const {attachSmoothUnderbody}=await import('../public/library/garment-patterns-model.js');
+  const avatar=new T.Group();
+  for(const coveredShoulders of [true,false]){
+    const body=attachSmoothUnderbody(avatar,{coveredShoulders});
+    for(const side of ['L','R']){
+      const box=new T.Box3().setFromObject(body.getObjectByName('PreviewArm'+side));
+      assert.ok(coveredShoulders?box.max.y<1.7:box.max.y>1.9);
+      assert.ok(box.min.y<1.3);
+    }
+  }
+});

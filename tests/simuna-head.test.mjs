@@ -66,9 +66,7 @@ test('defaults build a Head-local group with navy brocade crown, silver edge, ea
   assert.ok(model.getObjectByName('SimunaCrown'));
   assert.ok(model.getObjectByName('SimunaCrownLining'));
   assert.ok(model.getObjectByName('SimunaSilverRim'));
-  assert.ok(model.getObjectByName('SimunaGoldEdge'));
-  assert.ok(model.getObjectByName('SimunaEarPointTipL'));
-  assert.ok(model.getObjectByName('SimunaEarPointTipR'));
+  assert.ok(model.getObjectByName('SimunaCrownSeam'));
   assert.ok(model.getObjectByName('SimunaBow'));
   assert.ok(model.getObjectByName('SimunaBraid'));
 
@@ -123,8 +121,7 @@ test('colour arguments are normalized and reach the crown, satin and hair materi
   const silver = model.getObjectByName('SimunaSilverRim').material;
   assert.ok(silver.metalness > 0.85);
   assert.ok(silver.roughness < 0.35);
-  const gold = model.getObjectByName('SimunaGoldEdge').material;
-  assert.ok(gold.metalness > 0.7);
+  assert.equal(model.getObjectByName('SimunaCrownSeam').material,model.getObjectByName('SimunaCrown').material);
 });
 
 test('invalid colours and multipliers fall back or clamp instead of producing NaN geometry', () => {
@@ -190,27 +187,22 @@ test('crown rides outside the HairCap surface and the silver brow line is gently
 
   const crownData = model.getObjectByName('SimunaHat').userData.crown;
   assert.ok(crownData.frontBrowY > 0.38);
-  assert.ok(crownData.earPeakY > crownData.frontBrowY + 0.10);
+  assert.ok(crownData.earTipY < crownData.frontBrowY - .12);
 });
 
-test('two pointed corners sit above the ears, with silver finials on both sides', () => {
-  const model = buildSimunaHead({ braid: false });
-  const crownPosition = model.getObjectByName('SimunaCrown').geometry.getAttribute('position');
-  const point = new T.Vector3();
-  let leftPeak = 0, rightPeak = 0;
-  for (let i = 0; i < crownPosition.count; i++) {
-    point.fromBufferAttribute(crownPosition, i);
-    if (point.x < -0.15) leftPeak = Math.max(leftPeak, point.y);
-    if (point.x > 0.15) rightPeak = Math.max(rightPeak, point.y);
-  }
-  assert.ok(leftPeak > 0.5, `left ear point at ${leftPeak}`);
-  assert.ok(rightPeak > 0.5, `right ear point at ${rightPeak}`);
-  assert.ok(Math.abs(leftPeak - rightPeak) < 0.002, 'the pair of points is symmetric');
-
-  const tipL = model.getObjectByName('SimunaEarPointTipL');
-  const tipR = model.getObjectByName('SimunaEarPointTipR');
-  assert.ok(tipL.position.y > 0.5 && tipR.position.y > 0.5);
-  assert.ok(tipL.position.x < -0.18 && tipR.position.x > 0.18);
+test('Pottmüts has an upright forehead and a roof sloping down towards the nape',()=>{
+  const model=buildSimunaHead({braid:false});
+  const pos=model.getObjectByName('SimunaCrown').geometry.attributes.position;
+  const peak=(z,sign)=>{
+    let y=0;
+    for(let i=0;i<pos.count;i++){
+      if(sign*(pos.getZ(i)-z)>0)y=Math.max(y,pos.getY(i));
+    }
+    return y;
+  };
+  assert.ok(peak(.24,1)>.70);
+  assert.ok(peak(.18,1)>peak(-.22,-1)+.11);
+  assert.ok(!model.getObjectByName('SimunaGoldEdge'));
 });
 
 test('single plait is three interlaced strands with real crossing amplitude and a tie', () => {
@@ -238,7 +230,7 @@ test('single plait is three interlaced strands with real crossing amplitude and 
   const allX = strands.flatMap(strand => strand.userData.centerline.map(p => p[0]));
   assert.ok(Math.max(...allX) - Math.min(...allX) > 0.07, 'plait has visible width');
   const braid = model.getObjectByName('SimunaBraid');
-  assert.ok(braid.userData.turns >= 6);
+  assert.equal(braid.userData.turns,3);
   assert.equal(braid.userData.strands, 3);
   assert.ok(model.getObjectByName('SimunaBraidTie'));
   assert.ok(model.getObjectByName('SimunaBraidRoot'));
@@ -259,7 +251,7 @@ test('braid starts at the nape clear of the skull and hangs behind the body', ()
         const { r, az, el } = radial(point);
         assert.ok(r > scalpRadius(az, el) + 0.01, 'braid root clears the HairCap');
       }
-      if (y < -0.05) assert.ok(z < -0.26, 'braid hangs behind the back');
+      if (y < -0.05) assert.ok(z < -0.22, 'braid hangs behind the back');
     }
   }
 });

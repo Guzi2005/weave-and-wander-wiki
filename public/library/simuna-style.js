@@ -18,7 +18,12 @@ const all={...apronDefaults,...jewel,hatColor,ribbonColor,ribbonLength,hairColor
  hat:true,braid:true,apron:true,buttonSize:1,shirtWidth:1,hemEase:1,sleeveEase:1};
 export function simunaOutfit(p,head){
  const group=estonianOutfit({...simunaLook,...p,simunaApron:p.apron===false?'off':'on'});
- group.add(buildSimunaBeads(p));
+ const beads=buildSimunaBeads(p),cloth=group.userData.advance;
+ group.add(beads);
+ group.userData.advance=(...args)=>{
+   const clothMoved=cloth?.(...args);
+   return beads.userData.advance(...args)||clothMoved;
+ };
  if(head)head.add(buildSimunaHead(p));
  else{
    const cap=buildSimunaHead(p);
@@ -30,8 +35,8 @@ export function simunaOutfit(p,head){
 export const simunaSpecs={
  simuna:['西穆纳女装 · Simuna','simuna',all,simunaOutfit,'服装版型','garment-patterns',1.54,2.02,'北爱沙尼亚西穆纳教区，19 世纪中叶女装复原搭配。白短衫的红蓝绣带下接花边，红色织带下方另有细带系住蓝围裙。珠序、铜色圆扣和单辫是按照片及搭配要求制作的近似。鞋履沿用站内深色系带鞋。',url],
  'simuna-apron':['细带围裙 · Põll','apron',apronDefaults,buildSimunaApron,'服装版型','garment-patterns',1.39,1,'蓝布上缘与细带下缘共用缝合点，裙身转动时，围裙下摆随裙面摆动。',url+'#poll'],
- 'simuna-beads':['四串珠链 · Simuna','beads',jewel,buildSimunaBeads,'民族挂件','ethnic-pendants',.66,1.86,'两串短彩珠位于锁骨，两串红珠垂在胸前。可在串珠编辑器中分别打开四份西穆纳预设修改珠序。',url+'#ehted'],
- 'simuna-hat':['蓝缎帽 · Pottmüts','hat',{hatColor,ribbonColor,ribbonLength},p=>buildSimunaHead({...p,braid:false}),'帽子','hats',1.53,2.08,'蓝色织锦帽沿额头包边，帽后系粉色宽缎带。转到背面查看垂带。',url+'#peakatted'],
+ 'simuna-beads':['四串珠链 · Simuna','beads',jewel,buildSimunaBeads,'民族挂件','ethnic-pendants',.66,1.86,'两串彩珠贴近锁骨，浅色珠与深色珠组交错。两串红色双锥珠由翻领下垂至铜扣上下。珠序按正面近照推定，后颈沿用可见的重复单元。可在串珠编辑器中分别打开四份西穆纳预设修改珠序。',url+'#ehted'],
+ 'simuna-hat':['蓝缎帽 · Pottmüts','hat',{hatColor,ribbonColor,ribbonLength},p=>buildSimunaHead({...p,braid:false}),'帽子','hats',1.53,2.08,'蓝色织锦帽前高后低，包边从额头下探到耳侧，帽后折出两幅粉色宽缎带。转到背面查看垂带。',url+'#peakatted'],
  'simuna-braid':['单麻花辫 · Simuna','braid',{hairColor,braidLength},p=>buildSimunaHead({...p,hat:false}),'发辫','braids',1.45,1.98,'三股编织。原图后发被宽带遮盖，单辫为试配发型。',url+'#peakatted']
 };
 export function simunaControls(p){

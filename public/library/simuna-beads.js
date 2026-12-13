@@ -3,19 +3,19 @@ import {beadMesh,beadWidth,WIDTHS} from '../experience/beads/mesh.js';
 import {SIMUNA_COLORS,SIMUNA_NECKLACE,SIMUNA_STRANDS} from '../experience/beads/necklace-simuna.js';
 
 const TAU = Math.PI * 2;
-const NECK_Y = 1.949;
-const CHEST_Z = .197;
+const NECK_Y = SIMUNA_NECKLACE.neckY;
+const CHEST_Z = SIMUNA_NECKLACE.chestZ;
 // Approximate the editor's millimetres in the stylized avatar's units.
 const MM = .0017;
 const X_AXIS = new T.Vector3(1, 0, 0);
-const BACK_Y = {multicolor:[1.943, 1.943], red:[1.930, 1.900]};
-const SHORT_MIN_Y = 1.89;
-const RED_MIN_Y = [1.84, 1.80];
+const BACK_Y = {multicolor:[1.989, 1.98], red:[1.938, 1.928]};
+const SHORT_MIN_Y = SIMUNA_NECKLACE.shortMinY;
+const RED_MIN_Y = SIMUNA_NECKLACE.redMinY;
 
 export const SIMUNA_BEAD_DEFAULTS = Object.freeze({
   red:true,
   multicolor:true,
-  redColor:'#c62828',
+  redColor:'#ae0b29',
   beadSize:1,
   drop:1,
 });
@@ -217,40 +217,27 @@ function applyCustomRows(rows, input) {
 }
 
 function baseLow(row) {
-  if (row.role !== 'red') return SHORT_MIN_Y+(row.layer===0?.019:0);
+  if (row.role !== 'red') return SHORT_MIN_Y+(row.layer===0?.014:0);
   return row.layer === 1 ? RED_MIN_Y[1] : RED_MIN_Y[0];
 }
 
-function surfaceFor(row, y) {
-  if (row.role === 'multicolor') {
-    const t = clamp((NECK_Y - y) / .062, 0, 1), s = smooth(t);
-    return {x:.117 + .012 * s, z:.105 + .066 * s};
-  }
-  const t = clamp((NECK_Y - y) / .15, 0, 1), s = smooth(t);
-  return {x:.126 + .071 * s, z:.106 + .091 * s};
-}
-
 function strandCurve(row, drop, beadRadius) {
-  const low = baseLow(row);
-  const backs = BACK_Y[row.role] ?? BACK_Y.multicolor;
-  const back = backs[row.layer] ?? backs[0];
-  const layerGap = row.layer === 1
-    ? row.role === 'multicolor' ? beadRadius * 3.4 + .004 : beadRadius + .004
-    : beadRadius + .0012;
+  const low = NECK_Y - (NECK_Y - baseLow(row))*drop;
+  const back = BACK_Y[row.role][row.layer];
+  const red = row.role==='red';
+  const gap = beadRadius + row.layer*.004;
   const points = [];
-  const segments = 144;
-  for (let i = 0; i < segments; i++) {
-    const phase = TAU * i / segments;
-    const u = (1 - Math.cos(phase)) / 2;
-    const baseY = low + (back - low) * smooth(u);
-    const y = NECK_Y - (NECK_Y - baseY) * drop;
-    const radius = surfaceFor(row, y);
-    points.push(new T.Vector3(
-      Math.sin(phase) * (radius.x + layerGap),
-      y,
-      Math.cos(phase) * (radius.z + layerGap) +
-        (row.role==='multicolor'?.032:.025)*Math.sin(phase)**2*Math.max(0,Math.cos(phase))*2,
-    ));
+  for(let i=0;i<144;i++){
+    const a=TAU*i/144, front=Math.cos(a), side=Math.sin(a);
+    // The nape supports both ends. The free span descends from each
+    // clavicle, with the long strands emerging from under the collar.
+    const weight=Math.max(0,front);
+    const support=back-(red?.038:.016)*side**2;
+    const y=T.MathUtils.lerp(support,low,weight**(red?2.2:1.65));
+    const x=side*((red?.121:.098)+gap+(red?.018:.008)*weight);
+    const z=front*((front<0?.09:red?.166+.017*row.layer:.096+.01*row.layer)+gap)
+      +weight*side**2*(red?.018:.016);
+    points.push(new T.Vector3(x,y,z));
   }
   const curve = new T.CatmullRomCurve3(points, true, 'centripetal', .5);
   curve.arcLengthDivisions = 720;
@@ -304,7 +291,7 @@ function buildStrand(row, {beadSize, drop, redColor, redTint}) {
     roughness:transparent ? .1 : .2,
     metalness:0,
     transparent,
-    opacity:transparent ? .72 : 1,
+    opacity:transparent ? .89 : 1,
     depthWrite:!transparent,
     side:T.DoubleSide,
   });
@@ -328,7 +315,7 @@ function buildStrand(row, {beadSize, drop, redColor, redTint}) {
     cursor += width;
     const point = curve.getPointAt(t % 1);
     const tangent = curve.getTangentAt(t % 1).normalize();
-    const scale = bead.size * MM * beadSize * (row.role==='multicolor'?1.36:1)/18;
+    const scale = bead.size * MM * beadSize * (row.role==='multicolor'?1.32:1.08)/18;
     dummy.position.copy(point);
     dummy.quaternion.setFromUnitVectors(X_AXIS, tangent);
     if (Number.isFinite(Number(bead.angle))) dummy.rotateX(Number(bead.angle) * Math.PI / 180);
@@ -382,6 +369,44 @@ function buildStrand(row, {beadSize, drop, redColor, redTint}) {
   return {group, meta:group.userData};
 }
 
+// Reduced pendulum for each free span. Keep the nape fixed and displace
+// the cord and instanced beads with the same mode, without rebuilding them.
+function suspendedSpan(group) {
+  const red=group.userData.role==='red';
+  const length=NECK_Y-group.userData.minY+.036;
+  const buffers=group.children.map(mesh=>{
+    const attr=mesh.isInstancedMesh?mesh.instanceMatrix:mesh.geometry.attributes.position;
+    const rest=attr.array.slice(), offset=mesh.isInstancedMesh?12:0;
+    const weights=Array.from({length:attr.count},(_,i)=>
+      smooth(clamp((rest[i*attr.itemSize+offset+2]-.012)/(red?.17:.096),0,1)));
+    return {attr,rest,offset,weights};
+  });
+  let angle=0,speed=0;
+  return (dt,turn,reset)=>{
+    if(!angle&&!speed&&!turn)return false;
+    if(reset)angle=speed=0;
+    else {
+      const elapsed=clamp(dt,0,.06), n=Math.ceil(elapsed*120);
+      angle=clamp(angle-(turn||0)*(red?.27:.12),-.24,.24);
+      for(let i=0;i<n;i++){
+        speed-= (12/length*Math.sin(angle)+7*speed)*elapsed/n;
+        angle+=speed*elapsed/n;
+      }
+      if(Math.abs(angle)+Math.abs(speed)<.0001)angle=speed=0;
+    }
+    const x=length*Math.sin(angle),rise=length*(1-Math.cos(angle));
+    for(const {attr,rest,offset,weights} of buffers){
+      for(let i=0;i<attr.count;i++){
+        const j=i*attr.itemSize+offset;
+        attr.array[j]=rest[j]+weights[i]*x;
+        attr.array[j+1]=rest[j+1]+weights[i]*rise;
+      }
+      attr.needsUpdate=true;
+    }
+    return true;
+  };
+}
+
 export function buildSimunaBeads(p = {}) {
   p = p && typeof p === 'object' ? p : {};
   const red = flag(p.red, SIMUNA_BEAD_DEFAULTS.red);
@@ -425,6 +450,12 @@ export function buildSimunaBeads(p = {}) {
     lowestY:bounds.isEmpty() ? null : bounds.min.y,
     strands:built,
     bbox:bounds.isEmpty() ? null : {min:bounds.min.toArray(), max:bounds.max.toArray()},
+  };
+  const spans=root.children.map(suspendedSpan);
+  root.userData.advance=(dt,turn=0,reset=false)=>{
+    let moved=false;
+    for(const span of spans)if(span(dt,turn,reset))moved=true;
+    return moved;
   };
   return root;
 }

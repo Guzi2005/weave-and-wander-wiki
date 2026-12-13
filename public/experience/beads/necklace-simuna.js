@@ -16,26 +16,24 @@ const GLASS = {
 };
 
 export const SIMUNA_COLORS = {
-  white:'#f2eee4',
-  red:'#c22f37',
-  pink:'#e78b9d',
-  cyan:'#74b8c0',
-  blue:'#3d6ca8',
+  white:'#fff4e8', red:'#86243a', pink:'#e89798', cyan:'#387c7e', blue:'#374569',
 };
 
 const bead = (finish, color, size) => ({shape:'round', material:'glass', color, size, ...GLASS[finish]});
-const multiSizes = [6, 5.5, 6.5, 6, 5.5, 6, 6.5, 5.5, 6, 6.5, 5.5, 6, 6];
 const redSizes = [13, 12.5, 14, 13, 12, 13.5, 13, 12.5, 14, 13, 12, 13.5];
 
+// Visible groups in 31025: pearl pairs with rose spacers, clusters of
+// wine glass and occasional dark teal. Repeat on the unseen neck side.
 const multiPatterns = [
-  ['white','red','pink','white','cyan','blue','pink','red','white','cyan','pink','blue','red'],
-  ['red','white','blue','pink','cyan','white','red','pink','blue','white','cyan','red','pink'],
+  ['white','white','pink','blue','red','pink','white','white','pink','red','cyan','pink'],
+  ['white','pink','red','cyan','pink','white','white','pink','blue','red','pink','white'],
 ];
 
 function multiBeads(pattern, offset = 0) {
-  return Array.from({length:65}, (_, i) => {
-    const finish = pattern[(i + Math.floor((i + offset) / pattern.length)) % pattern.length];
-    return bead(finish, SIMUNA_COLORS[finish], multiSizes[(i + offset) % multiSizes.length]);
+  const sizes = {white:6.8, pink:5.6, red:5.2, cyan:5.7, blue:5.7};
+  return Array.from({length:60}, (_, i) => {
+    const finish = pattern[(i + offset) % pattern.length];
+    return bead(finish, SIMUNA_COLORS[finish], sizes[finish]);
   });
 }
 
@@ -43,11 +41,11 @@ const redFinishes = ['ruby','bright','cherry','ruby','cherry','bright','ruby','c
 const redColors = ['#b01825','#d42c31','#8f1420','#c21f2a','#a31622','#dc3a3c'];
 
 function redBeads(count) {
-  return Array.from({length:count}, (_, i) => bead(
+  return Array.from({length:count}, (_, i) => ({...bead(
     redFinishes[i % redFinishes.length],
     redColors[(i + Math.floor(i / 3)) % redColors.length],
     redSizes[i % redSizes.length],
-  ));
+  ),shape:'bicone'}));
 }
 
 // Four independent designs so the editor can recolour, reorder or remove any
@@ -71,7 +69,7 @@ export const SIMUNA_STRANDS = [
     mode:'necklace',
     pinApex:true,
     length:40,
-    beads:multiBeads(multiPatterns[1], 4),
+    beads:multiBeads(multiPatterns[1]),
   },
   {
     id:'simuna-red-1',
@@ -81,7 +79,7 @@ export const SIMUNA_STRANDS = [
     mode:'necklace',
     pinApex:true,
     length:50,
-    beads:redBeads(38),
+    beads:redBeads(36),
   },
   {
     id:'simuna-red-2',
@@ -91,14 +89,14 @@ export const SIMUNA_STRANDS = [
     mode:'necklace',
     pinApex:true,
     length:56,
-    beads:redBeads(42),
+    beads:redBeads(40),
   },
 ];
 
 export const SIMUNA_NECKLACE = {
   neckY:1.949,
-  chestZ:.25,
-  shortMinY:1.89,
+  chestZ:.197,
+  shortMinY:1.916,
   redMinY:[1.84, 1.80],
   strands:SIMUNA_STRANDS,
 };

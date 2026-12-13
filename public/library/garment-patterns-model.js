@@ -450,14 +450,15 @@ const shoulderSections=[
   [.297,1.573, .175,1.548, .070, 1,1]
 ];
 
-export function addBareArms(group,skinMat){
+export function addBareArms(group,skinMat,coveredShoulders=false){
   const segments=32;
   for(const sign of [-1,1]){
-    const upper=shoulderSections.map(([x,y,ix,iy,r])=>[(y+iy)/2,(x+ix)/2,.006,(x-ix)/2,r]);
+    const sections=coveredShoulders?shoulderSections.slice(-2):shoulderSections;
+    const upper=sections.map(([x,y,ix,iy,r])=>[(y+iy)/2,(x+ix)/2,.006,(x-ix)/2,r]);
     const rings=upper.concat(ARM_PROFILE.filter(row=>row[0]<=1.5));
     const geometry=latheProfile(rings.map(([y,x,z,r,d])=>[y,sign*x,z,r,d]),segments);
     const pos=geometry.attributes.position,influence=[];
-    shoulderSections.forEach(([,y,,iy,,outer,inner],row)=>{
+    sections.forEach(([,y,,iy,,outer,inner],row)=>{
       for(let j=0;j<=segments;j++){
         const i=row*(segments+1)+j,t=(1+sign*Math.sin(tau*j/segments))*.5;
         pos.setY(i,lerp(iy,y,t));
@@ -472,7 +473,7 @@ export function addBareArms(group,skinMat){
   }
 }
 
-export function attachSmoothUnderbody(avatar) {
+export function attachSmoothUnderbody(avatar,{coveredShoulders=false}={}) {
   if (!avatar) return null;
   const existing = avatar.getObjectByName('SmoothUnderbody');
   if (existing) existing.removeFromParent();
@@ -491,7 +492,7 @@ export function attachSmoothUnderbody(avatar) {
   group.name = 'SmoothUnderbody';
   const skinMat = new T.MeshBasicMaterial({ color: skinColor, side: T.DoubleSide });
 
-  addBareArms(group,skinMat);
+  addBareArms(group,skinMat,coveredShoulders);
   // Smooth lower torso / waist skin core so boxy Aoqun hems look solid from below
   const torsoRings = [
     [1.52, 0, 0.004, 0.190, 0.125],

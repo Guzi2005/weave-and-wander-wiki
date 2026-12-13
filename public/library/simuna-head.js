@@ -6,7 +6,7 @@ import {
   scalpSurfacePoint,
 } from './scalp-surface.js';
 
-// Simuna female festive headdress: a low navy brocade crown with a flat,
+// Simuna female festive headdress: a high, sloping brocade crown with a flat,
 // gently arched silver brow band, points above the ears, and a pink satin bow
 // at the back whose two wide ribbons fall to the waist. The optional single
 // plait is a real three-strand weave and hangs behind the neck/back.
@@ -21,22 +21,22 @@ const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
 const { clamp, lerp, smoothstep } = T.MathUtils;
 
-const CROWN_CLEARANCE = 0.016;
+const CROWN_CLEARANCE = 0.024;
 const CROWN_THICKNESS = 0.0095;
 const LINING_CLEARANCE = CROWN_CLEARANCE - CROWN_THICKNESS;
 const RIM_CLEARANCE = CROWN_CLEARANCE + 0.0012;
 const EAR_PEAK_AZIMUTH = 1.39; // ≈ 79.6°, directly above the ears
-const BOW_ELEVATION = 16 * DEG;
+
 const BRAID_START_Y = 0.14;
 
 export const simunaHeadDefaults = Object.freeze({
   hat: true,
   braid: true,
-  hatColor: '#172a5c',
-  ribbonColor: '#e7a6b8',
+  hatColor: '#183961',
+  ribbonColor: '#c75b77',
   ribbonLength: 1,
   braidLength: 1,
-  hairColor: '#2b2320',
+  hairColor: '#47322b',
 });
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -223,7 +223,7 @@ function paintBrocade(ctx, width, height, hatColor) {
   gold.addColorStop(0.52, '#a8792e');
   gold.addColorStop(0.76, '#e6c573');
   gold.addColorStop(1, '#f9e9b8');
-  ctx.globalAlpha=.23;
+  ctx.globalAlpha=.14;
   const cells = 3;
   const step = width / cells;
   for (let gy = -1; gy <= cells; gy++) {
@@ -264,7 +264,7 @@ function paintBrocadeHeight(ctx, width, height) {
     ctx.lineTo(x + 2 + height * 0.52, height);
     ctx.stroke();
   }
-  ctx.globalAlpha=.23;
+  ctx.globalAlpha=.14;
   const cells = 3;
   const step = width / cells;
   for (let gy = -1; gy <= cells; gy++) {
@@ -475,11 +475,9 @@ function createMaterials(p) {
   if (!satin.map) satinEdge.color.copy(colorOf(mixRgb(hexToRgb(p.ribbonColor), { r: 70, g: 20, b: 36 }, 0.28)));
   satinEdge.roughness = 0.4;
 
-  const hair = new T.MeshStandardMaterial({
+  const hair = new T.MeshBasicMaterial({
     color: p.hairColor,
     vertexColors: true,
-    roughness: 0.5,
-    metalness: 0.02,
     side: T.DoubleSide,
   });
   hair.name = 'SimunaHair';
@@ -492,10 +490,8 @@ function createMaterials(p) {
   });
   hairBand.name = 'SimunaHairBand';
 
-  const hairGather = new T.MeshStandardMaterial({
+  const hairGather = new T.MeshBasicMaterial({
     color: p.hairColor,
-    roughness: 0.52,
-    metalness: 0.02,
     side: T.DoubleSide,
   });
   hairGather.name = 'SimunaHairGather';
@@ -509,32 +505,26 @@ function createMaterials(p) {
 
 function crownBottom(az) {
   const a = Math.abs(az);
-  const side = smoothstep(a, 0, 1.26);
-  const nape = smoothstep(a, 1.55, Math.PI);
-  return (20 - 20 * side + 7 * nape) * DEG;
-}
-
-function crownPeak(az) {
-  const peak = Math.max(0, 1 - Math.abs(Math.abs(az) - EAR_PEAK_AZIMUTH) / 0.36);
-  return Math.pow(peak, 1.12);
-}
-
-function crownTop(az) {
-  const base = 40 - 5.2 * smoothstep(Math.abs(az), 1.55, Math.PI);
-  return (base + 4.5 * crownPeak(az)) * DEG;
+  // A nearly level forehead edge turns down at the temple, then rises
+  // behind the ear to meet the folded ribbon (photographs 31027/31033).
+  const fall = smoothstep(a, .80, 1.48);
+  const back = smoothstep(a, 1.43, 2.26);
+  return (20 - 3*smoothstep(a, 0, .64) - 23*fall + 27*back) * DEG;
 }
 
 function crownPoint(az, v, clearance) {
   const lo = crownBottom(az);
-  const hi = crownTop(az);
-  // Continue the same cloth over the top instead of leaving the band open.
-  const dome = Math.max(0,v-1);
-  const el = lerp(lo, hi, Math.min(1,v)) + dome*(Math.PI/2-hi);
-  const wing = crownPeak(az) * Math.pow(smoothstep(v, 0.42, 1), 1.7);
-  const point = scalpSurfacePoint(az, el, clearance + 0.004 * wing*(1-dome));
-  point.y += .045 * dome + .003 * wing*(1-dome);
-  if(dome===1)point.set(0,SCALP_CENTER.y+.33+clearance+.045,SCALP_CENTER.z);
-  return { point, el, lo, hi, wing };
+  const el = lerp(lo, Math.PI/2, v/2);
+  const point = scalpSurfacePoint(az, el, clearance);
+  // Intersect a ray with a stiff, rounded rectangular section. The roof
+  // plane drops towards the nape. Blend into the fitted lower binding.
+  const c = Math.cos(el), s = Math.sin(el), front = Math.cos(az);
+  const wall = c / (.313 + clearance);
+  const roof = Math.max(0, s - .38 * c * front) / (.389 + clearance);
+  const r = 1 / Math.pow(wall**6 + roof**6, 1/6);
+  const radius = scalpRadius(az, el) + clearance;
+  point.sub(SCALP_CENTER).setLength(lerp(radius, Math.max(radius,r),smoothstep(v,0,.68))).add(SCALP_CENTER);
+  return {point,el,lo};
 }
 
 function buildCrownSurface(inner) {
@@ -553,7 +543,7 @@ function buildCrownSurface(inner) {
       );
       position.push(point.x, point.y, point.z);
       const arc = (el - lo) * scalpRadius(az, el);
-      uv.push((i / columns)*8, arc/.19);
+      uv.push((i / columns)*2.67, arc/.56);
     }
   }
   for (let i = 0; i < columns; i++) {
@@ -674,39 +664,12 @@ function buildSilverRim(materials) {
   return group;
 }
 
-function makeTopEdgeCurve() {
-  const samples = 240;
-  const points = [];
-  for (let i = 0; i < samples; i++) {
-    const az = -Math.PI + (TAU * i) / samples;
-    points.push(crownPoint(az, 1, CROWN_CLEARANCE).point);
-  }
-  return new T.CatmullRomCurve3(points, true, 'centripetal', 0.35);
-}
-
-function buildGoldEdge(materials) {
-  const curve = makeTopEdgeCurve();
-  const mesh = new T.Mesh(
-    new T.TubeGeometry(curve, 480, 0.0032, 6, true),
-    materials.gold,
-  );
-  mesh.name = 'SimunaGoldEdge';
-  mesh.userData.finish = 'gold-thread';
-  return mesh;
-}
-
-function buildEarTips(materials) {
-  const group = new T.Group();
-  group.name = 'SimunaEarPoints';
-  for (const sign of [-1, 1]) {
-    const { point } = crownPoint(sign * EAR_PEAK_AZIMUTH, 1, CROWN_CLEARANCE);
-    const tip = new T.Mesh(new T.IcosahedronGeometry(0.0056, 1), materials.silver);
-    tip.position.copy(point);
-    tip.position.y += 0.002;
-    tip.name = sign < 0 ? 'SimunaEarPointTipL' : 'SimunaEarPointTipR';
-    group.add(tip);
-  }
-  return group;
+function crownSeam(materials) {
+  const points = Array.from({length:97}, (_,i) =>
+    crownPoint(i<48?0:Math.PI, 2-Math.abs(i-48)/24, CROWN_CLEARANCE+.001).point);
+  const seam = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),128,.0019,6), materials.fabric);
+  seam.name = 'SimunaCrownSeam';
+  return seam;
 }
 
 // ---------------------------------------------------------------------------
@@ -778,8 +741,8 @@ function buildRibbon(points, options = {}) {
     }
   }
 
-  const front = (i, j) => i * cols + j;
-  const back = (i, j) => count * cols + i * cols + j;
+  const front = (i, j) => 2 * i * cols + j;
+  const back = (i, j) => (2*i+1) * cols + j;
   const quads = closed ? count : count - 1;
   for (let i = 0; i < quads; i++) {
     const ni = (i + 1) % count;
@@ -837,34 +800,33 @@ function buildRibbon(points, options = {}) {
 function buildBow(p, materials) {
   const group = new T.Group();
   group.name = 'SimunaBow';
-  const knotBase = scalpSurfacePoint(Math.PI, BOW_ELEVATION, CROWN_CLEARANCE + 0.010);
-  const knotNormal = scalpSurfaceNormal(Math.PI, BOW_ELEVATION);
-  group.position.copy(knotBase.addScaledVector(knotNormal, 0.004));
+  group.position.copy(crownPoint(Math.PI,.47,CROWN_CLEARANCE+.008).point);
 
   for (const sign of [-1, 1]) {
     const sideName = sign < 0 ? 'L' : 'R';
+    // Flat folded loops turn back in depth at the edges of the bow.
     const loopPoints = [
-      [sign * 0.004, 0.004, -0.002],
-      [sign * 0.042, 0.038, -0.024],
-      [sign * 0.100, 0.046, -0.042],
-      [sign * 0.142, 0.022, -0.038],
-      [sign * 0.132, -0.016, -0.022],
-      [sign * 0.080, -0.026, -0.012],
-      [sign * 0.018, -0.008, -0.004],
+      [sign*.006,.006,-.009],
+      [sign*.062,.024,-.009],
+      [sign*.132,.034,.018],
+      [sign*.145,.032,.005],
+      [sign*.130,.029,-.022],
+      [sign*.058,.011,-.049],
+      [sign*.009,-.005,-.032],
     ].map(([x, y, z]) => new T.Vector3(x, y, z));
     const loop = buildRibbon(loopPoints, {
       closed: true,
       samples: 88,
-      width: 0.048,
+      width: 0.066,
       thickness: 0.0036,
       crease: 0.0034,
       wave: 0.0018,
-      widthProfile: t => 0.38 + 0.62 * Math.pow(Math.sin(Math.PI * t), 0.55),
+      widthProfile: t => 0.52 + 0.48 * Math.sin(Math.PI * t),
       twistFn: t => Math.sin(t * TAU + (sign > 0 ? 0 : Math.PI)) * 0.11,
     });
     const loopMesh = new T.Mesh(loop.geometry, materials.satin);
     loopMesh.name = `SimunaBowLoop${sideName}`;
-    loopMesh.userData = { closed: true, width: 0.048, thickness: 0.0036 };
+    loopMesh.userData = { closed: true, width: 0.066, thickness: 0.0036 };
     group.add(loopMesh);
 
     const tailPoints = [
@@ -876,23 +838,23 @@ function buildBow(p, materials) {
       [sign * 0.080, -0.84, -0.012],
       [sign * 0.090, -1.08, 0.004],
     ].map(([x, y, z]) => {
-      const stretch = .80*p.ribbonLength;
-      return new T.Vector3(x*.66, y * stretch, z * (0.9 + 0.1 * stretch)-.038*smoothstep(-y,.10,.35));
+      const stretch = .865*p.ribbonLength;
+      return new T.Vector3(x*1.56 + .038*Math.sin(-y*6), y * stretch, z-.078*smoothstep(-y,0,.22)+.053*smoothstep(-y,.38,.96));
     });
     const tail = buildRibbon(tailPoints, {
       samples: 112,
-      width: 0.096,
+      width: 0.091,
       thickness: 0.0034,
       crease: 0.0045,
       wave: 0.0026,
       notch: 0.018,
       widthProfile: t => 0.9 + 0.1 * Math.sin(Math.PI * t),
-      twistFn: t => 0.08 * Math.sin(t * Math.PI * 2.2 + (sign > 0 ? 0.6 : 2.2)),
+      twistFn: t => 0.32 * Math.sin(t * Math.PI * 2.2 + (sign > 0 ? 0.6 : 2.2)),
     });
     const tailMesh = new T.Mesh(tail.geometry, materials.satin);
     tailMesh.name = `SimunaRibbon${sideName}`;
     tailMesh.userData = {
-      width: 0.096,
+      width: 0.091,
       thickness: 0.0034,
       notch: 0.018,
       lengthMultiplier: p.ribbonLength,
@@ -940,15 +902,15 @@ function buildBow(p, materials) {
 
 function braidPath(multiplier) {
   const base = [
-    [0, 0.140, -0.352],
+    [0, 0.140, -0.337],
     [0, 0.095, -0.344],
     [0.004, 0.020, -0.320],
     [0.012, -0.075, -0.305],
-    [0.024, -0.190, -0.301],
-    [0.040, -0.310, -0.303],
-    [0.055, -0.430, -0.314],
-    [0.066, -0.540, -0.302],
-    [0.075, -0.635, -0.292],
+    [0.016, -0.190, -0.270],
+    [0.024, -0.310, -0.247],
+    [0.034, -0.430, -0.260],
+    [0.045, -0.540, -0.258],
+    [0.051, -0.635, -0.256],
   ];
   return new T.CatmullRomCurve3(
     base.map(([x, y, z]) => new T.Vector3(
@@ -988,9 +950,9 @@ function braidStrandGeometry(centers, frames, phase, strandIndex) {
     const t = i / (count - 1);
     let taper = 0.74 + 0.26 * smoothstep(t, 0, 0.08);
     taper *= 1 - 0.85 * smoothstep(t, 0.82, 1);
-    const rx = 0.019 * taper;
-    const rz = 0.0125 * taper;
-    const depth = 0.5 + 0.5 * Math.cos(phase(t));
+    const rx = 0.027 * taper;
+    const rz = 0.017 * taper;
+    const depth = 0.5 + 0.5 * Math.sin(2*phase(t));
     for (let j = 0; j < sides; j++) {
       const angle = (j / sides) * TAU;
       const cos = Math.cos(angle);
@@ -1001,7 +963,7 @@ function braidStrandGeometry(centers, frames, phase, strandIndex) {
       positions.push(point.x, point.y, point.z);
       const fiber = 0.026 * Math.sin(angle * 3.1 + distance * 38 + strandIndex * 9)
         + 0.012 * Math.sin(distance * 150 + angle);
-      const shade = clamp(0.62 + 0.20 * depth + 0.13 * cos + fiber, 0.45, 1.02);
+      const shade = clamp(0.64 + 0.49 * depth + 0.19 * cos + fiber, 0.52, 1.14);
       colors.push(shade, shade, shade);
       uvs.push(j / sides, distance / 0.1);
     }
@@ -1065,7 +1027,7 @@ function buildBraid(p, materials) {
   const centers = curve.getSpacedPoints(samples);
   const frames = braidFrames(centers);
   const length = curve.getLength();
-  const turns = Math.max(5, Math.round(length / 0.082));
+  const turns = Math.max(3, Math.round(length / 0.247));
   const strands = new T.Group();
   strands.name = 'SimunaBraidStrands';
   const tieT = 0.84;
@@ -1077,10 +1039,13 @@ function buildBraid(p, materials) {
     const strandCenters = centers.map((center, i) => {
       const t = i / samples;
       const wiggle = Math.sin(phase(t));
-      const lift = Math.cos(phase(t));
+      // A three-strand plait passes over and under alternately. A circular
+      // helix would twist all three locks into a rope.
+      const lift = Math.sin(2 * phase(t));
+      const width = (1 - .32*t) * (1-.89*smoothstep(t,.77,.85));
       return center.clone()
-        .addScaledVector(frames[i].side, wiggle * 0.026)
-        .addScaledVector(frames[i].out, lift * 0.0125);
+        .addScaledVector(frames[i].side, wiggle * 0.032 * width)
+        .addScaledVector(frames[i].out, lift * 0.012 * width);
     });
     const geometry = braidStrandGeometry(strandCenters, frames, phase, s);
     const mesh = new T.Mesh(geometry, materials.hair);
@@ -1093,11 +1058,11 @@ function buildBraid(p, materials) {
 
   // The nape gather bridges the visible HairCap to the first braid crossing so
   // the plait does not look as though it floats behind the neck.
-  const gatherTop = new T.Vector3(0, 0.205, -0.330);
+  const gatherTop = new T.Vector3(0, 0.226, -0.247);
   const gatherBottom = curve.getPointAt(0.006);
   const gatherDirection = gatherTop.clone().sub(gatherBottom);
   const gather = new T.Mesh(
-    new T.CylinderGeometry(0.028, 0.019, 1, 16, 3, true),
+    new T.CylinderGeometry(0.046, 0.041, 1, 24, 3, true),
     materials.hairGather,
   );
   gather.name = 'SimunaBraidGather';
@@ -1108,24 +1073,24 @@ function buildBraid(p, materials) {
 
   const rootCenter = curve.getPointAt(0.018);
   const rootTangent = curve.getTangentAt(0.018);
-  group.add(wrapBand(rootCenter, rootTangent, 0.035, 0.0052, materials.hairBand, 'SimunaBraidRoot', [1.12, 0.82, 1]));
+  group.add(wrapBand(rootCenter, rootTangent, 0.035, 0.0032, materials.hairGather, 'SimunaBraidRoot', [1.12, 0.82, 1]));
 
   const tieCenter = curve.getPointAt(tieT);
   const tieTangent = curve.getTangentAt(tieT);
-  group.add(wrapBand(tieCenter, tieTangent, 0.038, 0.0046, materials.satin, 'SimunaBraidTie', [1.15, 0.85, 1]));
+  group.add(wrapBand(tieCenter, tieTangent, 0.022, 0.0046, materials.hairBand, 'SimunaBraidTie', [1.15, 0.85, 1]));
   const secondTie = wrapBand(
     tieCenter.clone().addScaledVector(tieTangent, 0.0055),
     tieTangent,
-    0.0375,
+    0.0215,
     0.0034,
-    materials.satin,
+    materials.hairBand,
     'SimunaBraidTieWrap',
     [1.14, 0.84, 1],
   );
   group.add(secondTie);
   const tieKnot = new T.Mesh(new T.SphereGeometry(0.007, 10, 8), materials.satinEdge);
   tieKnot.name = 'SimunaBraidTieKnot';
-  tieKnot.position.copy(tieCenter).addScaledVector(frames[tieIndex].side, 0.047);
+  tieKnot.position.copy(tieCenter).addScaledVector(frames[tieIndex].side, 0.024);
   group.add(tieKnot);
 
   // A few loose fibres bridge the hairline so the plait reads as gathered hair
@@ -1133,7 +1098,7 @@ function buildBraid(p, materials) {
   for (let w = 0; w < 3; w++) {
     const sign = w === 1 ? -1 : 1;
     const wisps = [
-      new T.Vector3(sign * (0.007 + w * 0.006), 0.188, -0.322),
+      new T.Vector3(sign * (0.007 + w * 0.006), 0.188, -0.295),
       new T.Vector3(sign * (0.016 + w * 0.010), 0.145, -0.336),
       new T.Vector3(sign * (0.012 + w * 0.012), 0.105, -0.348),
     ];
@@ -1186,17 +1151,14 @@ export function buildSimunaHead(p = {}) {
     const lining = new T.Mesh(buildCrownSurface(true), materials.lining);
     lining.name = 'SimunaCrownLining';
     const silverRim = buildSilverRim(materials);
-    const goldEdge = buildGoldEdge(materials);
-    const earTips = buildEarTips(materials);
-    const bow = buildBow(params, materials);
-    hat.add(outside, lining, silverRim, goldEdge, earTips, bow);
+    hat.add(outside, lining, silverRim, crownSeam(materials), buildBow(params, materials));
     hat.userData = {
       crown: {
         clearance: CROWN_CLEARANCE,
         thickness: CROWN_THICKNESS,
         earPeakAzimuth: EAR_PEAK_AZIMUTH / DEG,
         frontBrowY: crownPoint(0, 0, CROWN_CLEARANCE).point.y,
-        earPeakY: crownPoint(EAR_PEAK_AZIMUTH, 1, CROWN_CLEARANCE).point.y,
+        earTipY: crownPoint(EAR_PEAK_AZIMUTH, 0, CROWN_CLEARANCE).point.y,
       },
     };
     root.add(hat);

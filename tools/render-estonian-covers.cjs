@@ -48,7 +48,7 @@ const fs=require('node:fs');
      const simuna={};
      for(const [id,[r,y,a]] of Object.entries({
        simuna:[1.42,1.39,.16],'simuna-apron':[.65,.98,-.26],'simuna-beads':[.245,1.90,.32],
-       'simuna-hat':[.69,.12,2.1],'simuna-braid':[.52,-.23,2.82]
+       'simuna-hat':[.72,.145,1.82],'simuna-braid':[.52,-.23,2.82]
      })){
        const [,,defaults,make]=simunaSpecs[id];
        simuna[id]=render(make(defaults),false,r,y,a);
