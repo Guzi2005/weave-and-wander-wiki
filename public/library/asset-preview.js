@@ -1,5 +1,5 @@
 import {kamonVariantCode} from './pattern-code.js';
-import {patternDirectories,patternDirectory} from './pattern-directories.js';
+import {patternDirectories,patternDirectory,directoryCover} from './pattern-directories.js';
 import {institutionReference} from './institution-reference.js';
 import {geography,recordHref,archiveCode} from './geography.js';
 import {peopleById} from './world-peoples.js';
@@ -234,7 +234,7 @@ export function createAssetPreview(data){
         groups.push({id:'jp-kamon',kind:'motifs',title:'日本家纹',cover:'/assets/patterns/sakura/14.png'});
       }
       for(const directory of patternDirectories){
-        const cover=filtered.find(item=>patternDirectory(item.record)===directory&&item.cover)?.cover;
+        const cover=directoryCover(directory,filtered,item=>item.record,item=>item.cover);
         if(cover)groups.push({...directory,kind:'motifs',cover});
       }
       const others=filtered.filter(item=>!patternDirectory(item.record)&&item.record?.source?.site_id!=='black-silk');

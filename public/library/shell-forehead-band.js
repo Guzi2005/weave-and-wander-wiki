@@ -25,7 +25,7 @@ export function shellForeheadBandPage() {
     <header class="ap-detail-heading">
       <div class="ap-heading-copy">
         <h1>贝片额带</h1>
-        <p class="modern-acc-lead"><a href="#/region/world-036">澳大利亚</a> · 北昆士兰古古亚兰吉（Gugu-Yalanji，「jil-nga」）。59 片 1.8 × 0.8 cm 中央钻孔矩形鹦鹉螺贝片叠瓦穿于 119 cm 双股手搓树皮纤维绳，贴肤绳侧与系结末段缠绕红植物纤维；并入「头带与发带」并与「海贝头圈」共同形成双贝壳头带对照组。</p>
+        <p class="modern-acc-lead"><a href="#/region/world-036">澳大利亚</a> · <a href="#/region/world-036/adm1/au-qld">昆士兰州</a>北部古古亚兰吉（Gugu-Yalanji，「jil-nga」）。59 片 1.8 × 0.8 cm 中央钻孔矩形鹦鹉螺贝片叠瓦穿于 119 cm 双股手搓树皮纤维绳，贴肤绳侧与系结末段缠绕红植物纤维；并入「头带与发带」并与「海贝头圈」共同形成双贝壳头带对照组。</p>
       </div>
       ${nodeDownloads('data-sfb-dl')}
     </header>

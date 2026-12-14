@@ -105,3 +105,19 @@ test('北昆士兰贝片额带馆藏图像建库、关联节点样式并入头�
   const magic = new DataView(glb).getUint32(0, true);
   assert.equal(magic, 0x46546c67);
 });
+
+test('澳大利亚州与领地按采集地关联馆藏，悉尼馆址独立关联',async()=>{
+  const {adminCountries}=await import('../public/library/adm1.js');
+  const {renderWorldArticle}=await import('../public/library/world-map.js');
+  const {australianMuseumObjects}=await import('../lib/australian-museum.mjs');
+  const map=JSON.parse(readFileSync(new URL('../public/library/australia.geo.json',import.meta.url)));
+  assert.deepEqual(map.features.map(f=>f.properties),adminCountries['036'].rows);
+  assert.equal(map.features.length,9);
+  const directory=JSON.parse(readFileSync(new URL('../public/library/world-m49.json',import.meta.url)));
+  for(const id of ['world-036','world-036-au-qld']){
+    const html=renderWorldArticle(id,directory,australianMuseumObjects);
+    assert.match(html,/class="region-entry-card" href="[^"]*WW-AM-SHELL-BAND"/);
+  }
+  assert.doesNotMatch(renderWorldArticle('world-036-au-nsw',directory,australianMuseumObjects),/WW-AM-SHELL-BAND/);
+  assert.ok(withResearchPresets().find(r=>r.id==='australian-museum').nodeRefs.includes('#/region/world-036/adm1/au-nsw'));
+});

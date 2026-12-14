@@ -21,6 +21,7 @@ const editions={
 };
 const gregNote='GREG（2010）依据苏联《世界民族图集》整理历史族群分布。同一族群跨国同色，混居区条纹表示多个族群共居，不表示人口比例，原图分类沿用当时的称谓。留白表示图源未覆盖，不代表无人居住。';
 for(const {key} of Object.values(additions))editions[key]={distribution:['GREG','GREG-2010',gregNote]};
+editions.australia={distribution:['GREG','GREG-2010',gregNote]};
 export const japanMap={key:'japan',type:'都道府县'};
 editions.japan={distribution:['GREG','GREG-2010',gregNote+' 日本部分只列日本人和阿伊努人两类。北海道的五处阿伊努人图斑不代表其全部传统活动范围，原图也未单列琉球人。']};
 export function mapEditions(country){
@@ -75,7 +76,7 @@ export function mapVersionSection(country,code,esc){
     '<a href="https://www.geoboundaries.org/">geoBoundaries</a> · OpenStreetMap 贡献者 / Wambacher，ODbL 1.0':
     '<a href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/">Natural Earth 1∶1000 万一级行政区</a>';
 
-  const scope={uk:'按四个构成国合并。',ireland:'按共和国 26 个传统郡合并，地方政府辖区另有划分。',france:'含本土 13 个大区和 5 个海外大区。',finland:'含奥兰自治区。',usa:'含 50 州及华盛顿哥伦比亚特区。',ukraine:'含克里米亚自治共和国、基辅市和塞瓦斯托波尔市。'}[country.key]||'';
+  const scope={australia:'含六州及三个本土领地。AU-JBT 为本站代号。',uk:'按四个构成国合并。',ireland:'按共和国 26 个传统郡合并，地方政府辖区另有划分。',france:'含本土 13 个大区和 5 个海外大区。',finland:'含奥兰自治区。',usa:'含 50 州及华盛顿哥伦比亚特区。',ukraine:'含克里米亚自治共和国、基辅市和塞瓦斯托波尔市。'}[country.key]||'';
   const layers=[],books=new Map(),orgs=new Map();
   const countryUrl='#/atlas?country='+country.key;
   const layer=(href,label,note)=>'<div class="edition-layer"><a href="'+href+'">'+esc(label)+'</a><p>'+note+'</p></div>';
@@ -105,5 +106,5 @@ export function mapVersionSection(country,code,esc){
     country.key==='latvia'?'<p><a href="https://likumi.lv/ta/id/324253-latviesu-vesturisko-zemju-likums">《拉脱维亚历史地域法》及附件</a></p>':'';
   const refs=[...books].map(([id,title])=>'<a href="#/asset/'+id+'">《'+esc(title)+'》</a>').join('');
   return '<section class="region-entry-section edition-panel" data-ai-section="world-'+code+':map-editions"><h2>地图版本</h2><div class="edition-layers">'+layers.join('')+'</div>'+index+reading+
-    '<div class="edition-books"><strong>参考书目</strong>'+refs+'</div>'+[...orgs.values()].map(org=>institutionReference(org,'地图来源机构')).join('')+'</section>';
+    (refs?'<div class="edition-books"><strong>参考书目</strong>'+refs+'</div>':'')+[...orgs.values()].map(org=>institutionReference(org,'地图来源机构')).join('')+'</section>';
 }

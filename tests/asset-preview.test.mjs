@@ -229,3 +229,12 @@ test('模型库展示西穆纳整套、参考影像与可编辑部件，沿用�
     assert.ok(html.includes('href="#/asset/node-'+key+'"'),key);
   }
 });
+
+test('中国经典纹样图鉴优先用兔纹作总目封面，缺图时回退到有图子项',()=>{
+  const records=['001','062'].map(n=>({id:'WW-PAT-'+n,title:n==='062'?'兔纹':'八达晕纹',category:'纹样',
+    source:{record_id:'WW-BIB-HQS-2021'},media:[{role:'source',path:'/pattern-'+n+'.jpg'}]}));
+  const render=()=>createAssetPreview({...data,records}).render('assets','motifs');
+  assert.match(render(),/pattern-062\.jpg/);
+  records.pop();
+  assert.match(render(),/pattern-001\.jpg/);
+});

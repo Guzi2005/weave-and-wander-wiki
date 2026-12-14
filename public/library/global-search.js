@@ -1,5 +1,5 @@
 import {kamonVariantCode} from './pattern-code.js';
-import {patternDirectories,patternDirectory} from './pattern-directories.js';
+import {patternDirectories,directoryCover} from './pattern-directories.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
 import {recordHref,archiveCode,geography} from './geography.js';
 import {worldPeoples} from './world-peoples.js';
@@ -44,9 +44,9 @@ export function loadSiteIndex() {
     const items = [];
 
     for(const d of patternDirectories){
-      const sample=records.find(r=>patternDirectory(r)===d);
-      if(sample)items.push({group:'服饰与纹样',title:d.title,sub:'纹样总目',href:recordHref(d.id),
-        cover:coverForRecord(sample,assets),wanderBucket:'motifs',rich:true,search:fold([d.id,d.title,d.bookTitle].join(' '))});
+      const cover=directoryCover(d,records,r=>r,r=>coverForRecord(r,assets));
+      if(cover)items.push({group:'服饰与纹样',title:d.title,sub:'纹样总目',href:recordHref(d.id),
+        cover,wanderBucket:'motifs',rich:true,search:fold([d.id,d.title,d.bookTitle].join(' '))});
     }
     const sakuraCodes=new Map(records.filter(r=>r.blackSilkNumber).map(r=>[r.blackSilkNumber,archiveCode(r.id)]));
     for (const r of records) {

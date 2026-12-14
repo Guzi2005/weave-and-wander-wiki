@@ -1,10 +1,11 @@
+import {institutionReference} from './institution-reference.js';
 import {institutionScene,compositionKey} from './institution-composition.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
 import {lithuaniaEntryLayer,mountLithuaniaCountry,mountLithuaniaLocation} from './lithuania-map.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function regionSitesHTML(id,sites,countryName){
-  const href='#/region/'+id;
+  const href=regionPath(id);
   const matches=sites.filter(site=>site.regionId===id || site.cityRegionId===id ||
     site.nodeRefs?.includes(href) || site.nodeRefs?.includes('#/atlas/region/'+id) ||
     site.placeParts?.some(part=>part.id===id) ||
@@ -17,6 +18,9 @@ export function regionSitesHTML(id,sites,countryName){
     return `<li><a href="${esc(researchEntryHref(site))}">${brand}<span>${esc(site.title)}</span></a></li>`;
   });
   return `<section class="rm-region-sites" aria-label="本地区站点"><h2>本地区站点</h2><ul>${links.join('')}</ul></section>`;
+}
+function regionPath(id){
+  return '#/region/'+id.replace(/^(world-\d{3})-([a-z]{2}-[a-z0-9]+)$/,'$1/adm1/$2');
 }
 export function createArticleToc(resources,compositions){
   const all=withResearchPresets(resources);
@@ -73,8 +77,28 @@ export function createArticleToc(resources,compositions){
       }
       toc.querySelector('.rm-toc-body').append(book);
     }
-    for(const template of article.querySelectorAll('template[data-source-site]')){
-      toc.querySelector('.rm-toc-body').append(template.content.cloneNode(true));
+    const groupsByLabel=new Map();
+    const rail=toc.querySelector('.rm-toc-body');
+    const templates=[...article.querySelectorAll('template[data-source-site]')];
+    for(const org of all.filter(r=>r.kind==='institutions'&&r.nodeRefs?.includes(regionPath(id)))){
+      const holder=document.createElement('div');
+      holder.innerHTML=institutionReference(org,'关联机构');
+      templates.push(holder.firstElementChild);
+    }
+    for(const template of templates){
+      const fragment=template.content.cloneNode(true);
+      const group=fragment.querySelector('.rm-toc-site');
+      const label=group?.querySelector(':scope > small')?.textContent.trim();
+      const card=group?.querySelector(':scope > a.org-reference');
+      if(card&&label){
+        const existing=groupsByLabel.get(label);
+        if(existing){
+          if(![...existing.querySelectorAll('a')].some(a=>a.href===card.href))existing.append(card);
+          continue;
+        }
+        groupsByLabel.set(label,group);
+      }
+      rail.append(fragment);
     }
     let savedCompositions;
     // Only decorate references in the rail. Inline credits and citation controls stay unchanged.

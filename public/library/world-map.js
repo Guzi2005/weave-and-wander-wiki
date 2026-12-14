@@ -156,7 +156,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null){
       const local=records.filter(r=>belongsTo(r,href)).map(recordCard);
       return breadcrumbHTML(['地图','#/atlas'],[country.name,'#/region/world-'+countryCode],division.name)+
         `<h1>${esc(division.name)}</h1><p lang="en">${esc(division.nameEn)}</p>
-        <dl class="ich-facts" aria-label="元数据"><dt>区域类型</dt><dd>${divisionType(country,division)}</dd><dt>区划代码</dt><dd>${esc(division.id)}</dd><dt>档案编号</dt><dd>WW-GEO-${countryCode}-ADM1-${esc(division.id)}</dd></dl>`+
+        <dl class="ich-facts" aria-label="元数据"><dt>区域类型</dt><dd>${divisionType(country,division)}</dd><dt>${division.id==='AU-JBT'?'站内代码':'区划代码'}</dt><dd>${esc(division.id)}</dd><dt>档案编号</dt><dd>WW-GEO-${countryCode}-ADM1-${esc(division.id)}</dd></dl>`+
         (local.length?regionSection(id,'local-entries','本地区收录条目',regionCardGrid(local)):'');
     }
   }
@@ -187,7 +187,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null){
         const card=recordCard(record);
         children.push({...card,category:layer?.name||card.category});
       }
-    }else if(record.category==='图像' && plateImage(record)){
+    }else if(record.category==='图像' && !record.museumObject && plateImage(record)){
       const entry=plateImage(record);
       if(!pictures.has(entry.path))pictures.set(entry.path,plateFigure({plate:record,entry}));
     }else local.push(recordCard(record));

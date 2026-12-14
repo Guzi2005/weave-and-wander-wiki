@@ -371,9 +371,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const region=knowledge.provinceMap.get(entry.regionId);
     let place=entry.place;
     if(entry.placeParts?.length){
-      inlineRegionRefs=entry.placeParts.map(part=>'#/region/'+part.id);
+      inlineRegionRefs=entry.placeParts.filter(part=>part.id).map(part=>'#/region/'+part.id);
       place=el('span',{class:'research-place'},entry.placeParts.flatMap((part,i)=>[
-        ...(i?[' · ']:[]),link(inlineRegionRefs[i],part.name)
+        ...(i?[' · ']:[]),part.id?link('#/region/'+part.id,part.name):part.name
       ]));
     }else if(entry.regionId?.startsWith('world-') && entry.country && place?.startsWith(entry.country)){
       inlineRegionRefs=['#/region/'+entry.regionId];
