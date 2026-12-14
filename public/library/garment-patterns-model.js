@@ -437,23 +437,25 @@ function armSectionAt(y) {
 // [outer x/y, inner x/y, depth radius, outer/inner upper-arm influence].
 // The medial edge starts inside the rib cage and drops below the shoulder
 // pivot. A horizontal ring there would pinch to a point on abduction.
+// Blend into the shared neck mesh before rounding into the upper arm.
+// The old cap projected beyond the shoulder slope even in the bind pose.
 const shoulderSections=[
-  [.100,1.925, .108,1.670, .052, 0,0],
-  [.124,1.912, .124,1.662, .068, .01,.035],
-  [.157,1.894, .133,1.654, .079, .025,.10],
-  [.194,1.877, .137,1.655, .084, .045,.20],
-  [.222,1.855, .140,1.652, .085, .11,.34],
-  [.236,1.838, .143,1.652, .082, .15,.56],
-  [.254,1.782, .149,1.647, .079, .62,.78],
-  [.263,1.703, .155,1.618, .076, .94,.92],
-  [.280,1.641, .164,1.572, .073, 1,1],
-  [.297,1.573, .175,1.548, .070, 1,1]
+  [.101,1.918, .108,1.670, .049, 0,0],
+  [.120,1.898, .119,1.662, .059, .01,.035],
+  [.153,1.870, .128,1.654, .066, .025,.10],
+  [.181,1.843, .132,1.655, .068, .31,.20],
+  [.200,1.815, .135,1.652, .070, .75,.34],
+  [.213,1.791, .138,1.652, .071, .92,.56],
+  [.229,1.753, .143,1.647, .071, .98,.78],
+  [.249,1.700, .151,1.618, .071, .99,.92],
+  [.269,1.641, .164,1.572, .071, 1,1],
+  [.292,1.573, .175,1.548, .070, 1,1]
 ];
 
-export function addBareArms(group,skinMat,coveredShoulders=false){
+export function addBareArms(group,skinMat){
   const segments=32;
   for(const sign of [-1,1]){
-    const sections=coveredShoulders?shoulderSections.slice(-2):shoulderSections;
+    const sections=shoulderSections;
     const upper=sections.map(([x,y,ix,iy,r])=>[(y+iy)/2,(x+ix)/2,.006,(x-ix)/2,r]);
     const rings=upper.concat(ARM_PROFILE.filter(row=>row[0]<=1.5));
     const geometry=latheProfile(rings.map(([y,x,z,r,d])=>[y,sign*x,z,r,d]),segments);
@@ -473,7 +475,7 @@ export function addBareArms(group,skinMat,coveredShoulders=false){
   }
 }
 
-export function attachSmoothUnderbody(avatar,{coveredShoulders=false}={}) {
+export function attachSmoothUnderbody(avatar) {
   if (!avatar) return null;
   const existing = avatar.getObjectByName('SmoothUnderbody');
   if (existing) existing.removeFromParent();
@@ -492,7 +494,7 @@ export function attachSmoothUnderbody(avatar,{coveredShoulders=false}={}) {
   group.name = 'SmoothUnderbody';
   const skinMat = new T.MeshBasicMaterial({ color: skinColor, side: T.DoubleSide });
 
-  addBareArms(group,skinMat,coveredShoulders);
+  addBareArms(group,skinMat);
   // Smooth lower torso / waist skin core so boxy Aoqun hems look solid from below
   const torsoRings = [
     [1.52, 0, 0.004, 0.190, 0.125],

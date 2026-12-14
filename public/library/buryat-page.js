@@ -210,7 +210,7 @@ async function mount(root,signal,id){
       model.traverse(part=>{if(/LowBun\d*|_MeshInstance3D_8/.test(part.name))part.visible=false;});
       if(pair){
         model.traverse(part=>{if(part.isMesh&&part.visible)base.push(part);});
-        underbody=attachSmoothUnderbody(model,{coveredShoulders:true});
+        underbody=attachSmoothUnderbody(model);
         for(const sign of [-1,1]){
           const bone=model.getObjectByName(sign<0?'UpperArmL':'UpperArmR');
           if(bone)arms.push({bone,rest:bone.rotation.z,sign});

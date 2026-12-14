@@ -799,7 +799,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       return;
     }
 
-    smoothUnderbody = attachSmoothUnderbody(model,{coveredShoulders:mode==='chaobu'});
+    smoothUnderbody = attachSmoothUnderbody(model);
     if(mode==='chaobu'){
       garmentGroup=buildChaobu({...presetObj.params,...(topTint?{color:topTint}:{}),...(bottomTint?{trim:bottomTint}:{}),model});
     }else if (mode === 'qipao') {

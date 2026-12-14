@@ -74,15 +74,27 @@ test('朝布左右袖山在不同袖长下都盖住锁骨外段和肩峰',()=>{
   }
 });
 
-test('穿雨袍时省去肩部网格，换回素体时恢复完整手臂',async()=>{
-  const {attachSmoothUnderbody}=await import('../public/library/garment-patterns-model.js');
+test('共用素体保留完整手臂，左右肩坡均处于袄裙、旗袍和雨袍内',async()=>{
+  const {attachSmoothUnderbody,buildAoqun,buildQipao}=await import('../public/library/garment-patterns-model.js');
   const avatar=new T.Group();
-  for(const coveredShoulders of [true,false]){
-    const body=attachSmoothUnderbody(avatar,{coveredShoulders});
-    for(const side of ['L','R']){
-      const box=new T.Box3().setFromObject(body.getObjectByName('PreviewArm'+side));
-      assert.ok(coveredShoulders?box.max.y<1.7:box.max.y>1.9);
-      assert.ok(box.min.y<1.3);
+  const body=attachSmoothUnderbody(avatar);
+  const garments=[buildAoqun(),buildQipao(),buildChaobu()];
+  const ray=new T.Raycaster(),point=new T.Vector3();
+  for(const side of ['L','R']){
+    const arm=body.getObjectByName('PreviewArm'+side);
+    const box=new T.Box3().setFromObject(arm);
+    assert.ok(box.max.y>1.9&&box.min.y<1.3);
+    const pos=arm.geometry.attributes.position;
+    for(let i=0;i<pos.count;i+=2){
+      point.fromBufferAttribute(pos,i);
+      if(point.y<1.765)continue;
+      // Cast out from the centre of the chest through the skin sample.
+      ray.ray.direction.set(point.x,0,point.z).normalize().negate();
+      ray.ray.origin.copy(point).addScaledVector(ray.ray.direction,-1);
+      for(const garment of garments){
+        const hit=ray.intersectObject(garment)[0];
+        assert.ok(hit?.distance<.999,`${garment.name} / ${side} / ${i}`);
+      }
     }
   }
 });
