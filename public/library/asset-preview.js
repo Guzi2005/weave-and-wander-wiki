@@ -137,7 +137,7 @@ export function createAssetItems(data){
   if(variants.length){
     // 「发型」是父卡片；符合发辫定义的收进其下的「发辫」子卡片，其余发型平铺在「发型」里。
     const hairCard=style=>({id:'node-'+style.id,kind:'nodes',title:style.title,cover:'/assets/node-styles/hair/'+style.id+'.webp',hairStyle:style});
-    items.push({id:'node-hair',kind:'nodes',title:'发型',cover:braidCover('family'),children:[
+    items.push({id:'node-hair',kind:'nodes',title:'发型',cover:'/assets/node-styles/simuna-braids-family.webp',children:[
       {id:'node-braids',kind:'nodes',title:'发辫',cover:braidCover('family'),families:[...braidFamilies(variants),bunAccessory],children:braidHairStyles.map(hairCard)},
       ...looseHairStyles.map(hairCard),
     ]});
@@ -251,7 +251,7 @@ export function createAssetPreview(data){
       const look=byId.get('node-simuna');
       if(look){
         const source=data.records.find(r=>r.id===look.entry.record_id);
-        filtered.push({...look,record:{record_type:'ensemble',media:source?.media}});
+        filtered.unshift({...look,title:'Simuna 套装 · 西穆纳女装',record:{record_type:'ensemble',media:source?.media}});
         for(const key of ['simuna-hat','simuna-braid','simuna-beads','kaised','kirivoo','simuna-apron','estonian-skirt']){
           const part=byId.get('node-'+key);
           if(part)filtered.push({...part,record:{parent_id:look.id}});

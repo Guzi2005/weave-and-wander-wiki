@@ -29,7 +29,6 @@ const { chromium } = require("playwright-core");
           throw e;
         });
       await page.waitForTimeout(700);
-      if (id === "chaobu") await page.locator("[data-pair]").uncheck();
       await page.addStyleTag({
         content:
           "body *{visibility:hidden!important} [data-bur-stage],[data-bur-stage] canvas{visibility:visible!important;position:fixed!important;inset:0!important;width:720px!important;height:720px!important;background:transparent!important;z-index:99999!important} html,body{background:transparent!important}",
@@ -82,7 +81,7 @@ const { chromium } = require("playwright-core");
           ctx.beginPath();
           ctx.rect(w * i, 0, w, 352);
           ctx.clip();
-          const h = id === "chaobu" ? 406 : 352;
+          const h = 352;
           const width = h * a.width / a.height;
           ctx.drawImage(a, w * (i + 0.5) - width / 2, 352 - h, width, h);
           ctx.restore();

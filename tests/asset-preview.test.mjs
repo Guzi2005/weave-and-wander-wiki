@@ -224,6 +224,8 @@ test('模型库展示西穆纳整套、参考影像与可编辑部件，沿用�
   const preview=createAssetPreview({...data,records:[...data.records,record]});
   const html=preview.render('assets','models');
   assert.ok(html.includes('href="#/asset/node-simuna"'));
+  assert.equal(html.match(/<h2>(.*?)<\/h2>/)?.[1],'Simuna 套装 · 西穆纳女装');
+  assert.equal(html.match(/<h2>Simuna 套装/g)?.length,1);
   assert.ok(html.includes('src="/source.webp"'));
   for(const key of ['simuna-hat','simuna-braid','simuna-apron','simuna-beads','kaised','kirivoo','estonian-skirt']){
     assert.ok(html.includes('href="#/asset/node-'+key+'"'),key);

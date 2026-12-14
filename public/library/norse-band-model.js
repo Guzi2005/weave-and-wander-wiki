@@ -1,9 +1,9 @@
 import * as T from '../vendor/three/build/three.module.js';
 
 export const scarfFabrics={
-  wool:{name:'羊毛',folds:9,depth:.022,grain:.052,roughness:.96},
-  linen:{name:'亚麻',folds:12,depth:.017,grain:.035,roughness:.83},
-  silk:{name:'丝绸',folds:16,depth:.012,grain:.009,roughness:.33}
+  wool:{name:'羊毛',folds:9,depth:.022,grain:.052},
+  linen:{name:'亚麻',folds:12,depth:.017,grain:.035},
+  silk:{name:'丝绸',folds:16,depth:.012,grain:.009}
 };
 
 const tau=Math.PI*2;
@@ -55,8 +55,8 @@ function bandPoint(a,y,lift=0){
 }
 // Each repeat has one pierced spacer and four straight tubes on parallel cords.
 function threadedBand(group){
-  const brass=new T.MeshStandardMaterial({color:'#d2a34d',roughness:.43,metalness:.53});
-  const thread=new T.MeshStandardMaterial({color:'#71583c',roughness:1});
+  const brass=new T.MeshBasicMaterial({color:'#d2a34d'});
+  const thread=new T.MeshBasicMaterial({color:'#71583c'});
   const rows=[-.018,-.006,.006,.018],count=12,step=tau/count;
   const plateWidth=.042,depth=.0065;
   const section=new T.Shape();
@@ -70,7 +70,7 @@ function threadedBand(group){
   const plates=new T.InstancedMesh(spacer,brass,count);
   const profile=[[.0024,-.5],[.0048,-.5],[.0052,-.49],[.0052,.49],[.0048,.5],[.0024,.5],[.0024,-.5]];
   const tube=new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),12);
-  const rods=new T.InstancedMesh(tube,brass,count*rows.length);
+  const rods=new T.InstancedMesh(tube,new T.MeshBasicMaterial({color:"#b8873e"}),count*rows.length);
   const cords=new T.InstancedMesh(new T.CylinderGeometry(.0018,.0018,1,8),thread,count*rows.length);
   plates.name='NorseSpacers';rods.name='NorseRods';cords.name='NorseThreads';
   const up=new T.Vector3(0,1,0),pose=new T.Object3D();
@@ -99,7 +99,7 @@ function threadedBand(group){
 
 export function buildNorseBand({color='#85b5c7',fabric='wool',size=1}={}){
   const group=new T.Group();
-  const cloth=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:scarfFabrics[fabric].roughness,metalness:0});
+  const cloth=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
   const scarf=new T.Mesh(scarfGeometry({color,fabric,size}),cloth);
   scarf.name='NorseScarf';group.add(scarf);
   group.userData.advanceCloth=scarfMotion(scarf.geometry,fabric,size);

@@ -1,5 +1,5 @@
 // Run against a local Wiki server with Playwright available on NODE_PATH.
-const { chromium } = require("@playwright/test");
+const { chromium } = require("playwright-core");
 const fs = require("fs"),
   path = require("path");
 (async () => {

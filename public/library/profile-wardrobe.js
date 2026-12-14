@@ -721,6 +721,11 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
         delete state.garmentPreset;
       }
     } else if (key === 'top' || key === 'bottom') {
+      if (val === 'chaobu' && state.top !== 'chaobu') {
+        state.hat = 'yuden';
+        delete state.hatColor;
+        delete state.simunaHat;
+      }
       if (wholeGarments.includes(val)) {
         state.top = val;
         state.bottom = val;

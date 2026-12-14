@@ -59,9 +59,7 @@ export async function mountNorse(root,signal){
         const hw=model.getObjectByName('headwear');if(hw)hw.visible=false;
         model.traverse(n=>{if(n.isMesh&&/^(LowBun\d*|_MeshInstance3D_8)$/.test(n.name))n.visible=false;});
         head=model.getObjectByName('Head');
-        const sky=new T.HemisphereLight(0xfff7df,0x847b76,1.7);
-        const key=new T.DirectionalLight(0xffedcf,2.1);
-        key.position.set(1.2,4,2);model.add(sky,key);rebuild();
+        rebuild();
       },
       onFrame:(dt,yaw,turn,{reset})=>accessory?.userData.advanceCloth(dt,turn,reset),
       pickSurface:{armed:()=>stage.dataset.pickHead==='true',targets:['Head2','HairCap'],

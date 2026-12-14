@@ -1,6 +1,5 @@
 // Render panoramic full-row family banners for headbands (4 dolls) and ethnic pendants (6 presets).
-let chromium;
-try { ({ chromium } = require('@playwright/test')); } catch { ({ chromium } = require('playwright')); }
+const {chromium}=require('playwright-core');
 const fs = require('fs');
 const path = require('path');
 
@@ -42,7 +41,7 @@ const path = require('path');
 
       // 1. Headbands family (4 busts across 1420x352 matching hats-family.webp)
       const scene = new T.Scene();
-      const cam = new T.OrthographicCamera(-0.52, 0.52, 0.56, -0.56, 0.01, 20);
+      const cam = new T.OrthographicCamera(-0.61, 0.61, 0.658, -0.658, 0.01, 20);
       ren.setSize(380, 410);
       const gltf = await loader.loadAsync('/experience/profile-granddaughter.glb');
       const avatar = gltf.scene;
@@ -77,7 +76,7 @@ const path = require('path');
           build: () => buildShellForeheadBand({ count: 52, plaqueHeight: 1.95, redFiberColor: '#a63829' }),
         },
         {
-          yaw: 0.45, camY: 2.24, targetY: 2.16,
+          singleName: 'norse-band-model', yaw: 0.45, camY: 2.24, targetY: 2.16,
           build: () => buildNorseBand({ color: '#85b5c7', fabric: 'wool', size: 1 }),
         },
         {

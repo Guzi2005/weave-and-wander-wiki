@@ -2,7 +2,7 @@
 const {chromium}=require('playwright-core');
 const fs=require('node:fs');
 (async()=>{
- const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({channel:process.env.WIKI_BROWSER||undefined,args:['--enable-unsafe-swiftshader']});
  try{
    const page=await browser.newPage();
    await page.route('**/est-capture',r=>r.fulfill({contentType:'text/html',body:'<main></main>'}));
@@ -56,15 +56,45 @@ const fs=require('node:fs');
      const {GLTFLoader}=await import('/vendor/three/addons/loaders/GLTFLoader.js');
      const {createProfileModelRig}=await import('/library/profile-wardrobe.js');
      const {simunaLook}=await import('/library/simuna.js');
-     const {scene:avatar}=await new GLTFLoader().loadAsync('/experience/profile-granddaughter.glb');
-     const rig=createProfileModelRig(avatar);
-     rig.apply(simunaLook);
-     for(let i=0;i<42;i++)rig.tickIdle(1/60,false);
-     simuna.simuna=render(avatar,false,1.43,1.37,-.24);
-     const garments=await banner(['qipao','aoqun','chaobu',kaised,alussark,simuna.simuna,simuna['simuna-apron']]);
-     simuna['hats-family']=await banner(['yi-adu-hat','yi-liberation-cap-plain','beret','doctorate','yuden','buryat-tassel',simuna['simuna-hat']]);
+     async function dressed(look){
+       const {scene:model}=await new GLTFLoader().loadAsync('/experience/profile-granddaughter.glb');
+       const rig=createProfileModelRig(model);
+       rig.apply(look);
+       const textures=new Set();
+       model.traverse(node=>{
+         for(const material of [].concat(node.material||[]))if(material.map)textures.add(material.map);
+       });
+       const start=performance.now();
+       while([...textures].some(map=>!map.image)){
+         if(performance.now()-start>8000)throw new Error('Missing fabric: '+look.top);
+         await new Promise(resolve=>setTimeout(resolve,40));
+       }
+       for(let i=0;i<42;i++)rig.tickIdle(1/60,false);
+       return model;
+     }
+     const fullLength=(model,yaw)=>render(model,false,1.48,1.40,yaw);
+     const avatar=await dressed(simunaLook);
+     simuna.simuna=fullLength(avatar,-.24);
+     const bonnet=render(avatar,false,.62,2.16,-.78);
+     const braid=render(avatar,false,.85,1.91,2.7);
+     const strip=new Image();
+     strip.src='/assets/node-styles/previews/family.webp';
+     await strip.decode();
+     const braids=document.createElement('canvas');
+     braids.width=strip.width+strip.height;braids.height=strip.height;
+     const ctx=braids.getContext('2d');
+     ctx.drawImage(strip,0,0);
+     ctx.drawImage(braid,strip.width,0,strip.height,strip.height);
+     simuna['simuna-braids-family']=braids;
+     const kihelkonna=await dressed({top:'estonian',bottom:'kiutkuub',shoes:'pastlad',sockLength:'knee',sockColor:'#f2eee8',waistKnot:'off',legWarmers:'none'});
+     for(const [style,yaw] of [['qipao',.25],['aoqun',-.25],['chaobu',.18]]){
+       const look={top:style,bottom:style,shoes:'default'};
+       if(style==='chaobu')Object.assign(look,{hat:'yuden',shoes:'basic'});
+       simuna[style]=fullLength(await dressed(look),yaw);
+     }
+     const garments=await banner([simuna.qipao,simuna.aoqun,simuna.chaobu,fullLength(kihelkonna,.32),simuna.simuna]);
+     simuna['hats-family']=await banner(['yi-adu-hat','yi-liberation-cap-plain','beret','doctorate','yuden','buryat-tassel',bonnet]);
      simuna['ethnic-pendants-family']=await banner(['deang-aigala',simuna['simuna-beads']]);
-     simuna['simuna-braids-family']=await banner(['previews/family',simuna['simuna-braid']]);
      const accessories=await banner(['ainu-necklace','ainu-bracelet',kirivoo]);
      return Object.fromEntries(Object.entries({...simuna,kaised,'garment-patterns-family':garments,...(simunaOnly?{}:{alussark,kirivoo,kiutkuub,'ethnic-accessories-family':accessories,pastlad:shoes[0],'footwear-family':family,'estonian-skirt':skirt})}).map(([k,c])=>[k,c.toDataURL('image/webp',.96).split(',')[1]]));
    },!!process.env.SIMUNA_ONLY);
