@@ -13,7 +13,10 @@ export function moveShoulder(arm,forearm,rotation=arm?.quaternion){
   const reach=Math.abs(rest.x)*.85;
   direction.copy(forearm.position).normalize().applyQuaternion(rotation);
   const elevation=Math.acos(MathUtils.clamp(-direction.y,-1,1));
-  const lift=.44*MathUtils.smoothstep(elevation,.46,1.97);
+  // The relaxed pose already has a splayed humerus. Keep its root fixed
+  // through that range, then rotate the clavicle up and medially.
+  const raise=MathUtils.smoothstep(elevation,.566,Math.PI/2);
+  const lift=.44*MathUtils.smoothstep(elevation,.46,1.97)+.255*raise;
   const sweep=.30*direction.z*MathUtils.smoothstep(elevation,.2,1.5);
   const horizontal=reach*Math.cos(lift);
   arm.position.set(

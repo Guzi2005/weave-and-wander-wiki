@@ -150,8 +150,11 @@ test('肩带随上臂方向移动，锁骨等长，左右对称且重复抬臂�
        assert.ok(cap.position.equals(arm.position));
        height=arm.position.y;
      }
-     assert.ok(height-rest.y>.03&&height-rest.y<.06);
-     assert.ok(Math.abs(arm.position.x)<Math.abs(rest.x));
+     // Near horizontal, both elevation and medial travel must clear the
+     // old low shoulder pivot without shortening the clavicle.
+     assert.ok(height-rest.y>.07&&height-rest.y<.08);
+     const inward=Math.abs(rest.x)-Math.abs(arm.position.x);
+     assert.ok(inward>.02&&inward<.028);
      arm.rotation.set(0,0,0);
      moveShoulder(arm,elbow);
      assert.ok(rest.distanceTo(arm.position)<1e-7);
@@ -285,4 +288,37 @@ test('Simuna 套装来源、共边围裙及参数化裁片',async()=>{
  };
  const standard=cuts({}),wide=cuts({hemEase:1.12,fullness:1.16});
  for(const name of ['KaisedLinen','EstonianSleeveR'])assert.ok(span(wide,name)>span(standard,name)*1.1);
+});
+
+test('共用肩坡随抬臂连续上移内收，肩峰到上臂不折返',async()=>{
+ const {GLTFLoader}=await import('../public/vendor/three/addons/loaders/GLTFLoader.js');
+ const {Vector3}=await import('../public/vendor/three/build/three.module.js');
+ const {poseBlouseArm}=await import('../public/library/shoulder-motion.js');
+ const {skinStaticArmMeshesToHost}=await import('../public/library/umbrella-hold.js');
+ const {attachSmoothUnderbody}=await import('../public/library/garment-patterns-model.js');
+ const bytes=readFileSync('public/experience/profile-granddaughter.glb');
+ const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer,'');
+ skinStaticArmMeshesToHost(attachSmoothUnderbody(scene),scene);
+ for(const side of ['L','R']){
+   const arm=scene.getObjectByName('UpperArm'+side);
+   const surface=scene.getObjectByName('PreviewArm'+side);
+   let x=.155,y=.25;
+   for(let lift=0;lift<=58;lift++){
+     poseBlouseArm(scene,side,lift);
+     scene.updateMatrixWorld(true);
+     assert.ok(Math.abs(arm.position.x)<=x && arm.position.y>=y);
+     x=Math.abs(arm.position.x);y=arm.position.y;
+     if(!lift)assert.ok(Math.abs(x-.155)<.00001&&Math.abs(y-.25)<.001);
+     // Lateral meridian on the 32-segment oblique arm rings.
+     let previous;
+     for(let row=0;row<8;row++){
+       const p=surface.getVertexPosition(row*33+(side==='L'?24:8),new Vector3());
+       if(previous){
+         assert.ok(Math.abs(p.x)>Math.abs(previous.x));
+         assert.ok(p.y<previous.y+.002);
+       }
+       previous=p;
+     }
+   }
+ }
 });

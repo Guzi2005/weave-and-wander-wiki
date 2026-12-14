@@ -269,8 +269,9 @@ export function skinStaticArmMeshesToHost(group, model) {
         // The shoulder surface translates with the girdle, while the medial
         // clavicle remains anchored to the chest. Only the humerus twists.
         // The inset deltoid reaches the shoulder joint sooner than a sleeve.
-        const end=shoulder === undefined ? .282 : .21;
-        const clavicle=girdle===undefined?0:wSpine*smootherstep(.108,end,Math.abs(pos.getX(v)));
+        const x=Math.abs(pos.getX(v));
+        const pull=shoulder===undefined?smootherstep(.108,.282,x):smootherstep(.033,.231,x);
+        const clavicle=girdle===undefined?0:wSpine*pull;
         weights[off + 1] = wSpine-clavicle;
         indices[off + 2] = girdle??idxSpine;
         weights[off + 2] = clavicle;
