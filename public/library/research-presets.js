@@ -1,3 +1,4 @@
+import {gettyResources} from './getty.js';
 import {mapInstitutions} from './map-sources.js';
 import {polishInstitutions} from './polish-institutions.js';
 import {palaceMuseumResources} from './minghuaji.js';
@@ -227,6 +228,7 @@ const presets=[
     sources:[{author:'Eesti Rahvarõivad',title:'Eesti Rahvarõivad',url:rahvaroivadHome,accessed:'2026-12-14'}]
   },
   ...palaceMuseumResources,
+  ...gettyResources,
   {
     id:'china-folklore',
     title:'中国民俗学网',

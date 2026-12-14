@@ -144,3 +144,18 @@ test('立陶宛国家博物馆与官网双向关联，馆舍、馆标及首页�
   assert.equal(images.size,3);
   for(const src of images)assert.ok(readFileSync(new URL('../public'+src,import.meta.url)).length);
 });
+
+test('盖蒂波斯展的官方展页、互动体验、馆舍和官网分开收录并互链',()=>{
+  const all=withResearchPresets();
+  const ids=['getty-villa','getty','persepolis','getty-persia'];
+  const group=ids.map(id=>all.find(x=>x.id===id));
+  assert.deepEqual(group.map(x=>x.kind),['institutions','websites','websites','exhibitions']);
+  for(const x of group){
+    assert.ok(ids.every(id=>id===x.id||x.relatedResources.includes(id)));
+    assert.ok(readFileSync(new URL('../public'+x.cover,import.meta.url)).length>1000);
+  }
+  assert.equal(group[2].summary.split('\n\n').length,2);
+  assert.equal(group[2].url,'https://persepolis.getty.edu/');
+  assert.equal(group[3].url,'https://www.getty.edu/art/exhibitions/persia/index.html');
+  assert.equal(group[3].host,group[0].title);
+});
