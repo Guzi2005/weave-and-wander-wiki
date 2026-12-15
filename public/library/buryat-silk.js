@@ -46,13 +46,9 @@ export function installSilk(group,p,d,initialFold){
   const path=Array.from({length:segments+1},()=>new T.Vector3());
   const across=new T.Vector3(),normal=new T.Vector3(),tangent=new T.Vector3();
   const section=Array.from({length:sides},(_,i)=>[Math.cos(tau*i/sides),Math.sin(tau*i/sides)]);
-  const drop=d.peak-.485;
   function draw({angle,length,slip},j,fold){
     // Start at the rim of the cut top. The slant varies substantially
     // from front to back, so a fixed vertical drop gives the wrong length.
-    const dr=d.radius-d.top;
-    const dx=dr*Math.sin(angle),dz=dr*oval*Math.cos(angle)-d.shift(d.peak);
-    const slopeLength=Math.sqrt(drop*drop+dx*dx+dz*dz);
     const seed=Math.sin(12.51*j);
     const bend=white?.27*Math.sin(j*4.21):.035*seed;
     // Choose the side of the opening once per lock. Reclassifying
@@ -69,6 +65,12 @@ export function installSilk(group,p,d,initialFold){
     const swing=side*slip<0?side*Math.max(-margin,side*slip):slip;
     const deflection=lerp(slip,swing,fold*smoothstep(rearAngle,1.49,1.77));
     for(let k=0;k<filaments;k++){
+      const rootAngle=angle+(k-1)*(.026+.007*Math.sin(j));
+      const space=.0063+.0012*seed+.001*k;
+      const startY=d.cutY(Math.cos(rootAngle),space);
+      const drop=startY-.485,dr=d.radius-d.crown(startY);
+      const dx=dr*Math.sin(rootAngle),dz=dr*oval*Math.cos(rootAngle)-d.shift(startY);
+      const slopeLength=Math.hypot(drop,dx,dz);
       for(let i=0;i<=segments;i++){
         const t=i/segments;
         const along=t*length;
@@ -76,7 +78,7 @@ export function installSilk(group,p,d,initialFold){
         const fly=deflection*smoothstep(t,1/segments,1);
         const wave=white?.092*Math.sin(t*6.4+j*7)*t:.012*t*Math.sin(t*4+j);
         let a=angle+bend*s+fold*sweep*smoothstep(s,0,1)+wave+fly+(k-1)*(.026+.007*Math.sin(j+6*t));
-        const freeY=d.peak-drop*s-Math.max(0,along-slopeLength)+.0035*(1-t);
+        const freeY=startY-drop*s-Math.max(0,along-slopeLength)+.0018*(1-t);
         // When folded up the yarn rests in the channel, under the fur.
         // Loose length turns along the seam rather than sticking out
         // through the bottom of the ear cover. Unfolding releases it.
@@ -86,10 +88,10 @@ export function installSilk(group,p,d,initialFold){
         const pocket=Math.max(freeY,d.bottom(Math.cos(a))+.051);
         // Keep the opening clear. Forehead yarn ends on the upper edge
         // while the longer rear locks fall freely over the outside cloth.
-        const brow=lerp(d.peak+.0035,ledge,t);
+        const brow=lerp(startY+.0018,ledge,t);
         const y=lerp(pocket,lerp(freeY,Math.max(freeY,brow),forehead),fold);
         let contact=d.crown(y);
-        let clearance=.0063+.0012*seed+.001*k;
+        let clearance=space;
         if(fold&&y<.477){
           let outside=d.panelRadius(a,y);
           if(y<.225){
@@ -131,7 +133,7 @@ export function installSilk(group,p,d,initialFold){
   return (dt,yaw,turn,motion,fold)=>{
     const reset=motion.reset||!ready;
     if(motion.paused&&fold===lastFold&&!reset)return false;
-    if(group.parent)group.getWorldQuaternion(current);
+    if(group.parent||group.rotation.x||group.rotation.z||group.rotation.y)group.getWorldQuaternion(current);
     else if(Number.isFinite(yaw))current.setFromAxisAngle(axis,yaw);
     else current.setFromAxisAngle(axis,turn).premultiply(last);
     if(idle&&!reset&&last.equals(current)&&fold===lastFold)return false;

@@ -6,7 +6,8 @@ import {buildSimunaBeads} from './simuna-beads.js';
 import {estonianOutfit,fitPastlad} from './estonian-model.js';
 import {buildYuden} from './yuden-model.js';
 import {buildChaobu} from './chaobu-model.js';
-import {buildTasselHat} from './buryat-tassel-model.js';
+import {buildTasselHat,defaultHat,winterHat} from './buryat-tassel-model.js';
+import {applyHatFit,normalizeHatFit} from './hat-fit.js';
 import {rainLook,rainSet,yudenPalette} from './buryat-presets.js';
 import {neckCordMotion,pendantContacts,StrandContacts} from './pendant-cord-motion.js';
 import {accessoryMotion,tailMotion} from './accessory-motion.js';
@@ -59,6 +60,23 @@ import { createSkirtRig } from '../experience/skirt-rig.js';
 
 const UP = new T.Vector3(0, 1, 0);
 const isHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+
+// Fitting is independent of the mesh recipe. Keep the three angles with
+// their own hat so switching ensembles does not move a different hat.
+export function wardrobeHatFit(state, prefix) {
+  return normalizeHatFit({
+    wearPitch: state[prefix+'WearPitch'],
+    wearRoll: state[prefix+'WearRoll'],
+    wearYaw: state[prefix+'WearYaw'],
+  });
+}
+
+function refitHat(group, previous, fit) {
+  if (!fit || !group || (previous && Object.keys(fit).every(k=>fit[k]===previous[k]))) return;
+  // Some hats need to re-seat the chin ties or drape independently of the hair.
+  if (group.userData.applyHatFit) group.userData.applyHatFit(fit);
+  else applyHatFit(group,fit);
+}
 
 // 站内所有节点样式到个人主页形象换装能力的完整映射清单
 export const PROFILE_NODE_CATALOG = [
@@ -127,6 +145,7 @@ export const BRAID_STYLE_CHOICES = [
 
 export const HAT_CHOICES = [
   ['none', '不戴帽'], ['yuden','尤登帽'], ['buryat-tassel','红缨角帽 · 布里亚特冬帽'],
+  ['simuna-hat','西穆纳蓝帽'],
   ['yi-adu-hat', '阿都女郎帽'],
   ['yi-liberation-cap-plain', '彝族解放帽'],
   ['beret', '贝雷帽'],
@@ -384,7 +403,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   let braidKey = '';
 
   let hatGroup = null;
-  let hatKey = '';
+  let hatKey = '', hatFit, silkKey;
   let flapTarget = 'up';
   let hatSerial = 0;
   const hatGlbCache = new Map();
@@ -413,16 +432,26 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   let pleatedState = null;
   let pleatedKey = '';
 
-  let estonian,estKey,simunaHead,simunaNeck,ornamentsKey;
+  let estonian,estKey,simunaHead,simunaNeck,ornamentsKey,simunaFit;
   function updateSimuna(d){
-    const key=JSON.stringify([d.simunaHat,d.simunaBraid,d.simunaRed,d.simunaMulti,d.hatColor,d.ribbonLength,d.ribbonColor,d.braidLength,d.hairColor,d.beadSize,d.drop]);
-    if(key===ornamentsKey)return;
+    const hat=d.simunaHat==='on',braid=d.simunaBraid==='on';
+    const dimensions=hat?{
+      crownHeight:d.simunaCrownHeight??1, crownSlope:d.simunaCrownSlope??21,
+      ribbonWidth:d.simunaRibbonWidth??1, rimWidth:d.simunaRimWidth??1,
+    }:null;
+    const key=JSON.stringify([dimensions,d.simunaBraid,d.simunaRed,d.simunaMulti,d.hatColor,d.ribbonLength,d.ribbonColor,d.braidLength,d.hairColor,d.beadSize,d.drop]);
+    const fit=hat?wardrobeHatFit(d,'simuna'):null;
+    const previousFit=simunaFit;
+    simunaFit=fit;
+    if(key===ornamentsKey){
+      refitHat(simunaHead,previousFit,fit);
+      return;
+    }
     ornamentsKey=key;
     disposeSubtree(simunaHead);disposeSubtree(simunaNeck);
     simunaHead=simunaNeck=null;
-    const hat=d.simunaHat==='on',braid=d.simunaBraid==='on';
     if(hat||braid){
-      simunaHead=buildSimunaHead({...d,hat,braid});
+      simunaHead=buildSimunaHead({...d,...dimensions,...fit,hat,braid});
       headBone.add(simunaHead);
     }
     if(d.simunaRed==='on'||d.simunaMulti==='on'){
@@ -515,20 +544,37 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   function updateHat(d) {
     const hatId = d.hat && d.hat !== 'none' ? d.hat : '';
     const color = isHex(d.hatColor) ? d.hatColor : '';
-    // Keep the fold target out of the shape key. An account save can echo
-    // the same target before the previous movement has finished.
+    // Neither a fitting gesture nor a save echo should rebuild the hat
+    // while a fold or a tassel swing is in progress.
     const flaps = d.tasselFlaps === 'down' ? 'down' : 'up';
     const winter = hatId === 'buryat-tassel' ? {
       style: d.tasselStyle === 'white' ? 'white' : 'dark',
       earCut: d.tasselEarCut === 'lobe' ? 'lobe' : 'arc',
       earOffset: d.tasselEarOffset ?? 0, earDepth: d.tasselEarDepth ?? 1,
       furTurn: d.tasselFurTurn ?? 1,
-      ...(d.tasselLength != null ? {cordLength:d.tasselLength} : {}),
-      ...(isHex(d.tasselColor) ? {cord:d.tasselColor} : {})
+      height: d.tasselHeight ?? 1, width: d.tasselWidth ?? 1, brim: d.tasselBrim ?? 1,
+      tieLength: d.tasselTieLength ?? 1,
+      ...(isHex(d.tasselTieColor) ? {tieColor:d.tasselTieColor} : {}),
+      ...(d.tasselStyle==='white' ? {topSlope:d.tasselTopSlope??18,topWidth:d.tasselTopWidth??1} : {}),
+    } : null;
+    const preset = winter?.style==='white'?winterHat:defaultHat;
+    const silk = winter ? {
+      cord: isHex(d.tasselColor) ? d.tasselColor : preset.cord,
+      cordLength: d.tasselLength ?? preset.cordLength,
+      stiffness: d.tasselStiffness ?? 1, density:d.tasselDensity ?? preset.density,
     } : null;
     const accent = hatId === 'yuden' ? d.buryatPreset : winter;
+    const fit = winter ? wardrobeHatFit(d,'tassel') : hatId==='yuden' ? wardrobeHatFit(d,'yuden') : null;
     const nextKey = hatId ? JSON.stringify([hatId,color,accent]) : '';
+    const previousFit = hatFit, previousSilk = silkKey;
+    silkKey = JSON.stringify(silk);
+    hatFit = fit;
     if (nextKey === hatKey) {
+      refitHat(hatGroup,previousFit,fit);
+      if (silk && previousSilk!==silkKey) {
+        hatGroup?.userData.setSilk(silk);
+        invalidate();
+      }
       hatGroup?.userData.setMode?.(d.yudenMode||'chin');
       if (winter && hatGroup && flaps !== flapTarget) {
         flapTarget = flaps;
@@ -551,8 +597,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     if(hatId==='yuden'||hatId==='buryat-tassel'){
       const tint=color?{color}:{};
       hatGroup=hatId==='yuden'
-        ? buildYuden({...yudenPalette(d.buryatPreset),...tint,mode:d.yudenMode||'chin'})
-        : buildTasselHat({...winter,...tint,flaps});
+        ? buildYuden({...yudenPalette(d.buryatPreset),...tint,...fit,mode:d.yudenMode||'chin'})
+        : buildTasselHat({...winter,...silk,...tint,...fit,flaps});
       headBone.add(hatGroup);
       invalidate();
       return;

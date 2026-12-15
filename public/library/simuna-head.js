@@ -3,6 +3,7 @@ import {buildBraidAssembly} from './braid-assembly.js';
 import {simunaBraid} from './braid-catalog.js';
 import {brocadeMaterial} from './simuna-damask.js';
 import {headDrape} from './simuna-drape.js';
+import {applyHatFit,normalizeHatFit} from './hat-fit.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {
   SCALP_CENTER,
@@ -38,6 +39,11 @@ export const simunaHeadDefaults = Object.freeze({
   hatColor: '#183961',
   ribbonColor: '#c75b77',
   ribbonLength: 1,
+  ribbonWidth: 1,
+  crownHeight: 1,
+  crownSlope: 21,
+  rimWidth: 1,
+  ...normalizeHatFit(),
   braidLength: 1,
   hairColor: simunaBraid.发色,
 });
@@ -73,6 +79,11 @@ export function normalizeSimunaHead(input = {}) {
     ribbonColor: normalizeHex(input.ribbonColor, simunaHeadDefaults.ribbonColor),
     hairColor: normalizeHex(input.hairColor, simunaHeadDefaults.hairColor),
     ribbonLength: normalizeMultiplier(input.ribbonLength, simunaHeadDefaults.ribbonLength, 0.35, 1.8),
+    ribbonWidth: normalizeMultiplier(input.ribbonWidth, simunaHeadDefaults.ribbonWidth, .7, 1.3),
+    crownHeight: normalizeMultiplier(input.crownHeight, simunaHeadDefaults.crownHeight, .85, 1.2),
+    crownSlope: normalizeMultiplier(input.crownSlope, simunaHeadDefaults.crownSlope, 8, 30),
+    rimWidth: normalizeMultiplier(input.rimWidth, simunaHeadDefaults.rimWidth, .6, 1.5),
+    ...normalizeHatFit(input),
     braidLength: normalizeMultiplier(input.braidLength, simunaHeadDefaults.braidLength, 0.35, 1.9),
   };
 }
@@ -282,7 +293,7 @@ function crownBottom(az) {
   return (20 - 3*smoothstep(a, 0, .64) - 23*fall + 27*back) * DEG;
 }
 
-function crownPoint(az, v, clearance) {
+function crownPoint(az, v, clearance, p) {
   const lo = crownBottom(az);
   const el = lerp(lo, Math.PI/2, v/2);
   const point = scalpSurfacePoint(az, el, clearance);
@@ -290,14 +301,14 @@ function crownPoint(az, v, clearance) {
   // plane drops towards the nape. Blend into the fitted lower binding.
   const c = Math.cos(el), s = Math.sin(el), front = Math.cos(az);
   const wall = c / (.313 + clearance);
-  const roof = Math.max(0, s - .38 * c * front) / (.389 + clearance);
+  const roof = Math.max(0, s - Math.tan(p.crownSlope*DEG) * c * front) / (.389*p.crownHeight + clearance);
   const r = 1 / Math.pow(wall**6 + roof**6, 1/6);
   const radius = scalpRadius(az, el) + clearance;
   point.sub(SCALP_CENTER).setLength(lerp(radius, Math.max(radius,r),smoothstep(v,0,.68))).add(SCALP_CENTER);
   return {point,el,lo};
 }
 
-function buildCrownSurface(inner) {
+function buildCrownSurface(inner, p) {
   const columns = 192;
   const rows = 52;
   const position = [];
@@ -310,6 +321,7 @@ function buildCrownSurface(inner) {
         az,
         2*j / rows,
         inner ? LINING_CLEARANCE : CROWN_CLEARANCE,
+        p,
       );
       position.push(point.x, point.y, point.z);
       // Align the brow and ear tip with the photographed edge. The hidden
@@ -374,7 +386,7 @@ function orientOutward(geometry, center) {
   geometry.computeVertexNormals();
 }
 
-function buildSilverRim(materials) {
+function buildSilverRim(materials, p) {
   const samples = 288;
   const profile = RIM_PROFILE;
   const position = [];
@@ -392,7 +404,7 @@ function buildSilverRim(materials) {
       .sub(scalpSurfacePoint(az, el - 0.025, RIM_CLEARANCE))
       .normalize();
     for (let j = 0; j < profile.length; j++) {
-      const [u, v] = profile[j];
+      const u = profile[j][0]*p.rimWidth, v = profile[j][1];
       position.push(
         base.x + up.x * u + out.x * v,
         base.y + up.y * u + out.y * v,
@@ -422,7 +434,7 @@ function buildSilverRim(materials) {
 
   const rim = new T.Mesh(geometry, materials.silver);
   rim.name = 'SimunaSilverRim';
-  rim.userData.section = { height: 0.0124, depth: 0.006 };
+  rim.userData.section = { height: 0.0124*p.rimWidth, depth: 0.006 };
 
   const grooveCurve = new T.CatmullRomCurve3(ridge, true, 'centripetal');
   const groove = new T.Mesh(
@@ -437,9 +449,9 @@ function buildSilverRim(materials) {
   return group;
 }
 
-function crownSeam(materials) {
+function crownSeam(materials, p) {
   const points = Array.from({length:97}, (_,i) =>
-    crownPoint(i<48?0:Math.PI, 2-Math.abs(i-48)/24, CROWN_CLEARANCE+.001).point);
+    crownPoint(i<48?0:Math.PI, 2-Math.abs(i-48)/24, CROWN_CLEARANCE+.001,p).point);
   const seam = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),128,.0019,6), materials.fabric);
   seam.name = 'SimunaCrownSeam';
   return seam;
@@ -471,7 +483,8 @@ function buildBow(p, materials) {
         +.077*smoothstep(d,.36,.82)+.008*Math.sin(9*d)*release;
       const twist=outer ? -.46+.82*release-.5*Math.sin(7*d)
         : .42-.45*release+.25*Math.sin(6*d);
-      add(new T.Vector3(x,y,z),outer ? .022+.076*release : .032+.066*release,
+      const width = lerp(outer?.022:.032, .098*p.ribbonWidth, release);
+      add(new T.Vector3(x,y,z),width,
         new T.Vector3(Math.cos(twist),0,Math.sin(twist)),.011-.004*release);
     }
   }
@@ -577,11 +590,11 @@ function buildBow(p, materials) {
 
   const mesh=new T.Mesh(geometry,materials.satin);
   mesh.name='SimunaRibbon';
-  mesh.userData={width:.186,thickness,tailRows,cols,lengthMultiplier:p.ribbonLength};
+  mesh.userData={width:.196*p.ribbonWidth,thickness,tailRows,cols,lengthMultiplier:p.ribbonLength};
   mesh.frustumCulled=false;
   const bow=new T.Group();
   bow.name='SimunaBow';
-  bow.position.copy(crownPoint(Math.PI,.47,CROWN_CLEARANCE+.003).point);
+  bow.position.copy(crownPoint(Math.PI,.47,CROWN_CLEARANCE+.003,p).point);
   bow.add(mesh);
   return bow;
 }
@@ -617,26 +630,33 @@ export function buildSimunaHead(p = {}) {
     const materials = createMaterials(params);
     const hat = new T.Group();
     hat.name = 'SimunaHat';
-    const outside = new T.Mesh(buildCrownSurface(false), materials.fabric);
+    const outside = new T.Mesh(buildCrownSurface(false,params), materials.fabric);
     outside.name = 'SimunaCrown';
-    const lining = new T.Mesh(buildCrownSurface(true), materials.lining);
+    const lining = new T.Mesh(buildCrownSurface(true,params), materials.lining);
     lining.name = 'SimunaCrownLining';
-    const silverRim = buildSilverRim(materials);
+    const silverRim = buildSilverRim(materials,params);
     const bow=buildBow(params,materials);
-    hat.add(outside, lining, silverRim, crownSeam(materials), bow);
+    hat.add(outside, lining, silverRim, crownSeam(materials,params), bow);
     hat.userData = {
       crown: {
         clearance: CROWN_CLEARANCE,
         thickness: CROWN_THICKNESS,
         earPeakAzimuth: EAR_PEAK_AZIMUTH / DEG,
-        frontBrowY: crownPoint(0, 0, CROWN_CLEARANCE).point.y,
-        earTipY: crownPoint(EAR_PEAK_AZIMUTH, 0, CROWN_CLEARANCE).point.y,
+        frontBrowY: crownPoint(0, 0, CROWN_CLEARANCE,params).point.y,
+        earTipY: crownPoint(EAR_PEAK_AZIMUTH, 0, CROWN_CLEARANCE,params).point.y,
       },
     };
     root.add(hat);
+    root.userData.applyHatFit = values => {
+      const fit = normalizeHatFit(values);
+      Object.assign(root.userData.parameters,fit);
+      applyHatFit(hat,fit);
+      root.userData.advance.refit();
+    };
   }
 
   if (params.braid) root.add(buildBraid(params));
   root.userData.advance=headDrape(root);
+  root.userData.applyHatFit?.(params);
   return root;
 }

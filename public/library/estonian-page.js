@@ -8,7 +8,8 @@ import {wearableGLB,attachSmoothUnderbody} from './garment-patterns-model.js';
 import {skinStaticArmMeshesToHost} from './umbrella-hold.js';
 import {buildEstonianBlouse,buildShift,buildKirivoo,buildKiutkuub,kaisedDefaults,shiftDefaults,beltDefaults,islandDefaults,fitPastlad,fabrics,leathers,skirtDefaults,pastladDefaults,estonianOutfit,buildPastlad,buildEstonianSkirt,clothCanvas} from './estonian-model.js';
 const north='https://rahvaroivad.ee/regioonid/pohja-eesti/';
-import {simunaSpecs,simunaRanges,simunaControls,simunaOutfit} from './simuna-style.js';
+import {simunaSpecs,simunaControls,simunaOutfit} from './simuna-style.js';
+import {mountHatFit} from './hat-fit.js';
 const specs={...simunaSpecs,
  kaised:['刺绣短上衣 · Käised','blouse',kaisedDefaults,buildEstonianBlouse,'服装版型','garment-patterns',.98,1.61,'前后衣片、袖片与方形腋片沿缝线连接。拖动抬臂滑块可观察衣摆受力。下载的 GLB 为静态试衣样，参数文件附平面裁片坐标与缝合点编号。Juuru 与 Simuna 的记载提供了平裁、腋下插片和袖口的依据。花枝为示意，另可查看西穆纳女装的红蓝刺绣款。',north+'simuna/simuna-naine'],
  alussark:['无袖内衫 · Alussärk','shift',shiftDefaults,buildShift,'服装版型','garment-patterns',1.72,1.23,'白麻内衫穿在短上衣之下。单件预览展示被外裙遮住的下半段，长度按模特比例估算。',north+'juuru/juuru-naine'],
@@ -17,8 +18,8 @@ const specs={...simunaSpecs,
  pastlad:['爱沙尼亚系带皮鞋 · Pastlad','shoes',pastladDefaults,buildPastlad,'鞋履','footwear',.6,.22,'低帮皮面沿鞋头收拢，系带在脚背和踝后交叉。','https://rahvaroivad.ee/regioonid/louna-eesti/helme/helme-naine'],
  'estonian-skirt':['爱沙尼亚织纹裙 · Pikitriibuline seelik（纵纹款）','skirt',skirtDefaults,buildEstonianSkirt,'半身裙','skirts',1.64,.89,'四款纵纹和一款湖蓝细格横带共用自然下垂的裙身。配色和条宽由舞蹈照片估算。',north+'keila/keila-naine']
 };
-const colors={hatColor:'帽面',ribbonColor:'粉飘带',hairColor:'发色',apronColor:'围裙',redColor:'红珠',color:'底色',flower:'绣花',leaf:'枝叶',thread:'纹线',red:'褶峰彩条',dark:'深底',stripe:'间色'};
-const ranges={...simunaRanges,
+const colors={color:'底色',flower:'绣花',leaf:'枝叶',thread:'纹线',red:'褶峰彩条',dark:'深底',stripe:'间色'};
+const ranges={
  blouse:[['bending','布料抗弯',.2,2,.05],['length','衣长',.83,1.16],['width','身筒放量',.86,1.24],['hemEase','下摆宽度',.88,1.24],['sleeve','袖长',.86,1.045,.01],['fullness','袖肥',.78,1.25],['cuff','袖口宽度',.9,1.35],['collar','翻领宽度',.7,1.25],['embroidery','绣带高度',.6,1.55],['lace','花边宽度',.4,1.65]],
  shift:[['length','内衫长度',.76,1.18],['width','胸围',1,1.12]],
  belt:[['width','带宽',.8,1.32],['repeat','菱纹循环',8,28,1],['wraps','重叠圈数',1,4,1]],
@@ -31,6 +32,7 @@ function page(id){
  const [title,key,defaults,,label,family,,,notes,source]=specs[id];
  const parent=[label,'#/asset/node-'+family];
  const shoe=id==='pastlad',special=!!simunaSpecs[id];
+ const solver='<label>布料模式<select data-solver><option value="live">实时解算</option><option value="baked">NeDO 烘焙 · 实验</option></select></label><small data-bake-note>烘焙支持默认收口长袖，调整版型将切回实时解算。</small>';
  return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],parent,title)}
  <header class="ap-detail-heading"><h1>${title}</h1>${nodeDownloads("data-save")}</header><p><a href="#/region/world-233">爱沙尼亚</a> · <a href="#/asset/WW-EST-${special?'002':'001'}">参考影像</a>${id==='simuna'||id==='simuna-hat'?' · <a href="/assets/node-styles/simuna-damask.png" download>暗纹遮罩</a>':''}</p>
     <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-est-stage></div>
@@ -38,11 +40,10 @@ function page(id){
  <label ${special||['island','shift'].includes(key)?'hidden':''}>织纹配方<select data-fabric>${fabrics.map(f=>`<option value="${f.id}" ${f.id==='marine'?'selected':''}>${f.label}</option>`).join('')}</select></label>
  <label ${special?'hidden':''}>皮革<select data-leather>${leathers.map(([c,t])=>`<option value="${c}">${t}</option>`).join('')}</select></label>
  ${key==='blouse'?'<label>袖口<select data-sleeve-end><option value="gathered">收口长袖</option><option value="open">敞口半袖 · 试配</option></select></label><label>抬臂试穿<input type="range" data-lift min="0" max="58" value="0"><output>0°</output></label>':''}
- ${special?simunaControls(defaults):''}
  ${key==='simuna'?'<label>抬臂试穿<input type="range" data-lift min="0" max="58" value="0"><output>0°</output></label>':''}
- ${key==='blouse'||key==='simuna'?'<label>布料模式<select data-solver><option value="live">实时解算</option><option value="baked">NeDO 烘焙 · 实验</option></select></label><small data-bake-note>烘焙支持默认收口长袖，调整版型将切回实时解算。</small>':''}
- <fieldset><legend>尺寸与配色</legend>${ranges[key].map(r=>range(r,defaults[r[0]])).join('')}
- ${Object.keys(defaults).filter(k=>colors[k]&&!shoe&&typeof defaults[k]==='string').map(k=>`<label>${colors[k]}<input type="color" data-dye="${k}" value="${defaults[k]}"></label>`).join('')}</fieldset>
+ ${key==='blouse'?solver:''}
+ ${special?simunaControls(key,defaults,solver):`<fieldset><legend>尺寸与配色</legend>${ranges[key].map(r=>range(r,defaults[r[0]])).join('')}
+ ${Object.keys(defaults).filter(k=>colors[k]&&!shoe&&typeof defaults[k]==='string').map(k=>`<label>${colors[k]}<input type="color" data-dye="${k}" value="${defaults[k]}"></label>`).join('')}</fieldset>`}
  ${key!=='skirt'?'':`<fieldset><legend>布面与底边</legend><canvas data-swatch width="320" height="96"></canvas><div data-pattern></div><div class="modern-acc-actions"><button data-edit="stripes">增加色条</button><button data-edit="border">增加底边</button><button data-edit="reset">还原配方</button></div>
  <button data-save="png">下载布料平铺图</button></fieldset>`}
  <output role="status"></output></div></div>
@@ -107,6 +108,27 @@ async function mount(root,signal,id){
  }
  const params={skirt:structuredClone(skirtDefaults),shoes:{...pastladDefaults}},part=params[kind]=structuredClone(defaults);
  let avatar,group,viewer,full=kind==='skirt'||kind==='simuna',spin=0;
+ const fit=$('[data-hat-fit]')&&mountHatFit(root,signal,values=>{
+   Object.assign(part,values);
+   group?.userData.applyHatFit?.(part);
+   viewer?.invalidate?.();
+ },part);
+ const simunaParams=()=>kind==='braid'?{...part,hat:false}:part;
+ function updateNode(section){
+   const options=[...section.querySelectorAll('[data-piece]')];
+   section.querySelector('[data-part-fields]').hidden=options.length>0&&!options.some(input=>input.checked);
+   const key=section.dataset.simunaPart;
+   if(key==='beads')section.querySelector('[data-dye=redColor]').closest('label').hidden=!part.red;
+   if(!group)return;
+   if(key==='beads'){
+     dispose(group.userData.setBeads(part));
+     viewer?.invalidate?.();
+   }else if(key==='hat'||key==='braid'){
+     if(key==='braid')matchBraidHair(avatar,part.hairColor);
+     dispose(group.userData.setHead(simunaParams()));
+     viewer?.invalidate?.();
+   }else redraw();
+ }
  function pattern(){
    if(kind!=='skirt')return;
    const f=params.skirt.fabric;
@@ -122,7 +144,7 @@ async function mount(root,signal,id){
      dispose(headdress);
      headdress=new T.Group();
      avatar.getObjectByName('Head').add(headdress);
-     group=simunaOutfit({...part,...(kind==='braid'?{hat:false}:{})},headdress);
+     group=simunaOutfit(simunaParams(),headdress);
    }else group=estonianOutfit({top:kind==='shift'?'alussark':'estonian',bottom:kind==='island'?'kiutkuub':kind==='shift'&&!full?'none':'estonian',shoes:'pastlad'},params);
    skinStaticArmMeshesToHost(group,avatar);
    fitPastlad(group,avatar);
@@ -135,6 +157,22 @@ async function mount(root,signal,id){
  }
  pattern();
  $('.outfit-fields').addEventListener('click',({target:e})=>{
+   if(e.dataset.resetNode){
+     const section=e.closest('[data-simuna-part]');
+     for(const el of section.querySelectorAll('[data-key],[data-piece],[data-dye]')){
+       const k=el.dataset.key||el.dataset.piece||el.dataset.dye;
+       part[k]=defaults[k];
+       if(el.type==='checkbox')el.checked=part[k];
+       else el.value=part[k];
+       if(el.type==='range')el.nextElementSibling.value=el.value+el.dataset.unit;
+     }
+     if(e.dataset.resetNode==='hat'){
+       fit.set(defaults);
+       Object.assign(part,fit.read());
+     }
+     updateNode(section);
+     return;
+   }
    const f=params.skirt.fabric;
    if(e.dataset.edit==='reset')params.skirt.fabric=structuredClone(fabrics.find(row=>row.id===f.id));
    else if(e.dataset.edit)f[e.dataset.edit].push(['#9d3743',2]);
@@ -146,8 +184,9 @@ async function mount(root,signal,id){
    pattern();redraw();
  },{signal});
  $('.outfit-fields').addEventListener('input',({target:e})=>{
+   if(e.closest('[data-hat-fit]'))return;
    const f=params.skirt.fabric,key=e.dataset.key;
-   if(e.dataset.piece)part[e.dataset.piece]=e.value==='on';
+   if(e.dataset.piece)part[e.dataset.piece]=e.checked;
    if(e.matches('[data-solver]')){loadBake();return}
    if(e.matches('[data-lift]')){
      lift=e.valueAsNumber*Math.PI/180;
@@ -166,8 +205,10 @@ async function mount(root,signal,id){
    if(e.dataset.cell){
      const [k,i,j]=e.dataset.cell.split(':');f[k][i][j]=e.type==='color'?e.value:e.valueAsNumber;
    }
-   if(e.type==='range')e.nextElementSibling.value=e.value;
-   redraw();
+   if(e.type==='range')e.nextElementSibling.value=e.value+(e.dataset.unit||'');
+   const section=e.closest('[data-simuna-part]');
+   if(section)updateNode(section);
+   else redraw();
  },{signal});
  const height=()=>full?3.02:closeHeight,target=()=>new T.Vector3(0,full?1.49:closeY,shoe?.09:0);
  const frame=()=>viewer?.setPortraitFrame(height(),target(),undefined,{
@@ -177,7 +218,7 @@ async function mount(root,signal,id){
    full=!full;if(kind==='shift')redraw();e.target.textContent=full?'局部特写':'全身';
    frame();
  },{signal});
- $('[data-spin]').addEventListener('click',()=>{spin=1.8;},{signal});
+ $('[data-spin]').addEventListener('click',()=>{spin=1.8;viewer?.invalidate?.();},{signal});
  for(const b of root.querySelectorAll('[data-save]'))b.addEventListener('click',event=>{
    event.preventDefault();
    const fmt=b.dataset.save,a=document.createElement('a');

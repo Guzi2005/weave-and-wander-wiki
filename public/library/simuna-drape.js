@@ -1,4 +1,4 @@
-import {Vector3,MathUtils,CatmullRomCurve3} from '../vendor/three/build/three.module.js';
+import {Vector3,Quaternion,MathUtils,CatmullRomCurve3} from '../vendor/three/build/three.module.js';
 
 const {clamp,lerp}=MathUtils;
 const h=1/120;
@@ -46,6 +46,18 @@ function ribbonMesh(bow){
   const pos=mesh.geometry.attributes.position,rest=pos.array.slice();
   const width=5,height=21;
   const origin=bow.position;
+  const down=new Vector3(0,-1,0),localDown=new Vector3(),upright=new Quaternion();
+  const previous=bow.parent.quaternion.clone();
+  function refit(){
+    const rotation=bow.parent.quaternion;
+    if(previous.equals(rotation))return;
+    previous.copy(rotation);
+    // Only the gathered knot is rigid. Express gravity in hat coordinates
+    // so rotating the hat doesn't rotate the hanging ends into the back.
+    localDown.copy(down).applyQuaternion(upright.copy(rotation).invert());
+    upright.setFromUnitVectors(down,localDown);
+    draw();
+  }
   const tails=[-1,1].map(sign=>{
     const row=i=>sign<0?tailRows-i:pos.count/(2*cols)-1-tailRows+i;
     const grid=[];
@@ -54,10 +66,13 @@ function ribbonMesh(bow){
       const mid=new Vector3().fromBufferAttribute(pos,a).lerp(new Vector3().fromBufferAttribute(pos,a+cols),.5);
       grid.push(point(mid.add(origin),i===0));
     }
-    const u=new Vector3(),v=new Vector3();
+    const u=new Vector3(),v=new Vector3(),p=new Vector3(),rotate=new Quaternion();
+    const pin=grid[(width-1)/2].rest.clone().sub(origin);
     function draw(){
       for(let i=1;i<=tailRows;i++){
         const y=i*height/tailRows,b=Math.min(height-1,Math.floor(y));
+        const correct=upright.w!==1;
+        if(correct)rotate.identity().slerp(upright,MathUtils.smoothstep(i,0,tailRows*.17));
         for(let j=0;j<cols;j++){
           const x=j*(width-1)/(cols-1),a=Math.min(width-2,Math.floor(x));
           const k=b*width+a;
@@ -66,18 +81,22 @@ function ribbonMesh(bow){
           u.lerp(v,y-b);
           for(let l=0;l<2;l++){
             const id=(row(i)*2+l)*cols+j;
-            pos.setXYZ(id,rest[id*3]+u.x,rest[id*3+1]+u.y,rest[id*3+2]+u.z);
+            p.fromArray(rest,id*3).add(u);
+            if(correct)p.sub(pin).applyQuaternion(rotate).add(pin);
+            pos.setXYZ(id,p.x,p.y,p.z);
           }
         }
       }
     }
     return {...sheet(grid,width),draw};
   });
-  return {tails,width,draw(){
+  function draw(){
     tails.forEach(t=>t.draw());
     pos.needsUpdate=true;
     mesh.geometry.computeVertexNormals();
-  }};
+    mesh.geometry.boundingSphere=null;
+  }
+  return {tails,width,draw,refit};
 }
 
 // The woven mesh and its pinned nape come directly from the single braid
@@ -178,7 +197,7 @@ export function headDrape(head){
     for(const p of particles){p.x.copy(p.quiet);p.prev.copy(p.quiet)}
     draw();
   }
-  return (dt,turn=0,reset=false)=>{
+  const advance=(dt,turn=0,reset=false)=>{
     const bone=head.parent?.isBone?head.parent:head.parent?.parent;
     const yaw=bone?.isBone?bone.rotation.y:0;
     const local=yaw-(lastYaw??yaw);
@@ -204,4 +223,6 @@ export function headDrape(head){
     else draw(MathUtils.smoothstep(idle,2.7,3.5));
     return true;
   };
+  advance.refit=cloth?.refit;
+  return advance;
 }

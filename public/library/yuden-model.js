@@ -1,4 +1,5 @@
-import {cordBight} from './cord-knot.js';
+import {applyHatFit,hatPivotY} from './hat-fit.js';
+import {cordBight,piping} from './cord-knot.js';
 import * as T from '../vendor/three/build/three.module.js';
 
 const {sin,cos,PI,abs}=Math;
@@ -7,38 +8,7 @@ const modes=['chin','open','rolled','front','back','neck'];
 const slices=96, crownRows=16, rows=36;
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const xAxis=v(1,0,0);
-const up=v(0,1,0);
 const indexAt=(i,j)=>j*(slices+1)+i;
-
-// A swept, indexed tube. Updating the centreline keeps the trim, cords and
-// tassel ends attached to exactly the same vertices throughout a fold.
-function piping(root,name,material,count,radius,sides=6){
-  const geometry=new T.BufferGeometry(),indices=[];
-  const position=new T.BufferAttribute(new Float32Array(count*sides*3),3);
-  for(let i=1;i<count;i++)for(let j=0;j<sides;j++){
-    const a=(i-1)*sides+j,b=(i-1)*sides+(j+1)%sides;
-    indices.push(a,b,a+sides,b,b+sides,a+sides);
-  }
-  geometry.setAttribute('position',position);geometry.setIndex(indices);
-  const mesh=new T.Mesh(geometry,material);
-  mesh.name=name;mesh.frustumCulled=false;root.add(mesh);
-  const axis=v(),across=v(),normal=v(),point=v();
-  return points=>{
-    across.copy(xAxis);
-    for(let i=0;i<count;i++){
-      axis.subVectors(points[Math.min(count-1,i+1)],points[Math.max(0,i-1)]).normalize();
-      if(abs(axis.dot(across))>.998)across.copy(abs(axis.y)<.9?up:xAxis);
-      across.addScaledVector(axis,-axis.dot(across)).normalize();
-      normal.crossVectors(axis,across);
-      for(let j=0;j<sides;j++){
-        const a=2*PI*j/sides;
-        point.copy(points[i]).addScaledVector(across,radius*cos(a)).addScaledVector(normal,radius*sin(a));
-        position.setXYZ(i*sides+j,point.x,point.y,point.z);
-      }
-    }
-    position.needsUpdate=true;geometry.computeVertexNormals();
-  };
-}
 
 function cloth(root,p){
   const geometry=new T.BufferGeometry(),indices=[],uv=[];
@@ -76,6 +46,7 @@ function cloth(root,p){
     return {theta,side:angle<=PI?1:-1,ear,rear,depth};
   });
   function update({chin,front,back,rolled,neck},sway){
+    const inverse=root.quaternion.clone().invert(),pin=new T.Quaternion();
     const folded=front+back+rolled;
     const tilt=-neck*2.69;
     const turn=new T.Quaternion().setFromAxisAngle(xAxis,tilt);
@@ -146,6 +117,14 @@ function cloth(root,p){
         if(radial<1&&radial>0){
           point.x/=radial;point.y=.29+dy/radial;point.z=dz/radial-.013;
         }
+        // A tied hood can tilt above the ears, but its strings stay
+        // beneath the jaw. Deform the cloth before tracing the piping.
+        if(chin&&root.quaternion.w!==1&&below>0){
+          pin.identity().slerp(inverse,chin*smoothstep(below,0,.98));
+          point.y-=hatPivotY;
+          point.applyQuaternion(pin);
+          point.y+=hatPivotY;
+        }
         position.setXYZ(indexAt(i,j),point.x,point.y,point.z);
       }
     }
@@ -203,9 +182,19 @@ function makeTie(root,p,side,anchor,thread){
     // flaps arrive, then cross and double back through the loop.
     const tension=smoothstep(chin+front+back,.68,1);
     const depth=front+chin-back;
-    const center=v(0,anchor.y,anchor.z+.024*depth);
+    const fit=new T.Quaternion().slerp(root.quaternion,chin);
+    const center=anchor.clone();
+    center.y-=hatPivotY;
+    center.applyQuaternion(fit);
+    center.x=0;
+    center.z+=.024*depth;
+    fit.invert();
     // Opposite over/under lanes keep the two cords apart at each crossing.
-    const knots=[anchor,...bight.map(({x,y,z})=>center.clone().add(v(x,y,z*depth)))];
+    const knots=[anchor,...bight.map(({x,y,z})=>{
+      const target=center.clone().add(v(x,y,z*depth)).applyQuaternion(fit);
+      target.y+=hatPivotY;
+      return target;
+    })];
     const curve=new T.CatmullRomCurve3(knots);
     // Feed the free end around the loop progressively. Preserve the
     // remaining cord as a hanging tail until the second crossing closes.
@@ -259,6 +248,7 @@ export const yudenDefaults={color:'#171b26',trim:'#343d51',lining:'#272a35',cord
 export function buildYuden(params={}){
   const p={...yudenDefaults,...params};
   const group=new T.Group();group.name='BuryatYuden';
+  applyHatFit(group,p);
   const sheet=cloth(group,p);
   const thread=new T.MeshStandardMaterial({color:p.cord,side:T.DoubleSide,roughness:.68});
   const details=[];
@@ -272,10 +262,15 @@ export function buildYuden(params={}){
   let desired=target,sway=0,speed=0;
   const guide={...weights};
   const gravity=v(0,-1,0),direction=gravity.clone(),velocity=v(),orientation=new T.Quaternion();
+  direction.applyQuaternion(orientation.copy(group.quaternion).invert());
   function draw(){
     sheet.update(weights,sway);
     for(const update of details)update(weights,sway,direction);
   }
+  group.userData.applyHatFit=values=>{
+    applyHatFit(group,values);
+    draw();
+  };
   group.userData.setMode=mode=>{
     if(modes.includes(mode))desired=mode;
   };

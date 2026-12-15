@@ -22,3 +22,37 @@ export function cordBight(sign,diameter,loop=1){
     [.95,-1.12,5.65],[-.75,-1.33,5.6+lane],[-2,-2.7,5]]
     .map(([x,y,z])=>new T.Vector3(x*sign,y,z).multiplyScalar(diameter));
 }
+
+const {sin,cos,PI,abs}=Math;
+const v=()=>new T.Vector3();
+const xAxis=new T.Vector3(1,0,0),up=new T.Vector3(0,1,0);
+// A swept, indexed tube. Updating the centreline keeps the trim, cords and
+// tassel ends attached to exactly the same vertices throughout a fold.
+export function piping(root,name,material,count,radius,sides=6){
+  const geometry=new T.BufferGeometry(),indices=[];
+  const position=new T.BufferAttribute(new Float32Array(count*sides*3),3);
+  for(let i=1;i<count;i++)for(let j=0;j<sides;j++){
+    const a=(i-1)*sides+j,b=(i-1)*sides+(j+1)%sides;
+    indices.push(a,b,a+sides,b,b+sides,a+sides);
+  }
+  geometry.setAttribute('position',position);geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const mesh=new T.Mesh(geometry,material);
+  mesh.name=name;mesh.frustumCulled=false;root.add(mesh);
+  const axis=v(),across=v(),normal=v(),point=v();
+  return points=>{
+    across.copy(xAxis);
+    for(let i=0;i<count;i++){
+      axis.subVectors(points[Math.min(count-1,i+1)],points[Math.max(0,i-1)]).normalize();
+      if(abs(axis.dot(across))>.998)across.copy(abs(axis.y)<.9?up:xAxis);
+      across.addScaledVector(axis,-axis.dot(across)).normalize();
+      normal.crossVectors(axis,across);
+      for(let j=0;j<sides;j++){
+        const a=2*PI*j/sides;
+        point.copy(points[i]).addScaledVector(across,radius*cos(a)).addScaledVector(normal,radius*sin(a));
+        position.setXYZ(i*sides+j,point.x,point.y,point.z);
+      }
+    }
+    position.needsUpdate=true;geometry.computeVertexNormals();
+  };
+}

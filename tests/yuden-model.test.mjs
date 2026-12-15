@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {Vector3} from '../public/vendor/three/build/three.module.js';
 import {buildYuden} from '../public/library/yuden-model.js';
 
 const modes=['chin','open','rolled','front','back','neck'];
@@ -73,4 +74,19 @@ test('尤登帽垂耳系带侧倾后按世界重力回落，绳长保持不变',
   const delta=center(48).sub(center(0));
   assert.ok(Math.abs(delta.y+.37)<1e-4);
   assert.ok(Math.hypot(delta.x,delta.z)<1e-4);
+});
+
+test('尤登帽调整角度时，系在颏下的两个端点与绳结留在原位',()=>{
+  const hat=buildYuden({mode:'chin'});
+  function anchors(){
+    return hat.children.filter(m=>m.name==='YudenTie').flatMap(m=>[0,21].map(i=>{
+      const point=k=>new Vector3().fromBufferAttribute(positions(m),6*i+k);
+      return m.localToWorld(point(0).lerp(point(3),.5));
+    }));
+  }
+  const rest=anchors();
+  hat.userData.applyHatFit({wearPitch:9,wearRoll:-6,wearYaw:28});
+  const fitted=anchors();
+  assert.equal(fitted.length,4);
+  fitted.forEach((pt,i)=>assert.ok(pt.distanceTo(rest[i])<1e-6));
 });

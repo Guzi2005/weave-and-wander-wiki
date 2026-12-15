@@ -1,18 +1,22 @@
+import {winterTies} from './winter-ties.js';
 import {winterBrim} from './buryat-fur.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {installSilk} from './buryat-silk.js';
+import {applyHatFit} from './hat-fit.js';
 import {installFold} from './buryat-fold.js';
 
 const tau=Math.PI*2;
 const oval=1.075;
 const rings=160;
-export const winterHat={color:'#154775',trim:'#f8fafb',cord:'#941621',metal:'#b58955',cordLength:1.48,density:1.12};
+export const winterHat={color:'#154775',trim:'#f8fafb',cord:'#941621',metal:'#b58955',tieColor:'#152f4a',cordLength:1.48,density:1.12};
 export const defaultHat={
   color:'#224572',trim:'#392c2a',cord:'#d42625',metal:'#dfb360',
+  tieColor:'#392c2a',tieLength:1,topSlope:18,topWidth:1,
   height:1,width:1,brim:1,furTurn:1,earCut:'arc',earOffset:0,earDepth:1,cordLength:1,density:1,stiffness:1
 };
 
-function dimensions(p){
+export function winterDimensions(parameters={}){
+  const p={...defaultHat,...parameters};
   const white=p.style==='white';
   // Round the junction of the cone and the lowered cloth with a matching
   // tangent on both sides. Use the same profile for tassel contact.
@@ -21,14 +25,20 @@ function dimensions(p){
     if(h>=.068)return Math.max(0,h);
     return Math.max(0,h+.068)**2/.272;
   }
-  const shift=y=>white?-.155*Math.min(1,rise(y)/(peak-.485)):0;
+  const shift=y=>white?-.155*rise(y)/(peak-.485):0;
   const radius=.324*T.MathUtils.clamp(p.width,.96,1.22);
   const peak=.445+(white?.358:.427)*T.MathUtils.clamp(p.height,.85,1.45);
-  const top=white?radius*.17:0;
+  const top=white?radius*.17*T.MathUtils.clamp(+p.topWidth||1,.7,1.5):0;
+  // The cut is a plane in hat space, independent of how the hat sits
+  // on the head. Intersect each straight generator with y=peak+m(z-z0).
+  const slope=white?Math.tan(T.MathUtils.degToRad(T.MathUtils.clamp(+p.topSlope||18,8,32))):0;
+  function cutY(c,overhang=0){
+    const k=slope*oval*c;
+    return peak+k*(top+overhang)*(peak-.485)/(peak-.485-slope*shift(peak)+k*(radius-top));
+  }
   const brim=T.MathUtils.clamp(p.brim,.65,1.4);
   function crown(y){
-    const t=T.MathUtils.clamp(1-rise(y)/(peak-.485),0,1);
-    return top+(radius-top)*t;
+    return Math.max(0,radius-(radius-top)*rise(y)/(peak-.485));
   }
   // Photo 19: the brow narrows at the temple, then the fur flares behind
   // the ear. Measure both sides from the front meridian of the same cap.
@@ -54,7 +64,7 @@ function dimensions(p){
     return white?.455+.077*cosine:.44+brim*(.058*cosine+.022*Math.cos(4*Math.acos(T.MathUtils.clamp(cosine,-1,1))));
   }
   const turn=T.MathUtils.clamp(Number.isFinite(+p.furTurn)?+p.furTurn:1,0,2);
-  return {radius,peak,top,brim,crown,bottom,lip,shift,turn,lobe,earDepth,earCenter};
+  return {radius,peak,top,cutY,brim,crown,bottom,lip,shift,turn,lobe,earDepth,earCenter};
 }
 
 function shell(rows,point,shift=()=>0){
@@ -93,14 +103,20 @@ function hatBody(group,p,d){
   }
   const white=p.style==='white';
   insert('BuryatCrown',shell(64,(a,t)=>{
-    const y=T.MathUtils.lerp(.477,d.peak,t);
+    const y=T.MathUtils.lerp(.477,d.cutY(Math.cos(a)),t);
     return [d.crown(y),y,1];
   },d.shift),p.color);
   if(white){
     // Photo 19 shows a broad, oblique frustum with yarn spread across the
     // cut end. The top is closed; it has no additional ball or finial.
-    const lid=insert('BuryatTasselBinding',new T.CylinderGeometry(d.top+.009,d.top+.010,.008,64),p.cord);
-    lid.scale.z=oval;
+    const cap=new T.CylinderGeometry(1,1,.008,rings);
+    const pos=cap.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const c=pos.getZ(i),y=d.cutY(c,.010),r=d.crown(y)+.010;
+      pos.setXYZ(i,pos.getX(i)*r,y-d.peak+pos.getY(i),d.shift(y)-d.shift(d.peak)+c*oval*r);
+    }
+    cap.computeVertexNormals();
+    const lid=insert('BuryatTasselBinding',cap,p.cord);
     lid.position.set(0,d.peak,d.shift(d.peak));
   }else{
     for(const [name,y,r,h,color,metal] of [
@@ -151,17 +167,47 @@ export function buildTasselHat(parameters={}){
   p.cordLength=T.MathUtils.clamp(Number(p.cordLength)||1,.45,2.4);
   const group=new T.Group();
   group.name='BuryatTasselHat';
-  const d=dimensions(p);
+  applyHatFit(group,p);
+  const d=winterDimensions(p);
   const fold=installFold(group,p,d,hatBody(group,p,d));
-  const silk=installSilk(group,p,d,fold.progress);
+  let silk=installSilk(group,p,d,fold.progress);
+  // Reweaving the tassel must not re-cut the fur or interrupt a fold.
+  group.userData.setSilk=values=>{
+    const prior=group.getObjectByName('BuryatRedSilk');
+    for(const key of ['density','stiffness','cordLength','cord']){
+      if(values[key]!=null)p[key]=values[key];
+    }
+    p.cordLength=T.MathUtils.clamp(Number(p.cordLength)||1,.45,2.4);
+    prior.removeFromParent();
+    prior.geometry.dispose();
+    prior.material.dispose();
+    silk=installSilk(group,p,d,fold.progress);
+    if(p.style==='white')group.getObjectByName('BuryatTasselBinding').material.color.set(p.cord);
+  };
   group.userData.ownsClothMotion=true;
+  const ties=winterTies(group,p,fold);
+  function redraw(){
+    ties.pin();
+    ties.update(0,0,true,true);
+  }
+  redraw();
+  group.userData.applyHatFit=params=>{
+    ties.unpin();
+    applyHatFit(group,params);
+    redraw();
+  };
   group.userData.setFlaps=(mode,{immediate=false}={})=>{
+    ties.unpin();
     fold.set(mode,immediate);
     if(immediate)silk(0,0,0,{reset:true},fold.progress);
+    redraw();
   };
   group.userData.advance=(dt,yaw,turn=0,motion={})=>{
+    if(fold.moving)ties.unpin();
     const moving=fold.advance(dt);
-    return silk(dt,yaw,turn,motion,fold.progress)||moving;
+    if(moving)ties.pin();
+    const tying=ties.update(dt,turn,motion.reset,moving);
+    return silk(dt,yaw,turn,motion,fold.progress)||moving||tying;
   };
   return group;
 }

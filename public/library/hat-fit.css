@@ -1,0 +1,130 @@
+[data-hat-fit] {
+  min-width:0;
+  font:14px/1.45 var(--sans);
+  color:var(--ink);
+}
+.pw-body:has([data-hat-fit]) .pw-range input { margin-inline:0 }
+.pw-body [data-pw-shape] > summary,
+[data-hat-fit] > summary {
+  cursor:pointer;
+  color:var(--sage);
+  padding-block:.4rem;
+  font:14px/1.45 var(--sans);
+}
+[data-hat-fit] .fit-axes {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:.45rem;
+  padding-top:.3rem;
+}
+[data-hat-fit] .fit-axis { min-width:0; text-align:center; font-size:13px }
+[data-fit-dial] {
+  display:block;
+  width:100%;
+  max-width:106px;
+  margin:.25rem auto;
+  color:var(--ink-soft);
+  user-select:none;
+  -webkit-user-select:none;
+  touch-action:none;
+  cursor:ew-resize;
+  border-radius:.45rem;
+}
+[data-fit-dial]:focus-visible {
+  outline:2px solid var(--sage);
+  outline-offset:2px;
+}
+[data-fit-knob] { color:var(--sage); cursor:grab }
+[data-fit-dial]:active [data-fit-knob] { cursor:grabbing }
+[data-fit-dial]:is(:hover,:focus-visible) [data-fit-knob] circle:first-child { opacity:.25 }
+[data-fit-hat] {
+  stroke:var(--sage);
+  fill:color-mix(in srgb,var(--sage) 20%,var(--paper));
+}
+[data-hat-fit] .fit-axis span {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  width:min(100%,68px);
+  min-height:34px;
+  padding-right:.32rem;
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:var(--paper);
+  font-size:16px;
+  color:var(--ink-soft);
+}
+[data-hat-fit] .fit-axis span:focus-within { border-color:var(--sage) }
+[data-hat-fit] .fit-axis input[type=number] {
+  width:100%;
+  min-width:0;
+  min-height:32px;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--ink);
+  text-align:center;
+  font:16px/1.25 var(--sans);
+  font-variant-numeric:tabular-nums;
+  appearance:textfield;
+}
+[data-hat-fit] input::-webkit-inner-spin-button,
+[data-hat-fit] input::-webkit-outer-spin-button { appearance:none }
+[data-hat-fit] .fit-caption {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-block:.2rem;
+  color:var(--ink-soft);
+}
+[data-hat-fit] .fit-caption small { font-size:12px }
+[data-hat-fit] .fit-caption button[data-fit-reset] {
+  background:none;
+  color:var(--sage);
+  border:0;
+  border-radius:.4rem;
+  font:inherit;
+  padding:.3rem;
+  min-width:3.1rem;
+  min-height:36px;
+  cursor:pointer;
+}
+[data-hat-fit] .fit-caption button:disabled { opacity:.5; cursor:default }
+[data-hat-fit] .fit-caption button:enabled:hover { background:color-mix(in srgb,var(--sage) 10%,transparent) }
+
+[data-winter-profile] {
+  container:winter-profile / inline-size;
+  margin:.35rem 0 .5rem;
+  color:var(--ink-soft);
+  font:13px/1.45 var(--sans);
+}
+[data-winter-profile] figcaption { display:flex; align-items:baseline; justify-content:space-between }
+[data-winter-profile] figcaption small { font-size:12px; font-variant-numeric:tabular-nums }
+[data-winter-profile] svg {
+  display:block;
+  width:100%;
+  max-width:340px;
+  margin:0 auto;
+  touch-action:none;
+  fill:currentColor;
+  font:15px var(--sans);
+  user-select:none;
+  -webkit-user-select:none;
+}
+[data-winter-profile] .wp-axis { stroke:currentColor; stroke-dasharray:3 4; opacity:.56; fill:none }
+[data-winter-crown] { fill:color-mix(in srgb,var(--sage) 9%,transparent); stroke:var(--sage); stroke-width:1.7 }
+[data-winter-cut] { stroke:#a83730; stroke-width:3; stroke-linecap:round }
+[data-winter-anchor] { color:var(--sage); fill:currentColor; cursor:ew-resize }
+[data-winter-anchor][hidden] { display:none }
+[data-winter-anchor][aria-orientation="vertical"] { cursor:ns-resize }
+[data-winter-anchor="topSlope"],[data-winter-anchor="topWidth"] { color:#a83730 }
+[data-winter-anchor]:focus { outline:none }
+[data-winter-anchor]:is(:focus,:hover) circle:first-child { fill:currentColor; opacity:.14 }
+@container winter-profile (max-width:230px) {
+  [data-winter-profile] svg { font-size:19px }
+  [data-winter-anchor] circle:nth-child(2) { r:7px }
+}
+
+#view .outfit-fields .bur-restore { text-align:end }
+#view .outfit-fields .bur-restore button { padding-inline:.55rem; font-size:12px; color:var(--sage) }

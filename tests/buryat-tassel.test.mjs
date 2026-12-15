@@ -71,7 +71,7 @@ test('白色卷毛款没有固定绳环和顶珠，两种帽款均可放下护�
       const p=long.getObjectByName('BuryatEarFlap'+side).geometry.attributes.position;
       assert.ok(p.array.every(Number.isFinite));
       const chin=p.count-49;
-      assert.ok(Math.abs(p.getX(chin))<1e-5 && Math.abs(p.getY(chin))<.012);
+      assert.ok(side*p.getX(chin)>.075 && Math.abs(p.getY(chin))<.012);
       assert.ok(p.getZ(chin)>.1);
       const lining=long.getObjectByName('BuryatFurLining'+side).geometry.attributes.position;
       assert.ok(Math.abs(lining.getX(49*25))<Math.abs(p.getX(49*25)));
@@ -92,7 +92,7 @@ test('白色卷毛款没有固定绳环和顶珠，两种帽款均可放下护�
   }
 });
 
-test('白毛冬帽的顶面平截，束缨贴住截面外缘，翻起时长缨收入毛里',()=>{
+test('白毛冬帽的顶面前高后低，束缨贴住截面外缘，翻起时长缨收入毛里',()=>{
   for(const earCut of ['arc','lobe']){
     const hat=buildTasselHat({style:'white',earCut});
     const p=hat.getObjectByName('BuryatRedSilk').geometry.attributes.position;
@@ -102,11 +102,16 @@ test('白毛冬帽的顶面平截，束缨贴住截面外缘，翻起时长缨�
     assert.ok(top.x>.05&&top.z<-.13);
     assert.ok(Math.abs(top.y-lid.position.y)<1e-6);
     assert.ok(lid.geometry.parameters.height<.01);
+    const slope=Math.tan(18*Math.PI/180);
+    for(let i=64*160;i<crown.count;i++){
+      assert.ok(Math.abs(crown.getY(i)-top.y-slope*(crown.getZ(i)-top.z))<1e-6);
+    }
     const stride=18*5;
     for(let i=0;i<p.count;i+=stride){
       const root=point(p,i);
-      assert.ok(Math.abs(root.y-top.y)<.006);
-      assert.ok(Math.abs(Math.hypot(root.x,(root.z-top.z)/1.075)-lid.geometry.parameters.radiusTop)<.007);
+      assert.ok(Math.abs(root.y-top.y-slope*(root.z-top.z))<.006);
+      const h=(root.y-.485)/(top.y-.485);
+      assert.ok(Math.abs(Math.hypot(root.x,(root.z+.155*h)/1.075)-.324*(1-.83*h))<.016);
     }
     let tucked=0;
     for(let i=stride-5;i<p.count;i+=stride){
@@ -144,7 +149,7 @@ test('护耳沿途可反向，帽胎和红缨保持同一网格，到位后仅�
     setFlaps('down');
     for(let i=0;i<12;i++)advance(.05,0);
     assert.equal(get('EarAndNapeFur'),undefined);
-    assert.ok(right.getY(chin)<.01&&Math.abs(right.getX(chin))<1e-5);
+    assert.ok(right.getY(chin)<.01&&right.getX(chin)>.075);
     assert.equal(get('Crown'),crown);
     assert.equal(get('RedSilk'),silk);
     setFlaps('up',{immediate:true});
@@ -159,7 +164,7 @@ test('极限尺寸下急转、反向，缨线与截面中点贴帽，夹层内�
     const hat=buildTasselHat({style,flaps,earCut,earDepth:1.4,height:.85,width:1.12,brim:1.3,furTurn:2,cordLength:2.4,density:.35});
     const pos=hat.getObjectByName('BuryatRedSilk').geometry.attributes.position;
     const peak=hat.getObjectByName('BuryatTasselBinding').position.y+(style==='white'?0:.002);
-    const rise=y=>Math.min(1,(y>.553?y-.485:Math.max(0,y-.417)**2/.272)/(peak-.485));
+    const rise=y=>(y>.553?y-.485:Math.max(0,y-.417)**2/.272)/(peak-.485);
     const shift=y=>style==='white'?-.155*rise(y):0;
     const radius=y=>.324*1.12*(1-(style==='white'?.83:1)*rise(y));
     const bin=(x,y,z)=>(50+Math.floor(y*200))*720+(Math.floor(720*(.5+Math.atan2(x,z)/(Math.PI*2)))%720);
@@ -250,4 +255,82 @@ test('耳罩裁形在耳后下探，两侧随前后位置和垂深改变，保�
     assert.ok(low(edge('lobe',-18)).z>low(edge('lobe',18)).z+.10);
     assert.ok(low(edge('lobe',0,.5)).y>low(edge('lobe',0,1.4)).y+.04);
   }
+});
+
+test('冬帽顶宽和截面坡度分别控制锥体，佩戴角度不改变局部斜切平面',()=>{
+  for(const [topSlope,topWidth] of [[8,.7],[18,1],[32,1.5]]){
+    const hat=buildTasselHat({style:'white',topSlope,topWidth,wearPitch:-9,wearYaw:12});
+    const crown=hat.getObjectByName('BuryatCrown').geometry.attributes.position;
+    const top=i=>point(crown,64*160+i);
+    assert.ok(top(0).y>top(80).y);
+    assert.ok(Math.abs(top(40).x-.324*.17*topWidth)<1e-6);
+    const m=Math.tan(topSlope*Math.PI/180);
+    const b=top(40).y-m*top(40).z;
+    for(let i=0;i<160;i++)assert.ok(Math.abs(top(i).y-m*top(i).z-b)<1e-6);
+    const yarn=hat.getObjectByName('BuryatRedSilk').geometry.attributes.position;
+    for(let i=0;i<yarn.count;i+=90)assert.ok(Math.abs(yarn.getY(i)-m*yarn.getZ(i)-b)<.006);
+    assert.ok(hat.getObjectByName('BuryatTasselBinding').geometry.attributes.normal.array.every(Number.isFinite));
+  }
+});
+
+function centre(mesh,section){
+  const pos=mesh.geometry.attributes.position;
+  return point(pos,section*8).lerp(point(pos,section*8+4),.5);
+}
+
+test('两片护耳在颏下留空，左右系绳随各自端点移动，结留在下巴下面',()=>{
+  for(const style of ['white','dark']){
+    const h=buildTasselHat({style,earCut:'lobe',furTurn:2,brim:1.3});
+    const get=name=>h.getObjectByName('Buryat'+name);
+    const {setFlaps,advance,applyHatFit,setSilk}=h.userData;
+    assert.ok(!get('ChinTie1').visible);
+    setFlaps('down');
+    const ear=get('EarFlap1'),silk=get('RedSilk');
+    let seen=0;
+    for(let step=0;step<14;step++){
+      if(step===6){
+        setSilk({cordLength:2,density:.55});
+        assert.equal(get('EarFlap1'),ear);
+        assert.notEqual(get('RedSilk'),silk);
+      }
+      advance(.06,0);
+      for(const side of [-1,1]){
+        const cord=get('ChinTie'+side);
+        if(!cord.visible)continue;
+        seen++;
+        const g=get('EarFlap'+side).geometry;
+        assert.ok(centre(cord,0).distanceTo(point(g.attributes.position,g.userData.eyelet))<1e-6);
+      }
+    }
+    assert.ok(seen>12);
+    for(const mesh of h.children){
+      if(!/Fleece|Fur|EarFlap/.test(mesh.name))continue;
+      const p=mesh.geometry.attributes.position;
+      for(let i=0;i<p.count;i++){
+        if(p.getY(i)<.073&&p.getZ(i)>.075)assert.ok(Math.abs(p.getX(i))>.02,mesh.name);
+      }
+    }
+    for(const side of [-1,1]){
+      const cord=get('ChinTie'+side);
+      const knot=h.localToWorld(centre(cord,32));
+      assert.ok(Math.abs(knot.x)<.04&&knot.y<0&&knot.z>.14);
+      assert.ok(centre(cord,64).y<knot.y-.04);
+      const eye=h.localToWorld(centre(cord,0));
+      assert.ok(side*eye.x>.075);
+      const original=ear.geometry.attributes.position.array.slice();
+      applyHatFit({wearPitch:12,wearRoll:-12,wearYaw:30});
+      assert.ok(h.localToWorld(centre(cord,0)).distanceTo(eye)<1e-6);
+      assert.ok(h.localToWorld(centre(cord,32)).distanceTo(knot)<1e-6);
+      applyHatFit({});
+      assert.deepEqual(ear.geometry.attributes.position.array,original);
+    }
+    setFlaps('up',{immediate:true});
+    assert.ok(!get('ChinTie1').visible&&!get('ChinTie-1').visible);
+  }
+});
+test('绳长只改变结外的自由段',()=>{
+  const cord=tieLength=>buildTasselHat({tieLength,flaps:'down'}).getObjectByName('BuryatChinTie1');
+  const short=cord(.6),long=cord(1.6);
+  assert.deepEqual(centre(short,32),centre(long,32));
+  assert.ok(centre(short,64).y-centre(long,64).y>.07);
 });

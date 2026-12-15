@@ -4,6 +4,8 @@ import {fabrics,leathers} from './estonian-model.js';
 import {simunaLook,simunaFabric} from './simuna.js';
 const estonianChoices=[...fabrics,simunaFabric].map(f=>[f.id,f.label]);
 import {winterHat,defaultHat} from './buryat-tassel-model.js';
+import {mountWinterProfile,winterProfileHTML} from './winter-profile.js';
+import {hatFitControls,mountHatFit} from './hat-fit.js';
 import {rainLook,rainSets,yudenModes} from './buryat-presets.js';
 const wholeGarments = ['qipao','aoqun','chaobu'];
 const rainChoices = rainSets.map(set=>[set.id,set.label]);
@@ -30,6 +32,7 @@ import {
   HEADBAND_CHOICES,
   PLEATED_SKIRT_PRESETS,
   createProfileNodeAccessories,
+  wardrobeHatFit,
 } from './profile-wardrobe-nodes.js';
 
 const SECTIONS = [
@@ -541,6 +544,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
   let state = { ...(getState?.() || {}) };
   const stageSlot = dialog.querySelector('#wardrobe-stage-slot');
   const panelHost = dialog.querySelector('#wardrobe-panel-host');
+  let fitEvents,updateProfile;
 
   function swatchesHTML(key, label, colors, fallback, disabled = false) {
     const current = (state[key] || fallback || '').toLowerCase();
@@ -554,8 +558,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     </fieldset>`;
   }
 
-  function choicesHTML(key, label, options, fallback) {
-    const current = state[key] ?? fallback;
+  function choicesHTML(key, label, options, fallback, current = state[key] ?? fallback) {
     return `<fieldset class="pw-group">
       <legend>${label}</legend>
       <div class="pw-choices">
@@ -570,19 +573,45 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
   }
 
   function winterHatFields() {
-    const preset = state.tasselStyle === 'white' ? winterHat : defaultHat;
+    const white = state.tasselStyle === 'white';
+    const preset = white ? winterHat : defaultHat;
     return choicesHTML('tasselStyle','帽款',[['dark','深色毛边'],['white','白色卷毛']],'dark')
+      + hatFitControls()
       + '<div class="pw-choices">'
-      + choicesHTML('tasselFlaps','护耳',[['up','翻起'],['down','放下']],'up')
+      + choicesHTML('tasselFlaps','护耳',[['up','翻起'],['down','放下系结']],'up')
       + choicesHTML('tasselEarCut','护耳裁形',[['arc','连弧式'],['lobe','耳罩式']],'arc')
       + '</div>'
+      + '<div data-pw-ties '+(state.tasselFlaps==='down'?'':'hidden')+'>'
+      + rangeHTML('tasselTieLength','颏下系绳长度',.6,1.6,.01,defaultHat.tieLength,'×')
+      + swatchesHTML('tasselTieColor','系绳配色',PALETTES.textile,preset.tieColor)+'</div>'
       + (state.tasselEarCut==='lobe'?rangeHTML('tasselEarOffset','耳罩前后位置',-18,18,1,0,'°')
         +rangeHTML('tasselEarDepth','耳罩垂深',.5,1.4,.01,1,'×'):'')
       + rangeHTML('tasselFurTurn','毛边翻出距离',0,2,.01,1,'×')
+      + rangeHTML('tasselBrim','毛皮宽度',.75,1.3,.01,1,'×')
+      + '<details data-pw-shape="tassel"><summary>帽胎与截面</summary>'
+      + winterProfileHTML()
+      + rangeHTML('tasselHeight','帽顶高度',.85,1.25,.01,1,'×')
+      + rangeHTML('tasselWidth','帽围',.98,1.12,.01,1,'×')
+      + (white ? rangeHTML('tasselTopSlope','截面坡度',8,32,1,defaultHat.topSlope,'°')
+        + rangeHTML('tasselTopWidth','截顶宽度',.7,1.5,.01,defaultHat.topWidth,'×') : '')
+      + '</details>'
       + rangeHTML('tasselLength','红缨长度',.65,2.4,.01,preset.cordLength,'×')
+      + rangeHTML('tasselDensity','红缨密度',.5,1.5,.01,preset.density,'×')
+      + rangeHTML('tasselStiffness','红缨回弹',.5,1.8,.01,1,'×')
       + swatchesHTML('hatColor','帽身配色',PALETTES.textile,preset.color)
       + swatchesHTML('tasselColor','红缨配色',PALETTES.textile,preset.cord)
       + '<button type="button" class="pw-action-link" data-pw-reset-winter>恢复本款冬帽</button>';
+  }
+
+  function simunaHatFields() {
+    return hatFitControls()
+      + '<details data-pw-shape="simuna"><summary>帽身与飘带尺寸</summary>'
+      + rangeHTML('simunaCrownHeight','帽顶高度',.85,1.2,.01,1,'×')
+      + rangeHTML('simunaCrownSlope','帽顶倾角',8,30,1,21,'°')
+      + rangeHTML('simunaRimWidth','银边宽度',.6,1.5,.01,1,'×')
+      + rangeHTML('ribbonLength','飘带长度',.6,1.3,.05,1,'×')
+      + rangeHTML('simunaRibbonWidth','飘带宽度',.7,1.3,.01,1,'×')+'</details>'
+      + swatchesHTML('ribbonColor','飘带配色',PALETTES.textile,'#db8298');
   }
 
   function tabBody() {
@@ -594,10 +623,12 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
           ? rangeHTML('crownProfile','双盘辫轮廓 · 贴头至摩梭原式',0,1,.01,state.braidStyle==='double-mosuo'?1:0) : '');
     }
     if (activeTab === 'hat') {
-      const hats = choicesHTML('hat', '帽饰（节点样式）', HAT_CHOICES, 'none');
+      const simuna = state.simunaHat==='on';
+      const hats = choicesHTML('hat', '帽饰（节点样式）', HAT_CHOICES, 'none', simuna?'simuna-hat':state.hat);
+      if (simuna) return hats + simunaHatFields() + swatchesHTML('hatColor','帽身配色',PALETTES.textile,'#183961');
       if (state.hat === 'buryat-tassel') return hats + winterHatFields();
       return hats
-        + (state.hat==='yuden'?choicesHTML('yudenMode','戴法',yudenModes,state.top==='chaobu'?rainLook.yudenMode:'chin')+choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
+        + (state.hat==='yuden'?hatFitControls()+choicesHTML('yudenMode','戴法',yudenModes,state.top==='chaobu'?rainLook.yudenMode:'chin')+choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
         + (state.hat && state.hat !== 'none' ? swatchesHTML('hatColor', '帽身配色', PALETTES.textile, '') : '');
     }
     if (activeTab === 'headband') {
@@ -703,8 +734,12 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
   function render() {
     const tabs = isAdmin() ? [...SECTIONS, ['modern', '现代配饰']] : SECTIONS;
     if (!isAdmin() && activeTab === 'modern') activeTab = 'top';
-    const hatPanel = activeTab === 'hat' && panelHost.querySelector('[data-pw-tab="hat"][aria-selected="true"]');
-    const scroll = hatPanel && panelHost.querySelector('.pw-body').scrollTop;
+    const sameTab = panelHost.querySelector('[data-pw-tab][aria-selected="true"]')?.dataset.pwTab === activeTab;
+    const scroll = sameTab && panelHost.querySelector('.pw-body').scrollTop;
+    const openFit = sameTab && panelHost.querySelector('[data-hat-fit]')?.open;
+    const openShape = sameTab && panelHost.querySelector('[data-pw-shape][open]')?.dataset.pwShape;
+    fitEvents?.abort();
+    updateProfile=null;
     panelHost.innerHTML = `
       <header class="pw-head">
         <strong>形象换装</strong>
@@ -720,16 +755,40 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     for (const swatch of panelHost.querySelectorAll('[data-pw-swatch]')) {
       swatch.style.setProperty('--sw', swatch.dataset.pwSwatch);
     }
+    const fit = panelHost.querySelector('[data-hat-fit]');
+    if (fit) {
+      const prefix = state.simunaHat==='on' ? 'simuna' : state.hat==='yuden' ? 'yuden' : 'tassel';
+      fitEvents = new AbortController();
+      if (openFit) fit.open = true;
+      if (openShape===prefix) panelHost.querySelector('[data-pw-shape]').open = true;
+      mountHatFit(fit,fitEvents.signal,angles=>{
+        state[prefix+'WearPitch']=angles.wearPitch;
+        state[prefix+'WearRoll']=angles.wearRoll;
+        state[prefix+'WearYaw']=angles.wearYaw;
+        onChange({...state});
+      },wardrobeHatFit(state,prefix));
+      if (prefix==='tassel' && panelHost.querySelector('[data-winter-profile]')) {
+        const keyFor = name => 'tassel'+name[0].toUpperCase()+name.slice(1);
+        updateProfile = mountWinterProfile(panelHost,fitEvents.signal,()=>({
+          style:state.tasselStyle, height:state.tasselHeight??1, width:state.tasselWidth??1,
+          topSlope:state.tasselTopSlope??defaultHat.topSlope, topWidth:state.tasselTopWidth??1
+        }),(name,value)=>{
+          const field = panelHost.querySelector('[data-pw-range="'+keyFor(name)+'"]');
+          field.value=value;
+          field.dispatchEvent(new Event('input',{bubbles:true}));
+        });
+      }
+    }
     if (scroll) panelHost.querySelector('.pw-body').scrollTop = scroll;
   }
 
   function simunaFields(){
     const toggle=(key,label)=>choicesHTML(key,label,[['on','佩戴'],['off','取下']],'off');
     return choicesHTML('simunaShirt','短衫纹样',[['off','花枝'],['on','Simuna · 红蓝绣带与铜扣']],'off')
-      +toggle('simunaApron','蓝围裙与细织带')+toggle('simunaHat','蓝帽与粉飘带')+toggle('simunaBraid','单麻花辫')
+      +toggle('simunaApron','蓝围裙与细织带')+toggle('simunaHat','蓝帽与粉飘带')
+      +(state.simunaHat==='on'?simunaHatFields():'')+toggle('simunaBraid','单麻花辫')
       +toggle('simunaRed','双层红珠')+toggle('simunaMulti','锁骨彩珠')
       +(state.simunaApron==='on'?rangeHTML('apronWidth','围裙宽度',.72,1.22,.02,1)+rangeHTML('apronLength','围裙长度',.6,1.1,.02,1)+rangeHTML('folds','围裙褶数',3,10,1,6)+rangeHTML('tapeWidth','织带宽度',.6,1.5,.05,1)+swatchesHTML('apronColor','围裙配色',PALETTES.textile,'#548cb8'):'')
-      +(state.simunaHat==='on'?rangeHTML('ribbonLength','飘带长度',.6,1.3,.05,1)+swatchesHTML('ribbonColor','飘带配色',PALETTES.textile,'#db8298'):'')
       +(state.simunaBraid==='on'?rangeHTML('braidLength','辫长',.6,1.3,.05,1):'')
       +(state.simunaRed==='on'||state.simunaMulti==='on'?rangeHTML('beadSize','珠径倍率',.75,1.4,.05,1)+rangeHTML('drop','珠串垂度',.86,1.15,.01,1):'');
   }
@@ -738,26 +797,35 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     if (key === 'tasselFlaps') {
       if ((state.tasselFlaps ?? 'up') === val) return;
       state.tasselFlaps = val;
+      panelHost.querySelector('[data-pw-ties]').hidden = val!=='down';
       for (const option of panelHost.querySelectorAll('[data-pw="tasselFlaps"]')) {
         option.setAttribute('aria-pressed', String(option.dataset.val === val));
       }
       onChange({ ...state });
       return;
     }
-    if (key === 'hat' && val !== state.hat && [val,state.hat].includes('buryat-tassel')) {
-      delete state.hatColor;
-      if (val === 'buryat-tassel') delete state.simunaHat;
+    // The hat panel and Simuna ensemble edit one slot. Keep the saved
+    // simunaHat flag understood by older wardrobe snapshots and renderers.
+    if (key==='hat' && val==='simuna-hat') {
+      key = 'simunaHat';
+      val = 'on';
     }
-    if (key === 'simunaHat' && val === 'on' && state.hat === 'buryat-tassel') {
-      state.hat = 'none';
-      delete state.hatColor;
+    if (key==='hat') {
+      if (state.simunaHat==='on' || (val!==state.hat && [val,state.hat].includes('buryat-tassel'))) delete state.hatColor;
+      delete state.simunaHat;
+    }
+    if (key==='simunaHat') {
+      if ((state.simunaHat??'off')!==val) delete state.hatColor;
+      if (val==='on') state.hat = 'none';
     }
     if (key === 'tasselStyle' && val !== (state.tasselStyle ?? 'dark')) {
       // Switch to the selected colourway and its cord length. The wearer's
       // ear fit and current fold are independent of that choice.
       delete state.hatColor;
       delete state.tasselColor;
+      delete state.tasselTieColor;
       delete state.tasselLength;
+      delete state.tasselDensity;
     }
     if(key==='braidStyle'||key==='ensemble')delete state.crownProfile;
     if(key==='braidStyle'&&val!=='default')delete state.simunaBraid;
@@ -772,7 +840,8 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
           if(state.braidStyle===rainLook.braidStyle)delete state.braidStyle;
           if(state.hairColor===rainLook.hairColor)delete state.hairColor;
         }
-        for(const key of Object.keys(state))if(key.startsWith('simuna'))delete state[key];
+        if(val==='simuna'||state.simunaHat==='on')delete state.hatColor;
+        for(const key of ['simunaShirt','simunaApron','simunaHat','simunaBraid','simunaRed','simunaMulti'])delete state[key];
         if(state.estonianFabric==='simuna')delete state.estonianFabric;
         delete state.estonianBelt;
         Object.assign(state, found[2]);
@@ -855,7 +924,8 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     if (e.target.closest('.pw-close')) { closeModal(); return; }
     if (e.target.closest('[data-pw-capture]')) { onCaptureAvatar?.(); return; }
     if (e.target.closest('[data-pw-reset-winter]')) {
-      for (const key of ['hatColor','tasselColor','tasselLength','tasselEarCut','tasselEarOffset','tasselEarDepth','tasselFurTurn','tasselFlaps']) delete state[key];
+      delete state.hatColor;
+      for (const key of Object.keys(state)) if (key.startsWith('tassel') && key!=='tasselStyle') delete state[key];
       render();
       onChange({ ...state });
       return;
@@ -877,6 +947,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       state[rangeInput.dataset.pwRange] = num;
       const out = rangeInput.parentElement.querySelector('output');
       if (out) out.textContent = num + (rangeInput.dataset.unit || '');
+      if (rangeInput.closest('[data-pw-shape="tassel"]')) updateProfile?.();
       if (rangeInput.dataset.pwRange === 'umbrellaOpen') {
         const poseVal = num <= 0.1 ? '0' : num >= 0.9 ? '1' : '0.55';
         for (const pBtn of panelHost.querySelectorAll('[data-pw="umbrellaPose"]')) {
@@ -889,6 +960,11 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
 
   return {
     sync(next) {
+      // A save echo during a pointer drag must not unmount its controls.
+      if (dialog.open && panelHost.querySelector('[data-hat-fit]')
+          && Boolean(isAdmin())===Boolean(panelHost.querySelector('[data-pw-tab="modern"]'))
+          && Object.keys(state).length===Object.keys(next||{}).length
+          && Object.entries(state).every(([key,value])=>next[key]===value)) return;
       state = { ...(next || {}) };
       if (dialog.open) render();
     },

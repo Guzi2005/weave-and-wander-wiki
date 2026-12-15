@@ -3,6 +3,49 @@ import {MathUtils} from '../vendor/three/build/three.module.js';
 const {smoothstep,lerp,clamp}=MathUtils;
 const oval=1.075;
 
+// Roll the upturned fur onto the actual moving free edge of each flap.
+// The brow, eyelet and nape divide it into two continuous paths per side.
+// A curl uses the same pair of anchors throughout the turn.
+function rollLining(mesh,panels,d){
+  const g=mesh.geometry,pos=g.attributes.position,rest=pos.array.slice();
+  const stride=3*(g.userData.tuftVertices||1);
+  const seams=[-1,1].map(side=>{
+    const panel=panels.find(m=>m.name==='BuryatEarFlap'+side).geometry;
+    const eye=panel.userData.eyelet,points=panel.attributes.position;
+    const cols=points.count-eye;
+    return {points:points.array,cols,rows:eye/cols,eye};
+  });
+  const links=[];
+  for(let i=0;i<rest.length;i+=stride){
+    const x=rest[i],y=rest[i+1],z=rest[i+2]/oval;
+    const a=Math.atan2(x,z),c=Math.cos(a),foot=d.bottom(c);
+    const height=clamp((y-foot)/(d.lip(c)-foot),0,1);
+    const {points,cols,rows,eye}=seams[x<0?0:1];
+    const u=Math.abs(a)*2/Math.PI,face=u<1;
+    const t=face?u*rows:(u-1)*(cols-1);
+    const j=Math.min(Math.floor(t),face?rows-1:cols-2);
+    const start=3*(face?j*cols:eye+j),end=start+3*(face?cols:1);
+    // Let the upper lip sweep out over the seam while the underside rolls in.
+    const reach=.008+.034*height;
+    links.push({i,points,start,end,mix:t-j,arc:[Math.sin(a)*reach,.016-.047*height,c*reach*oval]});
+  }
+  mesh.frustumCulled=false;
+  return t=>{
+    const w=smoothstep(t,0,.395),wave=Math.sin(Math.PI*w);
+    mesh.visible=w<1;
+    if(!mesh.visible)return;
+    for(const {i,points,start,end,mix,arc} of links){
+      for(let n=0;n<3;n++){
+        const edge=lerp(points[start+n],points[end+n],mix);
+        const shift=w*edge+wave*arc[n];
+        for(let k=i+n;k<i+stride;k+=3)pos.array[k]=rest[k]*(1-w)+shift;
+      }
+    }
+    pos.needsUpdate=true;
+    if(!g.userData.tuftVertices)g.computeVertexNormals();
+  };
+}
+
 // Store the two cuts only while the lining is moving. For the turned
 // lining, the fold line runs from the short brow to the low ear lobe.
 // The free hem swings out past the ears before coming in under the chin.
@@ -13,35 +56,19 @@ function sweep(mesh,up,d){
   const seam=mesh.name==='BuryatFurFacing'||mesh.name==='BuryatLowerFur';
   const band=seam?g.parameters.radialSegments+1:0;
   const half=seam?g.parameters.tubularSegments/2:0;
-  // The continuous trim on the closed chin separates into left and
-  // right ends. Do not stretch a strip of lining across the face.
-  const index=seam&&g.index;
-  const gap=seam?half*g.parameters.radialSegments*6:0;
-  const bridge=seam&&index.array.slice(gap,gap+g.parameters.radialSegments*6);
   const pile=mesh.name==='BuryatFleece';
-  const roll=up&&!pocket;
   const flap=/EarFlap|FurLining/.test(mesh.name);
   // Tufts are generated in short strips. Attach a tuft as a unit to its
   // root, and let the curl compress as its side turns into the lining.
   const block=pile?g.userData.tuftVertices:1;
   for(let i=0;i<rest.length;i+=3*block){
     const x=rest[i],y=rest[i+1],z=rest[i+2];
-    const angle=Math.atan2(x,z/oval),a=Math.abs(angle),c=Math.cos(a);
-    const r=Math.hypot(x,z/oval),foot=d.bottom(c);
+    const angle=Math.atan2(x,z/oval),a=Math.abs(angle);
+    const r=Math.hypot(x,z/oval);
     let destY,destR,destA=angle,rise=0,swing=0,spread=0,recede=0;
     if(pocket){
       destY=.477;
       destR=d.crown(destY);
-    }else if(roll){
-      const height=clamp((y-foot)/(d.lip(c)-foot),0,1);
-      const temple=smoothstep(a,.36,1.47);
-      const hem=.078-.064*d.lobe(c)*d.earDepth;
-      // Turn the free lip about the lower seam. Its fur ends up on the
-      // inward side of the descending cloth, not outside the blue panel.
-      destY=lerp(.477,hem+.01,temple);
-      destR=lerp(.282,.273,temple);
-      swing=.008+temple*(.050+.042*height);
-      rise=-temple*(.026+.130*height);
     }else{
       const depth=clamp((.477-y)/.46,0,1);
       const chin=smoothstep(depth,.43,.96)*(1-smoothstep(a,0,1.6));
@@ -71,12 +98,7 @@ function sweep(mesh,up,d){
   }
   mesh.frustumCulled=false;
   return t=>{
-    if(seam){
-      if(t<.9999)index.array.fill(0,gap,gap+bridge.length);
-      else index.array.set(bridge,gap);
-      index.needsUpdate=true;
-    }
-    const weight=roll?smoothstep(t,0,.82):up?t:1-t;
+    const weight=up?t:1-t;
     const arc=Math.sin(Math.PI*weight);
     for(let i=0;i<rest.length;i++)pos.array[i]=rest[i]+(other[i]-rest[i])*weight+bow[i]*arc;
     pos.needsUpdate=true;
@@ -106,7 +128,8 @@ export function installFold(group,p,d,build){
       for(const move of tracks)move(phase);
       finish();
     }else if(!tracks.length&&phase!==target){
-      for(let i=0;i<2;i++)for(const mesh of layers[i])tracks.push(sweep(mesh,i===0,d));
+      for(const mesh of layers[1])tracks.push(sweep(mesh,false,d));
+      for(const mesh of layers[0])tracks.push(mesh.name==='BuryatPocket'?sweep(mesh,true,d):rollLining(mesh,layers[1],d));
       for(const move of tracks)move(phase);
     }
   }
@@ -119,5 +142,5 @@ export function installFold(group,p,d,build){
     if(phase===target)finish();
     return true;
   }
-  return {set,advance,get progress(){return smoothstep(phase,0,1)}};
+  return {set,advance,get moving(){return !!tracks.length},get panels(){return layers[1]},get progress(){return smoothstep(phase,0,1)}};
 }

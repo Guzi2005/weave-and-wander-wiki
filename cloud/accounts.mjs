@@ -106,7 +106,23 @@ export const adminWardrobeKeys = new Set([
   'badgeOrientation', 'lanyardLength', 'strapWidth', 'badgeScale', 'badgeTilt', 'chestOffset',
   'armband', 'armbandColor', 'armbandTrimColor', 'armbandStyle', 'armbandWidth', 'armbandHeight', 'armbandEase',
 ]);
+const hatRanges = new Map([
+  ...['tassel','yuden','simuna'].flatMap(id => [
+    [id+'WearPitch',[-12,12]], [id+'WearRoll',[-12,12]], [id+'WearYaw',[-30,30]],
+  ]),
+  ['tasselTopSlope',[8,32]], ['tasselTopWidth',[.7,1.5]], ['tasselTieLength',[.6,1.6]],
+  ['tasselHeight',[.85,1.25]], ['tasselWidth',[.98,1.12]], ['tasselBrim',[.75,1.3]],
+  ['tasselDensity',[.5,1.5]], ['tasselStiffness',[.5,1.8]],
+  ['simunaCrownHeight',[.85,1.2]], ['simunaCrownSlope',[8,30]],
+  ['simunaRibbonWidth',[.7,1.3]], ['simunaRimWidth',[.6,1.5]],
+]);
+function validHatField(key, value) {
+  if (key==='tasselTieColor') return typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value);
+  const range = hatRanges.get(key);
+  return !range || (Number.isFinite(value) && value>=range[0] && value<=range[1]);
+}
 const wardrobeKeys = new Set([
+  ...hatRanges.keys(), 'tasselTieColor',
   'simunaApron','simunaHat','simunaShirt','simunaBraid','simunaRed','simunaMulti',
   'apronWidth','apronLength','folds','tapeWidth','apronColor','ribbonLength','ribbonColor',
   'braidLength','beadSize','drop','shirtWidth','hemEase','sleeveEase',
@@ -127,6 +143,7 @@ export function normalizePreferences(input, existingExtras = {}, user = null) {
     const clean = {};
     for (const [k, v] of Object.entries(input.wardrobe)) {
       if (!wardrobeKeys.has(k) || (adminWardrobeKeys.has(k) && !isAdmin) || v === null || v === '' || v === undefined) continue;
+      if (!validHatField(k,v)) continue;
       clean[k] = typeof v === 'number' ? v : String(v).trim();
     }
     wardrobe = JSON.stringify(clean);
@@ -202,6 +219,7 @@ function preferencesError(input) {
     if (!input.wardrobe || typeof input.wardrobe !== 'object' || Array.isArray(input.wardrobe)) return '装扮配置格式错误';
     for (const [k, v] of Object.entries(input.wardrobe)) {
       if (!wardrobeKeys.has(k)) continue;
+      if (v != null && v !== '' && !validHatField(k,v)) return '帽饰参数超出范围或颜色格式无效';
       if (v !== null && v !== undefined && typeof v !== 'string' && typeof v !== 'number') return '装扮选项无效';
       if (typeof v === 'string' && (!validText(v, 32))) return '装扮选项无效';
       if (typeof v === 'number' && !Number.isFinite(v)) return '装扮数值无效';

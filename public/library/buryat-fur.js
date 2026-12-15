@@ -205,7 +205,7 @@ function clothSurface(position,rows,cols,d){
 function loweredPanels(insert,fur,p,d,curls,wool){
   const opening=new T.CatmullRomCurve3([
     [0,.477,.347],[.135,.451,.320],[.251,.366,.234],[.292,.235,.175],
-    [.242,.157,.172],[.192,.101,.165],[.112,.062,.147],[0,.042,.129]
+    [.246,.157,.190],[.204,.11,.187],[.152,.077,.178],[.094,.045,.161]
   ].map(v=>new T.Vector3(...v)));
   const rows=60,cols=48,rims=[],hems=[];
   for(const side of [-1,1]){
@@ -245,6 +245,9 @@ function loweredPanels(insert,fur,p,d,curls,wool){
     geo.setAttribute('color',new T.Float32BufferAttribute(tints,3));
     geo.setIndex(indices);geo.computeVertexNormals();
     if(side===1)d.panelRadius=clothSurface(geo.attributes.position,rows,cols,d);
+    // The last front vertex is a cord eyelet. Only the brow and nape
+    // seams meet. The two cheek corners remain physically separate.
+    geo.userData.eyelet=rows*(cols+1);
     insert('BuryatEarFlap'+side,geo,p.color);
     const inner=geo.clone(),lining=inner.attributes.position;
     for(let i=0;i<lining.count;i++)lining.setXYZ(i,lining.getX(i)*.975,lining.getY(i),lining.getZ(i)*.975);
@@ -285,9 +288,10 @@ function loweredPanels(insert,fur,p,d,curls,wool){
   }
   const turn=.36+.64*d.turn;
   const edgeScale=t=>T.MathUtils.smoothstep(Math.abs(t*2-1),.25,.91);
-  const faceWidth=t=>(wool?.046:.032)*d.brim*mix(.74+.26*d.turn,.46*turn,edgeScale(t));
-  const lowerWidth=t=>(wool?.021:.0145)*d.brim*turn*(1-.42*edgeScale(t));
-  const join=halves=>[...halves[0].reverse(),...halves[1].slice(1)];
-  reveal('BuryatFurFacing',join(rims),faceWidth,192,faceLocks);
-  reveal('BuryatLowerFur',join(hems),lowerWidth,128,hemLocks);
+  const faceWidth=t=>(wool?.046:.032)*d.brim*mix(.74+.26*d.turn,.31*turn,edgeScale(t));
+  const lowerWidth=t=>(wool?.021:.0145)*d.brim*turn*(1-.58*edgeScale(t));
+  // Both paths start at one cord and end at the other. Face rows
+  // begin at the brow, whereas hem columns END at the nape.
+  reveal('BuryatFurFacing',[...rims[0].reverse(),...rims[1].slice(1)],faceWidth,192,faceLocks);
+  reveal('BuryatLowerFur',[...hems[0],...hems[1].reverse().slice(1)],lowerWidth,128,hemLocks);
 }
