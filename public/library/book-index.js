@@ -2,16 +2,43 @@ import bibliography from './research/book-bibliography.json' with {type:'json'};
 import {canonicalBookId} from './book-identifiers.js';
 import {bookSubjects} from './book-subjects.js';
 
+export function isChineseEdition(item){
+  const record=item.record||item;
+  const notes=record.notes||'';
+  const language=record.source?.language||record.language||record.bookTitles?.language||notes.match(/^(?:语言|语种)[：:]\s*(.+)$/m)?.[1];
+  if(language)return /中文|汉语|漢語|简体|繁体|中[英日]文|chinese|^(zh|chi|zho)\b/i.test(language);
+  const isbn=notes.match(/^ISBN[：:]\s*([0-9Xx -]+)/m)?.[1].replace(/[- ]/g,'');
+  if(isbn?.length===13 && isbn.startsWith('9787') || isbn?.length===10 && isbn.startsWith('7'))return true;
+  return /\p{Script=Han}/u.test(item.title)&&!/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(item.title);
+}
+
+export const defaultBookShelves=[
+  {id:'chinese',title:'中国中文图书',filter:{chinese:true}},
+  {id:'foreign',title:'外国图书',filter:{chinese:false}}
+];
+
+export function createBookIndex(books){
+  return new Map(books.map(book=>[book.id,bookIndexEntry(book)]));
+}
+
+// 各排独立查询同一书目索引。自定义排可叠加主题、年代、出版社等抽屉条件。
+export function bookShelfRows(books,shelves=defaultBookShelves,index=createBookIndex(books)){
+  return shelves.map(({id,title,filter})=>({
+    id,title,items:books.filter(book=>bookIndexMatches(index.get(book.id),filter))
+  })).filter(row=>row.items.length);
+}
+
 // 一册书的检索索引：题名与责任者、主题词、各版次的出版社／ISBN／年代，以及能否在线阅读。
 // 图书录入写入的版次可缺出版年、出版社或 ISBN，缺项按空串处理。
 export function bookIndexEntry(book, sources=bibliography) {
-  const source=book.record.source || {};
+  const record=book.record||book;
+  const source=record.source || {};
   const fields = new Map();
-  for (const line of String(book.record.notes || '').split(/\r?\n/)) {
+  for (const line of String(record.notes || '').split(/\r?\n/)) {
     const match = /^(简介|目录|副标题|出版社|出版年|ISBN)[：:]\s*(.+)$/u.exec(line.trim());
     if (match) fields.set(match[1], [fields.get(match[1]), match[2]].filter(Boolean).join(' '));
   }
-  const contents = (book.record.contents || []).map(row => typeof row === 'string' ? row : row.title);
+  const contents = (record.contents || []).map(row => typeof row === 'string' ? row : row.title);
   const year = String(source.year || fields.get('出版年') || '').match(/\d{4}/)?.[0];
   const entry=sources[canonicalBookId(book.id)];
   const versions=entry?.editions?.map(ed=>({
@@ -21,21 +48,22 @@ export function bookIndexEntry(book, sources=bibliography) {
     isbn:(fields.get('ISBN') || '').replace(/[\s-]/g,'').toUpperCase(),decade:year?year.slice(0,3)+'0':''
   }];
   return {
+    chinese:isChineseEdition(book),
     versions,
     text: [book.title, fields.get('副标题'), source.author,...(entry?.contributors||[]).map(c=>c.name),...(entry?.editions||[]).map(ed=>ed.title)].filter(Boolean).join(' ').toLocaleLowerCase(),
-    subject: [book.title, fields.get('简介'), fields.get('目录'), ...bookSubjects(book.record).map(s=>s.name), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
+    subject: [book.title, fields.get('简介'), fields.get('目录'), ...bookSubjects(record).map(s=>s.name), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
     readable: Boolean(source.readerPath)
   };
 }
 
 // 卡片各条件须同时满足；留空的条件恒成立，所以全部留空时检得册数就是书目总数。
-export function bookIndexMatches(entry, {term='', subject='', publisher='', isbn='', decade='', readable=false}={}) {
-  return entry.text.includes(term.trim().toLocaleLowerCase()) && subject.trim().toLocaleLowerCase().split(/\s+/u).every(word => entry.subject.includes(word))
+export function bookIndexMatches(entry, {chinese, term='', subject='', publisher='', isbn='', decade='', readable=false}={}) {
+  return (chinese===undefined || entry.chinese===chinese) && entry.text.includes(term.trim().toLocaleLowerCase()) && subject.trim().toLocaleLowerCase().split(/\s+/u).every(word => entry.subject.includes(word))
     && entry.versions.some(v=>v.publisher.includes(publisher.trim().toLocaleLowerCase()) && v.isbn.includes(isbn.replace(/[\s-]/g, '').toUpperCase()) && (!decade || decade === v.decade))
     && (!readable || entry.readable);
 }
 
-export function mountBookIndex(page, books) {
+export function mountBookIndex(page, books, index=createBookIndex(books)) {
   const drawer = document.createElement('details');
   drawer.className = 'book-index';
   drawer.innerHTML = `<summary aria-label="书目检索"><span class="book-index-grip" aria-hidden="true"></span></summary>
@@ -83,19 +111,24 @@ export function mountBookIndex(page, books) {
   const form = drawer.querySelector('form');
   const {term, subject, publisher, isbn, decade, readable} = form.elements;
   const links = [...page.querySelectorAll('.ap-book')];
-  const byId = new Map(books.map(book => [book.id, book]));
-  const entries = links.map(link => ({link, ...bookIndexEntry(byId.get(decodeURIComponent(link.hash.slice('#/asset/'.length))))}));
+  const entries = links.map(link => {
+    const id=decodeURIComponent(link.hash.slice('#/asset/'.length));
+    return {link,id,...index.get(id)};
+  });
+  const groups=[...page.querySelectorAll('.ap-shelf-group')];
   const decades = [...new Set(entries.flatMap(entry => entry.versions.map(v=>v.decade)).filter(Boolean))].sort().reverse();
   for (const value of decades) decade.add(new Option(value + ' 年代', value));
   function filter() {
-    let count = 0;
+    const matched = new Set();
     for (const entry of entries) {
       const match = bookIndexMatches(entry, {term:term.value, subject:subject.value, publisher:publisher.value, isbn:isbn.value, decade:decade.value, readable:readable.checked});
       entry.link.hidden = !match;
       entry.link.nextElementSibling.hidden = !match;
-      if (match) count++;
+      if (match) matched.add(entry.id);
     }
 
+    for(const group of groups)group.hidden=!group.querySelector('.ap-book:not([hidden])');
+    const count=matched.size;
     form.querySelector('output').textContent = count ? '检得 ' + count + ' 册' : '未找到符合条件的图书';
     form.querySelector('button').disabled = !(term.value || subject.value || publisher.value || isbn.value || decade.value || readable.checked);
   }

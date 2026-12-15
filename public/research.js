@@ -13,7 +13,7 @@ import {catalogText,indexNativeNames} from './library/catalog-type.js';
 import {additionalNames,namedTitle,webReference,nameLines,readNameLines,nameFieldLabel,nameFieldExample} from './library/web-reference.js';
 import {externalLinkMark} from './library/external-link.js';
 import {enableWheelPan} from './library/wheel-pan.js';
-import {mountBookIndex} from './library/book-index.js';
+import {mountBookIndex,createBookIndex} from './library/book-index.js';
 import {isBookRecord} from './library/book-subjects.js';
 import {researchEntryHref} from './library/research-routes.js';
 import {exhibitionCaption,researchWall} from './library/research-wall.js';
@@ -92,7 +92,7 @@ function revealShelfCovers(page){
   window.addEventListener('hashchange',()=>observer.disconnect(),{once:true});
 }
 
-export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,isStale,token,readOnly,canEditComposition=false}){
+export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,isStale,token,readOnly,bookShelves,canEditComposition=false}){
   setNavCurrent('research');
   const browse=pathPart==='/research/books'||pathPart==='/research';
   const library=browse&&shelfUrl?api(shelfUrl).catch(()=>api('/api/library/bootstrap')):api('/api/library/bootstrap');
@@ -261,9 +261,10 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const rows=section?resources.filter(r=>r.kind===section):resources;
     if(section==='books'&&books.length){
       page.classList.add('research-books');
-      page.insertAdjacentHTML('beforeend',renderBookshelf(books));
+      const index=createBookIndex(books);
+      page.insertAdjacentHTML('beforeend',renderBookshelf(books,bookShelves,index));
       revealShelfCovers(page);
-      mountBookIndex(page, books);
+      mountBookIndex(page, books,index);
       for(const row of page.querySelectorAll('.ap-bookshelf-row')){
         enableWheelPan(row);
       }
