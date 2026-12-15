@@ -1,8 +1,9 @@
+import {createBraidMotion} from './braid-motion.js';
 import {ukrainianCloth} from './ukrainian-cloth.js';
 import {fabrics,leathers} from './estonian-model.js';
 import {simunaLook,simunaFabric} from './simuna.js';
 const estonianChoices=[...fabrics,simunaFabric].map(f=>[f.id,f.label]);
-import {rainSets,yudenModes} from './buryat-presets.js';
+import {rainLook,rainSets,yudenModes} from './buryat-presets.js';
 const wholeGarments = ['qipao','aoqun','chaobu'];
 const rainChoices = rainSets.map(set=>[set.id,set.label]);
 import {readLook,dress} from './workshop-look.js';
@@ -93,7 +94,7 @@ const ENSEMBLES = [
   ['simuna','Simuna · 西穆纳女装',simunaLook],
   ['kiutkuub','Kihelkonna 裙搭配',{top:'estonian',bottom:'kiutkuub',shoes:'pastlad',sockLength:'knee',sockColor:'#f2eee8',waistKnot:'off',legWarmers:'none'}],
   ['estonian','爱沙尼亚民间舞',{top:'estonian',bottom:'estonian',shoes:'pastlad',sockLength:'knee',sockColor:'#f2eee8',waistKnot:'off',legWarmers:'none'}],
-  ['buryat','布里亚特雨具',{top:'chaobu',bottom:'chaobu',hat:'yuden',shoes:'basic'}],
+  ['buryat','布里亚特雨具',rainLook],
   ['default', '默认装扮', { top: 'default', bottom: 'default', shoes: 'default' }],
   ['mosuo', '摩梭套装', { top: 'mosuo', bottom: 'mosuo', shoes: 'mosuo' }],
   ['ukrainian', '乌克兰套装', { top: 'ukrainian', bottom: 'ukrainian', shoes: 'ukrainian' }],
@@ -228,7 +229,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
   socks.update('none');
 
   let belt = null;
-  let beltKey = '';
+  let beltKey = '',beltMotion;
   let badgeGroup = null;
   let badgeKey = '';
   let armbandParts = [];
@@ -308,10 +309,13 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
     const knot = desired.waistKnot || 'off';
     const bKey = `${knot}:${desired.bottom || 'default'}`;
     if (bKey !== beltKey) {
+      beltMotion=null;
       if (belt) { belt.removeFromParent(); belt.geometry.dispose(); belt.material.dispose(); belt = null; }
       if (knot === 'bow' || knot === 'single-loop') {
         const mat = new T.MeshBasicMaterial({ side: T.DoubleSide });
         belt = new T.Mesh(waistTieGeometry(knot, desired.bottom || 'mosuo'), mat);
+        mat.vertexColors=true;
+        beltMotion=createBraidMotion(belt.geometry);
         wardrobeGroup.add(belt);
       }
       beltKey = bKey;
@@ -476,7 +480,8 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
 
   function tickIdle(dt, paused = false, turn = 0, reset = false) {
     if (disposed) return false;
-    const clothMoved = loaded.get('ukrainian_ensemble')?.cloth?.advance(dt, turn, reset);
+    const beltMoved=beltMotion?.advance(dt,turn,{reset});
+    const clothMoved = loaded.get('ukrainian_ensemble')?.cloth?.advance(dt, turn, reset)||beltMoved;
     if (paused || freezeLook) {
       nodeAccessories.syncPose?.();
       return nodeAccessories.advanceFold(dt) || !!clothMoved;
@@ -571,7 +576,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     }
     if (activeTab === 'hat') {
       return choicesHTML('hat', '帽饰（节点样式）', HAT_CHOICES, 'none')
-        + (state.hat==='yuden'?choicesHTML('yudenMode','戴法',yudenModes,'chin')+choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
+        + (state.hat==='yuden'?choicesHTML('yudenMode','戴法',yudenModes,state.top==='chaobu'?rainLook.yudenMode:'chin')+choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
         + (state.hat==='buryat-tassel'?swatchesHTML('tasselColor','缨穗',PALETTES.textile,'#c92325'):'')
         + (state.hat && state.hat !== 'none' ? swatchesHTML('hatColor', '帽身配色', PALETTES.textile, '') : '');
     }
@@ -711,7 +716,11 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       const found = ENSEMBLES.find(([id]) => id === val);
       if (found) {
         if(val==='buryat')delete state.hatColor;
-        else if(state.top==='chaobu'&&state.hat==='yuden')delete state.hat;
+        else if(state.top==='chaobu'){
+          if(state.hat==='yuden')delete state.hat;
+          if(state.braidStyle===rainLook.braidStyle)delete state.braidStyle;
+          if(state.hairColor===rainLook.hairColor)delete state.hairColor;
+        }
         for(const key of Object.keys(state))if(key.startsWith('simuna'))delete state[key];
         if(state.estonianFabric==='simuna')delete state.estonianFabric;
         delete state.estonianBelt;
@@ -722,7 +731,9 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       }
     } else if (key === 'top' || key === 'bottom') {
       if (val === 'chaobu' && state.top !== 'chaobu') {
-        state.hat = 'yuden';
+        const {hat,yudenMode,braidStyle,hairColor}=rainLook;
+        Object.assign(state,{hat,yudenMode,braidStyle,hairColor});
+        delete state.simunaBraid;
         delete state.hatColor;
         delete state.simunaHat;
       }

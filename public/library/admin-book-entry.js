@@ -1,7 +1,14 @@
-// 管理员新建书目条目：四锚点封面裁切（浏览器 canvas 完成）+ 书目著录提交。
+import { transformCover } from './book-cover-transform.js';
+import { savedCover, coverKey } from './book-cover-edits.js';
+import { includeMapBooks } from './map-sources.js';
+import { includePrintBook } from './uyghur-print-book.js';
+import { isBookRecord } from './book-subjects.js';
+import { hasPermission } from './account-permissions.js';
 import {lineIcon} from './line-icons.js';
 import {ETHNIC_TAGS} from '../tag-presets.js';
 
+const bookId = new URLSearchParams(location.search).get('book');
+let revision = 0;
 const $ = selector => document.querySelector(selector);
 const MAX_DIM = 1600;
 const WEBP_QUALITY = 0.88;
@@ -199,7 +206,7 @@ function autoQuad(image) {
 /* ---------- 绘制 ---------- */
 
 function clampAnchors() {
-  const { naturalWidth: w, naturalHeight: h } = state.image;
+  const {width:w, height:h}=sourceCanvas;
   state.anchors = state.anchors.map(([x, y]) => [Math.min(w, Math.max(0, x)), Math.min(h, Math.max(0, y))]);
 }
 
@@ -207,7 +214,7 @@ function drawSource() {
   const { image, anchors } = state;
   if (!image) return;
   sourceCtx.clearRect(0, 0, sourceCanvas.width, sourceCanvas.height);
-  sourceCtx.drawImage(image, 0, 0, sourceCanvas.width, sourceCanvas.height);
+  sourceCtx.putImageData(state.source, 0, 0);
   if (anchors.length !== 4) return;
 
   // 四边形之外压暗：先在离屏画布铺满半透明深色，再按四边形挖空。
@@ -253,56 +260,55 @@ function placeHandles() {
   handles.forEach((handle, i) => {
     handle.hidden = !image || anchors.length !== 4;
     if (handle.hidden) return;
-    handle.style.left = (anchors[i][0] / image.naturalWidth * 100) + '%';
-    handle.style.top = (anchors[i][1] / image.naturalHeight * 100) + '%';
+    handle.style.left = (anchors[i][0] / sourceCanvas.width * 100) + '%';
+    handle.style.top = (anchors[i][1] / sourceCanvas.height * 100) + '%';
   });
 }
 
-function cutCanvas() {
-  const { image, anchors } = state;
-  const xs = anchors.map(p => p[0]), ys = anchors.map(p => p[1]);
-  const x0 = Math.max(0, Math.floor(Math.min(...xs)));
-  const y0 = Math.max(0, Math.floor(Math.min(...ys)));
-  const x1 = Math.min(image.naturalWidth, Math.ceil(Math.max(...xs)));
-  const y1 = Math.min(image.naturalHeight, Math.ceil(Math.max(...ys)));
-  const width = Math.max(1, x1 - x0), height = Math.max(1, y1 - y0);
+const ranges = [...document.querySelectorAll('#corrections input[type=range]')];
+function configure(options={}) {
+  $('#rectify').checked = options.rectify !== false;
+  for (const slider of ranges) slider.value = options[slider.id] || 0;
+}
+function options() {
+  return {rectify:$('#rectify').checked, ...Object.fromEntries(ranges.map(input=>[input.id,Number(input.value)]))};
+}
+function cutCanvas(limit) {
+  const data = transformCover(state.source, state.anchors, options(), limit);
   const canvas = document.createElement('canvas');
-  canvas.width = width; canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(image, -x0, -y0);
-  ctx.globalCompositeOperation = 'destination-in';
-  ctx.beginPath();
-  ctx.moveTo(anchors[0][0] - x0, anchors[0][1] - y0);
-  for (let i = 1; i < 4; i += 1) ctx.lineTo(anchors[i][0] - x0, anchors[i][1] - y0);
-  ctx.closePath();
-  ctx.fill();
-  ctx.globalCompositeOperation = 'source-over';
+  canvas.width=data.width;
+  canvas.height=data.height;
+  canvas.getContext('2d').putImageData(data,0,0);
   return canvas;
 }
-
 function redraw() {
+  for(const slider of ranges)slider.nextElementSibling.value=slider.value;
   if (!state.image) return;
   clampAnchors();
   drawSource();
   placeHandles();
-  if (state.anchors.length === 4) {
-    const canvas = cutCanvas();
-    const scale = Math.min(1, 640 / Math.max(canvas.width, canvas.height));
-    canvas.width = Math.round(canvas.width * scale);
-    canvas.height = Math.round(canvas.height * scale);
-    previewSlot.replaceChildren(canvas);
-    $('#readout').textContent = `${state.anchors.map(p => `${Math.round(p[0])},${Math.round(p[1])}`).join('  ')} · ${Math.round(canvas.width / scale)}×${Math.round(canvas.height / scale)}`;
-  } else {
-    previewSlot.replaceChildren(Object.assign(document.createElement('p'), { className: 'bk-empty', textContent: '等待裁切' }));
+  try {
+    const preview=cutCanvas(500);
+    previewSlot.replaceChildren(preview);
+    $('#readout').textContent = state.anchors.map(p=>p.map(Math.round).join(',')).join(' · ');
+  } catch(error) {
+    previewSlot.replaceChildren();
+    $('#readout').textContent=error.message;
   }
 }
+$('#neutral').onclick=()=>{configure({rectify:$('#rectify').checked});redraw();};
+$('#corrections').oninput=redraw;
 
-function setImage(image) {
-  state.image = image;
-  const scale = Math.min(1, MAX_DIM / Math.max(image.naturalWidth, image.naturalHeight));
-  sourceCanvas.width = Math.round(image.naturalWidth * scale);
-  sourceCanvas.height = Math.round(image.naturalHeight * scale);
-  state.anchors = [[0, 0], [image.naturalWidth, 0], [image.naturalWidth, image.naturalHeight], [0, image.naturalHeight]];
+function setImage(image, saved) {
+  const scale=Math.min(1,MAX_DIM/Math.max(image.naturalWidth,image.naturalHeight));
+  const w=sourceCanvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+  const h=sourceCanvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+  sourceCtx.drawImage(image,0,0,w,h);
+  state.source=sourceCtx.getImageData(0,0,w,h);
+  state.image=image;
+  state.original=saved?.original;
+  state.anchors=saved?.anchors || [[0,0],[w,0],[w,h],[0,h]];
+  configure(saved?.options);
   $('#stage').hidden = false;
   for (const id of ['auto', 'reset', 'clear']) $('#' + id).disabled = false;
   redraw();
@@ -314,8 +320,8 @@ function pointerToImage(event) {
   const rect = sourceCanvas.getBoundingClientRect();
   const { image } = state;
   return [
-    (event.clientX - rect.left) / rect.width * image.naturalWidth,
-    (event.clientY - rect.top) / rect.height * image.naturalHeight,
+    (event.clientX - rect.left) / rect.width * sourceCanvas.width,
+    (event.clientY - rect.top) / rect.height * sourceCanvas.height,
   ];
 }
 
@@ -355,13 +361,25 @@ $('#pick').onclick = () => fileInput.click();
 fileInput.onchange = async () => {
   const file = fileInput.files?.[0];
   fileInput.value = '';
-  if (!file) return;
+  await readImage(file);
+};
+document.addEventListener('paste',event=>{
+  const file=[...event.clipboardData.files].find(f=>f.type.startsWith('image/'));
+  if(file){event.preventDefault();readImage(file);}
+});
+const coverArea=$('.bk-cover');
+coverArea.ondragover=event=>event.preventDefault();
+coverArea.ondrop=event=>{event.preventDefault();readImage(event.dataTransfer.files[0]);};
+async function readImage(file) {
+  if (!file || $('#entry').inert || $('#entry').hidden) return;
+  fail('');
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
     image.src = url;
     await image.decode();
     setImage(image);
+    if(bookId)$('#entry').elements.coverNote.value='';
     notice('');
   } catch {
     fail('无法读取这张图片，请换一张 PNG / JPEG / WebP。');
@@ -374,18 +392,18 @@ $('#auto').onclick = () => {
   const quad = autoQuad(state.image);
   if (!quad) { fail('自动识别未找到明确的书本轮廓，请手动拖动四个锚点。'); return; }
   fail('');
-  state.anchors = quad;
+  state.anchors = quad.map(([x,y])=>[x*sourceCanvas.width/state.image.naturalWidth,y*sourceCanvas.height/state.image.naturalHeight]);
   redraw();
 };
 
 $('#reset').onclick = () => {
-  const { naturalWidth: w, naturalHeight: h } = state.image;
+  const {width:w, height:h}=sourceCanvas;
   state.anchors = [[0, 0], [w, 0], [w, h], [0, h]];
   redraw();
 };
 
 $('#clear').onclick = () => {
-  state.image = null;
+  state.image = state.source = state.original = null;
   state.anchors = [];
   $('#stage').hidden = true;
   for (const id of ['auto', 'reset', 'clear']) $('#' + id).disabled = true;
@@ -415,18 +433,11 @@ async function exportCover() {
 
   const original = document.createElement('canvas');
   const scale = Math.min(1, MAX_DIM / Math.max(image.naturalWidth, image.naturalHeight));
-  original.width = Math.round(image.naturalWidth * scale);
-  original.height = Math.round(image.naturalHeight * scale);
+  original.width = Math.max(1,Math.round(image.naturalWidth * scale));
+  original.height = Math.max(1,Math.round(image.naturalHeight * scale));
   original.getContext('2d').drawImage(image, 0, 0, original.width, original.height);
 
-  const cut = cutCanvas();
-  const cutScale = Math.min(1, MAX_DIM / Math.max(cut.width, cut.height));
-  const resized = document.createElement('canvas');
-  resized.width = Math.round(cut.width * cutScale);
-  resized.height = Math.round(cut.height * cutScale);
-  const ctx = resized.getContext('2d');
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(cut, 0, 0, resized.width, resized.height);
+  const resized = cutCanvas(MAX_DIM);
 
   const slug = ($('#entry').elements.id.value || $('#entry').elements.foreign.value || $('#entry').elements.chinese.value || 'cover')
     .toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'cover';
@@ -526,19 +537,31 @@ $('#entry').onsubmit = async event => {
   fail('');
   const button = $('#submit');
   button.disabled = true;
+  $('#entry').inert = true;
   try {
+    if(bookId) {
+      const cover = await exportCover();
+      if(!cover)throw new Error('请先选择一张封面图片');
+      const upload = async data_base64 => (await api('/api/media','POST',{mime:'image/webp',data_base64})).path;
+      const [original,path] = await Promise.all([state.original||upload(cover.original),upload(cover.cut)]);
+      const changes = [[0,'cover',JSON.stringify({original,path,anchors:cover.anchors,options:options(),note:$('#entry').elements.coverNote.value.trim()})]];
+      await api('/api/admin/section-edits','PUT',{id:coverKey(bookId),revision,changes});
+      location.replace('/#/asset/'+encodeURIComponent(bookId));
+      return;
+    }
     const payload = readForm();
     if (!payload.bookTitles.chinese && !payload.bookTitles.foreign) throw new Error('中文书名与外文书名至少填写一项');
     payload.cover = await exportCover();
     const result = await api('/api/admin/books', 'POST', payload);
     $('#entry').hidden = true;
     $('#result').hidden = false;
-    $('#result-text').textContent = `《${result.record.title}》已写入档案，编号 ${result.record.id}` + (result.cover ? `，封面 ${result.cover.name} 已登记为透明裁切图。` : '。');
+    $('#result-text').textContent = `《${result.record.title}》已写入档案，编号 ${result.record.id}` + (result.cover ? `，封面 ${result.cover.name} 已保存。` : '。');
     $('#result-link').href = '/#/asset/' + encodeURIComponent(result.record.id);
     notice('');
   } catch (error) {
     fail(error.message);
   } finally {
+    $('#entry').inert = false;
     button.disabled = false;
   }
 };
@@ -555,13 +578,36 @@ $('#again').onclick = () => {
 
 try {
   const { user } = await api('/api/auth/session');
-  if (user?.role !== 'admin') {
+  if (!hasPermission(user,'content')) {
     $('#login').hidden = Boolean(user);
-    notice(user ? '此账户没有创建书目条目的权限。' : '请先登录管理员账户。');
+    notice(user ? '此账户没有编辑书目的权限。' : '请先登录管理员账户。');
   } else {
     notice('');
+    if(bookId){
+      const [bootstrap,rows]=await Promise.all([api('/api/library/bootstrap'),api('/api/section-edits?id='+encodeURIComponent(coverKey(bookId)))]);
+      includeMapBooks(bootstrap.data);
+      includePrintBook(bootstrap.data);
+      const book=bootstrap.data.records.find(r=>r.id===bookId);
+      if(!book || !isBookRecord({...book,tagIds:bootstrap.state?.records?.[bookId]?.tagIds||book.tagIds}))throw new Error('未找到书目条目');
+      for(const section of document.querySelectorAll('.bk-section'))section.hidden=!section.contains($('#cover-title'));
+      document.title=$('.page-title').textContent='编辑封面 · '+book.title;
+      $('#submit').textContent='保存封面';
+      $('#entry .bk-actions a').href='/#/asset/'+encodeURIComponent(bookId);
+      const row=rows.find(r=>r.id===coverKey(bookId));
+      const saved=savedCover(row);
+      revision=row?.revision||0;
+      $('#entry').elements.coverNote.value=saved?.note??book.coverNote??'';
+      const path=saved?.original || book.media?.[0]?.path;
+      if(path){
+        try{
+          const image=new Image();
+          image.src=path;
+          await image.decode();
+          setImage(image,saved);
+        }catch{fail('原图读取失败，请重新上传封面。');}
+      }
+    }else addContributor('著者', '');
     $('#entry').hidden = false;
-    addContributor('著者', '');
   }
 } catch (error) {
   notice(error.message);

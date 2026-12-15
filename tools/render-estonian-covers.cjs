@@ -55,6 +55,7 @@ const fs=require('node:fs');
      }
      const {GLTFLoader}=await import('/vendor/three/addons/loaders/GLTFLoader.js');
      const {createProfileModelRig}=await import('/library/profile-wardrobe.js');
+     const {rainLook}=await import('/library/buryat-presets.js');
      const {simunaLook}=await import('/library/simuna.js');
      async function dressed(look){
        const {scene:model}=await new GLTFLoader().loadAsync('/experience/profile-granddaughter.glb');
@@ -72,9 +73,10 @@ const fs=require('node:fs');
        for(let i=0;i<42;i++)rig.tickIdle(1/60,false);
        return model;
      }
-     const fullLength=(model,yaw)=>render(model,false,1.48,1.40,yaw);
+     const fullLength=(model,yaw)=>render(model,false,1.58,1.46,yaw);
      const avatar=await dressed(simunaLook);
      simuna.simuna=fullLength(avatar,-.24);
+     const mask=avatar.getObjectByName('SimunaCrown').material.roughnessMap.image;
      const bonnet=render(avatar,false,.62,2.16,-.78);
      const braid=render(avatar,false,.85,1.91,2.7);
      const strip=new Image();
@@ -89,15 +91,17 @@ const fs=require('node:fs');
      const kihelkonna=await dressed({top:'estonian',bottom:'kiutkuub',shoes:'pastlad',sockLength:'knee',sockColor:'#f2eee8',waistKnot:'off',legWarmers:'none'});
      for(const [style,yaw] of [['qipao',.25],['aoqun',-.25],['chaobu',.18]]){
        const look={top:style,bottom:style,shoes:'default'};
-       if(style==='chaobu')Object.assign(look,{hat:'yuden',shoes:'basic'});
+       if(style==='chaobu')Object.assign(look,rainLook);
        simuna[style]=fullLength(await dressed(look),yaw);
      }
      const garments=await banner([simuna.qipao,simuna.aoqun,simuna.chaobu,fullLength(kihelkonna,.32),simuna.simuna]);
      simuna['hats-family']=await banner(['yi-adu-hat','yi-liberation-cap-plain','beret','doctorate','yuden','buryat-tassel',bonnet]);
      simuna['ethnic-pendants-family']=await banner(['deang-aigala',simuna['simuna-beads']]);
      const accessories=await banner(['ainu-necklace','ainu-bracelet',kirivoo]);
-     return Object.fromEntries(Object.entries({...simuna,kaised,'garment-patterns-family':garments,...(simunaOnly?{}:{alussark,kirivoo,kiutkuub,'ethnic-accessories-family':accessories,pastlad:shoes[0],'footwear-family':family,'estonian-skirt':skirt})}).map(([k,c])=>[k,c.toDataURL('image/webp',.96).split(',')[1]]));
+     const covers=Object.fromEntries(Object.entries({...simuna,kaised,'garment-patterns-family':garments,...(simunaOnly?{}:{alussark,kirivoo,kiutkuub,'ethnic-accessories-family':accessories,pastlad:shoes[0],'footwear-family':family,'estonian-skirt':skirt})}).map(([k,c])=>[k,c.toDataURL('image/webp',.96).split(',')[1]]));
+     covers['simuna-damask.png']=mask.toDataURL().split(',')[1];
+     return covers;
    },!!process.env.SIMUNA_ONLY);
-   for(const [k,data] of Object.entries(output))fs.writeFileSync('public/assets/node-styles/'+k+'.webp',Buffer.from(data,'base64'));
+   for(const [k,data] of Object.entries(output))fs.writeFileSync('public/assets/node-styles/'+(k.endsWith('.png')?k:k+'.webp'),Buffer.from(data,'base64'));
  }finally{await browser.close()}
 })();

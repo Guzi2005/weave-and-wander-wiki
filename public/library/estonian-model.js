@@ -1,3 +1,4 @@
+import {cordBight} from './cord-knot.js';
 import {simunaFabric,buildSimunaApron,brassClasp,simunaLinen,simunaLace} from './simuna.js';
 import {sewnCloth} from './sewn-cloth.js';
 import * as T from '../vendor/three/build/three.module.js';
@@ -138,7 +139,11 @@ export function buildPastlad(options={}){
        return [cx+(x+over)*sin(a),y,z+(d+over)*cos(a)];
      });
      const knot=tail.at(-1),h=knot[1];
-     tail.push([cx+sign*.013,h+.006,.147],[cx+sign*.028,h+.015,.153],[cx+sign*.044,h+.002,.151],[cx+sign*.015,h,.148],[cx+sign*.023,h-.025,.155],[cx+sign*.032,h-.044,.157]);
+     for(const point of cordBight(sign,.0105*p.strap,.82)){
+       tail.push([cx+point.x,h+point.y,knot[2]+point.z]);
+     }
+     const [x,y,z]=tail.at(-1);
+     tail.push([x-sign*.008,y-.022,z+.005],[x-sign*.013,y-.05,z+.009]);
      if(sign<0)path.unshift(...tail.reverse());else path.push(...tail);
    }
    cord(foot,'CrossedThong',p.color,path,.0064*p.strap);

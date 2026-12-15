@@ -211,10 +211,11 @@ const presets=[
     id:'rahvaroivad',kind:'websites',title:'爱沙尼亚民俗服饰',
     names:[{lang:'et',text:'Eesti Rahvarõivad'}],
     url:rahvaroivadHome,host:'MTÜ Rahvarõivas',
-    logo:rahvaroivadLogo,cover:'/assets/research/rahvaroivas/dancers.jpg',siteSplit:35,
+    logo:rahvaroivadLogo,cover:'/assets/research/rahvaroivas/logo.png',coverFit:'contain',logoOnly:true,siteSplit:36,siteUpper:36,
     siteImages:[
-      {src:rahvaroivadLogo,alt:'Eesti Rahvarõivad 标志'},
-      {src:'/assets/research/rahvaroivas/dancers.jpg',alt:'爱沙尼亚民俗服饰舞蹈演出'}
+      {src:rahvaroivadLogo,alt:'Eesti Rahvarõivad 标志',view:{scale:.88}},
+      {src:'/assets/research/rahvaroivas/dancers.jpg',alt:'爱沙尼亚民俗服饰舞蹈演出'},
+      {src:'/assets/research/rahvaroivas/home.png',alt:'Eesti Rahvarõivad 首页与教区地图'}
     ],
     brandHeading:true,country:'爱沙尼亚',regionId:'world-233',place:'爱沙尼亚 · 塔林',
     coordinates:{lat:59.438691,lng:24.746261,label:'MTÜ Rahvarõivas · Pikk 22'},address:'Pikk 22, Tallinn',

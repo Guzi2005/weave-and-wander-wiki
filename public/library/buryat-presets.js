@@ -1,3 +1,7 @@
+export const rainLook=Object.freeze({
+  top:'chaobu',bottom:'chaobu',hat:'yuden',shoes:'basic',
+  yudenMode:'back',braidStyle:'double-front',hairColor:'#211c20'
+});
 export const yudenModes = [
   ['chin','颌下系合'], ['open','自然垂耳'], ['rolled','翻檐露耳'],
   ['front','前额系结'], ['back','后脑系结'], ['neck','后披挂颈']

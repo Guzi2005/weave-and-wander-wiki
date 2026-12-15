@@ -174,7 +174,8 @@ export function braidPortraitFrame(p,bounds=null,ends=[]){
   }
   const style=p.style||'crown';
   const basicYaw={crown:-16,single:-33,double:0,wreath:138,bun:157,array:155,scalp:144}[style]??0;
-  const yaw=p.weave_mode==='ponytail'?(style==='single'?142:24):basicYaw;
+  const yaw=p.weave_mode==='ponytail'?(style==='single'?142:24):
+    p.drape==='back'?(style==='single'?164:180):basicYaw;
   if(bounds && sectionNames.has(p.node_section))return nodeFrame(p,style,yaw,bounds,ends);
   if(bounds&&['streamers','bow','single-loop'].includes(p.tie_style)){
     const top=Math.max(2.86,bounds.max.y+.06),bottom=Math.min(1.35,bounds.min.y-.10);
@@ -194,7 +195,7 @@ export function mountBraidRenderer(container,initialParams,signal) {
   let mannequin,environment,bunMesh,bunKey;
   const hairMaterials=new Set();
   const crownPlacement=new T.Matrix4();
-  let previousStyle,previousFrameKey,restBounds,restEnds=[],appearanceAdapter,outfitAdapter,appearanceKey,savedBraidPose;
+  let previousStyle,previousFrameKey,restBounds,restEnds=[],appearanceAdapter,outfitAdapter,appearanceKey,savedBraidPose,savedBraidView;
   const rebuild=()=>{
     pending=0;
     if(!mesh)return;
@@ -246,18 +247,23 @@ export function mountBraidRenderer(container,initialParams,signal) {
     const avatar=appearance.editCategory||(appearance.framing==='full'?'ensemble':'');
     const section=sectionNames.has(node_section)?node_section:'';
     const editing=Boolean(avatar||section);
-    const style=avatar?'edit-avatar-'+avatar:section?'edit-node-'+section+'-'+(params.style||'crown'):(params.style||'crown');
+    const braidView=(params.style||'crown')+'-'+(params.weave_mode==='ponytail'?'pony':params.drape||'front');
+    const style=avatar?'edit-avatar-'+avatar:section?'edit-node-'+section+'-'+braidView:braidView;
     const frameKey=[style,frame.height,minWidth,...frame.target.toArray(),frame.yaw].map(v=>typeof v==='number'?v.toFixed(2):v).join('/');
     if(viewer && frameKey!==previousFrameKey){
       const wasEditing=previousStyle?.startsWith('edit-');
       if(editing && previousStyle && !wasEditing &&
-        (!savedBraidPose || !viewer.isPortraitTransitioning()))savedBraidPose=viewer.portraitPose();
-      if(wasEditing && !editing && savedBraidPose){
+        (!savedBraidPose || !viewer.isPortraitTransitioning())){
+        savedBraidPose=viewer.portraitPose();
+        savedBraidView=braidView;
+      }
+      if(wasEditing && !editing && savedBraidPose && savedBraidView===braidView){
         viewer.restorePortraitPose(savedBraidPose);
       }else{
         viewer.setPortraitFrame(frame.height,frame.target,previousStyle===style?undefined:frame.yaw,
           {minWidth,center:editing && previousStyle!==style});
       }
+      if(!editing)savedBraidPose=undefined;
       previousStyle=style;previousFrameKey=frameKey;
     }
     viewer?.invalidate();

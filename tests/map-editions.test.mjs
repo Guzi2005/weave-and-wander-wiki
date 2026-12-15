@@ -35,6 +35,14 @@ test('地图书目可重复加载、保留本地条目，关联机构双向可�
   includeMapBooks(db);includeMapBooks(db);
   assert.equal(db.records.length,mapBooks.length);
   assert.equal(db.records[0],local);
+  const index={records:db.records.map(({id,media})=>({id,media}))};
+  includeMapBooks(index);
+  assert.equal(index.records.filter(r=>r.coverNote==='本站书衣').length,2);
+  assert.equal(local.title,'本地修订');
+  assert.equal(local.media[0].path,mapBooks.find(b=>b.id===local.id).cover);
+  local.media=[{path:'/media/curated.webp'}];
+  includeMapBooks(db);
+  assert.deepEqual(local.media,[{path:'/media/curated.webp'}]);
   for(const book of mapBooks.filter(r=>r.org)){
     const org=mapInstitutions.find(o=>o.id===book.org);
     const record=db.records.find(r=>r.id===book.id);

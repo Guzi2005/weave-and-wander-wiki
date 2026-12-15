@@ -305,7 +305,7 @@ export function createAssetPreview(data){
     return `<section class="ap-detail-section ap-illustrations" data-ai-section="${escape(item.record.id)}:illustrations"><h2>图像</h2><div class="ap-illustration-grid">${figures.join('')}</div></section>`;
   }
   function mediaCaption(item, entry) {
-    if (item.kind === 'books' && entry?.path === media(item)[0]?.path) return bibliography[canonicalBookId(item.id)]?.coverNote || '';
+    if (item.kind === 'books' && entry?.path === media(item)[0]?.path) return item.record?.editedCover ? item.record.coverNote : bibliography[canonicalBookId(item.id)]?.coverNote || item.record?.coverNote || '';
     const label = entry?.label?.trim() ?? '';
     const title = item.record?.title || item.title;
     if (item.record?.category==='纹样' && item.record.place) {
@@ -758,7 +758,7 @@ export function createAssetPreview(data){
         ${!websites.has(item.record?.source?.website_id) && !websites.has(item.record?.source?.site_id) && images.some(entry=>/^https?:\/\//i.test(entry.originalUrl||'')) ? `<a class="ap-image-original" data-image-original target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(images[mediaIndex]?.originalUrl||'')?`href="${escape(images[mediaIndex].originalUrl)}"`:'hidden'}>在来源站查看原图${externalLinkMark(images[mediaIndex]?.originalUrl)}</a>` : ''}
       </figure>`;
     const mediaModes=modes(item);
-    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview" data-toc-title="著录项">${selectedFile(item)?mediaFigure:""}${bookCatalog(item)}</div>${bookContents(item)}${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
+    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview" data-book-id="${escape(item.id)}" data-toc-title="著录项">${selectedFile(item)?mediaFigure:""}${bookCatalog(item)}</div>${bookContents(item)}${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
     return `${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
         <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}${names}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div><div class="mp-asset-links">${attribute}</div></div>

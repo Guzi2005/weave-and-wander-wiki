@@ -46,6 +46,10 @@ export function researchWall(el,{books,resources,institutionImage}){
         ?institutionImage(item,{alt:''})
         :el('img',{src:item.wallCover||item.cover,alt:'',decoding:'async',class:item.coverFit==='contain'?'wall-image-contain':''});
       const tile=el('a',{class:key==='institutions'?'wall-item institution-mark'+(item.buildingSticker?' building-sticker':''):'wall-item',href:item.href,'aria-label':caption},[img]);
+      if(key==='websites'&&item.coverBackground){
+        tile.classList.add('site-custom-cover');
+        tile.style.backgroundColor=item.coverBackground;
+      }
       if(key==='exhibitions'){
         tile.append(el('span',{class:'exhibition-curtain',text:caption}));
       }

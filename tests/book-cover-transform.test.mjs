@@ -1,0 +1,54 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {applyBookCovers, coverKey, savedCover} from '../public/library/book-cover-edits.js';
+import {projection, transformCover} from '../public/library/book-cover-transform.js';
+
+test('封面四点透视映射保持直线和四角，拒绝自交、退化选区',()=>{
+  const points=[[11,8],[103,20],[90,181],[0,154]];
+  const [a,b,c,d,e,f,g,h]=projection(points);
+  for(const [index,[u,v]] of [[0,0],[1,0],[1,1],[0,1]].entries()){
+    const den=g*u+h*v+1;
+    const [x,y]=points[index];
+    assert.ok(Math.abs((a*u+b*v+c)/den-x)<1e-8);
+    assert.ok(Math.abs((d*u+e*v+f)/den-y)<1e-8);
+  }
+  assert.throws(()=>projection([[0,0],[50,50],[50,0],[0,50]]),/锚点/);
+  assert.throws(()=>projection([[0,0],[50,0],[50,50],[50,50]]),/锚点/);
+});
+
+test('封面预览和导出使用同一采样逻辑，关闭透视后保留透明边角',t=>{
+  const original=globalThis.ImageData;
+  if(!original){
+    globalThis.ImageData=class {
+      constructor(width,height){Object.assign(this,{width,height,data:new Uint8ClampedArray(width*height*4)});}
+    };
+    t.after(()=>{delete globalThis.ImageData;});
+  }
+  const photo=new ImageData(10,10);
+  for(let i=0;i<100;i++)photo.data.set([i,80,0,255],4*i);
+  const options={rectify:true,contrast:0,saturation:0,brightness:0,warmth:0};
+  const rect=[[0,0],[10,0],[10,10],[0,10]];
+  assert.deepEqual(transformCover(photo,rect,options,1600).data,photo.data);
+  const small=transformCover(photo,rect,{...options,saturation:-100},5);
+  assert.equal(small.width,5);
+  assert.equal(small.data[0],small.data[2]);
+  assert.equal(small.data[3],255);
+  const quad=[[4,0],[10,0],[10,10],[0,10]];
+  assert.equal(transformCover(photo,quad,{...options,rectify:false},500).data[3],0);
+  assert.equal(transformCover(photo,quad,options,500).data[3],255);
+});
+
+test('保存的书影同步覆盖书架和详情，保留后续附图并清除旧书衣来源',()=>{
+  const id='WW-BIB-GREG-2010';
+  const photo={path:'/media/m1.webp',original:'/media/ww-research-a.webp',note:'作者公开稿首页'};
+  const row={id:coverKey(id),changes:JSON.stringify([[0,'cover',JSON.stringify(photo)]])};
+  const book={id,coverSource:'旧地址',coverNote:'本站书衣',media:[{path:'旧图'},{path:'附图'}]};
+  assert.equal(savedCover({...row,changes:row.changes.replace('/media/m1','//example.com/m1')}),null);
+  assert.equal(savedCover({...row,changes:'{'}),null);
+  applyBookCovers([book],[row]);
+  assert.equal(book.thumbnail,photo.path);
+  assert.equal(book.coverNote,photo.note);
+  assert.equal(book.coverSource,undefined);
+  assert.equal(book.editedCover,true);
+  assert.deepEqual(book.media.map(m=>m.path),[photo.path,'附图']);
+});

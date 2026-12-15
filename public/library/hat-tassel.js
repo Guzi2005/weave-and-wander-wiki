@@ -1,3 +1,4 @@
+import {stopperGeometry} from './cord-knot.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {crownFactor} from './hat-parameters.js';
 import {createHatTasselPhysics} from './hat-tassel-physics.js';
@@ -25,7 +26,7 @@ export function installTassel(root,p,samples,mesh,top){
  const knotIndex=points.length-1;
  for(let i=1;i<=4;i++)points.push(points[knotIndex].clone().add(new T.Vector3(0,-p.tasselLength*i/4,0)));
  function tube(name,path,radius,segments,sides=6){return mesh(name,new T.TubeGeometry(new T.CatmullRomCurve3(path),segments,radius,sides,false),p.decorationColor);}
- const cord=tube('TasselCord',points.slice(0,knotIndex+1),p.cordRadius,44,8),knot=mesh('TasselKnot',new T.SphereGeometry(p.cordRadius*2.6,12,8),p.decorationColor);
+ const cord=tube('TasselCord',points.slice(0,knotIndex+1),p.cordRadius,44,8),knot=mesh('TasselKnot',stopperGeometry(p.cordRadius*2.6),p.decorationColor);
  const strands=[];for(let i=0;i<p.strandCount;i++)strands.push(tube('TasselStrand'+i,points.slice(knotIndex),p.strandRadius,8));
  function redraw(part,path,radius,segments,sides){
   const next=new T.TubeGeometry(new T.CatmullRomCurve3(path),segments,radius,sides,false);

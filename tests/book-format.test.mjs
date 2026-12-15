@@ -107,7 +107,37 @@ test('系列书目采用学会题图，在著录和侧栏分别引用机构，�
   assert.match(html,/apsl-series.webp/);
   assert.equal(html.match(/ptl-logo.png/g)?.length,2);
   assert.match(html,/data-source-site/);
-  const missing=preview.render('asset:WW-BIB-BY-BNA-1981');
+  assert.match(preview.render('asset:WW-BIB-BY-BNA-1981'),/by-bna-1981.webp/);
+  const books=data.records.filter(r=>r.mapCatalog);
+  for(const book of books){
+    const path=book.media[0]?.path;
+    assert.match(path,/^\/library\/book-covers\//);
+    assert.equal(readFileSync(new URL('../public'+path,import.meta.url)).toString('ascii',8,12),'WEBP');
+  }
+  for(const id of ['WW-BIB-JP-MINZOKU-1982','WW-BIB-BY-SUTD-2026']){
+    assert.match(preview.render('asset:'+id),/本站书衣/);
+  }
+  const unillustrated=books.find(r=>r.id==='WW-BIB-BY-BNA-1981');
+  unillustrated.media=[];
+  const missing=createAssetPreview(data).render('asset:'+unillustrated.id);
   assert.doesNotMatch(missing,/资料文件|ap-detail-media/);
   assert.match(missing,/ap-book-catalog/);
+});
+
+test('管理员修整的封面在资料库刷新后保留，不沿用临时书衣标注',async()=>{
+  const {createLibraryStore}=await import('../public/library/library-store.js');
+  const {LIBRARY_TAGS}=await import('../public/library/tag-vocabulary.js');
+  const id='WW-BIB-JP-MINZOKU-1982',saved={path:'/media/adjusted.webp',original:'/media/full.webp'};
+  const coverRows=[{id:'book-cover:'+id,changes:JSON.stringify([[0,'cover',JSON.stringify(saved)]])}];
+  const store=createLibraryStore({records:[],assets:{}},{tags:LIBRARY_TAGS,coverRows,
+    readFiles:async()=>[],storage:{getItem(){return null;}},eventTarget:new EventTarget()});
+  try{
+    await store.ready();
+    store.changed();
+    const record=store.data.records.find(r=>r.id===id);
+    assert.equal(record.media[0].path,saved.path);
+    assert.equal(record.thumbnail,saved.path);
+    assert.equal(record.coverNote,'');
+    assert.equal(record.media.length,1);
+  }finally{store.cleanup();}
 });

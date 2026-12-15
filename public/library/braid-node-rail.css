@@ -179,6 +179,8 @@ html:has(.braid-page),body:has(.braid-page){overflow:hidden}
 .braid-page .braid-stage [data-strand]{grid-template-columns:max-content minmax(0,1fr) auto}
 .braid-page .braid-stage [data-strand]>[data-yarn-width]{grid-column:1/-1;font-size:.72rem}
 .braid-page .braid-stage .braid-segments{display:flex;gap:1px;border-radius:.3rem;background:rgb(89 129 116 / .09)}
+.braid-page .braid-stage .braid-segments[hidden],
+.braid-page .braid-stage .braid-param[hidden]{display:none}
 .braid-page .braid-stage .braid-segments label{position:relative;display:grid;flex:1;min-width:0;margin:0;padding:0;cursor:pointer}
 .braid-segments input{position:absolute;width:1px;height:1px;opacity:0}
 .braid-segments span{display:grid;place-items:center;padding:.35em .15em;font:.72rem/1.3 var(--sans);border-radius:.25rem;text-align:center}

@@ -1,12 +1,52 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {generateBraidPipeline,buildBraidAssembly} from '../public/library/braid-assembly.js';
-import {braidFamilies,bunAccessory} from '../public/library/braid-catalog.js';
+import {braidFamilies,bunAccessory,frontTwinBraid} from '../public/library/braid-catalog.js';
+import {braidPage} from '../public/library/braid-preview.js';
+import {braidPortraitFrame} from '../public/library/braid-renderer.js';
 
 const recipe={
   guide_curve:[[0,0,0],[0,-.5,.1],[0,-1,.15]],length:1,
   weave_mode:'classic',strand_count:3,taper:.4,twist_pitch:.22,puffiness:.2,feed_mask:0
 };
+
+test('单、双麻花切换垂向保留发根，视角随辫尾切换，预设含朝布双辫',()=>{
+  for(const family of braidFamilies([]).filter(f=>['single','double'].includes(f.style))){
+    const preset=family.variants.find(v=>v.id===(family.style==='double'?'double-front':'single-back'));
+    if(family.style==='double')assert.deepEqual(preset.parameters,frontTwinBraid);
+    const markup=braidPage(family.variants,preset.id);
+    for(const label of ['身前','身后','垂辫弯曲度','疏密渐变'])assert.ok(markup.includes(label));
+    const [front,back]=['front','back'].map(drape=>{
+      const p={...preset.parameters,drape};
+      const mesh=buildBraidAssembly(p);
+      const ranges=mesh.userData.hairMotionRanges;
+      assert.equal(ranges.length,family.style==='double'?2:1);
+      const direction=drape==='front'?1:-1;
+      assert.ok(Math.cos(braidPortraitFrame(p).yaw*Math.PI/180)*direction>0);
+      for(const {pivots} of ranges)assert.ok(direction*pivots.at(-1)[2]>.15);
+      assert.ok(mesh.attributes.position.array.every(Number.isFinite));
+      mesh.dispose();
+      return ranges.map(r=>r.root);
+    });
+    assert.deepEqual(front,back);
+  }
+});
+
+test('双辫离中线距离、自然垂弯与渐变节距分别作用于导引线和编织轨迹',()=>{
+  function paths(changes){
+    const p={...frontTwinBraid,tie_style:'off',fall_wave:0,...changes};
+    return generateBraidPipeline(p);
+  }
+  const narrow=paths({fall_spread:.12}),wide=paths({fall_spread:.31});
+  const spread=p=>Math.abs(p.end_transforms[0].elements[12]-p.end_transforms[1].elements[12]);
+  assert.ok(spread(wide)-spread(narrow)>.30);
+  const points=paths({}).strand_splines[0].spline.points;
+  for(const setting of [{fall_wave:1},{pitch_bias:-.5}]){
+    const changed=paths(setting).strand_splines[0].spline.points;
+    assert.deepEqual(points[0],changed[0]);
+    assert.ok(points.some((point,i)=>point.distanceTo(changed[i])>.012));
+  }
+});
 
 test('盘髻沿后脑收拢，增加盘圈不会把辫尾向后拉成长柱',()=>{
   const presets=bunAccessory.variants;

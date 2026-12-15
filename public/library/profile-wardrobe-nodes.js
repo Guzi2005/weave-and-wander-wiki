@@ -1,3 +1,4 @@
+import {createBraidMotion} from './braid-motion.js';
 import {moveShoulder,restoreShoulder} from './shoulder-motion.js';
 import {buildSimunaHead} from './simuna-head.js';
 import {buildSimunaBeads} from './simuna-beads.js';
@@ -5,7 +6,7 @@ import {estonianOutfit,fitPastlad} from './estonian-model.js';
 import {buildYuden} from './yuden-model.js';
 import {buildChaobu} from './chaobu-model.js';
 import {buildTasselHat} from './buryat-tassel-model.js';
-import {rainSet,yudenPalette} from './buryat-presets.js';
+import {rainLook,rainSet,yudenPalette} from './buryat-presets.js';
 import {neckCordMotion,pendantContacts,StrandContacts} from './pendant-cord-motion.js';
 import {applyAvatarFlat} from './avatar-flat.js';
 import {accessoryMotion,tailMotion} from './accessory-motion.js';
@@ -108,10 +109,12 @@ export const BRAID_STYLE_CHOICES = [
   ['double-dense', '双圈密编'],
   ['single-copper', '棕色单圈'],
   ['double-soft', '宽厚双圈'],
-  ['single-classic', '单麻花'],
+  ['single-classic', '身前单麻花'],
+  ['single-back','背垂松编长辫'],
   ['single-ponytail', '单马尾'],
   ['single-fish', '鱼骨辫'],
-  ['double-classic', '双麻花'],
+  ['double-classic', '背垂双麻花'],
+  ['double-front','身前双麻花'],
   ['double-ponytail', '双马尾'],
   ['double-ribbon', '丝带双辫'],
   ['scalp-feed', '贴头编辫'],
@@ -418,7 +421,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     model.add(lightRig);
   }
 
-  let braidGroup = null;
+  let braidGroup = null, braidMotion;
   let braidKey = '';
   let braidSerial = 0;
 
@@ -511,13 +514,14 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
   function updateBraid(d) {
     const styleId = d.braidStyle && d.braidStyle !== 'default' ? d.braidStyle : '';
-    const hairHex = isHex(d.hairColor) ? d.hairColor : (CROWN_FALLBACK_PARAMS[styleId]?.['发色'] || baseHairColor);
+    const hairHex = isHex(d.hairColor) ? d.hairColor : (CROWN_FALLBACK_PARAMS[styleId]?.['发色'] || (styleId===rainLook.braidStyle?rainLook.hairColor:baseHairColor));
     const nextKey = styleId ? `${styleId}:${hairHex}` : '';
     if (nextKey === braidKey) return;
     braidKey = nextKey;
     const ticket = ++braidSerial;
     disposeSubtree(braidGroup);
     braidGroup = null;
+    braidMotion = null;
     if (!styleId || !headBone) {
       invalidate();
       return;
@@ -544,6 +548,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       const mat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
       braidGroup = new T.Mesh(geo, mat);
       braidGroup.name = 'WardrobeFamilyBraid';
+      braidMotion=createBraidMotion(geo,p);
       headBone.add(braidGroup);
       invalidate();
     }
@@ -973,6 +978,11 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   function update(desired = {}) {
     if (disposed) return;
     lastDesired = { ...desired };
+    if(desired.top==='chaobu'||desired.bottom==='chaobu'){
+      lastDesired.yudenMode ||= rainLook.yudenMode;
+      lastDesired.hat ||= rainLook.hat;
+      lastDesired.braidStyle ||= rainLook.braidStyle;
+    }
     syncHairVisibility(lastDesired);
     updateBraid(lastDesired);
     updateHat(lastDesired);
@@ -997,7 +1007,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
   function tick(dt, turn = 0, reset = false) {
     if (disposed || !Number.isFinite(dt) || dt <= 0) return false;
-    let moved = false;
+    let moved = braidMotion?.advance(dt,turn,{reset})||false;
     if (held) {
       posePrint();
       const state=handSwing(dt,turn,reset);

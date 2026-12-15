@@ -1,3 +1,4 @@
+import {createBraidMotion} from './braid-motion.js';
 import {ukrainianCloth} from './ukrainian-cloth.js';
 import {waistTieGeometry} from './tied-strip.js';
 import {makeSockPair} from './avatar-tailoring.js';
@@ -108,16 +109,19 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
   });
   model.add(wardrobe);
 
-  let belt,beltKey;
+  let belt,beltKey,beltMotion;
   function paint(){
     const style=desired.waistKnot;
     const key=style+':'+desired.bottom;
     if(key!==beltKey){
+      beltMotion=null;
       if(belt){belt.removeFromParent();belt.geometry.dispose();belt.material.dispose();belt=null;}
       if(style==='bow'||style==='single-loop'){
         const material=new T.MeshBasicMaterial({side:T.DoubleSide});
         styleMaterial(material);
         belt=new T.Mesh(waistTieGeometry(style,desired.bottom),material);
+        material.vertexColors=true;
+        beltMotion=createBraidMotion(belt.geometry);
         wardrobe.add(belt);
       }
       beltKey=key;
@@ -187,7 +191,8 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
     },
     advance(dt,yaw,spin){
       if(disposed)return false;
-      const moved=loaded.get('ukrainian_ensemble')?.cloth?.advance(dt,spin);
+      const beltMoved=beltMotion?.advance(dt,spin);
+      const moved=loaded.get('ukrainian_ensemble')?.cloth?.advance(dt,spin)||beltMoved;
       if(desired.bottom!=='ukrainian'||!loaded.has('ukrainian_ensemble')){
         velocity=0;skirtAngle.value=0;return !!moved;
       }

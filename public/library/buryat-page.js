@@ -1,10 +1,13 @@
+import {frontTwinBraid} from './braid-catalog.js';
+import {buildBraidAssembly} from './braid-assembly.js';
+import {createBraidMotion} from './braid-motion.js';
 import {nodeDownloads} from './asset-detail-ui.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {buildYuden} from './yuden-model.js';
 import {buildChaobu} from './chaobu-model.js';
 import {buildTasselHat} from './buryat-tassel-model.js';
-import {rainSets,rainSet,yudenPalette,yudenModes,photoLink,buryatSources} from './buryat-presets.js';
+import {rainLook,rainSets,rainSet,yudenPalette,yudenModes,photoLink,buryatSources} from './buryat-presets.js';
 import {attachSmoothUnderbody,wearableGLB} from './garment-patterns-model.js';
 import {createShelf} from '../experience/shelf-store.js';
 
@@ -47,12 +50,13 @@ function garmentControls(id){
 function page(id){
   const winter=id==='buryat-tassel',robe=id==='chaobu';
   const parent=robe?['服装版型','#/asset/node-garment-patterns']:['帽子','#/asset/node-hats'];
-  const modes=yudenModes.map(([key,label])=>`<button type="button" data-mode="${key}" aria-pressed="${key==='chin'}">${label}</button>`).join('');
+  const modes=yudenModes.map(([key,label])=>`<button type="button" data-mode="${key}" aria-pressed="${key===(robe?rainLook.yudenMode:'chin')}">${label}</button>`).join('');
   const sets=rainSets.map(set=>`<option value="${set.id}">${set.label} · ${set.source}</option>`).join('');
   const rain=`<label>帽袍配色<select data-rain>${sets}</select></label>
     <label>帽子款式<select data-style><option value="match">同色毛呢</option><option value="red">红帽金边</option><option value="leather">赭红皮革</option></select></label>
     <div class="bur-modes modern-acc-actions" role="group" aria-label="尤登帽戴法">${modes}</div>
-    <label>搭配${robe?'尤登帽':'朝布雨袍'}<input type="checkbox" data-pair checked></label>`;
+    <label>搭配${robe?'尤登帽':'朝布雨袍'}<input type="checkbox" data-pair checked></label>
+    ${robe?'<label>双麻花辫<select data-braid-drop><option value="front">身前</option><option value="back">身后</option><option value="off">不搭配</option></select></label>':''}`;
   const notes=winter?`<p>角帽前额高，后缘垂至颈部。毛皮遮护耳颈，红丝从顶珠下披向帽身。拖动模特再松手，可观察缨穗回落。</p>
     <a href="${buryatSources.hat}">内蒙古新闻网 · 布里亚特蒙古族服饰</a> · <a href="${buryatSources.silk}">俄罗斯民族志博物馆 · 帽饰资料</a>`:
     `<p>尤登帽由两片弧形裁片合缝。放下帽扇可以挡风，卷起后檐、把帽扇系至额前或脑后便可露耳。朝布是宽松的御雨外衣，图中五道横绳沿对襟排列。尺寸以模特比例为准。</p>
@@ -82,7 +86,7 @@ async function mount(root,signal,id){
   const pair=$('[data-pair]'), motif=$('[data-motif]');
   const pieces=[...root.querySelectorAll('[data-piece]')].map(el=>el.dataset.piece);
   const groups={}, base=[], arms=[];
-  let avatar,viewer,underbody,texture,mode='chin',full=id==='chaobu',spin=0;
+  let avatar,viewer,underbody,texture,braids,mode=id==='chaobu'?rainLook.yudenMode:'chin',full=id==='chaobu',spin=0;
   const height=()=>full?3.05:1.55;
   const target=()=>new T.Vector3(0,full?1.53:2.34,0);
   const field=key=>$(`[data-piece="${key}"]`);
@@ -119,6 +123,21 @@ async function mount(root,signal,id){
     }
     viewer?.invalidate();
   }
+  function updateBraids(){
+    const drape=$('[data-braid-drop]')?.value;
+    if(!avatar||!drape)return;
+    if(braids)release(braids.mesh);
+    braids=null;
+    if(drape!=='off'){
+      const params={...frontTwinBraid,drape};
+      const geometry=buildBraidAssembly(params);
+      const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+      avatar.getObjectByName('Head').add(mesh);
+      braids={mesh,motion:createBraidMotion(geometry,params)};
+    }
+    viewer?.invalidate();
+  }
+  $('[data-braid-drop]')?.addEventListener('change',updateBraids,{signal});
   function applyColors(key,params){
     for(const [name,value] of Object.entries(params)){
       const el=field(key).querySelector(`[data-param="${name}"]`);
@@ -220,6 +239,7 @@ async function mount(root,signal,id){
       const sun=new T.DirectionalLight(0xffedcf,1.9);
       sun.position.set(1.2,4,2.2);
       model.add(new T.HemisphereLight(0xfff7df,0x847b76,1.75),sun);
+      updateBraids();
       pieces.forEach(redraw);
       stage.dataset.ready='true';
     },
@@ -229,6 +249,7 @@ async function mount(root,signal,id){
       const delta=Math.PI*(Math.cos(Math.PI*spin/1.6)-Math.cos(Math.PI*before/1.6));
       avatar.rotation.y+=delta;
       let changed=!!delta;
+      if(braids?.motion.advance(dt,turn+delta,motion))changed=true;
       for(const group of Object.values(groups)){
         if(group.visible&&group.userData.advance(dt,yaw+avatar.rotation.y,turn+delta,motion))changed=true;
       }

@@ -1,3 +1,4 @@
+import {cordBight} from './cord-knot.js';
 import * as T from '../vendor/three/build/three.module.js';
 
 const {sin,cos,PI,abs}=Math;
@@ -193,9 +194,10 @@ function makeTie(root,p,side,anchor,thread){
   const draw=piping(root,'YudenTie',thread,49,.005,6);
   const fringe=Array.from({length:p.tassel?9:0},()=>piping(root,'YudenFringe',thread,3,.0016,4));
   const down=v(),radial=v();
+  const bight=cordBight(side,.01,side===1?1:.91);
   return ({chin,front,back,rolled,neck},sway,gravity)=>{
     down.copy(gravity);
-    down.x+=sway*.32;
+    down.x+=sway*.32-side*.13*smoothstep(chin+front+back,.68,1);
     down.normalize();
     // Each tie follows its own ear. Pull the tips together only after the
     // flaps arrive, then cross and double back through the loop.
@@ -203,11 +205,7 @@ function makeTie(root,p,side,anchor,thread){
     const depth=front+chin-back;
     const center=v(0,anchor.y,anchor.z+.024*depth);
     // Opposite over/under lanes keep the two cords apart at each crossing.
-    const tied=(x,y,z,lane=1)=>center.clone().add(v(x*side,y,(z+side*lane*.0065)*depth));
-    const knots=[anchor,tied(.006,.009,.008),tied(-.032,.033,.016),
-      tied(-.073,.026,.025),tied(-.054,.005,.03,-1),tied(.008,-.002,.026,-1),
-      tied(.022,.011,.035,-1),tied(.008,.017,.044),tied(-.013,-.008,.041),
-      tied(-.025,-.025,.041)];
+    const knots=[anchor,...bight.map(({x,y,z})=>center.clone().add(v(x,y,z*depth)))];
     const curve=new T.CatmullRomCurve3(knots);
     // Feed the free end around the loop progressively. Preserve the
     // remaining cord as a hanging tail until the second crossing closes.
@@ -215,7 +213,7 @@ function makeTie(root,p,side,anchor,thread){
     const knotEnd=32*fed;
     const exit=curve.getPointAt(fed);
     const path=[anchor];
-    const looseLength=lerp(.37,.107,fed)*p.cordLength;
+    const looseLength=lerp(.37,side>0?.101:.124,fed)*p.cordLength;
     // March down from the last secured point. On a folded crown the
     // string slides along the fabric until it clears the brim.
     const folded=front+back+rolled;

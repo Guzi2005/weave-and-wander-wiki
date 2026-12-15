@@ -1,3 +1,4 @@
+import {stopperGeometry} from './cord-knot.js';
 import * as T from '../vendor/three/build/three.module.js';
 
 const tau = Math.PI * 2;
@@ -616,7 +617,7 @@ function addFrogButton(parent, center, mat, rightVec = new T.Vector3(1, 0, 0), o
   const cordRight = new T.Mesh(new T.TorusGeometry(0.0055 * scale, 0.0018 * scale, 6, 16), mat);
   cordRight.position.set(0.008 * scale, 0, 0);
   cordRight.scale.set(1.25, 0.72, 1);
-  const knot = new T.Mesh(new T.SphereGeometry(0.0042 * scale, 10, 8), mat);
+  const knot = new T.Mesh(stopperGeometry(0.0042 * scale), mat);
   knot.position.set(0, 0, 0.002 * scale);
   g.add(cordLeft, cordRight, knot);
   parent.add(g);

@@ -72,7 +72,7 @@ for (const blendName of ['modern_accessories.blend', 'republican_garments.blend'
     if (error.code !== 'ENOENT') throw error;
   }
 }
-for (const name of ['account.html', 'account.js', 'account.css', 'admin.html', 'admin.js', 'admin.css', 'app.js', 'atlas.js', 'atlas.css', 'research.js', 'research.css', 'archive-layout.js', 'bead-physics.js', 'index.html', 'motif-preview.js', 'motif-recipe.js', 'motifs.js', 'node-styles.js', 'player-pages.js', 'questions.js', 'styles.css', 'scrollbars.css', 'viewer.js']) {
+for (const name of ['account.html', 'account.js', 'account.css', 'admin.html', 'admin-book.html', 'admin.js', 'admin.css', 'app.js', 'atlas.js', 'atlas.css', 'research.js', 'research.css', 'archive-layout.js', 'bead-physics.js', 'index.html', 'motif-preview.js', 'motif-recipe.js', 'motifs.js', 'node-styles.js', 'player-pages.js', 'questions.js', 'styles.css', 'scrollbars.css', 'viewer.js']) {
   await copyFile(path.join(source, name), path.join(output, name));
 }
 let html = await readFile(path.join(output, 'index.html'), 'utf8');

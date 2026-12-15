@@ -3,6 +3,7 @@ import {externalLinkMark} from './external-link.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const languages = {
+  et:['🇪🇪','爱沙尼亚语'],
   pl:['🇵🇱','波兰语'], be:['🇧🇾','白俄罗斯语'],
   lt:['🇱🇹','立陶宛语'], de:['🇩🇪','德语'], bg:['🇧🇬','保加利亚语'],
   el:['🇬🇷','希腊语'], pt:['🇵🇹','葡萄牙语'], 'pt-BR':['🇧🇷','巴西葡萄牙语'],

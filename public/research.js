@@ -1,3 +1,4 @@
+import {applyBookCovers} from './library/book-cover-edits.js';
 import {websiteCode} from './library/website-code.js';
 import {sectionTimeline} from './library/section-timeline.js';
 import {institutionMark,institutionReference} from './library/institution-reference.js';
@@ -5,6 +6,7 @@ import {openImageReader} from './library/image-reader.js';
 import {institutionCategories} from './library/institution-categories.js';
 import {lineIcon} from './library/line-icons.js';
 import {websiteCollage,websiteCollageKey,websiteThumbnail} from './library/website-collage.js';
+import {websiteCard,websiteCardKey,websiteCardConfig} from './library/website-card.js';
 import {compositionKey,compositionValues,institutionScene,maskStyle,compositionViewer} from './library/institution-composition.js';
 import {mountInstitutionHorizon} from './library/institution-horizon.js';
 import {catalogText,indexNativeNames} from './library/catalog-type.js';
@@ -109,12 +111,16 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const detail=entry&&(section==='item'||entryRoute&&entry.kind===section)&&!rest.length;
   const compositions=new Map();
   const websiteDetail=detail && entry.kind==='websites';
-  if(section==='edit'||!section || detail || section==='institutions'){
+  if(section==='edit'||section==='books'||!section || detail || section==='institutions'||section==='websites'){
     const paths=['/api/section-edits'];
     if(websiteDetail)paths.push('/api/section-edits?id='+encodeURIComponent(websiteCollageKey(entry.id)));
     const rows=(await Promise.all(paths.map(path=>api(path,{cache:'no-store'}).catch(()=>[])))).flat();
     if(isStale(token))return;
     for(const row of rows)compositions.set(row.id,row);
+  }
+  if(browse){
+    applyBookCovers(records,[...compositions.values()]);
+    for(const book of books)if(book.record.editedCover)book.cover=book.record.thumbnail;
   }
   if(section==='item'&&detail){
     const query=location.hash.match(/\?.*$/)?.[0]||'';
@@ -151,6 +157,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     return item;
   }
   function card(r){
+    if(r.kind==='websites')return websiteCard(el,r,researchEntryHref(r),compositions.get(websiteCardKey(r.id)),!readOnly&&canEditComposition,api);
     if(r.kind==='exhibitions'&&r.cover)return el('a',{class:'research-poster-card',href:researchEntryHref(r)},[
       el('img',{src:r.cover,alt:'',loading:'lazy'}),
       el('span',{class:'exhibition-curtain',text:exhibitionCaption(r)})
@@ -170,9 +177,6 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       img.onerror=()=>img.remove();cover.append(img);
     }
 
-    if(r.kind==='websites'){
-      return el('a',{class:'research-card research-card-website'+(r.coverFit==='contain'?' research-card-site-logo':''),href:researchEntryHref(r),'aria-label':r.title},[cover,el('div',{class:'research-caption'},[el('h3',{text:r.title})])]);
-    }
     return el('a',{class:'research-card',href:r.kind==='books'?assetHref(r.id):researchEntryHref(r)},[cover,el('div',{class:'research-caption'},[
       el('h3',{text:r.title}),r.kind==='books' && r.summary?el('p',{text:r.summary}):null])]);
   }
@@ -246,7 +250,12 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(!section){
       page.classList.add('research-overview');
       page.tabIndex=0;page.setAttribute('aria-label','研究资料，栏目与专题');
-      page.append(researchWall(el,{books,resources,institutionImage}));
+      const wallResources=resources.map(r=>{
+        if(r.kind!=='websites')return r;
+        const card=websiteCardConfig(r,compositions.get(websiteCardKey(r.id)));
+        return {...r,wallCover:card.src,coverFit:card.fit,coverBackground:card.background};
+      });
+      page.append(researchWall(el,{books,resources:wallResources,institutionImage}));
     }
 
     const rows=section?resources.filter(r=>r.kind===section):resources;
@@ -400,7 +409,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         page.insertAdjacentHTML('beforeend',institutionReference(ref,label));
         continue;
       }
-      const cover=websiteThumbnail(el,ref,compositions.get(websiteCollageKey(ref.id)));
+      const cardRow=compositions.get(websiteCardKey(ref.id));
+      const cardInfo=ref.logoOnly||cardRow?websiteCardConfig(ref,cardRow):null;
+      const cover=websiteThumbnail(el,ref,compositions.get(websiteCollageKey(ref.id)),cardInfo);
       const template=el('template',{'data-source-site':''});
       template.content.append(el('div',{class:'rm-toc-site'},[
         el('small',{text:label}),

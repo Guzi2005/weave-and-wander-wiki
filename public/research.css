@@ -450,7 +450,7 @@ img[src$="/minghuaji/minghuaji.png"],.research-card-site-logo .research-cover:ha
 #main:has(.website-collage)>#view{display:contents}
 #main:has(.website-collage)>#section-nav{margin-inline:var(--wrap-gutter)}
 #view:has(>.website-collage)>.research-article-layout{width:min(calc(100% - 2 * var(--wrap-gutter)),1280px);box-sizing:border-box}
-.website-collage{order:-1;position:relative;width:100%;margin:0;background:white}
+.website-collage{order:-1;position:relative;width:100%;margin:0}
 .site-collage-board{display:grid;grid-template-columns:var(--split) 1fr;height:clamp(140px,34vw,64vh);overflow:hidden}
 .site-collage-board[data-count="1"]{grid-template-columns:1fr;height:clamp(100px,16vw,240px)}
 .site-collage-board[data-count="0"]{height:0}
@@ -476,6 +476,26 @@ img[src$="/minghuaji/minghuaji.png"],.research-card-site-logo .research-cover:ha
 .site-collage-tools button{background:var(--paper,#faf9f3);color:var(--ink);border:1px solid var(--line);padding:.25rem .55rem;cursor:pointer}
 .site-collage-tools button[aria-pressed="true"]{color:white;background:var(--teal,#187970)}
 .site-collage-tools input{width:5rem;accent-color:var(--teal,#187970)}
+.site-background,.site-card-controls{display:flex;align-items:center;gap:.35rem}
+.site-background input[type=color]{width:2rem;height:2rem;border:1px solid var(--line);background:transparent;cursor:pointer;padding:2px}
+.site-card-wrap{position:relative;min-width:0}
+.site-card-edit{position:absolute;top:.45rem;right:.45rem;z-index:3;border:0;cursor:pointer}
+@media(hover:hover) and (pointer:fine){
+  .site-card-wrap:not(:hover,:focus-within) .site-card-edit{opacity:0;pointer-events:none}
+}
+.site-card-editor{width:min(36rem,88vw);padding:1rem;box-sizing:border-box;color:var(--ink);background:var(--paper,#faf9f3);border:1px solid var(--line);margin:auto}
+.site-card-editor::backdrop{background:#1119}
+.site-card-editor h2{font-size:1.2rem;margin:0 0 .7rem}
+.site-card-sample{aspect-ratio:2.15/1;position:relative}
+#view .site-card-sample img{position:absolute;inset:0;width:100%;height:100%;max-height:none;margin:0;box-sizing:border-box}
+@media(max-width:560px){.site-card-sample{aspect-ratio:1.35/1}}
+.site-card-controls{margin-top:.7rem;flex-wrap:wrap}
+.site-card-controls button{color:inherit;cursor:pointer;border:1px solid var(--line);background:transparent;padding:.3rem .45rem}
+.site-card-controls [aria-pressed=true],.site-card-controls>button:last-child{background:var(--sage,#217b72);color:white}
+.site-card-controls>button:nth-last-child(2){margin-left:auto}
+.site-custom-cover .research-cover:before,.site-custom-cover .research-caption,.wall-item.site-custom-cover::after{content:none;display:none}
+.site-custom-cover .research-cover img{opacity:1;filter:none}
+.research-card-site-logo.site-custom-cover .research-cover img,.site-custom-cover .research-cover img[src$="/minghuaji/minghuaji.png"]{filter:none;background:transparent}
 .site-collage-frame{position:relative}
 .site-collage-divider{position:absolute;touch-action:none;z-index:1}
 .site-collage-divider.vertical{width:16px;top:0;bottom:0;transform:translateX(-50%);cursor:col-resize}

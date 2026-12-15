@@ -1,3 +1,4 @@
+import {lineIcon} from './line-icons.js';
 import {readPageJSON} from './read-page-json.js';
 import {editScanWidth,setScanWidth} from './toc-column-divider.js';
 const edits=new Map();
@@ -123,6 +124,19 @@ export async function mountSectionEdits(view,canEdit){
   function scan(){
     const route=location.hash.split('?')[0];
     if(!/^#\/(asset|record|research|culture|atlas|guide|tag|region|ethnic|topic|entry)(\/|$)/.test(route))return;
+    if(canEdit)for(const book of view.querySelectorAll('.ap-book-overview[data-book-id]')){
+      if(mounted.has(book))continue;
+      const bar=book.closest('article')?.querySelector('.ap-downloads')||view.querySelector('.ap-downloads');
+      if(!bar)continue;
+      mounted.add(book);
+      const link=document.createElement('a');
+      link.href='/admin-book.html?book='+encodeURIComponent(book.dataset.bookId);
+      link.className='ap-download-icon';
+      link.title='编辑封面';
+      link.setAttribute('aria-label',link.title);
+      link.innerHTML=lineIcon('scissors');
+      bar.append(link);
+    }
     for(const metadata of view.querySelectorAll(metadataSelector)){
       if(mounted.has(metadata))continue;
       mounted.add(metadata);

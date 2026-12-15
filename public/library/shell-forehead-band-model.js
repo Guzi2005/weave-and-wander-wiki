@@ -1,3 +1,4 @@
+import {stopperGeometry} from './cord-knot.js';
 import * as T from '../vendor/three/build/three.module.js';
 
 export const shellForeheadBandDefaults = {
@@ -243,10 +244,10 @@ export function buildShellForeheadBand(input = {}) {
     addTwineTube(group, cordSeg, 0.0020, p.cordColor, `RearBarkCord${sign > 0 ? 'R' : 'L'}`);
   }
 
-  // 后脑结节小球体，收束左右绳端
+  // 后脑绳结收束左右绳端
   const napeCenter = bandPoint(Math.PI);
   const knotMesh = new T.Mesh(
-    new T.IcosahedronGeometry(0.0062, 1),
+    stopperGeometry(.008),
     new T.MeshBasicMaterial({ color: p.cordColor }),
   );
   knotMesh.name = 'NapeKnot';

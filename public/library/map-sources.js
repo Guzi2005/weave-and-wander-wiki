@@ -57,18 +57,22 @@ export const mapInstitutions=[
 
 export const mapBooks=[
   {id:'WW-BIB-JP-OBAYASHI-1990',title:'東と西海と山 : 日本の文化領域',chinese:'东与西、海与山：日本的文化区域',language:'ja',lang:'日语',country:'日本',
+    cover:'/library/book-covers/jp-obayashi-1990.webp',coverSource:'https://m.media-amazon.com/images/P/4096261718.09.LZZZZZZZ.jpg',
     author:'大林太良',year:'1990',publisher:'小学館',place:'東京',url:'https://ci.nii.ac.jp/ncid/BN04550246',
     detail:'CiNii Books：BN04550246',
     intro:'大林太良从东西、南北、太平洋侧与日本海侧等方向讨论日本的文化差异，并把沿海文化和森林生态纳入比较。不同问题对应不同的地域划分。'},
   {id:'WW-BIB-JP-MINZOKU-1982',title:'日本民俗地図 8 (衣生活)',chinese:'日本民俗地图 8（衣生活）',language:'ja',lang:'日语',country:'日本',
+    cover:'/library/book-covers/jp-minzoku-1982.webp',coverSource:jpClothing,coverNote:'本站书衣',
     org:'jp-bunka',author:'文化庁 編',year:'1982',publisher:'国土地理協会',place:'東京',url:jpClothing,
     detail:'1982 年 6 月。含解说书共两册，27 厘米。',
     intro:'文化厅编纂的衣生活专题地图，附解说书。可用于对照各地衣着习俗的分布，单项习俗的分界不能直接推广为综合文化区界。'},
   {id:'WW-BIB-GREG-2010',title:'Representing Ethnic Groups in Space: A New Dataset',chinese:'族群的空间表达：一套新数据',language:'en',lang:'英语',country:'世界',
+    cover:'/library/book-covers/greg-2010.webp',coverSource:'https://icr.ethz.ch/data/greg/weidmann10greg.pdf',coverNote:'预印本首页',
     org:'eth-icr',author:'Nils B. Weidmann, Jan Ketil Rød, Lars-Erik Cederman',year:'2010',url:gregUrl,
     detail:'刊载：Journal of Peace Research，47（4），491–499',
     intro:'论文介绍 GREG 的地图数字化方法。图斑表达历史图集中的族群分布，混居图斑保留多个群体。本站按国家底图裁切，原图名称与历史分布不能直接用于推断当代人口比例或服饰流行范围。'},
   {id:'WW-BIB-PL-DPG-2016',title:'Dziedzictwo ponad granicami',chinese:'跨越国界的遗产',language:'pl',lang:'波兰语',country:'波兰',
+    cover:'/library/book-covers/pl-dpg-2016.webp',coverSource:'https://orpeg.gov.pl/db/web/uploaded/5869fe5d78c7c-dziedzictwo-ponad-granicami-v-5-0-pdf.pdf',
     author:'Magdalena Zylik',year:'2016',place:'Poznań',isbn:'978-83-946371-0-1',url:'https://jbc.bj.uj.edu.pl/Content/375854/PDF/NDIGOZ018762.pdf#page=31',
     detail:'副标题：Scenariusze warsztatów dotyczące kultury i dziedzictwa narodowego Polski',
     intro:'这本教学用书围绕波兰文化与民族遗产设计工作坊。第 31 页附图《波兰民族志区域》同时标注大区、地方群体与地名，图上的群体名称不能单独确定各自的分布边界。'},
@@ -76,15 +80,19 @@ export const mapBooks=[
     org:'ptl',cover:'/library/book-covers/apsl-series.webp',author:'Polskie Towarzystwo Ludoznawcze',year:'1949–',publisher:'Polskie Towarzystwo Ludoznawcze',url:polishAtlas,
     detail:'册次：分册连续出版',intro:'图集以地方服饰为单位出版。首册由 Roman Reinfuss 撰写，记录什恰夫尼察一带山民的服饰。各册的分布图对应特定服饰及调查地域。'},
   {id:'WW-BIB-BY-BNA-1981',title:'Беларускае народнае адзенне',chinese:'白俄罗斯民间服饰',language:'be',lang:'白俄罗斯语',country:'白俄罗斯',
+    cover:'/library/book-covers/by-bna-1981.webp',coverSource:'https://www.perunica.ru/tradicii/3845-romanyuk-mf-belorusskaya-narodnaya-odezhda-1981-g.html',
     author:'Міхась Раманюк',year:'1981',publisher:'Беларусь',place:'Мінск',url:'https://books.google.com/books?id=ajtSMQAACAAJ',
     intro:'米哈西·拉马纽克编著的白俄罗斯传统服饰图册。本条所据为密歇根大学馆藏的 1981 年版书目记录。'},
   {id:'WW-BIB-BY-SUTD-2026',title:'Цифровая трансформация: взгляд в будущее',chinese:'数字化转型：展望未来',language:'ru',lang:'俄语',country:'白俄罗斯',
+    cover:'/library/book-covers/by-sutd-2026.webp',coverSource:proceedings,coverNote:'本站书衣',
     org:'sutd',year:'2026',place:'Санкт-Петербург',publisher:'СПбГУПТД',isbn:'978-5-7937-2914-7',pages:580,url:proceedings+'#page=178',
     intro:'论文集收录 2025 年 11 月 21 日举行的全俄科学技术会议论文。А. О. Петрова 与 И. Ю. Моргоева 的文章见第 175–178 页。第 176 页图 1 署名 В. С. Цітоў，图中斜线表示十九世纪至二十世纪初白俄罗斯历史民族志区域的示意分界。'},
   {id:'WW-BIB-RU-MANAKOV-14',title:'Структура геокультурного пространства России: подходы к делимитации',chinese:'俄罗斯地理文化空间结构及其划界方法',language:'ru',lang:'俄语',country:'俄罗斯',
+    cover:'/library/book-covers/ru-manakov-14.webp',coverSource:'https://prj-pgpu.narod.ru/prj_14_3.pdf',coverNote:'论文首页',
     author:'А. Г. Манаков',year:'2012',detail:'丛书：Псковский регионологический журнал，№ 14，22–35',url:'https://prj-pgpu.narod.ru/prj_14_3.pdf#page=6',
     intro:'文章讨论俄罗斯地理文化空间的分层划界。第 27 页图 2 将历史民族志区域与自然地带并列，区分十一个主区和两个次区。'},
   {id:'WW-BIB-RU-IEA-1967',title:'Русские. Историко-этнографический атлас',chinese:'俄罗斯人历史民族志图集',language:'ru',lang:'俄语',country:'俄罗斯',
+    cover:'/library/book-covers/ru-iea-1967.webp',coverSource:'https://www.booksite.ru/fulltext/russkije/text1.pdf',
     org:'iea-ras',author:'Институт этнографии им. Н. Н. Миклухо-Маклая АН СССР',year:'1967',publisher:'Наука',place:'Москва',url:russianAtlas,
     detail:'副标题：Земледелие. Крестьянское жилище. Крестьянская одежда. Середина XIX — начало XX века',
     intro:'图集以十九世纪中叶至二十世纪初的俄罗斯族为研究对象，分农业、农民住宅和农民服饰三个主题。服饰图分别记录不同衣物的形制、面料及其分布。'}
@@ -103,17 +111,33 @@ for(const org of mapInstitutions){
 }
 
 export function includeMapBooks(db){
-  const ids=new Set(db.records.map(r=>r.id));
+  const existing=new Map(db.records.map(r=>[r.id,r]));
   for(const book of mapBooks){
-    if(ids.has(book.id))continue;
     const org=mapInstitutions.find(row=>row.id===book.org);
+    const mapCatalog={mapHref:book.country==='世界'?'#/atlas':'#/region/world-'+({'日本':'392','波兰':'616','俄罗斯':'643','白俄罗斯':'112'})[book.country],place:book.place,org:org&&{id:org.id,title:org.title,href:researchEntryHref(org)},url:book.url};
+    const record=existing.get(book.id);
+    // Earlier snapshots can already contain the bibliography but no cover.
+    // Keep any uploaded cover and all local catalogue edits.
+    if(record){
+      if(book.cover&&!record.media?.length&&!record.thumbnail){
+        record.media=[{path:book.cover,role:'source'}];
+      }
+      // The compact public index only keeps the image path.
+      record.mapCatalog??=mapCatalog;
+      if(record.media?.[0]?.path===book.cover){
+        record.coverNote??=book.coverNote;
+        record.coverSource??=book.coverSource;
+      }
+      continue;
+    }
     const notes=[book.publisher&&'出版社：'+book.publisher,'出版年：'+book.year,book.isbn&&'ISBN：'+book.isbn,
       book.pages&&'页数：'+book.pages,'语言：'+book.lang,book.detail,'简介：'+book.intro].filter(Boolean).join('\n');
     db.records.push({
       id:book.id,title:book.title,category:'其他',record_type:'object',collection_id:'costume_books',status:'已整理',revision:1,
       bookTitles:{foreign:book.title,chinese:book.chinese,language:book.language},
       source:{author:book.author,year:book.year,url:book.url},notes,media:book.cover?[{path:book.cover,role:"source"}]:[],place:book.country,
-      mapCatalog:{mapHref:book.country==='世界'?'#/atlas':'#/region/world-'+({'日本':'392','波兰':'616','俄罗斯':'643','白俄罗斯':'112'})[book.country],place:book.place,org:org&&{id:org.id,title:org.title,href:researchEntryHref(org)},url:book.url}
+      coverNote:book.coverNote,coverSource:book.coverSource,
+      mapCatalog
     });
   }
 }

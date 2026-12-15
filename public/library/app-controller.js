@@ -1,3 +1,4 @@
+import {readPageJSON} from './read-page-json.js';
 import {geographicId,geography,recordHref} from './geography.js';
 import {researchEntryHref} from './research-routes.js';
 import {mountRelationEntry} from './relation-entry.js';
@@ -13,8 +14,8 @@ import {loadKnowledgeBase,readTagRoute,tagHref} from './knowledge-base.js';
 export function createProjectLibrary(view,{readOnly=false}={}){
  let instance=null,initPromise=null,host=null,latest=0,lastId=null,attached=false;
  async function initialize(){
-  const [persistence,knowledge]=await Promise.all([createProjectPersistence({readOnly}),loadKnowledgeBase()]);
-  const store=createLibraryStore(persistence.data,{tags:LIBRARY_TAGS,readFiles:persistence.readFiles,storage:persistence.storage});
+  const [persistence,knowledge,covers]=await Promise.all([createProjectPersistence({readOnly}),loadKnowledgeBase(),readPageJSON('/api/section-edits',{cache:'no-store'},3500).catch(()=>[])]);
+  const store=createLibraryStore(persistence.data,{tags:LIBRARY_TAGS,readFiles:persistence.readFiles,storage:persistence.storage,coverRows:covers.filter(row=>row.id?.startsWith('book-cover:'))});
   Object.assign(store,{persistence:persistence.storage,readFiles:persistence.readFiles,saveFiles:persistence.saveFiles,onSave:persistence.onSave});await store.ready();
   const assets=createAssetPreview(store.data),libraryView=createLibraryModule(store.data,knowledge,store),toc=createArticleToc(store.data.researchResources);
   return {persistence,store,assets,libraryView,toc,knowledge};

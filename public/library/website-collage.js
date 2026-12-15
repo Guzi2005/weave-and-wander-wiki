@@ -1,5 +1,6 @@
 import {openImageReader} from './image-reader.js';
 import {enableCollageZoom} from './collage-zoom.js';
+import {backgroundEditor,validBackground} from './website-card.js';
 
 export const websiteCollageKey=id=>'site-collage:'+id;
 const layouts={left:'左侧叠放',right:'右侧叠放',columns:'并排',rows:'上下排列'};
@@ -50,14 +51,20 @@ function initial(entry,row){
   return defaults;
 }
 
-export function websiteThumbnail(el,entry,row){
-  const {images,layout,split,upper}=initial(entry,row);
+export function websiteThumbnail(el,entry,row,card){
+  const {images,layout,split,upper}=card?.src?{images:[card],layout:'columns',split:50,upper:50}:initial(entry,row);
   if(!images.length)return null;
   const board=el('span',{class:'site-collage-board toc-collage','data-count':images.length,'data-mode':layout},
-    images.map(({src})=>el('span',{class:'site-collage-tile'},[el('img',{src,alt:'',loading:'lazy'})])));
+    images.map(image=>applyBackground(el('span',{class:'site-collage-tile'},[el('img',{src:image.src,alt:'',loading:'lazy'})]),image)));
   board.style.setProperty('--split',split+'%');
   board.style.setProperty('--upper',upper+'%');
+  if(card?.fit==='cover')board.firstElementChild.firstElementChild.style.objectFit='cover';
   return board;
+}
+
+function applyBackground(tile,image){
+  if(validBackground(image.background))tile.style.backgroundColor=image.background;
+  return tile;
 }
 
 // Leave room for three images and the layout inside the section API's 256 KiB limit.
@@ -79,7 +86,7 @@ async function readPicture(file){
 }
 
 export function websiteCollage(el,entry,row,editable,api){
-  let saved=initial(entry,row),draft=null,selected=0,uploadIndex=0,busy=false;
+  let saved=initial(entry,row),draft=null,selected=0,uploadIndex=0,busy=false,pasteButton;
   if(!editable && !saved.images.length)return null;
   const root=el('section',{class:'website-collage','aria-label':entry.title+' · 站点拼图'});
   const board=el('div',{class:'site-collage-board'});
@@ -105,19 +112,40 @@ export function websiteCollage(el,entry,row,editable,api){
     try{
       if(files.length>3-draft.images.length+(index<draft.images.length?1:0))throw Error('拼图最多可放三张图片');
       const pictures=await Promise.all(files.map(readPicture));
+      if(draft.images[index]?.background)pictures[0].background=draft.images[index].background;
       draft.images.splice(index,1,...pictures);selected=index;paint();
     }catch(error){status.textContent=error.message;}
     finally{busy=false;root.inert=false;focusSelection();}
   }
   picker.onchange=()=>{insert([...picker.files],uploadIndex);picker.value='';};
   if(editable){
-    root.onpaste=e=>{
-      if(!draft || e.target.closest('textarea,[contenteditable],input:not([type=range])'))return;
+    function paste(files){
+      if(!draft){draft=structuredClone(saved);paint();}
+      insert(files,draft.images.length<3?draft.images.length:selected);
+    }
+    function clipboardPaste(e){
+      if(!root.isConnected){document.removeEventListener('paste',clipboardPaste);return;}
+      if(e.defaultPrevented || busy || (!draft&&!root.matches(':hover,:focus-within')) ||
+        e.target.closest?.('textarea,[contenteditable],input:not([type=range],[type=color]),dialog'))return;
       const files=[...e.clipboardData.files].filter(file=>file.type.startsWith('image/'));
       if(!files.length)return;
       e.preventDefault();e.stopPropagation();
-      insert(files,e.target.closest('[data-add]')?draft.images.length:selected);
-    };
+      paste(files);
+    }
+    document.addEventListener('paste',clipboardPaste);
+    window.addEventListener('hashchange',()=>document.removeEventListener('paste',clipboardPaste),{once:true});
+    async function readClipboard(){
+      try{
+        const files=[];
+        for(const item of await navigator.clipboard.read()){
+          const type=item.types.find(t=>['image/png','image/jpeg','image/webp'].includes(t));
+          if(type)files.push(new File([await item.getType(type)],'粘贴图片',{type}));
+        }
+        if(!files.length)throw Error();
+        if(draft)paste(files);
+      }catch{status.textContent='请复制图片后按 Ctrl+V 或 ⌘V 粘贴';}
+    }
+    pasteButton=button('从剪贴板粘贴图片','粘贴',readClipboard);
     root.ondragover=e=>{
       e.preventDefault();
       e.dataTransfer.dropEffect='copy';
@@ -148,6 +176,7 @@ export function websiteCollage(el,entry,row,editable,api){
   }
   function paint(){
     const state=draft||saved,images=state.images;
+    selected=clamp(selected,0,Math.max(0,images.length-1));
     root.classList.toggle('editing',!!draft);
     board.dataset.mode=state.layout;board.dataset.count=images.length;
     board.style.setProperty('--split',state.split+'%');
@@ -159,6 +188,7 @@ export function websiteCollage(el,entry,row,editable,api){
     updateAspect();
     images.forEach((image,i)=>{
       const tile=el('button',{class:'site-collage-tile'},[el('img',{src:image.src,alt:image.alt,draggable:'false'})]);
+      applyBackground(tile,image);
       if(i===2)tile.firstChild.onload=()=>{
         wideAspect=clamp(tile.firstChild.naturalWidth/tile.firstChild.naturalHeight,.8,4);
         updateAspect();
@@ -221,6 +251,10 @@ export function websiteCollage(el,entry,row,editable,api){
     if(images.length>1)slider('首栏或首行比例','split');
     if(images.length===3 && ['left','right'].includes(state.layout))slider('叠放区上图高度','upper');
     if(images.length){
+      const chosen=images[selected],tile=board.children[selected];
+      toolbar.append(backgroundEditor(el,chosen.background,color=>{
+        chosen.background=color;applyBackground(tile,chosen);
+      }));
       toolbar.append(button('替换所选图片','换图',()=>{uploadIndex=selected;picker.click();}),button('移除所选图片','移除',()=>{
         draft.images.splice(selected,1);selected=Math.max(0,selected-1);paint();focusSelection();
       }));
@@ -232,6 +266,8 @@ export function websiteCollage(el,entry,row,editable,api){
       add.dataset.add='';
       toolbar.append(add);
     }
+    pasteButton.textContent=images.length<3?'粘贴加图':'粘贴替换';
+    toolbar.append(pasteButton);
     status.textContent='';
     toolbar.append(button('取消编辑','取消',()=>{draft=null;paint();}),button('保存拼图','保存',async()=>{
       if(busy)return;

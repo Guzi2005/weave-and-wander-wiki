@@ -1,3 +1,5 @@
+import {stopperGeometry} from './cord-knot.js';
+import {brocadeMaterial} from './simuna-damask.js';
 import {headDrape} from './simuna-drape.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {
@@ -118,192 +120,10 @@ function makeCanvasTexture(width, height, paint, srgb = true) {
   return texture;
 }
 
-// One embossed damask tile: a central rosette, four scrolled vines and corner
-// leaves. It is painted twice (offset shadow + gold) to read as metal thread.
-function paintDamask(ctx, cx, cy, size, palette) {
-  const s = size * 0.5;
-  ctx.save();
-  ctx.translate(cx, cy);
-  const draw = (offset, stroke, fill, widthScale) => {
-    ctx.save();
-    ctx.translate(offset, offset * 1.15);
-    ctx.lineWidth = Math.max(1, size * 0.019) * widthScale;
-    ctx.strokeStyle = stroke;
-    ctx.fillStyle = fill;
-    for (let k = 0; k < 8; k++) {
-      ctx.save();
-      ctx.rotate((k * TAU) / 8);
-      ctx.beginPath();
-      ctx.ellipse(0, -s * 0.29, s * 0.095, s * 0.255, 0, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.beginPath();
-    ctx.arc(0, 0, s * 0.125, 0, TAU);
-    ctx.fill();
-    ctx.stroke();
-    for (let k = 0; k < 4; k++) {
-      ctx.save();
-      ctx.rotate((k * TAU) / 4 + Math.PI / 4);
-      ctx.beginPath();
-      ctx.moveTo(0, -s * 0.30);
-      ctx.bezierCurveTo(s * 0.31, -s * 0.43, s * 0.56, -s * 0.16, s * 0.41, -s * 0.01);
-      ctx.bezierCurveTo(s * 0.33, s * 0.09, s * 0.17, -s * 0.01, s * 0.235, -s * 0.14);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0, -s * 0.56);
-      ctx.quadraticCurveTo(s * 0.13, -s * 0.79, s * 0.29, -s * 0.64);
-      ctx.quadraticCurveTo(s * 0.14, -s * 0.50, 0, -s * 0.56);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-    for (let k = 0; k < 4; k++) {
-      ctx.save();
-      ctx.rotate((k * TAU) / 4);
-      ctx.beginPath();
-      ctx.moveTo(s * 0.47, -s * 0.46);
-      ctx.quadraticCurveTo(s * 0.68, -s * 0.53, s * 0.73, -s * 0.33);
-      ctx.quadraticCurveTo(s * 0.57, -s * 0.30, s * 0.47, -s * 0.46);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.restore();
-  };
-  draw(size * 0.032, palette.shadow, 'rgba(0,0,0,0)', 0.9);
-  draw(0, palette.stroke, palette.fill, 1);
-  ctx.globalAlpha = 0.52;
-  ctx.strokeStyle = palette.accent;
-  ctx.lineWidth = Math.max(1, size * 0.009);
-  for (let k = 0; k < 8; k++) {
-    ctx.beginPath();
-    ctx.arc(0, 0, s * 0.17 + (k % 2) * s * 0.013, k * (TAU / 8), k * (TAU / 8) + 0.22);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function paintBrocade(ctx, width, height, hatColor) {
-  const base = hexToRgb(hatColor);
-  const deep = mixRgb(base, { r: 4, g: 8, b: 20 }, 0.45);
-  const mid = mixRgb(base, { r: 64, g: 86, b: 142 }, 0.16);
-  const wash = ctx.createLinearGradient(0, 0, width, height);
-  wash.addColorStop(0, rgba(mid));
-  wash.addColorStop(0.48, rgba(base));
-  wash.addColorStop(1, rgba(deep));
-  ctx.fillStyle = wash;
-  ctx.fillRect(0, 0, width, height);
-
-  // Diagonal twill and a fine weft give the cloth its woven tooth.
-  ctx.lineWidth = 1;
-  for (let x = -height; x < width + height; x += 5) {
-    ctx.strokeStyle = 'rgba(160,190,255,.085)';
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x + height * 0.52, height);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(0,3,14,.17)';
-    ctx.beginPath();
-    ctx.moveTo(x + 2, 0);
-    ctx.lineTo(x + 2 + height * 0.52, height);
-    ctx.stroke();
-  }
-  for (let y = 0; y < height; y += 4) {
-    ctx.strokeStyle = y % 8 ? 'rgba(190,210,255,.035)' : 'rgba(0,0,0,.10)';
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(width, y);
-    ctx.stroke();
-  }
-
-  const gold = ctx.createLinearGradient(0, 0, width, height);
-  gold.addColorStop(0, '#f7dfa2');
-  gold.addColorStop(0.28, '#d9b15a');
-  gold.addColorStop(0.52, '#a8792e');
-  gold.addColorStop(0.76, '#e6c573');
-  gold.addColorStop(1, '#f9e9b8');
-  ctx.globalAlpha=.14;
-  const cells = 3;
-  const step = width / cells;
-  for (let gy = -1; gy <= cells; gy++) {
-    for (let gx = -1; gx <= cells; gx++) {
-      paintDamask(
-        ctx,
-        (gx + 0.5) * step + (Math.abs(gy) % 2 ? step * 0.5 : 0),
-        (gy + 0.5) * step,
-        step * 0.86,
-        { stroke: gold, fill: gold, shadow: 'rgba(52,31,6,.52)', accent: '#f9edc9' },
-      );
-    }
-  }
-  ctx.fillStyle = 'rgba(236,199,112,.68)';
-  for (let gy = 0; gy < 6; gy++) {
-    for (let gx = 0; gx < 6; gx++) {
-      const x = (gx + 0.5 + (gy % 2) * 0.5) * (width / 6);
-      const y = (gy + 0.5) * (height / 6);
-      ctx.beginPath();
-      ctx.arc(x, y, 1.7, 0, TAU);
-      ctx.fill();
-    }
-  }
-}
-
-function paintBrocadeHeight(ctx, width, height) {
-  ctx.fillStyle = '#7a7a7a';
-  ctx.fillRect(0, 0, width, height);
-  for (let x = -height; x < width + height; x += 5) {
-    ctx.strokeStyle = 'rgba(210,210,210,.20)';
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x + height * 0.52, height);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(30,30,30,.18)';
-    ctx.beginPath();
-    ctx.moveTo(x + 2, 0);
-    ctx.lineTo(x + 2 + height * 0.52, height);
-    ctx.stroke();
-  }
-  ctx.globalAlpha=.14;
-  const cells = 3;
-  const step = width / cells;
-  for (let gy = -1; gy <= cells; gy++) {
-    for (let gx = -1; gx <= cells; gx++) {
-      paintDamask(
-        ctx,
-        (gx + 0.5) * step + (Math.abs(gy) % 2 ? step * 0.5 : 0),
-        (gy + 0.5) * step,
-        step * 0.86,
-        { stroke: '#c8c8c8', fill: '#dedede', shadow: '#5b5b5b', accent: '#f2f2f2' },
-      );
-    }
-  }
-}
-
-function makeBrocadeTextures(hatColor) {
-  return {
-    map: makeCanvasTexture(512, 512, (ctx, w, h) => paintBrocade(ctx, w, h, hatColor), true),
-    bumpMap: makeCanvasTexture(512, 512, (ctx, w, h) => paintBrocadeHeight(ctx, w, h), false),
-  };
-}
-
 function paintSatin(ctx, width, height, ribbonColor) {
   const base = hexToRgb(ribbonColor);
-  const light = mixRgb(base, { r: 255, g: 247, b: 250 }, 0.21);
-  const dark = mixRgb(base, { r: 56, g: 18, b: 32 }, 0.38);
-  const sheen = ctx.createLinearGradient(0, 0, width, 0);
-  sheen.addColorStop(0, rgba(dark));
-  sheen.addColorStop(0.1, rgba(base));
-  sheen.addColorStop(0.34, rgba(light));
-  sheen.addColorStop(0.52, rgba(base));
-  sheen.addColorStop(0.76, rgba(light));
-  sheen.addColorStop(0.9, rgba(base));
-  sheen.addColorStop(1, rgba(dark));
-  ctx.fillStyle = sheen;
-  ctx.fillRect(0, 0, width, height);
-
-  // Satin: continuous warp, fine weft, and broad lustrous diagonal bands.
+  ctx.fillStyle=rgba(base);
+  ctx.fillRect(0,0,width,height);
   for (let x = 0; x < width; x += 2) {
     ctx.strokeStyle = x % 6 === 0 ? 'rgba(255,246,250,.13)' : 'rgba(70,18,38,.055)';
     ctx.beginPath();
@@ -317,16 +137,6 @@ function paintSatin(ctx, width, height, ribbonColor) {
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
     ctx.stroke();
-  }
-  for (let band = -1; band < 3; band++) {
-    const x = width * (0.12 + band * 0.31);
-    const g = ctx.createLinearGradient(x - width * 0.14, 0, x + width * 0.14, height);
-    g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(0.45, 'rgba(255,248,252,.22)');
-    g.addColorStop(0.55, 'rgba(255,255,255,.06)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(x - width * 0.14, 0, width * 0.28, height);
   }
   // Deterministic slubs make the satin feel like a real Ribbon rather than a gradient.
   let seed = 0x9e3779b1;
@@ -404,22 +214,10 @@ function makeSilverBump() {
 }
 
 function createMaterials(p) {
-  const brocade = makeBrocadeTextures(p.hatColor);
   const satin = makeSatinTextures(p.ribbonColor);
   const silverBump = makeSilverBump();
 
-  const fabric = new T.MeshStandardMaterial({
-    color: brocade.map ? '#ffffff' : p.hatColor,
-    map: brocade.map,
-    bumpMap: brocade.bumpMap,
-    bumpScale: 0.0015,
-    roughness: 0.62,
-    metalness: 0.08,
-    side: T.DoubleSide,
-  });
-  fabric.name = 'SimunaBrocade';
-  fabric.userData.hatColor = p.hatColor;
-  fabric.userData.weave = 'brocade';
+  const fabric = brocadeMaterial(p.hatColor);
 
   const lining = new T.MeshStandardMaterial({
     color: '#101a36',
@@ -535,8 +333,11 @@ function buildCrownSurface(inner) {
         inner ? LINING_CLEARANCE : CROWN_CLEARANCE,
       );
       position.push(point.x, point.y, point.z);
-      const arc = (el - lo) * scalpRadius(az, el);
-      uv.push((i / columns)*2.67, arc/.56);
+      // Align the brow and ear tip with the photographed edge. The hidden
+      // side is mirrored around the front seam. Fade into plain satin above.
+      const a=Math.abs(az),u=.082+.68*a/1.48;
+      const lower=.42-.045*smoothstep(a,0,.8)-.34*smoothstep(a,.8,1.48)+.29*smoothstep(a,1.48,2.26);
+      uv.push(u,lower+(el-lo)*.73);
     }
   }
   for (let i = 0; i < columns; i++) {
@@ -683,15 +484,15 @@ function buildBow(p, materials) {
       const d=length*t;
       const release=1-Math.exp(-d/.117);
       const x=outer
-        ? .044-.168*release+.025*Math.sin(6*d)*release
+        ? .017-.157*release+.025*Math.sin(6*d)*release
         : -.016+.09*release+.017*Math.sin(5*d+.3)*release;
-      const y=(outer ? -.018 : -.047)-d;
+      const y=(outer ? -.035 : -.047)-d;
       // Clear the nape and braid before approaching the upper back.
-      const z=(outer ? -.109+.023*release : -.046)-.036*smoothstep(d,.04,.31)
+      const z=(outer ? -.077-.009*release : -.046)-.036*smoothstep(d,.04,.31)
         +.077*smoothstep(d,.36,.82)+.008*Math.sin(9*d)*release;
       const twist=outer ? -.46+.82*release-.5*Math.sin(7*d)
         : .42-.45*release+.25*Math.sin(6*d);
-      add(new T.Vector3(x,y,z),outer ? .043+.055*release : .032+.066*release,
+      add(new T.Vector3(x,y,z),outer ? .022+.076*release : .032+.066*release,
         new T.Vector3(Math.cos(twist),0,Math.sin(twist)),.011-.004*release);
     }
   }
@@ -719,16 +520,16 @@ function buildBow(p, materials) {
     [.005,.049,-.055,.033,-1,-.15,0],
     [.01,.037,-.024,.029,-1,.1,0],
     [.018,-.008,-.028,.025,-1,.1,-.2],
-    [.038,-.009,-.053,.023,-1,0,-.4],
-    [.054,-.004,-.089,.026,-1,.2,.1],
-    [.044,-.018,-.109,.043,-1,0,.5],
+    [.017,-.012,-.045,.02,-1,0,-.4],
+    [.018,-.017,-.063,.021,-1,.2,.1],
+    [.017,-.035,-.077,.022,-1,0,.5],
   ];
   const path=new T.CatmullRomCurve3(guides.map(g=>new T.Vector3(...g.slice(0,3))));
   const steps=(guides.length-1)*7;
   for(let i=1;i<steps;i++){
     const k=Math.floor(i/7), f=i/7-k, a=guides[k], b=guides[k+1];
     const val=j=>lerp(a[j],b[j],f);
-    add(path.getPoint(i/steps),val(3),new T.Vector3(val(4),val(5),val(6)),.008);
+    add(path.getPoint(i/steps),val(3),new T.Vector3(val(4),val(5),val(6)),.003+.004*smoothstep(val(3),.025,.067));
   }
   tail(1);
   const count=frames.length;
@@ -997,7 +798,7 @@ function buildBraid(p, materials) {
     [1.14, 0.84, 1],
   );
   group.add(secondTie);
-  const tieKnot = new T.Mesh(new T.SphereGeometry(0.007, 10, 8), materials.satinEdge);
+  const tieKnot = new T.Mesh(stopperGeometry(0.007), materials.satinEdge);
   tieKnot.name = 'SimunaBraidTieKnot';
   tieKnot.position.copy(tieCenter).addScaledVector(frames[tieIndex].side, 0.024);
   group.add(tieKnot);
