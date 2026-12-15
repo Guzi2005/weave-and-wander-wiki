@@ -204,21 +204,118 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 
 /* Clothing uses the shared node controls, with the model in its own column
    so a long list of pattern parameters does not resize the camera. */
+#view article:has(> .outfit-editor) > .ap-detail-heading { margin-bottom:.5rem }
+#view article:has(> .outfit-editor) .rm-breadcrumb > [aria-current=page] {
+  display:block; flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;
+}
+#view article:has([data-bur-stage]) > .ap-detail-heading h1 { word-break:keep-all; text-wrap:balance }
+#view article:has(> .outfit-editor) > .ap-detail-heading + p { margin:.4rem 0; color:var(--ink-soft) }
+#view article:has(> .outfit-editor) > .ap-detail-heading + p a:not(:hover,:focus-visible) {
+  color:var(--sage); text-decoration:none;
+}
 @container node-detail (width > 640px) {
-  #view .shell-band-editor.outfit-editor { grid-template-columns:clamp(260px,31cqi,318px) minmax(0,1fr) }
+  #view .shell-band-editor.outfit-editor { grid-template-columns:clamp(284px,32cqi,350px) minmax(0,1fr) }
   #view .outfit-editor > .ap-stage { grid-area:1 / 2; top:5rem }
   #view .outfit-editor > .outfit-fields { grid-area:1 / 1 }
 }
 #view .outfit-editor .outfit-fields [hidden] { display:none }
-.outfit-fields { font:13px/1.5 var(--sans) }
-.outfit-fields label { display:flex; align-items:center; justify-content:space-between; gap:.45rem; margin:.55rem 0 }
-#view .outfit-fields :is(select,input[type=range]) { flex:1; width:0 }
-#view .outfit-fields select { text-align:end; padding:.25rem }
-.outfit-fields output { font-variant-numeric:tabular-nums; white-space:nowrap }
-.outfit-fields summary { cursor:pointer; color:var(--sage); padding:.35rem 0 }
-.outfit-fields .bur-dyes { display:grid; grid-template-columns:1fr 1fr; column-gap:1rem }
-#view .outfit-fields .modern-acc-actions { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:.25rem; margin:0 0 .5rem }
-#view .outfit-fields .bur-modes { grid-auto-flow:row; grid-template-columns:repeat(3,1fr) }
-#view .outfit-fields button { padding:.4rem .15rem; font:inherit; color:var(--sage); border:0; background:transparent; cursor:pointer }
-#view .outfit-fields button[aria-pressed=true] { background:var(--sage); color:var(--paper) }
-#view .outfit-fields input[type=checkbox] { accent-color:var(--sage) }
+#view .outfit-editor .outfit-fields {
+  --outfit-tint:color-mix(in srgb,var(--sage) 8%,transparent);
+  --outfit-line:color-mix(in srgb,var(--sage) 19%,transparent);
+  font:14px/1.45 var(--sans);
+  color:var(--ink);
+}
+#view .outfit-fields fieldset { font:inherit; padding:0 }
+#view .outfit-fields :is(legend,.bur-section) {
+  display:flex; align-items:center; justify-content:space-between;
+  width:100%; font:600 14px/1.5 var(--sans); color:var(--sage); padding:0; margin:.85rem 0 .3rem;
+}
+#view .outfit-fields legend { float:left }
+#view .outfit-fields legend + * { clear:both }
+#view .outfit-fields [data-rain-source] { color:var(--ink-soft); font:12px var(--sans) }
+#view .outfit-fields :is(label,.bur-choice) {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:.45rem; margin:0; min-height:36px; cursor:pointer;
+}
+#view .outfit-fields label:has(input[type=range]) {
+  display:grid; grid-template-columns:5.25em minmax(0,1fr) 3.55em;
+}
+#view .outfit-fields input[type=range] { width:100%; min-width:0; height:30px }
+#view .outfit-fields select {
+  flex:1; width:0; min-height:34px; text-align:end;
+  padding:.25rem; font:inherit; color:var(--ink); border-radius:6px;
+}
+#view .outfit-fields select:hover { background:var(--outfit-tint) }
+#view .outfit-fields input[type=checkbox] { accent-color:var(--sage); width:17px; height:17px; margin-inline:.25rem }
+#view .outfit-fields output { min-width:0; font:13px/1.2 var(--sans); font-variant-numeric:tabular-nums; white-space:nowrap }
+#view .outfit-fields output[role=status]:not(:empty) { display:block; white-space:normal; text-align:start; margin-block:.7rem }
+#view .outfit-fields details { margin:.4rem 0 0; padding:0; border:0; border-top:1px solid var(--outfit-line) }
+#view .outfit-fields details > summary {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 .18rem 0 0; min-height:40px; color:var(--sage); font:inherit; cursor:pointer; list-style:none;
+}
+#view .outfit-fields summary::-webkit-details-marker { display:none }
+#view .outfit-fields summary::after {
+  content:""; width:.42rem; height:.42rem; border:solid currentColor;
+  border-width:0 1.5px 1.5px 0; transform:rotate(45deg); margin-right:4px;
+}
+#view .outfit-fields details[open] > summary::after { transform:rotate(-135deg) }
+#view .outfit-fields [data-partner] legend { display:none }
+#view .outfit-fields button {
+  display:inline-flex; align-items:center; justify-content:center; gap:.28rem; min-width:0;
+  min-height:34px; padding:.28rem .12rem; font:inherit; color:var(--ink);
+  border:0; border-radius:6px; background:transparent; cursor:pointer;
+}
+#view .outfit-fields button:hover { background:var(--outfit-tint) }
+#view .outfit-fields button[aria-pressed=true] {
+  color:var(--sage); background:var(--paper); box-shadow:0 1px 3px #223c2f14,inset 0 0 0 1px var(--line-dark);
+  font-weight:600;
+}
+#view .outfit-fields .modern-acc-actions {
+  display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:.25rem; margin:0;
+}
+#view .outfit-fields > .modern-acc-actions { border-bottom:1px solid var(--outfit-line); padding-bottom:.55rem }
+#view .outfit-fields > .modern-acc-actions button { color:var(--sage) }
+#view .outfit-fields > .modern-acc-actions:has([data-bur-reset]) { grid-template-columns:1.2fr 1fr .72fr }
+#view .outfit-fields button .ui-line-icon { width:1.05em; height:1.05em }
+#view .outfit-fields .bur-workshop { display:block; font:12px/1.6 var(--sans); color:var(--sage); margin-block:.25rem }
+#view .outfit-fields .bur-choice { margin:.35rem 0; cursor:default }
+#view .outfit-fields .bur-choice > span { flex:0 0 3em }
+#view .outfit-fields .bur-choice select[aria-hidden] {
+  position:absolute; clip-path:inset(50%); width:1px; height:1px; min-height:0; padding:0; pointer-events:none;
+}
+#view .outfit-fields :is(.bur-segments,.bur-palettes) {
+  display:grid; flex:1; min-width:0; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px;
+  border-radius:8px; background:var(--outfit-tint); padding:3px;
+}
+#view .outfit-fields .bur-modes .bur-segments,
+#view .outfit-fields .bur-palettes { grid-template-columns:repeat(3,minmax(0,1fr)) }
+#view .outfit-fields .bur-choice:has(.bur-palettes) > span { display:none }
+#view .outfit-fields .bur-palettes button { flex-direction:column; font-size:13px; padding:.42rem .1rem }
+#view .outfit-fields .bur-palettes svg { border-radius:3px; max-width:86% }
+#view .outfit-fields .bur-dyes { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:.28rem }
+#view .outfit-fields .bur-dyes label { flex-direction:column; gap:.25rem; padding:.3rem 0; font-size:12px; text-align:center }
+#view .outfit-fields .bur-dyes input { height:1.6rem; width:2.8rem; box-shadow:0 0 0 1px var(--outfit-line) }
+#view .outfit-fields .bur-dyes label:hover input { box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--sage) }
+@container node-detail (max-width:640px) {
+  #view article:has(> .outfit-editor) > .ap-detail-heading h1 {
+    font-size:clamp(20px,7.15cqi,1.9rem);
+    text-wrap:pretty;
+  }
+  #view .shell-band-editor.outfit-editor { gap:0; isolation:isolate }
+  #view .shell-band-editor.outfit-editor > .ap-stage {
+    position:sticky; top:0; z-index:1; height:min(39dvh,90cqi);
+    background:var(--paper); border-bottom:1px solid var(--line);
+  }
+  #view .outfit-fields :is(label,button,select) { min-height:40px }
+  #view .outfit-fields :is(label,.bur-choice,summary,button) { scroll-margin-top:min(41dvh,94cqi) }
+  #view .outfit-fields input[type=range] { height:36px }
+}
+@container node-detail (max-width:320px) {
+  #view article:has(> .outfit-editor) .rm-breadcrumb .ui-line-icon { display:none }
+  #view .outfit-editor .outfit-fields { font-size:13px }
+  #view .outfit-fields .bur-palettes,
+  #view .outfit-fields .bur-modes .bur-segments { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #view .outfit-fields > .modern-acc-actions button .ui-line-icon { display:none }
+  #view .outfit-fields .bur-dyes { grid-auto-flow:row; grid-template-columns:1fr 1fr }
+}

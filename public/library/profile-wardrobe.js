@@ -485,7 +485,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
     const clothMoved = loaded.get('ukrainian_ensemble')?.cloth?.advance(dt, turn, reset)||beltMoved;
     if (paused || freezeLook) {
       nodeAccessories.syncPose?.();
-      return nodeAccessories.advanceFold(dt) || !!clothMoved;
+      return nodeAccessories.advanceFold(dt, turn, reset) || !!clothMoved;
     }
     idleSeconds += Math.min(Math.max(dt || 0, 0), 0.08);
     const { look, nod, blink } = idleMotion(idleSeconds);
@@ -569,6 +569,22 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     return `<label class="pw-range"><span>${label}</span><output>${val}${unit}</output><input type="range" data-pw-range="${key}" min="${min}" max="${max}" step="${step}" value="${val}" data-unit="${unit}"></label>`;
   }
 
+  function winterHatFields() {
+    const preset = state.tasselStyle === 'white' ? winterHat : defaultHat;
+    return choicesHTML('tasselStyle','帽款',[['dark','深色毛边'],['white','白色卷毛']],'dark')
+      + '<div class="pw-choices">'
+      + choicesHTML('tasselFlaps','护耳',[['up','翻起'],['down','放下']],'up')
+      + choicesHTML('tasselEarCut','护耳裁形',[['arc','连弧式'],['lobe','耳罩式']],'arc')
+      + '</div>'
+      + (state.tasselEarCut==='lobe'?rangeHTML('tasselEarOffset','耳罩前后位置',-18,18,1,0,'°')
+        +rangeHTML('tasselEarDepth','耳罩垂深',.5,1.4,.01,1,'×'):'')
+      + rangeHTML('tasselFurTurn','毛边翻出距离',0,2,.01,1,'×')
+      + rangeHTML('tasselLength','红缨长度',.65,2.4,.01,preset.cordLength,'×')
+      + swatchesHTML('hatColor','帽身配色',PALETTES.textile,preset.color)
+      + swatchesHTML('tasselColor','红缨配色',PALETTES.textile,preset.cord)
+      + '<button type="button" class="pw-action-link" data-pw-reset-winter>恢复本款冬帽</button>';
+  }
+
   function tabBody() {
     if (activeTab === 'skin') return swatchesHTML('skinColor', '肤色', PALETTES.skinColor, '#e9bfa9');
     if (activeTab === 'hair') {
@@ -578,16 +594,10 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
           ? rangeHTML('crownProfile','双盘辫轮廓 · 贴头至摩梭原式',0,1,.01,state.braidStyle==='double-mosuo'?1:0) : '');
     }
     if (activeTab === 'hat') {
-      return choicesHTML('hat', '帽饰（节点样式）', HAT_CHOICES, 'none')
+      const hats = choicesHTML('hat', '帽饰（节点样式）', HAT_CHOICES, 'none');
+      if (state.hat === 'buryat-tassel') return hats + winterHatFields();
+      return hats
         + (state.hat==='yuden'?choicesHTML('yudenMode','戴法',yudenModes,state.top==='chaobu'?rainLook.yudenMode:'chin')+choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
-        + (state.hat==='buryat-tassel'?choicesHTML('tasselStyle','帽款',[['dark','深色毛边'],['white','白色卷毛']],'dark')
-          +choicesHTML('tasselEarCut','护耳裁形',[['arc','连弧式'],['lobe','耳罩式']],'arc')
-          +(state.tasselEarCut==='lobe'?rangeHTML('tasselEarOffset','耳罩前后位置',-18,18,1,0,'°')
-            +rangeHTML('tasselEarDepth','耳罩垂深',.5,1.4,.01,1,'×'):'')
-          +choicesHTML('tasselFlaps','护耳',[['up','翻起'],['down','放下']],'up')
-          +rangeHTML('tasselFurTurn','毛边翻出距离',0,2,.01,1,'×')
-          +rangeHTML('tasselLength','缨长',.65,2.4,.01,state.tasselStyle==='white'?winterHat.cordLength:1,'×')
-          +swatchesHTML('tasselColor','缨穗',PALETTES.textile,(state.tasselStyle==='white'?winterHat:defaultHat).cord):'')
         + (state.hat && state.hat !== 'none' ? swatchesHTML('hatColor', '帽身配色', PALETTES.textile, '') : '');
     }
     if (activeTab === 'headband') {
@@ -693,6 +703,8 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
   function render() {
     const tabs = isAdmin() ? [...SECTIONS, ['modern', '现代配饰']] : SECTIONS;
     if (!isAdmin() && activeTab === 'modern') activeTab = 'top';
+    const hatPanel = activeTab === 'hat' && panelHost.querySelector('[data-pw-tab="hat"][aria-selected="true"]');
+    const scroll = hatPanel && panelHost.querySelector('.pw-body').scrollTop;
     panelHost.innerHTML = `
       <header class="pw-head">
         <strong>形象换装</strong>
@@ -708,6 +720,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     for (const swatch of panelHost.querySelectorAll('[data-pw-swatch]')) {
       swatch.style.setProperty('--sw', swatch.dataset.pwSwatch);
     }
+    if (scroll) panelHost.querySelector('.pw-body').scrollTop = scroll;
   }
 
   function simunaFields(){
@@ -722,6 +735,30 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
   }
 
   function setField(key, val) {
+    if (key === 'tasselFlaps') {
+      if ((state.tasselFlaps ?? 'up') === val) return;
+      state.tasselFlaps = val;
+      for (const option of panelHost.querySelectorAll('[data-pw="tasselFlaps"]')) {
+        option.setAttribute('aria-pressed', String(option.dataset.val === val));
+      }
+      onChange({ ...state });
+      return;
+    }
+    if (key === 'hat' && val !== state.hat && [val,state.hat].includes('buryat-tassel')) {
+      delete state.hatColor;
+      if (val === 'buryat-tassel') delete state.simunaHat;
+    }
+    if (key === 'simunaHat' && val === 'on' && state.hat === 'buryat-tassel') {
+      state.hat = 'none';
+      delete state.hatColor;
+    }
+    if (key === 'tasselStyle' && val !== (state.tasselStyle ?? 'dark')) {
+      // Switch to the selected colourway and its cord length. The wearer's
+      // ear fit and current fold are independent of that choice.
+      delete state.hatColor;
+      delete state.tasselColor;
+      delete state.tasselLength;
+    }
     if(key==='braidStyle'||key==='ensemble')delete state.crownProfile;
     if(key==='braidStyle'&&val!=='default')delete state.simunaBraid;
     if(key==='simunaBraid'&&val==='on')delete state.braidStyle;
@@ -817,6 +854,12 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     if (tab) { activeTab = tab.dataset.pwTab; render(); return; }
     if (e.target.closest('.pw-close')) { closeModal(); return; }
     if (e.target.closest('[data-pw-capture]')) { onCaptureAvatar?.(); return; }
+    if (e.target.closest('[data-pw-reset-winter]')) {
+      for (const key of ['hatColor','tasselColor','tasselLength','tasselEarCut','tasselEarOffset','tasselEarDepth','tasselFurTurn','tasselFlaps']) delete state[key];
+      render();
+      onChange({ ...state });
+      return;
+    }
     if (e.target.closest('.pw-reset-all')) { state = {}; render(); onChange({}); return; }
     const btn = e.target.closest('[data-pw]');
     if (btn && !btn.disabled) setField(btn.dataset.pw, btn.dataset.val);

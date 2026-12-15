@@ -92,25 +92,91 @@ test('白色卷毛款没有固定绳环和顶珠，两种帽款均可放下护�
   }
 });
 
-test('短帽胎、最大围度与缨长下，急转和反向时丝线表面与相邻截面中点都在帽外',()=>{
+test('白毛冬帽的顶面平截，束缨贴住截面外缘，翻起时长缨收入毛里',()=>{
+  for(const earCut of ['arc','lobe']){
+    const hat=buildTasselHat({style:'white',earCut});
+    const p=hat.getObjectByName('BuryatRedSilk').geometry.attributes.position;
+    const fur=hat.getObjectByName('BuryatEarAndNapeFur').geometry.attributes.position;
+    const crown=hat.getObjectByName('BuryatCrown').geometry.attributes.position;
+    const top=point(crown,64*160+40),lid=hat.getObjectByName('BuryatTasselBinding');
+    assert.ok(top.x>.05&&top.z<-.13);
+    assert.ok(Math.abs(top.y-lid.position.y)<1e-6);
+    assert.ok(lid.geometry.parameters.height<.01);
+    const stride=18*5;
+    for(let i=0;i<p.count;i+=stride){
+      const root=point(p,i);
+      assert.ok(Math.abs(root.y-top.y)<.006);
+      assert.ok(Math.abs(Math.hypot(root.x,(root.z-top.z)/1.075)-lid.geometry.parameters.radiusTop)<.007);
+    }
+    let tucked=0;
+    for(let i=stride-5;i<p.count;i+=stride){
+      const end=point(p,i),a=Math.atan2(end.x,end.z/1.075),col=(160+Math.round(160*a/(2*Math.PI)))%160;
+      const min=fur.getY(col),max=fur.getY(16*160+col);
+      if(end.y>min&&end.y<max&&Math.hypot(end.x,end.z/1.075)<.345)tucked++;
+      assert.ok(end.y>min);
+    }
+    assert.ok(tucked>.9*p.count/stride);
+  }
+});
+
+test('护耳沿途可反向，帽胎和红缨保持同一网格，到位后仅保留当前裁片',()=>{
+  for(const style of ['white','dark']){
+    const hat=buildTasselHat({style,earCut:'lobe',density:.35});
+    const get=name=>hat.getObjectByName('Buryat'+name);
+    const crown=get('Crown'),silk=get('RedSilk');
+    const {advance,setFlaps}=hat.userData;
+    const roll=get('EarAndNapeFur').geometry.attributes.position;
+    const start=point(roll,40);
+    setFlaps('down');
+    assert.ok(point(roll,40).distanceTo(start)<1e-6);
+    const left=get('EarFlap-1').geometry.attributes.position;
+    const right=get('EarFlap1').geometry.attributes.position;
+    const chin=right.count-49;
+    const y=right.getY(chin);
+    for(let i=0;i<6;i++)assert.ok(advance(.065,0));
+    const mid=point(right,chin);
+    assert.ok(mid.y<y&&mid.y>.01&&mid.x>.05&&left.getX(chin)<-.05);
+    assert.ok(point(roll,40).distanceTo(start)>.01);
+    setFlaps('up');
+    assert.deepEqual(point(right,chin),mid);
+    advance(.05,0);
+    assert.ok(right.getY(chin)>mid.y);
+    setFlaps('down');
+    for(let i=0;i<12;i++)advance(.05,0);
+    assert.equal(get('EarAndNapeFur'),undefined);
+    assert.ok(right.getY(chin)<.01&&Math.abs(right.getX(chin))<1e-5);
+    assert.equal(get('Crown'),crown);
+    assert.equal(get('RedSilk'),silk);
+    setFlaps('up',{immediate:true});
+    assert.equal(get('EarFlap1'),undefined);
+    assert.deepEqual(point(get('EarAndNapeFur').geometry.attributes.position,40),start);
+    assert.equal(hat.children.filter(m=>m.name==='BuryatFleece').length,Number(style==='white'));
+  }
+});
+
+test('极限尺寸下急转、反向，缨线与截面中点贴帽，夹层内不穿毛里，放下后避开外布和下摆',()=>{
   for(const style of ['white','dark'])for(const flaps of ['up','down'])for(const earCut of ['arc','lobe']){
     const hat=buildTasselHat({style,flaps,earCut,earDepth:1.4,height:.85,width:1.12,brim:1.3,furTurn:2,cordLength:2.4,density:.35});
     const pos=hat.getObjectByName('BuryatRedSilk').geometry.attributes.position;
     const peak=hat.getObjectByName('BuryatTasselBinding').position.y+(style==='white'?0:.002);
-    const taper=y=>T.MathUtils.clamp((peak-y)/(peak-.485),0,1);
-    const shift=y=>style==='white'?-.116*(1-taper(y)):0;
-    const bin=(x,y,z)=>Math.floor((peak-y)*200)*720+(Math.floor(720*(.5+Math.atan2(x,z)/(Math.PI*2)))%720);
+    const rise=y=>Math.min(1,(y>.553?y-.485:Math.max(0,y-.417)**2/.272)/(peak-.485));
+    const shift=y=>style==='white'?-.155*rise(y):0;
+    const radius=y=>.324*1.12*(1-(style==='white'?.83:1)*rise(y));
+    const bin=(x,y,z)=>(50+Math.floor(y*200))*720+(Math.floor(720*(.5+Math.atan2(x,z)/(Math.PI*2)))%720);
     // Independently sample the actual geometry rather than the solver's collision map.
-    const outer=new Float32Array(210*720);
+    const outer=new Float32Array(240*720),inside=new Float32Array(240*720).fill(1);
     for(const mesh of hat.children){
       if(!/Fur|Fleece|BrimCord|EarFlap/.test(mesh.name))continue;
       const p=mesh.geometry.attributes.position;
       for(let i=0;i<p.count;i++){
         const y=p.getY(i),x=p.getX(i),z=(p.getZ(i)-shift(y))/1.075,index=bin(x,y,z);
-        outer[index]=Math.max(outer[index],Math.sqrt(x*x+z*z));
+        const r=Math.sqrt(x*x+z*z);
+        if(flaps==='up'||(y>=.475&&!/EarFlap|FurLining/.test(mesh.name))){
+          inside[index]=Math.min(inside[index],r);
+        }else outer[index]=Math.max(outer[index],r);
       }
     }
-    let gap=Infinity;
+    let gap=Infinity,lift=0,earLift=0,earSamples=0;
     for(let frame=0;frame<66;frame++){
       hat.userData.advance(1/45,Math.min(frame,13)*.18-Math.max(0,Math.min(14,frame-21))*.17);
       if(frame%5)continue;
@@ -120,11 +186,24 @@ test('短帽胎、最大围度与缨长下，急转和反向时丝线表面与�
           const y=T.MathUtils.lerp(pos.getY(prev),pos.getY(i),k);
           const x=T.MathUtils.lerp(pos.getX(prev),pos.getX(i),k);
           const z=(T.MathUtils.lerp(pos.getZ(prev),pos.getZ(i),k)-shift(y))/1.075;
-          const surface=Math.max(.324*1.12*taper(y),outer[bin(x,y,z)]||0);
-          gap=Math.min(gap,Math.sqrt(x*x+z*z)-surface);
+          const index=bin(x,y,z),r=Math.sqrt(x*x+z*z);
+          gap=Math.min(gap,r-(outer[index]??0),(inside[index]??1)-r);
+          if(y>.225&&y<.46&&outer[index]>0){
+            earLift=Math.max(earLift,r-outer[index]);
+            earSamples++;
+          }
+          if(y>=.477||flaps==='up'){
+            gap=Math.min(gap,r-radius(y));
+            lift=Math.max(lift,r-radius(y));
+          }
         }
       }
     }
+    if(flaps==='down'){
+      assert.ok(earSamples>100);
+      assert.ok(earLift<.012,style+' '+earCut+' ear lift '+earLift);
+    }
+    assert.ok(lift<.016,style+' '+flaps+' '+earCut+' lift '+lift);
     assert.ok(gap>0,style+' '+flaps+' '+earCut+' clearance '+gap);
   }
 });

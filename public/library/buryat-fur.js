@@ -62,6 +62,7 @@ function fleece(count){
   }
   function geometry(){
     const g=new T.BufferGeometry();
+    g.userData.tuftVertices=pos.length/(3*count);
     g.setAttribute('position',new T.BufferAttribute(pos,3));
     g.setAttribute('color',new T.BufferAttribute(colors,3));
     g.setIndex(new T.BufferAttribute(indices,1));g.computeVertexNormals();
@@ -79,13 +80,12 @@ export function winterBrim(insert,shell,p,d){
     const c=Math.cos(a),u=t*tau,s=Math.sin(u);
     const y=mix(d.bottom(c),d.lip(c),.5-.5*Math.cos(u));
     const grain=Math.cos(33*a+Math.sin(8*u))+.65*Math.sin(74*a+5*u);
-    if(wool){
-      const cloud=Math.sin(15*a+2*u)+Math.sin(27*a-4*u+.9*Math.sin(11*a));
-      const roll=.007*cloud+.003*grain;
-      return [d.radius+.009+(.038+.015*(d.turn-1)+roll+.024*d.lobe(c))*s+Math.min(0,s)*(d.radius-d.crown(y)),
-        y-roll*Math.cos(u),.69+.041*grain+.047*cloud];
-    }
-    return [d.radius+.01+.022*s+.004*grain+Math.min(0,s)*(d.radius-d.crown(y)),y,.93+.04*grain];
+    const cloud=Math.sin(15*a+2*u)+Math.sin(27*a-4*u+.9*Math.sin(11*a));
+    const roll=.007*cloud+.003*grain;
+    // Leave a real channel between the raised ear lining and the cap.
+    // Only the outward nap grows when the user increases the fur reveal.
+    const r=d.radius+.034+(.026+.014*(d.turn-1)+roll+.024*d.lobe(c))*Math.max(0,s)+.01*Math.min(0,s);
+    return [r,y-roll*Math.cos(u),.69+.041*grain+.047*cloud];
   };
   function fur(name,geometry){
     const mesh=insert(name,geometry,p.trim);
@@ -108,10 +108,96 @@ export function winterBrim(insert,shell,p,d){
     }
   }
   if(wool){
-    const knot=insert('BuryatTasselBinding',new T.SphereGeometry(.027,20,12),p.cord);
-    knot.position.set(0,d.peak,d.shift(d.peak));knot.scale.y=.34;
+    const hair=curls.geometry();
+    if(down){
+      clearYarnChannel(hair,d);
+      d.hemRadius=measureHem(hair,d);
+    }
+    else{
+      const pos=hair.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        const x=pos.getX(i),z=pos.getZ(i),r=Math.sqrt(x*x+(z/1.075)**2);
+        if(r<d.radius+.021){
+          const k=(d.radius+.021)/r;
+          pos.setXYZ(i,x*k,pos.getY(i),z*k);
+        }
+      }
+    }
+    fur('BuryatFleece',hair);
   }
-  if(wool)fur('BuryatFleece',curls.geometry());
+}
+
+// A long cord must clear the projecting curls at the nape, even below
+// the hem. Sample just those locks so increasing the roll at the brow
+// cannot lift the yarn from the crown or from the back of the cloth.
+function measureHem(hair,d){
+  const p=hair.attributes.position,n=96,reach=new Float32Array(n).fill(d.radius);
+  const start=faceLocks*(hair.userData.tuftVertices||0);
+  for(let i=start;i<p.count;i++){
+    const x=p.getX(i),z=p.getZ(i)/1.075;
+    const j=Math.round(n*(.5+Math.atan2(x,z)/tau))%n;
+    reach[j]=Math.max(reach[j],Math.sqrt(x*x+z*z));
+  }
+  // Allow for a cord spanning more than one angular sample in a turn.
+  const edge=reach.map((r,i)=>Math.max(r,reach[(i+n-1)%n],reach[(i+1)%n]));
+  return angle=>{
+    const u=(angle/tau+2.5)*n;
+    const j=Math.floor(u);
+    return mix(edge[j%n],edge[(j+1)%n],u-j);
+  };
+}
+
+// Leave the top edge of the face lining in front of the yarn where
+// both meet the cloth. The underside and the cheek curls stay soft.
+function clearYarnChannel(geometry,d){
+  const p=geometry.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const y=p.getY(i);
+    if(y<=.403)continue;
+    const x=p.getX(i),shift=d.shift(y),z=p.getZ(i)-shift;
+    const r=Math.sqrt(x*x+(z/1.075)**2);
+    const clear=d.crown(y)+.021;
+    if(r>=clear)continue;
+    const k=mix(1,clear/r,T.MathUtils.smoothstep(y,.403,.475));
+    p.setXYZ(i,x*k,y,z*k+shift);
+  }
+}
+
+// Re-sample the actual outer cloth in (angle, height). Each row of
+// the cut runs from the cheek to the nape. Its height is not constant:
+// an approximate cylinder leaves a visible air gap behind each ear.
+function clothSurface(position,rows,cols,d){
+  const rays=96,levels=200,top=.477,step=.0025;
+  const profile=new Float32Array((rays+1)*(levels+1));
+  for(let ray=0;ray<=rays;ray++){
+    const a=Math.PI*ray/rays,base=ray*(levels+1);
+    let level=0,lastY=top,lastR=d.crown(top);
+    for(let row=0;row<=rows;row++){
+      const start=row*(cols+1),end=start+cols;
+      const z=position.getZ(start)-d.shift(position.getY(start));
+      const first=Math.atan2(position.getX(start),z/1.075);
+      if(first>a)break;
+      const u=start+cols*(a-first)/(Math.PI-first);
+      const i=Math.min(end-1,Math.floor(u)),f=u-i;
+      const y=mix(position.getY(i),position.getY(i+1),f);
+      const x=mix(position.getX(i),position.getX(i+1),f);
+      const depth=mix(position.getZ(i),position.getZ(i+1),f)-d.shift(y);
+      const r=Math.hypot(x,depth/1.075);
+      while(level<=levels&&top-level*step>=y){
+        const v=(lastY-top+level*step)/(lastY-y||1);
+        profile[base+level++]=mix(lastR,r,v);
+      }
+      lastY=y;lastR=r;
+    }
+    // Below the hem, loose ends hang vertically.
+    profile.fill(lastR,base+level,base+levels+1);
+  }
+  return (angle,y)=>{
+    const u=Math.acos(Math.cos(angle))*rays/Math.PI,v=Math.min(levels,(top-y)/step);
+    const i=Math.min(rays-1,Math.floor(u)),j=Math.min(levels-1,Math.floor(v));
+    const a=i*(levels+1)+j,b=a+levels+1;
+    return mix(mix(profile[a],profile[a+1],v-j),mix(profile[b],profile[b+1],v-j),u-i);
+  };
 }
 
 // With the facing unfolded the outer cloth continues all the way to
@@ -158,6 +244,7 @@ function loweredPanels(insert,fur,p,d,curls,wool){
     geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
     geo.setAttribute('color',new T.Float32BufferAttribute(tints,3));
     geo.setIndex(indices);geo.computeVertexNormals();
+    if(side===1)d.panelRadius=clothSurface(geo.attributes.position,rows,cols,d);
     insert('BuryatEarFlap'+side,geo,p.color);
     const inner=geo.clone(),lining=inner.attributes.position;
     for(let i=0;i<lining.count;i++)lining.setXYZ(i,lining.getX(i)*.975,lining.getY(i),lining.getZ(i)*.975);
@@ -181,8 +268,10 @@ function loweredPanels(insert,fur,p,d,curls,wool){
       colors.push(light,light,light);
     }
     facing.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    clearYarnChannel(facing,d);
     facing.computeVertexNormals();
     fur(name,facing);
+    if(!wool&&name==='BuryatLowerFur')d.hemRadius=measureHem(facing,d);
     if(!wool)return;
     for(let j=0;j<locks;j++){
       const t=(j+curls.random())/locks,pt=seam.getPointAt(t);

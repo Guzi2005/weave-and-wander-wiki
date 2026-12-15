@@ -3,6 +3,7 @@ import {frontTwinBraid} from './braid-catalog.js';
 import {buildBraidAssembly} from './braid-assembly.js';
 import {createBraidMotion} from './braid-motion.js';
 import {nodeDownloads} from './asset-detail-ui.js';
+import {lineIcon} from './line-icons.js?v=download-types';
 import * as T from '../vendor/three/build/three.module.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {buildYuden} from './yuden-model.js';
@@ -34,23 +35,75 @@ const defaults={
 };
 const builders={yuden:buildYuden,chaobu:buildChaobu,'buryat-tassel':buildTasselHat};
 function ranges(rows){
-  return rows.map(([key,label,min,max,value=1,step=.01])=>`<label>${label}<input data-param="${key}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"><output>${value}</output></label>`).join('');
+  return rows.map(([key,label,min,max,value=1,step=.01])=>{
+    const unit=key==='buttons'?'':key==='earOffset'||key==='motifRotation'?'°':'×';
+    return `<label>${label}<input data-param="${key}" type="range" min="${min}" max="${max}" step="${step}" value="${value}" data-unit="${unit}"><output>${value}${unit}</output></label>`;
+  }).join('');
+}
+function choice(label,control,options){
+  const labels=options.map(([value,text])=>`<option value="${value}">${text}</option>`).join('');
+  return `<div class="bur-choice"><span>${label}</span><select aria-label="${label}" ${control}>${labels}</select></div>`;
+}
+
+// Keep the form fields as the single source of truth for previews and exports.
+function mountChoices(root,signal){
+  const updates=[];
+  for(const el of root.querySelectorAll('.bur-choice select')){
+    const palette=el.hasAttribute('data-rain');
+    const row=document.createElement('div');
+    row.className=palette?'bur-palettes':'bur-segments';
+    row.setAttribute('role','group');
+    row.setAttribute('aria-label',el.getAttribute('aria-label'));
+    const buttons=Array.from(el.options,option=>{
+      const button=document.createElement('button');
+      button.type='button';
+      if(palette){
+        const {label,source,params}=rainSet(option.value);
+        button.title=label+' · '+source;
+        button.innerHTML=`<svg width="54" height="8" viewBox="0 0 54 8" aria-hidden="true"><path fill="${params.color}" d="M0 0h29v8H0z"/><path fill="${params.trim}" d="M29 0h14v8H29z"/><path fill="${params.cord}" d="M43 0h11v8H43z"/></svg>${label}`;
+      }else button.textContent=option.textContent;
+      button.addEventListener('click',()=>{
+        if(el.value===option.value)return;
+        el.value=option.value;
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+        el.dispatchEvent(new Event('change',{bubbles:true}));
+      },{signal});
+      row.append(button);
+      return button;
+    });
+    el.tabIndex=-1;
+    el.setAttribute('aria-hidden','true');
+    el.after(row);
+    const update=()=>{
+      buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===el.selectedIndex)));
+      if(palette)root.querySelector('[data-rain-source]').textContent=rainSet(el.value).source;
+    };
+    el.addEventListener('input',update,{signal});
+    updates.push(update);
+    update();
+  }
+  return ()=>updates.forEach(fn=>fn());
 }
 function garmentControls(id){
-  const dyes=Object.entries(colors[id]).map(([key,label])=>`<label>${label}<input type="color" data-param="${key}" value="${defaults[id][key]}"></label>`).join('');
+  const dyes=Object.entries(colors[id]).map(([key,label])=>`<label><input type="color" data-param="${key}" value="${defaults[id][key]}">${label}</label>`).join('');
   let special='';
+  const winter=id==='buryat-tassel';
   if(id==='yuden')special=`<label>面料<select data-param="fabric"><option value="wool">毛呢</option><option value="felt">毡布</option><option value="leather">皮革</option></select></label>
     <label>带尾流苏<input type="checkbox" data-param="tassel"></label>
-    <details><summary>帽扇刺绣</summary><label>纹样<select data-motif><option value="">无</option><option value="arrow">箭形绣样</option></select></label>
-    <a href="#/experience/papercut">从纹样工坊保存作品后可在此选用</a>
-    <label>左右镜像<input type="checkbox" data-param="mirror" checked></label>${ranges(embroidery)}</details>`;
-  if(id==='buryat-tassel')special=`<label>帽款<select data-param="style"><option value="dark">深色毛边</option><option value="white">白色卷毛</option></select></label>
-    <label>护耳裁形<select data-param="earCut"><option value="arc">连弧式</option><option value="lobe">耳罩式</option></select></label>
-    <div data-ear-fields hidden>${ranges([['earOffset','耳罩前后位置（°）',-18,18,0,1],['earDepth','耳罩垂深',.5,1.4,1,.01]])}</div>
-    <label>护耳<select data-param="flaps"><option value="up">翻起</option><option value="down">放下</option></select></label>${ranges([['furTurn','毛边翻出距离',0,2,1,.01]])}`;
-  if(id==='chaobu')special=`<label>襟扣<select data-param="closure"><option value="cord">横绳银扣</option><option value="leather">皮质搭扣</option></select></label>`;
-  return `<fieldset data-piece="${id}"><legend>${titles[id]}</legend><div class="bur-dyes">${dyes}</div>${special}
-    <details><summary>尺寸与形态</summary>${ranges(shapes[id])}</details></fieldset>`;
+    <label>帽扇刺绣<select data-motif><option value="">无</option><option value="arrow">箭形绣样</option></select></label>
+    <div data-motif-fields hidden><label>左右镜像<input type="checkbox" data-param="mirror" checked></label>${ranges(embroidery)}</div>
+    <a class="bur-workshop" href="#/experience/papercut">前往纹样工坊制作绣样 ↗</a>`;
+  if(winter)special=`${choice('帽款','data-param="style"',[['dark','深色毛边'],['white','白色卷毛']])}
+    ${choice('裁形','data-param="earCut"',[['arc','连弧式'],['lobe','耳罩式']])}
+    ${choice('护耳','data-param="flaps"',[['up','翻起'],['down','放下']])}
+    <div data-ear-fields hidden>${ranges([['earOffset','耳罩前后',-18,18,0,1],['earDepth','耳罩垂深',.5,1.4,1,.01]])}</div>
+    ${ranges([['furTurn','毛边翻出',0,2,1,.01]])}`;
+  if(id==='chaobu')special=choice('襟扣','data-param="closure"',[['cord','横绳银扣'],['leather','皮质搭扣']]);
+  const geometry=winter?`<div class="bur-section">红缨</div>${ranges(shapes[id].slice(3))}
+    <details><summary>帽身与毛边尺寸</summary>${ranges(shapes[id].slice(0,3))}</details>`:
+    `<details><summary>尺寸与形态</summary>${ranges(shapes[id])}</details>`;
+  return `<fieldset data-piece="${id}"><legend>${winter?'帽款与护耳':id==='yuden'?'尤登帽':'朝布雨袍'}</legend>
+    ${special}${geometry}<div class="bur-section">配色</div><div class="bur-dyes">${dyes}</div></fieldset>`;
 }
 function page(id,params){
   const look=id==='chaobu'&&params?.get('look')==='buryat';
@@ -58,13 +111,13 @@ function page(id,params){
   const winter=id==='buryat-tassel',robe=id==='chaobu';
   const parent=robe?['服装版型','#/asset/node-garment-patterns']:['帽子','#/asset/node-hats'];
   const modes=yudenModes.map(([key,label])=>`<button type="button" data-mode="${key}" aria-pressed="${key===(robe?rainLook.yudenMode:'chin')}">${label}</button>`).join('');
-  const sets=rainSets.map(set=>`<option value="${set.id}">${set.label} · ${set.source}</option>`).join('');
-  const rain=`<label>帽袍配色<select data-rain>${sets}</select></label>
-    <label>帽子款式<select data-style><option value="match">同色毛呢</option><option value="red">红帽金边</option><option value="leather">赭红皮革</option></select></label>
-    <div class="bur-modes modern-acc-actions" role="group" aria-label="尤登帽戴法">${modes}</div>
+  const rain=`<div class="bur-section">帽袍配色 <small data-rain-source></small></div>
+    ${choice('配色','data-rain',rainSets.map(set=>[set.id,set.label]))}
     <label>搭配${robe?'尤登帽':'朝布雨袍'}<input type="checkbox" data-pair checked></label>
+    <label>帽子款式<select data-style><option value="match">同色毛呢</option><option value="red">红帽金边</option><option value="leather">赭红皮革</option></select></label>
+    <div class="bur-modes"><div class="bur-section">尤登帽戴法</div><div class="bur-segments" role="group" aria-label="尤登帽戴法">${modes}</div></div>
     ${robe?'<label>双麻花辫<select data-braid-drop><option value="front">身前</option><option value="back">身后</option><option value="off">不搭配</option></select></label>':''}`;
-  const notes=winter?`<p>深色毛边款的红缨束在顶珠下。白色卷毛款的深红长缨从帽顶垂向蓝色帽身。侧照中，翻起的毛里在鬓角收窄，向耳后展开。放下后，布面朝外，毛里沿额头和两颊露出，在下颌处收窄。</p><p><a href="#/asset/WW-BUR-004">冬帽翻起、放下参考照片</a>（用户供图）。</p>
+  const notes=winter?`<p>深色毛边款的红缨束在顶珠下。白色卷毛款的帽身呈截锥形。深红色长缨从顶面边缘披下，沿蓝色布面垂入翻起的护耳与帽身之间。侧照中，翻起的毛里在鬓角收窄，向耳后展开。放下后，布面朝外，毛里沿额头和两颊露出，在下颌处收窄。</p><p><a href="#/asset/WW-BUR-004">冬帽翻起、放下参考照片</a>（用户供图）。</p>
     <a href="${buryatSources.hat}">内蒙古新闻网 · 布里亚特蒙古族服饰</a> · <a href="${buryatSources.silk}">俄罗斯民族志博物馆 · 帽饰资料</a>`:
     `<p>尤登帽由两片弧形裁片合缝。放下帽扇可以挡风，卷起后檐、把帽扇系至额前或脑后便可露耳。朝布是宽松的御雨外衣，图中五道横绳沿对襟排列。尺寸以模特比例为准。</p>
     <p><a href="#/asset/node-${robe?'yuden':'chaobu'}">${robe?'单独查看尤登帽':'单独查看朝布'}</a> · <a href="#/asset/WW-BUR-002">雨袍平铺图</a> · <a href="#/asset/WW-BUR-003">帽扇与里衬细节</a></p>
@@ -74,7 +127,8 @@ function page(id,params){
   return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],parent,heading)}
     <header class="ap-detail-heading"><h1>${heading}</h1>${nodeDownloads("data-buryat-download")}</header><p><a href="#/ethnic/ethnic-02">蒙古族</a> · <a href="#/ethnic/ethnic-buryat">布里亚特蒙古族</a></p>
     <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-bur-stage${winter&&params?.get('cut')==='lobe'?' data-ear-lobe':''}${winter&&params?.get('flaps')==='down'?' data-flaps-down':''}></div>
-    <div class="outfit-fields"><div class="modern-acc-actions"><button data-frame>${robe?'帽饰特写':'全身'}</button><button data-spin>转身</button></div>${winter?'':rain}${garmentControls(id)}${winter?'':`<details data-partner${look?' open':''}><summary>配套参数</summary>${garmentControls(robe?'yuden':'chaobu')}</details>`}
+    <div class="outfit-fields"><div class="modern-acc-actions"><button data-frame>${lineIcon('crosshair')}<span>${robe?'帽饰特写':'全身'}</span></button><button data-spin>${lineIcon('rotate')}转身</button><button data-bur-reset title="还原所有参数和视角">还原</button></div>
+    ${winter?'':rain}${garmentControls(id)}${winter?'':`<details data-partner${look?' open':''}><summary>调整配套${robe?'尤登帽':'朝布雨袍'}</summary>${garmentControls(robe?'yuden':'chaobu')}</details>`}
     <output role="status" data-bur-status></output></div></div>
     <details data-ai-section="node-${id}:notes"><summary>形制与出处</summary>${notes}</details>
     ${winter?`<template data-source-site><div class="rm-toc-site node-photos"><small>帽饰资料</small>
@@ -92,6 +146,8 @@ async function mount(root,signal,id){
   const stage=$('[data-bur-stage]'), status=$('[data-bur-status]');
   const pair=$('[data-pair]'), motif=$('[data-motif]');
   const pieces=[...root.querySelectorAll('[data-piece]')].map(el=>el.dataset.piece);
+  const earView=stage.hasAttribute('data-ear-lobe');
+  const initialYaw=earView?-75:15;
   const groups={}, base=[], arms=[];
   let avatar,viewer,underbody,texture,braids,mode=id==='chaobu'?rainLook.yudenMode:'chin',full=id==='chaobu',spin=0;
   const height=()=>full?3.05:1.55;
@@ -119,7 +175,12 @@ async function mount(root,signal,id){
     sync();
   }
   function sync(){
-    if(!pair)return;
+    if(!pair){
+      $('[data-ear-fields]').hidden=$('[data-param="earCut"]').value!=='lobe';
+      $('[data-param="metal"]').parentElement.hidden=$('[data-param="style"]').value==='white';
+      viewer?.invalidate();
+      return;
+    }
     $('[data-partner]').hidden=!pair.checked;
     $('.bur-modes').hidden=$('[data-style]').parentElement.hidden=id==='chaobu'&&!pair.checked;
     for(const key of pieces)if(groups[key])groups[key].visible=key===id||pair.checked;
@@ -151,10 +212,7 @@ async function mount(root,signal,id){
       const el=field(key).querySelector(`[data-param="${name}"]`);
       if(el.type==='checkbox')el.checked=value;
       else el.value=value;
-      if(el.type==='range')el.nextElementSibling.value=el.value;
-    }
-    if(key==='buryat-tassel'){
-      field(key).querySelector('[data-param="metal"]').parentElement.hidden=$('[data-param="style"]').value==='white';
+      if(el.type==='range')el.nextElementSibling.value=el.value+el.dataset.unit;
     }
     redraw(key);
     viewer?.invalidate();
@@ -183,13 +241,18 @@ async function mount(root,signal,id){
   root.addEventListener('input',event=>{
     const el=event.target;
     if(!el.matches('[data-param]'))return;
+    if(el.dataset.param==='flaps'&&groups[id]){
+      groups[id].userData.setFlaps(el.value,{immediate:matchMedia('(prefers-reduced-motion: reduce)').matches});
+      viewer?.invalidate();
+      return;
+    }
     if(el.dataset.param==='earCut')$('[data-ear-fields]').hidden=el.value!=='lobe';
     if(el.dataset.param==='style'){
       const {color,cord,trim,metal,cordLength,density}=el.value==='white'?winterHat:defaultHat;
       applyColors(id,{color,cord,trim,metal,cordLength,density});
       return;
     }
-    if(el.type==='range')el.nextElementSibling.value=el.value;
+    if(el.type==='range')el.nextElementSibling.value=el.value+el.dataset.unit;
     redraw(el.closest('[data-piece]').dataset.piece);
     viewer?.invalidate();
   },{signal});
@@ -198,6 +261,7 @@ async function mount(root,signal,id){
     works.forEach(row=>motif.add(new Option(row.title||row.name||'我的纹样',row.id)));
     motif.addEventListener('change',async()=>{
       const choice=motif.value;
+      $('[data-motif-fields]').hidden=!choice;
       const work=works.find(row=>row.id===choice);
       status.textContent='';
       let next;
@@ -217,17 +281,20 @@ async function mount(root,signal,id){
       }catch{
         status.textContent='纹样读取失败，请重新选择。';
         motif.value='';
+        $('[data-motif-fields]').hidden=true;
       }
       texture?.dispose();texture=next;
       redraw('yuden');
     },{signal});
   }
-  $('[data-frame]').addEventListener('click',event=>{
-    full=!full;
-    event.target.textContent=full?'帽饰特写':'全身';
-    viewer?.setPortraitFrame(height(),target(),undefined,{minWidth:1.18,center:true});
-  },{signal});
-  $('[data-spin]').addEventListener('click',()=>{if(!spin)spin=1.6;},{signal});
+  function frame(showFull,yaw){
+    full=showFull;
+    $('[data-frame] span').textContent=full?'帽饰特写':'全身';
+    viewer?.setPortraitFrame(height(),target(),yaw,{minWidth:1.18,center:true});
+    viewer?.invalidate();
+  }
+  $('[data-frame]').addEventListener('click',()=>frame(!full),{signal});
+  $('[data-spin]').addEventListener('click',()=>{if(!spin)spin=1.6;viewer?.invalidate();},{signal});
   for(const button of root.querySelectorAll('[data-buryat-download]')){
     button.addEventListener('click',event=>{
       event.preventDefault();
@@ -239,16 +306,36 @@ async function mount(root,signal,id){
       setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     },{signal});
   }
-  const earView=stage.hasAttribute('data-ear-lobe');
   if(earView){
     $('[data-param="earCut"]').value='lobe';
     $('[data-ear-fields]').hidden=false;
     applyColors(id,{style:'white',...winterHat});
   }
   if(stage.hasAttribute('data-flaps-down'))$('[data-param="flaps"]').value='down';
+  const syncChoices=mountChoices(root,signal);
+  const initial=Array.from($('.outfit-fields').querySelectorAll('input,select'),el=>[el,el.value,el.checked]);
+  const initialMode=mode;
+  $('[data-bur-reset]').addEventListener('click',()=>{
+    for(const [el,value,checked] of initial){
+      if(el.type==='checkbox')el.checked=checked;
+      else el.value=value;
+      if(el.type==='range')el.nextElementSibling.value=el.value+el.dataset.unit;
+    }
+    mode=initialMode;
+    for(const button of root.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
+    texture?.dispose();texture=null;
+    if(motif)$('[data-motif-fields]').hidden=true;
+    spin=0;
+    if(avatar)avatar.rotation.y=0;
+    syncChoices();
+    updateBraids();
+    pieces.forEach(redraw);
+    frame(id==='chaobu',initialYaw);
+    status.textContent='';
+  },{signal});
   const {mountViewer}=await import('../viewer.js');
   if(signal.aborted)return;
-  viewer=mountViewer(stage,{root:stage,staticPose:true,allowStatic:true,initialYaw:earView?-75:15,
+  viewer=mountViewer(stage,{root:stage,staticPose:true,allowStatic:true,initialYaw,
     portraitHeight:height(),portraitMinWidth:1.18,target:target(),
     prepareModel(model){
       avatar=model;

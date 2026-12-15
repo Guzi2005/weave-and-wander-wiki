@@ -30,7 +30,7 @@ const settings=[
   {key:'fall_spread',label:'离中线距离 / x',styles:['single','double'],min:0,max:.36,step:.005},
   {key:'fall_wave',label:'垂辫弯曲度',styles:['single','double'],min:0,max:1,step:.01},
   {key:'pitch_bias',label:'疏密渐变',styles:['single','double'],min:-.6,max:.6,step:.01,ticks:['根密','均匀','尾密']},
-  {key:'taper',label:'辫尾粗细（负值增粗）',min:-1,max:1,step:.01,ticks:['−1 散开','0','1 收细']},
+  {key:'taper',label:'辫尾粗细',min:-1,max:1,step:.01,ticks:['−1 增粗','0','1 收细']},
   {key:'puffiness',label:'蓬松度',min:0,max:1,step:.01},
   {key:'feed_mask',label:'贴头加股比例',styles:['scalp'],min:0,max:1,step:.01},
   {key:'ribbon_tail',label:'丝带留尾 / x',min:0,max:.5,step:.01},
@@ -56,6 +56,7 @@ const weaveNames={classic:'正向交织',reverse:'反向交织',twist:'双股绳
 const styleTitle=(style,mode)=>mode==='ponytail'?(style==='double'?'双马尾':'单马尾'):styleNames[style]||style;
 for(const setting of settings){
   if(!setting.label?.endsWith(' / x'))continue;
+  setting.label=setting.label.replace(' / x',' / 头高');
   setting.headScale=true;
   setting.min=headRatio(setting.min);setting.max=headRatio(setting.max);setting.step=.001;
 }
@@ -102,26 +103,41 @@ function segmented(name,label,options,value,attribute){
 }
 const motionSettings=[['flexibility','弯曲柔度'],['damping','回摆阻尼'],['lag','辫尾滞后']];
 const nodeSections=[
-  ['presets','造型预设','tabler/diamond'],['shape','辫型与尺寸','tabler/ruler'],['weave','编织结构','tabler/adjustments'],
-  ['ribbon','发股材质','tabler/curly-loop'],['bun','附加发髻','wardrobe/bun'],['tie','发绳','wardrobe/tie'],['motion','发辫物理','tabler/adjustments'],['color','发色与纹理','wardrobe/hair-color']
+  ['presets','造型预设','tabler/diamond','预设'],['shape','辫型与尺寸','tabler/ruler','辫型'],['weave','编织结构','tabler/adjustments','编法'],
+  ['ribbon','发股材质','tabler/curly-loop','材质'],['bun','附加发髻','wardrobe/bun','发髻'],['tie','发绳','wardrobe/tie','发绳'],
+  ['motion','发辫物理','tabler/adjustments','回摆'],['color','发色与纹理','wardrobe/hair-color','发色']
 ];
 function nodeRail(style){
-  return `<div class="braid-node-rail" role="group" aria-label="发辫节点参数">${nodeSections.filter(([k])=>(k!=='motion'||!['crown','bun','wreath'].includes(style))&&(k!=='bun'||style!=='bun')).map(([key,label,icon])=>
-    `<button type="button" data-node-section="${key}" aria-label="${label}" title="${label}" aria-controls="braid-section-${key}" aria-expanded="false"><img src="/library/icons/${icon}.svg" alt=""></button>`
+  return `<div class="braid-node-rail" role="group" aria-label="发辫节点参数">${nodeSections.filter(([k])=>(k!=='motion'||!['crown','bun','wreath'].includes(style))&&(k!=='bun'||style!=='bun')).map(([key,label,icon,short])=>
+    `<button type="button" data-node-section="${key}" aria-label="${label}" title="${label}" aria-controls="braid-section-${key}" aria-expanded="false"><img src="/library/icons/${icon}.svg" alt="">${short}</button>`
   ).join('')}</div>`;
 }
 function mountNodeRail(root,signal,draw){
   const stage=root.querySelector('.braid-stage'),rail=stage.querySelector('.braid-node-rail');
+  const tools=stage.querySelector('.av-tools'),panel=stage.querySelector('.braid-node-panel');
+  const modes=root.querySelectorAll('[data-braid-mode]');
+  tools.hidden=true;
+  for(const mode of modes)mode.addEventListener('click',()=>{
+    if(mode.getAttribute('aria-pressed')==='true')return;
+    const avatar=mode.dataset.braidMode==='avatar';
+    if(avatar)show('');
+    else stage.dispatchEvent(new CustomEvent('node-panel-opening',{bubbles:true}));
+    for(const b of modes)b.setAttribute('aria-pressed',String(b===mode));
+    tools.hidden=!avatar;
+    rail.hidden=avatar;
+  },{signal});
   function show(key){
     if((stage.dataset.nodeSection||'')===key)return;
     if(stage.dataset.nodeSection==='shape'&&key!=='shape'&&stage.querySelector('[data-portrait]').dataset.pickHead==='true')stage.querySelector('[data-pick-root]').click();
     if(key)stage.dataset.nodeSection=key;else delete stage.dataset.nodeSection;
-    stage.querySelector('.braid-node-panel').hidden=!key;
+    panel.hidden=!key;
+    panel.scrollTop=0;
     for(const b of rail.children){
       const active=b.dataset.nodeSection===key;
       b.setAttribute('aria-expanded',String(active));
       root.querySelector('#'+b.getAttribute('aria-controls')).hidden=!active;
     }
+    if(key==='presets')panel.querySelector('[data-variant][aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
     draw();
   }
   rail.addEventListener('click',event=>{
@@ -145,7 +161,7 @@ export function braidPage(variants,initial){
   const style=variant.style||'crown',title=styleTitle(style,variant.parameters.weave_mode);
   const drape=['single','double'].includes(style)
     ?segmented('braid-drape','垂辫位置',{front:'身前',back:'身后'},variant.parameters.drape||'front','data-drape'):'';
-  const options=variants.map((v,i)=>`<button type="button" data-variant="${i}" aria-label="${safe(v.label)}" title="${safe(v.label)}" aria-pressed="${i===index}"><img alt="" src="/assets/node-styles/previews/${encodeURIComponent(v.id)}.webp"></button>`).join('');
+  const options=variants.map((v,i)=>`<button type="button" data-variant="${i}" aria-label="${safe(v.label)}" title="${safe(v.label)}" aria-pressed="${i===index}"><img alt="" src="/assets/node-styles/previews/${encodeURIComponent(v.id)}.webp"><span>${safe(v.label)}</span></button>`).join('');
   const groupOf=key=>{
     if(key.startsWith('ornament_'))return 'bun';
     if(key.startsWith('tie_'))return 'tie';
@@ -159,15 +175,23 @@ export function braidPage(variants,initial){
   }).join('');
   return `<article data-braid class="braid-page">
   ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['发型','#/asset/node-hair'],['发辫','#/asset/node-braids'],title)}
-  ${recipeMenu()}<h1 class="braid-status">${safe(title)}</h1>
+  ${recipeMenu()}
+  <div class="braid-heading">
+    <div role="group" aria-label="编辑对象"><button type="button" data-braid-mode="braid" aria-pressed="true">发辫</button>
+      <button type="button" data-braid-mode="avatar" aria-pressed="false">模特</button></div>
+    <h1 data-current-braid>${safe(variant.label)}</h1>
+    <button type="button" class="braid-restore" data-restore disabled title="恢复所选样式的参数与颜色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 10a8 8 0 1 1 2.1 8"/></svg><span>恢复预设</span></button>
+    <span class="braid-status" data-status role="status"></span>
+  </div>
   <div class="braid-layout">
     <div class="braid-stage">
       ${modelToolbar()}
       ${nodeRail(style)}
       <div class="braid-node-panel" hidden>
-      <fieldset id="braid-section-presets" hidden><legend>造型预设</legend>        <button type="button" class="braid-restore" data-restore disabled title="恢复所选样式的参数与颜色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 10a8 8 0 1 1 2.1 8"/></svg><span>恢复所选</span></button><div data-presets>${options}</div><p data-status role="status"></p>
-      ${style==='single'?'<details data-simuna-snapshot hidden><summary>Simuna · 迁移前快照</summary><p><a href="#/asset/WW-EST-002">原图</a>后发被宽带遮盖，单辫为试配发型。</p><img src="/assets/node-styles/snapshots/simuna-braid-v1.webp" loading="lazy" alt="原版单辫背面" style="max-width:100%"><a href="/assets/node-styles/snapshots/simuna-braid-v1.glb" download>原版模型</a> · <a href="/assets/node-styles/snapshots/simuna-braid-v1.json" download>参数与路径</a></details>':''}</fieldset>
-      <fieldset id="braid-section-shape" hidden><legend>辫型与尺寸</legend>${placementControls()}<div class="braid-dimensions">${drape}${rows('shape')}</div></fieldset>
+      <fieldset id="braid-section-presets" hidden><legend>造型预设</legend><div data-presets>${options}</div>
+      ${style==='single'?'<details data-simuna-snapshot hidden><summary>Simuna · 迁移前快照</summary><p><a href="#/asset/WW-EST-002">原图</a>后发被宽带遮盖，单辫为试配发型。</p><img src="/assets/node-styles/snapshots/simuna-braid-v1.webp" loading="lazy" alt="原版单辫背面"><a href="/assets/node-styles/snapshots/simuna-braid-v1.glb" download>原版模型</a> · <a href="/assets/node-styles/snapshots/simuna-braid-v1.json" download>参数与路径</a></details>':''}</fieldset>
+      <fieldset id="braid-section-shape" hidden><legend>辫型与尺寸</legend><div class="braid-dimensions">${drape}${rows('shape')}</div>
+        <details data-braid-placement><summary>发根位置</summary>${placementControls()}</details></fieldset>
       <fieldset id="braid-section-weave" hidden><legend>编织结构</legend><label>编法 <select data-weave>${Object.entries(weaveNames).filter(([key])=>key!=='ponytail'||['single','double'].includes(style)).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label>${rows('weave')}</fieldset>
       <fieldset id="braid-section-ribbon" hidden><legend>发股材质</legend><div data-materials></div>${rows('ribbon')}</fieldset>
       <fieldset id="braid-section-bun" hidden><legend>附加发髻</legend><label>后脑发髻 <select data-bun><option value="">无</option>${bunAccessory.variants.map(v=>`<option value="${v.id}">${v.label}</option>`).join('')}</select></label>${rows('bun')}</fieldset>
@@ -221,6 +245,12 @@ export async function mountBraid(root,variants,signal){
   let index=buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true');
   const selected=()=>variants[index];
   const placement=mountPlacement(root,signal,draw);
+  for(const details of root.querySelectorAll('[data-braid-placement],[data-simuna-snapshot]')){
+    details.addEventListener('toggle',()=>{
+      if(details.open)details.scrollIntoView({block:'nearest',inline:'nearest'});
+      else details.querySelector('[data-pick-root][aria-pressed=true]')?.click();
+    },{signal});
+  }
   function syncMode(requested=strands.value){
     const mode=weave.value,pony=mode==='ponytail',twist=mode==='twist',fish=mode==='fishtail';
     if(drapeOptions.length){
@@ -248,7 +278,7 @@ export async function mountBraid(root,variants,signal){
     }
     const style=selected().style||'crown',title=styleTitle(style,mode);
     root.querySelector('.rm-breadcrumb [aria-current="page"]').textContent=title;
-    root.querySelector('h1').textContent=title;
+    root.querySelector('[data-current-braid]').textContent=selected().label;
     renderMaterials();
   }
   function normalizedExtras(){
@@ -401,19 +431,16 @@ export async function mountBraid(root,variants,signal){
   }
   const behavior=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth';
   buttons.forEach((button,i)=>button.addEventListener('click',()=>{
+    if(index===i)return;
     index=i;buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
     button.scrollIntoView({block:'nearest',inline:'nearest',behavior:behavior()});
     apply();announce(`已应用「${selected().label}」`);
   },{signal}));
   for(const field of root.querySelectorAll('input[type=number]')){
-    field.readOnly=true;
-    field.title='双击编辑，键盘按 Enter 编辑';
-    const edit=()=>{field.readOnly=false;field.focus();field.select();};
-    field.addEventListener('dblclick',edit,{signal});
+    field.addEventListener('focus',()=>field.select(),{signal});
     field.addEventListener('keydown',e=>{
-      if(e.key==='Enter'){e.preventDefault();if(field.readOnly)edit();else field.blur();}
+      if(e.key==='Enter'){e.preventDefault();field.blur();}
     },{signal});
-    field.addEventListener('blur',()=>{field.readOnly=true;},{signal});
   }
   weave.addEventListener('change',()=>{syncMode();if(!placement.dirty)placement.reset(selected().style||'crown',weave.value);draw();},{signal});
   restore.addEventListener('click',()=>{apply(true);announce(`已恢复「${selected().label}」`);},{signal});

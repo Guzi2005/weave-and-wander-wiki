@@ -385,6 +385,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
   let hatGroup = null;
   let hatKey = '';
+  let flapTarget = 'up';
   let hatSerial = 0;
   const hatGlbCache = new Map();
 
@@ -514,12 +515,30 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   function updateHat(d) {
     const hatId = d.hat && d.hat !== 'none' ? d.hat : '';
     const color = isHex(d.hatColor) ? d.hatColor : '';
-    const accent = hatId==='yuden' ? d.buryatPreset : hatId==='buryat-tassel' ? [d.tasselColor,d.tasselStyle,d.tasselFlaps,d.tasselLength,d.tasselFurTurn,d.tasselEarCut,d.tasselEarOffset,d.tasselEarDepth] : '';
+    // Keep the fold target out of the shape key. An account save can echo
+    // the same target before the previous movement has finished.
+    const flaps = d.tasselFlaps === 'down' ? 'down' : 'up';
+    const winter = hatId === 'buryat-tassel' ? {
+      style: d.tasselStyle === 'white' ? 'white' : 'dark',
+      earCut: d.tasselEarCut === 'lobe' ? 'lobe' : 'arc',
+      earOffset: d.tasselEarOffset ?? 0, earDepth: d.tasselEarDepth ?? 1,
+      furTurn: d.tasselFurTurn ?? 1,
+      ...(d.tasselLength != null ? {cordLength:d.tasselLength} : {}),
+      ...(isHex(d.tasselColor) ? {cord:d.tasselColor} : {})
+    } : null;
+    const accent = hatId === 'yuden' ? d.buryatPreset : winter;
     const nextKey = hatId ? JSON.stringify([hatId,color,accent]) : '';
     if (nextKey === hatKey) {
       hatGroup?.userData.setMode?.(d.yudenMode||'chin');
+      if (winter && hatGroup && flaps !== flapTarget) {
+        flapTarget = flaps;
+        const immediate = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+        hatGroup.userData.setFlaps(flaps, {immediate});
+        invalidate();
+      }
       return;
     }
+    flapTarget = flaps;
     hatKey = nextKey;
     const ticket = ++hatSerial;
     disposeSubtree(hatGroup);
@@ -533,9 +552,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       const tint=color?{color}:{};
       hatGroup=hatId==='yuden'
         ? buildYuden({...yudenPalette(d.buryatPreset),...tint,mode:d.yudenMode||'chin'})
-        : buildTasselHat({style:d.tasselStyle,flaps:d.tasselFlaps,furTurn:d.tasselFurTurn??1,
-          earCut:d.tasselEarCut,earOffset:d.tasselEarOffset,earDepth:d.tasselEarDepth,
-          ...(d.tasselLength?{cordLength:d.tasselLength}:{}),...tint,...(isHex(d.tasselColor)?{cord:d.tasselColor}:{})});
+        : buildTasselHat({...winter,...tint,flaps});
       headBone.add(hatGroup);
       invalidate();
       return;
@@ -989,7 +1006,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       const omega = T.MathUtils.clamp((turn || 0) / Math.max(dt, 1e-4), -8, 8);
       if (pleatedState.rig.step(dt, omega, 0.8)) moved = true;
     }
-    if(hatGroup?.userData.advance?.(dt,0,turn,{reset}))moved=true;
+    if(advanceFold(dt,turn,reset))moved=true;
     if(garmentGroup?.userData.advance?.(dt,0,turn,{reset}))moved=true;
     if (hatGroup && updateHatPhysics(hatGroup, dt, turn)) moved = true;
     if (headbandGroup?.userData?.advanceCloth?.(dt, turn, false)) moved = true;
@@ -1099,8 +1116,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     for (const h of hairMeshes) h.mesh.visible = h.visible;
   }
 
-  function advanceFold(dt){
-    return hatGroup?.userData.setMode ? hatGroup.userData.advance(dt) : false;
+  function advanceFold(dt,turn=0,reset=false){
+    return hatGroup?.userData.advance?.(dt,0,turn,{reset}) ?? false;
   }
   return { update, tick, advanceFold, syncPose: () => {if(held)posePrint();else syncUmbrellaPose();syncShoulders()}, overridesNative, dispose };
 }

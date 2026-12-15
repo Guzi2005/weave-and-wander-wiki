@@ -10,6 +10,21 @@ const recipe={
   weave_mode:'classic',strand_count:3,taper:.4,twist_pitch:.22,puffiness:.2,feed_mask:0
 };
 
+test('发辫编辑器区分模特与辫型，露出当前预设和每个可切换款名',()=>{
+  for(const family of braidFamilies([])){
+    const preset=family.variants.at(-1);
+    if(!preset)continue;
+    const page=braidPage(family.variants,preset.id);
+    assert.match(page,/data-braid-mode="braid" aria-pressed="true"/);
+    assert.match(page,/data-braid-mode="avatar" aria-pressed="false"/);
+    assert.ok(page.includes(`<h1 data-current-braid>${preset.label}</h1>`));
+    for(const variant of family.variants)assert.ok(page.includes(`<span>${variant.label}</span>`));
+    for(const [,id] of page.matchAll(/aria-controls="(braid-section-[^"]+)"/g)){
+      assert.ok(page.includes(`id="${id}"`));
+    }
+  }
+});
+
 test('单、双麻花切换垂向保留发根，视角随辫尾切换，预设含朝布双辫',()=>{
   for(const family of braidFamilies([]).filter(f=>['single','double'].includes(f.style))){
     const preset=family.variants.find(v=>v.id===(family.style==='double'?'double-front':'single-back'));

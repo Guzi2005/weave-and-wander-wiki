@@ -142,7 +142,7 @@ export function mountBraidRenderer(container,initialParams,signal) {
         viewer.restorePortraitPose(savedBraidPose);
       }else{
         viewer.setPortraitFrame(frame.height,frame.target,previousStyle===style?undefined:frame.yaw,
-          {minWidth,center:editing && previousStyle!==style});
+          {minWidth,center:editing && previousStyle!==style,fit:section==='shape'});
       }
       if(!editing)savedBraidPose=undefined;
       previousStyle=style;previousFrameKey=frameKey;
