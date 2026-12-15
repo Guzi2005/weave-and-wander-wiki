@@ -1037,3 +1037,28 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 #view .rm-article-toc nav ol ol{margin-left:.56rem;padding-left:.26rem;border-inline-start:1px solid var(--line)}
 #view .rm-article-toc nav button[aria-current]{background:linear-gradient(90deg,#cce1d985,transparent);color:var(--sage)}
 #view .rm-article-toc summary{margin-bottom:.35rem}
+
+.ethnic-research[data-research-kind="wearables"]{container-type:inline-size}
+.ethnic-outfit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3.1fr) minmax(0,1fr);align-items:center;gap:2.6%;max-width:60rem;margin-inline:auto}
+.ethnic-outfit>div{display:grid;grid-row:1;gap:1rem}
+.ethnic-outfit>.ap-model-hero{grid-column:2;grid-row:1;display:grid;gap:.6rem;font-size:1rem}
+.ethnic-outfit .ap-model-hero-frame{grid-template-columns:1fr;gap:0;background:transparent;padding:0;border:none}
+.ethnic-outfit .ap-model-hero.has-ref-photo .ap-model-hero-frame{grid-template-columns:1fr 1fr}
+.ethnic-outfit .ap-model-hero-stage,.ethnic-outfit .ap-model-hero-ref{aspect-ratio:2/3}
+.ethnic-outfit a{color:var(--ink);text-align:center;text-decoration:none;line-height:1.45}
+.ethnic-outfit a:hover,.ethnic-outfit a:focus-visible{color:var(--jade);text-decoration:underline;text-underline-offset:.24em}
+.ethnic-outfit .ethnic-part{display:grid;font-size:.84rem;gap:.32rem;position:relative}
+.ethnic-part-image{display:block;position:relative;overflow:hidden;aspect-ratio:1/1;width:100%;background:color-mix(in srgb,var(--paper) 60%,#dce9e4)}
+.ethnic-part-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.ethnic-part[href="#/asset/node-chaobu"] img{transform:scale(2.8);transform-origin:50% 48%}
+.ethnic-outfit .ap-model-hero-stage img{padding:0;object-fit:cover}
+.ethnic-outfit .ethnic-part small{position:absolute;inset:.1rem auto auto .22rem;font-size:.7rem;color:var(--ink-soft)}
+.ethnic-outfit .ethnic-part>span:last-child{text-wrap:balance}
+@container (max-width:36rem){
+  .ethnic-outfit{grid-template-columns:1fr 1fr;gap:.85rem}
+  .ethnic-outfit>.ap-model-hero{grid-column:1/-1}
+  .ethnic-outfit>div{grid-row:2;align-self:start}
+  .ethnic-outfit .ethnic-part{display:flex;align-items:center;gap:.5rem;text-align:left;font-size:.82rem}
+  .ethnic-part-image{width:40%;flex-shrink:0}
+  .ethnic-outfit .ethnic-part small{display:block;position:static}
+}

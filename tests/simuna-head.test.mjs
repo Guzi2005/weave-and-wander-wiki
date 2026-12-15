@@ -1,3 +1,6 @@
+import {readFileSync} from 'node:fs';
+import {braidFamilies} from '../public/library/braid-catalog.js';
+import {buildBraidAssembly} from '../public/library/braid-assembly.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../public/vendor/three/build/three.module.js';
@@ -26,7 +29,7 @@ function allMeshes(group) {
 
 function assertFiniteGeometry(group) {
   const meshes = allMeshes(group);
-  assert.ok(meshes.length >= 8, `expected a detailed group, got ${meshes.length} meshes`);
+  assert.ok(meshes.length >= 7, `expected a detailed group, got ${meshes.length} meshes`);
   for (const mesh of meshes) {
     const position = mesh.geometry.getAttribute('position');
     assert.ok(position && position.count > 0, `${mesh.name} has vertices`);
@@ -113,9 +116,9 @@ test('colour arguments are normalized and reach the crown, satin and hair materi
   assert.ok(ribbon.material.sheen > 0.5);
   assert.ok(ribbon.material.roughness < 0.5);
 
-  const strand = model.getObjectByName('SimunaBraidStrand0');
-  assert.equal(strand.material.userData.hairColor, '#654321');
-  assert.equal(strand.material.color.getHexString(), '654321');
+  const strand = model.getObjectByName('SimunaBraid');
+  assert.equal(strand.userData.parameters.发色, '#654321');
+  assert.deepEqual(strand.geometry.attributes.color.array,buildBraidAssembly(strand.userData.parameters).attributes.color.array);
   assert.equal(strand.material.vertexColors, true);
 
   const silver = model.getObjectByName('SimunaSilverRim').material;
@@ -205,55 +208,45 @@ test('Pottmüts has an upright forehead and a roof sloping down towards the nape
   assert.ok(!model.getObjectByName('SimunaGoldEdge'));
 });
 
-test('single plait is three interlaced strands with real crossing amplitude and a tie', () => {
-  const model = buildSimunaHead({ hat: false });
-  const strands = [0, 1, 2].map(index => model.getObjectByName(`SimunaBraidStrand${index}`));
-  for (const strand of strands) {
-    assert.ok(strand, 'three strands exist');
-    assert.ok(strand.geometry.index.count > 2000);
-    assert.ok(strand.geometry.getAttribute('uv'));
-    assert.ok(strand.userData.centerline.length >= 100);
+test('Simuna uses the shared low three-strand plait, binding and nape geometry', () => {
+  const preset=braidFamilies([]).find(f=>f.style==='single').variants.find(v=>v.id==='single-simuna');
+  const mesh=buildSimunaHead({hat:false}).getObjectByName('SimunaBraid');
+  assert.deepEqual(mesh.userData.parameters,preset.parameters);
+  const paths=[];
+  const g=buildBraidAssembly(preset.parameters,null,{onStrand:({samples})=>paths.push(samples.map(s=>s.position))});
+  assert.equal(paths.length,3);
+  const [{root,start,count}]=g.userData.hairMotionRanges;
+  assert.ok(start>0 && start+count===g.attributes.position.count);
+  assert.ok(Math.abs(root[1]-.052)<1e-5 && root[2]<-.25);
+  assert.deepEqual(mesh.geometry.attributes.color.array,g.attributes.color.array);
+  assert.deepEqual(mesh.geometry.index.array,g.index.array);
+  assert.deepEqual(mesh.geometry.attributes.position.array.slice(0,start*3),g.attributes.position.array.slice(0,start*3));
+  for(const line of paths){
+    const xs=line.map(p=>p.x);
+    assert.ok(Math.max(...xs)-Math.min(...xs)>.06);
+    assert.ok(line.every(p=>p.z<-.20));
   }
-
-  const n = strands[0].userData.centerline.length;
-  let maxSpread = 0;
-  for (let k = 0; k < n; k++) {
-    const xs = strands.map(strand => strand.userData.centerline[k][0]);
-    maxSpread = Math.max(maxSpread, Math.max(...xs) - Math.min(...xs));
-  }
-  assert.ok(maxSpread > 0.035, `strands must weave across the plait centre, spread ${maxSpread}`);
-
-  const first = strands.map(strand => strand.userData.centerline[40]);
-  assert.notDeepEqual(first[0], first[1]);
-  assert.notDeepEqual(first[1], first[2]);
-
-  const allX = strands.flatMap(strand => strand.userData.centerline.map(p => p[0]));
-  assert.ok(Math.max(...allX) - Math.min(...allX) > 0.07, 'plait has visible width');
-  const braid = model.getObjectByName('SimunaBraid');
-  assert.equal(braid.userData.turns,3);
-  assert.equal(braid.userData.strands, 3);
-  assert.ok(model.getObjectByName('SimunaBraidTie'));
-  assert.ok(model.getObjectByName('SimunaBraidRoot'));
-  assert.ok(model.getObjectByName('SimunaBraidGather'));
+  const crossings=paths[0].slice(1).filter((p,i)=>
+    (p.x-paths[1][i+1].x)*(paths[0][i].x-paths[1][i].x)<0);
+  assert.ok(crossings.length>=4);
+  assert.equal(mesh.userData.tieT,.84);
+  assert.ok(buildBraidAssembly({...preset.parameters,tie_style:'off'}).attributes.position.count<g.attributes.position.count);
 });
 
-test('braid starts at the nape clear of the skull and hangs behind the body', () => {
-  const model = buildSimunaHead({ hat: false });
-  const strands = [0, 1, 2].map(index => model.getObjectByName(`SimunaBraidStrand${index}`));
-  const point = new T.Vector3();
-  for (const strand of strands) {
-    const first = strand.userData.centerline[0];
-    assert.ok(first[1] > 0.1, 'braid root sits at the nape');
-    assert.ok(first[2] < -0.30, 'braid root sits behind the head');
-    for (const [x, y, z] of strand.userData.centerline) {
-      if (y > 0.08) {
-        point.set(x, y, z);
-        const { r, az, el } = radial(point);
-        assert.ok(r > scalpRadius(az, el) + 0.01, 'braid root clears the HairCap');
-      }
-      if (y < -0.05) assert.ok(z < -0.22, 'braid hangs behind the back');
-    }
-  }
+test('the pre-migration Simuna reference retains all three paths, preview and portable mesh', () => {
+  const snapshot=ext=>readFileSync(new URL('../public/assets/node-styles/snapshots/simuna-braid-v1.'+ext,import.meta.url));
+  const {metrics,strands,parameters}=JSON.parse(snapshot('json'));
+  assert.equal(parameters.coordinateSpace,'Head-local');
+  assert.equal(metrics.turns,3);
+  assert.equal(metrics.tieT,.84);
+  assert.equal(strands.length,3);
+  assert.ok(strands.every(s=>s.centerline.length>100));
+  assert.equal(snapshot('webp').toString('ascii',8,12),'WEBP');
+  const glb=snapshot('glb');
+  assert.equal(glb.toString('ascii',0,4),'glTF');
+  assert.equal(glb.readUInt32LE(8),glb.length);
+  const doc=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
+  assert.ok(doc.meshes.length>=3);
 });
 
 test('one continuous double-sided satin strip passes through the knot and both tails',()=>{
@@ -319,8 +312,8 @@ test('build is deterministic and does not mutate the caller parameter object', (
     Array.from(a.getObjectByName('SimunaCrown').geometry.getAttribute('position').array),
     Array.from(b.getObjectByName('SimunaCrown').geometry.getAttribute('position').array),
   );
-  const aStrand = a.getObjectByName('SimunaBraidStrand1').userData.centerline;
-  const bStrand = b.getObjectByName('SimunaBraidStrand1').userData.centerline;
+  const aStrand = a.getObjectByName('SimunaBraid').geometry.attributes.position.array;
+  const bStrand = b.getObjectByName('SimunaBraid').geometry.attributes.position.array;
   assert.deepEqual(aStrand, bStrand);
 });
 
@@ -353,7 +346,7 @@ test('Simuna cloth and braid respond independently to the same turn at 30, 60 an
   const samples = [30, 60, 120].map(fps => {
     const head = buildSimunaHead();
     const vertices = name => head.getObjectByName(name).geometry.attributes.position.array;
-    const ribbon = vertices('SimunaRibbon'), braid = vertices('SimunaBraidStrand0');
+    const ribbon = vertices('SimunaRibbon'), braid = vertices('SimunaBraid');
     const rest = ribbon.slice(), hair = braid.slice();
     for (let frame = 0; frame < fps * .3; frame++) head.userData.advance(1 / fps, 3 / fps);
     const tail = ribbon[0] - rest[0], tip = braid.at(-3) - hair.at(-3);

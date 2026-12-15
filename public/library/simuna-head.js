@@ -1,4 +1,6 @@
-import {stopperGeometry} from './cord-knot.js';
+import {braidMaterial} from './avatar-flat.js';
+import {buildBraidAssembly} from './braid-assembly.js';
+import {simunaBraid} from './braid-catalog.js';
 import {brocadeMaterial} from './simuna-damask.js';
 import {headDrape} from './simuna-drape.js';
 import * as T from '../vendor/three/build/three.module.js';
@@ -30,8 +32,6 @@ const LINING_CLEARANCE = CROWN_CLEARANCE - CROWN_THICKNESS;
 const RIM_CLEARANCE = CROWN_CLEARANCE + 0.0012;
 const EAR_PEAK_AZIMUTH = 1.39; // ≈ 79.6°, directly above the ears
 
-const BRAID_START_Y = 0.14;
-
 export const simunaHeadDefaults = Object.freeze({
   hat: true,
   braid: true,
@@ -39,7 +39,7 @@ export const simunaHeadDefaults = Object.freeze({
   ribbonColor: '#c75b77',
   ribbonLength: 1,
   braidLength: 1,
-  hairColor: '#47322b',
+  hairColor: simunaBraid.发色,
 });
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -266,28 +266,7 @@ function createMaterials(p) {
   if (!satin.map) satinEdge.color.copy(colorOf(mixRgb(hexToRgb(p.ribbonColor), { r: 70, g: 20, b: 36 }, 0.28)));
   satinEdge.roughness = 0.4;
 
-  const hair = new T.MeshBasicMaterial({
-    color: p.hairColor,
-    vertexColors: true,
-    side: T.DoubleSide,
-  });
-  hair.name = 'SimunaHair';
-  hair.userData.hairColor = p.hairColor;
-
-  const hairBand = new T.MeshStandardMaterial({
-    color: colorOf(mixRgb(hexToRgb(p.hairColor), { r: 0, g: 0, b: 0 }, 0.22)),
-    roughness: 0.56,
-    metalness: 0.02,
-  });
-  hairBand.name = 'SimunaHairBand';
-
-  const hairGather = new T.MeshBasicMaterial({
-    color: p.hairColor,
-    side: T.DoubleSide,
-  });
-  hairGather.name = 'SimunaHairGather';
-
-  return { fabric, lining, silver, silverGroove, satin: satinMaterial, satinEdge, hair, hairBand, hairGather };
+  return { fabric, lining, silver, silverGroove, satin: satinMaterial, satinEdge };
 }
 
 // ---------------------------------------------------------------------------
@@ -607,231 +586,14 @@ function buildBow(p, materials) {
   return bow;
 }
 
-// Single three-strand plait
-// ---------------------------------------------------------------------------
-
-function braidPath(multiplier) {
-  const base = [
-    [0, 0.140, -0.337],
-    [0, 0.095, -0.344],
-    [0.004, 0.020, -0.320],
-    [0.012, -0.075, -0.305],
-    [0.016, -0.190, -0.270],
-    [0.024, -0.310, -0.247],
-    [0.034, -0.430, -0.260],
-    [0.045, -0.540, -0.258],
-    [0.051, -0.635, -0.256],
-  ];
-  return new T.CatmullRomCurve3(
-    base.map(([x, y, z]) => new T.Vector3(
-      x,
-      BRAID_START_Y + (y - BRAID_START_Y) * multiplier,
-      z,
-    )),
-    false,
-    'centripetal',
-    0.5,
-  );
-}
-
-function braidFrames(points) {
-  return points.map((point, i) => {
-    const tangent = points[Math.min(points.length - 1, i + 1)].clone()
-      .sub(points[Math.max(0, i - 1)])
-      .normalize();
-    const side = new T.Vector3(0, 0, 1).cross(tangent);
-    if (side.lengthSq() < 1e-9) side.set(1, 0, 0);
-    side.normalize();
-    const out = tangent.clone().cross(side).normalize();
-    return { tangent, side, out };
-  });
-}
-
-function braidStrandGeometry(centers, frames, phase, strandIndex) {
-  const sides = 10;
-  const count = centers.length;
-  const positions = [];
-  const colors = [];
-  const uvs = [];
-  const indices = [];
-  let distance = 0;
-  for (let i = 0; i < count; i++) {
-    if (i > 0) distance += centers[i].distanceTo(centers[i - 1]);
-    const t = i / (count - 1);
-    let taper = 0.74 + 0.26 * smoothstep(t, 0, 0.08);
-    taper *= 1 - 0.85 * smoothstep(t, 0.82, 1);
-    const rx = 0.027 * taper;
-    const rz = 0.017 * taper;
-    const depth = 0.5 + 0.5 * Math.sin(2*phase(t));
-    for (let j = 0; j < sides; j++) {
-      const angle = (j / sides) * TAU;
-      const cos = Math.cos(angle);
-      const sin = Math.sin(angle);
-      const point = centers[i].clone()
-        .addScaledVector(frames[i].side, cos * rx)
-        .addScaledVector(frames[i].out, sin * rz);
-      positions.push(point.x, point.y, point.z);
-      const fiber = 0.026 * Math.sin(angle * 3.1 + distance * 38 + strandIndex * 9)
-        + 0.012 * Math.sin(distance * 150 + angle);
-      const shade = clamp(0.64 + 0.49 * depth + 0.19 * cos + fiber, 0.52, 1.14);
-      colors.push(shade, shade, shade);
-      uvs.push(j / sides, distance / 0.1);
-    }
-  }
-  for (let i = 0; i < count - 1; i++) {
-    for (let j = 0; j < sides; j++) {
-      const jn = (j + 1) % sides;
-      const a = i * sides + j;
-      const b = i * sides + jn;
-      const c = (i + 1) * sides + j;
-      const d = (i + 1) * sides + jn;
-      indices.push(a, b, c, b, d, c);
-    }
-  }
-  // Close both ends with tiny fans so no hair-coloured hole is visible at the
-  // root under the HairCap or at the tapered tip.
-  const startCenter = positions.length / 3;
-  positions.push(centers[0].x, centers[0].y, centers[0].z);
-  colors.push(0.55, 0.55, 0.55);
-  uvs.push(0.5, 0);
-  const endCenter = positions.length / 3;
-  positions.push(centers[count - 1].x, centers[count - 1].y, centers[count - 1].z);
-  colors.push(0.55, 0.55, 0.55);
-  uvs.push(0.5, distance / 0.1);
-  for (let j = 0; j < sides; j++) {
-    const jn = (j + 1) % sides;
-    indices.push(startCenter, j, jn);
-    indices.push(endCenter, (count - 1) * sides + jn, (count - 1) * sides + j);
-  }
-  const geometry = new T.BufferGeometry();
-  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-  geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  geometry.computeBoundingSphere();
-  return geometry;
-}
-
-function wrapBand(center, tangent, radius, tube, material, name, scale = [1, 1, 1]) {
-  const mesh = new T.Mesh(new T.TorusGeometry(radius, tube, 8, 28), material);
-  mesh.name = name;
-  const axis = tangent.clone().normalize();
-  const side = new T.Vector3(0, 0, 1).cross(axis);
-  if (side.lengthSq() < 1e-9) side.set(1, 0, 0);
-  side.normalize();
-  const out = axis.clone().cross(side).normalize();
-  // Align the torus's local x with the plait's side and local y with its
-  // thickness so the flattened band wraps the elliptic braid evenly.
-  mesh.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(side, out, axis));
-  mesh.position.copy(center);
-  mesh.scale.set(scale[0], scale[1], scale[2]);
+function buildBraid(p) {
+  const parameters = {...simunaBraid, length:simunaBraid.length*p.braidLength, 发色:p.hairColor};
+  const mesh = new T.Mesh(buildBraidAssembly(parameters), braidMaterial());
+  mesh.name = 'SimunaBraid';
+  mesh.userData = {parameters, length:parameters.length, braidLength:p.braidLength, tieT:parameters.tie_position};
   return mesh;
 }
 
-function buildBraid(p, materials) {
-  const group = new T.Group();
-  group.name = 'SimunaBraid';
-  const curve = braidPath(p.braidLength);
-  const samples = 180;
-  const centers = curve.getSpacedPoints(samples);
-  const frames = braidFrames(centers);
-  const length = curve.getLength();
-  const turns = Math.max(3, Math.round(length / 0.247));
-  const strands = new T.Group();
-  strands.name = 'SimunaBraidStrands';
-  const tieT = 0.84;
-  const tieIndex = Math.round(tieT * samples);
-
-  for (let s = 0; s < 3; s++) {
-    const phaseOffset = (s * TAU) / 3 + 0.38;
-    const phase = t => t * turns * TAU + phaseOffset;
-    const strandCenters = centers.map((center, i) => {
-      const t = i / samples;
-      const wiggle = Math.sin(phase(t));
-      // A three-strand plait passes over and under alternately. A circular
-      // helix would twist all three locks into a rope.
-      const lift = Math.sin(2 * phase(t));
-      const width = (1 - .32*t) * (1-.89*smoothstep(t,.77,.85));
-      return center.clone()
-        .addScaledVector(frames[i].side, wiggle * 0.032 * width)
-        .addScaledVector(frames[i].out, lift * 0.012 * width);
-    });
-    const geometry = braidStrandGeometry(strandCenters, frames, phase, s);
-    const mesh = new T.Mesh(geometry, materials.hair);
-    mesh.name = `SimunaBraidStrand${s}`;
-    mesh.userData.phaseOffset = phaseOffset;
-    mesh.userData.centerline = strandCenters.map(point => point.toArray());
-    strands.add(mesh);
-  }
-  group.add(strands);
-
-  // The nape gather bridges the visible HairCap to the first braid crossing so
-  // the plait does not look as though it floats behind the neck.
-  const gatherTop = new T.Vector3(0, 0.226, -0.247);
-  const gatherBottom = curve.getPointAt(0.006);
-  const gatherDirection = gatherTop.clone().sub(gatherBottom);
-  const gather = new T.Mesh(
-    new T.CylinderGeometry(0.046, 0.041, 1, 24, 3, true),
-    materials.hairGather,
-  );
-  gather.name = 'SimunaBraidGather';
-  gather.position.copy(gatherBottom).addScaledVector(gatherDirection, 0.5);
-  gather.scale.y = gatherDirection.length();
-  gather.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), gatherDirection.normalize());
-  group.add(gather);
-
-  const rootCenter = curve.getPointAt(0.018);
-  const rootTangent = curve.getTangentAt(0.018);
-  group.add(wrapBand(rootCenter, rootTangent, 0.035, 0.0032, materials.hairGather, 'SimunaBraidRoot', [1.12, 0.82, 1]));
-
-  const tieCenter = curve.getPointAt(tieT);
-  const tieTangent = curve.getTangentAt(tieT);
-  group.add(wrapBand(tieCenter, tieTangent, 0.022, 0.0046, materials.hairBand, 'SimunaBraidTie', [1.15, 0.85, 1]));
-  const secondTie = wrapBand(
-    tieCenter.clone().addScaledVector(tieTangent, 0.0055),
-    tieTangent,
-    0.0215,
-    0.0034,
-    materials.hairBand,
-    'SimunaBraidTieWrap',
-    [1.14, 0.84, 1],
-  );
-  group.add(secondTie);
-  const tieKnot = new T.Mesh(stopperGeometry(0.007), materials.satinEdge);
-  tieKnot.name = 'SimunaBraidTieKnot';
-  tieKnot.position.copy(tieCenter).addScaledVector(frames[tieIndex].side, 0.024);
-  group.add(tieKnot);
-
-  // A few loose fibres bridge the hairline so the plait reads as gathered hair
-  // rather than a detached prop.
-  for (let w = 0; w < 3; w++) {
-    const sign = w === 1 ? -1 : 1;
-    const wisps = [
-      new T.Vector3(sign * (0.007 + w * 0.006), 0.188, -0.295),
-      new T.Vector3(sign * (0.016 + w * 0.010), 0.145, -0.336),
-      new T.Vector3(sign * (0.012 + w * 0.012), 0.105, -0.348),
-    ];
-    const wispCurve = new T.CatmullRomCurve3(wisps, false, 'centripetal');
-    const mesh = new T.Mesh(
-      new T.TubeGeometry(wispCurve, 16, 0.0011, 4, false),
-      materials.hairBand,
-    );
-    mesh.name = `SimunaBraidWisp${w}`;
-    group.add(mesh);
-  }
-
-  group.userData = {
-    strands: 3,
-    turns,
-    length,
-    braidLength: p.braidLength,
-    tieT,
-  };
-  return group;
-}
-
-// ---------------------------------------------------------------------------
 // Public builder
 // ---------------------------------------------------------------------------
 
@@ -851,9 +613,8 @@ export function buildSimunaHead(p = {}) {
   };
 
   if (!params.hat && !params.braid) return root;
-  const materials = createMaterials(params);
-
   if (params.hat) {
+    const materials = createMaterials(params);
     const hat = new T.Group();
     hat.name = 'SimunaHat';
     const outside = new T.Mesh(buildCrownSurface(false), materials.fabric);
@@ -875,7 +636,7 @@ export function buildSimunaHead(p = {}) {
     root.add(hat);
   }
 
-  if (params.braid) root.add(buildBraid(params, materials));
+  if (params.braid) root.add(buildBraid(params));
   root.userData.advance=headDrape(root);
   return root;
 }

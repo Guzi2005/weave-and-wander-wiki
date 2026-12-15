@@ -1,3 +1,4 @@
+import {ethnicBranches,branchWearables} from './ethnic-branches.js';
 import {recordHref,geography} from './geography.js';
 import {peopleById} from './world-peoples.js';
 import {bookSubjects, isBookRecord} from './book-subjects.js';
@@ -54,6 +55,17 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     add(tagHref(ethnic.id),ethnic.name,'ethnic');
     for (const distribution of ethnic.distribution || [])
       connect(tagHref(ethnic.id),tagHref(distribution.region),'分布地域','相关民族');
+  }
+  for(const {id,name,parent,collection} of ethnicBranches){
+    if(!nodes.has(tagHref(parent)))continue;
+    add(tagHref(id),name,'ethnic');
+    connect(tagHref(parent),tagHref(id),'地方支系','所属民族');
+    if(!collection)continue;
+    for(const r of records)if(r.collection_id===collection)connect(tagHref(id),assetPage(r.id),'相关影像','相关支系');
+    for(const card of branchWearables(bootstrap.data,collection)){
+      add(card.href,card.title,card.kind==='looks'?'ensemble':'component');
+      for(const ethnic of [id,parent])connect(tagHref(ethnic),card.href,card.kind==='looks'?'相关套装':'相关节点样式','相关民族');
+    }
   }
   for (const facet of facets) {
     if (facet.dimension === 'region' || facet.dimension === 'ethnic')

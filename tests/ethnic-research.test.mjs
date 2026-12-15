@@ -27,3 +27,22 @@ test('支系书目与已有卡片去重，图版不因书目支系重复铺满�
   const data={records:[{id:'WW-BIB-L',title:'图谱',source},{id:'plate',title:'图版',source}]};
   assert.equal(ethnicResearchHTML('ethnic-07-liangshan',data,[],new Set(['#/asset/WW-BIB-L'])),'');
 });
+
+test('蒙古族与布里亚特蒙古族共用套装对照和部件，支系不继承无关书目',()=>{
+  const data={
+    records:[{id:'photo',collection_id:'buryat',title:'穿着',media:[{path:'/ref/04.webp'}]},
+      {id:'WW-BIB-X',title:'通论',ethnicities:['ethnic-02']}],
+    nodes:['buryat-tassel','chaobu','yuden'].map(id=>({id,record_id:'photo',label:id,image:'/'+id+'.webp'}))
+  };
+  for(const id of ['ethnic-02','ethnic-buryat']){
+    const html=ethnicResearchHTML(id,data,[]);
+    assert.equal(html.match(/<h2>套装与节点样式<\/h2>/g)?.length,1);
+    assert.match(html,/class="ap-model-hero has-ref-photo"/);
+    assert.match(html,/src="\/ref\/04.webp"/);
+    for(const part of ['chaobu?look=buryat','chaobu','yuden','double-front','buryat-tassel']){
+      assert.equal(html.split('href="#/asset/node-'+part+'"').length,2);
+    }
+    assert.equal(html.includes('通论'),id==='ethnic-02');
+  }
+  assert.ok(!ethnicResearchHTML('ethnic-07',data,[]).includes('ethnic-outfit'));
+});

@@ -113,7 +113,7 @@ const wardrobeKeys = new Set([
   'skinColor', 'hairColor', 'eyeColor', 'expression', 'eyeShape',
   'earrings', 'earColor', 'jewelry', 'jewelryColor', 'necklacePreset', 'beadShape', 'necklaceLength', 'necklaceLayers', 'beadDiameter',
   'top', 'topColor', 'bottom', 'bottomColor', 'shoes', 'shoesColor', 'waistKnot', 'waistColor', 'sockLength', 'sockColor',
-  'braidStyle', 'hat', 'hatColor', 'yudenMode', 'buryatPreset', 'tasselColor', 'headband', 'headbandColor', 'headbandAccent',
+  'braidStyle', 'crownProfile', 'hat', 'hatColor', 'yudenMode', 'buryatPreset', 'tasselColor', 'tasselStyle', 'tasselFlaps', 'tasselLength', 'tasselFurTurn', 'tasselEarCut', 'tasselEarOffset', 'tasselEarDepth', 'headband', 'headbandColor', 'headbandAccent',
   'pendant', 'pendantPreset', 'bracelet', 'garmentPreset', 'pleatedPreset', 'estonianFabric', 'estonianBelt', 'estonianThread', 'estonianFlower', 'estonianSleeve',
   'legWarmers', 'legWarmerColor', 'umbrella', 'umbrellaColor', 'umbrellaOpen',
   ...adminWardrobeKeys,

@@ -33,6 +33,9 @@ export function createHatTasselPhysics(root,config={}){
  const count=initialLocal.length;
  const pinnedCount=Math.max(1,Math.min(count-1,Math.floor(numberOr(config.pinnedCount,1))));
  const radius=Math.max(0,numberOr(config.radius,.01));
+ // Optional transverse bend resistance of a lock laid against a tilted
+ // crown. Free ends still fall under gravity and trail the moving root.
+ const bend=typeof config.bend==='function'?config.bend:null;
  const gravity=-Math.abs(numberOr(config.gravity,9.81));
  const damping=Math.max(0,numberOr(config.damping,3));
  const collision=typeof config.collision==='function'?config.collision:null;
@@ -119,6 +122,14 @@ export function createHatTasselPhysics(root,config={}){
    let vz=(point.z-last.z)*drag;
    last.copy(point);
    let dx=vx,dy=vy+gravityStep,dz=vz;
+   if(bend){
+    probe.copy(point).applyMatrix4(inverseRoot);
+    const force=bend(probe,initialLocal[i],i/(count-1));
+    const m=root.matrixWorld.elements;
+    dx+=h*h*(m[0]*force.x+m[4]*force.y+m[8]*force.z);
+    dy+=h*h*(m[1]*force.x+m[5]*force.y+m[9]*force.z);
+    dz+=h*h*(m[2]*force.x+m[6]*force.y+m[10]*force.z);
+   }
    const displacement=Math.hypot(dx,dy,dz);
    if(displacement>maxDisplacement){
     const scale=maxDisplacement/displacement;

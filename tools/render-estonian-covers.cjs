@@ -94,8 +94,10 @@ const fs=require('node:fs');
        if(style==='chaobu')Object.assign(look,rainLook);
        simuna[style]=fullLength(await dressed(look),yaw);
      }
+     const winter=render(await dressed({hat:'buryat-tassel',tasselStyle:'white',tasselEarCut:'lobe'}),false,.70,2.34,-.67);
+     simuna['buryat-tassel']=winter;
      const garments=await banner([simuna.qipao,simuna.aoqun,simuna.chaobu,fullLength(kihelkonna,.32),simuna.simuna]);
-     simuna['hats-family']=await banner(['yi-adu-hat','yi-liberation-cap-plain','beret','doctorate','yuden','buryat-tassel',bonnet]);
+     simuna['hats-family']=await banner(['yi-adu-hat','yi-liberation-cap-plain','beret','doctorate','yuden',winter,bonnet]);
      simuna['ethnic-pendants-family']=await banner(['deang-aigala',simuna['simuna-beads']]);
      const accessories=await banner(['ainu-necklace','ainu-bracelet',kirivoo]);
      const covers=Object.fromEntries(Object.entries({...simuna,kaised,'garment-patterns-family':garments,...(simunaOnly?{}:{alussark,kirivoo,kiutkuub,'ethnic-accessories-family':accessories,pastlad:shoes[0],'footwear-family':family,'estonian-skirt':skirt})}).map(([k,c])=>[k,c.toDataURL('image/webp',.96).split(',')[1]]));

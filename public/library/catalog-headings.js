@@ -1,8 +1,9 @@
+import {ethnicBranches} from './ethnic-branches.js';
 import world from './world-m49.json' with {type:'json'};
 import {japanDivisionHeading} from './japan-divisions.js';
 import {divisionById} from './technique-catalog.js';
 import {localityMapHref,sichuanDivision} from './sichuan-divisions.js';
-import {liangshanId,localBranches,localityEntries} from './liangshan-regions.js';
+import {localBranches,localityEntries} from './liangshan-regions.js';
 import {ETHNIC_TAGS} from '../tag-presets.js';
 
 const countries=new Map(world.countries.map(row=>['world-'+row.m49Code,row]));
@@ -25,7 +26,8 @@ export function regionHeading(id,label){
   return names.join('-');
 }
 export function ethnicHeading(id,label){
-  if(id===liangshanId)return '彝族-凉山彝族';
+  const local=ethnicBranches.find(row=>row.id===id);
+  if(local)return local.parentName+'-'+local.name;
   const branch=localBranches.find(row=>row.id===id);
   if(branch)return ['彝族','凉山彝族',branch.name].join('-');
   return label || (/^ethnic-\d{2}$/.test(id) && ETHNIC_TAGS[Number(id.slice(-2))-1]) || id;

@@ -1,9 +1,10 @@
+import {lockPoint} from './hair-lock.js';
 import {tiedStrip} from './tied-strip.js';
 import {streamerEnds} from './braid-streamers.js';
 import * as T from '../vendor/three/build/three.module.js';
 
 import {attachmentFor,defaultAttachment,placementMatrix,pointOnScalp} from './braid-placement.js';
-import {SCALP_CENTER,scalpSurfacePoint,scalpSurfaceNormal} from './scalp-surface.js';
+import {SCALP_CENTER,scalpSurfacePoint,projectOntoScalp} from './scalp-surface.js';
 
 const tau=Math.PI*2;
 const clamp=T.MathUtils.clamp;
@@ -75,10 +76,11 @@ function plaitFall(p,base,length,index){
   const radius=Math.hypot(base.x,base.z-SCALP_CENTER.z);
   const spread=scalar(p.fall_spread,.185,0,.36);
   const wave=scalar(p.fall_wave,.25,0,1);
-  const reach=front?.20:-.26;
+  const low=p.gather_nape&&p.style==='double';
+  const reach=front?(low?.156:.20):-.26;
   return u=>{
     const drop=length*u,y=base.y-drop;
-    const around=smooth(drop,0,Math.max(.23,base.y+.14));
+    const around=smooth(drop,0,Math.max(.243,base.y+.17));
     // A centred plait passes beside the jaw first and only turns inward
     // below the collar, even when the scalp anchor was set at the nape.
     const lateral=front?T.MathUtils.lerp(Math.max(.18,spread),spread,smooth(-y,.055,.52)):spread;
@@ -87,13 +89,81 @@ function plaitFall(p,base,length,index){
     const dz=reach+(front?1:-1)*(.032*hip-.016*bust)-SCALP_CENTER.z;
     const angle=T.MathUtils.lerp(startAngle,targetAngle,around);
     const r=T.MathUtils.lerp(radius+.035*Math.sin(Math.PI*around),Math.hypot(lateral,dz),around);
+    if(low&&front){
+      // Leave the hair mass behind the ear, then clear the jaw before folding
+      // forward over the collar. The tail hangs vertically rather than curling back.
+      const seat=smooth(-y,-.025,.24);
+      const s=T.MathUtils.lerp(Math.max(.231,spread),spread,seat);
+      const across=reach+.023*hip-.007*bust;
+      const x=T.MathUtils.lerp(Math.abs(base.x),s,around)+.020*Math.sin(Math.PI*around);
+      const fall=wave*seat;
+      return v(side*(x+fall*(.037*Math.sin(drop*6+index*.48)+.085*smooth(-y,.18,.66))),
+        y,T.MathUtils.lerp(base.z,across,smooth(drop,.025,.30))+.012*fall*Math.cos(drop*5+index));
+    }
     const sway=wave*around;
     return v(side*(r*Math.sin(angle)+.056*sway*Math.sin(drop*8.2+index*.67)),y,
       SCALP_CENTER.z+r*Math.cos(angle)+.018*sway*Math.cos(drop*6+index));
   };
 }
 
-// All non-crown guide coordinates are local to the game's animated Head bone.
+// Reconstruct the 50 knots and cubic handles of double-yak.tres as in
+// tools/build_braid_styles.gd. Keep the two turns separate until the rear
+// crossover. The slot transform matches mosuo_ensemble.glb in Head space.
+function mosuoPath(){
+  const knots=[];
+  for(let i=0;i<=48;i++){
+    const turn=i/24,a=-Math.PI+tau*turn,upper=smooth(turn,.87,1.10);
+    knots.push(v(Math.sin(a)*(.345-.045*upper),.42+.215*upper+.045*Math.cos(a)+.025*Math.sin(a),
+      Math.cos(a)*(.32-.04*upper)));
+  }
+  knots.push(v(-.06,.60,-.19));
+  const slot=new T.Matrix4().makeRotationFromEuler(new T.Euler(-8*Math.PI/180,0,-4*Math.PI/180,'YXZ'));
+  slot.setPosition(0,.055,-.025);
+  const tangents=knots.map((_,i)=>knots[Math.min(49,i+1)].clone().sub(knots[Math.max(0,i-1)]).divideScalar(6));
+  const path=new T.CurvePath();
+  for(let i=0;i<49;i++){
+    const a=knots[i],b=knots[i+1];
+    path.add(new T.CubicBezierCurve3(a,a.clone().add(tangents[i]),b.clone().sub(tangents[i+1]),b));
+  }
+  // Match the phase of the low and high rings when blending the profiles.
+  return Array.from({length:321},(_,i)=>{
+    const k=49*i/320,j=Math.min(48,Math.floor(k));
+    return path.curves[j].getPoint(k-j).applyMatrix4(slot);
+  });
+}
+const mosuoKnots=mosuoPath();
+
+// Place each turn on the measured cap, including after moving its pole.
+// Close the spiral at the back, burying the loose ends under the adjacent turn.
+function crownGuide(p,profile){
+  const loops=Math.round(scalar(p['圈数'],2,1,4));
+  const width=scalar(p['辫半宽 / m'],.12,.003,.22);
+  const depth=scalar(p['径向厚度 / m'],.06,.003,.19);
+  const matrix=placementMatrix(p),points=[];
+  const step=Math.min(.75/Math.max(1,loops-1),width*4.6);
+  const count=160*loops;
+  for(let i=0;i<=count;i++){
+    const u=i/count,turn=u*(loops+.09);
+    const angle=Math.PI+tau*turn;
+    const climb=clamp(turn-.5,0,loops-1);
+    const lat=.82+.17*Math.cos(angle)+step*(climb-(loops-1)*.45);
+    const seat=smooth(turn,0,.11)*smooth(loops+.09-turn,0,.11);
+    const clearance=depth*(.32*seat-.92*(1-seat));
+    const pt=projectOntoScalp(scalpPoint(angle,lat).applyMatrix4(matrix),clearance);
+    if(profile)pt.lerp(mosuoKnots[i].clone().applyMatrix4(matrix),profile);
+    points.push(pt);
+  }
+  const guide=curve(points);
+  if(profile){
+    const up=v(0,1,0).applyEuler(new T.Euler(-8*Math.PI/180,0,-4*Math.PI/180,'YXZ'));
+    guide.crownUp=up.transformDirection(matrix);
+    guide.crownMix=profile;
+    guide.arcLengthDivisions=768;
+  }
+  return guide;
+}
+
+// All built-in guides are local to the animated Head bone.
 function designGuides(p){
   const length=scalar(p.length,.68,.12,1.7);
   const loops=Math.round(scalar(p['圈数'],2,1,4));
@@ -238,8 +308,23 @@ function designGuides(p){
         points.push(scalpPoint(az,1.23-f*1.12,-.005+.008*smooth(f,.05,.4)));
       }
     }
+    let nape;
     const plait=p.style==='double'||p.style==='single';
-    if(placed&&plait){
+    if(p.gather_nape&&plait){
+      // This style is gathered at the nape, not braided across the crown.
+      const ap=attachmentFor(p);
+      const azimuth=num===1?ap.azimuth:side*Math.abs(ap.azimuth);
+      const root=pointOnScalp(azimuth,ap.elevation,-.032);
+      // The mesh ends in a flat arc at y=.091. The first crossing belongs
+      // below it. Keep high, hand-picked attachments available in the editor.
+      const low=smooth(-ap.elevation,9,24);
+      if(low>0){
+        const a=T.MathUtils.degToRad(azimuth);
+        root.lerp(v(.221*Math.sin(a),.052,.244*Math.cos(a)-.022),low);
+        nape={a,low,side,num};
+      }
+      points=[root];
+    }else if(placed&&plait){
       const matrix=placementMatrix(p,side<0?-1:1);
       points.forEach(pt=>pt.applyMatrix4(matrix));
     }
@@ -273,6 +358,7 @@ function designGuides(p){
     }
     const guide=curve(points);
     guide.motionRoot=base.clone();
+    guide.nape=nape;
     return guide;
   });
 }
@@ -300,6 +386,10 @@ export function sampleBraidGuide(guide,steps,{crown=false,style='single',drape}=
       const axis=Math.abs(along.z)<.9?v(0,0,1):v(1,0,0);
       outward=axis.addScaledVector(along,-along.dot(axis));
     }
+    if(guide.crownUp){
+      const radial=along.clone().cross(guide.crownUp).normalize();
+      outward.normalize().lerp(radial,guide.crownMix);
+    }
     const y=outward.normalize(),x=y.clone().cross(along).normalize();
     return {point,along,x,y,matrix:new T.Matrix4().makeBasis(x,y,along).setPosition(point)};
   });
@@ -316,12 +406,12 @@ export const hairInkTone=tone=>1+(tone-1)*.62;
 
 function surface(buf,frames,sides,tint,hair=false,capTip=false){
   const base=buf.positions.length/3;
-  frames.forEach(({center,x,y,rx,ry,shade},i)=>{
+  frames.forEach((f,i)=>{
     for(let j=0;j<sides;j++){
       const a=tau*j/sides;
-      const pt=center.clone().addScaledVector(x,rx*Math.cos(a)).addScaledVector(y,ry*Math.sin(a));
+      const pt=lockPoint(f,a);
       buf.positions.push(pt.x,pt.y,pt.z);
-      const plate=shade(i,j,a);
+      const plate=f.shade(i,j,a);
       const tone=hair?hairInkTone(plate):plate;
       buf.colors.push(tint.r*tone,tint.g*tone,tint.b*tone);
       if(i===frames.length-1)continue;
@@ -334,6 +424,43 @@ function surface(buf,frames,sides,tint,hair=false,capTip=false){
     for(let j=1;j<sides-1;j++)buf.indices.push(last,last+j,last+j+1);
   }
 }
+// A fan of swept-back hair bridges the straight cut of HairCap and the
+// nape. Each side starts buried in the cap, sweeps over its lower edge and
+// converges into the first interlace. This part stays pinned with the head.
+function addNape(buf,guide,width,depth,tint,fiber){
+  const {a,low,side,num}=guide.nape,root=guide.motionRoot;
+  const across=v(Math.cos(a),0,-Math.sin(a)),out=v(Math.sin(a),0,Math.cos(a));
+  const base=buf.positions.length/3,cols=num===1?76:40,rows=25;
+  const mid=num===1?Math.PI:side*2.39,span=num===1?1.49:.763;
+  for(let i=0;i<=rows;i++){
+    const u=i/rows;
+    for(let j=0;j<=cols;j++){
+      const f=j/cols*2-1,phi=mid+span*f;
+      const edge=1-f*f;
+      const sweep=smooth(u,.26,1);
+      const comb=Math.cos(29*f+.9*Math.sin(4*u+f));
+      const h=.257-.166*Math.min(1,u/.70);
+      const rx=.307-.065*((.29-h)/.199)**2;
+      const rz=.318-.064*((.29-h)/.199)**2;
+      const push=-.019+.032*smooth(u,.04,.50)*edge+.002*comb;
+      const pt=v((rx+push)*Math.sin(phi),h,(rz+push)*Math.cos(phi)-.022);
+      const end=root.clone().addScaledVector(across,f*width*1.07)
+        .addScaledVector(out,depth*(edge*1.15-.5));
+      end.y+=.008-.035*edge;
+      const pull=sweep**2;
+      pt.lerp(end,pull).addScaledVector(out,.028*edge*Math.sin(Math.PI*sweep));
+      pt.lerp(root,1-low);
+      buf.positions.push(pt.x,pt.y,pt.z);
+      const ink=1+fiber*.085*comb-.12*sweep*(1-edge);
+      buf.colors.push(tint.r*ink,tint.g*ink,tint.b*ink);
+      if(i&&j){
+        const k=base+i*(cols+1)+j;
+        buf.indices.push(k-cols-2,k-1,k,k,k-cols-1,k-cols-2);
+      }
+    }
+  }
+}
+
 // Sample the convex outline of the actual locks at the tie, including yarn thickness.
 function addHairTie(buf,p,basis,locks){
   const {point,x,y,along}=basis;
@@ -363,7 +490,7 @@ function addHairTie(buf,p,basis,locks){
       for(const f of lock.frames){
         const ring=Array.from({length:lock.sides},(_,i)=>{
           const a=tau*i/lock.sides;
-          const q=f.center.clone().sub(point).addScaledVector(f.x,f.rx*Math.cos(a)).addScaledVector(f.y,f.ry*Math.sin(a));
+          const q=lockPoint(f,a).sub(point);
           return v(q.dot(x),q.dot(y),q.dot(along));
         });
         for(let i=0;i<ring.length;i++){
@@ -462,8 +589,9 @@ function geometry(buf){
 export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
   const supplied=p.guide_curve;
   const crown=!supplied && (!p.style||p.style==='crown');
-  if(crown&&!crownPath)throw new Error('盘辫需要游戏头饰路径');
-  let guides=crown?[crownPath]:supplied?[]:designGuides(p);
+  const externalCrown=crown&&!!crownPath;
+  const profile=crown&&!externalCrown&&Number(p['圈数'])===2?scalar(p.crown_profile,0,0,1):0;
+  let guides=crown?[crownPath||crownGuide(p,profile)]:supplied?[]:designGuides(p);
   if(supplied){
     const guide=Array.isArray(supplied)?curve(supplied.map(pt=>pt.isVector3?pt.clone():new T.Vector3(...pt))):supplied;
     if(!guide?.getSpacedPoints || guide.getLength()<1e-7)throw Error('导引线需要两个以上相异点');
@@ -482,6 +610,7 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
   const pitch=scalar(p.twist_pitch??p['交叉节距 / m'],.35,.04,.8);
   const bias=scalar(p.pitch_bias,0,-.6,.6);
   const plait=n===3&&['single','double'].includes(p.style);
+  const gathered=plait&&p.gather_nape&&!supplied;
   const gain=scalar(p['单股粗细倍率'],1,.1,2.5), phase=scalar(p['交叉相位 / °'],0,-360,360)/360;
   const fiber=scalar(p['纤维纹理强度'],.5,0,1),puff=scalar(p.puffiness,0,0,1);
   const taper=scalar(p.taper,.55,-1,1),feed=scalar(p.feed_mask,0,0,1);
@@ -491,6 +620,8 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
     return hairShade;
   }
   const ribbon=p.ribbon_slot==null?-1:Number(p.ribbon_slot);
+  // Put all stationary nape fans before the contiguous motion ranges.
+  for(const guide of guides)if(guide.nape)addNape(buf,guide,width,depth,new T.Color(p.发色||tintHair),fiber);
   for(let gi=0;gi<guides.length;gi++){
     const guide=guides[gi],length=guide.getLength();
     if(guide.motionRoot){
@@ -500,11 +631,11 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
       motionRanges.push({start:buf.positions.length/3,root:guide.motionRoot.toArray(),
         pivots:hanging.getSpacedPoints(count).map(pt=>pt.toArray())});
     }
-    const samplesPerCycle=mode==='fishtail'?22:plait?42:30;
-    const sides=plait?12:8;
+    const samplesPerCycle=mode==='fishtail'?28:n===3?48:32;
+    const sides=guides.length>10?10:guides.length>3?16:28;
     const detailBudget=Math.max(24,Math.floor(175000/(guides.length*n*sides)));
-    const steps=Math.max(24,Math.min(detailBudget,1000,Math.ceil(length/pitch*samplesPerCycle)));
-    const {frames:moving,endTransform}=sampleBraidGuide(guide,steps,{crown,style:p.style,
+    const steps=Math.max(profile?768:24,Math.min(detailBudget,1000,Math.ceil(length/pitch*samplesPerCycle)));
+    const {frames:moving,endTransform}=sampleBraidGuide(guide,steps,{crown:externalCrown,style:p.style,
       drape:plait&&!supplied?(p.drape||'front'):null});
     ends.push(endTransform);
     const tieActive=['plain','bow','single-loop','streamers'].includes(p.tie_style);
@@ -559,37 +690,56 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
     for(let strand=0;strand<n;strand++){
       const material=p.strand_materials?.[strand];
       const isRibbon=material?material.material==='ribbon':strand===ribbon;
+      const isHair=!isRibbon&&material?.material!=='yarn';
       const weight=material?.material==='yarn'?scalar(material.thickness,1,.5,2):1;
       const tint=material?.color?new T.Color(material.color):isRibbon?tintRibbon:tintHair;
       const frames=moving.map(({point,x,y},i)=>{
         const u=i/steps;
         const t=loose?Math.min(u,tieU):u;
         const cycles=length*t*(1+bias*(t-1))/pitch;
-        const [lane,z]=displacement(mode,rows,n,strand,cycles,phase);
+        const [lane,z]=displacement(mode,rows,n,strand,cycles,phase+(gathered?gi*.08:0));
         const feedAt=typeof p.feed_mask==='function'?scalar(p.feed_mask(u),0,0,1):feed;
         const startGain=1-feedAt*(1-smooth(u,0,.46))*.8;
-        const rootBlend=!crown && !supplied && ['single','double','array'].includes(p.style)?.42+.58*smooth(u,0,.11):1;
+        const rootBlend=gathered?1.06-.06*smooth(u,0,.14):!crown && !supplied && ['single','double','array'].includes(p.style)?.42+.58*smooth(u,0,.11):1;
         const tip=1-Math.min(.94,(plait?1.25:.60)*Math.max(0,taper))*smooth(u,plait?.93:.965,1);
-        const scale=cinchScale(i)*density*startGain*rootBlend*(1-taper*smooth(u,plait?.34:.7,1))*tip*(1+puff*.4);
+        const narrowing=(1-taper*smooth(u,plait?.34:.7,1))*tip;
+        const tucked=1-.58*smooth(u,.94,1);
+        const scale=cinchScale(i)*density*startGain*rootBlend*(1+puff*.4)*
+          T.MathUtils.lerp(narrowing,tucked-.54*(taper-.36)*smooth(u,.7,1),profile);
         const release=loose?smooth(u,tieU,1):0;
         const fan=plait?0:release*Math.min((1-tieU)*length*.32,width*2)*density;
-        const offset=width*(plait?.68:mode==='twist'?.47:.70)*scale+fan, lift=depth*.64*scale+fan*.6;
-        const center=point.clone().addScaledVector(x,lane*offset).addScaledVector(y,z*lift);
+        const feather=plait&&isHair&&taper>0&&!tieActive?smooth(u,.88,1):0;
+        const tail=plait&&isHair?Math.max(release,feather):0;
+        const gather=isHair&&gathered?smooth(length*u,0,.085):1;
+        const laneScale=plait?.62:mode==='twist'?.47:.68-.06*profile;
+        const offset=width*laneScale*scale+fan, lift=depth*(.64-.02*profile)*scale+fan*.6;
+        const cross=T.MathUtils.lerp(lane,(strand-1)*(1.03-.78*feather),tail);
+        const mirror=gathered&&p.style==='double'&&gi===0?-1:1;
+        const center=point.clone().addScaledVector(x,cross*offset*mirror*(.73+.27*gather))
+          .addScaledVector(y,z*lift*(1-.85*tail)*gather);
         if(plait&&loose&&u>tieU){
-          // Unbraided ends stay in one lock, with staggered, feathered tips.
           const q=(u-tieU)/(1-tieU);
-          center.addScaledVector(x,width*.13*Math.sin(q*3+gi)*release)
-            .addScaledVector(moving[i].along,-width*.28*release*(strand===1?0:strand===2?1:.5));
+          center.addScaledVector(x,width*.19*Math.sin(q*3+gi)*release)
+            .addScaledVector(moving[i].along,-width*.47*release*(strand===1?0:strand===2?1:.5));
         }
         const r=width*scale*gain*weight*(mode==='fishtail'?1.35/n:plait?.47:mode==='twist'?.53:.45);
-        const rx=isRibbon?r*1.1:r,ry=isRibbon?Math.max(.0008,r*.13):r*.86;
+        const flow=1.65*strand+.78*Math.sin(9*u+gi)+.46*lane;
+        const fold=(1-tail)*gather;
+        const spread=1+.2*fold*Math.abs(lane)+.07*Math.sin(flow+2*u);
+        const tipScale=1-.96*tail**4;
+        const rx=isRibbon?r*1.1:isHair?T.MathUtils.lerp(r*1.13*spread*tipScale,width*scale*gain*.46*1.12,profile):r;
+        const ry=isRibbon?Math.max(.0008,r*.13):isHair?
+          T.MathUtils.lerp(depth*scale*gain*(mode==='fishtail'?.51:.70)*(1-.23*Math.abs(lane)*fold)*tipScale,width*scale*gain*.46*.82,profile):r*.86;
+        const hair=isHair?{flow,fiber,profile,bend:mirror*lane*fold,tip:tail**3,along:moving[i].along,
+          tailLength:Math.min(width*.96,length*(1-tieU)*.29)}:null;
         const guideShade=p.style==='array'?.94+.06*Math.sin(gi*2.39996):1;
-        const lockTone=a=>plait
-          ? .56+.53*Math.sin(a)+.51*z+.86*Math.max(0,Math.sin(a+.42))**10
-          : Math.cos(a-.6)>.1?1:.70;
-        const shade=(_i,j,a)=>materialShade(material,lockTone(a),a,u)*guideShade*(1-.035*(strand%3))*
-          (1-fiber*(.09+.065*Math.sin(j*2.4+i*.055)*Math.sin(j*5.3)));
-        return {center,x,y,rx,ry,shade};
+        const shade=(_i,j,a)=>{
+          const face=Math.sin(a),ridge=Math.cos(6*a+flow);
+          const seam=Math.abs(face)<.43?.32:0;
+          const ink=1+.09*Math.sin(flow)+.57*z*face*fold-seam+.24*fiber*ridge;
+          return materialShade(material,ink,a,u)*guideShade;
+        };
+        return {center,x,y,rx,ry,shade,hair};
       });
       if(isRibbon && Number(p.ribbon_tail)>0){
         const last=frames.at(-1),dir=moving.at(-1).along;
@@ -612,7 +762,24 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
           matrix:new T.Matrix4().makeBasis(side,along.clone().cross(side),along).setPosition(f.center)};
       })});
       if(tieActive)tieLocks.push(section(frames,isRibbon?4:sides));
-      surface(buf,frames,isRibbon?4:sides,tint,!isRibbon,taper<0||plait);
+      surface(buf,frames,isRibbon?4:sides,tint,isHair,taper<0||plait);
+      if(isHair&&loose&&plait&&tieIndex+5<steps){
+        // Tufts emerge from inside the bound lock. Their varying lengths and
+        // curl leave a broken, soft outline beyond the end of the main plait.
+        for(let k=0;k<5;k++){
+          const phase=k*2.4+strand*3.1;
+          const tufts=frames.slice(tieIndex).map((f,j)=>{
+            const q=j/(steps-tieIndex),splay=smooth(q,.05,.95);
+            const w=width*(1-.75*taper),a=phase+.34*Math.sin(q*4+gi);
+            const center=f.center.clone().addScaledVector(f.x,w*.36*splay*Math.cos(a))
+              .addScaledVector(f.y,w*.29*splay*Math.sin(a))
+              .addScaledVector(moving[tieIndex+j].along,w*(.6+.45*Math.sin(phase))*splay);
+            const radius=w*.17*Math.sin(Math.PI*q)**.8;
+            return {center,x:f.x,y:f.y,rx:radius,ry:radius*.53,shade:()=>.92+.2*Math.cos(phase)};
+          });
+          surface(buf,tufts,6,tint,true);
+        }
+      }
     }
     if(tieActive)addHairTie(buf,p,moving[tieIndex],tieLocks);
     // Scalp feed draws small oblique pickups from the surrounding cap into alternating crossovers.
@@ -647,7 +814,7 @@ export function buildBraidAssembly(p,crownPath=null,{onStrand}={}){
     motionRanges[i].count=(motionRanges[i+1]?.start??buf.positions.length/3)-motionRanges[i].start;
   }
   const result=geometry(buf);
-  result.userData.attachment=supplied?'guide':crown?'HeadwearSlot':'Head';
+  result.userData.attachment=supplied?'guide':externalCrown?'HeadwearSlot':'Head';
   result.userData.endTransforms=ends;
   result.userData.accessoryTransform=accessoryTransform;
   result.userData.ribbonMotion=buf.ribbons;

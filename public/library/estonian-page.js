@@ -1,3 +1,4 @@
+import {matchBraidHair} from './avatar-flat.js';
 import {nodeDownloads} from './asset-detail-ui.js';
 import {moveShoulder,poseBlouseArm} from './shoulder-motion.js';
 import {readKaisedBake} from './kaised-bake.js';
@@ -117,6 +118,7 @@ async function mount(root,signal,id){
    if(!avatar)return;
    dispose(group);
    if(special){
+     if(part.hairColor)matchBraidHair(avatar,part.hairColor);
      dispose(headdress);
      headdress=new T.Group();
      avatar.getObjectByName('Head').add(headdress);

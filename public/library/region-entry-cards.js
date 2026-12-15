@@ -2,7 +2,7 @@ import {recordHref,geography} from './geography.js';
 import {catalogText} from './catalog-type.js';
 import {plateImage} from './plate-figure.js';
 
-const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 export function recordCard(record){
   const file=plateImage(record);

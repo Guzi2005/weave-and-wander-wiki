@@ -1,3 +1,4 @@
+import {ethnicBranches} from './ethnic-branches.js';
 import {readPageJSON} from './read-page-json.js';
 import {geographicId,geography,recordHref} from './geography.js';
 import {researchEntryHref} from './research-routes.js';
@@ -40,7 +41,7 @@ export function createProjectLibrary(view,{readOnly=false}={}){
          if(canonicalRecord!=='WW-MOS-001-P01')mountRelationEntry(root,recordHref(canonicalRecord));
        } else if(id.startsWith('culture:')){
          mountRelationEntry(root,topicRoute(routeTopic(id)));
-       } else if(instance.knowledge.ethnicMap.has(id)||instance.knowledge.provinceMap.has(id)){
+       } else if(instance.knowledge.ethnicMap.has(id)||ethnicBranches.some(b=>b.id===id)||instance.knowledge.provinceMap.has(id)){
          mountRelationEntry(root,tagHref(id));
        }
        instance.toc.mount(id,root);

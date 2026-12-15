@@ -3,6 +3,7 @@ import {ukrainianCloth} from './ukrainian-cloth.js';
 import {fabrics,leathers} from './estonian-model.js';
 import {simunaLook,simunaFabric} from './simuna.js';
 const estonianChoices=[...fabrics,simunaFabric].map(f=>[f.id,f.label]);
+import {winterHat,defaultHat} from './buryat-tassel-model.js';
 import {rainLook,rainSets,yudenModes} from './buryat-presets.js';
 const wholeGarments = ['qipao','aoqun','chaobu'];
 const rainChoices = rainSets.map(set=>[set.id,set.label]);
@@ -96,7 +97,7 @@ const ENSEMBLES = [
   ['estonian','爱沙尼亚民间舞',{top:'estonian',bottom:'estonian',shoes:'pastlad',sockLength:'knee',sockColor:'#f2eee8',waistKnot:'off',legWarmers:'none'}],
   ['buryat','布里亚特雨具',rainLook],
   ['default', '默认装扮', { top: 'default', bottom: 'default', shoes: 'default' }],
-  ['mosuo', '摩梭套装', { top: 'mosuo', bottom: 'mosuo', shoes: 'mosuo' }],
+  ['mosuo', '摩梭套装', { top: 'mosuo', bottom: 'mosuo', shoes: 'mosuo', braidStyle:'double-mosuo' }],
   ['ukrainian', '乌克兰套装', { top: 'ukrainian', bottom: 'ukrainian', shoes: 'ukrainian' }],
   ['basic', '基础套装', { top: 'basic', bottom: 'basic', shoes: 'basic' }],
   ['lhasa', '拉萨博拉', { top: 'lhasa', bottom: 'lhasa', shoes: 'basic' }],
@@ -572,12 +573,21 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     if (activeTab === 'skin') return swatchesHTML('skinColor', '肤色', PALETTES.skinColor, '#e9bfa9');
     if (activeTab === 'hair') {
       return swatchesHTML('hairColor', '发色', PALETTES.hairColor, '#252026')
-        + choicesHTML('braidStyle', '发辫与发髻（节点样式）', BRAID_STYLE_CHOICES, 'default');
+        + choicesHTML('braidStyle', '发辫与发髻（节点样式）', BRAID_STYLE_CHOICES, 'default')
+        + (state.braidStyle?.startsWith('double-')&&['yak','mosuo','loose','dense','soft'].includes(state.braidStyle.slice(7))
+          ? rangeHTML('crownProfile','双盘辫轮廓 · 贴头至摩梭原式',0,1,.01,state.braidStyle==='double-mosuo'?1:0) : '');
     }
     if (activeTab === 'hat') {
       return choicesHTML('hat', '帽饰（节点样式）', HAT_CHOICES, 'none')
         + (state.hat==='yuden'?choicesHTML('yudenMode','戴法',yudenModes,state.top==='chaobu'?rainLook.yudenMode:'chin')+choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
-        + (state.hat==='buryat-tassel'?swatchesHTML('tasselColor','缨穗',PALETTES.textile,'#c92325'):'')
+        + (state.hat==='buryat-tassel'?choicesHTML('tasselStyle','帽款',[['dark','深色毛边'],['white','白色卷毛']],'dark')
+          +choicesHTML('tasselEarCut','护耳裁形',[['arc','连弧式'],['lobe','耳罩式']],'arc')
+          +(state.tasselEarCut==='lobe'?rangeHTML('tasselEarOffset','耳罩前后位置',-18,18,1,0,'°')
+            +rangeHTML('tasselEarDepth','耳罩垂深',.5,1.4,.01,1,'×'):'')
+          +choicesHTML('tasselFlaps','护耳',[['up','翻起'],['down','放下']],'up')
+          +rangeHTML('tasselFurTurn','毛边翻出距离',0,2,.01,1,'×')
+          +rangeHTML('tasselLength','缨长',.65,2.4,.01,state.tasselStyle==='white'?winterHat.cordLength:1,'×')
+          +swatchesHTML('tasselColor','缨穗',PALETTES.textile,(state.tasselStyle==='white'?winterHat:defaultHat).cord):'')
         + (state.hat && state.hat !== 'none' ? swatchesHTML('hatColor', '帽身配色', PALETTES.textile, '') : '');
     }
     if (activeTab === 'headband') {
@@ -712,9 +722,13 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
   }
 
   function setField(key, val) {
+    if(key==='braidStyle'||key==='ensemble')delete state.crownProfile;
+    if(key==='braidStyle'&&val!=='default')delete state.simunaBraid;
+    if(key==='simunaBraid'&&val==='on')delete state.braidStyle;
     if (key === 'ensemble') {
       const found = ENSEMBLES.find(([id]) => id === val);
       if (found) {
+        if(state.top==='mosuo'&&state.braidStyle==='double-mosuo')delete state.braidStyle;
         if(val==='buryat')delete state.hatColor;
         else if(state.top==='chaobu'){
           if(state.hat==='yuden')delete state.hat;

@@ -283,7 +283,8 @@
     },
     {
       "id": "buryat-tassel",
-      "label": "红缨角帽",
+      "label": "红缨角帽 · 布里亚特冬帽",
+      "record_id": "WW-BUR-004",
       "group": "hats",
       "image": "/assets/node-styles/buryat-tassel.webp",
       "parameters": {}

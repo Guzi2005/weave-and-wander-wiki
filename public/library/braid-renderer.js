@@ -1,6 +1,7 @@
+import {costumeInk,braidMaterial} from './avatar-flat.js';
 import * as T from '../vendor/three/build/three.module.js';
-import {buildBraidAssembly,hairInkTone} from './braid-assembly.js';
-import {coordinatesFromHeadLocal,placementMatrix} from './braid-placement.js';
+import {buildBraidAssembly} from './braid-assembly.js';
+import {coordinatesFromHeadLocal} from './braid-placement.js';
 import {createAvatarAppearance} from './avatar-appearance.js';
 import {createAvatarOutfit} from './avatar-outfit.js';
 import {mountViewer} from '../viewer.js';
@@ -8,117 +9,6 @@ import {buildRibbonColliders} from './ribbon-contact.js';
 import {createBraidMotion} from './braid-motion.js';
 import {bunAccessory} from './braid-catalog.js';
 import {mountBraidViewport} from './braid-viewport.js';
-
-const up = new T.Vector3(0,1,0);
-const paperLight = new T.Vector3(-.55,.8,.65);
-const tau = 2*Math.PI;
-// Older node datasets predate the two working parameters; keep their geometry unchanged.
-const fallback = {
-  '圈数':2, '编织股数':3, '辫半宽 / m':.12, '交叉节距 / m':.35,
-  '径向厚度 / m':.06, '单股粗细倍率':1, '交叉相位 / °':0, '纤维纹理强度':.5
-};
-const param = (p,key) => {
-  const value=Number(p[key]);
-  return Number.isFinite(value)?value:fallback[key];
-};
-
-// Mirror doll_costume.gdshader on the viewer's unlit pigment materials.
-function costumeInk(material) {
-  material.onBeforeCompile = shader => {
-    const varyings = 'varying vec3 inkPosition; varying vec3 inkNormal;\n';
-    shader.vertexShader = varyings + shader.vertexShader.replace('#include <project_vertex>', `
-      #include <project_vertex>
-      inkPosition = position;
-      inkNormal = mat3(modelMatrix) * normal;
-    `);
-    shader.fragmentShader = varyings + shader.fragmentShader.replace('#include <opaque_fragment>', `
-      float grain = fract(sin(dot(floor(inkPosition*220.),vec3(17.13,91.17,43.71)))*43758.5453);
-      float fade = 1.-smoothstep(.35,1.1,length(fwidth(inkPosition*220.)));
-      float level = clamp((dot(normalize(inkNormal),normalize(vec3(-.55,.8,.65)))+.45)/1.4,0.,1.);
-      outgoingLight *= (.94+.06*floor(level*2.)/2.)*(1.+(grain-.5)*.075*fade);
-      #include <opaque_fragment>
-    `);
-  };
-}
-
-// Godot serializes each Curve3D knot as incoming handle, outgoing handle, position.
-async function loadKnots(id, signal) {
-  const response = await fetch('/assets/node-styles/'+id+'.tres',{signal});
-  if(!response.ok)throw Error('盘辫路径读取失败');
-  const values = /"points": PackedVector3Array\(([^)]+)\)/.exec(await response.text())[1].split(',').map(Number);
-  const knots=[];
-  for(let i=0;i<values.length;i+=9)knots.push({
-    incoming:new T.Vector3().fromArray(values,i),outgoing:new T.Vector3().fromArray(values,i+3),
-    position:new T.Vector3().fromArray(values,i+6)
-  });
-  return knots;
-}
-
-function centerPath(knots, loops) {
-  const points=[...knots];
-  if(loops===3){
-    // Extend the second wrap along its existing ellipse before the tucked end.
-    const lift=.13;
-    const lastTurn=knots.slice(25,49).map(k=>({...k,position:k.position.clone().addScaledVector(up,lift)}));
-    const last=knots.at(-1);
-    points.splice(-1,1,...lastTurn,{...last,position:last.position.clone().addScaledVector(up,lift)});
-  }
-  const path=new T.CurvePath();
-  for(let i=1;i<points.length;i++){
-    const a=points[i-1],b=points[i];
-    path.add(new T.CubicBezierCurve3(a.position,a.position.clone().add(a.outgoing),b.position.clone().add(b.incoming),b.position));
-  }
-  return path;
-}
-
-// Port of PathBraid.build_geometry: interlaced elliptic orbits in model metres.
-function plait(path, p) {
-  const broad=param(p,'圈数')>1, width=Math.max(.01,param(p,'辫半宽 / m'));
-  const depth=Math.max(.01,param(p,'径向厚度 / m'));
-  const pitch=Math.max(.05,param(p,'交叉节距 / m')), count=Math.max(2,Math.round(param(p,'编织股数')));
-  const fiber=T.MathUtils.clamp(param(p,'纤维纹理强度'),0,1);
-  const thickness=T.MathUtils.clamp(param(p,'单股粗细倍率'),.25,2);
-  const phase=T.MathUtils.degToRad(param(p,'交叉相位 / °'));
-  const length=path.getLength();
-  const samples=Math.ceil(length/pitch*20), sides=12;
-  const axis=path.computeFrenetFrames(samples,false);
-  const frames=Array.from({length:samples+1},(_,i)=>{
-    const t=i/samples,along=path.getTangent(t);
-    const x=broad?up.clone().addScaledVector(along,-along.y).normalize():axis.normals[i];
-    return {position:path.getPoint(t),x,y:along.clone().cross(x),taper:1-.58*T.MathUtils.smoothstep(t,broad?.94:.88,1)};
-  });
-  const vertices=[],colors=[],indices=[];
-  for(let strand=0;strand<count;strand++){
-    const centers=frames.map((frame,i)=>{
-      const theta=tau*(length*i/samples/pitch+strand/count)+phase;
-      return frame.position.clone().addScaledVector(frame.x,Math.sin(theta)*width*.62*frame.taper)
-        .addScaledVector(frame.y,Math.sin(theta*2)*depth*.62*frame.taper);
-    });
-    const base=vertices.length/3;
-    for(let i=0;i<=samples;i++){
-      const tangent=centers[Math.min(samples,i+1)].clone().sub(centers[Math.max(0,i-1)]).normalize();
-      const x=frames[i].x.clone().addScaledVector(tangent,-frames[i].x.dot(tangent)).normalize();
-      const y=tangent.clone().cross(x);
-      for(let j=0;j<sides;j++){
-        const angle=tau*j/sides;
-        const offset=x.clone().multiplyScalar(1.12*Math.cos(angle)).addScaledVector(y,.82*Math.sin(angle));
-        const point=centers[i].clone().addScaledVector(offset,width*(broad?.46:.5)*frames[i].taper*thickness);
-        vertices.push(point.x,point.y,point.z);
-        const shade=(1-strand%3*.07)*(broad&&offset.dot(paperLight)<.05?.67:1)*(1-fiber*(.11+.09*Math.sin(j*2.4+i*.035)*Math.sin(j*5.3)));
-        const tone=hairInkTone(shade);
-        colors.push(tone,tone,tone);
-        if(i<samples){
-          const a=base+i*sides+j,b=base+i*sides+(j+1)%sides;
-          indices.push(a,b,a+sides,b,b+sides,a+sides);
-        }
-      }
-    }
-  }
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();
-  return g;
-}
 
 const sectionNames=new Set(['shape','weave','ribbon','color']);
 
@@ -191,15 +81,13 @@ export function braidPortraitFrame(p,bounds=null,ends=[]){
 
 export function mountBraidRenderer(container,initialParams,signal) {
   mountBraidViewport(container,signal);
-  let params=initialParams, mesh, viewer, paths, shapeKey, pending=0,hairMotion;
+  let params=initialParams, mesh, viewer, shapeKey, pending=0,hairMotion;
   let mannequin,environment,bunMesh,bunKey;
   const hairMaterials=new Set();
-  const crownPlacement=new T.Matrix4();
   let previousStyle,previousFrameKey,restBounds,restEnds=[],appearanceAdapter,outfitAdapter,appearanceKey,savedBraidPose,savedBraidView;
   const rebuild=()=>{
     pending=0;
     if(!mesh)return;
-    const loops=Math.round(param(params,'圈数'));
     const {发辫色:braidColor,发色:hairColor,appearance={},node_section,motion,bun_accessory,ornament_yaw,ornament_height,ornament_scale,ornament_depth,...shape}=params;
     const nextAppearanceKey=JSON.stringify(appearance);
     if(nextAppearanceKey!==appearanceKey){
@@ -208,19 +96,12 @@ export function mountBraidRenderer(container,initialParams,signal) {
       appearanceKey=nextAppearanceKey;
     }
     const color=braidColor || hairColor || '#29252b';
-    const legacy=!params.style && !params.weave_mode;
-    mesh.material.color.set(legacy?color:0xffffff);
     for(const material of hairMaterials)material.color.set(hairColor || '#29252b');
-    const key=JSON.stringify([shape,legacy?'':color]);
+    const key=JSON.stringify([shape,color]);
     if(key!==shapeKey){
-      const crown=!params.style||params.style==='crown';
-      const path=crown?centerPath(paths[loops===1?0:1],loops):null;
-      const next=legacy?plait(path,params):buildBraidAssembly(params,path);
+      const next=buildBraidAssembly(params);
       mesh.geometry.dispose();mesh.geometry=next;
       hairMotion=createBraidMotion(next,params);
-      if(crown)mesh.matrix.copy(placementMatrix(params)).multiply(crownPlacement);
-      else mesh.matrix.identity();
-      mesh.matrix.decompose(mesh.position,mesh.quaternion,mesh.scale);
       next.computeBoundingBox();
       const boneOrigin=new T.Vector3(0,2.02,.035);
       restBounds=next.boundingBox.clone().applyMatrix4(mesh.matrix).translate(boneOrigin);
@@ -268,9 +149,7 @@ export function mountBraidRenderer(container,initialParams,signal) {
     }
     viewer?.invalidate();
   };
-  Promise.all(['legacy-single','double-yak'].map(id=>loadKnots(id,signal))).then(result=>{
-    if(signal.aborted)return;
-    paths=result;
+  if(!signal.aborted){
     const frame=braidPortraitFrame(params);
     viewer=mountViewer(container,{
       portraitArea:container.parentElement.querySelector('.braid-frame'),root:container,modelUrl:'/experience/profile-granddaughter.glb',staticPose:true,
@@ -307,21 +186,16 @@ export function mountBraidRenderer(container,initialParams,signal) {
         appearanceAdapter=createAvatarAppearance(model,costumeInk);
         outfitAdapter=createAvatarOutfit(model,{styleMaterial:costumeInk,invalidate:()=>{environment=null;if(mesh&&!pending)pending=requestAnimationFrame(rebuild);appearanceAdapter?.refitJewelry();viewer?.invalidate();},
           onError:error=>container.dispatchEvent(new CustomEvent('avatar-outfit-error',{bubbles:true,detail:error}))});
-        const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
-        costumeInk(material);
+        const material=braidMaterial();
         mesh=new T.Mesh(new T.BufferGeometry(),material);
         mesh.name='InteractivePathBraid';
-        const slot=model.getObjectByName('HeadwearSlot')||model.getObjectByName('Head');
-        slot.add(mesh);
-        model.updateMatrixWorld(true);
-        model.getObjectByName('Head').attach(mesh);
+        model.getObjectByName('Head').add(mesh);
         bunMesh=new T.Mesh(new T.BufferGeometry(),material);
         model.getObjectByName('Head').add(bunMesh);
-        mesh.updateMatrix();crownPlacement.copy(mesh.matrix);
         rebuild();
       }
     });
-  }).catch(error=>{if(!signal.aborted)container.textContent='盘辫加载失败：'+error.message;});
+  }
   signal.addEventListener('abort',()=>{cancelAnimationFrame(pending);outfitAdapter?.dispose();appearanceAdapter?.dispose();viewer?.cleanup();mesh=null;},{once:true});
   return next=>{params=next;if(mesh&&!pending)pending=requestAnimationFrame(rebuild);};
 }

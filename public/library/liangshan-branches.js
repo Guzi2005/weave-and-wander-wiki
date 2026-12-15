@@ -1,3 +1,4 @@
+import {branchFacts} from './ethnic-branches.js';
 import {regionCardGrid,regionSection} from './region-entry-cards.js';
 import {formatBookPages} from './book-pagination.js';
 import {localityMapHref} from './sichuan-divisions.js';
@@ -11,7 +12,6 @@ const link = (id,label) => '<a href="'+href(id)+'">'+escape(label)+'</a>';
 const book = regionCardGrid([{href:'#/asset/'+liangshanBookId,title:'《'+bookTitle+'》',cover:'/assets/books/liangshan-yi/cover.webp'}]);
 const section = (title,body) => '<section class="rm-knowledge-section"><h2>'+title+'</h2>'+body+'</section>';
 const reference = '<p><a href="https://xbsk.xcc.edu.cn/xcxyxbsk/article/pdf/20251028002" target="_blank" rel="noreferrer">曲木铁西、叶康杰《彝语漫水湾话音系及词汇语法特点研究》，《西昌学院学报（社会科学版）》2026 年第 1 期，p78。</a></p>';
-export const liangshanBranchLink = () => section('地方支系',link(liangshanId,'凉山彝族'));
 export function renderLiangshanBranch(id) {
   if (id !== liangshanId && !id.startsWith(liangshanId+'-')) return null;
   const place = localityEntries.find(row=>row.id===id);
@@ -21,7 +21,7 @@ export function renderLiangshanBranch(id) {
   const trail = [['服饰图鉴','#/atlas'],['彝族',href('ethnic-07')]];
   if (id!==liangshanId) trail.push(['凉山彝族',href(liangshanId)]);
   let html = breadcrumbHTML(...trail,name)+'<h1>'+name+'</h1>';
-  if (id===liangshanId) html += '<dl class="ich-facts"><dt>所属民族</dt><dd>'+link('ethnic-07','彝族')+'</dd><dt>条目类型</dt><dd>地方支系</dd></dl>';
+  if (id===liangshanId) html += branchFacts(id);
   if (branch) {
     const links = branch.places.map(n=>{
       const local = localityEntries.find(p=>p.name===n);

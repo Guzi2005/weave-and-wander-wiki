@@ -9,24 +9,46 @@ const base={
 };
 function preset(style,id,label,changes={}){
   const counts={single:1,double:2,array:24,scalp:2,crown:1,bun:1,wreath:1};
-  return {id,label,style,parameters:{...base,style,braid_count:counts[style],...changes}};
+  return {id,label,style,parameters:{...base,style,braid_count:counts[style],
+    ...(['single','double'].includes(style)&&changes.weave_mode!=='ponytail'
+      ?{gather_nape:true,attachment_azimuth:style==='single'?135:133,attachment_elevation:-24}:{}),...changes}};
 }
 // Same head-local braid recipe for the standalone robe, wardrobe and hair editor.
 export const frontTwinBraid={
-  ...base,style:'double',braid_count:2,drape:'front',length:1.02,taper:.40,
-  '发色':'#211c20','辫半宽 / m':.039,'径向厚度 / m':.029,'交叉节距 / m':.22,
-  fall_spread:.183,fall_wave:.22,pitch_bias:.22,
-  tie_style:'plain',tie_color:'#38343a',tie_position:.89,tie_loose:true,tie_width:.012,tie_wraps:2
+  ...base,style:'double',braid_count:2,drape:'front',length:.89,taper:.36,
+  attachment_azimuth:131,attachment_elevation:-24,gather_nape:true,
+  '发色':'#211c20','辫半宽 / m':.043,'径向厚度 / m':.028,'交叉节距 / m':.235,
+  fall_spread:.209,fall_wave:.21,pitch_bias:.16,
+  tie_style:'plain',tie_color:'#332c31',tie_position:.85,tie_loose:true,tie_width:.008,tie_wraps:3
+};
+// Simuna is a recipe for the shared back plait. Its pre-migration shape
+// and strand paths are frozen in assets/node-styles/snapshots/simuna-braid-v1.*.
+export const simunaBraid={
+  ...base,style:'single',braid_count:1,drape:'back',gather_nape:true,
+  attachment_azimuth:180,attachment_elevation:-24,fall_spread:.036,fall_wave:.14,
+  length:.71,taper:.32,'发色':'#47322b','辫半宽 / m':.051,'径向厚度 / m':.027,
+  '交叉节距 / m':.238,'交叉相位 / °':22,tie_style:'plain',tie_loose:true,
+  tie_width:.009,tie_color:'#382322',tie_wraps:2,tie_position:.84
+};
+// Rebuild the short, full twin braids from the legacy paper doll on this avatar.
+export const dollTwinBraid={...frontTwinBraid,'发色':'#49352c','辫半宽 / m':.054,
+  '径向厚度 / m':.034,'交叉节距 / m':.285,length:.74,fall_spread:.196,tie_position:.82};
+export const mosuoCrown={
+  ...base,style:'crown',braid_count:1,crown_profile:1,'圈数':2,'辫半宽 / m':.128,
+  '交叉节距 / m':.35,'径向厚度 / m':.062,'发色':'#29252b'
 };
 export function braidFamilies(nodes){
   const crown=nodes.map(row=>({...row,style:'crown',parameters:{...base,style:'crown',braid_count:1,...row.parameters}}));
+  const yak=crown.findIndex(v=>v.id==='double-yak');
+  if(yak>=0)crown.splice(yak+1,0,preset('crown','double-mosuo','摩梭套装 · 双盘辫原式',mosuoCrown));
   const families=[
     ['crown','盘辫','double-yak',crown],
     ['single','单辫','single-classic',[
       preset('single','single-classic','身前三股单麻花',{drape:'front','辫半宽 / m':.065,'交叉节距 / m':.34}),
-      preset('single','single-back','背垂松编长辫',{drape:'back',attachment_azimuth:180,attachment_elevation:6,
+      preset('single','single-back','背垂松编长辫',{drape:'back',attachment_azimuth:180,attachment_elevation:-24,
         length:1.26,'发色':'#653a2a','交叉节距 / m':.42,fall_spread:0,puffiness:.28,pitch_bias:.36,
         tie_style:'plain',tie_position:.88,tie_color:'#825037',tie_loose:true}),
+      preset('single','single-simuna','Simuna · 西穆纳单辫',simunaBraid),
       preset('single','single-ponytail','单马尾',{weave_mode:'ponytail',length:.85,taper:.7}),
       preset('single','single-reverse','反编单麻花',{weave_mode:'reverse',puffiness:.4}),
       preset('single','single-fish','鱼骨辫',{weave_mode:'fishtail','编织股数':6,'交叉节距 / m':.12})]],

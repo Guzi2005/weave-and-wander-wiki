@@ -1,3 +1,4 @@
+import {braidMaterial,matchBraidHair} from './avatar-flat.js';
 import {frontTwinBraid} from './braid-catalog.js';
 import {buildBraidAssembly} from './braid-assembly.js';
 import {createBraidMotion} from './braid-motion.js';
@@ -6,19 +7,19 @@ import * as T from '../vendor/three/build/three.module.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {buildYuden} from './yuden-model.js';
 import {buildChaobu} from './chaobu-model.js';
-import {buildTasselHat} from './buryat-tassel-model.js';
+import {buildTasselHat,winterHat,defaultHat} from './buryat-tassel-model.js';
 import {rainLook,rainSets,rainSet,yudenPalette,yudenModes,photoLink,buryatSources} from './buryat-presets.js';
 import {attachSmoothUnderbody,wearableGLB} from './garment-patterns-model.js';
 import {createShelf} from '../experience/shelf-store.js';
 
-const titles={yuden:'尤登帽',chaobu:'布里亚特雨袍（朝布）','buryat-tassel':'红缨角帽'};
+const titles={yuden:'尤登帽',chaobu:'布里亚特雨袍（朝布）','buryat-tassel':'红缨角帽 · 布里亚特冬帽'};
 const shapes={
   yuden:[['height','帽尖高度',.8,1.25],['width','围度',.97,1.13],['brim','前檐',.75,1.25],['backBrim','后檐',.75,1.25],
     ['flap','帽扇长度',.82,1.2],['edge','包边宽度',.5,2],['cordLength','带长',.7,1.5],['stiffness','挺括度',.5,2]],
   chaobu:[['length','衣长',.76,1.08],['width','胸围余量',.9,1.2],['sleeve','袖长',.84,1.1],['cuff','袖口',.75,1.45],
     ['collar','翻领',.8,1.3],['flare','下摆外扩',.8,1.4],['thickness','厚度',.6,2],['buttons','扣数',3,7,5,1],['spacing','扣距',.8,1.15]],
   'buryat-tassel':[['height','帽顶高度',.85,1.25],['width','帽围',.98,1.12],['brim','毛皮宽度',.75,1.3],
-    ['cordLength','缨长',.65,1.35],['density','缨穗密度',.5,1.5],['stiffness','回弹',.5,1.8]]
+    ['cordLength','缨长',.65,2.4],['density','缨穗密度',.5,1.5],['stiffness','回弹',.5,1.8]]
 };
 const embroidery=[['motifScale','大小',.5,1.4],['motifRotation','旋转',-180,180,0,5],['motifX','横移',-.6,.6,0],['motifY','纵移',-.6,.6,0]];
 const colors={
@@ -43,11 +44,17 @@ function garmentControls(id){
     <details><summary>帽扇刺绣</summary><label>纹样<select data-motif><option value="">无</option><option value="arrow">箭形绣样</option></select></label>
     <a href="#/experience/papercut">从纹样工坊保存作品后可在此选用</a>
     <label>左右镜像<input type="checkbox" data-param="mirror" checked></label>${ranges(embroidery)}</details>`;
+  if(id==='buryat-tassel')special=`<label>帽款<select data-param="style"><option value="dark">深色毛边</option><option value="white">白色卷毛</option></select></label>
+    <label>护耳裁形<select data-param="earCut"><option value="arc">连弧式</option><option value="lobe">耳罩式</option></select></label>
+    <div data-ear-fields hidden>${ranges([['earOffset','耳罩前后位置（°）',-18,18,0,1],['earDepth','耳罩垂深',.5,1.4,1,.01]])}</div>
+    <label>护耳<select data-param="flaps"><option value="up">翻起</option><option value="down">放下</option></select></label>${ranges([['furTurn','毛边翻出距离',0,2,1,.01]])}`;
   if(id==='chaobu')special=`<label>襟扣<select data-param="closure"><option value="cord">横绳银扣</option><option value="leather">皮质搭扣</option></select></label>`;
   return `<fieldset data-piece="${id}"><legend>${titles[id]}</legend><div class="bur-dyes">${dyes}</div>${special}
     <details><summary>尺寸与形态</summary>${ranges(shapes[id])}</details></fieldset>`;
 }
-function page(id){
+function page(id,params){
+  const look=id==='chaobu'&&params?.get('look')==='buryat';
+  const heading=look?'布里亚特雨具 · 朝布与尤登帽':titles[id];
   const winter=id==='buryat-tassel',robe=id==='chaobu';
   const parent=robe?['服装版型','#/asset/node-garment-patterns']:['帽子','#/asset/node-hats'];
   const modes=yudenModes.map(([key,label])=>`<button type="button" data-mode="${key}" aria-pressed="${key===(robe?rainLook.yudenMode:'chin')}">${label}</button>`).join('');
@@ -57,17 +64,17 @@ function page(id){
     <div class="bur-modes modern-acc-actions" role="group" aria-label="尤登帽戴法">${modes}</div>
     <label>搭配${robe?'尤登帽':'朝布雨袍'}<input type="checkbox" data-pair checked></label>
     ${robe?'<label>双麻花辫<select data-braid-drop><option value="front">身前</option><option value="back">身后</option><option value="off">不搭配</option></select></label>':''}`;
-  const notes=winter?`<p>角帽前额高，后缘垂至颈部。毛皮遮护耳颈，红丝从顶珠下披向帽身。拖动模特再松手，可观察缨穗回落。</p>
+  const notes=winter?`<p>深色毛边款的红缨束在顶珠下。白色卷毛款的深红长缨从帽顶垂向蓝色帽身。侧照中，翻起的毛里在鬓角收窄，向耳后展开。放下后，布面朝外，毛里沿额头和两颊露出，在下颌处收窄。</p><p><a href="#/asset/WW-BUR-004">冬帽翻起、放下参考照片</a>（用户供图）。</p>
     <a href="${buryatSources.hat}">内蒙古新闻网 · 布里亚特蒙古族服饰</a> · <a href="${buryatSources.silk}">俄罗斯民族志博物馆 · 帽饰资料</a>`:
     `<p>尤登帽由两片弧形裁片合缝。放下帽扇可以挡风，卷起后檐、把帽扇系至额前或脑后便可露耳。朝布是宽松的御雨外衣，图中五道横绳沿对襟排列。尺寸以模特比例为准。</p>
     <p><a href="#/asset/node-${robe?'yuden':'chaobu'}">${robe?'单独查看尤登帽':'单独查看朝布'}</a> · <a href="#/asset/WW-BUR-002">雨袍平铺图</a> · <a href="#/asset/WW-BUR-003">帽扇与里衬细节</a></p>
     <a href="${buryatSources.paper}">耐日《布里亚特蒙古人的帽饰文化——以尤登帽为例》</a> · <a href="${buryatSources.rain}">内蒙古区情网</a>
     <p><a href="${photoLink}" target="_blank" rel="noreferrer">蒙古族摄影师 srgleng《☄️草原尤登帽～》</a> · <a href="#/asset/WW-BUR-001">查看摄影原图</a></p>
     <img width="145" src="/assets/research/buryat/source-qr.png" alt="草原尤登帽原帖二维码">`;
-  return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],parent,titles[id])}
-    <header class="ap-detail-heading"><h1>${titles[id]}</h1>${nodeDownloads("data-buryat-download")}</header><p><a href="#/ethnic/ethnic-02">蒙古族</a> · <a href="#/ethnic/ethnic-buryat">布里亚特蒙古族</a></p>
-    <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-bur-stage></div>
-    <div class="outfit-fields"><div class="modern-acc-actions"><button data-frame>${robe?'帽饰特写':'全身'}</button><button data-spin>转身</button></div>${winter?'':rain}${garmentControls(id)}${winter?'':`<details data-partner><summary>配套参数</summary>${garmentControls(robe?'yuden':'chaobu')}</details>`}
+  return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],parent,heading)}
+    <header class="ap-detail-heading"><h1>${heading}</h1>${nodeDownloads("data-buryat-download")}</header><p><a href="#/ethnic/ethnic-02">蒙古族</a> · <a href="#/ethnic/ethnic-buryat">布里亚特蒙古族</a></p>
+    <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-bur-stage${winter&&params?.get('cut')==='lobe'?' data-ear-lobe':''}${winter&&params?.get('flaps')==='down'?' data-flaps-down':''}></div>
+    <div class="outfit-fields"><div class="modern-acc-actions"><button data-frame>${robe?'帽饰特写':'全身'}</button><button data-spin>转身</button></div>${winter?'':rain}${garmentControls(id)}${winter?'':`<details data-partner${look?' open':''}><summary>配套参数</summary>${garmentControls(robe?'yuden':'chaobu')}</details>`}
     <output role="status" data-bur-status></output></div></div>
     <details data-ai-section="node-${id}:notes"><summary>形制与出处</summary>${notes}</details>
     ${winter?`<template data-source-site><div class="rm-toc-site node-photos"><small>帽饰资料</small>
@@ -131,7 +138,8 @@ async function mount(root,signal,id){
     if(drape!=='off'){
       const params={...frontTwinBraid,drape};
       const geometry=buildBraidAssembly(params);
-      const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+      const mesh=new T.Mesh(geometry,braidMaterial());
+      mesh.name='RainTwinBraid';
       avatar.getObjectByName('Head').add(mesh);
       braids={mesh,motion:createBraidMotion(geometry,params)};
     }
@@ -143,8 +151,13 @@ async function mount(root,signal,id){
       const el=field(key).querySelector(`[data-param="${name}"]`);
       if(el.type==='checkbox')el.checked=value;
       else el.value=value;
+      if(el.type==='range')el.nextElementSibling.value=el.value;
+    }
+    if(key==='buryat-tassel'){
+      field(key).querySelector('[data-param="metal"]').parentElement.hidden=$('[data-param="style"]').value==='white';
     }
     redraw(key);
+    viewer?.invalidate();
   }
   function hatStyle(){
     const style=$('[data-style]').value, set=rainSet($('[data-rain]').value);
@@ -170,6 +183,12 @@ async function mount(root,signal,id){
   root.addEventListener('input',event=>{
     const el=event.target;
     if(!el.matches('[data-param]'))return;
+    if(el.dataset.param==='earCut')$('[data-ear-fields]').hidden=el.value!=='lobe';
+    if(el.dataset.param==='style'){
+      const {color,cord,trim,metal,cordLength,density}=el.value==='white'?winterHat:defaultHat;
+      applyColors(id,{color,cord,trim,metal,cordLength,density});
+      return;
+    }
     if(el.type==='range')el.nextElementSibling.value=el.value;
     redraw(el.closest('[data-piece]').dataset.piece);
     viewer?.invalidate();
@@ -220,12 +239,20 @@ async function mount(root,signal,id){
       setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     },{signal});
   }
+  const earView=stage.hasAttribute('data-ear-lobe');
+  if(earView){
+    $('[data-param="earCut"]').value='lobe';
+    $('[data-ear-fields]').hidden=false;
+    applyColors(id,{style:'white',...winterHat});
+  }
+  if(stage.hasAttribute('data-flaps-down'))$('[data-param="flaps"]').value='down';
   const {mountViewer}=await import('../viewer.js');
   if(signal.aborted)return;
-  viewer=mountViewer(stage,{root:stage,staticPose:true,allowStatic:true,initialYaw:15,
+  viewer=mountViewer(stage,{root:stage,staticPose:true,allowStatic:true,initialYaw:earView?-75:15,
     portraitHeight:height(),portraitMinWidth:1.18,target:target(),
     prepareModel(model){
       avatar=model;
+      if(id==='chaobu')matchBraidHair(model,frontTwinBraid.发色);
       model.traverse(part=>{if(/LowBun\d*|_MeshInstance3D_8/.test(part.name))part.visible=false;});
       if(pair){
         model.traverse(part=>{if(part.isMesh&&part.visible)base.push(part);});
@@ -259,4 +286,4 @@ async function mount(root,signal,id){
   });
   signal.addEventListener('abort',()=>{viewer.cleanup();texture?.dispose();},{once:true});
 }
-export const buryatEditors=Object.keys(titles).map(id=>[id,{page:()=>page(id),mount:(root,signal)=>mount(root,signal,id)}]);
+export const buryatEditors=Object.keys(titles).map(id=>[id,{page:params=>page(id,params),mount:(root,signal)=>mount(root,signal,id)}]);

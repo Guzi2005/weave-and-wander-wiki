@@ -1,6 +1,7 @@
+import {applyAvatarFlat,braidMaterial,matchBraidHair} from './avatar-flat.js';
 import {createBraidMotion} from './braid-motion.js';
 import {moveShoulder,restoreShoulder} from './shoulder-motion.js';
-import {buildSimunaHead} from './simuna-head.js';
+import {buildSimunaHead,simunaHeadDefaults} from './simuna-head.js';
 import {buildSimunaBeads} from './simuna-beads.js';
 import {estonianOutfit,fitPastlad} from './estonian-model.js';
 import {buildYuden} from './yuden-model.js';
@@ -8,14 +9,13 @@ import {buildChaobu} from './chaobu-model.js';
 import {buildTasselHat} from './buryat-tassel-model.js';
 import {rainLook,rainSet,yudenPalette} from './buryat-presets.js';
 import {neckCordMotion,pendantContacts,StrandContacts} from './pendant-cord-motion.js';
-import {applyAvatarFlat} from './avatar-flat.js';
 import {accessoryMotion,tailMotion} from './accessory-motion.js';
 import {collarProfile,neckPath} from './avatar-jewelry.js';
 import {wornStrand,heldWork,pendantScale} from './workshop-look.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { buildBraidAssembly } from './braid-assembly.js';
-import { braidFamilies, bunAccessory } from './braid-catalog.js';
+import { braidFamilies, bunAccessory, mosuoCrown } from './braid-catalog.js';
 import { placementMatrix } from './braid-placement.js';
 import { beretDefaults, buildBeret, doctoratePreset, updateHatPhysics } from './beret-model.js';
 import { buildShellBand } from './shell-band-model.js';
@@ -71,7 +71,7 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'yi-adu-hat', tab: 'hat', field: 'hat', label: '阿都女郎帽' },
   { id: 'yi-liberation-cap-plain', tab: 'hat', field: 'hat', label: '彝族解放帽' },
   { id: 'yuden', tab: 'hat', field: 'hat', label: '尤登帽' },
-  { id: 'buryat-tassel', tab: 'hat', field: 'hat', label: '红缨角帽' },
+  { id: 'buryat-tassel', tab: 'hat', field: 'hat', label: '红缨角帽 · 布里亚特冬帽' },
   { id:'simuna',tab:'ensemble',field:'ensemble',label:'Simuna 女装' },
   { id:'simuna-apron',tab:'ensemble',field:'simunaApron',label:'Simuna 围裙' },
   { id:'simuna-beads',tab:'ensemble',field:'simunaRed',label:'Simuna 四串项链' },
@@ -104,6 +104,7 @@ export const PROFILE_NODE_CATALOG = [
 export const BRAID_STYLE_CHOICES = [
   ['default', '原发式'],
   ['double-yak', '双圈粗辫'],
+  ['double-mosuo','摩梭套装 · 双盘辫原式'],
   ['legacy-single', '单圈盘旋'],
   ['double-loose', '双圈疏编'],
   ['double-dense', '双圈密编'],
@@ -111,6 +112,7 @@ export const BRAID_STYLE_CHOICES = [
   ['double-soft', '宽厚双圈'],
   ['single-classic', '身前单麻花'],
   ['single-back','背垂松编长辫'],
+  ['single-simuna','Simuna · 西穆纳单辫'],
   ['single-ponytail', '单马尾'],
   ['single-fish', '鱼骨辫'],
   ['double-classic', '背垂双麻花'],
@@ -124,7 +126,7 @@ export const BRAID_STYLE_CHOICES = [
 ];
 
 export const HAT_CHOICES = [
-  ['none', '不戴帽'], ['yuden','尤登帽'], ['buryat-tassel','红缨角帽'],
+  ['none', '不戴帽'], ['yuden','尤登帽'], ['buryat-tassel','红缨角帽 · 布里亚特冬帽'],
   ['yi-adu-hat', '阿都女郎帽'],
   ['yi-liberation-cap-plain', '彝族解放帽'],
   ['beret', '贝雷帽'],
@@ -151,8 +153,9 @@ export const GARMENT_PRESETS = {
 
 export const AIGALA_PENDANT_PRESETS = AIGALA_PRESETS.map(p => [p.id, p.name.split(' · ')[0]]);
 
-const CROWN_IDS = new Set(['legacy-single', 'double-yak', 'double-loose', 'double-dense', 'single-copper', 'double-soft']);
+const CROWN_IDS = new Set(['legacy-single', 'double-mosuo', 'double-yak', 'double-loose', 'double-dense', 'single-copper', 'double-soft']);
 const CROWN_FALLBACK_PARAMS = {
+  'double-mosuo':mosuoCrown,
   'legacy-single': { '圈数': 1, '编织股数': 3, '辫半宽 / m': 0.075, '交叉节距 / m': 0.16, '径向厚度 / m': 0.055, '发色': '#171319' },
   'double-yak': { '圈数': 2, '编织股数': 3, '辫半宽 / m': 0.128, '交叉节距 / m': 0.35, '径向厚度 / m': 0.062, '发色': '#29252b' },
   'double-loose': { '圈数': 2, '编织股数': 3, '辫半宽 / m': 0.12, '交叉节距 / m': 0.48, '径向厚度 / m': 0.065, '发色': '#29252b' },
@@ -166,49 +169,6 @@ for (const fam of braidFamilies([])) {
   for (const v of fam.variants) FAMILY_VARIANTS.set(v.id, v);
 }
 for (const v of bunAccessory.variants) FAMILY_VARIANTS.set(v.id, v);
-
-const crownCurveCache = new Map();
-async function loadCrownCurve(id) {
-  const fileId = id === 'legacy-single' || id === 'single-copper' ? 'legacy-single' : 'double-yak';
-  const loops = (CROWN_FALLBACK_PARAMS[id]?.['圈数'] || 2);
-  const cacheKey = `${fileId}:${loops}`;
-  if (!crownCurveCache.has(cacheKey)) {
-    crownCurveCache.set(cacheKey, fetch(`/assets/node-styles/${fileId}.tres`)
-      .then(r => {
-        if (!r.ok) throw new Error('盘辫曲线读取失败');
-        return r.text();
-      })
-      .then(text => {
-        const match = /"points": PackedVector3Array\(([^)]+)\)/.exec(text);
-        if (!match) throw new Error('盘辫点列格式无效');
-        const values = match[1].split(',').map(Number);
-        const knots = [];
-        for (let i = 0; i < values.length; i += 9) {
-          knots.push({
-            incoming: new T.Vector3().fromArray(values, i),
-            outgoing: new T.Vector3().fromArray(values, i + 3),
-            position: new T.Vector3().fromArray(values, i + 6),
-          });
-        }
-        const path = new T.CurvePath();
-        for (let i = 1; i < knots.length; i++) {
-          const a = knots[i - 1], b = knots[i];
-          path.add(new T.CubicBezierCurve3(
-            a.position,
-            a.position.clone().add(a.outgoing),
-            b.position.clone().add(b.incoming),
-            b.position,
-          ));
-        }
-        return path;
-      })
-      .catch(err => {
-        crownCurveCache.delete(cacheKey);
-        throw err;
-      }));
-  }
-  return crownCurveCache.get(cacheKey);
-}
 
 function disposeSubtree(node) {
   if (!node) return;
@@ -385,7 +345,6 @@ function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom } = {}) {
 
 export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, invalidate = () => {}, onError = () => {} } = {}) {
   const headBone = hostBones.get('Head') || model.getObjectByName('Head');
-  const headwearSlot = model.getObjectByName('HeadwearSlot') || headBone;
   const spineBone = hostBones.get('Spine') || wardrobeGroup;
   const upperArmRBone = hostBones.get('UpperArmR') || model.getObjectByName('UpperArmR');
   const forearmRBone = hostBones.get('ForearmR') || wardrobeGroup;
@@ -423,7 +382,6 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
   let braidGroup = null, braidMotion;
   let braidKey = '';
-  let braidSerial = 0;
 
   let hatGroup = null;
   let hatKey = '';
@@ -514,11 +472,12 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
   function updateBraid(d) {
     const styleId = d.braidStyle && d.braidStyle !== 'default' ? d.braidStyle : '';
-    const hairHex = isHex(d.hairColor) ? d.hairColor : (CROWN_FALLBACK_PARAMS[styleId]?.['发色'] || (styleId===rainLook.braidStyle?rainLook.hairColor:baseHairColor));
-    const nextKey = styleId ? `${styleId}:${hairHex}` : '';
+    const hairHex = isHex(d.hairColor) ? d.hairColor : (CROWN_FALLBACK_PARAMS[styleId]?.['发色'] || (styleId==='single-simuna'?simunaHeadDefaults.hairColor:styleId===rainLook.braidStyle?rainLook.hairColor:baseHairColor));
+    const nextKey = styleId ? JSON.stringify([styleId,hairHex,d.crownProfile]) : '';
+    if (styleId) matchBraidHair(model,hairHex);
+    else if(d.simunaBraid==='on') matchBraidHair(model,isHex(d.hairColor)?d.hairColor:simunaHeadDefaults.hairColor);
     if (nextKey === braidKey) return;
     braidKey = nextKey;
-    const ticket = ++braidSerial;
     disposeSubtree(braidGroup);
     braidGroup = null;
     braidMotion = null;
@@ -527,27 +486,15 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       return;
     }
 
-    if (CROWN_IDS.has(styleId)) {
-      loadCrownCurve(styleId).then(path => {
-        if (disposed || ticket !== braidSerial) return;
-        const p = { ...CROWN_FALLBACK_PARAMS[styleId], 发色: hairHex, style: 'crown' };
-        const geo = buildBraidAssembly(p, path);
-        const mat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
-        braidGroup = new T.Mesh(geo, mat);
-        braidGroup.name = 'WardrobeCrownBraid';
-        (headwearSlot || headBone).add(braidGroup);
-        invalidate();
-      }).catch(err => onError(err));
-      return;
-    }
-
-    const variant = FAMILY_VARIANTS.get(styleId);
+    const crown = CROWN_IDS.has(styleId);
+    const variant = crown ? {parameters:{style:'crown',taper:.36,...CROWN_FALLBACK_PARAMS[styleId]}} : FAMILY_VARIANTS.get(styleId);
     if (variant) {
       const p = { ...variant.parameters, 发色: hairHex };
+      if(crown&&p['圈数']===2&&d.crownProfile!=null)p.crown_profile=Number(d.crownProfile);
       const geo = buildBraidAssembly(p);
-      const mat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
+      const mat = braidMaterial();
       braidGroup = new T.Mesh(geo, mat);
-      braidGroup.name = 'WardrobeFamilyBraid';
+      braidGroup.name = crown ? 'WardrobeCrownBraid' : 'WardrobeFamilyBraid';
       braidMotion=createBraidMotion(geo,p);
       headBone.add(braidGroup);
       invalidate();
@@ -567,7 +514,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   function updateHat(d) {
     const hatId = d.hat && d.hat !== 'none' ? d.hat : '';
     const color = isHex(d.hatColor) ? d.hatColor : '';
-    const accent = hatId==='yuden' ? d.buryatPreset : hatId==='buryat-tassel' ? d.tasselColor : '';
+    const accent = hatId==='yuden' ? d.buryatPreset : hatId==='buryat-tassel' ? [d.tasselColor,d.tasselStyle,d.tasselFlaps,d.tasselLength,d.tasselFurTurn,d.tasselEarCut,d.tasselEarOffset,d.tasselEarDepth] : '';
     const nextKey = hatId ? JSON.stringify([hatId,color,accent]) : '';
     if (nextKey === hatKey) {
       hatGroup?.userData.setMode?.(d.yudenMode||'chin');
@@ -586,7 +533,9 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       const tint=color?{color}:{};
       hatGroup=hatId==='yuden'
         ? buildYuden({...yudenPalette(d.buryatPreset),...tint,mode:d.yudenMode||'chin'})
-        : buildTasselHat({...tint,...(isHex(d.tasselColor)?{cord:d.tasselColor}:{})});
+        : buildTasselHat({style:d.tasselStyle,flaps:d.tasselFlaps,furTurn:d.tasselFurTurn??1,
+          earCut:d.tasselEarCut,earOffset:d.tasselEarOffset,earDepth:d.tasselEarDepth,
+          ...(d.tasselLength?{cordLength:d.tasselLength}:{}),...tint,...(isHex(d.tasselColor)?{cord:d.tasselColor}:{})});
       headBone.add(hatGroup);
       invalidate();
       return;
@@ -982,6 +931,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       lastDesired.yudenMode ||= rainLook.yudenMode;
       lastDesired.hat ||= rainLook.hat;
       lastDesired.braidStyle ||= rainLook.braidStyle;
+      if(lastDesired.braidStyle===rainLook.braidStyle)lastDesired.hairColor ||= rainLook.hairColor;
     }
     syncHairVisibility(lastDesired);
     updateBraid(lastDesired);
@@ -1115,7 +1065,6 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     if (disposed) return;
     disposed = true;
     disposeSubtree(estonian);
-    braidSerial++;
     hatSerial++;
     disposeSubtree(braidGroup);
     disposeSubtree(hatGroup);

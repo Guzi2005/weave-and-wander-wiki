@@ -98,3 +98,13 @@ test('蒙古族保留省区入口和分布来源，省名下不重复同一条�
   assert.ok(html.includes('参考资料与注释'));
   assert.ok(html.includes(row.sources.find(s=>s.id===row.fieldSources.distribution[0]).url));
 });
+
+test('布里亚特蒙古族与凉山彝族复用地方支系入口和所属民族栏',()=>{
+  for(const [parent,child,name] of [['ethnic-02','ethnic-buryat','布里亚特蒙古族'],['ethnic-07','ethnic-07-liangshan','凉山彝族']]){
+    const main=renderKnowledgeArticle(parent,knowledge),branch=renderKnowledgeArticle(child,knowledge);
+    assert.ok(main.includes('<h2>地方支系</h2><a href="#/ethnic/'+child+'">'+name+'</a>'));
+    assert.ok(!main.includes('<h2>'+name+'</h2>'));
+    assert.ok(branch.includes('<dt>所属民族</dt><dd><a href="#/ethnic/'+parent+'">'));
+    assert.ok(!branch.includes('穿戴与影像'));
+  }
+});

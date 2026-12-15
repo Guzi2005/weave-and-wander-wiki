@@ -62,15 +62,38 @@ export async function mountHair(root, signal) {
         });
       },
     }));
-    let model = null;
+    let model = null, braid, motion, request=0;
     let viewer = null;
     // prepareModel is called synchronously before mountViewer returns, so queue the hair load
     // and invalidate once the viewer handle exists.
-    const show = style => {
+    const frame = style => style.braid ? [1.78,new T.Vector3(0,1.99,.03)] : [1.20,new T.Vector3(0,2.20,.03)];
+    const show = async style => {
       if (!model) return;
-      attachHairStyle(model, style, loader)
-        .then(() => viewer?.invalidate())
-        .catch(error => { stage.textContent = '发型加载失败：' + error.message; });
+      const token=++request;
+      if(braid){
+        braid.removeFromParent();braid.geometry.dispose();braid.material.dispose();
+        braid=motion=null;
+      }
+      hideBuiltinHair(model);
+      try{
+        if(style.braid){
+          const [{buildBraidAssembly},{dollTwinBraid},{braidMaterial,matchBraidHair},{createBraidMotion}]=await Promise.all([
+            import('./braid-assembly.js'),import('./braid-catalog.js'),import('./avatar-flat.js'),import('./braid-motion.js')
+          ]);
+          if(signal.aborted||token!==request)return;
+          model.getObjectByName('NodeStyleHair')?.removeFromParent();
+          model.getObjectByName('HairCap').visible=true;
+          matchBraidHair(model,dollTwinBraid.发色);
+          braid=new T.Mesh(buildBraidAssembly(dollTwinBraid),braidMaterial());
+          model.getObjectByName('Head').add(braid);
+          motion=createBraidMotion(braid.geometry,dollTwinBraid);
+        }else{
+          const node=await attachHairStyle(model, style, loader);
+          if(signal.aborted||token!==request){node.removeFromParent();return;}
+        }
+        viewer?.setPortraitFrame(...frame(style),Number(root.querySelector('[data-hair-yaw][aria-pressed=true]')?.dataset.hairYaw??-28));
+        viewer?.invalidate();
+      }catch(error){if(!signal.aborted&&token===request)stage.textContent='发型加载失败：'+error.message;}
     };
     viewer = mountViewer(stage, {
       root: stage,
@@ -78,11 +101,10 @@ export async function mountHair(root, signal) {
       allowStatic: true,
       staticPose: true,
       initialYaw: -28,
-      portraitHeight: 1.20,
-      target: new T.Vector3(0, 2.20, 0.03),
+      portraitHeight: frame(initial)[0],target:frame(initial)[1],
+      onFrame:(dt,yaw,spin,state)=>motion?.advance(dt,spin,state),
       prepareModel(loaded) {
         model = loaded;
-        hideBuiltinHair(loaded);
         show(initial);
       },
       onError: error => { stage.textContent = '预览加载失败：' + error.message; },
@@ -92,11 +114,10 @@ export async function mountHair(root, signal) {
       if (style) show(style);
     });
     // setPortraitFrame only works on static-pose viewers, which this page always uses.
-    const frame = new T.Vector3(0, 2.20, 0.03);
     const angleButtons = [...root.querySelectorAll('[data-hair-yaw]')];
     for (const button of angleButtons) {
       button.addEventListener('click', () => {
-        viewer?.setPortraitFrame(1.20, frame, Number(button.dataset.hairYaw));
+        viewer?.setPortraitFrame(...frame(hairStyleById(select.value)||initial), Number(button.dataset.hairYaw));
         for (const other of angleButtons) other.setAttribute('aria-pressed', String(other === button));
       });
     }

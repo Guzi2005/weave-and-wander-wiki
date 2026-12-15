@@ -146,7 +146,7 @@ export function createAssetItems(data){
   for(const entry of data.nodes.filter(entry=>!variants.includes(entry)&&entry.group!=='hats'))items.push(nodeItem(entry));
   const braidGroup=items.find(item=>item.id==='node-hair')?.children.find(item=>item.id==='node-braids');
   if(braidGroup){
-    braidGroup.children.push(...items.filter(item=>item.group==='braids'));
+    braidGroup.children.push(...items.filter(item=>item.group==='braids'&&item.id!=='node-simuna-braid'));
     braidGroup.cover='/assets/node-styles/simuna-braids-family.webp';
   }
   const headbands=items.filter(item=>item.group==='headbands');
@@ -783,8 +783,14 @@ export function createAssetPreview(data){
       current=bunAccessory;
       return braidPage(current.variants,slug.startsWith('node-bun-')?slug.slice(5):current.initial);
     }
+    if(slug==='node-simuna-braid'){
+      // Preserve the historic look's URL and source while opening the shared editor.
+      const source=current?referenceObject(current):'';
+      current=braidFamilies([]).find(f=>f.style==='single');
+      return braidPage(current.variants,'single-simuna')+source;
+    }
     const editor=nodeEditors.get(current?.entry?.id);
-    if(editor)return editor.page()+referenceObject(current);
+    if(editor)return editor.page(params)+referenceObject(current);
     if(current?.hairStyle)return hairPage(current.hairStyle);
     if(current?.families){
       // 发辫卡片同时收录参数化辫子族与符合发辫定义的游戏内发型。

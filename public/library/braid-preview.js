@@ -10,7 +10,7 @@ const fallback={
   ornament_yaw:180,ornament_height:0,ornament_scale:1,ornament_depth:.16,bun_depth:.16,tie_position:.82,tie_width:.022,tie_wraps:1,tie_span:.10,tie_length:.15,tie_spread:28,
   braid_count:4,length:.55,taper:.5,puffiness:1,feed_mask:.5,ribbon_tail:0,bundle_tie:0,
   fall_spread:.185,fall_wave:.25,pitch_bias:0,
-  '圈数':2,
+  '圈数':2,crown_profile:0,
   '编织股数':3,
   '辫半宽 / m':.12,
   '交叉节距 / m':.35,
@@ -42,6 +42,7 @@ const settings=[
   {key:'tie_length',label:'垂带弧长 / x',min:.03,max:2.8,step:.005},
   {key:'tie_spread',label:'垂带张角 / °',min:5,max:65,step:1},
   {key:'圈数',styles:['crown','bun','wreath'],min:1,max:3,step:1,ticks:[1,2,3]},
+  {key:'crown_profile',label:'双盘辫轮廓',styles:['crown'],min:0,max:1,step:.01,ticks:['贴头','摩梭原式']},
   {key:'编织股数',min:2,max:6,step:1,ticks:[2,3,4,5,6]},
   {key:'辫半宽 / m',label:'辫束半宽 / x',min:.003,max:.22,step:.001},
   {key:'交叉节距 / m',label:'编织间距 / x',min:.04,max:.8,step:.01},
@@ -164,7 +165,8 @@ export function braidPage(variants,initial){
       ${modelToolbar()}
       ${nodeRail(style)}
       <div class="braid-node-panel" hidden>
-      <fieldset id="braid-section-presets" hidden><legend>造型预设</legend>        <button type="button" class="braid-restore" data-restore disabled title="恢复所选样式的参数与颜色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 10a8 8 0 1 1 2.1 8"/></svg><span>恢复所选</span></button><div data-presets>${options}</div><p data-status role="status"></p></fieldset>
+      <fieldset id="braid-section-presets" hidden><legend>造型预设</legend>        <button type="button" class="braid-restore" data-restore disabled title="恢复所选样式的参数与颜色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 10a8 8 0 1 1 2.1 8"/></svg><span>恢复所选</span></button><div data-presets>${options}</div><p data-status role="status"></p>
+      ${style==='single'?'<details data-simuna-snapshot hidden><summary>Simuna · 迁移前快照</summary><p><a href="#/asset/WW-EST-002">原图</a>后发被宽带遮盖，单辫为试配发型。</p><img src="/assets/node-styles/snapshots/simuna-braid-v1.webp" loading="lazy" alt="原版单辫背面" style="max-width:100%"><a href="/assets/node-styles/snapshots/simuna-braid-v1.glb" download>原版模型</a> · <a href="/assets/node-styles/snapshots/simuna-braid-v1.json" download>参数与路径</a></details>':''}</fieldset>
       <fieldset id="braid-section-shape" hidden><legend>辫型与尺寸</legend>${placementControls()}<div class="braid-dimensions">${drape}${rows('shape')}</div></fieldset>
       <fieldset id="braid-section-weave" hidden><legend>编织结构</legend><label>编法 <select data-weave>${Object.entries(weaveNames).filter(([key])=>key!=='ponytail'||['single','double'].includes(style)).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label>${rows('weave')}</fieldset>
       <fieldset id="braid-section-ribbon" hidden><legend>发股材质</legend><div data-materials></div>${rows('ribbon')}</fieldset>
@@ -310,6 +312,8 @@ export async function mountBraid(root,variants,signal){
       const field=control.closest('.braid-param')?.querySelector('[data-number-for]');
       if(field&&document.activeElement!==field)field.value=format(control.value,settingByKey.get(control.dataset.key)?.step);
     }
+    const outline=root.querySelector('[data-key="crown_profile"]');
+    if(outline)outline.closest('.braid-param').hidden=Number(params['圈数'])!==2;
     if(drapeOptions.length&&weave.value!=='ponytail')params.drape=drape();
     const profile=braidMotionProfile(params);
     params.motion={};
@@ -342,6 +346,8 @@ export async function mountBraid(root,variants,signal){
   }
   function apply(resetHair=false){
     const variant=selected();
+    const snapshot=root.querySelector('[data-simuna-snapshot]');
+    if(snapshot)snapshot.hidden=variant.id!=='single-simuna';
     for(const control of controls){
       if(control===hair){if(linked||resetHair)control.value=colorFor(variant,hair);}
       else if(control===braid)control.value=colorFor(variant,linked?hair:braid);

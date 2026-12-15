@@ -1,4 +1,4 @@
-import {Vector3,MathUtils} from '../vendor/three/build/three.module.js';
+import {Vector3,MathUtils,CatmullRomCurve3} from '../vendor/three/build/three.module.js';
 
 const {clamp,lerp}=MathUtils;
 const h=1/120;
@@ -80,40 +80,34 @@ function ribbonMesh(bow){
   }};
 }
 
+// The woven mesh and its pinned nape come directly from the single braid
+// generator. The satin bow needs its moving guide for cloth contact.
 function plaitMesh(braid){
-  const locks=braid.getObjectByName('SimunaBraidStrands').children;
-  const n=18,grid=[];
-  for(let j=0;j<=n;j++){
-    const center=new Vector3();
-    for(const lock of locks){
-      const line=lock.userData.centerline;
-      center.add(new Vector3().fromArray(line[Math.round(j*(line.length-1)/n)]));
-    }
-    grid.push(point(center.multiplyScalar(1/locks.length),j<2));
+  const {geometry}=braid;
+  const [{start,pivots}]=geometry.userData.hairMotionRanges;
+  const guide=new CatmullRomCurve3(pivots.map(p=>new Vector3(...p)));
+  const n=18,grid=guide.getSpacedPoints(n).map((center,i)=>point(center,i<2));
+  const pos=geometry.attributes.position,rest=pos.array.slice();
+  const weights=new Float32Array(pos.count-start);
+  // The back plait descends monotonically. Bind the tie and all three
+  // strands at the same height to the same segment of the guide.
+  for(let i=start;i<pos.count;i++){
+    const y=pos.getY(i);
+    let j=0;
+    while(j<n-1&&grid[j+1].rest.y>y)j++;
+    const top=grid[j].rest.y;
+    weights[i-start]=j+clamp((top-y)/(top-grid[j+1].rest.y),0,1);
   }
-  const tie=braid.children.filter(o=>o.name.startsWith('SimunaBraidTie')).map(o=>[o,o.position.clone()]);
-  const strips=locks.map(lock=>{
-    const pos=lock.geometry.attributes.position;
-    return {lock,pos,rest:pos.array.slice(),rows:lock.userData.centerline.length};
-  });
   const offset=new Vector3();
-  function sample(t){
-    const j=Math.min(n-1,Math.floor(n*t));
-    return offset.lerpVectors(grid[j].offset,grid[j+1].offset,n*t-j);
-  }
   return {...sheet(grid,1),draw(){
-    for(const {lock,pos,rest,rows} of strips){
-      const stride=(pos.count-2)/rows;
-      for(let i=0;i<pos.count;i++){
-        const t=i>=pos.count-2?i-pos.count+2:Math.floor(i/stride)/(rows-1);
-        const d=sample(t);
-        pos.setXYZ(i,rest[i*3]+d.x,rest[i*3+1]+d.y,rest[i*3+2]+d.z);
-      }
-      pos.needsUpdate=true;
-      lock.geometry.computeVertexNormals();
-      lock.geometry.boundingSphere=null;
+    for(let i=start;i<pos.count;i++){
+      const t=weights[i-start],j=Math.min(n-1,Math.floor(t));
+      offset.lerpVectors(grid[j].offset,grid[j+1].offset,t-j);
+      pos.setXYZ(i,rest[3*i]+offset.x,rest[3*i+1]+offset.y,rest[3*i+2]+offset.z);
     }
-    for(const [o,base] of tie)o.position.copy(base).add(sample(braid.userData.tieT));
+    pos.needsUpdate=true;
+    geometry.computeVertexNormals();
+    geometry.boundingSphere=null;
   }};
 }
 

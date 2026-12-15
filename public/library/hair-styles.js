@@ -71,7 +71,7 @@ export const hairStyles = [
     id: 'legacy-02-twin-braids',
     model: '/assets/node-styles/hair/legacy_02_twin_braids.glb',
     title: '双侧麻花辫',
-    note: '游戏内员工纸偶发型 2。两侧各五节辫身，收尾系发圈。',
+    note: '取自员工纸偶发型 2，耳后起编的短双辫，收尾系发圈。',
     braid: true,
   },
   {
