@@ -579,10 +579,37 @@ function parseColorList(input, fallback) {
 }
 
 export const beadHeight = shape => ({ oval: 1.32, rice: 1.24, barrel: .875, disc: .42, bicone: 1.16 }[shape] ?? 1);
-function pileSettings(obj) {
+// Diameters are stored in cm. The editor presents them in mm.
+export const CUT_YARN_SAMPLES = {
+  '细线齐剪': { yarnThickness: .06, density: .38, fluff: .08 },
+  '经典捆剪': { yarnThickness: .24, density: .27, fluff: .34 },
+  '粗线疏剪': { yarnThickness: .32, density: .21, fluff: .12 },
+  '长短混剪': { yarnThickness: .11, density: .45, fluff: .71 },
+};
+
+export function setPompomStyle(pom, style, sample) {
+  if (style === 'yarn' && (sample || pom.style !== style)) {
+    Object.assign(pom, CUT_YARN_SAMPLES[sample || '细线齐剪']);
+  }
+  pom.style = style;
+}
+
+export function cutYarnProfile(radius, diameter, density = .38, fluff = .08) {
+  // Bundle fine fibres at preview resolution. Compression at the tie
+  // limits the effective width on small balls made from chunky yarn.
+  const bundle = Math.hypot(diameter, radius * .052);
+  const width = bundle / Math.hypot(1, bundle / (radius * .68));
+  const count = Math.round(6 + 16 * (radius / width) ** 2 * density * (1 + .2 * density));
+  return { width, count, trim: .15 * fluff };
+}
+
+function pileSettings(obj, defaultFluff) {
+  const cut = obj.style === 'yarn';
   return {
     pileLength: validNum(obj.pileLength, .85, .15, 2.5),
-    density: validNum(obj.density, .78, .1, 1),
+    density: validNum(obj.density, cut ? .38 : .78, cut ? .01 : .1, 1),
+    yarnThickness: validNum(obj.yarnThickness, cut ? .06 : .12, .01, .55),
+    fluff: validNum(obj.fluff, defaultFluff, cut ? 0 : .15, cut ? 1 : .85),
     mottling: validNum(obj.mottling, .35, 0, 1),
   };
 }
@@ -626,12 +653,10 @@ function parseTailNode(node, idx) {
       type: 'pompom',
       style: Object.hasOwn(POMPOM_STYLES, node.style) ? node.style : 'flocked',
       radius: validNum(node.radius, 1.4, 0.6, 2.5),
-      yarnThickness: validNum(node.yarnThickness, .12, .03, .55),
       color: validHex(node.color, '#df1720'),
       paired: Boolean(node.paired),
       backColor: validHex(node.backColor, '#f7d017'),
-      ...pileSettings(node),
-      fluff: validNum(node.fluff, 0.52, 0.15, 0.85),
+      ...pileSettings(node, 0.52),
     };
   }
   if (type === 'miniEye') {
@@ -749,9 +774,7 @@ export function parseAigala(input) {
       style: Object.hasOwn(POMPOM_STYLES, pomIn.style) ? pomIn.style : 'flocked',
       arrangement: Object.hasOwn(POMPOM_ARRANGEMENTS, pomIn.arrangement) ? pomIn.arrangement : 'single',
       radius: validNum(pomIn.radius, 1.55, 0.7, 2.6),
-      yarnThickness: validNum(pomIn.yarnThickness, .12, .03, .55),
-      ...pileSettings(pomIn),
-      fluff: validNum(pomIn.fluff, 0.54, 0.15, 0.85),
+      ...pileSettings(pomIn, 0.54),
       colorMode: ['uniform', 'axis', 'custom'].includes(pomIn.colorMode) ? pomIn.colorMode : 'uniform',
       colors: pomColors.slice(0, 8),
       backColors: pomBackColors.slice(0, 8),
@@ -1219,15 +1242,16 @@ export function pompomSvg(cx, cy, r, color, { fluff, style, pileLength, density,
   if (style === 'yarn') {
     // Project the cut ends from rim to pole. Shorter foreshortened lengths
     // cover the centre with the same yarn, without a separate circular fill.
-    const width = Math.hypot(r * (compact ? .105 : .018), yarnThickness);
-    const count = Math.round((compact ? 80 : 180) + r / width * (9 + density * 14));
+    const profile = cutYarnProfile(r, yarnThickness, density, fluff);
+    const width = Math.max(profile.width, compact ? .105 * r : 0);
+    const count = Math.max(8, Math.round(profile.count * .5 * profile.width / width));
     const paths = [];
     for (let i = 0; i < count; i++) {
       const a = i * 2.39996323 + .23 * Math.sin(i * 3.89), z = (i + 1) / count;
-      const trim = (.025 + fluff * .085) * Math.sin(i * 41.77);
+      const trim = profile.trim * Math.sin(i * 41.77);
       const reach = Math.sqrt(1 - z*z) * (1 + trim) * Math.max(.68, 1 - width / (2 * r));
-      const x = Math.cos(a) * r * reach + width * .34 * Math.sin(21.97*i);
-      const y = Math.sin(a) * r * reach + width * .34 * Math.cos(9.34*i);
+      const x = Math.cos(a) * r * reach + width * (.08 + .28 * fluff) * Math.sin(21.97*i);
+      const y = Math.sin(a) * r * reach + width * (.08 + .28 * fluff) * Math.cos(9.34*i);
       const k = i < count * .42 ? 0 : .62 + .19 * Math.sin(i * 3.7);
       const shade = darkenHex(color, .87 + .1 * Math.sin(i * 17.53) + .03 * z);
       paths.push(`<path stroke="${shade}" d="M${(x*k).toFixed(3)} ${(y*k).toFixed(3)}L${x.toFixed(3)} ${y.toFixed(3)}"/>`);

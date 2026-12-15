@@ -4,6 +4,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import {
   AIGALA_PRESETS,
   AIGALA_SCHEMA,
+  CUT_YARN_SAMPLES,
+  cutYarnProfile,
   YARN_SAMPLES,
   computeAigalaLayout,
   defaultAigala,
@@ -342,6 +344,19 @@ test('毛线捆剪的图纸和网格均没有芯球，角球和分支的线径�
     counts.push(ball.children[0].geometry.userData.tuftCount);
   }
   assert.ok(counts.every((n,i) => !i || n < counts[i-1]));
+});
+
+test('捆剪角球与分支保存极细线和零蓬松度，粗线按覆盖面积减束', () => {
+  const design = defaultAigala();
+  for (const pom of [design.pompoms, design.tails.branches[0].nodes[1]]) {
+    Object.assign(pom, {style:'yarn', yarnThickness:.01, density:.01, fluff:0});
+  }
+  assert.deepEqual(parseAigala(JSON.parse(JSON.stringify(design))), design);
+  const classic = CUT_YARN_SAMPLES['经典捆剪'];
+  const profile = cutYarnProfile(1.5, classic.yarnThickness, classic.density, classic.fluff);
+  assert.ok(Math.abs(profile.count - 180) < 10);
+  assert.ok(cutYarnProfile(1.5, .32, classic.density).count < profile.count);
+  assert.equal(cutYarnProfile(1.5, .01, .01, 0).trim, 0);
 });
 
 test('经典柔绒保留柔边，捆剪毛束数量随密度增加', () => {

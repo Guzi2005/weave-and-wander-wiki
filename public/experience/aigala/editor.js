@@ -5,6 +5,8 @@ import { bandDrawing, bindBandDrag, moveBand } from './bands.js';
 import { bindDock, dockControls } from './dock.js';
 import {
   AIGALA_PRESETS,
+  CUT_YARN_SAMPLES,
+  setPompomStyle,
   BEAD_MATERIALS,
   BEAD_SHAPES,
   DEANG_YARN_PALETTE,
@@ -79,10 +81,25 @@ const pileSamples = {
   '蓬松长绒': { pileLength: 2, density: .74, mottling: .56, fluff: .77 },
 };
 
+function matchesCut(pom, sample) {
+  return Object.entries(sample).every(([key, value]) => pom[key] === value);
+}
+
 function pileControls(prefix, p) {
-  if (p.style === 'yarn') return slider(prefix + '.density', '捆剪密度', .1, 1, .01, p.density);
-  if (p.style !== 'flocked') return '';
+  if (p.style === 'yarn') {
+    return [
+      `<div class="ag-radio-row"><span>捆剪</span><div>${Object.entries(CUT_YARN_SAMPLES).map(([name, values]) =>
+        `<button type="button" data-ag-pile="${prefix}" data-val="${name}" aria-pressed="${matchesCut(p, values)}">${name}</button>`
+      ).join('')}</div></div>`,
+      slider(prefix + '.yarnThickness', '毛线直径', .1, 5.5, .1, +(p.yarnThickness * 10).toFixed(1), ' mm'),
+      slider(prefix + '.density', '捆剪密度', .01, 1, .01, p.density),
+      slider(prefix + '.fluff', '蓬松度', 0, 1, .01, p.fluff),
+    ].join('');
+  }
+  const fluff = slider(prefix + '.fluff', '蓬松度', .15, .85, .01, p.fluff);
+  if (p.style !== 'flocked') return fluff;
   return [
+    fluff,
     `<div class="ag-radio-row"><span>绒面</span><div>${Object.keys(pileSamples).map(name =>
       `<button type="button" data-ag-pile="${prefix}" data-val="${name}">${name}</button>`
     ).join('')}</div></div>`,
@@ -525,8 +542,6 @@ export function mountAigala({ root, frame, shelf, drawing, preset, signal, notic
             ).join('')}</div>
           </div>
           ${slider('pompoms.radius', '绒球半径', 0.7, 2.5, 0.05, p.radius, ' cm')}
-          ${p.style === 'yarn' ? slider('pompoms.yarnThickness', '毛线直径', .3, 5.5, .1, +(p.yarnThickness * 10).toFixed(1), ' mm') : ''}
-          ${slider('pompoms.fluff', '毛簇蓬松度', 0.15, 0.85, 0.02, p.fluff, '')}
           ${pileControls('pompoms', p)}
           <div class="ag-action-row">
             <button type="button" data-ag-pom-sync>同步工艺与排布至下垂绒球</button>
@@ -705,8 +720,6 @@ export function mountAigala({ root, frame, shelf, drawing, preset, signal, notic
           `<button type="button" data-ag-node-field="style" data-val="${v}" aria-pressed="${String(node.style === v)}">${l}</button>`
         ).join('')}</div></div>
         ${slider('node.radius', '绒球半径', 0.6, 2.4, 0.05, node.radius, ' cm')}
-        ${node.style === 'yarn' ? slider('node.yarnThickness', '毛线直径', .3, 5.5, .1, +(node.yarnThickness * 10).toFixed(1), ' mm') : ''}
-        ${slider('node.fluff', '蓬松度', 0.15, 0.85, 0.02, node.fluff, '')}
         ${pileControls('node', node)}
         <label class="ag-color-inline"><span>${node.paired ? '正面球色' : '绒球颜色'}</span><input type="color" data-ag-node="color" value="${node.color}"></label>
         ${paletteDots('data-ag-node-pick="color"', node.color)}
@@ -865,7 +878,17 @@ export function mountAigala({ root, frame, shelf, drawing, preset, signal, notic
         return;
       }
       commit(draft, { record: !isRange || !liveTyping, rebuildPanel: !isRange });
-      if (isRange) liveTyping = true;
+      if (isRange) {
+        liveTyping = true;
+        const [prefix, key] = path.split('.');
+        if (['density', 'fluff', 'yarnThickness'].includes(key)) {
+          const pom = prefix === 'node' ? design.tails.branches[selectedBranch].nodes[selectedNode] : design[prefix];
+          for (const button of root.querySelectorAll(`[data-ag-pile="${prefix}"]`)) {
+            const sample = CUT_YARN_SAMPLES[button.dataset.val];
+            if (sample) button.setAttribute('aria-pressed', String(matchesCut(pom, sample)));
+          }
+        }
+      }
       return;
     }
     if (target.dataset.agRingColor !== undefined) {
@@ -1085,7 +1108,7 @@ export function mountAigala({ root, frame, shelf, drawing, preset, signal, notic
     }
     if (btn.dataset.agPomStyle) {
       const draft = cloneForMutate();
-      draft.pompoms.style = btn.dataset.agPomStyle;
+      setPompomStyle(draft.pompoms, btn.dataset.agPomStyle);
       commit(draft);
       return;
     }
@@ -1152,7 +1175,7 @@ export function mountAigala({ root, frame, shelf, drawing, preset, signal, notic
     }
     if (btn.dataset.agPile) {
       const draft = cloneForMutate();
-      for (const [key, value] of Object.entries(pileSamples[btn.dataset.val])) {
+      for (const [key, value] of Object.entries(CUT_YARN_SAMPLES[btn.dataset.val] || pileSamples[btn.dataset.val])) {
         applyPathValue(draft, btn.dataset.agPile + '.' + key, value);
       }
       commit(draft);
@@ -1271,7 +1294,9 @@ export function mountAigala({ root, frame, shelf, drawing, preset, signal, notic
       const draft = cloneForMutate();
       const branch = draft.tails.branches[selectedBranch];
       if (branch) {
-        branch.nodes[selectedNode][btn.dataset.agNodeField] = btn.dataset.val;
+        const node = branch.nodes[selectedNode];
+        if (node.type === 'pompom' && btn.dataset.agNodeField === 'style') setPompomStyle(node, btn.dataset.val);
+        else node[btn.dataset.agNodeField] = btn.dataset.val;
         syncBranchSymmetry(draft, selectedBranch);
         commit(draft);
       }

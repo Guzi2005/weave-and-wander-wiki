@@ -3,6 +3,7 @@ import {
   BEAD_MATERIALS,
   BEAD_RAMPS,
   computeAigalaLayout,
+  cutYarnProfile,
   cornerPompomIndexes,
   cordSpread,
   beadColor,
@@ -185,13 +186,11 @@ function setUniformColor(geometry, shade = 1.0) {
   return geometry;
 }
 
-function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1, yarnThicknessM = 0.0012, density = .78) {
+function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1, yarnThicknessM = 0.0012, density = .38) {
   const strandBaseR = yarnThicknessM * .5;
-  // Group sub-pixel ends on very fine yarn so even a large ornament can
-  // be rotated live. Tight roots meet at the tie and fan towards the cut.
-  const tuftR = Math.hypot(strandBaseR, radiusM * .026);
-  const count = Math.round(Math.max(64, 4 * (radiusM / tuftR) ** 2) * (.48 + density * .92));
-  const fine = Math.min(1, strandBaseR / (radiusM * .055));
+  const { width, count, trim } = cutYarnProfile(radiusM, yarnThicknessM, density, fluff);
+  const tuftR = width / 2;
+  const spread = Math.min(.08, tuftR / radiusM) * fluff;
   const sides = count > 1200 ? 4 : 7;
   const golden = Math.PI * (3 - Math.sqrt(5));
   const positions = [];
@@ -222,19 +221,19 @@ function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1, yarnThicknessM
     const j1 = Math.sin(k * 12.9898 + seed * 78.233);
     const j2 = Math.cos(k * 43.123 + seed * 19.7);
     splay.copy(dir)
-      .addScaledVector(tangent, j1 * .055 * fine)
-      .addScaledVector(bitangent, j2 * .055 * fine)
+      .addScaledVector(tangent, j1 * spread)
+      .addScaledVector(bitangent, j2 * spread)
       .normalize();
 
-    const rTip = radiusM * (.96 + Math.sin(k * 9.7 + seed * 3.1) * (.02 + fluff * .09) * (.36 + .64 * fine));
+    const rTip = radiusM * (1 + Math.sin(k * 9.7 + seed * 3.1) * trim) - tuftR * .25;
     const rMid = rTip * .52;
     const toneVar = 0.94 + j1 * 0.055;
 
     const ringSpecs = [
       { r: r0, w: tuftR * .18, shade: .46, d: dir, v: 0 },
       { r: rMid, w: tuftR * .78, shade: .65 * toneVar, d: dir, v: .55 },
-      { r: rTip - tuftR * .28, w: tuftR * 1.08, shade: .9 * toneVar, d: splay, v: 1 },
-      { r: rTip + tuftR * .18, w: tuftR * .76, shade: toneVar, d: splay, v: 1.1 },
+      { r: rTip - tuftR * .28, w: tuftR * .94, shade: .9 * toneVar, d: splay, v: 1 },
+      { r: rTip + tuftR * .06, w: tuftR * .8, shade: toneVar, d: splay, v: 1.1 },
     ];
 
     const baseV = positions.length / 3;
@@ -253,7 +252,7 @@ function createYarnTuftsGeometry(radiusM, fluff = 0.52, seed = 1, yarnThicknessM
       }
     }
     // Rounded wool strand tip vertex
-    center.copy(splay).multiplyScalar(rTip + tuftR * .39);
+    center.copy(splay).multiplyScalar(rTip + tuftR * .14);
     const tipIdx = positions.length / 3;
     positions.push(center.x, center.y, center.z);
     const tipShade = T.MathUtils.clamp(1.0 * toneVar, 0.88, 1.0);

@@ -4,6 +4,8 @@ import { breadcrumbHTML } from './breadcrumb.js';
 import {
   AIGALA_PRESETS,
   POMPOM_STYLES,
+  CUT_YARN_SAMPLES,
+  setPompomStyle,
   computeAigalaLayout,
   defaultAigala,
   exportAigalaSvg,
@@ -74,6 +76,10 @@ export function deangAigalaPage() {
             <span>绒球工艺</span>
             <div>${Object.entries(POMPOM_STYLES).map(([v, l]) => `<button type="button" data-ag-node-pomstyle="${v}" aria-pressed="${String(d.pompoms.style === v)}">${l}</button>`).join('')}</div>
           </div>
+          <div class="ag-radio-row" data-cut-options hidden>
+            <span>捆剪</span>
+            <div>${Object.keys(CUT_YARN_SAMPLES).map(name => `<button type="button" data-cut-sample="${name}">${name}</button>`).join('')}</div>
+          </div>
           <div class="ag-radio-row">
             <span>下垂分支</span>
             <div>${[0, 1, 2, 3].map(n => `<button type="button" data-ag-node-branches="${n}" aria-pressed="${String(d.tails.branches.length === n)}">${n === 0 ? '无穗' : `${n} 股`}</button>`).join('')}</div>
@@ -123,6 +129,12 @@ export async function mountDeangAigala(root, signal) {
     root.querySelectorAll('[data-ag-node-preset]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.agNodePreset === design.presetId)));
     root.querySelectorAll('[data-ag-node-pomstyle]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.agNodePomstyle === design.pompoms.style)));
     root.querySelectorAll('[data-ag-node-branches]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.agNodeBranches) === design.tails.branches.length)));
+    const options = root.querySelector('[data-cut-options]');
+    options.hidden = design.pompoms.style !== 'yarn';
+    for (const button of options.querySelectorAll('[data-cut-sample]')) {
+      const sample = CUT_YARN_SAMPLES[button.dataset.cutSample];
+      button.setAttribute('aria-pressed', String(Object.entries(sample).every(([key,value]) => design.pompoms[key] === value)));
+    }
     const spinBtn = root.querySelector('[data-ag-node-spin]');
     if (spinBtn) spinBtn.setAttribute('aria-pressed', String(spinMode === 'spin'));
     const omegaOut = root.querySelector('[data-ag-node-omega-out]');
@@ -210,12 +222,13 @@ export async function mountDeangAigala(root, signal) {
       syncUI();
       return;
     }
-    if (btn.dataset.agNodePomstyle) {
+    if (btn.dataset.agNodePomstyle || btn.dataset.cutSample) {
+      const style = btn.dataset.agNodePomstyle || 'yarn';
       const draft = structuredClone(design);
-      draft.pompoms.style = btn.dataset.agNodePomstyle;
+      setPompomStyle(draft.pompoms, style, btn.dataset.cutSample);
       for (const b of draft.tails.branches) {
         for (const n of b.nodes) {
-          if (n.type === 'pompom') n.style = btn.dataset.agNodePomstyle;
+          if (n.type === 'pompom') setPompomStyle(n, style, btn.dataset.cutSample);
         }
       }
       design = parseAigala(draft);

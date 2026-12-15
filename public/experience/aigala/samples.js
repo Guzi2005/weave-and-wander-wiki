@@ -1,5 +1,5 @@
 import { componentDrawing } from './structure.js';
-import { BEAD_RAMPS as ramps, YARN_SAMPLES, svgBead, braidSvg } from './model.js';
+import { BEAD_RAMPS as ramps, CUT_YARN_SAMPLES, cutYarnProfile, YARN_SAMPLES, svgBead, braidSvg } from './model.js';
 
 const inks = ['#d96755','#e5b45b','#609c90','#6387ba'];
 const dot = (x,y,r=3,c=inks[0]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
@@ -44,6 +44,24 @@ export function sample(kind) {
   const c=canvas.getContext('2d');
   let seed=39;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
+  const cut = CUT_YARN_SAMPLES[kind];
+  if (cut) {
+    const { width, count, trim } = cutYarnProfile(1.5, cut.yarnThickness, cut.density, cut.fluff);
+    c.translate(48, 48);
+    c.lineWidth = width * 24;
+    c.lineCap = 'round';
+    for (let i = 0; i < count / 2; i++) {
+      const z = i * 2 / count;
+      const reach = 36 * Math.sqrt(1 - z*z) * (1 + trim * Math.sin(i * 41.77));
+      const x = reach * Math.cos(i * 2.4), y = reach * Math.sin(i * 2.4);
+      c.strokeStyle = `hsl(348 65% ${40 + 15*z - .36*(x+y) + 8*rand()}%)`;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(x, y);
+      c.stroke();
+    }
+    return canvas;
+  }
   const yarn=YARN_SAMPLES[kind];
   if (yarn) {
     c.translate(48,48);c.rotate(-.55);
