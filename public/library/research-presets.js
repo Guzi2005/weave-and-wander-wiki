@@ -1,4 +1,5 @@
 import {fitResources} from './fit.js';
+import {withResearchImages} from './research-images.js';
 import {gettyResources} from './getty.js';
 import {mapInstitutions} from './map-sources.js';
 import {polishInstitutions} from './polish-institutions.js';
@@ -803,7 +804,7 @@ const presets=[
     ]
   }
 
-].map(withMuseumProfile);
+].map(withMuseumProfile).map(withResearchImages);
 
 export function withResearchPresets(resources = []) {
   if (!Array.isArray(resources)) throw new TypeError('resources 必须是数组');

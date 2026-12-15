@@ -337,9 +337,10 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       const row=el('div',{class:'institution-title-row'},[title]);
       const src=institutionMark(entry);
       if(src){
-        const mark=el('img',{src,alt:entry.title+' · 机构标志',class:'research-institution-logo'});
+        const mark=el('img',{src,alt:entry.title+' · '+(entry.logoLabel||'机构标志'),class:'research-institution-logo'});
         mark.style.clipPath=maskStyle(compositionValues(compositions.get(compositionKey(entry.id)),entry).masks[0]);
-        const button=el('button',{type:'button','aria-label':'放大查看机构标志'},[mark]);
+        const button=el('button',{type:'button','aria-label':'放大查看'+(entry.logoLabel||'机构标志')},[mark]);
+        if(entry.logoLabel)button.title=entry.logoLabel;
         button.onclick=()=>openImageReader({thumbs:[mark],trigger:button});
         row.append(button);
       }

@@ -6,6 +6,24 @@ import {buildRelations} from '../public/library/relations.js';
 import {renderKnowledgeArticle} from '../public/library/knowledge-base.js';
 
 const read = name => JSON.parse(readFileSync(new URL('../public/library/research/'+name, import.meta.url),'utf8'));
+test('人文机构与站点均有本地标志和独立配图',()=>{
+  const originals=JSON.parse(readFileSync(new URL('../public/assets/research/portraits/sources.json',import.meta.url),'utf8'));
+  const used=new Set();
+  for(const r of withResearchPresets().filter(r=>['institutions','websites'].includes(r.kind))){
+    const mark=r.backdropLogo||r.logo;
+    const pictures=new Set([mark,r.cover,...(r.siteImages||[]).map(i=>i.src)]);
+    assert.ok(mark&&r.cover&&pictures.size>=2&&(r.kind==='websites'||!r.logoOnly),r.id);
+    for(const src of pictures){
+      assert.ok(readFileSync(new URL('../public'+src,import.meta.url)).length,src);
+      if(src.startsWith('/assets/research/portraits/')){
+        const file=src.split('/').pop();
+        assert.match(originals[file],/^https:\/\//);
+        used.add(file);
+      }
+    }
+  }
+  assert.deepEqual(used,new Set(Object.keys(originals)));
+});
 test('机构与站点的简介和正文均注明原文性质及可复核来源',()=>{
   const keys=new Set();
   for(const entry of withResearchPresets().filter(r=>['institutions','websites'].includes(r.kind))){
