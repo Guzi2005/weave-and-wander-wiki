@@ -1,4 +1,5 @@
 import {bookSubjects} from './book-subjects.js';
+import {bookReadingNote} from './book-metadata.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {regionHeading,ethnicHeading} from './catalog-headings.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -62,8 +63,8 @@ export function createLibraryReading(store,knowledge){
       }
       row?.querySelectorAll(':scope > :not([data-primary-tag])').forEach(tag=>tag.remove());
       row?.insertAdjacentHTML('beforeend',[...badges.values()].join(''));
-      const note=record.note&&!(record.note===record.notes&&root.querySelector('.ap-book-overview'))?`<p class="lr-record-note">${esc(record.note)}</p>`:'';
-      root.querySelector('.ap-detail-heading')?.insertAdjacentHTML('afterend',note);
+      const note=root.querySelector('.ap-book-overview')?bookReadingNote(record):record.note;
+      if(note)root.querySelector('.ap-detail-heading')?.insertAdjacentHTML('afterend',`<p class="lr-record-note">${esc(note)}</p>`);
       return;
     }
     if(knowledge.ethnicMap.has(id)){

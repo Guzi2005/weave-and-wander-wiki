@@ -1,3 +1,4 @@
+import {bookMetadata} from './book-metadata.js';
 import {kamonVariantCode} from './pattern-code.js';
 import {patternDirectories,patternDirectory,directoryCover} from './pattern-directories.js';
 import {institutionReference} from './institution-reference.js';
@@ -347,12 +348,16 @@ export function createAssetPreview(data){
   }
   function bookCatalog(item){
     if(!isBook(item.record))return '';
-    const rows=[],notes=[];
-    const titles=item.record.bookTitles;
     const catalog=item.record.mapCatalog;
     const entry=bibliography[canonicalBookId(item.id)];
-    const credits=new Set([item.record.source?.author,...(entry?.contributors||[]).map(c=>c.name)]
-      .flatMap(name=>String(name||'').split(/[;；、]/)).map(name=>name.trim()).filter(Boolean));
+    const {main,print,extra,notes,credits}=bookMetadata(item.record,entry);
+    const row=([label,value])=>{
+      const text=Array.isArray(value)&&value.length>1
+        ? value.map((name,i)=>`<span class="ap-book-credit">${escape(name)}${i<value.length-1?'；':''}</span>`).join('')
+        : escape(value);
+      return `<dt>${escape(label)}</dt><dd>${text}</dd>`;
+    };
+    const rows=main.map(row),detailRows=print.map(row);
     for(const org of websites.values()){
       if(org.kind!=='institutions')continue;
       const explicit=[catalog?.org?.id,item.record.source?.site_id].includes(org.id);
@@ -363,50 +368,13 @@ export function createAssetPreview(data){
     if(catalog){
       rows.push(`<dt>相关地图</dt><dd><a href="${escape(catalog.mapHref)}">${escape(item.record.place)}地图版本</a></dd>`);
       if(catalog.org&&!websites.has(catalog.org.id))rows.push('<dt>关联机构</dt><dd><a href="'+escape(catalog.org.href)+'">'+escape(catalog.org.title)+'</a></dd>');
-      if(catalog.place)rows.push(`<dt>出版地</dt><dd>${escape(catalog.place)}</dd>`);
       rows.push(`<dt>著录出处</dt><dd><a href="${escape(catalog.url)}" target="_blank" rel="noreferrer">查看原始资料</a></dd>`);
     }
-    for(const [label,value] of [['中文书名',titles?.chinese],['外文书名',titles?.foreign],['副标题',titles?.subtitle]]){
-      if(value)rows.push(`<dt>${label}</dt><dd>${escape(value)}</dd>`);
-    }
-    if(item.record.ethnicities?.length)rows.push('<dt>民族</dt><dd>'+item.record.ethnicities.map(id=>`<a href="#/ethnic/${encodeURIComponent(id)}">${escape(ethnicHeading(id))}</a>`).join('、')+'</dd>');
-    for(const {role,name} of entry?.contributors||[])rows.push(`<dt>${escape(role)}</dt><dd>${escape(name)}</dd>`);
-    const author=item.record.source?.author;
-    if(!entry?.contributors?.length && author)rows.push(`<dt>作者</dt><dd>${escape(author)}</dd>`);
     const region=item.record.source;
     if(region?.branchHref?.startsWith('#/ethnic/') && region.branchLabel)
       rows.push(`<dt>所属支系</dt><dd><a href="${escape(region.branchHref)}">${escape(ethnicHeading(region.branchHref.split('/').pop(),region.branchLabel))}</a></dd>`);
     if(region?.readerPath==='/assets/books/liangshan-yi/book.pdf')
       rows.push(`<dt>全文</dt><dd><a href="${region.readerPath}" target="_blank" rel="noopener">在线阅读原书（PDF）</a></dd>`);
-    const facts=new Map();
-    function addFact(label,value){
-      if(label==='著录页数')label='页数';
-      if(!facts.has(label))facts.set(label,new Map());
-      const values=facts.get(label);
-      if(label==='ISBN'){
-        for(const isbn of value.split(/[ /]+/u).filter(Boolean)){
-          const digits=isbn.replaceAll('-','');
-          const key=digits.length===10?'978'+digits.slice(0,9):digits.length===13?digits.slice(0,12):digits;
-          if(!values.has(key))values.set(key,isbn);
-        }
-      }else values.set(value.trim(),value.trim());
-    }
-    for(const line of String(item.record.notes||'').split(/\r?\n/u).map(text=>text.trim()).filter(Boolean)){
-      const match=/^(出版社|出版年|ISBN|页数|装帧|语言|丛书|版次|册次|副标题)：(.+)$/u.exec(line);
-      if(match)addFact(match[1],match[2]);else if(!/^(目录|简介)：/u.test(line))notes.push(line);
-    }
-    for(const [label,value,source] of entry?.facts||[])addFact(label,source==='PDF'?`PDF · ${value}`:value);
-    // 发行/印刷/印数/印张/定价/版次这类版权页细节默认收起，保持基本信息一眼可读。
-    // 按语义归类而非只认六个词：版印记录、开本印张、统一书号等同属这一组。
-    const COLLAPSED_FACTS=/^(发行|印刷|印数|印张|定价|版次|版印记录|开本印张|统一书号)$/u;
-    const mainRows=[],detailRows=[];
-    for(const [label,values] of facts){
-      if(label==='副标题' && titles?.subtitle)values.delete(titles.subtitle);
-      if(!values.size)continue;
-      const row=`<dt>${escape(label)}</dt><dd>${[...values.values()].map(escape).join(' / ')}</dd>`;
-      (COLLAPSED_FACTS.test(label)?detailRows:mainRows).push(row);
-    }
-    rows.push(...mainRows);
     rows.push(archiveNumber(item.record));
     const evidence=(entry?.imprints||[]).map(({image})=>
       `<details><summary>版权页</summary><a href="${escape(image)}" target="_blank" rel="noopener"><img class="ap-imprint" src="${escape(image)}" alt="版权页" loading="lazy"></a></details>`).join('');
@@ -419,16 +387,19 @@ export function createAssetPreview(data){
       field('出版地',escape(ed.place));
       field('出版社',escape(ed.publisher));
       field('ISBN',(ed.isbn||[]).map(escape).join(' / '));
-      field('著录来源',ed.source && `<a href="${escape(ed.source)}" target="_blank" rel="noreferrer">馆藏记录</a>`);
+      field('著录来源',/^https?:\/\//i.test(ed.source||'') ? `<a href="${escape(ed.source)}" target="_blank" rel="noreferrer">馆藏记录</a>` : escape(ed.source));
       const scan=ed.scan;
       field('扫描原页',scan?.pages.map(page=>`<a href="https://archive.org/details/${encodeURIComponent(scan.item)}/page/n${page.index}/mode/1up" target="_blank" rel="noreferrer" title="Internet Archive · 扫描叶号 ${page.leaf}">${escape(page.label)}</a>`).join(' '));
-      return `<details class="ap-edition"${ed.primary?' open':''}><summary>${escape(ed.year)} 年 · ${escape(ed.statement)}</summary><dl>${fields.join('')}</dl></details>`;
+      return `<details class="ap-edition"${ed.primary?' open':''}><summary>${[ed.year&&ed.year+' 年',ed.statement].filter(Boolean).map(escape).join(' · ')||'版本详情'}</summary><dl>${fields.join('')}</dl></details>`;
     });
-    if(editions.length)detailRows.push(`<dt>版次</dt><dd class="ap-edition-fields">${editions.join('')}</dd>`);
+    if(editions.length)detailRows.push(`<dt>版本</dt><dd class="ap-edition-fields">${editions.join('')}</dd>`);
     const detailBlock=detailRows.length
       ? `<details class="ap-book-print"><summary>版印信息</summary><dl class="ich-facts">${detailRows.join('')}</dl></details>`
       : '';
-    return `<div class="ap-book-catalog"${reviewAttribute(item,entry,'catalog')}><h2 hidden>基本信息</h2><dl class="ich-facts">${rows.join('')}</dl>${detailBlock}${notes.map(note=>`<p>${escape(note)}</p>`).join('')}${evidence}</div>`;
+    const supplement=extra.length||notes.length
+      ? `<details class="ap-book-print"><summary>著录附注</summary>${extra.length?`<dl class="ich-facts">${extra.map(row).join('')}</dl>`:''}${notes.map(note=>`<p>${escape(note)}</p>`).join('')}</details>`
+      : '';
+    return `<div class="ap-book-catalog"${reviewAttribute(item,entry,'catalog')}><h2 hidden>基本信息</h2><dl class="ich-facts">${rows.join('')}</dl>${detailBlock}${supplement}${evidence}</div>`;
   }
   function reviewAttribute(item,entry,section){
     return (item.record?.mapCatalog||entry?.aiSections?.includes(section))?` data-ai-section="${escape(canonicalBookId(item.id))}:${section}"`:'';
@@ -439,7 +410,7 @@ export function createAssetPreview(data){
     const extracts=(entry?.extracts||[]).filter(([label])=>label==='印刷目录识读');
     const scans=entry?.contentsImages||[];
     const original=contentsScansHTML(scans);
-    const lines=Array.isArray(item.record.contents)?item.record.contents:String(item.record.notes||'').split(/\r?\n/u).map(line=>/^目录：/u.test(line)?line.slice(3).trim():null).filter(Boolean);
+    const lines=Array.isArray(item.record.contents)?item.record.contents:String(item.record.notes||'').split(/\r?\n/u).map(line=>/^\s*目录\s*[：:]\s*(.+)$/u.exec(line)?.[1].trim()).filter(Boolean);
     const transcript=extracts.flatMap(([, ,value])=>value.split(/[\r\n\x02]+/u).map(line=>line.trim()).filter(Boolean));
     const transcriptRows=transcript.map(line=>{
       const found=/^(.+?)\s+(?:page\s+)?(\d+(?:[-–]\d+)?)$/iu.exec(line);
@@ -456,7 +427,7 @@ export function createAssetPreview(data){
     const sourced=entry?.introduction;
     if(sourced)return `<section class="ap-detail-section ap-book-introduction"><h2>内容简介</h2><p>${escape(sourced.text)}</p><small>来源：<a href="${escape(sourced.url)}" target="_blank" rel="noreferrer">${escape(sourced.source)}</a></small></section>`;
     const extracts=entry?.extracts||[];
-    const note=String(item.record.notes||'').split(/\r?\n/u).map(line=>line.trim()).find(line=>line.startsWith('简介：'))?.slice(3).trim();
+    const note=/^[ \t]*简介[ \t]*[：:](.+)$/mu.exec(item.record.notes||'')?.[1].trim();
     const intro=extracts.filter(([label])=>label.startsWith('内容简介')).map(([, ,text])=>text);
     if(!intro.length && note && note!==entry?.supersededIntroduction)intro.push(note);
     function section(title,key,paragraphs){

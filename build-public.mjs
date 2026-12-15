@@ -1,6 +1,7 @@
 import {includeMapBooks} from './public/library/map-sources.js';
 import sharp from 'sharp';
 import {isBookRecord} from './public/library/book-subjects.js';
+import {isPublicBookNote} from './public/library/book-metadata.js';
 import {build as bundleWorker} from 'esbuild';
 import {bundlePublicPages} from './lib/bundle-public.mjs';
 import {buildRobotsTxt, buildSitemapXml, renderEntryHtml} from './lib/seo-entry.mjs';
@@ -251,7 +252,7 @@ const publicRecords = sourceRecords.map(r => ({
   region_parent_id:r.region_parent_id, local_entry_ids:r.local_entry_ids,
   illustration_ids:r.illustration_ids, related_ids:r.related_ids, citations:r.citations?.map(({text,source,quote,title,author,site,language,url,date,modified,accessed,passage,anchor,section,figure,documentType})=>({text,source,quote,title,author,site,language,url,date,modified,accessed,passage,anchor,section,figure,documentType})),
   notes:r.collection_id==='costume_books'||r.collection_id==='bibliography'
-    ? (r.notes||'').split(/\r?\n/).filter(line=>/^(出版社|出版年|ISBN|页数|装帧|语言|丛书|版次|册次|副标题|目录|简介)：/.test(line)).join('\n') : undefined,
+    ? (r.notes||'').split(/\r?\n/).filter(isPublicBookNote).join('\n') : undefined,
   pattern_text:r.pattern_text, blackSilk:r.blackSilk,blackSilkNumber:r.blackSilkNumber,
   source:{author:r.source?.author || null,title:r.source?.title || null,year:r.source?.year || null,record_id:r.source?.record_id || null,captured_at:r.source?.captured_at || null,
     readerPath:r.source?.readerPath,branchHref:r.source?.branchHref,branchLabel:r.source?.branchLabel,places:r.source?.places,chapter:r.source?.chapter,regionHref:r.source?.regionHref,regionLabel:r.source?.regionLabel,pdfPage:r.source?.pdfPage,

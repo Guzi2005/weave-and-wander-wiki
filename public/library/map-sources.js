@@ -68,7 +68,7 @@ export const mapBooks=[
     intro:'文化厅编纂的衣生活专题地图，附解说书。可用于对照各地衣着习俗的分布，单项习俗的分界不能直接推广为综合文化区界。'},
   {id:'WW-BIB-GREG-2010',title:'Representing Ethnic Groups in Space: A New Dataset',chinese:'族群的空间表达：一套新数据',language:'en',lang:'英语',country:'世界',
     cover:'/library/book-covers/greg-2010.webp',coverSource:'https://icr.ethz.ch/data/greg/weidmann10greg.pdf',coverNote:'预印本首页',
-    org:'eth-icr',author:'Nils B. Weidmann, Jan Ketil Rød, Lars-Erik Cederman',year:'2010',url:gregUrl,
+    org:'eth-icr',author:'Nils B. Weidmann；Jan Ketil Rød；Lars-Erik Cederman',year:'2010',url:gregUrl,
     detail:'刊载：Journal of Peace Research，47（4），491–499',
     intro:'论文介绍 GREG 的地图数字化方法。图斑表达历史图集中的族群分布，混居图斑保留多个群体。本站按国家底图裁切，原图名称与历史分布不能直接用于推断当代人口比例或服饰流行范围。'},
   {id:'WW-BIB-PL-DPG-2016',title:'Dziedzictwo ponad granicami',chinese:'跨越国界的遗产',language:'pl',lang:'波兰语',country:'波兰',
@@ -119,6 +119,10 @@ export function includeMapBooks(db){
     // Earlier snapshots can already contain the bibliography but no cover.
     // Keep any uploaded cover and all local catalogue edits.
     if(record){
+      // 只规范与旧版署名完全相同的名单，保留管理员后来改过的姓名及顺序。
+      if(book.author?.includes('；')&&record.source?.author===book.author.replaceAll('；',', ')){
+        record.source={...record.source,author:book.author};
+      }
       if(book.cover&&!record.media?.length&&!record.thumbnail){
         record.media=[{path:book.cover,role:'source'}];
       }
