@@ -1,4 +1,5 @@
 import {moveShoulder,restoreShoulder} from './shoulder-motion.js';
+import {sleeveVertices} from './avatar-tailoring.js';
 import * as T from '../vendor/three/build/three.module.js';
 
 export const UMBRELLA_WARDROBE_SCALE = 0.80;
@@ -210,7 +211,7 @@ export function resetUmbrellaHoldBones({ upperArmR, forearmR, handR, upperArmL, 
  * Skin static Qipao/Aoqun arm & sleeve meshes onto the host avatar skeleton
  * so they deform smoothly with shoulder, upper arm, and forearm bone rotations.
  */
-export function skinStaticArmMeshesToHost(group, model) {
+export function skinStaticArmMeshesToHost(group, model, shirt=false) {
   if (!group || !model) return;
   let hostSkeleton = null;
   model.traverse(node => {
@@ -236,7 +237,8 @@ export function skinStaticArmMeshesToHost(group, model) {
 
   const targets = [];
   group.traverse(node => {
-    if (node.isMesh && !node.isSkinnedMesh && /^(PreviewArm|QipaoSleeve|AoqunSleeve|AoqunCuff)/i.test(node.name)) {
+    if (node.isMesh && !node.isSkinnedMesh && (/^(PreviewArm|QipaoSleeve|AoqunSleeve|AoqunCuff|LhasaShirtSleeve)/i.test(node.name)
+      || (shirt && !/^(Button|ShirtCollar)/.test(node.name)))) {
       targets.push(node);
     }
   });
@@ -247,11 +249,8 @@ export function skinStaticArmMeshesToHost(group, model) {
     const pos = geo?.attributes?.position;
     if (!parent || !pos) continue;
 
-    const isRight = /R$/.test(mesh.name) || (mesh.geometry.boundingBox?.max?.x ?? 0) > 0.05;
-    const iUpper = isRight ? idxUpperR : idxUpperL;
-    const iFore = isRight ? idxForeR : idxForeL;
-    const girdle=boneIndex.get(isRight?'ShoulderGirdleR':'ShoulderGirdleL');
-
+    const sleeves=shirt&&mesh.name==='TailoredShell'?sleeveVertices(geo):null;
+    const right=/R$/.test(mesh.name)||(!/L$/.test(mesh.name)&&pos.getX(0)>0);
 
     const n = pos.count;
     const indices = new Uint16Array(n * 4);
@@ -259,6 +258,15 @@ export function skinStaticArmMeshesToHost(group, model) {
     for (let v = 0; v < n; v++) {
       const y = pos.getY(v) + mesh.position.y;
       const off = v * 4;
+      if(sleeves&&!sleeves[v]){
+        indices[off]=idxSpine;
+        weights[off]=1;
+        continue;
+      }
+      const isRight=sleeves?pos.getX(v)>0:right;
+      const iUpper = isRight ? idxUpperR : idxUpperL;
+      const iFore = isRight ? idxForeR : idxForeL;
+      const girdle=boneIndex.get(isRight?'ShoulderGirdleR':'ShoulderGirdleL');
       const shoulder = mesh.userData.shoulderWeights?.[v];
       if (shoulder !== undefined || y > 1.75) {
         const wUpper = shoulder ?? (1 - smootherstep(1.75, 1.85, y));
@@ -300,7 +308,10 @@ export function skinStaticArmMeshesToHost(group, model) {
     skinned.quaternion.copy(mesh.quaternion);
     skinned.scale.copy(mesh.scale);
     skinned.frustumCulled = false;
-    skinned.bind(hostSkeleton, new T.Matrix4());
+    // Cuff lace shares a torus geometry centred at the origin. Include
+    // each loop's placement in the bind pose, just like the sleeve vertices.
+    mesh.updateMatrix();
+    skinned.bind(hostSkeleton, mesh.matrix);
     parent.add(skinned);
     parent.remove(mesh);
   }

@@ -508,6 +508,21 @@ export function attachSmoothUnderbody(avatar) {
   return group;
 }
 
+// Extra cross sections let a worn skirt bend around the hip and knee.
+// Interpolate the existing cut, including its pleats and texture coordinates.
+function drapeRings(rings){
+  const out=[];
+  for(let i=0;i<rings.length-1;i++){
+    const a=rings[i],b=rings[i+1];
+    for(let j=0;j<4;j++){
+      const t=j/4;
+      out.push([lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t),lerp(a[3],b[3],t),
+        angle=>lerp(a[4]?.(angle)??0,b[4]?.(angle)??0,t)]);
+    }
+  }
+  return [...out,rings.at(-1)];
+}
+
 // Double-walled closed lofted garment shell over an array of [y, cz, rx, rz, rippleFn]
 function buildClosedShell(rings, { thickness = 0.004, segs = 56, capTop = false, vBottomFirst = true } = {}) {
   const pos = [], uv = [], idx = [];
@@ -744,7 +759,7 @@ export function buildQipao(input = {}, opts = {}) {
   baseRings.sort((a, b) => a[0] - b[0]);
 
   const slitTopY = Math.min(hemY + slitH, 1.10);
-  const bodyGeo = buildSlitSheath(baseRings, slitTopY, slitH > 0.02 ? 0.088 : 0.0, 28);
+  const bodyGeo = buildSlitSheath(opts.drape?drapeRings(baseRings):baseRings, slitTopY, slitH > 0.02 ? 0.088 : 0.0, 28);
   const bodyMesh = new T.Mesh(bodyGeo, bodyMat);
   bodyMesh.name = 'QipaoBody';
   root.add(bodyMesh);
@@ -841,7 +856,7 @@ export function buildQipao(input = {}, opts = {}) {
     vel: 0,
     cloth: [
       ...sleeveMeshes.map(mesh => createClothSolve(mesh, { pinRows: 2, stiffness: 0.70, gravity: 0.30, collider: 0.20 })),
-      createClothSolve(bodyMesh, { pinRows: 3, stiffness: 0.66, gravity: 0.42, collider: 0.26 }),
+      !opts.drape && createClothSolve(bodyMesh, { pinRows: 3, stiffness: 0.66, gravity: 0.42, collider: 0.26 }),
     ],
   };
   return root;
@@ -971,11 +986,11 @@ export function buildAoqun(input = {}, opts = {}) {
     const sleeve = new T.Mesh(axisLoft(sRings, cuffAxis, 32, 0.56, sleeveTotalLen / 1.15), topMat);
     sleeve.name = 'AoqunSleeve' + (sign < 0 ? 'L' : 'R');
     root.add(sleeve);
-    aoqunSleeves.push(sleeve);
 
     const lining = new T.Mesh(axisLoft(liningRings, cuffAxis, 32, 0.56, 0.4), liningMat);
     lining.name = 'AoqunSleeveLining' + (sign < 0 ? 'L' : 'R');
     root.add(lining);
+    aoqunSleeves.push({sleeve,lining});
 
     const cPts = axisRingPoints(cuffCenter, cuffAxis, cuffRu, cuffRv, 32);
     const cuffPipe = new T.Mesh(tubeFromPoints(cPts, isLace ? 0.0044 : 0.0036, 36, 8), trimMat);
@@ -1012,7 +1027,7 @@ export function buildAoqun(input = {}, opts = {}) {
     [1.12, 0.036, 0.290, 0.184, null],
     [1.34, 0.024, 0.258, 0.168, null],
   ];
-  const skirtGeo = buildClosedShell(skirtRings, { thickness: 0.004, segs: 56, vBottomFirst: true });
+  const skirtGeo = buildClosedShell(opts.drape?drapeRings(skirtRings):skirtRings, { thickness: 0.004, segs: 56, vBottomFirst: true });
   const skirtMesh = new T.Mesh(skirtGeo, skirtMat);
   skirtMesh.name = 'AoqunSkirt';
   root.add(skirtMesh);
@@ -1022,8 +1037,8 @@ export function buildAoqun(input = {}, opts = {}) {
     twist: 0,
     vel: 0,
     cloth: [
-      ...aoqunSleeves.map(mesh => createClothSolve(mesh, { pinRows: 2, stiffness: 0.68, gravity: 0.46, collider: 0.18 })),
-      createClothSolve(skirtMesh, { pinRows: 3, stiffness: 0.64, gravity: 0.50, collider: 0.24 }),
+      ...aoqunSleeves.map(({sleeve,lining}) => createClothSolve(sleeve, { lining, pinRows: 2, stiffness: 0.68, gravity: 0.46, collider: 0.18 })),
+      !opts.drape && createClothSolve(skirtMesh, { pinRows: 3, stiffness: 0.64, gravity: 0.50, collider: 0.24 }),
     ],
   };
   return root;
@@ -1032,7 +1047,7 @@ export function buildAoqun(input = {}, opts = {}) {
 // Cloth solve state for one garment: a pinned top row plus free rows below it.
 // Particles carry position/previous/rest; distance constraints keep the weave from stretching,
 // and a soft body collider keeps cloth outside the mannequin.
-function createClothSolve(mesh, { pinRows = 1, stiffness = 0.62, damping = 0.94, gravity = 0.55, collider = null, restBend = 0.18 } = {}) {
+function createClothSolve(mesh, { lining, pinRows = 1, stiffness = 0.62, damping = 0.94, gravity = 0.55, collider = null, restBend = 0.18 } = {}) {
   const geo = mesh.geometry;
   const posAttr = geo.attributes.position;
   const count = posAttr.count;
@@ -1086,7 +1101,20 @@ function createClothSolve(mesh, { pinRows = 1, stiffness = 0.62, damping = 0.94,
     weight[i] = pinSet.has(i) ? 0 : clamp((highest - rest[i * 3 + 1]) / span, 0, 1);
   }
 
-  return { mesh, geo, posAttr, count, rest, prev, cur, constraints, weight, stiffness, damping, gravity, collider, restBend, settled: false };
+  // The sleeve and the arm are skinned with the same joint transforms.
+  // Project in their shared bind space before the elbow bends.
+  const sleeve=mesh.name.includes('Sleeve');
+  const arm=sleeve?Array.from({length:count},(_,i)=>armSectionAt(rest[3*i+1])):null;
+  const inner=lining?.geometry.attributes.position;
+  const innerRest=inner?.array.slice();
+  // The first ring is sewn to the shoulder and the last to the cuff trim.
+  let stride=0;
+  if(sleeve){
+    while(stride<count && geo.attributes.uv.getY(stride)===0)stride++;
+    weight.fill(0,0,stride);
+    weight.fill(0,count-stride);
+  }
+  return { mesh, geo, posAttr, count, rest, prev, cur, constraints, weight, stiffness, damping, gravity, collider, arm, stride, inner, innerRest, restBend, settled: false };
 }
 
 // One Verlet step. `sway` is the showcase turn rate, injected as a tangential push.
@@ -1130,13 +1158,33 @@ function stepClothSolve(state, h, sway = 0) {
         cur[o] = lerp(cur[o], rest[o], collider * (1 - w * 0.5));
         cur[o + 1] = lerp(cur[o + 1], rest[o + 1], collider * (1 - w * 0.5));
         cur[o + 2] = lerp(cur[o + 2], rest[o + 2], collider * (1 - w * 0.5));
+        if(state.arm){
+          const [,cx,cz,rx,rz]=state.arm[i];
+          const dx=cur[o]-Math.sign(rest[o])*cx,dz=cur[o+2]-cz;
+          const r=Math.hypot(dx/(rx+.005),dz/(rz+.005));
+          if(r>1e-6&&r<1){
+            cur[o]+=dx*(1/r-1);
+            cur[o+2]+=dz*(1/r-1);
+          }
+        }
       }
     }
   }
-  for (let i = 0; i < count; i++) {
-    const o = i * 3;
-    state.posAttr.setXYZ(i, cur[o], cur[o + 1], cur[o + 2]);
+  // Both sides of the UV seam and the matching lining share motion.
+  const {stride,inner,innerRest}=state;
+  if(stride){
+    for(let i=0;i<count;i+=stride){
+      const seam=3*(i+stride-1);
+      cur.copyWithin(seam,3*i,3*i+3);
+      prev.copyWithin(seam,3*i,3*i+3);
+    }
   }
+  if(inner){
+    const start=cur.length-innerRest.length;
+    for(let i=0;i<innerRest.length;i++)inner.array[i]=innerRest[i]+cur[start+i]-rest[start+i];
+    inner.needsUpdate=true;
+  }
+  state.posAttr.array.set(cur);
   state.posAttr.needsUpdate = true;
 }
 

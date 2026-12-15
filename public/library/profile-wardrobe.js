@@ -13,7 +13,9 @@ import {readLook,dress} from './workshop-look.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { createAvatarAppearance } from './avatar-appearance.js';
-import { makeSockPair } from './avatar-tailoring.js';
+import { fitLegwear, makeSockPair } from './avatar-tailoring.js';
+import { createWardrobeCloth } from './wardrobe-cloth.js';
+import { skinStaticArmMeshesToHost } from './umbrella-hold.js';
 import { waistTieGeometry } from './tied-strip.js';
 import { idleMotion } from '../experience/character-idle.js';
 import {
@@ -228,7 +230,9 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
   const legShell = [];
   const loaded = new Map();
   const loading = new Map();
-  const socks = makeSockPair(() => {});
+  const skeleton=model.getObjectByName('Calf')?.skeleton;
+  const socks = makeSockPair(() => {},skeleton);
+  const cloth = createWardrobeCloth(model,hostBones);
   wardrobeGroup.add(socks.group);
   socks.update('none');
 
@@ -245,6 +249,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
   let idleSeconds = 1.6;
   let freezeLook = false;
   const nodeAccessories = createProfileNodeAccessories(model, {
+    drape: Boolean(cloth),
     hostBones,
     wardrobeGroup,
     invalidate,
@@ -430,6 +435,8 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
     const customSock = desired.sockLength && desired.sockLength !== 'default';
     for (const s of nativeSocks) s.mesh.visible = desired.shoes!=='pastlad' && !customSock && !trousers && s.visible;
     socks.update(desired.shoes==='pastlad'?'none':customSock ? desired.sockLength : 'none', desired.sockColor, trousers && desired.shoes!=='pastlad', desired.skinColor);
+    cloth?.fit(wardrobeGroup);
+    cloth?.advance(0,0,true);
     invalidate();
   }
 
@@ -439,6 +446,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
       if (disposed) return;
       const groups = { top: [], bottom: [], shoes: [] };
       const excluded = [];
+      if(file==='shirt'||file==='lhasa_bola')skinStaticArmMeshesToHost(gltf.scene,model,file==='shirt');
       gltf.scene.traverse(mesh => {
         if (!mesh.isMesh) return;
         let slot = donorSlot(mesh, file);
@@ -457,6 +465,17 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
         }
       });
       for (const mesh of excluded) mesh.removeFromParent();
+      for(const part of groups.bottom){
+        const mesh=part.mesh;
+        if(file==='trousers'){
+          const bound=fitLegwear(mesh,skeleton);
+          if(bound!==mesh){
+            mesh.parent.add(bound);
+            mesh.removeFromParent();
+            part.mesh=bound;
+          }
+        }else if(cloth)part.mesh=cloth.bind(mesh);
+      }
       wardrobeGroup.add(gltf.scene);
       loaded.set(file, { scene: gltf.scene, groups, cloth: ukrainianCloth(gltf.scene) });
       paint();
@@ -484,6 +503,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
 
   function tickIdle(dt, paused = false, turn = 0, reset = false) {
     if (disposed) return false;
+    cloth?.advance(dt,turn,reset||paused||freezeLook);
     const beltMoved=beltMotion?.advance(dt,turn,{reset});
     const clothMoved = loaded.get('ukrainian_ensemble')?.cloth?.advance(dt, turn, reset)||beltMoved;
     if (paused || freezeLook) {
@@ -525,6 +545,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
     disposed = true;
     appearance.dispose();
     nodeAccessories.dispose();
+    cloth?.dispose();
     socks.dispose();
     if (belt) { belt.removeFromParent(); belt.geometry.dispose(); belt.material.dispose(); }
     disposeNode(badgeGroup);

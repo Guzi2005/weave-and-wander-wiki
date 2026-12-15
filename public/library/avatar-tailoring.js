@@ -6,7 +6,7 @@ const ramp=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 // The game's basic tailoring mesh has three disconnected cloth islands,
 // ordered bodice, left sleeve, right sleeve. Find the sleeves by connectivity
 // so additional seam vertices in future exports don't change the cut.
-function sleeveVertices(geometry){
+export function sleeveVertices(geometry){
   const points=geometry.attributes.position,parents=[],unique=new Map(),ids=[];
   function find(i){while(i!==parents[i]){parents[i]=parents[parents[i]];i=parents[i];}return i;}
   for(let i=0;i<points.count;i++){
@@ -57,7 +57,7 @@ export function fitBlouse(mesh){
 }
 
 const sockTops={ankle:.235,crew:.42,knee:.665};
-export function makeSockPair(styleMaterial){
+export function makeSockPair(styleMaterial,skeleton){
   const group=new T.Group();
   group.name='FittedSocks';
   const mat=new T.MeshBasicMaterial({color:'#eee8dc',side:T.DoubleSide});
@@ -77,7 +77,8 @@ export function makeSockPair(styleMaterial){
         if(r<rings.length-1){const a=r*sides+j,b=r*sides+(j+1)%sides;indices.push(a,a+sides,b,b,a+sides,b+sides);}
       }
     }
-    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(indices);geo.computeVertexNormals();return geo;
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(indices);geo.computeVertexNormals();
+    return fitLegwear(new T.Mesh(geo,mat),skeleton,side);
   };
   let previous;
   return {group,update(length,color,trousers=false,skin=null){
@@ -87,7 +88,35 @@ export function makeSockPair(styleMaterial){
     const top=trousers?.173:sockTops[length];
     if(!group.visible||top===previous)return;
     for(const mesh of group.children)mesh.geometry.dispose();group.clear();
-    for(const side of [-1,1])group.add(new T.Mesh(make(side,top),mat));
+    for(const side of [-1,1])group.add(make(side,top));
     previous=top;
   },dispose(){for(const mesh of group.children)mesh.geometry.dispose();mat.dispose();}};
+}
+
+// Match the exported calf's knee weights. Keep the instep with the shoe
+// and blend trousers into the waist instead of splitting the waistband.
+export function fitLegwear(mesh,skeleton,side){
+  if(!skeleton)return mesh;
+  const geo=mesh.geometry,pos=geo.attributes.position;
+  const joints=[],weights=[];
+  const indices=[-1,1].map(sign=>['Foot','Shin','Thigh','Hips'].map(name=>
+    skeleton.bones.findIndex(b=>b.name===(name==='Hips'?name:name+(sign<0?'L':'R')))));
+  if(indices.flat().includes(-1))return mesh;
+  for(let i=0;i<pos.count;i++){
+    const y=pos.getY(i);
+    const toe=1-ramp(.08,.19,y);
+    const thigh=y<.61?.41*ramp(.45,.61,y):clamp(.41+.40*(y-.61)/.09,0,1);
+    const waist=ramp(.92,1.14,y);
+    joints.push(...indices[(side??pos.getX(i))<0?0:1]);
+    weights.push(toe,1-toe-thigh,thigh-waist,waist);
+  }
+  geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4));
+  geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+  const bound=new T.SkinnedMesh(geo,mesh.material);
+  bound.name=mesh.name;
+  bound.visible=mesh.visible;
+  bound.userData=mesh.userData;
+  bound.bind(skeleton,new T.Matrix4());
+  bound.frustumCulled=false;
+  return bound;
 }

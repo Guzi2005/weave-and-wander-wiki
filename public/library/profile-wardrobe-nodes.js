@@ -60,6 +60,7 @@ import {
 } from '../experience/skirt-model.js';
 import {groundProfile} from '../experience/skirt-ground.js';
 import {legRadius,legTexture,applyLegContact} from '../experience/skirt-leg-contact.js';
+import {fitLegwear} from './avatar-tailoring.js';
 import { createSkirtRig } from '../experience/skirt-rig.js';
 
 const UP = new T.Vector3(0, 1, 0);
@@ -259,7 +260,7 @@ function buildAinuBraceletMesh() {
   return group;
 }
 
-function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom } = {}) {
+function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom, drape } = {}) {
   const design = custom || referenceSkirt(preset || 'blue');
   if (isHex(color)) {
     const tint = new T.Color(color);
@@ -284,7 +285,7 @@ function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom } = {}) {
   const skirtHeight = design.length / 100;
   const bottomY = waistY - skirtHeight * invScale;
   const floor = (.012 - bottomY) * avatarScale;
-  const cloth = effectiveDrape(design), contactMap = legTexture();
+  const cloth = effectiveDrape(design), contactMap = drape ? null : legTexture();
   const rig = createSkirtRig(design, floor);
   rig.root.position.y = bottomY;
   rig.root.scale.setScalar(invScale);
@@ -350,7 +351,7 @@ function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom } = {}) {
     tex.colorSpace = T.SRGBColorSpace;
     tex.wrapS = T.RepeatWrapping;
     const mat = new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide });
-    applyLegContact(mat,contactMap,group,new T.Vector2());
+    if(contactMap)applyLegContact(mat,contactMap,group,new T.Vector2());
     const skinned = new T.SkinnedMesh(geo, mat);
     skinned.name = `PleatedSkirtLayer${i}`;
     skinned.frustumCulled = false;
@@ -369,7 +370,7 @@ function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom } = {}) {
   return { group, rig, contactMap, surface };
 }
 
-export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, invalidate = () => {}, onError = () => {} } = {}) {
+export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, drape=false, invalidate = () => {}, onError = () => {} } = {}) {
   const headBone = hostBones.get('Head') || model.getObjectByName('Head');
   const spineBone = hostBones.get('Spine') || wardrobeGroup;
   const upperArmRBone = hostBones.get('UpperArmR') || model.getObjectByName('UpperArmR');
@@ -845,7 +846,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
         preset: presetObj.id,
         ...(topTint ? { baseColor: topTint, useOriginalFabric: false } : {}),
       };
-      garmentGroup = buildQipao(p, { onTextureReady: invalidate });
+      garmentGroup = buildQipao(p, { onTextureReady: invalidate, drape });
     } else {
       const p = {
         ...aoqunDefaults,
@@ -854,7 +855,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
         ...(topTint ? { topColor: topTint, useOriginalTop: false } : {}),
         ...(bottomTint ? { skirtColor: bottomTint, useOriginalSkirt: false } : {}),
       };
-      garmentGroup = buildAoqun(p, { onTextureReady: invalidate });
+      garmentGroup = buildAoqun(p, { onTextureReady: invalidate, drape });
     }
     skinStaticArmMeshesToHost(smoothUnderbody, model);
     if(mode!=='chaobu')skinStaticArmMeshesToHost(garmentGroup, model);
@@ -871,13 +872,13 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     if (nextKey === pleatedKey) return;
     pleatedKey = nextKey;
     if (pleatedState) {
-      pleatedState.contactMap.dispose();
+      pleatedState.contactMap?.dispose();
       pleatedState.rig.dispose();
       disposeSubtree(pleatedState.group);
       pleatedState = null;
     }
     if (active) {
-      pleatedState = buildPleatedSkirtOutfit({preset, color: custom ? '' : tint, custom});
+      pleatedState = buildPleatedSkirtOutfit({preset, color: custom ? '' : tint, custom, drape});
       wardrobeGroup.add(pleatedState.group);
     }
     invalidate();
@@ -893,6 +894,11 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     legWarmerGroup = null;
     if (active) {
       legWarmerGroup = buildLegWarmers({ ...legWarmerDefaults, ...(tint ? { color: tint } : {}) });
+      const skeleton=model.getObjectByName('Calf')?.skeleton;
+      for(const mesh of [...legWarmerGroup.children]){
+        const bound=fitLegwear(mesh,skeleton,mesh.userData.side);
+        if(mesh!==bound)legWarmerGroup.remove(mesh).add(bound);
+      }
       wardrobeGroup.add(legWarmerGroup);
     }
     invalidate();
@@ -1115,7 +1121,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       }
     }
 
-    if (pleatedState?.rig) {
+    if (pleatedState?.rig && !drape) {
       const omega = T.MathUtils.clamp((turn || 0) / Math.max(dt, 1e-4), -8, 8);
       if (pleatedState.rig.step(dt, omega, 0.8)) moved = true;
     }
@@ -1207,7 +1213,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     disposeSubtree(garmentGroup);
     disposeSubtree(smoothUnderbody);
     if (pleatedState) {
-      pleatedState.contactMap.dispose();
+      pleatedState.contactMap?.dispose();
       pleatedState.rig.dispose();
       disposeSubtree(pleatedState.group);
     }
