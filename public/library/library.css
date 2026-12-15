@@ -1018,3 +1018,10 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .outfit-fields [data-swatch]{width:100%;height:auto;border-radius:6px}
 .outfit-fields [data-pattern]{display:grid;gap:6px}
 .outfit-fields [data-pattern] button{min-width:28px;padding:2px 6px}
+
+.ethnic-research .region-entry-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr))}
+.ethnic-research .region-entry-grid>a.region-entry-card{padding:.45rem;gap:.55rem;justify-content:flex-start;font-size:.9rem;line-height:1.5}
+.ethnic-research .region-entry-card img{height:auto;aspect-ratio:4/5;object-fit:contain;object-position:center bottom}
+.ethnic-research .region-entry-card span{text-align:center}
+.ethnic-research .region-entry-card:not(:has(img)){justify-content:center;background:var(--paper-deep)}
+@media(max-width:520px){.ethnic-research .region-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

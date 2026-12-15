@@ -20,7 +20,8 @@ export function isBookRecord(record){
 
 export function bookSubjectIds(record){
   if(!isBookRecord(record))return [];
-  return [...new Set([...(cataloguedSubjects.get(record.id)||[]),...(record.ethnicities||[]),...(record.culturalGroups||[])])];
+  const tags=[...(record.tagIds||[]),...(record._tagIds||[])].filter(id=>/^ethnic-\d{2}$/.test(id));
+  return [...new Set([...(cataloguedSubjects.get(record.id)||[]),...(record.ethnicities||[]),...tags,...(record.culturalGroups||[])])];
 }
 
 export function bookSubjects(record){

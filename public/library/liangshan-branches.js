@@ -8,7 +8,7 @@ import plates from './research/liangshan-plates.json' with {type:'json'};
 const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const href = id => '#/ethnic/'+id;
 const link = (id,label) => '<a href="'+href(id)+'">'+escape(label)+'</a>';
-const book = '<a href="#/asset/'+liangshanBookId+'">《'+bookTitle+'》</a>';
+const book = regionCardGrid([{href:'#/asset/'+liangshanBookId,title:'《'+bookTitle+'》',cover:'/assets/books/liangshan-yi/cover.webp'}]);
 const section = (title,body) => '<section class="rm-knowledge-section"><h2>'+title+'</h2>'+body+'</section>';
 const reference = '<p><a href="https://xbsk.xcc.edu.cn/xcxyxbsk/article/pdf/20251028002" target="_blank" rel="noreferrer">曲木铁西、叶康杰《彝语漫水湾话音系及词汇语法特点研究》，《西昌学院学报（社会科学版）》2026 年第 1 期，p78。</a></p>';
 export const liangshanBranchLink = () => section('地方支系',link(liangshanId,'凉山彝族'));

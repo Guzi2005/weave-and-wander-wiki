@@ -1,3 +1,4 @@
+import {ethnicOptions} from './library/ethnic-research.js';
 import {applyBookCovers} from './library/book-cover-edits.js';
 import {websiteCode} from './library/website-code.js';
 import {sectionTimeline} from './library/section-timeline.js';
@@ -98,6 +99,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const library=browse&&shelfUrl?api(shelfUrl).catch(()=>api('/api/library/bootstrap')):api('/api/library/bootstrap');
   const [catalog,bootstrap,knowledge]=await Promise.all([api('/api/research'),library,browse?null:loadKnowledgeBase()]);
   if(isStale(token))return;
+  const ethnic=new Map(knowledge?ethnicOptions(knowledge):[]);
   const resources=withResearchPresets(catalog.resources),records=atlasRecords(bootstrap);
   for(const entry of [...resources,...records])indexNativeNames(entry.names);
   const topics=[...new Map([...INITIAL_TOPICS,...activeTopics(bootstrap.state?.topics||[])].map(t=>[t.id,t])).values()];
@@ -533,7 +535,11 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const siteRecordIds=new Set(records.filter(record=>record.source?.site_id===entry.id || record.source?.website_id===entry.id).map(record=>record.id));
     const relatedCards=[
       ...(entry.ensembleIds||[]).map(i=>{const rec=ensembles.find(r=>r.id===i);return rec?recordCard(rec):{title:i,href:assetHref(i),category:'套装'};}),
-      ...(entry.nodeRefs||[]).filter(h=>!inlineRegionRefs.includes(h)).map(h=>{const n=nodes.find(x=>x.href===h);return {title:n?.label||h,href:h,category:'服饰图鉴'};}),
+      ...(entry.nodeRefs||[]).filter(h=>!inlineRegionRefs.includes(h)).map(h=>{
+        if(ethnic.has(h))return {title:ethnic.get(h),href:h.replace('#/atlas/','#/'),category:'民族'};
+        const n=nodes.find(x=>x.href===h);
+        return {title:n?.label||h,href:h,category:'服饰图鉴'};
+      }),
       ...(bootstrap.data.nodes||[]).filter(n=>n.record_id && siteRecordIds.has(n.record_id)).map(n=>({title:n.group==='ethnic-accessories'?'民族配饰 · '+n.label:n.label,href:assetHref('node-'+n.id),category:'节点样式',cover:n.image})),
       ...(entry.relatedLinks||[]).map(l=>({title:l.label,href:l.href,category:l.category,cover:l.cover})),
     ];
@@ -633,10 +639,10 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       if(!r.id)cancel.href=home+'/'+kind;
     }
     inputs.kind.onchange=update;update();
-    function choices(title,name,options){
+    function choices(title,name,options,selected=r[name]||[]){
       const field=el('fieldset',{},[el('legend',{text:title})]);
       for(const [value,label] of options){const input=el('input',{type:'checkbox',name,value,checked:(r[name]||[]).includes(value)});field.append(el('label',{},[input,label]));}
-      for(const value of r[name]||[])if(!options.some(([v])=>v===value))field.append(el('label',{},[el('input',{type:'checkbox',name,value,checked:true}),value]));
+      for(const value of selected)if(!options.some(([v])=>v===value))field.append(el('label',{},[el('input',{type:'checkbox',name,value,checked:true}),value]));
       const search=el('input',{type:'search',placeholder:'查找'+title,'aria-label':'查找'+title});
       search.oninput=()=>{for(const label of field.querySelectorAll('label'))label.hidden=!label.textContent.toLowerCase().includes(search.value.trim().toLowerCase())};
       field.querySelector('legend').remove();
@@ -646,7 +652,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       form.append(el('details',{},[caption,search,field]));
     }
     choices('关联套装','ensembleIds',ensembles.map(s=>[s.id,s.title]));
-    choices('关联图鉴条目','nodeRefs',nodes.map(n=>[n.href,n.label]));
+    const refs=r.nodeRefs||[];
+    choices('民族标签','nodeRefs',[...ethnic],[]);
+    choices('关联图鉴条目','nodeRefs',nodes.filter(n=>!ethnic.has(n.href)).map(n=>[n.href,n.label]),refs.filter(h=>!ethnic.has(h)));
     page.append(form,preview);
     function collect(){
       const values=Object.fromEntries(Object.entries(inputs).map(([k,input])=>[k,input.closest('label').hidden?'':input.value.trim()]));

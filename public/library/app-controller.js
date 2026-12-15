@@ -83,7 +83,12 @@ export function createProjectLibrary(view,{readOnly=false}={}){
    const library=await(initPromise??=initialize());
    return library.assets.bookReviewEntries();
  }
- return {render,leave,updatesWorldMap,bookReviewEntries};
+ function updateResearch(resource){
+   if(!instance)return;
+   const data=instance.store.data;
+   data.researchResources=[...(data.researchResources||[]).filter(row=>row.id!==resource.id),resource];
+ }
+ return {render,leave,updatesWorldMap,bookReviewEntries,updateResearch};
 }
 
 async function mountEnsembleLinks(anchorNode,recordId,store,knowledge){

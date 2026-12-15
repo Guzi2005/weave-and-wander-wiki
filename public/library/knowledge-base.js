@@ -1,6 +1,5 @@
 import {buryatSources} from './buryat-presets.js';
 import {readPageJSON} from './read-page-json.js';
-import {uyghurPrintBook} from './uyghur-print-book.js';
 import {chinaDivisionArticle} from './china-prefectures.js';
 import {sichuanProvinceMap,renderSichuanDivision} from './sichuan-divisions.js';
 import {guizhouProvinceMap,renderGuizhouDivision,guizhouDivision,guizhouTown} from './guizhou-divisions.js';
@@ -131,7 +130,7 @@ export function renderKnowledgeArticle(id,knowledge){
     const han=id==='ethnic-01';
     const distribution=han?`<p>广泛分布于全国各地。</p>${link('china','浏览中国地域索引')}`:`<div class="rm-distribution-links">${ethnic.distribution.map(edge=>`<div>${link(edge.region,knowledge.provinceMap.get(edge.region).name)}</div>`).join('')}</div>`;
     const notes=han?[]:ethnic.distribution.map(edge=>({label:knowledge.provinceMap.get(edge.region).name,text:edge.note}));
-    return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],['民族索引',tagHref('ethnic-index')],ethnic.name)}<div class="rm-eyebrow">Ethnic group entry</div><h1>${escape(ethnic.name)}</h1><p class="rm-lead">${escape(ethnic.summary)}</p>${section('文化与生活',`<p>${escape(ethnic.culture)}</p>`,ethnic.id+':culture')}${section('传统服饰',`<p>${escape(ethnic.clothing)}</p>${renderExcerpts(ethnic.clothingExcerpts)}`,ethnic.id+':clothing')}${id==='ethnic-02'?section('布里亚特蒙古族','<a href="#/ethnic/ethnic-buryat">尤登帽、雨袍与红缨角帽</a>','ethnic-02:buryat'):''}${ethnic.name==='苗族'?section('平塘海葩苗（卡罗式）',`<p><a href="#/region/522727106">甲茶镇</a> · <a href="#/asset/node-shell-band">海贝头圈</a></p>`):''}${id==='ethnic-07'?liangshanBranchLink():''}${section('地域分布',distribution)}${uyghurPrintBook.ethnicities.includes(id)?section('相关图书',`<a href="#/asset/${uyghurPrintBook.id}">《${uyghurPrintBook.title}》</a>`):''}<div class="rm-actions">${link('ethnic-index','民族索引')}${link('china','中国地域索引')}</div>${references(ethnic,[],notes)}`;
+    return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],['民族索引',tagHref('ethnic-index')],ethnic.name)}<div class="rm-eyebrow">Ethnic group entry</div><h1>${escape(ethnic.name)}</h1><p class="rm-lead">${escape(ethnic.summary)}</p>${section('文化与生活',`<p>${escape(ethnic.culture)}</p>`,ethnic.id+':culture')}${section('传统服饰',`<p>${escape(ethnic.clothing)}</p>${renderExcerpts(ethnic.clothingExcerpts)}`,ethnic.id+':clothing')}${id==='ethnic-02'?section('布里亚特蒙古族','<a href="#/ethnic/ethnic-buryat">尤登帽、雨袍与红缨角帽</a>','ethnic-02:buryat'):''}${ethnic.name==='苗族'?section('平塘海葩苗（卡罗式）',`<p><a href="#/region/522727106">甲茶镇</a> · <a href="#/asset/node-shell-band">海贝头圈</a></p>`):''}${id==='ethnic-07'?liangshanBranchLink():''}${section('地域分布',distribution)}<div class="rm-actions">${link('ethnic-index','民族索引')}${link('china','中国地域索引')}</div>${references(ethnic,[],notes)}`;
   }
   const division = renderSichuanDivision(id);
   if (division) return division;
