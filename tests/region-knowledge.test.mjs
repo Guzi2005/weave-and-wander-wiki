@@ -89,3 +89,12 @@ test('所有展示词条使用简洁陈述',()=>{
     assert.doesNotMatch(html,/不是|不能|不应|不宜|不代表|不等于|不表示|不构成|不意味着|不等同|不必|不作为|并非/,row.id);
   }
 });
+
+test('蒙古族保留省区入口和分布来源，省名下不重复同一条概况',()=>{
+  const html=renderKnowledgeArticle('ethnic-02',knowledge);
+  const row=knowledge.ethnicMap.get('ethnic-02');
+  assert.ok(!html.includes(row.distribution[0].note));
+  for(const edge of row.distribution)assert.ok(html.includes(tagHref(edge.region)));
+  assert.ok(html.includes('参考资料与注释'));
+  assert.ok(html.includes(row.sources.find(s=>s.id===row.fieldSources.distribution[0]).url));
+});

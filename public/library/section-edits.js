@@ -1,6 +1,10 @@
+import {selectionMenu,toolbar} from './section-toolbar.js';
+import {renderMarkedText,refreshFootnotes} from './section-sources.js';
+import {validMarks} from './section-marks.js';
 import {lineIcon} from './line-icons.js';
 import {readPageJSON} from './read-page-json.js';
 import {editScanWidth,setScanWidth} from './toc-column-divider.js';
+const leadSelector='.rm-lead,.mp-topic-lead,.modern-acc-lead,.research-summary[data-toc-title="简介"],.lr-record-note,.rm-article>h1+p:not(.rm-note),[data-entry-lead]';
 const edits=new Map();
 const owner='section,details,[data-ai-section],article,.ap-book-catalog';
 const headings='.ap-book-catalog > h2, :is(section,article,[data-ai-section]) :is(h2,h3,h4), details > summary';
@@ -15,6 +19,8 @@ function fields(section,heading){
   for(let node=walker.nextNode();node;node=walker.nextNode()){
     const parent=node.parentElement;
     if(!node.data.trim() || parent.closest(toolsSelector))continue;
+    if(!heading&&!metadata){result.push(node);continue;}
+    if(!metadata&&parent.closest(leadSelector)&&!parent.closest('[data-ai-section]'))continue;
     if(metadata){
       if(parent.closest('dd')?.closest('dl')===section)result.push(node);
       continue;
@@ -27,23 +33,46 @@ function fields(section,heading){
   return result;
 }
 
-export function applySection(section,heading,id){
-  const nodes=fields(section,heading);
-  const stored=edits.get(id);
-  const source=nodes.map(node=>node.data);
-  for(const [i,original,value] of stored?.changes||[]){
-    if(source[i]===original)nodes[i].data=value;
+function showField(state,i){
+  const node=state.nodes[i],text=state.values[i],marks=state.marks.filter(m=>m.i===i);
+  let rendered;
+  if(!marks.length&&!/[\n\t]| {2}/.test(text)){
+    if(node.nodeType===3&&node.data===text)return;
+    rendered=document.createTextNode(text);
+  }else{
+    rendered=document.createElement('span');
+    rendered.className='section-value';
+    renderMarkedText(rendered,text,marks);
   }
-  // 人工改过的段落应按新内容取标，避免沿用初始原文标记。
-  if(section.dataset.contentOrigin && nodes.some((node,i)=>node.data!==source[i])){
-    delete section.dataset.contentOrigin;
-    section.dispatchEvent(new CustomEvent('section-saved',{bubbles:true}));
-  }
-  const layout=section.matches('.ap-book-contents') && section.querySelector(':scope > .ap-contents-columns:has(> .contents-scans + div)');
-  const columns=layout || null,scanPercent=stored?.scanPercent;
-  setScanWidth(columns,scanPercent);
-  return {nodes,source,columns,scanPercent,revision:stored?.revision||0};
+  node.replaceWith(rendered);
+  state.nodes[i]=rendered;
 }
+
+function notifyRevision(section,state){
+  // 调整格式或补充引注需要刷新审核版本，但不应抹掉原文和翻译的归属。
+  const textChanged=state.values.some((value,i)=>value.trim()!==state.source[i].trim());
+  if(textChanged)delete section.dataset.contentOrigin;
+  section.dispatchEvent(new CustomEvent('section-saved',{bubbles:true,detail:{textChanged}}));
+}
+
+export function applySection(section,heading,id){
+  const nodes=fields(section,heading),stored=edits.get(id);
+  const source=nodes.map(node=>node.data),values=source.slice(),accepted=new Set();
+  for(const [i,original,value] of stored?.changes||[]){
+    if(source[i]===original){values[i]=value;accepted.add(i);}
+  }
+  const marks=validMarks(stored?.marks,stored?.changes||[])
+    ? (stored?.marks||[]).filter(mark=>accepted.has(mark.i)) : [];
+  const columns=section.matches('.ap-book-contents') && section.querySelector(':scope > .ap-contents-columns:has(> .contents-scans + div)')||null;
+  const scanPercent=stored?.scanPercent;
+  setScanWidth(columns,scanPercent);
+  const state={nodes,source,values,marks,columns,scanPercent,revision:stored?.revision||0,
+    unmatched:(stored?.changes||[]).filter(([i])=>!accepted.has(i))};
+  for(const i of accepted)showField(state,i);
+  if(accepted.size)notifyRevision(section,state);
+  return state;
+}
+
 
 const symbols={
   edit:'M4 20l4-1 12-12-3-3L5 16z M14.5 6.5l3 3',
@@ -56,61 +85,96 @@ function action(icon,label){
   return button;
 }
 
-function editor(section,heading,id,state){
+function editor(view,section,heading,id,state,editable){
   const bar=document.createElement('span');
   bar.dataset.sectionTools='';
-  const metadata=section.matches(metadataSelector);
+  const metadata=section.matches(metadataSelector),lead=!metadata&&!heading;
   if(metadata)section.after(bar);
-  else (section.matches('.ap-book-catalog') && heading.matches('h2') ? section : heading).append(bar);
+  else (lead||section.matches('.ap-book-catalog')&&heading.matches('h2')?section:heading).append(bar);
   bar.onclick=e=>{e.preventDefault();e.stopPropagation();};
-  const pen=action('edit',metadata?'编辑元数据':'编辑本节');
-  bar.append(pen);
-  pen.onclick=()=>{
+  const pen=action('edit',metadata?'编辑元数据':lead?'编辑标题下的描述':'编辑本节');
+  function ready(){
+    bar.replaceChildren(pen);
+    if(state.unmatched.length){
+      const warning=document.createElement('span');warning.textContent='原文有更新，旧标注需核对';bar.append(warning);
+    }
+    for(const node of state.nodes)if(!node.parentElement.closest('h2,h3,h4,summary'))editable.set(node,{state,start});
+  }
+  function start(initial,command){
+    if(!pen.isConnected)return;
     if(section.matches('details'))section.open=true;
     const divider=editScanWidth(state.columns,state.scanPercent);
-    const before=state.nodes.map(n=>n.data);
-    const inputs=state.nodes.map(node=>{
+    const inputs=state.nodes.map((node,i)=>{
       const span=document.createElement('span');
       span.contentEditable='plaintext-only';span.className='section-edit-field';
-      node.replaceWith(span);span.append(node);return span;
+      span.textContent=state.values[i];
+      node.replaceWith(span);return span;
     });
     const save=action('save','保存本节'),cancel=action('cancel','取消编辑');
     const status=document.createElement('span');status.setAttribute('role','status');
     bar.replaceChildren(save,cancel,status);
-    const finish=values=>{
-      divider?.handle.remove();setScanWidth(state.columns,state.scanPercent);
-      inputs.forEach((span,i)=>{state.nodes[i].data=values[i];span.replaceWith(state.nodes[i]);});
-      bar.replaceChildren(pen);pen.focus({preventScroll:true});
+    let reconciled=false;
+    if(state.unmatched.length){
+      const review=document.createElement('button');
+      review.type='button';review.className='review-unmatched';review.textContent='核对旧修改';
+      review.onclick=()=>{
+        const dialog=document.createElement('dialog');
+        dialog.className='section-source-dialog';
+        dialog.innerHTML='<header>以下修改未能对应当前原文</header><div></div><p>核对并手动移入所需内容后，保存会用本次编辑替换未匹配的旧修改。旧版可在版本记录中查看。</p><footer><button>返回</button><button type="submit">已核对，允许替换</button></footer>';
+        for(const [i,before,after] of state.unmatched){
+          const row=document.createElement('blockquote');
+          row.style.whiteSpace='pre-wrap';
+          const notes=(edits.get(id)?.marks||[]).filter(m=>m.i===i&&m.source).map(({source:m})=>[m.title,m.url||m.bookId,m.locator].join(' · '));
+          row.textContent=['旧原文　'+before,'旧修改　'+after,'现位置　'+(state.source[i]??'已移除'),...notes].join('\n');
+          dialog.querySelector('div').append(row);
+        }
+        dialog.querySelector('button').onclick=()=>dialog.close();
+        dialog.querySelector('button[type=submit]').onclick=()=>{
+          reconciled=true;review.textContent='已核对';status.textContent='';dialog.close();
+        };
+        dialog.onclose=()=>dialog.remove();
+        document.body.append(dialog);dialog.showModal();
+      };
+      bar.append(review);
+    }
+    const finish=()=>{
+      tools.dispose();divider?.handle.remove();setScanWidth(state.columns,state.scanPercent);
+      inputs.forEach((span,i)=>{span.replaceWith(state.nodes[i]);showField(state,i);});
+      ready();refreshFootnotes(view);pen.focus({preventScroll:true});
     };
-    cancel.onclick=()=>finish(before);
-    const escape=e=>{if(e.key==='Escape' && !cancel.disabled){e.preventDefault();cancel.click();}};
-    inputs.forEach(span=>{
-      span.onkeydown=escape;
+    cancel.onclick=finish;
+    for(const span of inputs){
+      span.onkeydown=e=>{if(e.key==='Escape'&&!e.isComposing&&!cancel.disabled){e.preventDefault();cancel.click();}};
       span.onclick=e=>{e.preventDefault();e.stopPropagation();};
-    });
+    }
+    const tools=toolbar(inputs,state,save,cancel,initial,command);
     save.onclick=async()=>{
-      const values=inputs.map(span=>span.innerText);
-      const scanPercent=divider?.percent;
-      if(scanPercent===state.scanPercent && values.every((v,i)=>v===before[i]))return finish(before);
-      save.disabled=cancel.disabled=true;if(divider)divider.handle.disabled=true;
+      const values=tools.values,marks=tools.marks(),scanPercent=divider?.percent;
+      if(!reconciled&&scanPercent===state.scanPercent&&values.every((v,i)=>v===state.values[i])&&JSON.stringify(marks)===JSON.stringify(state.marks))return finish();
+      if(state.unmatched.length&&!reconciled){status.textContent='请先核对旧修改';return;}
+      save.disabled=cancel.disabled=true;tools.menu.inert=true;
+      if(divider)divider.handle.disabled=true;
       inputs.forEach(s=>s.contentEditable='false');
       try{
-        const changes=values.flatMap((v,i)=>v===state.source[i]?[]:[[i,state.source[i],v]]);
-        const res=await fetch('/api/admin/section-edits',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,revision:state.revision,changes,scanPercent})});
+        const changes=values.flatMap((v,i)=>v===state.source[i]&&!marks.some(m=>m.i===i)?[]:[[i,state.source[i],v]]);
+        const payload={id,revision:state.revision,changes,scanPercent,marks:marks.length?marks:undefined};
+        const res=await fetch('/api/admin/section-edits',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
         if(!res.ok)throw Error(res.status===409?'小节已有新版，请复制修改后刷新':'保存失败，请重试');
         const {revision}=await res.json();
-        edits.set(id,{revision,changes,scanPercent});Object.assign(state,{revision,scanPercent});
-        finish(values);
-        section.dispatchEvent(new CustomEvent('section-saved',{bubbles:true}));
+        edits.set(id,{revision,changes,scanPercent,marks});Object.assign(state,{revision,scanPercent,values,marks,unmatched:[]});
+        finish();
+        notifyRevision(section,state);
       }catch(e){
         if(divider)divider.handle.disabled=false;
-        status.textContent=e.message;save.disabled=cancel.disabled=false;
+        status.textContent=e.message;save.disabled=cancel.disabled=false;tools.menu.inert=false;
         inputs.forEach(s=>s.contentEditable='plaintext-only');
       }
     };
-    (inputs[1]||inputs[0])?.focus({preventScroll:true});
-  };
+  }
+  pen.onclick=()=>start();
+  ready();
 }
+
 
 export async function mountSectionEdits(view,canEdit){
   try{
@@ -120,7 +184,8 @@ export async function mountSectionEdits(view,canEdit){
       edits.set(row.id,{revision:row.revision,...(Array.isArray(saved)?{changes:saved}:saved)});
     }
   }catch{}
-  const mounted=new WeakSet();
+  const mounted=new WeakSet(),editable=new WeakMap();
+  if(canEdit)selectionMenu(view,editable);
   function scan(){
     const route=location.hash.split('?')[0];
     if(!/^#\/(asset|record|research|culture|atlas|guide|tag|region|ethnic|topic|entry)(\/|$)/.test(route))return;
@@ -137,12 +202,24 @@ export async function mountSectionEdits(view,canEdit){
       link.innerHTML=lineIcon('scissors');
       bar.append(link);
     }
+    let changed=false;
+    let leadIndex=0;
+    for(const lead of view.querySelectorAll(leadSelector)){
+      if(lead.closest('aside,dialog,nav,form,[data-ai-section],.research-draft'))continue;
+      const id=route.replace(/^#\/(?:asset|record)\/(?:images-|drawing-)?/,'#/asset/')+'|lead'+(leadIndex?'|'+leadIndex:'');
+      leadIndex++;
+      if(mounted.has(lead))continue;
+      mounted.add(lead);
+      const state=applySection(lead,null,id);changed=true;
+      if(canEdit&&state.nodes.length)editor(view,lead,null,id,state,editable);
+    }
     for(const metadata of view.querySelectorAll(metadataSelector)){
       if(mounted.has(metadata))continue;
       mounted.add(metadata);
       const id=route.replace(/^#\/(?:asset|record)\/(?:images-|drawing-)?/,'#/asset/')+'|metadata';
       const state=applySection(metadata,null,id);
-      if(canEdit && state.nodes.length)editor(metadata,null,id,state);
+      if(canEdit && state.nodes.length)editor(view,metadata,null,id,state,editable);
+      changed=true;
     }
     const counts=new Map();
     for(const heading of view.querySelectorAll(headings)){
@@ -150,16 +227,18 @@ export async function mountSectionEdits(view,canEdit){
       const name=heading.dataset.editKey||heading.textContent.trim();
       const base=route+'|'+name;
       const index=counts.get(base)||0;counts.set(base,index+1);
-      if(mounted.has(heading)||heading.closest('aside,nav,form,dialog'))continue;
+      if(mounted.has(heading)||heading.closest('aside,nav,form,dialog,.wiki-related,.ethnic-research,[data-generated-notes]'))continue;
       mounted.add(heading);heading.dataset.editKey=name;
       const primary=section.querySelector(':scope > h2,:scope > summary');
       const id=(primary===heading && section.dataset.aiSection)||base+'|'+index;
       const state=applySection(section,heading,id);
-      if(canEdit && state.nodes.length)editor(section,heading,id,state);
+      if(canEdit && state.nodes.length)editor(view,section,heading,id,state,editable);
+      changed=true;
     }
+    if(changed)refreshFootnotes(view);
   }
   new MutationObserver(records=>{
-    const targets=headings+', '+metadataSelector;
+    const targets=headings+', '+metadataSelector+', '+leadSelector;
     if(records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1 && (n.matches(targets)||n.querySelector(targets)))))scan();
   }).observe(view,{subtree:true,childList:true});
   scan();

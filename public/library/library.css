@@ -1025,3 +1025,15 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .ethnic-research .region-entry-card span{text-align:center}
 .ethnic-research .region-entry-card:not(:has(img)){justify-content:center;background:var(--paper-deep)}
 @media(max-width:520px){.ethnic-research .region-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 正文随主栏伸缩，图文并排由实际图片占位。 */
+#view .rm-knowledge-section>p,#view .rm-source-excerpt{box-sizing:border-box;max-width:none;width:auto;overflow-wrap:anywhere}
+#view .rm-source-excerpt{margin-inline:0;padding:1em 1.25em}
+#view .rm-source-excerpt footer{text-align:end;text-wrap:pretty}
+#view .rm-article-toc:not(.is-floating) .rm-toc-body{width:100%;min-width:0;max-width:none}
+#view .rm-article-toc nav button{width:100%;padding:.32rem .52rem;gap:.45rem;align-items:baseline}
+#view .rm-article-toc nav button>span{line-height:1.48;overflow-wrap:anywhere;text-wrap:pretty}
+#view .rm-article-toc nav button>small{font-variant-numeric:tabular-nums}
+#view .rm-article-toc nav ol ol{margin-left:.56rem;padding-left:.26rem;border-inline-start:1px solid var(--line)}
+#view .rm-article-toc nav button[aria-current]{background:linear-gradient(90deg,#cce1d985,transparent);color:var(--sage)}
+#view .rm-article-toc summary{margin-bottom:.35rem}

@@ -1,0 +1,89 @@
+// 逐层扩展，层内轮流从每个父节点取一条边，避免大目录占满视窗。
+// 图鉴分面与它指向的同名民族、地域条目在局部图中合并，避免“蒙古族 → 蒙古族”。
+function canonical(graph,href){
+  const target=href.replace(/^#\/atlas\/(ethnic|region)\//,'#/$1/');
+  return graph.has(target)?target:href;
+}
+function adjacent(graph,href,lessImportant){
+  const distinct=new Map();
+  const priority=e=>(e.relation?0:e.label==='所属栏目'?4:lessImportant.has(e.href)?3:1);
+  const target=canonical(graph,href),facet=target.replace(/^#\/(ethnic|region)\//,'#/atlas/$1/');
+  const links=[...(graph.get(target)?.edges||[])];
+  if(facet!==target)links.push(...(graph.get(facet)?.edges||[]));
+  for(const raw of links){
+    const edge={...raw,href:canonical(graph,raw.href)};
+    if(edge.href===target)continue;
+    if(!graph.has(edge.href)||edge.href===href)continue;
+    if(!distinct.has(edge.href)||priority(edge)<priority(distinct.get(edge.href)))distinct.set(edge.href,edge);
+  }
+  return [...distinct.values()].sort((a,b)=>priority(a)-priority(b));
+}
+
+export function neighborhood(graph,focus,{depth=2,page=0,limit=10,exclude=[]}={}){
+  if(!graph.has(focus))return null;
+  const first=adjacent(graph,focus,new Set(exclude));
+  const pages=Math.max(1,Math.ceil(first.length/limit));
+  const root={...graph.get(focus),depth:0,children:[],path:[]};
+  const nodes=[root],seen=new Set([focus,...first.map(e=>e.href)]);
+  function child(parent,edge){
+    const node={...graph.get(edge.href),depth:parent.depth+1,via:edge.label,children:[],path:[...parent.path,parent.label]};
+    nodes.push(node);
+    parent.children.push(node);
+    seen.add(node.href);
+    return node;
+  }
+  const offset=(page%pages)*limit;
+  let layer=first.slice(offset,offset+limit).map(edge=>child(root,edge));
+  for(let d=2;d<=depth&&layer.length;d++){
+    const next=[],queues=layer.map(parent=>adjacent(graph,parent.href,new Set()).values());
+    for(let round=0;round<3&&next.length<limit;round++){
+      for(let j=0;j<layer.length&&next.length<limit;j++){
+        let edge;
+        do{edge=queues[j].next().value;}while(edge&&seen.has(edge.href));
+        if(edge)next.push(child(layer[j],edge));
+      }
+    }
+    layer=next;
+  }
+  const pairs=new Set(),edges=[];
+  for(const n of nodes){
+    for(const c of n.children){
+      pairs.add([n.href,c.href].sort().join('\n'));
+      edges.push({from:n,to:c,tree:true});
+    }
+  }
+  const visible=new Map(nodes.map(node=>[node.href,node]));
+  for(const n of nodes)for(const edge of n.edges){
+    const target=visible.get(edge.href);
+    if(!target||target===n)continue;
+    const key=[n.href,target.href].sort().join('\n');
+    if(!pairs.has(key)){pairs.add(key);edges.push({from:n,to:target,tree:false});}
+  }
+  return {nodes,edges,root,pages,total:first.length};
+}
+
+// 将每个子树的叶节点连续排布，两边分别居中。
+export function layoutNeighborhood({root,nodes}){
+  function size(node){
+    node.rows=Math.max(1,node.children.reduce((n,c)=>n+size(c),0));
+    return node.rows;
+  }
+  function place(node,side,top){
+    node.x=side*node.depth*174;
+    node.y=(top+node.rows/2)*53;
+    for(const c of node.children){place(c,side,top);top+=c.rows;}
+  }
+  root.x=root.y=0;
+  const sides=[[],[]],counts=[0,0];
+  for(const n of root.children){
+    const i=counts[0]<=counts[1]?0:1;
+    counts[i]+=size(n);
+    sides[i].push(n);
+  }
+  sides.forEach((list,i)=>{
+    let top=-counts[i]/2;
+    for(const n of list){place(n,i?-1:1,top);top+=n.rows;}
+  });
+  const xs=nodes.map(n=>n.x);
+  return {width:Math.max(...xs)-Math.min(...xs)+158,height:Math.max(...counts)*53+18,center:(Math.min(...xs)+Math.max(...xs))/2};
+}

@@ -193,7 +193,7 @@ export function mountContentOrigins(view, editable = false) {
   view.addEventListener('section-saved', event => {
     const section = event.target.closest('[data-ai-section]');
     if (!section) return;
-    delete section.dataset.contentOrigin;
+    if(event.detail?.textChanged!==false)delete section.dataset.contentOrigin;
     section.querySelector('.origin-marks-host')?.remove();
     attach(section);
   });

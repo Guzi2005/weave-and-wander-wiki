@@ -16,3 +16,32 @@
 .rel-forest .rel-group{background:#eef3ee;padding:0}.rel-group button,.rel-row button{border:none;background:transparent;cursor:pointer;color:var(--rel-ink)}
 .rel-forest .cm-mind-children[hidden]{display:none}
 @media(max-width:650px){.rel-forest.cu-trees{padding:.8rem}.rel-forest .cu-node{gap:1.25rem}.rel-forest .cu-node-row{max-width:12rem}.rel-editor form>*{max-width:100%}}
+
+/* 条目内的局部图谱 */
+#view .wiki-related{margin:1.8rem 0 0;padding:1rem 0;min-width:0;border-top:1px solid var(--line);font-size:.88rem}
+#view .wiki-related [hidden]{display:none}
+#view .wiki-related .kg-header,.kg-info,.kg-tools{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}
+#view .wiki-related .kg-header h2{margin:0 auto 0 0;font-size:1.16rem}
+#view .wiki-related :is(button,select){font-size:.83rem;padding:.22rem .55rem;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:4px;cursor:pointer}
+#view .wiki-related button:hover{border-color:var(--sage);color:var(--sage)}
+.kg-viewport{position:relative;isolation:isolate;overflow:clip;height:clamp(21rem,52vh,34rem);margin:.7rem 0;touch-action:none;user-select:none;cursor:grab;background:radial-gradient(#69857538 .8px,transparent 1px) 0 0 / 18px 18px,#87a7980e;border:1px solid var(--line)}
+.kg-viewport:active{cursor:grabbing}
+.kg-plane{position:absolute;left:0;top:0;transform-origin:0 0}
+.kg-plane svg{position:absolute;width:1px;height:1px;overflow:visible;pointer-events:none;fill:none;stroke:#78988e;stroke-width:1.35}
+.kg-cross{stroke-dasharray:3 5;opacity:.52}
+#view .wiki-related .kg-node{display:flex;width:140px;height:44px;align-items:center;gap:6px;position:absolute;transform:translate(-50%,-50%);padding:4px 7px;border-radius:6px;background:var(--paper);box-shadow:0 2px 4px #2b454911;line-height:1.2}
+#view .kg-node small{flex:none;font-size:10px;color:#865a42}
+.kg-node span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:left;overflow:hidden;overflow-wrap:anywhere}
+#view .wiki-related .kg-header select{width:auto;min-width:4.8rem}
+#view .wiki-related .kg-node[data-depth="1"][data-kind="ethnic"]{background:#ece8f6;border-color:#bfb0cd}
+#view .wiki-related .kg-node[data-depth="1"][data-kind="book"]{background:#f6eddd;border-color:#ccb894}
+#view .wiki-related .kg-node[data-depth="1"][data-kind="topic"]{background:#f8eae6;border-color:#d8b9af}
+#view .wiki-related .kg-node[data-depth="1"]{background:#ebf3ed;border-color:#a5beb2}
+#view .wiki-related .kg-node[data-depth="0"]{background:#285b57;color:#fff;border-color:#285b57}
+#view .kg-node[data-depth="0"] small{color:#d8e8df}
+#view .wiki-related .kg-node[aria-pressed=true]{outline:2px solid #bd714f;outline-offset:2px}
+.kg-tools{position:absolute;left:.6rem;bottom:.6rem;gap:3px}
+#view .wiki-related .kg-tools button{width:34px;height:34px;padding:0;font-size:1.15rem}
+.kg-selection{flex:1 1 10rem;overflow-wrap:anywhere}
+.kg-status{display:block;padding:1rem}
+@media(max-width:520px){#view .wiki-related .kg-header{gap:.35rem}#view .wiki-related .kg-header h2{width:100%}.kg-viewport{height:22rem}}

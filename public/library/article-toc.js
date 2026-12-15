@@ -30,26 +30,32 @@ export function createArticleToc(resources,compositions){
     dispose();
     if(id==='contribute')return;
     const shell=article.closest('.rm-shell,.research-article-layout'),h1=article.querySelector('h1');if(!shell||!h1)return;
-    const entries=[];
-    const groups=[];
-    const sections=new Map();
-    let current;
-    for(const element of article.querySelectorAll('[data-toc-title],h2,h3,.rm-reference-footer')){
-      if(element.closest('aside,nav,button,a,[hidden]'))continue;
-      const parent=element.parentElement.closest('[data-toc-title]');
-      const owner=sections.get(parent);
-      const label=(element.dataset.tocTitle||(element.matches('.rm-reference-footer')?'参考资料':element.textContent)).trim();
-      if(!label || (owner && owner.label===label))continue;
-      const child=current && (owner===current || owner?.group===current || element.matches('h3'));
-      const entry={element,label,index:entries.length,children:[]};
-      entries.push(entry);
-      if(child){
-        const group=current;
-        entry.group=group;
-        group.children.push(entry);
-      }else{groups.push(entry);current=entry;}
-      if(element.hasAttribute('data-toc-title'))sections.set(element,entry);
+    const entries=[],groups=[];
+    function collect(){
+      entries.length=groups.length=0;
+      const sections=new Map();
+      let current;
+      for(const element of article.querySelectorAll('[data-toc-title],h2,h3,.rm-reference-footer')){
+        if(element.closest('aside,nav,button,a,[hidden]'))continue;
+        const parent=element.parentElement.closest('[data-toc-title]');
+        const owner=sections.get(parent);
+        const title=element.matches('.rm-reference-footer')?element.querySelector('summary'):element;
+        const clean=element.dataset.tocTitle?null:title?.cloneNode(true);
+        clean?.querySelectorAll('[data-section-tools],.origin-marks-host,.ai-review-pill').forEach(node=>node.remove());
+        const label=(element.dataset.tocTitle||clean?.textContent||(element.matches('.rm-reference-footer')?'参考资料':'')).trim();
+        if(!label || (owner && owner.label===label))continue;
+        const child=current && (owner===current || owner?.group===current || element.matches('h3'));
+        const entry={element,label,index:entries.length,children:[]};
+        entries.push(entry);
+        if(child){
+          const group=current;
+          entry.group=group;
+          group.children.push(entry);
+        }else{groups.push(entry);current=entry;}
+        if(element.hasAttribute('data-toc-title'))sections.set(element,entry);
+      }
     }
+    collect();
     const recordId=id.replace(/^asset:(?:images-|drawing-)?/,'');
     const ltLayer=lithuaniaEntryLayer(recordId);
     const regionSites=regionSitesHTML(id,websites,h1.textContent.trim());
@@ -156,13 +162,27 @@ export function createArticleToc(resources,compositions){
     };
     document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!media.matches&&details.open){details.open=false;toc.querySelector('summary').focus();}},opts);
     document.addEventListener('pointerdown',event=>{if(!media.matches&&details.open&&!toc.contains(event.target))details.open=false;},opts);
-    const buttons=[...toc.querySelectorAll('[data-section]')];
+    let buttons=[...toc.querySelectorAll('[data-section]')];
+    // 脚注和局部图谱可能在文章之后加载。只更新目录，保留正在阅读的侧栏和编辑器。
+    function sync(){
+      const nav=toc.querySelector('nav');
+      if(!nav)return;
+      collect();
+      nav.querySelector('ol').innerHTML=groups.map((entry,i)=>item(entry,String(i+1))).join('');
+      buttons=[...nav.querySelectorAll('[data-section]')];
+      schedule();
+    }
+    const observer=new MutationObserver(rows=>{
+      if(rows.some(row=>[...row.addedNodes,...row.removedNodes].some(el=>el.nodeType===1&&el.matches('.wiki-related,[data-generated-notes]'))))sync();
+    });
+    observer.observe(article,{childList:true,subtree:true});
+    article.addEventListener('section-saved',sync,opts);
     const update=()=>{raf=0;fitColumns();let active=0;const atBottom=window.scrollY+innerHeight>=document.documentElement.scrollHeight-2;const threshold=atBottom?innerHeight*.6:160;for(let i=1;i<entries.length;i++)if(entries[i].element.getClientRects().length&&entries[i].element.getBoundingClientRect().top<=threshold)active=i;for(let i=0;i<buttons.length;i++){if(Number(buttons[i].dataset.section)===active)buttons[i].setAttribute('aria-current','location');else buttons[i].removeAttribute('aria-current');}};
     const schedule=()=>{if(!raf)raf=requestAnimationFrame(update);};
     toc.addEventListener('click',event=>{const button=event.target.closest('[data-section]');if(!button)return;const entry=entries[Number(button.dataset.section)];if(entry.element.matches('details'))entry.element.open=true;if(entry.element.matches('.rm-reference-footer')){const source=entry.element.querySelector('details');if(source)source.open=true;}if(!media.matches)details.open=false;entry.element.style.scrollMarginTop='28px';entry.element.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'start'});},opts);
     details.addEventListener('toggle',()=>{toc.querySelector('summary small').textContent=details.open?'收起':'展开';},opts);
     window.addEventListener('scroll',schedule,{...opts,passive:true});window.addEventListener('resize',schedule,opts);media.addEventListener('change',place,opts);place();update();
-    dispose=()=>{abort.abort();cancelAnimationFrame(raf);fitColumn(sidebar,false);toc.remove();shell.classList.remove('has-article-toc');};
+    dispose=()=>{observer.disconnect();abort.abort();cancelAnimationFrame(raf);fitColumn(sidebar,false);toc.remove();shell.classList.remove('has-article-toc');};
   }
   return {mount,cleanup:()=>dispose()};
 }

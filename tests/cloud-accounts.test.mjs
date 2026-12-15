@@ -89,6 +89,12 @@ test('云端账号从邀请注册到授权、撤销、限流及退出', async t 
   const [resized]=await (await call('/api/section-edits')).json();
   assert.deepEqual(JSON.parse(resized.changes),{changes:change.changes,scanPercent:37.5});
 
+  const source={id:'test-ref',title:'测试来源',url:'https://example.org/info',locator:'第二段'};
+  const marked={id:'ethnic-02:clothing',revision:0,changes:[[1,'原文','　　原文\n第二行']],marks:[{i:1,start:2,end:4,kind:'citation',source}]};
+  assert.equal((await write({...marked,marks:[{...marked.marks[0],source:{...source,url:'javascript:alert(1)'}}]},cookie)).status,422);
+  assert.equal((await write(marked,cookie)).status,200);
+  const [restored]=await (await call('/api/section-edits?id='+encodeURIComponent(marked.id))).json();
+  assert.deepEqual(JSON.parse(restored.changes),{changes:marked.changes,marks:marked.marks});
   const jpeg=readFileSync(new URL('../public/assets/mosuo-video-130s.jpg',import.meta.url));
   const profile={username:'Emma',city:'巴黎',avatar:'data:image/jpeg;base64,'+jpeg.toString('base64')};
   assert.equal((await call('/api/auth/profile',profile)).status,401);

@@ -1,3 +1,4 @@
+import {validMarks} from '../public/library/section-marks.js';
 import {parseLibraryItem} from '../public/experience/beads/recipe.js';
 export const accessSchema=`CREATE TABLE IF NOT EXISTS admin_grants(uid TEXT PRIMARY KEY REFERENCES users(id), grants TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS admin_applications(id TEXT PRIMARY KEY, uid TEXT UNIQUE NOT NULL REFERENCES users(id), reason TEXT NOT NULL, createdAt INTEGER NOT NULL);
@@ -393,14 +394,14 @@ export function validPasswordChange(input){
   if(input.newPassword===input.currentPassword)return '新密码不能与当前密码相同';
   return '';
 }
-export function sectionPayload({changes,scanPercent}){
-  return JSON.stringify(scanPercent===undefined?changes:{changes,scanPercent});
+export function sectionPayload({changes,scanPercent,marks}){
+  return JSON.stringify(scanPercent===undefined&&!marks?.length?changes:{changes,scanPercent,marks});
 }
 export function validSection(input){
   return typeof input?.id==='string' && input.id.length>0 && input.id.length<=1024 &&
     (input.scanPercent===undefined || (Number.isFinite(input.scanPercent) && input.scanPercent>=8 && input.scanPercent<=75)) &&
     Number.isSafeInteger(input.revision) && input.revision>=0 && Array.isArray(input.changes) &&
-    input.changes.every(row=>Array.isArray(row) && row.length===3 && Number.isSafeInteger(row[0]) && row[0]>=0 && typeof row[1]==='string' && typeof row[2]==='string');
+    input.changes.every(row=>Array.isArray(row) && row.length===3 && Number.isSafeInteger(row[0]) && row[0]>=0 && typeof row[1]==='string' && typeof row[2]==='string') && validMarks(input.marks,input.changes);
 }
 function grantGuard(permission){
   return "EXISTS ("+sessionQuery+" AND role='admin' AND (NOT EXISTS(SELECT 1 FROM admin_grants WHERE uid=users.id) OR EXISTS(SELECT 1 FROM admin_grants,json_each(grants) WHERE uid=users.id AND value='"+permission+"')))";

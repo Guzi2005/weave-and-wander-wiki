@@ -18,7 +18,7 @@ const resourceKindLabel = kind => resourceKindLabels[kind] || '研究资料';
 function recordKind(record) {
   if(geography(record.id))return 'region';
   if (record.record_type === 'ensemble' || record.record_type === 'component') return record.record_type;
-  if (record._bookFormatIds?.length) return 'book';
+  if (isBookRecord(record)) return 'book';
   if (record.category === '纹样') return 'pattern';
   return 'record';
 }
