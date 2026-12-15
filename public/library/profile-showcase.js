@@ -4,6 +4,8 @@ import { workThumbnail } from '../experience/work-thumbnails.js';
 
 function workHref(row) {
   const id = encodeURIComponent(row.id);
+  if (row.payload?.schema === 'ww-bead-material') return `/#/experience/material-lab?drawing=${id}`;
+  if (row.payload?.schema === 'ww-plaid') return `/#/experience/plaid?drawing=${id}`;
   if (row.payload?.schema === 'ww-bead-strand') return `/#/experience/beads?drawing=${id}`;
   if (row.payload?.schema === 'ww-ethnic-pendant') return `/#/experience/aigala?drawing=${id}`;
   if (row.payload?.schema === 'ww-color-set') return `/#/experience/swatches?drawing=${id}`;
@@ -12,10 +14,12 @@ function workHref(row) {
 }
 
 function workKindLabel(row) {
+  if (row.payload?.schema === 'ww-bead-material') return '珠子材质';
+  if (row.payload?.schema === 'ww-plaid') return '格纹';
   if (row.payload?.schema === 'ww-bead-strand') return '串珠';
   if (row.payload?.schema === 'ww-ethnic-pendant') return '民族挂件';
   if (row.payload?.schema === 'ww-layered-skirt') return '百褶裙';
-  if (row.payload?.schema === 'ww-color-set') return '配色卡';
+  if (row.payload?.schema === 'ww-color-set') return '色卡';
   if (row.payload?.format === 'weave-papercut') return '剪贴';
   if (row.kind === 'palette') return '条带纹样';
   if (row.payload?.schema === 'ww-wiki-image') return '参考图';
@@ -120,7 +124,7 @@ export function mountProfileShowcase({ favoritesHost, workshopHost, getUser, onS
     workshopHost.innerHTML = `
       <div class="profile-section-head">
         <h2>工坊作品陈列</h2>
-        <a class="profile-section-more" href="/#/experience/shelf">素材柜 ↗</a>
+        <a class="profile-section-more" href="/#/experience/shelf">抽屉 ↗</a>
       </div>
       <div class="profile-works-grid"></div>
     `;
@@ -128,7 +132,7 @@ export function mountProfileShowcase({ favoritesHost, workshopHost, getUser, onS
     if (!sorted.length) {
       const empty = document.createElement('p');
       empty.className = 'profile-empty-note';
-      empty.innerHTML = '尚无工坊作品，前往 <a href="/#/experience/beads">串珠</a>、<a href="/#/experience/skirt">百褶裙</a> 或 <a href="/#/experience/swatches">配色卡</a> 工坊创作并保存后将自动陈列于此。';
+      empty.innerHTML = '尚无工坊作品，前往 <a href="/#/experience/beads">串珠</a>、<a href="/#/experience/skirt">百褶裙</a> 或 <a href="/#/experience/swatches">色彩分析</a> 工坊创作并保存后将自动陈列于此。';
       grid.replaceWith(empty);
       return;
     }

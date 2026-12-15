@@ -3,14 +3,14 @@ import {nameDrawing} from './drawing-name.js';
 
 export function parseColorSet(input) {
   if (input?.schema !== 'ww-color-set' || input.version !== 1 || !Array.isArray(input.colors)) {
-    throw Error('配色卡格式无效。');
+    throw Error('色卡格式无效。');
   }
-  if (!input.colors.length || input.colors.length > 512) throw Error('配色卡可包含 1–512 种颜色。');
+  if (!input.colors.length || input.colors.length > 512) throw Error('色卡可包含 1–512 种颜色。');
   const colors = input.colors.map(color => {
-    if (typeof color !== 'string' || !/^#[\da-f]{6}$/i.test(color)) throw Error('配色卡需要六位 HEX 色值。');
+    if (typeof color !== 'string' || !/^#[\da-f]{6}$/i.test(color)) throw Error('色卡需要六位 HEX 色值。');
     return color.toLowerCase();
   });
-  if (new Set(colors).size !== colors.length) throw Error('配色卡中含有重复颜色。');
+  if (new Set(colors).size !== colors.length) throw Error('色卡中含有重复颜色。');
   const payload = {schema: 'ww-color-set', version: 1, colors};
   const sourceImage = assetImagePath(input.sourceImage);
   if (sourceImage) {
@@ -39,8 +39,8 @@ export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceN
   function openEditor(useOriginal) {
     original = useOriginal;
     const folder = original ? '/experience/palettemaker/original/' : '/experience/palettemaker/';
-    const title = original ? 'EasyPalette 图片取色' : '配色卡精修';
-    frame(`<label class="xp-image-picker">从素材柜选图 <select data-shelf-image aria-label="从素材柜选图"><option value="">选择图片</option></select></label><iframe data-swatches-frame class="xp-cut-frame" src="${folder}?embed=1" title="${title}" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads"></iframe>`);
+    const title = '色彩分析';
+    frame(`<label class="xp-image-picker">从抽屉选图 <select data-shelf-image aria-label="从抽屉选图"><option value="">选择图片</option></select></label><iframe data-swatches-frame class="xp-cut-frame" src="${folder}?embed=1" title="${title}" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads"></iframe>`);
     editor = root.querySelector('[data-swatches-frame]');
     const select=root.querySelector('[data-shelf-image]');
     try{
@@ -61,7 +61,7 @@ export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceN
 
   function readDraft(data) {
     const name = typeof data.name === 'string' ? data.name.trim() : '';
-    if (!name || name.length > 100) throw Error('请输入 1–100 字的配色卡名称。');
+    if (!name || name.length > 100) throw Error('请输入 1–100 字的色卡名称。');
     const sameImage = referencePath && assetImagePath(data.sourceImage) === referencePath;
     const payload = parseColorSet({
       ...data.payload,
@@ -81,7 +81,7 @@ export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceN
           if (referencePath) send({type: 'ww-swatches-image', name: referenceName, url: referencePath});
         } else {
           const row = draft || shelf.list().find(entry => entry.id === savedId && entry.kind === 'palette');
-          if (!row) throw Error('找不到这张配色卡，请从素材柜重新打开。');
+          if (!row) throw Error('找不到这张色卡，请从抽屉重新打开。');
           const payload = parseColorSet(row.payload);
           referencePath = payload.sourceImage || null;
           referenceName = payload.sourceName || '';
@@ -93,14 +93,14 @@ export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceN
       } else if (event.data?.type === 'ww-swatches-save') {
         const next = readDraft(event.data);
         if (savedId && !shelf.list().some(row => row.id === savedId && row.payload?.schema === 'ww-color-set')) {
-          throw Error('原配色卡已移除，请从工坊桌面新建。');
+          throw Error('原色卡已移除，请从工坊桌面新建。');
         }
         requestName(root,signal,savedName || next.name,name=>{
           const row = shelf.put({id: savedId, kind: 'palette', name, payload:next.payload});
           savedId = row.id;
           savedName = row.name;
           draft = null;
-          send({type: 'ww-swatches-result', ok: true, name:row.name, message: '配色卡已存入本机素材柜。'});
+          send({type: 'ww-swatches-result', ok: true, name:row.name, message: '色卡已存入本机抽屉。'});
         });
       }
     } catch (error) {

@@ -110,7 +110,7 @@ el('download').onclick = () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(payload(),null,2)],{type:'application/json'}));
   const link = document.createElement('a');
   link.href = url;
-  link.download = (el('name').value.trim() || '配色卡') + '.json';
+  link.download = (el('name').value.trim() || '色卡') + '.json';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url),1000);
 };
@@ -125,7 +125,7 @@ el('png').onclick = () => {
     brush.fillRect(i % columns * 80, Math.floor(i / columns) * 80, 80, 80);
   });
   const link = document.createElement('a');
-  link.download = (el('name').value.trim() || '配色卡') + '.png';
+  link.download = (el('name').value.trim() || '色卡') + '.png';
   link.href = image.toDataURL('image/png');
   link.click();
 };
@@ -162,7 +162,7 @@ if (embed) {
       selected = 0;
       el('name').value = data.name;
       render();
-      notify('已打开素材柜中的配色卡。');
+      notify('已打开抽屉中的色卡。');
       if (typeof data.sourceImage === 'string' && /^\/(assets|media)\//.test(data.sourceImage)) {
         loadImage(data.sourceImage, data.sourceName || '来源图', {restore:true, asset:data.sourceImage});
       }

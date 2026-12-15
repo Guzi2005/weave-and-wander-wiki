@@ -1,3 +1,4 @@
+import {parseBead} from './recipe.js';
 import {nameDrawing} from '../drawing-name.js';
 import {beadWidth} from './mesh.js';
 import {updatePose} from './recess.js';
@@ -58,7 +59,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   if(drawing){
     try{
       const entry=shelf.list().find(row=>row.id===drawing);
-      if(!entry)throw Error('素材柜中找不到这份串珠图纸。');
+      if(!entry)throw Error('抽屉中找不到这份串珠图纸。');
       strand=parseStrand(entry.payload);name=entry.name;id=entry.id;
     }catch(error){frame('<a href="#/experience/beads">新建串珠图纸</a>');notice(error.message,true);return;}
   }
@@ -433,6 +434,13 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
   function refreshCatalogue(){
     pending.clear();
     items=catalogue(library);
+    let saved=[];
+    try{saved=shelf.list();}catch(e){notice(e.message,true);}
+    const local=saved.filter(r=>r.payload?.schema==='ww-bead-material').flatMap(r=>{
+      try{return [{id:r.id,name:r.name,bead:asRecipe(parseBead(r.payload.bead))}];}
+      catch{return [];}
+    });
+    items.mine=[...items.mine,...local];
     get('.bead-shapes').innerHTML=items.shapes.map(({id,name,shape},i)=>
       (hasDie(shape)&&!hasDie(items.shapes[i-1]?.shape)?'<small class="bead-cut-title">捷克压制珠</small>':'')+
       (isCut(shape)&&!isCut(items.shapes[i-1]?.shape)?'<small class="bead-cut-title">宝石切型</small>':'')+
@@ -905,7 +913,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
         nameDrawing(root,signal,id?name:state.name,cleanName=>{
           const row=shelf.put({id,kind:'drawing',name:cleanName,payload:parseStrand(design())});
           id=row.id;name=row.name;
-          notice('串珠图纸已保存到本机素材柜。');
+          notice('串珠图纸已保存到本机抽屉。');
         });
         break;
     }

@@ -1,3 +1,4 @@
+import {recipeEditor} from './recipe-node.js';
 import {workThumbnail} from './work-thumbnails.js';
 import {PRESETS,makePreset} from './beads/model.js';
 import {makeAigalaPreset,AIGALA_PRESETS} from './aigala/model.js';
@@ -83,19 +84,21 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     return thumbs.get(row);
   }
   const say=(msg,error=false)=>{clearTimeout(feedback);notice(msg,error);feedback=setTimeout(()=>notice(''),3000);};
-  const type=row=>row.kind==='palette'?'palette':wearSlot(row.payload);
-  const groups={all:'全部',skirt:'裙装',beads:'串珠',pendant:'挂件',palette:'配色',hand:'图样'};
+  const type=row=>recipeEditor(row.payload)?'recipe':wearSlot(row.payload);
+  const groups={all:'全部',recipe:'配方',skirt:'裙装',beads:'串珠',pendant:'挂件',hand:'图样'};
   const matches=(r,k)=>k==='all'||(k==='beads'?['necklace','bracelet'].includes(type(r)):type(r)===k);
   const list=()=>!rows.length||filter==='examples'?examples:rows.filter(r=>matches(r,filter));
   function actions(){
     const r=selected;
-    q('.sr-actions').innerHTML=!r?`<span title="作品保存在当前浏览器，请定期备份">${rows.length?rows.length+' 件本机作品':'示例作品'} · 点击或拖到人物</span>`:
+    q('.sr-actions').innerHTML=!r?`<span title="作品保存在当前浏览器，请定期备份">${filter==='recipe'?'选择配方进行编辑或打包':(rows.length?rows.length+' 件本机作品':'示例作品')+' · 点击或拖到人物'}</span>`:
       `<strong>${esc(r.name)}</strong>
-      ${wearSlot(r.payload)!=='hand'?'<button data-hold>手持</button>':''}
+      ${(recipeEditor(r.payload)||wearSlot(r.payload)!=='hand')?'<button data-hold>手持</button>':''}
       ${r.example?'':`${editable(r)?`<button data-open="${esc(r.id)}">编辑</button>`:''}
       ${r.payload.schema==='ww-color-set'&&r.payload.colors?.length<=64?`<button data-stripes-from="${esc(r.id)}">制条带</button>`:''}
+      ${recipeEditor(r.payload)?`<button data-pack="${esc(r.id)}">打包为节点</button>`:''}
       <button data-export="${esc(r.id)}">导出</button><button data-delete="${esc(r.id)}">移除</button>`}`;
   }
+  const isSelected=row=>recipeEditor(row.payload)?selected?.id===row.id:Object.values(look).some(item=>item.id===row.id);
   function paint(){
     const all=list(),count=Math.max(1,Math.ceil(all.length/perPage));
     page=Math.min(Math.max(0,page),count-1);
@@ -110,9 +113,9 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     shown.forEach((row,i)=>{
       const side=i%2,group=columns.slice(side*n,side*n+n);
       const col=group.reduce((a,b)=>a.height<=b.height?a:b);
-      const weight=({pendant:1.55,skirt:.84,necklace:1.2,bracelet:1,palette:.68})[type(row)]||1;
+      const weight=({pendant:1.55,skirt:.84,necklace:1.2,bracelet:1,recipe:.85})[type(row)]||1;
       col.height+=weight;
-      col.items.push(`<button class="sr-piece" data-piece="${i}" data-weight="${weight}" aria-label="${esc(row.name)}" aria-pressed="${!!look[wearSlot(row.payload)]&&look[wearSlot(row.payload)].id===row.id||look.hand?.id===row.id}">
+      col.items.push(`<button class="sr-piece" data-piece="${i}" data-weight="${weight}" aria-label="${esc(row.name)}" aria-pressed="${isSelected(row)}">
         ${preview(row)}<span class="sr-name">${esc(row.name)}</span></button>`);
     });
     walls.forEach((w,i)=>w.innerHTML=columns.slice(i*n,i*n+n).filter(c=>c.items.length).map(c=>'<div class="sr-col">'+c.items.join('')+'</div>').join(''));
@@ -125,7 +128,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     viewer?.invalidate();
     q('.sr-worn').innerHTML=Object.entries(slots).filter(([k])=>look[k]).map(([k,label])=>
       `<button data-off="${k}" title="取下${esc(look[k].name)}">${label} ×</button>`).join('')||'<span>拖动旋转</span>';
-    for(const b of room.querySelectorAll('[data-piece]'))b.setAttribute('aria-pressed',String(Object.values(look).some(item=>item.id===shown[b.dataset.piece].id)));
+    for(const b of room.querySelectorAll('[data-piece]'))b.setAttribute('aria-pressed',String(isSelected(shown[b.dataset.piece])));
     const clean=JSON.stringify(look)===JSON.stringify(saved);
     q('[data-save]').disabled=saving||clean||!rig;
     q('[data-save]').textContent=saving?'保存中…':user?'保存形象':'登录保存';
@@ -190,6 +193,11 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     if(d.step)turn(Number(d.step));
     if(d.piece!==undefined){
       const row=shown[d.piece];
+      if(recipeEditor(row.payload)){
+        selected=selected?.id===row.id?null:row;
+        serial++;
+        update();return;
+      }
       const slot=Object.keys(look).find(k=>look[k].id===row.id);
       if(slot)takeOff(slot);
       else wear(row);

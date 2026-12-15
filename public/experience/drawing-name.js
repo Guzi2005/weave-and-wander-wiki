@@ -1,11 +1,11 @@
 export function nameDrawing(root, signal, suggested, save) {
   const dialog = document.createElement('dialog');
   dialog.className = 'xp-drawing-name';
-  dialog.setAttribute('aria-label', '存入素材柜');
+  dialog.setAttribute('aria-label', '存入抽屉');
   dialog.innerHTML = `<form>
     <label>作品名称<input type="text" required maxlength="100" autocomplete="off" autofocus></label>
     <p role="alert" hidden></p>
-    <div><button type="button">取消</button><button type="submit">存入素材柜</button></div>
+    <div><button type="button">取消</button><button type="submit">存入抽屉</button></div>
   </form>`;
   const input = dialog.querySelector('input');
   input.value = suggested;

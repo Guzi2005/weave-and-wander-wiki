@@ -134,7 +134,7 @@ export function mountAigala({ root, frame, shelf, drawing, preset, signal, notic
   if (drawing) {
     try {
       const entry = shelf.list().find(r => r.id === drawing);
-      if (!entry) throw new Error('素材柜中找不到这份挂件图纸。');
+      if (!entry) throw new Error('抽屉中找不到这份挂件图纸。');
       design = parseAigala(entry.payload);
       name = entry.name;
       savedId = entry.id;
@@ -224,7 +224,7 @@ export function mountAigala({ root, frame, shelf, drawing, preset, signal, notic
       </nav>
       <div class="ag-panel-scroll" data-ag-body></div>
       <footer class="ag-save-tools">
-        <button type="button" class="ag-primary" data-ag-action="save" data-ag-save-main>存入素材柜</button>
+        <button type="button" class="ag-primary" data-ag-action="save" data-ag-save-main>存入抽屉</button>
         <details class="ag-export-menu ag-random-menu" name="ag-menu">
           <summary aria-label="随机生成" title="随机生成">${RAIL_ICONS.dice}</summary>
           <div class="ag-export-popover">
@@ -347,7 +347,7 @@ export function mountAigala({ root, frame, shelf, drawing, preset, signal, notic
 
     undoBtn.disabled = past.length === 0;
     redoBtn.disabled = future.length === 0;
-    const saveText = savedId ? '保存修改' : '存入素材柜';
+    const saveText = savedId ? '保存修改' : '存入抽屉';
     if (saveMainBtn) saveMainBtn.textContent = saveText;
     root.querySelectorAll('[data-ag-tab]').forEach(b => {
       b.setAttribute('aria-pressed', String(toolsOpen && b.dataset.agTab === tab));
@@ -467,7 +467,7 @@ export function mountAigala({ root, frame, shelf, drawing, preset, signal, notic
           <div class="ag-band-keys">${e.rings.map((band,i)=>`<button type="button" data-ag-band="${i}" aria-label="色带 ${i+1}" aria-pressed="${i===selectedBand}"></button>`).join('')}</div>
           ${savedPalettes.length ? `
             <div class="ag-shelf-palettes">
-              <span>套用素材柜色卡：</span>
+              <span>套用抽屉色卡：</span>
               <select data-ag-apply-palette>
                 <option value="">选择色卡…</option>
                 ${savedPalettes.map(p => `<option value="${escape(p.id)}">${escape(p.name)}</option>`).join('')}
@@ -1350,7 +1350,7 @@ export function mountAigala({ root, frame, shelf, drawing, preset, signal, notic
         name = row.name;
         savedId = row.id;
         syncToolbar();
-        notice('已保存到本机素材柜，可在个人主页或素材柜继续编辑。');
+        notice('已保存到本机抽屉，可在个人主页或抽屉继续编辑。');
       });
     } else if (action === 'ar') {
       openAigalaArDialog(() => parseAigala(design), signal);

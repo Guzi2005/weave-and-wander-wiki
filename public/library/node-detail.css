@@ -319,3 +319,13 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
   #view .outfit-fields > .modern-acc-actions button .ui-line-icon { display:none }
   #view .outfit-fields .bur-dyes { grid-auto-flow:row; grid-template-columns:1fr 1fr }
 }
+
+#view .textile-node [data-fabric-preview]{display:grid;place-items:center;height:auto;min-height:0}
+#view .textile-node [data-fabric-preview] canvas{display:block;position:static;width:100%;height:auto;object-fit:contain;max-height:70dvh}
+#view .textile-node .shell-band-editor > fieldset{padding:.9rem var(--menu-end,.9rem) .9rem .9rem}
+.textile-node [data-fabric-colors]{display:flex;clear:both;gap:.4rem;margin-block:.8rem}
+.textile-node [data-fabric-colors] input{flex:1;appearance:none;border:none;padding:0;background:none;height:2.5rem;cursor:pointer}
+.textile-node fieldset button{border:none;background:transparent;color:var(--sage);font:inherit;padding:.4rem;cursor:pointer;overflow-wrap:anywhere}
+.textile-node fieldset button:is(:hover,[aria-pressed=true]){background:#5687781c}
+.textile-node [data-fabric-drawer] strong{display:block;margin-top:1rem}
+.textile-node [data-fabric-drawer]>button{display:block;text-align:left}

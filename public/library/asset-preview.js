@@ -1,3 +1,4 @@
+import {textileEditors,textileFamily} from './textile-nodes.js';
 import {bookShelfRows,isChineseEdition} from './book-index.js';
 import {bookMetadata} from './book-metadata.js';
 import {kamonVariantCode} from './pattern-code.js';
@@ -57,6 +58,7 @@ import {shellForeheadBandPage,mountShellForeheadBand} from './shell-forehead-ban
 import {estonianEditors} from './estonian-page.js';
 import {buryatEditors} from './buryat-page.js';
 const nodeEditors=new Map([
+  ...textileEditors,
   ...buryatEditors,
   ...estonianEditors,
   ['norse-band', {page:norsePage, mount:mountNorse}],
@@ -78,7 +80,7 @@ const resetIcon=()=>`<button class="ap-expand ap-reset" type="button" data-reset
 const expandIcon=kind=>`<button class="ap-expand" type="button" data-expand-media="${kind}" aria-label="${kind==='model'?'全屏查看三维模型':'全屏查看图片'}" title="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>`;
 const mediaDialog=()=>`<dialog class="ap-lightbox" aria-label="媒体全屏查看"><div class="ap-lightbox-shell"><button class="ap-lightbox-close" type="button" data-close-lightbox aria-label="关闭全屏查看"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="ap-lightbox-stage" data-lightbox-stage></div>
   <p class="ap-image-hint" data-lightbox-hint hidden></p>
-  <div class="ap-image-controls" role="group" aria-label="图片工具"><button type="button" data-save-image title="添加至素材柜" aria-label="添加至素材柜"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5v8H3zM12 2v9m-4-4 4 4 4-4"/></svg></button><output data-shelf-feedback></output><button type="button" data-image-zoom="out" aria-label="缩小图片">−</button><button type="button" data-image-zoom="reset">适应窗口</button><button type="button" data-image-zoom="in" aria-label="放大图片">+</button></div>
+  <div class="ap-image-controls" role="group" aria-label="图片工具"><button type="button" data-save-image title="添加至抽屉" aria-label="添加至抽屉"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5v8H3zM12 2v9m-4-4 4 4 4-4"/></svg></button><output data-shelf-feedback></output><button type="button" data-image-zoom="out" aria-label="缩小图片">−</button><button type="button" data-image-zoom="reset">适应窗口</button><button type="button" data-image-zoom="in" aria-label="放大图片">+</button></div>
   <div class="ap-lightbox-controls" data-lightbox-controls hidden></div></div></dialog>`;
 export function renderBookshelf(books,shelves,index){
   const palette=['indigo','sage','rust','indigo-deep'];
@@ -161,6 +163,7 @@ export function createAssetItems(data){
   if(garmentPatterns.length)items.push({id:'node-garment-patterns',kind:'nodes',title:'服装版型',cover:'/assets/node-styles/garment-patterns-family.webp',children:garmentPatterns});
   const footwear=items.filter(item=>item.group==='footwear');
   if(footwear.length)items.push({id:'node-footwear',kind:'nodes',title:'鞋履',cover:'/assets/node-styles/footwear-family.webp',children:footwear});
+  items.push(textileFamily);
   const skirtCover='/experience/icons/skirt-dance-poster.webp';
   items.push({id:'node-skirts',kind:'nodes',title:'半身裙',cover:'/assets/node-styles/skirts-family.webp',children:[
     {id:'pleated-skirt',kind:'nodes',title:'百褶裙',cover:skirtCover,href:'#/experience/skirt'},
@@ -1056,7 +1059,7 @@ export function createAssetPreview(data){
           const existing=shelf.list().find(row=>row.payload?.schema==='ww-wiki-image'&&row.payload.path===path);
           const caption=path!==selectedFile(current)?displayed.alt:mode==='images'?mediaCaption(current,media(current)[mediaIndex]):'';
           shelf.put({id:existing?.id,kind:'drawing',name:[current.title,caption].filter(Boolean).join(' · ').slice(0,100),payload:{schema:'ww-wiki-image',path}});
-          feedback.textContent='已添加至素材柜';
+          feedback.textContent='已添加至抽屉';
         }catch(error){feedback.textContent=error.message;}
         return;
       }

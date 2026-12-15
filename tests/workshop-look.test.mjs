@@ -7,7 +7,7 @@ import {makePreset} from '../public/experience/beads/model.js';
 import {readLook,dress,wornStrand,heldWork,modelPerMetre,beadScale} from '../public/library/workshop-look.js';
 
 const piece=payload=>({id:'shelf-one',name:'工坊图纸',payload});
-test('试搭快照可独立于本机素材柜保存，不覆盖原衣橱和收藏',()=>{
+test('试搭快照可独立于本机抽屉保存，不覆盖原衣橱和收藏',()=>{
   const workshopLook={pendant:piece(makeAigalaPreset(0)),skirt:piece(referenceSkirt('green')),
     bracelet:piece(makePreset(0)),hand:piece(makePreset(3))};
   assert.equal(validateProfile({workshopLook}),'');

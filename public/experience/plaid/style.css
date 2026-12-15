@@ -514,3 +514,9 @@ body[data-mode=crochet] #structure-section,body[data-mode=crochet] #bands-sectio
   .modal .block-inspector input,.modal .block-inspector select{min-height:36px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
+
+@media(max-width:450px){
+  #save-drawer{padding-inline:5px;font-size:10px}
+  .workspace-tab{padding-inline:5px}
+  .workspace-tab>span:first-child{display:none}
+}

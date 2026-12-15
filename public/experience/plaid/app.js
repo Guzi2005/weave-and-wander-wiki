@@ -1,3 +1,4 @@
+import {createShelf} from '../shelf-store.js';
 import { PALETTES, fromPreset, makeTile, validateProject, expandedBands, threadCount, geometricRole } from './weave.js';
 import { PATCH_PRESETS, fromPatchPreset, makePatchwork, validatePatchProject } from './patchwork.js';
 import { createAtlas, originInfo, bandCode, parseBandCode, expandedCode, OPEN_REFERENCES } from './catalogue.js';
@@ -23,6 +24,24 @@ let state = fromPreset(0), patchState = fromPatchPreset(0), crochetState = { nam
 let workspaceMode = 'weave', selectedPanel = 0;
 try { const stored = localStorage.getItem(storageKey); if (stored) state = validateProject(JSON.parse(stored)); } catch {}
 let axis = 'warp', selectedBand = 0, zoom = 1, pan = { x: 0, y: 0 }, tile, dragging, showRepeat = false, frame = 0, sliderGroup = null, toastTimer;
+let savedId;
+const drawing=new URLSearchParams(location.search).get('drawing');
+if(drawing){
+  try{
+    const row=createShelf().list().find(r=>r.id===drawing&&r.payload?.schema==='ww-plaid');
+    if(!row)throw Error('抽屉里找不到该格纹。');
+    state=validateProject(row.payload.project);savedId=row.id;
+  }catch(e){toast(e.message);}
+}
+$('save-drawer').addEventListener('click',()=>{
+  try{
+    const project=validateProject(state);
+    const shelf=createShelf(),name=project.name.trim()||'格纹';
+    const existing=savedId&&shelf.list().find(row=>row.id===savedId&&row.name===name&&row.payload.schema==='ww-plaid');
+    savedId=shelf.put({id:existing?.id,kind:'drawing',name,payload:{schema:'ww-plaid',version:1,project}}).id;
+    toast('格纹配方已存入抽屉');
+  }catch(e){toast(e.message);}
+});
 let designView = 'woven', previewMode = 'flat', guides = true, draftBounds, previewIs3d = false;
 let draftZoom = 1, draftPan = { x: 0, y: 0 }, draftDrag = null, bandDrag = null, hoveredEdge = null, sampling = false, wheelDispatch = false;
 let chartCraft = CRAFTS[0].key, chartData = null;

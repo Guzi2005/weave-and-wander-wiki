@@ -37,16 +37,22 @@ function template(){
     </aside></div>`;
 }
 
-export function mountMaterialLab({root,frame,preset,signal,notice}){
+export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}){
   frame(template());
   const ui=root.querySelector('.ml'),get=s=>ui.querySelector(s);
   const canvas=get('canvas'),panel=get('.ml-scroll');
-  let touched=false,library,items=catalogue(),group='studio',tab='nodes';
+  let savedId,touched=false,library,items=catalogue(),group='studio',tab='nodes';
   let source=STUDIO_PRESETS[0],bead=structuredClone(source.bead),name=source.name;
   let light='studio',raf,timer,busy=false;
   const camera=mountTurntable(get('.ml-stage'),signal,render);
   let shapeId='base-round',shapeName=SHAPES.round;
-  if(preset){
+  if(drawing){
+    try{
+      const row=shelf.list().find(r=>r.id===drawing&&r.payload?.schema==='ww-bead-material');
+      if(!row)throw Error('抽屉里找不到该材质。');
+      bead=asRecipe(parseBead(row.payload.bead));source=null;name=row.name;touched=true;savedId=row.id;
+    }catch(e){notice(e.message,true);}
+  }else if(preset){
     try{
       const key='bead-lab-'+preset,raw=sessionStorage.getItem(key);
       if(raw){bead=asRecipe(parseBead(JSON.parse(raw)));source=null;name='自调'+MATERIALS[bead.material];sessionStorage.removeItem(key);}
@@ -140,7 +146,7 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
     panel.scrollTop=top;
     const selected=site?items.shapes.find(r=>r.id===shapeId):source;
     const canEdit=selected&&(site||!own);
-    get('.ml-save').innerHTML=(site?'':library?.mine?
+    get('.ml-save').innerHTML=(site?'':button('drawer','存入抽屉'))+(site?'':library?.mine?
       (own?button('update','更新我的预设')+button('remove','删除'):'')+button('save',own?'另存':'＋ 加入我的预设'):
       '<a href="/account.html" target="_blank" rel="noopener">登录后可保存到个人珠库 ↗</a>')+
       (admin?`<div class="ml-admin">${button('publish',site?'新增全站珠型':'新增全站预设')}${canEdit?button('replace','更新')+button('delete','下架'):''}</div>`:'');
@@ -226,7 +232,14 @@ export function mountMaterialLab({root,frame,preset,signal,notice}){
       graph.load(bead);
     }else if(d.cmd==='reroll')bead.seed=newSeed();
     else if(d.cmd==='lock')bead.locked=!bead.locked;
-    else if(d.cmd)return save(d.cmd);
+    else if(d.cmd==='drawer'){
+      try{
+        const existing=savedId&&shelf.list().find(r=>r.id===savedId&&r.name===name.trim()&&r.payload.schema==='ww-bead-material');
+        savedId=shelf.put({id:existing?.id,kind:'drawing',name,payload:{schema:'ww-bead-material',version:1,bead:parseBead(bead)}}).id;
+        notice('已存入抽屉，可在串珠编辑器的个人预设中使用。');
+      }catch(e){notice(e.message,true);}
+      return;
+    }else if(d.cmd)return save(d.cmd);
     drawPanel();render();
   },{signal});
   panel.addEventListener('input',({target:t})=>{

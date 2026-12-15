@@ -1,3 +1,6 @@
+import {drawMaterial} from './beads/render.js';
+import {makeTile} from './plaid/weave.js';
+import {readRecipe} from './recipe-node.js';
 import {assetImagePath} from '../library/asset-color-source.js';
 import {exportSkirtSvg,parsePalette,paintLayer} from './skirt-model.js';
 import {exportStrandSvg} from './beads/model.js';
@@ -63,7 +66,21 @@ export function workThumbnail(row,transparent=false){
   const {payload}=row;
   let src,strip=false;
   try{
-    if(payload.schema==='ww-wiki-image'){
+    if(payload.schema==='ww-bead-material'||payload.schema==='ww-plaid'){
+      const {payload:recipe}=readRecipe(payload);
+      const canvas=document.createElement('canvas');
+      if(recipe.bead)drawMaterial(canvas,recipe.bead,0,.15,'studio',320,30);
+      else{
+        const tile=makeTile(recipe.project);
+        canvas.width=canvas.height=192;
+        const ctx=canvas.getContext('2d');
+        const side=Math.max(96,tile.width,tile.height);
+        ctx.scale(192/side,192/side);
+        ctx.fillStyle=ctx.createPattern(tile,'repeat');
+        ctx.fillRect(0,0,side,side);
+      }
+      src=canvas.toDataURL();
+    }else if(payload.schema==='ww-wiki-image'){
       src=assetImagePath(payload.path);if(!src)throw Error();
     }else if(transparent&&payload.schema==='ww-layered-skirt'&&typeof document!=='undefined'){
       src=skirtFan(payload);

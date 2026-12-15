@@ -19,7 +19,7 @@ try{
  await loom.getByRole('button',{name:'插入条带'}).click();
  await loom.getByLabel('当前条带颜色').fill('#2468ac');
  await page.locator('[data-name="palette"]').fill('验收色卡');await page.locator('[data-name="palette"]').press('Tab');
- await page.getByRole('button',{name:'存入色卡柜',exact:true}).click();await expect(page.locator('.xp-status')).toContainText('已保存');
+ await page.getByRole('button',{name:'存入抽屉',exact:true}).click();await expect(page.locator('.xp-status')).toContainText('已保存');
  await page.goto(url('skirt'));await expect(page.locator('.xp-model')).toHaveAttribute('data-pleats','0,80,120,120');
  await expect(page.locator('.site-header')).not.toBeVisible();
  await expect(page.locator('body')).toHaveClass(/workshop-app/);
@@ -41,15 +41,15 @@ try{
  await page.locator('[data-view-mode="skirt"]').click();await expect(page.locator('.xp-model')).toBeVisible();
  await page.locator('[data-action="turntable"]').click();await expect(page.locator('[data-action="turntable"]')).toHaveAttribute('aria-pressed','true');
  await page.goto(url('cut'));const frame=page.frameLocator('iframe');
- await frame.getByRole('button',{name:'存入工坊图纸柜',exact:true}).click();
- await expect(frame.getByRole('status')).toContainText('已保存到工坊图纸柜');
+ await frame.getByRole('button',{name:'存入抽屉',exact:true}).click();
+ await expect(frame.getByRole('status')).toContainText('已保存到抽屉');
  await expect(frame.getByText('重试连接',{exact:true})).toHaveCount(0);
  await page.goto(url('shelf'));await expect(page.locator('.xp-saved')).toHaveCount(3);
  const id=await page.evaluate(()=>JSON.parse(localStorage.getItem('ww.workshop.shelf.v1')).find(row=>row.payload?.format==='weave-papercut').id);
  await page.locator(`[data-open="${id}"]`).click();
  await expect(frame.getByRole('status')).toContainText('已打开缓存图纸');
- await frame.getByRole('button',{name:'存入工坊图纸柜',exact:true}).click();
- await expect(frame.getByRole('status')).toContainText('已保存到工坊图纸柜');
+ await frame.getByRole('button',{name:'存入抽屉',exact:true}).click();
+ await expect(frame.getByRole('status')).toContainText('已保存到抽屉');
  if(await page.evaluate(()=>JSON.parse(localStorage.getItem('ww.workshop.shelf.v1')).length)!==3)throw Error('Reopened drawing duplicated instead of updating');
  await page.screenshot({path:output+'/workshop-papercut.png'});
  await page.goto(url('shelf'));

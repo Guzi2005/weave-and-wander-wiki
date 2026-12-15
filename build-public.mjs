@@ -83,6 +83,7 @@ html = html.replace('/styles.css', `/styles.css?v=${PUBLIC_VERSION}`)
   .replace('/library/catalog-type.css', `/library/catalog-type.css?v=${PUBLIC_VERSION}`)
   .replace('/library/object-masks.css', `/library/object-masks.css?v=${PUBLIC_VERSION}`)
   .replace('/research.css', `/research.css?v=${PUBLIC_VERSION}`)
+  .replace('/experience/workshop.css', `/experience/workshop.css?v=${PUBLIC_VERSION}`)
   .replace('/experience/experience.css', `/experience/experience.css?v=${PUBLIC_VERSION}`)
   .replace('/app.js', `/app.js?v=${PUBLIC_VERSION}-account-return`);
 await writeFile(path.join(output, 'index.html'), html);

@@ -88,7 +88,13 @@ test('node gallery keeps the hair and hat summaries level and leaves generic ima
   assert.ok(gallery.includes(`href="${assetHref('node-legacy-image-only')}"`));
   assert.ok(gallery.includes('src="/assets/node-styles/legacy-image-only.webp"'));
   for(const node of hats)assert.equal(gallery.includes(assetHref('node-'+node.id)),false,node.id);
-  assert.equal((gallery.match(/class="ap-card ap-kind-nodes/g)||[]).length,4);
+  assert.equal((gallery.match(/class="ap-card ap-kind-nodes/g)||[]).length,5);
+  assert.ok(gallery.includes(assetHref('node-textiles')));
+  const textiles=preview.render('asset:node-textiles');
+  for(const id of ['node-brocade','node-bangdian']){
+    assert.ok(textiles.includes(assetHref(id)));
+    assert.ok(!gallery.includes(assetHref(id)));
+  }
   assert.ok(gallery.includes(assetHref('node-skirts')));
   assert.match(preview.render('asset:node-skirts'),/href="#\/experience\/skirt"/);
   assert.ok(gallery.indexOf(assetHref('node-hair'))<gallery.indexOf(assetHref('node-hats')));

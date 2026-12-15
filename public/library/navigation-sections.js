@@ -34,7 +34,10 @@ export const tabSections = {
   atlas: [{key:'atlas',label:'地图',icon:'map',href:'#/atlas'},...materialSections],
   research: researchSections,
   experience: choices([
-    ['#/experience/skirt','百褶裙编辑器','hanger'], ['#/experience/plaid','格纹生成器','grid'], ['#/experience/aigala','爱情之眼挂件编辑器','nodes'], ['#/experience/cut','剪贴编辑器','scissors'],
-    ['#/experience/woodblock','木模戳编辑器','scissors'], ['#/experience/swatches','配色卡编辑器','color-swatch'], ['#/experience/palette','条带纹样编辑器','stripe-fan'], ['#/experience/shelf','我的图纸与色卡','sample-cabinet']
+    ['#/experience/swatches','色彩分析','color-swatch'], ['#/experience/plaid','格纹生成器','grid'],
+    ['#/experience/material-lab','材质实验室','nodes'], ['#/experience/palette','IrisLoom 条带纹样','stripe-fan'],
+    ['#/experience/skirt','百褶裙编辑器','hanger'], ['#/experience/beads','串珠编辑器','nodes'],
+    ['#/experience/aigala','爱情之眼挂件编辑器','nodes'], ['#/experience/cut','剪贴编辑器','scissors'],
+    ['#/experience/woodblock','木模戳编辑器','scissors'], ['#/experience/shelf','抽屉','sample-cabinet']
   ])
 };
