@@ -11,6 +11,7 @@ import {parseAigala} from './aigala/model.js';
 import {mountHemEditor} from './skirt-hem-editor.js';
 import {skirtDrawer,refreshStripes,drawerPages,toolIcon,layerDrawing} from './skirt-controls.js';
 import {yanchuan} from '../library/ich/yanchuan.js';
+import {mountWorkshopPages} from './workshop-pages.js';
 import {mountShelf} from './shelf-room.js';
 import {createShelf} from './shelf-store.js';
 import {profileRadius,effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,parsePalette,paintLayer,layerRanges,exportSkirtSvg,referenceSkirt} from './skirt-model.js';
@@ -23,7 +24,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   const abort=new AbortController();let closeLoom=null;let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,seated=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer';
   let initialLoomImage=app==='palette'?sourceImage:null;
   if(initialLoomImage){paletteId=null;paletteName=((sourceName||'参考图')+' · 条带').slice(0,100);palette=defaultPalette();}
-  document.body.classList.add('workshop-app');
+  document.body.classList.toggle('workshop-app',app!=='home');
   try{shelf=createShelf();}catch(error){shelf={list(){throw error;},put(){throw error;},usage(){throw error;}};}
   const notice=(message,error=false)=>{const node=root.querySelector('.xp-status');if(node){node.textContent=message;node.classList.toggle('is-error',error);}};
   const entries=()=>{try{return shelf.list();}catch(e){notice(e.message,true);return [];}};
@@ -33,7 +34,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       root.innerHTML=`<section class="xp xp-app-shell" data-app="${escape(app)}"><header class="xp-hud"><a class="xp-back" href="#/experience" aria-label="返回工坊桌面" title="返回工坊桌面">←</a><span class="xp-hud-icon">${icon(app)}</span><h1>${appNames[app]||'工坊体验'}</h1><span class="xp-hud-caption" aria-hidden="true"></span>${app==='shelf'?'':`<a class="xp-hud-shelf" href="#/experience/shelf">${icon('shelf')}<span>抽屉</span></a>`}<button data-action="fullscreen" aria-label="切换全屏" title="全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button></header><p class="xp-status" role="status"></p><div class="xp-workarea">${body}</div></section>`;
       return;
     }
-    root.innerHTML=`<section class="xp-launch"><header class="xp-launch-heading"><a href="#/" aria-label="返回首页">←</a><h1>工坊体验</h1><a href="#/guide?section=workshop-design">设计指南</a><a href="#/experience/shelf" class="xp-shelf-entry">${icon('shelf')}抽屉</a></header><p class="xp-status" role="status"></p>${body}</section>`;
+    root.innerHTML=`<section class="xp-launch"><header class="xp-launch-heading"><h1 class="page-title">工坊体验</h1><a href="#/guide?section=workshop-design">工坊设计指南</a><a href="#/experience/shelf" class="xp-shelf-entry">${icon('shelf')}抽屉</a></header><p class="xp-status" role="status"></p>${body}</section>`;
   }
   function thumbnail(row) {
     if (row.payload?.schema==='ww-color-set') {
@@ -50,19 +51,22 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       const link=`<a class="xp-app ws-link" href="${key==='palm'?'/experience/palm/':'#/experience/'+key}">${art}<span>${title}</span><small>${desc}</small></a>`;
       return key==='cut'?`<div class="xp-credited-tool">${link}<a class="xp-art-credit" href="${yanchuan.href}" aria-label="图源 小红书 ${yanchuan.studio}（${yanchuan.account}），查看${yanchuan.title}词条">图源 <img src="/experience/icons/xiaohongshu.png" alt="小红书" width="16" height="16"> <strong>${yanchuan.studio}</strong>（${yanchuan.account}）</a></div>`:link;
     };
-    const pane=(key,title,tools)=>`<section class="ws-pane" data-pane="${key}">
-      <h2><button data-focus-pane="${key}" aria-expanded="false">${title}<span aria-hidden="true">↗</span></button></h2>
+    const pane=(key,tools)=>`<section class="ws-pane" data-pane="${key}" id="ws-${key}" role="tabpanel" aria-labelledby="ws-tab-${key}">
       <div class="ws-tools">${tools.map(t=>tool(...t)).join('')}</div>
     </section>`;
-    frame(`<div class="xp-desktop ws-split">
-      <nav><button data-split>← 工坊体验</button><button data-other></button><a href="#/experience/shelf">抽屉</a></nav>
-      ${pane('recipes','配方制作',[
+    frame(`<div class="ws-pages">
+      <div class="ws-tabs" role="tablist" aria-label="工坊分区">
+        <button role="tab" id="ws-tab-recipes" aria-controls="ws-recipes" aria-selected="true">配方制作</button>
+        <button role="tab" id="ws-tab-works" aria-controls="ws-works" aria-selected="false" tabindex="-1">作品创作</button>
+      </div>
+      <div class="ws-split">
+      ${pane('recipes',[
         ['swatches','色彩分析','从图片提取颜色，整理色卡'],
         ['plaid','格纹生成器','编排经纬色序与织法'],
         ['material-lab','材质实验室','调节珠型、纹理与透光'],
         ['palette','IrisLoom 条带纹样','排列色带，分配宽窄']
       ])}
-      ${pane('works','作品创作',[
+      ${pane('works',[
         ['skirt','百褶裙','调整裙片与褶数，试穿配色'],
         ['beads','串珠','串起手链和项链'],
         ['aigala','爱情之眼','绕线、串珠与流苏'],
@@ -70,32 +74,11 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
         ['woodblock','木模戳','在布面排印纹样'],
         ['palm','掌心小人','把小人托在手心']
       ])}
+      </div>
     </div><section class="xp-recent">
       ${recent.length?`<header><h2>最近编辑</h2></header><ul>${recent.map(row=>`<li><button type="button" data-open="${escape(row.id)}">${thumbnail(row)}<span>${escape(row.name)}</span></button></li>`).join('')}</ul>`:''}
     </section>`);
-    const split=root.querySelector('.ws-split'),back=split.querySelector('[data-split]'),other=split.querySelector('[data-other]');
-    const focus=key=>{
-      const previous=split.dataset.focus;
-      split.dataset.focus=key;
-      for(const peer of root.querySelectorAll('.xp-launch-heading,.xp-recent'))peer.inert=!!key;
-      for(const panel of split.querySelectorAll('[data-pane]')){
-        panel.inert=!!key&&panel.dataset.pane!==key;
-        panel.querySelector('button').setAttribute('aria-expanded',String(key===panel.dataset.pane));
-      }
-      other.textContent=key==='works'?'配方制作':'作品创作';
-      if(key){split.scrollTop=0;back.focus({preventScroll:true});}
-      else split.querySelector(`[data-focus-pane="${previous}"]`)?.focus({preventScroll:true});
-    };
-    split.addEventListener('click',event=>{
-      if(event.target.closest('a'))return;
-      if(event.target===back)return focus('');
-      if(event.target===other)return focus(split.dataset.focus==='works'?'recipes':'works');
-      const panel=event.target.closest('[data-pane]');
-      if(panel&&(!split.dataset.focus||event.target.closest('button')))focus(split.dataset.focus?'':panel.dataset.pane);
-    });
-    document.addEventListener('keydown',event=>{
-      if(event.key==='Escape'&&split.dataset.focus)focus('');
-    },{signal:abort.signal});
+    mountWorkshopPages(root.querySelector('.ws-pages'),abort.signal);
   }
   let room;
   function shelfView(){
