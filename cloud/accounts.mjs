@@ -181,7 +181,8 @@ function preferencesError(input) {
     const schemas = {skirt:'ww-layered-skirt', pendant:'ww-ethnic-pendant', bracelet:'ww-bead-strand', necklace:'ww-bead-strand', hand:'hand-print'};
     for (const [slot, item] of Object.entries(look)) {
       if (!Object.hasOwn(schemas,slot) || !item || typeof item.id !== 'string' || !validText(item.id,120) ||
-          typeof item.name !== 'string' || !validText(item.name,120) || (item.payload?.schema !== schemas[slot] && !(slot==='hand' && ['ww-ethnic-pendant','ww-bead-strand'].includes(item.payload?.schema)))) return '试搭作品无效';
+          typeof item.name !== 'string' || !validText(item.name,120) || (item.payload?.schema !== schemas[slot] && !(slot==='hand' && ['ww-ethnic-pendant','ww-bead-strand','ww-layered-skirt'].includes(item.payload?.schema)))) return '试搭作品无效';
+      if (item.side!==undefined && (slot!=='hand'||!['left','right'].includes(item.side))) return '手持侧别无效';
       if (slot === 'hand' && item.payload.schema==='hand-print' && !/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(item.payload.image)) return '手持图案无效';
     }
   }

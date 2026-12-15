@@ -44,11 +44,12 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
       <div class="sr-wall"></div>
       <section class="sr-center">
         <div class="sr-view" aria-label="旋转人物"></div>
-        <div class="sr-drop"><span>试穿</span><span data-hand>拿在手上</span></div>
-        <div class="sr-worn"></div>
+        <i data-hand="left"></i><i data-hand="right"></i>
+        <div class="sr-worn" role="group" aria-label="已穿戴，拖动换序，拖到底部取下"></div>
       </section>
       <div class="sr-wall"></div>
     </div>
+    <div class="sr-trash" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></div>
     <footer><div class="sr-actions"></div>
       <div class="sr-save"><button data-reset>还原</button><button data-save disabled>保存形象</button></div>
       <div class="sr-pages"><button data-step="-1" aria-label="上一批">←</button><output aria-live="polite"></output><button data-step="1" aria-label="下一批">→</button></div>
@@ -80,7 +81,10 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     job=setTimeout(next,80);
   }
   function preview(row){
-    if(!thumbs.has(row))thumbs.set(row,workThumbnail(row,true));
+    if(!thumbs.has(row)){
+      const image=row.payload.schema==='hand-print'?row.payload.image:null;
+      thumbs.set(row,image?`<span class="xp-work-thumb"><img alt="" src="${esc(image)}"></span>`:workThumbnail(row,true));
+    }
     return thumbs.get(row);
   }
   const say=(msg,error=false)=>{clearTimeout(feedback);notice(msg,error);feedback=setTimeout(()=>notice(''),3000);};
@@ -90,10 +94,12 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
   const list=()=>!rows.length||filter==='examples'?examples:rows.filter(r=>matches(r,filter));
   function actions(){
     const r=selected;
-    q('.sr-actions').innerHTML=!r?`<span title="作品保存在当前浏览器，请定期备份">${filter==='recipe'?'选择配方进行编辑或打包':(rows.length?rows.length+' 件本机作品':'示例作品')+' · 点击或拖到人物'}</span>`:
+    const held=r&&look.hand?.id===r.id;
+    q('.sr-actions').innerHTML=!r?'':
       `<strong>${esc(r.name)}</strong>
-      ${(recipeEditor(r.payload)||wearSlot(r.payload)!=='hand')?'<button data-hold>手持</button>':''}
-      ${r.example?'':`${editable(r)?`<button data-open="${esc(r.id)}">编辑</button>`:''}
+      ${held&&wearSlot(r.payload)!=='hand'?'<button data-wear>穿戴</button>':''}
+      ${['right','left'].map((side,i)=>`<button data-hold="${side}" aria-pressed="${!!held&&(look.hand.side||'left')===side}">${i?'左':'右'}手</button>`).join('')}
+      ${!rows.includes(r)?'':`${editable(r)?`<button data-open="${esc(r.id)}">编辑</button>`:''}
       ${r.payload.schema==='ww-color-set'&&r.payload.colors?.length<=64?`<button data-stripes-from="${esc(r.id)}">制条带</button>`:''}
       ${recipeEditor(r.payload)?`<button data-pack="${esc(r.id)}">打包为节点</button>`:''}
       <button data-export="${esc(r.id)}">导出</button><button data-delete="${esc(r.id)}">移除</button>`}`;
@@ -106,9 +112,10 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     q('nav').innerHTML=rows.length?Object.entries(groups).filter(([k])=>rows.some(r=>matches(r,k))).map(([k,label])=>
       `<button data-group="${k}" aria-pressed="${filter===k}">${label}</button>`).join('')+
       `<button data-group="examples" aria-pressed="${filter==='examples'}">示例</button>`:'<span>试搭示例</span>';
+    q('.sr-pages').hidden=count===1;
     q('output').textContent=(page+1)+' / '+count;
     room.querySelectorAll('[data-step]').forEach(b=>b.disabled=count===1);
-    const n=wideLayout?2:1;
+    const n=wideLayout&&shown.length>6?2:1;
     const columns=Array.from({length:n*2},()=>({height:0,items:[]}));
     shown.forEach((row,i)=>{
       const side=i%2,group=columns.slice(side*n,side*n+n);
@@ -126,8 +133,10 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
   function update(){
     rig?.apply(user?.wardrobe||{},{isAdmin:user?.role==='admin',user:{...user,workshopLook:look}});
     viewer?.invalidate();
-    q('.sr-worn').innerHTML=Object.entries(slots).filter(([k])=>look[k]).map(([k,label])=>
-      `<button data-off="${k}" title="取下${esc(look[k].name)}">${label} ×</button>`).join('')||'<span>拖动旋转</span>';
+    q('.sr-worn').innerHTML=Object.entries(look).map(([k,item])=>{
+      const label=k==='hand'?(item.side==='right'?'右手':'左手'):slots[k];
+      return `<button data-off="${k}" aria-label="取下${label} · ${esc(item.name)}">${preview(item)}</button>`;
+    }).join('');
     for(const b of room.querySelectorAll('[data-piece]'))b.setAttribute('aria-pressed',String(isSelected(shown[b.dataset.piece])));
     const clean=JSON.stringify(look)===JSON.stringify(saved);
     q('[data-save]').disabled=saving||clean||!rig;
@@ -135,15 +144,15 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     q('[data-reset]').disabled=clean;
     actions();
   }
-  async function wear(r,slot=wearSlot(r.payload)){
+  async function wear(r,slot=wearSlot(r.payload),side='left'){
     const request=++serial;
-    selected=r;actions();
+    selected=rows.find(row=>row.id===r.id)||r;actions();
     try{
-      const payload=slot==='hand'&&!['pendant','bracelet','necklace'].includes(wearSlot(r.payload))?await printOf(r):r.payload;
+      const payload=slot==='hand'&&wearSlot(r.payload)==='hand'&&r.payload.schema!=='hand-print'?await printOf(r):r.payload;
       if(request!==serial||signal.aborted)return;
       const next={...look};
-      for(const k of Object.keys(next))if(next[k].id===r.id)delete next[k];
-      next[slot]={id:r.id,name:r.name,payload};
+      for(const k of Object.keys(next))if(k!==slot&&next[k].id===r.id)delete next[k];
+      next[slot]={id:r.id,name:r.name,payload,...(slot==='hand'?{side}:{})};
       look=next;update();
     }catch{say('暂时无法试搭这件作品',true);}
   }
@@ -203,56 +212,119 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
       else wear(row);
     }
     if(d.off)takeOff(d.off);
-    if(d.hold!==undefined&&selected)wear(selected,'hand');
+    if(d.hold&&selected)wear(selected,'hand',d.hold);
+    if(d.wear!==undefined&&selected)wear(selected);
     if(d.reset!==undefined){serial++;look=structuredClone(saved);selected=null;update();}
     if(d.save!==undefined)save();
   });
-  // Some touch browsers suppress the first synthetic click after a drag.
-  // The removal button is replaced by update(), so it can only fire once.
-  on(q('.sr-worn'),'pointerup',e=>{
-    if(e.pointerType==='touch'&&e.isPrimary)e.target.closest('[data-off]')?.click();
+  function reorder(slot,index){
+    const keys=Object.keys(look),from=keys.indexOf(slot);
+    if(from<0||index<0||index>=keys.length||index===from)return;
+    keys.splice(from,1);keys.splice(index,0,slot);
+    look=Object.fromEntries(keys.map(k=>[k,look[k]]));
+    update();
+  }
+  on(q('.sr-worn'),'keydown',e=>{
+    const slot=e.target.closest('[data-off]')?.dataset.off;
+    if(!slot)return;
+    if(e.key==='Delete')return takeOff(slot);
+    if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();
+    reorder(slot,Object.keys(look).indexOf(slot)+(e.key==='ArrowRight'?1:-1));
+    q(`[data-off="${slot}"]`)?.focus();
   });
+  function nearestHand(e){
+    let distance=Math.min(46,Math.max(24,stage.clientWidth*.12)),side;
+    for(const [key,bone] of [['left','HandR'],['right','HandL']]){
+      const p=viewer?.projectBone(bone);
+      if(!p)continue;
+      const d=Math.hypot(p.x-e.clientX,p.y-e.clientY);
+      if(d<distance){distance=d;side=key;}
+      if(drag?.ghost){
+        const mark=q(`[data-hand="${key}"]`);
+        mark.style.left=p.x+'px';mark.style.top=p.y+'px';
+      }
+    }
+    return side;
+  }
+  let tap;
+  on(stage,'pointerdown',e=>{tap=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY}:null;});
+  on(stage,'pointerup',e=>{
+    if(!tap||!selected||Math.hypot(tap.x-e.clientX,tap.y-e.clientY)>5)return;
+    const hand=nearestHand(e);
+    if(hand)wear(selected,'hand',hand);
+  });
+  on(room,'dragstart',e=>e.preventDefault());
   on(room,'pointerdown',e=>{
-    const b=e.target.closest('[data-piece]');
+    const b=e.target.closest('[data-piece],[data-off]');
     if(!b||!e.isPrimary||e.button!==0)return;
     b.setPointerCapture(e.pointerId);
-    drag={b,x:e.clientX,y:e.clientY,id:e.pointerId,row:shown[b.dataset.piece]};
+    const slot=b.dataset.off;
+    const row=slot?look[slot]:shown[b.dataset.piece];
+    drag={b,x:e.clientX,y:e.clientY,id:e.pointerId,row,slot};
   });
+  function destination(e){
+    const target=document.elementFromPoint(e.clientX,e.clientY);
+    const hand=nearestHand(e);
+    const trash=drag.slot&&e.clientY>=innerHeight-Math.min(60,innerHeight*.11)&&!target?.closest('.sr-worn');
+    if(trash)return {trash};
+    if(drag.slot){
+      const thumb=target?.closest('[data-off]');
+      if(thumb)return {thumb};
+      if(target?.closest('.sr-worn')){
+        const buttons=Array.from(room.querySelectorAll('[data-off]'));
+        const distance=b=>{const r=b.getBoundingClientRect();return Math.abs(e.clientX-r.left-r.width/2);};
+        return {thumb:buttons.sort((a,b)=>distance(a)-distance(b))[0]};
+      }
+    }
+    return {hand,body:!!target?.closest('.sr-view')};
+  }
   on(room,'pointermove',e=>{
     if(!drag||e.pointerId!==drag.id)return;
     if(!drag.ghost){
-      if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;
+      if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
       drag.ghost=drag.b.firstElementChild.cloneNode(true);
       drag.ghost.classList.add('sr-ghost');room.append(drag.ghost);
+      drag.b.classList.add('sr-origin');
       room.classList.add('is-dragging');
-      q('.sr-drop span').textContent=wearSlot(drag.row.payload)==='hand'?'手持':'试穿';
+      room.classList.toggle('can-discard',!!drag.slot);
     }
-    drag.ghost.style.transform='translate('+e.clientX+'px,'+e.clientY+'px) translate(-50%,-50%)';
-    room.classList.toggle('is-hand',overHand(e));
+    const {trash,thumb,hand}=destination(e);
+    drag.ghost.style.transform=`translate(${e.clientX}px,${e.clientY}px) translate(-50%,-50%)`;
+    room.classList.toggle('is-discard',!!trash);
+    room.classList.toggle('over-strip',!!thumb);
+    room.dataset.handTarget=hand||'';
+    q('.sr-insert')?.classList.remove('sr-insert');
+    if(thumb&&thumb!==drag.b)thumb.classList.add('sr-insert');
   });
-  function overHand(e){
-    if(document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-hand]'))return true;
-    const wrist=viewer?.projectBone?.('HandR');
-    return wrist&&Math.hypot(wrist.x-e.clientX,wrist.y-e.clientY)<28;
-  }
   function finish(e){
     if(!drag||e.pointerId!==drag.id)return;
-    const {ghost,row,b}=drag;drag=null;
-    if(!ghost)return;
-    const target=document.elementFromPoint(e.clientX,e.clientY);
-    const hand=overHand(e);
-    ghost.remove();room.classList.remove('is-dragging','is-hand');
-    // Suppress only the compatibility click generated by this pointer release.
+    const {ghost,row,b,slot}=drag;
+    const drop=ghost&&e.type==='pointerup'?destination(e):null;
+    drag=null;
+    if(!ghost){
+      if(slot&&e.type==='pointerup'&&e.pointerType==='touch')b.click();
+      return;
+    }
+    ghost.remove();b.classList.remove('sr-origin');
+    q('.sr-insert')?.classList.remove('sr-insert');
+    room.classList.remove('is-dragging','can-discard','is-discard','over-strip');
+    delete room.dataset.handTarget;
     const block=ev=>ev.stopImmediatePropagation();
     b.addEventListener('click',block,{once:true});
     const release=()=>b.removeEventListener('click',block);
     b.addEventListener('pointerdown',release,{once:true});
     setTimeout(()=>{release();b.removeEventListener('pointerdown',release);},450);
-    if(e.type==='pointerup'&&target?.closest('.sr-center'))wear(row,hand?'hand':wearSlot(row.payload));
+    if(!drop)return;
+    if(drop.trash)takeOff(slot);
+    else if(drop.thumb)reorder(slot,Object.keys(look).indexOf(drop.thumb.dataset.off));
+    else if(drop.hand)wear(row,'hand',drop.hand);
+    else if(drop.body)wear(row,wearSlot(row.payload),e.clientX<innerWidth/2?'right':'left');
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])on(room,event,finish);
   let wideLayout;
   function resize(){
+    if(drag)finish({type:'pointercancel',pointerId:drag.id});
     const size=room.clientWidth<760?(room.clientHeight<480?4:room.clientHeight<610?6:room.clientHeight<740?8:10):room.clientHeight<540?8:room.clientHeight<650?12:14;
     const wide=room.clientWidth>=760;
     if(size===perPage&&wide===wideLayout)return;
@@ -262,7 +334,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
   const observer=new ResizeObserver(resize);observer.observe(room);resize();update();
   Promise.all([import('../viewer.js'),import('../library/profile-wardrobe.js'),import('./shelf-sticker.js')]).then(([{mountViewer},{createProfileModelRig},{renderSticker}])=>{
     if(signal.aborted)return;
-    viewer=mountViewer(stage,{modelUrl:'/experience/shelf-avatar.glb',initialYaw:-10,portraitHeight:2.93,portraitMinWidth:1.44,
+    viewer=mountViewer(stage,{modelUrl:'/experience/shelf-avatar.glb',initialYaw:-10,portraitHeight:2.84,portraitMinWidth:1.37,
       prepareModel(model,renderer){
         renderPiece=design=>renderSticker(renderer,design);
         renderVisible();

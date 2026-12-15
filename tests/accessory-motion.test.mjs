@@ -1,4 +1,4 @@
-import {neckCordMotion,StrandContacts} from '../public/library/pendant-cord-motion.js';
+import {neckCordMotion,StrandContacts,pendantContacts} from '../public/library/pendant-cord-motion.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../public/vendor/three/build/three.module.js';
@@ -126,4 +126,22 @@ test('叠戴接触向内外两侧分配位移，摘下挂件后珠子与绳还�
   strand.userData.clearContact();
   assert.deepEqual(bead.position,orig);
   assert.deepEqual(cord.geometry.attributes.position.array,bind);
+});
+
+test('菱形随挂点偏转时，织面和角球共同避让衣襟凸起',()=>{
+  const {rig,root,dispose}=buildAigalaMesh(makeAigalaPreset(0));
+  const pivot=new T.Group();
+  pivot.add(root);
+  const collect=pendantContacts({links:[]},rig,1,root,{chains:[]});
+  const profile=(angle,y)=>Math.abs(y-rig.layout.eyeCenterY)<.03?.245:.185;
+  for(const angle of [-.25,0,.33]){
+    pivot.rotation.set(-.04,0,angle);
+    pivot.position.set(.01,0,.19);
+    collect.fit(pivot.position,profile);
+    assert.ok(pivot.position.z>.235);
+    collect({add(p,r){
+      assert.ok(Math.hypot(p.x,p.z)>=profile(Math.atan2(p.x,p.z),p.y)+r);
+    }});
+  }
+  dispose();
 });

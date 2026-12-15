@@ -12,7 +12,7 @@ import {rainLook,rainSet,yudenPalette} from './buryat-presets.js';
 import {neckCordMotion,pendantContacts,StrandContacts} from './pendant-cord-motion.js';
 import {accessoryMotion,tailMotion} from './accessory-motion.js';
 import {collarProfile,neckPath} from './avatar-jewelry.js';
-import {wornStrand,heldWork,pendantScale} from './workshop-look.js';
+import {wornStrand,heldWork,pendantScale,wristSection} from './workshop-look.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { buildBraidAssembly } from './braid-assembly.js';
@@ -30,6 +30,7 @@ import {
   RIGHT_HAND_GRIP_LOCAL,
   evaluateUmbrellaPose,
   applyUmbrellaHoldPose,
+  solveTwoBoneArmIK,
   resetUmbrellaHoldBones,
   skinStaticArmMeshesToHost,
 } from './umbrella-hold.js';
@@ -370,6 +371,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   const handRBone = hostBones.get('HandR') || model.getObjectByName('HandR') || forearmRBone;
   const upperArmLBone = hostBones.get('UpperArmL') || model.getObjectByName('UpperArmL');
   const forearmLBone = hostBones.get('ForearmL') || model.getObjectByName('ForearmL');
+  const handLBone = hostBones.get('HandL') || model.getObjectByName('HandL') || forearmLBone;
   function syncShoulders(){
     moveShoulder(upperArmRBone,forearmRBone);
     moveShoulder(upperArmLBone,forearmLBone);
@@ -417,11 +419,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   const wristSwing=accessoryMotion({length:.095,arm:.09,damping:11,limit:.26});
   const handSwing=accessoryMotion({length:.45,arm:.39,damping:5,limit:.47});
 
-  // The earlier VolumeDoll has a broader mitten. Derive wrist clearance
-  // from the loaded bind mesh so the profile and shelf can share a design.
-  const palm = model.getObjectByName('Mitten2')?.geometry;
-  if (palm && !palm.boundingBox) palm.computeBoundingBox();
-  const palmWidth = palm?.boundingBox?.getSize(new T.Vector3()).x ?? .11;
+  const wrist = wristSection(model.getObjectByName('Mitten2')?.geometry);
   let braceletGroup = null;
   let braceletKey = '';
 
@@ -723,7 +721,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
     const cordColor = design.cord?.color || '#df1720';
     const neckMat = new T.MeshStandardMaterial({ color: cordColor, roughness: 0.96, metalness: 0 });
-    const profile = collarProfile(model,spineBone);
+    const profile = tailContactProfile();
     const front = .215;
     const leftNeckPts = Array.from({length:65},(_,i)=>{
       const {a,y:h}=neckPath(profile,Math.PI*(1-i/64),.453,.453-front,.009);
@@ -765,11 +763,13 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     wrapper.add(pivot);
 
     wrapper.userData.tails=tailMotion(rig,pendantScale,{
-      root:aigalaMesh,frame:spineBone,profile:tailContactProfile(),onChest:true,
+      root:aigalaMesh,frame:spineBone,profile,onChest:true,
     });
     const cord=neckCordMotion(cordMeshes,profile,pivot);
     wrapper.userData.cord=cord;
     wrapper.userData.collect=pendantContacts(cord,rig,pendantScale,aigalaMesh,wrapper.userData.tails);
+    wrapper.userData.fit=knot=>wrapper.userData.collect.fit(knot,profile);
+    cord.step(1/60,0,true,null,wrapper.userData.fit);
     wrapper.userData.contacts=new StrandContacts();
     pendantGroup = applyAvatarFlat(wrapper);
     spineBone.add(pendantGroup);
@@ -785,9 +785,9 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     disposeSubtree(braceletGroup);
     braceletGroup = null;
     if (active && forearmRBone) {
-      braceletGroup = custom ? wornStrand(custom,false,null,false,palmWidth) : buildAinuBraceletMesh();
+      braceletGroup = custom ? wornStrand(custom,false,null,false,wrist) : buildAinuBraceletMesh();
       wristSwing(0,0,true);
-      forearmRBone.add(applyAvatarFlat(braceletGroup));
+      (custom?handRBone:forearmRBone).add(applyAvatarFlat(braceletGroup));
     }
     invalidate();
   }
@@ -959,14 +959,44 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   }
 
   let necklace, held, necklaceKey, heldKey;
-  const grip = new T.Group(), facing = new T.Quaternion();
-  const displayGrip = new T.Vector3(.47,.015,.36);
-  function posePrint(){
-    if (!held) return;
-    applyUmbrellaHoldPose({spineBone,upperArmR:upperArmRBone,forearmR:forearmRBone,handR:handRBone,
-      upperArmL:upperArmLBone,forearmL:forearmLBone,umbrellaAnchor:grip,gripTarget:displayGrip,progress:.54,swayAngle:0});
-    if (pleatedState && upperArmLBone) upperArmLBone.rotation.z = -.23;
-    handRBone.getWorldQuaternion(held.quaternion).invert().multiply(model.getWorldQuaternion(facing));
+  // In the front-facing export HandR is +X (the character's left).
+  const arms=[
+    {upper:upperArmRBone,elbow:forearmRBone,hand:handRBone,sign:1},
+    {upper:upperArmLBone,elbow:forearmLBone,hand:handLBone,sign:-1}
+  ];
+  const facing=new T.Quaternion(),along=new T.Vector3();
+  let sideIndex=0;
+  function clearHeldPose(){
+    for(const {upper,elbow,hand} of arms){
+      restoreShoulder(upper);
+      upper?.quaternion.identity();elbow?.quaternion.identity();hand?.quaternion.identity();
+    }
+  }
+  function poseHeldWork(){
+    if(!held)return;
+    const {upper,elbow,hand,sign}=arms[sideIndex],free=arms[1-sideIndex];
+    if(!upper||!elbow||!hand)return;
+    const draped=held.name==='WorkshopArmDrape';
+    const wristTarget=draped?new T.Vector3(.145*sign,.005,.405):new T.Vector3(.46*sign,.015,.34);
+    const poleDir=new T.Vector3(sign*(draped?1.25:.55),draped?-.90:-.65,draped?.46:-.52);
+    restoreShoulder(upper);
+    for(let pass=0;pass<3;pass++){
+      const pose=solveTwoBoneArmIK({shoulderPos:upper.position,v1Rest:elbow.position,v2Rest:hand.position,wristTarget,poleDir});
+      upper.quaternion.copy(pose.qUpper);elbow.quaternion.copy(pose.qForeLocal);
+      moveShoulder(upper,elbow);
+    }
+    hand.quaternion.identity();
+    if(free.upper)free.upper.rotation.z=free.sign*(pleatedState||braceletGroup ? .23 : .10);
+    if(free.elbow)free.elbow.rotation.x=-.12;
+    const anchor=draped?elbow:hand;
+    anchor.getWorldQuaternion(held.quaternion).invert().multiply(spineBone.getWorldQuaternion(facing));
+    if(draped){
+      held.position.copy(hand.position).multiplyScalar(.51);
+      along.copy(hand.position).applyQuaternion(elbow.quaternion).applyQuaternion(upper.quaternion);
+      // Keep the fold aligned to the arm, with the longer panel facing out.
+      held.rotateY(Math.atan2(along.z*sign,-along.x*sign));
+      held.rotateZ(Math.atan2(-sign*along.y,Math.hypot(along.x,along.z)));
+    }else held.position.x=.002*sign;
   }
   function updateWorkshop(look){
     const strand = look?.necklace?.payload, key = JSON.stringify([strand,lastDesired.top]);
@@ -976,14 +1006,19 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       necklace = strand ? wornStrand(strand,true,collarProfile(model,spineBone)) : null;
       if (necklace) spineBone.add(necklace);
     }
-    const image = look?.hand ? JSON.stringify([look.hand.payload,lastDesired.top,lastDesired.bottom,lastDesired.garmentPreset]) : '';
-    if (heldKey !== image) {
+    const handKey = look?.hand ? JSON.stringify([look.hand.side,look.hand.payload,lastDesired.top,lastDesired.bottom,lastDesired.garmentPreset]) : '';
+    if (heldKey !== handKey) {
       disposeSubtree(held);
-      heldKey = image;
+      heldKey = handKey;
       handSwing(0,0,true);
-      held = image ? heldWork(look.hand.payload,invalidate,look.hand.payload.schema==='ww-ethnic-pendant'?{frame:spineBone,profile:tailContactProfile()}:undefined) : null;
-      if (held) handRBone.add(held);
-      else resetUmbrellaHoldBones({upperArmR:upperArmRBone,forearmR:forearmRBone,handR:handRBone,upperArmL:upperArmLBone,forearmL:forearmLBone});
+      held = handKey ? heldWork(look.hand.payload,invalidate,look.hand.payload.schema==='ww-ethnic-pendant'?{frame:spineBone,profile:tailContactProfile()}:undefined) : null;
+      clearHeldPose();
+      sideIndex=look?.hand?.side==='right'?1:0;
+      if(held){
+        const {hand,elbow}=arms[sideIndex];
+        (held.name==='WorkshopArmDrape'?elbow:hand)?.add(held);
+        poseHeldWork();
+      }
     }
   }
 
@@ -1022,10 +1057,11 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     if (disposed || !Number.isFinite(dt) || dt <= 0) return false;
     let moved = braidMotion?.advance(dt,turn,{reset})||false;
     if (held) {
-      posePrint();
+      poseHeldWork();
       const state=handSwing(dt,turn,reset);
       if(state){
-        held.rotateZ(state.angle).rotateX(-state.lift*.52);
+        if(held.name==='WorkshopArmDrape')held.rotateZ(state.angle*.055);
+        else held.rotateZ(state.angle).rotateX(-state.lift*.52);
         moved=true;
       }
       if(held.userData.tails?.(dt,turn,reset))moved=true;
@@ -1042,7 +1078,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     if(braceletGroup){
       const state=wristSwing(dt,turn,reset);
       if(state){
-        braceletGroup.rotation.y=state.angle;
+        braceletGroup.rotation.y=state.angle*.25;
         braceletGroup.rotation.x=state.lift*.14;
         moved=true;
       }
@@ -1066,14 +1102,15 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
         const nativeChanged=native?.userData.contact?.changed;
         if(nativeChanged)native.userData.contact.changed=false;
         if(outer)outer.moving=!!(strandMoved||nativeChanged);
-        const cordMoved=worn.cord.step(dt,turn,reset,outer);
-        if(cordMoved)moved=true;
         const state=pendantSwing(dt,turn,reset);
         if(state){
           pivot.rotation.z=state.angle;
           pivot.rotation.x=pivot.userData.restPitch-state.lift*.29-Math.abs(state.angle)*.10;
           moved=true;
         }
+        worn.fit.moving=!!state;
+        const cordMoved=worn.cord.step(dt,turn,reset,outer,worn.fit);
+        if(cordMoved)moved=true;
         const tailsMoved=worn.tails(dt,turn,reset,outer);
         if(tailsMoved)moved=true;
         if(outer&&(strandMoved||nativeChanged||cordMoved||state||tailsMoved)){
@@ -1134,6 +1171,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     disposeSubtree(headbandGroup);
     disposeSubtree(pendantGroup);
     disposeSubtree(braceletGroup);
+    if(held)clearHeldPose();
     disposeSubtree(held);
     disposeSubtree(necklace);
     disposeSubtree(garmentGroup);
@@ -1165,5 +1203,5 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   function advanceFold(dt,turn=0,reset=false){
     return hatGroup?.userData.advance?.(dt,0,turn,{reset}) ?? false;
   }
-  return { update, tick, advanceFold, syncPose: () => {if(held)posePrint();else syncUmbrellaPose();syncShoulders()}, overridesNative, dispose };
+  return { update, tick, advanceFold, syncPose: () => {if(held)poseHeldWork();else syncUmbrellaPose();syncShoulders()}, overridesNative, dispose };
 }

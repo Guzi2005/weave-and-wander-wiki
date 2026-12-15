@@ -27,9 +27,9 @@ export function neckCordMotion(meshes,profile,pivot){
   }
   const d=vec(),offset=vec(),delta=vec();
   let omega=0,acc=0,asleep=false,quiet=0;
-  function step(dt,turn,reset,obstacles){
+  function step(dt,turn,reset,obstacles,fit){
     if(reset){for(const n of nodes){n.p.copy(n.rest);n.prev.copy(n.rest);}omega=acc=quiet=0;asleep=false;}
-    if(Math.abs(turn)>1e-6||obstacles?.moving){quiet=0;asleep=false;}
+    if(Math.abs(turn)>1e-6||obstacles?.moving||fit?.moving){quiet=0;asleep=false;}
     if(asleep||!(dt>0))return false;
     acc+=Math.min(dt,.08);
     let movement=0;
@@ -61,6 +61,7 @@ export function neckCordMotion(meshes,profile,pivot){
           const min=profile(Math.atan2(p.x,p.z),p.y)+n.radius+.002;
           if(r<min&&r>0){p.x*=min/r;p.z*=min/r;}
         }
+        if(k===4||k===8)fit?.(left.at(-1).p);
       }
       for(const n of nodes)movement=Math.max(movement,n.p.distanceToSquared(n.prev));
     }
@@ -94,13 +95,29 @@ export function pendantContacts(cord,rig,scale,mesh,tails){
     for(let j=1;j<=rows;j++)for(let k=0;k<j;k++)add((x*(j-k)+bx*k)/rows,(y*(j-k)+by*k)/rows,.012);
   }
   add(0,0,.012);
-  return field=>{
+  // Correct the shared knot, so the two cords follow the rigid woven
+  // face when it rides over a button, embroidery or a projecting hem.
+  function fit(knot,profile){
+    mesh.updateMatrix();
+    matrix.makeRotationFromQuaternion(mesh.parent.quaternion).multiply(mesh.matrix);
+    let lift=0;
+    for(const {local,radius} of sites){
+      p.copy(local).applyMatrix4(matrix).add(knot);
+      const angle=Math.atan2(p.x,p.z);
+      const hull=profile(angle,p.y)+radius+.006;
+      lift=Math.max(lift,Math.sqrt(Math.max(0,hull*hull-p.x*p.x))-p.z);
+    }
+    knot.z+=lift;
+  }
+  function collect(field){
     mesh.updateMatrix();mesh.parent.updateMatrix();
     matrix.multiplyMatrices(mesh.parent.matrix,mesh.matrix);
     for(const s of sites)field.add(p.copy(s.local).applyMatrix4(matrix),s.radius);
     for(const {a,b} of cord.links)field.segment(a,b);
     for(const chain of tails.chains)for(let i=1;i<chain.length;i++)field.segment(chain[i-1],chain[i]);
-  };
+  }
+  collect.fit=fit;
+  return collect;
 }
 
 // Index sphere proxies by height. Keep the long strand on the outside at a

@@ -7,18 +7,21 @@ import {cordMaterials,defaultCord} from '../experience/beads/cord.js';
 import {beadMesh,beadWidth} from '../experience/beads/mesh.js';
 import {buildAigalaMesh} from '../experience/aigala/mesh.js';
 import {parseAigala} from '../experience/aigala/model.js';
-import {parseSkirt} from '../experience/skirt-model.js';
+import {parseSkirt,layerRanges,paintLayer} from '../experience/skirt-model.js';
 
 export function readLook(input={}){
   const look={};
-  for(const [key,parse] of Object.entries({pendant:parseAigala,skirt:parseSkirt,necklace:parseStrand,bracelet:parseStrand})){
-    if(!input[key])continue;
-    try{look[key]={...input[key],payload:parse(input[key].payload)};}catch{/* Ignore individual obsolete designs. */}
-  }
-  if(/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(input.hand?.payload?.image))look.hand=input.hand;
-  const hand=input.hand?.payload;
-  if(hand?.schema==='ww-ethnic-pendant'||hand?.schema==='ww-bead-strand'){
-    try{look.hand={...input.hand,payload:hand.schema==='ww-ethnic-pendant'?parseAigala(hand):parseStrand(hand)};}catch{}
+  const slots={pendant:parseAigala,skirt:parseSkirt,necklace:parseStrand,bracelet:parseStrand};
+  // The insertion order is also the order of the miniature outfit strip.
+  for(const [key,item] of Object.entries(input||{})){
+    try{
+      if(Object.hasOwn(slots,key))look[key]={...item,payload:slots[key](item.payload)};
+      if(key!=='hand')continue;
+      const hand=item.payload,side=item.side==='right'?'right':'left';
+      const parse={'ww-ethnic-pendant':parseAigala,'ww-bead-strand':parseStrand,'ww-layered-skirt':parseSkirt};
+      if(Object.hasOwn(parse,hand.schema))look.hand={...item,side,payload:parse[hand.schema](hand)};
+      else if(hand.schema==='hand-print'&&/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(hand.image))look.hand={...item,side};
+    }catch{/* Ignore individual obsolete designs. */}
   }
   return look;
 }
@@ -79,10 +82,28 @@ export const beadScale=1.65;
 const mm=modelPerMetre/1000;
 const beadMm=mm*beadScale;
 
-export function wornStrand(design,neck,profile,held=false,palmWidth=.11,{sticker=false}={}){
+// Measure the hand just below the cuff, excluding the thumb's outermost tip.
+// Both the shelf and the profile model export their mitten in bind coordinates.
+export function wristSection(geometry){
+  const pos=geometry?.attributes.position;
+  if(!pos)return {x:.056,z:.052};
+  if(!geometry.boundingBox)geometry.computeBoundingBox();
+  const {min,max}=geometry.boundingBox;
+  const depth=max.z-min.z,height=max.y-min.y;
+  const band=max.y-.405*height;
+  const xs=[],zs=[];
+  for(let i=0;i<pos.count;i++)if(Math.abs(pos.getY(i)-band)<height*.055){
+    xs.push(pos.getX(i));zs.push(pos.getZ(i));
+  }
+  const extent=(values,base)=>values.length>3?(Math.max(...values)-Math.min(...values))*.5:base*.5;
+  return {x:extent(xs,max.x-min.x),z:extent(zs,depth)};
+}
+
+export function wornStrand(design,neck,profile,held=false,wrist=wristSection(),{sticker=false}={}){
   const root=new T.Group(),geometries=new Map();
   root.name=held?'WorkshopLoop':neck?'WorkshopNecklace':'WorkshopBracelet';
-  if(!neck&&!held){root.position.set(.043-.3*(palmWidth-.11),-.34,.034);root.rotation.z=-.10;}
+  const fitted=!neck&&!held&&!sticker;
+  if(fitted)root.position.set(-.007,-.008,.005);
   let stack=0;
   for(const layer of strandLayers(design)){
     const half=Math.max(1,...layer.beads.map(b=>b.size*Math.max(1,b.form?.depth??1)))*beadMm/2;
@@ -106,8 +127,11 @@ export function wornStrand(design,neck,profile,held=false,palmWidth=.11,{sticker
         const r=radius*2/(6-Math.sqrt(3.5*4.5));
         return new T.Vector3(.75*r*s,1.25*r*(c-1),level);
       }
-      const r=Math.max(palmWidth*.5+.006+clearance,radius);
-      return new T.Vector3(r*s,level,r*c);
+      if(sticker)return new T.Vector3(radius*s,level,radius*c);
+      // The pattern length describes a real wrist. Fit it to the doll's
+      // elliptical wrist instead of enlarging it to the sleeve or palm span.
+      const rx=wrist.x+clearance,rz=wrist.z+clearance;
+      return new T.Vector3(rx*s,-level,rz*c);
     }),true);
     if(neck)curve.arcLengthDivisions=576;
     const cord=layer.cord||defaultCord;
@@ -115,7 +139,7 @@ export function wornStrand(design,neck,profile,held=false,palmWidth=.11,{sticker
     const widths=layer.beads.map(b=>b.size*beadWidth(b));
     const total=widths.reduce((sum,w)=>sum+w,0);
     // Limit the preview enlargement on crowded strings without flattening beads.
-    const fit=neck||sticker?Math.min(1,curve.getLength()/(total*beadMm)):1;
+    const fit=held&&!sticker?1:Math.min(1,curve.getLength()/(total*beadMm));
     let offset=0;
     for(const [i,b] of layer.beads.entries()){
       const t=(offset+widths[i]/2)/total;
@@ -145,7 +169,66 @@ export function heldWork(payload,invalidate,contact){
     root.scale.setScalar(pendantScale);group.add(root);
   }else if(payload.schema==='ww-bead-strand'){
     group.add(wornStrand(payload,false,null,true));
+  }else if(payload.schema==='ww-layered-skirt'){
+    group.name='WorkshopArmDrape';
+    group.position.set(0,0,0);
+    group.add(foldedSkirt(payload));
   }else group.add(heldPrint(payload.image,invalidate));
+  return group;
+}
+
+// Bend a continuous, pleated strip over the forearm. t runs from the
+// waistband down to the hem. The semicircle and both drops share tangents.
+export function foldedSkirt(design){
+  const group=new T.Group(),ranges=layerRanges(design);
+  const radius=.158,arc=Math.PI*radius;
+  const fall=.26+.34*design.length/100;
+  const pleats=T.MathUtils.clamp(Math.round(Math.max(...design.layers.map(l=>l.pleats))/18),3,10);
+  const back=fall*.66,span=back+arc+fall;
+  group.name='FoldedSkirt';
+  for(const [i,layer] of design.layers.entries()){
+    const [a,b]=ranges[i],rows=Math.max(4,Math.ceil((b-a)*96)),cols=72;
+    const pos=[],uv=[],tone=[],indices=[];
+    for(let j=0;j<=rows;j++){
+      const t=T.MathUtils.lerp(a,b,j/rows),d=t*span-back;
+      const theta=T.MathUtils.clamp(d/radius,0,Math.PI);
+      const drop=Math.max(0,-d,d-arc),flap=drop/fall;
+      const width=.117+.094*flap+.024*t;
+      for(let k=0;k<=cols;k++){
+        const u=k/cols,x=2*u-1;
+        const wave=Math.cos(2*Math.PI*(pleats*u+.04*Math.sin(t*6+x)));
+        const crease=.006+.014*flap;
+        const r=radius+crease*(1+wave)+.018*flap;
+        const y=Math.sin(theta)*r-drop+flap*(.022*x+.003*wave+.012*x*x);
+        // The inner fold gathers under the sleeve as it meets the torso.
+        const gather=d<0?.155*T.MathUtils.smoothstep(-d,.10,.31)
+          :-.125*T.MathUtils.smoothstep(drop,.08,.44);
+        const z=-Math.cos(theta)*r+gather;
+        pos.push(x*width+.018*flap*Math.sin(4*t),y,z);
+        uv.push(u,1-j/rows);
+        const light=(.91+.085*wave+.045*Math.sin(theta))*(d<0?.83:1);
+        tone.push(light,light,light);
+        if(k<cols&&j<rows){
+          const n=j*(cols+1)+k;
+          indices.push(n,n+cols+1,n+1,n+1,n+cols+1,n+cols+2);
+        }
+      }
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    geo.setAttribute('color',new T.Float32BufferAttribute(tone,3));
+    geo.setIndex(indices);geo.computeVertexNormals();
+    const material=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true});
+    if(typeof document!=='undefined'){
+      const canvas=document.createElement('canvas');
+      canvas.width=512;canvas.height=256;
+      paintLayer(canvas.getContext('2d'),layer,512,256);
+      material.map=new T.CanvasTexture(canvas);
+      material.map.colorSpace=T.SRGBColorSpace;
+    }
+    group.add(new T.Mesh(geo,material));
+  }
   return group;
 }
 

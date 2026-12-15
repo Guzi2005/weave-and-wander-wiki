@@ -17,7 +17,7 @@ export function collarProfile(model,spine,includeWaist=false){
     if(!o.isMesh)return;
     let n=o;
     while(n && n!==model){
-      if((includeWaist&&/^(WaistRibbon|LongSkirt|QipaoBody|AoqunTop|AoqunSkirt|FlowerCenter|FlowerPetal|Button\d)/.test(n.name))||/^(Neck$|MannequinTorso|TailoredShell|StandingCollar|MosuoBlouse|Mosuo(?:StandingCollar|Collar|OverlappingLapel)|UkrShirt|shirt)/i.test(n.name)){
+      if((includeWaist&&/^(WaistRibbon|LongSkirt|QipaoBody|AoqunTop|AoqunSkirt|FlowerCenter|Petal\d|FlowerPetal|Button\d)/.test(n.name))||/^(Neck$|MannequinTorso|TailoredShell|StandingCollar|MosuoBlouse|Mosuo(?:StandingCollar|Collar|OverlappingLapel)|UkrShirt|shirt)/i.test(n.name)){
         meshes.push(o);break;
       }
       n=n.parent;

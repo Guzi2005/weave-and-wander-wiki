@@ -23,7 +23,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   const abort=new AbortController();let closeLoom=null;let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,seated=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer';
   let initialLoomImage=app==='palette'?sourceImage:null;
   if(initialLoomImage){paletteId=null;paletteName=((sourceName||'参考图')+' · 条带').slice(0,100);palette=defaultPalette();}
-  document.body.classList.toggle('workshop-app',app!=='home');
+  document.body.classList.add('workshop-app');
   try{shelf=createShelf();}catch(error){shelf={list(){throw error;},put(){throw error;},usage(){throw error;}};}
   const notice=(message,error=false)=>{const node=root.querySelector('.xp-status');if(node){node.textContent=message;node.classList.toggle('is-error',error);}};
   const entries=()=>{try{return shelf.list();}catch(e){notice(e.message,true);return [];}};
@@ -33,13 +33,13 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       root.innerHTML=`<section class="xp xp-app-shell" data-app="${escape(app)}"><header class="xp-hud"><a class="xp-back" href="#/experience" aria-label="返回工坊桌面" title="返回工坊桌面">←</a><span class="xp-hud-icon">${icon(app)}</span><h1>${appNames[app]||'工坊体验'}</h1><span class="xp-hud-caption" aria-hidden="true"></span>${app==='shelf'?'':`<a class="xp-hud-shelf" href="#/experience/shelf">${icon('shelf')}<span>抽屉</span></a>`}<button data-action="fullscreen" aria-label="切换全屏" title="全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button></header><p class="xp-status" role="status"></p><div class="xp-workarea">${body}</div></section>`;
       return;
     }
-    root.innerHTML=`<section class="xp-launch"><header class="xp-launch-heading"><h1 class="page-title">工坊体验</h1><a href="#/guide?section=workshop-design">工坊设计指南</a><a href="#/experience/shelf" class="xp-shelf-entry">${icon('shelf')}抽屉</a></header><p class="xp-status" role="status"></p>${body}</section>`;
+    root.innerHTML=`<section class="xp-launch"><header class="xp-launch-heading"><a href="#/" aria-label="返回首页">←</a><h1>工坊体验</h1><a href="#/guide?section=workshop-design">设计指南</a><a href="#/experience/shelf" class="xp-shelf-entry">${icon('shelf')}抽屉</a></header><p class="xp-status" role="status"></p>${body}</section>`;
   }
   function thumbnail(row) {
     if (row.payload?.schema==='ww-color-set') {
       try {return swatchThumbnail(row.payload);} catch { /* Older backups may contain invalid payloads. */ }
     }
-    return workThumbnail(row);
+    return workThumbnail(row,true);
   }
   const editable=row=>!!recipeEditor(row.payload)||row.kind==='palette'||row.payload?.schema==='ww-layered-skirt'||row.payload?.schema==='ww-bead-strand'||row.payload?.schema==='ww-ethnic-pendant'||row.payload?.format==='weave-papercut';
   function home(){
@@ -47,7 +47,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
     const tool=(key,title,desc)=>{
       const art=key==='palm'?'<img src="/assets/guide/entry/traveller.webp" alt="">':
         key==='skirt'?'<picture><source media="(prefers-reduced-motion: no-preference)" srcset="/experience/icons/skirt-dance.webp"><img src="/experience/icons/skirt-dance-poster.webp" alt=""></picture>':icon(key);
-      const link=`<a class="xp-app ws-link" href="${key==='palm'?'/experience/palm/':'#/experience/'+key}">${art}<span>${title}<small>${desc}</small></span></a>`;
+      const link=`<a class="xp-app ws-link" href="${key==='palm'?'/experience/palm/':'#/experience/'+key}">${art}<span>${title}</span><small>${desc}</small></a>`;
       return key==='cut'?`<div class="xp-credited-tool">${link}<a class="xp-art-credit" href="${yanchuan.href}" aria-label="图源 小红书 ${yanchuan.studio}（${yanchuan.account}），查看${yanchuan.title}词条">图源 <img src="/experience/icons/xiaohongshu.png" alt="小红书" width="16" height="16"> <strong>${yanchuan.studio}</strong>（${yanchuan.account}）</a></div>`:link;
     };
     const pane=(key,title,tools)=>`<section class="ws-pane" data-pane="${key}">
@@ -77,7 +77,6 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
     const focus=key=>{
       const previous=split.dataset.focus;
       split.dataset.focus=key;
-      document.body.classList.toggle('workshop-app',!!key);
       for(const peer of root.querySelectorAll('.xp-launch-heading,.xp-recent'))peer.inert=!!key;
       for(const panel of split.querySelectorAll('[data-pane]')){
         panel.inert=!!key&&panel.dataset.pane!==key;

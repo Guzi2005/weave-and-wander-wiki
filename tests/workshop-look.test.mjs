@@ -82,3 +82,36 @@ test('长项链从领口垂在胸前，不沿宽袖向外绕行',()=>{
   assert.ok(width<=path.getLength()+.001);
   assert.equal(long.children[1].scale.x,long.children[1].scale.y);
 });
+
+test('挎裙保留分层和手别，缩略图排序随试搭快照保存',()=>{
+  const skirt=referenceSkirt('blue');
+  const workshopLook={hand:{...piece(skirt),side:'right'},bracelet:piece(makePreset(0)),pendant:piece(makeAigalaPreset(0))};
+  assert.equal(validateProfile({workshopLook}),'');
+  const [,,,extras]=normalizePreferences({workshopLook},{});
+  const saved=readLook(withProfile({},null,{extras}).workshopLook);
+  assert.deepEqual(Object.keys(saved),Object.keys(workshopLook));
+  assert.equal(saved.hand.side,'right');
+  assert.equal(readLook({hand:piece(skirt)}).hand.side,'left');
+  assert.ok(validateProfile({workshopLook:{hand:{...piece(skirt),side:'both'}}}));
+  assert.ok(validateProfile({workshopLook:{skirt:{...piece(skirt),side:'left'}}}));
+  const drape=heldWork(saved.hand.payload).getObjectByName('FoldedSkirt');
+  assert.equal(drape.children.length,skirt.layers.length);
+  let edge;
+  for(const {geometry:g} of drape.children){
+    const positions=g.attributes.position.array;
+    assert.ok(positions.every(Number.isFinite));
+    const row=g.attributes.uv.array.findIndex((v,i)=>i%2===1&&v<1);
+    const width=(row-1)/2*3;
+    if(edge)assert.deepEqual(positions.slice(0,width),edge);
+    edge=positions.slice(-width);
+  }
+});
+
+test('佩戴手串按椭圆腕围贴合，延长图纸不扩大腕圈',()=>{
+  const design=makePreset(0);
+  const path=length=>wornStrand({...design,length},false,null,false,{x:.086,z:.068}).children[0].geometry.parameters.path;
+  const short=path(15),long=path(45);
+  assert.equal(short.getLength(),long.getLength());
+  assert.ok(Math.abs(long.points[16].x-long.points[0].z-.018)<1e-6);
+  assert.ok(long.points.every(p=>p.y<0));
+});
