@@ -1,0 +1,18 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "lhasa-black-hat",
+  "label": "黑色宽檐帽",
+  "model": "lhasa-black-hat",
+  "source": "湖蓝衬衣 × 墨黑博拉 · 参考图 P2",
+  "parameters": {
+    "shape": "lhasa",
+    "body": "#242628",
+    "band": "#181a1d",
+    "lining": "#15171a",
+    "radius": 0.276,
+    "height": 0.287,
+    "spread": 1,
+    "curl": 1,
+    "tilt": 0
+  }
+}

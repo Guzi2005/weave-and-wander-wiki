@@ -67,8 +67,8 @@ export function braidPortraitFrame(p,bounds=null,ends=[]){
   const yaw=p.weave_mode==='ponytail'?(style==='single'?142:24):
     p.drape==='back'?(style==='single'?164:180):basicYaw;
   if(bounds && sectionNames.has(p.node_section))return nodeFrame(p,style,yaw,bounds,ends);
-  if(bounds&&['streamers','bow','single-loop'].includes(p.tie_style)){
-    const top=Math.max(2.86,bounds.max.y+.06),bottom=Math.min(1.35,bounds.min.y-.10);
+  if(bounds&&(['single','double','array','scalp'].includes(style)||['streamers','bow','single-loop'].includes(p.tie_style))){
+    const top=Math.max(2.76,bounds.max.y+.08),bottom=Math.min(1.35,bounds.min.y-.12);
     return {height:top-bottom,target:new T.Vector3(0,(top+bottom)/2,0),minWidth:bounds.max.x-bounds.min.x+.20,yaw};
   }
   if(style==='bun'||style==='wreath')return {height:1.27,target:new T.Vector3(0,2.28,0),yaw};

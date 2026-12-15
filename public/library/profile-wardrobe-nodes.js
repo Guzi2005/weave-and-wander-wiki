@@ -1,3 +1,5 @@
+import {buildRibbonColliders} from './ribbon-contact.js';
+import {buildLhasaHat} from './lhasa-hat.js';
 import {applyAvatarFlat,braidMaterial,matchBraidHair} from './avatar-flat.js';
 import {createBraidMotion} from './braid-motion.js';
 import {moveShoulder,restoreShoulder} from './shoulder-motion.js';
@@ -103,6 +105,7 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'pastlad', tab: 'shoes', field: 'shoes', label: '爱沙尼亚系带皮鞋' },
   { id: 'estonian-skirt', tab: 'bottom', field: 'bottom', label: '爱沙尼亚织纹裙' },
   { id: 'chaobu', tab: 'ensemble', field: 'top', label: '布里亚特雨袍' },
+  { id: 'lhasa-black-hat', tab: 'hat', field: 'hat', label: '黑色宽檐帽' },
   { id: 'beret', tab: 'hat', field: 'hat', label: '贝雷帽' },
   { id: 'doctorate', tab: 'hat', field: 'hat', label: '博士帽' },
   { id: 'shell-band', tab: 'headband', field: 'headband', label: '海贝头圈' },
@@ -149,6 +152,7 @@ export const HAT_CHOICES = [
   ['simuna-hat','西穆纳蓝帽'],
   ['yi-adu-hat', '阿都女郎帽'],
   ['yi-liberation-cap-plain', '彝族解放帽'],
+  ['lhasa-black-hat', '黑色宽檐帽'],
   ['beret', '贝雷帽'],
   ['doctorate', '博士帽'],
 ];
@@ -401,7 +405,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     model.add(lightRig);
   }
 
-  let braidGroup = null, braidMotion;
+  let braidGroup = null, braidMotion, braidContact;
   let braidKey = '';
 
   let hatGroup = null;
@@ -509,6 +513,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     disposeSubtree(braidGroup);
     braidGroup = null;
     braidMotion = null;
+    braidContact = null;
     if (!styleId || !headBone) {
       invalidate();
       return;
@@ -525,6 +530,9 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       braidGroup.name = crown ? 'WardrobeCrownBraid' : 'WardrobeFamilyBraid';
       braidMotion=createBraidMotion(geo,p);
       headBone.add(braidGroup);
+      if(geo.userData.hairMotionRanges?.length||geo.userData.ribbonMotion?.length){
+        braidContact={matrix:new T.Matrix4(),twist:()=>0};
+      }
       invalidate();
     }
   }
@@ -597,6 +605,12 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       hatGroup=hatId==='yuden'
         ? buildYuden({...yudenPalette(d.buryatPreset),...tint,...fit,mode:d.yudenMode||'chin'})
         : buildTasselHat({...winter,...silk,...tint,...fit,flaps});
+      headBone.add(hatGroup);
+      invalidate();
+      return;
+    }
+    if (hatId === 'lhasa-black-hat') {
+      hatGroup=buildLhasaHat(color?{body:color}:{});
       headBone.add(hatGroup);
       invalidate();
       return;
@@ -1031,6 +1045,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       lastDesired.braidStyle ||= rainLook.braidStyle;
       if(lastDesired.braidStyle===rainLook.braidStyle)lastDesired.hairColor ||= rainLook.hairColor;
     }
+    if(braidContact){braidContact.environment=null;braidContact.dirty=true;}
     syncHairVisibility(lastDesired);
     updateBraid(lastDesired);
     updateHat(lastDesired);
@@ -1055,6 +1070,16 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
   function tick(dt, turn = 0, reset = false) {
     if (disposed || !Number.isFinite(dt) || dt <= 0) return false;
+    if(braidContact){
+      braidContact.environment??=buildRibbonColliders(model);
+      braidGroup.updateWorldMatrix(true,false);
+      const matrix=model.matrixWorld.clone().invert().multiply(braidGroup.matrixWorld);
+      if(!braidContact.inverse||!braidContact.matrix.equals(matrix)||braidContact.dirty){
+        braidContact.matrix.copy(matrix);
+        braidMotion.setContact(braidContact);
+        braidContact.dirty=false;
+      }
+    }
     let moved = braidMotion?.advance(dt,turn,{reset})||false;
     if (held) {
       poseHeldWork();

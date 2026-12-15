@@ -136,6 +136,15 @@
       "group": "hats"
     },
     {
+      "id": "lhasa-black-hat",
+      "group": "hats",
+      "label": "黑色宽檐帽",
+      "model": "lhasa-black-hat",
+      "image": "/assets/node-styles/lhasa-black-hat.webp",
+      "recipe": "/assets/node-styles/lhasa-black-hat.json",
+      "parameters": {}
+    },
+    {
       "id": "beret",
       "group": "hats",
       "label": "贝雷帽",

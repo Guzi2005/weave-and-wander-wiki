@@ -1,3 +1,4 @@
+import {mountRoster} from './roster.js';
 import {createFigureView} from './figure.js';
 import {createAnchorFilter,shoulderAnchor} from './anchors.js';
 import {createSupportSelector,fitShoulderSurface} from './shoulder-contact.js';
@@ -11,11 +12,14 @@ let view, modelReady=false, preferShoulder=false;
 let session = null, pose = null;
 let yaw = Math.PI/15;
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
+let roster;
 let previewFrame=0,previewTime=0;
 
 function draw(now=performance.now()) {
   const w = stage.clientWidth, h = stage.clientHeight;
-  const preview = {x:w/2, y:h*0.755, normal:{x:0,y:Math.cos(.12),z:Math.sin(.12)}};
+  const bottom=roster?.bottom()??h*.72;
+  const landscape=w>h&&h<=580;
+  const preview = {x:landscape?w*.35:w/2,y:bottom,height:Math.max(60,bottom-Math.max(66,h*.12)), normal:{x:0,y:Math.cos(.12),z:Math.sin(.12)}};
   view?.draw(session ? pose : preview, yaw,now);
 }
 function previewLoop(now) {
@@ -34,6 +38,7 @@ function report(message, label) {
 }
 function cameraButton(active) {
   const label=active?'关闭摄像头':'开启摄像头';
+  $('#roster').hidden=active;
   button.setAttribute('aria-label',label);
   button.title=label;
   button.setAttribute('aria-pressed',String(active));
@@ -195,12 +200,28 @@ async function start(deviceId) {
 
 try {
   view = createFigureView($('canvas'));
-  async function loadAvatar() {
-    button.disabled=true;
-    try {modelReady=await view.load();draw();resumePreview();}
-    catch (error) {console.error(error);report('形象加载失败，轻点重试。','相机待机');}
-    finally {button.disabled=false;}
+  let request=0;
+  async function loadAvatar(choice=roster.current(),direction=0) {
+    const id=++request;
+    modelReady=false;
+    const create=$('#creator button[type=submit]');
+    create.disabled=button.disabled=true;
+    try {
+      if(!await view.load(choice)||id!==request)return;
+      modelReady=true;
+      yaw=Math.PI/15;
+      draw();resumePreview();
+      if(!session)roster.capture(choice,view.portrait());
+      if(direction&&!motion.matches) $('canvas').animate([
+        {transform:`translateX(${direction*75}px)`,opacity:.25},{transform:'none',opacity:1}
+      ],{duration:270,easing:'ease-out'});
+      report('轻点开启摄像头','相机待机');
+    }
+    catch (error) {if(id!==request)return;console.error(error);report('形象加载失败，轻点重试。','相机待机');}
+    finally {if(id===request){button.disabled=false;create.disabled=!modelReady;}}
   }
+  roster=mountRoster(loadAvatar,state=>{if(modelReady){view.dress(state);draw();}},()=>{draw();return view.portrait();});
+  $('canvas').addEventListener('redraw',()=>{if(modelReady&&!session)draw();});
   loadAvatar();
   $('#shoulder').onclick=()=>{
     preferShoulder=!preferShoulder;
@@ -223,22 +244,34 @@ try {
   let drag=null;
   stage.addEventListener('pointerdown',e=>{
     if (!e.isPrimary || e.button!==0) return;
-    drag={id:e.pointerId,x:e.clientX,yaw};
+    drag={id:e.pointerId,x:e.clientX,yaw,slide:!session&&!e.shiftKey};
     stage.setPointerCapture(e.pointerId);
     stage.classList.add('dragging');
   });
   stage.addEventListener('pointermove',e=>{
     if (e.pointerId!==drag?.id) return;
+    if(drag.slide){
+      $('canvas').style.transform=`translateX(${(e.clientX-drag.x)*.48}px)`;
+      return;
+    }
     yaw=drag.yaw+(e.clientX-drag.x)*2*Math.PI/stage.clientWidth;
     draw();
   });
+  stage.addEventListener('pointerup',e=>{
+    if(e.pointerId!==drag?.id||!drag.slide||session)return;
+    const distance=drag.x-e.clientX;
+    if(Math.abs(distance)>Math.min(65,stage.clientWidth*.12))roster.step(Math.sign(distance));
+  });
   stage.addEventListener('lostpointercapture',()=>{
+    $('canvas').style.transform='';
     drag=null;
     stage.classList.remove('dragging');
   });
-  stage.addEventListener('keydown',e=>{
+  document.addEventListener('keydown',e=>{
+    if(e.target.matches('input')||e.altKey||e.ctrlKey||e.metaKey)return;
     if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
     e.preventDefault();
+    if(!session&&!e.shiftKey)return roster.step(e.key==='ArrowRight'?1:-1);
     yaw+=(e.key==='ArrowRight'?1:-1)*Math.PI/12;
     draw();
   });

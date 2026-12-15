@@ -44,7 +44,7 @@ export function braidFamilies(nodes){
   const families=[
     ['crown','盘辫','double-yak',crown],
     ['single','单辫','single-classic',[
-      preset('single','single-classic','身前三股单麻花',{drape:'front','辫半宽 / m':.065,'交叉节距 / m':.34}),
+      preset('single','single-classic','身前三股单麻花',{drape:'front','辫半宽 / m':.057,'交叉节距 / m':.31,tie_style:'plain',tie_loose:true,tie_position:.86,tie_width:.014,tie_color:'#392d32'}),
       preset('single','single-back','背垂松编长辫',{drape:'back',attachment_azimuth:180,attachment_elevation:-24,
         length:1.26,'发色':'#653a2a','交叉节距 / m':.42,fall_spread:0,puffiness:.28,pitch_bias:.36,
         tie_style:'plain',tie_position:.88,tie_color:'#825037',tie_loose:true}),
@@ -53,7 +53,7 @@ export function braidFamilies(nodes){
       preset('single','single-reverse','反编单麻花',{weave_mode:'reverse',puffiness:.4}),
       preset('single','single-fish','鱼骨辫',{weave_mode:'fishtail','编织股数':6,'交叉节距 / m':.12})]],
     ['double','双辫','double-classic',[
-      preset('double','double-classic','背垂双麻花',{drape:'back','辫半宽 / m':.057,'交叉节距 / m':.30}),
+      preset('double','double-classic','背垂双麻花',{drape:'back','辫半宽 / m':.052,'交叉节距 / m':.28,tie_style:'plain',tie_loose:true,tie_position:.86,tie_width:.012,tie_color:'#392d32'}),
       preset('double','double-front','身前双麻花',frontTwinBraid),
       preset('double','double-ponytail','双马尾',{weave_mode:'ponytail',length:.78,taper:.66}),
       preset('double','double-ribbon','丝带双麻花',{ribbon_slot:1,ribbon_tail:.32,ribbon_color:'#c85952'}),

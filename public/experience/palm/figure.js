@@ -1,3 +1,4 @@
+import {applyAvatarFlat} from '../../library/avatar-flat.js';
 import * as THREE from '../../vendor/three/build/three.module.js';
 import {GLTFLoader} from '../../vendor/three/addons/loaders/GLTFLoader.js';
 import {braceContact,braceTravel,seatedClip,seatContact} from '../character-sit.js';
@@ -62,10 +63,17 @@ export function createFigureView(canvas) {
   const foot=new THREE.Vector3(), contact=new THREE.Vector3();
   const handFromSeat=new THREE.Vector3().subVectors(braceContact,seatContact);
 
-  async function load() {
+  let rig, rest=[], previousYaw=0;
+  async function load(choice) {
     const ticket = ++generation;
-    const {scene: next,animations} = await new GLTFLoader().loadAsync(defaultModel);
+    const profile=choice.kind!=='preset';
+    const [{scene: next,animations},wardrobe] = await Promise.all([
+      new GLTFLoader().loadAsync(profile?'/experience/profile-granddaughter.glb':defaultModel),
+      profile?import('../../library/profile-wardrobe.js'):null
+    ]);
     if (ticket !== generation) { release(next); return false; }
+    if(profile)applyAvatarFlat(next);
+    bentFootDelta.set(0,0,0);
     const box = new THREE.Box3().setFromObject(next, true);
     const size = box.getSize(new THREE.Vector3());
     if (!(size.y > 0 && Math.max(size.x,size.z) > 0) || !Number.isFinite(size.length())) {
@@ -87,7 +95,12 @@ export function createFigureView(canvas) {
       soleBounds.setFromObject(sole,true).getCenter(bentFootDelta).sub(rest);
       sit.time=0;mixer.update(0);
     }
-    wearableLag=createWearableLag(next);
+    rig?.dispose();
+    rig=profile?wardrobe.createProfileModelRig(next,{invalidate:()=>canvas.dispatchEvent(new Event('redraw'))}):null;
+    rest=[];
+    next.traverse(b=>{if(b.isBone&&['Head','Neck'].includes(b.name))rest.push([b,b.quaternion.clone()]);});
+    rig?.apply(choice.wardrobe,{user:choice.user,isAdmin:choice.user?.role==='admin'});
+    wearableLag=profile?null:createWearableLag(next);
     seatPieces=[];
     next.traverse(mesh=>{
       const {Seated:deep,Perched:shallow}=mesh.morphTargetDictionary??{};
@@ -120,6 +133,7 @@ export function createFigureView(canvas) {
     const bend=(1-seatWeight)*.33*crouch;
     if (lastDraw) idleTime+=Math.min(dt,180)/1000;
     lastDraw=now;
+    for(const [bone,q] of rest) bone.quaternion.copy(q);
     if (sit) {
       const tuck=(1-seatWeight)*.20*(pose.tuck??0);
       if (seatPieces.length) {
@@ -142,7 +156,7 @@ export function createFigureView(canvas) {
     }
     const {x,y} = pose;
     const groundY = pose.kind === 'palm' ? y + (pose.diameter ?? 0) * 0.035 : y;
-    let size = pose.diameter !== undefined ? pose.diameter/footprint : Math.min(h*.59, w*.75/footprint);
+    let size = pose.diameter !== undefined ? pose.diameter/footprint : Math.min(pose.height??h*.59, w*.75/footprint);
     const frameFit=pose.frameFit??Number(pose.kind==='heart' || pose.kind==='shoulder');
     const fitted=Math.min(size,Math.max(1,groundY*.92/(1-.36*seatWeight)));
     size=THREE.MathUtils.lerp(size,fitted,frameFit);
@@ -163,7 +177,11 @@ export function createFigureView(canvas) {
     shadow.material.opacity=1-.82*airborne;
     model.rotation.y = yaw+(pose.heading??0);
     if(!dt)turnSpring.reset(model.rotation.y);
-    wearableLag?.(turnSpring.advance(model.rotation.y,dt/1000));
+    const turn=turnSpring.advance(model.rotation.y,dt/1000);
+    wearableLag?.(turn);
+    const delta=model.rotation.y-previousYaw;
+    previousYaw=model.rotation.y;
+    rig?.tickIdle(dt/1000,motion.matches,dt?Math.atan2(Math.sin(delta),Math.cos(delta)):0,!dt);
     // Express the tracked shoulder plane in avatar space after balancing
     // and manual turning. The heel of the planted hand is behind the hip.
     normal.copy(pose.normal).applyQuaternion(inverseTilt.copy(pivot.quaternion).invert())
@@ -172,11 +190,25 @@ export function createFigureView(canvas) {
     idle?.(idleTime,motion.matches?0:1-airborne,braceHeight);
     renderer.render(scene, camera);
   }
+  function portrait(){
+    // Capture only the rendered avatar in preview mode. The camera feed is
+    // a separate video and never enters this canvas.
+    if(!model||!width||!height)return;
+    const image=document.createElement('canvas');
+    image.width=image.height=112;
+    const scale=canvas.width/width;
+    const x=-camera.left*scale/(camera.right-camera.left)*width;
+    const size=canvas.height/(camera.top-camera.bottom);
+    const y=camera.top*size;
+    image.getContext('2d').drawImage(canvas,x-.22*size,y-1.065*size,.44*size,.44*size,0,0,112,112);
+    return image.toDataURL('image/webp',.88);
+  }
   function dispose() {
     generation++;
+    rig?.dispose();
     if (model) release(model);
     release(shadow);
     renderer.dispose();
   }
-  return {load, draw, dispose};
+  return {load, draw, dispose, portrait, dress:state=>rig?.apply(state)};
 }

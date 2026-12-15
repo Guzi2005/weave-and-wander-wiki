@@ -26,7 +26,7 @@ export function createBraidMotion(geometry,parameters={}) {
   const tied=Number(parameters.bundle_tie)>0;
   const isArray=parameters.style==='array';
   const baseWidth=Number(parameters['辫半宽 / m'])||.075;
-  const chainPad=isArray?Math.max(.007,baseWidth*.22):Math.max(.010,baseWidth*.28);
+  const chainPad=isArray?Math.max(.007,baseWidth*.22):Math.max(.010,Math.min(baseWidth*.76,(Number(parameters['径向厚度 / m'])||.042)*1.08));
   const paths=ranges.map(range=>range.pivots.map(p=>new T.Vector3(...p)));
   // A gathered bundle shares a centerline, so its bound ends stay together.
   if(tied&&paths.length>1){
@@ -87,8 +87,12 @@ export function createBraidMotion(geometry,parameters={}) {
   function advance(dt,turn=0,{paused=false,reset:shouldReset=false}={}){
     if(shouldReset){reset();if(!contact||(!ribbons.length&&!chains.length))return true;turn=0;}
     if((!chains.length&&!ribbons.length)||paused||!Number.isFinite(dt)||dt<=0)return false;
-    if(dt>.15){reset();return true;}
-    const omega=T.MathUtils.clamp((Number.isFinite(turn)?turn:0)/dt,-14,14);
+    if(dt>.5){reset();return true;}
+    const target=T.MathUtils.clamp((Number.isFinite(turn)?turn:0)/dt,-11,11);
+    // Limit a single pointer event to the bandwidth of the moving head.
+    dt=Math.min(dt,.12);
+    let omega=T.MathUtils.lerp(previousOmega,target,1-Math.exp(-dt/.032));
+    if(Math.abs(omega)<1e-5)omega=0;
     const alpha=T.MathUtils.clamp((omega-previousOmega)/dt,-100,100);
     previousOmega=omega;
     const hasRibbonContact=Boolean(contact&&ribbons.length);
@@ -106,17 +110,23 @@ export function createBraidMotion(geometry,parameters={}) {
           const inertia=(1+1.8*lag*u*u)*variation;
           const gravity=9.81/lever;
           const rigidity=(1-flex)*24*(1-.68*u)/variation;
-          const coupling=16+(1-lag)*48,parent=joints[Math.max(0,k-1)].angle;
+          const coupling=34+(1-lag)*48,parent=joints[Math.max(0,k-1)].angle;
+          const transfer=k?lag*.34:0;
           const dragRate=2*Math.sqrt((gravity+rigidity+(k?coupling*.4:0))*inertia)*(.28+.72*drag);
           // In the head frame, angular acceleration acts opposite the turn.
           // Steady rotation flares outward; gravity restores the hanging pose.
           const x=j.pivot.x+.5*j.edge.x,z=j.pivot.z+.5*j.edge.z;
-          const drive=(.40+.60*u)/lever;
+          const drive=(.39+.61*u)*(1-transfer)/lever;
           const ax=(-alpha*z+omega*omega*x)*drive;
           const az=(alpha*x+omega*omega*z)*drive;
           j.speed.x+=(ax-gravity*Math.sin(j.angle.x)-rigidity*j.angle.x+coupling*(parent.x-j.angle.x)-dragRate*j.speed.x)*h/inertia;
           j.speed.y+=(az-gravity*Math.sin(j.angle.y)-rigidity*j.angle.y+coupling*(parent.y-j.angle.y)-dragRate*j.speed.y)*h/inertia;
-          j.angle.addScaledVector(j.speed,h).clampLength(0,.48+.44*flex);
+          j.angle.addScaledVector(j.speed,h);
+          const limit=(.42+.43*flex)*(.46+.54*T.MathUtils.smoothstep(u,0,.55));
+          if(j.angle.lengthSq()>limit*limit){
+            j.angle.setLength(limit);
+            j.speed.addScaledVector(j.angle,-Math.max(0,j.angle.dot(j.speed))/(limit*limit));
+          }
         }
       }
       for(const j of joints)energy+=j.angle.lengthSq()+j.speed.lengthSq();
@@ -154,7 +164,9 @@ export function createBraidMotion(geometry,parameters={}) {
       }
       if(hasChainContact){
         const twist=contact.twist();
-        for(let pass=0;pass<2;pass++){
+        // Solve link length and garment clearance together. Finish each
+        // iteration outside the cloth instead of pulling the link back in.
+        for(let pass=0;pass<5;pass++){
           for(let k=1;k<joints.length;k++){
             const prev=joints[k-1].posed,cur=joints[k].posed,edgeLen=joints[k-1].edge.length();
             if(edgeLen>1e-6){
@@ -162,12 +174,9 @@ export function createBraidMotion(geometry,parameters={}) {
               cur.copy(prev).add(delta);
             }
             point.copy(cur).applyMatrix4(contact.matrix);
-            contact.environment.project(point,chainPad,twist);
+            const pad=chainPad*(1-.32*T.MathUtils.smoothstep(k/joints.length,.58,1));
+            contact.environment.project(point,pad,twist);
             cur.copy(point).applyMatrix4(contact.inverse);
-            if(pass===1&&edgeLen>1e-6){
-              delta.subVectors(cur,prev).setLength(edgeLen);
-              cur.copy(prev).add(delta);
-            }
           }
         }
         for(let k=0;k<joints.length-1;k++){
@@ -182,7 +191,10 @@ export function createBraidMotion(geometry,parameters={}) {
           }
         }
       }
+      // Share the bend on both sides of a joint so the thick locks
+      // don't kink at a shoulder contact.
       joints.at(-1).rotation.copy(joints.at(-2).rotation);
+      for(let k=joints.length-2;k>0;k--)joints[k].rotation.slerp(joints[k-1].rotation,.5);
       for(let i=chain.start;i<chain.start+chain.count;i++){
         const w=weights[i];
         if(!w)continue;

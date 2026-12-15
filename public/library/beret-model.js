@@ -1,3 +1,4 @@
+import {buildLhasaHat,lhasaHatDefaults} from './lhasa-hat.js';
 import {hatControlsMarkup} from './hat-controls.js';
 import {profileMarkup} from './hat-profile-editor.js';
 import * as T from '../vendor/three/build/three.module.js';
@@ -8,6 +9,7 @@ export const beretDefaults={...hatDimensions,body:'#678f78',band:'#445f50',linin
 export const beretPalette=['#678f78','#445f50','#38363b','#e3d7bb','#af6659','#526b85','#bb9a53','#25272b'];
 
 export function buildBeret(input={}){
+ if(input.shape==='lhasa')return buildLhasaHat(input);
  const p={...beretDefaults,...input},root=new T.Group();root.name='Beret';root.rotation.z=T.MathUtils.degToRad(p.tilt);
  const material=color=>new T.MeshBasicMaterial({color,side:T.DoubleSide});
  function mesh(name,geometry,color){const part=new T.Mesh(geometry,material(color));part.name=name;root.add(part);return part;}
@@ -44,6 +46,7 @@ export function replaceBeret(root,parameters){
  const next=buildBeret(parameters);root.rotation.copy(next.rotation);while(next.children.length)root.add(next.children[0]);root.userData.tasselConfig=next.userData.tasselConfig;root.userData.tasselPhysics=null;
 }
 export function beretControls(id='beret'){
+ if(id==='lhasa-black-hat')return `<section class="ap-detail-section ap-recipe-section"><h2>配方参数</h2>${hatControlsMarkup(lhasaHatDefaults,{},beretPalette,id)}</section><section class="ap-detail-section" data-ai-section="node-lhasa-black-hat:source"><h2>造型来源</h2><a href="#/asset/lhasa-bola">湖蓝衬衣 · 墨黑博拉</a> · <a href="/assets/research/lhasa-reference-p2.png" target="_blank" rel="noopener">参考图 P2</a></section>`;
  const defaults=id==='doctorate'?{...beretDefaults,...doctoratePreset.parameters}:beretDefaults;
  const presets=id==='doctorate'?{doctorate:doctoratePreset}:hatPresets;
  return `<section class="ap-detail-section ap-recipe-section"><h2>配方参数</h2>${profileMarkup()}${hatControlsMarkup(defaults,presets,beretPalette,id)}<p class="ap-caption">长度以模型米计，角度以度计。拖动帽子可观察流苏受重力与转动惯性影响；GLB 下载当前参数下的静态形态，配方保留物理参数。</p></section>`;
