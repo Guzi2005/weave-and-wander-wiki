@@ -13,22 +13,21 @@
 }
 [data-hat-fit] .fit-axes {
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:.45rem;
-  padding-top:.3rem;
+  grid-template-columns:minmax(0,1fr) minmax(116px,46%);
+  align-items:center;
+  gap:5%;
 }
-[data-hat-fit] .fit-axis { min-width:0; text-align:center; font-size:13px }
+[data-hat-fit] .fit-view[hidden] { display:none }
 [data-fit-dial] {
   display:block;
   width:100%;
-  max-width:106px;
-  margin:.25rem auto;
+  max-width:144px;
+  margin:auto;
   color:var(--ink-soft);
   user-select:none;
   -webkit-user-select:none;
   touch-action:none;
   cursor:ew-resize;
-  border-radius:.45rem;
 }
 [data-fit-dial]:focus-visible {
   outline:2px solid var(--sage);
@@ -36,33 +35,63 @@
 }
 [data-fit-knob] { color:var(--sage); cursor:grab }
 [data-fit-dial]:active [data-fit-knob] { cursor:grabbing }
-[data-fit-dial]:is(:hover,:focus-visible) [data-fit-knob] circle:first-child { opacity:.25 }
-[data-fit-hat] {
-  stroke:var(--sage);
-  fill:color-mix(in srgb,var(--sage) 20%,var(--paper));
-}
-[data-hat-fit] .fit-axis span {
-  display:inline-flex;
+[data-fit-dial]:is(:hover,:focus-visible) [data-fit-knob] circle:first-child { opacity:.24 }
+[data-hat-fit] .fit-axis {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 3.35rem;
   align-items:center;
-  justify-content:center;
-  box-sizing:border-box;
-  width:min(100%,68px);
-  min-height:34px;
-  padding-right:.32rem;
-  border:1px solid var(--line);
-  border-radius:6px;
-  background:var(--paper);
-  font-size:16px;
-  color:var(--ink-soft);
+  gap:.25rem;
 }
-[data-hat-fit] .fit-axis span:focus-within { border-color:var(--sage) }
-[data-hat-fit] .fit-axis input[type=number] {
+:is(#view,dialog) [data-hat-fit] .fit-axis button[data-fit-axis] {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:.38rem;
+  color:var(--ink-soft);
+  font:14px var(--sans);
+  min-height:44px;
+  padding:0;
+  box-shadow:none;
+  border:0;
+  background:none;
+  cursor:pointer;
+  white-space:nowrap;
+}
+[data-hat-fit] [data-fit-axis]::before {
+  content:"";
+  width:.44rem;
+  height:.44rem;
+  border-radius:50%;
+  background:currentColor;
+  visibility:hidden;
+}
+:is(#view,dialog) [data-hat-fit] .fit-axis button[data-fit-axis]:is(:hover,[aria-pressed=true]) { color:var(--sage) }
+:is(#view,dialog) [data-hat-fit] .fit-axis button[aria-pressed=true] { font-weight:600 }
+[data-hat-fit] [aria-pressed=true]::before { visibility:visible }
+[data-hat-fit] .fit-axis span {
+  display:flex;
+  align-items:center;
+  border-bottom:1px solid var(--line-dark);
+  color:var(--ink-soft);
+  font:16px var(--sans);
+  padding-right:3px;
+}
+[data-hat-fit] .fit-axis span:focus-within {
+  border-color:var(--sage);
+  box-shadow:0 1px var(--sage);
+  color:var(--sage);
+}
+:is(#view,dialog) [data-hat-fit] .fit-axis input[type=number] {
   width:100%;
   min-width:0;
-  min-height:32px;
+  min-height:34px;
+  margin:0;
   padding:0;
   border:0;
+  border-radius:0;
   background:transparent;
+  box-shadow:none;
+  outline:none;
   color:var(--ink);
   text-align:center;
   font:16px/1.25 var(--sans);

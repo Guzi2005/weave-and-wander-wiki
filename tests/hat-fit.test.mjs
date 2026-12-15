@@ -13,7 +13,10 @@ test('佩戴角度统一归一化，旧参数、非法值和越界角度都可�
   for (const key of Object.keys(neutral)) {
     assert.ok(markup.includes(`data-fit-dial="${key}"`));
     assert.ok(markup.includes(`data-fit-number="${key}"`));
+    assert.ok(markup.includes(`data-fit-axis="${key}" aria-pressed="${key==='wearPitch'}"`));
   }
+  assert.equal(markup.match(/class="fit-view" hidden/g)?.length,2);
+  assert.match(markup,/class="fit-view">\s*<svg data-fit-dial="wearPitch"/);
   assert.doesNotMatch(markup,/data-param=|data-key=/);
 });
 
