@@ -7,29 +7,23 @@ const russianAtlas='https://www.booksite.ru/fulltext/russkije/index.htm';
 const source=(author,title,url)=>({author,title,url,accessed:'2026-12-13'});
 
 const gregUrl='https://icr.ethz.ch/data/greg/';
-const lvLaw='https://likumi.lv/ta/id/324253-latviesu-vesturisko-zemju-likums';
 const jpClothing='https://ndlsearch.ndl.go.jp/books/R100000002-I000007582538';
 export const mapInstitutions=[
   {
-    id:'lv-csb',title:'拉脱维亚中央统计局',native:'Centrālā statistikas pārvalde',abbr:'CSB',
-    lang:'lv',institutionType:'政府机构',country:'拉脱维亚',place:'拉脱维亚 · 里加',code:'428',url:'https://www.csp.gov.lv/en',
-    summary:'拉脱维亚中央统计局编制官方统计资料，并在国家开放数据平台发布地理边界数据。',
-    sections:[{key:'lands',title:'历史地域界线',text:'统计局依据《拉脱维亚历史地域法》附件一所列地方，结合行政界线、地图和历史文献，整理了五个历史地域的矢量边界。'}],
-    sources:[source('CSB','Vēsturiskās zemes','https://data.gov.lv/dati/dataset/vesturiskas-zemes'),source('Saeima','Latviešu vēsturisko zemju likums',lvLaw)]
-  },
-  {
-    id:'jp-bunka',title:'日本文化厅',native:'文化庁',abbr:'Agency for Cultural Affairs',
+    id:'jp-bunka',title:'日本文化厅',native:'文化庁',abbr:'Agency for Cultural Affairs',abbrLang:'en',
+    logo:'/assets/research/jp-bunka.png',
     lang:'ja',institutionType:'政府机构',country:'日本',place:'日本 · 京都',code:'392',url:'https://www.bunka.go.jp/',
     summary:'日本文化厅主管文化艺术振兴与文化财保护。其编纂的《日本民俗地图》按主题记录各地民俗。',
     sections:[{key:'clothing',title:'衣生活调查',text:'《日本民俗地图》第八卷以衣生活为主题，地图与解说书配套出版。读图时需按各幅图的调查项目辨别分布范围。'}],
     sources:[source('文化庁','文化財','https://www.bunka.go.jp/seisaku/bunkazai/index.html'),source('国立国会図書館','日本民俗地図 8（衣生活）',jpClothing)]
   },
   {
-    id:'eth-icr',title:'苏黎世联邦理工学院国际冲突研究组',native:'International Conflict Research, ETH Zurich',abbr:'ICR',
-    lang:'en',institutionType:'研究机构',country:'瑞士',place:'瑞士 · 苏黎世',code:'756',url:'https://icr.ethz.ch/',
-    summary:'研究组关注国际和国内冲突，研究族群不平等、民族主义与国家形成，并整理历史族群分布及冲突数据。',
-    sections:[{key:'greg',title:'族群空间数据',text:'研究组发布的 GREG 数据集把苏联《世界民族图集》中的族群分布转为 8,969 个多边形。一个图斑可同时记录多个群体。'}],
-    sources:[source('ETH Zürich','International Conflict Research','https://icr.ethz.ch/'),source('ICR','Geo-referencing of Ethnic Groups',gregUrl)]
+    id:'eth-zurich',title:'苏黎世联邦理工学院',native:'Eidgenössische Technische Hochschule Zürich',abbr:'ETH Zurich',abbrLang:'en',
+    lang:'de',institutionType:'大学',country:'瑞士',place:'瑞士 · 苏黎世',code:'756',url:'https://ethz.ch/en.html',
+    logo:'/assets/research/eth-zurich.svg',cover:'/assets/research/eth-zurich.jpg',buildingName:'苏黎世联邦理工学院主楼',
+    summary:'苏黎世联邦理工学院创立于 1855 年，是一所以科学与技术为主的大学。',
+    sections:[{key:'greg',title:'族群空间数据',text:'学院国际冲突研究组（ICR）发布的 GREG 数据集把苏联《世界民族图集》中的族群分布转为 8,969 个多边形。一个图斑可同时记录多个群体。'}],
+    sources:[source('ETH Zurich','Portrait','https://ethz.ch/en/the-eth-zurich/portrait.html'),source('ICR','Geo-referencing of Ethnic Groups',gregUrl)]
   },
   {
     id:'ekgt',title:'立陶宛民族文化保护委员会',native:'Etninės kultūros globos taryba',abbr:'EKGT',
@@ -68,7 +62,7 @@ export const mapBooks=[
     intro:'文化厅编纂的衣生活专题地图，附解说书。可用于对照各地衣着习俗的分布，单项习俗的分界不能直接推广为综合文化区界。'},
   {id:'WW-BIB-GREG-2010',title:'Representing Ethnic Groups in Space: A New Dataset',chinese:'族群的空间表达：一套新数据',language:'en',lang:'英语',country:'世界',
     cover:'/library/book-covers/greg-2010.webp',coverSource:'https://icr.ethz.ch/data/greg/weidmann10greg.pdf',coverNote:'预印本首页',
-    org:'eth-icr',author:'Nils B. Weidmann；Jan Ketil Rød；Lars-Erik Cederman',year:'2010',url:gregUrl,
+    org:'eth-zurich',author:'Nils B. Weidmann；Jan Ketil Rød；Lars-Erik Cederman',year:'2010',url:gregUrl,
     detail:'刊载：Journal of Peace Research，47（4），491–499',
     intro:'论文介绍 GREG 的地图数字化方法。图斑表达历史图集中的族群分布，混居图斑保留多个群体。本站按国家底图裁切，原图名称与历史分布不能直接用于推断当代人口比例或服饰流行范围。'},
   {id:'WW-BIB-PL-DPG-2016',title:'Dziedzictwo ponad granicami',chinese:'跨越国界的遗产',language:'pl',lang:'波兰语',country:'波兰',
@@ -103,10 +97,9 @@ for(const org of mapInstitutions){
   org.curated=true;
   org.summaryOrigin='original-edited';
   for(const section of org.sections)section.origin='original-edited';
-  org.names??=[{lang:org.lang,text:org.native},{lang:org.lang,text:org.abbr}];
+  org.names??=[{lang:org.lang,text:org.native},{lang:org.abbrLang||org.lang,text:org.abbr}];
   org.regionId='world-'+org.code;
   org.relatedLinks=mapBooks.filter(book=>book.org===org.id).map(book=>({href:'#/asset/'+book.id,label:book.title,category:'图书画册'}));
-  if(org.id==='lv-csb')org.relatedLinks.push({href:'#/atlas?country=latvia&layer=culture',label:'拉脱维亚历史地域图',category:'地图'});
   if(org.id==='ekgt')org.relatedLinks.push({href:'#/region/world-440',label:'立陶宛民族志区域图',category:'地图'});
 }
 
@@ -128,6 +121,7 @@ export function includeMapBooks(db){
       }
       // The compact public index only keeps the image path.
       record.mapCatalog??=mapCatalog;
+      if(record.mapCatalog.org?.id==='eth-icr'&&book.org==='eth-zurich')record.mapCatalog.org=mapCatalog.org;
       if(record.media?.[0]?.path===book.cover){
         record.coverNote??=book.coverNote;
         record.coverSource??=book.coverSource;

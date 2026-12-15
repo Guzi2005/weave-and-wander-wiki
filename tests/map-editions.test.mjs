@@ -101,7 +101,7 @@ test('历史族群分布和本国文化区可分别访问，旧地址仍打开�
   const data=JSON.parse(await readFile(new URL('../public/library/'+culture.file+'.geo.json',import.meta.url)));
   assert.equal(data.source.url,culture.url);
   const html=mapVersionSection(adminCountries['428'],'428',String);
-  assert.ok(html.includes(data.source.law)&&html.includes('data-org-id="lv-csb"'));
+  assert.ok(html.includes(data.source.law)&&html.includes('https://data.gov.lv/dati/dataset/vesturiskas-zemes')&&!html.includes('lv-csb'));
   assert.deepEqual(data.features.map(f=>f.properties.nativeName).sort(),['Kurzeme','Latgale','Sēlija','Vidzeme','Zemgale']);
 });
 
@@ -150,4 +150,13 @@ test('GREG 混居图斑按全球族群编号着色，顺序和国家不改变颜
   colors.paint([944,1157]);
   colors.paint([1157,944,226]);
   assert.deepEqual(nodes,[russian,ukrainian,ukrainian,russian,gregColor(226)]);
+});
+
+test('日本文化厅按别名语种标注，GREG 归属大学，数据提供者不再单设机构',()=>{
+  const jp=mapInstitutions.find(x=>x.id==='jp-bunka');
+  assert.deepEqual(jp.names.map(x=>x.lang),['ja','en']);
+  assert.ok(jp.logo);
+  assert.ok(!mapInstitutions.some(x=>['eth-icr','lv-csb'].includes(x.id)));
+  assert.equal(mapInstitutions.find(x=>x.id==='eth-zurich').institutionType,'大学');
+  assert.ok(mapBooks.some(x=>x.org==='eth-zurich'&&x.url.includes('/greg/')));
 });

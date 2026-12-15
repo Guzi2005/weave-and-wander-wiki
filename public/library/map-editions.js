@@ -100,10 +100,9 @@ export function mapVersionSection(country,code,esc){
     for(const book of mapBooks.filter(b=>b.country==='日本'))books.set(book.id,book.chinese);
     orgs.set('jp-bunka',mapInstitutions.find(o=>o.id==='jp-bunka'));
   }
-  if(country.key==='latvia')orgs.set('lv-csb',mapInstitutions.find(o=>o.id==='lv-csb'));
   const study=culturalStudies[country.key];
   const reading=study?'<h3>文化区研究</h3><p>'+esc(study[2])+' <a href="'+esc(study[1])+'">'+esc(study[0])+'</a></p>':
-    country.key==='latvia'?'<p><a href="https://likumi.lv/ta/id/324253-latviesu-vesturisko-zemju-likums">《拉脱维亚历史地域法》及附件</a></p>':'';
+    country.key==='latvia'?'<p><a href="https://likumi.lv/ta/id/324253-latviesu-vesturisko-zemju-likums">《拉脱维亚历史地域法》及附件</a> · <a href="https://data.gov.lv/dati/dataset/vesturiskas-zemes">拉脱维亚中央统计局 · 历史地域边界数据</a></p>':'';
   const refs=[...books].map(([id,title])=>'<a href="#/asset/'+id+'">《'+esc(title)+'》</a>').join('');
   return '<section class="region-entry-section edition-panel" data-ai-section="world-'+code+':map-editions"><h2>地图版本</h2><div class="edition-layers">'+layers.join('')+'</div>'+index+reading+
     (refs?'<div class="edition-books"><strong>参考书目</strong>'+refs+'</div>':'')+[...orgs.values()].map(org=>institutionReference(org,'地图来源机构')).join('')+'</section>';
