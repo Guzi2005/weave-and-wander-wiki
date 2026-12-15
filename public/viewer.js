@@ -105,7 +105,7 @@ export function mountViewer(container, options={}) {
     const dx = e.clientX - pointers.get(e.pointerId);
     pointers.set(e.pointerId,e.clientX);
     if (pointers.size === 1 && !e.ctrlKey && !e.shiftKey && !e.metaKey){
-      pivot.rotation.y += dx * Math.PI * 2 / Math.max(240,canvas.clientWidth);
+      pivot.rotation.y += dx * Math.PI * 2 / Math.max(240,options.framingArea?.clientWidth??canvas.clientWidth);
       needsRender=true;
     }
   });
@@ -356,13 +356,18 @@ export function mountViewer(container, options={}) {
     if(!w||!h)return;
     if(viewportDirty){
       viewportDirty=false;
-      const area=options.portraitArea;
+      const area=options.framingArea||options.portraitArea;
       const frameHeight=Math.max(1,area?.clientHeight??h);
       const frameWidth=Math.max(1,area?.clientWidth??w);
       aspect=frameWidth/frameHeight;
       // Expand the projection into the space behind the glass while keeping
       // the unobstructed rectangle as the portrait's framing reference.
-      if(area)camera.setViewOffset(frameWidth,frameHeight,frameWidth-w,frameHeight-h,w,h);
+      if(options.framingArea){
+        // Use the layout slot for the lens, but draw beyond it up to the
+        // edges of the canvas. The slot can move when a toolbar opens.
+        const frame=area.getBoundingClientRect(),view=container.getBoundingClientRect();
+        camera.setViewOffset(frameWidth,frameHeight,view.left-frame.left,view.top-frame.top,w,h);
+      }else if(area)camera.setViewOffset(frameWidth,frameHeight,frameWidth-w,frameHeight-h,w,h);
       const previousDistance=homeCamera.distanceTo(homeTarget);
       fitHome();
       if(previousDistance>0){
@@ -381,6 +386,8 @@ export function mountViewer(container, options={}) {
   }
   resize.observe(container);
   if(options.portraitArea)resize.observe(options.portraitArea);
+  if(options.framingArea)resize.observe(options.framingArea);
+  for(const element of options.frameWatch||[])resize.observe(element);
   function advanceMotion(delta){
     if(!state.modelReady)return;
     elapsed+=delta;mixer.update(delta);

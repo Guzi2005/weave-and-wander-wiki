@@ -35,6 +35,7 @@ async function printOf(row){
 
 export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserChange}){
   frame(`<section class="sr-room">
+    <div class="sr-view" aria-label="旋转人物"></div>
     <div class="sr-top">
       <nav aria-label="作品分类"></nav>
       <div class="sr-files"><label>＋ 导入<input data-import type="file" accept=".json,.svg,.png,.jpg,.jpeg,.webp"></label>
@@ -43,7 +44,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     <div class="sr-space">
       <div class="sr-wall"></div>
       <section class="sr-center">
-        <div class="sr-view" aria-label="旋转人物"></div>
+        <div class="sr-frame" aria-hidden="true"></div>
         <i data-hand="left"></i><i data-hand="right"></i>
         <div class="sr-worn" role="group" aria-label="已穿戴，拖动换序，拖到底部取下"></div>
       </section>
@@ -55,7 +56,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
       <div class="sr-pages"><button data-step="-1" aria-label="上一批">←</button><output aria-live="polite"></output><button data-step="1" aria-label="下一批">→</button></div>
     </footer>
   </section>`);
-  const room=root.querySelector('.sr-room'),q=s=>room.querySelector(s),stage=q('.sr-view'),walls=room.querySelectorAll('.sr-wall');
+  const room=root.querySelector('.sr-room'),q=s=>room.querySelector(s),stage=q('.sr-view'),framingArea=q('.sr-frame'),walls=room.querySelectorAll('.sr-wall');
   const on=(el,name,fn,opts)=>el.addEventListener(name,fn,{...opts,signal});
   let look=structuredClone(user?.workshopLook||{}),saved=structuredClone(look),rig,viewer,selected,page=0,filter='all',lastWheel=0,drag,serial=0,feedback,perPage,shown=[],saving=false;
   const examples=samples(),thumbs=new WeakMap();
@@ -234,7 +235,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     q(`[data-off="${slot}"]`)?.focus();
   });
   function nearestHand(e){
-    let distance=Math.min(46,Math.max(24,stage.clientWidth*.12)),side;
+    let distance=Math.min(46,Math.max(24,framingArea.clientWidth*.12)),side;
     for(const [key,bone] of [['left','HandR'],['right','HandL']]){
       const p=viewer?.projectBone(bone);
       if(!p)continue;
@@ -335,6 +336,8 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
   Promise.all([import('../viewer.js'),import('../library/profile-wardrobe.js'),import('./shelf-sticker.js')]).then(([{mountViewer},{createProfileModelRig},{renderSticker}])=>{
     if(signal.aborted)return;
     viewer=mountViewer(stage,{modelUrl:'/experience/shelf-avatar.glb',initialYaw:-10,portraitHeight:2.84,portraitMinWidth:1.37,
+      // On tall phones the worn strip can move the frame without resizing it.
+      framingArea,frameWatch:[q('.sr-center'),q('.sr-worn')],
       prepareModel(model,renderer){
         renderPiece=design=>renderSticker(renderer,design);
         renderVisible();
