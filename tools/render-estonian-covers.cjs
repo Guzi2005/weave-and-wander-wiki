@@ -99,13 +99,21 @@ const fs=require('node:fs');
      const garments=await banner([simuna.qipao,simuna.aoqun,simuna.chaobu,fullLength(kihelkonna,.32),simuna.simuna]);
      const blackHat=render(await dressed({hat:'lhasa-black-hat'}),false,.70,2.34,.38);
      simuna['lhasa-black-hat']=blackHat;
-     simuna['hats-family']=await banner(['yi-adu-hat','yi-liberation-cap-plain',blackHat,'beret','doctorate','yuden',winter,bonnet]);
+     const fez=render(await dressed({hat:'fez'}),false,.72,2.36,.36);
+     simuna.fez=fez;
+     const {buildFez,fezLooks}=await import('/library/fez-model.js');
+     for(const [key,params] of Object.entries(fezLooks)){
+       const piece=buildFez(params);
+       const box=new T.Box3().setFromObject(piece);
+       simuna['fez-'+key]=render(piece,false,.42,box.getCenter(new T.Vector3()).y,params.angle<0?-.38:.38);
+     }
+     simuna['hats-family']=await banner(['yi-adu-hat','yi-liberation-cap-plain',blackHat,fez,'beret','doctorate','yuden',winter,bonnet]);
      simuna['ethnic-pendants-family']=await banner(['deang-aigala',simuna['simuna-beads']]);
      const accessories=await banner(['ainu-necklace','ainu-bracelet',kirivoo]);
      const covers=Object.fromEntries(Object.entries({...simuna,kaised,'garment-patterns-family':garments,...(simunaOnly?{}:{alussark,kirivoo,kiutkuub,'ethnic-accessories-family':accessories,pastlad:shoes[0],'footwear-family':family,'estonian-skirt':skirt})}).map(([k,c])=>[k,c.toDataURL('image/webp',.96).split(',')[1]]));
      covers['simuna-damask.png']=mask.toDataURL().split(',')[1];
      return covers;
    },!!process.env.SIMUNA_ONLY);
-   for(const [k,data] of Object.entries(output))fs.writeFileSync('public/assets/node-styles/'+(k.endsWith('.png')?k:k+'.webp'),Buffer.from(data,'base64'));
+   for(const [k,data] of Object.entries(output))if(!process.argv.includes('--fez')||k.startsWith('fez')||k==='hats-family')fs.writeFileSync('public/assets/node-styles/'+(k.endsWith('.png')?k:k+'.webp'),Buffer.from(data,'base64'));
  }finally{await browser.close()}
 })();

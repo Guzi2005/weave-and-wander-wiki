@@ -231,7 +231,7 @@ export function mountViewer(container, options={}) {
     camera.aspect=aspect;
     camera.updateProjectionMatrix();
     const distance=height/(2*Math.tan(T.MathUtils.degToRad(camera.fov)/2))+modelSize.z/2;
-    homeCamera=homeTarget.clone().add(new T.Vector3(0,.15,distance));
+    homeCamera=homeTarget.clone().add(new T.Vector3(0,options.portraitLift??.15,distance));
     orbit.minDistance=Math.max(.05,distance*.15);
     orbit.maxDistance=Math.max(12,distance*4);
   }

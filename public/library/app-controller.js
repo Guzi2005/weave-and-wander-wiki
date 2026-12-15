@@ -28,7 +28,7 @@ export function createProjectLibrary(view,{readOnly=false}={}){
    instance=await(initPromise??=initialize());if(token!==latest||!attached)return;
    if(!host){host=document.createElement('div');host.id='region-module';}
    if(host.parentNode!==view)view.replaceChildren(host);
-   if(!instance.mapReady){instance.mapReady=mountRegionMap(host,{records:instance.store.data.records,knowledge:instance.knowledge,renderExtraArticle:id=>{const params=new URLSearchParams(location.hash.split('?')[1]);const content=instance.libraryView.render(id),asset=instance.assets.render(id,params.get('type'),params);return content??asset;},onArticleRendered:(id,root)=>{
+   if(!instance.mapReady){instance.mapReady=mountRegionMap(host,{nodes:instance.store.data.nodes,records:instance.store.data.records,knowledge:instance.knowledge,renderExtraArticle:id=>{const params=new URLSearchParams(location.hash.split('?')[1]);const content=instance.libraryView.render(id),asset=instance.assets.render(id,params.get('type'),params);return content??asset;},onArticleRendered:(id,root)=>{
      const mountArticleDetails=()=>{
        instance.libraryView.mount(id,root);
        const canonicalRecord=id.startsWith('asset:') && id.slice(6).replace(/^(?:images-|drawing-)/,'');

@@ -1,4 +1,5 @@
 import {buildRibbonColliders} from './ribbon-contact.js';
+import {buildFez,fezLooks} from './fez-model.js';
 import {buildLhasaHat} from './lhasa-hat.js';
 import {applyAvatarFlat,braidMaterial,matchBraidHair} from './avatar-flat.js';
 import {createBraidMotion} from './braid-motion.js';
@@ -108,6 +109,7 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'estonian-skirt', tab: 'bottom', field: 'bottom', label: '爱沙尼亚织纹裙' },
   { id: 'chaobu', tab: 'ensemble', field: 'top', label: '布里亚特雨袍' },
   { id: 'lhasa-black-hat', tab: 'hat', field: 'hat', label: '黑色宽檐帽' },
+  { id: 'fez', tab: 'hat', field: 'hat', label: '菲兹帽' },
   { id: 'beret', tab: 'hat', field: 'hat', label: '贝雷帽' },
   { id: 'doctorate', tab: 'hat', field: 'hat', label: '博士帽' },
   { id: 'shell-band', tab: 'headband', field: 'headband', label: '海贝头圈' },
@@ -155,6 +157,7 @@ export const HAT_CHOICES = [
   ['yi-adu-hat', '阿都女郎帽'],
   ['yi-liberation-cap-plain', '彝族解放帽'],
   ['lhasa-black-hat', '黑色宽檐帽'],
+  ['fez', '菲兹帽'],
   ['beret', '贝雷帽'],
   ['doctorate', '博士帽'],
 ];
@@ -572,7 +575,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       cordLength: d.tasselLength ?? preset.cordLength,
       stiffness: d.tasselStiffness ?? 1, density:d.tasselDensity ?? preset.density,
     } : null;
-    const accent = hatId === 'yuden' ? d.buryatPreset : winter;
+    const accent = hatId === 'fez' ? [d.fezStyle,d.fezTassel,d.fezSilk] : hatId === 'yuden' ? d.buryatPreset : winter;
     const fit = winter ? wardrobeHatFit(d,'tassel') : hatId==='yuden' ? wardrobeHatFit(d,'yuden') : null;
     const nextKey = hatId ? JSON.stringify([hatId,color,accent]) : '';
     const previousFit = hatFit, previousSilk = silkKey;
@@ -608,6 +611,12 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       hatGroup=hatId==='yuden'
         ? buildYuden({...yudenPalette(d.buryatPreset),...tint,...fit,mode:d.yudenMode||'chin'})
         : buildTasselHat({...winter,...silk,...tint,...fit,flaps});
+      headBone.add(hatGroup);
+      invalidate();
+      return;
+    }
+    if (hatId === 'fez') {
+      hatGroup=buildFez({...(d.fezStyle==='naoussa'?fezLooks.naoussa:fezLooks.red),tassel:d.fezTassel!=='off',...(color?{color}:{}),...(isHex(d.fezSilk)?{silk:d.fezSilk}:{})});
       headBone.add(hatGroup);
       invalidate();
       return;

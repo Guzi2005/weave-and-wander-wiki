@@ -58,7 +58,7 @@ export function nearestRegions(regions,id,limit=5) {
   return regions.filter(r=>r.id!==id&&center(r)).sort((a,b)=>distance(a)-distance(b)||a.id.localeCompare(b.id)).slice(0,limit);
 }
 const typeOf = r => r.name.includes('自治区')?'自治区':r.name.includes('特别行政区')?'特别行政区':r.name.endsWith('市')?'直辖市':'省';
-export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json', import.meta.url), onNavigate = id => {location.hash=tagHref(id);}, knowledge=null,records=[],renderExtraArticle=null,onArticleRendered=null,getContextRegions=null} = {}) {
+export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json', import.meta.url), onNavigate = id => {location.hash=tagHref(id);}, knowledge=null,records=[],nodes=[],renderExtraArticle=null,onArticleRendered=null,getContextRegions=null} = {}) {
   let regions=[], current='china', destroyed=false, hoveredPath=null, worldMap=null, worldMapPromise=null,worldDirectory;
   let camera={x:0,y:0,zoom:1}, drag=null, suppressClickUntil=0;
   let targetCamera={...camera}, cameraFrame=0, labelFrame=0, mapLabels=null;
@@ -96,7 +96,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
   }
   function article(id) {
     if(id.startsWith('ethno:')){ethnoArticle(id.slice(6));return;}
-    const worldArticle=renderWorldArticle(id,worldMap?.data||worldDirectory,records,knowledge);
+    const worldArticle=renderWorldArticle(id,worldMap?.data||worldDirectory,records,knowledge,nodes);
     if(worldArticle!==null){$('.rm-article').innerHTML=worldArticle;return;}
     const extra=renderExtraArticle?.(id);
     if(extra!==null&&extra!==undefined){$('.rm-article').innerHTML=extra;return;}

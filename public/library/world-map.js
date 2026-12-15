@@ -134,7 +134,7 @@ export function countryFlagEmoji(isoAlpha2){
   if(!/^[A-Z]{2}$/.test(isoAlpha2||''))return '';
   return String.fromCodePoint(...[...isoAlpha2].map(letter=>0x1f1e6+letter.charCodeAt(0)-65));
 }
-export function renderWorldArticle(id,data,records=[],knowledge=null){
+export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
   const people=peopleById.get(id);
   if(people){
     const cards=records.filter(record=>record.ethnicities?.includes(id)).map(recordCard);
@@ -191,6 +191,10 @@ export function renderWorldArticle(id,data,records=[],knowledge=null){
       const entry=plateImage(record);
       if(!pictures.has(entry.path))pictures.set(entry.path,plateFigure({plate:record,entry}));
     }else local.push(recordCard(record));
+  }
+  for(const node of nodes)for(const style of node.culturalStyles||[]){
+    if(style.regionHref==='#/region/'+id)local.push({title:style.title,category:'节点样式',
+      href:'#/asset/node-'+node.id+'?preset='+style.id,cover:style.image||node.image});
   }
   local.push(...matchTechniques({region:id}));
   const images=pictures.size?'<div class="ap-illustration-grid">'+[...pictures.values()].join('')+'</div>':'';

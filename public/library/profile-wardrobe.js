@@ -3,6 +3,7 @@ import {ukrainianCloth} from './ukrainian-cloth.js';
 import {fabrics,leathers} from './estonian-model.js';
 import {simunaLook,simunaFabric} from './simuna.js';
 const estonianChoices=[...fabrics,simunaFabric].map(f=>[f.id,f.label]);
+import {fezLooks} from './fez-model.js';
 import {winterHat,defaultHat} from './buryat-tassel-model.js';
 import {mountWinterProfile,winterProfileHTML} from './winter-profile.js';
 import {hatFitControls,mountHatFit} from './hat-fit.js';
@@ -647,6 +648,14 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       const simuna = state.simunaHat==='on';
       const hats = choicesHTML('hat', '帽饰（节点样式）', HAT_CHOICES, 'none', simuna?'simuna-hat':state.hat);
       if (simuna) return hats + simunaHatFields() + swatchesHTML('hatColor','帽身配色',PALETTES.textile,'#183961');
+      if (state.hat==='fez') {
+        const look=state.fezStyle==='naoussa'?fezLooks.naoussa:fezLooks.red;
+        return hats
+        + choicesHTML('fezStyle','帽款',[['fes','土耳其'],['naoussa','希腊 · 纳乌萨']],'fes')
+        + swatchesHTML('hatColor','毡色',[fezLooks.red.color,fezLooks.naoussa.color,'#85202a','#292835',...PALETTES.textile],look.color)
+        + choicesHTML('fezTassel','流苏',[['on','佩戴'],['off','取下']],'on')
+        + (state.fezTassel==='off'?'':swatchesHTML('fezSilk','穗色',['#27242c','#151515','#172b57','#bd9244','#862e34'],look.silk));
+      }
       if (state.hat === 'buryat-tassel') return hats + winterHatFields();
       return hats
         + (state.hat==='yuden'?hatFitControls()+choicesHTML('yudenMode','戴法',yudenModes,state.top==='chaobu'?rainLook.yudenMode:'chin')+choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
@@ -832,9 +841,10 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       key = 'simunaHat';
       val = 'on';
     }
+    if(key==='fezStyle'&&val!==(state.fezStyle??'fes')){delete state.hatColor;delete state.fezSilk;}
     if(key==='norseLook')delete state.headbandColor;
     if (key==='hat') {
-      if (state.simunaHat==='on' || (val!==state.hat && [val,state.hat].includes('buryat-tassel'))) delete state.hatColor;
+      if (state.simunaHat==='on' || (val!==state.hat && [val,state.hat].some(id=>id==='fez'||id==='buryat-tassel'))) delete state.hatColor;
       delete state.simunaHat;
     }
     if (key==='simunaHat') {

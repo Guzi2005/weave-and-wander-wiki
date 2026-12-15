@@ -43,6 +43,11 @@ export function loadSiteIndex() {
     const research = withResearchPresets(bootstrap?.data?.researchResources || []);
     const items = [];
 
+    for(const node of bootstrap?.data?.nodes||[])for(const style of node.culturalStyles||[]){
+      items.push({group:'服饰与纹样',sub:'节点样式',title:style.title,cover:style.image||node.image,
+        href:'#/asset/node-'+node.id+'?preset='+style.id,rich:true,wanderBucket:'costume',
+        search:fold([style.title,...style.aliases].join(' '))});
+    }
     for(const d of patternDirectories){
       const cover=directoryCover(d,records,r=>r,r=>coverForRecord(r,assets));
       if(cover)items.push({group:'服饰与纹样',title:d.title,sub:'纹样总目',href:recordHref(d.id),

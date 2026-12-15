@@ -1,0 +1,20 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "fez",
+  "label": "菲兹帽",
+  "model": "fez",
+  "record_id": "WW-FIT-FEZ",
+  "parameters": {
+    "style": "fes",
+    "color": "#b52c38",
+    "height": 150,
+    "diameter": 200,
+    "taper": 73,
+    "tilt": 0,
+    "tassel": true,
+    "silk": "#27242c",
+    "length": 160,
+    "width": 36,
+    "angle": 78
+  }
+}

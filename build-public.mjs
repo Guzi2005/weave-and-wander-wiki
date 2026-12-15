@@ -16,6 +16,7 @@ import {addFourDCultureRecords} from './lib/fourdculture.mjs';
 import {addEstoniaRecords} from './lib/estonia.mjs';
 import {addBuryatRecords} from './lib/buryat.mjs';
 import {addBrooklynMuseumRecords} from './lib/brooklyn-museum.mjs';
+import {addFitRecords} from './lib/fit.mjs';
 import {addAustralianMuseumRecords} from './lib/australian-museum.mjs';
 import {normalizeModelCatalogRecords} from './lib/model-catalog.mjs';
 import {addLiangshanRecords} from './lib/liangshan-book.mjs';
@@ -35,7 +36,7 @@ let db;
 try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'utf8')); }
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
 normalizeImportedBookIds(db);
-addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addBuryatRecords(db); addEstoniaRecords(db); addAustralianMuseumRecords(db); normalizeModelCatalogRecords(db);
+addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addBuryatRecords(db); addEstoniaRecords(db); addAustralianMuseumRecords(db); addFitRecords(db); normalizeModelCatalogRecords(db);
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
@@ -205,7 +206,7 @@ for (const entry of libraryAssets.nodes) {
 }
 await writeFile(nodeManifestPath,JSON.stringify(nodeManifest));
 const sourceRecords=[...db.records,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
-const publicMediaPath=/^\/(?:library\/book-covers\/[A-Za-z0-9_-]+\.webp|(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:4dculture|limis|black-silk\/plates|rahvaroivas|buryat|brooklyn-museum|australian-museum|uyghur-print)\/)?|media\/)[A-Za-z0-9._-]+)$/;
+const publicMediaPath=/^\/(?:library\/book-covers\/[A-Za-z0-9_-]+\.webp|(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:4dculture|limis|black-silk\/plates|rahvaroivas|buryat|brooklyn-museum|australian-museum|fit|uyghur-print)\/)?|media\/)[A-Za-z0-9._-]+)$/;
 const mediaPaths = sourceRecords.flatMap(record => (record.media || []).map(media => media.path).filter(p => publicMediaPath.test(p)));
 const researchResources = db.researchResources || [];
 for (const resource of researchResources) {

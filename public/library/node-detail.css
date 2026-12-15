@@ -385,3 +385,26 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 @container node-detail (max-width:310px){
   #view .norse-looks button{flex-direction:column;gap:0;white-space:nowrap}
 }
+
+#view .fez-page h1 small{font:400 .54em var(--serif);color:var(--ink-soft)}
+#view .fez-page .ap-detail-heading>div{font:13px/1.5 var(--sans);color:var(--ink-soft)}
+#view .fez-page .ap-detail-heading a[href^="#/region"]{color:var(--sage)}
+.fez-looks{display:flex;gap:.25rem;margin-bottom:.8rem}
+#view .fez-looks button{
+  flex:1;min-width:0;display:grid;justify-items:center;gap:.25rem;padding:.45rem .1rem;
+  font:inherit;color:var(--ink-soft);background:transparent;border:0;border-radius:9px;cursor:pointer;
+}
+#view .fez-looks button:is(:hover,[aria-pressed=true]){
+  color:var(--sage);background:color-mix(in srgb,var(--sage) 11%,transparent);
+}
+.fez-looks img{width:100%;height:3.4rem;object-fit:contain}
+#view .fez-fields label{display:flex;align-items:center;justify-content:space-between;gap:.45rem;margin:.78rem 0}
+#view .fez-fields input[type=range]{min-width:1rem;flex:1;width:0}
+#view .fez-fields output{min-width:3.9em;text-align:right}
+.fez-toggle{display:flex;align-items:center;justify-content:space-between;margin:1.1rem 0 .4rem;color:var(--sage)}
+#view .fez-toggle button{
+  cursor:pointer;border:0;background:#6a807b44;width:2.25rem;height:1.28rem;padding:.15rem;border-radius:2rem;
+}
+#view .fez-toggle button[aria-checked=true]{background:var(--sage)}
+.fez-toggle button::after{content:"";display:block;width:.98rem;height:.98rem;background:white;border-radius:50%}
+.fez-toggle button[aria-checked=true]::after{margin-left:auto}

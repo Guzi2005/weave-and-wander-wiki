@@ -39,6 +39,7 @@ import {createLhasaItems,lhasaDetails} from './lhasa-outfits.js';
 import {downloadIcons,relatedStickers,modelControls} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {braidFamilies,braidCover,bunAccessory} from './braid-catalog.js';
+import {fezPage,mountFez} from './fez.js';
 import {norsePage,mountNorse} from './norse-band.js';
 import {legWarmersPage,mountLegWarmers} from './leg-warmers.js';
 import {shellBandPage,mountShellBand} from './shell-band.js';
@@ -62,6 +63,7 @@ const nodeEditors=new Map([
   ...textileEditors,
   ...buryatEditors,
   ...estonianEditors,
+  ['fez',{page:fezPage,mount:mountFez,variantSources:true}],
   ['norse-band', {page:norsePage, mount:mountNorse}],
   ['leg-warmers', {page:legWarmersPage, mount:mountLegWarmers}],
   ['shell-band', {page:shellBandPage, mount:mountShellBand}],
@@ -460,7 +462,8 @@ export function createAssetPreview(data){
     }
     if(object){
       const museum=websites.get(source.site_id);
-      if(museum)field('收藏机构',museum.title,researchEntryHref(museum));
+      if(object.repository)field('收藏机构',object.repository);
+      else if(museum)field('收藏机构',museum.title,researchEntryHref(museum));
       field('入藏编号',object.accession);
       field('所属收藏',object.department);
       for(const id of record.ethnicities||[]){
@@ -794,7 +797,10 @@ export function createAssetPreview(data){
       return braidPage(current.variants,'single-simuna')+source;
     }
     const editor=nodeEditors.get(current?.entry?.id);
-    if(editor)return editor.page(params)+referenceObject(current);
+    if(editor){
+      const reference=referenceObject(current);
+      return editor.variantSources?editor.page(params,reference):editor.page(params)+reference;
+    }
     if(current?.hairStyle)return hairPage(current.hairStyle);
     if(current?.families){
       // 发辫卡片同时收录参数化辫子族与符合发辫定义的游戏内发型。
@@ -910,7 +916,7 @@ export function createAssetPreview(data){
     mountSourceMaps(root);
     if(current.kind==='books')mountContentsScans(root,events.signal);
     const editor=nodeEditors.get(current?.entry?.id);
-    if(editor){editor.mount(root,events.signal);return;}
+    if(editor){editor.mount(root,events.signal,onContentChanged);return;}
     if(current?.hairStyle){mountHair(root,events.signal);return;}
     if(current?.families||current?.children)return;
     if(current?.variants){mountBraid(root,current.variants,events.signal);return;}

@@ -30,7 +30,7 @@ test('资料展示引用项目档案，覆盖现有资料形式和套装部件',
   crown.splice(crown.indexOf('double-yak')+1,0,'double-mosuo');
   assert.deepEqual(families.find(f=>f.style==='crown').variants.map(v=>v.id),crown);
   const hats=data.nodes.filter(row=>row.group==='hats');
-  assert.deepEqual(hats.map(hat=>hat.id),['yi-adu-hat','yi-liberation-cap-plain','lhasa-black-hat','beret','doctorate','yuden','buryat-tassel','simuna-hat']);
+  assert.deepEqual(hats.map(hat=>hat.id),['yi-adu-hat','yi-liberation-cap-plain','lhasa-black-hat','fez','beret','doctorate','yuden','buryat-tassel','simuna-hat']);
   const summary=nodes.find(row=>row.id==='node-hats');
   assert.equal(summary.title,'帽子');
   assert.equal(summary.families,undefined);
@@ -73,6 +73,12 @@ test('节点样式汇总页展示帽子子卡片，子详情与直接链接保�
     assert.ok(summary.includes(assetHref('node-'+hat.id)),hat.id);
     assert.ok(summary.includes(`src="${hat.image}"`),hat.id);
     const detail=preview.render('asset:node-'+hat.id);
+    if(hat.id==='fez'){
+      assert.match(detail,/<h1>菲兹帽 <small lang="en">Fez<\/small><\/h1>/);
+      assert.match(detail,/data-portrait/);
+      for(const ext of ['glb','json'])assert.ok(detail.includes(`data-fez-download="${ext}"`));
+      continue;
+    }
     assert.match(detail,new RegExp(`<h1>${hat.label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}</h1>`),hat.id);
     if(hat.model){
       assert.match(detail,/data-view-mode="model"/,hat.id);

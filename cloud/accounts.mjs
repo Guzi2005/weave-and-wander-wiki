@@ -117,7 +117,9 @@ const hatRanges = new Map([
   ['simunaRibbonWidth',[.7,1.3]], ['simunaRimWidth',[.6,1.5]],
 ]);
 function validHatField(key, value) {
-  if (key==='tasselTieColor') return typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value);
+  if (key==='fezStyle') return value==='fes' || value==='naoussa';
+  if (key==='fezTassel') return value==='on' || value==='off';
+  if (key==='tasselTieColor'||key==='fezSilk') return typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value);
   const range = hatRanges.get(key);
   return !range || (Number.isFinite(value) && value>=range[0] && value<=range[1]);
 }
@@ -129,7 +131,7 @@ const wardrobeKeys = new Set([
   'skinColor', 'hairColor', 'eyeColor', 'expression', 'eyeShape',
   'earrings', 'earColor', 'jewelry', 'jewelryColor', 'necklacePreset', 'beadShape', 'necklaceLength', 'necklaceLayers', 'beadDiameter',
   'top', 'topColor', 'bottom', 'bottomColor', 'shoes', 'shoesColor', 'waistKnot', 'waistColor', 'sockLength', 'sockColor',
-  'braidStyle', 'crownProfile', 'hat', 'hatColor', 'yudenMode', 'buryatPreset', 'tasselColor', 'tasselStyle', 'tasselFlaps', 'tasselLength', 'tasselFurTurn', 'tasselEarCut', 'tasselEarOffset', 'tasselEarDepth', 'headband', 'headbandColor', 'headbandAccent', 'norseLook',
+  'braidStyle', 'crownProfile', 'hat', 'hatColor', 'fezTassel', 'fezSilk', 'fezStyle', 'yudenMode', 'buryatPreset', 'tasselColor', 'tasselStyle', 'tasselFlaps', 'tasselLength', 'tasselFurTurn', 'tasselEarCut', 'tasselEarOffset', 'tasselEarDepth', 'headband', 'headbandColor', 'headbandAccent', 'norseLook',
   'pendant', 'pendantPreset', 'bracelet', 'garmentPreset', 'pleatedPreset', 'estonianFabric', 'estonianBelt', 'estonianThread', 'estonianFlower', 'estonianSleeve',
   'legWarmers', 'legWarmerColor', 'umbrella', 'umbrellaColor', 'umbrellaOpen',
   ...adminWardrobeKeys,
