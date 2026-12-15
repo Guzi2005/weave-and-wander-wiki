@@ -1,4 +1,5 @@
 const codes = new Map(Object.entries({
+  'fashion-history-timeline':'FIT-FHT',
   zhongbo:'ZB', 'etno-lt':'ETNO-LT', 'lietuvos-tautodaile':'LT-TAUTODAILE',
   minghuaji:'DPM-MHJ', 'china-folklore':'CFS', 'black-silk':'BLACK-SILK',
   'shadow-digital-museum':'CAA-SHADOW', 'chinese-traditional-music-archive':'CNAA-CTMSA',

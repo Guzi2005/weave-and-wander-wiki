@@ -1,3 +1,4 @@
+import {fitResources} from './fit.js';
 import {gettyResources} from './getty.js';
 import {mapInstitutions} from './map-sources.js';
 import {polishInstitutions} from './polish-institutions.js';
@@ -230,6 +231,7 @@ const presets=[
   },
   ...palaceMuseumResources,
   ...gettyResources,
+  ...fitResources,
   {
     id:'china-folklore',
     title:'中国民俗学网',

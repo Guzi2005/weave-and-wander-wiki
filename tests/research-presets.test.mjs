@@ -159,3 +159,16 @@ test('盖蒂波斯展的官方展页、互动体验、馆舍和官网分开收�
   assert.equal(group[3].url,'https://www.getty.edu/art/exhibitions/persia/index.html');
   assert.equal(group[3].host,group[0].title);
 });
+
+test('时尚史年表与 FIT 大学双向关联，项目保留艺术史系署名',()=>{
+  const resources=withResearchPresets();
+  const school=resources.find(x=>x.id==='fitnyc');
+  const site=resources.find(x=>x.url==='https://fashionhistory.fitnyc.edu/');
+  assert.equal(school.institutionType,'大学');
+  assert.equal(site.host,school.title);
+  assert.ok(site.relatedResources.includes(school.id)&&school.relatedResources.includes(site.id));
+  assert.match(site.summary,/艺术史系/);
+  for(const file of [school.logo,school.cover,site.logo,site.cover]){
+    assert.ok(readFileSync(new URL('../public'+file,import.meta.url)).length>1000);
+  }
+});
