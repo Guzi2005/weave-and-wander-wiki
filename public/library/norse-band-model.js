@@ -1,79 +1,81 @@
 import * as T from '../vendor/three/build/three.module.js';
+import {createVeil,ringPoint,scarfFabrics} from './norse-cloth.js';
+export {scarfFabrics};
 
-export const scarfFabrics={
-  wool:{name:'羊毛',folds:9,depth:.022,grain:.052},
-  linen:{name:'亚麻',folds:12,depth:.017,grain:.035},
-  silk:{name:'丝绸',folds:16,depth:.012,grain:.009}
+export const norseDefaults={
+  scarf:true,color:'#85b5c7',fabric:'wool',edge:1.62,fullness:1,brow:.055,
+  band:false,bandColor:'#202b40',bandWidth:.074,bandDepth:.008,
+  metal:true,metalColor:'#d4a54e',cordColor:'#553b27',rows:4,count:12,plateWidth:.042,
+  elevation:29,tilt:3,phase:0
 };
+export const norseLooks={
+  fjord:{...norseDefaults},
+  snow:{...norseDefaults,color:'#faf6ea',fabric:'linen',fullness:1.15,band:true,rows:3,brow:.045,metalColor:'#d7b367'}
+};
+const tau=Math.PI*2,up=new T.Vector3(0,1,0);
 
-const tau=Math.PI*2;
-function scarfGeometry({size,color,fabric}){
-  const {folds,depth,grain}=scarfFabrics[fabric];
-  const positions=[],colors=[],indices=[],tint=new T.Color(color);
-  const segments=128,rows=64;
-  const weights=[];
-  for(let j=0;j<=rows;j++){
-    const t=j/rows;
-    for(let i=0;i<=segments;i++){
-      const a=tau*i/segments,s=Math.sin(a),c=Math.cos(a);
-      // The front stops at the brow. The sides and back continue over the shoulders.
-      const fall=1-T.MathUtils.smoothstep(c,.28,.88);
-      const edge=1.255+.095*fall+.035*Math.sin(4*a+.35)+.017*Math.cos(7*a);
-      const cap=Math.min(t/.60,1);
-      const skirt=Math.max(0,(t-.60)/.4);
-      const phi=edge*cap;
-      const pleat=Math.cos(folds*a+.6*Math.sin(3*a)+skirt*.7);
-      const drape=skirt*fall;
-      const radius=Math.sin(phi)*(1+.017*Math.cos(folds*a)*Math.sin(phi)**4);
-      // Below the temples the cloth falls almost vertically, then rests over the shoulders.
-      const shoulder=T.MathUtils.smoothstep(drape*size,.48,1.18);
-      const spread=.13*shoulder*(.55+.45*s*s)+depth*pleat*Math.sin(drape*Math.PI*.78);
-      weights.push(drape*drape);
-      positions.push(s*(.323*radius+spread),.286+.357*Math.cos(phi)-drape*(.57*size+.038*Math.cos(3*a)+.018*pleat)-.012*skirt,
-        -.012+c*(.351*radius+spread*.85));
-      const shade=.81+.16*Math.cos(a+.55)*Math.sin(phi)+.11*(1-cap)+drape*(.10*pleat-.07)
-        +grain*Math.sin(i*1.7+j*7.3)*Math.sin(i*2.9-j*.37);
-      colors.push(tint.r*shade,tint.g*shade,tint.b*shade);
-      if(i<segments&&j<rows){
-        const n=j*(segments+1)+i;
-        indices.push(n,n+1,n+segments+1,n+1,n+segments+2,n+segments+1);
-      }
+function textile(p){
+  const geo=new T.BufferGeometry(),v=[],colors=[],indices=[];
+  const cols=144;
+  const cross=[[-1,0],[-1,.67],[-.93,.96],[-.79,1],[0,1.12],[.79,1],[.93,.96],[1,.67],[1,0],[-1,0]];
+  for(let j=0;j<cross.length;j++){
+    const [t,r]=cross[j];
+    for(let i=0;i<cols;i++){
+      const a=i*tau/cols;
+      const point=ringPoint(p,a,t*p.bandWidth/2,p.base+p.bandDepth*r);
+      const tone=(.82+.18*r+.08*Math.cos(a+.7))*(j===2||j===6?1.23:1);
+      v.push(...point.toArray());colors.push(tone,tone,tone);
+      if(!j)continue;
+      const k=j*cols+i,l=j*cols+(i+1)%cols;
+      indices.push(k-cols,k,l,l,l-cols,k-cols);
     }
   }
-  const geometry=new T.BufferGeometry();
-  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  geometry.userData.drapeWeights=Float32Array.from(weights);
-  geometry.setIndex(indices);geometry.computeVertexNormals();
-  return geometry;
+  geo.setAttribute('position',new T.Float32BufferAttribute(v,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  const band=new T.Mesh(geo,new T.MeshBasicMaterial({color:p.bandColor,vertexColors:true,side:T.DoubleSide}));
+  band.name='NorseTextileBand';
+  return band;
 }
 
-function bandPoint(a,y,lift=0){
-  // Follow the contour of the scarf to keep the strung pieces fitted.
-  const phi=Math.acos((y-.286)/.357);
-  return new T.Vector3(Math.sin(a)*(.323*Math.sin(phi)+lift),y,-.012+Math.cos(a)*(.351*Math.sin(phi)+lift));
+// Reserve space for the tubes even at the shortest (upper) latitude.
+export function maxPlateWidth(p){
+  const angle=T.MathUtils.degToRad(p.elevation+Math.abs(p.tilt))+(p.rows*.006+.003)/.33;
+  const pitch=2*.307*Math.cos(angle)*Math.tan(Math.PI/p.count);
+  return Math.min(.064,Math.floor((pitch-.012)/.002)*.002);
 }
-// Each repeat has one pierced spacer and four straight tubes on parallel cords.
-function threadedBand(group){
-  const brass=new T.MeshBasicMaterial({color:'#d2a34d'});
-  const thread=new T.MeshBasicMaterial({color:'#71583c'});
-  const rows=[-.018,-.006,.006,.018],count=12,step=tau/count;
-  const plateWidth=.042,depth=.0065;
-  const section=new T.Shape();
-  section.moveTo(-depth,-.025);section.lineTo(depth,-.025);
-  section.lineTo(depth,.025);section.lineTo(-depth,.025);section.closePath();
+
+function hardware(p){
+  const group=new T.Group();group.name='NorseCirclet';
+  const rows=Array.from({length:p.rows},(_,j)=>(j-(p.rows-1)/2)*.012);
+  const count=p.count,step=tau/count,half=Math.min(p.plateWidth,maxPlateWidth(p))/2;
+  const section=new T.Shape(),h=p.rows*.006+.002;
+  section.moveTo(-.006,-h);section.lineTo(.006,-h);
+  section.lineTo(.006,h);section.lineTo(-.006,h);section.closePath();
   for(const y of rows){
-    const hole=new T.Path();hole.absarc(0,y,.0025,0,tau,true);section.holes.push(hole);
+    const hole=new T.Path();hole.absarc(0,y,.00245,0,tau,true);section.holes.push(hole);
   }
-  const spacer=new T.ExtrudeGeometry(section,{depth:plateWidth,bevelEnabled:false,curveSegments:8});
-  spacer.translate(0,0,-plateWidth/2);
-  const plates=new T.InstancedMesh(spacer,brass,count);
-  const profile=[[.0024,-.5],[.0048,-.5],[.0052,-.49],[.0052,.49],[.0048,.5],[.0024,.5],[.0024,-.5]];
+  const spacer=new T.ExtrudeGeometry(section,{depth:2*half,bevelEnabled:false,curveSegments:6});
+  spacer.translate(0,0,-half);
+  const alloy=new T.Color(p.metalColor);
+  function instances(name,geometry,color,number){
+    const mesh=new T.InstancedMesh(geometry,new T.MeshBasicMaterial({color}),number);
+    mesh.name=name;group.add(mesh);return mesh;
+  }
+  const plates=instances('NorseSpacers',spacer,alloy,count);
+  const profile=[[.0024,-.5],[.0047,-.5],[.0052,-.487],[.0052,.487],[.0047,.5],[.0024,.5],[.0024,-.5]];
   const tube=new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),12);
-  const rods=new T.InstancedMesh(tube,new T.MeshBasicMaterial({color:"#b8873e"}),count*rows.length);
-  const cords=new T.InstancedMesh(new T.CylinderGeometry(.0018,.0018,1,8),thread,count*rows.length);
-  plates.name='NorseSpacers';rods.name='NorseRods';cords.name='NorseThreads';
-  const up=new T.Vector3(0,1,0),pose=new T.Object3D();
+  // Use the tube's own cross-section for a narrow woven-metal relief.
+  const pigment=[],normal=tube.attributes.normal;
+  for(let i=0;i<normal.count;i++){
+    const tone=.63+.47*normal.getX(i)+.1*normal.getZ(i);
+    pigment.push(tone,tone,tone);
+  }
+  tube.setAttribute('color',new T.Float32BufferAttribute(pigment,3));
+  const rods=instances('NorseRods',tube,alloy,count*p.rows);
+  rods.material.vertexColors=true;
+  const cords=instances('NorseThreads',new T.CylinderGeometry(.0018,.0018,1,8),p.cordColor,count*p.rows);
+  const pose=new T.Object3D();
   function join(mesh,index,start,end,inset){
     const axis=end.clone().sub(start);
     pose.position.copy(start).lerp(end,.5);
@@ -81,58 +83,49 @@ function threadedBand(group){
     pose.quaternion.setFromUnitVectors(up,axis.normalize());
     pose.updateMatrix();mesh.setMatrixAt(index,pose.matrix);
   }
-  const center=a=>bandPoint(a,.455+.016*Math.cos(a),.022);
-  const tangent=a=>new T.Vector3(Math.cos(a),0,-Math.sin(a));
+  // A tube spans a chord. Compensate for its sagitta so the middle of
+  // each straight run clears the curved binding even at low spacer counts.
+  const lift=p.base+(p.band?p.bandDepth*1.12:0)+.007+
+    .33*(1/Math.cos(Math.max(.01,step/2-half/.33))-1);
+  const joints=Array.from({length:count},(_,i)=>{
+    const a=i*step+p.phase*Math.PI/180;
+    const center=ringPoint(p,a,0,lift);
+    const along=ringPoint(p,a+.001,0,lift).sub(ringPoint(p,a-.001,0,lift)).normalize();
+    const normal=center.clone().sub(new T.Vector3(0,.292,-.022)).normalize();
+    const rise=along.clone().cross(normal).negate().normalize();
+    normal.crossVectors(rise,along).normalize();
+    plates.setMatrixAt(i,new T.Matrix4().makeBasis(normal,rise,along).setPosition(center));
+    plates.setColorAt(i,new T.Color().setScalar(.92+.14*Math.cos(a+.6)));
+    return {center,along,rise};
+  });
   for(let i=0;i<count;i++){
-    const a=i*step,b=a+step;
-    pose.position.copy(center(a));pose.rotation.set(0,a-Math.PI/2,0);pose.scale.setScalar(1);
-    pose.updateMatrix();plates.setMatrixAt(i,pose.matrix);
-    for(const [row,y] of rows.entries()){
-      const left=center(a).addScaledVector(up,y).addScaledVector(tangent(a),plateWidth/2);
-      const right=center(b).addScaledVector(up,y).addScaledVector(tangent(b),-plateWidth/2);
-      join(cords,i*rows.length+row,left,right,-.001);
-      join(rods,i*rows.length+row,left,right,.002);
-    }
+    const a=joints[i],b=joints[(i+1)%count];
+    rows.forEach((y,row)=>{
+      const left=a.center.clone().addScaledVector(a.rise,y).addScaledVector(a.along,half);
+      const right=b.center.clone().addScaledVector(b.rise,y).addScaledVector(b.along,-half);
+      const k=i*p.rows+row;
+      join(cords,k,left,right,-half);
+      join(rods,k,left,right,.002);
+      rods.setColorAt(k,new T.Color().setScalar(.91+.17*Math.cos(i*step+.6)+.16*row/p.rows));
+    });
   }
-  group.add(plates,rods,cords);
-}
-
-export function buildNorseBand({color='#85b5c7',fabric='wool',size=1}={}){
-  const group=new T.Group();
-  const cloth=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
-  const scarf=new T.Mesh(scarfGeometry({color,fabric,size}),cloth);
-  scarf.name='NorseScarf';group.add(scarf);
-  group.userData.advanceCloth=scarfMotion(scarf.geometry,fabric,size);
-  threadedBand(group);
   return group;
 }
 
-// The pinned crown stays in head space. The upper and lower folds respond at
-// different rates so a reversal travels down the hanging cloth.
-function scarfMotion(geometry,fabric,size){
-  const position=geometry.attributes.position,rest=position.array.slice();
-  const weights=geometry.userData.drapeWeights;
-  const stiffness=({wool:50,linen:66,silk:37})[fabric]/size;
-  let upper=0,lower=0,upperSpeed=0,lowerSpeed=0,atRest=true;
-  return (dt,turn,reset=false)=>{
-    if(reset){upper=lower=upperSpeed=lowerSpeed=0;turn=0;}
-    if(atRest && !turn)return false;
-    upper=T.MathUtils.clamp(upper-turn,-.55,.55);
-    lower=T.MathUtils.clamp(lower-turn,-.8,.8);
-    for(let remaining=Math.min(dt,.08);remaining>1e-6;){
-      const h=Math.min(remaining,1/120);
-      upperSpeed+=(-stiffness*upper-1.5*Math.sqrt(stiffness)*upperSpeed)*h;
-      lowerSpeed+=(stiffness*.55*(upper-lower)-Math.sqrt(stiffness)*lowerSpeed)*h;
-      upper+=upperSpeed*h;lower+=lowerSpeed*h;remaining-=h;
-    }
-    atRest=Math.max(Math.abs(upper),Math.abs(lower),Math.abs(upperSpeed),Math.abs(lowerSpeed))<.0002;
-    if(atRest)upper=lower=upperSpeed=lowerSpeed=0;
-    for(let i=0;i<weights.length;i++){
-      const w=weights[i];if(!w)continue;
-      const angle=w*((1-w)*upper+w*lower);
-      const x=rest[i*3],z=rest[i*3+2]+.012,c=Math.cos(angle),s=Math.sin(angle);
-      position.setXYZ(i,x*c+z*s,rest[i*3+1]+.085*w*(1-c),z*c-x*s-.012);
-    }
-    position.needsUpdate=true;geometry.computeVertexNormals();return true;
-  };
+export function buildNorseBand(options={},contact){
+  const p={...norseDefaults,...options};
+  if(options.edge==null&&Number.isFinite(options.size))p.edge=1.62*options.size;
+  p.latitude=T.MathUtils.degToRad(90-p.elevation);
+  p.base=p.scarf?.015:.002;
+  p.binding=Math.max(p.band?p.bandWidth*.5:0,p.metal?p.rows*.006+.003:0);
+  const group=new T.Group();
+  group.name='NorseHeadwear';
+  if(p.scarf){
+    const veil=createVeil(p,contact);
+    group.add(veil.mesh);
+    group.userData.advanceCloth=veil.advance;
+  }
+  if(p.band)group.add(textile(p));
+  if(p.metal)group.add(hardware(p));
+  return group;
 }

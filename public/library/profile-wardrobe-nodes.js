@@ -23,7 +23,8 @@ import { placementMatrix } from './braid-placement.js';
 import { beretDefaults, buildBeret, doctoratePreset, updateHatPhysics } from './beret-model.js';
 import { buildShellBand } from './shell-band-model.js';
 import { buildShellForeheadBand, shellForeheadBandDefaults } from './shell-forehead-band-model.js';
-import { buildNorseBand } from './norse-band-model.js';
+import { buildNorseBand,norseLooks } from './norse-band-model.js';
+import {scarfContact} from './norse-cloth.js';
 import { legWarmerDefaults, buildLegWarmers } from './leg-warmers.js';
 import { buildUmbrella, updateUmbrella, umbrellaDefaults } from './umbrella-model.js';
 import {
@@ -202,6 +203,7 @@ function disposeSubtree(node) {
   const texs = new Set();
   node.traverse(child => {
     if (!child.isMesh) return;
+    if(child.isInstancedMesh)child.dispose();
     if (child.geometry) geos.add(child.geometry);
     for (const m of [].concat(child.material || [])) {
       if (!m) continue;
@@ -414,7 +416,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   let hatSerial = 0;
   const hatGlbCache = new Map();
 
-  let headbandGroup = null;
+  let headbandGroup = null, headbandContact;
   let headbandKey = '';
 
   let pendantGroup = null;
@@ -666,11 +668,13 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     const id = d.headband && d.headband !== 'none' ? d.headband : '';
     const color = isHex(d.headbandColor) ? d.headbandColor : '';
     const accent = isHex(d.headbandAccent) ? d.headbandAccent : '';
-    const nextKey = id ? `${id}:${color}:${accent}` : '';
+    const look=id==='norse-band'&&d.norseLook==='snow'?'snow':'fjord';
+    const nextKey = id ? `${id}:${color}:${accent}:${look}` : '';
     if (nextKey === headbandKey) return;
     headbandKey = nextKey;
     disposeSubtree(headbandGroup);
     headbandGroup = null;
+    headbandContact = null;
     if (!id || !headBone) {
       invalidate();
       return;
@@ -686,7 +690,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
         ...(accent ? { redFiberColor: accent } : {}),
       });
     } else if (id === 'norse-band') {
-      obj = buildNorseBand({ color: color || '#85b5c7', fabric: 'wool', size: 1 });
+      headbandContact=scarfContact(model,headBone);
+      obj = buildNorseBand({...norseLooks[look],...(color?{color}:{})},headbandContact);
     }
     if (obj) {
       placementMatrix({ style: id === 'shell-forehead-band' ? 'forehead' : 'shell' }).decompose(obj.position, obj.quaternion, obj.scale);
@@ -1066,6 +1071,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     syncShoulders();
     updateEstonian(lastDesired);
     updateSimuna(lastDesired);
+    headbandContact?.invalidate();
   }
 
   function tick(dt, turn = 0, reset = false) {
@@ -1116,7 +1122,6 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     if(advanceFold(dt,turn,reset))moved=true;
     if(garmentGroup?.userData.advance?.(dt,0,turn,{reset}))moved=true;
     if (hatGroup && updateHatPhysics(hatGroup, dt, turn)) moved = true;
-    if (headbandGroup?.userData?.advanceCloth?.(dt, turn, false)) moved = true;
     if (garmentGroup && updateGarmentPhysics(garmentGroup, dt, turn)) moved = true;
     if (pendantGroup) {
       const pivot = pendantGroup.getObjectByName('AigalaChestPivot');
@@ -1226,7 +1231,9 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   }
 
   function advanceFold(dt,turn=0,reset=false){
-    return hatGroup?.userData.advance?.(dt,0,turn,{reset}) ?? false;
+    const hatMoved=hatGroup?.userData.advance?.(dt,0,turn,{reset});
+    const scarfMoved=headbandGroup?.userData.advanceCloth?.(dt,turn,reset);
+    return Boolean(hatMoved||scarfMoved);
   }
   return { update, tick, advanceFold, syncPose: () => {if(held)poseHeldWork();else syncUmbrellaPose();syncShoulders()}, overridesNative, dispose };
 }

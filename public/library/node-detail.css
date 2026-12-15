@@ -329,3 +329,59 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 .textile-node fieldset button:is(:hover,[aria-pressed=true]){background:#5687781c}
 .textile-node [data-fabric-drawer] strong{display:block;margin-top:1rem}
 .textile-node [data-fabric-drawer]>button{display:block;text-align:left}
+
+/* Norse layers are ordered from the hair outward. The camera measures the
+   remaining grid cell, including while a different layer is selected. */
+#view .shell-band-editor.norse-editor:has(.headwear-frame) {
+  grid-template-columns:4.4rem clamp(218px,23cqi,274px) minmax(0,1fr);
+  column-gap:.65rem;
+}
+.norse-editor .headwear-frame{grid-area:1/3}
+.norse-layers{grid-area:1/1;display:grid;gap:.5rem;position:relative}
+.norse-menu{grid-area:1/2;position:relative;font:13px/1.5 var(--sans)}
+#view .norse-editor button{
+  display:flex;align-items:center;justify-content:center;gap:.18rem;cursor:pointer;min-width:0;
+  border:0;background:transparent;color:var(--ink-soft);font:inherit;padding:.38rem;border-radius:8px;
+}
+#view .norse-editor button:is(:hover,[aria-pressed=true]){
+  color:var(--sage);background:color-mix(in srgb,var(--sage) 11%,transparent);
+}
+#view .norse-layers button{flex-direction:column;font-size:12px;gap:.22rem}
+.norse-layers img{width:100%;height:3.5rem;object-fit:contain;pointer-events:none}
+.norse-layers .unworn img{opacity:.44}
+.norse-looks,.norse-options{display:flex;gap:.25rem}
+#view .norse-looks button{flex-direction:column;flex:1;font-size:12px}
+.norse-looks img{width:4rem;height:4rem;object-fit:contain;pointer-events:none}
+.norse-options button{flex:1}
+.norse-enable{display:flex;align-items:center;justify-content:space-between;margin:.95rem 0 .2rem;color:var(--sage)}
+#view .norse-editor button[role=switch]{
+  background:#6a807b44;display:block;width:2.25rem;height:1.28rem;padding:.15rem;border-radius:2rem;
+}
+#view .norse-editor button[role=switch][aria-checked=true]{background:var(--sage)}
+.norse-enable button::after{content:"";display:block;width:.98rem;height:.98rem;background:white;border-radius:50%}
+.norse-enable button[aria-checked=true]::after{margin-left:auto}
+#view .norse-menu fieldset{padding:0}
+#view .norse-menu fieldset:disabled{opacity:.47}
+#view .norse-menu label{margin:.8rem 0;gap:.45rem}
+#view .norse-menu label input[type=range]{min-width:20px}
+#view .norse-menu output{min-width:3.5em}
+#view .norse-menu .norse-fit{margin-top:.65rem}
+#view .norse-menu button[data-pick-root]{width:100%;font-size:12px}
+#view .norse-menu button[data-pick-root][aria-pressed=true]{background:var(--sage);color:var(--paper)}
+#view .rm-toc-site.norse-photos{display:block;padding:0;border:0;margin-top:.55rem}
+#view .norse-photos a{display:block;width:100%}
+#view .rm-toc-site.norse-photos img{width:100%;max-height:none;height:auto}
+#view .rm-article-toc .rm-toc-site.norse-photos>small{font:400 .82rem/1.4 var(--sans);color:var(--ink-soft)}
+@container node-detail (max-width: 690px){
+  #view .shell-band-editor.norse-editor:has(.headwear-frame){grid-template-columns:3.6rem minmax(0,1fr);row-gap:.5rem}
+  #view .norse-editor .headwear-frame{grid-area:1/2}
+  #view .norse-editor>[data-portrait]{min-height:min(49dvh,104cqi)}
+  .norse-menu{grid-area:2/1/3/-1}
+  #view .norse-layers button{padding-inline:.15rem;white-space:nowrap}
+  .norse-layers img{height:2.6rem}
+  #view .norse-looks button{flex-direction:row;gap:.5rem}
+  .norse-looks img{height:2.65rem;width:2.65rem}
+}
+@container node-detail (max-width:310px){
+  #view .norse-looks button{flex-direction:column;gap:0;white-space:nowrap}
+}

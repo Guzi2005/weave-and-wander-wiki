@@ -633,8 +633,9 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     }
     if (activeTab === 'headband') {
       return choicesHTML('headband', '头带与发带（节点样式）', HEADBAND_CHOICES, 'none')
+        + (state.headband==='norse-band'?choicesHTML('norseLook','搭配',[['fjord','雾蓝羊毛'],['snow','白麻藏青']],'fjord'):'')
         + (state.headband && state.headband !== 'none'
-          ? swatchesHTML('headbandColor', state.headband === 'shell-band' || state.headband === 'shell-forehead-band' ? '贝壳染色' : '头巾配色', PALETTES.textile, state.headband === 'norse-band' ? '#85b5c7' : '#f5efe3')
+          ? swatchesHTML('headbandColor', state.headband === 'shell-band' || state.headband === 'shell-forehead-band' ? '贝壳染色' : '头巾配色', PALETTES.textile, state.headband === 'norse-band' ? (state.norseLook==='snow'?'#faf6ea':'#85b5c7') : '#f5efe3')
             + (state.headband === 'shell-forehead-band' ? swatchesHTML('headbandAccent', '红植物纤维缠绕色', ['#9e3c2c', '#b3322e', '#6b5340', '#2b5f70', '#c89a2c'], '#9e3c2c') : '')
           : '');
     }
@@ -810,6 +811,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       key = 'simunaHat';
       val = 'on';
     }
+    if(key==='norseLook')delete state.headbandColor;
     if (key==='hat') {
       if (state.simunaHat==='on' || (val!==state.hat && [val,state.hat].includes('buryat-tassel'))) delete state.hatColor;
       delete state.simunaHat;

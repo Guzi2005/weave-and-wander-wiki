@@ -106,6 +106,12 @@ export function createArticleToc(resources,compositions){
       }
       rail.append(fragment);
     }
+    const photos=rail.querySelector('[data-photo-label]');
+    if(photos&&rail.querySelector('.rm-toc-site:not(.node-photos),.rm-toc-book,.rm-region-sites')){
+      const label=document.createElement('small');
+      label.textContent=photos.dataset.photoLabel;
+      photos.prepend(label);
+    }
     let savedCompositions;
     // Only decorate references in the rail. Inline credits and citation controls stay unchanged.
     for(const card of toc.querySelectorAll('.rm-toc-site > a,.rm-region-sites li > a,.rm-toc-book')){

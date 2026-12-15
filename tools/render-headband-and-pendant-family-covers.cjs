@@ -1,4 +1,4 @@
-// Render panoramic full-row family banners for headbands (4 dolls) and ethnic pendants (6 presets).
+// Render panoramic full-row family banners for headbands (5 dolls) and ethnic pendants (6 presets).
 const {chromium}=require('playwright-core');
 const fs = require('fs');
 const path = require('path');
@@ -19,7 +19,8 @@ const path = require('path');
       const { GLTFLoader } = await import('/vendor/three/addons/loaders/GLTFLoader.js');
       const { buildShellBand } = await import('/library/shell-band-model.js');
       const { buildShellForeheadBand } = await import('/library/shell-forehead-band-model.js');
-      const { buildNorseBand } = await import('/library/norse-band-model.js');
+      const { scarfContact } = await import('/library/norse-cloth.js');
+      const { buildNorseBand, norseLooks } = await import('/library/norse-band-model.js');
       const { placementMatrix } = await import('/library/braid-placement.js');
       const { AIGALA_PRESETS, makeAigalaPreset } = await import('/experience/aigala/model.js');
       const { buildAigalaMesh } = await import('/experience/aigala/mesh.js');
@@ -39,7 +40,7 @@ const path = require('path');
         },
       }));
 
-      // 1. Headbands family (4 busts across 1420x352 matching hats-family.webp)
+      // 1. Headbands family (5 busts across 1420x352 matching hats-family.webp)
       const scene = new T.Scene();
       const cam = new T.OrthographicCamera(-0.61, 0.61, 0.658, -0.658, 0.01, 20);
       ren.setSize(380, 410);
@@ -62,6 +63,7 @@ const path = require('path');
 
       const head = avatar.getObjectByName('Head');
       const basePlacement = placementMatrix({ style: 'shell', elevation: 0, azimuth: 0, twist: 0 });
+      const contact = scarfContact(avatar, head);
       const headbandVariants = [
         {
           yaw: 1.05, camY: 2.24, targetY: 2.16,
@@ -76,12 +78,12 @@ const path = require('path');
           build: () => buildShellForeheadBand({ count: 52, plaqueHeight: 1.95, redFiberColor: '#a63829' }),
         },
         {
-          singleName: 'norse-band-model', yaw: 0.45, camY: 2.24, targetY: 2.16,
-          build: () => buildNorseBand({ color: '#85b5c7', fabric: 'wool', size: 1 }),
+          singleName: 'norse-band-model', yaw: 0.45, camY: 2.16, targetY: 2.02,
+          look: 'fjord',
         },
         {
-          yaw: -0.45, camY: 2.24, targetY: 2.16,
-          build: () => buildNorseBand({ color: '#f2ece0', fabric: 'linen', size: 1 }),
+          yaw: -0.45, camY: 2.16, targetY: 2.02,
+          look: 'snow',
         },
       ];
 
@@ -96,15 +98,21 @@ const path = require('path');
       const step = (row.width - padX * 2 - dw) / (headbandVariants.length - 1);
       for (let i = 0; i < headbandVariants.length; i++) {
         const v = headbandVariants[i];
-        const acc = v.build();
+        const acc = v.look ? buildNorseBand(norseLooks[v.look], contact) : v.build();
         basePlacement.decompose(acc.position, acc.quaternion, acc.scale);
         head.add(acc);
+        if (v.look) {
+          cam.zoom = .83;
+          cam.updateProjectionMatrix();
+          for (let frame = 0; frame < 100; frame++) acc.userData.advanceCloth(1/60);
+        }
         const r = 3.2;
         cam.position.set(Math.sin(v.yaw) * r, v.camY, Math.cos(v.yaw) * r);
         cam.lookAt(0, v.targetY, 0);
         ren.render(scene, cam);
         const shot = ren.domElement.toDataURL('image/webp', 0.95);
         if (v.singleName) out[v.singleName] = shot.split(',')[1];
+        if (v.look) out['norse-' + v.look + '-look'] = shot.split(',')[1];
         head.remove(acc);
         const img = new Image();
         img.src = shot;
@@ -112,6 +120,21 @@ const path = require('path');
         ctx.drawImage(img, Math.round(padX + i * step), 0, dw, dh);
       }
       out['headbands-family'] = row.toDataURL('image/webp', 0.95).split(',')[1];
+
+      const layers = buildNorseBand(norseLooks.snow);
+      for (let frame = 0; frame < 100; frame++) layers.userData.advanceCloth(1/60);
+      scene.remove(avatar);
+      scene.add(layers);
+      ren.setSize(224, 224);
+      for (const [i, key] of ['scarf', 'band', 'metal'].entries()) {
+        layers.children.forEach((layer, j) => layer.visible = i === j);
+        const h = i ? .385 : .77, y = i ? .44 : -.025;
+        const thumb = new T.OrthographicCamera(-h, h, h, -h, .01, 20);
+        thumb.position.set(2, y + (i ? 1.75 : 1), 3.4);
+        thumb.lookAt(0, y, 0);
+        ren.render(scene, thumb);
+        out['norse-' + key] = ren.domElement.toDataURL('image/webp', .97).split(',')[1];
+      }
 
       // 2. Ethnic pendants family: all 6 Aigala presets cleanly arrayed across 1420x352
       const pScene = new T.Scene();
@@ -154,6 +177,7 @@ const path = require('path');
     });
 
     for (const [name, data] of Object.entries(images)) {
+      if (process.argv.includes('--norse') && !name.startsWith('norse-') && name !== 'headbands-family') continue;
       fs.writeFileSync(
         path.join(__dirname, '../public/assets/node-styles', name + '.webp'),
         Buffer.from(data, 'base64'),
