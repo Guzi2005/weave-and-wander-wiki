@@ -129,12 +129,12 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
       let best=Infinity;
       const s=bar.sector;
       if(s){
-        // Follow the visible rib, including compressed fans and off-centre
+        // Follow the visible rib, including local fans and off-centre
         // parents on concentric rings. Keep the page number upright.
         const origin=s.concentric?model.root:s.hub,a=s.ribAngle??s.start;
         const hx=x+s.hub.x*scale,hy=y+s.hub.y*scale;
         const dx=x+(origin.x+s.outer*Math.cos(a))*scale-hx;
-        const dy=y+(origin.y+s.outer*Math.sin(a)*(s.squash||1))*scale-hy;
+        const dy=y+(origin.y+s.outer*Math.sin(a))*scale-hy;
         const length=Math.hypot(dx,dy),u=dx/length,v=dy/length;
         const angle=Math.atan2(u<0?-v:v,Math.abs(u));
         const halfW=(Math.abs(u)*w+Math.abs(v)*h)/2,halfH=(Math.abs(v)*w+Math.abs(u)*h)/2;

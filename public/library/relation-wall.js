@@ -38,7 +38,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     const tip={r:0,mag:1};
     for(const n of members)shared.set(n,sector);
     const [dx,dy]=point(outer,sector.ribAngle??start);
-    return {from:inward?tip:hub,to:inward?hub:tip,label,sector,tip,dx,dy:dy*(sector.squash||1),wash};
+    return {from:inward?tip:hub,to:inward?hub:tip,label,sector,tip,dx,dy,wash};
   });
   const links=[...ribs,...bounds.links.filter(e=>!e.contact&&!e.orbit)].map(e=>{
     const g=svg('g'),arrow=svg('path'),text=svg('text');
@@ -96,7 +96,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
         const hub=sector.concentric?root:sector.hub;
         // A dragged hub temporarily leaves its reserved footprint.
         const x=sector.packed?hub.x:hub.px,y=sector.packed?hub.y:hub.py;
-        wash.setAttribute('transform','translate('+x+' '+y+') scale(1 '+(sector.squash||1)+')');
+        wash.setAttribute('transform','translate('+x+' '+y+')');
         endpoint.px=x+dx;endpoint.py=y+dy;
       }
       const A=outlinePoint(a),B=outlinePoint(b);

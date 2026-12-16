@@ -13,20 +13,20 @@ export function imagePageCapacity(area){
 const wrap=a=>a-tau*Math.round(a/tau);
 
 // Signed clearance to the whole painted area, including empty space
-// between rows. Work in the local circle before applying fan compression.
+// between rows.
 export function clearance(b,x,y){
-  const dx=x-b.x,dy=(y-b.y)/b.squash,r=Math.hypot(dx,dy);
+  const dx=x-b.x,dy=y-b.y,r=Math.hypot(dx,dy);
   const gap=Math.abs(wrap(Math.atan2(dy,dx)-b.start-b.span/2))-b.span/2;
-  if(gap<=0)return Math.max(b.inner-r,r-b.outer,-r*Math.sin(Math.min(-gap,Math.PI/2)))*b.squash;
+  if(gap<=0)return Math.max(b.inner-r,r-b.outer,-r*Math.sin(Math.min(-gap,Math.PI/2)));
   const along=r*Math.cos(gap);
-  return Math.hypot(r*Math.sin(gap),along-Math.max(b.inner,Math.min(b.outer,along)))*b.squash;
+  return Math.hypot(r*Math.sin(gap),along-Math.max(b.inner,Math.min(b.outer,along)));
 }
 
 export function footprints(sectors,root){
   return sectors.flatMap(s=>{
     const origin=s.concentric?root:s.hub;
     return (s.bands||[s]).map(({start,span,inner,outer})=>({
-      x:origin.x,y:origin.y,squash:s.squash||1,start,span,inner,outer,sector:s
+      x:origin.x,y:origin.y,start,span,inner,outer,sector:s
     }));
   });
 }
@@ -34,10 +34,9 @@ export function footprints(sectors,root){
 function overlaps(a,b,pad){
   const distance=Math.hypot(a.x-b.x,a.y-b.y);
   if(distance>=a.outer+b.outer+pad)return false;
-  if(!distance&&a.squash===b.squash){
-    const gap=pad/a.squash;
-    if(a.inner>=b.outer+gap||b.inner>=a.outer+gap)return false;
-    return Math.abs(wrap(a.start+a.span/2-b.start-b.span/2))<(a.span+b.span)/2+gap/Math.max(a.inner,b.inner);
+  if(!distance){
+    if(a.inner>=b.outer+pad||b.inner>=a.outer+pad)return false;
+    return Math.abs(wrap(a.start+a.span/2-b.start-b.span/2))<(a.span+b.span)/2+pad/Math.max(a.inner,b.inner);
   }
   // Cover the candidate with polar cells. A disc around each midpoint
   // covers its entire cell, including both corners on the outer arc.
@@ -47,7 +46,7 @@ function overlaps(a,b,pad){
     const reach=Math.hypot(step/2,(r+step/2)*a.span/(2*cols))+pad;
     for(let i=0;i<cols;i++){
       const t=a.start+a.span*(i+.5)/cols;
-      if(clearance(b,a.x+r*Math.cos(t),a.y+r*a.squash*Math.sin(t))<reach)return true;
+      if(clearance(b,a.x+r*Math.cos(t),a.y+r*Math.sin(t))<reach)return true;
     }
   }
   return false;
@@ -55,10 +54,10 @@ function overlaps(a,b,pad){
 
 // Try short, broad fans and narrower multi-row alternatives. Concentric
 // bands can also start exactly beside an occupied arc, across the seam.
-export function packSector({origin,angle,inner,pitch,squash,count,ring,wide,blocks,protectedNodes,scale,score}){
+export function packSector({origin,angle,inner,pitch,count,ring,wide,blocks,protectedNodes,scale,score}){
   const pad=10/scale,x=origin.x,y=origin.y;
-  const limit=Math.max(inner,...blocks.map(b=>(Math.hypot(b.x-x,b.y-y)+b.outer+pad*5)/squash));
-  const extent=Math.max(limit,...protectedNodes.map(n=>(Math.hypot(n.x-x,n.y-y)+n.r+pad)/squash));
+  const limit=Math.max(inner,...blocks.map(b=>(Math.hypot(b.x-x,b.y-y)+b.outer+pad*5)));
+  const extent=Math.max(limit,...protectedNodes.map(n=>(Math.hypot(n.x-x,n.y-y)+n.r+pad)));
   const starts=new Set([inner]);
   if(ring)for(const b of blocks)if(b.outer+pad>inner)starts.add(b.outer+pad);
   for(let r=inner+pitch;r<extent;r+=pitch)starts.add(r);
@@ -88,7 +87,7 @@ export function packSector({origin,angle,inner,pitch,squash,count,ring,wide,bloc
       for(const axis of axes){
         let cost=base+Math.abs(wrap(axis-angle))*(ring?radius*scale*.55:72);
         if(cost>=best)continue;
-        const band={x,y,inner:radius,outer,span,start:axis-span/2,squash};
+        const band={x,y,inner:radius,outer,span,start:axis-span/2};
         if(protectedNodes.some(n=>clearance(band,n.x,n.y)<n.r))continue;
         if(blocks.some(b=>overlaps(band,b,pad)))continue;
         const slots=[];
@@ -99,12 +98,12 @@ export function packSector({origin,angle,inner,pitch,squash,count,ring,wide,bloc
           const num=Math.round(count*cumulative/sum)-slots.length;
           for(let i=0;i<num;i++){
             const t=band.start+span*(i+.5)/num;
-            const a=x+d*Math.cos(t),b=y+d*squash*Math.sin(t);
+            const a=x+d*Math.cos(t),b=y+d*Math.sin(t);
             slots.push({x:a,y:b});
             cost+=score(a*scale,b*scale)/count;
           }
         }
-        if(cost<best){best=cost;result={slots,inner:radius,outer,start:band.start,span,squash}}
+        if(cost<best){best=cost;result={slots,inner:radius,outer,start:band.start,span}}
       }
       if(span<.9||rows>=Math.sqrt(count)+1)break;
     }

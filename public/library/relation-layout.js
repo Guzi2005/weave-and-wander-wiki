@@ -79,11 +79,10 @@ export function growBranch(model,previous,bounds,clicked,view){
       const directories=children.every(n=>n.kind==='directory');
       const compact=words&&(count>=9||directories&&count>=3);
       const pitch=compact?(places?88:directories?98:74):Math.max(...dims.map(d=>Math.max(d.w*2,d.h*2)),44);
-      const squash=compact&&!ring?(places?.67:.5):1;
       const origin=ring?model.root:parent;
       const distance=Math.hypot(parent.x-origin.x,parent.y-origin.y);
       const inner=Math.max(base,pitch*.65)/scale+distance;
-      const w=pitch*.46,h=w*squash;
+      const w=pitch*.46,h=w;
       const score=(a,b)=>{
         let cost=overflow(a,b,w,h)*.68;
         if(x+a<142&&y+b>height-65)cost+=160;
@@ -92,7 +91,7 @@ export function growBranch(model,previous,bounds,clicked,view){
       };
       const protectedNodes=[model.root,...sectors.map(s=>s.hub)].filter(n=>n!==origin);
       const {slots,...band}=packSector({origin,angle:ring?Math.atan2(parent.y-origin.y,parent.x-origin.x):angle,
-        inner,pitch:pitch/scale,squash,count,ring,wide:!words&&count>=64,blocks,protectedNodes,scale,score});
+        inner,pitch:pitch/scale,count,ring,wide:!words&&count>=64,blocks,protectedNodes,scale,score});
       const loss=q=>overflow(q.x*scale,q.y*scale,w,h);
       slots.sort((a,b)=>loss(a)-loss(b));
       children.forEach((n,i)=>{
@@ -274,8 +273,8 @@ function layout(model,width,mode,forces,previous){
     layer.forEach((node,j)=>{
       const t=(j+.5)/layer.length;
       const a=fan?Math.PI*(1.03+.94*t):Math.PI*2*t-Math.PI;
-      node.x=(fan&&layers.length>1&&i===layers.length-1?Math.max(radius,width*.37):radius)*Math.cos(a);
-      node.y=radius*Math.sin(a)*(fan&&width<540?1.38:1);
+      node.x=radius*Math.cos(a);
+      node.y=radius*Math.sin(a);
       node.r=size*(i?.44:.48)*factor(node);
     });
   });

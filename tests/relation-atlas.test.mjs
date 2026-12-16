@@ -152,12 +152,17 @@ test('亚洲、区划入口与省份整块避让，扇形分源，圆环同心',
     for(const b of [countries,provinces]){
       const center=ring?model.root:b.sector.hub;
       assert.deepEqual([b.x,b.y],[center.x,center.y]);
-      if(ring)assert.equal(b.squash,1);
+      const radii=new Set(b.sector.members.map(n=>Math.hypot(n.x-b.x,n.y-b.y).toFixed(6)));
+      const pitch=(b.outer-b.inner)/radii.size;
+      for(const n of b.sector.members){
+        const row=(Math.hypot(n.x-b.x,n.y-b.y)-b.inner)/pitch-.5;
+        assert.ok(Math.abs(row-Math.round(row))<1e-6);
+      }
       for(const other of bands.filter(o=>o.sector!==b.sector)){
         // Include empty gaps along both curved edges and both ribs.
         for(let i=0;i<=80;i++)for(let j=0;j<=10;j++){
           const t=b.start+b.span*i/80,r=b.inner+(b.outer-b.inner)*j/10;
-          assert.ok(clearance(other,b.x+r*Math.cos(t),b.y+r*b.squash*Math.sin(t))>0);
+          assert.ok(clearance(other,b.x+r*Math.cos(t),b.y+r*Math.sin(t))>0);
         }
       }
     }
@@ -196,4 +201,15 @@ test('布里亚特雨具只直连支系，经支系到达蒙古族',()=>{
   assert.ok(model.root.children.find(n=>n.href===branch).children.some(n=>n.href===parent));
   assert.ok(network.get(branch).edges.some(e=>e.href===rain));
   assert.ok(!network.get(parent).edges.some(e=>e.href===rain));
+});
+
+test('窄屏和宽屏的扇形首层与外层均按等半径圆弧排列',()=>{
+  for(const width of [360,1440]){
+    const root={href:'root',kind:'directory',children:[],depth:0,edges:[]};
+    root.children=Array.from({length:14},(_,i)=>({href:String(i),kind:'image',depth:1,children:[],edges:[]}));
+    const edges=root.children.map(to=>({from:root,to,tree:true}));
+    arrange({root,nodes:[root,...root.children],edges},width,'fan');
+    const radii=new Set(root.children.map(n=>Math.hypot(n.x,n.y).toFixed(6)));
+    assert.equal(radii.size,width===360?3:2);
+  }
 });
