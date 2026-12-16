@@ -9,9 +9,38 @@ import {packRecipe,unpackRecipe} from '../public/experience/recipe-node.js';
 import {defaultSkirt,parseSkirt,exportSkirtSvg} from '../public/experience/skirt-model.js';
 import {rules,domain,edgeKnots,vertex,point} from '../public/experience/sansheng/symmetry.js';
 import {chain,compile,syntax,parsePattern,patternPreset,titles} from '../public/experience/sansheng/recipe.js';
+import {collection,sourceUrl,specimen} from '../public/experience/sansheng/collection.js';
 import {instances,layout,patternSvg} from '../public/experience/sansheng/render.js';
 import {repeatCount} from '../public/experience/sansheng/fill.js';
 import {insert,removeNode,setWire} from '../public/experience/sansheng/graph.js';
+
+test('三生万物 · 馆藏图谱的原图、参数边界与旧配方兼容',()=>{
+  assert.equal(collection.length,7);
+  assert.equal(new Set(collection.map(s=>s.object)).size,6);
+  for(const [i,item] of collection.entries()){
+    const recipe=patternPreset(i),motif=recipe.nodes[0];
+    assert.equal(specimen(motif.kind),item);
+    assert.equal(titles[i],item.title);
+    assert.equal(sourceUrl(item),'https://www.metmuseum.org/art/collection/search/'+item.object);
+    const image=readFileSync(new URL('../public/experience/sansheng/sources/'+item.object+'.jpg',import.meta.url));
+    assert.equal(image.readUInt16BE(0),0xffd8);
+    const original=patternSvg(recipe);
+    assert.doesNotMatch(original,/NaN|Infinity|undefined|<image/);
+    for(const detail of [65,120]){
+      motif.detail=detail;
+      assert.notEqual(patternSvg(recipe),original);
+      assert.deepEqual(compile(syntax(recipe)),recipe);
+    }
+    for(const bad of [64,121,99.5]){
+      motif.detail=bad;
+      assert.throws(()=>parsePattern(recipe),/参数超出范围/);
+    }
+  }
+  const legacy=patternPreset();
+  legacy.nodes[0].kind='bud';
+  delete legacy.nodes[0].detail;
+  assert.deepEqual(parsePattern(legacy),legacy);
+});
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} ≠ ${b}`);
 test('三生万物 · 七种带纹与十七种平面群的单元面积、变换和接边',()=>{

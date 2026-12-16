@@ -1,5 +1,6 @@
 import {domain,vertex,edgeKnots,compose,point} from './symmetry.js';
-import {chain,parsePattern,patternPreset} from './recipe.js';
+import {specimen,printLayers} from './collection.js';
+import {chain,parsePattern} from './recipe.js';
 
 const paths={
   bud:[
@@ -33,9 +34,13 @@ paths.star=[star(8,98,61),star(8,78,37),star(4,43,17),star(4,13,9)];
 export function artwork(n){
   return n.kind==='custom'?['M'+n.points.map(([x,y])=>[x*100,y*100].join(' ')).join('L')+'Z']:paths[n.kind];
 }
-export function motifIcon(kind,palette,ink=1){
-  const n={...patternPreset().nodes[0],kind};
-  return `<svg viewBox="-105 -105 210 210" aria-hidden="true">${artwork(n).map((d,i)=>`<path fill="${palette[1+(ink+i-1)%4]}" d="${d}"/>`).join('')}</svg>`;
+function shapes(n){
+  return specimen(n.kind)?printLayers(n):artwork(n).map((path,i)=>({path,slot:i+1}));
+}
+export function motifIcon(kind,points){
+  const layers=shapes({kind,points});
+  const art=layers.map(({slot,path})=>`<path fill="${slot?'currentColor':'var(--paper)'}" opacity="${[1,1,.62,.83,.5][slot]}" d="${path}"/>`).join('');
+  return `<svg viewBox="-105 -105 210 210" aria-hidden="true">${art}</svg>`;
 }
 function transform(n,angle=n.angle,x=n.x,y=n.y){
   const a=Math.PI*angle/180,c=Math.cos(a)*n.size/100,s=Math.sin(a)*n.size/100,k=n.flip?-1:1;
@@ -78,7 +83,7 @@ export function layout(recipe){
   const stride=color.step?color.cycle:1;
   const width=tile.period*stride,height=tile.period*d.h*tile.aspect/100;
   const contour=outline(d,tile);
-  const tileArt=pieces.map(({n,m})=>({paths:artwork(n),ink:n.ink,m:compose([d.radius/100,0,0,d.radius/100,...d.s],m)}));
+  const tileArt=pieces.map(({n,m})=>({paths:shapes(n),ink:n.ink,m:compose([d.radius/100,0,0,d.radius/100,...d.s],m)}));
   return {width,height,d,tile,color,fabric,contour,tileArt,stride};
 }
 // Emit one exact horizontal colour period. Neighbours crossing the crop are
@@ -110,7 +115,7 @@ export function patternDefs(spec,id='tile'){
   const art=Array.from({length:color.cycle},(_,phase)=>{
     const fill=color.alternate&&phase%2?p[4]:p[0];
     return `<g id="${id}u${phase}"><path d="${contour}" fill="${fill}" stroke="${fill}" stroke-width="0.003"/>
-    <g clip-path="url(#${id}clip)">${tileArt.map(a=>`<g transform="${matrix(a.m)}">${a.paths.map((path,j)=>`<path d="${path}" fill="${ink(p,a.ink+j,phase)}"/>`).join('')}</g>`).join('')}</g>
+    <g clip-path="url(#${id}clip)">${tileArt.map(a=>`<g transform="${matrix(a.m)}">${a.paths.map(({path,slot})=>`<path d="${path}" fill="${slot?ink(p,a.ink+slot-1,phase):fill}"/>`).join('')}</g>`).join('')}</g>
     ${tile.line?`<path d="${contour}" stroke="${p[3]}" stroke-linejoin="round" stroke-width="${tile.line/250}" fill="none"/>`:''}</g>`;
   }).join('');
   const texture=weave(fabric);
@@ -125,7 +130,7 @@ export function patternSvg(input,count=1){
 }
 export function drawRepeat(ctx,spec,w,h){
   const {stride,d,color,tile,fabric,contour,tileArt}=spec,p=color.palette,path=new Path2D(contour);
-  const art=tileArt.map(a=>({...a,paths:a.paths.map(path=>new Path2D(path))}));
+  const art=tileArt.map(a=>({...a,paths:a.paths.map(({slot,path})=>({slot,path:new Path2D(path)}))}));
   ctx.save();ctx.fillStyle=p[0];ctx.fillRect(0,0,w,h);
   ctx.scale(w/stride,h/d.h);ctx.lineJoin='round';
   cells(spec,(m,phase)=>{
@@ -135,7 +140,7 @@ export function drawRepeat(ctx,spec,w,h){
     ctx.save();ctx.clip(path);
     for(const a of art){
       ctx.save();ctx.transform(...a.m);
-      a.paths.forEach((path,j)=>{ctx.fillStyle=ink(p,a.ink+j,phase);ctx.fill(path)});
+      a.paths.forEach(({slot,path})=>{ctx.fillStyle=slot?ink(p,a.ink+slot-1,phase):color.alternate&&phase%2?p[4]:p[0];ctx.fill(path)});
       ctx.restore();
     }
     ctx.restore();

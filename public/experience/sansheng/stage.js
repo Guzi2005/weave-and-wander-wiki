@@ -6,6 +6,7 @@ const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const round=v=>Math.round(v*1000)/1000;
 export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
   const ctx=canvas.getContext('2d'),pointers=new Map();
+  const style=getComputedStyle(canvas),ink=style.getPropertyValue('--ink').trim(),accent=style.getPropertyValue('--indigo').trim();
   let zoom=1,dx=0,dy=0,mode='pan',smooth=true,drag=null,pinch=null,raf=0;
   let spec,tile,paths=[],w,h,ox,oy,sx,sy;
   function refresh(rebuild=true){
@@ -36,15 +37,15 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     if(mode==='pan')return;
     ctx.save();ctx.translate(ox,oy);ctx.scale(sx,sy);
     const path=new Path2D(contour);
-    ctx.lineWidth=3/sx;ctx.strokeStyle='#102c34';ctx.stroke(path);
+    ctx.lineWidth=3/sx;ctx.strokeStyle=ink;ctx.stroke(path);
     ctx.lineWidth=1.5/sx;ctx.strokeStyle='white';ctx.stroke(path);ctx.restore();
     function marker(v,kind,data,small=false){
       const x=ox+sx*v[0],y=oy+sy*v[1];
       paths.push({x,y,kind,...data});
       ctx.beginPath();ctx.arc(x,y,small?4:6,0,2*Math.PI);
-      ctx.fillStyle=small?'#fac752':'#ffffff';ctx.fill();ctx.strokeStyle='#193c39';ctx.lineWidth=1.7;ctx.stroke();
+      ctx.fillStyle=small?accent:'#ffffff';ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=1.7;ctx.stroke();
       if(kind==='new'){
-        ctx.fillStyle='#17473f';ctx.fillRect(x-3,y-.8,6,1.6);ctx.fillRect(x-.8,y-3,1.6,6);
+        ctx.fillStyle=accent;ctx.fillRect(x-3,y-.8,6,1.6);ctx.fillRect(x-.8,y-3,1.6,6);
       }
     }
     if(mode==='edge'){

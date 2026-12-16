@@ -1,5 +1,4 @@
 import {operators,makeNode,chain,shapeOp,parsePattern} from './recipe.js';
-import {motifIcon} from './render.js';
 import {rules} from './symmetry.js';
 
 export function insert(recipe,id,op){
@@ -42,7 +41,7 @@ export function removeNode(recipe,id){
   return [parsePattern(copy),n.inputs[0]||chain(copy).tile.id];
 }
 export function graph(recipe,focus,wire){
-  const {color,byId,out}=chain(recipe),depths=new Map();
+  const {byId,out}=chain(recipe),depths=new Map();
   function visit(n,d){
     if(depths.get(n)>=d)return;
     depths.set(n,d);n.inputs.forEach(id=>visit(byId.get(id),d+1));
@@ -62,10 +61,9 @@ export function graph(recipe,focus,wire){
       links.push(`<path d="M${u} ${v+29} C${u} ${b} ${a} ${b} ${a} ${y-27}" class="${n.id===focus||focus===id?'on':''}"/>`);
       return `<button class="ss-port in" data-in="${n.id}" data-slot="${i}" aria-label="${n.id} 输入口 ${i+1}" title="输入 · ${id}"></button>`;
     }).join('');
-    const glyph=n.op==='motif'?motifIcon(n.kind,color.palette,n.ink):n.op==='color'?swatches(n.palette):n.op==='tile'?n.rule:n.op==='pose'?n.angle+'°':n.op==='radial'?n.copies+'×':n.op==='merge'?'⊕':n.op==='out'?'✓':'▧';
     nodes.push(`<div class="ss-block${connected.has(n)?'':' loose'}" data-pos="${x},${y}">
       <div class="ss-ins">${inputs}</div>
-      <button class="ss-node" data-focus="${n.id}" aria-pressed="${focus===n.id}" title="${n.id} · ${operators[n.op]}"><b>${glyph}</b>${operators[n.op]} <small>${n.id}</small></button>
+      <button class="ss-node" data-focus="${n.id}" aria-pressed="${focus===n.id}" title="${n.id} · ${operators[n.op]}">${operators[n.op]} <small>${n.id}</small></button>
       ${n.op==='out'?'':`<button class="ss-port out" data-out="${n.id}" aria-pressed="${wire===n.id}" aria-label="${n.id} 输出口" title="连接 · ${n.id}"></button>`}
     </div>`);
   }

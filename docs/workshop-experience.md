@@ -1,6 +1,6 @@
 # 工坊体验
 
-入口为 `#/experience`。左栏为配方制作，包括色彩分析、格纹生成器、材质实验室和 IrisLoom 条带纹样。右栏为作品创作。悬停展开简介，点击标题或空白处独占视口，按 Esc 返回双栏。
+入口为 `#/experience`。左栏为配方制作，包括色彩分析、格纹生成器、材质实验室、IrisLoom 条带纹样和三生万物。右栏为作品创作。悬停展开简介，点击标题或空白处独占视口，按 Esc 返回双栏。
 
 抽屉沿用本机 `ww.workshop.shelf.v1`。在“配方”中选中作品，点击“打包为节点”下载 `.node.json`，可以在另一台设备的抽屉导入并继续编辑。文件采用 `ww-node-recipe-v1`，模型为 `workshop`，参数为经过对应编辑器校验的快照。保留现有色卡和条带格式，另有 `ww-plaid` 和 `ww-bead-material`。本机材质可在串珠个人预设使用，和登录珠库分开存储。
 
@@ -39,3 +39,16 @@ node tools/package-workshop-editor.mjs D:/CodexWorkspace/papercut-editor
 - `node tools/verify-public-workshop.mjs`：验证刚生成的 Pages Worker、资源分块、CSP 和同一套浏览器流程。只读取构建目录，临时服务验证结束即关闭。
 
 截图默认写到 `.local-development/workshop-checks/`，可用 `WORKSHOP_SCREENSHOTS` 指定输出目录。
+
+## 三生万物
+
+在 `#/experience/sansheng` 的「图谱」选一份馆藏复刻。点画布下方的纹样名可对照原图，按 Esc 返回。名称按取样局部描述，重复单元、比例和配色由照片目测复原。断损、织物变形和褪色未逐一模拟。图像来自大都会艺术博物馆 Open Access（CC0），仅用于对照。预览、导出和工坊填充共用矢量配方。
+
+| 馆藏 | 取样纹样 |
+| --- | --- |
+| 印度古吉拉特印花棉布 [30.112.41](https://www.metmuseum.org/art/collection/search/448535) | 联珠菱格卷草 |
+| 印度古吉拉特印花棉布 [30.112.40](https://www.metmuseum.org/art/collection/search/448534) | 对向枝叶 |
+| 印度古吉拉特印花棉布 [30.112.39](https://www.metmuseum.org/art/collection/search/448533) | 方点八瓣花 |
+| 印度古吉拉特印花棉布 [30.112.27](https://www.metmuseum.org/art/collection/search/448521) | 四叶眼纹带 |
+| 西班牙丝织残片 [2002.494.742](https://www.metmuseum.org/art/collection/search/454520) | 八芒星团花、八角格花边 |
+| 印加菱纹束腰衣 [1982.365](https://www.metmuseum.org/art/collection/search/314528) | 阶梯菱纹带 |

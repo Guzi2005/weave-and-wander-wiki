@@ -1,6 +1,7 @@
-import {bands,planes,domain} from './symmetry.js';
+import {collection,specimen,sourceUrl} from './collection.js';
+import {bands,planes,domain,point} from './symmetry.js';
 import {chain,parsePattern,patternPreset,syntax,compile,operators,colors,fabrics,motifs,titles,shapeOp} from './recipe.js';
-import {layout,tileCanvas,motifIcon,patternSvg,drawRepeat} from './render.js';
+import {instances,layout,tileCanvas,motifIcon,patternSvg} from './render.js';
 import {graph,swatches,insert,removeNode,setWire,ruleName} from './graph.js';
 import {mountStage} from './stage.js';
 import {nameDrawing} from '../drawing-name.js';
@@ -12,24 +13,29 @@ const glyphs={
   motif:'M12 21C0 21 0 5 12 3Q10 12 21 11Q20 20 12 21ZM7 11Q10 16 15 17',
   color:'M12 3C0 3 0 21 11 21C17 21 11 15 16 15C24 15 22 3 12 3ZM7 11v.4M11 7v.4M16 9v.4',
   nodes:'M8 2h8v5H8zM2 17h7v5H2zM15 17h7v5h-7zM12 7v5M5 17v-5h14v5',
-  library:'M3 6h18v15H3zM3 6l3-3h12l3 3M9 10h6',
   undo:'M9 5 3 11l6 6M3 11h11q7 0 7 8',redo:'M15 5l6 6-6 6m6-6H10q-7 0-7 8',
   download:'M12 3v12M7 10l5 5 5-5M4 15v5h16v-5',share:'M8 11l8-5M8 13l8 5M2 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M16 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0M16 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
-  close:'M5 5l14 14M5 19 19 5',fit:'M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6',
-  edit:'M4 16 16 4l4 4L8 20H4zM13 7l4 4'
+  fit:'M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6M9 9h6v6H9z',
+  back:'M20 12H4m6-6-6 6 6 6',
+  shelf:'M4 4h16l2 10v6H2v-6zM2 14h6l1 3h6l1-3h6',
+  library:'M4 4h5v16H4zM9 4h4v16H9zM14 5l4-1 4 15-4 1z',
+  plus:'M5 12h14M12 5v14',minus:'M5 12h14',external:'M7 17 18 6M8 6h10v10',
+  save:'M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6'
 };
-const tabs={rules:'连续方式',outline:'轮廓',motif:'原型',color:'色材',nodes:'节点',library:'图谱'};
+const tabs={library:'图谱',rules:'连续方式',outline:'轮廓',motif:'原型',color:'颜色与材质',nodes:'节点'};
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[k]}"/></svg>`;
 const act=(k,label)=>`<button data-cmd="${k}" aria-label="${label}" title="${label}">${icon(k)}</button>`;
 const grid=(items,cls='')=>`<div class="ss-grid ${cls}">${items.join('')}</div>`;
-const btn=(key,value,child,active,label='')=>`<button data-${key}="${esc(value)}" aria-pressed="${!!active}" title="${esc(label)}">${child}</button>`;
-const range=(n,key,label,min,max,step=1)=>`<label class="ss-range"><span>${label}</span><input type="range" data-tune="${n.id}" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${n[key]}"><input type="number" aria-label="${label}" min="${min}" max="${max}" step="${step}" value="${n[key]}" data-tune="${n.id}" data-key="${key}"></label>`;
+const btn=(key,value,child,active,label='')=>`<button data-${key}="${esc(value)}" aria-pressed="${!!active}" ${label?`aria-label="${esc(label)}" title="${esc(label)}"`:''}>${child}</button>`;
+const range=(n,key,label,min,max,step=1)=>`<div class="ss-range"><span>${label}</span>${['range','number'].map(type=>`<input type="${type}" aria-label="${label}" data-tune="${n.id}" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${n[key]}">`).join('')}</div>`;
+const heading=(text,value='')=>`<h3>${text}<span>${esc(value)}</span></h3>`;
 function inkButtons(color,node){
-  return grid(color.palette.slice(1).map((c,i)=>btn('ink',i+1,`<svg viewBox="0 0 50 25"><rect width="50" height="25" rx="3" fill="${c}"/></svg>`,node.ink===i+1,'色位 '+(i+1))));
+  return heading('用色')+grid(color.palette.slice(1).map((c,i)=>btn('ink',i+1,`<i data-ink-color="${c}"></i>`,node.ink===i+1,'色位 '+(i+1))),'ss-inks');
 }
 function rulesMenu(n){
-  const section=(list,label)=>`<h3>${label}</h3>${grid(list.map(([id,name,code])=>btn('rule',id,`<canvas data-rule-art="${id}" width="144" height="100"></canvas>${name}`,id===n.rule,code||id)),'ss-rules')}`;
+  const section=(list,label)=>heading(label)+grid(list.map(([id,name,code])=>
+    btn('rule',id,`<canvas data-rule-art="${id}" width="180" height="120"></canvas>`,id===n.rule,name+' · '+(code||id))),'ss-rules');
   return section(bands,'二方连续')+section(planes,'四方连续');
 }
 function tileControls(n){
@@ -41,31 +47,46 @@ function pointTools(n){
 function inspector(n,recipe,rows){
   const {color}=chain(recipe);
   switch(n.op){
-    case 'motif':return grid(Object.entries(motifs).map(([k,v])=>btn('motif',k,motifIcon(k,color.palette,n.ink)+v,k===n.kind)),'ss-motifs')+
+    case 'motif':return heading('纹样',motifs[n.kind])+grid(Object.entries(motifs).map(([k,v])=>btn('motif',k,motifIcon(k,n.points),k===n.kind,v)),'ss-motifs')+
+      (specimen(n.kind)?range(n,'detail',specimen(n.kind).tune,65,120):'')+
       (n.kind==='custom'?pointTools(n):'')+inkButtons(color,n);
     case 'pose':return range(n,'size','大小',5,200)+range(n,'angle','转角',-180,180)+range(n,'x','横移',-100,100)+range(n,'y','纵移',-100,100)+btn('flip','1','水平翻转',n.flip);
     case 'radial':return range(n,'copies','份数',2,12)+range(n,'distance','半径',0,100)+range(n,'size','大小',5,120)+range(n,'angle','起角',-180,180);
     case 'merge':return '<button data-cmd="swap">对调前后</button>';
     case 'tile':return tileControls(n)+'<div class="ss-row"><button data-tab="rules">连续方式</button><button data-tab="outline">编辑轮廓</button></div>';
-    case 'color':return `<div class="ss-palette">${n.palette.map((c,i)=>`<label><input type="color" data-tune="${n.id}" data-inkslot="${i}" value="${c}">${i?'色 '+i:'底色'}</label>`).join('')}</div>`+
-      grid(colors.map(([title,...p])=>btn('palette',p.join(','),swatches(p)+title,p.join()===n.palette.join())),'ss-palettes')+
+    case 'color':return heading('色位')+`<div class="ss-palette">${n.palette.map((c,i)=>`<label><input type="color" data-tune="${n.id}" data-inkslot="${i}" value="${c}">${i?'色 '+i:'底色'}</label>`).join('')}</div>`+
+      heading('配色')+grid(colors.map(([title,...p])=>btn('palette',p.join(','),swatches(p),p.join()===n.palette.join(),title)),'ss-palettes')+
       range(n,'cycle','循环色数',1,4)+range(n,'step','逐列移色',0,3)+btn('alternate','1','交替底色',n.alternate)+
-      (rows.length?'<h3>抽屉色卡</h3>'+grid(rows.map(([name,p])=>btn('palette',p.join(','),swatches(p)+esc(name),false)),'ss-palettes'):'');
-    case 'fabric':return grid(Object.entries(fabrics).map(([k,v])=>btn('fabric',k,`<canvas width="112" height="70" data-fabric-art="${k}"></canvas>${v}`,k===n.kind)))+
+      (rows.length?'<h3>抽屉色卡</h3>'+grid(rows.map(([name,p])=>btn('palette',p.join(','),swatches(p),false,name)),'ss-palettes'):'');
+    case 'fabric':return grid(Object.entries(fabrics).map(([k,v])=>btn('fabric',k,v,k===n.kind)))+
       (n.kind==='paper'?'':range(n,'amount','纹理强度',0,100)+range(n,'grain','纱径',1,8));
     case 'out':return '<button data-cmd="save">存入抽屉</button>';
   }
 }
+// One asymmetric mark, transformed by the actual symmetry orbit.
 function ruleArtwork(canvas){
-  const recipe=patternPreset(),{tile,color,fabric}=chain(recipe);
-  const n=recipe.nodes[0];n.kind='flag';color.palette=colors[3].slice(1);
-  tile.rule=canvas.dataset.ruleArt;tile.line=0;fabric.kind='paper';
-  const spec=layout(recipe),d=spec.d,ctx=canvas.getContext('2d');
-  const w=d.band?70:d.group.length>=6?112:75,h=w*d.h;
-  const tileImage=tileCanvas(spec,1);
-  const pattern=ctx.createPattern(tileImage,'repeat');
-  pattern.setTransform(new DOMMatrix().translate(72-w/2,50-h/2).scale(w/tileImage.width,h/tileImage.height));
-  ctx.fillStyle=pattern;ctx.fillRect(0,d.band?15:0,144,d.band?70:100);
+  const d=domain(canvas.dataset.ruleArt),ctx=canvas.getContext('2d');
+  const ink=getComputedStyle(canvas.closest('button')).getPropertyValue(canvas.closest('button').getAttribute('aria-pressed')==='true'?'--indigo':'--ink-soft').trim();
+  ctx.fillStyle=ink;
+  const marks=[];
+  // Include enough neighbours to distinguish a single frieze from a surface repeat.
+  const cols=d.group.length===1||d.id==='fh'?3:d.group.length<=4?2:1;
+  const rows=!d.band&&d.group.length<4?2:1;
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)for(const m of d.group){
+    const [x,y]=point(m,d.s);
+    marks.push({x:x+i,y:y+j*d.h,m});
+  }
+  const xs=marks.map(v=>v.x),ys=marks.map(v=>v.y);
+  const w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys);
+  const scaleX=148/(w+2*d.radius),scaleY=100/(h+2*d.radius);
+  const mark=new Path2D('M-7 8V-8L8 -5 3 1H-3V8Z');
+  const r=Math.min(2.1,d.radius*Math.min(scaleX,scaleY)/9);
+  const cx=Math.min(...xs)+w/2,cy=Math.min(...ys)+h/2;
+  for(const {x,y,m} of marks){
+    ctx.save();
+    ctx.translate(90+(x-cx)*scaleX,60+(y-cy)*scaleY);
+    ctx.transform(m[0],m[1],m[2],m[3],0,0);ctx.scale(r,r);ctx.fill(mark);ctx.restore();
+  }
 }
 function sharedRecipe(pkg){
   const bytes=new TextEncoder().encode(JSON.stringify(pkg));
@@ -79,17 +100,30 @@ function decodeShared(data){
 export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,preset}){
   frame(`<div class="ss-editor">
     <main class="ss-stage"><canvas class="ss-work" aria-label="连续纹样画布" tabindex="0"></canvas>
-      <div class="ss-zoom"><button data-cmd="minus" aria-label="缩小">−</button><button data-cmd="reset" title="还原比例">100%</button><button data-cmd="plus" aria-label="放大">＋</button>${act('fit','适应单元')}</div>
       <div class="ss-help"></div>
+      <figure class="ss-original" hidden><img alt=""><figcaption></figcaption></figure>
     </main>
-    <nav class="ss-nav" aria-label="配方编辑">${Object.entries(tabs).map(([k,t])=>btn('tab',k,icon(k)+t,false,t)).join('')}</nav>
-    <aside class="ss-side"><header><h2></h2>${act('close','收起工具')}</header><div class="ss-body"></div></aside>
-    <div class="ss-actions">${act('undo','撤销 Ctrl Z')}${act('redo','重做 Ctrl Shift Z')}<button data-cmd="save">存入抽屉</button>${act('share','复制分享链接')}${act('download','导入与导出')}</div>
+    <aside class="ss-side"><header><h2></h2><span class="ss-current"></span></header><div class="ss-body"></div></aside>
+    <footer class="ss-foot"><div class="ss-credit"></div><div class="ss-zoom">${act('minus','缩小')}<button data-cmd="reset" title="还原比例">100%</button>${act('plus','放大')}${act('fit','编辑单元轮廓')}</div></footer>
+    <nav class="ss-nav" aria-label="配方编辑">${Object.entries(tabs).map(([k,t])=>btn('tab',k,icon(k),false,t)).join('')}</nav>
+    <div class="ss-actions">${act('undo','撤销 Ctrl Z')}${act('redo','重做 Ctrl Shift Z')}${act('share','复制分享链接')}${act('download','导入与导出')}<button data-cmd="save" title="存入抽屉" aria-label="存入抽屉"><span>存入抽屉</span>${icon('save')}</button></div>
     <div class="ss-exports" hidden><button data-cmd="png">无缝单元 PNG</button><button data-cmd="svg">矢量图 SVG</button><button data-cmd="json">配方节点 JSON</button><button data-cmd="load">载入配方</button><input type="file" hidden accept=".json" data-file></div>
   </div>`);
-  const q=s=>root.querySelector(s),body=q('.ss-body'),host=q('.ss-editor'),actions=q('.ss-actions');
-  q('.xp-hud-caption').replaceWith(actions);
-  let recipe=patternPreset(),name=titles[0],id=null,tab='rules',selected='n2',wire=null,curve=true,source=false,last='',pending=null,timer;
+  const q=s=>root.querySelector(s),body=q('.ss-body'),host=q('.ss-editor'),actions=q('.ss-actions'),hud=q('.xp-hud');
+  const nav=q('.ss-nav'),shelfLink=q('.xp-hud-shelf');
+  q('.xp-hud-icon').remove();
+  q('.xp-back').innerHTML=icon('back');
+  shelfLink.innerHTML=icon('shelf');shelfLink.title='抽屉';shelfLink.setAttribute('aria-label','抽屉');
+  q('.xp-hud-caption').replaceWith(nav,actions);
+
+  const fileMenu=q('.ss-exports');
+  function showFiles(open){
+    fileMenu.hidden=!open;
+    const trigger=q('[data-cmd=download]');
+    trigger.setAttribute('aria-expanded',String(open));
+    if(open)fileMenu.style.right=Math.max(6,innerWidth-trigger.getBoundingClientRect().right)+'px';
+  }
+  let recipe=patternPreset(),name=titles[0],id=null,tab='rules',selected=chain(recipe).tile.id,wire=null,curve=true,source=false,last='',pending=null,timer;
   const past=[],future=[];
   let page=0,community=[],more=false,status='',requestNumber=0;
   async function request(method='GET',value){
@@ -154,6 +188,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     future.length=0;updateActions();
   }
   function updateActions(){
+    q('.xp-hud h1').title=name;
     q('[data-cmd=undo]').disabled=!past.length;q('[data-cmd=redo]').disabled=!future.length;
   }
   const stage=mountStage(q('.ss-work'),{read:()=>recipe,focus,signal,commit(before){history(before);render(false)},notify:flash,scaleLabel:q('[data-cmd=reset]')});
@@ -173,7 +208,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const ops=[['motif','＋ 原型'],['pose','＋ 变换'],['radial','＋ 环列']];
     return `<div class="ss-row">${ops.map(([op,label])=>btn('insert',op,label)).join('')}<button data-cmd="code">语法</button></div>
       ${graph(recipe,selected,wire)}
-      <div class="ss-hint">${wire?wire+' → 点选输入口':'点选或拖动输出口，连接上方输入口'}</div>
+      ${wire?`<div class="ss-hint">${wire} → 点选输入口</div>`:''}
       <div class="ss-row"><h3>${operators[n.op]} · ${n.id}</h3>${shapeOp(n.op)?'<button data-insert="duplicate">复制</button><button data-cmd="remove">移除</button>':''}</div>
       ${inspector(n,recipe,palettes())}`;
   }
@@ -181,29 +216,53 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const local=rows.filter(r=>r.payload?.schema===recipe.schema).flatMap(row=>{
       try{parsePattern(row.payload);return [row]}catch{return []}
     });
-    const sample=(i,title,attr)=>btn(attr,i,`<canvas width="280" height="192" data-sample="${attr}"></canvas>${esc(title)}`);
-    const published=community.map((r,i)=>`<div>${sample(i,r.name,'derive')}<small>${esc(r.author||'贡献者')}${r.original?' · 源自 '+esc(r.original):''}</small>${r.canRemove?`<button data-recall="${i}">撤回</button>`:''}</div>`);
+    const sample=(i,title,attr)=>btn(attr,i,`<canvas width="360" height="232" data-sample="${attr}"></canvas>`,attr==='preset'&&name===title,title);
+    const published=community.map((r,i)=>`<div>${sample(i,r.name,'derive')}${esc(r.name)}<small>${esc(r.author||'贡献者')}${r.original?' · 源自 '+esc(r.original):''}</small>${r.canRemove?`<button data-recall="${i}">撤回</button>`:''}</div>`);
     return `<div class="ss-row"><button data-cmd="load">载入配方</button><button data-cmd="publish">公开发布</button></div>`+
-      grid(titles.map((t,i)=>sample(i,t,'preset')),'ss-presets')+
-      (local.length?'<h3>我的配方</h3>'+grid(local.map(r=>sample(r.id,r.name,'local')),'ss-presets'):'')+
+      heading('馆藏复刻','大都会艺术博物馆')+grid(collection.map((s,i)=>
+        `<figure>${sample(i,s.title,'preset')}<figcaption><a href="${sourceUrl(s)}" target="_blank" rel="noreferrer" title="${s.cloth} · ${s.part} · ${s.number}">${s.title} ${icon('external')}</a><small>${s.place} · ${s.date}</small></figcaption></figure>`),'ss-presets')+
+      (local.length?'<h3>我的配方</h3>'+grid(local.map(r=>`<figure>${sample(r.id,r.name,'local')}<figcaption>${esc(r.name)}</figcaption></figure>`),'ss-presets'):'')+
       `<div class="ss-row"><h3>公共图谱</h3>${page?'<button data-cmd="prev">上一页</button>':''}${more?'<button data-cmd="next">下一页</button>':''}</div>
       ${status?esc(status):grid(published,'ss-presets ss-public')}`;
   }
+  function showOriginal(item){
+    const fig=q('.ss-original');
+    fig.hidden=!item;
+    for(const el of q('.ss-credit').querySelectorAll('button')){
+      el.setAttribute('aria-pressed',String(el.dataset.original===item?.kind));
+      el.querySelector('span').textContent=el.dataset.original===item?.kind?'返回':'原图';
+      el.title=el.dataset.original===item?.kind?'返回纹样':'对照馆藏原图';
+    }
+    if(!item)return;
+    const img=fig.querySelector('img');
+    img.src='/experience/sansheng/sources/'+item.object+'.jpg';
+    img.alt=item.cloth+' · '+item.number;
+    fig.querySelector('figcaption').textContent=[item.place,item.date,item.cloth,item.part,'The Met Open Access · '+item.number].join(' · ');
+  }
+  q('.ss-original').onclick=()=>showOriginal(null);
   function render(reset=false){
+    const previous=document.activeElement;
+    const keyboard=body.contains(previous)&&previous.matches('button:focus-visible');
     const {tile,color,fabric,byId}=chain(recipe),d=domain(tile.rule);
     if(!byId.has(selected))selected=tile.id;
     const n=focus(),nodeTab=tab==='nodes'&&!source;
     const mode=tab==='outline'?'edge':(nodeTab||tab==='motif')&&n.kind==='custom'?'draw':(nodeTab||tab==='motif')&&n.op==='pose'?'pose':'pan';
     stage.setMode(mode,reset);
     host.classList.toggle('collapsed',!tab);
-    for(const button of q('.ss-nav').children)button.setAttribute('aria-pressed',String(button.dataset.tab===tab));
-    q('.ss-side h2').textContent=tab==='rules'?ruleName(tile.rule)+' · '+(bands.find(([k])=>k===tile.rule)?.[2]||tile.rule):tabs[tab]||'';
-    q('.ss-help').textContent=mode==='edge'?(d.edges.every(e=>e.locked)?'镜轴固定，可编辑内部原型':'点边加点 · 拖动改形 · 右键移除'):mode==='draw'?'拖动顶点 · 右键移除':mode==='pose'?'拖动中心调整位置':'';
+    for(const button of nav.children)button.setAttribute('aria-pressed',String(button.dataset.tab===tab));
+    q('.ss-side h2').textContent=tabs[tab]||'';
+    q('.ss-current').textContent=tab==='rules'?ruleName(tile.rule)+' · '+(bands.find(([k])=>k===tile.rule)?.[2]||tile.rule):'';
+    const refs=[...new Set(instances(recipe).map(({n})=>specimen(n.kind)).filter(Boolean))];
+    q('.ss-credit').innerHTML=refs.map(s=>`<button data-original="${s.kind}" aria-pressed="false" title="对照馆藏原图">${s.title} · <span>原图</span></button><a href="${sourceUrl(s)}" target="_blank" rel="noreferrer" aria-label="大都会艺术博物馆 · ${s.number}" title="${s.place} · ${s.date} · ${s.cloth} · ${s.part}"><span>大都会艺术博物馆 · ${s.number}</span>${icon('external')}</a>`).join('');
+    showOriginal(null);
+    const locked=mode==='edge'&&d.edges.every(e=>e.locked);
+    q('.ss-help').textContent=locked?'镜轴固定，可编辑内部原型':'';
     const scroll=body.scrollTop,g=q('.ss-graph'),graphScroll=g?[g.scrollLeft,g.scrollTop]:null;
-    if(tab==='rules')body.innerHTML=tileControls(tile)+rulesMenu(tile);
-    if(tab==='outline')body.innerHTML=`<div class="ss-row">${btn('curve','smooth','曲线',curve)}${btn('curve','sharp','折线',!curve)}<button data-cmd="pop">退一点</button><button data-cmd="clear">清空</button></div>
+    if(tab==='rules')body.innerHTML=rulesMenu(tile)+'<div class="ss-settings">'+tileControls(tile)+'</div>';
+    if(tab==='outline')body.innerHTML=`<div class="ss-row">${btn('curve','smooth','曲线',curve)}${btn('curve','sharp','折线',!curve)}<button data-cmd="pop">撤回一点</button><button data-cmd="clear">清空</button></div>
       ${range(tile,'line','边线',0,12,.5)}
       ${tile.edges.map((k,i)=>`<div class="ss-row"><strong>${i+1}</strong>${btn('smooth',i,k.smooth?'曲线':'折线',k.smooth)}<button data-drop="${i}">删除</button></div>`).join('')}`;
+    if(tab==='outline'&&locked)for(const el of body.querySelectorAll('button'))el.disabled=true;
     if(tab==='motif'){
       const shapes=recipe.nodes.filter(a=>shapeOp(a.op));
       body.innerHTML=`<div class="ss-row">${shapes.map(a=>btn('focus',a.id,operators[a.op]+' '+a.id,n===a)).join('')}</div>
@@ -215,19 +274,15 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     if(tab==='library')body.innerHTML=shelfView(local);
     if(!tab)body.innerHTML='';
     for(const el of body.querySelectorAll('[data-rule-art]'))ruleArtwork(el);
-    for(const el of body.querySelectorAll('[data-fabric-art]')){
-      const demo=patternPreset();Object.assign(chain(demo).fabric,{kind:el.dataset.fabricArt,amount:85,grain:6});
-      Object.assign(chain(demo).tile,{rule:'p1',period:68,line:0});
-      chain(demo).color.palette=color.palette;
-      drawRepeat(el.getContext('2d'),layout(demo),el.width,el.height);
-    }
+    for(const el of body.querySelectorAll('[data-ink-color]'))el.style.backgroundColor=el.dataset.inkColor;
     for(const el of body.querySelectorAll('[data-sample]')){
       const b=el.parentElement.dataset;
       const demo=b.preset!==undefined?patternPreset(+b.preset):b.derive!==undefined?parsePattern(community[+b.derive].payload):parsePattern(local.find(r=>r.id===b.local).payload);
       const spec=layout(demo),ctx=el.getContext('2d'),canvas=tileCanvas(spec,Math.min(1,360/spec.width));
-      const pat=ctx.createPattern(canvas,'repeat'),size=spec.d.band?150:108;
+      const pat=ctx.createPattern(canvas,'repeat'),size=spec.d.band?Math.min(184,el.height*spec.tile.period/spec.height):161;
       pat.setTransform(new DOMMatrix().scale(size*spec.stride/canvas.width,size*spec.height/spec.tile.period/canvas.height));
-      ctx.fillStyle=pat;ctx.fillRect(0,0,el.width,el.height);
+      const height=spec.d.band?size*spec.height/spec.tile.period:el.height;
+      ctx.translate(0,(el.height-height)/2);ctx.fillStyle=pat;ctx.fillRect(0,0,el.width,height);
     }
     for(const elem of body.querySelectorAll('[data-pos]')){
       const [x,y]=elem.dataset.pos.split(',');elem.style.left=x+'px';elem.style.top=y+'px';
@@ -236,6 +291,10 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       const box=q('.ss-graph');box.scrollLeft=graphScroll?.[0]??(box.scrollWidth-box.clientWidth)/2;box.scrollTop=graphScroll?.[1]??0;
     }
     body.scrollTop=last===tab?scroll:0;last=tab;
+    if(keyboard){
+      const same=[...body.querySelectorAll('button')].find(el=>Object.keys(previous.dataset).every(key=>el.dataset[key]===previous.dataset[key]));
+      same?.focus({preventScroll:true});
+    }
     updateActions();
   }
   function tune(input,finish){
@@ -258,6 +317,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       }
       for(const el of input.parentElement.querySelectorAll('input'))if(el!==input)el.value=input.value;
     }
+    if(!q('.ss-original').hidden)showOriginal(null);
     stage.refresh();
     if(finish){
       history(pending);pending=null;
@@ -279,7 +339,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       const old=saved().find(r=>r.id===id&&r.name===title);
       const row=shelf.put({id:old?.id,name:title,kind:'drawing',payload:parsePattern(recipe)});
       name=title;id=row.id;
-      historyRoute();flash('已存入抽屉');if(tab==='library')render();
+      historyRoute();updateActions();flash('已存入抽屉');if(tab==='library')render();
     });
   }
   function historyRoute(){
@@ -288,6 +348,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   }
   async function command(cmd){
     const {tile}=chain(recipe),n=focus();
+    if(cmd==='plus'||cmd==='minus'||cmd==='reset')showOriginal(null);
     if(cmd==='plus'||cmd==='minus'||cmd==='reset')return stage.zoom(cmd==='plus'?1.25:cmd==='minus'?.8:0);
     if(cmd==='fit'){tab='outline';selected=tile.id;return render(true)}
     if(cmd==='undo'||cmd==='redo')return undo(cmd==='redo');
@@ -301,11 +362,10 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       return;
     }
     if(cmd==='remove')return edit(...removeNode(recipe,selected));
-    if(cmd==='close'){tab='';return render()}
     if(cmd==='save')return save();
     if(cmd==='publish')return publish();
     if(cmd==='prev'||cmd==='next')return browse(page+(cmd==='prev'?-1:1));
-    if(cmd==='download'){q('.ss-exports').hidden=!q('.ss-exports').hidden;return}
+    if(cmd==='download'){showFiles(fileMenu.hidden);return}
     if(cmd==='load')return q('[data-file]').click();
     if(cmd==='json')return download(name+'.node.json',packRecipe(current()));
     if(cmd==='svg')return download(name+'.svg',patternSvg(recipe),'image/svg+xml');
@@ -338,8 +398,10 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   }
   function change(b){
     const action=b.dataset,n=focus(),{tile,color,fabric}=chain(recipe);
-    if(action.cmd!=='download')q('.ss-exports').hidden=true;
+    if(action.cmd!=='download')showFiles(false);
+    if(action.original)return showOriginal(b.getAttribute('aria-pressed')==='true'?null:specimen(action.original));
     if(action.cmd)return command(action.cmd);
+    if(!host.contains(b)&&!nav.contains(b))return;
     if(action.tab){
       tab=tab===action.tab?'':action.tab;source=false;wire=null;
       if(tab==='motif'&&!shapeOp(n.op))selected=recipe.nodes.find(a=>a.op==='motif').id;
@@ -367,14 +429,18 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     if(action.local){load(saved().find(r=>r.id===action.local),true);historyRoute();tab='rules';return render(true)}
     if(action.preset!==undefined){
       load({payload:patternPreset(+action.preset),name:titles[+action.preset]},false);
-      historyRoute();tab='rules';return render(true);
+      historyRoute();return render(true);
     }
     const before=structuredClone(recipe);
     if(action.rule&&action.rule!==tile.rule){
       tile.rule=action.rule;tile.edges=[];
       if(domain(tile.rule).band)tile.aspect=65;else tile.aspect=100;
     }
-    if(action.motif)n.kind=action.motif;
+    if(action.motif&&action.motif!==n.kind){
+      n.kind=action.motif;
+      if(specimen(n.kind))n.detail=100;
+      else delete n.detail;
+    }
     if(action.ink)n.ink=+action.ink;
     if(action.flip)n.flip=!n.flip;
     const paint=n.op==='color'&&tab==='nodes'?n:color;
@@ -393,9 +459,16 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   const fail=e=>flash(e.message,true);
   root.addEventListener('click',e=>{
     const b=e.target.closest('button');
-    if(!b||(!host.contains(b)&&!actions.contains(b))){q('.ss-exports').hidden=true;return}
+    if(!b||(!host.contains(b)&&!hud.contains(b))){showFiles(false);return}
     try{change(b)?.catch?.(fail)}catch(error){fail(error)}
   },{signal});
+  const currentRule=q('.ss-current');
+  const hintRule=e=>{
+    const b=e.target.closest('[data-rule]');
+    if(!b||!body.contains(b))return;
+    currentRule.textContent=(e.type==='focusin'||e.type==='pointerover'?b:body.querySelector('[data-rule][aria-pressed=true]')).title;
+  };
+  for(const event of ['focusin','focusout','pointerover','pointerout'])body.addEventListener(event,hintRule,{signal});
   let portDrag=null;
   host.addEventListener('pointerdown',e=>{
     if(!e.target.dataset.out)return;
@@ -435,7 +508,8 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   },{signal});
   window.addEventListener('keydown',e=>{
     if(e.target.matches('textarea,input')||root.querySelector('dialog[open]'))return;
-    if(e.key==='Escape'){wire=null;source=false;q('.ss-exports').hidden=true;render();return}
+    if(e.key==='Escape'&&!q('.ss-original').hidden)return showOriginal(null);
+    if(e.key==='Escape'){wire=null;source=false;showFiles(false);render();return}
     const k=e.key.toLowerCase();
     if(!(e.metaKey||e.ctrlKey)||!['z','y','s'].includes(k))return;
     e.preventDefault();if(k==='s')save();else undo(k==='y'||e.shiftKey);
