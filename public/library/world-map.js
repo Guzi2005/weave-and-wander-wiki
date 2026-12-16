@@ -5,6 +5,7 @@ import {adminCountries,divisionType,divisionHref} from './adm1.js';
 import {worldPeoples,peopleById} from './world-peoples.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {matchTechniques} from './technique-catalog.js';
+import {regionalStamps} from './stamps/catalog.js';
 import {renderCredit,lithuaniaNameReferences,lithuaniaEntryLayer,lithuaniaLayers} from './lithuania-map.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {japanPrefecturesSection,renderJapanDivision} from './japan-divisions.js';
@@ -202,6 +203,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
     if(division){
       const href=divisionHref(countryCode,division);
       const local=records.filter(r=>belongsTo(r,href)).map(recordCard);
+      local.push(...regionalStamps(id));
       return breadcrumbHTML(['地图','#/atlas'],[country.name,'#/region/world-'+countryCode],division.name)+
         `<h1>${esc(division.name)}</h1><p lang="en">${esc(division.nameEn)}</p>
         <dl class="ich-facts" aria-label="元数据"><dt>区域类型</dt><dd>${divisionType(country,division)}</dd><dt>${division.id==='AU-JBT'?'站内代码':'区划代码'}</dt><dd>${esc(division.id)}</dd><dt>档案编号</dt><dd>WW-GEO-${countryCode}-ADM1-${esc(division.id)}</dd></dl>`+
@@ -246,6 +248,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
       href:'#/asset/node-'+node.id+'?preset='+style.id,cover:style.image||node.image});
   }
   local.push(...matchTechniques({region:id}));
+  local.push(...regionalStamps(id));
   const images=pictures.size?'<div class="ap-illustration-grid">'+[...pictures.values()].join('')+'</div>':'';
   const areas=new Map();
   for(const child of children){

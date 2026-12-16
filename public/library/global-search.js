@@ -1,4 +1,5 @@
 import {kamonVariantCode} from './pattern-code.js';
+import {series,stamps,clothing} from './stamps/catalog.js';
 import {patternDirectories,directoryCover} from './pattern-directories.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
 import {recordHref,archiveCode,geography} from './geography.js';
@@ -52,6 +53,12 @@ export function loadSiteIndex() {
       const cover=directoryCover(d,records,r=>r,r=>coverForRecord(r,assets));
       if(cover)items.push({group:'服饰与纹样',title:d.title,sub:'纹样总目',href:recordHref(d.id),
         cover,wanderBucket:'motifs',rich:true,search:fold([d.id,d.title,d.bookTitle].join(' '))});
+    }
+    for(const row of [...series,...stamps,...clothing]){
+      const issuer=row.group||row.examples?.[0].group||row;
+      const sub=[row.examples?'服饰类别':row.date?'邮票':'邮票系列',issuer.country,row.date,row.value].filter(Boolean).join(' · ');
+      items.push({group:'服饰与纹样',title:row.title,sub,href:row.href,cover:row.cover||'',rich:true,
+        search:fold([row.title,row.original,sub,issuer.title,issuer.issuer,row.id,row.place].filter(Boolean).join(' '))});
     }
     const sakuraCodes=new Map(records.filter(r=>r.blackSilkNumber).map(r=>[r.blackSilkNumber,archiveCode(r.id)]));
     for (const r of records) {

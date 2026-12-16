@@ -1,4 +1,5 @@
 import {chinaChildren,chinaDivision} from './china-prefectures.js';
+import {regionalStamps} from './stamps/catalog.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {sichuanChildren} from './sichuan-divisions.js';
 import {guizhouChildren,guizhouDivision,townsIn} from './guizhou-divisions.js';
@@ -19,7 +20,7 @@ export function domesticDirectory(id,knowledge,records){
   const areas=[...new Map(children.map(row=>[row.id,row])).values()].map(row=>({title:row.name,href:'#/region/'+row.id}));
   for(const row of assets.filter(row=>row.category==='地区'))areas.push(recordCard(row));
   const entries=assets.filter(row=>row.category!=='地区').map(recordCard);
-  entries.push(...matchTechniques({region:id}));
+  entries.push(...matchTechniques({region:id}),...regionalStamps(id));
   return (areas.length||!chinaDivision(id)?regionSection(id,'subregions','下一级地区',regionCardGrid(areas)):'')+
     regionSection(id,'local-entries','本地区收录条目',regionCardGrid(entries));
 }
