@@ -1,11 +1,18 @@
 /* Shared navigation for the image library and stamp album. */
-.ap-image-library .ap-image-sources,.stamp-album .stamp-tabs,.stamp-album .stamp-trail,.stamp-album .stamp-meta{
+#view .stamp-album{margin-block-start:0}
+#view .stamp-album .rm-history-row .rm-breadcrumb{flex-wrap:wrap;row-gap:.2rem}
+#view .stamp-album .rm-history-row .rm-breadcrumb>[aria-current]{white-space:normal;max-width:100%}
+#view .stamp-album .page-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:.12em .5em}
+#view .stamp-album .page-title .entry-name{margin:0}
+#view .stamp-album .page-title .entry-inline-names{max-width:100%;min-width:0}
+#view .stamp-album .page-title .entry-inline-names .entry-name{max-width:100%;overflow-wrap:anywhere}
+.ap-image-library .ap-image-sources,.stamp-album .stamp-tabs,.stamp-album .stamp-actions,.stamp-album .stamp-meta{
   display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:1rem 0
 }
 .stamp-album .stamp-tabs{
   padding:.5rem;border:1px solid var(--line);background:#eceee659;border-radius:1rem;margin:1rem 0 2rem
 }
-.ap-image-library .ap-image-sources a,.stamp-album :is(.stamp-tabs,.stamp-trail,.stamp-meta,.ich-facts) a{
+.ap-image-library .ap-image-sources a,.stamp-album :is(.stamp-tabs,.stamp-actions,.stamp-meta,.ich-facts) a{
   display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
   min-height:2.45rem;padding:.4rem .88rem;box-sizing:border-box;
   font:500 .93rem/1.35 var(--sans);text-decoration:none;color:#275b54;
@@ -13,7 +20,7 @@
   transition:background-color .15s,border-color .15s
 }
 .stamp-tabs small{font:500 .78rem/1 var(--sans);font-variant-numeric:tabular-nums;opacity:.8}
-.ap-image-library .ap-image-sources a:hover,.stamp-album :is(.stamp-tabs,.stamp-trail,.stamp-meta,.ich-facts) a:hover{
+.ap-image-library .ap-image-sources a:hover,.stamp-album :is(.stamp-tabs,.stamp-actions,.stamp-meta,.ich-facts) a:hover{
   background:#e4f0e9;border-color:#659e91
 }
 .ap-image-library .ap-image-sources a[aria-current=page],.stamp-album .stamp-tabs a[aria-current=page]{
@@ -22,10 +29,10 @@
 .stamp-album a:focus-visible,.ap-image-library .ap-image-sources a:focus-visible{
   outline:2px solid #15685e;outline-offset:3px
 }
-.ap-image-library .ap-image-kinds a,.stamp-album :is(.stamp-meta,.stamp-trail,.ich-facts) a{
+.ap-image-library .ap-image-kinds a,.stamp-album :is(.stamp-meta,.stamp-actions,.ich-facts) a{
   min-height:2rem;font-size:.85rem;padding:.32rem .65rem;border-radius:.55rem
 }
-.stamp-album .stamp-trail,.stamp-album .stamp-meta{color:var(--ink-soft);font-size:.9rem}
+.stamp-album .stamp-actions,.stamp-album .stamp-meta{color:var(--ink-soft);font-size:.9rem}
 .stamp-album .stamp-meta{margin:.65rem 0 1.35rem}
 .stamp-meta span{margin-right:auto}
 .stamp-album .ich-facts dd a{margin:0 .3rem .3rem 0}
@@ -55,7 +62,14 @@
   filter:drop-shadow(0 3px 5px #312a1c2b)
 }
 .stamp-album h3{font:500 1.05rem/1.6 var(--serif)}
+.stamp-album :is(.ich-craft-windows,.stamp-grid):has(>:nth-child(4):last-child){
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem
+}
+.stamp-album .ich-craft-windows:has(>:nth-child(4):last-child) .ich-craft-window{width:100%}
 @media(max-width:680px){
+  .stamp-album :is(.ich-craft-windows,.stamp-grid):has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #view .stamp-album .page-title .entry-inline-names{flex-basis:100%;font-size:.72em}
+  #view .stamp-album .page-title .entry-inline-names .entry-name{font-size:1em}
   .stamp-album .stamp-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.8rem,1fr));gap:.35rem;padding:.35rem}
   .stamp-album .stamp-tabs a{font-size:.84rem;padding:.45rem .25rem;gap:.25rem;min-height:2.65rem}
   .stamp-album .stamp-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}

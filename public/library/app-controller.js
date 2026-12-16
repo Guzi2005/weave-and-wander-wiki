@@ -64,12 +64,14 @@ export function createProjectLibrary(view,{readOnly=false}={}){
    await instance.map.select(id);
    if(token!==latest||!attached)return;
    lastId=id;
-   document.title=(host.querySelector('h1')?.textContent||(host.querySelector('.ap-directory')?'服饰图鉴':'资料库'))+' · W&W Wiki';
+   const title=host.querySelector('h1 [data-entry-title]')||host.querySelector('h1');
+   document.title=(title?.textContent||(host.querySelector('.ap-directory')?'服饰图鉴':'资料库'))+' · W&W Wiki';
    const asset=id.startsWith('asset:');
-   const trail=asset?[...host.querySelectorAll('.rm-breadcrumb a')].map(link=>link.hash):[];
+   const hasTrail=asset||host.querySelector('.stamp-album');
+   const trail=hasTrail?[...host.querySelectorAll('.rm-breadcrumb a')].map(link=>link.hash):[];
    const activeNav=id==='contribute'?'contribute':id.startsWith('culture:')||trail.includes('#/research')?'research':'atlas';
    document.querySelectorAll('.site-nav [data-nav]').forEach(link=>{if(link.dataset.nav===activeNav)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
-   window.dispatchEvent(new CustomEvent('wiki-library-navigation',{detail:{hash,section:asset?trail.find(href=>href.startsWith('#/assets?type=')||href.startsWith('#/research/'))||trail.find(href=>href==='#/assets'):null}}));
+   window.dispatchEvent(new CustomEvent('wiki-library-navigation',{detail:{hash,section:hasTrail?trail.find(href=>href.startsWith('#/assets?type=')||href.startsWith('#/research/'))||trail.find(href=>href==='#/assets'):null}}));
    const requestedPlate=asset && host.querySelector('[data-selected-illustration]');
    if(requestedPlate)requestedPlate.scrollIntoView({block:'center',behavior:'instant'});
    else scrollTo({top:sameTopic?y:0,behavior:'instant'});

@@ -1,6 +1,8 @@
 import sources from './sources.json' with {type:'json'};
 
 export const topic='#/assets?type=images&topic=stamps';
+const seriesLanguage={cn:'zh-Hans',hk:'zh-Hant',sg:'en',dz:'fr',pe:'es',us:'es',fo:'en',by:'be',ru:'ru',ua:'uk'};
+const names=(lang,text)=>text?[{lang,text}]:[];
 export const series=[
   {id:'cn',title:'民族大团结',original:'中华人民共和国成立五十周年——民族大团结',issuer:'国家邮政局',country:'中国',region:'china'},
   {id:'sg',title:'可峇雅联合申遗',original:'Multinational Inscription of Kebaya',issuer:'SingPost',country:'新加坡',code:'702'},
@@ -12,7 +14,7 @@ export const series=[
   {id:'by',title:'白俄罗斯地方服饰',original:'Беларускія народныя строі',issuer:'Белпошта',country:'白俄罗斯',code:'112'},
   {id:'ru',title:'俄罗斯民族头饰',original:'Культура народов России. Головные уборы',issuer:'Марка',country:'俄罗斯',code:'643'},
   {id:'ua',title:'乌克兰民间服装',original:'Український народний одяг',issuer:'Укрпошта',country:'乌克兰',code:'804'}
-].map(row=>({...row,region:row.region||'world-'+row.code,href:topic+'&series='+row.id}));
+].map(row=>({...row,names:names(seriesLanguage[row.id],row.original),region:row.region||'world-'+row.code,href:topic+'&series='+row.id}));
 
 // Place codes point to current geographic indexes. Historic names stay on the issue.
 export const stamps=[];
@@ -20,7 +22,7 @@ function issue(key,date,edition,rows,extra={}){
   const group=series.find(s=>s.id===key);
   for(const [slug,title,value,place,area,original] of rows){
     const id=key+'-'+slug;
-    stamps.push({id,group,date,edition,title,value,place,area,original,source:sources[id],
+    stamps.push({id,group,names:names(key==='sg'?'ms':seriesLanguage[key],original),date,edition,title,value,place,area,original,source:sources[id],
       cover:'/library/stamps/'+id+'.webp',href:topic+'&stamp='+id,...extra});
   }
 }
@@ -107,9 +109,17 @@ issue('ua','2025','第 215 号小全张 · M',festivals.map(([name,place,area,or
 
 export const stampById=new Map(stamps.map(s=>[s.id,s]));
 export const clothing=[];
+const nativeNames={
+  kebaya:names('ms','Kebaya'),charro:names('es','Traje de charro'),
+  'ru-yar':names('ru','Кокошник'),
+  'hk-chinese':names('zh-Hant','中式傳統袍褂裙褂'),
+  'hk-kwa':names('zh-Hant','新娘裙褂'),'hk-robe':names('zh-Hant','新郎袍褂')
+};
 function garment(id,parent,title,ids,note='',focus='50% 50%'){
   const examples=ids.split(' ').map(key=>stampById.get(key));
-  clothing.push({id,parent,title,examples,note,focus,cover:examples[0].cover,href:topic+'&dress='+id});
+  const first=examples[0];
+  const variants=nativeNames[id]??(id===first.id?first.names:!parent&&first.group.title===title?first.group.names:[]);
+  clothing.push({id,parent,title,names:variants,examples,note,focus,cover:examples[0].cover,href:topic+'&dress='+id});
 }
 garment('hk-wedding',null,'香港婚礼服饰','hk-140 hk-180','香港邮政在同一组邮票中画出两种婚礼场景。拜堂的新人身穿裙褂和袍褂，交换戒指的新人则穿着婚纱和西式礼服。');
 garment('hk-chinese','hk-wedding','中式传统袍褂裙褂','hk-140');
@@ -129,7 +139,7 @@ garment('fo-breeches','fo-men','及膝裤','fo-871','裤脚收在膝下，侧边
 garment('fo-stockings','fo-men','蓝色长袜','fo-871','蓝袜从黑色裤脚延伸到鞋口，膝下可见一小束彩色流苏。','50% 75%');
 garment('fo-hat','fo-men','男式折帽','fo-895','深红色帽身上宽下窄，侧面能看到沿帽口折起的深色边。','50% 5%');
 garment('ru-headwear',null,'俄罗斯民族头饰','ru-yar ru-mos ru-tve ru-niz','四枚邮票在人物侧像旁另绘头饰，便于对照佩戴时的轮廓和头饰本身的构造。');
-for(const s of stamps.filter(s=>s.group.id==='ru'))garment(s.id,'ru-headwear',s.id==='ru-yar'?'科科什尼克头冠':s.title,s.id,s.place+'，19 世纪'+(s.id==='ru-tve'?'后半叶':'中期')+'。'+s.original+'。');
+for(const s of stamps.filter(s=>s.group.id==='ru'))garment(s.id,'ru-headwear',s.id==='ru-yar'?'科科什尼克头冠':s.title,s.id,s.place+'，19 世纪'+(s.id==='ru-tve'?'后半叶':'中期')+'。');
 const belarus=stamps.filter(s=>s.group.id==='by');
 garment('by-costume',null,'白俄罗斯地方服饰',['by-malaryta',...belarus.map(s=>s.id).filter(id=>id!=='by-malaryta')].join(' '));
 for(const s of belarus)garment(s.id,'by-costume',s.title,s.id);
@@ -138,7 +148,7 @@ garment('ua-kursk','ua-costume','库尔斯克节庆服饰','ua-2139 ua-2142 ua-2
 garment('ua-belgorod','ua-costume','别尔哥罗德节庆服饰','ua-2140 ua-2144 ua-2145');
 garment('ua-kuban','ua-costume','库班节庆服饰','ua-2141 ua-2146 ua-2147');
 
-garment('kebaya',null,'可峇雅（Kebaya）','sg-sulam sg-panjang sg-kotabaru sg-pendek','衣领从后颈沿两侧前襟一直延伸至下摆。穿着者可用纽扣、别针或胸针固定前襟，搭配纱笼、围布或长裤。');
+garment('kebaya',null,'可峇雅','sg-sulam sg-panjang sg-kotabaru sg-pendek','衣领从后颈沿两侧前襟一直延伸至下摆。穿着者可用纽扣、别针或胸针固定前襟，搭配纱笼、围布或长裤。');
 const garmentNotes={
   'sg-panjang':'长衣从前方开襟，传统上用胸针、别针或纽扣固定。票面以两身长衣对照，能看到衣摆与下裙的比例。',
   'sg-kotabaru':'前襟之间有一块长方形的连接片。票上两位穿着者的前胸都能看到这块布片。',
@@ -151,9 +161,9 @@ const garmentNotes={
 for(const [id,note] of Object.entries(garmentNotes)){
   const s=stampById.get(id);
   const kebaya=s.group.id==='sg';
-  garment(id,kebaya?'kebaya':null,s.title,kebaya?id:id+' dz-2089',s.original+' · '+note);
+  garment(id,kebaya?'kebaya':null,s.title,kebaya?id:id+' dz-2089',note);
 }
-garment('charro',null,'查罗礼服（Traje de charro）','us-violin us-guitar us-vihuela us-bass us-trumpet','五位乐手穿着短上衣，领口系着醒目的蝴蝶结。袖口和裤侧排列着银色装饰，宽檐帽的帽沿也缀有花纹。');
+garment('charro',null,'查罗礼服','us-violin us-guitar us-vihuela us-bass us-trumpet','五位乐手穿着短上衣，领口系着醒目的蝴蝶结。袖口和裤侧排列着银色装饰，宽檐帽的帽沿也缀有花纹。');
 
 // The research directory highlights named garments at any depth. The album keeps the full tree.
 const featured=['hk-chinese','ru-yar','kebaya','dz-2086','dz-2087','dz-2088','charro'];

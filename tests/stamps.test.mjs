@@ -27,7 +27,7 @@ test('民族大团结的票序、名称与民族页逐一对应，系列选项�
     assert.ok(render(s.href).includes('#/ethnic/'+s.ethnic));
   }
   for(const group of series){
-    const html=render(group.href);
+    const html=render(group.href).match(/<nav class="stamp-tabs"[^>]*>(.*?)<\/nav>/s)[1];
     assert.equal(html.match(/aria-current="page"/g)?.length,1);
     assert.ok(html.includes('href="'+group.href+'" aria-current="page"'));
   }
@@ -67,7 +67,7 @@ test('服饰部件逐层可达并回链单票，所有页面的一级小节具�
     if(d.parent){
       const parent=clothing.find(p=>p.id===d.parent);
       assert.ok(render(parent.href).includes(d.href));
-      assert.ok(render(d.href).includes(parent.href));
+      assert.ok(render(d.href).replaceAll('&amp;','&').includes(parent.href));
       assert.ok(d.examples.every(s=>parent.examples.includes(s)));
     }
     for(const s of d.examples)assert.ok(render(s.href).includes(d.href));
@@ -80,5 +80,29 @@ test('服饰部件逐层可达并回链单票，所有页面的一级小节具�
       assert.ok(!sections.has(key),key);
       sections.add(key);
     }
+  }
+});
+
+test('专题词条使用站内面包屑和多语标题，目录与影像路径分开',()=>{
+  for(const [query,title,native,lang,root] of [
+    ['dress=kebaya','可峇雅','Kebaya','ms','#/research/techniques'],
+    ['dress=sg-sulam','刺绣可峇雅','Kebaya Sulam','ms','#/research/techniques'],
+    ['dress=ru-yar','科科什尼克头冠','Кокошник','ru','#/research/techniques'],
+    ['dress=charro','查罗礼服','Traje de charro','es','#/research/techniques'],
+    ['series=ua','乌克兰民间服装','Український народний одяг','uk','#/assets?type=images'],
+    ['stamp=by-kobryn','科布林服饰','Кобрынскі строй','be','#/assets?type=images']
+  ]){
+    const html=render(topic+'&'+query);
+    const nav=html.match(/<nav class="rm-breadcrumb".*?<\/nav>/s)[0];
+    assert.ok(nav.includes('href="'+root+'"'));
+    assert.ok(nav.includes('aria-current="page">'+title+'<'));
+    assert.equal(html.match(/aria-label="当前位置"/g).length,1);
+    assert.equal(html.match(/<h1\b/g).length,1);
+    const heading=html.match(/<h1\b.*?<\/h1>/s)[0];
+    assert.ok(heading.includes('data-entry-title>'+title+'<'));
+    assert.ok(heading.includes('entry-inline-names'));
+    assert.ok(heading.includes('lang="'+lang+'"'));
+    assert.ok(heading.includes(native));
+    assert.ok(!nav.includes(native));
   }
 });
