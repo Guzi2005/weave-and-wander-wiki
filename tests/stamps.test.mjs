@@ -148,3 +148,37 @@ test('非遗关联按项目和表现内容双向索引，区分题材和延伸�
     }
   }
 });
+
+test('影像筛选与专题入口分离，专题首页只展示系列，单票在系列内展开',()=>{
+  const gallery=imageLibrary({records:[]},new URLSearchParams('kind=photo')).html;
+  assert.ok(gallery.includes('href="'+topic+'"'));
+  assert.equal(gallery.match(/<select data-gallery-filter>/g).length,2);
+  assert.doesNotMatch(gallery,/option value="[^"]*topic=stamps/);
+  const index=render(topic);
+  assert.equal(index.match(/class="stamp-series-card"/g).length,series.length);
+  assert.doesNotMatch(index,/&stamp=/);
+  for(const g of series){
+    const page=render(g.href);
+    for(const stamp of stamps.filter(s=>s.group===g))assert.equal(page.split('href="'+stamp.href+'"').length,2);
+  }
+});
+
+test('未加载非遗名录时，邮票仍能按编目关系双向检索',async()=>{
+  const {buildRelations}=await import('../public/library/relations.js');
+  const graph=buildRelations({data:{records:[]}});
+  const pair=(a,b)=>{
+    assert.ok(graph.get(a)?.edges.some(e=>e.href===b),a);
+    assert.ok(graph.get(b)?.edges.some(e=>e.href===a),b);
+  };
+  for(const g of series)pair(g.href,topic);
+  for(const s of stamps){
+    pair(s.href,s.group.href);
+    if(s.ethnic)pair(s.href,'#/ethnic/'+s.ethnic);
+    if(s.depicts)pair(s.href,'#/region/'+s.depicts);
+    for(const area of s.area||[])pair(s.href,'#/region/world-'+(area.startsWith('by')?'112':'643')+'/adm1/'+area);
+  }
+  for(const d of clothing){
+    if(d.parent)pair(d.href,clothing.find(p=>p.id===d.parent).href);
+    for(const s of d.examples)pair(s.href,d.href);
+  }
+});

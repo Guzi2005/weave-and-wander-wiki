@@ -2,7 +2,7 @@ import {bookLinkTitle} from './book-link-title.js';
 import {neighborhood,layoutNeighborhood} from './relation-neighborhood.js';
 
 export const relationHref = focus => focus ? '#/relations?' + new URLSearchParams({focus}) : '#/relations';
-const kinds={book:'图书',region:'地域',ethnic:'民族',ensemble:'套装',component:'部件',topic:'专题',pattern:'纹样',institutions:'机构',websites:'站点',exhibitions:'展览',directory:'栏目',category:'类别'};
+const kinds={stamp:'邮票',stampSeries:'邮票系列',book:'图书',region:'地域',ethnic:'民族',ensemble:'套装',component:'部件',topic:'专题',pattern:'纹样',institutions:'机构',websites:'站点',exhibitions:'展览',directory:'栏目',category:'类别'};
 const label=n=>n.kind==='book'?bookLinkTitle(n.label):n.label;
 function el(tag,cls,text){
   const e=document.createElement(tag);

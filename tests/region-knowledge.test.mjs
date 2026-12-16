@@ -25,6 +25,8 @@ test('各字段来源可解析，缺少来源或非法来源协议会阻止加�
 test('省页与民族页从同一分布关系生成双向链接，无反向链接漂移',()=>{
   for(const ethnic of data.ethnicities){
     const ethnicHTML=renderKnowledgeArticle(ethnic.id,knowledge);
+    assert.ok(ethnicHTML.includes(`class="region-cover-title"><h1>${ethnic.name}</h1>`));
+    assert.match(ethnicHTML,/region-cover-legend[\s\S]*data-cover-country="china"[\s\S]*region-cover-switch/);
     for(const edge of ethnic.distribution){
       assert.ok(regionEthnicities(knowledge,edge.region).some(row=>row.id===ethnic.id));
       if(ethnic.id!=='ethnic-01')assert.ok(ethnicHTML.includes(`href="${tagHref(edge.region)}"`));

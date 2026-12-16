@@ -61,7 +61,8 @@ function svgNode(tag,attributes={}){
   return node;
 }
 
-export async function mountAtlasMap(host,{palettePreview=false,footer,credits,cover=false,country='',region='',focusRegion=false,lithuaniaLayer='',onCountry,onRegion}={}){
+export async function mountAtlasMap(host,{palettePreview=false,footer,credits,cover=false,country='',region='',focusRegion=false,lithuaniaLayer='',distributionRegions,onCountry,onRegion}={}){
+  const recorded=distributionRegions&&new Set(distributionRegions);
   const outline=cover&&/^world-\d{3}$/.test(country);
   if(!Object.hasOwn(names,country)&&!gregRegion(country)&&!outline)country='';
   const areaCode=id=>codes[id]||id.slice(6);
@@ -243,7 +244,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       host.dispatchEvent(new CustomEvent('region-map-layer',{bubbles:true}));
     }
     for(const [key,view] of Object.entries(views)){
-      const name=cover&&key==='admin'&&!outline?'行政区划':country==='lithuania'&&key!=='distribution'?lithuaniaLayerLabel(key):view.label||view;
+      const name=cover&&key==='admin'&&!outline?(recorded?'分布记录（省级）':'行政区划'):country==='lithuania'&&key!=='distribution'?lithuaniaLayerLabel(key):view.label||view;
       const b=button(scope,name,'查看'+name,()=>chooseCountry(country,false,key));
       if(view.attribution)b.title=view.attribution;
       b.setAttribute('aria-pressed',String(key===active));
@@ -771,6 +772,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     const legend=document.createElement('div');
     legend.className='av-region-legend';
     for(const path of paths){
+      if(recorded&&!chinaEthno&&!colorFocus&&!recorded.has(path.dataset.region))continue;
       const name=path.dataset.name;
       const item=button(legend,name,'聚焦'+name,()=>activate(path,true));
       item.style.setProperty('--lt-fill',path.style.getPropertyValue('--area-fill'));
@@ -815,7 +817,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       level.paths.forEach((path,index)=>{
         const color=level===base?tint(...divisionTint(path.dataset.region,index)):
           related?relatedColor(parentTint,index):'#d5eae2';
-        path.style.setProperty('--area-fill',color);
+        const muted=recorded&&level===levels[0]&&!recorded.has(path.dataset.region);
+        path.style.setProperty('--area-fill',muted?'#e0e7e4':color);
       });
     }
     if(changed&&legendSlot){

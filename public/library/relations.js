@@ -1,3 +1,5 @@
+import {topic as stampTopic,series,stamps,clothing} from './stamps/catalog.js';
+import {adminCountries,divisionHref} from './adm1.js';
 import {sourceStyles} from './source-styles.js';
 import {stampLinksFor} from './stamps/heritage.js';
 import {ethnicBranches,branchWearables} from './ethnic-branches.js';
@@ -196,6 +198,46 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     }
   }
 
+  // 邮票的编目关系独立于非遗名录，发行地和描绘地区分别连边。
+  add(stampTopic,'民族服饰邮票','topic');
+  for(const group of series){
+    add(group.href,group.title,'stampSeries');
+    connect(group.href,stampTopic,'所属专题','邮票系列');
+    const place=tagHref(group.region);
+    add(place,group.country,'region');
+    connect(group.href,place,'发行地','发行系列');
+  }
+  for(const stamp of stamps){
+    add(stamp.href,stamp.title,'stamp');
+    connect(stamp.href,stamp.group.href,'所属系列','系列邮票');
+    if(stamp.ethnic){
+      const people=tagHref(stamp.ethnic);
+      add(people,stamp.title,'ethnic');
+      connect(stamp.href,people,'描绘民族','相关邮票');
+    }
+    if(stamp.depicts){
+      const place=tagHref(stamp.depicts);
+      add(place,stamp.place,'region');
+      connect(stamp.href,place,'描绘地区','相关邮票');
+    }
+    for(const code of stamp.area||[]){
+      const country=code.startsWith('by')?'112':'643';
+      const row=adminCountries[country].rows.find(r=>r.id.toLowerCase()===code);
+      const href=divisionHref(country,row);
+      if(!nodes.has(href)){
+        add(href,row.name,'region');
+        connect(href,tagHref('world-'+country),'所属国家','下辖地区');
+      }
+      connect(stamp.href,href,'现代地域索引','相关邮票');
+    }
+  }
+  const garments=new Map(clothing.map(d=>[d.id,d]));
+  for(const dress of clothing)add(dress.href,dress.title,'category');
+  for(const dress of clothing){
+    if(dress.parent)connect(dress.href,garments.get(dress.parent).href,'上级服饰','下级服饰');
+    else connect(dress.href,dress.examples[0].group.href,'相关系列','服饰类别');
+    for(const stamp of dress.examples)connect(dress.href,stamp.href,'相关邮票','服饰类别');
+  }
   if(heritage){
     const page=(type,id)=>'#/research/techniques/'+type+'/'+encodeURIComponent(id);
     for(const country of heritage.countries) add(page('country',country.id),country.labelZh||country.label,'ichCountry');
@@ -206,7 +248,6 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       const match=stampLinksFor(entry.id);
       if(match)for(const row of match.rows){
         const type=match.groups.includes(row)?'邮票系列':match.plates.includes(row)?'邮票':'服饰';
-        add(row.href,row.title,type==='服饰'?'category':type==='邮票'?'stamp':'stampSeries');
         connect(href,row.href,(match.project.context?'对照':'相关')+type,match.project.context?'对照非遗项目':'相关非遗项目');
       }
       for(const id of entry.countryIds)connect(href,page('country',id),'列入国家','非遗名录项目');
@@ -267,7 +308,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   // 否则海外资料与节日条目各自成簇，谁也走不到谁。
   const worldMapHref = '#/region/abroad';
   for (const node of [...nodes.values()]) {
-    if (!node.href.startsWith('#/region/world-')) continue;
+    if (!node.href.startsWith('#/region/world-') || node.href.includes('/adm1/')) continue;
     if (!nodes.has(worldMapHref)) add(worldMapHref, '世界地图', 'worldMap');
     connect(node.href, worldMapHref, '收录于世界地图', '收录国家与地区');
   }

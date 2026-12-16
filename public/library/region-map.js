@@ -139,7 +139,8 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
       const {mountAtlasMap}=await import('./atlas-map-view.js');
       if(destroyed||revision!==selectionRevision)return;
       const map=await mountAtlasMap(slot,{
-        country,cover:true,lithuaniaLayer:query.get('layer')||(country==='lithuania'?'ethnic':''),
+        country,cover:true,distributionRegions:knowledge?.ethnicMap.get(current)?.distribution.map(edge=>edge.region),
+        lithuaniaLayer:query.get('layer')||(country==='lithuania'?'ethnic':''),
         onCountry:(_,layer)=>{
           if(destroyed||revision!==selectionRevision)return;
           const [path,search]=location.hash.split('?');
@@ -166,10 +167,9 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     const revision=++selectionRevision,previous=current;
     coverMap?.destroy();coverMap=null;
     const isCountry=/^world-\d{3}$/.test(id);
-    $('.rm-shell').classList.toggle('has-region-cover',isCountry);
+    $('.rm-shell').classList.toggle('has-region-cover',isCountry||!!knowledge?.ethnicMap.has(id));
     $('.rm-shell').classList.toggle('is-contribution-page',id==='contribute');
-    const imageGallery=id==='assets'&&new URLSearchParams(location.hash.split('?')[1]).get('type')==='images';
-    $('.rm-shell').classList.toggle('is-pattern-page',(id==='assets'&&!imageGallery)||id.startsWith('asset:')||id.startsWith('culture:'));
+    $('.rm-shell').classList.toggle('is-pattern-page',id==='assets'||id.startsWith('asset:')||id.startsWith('culture:'));
     current=id;
     $('.rm-shell').classList.toggle('is-asset-page',id==='assets'||id.startsWith('asset:')||id.startsWith('culture:')||id==='contribute');
     hideTip();

@@ -1,6 +1,6 @@
 import {catalogText} from './catalog-type.js';
-import {stampView} from './stamps/pages.js';
-import {topic} from './stamps/catalog.js';
+import {imageNavigation,stampView} from './stamps/pages.js';
+import {breadcrumbHTML} from './breadcrumb.js';
 import {researchEntryHref} from './research-routes.js';
 import {withResearchPresets} from './research-presets.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
@@ -157,9 +157,25 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[]){
     const paging=numPages>1?`<nav class="ap-image-pages" aria-label="影像分页">${page>1?link(page-1,'上一页'):''}<span>第 ${page} / ${numPages} 页</span>${page<numPages?link(page+1,'下一页'):''}</nav>`:'';
     return `<div class="lr-masonry ap-filter-results">${cards||'<p class="ap-empty">当前筛选条件下暂无图像。</p>'}</div>${paging}`;
   }
+  const options=(entries,current)=>[...entries].map(([id,label])=>
+    `<option value="${esc(id)}"${id===current?' selected':''}>${esc(label)}</option>`).join('');
   return {
-    html:`<link rel="stylesheet" href="/library/stamps/pages.css"><section class="ap-image-library"><h1>影像</h1><nav class="ap-image-sources" aria-label="按图像来源筛选"><a href="${topic}">邮票专题 · 民族服饰</a>${[...sources].map(([id,name])=>`<a href="${esc(galleryHref(id,kind))}"${source===id?' aria-current="page"':''}>${esc(name)}</a>`).join('')}</nav><nav class="ap-image-sources ap-image-kinds" aria-label="按图像类型筛选">${KIND_FILTERS.map(([id,name])=>`<a href="${esc(galleryHref(source,id))}"${kind===id?' aria-current="page"':''}>${esc(name)}</a>`).join('')}</nav><div data-gallery-results>${source==='unesco'?'<p role="status">正在加载照片…</p>':results()}</div></section>`,
+    html:`<link rel="stylesheet" href="/library/stamps/pages.css"><section class="ap-image-library">
+      ${breadcrumbHTML(['服饰图鉴','#/assets'],'影像')}
+      <h1 class="image-heading">影像</h1>
+      <div class="image-toolbar">${imageNavigation(false)}
+        <div class="image-filters">
+          <label>来源<select data-gallery-filter>${options(sources,source)}</select></label>
+          <label>类型<select data-gallery-filter>${options(KIND_FILTERS,kind)}</select></label>
+        </div>
+      </div><div data-gallery-results>${source==='unesco'?'<p role="status">正在加载照片…</p>':results()}</div></section>`,
     async mount(root,signal){
+      const filters=root.querySelectorAll('[data-gallery-filter]');
+      for(const select of filters){
+        select.addEventListener('change',()=>{
+          location.hash=galleryHref(filters[0].value,filters[1].value);
+        },{signal});
+      }
       const target=root.querySelector('[data-gallery-results]');
       if(!target)return;
       const needHeritage=!source || source==='unesco';

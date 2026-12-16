@@ -1,0 +1,7 @@
+export function regionCover(country,title,names=''){
+  return `<header class="region-cover">
+    <div class="region-cover-title"><h1>${title}</h1>${names}</div>
+    <div class="region-cover-legend" aria-label="图例"></div>
+    <div class="region-cover-map" data-cover-country="${country}" aria-label="${title}地图"><p role="status">正在加载地图…</p></div>
+    <div class="region-cover-switch"></div></header>`;
+}

@@ -1,3 +1,4 @@
+import {regionCover} from './region-cover.js';
 import countryNames from './country-names.json' with {type:'json'};
 import {overviewColor} from './atlas-colors.js';
 import {japanMap,mapVersionSection} from './map-editions.js';
@@ -261,11 +262,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
   const catalog=(groups.length?regionSection(id,'peoples','民族',regionCardGrid(groups)):'')+
     (id==='world-392'?japanPrefecturesSection():regionSection(id,'subregions',areas.size>1?'地域索引':'下一级地区',areaGrid))+
     regionSection(id,'local-entries','本地区收录条目',regionCardGrid(local,new Set(pictures.keys()))+images);
-  const cover=`<header class="region-cover">
-    <div class="region-cover-title"><h1>${esc(areaLabel)}</h1>${names.map(countryTitleNames).join('')}</div>
-    <div class="region-cover-legend" aria-label="图例"></div>
-    <div class="region-cover-map" data-cover-country="${esc(mapKey)}" aria-label="${esc(areaLabel)}地图"><p role="status">正在加载地图…</p></div>
-    <div class="region-cover-switch"></div></header>`;
+  const cover=regionCover(esc(mapKey),esc(areaLabel),names.map(countryTitleNames).join(''));
   const sources=id==='world-440'?`<details class="region-map-sources"><summary>地图版本与来源</summary>${renderCredit('ethnic')}${renderCredit('county')}<a href="${lithuaniaCountyAtlas}">查看全国行政县地图</a></details>`:country?mapVersionSection(country,code,esc):'';
   return breadcrumbHTML(['地图','#/atlas'],['世界地图','#/region/abroad'],areaLabel)+cover+
     sources+catalog+(id==='world-440'?lithuaniaNameReferences():'')+
