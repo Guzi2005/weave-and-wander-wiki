@@ -74,7 +74,7 @@ test('服饰部件逐层可达并回链单票，所有页面的一级小节具�
   }
   for(const href of pages){
     const html=render(href);
-    const keys=[...html.matchAll(/<section data-ai-section="([^"]+)"><h2>/g)];
+    const keys=[...html.matchAll(/<section\b[^>]*\bdata-ai-section="([^"]+)"[^>]*><h2>/g)];
     assert.ok(keys.length);
     for(const [,key] of keys){
       assert.ok(!sections.has(key),key);
@@ -105,6 +105,19 @@ test('专题词条使用站内面包屑和多语标题，目录与影像路径�
     assert.ok(heading.includes(native));
     assert.ok(!nav.includes(native));
   }
+});
+
+test('邮票发行档案使用站内链接和书签标签，外部资料集中列入引用区',()=>{
+  const page=id=>render(stamps.find(s=>s.id===id).href);
+  const facts=page('ru-yar').match(/<dl class="ich-facts">([\s\S]*?)<\/dl>/)[1];
+  assert.match(facts,/class="wiki-link" href="#\/region\/world-643\/adm1\/ru-yar">雅罗斯拉夫尔州/);
+  assert.match(facts,/class="ap-bookmark-tag" data-primary-tag href="[^"]+">科科什尼克头冠/);
+  assert.doesNotMatch(facts,/https?:\/\//);
+  assert.match(page('cn-10'),/ap-bookmark-tag ap-community-tag/);
+  const hk=page('hk-140');
+  assert.match(hk,/entry-references" data-ai-section="stamp-hk-140:sources"><h2>资料来源/);
+  assert.equal(hk.match(/class="reference-address"/g).length,2);
+  assert.equal(hk.match(/target="_blank" rel="noopener noreferrer"/g).length,2);
 });
 
 test('非遗关联按项目和表现内容双向索引，区分题材和延伸对照',async()=>{

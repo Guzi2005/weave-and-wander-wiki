@@ -67,7 +67,10 @@ test('联邦主体目录与地图边界一一对应',()=>{
   const load=name=>JSON.parse(readFileSync(new URL('../public/library/'+name,import.meta.url)));
   const rows=load('russia-directory.json');
   assert.deepEqual(rows,load('russia.geo.json').features.map(f=>f.properties));
+  assert.equal(rows.find(row=>row.id==='RU-KYA').name,'克拉斯诺亚尔斯克边疆区');
+  assert.equal(rows.find(row=>row.id==='RU-YAR').name,'雅罗斯拉夫尔州');
   for(const row of rows){
+    assert.doesNotMatch(row.name,/[諾亞爾邊區貝維達國羅奧倫]/);
     const html=renderWorldArticle('world-643-'+row.id.toLowerCase(),{});
     assert.ok(html.includes('WW-GEO-643-ADM1-'+row.id));
   }

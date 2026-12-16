@@ -1,12 +1,14 @@
 import {adminCountries,divisionHref} from '../adm1.js';
 import {breadcrumbHTML} from '../breadcrumb.js';
-import {namedTitle,additionalNames} from '../web-reference.js';
+import {namedTitle,additionalNames,webReference} from '../web-reference.js';
 import {topic,stamps,series,clothing,directoryClothing,stampById} from './catalog.js';
 import {heritageFor} from './heritage.js';
 import {relationHref} from '../relation-entry.js';
 
 // Only use catalog values in HTML. URL parameters select records by exact ID.
 const link=(href,title)=>`<a href="${href}">${title}</a>`;
+const wikiLink=(href,title)=>`<a class="wiki-link" href="${href}">${title}</a>`;
+const tag=(href,title,community=false)=>`<a class="ap-bookmark-tag${community?' ap-community-tag':''}" data-primary-tag href="${href}">${title}</a>`;
 const entry=row=>link(row.href,row.title);
 const dressById=new Map(clothing.map(d=>[d.id,d]));
 const section=(id,key,title,body)=>`<section data-ai-section="${id}:${key}"><h2>${title}</h2>${body}</section>`;
@@ -14,9 +16,9 @@ const imagePath=[['服饰图鉴','#/assets'],['影像','#/assets?type=images']];
 const albumPath=[...imagePath,['民族服饰邮票',topic]];
 const researchPath=[['研究资料','#/research'],['技艺与目录','#/research/techniques']];
 const crumb=row=>[row.title,row.href];
-function heading(path,{title,names}){
+function heading(path,{title,names},tags=''){
   return breadcrumbHTML(...path,title)+
-    `<header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row"><h1 class="page-title"><span data-entry-title>${namedTitle(title,names)}</span>${additionalNames(title,names,{inline:true})}</h1></div></div></header>`;
+    `<header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row"><h1 class="page-title"><span data-entry-title>${namedTitle(title,names)}</span>${additionalNames(title,names,{inline:true})}</h1></div>${tags?`<div class="mp-asset-links">${tags}</div>`:''}</div></header>`;
 }
 const related=(...rows)=>`<div class="stamp-actions">${rows.map(entry).join('')}</div>`;
 function heritageSection(row,id){
@@ -35,6 +37,17 @@ function circles(rows){
   return `<div class="ich-craft-windows">${rows.map(d=>`<a class="ich-craft-window" href="${d.href}">
     <span class="ich-craft-aperture"><img src="${d.cover}" style="object-position:${d.focus}" alt=""></span>${d.title}</a>`).join('')}</div>`;
 }
+function references(id,examples){
+  const sources=new Map();
+  for(const s of examples){
+    const commons=s.source.startsWith('https://commons.wikimedia.org/');
+    const title=commons?decodeURIComponent(s.source.split('/wiki/')[1]).replaceAll('_',' '):s.group.title;
+    sources.set(s.source,{url:s.source,title,site:s.credit||(commons?'Wikimedia Commons':s.group.issuer)});
+    if(s.reference)sources.set(s.reference,{url:s.reference,title:s.referenceTitle||'乌克兰邮政 · 库尔斯克全张'});
+  }
+  const items=[...sources.values()].map(source=>`<li>${webReference(source)}</li>`).join('');
+  return `<section class="ap-detail-section entry-references" data-ai-section="${id}:sources"><h2>资料来源</h2><ol>${items}</ol></section>`;
+}
 function dressPage(d){
   const parents=[];
   for(let p=dressById.get(d.parent);p;p=dressById.get(p.parent))parents.unshift(p);
@@ -44,43 +57,39 @@ function dressPage(d){
   const lineage=[...parents,d];
   const root=lineage.findIndex(row=>directoryClothing.includes(row));
   const path=root<0?[...albumPath,[group.title+'邮票',group.href],...parents.map(crumb)]:[...researchPath,...parents.slice(root).map(crumb)];
-  const sources=new Map();
-  for(const s of d.examples){
-    if(s.reference)sources.set(s.reference,s.referenceTitle||'乌克兰邮政 · 库尔斯克全张');
-    sources.set(s.source,s.credit?s.credit+' · '+s.edition:s.title);
-  }
   const more=[{...group,title:'查看系列邮票'}];
   if(root>0)more.unshift(lineage[root-1]);
-  const refs=[...sources].map(([url,label])=>`<li>${link(url,label)}</li>`).join('');
   return heading(path,d)+
     (d.note?section(id,'detail','穿戴与形制',`<p>${d.note}</p>`):'')+
     (children.length?section(id,'parts',d.id==='kebaya'?'款式':d.parent?'服装部件':'相关服饰',circles(children)):'')+
     heritageSection(d,id)+section(id,'stamps','相关邮票',pictures(d.examples)+related(...more))+
-    section(id,'sources','参考资料与注释',`<ol>${refs}</ol>`);
+    references(id,d.examples);
 }
 function district(code){
   const country=code.startsWith('by')?'112':'643';
   const row=adminCountries[country].rows.find(r=>r.id.toLowerCase()===code);
-  return link(divisionHref(country,row),row.name);
+  return wikiLink(divisionHref(country,row),row.name);
 }
 function stampPage(s){
   const g=s.group;
   const examples=clothing.filter(d=>d.examples.includes(s));
   const field=(title,value)=>value?`<dt>${title}</dt><dd>${value}</dd>`:'';
-  const facts=field('系列',entry(g))+field('组别',s.edition)+
-    field('发行者',link(g.region==='china'?'#/regions':'#/region/'+g.region,g.country)+' '+g.issuer)+field('发行时间',s.date)+
-    field('主题',g.title)+field('民族',s.ethnic&&link('#/ethnic/'+s.ethnic,s.title))+
-    field('票面面值',s.value)+field('编号',s.number|| (g.id==='fo'?'FO '+s.id.slice(3):g.id==='ua'?'№ '+s.id.slice(3):null))+
-    field('描绘地区',s.depicts?link('#/region/'+s.depicts,s.place):s.place)+field('现代地域索引',s.area?.map(district).join(' '))+
-    field('设计',g.id==='fo'?'Edward Fuglø':s.artist)+field('服饰类别',examples.map(entry).join(' '))+
-    field('图像来源',link(s.source,s.credit||'Wikimedia Commons · 文件与署名'))+
-    field('发行资料',s.reference&&link(s.reference,s.referenceTitle||'乌克兰邮政 · 库尔斯克全张'));
+  const tags=tag('#/assets?type=images','图像')+tag(topic,'民族服饰邮票')+
+    (s.ethnic?tag('#/ethnic/'+s.ethnic,s.title,true):'');
+  const facts=field('系列',wikiLink(g.href,g.title))+field('组别',s.edition)+
+    field('发行地',wikiLink(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
+    field('发行者',g.issuer)+field('发行时间',s.date)+
+    field('面值',s.value)+field('编号',s.number|| (g.id==='fo'?'FO '+s.id.slice(3):g.id==='ua'?'№ '+s.id.slice(3):null))+
+    field('描绘地区',s.depicts?wikiLink('#/region/'+s.depicts,s.place):s.place)+field('现代地域索引',s.area?.map(district).join(' '))+
+    field('设计',g.id==='fo'?'Edward Fuglø':s.artist)+
+    field('服饰类别',examples.length?`<div class="mp-asset-links">${examples.map(d=>tag(d.href,d.title)).join('')}</div>`:'');
   const members=stamps.filter(row=>row.group===g);
   const start=Math.max(0,Math.min(members.length-7,members.indexOf(s)-3));
   const nearby=(members.length>13?members.slice(start,start+7):members).filter(row=>row!==s);
-  return heading([...albumPath,crumb(g)],s)+
+  return heading([...albumPath,crumb(g)],s,tags)+
     section('stamp-'+s.id,'issue','发行档案',`<div class="stamp-detail"><a href="${s.cover}" target="_blank" rel="noopener" aria-label="查看完整票图"><img src="${s.cover}" alt="${s.title}，${s.value}"></a><dl class="ich-facts">${facts}</dl></div>`)+
-    heritageSection(s,'stamp-'+s.id)+section('stamp-'+s.id,'related','同系列邮票',pictures(nearby)+related(g));
+    heritageSection(s,'stamp-'+s.id)+section('stamp-'+s.id,'related','同系列邮票',pictures(nearby))+
+    references('stamp-'+s.id,[s]);
 }
 function album(group){
   const selection=group?[group]:series;
