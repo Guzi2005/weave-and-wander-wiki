@@ -41,5 +41,5 @@
 - [侗族票](http://127.0.0.1:4318/#/assets?type=images&topic=stamps&stamp=cn-12)与[侗族大歌](http://127.0.0.1:4318/#/research/techniques/element/00202)仅有民族对应，票图不能确认演唱形式。优先核对上表的服饰项目。
 - [秘鲁两枚舞蹈邮票](http://127.0.0.1:4318/#/assets?type=images&topic=stamps&series=pe)已有舞名和地名，缺少安卡什大区及当地城市的站内区划入口。可先查舞服专名。科龙戈的 Pallas 与站内[秘鲁中南部沿海的 Pallitas](http://127.0.0.1:4318/#/research/techniques/element/01309)名称相近，但地点与项目题名有别。
 - [乌克兰系列](http://127.0.0.1:4318/#/assets?type=images&topic=stamps&series=ua)的 2141、2146、2147 三枚标注库班。需取得更具体的地点依据，保留历史地名，暂缓指定现代行政区。
-- [香港系列](http://127.0.0.1:4318/#/assets?type=images&topic=stamps&series=hk)其余四枚表现过大礼、切婚礼蛋糕、双喜与龙凤、婚礼钟声。可核对婚俗和纹样主题，保留现有两枚婚服图的专名关联范围。
+- [香港系列](http://127.0.0.1:4318/#/assets?type=images&topic=stamps&series=hk)于 2026-12-17 更新。按邮折和发行通告补录过大礼、拜堂与合卺。中式婚服关联一元四角单票和十元小型张，三枚纯西式单票已撤下。
 - [阿尔及利亚卡夫坦](http://127.0.0.1:4318/#/assets?type=images&topic=stamps&stamp=dz-2087)已有本国礼服项目关联。[摩洛哥卡夫坦](http://127.0.0.1:4318/#/research/techniques/element/02077)可供跨地区比较，不能仅凭同名并入。

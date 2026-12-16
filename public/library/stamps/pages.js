@@ -49,14 +49,16 @@ function circles(rows){
   return `<div class="ich-craft-windows">${rows.map(d=>`<a class="ich-craft-window" href="${d.href}">
     <span class="ich-craft-aperture"><img src="${d.cover}" style="object-position:${d.focus}" alt=""></span>${d.title}</a>`).join('')}</div>`;
 }
-function references(id,examples){
+function references(id,examples,reading){
   const sources=new Map();
   for(const s of examples){
     const commons=s.source.startsWith('https://commons.wikimedia.org/');
     const title=commons?decodeURIComponent(s.source.split('/wiki/')[1]).replaceAll('_',' '):s.group.title;
     sources.set(s.source,{url:s.source,title,site:s.credit||(commons?'Wikimedia Commons':s.group.issuer)});
+    if(s.reading)sources.set(s.reading.url,s.reading);
     if(s.reference)sources.set(s.reference,{url:s.reference,title:s.referenceTitle||'乌克兰邮政 · 库尔斯克全张'});
   }
+  if(reading)sources.set(reading.url,reading);
   const items=[...sources.values()].map(source=>`<li>${webReference(source)}</li>`).join('');
   return `<section class="ap-detail-section entry-references" data-ai-section="${id}:sources"><h2>资料来源</h2><ol>${items}</ol></section>`;
 }
@@ -93,6 +95,7 @@ function stampPage(s){
     field('发行者',g.issuer)+field('发行时间',s.date)+
     field('面值',s.value)+field('编号',s.number|| (g.id==='fo'?'FO '+s.id.slice(3):g.id==='ua'?'№ '+s.id.slice(3):null))+
     field('描绘地区',s.depicts?wikiLink('#/region/'+s.depicts,s.place):s.place)+field('现代地域索引',s.area?.map(district).join(' '))+
+    field('邮票尺寸',s.size)+field('小型张尺寸',s.sheetSize)+
     field('发行量',s.volume?s.volume+' 万枚':'')+field('原画',s.artwork)+field('设计',g.id==='fo'?'Edward Fuglø':s.artist)+
     field('服饰类别',examples.length?`<div class="mp-asset-links">${examples.map(d=>tag(d.href,d.title)).join('')}</div>`:'');
   const members=stamps.filter(row=>row.group===g);
@@ -100,6 +103,7 @@ function stampPage(s){
   const nearby=(members.length>13?members.slice(start,start+7):members).filter(row=>row!==s);
   return heading([...albumPath,crumb(g)],s,tags,g)+
     section('stamp-'+s.id,'issue','发行档案',`<div class="stamp-detail"><button class="stamp-zoom" type="button" aria-haspopup="dialog" aria-label="查看完整票图"><img src="${s.cover}" alt="${s.title}，${s.value}"></button><dl class="ich-facts">${facts}</dl></div>`)+
+    (s.description?section('stamp-'+s.id,'custom',s.subject,`<p>${s.description}</p>`):'')+
     heritageSection(s,'stamp-'+s.id)+section('stamp-'+s.id,'related','同系列邮票',pictures(nearby))+
     references('stamp-'+s.id,[s]);
 }
@@ -137,7 +141,9 @@ function album(group,issuer){
       const plates=rows.filter(s=>s.edition===set);
       return section('series-'+group.id,'issue-'+plates[0].id,set,pictures(plates));
     }).join('')+
-    heritageSection(group,'series-'+group.id);
+    (group.introduction?section('series-'+group.id,'customs','中式婚嫁礼仪',`<p>${group.introduction}</p>`):'')+
+    heritageSection(group,'series-'+group.id)+
+    (group.reading?references('series-'+group.id,rows,group.reading):'');
 }
 export function stampView(params){
   const stamp=stampById.get(params.get('stamp'));

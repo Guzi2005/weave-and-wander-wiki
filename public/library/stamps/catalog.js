@@ -105,11 +105,29 @@ issue('us','2022-07-15','查罗礼服与乐手',[
 ],{source:'https://about.usps.com/newsroom/national-releases/2022/0111-usps-reveals-more-stamps-for-2022.htm',
  credit:'© 2022 USPS · 发行图',reference:'https://about.usps.com/postal-bulletin/2022/pb22599/html/info_002.htm',
  referenceTitle:'美国邮政 · 第 22-22 号公告',artist:'Rafael López',place:'墨西哥',depicts:'world-484'});
-issue('hk','2013-07-23','中西婚俗 · 全套六枚',[
-  [140,'中式裙褂与袍褂','1.40 HKD'],[180,'西式婚纱与礼服','1.80 HKD'],
-  [240,'过大礼','2.40 HKD'],[250,'切婚礼蛋糕','2.50 HKD'],[300,'双喜与龙凤','3 HKD'],[500,'婚礼钟声','5 HKD']
-],{source:'https://georgehbalazs.com/wp-content/uploads/2024/02/2011-Chinese-Western-Wedding-Customs-Postage-Stamps.pdf#page=4',
-  credit:'香港邮政邮折 · 第 4 页实票扫描',reference:'https://stamps.hongkongpost.hk/filemanager/newsletter/tc/2013/6/20130626a.pdf#page=1',referenceTitle:'香港邮政 · 发行通告'});
+const weddingFolder='https://georgehbalazs.com/wp-content/uploads/2024/02/2011-Chinese-Western-Wedding-Customs-Postage-Stamps.pdf#page=';
+const weddingIssue={
+  artist:'陈超宏（Eric Chan）',
+  reference:'https://stamps.hongkongpost.hk/filemanager/newsletter/tc/2013/6/20130626a.pdf#page=1',
+  referenceTitle:'香港邮政 · 《中西婚嫁习俗》发行通告，第 1 页',
+  reading:{url:weddingFolder+2,title:'香港邮政 · 邮折第 2 页，票面图案与婚俗'}
+};
+for(const [slug,title,value,subject,description] of [
+  [140,'中式裙褂与袍褂','1.40','拜堂与婚服','拜堂时，新娘穿裙褂，新郎穿袍褂。裙褂上的龙凤纹寄托着对新人百年好合的祝愿。两人身后的「囍」字剪纸和大红灯笼点明了婚礼场景。'],
+  [240,'过大礼','2.40','订亲礼物','「过大礼」是订亲仪式。男家把礼金、礼饼、椰子和茶叶等送到女家，两家借此正式订立婚约。票面把盛放礼物的多层礼盒画在前景。'],
+  [300,'双喜与龙凤','3','合卺与祝愿','「囍」字下方的金色剪影是一对新人，二人举杯同饮合卺酒，寓意结为夫妻、永不分离。两侧的龙凤纹与红底相衬，取龙凤呈祥之意。'],
+  [1000,'十元小型张','10','婚服与龙凤手镯','小型张以大红为底。左上方悬着红灯笼，左下方是一对龙凤手镯。中式婚服从齿孔内延伸到下方边纸，能看到新娘长裙上的龙凤纹和新郎袍服的下摆。']
+]){
+  const sheet=slug===1000,page=sheet?3:4;
+  issue('hk','2013-07-23',sheet?'邮票小型张':'中式婚俗 · 单票选录',[[slug,title,value+' HKD']],{
+    ...weddingIssue,subject,description,source:weddingFolder+page,credit:'香港邮政邮折 · 第 '+page+' 页实票扫描',
+    size:sheet?'100 × 40 毫米':'28 × 45 毫米',sheetSize:sheet?'135 × 90 毫米':undefined
+  });
+}
+Object.assign(series.find(g=>g.id==='hk'),{
+  introduction:'「執子之手，與子偕老」是香港邮政印在邮折上的题句。婚礼让新人在亲友见证下结为夫妻。各地婚俗随生活环境而异，香港至今保留着过大礼、拜堂等中式礼仪。这组邮票用红、金两色描绘订亲、拜堂与合卺。原套六枚单票，这里选录中式婚俗三枚，另收同日发行的十元小型张。',
+  reading:{url:weddingFolder+5,title:'香港邮政 · 邮折第 5 页，婚嫁习俗题记'}
+});
 issue('fo','2016-09-26','Ⅰ · 上装',[
   [835,'女装胸片与银链','17 DKK'],[836,'男装背心与针织外套','20 DKK']
 ],{source:'https://en.stamps.fo/ShopItem/FAROEISLANDS/0/PPA000916',credit:'Posta · 官方电子票图'});
@@ -169,11 +187,11 @@ function garment(id,parent,title,ids,note='',focus='50% 50%'){
   const variants=nativeNames[id]??(id===first.id?first.names:!parent&&first.group.title===title?first.group.names:[]);
   clothing.push({id,parent,title,names:variants,examples,note,focus,cover:examples[0].cover,href:topic+'&dress='+id});
 }
-garment('hk-wedding',null,'香港婚礼服饰','hk-140 hk-180','香港邮政在同一组邮票中画出两种婚礼场景。拜堂的新人身穿裙褂和袍褂，交换戒指的新人则穿着婚纱和西式礼服。');
-garment('hk-chinese','hk-wedding','中式传统袍褂裙褂','hk-140');
-garment('hk-kwa','hk-chinese','新娘裙褂','hk-140','新娘的裙褂以红色为底，饰有金色龙凤纹。香港邮政在发行通告中将龙凤与吉祥、百年好合的祝愿联系起来。');
-garment('hk-robe','hk-chinese','新郎袍褂','hk-140','新郎身着深色袍褂，红色绸带在胸前结成大花。');
-garment('hk-western','hk-wedding','西式婚服','hk-180','新娘身穿白色婚纱，手持捧花。新郎的白色礼服配有灰色领结。');
+const weddingExamples='hk-140 hk-1000';
+garment('hk-wedding',null,'香港婚礼服饰',weddingExamples,'香港邮政《中西婚嫁习俗》以拜堂时的新人展示中式婚服。新娘裙褂上的龙凤纹，也见于小型张左下方成对的手镯。');
+garment('hk-chinese','hk-wedding','中式传统袍褂裙褂',weddingExamples,'新娘穿裙褂，新郎穿袍褂。一元四角邮票以两人相向拜堂的姿态展示衣袖和前襟，十元小型张则从正面画出整套婚服。');
+garment('hk-kwa','hk-chinese','新娘裙褂',weddingExamples,'新娘上穿对襟褂，下穿长裙。红地上的龙凤纹从上褂延续到裙身，寓意尊贵吉祥、百年好合。');
+garment('hk-robe','hk-chinese','新郎袍褂',weddingExamples,'新郎在长袍外罩深色短褂，胸前系红色大花。小型张上，短褂下缘露出的红色袍身一直垂至脚面。');
 garment('fo-costume',null,'法罗群岛民族服装','fo-894 fo-895 fo-835 fo-836 fo-870 fo-871','三组邮票把同一套服装分成上装、下装和帽饰。每组各有一枚女装和一枚男装。');
 garment('fo-women','fo-costume','法罗群岛女装','fo-894 fo-835 fo-870');
 garment('fo-men','fo-costume','法罗群岛男装','fo-895 fo-836 fo-871');

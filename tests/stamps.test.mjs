@@ -134,8 +134,8 @@ test('邮票发行档案使用站内链接和书签标签，外部资料集中�
   assert.match(page('cn-10'),/ap-bookmark-tag ap-community-tag/);
   const hk=page('hk-140');
   assert.match(hk,/entry-references" data-ai-section="stamp-hk-140:sources"><h2>资料来源/);
-  assert.equal(hk.match(/class="reference-address"/g).length,2);
-  assert.equal(hk.match(/target="_blank" rel="noopener noreferrer"/g).length,2);
+  assert.equal(hk.match(/class="reference-address"/g).length,3);
+  assert.equal(hk.match(/target="_blank" rel="noopener noreferrer"/g).length,3);
 });
 
 test('非遗关联按项目和表现内容双向索引，区分题材和延伸对照',async()=>{
@@ -216,4 +216,24 @@ test('印制局七套邮票按票序编排，民族名与票名分别著录',()=
   assert.equal(dance[10].title,'苗族芦笙舞');
   assert.ok(render(dance[10].href).includes('s53.jpg'));
   assert.deepEqual(issues.filter(s=>s.group.id==='xj119').map(s=>s.title),['戈壁绿洲','油田、天池','天山牧场']);
+});
+
+test('香港婚俗选录三枚中式单票与十元小型张，邮折原文按页引用',()=>{
+  const rows=stamps.filter(s=>s.group.id==='hk');
+  assert.deepEqual(rows.map(s=>s.id),['hk-140','hk-240','hk-300','hk-1000']);
+  const group=render(rows[0].group.href);
+  for(const page of [2,3,4,5])assert.ok(group.includes('pdf#page='+page));
+  assert.match(group,/執子之手，與子偕老/);
+  assert.doesNotMatch(group,/西式婚服|切婚礼蛋糕|婚礼钟声|全套六枚/);
+  assert.match(render(rows[1].href),/礼金、礼饼、椰子和茶叶/);
+  assert.match(render(rows[2].href),/合卺酒/);
+  const sheet=rows[3];
+  assert.ok(sheet.source.endsWith('#page=3'));
+  assert.match(render(sheet.href),/龙凤手镯/);
+  assert.ok(!clothing.some(d=>d.id==='hk-western'));
+  for(const id of ['hk-chinese','hk-wedding','hk-kwa','hk-robe']){
+    const d=clothing.find(d=>d.id===id);
+    assert.deepEqual(d.examples,[rows[0],sheet]);
+    assert.ok(render(sheet.href).includes(d.href));
+  }
 });
