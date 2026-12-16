@@ -15,12 +15,13 @@ export function motion({nodes,root},bounds,forces){
     const weight=(contact?.12:tree?.032:.009)/Math.max(1,Math.max(degree.get(a),degree.get(b))/12);
     return {a,b,length,weight};
   });
-  let held;
+  let held,anchors=bounds.anchors;
   for(const n of nodes){
     n.vx=n.vy=0;
     n.homeX=n.x;n.homeY=n.y;
   }
   function drag(n,x,y){
+    anchors=null;
     held=n;
     n.px=x;n.py=y;n.vx=n.vy=0;
   }
@@ -87,6 +88,7 @@ export function motion({nodes,root},bounds,forces){
     }
     for(const n of nodes){
       if(n===held)continue;
+      if(anchors?.has(n.href)){n.vx=n.vy=0;continue}
       const damping=.79/Math.max(1,Math.hypot(n.vx,n.vy)/24);
       if(n===root){
         n.vx=(n.x-n.px)*.22;n.vy=(n.y-n.py)*.22;

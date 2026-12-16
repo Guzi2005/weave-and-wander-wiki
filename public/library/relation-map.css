@@ -75,7 +75,7 @@
 #view .kg-heading .rm-breadcrumb{margin:0;min-width:0;overflow-wrap:anywhere}
 #view .relation-map .kg-workspace{height:max(16rem,calc(100dvh - var(--kg-top,9rem) - 8px));display:flex;flex-direction:column;margin:0;padding:0;border:0}
 #view .kg-workspace .kg-viewport{flex:1;min-height:0;margin:0;height:auto}
-#view .kg-workspace .kg-info{padding:.35rem .25rem;flex:none}
+#view .kg-workspace .kg-info{padding:.35rem .25rem;flex:none;min-height:calc(1.6em + 1.2rem);box-sizing:border-box}
 #view .kg-workspace .kg-selection{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #view .kg-workspace .kg-info button,#view .relation-map .kg-header>button:not(.kg-icon){background:none;border:0;color:var(--sage);font-size:13px;padding:.25rem;cursor:pointer}
 #view .kg-heading input[type=search]{width:min(100%,19rem);border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);border-radius:0;padding:.5rem 0;font:14px var(--sans)}
@@ -156,7 +156,7 @@
 #view .kg-viewport .kg-page button{border:0;background:none;font:26px/1 var(--sans);padding:3px 6px;border-radius:50%}
 #view .kg-place[aria-expanded=false]::after{background-color:transparent}
 #view .kg-word:not(.kg-place)[aria-expanded] .kg-ethnonym{
-  --cell:1.48em;
+  --cell:1.04em;
   --toggle-icon:url('/library/icons/tabler/plus.svg');
   position:relative;
   padding-right:calc(.4em + var(--cell));
@@ -172,7 +172,7 @@
 #view .kg-word:not(.kg-place)[aria-expanded] .kg-ethnonym::before{border-left:1px solid color-mix(in srgb,currentColor 36%,transparent)}
 #view .kg-word:not(.kg-place)[aria-expanded] .kg-ethnonym::after{
   background:currentColor;
-  mask:var(--toggle-icon) center / 1em no-repeat;
+  mask:var(--toggle-icon) center / .76em no-repeat;
 }
 
 @media(max-width:599px){

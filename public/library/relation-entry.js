@@ -1,6 +1,6 @@
 import {bookLinkTitle} from './book-link-title.js';
 import {wall} from './relation-wall.js';
-import {arrange,defaultForces} from './relation-layout.js';
+import {arrange,defaultForces,growEthnicBranch} from './relation-layout.js';
 import {neighborhood} from './relation-neighborhood.js';
 
 export const relationHref = focus => focus ? '#/relations?' + new URLSearchParams({focus}) : '#/relations';
@@ -265,7 +265,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     const capacity=Math.max(80,Math.floor(area/4400));
     const limit=Math.max(12,Math.floor(area/11500));
     const before=animate&&model?new Map(model.nodes.map(n=>[n.href,{x:n.px*scale,y:n.py*scale,r:n.r*n.mag*scale}])):null;
-    const previous=selected?.href;
+    const previous=selected?.href,priorModel=model;
     const anchor=before&&!graph.get(root).catalog&&x>0&&y>0;
     drag=null;artwork?.stop();
     const secondaryLimit=Math.max(6,Math.min(18,Math.floor(limit*.48)));
@@ -274,13 +274,15 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     counter.value=last+' 层';less.disabled=last<=1;
     page%=model.pages;
     const layout=before&&clicked&&mode.value==='auto'&&bounds.layout==='扇形'?'fan':mode.value;
-    bounds=arrange(model,width,layout,forces,before);
+    const local=before&&clicked&&growEthnicBranch(model,priorModel,bounds,clicked,{x,y,scale,width,height:box.clientHeight});
+    bounds=local||arrange(model,width,layout,forces,before);
     if(!full&&!before)box.style.height=Math.max(320,Math.min(690,bounds.height+64))+'px';
     pagination();
     reset.hidden=root===origin;
     more.href=relationHref(root);
     artwork=null;
-    if(anchor){
+    if(local)transform();
+    else if(anchor){
       // Fit around the same screen coordinate, even across fan/ring changes.
       let next=1.12;
       for(const n of model.nodes){
@@ -299,7 +301,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     choose(chosen);
     if(clicked)chosen.b.focus({preventScroll:true});
   }
-  let lastWidth=0,lastHeight=0;
+  let lastWidth=0,lastHeight=0,lastWorkspaceHeight=0;
   const observer=new ResizeObserver(()=>{
     if(!section.isConnected){observer.disconnect();return}
     if(full){
@@ -308,9 +310,13 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     }
     const resized=lastWidth!==box.clientWidth;
     const heightChanged=lastHeight!==box.clientHeight;
+    // Showing the selection controls can shorten the viewport without
+    // resizing the workspace. Keep the branch anchored through that change.
+    const workspaceChanged=lastWorkspaceHeight!==section.clientHeight;
+    lastWorkspaceHeight=section.clientHeight;
     lastWidth=box.clientWidth;lastHeight=box.clientHeight;
     if(resized)draw();
-    else if(full&&heightChanged)fit();
+    else if(full&&heightChanged&&(!bounds?.anchors||workspaceChanged))fit();
   });
   observer.observe(box);
   if(full){

@@ -7,6 +7,8 @@ import world from '../public/library/world-m49.json' with {type:'json'};
 import ethno from '../public/library/china-ethno-regions.geo.json' with {type:'json'};
 import {buildRelations} from '../public/library/relations.js';
 import {overviewGraph} from '../public/library/relation-overview.js';
+import {arrange,growEthnicBranch} from '../public/library/relation-layout.js';
+import {motion} from '../public/library/relation-motion.js';
 import {neighborhood} from '../public/library/relation-neighborhood.js';
 import {illustrate} from '../public/library/relation-art.js';
 
@@ -40,6 +42,9 @@ test('中华民族一次展开56个民族，支系只在相应父节点内展开
   assert.equal(model.root.children.length,56);
   assert.equal(new Set(labels('zhonghua')).size,56);
   assert.ok(!labels('ethnic').includes('布里亚特蒙古族'));
+  assert.ok(!labels('ethnic').includes('摩梭人'));
+  assert.ok(labels('ethnic-02').includes('四川左所摩梭人'));
+  assert.ok(labels('ethnic-27').includes('云南摩梭人'));
   assert.ok(labels('ethnic-02').includes('布里亚特蒙古族'));
   assert.ok(labels('ethnic-06').includes('箐苗'));
   assert.deepEqual(labels('miao-qing'),['纳雍箐苗','梭戛箐苗']);
@@ -61,4 +66,31 @@ test('模型目录中的套装保留人物封面和部件层级',()=>{
   illustrate(new Map([[rain.href,rain]]),{records:[]},[]);
   assert.equal(rain.art,'model');
   assert.match(rain.cover,/chaobu\.webp$/);
+});
+
+test('逐级展开民族支系和收起时保持扇环与原有节点坐标',()=>{
+  const branches=new Map(),root=group('zhonghua');
+  const draw=()=>neighborhood(index,root.href,{depth:2,branches});
+  const view={x:480,y:340,width:960,height:680,scale:.36};
+  let model=draw(),bounds=arrange(model,960,'classic');
+  for(const [id,open] of [['ethnic-07',true],['ethnic-07-liangshan',true],['ethnic-07',false]]){
+    for(const n of model.nodes){n.px=n.x;n.py=n.y}
+    const key=group(id).href;
+    branches.set(key,open);
+    const next=draw(),layout=growEthnicBranch(next,model,bounds,key,view);
+    assert.equal(layout.sectors[0].members.length,56);
+    const parent=next.nodes.find(n=>n.href===key);
+    const hub=next.nodes.find(n=>n.children.includes(parent));
+    for(const child of parent.children){
+      assert.ok((child.x-parent.x)*(parent.x-hub.x)+(child.y-parent.y)*(parent.y-hub.y)>0);
+    }
+    for(const n of next.nodes){n.px=n.x;n.py=n.y}
+    const field=motion(next,layout,{center:1,repel:1,link:1});
+    for(let i=0;i<25;i++)field.step();
+    for(const n of next.nodes){
+      const prior=model.nodes.find(p=>p.href===n.href);
+      if(prior)assert.deepEqual([n.px,n.py],[prior.px,prior.py]);
+    }
+    model=next;bounds=layout;
+  }
 });

@@ -122,6 +122,9 @@ export function atlasTree(graph,directory,entry){
   ];
   function people(id,name){
     const children=ethnicBranches.filter(b=>b.parent===id).map(b=>people(b.id,b.name));
+    // The Mosuo topic distinguishes Yunnan and Sichuan's Zuosuo.
+    if(id==='ethnic-27')children.push(source('mosuo-yunnan','云南摩梭人','#/culture/mosuo'));
+    if(id==='ethnic-02')children.push(source('mosuo-zuosuo','四川左所摩梭人','#/culture/mosuo'));
     if(id===liangshanId)children.push(...localBranches.map(b=>ethnic(b.id,b.name)));
     if(id==='ethnic-06')children.push(...miao);
     if(id==='ethnic-07')children.push(source('yi-sani','撒尼人','14189'));
@@ -131,7 +134,7 @@ export function atlasTree(graph,directory,entry){
     .sort((a,b)=>a.href.localeCompare(b.href)).map(n=>people(n.href.split('/').pop(),n.label));
   const peoples=[branch('zhonghua','中华民族',domestic,'#/ethnic')];
   for(const row of worldPeoples)peoples.push(ethnic(row.id,row.name));
-  const included=new Set([...domestic.map(n=>n.label),...ethnicBranches.map(n=>n.name),...worldPeoples.map(n=>n.name)]);
+  const included=new Set(['摩梭人',...domestic.map(n=>n.label),...ethnicBranches.map(n=>n.name),...worldPeoples.map(n=>n.name)]);
   for(const n of nodes)if(n.kind==='ethnic'&&!included.has(n.label)){
     included.add(n.label);peoples.push(n);
   }

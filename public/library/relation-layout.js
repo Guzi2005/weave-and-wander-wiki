@@ -5,6 +5,65 @@ export const defaultForces={center:1,repel:1,link:1,distance:1};
 const sizes={ensemble:1.58,component:1.05,style:1.07,book:1.1,pattern:1.04,
   image:.96,category:.76,topic:.8,institutions:.88,websites:.88};
 const factor=n=>sizes[n.kind]??(n.art==='model'?1.18:1);
+// Reuse the visible sector and viewport on branch clicks. Search for
+// open slots in screen pixels, since labels stop shrinking at small zoom.
+export function growEthnicBranch(model,previous,bounds,clicked,view){
+  const old=new Map(previous.nodes.map(n=>[n.href,n]));
+  if(!model.root.catalog||old.get(clicked)?.kind!=='ethnic')return;
+  const {x,y,width,height,scale}=view;
+  const current=new Map(model.nodes.map(n=>[n.href,n]));
+  const parents=new Map(model.nodes.flatMap(n=>n.children.map(c=>[c,n])));
+  const anchors=new Set(),occupied=[];
+  for(const n of model.nodes){
+    const prior=old.get(n.href);
+    if(!prior)continue;
+    anchors.add(n.href);
+    Object.assign(n,{x:prior.px,y:prior.py,r:prior.r,align:prior.align,narrow:prior.narrow});
+    occupied.push({x:(n.x+(prior.shift||0))*scale,y:n.y*scale,
+      w:(prior.textWidth/2||n.r)*scale+4,h:(prior.textHeight/2||n.r)*scale+4});
+  }
+  const sectors=bounds.sectors.map(s=>({...s,hub:current.get(s.hub.href),
+    members:s.members.map(m=>current.get(m.href)).filter(Boolean)})).filter(s=>s.hub&&s.members.length);
+  for(const n of model.nodes){
+    if(anchors.has(n.href))continue;
+    const parent=parents.get(n);
+    if(!parent||n.kind!=='ethnic')return;
+    const sector=sectors.find(s=>s.members.includes(parent));
+    const hub=sector?.hub||parents.get(parent)||model.root;
+    const angle=Math.atan2(parent.y-hub.y,parent.x-hub.x);
+    const siblings=parent.children,index=siblings.indexOf(n);
+    const target=(index-(siblings.length-1)/2)*Math.min(.65,2.35/siblings.length);
+    const px=parent.x*scale,py=parent.y*scale;
+    const font=Math.max(10,Math.min(16,18*scale));
+    const w=(n.label.length+1+(n.expandable?1:0))*font/2+5,h=font*.85+5;
+    let best=Infinity,slot;
+    for(let radius=58;radius<=420;radius+=16){
+      for(let j=-10;j<=10;j++){
+        const offset=j*.15,dx=radius*Math.cos(angle+offset),dy=radius*Math.sin(angle+offset);
+        const a=px+dx,b=py+dy;
+        const overflow=Math.max(0,w-x-a,x+a+w-width,h-y-b,y+b+h-height);
+        const inset=sector?Math.max(0,sector.outer*scale+h-Math.hypot(a-hub.x*scale,b-hub.y*scale)):0;
+        let cost=radius+Math.abs(offset-target)*88+overflow*20+inset*6;
+        if(cost>=best)continue;
+        for(const q of occupied){
+          if(Math.abs(q.x-a)<q.w+w&&Math.abs(q.y-b)<q.h+h)cost+=1500;
+          const t=((q.x-px)*dx+(q.y-py)*dy)/(radius*radius);
+          if(t>.01&&t<1&&Math.abs(q.x-px-t*dx)<q.w&&Math.abs(q.y-py-t*dy)<q.h)cost+=90;
+          if(cost>=best)break;
+        }
+        if(cost<best){best=cost;slot={x:a,y:b,w,h}}
+      }
+    }
+    occupied.push(slot);
+    n.x=slot.x/scale;n.y=slot.y/scale;n.r=32;
+  }
+  const links=model.edges.map(({from,to,tree})=>({...arrowFor(from,to),tree}));
+  const left=Math.min(...occupied.map(q=>q.x-q.w)),right=Math.max(...occupied.map(q=>q.x+q.w));
+  const top=Math.min(...occupied.map(q=>q.y-q.h)),bottom=Math.max(...occupied.map(q=>q.y+q.h));
+  return {layout:bounds.layout,links,sectors,anchors,cx:(left+right)/(2*scale),cy:(top+bottom)/(2*scale),
+    width:(right-left+24)/scale,height:(bottom-top+24)/scale};
+}
+
 export function arrange(model,width,mode,forces=defaultForces,previous){
   const bounds=layout(model,width,mode,forces,previous);
   const groups=new Map();
