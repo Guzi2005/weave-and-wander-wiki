@@ -20,9 +20,9 @@ function adjacent(graph,href,lessImportant){
   return [...distinct.values()].sort((a,b)=>priority(a)-priority(b));
 }
 
-export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit=limit,exclude=[],branches=new Map(),catalogPages=new Map(),capacity=Infinity}={}){
+export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit=limit,exclude=[],branches=new Map(),catalogPages=new Map(),capacity=Infinity,imageCapacity=capacity}={}){
   if(!graph.has(focus))return null;
-  if(graph.get(focus).catalog)return catalogNeighborhood(graph,focus,depth,branches,catalogPages,capacity);
+  if(graph.get(focus).catalog)return catalogNeighborhood(graph,focus,depth,branches,catalogPages,capacity,imageCapacity);
   const first=adjacent(graph,focus,new Set(exclude));
   if(graph.get(focus).motifFamily)limit=Math.max(limit,first.length);
   const pages=Math.max(1,Math.ceil(first.length/limit));
@@ -126,7 +126,7 @@ export function layoutNeighborhood({root,nodes}){
 
 // In the directory a click opens exactly one complete sibling set. The
 // root counts as the first level, so three levels reach the secondary tabs.
-function catalogNeighborhood(graph,focus,depth,branches,catalogPages,capacity){
+function catalogNeighborhood(graph,focus,depth,branches,catalogPages,capacity,imageCapacity){
   const nodes=[],edges=[],shown=new Map();
   function visit(source,parent){
     const existing=shown.get(source.href);
@@ -147,7 +147,8 @@ function catalogNeighborhood(graph,focus,depth,branches,catalogPages,capacity){
     if(open){
       const words=siblings.some(c=>['region','ethnoRegion','ethnic','division','ichCountry'].includes(c.kind));
       const shortNames=words&&siblings.every(c=>c.kind==='ethnic');
-      const limit=n.exhaustive?Infinity:words?Math.max(12,Math.floor(capacity/(shortNames?2:4))):capacity;
+      const images=n.href==='#/relations?group=images'||siblings.every(c=>c.kind==='image'||c.kind==='record');
+      const limit=n.exhaustive?Infinity:words?Math.max(12,Math.floor(capacity/(shortNames?2:4))):images?imageCapacity:capacity;
       if(siblings.length>limit){
         const pages=Math.ceil(siblings.length/limit);
         const page=(catalogPages.get(n.href)||0)%pages;

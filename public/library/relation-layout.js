@@ -1,4 +1,4 @@
-import {clearance,footprints,packSector} from './relation-packing.js';
+import {clearance,footprints,packSector,imageFan} from './relation-packing.js';
 import {arrowFor} from './relation-art.js';
 
 export const defaultForces={center:1,repel:1,link:1,distance:1};
@@ -55,9 +55,25 @@ export function growBranch(model,previous,bounds,clicked,view){
     });
     const base=Math.max(54,parent.r*scale+14);
     const parts=children.every(n=>n.partOf===parent.href);
+    // Changing pages replaces the cards, not the wedge. Keep the full
+    // slot list even on a short last page, so going back is reversible.
+    const prior=old.get(parent.href);
+    const previousSector=parent.pageInfo&&prior?.pageInfo&&parent.pageInfo.page!==prior.pageInfo.page&&
+      bounds.sectors.find(s=>s.hub===prior&&s.members.length===prior.children.length);
+    if(previousSector){
+      const pageSlots=previousSector.pageSlots||previousSector.members.map(({x,y,r,compact,packingScale})=>({x,y,r,compact,packingScale}));
+      if(pageSlots.length>=count&&children.length===parent.children.length){
+        children.forEach((n,i)=>{
+          Object.assign(n,pageSlots[Math.floor(i*pageSlots.length/count)]);
+          occupied.push({x:n.x*scale,y:n.y*scale,w:n.r*scale,h:n.r*scale});
+        });
+        sectors.push({...previousSector,hub:parent,members:children,pageSlots,packed:true});
+        continue;
+      }
+    }
     const ring=bounds.layout==='圆环';
     const blocks=footprints(sectors,model.root);
-    if(count>=9||parts||ring||(bounds.layout==='扇形'||sector&&parent.kind!=='ethnic')&&count>=2){
+    if(count>=9||parent.pageInfo||parts||ring||(bounds.layout==='扇形'||sector&&parent.kind!=='ethnic')&&count>=2){
       const places=children.some(n=>['region','division','ethnoRegion','ichCountry'].includes(n.kind));
       const words=places||children.every(n=>n.kind==='directory'||n.kind==='ethnic');
       const directories=children.every(n=>n.kind==='directory');
@@ -76,7 +92,7 @@ export function growBranch(model,previous,bounds,clicked,view){
       };
       const protectedNodes=[model.root,...sectors.map(s=>s.hub)].filter(n=>n!==origin);
       const {slots,...band}=packSector({origin,angle:ring?Math.atan2(parent.y-origin.y,parent.x-origin.x):angle,
-        inner,pitch:pitch/scale,squash,count,ring,blocks,protectedNodes,scale,score});
+        inner,pitch:pitch/scale,squash,count,ring,wide:!words&&count>=64,blocks,protectedNodes,scale,score});
       const loss=q=>overflow(q.x*scale,q.y*scale,w,h);
       slots.sort((a,b)=>loss(a)-loss(b));
       children.forEach((n,i)=>{
@@ -537,7 +553,8 @@ function layoutDirectory({root,nodes,edges},width,forces){
     const names=cards.some(c=>['region','ethnic','ethnoRegion','division','worldMap','ichCountry'].includes(c.kind));
     if(packed){
       const wide=cards.length>78||names;
-      const span=Math.PI*(wide?1.47:.79),inner=names?135:82,pitch=names?145:50;
+      const span=names?Math.PI*1.47:wide?imageFan.span:Math.PI*.79;
+      const inner=names?135:imageFan.inner,pitch=names?145:imageFan.pitch;
       const capacity=j=>Math.floor((inner+(j+.5)*pitch)*span/pitch);
       let rows=0,total=0;
       while(total<cards.length)total+=capacity(rows++);

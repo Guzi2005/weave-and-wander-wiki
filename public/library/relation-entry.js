@@ -1,3 +1,4 @@
+import {imagePageCapacity} from './relation-packing.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {wall} from './relation-wall.js';
 import {arrange,defaultForces,growBranch} from './relation-layout.js';
@@ -113,10 +114,11 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
         else{page=next;branches.clear()}
         draw(true,node.href);
       };
-      bar.append(button('←','上一组'+node.label,()=>turn(-1)),el('span','',(info.page+1)+' / '+info.pages),
-        button('→','下一组'+node.label,()=>turn(1)));
+      bar.append(iconButton('arrow-left','上一组'+node.label,()=>turn(-1)),el('span','',(info.page+1)+' / '+info.pages),
+        iconButton('arrow-right','下一组'+node.label,()=>turn(1)));
       pagers.append(bar);
       bar.anchor=node;
+      bar.sector=bounds.sectors.find(s=>s.hub===node&&!s.unpainted);
     }
   }
   function placePages(){
@@ -125,6 +127,39 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
       const tx=x+tail.x*scale,ty=y+tail.y*scale;
       const w=bar.offsetWidth,h=bar.offsetHeight,pad=tail.r*scale+10;
       let best=Infinity;
+      const s=bar.sector;
+      if(s){
+        // Follow the visible rib, including compressed fans and off-centre
+        // parents on concentric rings. Keep the page number upright.
+        const origin=s.concentric?model.root:s.hub,a=s.ribAngle??s.start;
+        const hx=x+s.hub.x*scale,hy=y+s.hub.y*scale;
+        const dx=x+(origin.x+s.outer*Math.cos(a))*scale-hx;
+        const dy=y+(origin.y+s.outer*Math.sin(a)*(s.squash||1))*scale-hy;
+        const length=Math.hypot(dx,dy),u=dx/length,v=dy/length;
+        const angle=Math.atan2(u<0?-v:v,Math.abs(u));
+        const halfW=(Math.abs(u)*w+Math.abs(v)*h)/2,halfH=(Math.abs(v)*w+Math.abs(u)*h)/2;
+        const side=a===s.start?-1:1;
+        for(const sign of [side,-side]){
+          for(let d=length-w/2-6;d>w/2+24;d-=10){
+            const cx=hx+u*d-v*sign*(h/2+5),cy=hy+v*d+u*sign*(h/2+5);
+            if(cx<halfW+4||cx>box.clientWidth-halfW-4||cy<halfH+4||cy>box.clientHeight-halfH-4)continue;
+            let cost=cy+halfH>box.clientHeight-65&&cx-halfW<135?10:0;
+            for(const n of model.nodes){
+              const nx=x+(n.x+(n.shift||0))*scale-cx,ny=y+n.y*scale-cy;
+              const r=Math.max(n.textWidth/2||n.r,n.textHeight/2||n.r)*scale;
+              if(Math.abs(nx*u+ny*v)<w/2+r&&Math.abs(ny*u-nx*v)<h/2+r)cost++;
+            }
+            if(cost<best){
+              best=cost;bar.style.left=cx-w/2+'px';bar.style.top=cy-h/2+'px';
+              bar.style.transform='rotate('+angle+'rad)';
+            }
+            if(!best)break;
+          }
+          if(!best)break;
+        }
+        if(best<Infinity)continue;
+      }
+      bar.style.transform='';
       for(const [px,py] of [[tx,ty+pad+h/2],[tx+pad+w/2,ty],[tx-pad-w/2,ty],[tx,ty-pad-h/2]]){
         const left=Math.max(6,Math.min(box.clientWidth-w-6,px-w/2));
         const top=Math.max(6,Math.min(box.clientHeight-h-6,py-h/2));
@@ -259,12 +294,13 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     if(!width)return;
     const area=width*(full?box.clientHeight:Math.min(innerHeight*.72,690));
     const capacity=Math.max(80,Math.floor(area/4400));
+    const imageCapacity=imagePageCapacity(area);
     const limit=Math.max(12,Math.floor(area/11500));
     const before=animate&&model?new Map(model.nodes.map(n=>[n.href,{x:n.px*scale,y:n.py*scale,r:n.r*n.mag*scale}])):null;
     const previous=selected?.href,priorModel=model;
     drag=null;artwork?.stop();
     const secondaryLimit=Math.max(6,Math.min(18,Math.floor(limit*.48)));
-    model=neighborhood(graph,root,{depth:depth+(graph.get(root).catalog?1:0),page,limit,secondaryLimit,branches,catalogPages,capacity,exclude:root===origin?exclude:[]});
+    model=neighborhood(graph,root,{depth:depth+(graph.get(root).catalog?1:0),page,limit,secondaryLimit,branches,catalogPages,capacity,imageCapacity,exclude:root===origin?exclude:[]});
     const last=Math.max(1,...model.nodes.map(n=>n.depth));
     counter.value=last+' 层';less.disabled=last<=1;
     page%=model.pages;

@@ -1,4 +1,15 @@
 const tau=2*Math.PI;
+export const imageFan={span:1.75*Math.PI,inner:82,pitch:50};
+
+// Budget roughly 55 screen pixels per thumbnail, then fill the last arc.
+export function imagePageCapacity(area){
+  const {span,inner,pitch}=imageFan;
+  const target=Math.max(80,Math.floor(area/3000));
+  let slots=0;
+  for(let row=0;slots<target;row++)slots+=Math.floor((inner+(row+.5)*pitch)*span/pitch);
+  return slots;
+}
+
 const wrap=a=>a-tau*Math.round(a/tau);
 
 // Signed clearance to the whole painted area, including empty space
@@ -44,7 +55,7 @@ function overlaps(a,b,pad){
 
 // Try short, broad fans and narrower multi-row alternatives. Concentric
 // bands can also start exactly beside an occupied arc, across the seam.
-export function packSector({origin,angle,inner,pitch,squash,count,ring,blocks,protectedNodes,scale,score}){
+export function packSector({origin,angle,inner,pitch,squash,count,ring,wide,blocks,protectedNodes,scale,score}){
   const pad=10/scale,x=origin.x,y=origin.y;
   const limit=Math.max(inner,...blocks.map(b=>(Math.hypot(b.x-x,b.y-y)+b.outer+pad*5)/squash));
   const extent=Math.max(limit,...protectedNodes.map(n=>(Math.hypot(n.x-x,n.y-y)+n.r+pad)/squash));
@@ -55,7 +66,7 @@ export function packSector({origin,angle,inner,pitch,squash,count,ring,blocks,pr
   let best=Infinity,result;
   for(const radius of [...starts].sort((a,b)=>a-b)){
     if((radius-inner)*scale>=best)break;
-    const maxSpan=ring?tau-.001:Math.PI*1.04;
+    const maxSpan=ring?tau-.001:wide?imageFan.span:Math.PI*1.04;
     let sum=0;
     for(let rows=1;rows<=count;rows++){
       const r=radius+(rows-.5)*pitch;

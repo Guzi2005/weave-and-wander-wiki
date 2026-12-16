@@ -1,3 +1,4 @@
+import {imagePageCapacity} from '../public/library/relation-packing.js';
 import {motion} from '../public/library/relation-motion.js';
 import {searchIndex} from '../public/library/relation-search.js';
 import {regionInfo} from '../public/library/relation-region.js';
@@ -6,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {illustrate,arrowFor} from '../public/library/relation-art.js';
 import {neighborhood} from '../public/library/relation-neighborhood.js';
-import {arrange,sectorColor} from '../public/library/relation-layout.js';
+import {arrange,sectorColor,growBranch} from '../public/library/relation-layout.js';
 import {overviewGraph} from '../public/library/relation-overview.js';
 import {tabSections} from '../public/library/navigation-sections.js';
 import {clearance,outlinePoint} from '../public/library/relation-outline.js';
@@ -377,4 +378,27 @@ test('同层套装大于部件和影像，类别图标最小',()=>{
   arrange(model,960,'classic');
   const [look,part,image,category]=model.root.children;
   assert.ok(look.r>part.r*1.4&&part.r>image.r&&image.r>category.r);
+});
+
+test('影像扇环扩大圆心角并按整行分页，末页往返保持扇骨与原有槽位',()=>{
+  const imageCapacity=imagePageCapacity(400000);
+  assert.ok(imageCapacity>Math.floor(400000/3000));
+  const members=Array.from({length:imageCapacity+6},(_,i)=>({href:'img'+i,kind:'image',edges:[]}));
+  const root={href:'root',catalog:true,kind:'directory',label:'影像',members,edges:[]};
+  const graph=new Map([[root.href,root]]);
+  const draw=page=>neighborhood(graph,root.href,{capacity:90,imageCapacity,catalogPages:new Map([[root.href,page]])});
+  let model=draw(0),bounds=arrange(model,800,'classic');
+  const first=bounds.sectors[0],positions=model.root.children.map(n=>[n.x,n.y]);
+  assert.ok(first.span>1.47*Math.PI);
+  assert.equal(first.members.length,imageCapacity);
+  for(const page of [1,0]){
+    for(const n of model.nodes){n.px=n.x;n.py=n.y}
+    const next=draw(page);
+    bounds=growBranch(next,model,bounds,root.href,{x:400,y:250,width:800,height:500,scale:.6});
+    model=next;
+    assert.equal(bounds.sectors[0].ribAngle,first.ribAngle);
+    assert.equal(bounds.sectors[0].outer,first.outer);
+    assert.equal(model.root.children.length,page?6:imageCapacity);
+  }
+  assert.deepEqual(model.root.children.map(n=>[n.x,n.y]),positions);
 });
