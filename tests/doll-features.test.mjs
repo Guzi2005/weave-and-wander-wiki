@@ -93,13 +93,13 @@ test('隐藏耳朵时两侧耳廓、内耳与耳饰一起收起，恢复后保�
   assert.ok(ears.every(m=>m.visible));
 });
 
-test('眼睛、眼睑与三种嘴型贴合实际面片，瞳色和高光共用一层',async()=>{
+test('默认纯色眼、眉毛、眼睑与三种嘴型贴合实际面片',async()=>{
   const bytes=readFileSync(new URL('../public/experience/profile-granddaughter.glb',import.meta.url));
   const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
   applyAvatarFlat(scene);
   const get=name=>scene.getObjectByName(name);
   const base=get('BeanEye').geometry;
-  assert.ok(base.attributes.color);
+  assert.equal(base.attributes.color,undefined);
   const face=new T.Mesh(get('Head2').geometry,new T.MeshBasicMaterial({side:T.DoubleSide}));
   const ray=new T.Raycaster();
   ray.ray.direction.set(0,0,-1);
@@ -110,7 +110,7 @@ test('眼睛、眼睑与三种嘴型贴合实际面片，瞳色和高光共用�
     appearance.update({eyeShape,expression,eyeSpacing,eyeHeight,eyeSize,eyeColor:'#526d82'});
     assert.equal(get('ClosedEye').visible,eyeShape==='closed');
     assert.equal(get('BeanEye').visible,eyeShape!=='closed');
-    for(const name of ['BeanEye','_MeshInstance3D_5','ClosedEye','_MeshInstance3D_6','Smile']){
+    for(const name of ['BeanEye','_MeshInstance3D_5','ClosedEye','_MeshInstance3D_6','Smile','Eyebrow','_MeshInstance3D_7']){
       const mesh=get(name),{position,skinIndex,skinWeight}=mesh.geometry.attributes;
       for(let i=0;i<position.count;i+=13){
         assert.equal(mesh.skeleton.bones[skinIndex.getX(i)].name,'Head');
@@ -120,11 +120,31 @@ test('眼睛、眼睑与三种嘴型贴合实际面片，瞳色和高光共用�
         assert.ok(Math.abs(position.getZ(i)-z-.0012)<1e-6,name);
       }
     }
-    const {color}=get('BeanEye').geometry.attributes;
-    const blues=Array.from({length:color.count},(_,i)=>color.getZ(i));
-    assert.ok(Math.max(...blues)>.65&&Math.min(...blues)<.05);
-    assert.ok(blues.some((v,i)=>v-color.getX(i)>.08));
+    assert.equal(get('BeanEye').material.color.getHexString(),'526d82');
+    assert.equal(get('BeanEye').geometry.attributes.color,undefined);
+    for(const name of ['Eyebrow','_MeshInstance3D_7']){
+      const normals=get(name).geometry.attributes.normal;
+      assert.ok(normals.getZ(Math.floor(normals.count/2))>.5);
+    }
   }
+  const wardrobe={eyeMode:'glass',eyeColor:'#526d82'};
+  assert.deepEqual(JSON.parse(normalizePreferences({wardrobe},{},{role:'reader'})[2]),wardrobe);
+  appearance.update(wardrobe);
+  const eye=get('BeanEye'),[iris,cornea]=eye.material;
+  assert.ok(iris.vertexColors&&cornea.isMeshPhysicalMaterial&&cornea.transmission===1);
+  assert.ok(cornea.envMap.isDataTexture);
+  assert.equal(eye.geometry.groups.length,2);
+  const {position,color}=eye.geometry.attributes;
+  const apex=eye.geometry.index.getX(eye.geometry.groups[1].start);
+  assert.ok(position.getZ(apex)-position.getZ(0)>.006);
+  assert.ok(color.getZ(0)>color.getX(0));
+  const previous=eye.geometry;
+  appearance.update({...wardrobe,eyeColor:'#926c48'});
+  assert.notEqual(eye.geometry,previous);
+  assert.ok(eye.geometry.attributes.color.getX(0)>eye.geometry.attributes.color.getZ(0));
+  appearance.update({eyeMode:'flat'});
+  assert.ok(eye.material.isMeshBasicMaterial&&!eye.material.vertexColors);
+  assert.equal(eye.geometry.groups.length,0);
   appearance.dispose();
   assert.equal(get('BeanEye').geometry,base);
   face.material.dispose();

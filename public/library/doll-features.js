@@ -4,6 +4,7 @@ export const scalpChoices=[
   ['original','原发际线'],['sweep','侧扫刘海'],['straight','平齐刘海'],['choppy','碎刘海'],
   ['wave','波浪刘海'],['center','中分'],['pixie','精灵短发'],['curl','卷瓣刘海']
 ];
+export const eyeModes=[['flat','纯色贴片'],['glass','立体眼']];
 export const eyeChoices=[['original','原始'],['round','圆眼'],['dot','圆点眼'],['closed','闭眼']];
 export const expressionChoices=[['smile','微笑'],['short','短弧笑'],['neutral','平静']];
 export const eyeRanges=[

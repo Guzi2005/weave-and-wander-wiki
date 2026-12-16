@@ -17,7 +17,7 @@ import {updateEyewear} from './eyewear-model.js';
 import {readLook,dress} from './workshop-look.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { scalpChoices, expressionChoices, eyeChoices, eyeRanges, earChoices, blushChoices } from './doll-features.js';
+import { scalpChoices, expressionChoices, eyeChoices, eyeModes, eyeRanges, earChoices, blushChoices } from './doll-features.js';
 import { createAvatarAppearance } from './avatar-appearance.js';
 import { fitLegwear, makeSockPair } from './avatar-tailoring.js';
 import { createWardrobeCloth } from './wardrobe-cloth.js';
@@ -702,6 +702,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     if (activeTab === 'face') {
       return choicesHTML('expression', '表情', expressionChoices, 'smile')
         + choicesHTML('eyeShape', '眼型', eyeChoices, 'original')
+        + (state.eyeShape==='closed'?'':choicesHTML('eyeMode','眼睛表现',eyeModes,'flat'))
         + eyeRanges.map(spec=>rangeHTML(...spec)).join('')
         + swatchesHTML('eyeColor', '瞳色', PALETTES.eyeColor, '#292321', state.eyeShape === 'closed')
         + choicesHTML('blush','腮红',blushChoices,'off')
