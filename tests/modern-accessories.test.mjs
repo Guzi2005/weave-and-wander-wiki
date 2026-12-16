@@ -79,7 +79,9 @@ test('node-styles gallery exposes 现代配饰 summary card and 工牌/袖章 de
   assert.ok(family.includes(`href="${assetHref('node-staff-badge')}"`));
   assert.ok(family.includes(`href="${assetHref('node-armband')}"`));
 
-  assert.ok(family.includes(assetHref('node-glasses')));
+  assert.ok(!family.includes(assetHref('node-glasses')));
+  assert.ok(gallery.includes(assetHref('node-eyewear')));
+  assert.ok(preview.render('asset:node-eyewear').includes(assetHref('node-glasses')));
   assert.match(preview.render('asset:node-glasses'), /data-acc="frameShape"/);
   const badgeHtml = preview.render('asset:node-staff-badge');
   assert.match(badgeHtml, /<h1>工牌<\/h1>/);
@@ -174,6 +176,10 @@ test('both fabric edges are normal to the arm axis, with optional pins', () => {
 test('glasses have two tinted lenses, bridge, rims and temples across shapes', () => {
   for (const [frameShape] of frameShapes) {
     const glasses = buildGlasses({ frameShape, lensOpacity: .35 });
+    if (['monocle','snow'].includes(frameShape)) {
+      assertFiniteGeometry(glasses, 4);
+      continue;
+    }
     assertFiniteGeometry(glasses, 7);
     for (const side of ['L', 'R']) assert.equal(glasses.getObjectByName('GlassesLens' + side).material.opacity, .35);
   }

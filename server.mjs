@@ -9,6 +9,7 @@ import {addLithuaniaCounties} from './lib/lithuania-counties.mjs';
 import {addFourDCultureRecords} from './lib/fourdculture.mjs';
 import {addEstoniaRecords} from './lib/estonia.mjs';
 import {addBuryatRecords} from './lib/buryat.mjs';
+import {addEyewearRecords} from './lib/eyewear.mjs';
 import {addBrooklynMuseumRecords} from './lib/brooklyn-museum.mjs';
 import {addSearchCultureRecords} from './lib/searchculture.mjs';
 import {addFitRecords} from './lib/fit.mjs';
@@ -638,7 +639,7 @@ if (isMain) {
   if (!/^(127\.0\.0\.1|localhost|\[::1\])$/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('本地预览仅允许回环 host 与 1–65535 端口');
   }
-  const store = createStore({ dataFile: DATA_FILE, seedFile: SEED_FILE, supplement: db => { addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addBuryatRecords(db); addEstoniaRecords(db); addAustralianMuseumRecords(db); addFitRecords(db); addSearchCultureRecords(db); normalizeModelCatalogRecords(db); normalizeLibraryBookTitles(db); } });
+  const store = createStore({ dataFile: DATA_FILE, seedFile: SEED_FILE, supplement: db => { addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addEyewearRecords(db); addBuryatRecords(db); addEstoniaRecords(db); addAustralianMuseumRecords(db); addFitRecords(db); addSearchCultureRecords(db); normalizeModelCatalogRecords(db); normalizeLibraryBookTitles(db); } });
   store.load();
   const server = buildServer(store);
   server.listen(port, host, () => {

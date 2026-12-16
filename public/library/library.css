@@ -643,8 +643,9 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .modern-acc-color-row label{margin:0}
 .modern-acc-swatches{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
 .modern-acc-swatch{position:relative;width:18px;height:18px;padding:0;border-radius:50%;border:0;outline:none;cursor:pointer;flex:none}
-.modern-acc-swatch[aria-pressed="true"]{outline:none}
-.modern-acc-swatch[aria-pressed="true"]::after{content:"";position:absolute;inset:0;margin:auto;width:5px;height:5px;border-radius:50%;background:#fff;mix-blend-mode:difference}
+.modern-acc-swatch[aria-pressed="true"],.modern-acc-swatch:focus-visible{outline:2px solid var(--indigo,var(--ink));outline-offset:2px}
+.eyewear-page .modern-acc-controls fieldset{min-width:0}
+@media(min-width:701px){.eyewear-page .ap-stage{position:sticky;top:5rem}.eyewear-page .shell-band-editor{grid-template-columns:minmax(0,1.5fr) minmax(19rem,1fr)}}
 .modern-acc-color-input{width:28px;height:20px;padding:0;border:0;background:transparent;cursor:pointer}
 .modern-acc-color-input::-webkit-color-swatch-wrapper{padding:0}
 .modern-acc-color-input::-webkit-color-swatch{border:0;border-radius:2px}

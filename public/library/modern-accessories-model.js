@@ -645,64 +645,9 @@ export function buildArmband(input = {}) {
   return root;
 }
 
-export const glassesDefaults={
-  frameShape:'round',frameColor:'#48302c',lensColor:'#95b5ca',
-  frameSize:1,frameThickness:.007,lensOpacity:.12,glassesHeight:0
-};
-export const glassesSpecs=[
-  ['frameSize','镜框大小',.85,1.1,.01,'×'],
-  ['frameThickness','镜框粗细',.003,.012,.001,' m'],
-  ['glassesHeight','佩戴高低',-.025,.025,.001,' m'],
-  ['lensOpacity','镜片深浅',0,.85,.01,'']
-];
-export const frameShapes=[['round','圆框'],['oval','椭圆框'],['square','圆角方框']];
-export const frameColors=['#48302c','#252731','#9c4346','#c19958','#8b989d','#225860'];
-export const lensColors=['#95b5ca','#353541','#754733','#547565','#b97784'];
-
-export function buildGlasses(input={}){
-  const p={...glassesDefaults,...input};
-  for(const [key,,min,max] of glassesSpecs)p[key]=num(p[key],glassesDefaults[key],min,max);
-  const group=new T.Group();
-  group.name='Glasses';
-  // Eye line relative to Head, with a fixed ear rest when the bridge moves.
-  group.position.set(0,.292+p.glassesHeight,.352);
-  if(p.attachMode!=='bone')group.position.add(new T.Vector3(0,2.004,.035));
-  const frame=new T.MeshBasicMaterial({color:isHex(p.frameColor)?p.frameColor:glassesDefaults.frameColor});
-  const lens=new T.MeshBasicMaterial({color:isHex(p.lensColor)?p.lensColor:glassesDefaults.lensColor,
-    transparent:true,opacity:p.lensOpacity,depthWrite:false,side:T.DoubleSide});
-  const radius=p.frameThickness;
-  function add(name,geometry,material){
-    const mesh=new T.Mesh(geometry,material);
-    mesh.name=name;group.add(mesh);
-  }
-  function tube(name,points,r=radius,closed=false){
-    const curve=new T.CatmullRomCurve3(points,closed);
-    add(name,new T.TubeGeometry(curve,closed?80:32,r,10,closed),frame);
-  }
-  const square=p.frameShape==='square';
-  const w=(p.frameShape==='round'?.084:.092)*p.frameSize;
-  const h=(p.frameShape==='oval'?.061:square?.072:.084)*p.frameSize;
-  const power=x=>Math.sign(x)*Math.abs(x)**(square?.52:1);
-  const inner=.113-w;
-  tube('GlassesBridge',[-1,-.6,0,.6,1].map(t=>new T.Vector3(t*inner,.021-.018*t*t,.008*(1-t*t))),radius*.83);
-  for(const sign of [-1,1]){
-    const suffix=sign>0?'L':'R';
-    const ring=Array.from({length:80},(_,i)=>{
-      const a=i*tau/80,x=w*power(Math.cos(a));
-      return new T.Vector3(sign*(.113+x),h*power(Math.sin(a)),-.14*(x+w));
-    });
-    tube('GlassesRim'+suffix,ring,radius,true);
-    const geo=new T.BufferGeometry().setFromPoints([new T.Vector3(sign*.113,0,-.14*w),...ring]);
-    geo.setIndex(ring.flatMap((_,i)=>[0,i+1,(i+1)%ring.length+1]));
-    geo.computeVertexNormals();
-    add('GlassesLens'+suffix,geo,lens);
-    const ear=.033-p.glassesHeight;
-    tube('GlassesTemple'+suffix,[[.113+w,0,-.28*w],[.236,.004,-.074],[.265,.011,-.183],
-      [.28,ear,-.307],[.28,ear-.005,-.353],[.277,ear-.053,-.388]]
-      .map(([x,y,z])=>new T.Vector3(sign*x,y,z)),radius*.87);
-  }
-  return group;
-}
+import {buildGlasses} from './eyewear-model.js';
+export {buildGlasses};
+export {glassesDefaults,glassesSpecs,frameShapes,frameColors,lensColors} from './eyewear.js';
 
 // Self-contained GLB exporter mirroring beretGLB in beret-model.js
 export function modernAccessoryGLB(kind, parameters = {}) {

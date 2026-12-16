@@ -77,15 +77,24 @@ const path = require('path');
       out['armband'] = ren.domElement.toDataURL('image/webp', 0.96).split(',')[1];
 
       scene.remove(badge, armband);
-      const glasses = buildGlasses();
-      scene.add(glasses);
-      cam.position.set(.91, 2.32, 3);
-      cam.lookAt(0, 2.28, 0);
-      cam.zoom = 1.32;
+      const {eyewear,defaultsFor}=await import('/library/eyewear.js');
+      const lineup=document.createElement('canvas');
+      lineup.width=1420;lineup.height=352;
+      const featured=['monocle','cat-eye','aviator','cable','snow'];
+      cam.zoom=1.23;
       cam.updateProjectionMatrix();
-      ren.render(scene, cam);
-      out.glasses = ren.domElement.toDataURL('image/webp', 0.96).split(',')[1];
-      scene.remove(glasses);
+      for(const {shape,id} of eyewear){
+        const glasses=buildGlasses(defaultsFor(shape));
+        scene.add(glasses);
+        cam.position.set(shape==='monocle'?-.64:.69,2.32,3);
+        cam.lookAt(0,2.26,0);
+        ren.render(scene,cam);
+        out[id]=ren.domElement.toDataURL('image/webp',.96).split(',')[1];
+        const i=featured.indexOf(shape);
+        if(i>=0)lineup.getContext('2d').drawImage(ren.domElement,0,0,560,520,284*i-36,10,356,331);
+        scene.remove(glasses);
+      }
+      out['eyewear-family']=lineup.toDataURL('image/webp',.96).split(',')[1];
 
       // Render a full 5-person panoramic row (1420x352, upper-body busts with full uncropped heads)
       const bustCam = new T.OrthographicCamera(-0.66, 0.66, 0.78, -0.78, 0.01, 20);
@@ -97,11 +106,11 @@ const path = require('path');
         },
         {
           cam: [0.25, 2.02, 3.2], target: [0, 1.95, 0],
-          items: () => [buildGlasses({ frameShape: 'square' }), buildStaffBadge({ ...staffBadgeDefaults, orientation: 'horizontal', lanyardColor: '#bb4e59', holderColor: '#3936a5', cardAccent: '#247d72' })],
+          items: () => [buildStaffBadge({ ...staffBadgeDefaults, orientation: 'horizontal', lanyardColor: '#bb4e59', holderColor: '#3936a5', cardAccent: '#247d72' })],
         },
         {
           cam: [-1.45, 2.00, 2.85], target: [-0.04, 1.95, 0],
-          items: () => [buildGlasses(), buildArmband({ ...armbandDefaults, pin: 'off', style: 'plain', armbandColor: '#b3322e' })],
+          items: () => [buildArmband({ ...armbandDefaults, pin: 'off', style: 'plain', armbandColor: '#b3322e' })],
         },
         {
           cam: [-1.45, 2.00, 2.85], target: [-0.04, 1.95, 0],

@@ -1,0 +1,54 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "glasses-wayfarer",
+  "label": "旅行者 · Wayfarer",
+  "model": "glasses-wayfarer",
+  "group": "eyewear",
+  "record_id": "WW-EYE-WAYFARER",
+  "parameters": {
+    "frameShape": "wayfarer",
+    "frameColor": "#48302c",
+    "lensColor": "#40594a",
+    "frameSize": 1,
+    "frameThickness": 0.011,
+    "glassesHeight": 0,
+    "lensOpacity": 0.8,
+    "lensAspect": 1,
+    "bridgeWidth": 0.05,
+    "bridgeRise": 0.014,
+    "frameTilt": 6,
+    "templeRadius": 0.009,
+    "earHook": 0.056,
+    "earGrip": 0.003,
+    "nosePad": 0.012,
+    "browColor": "#272326",
+    "monocleSide": "right",
+    "retainer": "cord",
+    "cordLength": 0.36,
+    "cordColor": "#392b27",
+    "galleryDepth": 0.015,
+    "slitHeight": 0.013,
+    "snowCurve": 0.122,
+    "snowDepth": 0.019,
+    "engraving": "on",
+    "snowStrap": "on"
+  },
+  "palette": {
+    "frameColors": [
+      "#48302c",
+      "#252731",
+      "#9c4346",
+      "#b08a48",
+      "#8b989d",
+      "#225860",
+      "#cca071"
+    ],
+    "lensColors": [
+      "#95b5ca",
+      "#353541",
+      "#754733",
+      "#40594a",
+      "#b97784"
+    ]
+  }
+}

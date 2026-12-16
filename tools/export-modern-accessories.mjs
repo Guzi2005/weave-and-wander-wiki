@@ -1,9 +1,10 @@
+import {eyewear,defaultsFor} from '../public/library/eyewear.js';
 import { writeFileSync } from 'node:fs';
 import {
   modernAccessoryGLB,
   modernAccessoryPalette,
   staffBadgeDefaults,
-  armbandDefaults, glassesDefaults, frameColors, lensColors,
+  armbandDefaults, frameColors, lensColors,
 } from '../public/library/modern-accessories-model.js';
 
 const outModels = new URL('../public/assets/models/', import.meta.url);
@@ -36,17 +37,10 @@ writeFileSync(
     palette: modernAccessoryPalette,
   }, null, 2) + '\n'
 );
-writeFileSync(new URL('glasses.glb', outModels), Buffer.from(modernAccessoryGLB('glasses', glassesDefaults)));
-writeFileSync(
-  new URL('glasses.json', outNodes),
-  JSON.stringify({
-    schema: 'ww-node-recipe-v1',
-    id: 'glasses',
-    label: '眼镜',
-    model: 'glasses',
-    group: 'modern-accessories',
-    parameters: glassesDefaults,
-    palette: { frameColors, lensColors },
-  }, null, 2) + '\n'
-);
-console.log('Exported staff_badge, glasses & armband GLB + JSON');
+for(const {id,label,shape,record} of eyewear){
+  const parameters=defaultsFor(shape);
+  writeFileSync(new URL(id+'.glb',outModels), Buffer.from(modernAccessoryGLB('glasses',parameters)));
+  const recipe={schema:'ww-node-recipe-v1',id,label,model:id,group:'eyewear',record_id:record,parameters,palette:{frameColors,lensColors}};
+  writeFileSync(new URL(id+'.json',outNodes),JSON.stringify(recipe,null,2)+'\n');
+}
+console.log('Exported staff badge, armband and',eyewear.length,'eyewear styles');

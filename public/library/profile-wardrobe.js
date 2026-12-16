@@ -10,6 +10,9 @@ import {hatFitControls,mountHatFit} from './hat-fit.js';
 import {rainLook,rainSets,yudenModes} from './buryat-presets.js';
 const wholeGarments = ['qipao','aoqun','chaobu'];
 const rainChoices = rainSets.map(set=>[set.id,set.label]);
+import {eyewear,defaultsFor,controlsFor} from './eyewear.js';
+import {eyewearIcon} from './eyewear-icons.js';
+import {updateEyewear} from './eyewear-model.js';
 import {readLook,dress} from './workshop-look.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
@@ -22,7 +25,7 @@ import { idleMotion } from '../experience/character-idle.js';
 import {
   modernAccessoryPalette,
   staffBadgeDefaults,
-  buildGlasses, glassesDefaults, glassesSpecs, frameShapes, frameColors, lensColors,
+  buildGlasses, glassesDefaults,
   armbandDefaults,
   buildStaffBadge,
   updateBadgePhysics,
@@ -378,7 +381,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
       badgeKey = nextBadgeKey;
     }
 
-    const glassesParams = Object.fromEntries(Object.entries(glassesDefaults).map(([key, v]) => [key, desired[key] ?? v]));
+    const glassesParams = Object.fromEntries(Object.entries(defaultsFor(desired.frameShape||'round')).map(([key, v]) => [key, desired[key] ?? v]));
     const nextGlassesKey = desired.glasses === 'on' && headBone ? JSON.stringify(glassesParams) : '';
     if (nextGlassesKey !== glassesKey) {
       disposeNode(glassesGroup);
@@ -524,7 +527,8 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
     const clothMoved = loaded.get('ukrainian_ensemble')?.cloth?.advance(dt, turn, reset)||beltMoved;
     if (paused || freezeLook) {
       nodeAccessories.syncPose?.();
-      return nodeAccessories.advanceFold(dt, turn, reset) || !!clothMoved;
+      const moved=updateEyewear(glassesGroup,dt,turn,reset);
+      return nodeAccessories.advanceFold(dt, turn, reset) || moved || !!clothMoved;
     }
     idleSeconds += Math.min(Math.max(dt || 0, 0), 0.08);
     const { look, nod, blink } = idleMotion(idleSeconds);
@@ -542,6 +546,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
       for (const eye of openEyes) eye.visible = !blinking;
       for (const eye of closedEyes) eye.visible = blinking;
     }
+    if (glassesGroup) updateEyewear(glassesGroup,dt,turn,reset);
     if (badgeGroup) updateBadgePhysics(badgeGroup, dt, turn);
     appearance.advance(dt,0,reset?0:turn);
     nodeAccessories.tick(dt, turn, reset);
@@ -606,7 +611,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
   }
 
   function rangeHTML(key, label, min, max, step, fallback, unit = '') {
-    const val = state[key] ?? fallback;
+    const val = Number.isFinite(state[key]) ? state[key] : fallback;
     return `<label class="pw-range"><span>${label}</span><output>${val}${unit}</output><input type="range" data-pw-range="${key}" min="${min}" max="${max}" step="${step}" value="${val}" data-unit="${unit}"></label>`;
   }
 
@@ -742,16 +747,23 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
             + swatchesHTML('umbrellaColor', '伞面配色', ['#e5b847', '#df1720', '#2b5f70', '#31756d', '#f4ead8'], '#e5b847')
           : '');
     }
-    if (activeTab === 'modern') {
-      const glassesControls = choicesHTML('glasses', '眼镜', [['off', '不佩戴'], ['on', '佩戴']], 'off')
-        + (state.glasses === 'on'
-          ? choicesHTML('frameShape', '框型', frameShapes, glassesDefaults.frameShape)
-            + swatchesHTML('frameColor', '镜框颜色', frameColors, glassesDefaults.frameColor)
-            + swatchesHTML('lensColor', '镜片颜色', lensColors, glassesDefaults.lensColor)
-            + glassesSpecs.map(([key, label, min, max, step, unit]) => rangeHTML(key, label, min, max, step, glassesDefaults[key], unit)).join('')
-          : '');
-      if (!isAdmin()) return glassesControls;
-      return glassesControls + '<p class="pw-admin-note">工牌与袖章仅管理员可用</p>'
+    if (activeTab === 'eyewear') {
+      const d=defaultsFor(state.frameShape||'round');
+      const {colors,choices,specs}=controlsFor(d.frameShape);
+      const buttons=eyewear.map(({shape,label})=>{
+        const preset=defaultsFor(shape),selected=shape===d.frameShape;
+        const icon=eyewearIcon(shape,selected?state.frameColor||d.frameColor:preset.frameColor,selected?state.lensColor||d.lensColor:preset.lensColor);
+        return `<button type="button" data-pw="frameShape" data-val="${shape}" aria-pressed="${selected}" title="${label}">${icon}<span>${label.split(' · ')[0]}</span></button>`;
+      }).join('');
+      return choicesHTML('glasses','眼镜',[['off','不佩戴'],['on','佩戴']],'off')+(state.glasses==='on'
+        ? `<div class="eye-shapes">${buttons}</div>`
+          + choices.map(([k,label,options])=>choicesHTML(k,label,options,d[k])).join('')
+          + colors.map(([k,label,palette])=>swatchesHTML(k,label,palette,d[k])).join('')
+          + specs.map(([k,label,min,max,step,unit])=>rangeHTML(k,label,min,max,step,d[k],unit)).join('')
+        : '');
+    }
+    if (activeTab === 'modern' && isAdmin()) {
+      return '<p class="pw-admin-note">工牌与袖章仅管理员可用</p>'
         + choicesHTML('staffBadge', '挂脖工牌', [['off', '不佩戴'], ['on', '佩戴工牌']], 'off')
         + (state.staffBadge === 'on'
           ? choicesHTML('badgeOrientation', '卡面方向', [['vertical', '竖版'], ['horizontal', '横版']], 'vertical')
@@ -791,7 +803,9 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
   }
 
   function render() {
-    const tabs = [...SECTIONS, ['modern', '现代配饰']];
+    const tabs = [...SECTIONS, ['eyewear','眼镜']];
+    if(isAdmin())tabs.push(['modern','现代配饰']);
+    else if(activeTab==='modern')activeTab='eyewear';
     const sameTab = panelHost.querySelector('[data-pw-tab][aria-selected="true"]')?.dataset.pwTab === activeTab;
     const scroll = sameTab && panelHost.querySelector('.pw-body').scrollTop;
     const openFit = sameTab && panelHost.querySelector('[data-hat-fit]')?.open;
@@ -853,6 +867,9 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
   }
 
   function setField(key, val) {
+    if(key==='frameShape'){
+      for(const field of Object.keys(glassesDefaults))delete state[field];
+    }
     if (key === 'tasselFlaps') {
       if ((state.tasselFlaps ?? 'up') === val) return;
       state.tasselFlaps = val;
@@ -1000,6 +1017,11 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     const colorInput = e.target.closest('[data-pw-color]');
     if (colorInput) {
       state[colorInput.dataset.pwColor] = colorInput.value;
+      if(activeTab==='eyewear'){
+        const icon=panelHost.querySelector('.eye-shapes [aria-pressed="true"] svg');
+        const d=defaultsFor(state.frameShape||'round');
+        if(icon)icon.outerHTML=eyewearIcon(d.frameShape,state.frameColor||d.frameColor,state.lensColor||d.lensColor);
+      }
       onChange({ ...state });
       return;
     }

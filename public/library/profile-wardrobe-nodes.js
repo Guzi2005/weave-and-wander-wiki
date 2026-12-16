@@ -1,3 +1,4 @@
+import {eyewear} from './eyewear.js';
 import {buildRibbonColliders} from './ribbon-contact.js';
 import {buildFez,fezLooks} from './fez-model.js';
 import {buildLhasaHat} from './lhasa-hat.js';
@@ -119,7 +120,7 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'yi-yellow-umbrella', tab: 'hand', field: 'umbrella', label: '彝族黄伞' },
   { id: 'leg-warmers', tab: 'socks', field: 'legWarmers', label: '腿套' },
   { id: 'staff-badge', tab: 'modern', field: 'staffBadge', label: '工牌' },
-  { id: 'glasses', tab: 'modern', field: 'glasses', label: '眼镜' },
+  ...eyewear.map(({id,label})=>({id,tab:'eyewear',field:'glasses',label})),
   { id: 'armband', tab: 'modern', field: 'armband', label: '袖章' },
   { id: 'deang-aigala', tab: 'jewelry', field: 'pendant', label: '德昂族爱情之眼（艾格拉）' },
   { id: 'ainu-necklace', tab: 'jewelry', field: 'necklacePreset', label: '项链（阿伊努玻璃珠）' },

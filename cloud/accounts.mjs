@@ -124,6 +124,8 @@ function validHatField(key, value) {
   return !range || (Number.isFinite(value) && value>=range[0] && value<=range[1]);
 }
 const wardrobeKeys = new Set([
+  'lensAspect','bridgeWidth','bridgeRise','frameTilt','templeRadius','earHook','earGrip','nosePad','browColor',
+  'monocleSide','retainer','cordLength','cordColor','galleryDepth','slitHeight','snowCurve','snowDepth','engraving','snowStrap',
   'glasses', 'frameColor', 'frameShape', 'frameSize', 'frameThickness', 'lensColor', 'lensOpacity', 'glassesHeight',
   ...hatRanges.keys(), 'tasselTieColor',
   'simunaApron','simunaHat','simunaShirt','simunaBraid','simunaRed','simunaMulti',

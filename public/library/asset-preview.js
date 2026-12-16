@@ -43,6 +43,7 @@ import {fezPage,mountFez} from './fez.js';
 import {norsePage,mountNorse} from './norse-band.js';
 import {legWarmersPage,mountLegWarmers} from './leg-warmers.js';
 import {shellBandPage,mountShellBand} from './shell-band.js';
+import {eyewear} from './eyewear.js';
 import {staffBadgePage,mountStaffBadge,armbandPage,mountArmband,glassesPage,mountGlasses} from './modern-accessories-page.js';
 import {qipaoPage,aoqunPage,mountQipao,mountAoqun} from './garment-patterns-page.js';
 import {deangAigalaPage,mountDeangAigala} from './ethnic-pendants-page.js';
@@ -71,7 +72,7 @@ const nodeEditors=new Map([
   ['shell-band', {page:shellBandPage, mount:mountShellBand}],
   ['shell-forehead-band', {page:shellForeheadBandPage, mount:mountShellForeheadBand}],
   ['staff-badge', {page:staffBadgePage, mount:mountStaffBadge}],
-  ['glasses', {page:glassesPage, mount:mountGlasses}],
+  ...eyewear.map(entry=>[entry.id,{page:()=>glassesPage(entry),mount:mountGlasses}]),
   ['armband', {page:armbandPage, mount:mountArmband}],
   ['qipao', {page:qipaoPage, mount:mountQipao}],
   ['aoqun', {page:aoqunPage, mount:mountAoqun}],
@@ -163,6 +164,8 @@ export function createAssetItems(data){
   }
   const headbands=items.filter(item=>item.group==='headbands');
   if(headbands.length)items.push({id:'node-headbands',kind:'nodes',title:'绑带：头带，发带，腰带等',cover:'/assets/node-styles/headbands-family.webp',children:headbands});
+  const glasses=items.filter(item=>item.group==='eyewear');
+  if(glasses.length)items.push({id:'node-eyewear',kind:'nodes',title:'眼镜',cover:'/assets/node-styles/eyewear-family.webp',children:glasses});
   const modernAccessories=items.filter(item=>item.group==='modern-accessories');
   if(modernAccessories.length)items.push({id:'node-modern-accessories',kind:'nodes',title:'现代配饰',cover:'/assets/node-styles/modern-accessories-family.webp',children:modernAccessories});
   const ethnicPendants=items.filter(item=>item.group==='ethnic-pendants');
@@ -469,7 +472,8 @@ export function createAssetPreview(data){
     }
     if(object){
       const museum=websites.get(source.site_id);
-      if(object.repository)field('收藏机构',object.repository);
+      if(record.collection_id==='eyewear'&&!object.accession)field('影像来源',source.author,researchEntryHref(museum));
+      else if(object.repository)field('收藏机构',object.repository);
       else if(museum)field('收藏机构',museum.title,researchEntryHref(museum));
       field('入藏编号',object.accession);
       field('所属收藏',object.department);
@@ -479,6 +483,7 @@ export function createAssetPreview(data){
       }
       if(!record.ethnicities?.length)field('文化',record.culture?.text);
       field('年代',record.date_text);
+      field('流行年代',object.popularity);
       field('产地',record.place);
       field('类别',object.type);
       field('材质',object.material);
@@ -486,6 +491,13 @@ export function createAssetPreview(data){
       field('入藏来源',object.credit);
       field('展厅',object.gallery);
       field('摄影',object.photographer);
+      if(record.collection_id==='eyewear'){
+        field('原名',source.title);
+        field('馆方对象编号',object.objectId);
+        field('商品编码',object.model);
+        field('图像尺寸',record.media?.[0] && record.media[0].width+' × '+record.media[0].height+' px');
+        field('影像权利',source.license);
+      }
     }
     return rows.join('')+archiveNumber(record,code);
   }
@@ -530,7 +542,7 @@ export function createAssetPreview(data){
     const record=id&&data.records.find(row=>row.id===id);
     if(!record)return '';
     const cover=record.media?.find(entry=>entry.role==='source')||record.media?.[0];
-    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${['buryat','estonian-dance','simuna'].includes(record.collection_id)?'参考影像':'参考文物'}</small>
+    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${['buryat','estonian-dance','simuna','eyewear'].includes(record.collection_id)?'参考影像':'参考文物'}</small>
       <a href="${assetHref(record.id)}">${cover?image(cover.path,''):''}<span>${catalogText(record.title,record.names)}</span></a>
     </div></template>`;
     return object+sourceFooter({record},true);
@@ -658,6 +670,7 @@ export function createAssetPreview(data){
       if(variant)path.push([item.title,assetHref(item.id)]);
     }else if(website&&item.record?.collection_id!=='estonian-dance')path.splice(0,path.length,['研究资料','#/research'],[website.kind==='institutions'?'人文机构':'站点','#/research/'+website.kind],[website.title,researchEntryHref(website)]);
     if (item.group==='hats') path.push(['帽子',assetHref('node-hats')]);
+    if (item.group==='eyewear') path.push(['眼镜',assetHref('node-eyewear')]);
     if (item.group==='modern-accessories') path.push(['现代配饰',assetHref('node-modern-accessories')]);
     if (item.group==='footwear') path.push(['鞋履',assetHref('node-footwear')]);
     if (item.group==='skirts') path.push(['半身裙',assetHref('node-skirts')]);
@@ -695,7 +708,7 @@ export function createAssetPreview(data){
     const locationMap=entryLocationMapHTML({
       regionId:item.record?.source?.regionHref?.split('/').pop(),
       coordinates:item.record?.source?.coordinates,
-      place:item.record?.place,
+      place:item.record?.collection_id==='eyewear'?item.record.source?.coordinates?.label:item.record?.place,
     });
     if(kamon){
       const variantCode=variant?(alias?archiveCode(alias.record.id):kamonVariantCode(item.record,Number(params.get('slot'))-1)):null;

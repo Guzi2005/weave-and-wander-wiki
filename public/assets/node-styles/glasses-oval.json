@@ -1,0 +1,54 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "glasses-oval",
+  "label": "椭圆框",
+  "model": "glasses-oval",
+  "group": "eyewear",
+  "record_id": null,
+  "parameters": {
+    "frameShape": "oval",
+    "frameColor": "#225860",
+    "lensColor": "#95b5ca",
+    "frameSize": 1,
+    "frameThickness": 0.005,
+    "glassesHeight": 0,
+    "lensOpacity": 0.06,
+    "lensAspect": 1,
+    "bridgeWidth": 0.05,
+    "bridgeRise": 0.014,
+    "frameTilt": 6,
+    "templeRadius": 0.005,
+    "earHook": 0.056,
+    "earGrip": 0.003,
+    "nosePad": 0.012,
+    "browColor": "#272326",
+    "monocleSide": "right",
+    "retainer": "cord",
+    "cordLength": 0.36,
+    "cordColor": "#392b27",
+    "galleryDepth": 0.015,
+    "slitHeight": 0.013,
+    "snowCurve": 0.122,
+    "snowDepth": 0.019,
+    "engraving": "on",
+    "snowStrap": "on"
+  },
+  "palette": {
+    "frameColors": [
+      "#48302c",
+      "#252731",
+      "#9c4346",
+      "#b08a48",
+      "#8b989d",
+      "#225860",
+      "#cca071"
+    ],
+    "lensColors": [
+      "#95b5ca",
+      "#353541",
+      "#754733",
+      "#40594a",
+      "#b97784"
+    ]
+  }
+}

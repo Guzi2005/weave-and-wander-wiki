@@ -1,32 +1,53 @@
 {
   "schema": "ww-node-recipe-v1",
   "id": "glasses",
-  "label": "眼镜",
+  "label": "圆框",
   "model": "glasses",
-  "group": "modern-accessories",
+  "group": "eyewear",
+  "record_id": null,
   "parameters": {
     "frameShape": "round",
     "frameColor": "#48302c",
     "lensColor": "#95b5ca",
     "frameSize": 1,
-    "frameThickness": 0.007,
-    "lensOpacity": 0.12,
-    "glassesHeight": 0
+    "frameThickness": 0.005,
+    "glassesHeight": 0,
+    "lensOpacity": 0.06,
+    "lensAspect": 1,
+    "bridgeWidth": 0.05,
+    "bridgeRise": 0.014,
+    "frameTilt": 6,
+    "templeRadius": 0.005,
+    "earHook": 0.056,
+    "earGrip": 0.003,
+    "nosePad": 0.012,
+    "browColor": "#272326",
+    "monocleSide": "right",
+    "retainer": "cord",
+    "cordLength": 0.36,
+    "cordColor": "#392b27",
+    "galleryDepth": 0.015,
+    "slitHeight": 0.013,
+    "snowCurve": 0.122,
+    "snowDepth": 0.019,
+    "engraving": "on",
+    "snowStrap": "on"
   },
   "palette": {
     "frameColors": [
       "#48302c",
       "#252731",
       "#9c4346",
-      "#c19958",
+      "#b08a48",
       "#8b989d",
-      "#225860"
+      "#225860",
+      "#cca071"
     ],
     "lensColors": [
       "#95b5ca",
       "#353541",
       "#754733",
-      "#547565",
+      "#40594a",
       "#b97784"
     ]
   }

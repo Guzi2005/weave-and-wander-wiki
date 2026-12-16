@@ -244,12 +244,132 @@
     },
     {
       "id": "glasses",
-      "group": "modern-accessories",
-      "label": "眼镜",
+      "group": "eyewear",
+      "label": "圆框",
       "model": "glasses",
       "image": "/assets/node-styles/glasses.webp",
       "recipe": "/assets/node-styles/glasses.json",
-      "parameters": {}
+      "parameters": {
+        "frameShape": "round"
+      }
+    },
+    {
+      "id": "glasses-oval",
+      "group": "eyewear",
+      "label": "椭圆框",
+      "model": "glasses-oval",
+      "image": "/assets/node-styles/glasses-oval.webp",
+      "recipe": "/assets/node-styles/glasses-oval.json",
+      "parameters": {
+        "frameShape": "oval"
+      }
+    },
+    {
+      "id": "glasses-square",
+      "group": "eyewear",
+      "label": "圆角方框",
+      "model": "glasses-square",
+      "image": "/assets/node-styles/glasses-square.webp",
+      "recipe": "/assets/node-styles/glasses-square.json",
+      "parameters": {
+        "frameShape": "square"
+      }
+    },
+    {
+      "id": "glasses-aviator",
+      "group": "eyewear",
+      "label": "飞行员镜 · Aviator",
+      "model": "glasses-aviator",
+      "record_id": "WW-EYE-AVIATOR",
+      "image": "/assets/node-styles/glasses-aviator.webp",
+      "recipe": "/assets/node-styles/glasses-aviator.json",
+      "parameters": {
+        "frameShape": "aviator"
+      }
+    },
+    {
+      "id": "glasses-wayfarer",
+      "group": "eyewear",
+      "label": "旅行者 · Wayfarer",
+      "model": "glasses-wayfarer",
+      "record_id": "WW-EYE-WAYFARER",
+      "image": "/assets/node-styles/glasses-wayfarer.webp",
+      "recipe": "/assets/node-styles/glasses-wayfarer.json",
+      "parameters": {
+        "frameShape": "wayfarer"
+      }
+    },
+    {
+      "id": "glasses-clubmaster",
+      "group": "eyewear",
+      "label": "眉线镜 · Clubmaster",
+      "model": "glasses-clubmaster",
+      "record_id": "WW-EYE-CLUBMASTER",
+      "image": "/assets/node-styles/glasses-clubmaster.webp",
+      "recipe": "/assets/node-styles/glasses-clubmaster.json",
+      "parameters": {
+        "frameShape": "clubmaster"
+      }
+    },
+    {
+      "id": "glasses-lemtosh",
+      "group": "eyewear",
+      "label": "钥匙孔桥 · LEMTOSH",
+      "model": "glasses-lemtosh",
+      "record_id": "WW-EYE-LEMTOSH",
+      "image": "/assets/node-styles/glasses-lemtosh.webp",
+      "recipe": "/assets/node-styles/glasses-lemtosh.json",
+      "parameters": {
+        "frameShape": "lemtosh"
+      }
+    },
+    {
+      "id": "glasses-cat-eye",
+      "group": "eyewear",
+      "label": "猫眼镜 · Harlequin",
+      "model": "glasses-cat-eye",
+      "record_id": "WW-EYE-CAT-EYE",
+      "image": "/assets/node-styles/glasses-cat-eye.webp",
+      "recipe": "/assets/node-styles/glasses-cat-eye.json",
+      "parameters": {
+        "frameShape": "cat-eye"
+      }
+    },
+    {
+      "id": "glasses-cable",
+      "group": "eyewear",
+      "label": "卷耳细圆镜",
+      "model": "glasses-cable",
+      "record_id": "WW-EYE-CABLE",
+      "image": "/assets/node-styles/glasses-cable.webp",
+      "recipe": "/assets/node-styles/glasses-cable.json",
+      "parameters": {
+        "frameShape": "cable"
+      }
+    },
+    {
+      "id": "monocle",
+      "group": "eyewear",
+      "label": "单片眼镜 · Monocle",
+      "model": "monocle",
+      "record_id": "WW-EYE-MONOCLE",
+      "image": "/assets/node-styles/monocle.webp",
+      "recipe": "/assets/node-styles/monocle.json",
+      "parameters": {
+        "frameShape": "monocle"
+      }
+    },
+    {
+      "id": "inuit-snow-goggles",
+      "group": "eyewear",
+      "label": "因纽特雪镜 · 图勒文化",
+      "model": "inuit-snow-goggles",
+      "record_id": "WW-EYE-SNOW",
+      "image": "/assets/node-styles/inuit-snow-goggles.webp",
+      "recipe": "/assets/node-styles/inuit-snow-goggles.json",
+      "parameters": {
+        "frameShape": "snow"
+      }
     },
     {
       "id": "deang-aigala",

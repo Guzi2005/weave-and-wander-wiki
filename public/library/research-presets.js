@@ -1,4 +1,5 @@
 import {searchCultureResources} from './searchculture.js';
+import {eyewearResources} from './eyewear-resources.js';
 import {fitResources} from './fit.js';
 import {withResearchImages} from './research-images.js';
 import {gettyResources} from './getty.js';
@@ -234,6 +235,7 @@ const presets=[
   ...palaceMuseumResources,
   ...gettyResources,
   ...fitResources,
+  ...eyewearResources,
   ...searchCultureResources,
   {
     id:'china-folklore',

@@ -1,10 +1,13 @@
+import {eyewear,controlsFor,defaultsFor} from './eyewear.js';
+import {eyewearIcon} from './eyewear-icons.js';
+import {updateEyewear} from './eyewear-model.js';
 import {nodeDownloads} from './asset-detail-ui.js';
 import { breadcrumbHTML } from './breadcrumb.js';
 import {
   modernAccessoryPalette,
   staffBadgeDefaults,
   staffBadgeSpecs,
-  buildGlasses, glassesDefaults, glassesSpecs, frameShapes, frameColors, lensColors,
+  buildGlasses, glassesSpecs,
   armbandDefaults,
   armbandSpecs,
   buildStaffBadge,
@@ -128,37 +131,39 @@ export function armbandPage() {
   </article>`;
 }
 
-export function glassesPage() {
-  const d = glassesDefaults;
-  return `<article class="shell-band-page modern-acc-page">
-    ${breadcrumbHTML(['服饰图鉴', '#/assets'], ['节点样式', '#/assets?type=nodes'], ['现代配饰', '#/asset/node-modern-accessories'], '眼镜')}
-    <header class="ap-detail-heading">
-      <h1>眼镜</h1>
-      ${nodeDownloads('data-acc-download', '/assets/models/modern_accessories.blend')}
-    </header>
+export function glassesPage(entry=eyewear[0]) {
+  const d=defaultsFor(entry.shape);
+  const {colors,choices,specs}=controlsFor(entry.shape);
+  const links=eyewear.map(item=>{
+    const preset=defaultsFor(item.shape);
+    return `<a href="#/asset/node-${item.id}" data-acc="frameShape" aria-current="${item.id===entry.id?'page':'false'}" title="${item.label}">
+      ${eyewearIcon(item.shape,preset.frameColor,preset.lensColor)}<span>${item.label.split(' · ')[0]}</span></a>`;
+  }).join('');
+  return `<article class="shell-band-page modern-acc-page eyewear-page">
+    ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['眼镜','#/asset/node-eyewear'],entry.label)}
+    <header class="ap-detail-heading"><h1>${entry.label}</h1>${nodeDownloads('data-acc-download')}</header>
     <div class="shell-band-editor modern-acc-editor">
-      <div class="ap-stage" data-acc-stage="glasses"></div>
+      <div class="ap-stage" data-acc-stage="glasses" data-eyewear="${entry.id}"></div>
       <div class="modern-acc-controls">
-        <fieldset>
-          <legend>镜框与镜片</legend>
-          ${radioField('frameShape', '框型', frameShapes, d.frameShape)}
-          ${colorField('frameColor', '镜框颜色', d.frameColor, frameColors)}
-          ${colorField('lensColor', '镜片颜色', d.lensColor, lensColors)}
+        <nav class="eye-shapes" aria-label="眼镜款式">${links}</nav>
+        <fieldset><legend>款式与配色</legend>
+          ${choices.map(([k,title,items])=>radioField(k,title,items,d[k])).join('')}
+          ${colors.map(([k,title,items])=>colorField(k,title,d[k],items)).join('')}
         </fieldset>
-        <fieldset>
-          <legend>尺寸与佩戴</legend>
-          ${glassesSpecs.map(spec => sliderField(spec, d[spec[0]])).join('')}
+        <fieldset><legend>尺寸与佩戴</legend>
+          ${specs.map(spec=>sliderField(spec,d[spec[0]])).join('')}
         </fieldset>
-        <div class="modern-acc-actions">
-          <button type="button" data-acc-reset>恢复默认参数</button>
-        </div>
+        <div class="modern-acc-actions"><button type="button" data-acc-reset>恢复默认参数</button></div>
       </div>
     </div>
+    <section class="ap-detail-section" data-ai-section="node-${entry.id}:notes"><h2>形制与佩戴</h2>
+      <p>${entry.era}。${entry.description}</p><p>编辑器尺寸按模特比例设置。${entry.record?`<a href="#/asset/${entry.record}">查看影像与著录</a>`:''}</p>
+    </section>
   </article>`;
 }
 
-export function mountGlasses(root, signal) {
-  return mountAccessoryEditor('glasses', root, signal);
+export function mountGlasses(root,signal) {
+  return mountAccessoryEditor('glasses',root,signal);
 }
 
 async function mountAccessoryEditor(kind, root, signal) {
@@ -166,7 +171,8 @@ async function mountAccessoryEditor(kind, root, signal) {
   if (!stage) return;
   const isBadge = kind === 'staff-badge';
   const isGlasses = kind === 'glasses';
-  const defaults = isGlasses ? glassesDefaults : isBadge ? staffBadgeDefaults : armbandDefaults;
+  const entry = eyewear.find(item=>item.id===stage.dataset.eyewear);
+  const defaults = isGlasses ? defaultsFor(entry.shape) : isBadge ? staffBadgeDefaults : armbandDefaults;
   const specs = isGlasses ? glassesSpecs : isBadge ? staffBadgeSpecs : armbandSpecs;
   const unitByKey = new Map(specs.map(([key, , , , , unit]) => [key, unit]));
   let params = { ...defaults, attachMode: 'world' };
@@ -175,7 +181,12 @@ async function mountAccessoryEditor(kind, root, signal) {
   let viewer = null;
 
   function syncUI() {
+    if (entry) {
+      const icon=root.querySelector('.eye-shapes [aria-current="page"] svg');
+      if(icon)icon.outerHTML=eyewearIcon(entry.shape,params.frameColor,params.lensColor);
+    }
     for (const [key, val] of Object.entries(params)) {
+      if(key==='frameShape')continue;
       const inputs = root.querySelectorAll(`[data-acc="${key}"]`);
       for (const input of inputs) {
         if (input.type === 'radio') input.checked = input.value === val;
@@ -254,7 +265,7 @@ async function mountAccessoryEditor(kind, root, signal) {
     }
     if (event.target.closest('[data-acc-reset]')) {
       const preservedAvatar = params.avatarUrl || '';
-      params = { ...defaults, avatarUrl: preservedAvatar, attachMode: 'world' };
+      params = { ...defaults, ...(isBadge ? {avatarUrl:preservedAvatar} : {}), attachMode: 'world' };
       syncUI();
       rebuild();
       return;
@@ -268,16 +279,17 @@ async function mountAccessoryEditor(kind, root, signal) {
         ? modernAccessoryGLB(kind, { ...params, attachMode: 'world' })
         : JSON.stringify({
             schema: 'ww-node-recipe-v1',
-            id: kind,
-            label: isGlasses ? '眼镜' : isBadge ? '工牌' : '袖章',
-            model: isBadge ? 'staff_badge' : kind,
+            id: entry?.id ?? kind,
+            ...(entry?{group:'eyewear',record_id:entry.record}:{}),
+            label: isGlasses ? entry.label : isBadge ? '工牌' : '袖章',
+            model: isBadge ? 'staff_badge' : (entry?.id ?? kind),
             parameters: params,
           }, null, 2);
       const blob = new Blob([payload], { type: isGlb ? 'model/gltf-binary' : 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${kind}.${isGlb ? 'glb' : 'json'}`;
+      a.download = `${entry?.id ?? kind}.${isGlb ? 'glb' : 'json'}`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       const menu = dl.closest('details');
@@ -319,7 +331,7 @@ async function mountAccessoryEditor(kind, root, signal) {
         avatar = model;
         rebuild();
       },
-      onFrame: isBadge ? (delta, _yaw, turn) => updateBadgePhysics(accessory, delta, turn) : undefined,
+      onFrame: isGlasses ? (dt,_yaw,turn)=>updateEyewear(accessory,dt,turn) : isBadge ? (delta, _yaw, turn) => updateBadgePhysics(accessory, delta, turn) : undefined,
       onError: error => { stage.textContent = '预览加载失败：' + error.message; },
     });
     signal.addEventListener('abort', () => {
