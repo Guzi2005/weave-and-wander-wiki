@@ -10,7 +10,7 @@ import {defaultSkirt,parseSkirt,exportSkirtSvg} from '../public/experience/skirt
 import {rules,domain,edgeKnots,vertex,point} from '../public/experience/sansheng/symmetry.js';
 import {chain,compile,syntax,parsePattern,patternPreset,titles} from '../public/experience/sansheng/recipe.js';
 import {collection,sourceUrl,specimen} from '../public/experience/sansheng/collection.js';
-import {instances,layout,patternSvg} from '../public/experience/sansheng/render.js';
+import {instances,layout,patternSvg,catIcon} from '../public/experience/sansheng/render.js';
 import {repeatCount} from '../public/experience/sansheng/fill.js';
 import {insert,removeNode,setWire} from '../public/experience/sansheng/graph.js';
 
@@ -21,6 +21,9 @@ test('三生万物 · 四猫排布、折尾单猫与旧版原型兼容',()=>{
   const cat=specimen('cats');
   assert.ok(cat.note.includes('待考'));
   assert.ok(readFileSync(new URL('../public/experience/sansheng/sources/'+cat.image,import.meta.url)).length>1000);
+  const icon=catIcon();
+  assert.doesNotMatch(icon,/NaN|undefined|<image/);
+  for(const hex of cat.palette)assert.ok(icon.includes(hex));
   const svg=patternSvg(recipe);
   for(const hex of cat.palette)assert.ok(svg.includes(hex));
   color.palette[1]='#010203';

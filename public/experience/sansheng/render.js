@@ -1,5 +1,5 @@
 import {domain,vertex,edgeKnots,compose,point} from './symmetry.js';
-import {specimen,printLayers} from './collection.js';
+import {cats,specimen,printLayers} from './collection.js';
 import {chain,parsePattern} from './recipe.js';
 
 const paths={
@@ -36,6 +36,11 @@ export function artwork(n){
 }
 function shapes(n){
   return specimen(n.kind)?printLayers(n):artwork(n).map((path,i)=>({path,slot:i+1}));
+}
+// Keep all four silhouettes inside the launcher's hexagonal crop.
+export function catIcon(){
+  const art=printLayers(cats).map(({slot,path})=>`<path fill="${cats.palette[slot]}" d="${path}"/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-150 -150 300 300"><rect x="-150" y="-150" width="300" height="300" fill="${cats.palette[0]}"/><g transform="scale(1.12 .87)">${art}</g></svg>`;
 }
 export function motifIcon(kind,points){
   const layers=shapes({kind,points});

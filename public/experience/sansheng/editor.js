@@ -10,7 +10,7 @@ import {packRecipe,unpackRecipe} from '../recipe-node.js';
 const glyphs={
   rules:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   outline:'M4 18 9 5l11 5-4 10zM2 16h4v4H2zM7 3h4v4H7zM18 8h4v4h-4zM14 18h4v4h-4z',
-  motif:'M12 21C0 21 0 5 12 3Q10 12 21 11Q20 20 12 21ZM7 11Q10 16 15 17',
+  motif:catOutline+' M-80,-59 L-61,-59 -61,-39 -80,-39Z M-46,-59 L-27,-59 -27,-39 -46,-39Z',
   color:'M12 3C0 3 0 21 11 21C17 21 11 15 16 15C24 15 22 3 12 3ZM7 11v.4M11 7v.4M16 9v.4',
   nodes:'M8 2h8v5H8zM2 17h7v5H2zM15 17h7v5h-7zM12 7v5M5 17v-5h14v5',
   undo:'M9 5 3 11l6 6M3 11h11q7 0 7 8',redo:'M15 5l6 6-6 6m6-6H10q-7 0-7 8',
@@ -24,7 +24,7 @@ const glyphs={
 };
 const tabs={library:'图谱',rules:'连续方式',outline:'轮廓',motif:'原型',color:'颜色与材质',nodes:'节点'};
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
-const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[k]}"/></svg>`;
+const icon=k=>k==='motif'?`<svg viewBox="-106 -106 212 212" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${glyphs.motif}"/></svg>`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[k]}"/></svg>`;
 const act=(k,label)=>`<button data-cmd="${k}" aria-label="${label}" title="${label}">${icon(k)}</button>`;
 const grid=(items,cls='')=>`<div class="ss-grid ${cls}">${items.join('')}</div>`;
 const btn=(key,value,child,active,label='')=>`<button data-${key}="${esc(value)}" aria-pressed="${!!active}" ${label?`aria-label="${esc(label)}" title="${esc(label)}"`:''}>${child}</button>`;
@@ -40,7 +40,7 @@ function inkButtons(color,node){
 }
 function rulesMenu(n){
   const section=(list,label)=>heading(label)+grid(list.map(([id,name,code])=>
-    btn('rule',id,`<canvas data-rule-art="${id}" width="180" height="120"></canvas>`,id===n.rule,name+' · '+(code||id))),'ss-rules');
+    btn('rule',id,ruleArtwork(id),id===n.rule,name+' · '+(code||id))),'ss-rules');
   return section(bands,'二方连续')+section(planes,'四方连续');
 }
 function tileControls(n){
@@ -69,10 +69,8 @@ function inspector(n,recipe,rows){
   }
 }
 // One asymmetric mark, transformed by the actual symmetry orbit.
-function ruleArtwork(canvas){
-  const d=domain(canvas.dataset.ruleArt),ctx=canvas.getContext('2d');
-  const ink=getComputedStyle(canvas.closest('button')).getPropertyValue(canvas.closest('button').getAttribute('aria-pressed')==='true'?'--indigo':'--ink-soft').trim();
-  ctx.fillStyle=ink;
+function ruleArtwork(id){
+  const d=domain(id);
   const marks=[];
   // Include enough neighbours to distinguish a single frieze from a surface repeat.
   const cols=d.group.length===1||d.id==='fh'?3:d.group.length<=4?2:1;
@@ -84,14 +82,13 @@ function ruleArtwork(canvas){
   const xs=marks.map(v=>v.x),ys=marks.map(v=>v.y);
   const w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys);
   const scaleX=148/(w+2*d.radius),scaleY=100/(h+2*d.radius);
-  const mark=new Path2D(catOutline+' M-80,-59 L-61,-59 -61,-39 -80,-39Z M-46,-59 L-27,-59 -27,-39 -46,-39Z');
+
   const r=Math.min(2.1,d.radius*Math.min(scaleX,scaleY)/9);
   const cx=Math.min(...xs)+w/2,cy=Math.min(...ys)+h/2;
-  for(const {x,y,m} of marks){
-    ctx.save();
-    ctx.translate(90+(x-cx)*scaleX,60+(y-cy)*scaleY);
-    ctx.transform(m[0],m[1],m[2],m[3],0,0);ctx.scale(r/10,r/10);ctx.fill(mark,'evenodd');ctx.restore();
-  }
+  const art=marks.map(({x,y,m})=>
+    `<path transform="translate(${90+(x-cx)*scaleX} ${60+(y-cy)*scaleY}) matrix(${m.slice(0,4).join(' ')} 0 0) scale(${r/10})" d="${glyphs.motif}"/>`
+  ).join('');
+  return `<svg data-rule-art="${id}" viewBox="0 0 180 120" fill="currentColor" fill-rule="evenodd" aria-hidden="true">${art}</svg>`;
 }
 function sharedRecipe(pkg){
   const bytes=new TextEncoder().encode(JSON.stringify(pkg));
@@ -283,7 +280,6 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const local=tab==='library'?saved():[];
     if(tab==='library')body.innerHTML=shelfView(local);
     if(!tab)body.innerHTML='';
-    for(const el of body.querySelectorAll('[data-rule-art]'))ruleArtwork(el);
     for(const el of body.querySelectorAll('[data-ink-color]'))el.style.backgroundColor=el.dataset.inkColor;
     for(const el of body.querySelectorAll('[data-sample]')){
       const b=el.parentElement.dataset;
