@@ -1,12 +1,40 @@
 const tau=2*Math.PI;
-export const imageFan={span:1.75*Math.PI,inner:82,pitch:50};
+export const imageFan={span:Math.PI*11/6,inner:92,pitch:44};
 
-// Budget roughly 55 screen pixels per thumbnail, then fill the last arc.
+// Chord spacing keeps neighbours equally far apart at every radius.
+// Allocate the last partial row across all rings instead of spreading a
+// handful of remaining cards around the longest arc.
+const angleStep=(r,pitch)=>2*Math.asin(Math.min(1,pitch/(2*r)));
+export function arcPlan(count,inner,pitch,maxSpan,rows=0){
+  const steps=[];
+  let capacity=0,weight=0;
+  while(rows?steps.length<rows:capacity<count){
+    const step=angleStep(inner+(steps.length+.5)*pitch,pitch);
+    steps.push(step);
+    weight+=1/step;
+    capacity+=Math.floor(maxSpan/step);
+  }
+  if(capacity<count)return null;
+  const counts=steps.map(step=>Math.floor(count/(step*weight)));
+  let left=count-counts.reduce((a,b)=>a+b,0);
+  while(left-- > 0){
+    let best=0;
+    for(let j=1;j<steps.length;j++){
+      if((counts[j]+1)*steps[j]<(counts[best]+1)*steps[best])best=j;
+    }
+    counts[best]++;
+  }
+  const span=Math.max(...counts.map((n,j)=>n*steps[j]));
+  return {counts,span,outer:inner+steps.length*pitch};
+}
+
+// The canvas can pan beyond the viewport. Reserve enough rows for a
+// full gallery on small screens, then add whole rows on larger screens.
 export function imagePageCapacity(area){
   const {span,inner,pitch}=imageFan;
-  const target=Math.max(80,Math.floor(area/3000));
+  const target=Math.max(300,Math.floor(area/1450));
   let slots=0;
-  for(let row=0;slots<target;row++)slots+=Math.floor((inner+(row+.5)*pitch)*span/pitch);
+  for(let row=0;slots<target;row++)slots+=Math.floor(span/angleStep(inner+(row+.5)*pitch,pitch));
   return slots;
 }
 
@@ -66,17 +94,16 @@ export function packSector({origin,angle,inner,pitch,count,ring,wide,blocks,prot
   for(const radius of [...starts].sort((a,b)=>a-b)){
     if((radius-inner)*scale>=best)break;
     const maxSpan=ring?tau-.001:wide?imageFan.span:Math.PI*1.04;
-    let sum=0;
+
     for(let rows=1;rows<=count;rows++){
-      const r=radius+(rows-.5)*pitch;
-      sum+=r;
-      if(sum*maxSpan<count*pitch)continue;
-      const span=Math.min(maxSpan,(count+rows*.5)*pitch/sum);
-      const outer=radius+rows*pitch;
+      const plan=arcPlan(count,radius,pitch,maxSpan,rows);
+      if(!plan)continue;
+      const {counts,span,outer}=plan;
       // Prefer a local slice, but allow a near-complete circle when
       // the outer rows are busy and the current ring is free.
       const spread=ring?Math.max(0,span-Math.PI)*pitch*1.6:0;
       const base=(radius-inner+(rows-1)*pitch*.46+spread)*scale;
+      if(base>=best&&spread===0)break;
       if(base>=best)continue;
       const axes=[angle];
       for(let i=1;i<=18;i++)axes.push(angle+i*Math.PI/18,angle-i*Math.PI/18);
@@ -91,11 +118,9 @@ export function packSector({origin,angle,inner,pitch,count,ring,wide,blocks,prot
         if(protectedNodes.some(n=>clearance(band,n.x,n.y)<n.r))continue;
         if(blocks.some(b=>overlaps(band,b,pad)))continue;
         const slots=[];
-        let cumulative=0;
         for(let j=0;j<rows;j++){
           const d=radius+(j+.5)*pitch;
-          cumulative+=d;
-          const num=Math.round(count*cumulative/sum)-slots.length;
+          const num=counts[j];
           for(let i=0;i<num;i++){
             const t=band.start+span*(i+.5)/num;
             const a=x+d*Math.cos(t),b=y+d*Math.sin(t);

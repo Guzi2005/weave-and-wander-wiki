@@ -25,6 +25,9 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
   if(graph.get(focus).catalog)return catalogNeighborhood(graph,focus,depth,branches,catalogPages,capacity,imageCapacity);
   const first=adjacent(graph,focus,new Set(exclude));
   if(graph.get(focus).motifFamily)limit=Math.max(limit,first.length);
+  else if(Number.isFinite(imageCapacity)&&first.every(e=>['image','record'].includes(graph.get(e.href)?.kind))){
+    limit=Math.max(limit,imageCapacity);
+  }
   const pages=Math.max(1,Math.ceil(first.length/limit));
   const root={...graph.get(focus),depth:0,children:[],path:[]};
   const nodes=[root],seen=new Set([focus,...first.map(e=>e.href)]);

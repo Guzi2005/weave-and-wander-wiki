@@ -1,4 +1,4 @@
-import {clearance,footprints,packSector,imageFan} from './relation-packing.js';
+import {clearance,footprints,packSector,imageFan,arcPlan} from './relation-packing.js';
 import {arrowFor} from './relation-art.js';
 
 export const defaultForces={center:1,repel:1,link:1,distance:1};
@@ -78,7 +78,9 @@ export function growBranch(model,previous,bounds,clicked,view){
       const words=places||children.every(n=>n.kind==='directory'||n.kind==='ethnic');
       const directories=children.every(n=>n.kind==='directory');
       const compact=words&&(count>=9||directories&&count>=3);
-      const pitch=compact?(places?88:directories?98:74):Math.max(...dims.map(d=>Math.max(d.w*2,d.h*2)),44);
+      const gallery=!words&&count>=16&&children.every(n=>!n.catalog||n.kind==='image');
+      const pitch=gallery?Math.max(...children.map(n=>2*n.r*scale+4)):
+        compact?(places?88:directories?98:74):Math.max(...dims.map(d=>Math.max(d.w*2,d.h*2)),44);
       const origin=ring?model.root:parent;
       const distance=Math.hypot(parent.x-origin.x,parent.y-origin.y);
       const inner=Math.max(base,pitch*.65)/scale+distance;
@@ -91,7 +93,7 @@ export function growBranch(model,previous,bounds,clicked,view){
       };
       const protectedNodes=[model.root,...sectors.map(s=>s.hub)].filter(n=>n!==origin);
       const {slots,...band}=packSector({origin,angle:ring?Math.atan2(parent.y-origin.y,parent.x-origin.x):angle,
-        inner,pitch:pitch/scale,count,ring,wide:!words&&count>=64,blocks,protectedNodes,scale,score});
+        inner,pitch:pitch/scale,count,ring,wide:gallery||!words&&count>=64,blocks,protectedNodes,scale,score});
       const loss=q=>overflow(q.x*scale,q.y*scale,w,h);
       slots.sort((a,b)=>loss(a)-loss(b));
       children.forEach((n,i)=>{
@@ -242,7 +244,10 @@ function layout(model,width,mode,forces,previous){
   // rest of the graph instead of routing dozens of arrows through it.
   const family=nodes.find(n=>n.motifFamily&&n.children.filter(c=>c.motifOf===n.href&&!c.children.length).length>12);
   if(family)return motifLayout(model,family,width,mode,forces);
-  if(root.catalog&&mode==='classic'&&nodes.length>36)return layoutDirectory(model,width,forces);
+  if(root.catalog&&nodes.length>36&&(mode==='classic'||root.children.every(n=>
+    !n.children.length&&['image','record','pattern'].includes(n.kind)))){
+    return layoutDirectory(model,width,forces,mode);
+  }
   const sparse=nodes.length<=6;
   const size=Math.min(sparse?118:100,Math.max(49,width*(sparse ? .16 : .108)));
   const count=nodes.length-1,cap=Math.max(sparse?5:3,Math.floor(width/(size*1.48)));
@@ -250,7 +255,9 @@ function layout(model,width,mode,forces,previous){
   const classic=mode==='classic';
   const base=fan?Math.min(width*(sparse ? .387 : .235),size*1.94):Math.min(width*.30,size*1.65);
   const start=base+(root.kind==='ensemble'?size*.33:0);
-  const step=(fan?size*1.24:size*1.17)*Math.max(.88,forces.distance);
+  const balanced=!classic&&count>=16&&root.children.length===count;
+  const step=(balanced?size*1.03:fan?size*1.24:size*1.17)*Math.max(.88,forces.distance);
+  const rowSizes=balanced?arcPlan(count,start-step/2,step,fan?Math.PI*.94:Math.PI*2).counts:null;
   const order=[];
   function visit(n){
     n.children.sort((a,b)=>(a.source||'').localeCompare(b.source||''));
@@ -261,7 +268,7 @@ function layout(model,width,mode,forces,previous){
   const layers=[];
   while(sorted.length){
     const i=layers.length;
-    const capacity=fan?cap+5*i:Math.max(3,Math.floor((start+i*step)*5.35/size));
+    const capacity=rowSizes?.[i]??(fan?cap+5*i:Math.max(3,Math.floor((start+i*step)*5.35/size)));
     const next=sorted.findIndex(n=>n.depth>sorted[0].depth);
     layers.push(sorted.splice(0,next<0?capacity:Math.min(next,capacity)).sort((a,b)=>order.indexOf(a)-order.indexOf(b)));
   }
@@ -416,13 +423,8 @@ function motifLayout(model,family,width,mode,forces){
   family.children=children;
   const rest=other.filter(n=>n!==family);
   const fan=mode==='fan'||mode==='auto'&&variants.length<35;
-  const span=fan?Math.PI*.96:Math.PI*1.5;
-  const pitch=59,inner=96;
-  let rows=1;
-  const capacity=k=>Math.floor((inner+(k+.5)*pitch)*span/pitch);
-  let total=capacity(0);
-  while(total<variants.length)total+=capacity(rows++);
-  const outer=inner+rows*pitch;
+  const pitch=57,inner=96;
+  const {counts,span,outer}=arcPlan(variants.length,inner,pitch,fan?Math.PI:Math.PI*1.5);
   // The fan opens upward, the ring leaves a gap towards the parent graph.
   const start=fan?-Math.PI/2-span/2:-span/2;
   if(family===root&&rest.length<=12){
@@ -458,9 +460,8 @@ function motifLayout(model,family,width,mode,forces){
   }
   family.r=72;
   let offset=0;
-  for(let j=0;j<rows;j++){
+  for(const [j,count] of counts.entries()){
     const radius=inner+(j+.5)*pitch;
-    const count=j===rows-1?variants.length-offset:Math.round(capacity(j)*variants.length/total);
     for(let i=0;i<count;i++){
       const n=variants[offset++],a=start+span*(i+.5)/count;
       n.x=family.x+radius*Math.cos(a);n.y=family.y+radius*Math.sin(a);n.r=27;
@@ -540,7 +541,7 @@ function relationSectors(root,layers,links,fan){
 
 // Keep each menu on its own side of the parent. A large image collection
 // occupies a sector beyond its directory, never the space between tabs.
-function layoutDirectory({root,nodes,edges},width,forces){
+function layoutDirectory({root,nodes,edges},width,forces,mode){
   const sectors=[],groups=new Map(),heights=new Map();
   const mobile=width<600;
   const step=(mobile?164:Math.min(294,Math.max(190,width*(nodes.length>48 ? .17 : .235))))
@@ -551,13 +552,13 @@ function layoutDirectory({root,nodes,edges},width,forces){
     const packed=cards.length>=10;
     const names=cards.some(c=>['region','ethnic','ethnoRegion','division','worldMap','ichCountry'].includes(c.kind));
     if(packed){
-      const wide=cards.length>78||names;
-      const span=names?Math.PI*1.47:wide?imageFan.span:Math.PI*.79;
-      const inner=names?135:imageFan.inner,pitch=names?145:imageFan.pitch;
-      const capacity=j=>Math.floor((inner+(j+.5)*pitch)*span/pitch);
-      let rows=0,total=0;
-      while(total<cards.length)total+=capacity(rows++);
-      groups.set(n,{set:new Set(cards),names,wide,span,inner,pitch,rows,total,capacity,outer:inner+pitch*rows});
+      const wide=cards.length>36||names;
+      const ring=mode==='ring';
+      const maxSpan=ring?Math.PI*2-.001:names?Math.PI*1.47:wide?imageFan.span:Math.PI*1.12;
+      const inner=names?135:imageFan.inner;
+      const pitch=names?145:Math.max(imageFan.pitch,...cards.map(c=>42*factor(c)+3));
+      const plan=arcPlan(cards.length,inner,pitch,maxSpan);
+      groups.set(n,{set:new Set(cards),names,wide,inner,pitch,...plan,span:ring?maxSpan:plan.span});
     }
     const rows=n.children.filter(c=>!groups.get(n)?.set.has(c));
     const block=packed?groups.get(n).outer*2+48:0;
@@ -573,23 +574,22 @@ function layoutDirectory({root,nodes,edges},width,forces){
     if(mobile&&n.catalog)n.narrow=true;
     const group=groups.get(n);
     if(group){
-      const cards=[...group.set],count=cards.length;
-      const {wide,span,inner,pitch,rows,total,capacity,outer}=group;
+      const cards=[...group.set];
+      const {wide,span,inner,pitch,counts,outer}=group;
       const start=(side===1?0:Math.PI)-span/2;
       // Open branches occupy the rows above the remaining sibling sector.
       n.y=top+height-outer-24;
       if(wide&&n!==root)n.x+=side*outer*.68;
       let index=0;
-      for(let j=0;j<rows;j++){
+      for(const [j,size] of counts.entries()){
         const radius=inner+(j+.5)*pitch;
-        const size=j===rows-1?count-index:Math.round(capacity(j)*count/total);
         for(let i=0;i<size;i++){
           const c=cards[index++],a=start+span*(i+.5)/size;
           c.x=n.x+radius*Math.cos(a);c.y=n.y+radius*Math.sin(a);c.r=group.names?55:21*factor(c);
         }
       }
       const ribAngle=n.y>0?start+span:start;
-      sectors.push({hub:n,members:cards,inner,outer,start,span,ribAngle,inward:false,label:''});
+      sectors.push({hub:n,members:cards,packed:!group.names,inner,outer,start,span,ribAngle,inward:false,label:''});
     }
     for(const c of n.children){
       if(group?.set.has(c))continue;
@@ -619,7 +619,7 @@ function layoutDirectory({root,nodes,edges},width,forces){
   const right=Math.max(...nodes.map(n=>n.x+(n.catalog?145:n.r)));
   const top=Math.min(...nodes.map(n=>n.y-(n.catalog?22:n.r)));
   const bottom=Math.max(...nodes.map(n=>n.y+(n.catalog?22:n.r)));
-  return {layout:'经典',sectors,links:edges.map(({from,to,tree})=>({...arrowFor(from,to),tree})),
+  return {layout:mode==='ring'?'圆环':mode==='classic'?'经典':'扇形',sectors,links:edges.map(({from,to,tree})=>({...arrowFor(from,to),tree})),
     width:right-left+28,height:bottom-top+24,cx:(left+right)/2,cy:(top+bottom)/2};
 }
 

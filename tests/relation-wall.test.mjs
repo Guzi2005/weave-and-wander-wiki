@@ -402,3 +402,29 @@ test('影像扇环扩大圆心角并按整行分页，末页往返保持扇骨�
   }
   assert.deepEqual(model.root.children.map(n=>[n.x,n.y]),positions);
 });
+
+test('影像目录在小窗口一次排完 275 张，外圈保持紧凑等距',()=>{
+  const members=Array.from({length:275},(_,i)=>({href:'img'+i,kind:'image',edges:[]}));
+  const root={href:'root',catalog:true,kind:'directory',label:'影像',members,edges:[]};
+  const graph=new Map([[root.href,root]]);
+  for(const mode of ['classic','fan','ring']){
+    const model=neighborhood(graph,root.href,{capacity:80,imageCapacity:imagePageCapacity(360*520)});
+    assert.equal(model.root.pageInfo,undefined);
+    const {sectors:[sector]}=arrange(model,360,mode);
+    assert.equal(sector.members.length,275);
+    assert.ok(sector.span>Math.PI*1.75);
+    const rows=new Map();
+    for(const n of sector.members){
+      const r=Math.round(Math.hypot(n.x-model.root.x,n.y-model.root.y));
+      rows.set(r,(rows.get(r)||0)+1);
+    }
+    assert.ok(rows.size>=8);
+    let previous=0;
+    for(const [radius,count] of rows){
+      const spacing=2*radius*Math.sin(sector.span/(2*count));
+      assert.ok(spacing>=43.99&&spacing<51);
+      if(previous)assert.equal(radius-previous,44);
+      previous=radius;
+    }
+  }
+});

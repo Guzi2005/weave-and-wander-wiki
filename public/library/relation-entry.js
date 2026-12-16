@@ -293,9 +293,9 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     const width=box.clientWidth;
     if(!width)return;
     const area=width*(full?box.clientHeight:Math.min(innerHeight*.72,690));
-    const capacity=Math.max(80,Math.floor(area/4400));
+    const capacity=Math.max(160,Math.floor(area/2400));
     const imageCapacity=imagePageCapacity(area);
-    const limit=Math.max(12,Math.floor(area/11500));
+    const limit=Math.max(36,Math.floor(area/6000));
     const before=animate&&model?new Map(model.nodes.map(n=>[n.href,{x:n.px*scale,y:n.py*scale,r:n.r*n.mag*scale}])):null;
     const previous=selected?.href,priorModel=model;
     drag=null;artwork?.stop();
