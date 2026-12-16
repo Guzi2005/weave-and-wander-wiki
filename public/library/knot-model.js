@@ -1,10 +1,10 @@
 import * as T from '../vendor/three/build/three.module.js';
-import {ornaments} from './knot-patterns.js';
+import {ornaments,cordDiameter} from './knot-patterns.js';
 import {contact} from './knot-contact.js';
 
 const tau=2*Math.PI;
 const polar=(a,r)=>new T.Vector3(Math.sin(a)*r,Math.cos(a)*r,0);
-export const defaults={pattern:'29aug03c',diameter:.049,tightness:.72,mirror:false};
+export const defaults={pattern:'29aug03c',diameter:cordDiameter.initial,tightness:.72,mirror:false};
 export function patternOf(id){return ornaments.find(o=>o.id===id)||ornaments.find(o=>o.id===defaults.pattern);}
 
 // Integer tangles, numerator closure: T(2,n). Negative values mirror the diagram.
@@ -109,7 +109,7 @@ function settle(paths,d,tension){
 }
 export function knotPaths(input={}){
   const pattern=input.conway?conwayInteger(input.conway):patternOf(input.pattern);
-  const diameter=T.MathUtils.clamp(Number(input.diameter)||defaults.diameter,.024,.075);
+  const diameter=T.MathUtils.clamp(Number(input.diameter)||defaults.diameter,cordDiameter.min,cordDiameter.max);
   const paths=planar(pattern);
   // Pull in the inner bights before collision detection, retaining the tips.
   const tension=T.MathUtils.clamp(Number(input.tightness??defaults.tightness)||0,0,1);

@@ -551,7 +551,7 @@
       "recipe": "/assets/node-styles/knot-10sep03a.json",
       "parameters": {
         "pattern": "10sep03a",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#ab4817"
@@ -566,7 +566,7 @@
       "recipe": "/assets/node-styles/knot-10sep03b.json",
       "parameters": {
         "pattern": "10sep03b",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#cab137"
@@ -581,7 +581,7 @@
       "recipe": "/assets/node-styles/knot-10sep03c.json",
       "parameters": {
         "pattern": "10sep03c",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#ab2856"
@@ -596,7 +596,7 @@
       "recipe": "/assets/node-styles/knot-10sep03d.json",
       "parameters": {
         "pattern": "10sep03d",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#307e38"
@@ -611,7 +611,7 @@
       "recipe": "/assets/node-styles/knot-10sep03e.json",
       "parameters": {
         "pattern": "10sep03e",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#b45a18"
@@ -626,7 +626,7 @@
       "recipe": "/assets/node-styles/knot-11sep03a.json",
       "parameters": {
         "pattern": "11sep03a",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#387676"
@@ -641,7 +641,7 @@
       "recipe": "/assets/node-styles/knot-11sep03b.json",
       "parameters": {
         "pattern": "11sep03b",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#b86c23"
@@ -656,7 +656,7 @@
       "recipe": "/assets/node-styles/knot-11sep03c.json",
       "parameters": {
         "pattern": "11sep03c",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#4399ad"
@@ -671,7 +671,7 @@
       "recipe": "/assets/node-styles/knot-11sep03d.json",
       "parameters": {
         "pattern": "11sep03d",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#956ca9"
@@ -686,7 +686,7 @@
       "recipe": "/assets/node-styles/knot-11sep03e.json",
       "parameters": {
         "pattern": "11sep03e",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#924d91"
@@ -701,7 +701,7 @@
       "recipe": "/assets/node-styles/knot-15sep03a.json",
       "parameters": {
         "pattern": "15sep03a",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#1e8399"
@@ -716,7 +716,7 @@
       "recipe": "/assets/node-styles/knot-15sep03b.json",
       "parameters": {
         "pattern": "15sep03b",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#007f81"
@@ -731,7 +731,7 @@
       "recipe": "/assets/node-styles/knot-15sep03c.json",
       "parameters": {
         "pattern": "15sep03c",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#239ead"
@@ -746,7 +746,7 @@
       "recipe": "/assets/node-styles/knot-15sep03d.json",
       "parameters": {
         "pattern": "15sep03d",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#35478b"
@@ -761,7 +761,7 @@
       "recipe": "/assets/node-styles/knot-15sep03e.json",
       "parameters": {
         "pattern": "15sep03e",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#1e625b"
@@ -776,7 +776,7 @@
       "recipe": "/assets/node-styles/knot-29aug03a.json",
       "parameters": {
         "pattern": "29aug03a",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#b77925"
@@ -791,7 +791,7 @@
       "recipe": "/assets/node-styles/knot-29aug03b.json",
       "parameters": {
         "pattern": "29aug03b",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#558033"
@@ -806,7 +806,7 @@
       "recipe": "/assets/node-styles/knot-29aug03c.json",
       "parameters": {
         "pattern": "29aug03c",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#19618c"
@@ -821,7 +821,7 @@
       "recipe": "/assets/node-styles/knot-3sep03a.json",
       "parameters": {
         "pattern": "3sep03a",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#956aa9"
@@ -836,7 +836,7 @@
       "recipe": "/assets/node-styles/knot-3sep03b.json",
       "parameters": {
         "pattern": "3sep03b",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#ae4823"
@@ -851,7 +851,7 @@
       "recipe": "/assets/node-styles/knot-3sep03c.json",
       "parameters": {
         "pattern": "3sep03c",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#a6351c"
@@ -866,7 +866,7 @@
       "recipe": "/assets/node-styles/knot-3sep03d.json",
       "parameters": {
         "pattern": "3sep03d",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#b45e21"
@@ -881,7 +881,7 @@
       "recipe": "/assets/node-styles/knot-3sep03e.json",
       "parameters": {
         "pattern": "3sep03e",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#b52736"
@@ -896,7 +896,7 @@
       "recipe": "/assets/node-styles/knot-3sep03f.json",
       "parameters": {
         "pattern": "3sep03f",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#c19821"
@@ -911,7 +911,7 @@
       "recipe": "/assets/node-styles/knot-3sep03g.json",
       "parameters": {
         "pattern": "3sep03g",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#a42834"
@@ -926,7 +926,7 @@
       "recipe": "/assets/node-styles/knot-3sep03h.json",
       "parameters": {
         "pattern": "3sep03h",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#147f94"
@@ -941,7 +941,7 @@
       "recipe": "/assets/node-styles/knot-3sep03i.json",
       "parameters": {
         "pattern": "3sep03i",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#6565a4"
@@ -956,7 +956,7 @@
       "recipe": "/assets/node-styles/knot-3sep03k.json",
       "parameters": {
         "pattern": "3sep03k",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#bf7b1b"
@@ -971,7 +971,7 @@
       "recipe": "/assets/node-styles/knot-3sep03l.json",
       "parameters": {
         "pattern": "3sep03l",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#097e88"
@@ -986,7 +986,7 @@
       "recipe": "/assets/node-styles/knot-3sep03m.json",
       "parameters": {
         "pattern": "3sep03m",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#098c84"
@@ -1001,7 +1001,7 @@
       "recipe": "/assets/node-styles/knot-8sep03a.json",
       "parameters": {
         "pattern": "8sep03a",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#ac4a1e"
@@ -1016,7 +1016,7 @@
       "recipe": "/assets/node-styles/knot-8sep03b.json",
       "parameters": {
         "pattern": "8sep03b",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#8c472b"
@@ -1031,7 +1031,7 @@
       "recipe": "/assets/node-styles/knot-8sep03c.json",
       "parameters": {
         "pattern": "8sep03c",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#a82852"
@@ -1046,7 +1046,7 @@
       "recipe": "/assets/node-styles/knot-8sep03d.json",
       "parameters": {
         "pattern": "8sep03d",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#a03f1d"
@@ -1061,7 +1061,7 @@
       "recipe": "/assets/node-styles/knot-8sep03e.json",
       "parameters": {
         "pattern": "8sep03e",
-        "diameter": 0.049,
+        "diameter": 0.072,
         "tightness": 0.72,
         "mirror": false,
         "color": "#9e3565"

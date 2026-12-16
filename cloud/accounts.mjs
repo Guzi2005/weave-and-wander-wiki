@@ -120,7 +120,7 @@ const hatRanges = new Map([
 function validHatField(key, value) {
   if (key==='fezStyle') return value==='fes' || value==='naoussa';
   if (key==='fezTassel') return value==='on' || value==='off';
-  if (key==='knotDiameter') return Number.isFinite(value)&&value>=.024&&value<=.075;
+  if (key==='knotDiameter') return Number.isFinite(value)&&value>=.024&&value<=.12;
   if (key==='knotColor'||key==='tasselTieColor'||key==='fezSilk') return typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value);
   const range = hatRanges.get(key);
   return !range || (Number.isFinite(value) && value>=range[0] && value<=range[1]);

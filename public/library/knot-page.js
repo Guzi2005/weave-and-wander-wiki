@@ -1,5 +1,5 @@
 import {breadcrumbHTML} from './breadcrumb.js';
-import {ornaments} from './knot-patterns.js';
+import {ornaments,cordDiameter} from './knot-patterns.js';
 
 const base='https://www.knotplot.com/deco/t0/';
 function page(o){
@@ -9,7 +9,7 @@ function page(o){
       <section class="knot-options" aria-label="编结参数">
         <label>图样<select data-pattern>${ornaments.map(p=>`<option value="${p.id}" ${p===o?'selected':''}>${p.label} · ${p.id}</option>`).join('')}</select></label>
         <label>绳色<input type="color" value="${o.color}"></label>
-        <label>绳径 <output></output><input type="range" min="2.4" max="7.5" step=".1" value="4.9"></label>
+        <label>绳径 <output></output><input type="range" min="${(cordDiameter.min*100).toFixed(1)}" max="${cordDiameter.max*100}" step=".1" value="${(cordDiameter.initial*100).toFixed(1)}"></label>
         <label>收紧 <output></output><input type="range" min="0" max="100" value="72"></label>
         <label>反转挑压<input type="checkbox"></label>
         <details><summary>Conway 整数扭结</summary>
@@ -52,11 +52,17 @@ async function mount(root,signal){
   orbit.enablePan=false;orbit.minZoom=.45;orbit.maxZoom=6;
   const draw=()=>renderer.render(scene,cam);
   orbit.addEventListener('change',draw);
-  const observer=new ResizeObserver(()=>{
+  let extent=1.1;
+  function fitView(){
     const {clientWidth:w,clientHeight:h}=canvas.parentNode;
-    const s=1.1/Math.max(1,Math.min(w,h));
+    const s=extent/Math.max(1,Math.min(w,h));
     Object.assign(cam,{left:-s*w,right:s*w,top:s*h,bottom:-s*h});
-    cam.updateProjectionMatrix();renderer.setSize(w,h,false);draw();
+    cam.updateProjectionMatrix();
+    draw();
+  }
+  const observer=new ResizeObserver(()=>{
+    renderer.setSize(canvas.parentNode.clientWidth,canvas.parentNode.clientHeight,false);
+    fitView();
   });
   observer.observe(canvas.parentNode);
   let mesh,frame;
@@ -71,7 +77,13 @@ async function mount(root,signal){
     const {strands,crossings}=mesh.userData;
     desk.querySelector('[data-count]').textContent=strands+' 条闭合绳路 · '+crossings+' 处交叉';
     desk.querySelector('aside').hidden=!!twist.value;
-    mm.value=diameter.value+' mm';pct.value=tension.value+'%';draw();
+    mm.value=diameter.value+' mm';pct.value=tension.value+'%';
+    extent=1.1;
+    for(const m of mesh.children){
+      const {path,radius}=m.geometry.parameters;
+      for(const point of path.points)extent=Math.max(extent,point.length()+radius+.05);
+    }
+    fitView();
   }
   pattern.onchange=()=>{location.hash='/asset/node-knot-'+pattern.value;};
   desk.oninput=e=>{if(e.target!==pattern){cancelAnimationFrame(frame);frame=requestAnimationFrame(render);}};

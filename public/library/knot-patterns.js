@@ -1,3 +1,5 @@
+// Model radius 1 represents 100 mm. Saved wardrobe values use model units.
+export const cordDiameter={min:.024,initial:.072,max:.12};
 // One repeat in polar coordinates. First coordinate is a fraction of a
 // sector, second is radius as a percentage. Steps describe winding, not
 // the order in which the artist drew it. Each orbit closes independently.

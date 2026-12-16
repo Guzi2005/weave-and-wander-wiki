@@ -17,6 +17,7 @@ test('35 procedural ornaments have matching covers, recipes and constant radius'
   for(const motif of ornaments){
     const row=entries.find(e=>e.id==='knot-'+motif.id);
     assert.equal(row.record_id,undefined);
+    assert.equal(row.parameters.diameter,.072);
     assert.equal(readFileSync('public'+row.image).toString('ascii',8,12),'WEBP');
     assert.deepEqual(JSON.parse(readFileSync('public'+row.recipe)).motif,motif);
     const model=buildOrnament(row.parameters);
@@ -75,5 +76,16 @@ test('ribbon turns have finite vertices for narrow and wide belts',()=>{
     const g=waistTieGeometry(style,'mosuo',{width});
     assert.ok(g.attributes.position.array.every(Number.isFinite));
     assert.ok(g.attributes.normal.array.every(Number.isFinite));
+  }
+});
+test('cord diameter defaults to 7.2 mm and supports 2.4–12 mm including old saved values',()=>{
+  assert.equal(knotPaths().diameter,.072);
+  for(const [input,expected] of [[.01,.024],[.049,.049],[.075,.075],[.12,.12],[.15,.12]]){
+    assert.equal(knotPaths({diameter:input}).diameter,expected);
+  }
+  const dense=buildOrnament({pattern:'3sep03c',diameter:.12});
+  for(const m of dense.children){
+    assert.equal(m.geometry.parameters.radius,.06);
+    assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));
   }
 });

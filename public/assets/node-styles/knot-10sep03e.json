@@ -1,7 +1,7 @@
 {
   "parameters": {
     "pattern": "10sep03e",
-    "diameter": 0.049,
+    "diameter": 0.072,
     "tightness": 0.72,
     "mirror": false,
     "color": "#b45a18"
