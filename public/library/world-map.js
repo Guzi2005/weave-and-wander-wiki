@@ -1,9 +1,10 @@
+import countryNames from './country-names.json' with {type:'json'};
 import {japanMap,mapVersionSection} from './map-editions.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
 import {worldPeoples,peopleById} from './world-peoples.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {matchTechniques} from './technique-catalog.js';
-import {renderCredit,lithuaniaNames,lithuaniaNameReferences,lithuaniaEntryLayer,lithuaniaLayers} from './lithuania-map.js';
+import {renderCredit,lithuaniaNameReferences,lithuaniaEntryLayer,lithuaniaLayers} from './lithuania-map.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {japanPrefecturesSection,renderJapanDivision} from './japan-divisions.js';
 import {plateFigure,plateImage} from './plate-figure.js';
@@ -133,6 +134,25 @@ export function countryFlagEmoji(isoAlpha2){
   if(!/^[A-Z]{2}$/.test(isoAlpha2||''))return '';
   return String.fromCodePoint(...[...isoAlpha2].map(letter=>0x1f1e6+letter.charCodeAt(0)-65));
 }
+// Localized short names from Unicode CLDR (Intl.DisplayNames), with endonyms
+// supplemented from https://github.com/mledoze/countries (ODbL 1.0).
+function countryTitleNames(row){
+  const {isoAlpha2:iso,isoAlpha3:abbr}=row;
+  const names=countryNames[iso];
+  if(!names)return '';
+  const seen=new Set();
+  const local=Object.entries(names.local).filter(([,name])=>{
+    if(seen.has(name))return false;
+    seen.add(name);
+    return true;
+  });
+  const flag='<span class="entry-language-flag" aria-hidden="true">'+countryFlagEmoji(iso)+'</span>';
+  const native=local.map(([lang,name])=>'<bdi lang="'+lang+'">'+esc(name)+'</bdi>').join(' · ');
+  const english=seen.has(names.en)?'':'<bdi lang="en">'+esc(names.en)+'</bdi>';
+  return '<div class="country-names">'+(native?'<div>'+flag+' '+native+'</div>':'')+
+    '<div>'+english+(english?' · ':'')+'<abbr title="ISO 3166-1 alpha-3">'+esc(abbr)+'</abbr></div></div>';
+}
+
 export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
   const people=peopleById.get(id);
   if(people){
@@ -166,7 +186,9 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
   const labels=[...new Set(matched.map(row=>row.name))];
   const row=matched[0],areaLabel=labels.join('、');
   const mapKey=({'156':'china','440':'lithuania'})[code]||country?.key||'world-'+row.m49Code;
-  const codes=[...new Set(matched.flatMap(item=>item.m49Codes))];
+  // The basemap shares one shape for these two directory entries.
+  const names=row.m49Codes.includes('376')&&row.m49Codes.includes('275')
+    ?[row,{isoAlpha2:'PS',isoAlpha3:'PSE'}]:[row];
   const entries=records.filter(record=>belongsTo(record,'#/region/'+id) || labels.includes(record.place));
   const children=id==='world-156'?(knowledge?.provinces||[]).map(row=>({title:row.name,href:'#/region/'+row.id})):[];
   if(adminCountries[code]){
@@ -208,13 +230,13 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
     (id==='world-392'?japanPrefecturesSection():regionSection(id,'subregions',areas.size>1?'地域索引':'下一级地区',areaGrid))+
     regionSection(id,'local-entries','本地区收录条目',regionCardGrid(local,new Set(pictures.keys()))+images);
   const cover=`<header class="region-cover">
+    <div class="region-cover-title"><h1>${esc(areaLabel)}</h1>${names.map(countryTitleNames).join('')}</div>
+    <div class="region-cover-legend" aria-label="图例"></div>
     <div class="region-cover-map" data-cover-country="${esc(mapKey)}" aria-label="${esc(areaLabel)}地图"><p role="status">正在加载地图…</p></div>
-    <div class="region-cover-title"><h1>${esc(areaLabel)}</h1>
-      <dl class="region-codes"><dt>M49 编码</dt><dd>${codes.map(esc).join('、')}</dd>${row.isoAlpha3?`<dt>ISO 3166-1 alpha-3</dt><dd>${esc(row.isoAlpha3)}</dd>`:''}</dl>
-    </div></header>`;
+    <div class="region-cover-switch"></div></header>`;
   const sources=id==='world-440'?`<details class="region-map-sources"><summary>地图版本与来源</summary>${renderCredit('ethnic')}${renderCredit('county')}<a href="${lithuaniaCountyAtlas}">查看全国行政县地图</a></details>`:country?mapVersionSection(country,code,esc):'';
   return breadcrumbHTML(['地图','#/atlas'],['世界地图','#/region/abroad'],areaLabel)+cover+
-    (id==='world-440'?lithuaniaNames():'')+sources+catalog+(id==='world-440'?lithuaniaNameReferences():'')+
+    sources+catalog+(id==='world-440'?lithuaniaNameReferences():'')+
     '<div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>';
 }
 

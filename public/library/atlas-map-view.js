@@ -1,4 +1,4 @@
-import {gregRegion,gregRows,gregLegend,gregLabel,gregName,gregPaint,hasGreg} from './greg.js';
+import {gregRegion,gregRows,gregColor,gregLegend,gregLabel,gregName,gregPaint,hasGreg} from './greg.js';
 import {adminByKey} from './adm1.js';
 import {mapEditions,resolveMapLayer} from './map-editions.js';
 import {chinaDivision,chinaChildren,loadChinaChildren} from './china-prefectures.js';
@@ -81,7 +81,14 @@ export async function mountAtlasMap(host,{footer,credits,cover=false,country='',
   credit.href='https://www.naturalearthdata.com/downloads/10m-cultural-vectors/';
   credit.target='_blank';credit.rel='noopener noreferrer';
   credit.textContent='世界底图 · Natural Earth ↗';
-  wrap.append(plane,scope,tools);
+  const legendSlot=cover&&host.parentElement.querySelector('.region-cover-legend');
+  const switchSlot=cover&&host.parentElement.querySelector('.region-cover-switch');
+  wrap.append(plane,tools);
+  if(switchSlot){
+    scope.setAttribute('role','group');
+    scope.setAttribute('aria-label','地图图层');
+    switchSlot.replaceChildren(scope);
+  }else wrap.append(scope);
   (footer||wrap).append(label);
   (credits||wrap).prepend(credit);
   host.replaceChildren(wrap);
@@ -96,6 +103,9 @@ export async function mountAtlasMap(host,{footer,credits,cover=false,country='',
   let depth=0;
   function renderScope(){
     scope.replaceChildren();
+    const legendHost=legendSlot||scope;
+    const legendScroll=legendHost.scrollTop;
+    if(legendSlot)legendSlot.replaceChildren();
     scope.classList.toggle('av-overview',!country&&!selected);
     const link=(text,href)=>{
       const a=document.createElement('a');a.textContent=text+'词条';a.href=href;scope.append(a);
@@ -105,7 +115,7 @@ export async function mountAtlasMap(host,{footer,credits,cover=false,country='',
       if(!selected?.dataset.groups?.includes(' '))return;
       const legend=document.createElement('div');legend.className='av-region-legend';
       gregLegend(legend,selected.dataset.groups.split(' ').map(Number));
-      scope.append(legend);
+      legendHost.append(legend);
     };
     if(!country){
       if(theme==='distribution'){
@@ -148,12 +158,32 @@ export async function mountAtlasMap(host,{footer,credits,cover=false,country='',
         entry.textContent=path.dataset.name;
         legend.append(entry);
       }
-      if(legend.childElementCount)scope.append(legend);
+      if(legend.childElementCount)legendHost.append(legend);
     }
     if(theme){
       const {book}=views[theme];
       const a=document.createElement('a');a.href=book?'#/asset/'+book.id:views[theme].url;a.textContent='图源';scope.append(a);
-      if((country==='japan'&&theme==='distribution')||theme==='culture'||theme==='dress'){
+      if(cover&&theme==='distribution'){
+        const legend=document.createElement('div');
+        legend.className='av-region-legend';
+        const areas=new Map();
+        for(const path of layer.querySelectorAll('[data-groups]')){
+          const ids=path.dataset.groups.split(' ').map(Number);
+          for(const id of ids){
+            if(!areas.has(id)||ids.length===1)areas.set(id,path);
+          }
+        }
+        for(const [id,path] of areas){
+          const name=gregName([id]).split(' · ')[0];
+          const item=button(legend,name,'聚焦'+name+'分布区',()=>activate(path,true));
+          item.style.setProperty('--lt-fill',gregColor(id));
+          item.setAttribute('aria-pressed',String(selected?.dataset.groups?.split(' ').includes(String(id))||false));
+        }
+        if(legend.childElementCount){
+          legendHost.append(legend);
+          legendHost.scrollTop=legendScroll;
+        }
+      }else if((country==='japan'&&theme==='distribution')||theme==='culture'||theme==='dress'||(cover&&theme==='ethnic')){
         const legend=document.createElement('div');
         legend.className='av-region-legend';
         for(const path of layer.querySelectorAll('.av-divisions[data-layer="'+theme+'"] .av-face[data-division="'+country+'"]')){
@@ -163,9 +193,9 @@ export async function mountAtlasMap(host,{footer,credits,cover=false,country='',
           else item.classList.add([...path.classList].find(cls=>cls.startsWith('lt-swatch-')));
           item.setAttribute('aria-pressed',String(path===selected));
         }
-        if(legend.childElementCount)scope.append(legend);
+        if(legend.childElementCount)legendHost.append(legend);
       }
-      if(theme==='distribution')mixedLegend();
+      if(!cover&&theme==='distribution')mixedLegend();
       if(selected?.dataset.ref){
         const ref=document.createElement('a');ref.href=selected.dataset.url;ref.textContent='查看图版';ref.title=selected.dataset.ref;
         if(country==='poland')ref.textContent=ref.title;
@@ -531,12 +561,11 @@ export async function mountAtlasMap(host,{footer,credits,cover=false,country='',
       const [x,y]=subdivisionPoint(extent.slice(0,2)),[east,south]=subdivisionPoint(extent.slice(2));
       b={x,y,width:east-x,height:south-y};
     }
-    const compact=cover&&viewportWidth<640;
-    const top=cover?(compact ? .24 : .08):Math.min(.48,(scope.offsetTop+scope.offsetHeight+8)/viewportHeight);
-    const bottom=cover?(compact ? .25 : .16):.12;
-    const ratio=Math.max(1/zoomLimit(),Math.min(1,Math.max(b.width/home[2]*1.4,b.height/home[3]*1.1/(1-top-bottom))));
+    const top=cover ? .07 : Math.min(.48,(scope.offsetTop+scope.offsetHeight+8)/viewportHeight);
+    const bottom=cover ? .09 : .12;
+    const ratio=Math.max(1/zoomLimit(),Math.min(1,Math.max(b.width/home[2]*(cover?1.22:1.4),b.height/home[3]*1.1/(1-top-bottom))));
     const w=home[2]*ratio,h=home[3]*ratio;
-    const x=b.x+(b.width-w)/2-(cover&&!compact?w*.095:0);
+    const x=b.x+(b.width-w)/2;
     camera([x,b.y+(b.height-h)/2-h*(top-bottom)/2,w,h],true);
   }
   async function expandChildren(path,restoring=false){
@@ -629,5 +658,5 @@ export async function mountAtlasMap(host,{footer,credits,cover=false,country='',
   svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(e.target,true);}},options);
   fitWorld();resize=new ResizeObserver(fitWorld);resize.observe(svg);
   await chooseCountry(country,true);
-  return {destroy(){clearTimeout(regionTimer);clearTimeout(settleTimer);flight?.animation.cancel();cancelAnimationFrame(frame);resize.disconnect();controller.abort();label.remove();credit.remove();wrap.remove();}};
+  return {destroy(){clearTimeout(regionTimer);clearTimeout(settleTimer);flight?.animation.cancel();cancelAnimationFrame(frame);resize.disconnect();controller.abort();label.remove();credit.remove();scope.remove();wrap.remove();}};
 }

@@ -30,7 +30,8 @@ test('M49 country article uses official region hierarchy and retains composite m
   assert.ok(renderWorldArticle('world-440',data).includes('href="#/atlas?country=lithuania&layer=counties"'));
   const palestine=renderWorldArticle('world-275',data);
   assert.match(palestine,/以色列\/巴勒斯坦/);
-  assert.match(palestine,/376、275|275、376/);
+  assert.match(palestine,/ISR[\s\S]*PSE/);
+  assert.doesNotMatch(palestine,/376、275|275、376/);
   assert.equal(renderWorldArticle('region-156',data),null);
 });
 
@@ -169,4 +170,22 @@ test('爱沙尼亚服饰四区关联历史教区，不覆盖行政县和 GREG',a
   assert.equal(new Set(data.features.flatMap(f=>f.properties.parishes)).size,104);
   assert.ok(data.features[0].properties.parishes.includes('Simuna'));
   assert.equal(distribution.label,'民族分布（GREG）');
+});
+
+
+test('国家封面按本地名称、英文名及三字母简称排版，图例和切换栏独立于地图',async()=>{
+  const data=await readJson('../public/library/world-m49.json');
+  const title=code=>renderWorldArticle('world-'+code,data).match(/<div class="region-cover-title">([\s\S]+?)<div class="region-cover-legend"/)[1];
+  const ee=title('233');
+  assert.match(ee,/爱沙尼亚[\s\S]*🇪🇪[\s\S]*Eesti[\s\S]*Estonia[\s\S]*EST/);
+  assert.doesNotMatch(ee,/233|M49/);
+  const us=title('840');
+  assert.equal(us.match(/United States/g).length,1);
+  assert.doesNotMatch(us,/🇺🇸/);
+  assert.match(title('756'),/Schweiz/);
+  for(const row of data.countries){
+    const html=renderWorldArticle('world-'+row.m49Code,data);
+    assert.ok(title(row.m49Code).includes('>'+row.isoAlpha3+'</abbr>'),row.name);
+    assert.match(html,/region-cover-legend[\s\S]+?region-cover-map[\s\S]+?<\/div>\s*<div class="region-cover-switch"/);
+  }
 });
