@@ -1,3 +1,4 @@
+import {waistTieGeometry} from './tied-strip.js';
 import {cordBight} from './cord-knot.js';
 import {simunaFabric,buildSimunaApron,brassClasp,simunaLinen,simunaLace} from './simuna.js';
 import {sewnCloth} from './sewn-cloth.js';
@@ -78,7 +79,7 @@ export function buildEstonianSkirt(options={}){
    const map=new T.CanvasTexture(clothCanvas(f));map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;skirt.material.map=map;
  }
  if(p.apron)root.add(buildSimunaApron(p.apron));
- if(p.withBelt!==false)root.add(buildKirivoo({color:p.belt||beltDefaults.color,...p.beltOptions}));
+ if(p.withBelt!==false)root.add(skirtBelt({color:p.belt||beltDefaults.color,...p.beltOptions}));
  return addSkirtMotion(root,skirt,p);
 }
 function addSkirtMotion(root,skirt,p){
@@ -429,6 +430,13 @@ export function buildEstonianBlouse(options={}){
  solve(9.81,p.bending,turnCollar);
  return root;
 }
+function skirtBelt(options){
+ if(options.preset!=='tied')return buildKirivoo(options);
+ // Match the Kihelkonna and longitudinal skirt waist ellipse and height.
+ const geometry=waistTieGeometry(options.style,'mosuo',options);
+ geometry.translate(0,-1.36,0).scale(.243/.322,1,.193/.238).translate(0,1.542,0);
+ return new T.Mesh(geometry,new T.MeshStandardMaterial({color:options.color,vertexColors:true,side:T.DoubleSide}));
+}
 export function buildKirivoo(options={}){
  const p={...beltDefaults,...options},root=new T.Group();
  // All turns share the waist axis and stay parallel at the top and bottom.
@@ -482,7 +490,7 @@ export function buildKiutkuub(options={}){
  }
  surface(root,'Toot',p.dark,n,3,(a,v)=>panel(a,.935+.065*v,.004));
  if(p.apron)root.add(buildSimunaApron(p.apron));
- if(p.withBelt!==false)root.add(buildKirivoo({color:p.belt||beltDefaults.color,...p.beltOptions}));
+ if(p.withBelt!==false)root.add(skirtBelt({color:p.belt||beltDefaults.color,...p.beltOptions}));
  return addSkirtMotion(root,skirt,p);
 }
 export function estonianOutfit(d,params={}){

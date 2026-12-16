@@ -141,7 +141,7 @@ export function createAssetItems(data){
   }
   const nodeItem=entry=>{
     const item={id:'node-'+entry.id,kind:'nodes',title:entry.label.replace(/^\d+\s*/,''),cover:entry.image,entry};
-    if(entry.group)item.group=entry.group;
+    if(entry.group)item.group=entry.id==='kirivoo'?'waist-presets':entry.group;
     if(entry.href)item.href=entry.href;
     if(entry.model)item.asset={model:entry.model,cover:entry.image,modelAvailable:true,staticPreview:true};
     return item;
@@ -791,6 +791,7 @@ export function createAssetPreview(data){
     current=byId.get(slug)||byId.get('images-'+slug);
     // 旧配方直链落到宿主模型页，并按直链选中对应预设；?preset= 走同一条路。
     let presetId=params.get('preset')||null;
+    if(slug==='node-waist-band'&&presetId==='kirivoo')current=byId.get('node-kirivoo')||current;
     if(presetHosts.has(slug)){current=byId.get(presetHosts.get(slug));presetId=slug;}
     if(!current && slug.startsWith('WW-BIB-')){
       current=items.find(item=>item.kind==='books' && canonicalBookId(item.id)===canonicalBookId(slug));

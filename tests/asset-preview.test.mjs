@@ -251,3 +251,23 @@ test('中国经典纹样图鉴优先用兔纹作总目封面，缺图时回退�
   records.pop();
   assert.match(render(),/pattern-001\.jpg/);
 });
+
+test('织纹腰带旧链接与预设共用独立编辑器，两款裙装共用腰带参数',()=>{
+  const preview=createAssetPreview(data);
+  for(const html of [
+    preview.render('asset:node-kirivoo'),
+    preview.render('asset:node-waist-band','all',new URLSearchParams('preset=kirivoo'))
+  ]){
+    assert.match(html,/data-waist-editor/);
+    assert.match(html,/value="kirivoo" selected/);
+    assert.match(html,/node-kirivoo:notes/);
+    assert.doesNotMatch(html,/data-fabric|data-leather|data-est-stage/);
+  }
+  for(const id of ['kiutkuub','estonian-skirt']){
+    const html=preview.render('asset:node-'+id);
+    assert.match(html,/data-belt-fields/);
+    assert.match(html,/name="thread"/);
+    assert.match(html,/name="wraps"/);
+  }
+  assert.doesNotMatch(preview.render('asset:node-ethnic-accessories'),/href="#\/asset\/node-kirivoo"/);
+});

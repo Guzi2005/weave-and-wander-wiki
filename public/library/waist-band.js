@@ -1,104 +1,185 @@
-import {recipeMenu,bindRecipe} from './asset-detail-ui.js';
+import {nodeDownloads} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
+import {beltDefaults,buildKirivoo} from './estonian-model.js';
+import {wearableGLB} from './garment-patterns-model.js';
 
-const key='ww:waist-band:v1';
 const defaults={style:'single-loop',color:'#fffaf1',width:.065,span:.15,length:.27};
 const ranges=[
-  ['width','带宽',.03,.09],
-  ['span','结耳跨度',.15,.25],
-  ['length','垂带长度',.14,.48],
+  ['width','带宽',.03,.09,.005],
+  ['span','结耳跨度',.15,.25,.005],
+  ['length','垂带长度',.14,.48,.005],
 ];
+const wovenRanges=[['width','带宽倍率',.8,1.32,.01],['repeat','菱纹循环',8,28,1],['wraps','重叠圈数',1,4,1]];
+const presets={tied:'系结腰带',kirivoo:'织纹腰带 · Kirivöö'};
+const storageKey=id=>id==='tied'?'ww:waist-band:v1':'ww:waist-band:kirivoo:v1';
 
-export function waistBandPage(){
-  return `<article data-waist-editor>
+export function beltFields(preset='kirivoo',embedded=false){
+  const choices=embedded?{...presets,off:'不佩戴'}:presets;
+  return `<fieldset data-belt-fields><legend>${embedded?'腰带':'腰带参数'}</legend>
+    <label>预设<select data-belt-preset>${Object.entries(choices).map(([k,title])=>`<option value="${k}" ${preset===k?'selected':''}>${title}</option>`).join('')}</select></label>
+    ${Object.keys(presets).map(id=>{
+      const woven=id==='kirivoo';
+      return `<div data-belt-part="${id}" ${id===preset?'':'hidden'}>
+        ${woven?'':'<label>结法<select name="style"><option value="single-loop">单耳结</option><option value="bow">蝴蝶结</option></select></label>'}
+        <label>带色<input name="color" type="color"></label>
+        ${woven?'<label>纹线<input name="thread" type="color"></label>':''}
+        ${(woven?wovenRanges:ranges).map(([key,title,min,max,step])=>`<label>${title}<input type="range" name="${key}" min="${min}" max="${max}" step="${step}"><output></output></label>`).join('')}
+      </div>`;
+    }).join('')}
+    <div class="modern-acc-actions"><button type="button" data-belt-store>保存腰带</button><button type="button" data-belt-reset>恢复默认</button></div>
+    <small role="status"></small>
+    ${embedded?'<a data-belt-link href="#/asset/node-waist-band?preset=kirivoo">单独编辑腰带</a>':''}
+  </fieldset>`;
+}
+
+export function bindBeltFields(root,signal,changed,standalone=false){
+  const form=root.querySelector('[data-belt-fields]');
+  const select=form.querySelector('[data-belt-preset]'),status=form.querySelector('small');
+  const parts=[...form.querySelectorAll('[data-belt-part]')];
+  const inputs=part=>[...part.querySelectorAll('[name]')];
+  const read=()=>{
+    const preset=select.value;
+    if(preset==='off')return {withBelt:false};
+    const part=parts.find(p=>p.dataset.beltPart===preset);
+    const beltOptions=Object.fromEntries(inputs(part).map(i=>[i.name,i.type==='range'?i.valueAsNumber:i.value]));
+    return {withBelt:true,beltOptions:{...beltOptions,preset}};
+  };
+  function apply(part,stored){
+    const id=part.dataset.beltPart;
+    const initial=id==='tied'?defaults:beltDefaults;
+    for(const i of inputs(part)){
+      i.value=stored?.[i.name]??initial[i.name];
+      if(!i.value)i.value=initial[i.name];
+    }
+  }
+  function sync(){
+    for(const part of parts){
+      part.hidden=part.dataset.beltPart!==select.value;
+      if(part.hidden)continue;
+      for(const i of inputs(part))if(i.type==='range'){
+        i.nextElementSibling.value=select.value==='tied'?(100*i.valueAsNumber).toFixed(1)+' cm':i.value+(i.name==='width'?'×':'');
+      }
+    }
+    form.querySelector('.modern-acc-actions').hidden=select.value==='off';
+    const link=form.querySelector('[data-belt-link]');
+    if(link){
+      link.hidden=select.value==='off';
+      link.href=select.value==='kirivoo'?'#/asset/node-waist-band?preset=kirivoo':'#/asset/node-waist-band';
+    }
+    status.textContent='';
+  }
+  for(const part of parts){
+    let saved;
+    try{saved=JSON.parse(localStorage.getItem(storageKey(part.dataset.beltPart)))}catch{}
+    apply(part,saved);
+  }
+  sync();
+  form.addEventListener('input',e=>{
+    if(standalone&&e.target===select){
+      location.hash=select.value==='kirivoo'?'#/asset/node-waist-band?preset=kirivoo':'#/asset/node-waist-band';
+      return;
+    }
+    sync();changed(read());
+  },{signal});
+  form.querySelector('[data-belt-reset]').addEventListener('click',()=>{
+    apply(parts.find(p=>!p.hidden));sync();changed(read());status.textContent='已恢复默认，保存后生效。';
+  },{signal});
+  form.querySelector('[data-belt-store]').addEventListener('click',()=>{
+    try{localStorage.setItem(storageKey(select.value),JSON.stringify(read().beltOptions));status.textContent='已保存到本机。'}
+    catch{status.textContent='本机存储不可用。'}
+  },{signal});
+  return read;
+}
+
+export function waistBandPage(params){
+  const woven=params?.get('preset')==='kirivoo';
+  return `<article data-waist-editor class="shell-band-page">
     ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['绑带：头带，发带，腰带等','#/asset/node-headbands'],'腰带')}
-    <header class="ap-detail-heading"><h1>腰带</h1>${recipeMenu()}</header>
-    <div class="shell-band-editor">
-      <div class="ap-stage" data-waist-view style="background:#eae5dd"></div>
-      <fieldset><legend>腰带参数</legend>
-        <label>结法 <select name="style"><option value="single-loop">单耳结</option><option value="bow">蝴蝶结</option></select></label>
-        <label>带色 <input name="color" type="color"></label>
-        ${ranges.map(([id,title,min,max])=>`<label>${title} <input type="range" name="${id}" min="${min}" max="${max}" step=".005"><output></output></label>`).join('')}
-        <p>拖动旋转，滚轮或双指缩放。尺寸按模型比例显示。</p>
-        <button type="button" class="btn" data-save>保存到本机</button>
-        <button type="button" class="btn btn-quiet" data-reset>恢复默认</button>
-        <p role="status"></p>
-        <a href="#/asset/WW-MOS-001-C02">摩梭上衣与白色腰带</a>
-      </fieldset>
-    </div></article>`;
+    <header class="ap-detail-heading"><h1>腰带</h1>${nodeDownloads('data-belt-download')}</header>
+    <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-waist-view></div>
+      <div class="outfit-fields">
+        ${beltFields(woven?'kirivoo':'tied')}
+        <div class="modern-acc-actions"><button type="button" data-fit-belt>完整显示</button></div>
+        <p>${woven?'<a href="#/asset/node-kiutkuub">Kihelkonna 压褶裙</a> · <a href="#/asset/node-estonian-skirt">Pikitriibuline seelik</a>':'<a href="#/asset/WW-MOS-001-C02">摩梭上衣与白色腰带</a>'}</p>
+      </div>
+    </div>
+    ${woven?`<details data-ai-section="node-kirivoo:notes"><summary>形制与出处</summary>
+      <p>绕腰重叠的织带覆盖裙腰，外层的菱形纹由两种线色交织。纹样依照片简化。</p>
+      <a href="https://rahvaroivad.ee/regioonid/pohja-eesti/juuru/juuru-naine" target="_blank" rel="noreferrer">Eesti Rahvarõivad · 形制资料</a> · <a href="#/asset/WW-EST-001">参考影像</a></details>`:''}
+  </article>`;
+}
+
+function dispose(group){
+  group?.removeFromParent();
+  group?.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});
 }
 
 export async function mountWaistBand(root,signal){
   const form=root.querySelector('[data-waist-editor]');
-  const stage=form.querySelector('[data-waist-view]'),status=form.querySelector('[role=status]');
-  const inputs=[...form.querySelectorAll('input[name],select[name]')];
-  function apply(values){
-    for(const input of inputs){
-      input.value=values?.[input.name]??defaults[input.name];
-      if(!input.value)input.value=defaults[input.name];
-    }
-  }
-  try{apply(JSON.parse(localStorage.getItem(key)))}catch{apply(defaults)}
-  const read=()=>Object.fromEntries(inputs.map(i=>[i.name,i.type==='range'?i.valueAsNumber:i.value]));
-  bindRecipe(form,signal,()=>({id:'waist-band',parameters:read()}));
+  const stage=form.querySelector('[data-waist-view]');
   let refresh=()=>{};
-  function update(){
-    for(const i of inputs)if(i.type==='range')i.nextElementSibling.value=(100*i.valueAsNumber).toFixed(1)+' cm';
-    status.textContent='';
-    refresh();
-  }
-  form.addEventListener('input',update,{signal});
-  form.querySelector('[data-reset]').addEventListener('click',()=>{apply(defaults);update();status.textContent='已恢复默认，保存后生效。'},{signal});
-  form.querySelector('[data-save]').addEventListener('click',()=>{
-    try{localStorage.setItem(key,JSON.stringify(read()));status.textContent='已保存到本机。'}
-    catch{status.textContent='本机存储不可用，可下载配方 JSON。'}
-  },{signal});
-  update();
+  const read=bindBeltFields(form,signal,()=>refresh(),true);
   try{
     const [T,{OrbitControls},{waistTieGeometry}]=await Promise.all([
       import('../vendor/three/build/three.module.js'),import('../vendor/three/addons/controls/OrbitControls.js'),import('./tied-strip.js')
     ]);
     if(signal.aborted)return;
+    const build=p=>p.preset==='kirivoo'?buildKirivoo(p):new T.Mesh(waistTieGeometry(p.style,'mosuo',p),
+      new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,color:p.color}));
+    for(const link of form.querySelectorAll('[data-belt-download]'))link.addEventListener('click',event=>{
+      event.preventDefault();
+      const p=read().beltOptions,fmt=link.dataset.beltDownload,id=p.preset==='kirivoo'?'kirivoo':'waist-band';
+      const mesh=fmt==='glb'?build(p):null;
+      const payload=mesh?wearableGLB(mesh,id,p):JSON.stringify({schema:'ww-node-recipe-v1',id,parameters:p},null,2);
+      dispose(mesh);
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([payload],{type:mesh?'model/gltf-binary':'application/json'}));
+      a.download=id+'.'+fmt;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+    },{signal});
     const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
     renderer.setPixelRatio(Math.min(devicePixelRatio,2));
     stage.append(renderer.domElement);
     const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.01,15);
-    camera.position.set(.35,.58,1.6);
     const controls=new OrbitControls(camera,renderer.domElement);
     controls.enablePan=false;
-    controls.minDistance=.55;
-    controls.maxDistance=4;
-    const material=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true});
-    const belt=new T.Mesh(undefined,material);
     const light=new T.DirectionalLight(0xfff8ee,1.8);
     light.position.set(-1,3,2);
-    scene.add(belt,light,new T.HemisphereLight(0xffffff,0xb6b3c2,1.9));
+    scene.add(light,new T.HemisphereLight(0xffffff,0xb6b3c2,1.9));
     const render=()=>renderer.render(scene,camera);
-    controls.addEventListener('change',render);
-    const observer=new ResizeObserver(()=>{
-      const {clientWidth:w,clientHeight:h}=stage;
-      if(!w||!h)return;
+    let belt,radius;
+    function fit(reset=false){
+      const w=stage.clientWidth,h=stage.clientHeight;
+      if(!w||!h||!radius)return;
       camera.aspect=w/h;
-      camera.fov=2*Math.atan(.30/Math.min(1,camera.aspect))*180/Math.PI;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w,h);
-      render();
-    });
+      const half=Math.atan(Math.tan(camera.fov*Math.PI/360)*Math.min(1,camera.aspect));
+      const distance=radius*1.09/Math.sin(half);
+      if(reset)camera.position.set(.26,.36,1);
+      camera.position.setLength(distance);
+      controls.minDistance=radius*1.15;controls.maxDistance=distance*3;
+      camera.far=distance*4;camera.updateProjectionMatrix();
+      renderer.setSize(w,h);controls.update();render();
+    }
+    controls.addEventListener('change',render);
+    const observer=new ResizeObserver(()=>fit());
     observer.observe(stage);
+    form.querySelector('[data-fit-belt]').addEventListener('click',()=>fit(true),{signal});
     signal.addEventListener('abort',()=>{
-      observer.disconnect();
-      controls.dispose();
-      belt.geometry.dispose();
-      material.dispose();
-      renderer.dispose();
+      observer.disconnect();controls.dispose();dispose(belt);renderer.dispose();
     },{once:true});
     refresh=()=>{
-      const p=read();
-      belt.geometry.dispose();
-      belt.geometry=waistTieGeometry(p.style,'mosuo',p).center();
-      material.color.set(p.color);
-      render();
+      dispose(belt);
+      belt=build(read().beltOptions);
+      const box=new T.Box3().setFromObject(belt,true);
+      belt.position.sub(box.getCenter(new T.Vector3()));
+      radius=0;
+      belt.traverse(o=>{
+        if(!o.geometry)return;
+        const points=o.geometry.attributes.position,v=new T.Vector3();
+        for(let i=0;i<points.count;i++)radius=Math.max(radius,v.fromBufferAttribute(points,i).add(belt.position).length());
+      });
+      scene.add(belt);fit();
     };
+    camera.position.set(.26,.36,1);
     refresh();
   }catch(error){
     if(!signal.aborted)stage.textContent='三维预览加载失败。'+error.message;

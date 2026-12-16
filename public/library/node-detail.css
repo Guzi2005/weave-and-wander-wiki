@@ -408,3 +408,17 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 #view .fez-toggle button[aria-checked=true]{background:var(--sage)}
 .fez-toggle button::after{content:"";display:block;width:.98rem;height:.98rem;background:white;border-radius:50%}
 .fez-toggle button[aria-checked=true]::after{margin-left:auto}
+
+/* A single belt floats on the page, including at narrow article widths. */
+#view [data-waist-editor] .outfit-editor > :is(.ap-stage,.outfit-fields) {
+  background:transparent;
+  border:0;
+  box-shadow:none;
+}
+#view [data-waist-editor] .ap-stage canvas { display:block; touch-action:none }
+#view [data-waist-editor] .outfit-fields p a { display:inline-block; line-height:1.8 }
+#view [data-belt-fields] [data-belt-link] { display:inline-block; margin:.4rem 0 }
+#view [data-belt-fields] label:has(input[type=range]) { grid-template-columns:4.5em minmax(0,1fr) 4.6em }
+@container node-detail (max-width:680px) {
+  #view [data-waist-editor] .outfit-editor > .ap-stage { position:relative; top:auto }
+}
