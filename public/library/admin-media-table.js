@@ -226,13 +226,25 @@ export function mountAdminMediaTable({container, api, notice, onCount}) {
   function openLightbox(row) {
     const closeBtn = el('button', {type: 'button', class: 'btn btn-quiet', text: '关闭'});
     closeBtn.onclick = () => lightbox.close();
+    const path=el('p',{class:'media-preview-path',text:row.cover});
+    const edit=el('button',{type:'button',class:'btn btn-quiet',text:'裁切抠图并下载'});
+    edit.onclick=async()=>{
+      const {editImage}=await import('./image-tools.js');
+      editImage(row.cover,file=>{
+        const link=document.createElement('a');
+        link.href=URL.createObjectURL(file);
+        link.download=(row.title||'图片')+'-'+file.name;
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+      },path);
+    };
     lightbox.replaceChildren(
       el('div', {class: 'media-preview-head'}, [
         el('strong', {text: row.title}),
-        closeBtn,
+        edit,closeBtn,
       ]),
       el('img', {src: row.cover, alt: row.title}),
-      el('p', {class: 'media-preview-path', text: row.cover})
+      path
     );
     lightbox.showModal();
   }

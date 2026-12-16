@@ -15,7 +15,7 @@ function validMask(mask){
     Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&n>=0&&n<=100));
 }
 export function compositionValues(row,entry={}){
-  const state={layers:[[0,0,100],[0,0,100]],masks:[null,entry.coverMask||null],ratios:[null,entry.coverAspect||null],front:false};
+  const state={processed:[null,null],layers:[[0,0,100],[0,0,100]],masks:[null,entry.coverMask||null],ratios:[null,entry.coverAspect||null],front:false};
   let changes;
   try{changes=JSON.parse(row?.changes||'[]')}catch{return state}
   if(!Array.isArray(changes))return state;
@@ -28,10 +28,12 @@ export function compositionValues(row,entry={}){
       if(key===fields[axis]&&Number.isFinite(n)&&n>=limits[axis][0]&&n<=limits[axis][1])state.layers[Math.floor(index/3)][axis]=n;
     }else if(index<=7&&key==='outline'){
       try{
-        const [source,mask,ratio,explicit]=JSON.parse(text);
+        const [source,mask,ratio,explicit,edited]=JSON.parse(text);
         // Old layouts stored null while the building silhouette was applied in CSS.
         if(index===7&&entry.legacyCssMask&&!explicit&&mask===null)continue;
-        if(source===[entry.backdropLogo||entry.logo,entry.cover][index-6]&&(mask===null||validMask(mask))){state.masks[index-6]=mask;if(Number.isFinite(ratio)&&ratio>0)state.ratios[index-6]=ratio;}
+        if(source===[entry.backdropLogo||entry.logo,entry.cover][index-6]&&(mask===null||validMask(mask))){
+          if(typeof edited==='string' && /^\/media\/[\w-]+\.(?:png|webp)$/.test(edited))state.processed[index-6]=edited;
+          state.masks[index-6]=mask;if(Number.isFinite(ratio)&&ratio>0)state.ratios[index-6]=ratio;}
       }catch{/* Ignore malformed outlines without dropping valid transforms. */}
     }else if(index===8&&key==='front')state.front=text==='1';
   }
@@ -41,7 +43,7 @@ export function compositionChanges(state,entry){
   const changes=state.layers.flat().map((n,i)=>[i,fields[i%3],String(n)]);
   state.masks.forEach((mask,i)=>{
     if(mask!==null&&!validMask(mask))throw new Error('轮廓需要 3 至 600 个有效节点');
-    changes.push([6+i,'outline',JSON.stringify([i?entry.cover:entry.backdropLogo||entry.logo,mask,state.ratios[i],true])]);
+    changes.push([6+i,'outline',JSON.stringify([i?entry.cover:entry.backdropLogo||entry.logo,mask,state.ratios[i],true,state.processed[i]])]);
   });
   return [...changes,[8,'front',state.front?'1':'0']];
 }
@@ -79,7 +81,7 @@ export function institutionScene(entry,row,attrs={},state=compositionValues(row,
       const iw=Math.min(w,h*ratio),ih=iw/ratio;
       x+=(w-iw)/2;y+=(h-ih)/2;w=iw;h=ih;
     }
-    const image=svgNode('image',{href,x,y,width:w,height:h,'data-layer':i});
+    const image=svgNode('image',{href:state.processed[i]||href,x,y,width:w,height:h,'data-layer':i});
     if(!i)image.classList.add('institution-backdrop-logo');
     scene.append(image);
   }
@@ -96,8 +98,10 @@ export function compositionViewer(el,image,entry,row,canEdit,api,composite=image
   zoom.onclick=()=>openImageReader({thumbs:[image],trigger:zoom});
   const render=()=>{
     const state=compositionValues(row,entry);
+    image.src=state.processed[1]||entry.cover;
     image.style.clipPath=maskStyle(state.masks[1]);
     const mark=holder.closest('.research-detail')?.querySelector('.research-institution-logo');
+    if(mark)mark.src=state.processed[0]||entry.backdropLogo||entry.logo;
     if(mark)mark.style.clipPath=maskStyle(state.masks[0]);
   };
   render();
@@ -105,7 +109,18 @@ export function compositionViewer(el,image,entry,row,canEdit,api,composite=image
     const edit=el('button',{type:'button',class:'institution-edit',title:'抠图与排版','aria-label':'抠图与排版',text:'✎'});
     edit.onclick=async()=>{
       const {editComposition}=await import('./institution-editor.js');
-      editComposition(el,entry,row,async state=>{
+      editComposition(el,entry,row,async (state,files)=>{
+        for(const [i,url] of state.processed.entries()){
+          const file=files.get(url);
+          if(!file)continue;
+          const data=await new Promise((resolve,reject)=>{
+            const reader=new FileReader();
+            reader.onload=()=>resolve(reader.result.split(',')[1]);
+            reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file);
+          });
+          const result=await api('/api/media',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data_base64:data,mime:file.type})});
+          state.processed[i]=result.path;
+        }
         const changes=compositionChanges(state,entry);
         const payload={id:compositionKey(entry.id),revision:row?.revision||0,changes};
         const result=await api('/api/admin/section-edits',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});

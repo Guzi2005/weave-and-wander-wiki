@@ -1,7 +1,7 @@
 export function openImageReader({thumbs,index=0,continuous=false,trigger,signal}){
   if(signal?.aborted || !thumbs[index] || document.querySelector('dialog.contents-reader[open]'))return;
   const dialog=document.createElement('dialog');
-  dialog.className='contents-reader';
+  dialog.className='contents-reader'+(continuous?' is-book':'');
   dialog.setAttribute('aria-label',continuous?'原书目录页':thumbs[index].alt || '图片');
   dialog.innerHTML='<button class="contents-reader-close" type="button" aria-label="关闭看图" autofocus>×</button><div class="contents-reader-pages" tabindex="0"><div class="reader-stage"><div class="reader-strip"></div></div></div>';
   const pages=dialog.querySelector('.contents-reader-pages');
@@ -10,6 +10,7 @@ export function openImageReader({thumbs,index=0,continuous=false,trigger,signal}
     const img=new Image();
     img.alt=thumb.alt || (continuous?'原书目录扫描页 '+(i+1):'');
     img.draggable=false;
+    img.style.clipPath=thumb.style.clipPath;
     if(thumb.naturalWidth){img.width=thumb.naturalWidth;img.height=thumb.naturalHeight;}
     img.src=thumb.currentSrc || thumb.src;
     strip.append(img);
@@ -20,7 +21,8 @@ export function openImageReader({thumbs,index=0,continuous=false,trigger,signal}
     const first=images[0];
     let base=pages.clientWidth;
     if(continuous)base=Math.min(base,864);
-    else if(first.naturalHeight)base=Math.min(base,pages.clientHeight*first.naturalWidth/first.naturalHeight);
+    else if(first.naturalHeight)base=Math.min(base*.94,(pages.clientHeight-96)*first.naturalWidth/first.naturalHeight);
+    dialog.classList.toggle('is-large',scale>1);
     strip.style.width=base*scale+'px';
   }
   function zoom(from,to,factor){
@@ -78,6 +80,7 @@ export function openImageReader({thumbs,index=0,continuous=false,trigger,signal}
   });
   const close=()=>{if(dialog.open)dialog.close();};
   dialog.firstElementChild.onclick=close;
+  pages.onclick=e=>{if(e.target.classList.contains('reader-stage'))close();};
   const resize=new ResizeObserver(size);
   dialog.addEventListener('close',()=>{
     resize.disconnect();

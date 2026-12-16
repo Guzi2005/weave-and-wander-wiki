@@ -286,6 +286,20 @@ function renderIntake() {
   const notesInput = el('textarea', { id: 'i-notes', placeholder: '随手记：来源线索、可见内容、待办…' });
   const msg = el('span', { class: 'form-msg', role: 'status' });
   const submitBtn = el('button', { class: 'btn', type: 'button', text: '收录' });
+  const tools=el('button',{class:'btn btn-quiet',type:'button',text:'裁切与抠图'});
+  tools.hidden=true;
+  fileInput.onchange=()=>{tools.hidden=!fileInput.files.length||fileInput.files[0].type==='image/gif';};
+  tools.onclick=async()=>{
+    const {editImage}=await import('./library/image-tools.js');
+    const url=URL.createObjectURL(fileInput.files[0]);
+    try{
+      await editImage(url,file=>{
+        const transfer=new DataTransfer();
+        transfer.items.add(file);
+        fileInput.files=transfer.files;
+      },msg);
+    }finally{URL.revokeObjectURL(url);}
+  };
 
   submitBtn.addEventListener('click', async () => {
     msg.className = 'form-msg';
@@ -334,7 +348,7 @@ function renderIntake() {
     el('a', { class: 'btn btn-quiet', href: '/admin-ai.html', text: '用 AI 整理关联条目' }),
     el('p', { class: 'page-sub', text: '最小输入是一张图或一个链接；其余字段可以之后补。不为了通过校验伪造网址。' }),
     el('div', { class: 'intake-form' }, [
-      field('图片（可选，PNG/JPEG/GIF/WebP，≤8MB）', fileInput),
+      field('图片（可选，PNG/JPEG/GIF/WebP，≤8MB）', fileInput),tools,
       field('来源网址（可选）', urlInput),
       field('暂名（可选）', titleInput),
       field(nameFieldLabel,namesInput),

@@ -335,10 +335,11 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       }
       const title=el('h1',{text:entry.title});
       const row=el('div',{class:'institution-title-row'},[title]);
-      const src=institutionMark(entry);
+      const composition=compositionValues(compositions.get(compositionKey(entry.id)),entry);
+      const src=composition.processed[0]||institutionMark(entry);
       if(src){
         const mark=el('img',{src,alt:entry.title+' · '+(entry.logoLabel||'机构标志'),class:'research-institution-logo'});
-        mark.style.clipPath=maskStyle(compositionValues(compositions.get(compositionKey(entry.id)),entry).masks[0]);
+        mark.style.clipPath=maskStyle(composition.masks[0]);
         const button=el('button',{type:'button','aria-label':'放大查看'+(entry.logoLabel||'机构标志')},[mark]);
         if(entry.logoLabel)button.title=entry.logoLabel;
         button.onclick=()=>openImageReader({thumbs:[mark],trigger:button});
@@ -588,14 +589,16 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     aliases.open=!!inputs.names.value;
     const image=el('img',{class:'research-detail-cover',alt:'封面预览'});
     const pick=el('button',{type:'button'}),remove=el('button',{type:'button',text:'移除'});
+    const tools=el('button',{type:'button',text:'裁切与抠图'});
+    tools.onclick=async()=>{const {editImage}=await import('./library/image-tools.js');editImage(image.src,choose,status);};
     upload.hidden=true;
-    const media=el('div',{class:'draft-media',tabindex:0},[image,upload,pick,remove,el('details',{},[el('summary',{text:'图片路径'}),field('cover')])]);
+    const media=el('div',{class:'draft-media',tabindex:0},[image,upload,pick,tools,remove,el('details',{},[el('summary',{text:'图片路径'}),field('cover')])]);
     let file=null,localUrl='';
     function showCover(next){
       if(localUrl)URL.revokeObjectURL(localUrl);
       file=next;localUrl=file?URL.createObjectURL(file):'';
       const src=localUrl||inputs.cover.value.trim();
-      image.hidden=remove.hidden=!src;
+      image.hidden=tools.hidden=remove.hidden=!src;
       if(src)image.src=src;else image.removeAttribute('src');
       pick.textContent=src?'更换封面':'点击、拖入或粘贴封面';
     }

@@ -6,9 +6,9 @@ html:has(.contents-reader[open]), body:has(.contents-reader[open]) { overflow:hi
 .contents-reader {
   position:fixed; inset:0; width:100%; height:100%; height:100dvh;
   max-width:none; max-height:none; box-sizing:border-box; margin:0; padding:0;
-  border:0; background:#222928; color:#fff;
+  border:0; background:transparent; box-shadow:none; color:#fff;
 }
-.contents-reader::backdrop { background:#222928 }
+.contents-reader::backdrop { background:rgba(10,12,15,.78); backdrop-filter:blur(3px) }
 html:has(.contents-reader[open]),body:has(.contents-reader[open]) { overflow:hidden }
 .contents-reader-pages {
   position:relative; width:100%; height:100%; overflow:auto; touch-action:pan-x pan-y;
@@ -19,6 +19,11 @@ html:has(.contents-reader[open]),body:has(.contents-reader[open]) { overflow:hid
 .contents-reader-close {
   position:absolute; z-index:1; top:calc(env(safe-area-inset-top,0px) + .5rem);
   right:calc(env(safe-area-inset-right,0px) + .5rem); width:44px; height:44px;
-  border:1px solid var(--line); background:var(--paper,#faf8f2); color:var(--ink);
+  border:0; border-radius:50%; background:transparent; color:white; text-shadow:0 1px 5px #000;
   font:1.5rem/1 var(--sans); cursor:pointer;
 }
+
+.contents-reader-close:hover {background:#ffffff24}
+.contents-reader:not(.is-book) .reader-stage {cursor:zoom-out}
+.contents-reader:not(.is-book) img {cursor:zoom-in}
+.contents-reader.is-large img {cursor:grab}

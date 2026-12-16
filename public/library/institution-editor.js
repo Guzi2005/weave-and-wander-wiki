@@ -11,10 +11,14 @@ export function editComposition(el,entry,row,save){
   const hint=el('small',{'aria-live':'polite'});
   dialog.append(bar,canvas,hint,actions);
   document.body.append(dialog);
-  dialog.onclose=()=>dialog.remove();
+  const files=new Map();
+  dialog.onclose=()=>{
+    for(const url of files.keys())URL.revokeObjectURL(url);
+    dialog.remove();
+  };
   dialog.oncancel=e=>{if(busy)e.preventDefault()};
   const sources=[entry.backdropLogo||entry.logo,entry.cover];
-  const ratios=[...state.ratios],past=[],future=[],pointers=new Map();
+  const originalRatios=[...state.ratios],past=[],future=[],pointers=new Map();
   let zoom=1,cx=50,cy=50,drag;
   function resetView(){zoom=1;cx=cy=50;selected=-1}
   function remember(){
@@ -32,11 +36,22 @@ export function editComposition(el,entry,row,save){
     parent.append(b);
     return b;
   }
-  const modes=['排版','抠图'].map((text,i)=>button(bar,text,()=>{cut=!!i;resetView()}));
+  const modes=['排版','描轮廓'].map((text,i)=>button(bar,text,()=>{cut=!!i;resetView()}));
   const layers=['标志',entry.nonArchitectural?'主图':'建筑'].map((text,i)=>button(bar,text,()=>{layer=i;resetView()}));
+  const tools=button(bar,'裁切与抠图',async()=>{
+    const {editImage}=await import('./image-tools.js');
+    const i=layer;
+    editImage(state.processed[i]||sources[i],(file,ratio)=>{
+      remember();
+      const url=URL.createObjectURL(file);
+      files.set(url,file);
+      state.processed[i]=url;state.ratios[i]=ratio;
+      state.masks[i]=null;cut=false;resetView();draw();
+    },hint);
+  });
   const order=button(bar,'置顶',()=>{remember();state.front=!state.front});
   const redraw=button(bar,'重画',()=>{remember();state.masks[layer]=[];selected=-1});
-  const clear=button(bar,'用原图',()=>{remember();state.masks[layer]=null;selected=-1});
+  const clear=button(bar,'用原图',()=>{remember();state.masks[layer]=null;state.processed[layer]=null;state.ratios[layer]=originalRatios[layer];selected=-1});
   const remove=button(bar,'删点',()=>{remember();state.masks[layer].splice(selected,1);selected=-1});
   const undo=button(actions,'撤销',()=>restore(past,future));
   const redo=button(actions,'重做',()=>restore(future,past));
@@ -45,24 +60,27 @@ export function editComposition(el,entry,row,save){
   button(actions,'＋',()=>scale(1/.85));
   button(actions,'取消',()=>dialog.close());
   const commit=button(actions,'保存',()=>{});
+  function ratio(i){return state.processed[i]?state.ratios[i]:originalRatios[i];}
   commit.onclick=async()=>{
     busy=true;dialog.inert=true;
     try{
       const result=structuredClone(state);
       result.masks=result.masks.map((m,i)=>{
         if(!m?.length)return null;
-        result.ratios[i]=ratios[i];return m;
+        result.ratios[i]=ratio(i);return m;
       });
-      await save(result);dialog.close();
+      await save(result,files);dialog.close();
     }catch(e){hint.textContent=e.message}
     finally{busy=false;dialog.inert=false}
   };
   function draw(){
+    const ratios=[ratio(0),ratio(1)];
     const mask=state.masks[layer]||[];
+    tools.disabled=!sources[layer];
     modes.forEach((b,i)=>b.setAttribute('aria-pressed',!!i===cut));
     layers.forEach((b,i)=>b.setAttribute('aria-pressed',i===layer));
     order.hidden=cut;order.textContent=state.front===!layer?'置底':'置顶';
-    redraw.hidden=clear.hidden=remove.hidden=!cut;
+    redraw.hidden=remove.hidden=!cut;clear.hidden=!cut&&!state.processed[layer];
     remove.disabled=selected<0;
     undo.disabled=!past.length;redo.disabled=!future.length;
     commit.disabled=state.masks.some((m,i)=>m?.length&&(!ratios[i]||m.length<3));
@@ -74,9 +92,9 @@ export function editComposition(el,entry,row,save){
       svg.classList.add('composition-frame');
       hint.textContent='拖动所选图层，滚轮或双指缩放。松手后画框自动贴合内容。';
     }else{
-      const h=1000/(ratios[layer]||1);
+      const h=1000/(ratio(layer)||1);
       svg=svgNode('svg',{viewBox:[(cx-50/zoom)*10,(cy-50/zoom)*h/100,1000/zoom,h/zoom].join(' ')});
-      const photo=svgNode('image',{href:sources[layer],width:1000,height:h});
+      const photo=svgNode('image',{href:state.processed[layer]||sources[layer],width:1000,height:h});
       if(mask.length>=3){
         const ghost=photo.cloneNode();ghost.setAttribute('opacity',.23);svg.append(ghost);
         photo.style.clipPath=maskStyle(mask)+' fill-box';
@@ -92,7 +110,7 @@ export function editComposition(el,entry,row,save){
   }
   function point(e){
     const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
-    return cut?[p.x/10,p.y*(ratios[layer]||1)/10]:[p.x,p.y];
+    return cut?[p.x/10,p.y*(ratio(layer)||1)/10]:[p.x,p.y];
   }
   function move(x,y){
     const l=state.layers[layer];
@@ -155,11 +173,11 @@ export function editComposition(el,entry,row,save){
   };
   canvas.onpointerup=e=>{
     pointers.delete(e.pointerId);
-    if(cut&&drag&&!drag.moved&&selected<0&&ratios[layer]){
+    if(cut&&drag&&!drag.moved&&selected<0&&ratio(layer)){
       const p=point(e).map(round),m=state.masks[layer]||[];
       if(m.length<600&&p.every(x=>x>=0&&x<=100)){
         remember();
-        const screen=([x,y])=>new DOMPoint(x*10,y*10/ratios[layer]).matrixTransform(svg.getScreenCTM());
+        const screen=([x,y])=>new DOMPoint(x*10,y*10/ratio(layer)).matrixTransform(svg.getScreenCTM());
         let best=8;selected=m.length;
         if(m.length>=3)m.forEach((pt,i)=>{
           const a=screen(pt),b=screen(m[(i+1)%m.length]),dx=b.x-a.x,dy=b.y-a.y;
@@ -177,7 +195,7 @@ export function editComposition(el,entry,row,save){
   dialog.showModal();draw();
   sources.forEach((src,i)=>{
     const img=new Image();
-    img.onload=()=>{if(dialog.open&&img.naturalHeight){ratios[i]=img.naturalWidth/img.naturalHeight;draw()}};
+    img.onload=()=>{if(dialog.open&&img.naturalHeight){originalRatios[i]=img.naturalWidth/img.naturalHeight;draw()}};
     img.src=src;
   });
 }

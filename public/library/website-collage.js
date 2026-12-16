@@ -255,6 +255,14 @@ export function websiteCollage(el,entry,row,editable,api){
       toolbar.append(backgroundEditor(el,chosen.background,color=>{
         chosen.background=color;applyBackground(tile,chosen);
       }));
+      toolbar.append(button('裁切与抠图','裁切与抠图',async()=>{
+        const {editImage}=await import('./image-tools.js');
+        const index=selected;
+        editImage(draft.images[index].src,async file=>{
+          const picture=await readPicture(file);
+          draft.images[index].src=picture.src;paint();
+        },status);
+      }));
       toolbar.append(button('替换所选图片','换图',()=>{uploadIndex=selected;picker.click();}),button('移除所选图片','移除',()=>{
         draft.images.splice(selected,1);selected=Math.max(0,selected-1);paint();focusSelection();
       }));

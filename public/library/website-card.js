@@ -87,6 +87,10 @@ export function websiteCard(el,entry,href,row,editable,api){
     }
     actions.append(backgroundEditor(el,draft.background,value=>{draft.background=value;update();}));
     button('换图',()=>picker.click());
+    button('裁切与抠图',async()=>{
+      const {editImage}=await import('./image-tools.js');
+      editImage(draft.src,choose,status);
+    });
     if(entry.logo)button('使用标志',()=>{draft.fit='contain';select(entry.logo);});
     picker.onchange=()=>{choose(picker.files[0]);picker.value='';};
     dialog.onpaste=e=>{const picture=e.clipboardData.files[0];if(picture){e.preventDefault();choose(picture);}};
