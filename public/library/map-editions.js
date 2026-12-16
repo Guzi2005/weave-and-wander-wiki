@@ -26,6 +26,10 @@ export const japanMap={key:'japan',type:'都道府县'};
 editions.japan={distribution:['GREG','GREG-2010',gregNote+' 日本部分只列日本人和阿伊努人两类。北海道的五处阿伊努人图斑不代表其全部传统活动范围，原图也未单列琉球人。']};
 export function mapEditions(country){
   const views={};
+  if(country==='estonia')views.dress={
+    label:'服饰分区（ER）',file:'estonia-dress',url:'https://rahvaroivad.ee/regioonid',
+    note:'依 Eesti Rahvarõivad 的北部、西部、南部、群岛四区目录，合并爱沙尼亚国家档案馆与爱沙尼亚语言研究所 1917 年以前的 104 个同名教区。本站概绘，未匹配的地方留白。'
+  };
   if(country==='latvia')views.culture={
     label:'民族志区域（CSB）',file:'latvia-lands',url:'https://data.gov.lv/dati/dataset/vesturiskas-zemes',
     note:'拉脱维亚中央统计局依据《拉脱维亚历史地域法》附件及历史地图整理五个历史文化区。法定名称为历史地域（vēsturiskās zemes），与现行自治市、城市分界不同。本站简化了边界线。'
@@ -95,6 +99,7 @@ export function mapVersionSection(country,code,esc){
       '<li><a href="'+esc(p.url)+'"><strong>'+esc(p.name)+'</strong><span>'+esc(p.nativeName)+'</span><small>'+esc(p.ref)+'</small></a></li>').join('')+
       '</ul>地点坐标来自 <a href="https://www.geonames.org/">GeoNames</a>（CC BY 4.0）。</details>';
   }
+  if(country.key==='estonia')index='<p><a href="https://geoportaal.maaruum.ee/est/ruumiandmed/haldus-ja-asustusjaotus/ajalooline-haldusjaotus-p827.html">历史教区底图 · Kihelkond kuni 1917</a>（Rahvusarhiiv、Eesti Keele Instituut）</p>'+index;
   if(country.key==='poland')books.set('WW-BIB-FDCAP-1991','波兰民间舞蹈与服饰图集');
   if(country.key==='japan'){
     for(const book of mapBooks.filter(b=>b.country==='日本'))books.set(book.id,book.chinese);

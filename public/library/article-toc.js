@@ -2,7 +2,7 @@ import {institutionReference} from './institution-reference.js';
 import {institutionScene,compositionKey} from './institution-composition.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
-import {lithuaniaEntryLayer,mountLithuaniaCountry,mountLithuaniaLocation} from './lithuania-map.js';
+import {lithuaniaEntryLayer,mountLithuaniaLocation} from './lithuania-map.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function regionSitesHTML(id,sites,countryName){
   const href=regionPath(id);
@@ -142,7 +142,6 @@ export function createArticleToc(resources,compositions){
     const metadata=article.querySelector('template[data-asset-metadata]')?.content.firstElementChild;
     if(metadata)toc.querySelector('.rm-toc-body').append(metadata.cloneNode(true));
     const media=matchMedia('(orientation:landscape) and (min-width:721px)'),abort=new AbortController();let raf=0;const opts={signal:abort.signal},details=toc.querySelector('details');
-    if(id==='world-440')mountLithuaniaCountry(article,abort.signal);
     // Sticky columns initially sit below the masthead. Reserve that space
     // until scrolling brings them up to their sticky inset.
     const sidebar=shell.querySelector(':scope > .rm-sidebar');

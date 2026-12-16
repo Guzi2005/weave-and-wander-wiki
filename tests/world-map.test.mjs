@@ -145,3 +145,28 @@ test('个人主页支持地图查看/编辑切换、站点配色与滚轮缩放�
   assert.match(accountCss, /\.profile-work-meta\s*\{[^}]*opacity:\s*0/, 'workshop titles hidden by default');
   assert.match(accountCss, /\.profile-work-item:hover \.profile-work-meta[\s\S]*?opacity:\s*1/, 'workshop titles revealed on hover');
 });
+
+test('国家条目标题与可切换地图共用封面，保留原始 M49 及专用地图入口',async()=>{
+  const data=await readJson('../public/library/world-m49.json');
+  for(const row of data.countries){
+    const html=renderWorldArticle('world-'+row.m49Code,data);
+    assert.equal(html.match(/data-cover-country=/g)?.length,1,row.name);
+    assert.match(html,/<header class="region-cover">[\s\S]*<h1>[^<]+<\/h1>[\s\S]*<\/header>/);
+    assert.doesNotMatch(html,/class="lt-country-map"/);
+  }
+  for(const [code,key] of [['233','estonia'],['440','lithuania'],['156','china'],['356','world-356'],['275','world-376']]){
+    assert.ok(renderWorldArticle('world-'+code,data).includes('data-cover-country="'+key+'"'));
+  }
+  assert.doesNotMatch(renderWorldArticle('world-392-26',data),/data-cover-country/);
+});
+
+test('爱沙尼亚服饰四区关联历史教区，不覆盖行政县和 GREG',async()=>{
+  const {mapEditions}=await import('../public/library/map-editions.js');
+  const {dress,distribution}=mapEditions('estonia');
+  const data=await readJson('../public/library/'+dress.file+'.geo.json');
+  assert.equal(data.source.classification,dress.url);
+  assert.deepEqual(data.features.map(f=>f.properties.name),['北部','西部','南部','群岛']);
+  assert.equal(new Set(data.features.flatMap(f=>f.properties.parishes)).size,104);
+  assert.ok(data.features[0].properties.parishes.includes('Simuna'));
+  assert.equal(distribution.label,'民族分布（GREG）');
+});

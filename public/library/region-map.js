@@ -130,12 +130,42 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     $('.rm-article').innerHTML=`${breadcrumbHTML(['地图','#/atlas'],['中国地域索引',tagHref('china')],name)}<h1>${escape(name)}</h1>${tag?`<dl class="rm-world-facts" aria-label="元数据"><dt>区域类型</dt><dd>${tag.level==='macro'?'地理大区':'民族志区域'}</dd><dt>档案编号</dt><dd>WW-GEO-156-${tag.level==='macro'?'AREA':'ETHNO'}-${escape(tag.id.toUpperCase())}</dd></dl>`:''}${body}`;
   }
 
-  let selectionRevision=0;
+  let selectionRevision=0,coverMap;
+  async function mountCover(slot,revision){
+    const country=slot.dataset.coverCountry;
+    const query=new URLSearchParams(location.hash.split('?')[1]);
+    try{
+      const {mountAtlasMap}=await import('./atlas-map-view.js');
+      if(destroyed||revision!==selectionRevision)return;
+      const map=await mountAtlasMap(slot,{
+        country,cover:true,lithuaniaLayer:query.get('layer')||(country==='lithuania'?'ethnic':''),
+        onCountry:(_,layer)=>{
+          if(destroyed||revision!==selectionRevision)return;
+          const [path,search]=location.hash.split('?');
+          const params=new URLSearchParams(search);
+          if(layer)params.set('layer',layer);else params.delete('layer');
+          history.replaceState(history.state,'',path+(params.size?'?'+params:''));
+        },
+        onRegion:()=>{}
+      });
+      if(destroyed||revision!==selectionRevision)map.destroy();
+      else coverMap=map;
+    }catch{
+      if(destroyed||revision!==selectionRevision)return;
+      const retry=document.createElement('button');
+      retry.type='button';retry.textContent='重新加载地图';
+      retry.onclick=()=>mountCover(slot,revision);
+      slot.replaceChildren(retry);
+    }
+  }
   function mapTarget(id){
     return peopleById.get(id)?.region||(id.startsWith('asset:')&&geography(id.slice(6))?.parent)||id;
   }
   async function select(id) {
     const revision=++selectionRevision,previous=current;
+    coverMap?.destroy();coverMap=null;
+    const isCountry=/^world-\d{3}$/.test(id);
+    $('.rm-shell').classList.toggle('has-region-cover',isCountry);
     $('.rm-shell').classList.toggle('is-contribution-page',id==='contribute');
     const imageGallery=id==='assets'&&new URLSearchParams(location.hash.split('?')[1]).get('type')==='images';
     $('.rm-shell').classList.toggle('is-pattern-page',(id==='assets'&&!imageGallery)||id.startsWith('asset:')||id.startsWith('culture:'));
@@ -144,16 +174,18 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     hideTip();
     const mapId=mapTarget(id);
     const world=mapId==='abroad'||mapId.startsWith('world-');
-    switchTab(world||id==='ukraine'?'abroad':'china');
+    if(!isCountry)switchTab(world||id==='ukraine'?'abroad':'china');
     if(!world || (previous!=='abroad' && !previous.startsWith('world-')))updateChinaSelection(id,previous);
     if(world){
       worldDirectory??=worldMap?.data || await loadWorldDirectory().catch(()=>null);
       if(destroyed || revision!==selectionRevision)return;
-      worldMap?.select(mapId);
+      if(!isCountry)worldMap?.select(mapId);
     }
     if(id.startsWith('ethno:')){const details=$('.er-directory');if(details){details.open=true;ensureEthnoPanel(id.slice(6));}}
     article(id);
     onArticleRendered?.(id,$('.rm-article'));
+    const slot=$('.region-cover-map');
+    if(slot)mountCover(slot,revision);
   }
   function updateChinaSelection(id,previous){
     const ethnic=knowledge?.ethnicMap.get(id);
@@ -347,5 +379,5 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
   const resizeObserver=new ResizeObserver(scheduleLabels);resizeObserver.observe($('.rm-map-slot'));
   document.fonts?.ready.then(scheduleLabels);
   await load();
-  return {select,destroy(){destroyed=true;stopCamera();cancelAnimationFrame(labelFrame);resizeObserver.disconnect();mapLabels?.destroy();ethnoPanel?.destroy();worldMap?.destroy();if(!worldMap)worldMapPromise?.then(map=>map.destroy());abort.abort();host.replaceChildren();}};
+  return {select,destroy(){destroyed=true;coverMap?.destroy();stopCamera();cancelAnimationFrame(labelFrame);resizeObserver.disconnect();mapLabels?.destroy();ethnoPanel?.destroy();worldMap?.destroy();if(!worldMap)worldMapPromise?.then(map=>map.destroy());abort.abort();host.replaceChildren();}};
 }

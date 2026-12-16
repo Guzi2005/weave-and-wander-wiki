@@ -1064,3 +1064,42 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 }
 
 .ap-lightbox[data-mode=image]::backdrop{backdrop-filter:blur(3px)}
+
+/* Country articles use the full reading column for the map. */
+#view #region-module>.rm-shell.has-region-cover{grid-template-columns:minmax(0,1fr)}
+#view #region-module>.rm-shell.has-region-cover.has-article-toc{grid-template-columns:minmax(0,1fr) clamp(165px,17vw,235px)}
+#view .has-region-cover>.rm-article{max-width:none;width:100%}
+.has-region-cover>:is(.rm-sidebar,.rm-mobile-navigation){display:none!important}
+.region-cover{position:relative;isolation:isolate;container-type:inline-size;margin:.55rem 0 1.5rem;background:#eaf3f1;color:var(--ink)}
+.region-cover-map{height:clamp(365px,48dvh,550px);overflow:hidden}
+.region-cover-title{position:absolute;inset:0 auto 0 0;width:39%;padding:clamp(16px,3cqw,40px);z-index:1;background:linear-gradient(90deg,#faf9f0fa 0%,#faf9f0eb 38%,transparent);pointer-events:none}
+#view .region-cover-title h1{margin:0 0 .55rem;font-size:clamp(2rem,5cqw,4.2rem);line-height:1.15}
+#view .region-codes{display:flex;flex-wrap:wrap;align-items:center;gap:.4em;margin:0;font:500 .83rem/1.5 var(--sans);letter-spacing:.08em;color:var(--sage,#247d72)}
+#view .region-codes dt{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#view .region-codes dd{margin:0}
+.region-codes dd+dt+dd:before{content:'·';margin-right:.4em}
+.region-cover .av-map{isolation:auto}
+.region-cover .av-surface{touch-action:pan-y pinch-zoom}
+.region-cover .av-region-legend a{display:inline-flex;align-items:center;gap:.35em;padding:.35rem .5rem;color:inherit;font-size:.8rem;text-decoration:none}
+.region-cover .av-region-legend a:before{content:'';width:.85em;height:.85em;background:var(--lt-fill);border:1px solid #5f8a80b3}
+.region-cover .av-region-legend a:hover{color:#247d72;text-decoration:underline}
+.region-cover .av-region-legend:has(a){max-width:min(32rem,100%);max-height:4.5rem;overflow:auto}
+.region-cover .av-scope{inset:auto auto 1rem 1rem;width:max-content;z-index:2;box-shadow:none;background:#fcfbf4f2;max-width:calc(100% - 2rem);backdrop-filter:none}
+.region-cover .av-scope button[aria-pressed=true]{background:#247d72;color:white}
+.region-cover .av-scope button{padding:.55rem .9rem}
+.region-cover .av-credit{z-index:1;inset:auto .45rem .25rem auto;text-decoration:none}
+.region-cover .av-name{inset:.8rem 3.6rem auto auto;max-width:48%;box-shadow:none}
+.region-cover .av-face:is([data-country], [data-region]){fill:#faf9ef;stroke:#9db6af}
+.region-cover .av-face:is(.av-outline,[data-division]){fill:#a8cec1;stroke:#548881}
+.region-cover .av-face[data-division]:is(:hover,.av-selected,:focus-visible){fill:#79b2a2}
+.region-cover .av-divisions[data-layer] .av-face[data-division]{fill:var(--lt-fill)}
+.region-cover .av-tools{box-shadow:none}
+@container (max-width:639px){
+  .region-cover-title{width:100%;inset:0 0 auto;padding:14px 12px 26px;background:linear-gradient(#faf9f0fa,#faf9f0ce 56%,transparent)}
+  #view .region-cover-title h1{font-size:1.85rem;margin-bottom:.25rem;max-width:85%}
+  .region-cover .av-scope{inset:auto 6px 20px;width:auto;max-width:none;justify-content:center}
+  .region-cover .av-scope :is(button,a){font-size:.75rem;padding:.45rem .4rem}
+  .region-cover .av-region-legend{justify-content:center}
+  .region-cover .av-name{inset:auto 6px 106px auto;max-width:90%}
+  .region-cover .av-tools{top:8px;right:6px;z-index:2}
+}
