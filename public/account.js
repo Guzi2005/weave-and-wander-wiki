@@ -1,4 +1,5 @@
 import { hasPermission } from './library/account-permissions.js';
+import { lineIcon } from './library/line-icons.js';
 import './library/control-hint.js';
 import { linkBackToWiki } from './library/wiki-return.js';
 import { DEGREE_OPTIONS, searchUniversities } from './library/universities.js';
@@ -440,7 +441,6 @@ document.addEventListener('pointerdown', event => {
 });
 
 const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
-const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 16-1 5 5-1L20 8l-4-4L4 16Zm10-10 4 4"/></svg>';
 
 function createUniversityCombobox(initialValue) {
   const wrap = document.createElement('div');
@@ -541,7 +541,7 @@ for (const row of document.querySelectorAll('[data-field]')) {
   button.className = 'edit-icon';
   button.title = '编辑' + (fieldNames[field] || '');
   button.setAttribute('aria-label', button.title);
-  button.innerHTML = EDIT_ICON;
+  button.innerHTML = lineIcon('pencil');
   row.append(button);
 
   button.onclick = () => {

@@ -438,7 +438,8 @@ img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightn
 .research-museum-hero.is-panoramic .institution-picture{width:100%}
 .institution-zoom{display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in}
 .research-museum-hero .institution-zoom :is(img,svg){display:block;width:100%;max-width:100%;height:auto}
-.institution-edit{position:absolute;right:0;bottom:0;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:50%;width:2rem;height:2rem;cursor:pointer}
+.institution-edit{position:absolute;right:0;bottom:0}
+.institution-edit,.site-collage-tools .research-action{border:0;padding:0;cursor:pointer}
 @media(hover:hover){.institution-picture:not(:hover):not(:focus-within) .institution-edit{opacity:0}}
 .institution-dialog{box-sizing:border-box;width:min(52rem,94vw);max-height:92dvh;overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:1rem}
 .institution-dialog::backdrop{background:#14211dd4}
@@ -477,7 +478,7 @@ img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightn
 .site-collage-tools{position:absolute;right:.5rem;bottom:.5rem;display:flex;align-items:center;flex-wrap:wrap;gap:.2rem}
 .website-collage.editing .site-collage-tools,.website-collage:has([data-count="0"]) .site-collage-tools{position:static;padding:.3rem;justify-content:flex-end}
 .site-collage-tools:empty{display:none}
-.site-collage-tools button{background:var(--paper,#faf9f3);color:var(--ink);border:1px solid var(--line);padding:.25rem .55rem;cursor:pointer}
+.site-collage-tools button:not(.research-action){background:var(--paper,#faf9f3);color:var(--ink);border:1px solid var(--line);padding:.25rem .55rem;cursor:pointer}
 .site-collage-tools button[aria-pressed="true"]{color:white;background:var(--teal,#187970)}
 .site-collage-tools input{width:5rem;accent-color:var(--teal,#187970)}
 .site-background,.site-card-controls{display:flex;align-items:center;gap:.35rem}

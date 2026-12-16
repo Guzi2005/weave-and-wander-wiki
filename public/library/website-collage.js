@@ -1,4 +1,5 @@
 import {openImageReader} from './image-reader.js';
+import {lineIcon} from './line-icons.js';
 import {enableCollageZoom} from './collage-zoom.js';
 import {backgroundEditor,validBackground} from './website-card.js';
 
@@ -208,7 +209,10 @@ export function websiteCollage(el,entry,row,editable,api){
     toolbar.replaceChildren();
     if(!editable)return;
     if(!draft){
-      toolbar.append(button('编辑站点拼图','✎',()=>{draft=structuredClone(saved);selected=0;paint();focusSelection();}));
+      const edit=button('编辑站点拼图','',()=>{draft=structuredClone(saved);selected=0;paint();focusSelection();});
+      edit.classList.add('research-action');
+      edit.innerHTML=lineIcon('pencil');
+      toolbar.append(edit);
       return;
     }
     choose(selected);

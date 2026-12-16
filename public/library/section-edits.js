@@ -75,13 +75,12 @@ export function applySection(section,heading,id){
 
 
 const symbols={
-  edit:'M4 20l4-1 12-12-3-3L5 16z M14.5 6.5l3 3',
   save:'M4 12l5 5L20 6',cancel:'M6 6l12 12M18 6L6 18'
 };
 function action(icon,label){
   const button=document.createElement('button');
   button.type='button';button.title=label;button.setAttribute('aria-label',label);
-  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+symbols[icon]+'"/></svg>';
+  button.innerHTML=icon==='edit'?lineIcon('pencil'):'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+symbols[icon]+'"/></svg>';
   return button;
 }
 

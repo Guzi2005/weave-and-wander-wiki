@@ -1,4 +1,5 @@
 import {fitScene} from './institution-bounds.js';
+import {lineIcon} from './line-icons.js';
 import {openImageReader} from './image-reader.js';
 
 const fields=['x','y','scale'];
@@ -106,7 +107,8 @@ export function compositionViewer(el,image,entry,row,canEdit,api,composite=image
   };
   render();
   if(canEdit&&!entry.coverIncludesLogo&&composite.localName==='svg'){
-    const edit=el('button',{type:'button',class:'institution-edit',title:'抠图与排版','aria-label':'抠图与排版',text:'✎'});
+    const edit=el('button',{type:'button',class:'institution-edit research-action',title:'抠图与排版','aria-label':'抠图与排版'});
+    edit.innerHTML=lineIcon('pencil');
     edit.onclick=async()=>{
       const {editComposition}=await import('./institution-editor.js');
       editComposition(el,entry,row,async (state,files)=>{
