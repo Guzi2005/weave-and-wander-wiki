@@ -7,7 +7,9 @@ import {divisions,divisionById,matchTechniques} from './technique-catalog.js';
 const escape=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export function areaTechniques(id){
   const rows=matchTechniques(id.startsWith('ethnic-')?{ethnic:id}:{region:id});
-  return rows.length?'<section><h2>相关技艺</h2>'+rows.map(row=>'<a href="'+row.href+'">'+escape(row.title)+'</a>').join('、')+'</section>':'';
+  const stamps=regionalStamps(id);
+  const images=stamps.length?regionSection(id,'stamps','相关邮票',regionCardGrid(stamps)):'';
+  return images+(rows.length?'<section><h2>相关技艺</h2>'+rows.map(row=>'<a href="'+row.href+'">'+escape(row.title)+'</a>').join('、')+'</section>':'');
 }
 export function domesticDirectory(id,knowledge,records){
   const children=id==='china' ? knowledge.provinces :

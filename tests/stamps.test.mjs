@@ -2,9 +2,43 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {imageLibrary} from '../public/library/image-library.js';
-import {clothing,regionalStamps,series,stamps,topic} from '../public/library/stamps/catalog.js';
+import {clothing,directoryClothing,regionalStamps,series,stamps,topic} from '../public/library/stamps/catalog.js';
+import {readFile} from 'node:fs/promises';
 
 const render=href=>imageLibrary({},new URLSearchParams(href.split('?')[1])).html;
+test('仅技艺与目录筛选专名，邮票专题保留地区、节庆和部件',()=>{
+  const names=directoryClothing.map(d=>d.title);
+  assert.ok(names.includes('中式传统袍褂裙褂'));
+  assert.ok(names.includes('科科什尼克头冠'));
+  for(const id of ['by-costume','ua-costume','fo-costume','fo-bib','hk-wedding','ru-headwear']){
+    const row=clothing.find(d=>d.id===id);
+    assert.ok(row&&!directoryClothing.includes(row));
+    assert.ok(render(row.href).includes(row.title));
+    assert.ok(render(row.examples[0].href).includes(row.href));
+  }
+});
+test('民族大团结的票序、名称与民族页逐一对应，系列选项卡有唯一选中态',async()=>{
+  const rows=stamps.filter(s=>s.group.id==='cn');
+  const people=(await Promise.all(['a','b'].map(async key=>
+    JSON.parse(await readFile('public/library/research/ethnic-'+key+'.json','utf8'))))).flat();
+  assert.deepEqual(rows.map(s=>[s.ethnic,s.title]),people.map(p=>[p.id,p.name]));
+  for(const s of rows){
+    assert.ok(regionalStamps(s.ethnic).some(r=>r.href===s.href));
+    assert.ok(render(s.href).includes('#/ethnic/'+s.ethnic));
+  }
+  for(const group of series){
+    const html=render(group.href);
+    assert.equal(html.match(/aria-current="page"/g)?.length,1);
+    assert.ok(html.includes('href="'+group.href+'" aria-current="page"'));
+  }
+});
+test('黑底扫描票的外缘透明且中心保持不透明',async()=>{
+  for(const s of stamps.filter(s=>['cn','hk','by','ru','ua','dz'].includes(s.group.id))){
+    const {data,info:{width,height}}=await sharp('public'+s.cover).extractChannel('alpha').raw().toBuffer({resolveWithObject:true});
+    assert.ok(data.includes(0),s.id);
+    assert.equal(data[Math.floor(height/2)*width+Math.floor(width/2)],255,s.id);
+  }
+});
 test('邮票专题按发行地和版别分组，保留票图、来源和地区双向链接',async()=>{
   const album=render(topic);
   for(const group of series){

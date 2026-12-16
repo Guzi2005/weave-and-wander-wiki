@@ -2,6 +2,11 @@ import sources from './sources.json' with {type:'json'};
 
 export const topic='#/assets?type=images&topic=stamps';
 export const series=[
+  {id:'cn',title:'民族大团结',original:'中华人民共和国成立五十周年——民族大团结',issuer:'国家邮政局',country:'中国',region:'china'},
+  {id:'sg',title:'可峇雅联合申遗',original:'Multinational Inscription of Kebaya',issuer:'SingPost',country:'新加坡',code:'702'},
+  {id:'dz',title:'阿尔及利亚东部女性礼服',original:'Les tenues féminines de cérémonie dans le grand est de l’Algérie',issuer:'Algérie Poste',country:'阿尔及利亚',code:'012'},
+  {id:'pe',title:'秘鲁传统舞蹈',original:'Danzas Típicas del Perú',issuer:'Serpost',country:'秘鲁',code:'604'},
+  {id:'us',title:'墨西哥流浪乐队',original:'Mariachi',issuer:'USPS',country:'美国',code:'840'},
   {id:'hk',title:'中西婚嫁习俗',original:'中西婚嫁習俗',issuer:'香港邮政',country:'中国香港',region:'810000'},
   {id:'fo',title:'法罗群岛民族服装',original:'Faroese National Costumes',issuer:'Posta',country:'法罗群岛',code:'234'},
   {id:'by',title:'白俄罗斯地方服饰',original:'Беларускія народныя строі',issuer:'Белпошта',country:'白俄罗斯',code:'112'},
@@ -19,10 +24,42 @@ function issue(key,date,edition,rows,extra={}){
       cover:'/library/stamps/'+id+'.webp',href:topic+'&stamp='+id,...extra});
   }
 }
-issue('hk','2013-07-23','婚服选录 · 全套六枚',[
-  [140,'中式裙褂与袍褂','1.40 HKD'],[180,'西式婚纱与礼服','1.80 HKD']
-],{source:'https://stamps.hongkongpost.hk/filemanager/newsletter/tc/2013/6/20130626a.pdf#page=1',
-  credit:'香港邮政 · 发行通告第 1 页（预览图）'});
+const peoples='汉族 蒙古族 回族 藏族 维吾尔族 苗族 彝族 壮族 布依族 朝鲜族 满族 侗族 瑶族 白族 土家族 哈尼族 哈萨克族 傣族 黎族 傈僳族 佤族 畲族 高山族 拉祜族 水族 东乡族 纳西族 景颇族 柯尔克孜族 土族 达斡尔族 仫佬族 羌族 布朗族 撒拉族 毛南族 仡佬族 锡伯族 阿昌族 普米族 塔吉克族 怒族 乌孜别克族 俄罗斯族 鄂温克族 德昂族 保安族 裕固族 京族 塔塔尔族 独龙族 鄂伦春族 赫哲族 门巴族 珞巴族 基诺族'.split(' ');
+for(const [index,name] of peoples.entries()){
+  const n=index+1,slug=String(n).padStart(2,'0');
+  issue('cn','1999-10-01','1999-11 J · 全套 56 枚',[[slug,name,'80 分']],{
+    number:'1999-11 J (56-'+n+')',ethnic:'ethnic-'+slug,artist:'周秀清、金向',
+    source:'https://stampprint.chinapost.com.cn/ypc/report/1909/5042-1.html',credit:'中国邮政 · 邮票印制局'
+  });
+}
+issue('sg','2025-04-04','可峇雅的四种款式',[
+  ['panjang','长款可峇雅','1st Local',null,null,'Kebaya Panjang'],
+  ['kotabaru','科塔巴鲁式可峇雅','80¢',null,null,'Kebaya Kotabaru'],
+  ['sulam','刺绣可峇雅','80¢',null,null,'Kebaya Sulam'],
+  ['pendek','短款可峇雅','85¢',null,null,'Kebaya Pendek']
+],{artist:'Syed Ismail · Pinch Design',source:'https://www.singpost.com/corporate/media-centre/singapore-post-celebrates-unesco-recognition-kebaya-commemorative-stamp',
+  credit:'新加坡邮政 · 发行图',reference:'https://philately.singpost.com/en/explore-stamps/multinational-inscription-kebaya-unesco-list-intangible-cultural-heritage',referenceTitle:'新加坡邮政集邮目录'});
+for(const [n,title,original] of [[2086,'梅勒哈裹衣','Melehfa'],[2087,'卡夫坦长袍','Caftan'],[2088,'甘杜拉长裙','Gandoura'],[2089,'东部女性礼服小型张','']]){
+  issue('dz','2025-03-27',n===2089?'小型张':'礼服三款',[[n,title,n===2089?'120 DA':'25 DA','阿尔及利亚东部',null,original]],{
+    source:'https://algeria.arabpostalstamps.com/timbre_detail.php?id='+n,credit:'ArabPostalStamps · 电子目录',
+    reference:'https://www.poste.dz/uploads/stamp/67e2a2317c9c5894372226.pdf',referenceTitle:'阿尔及利亚邮政 · 礼服专题'
+  });
+}
+issue('pe','2018-02-19','安卡什大区舞服',[
+  ['pallas','科龙戈的帕利亚斯舞','S/ 10','科龙戈',null,'Pallas · Danza de Corongo'],
+  ['shacshas','永盖的沙克沙斯舞','S/ 10','永盖',null,'Shacshas · Danza de Yungay']
+],{source:'https://www.serpost.com.pe/assets/pdf/Catalogo/Catalogo_2017.pdf#page=7',credit:'秘鲁邮政 · 2017 年目录第 7 页'});
+issue('us','2022-07-15','查罗礼服与乐手',[
+  ['guitar','吉他手','Forever'],['vihuela','维韦拉琴手','Forever'],['violin','小提琴手','Forever'],
+  ['bass','吉塔龙琴手','Forever'],['trumpet','小号手','Forever']
+],{source:'https://about.usps.com/newsroom/national-releases/2022/0111-usps-reveals-more-stamps-for-2022.htm',
+ credit:'© 2022 USPS · 发行图',reference:'https://about.usps.com/postal-bulletin/2022/pb22599/html/info_002.htm',
+ referenceTitle:'美国邮政 · 第 22-22 号公告',artist:'Rafael López',place:'墨西哥',depicts:'world-484'});
+issue('hk','2013-07-23','中西婚俗 · 全套六枚',[
+  [140,'中式裙褂与袍褂','1.40 HKD'],[180,'西式婚纱与礼服','1.80 HKD'],
+  [240,'过大礼','2.40 HKD'],[250,'切婚礼蛋糕','2.50 HKD'],[300,'双喜与龙凤','3 HKD'],[500,'婚礼钟声','5 HKD']
+],{source:'https://georgehbalazs.com/wp-content/uploads/2024/02/2011-Chinese-Western-Wedding-Customs-Postage-Stamps.pdf#page=4',
+  credit:'香港邮政邮折 · 第 4 页实票扫描',reference:'https://stamps.hongkongpost.hk/filemanager/newsletter/tc/2013/6/20130626a.pdf#page=1',referenceTitle:'香港邮政 · 发行通告'});
 issue('fo','2016-09-26','Ⅰ · 上装',[
   [835,'女装胸片与银链','17 DKK'],[836,'男装背心与针织外套','20 DKK']
 ],{source:'https://en.stamps.fo/ShopItem/FAROEISLANDS/0/PPA000916',credit:'Posta · 官方电子票图'});
@@ -75,7 +112,7 @@ function garment(id,parent,title,ids,note='',focus='50% 50%'){
   clothing.push({id,parent,title,examples,note,focus,cover:examples[0].cover,href:topic+'&dress='+id});
 }
 garment('hk-wedding',null,'香港婚礼服饰','hk-140 hk-180','香港邮政在同一组邮票中画出两种婚礼场景。拜堂的新人身穿裙褂和袍褂，交换戒指的新人则穿着婚纱和西式礼服。');
-garment('hk-chinese','hk-wedding','中式婚服','hk-140');
+garment('hk-chinese','hk-wedding','中式传统袍褂裙褂','hk-140');
 garment('hk-kwa','hk-chinese','新娘裙褂','hk-140','新娘的裙褂以红色为底，饰有金色龙凤纹。香港邮政在发行通告中将龙凤与吉祥、百年好合的祝愿联系起来。');
 garment('hk-robe','hk-chinese','新郎袍褂','hk-140','新郎身着深色袍褂，红色绸带在胸前结成大花。');
 garment('hk-western','hk-wedding','西式婚服','hk-180','新娘身穿白色婚纱，手持捧花。新郎的白色礼服配有灰色领结。');
@@ -92,7 +129,7 @@ garment('fo-breeches','fo-men','及膝裤','fo-871','裤脚收在膝下，侧边
 garment('fo-stockings','fo-men','蓝色长袜','fo-871','蓝袜从黑色裤脚延伸到鞋口，膝下可见一小束彩色流苏。','50% 75%');
 garment('fo-hat','fo-men','男式折帽','fo-895','深红色帽身上宽下窄，侧面能看到沿帽口折起的深色边。','50% 5%');
 garment('ru-headwear',null,'俄罗斯民族头饰','ru-yar ru-mos ru-tve ru-niz','四枚邮票在人物侧像旁另绘头饰，便于对照佩戴时的轮廓和头饰本身的构造。');
-for(const s of stamps.filter(s=>s.group.id==='ru'))garment(s.id,'ru-headwear',s.title,s.id,s.place+'，19 世纪'+(s.id==='ru-tve'?'后半叶':'中期')+'。'+s.original+'。');
+for(const s of stamps.filter(s=>s.group.id==='ru'))garment(s.id,'ru-headwear',s.id==='ru-yar'?'科科什尼克头冠':s.title,s.id,s.place+'，19 世纪'+(s.id==='ru-tve'?'后半叶':'中期')+'。'+s.original+'。');
 const belarus=stamps.filter(s=>s.group.id==='by');
 garment('by-costume',null,'白俄罗斯地方服饰',['by-malaryta',...belarus.map(s=>s.id).filter(id=>id!=='by-malaryta')].join(' '));
 for(const s of belarus)garment(s.id,'by-costume',s.title,s.id);
@@ -101,8 +138,29 @@ garment('ua-kursk','ua-costume','库尔斯克节庆服饰','ua-2139 ua-2142 ua-2
 garment('ua-belgorod','ua-costume','别尔哥罗德节庆服饰','ua-2140 ua-2144 ua-2145');
 garment('ua-kuban','ua-costume','库班节庆服饰','ua-2141 ua-2146 ua-2147');
 
+garment('kebaya',null,'可峇雅（Kebaya）','sg-sulam sg-panjang sg-kotabaru sg-pendek','衣领从后颈沿两侧前襟一直延伸至下摆。穿着者可用纽扣、别针或胸针固定前襟，搭配纱笼、围布或长裤。');
+const garmentNotes={
+  'sg-panjang':'长衣从前方开襟，传统上用胸针、别针或纽扣固定。票面以两身长衣对照，能看到衣摆与下裙的比例。',
+  'sg-kotabaru':'前襟之间有一块长方形的连接片。票上两位穿着者的前胸都能看到这块布片。',
+  'sg-sulam':'绣纹沿领缘、袖口或下摆展开。票面绿色上衣的前襟和下缘连成一片花枝。',
+  'sg-pendek':'衣身收腰，衣摆及臀。票面右侧的人物以侧身展示上衣与裙腰的衔接。',
+  'dz-2086':'传统穿法用两枚银质胸针把布料固定在肩头，多余的布从胸前向后折叠，腰间再系彩色羊毛绳带或银带。',
+  'dz-2087':'君士坦丁的这款长袍以刺绣著称。沿前襟向下延伸的金色绣纹与袖口的纹样相呼应。',
+  'dz-2088':'长裙以缎或天鹅绒制成，常绣花卉和动物。搭配的锥形头饰也可用金线刺绣装饰。'
+};
+for(const [id,note] of Object.entries(garmentNotes)){
+  const s=stampById.get(id);
+  const kebaya=s.group.id==='sg';
+  garment(id,kebaya?'kebaya':null,s.title,kebaya?id:id+' dz-2089',s.original+' · '+note);
+}
+garment('charro',null,'查罗礼服（Traje de charro）','us-violin us-guitar us-vihuela us-bass us-trumpet','五位乐手穿着短上衣，领口系着醒目的蝴蝶结。袖口和裤侧排列着银色装饰，宽檐帽的帽沿也缀有花纹。');
+
+// The research directory highlights named garments at any depth. The album keeps the full tree.
+const featured=['hk-chinese','ru-yar','kebaya','dz-2086','dz-2087','dz-2088','charro'];
+export const directoryClothing=featured.map(id=>clothing.find(d=>d.id===id));
+
 export function regionalStamps(id){
-  const local=stamps.filter(s=>s.area?.some(code=>id==='world-'+(code.startsWith('by')?'112':'643')+'-'+code));
+  const local=stamps.filter(s=>s.depicts===id||s.ethnic===id||s.area?.some(code=>id==='world-'+(code.startsWith('by')?'112':'643')+'-'+code));
   const groups=series.filter(g=>id===g.region).map(g=>({...g,category:'邮票系列',cover:stamps.find(s=>s.group===g).cover}));
   const dresses=clothing.filter(d=>d.parent?d.examples.every(s=>local.includes(s)):d.examples[0].group.region===id);
   return [...groups,...dresses.map(d=>({...d,category:'服饰类别'})),...local.map(s=>({...s,category:'邮票 · '+s.value}))];

@@ -4,7 +4,7 @@ import {thesaurusDomains,conceptTopics} from './thesaurus-domains.js';
 import {catalogSearch} from './catalog-search.js';
 import {breadcrumb} from '../breadcrumb.js';
 import {techniques} from '../technique-catalog.js';
-import {clothing} from '../stamps/catalog.js';
+import {directoryClothing} from '../stamps/catalog.js';
 import {mountPhotoGallery} from './photo-gallery.js';
 import {loadHeritageCatalog} from './catalog-loader.js';
 import {relationHref} from '../relation-entry.js';
@@ -155,7 +155,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     ]);
     page.append(el('h2',{text:'技艺'}),windows(techniques),
       el('section',{'data-ai-section':'techniques:clothing'},[
-        el('h2',{text:'服饰类别'}),windows(clothing.filter(row=>!row.parent))
+        el('h2',{text:'服饰类别'}),windows(directoryClothing)
       ]),el('h2',{text:'目录'}),el('div',{class:'ich-directory-cards'},[
       card(CHINA_INDEX,CHINA_CATALOG_TITLE,'国家级名录中的服饰与纺织染绣相关子项，按地域、年份和类别查阅。'),
       card(unescoHref,unescoTitle,`收录 ${entries.length} 项服饰相关项目，可按国家、年份和主题查阅。`)

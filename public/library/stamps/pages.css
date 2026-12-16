@@ -1,15 +1,63 @@
-.stamp-album .stamp-grid{
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr));
-  gap:1.75rem 1.25rem;margin:1rem 0 2.5rem
+/* Shared navigation for the image library and stamp album. */
+.ap-image-library .ap-image-sources,.stamp-album .stamp-tabs,.stamp-album .stamp-trail,.stamp-album .stamp-meta{
+  display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:1rem 0
 }
-.stamp-grid a{display:grid;gap:.35rem;text-align:center;color:inherit;text-decoration:none}
+.stamp-album .stamp-tabs{
+  padding:.5rem;border:1px solid var(--line);background:#eceee659;border-radius:1rem;margin:1rem 0 2rem
+}
+.ap-image-library .ap-image-sources a,.stamp-album :is(.stamp-tabs,.stamp-trail,.stamp-meta,.ich-facts) a{
+  display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
+  min-height:2.45rem;padding:.4rem .88rem;box-sizing:border-box;
+  font:500 .93rem/1.35 var(--sans);text-decoration:none;color:#275b54;
+  background:#fffdf7;border:1px solid #cdd9d1;border-radius:.68rem;
+  transition:background-color .15s,border-color .15s
+}
+.stamp-tabs small{font:500 .78rem/1 var(--sans);font-variant-numeric:tabular-nums;opacity:.8}
+.ap-image-library .ap-image-sources a:hover,.stamp-album :is(.stamp-tabs,.stamp-trail,.stamp-meta,.ich-facts) a:hover{
+  background:#e4f0e9;border-color:#659e91
+}
+.ap-image-library .ap-image-sources a[aria-current=page],.stamp-album .stamp-tabs a[aria-current=page]{
+  background:#1d7469;color:white;border-color:#1d7469;font-weight:600
+}
+.stamp-album a:focus-visible,.ap-image-library .ap-image-sources a:focus-visible{
+  outline:2px solid #15685e;outline-offset:3px
+}
+.ap-image-library .ap-image-kinds a,.stamp-album :is(.stamp-meta,.stamp-trail,.ich-facts) a{
+  min-height:2rem;font-size:.85rem;padding:.32rem .65rem;border-radius:.55rem
+}
+.stamp-album .stamp-trail,.stamp-album .stamp-meta{color:var(--ink-soft);font-size:.9rem}
+.stamp-album .stamp-meta{margin:.65rem 0 1.35rem}
+.stamp-meta span{margin-right:auto}
+.stamp-album .ich-facts dd a{margin:0 .3rem .3rem 0}
+.stamp-album h2 a{
+  display:inline-flex;align-items:center;gap:.65rem;color:inherit;text-decoration:none
+}
+.stamp-album h2 a::after{
+  content:'›';font:500 1.15rem/1.5rem var(--sans);width:1.5rem;border-radius:50%;text-align:center;
+  background:#e2eee7;color:#1d7469
+}
+.stamp-album h2 a:hover::after{color:white;background:#1d7469}
+.stamp-album .stamp-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,11rem),1fr));
+  gap:1.65rem 1.1rem;margin:1rem 0 2.5rem
+}
+.stamp-album .stamp-grid a{display:grid;align-content:start;gap:.32rem;text-align:center;color:inherit;text-decoration:none}
 .stamp-grid small{color:var(--ink-soft)}
-.stamp-album .stamp-grid img{display:block;width:100%;height:14rem;object-fit:contain;margin:0 auto .45rem}
-.stamp-grid a:is(:hover,:focus-visible) strong{text-decoration:underline;text-underline-offset:.25em}
-.stamp-album .stamp-detail{display:grid;grid-template-columns:2fr 3fr;gap:2rem;align-items:center}
-.stamp-album .stamp-detail img{display:block;max-width:100%;max-height:68vh;width:auto;height:auto;margin:auto;cursor:zoom-in}
+.stamp-album .stamp-grid img{
+  display:block;width:100%;height:14rem;object-fit:contain;margin:0 auto .55rem;
+  filter:drop-shadow(0 2px 3px #312a1c24)
+}
+.stamp-album .stamp-grid a:is(:hover,:focus-visible) img{filter:drop-shadow(0 4px 6px #2b2c2740)}
+.stamp-album .stamp-grid a:hover strong{color:#167065}
+.stamp-album .stamp-detail{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:2rem;align-items:center}
+.stamp-album .stamp-detail img{
+  display:block;max-width:100%;max-height:68vh;width:auto;height:auto;margin:auto;cursor:zoom-in;
+  filter:drop-shadow(0 3px 5px #312a1c2b)
+}
 .stamp-album h3{font:500 1.05rem/1.6 var(--serif)}
 @media(max-width:680px){
+  .stamp-album .stamp-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.8rem,1fr));gap:.35rem;padding:.35rem}
+  .stamp-album .stamp-tabs a{font-size:.84rem;padding:.45rem .25rem;gap:.25rem;min-height:2.65rem}
   .stamp-album .stamp-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
   .stamp-album .stamp-grid img{height:42vw}
   .stamp-album .stamp-detail{grid-template-columns:minmax(0,1fr);gap:.5rem}

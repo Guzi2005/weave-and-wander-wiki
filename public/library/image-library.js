@@ -158,7 +158,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[]){
     return `<div class="lr-masonry ap-filter-results">${cards||'<p class="ap-empty">当前筛选条件下暂无图像。</p>'}</div>${paging}`;
   }
   return {
-    html:`<section class="ap-image-library"><h1>影像</h1><nav class="ap-image-sources" aria-label="按图像来源筛选"><a href="${topic}">邮票专题 · 民族服饰</a>${[...sources].map(([id,name])=>`<a href="${esc(galleryHref(id,kind))}"${source===id?' aria-current="page"':''}>${esc(name)}</a>`).join('')}</nav><nav class="ap-image-sources ap-image-kinds" aria-label="按图像类型筛选">${KIND_FILTERS.map(([id,name])=>`<a href="${esc(galleryHref(source,id))}"${kind===id?' aria-current="page"':''}>${esc(name)}</a>`).join('')}</nav><div data-gallery-results>${source==='unesco'?'<p role="status">正在加载照片…</p>':results()}</div></section>`,
+    html:`<link rel="stylesheet" href="/library/stamps/pages.css"><section class="ap-image-library"><h1>影像</h1><nav class="ap-image-sources" aria-label="按图像来源筛选"><a href="${topic}">邮票专题 · 民族服饰</a>${[...sources].map(([id,name])=>`<a href="${esc(galleryHref(id,kind))}"${source===id?' aria-current="page"':''}>${esc(name)}</a>`).join('')}</nav><nav class="ap-image-sources ap-image-kinds" aria-label="按图像类型筛选">${KIND_FILTERS.map(([id,name])=>`<a href="${esc(galleryHref(source,id))}"${kind===id?' aria-current="page"':''}>${esc(name)}</a>`).join('')}</nav><div data-gallery-results>${source==='unesco'?'<p role="status">正在加载照片…</p>':results()}</div></section>`,
     async mount(root,signal){
       const target=root.querySelector('[data-gallery-results]');
       if(!target)return;
