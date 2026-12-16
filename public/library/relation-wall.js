@@ -61,8 +61,12 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     }
     for(const n of nodes)if(n.word){
       const unit=n.compact?parseFloat(n.word.style.fontSize)/10:1/lastScale;
-      n.textWidth=n.word.offsetWidth+(n.region&&n.expandable?13*unit:0);
+      // The right tab is outside the label's width and wrapping limit.
+      // Reserve its footprint while keeping the label on the node anchor.
+      n.tabWidth=!n.region&&n!==root&&n.expandable?parseFloat(getComputedStyle(n.word,'::after').width)||0:0;
+      n.textWidth=n.word.offsetWidth+n.tabWidth+(n.region&&n.expandable?13*unit:0);
       n.textHeight=Math.max(n.word.offsetHeight,n.land?.clientHeight||0);
+      if(n.tabWidth)n.shift=n.tabWidth/2;
       if(n.align){
         n.shift=n.align*(n.textWidth/2-(n.narrow?95:68));
       }

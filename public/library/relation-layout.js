@@ -49,7 +49,7 @@ export function growBranch(model,previous,bounds,clicked,view){
       const word=place||n.kind==='ethnic'||n.kind==='directory'&&n.catalog;
       n.r=word?32:(count>=10?26:39)*factor(n);
       const size=n.r*scale+5;
-      const letters=Math.min(12,n.label?.length||0)+1+(n.expandable?1:0)+(n.tabIcon?1.5:0);
+      const letters=Math.min(12,n.label?.length||0)+1+(n.expandable?(place?1:.72):0)+(n.tabIcon?1.5:0);
       const w=word?Math.max(place?font*3.2:0,letters*font/2+5):size;
       return {w,h:word?font*(place?1.98:.85)+5:size};
     });

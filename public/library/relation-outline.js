@@ -32,7 +32,10 @@ export function outlinePoint(n){
   return {x,y,r};
 }
 export function clearance(n,u,v){
-  if(n.word)return .5*n.mag*Math.min(n.textWidth/Math.abs(u),n.textHeight/Math.abs(v));
+  if(n.word){
+    const width=n.textWidth+Math.sign(u)*(n.tabWidth||0);
+    return .5*n.mag*Math.min(width/Math.abs(u),n.textHeight/Math.abs(v));
+  }
   if(n.icon)return n.r*n.mag*.46;
   if(!n.mask)return n.r*n.mag;
   const {mask,x,y}=n.mask;

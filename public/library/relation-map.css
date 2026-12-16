@@ -158,23 +158,24 @@
 #view .kg-page button.kg-icon img{width:21px;height:21px}
 #view .kg-art.kg-place[aria-expanded=false]::after{width:var(--place-toggle,16px);height:var(--place-toggle,16px);background-size:82%;background-color:transparent}
 #view .kg-word:not(.kg-place)[aria-expanded] .kg-ethnonym{
-  --cell:1.04em;
+  --cell:.72em;
   --toggle-icon:url('/library/icons/tabler/plus.svg');
   position:relative;
-  padding-right:calc(.4em + var(--cell));
+  margin-right:var(--cell);
 }
 #view .kg-word:not(.kg-place)[aria-expanded=true] .kg-ethnonym{--toggle-icon:url('/library/icons/tabler/minus.svg')}
 #view .kg-word:not(.kg-place)[aria-expanded] .kg-ethnonym::before,
 #view .kg-word:not(.kg-place)[aria-expanded] .kg-ethnonym::after{
   content:'';
   position:absolute;
-  inset:0 0 0 auto;
+  inset:-1px auto -1px calc(100% + 1px);
   width:var(--cell);
+  box-sizing:border-box;
 }
-#view .kg-word:not(.kg-place)[aria-expanded] .kg-ethnonym::before{border-left:1px solid color-mix(in srgb,currentColor 36%,transparent)}
+#view .kg-word:not(.kg-place)[aria-expanded] .kg-ethnonym::before{border:1px solid color-mix(in srgb,currentColor 36%,transparent);border-left:0}
 #view .kg-word:not(.kg-place)[aria-expanded] .kg-ethnonym::after{
   background:currentColor;
-  mask:var(--toggle-icon) center / .76em no-repeat;
+  mask:var(--toggle-icon) center / .62em no-repeat;
 }
 
 @media(max-width:599px){
