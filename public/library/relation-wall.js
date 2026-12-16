@@ -1,3 +1,4 @@
+import {lineIcon} from './line-icons.js';
 import {regionInfo} from './relation-region.js';
 import {silhouette,outlinePoint,clearance} from './relation-outline.js';
 const icons={overview:'affiliate',ethnic:'users',category:'category',topic:'archive',book:'book-2',style:'hierarchy',component:'hanger',ensemble:'shirt',institutions:'building-arch',exhibitions:'photo',websites:'world',calendar:'calendar',image:'photo',pattern:'rosette',heritage:'library'};
@@ -31,7 +32,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     washes.append(wash);
     const tip={r:0,mag:1};
     for(const n of members)shared.set(n,sector);
-    const [dx,dy]=point(outer,start);
+    const [dx,dy]=point(outer,sector.ribAngle??start);
     return {from:inward?tip:hub,to:inward?hub:tip,label,sector,tip,dx,dy,wash};
   });
   const links=[...ribs,...bounds.links.filter(e=>!e.contact)].map(e=>{
@@ -41,17 +42,24 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     const member=shared.get(e.from)?.hub===e.to?e.from:shared.get(e.to)?.hub===e.from?e.to:null;
     return {...e,g,arrow,text,member};
   });
-  let pinned,active,frame,lastScale,mapFrame;
+  let pinned,active,frame,lastScale,mapFrame,imageFrame;
+  function schedulePaint(){
+    if(!imageFrame)imageFrame=requestAnimationFrame(()=>{imageFrame=0;paint()});
+  }
   function measureWords(){
     lastScale=scale();
     for(const n of nodes)if(n.word){
       const font=n.catalog?Math.min(16,Math.max(10,18*lastScale)):Math.min(n===root?22:16,Math.max(12,n.r*lastScale*.34));
       n.word.style.fontSize=font/lastScale+'px';
-      n.word.style.maxWidth=n.catalog?'none':Math.max(n.r*2,(n.region?7.4:5.4)*font/lastScale)+'px';
+      n.word.style.maxWidth=n.catalog?(n.narrow?'9.6em':'15em'):Math.max(n.r*2,7.4*font/lastScale)+'px';
     }
     for(const n of nodes)if(n.word){
-      n.textWidth=n.word.offsetWidth;
+      n.textWidth=n.word.offsetWidth+(n.expandable?13/lastScale:0);
       n.textHeight=Math.max(n.word.offsetHeight,n.land?.clientHeight||0);
+      if(n.align){
+        n.shift=n.align*(n.textWidth/2-(n.narrow?95:68));
+        n.b.classList.toggle('kg-left',n.align<0);
+      }
       if(n.catalog){
         n.b.style.width=n.textWidth+12/lastScale+'px';
         n.b.style.height=n.textHeight+5/lastScale+'px';
@@ -62,7 +70,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     if(stopped)return;
     if(lastScale!==scale())measureWords();
     for(const n of nodes){
-      n.b.style.transform='translate('+n.px+'px,'+n.py+'px) translate(-50%,-50%) scale('+n.mag+')';
+      n.b.style.transform='translate('+(n.px+(n.shift||0))+'px,'+n.py+'px) translate(-50%,-50%) scale('+n.mag+')';
     }
     const k=1/scale();
     const labels=[],lines=[];
@@ -74,8 +82,11 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
         endpoint.px=hub.px+dx;endpoint.py=hub.py+dy;
       }
       const A=outlinePoint(a),B=outlinePoint(b);
+      // Align the incoming edge with the inner end of a menu label.
+      // A centre-to-centre ray would pass through its closer siblings.
+      if(b.align)B.x+=b.shift-b.align*b.textWidth*b.mag/2;
       const angle=Math.atan2(B.y-A.y,B.x-A.x),u=Math.cos(angle),v=Math.sin(angle);
-      const start=clearance(a,u,v)+2*k,end=clearance(b,-u,-v)+2*k;
+      const start=clearance(a,u,v)+2*k,end=(b.align?0:clearance(b,-u,-v))+2*k;
       const l=Math.hypot(B.x-A.x,B.y-A.y)-start-end;
       g.style.visibility=l>2*k?'visible':'hidden';
       if(l<=2*k)continue;
@@ -94,7 +105,10 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
         const X=x+u*along-v*s,Y=y+v*along+u*s;
         let cost=Math.abs(t-.5);
         for(const p of labels)if(Math.abs(X-p.x)<p.w+half&&Math.abs(Y-p.y)<14*k)cost+=10;
-        for(const q of nodes)if(Math.hypot(X-q.px,Y-q.py)<q.r*.88+half*.6)cost+=4;
+        for(const q of nodes){
+          const w=q.textWidth/2||q.r*.88,h=q.textHeight/2||q.r*.88;
+          if(Math.abs(X-q.px-(q.shift||0))<w+half*Math.abs(u)+5*k&&Math.abs(Y-q.py)<h+half*Math.abs(v)+5*k)cost+=6;
+        }
         if(cost<best){h=along;side=s;best=cost}
       }
       labels.push({x:x+u*h-v*side,y:y+v*h+u*side,w:half});
@@ -189,6 +203,10 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
         line.dir='auto';line.textContent=name;
         word.append(line);
       }
+      if(n.tabIcon){
+        word.classList.add('kg-tab');
+        word.insertAdjacentHTML('afterbegin',lineIcon(n.tabIcon));
+      }
       b.setAttribute('aria-label',names.join(' · '));
       b.append(word);n.word=word;
       b.classList.add('kg-word');
@@ -224,7 +242,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       img.onload=()=>{
         if(!b.isConnected||stopped)return;
         if(!b.classList.contains('crop'))n.mask=silhouette(img);
-        paint();
+        schedulePaint();
       };
       img.src=n.cover;
       if(!exempt&&round){
@@ -259,5 +277,5 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   }
   focus(null);
   if(nodes.some(n=>n.word))document.fonts.ready.then(()=>{if(!stopped){measureWords();paint()}});
-  return {paint,stop(){stopped=true;cancelAnimationFrame(frame)},clear(){pinned=null;focus(null);choose(root)}};
+  return {paint,stop(){stopped=true;cancelAnimationFrame(frame);cancelAnimationFrame(imageFrame);cancelAnimationFrame(mapFrame)},clear(){pinned=null;focus(null);choose(root)}};
 }

@@ -76,10 +76,10 @@
 #view .kg-workspace .kg-selection{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #view .kg-workspace .kg-info button,#view .relation-map .kg-header>button:not(.kg-icon){background:none;border:0;color:var(--sage);font-size:13px;padding:.25rem;cursor:pointer}
 #view .kg-heading input[type=search]{width:min(100%,19rem);border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);border-radius:0;padding:.5rem 0;font:14px var(--sans)}
-#view .kg-heading input[type=search]:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
+#view .kg-heading input[type=search]:focus{outline:none;box-shadow:none;border:0}
 #view .kg-art img[src$="/affiliate.svg"]{opacity:.74;filter:invert(45%) sepia(14%) saturate(890%) hue-rotate(170deg)}
 #view .wiki-related button.kg-art.kg-word{overflow:visible;color:var(--word-color);z-index:5!important}
-#view .kg-word .kg-ethnonym{display:block;width:max-content;line-height:1.25;background:var(--paper);box-shadow:0 0 0 2px var(--paper);text-align:center;font-family:var(--sans);font-weight:400;overflow-wrap:anywhere;pointer-events:none}
+#view .kg-word .kg-ethnonym{display:block;width:max-content;line-height:1.25;background:transparent;text-align:center;font-family:var(--sans);font-weight:400;overflow-wrap:anywhere;pointer-events:none}
 #view .kg-ethnonym>*{display:block}
 #view .kg-ethnonym [lang=zh]{font-family:Ysabeau,"Wiki RunYuan 45W",var(--sans);letter-spacing:.04em;text-wrap:balance}
 #view .kg-ethnonym small{font-size:.8em;line-height:1.3;color:color-mix(in srgb,var(--word-color) 82%,var(--ink));margin-top:.15em}
@@ -97,14 +97,14 @@
 #view button.kg-icon img{display:block;width:19px;height:19px;opacity:.75}
 #view .kg-icon:focus-visible,#view .kg-popup [role=switch]:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
 #view .kg-header .kg-popup{position:fixed;inset:auto;margin:0;box-sizing:border-box;max-width:calc(100vw - 20px);max-height:60dvh;overflow:auto;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:.6rem 1rem;box-shadow:0 6px 24px #23344515;font:14px var(--sans)}
-#view .kg-header .kg-settings{width:14rem}
-#view .kg-header .kg-settings label{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:2.65rem;white-space:nowrap;cursor:pointer}
+#view .kg-header .kg-settings{width:13.5rem;padding:.35rem .75rem}
+#view .kg-header .kg-settings label{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:2.05rem;white-space:nowrap;cursor:pointer}
 #view .kg-header .kg-settings select{width:auto;min-width:0;max-width:60%;font:inherit;padding:.2rem 0;color:var(--ink);border:0;background:transparent;cursor:pointer}
-#view .kg-settings input[role=switch]{appearance:none;display:block;width:36px;height:21px;padding:3px;margin:0;box-sizing:border-box;border:0;border-radius:20px;background:#a8adb0;cursor:pointer}
+#view .kg-settings input[role=switch]{appearance:none;display:block;width:32px;height:18px;padding:2px;margin:0;box-sizing:border-box;border:0;border-radius:20px;background:#a8adb0;cursor:pointer}
 #view .kg-settings input[role=switch]:checked{background:var(--sage)}
-#view .kg-settings input[role=switch]::before{content:"";display:block;width:15px;height:15px;border-radius:50%;background:white}
-#view .kg-settings input[role=switch]:checked::before{transform:translateX(15px)}
-#view .kg-header .kg-finder{width:21rem}
+#view .kg-settings input[role=switch]::before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:white}
+#view .kg-settings input[role=switch]:checked::before{transform:translateX(14px)}
+#view .kg-header .kg-finder{width:28rem}
 #view .kg-finder .rel-results{margin:.6rem 0 0;padding:0;border:none}
 #view .kg-finder .rel-results:empty{display:none}
 #view .kg-finder .rel-results a{display:block;padding:.4rem 0}
@@ -117,4 +117,47 @@
 }
 #view .kg-art.kg-directory{--word-color:#376889}
 #view .kg-art.kg-directory[aria-expanded=true]{--word-color:#a04c68}
-#view .kg-art.kg-directory[aria-expanded=false]::after{right:-10px;bottom:50%;transform:translateY(50%)}
+#view .kg-art.kg-directory[aria-expanded=false]::after{right:-4px;bottom:50%;transform:translateY(50%)}
+
+#view .kg-word:not(.kg-place) .kg-ethnonym{border:1px solid color-mix(in srgb,currentColor 36%,transparent);border-radius:1.5em;padding:.16em .58em}
+#view .kg-word .kg-ethnonym.kg-tab{display:flex;align-items:center;gap:.3em}
+#view .kg-word .kg-tab span{font:650 1em/1.3 var(--sans);letter-spacing:0}
+#view .kg-art .kg-tab .ui-line-icon{width:1.13em;height:1.13em;opacity:1;flex:none;max-height:none}
+#view .kg-header .kg-settings label{font-size:13px;margin:0;min-height:2rem}
+#view .kg-settings label img{width:16px;height:16px;opacity:.62}
+#view .kg-settings label span{flex:1}
+#view .kg-header .kg-settings .kg-forces label{min-height:1.75rem;font-size:12px}
+#view .kg-settings .kg-forces summary{color:var(--ink-soft)}
+#view .kg-header .kg-settings label:first-child{border-bottom:1px solid var(--line);padding-bottom:.18rem;margin-bottom:.15rem}
+#view .kg-header .kg-settings label:hover{color:var(--sage)}
+#view .kg-header .kg-query{display:flex;align-items:center;border-bottom:1px solid var(--line);padding:.1rem 0}
+#view .kg-query:focus-within{border-color:var(--ink)}
+#view .kg-query select{width:auto;max-width:39%;font:13px var(--sans);color:var(--ink);background:none;border:0;padding:.35rem .35rem .35rem 0}
+#view .kg-heading .kg-query input{min-width:0;flex:1;padding:.25rem .6rem;border:0;border-left:1px solid var(--line);outline:none;box-shadow:none}
+#view .kg-finder button{font:13px var(--sans);color:var(--ink);background:none;border:0;cursor:pointer;text-align:left;padding:.38rem .5rem}
+#view .kg-finder .kg-cascade:not([hidden]){display:grid;grid-template-columns:23% 32% 45%;padding-top:.45rem}
+#view .kg-cascade>div{overflow:auto;max-height:min(32dvh,17rem);min-width:0;border-left:1px solid var(--line);overscroll-behavior:contain}
+#view .kg-cascade>div:first-child{border:0}
+#view .kg-cascade button{display:flex;align-items:center;justify-content:space-between;width:100%}
+#view .kg-cascade button[aria-expanded]::after{content:'›';opacity:.55}
+#view .kg-finder button:is(:hover,[aria-expanded=true],[aria-pressed=true]),#view .kg-finder .kg-tags button{background:color-mix(in srgb,var(--indigo) 8%,var(--paper))}
+#view .kg-finder .kg-tags button{margin:.4rem .4rem 0 0;border-radius:1rem;padding:.16rem .55rem}
+#view .kg-finder .rel-results a{color:var(--ink);text-decoration:none}
+#view .kg-finder .rel-results a:hover{color:var(--sage)}
+#view .kg-finder .rel-results small{color:var(--ink-soft);margin-right:.7rem}
+
+#view .kg-header .kg-forces{border-top:1px solid var(--line);padding:.25rem 0}
+#view .kg-header .kg-forces summary{cursor:pointer;font:13px var(--sans);padding:.2rem 0}
+#view .kg-header .kg-forces input{width:60%;height:14px;accent-color:var(--sage);margin:0}
+#view .kg-header .kg-forces button{display:block;margin-left:auto;color:var(--ink-soft);font-size:12px;border:none;background:none;cursor:pointer}
+#view .kg-viewport .kg-page{bottom:auto;white-space:nowrap;flex-wrap:nowrap;gap:.3rem;line-height:1;background:var(--paper);border-radius:2em;font:12px var(--sans)}
+#view .kg-viewport .kg-page button{border:0;background:none;font:26px/1 var(--sans);padding:3px 6px;border-radius:50%}
+#view .kg-art.kg-directory.kg-left[aria-expanded=false]::after{left:-4px;right:auto}
+#view .kg-word[aria-expanded=false]::after{background-color:transparent}
+
+@media(max-width:599px){
+  #view .kg-word .kg-ethnonym.kg-tab{padding:.12em .34em}
+  #view .kg-word .kg-tab span{font-size:.96em}
+  #view .kg-header .kg-finder{padding:.4rem .55rem}
+  #view .kg-cascade button{padding:.36rem;font-size:12px}
+}

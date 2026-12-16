@@ -1,7 +1,8 @@
+import {bookLinkTitle} from './book-link-title.js';
 import {breadcrumb} from './breadcrumb.js';
 import {overviewGraph} from './relation-overview.js';
 import {illustrate} from './relation-art.js';
-import {bookLinkTitle} from './book-link-title.js';
+import {graphFinder} from './relation-search.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
 import {loadChinaCatalog} from './ich/china-catalog-loader.js';
 import {loadEthnoRegions} from './ethno-regions.js';
@@ -44,25 +45,18 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
     const group=params.get('group');
     const node=index.get(focus||(group?'#/relations?group='+group:'#/relations'));
     const nodes=group&&node?.members?node.members:[...graph.values()];
-    const search=el('input',{type:'search','aria-label':'查找图中条目',placeholder:'搜索名称或档案编号'});
-    const results=el('ul',{class:'rel-results'});
-    search.oninput=()=>{
-      const q=search.value.trim().toLowerCase();
-      const matches=q?nodes.filter(n=>[n.label,n.href,...(n.alternateNames||[])].join(' ').toLowerCase().includes(q)):[];
-      results.replaceChildren(...matches.map(n=>el('li',{},[link(kind(n)+' · '+(n.kind==='book'?bookLinkTitle(n.label):n.label),n.landing&&!n.members?n.landing:mapHref(n.href))])));
-      if(q&&!matches.length)results.append(el('li',{text:'没有找到匹配的条目。'}));
-    };
+    const destination=n=>n.landing&&!n.members?n.landing:mapHref(n.href);
+    const finder=graphFinder(el,graph,nodes,kind,destination);
     const trail=[['服饰图鉴','#/assets']];
     if(focus||group)trail.push(['知识图谱','#/relations']);
     const current=focus||group?node?.title||node?.label||'未找到条目':'知识图谱';
     const toolbar=el('div',{class:'kg-header'});
-    const finder=el('div',{class:'kg-finder'},[search,results]);
     page.replaceChildren(el('div',{class:'kg-heading'},[breadcrumb(el,...trail,current),toolbar]),notice);
     if(!node){page.append(el('p',{text:'当前条目未收录于关系图。'}),link('浏览关系图','#/relations'));return;}
     document.title=node.label+' · 知识图谱';
     if(!focus){
       const panel=el('div');
-      search.placeholder=group?'在'+node.title+'中搜索':'搜索全站条目';
+      finder.querySelector('input').placeholder=group?'在'+node.title+'中搜索':'搜索全站条目';
       page.append(panel);
       mountPanorama(panel,index,node.href,toolbar,finder);
       if(group){
@@ -71,7 +65,7 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
         let offset=0;
         next.onclick=()=>{
           const batch=nodes.slice(offset,offset+60);
-          list.append(...batch.map(n=>el('li',{},[link(n.label,n.landing&&!n.members?n.landing:mapHref(n.href))])));
+          list.append(...batch.map(n=>el('li',{},[link(n.label,destination(n))])));
           offset+=batch.length;
           next.hidden=offset>=nodes.length;
         };

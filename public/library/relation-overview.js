@@ -77,7 +77,11 @@ export function overviewGraph(graph,items=[]){
   const aliases={motifs:'pattern',models:'ensemble',nodes:'style',books:'book',techniques:'heritage'};
   const sections=[['guide','游戏指南','#/guide'],['atlas','服饰图鉴','#/assets'],['research','研究资料','#/research'],['experience','工坊体验','#/experience']];
   const members=sections.map(([key,title,landing])=>{
-    const tabs=tabSections[key].map((tab,i)=>directory(aliases[tab.key]||tab.key||key+'-'+i,tab.label,collections[tab.key]||[],tab.href));
+    const tabs=tabSections[key].map((tab,i)=>{
+      const node=directory(aliases[tab.key]||tab.key||key+'-'+i,tab.label,collections[tab.key]||[],tab.href);
+      node.tabIcon=tab.icon;
+      return node;
+    });
     return directory('nav-'+key,title,tabs,landing);
   });
   const root={href:'#/relations',kind:'overview',catalog:true,label:'W&W Wiki',cover:'/assets/ww-logo.jpg',art:'logo',members,edges:[]};

@@ -20,9 +20,9 @@ function adjacent(graph,href,lessImportant){
   return [...distinct.values()].sort((a,b)=>priority(a)-priority(b));
 }
 
-export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit=limit,exclude=[],branches=new Map()}={}){
+export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit=limit,exclude=[],branches=new Map(),catalogPages=new Map(),capacity=Infinity}={}){
   if(!graph.has(focus))return null;
-  if(graph.get(focus).catalog)return catalogNeighborhood(graph,focus,depth,branches);
+  if(graph.get(focus).catalog)return catalogNeighborhood(graph,focus,depth,branches,catalogPages,capacity);
   const first=adjacent(graph,focus,new Set(exclude));
   if(graph.get(focus).motifFamily)limit=Math.max(limit,first.length);
   const pages=Math.max(1,Math.ceil(first.length/limit));
@@ -126,7 +126,7 @@ export function layoutNeighborhood({root,nodes}){
 
 // In the directory a click opens exactly one complete sibling set. The
 // root counts as the first level, so three levels reach the secondary tabs.
-function catalogNeighborhood(graph,focus,depth,branches){
+function catalogNeighborhood(graph,focus,depth,branches,catalogPages,capacity){
   const nodes=[],edges=[],shown=new Map();
   function visit(source,parent){
     const existing=shown.get(source.href);
@@ -144,7 +144,17 @@ function catalogNeighborhood(graph,focus,depth,branches){
     const siblings=n.members||(n.motifFamily?n.edges.map(e=>graph.get(e.href)).filter(m=>m?.motifOf===n.href):[]);
     n.expandable=siblings.length>0;
     const open=branches.get(n.href)??(n.depth+1<depth);
-    if(open)for(const next of siblings)visit(next,n);
+    if(open){
+      const words=siblings.some(c=>['region','ethnoRegion','ethnic','division','ichCountry'].includes(c.kind));
+      const shortNames=words&&siblings.every(c=>c.kind==='ethnic');
+      const limit=words?Math.max(12,Math.floor(capacity/(shortNames?2:4))):capacity;
+      if(siblings.length>limit){
+        const pages=Math.ceil(siblings.length/limit);
+        const page=(catalogPages.get(n.href)||0)%pages;
+        n.pageInfo={pages,page};
+        for(const next of siblings.slice(page*limit,(page+1)*limit))visit(next,n);
+      }else for(const next of siblings)visit(next,n);
+    }
     return n;
   }
   const root=visit(graph.get(focus));

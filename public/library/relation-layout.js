@@ -1,19 +1,20 @@
 import {arrowFor} from './relation-art.js';
 
-export function arrange(model,width,mode){
+export const defaultForces={center:1,repel:1,link:1,distance:1};
+export function arrange(model,width,mode,forces=defaultForces){
   const {root,nodes,edges}=model;
   // Keep a large motif plate together. Reserve an opening towards the
   // rest of the graph instead of routing dozens of arrows through it.
   const family=nodes.find(n=>n.motifFamily&&n.children.filter(c=>c.motifOf===n.href&&!c.children.length).length>12);
-  if(family)return motifLayout(model,family,width,mode);
-  if(root.catalog&&mode==='classic')return layoutDirectory(model,width);
+  if(family)return motifLayout(model,family,width,mode,forces);
+  if(root.catalog&&mode==='classic')return layoutDirectory(model,width,forces);
   const sparse=nodes.length<=6;
   const size=Math.min(sparse?118:100,Math.max(49,width*(sparse ? .16 : .108)));
   const count=nodes.length-1,cap=Math.max(sparse?5:3,Math.floor(width/(size*1.48)));
   const fan=mode==='fan'||mode==='auto'&&count<=cap*3+(width>=800?8:0);
   const classic=mode==='classic';
   const start=fan?Math.min(width*(sparse ? .387 : .235),size*2.25):Math.min(width*.30,size*1.86);
-  const step=fan?size*1.49:size*1.35;
+  const step=(fan?size*1.49:size*1.35)*Math.max(.88,forces.distance);
   const order=[];
   function visit(n){
     n.children.sort((a,b)=>(a.source||'').localeCompare(b.source||''));
@@ -50,11 +51,14 @@ export function arrange(model,width,mode){
         if(a!==root){a.x+=k*dx;a.y+=k*dy}
         if(b!==root){b.x-=k*dx;b.y-=k*dy}
       };
-      for(const {from:a,to:b} of links)pull(a,b,a.r+b.r+size*.96,.06);
+      for(const {from:a,to:b} of links)pull(a,b,a.r+b.r+size*forces.distance,.054*forces.link);
       nodes.forEach((a,j)=>{
+        if(a!==root){
+          a.x*=1-.0025*forces.center;a.y*=1-.0025*forces.center;
+        }
         for(const b of nodes.slice(j+1)){
           const d=Math.hypot(b.x-a.x,b.y-a.y);
-          pull(a,b,Math.max(d,a.r+b.r+size*.55),.32);
+          pull(a,b,Math.max(d,a.r+b.r+size*.57*forces.repel),.32);
         }
       });
     }
@@ -88,7 +92,7 @@ export function arrange(model,width,mode){
     return total;
   }
   function swap(a,b){[a.x,b.x]=[b.x,a.x];[a.y,b.y]=[b.y,a.y]}
-  if(visible.length<80){
+  if(visible.length<46&&nodes.length<55){
     let best=cost();
     for(let k=0;k<2;k++)for(const layer of layers)for(const [i,a] of layer.entries())for(const b of layer.slice(i+1)){
       swap(a,b);
@@ -105,6 +109,7 @@ export function arrange(model,width,mode){
     const stretch=Math.min(2.35,Math.max(1,spanY/Math.max(spanX,1)*Math.min(1.92,width/550)));
     for(const n of nodes)n.x*=stretch;
   }
+  if(classic&&nodes.length<180)clearRoutes(root,nodes,visible,size,forces);
   // Adjacent stills from one source meet along the same arc.
   for(const layer of layers){
     for(const [i,n] of layer.entries()){
@@ -128,13 +133,13 @@ export function arrange(model,width,mode){
   return {links,sectors,width:w,height:bottom-top+32,cx:(left+right)/2,cy:(bottom+top)/2,layout:classic?'经典':fan?'扇形':'圆环'};
 }
 
-function motifLayout(model,family,width,mode){
+function motifLayout(model,family,width,mode,forces){
   const {root,nodes,edges}=model;
   const variants=family.children.filter(n=>n.motifOf===family.href&&!n.children.length);
   const leaves=new Set(variants),other=nodes.filter(n=>!leaves.has(n));
   const children=family.children;
   family.children=children.filter(c=>!leaves.has(c));
-  const base=arrange({root,nodes:other,edges:edges.filter(e=>!leaves.has(e.from)&&!leaves.has(e.to))},width,mode);
+  const base=arrange({root,nodes:other,edges:edges.filter(e=>!leaves.has(e.from)&&!leaves.has(e.to))},width,mode,forces);
   family.children=children;
   const rest=other.filter(n=>n!==family);
   const fan=mode==='fan'||mode==='auto'&&variants.length<35;
@@ -228,45 +233,53 @@ function relationSectors(root,layers,links,fan){
 
 // Keep each menu on its own side of the parent. A large image collection
 // occupies a sector beyond its directory, never the space between tabs.
-function layoutDirectory({root,nodes,edges},width){
+function layoutDirectory({root,nodes,edges},width,forces){
   const sectors=[],groups=new Map(),heights=new Map();
-  const mobile=width<600,step=mobile?152:nodes.length>48?185:225;
+  const mobile=width<600;
+  const step=(mobile?170:Math.min(395,Math.max(210,width*(nodes.length>48 ? .19 : .31))))
+    *Math.max(.74,forces.distance)/Math.pow(forces.center,.28);
+  const spacing=(mobile?54:nodes.length>70?50:39)*Math.max(.9,Math.sqrt(forces.repel));
   function measure(n){
     const cards=n.children.filter(c=>!c.catalog&&!c.children.length);
-    const packed=cards.length>=10&&cards.every(c=>!['region','ethnic','ethnoRegion','division','worldMap','ichCountry'].includes(c.kind));
-    if(packed)groups.set(n,new Set(cards));
-    const rows=n.children.filter(c=>!groups.get(n)?.has(c));
-    const block=packed?Math.ceil(Math.sqrt(cards.length))*76:0;
+    const packed=cards.length>=10;
+    const names=cards.some(c=>['region','ethnic','ethnoRegion','division','worldMap','ichCountry'].includes(c.kind));
+    if(packed)groups.set(n,{set:new Set(cards),names});
+    const rows=n.children.filter(c=>!groups.get(n)?.set.has(c));
+    const block=packed?Math.ceil(Math.sqrt(cards.length))*(names?173:cards.length>78?66:83):0;
     const children=rows.reduce((sum,c)=>sum+measure(c),0);
-    const h=Math.max(n.catalog?36:84,children+block);
+    const h=Math.max(n.catalog?spacing+(mobile&&n.label.length>5?30:0):96,children+block);
     heights.set(n,h);
     return h;
   }
   function place(n,side,x,top){
     const height=heights.get(n);
     n.x=x;n.y=top+height/2;n.r=n.catalog?38:32;
+    if(n.catalog&&!n.children.length&&n!==root)n.align=side;
+    if(mobile&&n.catalog)n.narrow=true;
     const group=groups.get(n);
     if(group){
-      const cards=[...group],count=cards.length;
-      const span=Math.PI*.79,start=(side===1?0:Math.PI)-span/2;
-      const inner=82,pitch=50;
+      const cards=[...group.set],count=cards.length,wide=count>78||group.names;
+      const span=Math.PI*(wide?1.47:.79),start=(side===1?0:Math.PI)-span/2;
+      const inner=group.names?135:82,pitch=group.names?145:50;
       let rows=0,total=0;
       const capacity=j=>Math.floor((inner+(j+.5)*pitch)*span/pitch);
       while(total<count)total+=capacity(rows++);
       const outer=inner+pitch*rows;
+      if(wide&&n!==root)n.x+=side*outer*.68;
       let index=0;
       for(let j=0;j<rows;j++){
         const radius=inner+(j+.5)*pitch;
         const size=j===rows-1?count-index:Math.round(capacity(j)*count/total);
         for(let i=0;i<size;i++){
           const c=cards[index++],a=start+span*(i+.5)/size;
-          c.x=x+radius*Math.cos(a);c.y=n.y+radius*Math.sin(a);c.r=21;
+          c.x=n.x+radius*Math.cos(a);c.y=n.y+radius*Math.sin(a);c.r=group.names?55:21;
         }
       }
-      sectors.push({hub:n,members:cards,inner,outer,start,span,inward:false,label:''});
+      const ribAngle=n.y>0?start+span:start;
+      sectors.push({hub:n,members:cards,inner,outer,start,span,ribAngle,inward:false,label:''});
     }
     for(const c of n.children){
-      if(group?.has(c))continue;
+      if(group?.set.has(c))continue;
       place(c,side,x+side*step,top);
       top+=heights.get(c);
     }
@@ -275,24 +288,63 @@ function layoutDirectory({root,nodes,edges},width){
   if(root.kind==='overview'){
     const sides=[[],[]],sizes=[0,0];
     for(const n of root.children){
-      const side=sizes[0]<=sizes[1]?0:1;
+      const side=['服饰图鉴','工坊体验'].includes(n.label)?1:0;
       sides[side].push(n);sizes[side]+=measure(n);
     }
     sides.forEach((list,i)=>{
       let top=-sizes[i]/2;
       const direction=i?1:-1;
       for(const n of list){
-        place(n,direction,step*direction,top);
+        place(n,direction,step*direction*Math.max(.48,.77-.13*forces.link),top);
         top+=heights.get(n);
       }
     });
   }else{
     measure(root);place(root,1,0,-heights.get(root)/2);
   }
-  const left=Math.min(...nodes.map(n=>n.x-(n.catalog?105:n.r)));
-  const right=Math.max(...nodes.map(n=>n.x+(n.catalog?105:n.r)));
+  const left=Math.min(...nodes.map(n=>n.x-(n.catalog?145:n.r)));
+  const right=Math.max(...nodes.map(n=>n.x+(n.catalog?145:n.r)));
   const top=Math.min(...nodes.map(n=>n.y-(n.catalog?22:n.r)));
   const bottom=Math.max(...nodes.map(n=>n.y+(n.catalog?22:n.r)));
   return {layout:'经典',sectors,links:edges.map(({from,to,tree})=>({...arrowFor(from,to),tree})),
     width:right-left+28,height:bottom-top+24,cx:(left+right)/2,cy:(top+bottom)/2};
+}
+
+// Resolve collisions with both neighbouring nodes and the interior of links.
+// Keep the selected entry pinned and keep the order of radial layouts intact.
+function clearRoutes(root,nodes,links,size,forces){
+  const radius=n=>n.r*(n.kind==='ethnic'||n.kind==='region'?1.16:1);
+  for(let pass=0;pass<24;pass++){
+    const cooling=(24-pass)/24;
+    for(const {from:a,to:b} of links){
+      const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
+      const gap=radius(a)+radius(b)+size*.57-len;
+      if(gap>0){
+        const correction=gap*.5/len;
+        if(a!==root){a.x-=dx*correction;a.y-=dy*correction}
+        if(b!==root){b.x+=dx*correction;b.y+=dy*correction}
+      }
+      for(const n of nodes){
+        if(n===a||n===b)continue;
+        const along=((n.x-a.x)*dx+(n.y-a.y)*dy)/len;
+        if(along<0||along>len)continue;
+        const dist=((n.x-a.x)*dy-(n.y-a.y)*dx)/len;
+        const overlap=radius(n)+size*.13-Math.abs(dist);
+        if(overlap<=0)continue;
+        const push=(dist<0?-1:1)*overlap*.48*cooling/len;
+        if(n!==root){n.x+=dy*push;n.y-=dx*push}
+        for(const end of [a,b])if(end!==root){
+          end.x-=dy*push*.4;end.y+=dx*push*.4;
+        }
+      }
+    }
+    for(let i=0;i<nodes.length;i++)for(let j=0;j<i;j++){
+      const a=nodes[i],b=nodes[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
+      const overlap=radius(a)+radius(b)+size*.22*forces.repel-d;
+      if(overlap<=0)continue;
+      const push=overlap*(a===root||b===root?1:.5)/d;
+      if(a!==root){a.x-=dx*push;a.y-=dy*push}
+      if(b!==root){b.x+=dx*push;b.y+=dy*push}
+    }
+  }
 }

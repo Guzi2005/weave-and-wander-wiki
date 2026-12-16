@@ -1,3 +1,4 @@
+import {searchIndex} from '../public/library/relation-search.js';
 import {regionInfo} from '../public/library/relation-region.js';
 import {buildRelations} from '../public/library/relations.js';
 import test from 'node:test';
@@ -60,6 +61,7 @@ test('全站按导航逐级列出每个次级页签，保留独立条目的检�
   assert.deepEqual(root.members.map(n=>n.label),['游戏指南','服饰图鉴','研究资料','工坊体验']);
   for(const [i,key] of ['guide','atlas','research','experience'].entries()){
     assert.deepEqual(root.members[i].members.map(n=>n.label),tabSections[key].map(t=>t.label));
+    assert.deepEqual(root.members[i].members.map(n=>n.tabIcon),tabSections[key].map(t=>t.icon));
   }
   for(const [href,node] of graph)assert.equal(index.get(href),node);
   assert.equal(graph.has('#/relations'),false);
@@ -217,4 +219,29 @@ test('纹样只展开三个总目，按家纹分类穷举题材，禁止越级�
   assert.ok(!draw().nodes.some(n=>n.label==='yi'));
   branches.set('#/relations?group=pattern',false);
   assert.ok(!draw().nodes.some(n=>n.href===hub.href));
+});
+
+test('搜索将节点类型、国别、民族和名称取交集，题材下的具体款式继承地域',()=>{
+  const place={href:'#/region/world-392',kind:'region',label:'日本',edges:[]};
+  const person={href:'#/ethnic/ainu',kind:'ethnic',label:'阿伊努民族',edges:[{href:place.href}]};
+  const family={href:'family',kind:'pattern',label:'示例题材',edges:[{href:person.href},{href:place.href}]};
+  const variant={href:'detail',kind:'pattern',label:'示例款',motifOf:family.href,edges:[]};
+  const nodes=[place,person,family,variant];
+  const {groups,match}=searchIndex(new Map(nodes.map(n=>[n.href,n])),nodes,n=>n.kind);
+  assert.equal(groups.get('国别').get('亚洲').get('c:392'),'日本');
+  assert.equal(groups.get('民族').get('日本').get('e:'+person.href),person.label);
+  assert.deepEqual(match('pattern','款',['c:392','e:'+person.href]).map(r=>r.n),[variant]);
+  assert.equal(match('region','Japan',[]).length,1);
+  assert.equal(match('pattern','',['c:156']).length,0);
+});
+
+test('超出画布容量才对当前目录分页，保留同级顺序和其余分支',()=>{
+  const members=Array.from({length:165},(_,i)=>({label:String(i),href:String(i),kind:'image',edges:[]}));
+  const root={href:'root',catalog:true,label:'影像',members,edges:[]};
+  const graph=new Map([[root.href,root]]);
+  const page=(capacity,i)=>neighborhood(graph,root.href,{capacity,catalogPages:new Map([[root.href,i]])}).root;
+  assert.equal(page(165,0).pageInfo,undefined);
+  assert.deepEqual(page(80,1).pageInfo,{page:1,pages:3});
+  assert.equal(page(80,2).children.length,5);
+  assert.deepEqual([0,1,2].flatMap(i=>page(80,i).children.map(n=>n.href)),members.map(n=>n.href));
 });

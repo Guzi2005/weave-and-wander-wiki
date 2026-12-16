@@ -1,6 +1,6 @@
 import {bookLinkTitle} from './book-link-title.js';
 import {wall} from './relation-wall.js';
-import {arrange} from './relation-layout.js';
+import {arrange,defaultForces} from './relation-layout.js';
 import {neighborhood} from './relation-neighborhood.js';
 
 export const relationHref = focus => focus ? '#/relations?' + new URLSearchParams({focus}) : '#/relations';
@@ -95,7 +95,46 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
   counter.setAttribute('aria-live','polite');
   const less=iconButton('minus','收缩一层',()=>resizeDepth(-1));
   layers.append(less,counter,iconButton('plus','扩展一层',()=>resizeDepth(1)));
-  const pager=button('','下一组直接关联',()=>{page=(page+1)%model.pages;branches.clear();draw()});
+  const catalogPages=new Map(),forces={...defaultForces};
+  const pagers=el('div','kg-pagers');
+  function pagination(){
+    pagers.replaceChildren();
+    for(const node of model.nodes){
+      const info=node.pageInfo||(node===model.root&&model.pages>1?{page,pages:model.pages}:null);
+      if(!info)continue;
+      const bar=el('div','kg-page kg-tools');
+      bar.setAttribute('aria-label',node.label+'分页');
+      const turn=dir=>{
+        const next=(info.page+dir+info.pages)%info.pages;
+        if(node.pageInfo)catalogPages.set(node.href,next);
+        else{page=next;branches.clear()}
+        draw(true,node.href);
+      };
+      bar.append(button('←','上一组'+node.label,()=>turn(-1)),el('span','',(info.page+1)+' / '+info.pages),
+        button('→','下一组'+node.label,()=>turn(1)));
+      pagers.append(bar);
+      bar.anchor=node;
+    }
+  }
+  function placePages(){
+    for(const bar of pagers.children){
+      const tail=bar.anchor.children.at(-1)||bar.anchor;
+      const tx=x+tail.x*scale,ty=y+tail.y*scale;
+      const w=bar.offsetWidth,h=bar.offsetHeight,pad=tail.r*scale+10;
+      let best=Infinity;
+      for(const [px,py] of [[tx,ty+pad+h/2],[tx+pad+w/2,ty],[tx-pad-w/2,ty],[tx,ty-pad-h/2]]){
+        const left=Math.max(6,Math.min(box.clientWidth-w-6,px-w/2));
+        const top=Math.max(6,Math.min(box.clientHeight-h-6,py-h/2));
+        let cost=top>box.clientHeight-65&&left<135?10:0;
+        for(const n of model.nodes){
+          if(Math.abs(x+n.x*scale-left-w/2)<w/2+(n.textWidth/2||n.r)*scale&&
+             Math.abs(y+n.y*scale-top-h/2)<h/2+(n.textHeight/2||n.r)*scale)cost++;
+        }
+        if(cost<best){bar.style.left=left+'px';bar.style.top=top+'px';best=cost}
+        if(!cost)break;
+      }
+    }
+  }
   function recenter(n){root=n.href;depth=n.catalog?(root==='#/relations'?3:2):depth;page=0;branches.clear();draw()}
   const center=button('以此为中心','以选中节点为中心',()=>recenter(selected));
   const reset=button('回到本页','回到本页节点',()=>recenter(graph.get(origin)));
@@ -105,16 +144,39 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
   for(const [value,name] of [['auto','自动布局'],['fan','扇形'],['ring','圆环'],['classic','经典图谱']])mode.add(new Option(name,value));
   mode.value=full?'classic':'auto';
   const settings=el('div','kg-settings');
-  const layout=el('label','','图谱视图');
+  function settingLabel(icon,name){
+    const label=el('label'),image=el('img');
+    image.src='/library/icons/tabler/'+icon+'.svg';image.alt='';
+    label.append(image,el('span','',name));
+    return label;
+  }
+  const layout=settingLabel('hierarchy','图谱视图');
   layout.append(mode);settings.append(layout);
   for(const [input,name] of [[round,'切圆'],[tint,'着色']]){
-    const tag=el('label','',name);
+    const tag=settingLabel(input===round?'circle':'palette',name);
     input.type='checkbox';input.setAttribute('role','switch');input.checked=full;
     tag.append(input);settings.append(tag);
     input.onchange=()=>draw();
   }
-  mode.onchange=()=>draw();
-  header.append(pager,reset,layers);
+  const physics=el('details','kg-forces'),sliders=[];
+  physics.append(el('summary','','力学'));
+  let pending;
+  const redraw=()=>{cancelAnimationFrame(pending);pending=requestAnimationFrame(()=>draw())};
+  for(const [key,text] of [['center','向心力'],['repel','斥力'],['link','连线引力'],['distance','连线长度']]){
+    const row=el('label','',text),input=el('input');
+    input.type='range';input.min='.5';input.max='1.8';input.step='.05';input.value=forces[key];
+    input.oninput=()=>{forces[key]=input.valueAsNumber;redraw()};
+    sliders.push(input);row.append(input);physics.append(row);
+  }
+  physics.append(button('重置','重置力学参数',()=>{
+    Object.assign(forces,defaultForces);
+    for(const slider of sliders)slider.value=1;
+    redraw();
+  }));
+  physics.hidden=mode.value!=='classic';
+  mode.onchange=()=>{physics.hidden=mode.value!=='classic';draw()};
+  settings.append(physics);
+  header.append(reset,layers);
   function popup(icon,name,panel){
     const trigger=iconButton(icon,name,null);
     trigger.popoverTargetElement=panel;
@@ -147,12 +209,12 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
   if(!full)header.append(more);
   tools.append(iconButton('zoom-out','缩小图谱',()=>zoom(.8)),iconButton('zoom-in','放大图谱',()=>zoom(1.25)),fitButton);
   info.append(title,center,visit);
-  box.replaceChildren(plane,tools);
+  box.replaceChildren(plane,tools,pagers);
   section.append(info);
   let artwork;
   function transform(){
     plane.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
-    artwork?.paint();
+    artwork?.paint();placePages();
   }
   function fit(branch){
     if(!box.clientWidth||!bounds)return;
@@ -160,7 +222,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     let cx=bounds.cx,cy=bounds.cy;
     // Keep the complete directory pannable. On narrow displays frame the
     // branch just opened rather than shrinking every tab to a few pixels.
-    if(model?.root.catalog&&branch?.href&&scale<.43){
+    if(model?.root.catalog&&branch?.href&&scale<(box.clientWidth<620 ? .52 : .34)){
       const owner=branch.children.length?branch:model.nodes.find(n=>n.children.includes(branch));
       if(owner){
         const group=[owner,...owner.children];
@@ -175,7 +237,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     y=box.clientHeight/2-cy*scale;transform();
   }
   function zoom(factor,cx=box.clientWidth/2,cy=box.clientHeight/2){
-    const next=Math.min(3,Math.max(model?.root.catalog?Math.min(.32,scale):.32,scale*factor));
+    const next=Math.min(3,Math.max(Math.min(.32,scale),scale*factor));
     x=cx-(cx-x)*next/scale;y=cy-(cy-y)*next/scale;scale=next;transform();
   }
   function choose(n){
@@ -196,25 +258,25 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
   function draw(animate=false,clicked){
     const width=box.clientWidth;
     if(!width)return;
-    const arc=mode.value==='auto'||mode.value==='fan';
-    const limit=graph.get(root).kind==='overview'?graph.get(root).edges.length:width<540?5:arc?6:10;
+    const area=width*(full?box.clientHeight:Math.min(innerHeight*.72,690));
+    const capacity=Math.max(80,Math.floor(area/4400));
+    const limit=Math.max(12,Math.floor(area/11500));
     counter.value=depth+' 层';less.disabled=depth===1;
     const before=animate&&model?new Map(model.nodes.map(n=>[n.href,{x:n.px*scale,y:n.py*scale,r:n.r*n.mag*scale}])):null;
     const previous=selected?.href;
     const anchor=before&&!graph.get(root).catalog&&x>0&&y>0;
     artwork?.stop();
-    const secondaryLimit=width<540?6:graph.get(root).kind==='overview'?9:10;
-    model=neighborhood(graph,root,{depth,page,limit,secondaryLimit,branches,exclude:root===origin?exclude:[]});
+    const secondaryLimit=Math.max(6,Math.min(18,Math.floor(limit*.48)));
+    model=neighborhood(graph,root,{depth,page,limit,secondaryLimit,branches,catalogPages,capacity,exclude:root===origin?exclude:[]});
     if(model.root.catalog){
       const last=Math.max(...model.nodes.map(n=>n.depth));
       counter.value=(last+1)+' 层';less.disabled=last===0;
     }
     page%=model.pages;
     const layout=before&&clicked&&mode.value==='auto'&&bounds.layout==='扇形'?'fan':mode.value;
-    bounds=arrange(model,width,layout);
+    bounds=arrange(model,width,layout,forces);
     if(!full&&!before)box.style.height=Math.max(320,Math.min(690,bounds.height+64))+'px';
-    pager.hidden=model.pages===1;
-    pager.textContent='换一组 '+(page+1)+'/'+model.pages;
+    pagination();
     reset.hidden=root===origin;
     more.href=relationHref(root);
     artwork=null;
