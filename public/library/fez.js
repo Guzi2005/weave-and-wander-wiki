@@ -7,12 +7,7 @@ const range=(name,title,min,max,unit='mm')=>`<label>${title}<input type="range" 
 const color=(name,title)=>`<label>${title}<input type="color" data-fez="${name}"></label>`;
 
 const greekSource=fezRecipe(fezLooks.naoussa).source;
-const greekSidebar=`<template data-source-site><div class="rm-toc-site">
-  <small>希腊 · 纳乌萨</small>
-  <p>纳乌萨希腊妇女协会藏<br><span lang="el">Φέσι παραδοσιακής φορεσιάς Νάουσας</span></p>
-  <div class="rm-source-actions"><a class="rm-site-original" href="${greekSource}" target="_blank" rel="noopener noreferrer">查看馆藏原图</a></div>
-</div></template>`;
-export function fezPage(params=new URLSearchParams(),reference=''){
+export function fezPage(params=new URLSearchParams(),reference='',variants={}){
   const greek=params.get('preset')==='naoussa';
   return `<article class="shell-band-page fez-page" data-look="${greek?'naoussa':'red'}">
     ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['帽子','#/asset/node-hats'],'菲兹帽')}
@@ -50,7 +45,8 @@ export function fezPage(params=new URLSearchParams(),reference=''){
       <p><a href="https://www.searchculture.gr/aggregator/edm/EIM/000042-352140">希腊国家历史博物馆</a>收藏的一套 19 世纪服装中，红帽配黑色丝穗，和白色褶裙、蓝色绣银背心一同穿戴。</p>
     </section>
     <template data-fez-reference>${reference}</template>
-    <div data-fez-sources>${greek?greekSidebar:reference}</div>
+    <template data-fez-greek>${variants.naoussa||''}</template>
+    <div data-fez-sources>${greek?variants.naoussa||'':reference}</div>
   </article>`;
 }
 
@@ -64,7 +60,7 @@ export async function mountFez(root,signal,onContentChanged){
     if(last!==p.style){
       const greek=p.style==='naoussa';
       for(const place of root.querySelectorAll('[data-fez-place]'))place.hidden=place.dataset.fezPlace!==p.style;
-      root.querySelector('[data-fez-sources]').innerHTML=greek?greekSidebar:root.querySelector('[data-fez-reference]').innerHTML;
+      root.querySelector('[data-fez-sources]').innerHTML=root.querySelector(greek?'[data-fez-greek]':'[data-fez-reference]').innerHTML;
       if(location.hash.startsWith('#/asset/node-fez')){
         history.replaceState(history.state,'',greek?'#/asset/node-fez?preset=naoussa':'#/asset/node-fez');
       }

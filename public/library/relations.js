@@ -111,6 +111,9 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     for (const id of record.local_entry_ids || []) connect(href,assetPage(id),'本地区收录条目','所属地区');
     for (const id of record.illustration_ids || []) connect(href,assetPage(id),'插图','所属条目');
     for (const id of record.related_ids || []) connect(href,assetPage(id),'关联条目','关联条目');
+    const {site_id:provider,website_id:portal}=record.source||{};
+    if(portal)connect(href,researchPage(portal),'来源站点','收录资料');
+    if(provider&&provider!==portal)connect(href,researchPage(provider),'来源机构','提供资料');
     if (record.region_parent_id) connect(href,assetPage(record.region_parent_id),'所属地区','下辖条目');
     for (const place of record.source?.places || (record.source?.regionHref ? [{href:record.source.regionHref,label:record.source.regionLabel}] : [])) {
       if (!place?.href) continue;

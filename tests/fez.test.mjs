@@ -5,8 +5,10 @@ import {Bone,Group} from '../public/vendor/three/build/three.module.js';
 import {fezDefaults,fezGLB,fezLooks,buildFez,fezRecipe} from '../public/library/fez-model.js';
 import {createProfileModelRig} from '../public/library/profile-wardrobe.js';
 import {normalizePreferences,validateProfile} from '../cloud/accounts.mjs';
+import {addSearchCultureRecords} from '../lib/searchculture.mjs';
 import {addFitRecords} from '../lib/fit.mjs';
 import {createAssetPreview} from '../public/library/asset-preview.js';
+import {buildRelations} from '../public/library/relations.js';
 import {renderWorldArticle} from '../public/library/world-map.js';
 import data from './fixtures/library-data.mjs';
 
@@ -84,7 +86,8 @@ test('衣橱切换流苏独立保留帽色与穗色，拒绝非法穗色和开�
 test('希腊地区直达纳乌萨民服，独立标注来源、缝穗和软顶，不带制服装饰',()=>{
   const preset=fezLooks.naoussa;
   const recipe=fezRecipe(preset);
-  assert.ok(!recipe.record_id&&recipe.source.includes('000174-1602'));
+  assert.equal(recipe.record_id,'WW-LEN-FEZ');
+  assert.ok(recipe.source.includes('000174-1602'));
   const region=renderWorldArticle('world-300',{countries:[{m49Codes:['300'],m49Code:'300',name:'希腊'}]},[],null,data.nodes);
   assert.ok(region.includes('#/asset/node-fez?preset=naoussa'));
   const node=createAssetPreview(data).render('asset:node-fez','nodes',new URLSearchParams('preset=naoussa'));
@@ -94,4 +97,32 @@ test('希腊地区直达纳乌萨民服，独立标注来源、缝穗和软顶�
   assert.deepEqual(doc.nodes.map(item=>item.name),['FezFelt','FezKnot','FezSilk']);
   const bare=buildFez({...preset,tassel:false}).getObjectByName('Fez');
   assert.deepEqual(bare.children.map(o=>o.name),['FezFelt']);
+});
+
+test('纳乌萨预设、馆藏图和提供机构双向关联，切换时不沿用 FIT',()=>{
+  const db={...data,records:[]};
+  addFitRecords(db);
+  addSearchCultureRecords(db);
+  addSearchCultureRecords(db);
+  assert.equal(db.records.length,2);
+  const recipe=fezRecipe(fezLooks.naoussa);
+  const record=db.records.find(r=>r.id===recipe.record_id);
+  assert.equal(record.source.url,recipe.source);
+  assert.equal(record.source.site_id,'len-naoussa');
+  assert.equal(record.source.website_id,'searchculture');
+  const graph=buildRelations({data:db,state:{}},[],{provinces:[],ethnicities:[],provinceMap:new Map(),ethnicMap:new Map()});
+  const links=href=>graph.get(href).edges.map(edge=>edge.href);
+  const item='#/asset/'+record.id,site='#/research/item/searchculture',org='#/research/item/len-naoussa',operator='#/research/item/ekt-gr';
+  for(const [a,b] of [[item,site],[item,org],[site,org],[site,operator]]){
+    assert.ok(links(a).includes(b)&&links(b).includes(a));
+  }
+  assert.ok(!links(item).includes(operator));
+  const preview=createAssetPreview(db);
+  const node=preview.render('asset:node-fez','nodes',new URLSearchParams('preset=naoussa'));
+  const active=node.split('<div data-fez-sources>')[1];
+  for(const fragment of [record.id,record.media[0].path,recipe.source,'len-naoussa','searchculture','CC BY-NC-ND'])assert.ok(active.includes(fragment),fragment);
+  assert.ok(!active.includes('WW-FIT-FEZ'));
+  const image=preview.render('asset:'+record.id);
+  assert.ok(image.includes('#/asset/node-fez?preset=naoussa'));
+  assert.ok(!image.includes('href="#/asset/node-fez"'));
 });

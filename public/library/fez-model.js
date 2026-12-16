@@ -185,6 +185,6 @@ export function fezGLB(params){
 }
 export function fezRecipe(params){
   const greek=params?.style==='naoussa';
-  const reference=greek?{source:'https://www.searchculture.gr/aggregator/edm/DigLykEllNaousa/000174-1602?language=en'}:{record_id:'WW-FIT-FEZ'};
+  const reference=greek?{record_id:'WW-LEN-FEZ',source:'https://www.searchculture.gr/aggregator/edm/DigLykEllNaousa/000174-1602?language=en'}:{record_id:'WW-FIT-FEZ'};
   return {schema:'ww-node-recipe-v1',id:'fez',label:greek?'纳乌萨菲兹帽':'菲兹帽',model:'fez',...reference,parameters:{...(greek?fezLooks.naoussa:fezDefaults),...params}};
 }

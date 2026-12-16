@@ -542,6 +542,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         const n=nodes.find(x=>x.href===h);
         return {title:n?.label||h,href:h,category:'服饰图鉴'};
       }),
+      ...(bootstrap.data.nodes||[]).flatMap(n=>(n.culturalStyles||[]).filter(style=>style.record_id&&siteRecordIds.has(style.record_id))
+        .map(style=>({title:style.title,href:assetHref('node-'+n.id)+'?preset='+encodeURIComponent(style.id),category:'节点样式',cover:style.image||n.image}))),
       ...(bootstrap.data.nodes||[]).filter(n=>n.record_id && siteRecordIds.has(n.record_id)).map(n=>({title:n.group==='ethnic-accessories'?'民族配饰 · '+n.label:n.label,href:assetHref('node-'+n.id),category:'节点样式',cover:n.image})),
       ...(entry.relatedLinks||[]).map(l=>({title:l.label,href:l.href,category:l.category,cover:l.cover})),
     ];

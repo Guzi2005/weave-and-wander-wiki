@@ -154,7 +154,7 @@
       "record_id": "WW-FIT-FEZ",
       "culturalStyles": [
         {"id":"red","title":"菲兹帽 · Fez","regionHref":"#/region/world-792","aliases":["费兹帽","Fes","土耳其"]},
-        {"id":"naoussa","title":"纳乌萨菲兹帽 · Φέσι","regionHref":"#/region/world-300","aliases":["Naoussa","Νάουσα","菲兹帽","费兹帽","Fez","希腊"],"image":"/assets/node-styles/fez-naoussa.webp"}
+        {"id":"naoussa","record_id":"WW-LEN-FEZ","title":"纳乌萨菲兹帽 · Φέσι","regionHref":"#/region/world-300","aliases":["Naoussa","Νάουσα","菲兹帽","费兹帽","Fez","希腊"],"image":"/assets/node-styles/fez-naoussa.webp"}
       ],
       "parameters": {}
     },

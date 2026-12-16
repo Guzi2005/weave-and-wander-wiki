@@ -1,3 +1,4 @@
+import {searchCultureResources} from './searchculture.js';
 import {fitResources} from './fit.js';
 import {withResearchImages} from './research-images.js';
 import {gettyResources} from './getty.js';
@@ -233,6 +234,7 @@ const presets=[
   ...palaceMuseumResources,
   ...gettyResources,
   ...fitResources,
+  ...searchCultureResources,
   {
     id:'china-folklore',
     title:'中国民俗学网',

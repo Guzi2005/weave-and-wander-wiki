@@ -519,8 +519,7 @@ export function createAssetPreview(data){
       `${chapter?`<h3>${escape(chapter)}</h3>`:''}<div class="lr-masonry">${rows.map(card).join('')}</div>`);
     return `<section class="ap-detail-section"><h2>图版与条目</h2>${sections.join('')}</section>`;
   }
-  function referenceObject(item){
-    const id=item.entry?.record_id;
+  function referenceObject(item,id=item.entry?.record_id){
     const record=id&&data.records.find(row=>row.id===id);
     if(!record)return '';
     const cover=record.media?.find(entry=>entry.role==='source')||record.media?.[0];
@@ -682,7 +681,10 @@ export function createAssetPreview(data){
     // 以 record_id 反查节点样式：馆藏条目与参数化节点互相可达，无需在记录里写死链接。
     const nodeLinks=(data.nodes||[]).filter(entry=>entry.record_id&&(entry.record_id===item.record?.id||(entry.id==='yuden'&&item.record?.id==='WW-BUR-003')))
       .map(entry=>`<a class="ap-bookmark-tag" data-primary-tag href="${assetHref('node-'+entry.id)}">关联节点样式 · ${escape(entry.label.replace(/^\d+\s*/,''))}</a>`).join('');
-    const attribute=primaryTag+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'')+nodeLinks;
+    const variantLinks=(data.nodes||[]).flatMap(entry=>(entry.culturalStyles||[])
+      .filter(style=>style.record_id&&style.record_id===item.record?.id)
+      .map(style=>`<a class="ap-bookmark-tag" data-primary-tag href="${assetHref('node-'+entry.id)}?preset=${encodeURIComponent(style.id)}">关联节点样式 · ${escape(style.title)}</a>`)).join('');
+    const attribute=primaryTag+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'')+nodeLinks+variantLinks;
     const locationMap=entryLocationMapHTML({
       regionId:item.record?.source?.regionHref?.split('/').pop(),
       coordinates:item.record?.source?.coordinates,
@@ -799,7 +801,10 @@ export function createAssetPreview(data){
     const editor=nodeEditors.get(current?.entry?.id);
     if(editor){
       const reference=referenceObject(current);
-      return editor.variantSources?editor.page(params,reference):editor.page(params)+reference;
+      if(!editor.variantSources)return editor.page(params)+reference;
+      const variants=Object.fromEntries((current.entry.culturalStyles||[]).filter(style=>style.record_id)
+        .map(style=>[style.id,referenceObject(current,style.record_id)]));
+      return editor.page(params,reference,variants);
     }
     if(current?.hairStyle)return hairPage(current.hairStyle);
     if(current?.families){
