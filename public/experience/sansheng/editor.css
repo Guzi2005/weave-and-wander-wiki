@@ -280,3 +280,13 @@
   .ss-board-details .ss-body{grid-template-rows:auto auto minmax(0,1fr) min(36dvh,300px)}
   .xp[data-app=sansheng] .ss-board-full .ss-board-tools button{font-size:12px;padding:4px;min-height:30px}
 }
+
+.ss-block[data-op=path]{--node-tint:#f4d6c9}
+.xp[data-app=sansheng] :is(.ss-stamps,.ss-bricks) button{flex-direction:column;gap:5px;font-size:12px;padding:7px 2px}
+.xp[data-app=sansheng] .ss-stamps button svg{width:85%;max-width:82px;color:#d90b20}
+.xp[data-app=sansheng] .ss-bricks button svg{width:42px;height:42px}
+.xp[data-app=sansheng] :is(.ss-stamps,.ss-bricks) button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--indigo)}
+.ss-board-detail [data-group-name]{width:12em;max-width:65%;background:transparent;border:1px solid var(--ss-muted);padding:6px;color:inherit}
+
+.xp[data-app=sansheng] .ss-block button.ss-port[data-compatible=yes]{background:radial-gradient(var(--indigo) 5px,var(--paper) 6px 7px,var(--indigo) 8px,transparent 9px)}
+.ss-port[data-compatible=no]{opacity:.24;cursor:not-allowed}

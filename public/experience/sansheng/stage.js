@@ -70,10 +70,20 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     }else if(mode==='draw'){
       const src=instances(recipe,focus().id).find(a=>a.n.id===focus().id);
       if(!src)return;
-      src.n.points.forEach(([x,y],i)=>{
+      const locate=([x,y])=>{
         const [a,b]=point(src.m,[x*100,y*100]);
-        marker([d.s[0]+a*d.radius/100,d.s[1]+b*d.radius/100],'draw',{i,m:src.m});
-      });
+        return [d.s[0]+a*d.radius/100,d.s[1]+b*d.radius/100];
+      };
+      if(src.n.op==='path'){
+        const [a,b,c,e]=src.n.points.map(locate).map(([x,y])=>[ox+sx*x,oy+sy*y]);
+        ctx.save();ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();
+        ctx.moveTo(...a);ctx.bezierCurveTo(...b,...c,...e);ctx.stroke();
+        ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);
+        ctx.moveTo(...c);ctx.lineTo(...e);ctx.stroke();ctx.restore();
+      }
+      for(const key of src.n.combine?['points','inner']:['points']){
+        src.n[key].forEach((p,i)=>marker(locate(p),'draw',{i,key,m:src.m},key==='inner'||(src.n.op==='path'&&(i===1||i===2))));
+      }
     }else if(mode==='pose'){
       const n=focus();
       const src=instances(recipe,n.id).find(a=>a.n.id===n.id);
@@ -161,7 +171,7 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
       const u=((x-ox)/sx-d.s[0])/d.radius,v=((y-oy)/sy-d.s[1])/d.radius,n=focus();
       const [a,b,c,f,i,j]=drag.m,det=a*f-b*c,xx=100*u-i,yy=100*v-j;
       const localX=clamp((f*xx-c*yy)/det,-100,100),localY=clamp((a*yy-b*xx)/det,-100,100);
-      if(drag.kind==='draw')n.points[drag.i]=[round(localX/100),round(localY/100)];
+      if(drag.kind==='draw')n[drag.key][drag.i]=[round(localX/100),round(localY/100)];
       else{n.x=Math.round(localX);n.y=Math.round(localY)}
     }
     refresh();
@@ -179,8 +189,8 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     const p=hit(...xy(e));
     if(p?.kind==='edge'){
       const before=structuredClone(read());active(read()).edges.splice(p.i,1);commit(before);
-    }else if(p?.kind==='draw'&&focus().points.length>(focus().op==='scatter'?1:3)){
-      const before=structuredClone(read());focus().points.splice(p.i,1);commit(before);
+    }else if(p?.kind==='draw'&&focus().op!=='path'&&focus()[p.key].length>(focus().op==='scatter'?1:3)){
+      const before=structuredClone(read());focus()[p.key].splice(p.i,1);commit(before);
     }
   },{signal});
   const observer=new ResizeObserver(()=>refresh(false));observer.observe(canvas);

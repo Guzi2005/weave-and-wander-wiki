@@ -1,5 +1,6 @@
+import {stamps} from './stamps.js';
 import {catCopies,presets,specimen,singleCat,parts,atoms,dotSites} from './collection.js';
-import {domain,rules} from './symmetry.js';
+import {domain,rules,bricks} from './symmetry.js';
 
 export const colors=[
   ['青花','#f7efd8','#214979','#5c96b1','#c4954f','#132c50'],
@@ -8,14 +9,15 @@ export const colors=[
   ['春水','#eee8cc','#31746a','#e6a15f','#b24a33','#173c3b'],
   ['靛蓝','#182041','#48719c','#a8c9d4','#faebca','#b44b44']
 ];
-export const motifs={...Object.fromEntries(presets.map(s=>[s.kind,s.title])),[singleCat.kind]:singleCat.title,bud:'石榴',leaf:'卷叶',diamond:'菱花',star:'八芒',petal:'水滴',cross:'十字',custom:'自绘'};
+export const motifs={...Object.fromEntries(presets.map(s=>[s.kind,s.title])),[singleCat.kind]:singleCat.title,bud:'石榴',leaf:'卷叶',diamond:'菱花',star:'八芒',petal:'水滴',cross:'十字',custom:'自绘',...Object.fromEntries(Object.entries(stamps).map(([k,v])=>[k,v.name]))};
 export const fabrics={paper:'平涂',linen:'亚麻',silk:'绸缎',twill:'斜纹'};
-export const operators={motif:'原型',pose:'变换',radial:'环列',scatter:'布点',merge:'叠合',tile:'连续',stitch:'拼接',out:'成品'};
-export const ports={motif:[],pose:['shape'],radial:['shape'],scatter:['shape'],merge:['shape','shape'],tile:['shape'],stitch:['plane','plane'],out:['plane']};
-const output={motif:'shape',pose:'shape',radial:'shape',scatter:'shape',merge:'shape',tile:'plane',stitch:'plane',out:'result'};
+export const operators={motif:'原型',pose:'变换',radial:'环列',scatter:'布点',path:'沿路径',merge:'叠合',tile:'连续',stitch:'拼接',out:'成品'};
+export const ports={motif:[],pose:['shape'],radial:['shape'],scatter:['shape'],path:['shape'],merge:['shape','shape'],tile:['shape'],stitch:['plane','plane'],out:['plane']};
+const output={motif:'shape',pose:'shape',radial:'shape',scatter:'shape',path:'shape',merge:'shape',tile:'plane',stitch:'plane',out:'result'};
 export function makeNode(op,id,inputs=[]){
   const values={
     motif:{kind:'bud',ink:1,points:[[-.72,.68],[-.68,-.42],[.34,-.9],[.84,.42],[0,.18]]},
+    path:{copies:7,size:12,endSize:12,angle:0,follow:true,alternate:false,points:[[-.8,0],[-.35,-.94],[.35,.94],[.8,0]]},
     scatter:{size:24,points:[[-.5,-.5],[.5,-.5],[0,.5]]},
     pose:{x:0,y:0,size:100,angle:0,flip:false},
     radial:{copies:5,distance:54,size:39,angle:0},merge:{},
@@ -204,15 +206,36 @@ function readNode(raw){
     requireValue(n.inputs.length && ['shape','plane'].includes(output[op]));
     n.folded=bit(raw.folded);
   }
+  if(raw.expose!==undefined){
+    requireValue(['radial','pose','scatter','path'].includes(op));
+    n.expose=bit(raw.expose);
+  }
+  if(raw.label!==undefined){
+    requireValue(n.inputs.length&&typeof raw.label==='string'&&/^[\p{L}\p{N} _·-]{1,16}$/u.test(raw.label),'组合名限 16 个字，请使用文字、数字或短横线');
+    n.label=raw.label;
+  }
   const take=(key,lo,hi,int)=>n[key]=num(raw[key],lo,hi,int);
   switch(op){
     case 'motif':
       requireValue(typeof raw.kind==='string'&&(Object.hasOwn(motifs,raw.kind)||raw.kind==='flag'));
+      if(raw.kind==='custom'){
+        if(raw.smooth!==undefined)n.smooth=bit(raw.smooth);
+        if(raw.combine){
+          requireValue(['union','intersect','cut','xor'].includes(raw.combine)&&Array.isArray(raw.inner)&&raw.inner.length>=3&&raw.inner.length<=32);
+          n.combine=raw.combine;n.roundInner=bit(raw.roundInner);
+          n.inner=raw.inner.map(p=>[num(p[0],-1,1),num(p[1],-1,1)]);
+        }
+      }
       n.kind=raw.kind;take('ink',1,4,true);
       if(raw.part!==undefined)take('part',0,(partNames(n.kind)?.length||0)-1,true);
       if(specimen(n.kind))n.detail=num(raw.detail??100,65,120,true);
       requireValue(Array.isArray(raw.points)&&raw.points.length>=3&&raw.points.length<=32);
       n.points=raw.points.map(p=>[num(p[0],-1,1),num(p[1],-1,1)]);break;
+    case 'path':
+      take('copies',2,32,true);take('endSize',5,120);take('angle',-180,180);
+      n.follow=bit(raw.follow);n.alternate=bit(raw.alternate);
+      requireValue(Array.isArray(raw.points)&&raw.points.length===4,'路径需要两个端点与两个控制点');
+      // fall through to common normalized coordinates
     case 'scatter':
       take('size',5,120);
       requireValue(Array.isArray(raw.points)&&raw.points.length>=1&&raw.points.length<=32);
@@ -237,12 +260,13 @@ function readNode(raw){
           n.settings[id]={gapX:num(v.gapX??0,-40,150,true),gapY:num(v.gapY??0,-40,150,true),
             scale:num(v.scale,10,160),x:num(v.x,-100,100),y:num(v.y,-100,100),
             angle:num(v.angle,-180,180),mirrorInk:num(v.mirrorInk,0,3,true),turnInk:num(v.turnInk,0,3,true)};
+          if(v.brick!==undefined)n.settings[id].brick=num(v.brick,0,bricks[id]?.length||0,true);
           if(v.period!==undefined)Object.assign(n.settings[id],{
             period:num(v.period,48,512,true),aspect:num(v.aspect,35,200,true),line:num(v.line,0,12)
           });
         }
       }
-      const shape=domain(n.rule);
+      const shape=domain(n.rule,n.settings?.[n.rule]?.brick);
       requireValue(Array.isArray(raw.edges)&&raw.edges.length<=32,'轮廓控制点过多');
       n.edges=raw.edges.map(k=>{
         const edge=num(k.edge,0,shape.edges.length-1,true),e=shape.edges[edge];
@@ -254,6 +278,27 @@ function readNode(raw){
   return n;
 }
 // The graph is data only. Bound expansion even when several branches reuse a source.
+// Counts downstream of a repeat are affine in its copy count, even with shared inputs.
+export function copyLimit(recipe,node){
+  const map=new Map(recipe.nodes.map(n=>[n.id,n])),memo=new Map();
+  let max=node.op==='radial'?12:32;
+  function count(n){
+    if(memo.has(n.id))return memo.get(n.id);
+    let base=n.op==='motif'?1:0,step=0;
+    for(const id of n.inputs){
+      const [a,b]=count(map.get(id));base+=a;step+=b;
+    }
+    if(n===node){step=base;base=0}
+    else{
+      const k=n.op==='scatter'?n.points.length:n.copies||1;
+      base*=k;step*=k;
+    }
+    if(step)max=Math.min(max,Math.floor((48-base)/step));
+    memo.set(n.id,[base,step]);return [base,step];
+  }
+  recipe.nodes.forEach(count);
+  return max;
+}
 export function parsePattern(input){
   requireValue(input?.schema==='ww-tessellation'&&input.version===1&&Array.isArray(input.nodes)&&input.nodes.length<=64,'无法读取连续纹样，最多 64 个节点');
   let rows=input.nodes;
@@ -284,7 +329,7 @@ export function parsePattern(input){
       planes.set(n.id,{depth:1+Math.max(a.depth,b.depth),size:a.size+b.size});
     }else if(n.op==='tile')planes.set(n.id,{depth:0,size:1});
     if(n.op==='scatter')count*=n.points.length;
-    if(n.op==='radial')count*=n.copies;
+    if(n.op==='radial'||n.op==='path')count*=n.copies;
     requireValue(count<=48,'单元内最多展开 48 个原型');
     visiting.delete(n);costs.set(n,count);return count;
   }

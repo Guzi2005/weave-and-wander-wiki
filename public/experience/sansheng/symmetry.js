@@ -43,8 +43,8 @@ function applyGenerator(g,m,s,h){
   n[5]+=wrap(y,h)-y;
   return n;
 }
-function orbit(id,h){
-  const group=[identity],s=seed[id];
+function orbit(id,h,s){
+  const group=[identity];
   for(const m of group)for(const g of generators[id]){
     const n=applyGenerator(g,m,s,h);
     if(!group.some(t=>distance(point(t,s),point(n,s))<1e-6)){
@@ -56,8 +56,8 @@ function orbit(id,h){
 }
 // Expand a rule as a program of elementary operations. Keep the renderer’s
 // original group order intact: its indices also determine the colour cycle.
-export function ruleProgram(id){
-  const {group,s,h,band}=domain(id);
+export function ruleProgram(id,brick){
+  const {group,s,h,band}=domain(id,brick);
   const marks=[identity],steps=[],seen=new Map([[0,0]]);
   function emit(op,copies,angle=0){
     steps.push({op,angle,copies});
@@ -131,10 +131,18 @@ function bisect(poly,[x,y],[u,v]){
   return result;
 }
 const cache=new Map();
-export function domain(id){
-  if(cache.has(id))return cache.get(id);
+// Additional Voronoi seeds change the tile and edge pairing, preserving the group.
+export const bricks={
+  pg:[[7/24,1/3]],p2:[[1/3,1/4]],pmg:[[1/8,11/24]],
+  pgg:[[5/24,5/24],[1/4,1/4]],cmm:[[1/8,1/8]],
+  p3:[[1/4,5*R/12]],p31m:[[3/8,5*R/24]],p4:[[5/24,7/24]],
+  p4g:[[1/24,5/24]],p6:[[1/6,R/6],[1/4,5*R/12]]
+};
+export function domain(id,brick=0){
+  const key=id+':'+brick;
+  if(cache.has(key))return cache.get(key);
   if(!Object.hasOwn(generators,id))throw Error('未知的连续方式');
-  const band=id.startsWith('f'),h=/^p[36]/.test(id)?R:1,s=seed[id],group=orbit(id,h);
+  const band=id.startsWith('f'),h=/^p[36]/.test(id)?R:1,s=brick?bricks[id][brick-1]:seed[id],group=orbit(id,h,s);
   const neighbours=[];
   let polygon=[[-2,band?0:-2],[2,band?0:-2],[2,band?1:3],[-2,band?1:3]];
   for(const m of group)for(let i=-1;i<=1;i++)for(let j=band?0:-1;j<=(band?0:1);j++){
@@ -158,7 +166,7 @@ export function domain(id){
     return {p,q,length,nx,ny,pair,reverse,locked:pair===i&&!reverse};
   });
   const result={id,h,s,band,edges,group,radius};
-  cache.set(id,result);
+  cache.set(key,result);
   return result;
 }
 export function vertex(edge,t,bend,r){

@@ -22,7 +22,7 @@ export function timeline(recipe){
     for(const id of n.inputs)visit(byId.get(id),view);
     if(n.op==='tile'){
       const name=rules.find(([id])=>id===n.rule)[1];
-      const {steps:ops}=ruleProgram(n.rule);
+      const {steps:ops}=ruleProgram(n.rule,n.settings?.[n.rule]?.brick);
       ops.forEach((op,i)=>add(n,view,name+' · '+({
         rotate:'旋转 '+Math.round(op.angle*180/Math.PI)+'°',reflect:'镜映',slide:'沿轴平移',
         offset:'错位平移',across:'横向平移',down:'纵向平移'
@@ -33,10 +33,10 @@ export function timeline(recipe){
     const label={
       motif:partNames(n.kind)?.[n.part]||motifs[n.kind]||'原型',
       pose:n.flip?'镜映变换':n.angle?'旋转 '+n.angle+'°':n.size!==100?'缩放 '+n.size+'%':'平移',
-      scatter:'布点 · '+n.points?.length+' 处',radial:'环列 · '+n.copies+' 份',
+      path:'沿路径 · '+n.copies+' 份',scatter:'布点 · '+n.points?.length+' 处',radial:'环列 · '+n.copies+' 份',
       stitch:n.frame?'拼接 · 双侧镜像':n.axis==='y'?'上下拼接':'左右拼接'
     }[n.op]||operators[n.op];
-    add(n,view,label,({motif:500,pose:700,merge:310,scatter:1350,radial:1150,stitch:1250,out:1100})[n.op]||640);
+    add(n,view,label,({motif:500,pose:700,merge:310,path:1450,scatter:1350,radial:1150,stitch:1250,out:1100})[n.op]||640);
   }
   visit(out,plane.id);
   return {steps,duration};
@@ -51,7 +51,7 @@ function film(recipe,canvas){
   function view(id){
     if(!views.has(id)){
       const n=byId.get(id),spec=layout(recipe,n);
-      const program=n.op==='tile'?ruleProgram(n.rule):null;
+      const program=n.op==='tile'?ruleProgram(n.rule,n.settings?.[n.rule]?.brick):null;
       const position=m=>[...point(spaced(spec,m),spec.d.s),...m.slice(0,4)];
       const positions=program?.marks.map(position);
       const {pitchX,pitchY,d,tile}=spec;

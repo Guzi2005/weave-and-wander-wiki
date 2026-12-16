@@ -1,4 +1,4 @@
-import {fabrics,scopeAt,operators,makeNode,chain,shapeOp,parsePattern,appendNode,partNames,motifs} from './recipe.js';
+import {copyLimit,fabrics,scopeAt,operators,makeNode,chain,shapeOp,parsePattern,appendNode,partNames,motifs} from './recipe.js';
 import {rules} from './symmetry.js';
 
 export function insert(recipe,id,op){
@@ -25,13 +25,26 @@ export function insert(recipe,id,op){
     focus=create('pose',[input]);focus.x=45;focus.size=52;
     output=create('merge',[input,focus.id]);
   }else if(op==='motif'||op==='duplicate'){
-    const branch=op==='motif'?create('motif',[]):create(src.op,[]);
-    if(op==='duplicate')Object.assign(branch,structuredClone(src),{id:branch.id});
+    // Preserve fan-out inside a copy without coupling it to the source.
+    const clones=new Map();
+    function clone(node){
+      if(clones.has(node.id))return clones.get(node.id);
+      const item=create(node.op,[]);
+      clones.set(node.id,item);
+      Object.assign(item,structuredClone(node),{id:item.id,inputs:node.inputs.map(k=>clone(recipe.nodes.find(a=>a.id===k)).id)});
+      return item;
+    }
+    const branch=op==='motif'?create('motif',[]):clone(src);
     if(op==='motif')branch.kind='diamond';
     const positioned=create('pose',[branch.id]);positioned.size=41;positioned.y=24;
     output=create('merge',[input,positioned.id]);focus=op==='motif'?branch:positioned;
   }else output=focus=create(op,[input]);
   for(const n of consumers)n.inputs=n.inputs.map(i=>i===input?output.id:i);
+  if(focus.copies){
+    const max=copyLimit(copy,focus);
+    if(max<2)throw Error('重复后超过 48 个原型，请先缩减上游份数或选择单个元素');
+    focus.copies=Math.min(focus.copies,max);
+  }
   return [parsePattern(copy),focus.id];
 }
 export function removeNode(recipe,id){
@@ -58,7 +71,7 @@ export function removeNode(recipe,id){
     // A decomposed element normally feeds a private transform before the merge.
     let branch=n,up=parents;
     const cut=[];
-    while(up.length===1&&['pose','radial','scatter'].includes(up[0].op)){
+    while(up.length===1&&['pose','radial','scatter','path'].includes(up[0].op)){
       cut.push(branch);branch=up[0];up=copy.nodes.filter(p=>p.inputs.includes(branch.id));
     }
     if(cut.length&&up.length===1&&up[0].op==='merge'){
@@ -180,7 +193,7 @@ export function graph(recipe,focus,wire){
       if(n.folded)return '';
       return `<button class="ss-port in" data-in="${n.id}" data-slot="${i}" aria-label="${n.id} 输入口 ${i+1}" title="输入 · ${id}"></button>`;
     }).join('');
-    const label=n.folded?'▣ 组合 ×'+(n.hidden.length+1):n.op==='motif'?(partNames(n.kind)?.[n.part]||motifs[n.kind]||'旧版原型'):n.op==='tile'?ruleName(n.rule):operators[n.op];
+    const label=n.folded?'▣ '+(n.label?.slice(0,4)||'组合')+' ×'+(n.hidden.length+1):n.op==='motif'?(partNames(n.kind)?.[n.part]||motifs[n.kind]||'旧版原型'):n.op==='tile'?ruleName(n.rule):operators[n.op];
     nodes.push(`<div class="ss-block${connected.has(n)?'':' loose'}" data-op="${n.op}" data-pos="${x},${y}">
       <div class="ss-ins">${inputs}</div>
       <button class="ss-node" data-focus="${n.id}" aria-pressed="${focus===n.id}" title="${n.id} · ${operators[n.op]}"><canvas width="192" height="92" data-preview="${n.id}" data-members="${n.hidden?.join(' ')||''}"></canvas><span>${label} <small>${n.id}</small></span></button>

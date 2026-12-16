@@ -1,3 +1,5 @@
+import {curveSites,customLayer} from './curve.js';
+import {stamps} from './stamps.js';
 import {domain,vertex,edgeKnots,compose,point} from './symmetry.js';
 import {cats,specimen,printLayers} from './collection.js';
 import {chain,parsePattern,ruleSettings,scopeAt} from './recipe.js';
@@ -32,16 +34,22 @@ function star(count,r,inner){
 function round(n){return Math.round(n*100000)/100000}
 paths.star=[star(8,98,61),star(8,78,37),star(4,43,17),star(4,13,9)];
 export function artwork(n){
-  return n.kind==='custom'?['M'+n.points.map(([x,y])=>[x*100,y*100].join(' ')).join('L')+'Z']:paths[n.kind];
+  if(n.kind==='custom'||stamps[n.kind])return shapes(n).map(layer=>layer.path);
+  return paths[n.kind];
 }
 export function shapes(n){
   let layers;
-  if(specimen(n.kind))layers=printLayers(n);
+  // Keep the stamp's parts separate. Even-odd winding only applies inside each part.
+  if(stamps[n.kind])layers=stamps[n.kind].paths.map(path=>({path,slot:1,even:true}));
+  else if(n.kind==='custom'){
+    const layer=customLayer(n);
+    layers=layer.extra?[layer,{path:layer.extra,slot:1}]:[layer];
+  }else if(specimen(n.kind))layers=printLayers(n);
   else{
-    layers=artwork(n).map((path,i)=>({path,slot:i+1}));
+    layers=paths[n.kind].map((path,i)=>({path,slot:i+1}));
     if(n.part!==undefined)layers=[layers[n.part]];
   }
-  return n.local?layers.map(({path,slot})=>({path,slot:n.local[slot]})):layers;
+  return n.local?layers.map(layer=>({...layer,slot:n.local[layer.slot]})):layers;
 }
 // Keep all four silhouettes inside the launcher's hexagonal crop.
 export function catIcon(){
@@ -50,7 +58,7 @@ export function catIcon(){
 }
 export function motifIcon(kind,points){
   const layers=shapes({kind,points});
-  const art=layers.map(({slot,path})=>`<path fill="${slot?'currentColor':'var(--paper)'}" opacity="${[1,1,.62,.83,.5][slot]}" d="${path}"/>`).join('');
+  const art=layers.map(({slot,path,even})=>`<path ${even?'fill-rule="evenodd"':''} fill="${slot?'currentColor':'var(--paper)'}" opacity="${[1,1,.62,.83,.5][slot]}" d="${path}"/>`).join('');
   return `<svg viewBox="-105 -105 210 210" aria-hidden="true">${art}</svg>`;
 }
 function transform(n,angle=n.angle,x=n.x,y=n.y){
@@ -82,6 +90,16 @@ export function instances(recipe,stopAt,root,motion,tile){
       const a=t===1?transform(n):transform({...n,size:100+(n.size-100)*t,flip:false},n.angle*t,n.x*t,n.y*t);
       if(t!==1&&n.flip){a[0]*=1-2*t;a[1]*=1-2*t}
       walk(n.inputs[0],compose(m,a),opacity,style);return;
+    }
+    if(n.op==='path'){
+      curveSites(n).forEach((site,i)=>{
+        const k=Math.min(1,Math.max(0,t*n.copies-i));
+        if(!k&&i)return;
+        const a=transform(site,site.angle,site.x,site.y);
+        if(site.flipY){a[2]*=-1;a[3]*=-1}
+        walk(n.inputs[0],compose(m,a),opacity*(i?k:1),style);
+      });
+      return;
     }
     if(n.op==='scatter'){
       const input=byId.get(n.inputs[0]);
@@ -151,7 +169,7 @@ export function layout(recipe,node,parent){
     section(1,1-edge,edge);
     return {width,height,tile,color,fabric,children,sections,stride:1,d:domain(vertical&&children.every(c=>c.d.band)?'f1':'p1')};
   }
-  const d=domain(tile.rule),pieces=instances(recipe,null,tile.inputs[0],null,tile);
+  const d=domain(tile.rule,ruleSettings(tile).brick),pieces=instances(recipe,null,tile.inputs[0],null,tile);
   const gcd=(a,b)=>b?gcd(b,a%b):a;
   const stride=[color,...pieces.map(({n})=>n.scope?.color)].reduce((a,c)=>
     c?.step?a*c.cycle/gcd(a,c.cycle):a,1);
@@ -242,9 +260,12 @@ export function patternDefs(spec,id='tile'){
       const layers=tileArt.map((a,i)=>{
         const k=phases[i],base=ground(a.color,k);
         const grain=spec.mixed&&texture(a.fabric,tile.period*Math.hypot(a.m[0],a.m[1]));
-        const paths=a.paths.map(({path,slot})=>{
+        const paths=a.paths.map(({path,slot,clip,even},j)=>{
           const ink=layerInk(a.color.palette,slot,a.ink,k,base);
-          return `<path d="${path}" fill="${ink}"/>`+(grain?`<path d="${path}" ${grain}/>`:'');
+          const art=`<path d="${path}" fill="${ink}"/>`+(grain?`<path d="${path}" ${grain}/>`:'');
+          const key=name+'c'+i+'_'+j;
+          if(clip)return `<clipPath id="${key}"><path d="${clip}" clip-rule="evenodd"/></clipPath><g clip-path="url(#${key})">${art}</g>`;
+          return even?`<g fill-rule="evenodd">${art}</g>`:art;
         }).join('');
         return `<g transform="${matrix(a.m)}">${paths}</g>`;
       }).join('');
@@ -265,7 +286,7 @@ export function patternSvg(input,count=1){
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${patternDefs(spec)}<rect width="${w}" height="${h}" fill="url(#tile)"/></svg>`;
 }
 const brushes=new Map();
-export function grainFill(ctx,f,path,scale=1,sy=scale){
+export function grainFill(ctx,f,path,scale=1,sy=scale,even=false){
   if(f.kind==='paper'||!f.amount)return;
   if(!brushes.has(f.kind)){
     const grain=document.createElement('canvas');grain.width=grain.height=24;
@@ -275,7 +296,7 @@ export function grainFill(ctx,f,path,scale=1,sy=scale){
   }
   const pat=ctx.createPattern(brushes.get(f.kind),'repeat');
   pat.setTransform(new DOMMatrix().scale(f.grain/12/scale,f.grain/12/sy));
-  ctx.save();ctx.globalAlpha*=f.amount/130;ctx.fillStyle=pat;ctx.fill(path);ctx.restore();
+  ctx.save();ctx.globalAlpha*=f.amount/130;ctx.fillStyle=pat;ctx.fill(path,even?'evenodd':'nonzero');ctx.restore();
 }
 // Playback composites the stationary cloth and transparent motif separately.
 export function drawRepeat(ctx,spec,w,h,layer='all'){
@@ -303,7 +324,7 @@ export function drawRepeat(ctx,spec,w,h,layer='all'){
     ctx.restore();return;
   }
   const {stride,d,color,tile,fabric,contour,tileArt}=spec,p=color.palette,path=new Path2D(contour);
-  const art=paintArt&&tileArt.map(a=>({...a,paths:a.paths.map(({slot,path})=>({slot,path:new Path2D(path)}))}));
+  const art=paintArt&&tileArt.map(a=>({...a,paths:a.paths.map(({slot,path,clip,even})=>({slot,path:new Path2D(path),clip:clip&&new Path2D(clip),even}))}));
   ctx.save();
   if(paintGround){ctx.fillStyle=p[0];ctx.fillRect(0,0,w,h)}
   ctx.scale(w/(stride*spec.pitchX),h/(d.h*spec.pitchY));ctx.lineJoin='round';
@@ -320,13 +341,15 @@ export function drawRepeat(ctx,spec,w,h,layer='all'){
     for(const a of art){
       ctx.save();ctx.transform(...a.m);
       const k=cellPhase(spec,index,col,a.color),base=ground(a.color,k);
-      for(const {slot,path} of a.paths){
+      for(const {slot,path,clip,even} of a.paths){
         if(!paintGround&&slot===0&&a.color===color){
           ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fill(path);ctx.restore();
           continue;
         }
-        ctx.fillStyle=layerInk(a.color.palette,slot,a.ink,k,base);ctx.fill(path);
-        if(spec.mixed)grainFill(ctx,a.fabric,path,tile.period*Math.hypot(a.m[0],a.m[1]));
+        if(clip){ctx.save();ctx.clip(clip,'evenodd')}
+        ctx.fillStyle=layerInk(a.color.palette,slot,a.ink,k,base);ctx.fill(path,even?'evenodd':'nonzero');
+        if(spec.mixed)grainFill(ctx,a.fabric,path,tile.period*Math.hypot(a.m[0],a.m[1]),undefined,even);
+        if(clip)ctx.restore();
       }
       ctx.restore();
     }
@@ -354,7 +377,7 @@ export function previewNodes(host,recipe){
     const {color,fabric}=scopeAt(recipe,n.id),palette=color.palette;
     const w=canvas.width,h=canvas.height;
     ctx.fillStyle=palette[0];ctx.fillRect(0,0,w,h);
-    if(['motif','pose','merge','radial','scatter'].includes(n.op)){
+    if(['motif','pose','merge','radial','scatter','path'].includes(n.op)){
       // Magnify tiny source stamps only. Downstream nodes retain unit scale.
       const [span,centerY]=n.op==='motif'&&(
         n.kind==='dots'&&({2:[52,-27],3:[60,-33],4:[20,0],5:[40,0]})[n.part]||
@@ -363,10 +386,12 @@ export function previewNodes(host,recipe){
       ctx.save();ctx.translate(w/2,h/2);ctx.scale(h/span,h/span);ctx.translate(0,-centerY);
       for(const {n:source,m} of instances(recipe,null,n.id)){
         ctx.save();ctx.transform(...m);
-        for(const {path,slot} of shapes(source)){
+        for(const {path,slot,clip,even} of shapes(source)){
           const p=source.scope?.color?.palette||palette,shape=new Path2D(path);
           ctx.fillStyle=layerInk(p,slot,source.ink,0,p[0]);
-          ctx.fill(shape);grainFill(ctx,source.scope?.fabric||fabric,shape,1);
+          if(clip){ctx.save();ctx.clip(new Path2D(clip),'evenodd')}
+          ctx.fill(shape,even?'evenodd':'nonzero');grainFill(ctx,source.scope?.fabric||fabric,shape,1,1,even);
+          if(clip)ctx.restore();
         }
         ctx.restore();
       }
