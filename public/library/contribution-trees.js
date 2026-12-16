@@ -1,7 +1,11 @@
 import {imageTag,hasSourceImages} from './image-library.js';
+import {bookSubjectIds} from './book-subjects.js';
 const recordTags={'WW-MOS-001-C01':['头饰','珠串'],'WW-MOS-001-C02':['上衣','花纹'],'WW-MOS-001-C03':['裙装','褶裥'],'WW-MOS-001-P01':['鞋垫']};
 export function seedUploadTrees(tags,data){
   const nodes=tags.filter(t=>['object-kind','object-type','feature','book-format'].includes(t.dimension)||t.id==='tree-book-format').map(t=>({...t,parentId:t.parentId||(t.dimension==='feature'?'tree-details':null),recordIds:t.dimension==='book-format'?data.records.filter(r=>r._bookFormatIds?.includes(t.id)||r.tagIds?.includes(t.id)).map(r=>r.id):data.records.filter(r=>t.dimension==='object-kind'?r.category===t.label:(recordTags[r.id]||[]).includes(t.label)).map(r=>r.id)}));
+  for(const tag of tags.filter(t=>t.dimension==='book-subject'||t.id==='tree-book-subject')){
+    nodes.push({...tag,recordIds:data.records.filter(r=>bookSubjectIds(r).includes(tag.id)).map(r=>r.id)});
+  }
   nodes.push({id:imageTag,label:'图像',dimension:'representation',parentId:'tree-structure',
     recordIds:data.records.filter(r=>r.category==='图像' || r.tagIds?.includes(imageTag) || hasSourceImages(r)).map(r=>r.id)});
   nodes.push({id:'structure-ensemble',label:'套装',dimension:'structure',parentId:'tree-structure',recordIds:data.records.filter(r=>r.record_type==='ensemble').map(r=>r.id)});

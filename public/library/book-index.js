@@ -1,6 +1,6 @@
 import bibliography from './research/book-bibliography.json' with {type:'json'};
 import {canonicalBookId} from './book-identifiers.js';
-import {bookSubjects} from './book-subjects.js';
+import {bookSubjects,bookKeywords} from './book-subjects.js';
 
 export function isChineseEdition(item){
   const record=item.record||item;
@@ -41,6 +41,7 @@ export function bookIndexEntry(book, sources=bibliography) {
   const contents = (record.contents || []).map(row => typeof row === 'string' ? row : row.title);
   const year = String(source.year || fields.get('出版年') || '').match(/\d{4}/)?.[0];
   const entry=sources[canonicalBookId(book.id)];
+  const keywords=bookKeywords(record);
   const versions=entry?.editions?.map(ed=>({
     publisher:String(ed.publisher || '').toLocaleLowerCase(),isbn:(ed.isbn || []).join(' ').toUpperCase(),decade:ed.year?String(ed.year).slice(0,3)+'0':''
   })) || [{
@@ -50,15 +51,17 @@ export function bookIndexEntry(book, sources=bibliography) {
   return {
     chinese:isChineseEdition(book),
     versions,
-    text: [book.title, fields.get('副标题'), source.author,...(entry?.contributors||[]).map(c=>c.name),...(entry?.editions||[]).map(ed=>ed.title)].filter(Boolean).join(' ').toLocaleLowerCase(),
+    text: [book.title,...(record.names||[]).map(n=>n.text),fields.get('副标题'),source.author,...(entry?.contributors||[]).map(c=>c.name),...(entry?.editions||[]).map(ed=>ed.title)].filter(Boolean).join(' ').toLocaleLowerCase(),
     subject: [book.title, fields.get('简介'), fields.get('目录'), ...bookSubjects(record).map(s=>s.name), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
+    keywords,
     readable: Boolean(source.readerPath)
   };
 }
 
 // 卡片各条件须同时满足；留空的条件恒成立，所以全部留空时检得册数就是书目总数。
 export function bookIndexMatches(entry, {chinese, term='', subject='', publisher='', isbn='', decade='', readable=false}={}) {
-  return (chinese===undefined || entry.chinese===chinese) && entry.text.includes(term.trim().toLocaleLowerCase()) && subject.trim().toLocaleLowerCase().split(/\s+/u).every(word => entry.subject.includes(word))
+  return (chinese===undefined || entry.chinese===chinese) && entry.text.includes(term.trim().toLocaleLowerCase()) && subject.trim().toLocaleLowerCase().split(/\s+/u).every(word =>
+    ['色彩','教科书'].includes(word) ? entry.keywords?.includes(word) : entry.subject.includes(word))
     && entry.versions.some(v=>v.publisher.includes(publisher.trim().toLocaleLowerCase()) && v.isbn.includes(isbn.replace(/[\s-]/g, '').toUpperCase()) && (!decade || decade === v.decade))
     && (!readable || entry.readable);
 }
@@ -70,7 +73,8 @@ export function mountBookIndex(page, books, index=createBookIndex(books)) {
     <form class="book-index-card" role="search" aria-label="书目检索">
       <header><h2>图书目录卡</h2><output aria-live="polite"></output></header>
       <label class="wide"><span>题名／责任者</span><input type="search" name="term" placeholder="书名、著者、绘者或编者"></label>
-      <label class="wide"><span>内容关键词</span><input type="search" name="subject" placeholder="检索题名、简介、目录或民族与族群"></label>
+      <label class="wide"><span>内容关键词</span><input type="search" name="subject" list="book-keywords" placeholder="主题词、图书形式、目录或民族与族群"></label>
+      <datalist id="book-keywords"><option value="教科书"></option><option value="色彩"></option></datalist>
       <label><span>出版社</span><input type="search" name="publisher" placeholder="出版机构名称"></label>
       <label><span>出版年代</span><select name="decade"><option value="">不限年代</option></select></label>
       <label class="wide"><span>ISBN</span><input type="search" name="isbn" placeholder="可省略连接号"></label>

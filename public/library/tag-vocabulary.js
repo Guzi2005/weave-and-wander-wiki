@@ -4,6 +4,8 @@ export const LIBRARY_TAGS=[
   ...Object.keys(OBJECT_TYPES).map((label,index)=>({id:`object-kind-${index+1}`,dimension:'object-kind',label})),
   ...Object.entries(OBJECT_TYPES).flatMap(([parent,labels],i)=>labels.map((label,j)=>({id:`object-type-${i+1}-${j+1}`,dimension:'object-type',label,parentId:`object-kind-${i+1}`}))),
   {id:'tree-book-format',dimension:'group',label:'图书形式'},
+  {id:'tree-book-subject',dimension:'group',label:'图书主题词'},
+  {id:'book-subject-color',dimension:'book-subject',label:'色彩',parentId:'tree-book-subject'},
   ...[['book-format-illustrated','图鉴画册'],['book-format-craft','工艺教程'],['book-format-textbook','教科书']].map(([id,label])=>({id,dimension:'book-format',label,parentId:'tree-book-format'})),
   ...['珠串','花纹','褶裥'].map((label,i)=>({id:`feature-${i+1}`,dimension:'feature',label})),
   ...['三维模型','图像','图纸','配方与数据','视频'].map((label,i)=>({id:`representation-${i+1}`,dimension:'representation',label}))

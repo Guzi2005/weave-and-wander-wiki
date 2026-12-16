@@ -1,6 +1,7 @@
 import {gregRegion} from './library/greg.js';
 import {adminByKey} from './library/adm1.js';
 import {includeMapBooks} from './library/map-sources.js';
+import {includePrintBook} from './library/uyghur-print-book.js';
 import {chinaDivisions,chinaDivision} from './library/china-prefectures.js';
 import {matchTechniques,divisions,withinRegion} from './library/technique-catalog.js';
 import {researchEntryHref} from './library/research-routes.js';
@@ -21,6 +22,7 @@ const hrefFor = (dimension,value) => '#/atlas/' + dimension + '/' + encodeURICom
 
 // The editor can add named categories below its 服装 or 服饰类别 tree.
 export function atlasRecords(bootstrap) {
+  includePrintBook(bootstrap.data);
   includeMapBooks(bootstrap.data);
   const byId = new Map((bootstrap.state?.trees || LIBRARY_TAGS).map(tag=>[tag.id,tag]));
   function isGarmentCategory(tag) {
@@ -36,7 +38,7 @@ export function atlasRecords(bootstrap) {
     const atlasCategories=(edit?.tagIds || []).map(id=>byId.get(id)).filter(tag=>tag && isGarmentCategory(tag));
     const tagIds=edit?.tagIds || record._tagIds || record.tagIds || [];
     const bookFormats=tagIds.map(id=>byId.get(id)).filter(tag=>tag?.dimension==='book-format');
-    return {...record,...edit,atlasCategories,_tagIds:tagIds,_bookFormatIds:bookFormats.map(tag=>tag.id),bookFormat:bookFormats[0]?.label||null,source:{...record.source,...edit?.source,year:record.source?.year||record.date_text||null}};
+    return {...record,...edit,atlasCategories,_tagIds:tagIds,_bookFormatIds:bookFormats.map(tag=>tag.id),bookFormat:bookFormats[0]?.label||null,source:{...record.source,...edit?.source,author:edit?.source?.author||record.source?.author,year:record.source?.year||record.date_text||null}};
   });
 }
 

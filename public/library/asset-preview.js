@@ -4,6 +4,7 @@ import {lhasaHatDefaults} from './lhasa-hat.js';
 import {textileEditors,textileFamily} from './textile-nodes.js';
 import {bookShelfRows,isChineseEdition} from './book-index.js';
 import {bookMetadata} from './book-metadata.js';
+import {bookKeywords} from './book-subjects.js';
 import {kamonVariantCode} from './pattern-code.js';
 import {patternDirectories,patternDirectory,directoryCover,patternGroup,patternGroups,groupPatterns} from './pattern-directories.js';
 import {institutionReference} from './institution-reference.js';
@@ -367,6 +368,8 @@ export function createAssetPreview(data){
       return `<dt>${escape(label)}</dt><dd>${text}</dd>`;
     };
     const rows=main.map(row),detailRows=print.map(row);
+    for(const keyword of bookKeywords(item.record))rows.push(row([keyword==='教科书'?'图书形式':'主题词',keyword]));
+    if(/^https:\/\//.test(item.record.catalogUrl||''))rows.push('<dt>著录出处</dt><dd><a href="'+escape(item.record.catalogUrl)+'" target="_blank" rel="noreferrer">查看书目来源</a></dd>');
     for(const org of websites.values()){
       if(org.kind!=='institutions')continue;
       const explicit=[catalog?.org?.id,item.record.source?.site_id].includes(org.id);
