@@ -36,18 +36,86 @@ const seed={
 };
 const distance=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
 const wrap=(n,size)=>n-Math.floor(n/size+1e-7)*size;
+// Canonical representative of a transformed seed in the rectangular cell.
+function applyGenerator(g,m,s,h){
+  const n=compose(g,m),[x,y]=point(n,s);
+  n[4]+=wrap(x,1)-x;
+  n[5]+=wrap(y,h)-y;
+  return n;
+}
 function orbit(id,h){
   const group=[identity],s=seed[id];
   for(const m of group)for(const g of generators[id]){
-    const n=compose(g,m),[x,y]=point(n,s);
-    n[4]+=wrap(x,1)-x;
-    n[5]+=wrap(y,h)-y;
+    const n=applyGenerator(g,m,s,h);
     if(!group.some(t=>distance(point(t,s),point(n,s))<1e-6)){
       if(group.length>=24)throw Error('无法闭合的对称群');
       group.push(n);
     }
   }
   return group;
+}
+// Expand a rule as a program of elementary operations. Keep the renderer’s
+// original group order intact: its indices also determine the colour cycle.
+export function ruleProgram(id){
+  const {group,s,h,band}=domain(id);
+  const marks=[identity],steps=[],seen=new Map([[0,0]]);
+  function emit(op,copies,angle=0){
+    steps.push({op,angle,copies});
+  }
+  function expand(g,unwrapped){
+    const copies=[];
+    for(const [i,from] of [...seen]){
+      const input=unwrapped.get(i)||group[i];
+      const target=applyGenerator(g,input,s,h);
+      const j=group.findIndex(m=>distance(point(m,s),point(target,s))<1e-6);
+      if(j<0)throw Error('连续变换超出单元');
+      if(seen.has(j))continue;
+      unwrapped.set(j,compose(g,input));
+      seen.set(j,marks.length);
+      copies.push({from,to:marks.length});
+      marks.push(group[j]);
+    }
+    if(!copies.length)return false;
+    const [a,b,c,d]=g;
+    if(a*d-b*c<0){
+      // Resolve a glide into reflection normal to its axis, then a
+      // translation parallel to it, including any cell wrap.
+      const slides=[];
+      for(const pair of copies){
+        const start=point(marks[pair.from],s),end=point(marks[pair.to],s);
+        const dx=end[0]-start[0],dy=end[1]-start[1];
+        const x=((1+a)*dx+c*dy)/2,y=(b*dx+(1+d)*dy)/2;
+        if(Math.hypot(x,y)<1e-7)continue;
+        pair.mid=compose(move(-x,-y),marks[pair.to]);
+        slides.push({...pair,replace:true});
+      }
+      emit('reflect',copies);
+      if(slides.length)emit('slide',slides);
+    }else if(Math.abs(a-1)<1e-7)emit('offset',copies);
+    else emit('rotate',copies,Math.atan2(b,a));
+    return true;
+  }
+  while(seen.size<group.length){
+    const before=seen.size;
+    for(const g of generators[id]){
+      // Take powers around the same centre before wrapping into the cell.
+      const unwrapped=new Map();
+      while(expand(g,unwrapped)){ /* finish this generator's successive powers */ }
+    }
+    if(before===seen.size)throw Error('连续方式缺少生成元');
+  }
+  function repeat(op,count,x,y){
+    const base=marks.slice();
+    for(let i=1;i<count;i++){
+      const copies=base.map((m,j)=>({
+        from:j+(i-1)*base.length,to:marks.push(compose(move(i*x,i*y),m))-1
+      }));
+      emit(op,copies);
+    }
+  }
+  repeat('across',group.length===1||id==='fh'?3:group.length<=4?2:1,1,0);
+  if(!band&&group.length<4)repeat('down',2,0,h);
+  return {marks,steps};
 }
 // Bisect neighbouring sites to obtain a fundamental tile. Each edge has an
 // inverse image on the master tile, including self-paired half-turn edges.

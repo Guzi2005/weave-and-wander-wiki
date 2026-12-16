@@ -7,12 +7,34 @@ import {handleAccounts} from '../cloud/accounts.mjs';
 import {accounts} from '../lib/accounts.mjs';
 import {packRecipe,unpackRecipe} from '../public/experience/recipe-node.js';
 import {defaultSkirt,parseSkirt,exportSkirtSvg} from '../public/experience/skirt-model.js';
-import {rules,domain,edgeKnots,vertex,point} from '../public/experience/sansheng/symmetry.js';
+import {rules,ruleProgram,domain,edgeKnots,vertex,point} from '../public/experience/sansheng/symmetry.js';
 import {chain,compile,syntax,parsePattern,patternPreset,titles,splitMotif,silkPreset,partNames} from '../public/experience/sansheng/recipe.js';
 import {collection,sourceUrl,specimen} from '../public/experience/sansheng/collection.js';
 import {instances,layout,patternSvg,catIcon} from '../public/experience/sansheng/render.js';
 import {repeatCount} from '../public/experience/sansheng/fill.js';
 import {graph,insert,removeNode,setWire} from '../public/experience/sansheng/graph.js';
+
+test('三生万物 · 全部连续语法从单个原型逐步生成并还原真实排布',()=>{
+  for(const [id] of rules){
+    const {marks,steps}=ruleProgram(id),d=domain(id);
+    const visible=new Set([0]);
+    assert.deepEqual(marks[0],[1,0,0,1,0,0]);
+    for(const {copies,op} of steps){
+      assert.ok(copies.length);
+      for(const {from,to,replace,mid} of copies){
+        assert.ok(visible.has(from),id);
+        assert.equal(visible.has(to),!!replace);
+        if(op==='slide')assert.deepEqual(mid.slice(0,4),marks[to].slice(0,4));
+      }
+      copies.forEach(({to})=>visible.add(to));
+    }
+    assert.equal(visible.size,marks.length);
+    assert.deepEqual(new Set(marks.slice(0,d.group.length)),new Set(d.group));
+    assert.equal(steps.some(x=>x.op==='down'),!d.band&&d.group.length<4);
+  }
+  assert.deepEqual(ruleProgram('pg').steps.map(x=>x.op),['reflect','slide','across','down']);
+  assert.deepEqual(ruleProgram('p6m').steps.map(x=>x.copies.length),[1,1,1,1,1,6,12]);
+});
 
 test('三生万物 · 原型分解保留图层，部件可独立变换与移除',()=>{
   for(const [i,item] of collection.entries()){

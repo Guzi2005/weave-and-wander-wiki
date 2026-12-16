@@ -1,5 +1,6 @@
 import {collection,specimen,sourceUrl,cats,catOutline} from './collection.js';
-import {bands,planes,domain,point} from './symmetry.js';
+import {ruleArtwork,ruleSteps,playRule} from './rule-motion.js';
+import {bands,planes,domain} from './symmetry.js';
 import {chain,parsePattern,patternPreset,syntax,compile,operators,colors,fabrics,motifs,titles,shapeOp,splitMotif,partNames,silkTitle} from './recipe.js';
 import {instances,layout,tileCanvas,motifIcon,patternSvg,previewNodes} from './render.js';
 import {graph,swatches,insert,removeNode,setWire,ruleName} from './graph.js';
@@ -27,7 +28,7 @@ const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const icon=k=>k==='motif'?`<svg viewBox="-106 -106 212 212" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${glyphs.motif}"/></svg>`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[k]}"/></svg>`;
 const act=(k,label)=>`<button data-cmd="${k}" aria-label="${label}" title="${label}">${icon(k)}</button>`;
 const grid=(items,cls='')=>`<div class="ss-grid ${cls}">${items.join('')}</div>`;
-const btn=(key,value,child,active,label='')=>`<button data-${key}="${esc(value)}" aria-pressed="${!!active}" ${label?`aria-label="${esc(label)}" title="${esc(label)}"`:''}>${child}</button>`;
+const btn=(key,value,child,active,label='')=>`<button data-${key}="${esc(value)}" aria-pressed="${!!active}" ${label?`aria-label="${esc(label)}" ${key==='rule'?'':`title="${esc(label)}"`}`:''}>${child}</button>`;
 const range=(n,key,label,min,max,step=1)=>`<div class="ss-range"><span>${label}</span>${['range','number'].map(type=>`<input type="${type}" aria-label="${label}" data-tune="${n.id}" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${n[key]}">`).join('')}</div>`;
 const heading=(text,value='')=>`<h3>${text}<span>${esc(value)}</span></h3>`;
 function originalColors(color,item,node){
@@ -40,7 +41,7 @@ function inkButtons(color,node){
 }
 function rulesMenu(n){
   const section=(list,label)=>heading(label)+grid(list.map(([id,name,code])=>
-    btn('rule',id,ruleArtwork(id),id===n.rule,name+' · '+(code||id))),'ss-rules');
+    btn('rule',id,ruleArtwork(id,glyphs.motif),id===n.rule,name+' · '+(code||id))),'ss-rules');
   return section(bands,'二方连续')+section(planes,'四方连续');
 }
 function tileControls(n){
@@ -75,28 +76,6 @@ function inspector(n,recipe,rows){
     case 'out':return '<button data-cmd="save">存入抽屉</button>';
   }
 }
-// One asymmetric mark, transformed by the actual symmetry orbit.
-function ruleArtwork(id){
-  const d=domain(id);
-  const marks=[];
-  // Include enough neighbours to distinguish a single frieze from a surface repeat.
-  const cols=d.group.length===1||d.id==='fh'?3:d.group.length<=4?2:1;
-  const rows=!d.band&&d.group.length<4?2:1;
-  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)for(const m of d.group){
-    const [x,y]=point(m,d.s);
-    marks.push({x:x+i,y:y+j*d.h,m});
-  }
-  const xs=marks.map(v=>v.x),ys=marks.map(v=>v.y);
-  const w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys);
-  const scaleX=148/(w+2*d.radius),scaleY=100/(h+2*d.radius);
-
-  const r=Math.min(2.1,d.radius*Math.min(scaleX,scaleY)/9);
-  const cx=Math.min(...xs)+w/2,cy=Math.min(...ys)+h/2;
-  const art=marks.map(({x,y,m})=>
-    `<path transform="translate(${90+(x-cx)*scaleX} ${60+(y-cy)*scaleY}) matrix(${m.slice(0,4).join(' ')} 0 0) scale(${r/10})" d="${glyphs.motif}"/>`
-  ).join('');
-  return `<svg data-rule-art="${id}" viewBox="0 0 180 120" fill="currentColor" fill-rule="evenodd" aria-hidden="true">${art}</svg>`;
-}
 function sharedRecipe(pkg){
   const bytes=new TextEncoder().encode(JSON.stringify(pkg));
   return btoa(Array.from(bytes,b=>String.fromCharCode(b)).join('')).replaceAll('+','-').replaceAll('/','_');
@@ -112,7 +91,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       <div class="ss-help"></div>
       <figure class="ss-original" hidden><img alt=""><figcaption></figcaption></figure>
     </main>
-    <aside class="ss-side"><header><h2></h2><span class="ss-current"></span></header><div class="ss-body"></div></aside>
+    <aside class="ss-side"><header><h2></h2><span class="ss-current"></span></header><div class="ss-steps" hidden></div><div class="ss-body"></div></aside>
     <footer class="ss-foot"><div class="ss-credit"></div><div class="ss-zoom">${act('minus','缩小')}<button data-cmd="reset" title="还原比例">100%</button>${act('plus','放大')}${act('fit','编辑单元轮廓')}</div></footer>
     <nav class="ss-nav" aria-label="配方编辑">${Object.entries(tabs).map(([k,t])=>btn('tab',k,icon(k),false,t)).join('')}</nav>
     <div class="ss-actions">${act('undo','撤销 Ctrl Z')}${act('redo','重做 Ctrl Shift Z')}${act('share','复制分享链接')}${act('download','导入与导出')}<button data-cmd="save" title="存入抽屉" aria-label="存入抽屉"><span>存入抽屉</span>${icon('save')}</button></div>
@@ -253,6 +232,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   }
   q('.ss-original').onclick=()=>showOriginal(null);
   function render(reset=false){
+    stopRule();
     const previous=document.activeElement;
     const keyboard=body.contains(previous)&&previous.matches('button:focus-visible');
     const {tile,color,fabric,byId,tiles}=chain(recipe,selected),d=domain(tile.rule);
@@ -293,6 +273,8 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const local=tab==='library'?saved():[];
     if(tab==='library')body.innerHTML=shelfView(local);
     if(!tab)body.innerHTML='';
+    strip.hidden=tab!=='rules';
+    if(!strip.hidden)ruleCaption(body.querySelector('[data-rule][aria-pressed=true]'));
     for(const el of body.querySelectorAll('[data-ink-color]'))el.style.backgroundColor=el.dataset.inkColor;
     for(const el of body.querySelectorAll('[data-sample]')){
       const b=el.parentElement.dataset;
@@ -507,11 +489,44 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     try{change(b)?.catch?.(fail)}catch(error){fail(error)}
   },{signal});
   const currentRule=q('.ss-current');
-  const hintRule=e=>{
+  const strip=q('.ss-steps');
+  let playing=null,stop;
+  function ruleCaption(button){
+    currentRule.textContent=button.getAttribute('aria-label');
+    const steps=ruleSteps(button.dataset.rule),groups=[];
+    steps.forEach((label,i)=>{
+      const prev=groups.at(-1);
+      if(prev?.label===label)prev.end=i;
+      else groups.push({label,start:i,end:i});
+    });
+    strip.innerHTML=groups.map(({label,start,end})=>
+      `<span>${label}${start===end?'':' ×'+(end-start+1)}</span>`
+    ).join('<i aria-hidden="true">→</i>');
+    let last=-1;
+    return index=>{
+      if(index===last)return;
+      last=index;
+      groups.forEach(({start,end},i)=>{
+        strip.children[2*i].classList.toggle('on',index>=start&&index<=end);
+      });
+    };
+  }
+  function stopRule(){
+    stop?.();stop=null;playing=null;
+  }
+  signal.addEventListener('abort',stopRule,{once:true});
+  function hintRule(e){
     const b=e.target.closest('[data-rule]');
-    if(!b||!body.contains(b))return;
-    currentRule.textContent=(e.type==='focusin'||e.type==='pointerover'?b:body.querySelector('[data-rule][aria-pressed=true]')).title;
-  };
+    if(!b||!body.contains(b)||b.contains(e.relatedTarget))return;
+    if(e.type==='focusin'||e.type==='pointerover'){
+      if(b===playing)return;
+      stopRule();playing=b;
+      stop=playRule(b.querySelector('svg'),ruleCaption(b));
+    }else if(b===playing){
+      stopRule();
+      ruleCaption(body.querySelector('[data-rule][aria-pressed=true]'));
+    }
+  }
   for(const event of ['focusin','focusout','pointerover','pointerout'])body.addEventListener(event,hintRule,{signal});
   let pan=null;
   host.addEventListener('pointerdown',e=>{
