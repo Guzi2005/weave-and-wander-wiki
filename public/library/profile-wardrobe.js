@@ -22,6 +22,7 @@ import { idleMotion } from '../experience/character-idle.js';
 import {
   modernAccessoryPalette,
   staffBadgeDefaults,
+  buildGlasses, glassesDefaults, glassesSpecs, frameShapes, frameColors, lensColors,
   armbandDefaults,
   buildStaffBadge,
   updateBadgePhysics,
@@ -243,6 +244,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
   let beltKey = '',beltMotion;
   let badgeGroup = null;
   let badgeKey = '';
+  let glassesGroup = null, glassesKey = '';
   let armbandParts = [];
   let armbandKey = '';
   let isAdminUser = false;
@@ -376,10 +378,20 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
       badgeKey = nextBadgeKey;
     }
 
+    const glassesParams = Object.fromEntries(Object.entries(glassesDefaults).map(([key, v]) => [key, desired[key] ?? v]));
+    const nextGlassesKey = desired.glasses === 'on' && headBone ? JSON.stringify(glassesParams) : '';
+    if (nextGlassesKey !== glassesKey) {
+      disposeNode(glassesGroup);
+      glassesGroup = nextGlassesKey ? buildGlasses({ ...glassesParams, attachMode: 'bone' }) : null;
+      if (glassesGroup) headBone.add(glassesGroup);
+      glassesKey = nextGlassesKey;
+    }
+
     const activeArmband = isAdminUser && ['left', 'right', 'both'].includes(desired.armband);
     const nextArmbandKey = activeArmband
       ? JSON.stringify([
           desired.armband,
+          desired.armbandPin ?? armbandDefaults.pin,
           desired.armbandColor || '',
           desired.armbandTrimColor || '',
           desired.armbandStyle || armbandDefaults.style,
@@ -394,6 +406,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
       if (nextArmbandKey) {
         const built = buildArmband({
           side: desired.armband,
+          pin: desired.armbandPin ?? armbandDefaults.pin,
           armbandColor: desired.armbandColor || armbandDefaults.armbandColor,
           trimColor: desired.armbandTrimColor || armbandDefaults.trimColor,
           style: desired.armbandStyle || armbandDefaults.style,
@@ -553,6 +566,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
     if (belt) { belt.removeFromParent(); belt.geometry.dispose(); belt.material.dispose(); }
     disposeNode(badgeGroup);
     badgeGroup = null;
+    disposeNode(glassesGroup);
     for (const part of armbandParts) disposeNode(part);
     armbandParts = [];
     wardrobeGroup.removeFromParent();
@@ -728,8 +742,16 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
             + swatchesHTML('umbrellaColor', '伞面配色', ['#e5b847', '#df1720', '#2b5f70', '#31756d', '#f4ead8'], '#e5b847')
           : '');
     }
-    if (activeTab === 'modern' && isAdmin()) {
-      return `<p class="pw-admin-note">管理员专属配饰：可为个人形象佩戴挂脖工牌与袖章，支持多种织带配色与贴合尺寸调节。</p>`
+    if (activeTab === 'modern') {
+      const glassesControls = choicesHTML('glasses', '眼镜', [['off', '不佩戴'], ['on', '佩戴']], 'off')
+        + (state.glasses === 'on'
+          ? choicesHTML('frameShape', '框型', frameShapes, glassesDefaults.frameShape)
+            + swatchesHTML('frameColor', '镜框颜色', frameColors, glassesDefaults.frameColor)
+            + swatchesHTML('lensColor', '镜片颜色', lensColors, glassesDefaults.lensColor)
+            + glassesSpecs.map(([key, label, min, max, step, unit]) => rangeHTML(key, label, min, max, step, glassesDefaults[key], unit)).join('')
+          : '');
+      if (!isAdmin()) return glassesControls;
+      return glassesControls + '<p class="pw-admin-note">工牌与袖章仅管理员可用</p>'
         + choicesHTML('staffBadge', '挂脖工牌', [['off', '不佩戴'], ['on', '佩戴工牌']], 'off')
         + (state.staffBadge === 'on'
           ? choicesHTML('badgeOrientation', '卡面方向', [['vertical', '竖版'], ['horizontal', '横版']], 'vertical')
@@ -746,6 +768,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
         + choicesHTML('armband', '袖章佩戴', [['off', '不佩戴'], ['right', '右臂'], ['left', '左臂'], ['both', '双臂']], 'off')
         + (state.armband && state.armband !== 'off'
           ? choicesHTML('armbandStyle', '袖章式样', [['plain', '纯色款'], ['stripe', '双条纹'], ['emblem', '徽章款']], armbandDefaults.style)
+            + choicesHTML('armbandPin', '别针', [['on', '加别针'], ['off', '不加别针']], armbandDefaults.pin)
             + swatchesHTML('armbandColor', '袖章颜色', modernAccessoryPalette.armbandColor, armbandDefaults.armbandColor)
             + swatchesHTML('armbandTrimColor', '饰边配色', modernAccessoryPalette.trimColor, armbandDefaults.trimColor)
             + rangeHTML('armbandHeight', '佩戴高度', 1.42, 1.66, 0.01, armbandDefaults.height, ' m')
@@ -768,8 +791,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
   }
 
   function render() {
-    const tabs = isAdmin() ? [...SECTIONS, ['modern', '现代配饰']] : SECTIONS;
-    if (!isAdmin() && activeTab === 'modern') activeTab = 'top';
+    const tabs = [...SECTIONS, ['modern', '现代配饰']];
     const sameTab = panelHost.querySelector('[data-pw-tab][aria-selected="true"]')?.dataset.pwTab === activeTab;
     const scroll = sameTab && panelHost.querySelector('.pw-body').scrollTop;
     const openFit = sameTab && panelHost.querySelector('[data-hat-fit]')?.open;
@@ -785,7 +807,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
         <button type="button" class="pw-close" aria-label="关闭换装">×</button>
       </header>
       <nav class="pw-tabs" role="tablist" aria-label="装扮部位">
-        ${tabs.map(([id, label]) => `<button type="button" role="tab" data-pw-tab="${id}" aria-selected="${id === activeTab}">${label}</button>`).join('')}
+        ${tabs.map(([id, label]) => `<button type="button" role="tab" data-pw-tab="${id}" ${id === 'modern' && isAdmin() ? 'data-admin-accessories' : ''} aria-selected="${id === activeTab}">${label}</button>`).join('')}
       </nav>
       <div class="pw-body">${tabBody()}</div>
     `;
@@ -1002,7 +1024,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     sync(next) {
       // A save echo during a pointer drag must not unmount its controls.
       if (dialog.open && panelHost.querySelector('[data-hat-fit]')
-          && Boolean(isAdmin())===Boolean(panelHost.querySelector('[data-pw-tab="modern"]'))
+          && Boolean(isAdmin())===Boolean(panelHost.querySelector('[data-admin-accessories]'))
           && Object.keys(state).length===Object.keys(next||{}).length
           && Object.entries(state).every(([key,value])=>next[key]===value)) return;
       state = { ...(next || {}) };

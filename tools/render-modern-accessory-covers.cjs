@@ -1,6 +1,6 @@
 // Run against a local Wiki server with Playwright available on NODE_PATH.
 let chromium;
-try { ({ chromium } = require('@playwright/test')); } catch { ({ chromium } = require('playwright')); }
+try { ({ chromium } = require('@playwright/test')); } catch { ({ chromium } = require('playwright-core')); }
 const fs = require('fs');
 const path = require('path');
 
@@ -18,7 +18,7 @@ const path = require('path');
     const images = await p.evaluate(async () => {
       const T = await import('/vendor/three/build/three.module.js');
       const { GLTFLoader } = await import('/vendor/three/addons/loaders/GLTFLoader.js');
-      const { buildStaffBadge, buildArmband, staffBadgeDefaults, armbandDefaults } = await import('/library/modern-accessories-model.js');
+      const { buildStaffBadge, buildArmband, buildGlasses, staffBadgeDefaults, armbandDefaults } = await import('/library/modern-accessories-model.js');
       const scene = new T.Scene();
       const cam = new T.OrthographicCamera(-0.56, 0.56, 0.52, -0.52, 0.01, 20);
       const ren = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -77,6 +77,15 @@ const path = require('path');
       out['armband'] = ren.domElement.toDataURL('image/webp', 0.96).split(',')[1];
 
       scene.remove(badge, armband);
+      const glasses = buildGlasses();
+      scene.add(glasses);
+      cam.position.set(.91, 2.32, 3);
+      cam.lookAt(0, 2.28, 0);
+      cam.zoom = 1.32;
+      cam.updateProjectionMatrix();
+      ren.render(scene, cam);
+      out.glasses = ren.domElement.toDataURL('image/webp', 0.96).split(',')[1];
+      scene.remove(glasses);
 
       // Render a full 5-person panoramic row (1420x352, upper-body busts with full uncropped heads)
       const bustCam = new T.OrthographicCamera(-0.66, 0.66, 0.78, -0.78, 0.01, 20);
@@ -88,11 +97,11 @@ const path = require('path');
         },
         {
           cam: [0.25, 2.02, 3.2], target: [0, 1.95, 0],
-          items: () => [buildStaffBadge({ ...staffBadgeDefaults, orientation: 'horizontal', lanyardColor: '#bb4e59', holderColor: '#3936a5', cardAccent: '#247d72' })],
+          items: () => [buildGlasses({ frameShape: 'square' }), buildStaffBadge({ ...staffBadgeDefaults, orientation: 'horizontal', lanyardColor: '#bb4e59', holderColor: '#3936a5', cardAccent: '#247d72' })],
         },
         {
           cam: [-1.45, 2.00, 2.85], target: [-0.04, 1.95, 0],
-          items: () => [buildArmband({ ...armbandDefaults, style: 'plain', armbandColor: '#b3322e' })],
+          items: () => [buildGlasses(), buildArmband({ ...armbandDefaults, pin: 'off', style: 'plain', armbandColor: '#b3322e' })],
         },
         {
           cam: [-1.45, 2.00, 2.85], target: [-0.04, 1.95, 0],

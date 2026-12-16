@@ -104,7 +104,7 @@ function validText(value, max) {
 export const adminWardrobeKeys = new Set([
   'staffBadge', 'lanyardColor', 'holderColor', 'cardAccent', 'claspColor',
   'badgeOrientation', 'lanyardLength', 'strapWidth', 'badgeScale', 'badgeTilt', 'chestOffset',
-  'armband', 'armbandColor', 'armbandTrimColor', 'armbandStyle', 'armbandWidth', 'armbandHeight', 'armbandEase',
+  'armband', 'armbandPin', 'armbandColor', 'armbandTrimColor', 'armbandStyle', 'armbandWidth', 'armbandHeight', 'armbandEase',
 ]);
 const hatRanges = new Map([
   ...['tassel','yuden','simuna'].flatMap(id => [
@@ -124,6 +124,7 @@ function validHatField(key, value) {
   return !range || (Number.isFinite(value) && value>=range[0] && value<=range[1]);
 }
 const wardrobeKeys = new Set([
+  'glasses', 'frameColor', 'frameShape', 'frameSize', 'frameThickness', 'lensColor', 'lensOpacity', 'glassesHeight',
   ...hatRanges.keys(), 'tasselTieColor',
   'simunaApron','simunaHat','simunaShirt','simunaBraid','simunaRed','simunaMulti',
   'apronWidth','apronLength','folds','tapeWidth','apronColor','ribbonLength','ribbonColor',

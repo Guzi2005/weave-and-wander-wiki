@@ -3,7 +3,7 @@ import {
   modernAccessoryGLB,
   modernAccessoryPalette,
   staffBadgeDefaults,
-  armbandDefaults,
+  armbandDefaults, glassesDefaults, frameColors, lensColors,
 } from '../public/library/modern-accessories-model.js';
 
 const outModels = new URL('../public/assets/models/', import.meta.url);
@@ -36,4 +36,17 @@ writeFileSync(
     palette: modernAccessoryPalette,
   }, null, 2) + '\n'
 );
-console.log('Exported staff_badge & armband GLB + JSON');
+writeFileSync(new URL('glasses.glb', outModels), Buffer.from(modernAccessoryGLB('glasses', glassesDefaults)));
+writeFileSync(
+  new URL('glasses.json', outNodes),
+  JSON.stringify({
+    schema: 'ww-node-recipe-v1',
+    id: 'glasses',
+    label: '眼镜',
+    model: 'glasses',
+    group: 'modern-accessories',
+    parameters: glassesDefaults,
+    palette: { frameColors, lensColors },
+  }, null, 2) + '\n'
+);
+console.log('Exported staff_badge, glasses & armband GLB + JSON');

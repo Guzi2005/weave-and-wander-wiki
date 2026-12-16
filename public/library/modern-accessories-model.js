@@ -42,6 +42,7 @@ export const staffBadgeSpecs = [
 export const armbandDefaults = {
   armbandColor: '#b3322e',
   trimColor: '#e8c468',
+  pin: 'on',
   style: 'plain',
   side: 'right',
   height: 1.52,
@@ -563,32 +564,34 @@ export function buildArmband(input = {}) {
   const bandMat = tex
     ? new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide })
     : new T.MeshBasicMaterial({ color: mainHex, side: T.DoubleSide });
-  const liningMat = new T.MeshBasicMaterial({ color: mainHex, side: T.DoubleSide });
-  const pinMat = new T.MeshBasicMaterial({ color: '#c8cdd4' });
-
-  // Note: mannequin's anatomical left arm is +X (UpperArmR in rig naming = viewer left? Wait:
-  // in mosuo_ensemble, ArmLeft = -X (x=-0.155) = viewer's left = character's right;
-  // ArmRight = +X (x=+0.155) = character's left! Let's support 'left' (+X character's left) & 'right' (-X)).
+  // Sample the sleeve centreline across the worn span. Measure width along
+  // that axis, and use its normal plane for every layer of the fabric.
   const signs = side === 'both' ? [1, -1] : side === 'left' ? [1] : [-1];
   for (const sign of signs) {
     const segs = 48, rows = 8;
-    const lowY = height - width / 2, highY = height + width / 2;
+    const low=armSectionAt(height-width/2,0), high=armSectionAt(height+width/2,0);
+    const axis=new T.Vector3(sign*(high.cx-low.cx),width,high.cz-low.cz).normalize();
+    const lateral=new T.Vector3(axis.y,-axis.x,0).normalize();
+    const depth=new T.Vector3().crossVectors(lateral,axis);
+    const mid=armSectionAt(height,ease);
+    function point(distance,angle,extra){
+      const {rx,rz}=armSectionAt(height+axis.y*distance,ease);
+      return new T.Vector3(sign*mid.cx,height,mid.cz).sub(boneOff)
+        .addScaledVector(axis,distance)
+        .addScaledVector(lateral,Math.sin(angle)*(rx+extra))
+        .addScaledVector(depth,Math.cos(angle)*(rz+extra));
+    }
     const boneOff = p.attachMode === 'bone' ? new T.Vector3(sign * 0.155, 1.79, 0) : new T.Vector3(0, 0, 0);
     const pos = [], uv = [], idx = [];
-    function ring(y, v, inset) {
-      const { cx, cz, rx, rz } = armSectionAt(y, ease, p.attachMode);
-      const ax = rx + (inset ? 0 : thick);
-      const az = rz + (inset ? 0 : thick);
-      for (let j = 0; j <= segs; j++) {
-        const a = j / segs * tau;
-        // Angle shifted by -PI/2*sign so texture center (u=0.5) faces outward on the upper arm
-        const phi = a + (sign > 0 ? Math.PI * 0.5 : -Math.PI * 0.5);
-        pos.push(sign * cx + ax * Math.sin(phi) - boneOff.x, y - boneOff.y, cz + az * Math.cos(phi) - boneOff.z);
-        uv.push(j / segs, v);
+    function ring(v,inset){
+      for(let j=0;j<=segs;j++){
+        const angle=j/segs*tau-sign*Math.PI/2;
+        pos.push(...point((v-.5)*width,angle,inset?0:thick).toArray());
+        uv.push(j/segs,v);
       }
     }
-    for (let r = 0; r <= rows; r++) ring(T.MathUtils.lerp(lowY, highY, r / rows), r / rows, false);
-    for (let r = rows; r >= 0; r--) ring(T.MathUtils.lerp(lowY, highY, r / rows), r / rows, true);
+    for(let r=0;r<=rows;r++)ring(r/rows,false);
+    for(let r=rows;r>=0;r--)ring(r/rows,true);
     const totalRings = 2 * (rows + 1);
     for (let r = 0; r < totalRings; r++) {
       for (let j = 0; j < segs; j++) {
@@ -611,12 +614,8 @@ export function buildArmband(input = {}) {
       const trimH = width * 0.10;
       for (const offset of [-width * 0.34, width * 0.34]) {
         const tPos = [], tIdx = [];
-        for (const ty of [height + offset - trimH / 2, height + offset + trimH / 2]) {
-          const { cx, cz, rx, rz } = armSectionAt(ty, ease + thick + 0.0006, p.attachMode);
-          for (let j = 0; j <= segs; j++) {
-            const a = j / segs * tau;
-            tPos.push(sign * cx + rx * Math.sin(a) - boneOff.x, ty - boneOff.y, cz + rz * Math.cos(a) - boneOff.z);
-          }
+        for(const d of [offset-trimH/2,offset+trimH/2]){
+          for(let j=0;j<=segs;j++)tPos.push(...point(d,j/segs*tau,thick+.0006).toArray());
         }
         for (let j = 0; j < segs; j++) {
           const a = j, b = j + segs + 1;
@@ -633,22 +632,81 @@ export function buildArmband(input = {}) {
       }
     }
 
-    // Small safety pin / clasp detail on inner side
-    const mid = armSectionAt(height, ease + thick, p.attachMode);
-    const pin = new T.Mesh(new T.CylinderGeometry(0.0018, 0.0018, width * 0.55, 8), pinMat);
-    pin.name = 'ArmbandPin' + (sign > 0 ? 'L' : 'R');
-    pin.userData.sideSign = sign;
-    pin.position.set(sign * (mid.cx + mid.rx + 0.0015) - boneOff.x, height - boneOff.y, mid.cz - boneOff.z);
-    pin.rotation.z = sign * -0.22;
+    if(p.pin==='off'||p.pin===false)continue;
+    const end=width*.275;
+    const path=[[-end,.005],[-end-.003,0],[-end,-.005],[0,-.005],[end,-.005],[end+.003,0],[end,.005],[0,.005],[-end,.005]]
+      .map(([d,z])=>point(d,sign*(Math.PI/2-(style==='emblem'?.62:0)),thick+.0018).addScaledVector(depth,z));
+    const pin=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path,false,'centripetal'),48,.0016,8),
+      new T.MeshBasicMaterial({color:'#c8cdd4'}));
+    pin.name='ArmbandPin'+(sign>0?'L':'R');
+    pin.userData.sideSign=sign;
     root.add(pin);
-    void liningMat;
   }
   return root;
 }
 
+export const glassesDefaults={
+  frameShape:'round',frameColor:'#48302c',lensColor:'#95b5ca',
+  frameSize:1,frameThickness:.007,lensOpacity:.12,glassesHeight:0
+};
+export const glassesSpecs=[
+  ['frameSize','镜框大小',.85,1.1,.01,'×'],
+  ['frameThickness','镜框粗细',.003,.012,.001,' m'],
+  ['glassesHeight','佩戴高低',-.025,.025,.001,' m'],
+  ['lensOpacity','镜片深浅',0,.85,.01,'']
+];
+export const frameShapes=[['round','圆框'],['oval','椭圆框'],['square','圆角方框']];
+export const frameColors=['#48302c','#252731','#9c4346','#c19958','#8b989d','#225860'];
+export const lensColors=['#95b5ca','#353541','#754733','#547565','#b97784'];
+
+export function buildGlasses(input={}){
+  const p={...glassesDefaults,...input};
+  for(const [key,,min,max] of glassesSpecs)p[key]=num(p[key],glassesDefaults[key],min,max);
+  const group=new T.Group();
+  group.name='Glasses';
+  // Eye line relative to Head, with a fixed ear rest when the bridge moves.
+  group.position.set(0,.292+p.glassesHeight,.352);
+  if(p.attachMode!=='bone')group.position.add(new T.Vector3(0,2.004,.035));
+  const frame=new T.MeshBasicMaterial({color:isHex(p.frameColor)?p.frameColor:glassesDefaults.frameColor});
+  const lens=new T.MeshBasicMaterial({color:isHex(p.lensColor)?p.lensColor:glassesDefaults.lensColor,
+    transparent:true,opacity:p.lensOpacity,depthWrite:false,side:T.DoubleSide});
+  const radius=p.frameThickness;
+  function add(name,geometry,material){
+    const mesh=new T.Mesh(geometry,material);
+    mesh.name=name;group.add(mesh);
+  }
+  function tube(name,points,r=radius,closed=false){
+    const curve=new T.CatmullRomCurve3(points,closed);
+    add(name,new T.TubeGeometry(curve,closed?80:32,r,10,closed),frame);
+  }
+  const square=p.frameShape==='square';
+  const w=(p.frameShape==='round'?.084:.092)*p.frameSize;
+  const h=(p.frameShape==='oval'?.061:square?.072:.084)*p.frameSize;
+  const power=x=>Math.sign(x)*Math.abs(x)**(square?.52:1);
+  const inner=.113-w;
+  tube('GlassesBridge',[-1,-.6,0,.6,1].map(t=>new T.Vector3(t*inner,.021-.018*t*t,.008*(1-t*t))),radius*.83);
+  for(const sign of [-1,1]){
+    const suffix=sign>0?'L':'R';
+    const ring=Array.from({length:80},(_,i)=>{
+      const a=i*tau/80,x=w*power(Math.cos(a));
+      return new T.Vector3(sign*(.113+x),h*power(Math.sin(a)),-.14*(x+w));
+    });
+    tube('GlassesRim'+suffix,ring,radius,true);
+    const geo=new T.BufferGeometry().setFromPoints([new T.Vector3(sign*.113,0,-.14*w),...ring]);
+    geo.setIndex(ring.flatMap((_,i)=>[0,i+1,(i+1)%ring.length+1]));
+    geo.computeVertexNormals();
+    add('GlassesLens'+suffix,geo,lens);
+    const ear=.033-p.glassesHeight;
+    tube('GlassesTemple'+suffix,[[.113+w,0,-.28*w],[.236,.004,-.074],[.265,.011,-.183],
+      [.28,ear,-.307],[.28,ear-.005,-.353],[.277,ear-.053,-.388]]
+      .map(([x,y,z])=>new T.Vector3(sign*x,y,z)),radius*.87);
+  }
+  return group;
+}
+
 // Self-contained GLB exporter mirroring beretGLB in beret-model.js
 export function modernAccessoryGLB(kind, parameters = {}) {
-  const model = kind === 'armband' ? buildArmband(parameters) : buildStaffBadge(parameters);
+  const model = kind === 'glasses' ? buildGlasses(parameters) : kind === 'armband' ? buildArmband(parameters) : buildStaffBadge(parameters);
   model.updateMatrixWorld(true);
   const doc = {
     asset: { version: '2.0', generator: 'W&W modern-accessories nodes' },
@@ -678,7 +736,8 @@ export function modernAccessoryGLB(kind, parameters = {}) {
     const color = part.material.color;
     const mat = doc.materials.push({
       name: part.name,
-      pbrMetallicRoughness: { baseColorFactor: [color.r, color.g, color.b, 1], metallicFactor: 0, roughnessFactor: 1 },
+      pbrMetallicRoughness: { baseColorFactor: [color.r, color.g, color.b, part.material.opacity], metallicFactor: 0, roughnessFactor: 1 },
+      ...(part.material.transparent ? { alphaMode: 'BLEND' } : {}),
       doubleSided: true,
     }) - 1;
     const mesh = doc.meshes.push({ primitives: [{ attributes: { POSITION: pos, NORMAL: normal }, indices: index, material: mat }] }) - 1;

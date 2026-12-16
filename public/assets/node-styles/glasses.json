@@ -1,0 +1,33 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "glasses",
+  "label": "眼镜",
+  "model": "glasses",
+  "group": "modern-accessories",
+  "parameters": {
+    "frameShape": "round",
+    "frameColor": "#48302c",
+    "lensColor": "#95b5ca",
+    "frameSize": 1,
+    "frameThickness": 0.007,
+    "lensOpacity": 0.12,
+    "glassesHeight": 0
+  },
+  "palette": {
+    "frameColors": [
+      "#48302c",
+      "#252731",
+      "#9c4346",
+      "#c19958",
+      "#8b989d",
+      "#225860"
+    ],
+    "lensColors": [
+      "#95b5ca",
+      "#353541",
+      "#754733",
+      "#547565",
+      "#b97784"
+    ]
+  }
+}

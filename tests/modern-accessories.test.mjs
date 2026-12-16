@@ -5,7 +5,7 @@ import * as T from '../public/vendor/three/build/three.module.js';
 import {
   buildStaffBadge,
   updateBadgePhysics,
-  buildArmband,
+  buildArmband, buildGlasses, frameShapes,
   modernAccessoryGLB,
   staffBadgeDefaults,
   armbandDefaults,
@@ -53,8 +53,8 @@ test('buildArmband supports left, right, and both arms cleanly in world and bone
   }
 });
 
-test('modernAccessoryGLB exports valid binary glTF 2.0 assets for staff-badge and armband', () => {
-  for (const kind of ['staff-badge', 'armband']) {
+test('modernAccessoryGLB exports valid binary glTF 2.0 assets for modern accessories', () => {
+  for (const kind of ['staff-badge', 'armband', 'glasses']) {
     const ab = modernAccessoryGLB(kind);
     const view = new DataView(ab);
     assert.equal(view.getUint32(0, true), 0x46546c67, 'glTF magic');
@@ -79,6 +79,8 @@ test('node-styles gallery exposes 现代配饰 summary card and 工牌/袖章 de
   assert.ok(family.includes(`href="${assetHref('node-staff-badge')}"`));
   assert.ok(family.includes(`href="${assetHref('node-armband')}"`));
 
+  assert.ok(family.includes(assetHref('node-glasses')));
+  assert.match(preview.render('asset:node-glasses'), /data-acc="frameShape"/);
   const badgeHtml = preview.render('asset:node-staff-badge');
   assert.match(badgeHtml, /<h1>工牌<\/h1>/);
   assert.match(badgeHtml, /data-acc="lanyardColor"/);
@@ -88,6 +90,7 @@ test('node-styles gallery exposes 现代配饰 summary card and 工牌/袖章 de
   assert.match(armbandHtml, /<h1>袖章<\/h1>/);
   assert.match(armbandHtml, /data-acc="armbandColor"/);
   assert.match(armbandHtml, /data-acc="side"/);
+  assert.match(armbandHtml, /data-acc="pin"/);
 });
 
 test('admin-only wardrobe accessories are stripped for readers and preserved for admins', () => {
@@ -96,18 +99,22 @@ test('admin-only wardrobe accessories are stripped for readers and preserved for
       top: 'lhasa',
       staffBadge: 'on',
       lanyardColor: '#7b2d26',
-      armband: 'right',
+      armband: 'right', armbandPin: 'off', glasses: 'on', frameShape: 'square', lensOpacity: .3,
       armbandColor: '#264b6e',
       armbandStyle: 'emblem',
     },
   };
   const [, , readerJson] = normalizePreferences(payload, {}, { id: 'u1', role: 'reader' });
   const readerSaved = JSON.parse(readerJson);
+  assert.equal(readerSaved.glasses, 'on');
+  assert.equal(readerSaved.frameShape, 'square');
+  assert.equal(readerSaved.lensOpacity, .3);
   assert.equal(readerSaved.top, 'lhasa');
   for (const key of adminWardrobeKeys) assert.equal(key in readerSaved, false);
 
   const [, , adminJson] = normalizePreferences(payload, {}, { id: 'u2', role: 'admin' });
   const adminSaved = JSON.parse(adminJson);
+  assert.equal(adminSaved.armbandPin, 'off');
   assert.equal(adminSaved.staffBadge, 'on');
   assert.equal(adminSaved.lanyardColor, '#7b2d26');
   assert.equal(adminSaved.armband, 'right');
@@ -142,4 +149,35 @@ test('enlarged staff badge uses W&W Wiki color-blocking and exposes dynamic avat
   const pageSrc = readFileSync(new URL('../public/library/modern-accessories-page.js', import.meta.url), 'utf8');
   assert.match(pageSrc, /\/api\/auth\/session/);
   assert.match(pageSrc, /updateBadgeAvatar/);
+});
+
+test('both fabric edges are normal to the arm axis, with optional pins', () => {
+  for (const attachMode of ['world', 'bone']) {
+    const pair = buildArmband({ side: 'both', pin: 'off', attachMode });
+    assert.equal(pair.children.length, 2);
+    for (const band of pair.children) {
+      const pos = band.geometry.attributes.position;
+      const rim = row => Array.from({ length: 48 }, (_, j) => new T.Vector3().fromBufferAttribute(pos, row * 49 + j));
+      const center = points => points.reduce((sum, p) => sum.add(p), new T.Vector3()).divideScalar(points.length);
+      const axis = center(rim(8)).sub(center(rim(0)));
+      assert.ok(Math.abs(axis.length() - armbandDefaults.width) < 1e-6);
+      assert.ok(axis.normalize().x * band.userData.sideSign < -.15);
+      for (const edge of [rim(0), rim(8)]) {
+        const c = center(edge);
+        for (const p of edge) assert.ok(Math.abs(p.sub(c).dot(axis)) < 1e-6);
+      }
+    }
+  }
+  assert.equal(buildArmband({ side: 'both' }).children.filter(n => n.name.startsWith('ArmbandPin')).length, 2);
+});
+
+test('glasses have two tinted lenses, bridge, rims and temples across shapes', () => {
+  for (const [frameShape] of frameShapes) {
+    const glasses = buildGlasses({ frameShape, lensOpacity: .35 });
+    assertFiniteGeometry(glasses, 7);
+    for (const side of ['L', 'R']) assert.equal(glasses.getObjectByName('GlassesLens' + side).material.opacity, .35);
+  }
+  const data = modernAccessoryGLB('glasses');
+  const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 20, new DataView(data).getUint32(12, true))));
+  assert.equal(doc.materials.filter(m => m.alphaMode === 'BLEND').length, 2);
 });

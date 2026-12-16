@@ -1,4 +1,4 @@
-"""Assemble modern accessories (staff badge & armband) on the profile mannequin in Blender.
+"""Assemble modern accessories (staff badge, glasses & armband) on the profile mannequin in Blender.
 Run: blender --background --factory-startup --python tools/build-modern-accessories.py
 """
 import json
@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'public/assets/models'
 MANNEQUIN = ROOT / 'public/experience/profile-granddaughter.glb'
 
-scene = bpy.data.scenes.new('现代配饰 · 工牌与袖章')
+scene = bpy.data.scenes.new('现代配饰 · 工牌、眼镜与袖章')
 bpy.context.window.scene = scene
 
 
@@ -39,11 +39,12 @@ base_objs = import_glb(MANNEQUIN)
 badge_objs = import_glb(MODELS / 'staff_badge.glb')
 armband_objs = import_glb(MODELS / 'armband.glb')
 
-for o in badge_objs | armband_objs:
+glasses_objs = import_glb(MODELS / 'glasses.glb')
+for o in badge_objs | armband_objs | glasses_objs:
     if o.type == 'MESH':
         for poly in o.data.polygons:
             poly.use_smooth = True
 
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(MODELS / 'modern_accessories.blend'), compress=True)
-print('SAVED modern_accessories.blend', len(badge_objs), len(armband_objs))
+print('SAVED modern_accessories.blend', len(badge_objs), len(armband_objs), len(glasses_objs))

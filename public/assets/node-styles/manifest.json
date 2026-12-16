@@ -243,6 +243,15 @@
       "parameters": {}
     },
     {
+      "id": "glasses",
+      "group": "modern-accessories",
+      "label": "眼镜",
+      "model": "glasses",
+      "image": "/assets/node-styles/glasses.webp",
+      "recipe": "/assets/node-styles/glasses.json",
+      "parameters": {}
+    },
+    {
       "id": "deang-aigala",
       "group": "ethnic-pendants",
       "label": "德昂族爱情之眼（艾格拉）",

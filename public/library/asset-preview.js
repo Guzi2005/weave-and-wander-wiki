@@ -43,7 +43,7 @@ import {fezPage,mountFez} from './fez.js';
 import {norsePage,mountNorse} from './norse-band.js';
 import {legWarmersPage,mountLegWarmers} from './leg-warmers.js';
 import {shellBandPage,mountShellBand} from './shell-band.js';
-import {staffBadgePage,mountStaffBadge,armbandPage,mountArmband} from './modern-accessories-page.js';
+import {staffBadgePage,mountStaffBadge,armbandPage,mountArmband,glassesPage,mountGlasses} from './modern-accessories-page.js';
 import {qipaoPage,aoqunPage,mountQipao,mountAoqun} from './garment-patterns-page.js';
 import {deangAigalaPage,mountDeangAigala} from './ethnic-pendants-page.js';
 import {braidPage,mountBraid} from './braid-preview.js';
@@ -71,6 +71,7 @@ const nodeEditors=new Map([
   ['shell-band', {page:shellBandPage, mount:mountShellBand}],
   ['shell-forehead-band', {page:shellForeheadBandPage, mount:mountShellForeheadBand}],
   ['staff-badge', {page:staffBadgePage, mount:mountStaffBadge}],
+  ['glasses', {page:glassesPage, mount:mountGlasses}],
   ['armband', {page:armbandPage, mount:mountArmband}],
   ['qipao', {page:qipaoPage, mount:mountQipao}],
   ['aoqun', {page:aoqunPage, mount:mountAoqun}],

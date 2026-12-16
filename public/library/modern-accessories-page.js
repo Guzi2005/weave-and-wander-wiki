@@ -4,6 +4,7 @@ import {
   modernAccessoryPalette,
   staffBadgeDefaults,
   staffBadgeSpecs,
+  buildGlasses, glassesDefaults, glassesSpecs, frameShapes, frameColors, lensColors,
   armbandDefaults,
   armbandSpecs,
   buildStaffBadge,
@@ -108,6 +109,7 @@ export function armbandPage() {
           <legend>佩戴与款式</legend>
           ${radioField('side', '佩戴位置', [['left', '左臂'], ['right', '右臂'], ['both', '双臂']], d.side)}
           ${radioField('style', '织带式样', [['plain', '纯色款'], ['stripe', '双条纹'], ['emblem', '徽章款']], d.style)}
+          ${radioField('pin', '别针', [['on', '加别针'], ['off', '不加别针']], d.pin)}
         </fieldset>
         <fieldset>
           <legend>布料与饰边配色</legend>
@@ -126,12 +128,46 @@ export function armbandPage() {
   </article>`;
 }
 
+export function glassesPage() {
+  const d = glassesDefaults;
+  return `<article class="shell-band-page modern-acc-page">
+    ${breadcrumbHTML(['服饰图鉴', '#/assets'], ['节点样式', '#/assets?type=nodes'], ['现代配饰', '#/asset/node-modern-accessories'], '眼镜')}
+    <header class="ap-detail-heading">
+      <h1>眼镜</h1>
+      ${nodeDownloads('data-acc-download', '/assets/models/modern_accessories.blend')}
+    </header>
+    <div class="shell-band-editor modern-acc-editor">
+      <div class="ap-stage" data-acc-stage="glasses"></div>
+      <div class="modern-acc-controls">
+        <fieldset>
+          <legend>镜框与镜片</legend>
+          ${radioField('frameShape', '框型', frameShapes, d.frameShape)}
+          ${colorField('frameColor', '镜框颜色', d.frameColor, frameColors)}
+          ${colorField('lensColor', '镜片颜色', d.lensColor, lensColors)}
+        </fieldset>
+        <fieldset>
+          <legend>尺寸与佩戴</legend>
+          ${glassesSpecs.map(spec => sliderField(spec, d[spec[0]])).join('')}
+        </fieldset>
+        <div class="modern-acc-actions">
+          <button type="button" data-acc-reset>恢复默认参数</button>
+        </div>
+      </div>
+    </div>
+  </article>`;
+}
+
+export function mountGlasses(root, signal) {
+  return mountAccessoryEditor('glasses', root, signal);
+}
+
 async function mountAccessoryEditor(kind, root, signal) {
   const stage = root.querySelector('[data-acc-stage]');
   if (!stage) return;
   const isBadge = kind === 'staff-badge';
-  const defaults = isBadge ? staffBadgeDefaults : armbandDefaults;
-  const specs = isBadge ? staffBadgeSpecs : armbandSpecs;
+  const isGlasses = kind === 'glasses';
+  const defaults = isGlasses ? glassesDefaults : isBadge ? staffBadgeDefaults : armbandDefaults;
+  const specs = isGlasses ? glassesSpecs : isBadge ? staffBadgeSpecs : armbandSpecs;
   const unitByKey = new Map(specs.map(([key, , , , , unit]) => [key, unit]));
   let params = { ...defaults, attachMode: 'world' };
   let avatar = null;
@@ -159,10 +195,11 @@ async function mountAccessoryEditor(kind, root, signal) {
   function rebuild() {
     if (!avatar) return;
     disposeAccessory(accessory);
-    accessory = isBadge
+    const head = isGlasses && avatar.getObjectByName('Head');
+    accessory = isGlasses ? buildGlasses({ ...params, attachMode: head ? 'bone' : 'world' }) : isBadge
       ? buildStaffBadge({ ...params, onTextureUpdate: () => viewer?.invalidate() })
       : buildArmband(params);
-    avatar.add(accessory);
+    (head || avatar).add(accessory);
     viewer?.invalidate();
   }
 
@@ -232,8 +269,8 @@ async function mountAccessoryEditor(kind, root, signal) {
         : JSON.stringify({
             schema: 'ww-node-recipe-v1',
             id: kind,
-            label: isBadge ? '工牌' : '袖章',
-            model: isBadge ? 'staff_badge' : 'armband',
+            label: isGlasses ? '眼镜' : isBadge ? '工牌' : '袖章',
+            model: isBadge ? 'staff_badge' : kind,
             parameters: params,
           }, null, 2);
       const blob = new Blob([payload], { type: isGlb ? 'model/gltf-binary' : 'application/json' });
@@ -265,9 +302,9 @@ async function mountAccessoryEditor(kind, root, signal) {
       modelUrl: '/experience/profile-granddaughter.glb',
       allowStatic: true,
       staticPose: true,
-      initialYaw: isBadge ? -8 : 26,
-      portraitHeight: 1.05,
-      target: new Vector3(0, 1.62, 0),
+      initialYaw: isGlasses ? 12 : isBadge ? -8 : 26,
+      portraitHeight: isGlasses ? .87 : 1.05,
+      target: isGlasses ? new Vector3(0, 2.27, .05) : new Vector3(0, 1.62, 0),
       prepareModel(model) {
         model.traverse(node => {
           if (!node.isMesh) return;
