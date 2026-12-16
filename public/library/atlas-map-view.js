@@ -189,7 +189,7 @@ export async function mountAtlasMap(host,{footer,credits,cover=false,country='',
       settings.open=false;
       setAbroad(false);
       abroadSwitch.hidden=!country||theme!=='distribution';
-      setBoundaries(theme!=='distribution');
+      setBoundaries(false);
     }
     const legendHost=legendSlot||scope;
     const legendScroll=legendHost.scrollTop;
@@ -206,7 +206,6 @@ export async function mountAtlasMap(host,{footer,credits,cover=false,country='',
       legendHost.append(legend);
     };
     if(!country){
-      boundarySwitch.hidden=!theme;
       if(!theme)tools.append(settings);
       if(theme==='distribution'){
         button(scope,'‹ 世界地图','返回世界地图',()=>chooseCountry(''));
@@ -243,7 +242,6 @@ export async function mountAtlasMap(host,{footer,credits,cover=false,country='',
       b.setAttribute('aria-pressed',String(key===active));
     }
     if(!cover)link(areaName(country),country==='china'?'#/regions':'#/region/world-'+areaCode(country)+(country==='lithuania'&&!theme&&ltLayer==='county'?'?layer=counties':''));
-    boundarySwitch.hidden=!!outline&&!theme;
     scope.append(settings);
     if(cover&&!theme&&!outline&&country!=='lithuania')renderDivisionLegend();
     if(cover&&country==='lithuania'&&!theme){
@@ -809,7 +807,7 @@ export async function mountAtlasMap(host,{footer,credits,cover=false,country='',
       const parentTint=related?divisionTint(branch.parent.dataset.region,base.paths.indexOf(branch.parent)):null;
       level.paths.forEach((path,index)=>{
         const color=level===base?tint(...divisionTint(path.dataset.region,index)):
-          related?relatedColor(parentTint,index):'#a8cec1';
+          related?relatedColor(parentTint,index):'#d5eae2';
         path.style.setProperty('--area-fill',color);
       });
     }

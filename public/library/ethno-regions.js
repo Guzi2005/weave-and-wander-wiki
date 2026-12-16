@@ -22,7 +22,7 @@ const PALETTE = {
   'xiangxi-qiandongnan': tint(atlasInks.coral,93),
   'dian-xinan': tint(atlasInks.wheat,90),
   'zhenan-mindong': tint(atlasInks.mint,94),
-  'lingnan': tint(atlasInks.apricot,78),
+  'lingnan': tint(atlasInks.wheat,100),
   'chuanxi': tint(atlasInks.mint,79),
   'xinjiang-nanjiang': tint(atlasInks.wheat,83),
   'dongbei-sanjiang': tint(atlasInks.lake,97),

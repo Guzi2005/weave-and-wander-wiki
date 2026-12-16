@@ -1,13 +1,13 @@
 import slots from './atlas-color-index.json' with {type:'json'};
 
-// Six families from the illustrated map and the Wiki category tiles.
-// The slot records both the family and a small variation on the paper tint.
+// Median interior pixels of the WONDERFUL WORLD MAP lettering, excluding
+// the dark edge and paper. The first pass uses the five samples unblended.
 export const atlasInks={
-  mint:'#77cfb0',wheat:'#fac451',lilac:'#b8a0e3',
-  coral:'#f88986',lake:'#7bc6e2',apricot:'#ffa56f'
+  mint:'#92ccb8',wheat:'#e9bb5a',lilac:'#b8a5c7',
+  coral:'#f09177',lake:'#93bccf'
 };
 const palette=Object.values(atlasInks);
-const washes=[86,76,94,80,90,72,98,82,88,74,96,78,92,70,100,84,68,97];
+const washes=[100,90,96,83,93,87,98,85,95,89,99,82,94,86,97,84,92,88,91,81];
 export const tint=(ink,percent)=>`color-mix(in srgb, ${ink} ${percent}%, var(--paper,#faf9f2))`;
 
 export function divisionTint(id,index){
@@ -23,7 +23,7 @@ export function overviewColor(id){
 export function relatedColor([ink,strength],index){
   // Keep sibling variation inside the parent's colour family.
   const offsets=[0,14,-12,7,-18,19,-6,10,-15];
-  const center=Math.max(69,Math.min(80,strength-8));
+  const center=Math.max(72,Math.min(80,strength-15));
   return tint(ink,center+offsets[index%9]+[0,1,-1][Math.floor(index/9)%3]);
 }
 

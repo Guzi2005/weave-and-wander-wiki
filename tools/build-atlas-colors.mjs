@@ -2,18 +2,20 @@
 import fs from 'node:fs';
 import {atlasPaths} from '../public/library/atlas-paths.js';
 import {adminCountries} from '../public/library/adm1.js';
+import {atlasInks} from '../public/library/atlas-colors.js';
 
 const root=new URL('../public/library/',import.meta.url);
 const read=file=>JSON.parse(fs.readFileSync(new URL(file,root)));
 const assigned={};
-// Mint, wheat, lilac, coral, lake, apricot. Keep the overview's large
-// countries recognisable and preserve the rose family for Guizhou.
+// Mint, wheat, lilac, coral, lake. Keep the overview's large countries
+// recognisable and preserve the coral family for Guizhou.
 const anchors={
   'world-643':0,'world-124':0,'world-840':2,'world-304':2,'world-156':3,
-  'world-076':1,'world-356':1,'world-496':1,'world-036':5,'world-398':4,
-  '520000':3,'510000':5,'650000':0,'540000':2,'150000':1
+  'world-076':1,'world-356':1,'world-496':1,'world-036':3,'world-398':4,
+  '520000':3,'510000':1,'650000':0,'540000':2,'150000':1
 };
-const paired=[4,5,4,5,0,3];
+const colors=Object.values(atlasInks).map((_,i)=>i);
+const paired=[4,3,4,1,0];
 let edges=0,conflicts=0;
 function assign(areas,precision){
   const vertices=new Map();
@@ -29,7 +31,7 @@ function assign(areas,precision){
       }
     }
   }
-  const counts=Array(6).fill(0);
+  const counts=colors.map(()=>0);
   const todo=new Set(areas);
   const adjacent=a=>new Set([...a.neighbors].map(n=>n.color).filter(c=>c!=null));
   while(todo.size){
@@ -41,9 +43,9 @@ function assign(areas,precision){
     }
     const used=adjacent(next);
     const cost=i=>counts[i]+(used.has(i)?1000:0)+(used.has(paired[i])?2:0);
-    const color=anchors[next.id]??[0,1,2,3,4,5].sort((a,b)=>cost(a)-cost(b))[0];
+    const color=anchors[next.id]??colors.slice().sort((a,b)=>cost(a)-cost(b))[0];
     next.color=color;
-    assigned[next.id]=color+6*counts[color]++;
+    assigned[next.id]=color+colors.length*counts[color]++;
     todo.delete(next);
     for(const n of next.neighbors)if(n.color!=null){
       edges++;

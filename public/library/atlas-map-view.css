@@ -13,7 +13,7 @@
 /* 有数据的国家：青绿淡染，alpha 叠在纸底上显得通透 */
 .av-face[data-country]{fill:#247d721f}.av-face[data-country],.av-face[data-region]{cursor:pointer}
 .av-world-colors .av-face{fill:var(--world-fill,#fffef9);stroke:#56716c70;stroke-width:.55}
-.av-world-colors .av-face:is(:hover,:focus-visible,.av-selected){fill:var(--world-fill,#fffef9);stroke:#246c65;filter:brightness(.94)}
+.av-world-colors .av-face:is(:hover,:focus-visible,.av-selected){fill:var(--world-fill,#fffef9);stroke:#246c65;filter:saturate(1.45)}
 .av-divisions[data-layer] .av-face{fill:var(--lt-fill);stroke:#5f8a80b3;stroke-width:.9}
 .av-surface:has(.av-divisions[data-layer]) .av-face[data-country=lithuania]{fill:#fbfaf4;stroke:none}
 .av-divisions[data-layer] .av-face:is(:hover,:focus-visible,.av-selected){fill:var(--lt-fill);stroke:#1b635a;stroke-width:1.5}
@@ -38,7 +38,7 @@
 .av-scope button{white-space:nowrap}
 .av-divisions:not([data-layer]) .av-face[data-division]{fill:var(--area-fill,#a8cec1);stroke:#496b6878;stroke-width:.65}
 .av-divisions:not([data-layer]) .av-face[data-division]:is(:hover,:focus-visible,.av-selected){
-  fill:color-mix(in srgb,var(--area-fill,#a8cec1) 85%,#365752);stroke:#27665f;stroke-width:1.2
+  fill:var(--area-fill,#d5eae2);filter:saturate(1.45);stroke:#27665f;stroke-width:1.2
 }
 .av-map:has(.av-surface:active) .av-face{transition:none}
 .av-divisions[data-layer=costume] .av-face{stroke:var(--indigo,#464c83);stroke-width:10;stroke-linecap:round;pointer-events:stroke}
@@ -84,6 +84,6 @@
   background:radial-gradient(circle at 1.44rem 50%,#fff .38rem,transparent .42rem) var(--sage,#247d72)
 }
 /* Point symbols use a thick stroke. Keep these visible when polygon outlines are off. */
-.av-surface.av-hide-boundaries .av-divisions .av-face:not([data-ref]),
-.av-surface.av-hide-boundaries :is(.av-border,.av-lt-excluded,.av-lt-park){stroke:none!important}
-.av-surface.av-hide-boundaries .av-divisions .av-face:is(:hover,:focus-visible,.av-selected){filter:brightness(.93)}
+.av-surface.av-hide-boundaries .av-face:not([data-ref]),
+.av-surface.av-hide-boundaries :is(.rm-world-border,.av-border,.av-lt-excluded,.av-lt-park){stroke:none!important}
+.av-surface.av-hide-boundaries .av-divisions .av-face:is(:hover,:focus-visible,.av-selected){filter:saturate(1.45)}
