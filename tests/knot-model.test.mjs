@@ -54,6 +54,10 @@ test('closed bows keep the two cords separated at sampled crossings',()=>{
       paths.push(points);
     });
     assert.equal(paths.length,2);
+    // A single cord can also pass through itself where it doubles back.
+    for(const path of paths)for(let i=1;i<path.length;i++)for(let j=i+3;j<path.length;j++){
+      assert.ok(contact(path[i-1],path[i],path[j-1],path[j])>=d*.99,name+' self contact '+i+' / '+j);
+    }
     const [a,b]=paths;
     let gap=Infinity;
     for(let i=1;i<a.length;i++)for(let j=1;j<b.length;j++)gap=Math.min(gap,contact(a[i-1],a[i],b[j-1],b[j]));

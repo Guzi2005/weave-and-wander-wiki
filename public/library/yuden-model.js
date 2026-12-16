@@ -1,6 +1,6 @@
 import {seatBow} from './knot-contact.js';
 import {applyHatFit,hatPivotY} from './hat-fit.js';
-import {cordBight,piping} from './cord-knot.js';
+import {cordBight,bowCurve,tailDirection,piping} from './cord-knot.js';
 import * as T from '../vendor/three/build/three.module.js';
 
 const {sin,cos,PI,abs}=Math;
@@ -174,10 +174,10 @@ function makeTie(root,p,side,anchor,thread){
   const draw=piping(root,'YudenTie',thread,49,.005,6);
   const fringe=Array.from({length:p.tassel?9:0},()=>piping(root,'YudenFringe',thread,3,.0016,4));
   const down=v(),radial=v();
-  const bight=cordBight(side,.01,side===1?1:.91);
+  const bight=cordBight(side,.01);
   return ({chin,front,back,rolled,neck},sway,gravity)=>{
     down.copy(gravity);
-    down.x+=sway*.32-side*.13*smoothstep(chin+front+back,.68,1);
+    down.x+=sway*.32;
     down.normalize();
     // Each tie follows its own ear. Pull the tips together only after the
     // flaps arrive, then cross and double back through the loop.
@@ -188,7 +188,7 @@ function makeTie(root,p,side,anchor,thread){
     center.y-=hatPivotY;
     center.applyQuaternion(fit);
     center.x=0;
-    center.z+=.024*depth;
+    center.z+=.009*depth;
     fit.invert();
     // Opposite over/under lanes keep the two cords apart at each crossing.
     const knots=[anchor,...bight.map(({x,y,z})=>{
@@ -196,19 +196,19 @@ function makeTie(root,p,side,anchor,thread){
       target.y+=hatPivotY;
       return target;
     })];
-    const curve=new T.CatmullRomCurve3(knots);
+    const curve=bowCurve(knots,.075);
     // Feed the free end around the loop progressively. Preserve the
     // remaining cord as a hanging tail until the second crossing closes.
     const fed=smoothstep(tension,0,.96);
-    const knotEnd=32*fed;
-    const exit=curve.getPointAt(fed);
+    const knotEnd=38*fed;
+    const exit=curve(fed);
     const path=[anchor];
     const looseLength=lerp(.37,side>0?.101:.124,fed)*p.cordLength;
     // March down from the last secured point. On a folded crown the
     // string slides along the fabric until it clears the brim.
     const folded=front+back+rolled;
-    function drop(origin,step){
-      const point=origin.clone().addScaledVector(down,step);
+    function drop(origin,step,t=1){
+      const point=origin.clone().addScaledVector(tailDirection(down,side,t,fed,fit),step);
       if(folded>.001){
         radial.set(point.x,0,point.z+.012);
         const r=radial.length();
@@ -223,12 +223,12 @@ function makeTie(root,p,side,anchor,thread){
     }
     for(let i=1;i<=48;i++){
       if(i<=knotEnd){
-        path.push(curve.getPointAt(i/32));
+        path.push(curve(i/38));
         continue;
       }
       const origin=i-1<knotEnd?exit:path[i-1];
       const step=looseLength*Math.min(1,i-knotEnd)/(48-knotEnd);
-      path.push(drop(origin,step));
+      path.push(drop(origin,step,(i-knotEnd-1)/(48-knotEnd)));
     }
     return {path,fed,render(){
       draw(path);
@@ -269,7 +269,7 @@ export function buildYuden(params={}){
   function draw(){
     sheet.update(weights,sway);
     const pair=ties.map(tie=>tie(weights,sway,direction));
-    seatBow(pair.map(t=>t.path),.01,pair[0].fed);
+    seatBow(pair.map(t=>t.path),.01,pair[0].fed,38*pair[0].fed);
     for(const tie of pair)tie.render();
     for(const update of details)update(weights,sway,direction);
   }

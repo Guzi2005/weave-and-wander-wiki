@@ -1,4 +1,197 @@
 {
+ "WW-BIB-GB-ABOK-1993": {
+  "aiSections": [
+   "intro",
+   "catalog",
+   "contents"
+  ],
+  "contentsImages": [
+   {
+    "image": "/library/book-covers/ashley-toc-634.webp"
+   },
+   {
+    "image": "/library/book-covers/ashley-toc-635.webp"
+   }
+  ],
+  "toc": [
+   {
+    "title": "绳结概说",
+    "pages": "1"
+   },
+   {
+    "title": "各行业的绳结",
+    "pages": "31"
+   },
+   {
+    "title": "单股止结与末端结",
+    "pages": "83"
+   },
+   {
+    "title": "单股挂绳结",
+    "pages": "93"
+   },
+   {
+    "title": "单股纽扣结",
+    "pages": "101"
+   },
+   {
+    "title": "多股止结与末端结",
+    "pages": "115"
+   },
+   {
+    "title": "多股挂绳结",
+    "pages": "129"
+   },
+   {
+    "title": "双股挂绳结",
+    "pages": "139"
+   },
+   {
+    "title": "手上编制的多股纽扣结",
+    "pages": "155"
+   },
+   {
+    "title": "桌面编制的多股纽扣结",
+    "pages": "165"
+   },
+   {
+    "title": "单环结",
+    "pages": "185"
+   },
+   {
+    "title": "双环与多环结",
+    "pages": "193"
+   },
+   {
+    "title": "套索",
+    "pages": "203"
+   },
+   {
+    "title": "绳中打结",
+    "pages": "207"
+   },
+   {
+    "title": "双套结与其他交叉结",
+    "pages": "213"
+   },
+   {
+    "title": "捆扎结",
+    "pages": "219"
+   },
+   {
+    "title": "土耳其头结",
+    "pages": "227"
+   },
+   {
+    "title": "接绳结",
+    "pages": "257"
+   },
+   {
+    "title": "支索结（多股接绳结）",
+    "pages": "275"
+   },
+   {
+    "title": "挽缆与系固",
+    "pages": "283"
+   },
+   {
+    "title": "横杆与栏杆上的系结（直角受力）",
+    "pages": "289"
+   },
+   {
+    "title": "桅杆、索具和缆绳上的系结（纵向受力）",
+    "pages": "297"
+   },
+   {
+    "title": "木桩、立柱与系缆桩上的系结",
+    "pages": "301"
+   },
+   {
+    "title": "环上的系结",
+    "pages": "307"
+   },
+   {
+    "title": "钩、索环与横栓",
+    "pages": "313"
+   },
+   {
+    "title": "其他固定方法",
+    "pages": "319"
+   },
+   {
+    "title": "特殊场合用结",
+    "pages": "323"
+   },
+   {
+    "title": "绑扎与吊索",
+    "pages": "335"
+   },
+   {
+    "title": "猴拳结与其他包覆结",
+    "pages": "353"
+   },
+   {
+    "title": "平面结",
+    "pages": "361"
+   },
+   {
+    "title": "装饰结",
+    "pages": "383"
+   },
+   {
+    "title": "方结编织",
+    "pages": "399"
+   },
+   {
+    "title": "戏法与谜题",
+    "pages": "405"
+   },
+   {
+    "title": "长接与短接",
+    "pages": "425"
+   },
+   {
+    "title": "眼环插接",
+    "pages": "445"
+   },
+   {
+    "title": "其他插接",
+    "pages": "461"
+   },
+   {
+    "title": "链式编绳与冠结编绳",
+    "pages": "471"
+   },
+   {
+    "title": "编辫",
+    "pages": "487"
+   },
+   {
+    "title": "立体编绳",
+    "pages": "501"
+   },
+   {
+    "title": "实用船绳工艺",
+    "pages": "511"
+   },
+   {
+    "title": "装饰性船绳工艺（绳结应用）",
+    "pages": "549"
+   },
+   {
+    "title": "参考书目",
+    "pages": "593"
+   },
+   {
+    "title": "术语表",
+    "pages": "597"
+   },
+   {
+    "title": "索引",
+    "pages": "607"
+   }
+  ]
+ },
  "WW-BIB-FCW-1989": {
   "contributors": [
    {

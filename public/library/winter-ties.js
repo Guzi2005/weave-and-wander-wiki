@@ -1,7 +1,7 @@
 import {seatBow} from './knot-contact.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {hatPivotY} from './hat-fit.js';
-import {cordBight,piping} from './cord-knot.js';
+import {cordBight,bowCurve,tailDirection,piping} from './cord-knot.js';
 
 const {clamp,lerp,smoothstep}=T.MathUtils;
 const v=(...args)=>new T.Vector3(...args);
@@ -78,7 +78,7 @@ export function winterTies(group,p,fold){
     const draw=piping(group,'BuryatChinTie'+side,thread,65,diameter/2,8);
     const mesh=group.children.at(-1);
     mesh.visible=false;
-    return {side,draw,mesh,eye:v(),path:Array.from({length:65},()=>v()),bight:cordBight(side,diameter,side>0?1:.88)};
+    return {side,draw,mesh,eye:v(),path:Array.from({length:65},()=>v()),bight:cordBight(side,diameter,true)};
   });
   const middle=v(),gravity=v(0,-1,0),last=v(),down=v(),orientation=new T.Quaternion();
   let speed=0,sway=0;
@@ -106,27 +106,27 @@ export function winterTies(group,p,fold){
     inverse.copy(group.quaternion).invert();
     middle.add(v(0,-.036,.018).applyQuaternion(inverse));
     const pull=smoothstep(t,.69,.969),feed=smoothstep(t,.91,1);
-    for(const {side,draw,mesh,eye,path,bight} of cords){
+    for(const {side,mesh,eye,path,bight} of cords){
       mesh.visible=true;
       // Bring the free cords together below the face, then make the knot.
       const start=eye.clone().lerp(middle,pull);
       start.y-=.042*Math.sin(Math.PI*pull);
-      const knot=new T.CatmullRomCurve3([eye,...bight.map(b=>b.clone().applyQuaternion(inverse).add(start))]);
+      const knot=bowCurve([eye,...bight.map(b=>b.clone().applyQuaternion(inverse).add(start))],.20);
       const end=lerp(.13,1,feed)*pull;
-      const count=48*end;
-      const exit=knot.getPointAt(end);
-      down.copy(gravity).add(v(sway*.38-side*.22*pull,0,.09)).normalize();
+      const count=46*end;
+      const exit=knot(end);
+      down.copy(gravity).add(v(sway*.38,0,.035)).normalize();
       const loose=unroll*lerp(.232,(side>0?.082:.105)*tails,feed);
       for(let i=0;i<=64;i++){
-        if(i<=count)knot.getPointAt(i/48,path[i]);
+        if(i<=count)knot(i/46,path[i]);
         else{
-          const u=(i-count)/(64-count);
-          path[i].copy(exit).addScaledVector(down,loose*u);
-          path[i].x+=side*.014*Math.sin(u*Math.PI)*unroll;
+          const u=Math.max(0,i-count-1)/(64-count);
+          const previous=i-1<count?exit:path[i-1];
+          path[i].copy(previous).addScaledVector(tailDirection(down,side,u,feed,inverse),loose*Math.min(1,i-count)/(64-count));
         }
       }
     }
-    seatBow(cords.map(c=>c.path),diameter,feed);
+    seatBow(cords.map(c=>c.path),diameter,feed,46*lerp(.13,1,feed)*pull);
     for(const cord of cords)cord.draw(cord.path);
     return true;
   }

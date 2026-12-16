@@ -12,15 +12,42 @@ export function stopperGeometry(radius){
   return new T.TubeGeometry(new T.CatmullRomCurve3(points),72,radius*.21,7,false);
 }
 
-// Opposite ends pass under the other bight before turning through the centre.
-// Coordinates are in cord diameters, with +z pointing away from the wearer.
-export function cordBight(sign,diameter,loop=1){
-  const lane=sign*.52;
-  return [[1.4,.2,1],[.1,.1,1.85+lane],[-2,1.65,2.6],
-    [-5.8*loop,2.45*loop,3.3],[-7.1*loop,.7,4.15],[-5.3*loop,-.5,4.4],
-    [-1.3,-.34,4.25],[.45,.58,3.73-lane],[1.35,.12,4.5],
-    [.95,-1.12,4.7],[-.75,-1.33,4.85+lane],[-2,-2.7,4.32]]
-    .map(([x,y,z])=>new T.Vector3(x*sign,y,z).multiplyScalar(diameter));
+// Local coordinates in diameters. The two standing parts cross behind
+// the ears. A doubled strand returns through the throat; its mate wraps
+// over it in front. Keep different handedness for the two half turns.
+export function cordBight(sign,diameter,winter=false){
+  const long=sign>0;
+  const reach=(winter?6.45:5.1)*(long?1:.85);
+  const sag=(winter?1.85:1.18)+(long?.38:-.32);
+  const roll=long?.54:-.36;
+  const lane=sign*.54;
+  return [
+    [1.62,.35,.25],[.05,.05,.78+lane],[-1.05,-.28,.96],
+    [-1.24,.58,1.85],[-.58,1,2.32],[.54,.83,2.48+lane],
+    [1.45,.4,2.56],[reach*.72,1.16-sag*.48,2.65+roll],
+    [reach,1.04-sag,3.2+roll],[reach+.26,-.03-sag,3.72+roll],
+    [reach-.51,-1.03-sag,4.05+roll],[reach*.63,-1.03-sag*.79,3.93],
+    [1.28,-.44,3.05],[.28,-.48,2.45+lane],[-.84,-.72,2.99],
+    [-.88,.08,3.88],[-.46,.91,3.95],[.42,.62,4.48+lane],
+    [.59,-.49,4.49+lane],[1.03,-1.32,4.16],[1.6,-2.07,3.91]
+  ].map(([x,y,z])=>new T.Vector3(x*sign,y,z).multiplyScalar(diameter));
+}
+
+// Reserve samples for the tight turns regardless of the distance between
+// the eyelets. Split by arc length so the long approach stays under tension.
+export function bowCurve(controls,lead){
+  const curve=new T.CatmullRomCurve3(controls);
+  const lengths=curve.getLengths();
+  const first=lengths[Math.round(curve.arcLengthDivisions/(controls.length-1))]/lengths.at(-1);
+  return (t,target)=>curve.getPointAt(t<lead?first*t/lead:Math.min(1,first+(1-first)*(t-lead)/(1-lead)),target);
+}
+
+// The bend at the exit relaxes into gravity over the first few diameters.
+export function tailDirection(down,side,t,feed,rotation){
+  const vector=down.clone();
+  const bend=new T.Vector3(side*(.78*Math.exp(-t*4)+.05),0,-.26*Math.exp(-t*3)+.07);
+  if(rotation)bend.applyQuaternion(rotation);
+  return vector.addScaledVector(bend,feed).normalize();
 }
 
 const {sin,cos,PI,abs}=Math;

@@ -141,3 +141,14 @@ test('管理员修整的封面在资料库刷新后保留，不沿用临时书�
     assert.equal(record.media.length,1);
   }finally{store.cleanup();}
 });
+
+test('阿什利绳结大全按修订本著录并保留图版、目录和第 101 页出处',async()=>{
+  const {includePrintBook}=await import('../public/library/uyghur-print-book.js');
+  const data={...fixture,records:[...fixture.records]};
+  includePrintBook(data);includePrintBook(data);
+  const rows=data.records.filter(r=>r.id==='WW-BIB-GB-ABOK-1993');
+  assert.equal(rows.length,1);
+  assert.ok(isShelfBook(rows[0]));
+  const html=createAssetPreview(data).render('asset:'+rows[0].id);
+  for(const token of ['1993','0-571-09659-X','ashley-1993.webp','ashley-toc-634.webp','ashley-toc-635.webp','Ashley_Book_Knots.pdf#page=101','单股纽扣结','装饰结','data-ai-section="WW-BIB-GB-ABOK-1993:intro"'])assert.ok(html.includes(token),token);
+});

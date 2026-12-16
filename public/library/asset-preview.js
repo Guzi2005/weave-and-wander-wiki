@@ -384,6 +384,9 @@ export function createAssetPreview(data){
       rows.push(`<dt>所属支系</dt><dd><a href="${escape(region.branchHref)}">${escape(ethnicHeading(region.branchHref.split('/').pop(),region.branchLabel))}</a></dd>`);
     if(region?.readerPath==='/assets/books/liangshan-yi/book.pdf')
       rows.push(`<dt>全文</dt><dd><a href="${region.readerPath}" target="_blank" rel="noopener">在线阅读原书（PDF）</a></dd>`);
+    if(!catalog&&!region?.readerPath&&/^https:\/\/[^?#]+\.pdf(?:[?#]|$)/i.test(region?.url||'')){
+      rows.push(`<dt>全文</dt><dd><a href="${escape(region.url)}" target="_blank" rel="noopener noreferrer">在线阅读原书（PDF）</a></dd>`);
+    }
     rows.push(archiveNumber(item.record));
     const evidence=(entry?.imprints||[]).map(({image})=>
       `<details><summary>版权页</summary><a href="${escape(image)}" target="_blank" rel="noopener"><img class="ap-imprint" src="${escape(image)}" alt="版权页" loading="lazy"></a></details>`).join('');

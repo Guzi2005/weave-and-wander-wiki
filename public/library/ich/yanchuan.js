@@ -25,8 +25,8 @@ export function renderTechnique({view,el,setNavCurrent,pathPart}){
       section('sources','参考资料与注释',el('ol',{id:'knot-sources'},[
         ['https://www.yantai.gov.cn/col/col57589/art/2026/art_846a02dbcc65400db59522c153971276.html','烟台市博物馆《文博学堂 · 非遗盘扣》'],
         ['https://www.zzgx.gov.cn/qndt/5007184.jhtml','郑州高新区 · 传统绳结艺术（陈妹珍）'],
-        ['https://www.paracordplanet.com/content/Ashley_Book_Knots.pdf#page=101','Clifford W. Ashley, The Ashley Book of Knots, #599、#629']
-      ].map(([href,title])=>el('li',{},[link(href,title)]))))
+        ['#/asset/WW-BIB-GB-ABOK-1993','Clifford W. Ashley《阿什利绳结大全》第 599、629 号']
+      ].map(([href,title])=>el('li',{},[link(href,title),...(href==='#/asset/WW-BIB-GB-ABOK-1993'?[' · ',link('https://www.paracordplanet.com/content/Ashley_Book_Knots.pdf#page=101','原书第 101 页')]:[])]))))
     ]:[
       el('div',{class:'ich-craft-windows'},techniques.filter(t=>t.parent===row.id).map(t=>el('a',{class:'ich-craft-window',href:t.href},[
         el('span',{class:'ich-craft-aperture'},[el('img',{src:t.cover,alt:'',width:256,height:256})]),el('span',{text:t.title})
