@@ -9,7 +9,7 @@ const aliases={
 const translators={'WW-BIB-RSZW-2018':'林苑','WW-BIB-RBCTSMX-2025':'邱香凝','WW-BIB-RBCTS-2019':'陶然'};
 const roles={'WW-BIB-ZGYSMC-1997':'主编','WW-BIB-LSBF-2006':'主编','WW-BIB-GZCXZF-1959':'编著','WW-BIB-CZXYY-1988':'编著'};
 
-function makeRecord({id,title,author,publisher,year,isbn,tag,url,coverSource,setISBN,language,translator,annotation,editionNote}) {
+function makeRecord({id,title,author,publisher,year,isbn,tag,url,coverSource,setISBN,setCover,language,translator,annotation,editionNote}) {
   const original=id==='WW-BIB-GSZM';
   const set=setISBN||/^WW-BIB-(ZGWYTD|FSZH|ZGLYHB)-/.test(id);
   const role=id.startsWith('WW-BIB-HJK-')?'编绘':roles[id];
@@ -26,14 +26,14 @@ function makeRecord({id,title,author,publisher,year,isbn,tag,url,coverSource,set
     '语言：'+({ja:'日语',en:'英语',zh:'中文'})[lang]
   ].filter(Boolean).join('\n');
   const path=original?'/assets/zotero-c2vl4pnk.webp':'/library/book-covers/textiles/'+id+'.webp';
-  const jacket=!coverSource&&!original;
+  const coverNote=!coverSource&&!original?'本站题签':setCover?'套书书影':'';
   return {
     id,title,collection_id:'costume_books',record_type:'object',category:'其他',revision:1,
     ...(aliases[id]&&{names:aliases[id].map(text=>({lang:'zh-Hans',text}))}),
     status:url&&year&&publisher?'已整理':'待整理',date_text:year,notes,tagIds:tag?[tags[tag]]:[],
     source:{title,author,year,language:lang},catalogUrl:url,coverSource,
-    media:[{role:'source',path,label:'《'+title+'》'+(jacket?'本站题签':'封面')}],
-    ...(jacket&&{coverNote:'本站题签'})
+    media:[{role:'source',path,label:'《'+title+'》'+(coverNote||'封面')}],
+    ...(coverNote&&{coverNote})
   };
 }
 

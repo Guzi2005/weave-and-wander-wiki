@@ -45,7 +45,30 @@ test('英文书和待核旧书保留原语种、注译者及分册信息',()=>{
   assert.equal(find('Everyday Folk').source.language,'en');
   assert.match(find('髹饰录').notes,/注译：北京国之学/);
   assert.match(find('中国纹样全集').notes,/全套共用/);
-  assert.equal(find('蝴蝶图案资料').status,'待整理');
-  assert.doesNotMatch(find('蝴蝶图案资料').notes,/出版年：/);
+  assert.equal(find('蝴蝶图案资料').source.year,'1984');
+  assert.match(find('蝴蝶图案资料').notes,/出版年：1984/);
+  for(const row of titles.filter(b=>!b.year)){
+    const pending=db.records.find(b=>b.id===row.id);
+    assert.equal(pending.status,'待整理');
+    assert.doesNotMatch(pending.notes,/出版年：/);
+  }
   assert.notEqual(find('蝴蝶图案资料').id,find('蝴蝶图案').id);
+});
+
+test('英文新增书目以 ISBN 命中，区分单册封面、套书书影与题签',()=>{
+  const db={records:[]};
+  includePrintBook(db);
+  for(const [isbn,author] of [['9780884210764','Millie Hines'],['9781612619187','Suzanne Henley']]){
+    const matches=db.records.filter(b=>bookIndexMatches(bookIndexEntry(b),{isbn}));
+    assert.equal(matches.length,1);
+    assert.equal(matches[0].source.author,author);
+    assert.equal(matches[0].source.language,'en');
+    assert.match(matches[0].coverSource,/^https:\/\//);
+    assert.equal(matches[0].coverNote,undefined);
+  }
+  for(const row of titles){
+    const book=db.records.find(b=>b.id===row.id);
+    if(row.setCover)assert.equal(book.coverNote,'套书书影');
+    if(row.coverSource)assert.notEqual(book.coverNote,'本站题签');
+  }
 });

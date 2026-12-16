@@ -374,7 +374,8 @@
     "isbn": "9787308182638",
     "tag": "图鉴画册",
     "url": "https://www.megbook.com.hk/mall/detail.jsp?proID=3247944",
-    "editionNote": "总主编：赵丰"
+    "editionNote": "总主编：赵丰",
+    "coverSource": "https://images.isbndb.com/covers/1692283484790.jpg"
   },
   {
     "id": "WW-BIB-ZGZJDQ-SC-2014",
@@ -385,7 +386,10 @@
     "isbn": "9787518007257",
     "tag": "",
     "url": "https://www.megbook.com.tw/mall/detail.jsp?proID=2475551",
-    "setISBN": true
+    "setISBN": true,
+    "editionNote": "书影为全套外观。",
+    "setCover": true,
+    "coverSource": "https://booklibimg.kfzimg.com/data/book_lib_img_v2/isbn/1/ebc2/ebc22d245ada99d94bc6796609600bd8_0_1_300_300.jpg"
   },
   {
     "id": "WW-BIB-ZZCTBK-2009",
@@ -395,7 +399,8 @@
     "year": "2009",
     "isbn": "9787811206906",
     "tag": "图鉴画册",
-    "url": "https://bkso.baidu.com/item/%E7%BA%B9%E7%AB%A0%E6%8F%92%E5%9B%BE%E7%99%BE%E7%A7%91/6800967"
+    "url": "https://bkso.baidu.com/item/%E7%BA%B9%E7%AB%A0%E6%8F%92%E5%9B%BE%E7%99%BE%E7%A7%91/6800967",
+    "coverSource": "https://images.isbndb.com/covers/4578553484969.jpg"
   },
   {
     "id": "WW-BIB-ZGGDMS-MJXH",
@@ -405,7 +410,8 @@
     "year": "",
     "isbn": "",
     "tag": "图鉴画册",
-    "url": "https://www.sina.cn/news/detail/5320557293734239.html"
+    "url": "https://item.jd.com/11628407.html",
+    "coverSource": "https://img30.360buyimg.com/n1/jfs/t1147/34/382286185/305496/9210cc91/551bccf2N9e8cc0e5.jpg"
   },
   {
     "id": "WW-BIB-ZGYS-2013",
@@ -415,7 +421,8 @@
     "year": "2013",
     "isbn": "9787506061452",
     "tag": "色彩",
-    "url": "https://megbook.com.tw/mall/detail.jsp?proID=2072517"
+    "url": "https://megbook.com.tw/mall/detail.jsp?proID=2072517",
+    "coverSource": "https://img.megbook.hk/upload/mall/productImages/13/20/23255341.jpg"
   },
   {
     "id": "WW-BIB-WSZM-2023",
@@ -425,27 +432,31 @@
     "year": "2023",
     "isbn": "9787522515267",
     "tag": "",
-    "url": "https://opac.uibe.edu.cn/opac/book/5341c864f1b9df94e668533de261af3c"
+    "url": "https://opac.uibe.edu.cn/opac/book/5341c864f1b9df94e668533de261af3c",
+    "coverSource": "https://images.isbndb.com/covers/10498533484866.jpg"
   },
   {
     "id": "WW-BIB-ZGSCWYS",
     "title": "中国丝绸纹样史",
     "author": "回顾",
-    "publisher": "",
-    "year": "",
+    "publisher": "黑龙江美术出版社",
+    "year": "1990",
     "isbn": "",
     "tag": "",
-    "url": "https://www.sina.cn/news/detail/5320557293734239.html"
+    "url": "https://book.kongfz.com/849215/9955847706/",
+    "coverSource": "https://www0.kfzimg.com/sw/is3/261120/b8Fq/ab4e4f48df3330e5-mn_b.jpg"
   },
   {
     "id": "WW-BIB-ZGHBTA-1988",
     "title": "中国花边图案",
     "author": "袁振洪、袁宇",
-    "publisher": "萬里書店",
+    "publisher": "南天書局",
     "year": "1988",
     "isbn": "",
     "tag": "图鉴画册",
-    "url": "https://ci.nii.ac.jp/ncid/BA30717868"
+    "url": "https://ci.nii.ac.jp/ncid/BA30717868",
+    "editionNote": "书影为南天書局 1988 年翻印本，原版由萬里書店出版。",
+    "coverSource": "https://www0.kfzimg.com/sw/is3/260415/9cGU/a02881a84897a1d6-eG_b.jpg"
   },
   {
     "id": "WW-BIB-RLYRS-1975",
@@ -467,7 +478,8 @@
     "isbn": "9781446313398",
     "tag": "工艺教程",
     "url": "https://www.searchpress.com/book/9781446313398/everyday-folk",
-    "language": "en"
+    "language": "en",
+    "coverSource": "https://images.isbndb.com/covers/26129403482702.jpg"
   },
   {
     "id": "WW-BIB-MJCX-2005",
@@ -488,17 +500,19 @@
     "year": "1957",
     "isbn": "",
     "tag": "图鉴画册",
-    "url": "https://lihuams.com/zg-xiqu-fuzhuang-tu.html"
+    "url": "https://lihuams.com/zg-xiqu-fuzhuang-tu.html",
+    "coverSource": "https://www0.kfzimg.com/20120607/2593038/21178LBLam0_b.jpg"
   },
   {
     "id": "WW-BIB-GDSS",
     "title": "古代首饰",
     "author": "张道一、保彬、江苏省工艺美术培训班",
-    "publisher": "",
-    "year": "",
+    "publisher": "江苏省轻工业局",
+    "year": "1974",
     "isbn": "",
     "tag": "",
-    "url": "https://shop.kongfz.com/843946/new/0_50_0_0_7_putDate_asc_0_0/"
+    "url": "https://book.kongfz.com/843946/10000946562/",
+    "coverSource": "https://www0.kfzimg.com/sw/is3/260506/1VbVl/acec5529d82bfdd6-Eq_b.jpg"
   },
   {
     "id": "WW-BIB-CSJY-1986",
@@ -518,7 +532,8 @@
     "year": "1954",
     "isbn": "",
     "tag": "图鉴画册",
-    "url": "https://opac.sta.edu.cn/book/23033?flag=printer&view=simple"
+    "url": "https://opac.sta.edu.cn/book/23033?flag=printer&view=simple",
+    "coverSource": "https://www0.kfzimg.com/sw/kfz-cos/kfzimg/fdeaabbd/2c526d204c20d67a_b.jpg"
   },
   {
     "id": "WW-BIB-ZHYSTD-JX-2009",
@@ -528,8 +543,9 @@
     "year": "2009",
     "isbn": "9787545205251",
     "tag": "图鉴画册",
-    "url": "https://books.jccnet.jp/?pid=64499018",
-    "setISBN": true
+    "url": "https://ndlsearch.ndl.go.jp/books/R100000136-I1971712334831504670",
+    "setISBN": true,
+    "coverSource": "https://lihuams.com/wp-content/uploads/2022/05/zgctzxwy-2.jpg"
   },
   {
     "id": "WW-BIB-ZGWYQJ-SYMQ-2009",
@@ -540,7 +556,10 @@
     "isbn": "9787533027735",
     "tag": "图鉴画册",
     "url": "https://books.google.com/books/about/%E4%B8%AD%E5%9B%BD%E7%BA%B9%E6%A0%B7%E5%85%A8%E9%9B%86_%E5%AE%8B_%E5%85%83_%E6%98%8E_%E6%B8%85%E5%8D%B7.html?id=xmn7pwAACAAJ",
-    "setISBN": true
+    "setISBN": true,
+    "editionNote": "书影为全套外观。",
+    "setCover": true,
+    "coverSource": "https://images.isbndb.com/covers/3280053484870.jpg"
   },
   {
     "id": "WW-BIB-SJZSWYTD-2021",
@@ -562,7 +581,8 @@
     "year": "1980",
     "isbn": "",
     "tag": "图鉴画册",
-    "url": "https://files.sciengine.com/pdfs/1001-7003/A1BB34FE71144106A6625B64ED94771A.pdf#page=5"
+    "url": "https://files.sciengine.com/pdfs/1001-7003/A1BB34FE71144106A6625B64ED94771A.pdf#page=5",
+    "coverSource": "https://www.kosho.or.jp/upload/save_image/30000260/20241021101422164603_7b6a9e76a9fd26059523dc624786fe80.jpg"
   },
   {
     "id": "WW-BIB-JOGA-1977",
@@ -581,40 +601,47 @@
     "title": "蝴蝶图案资料",
     "author": "喜野",
     "publisher": "",
-    "year": "",
+    "year": "1984",
     "isbn": "",
     "tag": "图鉴画册",
-    "url": ""
+    "url": "https://club.chaoxing.com/ebook/list_3368_publishedDate_page_100.html?vip=false",
+    "editionNote": "据超星书目，出版社待核。",
+    "coverSource": "https://cover1.chaoxing.com/coverNew/CoverNew.dll?iid=656563666464636c6d67a09b5a979c95a3ac9da29b3938363632383434"
   },
   {
     "id": "WW-BIB-GWSYMS-1",
     "title": "国外实用美术资料 1·花边",
-    "author": "",
-    "publisher": "",
-    "year": "",
+    "author": "赵云、李建中",
+    "publisher": "上海翻译出版公司",
+    "year": "1987",
     "isbn": "",
     "tag": "图鉴画册",
-    "url": "https://shop.kongfz.com/1351/cat_4/"
+    "url": "https://book.kongfz.com/1351/10391516019/",
+    "coverSource": "https://www0.kfzimg.com/sw/is3/260820/6b5/7d7cb115fcee9e6c-Fl_b.jpg"
   },
   {
     "id": "WW-BIB-ZGGMZMJTAJ",
     "title": "中国各民族民间图案集",
     "author": "王端",
     "publisher": "",
-    "year": "",
+    "year": "1953",
     "isbn": "",
     "tag": "图鉴画册",
-    "url": "https://shop.kongfz.com/202170/all/0_50_0_0_2_newItem_desc_0_0/"
+    "url": "https://book.kongfz.com/202170/10722332905/",
+    "coverSource": "https://www0.kfzimg.com/sw/is3/261202/P449/87facfdc7d940ec3-tB_b.jpg",
+    "editionNote": "据旧书著录，出版社待核。"
   },
   {
     "id": "WW-BIB-WYJ",
     "title": "纹样集",
     "author": "王端",
     "publisher": "",
-    "year": "",
+    "year": "1954",
     "isbn": "",
     "tag": "图鉴画册",
-    "url": "https://www.sina.cn/news/detail/5320557293734239.html"
+    "url": "https://club.chaoxing.com/ebook/list_3368_publishedDate_page_116.html?vip=false",
+    "editionNote": "据超星书目，出版社待核。",
+    "coverSource": "https://cover1.chaoxing.com/coverNew/CoverNew.dll?iid=626260686664606167699d9857949992a0a99a9f983436313637373231"
   },
   {
     "id": "WW-BIB-FXTA",
@@ -631,10 +658,12 @@
     "title": "图案纹样集",
     "author": "田兆琪",
     "publisher": "",
-    "year": "",
+    "year": "1981",
     "isbn": "",
     "tag": "图鉴画册",
-    "url": "https://www.sina.cn/news/detail/5320557293734239.html"
+    "url": "https://club.chaoxing.com/ebook/list_3368_publishedDate_page_108.html?vip=false",
+    "editionNote": "据超星书目，出版社待核。",
+    "coverSource": "https://cover1.chaoxing.com/coverNew/CoverNew.dll?iid=65656369676a636b6c65a09b5a979c95a3ac9da29b3938363632383434"
   },
   {
     "id": "WW-BIB-ZGLDZSWY-2",
@@ -645,7 +674,8 @@
     "isbn": "",
     "tag": "图鉴画册",
     "url": "https://ci.nii.ac.jp/ncid/BN11133715",
-    "editionNote": "1988–1989 为全套出版时间"
+    "editionNote": "1988–1989 为全套出版时间",
+    "coverSource": "https://www0.kfzimg.com/sw/kfz-cos/kfzimg/afafafea/5c5ac28c5c4d430e_b.jpg"
   },
   {
     "id": "WW-BIB-ZGLDYW-2010",
@@ -666,7 +696,8 @@
     "year": "2010",
     "isbn": "9787115229748",
     "tag": "图鉴画册",
-    "url": "https://p-cloud.lib.ustc.edu.cn/showpage.do?METAID=51333&status=show"
+    "url": "https://p-cloud.lib.ustc.edu.cn/showpage.do?METAID=51333&status=show",
+    "coverSource": "https://images.isbndb.com/covers/10082893484721.jpg"
   },
   {
     "id": "WW-BIB-YLGFS-1984",
@@ -676,17 +707,19 @@
     "year": "1984",
     "isbn": "",
     "tag": "图鉴画册",
-    "url": "https://www.toyo-bunko.org/chinacat/ChinaQueryResultNDC.php?ndc=38.31&prevcatname=%E5%85%83%E4%BD%8D%E7%BD%AE&prevcaturl=C300_index.html"
+    "url": "https://www.toyo-bunko.org/chinacat/ChinaQueryResultNDC.php?ndc=38.31&prevcatname=%E5%85%83%E4%BD%8D%E7%BD%AE&prevcaturl=C300_index.html",
+    "coverSource": "https://img30.360buyimg.com/n1/jfs/t1/570301/31/6607/66651/6af038b7F6f6cc032/00831e01e08720a2.jpg"
   },
   {
     "id": "WW-BIB-ZGMDW",
     "title": "中国牡丹纹图谱",
     "author": "陈鲁夏、谭红丽",
     "publisher": "北京工艺美术出版社",
-    "year": "",
+    "year": "2000",
     "isbn": "9787805263915",
     "tag": "图鉴画册",
-    "url": "https://www.iberlibro.com/9787805263915/7805263914/plp"
+    "url": "https://www.isbnsearch.org/isbn/9787805263915",
+    "coverSource": "https://images.isbndb.com/covers/1320223484967.jpg"
   },
   {
     "id": "WW-BIB-ZGLDNW-1985",
@@ -706,7 +739,8 @@
     "year": "1986",
     "isbn": "",
     "tag": "",
-    "url": "https://www.bhlib.cn/d/file/2023-11-10/c14f11b1ad569299897f3f428023e3de.pdf#page=10"
+    "url": "https://eco-books.ocnk.net/product/4757",
+    "coverSource": "https://www.kosho.or.jp/upload/save_image/12070545/74819639_small.jpg"
   },
   {
     "id": "WW-BIB-MQJDFS-2020",
@@ -716,7 +750,8 @@
     "year": "2020",
     "isbn": "9787122357755",
     "tag": "教科书",
-    "url": "https://www.megbook.com.hk/mall/detail.jsp?proID=3511913"
+    "url": "https://www.megbook.com.hk/mall/detail.jsp?proID=3511913",
+    "coverSource": "https://img.megbook.hk/upload/mall/productImages/21/56/9787122357755.jpg"
   },
   {
     "id": "WW-BIB-JMTZ-2018",
@@ -726,7 +761,8 @@
     "year": "2018",
     "isbn": "9787570101634",
     "tag": "",
-    "url": "https://www.megbook.com.tw/mall/detail.jsp?proID=3163515"
+    "url": "https://www.megbook.com.tw/mall/detail.jsp?proID=3163515",
+    "coverSource": "https://img.megbook.hk/upload/mall/productImages/18/12/9787570101634.jpg"
   },
   {
     "id": "WW-BIB-XSL",
@@ -750,5 +786,29 @@
     "url": "https://www.cssn.cn/kgxc/kgxc_kghs/202207/t20220728_5430901.shtml",
     "coverSource": "https://img3.doubanio.com/view/subject/l/public/s33741360.jpg",
     "translator": "颜海英、田天、刘子信"
+  },
+  {
+    "id": "WW-BIB-TMWDB-1979",
+    "title": "The Most Wonderful Dollhouse Book",
+    "author": "Millie Hines",
+    "publisher": "Butterick Publishing",
+    "year": "1979",
+    "isbn": "9780884210764",
+    "tag": "工艺教程",
+    "url": "https://openlibrary.org/books/OL4724162M/The_most_wonderful_dollhouse_book",
+    "language": "en",
+    "coverSource": "https://m.media-amazon.com/images/I/51olieLk0tL.jpg"
+  },
+  {
+    "id": "WW-BIB-BBB-2018",
+    "title": "Bead by Bead: The Ancient Way of Praying Made New",
+    "author": "Suzanne Henley",
+    "publisher": "Paraclete Press",
+    "year": "2018",
+    "isbn": "9781612619187",
+    "tag": "",
+    "url": "https://books.google.com/books/about/Bead_by_Bead.html?id=QvHYswEACAAJ",
+    "language": "en",
+    "coverSource": "https://covers.openlibrary.org/b/isbn/1612619185-L.jpg?default=false"
   }
 ]
