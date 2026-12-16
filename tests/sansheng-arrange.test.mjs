@@ -33,7 +33,7 @@ test('环排 · 保持朝向只改变位置，整组环排可撤去且不会放�
   assert.deepEqual(fixed[0].slice(0,4),fixed[step].slice(0,4));
   assert.notDeepEqual(fixed[0].slice(4),fixed[step].slice(4));
   assert.deepEqual(compile(syntax(copy)),copy);
-  assert.deepEqual(arrange(copy,tile.id,'plain')[0],r);
+  assert.deepEqual(arrange(copy,tile.id,'plain')[0],arrange(r,tile.id,'plain')[0]);
   delete ring.outer;assert.throws(()=>parsePattern(copy),/48/);
 });
 

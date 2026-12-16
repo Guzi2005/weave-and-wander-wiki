@@ -19,7 +19,10 @@ export function timeline(recipe){
     if(seen.has(n.id))return;
     seen.add(n.id);
     if(n.op==='tile'||n.op==='stitch')view=n.id;
-    for(const id of n.inputs)visit(byId.get(id),view);
+    const single=byId.get(view)?.single;
+    for(const id of single&&n.infill?n.inputs.slice(0,1):n.inputs)visit(byId.get(id),view);
+    if(single&&n.infill)return;
+    if(n.op==='tile'&&single){add(n,view,'单枚纹样',360);return}
     if(n.op==='tile'){
       const name=rules.find(([id])=>id===n.rule)[1];
       const {steps:ops}=ruleProgram(n.rule,n.settings?.[n.rule]?.brick,n.settings?.[n.rule]?.corners);
@@ -36,7 +39,7 @@ export function timeline(recipe){
       path:'沿路径 · '+n.copies+' 份',scatter:'布点 · '+n.points?.length+' 处',radial:'环列 · '+n.copies+' 份',
       stitch:n.axis==='z'?'图层叠加':n.frame?'拼接 · 双侧镜像':n.axis==='y'?'上下拼接':'左右拼接'
     }[n.op]||operators[n.op];
-    add(n,view,label,({motif:500,pose:700,merge:310,path:1450,scatter:1350,radial:1150,stitch:1250,out:1100})[n.op]||640);
+    add(n,view,n.label||label,({motif:500,pose:700,merge:310,path:1450,scatter:1350,radial:1150,stitch:1250,out:1100})[n.op]||640);
   }
   visit(out,plane.id);
   return {steps,duration};
@@ -53,6 +56,7 @@ function film(recipe,canvas){
       const n=byId.get(id),spec=layout(recipe,n);
       const program=n.op==='tile'?ruleProgram(n.rule,n.settings?.[n.rule]?.brick,n.settings?.[n.rule]?.corners):null;
       const position=m=>[...point(spaced(spec,m),spec.d.s),...m.slice(0,4)];
+      if(program&&n.single){program.marks.length=1;program.steps.length=0}
       const positions=program?.marks.map(m=>{
         const p=position(m);
         if(spec.stagger){
@@ -90,7 +94,11 @@ function film(recipe,canvas){
     const target=Math.min(w*.89/(sx*xmax),h*.82/(sy*ymax));
     const left=-sx*target*xmax/2,top=-sy*target*ymax/2;
     function repeat(layer,x,y,rw,rh){
-      const bitmap=image(step.view,layer),pattern=output.createPattern(bitmap,'repeat');
+      const bitmap=image(step.view,layer);
+      if(tile.single){
+        if(layer==='art'){output.drawImage(bitmap,left,top,width*target,height*target);return}
+      }
+      const pattern=output.createPattern(bitmap,'repeat');
       pattern.setTransform(new DOMMatrix().translate(left,top)
         .scale(width*target/bitmap.width,height*target/bitmap.height));
       output.fillStyle=pattern;output.fillRect(x,y,rw,rh);

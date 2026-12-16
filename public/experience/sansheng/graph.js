@@ -68,6 +68,7 @@ export function arrange(recipe,id,mode){
     tile.inputs=[source.inputs[0]];
     if(!copy.nodes.some(n=>n.inputs.includes(source.id)))copy.nodes=copy.nodes.filter(n=>n!==source);
   }
+  if(mode==='plain'||mode==='offset')delete tile.single;
   if(mode==='offset'){
     tile.stagger=tile.stagger||50;
   }else delete tile.stagger;
@@ -272,7 +273,7 @@ export function graph(recipe,focus,wire){
       if(n.folded)return '';
       return `<button class="ss-port in" data-in="${n.id}" data-slot="${i}" aria-label="${n.id} 输入口 ${i+1}" title="输入 · ${id}"></button>`;
     }).join('');
-    const label=n.folded?'▣ '+(n.label?.slice(0,4)||'组合')+' ×'+(n.hidden.length+1):n.op==='motif'?(partNames(n.kind)?.[n.part]||motifs[n.kind]||'旧版原型'):n.op==='tile'?ruleName(n.rule):n.axis==='z'?'叠加':operators[n.op];
+    const label=n.label&&!n.folded?n.label:n.folded?'▣ '+(n.label?.slice(0,4)||'组合')+' ×'+(n.hidden.length+1):n.op==='motif'?(partNames(n.kind)?.[n.part]||motifs[n.kind]||'旧版原型'):n.op==='tile'?(n.single?'单枚':ruleName(n.rule)):n.axis==='z'?'叠加':operators[n.op];
     nodes.push(`<div class="ss-block${connected.has(n)?'':' loose'}" data-op="${n.op}" data-pos="${x},${y}">
       <div class="ss-ins">${inputs}</div>
       <button class="ss-node" data-focus="${n.id}" aria-pressed="${focus===n.id}" title="${n.id} · ${operators[n.op]}"><canvas width="192" height="92" data-preview="${n.id}" data-members="${n.hidden?.join(' ')||''}"></canvas><span>${label} <small>${n.id}</small></span></button>

@@ -18,7 +18,7 @@ export function curveSites(n){
     while(j<steps&&length[j]<s)j++;
     const t=(j-1+(s-length[j-1])/(length[j]-length[j-1]||1))/steps;
     const [x,y]=at(t),p=at(Math.max(0,t-.001)),q=at(Math.min(1,t+.001));
-    return {x,y,size:n.size+f*(n.endSize-n.size),flipY:n.alternate&&i%2===1,
+    return {x,y,size:(n.size+f*(n.endSize-n.size))*(i%2?(n.oddSize??100)/100:1),flipY:n.alternate&&i%2===1,
       angle:n.angle+(n.follow?Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI:0)};
   });
 }

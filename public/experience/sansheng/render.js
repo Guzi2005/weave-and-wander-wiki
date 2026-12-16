@@ -68,6 +68,7 @@ function transform(n,angle=n.angle,x=n.x,y=n.y){
 }
 export function instances(recipe,stopAt,root,motion,tile){
   const {byId,tiles}=chain(recipe),list=[];
+  let single=false;
   function walk(id,m,opacity=1,inherited){
     const scoped=byId.get(id).scope;
     const style=scoped?{...inherited,...scoped}:inherited;
@@ -81,6 +82,7 @@ export function instances(recipe,stopAt,root,motion,tile){
     }
     if(n.op==='merge'){
       walk(n.inputs[0],m,opacity,style);
+      if(single&&n.infill)return;
       const shifted=t===1||byId.get(n.inputs[1]).catIndex!==undefined?m:compose(m,[1,0,0,1,18*(1-t),0]);
       walk(n.inputs[1],shifted,opacity*(.65+.35*t),style);return;
     }
@@ -127,6 +129,7 @@ export function instances(recipe,stopAt,root,motion,tile){
     }
   }
   function start(id,owner){
+    single=owner?.single&&owner.rule==='p1';
     const v=owner&&ruleSettings(owner);
     walk(id,v?transform({...v,size:v.scale}):[1,0,0,1,0,0]);
   }
@@ -214,6 +217,10 @@ export function spaced(spec,m){
 }
 function cells(spec,draw){
   const {stride,d,pitchX,pitchY,stagger,rows:span}=spec;
+  if(spec.tile.single&&d.id==='p1'){
+    draw(spaced(spec,d.group[0]),cellPhase(spec,0,0),0,0);
+    return;
+  }
   const reach=Math.max(...d.edges.map(e=>Math.hypot(e.p[0]-d.s[0],e.p[1]-d.s[1])))+d.radius*.5+.03;
   const cols=Math.ceil(reach/pitchX),rows=d.band?0:Math.ceil(reach/(pitchY*d.h));
   // A moving neighbour centre can cross either boundary. Keep its original
@@ -248,7 +255,7 @@ function weave(f){
   if(f.kind==='silk')return [[light,'M0 1H8M0 2H8M0 4H8'],[dark,'M0 7H8']];
   return [];
 }
-export function patternDefs(spec,id='tile',transparent=false){
+export function patternDefs(spec,id='tile',transparent=false,standalone=false){
   const {width,height,d,contour,tile,tileArt,color,fabric}=spec,p=color.palette;
   if(spec.sections){
     const defs=spec.children.map((child,i)=>patternDefs(child,id+'s'+i,transparent||tile.axis==='z'&&i===1)).join('');
@@ -302,12 +309,15 @@ export function patternDefs(spec,id='tile',transparent=false){
     content+=`<use href="#${units.get(key).name}" transform="${matrix(m)}"/>`;
   });
   const grain=!transparent&&!spec.mixed&&texture(fabric);
-  return `<defs><clipPath id="${id}clip"><path d="${contour}"/></clipPath>
+  const defs=`<defs><clipPath id="${id}clip"><path d="${contour}"/></clipPath>
     ${[...textures.values(),...units.values()].map(v=>v.svg).join('')}
-    <pattern id="${id}" width="${width}" height="${height}" patternUnits="userSpaceOnUse">${transparent?'':`<rect width="${width}" height="${height}" fill="${p[0]}"/>`}<g transform="scale(${spec.period} ${spec.period*tile.aspect/100})">${backgrounds}${content}</g>${grain?`<rect width="${width}" height="${height}" ${grain}/>`:''}</pattern></defs>`;
+  </defs>`;
+  const art=`${transparent?'':`<rect width="${width}" height="${height}" fill="${p[0]}"/>`}<g transform="scale(${spec.period} ${spec.period*tile.aspect/100})">${backgrounds}${content}</g>${grain?`<rect width="${width}" height="${height}" ${grain}/>`:''}`;
+  return standalone?defs+art:defs+`<defs><pattern id="${id}" width="${width}" height="${height}" patternUnits="userSpaceOnUse">${art}</pattern></defs>`;
 }
 export function patternSvg(input,count=1){
   const spec=layout(parsePattern(input)),w=spec.width*count,h=spec.height*(spec.d.band?1:count);
+  if(spec.tile.single&&count===1)return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${patternDefs(spec,'tile',false,true)}</svg>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${patternDefs(spec)}<rect width="${w}" height="${h}" fill="url(#tile)"/></svg>`;
 }
 const brushes=new Map();
@@ -446,6 +456,11 @@ export function previewNodes(host,recipe){
         images.set(key,tileCanvas(spec,Math.min(2,320/Math.max(spec.width,spec.height))));
       }
       const image=images.get(key),scale=h/image.height;
+      if(target.single){
+        const k=Math.min(w/image.width,scale);
+        ctx.drawImage(image,(w-image.width*k)/2,(h-image.height*k)/2,image.width*k,image.height*k);
+        continue;
+      }
       ctx.save();ctx.scale(scale,scale);ctx.fillStyle=ctx.createPattern(image,'repeat');
       ctx.fillRect(0,0,w/scale,h/scale);ctx.restore();
     }

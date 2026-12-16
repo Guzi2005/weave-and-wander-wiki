@@ -77,12 +77,20 @@ export function splitMotif(recipe,id){
   let leaves;
   switch(root.kind){
     case 'vine':{
-      const strand=merge([0,1].map(i=>leaf(2+i,'scatter',{size:100,points:Array.from({length:5},(_,j)=>{
-        const x=5+10*i+20*j;
-        return [x/100,(100-x)/100];
-      })})));
-      const pair=merge([strand,appendNode(copy,'pose',[strand],{flip:true}).id]);
-      leaves=[leaf(0),pair,appendNode(copy,'pose',[pair],{angle:180}).id,leaf(4)];
+      // Compose one complete flower before placing any neighbouring flowers.
+      const name=(key,label)=>{copy.nodes.find(n=>n.id===key).label=label;return key};
+      const reflect=(key,label)=>name(merge([key,appendNode(copy,'pose',[key],{flip:true}).id]),label);
+      const turn=(key,label)=>name(merge([key,appendNode(copy,'pose',[key],{angle:180}).id]),label);
+      const quarter=name(merge([5,6,7,8,9].map(part=>leaf(part))),'卷草一隅');
+      const scroll=turn(reflect(quarter,'对生卷草'),'四向卷草');
+      const flower=name(merge([scroll,leaf(10)]),'卷草团花');
+      const edge=leaf(2,'path',{copies:10,size:100,endSize:100,oddSize:90,follow:false,
+        points:[[.05,.95],[.35,.65],[.65,.35],[.95,.05]],label:'大小联珠'});
+      const border=turn(reflect(edge,'下半珠链'),'联珠菱格');
+      const tips=leaf(11,'radial',{copies:4,size:100,distance:84,label:'四方间花'});
+      const diamond=name(merge([flower,merge([border,tips])]),'单枚菱花');
+      const corners=appendNode(copy,'scatter',[flower],{size:100,points:[[-1,-1],[1,-1],[-1,1],[1,1]],label:'四角填花'});
+      leaves=[diamond,corners.id];
       break;
     }
     case 'dots':
@@ -106,6 +114,13 @@ export function splitMotif(recipe,id){
   copy.nodes=copy.nodes.filter(n=>n!==root);
   const merged=copy.nodes.find(n=>n.id===result);
   merged.id=id;
+  if(root.kind==='vine'){
+    merged.label='菱格卷草';merged.infill=true;
+    // Only change the output mode when this is the entire drawing.
+    const {plane,byId}=chain(copy);
+    if(plane.op==='tile'&&plane.rule==='p1'&&(plane.inputs[0]===id||
+        byId.get(plane.inputs[0]).op==='pose'&&byId.get(plane.inputs[0]).inputs[0]===id))plane.single=true;
+  }
   if(root.scope)merged.scope=root.scope;
   return parsePattern(copy);
 }
@@ -242,6 +257,7 @@ function readNode(raw){
       requireValue(Array.isArray(raw.points)&&raw.points.length>=3&&raw.points.length<=32);
       n.points=raw.points.map(p=>[num(p[0],-1,1),num(p[1],-1,1)]);break;
     case 'path':
+      if(raw.oddSize!==undefined)take('oddSize',20,150,true);
       take('copies',2,32,true);take('endSize',5,120);take('angle',-180,180);
       n.follow=bit(raw.follow);n.alternate=bit(raw.alternate);
       requireValue(Array.isArray(raw.points)&&raw.points.length===4,'路径需要两个端点与两个控制点');
@@ -265,7 +281,11 @@ function readNode(raw){
       n.axis=raw.axis;n.frame=bit(raw.frame);
       take('period',48,512,true);take('aspect',35,200,true);take('ratio',10,90,true);
       take('repeatA',1,12,true);take('repeatB',1,12,true);break;
+    case 'merge':
+      if(raw.infill!==undefined)n.infill=bit(raw.infill);
+      break;
     case 'tile': {
+      if(raw.single!==undefined)n.single=bit(raw.single);
       requireValue(rules.some(([id])=>id===raw.rule),'未知的连续方式');
       n.rule=raw.rule;take('period',48,512,true);take('aspect',35,200,true);take('line',0,12);
       if(raw.stagger!==undefined)take('stagger',-100,100,true);
@@ -306,27 +326,40 @@ function readNode(raw){
 }
 // The graph is data only. Bound expansion even when several branches reuse a source.
 // Counts downstream of a repeat are affine in its copy count, even with shared inputs.
-export function copyLimit(recipe,node){
-  const map=new Map(recipe.nodes.map(n=>[n.id,n])),memo=new Map();
-  let max=node.op==='radial'?12:32;
+// Count shared branches once per use. A flower with several independent
+// leaves needs a larger total budget than a single recursively copied leaf.
+function expansionLimit(nodes,target){
+  const map=new Map(nodes.map(n=>[n.id,n])),memo=new Map();
+  let max=target?.op==='radial'?12:32;
   function count(n){
-    if(memo.has(n.id))return memo.get(n.id);
-    let base=n.op==='motif'?1:0,step=0;
-    for(const id of n.inputs){
-      const [a,b]=count(map.get(id));base+=a;step+=b;
+    if(memo.has(n))return memo.get(n);
+    const counts=new Map();
+    if(n.op==='motif')counts.set(n.id,[1,0]);
+    for(const id of n.inputs)for(const [key,[a,b]] of count(map.get(id))){
+      const [x,y]=counts.get(key)||[0,0];
+      counts.set(key,[x+a,y+b]);
     }
-    if(n===node){step=base;base=0}
-    else{
-      const k=n.op==='scatter'?n.points.length:n.copies||1;
-      base*=k;step*=k;
+    const k=n.op==='scatter'?n.points.length:n.copies||1;
+    let base=0,step=0;
+    const ordinary=shapeOp(n.op)&&!n.outer;
+    for(const pair of counts.values()){
+      if(n===target){pair[1]=pair[0];pair[0]=0}
+      else{pair[0]*=k;pair[1]*=k}
+      base+=pair[0];step+=pair[1];
+      if(ordinary){
+        requireValue(pair[0]<=48,'同一来源最多展开 48 次');
+        if(pair[1])max=Math.min(max,Math.floor((48-pair[0])/pair[1]));
+      }
     }
-    const limit=n.outer||!shapeOp(n.op)?(n.op==='stitch'||n.op==='out'?768:576):48;
+    const limit=ordinary?192:2304;
+    requireValue(base<=limit,'组合过大，请减少环排份数或图层');
     if(step)max=Math.min(max,Math.floor((limit-base)/step));
-    memo.set(n.id,[base,step]);return [base,step];
+    memo.set(n.id,counts);return counts;
   }
-  recipe.nodes.forEach(count);
+  nodes.forEach(count);
   return max;
 }
+export function copyLimit(recipe,node){return expansionLimit(recipe.nodes,node)}
 export function parsePattern(input){
   requireValue(input?.schema==='ww-tessellation'&&input.version===1&&Array.isArray(input.nodes)&&input.nodes.length<=64,'无法读取连续纹样，最多 64 个节点');
   let rows=input.nodes;
@@ -340,30 +373,26 @@ export function parsePattern(input){
   }
   const nodes=rows.map(readNode),map=new Map(nodes.map(n=>[n.id,n]));
   requireValue(map.size===nodes.length&&nodes.filter(n=>n.op==='out').length===1,'请保留唯一的成品和独立编号');
-  const planes=new Map(),costs=new Map(),visiting=new Set();
+  const planes=new Map(),visited=new Set(),visiting=new Set();
   function visit(n){
-    if(costs.has(n))return costs.get(n);
+    if(visited.has(n))return;
     requireValue(!visiting.has(n),'连线不能形成循环');
     visiting.add(n);
-    let count=n.op==='motif'?1:0;
     n.inputs.forEach((id,i)=>{
       const parent=map.get(id);
       requireValue(parent&&output[parent.op]===ports[n.op][i],'输入类型不匹配或节点不存在');
       requireValue(!parent.outer||n.op==='tile','整组环排应直接接入连续节点');
-      count+=visit(parent);
+      visit(parent);
     });
     if(n.op==='stitch'){
       const [a,b]=n.inputs.map(i=>planes.get(i));
       requireValue(a.depth<4&&b.depth<4&&a.size+b.size<=8,'拼接最多四层、八块纹样');
       planes.set(n.id,{depth:1+Math.max(a.depth,b.depth),size:a.size+b.size});
     }else if(n.op==='tile')planes.set(n.id,{depth:0,size:1});
-    if(n.op==='scatter')count*=n.points.length;
-    if(n.op==='radial'||n.op==='path')count*=n.copies;
-    if(shapeOp(n.op)&&!n.outer)requireValue(count<=48,'单元内最多展开 48 个原型');
-    requireValue(count<=768,'组合过大，请减少环排份数或图层');
-    visiting.delete(n);costs.set(n,count);return count;
+    visiting.delete(n);visited.add(n);
   }
   nodes.forEach(visit);
+  expansionLimit(nodes);
   const origin=typeof input.basedOn==='string'&&/^[a-f0-9-]{36}$/.test(input.basedOn)?{basedOn:input.basedOn}:{};
   return {...origin,schema:'ww-tessellation',version:1,nodes};
 }

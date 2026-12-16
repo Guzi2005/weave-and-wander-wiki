@@ -65,7 +65,7 @@ function layoutIcon(key){
 function arrangement(recipe,n,advanced,saved){
   const {tile,byId,plane}=chain(recipe,n.id),source=byId.get(tile.inputs[0]);
   const join=n.op==='stitch',plain=tile.rule==='p1'&&!tile.edges.length&&!ruleSettings(tile).brick&&!ruleSettings(tile).corners;
-  const active=join?n.axis:plain?(tile.stagger?'offset':source.op==='radial'?'ring':'plain'):'';
+  const active=join?n.axis:tile.single?'single':plain?(tile.stagger?'offset':source.op==='radial'?'ring':'plain'):'';
   const choices=items=>grid(items.map(([k,label])=>btn('layout',k,layoutIcon(k)+label,k===active)),'ss-arrange');
   function tree(item,position=''){
     const layer=item.op==='stitch',over=item.axis==='z';
@@ -86,6 +86,16 @@ function arrangement(recipe,n,advanced,saved){
   </select><button data-replace-plane="${tile.id}">替换本层</button></div>`;
   html=heading('排布','当前纹样')+choices([['plain','平铺'],['offset','错位'],['ring','环排']])+combinations;
   if(plane.op==='stitch')html+=choicesForLayer()+'<div class="ss-row">'+btn('edit-source',tile.id,'更换原型')+btn('layer-color',tile.id,'本层配色')+'</div>';
+  if(plain||tile.single)html+='<div class="ss-row">'+btn('single',tile.id,'单枚展示',tile.single)+btn('continuous',tile.id,'连续排布',!tile.single)+'</div>';
+  const branches=new Set();
+  function collect(node){
+    if(branches.has(node))return;
+    branches.add(node);
+    if(!node.folded)node.inputs.forEach(id=>collect(byId.get(id)));
+  }
+  collect(tile);
+  const named=[...branches].filter(a=>a.label&&shapeOp(a.op));
+  if(named.length)html+=heading('构成节点','点击编辑')+'<div class="ss-row">'+named.map(a=>btn('component',a.id,a.label)).join('')+'</div>';
   if(plain&&tile.stagger!==undefined)html+=heading('隔行或隔列错位')+
     '<div class="ss-row">'+btn('shift','row','隔行左右移',!tile.columns)+btn('shift','column','隔列上下移',tile.columns)+'</div>'+
     range(tile,'stagger','错开 %',-100,100)+'<div class="ss-row">'+[25,50,75].map(k=>btn('amount',k,k+'%',tile.stagger===k)).join('')+'</div>';
@@ -131,9 +141,9 @@ function tileControls(n,showBrick=true,nested=false){
   const turn=d.group.some(([a,b,c,e])=>a*e-b*c>0&&a<.999);
   const glide=['fg','f2g','pg','pmg','pgg','p4g'].includes(n.rule);
   return (showBrick?brickMenu(n):'')+(nested?'':range(n,'period','周期',48,512)+range(n,'aspect','纵横比',35,200))+range(n,'line','边线',0,12,.5)+
-    '<div class="ss-rule-options"><div class="ss-row"><h3>间距 <span>拖动箭头调整</span></h3><button data-cmd="reset-spacing">归零</button></div>'+
+    '<div class="ss-rule-options">'+(n.single?'':'<div class="ss-row"><h3>间距 <span>拖动箭头调整</span></h3><button data-cmd="reset-spacing">归零</button></div>'+
     `<canvas class="ss-spacing${d.band?' band':''}" data-spacing="${n.id}" aria-label="连续间距预览"></canvas>`+
-    range(v,'gapX','横距 %',-40,150)+(d.band?'':range(v,'gapY','纵距 %',-90,150))+
+    range(v,'gapX','横距 %',-40,150)+(d.band?'':range(v,'gapY','纵距 %',-90,150)))+
     '<div class="ss-more-transforms">'+range(v,'scale','单元填充',10,160)+
     range(v,'x',glide?'沿轴偏移':turn?'横向偏心':'横向偏移',-100,100)+
     range(v,'y',glide?'离轴偏移':turn?'纵向偏心':'纵向偏移',-100,100)+
@@ -193,13 +203,14 @@ function inspector(n,recipe,rows){
       (specimen(n.kind)&&(n.part===undefined||({medallion:[4,5],vine:[1,2,3],dots:[1,5],almond:[1],steps:[1,3,4,5],octagon:[0,1],cat:[2]})[n.kind]?.includes(n.part)||['cats','sprig'].includes(n.kind))?range(n,'detail',specimen(n.kind).tune,65,120):'')+
       (n.kind==='custom'?contours(n):'')+inkButtons(color,n)+elementLibrary(n);
     case 'pose':return range(n,'size','大小',5,200)+range(n,'angle','转角',-180,180)+range(n,'x','横移',-100,100)+range(n,'y','纵移',-100,100)+btn('flip','1','水平翻转',n.flip);
-    case 'path':return heading('三次贝塞尔路径','拖动端点与手柄')+
+    case 'path':return heading(n.label||'三次贝塞尔路径','拖动端点与手柄')+
+      range({...n,oddSize:n.oddSize??100},'oddSize','偶位缩放',20,150)+
       range(n,'copies','份数',2,32)+range(n,'size','起始大小',5,120)+range(n,'endSize','结束大小',5,120)+range(n,'angle','偏角',-180,180)+
       '<div class="ss-row">'+btn('toggle','follow','随切线转向',n.follow)+btn('toggle','alternate','交替翻面',n.alternate)+'</div>';
     case 'scatter':return range(n,'size','大小',5,120)+pointTools(n);
     case 'radial':return '<div class="ss-row">'+btn('face',n.id+'-turn','随环转动',!n.fixed)+btn('face',n.id+'-fixed','保持朝向',n.fixed)+'</div>'+
       range(n,'copies','多边形边数',2,12)+range(n,'distance','半径',0,100)+range(n,'size','大小',5,120)+range(n,'angle','起角',-180,180);
-    case 'merge':return '<button data-cmd="swap">对调前后</button>';
+    case 'merge':return '<div class="ss-row"><button data-cmd="swap">对调前后</button>'+btn('toggle','infill','次输入只在连续时显示',n.infill)+'</div>';
     case 'tile':return tileControls(n)+'<div class="ss-row"><button data-tab="rules">连续方式</button><button data-tab="outline">编辑轮廓</button></div>';
     case 'color':return `<div class="ss-palette">${n.palette.map((c,i)=>`<label><input type="color" data-tune="${n.id}" data-inkslot="${i}" value="${c}">${i?'色 '+i:'底色'}</label>`).join('')}</div>`+
       heading('配色')+[...new Set(instances(recipe).map(({n})=>specimen(n.kind)).filter(Boolean))].map(s=>originalColors(n,s,recipe.nodes.find(a=>a.kind===s.kind))).join('')+grid(colors.map(([title,...p])=>btn('palette',p.join(','),swatches(p),p.join()===n.palette.join(),title)),'ss-palettes')+
@@ -396,7 +407,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       ${ops.map(([op,label])=>btn('insert',op,label)).join('')}<button data-cmd="code">语法</button></div>
       ${graph(recipe,selected,wire)}
       <div class="ss-board-detail">
-      <div class="ss-row ss-links">${current.inputs.map(i=>btn('focus',i,'↑ '+i,false,'上游节点')).join('')}<strong>${operators[n.op]} ${n.id}</strong>${visible.filter(a=>a.inputs.includes(n.id)).map(a=>btn('focus',a.id,'↓ '+a.id,false,'下游节点')).join('')}</div>
+      <div class="ss-row ss-links">${current.inputs.map(i=>btn('focus',i,'↑ '+i,false,'上游节点')).join('')}<strong>${esc(n.label||operators[n.op])} ${n.id}</strong>${visible.filter(a=>a.inputs.includes(n.id)).map(a=>btn('focus',a.id,'↓ '+a.id,false,'下游节点')).join('')}</div>
       ${wire?`<div class="ss-hint">${wire} → 点选输入口</div>`:''}
       <div class="ss-row">${n.scope?btn('domain',n.id,n.op==='out'?'全局色卡与材质':'编辑域'):btn('cmd','scope','建立域')}${canFold?btn('cmd','fold',n.folded?'展开组合':'折叠打包',!!n.folded):''}${shapeOp(n.op)?'<button data-insert="reuse" title="共享上游，修改会同步">复用</button><button data-insert="duplicate" title="独立复制整条上游分支">复制</button><button data-cmd="remove">移除</button>':n.op==='stitch'?'<button data-cmd="remove">仅保留首块</button>':''}</div>
       ${shapeOp(n.op)&&n.op!=='motif'?'<div class="ss-row">'+btn('dye',n.id,'局部染色')+btn('quad',n.id,'四格分染',false,'共享一个原型，生成四个可分别改色的副本')+'</div>':''}
@@ -461,6 +472,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     if(tab==='rules'){
       body.innerHTML=arrangement(recipe,n,advanced,saved);
       if(n.op==='stitch')q('.ss-current').textContent=n.axis==='z'?'叠加':n.axis==='x'?'左右拼接':'上下拼接';
+      else if(tile.single)q('.ss-current').textContent='单枚纹样';
       else if(tile.stagger&&tile.rule==='p1')q('.ss-current').textContent=tile.columns?'隔列错位':'隔行错位';
       else if(byId.get(tile.inputs[0]).op==='radial')q('.ss-current').textContent='环排';
       const panel=body.querySelector('.ss-advanced');
@@ -511,6 +523,12 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       const demo=b.preset!==undefined?patternPreset(+b.preset):b.derive!==undefined?parsePattern(community[+b.derive].payload):parsePattern(local.find(r=>r.id===b.local).payload);
       const spec=layout(demo),ctx=el.getContext('2d'),canvas=tileCanvas(spec,Math.min(1,360/spec.width));
       const pat=ctx.createPattern(canvas,'repeat'),size=spec.d.band?Math.min(184,el.height*spec.width/spec.stride/spec.height):161;
+      if(spec.tile.single){
+        const scale=Math.min(el.width/canvas.width,el.height/canvas.height)*.92;
+        ctx.fillStyle=spec.color.palette[0];ctx.fillRect(0,0,el.width,el.height);
+        ctx.drawImage(canvas,(el.width-canvas.width*scale)/2,(el.height-canvas.height*scale)/2,canvas.width*scale,canvas.height*scale);
+        continue;
+      }
       pat.setTransform(new DOMMatrix().scale(size*spec.stride/canvas.width,size*spec.height*spec.stride/spec.width/canvas.height));
       const height=spec.d.band?size*spec.height*spec.stride/spec.width:el.height;
       ctx.translate(0,(el.height-height)/2);ctx.fillStyle=pat;ctx.fillRect(0,0,el.width,height);
@@ -768,6 +786,20 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       const drawing=choice.startsWith('local-')?saved().find(r=>r.id===choice.slice(6))?.payload:patternPreset(+choice);
       return edit(...replacePlane(recipe,tile.id,drawing));
     }
+    if(action.component){
+      tab='nodes';source=false;overview=false;wire=null;selected=action.component;details=true;
+      if(recipe.nodes.some(a=>a.infill&&a.inputs[1]===selected)&&tile.single){
+        const before=structuredClone(recipe);
+        delete tile.single;history(before);
+      }
+      return render(true);
+    }
+    if(action.single||action.continuous){
+      const before=structuredClone(recipe);
+      if(action.single){tile.single=true;delete tile.stagger}
+      else delete tile.single;
+      history(before);return render(true);
+    }
     if(action.layout){
       const mode=action.layout;
       const next=mode.length===1?composePlane(recipe,mode):arrange(recipe,tile.id,mode);
@@ -831,7 +863,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       delete tile.settings[tile.rule].corners;
       tile.edges=[];
     }
-    if(action.rule||action.brick!==undefined)delete tile.stagger;
+    if(action.rule||action.brick!==undefined){delete tile.stagger;delete tile.single}
     if(action.rule&&action.rule!==tile.rule){
       const {period,aspect,line}=tile;
       tile.settings??={};
@@ -870,7 +902,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       n.kind=action.motif;delete n.part;
       if(specimen(n.kind))n.detail=100;
       else delete n.detail;
-      if(n.kind==='cats'){
+      if(n.kind==='cats'||n.kind==='vine'){
         try{recipe=splitMotif(recipe,n.id)}catch(error){recipe=before;throw error}
         tab='nodes';wire=null;
       }
@@ -1035,5 +1067,5 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     if(!(e.metaKey||e.ctrlKey)||!['z','y','s'].includes(k))return;
     e.preventDefault();if(k==='s')save();else undo(k==='y'||e.shiftKey);
   },{signal});
-  render();
+  render(true);
 }

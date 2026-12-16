@@ -32,8 +32,10 @@ test('沿路径 · 非匀速直线按弧长等分、朝向、翻面、退化点'
 });
 
 test('组合 · 份数上限考虑下游，复用共享而复制独立',()=>{
-  const [base,id]=insert(patternPreset(),'n1','motif');
-  const [full,k]=insert(base,id,'path');
+  // Eight downstream copies of the same source leave room for six path sites.
+  const [base,id]=insert(packedPreset(),'n0','radial');
+  base.nodes.find(n=>n.id===id).copies=8;
+  const [full,k]=insert(base,'n0','path');
   assert.equal(copyLimit(full,full.nodes.find(a=>a.id===k)),6);
   assert.equal(instances(full).length,48);
   const [r,key]=insert(packedPreset(),'n0','path'),n=r.nodes.find(a=>a.id===key);

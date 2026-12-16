@@ -9,7 +9,7 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
   const ctx=canvas.getContext('2d'),pointers=new Map();
   const style=getComputedStyle(canvas),ink=style.getPropertyValue('--ink').trim(),accent=style.getPropertyValue('--indigo').trim();
   let zoom=1,dx=0,dy=0,mode='pan',smooth=true,drag=null,pinch=null,raf=0;
-  let spec,tile,paths=[],w,h,ox,oy,sx,sy;
+  let spec,tile,cloth,paths=[],w,h,ox,oy,sx,sy;
   function active(recipe){
     return chain(recipe,focus().id).tile;
   }
@@ -24,28 +24,38 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     raf=0;
     const recipe=read();
     if(!tile){
-      spec=view(recipe);tile=tileCanvas(spec,Math.max(2,zoom*1.4));
+      spec=view(recipe);
+      const resolution=Math.max(2,zoom*1.4);
+      tile=tileCanvas(spec,resolution);
+      cloth=spec.tile.single?tileCanvas(spec,resolution,'ground'):null;
     }
     const ratio=Math.min(2.5,devicePixelRatio||1);
     w=canvas.clientWidth;h=canvas.clientHeight;
     if(!w||!h)return;
     canvas.width=Math.ceil(w*ratio);canvas.height=Math.ceil(h*ratio);
     ctx.scale(ratio,ratio);
-    const {d,stride,width,height,color,contour}=spec;
+    const {d,stride,width,height,contour}=spec;
     sx=width/stride/(spec.pitchX??1)*zoom;sy=height/(spec.rows||1)/d.h/(spec.pitchY??1)*zoom;
     ox=w/2+dx-d.s[0]*sx;oy=h/2+dy-(d.band?.5:d.s[1])*sy;
-    const p=ctx.createPattern(tile,'repeat');
     const px=ox-d.s[0]*sx*((spec.pitchX??1)-1),py=oy-d.s[1]*sy*((spec.pitchY??1)-1);
-    p.setTransform(new DOMMatrix().translate(px,py).scale(width*zoom/tile.width,height*zoom/tile.height));
-    ctx.fillStyle=p;
-    if(d.band)ctx.fillRect(0,oy,w,height*zoom);
-    else ctx.fillRect(0,0,w,h);
+    if(spec.tile.single&&d.id==='p1'){
+      const background=ctx.createPattern(cloth,'repeat');
+      background.setTransform(new DOMMatrix().translate(px,py).scale(width*zoom/cloth.width,height*zoom/cloth.height));
+      ctx.fillStyle=background;ctx.fillRect(0,0,w,h);
+      ctx.drawImage(tile,px,py,width*zoom,height*zoom);
+    }else{
+      const p=ctx.createPattern(tile,'repeat');
+      p.setTransform(new DOMMatrix().translate(px,py).scale(width*zoom/tile.width,height*zoom/tile.height));
+      ctx.fillStyle=p;
+      if(d.band)ctx.fillRect(0,oy,w,height*zoom);
+      else ctx.fillRect(0,0,w,h);
+    }
     scaleLabel.textContent=Math.round(zoom*100)+'%';
     paths=[];
     if(mode==='pan')return;
     ctx.save();ctx.translate(ox,oy);ctx.scale(sx,sy);
     const path=new Path2D(contour);
-    if(mode==='edge'&&!spec.stagger&&!d.band&&spec.pitchX===1&&spec.pitchY===1){
+    if(mode==='edge'&&!spec.tile.single&&!spec.stagger&&!d.band&&spec.pitchX===1&&spec.pitchY===1){
       ctx.save();ctx.globalAlpha=.38;ctx.strokeStyle=accent;ctx.lineWidth=1.2/sx;
       for(const m of d.group)for(let col=-1;col<=1;col++)for(let row=-1;row<=1;row++){
         ctx.save();ctx.translate(col,(row+col*(d.rise||0)/divisions)*d.h);
@@ -132,7 +142,9 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     const {d,tile,period}=view(read());
     dx=dy=0;
     zoom=1;
-    if(edit){
+    if(tile.single&&period){
+      zoom=clamp(.74*Math.min(canvas.clientWidth,canvas.clientHeight*100/tile.aspect)/period,.2,10);
+    }else if(edit){
       const xs=d.edges.map(e=>Math.abs(e.p[0]-d.s[0]));
       const ys=d.edges.map(e=>Math.abs(e.p[1]-(d.band?.5:d.s[1])));
       const maxX=Math.max(...xs,d.radius*1.6),maxY=Math.max(...ys,d.radius*1.6);
