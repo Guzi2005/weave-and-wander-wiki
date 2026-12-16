@@ -68,7 +68,8 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     for(const r of records)if(r.collection_id===collection)connect(tagHref(id),assetPage(r.id),'相关影像','相关支系');
     for(const card of branchWearables(bootstrap.data,collection)){
       add(card.href,card.title,card.kind==='looks'?'ensemble':'component');
-      for(const ethnic of [id,parent])connect(tagHref(ethnic),card.href,card.kind==='looks'?'相关套装':'相关节点样式','相关民族');
+      // 上级民族经“所属民族”可达，支系穿戴只生成直接归属边。
+      connect(tagHref(id),card.href,card.kind==='looks'?'相关套装':'相关节点样式','相关民族');
     }
   }
   for (const facet of facets) {

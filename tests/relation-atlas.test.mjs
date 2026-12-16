@@ -185,3 +185,15 @@ test('亚洲、区划入口与省份整块避让，扇形分源，圆环同心',
     verify(rebuilt,arrange(rebuilt,960,mode),mode==='ring');
   }
 });
+
+test('布里亚特雨具只直连支系，经支系到达蒙古族',()=>{
+  const data={records:[{id:'photo',collection_id:'buryat',title:'穿着'}],
+    nodes:['chaobu','yuden'].map(id=>({id,record_id:'photo',label:id}))};
+  const network=buildRelations({data},[],knowledge,[],undefined,undefined,ethno,illustrate);
+  const rain='#/asset/node-chaobu?look=buryat',branch='#/ethnic/ethnic-buryat',parent='#/ethnic/ethnic-02';
+  const model=neighborhood(network,rain,{depth:2,limit:30});
+  assert.deepEqual(model.root.children.filter(n=>n.kind==='ethnic').map(n=>n.href),[branch]);
+  assert.ok(model.root.children.find(n=>n.href===branch).children.some(n=>n.href===parent));
+  assert.ok(network.get(branch).edges.some(e=>e.href===rain));
+  assert.ok(!network.get(parent).edges.some(e=>e.href===rain));
+});
