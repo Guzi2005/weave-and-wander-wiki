@@ -1,3 +1,4 @@
+import {motion} from './relation-motion.js';
 import {lineIcon} from './line-icons.js';
 import {regionInfo} from './relation-region.js';
 import {silhouette,outlinePoint,clearance} from './relation-outline.js';
@@ -10,7 +11,7 @@ function svg(tag,attrs={}){
   for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
   return n;
 }
-export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,toggle,before,clicked}){
+export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,toggle,before,clicked,forces}){
   const {root,nodes}=model;
   const previousButtons=before?new Map([...plane.querySelectorAll('button')].map(b=>[b.dataset.href,b])):null;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -68,7 +69,10 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   }
   function paint(){
     if(stopped)return;
-    if(lastScale!==scale())measureWords();
+    if(lastScale!==scale()){
+      measureWords();
+      if(active!==undefined&&!reduced&&!frame)wake();
+    }
     for(const n of nodes){
       n.b.style.transform='translate('+(n.px+(n.shift||0))+'px,'+n.py+'px) translate(-50%,-50%) scale('+n.mag+')';
     }
@@ -137,8 +141,62 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       caption.style.setProperty('--label-scale',k);
     }
   }
+  const field=motion(model,bounds,forces);
+  let held,remaining=0,lastTime=0;
+  const started=performance.now();
+  function tick(now){
+    if(stopped||!plane.isConnected)return;
+    frame=0;
+    const steps=Math.min(3,Math.round((now-lastTime)/16.67));
+    if(steps<1){frame=requestAnimationFrame(tick);return}
+    lastTime=now;
+    if(transition){
+      const rest=Math.max(0,1-(now-started)/340)**3;
+      for(const n of nodes){
+        n.px=n.x+(n.startX-n.x)*rest;
+        n.py=n.y+(n.startY-n.y)*rest;
+        n.mag=n.target+(n.startMag-n.target)*rest;
+      }
+      transition=rest>0;
+      if(transition){paint();frame=requestAnimationFrame(tick);return}
+    }
+    let speed=0;
+    for(let i=0;i<steps;i++){
+      speed=field.step();
+      for(const n of nodes){
+        n.mag+=(n.target-n.mag)*.29;
+        speed=Math.max(speed,Math.abs(n.target-n.mag)*10);
+      }
+    }
+    paint();
+    if((remaining-=steps)>0&&speed>.025)frame=requestAnimationFrame(tick);
+    else transition=false;
+  }
+  function wake(){
+    remaining=120;
+    if(reduced){
+      if(!held)for(let i=0;i<45;i++)if(field.step()<.025)break;
+      for(const n of nodes)n.mag=n.target;
+      paint();return;
+    }
+    if(!frame)frame=requestAnimationFrame(tick);
+  }
+  function drag(n,x,y){
+    if(!held){
+      transition=false;
+      focus(n);
+      held=n;n.b.classList.add('kg-dragging');
+    }
+    field.drag(n,x,y);
+    paint();wake();
+  }
+  function release(){
+    if(!held)return;
+    held.b.classList.remove('kg-dragging');
+    held=null;field.release();focus(pinned||null);wake();
+  }
   function focus(n){
-    if(stopped||active===n||transition&&active!==undefined)return;
+    if(stopped||held||active===n)return;
     active=n;
     const bright=new Set([root,n]);
     for(const {from:a,to:b,g} of links){
@@ -153,25 +211,9 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     for(const q of nodes){
       q.b.style.opacity=n&&!bright.has(q)?'.34':'1';
       q.b.style.zIndex=q===n?'3':q===root?'2':'1';
-      q.tx=q.x;q.ty=q.y;q.target=q===n&&q!==root?1.08:1;
-      if(n&&!root.catalog&&q!==n&&q!==root){
-        const dx=q.x-n.x,dy=q.y-n.y,d=Math.hypot(dx,dy)||1;
-        const push=Math.max(0,q.r+n.r*1.08+2-d)/d;
-        q.tx+=dx*push;q.ty+=dy*push;
-      }
-      q.initial=[q.px,q.py,q.mag];
+      q.target=q===n&&q!==root?1.08:1;
     }
-    cancelAnimationFrame(frame);
-    const start=performance.now(),duration=transition?360:155;
-    function tick(t){
-      const rest=reduced?0:(1-Math.min(1,Math.max(0,(t-start)/duration)))**3;
-      for(const q of nodes){
-        q.px=q.tx+(q.initial[0]-q.tx)*rest;q.py=q.ty+(q.initial[1]-q.ty)*rest;q.mag=q.target+(q.initial[2]-q.target)*rest;
-      }
-      paint();
-      if(rest)frame=requestAnimationFrame(tick);else transition=false;
-    }
-    tick(start);
+    wake();
   }
   for(const n of nodes){
     const b=document.createElement('button');
@@ -182,6 +224,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     if(transition){
       const old=before.get(n.href),source=old||before.get(parents.get(n)?.href)||before.get(clicked)||before.get(root.href);
       n.px=source.x/scale();n.py=source.y/scale();n.mag=old?old.r/scale()/n.r:.02;
+      n.startX=n.px;n.startY=n.py;n.startMag=n.mag;
       previousButtons.delete(n.href);
     }
     b.style.width=b.style.height=n.r*2+'px';
@@ -228,7 +271,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
         n.land=map;
         if(!mapFrame)mapFrame=requestAnimationFrame(()=>{
           mapFrame=0;
-          if(!stopped){measureWords();paint()}
+          if(!stopped){measureWords();paint();wake()}
         });
       }).catch(()=>{});
     }else if(n.plate){
@@ -280,7 +323,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       fade.onfinish=()=>ghost.remove();
     }
   }
-  focus(null);
-  if(nodes.some(n=>n.word))document.fonts.ready.then(()=>{if(!stopped){measureWords();paint()}});
-  return {paint,stop(){stopped=true;cancelAnimationFrame(frame);cancelAnimationFrame(imageFrame);cancelAnimationFrame(mapFrame)},clear(){pinned=null;focus(null);choose(root)}};
+  paint();focus(null);
+  if(nodes.some(n=>n.word))document.fonts.ready.then(()=>{if(!stopped){measureWords();paint();wake()}});
+  return {paint,drag,release,stop(){stopped=true;cancelAnimationFrame(frame);cancelAnimationFrame(imageFrame);cancelAnimationFrame(mapFrame)},clear(){pinned=null;focus(null);choose(root)}};
 }

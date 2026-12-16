@@ -39,11 +39,11 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   function add(href,label,kind) {
     if (!nodes.has(href)) nodes.set(href,{href,label,kind,edges:[]});
   }
-  function connect(from,to,label,inverse,relation) {
+  function connect(from,to,label,inverse,relation,directed=false) {
     if (from === to || !nodes.has(from) || !nodes.has(to)) return;
     const metadata = relation ? {relation} : {};
     nodes.get(from).edges.push({href:to,label,...metadata});
-    nodes.get(to).edges.push({href:from,label:inverse,...metadata,...(relation ? {reverse:true} : {})});
+    nodes.get(to).edges.push({href:from,label:inverse,...metadata,...(relation||directed ? {reverse:true} : {})});
   }
 
   for (const record of records) add(assetPage(record.id), record.title, recordKind(record));
@@ -129,8 +129,8 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       connect(href,style.href,'节点样式','参考影像');
     }
     const {site_id:provider,website_id:portal}=record.source||{};
-    if(portal)connect(href,researchPage(portal),'来源站点','收录资料');
-    if(provider&&provider!==portal&&(!family||provider!==family.source?.site_id))connect(href,researchPage(provider),'来源机构','提供资料');
+    if(portal)connect(href,researchPage(portal),'来源站点','来源站点',undefined,true);
+    if(provider&&provider!==portal&&(!family||provider!==family.source?.site_id))connect(href,researchPage(provider),'来源机构','来源机构',undefined,true);
     if (record.region_parent_id) connect(href,assetPage(record.region_parent_id),'所属地区','下辖条目');
     for (const place of record.source?.places || (record.source?.regionHref ? [{href:record.source.regionHref,label:record.source.regionLabel}] : [])) {
       if (!place?.href||family&&place.href===family.source?.regionHref) continue;

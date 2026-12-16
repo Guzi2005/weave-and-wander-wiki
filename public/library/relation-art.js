@@ -96,6 +96,10 @@ export function illustrate(graph,data,resources){
       join(main,part,verb);
     }
   }
+  // Keep bare cross-references in the editorial index only.
+  for(const node of graph.values()){
+    node.edges=node.edges.filter(e=>!/^(被关联 · )?(关联条目|提供资料|相关)$/.test(e.label));
+  }
   return graph;
 }
 
@@ -119,7 +123,7 @@ export function arrowFor(a,b){
     if(parentLabels.has(edge?.label)||childLabels.has(back?.label))return {from:b,to:a,label:''};
     if(childLabels.has(edge?.label)||parentLabels.has(back?.label))return {from:a,to:b,label:''};
   }
-  if(!edge)return {from:a,to:b,label:b.via||'相关'};
+  if(!edge)return {from:a,to:b,label:b.via||''};
   if(edge.label==='研究资料'&&back&&!edge.relation)return {from:b,to:a,label:back.label};
   if(edge.direction===b.href||edge.reverse||(!edge.direction&&a.kind==='ensemble'&&b.kind==='component'))[a,b]=[b,a];
   edge=a.edges.find(e=>e.href===b.href)||edge;

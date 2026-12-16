@@ -1,13 +1,13 @@
 import {arrowFor} from './relation-art.js';
 
 export const defaultForces={center:1,repel:1,link:1,distance:1};
-export function arrange(model,width,mode,forces=defaultForces){
+export function arrange(model,width,mode,forces=defaultForces,previous){
   const {root,nodes,edges}=model;
   // Keep a large motif plate together. Reserve an opening towards the
   // rest of the graph instead of routing dozens of arrows through it.
   const family=nodes.find(n=>n.motifFamily&&n.children.filter(c=>c.motifOf===n.href&&!c.children.length).length>12);
   if(family)return motifLayout(model,family,width,mode,forces);
-  if(root.catalog&&mode==='classic')return layoutDirectory(model,width,forces);
+  if(root.catalog&&mode==='classic'&&nodes.length>36)return layoutDirectory(model,width,forces);
   const sparse=nodes.length<=6;
   const size=Math.min(sparse?118:100,Math.max(49,width*(sparse ? .16 : .108)));
   const count=nodes.length-1,cap=Math.max(sparse?5:3,Math.floor(width/(size*1.48)));
@@ -26,7 +26,8 @@ export function arrange(model,width,mode,forces=defaultForces){
   while(sorted.length){
     const i=layers.length;
     const capacity=fan?cap+5*i:Math.max(3,Math.floor((start+i*step)*5.35/size));
-    layers.push(sorted.splice(0,capacity).sort((a,b)=>order.indexOf(a)-order.indexOf(b)));
+    const next=sorted.findIndex(n=>n.depth>sorted[0].depth);
+    layers.push(sorted.splice(0,next<0?capacity:Math.min(next,capacity)).sort((a,b)=>order.indexOf(a)-order.indexOf(b)));
   }
   const outer=start+step*(layers.length-1),extent=Math.max(outer+size*.62,width/2);
   root.x=root.y=0;
@@ -41,9 +42,37 @@ export function arrange(model,width,mode,forces=defaultForces){
       node.r=size*(i?.44:.48);
     });
   });
+  // Reuse the direction the reader picked, including a prior drag.
+  const expanded=order.some(n=>n.depth>1);
+  if(classic&&previous)for(const n of root.children){
+    const old=previous.get(n.href);
+    if(!old)continue;
+    const a=Math.atan2(old.y,old.x),radius=Math.hypot(n.x,n.y);
+    n.x=radius*Math.cos(a);n.y=radius*Math.sin(a);
+  }
+  // Place new children on the outward half of a circle around their
+  // parent. Additional rows follow the same ray away from the focus.
+  for(const parent of order){
+    const count=parent.children.length;
+    if(!count)continue;
+    const angle=Math.atan2(parent.y,parent.x);
+    const pitch=size*(parent.catalog?1.55:1.18);
+    let offset=0,row=1;
+    while(offset<count){
+      const radius=row*Math.max(step,pitch*1.17);
+      const slots=Math.min(count-offset,Math.max(1,Math.floor(radius*2.95/pitch)));
+      const gap=pitch/radius,half=gap*(slots-1)/2;
+      const mid=fan?Math.max(-Math.PI+half,Math.min(-half,angle)):angle;
+      for(let j=0;j<slots;j++){
+        const n=parent.children[offset++],a=mid-half+j*gap;
+        n.x=parent.x+radius*Math.cos(a);n.y=parent.y+radius*Math.sin(a);
+      }
+      row++;
+    }
+  }
   const links=edges
     .map(({from,to,tree})=>({...arrowFor(from,to),tree}));
-  if(classic&&nodes.length<160){
+  if(classic&&!expanded&&nodes.length<160){
     for(let pass=0;pass<80;pass++){
       const pull=(a,b,desired,strength)=>{
         const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
@@ -92,7 +121,7 @@ export function arrange(model,width,mode,forces=defaultForces){
     return total;
   }
   function swap(a,b){[a.x,b.x]=[b.x,a.x];[a.y,b.y]=[b.y,a.y]}
-  if(visible.length<46&&nodes.length<55){
+  if(!expanded&&visible.length<46&&nodes.length<55){
     let best=cost();
     for(let k=0;k<2;k++)for(const layer of layers)for(const [i,a] of layer.entries())for(const b of layer.slice(i+1)){
       swap(a,b);
@@ -103,13 +132,20 @@ export function arrange(model,width,mode,forces=defaultForces){
   }
   // Use the landscape space available on the site map instead of
   // squeezing a tall spring layout into the centre of a wide viewport.
-  if(classic&&nodes.length>3){
+  if(classic&&!expanded&&nodes.length>3){
     const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y);
     const spanX=Math.max(...xs)-Math.min(...xs),spanY=Math.max(...ys)-Math.min(...ys);
     const stretch=Math.min(1.69,Math.max(1,spanY/Math.max(spanX,1)*Math.min(1.92,width/550)));
     for(const n of nodes)n.x*=stretch;
   }
-  if(classic&&nodes.length<180)clearRoutes(root,nodes,visible,size,forces);
+  if(classic&&nodes.length<180)clearRoutes(root,nodes,expanded?visible.filter(e=>e.tree):visible,size,forces);
+  for(const parent of order){
+    for(const n of parent.children){
+      const min=Math.hypot(parent.x,parent.y)+(parent.r+n.r)*.85;
+      const d=Math.hypot(n.x,n.y)||1;
+      if(d<min){n.x*=min/d;n.y*=min/d}
+    }
+  }
   // Adjacent stills from one source meet along the same arc.
   for(const layer of layers){
     for(const [i,n] of layer.entries()){
@@ -126,7 +162,8 @@ export function arrange(model,width,mode,forces=defaultForces){
     const [fixed,free]=b===root?[b,a]:[a,b];
     free.x=fixed.x+(free.x-fixed.x)*k;free.y=fixed.y+(free.y-fixed.y)*k;
   }
-  const left=Math.min(...nodes.map(n=>n.x-n.r)),right=Math.max(...nodes.map(n=>n.x+n.r));
+  const margin=n=>n.catalog?98:n.r+10;
+  const left=Math.min(...nodes.map(n=>n.x-margin(n))),right=Math.max(...nodes.map(n=>n.x+margin(n)));
   const top=Math.min(...nodes.map(n=>n.y-n.r)),bottom=Math.max(...nodes.map(n=>n.y+n.r));
   const w=Math.max(width,classic?0:extent*2,right-left+20);
   const sectors=classic?[]:relationSectors(root,layers,links,fan);

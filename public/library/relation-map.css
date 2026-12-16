@@ -26,7 +26,8 @@
 #view .wiki-related :is(button,select){font-size:.83rem;padding:.22rem .55rem;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:4px;cursor:pointer}
 #view .wiki-related button:hover{border-color:var(--sage);color:var(--sage)}
 .kg-viewport{position:relative;isolation:isolate;overflow:clip;height:clamp(21rem,52vh,34rem);margin:.7rem 0;touch-action:none;user-select:none;cursor:grab;background:transparent}
-.kg-viewport:active{cursor:grabbing}
+.kg-viewport:active,#view .kg-viewport .kg-art.kg-dragging{cursor:grabbing}
+#view .kg-art img{-webkit-user-drag:none}
 .kg-plane{position:absolute;left:0;top:0;transform-origin:0 0}
 #view .wiki-related .kg-header select{width:auto;min-width:4.8rem}
 .kg-tools{position:absolute;left:.6rem;bottom:.6rem;gap:3px}

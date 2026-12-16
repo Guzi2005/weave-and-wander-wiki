@@ -71,9 +71,8 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
   const full=!!finder;
   const plane=el('div','kg-plane'),tools=el('div','kg-tools'),info=el('div','kg-info');
   const title=el('span','kg-selection'),visit=el('a','','查看条目'),more=el('a','','完整图谱');
-  let root=origin,selected,depth=3,page=0,model,bounds,x=0,y=0,scale=1;
+  let root=origin,selected,depth=1,page=0,model,bounds,x=0,y=0,scale=1;
   const branches=new Map();
-  if(graph.get(origin).catalog&&origin!=='#/relations')depth=2;
   const iconButton=(icon,name,action)=>{
     const control=button('',name,action),img=el('img');
     control.className='kg-icon';
@@ -81,14 +80,18 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     control.prepend(img);return control;
   };
   function resizeDepth(change){
-    if(model?.root.catalog){
-      const last=Math.max(...model.nodes.map(n=>n.depth));
+    const last=Math.max(1,...model.nodes.map(n=>n.depth));
+    if(model.root.catalog){
       for(const n of model.nodes){
         if(n.expandable&&n.depth===(change>0?last:last-1))branches.set(n.href,change>0);
       }
       draw(true);return;
     }
-    depth=Math.max(1,depth+change);
+    if(change<0&&branches.size){
+      for(const n of model.nodes)if(n.depth===last-1&&n.children.length)branches.set(n.href,false);
+      draw(true);return;
+    }
+    depth=Math.max(1,last+change);
     branches.clear();draw(true);
   }
   const layers=el('div','kg-depth'),counter=el('output');
@@ -135,7 +138,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
       }
     }
   }
-  function recenter(n){root=n.href;depth=n.catalog?(root==='#/relations'?3:2):depth;page=0;branches.clear();draw()}
+  function recenter(n){root=n.href;depth=1;page=0;branches.clear();draw()}
   const center=button('以此为中心','以选中节点为中心',()=>recenter(selected));
   const reset=button('回到本页','回到本页节点',()=>recenter(graph.get(origin)));
   const fitButton=iconButton('zoom-reset','适应窗口',fit);
@@ -154,7 +157,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
   layout.append(mode);settings.append(layout);
   for(const [input,name] of [[round,'切圆'],[tint,'着色']]){
     const tag=settingLabel(input===round?'circle':'palette',name);
-    input.type='checkbox';input.setAttribute('role','switch');input.checked=full;
+    input.type='checkbox';input.setAttribute('role','switch');input.checked=full&&input===round;
     tag.append(input);settings.append(tag);
     input.onchange=()=>draw();
   }
@@ -261,20 +264,17 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     const area=width*(full?box.clientHeight:Math.min(innerHeight*.72,690));
     const capacity=Math.max(80,Math.floor(area/4400));
     const limit=Math.max(12,Math.floor(area/11500));
-    counter.value=depth+' 层';less.disabled=depth===1;
     const before=animate&&model?new Map(model.nodes.map(n=>[n.href,{x:n.px*scale,y:n.py*scale,r:n.r*n.mag*scale}])):null;
     const previous=selected?.href;
     const anchor=before&&!graph.get(root).catalog&&x>0&&y>0;
-    artwork?.stop();
+    drag=null;artwork?.stop();
     const secondaryLimit=Math.max(6,Math.min(18,Math.floor(limit*.48)));
-    model=neighborhood(graph,root,{depth,page,limit,secondaryLimit,branches,catalogPages,capacity,exclude:root===origin?exclude:[]});
-    if(model.root.catalog){
-      const last=Math.max(...model.nodes.map(n=>n.depth));
-      counter.value=(last+1)+' 层';less.disabled=last===0;
-    }
+    model=neighborhood(graph,root,{depth:depth+(graph.get(root).catalog?1:0),page,limit,secondaryLimit,branches,catalogPages,capacity,exclude:root===origin?exclude:[]});
+    const last=Math.max(1,...model.nodes.map(n=>n.depth));
+    counter.value=last+' 层';less.disabled=last<=1;
     page%=model.pages;
     const layout=before&&clicked&&mode.value==='auto'&&bounds.layout==='扇形'?'fan':mode.value;
-    bounds=arrange(model,width,layout,forces);
+    bounds=arrange(model,width,layout,forces,before);
     if(!full&&!before)box.style.height=Math.max(320,Math.min(690,bounds.height+64))+'px';
     pagination();
     reset.hidden=root===origin;
@@ -284,7 +284,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
       // Fit around the same screen coordinate, even across fan/ring changes.
       let next=1.12;
       for(const n of model.nodes){
-        const pad=n.r+6;
+        const pad=n.r+14;
         if(n.x+pad>0)next=Math.min(next,(width-x-5)/(n.x+pad));
         if(n.x-pad<0)next=Math.min(next,(x-5)/(pad-n.x));
         if(n.y+pad>0)next=Math.min(next,(box.clientHeight-y-5)/(n.y+pad));
@@ -294,7 +294,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
       transform();
     }else fit(clicked&&model.nodes.find(n=>n.href===clicked));
     artwork=wall(plane,model,bounds,{round:round.checked,tint:tint.checked,label,choose,
-      center:recenter,toggle,before,clicked,scale:()=>scale});
+      center:recenter,toggle,before,clicked,forces,scale:()=>scale});
     const chosen=model.nodes.find(n=>n.href===(clicked||before&&previous))||model.root;
     choose(chosen);
     if(clicked)chosen.b.focus({preventScroll:true});
@@ -327,14 +327,21 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     zoom(Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*.002),e.clientX-rect.left,e.clientY-rect.top);
   },{passive:false});
   const pointers=new Map();
-  let moved=false;
+  let moved=false,drag;
   function gesture(){
     const [a,b=a]=pointers.values(),rect=box.getBoundingClientRect();
     return {x:(a.x+b.x)/2-rect.left,y:(a.y+b.y)/2-rect.top,d:Math.hypot(b.x-a.x,b.y-a.y)};
   }
   box.onpointerdown=e=>{
     if(e.button||e.target.closest('.kg-tools'))return;
-    if(!pointers.size)moved=false;
+    if(!pointers.size){
+      moved=false;
+      const button=e.target.closest('.kg-art');
+      const node=button&&model.nodes.find(n=>n.b===button);
+      if(node&&(full||node!==model.root))drag={node,x:node.px,y:node.py};
+    }else if(drag){
+      artwork.release();drag=null;
+    }
     e.target.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   };
@@ -345,9 +352,18 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     moved=true;
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     const b=gesture();
+    if(drag){
+      drag.x+=(b.x-a.x)/scale;drag.y+=(b.y-a.y)/scale;
+      artwork.drag(drag.node,drag.x,drag.y);
+      return;
+    }
     x+=b.x-a.x;y+=b.y-a.y;
     if(a.d&&b.d)zoom(b.d/a.d,b.x,b.y);else transform();
   };
-  box.onpointerup=box.onpointercancel=e=>pointers.delete(e.pointerId);
+  box.onpointerup=box.onpointercancel=box.onlostpointercapture=e=>{
+    if(!pointers.delete(e.pointerId))return;
+    if(drag&&moved)artwork.release();
+    drag=null;
+  };
   box.addEventListener('click',e=>{if(moved&&e.detail&&!e.target.closest('.kg-tools'))e.stopPropagation();},true);
 }

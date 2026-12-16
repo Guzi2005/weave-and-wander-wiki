@@ -1,3 +1,4 @@
+import {motion} from '../public/library/relation-motion.js';
 import {searchIndex} from '../public/library/relation-search.js';
 import {regionInfo} from '../public/library/relation-region.js';
 import {buildRelations} from '../public/library/relations.js';
@@ -271,4 +272,43 @@ test('超出画布容量才对当前目录分页，保留同级顺序和其余�
   assert.deepEqual(page(80,1).pageInfo,{page:1,pages:3});
   assert.equal(page(80,2).children.length,5);
   assert.deepEqual([0,1,2].flatMap(i=>page(80,i).children.map(n=>n.href)),members.map(n=>n.href));
+});
+
+test('图谱过滤无说明的互引，机构来源在两端保持同向',()=>{
+  const records=[{id:'a',title:'图版',source:{site_id:'archive'},related_ids:['b']},{id:'b',title:'另页'}];
+  const graph=buildRelations({data:{records}},[{id:'archive',title:'馆',kind:'institutions'}],
+    undefined,[],undefined,undefined,undefined,illustrate);
+  const page=graph.get('#/asset/a'),museum=graph.get('#/research/item/archive');
+  assert.ok(!page.edges.some(e=>e.href==='#/asset/b'));
+  for(const link of [arrowFor(page,museum),arrowFor(museum,page)]){
+    assert.equal(link.label,'来源机构');
+    assert.equal(link.from,page);
+    assert.equal(link.to,museum);
+  }
+});
+
+test('展开沿父节点向外延伸，拖动通过弹簧影响邻居，松手后停稳',()=>{
+  const graph=new Map(['a','b','c','d'].map(href=>[href,{href,label:href,edges:[]}]));
+  for(const [a,b] of ['ab','ad','bc']){
+    graph.get(a).edges.push({href:b,label:'参考'});
+    graph.get(b).edges.push({href:a,label:'参考'});
+  }
+  for(const mode of ['fan','ring','classic']){
+    const model=neighborhood(graph,'a',{depth:1,branches:new Map([['b',true]])});
+    const {root,nodes}=model;
+    const parent=nodes.find(n=>n.href==='b'),child=parent.children[0];
+    const bounds=arrange(model,960,mode);
+    assert.ok(Math.hypot(child.x,child.y)>Math.hypot(parent.x,parent.y));
+    for(const n of nodes){n.px=n.x;n.py=n.y}
+    const field=motion(model,bounds,{center:1,repel:1,link:1,distance:1});
+    field.drag(parent,parent.x+65,parent.y+50);
+    for(let i=0;i<18;i++)field.step();
+    assert.equal(parent.px,parent.x+65);
+    assert.ok(Math.hypot(child.px-child.x,child.py-child.y)>1);
+    field.release();
+    for(let i=0;i<140;i++)field.step();
+    assert.ok(field.step()<.05);
+    assert.equal(root.px,0);
+    assert.equal(root.py,0);
+  }
 });
