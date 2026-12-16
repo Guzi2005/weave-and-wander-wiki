@@ -11,6 +11,7 @@ import {nameDrawing} from '../drawing-name.js';
 import {packRecipe,unpackRecipe} from '../recipe-node.js';
 
 const glyphs={
+  shuffle:'M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.5 5-3.5M14 9.5C15.5 7.5 16.5 6 18 6h3m-3-3 3 3-3 3',
   rules:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   outline:'M4 18 9 5l11 5-4 10zM2 16h4v4H2zM7 3h4v4H7zM18 8h4v4h-4zM14 18h4v4h-4z',
   motif:catOutline+' M-80,-59 L-61,-59 -61,-39 -80,-39Z M-46,-59 L-27,-59 -27,-39 -46,-39Z',
@@ -241,7 +242,8 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       const own=!!root.scope[key];
       const control=global?'':btn('override',key,own?'恢复继承':'单独设置',own);
       const preview=key==='color'?swatches(value.palette):fabrics[value.kind];
-      return '<div class="ss-row"><h3>'+title+'</h3>'+control+'</div>'+
+      const shuffle=key==='color'?act('shuffle',own?'打乱色卡顺序':'复制到此域并打乱色卡顺序'):'';
+      return '<div class="ss-row"><h3>'+title+'</h3>'+control+shuffle+'</div>'+
         (own?inspector({...value,op:key,id:root.id+':'+key},recipe,palettes()):
           '<div class="ss-inherited">继承上层 · '+preview+'</div>');
     }
@@ -506,6 +508,16 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       return;
     }
     const before=structuredClone(recipe);
+    if(cmd==='shuffle'){
+      const {color}=scopeAt(recipe,n.id),palette=[...color.palette];
+      if(new Set(palette).size===1)return flash('色卡中的颜色相同');
+      for(let i=palette.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [palette[i],palette[j]]=[palette[j],palette[i]];
+      }
+      if(palette.every((c,i)=>c===color.palette[i]))palette.push(palette.shift());
+      n.scope.color={...color,palette};
+    }
     if(cmd==='clear')tile.edges=[];
     if(cmd==='pop')tile.edges.pop();
     if(cmd==='swap')n.inputs.reverse();
