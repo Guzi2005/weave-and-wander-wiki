@@ -22,6 +22,7 @@ export function installSilk(group,p,d,initialFold){
     color:p.cord,vertexColors:true,roughness:.51,side:T.DoubleSide
   }));
   silk.name='BuryatRedSilk';
+  silk.material.userData.vertexShade=true;
   silk.frustumCulled=false;
   group.add(silk);
 

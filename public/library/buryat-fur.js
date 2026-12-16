@@ -92,6 +92,7 @@ export function winterBrim(insert,shell,p,d){
     if(wool){
       mesh.material.dispose();
       mesh.material=new T.MeshBasicMaterial({color:p.trim,side:T.DoubleSide,vertexColors:!!geometry.attributes.color});
+      mesh.material.userData.vertexShade=true;
       costumeInk(mesh.material);
     }
   }

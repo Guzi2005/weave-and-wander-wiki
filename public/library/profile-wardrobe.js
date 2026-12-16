@@ -192,6 +192,8 @@ function tintableMaterial(source) {
     );
   };
   mat.customProgramCacheKey = () => 'profile-wardrobe-cloth';
+  // This shader only recolors the base texture, including in unlit previews.
+  mat.userData.unlitDye = true;
   return {
     mat,
     apply(color) {

@@ -96,6 +96,7 @@ function hatBody(group,p,d){
       color,vertexColors:!!geometry.attributes.color,side:T.DoubleSide,
       metalness,roughness:metalness?.32:.91
     });
+    material.userData.vertexShade = material.vertexColors;
     const mesh=new T.Mesh(geometry,material);
     mesh.name=name;
     group.add(mesh);

@@ -79,8 +79,67 @@ function surface(width,height) {
   return new T.WebGLRenderTarget(width,height,{samples:4,colorSpace:T.SRGBColorSpace});
 }
 
+// Only the fitting dial uses this pass. Build clean, unlit materials even
+// for Basic materials whose shader hooks add directional shading or grain.
+export function createFlatPreview() {
+  const cache=new Map();
+  function dispose(){
+    for (const flat of cache.values()) flat.dispose();
+    cache.clear();
+  }
+  function render(scene,draw){
+    const originals=new Map(), used=new Set();
+    function convert(source){
+      if (!source) return source;
+      used.add(source);
+      let flat=cache.get(source);
+      if (!flat) {
+        flat=new T.MeshBasicMaterial({fog:false,toneMapped:false});
+        if (source.isMeshBasicMaterial && source.userData.unlitDye) {
+          flat.onBeforeCompile=source.onBeforeCompile;
+          flat.customProgramCacheKey=source.customProgramCacheKey;
+        }
+        cache.set(source,flat);
+      }
+      // Dyes and maps can be edited in place between snapshots.
+      if (source.color) flat.color.copy(source.color);
+      flat.opacity=source.opacity;
+      const properties={
+        map:source.map??null,alphaMap:source.alphaMap??null,
+        vertexColors:source.vertexColors && !source.userData.vertexShade,
+        side:source.side,transparent:source.transparent,alphaTest:source.alphaTest,
+        depthTest:source.depthTest,depthWrite:source.depthWrite,visible:source.visible
+      };
+      for (const [key,value] of Object.entries(properties)) {
+        if (flat[key]===value) continue;
+        flat[key]=value;
+        flat.needsUpdate=true;
+      }
+      return flat;
+    }
+    try {
+      scene.traverseVisible(object=>{
+        if (!object.isMesh) return;
+        const source=object.material;
+        originals.set(object,source);
+        object.material=Array.isArray(source)?source.map(convert):convert(source);
+      });
+      return draw();
+    } finally {
+      for (const [object,source] of originals) object.material=source;
+      for (const [source,flat] of cache) {
+        if (used.has(source)) continue;
+        flat.dispose();
+        cache.delete(source);
+      }
+    }
+  }
+  return {render,dispose};
+}
+
 export function createFigureViews(renderer,scene,getModel) {
   let preview;
+  const flat=createFlatPreview();
   const events = new EventTarget();
   // Timings follow the solver, which can advance more slowly than wall time.
   // Stop sampling once the fold finishes, even for avatars with continuous idle motion.
@@ -113,7 +172,7 @@ export function createFigureViews(renderer,scene,getModel) {
     if (face==='top') view.far=12.37;
     view.updateProjectionMatrix();
     preview ??= surface(canvas.width,canvas.height);
-    renderToCanvas(renderer,scene,view,preview,canvas);
+    flat.render(scene,()=>renderToCanvas(renderer,scene,view,preview,canvas));
   }
   function capture() {
     const model = getModel();
@@ -135,5 +194,5 @@ export function createFigureViews(renderer,scene,getModel) {
       target.dispose();
     }
   }
-  return {drawHead,capture,watch,changed,advance,dispose(){preview?.dispose();}};
+  return {drawHead,capture,watch,changed,advance,dispose(){preview?.dispose();flat.dispose();}};
 }
