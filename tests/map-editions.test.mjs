@@ -136,6 +136,29 @@ test('GREG 全球分片均能按本站 M49 国家面访问，混居区编号互�
   assert.equal(resolveMapLayer('world-010','distribution'),'');
 });
 
+test('中国 GREG 的全部本地族群有中文名，跨境异名保留数据集原文',async()=>{
+  const {gregName}=await import('../public/library/greg.js');
+  const rows=JSON.parse(await readFile(new URL('../public/library/greg/030.json',import.meta.url)))['156'];
+  const ids=new Set(rows.flatMap(([groups])=>groups));
+  const names=new Set([...ids].map(id=>gregName([id],'156').split(' · ')[0]));
+  assert.equal(ids.size,52);
+  assert.equal(names.size,ids.size);
+  for(const name of names)assert.match(name,/^\p{Script=Han}+族$/u);
+  assert.equal(gregName([275,1176],'156'),'汉族、京族 · Chinese (Han) / Vietnamese');
+  assert.equal(gregName([1176],'704'),'越南人 · Vietnamese');
+  assert.equal(gregName([1067,507],'156'),'傣族、景颇族 · Tay / Kachins');
+});
+
+test('域外统计包含国内混居区中的族群，排除无关族群并保留每处交集',async()=>{
+  const {gregDistribution}=await import('../public/library/greg.js');
+  const domestic=[[[1,2],'a'],[[3],'b']];
+  const world=[['002',[[[1,4],'c'],[[4,2,3],'d']]],['001',domestic],['003',[[[4],'e']]],['004',[[[2],'f']]]];
+  assert.deepEqual(gregDistribution('001',domestic,world),[
+    ['001',domestic],['002',[[[1],'c'],[[2,3],'d']]],['004',[[[2],'f']]]
+  ]);
+  assert.deepEqual(world[0][1][0][0],[1,4]);
+});
+
 test('GREG 混居图斑按全球族群编号着色，顺序和国家不改变颜色',async()=>{
   const {gregPaint,gregColor}=await import('../public/library/greg.js');
   const nodes=[];

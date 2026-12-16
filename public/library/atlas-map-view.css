@@ -46,15 +46,23 @@
 .av-map .av-tools button{display:grid;place-items:center;padding:0}
 .av-map .av-tools img{display:block;opacity:.78;pointer-events:none}
 .av-map .av-tools button:hover img{opacity:1}
-.av-scope button.av-boundaries,.region-cover .av-scope button.av-boundaries{
-  display:inline-flex;align-items:center;gap:.45rem;margin-inline-start:auto;
-  color:var(--ink-soft,#526e69);font-size:.78rem;white-space:nowrap
+.av-settings{position:relative;margin-inline-start:auto}
+.av-settings summary{display:grid;place-items:center;list-style:none;cursor:pointer;width:2.3rem;height:2.3rem}
+.av-settings summary::-webkit-details-marker{display:none}
+.av-settings summary img{opacity:.74}
+.av-settings[open] summary,.av-settings summary:hover{background:#247d7215}
+.av-settings>div{position:absolute;right:0;top:100%;z-index:4;padding:.25rem;background:var(--paper,#faf9f0);border:1px solid var(--line,#cfdfd9);box-shadow:0 4px 14px #12352e1c}
+.region-cover .av-settings>div{top:auto;bottom:100%}
+.av-scope .av-settings button[role=switch]:not([hidden]){
+  display:flex;align-items:center;justify-content:space-between;gap:1.2rem;
+  width:100%;padding:.55rem .7rem;color:var(--ink,#343a44);font-size:.84rem;white-space:nowrap
 }
-.av-boundaries:after{
+.av-settings button[hidden]{display:none}
+.av-settings [role=switch]:after{
   content:'';display:block;width:2rem;height:1.12rem;border-radius:1rem;
   background:radial-gradient(circle at .56rem 50%,#fff .38rem,transparent .42rem) #9daea9
 }
-.av-boundaries[aria-checked=true]:after{
+.av-settings [aria-checked=true]:after{
   background:radial-gradient(circle at 1.44rem 50%,#fff .38rem,transparent .42rem) var(--sage,#247d72)
 }
 /* Point symbols use a thick stroke. Keep these visible when polygon outlines are off. */
