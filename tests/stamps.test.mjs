@@ -29,7 +29,11 @@ test('民族大团结的票序、名称与民族页逐一对应，发行地区�
   for(const group of series){
     const html=render(group.href).match(/<nav class="stamp-regions"[^>]*>(.*?)<\/nav>/s)[1];
     assert.equal(html.match(/aria-current="page"/g)?.length,1);
-    assert.ok(html.includes('href="'+group.href+'" aria-current="page"'));
+    assert.ok(html.includes('href="'+topic+'&issuer='+group.region+'" aria-current="page"'));
+    assert.doesNotMatch(html,/&series=/);
+    assert.equal(html.match(/&issuer=china"/g).length,1);
+    const filtered=render(topic+'&issuer='+group.region);
+    for(const g of series)assert.equal(filtered.includes('href="'+g.href+'"'),g.region===group.region);
   }
 });
 test('邮票主图使用公共看图入口，旗帜置于标题前，缩略图只列年份',()=>{
@@ -60,6 +64,7 @@ test('邮票专题按发行地和版别分组，保留票图、来源和地区�
     for(const s of stamps.filter(s=>s.group===group)){
       assert.ok(page.includes(s.href));
       const html=render(s.href);
+      assert.ok(html.includes('data-entry-title>《'+group.title+'》· '+s.title+'<'));
       assert.match(s.source,/^https:\/\//);
       for(const field of [s.source,s.date,s.title,s.value,group.issuer,s.cover])assert.ok(html.includes(field),field);
       const image=await sharp('public'+s.cover).metadata();
@@ -111,7 +116,8 @@ test('专题词条使用站内面包屑和多语标题，目录与影像路径�
     assert.equal(html.match(/aria-label="当前位置"/g).length,1);
     assert.equal(html.match(/<h1\b/g).length,1);
     const heading=html.match(/<h1\b.*?<\/h1>/s)[0];
-    assert.ok(heading.includes('data-entry-title>'+title+'<'));
+    const display=query.startsWith('stamp=')?'《白俄罗斯地方服饰》· '+title:title;
+    assert.ok(heading.includes('data-entry-title>'+display+'<'));
     assert.ok(heading.includes('entry-inline-names'));
     assert.ok(heading.includes('lang="'+lang+'"'));
     assert.ok(heading.includes(native));
