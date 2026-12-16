@@ -16,9 +16,9 @@ const researchPath=[['研究资料','#/research'],['技艺与目录','#/research
 const crumb=row=>[row.title,row.href];
 const flags={cn:'🇨🇳',hk:'🇭🇰',mo:'🇲🇴',tw:'🇨🇳',sg:'🇸🇬',dz:'🇩🇿',pe:'🇵🇪',us:'🇺🇸',fo:'🇫🇴',by:'🇧🇾',ru:'🇷🇺',ua:'🇺🇦'};
 function regionPicker(group){
-  const flag=g=>`<span class="entry-language-flag" aria-hidden="true">${flags[g.id]||'🌐'}</span>`;
-  const nav=series.map(g=>`<a href="${g.href}"${g===group?' aria-current="page"':''}>${flag(g)}${g.country}</a>`).join('');
-  return `<details class="stamp-picker"><summary aria-label="切换发行地区，当前为${group.country}" title="切换发行地区">${flag(group)}</summary><nav class="stamp-regions" aria-label="邮票发行地区">${nav}</nav></details>`;
+  const flag=g=>`<span class="entry-language-flag" aria-hidden="true">${flags[g.region==='china'?'cn':g.id]||'🌐'}</span>`;
+  const nav=series.map(g=>`<a href="${g.href}"${g===group?' aria-current="page"':''}>${flag(g)}${g.region==='china'?g.title.replace(/自治区成立.*周年$/,'').replace('中国民间舞蹈','民间舞蹈'):g.country}</a>`).join('');
+  return `<details class="stamp-picker"><summary aria-label="切换邮票系列，当前为${group.title}" title="切换邮票系列">${flag(group)}</summary><nav class="stamp-regions" aria-label="邮票发行地区">${nav}</nav></details>`;
 }
 function seriesName(g){
   const original=g.names.find(n=>!n.lang.startsWith('zh'));
@@ -82,13 +82,13 @@ function stampPage(s){
   const examples=clothing.filter(d=>d.examples.includes(s));
   const field=(title,value)=>value?`<dt>${title}</dt><dd>${value}</dd>`:'';
   const tags=tag('#/assets?type=images','图像')+tag(topic,'民族服饰邮票')+
-    (s.ethnic?tag('#/ethnic/'+s.ethnic,s.title,true):'');
+    (s.ethnic?tag('#/ethnic/'+s.ethnic,s.ethnicName||s.title,true):'');
   const facts=field('系列',wikiLink(g.href,seriesName(g)))+field('组别',s.edition)+
     field('发行地',wikiLink(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
     field('发行者',g.issuer)+field('发行时间',s.date)+
     field('面值',s.value)+field('编号',s.number|| (g.id==='fo'?'FO '+s.id.slice(3):g.id==='ua'?'№ '+s.id.slice(3):null))+
     field('描绘地区',s.depicts?wikiLink('#/region/'+s.depicts,s.place):s.place)+field('现代地域索引',s.area?.map(district).join(' '))+
-    field('设计',g.id==='fo'?'Edward Fuglø':s.artist)+
+    field('发行量',s.volume?s.volume+' 万枚':'')+field('原画',s.artwork)+field('设计',g.id==='fo'?'Edward Fuglø':s.artist)+
     field('服饰类别',examples.length?`<div class="mp-asset-links">${examples.map(d=>tag(d.href,d.title)).join('')}</div>`:'');
   const members=stamps.filter(row=>row.group===g);
   const start=Math.max(0,Math.min(members.length-7,members.indexOf(s)-3));

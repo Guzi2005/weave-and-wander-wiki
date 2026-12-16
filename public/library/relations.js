@@ -233,7 +233,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     connect(stamp.href,stamp.group.href,'所属系列','系列邮票');
     if(stamp.ethnic){
       const people=tagHref(stamp.ethnic);
-      add(people,stamp.title,'ethnic');
+      add(people,stamp.ethnicName||stamp.title,'ethnic');
       connect(stamp.href,people,'描绘民族','相关邮票');
     }
     if(stamp.depicts){

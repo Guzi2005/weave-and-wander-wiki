@@ -45,7 +45,7 @@ test('邮票主图使用公共看图入口，旗帜置于标题前，缩略图�
   }
 });
 test('黑底扫描票的外缘透明且中心保持不透明',async()=>{
-  for(const s of stamps.filter(s=>['cn','hk','by','ru','ua','dz'].includes(s.group.id))){
+  for(const s of stamps.filter(s=>['cn','hk','by','ru','ua','dz','dance','xz47','gx33','nx29','xj119'].includes(s.group.id))){
     const {data,info:{width,height}}=await sharp('public'+s.cover).extractChannel('alpha').raw().toBuffer({resolveWithObject:true});
     assert.ok(data.includes(0),s.id);
     assert.equal(data[Math.floor(height/2)*width+Math.floor(width/2)],255,s.id);
@@ -193,4 +193,21 @@ test('未加载非遗名录时，邮票仍能按编目关系双向检索',async(
     if(d.parent)pair(d.href,clothing.find(p=>p.id===d.parent).href);
     for(const s of d.examples)pair(s.href,d.href);
   }
+});
+
+test('印制局七套邮票按票序编排，民族名与票名分别著录',()=>{
+  const issues=stamps.filter(s=>s.group.region==='china'&&s.group.id!=='cn');
+  assert.equal(issues.length,32);
+  assert.equal(new Set(issues.map(s=>s.source)).size,7);
+  assert.equal(new Set(issues.map(s=>s.number)).size,32);
+  for(const s of issues){
+    assert.ok(s.source.startsWith('https://stampprint.chinapost.com.cn/ypc/report/'));
+    if(s.ethnic)assert.ok(render(s.href).includes('href="#/ethnic/'+s.ethnic+'">'+s.ethnicName+'</a>'));
+    if(s.depicts)assert.ok(regionalStamps(s.depicts).some(r=>r.href===s.href));
+  }
+  const dance=issues.filter(s=>s.group.id==='dance');
+  assert.equal(new Set(dance.map(s=>s.ethnic)).size,18);
+  assert.equal(dance[10].title,'苗族芦笙舞');
+  assert.ok(render(dance[10].href).includes('s53.jpg'));
+  assert.deepEqual(issues.filter(s=>s.group.id==='xj119').map(s=>s.title),['戈壁绿洲','油田、天池','天山牧场']);
 });

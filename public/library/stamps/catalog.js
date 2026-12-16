@@ -5,6 +5,13 @@ const seriesLanguage={cn:'zh-Hans',hk:'zh-Hant',sg:'en',dz:'fr',pe:'es',us:'es',
 const names=(lang,text)=>text?[{lang,text}]:[];
 export const series=[
   {id:'cn',title:'民族大团结',original:'中华人民共和国成立五十周年——民族大团结',issuer:'国家邮政局',country:'中国',region:'china'},
+  ...[
+    ['dance','中国民间舞蹈','特49、特53、特55'],
+    ['xz47','西藏人民的新生','特47'],
+    ['nx29','宁夏回族自治区成立二十周年','J29'],
+    ['gx33','广西壮族自治区成立二十周年','J33'],
+    ['xj119','新疆维吾尔自治区成立三十周年','J119']
+  ].map(([id,title,code])=>({id,title,original:title,code,issuer:'中华人民共和国邮电部',country:'中国',region:'china'})),
   {id:'sg',title:'可峇雅联合申遗',original:'Multinational Inscription of Kebaya',issuer:'SingPost',country:'新加坡',code:'702'},
   {id:'dz',title:'阿尔及利亚东部女性礼服',original:'Les tenues féminines de cérémonie dans le grand est de l’Algérie',issuer:'Algérie Poste',country:'阿尔及利亚',code:'012'},
   {id:'pe',title:'秘鲁传统舞蹈',original:'Danzas Típicas del Perú',issuer:'Serpost',country:'秘鲁',code:'604'},
@@ -14,7 +21,7 @@ export const series=[
   {id:'by',title:'白俄罗斯地方服饰',original:'Беларускія народныя строі',issuer:'Белпошта',country:'白俄罗斯',code:'112'},
   {id:'ru',title:'俄罗斯民族头饰',original:'Культура народов России. Головные уборы',issuer:'Марка',country:'俄罗斯',code:'643'},
   {id:'ua',title:'乌克兰民间服装',original:'Український народний одяг',issuer:'Укрпошта',country:'乌克兰',code:'804'}
-].map(row=>({...row,names:names(seriesLanguage[row.id],row.original),region:row.region||'world-'+row.code,href:topic+'&series='+row.id}));
+].map(row=>({...row,names:names(seriesLanguage[row.id]||'zh-Hans',row.original),region:row.region||'world-'+row.code,href:topic+'&series='+row.id}));
 
 // Place codes point to current geographic indexes. Historic names stay on the issue.
 export const stamps=[];
@@ -34,6 +41,47 @@ for(const [index,name] of peoples.entries()){
     source:'https://stampprint.chinapost.com.cn/ypc/report/1909/5042-1.html',credit:'中国邮政 · 邮票印制局'
   });
 }
+// 印制局的图片排序不一定对应票序，按票面志号编排。
+const bureau=page=>'https://stampprint.chinapost.com.cn/ypc/report/1909/'+page+'-1.html';
+function domestic(key,page,date,edition,artist,rows,{region,place,artwork,prefix='',volumes}={}){
+  const group=series.find(g=>g.id===key);
+  rows.forEach(([title,value,people,serial],index)=>{
+    const slug=prefix+(index+1);
+    const number=serial?edition.split(' ')[0]+'（'+serial+'）':group.code+'（'+rows.length+'-'+slug+'）';
+    const ethnic=people?'ethnic-'+String(people).padStart(2,'0'):undefined;
+    issue(key,date,edition,[[slug,title,value+' 分',place]],{
+      source:bureau(page),credit:'中国邮政 · 邮票印制局',artist,artwork,number,
+      volume:volumes?.[index],depicts:region,ethnic,ethnicName:people?peoples[people-1]:undefined
+    });
+  });
+}
+for(const [code,page,date,set,start,groups,dances] of [
+  [49,3320,'1962-10-15','第一组',246,[1,2,8,4,7,5],'花鼓灯 鄂尔多斯舞 捞虾舞 弦子舞 朋友舞 手鼓舞'],
+  [53,3333,'1963-06-15','第二组',261,[9,17,52,23,6,10],'织布舞 双人舞 鄂伦春舞 劳动舞 芦笙舞 扇舞'],
+  [55,3335,'1963-06-30','第三组',279,[22,14,13,19,21,18],'婚礼舞 绕山林 长鼓舞 三月三 刀舞 孔雀舞']
+]){
+  const rows=dances.split(' ').map((dance,i)=>[peoples[groups[i]-1]+dance,[4,8,10,20,30,50][i],groups[i],start+i]);
+  domestic('dance',page,date,'特'+code+' · '+set,'卢天骄',rows,{
+    artwork:'倪常明',prefix:code+'-',volumes:[300,500,200,100,100,100]
+  });
+}
+// 印制局的第 265 枚图上叠有提示框，图像改用电子目录同套扫描。
+Object.assign(stamps.find(s=>s.id==='dance-53-5'),{
+  reference:'https://chinesestamp.org/wp-content/uploads/1963/06/s53.jpg',
+  referenceTitle:'中国邮票目录 · 特53 全套扫描（本枚图源）'
+});
+domestic('xz47',3314,'1961-11-25','特47 · 全套五枚','刘硕仁',[
+  ['翻身曲',4],['幸福从此扎下根（播种）',8],['庆丰收',10],['过去是奴隶，今天是代表（民主生活）',20],['幸福的一代',30]
+],{region:'540000',place:'西藏自治区',artwork:'潘世勋',volumes:[530,900,400,300,1500]});
+domestic('nx29',4064,'1978-10-25','J29 · 全套三枚','张克让',[
+  ['建设新宁夏',8,3],['煤都新貌',8],['塞北江南',10]
+],{region:'640000',place:'宁夏回族自治区'});
+domestic('gx33',4075,'1978-12-11','J33 · 全套三枚','王明旨、吴祖强、邓二龙',[
+  ['欢庆',8],['工业',8],['农业',10]
+],{region:'450000',place:'广西壮族自治区'});
+domestic('xj119',4539,'1985-10-01','J119 · 全套三枚','张克让',[
+  ['戈壁绿洲',8,5],['油田、天池',10],['天山牧场',20,5]
+],{region:'650000',place:'新疆维吾尔自治区'});
 issue('sg','2025-04-04','可峇雅的四种款式',[
   ['panjang','长款可峇雅','1st Local',null,null,'Kebaya Panjang'],
   ['kotabaru','科塔巴鲁式可峇雅','80¢',null,null,'Kebaya Kotabaru'],
