@@ -11,9 +11,19 @@ import {rules,ruleProgram,domain,edgeKnots,vertex,point} from '../public/experie
 import {chain,compile,syntax,parsePattern,patternPreset,packedPreset,titles,splitMotif,silkPreset,partNames} from '../public/experience/sansheng/recipe.js';
 import {collection,sourceUrl,specimen} from '../public/experience/sansheng/collection.js';
 import {timeline} from '../public/experience/sansheng/playback.js';
+import {ruleArtwork} from '../public/experience/sansheng/rule-motion.js';
 import {instances,layout,patternSvg,catIcon} from '../public/experience/sansheng/render.js';
 import {repeatCount} from '../public/experience/sansheng/fill.js';
 import {graph,insert,removeNode,setWire} from '../public/experience/sansheng/graph.js';
+
+test('三生万物 · 各连续图标用同色深浅区分原猫和副本',()=>{
+  for(const [id] of rules){
+    const tones=[...ruleArtwork(id,'M0 0').matchAll(/fill-opacity="([\d.]+)"/g)].map(m=>Number(m[1]));
+    assert.equal(tones.length,ruleProgram(id).marks.length);
+    assert.equal(tones[0],1);
+    assert.ok(tones[1]<.6 && tones.every(t=>t>=.4 && t<=1));
+  }
+});
 
 test('三生万物 · 播放按输入依赖展开，完成后各层与原配方相同',()=>{
   for(const i of titles.keys()){

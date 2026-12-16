@@ -58,7 +58,16 @@ function transform([x,y,a,b,c,d],r){
 }
 export function ruleArtwork(id,path){
   const {poses,r}=program(id);
-  const art=poses.map(p=>`<path transform="${transform(p,r)}" d="${path}"/>`).join('');
+  // Keep each cat's tone through mirrors, glides and hover resets.
+  // Neighbours in the finished lattice need not be consecutive copies.
+  const tones=[];
+  const art=poses.map((p,i)=>{
+    const contrast=t=>Math.min(...tones.map((other,j)=>
+      Math.hypot(p[0]-poses[j][0],p[1]-poses[j][1])*(.24+Math.abs(t-other))));
+    const tone=[1,.42,.72,.56].reduce((best,t)=>contrast(t)>contrast(best)?t:best);
+    tones.push(tone);
+    return `<path fill-opacity="${tone}" transform="${transform(p,r)}" d="${path}"/>`;
+  }).join('');
   return `<svg data-rule-art="${id}" viewBox="0 0 180 120" fill="currentColor" fill-rule="evenodd" aria-hidden="true">${art}</svg>`;
 }
 export function interpolate(start,end,t,angle){
