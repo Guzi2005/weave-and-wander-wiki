@@ -1,3 +1,4 @@
+import {patternGroup} from './pattern-directories.js';
 import {variantHref,kamonImageHref} from './black-silk.js';
 import {recordHref} from './geography.js';
 import {mediaKey} from './image-library.js';
@@ -25,6 +26,15 @@ export function illustrate(graph,data,resources){
     if(n.kind==='region'&&Array.isArray(r.names)){
       const names=r.names.filter(row=>row?.text&&row.lang!=='zh');
       n.alternateNames=names.sort((a,b)=>Number(b.lang==='en')-Number(a.lang==='en')).map(row=>row.text);
+    }
+    const group=patternGroup(r);
+    if(group){
+      const key=recordHref(group.id);
+      if(!graph.has(key))graph.set(key,{href:key,label:group.title,kind:'directory',edges:[]});
+      const parent=graph.get(key);
+      if(!parent.cover||group.coverRecordId===r.id)parent.cover=r.media?.[0]?.path;
+      parent.edges.push({href,label:'分类',hierarchy:true,direction:key});
+      n.edges.unshift({href:key,label:'所属类别',hierarchy:true,direction:key});
     }
     if(r.record_type==='component'&&r.parent_id&&graph.get(recordHref(r.parent_id))?.kind==='ensemble')
       n.partOf=recordHref(r.parent_id);

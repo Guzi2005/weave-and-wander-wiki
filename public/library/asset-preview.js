@@ -5,7 +5,7 @@ import {textileEditors,textileFamily} from './textile-nodes.js';
 import {bookShelfRows,isChineseEdition} from './book-index.js';
 import {bookMetadata} from './book-metadata.js';
 import {kamonVariantCode} from './pattern-code.js';
-import {patternDirectories,patternDirectory,directoryCover} from './pattern-directories.js';
+import {patternDirectories,patternDirectory,directoryCover,patternGroup,patternGroups,groupPatterns} from './pattern-directories.js';
 import {institutionReference} from './institution-reference.js';
 import {geography,geographicId,recordHref,archiveCode} from './geography.js';
 import {peopleById} from './world-peoples.js';
@@ -227,7 +227,7 @@ export function createAssetPreview(data){
       ? `width="${cover.width}" height="${cover.height}"` : '';
     // 节点样式与纹样页签下每张卡片同属一类，左下角类型角标只是重复信息。
     const badge = item.kind==='nodes'||item.kind==='motifs' ? '' : `<span class="ap-format">${labels[item.kind]}</span>`;
-    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}${badge}</div><div class="ap-card-caption"><span>${catalogText(item.kind==='books'?bookLinkTitle(item.title):item.title,item.record?.names)}</span></div></a>`;
+    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}${badge}</div><div class="ap-card-caption"><span>${catalogText(item.kind==='books'?bookLinkTitle(item.title):item.title,item.record?.names)}</span>${item.count?`<small>${item.count} 条</small>`: ''}</div></a>`;
   }
 
   function gallery(){
@@ -681,6 +681,8 @@ export function createAssetPreview(data){
     const directory=patternDirectory(item.record);
     if(directory){
       path.splice(0,path.length,['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],[directory.title,assetHref(directory.id)]);
+      const group=patternGroup(item.record);
+      if(group)path.push([group.title,assetHref(group.id)]);
     }else if(geo){
       path.splice(0,path.length,['地图','#/atlas']);
       if(geo.parent!=='abroad')path.push([item.record.source.regionLabel||item.record.place,'#/region/'+geo.parent]);
@@ -809,14 +811,31 @@ export function createAssetPreview(data){
           <div class="iv-hint">滚轮旋转浏览 · 拖拽自由探索 · 点击转转盘</div>
         </dialog>`;
     }
-    const directory=patternDirectories.find(d=>d.id===slug||d.legacyId===slug);
+    const group=patternGroups.find(g=>g.id===slug);
+    const directory=group?.parent||patternDirectories.find(d=>d.id===slug||d.legacyId===slug);
     if(directory){
       current=null;
       const children=items.filter(item=>item.kind==='motifs'&&patternDirectory(item.record)===directory);
-      return `${breadcrumbHTML(['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],directory.title)}
-        <h1>${escape(directory.title)}</h1>
-        <p class="ap-directory-source">${children.length} 条纹样 · 来源 <a href="${assetHref(directory.bookId)}">《${escape(directory.bookTitle)}》</a></p>
-        <div class="lr-masonry ap-filter-results">${children.map(card).join('')}</div>`;
+      const {groups,loose}=groupPatterns(directory,children,item=>item.record);
+      const crumbs=[['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs']];
+      if(group)crumbs.push([directory.title,assetHref(directory.id)]);
+      const title=group?.title||directory.title;
+      const members=group?groups.find(row=>row.group===group)?.members||[]:children;
+      const list=group?members:groups.length?[]:loose;
+      let navigation='';
+      if(!group&&groups.length){
+        for(const [section,key] of [['服饰部位','parts'],['纹义','motifs']]){
+          const cards=groups.filter(row=>row.group.section===section).map(row=>card({
+            id:row.group.id,kind:'motifs',title:row.group.title,cover:row.cover.cover,count:row.members.length
+          }));
+          if(key==='parts')cards.push(...loose.map(card));
+          if(cards.length)navigation+=`<section class="ap-pattern-section" data-ai-section="${directory.id}:${key}"><h2>${section}</h2><nav class="ap-pattern-directories" aria-label="${section}">${cards.join('')}</nav></section>`;
+        }
+      }
+      return `${breadcrumbHTML(...crumbs,title)}
+        <h1>${escape(title)}</h1>
+        <p class="ap-directory-source">${members.length} 条纹样 · 来源 <a href="${assetHref(directory.bookId)}">《${escape(directory.bookTitle)}》</a></p>
+        ${navigation}${list.length?`<div class="lr-masonry ap-filter-results">${list.map(card).join('')}</div>`:''}`;
     }
     if(slug==='jp-kamon'){
       current=null;

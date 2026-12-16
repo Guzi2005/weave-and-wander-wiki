@@ -213,7 +213,13 @@ test('书源纹样在首页只展示总目，详情可回到总目并访问来�
     assert.ok(home.includes('#/asset/'+id));
     const page=preview.render('asset:'+id);
     assert.ok(page.includes('#/asset/'+r.source.record_id));
-    assert.ok(page.includes('#/asset/images-'+r.id));
+    const group=id+'-FRONT';
+    if(i===1){
+      assert.ok(page.includes('#/asset/'+group));
+      assert.ok(!page.includes('#/asset/images-'+r.id));
+      assert.ok(preview.render('asset:images-'+r.id).includes('#/asset/'+group));
+    }
+    assert.ok((i===1?preview.render('asset:'+group):page).includes('#/asset/images-'+r.id));
     assert.ok(!page.includes(records[1-i].title));
     assert.ok(preview.render('asset:images-'+r.id).includes('#/asset/'+id));
   }

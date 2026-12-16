@@ -85,7 +85,8 @@ function boundaries(group) {
 export async function mountDivisionMap(article, geometryPath) {
   const figure = article.matches('[data-sc-group]') ? article : article.querySelector('[data-sc-group]');
   if (!figure) return;
-  const {scGroup:group,scSelected:selected} = figure.dataset;
+  const {scGroup:group,scSelected=''} = figure.dataset;
+  const selected=new Set(scSelected.split(/\s+/).filter(Boolean));
   const slot = figure.querySelector('[data-sc-shapes]');
   try {
     const {features} = await boundaries(group);
@@ -103,12 +104,15 @@ export async function mountDivisionMap(article, geometryPath) {
       const path = element('path',{d:geometryPath(feature.geometry,project),'fill-rule':'evenodd'});
       if (!divisions.has(id)) { svg.append(path); continue; }
       const anchor = element('a',{href:href(id),'aria-label':name});
-      if (id === selected) anchor.setAttribute('aria-current','page');
+      if(selected.has(id)){
+        if(figure.closest('.ap-source-map'))anchor.setAttribute('data-source-place','');
+        else anchor.setAttribute('aria-current','page');
+      }
       const title = element('title',{});
       title.textContent = name;
       anchor.append(title,path);
       const [x,y]=project(label);
-      if (group === province || id === selected || (!selected && localities.has(shortName(name)))) {
+      if (group === province || selected.has(id) || (!selected.size && localities.has(shortName(name)))) {
         const text = element('text',{x,y,'text-anchor':'middle','dominant-baseline':'central','aria-hidden':'true'});
         text.textContent = group === province ? (id === '513400' ? '凉山州' : '乐山') : shortName(name);
         anchor.append(text);

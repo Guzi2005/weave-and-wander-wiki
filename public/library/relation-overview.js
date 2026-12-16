@@ -1,7 +1,7 @@
 import {techniques} from './technique-catalog.js';
 import {directoryClothing} from './stamps/catalog.js';
 import {tabSections} from './navigation-sections.js';
-import {patternDirectories,patternDirectory} from './pattern-directories.js';
+import {patternDirectories,groupPatterns} from './pattern-directories.js';
 import {kamonCategories,kamonDirectoryHref} from './black-silk.js';
 
 // The site directory and an entry's semantic graph have different edges.
@@ -37,7 +37,10 @@ export function overviewGraph(graph,items=[]){
     patterns.push(directory('jp-kamon','日本家纹',groups,kamonDirectoryHref));
   }
   for(const dir of patternDirectories){
-    const members=motifs.filter(i=>patternDirectory(i.record)===dir).map(i=>graph.get('#/asset/'+i.record.id)).filter(Boolean);
+    const {groups,loose}=groupPatterns(dir,motifs,i=>i.record);
+    const nodes=rows=>rows.map(i=>graph.get('#/asset/'+i.record.id)).filter(Boolean);
+    const members=groups.map(({group,members})=>directory(group.id,group.title,nodes(members),'#/asset/'+group.id));
+    members.push(...nodes(loose));
     if(members.length)patterns.push(directory(dir.id,dir.title,members,'#/asset/'+dir.id));
   }
   const models=cards('models');

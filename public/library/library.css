@@ -1152,3 +1152,8 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 @media(max-width:600px){.knot-desk{grid-template-columns:minmax(0,1fr)}.knot-options,.knot-desk aside{padding-right:3.25rem}.knot-desk aside{gap:.25rem}.knot-desk aside p{margin:.25rem 0}}
 
 .kg-nav-symbol,.ap-directory-tile[data-section=relations]>.kg-nav-symbol{opacity:.65;filter:invert(40%) sepia(15%) saturate(880%) hue-rotate(170deg)}
+
+.ap-pattern-section .ap-pattern-directories{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));max-width:none;gap:1rem}
+.ap-pattern-section .ap-card-image{aspect-ratio:1.6}
+.ap-pattern-section .ap-card-caption small{margin-inline-start:.55em;color:var(--ink-soft);white-space:nowrap}
+@media(max-width:600px){.ap-pattern-section .ap-pattern-directories{grid-template-columns:repeat(2,minmax(0,1fr))}}

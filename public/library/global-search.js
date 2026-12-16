@@ -1,6 +1,6 @@
 import {kamonVariantCode} from './pattern-code.js';
 import {series,stamps,clothing} from './stamps/catalog.js';
-import {patternDirectories,directoryCover} from './pattern-directories.js';
+import {patternDirectories,directoryCover,groupPatterns} from './pattern-directories.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
 import {recordHref,archiveCode,geography} from './geography.js';
 import {worldPeoples} from './world-peoples.js';
@@ -53,6 +53,10 @@ export function loadSiteIndex() {
       const cover=directoryCover(d,records,r=>r,r=>coverForRecord(r,assets));
       if(cover)items.push({group:'服饰与纹样',title:d.title,sub:'纹样总目',href:recordHref(d.id),
         cover,wanderBucket:'motifs',rich:true,search:fold([d.id,d.title,d.bookTitle].join(' '))});
+      for(const {group,cover} of groupPatterns(d,records,r=>r).groups){
+        items.push({group:'服饰与纹样',sub:d.title,title:group.title,href:recordHref(group.id),
+          cover:coverForRecord(cover,assets),wanderBucket:'motifs',rich:true,search:fold([d.title,group.title,group.section].join(' '))});
+      }
     }
     for(const row of [...series,...stamps,...clothing]){
       const issuer=row.group||row.examples?.[0].group||row;
