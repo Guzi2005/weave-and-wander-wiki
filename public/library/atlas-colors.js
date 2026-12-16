@@ -1,37 +1,29 @@
-// W&W logo (jade, iris, mulberry) and calendar illustrations, Jan–June.
-// Tint the sampled pigments with the atlas paper to keep fine labels legible.
-const jade='#3db69f',iris='#38327a',mulberry='#a0729b',sky='#76bfd9',
-  coral='#dc7763',gold='#e5c265',leaf='#9ad082',aqua='#52cfc5',
-  apricot='#fb9470',fern='#72a07d',blue='#78a2aa',rose='#bb4e59';
+import slots from './atlas-color-index.json' with {type:'json'};
+
+// Six families from the illustrated map and the Wiki category tiles.
+// The slot records both the family and a small variation on the paper tint.
+export const atlasInks={
+  mint:'#77cfb0',wheat:'#fac451',lilac:'#b8a0e3',
+  coral:'#f88986',lake:'#7bc6e2',apricot:'#ffa56f'
+};
+const palette=Object.values(atlasInks);
+const washes=[86,76,94,80,90,72,98,82,88,74,96,78,92,70,100,84,68,97];
 export const tint=(ink,percent)=>`color-mix(in srgb, ${ink} ${percent}%, var(--paper,#faf9f2))`;
 
-// Large western regions use lighter washes. Smaller neighbours carry the accents.
-const provinces={
-  11:[rose,67],12:[iris,48],13:[jade,45],14:[mulberry,54],15:[gold,44],
-  21:[coral,49],22:[sky,57],23:[fern,47],31:[rose,61],32:[iris,34],
-  33:[jade,57],34:[apricot,53],35:[blue,58],36:[mulberry,49],37:[gold,62],
-  41:[sky,61],42:[fern,45],43:[gold,55],44:[coral,43],45:[iris,30],
-  46:[jade,62],50:[aqua,64],51:[apricot,57],52:[rose,55],53:[jade,51],
-  54:[iris,24],61:[coral,52],62:[blue,47],63:[leaf,46],64:[mulberry,65],
-  65:[jade,33],71:[gold,69],81:[aqua,69],82:[iris,51]
-};
-export const atlasInks={jade,iris,mulberry,sky,coral,gold,leaf,aqua,apricot,fern,blue,rose};
-const palette=[
-  [iris,36],[apricot,56],[jade,59],[rose,51],[gold,60],[mulberry,51],
-  [fern,48],[sky,60],[coral,43],[aqua,49],[leaf,58],[blue,62]
-];
-const variations=[0,-5,5,-3,6,2,-6,4,-1];
-
 export function divisionTint(id,index){
-  if(/^\d{2}0000$/.test(id)&&provinces[id.slice(0,2)])return provinces[id.slice(0,2)];
-  const [ink,strength]=palette[index%palette.length];
-  return [ink,strength+variations[Math.floor(index/palette.length)%variations.length]];
+  const slot=slots[id]??index;
+  return [palette[slot%palette.length],washes[Math.floor(slot/palette.length)%washes.length]];
+}
+
+export function overviewColor(id){
+  if(id==='world-010')return '#fffef9';
+  return Object.hasOwn(slots,id)?tint(...divisionTint(id,0)):'#faf9ef';
 }
 
 export function relatedColor([ink,strength],index){
-  // Alternate sibling lightness while keeping the parent's ink.
-  const offsets=[0,12,-10,6,-16,16,-5,9,-13];
-  const center=Math.max(35,Math.min(53,strength));
+  // Keep sibling variation inside the parent's colour family.
+  const offsets=[0,14,-12,7,-18,19,-6,10,-15];
+  const center=Math.max(69,Math.min(80,strength-8));
   return tint(ink,center+offsets[index%9]+[0,1,-1][Math.floor(index/9)%3]);
 }
 

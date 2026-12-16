@@ -1,4 +1,5 @@
 import countryNames from './country-names.json' with {type:'json'};
+import {overviewColor} from './atlas-colors.js';
 import {japanMap,mapVersionSection} from './map-editions.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
 import {worldPeoples,peopleById} from './world-peoples.js';
@@ -396,6 +397,7 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
       path.addEventListener('focus',()=>{if(path.matches(':focus-visible'))tip(row,path);},{signal:abort.signal});path.addEventListener('blur',()=>hideTip(path),{signal:abort.signal});
       path.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();chooseCountry(row);},{signal:abort.signal});
       path.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();chooseCountry(row);}},{signal:abort.signal});
+      path.style.setProperty('--overview-fill',overviewColor('world-'+row.m49Code));
       countryLayer.append(path);paths.set(row.m49Code,path);
     }
     drawWorldBorders(borderLayer,topology,project);

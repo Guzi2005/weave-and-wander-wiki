@@ -5,7 +5,7 @@ import {chinaDivision,chinaChildren,loadChinaChildren} from './china-prefectures
 import {lithuaniaLayers,lithuaniaLayerLabel,loadLithuaniaLayer,lithuaniaSwatch} from './lithuania-map.js';
 import {recordHref} from './geography.js';
 import {ethnoTagHref,loadEthnoRegions,PALETTE} from './ethno-regions.js';
-import {divisionTint,tint,relatedColor,focusScore} from './atlas-colors.js';
+import {divisionTint,tint,relatedColor,focusScore,overviewColor} from './atlas-colors.js';
 import {flatAtlasPoint} from './atlas-projection.js';
 import {atlasLettering} from './atlas-lettering.js';
 import {createRegionIndex,geometryPath,shortName} from './region-map.js';
@@ -561,6 +561,7 @@ export async function mountAtlasMap(host,{footer,credits,cover=false,country='',
     if(id==='lithuania'&&nextLayer&&!distribution)ltLayer=nextLayer;
     else if(!initial)ltLayer='county';
     country=id;
+    background.classList.toggle('av-world-colors',!id&&!distribution);
     if(!initial)region='';
     selected?.classList.remove('av-selected');selected=null;
     label.value=selectedLabel=cover?'':areaName(id);
@@ -711,6 +712,7 @@ export async function mountAtlasMap(host,{footer,credits,cover=false,country='',
       for(const row of countries){
         const key=areaKey(row.m49Code);
         const path=face(row.d,row.name,'world-'+row.m49Code,names[key]?key:null,fragment);
+        path.style.setProperty('--world-fill',overviewColor(path.dataset.region));
         if(row.isoAlpha2)path.dataset.iso=row.isoAlpha2;
         if(cover){path.removeAttribute('tabindex');path.removeAttribute('role');path.style.pointerEvents='none';}
         countryShapes.set(key,path);

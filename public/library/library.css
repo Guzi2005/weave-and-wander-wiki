@@ -387,6 +387,8 @@
 .rm-world-map-slot{position:relative;min-height:0;aspect-ratio:1000/560;background:#f2f5ef;overflow:hidden;touch-action:none;cursor:grab}
 .rm-world-map{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
 .rm-world-country{outline:none;stroke:#fff;stroke-width:.65;vector-effect:non-scaling-stroke;transition:fill .18s ease,filter .18s ease;cursor:pointer}
+.rm-world-map .rm-world-country:where(:not([aria-current=page],.is-multi-selected,.is-continent-selected,.is-hovered,:hover,:focus-visible)),
+.rm-map .rm-province:where(:not([aria-current=page],.is-hovered,.is-related)){fill:var(--overview-fill,#faf9ef);stroke:#58767187;stroke-width:.55}
 .rm-world-country:focus,.rm-world-country:focus-visible{outline:none;filter:brightness(.96)}
 .rm-world-country:hover,.rm-world-country.is-hovered{fill:#247d724d}
 .rm-world-country[aria-current=page],.rm-world-country.is-multi-selected{fill:#7673b7;stroke:#fff;stroke-width:1}

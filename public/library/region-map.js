@@ -8,6 +8,7 @@ import {breadcrumbHTML} from './breadcrumb.js';
 import {lineIcon} from './line-icons.js';
 import {renderKnowledgeArticle,tagHref,recommendEthnicities} from './knowledge-base.js';
 import {mountMapLabels} from './region-labels.js';
+import {overviewColor} from './atlas-colors.js';
 import {loadWorldDirectory,mountWorldMap,renderWorldArticle} from './world-map.js';
 import {ethnoTagHref,loadEthnoRegions,mountEthnoRegions,renderEthnoPanel,renderEthnoTagArticle} from './ethno-regions.js';
 // Shared module: the demo owns routing; a future Wiki adapter supplies onNavigate.
@@ -322,6 +323,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     for(const r of regions) {
       const d=geometryPath(r.feature.geometry,project);
       const path=svgEl('path',{d,class:'rm-province','data-map-region':r.id,'aria-hidden':'true','fill-rule':'evenodd'});
+      path.style.setProperty('--overview-fill',overviewColor(r.id));
       const hit=svgEl('path',{d,class:'rm-region-hit',tabindex:0,role:'link','aria-label':`${r.name}，查看地域词条`,'data-region':r.id,'fill-rule':'evenodd'});
       hit.addEventListener('pointerenter',()=>showTip(r,path));hit.addEventListener('pointerleave',()=>hideTip(path));
       hit.addEventListener('focus',()=>{if(hit.matches(':focus-visible')){path.classList.add('is-focused');showTip(r,path);}});

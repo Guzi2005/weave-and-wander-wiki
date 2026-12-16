@@ -1,5 +1,5 @@
 .av-map{position:relative;isolation:isolate;height:100%;width:100%;min-height:200px;overflow:hidden;color:var(--ink);background:
-  radial-gradient(120% 90% at 50% 0%,#f4f9f7 0%,#eaf3f1 46%,#e2eeec 100%)}
+  linear-gradient(180deg,#e9f6f3,#d9edec)}
 .av-camera-plane{width:100%;height:100%;transform-origin:0 0;will-change:transform}
 .av-lettering{font-family:Ysabeau,"Wiki RunYuan 45W","Microsoft YaHei",sans-serif}
 .av-lettering text{
@@ -12,6 +12,8 @@
 .av-face{outline:none;fill:#fbfaf4;stroke:#7f9c95a6;stroke-width:.6;vector-effect:non-scaling-stroke;transition:fill .16s ease,stroke .16s ease}
 /* 有数据的国家：青绿淡染，alpha 叠在纸底上显得通透 */
 .av-face[data-country]{fill:#247d721f}.av-face[data-country],.av-face[data-region]{cursor:pointer}
+.av-world-colors .av-face{fill:var(--world-fill,#fffef9);stroke:#56716c70;stroke-width:.55}
+.av-world-colors .av-face:is(:hover,:focus-visible,.av-selected){fill:var(--world-fill,#fffef9);stroke:#246c65;filter:brightness(.94)}
 .av-divisions[data-layer] .av-face{fill:var(--lt-fill);stroke:#5f8a80b3;stroke-width:.9}
 .av-surface:has(.av-divisions[data-layer]) .av-face[data-country=lithuania]{fill:#fbfaf4;stroke:none}
 .av-divisions[data-layer] .av-face:is(:hover,:focus-visible,.av-selected){fill:var(--lt-fill);stroke:#1b635a;stroke-width:1.5}
@@ -34,7 +36,7 @@
 .av-scope>a{color:var(--indigo);text-decoration:none;overflow-wrap:anywhere}
 .av-scope>a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.2em}
 .av-scope button{white-space:nowrap}
-.av-divisions:not([data-layer]) .av-face[data-division]{fill:var(--area-fill,#a8cec1);stroke:#52777091}
+.av-divisions:not([data-layer]) .av-face[data-division]{fill:var(--area-fill,#a8cec1);stroke:#496b6878;stroke-width:.65}
 .av-divisions:not([data-layer]) .av-face[data-division]:is(:hover,:focus-visible,.av-selected){
   fill:color-mix(in srgb,var(--area-fill,#a8cec1) 85%,#365752);stroke:#27665f;stroke-width:1.2
 }
