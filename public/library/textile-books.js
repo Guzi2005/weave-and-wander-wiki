@@ -1,6 +1,6 @@
 import titles from './research/textile-books.json' with {type:'json'};
 
-const tags={'色彩':'book-subject-color','图鉴画册':'book-format-illustrated','工艺教程':'book-format-craft'};
+const tags={'色彩':'book-subject-color','图鉴画册':'book-format-illustrated','工艺教程':'book-format-craft','教科书':'book-format-textbook'};
 const aliases={
   'WW-BIB-QCYL-1999':['青出于蓝：台湾蓝染技术系谱与蓝染工艺之美'],
   'WW-BIB-LSBF-2006':['蓝色缤纷：中国西南少数民族蓝染图录','蓝色缤纷 中国西南少数民族染图录'],
@@ -9,26 +9,29 @@ const aliases={
 const translators={'WW-BIB-RSZW-2018':'林苑','WW-BIB-RBCTSMX-2025':'邱香凝','WW-BIB-RBCTS-2019':'陶然'};
 const roles={'WW-BIB-ZGYSMC-1997':'主编','WW-BIB-LSBF-2006':'主编','WW-BIB-GZCXZF-1959':'编著','WW-BIB-CZXYY-1988':'编著'};
 
-function makeRecord({id,title,author,publisher,year,isbn,tag,url,coverSource}) {
+function makeRecord({id,title,author,publisher,year,isbn,tag,url,coverSource,setISBN,language,translator,annotation,editionNote}) {
   const original=id==='WW-BIB-GSZM';
-  const set=/^WW-BIB-(ZGWYTD|FSZH|ZGLYHB)-/.test(id);
+  const set=setISBN||/^WW-BIB-(ZGWYTD|FSZH|ZGLYHB)-/.test(id);
   const role=id.startsWith('WW-BIB-HJK-')?'编绘':roles[id];
-  const japanese=id==='WW-BIB-JP-SHIBORI-2013';
+  const lang=language||(id==='WW-BIB-JP-SHIBORI-2013'?'ja':'zh');
+  const translatedBy=translator||translators[id];
   const notes=[
     role&&role+'：'+author,
     id==='WW-BIB-CZXYY-1988'&&'编绘：陈跃生等',
-    translators[id]&&'译者：'+translators[id],
-    publisher&&'出版社：'+publisher,'出版年：'+year,
+    translatedBy&&'译者：'+translatedBy,
+    annotation&&'注译：'+annotation,
+    publisher&&'出版社：'+publisher,year&&'出版年：'+year,
     isbn&&'ISBN：'+isbn,set&&'书号说明：全套共用 ISBN',
-    '语言：'+(japanese?'日语':'中文')
+    editionNote,
+    '语言：'+({ja:'日语',en:'英语',zh:'中文'})[lang]
   ].filter(Boolean).join('\n');
   const path=original?'/assets/zotero-c2vl4pnk.webp':'/library/book-covers/textiles/'+id+'.webp';
   const jacket=!coverSource&&!original;
   return {
     id,title,collection_id:'costume_books',record_type:'object',category:'其他',revision:1,
     ...(aliases[id]&&{names:aliases[id].map(text=>({lang:'zh-Hans',text}))}),
-    status:url?'已整理':'待整理',date_text:year,notes,tagIds:tag?[tags[tag]]:[],
-    source:{title,author,year,language:japanese?'ja':'zh'},catalogUrl:url,coverSource,
+    status:url&&year&&publisher?'已整理':'待整理',date_text:year,notes,tagIds:tag?[tags[tag]]:[],
+    source:{title,author,year,language:lang},catalogUrl:url,coverSource,
     media:[{role:'source',path,label:'《'+title+'》'+(jacket?'本站题签':'封面')}],
     ...(jacket&&{coverNote:'本站题签'})
   };
