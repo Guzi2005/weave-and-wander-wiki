@@ -34,7 +34,7 @@ paths.star=[star(8,98,61),star(8,78,37),star(4,43,17),star(4,13,9)];
 export function artwork(n){
   return n.kind==='custom'?['M'+n.points.map(([x,y])=>[x*100,y*100].join(' ')).join('L')+'Z']:paths[n.kind];
 }
-function shapes(n){
+export function shapes(n){
   if(specimen(n.kind))return printLayers(n);
   const layers=artwork(n).map((path,i)=>({path,slot:i+1}));
   return n.part===undefined?layers:[layers[n.part]];
@@ -53,27 +53,47 @@ function transform(n,angle=n.angle,x=n.x,y=n.y){
   const a=Math.PI*angle/180,c=Math.cos(a)*n.size/100,s=Math.sin(a)*n.size/100,k=n.flip?-1:1;
   return [c*k,s*k,-s,c,x,y];
 }
-export function instances(recipe,stopAt,root){
+export function instances(recipe,stopAt,root,motion){
   const {byId,tiles}=chain(recipe),list=[];
-  function walk(id,m){
+  function walk(id,m,opacity=1){
     const n=byId.get(id);
-    if(n.id===stopAt||n.op==='motif'){list.push({n,m});return}
-    if(n.op==='merge'){n.inputs.forEach(i=>walk(i,m));return}
-    if(n.op==='pose'){walk(n.inputs[0],compose(m,transform(n)));return}
+    const t=motion?.(id)??1;
+    if(n.id===stopAt||n.op==='motif'){
+      if(t>0)list.push(motion?{n,m,opacity:opacity*t}:{n,m});
+      return;
+    }
+    if(n.op==='merge'){
+      walk(n.inputs[0],m,opacity);
+      const shifted=t===1?m:compose(m,[1,0,0,1,18*(1-t),0]);
+      walk(n.inputs[1],shifted,opacity*(.65+.35*t));return;
+    }
+    if(n.op==='pose'){
+      const a=t===1?transform(n):transform({...n,size:100+(n.size-100)*t,flip:false},n.angle*t,n.x*t,n.y*t);
+      if(t!==1&&n.flip){a[0]*=1-2*t;a[1]*=1-2*t}
+      walk(n.inputs[0],compose(m,a),opacity);return;
+    }
     if(n.op==='scatter'){
       const input=byId.get(n.inputs[0]);
       // Only the little square wraps at the repeat boundary. Keep a single
       // editable anchor even where the print straddles two or four cells.
       const extent=input.kind==='dots'&&input.part===5?13*n.size*input.detail/10000:0;
       const offsets=v=>Math.abs(v)+extent>100?[v,v-200*Math.sign(v)]:[v];
-      for(const [u,v] of n.points)for(const x of offsets(u*100))for(const y of offsets(v*100)){
-        walk(input.id,compose(m,transform(n,0,x,y)));
-      }
+      n.points.forEach(([u,v],i)=>{
+        const k=t===1?1:Math.min(1,Math.max(0,t*2-i/n.points.length));
+        if(!k&&i)return;
+        for(const x of offsets(u*100))for(const y of offsets(v*100)){
+          const a=transform(n,0,x*k,y*k);
+          walk(input.id,compose(m,a),opacity*(i?k:1));
+        }
+      });
       return;
     }
     for(let i=0;i<n.copies;i++){
-      const a=n.angle+360*i/n.copies;
-      walk(n.inputs[0],compose(m,transform(n,a,Math.sin(a*Math.PI/180)*n.distance,-Math.cos(a*Math.PI/180)*n.distance)));
+      const k=t===1?1:Math.min(1,Math.max(0,t*n.copies-i));
+      if(!k&&i)continue;
+      const a=n.angle*Math.min(1,t*n.copies)+360*(i?i-1+k:0)/n.copies;
+      const distance=n.distance*Math.min(1,t*n.copies);
+      walk(n.inputs[0],compose(m,transform(n,a,Math.sin(a*Math.PI/180)*distance,-Math.cos(a*Math.PI/180)*distance)),opacity*(i?k:1));
     }
   }
   for(const id of root?[root]:tiles.map(t=>t.inputs[0]))walk(id,[1,0,0,1,0,0]);

@@ -61,7 +61,7 @@ export function ruleArtwork(id,path){
   const art=poses.map(p=>`<path transform="${transform(p,r)}" d="${path}"/>`).join('');
   return `<svg data-rule-art="${id}" viewBox="0 0 180 120" fill="currentColor" fill-rule="evenodd" aria-hidden="true">${art}</svg>`;
 }
-function interpolate(start,end,t,angle){
+export function interpolate(start,end,t,angle){
   // A mirror passes edge-on halfway. Rotations must retain their area.
   if(!angle)return start.map((v,i)=>mix(v,end[i],t));
   const [x,y,a,b,c,d]=start,dx=end[0]-x,dy=end[1]-y;

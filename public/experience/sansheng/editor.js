@@ -1,4 +1,5 @@
 import {collection,specimen,sourceUrl,cats,catOutline} from './collection.js';
+import {mountPlayback} from './playback.js';
 import {ruleArtwork,ruleSteps,playRule} from './rule-motion.js';
 import {bands,planes,domain} from './symmetry.js';
 import {chain,parsePattern,patternPreset,syntax,compile,operators,colors,fabrics,motifs,titles,shapeOp,splitMotif,partNames,silkTitle} from './recipe.js';
@@ -91,10 +92,19 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   frame(`<div class="ss-editor">
     <main class="ss-stage"><canvas class="ss-work" aria-label="连续纹样画布" tabindex="0"></canvas>
       <div class="ss-help"></div>
+      <section class="ss-film" aria-label="纹样构成过程" hidden>
+        <canvas></canvas>
+        <div class="ss-transport">
+          <output></output><button data-film="close" aria-label="退出播放">×</button>
+          <input type="range" min="0" step="1" aria-label="播放进度">
+          <button data-film="prev" aria-label="上一步">‹</button><button data-film="toggle">暂停</button><button data-film="next" aria-label="下一步">›</button>
+          <select aria-label="播放速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        </div>
+      </section>
       <figure class="ss-original" hidden><img alt=""><figcaption></figcaption></figure>
     </main>
     <aside class="ss-side"><header><h2></h2><span class="ss-current"></span></header><div class="ss-steps" hidden></div><div class="ss-body"></div></aside>
-    <footer class="ss-foot"><div class="ss-credit"></div><div class="ss-zoom">${act('minus','缩小')}<button data-cmd="reset" title="还原比例">100%</button>${act('plus','放大')}${act('fit','编辑单元轮廓')}</div></footer>
+    <footer class="ss-foot"><div class="ss-credit"></div><div class="ss-zoom"><button data-cmd="play" title="播放构成过程" aria-label="播放构成过程" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3L21 12L6 21Z"/></svg><span>构成过程</span></button>${act('minus','缩小')}<button data-cmd="reset" title="还原比例">100%</button>${act('plus','放大')}${act('fit','编辑单元轮廓')}</div></footer>
     <nav class="ss-nav" aria-label="配方编辑">${Object.entries(tabs).map(([k,t])=>btn('tab',k,icon(k),false,t)).join('')}</nav>
     <div class="ss-actions">${act('undo','撤销 Ctrl Z')}${act('redo','重做 Ctrl Shift Z')}${act('share','复制分享链接')}${act('download','导入与导出')}<button data-cmd="save" title="存入抽屉" aria-label="存入抽屉"><span>存入抽屉</span>${icon('save')}</button></div>
     <div class="ss-exports" hidden><button data-cmd="png">无缝单元 PNG</button><button data-cmd="svg">矢量图 SVG</button><button data-cmd="json">配方节点 JSON</button><button data-cmd="load">载入配方</button><input type="file" hidden accept=".json" data-file></div>
@@ -184,6 +194,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     q('.xp-hud h1').title=name;
     q('[data-cmd=undo]').disabled=!past.length;q('[data-cmd=redo]').disabled=!future.length;
   }
+  const playback=mountPlayback(host,()=>recipe,signal);
   const stage=mountStage(q('.ss-work'),{read:()=>recipe,focus,signal,commit(before){history(before);render(false)},notify:flash,scaleLabel:q('[data-cmd=reset]')});
   function saved(){
     try{return shelf.list()}catch{return []}
@@ -237,6 +248,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   }
   q('.ss-original').onclick=()=>showOriginal(null);
   function render(reset=false){
+    playback.close();
     stopRule();
     const previous=document.activeElement;
     const keyboard=body.contains(previous)&&previous.matches('button:focus-visible');
@@ -313,6 +325,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     updateActions();
   }
   function tune(input,finish){
+    playback.close();
     const n=input.dataset.tune?recipe.nodes.find(n=>n.id===input.dataset.tune):chain(recipe).color;
     const {key,inkslot}=input.dataset;
     if(inkslot===undefined&&(!input.checkValidity()||!Number.isFinite(input.valueAsNumber))){
@@ -431,6 +444,8 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   function change(b){
     const action=b.dataset,n=focus(),{tile,color,fabric}=chain(recipe,selected);
     if(action.cmd!=='download')showFiles(false);
+    if(action.cmd==='play'){showOriginal(null);return playback.open()}
+    playback.close();
     if(action.original)return showOriginal(b.getAttribute('aria-pressed')==='true'?null:specimen(action.original));
     if(action.cmd)return command(action.cmd);
     if(!host.contains(b)&&!nav.contains(b))return;
@@ -595,6 +610,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     }catch(error){fail(error)}
   },{signal});
   window.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!q('.ss-film').hidden)return playback.close();
     if(e.target.matches('textarea,input')||root.querySelector('dialog[open]'))return;
     if(e.key==='Escape'&&!q('.ss-original').hidden)return showOriginal(null);
     if(e.key==='Escape'){wire=null;source=false;showFiles(false);render();return}

@@ -214,3 +214,24 @@
 .woodblock-work [data-repeat-row][hidden]{display:none}
 .woodblock-work [data-repeat-row] input{width:4em}
 .woodblock-work aside>h2:nth-of-type(2){margin-top:1.2em}
+.xp[data-app=sansheng] .ss-zoom [data-cmd=play]{font:14px var(--sans);gap:4px;color:var(--indigo);white-space:nowrap;padding:0 7px}
+.ss-film{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--paper)}
+.ss-film canvas{width:100%;height:100%;display:block}
+.ss-transport{display:flex;align-items:center;gap:6px;padding:6px 12px;font:13px var(--sans);color:var(--ink)}
+.ss-transport input{flex:1;min-width:36px;accent-color:var(--indigo);cursor:pointer}
+.xp[data-app=sansheng] .ss-transport select{width:66px;min-width:0;padding:2px 4px;background:var(--paper);color:inherit;font:inherit;border:1px solid var(--ss-muted)}
+.xp[data-app=sansheng] .ss-transport input[type=range]{height:26px;min-height:0;padding:0;cursor:pointer;flex:1 1 0}
+.xp[data-app=sansheng] .ss-transport button{padding:0;flex-shrink:0;white-space:nowrap}
+.ss-transport output{width:145px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.xp[data-app=sansheng] .ss-transport button{width:28px;height:32px;font-size:22px}
+.xp[data-app=sansheng] .ss-transport [data-film=toggle]{width:42px;font-size:14px}
+.ss-transport [data-film=close]{order:5}
+.ss-block.playing .ss-node{outline:2px solid var(--indigo);outline-offset:2px}
+@media(max-width:1050px){
+  .ss-zoom [data-cmd=play] span{display:none}
+  .ss-transport{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto auto;gap:0 3px;padding:2px 6px}
+  .ss-transport output{grid-column:1/6;width:auto}
+  .ss-transport [data-film=close]{order:0}
+  .ss-transport input{grid-column:1/-1;width:100%;margin:0}
+  .ss-transport select{grid-column:5/7}
+}

@@ -10,9 +10,37 @@ import {defaultSkirt,parseSkirt,exportSkirtSvg} from '../public/experience/skirt
 import {rules,ruleProgram,domain,edgeKnots,vertex,point} from '../public/experience/sansheng/symmetry.js';
 import {chain,compile,syntax,parsePattern,patternPreset,packedPreset,titles,splitMotif,silkPreset,partNames} from '../public/experience/sansheng/recipe.js';
 import {collection,sourceUrl,specimen} from '../public/experience/sansheng/collection.js';
+import {timeline} from '../public/experience/sansheng/playback.js';
 import {instances,layout,patternSvg,catIcon} from '../public/experience/sansheng/render.js';
 import {repeatCount} from '../public/experience/sansheng/fill.js';
 import {graph,insert,removeNode,setWire} from '../public/experience/sansheng/graph.js';
+
+test('三生万物 · 播放按输入依赖展开，完成后各层与原配方相同',()=>{
+  for(const i of titles.keys()){
+    const recipe=patternPreset(i),before=syntax(recipe);
+    const {steps,duration}=timeline(recipe);
+    assert.equal(steps[0].start,0);
+    assert.equal(steps.at(-1).end,duration);
+    assert.equal(steps.at(-1).id,chain(recipe).out.id);
+    steps.forEach((s,j)=>{
+      if(j)assert.equal(s.start,steps[j-1].end);
+      assert.ok(s.end>s.start);
+      assert.ok(['tile','stitch'].includes(chain(recipe).byId.get(s.view).op));
+    });
+    const evaluated=instances(recipe,null,null,()=>1);
+    assert.ok(evaluated.every(a=>a.opacity===1));
+    assert.deepEqual(evaluated.map(({n,m})=>({n,m})),instances(recipe));
+    assert.equal(syntax(recipe),before);
+  }
+  const silk=silkPreset(),joins=timeline(silk).steps.filter(s=>chain(silk).byId.get(s.id).op==='stitch');
+  assert.equal(joins.length,2);
+  assert.equal(joins[1].id,chain(silk).plane.id);
+  const dots=patternPreset(titles.indexOf('方点八瓣花'));
+  assert.ok(timeline(dots).steps.some(s=>s.label.includes('布点')));
+  const scatter=dots.nodes.find(n=>n.op==='scatter');
+  const half=instances(dots,null,scatter.id,()=>.5);
+  assert.ok(half.some(a=>a.opacity>0&&a.opacity<1));
+});
 
 test('三生万物 · 全部连续语法从单个原型逐步生成并还原真实排布',()=>{
   for(const [id] of rules){
