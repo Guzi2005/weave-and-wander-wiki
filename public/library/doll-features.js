@@ -51,17 +51,12 @@ export function scalpGeometry(style){
 }
 
 // Project the painted details onto the actual faceted head in bind space.
-function paintFace(head,face,cheeks){
+function paintBlush(head,face){
   const index=face.skeleton.bones.indexOf(head);
   const bind=new T.Vector3().setFromMatrixPosition(face.skeleton.boneInverses[index].clone().invert());
   const ray=new T.Raycaster(),proxy=new T.Mesh(face.geometry,new T.MeshBasicMaterial({side:T.DoubleSide}));
   ray.ray.direction.set(0,0,-1);
   const vertices=[],indices=[];
-  function vertex(x,y){
-    ray.ray.origin.set(x,y+bind.y,1);
-    const z=ray.intersectObject(proxy,false)[0]?.point.z;
-    vertices.push(x,y,z-bind.z+.0015);
-  }
   function grid(cols,rows,fn){
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
       const n=vertices.length/3;
@@ -69,48 +64,43 @@ function paintFace(head,face,cheeks){
       if(i&&j)indices.push(n-cols-2,n-cols-1,n,n-cols-2,n,n-1);
     }
   }
-  if(cheeks){
-    // Paint one circle in each cheek's tangent plane. Only the surface
-    // curvature and camera angle foreshorten it when viewed from the front.
-    for(const sign of [-1,1]){
-      ray.ray.origin.set(sign*.14,bind.y+.122,1);
-      ray.ray.direction.set(0,0,-1);
-      const center=ray.intersectObject(proxy,false)[0].point;
-      const normal=center.clone().sub(new T.Vector3(0,2.31,.035))
-        .divide(new T.Vector3(.272**2,.30**2,.29**2)).normalize();
-      const right=new T.Vector3(0,1,0).cross(normal).normalize();
-      const up=normal.clone().cross(right);
-      ray.ray.direction.copy(normal).negate();
-      grid(64,10,(u,r)=>{
-        const angle=2*Math.PI*u,radius=.064*r;
-        ray.ray.origin.copy(center).addScaledVector(normal,.1)
-          .addScaledVector(right,radius*Math.cos(angle))
-          .addScaledVector(up,radius*Math.sin(angle));
-        const point=ray.intersectObject(proxy,false)[0].point.sub(bind).addScaledVector(normal,.0015);
-        vertices.push(point.x,point.y,point.z);
-      });
-    }
-  }else grid(28,6,(u,v)=>{
-    const t=2*u-1,d=(2*v-1)*.005;
-    vertex(.04*t,.112+.014*t*t+d*Math.sqrt(1-t**12));
-  });
+  // Paint one circle in each cheek's tangent plane. Only the surface
+  // curvature and camera angle foreshorten it when viewed from the front.
+  for(const sign of [-1,1]){
+    ray.ray.origin.set(sign*.14,bind.y+.122,1);
+    ray.ray.direction.set(0,0,-1);
+    const center=ray.intersectObject(proxy,false)[0].point;
+    const normal=center.clone().sub(new T.Vector3(0,2.31,.035))
+      .divide(new T.Vector3(.272**2,.30**2,.29**2)).normalize();
+    const right=new T.Vector3(0,1,0).cross(normal).normalize();
+    const up=normal.clone().cross(right);
+    ray.ray.direction.copy(normal).negate();
+    grid(64,10,(u,r)=>{
+      const angle=2*Math.PI*u,radius=.064*r;
+      ray.ray.origin.copy(center).addScaledVector(normal,.1)
+        .addScaledVector(right,radius*Math.cos(angle))
+        .addScaledVector(up,radius*Math.sin(angle));
+      const point=ray.intersectObject(proxy,false)[0].point.sub(bind).addScaledVector(normal,.0015);
+      vertices.push(point.x,point.y,point.z);
+    });
+  }
   proxy.material.dispose();
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   g.setIndex(indices);
-  const mesh=new T.Mesh(g,new T.MeshBasicMaterial({color:cheeks?'#ff7586':'#ba4053',
-    opacity:cheeks?.29:1,transparent:cheeks,depthWrite:!cheeks,side:cheeks?T.BackSide:T.FrontSide}));
-  mesh.name=cheeks?'DollBlush':'DollSmile';head.add(mesh);return mesh;
+  const mesh=new T.Mesh(g,new T.MeshBasicMaterial({color:'#ff7586',opacity:.29,
+    transparent:true,depthWrite:false,side:T.BackSide}));
+  mesh.name='DollBlush';head.add(mesh);return mesh;
 }
 
 export function createDollFeatures(model){
   const head=model.getObjectByName('Head'),face=model.getObjectByName('Head2'),cap=model.getObjectByName('HairCap');
-  const originals=['HairCap','HairPart','Smile','Eyebrow','_MeshInstance3D_7'].map(k=>model.getObjectByName(k)).filter(Boolean).map(m=>[m,m.visible]);
-  let hair,smile,blush;
+  const originals=['HairCap','HairPart','Eyebrow','_MeshInstance3D_7'].map(k=>model.getObjectByName(k)).filter(Boolean).map(m=>[m,m.visible]);
+  let hair,blush;
   function remove(mesh){
     if(mesh){mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();}
   }
-  function update({scalpStyle,eyeShape,expression,blush:tint}){
+  function update({scalpStyle,eyeShape,blush:tint}){
     if(!head||!face||!cap)return;
     const style=Object.hasOwn(lines,scalpStyle)?scalpStyle:null;
     if(hair&&hair.userData.style!==style){remove(hair);hair=null;}
@@ -121,18 +111,16 @@ export function createDollFeatures(model){
       hair.name='ScalpHair';hair.userData.style=style;head.add(hair);
     }
     for(const [node,visible] of originals){
-      const hide=node.name.startsWith('Hair')?style:node.name==='Smile'?expression==='short':eyeShape==='dot';
+      const hide=node.name.startsWith('Hair')?style:eyeShape==='dot';
       node.visible=visible&&!hide;
     }
-    if(expression==='short')smile??=paintFace(head,face,false);
-    if(smile)smile.visible=expression==='short';
     const painted=tint==='rose'||tint==='peach';
-    if(painted)blush??=paintFace(head,face,true);
+    if(painted)blush??=paintBlush(head,face);
     if(blush){blush.visible=painted;blush.material.color.set(tint==='rose'?'#ed547a':'#ff8678');}
   }
   function dispose(){
     for(const [node,visible] of originals)node.visible=visible;
-    for(const node of [hair,smile,blush])remove(node);
+    for(const node of [hair,blush])remove(node);
   }
   return {update,dispose};
 }

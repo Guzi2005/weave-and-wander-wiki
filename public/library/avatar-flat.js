@@ -1,3 +1,4 @@
+import {createFacePatches} from './face-patches.js';
 import * as T from '../vendor/three/build/three.module.js';
 
 // Project the legacy part onto the cap in bind space. The mask multiplies
@@ -45,6 +46,7 @@ function paintHairPart(root){
 // viewer restores GLTF materials on unload; workshop meshes own their copies.
 export function applyAvatarFlat(root,originals,cache=new Map()){
   paintHairPart(root);
+  createFacePatches(root)?.update();
   function convert(source){
     if(source.isMeshBasicMaterial)return source;
     if(!cache.has(source)){

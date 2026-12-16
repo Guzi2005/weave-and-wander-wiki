@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import * as T from '../public/vendor/three/build/three.module.js';
+import {applyAvatarFlat} from '../public/library/avatar-flat.js';
 import {GLTFLoader} from '../public/vendor/three/addons/loaders/GLTFLoader.js';
 import {createAvatarAppearance} from '../public/library/avatar-appearance.js';
 import {scalpChoices} from '../public/library/doll-features.js';
@@ -22,9 +24,9 @@ test('贴头发型、双低髻和五官可以独立切换并恢复',async()=>{
     assert.equal(get('ScalpHair').userData.style,scalpStyle);
     assert.equal(get('HairCap').visible,false);
     assert.equal(get('LowBun').visible,true);
-    assert.equal(get('Smile').visible,false);
+    assert.equal(get('Smile').visible,true);
     assert.notEqual(get('BeanEye').geometry,eye);
-    for(const key of ['ScalpHair','DollSmile','DollBlush']){
+    for(const key of ['ScalpHair','DollBlush']){
       const node=get(key);
       assert.equal(node.parent,get('Head'));
       assert.ok(node.visible&&node.geometry.attributes.position.array.every(Number.isFinite));
@@ -56,7 +58,6 @@ test('贴头发型、双低髻和五官可以独立切换并恢复',async()=>{
   for(const eyeShape of ['original','dot','round','closed']){
     appearance.update({eyeShape,eyeSpacing:125,eyeHeight:30,eyeSize:150});
     const bounds=get('BeanEye').geometry.boundingBox;
-    // Exclude the GLB's unused morph targets from the visible eyelid bounds.
     const lid=get('ClosedEye').geometry;
     const blink=lid.boundingBox.clone().setFromBufferAttribute(lid.attributes.position);
     assert.ok(Math.abs((bounds.min.x+bounds.max.x)/2+(eyeShape==='dot'?.143:.108)*1.25)<.0001);
@@ -70,10 +71,47 @@ test('贴头发型、双低髻和五官可以独立切换并恢复',async()=>{
   assert.equal(get('ScalpHair'),undefined);
   assert.equal(get('HairCap').visible,true);
   assert.equal(get('Smile').visible,true);
-  assert.equal(get('BeanEye').geometry,eye);
+  assert.notEqual(get('BeanEye').geometry,eye);
   assert.equal(get('DollBlush').visible,false);
   appearance.dispose();
-  assert.equal(get('DollSmile'),undefined);
+  assert.equal(get('BeanEye').geometry,eye);
+});
+
+test('眼睛、眼睑与三种嘴型贴合实际面片，瞳色和高光共用一层',async()=>{
+  const bytes=readFileSync(new URL('../public/experience/profile-granddaughter.glb',import.meta.url));
+  const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
+  applyAvatarFlat(scene);
+  const get=name=>scene.getObjectByName(name);
+  const base=get('BeanEye').geometry;
+  assert.ok(base.attributes.color);
+  const face=new T.Mesh(get('Head2').geometry,new T.MeshBasicMaterial({side:T.DoubleSide}));
+  const ray=new T.Raycaster();
+  ray.ray.direction.set(0,0,-1);
+  const appearance=createAvatarAppearance(scene,()=>{});
+  for(const [eyeShape,expression,eyeSpacing,eyeHeight,eyeSize] of [
+    ['dot','short',125,-30,150],['round','neutral',75,30,60],['original','smile',100,0,100],['closed','smile',125,30,150]
+  ]){
+    appearance.update({eyeShape,expression,eyeSpacing,eyeHeight,eyeSize,eyeColor:'#526d82'});
+    assert.equal(get('ClosedEye').visible,eyeShape==='closed');
+    assert.equal(get('BeanEye').visible,eyeShape!=='closed');
+    for(const name of ['BeanEye','_MeshInstance3D_5','ClosedEye','_MeshInstance3D_6','Smile']){
+      const mesh=get(name),{position,skinIndex,skinWeight}=mesh.geometry.attributes;
+      for(let i=0;i<position.count;i+=13){
+        assert.equal(mesh.skeleton.bones[skinIndex.getX(i)].name,'Head');
+        assert.equal(skinWeight.getX(i),1);
+        ray.ray.origin.set(position.getX(i),position.getY(i),1);
+        const z=ray.intersectObject(face,false)[0].point.z;
+        assert.ok(Math.abs(position.getZ(i)-z-.0012)<1e-6,name);
+      }
+    }
+    const {color}=get('BeanEye').geometry.attributes;
+    const blues=Array.from({length:color.count},(_,i)=>color.getZ(i));
+    assert.ok(Math.max(...blues)>.65&&Math.min(...blues)<.05);
+    assert.ok(blues.some((v,i)=>v-color.getX(i)>.08));
+  }
+  appearance.dispose();
+  assert.equal(get('BeanEye').geometry,base);
+  face.material.dispose();
 });
 
 test('眼镜分组保留无障碍名称，默认关闭的鼻托不展开',()=>{
