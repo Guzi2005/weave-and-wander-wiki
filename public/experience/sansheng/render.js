@@ -35,11 +35,13 @@ export function artwork(n){
   return n.kind==='custom'?['M'+n.points.map(([x,y])=>[x*100,y*100].join(' ')).join('L')+'Z']:paths[n.kind];
 }
 function shapes(n){
-  return specimen(n.kind)?printLayers(n):artwork(n).map((path,i)=>({path,slot:i+1}));
+  if(specimen(n.kind))return printLayers(n);
+  const layers=artwork(n).map((path,i)=>({path,slot:i+1}));
+  return n.part===undefined?layers:[layers[n.part]];
 }
 // Keep all four silhouettes inside the launcher's hexagonal crop.
 export function catIcon(){
-  const art=printLayers(cats).map(({slot,path})=>`<path fill="${cats.palette[slot]}" d="${path}"/>`).join('');
+  const art=printLayers({kind:cats.kind}).map(({slot,path})=>`<path fill="${cats.palette[slot]}" d="${path}"/>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-150 -150 300 300"><rect x="-150" y="-150" width="300" height="300" fill="${cats.palette[0]}"/><g transform="scale(1.12 .87)">${art}</g></svg>`;
 }
 export function motifIcon(kind,points){
@@ -51,8 +53,8 @@ function transform(n,angle=n.angle,x=n.x,y=n.y){
   const a=Math.PI*angle/180,c=Math.cos(a)*n.size/100,s=Math.sin(a)*n.size/100,k=n.flip?-1:1;
   return [c*k,s*k,-s,c,x,y];
 }
-export function instances(recipe,stopAt){
-  const {byId,tile}=chain(recipe),list=[];
+export function instances(recipe,stopAt,root){
+  const {byId,tiles}=chain(recipe),list=[];
   function walk(id,m){
     const n=byId.get(id);
     if(n.id===stopAt||n.op==='motif'){list.push({n,m});return}
@@ -63,7 +65,7 @@ export function instances(recipe,stopAt){
       walk(n.inputs[0],compose(m,transform(n,a,Math.sin(a*Math.PI/180)*n.distance,-Math.cos(a*Math.PI/180)*n.distance)));
     }
   }
-  walk(tile.inputs[0],[1,0,0,1,0,0]);
+  for(const id of root?[root]:tiles.map(t=>t.inputs[0]))walk(id,[1,0,0,1,0,0]);
   return list;
 }
 export function outline(d,tile){
@@ -83,8 +85,24 @@ export function outline(d,tile){
   }
   return path.join('')+'Z';
 }
-export function layout(recipe){
-  const {tile,color,fabric}=chain(recipe),d=domain(tile.rule),pieces=instances(recipe);
+export function layout(recipe,node){
+  const {plane,color,fabric,byId}=chain(recipe),tile=node||plane;
+  if(tile.op==='stitch'){
+    const width=tile.period,height=width*tile.aspect/100,vertical=tile.axis==='y';
+    const children=tile.inputs.map(id=>layout(recipe,byId.get(id)));
+    const ratio=tile.ratio/100,edge=(1-ratio)/(tile.frame?2:1);
+    const sections=[];
+    function section(index,start,size,mirror=false){
+      const repeat=index?tile.repeatB:tile.repeatA;
+      const [x,y,w,h]=vertical?[0,start*height,width,size*height]:[start*width,0,size*width,height];
+      sections.push({index,x,y,w,h,nx:vertical?repeat:1,ny:vertical?1:repeat,mirror});
+    }
+    if(tile.frame)section(1,0,edge,true);
+    section(0,tile.frame?edge:0,ratio);
+    section(1,1-edge,edge);
+    return {width,height,tile,color,fabric,children,sections,stride:1,d:domain(vertical&&children.every(c=>c.d.band)?'f1':'p1')};
+  }
+  const d=domain(tile.rule),pieces=instances(recipe,null,tile.inputs[0]);
   const stride=color.step?color.cycle:1;
   const width=tile.period*stride,height=tile.period*d.h*tile.aspect/100;
   const contour=outline(d,tile);
@@ -115,6 +133,17 @@ function weave(f){
 }
 export function patternDefs(spec,id='tile'){
   const {width,height,d,contour,tile,tileArt,color,fabric}=spec,p=color.palette;
+  if(spec.sections){
+    const defs=spec.children.map((child,i)=>patternDefs(child,id+'s'+i)).join('');
+    const panels=spec.sections.map(({index,x,y,w,h,nx,ny,mirror})=>{
+      const child=spec.children[index],mx=mirror&&tile.axis==='x',my=mirror&&tile.axis==='y';
+      const rotate=tile.axis==='x'&&child.d.band;
+      const sx=rotate?h/(child.width*ny):w/(child.width*nx),sy=rotate?w/child.height:h/(child.height*ny);
+      if(rotate)return `<rect transform="translate(${x+(mx?0:w)} ${y}) rotate(90) scale(${sx} ${mx?-sy:sy})" width="${child.width*ny}" height="${child.height}" fill="url(#${id}s${index})"/>`;
+      return `<rect transform="translate(${x+(mx?w:0)} ${y+(my?h:0)}) scale(${mx?-sx:sx} ${my?-sy:sy})" width="${child.width*nx}" height="${child.height*ny}" fill="url(#${id}s${index})"/>`;
+    }).join('');
+    return defs+`<defs><pattern id="${id}" width="${width}" height="${height}" patternUnits="userSpaceOnUse"><rect width="${width}" height="${height}" fill="${p[0]}"/>${panels}</pattern></defs>`;
+  }
   let content='';
   cells(spec,(m,phase)=>{content+=`<use href="#${id}u${phase}" transform="${matrix(m)}"/>`});
   const art=Array.from({length:color.cycle},(_,phase)=>{
@@ -134,6 +163,27 @@ export function patternSvg(input,count=1){
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${patternDefs(spec)}<rect width="${w}" height="${h}" fill="url(#tile)"/></svg>`;
 }
 export function drawRepeat(ctx,spec,w,h){
+  if(spec.sections){
+    const images=spec.children.map((c,index)=>{
+      const a=spec.sections.find(s=>s.index===index);
+      return tileCanvas(c,Math.min(2,Math.max(a.w*w/spec.width/c.width/a.nx,a.h*h/spec.height/c.height/a.ny)));
+    });
+    ctx.save();ctx.fillStyle=spec.color.palette[0];ctx.fillRect(0,0,w,h);
+    ctx.scale(w/spec.width,h/spec.height);
+    for(const {index,x,y,w:width,h:height,nx,ny,mirror} of spec.sections){
+      const mx=mirror&&spec.tile.axis==='x',my=mirror&&spec.tile.axis==='y',img=images[index];
+      if(spec.tile.axis==='x'&&spec.children[index].d.band){
+        ctx.save();ctx.translate(x+(mx?0:width),y);ctx.rotate(Math.PI/2);
+        ctx.scale(height/(ny*img.width),(mx?-1:1)*width/img.height);
+        ctx.fillStyle=ctx.createPattern(img,'repeat');ctx.fillRect(0,0,ny*img.width,img.height);ctx.restore();
+        continue;
+      }
+      ctx.save();ctx.translate(x+(mx?width:0),y+(my?height:0));
+      ctx.scale((mx?-1:1)*width/(nx*img.width),(my?-1:1)*height/(ny*img.height));
+      ctx.fillStyle=ctx.createPattern(img,'repeat');ctx.fillRect(0,0,nx*img.width,ny*img.height);ctx.restore();
+    }
+    ctx.restore();return;
+  }
   const {stride,d,color,tile,fabric,contour,tileArt}=spec,p=color.palette,path=new Path2D(contour);
   const art=tileArt.map(a=>({...a,paths:a.paths.map(({slot,path})=>({slot,path:new Path2D(path)}))}));
   ctx.save();ctx.fillStyle=p[0];ctx.fillRect(0,0,w,h);
@@ -161,6 +211,42 @@ export function drawRepeat(ctx,spec,w,h){
   const pat=ctx.createPattern(grain,'repeat');
   pat.setTransform(new DOMMatrix().scale(w/24/Math.round(spec.width/(fabric.grain*2)),h/24/Math.round(spec.height/(fabric.grain*2))));
   ctx.save();ctx.globalAlpha=fabric.amount/130;ctx.fillStyle=pat;ctx.fillRect(0,0,w,h);ctx.restore();
+}
+// Evaluate a branch in isolation, before downstream transforms and finishing.
+export function previewNodes(host,recipe){
+  const {byId,color,plane}=chain(recipe),palette=color.palette;
+  const images=new Map();
+  for(const canvas of host.querySelectorAll('canvas[data-preview]')){
+    const n=byId.get(canvas.dataset.preview),ctx=canvas.getContext('2d');
+    const w=canvas.width,h=canvas.height;
+    ctx.fillStyle=palette[0];ctx.fillRect(0,0,w,h);
+    if(['motif','pose','merge','radial'].includes(n.op)){
+      ctx.save();ctx.translate(w/2,h/2);ctx.scale(h/220,h/220);
+      for(const {n:source,m} of instances(recipe,null,n.id)){
+        ctx.save();ctx.transform(...m);
+        for(const {path,slot} of shapes(source)){
+          ctx.fillStyle=slot?ink(palette,source.ink+slot-1,0):palette[0];
+          ctx.fill(new Path2D(path));
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }else if(n.op==='color'){
+      palette.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(i*w/5,0,w/5+1,h)});
+    }else{
+      const target=['tile','stitch'].includes(n.op)?n:plane;
+      const finished=n.op==='fabric'||n.op==='out';
+      const key=target.id+finished;
+      if(!images.has(key)){
+        const view=finished?recipe:{...recipe,nodes:recipe.nodes.map(a=>a.op==='fabric'?{...a,kind:'paper'}:a)};
+        const spec=layout(view,target);
+        images.set(key,tileCanvas(spec,Math.min(2,320/Math.max(spec.width,spec.height))));
+      }
+      const image=images.get(key),scale=h/image.height;
+      ctx.save();ctx.scale(scale,scale);ctx.fillStyle=ctx.createPattern(image,'repeat');
+      ctx.fillRect(0,0,w/scale,h/scale);ctx.restore();
+    }
+  }
 }
 export function tileCanvas(spec,scale=2){
   const c=document.createElement('canvas');

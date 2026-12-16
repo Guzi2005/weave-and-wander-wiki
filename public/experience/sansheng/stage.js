@@ -9,6 +9,12 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
   const style=getComputedStyle(canvas),ink=style.getPropertyValue('--ink').trim(),accent=style.getPropertyValue('--indigo').trim();
   let zoom=1,dx=0,dy=0,mode='pan',smooth=true,drag=null,pinch=null,raf=0;
   let spec,tile,paths=[],w,h,ox,oy,sx,sy;
+  function active(recipe){
+    return chain(recipe,focus().id).tile;
+  }
+  function view(recipe){
+    return layout(recipe,mode==='pan'?undefined:active(recipe));
+  }
   function refresh(rebuild=true){
     if(rebuild)tile=null;
     if(!raf)raf=requestAnimationFrame(paint);
@@ -17,7 +23,7 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     raf=0;
     const recipe=read();
     if(!tile){
-      spec=layout(recipe);tile=tileCanvas(spec,Math.max(2,zoom*1.4));
+      spec=view(recipe);tile=tileCanvas(spec,Math.max(2,zoom*1.4));
     }
     const ratio=Math.min(2.5,devicePixelRatio||1);
     w=canvas.clientWidth;h=canvas.clientHeight;
@@ -49,7 +55,7 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
       }
     }
     if(mode==='edge'){
-      const {tile}=chain(recipe);
+      const tile=active(recipe);
       d.edges.forEach((e,i)=>{
         if(e.locked)return;
         const at=t=>marker(vertex(e,t,0,d.radius),'new',{edge:i,t});
@@ -81,7 +87,7 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     dx=x-w/2+(dx+w/2-x)*z/zoom;dy=y-h/2+(dy+h/2-y)*z/zoom;zoom=z;refresh();
   }
   function fit(edit){
-    const {d,tile}=layout(read());
+    const {d,tile}=view(read());
     dx=dy=0;
     zoom=1;
     if(edit){
@@ -123,7 +129,7 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     const before=structuredClone(read());
     drag={...target,before};
     if(target.kind==='new'){
-      const {tile}=chain(read());
+      const tile=active(read());
       if(tile.edges.length>=32){notify('最多 32 个轮廓点');drag=null;return}
       const {edge,t}=target,e=spec.d.edges[edge];
       const v=e.pair===edge?Math.min(.46,t,1-t):t;
@@ -146,7 +152,7 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     if(drag.kind==='pan'){dx=drag.dx+x-drag.x;dy=drag.dy+y-drag.y;refresh(false);return}
     const {d}=spec;
     if(drag.kind==='edge'){
-      const k=chain(read()).tile.edges[drag.i],e=d.edges[k.edge];
+      const k=active(read()).edges[drag.i],e=d.edges[k.edge];
       const [t,b]=project(x,y,drag.pair?d.edges[e.pair]:e);
       k.t=round(clamp(drag.pair&&e.reverse?1-t:t,.04,e.pair===k.edge?.46:.96));
       k.bend=round(clamp(drag.pair?-b:b,e.pair<0?0:-.5,.5));
@@ -171,7 +177,7 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     e.preventDefault();
     const p=hit(...xy(e));
     if(p?.kind==='edge'){
-      const before=structuredClone(read());chain(read()).tile.edges.splice(p.i,1);commit(before);
+      const before=structuredClone(read());active(read()).edges.splice(p.i,1);commit(before);
     }else if(p?.kind==='draw'&&focus().points.length>3){
       const before=structuredClone(read());focus().points.splice(p.i,1);commit(before);
     }

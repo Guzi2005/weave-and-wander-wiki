@@ -8,11 +8,45 @@ import {accounts} from '../lib/accounts.mjs';
 import {packRecipe,unpackRecipe} from '../public/experience/recipe-node.js';
 import {defaultSkirt,parseSkirt,exportSkirtSvg} from '../public/experience/skirt-model.js';
 import {rules,domain,edgeKnots,vertex,point} from '../public/experience/sansheng/symmetry.js';
-import {chain,compile,syntax,parsePattern,patternPreset,titles} from '../public/experience/sansheng/recipe.js';
+import {chain,compile,syntax,parsePattern,patternPreset,titles,splitMotif,silkPreset,partNames} from '../public/experience/sansheng/recipe.js';
 import {collection,sourceUrl,specimen} from '../public/experience/sansheng/collection.js';
 import {instances,layout,patternSvg,catIcon} from '../public/experience/sansheng/render.js';
 import {repeatCount} from '../public/experience/sansheng/fill.js';
-import {insert,removeNode,setWire} from '../public/experience/sansheng/graph.js';
+import {graph,insert,removeNode,setWire} from '../public/experience/sansheng/graph.js';
+
+test('三生万物 · 原型分解保留图层，部件可独立变换与移除',()=>{
+  for(const [i,item] of collection.entries()){
+    const r=patternPreset(i),split=splitMotif(r,'n0');
+    const paths=a=>layout(a).tileArt.flatMap(t=>t.paths.map(p=>JSON.stringify(p))).sort();
+    assert.deepEqual(paths(split),paths(r));
+    assert.equal(instances(split).length,partNames(item.kind).length);
+    const leaf=instances(split)[0].n;
+    const transform=split.nodes.find(n=>n.inputs.includes(leaf.id));
+    transform.x=12;
+    assert.equal(instances(split).filter(({m})=>m[4]===12).length,1);
+    assert.equal(instances(removeNode(split,leaf.id)[0]).length,instances(split).length-1);
+  }
+});
+
+test('三生万物 · 丝织品拼接、嵌套边纹、节点方向与边界',()=>{
+  const r=silkPreset(),{plane,tiles}=chain(r),spec=layout(r);
+  assert.equal(tiles.length,3);
+  assert.equal(spec.sections.length,3);
+  assert.equal(spec.sections[0].mirror,true);
+  assert.equal(spec.sections[0].index,spec.sections[2].index);
+  assert.equal(spec.children[1].sections.length,2);
+  const html=graph(r,plane.id);
+  assert.equal(html.match(/data-preview=/g).length,r.nodes.length);
+  assert.equal(html.match(/marker-end=/g).length,r.nodes.reduce((s,n)=>s+n.inputs.length,0));
+  assert.deepEqual(compile(syntax(r)),r);
+  plane.axis='x';
+  assert.match(patternSvg(r),/rotate\(90\)/);
+  assert.equal(chain(removeNode(r,plane.id)[0]).tiles.length,1);
+  assert.equal(chain(insert(patternPreset(),'n2','stitch')[0]).tiles.length,2);
+  assert.throws(()=>setWire(r,plane.id,plane.id,0),/循环/);
+  plane.repeatA=99;
+  assert.throws(()=>parsePattern(r),/范围/);
+});
 
 test('三生万物 · 四猫排布、折尾单猫与旧版原型兼容',()=>{
   const recipe=patternPreset(titles.indexOf('安第斯猫纹'));

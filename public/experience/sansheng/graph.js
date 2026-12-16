@@ -1,9 +1,18 @@
-import {operators,makeNode,chain,shapeOp,parsePattern} from './recipe.js';
+import {operators,makeNode,chain,shapeOp,parsePattern,appendNode,partNames,motifs} from './recipe.js';
 import {rules} from './symmetry.js';
 
 export function insert(recipe,id,op){
   const copy=structuredClone(recipe),src=copy.nodes.find(n=>n.id===id);
-  const dest=chain(copy).tile;
+  const {tile:dest,plane}=chain(copy,id);
+  if(op==='stitch'){
+    const a=['tile','stitch'].includes(src.op)?src:plane;
+    const parents=copy.nodes.filter(p=>p.inputs.includes(a.id));
+    const b=appendNode(copy,'motif',[],{kind:'octagon',detail:100});
+    const strip=appendNode(copy,'tile',[b.id],{rule:'f1',period:208,aspect:50,line:0});
+    const join=appendNode(copy,'stitch',[a.id,strip.id]);
+    for(const p of parents)p.inputs=p.inputs.map(k=>k===a.id?join.id:k);
+    return [parsePattern(copy),join.id];
+  }
   const input=shapeOp(src.op)?id:dest.inputs[0];
   function create(type,inputs){
     let k=0;
@@ -24,9 +33,39 @@ export function insert(recipe,id,op){
 }
 export function removeNode(recipe,id){
   const copy=structuredClone(recipe),n=copy.nodes.find(n=>n.id===id);
+  if(n.op==='stitch'){
+    for(const p of copy.nodes)p.inputs=p.inputs.map(k=>k===id?n.inputs[0]:k);
+    const live=new Set();
+    function mark(key){
+      if(live.has(key))return;
+      live.add(key);copy.nodes.find(a=>a.id===key).inputs.forEach(mark);
+    }
+    mark(copy.nodes.find(a=>a.op==='out').id);
+    const unused=new Set();
+    function prune(key){
+      if(live.has(key)||unused.has(key))return;
+      unused.add(key);copy.nodes.find(a=>a.id===key).inputs.forEach(prune);
+    }
+    prune(id);copy.nodes=copy.nodes.filter(a=>!unused.has(a.id));
+    return [parsePattern(copy),n.inputs[0]];
+  }
   if(!shapeOp(n.op))throw Error('请保留成品主链');
   const parents=copy.nodes.filter(p=>p.inputs.includes(id));
   if(!n.inputs.length&&parents.length){
+    // A decomposed element normally feeds a private transform before the merge.
+    let branch=n,up=parents;
+    const cut=[];
+    while(up.length===1&&['pose','radial'].includes(up[0].op)){
+      cut.push(branch);branch=up[0];up=copy.nodes.filter(p=>p.inputs.includes(branch.id));
+    }
+    if(cut.length&&up.length===1&&up[0].op==='merge'){
+      const merge=up[0],keep=merge.inputs.find(i=>i!==branch.id);
+      if(keep){
+        for(const p of copy.nodes)p.inputs=p.inputs.map(i=>i===merge.id?keep:i);
+        copy.nodes=copy.nodes.filter(a=>!cut.includes(a)&&a!==branch&&a!==merge);
+        return [parsePattern(copy),keep];
+      }
+    }
     if(parents.length===1&&parents[0].op==='merge'){
       const p=parents[0];p.inputs=p.inputs.filter(v=>v!==id);
       if(p.inputs.length){
@@ -51,23 +90,42 @@ export function graph(recipe,focus,wire){
   for(const n of recipe.nodes)if(!connected.has(n))visit(n,0);
   const max=Math.max(...depths.values()),layers=Array.from({length:max+1},()=>[]);
   for(const n of recipe.nodes)layers[max-depths.get(n)].push(n);
-  const width=Math.max(300,...layers.map(l=>l.length*98));
+  // Put each source in its own lane. Merges sit between their inputs.
   const pos=new Map();
-  layers.forEach((row,i)=>row.forEach((n,j)=>pos.set(n,[width/2+(j-(row.length-1)/2)*98,i*82+41])));
+  let lanes=0;
+  function place(n){
+    if(pos.has(n))return pos.get(n)[0];
+    const xs=n.inputs.map(i=>place(byId.get(i)));
+    const x=xs.length?xs.reduce((a,b)=>a+b)/xs.length:62+124*lanes++;
+    pos.set(n,[x,(max-depths.get(n))*128+64]);
+    return x;
+  }
+  place(out);
+  recipe.nodes.forEach(place);
+  let width=Math.max(300,lanes*124);
+  for(const row of layers){
+    row.sort((a,b)=>pos.get(a)[0]-pos.get(b)[0]);
+    let left=62;
+    for(const n of row){
+      const p=pos.get(n);p[0]=Math.max(left,p[0]+(width-lanes*124)/2);left=p[0]+124;
+    }
+  }
+  width=Math.max(width,...[...pos.values()].map(([x])=>x+62));
   const links=[],nodes=[];
   for(const [n,[x,y]] of pos){
     const inputs=n.inputs.map((id,i)=>{
       const [u,v]=pos.get(byId.get(id)),a=x+(i-(n.inputs.length-1)/2)*36,b=(y+v)/2;
-      links.push(`<path d="M${u} ${v+29} C${u} ${b} ${a} ${b} ${a} ${y-27}" class="${n.id===focus||focus===id?'on':''}"/>`);
+      links.push(`<path d="M${u} ${v+39} C${u} ${b} ${a} ${b} ${a} ${y-58} V${y-47}" marker-end="url(#ss-arrow)" class="${n.id===focus||focus===id?'on':''}"/>`);
       return `<button class="ss-port in" data-in="${n.id}" data-slot="${i}" aria-label="${n.id} 输入口 ${i+1}" title="输入 · ${id}"></button>`;
     }).join('');
+    const label=n.op==='motif'?(partNames(n.kind)?.[n.part]||motifs[n.kind]||'旧版原型'):n.op==='tile'?ruleName(n.rule):operators[n.op];
     nodes.push(`<div class="ss-block${connected.has(n)?'':' loose'}" data-pos="${x},${y}">
       <div class="ss-ins">${inputs}</div>
-      <button class="ss-node" data-focus="${n.id}" aria-pressed="${focus===n.id}" title="${n.id} · ${operators[n.op]}">${operators[n.op]} <small>${n.id}</small></button>
+      <button class="ss-node" data-focus="${n.id}" aria-pressed="${focus===n.id}" title="${n.id} · ${operators[n.op]}"><canvas width="192" height="92" data-preview="${n.id}"></canvas><span>${label} <small>${n.id}</small></span></button>
       ${n.op==='out'?'':`<button class="ss-port out" data-out="${n.id}" aria-pressed="${wire===n.id}" aria-label="${n.id} 输出口" title="连接 · ${n.id}"></button>`}
     </div>`);
   }
-  return `<div class="ss-graph"><div><svg width="${width}" height="${layers.length*82}" aria-hidden="true">${links.join('')}</svg>${nodes.join('')}</div></div>`;
+  return `<div class="ss-graph"><div><svg width="${width}" height="${layers.length*128}" aria-hidden="true"><defs><marker id="ss-arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--indigo)" stroke="none"/></marker></defs>${links.join('')}</svg>${nodes.join('')}</div></div>`;
 }
 export const swatches=palette=>`<svg viewBox="0 0 100 26" aria-hidden="true">${palette.map((fill,i)=>`<rect x="${i*20}" width="20" height="26" fill="${fill}"/>`).join('')}</svg>`;
 export function setWire(recipe,from,to,i){

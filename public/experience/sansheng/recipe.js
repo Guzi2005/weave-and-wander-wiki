@@ -1,4 +1,4 @@
-import {presets,specimen,singleCat} from './collection.js';
+import {presets,specimen,singleCat,parts} from './collection.js';
 import {domain,rules} from './symmetry.js';
 
 export const colors=[
@@ -10,21 +10,68 @@ export const colors=[
 ];
 export const motifs={...Object.fromEntries(presets.map(s=>[s.kind,s.title])),[singleCat.kind]:singleCat.title,bud:'石榴',leaf:'卷叶',diamond:'菱花',star:'八芒',petal:'水滴',cross:'十字',custom:'自绘'};
 export const fabrics={paper:'平涂',linen:'亚麻',silk:'绸缎',twill:'斜纹'};
-export const operators={motif:'原型',pose:'变换',radial:'环列',merge:'叠合',tile:'连续',color:'配色',fabric:'材质',out:'成品'};
-export const ports={motif:[],pose:['shape'],radial:['shape'],merge:['shape','shape'],tile:['shape'],color:['plane'],fabric:['color'],out:['fabric']};
-const output={motif:'shape',pose:'shape',radial:'shape',merge:'shape',tile:'plane',color:'color',fabric:'fabric',out:'result'};
+export const operators={motif:'原型',pose:'变换',radial:'环列',merge:'叠合',tile:'连续',stitch:'拼接',color:'配色',fabric:'材质',out:'成品'};
+export const ports={motif:[],pose:['shape'],radial:['shape'],merge:['shape','shape'],tile:['shape'],stitch:['plane','plane'],color:['plane'],fabric:['color'],out:['fabric']};
+const output={motif:'shape',pose:'shape',radial:'shape',merge:'shape',tile:'plane',stitch:'plane',color:'color',fabric:'fabric',out:'result'};
 export function makeNode(op,id,inputs=[]){
   const values={
     motif:{kind:'bud',ink:1,points:[[-.72,.68],[-.68,-.42],[.34,-.9],[.84,.42],[0,.18]]},
     pose:{x:0,y:0,size:100,angle:0,flip:false},
     radial:{copies:5,distance:54,size:39,angle:0},merge:{},
+    stitch:{axis:'y',ratio:60,repeatA:1,repeatB:2,frame:false,period:420,aspect:100},
     tile:{rule:'p4',period:228,aspect:100,edges:[],line:2},
     color:{palette:colors[1].slice(1),cycle:1,step:0,alternate:false},
     fabric:{kind:'linen',amount:26,grain:3},out:{}
   };
   return {id,op,inputs,...values[op]};
 }
+export function partNames(kind){
+  return parts[kind]||({bud:['石榴','双叶','花冠','叶脉'],leaf:['卷叶','叶脉','侧叶'],
+    diamond:['外菱','内菱','星芒','花心'],star:['外星','内星','星芒','花心'],
+    petal:['水滴','内瓣','花心'],cross:['外框','内框','中心']})[kind];
+}
+export function appendNode(recipe,op,inputs=[],props={}){
+  let i=0;
+  while(recipe.nodes.some(n=>n.id==='n'+i))i++;
+  const n={...makeNode(op,'n'+i,inputs),...props};
+  recipe.nodes.push(n);
+  return n;
+}
+export function splitMotif(recipe,id){
+  const copy=structuredClone(recipe),root=copy.nodes.find(n=>n.id===id);
+  const names=partNames(root.kind);
+  if(root.op!=='motif'||!names||root.part!==undefined)throw Error('请选择完整原型');
+  const leaves=names.map((_,part)=>{
+    const node=appendNode(copy,'motif');
+    Object.assign(node,structuredClone(root),{id:node.id,part});
+    return appendNode(copy,'pose',[node.id]).id;
+  });
+  function merge(ids){
+    if(ids.length===1)return ids[0];
+    const mid=Math.ceil(ids.length/2);
+    return appendNode(copy,'merge',[merge(ids.slice(0,mid)),merge(ids.slice(mid))]).id;
+  }
+  const result=merge(leaves);
+  copy.nodes=copy.nodes.filter(n=>n!==root);
+  copy.nodes.find(n=>n.id===result).id=id;
+  return parsePattern(copy);
+}
+export const silkTitle='西班牙丝织品 · 团花与双边饰';
+export function silkPreset(){
+  const r=patternPreset(presets.findIndex(s=>s.kind==='medallion'));
+  const {tile,color}=chain(r);
+  const border=appendNode(r,'motif',[],{kind:'octagon',detail:100});
+  const band=appendNode(r,'tile',[border.id],{rule:'f1',period:250,aspect:50,line:0});
+  const petal=appendNode(r,'motif',[],{kind:'petal',part:0,ink:4});
+  const rosette=appendNode(r,'radial',[petal.id],{copies:4,distance:46,size:48,angle:45});
+  const trim=appendNode(r,'tile',[rosette.id],{rule:'f1',period:60,aspect:50,line:0});
+  const edging=appendNode(r,'stitch',[band.id,trim.id],{ratio:74,repeatA:2,repeatB:8,aspect:42});
+  const panel=appendNode(r,'stitch',[tile.id,edging.id],{period:480,aspect:81,ratio:50,repeatA:2,repeatB:1,frame:true});
+  color.inputs=[panel.id];
+  return splitMotif(splitMotif(r,'n0'),border.id);
+}
 export function patternPreset(index=0){
+  if(index===presets.length)return silkPreset();
   const nodes=[],add=(op,inputs,params)=>nodes.push({...makeNode(op,'n'+nodes.length,inputs),...params});
   const {rule='p1',kind,period,aspect=100,palette,cloth}=presets[index];
   add('motif',[],{kind,detail:100});
@@ -35,11 +82,19 @@ export function patternPreset(index=0){
   add('out',['n4'],{});
   return {schema:'ww-tessellation',version:1,nodes};
 }
-export const titles=presets.map(s=>s.title);
-export function chain(recipe){
+export const titles=[...presets.map(s=>s.title),silkTitle];
+export function chain(recipe,selected){
   const byId=new Map(recipe.nodes.map(n=>[n.id,n]));
-  const out=recipe.nodes.find(n=>n.op==='out'),fabric=byId.get(out.inputs[0]),color=byId.get(fabric.inputs[0]),tile=byId.get(color.inputs[0]);
-  return {byId,out,fabric,color,tile};
+  const out=recipe.nodes.find(n=>n.op==='out'),fabric=byId.get(out.inputs[0]),color=byId.get(fabric.inputs[0]),plane=byId.get(color.inputs[0]);
+  const tiles=[];
+  function collect(n){
+    if(n.op==='tile'){tiles.push(n);return}
+    n.inputs.forEach(i=>collect(byId.get(i)));
+  }
+  collect(plane);
+  const contains=n=>n.id===selected||n.inputs.some(i=>contains(byId.get(i)));
+  const tile=selected&&tiles.find(contains)||tiles[0];
+  return {byId,out,fabric,color,tile,tiles,plane};
 }
 function requireValue(ok,reason='配方参数超出范围'){
   if(!ok)throw Error(reason);
@@ -60,6 +115,7 @@ function readNode(raw){
     case 'motif':
       requireValue(typeof raw.kind==='string'&&(Object.hasOwn(motifs,raw.kind)||raw.kind==='flag'));
       n.kind=raw.kind;take('ink',1,4,true);
+      if(raw.part!==undefined)take('part',0,(partNames(n.kind)?.length||0)-1,true);
       if(specimen(n.kind))n.detail=num(raw.detail??100,65,120,true);
       requireValue(Array.isArray(raw.points)&&raw.points.length>=3&&raw.points.length<=32);
       n.points=raw.points.map(p=>[num(p[0],-1,1),num(p[1],-1,1)]);break;
@@ -67,6 +123,10 @@ function readNode(raw){
       take('x',-100,100);take('y',-100,100);take('size',5,200);take('angle',-180,180);n.flip=bit(raw.flip);break;
     case 'radial':
       take('copies',2,12,true);take('distance',0,100);take('size',5,120);take('angle',-180,180);break;
+    case 'stitch':
+      requireValue(['x','y'].includes(raw.axis));n.axis=raw.axis;n.frame=bit(raw.frame);
+      take('period',48,512,true);take('aspect',35,200,true);take('ratio',10,90,true);
+      take('repeatA',1,12,true);take('repeatB',1,12,true);break;
     case 'tile': {
       requireValue(rules.some(([id])=>id===raw.rule),'未知的连续方式');
       n.rule=raw.rule;take('period',48,512,true);take('aspect',35,200,true);take('line',0,12);
@@ -89,10 +149,10 @@ function readNode(raw){
 }
 // The graph is data only. Bound expansion even when several branches reuse a source.
 export function parsePattern(input){
-  requireValue(input?.schema==='ww-tessellation'&&input.version===1&&Array.isArray(input.nodes)&&input.nodes.length<=24,'无法读取连续纹样，最多 24 个节点');
+  requireValue(input?.schema==='ww-tessellation'&&input.version===1&&Array.isArray(input.nodes)&&input.nodes.length<=64,'无法读取连续纹样，最多 64 个节点');
   const nodes=input.nodes.map(readNode),map=new Map(nodes.map(n=>[n.id,n]));
   requireValue(map.size===nodes.length&&nodes.filter(n=>n.op==='out').length===1,'请保留唯一的成品和独立编号');
-  const costs=new Map(),visiting=new Set();
+  const planes=new Map(),costs=new Map(),visiting=new Set();
   function visit(n){
     if(costs.has(n))return costs.get(n);
     requireValue(!visiting.has(n),'连线不能形成循环');
@@ -103,6 +163,11 @@ export function parsePattern(input){
       requireValue(parent&&output[parent.op]===ports[n.op][i],'输入类型不匹配或节点不存在');
       count+=visit(parent);
     });
+    if(n.op==='stitch'){
+      const [a,b]=n.inputs.map(i=>planes.get(i));
+      requireValue(a.depth<4&&b.depth<4&&a.size+b.size<=8,'拼接最多四层、八块纹样');
+      planes.set(n.id,{depth:1+Math.max(a.depth,b.depth),size:a.size+b.size});
+    }else if(n.op==='tile')planes.set(n.id,{depth:0,size:1});
     if(n.op==='radial')count*=n.copies;
     requireValue(count<=48,'单元内最多展开 48 个原型');
     visiting.delete(n);costs.set(n,count);return count;

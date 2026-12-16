@@ -44,12 +44,14 @@ function medallion(add,k){
   // A scalloped reserve, alternating foliated tips and a star enclosing an eight-petal rosette.
   const scallop='M-34,-71 Q-27,-86 -15,-84 Q0,-99 15,-84 Q27,-86 34,-71 L0,0Z';
   for(const [slot,r] of [[3,1],[0,.975],[3,.946],[0,.918],[3,.884],[0,.85]])add(slot,spin(8,scallop,0,0,r));
+  add.part(1);
   const tip='M0,-73 L10,-63 7,-59 2,-63 2,-55 12,-60 17,-54 12,-49 11,-54 0,-47 -11,-54 -12,-49 -17,-54 -12,-60 -2,-55 -2,-63 -7,-59 -10,-63Z';
   for(let i=0;i<8;i++){
     const draw=pen(0,0,i*Math.PI/4);
     add(i%2?2:4,draw(tip));add(0,draw('M0,-69 L3,-66 0,-63 -3,-66Z'));
     add(i%2?4:2,pen(0,0,i*Math.PI/4+Math.PI/8)('M0,-62 L7,-56 5,-49 0,-46 -5,-49 -7,-56Z M0,-45 L9,-41 0,-37 -9,-41Z'));
   }
+  add.part(2);
   for(const a of [0,Math.PI/2,Math.PI,1.5*Math.PI]){
     for(const flip of [-1,1]){
       const draw=pen(0,0,a,flip,1);
@@ -58,6 +60,7 @@ function medallion(add,k){
       add(4,draw('M42,-82 L52,-76 45,-71 39,-77Z'));
     }
   }
+  add.part(3);
   for(const x of [-100,100])for(const y of [-100,100]){
     const draw=pen(x,y,0,-x/100,-y/100);
     add(3,draw('M26,26 Q46,17 60,22 Q55,26 44,26 Q30,26 26,37Z M6,52 L13,59 6,66Z'));
@@ -65,10 +68,12 @@ function medallion(add,k){
     add(4,draw('M9,0 L18,8 29,0Z M25,8 L36,1 49,9 35,18Z M13,15 L19,10 29,16 22,20Z'));
     add(1,draw('M0,0 L6,0 12,6 5,13 0,15Z M14,0 L21,0 17,4Z'));
   }
+  add.part(4);
   for(const a of [0,Math.PI/4]){
     add(1,polygon(4,44*k,0,0,a));add(0,polygon(4,39*k,0,0,a));
   }
   add(1,polygon(8,34*k));add(0,polygon(8,30*k));
+  add.part(5);
   add(2,spin(8,'M0,-4 Q-2,-10 -6.7,-18 L-6,-24 0,-26 6,-24 6.7,-18 Q2,-10 0,-4Z',0,0,k));
   add(3,disk(0,0,num(4*k)));
 }
@@ -86,6 +91,7 @@ function vine(add,k){
     add(1,pen(x,y)('M0,-21 L8,-15 10,-11 19,-8 15,0 19,8 10,11 8,15 0,21 -8,15 -10,11 -19,8 -15,0 -19,-8 -10,-11 -8,-15Z'));
     add(0,pen(x,y)('M-9,-6 Q-8,-10 -2,-10 L7,-10 Q11,-9 10,-2 L10,6 Q8,11 3,10 L-6,10 Q-11,8 -9,-6Z'));
   }
+  add.part(1);
   for(const sign of [-1,1])for(const v of [-1,1]){
     for(let j=0;j<10;j++)add(1,disk(sign*(5+j*10),v*(95-j*10),num(k*(j%2?3.45:3.85))));
     const draw=pen(0,0,0,sign,v);
@@ -101,6 +107,7 @@ function almond(add,k){
       add(slot,pen(57*Math.sin(a),-57*Math.cos(a),a,s,s)(petal));
     }
   }
+  add.part(1);
   for(const x of [-100,100]){
     add(1,spin(8,'M0,-47 L10,-29 0,-20 -10,-29Z',x,0,k));
     for(let i=0;i<8;i++){
@@ -109,6 +116,7 @@ function almond(add,k){
     }
     add(1,disk(x,0,num(15*k)));add(3,disk(x,0,num(12*k)));
   }
+  add.part(2);
   add(1,spin(2,'M-102,-92 L102,-92 102,-88 -102,-88Z M0,-77 L4,-64 0,-53 -4,-64Z M9,-75 L24,-85 28,-80Z M-9,-75 L-24,-85 -28,-80Z'));
 }
 function dots(add,k){
@@ -116,6 +124,7 @@ function dots(add,k){
   add(1,spin(4,'M0,-10 Q-14,-23 0,-44 Q14,-23 0,-10Z'));
   add(1,spin(4,'M0,-12 Q-14,-32 0,-55 Q14,-32 0,-12Z',0,0,1,Math.PI/4));
   add(1,disk(0,0,6));
+  add.part(1);
   const block='M-12,-6 Q-12,-13 -3,-13 L6,-13 Q12,-13 12,-6 L12,5 Q12,12 5,12 L-6,12 Q-12,12 -12,4Z';
   const rows=[
     [-100,[-71,-40,-8,32,63,94]],[-70,[-55,-24,7,37,66,96]],
@@ -135,17 +144,21 @@ function sprig(add,k){
   const path=branch.replace(/(-?[.0-9]+),(-?[.0-9]+)/g,(_,x,y)=>
     num(+x+(k-1)*Math.max(0,Math.min(+x,157-x))*.65)+','+y);
   for(const sign of [-1,1])for(const y of [-270,0]){
+    add.part(sign===1?1:0);
     add(1,pen(0,-98+y*200/270,0,sign*200/314,200/270)(path));
   }
 }
 function steps(add,k){
   const stair=Array.from({length:6},(_,i)=>`L${8+i*16},${-88+i*16} ${8+i*16},${-72+i*16}`).join(' ');
   add(1,pen(0,0,0,1.15,.976)(spin(4,'M0,-88 '+stair+' L0,0Z')));
+  add.part(1);
   for(const [slot,r] of [[2,74],[1,55],[2,48],[4,32],[1,17]])add(slot,pen(0,0,0,r*k,.86*r*k)(diamond));
+  add.part(2);
   add(3,spin(4,'M-4,-16 L4,-16 4,0 -4,0Z',0,0,k));
 }
 function octagon(add,k){
   for(const x of [-100,0,100]){
+    add.part(x?0:1);
     for(const [slot,r] of [[3,46],[0,43],[3,40],[0,37]])add(slot,pen(x,0,0,.78,1.4)(polygon(8,r)));
     if(!x){
       for(const a of [0,Math.PI/2])add(a?4:2,pen(0,0,0,.82,1.42)(spin(2,'M0,-3 Q-12,-22 0,-32 Q12,-22 0,-3Z M0,-2 Q-11,-16 -21,-20 Q-22,-10 0,-2Z M0,-2 Q11,-16 21,-20 Q22,-10 0,-2Z',0,0,k,a)));
@@ -153,10 +166,12 @@ function octagon(add,k){
     else for(const a of [0,Math.PI/2])add(a?4:2,pen(x,0,0,.8,1.42)(spin(2,'M0,-3 L-14,-19 -12,-26 0,-34 12,-26 14,-19Z',0,0,k,a)));
     add(1,disk(x,0,4));
   }
+  add.part(2);
   for(const x of [-50,50])for(const y of [-17,17]){
     add(4,pen(x,y,0,11,14)(diamond));add(1,pen(x,y,0,4,6)(diamond));
     add(1,pen(x,y*2.55,0,6,8)(diamond));
   }
+  add.part(3);
   add(1,spin(2,'M-101,-95 L101,-95 101,-90 -101,-90Z M-101,-68 L101,-68 101,-63 -101,-63Z'));
   for(let x=-100;x<=100;x+=20)for(const y of [-79,79])add(2,pen(x,y,0,9,10)(diamond));
 }
@@ -170,20 +185,34 @@ function drawCats(add,detail,single=false){
     [-52,51,3,2,3,1,2],[51,51,4,1,2,3,1]
   ]){
     const dir=y<=0?1:-1,scale=single?1:.49,map=pen(x,y,0,scale*dir,scale);
+    add.part(single?0:body-1);
     add(body,map(catOutline));
+    if(single)add.part(1);
     add(toe,map('M-37,84 L-15,84 -15,92 -37,92Z M18,84 L39,84 39,92 18,92Z'));
+    if(single)add.part(2);
     for(const cx of [-70,-36]){
       const at=pen(x+dir*cx*scale,y-49*scale,0,detail*scale);
       add(eye,at('M-13,-4 L-7,-10 6,-10 13,-5 13,5 6,10 -7,10 -13,5Z'));
       add(pupil,at('M-5,-7 L4,-7 5,6 -4,7Z'));
     }
+    if(single)add.part(3);
     add(teeth,map('M-69,-31 L-38,-31 -40,-19 -67,-19Z'));
     for(const u of [-61,-54,-47])add(body,map(`M${u},-31 L${u+2},-31 ${u+1},-22Z`));
   }
 }
 const makers={cats:drawCats,cat:(add,detail)=>drawCats(add,detail,true),medallion,vine,almond,dots,sprig,steps,octagon};
+export const parts={
+  medallion:['波瓣外框','放射花枝','边缘叶片','四角卷草','八芒星框','花心'],
+  octagon:['两侧半花','中央团花','菱形间花','上下边线'],
+  vine:['卷草花心','联珠菱格'],almond:['四叶眼纹','两侧半花','边线与尖叶'],
+  dots:['八瓣花','错列方点'],sprig:['左枝','右枝'],steps:['阶梯底纹','套菱','十字花心'],
+  cats:['黄猫','黑猫','白猫','蓝猫'],cat:['猫身','脚尖','双眼','齿纹']
+};
 export function printLayers(n){
   const layers=[];
-  makers[n.kind]((slot,path)=>layers.push({slot,path}),(n.detail??100)/100);
+  let part=0;
+  const add=(slot,path)=>{if(n.part===undefined||n.part===part)layers.push({slot,path})};
+  add.part=index=>{part=index};
+  makers[n.kind](add,(n.detail??100)/100);
   return layers;
 }
