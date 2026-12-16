@@ -32,13 +32,13 @@ test('狭长地区的文字顺着斜向延伸，窄至不足排字时隐藏',()=
   assert.equal(findLabelBand(150,10,(x,y)=>y>0&&y<10,36),null);
 });
 
-test('区划和中国民族志区域只使用参考图标题五色及其浅色',async()=>{
+test('区划和中国民族志区域使用柔和的标题五色及其浅色',async()=>{
   const {tags}=JSON.parse(await readFile(new URL('../public/library/china-ethno-regions.geo.json',import.meta.url)));
   const colors=Array.from({length:90},(_,i)=>tint(...divisionTint('',i)));
   assert.equal(new Set(colors).size,colors.length);
   for(const {id,level} of tags)if(level==='ethno')colors.push(PALETTE[id]);
   assert.deepEqual(new Set(colors.map(c=>c.match(/#[a-f0-9]{6}/)[0])),
-    new Set(['#92ccb8','#e9bb5a','#b8a5c7','#f09177','#93bccf']));
+    new Set(['#a3c8ba','#e2d1a7','#bfb3c8','#dea89b','#a5bfce']));
   for(const color of colors){
     assert.match(color,/color-mix\(in srgb, #[a-f0-9]{6}/);
     assert.match(color,/var\(--paper,/);
@@ -63,7 +63,7 @@ test('全国省级区划和波兰民族志区域的填色在各自图层内不�
 });
 
 test('贵州各市州在全国图使用同一珊瑚橙色系，省内比较时各用独立颜色',()=>{
-  const parent=divisionTint('520000',23),coral='#f09177';
+  const parent=divisionTint('520000',23),coral='#dea89b';
   assert.equal(parent[0],coral);
   assert.deepEqual(divisionTint('520000',0),parent);
   for(const id of ['510000','530000','450000','500000','430000']){

@@ -1,10 +1,10 @@
 import slots from './atlas-color-index.json' with {type:'json'};
 
-// Median interior pixels of the WONDERFUL WORLD MAP lettering, excluding
-// the dark edge and paper. The first pass uses the five samples unblended.
+// Muted variants of the WONDERFUL WORLD MAP lettering. Soften the gold
+// most so large yellow regions have the same visual weight as the others.
 export const atlasInks={
-  mint:'#92ccb8',wheat:'#e9bb5a',lilac:'#b8a5c7',
-  coral:'#f09177',lake:'#93bccf'
+  mint:'#a3c8ba',wheat:'#e2d1a7',lilac:'#bfb3c8',
+  coral:'#dea89b',lake:'#a5bfce'
 };
 const palette=Object.values(atlasInks);
 const washes=[100,90,96,83,93,87,98,85,95,89,99,82,94,86,97,84,92,88,91,81];
