@@ -131,7 +131,8 @@ export const PROFILE_NODE_CATALOG = [
 ];
 
 export const BRAID_STYLE_CHOICES = [
-  ['default', '原发式'],
+  ['default', '双低髻'],
+  ['none','无'],
   ['double-yak', '双圈粗辫'],
   ['double-mosuo','摩梭套装 · 双盘辫原式'],
   ['legacy-single', '单圈盘旋'],
@@ -512,7 +513,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   }
 
   function updateBraid(d) {
-    const styleId = d.braidStyle && d.braidStyle !== 'default' ? d.braidStyle : '';
+    const styleId = d.braidStyle && !['default','none'].includes(d.braidStyle) ? d.braidStyle : '';
     const hairHex = isHex(d.hairColor) ? d.hairColor : (CROWN_FALLBACK_PARAMS[styleId]?.['发色'] || (styleId==='single-simuna'?simunaHeadDefaults.hairColor:styleId===rainLook.braidStyle?rainLook.hairColor:baseHairColor));
     const nextKey = styleId ? JSON.stringify([styleId,hairHex,d.crownProfile]) : '';
     if (styleId) matchBraidHair(model,hairHex);

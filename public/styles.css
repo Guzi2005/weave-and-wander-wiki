@@ -2292,9 +2292,9 @@ body {
 
 /* Shared by the node editor and the profile wardrobe. */
 .eye-part{min-width:0;display:grid;gap:.35rem;border-top:1px solid var(--line);padding-top:.8rem}
-.eye-part>h3{margin:0 0 .35rem;color:var(--sage);font:600 15px/1.4 var(--serif);letter-spacing:.09em}
+.eye-part:first-child{border-top:0;padding-top:0}
 .eye-part .eye-field,#view .eyewear-page .eye-field{border:0;min-width:0;padding:0;margin:0}
-.eye-part .eye-field:disabled{opacity:.34;pointer-events:none}
+#view .eye-part .eye-field:disabled,.eye-part .eye-field:disabled{display:none}
 .eye-part .eye-field .pw-group{margin:.35rem 0}
 .eyewear-page .modern-acc-controls,.pw-modal-panel:has(.eye-part){
   background:color-mix(in srgb,var(--paper) 68%,transparent);

@@ -1,3 +1,4 @@
+import {scalpChoices,expressionChoices,eyeChoices,blushChoices} from './doll-features.js';
 const sections=[
   ['skin','肤色','droplet'],['hair','头发','scissors'],['face','五官','mood-smile'],
   ['earrings','耳饰','earrings'],['jewelry','首饰','necklace'],['top','上装','shirt'],
@@ -5,7 +6,7 @@ const sections=[
 ];
 const palettes={
   skinColor:['#f6ddcd','#e9bfa9','#d49a7a','#ba805f','#925d46','#654334'],
-  baseHair:['#252026','#4e3730','#765042','#bc9360','#d8c4a9','#a6a4a5'],
+  baseHair:['#252026','#4e3730','#765042','#bc9360','#efbe46','#d8c4a9','#a6a4a5'],
   eyeColor:['#292321','#634434','#926c48','#607152','#526d82','#97859d'],
   jewelryColor:['#bf9454','#ccb46d','#a5a8aa','#b46d5d','#657c70','#815979']
 };
@@ -65,9 +66,9 @@ export function mountModelToolbar(root,signal,redraw,hair,toggle){
     if(current==='skin')return color('skinColor','肤色','#e9bfa9');
     if(current==='hair'){
       const linked=toggle.getAttribute('aria-pressed')==='true';
-      return color('baseHair','发色',originalHair)+locked('发型','当前发辫')+locked('卷发类型','由编织方式决定')+`<small>${linked?'发色联动中':'发型由当前节点控制'}</small>`;
+      return color('baseHair','发色',originalHair)+select('scalpStyle','贴头发型',scalpChoices,'original')+locked('发辫','当前节点')+`<small>${linked?'发色联动中':'发辫由当前节点控制'}</small>`;
     }
-    if(current==='face')return select('expression','表情',[['smile','微笑'],['neutral','平静']],'smile')+select('eyeShape','眼型',[['original','原始'],['round','圆眼'],['closed','闭眼']],'original')+color('eyeColor','瞳色','#292321',state.eyeShape==='closed');
+    if(current==='face')return select('expression','表情',expressionChoices,'smile')+select('eyeShape','眼型',eyeChoices,'original')+color('eyeColor','瞳色','#292321',state.eyeShape==='closed')+select('blush','腮红',blushChoices,'off');
     if(current==='earrings'||current==='jewelry'){
       const ear=current==='earrings',key=ear?'earrings':'jewelry';
       if(ear)return select(key,'耳饰',[['none','无'],['stud','耳钉'],['hoop','耳圈'],['drop','坠饰']],'none')+color('earColor','耳饰配色','#bf9454',!state.earrings||state.earrings==='none');

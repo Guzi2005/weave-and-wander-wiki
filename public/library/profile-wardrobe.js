@@ -17,6 +17,7 @@ import {updateEyewear} from './eyewear-model.js';
 import {readLook,dress} from './workshop-look.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { scalpChoices, expressionChoices, eyeChoices, blushChoices } from './doll-features.js';
 import { createAvatarAppearance } from './avatar-appearance.js';
 import { fitLegwear, makeSockPair } from './avatar-tailoring.js';
 import { createWardrobeCloth } from './wardrobe-cloth.js';
@@ -61,7 +62,7 @@ const SECTIONS = [
 
 const PALETTES = {
   skinColor: ['#e9bfa9', '#f6ddcd', '#d49a7a', '#ba805f', '#925d46', '#654334'],
-  hairColor: ['#252026', '#4e3730', '#765042', '#bc9360', '#d8c4a9', '#a6a4a5'],
+  hairColor: ['#252026', '#4e3730', '#765042', '#bc9360', '#efbe46', '#d8c4a9', '#a6a4a5'],
   eyeColor: ['#292321', '#634434', '#926c48', '#607152', '#526d82', '#97859d'],
   jewelryColor: ['#bf9454', '#ccb46d', '#a5a8aa', '#b46d5d', '#657c70', '#815979'],
   textile: ['#f7f2e4', '#33303c', '#485d89', '#31756d', '#ac4948', '#c99c52'],
@@ -662,7 +663,8 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     if (activeTab === 'skin') return swatchesHTML('skinColor', '肤色', PALETTES.skinColor, '#e9bfa9');
     if (activeTab === 'hair') {
       return swatchesHTML('hairColor', '发色', PALETTES.hairColor, '#252026')
-        + choicesHTML('braidStyle', '发辫与发髻（节点样式）', BRAID_STYLE_CHOICES, 'default')
+        + choicesHTML('scalpStyle', '贴头发型', scalpChoices, 'original')
+        + choicesHTML('braidStyle', '发辫与发髻', BRAID_STYLE_CHOICES, 'default')
         + (state.braidStyle?.startsWith('double-')&&['yak','mosuo','loose','dense','soft'].includes(state.braidStyle.slice(7))
           ? rangeHTML('crownProfile','双盘辫轮廓 · 贴头至摩梭原式',0,1,.01,state.braidStyle==='double-mosuo'?1:0) : '');
     }
@@ -698,9 +700,10 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
           : '') + waistControls();
     }
     if (activeTab === 'face') {
-      return choicesHTML('expression', '表情', [['smile', '微笑'], ['neutral', '平静']], 'smile')
-        + choicesHTML('eyeShape', '眼型', [['original', '原始'], ['round', '圆眼'], ['closed', '闭眼']], 'original')
-        + swatchesHTML('eyeColor', '瞳色', PALETTES.eyeColor, '#292321', state.eyeShape === 'closed');
+      return choicesHTML('expression', '表情', expressionChoices, 'smile')
+        + choicesHTML('eyeShape', '眼型', eyeChoices, 'original')
+        + swatchesHTML('eyeColor', '瞳色', PALETTES.eyeColor, '#292321', state.eyeShape === 'closed')
+        + choicesHTML('blush','腮红',blushChoices,'off');
     }
     if (activeTab === 'earrings') {
       return choicesHTML('earrings', '耳饰', [['none', '无'], ['stud', '耳钉'], ['hoop', '耳圈'], ['drop', '坠饰']], 'none')

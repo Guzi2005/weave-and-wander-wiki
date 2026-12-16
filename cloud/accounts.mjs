@@ -132,7 +132,7 @@ const wardrobeKeys = new Set([
   'simunaApron','simunaHat','simunaShirt','simunaBraid','simunaRed','simunaMulti',
   'apronWidth','apronLength','folds','tapeWidth','apronColor','ribbonLength','ribbonColor',
   'braidLength','beadSize','drop','shirtWidth','hemEase','sleeveEase',
-  'skinColor', 'hairColor', 'eyeColor', 'expression', 'eyeShape',
+  'skinColor', 'hairColor', 'eyeColor', 'expression', 'eyeShape', 'scalpStyle', 'blush',
   'earrings', 'earColor', 'jewelry', 'jewelryColor', 'necklacePreset', 'beadShape', 'necklaceLength', 'necklaceLayers', 'beadDiameter',
   'top', 'topColor', 'bottom', 'bottomColor', 'shoes', 'shoesColor',
   'pastladTie','pastlad_instep', 'pastlad_shoeLength', 'pastlad_toe', 'pastlad_toeHeight', 'pastlad_quarter', 'pastlad_thickness', 'pastlad_gathers', 'pastlad_pleatDepth', 'pastlad_strap', 'pastlad_height', 'pastlad_turns', 'waistKnot', 'waistColor', 'sockLength', 'sockColor',

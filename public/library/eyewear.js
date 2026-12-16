@@ -106,6 +106,6 @@ export function eyeFields(p,render){
   }
   return groups.map(([heading,keys])=>{
     const body=keys.map(k=>rows.get(k)||'').join('');
-    return body?`<section class="eye-part"><h3>${heading}</h3>${body}</section>`:'';
+    return body?`<div class="eye-part" role="group" aria-label="${heading}">${body}</div>`:'';
   }).join('');
 }

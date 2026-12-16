@@ -1,5 +1,6 @@
 import * as T from '../vendor/three/build/three.module.js';
 
+import {createDollFeatures} from './doll-features.js';
 import {createAvatarJewelry} from './avatar-jewelry.js';
 
 const fallbackSkin=new T.Color('#e9bfa9');
@@ -47,6 +48,7 @@ export function createAvatarAppearance(model,styleMaterial){
     mesh.geometry=geometry;alteredGeometry.set(mesh,{id,geometry});
   }
 
+  const doll=createDollFeatures(model);
   const jewelry=createAvatarJewelry(model,styleMaterial);
   function update(a={}){
     for(const {material,skin,original} of pigments){
@@ -62,6 +64,13 @@ export function createAvatarAppearance(model,styleMaterial){
     for(const mesh of originalGeometry.keys()){
       if(mesh.name==='Smile'){
         shapeMesh(mesh,a.expression==='neutral'?'neutral':'',point=>{point.y=2.141+(point.y-2.141)*.19;});
+      }else if(a.eyeShape==='dot'){
+        shapeMesh(mesh,'dot',point=>{
+          const sign=Math.sign(point.x);
+          point.x=sign*.143+(point.x-sign*.108)*1.12;
+          point.y=2.268+(point.y-2.312)*.68;
+          point.z=.278+(point.z-.301)*1.2;
+        });
       }else{
         shapeMesh(mesh,a.eyeShape==='round'?'round':'',point=>{
           const center=mesh.name==='BeanEye'?-.108:.108;
@@ -69,12 +78,14 @@ export function createAvatarAppearance(model,styleMaterial){
         });
       }
     }
+    doll.update(a);
     jewelry.update(a);
   }
   function dispose(){
     for(const {material,original} of pigments)material.color.copy(original);
     for(const [mesh,visible] of eyeNodes)mesh.visible=visible;
     for(const [mesh,{geometry}] of alteredGeometry){mesh.geometry=originalGeometry.get(mesh);geometry.dispose();}
+    doll.dispose();
     jewelry.dispose();
   }
   return {update,dispose,advance:jewelry.advance,refitJewelry:jewelry.refit};
