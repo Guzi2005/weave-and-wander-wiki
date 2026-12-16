@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {addEstoniaRecords} from '../lib/estonia.mjs';
-import {buildPastlad,buildEstonianSkirt,fabrics,estonianOutfit} from '../public/library/estonian-model.js';
+import {buildPastlad,buildEstonianSkirt,buildKiutkuub,fabrics,estonianOutfit} from '../public/library/estonian-model.js';
 import {wearableGLB} from '../public/library/garment-patterns-model.js';
 import {withResearchPresets} from '../public/library/research-presets.js';
 
@@ -40,6 +40,23 @@ test('五款织纹切换不改变裙形，摆动保留腰头位置，重置恢�
  assert.equal(fabrics.filter(f=>f.border.length).length,2);
  assert.equal(fabrics[4].bands.length,6);
 });
+test('两款裙装转动时腰头固定、下摆外展上抬，压褶张开，停转后回落',()=>{
+ for(const [root,name] of [[buildEstonianSkirt(),'EstonianSkirt'],[buildKiutkuub(),'Kiutkuub']]){
+   const {position:p,uv}=root.getObjectByName(name).geometry.attributes;
+   const rest=p.array.slice(),end=p.count-1;
+   let start=end;
+   while(uv.getY(start-1)===0)start--;
+   const radius=i=>Math.hypot(p.getX(i),p.getZ(i));
+   const depth=()=>Math.abs(radius(start)-radius(start+5));
+   const r=radius(start),y=p.getY(start),pleat=depth();
+   for(let i=0;i<24;i++)root.userData.advance(1/30,5/30);
+   assert.deepEqual(p.array.slice(0,3*(end-start+1)),rest.slice(0,3*(end-start+1)));
+   assert.ok(radius(start)>r*1.1 && p.getY(start)>y+.01);
+   if(name==='Kiutkuub')assert.ok(depth()<pleat*.75);
+   for(let i=0;i<120 && root.userData.advance(1/30);i++){}
+   assert.deepEqual(p.array,rest);
+ }
+});
 test('每只鞋一根连续鞋带，整套与独立导出均有有效几何',()=>{
  for(const turns of [1,2,4]){
    const shoes=buildPastlad({turns});
@@ -53,7 +70,7 @@ test('每只鞋一根连续鞋带，整套与独立导出均有有效几何',()=
 });
 
 test('Kihelkonna 前片平整、侧面密褶，四件单品可独立导出',async()=>{
- const {buildKiutkuub,buildEstonianBlouse,buildShift,buildKirivoo}=await import('../public/library/estonian-model.js');
+ const {buildEstonianBlouse,buildShift,buildKirivoo}=await import('../public/library/estonian-model.js');
  const skirt=buildKiutkuub({stiffness:0,folds:64});
  const p=skirt.getObjectByName('Kiutkuub').geometry.attributes.position;
  const radius=i=>Math.hypot(p.getX(i),p.getZ(i)/.86);

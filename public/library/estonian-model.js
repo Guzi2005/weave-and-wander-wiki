@@ -83,20 +83,63 @@ export function buildEstonianSkirt(options={}){
  return addSkirtMotion(root,skirt,p);
 }
 function addSkirtMotion(root,skirt,p){
- const panels=[skirt,root.getObjectByName('Toot'),root.getObjectByName('SimunaApron')].filter(Boolean).map(mesh=>({mesh,pos:mesh.geometry.attributes.position,rest:mesh.geometry.attributes.position.array.slice()}));
- let angle=0,speed=0;
- root.userData.advance=(dt,turn,reset)=>{
-   dt=Math.min(dt,.04);
-   speed=reset?0:(speed-55*angle*dt-T.MathUtils.clamp(turn,-.18,.18)*3*p.swing)*Math.exp(-7*dt);
-   if(!angle&&!speed)return false;
-   angle=reset?0:T.MathUtils.clamp(angle+speed*dt,-.26,.26);
-   if(Math.abs(angle)+Math.abs(speed)<.0001)angle=speed=0;
-   for(const {mesh,pos,rest} of panels){
+ const island=skirt.name==='Kiutkuub';
+ const panels=[skirt,root.getObjectByName('Toot'),root.getObjectByName('SimunaApron')].filter(Boolean).map(mesh=>{
+   const {position:pos,uv}=mesh.geometry.attributes,rest=pos.array.slice();
+   const lining=mesh.name==='Toot',apron=mesh.name==='SimunaApron';
+   const shape=new Float32Array(rest.length);
    for(let i=0;i<pos.count;i++){
-     const v=(mesh.name==='Toot'?.935:0)+(mesh.name==='Toot'?.065:1)*(1-mesh.geometry.attributes.uv.getY(i)),a=angle*v*v,x=rest[i*3],z=rest[i*3+2];
-     pos.setXYZ(i,x*cos(a)+z*sin(a),rest[i*3+1],z*cos(a)-x*sin(a));
+     const v=lining?.935+.065*(1-uv.getY(i)):1-uv.getY(i);
+     const a=tau*(uv.getX(i)-.5),r=island?.224+p.flare*(.11*(1-Math.exp(-6*v))+.256*v)-(lining?.004:0):skirtSpread(v,p.flare);
+     // Unfold toward the smooth skirt envelope, keeping the lining inset.
+     shape[3*i]=v;
+     shape[3*i+1]=apron?0:(island?r:.224+r)*sin(a)-pos.getX(i);
+     shape[3*i+2]=apron?0:(island?.86*r:.173+.81*r)*cos(a)-pos.getZ(i);
    }
-   pos.needsUpdate=true;mesh.geometry.computeVertexNormals();
+   return {mesh,pos,rest,shape};
+ });
+ let omega=0,lag=0,opening=0,rate=0;
+ const compliance=island?(.93+.18*p.depth)/(1+.23*p.stiffness):.56+.14*p.gather;
+ const drop=(island?1.02:skirtDrop)*p.length;
+ root.userData.advance=(dt,turn=0,reset=false)=>{
+   if(!omega&&!lag&&!opening&&!rate&&(!turn||reset||!p.swing))return false;
+   if(reset)omega=lag=opening=rate=0;
+   else{
+     dt=T.MathUtils.clamp(dt,.001,.08);
+     const input=14*Math.tanh(turn/dt/14);
+     const steps=Math.ceil(dt*120),h=dt/steps;
+     for(let j=0;j<steps;j++){
+       omega+=(input-omega)*(-Math.expm1(-12*h));
+       lag+=(omega-input)*p.swing*h;
+       lag*=Math.exp(-5*h);
+       const load=omega*omega*.065*p.swing;
+       const target=Math.min(.94,compliance*load/(1+load));
+       rate+=(76*(target-opening)-13*rate)*h;
+       opening=Math.max(0,opening+h*rate);
+     }
+     if(Math.abs(omega)+Math.abs(rate)+Math.abs(lag)+opening<.0002)omega=lag=opening=rate=0;
+   }
+   for(const {mesh,pos,rest,shape} of panels){
+     if(!opening&&!lag)pos.array.set(rest);
+     else{
+       let row=-1,c,s,release,gain,lift;
+       for(let i=0;i<pos.count;i++){
+         const k=3*i,v=shape[k];
+         if(v!==row){
+           row=v;
+           const theta=.62*Math.tanh(lag/.62)*v*v;
+           c=cos(theta);s=sin(theta);
+           release=opening*v*v;
+           gain=1+release*(island?.59:.42);
+           // Lift the hem as it swings out, approximating a fixed seam length.
+           const spread=(island?.366:.276)*p.flare*v,extra=(.224+spread)*(gain-1);
+           lift=(2*spread+extra)*extra/(2*drop*Math.max(v,.01));
+         }
+         const x=(rest[k]+release*shape[k+1])*gain,z=(rest[k+2]+release*shape[k+2])*gain;
+         pos.setXYZ(i,x*c+z*s,rest[k+1]+lift,z*c-x*s);
+       }
+     }
+     pos.needsUpdate=true;mesh.geometry.computeVertexNormals();
    }
    return true;
  };

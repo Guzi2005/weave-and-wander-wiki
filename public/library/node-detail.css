@@ -422,3 +422,15 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 @container node-detail (max-width:680px) {
   #view [data-waist-editor] .outfit-editor > .ap-stage { position:relative; top:auto }
 }
+
+#view .weave-repeat [data-swatch]{display:block;width:100%;height:auto;border-radius:0}
+.weave-caption,.weave-tabs,.weave-tools,.weave-palette{display:flex;align-items:center;gap:5px}
+.weave-caption{justify-content:space-between;margin:.25rem 0 .6rem;font-size:12px;color:var(--ink-soft)}
+#view .weave-tabs button,#view .weave-tools button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;font:inherit;color:var(--ink);min-height:32px;cursor:pointer}
+#view .weave-tabs button[aria-pressed=true]{border-color:#39b8a6}
+.weave-tabs button:last-child,.weave-tools button:last-child{margin-left:auto}
+#view .weave-palette{gap:0;overflow-x:auto;padding:5px 0}
+#view .weave-palette button{border:none;border-radius:0;min-width:19px;flex-basis:0;height:37px;padding:0;cursor:pointer}
+#view .weave-palette button[aria-pressed=true]{box-shadow:inset 0 0 0 2px white,inset 0 0 0 3px #242329;transform:scaleY(1.18)}
+#view .weave-tools button:disabled{opacity:.3;cursor:default}
+#view .weave-tools input[type=color]{width:55px;border-radius:0}
