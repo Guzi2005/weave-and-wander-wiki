@@ -1,3 +1,4 @@
+import {clearance,footprints} from './relation-packing.js';
 // The arranged positions are weak anchors. Springs carry movement along
 // edges, while a spatial grid limits repulsion to nearby nodes.
 export function motion({nodes,root},bounds,forces){
@@ -6,6 +7,12 @@ export function motion({nodes,root},bounds,forces){
     return {part,hub,x:part.x-hub.x,y:part.y-hub.y};
   });
   const free=bounds.layout==='经典'&&!bounds.sectors.length;
+  const blocks=footprints(bounds.sectors.filter(s=>s.packed),root);
+  const groups=new Map(),hubs=new Set();
+  for(const {sector} of blocks){
+    hubs.add(sector.hub);
+    for(const n of sector.members)groups.set(n,sector);
+  }
   const degree=new Map(nodes.map(n=>[n,0]));
   for(const {from,to} of bounds.links){
     degree.set(from,degree.get(from)+1);degree.set(to,degree.get(to)+1);
@@ -62,6 +69,23 @@ export function motion({nodes,root},bounds,forces){
       part.vx+=ax;part.vy+=ay;
       hub.vx-=ax*.2;hub.vy-=ay*.2;
     }
+    // Reserved wedges repel outsiders even in the gaps between rows.
+    // Resolve along the nearest boundary normal, leaving distant nodes pinned.
+    for(const n of nodes){
+      if(n===root||n===held||groups.has(n)||hubs.has(n)||bounds.fixed?.has(n.href))continue;
+      const x=n.px+(n.shift||0),y=n.py;
+      for(const block of blocks){
+        const pad=Math.max(n.rx,n.ry)+5;
+        if(Math.abs(x-block.x)>block.outer+pad||Math.abs(y-block.y)>block.outer+pad)continue;
+        const d=clearance(block,x,y);
+        if(d>=pad)continue;
+        if(anchors?.delete(n.href))n.rest??={x:n.x,y:n.y};
+        const dx=clearance(block,x+1,y)-clearance(block,x-1,y);
+        const dy=clearance(block,x,y+1)-clearance(block,x,y-1);
+        const push=(pad-d)*.38/Math.max(.01,Math.hypot(dx,dy));
+        n.vx+=dx*push;n.vy+=dy*push;
+      }
+    }
     const grid=new Map();
     for(const n of nodes){
       const x=n.px+(n.shift||0),gx=Math.floor(x/cell),gy=Math.floor(n.py/cell);
@@ -70,10 +94,12 @@ export function motion({nodes,root},bounds,forces){
         if(!nearby)continue;
         for(const q of nearby){
           const dx=x-q.px-(q.shift||0),dy=n.py-q.py;
-          const rx=(n.rx+q.rx)+9*forces.repel,ry=(n.ry+q.ry)+9*forces.repel;
+          const same=groups.has(n)&&groups.get(n)===groups.get(q);
+          const gap=(same?2:9)*forces.repel;
+          const rx=n.rx+q.rx+gap,ry=n.ry+q.ry+gap;
           const words=n.textWidth||q.textWidth;
           const d=words?Math.max(Math.abs(dx/rx),Math.abs(dy/ry)):Math.hypot(dx/rx,dy/ry);
-          if(d>=1.3)continue;
+          if(d>=(same?1:1.3))continue;
           // A collision releases only the neighbour in its path. The
           // clicked node stays pinned and unaffected branches stay still.
           if(anchors&&d<1){
@@ -108,7 +134,13 @@ export function motion({nodes,root},bounds,forces){
       }else{
         n.vx*=damping;n.vy*=damping;
       }
-      if(anchors&&bounds.view&&!n.compact&&!n.rest){
+      if(groups.has(n)||hubs.has(n)){
+        // Bound local relaxation so a spring cannot pull a member into
+        // the next wedge. Dragged members ease back on release.
+        const slack=hubs.has(n)?0:5/(bounds.view?.scale||1);
+        const clamp=(d,v)=>Math.max(-24,Math.min(24,Math.max(d-slack,Math.min(d+slack,v))));
+        n.vx=clamp(n.x-n.px,n.vx);n.vy=clamp(n.y-n.py,n.vy);
+      }else if(anchors&&bounds.view&&!n.compact&&!n.rest){
         const {x,y,width,height,scale}=bounds.view;
         const px=x+n.x*scale,py=y+n.y*scale;
         if(px>0&&px<width&&py>0&&py<height){

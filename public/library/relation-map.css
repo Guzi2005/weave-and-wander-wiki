@@ -154,7 +154,7 @@
 #view .kg-header .kg-forces button{display:block;margin-left:auto;color:var(--ink-soft);font-size:12px;border:none;background:none;cursor:pointer}
 #view .kg-viewport .kg-page{bottom:auto;white-space:nowrap;flex-wrap:nowrap;gap:.3rem;line-height:1;background:var(--paper);border-radius:2em;font:12px var(--sans)}
 #view .kg-viewport .kg-page button{border:0;background:none;font:26px/1 var(--sans);padding:3px 6px;border-radius:50%}
-#view .kg-place[aria-expanded=false]::after{background-color:transparent}
+#view .kg-art.kg-place[aria-expanded=false]::after{width:var(--place-toggle,16px);height:var(--place-toggle,16px);background-size:82%;background-color:transparent}
 #view .kg-word:not(.kg-place)[aria-expanded] .kg-ethnonym{
   --cell:1.04em;
   --toggle-icon:url('/library/icons/tabler/plus.svg');

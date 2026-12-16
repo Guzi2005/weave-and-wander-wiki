@@ -8,6 +8,7 @@ import ethno from '../public/library/china-ethno-regions.geo.json' with {type:'j
 import {buildRelations} from '../public/library/relations.js';
 import {overviewGraph} from '../public/library/relation-overview.js';
 import {arrange,growBranch} from '../public/library/relation-layout.js';
+import {clearance,footprints} from '../public/library/relation-packing.js';
 import {motion} from '../public/library/relation-motion.js';
 import {neighborhood} from '../public/library/relation-neighborhood.js';
 import {illustrate} from '../public/library/relation-art.js';
@@ -136,4 +137,51 @@ test('非目录图谱只让碰撞邻居移位，保留点击节点、远处节�
   assert.notEqual(near.px,260);
   assert.equal(hub.px,160);
   assert.equal(far.px,-600);
+});
+
+test('亚洲、区划入口与省份整块避让，扇形分源，圆环同心',()=>{
+  const root=group('region'),branches=new Map();
+  const draw=()=>neighborhood(index,root.href,{depth:2,branches});
+  const view={x:480,y:310,width:960,height:620,scale:.9};
+  function verify(model,bounds,ring){
+    const bands=footprints(bounds.sectors,model.root);
+    const countries=bands.find(b=>b.sector.hub.href===group('continent-142').href);
+    const provinces=bands.find(b=>b.sector.hub.href===group('country-156-adm1').href);
+    assert.equal(countries.sector.members.length,47);
+    assert.equal(provinces.sector.members.length,34);
+    for(const b of [countries,provinces]){
+      const center=ring?model.root:b.sector.hub;
+      assert.deepEqual([b.x,b.y],[center.x,center.y]);
+      if(ring)assert.equal(b.squash,1);
+      for(const other of bands.filter(o=>o.sector!==b.sector)){
+        // Include empty gaps along both curved edges and both ribs.
+        for(let i=0;i<=80;i++)for(let j=0;j<=10;j++){
+          const t=b.start+b.span*i/80,r=b.inner+(b.outer-b.inner)*j/10;
+          assert.ok(clearance(other,b.x+r*Math.cos(t),b.y+r*b.squash*Math.sin(t))>0);
+        }
+      }
+    }
+    for(const n of model.nodes){n.px=n.x;n.py=n.y}
+    const field=motion(model,bounds,{center:1,repel:1,link:1});
+    for(let i=0;i<50;i++)field.step();
+    for(const b of [countries,provinces])for(const n of b.sector.members){
+      assert.ok(clearance(b,n.px,n.py)<0);
+      assert.ok(clearance(b===countries?provinces:countries,n.px,n.py)>0);
+    }
+  }
+  for(const mode of ['classic','fan','ring']){
+    branches.clear();
+    let model=draw(),bounds=arrange(model,960,mode);
+    for(const id of ['continent-142','country-156','country-156-adm1']){
+      const key=group(id).href;
+      branches.set(key,true);
+      for(const n of model.nodes){n.px=n.x;n.py=n.y}
+      const next=draw();
+      bounds=growBranch(next,model,bounds,key,view);
+      model=next;
+    }
+    verify(model,bounds,mode==='ring');
+    const rebuilt=draw();
+    verify(rebuilt,arrange(rebuilt,960,mode),mode==='ring');
+  }
 });

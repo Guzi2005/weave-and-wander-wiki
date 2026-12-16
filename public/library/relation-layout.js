@@ -1,3 +1,4 @@
+import {clearance,footprints,packSector} from './relation-packing.js';
 import {arrowFor} from './relation-art.js';
 
 export const defaultForces={center:1,repel:1,link:1,distance:1};
@@ -27,7 +28,7 @@ export function growBranch(model,previous,bounds,clicked,view){
     anchors.add(n.href);
     const restore=shrinking&&prior.rest&&!fixed.has(n.href);
     Object.assign(n,{x:restore?prior.rest.x:prior.px,y:restore?prior.rest.y:prior.py,
-      r:prior.r,align:prior.align,narrow:prior.narrow,compact:prior.compact,rest:prior.rest});
+      r:prior.r,align:prior.align,narrow:prior.narrow,compact:prior.compact,packingScale:prior.packingScale,rest:prior.rest});
     occupied.push({x:(n.x+(prior.shift||0))*scale,y:n.y*scale,
       w:(prior.textWidth/2||n.r)*scale+4,h:(prior.textHeight/2||n.r)*scale+4});
   }
@@ -36,7 +37,7 @@ export function growBranch(model,previous,bounds,clicked,view){
   const links=model.edges.map(({from,to,tree})=>({...arrowFor(from,to),tree,
     orbit:from.partOf===to.href||to.partOf===from.href}));
   const overflow=(a,b,w,h)=>Math.max(0,w+10-x-a,x+a+w+10-width,h+10-y-b,y+b+h+10-height);
-  for(const [parent,children] of added){
+  for(const [parent,children] of [...added].sort(([a],[b])=>a.depth-b.depth)){
     const sector=sectors.find(s=>s.members.includes(parent));
     const hub=sector?.hub||parents.get(parent)||model.root;
     const angle=parent===hub?-Math.PI/2:Math.atan2(parent.y-hub.y,parent.x-hub.x);
@@ -54,57 +55,42 @@ export function growBranch(model,previous,bounds,clicked,view){
     });
     const base=Math.max(54,parent.r*scale+14);
     const parts=children.every(n=>n.partOf===parent.href);
-    if(count>=9||parts){
-      // Dense groups use one fan with several rows and a common rib.
+    const ring=bounds.layout==='圆环';
+    const blocks=footprints(sectors,model.root);
+    if(count>=9||parts||ring||(bounds.layout==='扇形'||sector&&parent.kind!=='ethnic')&&count>=2){
       const places=children.some(n=>['region','division','ethnoRegion','ichCountry'].includes(n.kind));
       const words=places||children.every(n=>n.kind==='directory'||n.kind==='ethnic');
-      const compact=words&&count>=12;
-      const pitch=compact?(places?94:80):Math.max(...dims.map(d=>Math.max(d.w*1.8,d.h*2.1)),44);
-      const squash=compact?(places?.64:.45):1;
-      const inner=Math.max(base,pitch*.65);
-      const span=parent===hub?Math.PI*2-.001:count>16?Math.PI*1.08:Math.PI*.94;
-      const capacity=j=>Math.max(1,Math.floor((inner+(j+.5)*pitch)*span/pitch));
-      let rows=0,total=0;
-      while(total<count)total+=capacity(rows++);
-      const slots=[];
-      for(let j=0;j<rows;j++){
-        const radius=inner+(j+.5)*pitch;
-        const num=j===rows-1?count-slots.length:Math.round(capacity(j)*count/total);
-        for(let i=0;i<num;i++)slots.push({radius,offset:span*((i+.5)/num-.5)});
-      }
-      // Score the whole wedge rather than scattering its members into
-      // isolated gaps between unrelated branches.
-      let best=Infinity,axis=angle;
-      for(let turn=-16;turn<=16;turn++){
-        const direction=angle+turn*.18;
-        let cost=Math.abs(turn)*count*6;
-        for(const {radius,offset} of slots){
-          const a=px+radius*Math.cos(direction+offset),b=py+radius*squash*Math.sin(direction+offset);
-          const w=pitch*.44,h=pitch*squash*.45;
-          cost+=overflow(a,b,w,h)*1.5;
-          if(x+a<142&&y+b>height-65)cost+=160;
-          for(const q of occupied)if(Math.abs(q.x-a)<q.w+w&&Math.abs(q.y-b)<q.h+h)cost+=115;
-          if(cost>=best)break;
-        }
-        if(cost<best){best=cost;axis=direction}
-      }
-      for(const slot of slots){
-        slot.x=px+slot.radius*Math.cos(axis+slot.offset);
-        slot.y=py+slot.radius*squash*Math.sin(axis+slot.offset);
-      }
-      const loss=q=>overflow(q.x,q.y,pitch*.45,pitch*squash*.45);
+      const directories=children.every(n=>n.kind==='directory');
+      const compact=words&&(count>=9||directories&&count>=3);
+      const pitch=compact?(places?88:directories?98:74):Math.max(...dims.map(d=>Math.max(d.w*2,d.h*2)),44);
+      const squash=compact&&!ring?(places?.67:.5):1;
+      const origin=ring?model.root:parent;
+      const distance=Math.hypot(parent.x-origin.x,parent.y-origin.y);
+      const inner=Math.max(base,pitch*.65)/scale+distance;
+      const w=pitch*.46,h=w*squash;
+      const score=(a,b)=>{
+        let cost=overflow(a,b,w,h)*.68;
+        if(x+a<142&&y+b>height-65)cost+=160;
+        for(const q of occupied)if(Math.abs(q.x-a)<q.w+w&&Math.abs(q.y-b)<q.h+h)cost+=280;
+        return cost;
+      };
+      const protectedNodes=[model.root,...sectors.map(s=>s.hub)].filter(n=>n!==origin);
+      const {slots,...band}=packSector({origin,angle:ring?Math.atan2(parent.y-origin.y,parent.x-origin.x):angle,
+        inner,pitch:pitch/scale,squash,count,ring,blocks,protectedNodes,scale,score});
+      const loss=q=>overflow(q.x*scale,q.y*scale,w,h);
       slots.sort((a,b)=>loss(a)-loss(b));
       children.forEach((n,i)=>{
         const {x,y}=slots[i];
-        n.x=x/scale;n.y=y/scale;n.compact=compact;
-        occupied.push({x,y,w:pitch*.48,h:pitch*squash*.48});
+        n.x=x;n.y=y;n.compact=compact;n.packingScale=scale;
+        occupied.push({x:x*scale,y:y*scale,w,h});
       });
       const first=arrowFor(parent,children[0]);
-      if(!parts&&children.every(n=>{
+      const shared=!parts&&children.every(n=>{
         const e=arrowFor(parent,n);
         return !e.contact&&e.label===first.label&&(e.to===parent)===(first.to===parent);
-      }))sectors.push({hub:parent,members:children,start:axis-span/2,span,inner:inner/scale,outer:(inner+rows*pitch)/scale,squash,
-        inward:first.to===parent,label:first.label});
+      });
+      if(!parts)sectors.push({...band,hub:parent,members:children,concentric:ring,packed:true,
+        unpainted:!shared||count<2,inward:first.to===parent,label:first.label});
       continue;
     }
     for(const [index,n] of children.entries()){
@@ -122,6 +108,7 @@ export function growBranch(model,previous,bounds,clicked,view){
           const edge=Math.max(0,68-Math.min(x+a,width-x-a,y+b,height-y-b));
           let cost=radius+Math.abs(offset-target)*88+overflow(a,b,w,h)*40+inset*4+inward*310+(controls?800:0)+edge*4;
           if(cost>=best)continue;
+          if(blocks.some(block=>clearance(block,a/scale,b/scale)*scale<Math.max(w,h)))cost+=50000;
           for(const q of occupied){
             if(Math.abs(q.x-a)<q.w+w&&Math.abs(q.y-b)<q.h+h)cost+=400;
             const t=((q.x-px)*dx+(q.y-py)*dy)/(radius*radius);
@@ -142,6 +129,22 @@ export function growBranch(model,previous,bounds,clicked,view){
 }
 
 export function arrange(model,width,mode,forces=defaultForces,previous){
+  // A layout switch can start with several branches already expanded.
+  // Seed just the first level, then allocate descendants as on a click.
+  const {root:focus}=model;
+  if(focus.children.some(n=>n.children.length)&&
+    (mode==='fan'||mode==='ring'||focus.catalog&&model.nodes.length>36)&&
+    !model.nodes.some(n=>n.partOf||n.motifFamily)){
+    const root={...focus,children:focus.children.map(n=>({...n,children:[]}))};
+    const nodes=[root,...root.children],byHref=new Map(nodes.map(n=>[n.href,n]));
+    const edges=model.edges.filter(e=>byHref.has(e.from.href)&&byHref.has(e.to.href))
+      .map(e=>({...e,from:byHref.get(e.from.href),to:byHref.get(e.to.href)}));
+    const seed={root,nodes,edges},base=layout(seed,width,mode,forces);
+    for(const n of nodes){n.px=n.x;n.py=n.y}
+    const result=growBranch(model,seed,base,root.href,{x:width/2,y:width*.36,width,height:width*.72,scale:1});
+    delete result.view;
+    return result;
+  }
   const bounds=layout(model,width,mode,forces,previous);
   const groups=new Map();
   for(const edge of bounds.links){

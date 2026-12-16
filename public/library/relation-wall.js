@@ -25,7 +25,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   const sectors=bounds.sectors||[],shared=new Map();
   const washes=svg('svg',{'aria-hidden':true,class:'kg-sectors'});
   plane.prepend(washes);
-  const ribs=sectors.map(sector=>{
+  const ribs=sectors.filter(s=>!s.unpainted).map(sector=>{
     const {hub,members,start,outer,inward,label}=sector;
     const point=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];
     const path=(sector.bands||[sector]).map(({inner,outer,start,span})=>{
@@ -54,19 +54,24 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   function measureWords(){
     lastScale=scale();
     for(const n of nodes)if(n.word){
-      const font=n.compact?Math.min(11,Math.max(10,11*lastScale)):n.catalog?Math.min(16,Math.max(10,18*lastScale)):Math.min(n===root?22:16,Math.max(12,n.r*lastScale*.34));
+      const zoom=Math.min(1,lastScale/(n.packingScale||lastScale));
+      const font=n.compact?Math.min(11,Math.max(10*zoom,11*lastScale)):n.catalog?Math.min(16,Math.max(10,18*lastScale)):Math.min(n===root?22:16,Math.max(12,n.r*lastScale*.34));
       n.word.style.fontSize=font/lastScale+'px';
       n.word.style.maxWidth=n.compact?'7.6em':n.catalog?(n.narrow?'9.6em':'15em'):Math.max(n.r*2,7.4*font/lastScale)+'px';
     }
     for(const n of nodes)if(n.word){
-      n.textWidth=n.word.offsetWidth+(n.region&&n.expandable?13/lastScale:0);
+      const unit=n.compact?parseFloat(n.word.style.fontSize)/10:1/lastScale;
+      n.textWidth=n.word.offsetWidth+(n.region&&n.expandable?13*unit:0);
       n.textHeight=Math.max(n.word.offsetHeight,n.land?.clientHeight||0);
       if(n.align){
         n.shift=n.align*(n.textWidth/2-(n.narrow?95:68));
       }
-      if(!n.region||n.geoHref){
-        n.b.style.width=n.textWidth+12/lastScale+'px';
-        n.b.style.height=n.textHeight+5/lastScale+'px';
+      if(n.compact&&n.region){
+        n.b.style.setProperty('--place-toggle',13*unit+'px');
+      }
+      if(!n.region||n.geoHref||n.compact){
+        n.b.style.width=n.textWidth+12*unit+'px';
+        n.b.style.height=n.textHeight+5*unit+'px';
       }
     }
   }
@@ -84,9 +89,11 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     for(const {from:a,to:b,arrow,g,text,member,sector,tip:endpoint,dx,dy,wash} of links){
       if(member&&active!==member){g.style.visibility='hidden';continue}
       if(sector){
-        const {hub}=sector;
-        wash.setAttribute('transform','translate('+hub.px+' '+hub.py+') scale(1 '+(sector.squash||1)+')');
-        endpoint.px=hub.px+dx;endpoint.py=hub.py+dy;
+        const hub=sector.concentric?root:sector.hub;
+        // A dragged hub temporarily leaves its reserved footprint.
+        const x=sector.packed?hub.x:hub.px,y=sector.packed?hub.y:hub.py;
+        wash.setAttribute('transform','translate('+x+' '+y+') scale(1 '+(sector.squash||1)+')');
+        endpoint.px=x+dx;endpoint.py=y+dy;
       }
       const A=outlinePoint(a),B=outlinePoint(b);
       // Align the incoming edge with the inner end of a menu label.
