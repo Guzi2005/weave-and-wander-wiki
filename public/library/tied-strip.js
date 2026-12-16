@@ -88,13 +88,13 @@ export function tiedStrip({wrap,right,out,down,width,span,length,style}){
   return {frames,tails:tailCenters};
 }
 
-export function waistTieGeometry(style,outfit='mosuo'){
+export function waistTieGeometry(style,outfit='mosuo',{width=.065,span=.15,length=.27}={}){
   const [radiusX,radiusZ]=({mosuo:[.322,.238],ukrainian:[.323,.284],lhasa:[.293,.225],basic:[.285,.221]})[outfit]||[.322,.238];
-  const width=.065, wrap=Array.from({length:65},(_,i)=>{
+  const wrap=Array.from({length:65},(_,i)=>{
     const a=i*Math.PI/32;
     return new T.Vector3(radiusX*Math.sin(a),1.36,radiusZ*Math.cos(a));
   });
-  const {frames,tails}=tiedStrip({wrap,right:new T.Vector3(1,0,0),out:new T.Vector3(0,0,1),down:new T.Vector3(0,-1,0),width,span:.15,length:.27,style});
+  const {frames,tails}=tiedStrip({wrap,right:new T.Vector3(1,0,0),out:new T.Vector3(0,0,1),down:new T.Vector3(0,-1,0),width,span,length,style});
   const positions=[],colors=[],index=[],sides=8;
   for(const [row,f] of frames.entries())for(let j=0;j<sides;j++){
     const angle=j*Math.PI/4;

@@ -177,6 +177,13 @@
       "parameters": {}
     },
     {
+      "id": "waist-band",
+      "label": "腰带",
+      "image": "/assets/node-styles/waist-band.png",
+      "parameters": {"width": 0.065, "length": 0.27, "span": 0.15},
+      "group": "headbands"
+    },
+    {
       "id": "shell-band",
       "label": "海贝头圈",
       "image": "/assets/node-styles/shell-band-model.webp",

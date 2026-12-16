@@ -59,7 +59,9 @@ import {shellForeheadBandPage,mountShellForeheadBand} from './shell-forehead-ban
 
 import {estonianEditors} from './estonian-page.js';
 import {buryatEditors} from './buryat-page.js';
+import {waistBandPage,mountWaistBand} from './waist-band.js';
 const nodeEditors=new Map([
+  ['waist-band',{page:waistBandPage,mount:mountWaistBand}],
   ...textileEditors,
   ...buryatEditors,
   ...estonianEditors,
@@ -154,8 +156,12 @@ export function createAssetItems(data){
     braidGroup.children.push(...items.filter(item=>item.group==='braids'&&item.id!=='node-simuna-braid'));
     braidGroup.cover='/assets/node-styles/simuna-braids-family.webp';
   }
+  // A running local server may still have the previous manifest in memory.
+  if(items.some(item=>item.group==='headbands')&&!items.some(item=>item.id==='node-waist-band')){
+    items.push(nodeItem({id:'waist-band',label:'腰带',group:'headbands',image:'/assets/node-styles/waist-band.png'}));
+  }
   const headbands=items.filter(item=>item.group==='headbands');
-  if(headbands.length)items.push({id:'node-headbands',kind:'nodes',title:'头带与发带',cover:'/assets/node-styles/headbands-family.webp',children:headbands});
+  if(headbands.length)items.push({id:'node-headbands',kind:'nodes',title:'绑带：头带，发带，腰带等',cover:'/assets/node-styles/headbands-family.webp',children:headbands});
   const modernAccessories=items.filter(item=>item.group==='modern-accessories');
   if(modernAccessories.length)items.push({id:'node-modern-accessories',kind:'nodes',title:'现代配饰',cover:'/assets/node-styles/modern-accessories-family.webp',children:modernAccessories});
   const ethnicPendants=items.filter(item=>item.group==='ethnic-pendants');
@@ -729,7 +735,7 @@ export function createAssetPreview(data){
     const mediaLayout=item.kind==='books'?`<div class="ap-book-overview" data-book-id="${escape(item.id)}" data-toc-title="著录项">${selectedFile(item)?mediaFigure:""}${bookCatalog(item)}</div>${bookContents(item)}${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
     return `${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
-        <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}${names}</h1><div class="ap-downloads">${downloadIcons(item,isModel)}</div></div><div class="mp-asset-links">${attribute}</div></div>
+        <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}${names}</h1><div class="ap-downloads">${downloadIcons(item,isModel)}</div></div><div class="mp-asset-links">${attribute}${['mosuo_top_001','mosuo_sash_001'].includes(item.asset?.model)?'<a class="ap-open-editor" href="#/asset/node-waist-band">编辑白色腰带</a>':''}</div></div>
         ${diagram ? `<img class="ap-pattern-diagram" src="${escape(diagram.path)}" alt="${escape(item.title)}示意图" decoding="async">` : ''}
       </header>
       ${patternText(item.record)}

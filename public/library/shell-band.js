@@ -8,7 +8,7 @@ const cover=dir+'shell-band.webp';
 const source='https://www.xiaohongshu.com/discovery/item/6848f69d000000002102f809?source=webshare&xhsshare=pc_web&xsec_token=AB3-nZ4A9y31vRLzrDyjL9ejSa7IFscYWpgdJ3H-pXekg=&xsec_source=pc_share';
 
 export function shellBandPage(){
-  return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['头带与发带','#/asset/node-headbands'],'海贝头圈')}
+  return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['绑带：头带，发带，腰带等','#/asset/node-headbands'],'海贝头圈')}
     <header class="ap-detail-heading"><h1>海贝头圈</h1>${recipeMenu()}</header><p><a href="#/ethnic/ethnic-06">苗族</a> · 平塘海葩苗（卡罗式） · <a href="#/region/522727106">甲茶镇</a></p>
     <div class="shell-band-editor"><div class="ap-stage" data-portrait></div><div class="headwear-frame" aria-hidden="true"></div><fieldset><legend>头圈参数</legend>
     <label>贝壳染色 <input type="color" data-shell="color" value="#f6eedf"></label>

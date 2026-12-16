@@ -26,7 +26,7 @@ const fields={
     ${range('phase','环向转角',-180,180,1,'°')}`
 };
 export function norsePage(){
-  return `<article class="shell-band-page norse-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['头带与发带','#/asset/node-headbands'],'诺斯头环')}
+  return `<article class="shell-band-page norse-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['绑带：头带，发带，腰带等','#/asset/node-headbands'],'诺斯头环')}
   <header class="ap-detail-heading"><h1>诺斯头环</h1>${recipeMenu()}</header>
   <div class="shell-band-editor norse-editor">
     <div class="ap-stage" data-portrait></div><div class="headwear-frame" aria-hidden="true"></div>

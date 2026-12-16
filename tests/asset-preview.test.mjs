@@ -183,13 +183,16 @@ test('图书形式标签使用研究资料的完整路径并标出当前书名',
   assert.ok(trail);
   assert.match(trail,/href="#\/research">研究资料<\/a>.*href="#\/research\/books">图书画册<\/a>.*aria-current="page">《中国经典纹样图鉴》<\/span>/);
 });
-test('头带与发带归集海贝和诺斯头环，腿套保留独立入口',()=>{
+test('绑带归集腰带、海贝和诺斯头环，腿套保留独立入口',()=>{
   const preview=createAssetPreview(data);
   const gallery=preview.render('assets','nodes');
   assert.ok(gallery.includes(assetHref('node-headbands')));
   assert.ok(gallery.includes(assetHref('node-leg-warmers')));
   const headbands=preview.render('asset:node-headbands');
-  for(const id of ['node-shell-band','node-norse-band']){
+  assert.match(headbands,/绑带：头带，发带，腰带等/);
+  assert.match(preview.render('asset:node-waist-band'),/data-waist-editor/);
+  assert.match(preview.render('asset:WW-MOS-001-C02'),/编辑白色腰带/);
+  for(const id of ['node-shell-band','node-norse-band','node-waist-band']){
     assert.ok(headbands.includes(assetHref(id)));
     assert.ok(!gallery.includes(assetHref(id)));
   }

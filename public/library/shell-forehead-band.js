@@ -21,11 +21,11 @@ function downloadFile(filename, payload, type) {
 export function shellForeheadBandPage() {
   const d = shellForeheadBandDefaults;
   return `<article class="shell-band-page modern-acc-page">
-    ${breadcrumbHTML(['服饰图鉴', '#/assets'], ['节点样式', '#/assets?type=nodes'], ['头带与发带', '#/asset/node-headbands'], '贝片额带')}
+    ${breadcrumbHTML(['服饰图鉴', '#/assets'], ['节点样式', '#/assets?type=nodes'], ['绑带：头带，发带，腰带等', '#/asset/node-headbands'], '贝片额带')}
     <header class="ap-detail-heading">
       <div class="ap-heading-copy">
         <h1>贝片额带</h1>
-        <p class="modern-acc-lead"><a href="#/region/world-036">澳大利亚</a> · <a href="#/region/world-036/adm1/au-qld">昆士兰州</a>北部古古亚兰吉（Gugu-Yalanji，「jil-nga」）。59 片 1.8 × 0.8 cm 中央钻孔矩形鹦鹉螺贝片叠瓦穿于 119 cm 双股手搓树皮纤维绳，贴肤绳侧与系结末段缠绕红植物纤维；并入「头带与发带」并与「海贝头圈」共同形成双贝壳头带对照组。</p>
+        <p class="modern-acc-lead"><a href="#/region/world-036">澳大利亚</a> · <a href="#/region/world-036/adm1/au-qld">昆士兰州</a>北部古古亚兰吉（Gugu-Yalanji，「jil-nga」）。59 片 1.8 × 0.8 cm 中央钻孔矩形鹦鹉螺贝片叠瓦穿于 119 cm 双股手搓树皮纤维绳，贴肤绳侧与系结末段缠绕红植物纤维；并入「绑带：头带，发带，腰带等」并与「海贝头圈」共同形成双贝壳头带对照组。</p>
       </div>
       ${nodeDownloads('data-sfb-dl')}
     </header>
@@ -47,7 +47,7 @@ export function shellForeheadBandPage() {
     <details class="ap-detail-section" data-ai-section="node-shell-forehead-band:notes">
       <summary>馆藏工艺与参数说明</summary>
       <p><strong>器物结构</strong>：以 59 片 1.8 × 0.8 cm 的矩形鹦鹉螺贝片正中钻孔后穿入 119 cm 双股手搓树皮纤维绳并拉紧，令贝片顺前额轮廓呈叠瓦状连续排布；在紧贴皮肤的绳段及两侧末段缠绕赤红色植物纤维，便于在额头或颈项系结。古古亚兰吉男性作额带佩戴，女性与部分邻近语群男性则将其作项链佩戴。</p>
-      <p><strong>并组对照</strong>：与苗族平塘海葩苗（卡罗式）<a href="#/asset/node-shell-band">海贝头圈</a>以全枚海贝螺口朝外双排环缀发髻的形制相呼应，二者共同收录于「头带与发带」节点样式组，并支持在个人主页三维形象中直接穿戴。</p>
+      <p><strong>并组对照</strong>：与苗族平塘海葩苗（卡罗式）<a href="#/asset/node-shell-band">海贝头圈</a>以全枚海贝螺口朝外双排环缀发髻的形制相呼应，二者共同收录于「绑带：头带，发带，腰带等」节点样式组，并支持在个人主页三维形象中直接穿戴。</p>
     </details>
   </article>`;
 }

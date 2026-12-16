@@ -385,6 +385,7 @@ async function renderWorkshop(params, token) {
   const modelSel = el('select', { id: 'asset-model' },
     WORKSHOP_MODELS.map(([v, label]) => el('option', { value: v, text: label })));
   modelSel.value = initialModel;
+  const waistEditor = el('a', { href: '#/asset/node-waist-band', text: '编辑白色腰带' });
 
   const viewerBox = el('div', { id: 'model-viewer', class: 'model-viewer' });
 
@@ -500,6 +501,7 @@ async function renderWorkshop(params, token) {
       el('div', { class: 'panel workshop-stage' }, [
         el('h2', { text: '三维预览' }),
         field('资产模型', modelSel),
+        waistEditor,
         viewerBox,
         el('div', { class: 'transport-bar' }, [
           el('div', { class: 'transport-timeline' }, [
@@ -564,6 +566,7 @@ async function renderWorkshop(params, token) {
     }catch{if(!isStale(token)&&serial===referenceRequest)refImg.append(el('p',{text:'关联资料暂不可用。'}));}
   }
   function mount(model) {
+    waistEditor.hidden = !['mosuo_sash_001', 'mosuo_top_001'].includes(model);
     showReference(model);
     if (activeViewer) {
       cleanupViewer(activeViewer);

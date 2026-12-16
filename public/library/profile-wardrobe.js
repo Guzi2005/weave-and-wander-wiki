@@ -43,7 +43,7 @@ const SECTIONS = [
   ['hair', '发型'],
   ['face', '五官'],
   ['hat', '帽子'],
-  ['headband', '头带'],
+  ['headband', '绑带'],
   ['earrings', '耳饰'],
   ['jewelry', '首饰'],
   ['top', '上装'],
@@ -663,13 +663,19 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
         + (state.hat==='yuden'?hatFitControls()+choicesHTML('yudenMode','戴法',yudenModes,state.top==='chaobu'?rainLook.yudenMode:'chin')+choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
         + (state.hat && state.hat !== 'none' ? swatchesHTML('hatColor', '帽身配色', PALETTES.textile, '') : '');
     }
+    function waistControls(){
+      return (!['pleated','aoqun','qipao'].includes(state.bottom)
+        ? choicesHTML('waistKnot', '系结腰带', [['off', '无'], ['single-loop', '单耳结'], ['bow', '蝴蝶结']], 'off')
+          + (state.waistKnot && state.waistKnot !== 'off' ? swatchesHTML('waistColor', '腰带配色', PALETTES.textile, '#9c453d') : '')
+        : '');
+    }
     if (activeTab === 'headband') {
-      return choicesHTML('headband', '头带与发带（节点样式）', HEADBAND_CHOICES, 'none')
+      return choicesHTML('headband', '绑带：头带，发带，腰带等（节点样式）', HEADBAND_CHOICES, 'none')
         + (state.headband==='norse-band'?choicesHTML('norseLook','搭配',[['fjord','雾蓝羊毛'],['snow','白麻藏青']],'fjord'):'')
         + (state.headband && state.headband !== 'none'
           ? swatchesHTML('headbandColor', state.headband === 'shell-band' || state.headband === 'shell-forehead-band' ? '贝壳染色' : '头巾配色', PALETTES.textile, state.headband === 'norse-band' ? (state.norseLook==='snow'?'#faf6ea':'#85b5c7') : '#f5efe3')
             + (state.headband === 'shell-forehead-band' ? swatchesHTML('headbandAccent', '红植物纤维缠绕色', ['#9e3c2c', '#b3322e', '#6b5340', '#2b5f70', '#c89a2c'], '#9e3c2c') : '')
-          : '');
+          : '') + waistControls();
     }
     if (activeTab === 'face') {
       return choicesHTML('expression', '表情', [['smile', '微笑'], ['neutral', '平静']], 'smile')
@@ -758,10 +764,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       + (slot==='bottom'?choicesHTML('estonianBelt','织纹腰带 · Kirivöö',[['auto','随裙装'],['kirivoo','佩戴'],['off','不佩戴']],'auto'):'')
       + (slot==='bottom'&&state.estonianBelt!=='off'&&(state.estonianBelt==='kirivoo'||['kiutkuub','estonian'].includes(state.bottom))?swatchesHTML('estonianThread','腰带纹线',PALETTES.textile,'#f6dfbb'):'')
       + (state[slot]==='pastlad'?choicesHTML('shoesColor','皮革',leathers,leathers[0][0]):swatchesHTML(slot + 'Color', slot==='bottom'&&['estonian','kiutkuub'].includes(state.bottom)?'织带底色':'布料染色', PALETTES.textile, ''))
-      + (slot === 'bottom' && state.bottom !== 'pleated' && !extGarment
-        ? choicesHTML('waistKnot', '系结腰带', [['off', '无'], ['single-loop', '单耳结'], ['bow', '蝴蝶结']], 'off')
-          + (state.waistKnot && state.waistKnot !== 'off' ? swatchesHTML('waistColor', '腰带配色', PALETTES.textile, '#9c453d') : '')
-        : '');
+      + (slot === 'bottom' ? waistControls() : '');
   }
 
   function render() {

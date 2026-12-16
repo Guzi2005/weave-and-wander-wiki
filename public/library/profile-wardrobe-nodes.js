@@ -112,6 +112,7 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'fez', tab: 'hat', field: 'hat', label: '菲兹帽' },
   { id: 'beret', tab: 'hat', field: 'hat', label: '贝雷帽' },
   { id: 'doctorate', tab: 'hat', field: 'hat', label: '博士帽' },
+  { id: 'waist-band', tab: 'headband', field: 'waistKnot', label: '系结腰带' },
   { id: 'shell-band', tab: 'headband', field: 'headband', label: '海贝头圈' },
   { id: 'shell-forehead-band', tab: 'headband', field: 'headband', label: '贝片额带' },
   { id: 'norse-band', tab: 'headband', field: 'headband', label: '诺斯头环' },
