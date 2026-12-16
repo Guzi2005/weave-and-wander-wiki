@@ -1,9 +1,10 @@
 .av-map{position:relative;isolation:isolate;height:100%;width:100%;min-height:200px;overflow:hidden;color:var(--ink);background:
   radial-gradient(120% 90% at 50% 0%,#f4f9f7 0%,#eaf3f1 46%,#e2eeec 100%)}
 .av-camera-plane{width:100%;height:100%;transform-origin:0 0;will-change:transform}
+.av-lettering{font-family:Ysabeau,"Wiki RunYuan 45W","Microsoft YaHei",sans-serif}
 .av-lettering text{
-  font-family:var(--serif,serif);font-weight:600;fill:#283840;fill-opacity:.88;
-  stroke:#faf9f295;stroke-width:2px;stroke-linejoin:round;paint-order:stroke fill;
+  font-family:inherit;font-weight:400;fill:#213b41;
+  stroke:#faf9f2aa;stroke-width:1.25px;stroke-linejoin:round;paint-order:stroke fill;
   pointer-events:none;user-select:none
 }
 .av-surface{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.av-surface:active{cursor:grabbing}
@@ -60,7 +61,15 @@
 .av-settings[open] summary,.av-settings summary:hover{background:#247d7215}
 .av-settings>div{position:absolute;right:0;top:100%;z-index:4;padding:.25rem;background:var(--paper,#faf9f0);border:1px solid var(--line,#cfdfd9);box-shadow:0 4px 14px #12352e1c}
 .region-cover .av-settings>div{top:auto;bottom:100%}
-.av-scope .av-settings button[role=switch]:not([hidden]){
+.av-settings>div{min-width:12.6rem}
+.av-settings .av-languages:not([hidden]){display:flex;gap:2px;background:var(--paper-deep,#e3f2eb);margin:0 .45rem .45rem;padding:3px;border-radius:.35rem}
+.av-settings .av-languages button,.region-cover .av-scope .av-languages button{
+  flex:1 0 auto;padding:.32rem .42rem;font:400 .79rem/1.45 var(--sans);white-space:nowrap;border-radius:.22rem;color:var(--ink-soft)
+}
+.av-settings .av-languages button[aria-pressed=true],.region-cover .av-scope .av-languages button[aria-pressed=true]{
+  background:var(--paper,#faf9f2);color:var(--sage,#247d72);box-shadow:0 1px 3px #14352d17
+}
+.av-settings>div button[role=switch]:not([hidden]){
   display:flex;align-items:center;justify-content:space-between;gap:1.2rem;
   width:100%;padding:.55rem .7rem;color:var(--ink,#343a44);font-size:.84rem;white-space:nowrap
 }

@@ -4,7 +4,19 @@ import {tint,divisionTint,relatedColor,focusScore} from '../public/library/atlas
 import {chinaChildren} from '../public/library/china-prefectures.js';
 import {readFile} from 'node:fs/promises';
 import {PALETTE} from '../public/library/ethno-regions.js';
-import {findLabelBand} from '../public/library/atlas-lettering.js';
+import {findLabelBand,labelName} from '../public/library/atlas-lettering.js';
+
+test('地图语言优先级覆盖国名、州省、市州和民族志区域，缺少译名保留可读地名',()=>{
+  const labels=data=>['zh','en','native'].map(language=>labelName(data,language));
+  assert.deepEqual(labels({name:'俄罗斯',iso:'RU'}),['俄罗斯','Russia','Россия']);
+  assert.deepEqual(labels({region:'RU-KYA',name:'克拉斯诺亚尔斯克边疆区',english:'Krasnoyarsk Krai'}),
+    ['克拉斯诺亚尔斯克边疆区','Krasnoyarsk Krai','Красноярский край']);
+  assert.deepEqual(labels({region:'522700',division:'china',mapLabel:'黔南',name:'黔南布依族苗族自治州'}),
+    ['黔南','Qiannan','黔南']);
+  assert.deepEqual(labels({region:'RU-ETH-VII',name:'西西伯利亚 · Западно-Сибирская',nativeName:'Западно-Сибирская'}),
+    ['西西伯利亚','West Siberia','Западно-Сибирская']);
+  assert.deepEqual(labels({name:'无译名'}),Array(3).fill('无译名'));
+});
 
 test('地名只排在足够宽的连续陆地内，避开离岛间的空隙',()=>{
   const islands=(x,y)=>y>0&&y<46&&(x>0&&x<25||x>64&&x<150);

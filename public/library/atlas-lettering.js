@@ -1,3 +1,17 @@
+import names from './atlas-names.json' with {type:'json'};
+import countries from './country-names.json' with {type:'json'};
+
+export function labelName(data,language){
+  const {region:id,iso,division}=data;
+  const zh=data.mapLabel||data.name.split(' · ')[0];
+  if(language==='zh')return zh;
+  const country=countries[iso];
+  const english=country?.en||names.en[id]||data.english;
+  const local=data.nativeName||names.native[id]||Object.values(country?.local||{})[0];
+  if(language==='native'&&division==='china')return zh;
+  return language==='native'?local||english||zh:english||local||zh;
+}
+
 // Search a low-resolution silhouette for a continuous strip of land.
 // The three parallel samples reserve clearance above and below the baseline.
 const angles=[0,-16,16,-32,32,-48,48].map(degrees=>{
@@ -39,15 +53,19 @@ export function atlasLettering(svg,node){
   const shapes=new WeakMap();
   const prefix='av-name-'+(++serial)+'-';
   let lastScale=0;
-  function layout(paths,[x,y,w,h],scale,margin,obstacles){
+  function layout(paths,[x,y,w,h],scale,margin,obstacles,language){
     lastScale=scale;
     const result=document.createDocumentFragment();
+    const font='16px '+getComputedStyle(labels).fontFamily;
     const taken=[...obstacles];
     for(const path of paths){
-      const name=path.dataset.mapLabel||path.dataset.name.split(' · ')[0];
+      const name=labelName(path.dataset,language);
       if(!name)continue;
       const count=Array.from(name).length;
-      const minimum=Math.max(36,count*12+7);
+      const cjk=/[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u.test(name);
+      ctx.font=font;
+      const em=ctx.measureText(name).width/16;
+      const minimum=Math.max(36,em*(cjk?12:13)+7);
       const b=path.getBBox();
       const left=Math.max(margin,(b.x-x)*scale),top=Math.max(5,(b.y-y)*scale);
       const width=Math.min(w*scale-5,(b.x+b.width-x)*scale)-left;
@@ -66,15 +84,15 @@ export function atlasLettering(svg,node){
       const band=findLabelBand(width,height,inside,minimum);
       if(!band)continue;
       const cx=left+band.x,cy=top+band.y,angle=band.degrees*Math.PI/180;
-      const size=Math.min(21,Math.max(12,band.run/(count*2.25)));
-      const gap=Math.max(0,Math.min(size*1.1,(band.run*.72-count*size)/Math.max(1,count-1)));
-      const span=count*size+(count-1)*gap;
+      const size=Math.min(20,Math.max(cjk?12:13,band.run/(em*(cjk?2.1:1.55))));
+      const gap=Math.max(0,Math.min(size*(cjk ? .52 : .12),(band.run*.78-em*size)/Math.max(1,count-1)));
+      const span=em*size+(count-1)*gap;
       const dx=(span*Math.cos(angle)+size*Math.abs(Math.sin(angle)))/2+3;
       const dy=(span*Math.abs(Math.sin(angle))+size*Math.cos(angle))/2+4;
       if(taken.some(r=>cx+dx>r.left&&cx-dx<r.right&&cy+dy>r.top&&cy-dy<r.bottom))continue;
       taken.push({left:cx-dx,right:cx+dx,top:cy-dy,bottom:cy+dy});
       const group=node('g',{transform:`translate(${x+cx/scale} ${y+cy/scale}) scale(${1/scale}) rotate(${band.degrees})`});
-      const id=prefix+taken.length,half=span/2+gap+4,rise=Math.min(span*.055,8);
+      const id=prefix+taken.length,half=span/2+gap+6,rise=Math.min(span*.034,6);
       const curve=node('path',{id,fill:'none',stroke:'none',d:`M${-half} ${rise/2} Q0 ${-rise*1.5} ${half} ${rise/2}`});
       const text=node('text',{'text-anchor':'middle','font-size':size,'letter-spacing':gap,dy:size*.36});
       const line=node('textPath',{href:'#'+id,startOffset:half+gap/2});

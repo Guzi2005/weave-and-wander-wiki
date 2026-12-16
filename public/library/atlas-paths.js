@@ -18,7 +18,7 @@ export async function atlasPaths(){
   const paths=flat.objects['分国设色无底色'].geometries;
   return {
     context:(flat.objects['地理背景']?.geometries||[]).map(g=>topologyGeometryPath(flat,g)).join(' '),
-    countries:data.countries.map(({featureIndex,name,m49Code})=>({name,m49Code,d:topologyGeometryPath(flat,paths[featureIndex])})),
+    countries:data.countries.map(({featureIndex,name,m49Code,isoAlpha2})=>({name,m49Code,isoAlpha2,d:topologyGeometryPath(flat,paths[featureIndex])})),
     borders:worldBorders(flat,project)
   };
 }
