@@ -1,11 +1,11 @@
-import {tint,atlasInks} from './atlas-colors.js';
+import {tint,variantInk} from './atlas-colors.js';
 // 民族志区域图层：19 个地域标签的省级/地市/县级分色视图。
 // 数据来自 china-ethno-regions.geo.json，每个标签附边界依据说明。
 const NS = 'http://www.w3.org/2000/svg';
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 // 19 个标签的配色。沿用地图和站内分类色卡，
-// 同色相内用明度区分，保证相邻标签可辨且整体不跳。
+// 同色系内用色相和明度区分，保证相邻标签可辨且整体不跳。
 const PALETTE = {
   // 七大区：极淡中性色，靠明度而非色相区分，叠在暖纸底上保持清透
   'huabei': '#d6e4de',
@@ -16,18 +16,18 @@ const PALETTE = {
   'xinan': '#ded8e7',
   'xibei': '#e9dfd0',
   // Match the inks used by the national atlas and its legend.
-  'neimenggu-caoyuan': tint(atlasInks.mint,84),
-  'qingzang-gaoyuan': tint(atlasInks.lilac,81),
-  'yungui-gaoyuan': tint(atlasInks.lake,88),
-  'xiangxi-qiandongnan': tint(atlasInks.coral,93),
-  'dian-xinan': tint(atlasInks.wheat,90),
-  'zhenan-mindong': tint(atlasInks.mint,94),
-  'lingnan': tint(atlasInks.wheat,100),
-  'chuanxi': tint(atlasInks.mint,79),
-  'xinjiang-nanjiang': tint(atlasInks.wheat,83),
-  'dongbei-sanjiang': tint(atlasInks.lake,97),
-  'huangtu-gaoyuan': tint(atlasInks.coral,73),
-  'minnan-chaoshan': tint(atlasInks.lilac,94)
+  'neimenggu-caoyuan': tint(variantInk('mint',0),84),
+  'qingzang-gaoyuan': tint(variantInk('lilac',0),81),
+  'yungui-gaoyuan': tint(variantInk('lake',0),88),
+  'xiangxi-qiandongnan': tint(variantInk('coral',0),93),
+  'dian-xinan': tint(variantInk('wheat',0),90),
+  'zhenan-mindong': tint(variantInk('mint',1),94),
+  'lingnan': tint(variantInk('wheat',1),100),
+  'chuanxi': tint(variantInk('mint',2),79),
+  'xinjiang-nanjiang': tint(variantInk('wheat',2),83),
+  'dongbei-sanjiang': tint(variantInk('lake',1),97),
+  'huangtu-gaoyuan': tint(variantInk('coral',1),73),
+  'minnan-chaoshan': tint(variantInk('lilac',1),94)
 };
 
 const LEVEL_NAME = { province: '省级', city: '地市/州级', county: '县级' };

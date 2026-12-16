@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tint,divisionTint,relatedColor,focusScore,overviewColor} from '../public/library/atlas-colors.js';
+import {atlasInks,tint,divisionTint,relatedColor,focusScore,overviewColor} from '../public/library/atlas-colors.js';
 import {chinaChildren} from '../public/library/china-prefectures.js';
 import {readFile} from 'node:fs/promises';
 import {PALETTE} from '../public/library/ethno-regions.js';
@@ -37,8 +37,30 @@ test('区划和中国民族志区域使用柔和的标题五色及其浅色',asy
   const colors=Array.from({length:90},(_,i)=>tint(...divisionTint('',i)));
   assert.equal(new Set(colors).size,colors.length);
   for(const {id,level} of tags)if(level==='ethno')colors.push(PALETTE[id]);
-  assert.deepEqual(new Set(colors.map(c=>c.match(/#[a-f0-9]{6}/)[0])),
-    new Set(['#a3c8ba','#e2d1a7','#bfb3c8','#dea89b','#a5bfce']));
+  assert.equal(atlasInks.mint,'#99cac7');
+  const extremes=hex=>{
+    const channels=hex.slice(1).match(/../g).map(c=>parseInt(c,16));
+    return [Math.min(...channels),Math.max(...channels)];
+  };
+  for(const [i,ink] of Object.values(atlasInks).entries()){
+    const variants=Array.from({length:12},(_,rank)=>divisionTint('',i+5*rank)[0]);
+    assert.equal(variants[0],ink);
+    assert.ok(new Set(variants).size>=10);
+    for(const v of variants)assert.deepEqual(extremes(v),extremes(ink));
+  }
+  const world=Object.keys(JSON.parse(await readFile(new URL('../public/library/atlas-color-index.json',import.meta.url))))
+    .filter(id=>/^world-\d{3}$/.test(id));
+  assert.ok(world.length>200);
+  // Check the actual 8-bit fill after mixing with the paper.
+  const fills=world.map(id=>{
+    if(id==='world-010')return '#fffef9';
+    const [ink,strength]=divisionTint(id,0);
+    return '#'+ink.slice(1).match(/../g).map((channel,i)=>{
+      const paper=[250,249,242][i];
+      return Math.round(paper+(parseInt(channel,16)-paper)*strength/100).toString(16);
+    }).join('');
+  });
+  assert.equal(new Set(fills).size,world.length);
   for(const color of colors){
     assert.match(color,/color-mix\(in srgb, #[a-f0-9]{6}/);
     assert.match(color,/var\(--paper,/);
@@ -73,7 +95,9 @@ test('贵州各市州在全国图使用同一珊瑚橙色系，省内比较时�
   assert.equal(cities.length,9);
   const shades=cities.map((_,index)=>relatedColor(parent,index));
   assert.equal(new Set(shades).size,9);
-  assert.ok(shades.every(color=>color.includes(coral)));
+  const inks=shades.map(color=>color.match(/#[a-f0-9]{6}/)[0]);
+  assert.ok(new Set(inks).size>=8);
+  assert.ok(inks.every(ink=>ink.startsWith('#de')&&ink.endsWith('9b')));
   const local=cities.map(({id},i)=>tint(...divisionTint(id,i)));
   assert.equal(new Set(local).size,9);
   assert.ok(local.every(color=>color.includes('--paper')));
