@@ -1,8 +1,10 @@
+import {illustrate} from './relation-art.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
 import {loadChinaCatalog} from './ich/china-catalog-loader.js';
 import {loadEthnoRegions} from './ethno-regions.js';
 import {connectForest} from './curved-forest.js';
+import {mountPanorama} from './relation-entry.js';
 import {buildRelations} from './relations.js';
 import {loadKnowledgeBase} from './knowledge-base.js';
 
@@ -34,7 +36,7 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
   let disconnect=()=>{};
   function paint(){
     disconnect();
-    const graph=buildRelations(bootstrap,resources,knowledge,relations,heritage,china,ethnoRegions);
+    const graph=buildRelations(bootstrap,resources,knowledge,relations,heritage,china,ethnoRegions,illustrate);
     const nodes=[...graph.values()];
     const node=focus?graph.get(focus):nodes.find(n=>n.kind==='ensemble')||nodes[0];
     const search=el('input',{type:'search','aria-label':'查找图中条目',placeholder:'搜索名称或档案编号'});
@@ -45,9 +47,9 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
       results.replaceChildren(...matches.map(n=>el('li',{},[link(kind(n)+' · '+(n.kind==='book'?bookLinkTitle(n.label):n.label),mapHref(n.href))])));
       if(q&&!matches.length)results.append(el('li',{text:'没有找到匹配的条目。'}));
     };
-    page.replaceChildren(el('header',{},[el('h1',{text:'资料关系图'}),search]),results,notice);
+    page.replaceChildren(el('header',{},[el('h1',{text:'知识图谱'}),search]),results,notice);
     if(!node){page.append(el('p',{text:'当前条目未收录于关系图。'}),link('浏览关系图','#/relations'));return;}
-    document.title=node.label+' · 资料关系图';
+    document.title=node.label+' · 知识图谱';
     const center=el('div',{class:'rel-center'},[el('small',{text:kind(node)}),el('h2',{text:node.label}),link('打开条目 →',node.href)]);
     const forest=el('div',{class:'rel-forest cu-trees'});
     const viewport=el('section',{class:'rel-scroll',tabindex:0,'aria-label':node.label+'的关系图'},[forest]);
@@ -97,7 +99,11 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
       return children;
     }
     forest.append(el('ul',{class:'cu-tree'},[branch(center,draw(node,new Set([node.href])))]));
-    page.append(viewport);
+    const tree=el('details',{},[el('summary',{text:'按关系浏览'}),viewport]);
+    const panel=el('div');
+    page.append(panel,tree);
+    mountPanorama(panel,graph,node.href);
+    tree.ontoggle=()=>{if(tree.open)redraw()};
     requestAnimationFrame(()=>{if(forest.isConnected)redraw();});
     if(!readOnly)page.append(manager(node,nodes));
   }

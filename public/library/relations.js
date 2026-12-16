@@ -28,7 +28,7 @@ function recordKind(record) {
   return 'record';
 }
 
-export function buildRelations(bootstrap, resources = [], knowledge, relations = [], heritage, china, ethnoRegions) {
+export function buildRelations(bootstrap, resources = [], knowledge, relations = [], heritage, china, ethnoRegions,decorate) {
   resources = withResearchPresets(resources);
   const nodes = new Map();
   const records = atlasRecords(bootstrap);
@@ -341,5 +341,5 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   for (const relation of relations)
     connect(relation.from,relation.to,relation.label,'被关联 · ' + relation.label,relation);
 
-  return nodes;
+  return decorate?decorate(nodes,bootstrap.data,resources):nodes;
 }

@@ -38,7 +38,13 @@ export function createProjectLibrary(view,{readOnly=false}={}){
          mountEnsembleLinks(anchor,canonicalRecord,instance.store,instance.knowledge);
        }
        if(canonicalRecord && instance.store.data.records.some(r=>r.id===canonicalRecord)){
-         if(canonicalRecord!=='WW-MOS-001-P01')mountRelationEntry(root,recordHref(canonicalRecord));
+         const query=new URLSearchParams(location.hash.split('?')[1]);
+         const href=id.startsWith('asset:images-')?'#/asset/'+id.slice(6):recordHref(canonicalRecord);
+         mountRelationEntry(root,href+(query.has('media')?'?'+new URLSearchParams({media:query.get('media')}):''));
+       } else if(canonicalRecord && canonicalRecord.startsWith('node-')){
+         const preset=new URLSearchParams(location.hash.split('?')[1]).get('preset');
+         const href='#/asset/'+canonicalRecord;
+         mountRelationEntry(root,canonicalRecord==='node-waist-band'&&preset==='kirivoo'?'#/asset/node-kirivoo':href+(preset?'?preset='+encodeURIComponent(preset):''));
        } else if(id.startsWith('culture:')){
          mountRelationEntry(root,topicRoute(routeTopic(id)));
        } else if(instance.knowledge.ethnicMap.has(id)||ethnicBranches.some(b=>b.id===id)||instance.knowledge.provinceMap.has(id)){

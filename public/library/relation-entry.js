@@ -1,8 +1,10 @@
 import {bookLinkTitle} from './book-link-title.js';
-import {neighborhood,layoutNeighborhood} from './relation-neighborhood.js';
+import {wall} from './relation-wall.js';
+import {arrange} from './relation-layout.js';
+import {neighborhood} from './relation-neighborhood.js';
 
 export const relationHref = focus => focus ? '#/relations?' + new URLSearchParams({focus}) : '#/relations';
-const kinds={stamp:'邮票',stampSeries:'邮票系列',book:'图书',region:'地域',ethnic:'民族',ensemble:'套装',component:'部件',topic:'专题',pattern:'纹样',institutions:'机构',websites:'站点',exhibitions:'展览',directory:'栏目',category:'类别'};
+const kinds={style:"节点样式",image:"影像",stamp:'邮票',stampSeries:'邮票系列',book:'图书',region:'地域',ethnic:'民族',ensemble:'套装',component:'部件',topic:'专题',pattern:'纹样',institutions:'机构',websites:'站点',exhibitions:'展览',directory:'栏目',category:'类别'};
 const label=n=>n.kind==='book'?bookLinkTitle(n.label):n.label;
 function el(tag,cls,text){
   const e=document.createElement(tag);
@@ -33,9 +35,9 @@ function readGraph(){
 export function mountRelationEntry(host,focus,{exclude=[]}={}){
   host.querySelector(':scope > .wiki-related')?.remove();
   const section=el('section','wiki-related');
-  section.setAttribute('aria-label','页面关联');
+  section.setAttribute('aria-label','知识图谱');
   const header=el('header','kg-header');
-  header.append(el('h2','','页面关联'));
+  header.append(el('h2','','知识图谱'));
   const box=el('div','kg-viewport');
   box.append(el('span','kg-status','正在读取关联…'));
   section.append(header,box);
@@ -44,6 +46,7 @@ export function mountRelationEntry(host,focus,{exclude=[]}={}){
     try{
       const graph=await readGraph();
       if(!section.isConnected)return;
+      if(!graph.has(focus))focus=focus.split('?')[0].replace('#/asset/images-','#/asset/');
       if(!neighborhood(graph,focus,{depth:1})?.total){section.remove();return;}
       showGraph(section,header,box,graph,focus,exclude);
     }catch{
@@ -57,7 +60,13 @@ export function mountRelationEntry(host,focus,{exclude=[]}={}){
   observer.observe(section);
 }
 
-function showGraph(section,header,box,graph,origin,exclude){
+export function mountPanorama(host,graph,origin){
+  const section=el('section','wiki-related'),header=el('header','kg-header'),box=el('div','kg-viewport');
+  section.append(header,box);host.append(section);
+  showGraph(section,header,box,graph,origin,[],true);
+}
+
+function showGraph(section,header,box,graph,origin,exclude,full=false){
   const plane=el('div','kg-plane'),tools=el('div','kg-tools'),info=el('div','kg-info');
   const title=el('span','kg-selection'),visit=el('a','','查看条目'),more=el('a','','完整图谱');
   let root=origin,selected,depth=2,page=0,model,bounds,x=0,y=0,scale=1;
@@ -69,21 +78,33 @@ function showGraph(section,header,box,graph,origin,exclude){
   const center=button('以此为中心','以选中节点为中心',()=>{root=selected.href;page=0;draw();});
   const reset=button('回到本页','回到本页节点',()=>{root=origin;page=0;draw();});
   const fitButton=button('⊡','适应窗口',fit);
-  header.append(layers,pager,reset,more);
+  const mode=el('select'),round=el('input'),tint=el('input');
+  mode.setAttribute('aria-label','图谱布局');
+  for(const [value,name] of [['auto','自动布局'],['fan','扇形'],['ring','圆环'],['classic','经典图谱']])mode.add(new Option(name,value));
+  mode.value=full?'classic':'auto';
+  header.append(mode);
+  for(const [input,name] of [[round,'切圆'],[tint,'着色']]){
+    const tag=el('label');
+    input.type='checkbox';input.checked=full;tag.append(input,name);header.append(tag);
+    input.onchange=()=>draw();
+  }
+  mode.onchange=()=>draw();
+  header.append(layers,pager,reset);
+  if(!full)header.append(more);
   tools.append(button('−','缩小图谱',()=>zoom(.8)),button('+','放大图谱',()=>zoom(1.25)),fitButton);
   info.append(title,center,visit);
   box.replaceChildren(plane,tools);
   section.append(info);
-  const nodes=new Map();
+  let artwork;
   function transform(){
     plane.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
+    artwork?.paint();
   }
   function fit(){
-    if(!box.clientWidth)return;
-    scale=Math.max(.7,Math.min(1.15,(box.clientWidth-12)/bounds.width,(box.clientHeight-12)/bounds.height));
-    x=box.clientWidth/2-(box.clientWidth>bounds.width*scale?bounds.center*scale:0);
-    if(box.clientWidth<500)scale=Math.min(scale,(box.clientWidth-8)/488);
-    y=box.clientHeight/2;transform();
+    if(!box.clientWidth||!bounds)return;
+    scale=Math.min(1.12,(box.clientWidth-12)/bounds.width,(box.clientHeight-12)/bounds.height);
+    x=box.clientWidth/2-bounds.cx*scale;
+    y=box.clientHeight/2-bounds.cy*scale;transform();
   }
   function zoom(factor,cx=box.clientWidth/2,cy=box.clientHeight/2){
     const next=Math.min(3,Math.max(.32,scale*factor));
@@ -91,51 +112,40 @@ function showGraph(section,header,box,graph,origin,exclude){
   }
   function choose(n){
     selected=n;
-    for(const [node,b] of nodes)b.setAttribute('aria-pressed',String(node===n));
+    for(const node of model.nodes)node.b.setAttribute('aria-pressed',String(node===n));
     title.textContent=n.path.length?[...n.path,n.via+' · '+label(n)].join(' › '):'中心 · '+label(n);
     visit.href=n.href;
-    visit.hidden=n.href===origin;
+    visit.hidden=!full&&n.href===origin;
     center.hidden=n.href===root;
   }
   function draw(){
-    model=neighborhood(graph,root,{depth,page,exclude:root===origin?exclude:[]});
-    bounds=layoutNeighborhood(model);
+    const width=box.clientWidth;
+    if(!width)return;
+    const arc=mode.value==='auto'||mode.value==='fan';
+    const limit=width<540?5:arc?6:10;
+    const secondaryLimit=width<540?6:10;
+    model=neighborhood(graph,root,{depth,page,limit,secondaryLimit,exclude:root===origin?exclude:[]});
+    page%=model.pages;
+    bounds=arrange(model,width,mode.value);
+    box.style.height=Math.max(295,Math.min(full?innerHeight*.73:690,bounds.height+46))+'px';
     pager.hidden=model.pages===1;
     pager.textContent='换一组 '+(page+1)+'/'+model.pages;
     reset.hidden=root===origin;
     more.href=relationHref(root);
-    plane.replaceChildren();nodes.clear();
-    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    svg.setAttribute('aria-hidden','true');
-    plane.append(svg);
-    for(const {from:a,to:b,tree} of model.edges){
-      const line=document.createElementNS(svg.namespaceURI,'path');
-      const mid=(a.x+b.x)/2;
-      line.setAttribute('d','M'+a.x+' '+a.y+' C'+mid+' '+a.y+' '+mid+' '+b.y+' '+b.x+' '+b.y);
-      if(!tree)line.setAttribute('class','kg-cross');
-      if(!tree)line.style.display='none';
-      svg.append(line);
-    }
-    for(const n of model.nodes){
-      const name=label(n),kind=kinds[n.kind]||'条目';
-      const b=button('',[kind,n.via,name].filter(Boolean).join(' · '),()=>choose(n));
-      b.className='kg-node';b.dataset.depth=n.depth;b.dataset.kind=n.kind;
-      b.style.left=n.x+'px';b.style.top=n.y+'px';
-      b.append(el('small','',n.depth?kind:(root===origin?'本页':'中心')),el('span','',name));
-      b.onpointerenter=()=>{for(const [i,e] of model.edges.entries())if(!e.tree)svg.children[i].style.display=e.from===n||e.to===n?'':'none';};
-      b.onpointerleave=()=>{for(const line of svg.querySelectorAll('.kg-cross'))line.style.display='none';};
-      b.ondblclick=()=>{root=n.href;page=0;draw();};
-      b.onfocus=()=>{
-        if(!b.matches(':focus-visible'))return;
-        x=box.clientWidth/2-n.x*scale;y=box.clientHeight/2-n.y*scale;transform();
-      };
-      nodes.set(n,b);plane.append(b);
-    }
+    artwork=wall(plane,model,bounds,{round:round.checked,tint:tint.checked,label,choose,
+      center(n){root=n.href;page=0;draw()},scale:()=>scale});
     choose(model.root);fit();
   }
-  draw();
-  new ResizeObserver(fit).observe(box);
+  let lastWidth=0;
+  const observer=new ResizeObserver(()=>{
+    if(!section.isConnected){observer.disconnect();return}
+    if(lastWidth!==box.clientWidth){lastWidth=box.clientWidth;draw()}
+  });
+  observer.observe(box);
+  box.addEventListener('click',e=>{if(!moved&&e.target===box)artwork?.clear()});
+  box.addEventListener('keydown',e=>{if(e.key==='Escape')artwork?.clear()});
   box.addEventListener('wheel',e=>{
+    if(!artwork||(!full&&!e.ctrlKey))return;
     e.preventDefault();
     const rect=box.getBoundingClientRect();
     zoom(Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*.002),e.clientX-rect.left,e.clientY-rect.top);

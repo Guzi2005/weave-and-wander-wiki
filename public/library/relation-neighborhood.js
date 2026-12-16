@@ -6,11 +6,12 @@ function canonical(graph,href){
 }
 function adjacent(graph,href,lessImportant){
   const distinct=new Map();
-  const priority=e=>(e.relation?0:e.label==='所属栏目'?4:lessImportant.has(e.href)?3:1);
+  const priority=e=>(e.direction?-2:e.relation?0:e.label==='所属栏目'?4:lessImportant.has(e.href)?3:1);
   const target=canonical(graph,href),facet=target.replace(/^#\/(ethnic|region)\//,'#/atlas/$1/');
   const links=[...(graph.get(target)?.edges||[])];
   if(facet!==target)links.push(...(graph.get(facet)?.edges||[]));
   for(const raw of links){
+    if(/^(被关联 · )?收录[在于]本站$/.test(raw.label))continue;
     const edge={...raw,href:canonical(graph,raw.href)};
     if(edge.href===target)continue;
     if(!graph.has(edge.href)||edge.href===href)continue;
@@ -19,7 +20,7 @@ function adjacent(graph,href,lessImportant){
   return [...distinct.values()].sort((a,b)=>priority(a)-priority(b));
 }
 
-export function neighborhood(graph,focus,{depth=2,page=0,limit=10,exclude=[]}={}){
+export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit=limit,exclude=[]}={}){
   if(!graph.has(focus))return null;
   const first=adjacent(graph,focus,new Set(exclude));
   const pages=Math.max(1,Math.ceil(first.length/limit));
@@ -36,8 +37,8 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,exclude=[]}={}
   let layer=first.slice(offset,offset+limit).map(edge=>child(root,edge));
   for(let d=2;d<=depth&&layer.length;d++){
     const next=[],queues=layer.map(parent=>adjacent(graph,parent.href,new Set()).values());
-    for(let round=0;round<3&&next.length<limit;round++){
-      for(let j=0;j<layer.length&&next.length<limit;j++){
+    for(let round=0;round<3&&next.length<secondaryLimit;round++){
+      for(let j=0;j<layer.length&&next.length<secondaryLimit;j++){
         let edge;
         do{edge=queues[j].next().value;}while(edge&&seen.has(edge.href));
         if(edge)next.push(child(layer[j],edge));

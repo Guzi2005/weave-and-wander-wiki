@@ -1,3 +1,4 @@
+import {illustrate} from './relation-art.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
 import {loadChinaCatalog} from './ich/china-catalog-loader.js';
 import {loadEthnoRegions} from './ethno-regions.js';
@@ -14,5 +15,5 @@ export async function loadRelationGraph(relations) {
     json('/api/library/bootstrap'),json('/api/research'),loadKnowledgeBase(),loadHeritageCatalog(),loadChinaCatalog(),
     loadEthnoRegions().catch(()=>null)
   ]);
-  return buildRelations(bootstrap,research.resources,knowledge,relations,heritage,china,ethnoRegions);
+  return buildRelations(bootstrap,research.resources,knowledge,relations,heritage,china,ethnoRegions,illustrate);
 }

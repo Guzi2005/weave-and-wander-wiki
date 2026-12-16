@@ -28,7 +28,7 @@ function savePreferredMotion(mode){
 
 // Godot exports visibility for alternate eye meshes; Three does not yet ship
 // this extension. Honor its node state instead of showing both eye states.
-function nodeVisibility(parser) {
+export function nodeVisibility(parser) {
   return {
     name: 'KHR_node_visibility',
     afterRoot(gltf) {

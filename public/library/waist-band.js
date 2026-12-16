@@ -1,29 +1,38 @@
+import {createBraidMotion} from './braid-motion.js';
+import {applyAvatarFlat} from './avatar-flat.js';
 import {nodeDownloads} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
-import {beltDefaults,buildKirivoo} from './estonian-model.js';
+import {beltDefaults,buildKirivoo,estonianOutfit,fitPastlad} from './estonian-model.js';
 import {wearableGLB} from './garment-patterns-model.js';
 
-const defaults={style:'single-loop',color:'#fffaf1',width:.065,span:.15,length:.27};
+const defaults={style:'single-loop',color:'#fffaf1',width:.065,span:.15,length:.27,fit:1,height:1.36,angle:0,tailRatio:.91,spread:1,damping:52,swing:1};
+const fitRanges=[['fit','腰围倍率',1,1.22,.005],['height','佩戴高度',1.32,1.43,.002]];
 const ranges=[
+  ...fitRanges,
+  ['angle','结的位置',-180,180,5],
   ['width','带宽',.03,.09,.005],
   ['span','结耳跨度',.15,.25,.005],
-  ['length','垂带长度',.14,.48,.005],
+  ['length','左带长度',.14,.48,.005],
+  ['tailRatio','右带比例',.45,1.5,.01],
+  ['spread','垂带张幅',.35,1.85,.05],
+  ['damping','摆动阻尼',0,100,1],
+  ['swing','惯性强度',0,1.8,.05],
 ];
 const wovenRanges=[['width','带宽倍率',.8,1.32,.01],['repeat','菱纹循环',8,28,1],['wraps','重叠圈数',1,4,1]];
-const presets={tied:'系结腰带',kirivoo:'织纹腰带 · Kirivöö'};
-const storageKey=id=>id==='tied'?'ww:waist-band:v1':'ww:waist-band:kirivoo:v1';
+const presets={tied:'系结',wrap:'摩梭无结',kirivoo:'Kirivöö'};
+const storageKey=id=>id==='tied'?'ww:waist-band:v1':'ww:waist-band:'+id+':v1';
 
 export function beltFields(preset='kirivoo',embedded=false){
   const choices=embedded?{...presets,off:'不佩戴'}:presets;
   return `<fieldset data-belt-fields><legend>${embedded?'腰带':'腰带参数'}</legend>
-    <label>预设<select data-belt-preset>${Object.entries(choices).map(([k,title])=>`<option value="${k}" ${preset===k?'selected':''}>${title}</option>`).join('')}</select></label>
+    <div class="bur-choice"><span>预设</span><select aria-label="腰带预设" data-belt-preset>${Object.entries(choices).map(([k,title])=>`<option value="${k}" ${preset===k?'selected':''}>${title}</option>`).join('')}</select></div>
     ${Object.keys(presets).map(id=>{
       const woven=id==='kirivoo';
       return `<div data-belt-part="${id}" ${id===preset?'':'hidden'}>
-        ${woven?'':'<label>结法<select name="style"><option value="single-loop">单耳结</option><option value="bow">蝴蝶结</option></select></label>'}
+        ${id!=='tied'?'':'<div class="bur-choice"><span>结法</span><select aria-label="结法" name="style"><option value="single-loop">单耳结</option><option value="bow">蝴蝶结</option></select></div>'}
         <label>带色<input name="color" type="color"></label>
         ${woven?'<label>纹线<input name="thread" type="color"></label>':''}
-        ${(woven?wovenRanges:ranges).map(([key,title,min,max,step])=>`<label>${title}<input type="range" name="${key}" min="${min}" max="${max}" step="${step}"><output></output></label>`).join('')}
+        ${(woven?wovenRanges:id==='wrap'?[['width','带宽',.06,.16,.002],...fitRanges]:ranges).map(([key,title,min,max,step])=>`<label>${title}<input type="range" name="${key}" min="${min}" max="${max}" step="${step}"><output></output></label>`).join('')}
       </div>`;
     }).join('')}
     <div class="modern-acc-actions"><button type="button" data-belt-store>保存腰带</button><button type="button" data-belt-reset>恢复默认</button></div>
@@ -42,29 +51,54 @@ export function bindBeltFields(root,signal,changed,standalone=false){
     if(preset==='off')return {withBelt:false};
     const part=parts.find(p=>p.dataset.beltPart===preset);
     const beltOptions=Object.fromEntries(inputs(part).map(i=>[i.name,i.type==='range'?i.valueAsNumber:i.value]));
-    return {withBelt:true,beltOptions:{...beltOptions,preset}};
+    return {withBelt:true,beltOptions:{...beltOptions,preset,...(preset==='wrap'?{style:'wrap'}:{})}};
   };
   function apply(part,stored){
     const id=part.dataset.beltPart;
-    const initial=id==='tied'?defaults:beltDefaults;
+    const initial=id==='kirivoo'?beltDefaults:id==='wrap'?{...defaults,width:.124,height:1.346}:defaults;
     for(const i of inputs(part)){
       i.value=stored?.[i.name]??initial[i.name];
       if(!i.value)i.value=initial[i.name];
     }
   }
+  const controls=[];
+  for(const field of form.querySelectorAll('.bur-choice select')){
+    field.hidden=true;
+    const row=document.createElement('div');
+    row.className='bur-segments';
+    row.setAttribute('role','group');
+    row.setAttribute('aria-label',field.getAttribute('aria-label'));
+    if(field.options.length===3)row.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';
+    for(const option of field.options){
+      const b=document.createElement('button');
+      b.type='button';b.textContent=option.text;
+      b.addEventListener('click',()=>{
+        if(field.value===option.value)return;
+        field.value=option.value;
+        field.dispatchEvent(new Event('input',{bubbles:true}));
+      },{signal});
+      controls.push(()=>b.setAttribute('aria-pressed',String(option.selected)));
+      row.append(b);
+    }
+    field.after(row);
+  }
+  const editHref=()=>'#/asset/node-waist-band'+(select.value==='tied'?'':'?preset='+select.value);
   function sync(){
+    controls.forEach(update=>update());
     for(const part of parts){
       part.hidden=part.dataset.beltPart!==select.value;
       if(part.hidden)continue;
       for(const i of inputs(part))if(i.type==='range'){
-        i.nextElementSibling.value=select.value==='tied'?(100*i.valueAsNumber).toFixed(1)+' cm':i.value+(i.name==='width'?'×':'');
+        i.nextElementSibling.value=select.value!=='kirivoo'&&['width','height','span','length'].includes(i.name)
+          ?(100*i.valueAsNumber).toFixed(1)+' cm'
+          :i.value+({angle:'°',damping:'%',width:'×',fit:'×',tailRatio:'×',spread:'×',swing:'×'}[i.name]||'');
       }
     }
     form.querySelector('.modern-acc-actions').hidden=select.value==='off';
     const link=form.querySelector('[data-belt-link]');
     if(link){
       link.hidden=select.value==='off';
-      link.href=select.value==='kirivoo'?'#/asset/node-waist-band?preset=kirivoo':'#/asset/node-waist-band';
+      link.href=editHref();
     }
     status.textContent='';
   }
@@ -76,7 +110,7 @@ export function bindBeltFields(root,signal,changed,standalone=false){
   sync();
   form.addEventListener('input',e=>{
     if(standalone&&e.target===select){
-      location.hash=select.value==='kirivoo'?'#/asset/node-waist-band?preset=kirivoo':'#/asset/node-waist-band';
+      location.hash=editHref();
       return;
     }
     sync();changed(read());
@@ -98,9 +132,10 @@ export function waistBandPage(params){
     <header class="ap-detail-heading"><h1>腰带</h1>${nodeDownloads('data-belt-download')}</header>
     <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-waist-view></div>
       <div class="outfit-fields">
-        ${beltFields(woven?'kirivoo':'tied')}
-        <div class="modern-acc-actions"><button type="button" data-fit-belt>完整显示</button></div>
-        <p>${woven?'<a href="#/asset/node-kiutkuub">Kihelkonna 压褶裙</a> · <a href="#/asset/node-estonian-skirt">Pikitriibuline seelik</a>':'<a href="#/asset/WW-MOS-001-C02">摩梭上衣与白色腰带</a>'}</p>
+        <div class="modern-acc-actions"><button data-wear-belt type="button" aria-pressed="false">穿着</button><button data-turn-belt type="button">转身</button><button type="button" data-fit-belt>复位</button></div>
+        ${beltFields(woven?'kirivoo':params?.get('preset')==='wrap'?'wrap':'tied')}
+
+        <p>${woven?'<a href="#/asset/node-kiutkuub">Kihelkonna 压褶裙</a> · <a href="#/asset/node-estonian-skirt">Pikitriibuline seelik</a>':'<a href="#/asset/WW-MOS-001-C04">摩梭白色腰带</a>'}</p>
       </div>
     </div>
     ${woven?`<details data-ai-section="node-kirivoo:notes"><summary>形制与出处</summary>
@@ -111,7 +146,7 @@ export function waistBandPage(params){
 
 function dispose(group){
   group?.removeFromParent();
-  group?.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});
+  group?.traverse(o=>{o.geometry?.dispose();for(const m of [o.material].flat()){m?.map?.dispose();m?.dispose()}});
 }
 
 export async function mountWaistBand(root,signal){
@@ -145,39 +180,95 @@ export async function mountWaistBand(root,signal){
     const light=new T.DirectionalLight(0xfff8ee,1.8);
     light.position.set(-1,3,2);
     scene.add(light,new T.HemisphereLight(0xffffff,0xb6b3c2,1.9));
+    const pivot=new T.Group();
+    scene.add(pivot);
+    const wear=form.querySelector('[data-wear-belt]');
+    let belt,radius,avatar,loading,worn=false,motion,spin=0,last=0,frame=0,yaw=0,swing=1;
     const render=()=>renderer.render(scene,camera);
-    let belt,radius;
+    function animate(now){
+      frame=0;
+      const dt=Math.min(.06,Math.max(.001,(now-last)/1000));last=now;
+      const before=spin;
+      spin=Math.max(0,spin-dt);
+      const turn=Math.PI*(Math.cos(Math.PI*spin/1.8)-Math.cos(Math.PI*before/1.8));
+      pivot.rotation.y+=turn;
+      const angle=controls.getAzimuthalAngle(),change=yaw-angle;
+      yaw=angle;
+      const moved=motion?.advance(dt,swing*(turn+Math.atan2(Math.sin(change),Math.cos(change))));
+      render();
+      if(moved||spin)request();
+    }
+    function request(){if(!frame&&!signal.aborted)frame=requestAnimationFrame(animate)}
     function fit(reset=false){
       const w=stage.clientWidth,h=stage.clientHeight;
       if(!w||!h||!radius)return;
       camera.aspect=w/h;
       const half=Math.atan(Math.tan(camera.fov*Math.PI/360)*Math.min(1,camera.aspect));
-      const distance=radius*1.09/Math.sin(half);
-      if(reset)camera.position.set(.26,.36,1);
+      const distance=radius*1.08/Math.sin(half);
+      if(reset){
+        camera.position.set(.22,worn?.09:.34,1);
+        spin=pivot.rotation.y=0;
+        motion?.reset();
+      }
       camera.position.setLength(distance);
-      controls.minDistance=radius*1.15;controls.maxDistance=distance*3;
+      controls.minDistance=radius*.45;controls.maxDistance=distance*3;
       camera.far=distance*4;camera.updateProjectionMatrix();
-      renderer.setSize(w,h);controls.update();render();
+      renderer.setSize(w,h);controls.update();yaw=controls.getAzimuthalAngle();request();
     }
-    controls.addEventListener('change',render);
+    function compose(reset=false){
+      if(avatar)avatar.visible=worn;
+      pivot.position.set(0,0,0);pivot.updateMatrixWorld(true);
+      const box=new T.Box3().setFromObject(belt,true);
+      const center=box.getCenter(new T.Vector3());
+      pivot.position.set(0,worn?-1.36:-center.y,0);
+      radius=worn?1.49:Math.max(.32,box.getBoundingSphere(new T.Sphere()).radius);
+      fit(reset);
+    }
+    async function mannequin(){
+      const [{GLTFLoader},{nodeVisibility}]=await Promise.all([import('../vendor/three/addons/loaders/GLTFLoader.js'),import('../viewer.js')]);
+      const woven=read().beltOptions.preset==='kirivoo';
+      const {scene:model}=await new GLTFLoader().register(nodeVisibility).loadAsync(woven?'/experience/profile-granddaughter.glb':'/assets/models/mosuo_ensemble.glb');
+      if(signal.aborted){dispose(model);return}
+      applyAvatarFlat(model);
+      model.traverse(o=>{if(/^Mosuo(BroadWaistSash|SashWovenLine)/.test(o.name))o.visible=false});
+      if(woven){
+        const {skinStaticArmMeshesToHost}=await import('./umbrella-hold.js');
+        if(signal.aborted){dispose(model);return}
+        const outfit=estonianOutfit({top:'estonian',bottom:'estonian',shoes:'pastlad',estonianBelt:'off'});
+        skinStaticArmMeshesToHost(outfit,model);fitPastlad(outfit,model);
+        for(const side of ['L','R'])model.getObjectByName('shoe'+side).visible=false;
+        model.add(outfit);
+      }
+      avatar=model;pivot.add(model);
+    }
+    wear.addEventListener('click',async()=>{
+      wear.disabled=true;
+      try{
+        if(!avatar)await (loading??=mannequin());
+        if(signal.aborted)return;
+        worn=!worn;wear.textContent=worn?'单独查看':'穿着';
+        wear.setAttribute('aria-pressed',String(worn));compose(true);
+      }catch{
+        loading=null;
+        form.querySelector('[role=status]').textContent='穿着模型加载失败，请重试。';
+      }finally{wear.disabled=false}
+    },{signal});
+    form.querySelector('[data-turn-belt]').addEventListener('click',()=>{spin=1.8;request()},{signal});
+    controls.addEventListener('change',request);
     const observer=new ResizeObserver(()=>fit());
     observer.observe(stage);
     form.querySelector('[data-fit-belt]').addEventListener('click',()=>fit(true),{signal});
     signal.addEventListener('abort',()=>{
-      observer.disconnect();controls.dispose();dispose(belt);renderer.dispose();
+      cancelAnimationFrame(frame);observer.disconnect();controls.dispose();dispose(pivot);renderer.dispose();
     },{once:true});
     refresh=()=>{
+      const p=read().beltOptions;
       dispose(belt);
-      belt=build(read().beltOptions);
-      const box=new T.Box3().setFromObject(belt,true);
-      belt.position.sub(box.getCenter(new T.Vector3()));
-      radius=0;
-      belt.traverse(o=>{
-        if(!o.geometry)return;
-        const points=o.geometry.attributes.position,v=new T.Vector3();
-        for(let i=0;i<points.count;i++)radius=Math.max(radius,v.fromBufferAttribute(points,i).add(belt.position).length());
-      });
-      scene.add(belt);fit();
+      belt=build(p);
+      motion=belt.geometry?.userData.ribbonMotion?.length?createBraidMotion(belt.geometry,{motion:{damping:p.damping}}):null;
+      swing=p.swing??1;
+      pivot.add(belt);
+      compose();
     };
     camera.position.set(.26,.36,1);
     refresh();

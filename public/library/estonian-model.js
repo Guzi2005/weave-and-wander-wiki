@@ -1,3 +1,4 @@
+import {createBraidMotion} from './braid-motion.js';
 import {waistTieGeometry} from './tied-strip.js';
 import {gatherHide,laceFoot,ties} from './pastlad.js';
 import {simunaFabric,buildSimunaApron,brassClasp,simunaLinen,simunaLace} from './simuna.js';
@@ -84,6 +85,7 @@ export function buildEstonianSkirt(options={}){
 }
 function addSkirtMotion(root,skirt,p){
  const island=skirt.name==='Kiutkuub';
+ const belt=root.getObjectByName('TiedWaistBand');
  const panels=[skirt,root.getObjectByName('Toot'),root.getObjectByName('SimunaApron')].filter(Boolean).map(mesh=>{
    const {position:pos,uv}=mesh.geometry.attributes,rest=pos.array.slice();
    const lining=mesh.name==='Toot',apron=mesh.name==='SimunaApron';
@@ -102,7 +104,8 @@ function addSkirtMotion(root,skirt,p){
  const compliance=island?(.93+.18*p.depth)/(1+.23*p.stiffness):.56+.14*p.gather;
  const drop=(island?1.02:skirtDrop)*p.length;
  root.userData.advance=(dt,turn=0,reset=false)=>{
-   if(!omega&&!lag&&!opening&&!rate&&(!turn||reset||!p.swing))return false;
+   const movingBelt=belt?.userData.advance(dt,turn,reset);
+   if(!omega&&!lag&&!opening&&!rate&&(!turn||reset||!p.swing))return !!movingBelt;
    if(reset)omega=lag=opening=rate=0;
    else{
      dt=T.MathUtils.clamp(dt,.001,.08);
@@ -496,11 +499,22 @@ export function buildEstonianBlouse(options={}){
  return root;
 }
 function skirtBelt(options){
- if(options.preset!=='tied')return buildKirivoo(options);
+ if(!['tied','wrap'].includes(options.preset))return buildKirivoo(options);
  // Match the Kihelkonna and longitudinal skirt waist ellipse and height.
  const geometry=waistTieGeometry(options.style,'mosuo',options);
- geometry.translate(0,-1.36,0).scale(.243/.322,1,.193/.238).translate(0,1.542,0);
- return new T.Mesh(geometry,new T.MeshStandardMaterial({color:options.color,vertexColors:true,side:T.DoubleSide}));
+ const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color:options.color,vertexColors:true,side:T.DoubleSide}));
+ const adapt=new T.Matrix4().makeScale(.243/.322,1,.193/.238).setPosition(0,1.542-1.36,0);
+ geometry.applyMatrix4(adapt);
+ if(geometry.userData.ribbonMotion.length){
+   // Both the simulation rest path and the surface must use the fitted waist.
+   for(const strip of geometry.userData.ribbonMotion){
+     for(const center of strip.centers)new T.Vector3().fromArray(center).applyMatrix4(adapt).toArray(center);
+   }
+   const motion=createBraidMotion(geometry,{motion:{damping:options.damping}});
+   mesh.name='TiedWaistBand';
+   mesh.userData.advance=(dt,turn,reset)=>motion.advance(dt,turn*(options.swing??1),{reset});
+ }
+ return mesh;
 }
 export function buildKirivoo(options={}){
  const p={...beltDefaults,...options},root=new T.Group();
