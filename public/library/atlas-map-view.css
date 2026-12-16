@@ -1,6 +1,11 @@
 .av-map{position:relative;isolation:isolate;height:100%;width:100%;min-height:200px;overflow:hidden;color:var(--ink);background:
   radial-gradient(120% 90% at 50% 0%,#f4f9f7 0%,#eaf3f1 46%,#e2eeec 100%)}
 .av-camera-plane{width:100%;height:100%;transform-origin:0 0;will-change:transform}
+.av-lettering text{
+  font-family:var(--serif,serif);font-weight:600;fill:#283840;fill-opacity:.88;
+  stroke:#faf9f295;stroke-width:2px;stroke-linejoin:round;paint-order:stroke fill;
+  pointer-events:none;user-select:none
+}
 .av-surface{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.av-surface:active{cursor:grabbing}
 /* 陆地：暖纸色，边界用半透明细线，靠透明度叠出清透感而非实色填充 */
 .av-face{outline:none;fill:#fbfaf4;stroke:#7f9c95a6;stroke-width:.6;vector-effect:non-scaling-stroke;transition:fill .16s ease,stroke .16s ease}

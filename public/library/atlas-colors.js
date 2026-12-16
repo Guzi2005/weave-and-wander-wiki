@@ -1,30 +1,38 @@
-// Muted hues on the atlas paper. Province codes keep neighbouring provinces
-// distinct even when a source file changes its feature order.
-const hues=[165,34,218,344,86,266,12,193,49,310,132,235];
+// W&W logo (jade, iris, mulberry) and calendar illustrations, Jan–June.
+// Tint the sampled pigments with the atlas paper to keep fine labels legible.
+const jade='#3db69f',iris='#38327a',mulberry='#a0729b',sky='#76bfd9',
+  coral='#dc7763',gold='#e5c265',leaf='#9ad082',aqua='#52cfc5',
+  apricot='#fb9470',fern='#72a07d',blue='#78a2aa',rose='#bb4e59';
+export const tint=(ink,percent)=>`color-mix(in srgb, ${ink} ${percent}%, var(--paper,#faf9f2))`;
+
+// Large western regions use lighter washes. Smaller neighbours carry the accents.
 const provinces={
-  11:355,12:218,13:165,14:266,15:34,21:310,22:193,23:86,
-  31:327,32:247,33:149,34:22,35:227,36:296,37:53,41:206,
-  42:173,43:42,44:132,45:273,46:12,50:190,51:31,52:344,
-  53:158,54:254,61:10,62:198,63:92,64:313,65:49,71:28,81:339,82:212
+  11:[rose,67],12:[iris,48],13:[jade,45],14:[mulberry,54],15:[gold,44],
+  21:[coral,49],22:[sky,57],23:[fern,47],31:[rose,61],32:[iris,34],
+  33:[jade,57],34:[apricot,53],35:[blue,58],36:[mulberry,49],37:[gold,62],
+  41:[sky,61],42:[fern,45],43:[gold,55],44:[coral,43],45:[iris,30],
+  46:[jade,62],50:[aqua,64],51:[apricot,57],52:[rose,55],53:[jade,51],
+  54:[iris,24],61:[coral,52],62:[blue,47],63:[leaf,46],64:[mulberry,65],
+  65:[jade,33],71:[gold,69],81:[aqua,69],82:[iris,51]
 };
+export const atlasInks={jade,iris,mulberry,sky,coral,gold,leaf,aqua,apricot,fern,blue,rose};
+const palette=[
+  [iris,36],[apricot,56],[jade,59],[rose,51],[gold,60],[mulberry,51],
+  [fern,48],[sky,60],[coral,43],[aqua,49],[leaf,58],[blue,62]
+];
+const variations=[0,-5,5,-3,6,2,-6,4,-1];
 
-export function divisionHue(id,index){
-  const province=/^\d{2}0000$/.test(id)&&provinces[id.slice(0,2)];
-  return province||hues[index%hues.length];
+export function divisionTint(id,index){
+  if(/^\d{2}0000$/.test(id)&&provinces[id.slice(0,2)])return provinces[id.slice(0,2)];
+  const [ink,strength]=palette[index%palette.length];
+  return [ink,strength+variations[Math.floor(index/palette.length)%variations.length]];
 }
 
-export function divisionColor(hue,index){
-  // Alternate lightness on later passes through the palette.
-  const steps=[80,74,85,77,82,71,87,75,83];
-  const lightness=steps[Math.floor(index/hues.length)%steps.length];
-  return `hsl(${hue} ${hue===344?52:43}% ${lightness}%)`;
-}
-
-export function relatedColor(hue,index){
-  // Interleave light and dark siblings instead of a sequential value scale.
-  const shade=[0,-8,6,-4,10,-11,3,-6,8][index%9];
-  const offset=[0,6,-6][Math.floor(index/9)%3];
-  return `hsl(${(hue+offset)%360} ${hue===344?51:42}% ${79+shade}%)`;
+export function relatedColor([ink,strength],index){
+  // Alternate sibling lightness while keeping the parent's ink.
+  const offsets=[0,12,-10,6,-16,16,-5,9,-13];
+  const center=Math.max(35,Math.min(53,strength));
+  return tint(ink,center+offsets[index%9]+[0,1,-1][Math.floor(index/9)%3]);
 }
 
 // Compare the visible parent with the usable map, excluding the cover legend.

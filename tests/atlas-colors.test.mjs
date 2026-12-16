@@ -1,33 +1,60 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {divisionColor,divisionHue,relatedColor,focusScore} from '../public/library/atlas-colors.js';
+import {tint,divisionTint,relatedColor,focusScore} from '../public/library/atlas-colors.js';
 import {chinaChildren} from '../public/library/china-prefectures.js';
 import {readFile} from 'node:fs/promises';
+import {PALETTE} from '../public/library/ethno-regions.js';
+import {findLabelBand} from '../public/library/atlas-lettering.js';
+
+test('地名只排在足够宽的连续陆地内，避开离岛间的空隙',()=>{
+  const islands=(x,y)=>y>0&&y<46&&(x>0&&x<25||x>64&&x<150);
+  const band=findLabelBand(150,46,islands,48);
+  assert.ok(band.x>64&&band.x<150);
+  assert.equal(band.degrees,0);
+  assert.equal(findLabelBand(150,46,islands,110),null);
+});
+
+test('狭长地区的文字顺着斜向延伸，窄至不足排字时隐藏',()=>{
+  const strip=(x,y)=>x>0&&x<150&&y>0&&y<95&&Math.abs(y-.625*x)<15;
+  assert.equal(findLabelBand(150,95,strip,55).degrees,32);
+  assert.equal(findLabelBand(150,10,(x,y)=>y>0&&y<10,36),null);
+});
+
+test('区划和中国民族志区域共用站内插画色板与纸底色',async()=>{
+  const {tags}=JSON.parse(await readFile(new URL('../public/library/china-ethno-regions.geo.json',import.meta.url)));
+  const colors=Array.from({length:90},(_,i)=>tint(...divisionTint('',i)));
+  assert.equal(new Set(colors).size,colors.length);
+  for(const {id,level} of tags)if(level==='ethno')colors.push(PALETTE[id]);
+  for(const color of colors){
+    assert.match(color,/color-mix\(in srgb, #[a-f0-9]{6}/);
+    assert.match(color,/var\(--paper,/);
+  }
+});
 
 test('全国省级区划和波兰民族志区域的填色在各自图层内不重复',async()=>{
   for(const file of ['china','poland-ethnography']){
     const geo=JSON.parse(await readFile(new URL('../public/library/'+file+'.geo.json',import.meta.url)));
     const regions=geo.features.map(f=>f.properties).filter(p=>p.name);
-    const colors=regions.map((p,index)=>divisionColor(divisionHue(String(p.adcode||p.id),index),index));
+    const colors=regions.map((p,index)=>tint(...divisionTint(String(p.adcode||p.id),index)));
     assert.equal(new Set(colors).size,regions.length);
   }
 });
 
 test('贵州各市州在全国图使用同一玫红色系，省内比较时各用独立颜色',()=>{
-  const hue=divisionHue('520000',23);
-  assert.equal(hue,344);
-  assert.equal(divisionHue('520000',0),hue);
+  const parent=divisionTint('520000',23),rust='#bb4e59';
+  assert.equal(parent[0],rust);
+  assert.deepEqual(divisionTint('520000',0),parent);
   for(const id of ['510000','530000','450000','500000','430000']){
-    assert.notEqual(divisionHue(id,0),hue);
+    assert.notEqual(divisionTint(id,0)[0],rust);
   }
   const cities=chinaChildren('520000');
   assert.equal(cities.length,9);
-  const shades=cities.map((_,index)=>relatedColor(hue,index));
+  const shades=cities.map((_,index)=>relatedColor(parent,index));
   assert.equal(new Set(shades).size,9);
-  assert.ok(shades.every(color=>color.startsWith('hsl(344 ')));
-  const local=cities.map(({id},i)=>divisionColor(divisionHue(id,i),i));
+  assert.ok(shades.every(color=>color.includes(rust)));
+  const local=cities.map(({id},i)=>tint(...divisionTint(id,i)));
   assert.equal(new Set(local).size,9);
-  assert.equal(new Set(local.map(color=>color.split(' ')[0])).size,9);
+  assert.ok(local.every(color=>color.includes('--paper')));
 });
 
 test('区划配色只跟随可见的主要区域，缩放临界处保留上一层级',()=>{
