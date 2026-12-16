@@ -31,10 +31,11 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     canvas.width=Math.ceil(w*ratio);canvas.height=Math.ceil(h*ratio);
     ctx.scale(ratio,ratio);
     const {d,stride,width,height,color,contour}=spec;
-    sx=width/stride*zoom;sy=height/d.h*zoom;
+    sx=width/stride/(spec.pitchX??1)*zoom;sy=height/d.h/(spec.pitchY??1)*zoom;
     ox=w/2+dx-d.s[0]*sx;oy=h/2+dy-(d.band?.5:d.s[1])*sy;
     const p=ctx.createPattern(tile,'repeat');
-    p.setTransform(new DOMMatrix().translate(ox,oy).scale(width*zoom/tile.width,height*zoom/tile.height));
+    const px=ox-d.s[0]*sx*((spec.pitchX??1)-1),py=oy-d.s[1]*sy*((spec.pitchY??1)-1);
+    p.setTransform(new DOMMatrix().translate(px,py).scale(width*zoom/tile.width,height*zoom/tile.height));
     ctx.fillStyle=p;
     if(d.band)ctx.fillRect(0,oy,w,height*zoom);
     else ctx.fillRect(0,0,w,h);

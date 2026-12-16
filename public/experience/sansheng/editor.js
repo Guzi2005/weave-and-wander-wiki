@@ -5,6 +5,7 @@ import {bands,planes,domain} from './symmetry.js';
 import {scopeAt,ruleSettings,ruleDefaults,chain,parsePattern,patternPreset,syntax,compile,operators,colors,fabrics,motifs,titles,shapeOp,splitMotif,partNames,silkTitle} from './recipe.js';
 import {instances,layout,tileCanvas,motifIcon,patternSvg,previewNodes} from './render.js';
 import {projection,graph,swatches,insert,removeNode,setWire,ruleName} from './graph.js';
+import {mountSpacing} from './spacing.js';
 import {mountStage} from './stage.js';
 import {nameDrawing} from '../drawing-name.js';
 import {packRecipe,unpackRecipe} from '../recipe-node.js';
@@ -51,13 +52,16 @@ function tileControls(n){
   const turn=d.group.some(([a,b,c,e])=>a*e-b*c>0&&a<.999);
   const glide=['fg','f2g','pg','pmg','pgg','p4g'].includes(n.rule);
   return range(n,'period','周期',48,512)+range(n,'aspect','纵横比',35,200)+range(n,'line','边线',0,12,.5)+
-    '<div class="ss-rule-options">'+range(v,'scale','单元填充',10,160)+
+    '<div class="ss-rule-options"><div class="ss-row"><h3>间距 <span>拖动箭头调整</span></h3><button data-cmd="reset-spacing">归零</button></div>'+
+    `<canvas class="ss-spacing${d.band?' band':''}" data-spacing="${n.id}" aria-label="连续间距预览"></canvas>`+
+    range(v,'gapX','横距 %',-40,150)+(d.band?'':range(v,'gapY','纵距 %',-40,150))+
+    '<div class="ss-more-transforms">'+range(v,'scale','单元填充',10,160)+
     range(v,'x',glide?'沿轴偏移':turn?'横向偏心':'横向偏移',-100,100)+
     range(v,'y',glide?'离轴偏移':turn?'纵向偏心':'纵向偏移',-100,100)+
     range(v,'angle',turn?'起始转角':'原型转角',-180,180)+
     (mirror?range(v,'mirrorInk',glide?'滑映移色':'镜像移色',0,3):'')+
     (turn?range(v,'turnInk','旋转移色',0,3):'')+
-    '<button data-cmd="reset-rule">重置单元变换</button></div>';
+    '<button data-cmd="reset-rule">重置单元变换</button></div></div>';
 }
 function pointTools(n){
   const label=n.op==='scatter'?'点位':'顶点';
@@ -217,6 +221,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   }
   const playback=mountPlayback(host,()=>recipe,signal);
   const stage=mountStage(q('.ss-work'),{read:()=>recipe,focus,signal,commit(before){history(before);render(false)},notify:flash,scaleLabel:q('[data-cmd=reset]')});
+  const refreshSpacing=mountSpacing(host,()=>recipe,signal,tune);
   function saved(){
     try{return shelf.list()}catch{return []}
   }
@@ -327,6 +332,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     }
     if(tab==='color')body.innerHTML=domainView(n);
     if(tab==='nodes')body.innerHTML=nodeView(n);
+    if(body.querySelector('[data-spacing]'))refreshSpacing();
     const local=tab==='library'?saved():[];
     if(tab==='library')body.innerHTML=shelfView(local);
     if(!tab)body.innerHTML='';
@@ -337,9 +343,9 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       const b=el.parentElement.dataset;
       const demo=b.preset!==undefined?patternPreset(+b.preset):b.derive!==undefined?parsePattern(community[+b.derive].payload):parsePattern(local.find(r=>r.id===b.local).payload);
       const spec=layout(demo),ctx=el.getContext('2d'),canvas=tileCanvas(spec,Math.min(1,360/spec.width));
-      const pat=ctx.createPattern(canvas,'repeat'),size=spec.d.band?Math.min(184,el.height*spec.tile.period/spec.height):161;
-      pat.setTransform(new DOMMatrix().scale(size*spec.stride/canvas.width,size*spec.height/spec.tile.period/canvas.height));
-      const height=spec.d.band?size*spec.height/spec.tile.period:el.height;
+      const pat=ctx.createPattern(canvas,'repeat'),size=spec.d.band?Math.min(184,el.height*spec.width/spec.stride/spec.height):161;
+      pat.setTransform(new DOMMatrix().scale(size*spec.stride/canvas.width,size*spec.height*spec.stride/spec.width/canvas.height));
+      const height=spec.d.band?size*spec.height*spec.stride/spec.width:el.height;
       ctx.translate(0,(el.height-height)/2);ctx.fillStyle=pat;ctx.fillRect(0,0,el.width,height);
     }
     for(const elem of body.querySelectorAll('[data-pos]')){
@@ -393,6 +399,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     }
     if(!q('.ss-original').hidden)showOriginal(null);
     stage.refresh();
+    if(n.op==='tile')refreshSpacing();
     if(tab==='nodes'&&finish)previewNodes(body,recipe);
     if(finish){
       if(n.op==='radial'&&key==='copies'){
@@ -454,10 +461,19 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       if(group.folded)delete group.folded;else group.folded=true;
       return edit(parsePattern(next),selected);
     }
+    if(cmd==='reset-spacing'){
+      const v=tile.settings?.[tile.rule];
+      if(!v||(!v.gapX&&!v.gapY))return;
+      const before=structuredClone(recipe);
+      v.gapX=0;v.gapY=0;
+      history(before);return render();
+    }
     if(cmd==='reset-rule'){
       const before=structuredClone(recipe);
       if(tile.settings){
-        delete tile.settings[tile.rule];
+        const {gapX,gapY}=ruleSettings(tile);
+        if(gapX||gapY)tile.settings[tile.rule]={...ruleDefaults,gapX,gapY};
+        else delete tile.settings[tile.rule];
         if(!Object.keys(tile.settings).length)delete tile.settings;
       }
       history(before);return render();

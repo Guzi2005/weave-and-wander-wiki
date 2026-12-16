@@ -168,7 +168,7 @@ function num(value,lo,hi,integer=false){
 }
 const bit=v=>{requireValue(typeof v==='boolean');return v};
 const ident=v=>{requireValue(typeof v==='string'&&/^[a-z][a-z0-9_]{0,19}$/.test(v),'节点编号无效');return v};
-export const ruleDefaults={scale:100,x:0,y:0,angle:0,mirrorInk:0,turnInk:0};
+export const ruleDefaults={gapX:0,gapY:0,scale:100,x:0,y:0,angle:0,mirrorInk:0,turnInk:0};
 export function ruleSettings(tile){
   return {...ruleDefaults,...tile.settings?.[tile.rule]};
 }
@@ -234,7 +234,8 @@ function readNode(raw){
         n.settings={};
         for(const [id,v] of Object.entries(raw.settings)){
           requireValue(rules.some(([key])=>key===id)&&v&&typeof v==='object');
-          n.settings[id]={scale:num(v.scale,10,160),x:num(v.x,-100,100),y:num(v.y,-100,100),
+          n.settings[id]={gapX:num(v.gapX??0,-40,150,true),gapY:num(v.gapY??0,-40,150,true),
+            scale:num(v.scale,10,160),x:num(v.x,-100,100),y:num(v.y,-100,100),
             angle:num(v.angle,-180,180),mirrorInk:num(v.mirrorInk,0,3,true),turnInk:num(v.turnInk,0,3,true)};
           if(v.period!==undefined)Object.assign(n.settings[id],{
             period:num(v.period,48,512,true),aspect:num(v.aspect,35,200,true),line:num(v.line,0,12)

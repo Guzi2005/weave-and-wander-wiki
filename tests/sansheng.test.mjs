@@ -12,7 +12,7 @@ import {scopeAt,ruleSettings,chain,compile,syntax,parsePattern,patternPreset,pac
 import {collection,sourceUrl,specimen} from '../public/experience/sansheng/collection.js';
 import {timeline} from '../public/experience/sansheng/playback.js';
 import {ruleArtwork} from '../public/experience/sansheng/rule-motion.js';
-import {instances,layout,patternSvg,catIcon} from '../public/experience/sansheng/render.js';
+import {spaced,instances,layout,patternSvg,catIcon} from '../public/experience/sansheng/render.js';
 import {repeatCount} from '../public/experience/sansheng/fill.js';
 import {projection,graph,insert,removeNode,setWire} from '../public/experience/sansheng/graph.js';
 
@@ -263,6 +263,36 @@ test('三生万物 · 连续方式独立记忆几何与移色参数',()=>{
   assert.equal(ruleSettings(tile).scale,70);
   tile.settings[tile.rule].scale=0;
   assert.throws(()=>parsePattern(recipe));
+});
+
+test('三生万物 · 间距只移动单元中心，保留原型比例、角度与周期配色',()=>{
+  const r=packedPreset(collection.length),{tile,color}=chain(r);
+  Object.assign(color,{cycle:3,step:1});
+  for(const [id] of rules){
+    tile.rule=id;
+    const before=layout(r),d=before.d;
+    tile.settings={[id]:{...ruleSettings(tile),gapX:35,gapY:-20}};
+    const after=layout(r);
+    near(after.width,before.width*1.35);
+    near(after.height,before.height*(d.band?1:.8));
+    assert.deepEqual(after.tileArt,before.tileArt);
+    for(const m of d.group){
+      const shifted=spaced(after,m),[x,y]=point(m,d.s),[u,v]=point(shifted,d.s);
+      assert.deepEqual(shifted.slice(0,4),m.slice(0,4));
+      near(u,x*1.35);near(v,y*(d.band?1:.8));
+    }
+    const svg=patternSvg(r);
+    assert.ok(svg.includes('width="'+after.width+'" height="'+after.height+'"'));
+    assert.doesNotMatch(svg,/undefined|NaN|Infinity/);
+    assert.deepEqual(compile(syntax(r)),r);
+  }
+  const options=tile.settings[tile.rule];
+  for(const value of [-41,151,NaN]){
+    options.gapX=value;
+    assert.throws(()=>parsePattern(r),/范围/);
+  }
+  delete options.gapX;delete options.gapY;
+  assert.equal(ruleSettings(chain(parsePattern(r)).tile).gapX,0);
 });
 
 test('三生万物 · 馆藏图谱的原图、参数边界与旧配方兼容',()=>{

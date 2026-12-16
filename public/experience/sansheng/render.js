@@ -155,10 +155,12 @@ export function layout(recipe,node,parent){
   const gcd=(a,b)=>b?gcd(b,a%b):a;
   const stride=[color,...pieces.map(({n})=>n.scope?.color)].reduce((a,c)=>
     c?.step?a*c.cycle/gcd(a,c.cycle):a,1);
-  const width=tile.period*stride,height=tile.period*d.h*tile.aspect/100;
+  const {gapX,gapY}=ruleSettings(tile);
+  const pitchX=1+gapX/100,pitchY=d.band?1:1+gapY/100;
+  const width=tile.period*stride*pitchX,height=tile.period*d.h*tile.aspect/100*pitchY;
   const contour=outline(d,tile);
   const tileArt=pieces.map(({n,m})=>({paths:shapes(n),ink:n.ink,color:n.scope?.color||color,fabric:n.scope?.fabric||fabric,m:compose([d.radius/100,0,0,d.radius/100,...d.s],m)}));
-  return {width,height,d,tile,color,fabric,contour,tileArt,stride,mixed:tileArt.some(a=>a.fabric!==fabric)};
+  return {width,height,d,tile,color,fabric,contour,tileArt,stride,pitchX,pitchY,mixed:tileArt.some(a=>a.fabric!==fabric)};
 }
 // Emit one exact horizontal colour period. Neighbours crossing the crop are
 // repeated on the opposite side, including the half-row of a triangular grid.
@@ -172,14 +174,21 @@ export function cellPhase({tile,color,d},index,col,ink=color){
   const turn=Math.round(Math.atan2(b,a)*order/(2*Math.PI));
   return (phase+(turn+order)%order*v.turnInk)%4;
 }
+// Spread centres without scaling rotated or mirrored art.
+export function spaced(spec,m){
+  const {pitchX,pitchY,d}=spec;
+  const [x,y]=point(m,d.s);
+  return [m[0],m[1],m[2],m[3],m[4]+x*(pitchX-1),m[5]+y*(pitchY-1)];
+}
 function cells(spec,draw){
-  const {stride,d,color}=spec;
-  for(let col=-1;col<=stride;col++)for(let row=d.band?0:-1;row<=(d.band?0:1);row++){
+  const {stride,d,pitchX,pitchY}=spec;
+  const cols=Math.ceil(.84/pitchX),rows=d.band?0:Math.ceil(.84/(pitchY*d.h));
+  for(let col=-cols;col<stride+cols;col++)for(let row=-rows;row<=rows;row++){
     d.group.forEach((m,index)=>{
       const [x,y]=point(m,d.s);
-      if(col+x<-.83||col+x>stride+.83||row*d.h+y<-.83||row*d.h+y>d.h+.83)return;
+      if((col+x)*pitchX<-.84||(col+x-stride)*pitchX>.84||(row*d.h+y)*pitchY<-.84||((row-1)*d.h+y)*pitchY>.84)return;
       const phase=cellPhase(spec,index,col);
-      draw(compose([1,0,0,1,col,row*d.h],m),phase,index,col);
+      draw(spaced(spec,compose([1,0,0,1,col,row*d.h],m)),phase,index,col);
     });
   }
 }
@@ -223,7 +232,7 @@ export function patternDefs(spec,id='tile'){
     }
     return `fill="url(#${textures.get(key).name})" opacity="${f.amount/130}"`;
   }
-  let content='';
+  let backgrounds='',content='';
   cells(spec,(m,phase,index,col)=>{
     const phases=tileArt.map(a=>cellPhase(spec,index,col,a.color));
     const key=[phase,...phases].join(',');
@@ -239,16 +248,17 @@ export function patternDefs(spec,id='tile'){
         }).join('');
         return `<g transform="${matrix(a.m)}">${paths}</g>`;
       }).join('');
-      units.set(key,{name,svg:`<g id="${name}"><path d="${contour}" fill="${fill}" stroke="${fill}" stroke-width="0.003"/>
-        ${bg?`<path d="${contour}" ${bg}/>`:''}<g clip-path="url(#${id}clip)">${layers}</g>
+      units.set(key,{name,svg:`<g id="${name}bg"><path d="${contour}" fill="${fill}" stroke="${fill}" stroke-width="0.003"/>
+        ${bg?`<path d="${contour}" ${bg}/>`:''}</g><g id="${name}"><g clip-path="url(#${id}clip)">${layers}</g>
         ${tile.line?`<path d="${contour}" stroke="${p[3]}" stroke-linejoin="round" stroke-width="${tile.line/250}" fill="none"/>`:''}</g>`});
     }
+    backgrounds+=`<use href="#${units.get(key).name}bg" transform="${matrix(m)}"/>`;
     content+=`<use href="#${units.get(key).name}" transform="${matrix(m)}"/>`;
   });
   const grain=!spec.mixed&&texture(fabric);
   return `<defs><clipPath id="${id}clip"><path d="${contour}"/></clipPath>
     ${[...textures.values(),...units.values()].map(v=>v.svg).join('')}
-    <pattern id="${id}" width="${width}" height="${height}" patternUnits="userSpaceOnUse"><rect width="${width}" height="${height}" fill="${p[0]}"/><g transform="scale(${tile.period} ${height/d.h})">${content}</g>${grain?`<rect width="${width}" height="${height}" ${grain}/>`:''}</pattern></defs>`;
+    <pattern id="${id}" width="${width}" height="${height}" patternUnits="userSpaceOnUse"><rect width="${width}" height="${height}" fill="${p[0]}"/><g transform="scale(${tile.period} ${tile.period*tile.aspect/100})">${backgrounds}${content}</g>${grain?`<rect width="${width}" height="${height}" ${grain}/>`:''}</pattern></defs>`;
 }
 export function patternSvg(input,count=1){
   const spec=layout(parsePattern(input)),w=spec.width*count,h=spec.height*(spec.d.band?1:count);
@@ -292,12 +302,17 @@ export function drawRepeat(ctx,spec,w,h){
   const {stride,d,color,tile,fabric,contour,tileArt}=spec,p=color.palette,path=new Path2D(contour);
   const art=tileArt.map(a=>({...a,paths:a.paths.map(({slot,path})=>({slot,path:new Path2D(path)}))}));
   ctx.save();ctx.fillStyle=p[0];ctx.fillRect(0,0,w,h);
-  ctx.scale(w/stride,h/d.h);ctx.lineJoin='round';
-  cells(spec,(m,phase,index,col)=>{
+  ctx.scale(w/(stride*spec.pitchX),h/(d.h*spec.pitchY));ctx.lineJoin='round';
+  // Paint grounds first so a negative gap cannot erase the previous motif.
+  cells(spec,(m,phase)=>{
     ctx.save();ctx.transform(...m);
     ctx.fillStyle=ctx.strokeStyle=color.alternate&&phase%2?p[4]:p[0];
     ctx.lineWidth=.003;ctx.fill(path);ctx.stroke(path);
     if(spec.mixed)grainFill(ctx,fabric,path,tile.period);
+    ctx.restore();
+  });
+  cells(spec,(m,phase,index,col)=>{
+    ctx.save();ctx.transform(...m);
     ctx.save();ctx.clip(path);
     for(const a of art){
       ctx.save();ctx.transform(...a.m);

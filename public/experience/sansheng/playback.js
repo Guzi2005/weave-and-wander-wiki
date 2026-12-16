@@ -1,5 +1,5 @@
 import {chain,operators,motifs,partNames} from './recipe.js';
-import {layout,instances,shapes,tileCanvas,layerInk,cellPhase,grainFill,ground} from './render.js';
+import {layout,instances,shapes,tileCanvas,layerInk,cellPhase,grainFill,ground,spaced} from './render.js';
 import {point,ruleProgram,rules} from './symmetry.js';
 import {interpolate} from './rule-motion.js';
 
@@ -95,33 +95,36 @@ function film(recipe,canvas){
     }else{
       const art=instances(recipe,null,tile.inputs[0],id=>progress(schedule.get(id)),tile);
       const {marks,steps:ops}=program;
-      const positions=marks.map(m=>[...point(m,d.s),...m.slice(0,4)]);
+      const position=m=>[...point(spaced(spec,m),d.s),...m.slice(0,4)];
+      const positions=marks.map(position);
       const live=new Map([[0,positions[0]]]);
       for(let i=0;i<=step.operation;i++){
         const op=ops[i];
         for(const pair of op.copies){
-          const mid=pair.mid&&[...point(pair.mid,d.s),...pair.mid.slice(0,4)];
+          const mid=pair.mid&&position(pair.mid);
           const src=pair.replace?mid:positions[pair.from];
           const dst=pair.replace?positions[pair.to]:mid||positions[pair.to];
           live.set(pair.to,i===step.operation?interpolate(src,dst,t,op.angle):dst);
         }
       }
-      const sx=tile.period,sy=height/d.h,zoom=ease(((step.operation??-1)+t)/1.4);
+      const sx=tile.period,sy=tile.period*tile.aspect/100,zoom=ease(((step.operation??-1)+t)/1.4);
       const centers=positions.map(([x,y])=>[x,y]);
-      const xmax=Math.ceil(Math.max(...centers.map(v=>v[0]))-1e-6);
-      const ymax=Math.ceil(Math.max(...centers.map(v=>v[1]))/d.h-1e-6)*d.h;
+      const xmax=Math.ceil(Math.max(...centers.map(v=>v[0]))/spec.pitchX-1e-6)*spec.pitchX;
+      const ymax=Math.ceil(Math.max(...centers.map(v=>v[1]))/(d.h*spec.pitchY)-1e-6)*d.h*spec.pitchY;
       const target=Math.min(w*.89/(sx*xmax),h*.82/(sy*ymax));
       const single=Math.min(w*.72/sx,h*.72/sy)/(2*d.radius);
       const scale=mix(single,target,zoom);
       ctx.scale(sx*scale,sy*scale);
-      ctx.translate(-mix(d.s[0],xmax/2,zoom),-mix(d.s[1],ymax/2,zoom));
-      for(const [i,[x,y,a,b,c,e]] of live){
+      ctx.translate(-mix(positions[0][0],xmax/2,zoom),-mix(positions[0][1],ymax/2,zoom));
+      for(const background of [true,false])for(const [i,[x,y,a,b,c,e]] of live){
         ctx.save();ctx.translate(x,y);ctx.transform(a,b,c,e,0,0);ctx.translate(-d.s[0],-d.s[1]);
         ctx.clip(outline);
-        const col=Math.floor(positions[i][0]+1e-7);
-        const index=d.group.indexOf(marks[i%d.group.length]),phase=cellPhase(spec,index,col);
-        const base=color.alternate&&phase%2?p[4]:p[0];
-        ctx.fillStyle=base;ctx.fill(outline);grainFill(ctx,fabric,outline,tile.period);
+        const col=Math.floor(positions[i][0]/spec.pitchX+1e-7);
+        const index=d.group.indexOf(marks[i%d.group.length]);
+        if(background){
+          ctx.fillStyle=ground(color,cellPhase(spec,index,col));ctx.fill(outline);
+          grainFill(ctx,fabric,outline,tile.period);ctx.restore();continue;
+        }
         ctx.save();ctx.translate(...d.s);ctx.scale(d.radius/100,d.radius/100);
         for(const {n,m,opacity} of art){
           const key=n.id+'|'+(n.local||'');

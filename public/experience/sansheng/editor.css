@@ -88,7 +88,10 @@
   .ss-rules button:is(:hover,:focus-visible) svg{position:relative;z-index:1;transform:scale(1.45);background:var(--ss-tint)}
 }
 .xp[data-app=sansheng] .ss-rules button[aria-pressed=true]{background:var(--ss-tint);box-shadow:inset 0 -2px var(--indigo);color:var(--indigo)}
-.ss-rule-options{margin-top:20px}
+.ss-rule-options,.ss-more-transforms{margin-top:20px}
+.ss-spacing{display:block;width:100%;height:clamp(168px,24vh,232px);background:var(--ss-tint);border-radius:6px;touch-action:none;cursor:move;margin-bottom:8px}
+.ss-spacing.band{height:116px;cursor:ew-resize}
+.ss-rule-options .ss-row h3 span{font-size:12px;font-weight:400;color:var(--ink-soft)}
 .ss-settings{margin-top:18px;padding-top:12px;border-top:1px solid var(--ss-muted)}
 .ss-range{display:grid;grid-template-columns:64px minmax(0,1fr) 46px;gap:10px;align-items:center;min-height:40px}
 .xp[data-app=sansheng] .ss-range input:is([type=range],[type=number]){
