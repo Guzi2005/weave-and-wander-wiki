@@ -19,8 +19,11 @@ export function transformCover(source, anchors, options, limit) {
   const left=Math.min(...xs), top=Math.min(...ys);
   const w=options.rectify?Math.max(edge(0,1),edge(2,3)):Math.max(...xs)-left;
   const height=options.rectify?Math.max(edge(0,3),edge(1,2)):Math.max(...ys)-top;
-  const scale=Math.min(1,limit/Math.max(w,height));
-  const result=new ImageData(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(height*scale)));
+  // Stretch the output rectangle while sampling the entire original selection.
+  const outputWidth = w * (options.stretchX ?? 100) / 100;
+  const outputHeight = height * (options.stretchY ?? 100) / 100;
+  const scale = Math.min(1, limit / Math.max(outputWidth, outputHeight));
+  const result = new ImageData(Math.max(1, Math.round(outputWidth * scale)), Math.max(1, Math.round(outputHeight * scale)));
   const {data,width:sw,height:sh}=source;
   const {data:out,width:ow,height:oh}=result;
   const contrast=1+options.contrast/100, saturation=1+options.saturation/100;

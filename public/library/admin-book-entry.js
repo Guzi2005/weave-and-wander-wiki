@@ -268,7 +268,7 @@ function placeHandles() {
 const ranges = [...document.querySelectorAll('#corrections input[type=range]')];
 function configure(options={}) {
   $('#rectify').checked = options.rectify !== false;
-  for (const slider of ranges) slider.value = options[slider.id] || 0;
+  for (const slider of ranges) slider.value = options[slider.id] ?? slider.defaultValue;
 }
 function options() {
   return {rectify:$('#rectify').checked, ...Object.fromEntries(ranges.map(input=>[input.id,Number(input.value)]))};
@@ -282,7 +282,11 @@ function cutCanvas(limit) {
   return canvas;
 }
 function redraw() {
-  for(const slider of ranges)slider.nextElementSibling.value=slider.value;
+  for (const slider of ranges) {
+    const value = slider.value + (slider.hasAttribute('data-stretch') ? '%' : '');
+    slider.nextElementSibling.value = value;
+    slider.setAttribute('aria-valuetext', value);
+  }
   if (!state.image) return;
   clampAnchors();
   drawSource();
@@ -296,7 +300,14 @@ function redraw() {
     $('#readout').textContent=error.message;
   }
 }
-$('#neutral').onclick=()=>{configure({rectify:$('#rectify').checked});redraw();};
+function resetRanges(stretch) {
+  for (const slider of ranges) {
+    if (slider.hasAttribute('data-stretch') === stretch) slider.value = slider.defaultValue;
+  }
+  redraw();
+}
+$('#reset-stretch').onclick = () => resetRanges(true);
+$('#neutral').onclick = () => resetRanges(false);
 $('#corrections').oninput=redraw;
 
 function setImage(image, saved) {

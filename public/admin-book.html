@@ -61,6 +61,9 @@
           <div class="bk-preview-slot" id="preview-slot"><p class="bk-empty">等待裁切</p></div>
           <fieldset id="corrections">
             <label><input type="checkbox" id="rectify" checked> 四角透视矫正</label>
+            <label>长度<input type="range" id="stretchY" min="50" max="200" value="100" data-stretch><output>100%</output></label>
+            <label>宽度<input type="range" id="stretchX" min="50" max="200" value="100" data-stretch><output>100%</output></label>
+            <button class="bk-add" id="reset-stretch" type="button">还原比例</button>
             <label>亮度<input type="range" id="brightness" min="-50" max="50" value="0"><output>0</output></label>
             <label>对比度<input type="range" id="contrast" min="-80" max="80" value="0"><output>0</output></label>
             <label>饱和度<input type="range" id="saturation" min="-100" max="100" value="0"><output>0</output></label>

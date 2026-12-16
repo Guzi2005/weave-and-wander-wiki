@@ -29,6 +29,15 @@ test('封面预览和导出使用同一采样逻辑，关闭透视后保留透�
   const options={rectify:true,contrast:0,saturation:0,brightness:0,warmth:0};
   const rect=[[0,0],[10,0],[10,10],[0,10]];
   assert.deepEqual(transformCover(photo,rect,options,1600).data,photo.data);
+  for (const rectify of [true, false]) {
+    const stretch = {...options, rectify, stretchX:150, stretchY:200};
+    const full = transformCover(photo, rect, stretch, 1600);
+    assert.deepEqual([full.width, full.height], [15, 20]);
+    assert.equal(full.data[0], 0);
+    assert.equal(full.data.at(-4), 99);
+    const preview = transformCover(photo, rect, stretch, 8);
+    assert.deepEqual([preview.width, preview.height], [6, 8]);
+  }
   const small=transformCover(photo,rect,{...options,saturation:-100},5);
   assert.equal(small.width,5);
   assert.equal(small.data[0],small.data[2]);
