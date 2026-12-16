@@ -24,7 +24,7 @@ const fs=require('node:fs');
        const c=document.createElement('canvas');c.width=c.height=800;
        c.getContext('2d').drawImage(renderer.domElement,0,0);return c;
      }
-     const shoes=leathers.map(([color])=>render(estonianOutfit({shoes:'pastlad',shoesColor:color,sockLength:'crew'}),true,.425,.195));
+     const shoes=leathers.map(([color])=>render(estonianOutfit({shoes:'pastlad',pastladTie:color===leathers[2][0]?'low':'high',shoesColor:color,sockLength:'crew'}),true,.425,.195));
      const skirt=render(buildEstonianSkirt({fabric:fabrics[1]}),false,.72,.93);
      const family=document.createElement('canvas');family.width=1420;family.height=352;
      shoes.forEach((img,i)=>family.getContext('2d').drawImage(img,84+i*450,-10,365,365));

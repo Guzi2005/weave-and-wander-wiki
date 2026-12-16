@@ -353,3 +353,33 @@ test('Pastlad 鞋楦保留原脚长，包裹度联动鞋口、袜面和鞋带',(
    assert.ok(front(low)>front(high),name);
  }
 });
+
+test('Pastlad 两款走线各自连续封端，绳尾随转身下垂和复位',()=>{
+ const photos=['low','high'].map(tie=>{
+   const g=estonianOutfit({shoes:'pastlad',pastladTie:tie});
+   const lace=g.getObjectByName('CrossedThong').geometry;
+   const pos=lace.attributes.position.array,base=pos.slice();
+   assert.equal(lace.index.count,(pos.length/3-2)*6);
+   for(let i=0;i<10;i++)g.userData.advance(1/60,.08);
+   assert.notDeepEqual(pos.slice(0,27),base.slice(0,27));
+   assert.deepEqual(pos.slice(360,-360),base.slice(360,-360));
+   for(let i=0;i<240;i++)g.userData.advance(1/60,0);
+   assert.ok(!g.userData.advance(1/60,0));
+   assert.ok(pos.every(Number.isFinite));
+   g.userData.advance(0,0,true);
+   assert.deepEqual(pos,base);
+   return Math.max(...base.filter((_,i)=>i%3===1));
+ });
+ assert.ok(photos[0]+.03<photos[1]);
+});
+test('Pastlad 鞋面受收褶余量和包裹度影响，鞋底固定',()=>{
+ const make=options=>buildPastlad(options).getObjectByName('GatheredHide').geometry.attributes.position;
+ const a=make({instep:0}),b=make({instep:1}),c=make({instep:1,pleatDepth:0});
+ const row=a.count/21;
+ assert.deepEqual(a.array.slice(0,row*3),b.array.slice(0,row*3));
+ assert.notDeepEqual(b.array,c.array);
+ for(const column of [0,36,72,108]){
+   const i=15*row+column;
+   assert.ok(Math.abs(a.getY(i)-b.getY(i))>.003);
+ }
+});

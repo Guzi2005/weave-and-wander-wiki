@@ -472,7 +472,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   }
   function updateEstonian(d){
     const active=['estonian','kiutkuub'].includes(d.bottom)||['estonian','alussark'].includes(d.top)||d.estonianBelt==='kirivoo'||d.shoes==='pastlad';
-    const key=active?JSON.stringify([d.simunaShirt,d.simunaApron,d.apronWidth,d.apronLength,d.apronColor,d.tapeWidth,d.folds,d.shirtWidth,d.hemEase,d.sleeveEase,d.bottom,d.top,d.shoes,d.estonianFabric,d.skinColor,d.estonianBelt,d.estonianFlower,d.estonianSleeve,d.estonianThread,d.topColor,d.bottomColor,d.shoesColor,...pastladSpecs.map(([k])=>d["pastlad_"+k]),d.sockLength,d.sockColor]):'';
+    const key=active?JSON.stringify([d.simunaShirt,d.simunaApron,d.apronWidth,d.apronLength,d.apronColor,d.tapeWidth,d.folds,d.shirtWidth,d.hemEase,d.sleeveEase,d.bottom,d.top,d.shoes,d.estonianFabric,d.skinColor,d.estonianBelt,d.estonianFlower,d.estonianSleeve,d.estonianThread,d.topColor,d.bottomColor,d.shoesColor,d.pastladTie,...pastladSpecs.map(([k])=>d["pastlad_"+k]),d.sockLength,d.sockColor]):'';
     if(key===estKey)return;
     estKey=key;
     disposeSubtree(estonian);

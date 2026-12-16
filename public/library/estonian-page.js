@@ -8,6 +8,7 @@ import * as T from '../vendor/three/build/three.module.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {wearableGLB,attachSmoothUnderbody} from './garment-patterns-model.js';
 import {skinStaticArmMeshesToHost} from './umbrella-hold.js';
+import {ties} from './pastlad.js';
 import {buildEstonianBlouse,buildShift,buildKiutkuub,kaisedDefaults,shiftDefaults,islandDefaults,fitPastlad,fabrics,leathers,skirtDefaults,pastladDefaults,pastladSpecs,estonianOutfit,buildPastlad,buildEstonianSkirt} from './estonian-model.js';
 const north='https://rahvaroivad.ee/regioonid/pohja-eesti/';
 import {simunaSpecs,simunaControls,simunaOutfit} from './simuna-style.js';
@@ -41,6 +42,7 @@ function page(id){
     <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-est-stage></div>
     <div class="outfit-fields"><div class="modern-acc-actions"><button data-zoom>${key==='skirt'||key==='simuna'?'局部特写':'全身'}</button><button data-spin>转身</button></div>
  ${!special&&!['island','shift','skirt'].includes(key)?recipe:''}
+ ${shoe?`<label>系法<select data-tie>${ties.map(([id,title])=>`<option value="${id}" ${defaults.tie===id?'selected':''}>${title}</option>`).join('')}</select></label><small>按舞蹈照片左起两人的鞋带走向推演，背面和结芯在原图中不可见。</small>`:''}
  <label ${special||key==='island'||key==='skirt'?'hidden':''}>皮革<select data-leather>${leathers.map(([c,t])=>`<option value="${c}">${t}</option>`).join('')}</select></label>
  ${key==='blouse'?'<label>袖口<select data-sleeve-end><option value="gathered">收口长袖</option><option value="open">敞口半袖 · 试配</option></select></label><label>抬臂试穿<input type="range" data-lift min="0" max="58" value="0"><output>0°</output></label>':''}
  ${key==='simuna'?'<label>抬臂试穿<input type="range" data-lift min="0" max="58" value="0"><output>0°</output></label>':''}
@@ -53,7 +55,7 @@ function page(id){
  <details data-ai-section="node-${id}:notes"><summary>形制与出处</summary>
  <p>${notes}</p><a target="_blank" rel="noreferrer" href="${source}">Eesti Rahvarõivad · 形制资料</a>
  ${key==='blouse'?'<p>前端分开的翻领参考 <a href="https://rahvaroivad.ee/regioonid/pohja-eesti/iisaku/iisaku-naine">Iisaku 的 Käised</a>。收口长袖见西穆纳短上衣。敞口半袖借鉴同页 Särk 衬衫的无袖带做法，供比较试穿，尚无该地 Käised 同款实物依据。</p>':''}
- ${special?'<p>服饰制作 Maris Kõrgemäe · 摄影 Sandra Urvak</p><a href="#/asset/WW-EST-002">官网四视图与来源</a> · 串珠编辑器 <a href="#/experience/beads?preset=simuna-multicolor-1">彩珠一</a> · <a href="#/experience/beads?preset=simuna-multicolor-2">彩珠二</a> · <a href="#/experience/beads?preset=simuna-red-1">红珠一</a> · <a href="#/experience/beads?preset=simuna-red-2">红珠二</a>':key==='island'?'':`<p><a href="#/asset/WW-EST-001">舞蹈影像与出处</a> · <a href="https://www.pinterest.com/pin/556476097685607895/">Viiga 上传的 Estonian folk dancers!</a></p><img src="/assets/research/rahvaroivas/source-qr.svg" width="145" alt="Pinterest 来源二维码">`}
+ ${special?'<p>服饰制作 Maris Kõrgemäe · 摄影 Sandra Urvak</p><a href="#/asset/WW-EST-002">官网四视图与来源</a> · 串珠编辑器 <a href="#/experience/beads?preset=simuna-multicolor-1">彩珠一</a> · <a href="#/experience/beads?preset=simuna-multicolor-2">彩珠二</a> · <a href="#/experience/beads?preset=simuna-red-1">红珠一</a> · <a href="#/experience/beads?preset=simuna-red-2">红珠二</a>':key==='island'?'':`<p><a href="#/asset/WW-EST-001">舞蹈影像与出处</a></p>`}
  </details>
  <details><summary>相关节点</summary>${['kirivoo',...Object.keys(specs)].filter(k=>k!==id).map(k=>`<a href="#/asset/node-${k}">${k==='kirivoo'?'Kirivöö':specs[k][0].split(' · ')[simunaSpecs[k]?0:1]}</a>`).join(' · ')}</details></article>`;
 }
@@ -208,6 +210,13 @@ async function mount(root,signal,id){
    if(e.matches('[data-sleeve-end]'))part.sleeveEnd=e.value;
    if(e.dataset.dye)part[e.dataset.dye]=e.value;
    if(e.matches('[data-fabric]')){params.skirt.fabric=structuredClone(fabrics.find(f=>f.id===e.value));if(textile){textile.start();return}}
+   if(e.matches('[data-tie]')){
+     Object.assign(part,{tie:e.value},ties.find(([id])=>id===e.value)[2]);
+     $('[data-leather]').value=part.color;
+     for(const slider of root.querySelectorAll('[data-key]')){
+       slider.value=part[slider.dataset.key];slider.nextElementSibling.value=slider.value;
+     }
+   }
    if(e.matches('[data-leather]'))params.shoes.color=e.value;
    if(key)part[key]=e.valueAsNumber;
    if(e.type==='range')e.nextElementSibling.value=e.value+(e.dataset.unit||'');

@@ -1,5 +1,5 @@
 import {waistTieGeometry} from './tied-strip.js';
-import {cordBight} from './cord-knot.js';
+import {gatherHide,laceFoot,ties} from './pastlad.js';
 import {simunaFabric,buildSimunaApron,brassClasp,simunaLinen,simunaLace} from './simuna.js';
 import {sewnCloth} from './sewn-cloth.js';
 import * as T from '../vendor/three/build/three.module.js';
@@ -18,7 +18,7 @@ export const fabrics=[
 });
 export const leathers=[['#583630','棕褐'],['#904d35','赤褐'],['#211d24','黑色']];
 export const skirtDefaults={length:1,flare:1,gather:1,swing:1,fabric:fabrics[1]};
-export const pastladDefaults={color:leathers[0][0],instep:.4,shoeLength:1,toeHeight:1,quarter:1,pleatDepth:1,toe:1,thickness:1,gathers:15,strap:1,height:1,turns:2};
+export const pastladDefaults={tie:'high',color:leathers[0][0],instep:.55,shoeLength:1,toeHeight:1,quarter:1,pleatDepth:1,toe:1,thickness:1,gathers:15,strap:.8,height:1.1,turns:2};
 export function clothCanvas(f){
  const c=document.createElement('canvas');c.width=2048;c.height=1024;
  const ctx=c.getContext('2d'),w=c.width,h=c.height;
@@ -161,7 +161,8 @@ export const pastladSpecs=[
  ['height','绕踝高度',.65,1.65],['turns','绕踝圈数',1,4,1]
 ];
 function shoeOptions(options){
- const p={...pastladDefaults,...options};
+ const preset=ties.find(([id])=>id===options.tie)?.[2]||{};
+ const p={...pastladDefaults,...preset,...Object.fromEntries(Object.entries(options).filter(([,v])=>v!=null))};
  for(const [key,,min,max,step] of pastladSpecs){
    const n=Number(p[key]);
    p[key]=Number.isFinite(n)?T.MathUtils.clamp(step===1?Math.round(n):n,min,max):pastladDefaults[key];
@@ -172,13 +173,14 @@ function shoeOptions(options){
 function vamp(a,u,p){
  const c=cos(a),front=Math.max(0,c),back=Math.max(0,-c);
  const blend=(x,y)=>x+(y-x)*u;
- const z=.045+c*.09+front*(.174-.12*p.instep)*p.shoeLength;
- const h=.09*p.quarter+front**2*(.01*p.toeHeight+.036*p.instep)+.041*back;
- return [sin(a)*blend(.104+.012*front*(1-p.instep),.085),
+ const coverage=p.instep*(.64+.36*c);
+ const z=.045+c*.09+front*(.172-.124*coverage)*p.shoeLength-.012*coverage*(1-c*c);
+ const h=.079*p.quarter+.023*coverage+front**2*(.016*p.toeHeight+.018*coverage)+.043*back;
+ return [sin(a)*blend(.114+.008*front-.023*coverage,.085),
    blend(h,.19)+.014*front*sin(PI*u),blend(z,.045+c*.09)];
 }
 export function buildPastlad(options={}){
- const p=shoeOptions(options),root=new T.Group();
+ const p=shoeOptions(options),root=new T.Group(),steps=[];
  for(const side of [-1,1]){
    const foot=new T.Group();foot.name=side<0?'PastladL':'PastladR';root.add(foot);
    const cx=.15*side;
@@ -188,53 +190,30 @@ export function buildPastlad(options={}){
      const length=.22*p.shoeLength;
      const fore=.066+length*(1+c)-.143+.015*(1-c*c);
      const width=.134+f*(.026+.12*(p.toe-1))-.011*Math.max(0,-c);
-     const fold=.007*p.pleatDepth*f**3*cos(a*p.gathers*1.8)*(sin(PI*v*.85)**2)*v;
      const lift=.057*p.toeHeight*f*f;
      const [X,Y,Z]=section([[s*width*.91,.011+.009*f**5,fore-.012*c],
        [s*width,.027+.009*f**5,fore],[s*width*1.025,h*.37+.11*lift,fore],
        [s*width*.975,h*.62+.12*lift,fore*.84+z*.16],
        [s*width*.45+x*.55,h*.83+.09*lift,fore*.41+z*.59],[x,h,z]],v);
-     return [cx+X+s*fold,Y+fold*.6,Z+c*fold];
+     return [cx+X,Y,Z];
    }
-   surface(foot,'GatheredHide',p.color,192,36,leather);
+   const rim=gatherHide(surface(foot,'GatheredHide',p.color,144,20,leather),144,20,p);
    surface(foot,'FoldedSole',dark,192,9,(a,v)=>{
      const [x,h,z]=leather(a,0);
      return [cx+(x-cx)*v,.003+(h-.003)*v**6,.13+(z-.13)*v];
    });
    cord(foot,'Drawstring',dark,samples(90,u=>{
-     const a=(2*u-1)*1.16,[x,h,z]=leather(a,.88);
+     const a=(2*u-1)*1.16,[x,h,z]=rim(a,.88).toArray();
      return [x+.002*sin(a),h+.0025,z+.002*cos(a)];
    }),.0024*p.strap);
    cord(foot,'RolledEdge',dark,samples(192,u=>leather(tau*u,1)),.004*p.thickness,true);
    surface(foot,'TurnedLeather',p.color,192,5,(a,v)=>{
-     const [x,h,z]=leather(a,1-v*.26),d=.006*p.thickness;
+     const [x,h,z]=rim(a,1-v*.26).toArray(),d=.006*p.thickness;
      return [x-d*sin(a),h-d*v,z-d*cos(a)];
    });
-   const exit=.95, path=samples(180,u=>{
-     const a=exit+(tau-2*exit)*u,[x,h,z]=leather(a,.9);
-     const d=.009*sin(PI*36*u);
-     return [x+d*sin(a),h,z+d*cos(a)];
-   });
-   for(const sign of [-1,1]){
-     const tail=samples(24,u=>{
-       const a=sign*(-exit+u*1.94),[x,h,z]=vamp(a,u,p);
-       const d=(sign>0?.013:.006)*p.strap;
-       return [cx+x+d*sin(a),h+d*sin(PI*u),z+d*cos(a)];
-     });
-     const n=48*p.turns;
-     tail.push(...samples(n+1,k=>{
-       const u=k*(n+1)/n,a=sign*(.99+(tau*p.turns-.99)*u);
-       const d=(sign>0?.013:.006)*p.strap;
-       return [cx+(.085+d)*sin(a),.19+.093*u*p.height,.045+(.09+d)*cos(a)];
-     }));
-     const [,h,z]=tail.at(-1);
-     for(const point of cordBight(sign,.0105*p.strap,.82))tail.push([cx+point.x,h+point.y,z+point.z]);
-     const [x,y,end]=tail.at(-1);
-     tail.push([x-sign*.008,y-.022,end+.005],[x-sign*.013,y-.05,end+.009]);
-     if(sign<0)path.unshift(...tail.reverse());else path.push(...tail);
-   }
-   cord(foot,'CrossedThong',dark,path,.0055*p.strap);
+   steps.push(laceFoot(foot,p,side,new T.MeshStandardMaterial({color:dark,roughness:.74}),rim,vamp));
  }
+ root.userData.advance=(...args)=>steps.map(fn=>fn(...args)).some(Boolean);
  return root;
 }
 export const kaisedDefaults={sleeveEnd:'gathered',hemEase:1,bending:1,color:'#fffaf3',length:1,width:1,sleeve:1,fullness:1,cuff:1,collar:1,flower:'#c33136',leaf:'#367352',embroidery:1,lace:1};
@@ -608,8 +587,13 @@ export function estonianOutfit(d,params={}){
  }
  else if(estonianBelt==='kirivoo')group.add(buildKirivoo(beltOptions));
  if(shoes==='pastlad'){
-   const shoe=shoeOptions({...shoesColor&&{color:shoesColor},...Object.fromEntries(pastladSpecs.map(([k])=>[k,d['pastlad_'+k]])),...params.shoes});
-   group.add(buildPastlad(shoe));
+   const shoe=shoeOptions({tie:d.pastladTie||'high',...shoesColor&&{color:shoesColor},...Object.fromEntries(pastladSpecs.map(([k])=>[k,d['pastlad_'+k]])),...params.shoes});
+   const pair=buildPastlad(shoe),advance=group.userData.advance;
+   group.add(pair);
+   group.userData.advance=(...args)=>{
+     const moved=pair.userData.advance(...args);
+     return advance?.(...args)||moved;
+   };
    for(const sign of [-1,1]){
      const y={none:.17,ankle:.235,crew:.42,knee:.665}[sockLength]||.61;
      surface(group,'Stocking',sockLength==='none'?'#efc5b0':sockColor||'#f2eee8',48,32,(a,v)=>{
