@@ -39,13 +39,14 @@
 #view .kg-art img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;min-width:0;min-height:0;max-height:100%;border-radius:0}
 #view .kg-art.crop img{object-fit:cover;border-radius:50%}
 #view .kg-art svg{width:54%;height:54%;opacity:.82}
-.kg-plane .kg-arrows{position:absolute;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:4;color:color-mix(in srgb,var(--ink) 65%,transparent)}
+.kg-plane .kg-arrows{position:absolute;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:4;color:color-mix(in srgb,var(--ink) 40%,transparent)}
 .kg-arrows g{transition:opacity .15s}
-.kg-arrows line{stroke:currentColor;stroke-width:1.1;vector-effect:non-scaling-stroke}
+
 .kg-arrows path,.kg-arrows text{fill:currentColor}
+.kg-arrows g:not(.hot) text{fill:color-mix(in srgb,var(--ink) 66%,transparent)}
 .kg-arrows text{font:10px "Microsoft YaHei","PingFang SC",sans-serif;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--paper);stroke-width:2px}
 .kg-arrows .hot{color:var(--sage)}
-.kg-arrows .hot line{stroke-width:1.6}
+
 .kg-caption{position:absolute;z-index:5;pointer-events:none;width:max-content;max-width:16em;text-align:center;background:linear-gradient(transparent,color-mix(in srgb,var(--paper) 65%,transparent),transparent);padding:5px 12px;font-size:12px;line-height:1.35;opacity:0;transform:translate(-50%,calc(-50% + 9px)) scale(var(--label-scale,1));transition:opacity .18s,transform .18s}
 .kg-caption.raised{opacity:1;transform:translate(-50%,-50%) scale(var(--label-scale,1))}
 .kg-tools{z-index:6}
@@ -55,3 +56,16 @@
 #view .wiki-related .kg-header :is(button,select){border:0;background:transparent}
 #view .kg-info{font-size:13px}
 @media(prefers-reduced-motion:reduce){.kg-caption,.kg-arrows g{transition:none}}
+
+#view .kg-art img.kg-symbol{width:52%;height:52%;opacity:.65;object-fit:contain;border-radius:0}
+#view .wiki-related button.kg-art.style-disc{border-radius:50%;background:color-mix(in srgb,var(--paper) 82%,#b399c5)}
+#view .kg-art.style-disc img{object-fit:contain;padding:5%;box-sizing:border-box}
+#view .kg-art.kg-exiting{pointer-events:none}
+#view .kg-art[aria-expanded=false]::after{content:"";position:absolute;right:0;bottom:0;width:16px;height:16px;background:var(--paper) url('/library/icons/tabler/plus.svg') center / 13px no-repeat;border-radius:50%}
+#view .wiki-related .kg-depth{display:inline-flex;align-items:center;gap:.4rem}
+#view .wiki-related .kg-depth button,#view .wiki-related .kg-tools button{display:inline-flex;align-items:center;justify-content:center;gap:.25rem;border:0;background:transparent}
+#view .kg-depth button:disabled{opacity:.32;cursor:default}
+.kg-depth output{min-width:3em;text-align:center;font-variant-numeric:tabular-nums}
+#view .kg-depth img,#view .kg-tools img{width:18px;height:18px;opacity:.72}
+#view .kg-tools img{width:21px;height:21px}
+#view .kg-art:focus-visible{outline:2px solid var(--sage);outline-offset:3px}

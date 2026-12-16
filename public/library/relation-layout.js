@@ -5,7 +5,7 @@ export function arrange(model,width,mode){
   const sparse=nodes.length<=6;
   const size=Math.min(sparse?118:100,Math.max(49,width*(sparse ? .16 : .108)));
   const count=nodes.length-1,cap=Math.max(sparse?5:3,Math.floor(width/(size*1.48)));
-  const fan=mode==='fan'||mode==='auto'&&count<=cap*3;
+  const fan=mode==='fan'||mode==='auto'&&count<=cap*3+(width>=800?8:0);
   const classic=mode==='classic';
   const start=fan?Math.min(width*(sparse ? .387 : .235),size*2.25):Math.min(width*.30,size*1.86);
   const step=fan?size*1.49:size*1.35;
@@ -31,15 +31,13 @@ export function arrange(model,width,mode){
       const t=(j+.5)/layer.length;
       const a=fan?Math.PI*(1.03+.94*t):Math.PI*2*t-Math.PI;
       node.x=(fan&&layers.length>1&&i===layers.length-1?Math.max(radius,width*.45):radius)*Math.cos(a);
-      node.y=radius*Math.sin(a);
+      node.y=radius*Math.sin(a)*(fan&&width<540?1.38:1);
       node.r=size*(i?.44:.48);
     });
   });
-  // A shared topic already linked to the ensemble need not fan out
-  // a second time through each of its parts.
-  const links=edges.filter(({from,to,tree})=>tree||![from,to].some(n=>n.depth===1&&['topic','category','directory'].includes(n.kind)))
+  const links=edges
     .map(({from,to,tree})=>({...arrowFor(from,to),tree}));
-  if(classic){
+  if(classic&&nodes.length<160){
     for(let pass=0;pass<80;pass++){
       const pull=(a,b,desired,strength)=>{
         const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
@@ -58,7 +56,7 @@ export function arrange(model,width,mode){
   }
   // Exchange slots within a layer. Lines through pictures cost more than
   // crossing another line, followed by distance to the parent.
-  const visible=links.filter(e=>!e.contact&&(e.tree||e.label==='搭配'));
+  const visible=links.filter(e=>!e.contact);
   function side(a,b,c){return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)}
   function cost(){
     let total=0;
@@ -93,6 +91,14 @@ export function arrange(model,width,mode){
       if(score<best-.01)best=score;
       else swap(a,b);
     }
+  }
+  // Use the landscape space available on the site map instead of
+  // squeezing a tall spring layout into the centre of a wide viewport.
+  if(classic&&nodes.length>3){
+    const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y);
+    const spanX=Math.max(...xs)-Math.min(...xs),spanY=Math.max(...ys)-Math.min(...ys);
+    const stretch=Math.min(2.35,Math.max(1,spanY/Math.max(spanX,1)*Math.min(1.92,width/550)));
+    for(const n of nodes)n.x*=stretch;
   }
   // Adjacent stills from one source meet along the same arc.
   for(const layer of layers){

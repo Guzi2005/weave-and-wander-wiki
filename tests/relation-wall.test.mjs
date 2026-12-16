@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {illustrate,arrowFor} from '../public/library/relation-art.js';
 import {neighborhood} from '../public/library/relation-neighborhood.js';
 import {arrange} from '../public/library/relation-layout.js';
+import {overviewGraph} from '../public/library/relation-overview.js';
+import {tabSections} from '../public/library/navigation-sections.js';
+import {clearance,outlinePoint} from '../public/library/relation-outline.js';
 
 test('摩梭套装以真实部件为中心连线，采用关系指向节点样式',()=>{
   const id='WW-MOS-001',main='#/asset/'+id;
@@ -41,4 +44,41 @@ test('自动布局优先扇形，复杂图改用多层圆环，忽略本站收�
       }
     }
   }
+});
+
+
+test('服饰图鉴在节点样式之后展示全站入口，独立条目也进入分类索引',()=>{
+  assert.deepEqual(tabSections.atlas.slice(-2).map(n=>n.key),['nodes','relations']);
+  const graph=new Map(['style','ensemble','image','region','book','other'].map(kind=>[kind,{href:kind,kind,label:kind,edges:[]}]));
+  const index=overviewGraph(graph);
+  const root=index.get('#/relations');
+  const members=root.edges.flatMap(e=>index.get(e.href).members);
+  assert.equal(new Set(members).size,graph.size);
+  assert.equal(graph.has('#/relations'),false);
+});
+
+test('独立切换分支不重排共享节点的父级，手动展开可以越过默认层数',()=>{
+  const graph=new Map();
+  const add=(href,...children)=>graph.set(href,{href,label:href,edges:children.map(href=>({href,label:'参考'}))});
+  add('a','b','c');add('b','d');add('c','d','e');add('d','f');add('e');add('f','g');add('g','h');add('h');
+  const branches=new Map();
+  const ids=(depth=3)=>neighborhood(graph,'a',{depth,branches}).nodes.map(n=>n.href).join('');
+  assert.equal(ids(),'abcdef');
+  branches.set('b',false);assert.equal(ids(),'abce');
+  branches.set('b',true);assert.equal(ids(),'abcdef');
+  branches.set('f',true);assert.equal(ids(),'abcdefg');
+  branches.set('f',false);assert.equal(ids(),'abcdef');
+  branches.clear();assert.equal(ids(5),'abcdefgh');
+  assert.equal(ids(1),'abc');
+});
+
+test('透明边距不计入箭头的端点，切圆后使用圆周',()=>{
+  const mask=new Uint8Array(96*96);
+  for(let y=36;y<60;y++)mask.fill(1,y*96+36,y*96+84);
+  const node={r:48,px:0,py:0,mag:1,mask:{mask,x:.25,y:0}};
+  assert.equal(outlinePoint(node).x,12);
+  assert.ok(Math.abs(clearance(node,1,0)-24)<1.5);
+  assert.ok(Math.abs(clearance(node,0,1)-12)<1.5);
+  node.mask=null;
+  assert.equal(clearance(node,1,0),48);
 });

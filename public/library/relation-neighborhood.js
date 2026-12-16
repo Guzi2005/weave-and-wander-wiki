@@ -20,7 +20,7 @@ function adjacent(graph,href,lessImportant){
   return [...distinct.values()].sort((a,b)=>priority(a)-priority(b));
 }
 
-export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit=limit,exclude=[]}={}){
+export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit=limit,exclude=[],branches=new Map()}={}){
   if(!graph.has(focus))return null;
   const first=adjacent(graph,focus,new Set(exclude));
   const pages=Math.max(1,Math.ceil(first.length/limit));
@@ -46,21 +46,50 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
     }
     layer=next;
   }
+  // Keep the original parent of a shared node even when its branch
+  // closes. Otherwise a distant branch immediately reopens the same node.
+  if(branches.size){
+    const byHref=new Map(nodes.map(n=>[n.href,n]));
+    for(const [href,open] of branches){
+      const parent=byHref.get(href);
+      if(!open||!parent||parent.children.length)continue;
+      let added=0;
+      for(const edge of adjacent(graph,href,new Set())){
+        if(seen.has(edge.href))continue;
+        const n=child(parent,edge);
+        byHref.set(n.href,n);
+        if(++added>=secondaryLimit)break;
+      }
+    }
+  }
+  const shown=[];
+  function reveal(n){
+    shown.push(n);
+    const closed=branches.get(n.href)===false;
+    n.expandable=n.children.length>0||adjacent(graph,n.href,new Set()).some(e=>!seen.has(e.href));
+    if(closed)n.children=[];
+    for(const c of n.children)reveal(c);
+  }
+  reveal(root);
+  const retained=new Set(shown);
+  const visibleNodes=nodes.filter(n=>retained.has(n));
   const pairs=new Set(),edges=[];
-  for(const n of nodes){
+  for(const n of visibleNodes){
     for(const c of n.children){
       pairs.add([n.href,c.href].sort().join('\n'));
       edges.push({from:n,to:c,tree:true});
     }
   }
-  const visible=new Map(nodes.map(node=>[node.href,node]));
-  for(const n of nodes)for(const edge of n.edges){
+  const visible=new Map(visibleNodes.map(node=>[node.href,node]));
+  for(const n of visibleNodes)for(const edge of n.edges){
+    if(n.members)continue;
+    if(/^(被关联 · )?收录[在于]本站$/.test(edge.label))continue;
     const target=visible.get(edge.href);
     if(!target||target===n)continue;
     const key=[n.href,target.href].sort().join('\n');
     if(!pairs.has(key)){pairs.add(key);edges.push({from:n,to:target,tree:false});}
   }
-  return {nodes,edges,root,pages,total:first.length};
+  return {nodes:visibleNodes,edges,root,pages,total:first.length};
 }
 
 // 将每个子树的叶节点连续排布，两边分别居中。

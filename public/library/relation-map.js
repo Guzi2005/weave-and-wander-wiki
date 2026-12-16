@@ -1,3 +1,4 @@
+import {overviewGraph} from './relation-overview.js';
 import {illustrate} from './relation-art.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
@@ -19,7 +20,7 @@ const idOf=node=>decodeURIComponent(node.href.split('/').pop());
 
 export async function renderRelationMap({view,el,api,setNavCurrent,params,isStale,token,readOnly}){
   const focus=params.get('focus');
-  setNavCurrent(focus?.startsWith('#/atlas/')?'atlas':'research');
+  setNavCurrent('atlas');
   view.replaceChildren(el('p',{role:'status',text:'正在读取条目关联…'}));
   const [bootstrap,catalog,knowledge,curated,heritage,china,ethnoRegions]=await Promise.all([
     api('/api/library/bootstrap'),api('/api/research'),loadKnowledgeBase(),api('/api/relations'),loadHeritageCatalog(),loadChinaCatalog(),
@@ -37,8 +38,10 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
   function paint(){
     disconnect();
     const graph=buildRelations(bootstrap,resources,knowledge,relations,heritage,china,ethnoRegions,illustrate);
-    const nodes=[...graph.values()];
-    const node=focus?graph.get(focus):nodes.find(n=>n.kind==='ensemble')||nodes[0];
+    const index=focus?graph:overviewGraph(graph);
+    const group=params.get('group');
+    const node=index.get(focus||(group?'#/relations?group='+group:'#/relations'));
+    const nodes=node?.members||[...graph.values()];
     const search=el('input',{type:'search','aria-label':'查找图中条目',placeholder:'搜索名称或档案编号'});
     const results=el('ul',{class:'rel-results'});
     search.oninput=()=>{
@@ -48,8 +51,29 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
       if(q&&!matches.length)results.append(el('li',{text:'没有找到匹配的条目。'}));
     };
     page.replaceChildren(el('header',{},[el('h1',{text:'知识图谱'}),search]),results,notice);
+    if(group||focus)page.firstChild.insertBefore(link('全站总览','#/relations'),search);
     if(!node){page.append(el('p',{text:'当前条目未收录于关系图。'}),link('浏览关系图','#/relations'));return;}
     document.title=node.label+' · 知识图谱';
+    if(!focus){
+      const panel=el('div');
+      search.placeholder=group?'在'+node.title+'中搜索':'搜索全站条目';
+      page.append(panel);
+      mountPanorama(panel,index,node.href);
+      if(group){
+        const list=el('ul',{class:'rel-results'});
+        const next=button('显示更多');
+        let offset=0;
+        next.onclick=()=>{
+          const batch=nodes.slice(offset,offset+60);
+          list.append(...batch.map(n=>el('li',{},[link(n.label,mapHref(n.href))])));
+          offset+=batch.length;
+          next.hidden=offset>=nodes.length;
+        };
+        next.onclick();
+        page.append(list,next);
+      }
+      return;
+    }
     const center=el('div',{class:'rel-center'},[el('small',{text:kind(node)}),el('h2',{text:node.label}),link('打开条目 →',node.href)]);
     const forest=el('div',{class:'rel-forest cu-trees'});
     const viewport=el('section',{class:'rel-scroll',tabindex:0,'aria-label':node.label+'的关系图'},[forest]);

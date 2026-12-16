@@ -465,6 +465,7 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-directory-tile[data-section=motifs]{--tile-paper:#fff599;--tile-ink:#61491e}
 .ap-directory-tile[data-section=colors]{--tile-paper:#9be5de;--tile-ink:#234c52}
 .ap-directory-tile[data-section=nodes]{--tile-paper:#e3adee;--tile-ink:#482a63}
+.ap-directory-tile[data-section=relations]{grid-column:1/-1;--tile-paper:#b7c8f8;--tile-ink:#273767}
 .ap-directory-tile:focus-visible{outline:3px solid currentColor;outline-offset:-5px}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .ap-directory-tile>.ui-line-icon{transition:transform .24s ease}

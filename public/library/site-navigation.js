@@ -110,9 +110,9 @@ function sync(){
   strip.classList.remove('is-revealed');
   const hash=location.hash||'#/',path=hash.split('?')[0];
   const sectionHref=articleContext?.hash===hash?articleContext.section:null;
-  const selected=sectionHref||hash;
+  const selected=path==='#/relations'?path:sectionHref||hash;
   const research=sectionHref?.startsWith('#/research/')||path==='#/research'||path.startsWith('#/research/');
-  const atlas=sectionHref?.startsWith('#/assets')||path==='#/assets'||path==='#/atlas'||path.startsWith('#/atlas/');
+  const atlas=path==='#/relations'||sectionHref?.startsWith('#/assets')||path==='#/assets'||path==='#/atlas'||path.startsWith('#/atlas/');
   const sections=research?researchSections:atlas?tabSections.atlas:[];
   const type=new URLSearchParams(hash.split('?')[1]).get('type');
   const overview=path==='#/research'||((path==='#/assets'||path==='#/archive')&&(!type||type==='all'));
@@ -120,7 +120,7 @@ function sync(){
   strip.setAttribute('aria-label',research?'研究资料目录':'资料形式');
   strip.replaceChildren(...sections.map(section=>{
     const link=sectionLink(section);
-    if(section.href===(sectionHref||(atlas?hash:path))||atlas&&section.key==='atlas'&&path==='#/atlas'||(section.key!=='all'&&(path.startsWith(section.href+'/')||section.key==='techniques'&&path.startsWith('#/research/craft/'))))link.setAttribute('aria-current','page');
+    if(section.href===(atlas?selected:sectionHref||path)||atlas&&section.key==='atlas'&&path==='#/atlas'||(section.key!=='all'&&(path.startsWith(section.href+'/')||section.key==='techniques'&&path.startsWith('#/research/craft/'))))link.setAttribute('aria-current','page');
     return link;
   }));
   for(const link of navigation.querySelectorAll('.wiki-nav-list a')){

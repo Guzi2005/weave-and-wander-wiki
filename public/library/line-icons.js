@@ -53,6 +53,7 @@ const paths={
   check:'<path d="M5 12l5 5l10 -10"/>',
 };
 export function lineIcon(name){
+  if(name==='topology-star-3')return '<img class="ui-line-icon" src="/library/icons/tabler/topology-star-3.svg" width="24" height="24" alt="">';
   if(name==='stripe-fan'||name==='sample-cabinet')
     return `<img class="ui-line-icon" src="/experience/icons/${name}.webp" width="24" height="24" alt="">`;
   const path=paths[name];
