@@ -1,0 +1,44 @@
+{
+  "parameters": {
+    "pattern": "3sep03c",
+    "diameter": 0.049,
+    "tightness": 0.72,
+    "mirror": false,
+    "color": "#a6351c"
+  },
+  "motif": {
+    "id": "3sep03c",
+    "label": "十六瓣花轮",
+    "n": 16,
+    "color": "#a6351c",
+    "step": 3,
+    "points": [
+      [
+        0,
+        100
+      ],
+      [
+        1.16,
+        84
+      ],
+      [
+        1.77,
+        36
+      ],
+      [
+        0.76,
+        76
+      ],
+      [
+        1.6,
+        97
+      ],
+      [
+        2.41,
+        89
+      ]
+    ],
+    "copies": 1
+  },
+  "scaleMetres": 0.1
+}

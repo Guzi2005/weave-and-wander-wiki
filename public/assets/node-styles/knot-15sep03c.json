@@ -1,0 +1,48 @@
+{
+  "parameters": {
+    "pattern": "15sep03c",
+    "diameter": 0.049,
+    "tightness": 0.72,
+    "mirror": false,
+    "color": "#239ead"
+  },
+  "motif": {
+    "id": "15sep03c",
+    "label": "六耳连珠",
+    "n": 6,
+    "color": "#239ead",
+    "step": 1,
+    "points": [
+      [
+        0,
+        100
+      ],
+      [
+        0.19,
+        83
+      ],
+      [
+        -0.14,
+        68
+      ],
+      [
+        -0.24,
+        90
+      ],
+      [
+        0.15,
+        87
+      ],
+      [
+        0.58,
+        62
+      ],
+      [
+        0.9,
+        82
+      ]
+    ],
+    "copies": 1
+  },
+  "scaleMetres": 0.1
+}

@@ -542,6 +542,531 @@
       "image": "/assets/node-styles/simuna-braid.webp",
       "parameters": {},
       "record_id": "WW-EST-002"
+    },
+    {
+      "id": "knot-10sep03a",
+      "group": "knots",
+      "label": "装饰结 · 双层回轮",
+      "image": "/assets/node-styles/knot-10sep03a.webp",
+      "recipe": "/assets/node-styles/knot-10sep03a.json",
+      "parameters": {
+        "pattern": "10sep03a",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#ab4817"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-10sep03b",
+      "group": "knots",
+      "label": "装饰结 · 五叶连环",
+      "image": "/assets/node-styles/knot-10sep03b.webp",
+      "recipe": "/assets/node-styles/knot-10sep03b.json",
+      "parameters": {
+        "pattern": "10sep03b",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#cab137"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-10sep03c",
+      "group": "knots",
+      "label": "装饰结 · 六环相扣",
+      "image": "/assets/node-styles/knot-10sep03c.webp",
+      "recipe": "/assets/node-styles/knot-10sep03c.json",
+      "parameters": {
+        "pattern": "10sep03c",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#ab2856"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-10sep03d",
+      "group": "knots",
+      "label": "装饰结 · 三向心环",
+      "image": "/assets/node-styles/knot-10sep03d.webp",
+      "recipe": "/assets/node-styles/knot-10sep03d.json",
+      "parameters": {
+        "pattern": "10sep03d",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#307e38"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-10sep03e",
+      "group": "knots",
+      "label": "装饰结 · 四瓣尖花",
+      "image": "/assets/node-styles/knot-10sep03e.webp",
+      "recipe": "/assets/node-styles/knot-10sep03e.json",
+      "parameters": {
+        "pattern": "10sep03e",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#b45a18"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-11sep03a",
+      "group": "knots",
+      "label": "装饰结 · 六枚眼形",
+      "image": "/assets/node-styles/knot-11sep03a.webp",
+      "recipe": "/assets/node-styles/knot-11sep03a.json",
+      "parameters": {
+        "pattern": "11sep03a",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#387676"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-11sep03b",
+      "group": "knots",
+      "label": "装饰结 · 八重花弧",
+      "image": "/assets/node-styles/knot-11sep03b.webp",
+      "recipe": "/assets/node-styles/knot-11sep03b.json",
+      "parameters": {
+        "pattern": "11sep03b",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#b86c23"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-11sep03c",
+      "group": "knots",
+      "label": "装饰结 · 七旋卷草",
+      "image": "/assets/node-styles/knot-11sep03c.webp",
+      "recipe": "/assets/node-styles/knot-11sep03c.json",
+      "parameters": {
+        "pattern": "11sep03c",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#4399ad"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-11sep03d",
+      "group": "knots",
+      "label": "装饰结 · 三折圆角",
+      "image": "/assets/node-styles/knot-11sep03d.webp",
+      "recipe": "/assets/node-styles/knot-11sep03d.json",
+      "parameters": {
+        "pattern": "11sep03d",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#956ca9"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-11sep03e",
+      "group": "knots",
+      "label": "装饰结 · 三叶套环",
+      "image": "/assets/node-styles/knot-11sep03e.webp",
+      "recipe": "/assets/node-styles/knot-11sep03e.json",
+      "parameters": {
+        "pattern": "11sep03e",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#924d91"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-15sep03a",
+      "group": "knots",
+      "label": "装饰结 · 七瓣回风",
+      "image": "/assets/node-styles/knot-15sep03a.webp",
+      "recipe": "/assets/node-styles/knot-15sep03a.json",
+      "parameters": {
+        "pattern": "15sep03a",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#1e8399"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-15sep03b",
+      "group": "knots",
+      "label": "装饰结 · 三股回旋",
+      "image": "/assets/node-styles/knot-15sep03b.webp",
+      "recipe": "/assets/node-styles/knot-15sep03b.json",
+      "parameters": {
+        "pattern": "15sep03b",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#007f81"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-15sep03c",
+      "group": "knots",
+      "label": "装饰结 · 六耳连珠",
+      "image": "/assets/node-styles/knot-15sep03c.webp",
+      "recipe": "/assets/node-styles/knot-15sep03c.json",
+      "parameters": {
+        "pattern": "15sep03c",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#239ead"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-15sep03d",
+      "group": "knots",
+      "label": "装饰结 · 六瓣滴形",
+      "image": "/assets/node-styles/knot-15sep03d.webp",
+      "recipe": "/assets/node-styles/knot-15sep03d.json",
+      "parameters": {
+        "pattern": "15sep03d",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#35478b"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-15sep03e",
+      "group": "knots",
+      "label": "装饰结 · 八角星轮",
+      "image": "/assets/node-styles/knot-15sep03e.webp",
+      "recipe": "/assets/node-styles/knot-15sep03e.json",
+      "parameters": {
+        "pattern": "15sep03e",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#1e625b"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-29aug03a",
+      "group": "knots",
+      "label": "装饰结 · 三向菱格",
+      "image": "/assets/node-styles/knot-29aug03a.webp",
+      "recipe": "/assets/node-styles/knot-29aug03a.json",
+      "parameters": {
+        "pattern": "29aug03a",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#b77925"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-29aug03b",
+      "group": "knots",
+      "label": "装饰结 · 六叶盘绕",
+      "image": "/assets/node-styles/knot-29aug03b.webp",
+      "recipe": "/assets/node-styles/knot-29aug03b.json",
+      "parameters": {
+        "pattern": "29aug03b",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#558033"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-29aug03c",
+      "group": "knots",
+      "label": "装饰结 · 五角花星",
+      "image": "/assets/node-styles/knot-29aug03c.webp",
+      "recipe": "/assets/node-styles/knot-29aug03c.json",
+      "parameters": {
+        "pattern": "29aug03c",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#19618c"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-3sep03a",
+      "group": "knots",
+      "label": "装饰结 · 三角云头",
+      "image": "/assets/node-styles/knot-3sep03a.webp",
+      "recipe": "/assets/node-styles/knot-3sep03a.json",
+      "parameters": {
+        "pattern": "3sep03a",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#956aa9"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-3sep03b",
+      "group": "knots",
+      "label": "装饰结 · 三重尖叶",
+      "image": "/assets/node-styles/knot-3sep03b.webp",
+      "recipe": "/assets/node-styles/knot-3sep03b.json",
+      "parameters": {
+        "pattern": "3sep03b",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#ae4823"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-3sep03c",
+      "group": "knots",
+      "label": "装饰结 · 十六瓣花轮",
+      "image": "/assets/node-styles/knot-3sep03c.webp",
+      "recipe": "/assets/node-styles/knot-3sep03c.json",
+      "parameters": {
+        "pattern": "3sep03c",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#a6351c"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-3sep03d",
+      "group": "knots",
+      "label": "装饰结 · 三曲折枝",
+      "image": "/assets/node-styles/knot-3sep03d.webp",
+      "recipe": "/assets/node-styles/knot-3sep03d.json",
+      "parameters": {
+        "pattern": "3sep03d",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#b45e21"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-3sep03e",
+      "group": "knots",
+      "label": "装饰结 · 八耳如意",
+      "image": "/assets/node-styles/knot-3sep03e.webp",
+      "recipe": "/assets/node-styles/knot-3sep03e.json",
+      "parameters": {
+        "pattern": "3sep03e",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#b52736"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-3sep03f",
+      "group": "knots",
+      "label": "装饰结 · 八尖雪花",
+      "image": "/assets/node-styles/knot-3sep03f.webp",
+      "recipe": "/assets/node-styles/knot-3sep03f.json",
+      "parameters": {
+        "pattern": "3sep03f",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#c19821"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-3sep03g",
+      "group": "knots",
+      "label": "装饰结 · 四角星环",
+      "image": "/assets/node-styles/knot-3sep03g.webp",
+      "recipe": "/assets/node-styles/knot-3sep03g.json",
+      "parameters": {
+        "pattern": "3sep03g",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#a42834"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-3sep03h",
+      "group": "knots",
+      "label": "装饰结 · 六角芙蓉",
+      "image": "/assets/node-styles/knot-3sep03h.webp",
+      "recipe": "/assets/node-styles/knot-3sep03h.json",
+      "parameters": {
+        "pattern": "3sep03h",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#147f94"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-3sep03i",
+      "group": "knots",
+      "label": "装饰结 · 四叶尖梢",
+      "image": "/assets/node-styles/knot-3sep03i.webp",
+      "recipe": "/assets/node-styles/knot-3sep03i.json",
+      "parameters": {
+        "pattern": "3sep03i",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#6565a4"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-3sep03k",
+      "group": "knots",
+      "label": "装饰结 · 七瓣风轮",
+      "image": "/assets/node-styles/knot-3sep03k.webp",
+      "recipe": "/assets/node-styles/knot-3sep03k.json",
+      "parameters": {
+        "pattern": "3sep03k",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#bf7b1b"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-3sep03l",
+      "group": "knots",
+      "label": "装饰结 · 五角双星",
+      "image": "/assets/node-styles/knot-3sep03l.webp",
+      "recipe": "/assets/node-styles/knot-3sep03l.json",
+      "parameters": {
+        "pattern": "3sep03l",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#097e88"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-3sep03m",
+      "group": "knots",
+      "label": "装饰结 · 六臂旋结",
+      "image": "/assets/node-styles/knot-3sep03m.webp",
+      "recipe": "/assets/node-styles/knot-3sep03m.json",
+      "parameters": {
+        "pattern": "3sep03m",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#098c84"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-8sep03a",
+      "group": "knots",
+      "label": "装饰结 · 十耳团花",
+      "image": "/assets/node-styles/knot-8sep03a.webp",
+      "recipe": "/assets/node-styles/knot-8sep03a.json",
+      "parameters": {
+        "pattern": "8sep03a",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#ac4a1e"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-8sep03b",
+      "group": "knots",
+      "label": "装饰结 · 八心团花",
+      "image": "/assets/node-styles/knot-8sep03b.webp",
+      "recipe": "/assets/node-styles/knot-8sep03b.json",
+      "parameters": {
+        "pattern": "8sep03b",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#8c472b"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-8sep03c",
+      "group": "knots",
+      "label": "装饰结 · 七瓣菱花",
+      "image": "/assets/node-styles/knot-8sep03c.webp",
+      "recipe": "/assets/node-styles/knot-8sep03c.json",
+      "parameters": {
+        "pattern": "8sep03c",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#a82852"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-8sep03d",
+      "group": "knots",
+      "label": "装饰结 · 五叶花眼",
+      "image": "/assets/node-styles/knot-8sep03d.webp",
+      "recipe": "/assets/node-styles/knot-8sep03d.json",
+      "parameters": {
+        "pattern": "8sep03d",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#a03f1d"
+      },
+      "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "knot-8sep03e",
+      "group": "knots",
+      "label": "装饰结 · 三旋飞环",
+      "image": "/assets/node-styles/knot-8sep03e.webp",
+      "recipe": "/assets/node-styles/knot-8sep03e.json",
+      "parameters": {
+        "pattern": "8sep03e",
+        "diameter": 0.049,
+        "tightness": 0.72,
+        "mirror": false,
+        "color": "#9e3565"
+      },
+      "evidence_status": "装饰图样推定重建"
     }
   ],
   "schema": "ww-node-styles-v1",

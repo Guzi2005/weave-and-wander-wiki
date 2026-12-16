@@ -1,3 +1,4 @@
+import {seatBow} from './knot-contact.js';
 import {applyHatFit,hatPivotY} from './hat-fit.js';
 import {cordBight,piping} from './cord-knot.js';
 import * as T from '../vendor/three/build/three.module.js';
@@ -229,16 +230,18 @@ function makeTie(root,p,side,anchor,thread){
       const step=looseLength*Math.min(1,i-knotEnd)/(48-knotEnd);
       path.push(drop(origin,step));
     }
-    draw(path);
-    const tip=path.at(-1);
-    if(!fringe.length)return;
-    const middle=drop(tip,.024);
-    const end=drop(middle,.04);
-    fringe.forEach((render,i)=>{
-      const a=i*2*PI/fringe.length;
-      render([tip,middle.clone().add(v(.005*sin(a),0,.005*cos(a))),
-        end.clone().addScaledVector(down,.006*cos(3*a)).add(v(.013*sin(a),0,.014*cos(a)))]);
-    });
+    return {path,fed,render(){
+      draw(path);
+      const tip=path.at(-1);
+      if(!fringe.length)return;
+      const middle=drop(tip,.024);
+      const end=drop(middle,.04);
+      fringe.forEach((render,i)=>{
+        const a=i*2*PI/fringe.length;
+        render([tip,middle.clone().add(v(.005*sin(a),0,.005*cos(a))),
+          end.clone().addScaledVector(down,.006*cos(3*a)).add(v(.013*sin(a),0,.014*cos(a)))]);
+      });
+    }};
   };
 }
 
@@ -251,10 +254,10 @@ export function buildYuden(params={}){
   applyHatFit(group,p);
   const sheet=cloth(group,p);
   const thread=new T.MeshStandardMaterial({color:p.cord,side:T.DoubleSide,roughness:.68});
-  const details=[];
+  const details=[],ties=[];
   for(const side of [1,-1]){
     const anchor=sheet.points[indexAt(side===1?slices/4:3*slices/4,rows)];
-    details.push(makeTie(group,p,side,anchor,thread));
+    ties.push(makeTie(group,p,side,anchor,thread));
     if(p.embroidery&&(p.mirror||side===1))details.push(decoration(group,p,sheet.points,side,thread));
   }
   const target=modes.includes(p.mode)?p.mode:'chin';
@@ -265,6 +268,9 @@ export function buildYuden(params={}){
   direction.applyQuaternion(orientation.copy(group.quaternion).invert());
   function draw(){
     sheet.update(weights,sway);
+    const pair=ties.map(tie=>tie(weights,sway,direction));
+    seatBow(pair.map(t=>t.path),.01,pair[0].fed);
+    for(const tie of pair)tie.render();
     for(const update of details)update(weights,sway,direction);
   }
   group.userData.applyHatFit=values=>{

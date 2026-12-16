@@ -1,0 +1,48 @@
+{
+  "parameters": {
+    "pattern": "10sep03c",
+    "diameter": 0.049,
+    "tightness": 0.72,
+    "mirror": false,
+    "color": "#ab2856"
+  },
+  "motif": {
+    "id": "10sep03c",
+    "label": "六环相扣",
+    "n": 6,
+    "color": "#ab2856",
+    "step": 1,
+    "points": [
+      [
+        0,
+        95
+      ],
+      [
+        0.33,
+        81
+      ],
+      [
+        0.16,
+        49
+      ],
+      [
+        -0.15,
+        60
+      ],
+      [
+        0.06,
+        78
+      ],
+      [
+        0.69,
+        59
+      ],
+      [
+        0.86,
+        82
+      ]
+    ],
+    "copies": 1
+  },
+  "scaleMetres": 0.1
+}

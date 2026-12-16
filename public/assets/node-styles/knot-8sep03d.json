@@ -1,0 +1,52 @@
+{
+  "parameters": {
+    "pattern": "8sep03d",
+    "diameter": 0.049,
+    "tightness": 0.72,
+    "mirror": false,
+    "color": "#a03f1d"
+  },
+  "motif": {
+    "id": "8sep03d",
+    "label": "五叶花眼",
+    "n": 5,
+    "color": "#a03f1d",
+    "step": 2,
+    "points": [
+      [
+        0,
+        97
+      ],
+      [
+        0.3,
+        82
+      ],
+      [
+        0.03,
+        63
+      ],
+      [
+        -0.18,
+        81
+      ],
+      [
+        0.33,
+        92
+      ],
+      [
+        0.88,
+        34
+      ],
+      [
+        1.48,
+        22
+      ],
+      [
+        1.93,
+        63
+      ]
+    ],
+    "copies": 1
+  },
+  "scaleMetres": 0.1
+}

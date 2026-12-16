@@ -11,7 +11,7 @@ test('static CSP permits local GLB object URLs without widening script sources',
     assert.equal(response.status, 200);
     const directives = Object.fromEntries(response.headers.get('content-security-policy')
       .split(';').map(part => part.trim().split(/\s+/)).map(([key, ...values]) => [key, values]));
-    assert.deepEqual(directives['img-src'], ["'self'", 'data:', 'blob:']);
+    assert.deepEqual(directives['img-src'], ["'self'", 'data:', 'blob:', 'https://www.knotplot.com/deco/t0/']);
     assert.deepEqual(directives['connect-src'], ["'self'", 'blob:']);
     assert.deepEqual(directives['script-src'], ["'self'"]);
   } finally {

@@ -15,11 +15,11 @@ export function stopperGeometry(radius){
 // Opposite ends pass under the other bight before turning through the centre.
 // Coordinates are in cord diameters, with +z pointing away from the wearer.
 export function cordBight(sign,diameter,loop=1){
-  const lane=sign*.58;
-  return [[1.65,.2,1],[.1,.1,2+lane],[-2,1.65,2.6],
+  const lane=sign*.52;
+  return [[1.4,.2,1],[.1,.1,1.85+lane],[-2,1.65,2.6],
     [-5.8*loop,2.45*loop,3.3],[-7.1*loop,.7,4.15],[-5.3*loop,-.5,4.4],
-    [-1.3,-.34,4.25],[.45,.58,4.2-lane],[1.35,.12,5.3],
-    [.95,-1.12,5.65],[-.75,-1.33,5.6+lane],[-2,-2.7,5]]
+    [-1.3,-.34,4.25],[.45,.58,3.73-lane],[1.35,.12,4.5],
+    [.95,-1.12,4.7],[-.75,-1.33,4.85+lane],[-2,-2.7,4.32]]
     .map(([x,y,z])=>new T.Vector3(x*sign,y,z).multiplyScalar(diameter));
 }
 

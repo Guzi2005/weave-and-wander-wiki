@@ -153,7 +153,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
         el('span',{text:row.title})
       ]))
     ]);
-    page.append(el('h2',{text:'技艺'}),windows(techniques),
+    page.append(el('h2',{text:'技艺'}),windows(techniques.filter(row=>!row.parent)),
       el('section',{'data-ai-section':'techniques:clothing'},[
         el('h2',{text:'服饰类别'}),windows(directoryClothing)
       ]),el('h2',{text:'目录'}),el('div',{class:'ich-directory-cards'},[

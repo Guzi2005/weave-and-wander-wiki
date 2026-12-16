@@ -1,0 +1,48 @@
+{
+  "parameters": {
+    "pattern": "15sep03b",
+    "diameter": 0.049,
+    "tightness": 0.72,
+    "mirror": false,
+    "color": "#007f81"
+  },
+  "motif": {
+    "id": "15sep03b",
+    "label": "三股回旋",
+    "n": 3,
+    "color": "#007f81",
+    "step": 2,
+    "points": [
+      [
+        0,
+        96
+      ],
+      [
+        0.24,
+        75
+      ],
+      [
+        0.3,
+        31
+      ],
+      [
+        0.18,
+        51
+      ],
+      [
+        0.45,
+        68
+      ],
+      [
+        1.15,
+        35
+      ],
+      [
+        1.71,
+        54
+      ]
+    ],
+    "copies": 1
+  },
+  "scaleMetres": 0.1
+}

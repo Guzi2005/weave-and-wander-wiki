@@ -1,0 +1,48 @@
+{
+  "parameters": {
+    "pattern": "11sep03b",
+    "diameter": 0.049,
+    "tightness": 0.72,
+    "mirror": false,
+    "color": "#b86c23"
+  },
+  "motif": {
+    "id": "11sep03b",
+    "label": "八重花弧",
+    "n": 8,
+    "color": "#b86c23",
+    "step": 2,
+    "points": [
+      [
+        0,
+        87
+      ],
+      [
+        0.44,
+        100
+      ],
+      [
+        1,
+        66
+      ],
+      [
+        0.8,
+        39
+      ],
+      [
+        0.46,
+        68
+      ],
+      [
+        1.2,
+        96
+      ],
+      [
+        1.64,
+        93
+      ]
+    ],
+    "copies": 1
+  },
+  "scaleMetres": 0.1
+}

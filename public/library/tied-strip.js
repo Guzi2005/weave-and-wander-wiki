@@ -53,7 +53,8 @@ export function tiedStrip({wrap,right,out,down,width,span,length,style}){
   const rightTail=tail(1,rows.at(-1));
   tailCenters.push({row:rows.length-1,direction:1,centers:rightTail});
   rows.push(...rightTail.slice(1));
-  let previous;
+  let previous,previousTangent;
+  const transport=new T.Quaternion();
   const frames=rows.map((center,i)=>{
     const tangent=rows[Math.min(i+1,rows.length-1)].clone().sub(rows[Math.max(0,i-1)]).normalize();
     const wrapRow=i>=wrapStart&&i<=wrapEnd;
@@ -70,14 +71,21 @@ export function tiedStrip({wrap,right,out,down,width,span,length,style}){
     if(!wrapRow)across.addScaledVector(out,twist);
     across.addScaledVector(tangent,-across.dot(tangent));
     if(previous&&!wrapRow){
-      const carried=previous.clone().addScaledVector(tangent,-previous.dot(tangent));
+      // Rotate the preceding material frame through the bend. Projecting
+      // the old axis can collapse it to zero at a sharp turn.
+      transport.setFromUnitVectors(previousTangent,tangent);
+      const carried=previous.clone().applyQuaternion(transport);
       if(across.dot(carried)<0)across.negate();
-      across.lerp(carried,centerPass?.27:.65);
+      // Limit twist per sample at the throat, including transitions
+      // between the upright loop and the free hanging tail.
+      const angle=carried.angleTo(across);
+      const blend=Math.min(centerPass?.73:.35,.32/Math.max(angle,1e-6));
+      across.lerp(carried,1-blend);
     }
     if(across.lengthSq()<1e-8)across.crossVectors(tangent,out);
     across.normalize();
     if(previous&&previous.dot(across)<0)across.negate();
-    previous=across;
+    previous=across;previousTangent=tangent;
     const normal=tangent.clone().cross(across).normalize();
     const compression=wrapRow?1:centerPass&&!onTail?.62:onTail?.55+.45*T.MathUtils.smoothstep(Math.abs(offset.dot(down)),width*.5,width*1.8):.47+.62*pinch;
     const facing=normal.dot(out);

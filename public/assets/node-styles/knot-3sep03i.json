@@ -1,0 +1,44 @@
+{
+  "parameters": {
+    "pattern": "3sep03i",
+    "diameter": 0.049,
+    "tightness": 0.72,
+    "mirror": false,
+    "color": "#6565a4"
+  },
+  "motif": {
+    "id": "3sep03i",
+    "label": "四叶尖梢",
+    "n": 4,
+    "color": "#6565a4",
+    "step": 1,
+    "points": [
+      [
+        0,
+        51
+      ],
+      [
+        0.14,
+        42
+      ],
+      [
+        0.49,
+        98
+      ],
+      [
+        0.23,
+        64
+      ],
+      [
+        0.51,
+        55
+      ],
+      [
+        0.84,
+        39
+      ]
+    ],
+    "copies": 1
+  },
+  "scaleMetres": 0.1
+}

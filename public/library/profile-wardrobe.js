@@ -1,3 +1,4 @@
+import {ornaments} from './knot-patterns.js';
 import {createBraidMotion} from './braid-motion.js';
 import {ukrainianCloth} from './ukrainian-cloth.js';
 import {ties as pastladTies} from './pastlad.js';
@@ -726,6 +727,10 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
           : '')
         + choicesHTML('bracelet', '民族手串', [['none', '无'], ['ainu-bracelet', '阿伊努玻璃珠手串']], 'none')
         + choicesHTML('pendant', '民族挂件', [['none', '无'], ['deang-aigala', '德昂族爱情之眼（艾格拉）']], 'none')
+        + '<fieldset class="pw-group"><legend>绳结挂饰</legend><select aria-label="装饰结" data-pw-ornament><option value="none">选择图样</option>'
+        + ornaments.map(o=>'<option value="knot-'+o.id+'" '+(state.pendant==='knot-'+o.id?'selected':'')+'>'+o.label+' · '+o.id+'</option>').join('')+'</select></fieldset>'
+        + (state.pendant?.startsWith('knot-') ? swatchesHTML('knotColor','绳色',['#962633','#b97323','#204e55','#35285c'],ornaments.find(o=>'knot-'+o.id===state.pendant)?.color)
+          + rangeHTML('knotDiameter','绳径',.024,.075,.001,.049) : '')
         + (state.pendant === 'deang-aigala'
           ? choicesHTML('pendantPreset', '三台山预设', AIGALA_PENDANT_PRESETS, AIGALA_PENDANT_PRESETS[0][0])
           : '');
@@ -875,6 +880,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       +(state.simunaRed==='on'||state.simunaMulti==='on'?rangeHTML('beadSize','珠径倍率',.75,1.4,.05,1)+rangeHTML('drop','珠串垂度',.86,1.15,.01,1):'');
   }
 
+  panelHost.addEventListener('change',e=>{if(e.target.matches('[data-pw-ornament]'))setField('pendant',e.target.value);});
   function setField(key, val) {
     if(key==='pastladTie'){
       const preset=pastladTies.find(([id])=>id===val)[2];

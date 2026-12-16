@@ -1133,3 +1133,19 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
   .rm-shell:has(.world-directory)>.rm-sidebar{order:1}
   .world-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.15rem .35rem}
 }
+
+.knot-desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,22%) minmax(125px,16%);gap:2rem;align-items:start;margin:2rem 0}
+[data-knot-stage]{height:clamp(330px,58vh,680px);min-width:0;cursor:grab}
+[data-knot-stage] canvas{width:100%;height:100%;touch-action:none;display:block}
+.knot-options,.knot-desk aside{display:grid;gap:1rem;font:14px/1.6 var(--sans)}
+.knot-desk aside[hidden]{display:none}
+.knot-desk aside img{width:100%;max-width:160px}
+.knot-desk aside img[hidden]{display:none}
+.knot-options label{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:6px}
+.knot-options :is(select,button){font:inherit;color:var(--ink);border:0;border-bottom:1px solid var(--line-dark);padding:5px;background:transparent;max-width:100%;cursor:pointer}
+.knot-options button{margin-right:.7em}
+.knot-options input{accent-color:var(--teal,#147c70)}
+.knot-options input[type=range]{width:100%}
+.knot-options output{font-variant-numeric:tabular-nums}
+@media(max-width:850px){.knot-desk{grid-template-columns:minmax(0,1fr) 28%;gap:1rem}[data-knot-stage]{grid-column:1/-1;height:42vh}}
+@media(max-width:600px){.knot-desk{grid-template-columns:minmax(0,1fr)}.knot-options,.knot-desk aside{padding-right:3.25rem}.knot-desk aside{gap:.25rem}.knot-desk aside p{margin:.25rem 0}}

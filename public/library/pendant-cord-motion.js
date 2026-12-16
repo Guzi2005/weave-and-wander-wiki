@@ -83,10 +83,10 @@ export function neckCordMotion(meshes,profile,pivot){
 
 // Collision sites on the woven face move rigidly with the knot. Tail sites
 // stay in spine coordinates and follow the independently simulated branches.
-export function pendantContacts(cord,rig,scale,mesh,tails){
+function eyeSites(rig,scale){
   const {eyeCenterY,design,activeCorners}=rig.layout;
   const outline=eyeVertices(design.eye);
-  const sites=[],matrix=new T.Matrix4(),p=vec();
+  const sites=[];
   const add=(x,y,r)=>sites.push({local:new T.Vector3(x*.01,eyeCenterY+y*.01,0),radius:r});
   for(const [i,[x,y]] of outline.entries()){
     if(activeCorners.has(i))add(x,y,design.pompoms.radius*.01*scale);
@@ -95,6 +95,10 @@ export function pendantContacts(cord,rig,scale,mesh,tails){
     for(let j=1;j<=rows;j++)for(let k=0;k<j;k++)add((x*(j-k)+bx*k)/rows,(y*(j-k)+by*k)/rows,.012);
   }
   add(0,0,.012);
+  return sites;
+}
+export function pendantContacts(cord,rig,scale,mesh,tails){
+  const sites=rig.sites??eyeSites(rig,scale),matrix=new T.Matrix4(),p=vec();
   // Correct the shared knot, so the two cords follow the rigid woven
   // face when it rides over a button, embroidery or a projecting hem.
   function fit(knot,profile){

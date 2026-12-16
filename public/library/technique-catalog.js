@@ -7,6 +7,8 @@ export const divisions = [
 ];
 
 export const techniques = [
+  {id:'knotting',title:'结艺',regions:[],ethnicities:[],cover:'/assets/node-styles/knotting.webp'},
+  {id:'chinese-knotting',title:'中国结',parent:'knotting',regions:['world-156'],ethnicities:[],cover:'/assets/node-styles/knotting.webp'},
   {id:'yanchuan-buduihua', title:'陕北延川布堆画补丁艺术', regions:['610622'], ethnicities:[],
    cover:'/experience/icons/cut-print.webp', caption:'工坊插画据延川布堆画鼠形作品转绘。',
    studio:'非遗天才妈妈延川布堆画布梦想工坊', account:'3880829847',

@@ -1,0 +1,52 @@
+{
+  "parameters": {
+    "pattern": "10sep03a",
+    "diameter": 0.049,
+    "tightness": 0.72,
+    "mirror": false,
+    "color": "#ab4817"
+  },
+  "motif": {
+    "id": "10sep03a",
+    "label": "双层回轮",
+    "n": 10,
+    "color": "#ab4817",
+    "step": 3,
+    "points": [
+      [
+        0,
+        100
+      ],
+      [
+        0.6,
+        85
+      ],
+      [
+        1.8,
+        52
+      ],
+      [
+        3,
+        33
+      ],
+      [
+        3.9,
+        54
+      ],
+      [
+        3.53,
+        82
+      ],
+      [
+        3.4,
+        100
+      ],
+      [
+        3.2,
+        93
+      ]
+    ],
+    "copies": 1
+  },
+  "scaleMetres": 0.1
+}

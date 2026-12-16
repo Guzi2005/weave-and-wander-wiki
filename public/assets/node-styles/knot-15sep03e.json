@@ -1,0 +1,44 @@
+{
+  "parameters": {
+    "pattern": "15sep03e",
+    "diameter": 0.049,
+    "tightness": 0.72,
+    "mirror": false,
+    "color": "#1e625b"
+  },
+  "motif": {
+    "id": "15sep03e",
+    "label": "八角星轮",
+    "n": 8,
+    "color": "#1e625b",
+    "step": 2,
+    "points": [
+      [
+        0,
+        100
+      ],
+      [
+        0.43,
+        76
+      ],
+      [
+        1.38,
+        43
+      ],
+      [
+        1.66,
+        62
+      ],
+      [
+        1,
+        75
+      ],
+      [
+        1.62,
+        74
+      ]
+    ],
+    "copies": 1
+  },
+  "scaleMetres": 0.1
+}

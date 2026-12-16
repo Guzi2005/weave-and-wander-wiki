@@ -1,0 +1,44 @@
+{
+  "parameters": {
+    "pattern": "15sep03a",
+    "diameter": 0.049,
+    "tightness": 0.72,
+    "mirror": false,
+    "color": "#1e8399"
+  },
+  "motif": {
+    "id": "15sep03a",
+    "label": "七瓣回风",
+    "n": 7,
+    "color": "#1e8399",
+    "step": 1,
+    "points": [
+      [
+        0,
+        95
+      ],
+      [
+        0.09,
+        100
+      ],
+      [
+        0.04,
+        80
+      ],
+      [
+        0.64,
+        54
+      ],
+      [
+        1.19,
+        71
+      ],
+      [
+        0.82,
+        76
+      ]
+    ],
+    "copies": 1
+  },
+  "scaleMetres": 0.1
+}

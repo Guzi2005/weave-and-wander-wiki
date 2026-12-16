@@ -1,3 +1,4 @@
+import {seatBow} from './knot-contact.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {hatPivotY} from './hat-fit.js';
 import {cordBight,piping} from './cord-knot.js';
@@ -124,8 +125,9 @@ export function winterTies(group,p,fold){
           path[i].x+=side*.014*Math.sin(u*Math.PI)*unroll;
         }
       }
-      draw(path);
     }
+    seatBow(cords.map(c=>c.path),diameter,feed);
+    for(const cord of cords)cord.draw(cord.path);
     return true;
   }
   return {pin,unpin,update};

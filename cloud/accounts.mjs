@@ -120,7 +120,8 @@ const hatRanges = new Map([
 function validHatField(key, value) {
   if (key==='fezStyle') return value==='fes' || value==='naoussa';
   if (key==='fezTassel') return value==='on' || value==='off';
-  if (key==='tasselTieColor'||key==='fezSilk') return typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value);
+  if (key==='knotDiameter') return Number.isFinite(value)&&value>=.024&&value<=.075;
+  if (key==='knotColor'||key==='tasselTieColor'||key==='fezSilk') return typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value);
   const range = hatRanges.get(key);
   return !range || (Number.isFinite(value) && value>=range[0] && value<=range[1]);
 }
@@ -137,7 +138,7 @@ const wardrobeKeys = new Set([
   'top', 'topColor', 'bottom', 'bottomColor', 'shoes', 'shoesColor',
   'pastladTie','pastlad_instep', 'pastlad_shoeLength', 'pastlad_toe', 'pastlad_toeHeight', 'pastlad_quarter', 'pastlad_thickness', 'pastlad_gathers', 'pastlad_pleatDepth', 'pastlad_strap', 'pastlad_height', 'pastlad_turns', 'waistKnot', 'waistColor', 'sockLength', 'sockColor',
   'braidStyle', 'crownProfile', 'hat', 'hatColor', 'fezTassel', 'fezSilk', 'fezStyle', 'yudenMode', 'buryatPreset', 'tasselColor', 'tasselStyle', 'tasselFlaps', 'tasselLength', 'tasselFurTurn', 'tasselEarCut', 'tasselEarOffset', 'tasselEarDepth', 'headband', 'headbandColor', 'headbandAccent', 'norseLook',
-  'pendant', 'pendantPreset', 'bracelet', 'garmentPreset', 'pleatedPreset', 'estonianFabric', 'estonianBelt', 'estonianThread', 'estonianFlower', 'estonianSleeve',
+  'pendant', 'pendantPreset', 'knotColor', 'knotDiameter', 'bracelet', 'garmentPreset', 'pleatedPreset', 'estonianFabric', 'estonianBelt', 'estonianThread', 'estonianFlower', 'estonianSleeve',
   'legWarmers', 'legWarmerColor', 'umbrella', 'umbrellaColor', 'umbrellaOpen',
   ...adminWardrobeKeys,
 ]);

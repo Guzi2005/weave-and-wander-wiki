@@ -1,3 +1,4 @@
+import {knotEditors} from './knot-page.js';
 import {sourceStyles} from './source-styles.js';
 import {lhasaHatDefaults} from './lhasa-hat.js';
 import {textileEditors,textileFamily} from './textile-nodes.js';
@@ -63,6 +64,7 @@ import {estonianEditors} from './estonian-page.js';
 import {buryatEditors} from './buryat-page.js';
 import {waistBandPage,mountWaistBand} from './waist-band.js';
 const nodeEditors=new Map([
+  ...knotEditors,
   ['waist-band',{page:waistBandPage,mount:mountWaistBand}],
   ...textileEditors,
   ...buryatEditors,
@@ -169,6 +171,8 @@ export function createAssetItems(data){
   if(glasses.length)items.push({id:'node-eyewear',kind:'nodes',title:'眼镜',cover:'/assets/node-styles/eyewear-family.webp',children:glasses});
   const modernAccessories=items.filter(item=>item.group==='modern-accessories');
   if(modernAccessories.length)items.push({id:'node-modern-accessories',kind:'nodes',title:'现代配饰',cover:'/assets/node-styles/modern-accessories-family.webp',children:modernAccessories});
+  const knots=items.filter(item=>item.group==='knots');
+  if(knots.length)items.push({id:'node-knots',kind:'nodes',title:'绳结',cover:'/assets/node-styles/knots-family.webp',children:knots});
   const ethnicPendants=items.filter(item=>item.group==='ethnic-pendants');
   if(ethnicPendants.length)items.push({id:'node-ethnic-pendants',kind:'nodes',title:'民族挂件',cover:'/assets/node-styles/ethnic-pendants-family.webp',children:ethnicPendants});
   const ethnicAccessories=items.filter(item=>item.group==='ethnic-accessories');
@@ -681,6 +685,7 @@ export function createAssetPreview(data){
     if (item.group==='footwear') path.push(['鞋履',assetHref('node-footwear')]);
     if (item.group==='skirts') path.push(['半身裙',assetHref('node-skirts')]);
     if (item.group==='garment-patterns') path.push(['服装版型',assetHref('node-garment-patterns')]);
+    if (item.group==='knots') path.push(['绳结',assetHref('node-knots')]);
     if (item.group==='ethnic-pendants') path.push(['民族挂件',assetHref('node-ethnic-pendants')]);
     if (item.group==='ethnic-accessories') path.push(['民族配饰',assetHref('node-ethnic-accessories')]);
     if(parent&&item.kind!=='books'&&parent.id!==book?.id)path.push([parent.title,assetHref(parent.id)]);

@@ -1,0 +1,36 @@
+{
+  "parameters": {
+    "pattern": "3sep03g",
+    "diameter": 0.049,
+    "tightness": 0.72,
+    "mirror": false,
+    "color": "#a42834"
+  },
+  "motif": {
+    "id": "3sep03g",
+    "label": "四角星环",
+    "n": 4,
+    "color": "#a42834",
+    "step": 1,
+    "points": [
+      [
+        0,
+        100
+      ],
+      [
+        0.13,
+        78
+      ],
+      [
+        0.51,
+        42
+      ],
+      [
+        0.85,
+        72
+      ]
+    ],
+    "copies": 2
+  },
+  "scaleMetres": 0.1
+}

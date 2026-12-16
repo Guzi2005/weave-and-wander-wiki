@@ -1,0 +1,48 @@
+{
+  "parameters": {
+    "pattern": "3sep03k",
+    "diameter": 0.049,
+    "tightness": 0.72,
+    "mirror": false,
+    "color": "#bf7b1b"
+  },
+  "motif": {
+    "id": "3sep03k",
+    "label": "七瓣风轮",
+    "n": 7,
+    "color": "#bf7b1b",
+    "step": 1,
+    "points": [
+      [
+        0,
+        100
+      ],
+      [
+        0.38,
+        78
+      ],
+      [
+        0.5,
+        54
+      ],
+      [
+        0.99,
+        24
+      ],
+      [
+        1.6,
+        15
+      ],
+      [
+        1.55,
+        39
+      ],
+      [
+        0.61,
+        83
+      ]
+    ],
+    "copies": 1
+  },
+  "scaleMetres": 0.1
+}
