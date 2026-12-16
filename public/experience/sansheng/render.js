@@ -1,6 +1,6 @@
 import {domain,vertex,edgeKnots,compose,point} from './symmetry.js';
 import {cats,specimen,printLayers} from './collection.js';
-import {chain,parsePattern,ruleSettings} from './recipe.js';
+import {chain,parsePattern,ruleSettings,scopeAt} from './recipe.js';
 
 const paths={
   bud:[
@@ -59,19 +59,21 @@ function transform(n,angle=n.angle,x=n.x,y=n.y){
 }
 export function instances(recipe,stopAt,root,motion,tile){
   const {byId,tiles}=chain(recipe),list=[];
-  let local;
-  function walk(id,m,opacity=1){
+  function walk(id,m,opacity=1,inherited){
+    const scoped=byId.get(id).scope;
+    const style=scoped?{...inherited,...scoped}:inherited;
+    if(scoped?.local&&inherited?.local)style.local=scoped.local.map(i=>inherited.local[i]??i);
     const n=byId.get(id);
     const t=motion?.(id)??1;
     if(n.id===stopAt||n.op==='motif'){
-      const source=local&&n.op==='motif'?{...n,local}:n;
+      const source=n.op==='motif'&&style?{...n,local:style.local,scope:style}:n;
       if(t>0)list.push(motion?{n:source,m,opacity:opacity*t}:{n:source,m});
       return;
     }
     if(n.op==='merge'){
-      walk(n.inputs[0],m,opacity);
+      walk(n.inputs[0],m,opacity,style);
       const shifted=t===1||byId.get(n.inputs[1]).catIndex!==undefined?m:compose(m,[1,0,0,1,18*(1-t),0]);
-      walk(n.inputs[1],shifted,opacity*(.65+.35*t));return;
+      walk(n.inputs[1],shifted,opacity*(.65+.35*t),style);return;
     }
     if(n.op==='pose'){
       // The first branch moves the seed. Further copies enter on their own cue.
@@ -79,10 +81,7 @@ export function instances(recipe,stopAt,root,motion,tile){
       if(n.catIndex>0)opacity*=Math.min(1,t*5);
       const a=t===1?transform(n):transform({...n,size:100+(n.size-100)*t,flip:false},n.angle*t,n.x*t,n.y*t);
       if(t!==1&&n.flip){a[0]*=1-2*t;a[1]*=1-2*t}
-      const previous=local;
-      if(n.local&&t>0)local=previous?n.local.map(i=>previous[i]??i):n.local;
-      walk(n.inputs[0],compose(m,a),opacity);
-      local=previous;return;
+      walk(n.inputs[0],compose(m,a),opacity,style);return;
     }
     if(n.op==='scatter'){
       const input=byId.get(n.inputs[0]);
@@ -95,7 +94,7 @@ export function instances(recipe,stopAt,root,motion,tile){
         if(!k&&i)return;
         for(const x of offsets(u*100))for(const y of offsets(v*100)){
           const a=transform(n,0,x*k,y*k);
-          walk(input.id,compose(m,a),opacity*(i?k:1));
+          walk(input.id,compose(m,a),opacity*(i?k:1),style);
         }
       });
       return;
@@ -105,7 +104,7 @@ export function instances(recipe,stopAt,root,motion,tile){
       if(!k&&i)continue;
       const a=n.angle*Math.min(1,t*n.copies)+360*(i?i-1+k:0)/n.copies;
       const distance=n.distance*Math.min(1,t*n.copies);
-      walk(n.inputs[0],compose(m,transform(n,a,Math.sin(a*Math.PI/180)*distance,-Math.cos(a*Math.PI/180)*distance)),opacity*(i?k:1));
+      walk(n.inputs[0],compose(m,transform(n,a,Math.sin(a*Math.PI/180)*distance,-Math.cos(a*Math.PI/180)*distance)),opacity*(i?k:1),style);
     }
   }
   function start(id,owner){
@@ -133,11 +132,13 @@ export function outline(d,tile){
   }
   return path.join('')+'Z';
 }
-export function layout(recipe,node){
-  const {plane,color,fabric,byId}=chain(recipe),tile=node||plane;
+export function layout(recipe,node,parent){
+  const {plane,byId}=chain(recipe),tile=node||plane;
+  const scope=parent?{...parent,...tile.scope}:scopeAt(recipe,tile.id);
+  const {color,fabric}=scope;
   if(tile.op==='stitch'){
     const width=tile.period,height=width*tile.aspect/100,vertical=tile.axis==='y';
-    const children=tile.inputs.map(id=>layout(recipe,byId.get(id)));
+    const children=tile.inputs.map(id=>layout(recipe,byId.get(id),scope));
     const ratio=tile.ratio/100,edge=(1-ratio)/(tile.frame?2:1);
     const sections=[];
     function section(index,start,size,mirror=false){
@@ -151,16 +152,18 @@ export function layout(recipe,node){
     return {width,height,tile,color,fabric,children,sections,stride:1,d:domain(vertical&&children.every(c=>c.d.band)?'f1':'p1')};
   }
   const d=domain(tile.rule),pieces=instances(recipe,null,tile.inputs[0],null,tile);
-  const stride=color.step?color.cycle:1;
+  const gcd=(a,b)=>b?gcd(b,a%b):a;
+  const stride=[color,...pieces.map(({n})=>n.scope?.color)].reduce((a,c)=>
+    c?.step?a*c.cycle/gcd(a,c.cycle):a,1);
   const width=tile.period*stride,height=tile.period*d.h*tile.aspect/100;
   const contour=outline(d,tile);
-  const tileArt=pieces.map(({n,m})=>({paths:shapes(n),ink:n.ink,m:compose([d.radius/100,0,0,d.radius/100,...d.s],m)}));
-  return {width,height,d,tile,color,fabric,contour,tileArt,stride};
+  const tileArt=pieces.map(({n,m})=>({paths:shapes(n),ink:n.ink,color:n.scope?.color||color,fabric:n.scope?.fabric||fabric,m:compose([d.radius/100,0,0,d.radius/100,...d.s],m)}));
+  return {width,height,d,tile,color,fabric,contour,tileArt,stride,mixed:tileArt.some(a=>a.fabric!==fabric)};
 }
 // Emit one exact horizontal colour period. Neighbours crossing the crop are
 // repeated on the opposite side, including the half-row of a triangular grid.
-export function cellPhase({tile,color,d},index,col){
-  const phase=((col*color.step+index)%color.cycle+color.cycle)%color.cycle;
+export function cellPhase({tile,color,d},index,col,ink=color){
+  const phase=((col*ink.step+index)%ink.cycle+ink.cycle)%ink.cycle;
   const v=tile.settings?.[tile.rule];
   if(!v)return phase;
   const [a,b,c,e]=d.group[index];
@@ -176,9 +179,12 @@ function cells(spec,draw){
       const [x,y]=point(m,d.s);
       if(col+x<-.83||col+x>stride+.83||row*d.h+y<-.83||row*d.h+y>d.h+.83)return;
       const phase=cellPhase(spec,index,col);
-      draw(compose([1,0,0,1,col,row*d.h],m),phase);
+      draw(compose([1,0,0,1,col,row*d.h],m),phase,index,col);
     });
   }
+}
+export function ground(color,phase){
+  return color.palette[color.alternate&&phase%2?4:0];
 }
 export function layerInk(p,slot,ink,phase,base){
   if(typeof slot==='string')return slot;
@@ -205,23 +211,61 @@ export function patternDefs(spec,id='tile'){
     }).join('');
     return defs+`<defs><pattern id="${id}" width="${width}" height="${height}" patternUnits="userSpaceOnUse"><rect width="${width}" height="${height}" fill="${p[0]}"/>${panels}</pattern></defs>`;
   }
+  const textures=new Map(),units=new Map();
+  function texture(f,scale=1){
+    if(f.kind==='paper'||!f.amount)return '';
+    const key=[f.kind,f.amount,f.grain,scale].join('/');
+    if(!textures.has(key)){
+      const name=id+'grain'+textures.size;
+      const w=width/Math.round(width/(f.grain*2))/scale,h=height/Math.round(height/(f.grain*2))/scale;
+      const lines=weave(f).map(([stroke,path])=>`<path stroke="${stroke}" d="${path}"/>`).join('');
+      textures.set(key,{name,svg:`<pattern id="${name}" width="${w}" height="${h}" viewBox="0 0 8 8" preserveAspectRatio="none" patternUnits="userSpaceOnUse">${lines}</pattern>`});
+    }
+    return `fill="url(#${textures.get(key).name})" opacity="${f.amount/130}"`;
+  }
   let content='';
-  cells(spec,(m,phase)=>{content+=`<use href="#${id}u${phase}" transform="${matrix(m)}"/>`});
-  const art=Array.from({length:color.cycle},(_,phase)=>{
-    const fill=color.alternate&&phase%2?p[4]:p[0];
-    return `<g id="${id}u${phase}"><path d="${contour}" fill="${fill}" stroke="${fill}" stroke-width="0.003"/>
-    <g clip-path="url(#${id}clip)">${tileArt.map(a=>`<g transform="${matrix(a.m)}">${a.paths.map(({path,slot})=>`<path d="${path}" fill="${layerInk(p,slot,a.ink,phase,fill)}"/>`).join('')}</g>`).join('')}</g>
-    ${tile.line?`<path d="${contour}" stroke="${p[3]}" stroke-linejoin="round" stroke-width="${tile.line/250}" fill="none"/>`:''}</g>`;
-  }).join('');
-  const texture=weave(fabric);
-  const grain=width/Math.round(width/(fabric.grain*2)),gh=height/Math.round(height/(fabric.grain*2));
-  return `<defs><clipPath id="${id}clip"><path d="${contour}"/></clipPath>${art}
-    <pattern id="${id}grain" width="${grain}" height="${gh}" viewBox="0 0 8 8" preserveAspectRatio="none" patternUnits="userSpaceOnUse">${texture.map(([stroke,path])=>`<path stroke="${stroke}" d="${path}"/>`).join('')}</pattern>
-    <pattern id="${id}" width="${width}" height="${height}" patternUnits="userSpaceOnUse"><rect width="${width}" height="${height}" fill="${p[0]}"/><g transform="scale(${tile.period} ${height/d.h})">${content}</g>${texture.length?`<rect width="${width}" height="${height}" fill="url(#${id}grain)" opacity="${fabric.amount/130}"/>`:''}</pattern></defs>`;
+  cells(spec,(m,phase,index,col)=>{
+    const phases=tileArt.map(a=>cellPhase(spec,index,col,a.color));
+    const key=[phase,...phases].join(',');
+    if(!units.has(key)){
+      const name=id+'u'+units.size,fill=ground(color,phase);
+      const bg=spec.mixed&&texture(fabric,tile.period);
+      const layers=tileArt.map((a,i)=>{
+        const k=phases[i],base=ground(a.color,k);
+        const grain=spec.mixed&&texture(a.fabric,tile.period*Math.hypot(a.m[0],a.m[1]));
+        const paths=a.paths.map(({path,slot})=>{
+          const ink=layerInk(a.color.palette,slot,a.ink,k,base);
+          return `<path d="${path}" fill="${ink}"/>`+(grain?`<path d="${path}" ${grain}/>`:'');
+        }).join('');
+        return `<g transform="${matrix(a.m)}">${paths}</g>`;
+      }).join('');
+      units.set(key,{name,svg:`<g id="${name}"><path d="${contour}" fill="${fill}" stroke="${fill}" stroke-width="0.003"/>
+        ${bg?`<path d="${contour}" ${bg}/>`:''}<g clip-path="url(#${id}clip)">${layers}</g>
+        ${tile.line?`<path d="${contour}" stroke="${p[3]}" stroke-linejoin="round" stroke-width="${tile.line/250}" fill="none"/>`:''}</g>`});
+    }
+    content+=`<use href="#${units.get(key).name}" transform="${matrix(m)}"/>`;
+  });
+  const grain=!spec.mixed&&texture(fabric);
+  return `<defs><clipPath id="${id}clip"><path d="${contour}"/></clipPath>
+    ${[...textures.values(),...units.values()].map(v=>v.svg).join('')}
+    <pattern id="${id}" width="${width}" height="${height}" patternUnits="userSpaceOnUse"><rect width="${width}" height="${height}" fill="${p[0]}"/><g transform="scale(${tile.period} ${height/d.h})">${content}</g>${grain?`<rect width="${width}" height="${height}" ${grain}/>`:''}</pattern></defs>`;
 }
 export function patternSvg(input,count=1){
   const spec=layout(parsePattern(input)),w=spec.width*count,h=spec.height*(spec.d.band?1:count);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${patternDefs(spec)}<rect width="${w}" height="${h}" fill="url(#tile)"/></svg>`;
+}
+const brushes=new Map();
+export function grainFill(ctx,f,path,scale=1,sy=scale){
+  if(f.kind==='paper'||!f.amount)return;
+  if(!brushes.has(f.kind)){
+    const grain=document.createElement('canvas');grain.width=grain.height=24;
+    const brush=grain.getContext('2d');brush.scale(3,3);
+    for(const [stroke,line] of weave(f)){brush.strokeStyle=stroke;brush.stroke(new Path2D(line))}
+    brushes.set(f.kind,grain);
+  }
+  const pat=ctx.createPattern(brushes.get(f.kind),'repeat');
+  pat.setTransform(new DOMMatrix().scale(f.grain/12/scale,f.grain/12/sy));
+  ctx.save();ctx.globalAlpha*=f.amount/130;ctx.fillStyle=pat;ctx.fill(path);ctx.restore();
 }
 export function drawRepeat(ctx,spec,w,h){
   if(spec.sections){
@@ -249,14 +293,19 @@ export function drawRepeat(ctx,spec,w,h){
   const art=tileArt.map(a=>({...a,paths:a.paths.map(({slot,path})=>({slot,path:new Path2D(path)}))}));
   ctx.save();ctx.fillStyle=p[0];ctx.fillRect(0,0,w,h);
   ctx.scale(w/stride,h/d.h);ctx.lineJoin='round';
-  cells(spec,(m,phase)=>{
+  cells(spec,(m,phase,index,col)=>{
     ctx.save();ctx.transform(...m);
     ctx.fillStyle=ctx.strokeStyle=color.alternate&&phase%2?p[4]:p[0];
     ctx.lineWidth=.003;ctx.fill(path);ctx.stroke(path);
+    if(spec.mixed)grainFill(ctx,fabric,path,tile.period);
     ctx.save();ctx.clip(path);
     for(const a of art){
       ctx.save();ctx.transform(...a.m);
-      a.paths.forEach(({slot,path})=>{ctx.fillStyle=layerInk(p,slot,a.ink,phase,color.alternate&&phase%2?p[4]:p[0]);ctx.fill(path)});
+      const k=cellPhase(spec,index,col,a.color),base=ground(a.color,k);
+      for(const {slot,path} of a.paths){
+        ctx.fillStyle=layerInk(a.color.palette,slot,a.ink,k,base);ctx.fill(path);
+        if(spec.mixed)grainFill(ctx,a.fabric,path,tile.period*Math.hypot(a.m[0],a.m[1]));
+      }
       ctx.restore();
     }
     ctx.restore();
@@ -264,21 +313,18 @@ export function drawRepeat(ctx,spec,w,h){
     ctx.restore();
   });
   ctx.restore();
-  const texture=weave(fabric);
-  if(!texture.length||!fabric.amount)return;
-  const grain=document.createElement('canvas');grain.width=grain.height=24;
-  const brush=grain.getContext('2d');brush.scale(3,3);
-  for(const [stroke,path] of texture){brush.strokeStyle=stroke;brush.stroke(new Path2D(path))}
-  const pat=ctx.createPattern(grain,'repeat');
-  pat.setTransform(new DOMMatrix().scale(w/24/Math.round(spec.width/(fabric.grain*2)),h/24/Math.round(spec.height/(fabric.grain*2))));
-  ctx.save();ctx.globalAlpha=fabric.amount/130;ctx.fillStyle=pat;ctx.fillRect(0,0,w,h);ctx.restore();
+  if(spec.mixed||fabric.kind==='paper'||!fabric.amount)return;
+  const cover=new Path2D();cover.rect(0,0,w,h);
+  const scale=(size,pixels)=>fabric.grain*2*Math.round(size/(fabric.grain*2))/pixels;
+  grainFill(ctx,fabric,cover,scale(spec.width,w),scale(spec.height,h));
 }
 // Evaluate a branch in isolation, before downstream transforms and finishing.
 export function previewNodes(host,recipe){
-  const {byId,color,plane}=chain(recipe),palette=color.palette;
+  const {byId,plane}=chain(recipe);
   const images=new Map();
   for(const canvas of host.querySelectorAll('canvas[data-preview]')){
     const n=byId.get(canvas.dataset.preview),ctx=canvas.getContext('2d');
+    const {color,fabric}=scopeAt(recipe,n.id),palette=color.palette;
     const w=canvas.width,h=canvas.height;
     ctx.fillStyle=palette[0];ctx.fillRect(0,0,w,h);
     if(['motif','pose','merge','radial','scatter'].includes(n.op)){
@@ -291,21 +337,17 @@ export function previewNodes(host,recipe){
       for(const {n:source,m} of instances(recipe,null,n.id)){
         ctx.save();ctx.transform(...m);
         for(const {path,slot} of shapes(source)){
-          ctx.fillStyle=layerInk(palette,slot,source.ink,0,palette[0]);
-          ctx.fill(new Path2D(path));
+          const p=source.scope?.color?.palette||palette,shape=new Path2D(path);
+          ctx.fillStyle=layerInk(p,slot,source.ink,0,p[0]);
+          ctx.fill(shape);grainFill(ctx,source.scope?.fabric||fabric,shape,1);
         }
         ctx.restore();
       }
       ctx.restore();
-    }else if(n.op==='color'){
-      palette.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(i*w/5,0,w/5+1,h)});
     }else{
-      const target=['tile','stitch'].includes(n.op)?n:plane;
-      const finished=n.op==='fabric'||n.op==='out';
-      const key=target.id+finished;
+      const target=n.op==='out'?plane:n,key=target.id;
       if(!images.has(key)){
-        const view=finished?recipe:{...recipe,nodes:recipe.nodes.map(a=>a.op==='fabric'?{...a,kind:'paper'}:a)};
-        const spec=layout(view,target);
+        const spec=layout(recipe,target);
         images.set(key,tileCanvas(spec,Math.min(2,320/Math.max(spec.width,spec.height))));
       }
       const image=images.get(key),scale=h/image.height;

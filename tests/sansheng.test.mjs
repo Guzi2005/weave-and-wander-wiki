@@ -8,7 +8,7 @@ import {accounts} from '../lib/accounts.mjs';
 import {packRecipe,unpackRecipe} from '../public/experience/recipe-node.js';
 import {defaultSkirt,parseSkirt,exportSkirtSvg} from '../public/experience/skirt-model.js';
 import {rules,ruleProgram,domain,edgeKnots,vertex,point} from '../public/experience/sansheng/symmetry.js';
-import {ruleSettings,chain,compile,syntax,parsePattern,patternPreset,packedPreset,titles,splitMotif,silkPreset,partNames} from '../public/experience/sansheng/recipe.js';
+import {scopeAt,ruleSettings,chain,compile,syntax,parsePattern,patternPreset,packedPreset,titles,splitMotif,silkPreset,partNames} from '../public/experience/sansheng/recipe.js';
 import {collection,sourceUrl,specimen} from '../public/experience/sansheng/collection.js';
 import {timeline} from '../public/experience/sansheng/playback.js';
 import {ruleArtwork} from '../public/experience/sansheng/rule-motion.js';
@@ -130,6 +130,68 @@ test('三生万物 · 丝织品拼接、嵌套边纹、节点方向与边界',()
   assert.throws(()=>parsePattern(r),/范围/);
 });
 
+test('三生万物 · 旧配方的色卡与材质迁入全局域，时间线只剩构成操作',()=>{
+  const recipe=packedPreset(),{out,color,fabric,tile}=chain(recipe);
+  const legacy={...recipe,nodes:[...recipe.nodes.filter(n=>n!==out),
+    {id:'paint',op:'color',inputs:[tile.id],...color},
+    {id:'cloth',op:'fabric',inputs:['paint'],...fabric},
+    {id:out.id,op:'out',inputs:['cloth']}]};
+  assert.deepEqual(parsePattern(legacy),recipe);
+  assert.deepEqual(compile(syntax(legacy)),recipe);
+  assert.equal(patternSvg(legacy),patternSvg(recipe));
+  assert.deepEqual(timeline(recipe).steps.map(s=>s.id).filter(id=>id!==tile.id),['n0',out.id]);
+  assert.equal((graph(recipe,out.id).match(/data-domain=/g)||[]).length,1);
+  assert.deepEqual(out.inputs,[tile.id]);
+  legacy.nodes.at(-2).inputs=[tile.id];
+  assert.throws(()=>parsePattern(legacy));
+});
+
+test('三生万物 · 嵌套域按分支继承，色卡和材质可独立覆盖',()=>{
+  const r=patternPreset(collection.length),{byId,out,plane}=chain(r);
+  const branch=r.nodes.find(n=>n.catIndex===1);
+  const pair=r.nodes.find(n=>n.inputs.includes(branch.id));
+  const paint=structuredClone(out.scope.color);
+  paint.palette[2]='#227755';paint.step=1;paint.cycle=3;
+  pair.scope={color:paint};
+  branch.scope.fabric={kind:'silk',amount:51,grain:5};
+  const spec=layout(r);
+  assert.equal(spec.stride,3);
+  assert.equal(spec.mixed,true);
+  assert.deepEqual(spec.tileArt.map(a=>a.color.palette[2]),['#227755','#227755','#52393a','#52393a']);
+  assert.deepEqual(spec.tileArt.map(a=>a.fabric.kind),['linen','silk','linen','linen']);
+  assert.equal(scopeAt(r,branch.id).color,paint);
+  assert.equal(scopeAt(r,'n0').color,out.scope.color);
+  assert.equal(scopeAt(r,plane.id).fabric,out.scope.fabric);
+  assert.equal(byId.get(branch.id).inputs[0],'n0');
+  const svg=patternSvg(r);
+  assert.match(svg,/#227755/);
+  for(const [,id] of svg.matchAll(/href="#([^"]+)"/g))assert.ok(svg.includes('id="'+id+'"'));
+  pair.folded=true;
+  assert.equal(patternSvg(compile(syntax(r))),svg);
+  assert.deepEqual(unpackRecipe(packRecipe({name:'域',payload:r})).payload,r);
+  delete pair.scope;
+  assert.equal(scopeAt(r,branch.id).color,out.scope.color);
+  assert.equal(scopeAt(r,branch.id).fabric.kind,'silk');
+  branch.scope.fabric.kind='invalid';
+  assert.throws(()=>parsePattern(r));
+});
+
+test('三生万物 · 拼接域只覆盖所选纹带，解除后恢复原配方',()=>{
+  const r=silkPreset(),{plane,byId,fabric,color}=chain(r),original=patternSvg(r);
+  const trim=byId.get(plane.inputs[1]),edge=byId.get(trim.inputs[0]);
+  trim.scope={fabric:{kind:'paper',amount:0,grain:1}};
+  edge.scope={color:structuredClone(color)};
+  edge.scope.color.palette[0]='#002266';
+  const [main,border]=layout(r).children;
+  assert.equal(main.fabric,fabric);
+  assert.deepEqual(border.children.map(c=>c.fabric.kind),['paper','paper']);
+  assert.equal(border.children[0].color.palette[0],'#002266');
+  assert.equal(border.children[1].color,color);
+  assert.match(patternSvg(r),/#002266/);
+  delete trim.scope;delete edge.scope;
+  assert.equal(patternSvg(r),original);
+});
+
 test('三生万物 · 四猫排布、折尾单猫与旧版原型兼容',()=>{
   const recipe=patternPreset(titles.indexOf('安第斯猫纹'));
   const {color,tile}=chain(recipe);
@@ -149,10 +211,10 @@ test('三生万物 · 四猫排布、折尾单猫与旧版原型兼容',()=>{
   assert.deepEqual(layout(recipe).tileArt.flatMap(a=>a.paths.map(p=>p.slot)),layout(legacy).tileArt[0].paths.map(p=>p.slot));
   assert.equal(recipe.nodes.filter(n=>n.op==='motif').length,1);
   assert.equal(recipe.nodes[0].kind,'cat');
-  const poses=recipe.nodes.filter(n=>n.local);
+  const poses=recipe.nodes.filter(n=>n.scope?.local);
   assert.deepEqual(poses.map(n=>n.inputs),Array(4).fill(['n0']));
   assert.deepEqual(poses.map(n=>n.flip),[false,false,true,true]);
-  poses[2].local[3]='#223344';
+  poses[2].scope.local[3]='#223344';
   const art=layout(recipe).tileArt;
   assert.deepEqual(art.map(a=>a.paths.some(p=>p.slot==='#223344')),[false,false,true,false]);
   assert.ok(patternSvg(recipe).includes('#223344'));

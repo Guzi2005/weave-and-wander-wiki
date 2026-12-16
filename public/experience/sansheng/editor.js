@@ -2,7 +2,7 @@ import {collection,specimen,sourceUrl,cats,catOutline,catCopies} from './collect
 import {mountPlayback} from './playback.js';
 import {ruleArtwork,ruleSteps,playRule} from './rule-motion.js';
 import {bands,planes,domain} from './symmetry.js';
-import {ruleSettings,ruleDefaults,chain,parsePattern,patternPreset,syntax,compile,operators,colors,fabrics,motifs,titles,shapeOp,splitMotif,partNames,silkTitle} from './recipe.js';
+import {scopeAt,ruleSettings,ruleDefaults,chain,parsePattern,patternPreset,syntax,compile,operators,colors,fabrics,motifs,titles,shapeOp,splitMotif,partNames,silkTitle} from './recipe.js';
 import {instances,layout,tileCanvas,motifIcon,patternSvg,previewNodes} from './render.js';
 import {projection,graph,swatches,insert,removeNode,setWire,ruleName} from './graph.js';
 import {mountStage} from './stage.js';
@@ -64,17 +64,17 @@ function pointTools(n){
   return `<div class="ss-row"><button data-cmd="add-point">＋ ${label}</button><button data-cmd="less-point">－ ${label}</button><span>${n.points.length} 点</span></div>`;
 }
 function localColors(n,recipe){
-  const pieces=instances(recipe,null,n.inputs[0]);
-  const cat=pieces.every(a=>a.n.kind==='cat'&&!a.n.local);
+  const pieces=instances(recipe,null,n.id);
+  const cat=pieces.every(a=>a.n.kind==='cat');
   const slots=cat?['瞳孔','猫身','眼睛','齿纹','脚尖']:['底色','色 1','色 2','色 3','色 4'];
-  const {palette}=chain(recipe).color;
-  return '<div class="ss-row">'+btn('remap','toggle','局部色卡',!!n.local)+
-    (n.local?'<button data-remap="reset">恢复色位</button>':'')+'</div>'+
-    (n.local?'<div class="ss-palette">'+n.local.map((v,i)=>
+  const {palette}=scopeAt(recipe,n.id).color;
+  return '<div class="ss-row">'+btn('remap','toggle','局部色卡',!!n.scope.local)+
+    (n.scope.local?'<button data-remap="reset">恢复色位</button>':'')+'</div>'+
+    (n.scope.local?'<div class="ss-palette">'+n.scope.local.map((v,i)=>
       `<label><input type="color" data-tune="${n.id}" data-inkslot="${i}" value="${palette[v]??v}">${slots[i]}</label>`).join('')+'</div>':'');
 }
 function inspector(n,recipe,rows){
-  const {color}=chain(recipe);
+  const {color}=scopeAt(recipe,n.id);
   switch(n.op){
     case 'stitch':return heading('拼接方向',n.inputs.join(' + '))+
       '<div class="ss-row">'+btn('axis','y','上下',n.axis==='y')+btn('axis','x','左右',n.axis==='x')+
@@ -86,12 +86,12 @@ function inspector(n,recipe,rows){
       partNames(n.kind).map((label,i)=>btn('part',i,label,n.part===i)).join('')+'</div>':'')+heading('纹样',motifs[n.kind]||'旧版原型')+grid(Object.entries(motifs).map(([k,v])=>btn('motif',k,motifIcon(k,n.points),k===n.kind,v)),'ss-motifs')+
       (specimen(n.kind)&&(n.part===undefined||({medallion:[4,5],vine:[1,2,3],dots:[1,5],almond:[1],steps:[1,3,4,5],octagon:[0,1],cat:[2]})[n.kind]?.includes(n.part)||['cats','sprig'].includes(n.kind))?range(n,'detail',specimen(n.kind).tune,65,120):'')+
       (n.kind==='custom'?pointTools(n):'')+inkButtons(color,n);
-    case 'pose':return range(n,'size','大小',5,200)+range(n,'angle','转角',-180,180)+range(n,'x','横移',-100,100)+range(n,'y','纵移',-100,100)+btn('flip','1','水平翻转',n.flip)+localColors(n,recipe);
+    case 'pose':return range(n,'size','大小',5,200)+range(n,'angle','转角',-180,180)+range(n,'x','横移',-100,100)+range(n,'y','纵移',-100,100)+btn('flip','1','水平翻转',n.flip);
     case 'scatter':return range(n,'size','大小',5,120)+pointTools(n);
     case 'radial':return range(n,'copies','份数',2,12)+range(n,'distance','半径',0,100)+range(n,'size','大小',5,120)+range(n,'angle','起角',-180,180);
     case 'merge':return '<button data-cmd="swap">对调前后</button>';
     case 'tile':return tileControls(n)+'<div class="ss-row"><button data-tab="rules">连续方式</button><button data-tab="outline">编辑轮廓</button></div>';
-    case 'color':return heading('色位')+`<div class="ss-palette">${n.palette.map((c,i)=>`<label><input type="color" data-tune="${n.id}" data-inkslot="${i}" value="${c}">${i?'色 '+i:'底色'}</label>`).join('')}</div>`+
+    case 'color':return `<div class="ss-palette">${n.palette.map((c,i)=>`<label><input type="color" data-tune="${n.id}" data-inkslot="${i}" value="${c}">${i?'色 '+i:'底色'}</label>`).join('')}</div>`+
       heading('配色')+[...new Set(instances(recipe).map(({n})=>specimen(n.kind)).filter(Boolean))].map(s=>originalColors(n,s,recipe.nodes.find(a=>a.kind===s.kind))).join('')+grid(colors.map(([title,...p])=>btn('palette',p.join(','),swatches(p),p.join()===n.palette.join(),title)),'ss-palettes')+
       range(n,'cycle','循环色数',1,4)+range(n,'step','逐列移色',0,3)+btn('alternate','1','交替底色',n.alternate)+
       (rows.length?'<h3>抽屉色卡</h3>'+grid(rows.map(([name,p])=>btn('palette',p.join(','),swatches(p),false,name)),'ss-palettes'):'');
@@ -229,6 +229,22 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     });
   }
   let overview=false;
+  function domainView(n){
+    const {out}=chain(recipe),root=n.scope?n:out,global=root===out;
+    const {color,fabric}=scopeAt(recipe,root.id);
+    function field(key,title,value){
+      const own=!!root.scope[key];
+      const control=global?'':btn('override',key,own?'恢复继承':'单独设置',own);
+      const preview=key==='color'?swatches(value.palette):fabrics[value.kind];
+      return '<div class="ss-row"><h3>'+title+'</h3>'+control+'</div>'+
+        (own?inspector({...value,op:key,id:root.id+':'+key},recipe,palettes()):
+          '<div class="ss-inherited">继承上层 · '+preview+'</div>');
+    }
+    return heading('作用域')+'<div class="ss-row">'+[out,...recipe.nodes.filter(a=>a!==out&&a.scope)].map(a=>
+      btn('domain',a.id,a===out?'全局':operators[a.op]+' '+a.id,a===root)).join('')+'</div>'+
+      '<div class="ss-row">'+btn('tab','nodes','查看节点框')+(global?'':btn('cmd','unscope','解除此域'))+'</div>'+
+      field('color','色卡',color)+(shapeOp(root.op)?localColors(root,recipe):'')+field('fabric','材质',fabric);
+  }
   function nodeView(n){
     if(source)return `<div class="ss-row"><button data-cmd="code">返回连线</button><button data-cmd="apply">应用语法</button></div><textarea spellcheck="false" aria-label="配方语法">${esc(syntax(recipe))}</textarea><output role="alert"></output>`;
     const visible=projection(recipe).nodes,current=visible.find(a=>a.id===n.id);
@@ -238,7 +254,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       ${graph(recipe,selected,wire)}
       <div class="ss-row ss-links">${current.inputs.map(i=>btn('focus',i,'↑ '+i,false,'上游节点')).join('')}<strong>${operators[n.op]} ${n.id}</strong>${visible.filter(a=>a.inputs.includes(n.id)).map(a=>btn('focus',a.id,'↓ '+a.id,false,'下游节点')).join('')}</div>
       ${wire?`<div class="ss-hint">${wire} → 点选输入口</div>`:''}
-      <div class="ss-row">${canFold?btn('cmd','fold',n.folded?'展开组合':'折叠打包',!!n.folded):''}${shapeOp(n.op)?'<button data-insert="reuse">复用</button><button data-insert="duplicate">复制</button><button data-cmd="remove">移除</button>':n.op==='stitch'?'<button data-cmd="remove">仅保留首块</button>':''}</div>
+      <div class="ss-row">${n.scope?btn('domain',n.id,n.op==='out'?'全局色卡与材质':'编辑域'):btn('cmd','scope','建立域')}${canFold?btn('cmd','fold',n.folded?'展开组合':'折叠打包',!!n.folded):''}${shapeOp(n.op)?'<button data-insert="reuse">复用</button><button data-insert="duplicate">复制</button><button data-cmd="remove">移除</button>':n.op==='stitch'?'<button data-cmd="remove">仅保留首块</button>':''}</div>
       ${inspector(n,recipe,palettes())}`;
   }
   function shelfView(rows){
@@ -276,7 +292,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const previous=document.activeElement;
     const keyboard=body.contains(previous)&&previous.matches('button:focus-visible');
     if(tab==='nodes')selected=projection(recipe).owner.get(selected)??selected;
-    const {tile,color,fabric,byId,tiles}=chain(recipe,selected),d=domain(tile.rule);
+    const {tile,byId,tiles}=chain(recipe,selected),d=domain(tile.rule);
     if(!byId.has(selected))selected=tile.id;
     const n=focus(),nodeTab=tab==='nodes'&&!source;
     const mode=tab==='outline'?'edge':(nodeTab||tab==='motif')&&(n.kind==='custom'||n.op==='scatter')?'draw':(nodeTab||tab==='motif')&&n.op==='pose'?'pose':'pan';
@@ -309,7 +325,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       }).join('')}</div>
       ${inspector(n,recipe,[])}<div class="ss-row"><button data-insert="motif">＋ 原型</button><button data-insert="pose">＋ 变换</button><button data-insert="radial">＋ 环列</button><button data-insert="scatter">＋ 布点</button></div>`;
     }
-    if(tab==='color')body.innerHTML=inspector(color,recipe,palettes())+'<h3>材质</h3>'+inspector(fabric,recipe,[]);
+    if(tab==='color')body.innerHTML=domainView(n);
     if(tab==='nodes')body.innerHTML=nodeView(n);
     const local=tab==='library'?saved():[];
     if(tab==='library')body.innerHTML=shelfView(local);
@@ -350,7 +366,9 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   }
   function tune(input,finish){
     playback.close();
-    const n=input.dataset.tune?recipe.nodes.find(n=>n.id===input.dataset.tune):chain(recipe).color;
+    const [id,field]=input.dataset.tune.split(':');
+    const target=recipe.nodes.find(n=>n.id===id);
+    const n=field?target.scope[field]:target;
     const {key,inkslot}=input.dataset;
     const isSetting=n.op==='tile'&&Object.hasOwn(ruleDefaults,key);
     if(inkslot===undefined&&(!input.checkValidity()||!Number.isFinite(input.valueAsNumber))){
@@ -361,13 +379,13 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       return;
     }
     pending??=structuredClone(recipe);
-    if(inkslot!==undefined)(n.op==='pose'?n.local:n.palette)[inkslot]=input.value;
+    if(inkslot!==undefined)(field?n.palette:n.scope.local)[inkslot]=input.value;
     else{
       if(isSetting){
         n.settings??={};
         n.settings[n.rule]={...ruleSettings(n),[key]:input.valueAsNumber};
       }else n[key]=input.valueAsNumber;
-      if(key==='cycle'&&n.cycle>1&&!n.step&&domain(chain(recipe).tile.rule).group.length===1){
+      if(key==='cycle'&&n.cycle>1&&!n.step&&domain(chain(recipe,id).tile.rule).group.length===1){
         n.step=1;
         for(const el of body.querySelectorAll('[data-key=step]'))el.value=1;
       }
@@ -423,6 +441,13 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
         source=false;edit(next);
       }catch(e){q('.ss-body output').textContent=e.message}
       return;
+    }
+    if(cmd==='scope'||cmd==='unscope'){
+      const next=structuredClone(recipe),root=next.nodes.find(a=>a.id===selected);
+      if(root.op==='out')return;
+      if(cmd==='scope')root.scope={};
+      else delete root.scope;
+      tab='nodes';return edit(parsePattern(next),root.id);
     }
     if(cmd==='fold'){
       const next=structuredClone(recipe),group=next.nodes.find(a=>a.id===selected);
@@ -483,18 +508,28 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     history(before);render();
   }
   function change(b){
-    const action=b.dataset,n=focus(),{tile,color,fabric}=chain(recipe,selected);
+    const action=b.dataset,n=focus(),{tile}=chain(recipe,selected);
     if(action.cmd!=='download')showFiles(false);
     if(action.cmd==='play'){showOriginal(null);return playback.open()}
     playback.close();
     if(action.original)return showOriginal(b.getAttribute('aria-pressed')==='true'?null:specimen(action.original));
     if(action.cmd)return command(action.cmd);
     if(!host.contains(b)&&!nav.contains(b))return;
+    if(action.domain){
+      selected=action.domain;tab='color';wire=null;source=false;return render(true);
+    }
+    if(action.override){
+      const before=structuredClone(recipe),key=action.override;
+      if(n.scope[key])delete n.scope[key];
+      else n.scope[key]=structuredClone(scopeAt(recipe,n.id)[key]);
+      history(before);return render();
+    }
     if(action.tab){
       tab=tab===action.tab?'':action.tab;source=false;wire=null;
       if(tab==='motif'&&!shapeOp(n.op))selected=instances(recipe,null,tile.inputs[0])[0].n.id;
       if(tab==='rules'||tab==='outline')selected=tile.id;
       if(tab==='library')browse(0);
+      if(tab==='color')selected=chain(recipe).out.id;
       return render(true);
     }
     if(action.focus){overview=false;selected=action.focus;wire=null;return render(true)}
@@ -547,24 +582,24 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     if(action.ink)n.ink=+action.ink;
     if(action.flip)n.flip=!n.flip;
     if(action.remap){
-      if(action.remap==='toggle'&&n.local)delete n.local;
+      if(action.remap==='toggle'&&n.scope.local)delete n.scope.local;
       else{
-        const cat=instances(recipe,null,n.inputs[0]).every(a=>a.n.kind==='cat'&&!a.n.local);
-        n.local=cat?[...catCopies[n.catIndex??0].local]:[0,1,2,3,4];
+        const cat=instances(recipe,null,n.id).every(a=>a.n.kind==='cat');
+        n.scope.local=cat?[...catCopies[n.catIndex??0].local]:[0,1,2,3,4];
       }
     }
-    const paint=n.op==='color'&&tab==='nodes'?n:color;
+    const paint=scopeAt(recipe,n.id).color;
     if(action.alternate){
       paint.alternate=!paint.alternate;
       if(paint.alternate&&paint.cycle===1)paint.cycle=2;
       if(paint.alternate&&domain(tile.rule).group.length===1&&!paint.step)paint.step=1;
     }
-    if(action.fabric)(n.op==='fabric'&&tab==='nodes'?n:fabric).kind=action.fabric;
+    if(action.fabric)n.scope.fabric.kind=action.fabric;
     if(action.restore){
       const item=specimen(action.restore);
       Object.assign(paint,{palette:[...item.palette],cycle:1,step:0,alternate:false});
-      if(item.kind==='cat')for(const a of recipe.nodes)if(a.catIndex!==undefined)a.local=[...catCopies[a.catIndex].local];
-      for(const a of recipe.nodes)if(a.op==='motif'&&a.kind===item.kind&&(n.op!=='motif'||n===a))a.ink=1;
+      if(n.op==='out'&&item.kind==='cat')for(const a of recipe.nodes)if(a.catIndex!==undefined&&a.scope)a.scope.local=[...catCopies[a.catIndex].local];
+      for(const a of recipe.nodes)if(a.op==='motif'&&a.kind===item.kind&&(n.op==='out'||n===a)&&scopeAt(recipe,a.id).color===paint)a.ink=1;
     }
     if(action.palette)paint.palette=action.palette.split(',');
     if(action.curve){curve=action.curve==='smooth';stage.smooth(curve)}

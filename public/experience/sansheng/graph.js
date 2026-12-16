@@ -1,4 +1,4 @@
-import {operators,makeNode,chain,shapeOp,parsePattern,appendNode,partNames,motifs} from './recipe.js';
+import {fabrics,scopeAt,operators,makeNode,chain,shapeOp,parsePattern,appendNode,partNames,motifs} from './recipe.js';
 import {rules} from './symmetry.js';
 
 export function insert(recipe,id,op){
@@ -142,7 +142,37 @@ export function graph(recipe,focus,wire){
     }
   }
   width=Math.max(width,...[...pos.values()].map(([x])=>x+62));
-  const links=[],nodes=[];
+  // Reserve a caption strip below each row that anchors a domain.
+  let height=10;
+  for(const row of layers){
+    for(const n of row){
+      const p=pos.get(n);
+      p[0]=p[0]*1.16+16;p[1]=height+68;
+    }
+    height+=row.some(n=>n.scope&&n!==out)?178:138;
+  }
+  width=width*1.16+32;
+  const frames=[],captions=[],links=[],nodes=[];
+  for(const root of shown.filter(n=>n.scope)){
+    // Stop at a shared input unless every consumer is inside this frame.
+    const members=new Set([root]);
+    for(const row of [...layers].reverse())for(const n of row){
+      const consumers=shown.filter(c=>c.inputs.includes(n.id));
+      if(consumers.length&&consumers.every(c=>members.has(c)))members.add(n);
+    }
+    const global=root===out,coords=[...members].map(n=>pos.get(n));
+    const [x,y]=pos.get(root),inset=Math.min(10,depths.get(root));
+    const left=global?2:Math.min(...coords.map(p=>p[0]))-70+inset;
+    const right=global?width-2:Math.max(...coords.map(p=>p[0]))+70-inset;
+    const top=global?2:Math.min(...coords.map(p=>p[1]))-62+inset;
+    const bottom=global?height-2:y+89;
+    const {color,fabric}=scopeAt(recipe,root.id);
+    frames.push({count:members.size,svg:`<rect class="ss-domain${members.has(byId.get(focus))?' active':''}" x="${left}" y="${top}" width="${right-left}" height="${bottom-top}" rx="9"/>`});
+    if(global)continue;
+    const inks=root.scope.local?.map(i=>color.palette[i]??i)||color.palette;
+    captions.push(`<button class="ss-caption" data-domain="${root.id}" data-pos="${x},${y+69}" title="编辑 ${root.id} 域的色卡与材质">
+      ${root.id} 域${swatches(inks)}${fabrics[fabric.kind]}</button>`);
+  }
   for(const [n,[x,y]] of pos){
     const inputs=n.inputs.map((id,i)=>{
       const [u,v]=pos.get(byId.get(id)),a=x+(i-(n.inputs.length-1)/2)*36,b=(y+v)/2;
@@ -150,14 +180,14 @@ export function graph(recipe,focus,wire){
       if(n.folded)return '';
       return `<button class="ss-port in" data-in="${n.id}" data-slot="${i}" aria-label="${n.id} 输入口 ${i+1}" title="输入 · ${id}"></button>`;
     }).join('');
-    const label=n.folded?'▣ 组合 ×'+(n.hidden.length+1):n.local?'局部配色':n.op==='motif'?(partNames(n.kind)?.[n.part]||motifs[n.kind]||'旧版原型'):n.op==='tile'?ruleName(n.rule):operators[n.op];
+    const label=n.folded?'▣ 组合 ×'+(n.hidden.length+1):n.op==='motif'?(partNames(n.kind)?.[n.part]||motifs[n.kind]||'旧版原型'):n.op==='tile'?ruleName(n.rule):operators[n.op];
     nodes.push(`<div class="ss-block${connected.has(n)?'':' loose'}" data-pos="${x},${y}">
       <div class="ss-ins">${inputs}</div>
       <button class="ss-node" data-focus="${n.id}" aria-pressed="${focus===n.id}" title="${n.id} · ${operators[n.op]}"><canvas width="192" height="92" data-preview="${n.id}" data-members="${n.hidden?.join(' ')||''}"></canvas><span>${label} <small>${n.id}</small></span></button>
       ${n.op==='out'?'':`<button class="ss-port out" data-out="${n.id}" aria-pressed="${wire===n.id}" aria-label="${n.id} 输出口" title="连接 · ${n.id}"></button>`}
     </div>`);
   }
-  return `<div class="ss-graph"><div><svg width="${width}" height="${layers.length*128}" aria-hidden="true"><defs><marker id="ss-arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--indigo)" stroke="none"/></marker></defs>${links.join('')}</svg>${nodes.join('')}</div></div>`;
+  return `<button class="ss-global" data-domain="${out.id}">全局域 ${swatches(out.scope.color.palette)} ${fabrics[out.scope.fabric.kind]}</button><div class="ss-graph"><div><svg width="${width}" height="${height}" aria-hidden="true"><defs><marker id="ss-arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--indigo)" stroke="none"/></marker></defs>${frames.sort((a,b)=>b.count-a.count).map(f=>f.svg).join('')}${links.join('')}</svg>${nodes.join('')}${captions.join('')}</div></div>`;
 }
 export const swatches=palette=>`<svg viewBox="0 0 100 26" aria-hidden="true">${palette.map((fill,i)=>`<rect x="${i*20}" width="20" height="26" fill="${fill}"/>`).join('')}</svg>`;
 export function setWire(recipe,from,to,i){

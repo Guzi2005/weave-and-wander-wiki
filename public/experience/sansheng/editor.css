@@ -111,6 +111,8 @@
 .ss-side [data-restore][aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--indigo)}
 .ss-inks i{width:100%;height:29px}
 .xp[data-app=sansheng] .ss-grid.ss-inks button[aria-pressed=true],.xp[data-app=sansheng] .ss-grid.ss-palettes button[aria-pressed=true]{box-shadow:inset 0 -2px var(--indigo)}
+.ss-inherited{display:flex;gap:8px;align-items:center;color:var(--ink-soft);font-size:13px;margin-bottom:20px}
+.ss-inherited svg{width:100px;height:26px}
 .ss-palette{display:flex;gap:3px;margin-bottom:16px}
 .ss-palette label{flex:1;min-width:0;text-align:center;color:var(--ink-soft);font-size:12px}
 .xp[data-app=sansheng] .ss-palette input[type=color]{display:block;width:100%;height:46px;cursor:pointer;margin-bottom:6px;padding:0;border:0;border-radius:0;background:transparent}
@@ -131,10 +133,17 @@
 .xp[data-app=sansheng] :is([data-recall],[data-drop],[data-cmd=remove]){color:var(--rust)}
 .ss-links{justify-content:center;font-size:13px}
 .ss-links strong{font-weight:500;color:var(--indigo)}
+.xp[data-app=sansheng] .ss-global{width:100%;gap:10px;background:var(--ss-tint);color:var(--indigo);font-size:13px}
+.xp[data-app=sansheng] .ss-global svg{width:85px;height:22px}
 .ss-graph{position:relative;cursor:grab;user-select:none;max-height:42vh;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;background:radial-gradient(var(--ss-muted) .7px,transparent 1px) 0 0/13px 13px}
 .ss-graph>div{width:max-content;position:relative;margin:auto}
 .ss-graph>div>svg{display:block;fill:none;stroke:var(--ss-muted);stroke-width:2px}
 .ss-graph .on,.ss-graph .ss-draft{stroke:var(--indigo);pointer-events:none}
+.ss-graph .ss-domain{stroke:var(--ss-muted);stroke-width:1.4;fill:var(--indigo);fill-opacity:.025}
+.ss-graph .ss-domain.active{stroke:var(--indigo);stroke-opacity:.65}
+.xp[data-app=sansheng] .ss-graph .ss-caption{position:absolute;transform:translate(-50%,-50%);background:var(--paper);font-size:11px;gap:5px;min-height:25px;padding:3px 5px;white-space:nowrap;border:1px solid var(--ss-muted);border-radius:5px}
+.xp[data-app=sansheng] .ss-graph .ss-caption:hover{border-color:var(--indigo);color:var(--indigo)}
+.xp[data-app=sansheng] .ss-caption svg{width:43px;height:12px}
 .ss-block{position:absolute;transform:translate(-50%,-50%);text-align:center;width:112px}
 .ss-node canvas{width:96px;height:46px;display:block}
 .ss-node span{font-size:12px;white-space:nowrap}

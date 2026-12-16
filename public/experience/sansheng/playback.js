@@ -1,5 +1,5 @@
 import {chain,operators,motifs,partNames} from './recipe.js';
-import {layout,instances,shapes,tileCanvas,layerInk,cellPhase} from './render.js';
+import {layout,instances,shapes,tileCanvas,layerInk,cellPhase,grainFill,ground} from './render.js';
 import {point,ruleProgram,rules} from './symmetry.js';
 import {interpolate} from './rule-motion.js';
 
@@ -29,10 +29,10 @@ export function timeline(recipe){
       })[op.op],ops.length>4?440:620,i));
       return;
     }
-    if(n.op==='pose'&&!n.local&&!n.flip&&!n.angle&&!n.x&&!n.y&&n.size===100)return;
+    if(n.op==='pose'&&!n.flip&&!n.angle&&!n.x&&!n.y&&n.size===100)return;
     const label={
       motif:partNames(n.kind)?.[n.part]||motifs[n.kind]||'原型',
-      pose:n.local?(n.flip?'镜映与局部配色':'变换与局部配色'):n.flip?'镜映变换':n.angle?'旋转 '+n.angle+'°':n.size!==100?'缩放 '+n.size+'%':'平移',
+      pose:n.flip?'镜映变换':n.angle?'旋转 '+n.angle+'°':n.size!==100?'缩放 '+n.size+'%':'平移',
       scatter:'布点 · '+n.points?.length+' 处',radial:'环列 · '+n.copies+' 份',
       stitch:n.frame?'拼接 · 双侧镜像':n.axis==='y'?'上下拼接':'左右拼接'
     }[n.op]||operators[n.op];
@@ -43,21 +43,20 @@ export function timeline(recipe){
 }
 
 function film(recipe,canvas){
-  const {byId,color,plane}=chain(recipe),p=color.palette;
+  const {byId}=chain(recipe);
   const {steps,duration}=timeline(recipe);
   const schedule=new Map(steps.map(s=>[s.id,s]));
   const ctx=canvas.getContext('2d'),images=new Map(),views=new Map(),paths=new Map();
-  const flat={...recipe,nodes:recipe.nodes.map(n=>n.op==='fabric'?{...n,kind:'paper'}:n)};
   function view(id){
     if(!views.has(id)){
-      const n=byId.get(id),spec=layout(flat,n);
+      const n=byId.get(id),spec=layout(recipe,n);
       views.set(id,{spec,program:n.op==='tile'?ruleProgram(n.rule):null,
         outline:spec.contour&&new Path2D(spec.contour)});
     }
     return views.get(id);
   }
   function image(id){
-    if(!images.has(id))images.set(id,tileCanvas(id==='out'?layout(recipe):view(id).spec,2));
+    if(!images.has(id))images.set(id,tileCanvas(view(id).spec,2));
     return images.get(id);
   }
   function render(ms){
@@ -65,9 +64,9 @@ function film(recipe,canvas){
     const step=steps[index<0?steps.length-1:index],{spec,program,outline}=view(step.view);
     const progress=s=>s?ease((ms-s.start)/(s.end-s.start)*1.18):1;
     const t=progress(step),w=canvas.width,h=canvas.height;
-    const {tile,d,width,height}=spec;
+    const {tile,d,width,height,color,fabric}=spec,p=color.palette;
     const op=byId.get(step.id).op;
-    const final=['out','color','fabric'].includes(op);
+    const final=op==='out';
     ctx.fillStyle=p[0];ctx.fillRect(0,0,w,h);ctx.save();
     ctx.translate(w/2,h/2);
     const fit=Math.min(w*.88/width,h*.83/height);
@@ -84,10 +83,6 @@ function film(recipe,canvas){
           ctx.fillStyle=pattern;ctx.fillRect(-x,-y,width+2*x,height+2*y);
         }
         repeat(img);
-        if(byId.get(step.id).op!=='color'){
-          ctx.globalAlpha=byId.get(step.id).op==='out'?1:t;
-          repeat(image('out'));
-        }
       }else{
         for(const a of spec.sections){
           const k=a.index?t:1,dx=tile.axis==='x'?(a.mirror?-1:1)*(1-k)*width:0;
@@ -124,16 +119,19 @@ function film(recipe,canvas){
         ctx.save();ctx.translate(x,y);ctx.transform(a,b,c,e,0,0);ctx.translate(-d.s[0],-d.s[1]);
         ctx.clip(outline);
         const col=Math.floor(positions[i][0]+1e-7);
-        const phase=cellPhase(spec,d.group.indexOf(marks[i%d.group.length]),col);
+        const index=d.group.indexOf(marks[i%d.group.length]),phase=cellPhase(spec,index,col);
         const base=color.alternate&&phase%2?p[4]:p[0];
-        ctx.fillStyle=base;ctx.fill(outline);
+        ctx.fillStyle=base;ctx.fill(outline);grainFill(ctx,fabric,outline,tile.period);
         ctx.save();ctx.translate(...d.s);ctx.scale(d.radius/100,d.radius/100);
         for(const {n,m,opacity} of art){
           const key=n.id+'|'+(n.local||'');
           if(!paths.has(key))paths.set(key,shapes(n).map(s=>({...s,path:new Path2D(s.path)})));
           ctx.save();ctx.transform(...m);ctx.globalAlpha=opacity;
+          const ink=n.scope?.color||color,k=cellPhase(spec,index,col,ink);
+          const size=tile.period*d.radius/100*Math.hypot(m[0],m[1]);
           for(const {path,slot} of paths.get(key)){
-            ctx.fillStyle=layerInk(p,slot,n.ink,phase,base);ctx.fill(path);
+            ctx.fillStyle=layerInk(ink.palette,slot,n.ink,k,ground(ink,k));ctx.fill(path);
+            if(size>.001)grainFill(ctx,n.scope?.fabric||fabric,path,size);
           }
           ctx.restore();
         }
@@ -143,14 +141,6 @@ function film(recipe,canvas){
       }
     }
     ctx.restore();
-    if(op==='color'){
-      const size=Math.min(w/9,h/7);
-      p.forEach((c,i)=>{
-        ctx.save();ctx.translate(w/2+(i-2)*size,h*.88);ctx.scale(1,ease(t*2-i*.23));
-        ctx.fillStyle=c;ctx.fillRect(-size/2,0,size,size*.42);
-        ctx.strokeStyle='#ffffffaa';ctx.strokeRect(-size/2,0,size,size*.42);ctx.restore();
-      });
-    }
     return step;
   }
   return {steps,duration,render};

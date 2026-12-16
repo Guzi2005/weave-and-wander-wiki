@@ -10,9 +10,9 @@ export const colors=[
 ];
 export const motifs={...Object.fromEntries(presets.map(s=>[s.kind,s.title])),[singleCat.kind]:singleCat.title,bud:'石榴',leaf:'卷叶',diamond:'菱花',star:'八芒',petal:'水滴',cross:'十字',custom:'自绘'};
 export const fabrics={paper:'平涂',linen:'亚麻',silk:'绸缎',twill:'斜纹'};
-export const operators={motif:'原型',pose:'变换',radial:'环列',scatter:'布点',merge:'叠合',tile:'连续',stitch:'拼接',color:'配色',fabric:'材质',out:'成品'};
-export const ports={motif:[],pose:['shape'],radial:['shape'],scatter:['shape'],merge:['shape','shape'],tile:['shape'],stitch:['plane','plane'],color:['plane'],fabric:['color'],out:['fabric']};
-const output={motif:'shape',pose:'shape',radial:'shape',scatter:'shape',merge:'shape',tile:'plane',stitch:'plane',color:'color',fabric:'fabric',out:'result'};
+export const operators={motif:'原型',pose:'变换',radial:'环列',scatter:'布点',merge:'叠合',tile:'连续',stitch:'拼接',out:'成品'};
+export const ports={motif:[],pose:['shape'],radial:['shape'],scatter:['shape'],merge:['shape','shape'],tile:['shape'],stitch:['plane','plane'],out:['plane']};
+const output={motif:'shape',pose:'shape',radial:'shape',scatter:'shape',merge:'shape',tile:'plane',stitch:'plane',out:'result'};
 export function makeNode(op,id,inputs=[]){
   const values={
     motif:{kind:'bud',ink:1,points:[[-.72,.68],[-.68,-.42],[.34,-.9],[.84,.42],[0,.18]]},
@@ -21,8 +21,8 @@ export function makeNode(op,id,inputs=[]){
     radial:{copies:5,distance:54,size:39,angle:0},merge:{},
     stitch:{axis:'y',ratio:60,repeatA:1,repeatB:2,frame:false,period:420,aspect:100},
     tile:{rule:'p4',period:228,aspect:100,edges:[],line:2},
-    color:{palette:colors[1].slice(1),cycle:1,step:0,alternate:false},
-    fabric:{kind:'linen',amount:26,grain:3},out:{}
+    out:{scope:{color:{palette:colors[1].slice(1),cycle:1,step:0,alternate:false},
+      fabric:{kind:'linen',amount:26,grain:3}}}
   };
   return {id,op,inputs,...values[op]};
 }
@@ -47,15 +47,18 @@ export function splitMotif(recipe,id){
     const parents=copy.nodes.filter(n=>n.inputs.includes(id));
     root.kind='cat';
     const branches=catCopies.map(({x,y,local},i)=>appendNode(copy,'pose',[id],{
-      x,y,size:49,flip:y>0,local:[...local],catIndex:i
+      x,y,size:49,flip:y>0,scope:{local:[...local]},catIndex:i
     }).id);
     const group=merge(branches);
+    if(root.scope){
+      copy.nodes.find(n=>n.id===group).scope=root.scope;delete root.scope;
+    }
     for(const n of parents)n.inputs=n.inputs.map(k=>k===id?group:k);
     return parsePattern(copy);
   }
   function leaf(part,op='pose',props={}){
     const node=appendNode(copy,'motif');
-    Object.assign(node,structuredClone(root),{id:node.id,part});
+    Object.assign(node,structuredClone(root),{id:node.id,part});delete node.scope;
     return appendNode(copy,op,[node.id],props).id;
   }
   const ring=(part,copies,angle,distance=0)=>leaf(part,'radial',{copies,distance,size:100,angle});
@@ -89,13 +92,15 @@ export function splitMotif(recipe,id){
   }
   const result=merge(leaves);
   copy.nodes=copy.nodes.filter(n=>n!==root);
-  copy.nodes.find(n=>n.id===result).id=id;
+  const merged=copy.nodes.find(n=>n.id===result);
+  merged.id=id;
+  if(root.scope)merged.scope=root.scope;
   return parsePattern(copy);
 }
 export const silkTitle='西班牙丝织品 · 团花与双边饰';
 export function silkPreset(){
   const r=packedPreset(presets.findIndex(s=>s.kind==='medallion'));
-  const {tile,color}=chain(r);
+  const {tile,out}=chain(r);
   const border=appendNode(r,'motif',[],{kind:'octagon',detail:100});
   const band=appendNode(r,'tile',[border.id],{rule:'f1',period:250,aspect:50,line:0});
   const petal=appendNode(r,'motif',[],{kind:'petal',part:0,ink:4});
@@ -103,7 +108,7 @@ export function silkPreset(){
   const trim=appendNode(r,'tile',[rosette.id],{rule:'f1',period:60,aspect:50,line:0});
   const edging=appendNode(r,'stitch',[band.id,trim.id],{ratio:74,repeatA:2,repeatB:8,aspect:42});
   const panel=appendNode(r,'stitch',[tile.id,edging.id],{period:480,aspect:81,ratio:50,repeatA:2,repeatB:1,frame:true});
-  color.inputs=[panel.id];
+  out.inputs=[panel.id];
   return splitMotif(splitMotif(r,'n0'),border.id);
 }
 export function patternPreset(index=0){
@@ -117,15 +122,16 @@ export function packedPreset(index=0){
   add('motif',[],{kind,detail:100});
   add('pose',['n0'],{});
   add('tile',['n1'],{rule,period,aspect,line:0});
-  add('color',['n2'],{palette:[...palette]});
-  add('fabric',['n3'],{kind:cloth==='丝织残片'?'twill':'linen',amount:18,grain:2});
-  add('out',['n4'],{});
+  add('out',['n2'],{});
+  const {color,fabric}=nodes.at(-1).scope;
+  color.palette=[...palette];
+  Object.assign(fabric,{kind:cloth==='丝织残片'?'twill':'linen',amount:18,grain:2});
   return {schema:'ww-tessellation',version:1,nodes};
 }
 export const titles=[...presets.map(s=>s.title),silkTitle];
 export function chain(recipe,selected){
   const byId=new Map(recipe.nodes.map(n=>[n.id,n]));
-  const out=recipe.nodes.find(n=>n.op==='out'),fabric=byId.get(out.inputs[0]),color=byId.get(fabric.inputs[0]),plane=byId.get(color.inputs[0]);
+  const out=recipe.nodes.find(n=>n.op==='out'),{color,fabric}=out.scope,plane=byId.get(out.inputs[0]);
   const tiles=[];
   function collect(n){
     if(n.op==='tile'){tiles.push(n);return}
@@ -135,6 +141,23 @@ export function chain(recipe,selected){
   const contains=n=>n.id===selected||n.inputs.some(i=>contains(byId.get(i)));
   const tile=selected&&tiles.find(contains)||tiles[0];
   return {byId,out,fabric,color,tile,tiles,plane};
+}
+// A shared node previews only properties common to all its consumers.
+// Rendering follows each actual path, so two uses may inherit different styles.
+export function scopeAt(recipe,id){
+  const {out,byId}=chain(recipe),cache=new Map();
+  function visit(n){
+    if(cache.has(n))return cache.get(n);
+    const parents=recipe.nodes.filter(p=>p.inputs.includes(n.id)).map(visit);
+    const result={...out.scope};
+    for(const key of ['color','fabric']){
+      if(n.scope?.[key])result[key]=n.scope[key];
+      else if(parents.length&&parents.every(p=>p[key]===parents[0][key]))result[key]=parents[0][key];
+    }
+    cache.set(n,result);
+    return result;
+  }
+  return visit(byId.get(id)||out);
 }
 function requireValue(ok,reason='配方参数超出范围'){
   if(!ok)throw Error(reason);
@@ -149,11 +172,34 @@ export const ruleDefaults={scale:100,x:0,y:0,angle:0,mirrorInk:0,turnInk:0};
 export function ruleSettings(tile){
   return {...ruleDefaults,...tile.settings?.[tile.rule]};
 }
+function readScope(raw){
+  requireValue(raw&&typeof raw==='object'&&!Array.isArray(raw),'域属性无效');
+  const scope={};
+  if(raw.color!==undefined){
+    const {palette,cycle,step,alternate}=raw.color||{};
+    requireValue(Array.isArray(palette)&&palette.length===5&&palette.every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)),'配方需要五种颜色');
+    scope.color={palette:[...palette],cycle:num(cycle,1,4,true),step:num(step,0,3,true),alternate:bit(alternate)};
+  }
+  if(raw.fabric!==undefined){
+    const {kind,amount,grain}=raw.fabric||{};
+    requireValue(typeof kind==='string'&&Object.hasOwn(fabrics,kind));
+    scope.fabric={kind,amount:num(amount,0,100),grain:num(grain,1,8,true)};
+  }
+  return scope;
+}
 function readNode(raw){
   requireValue(raw&&Object.hasOwn(ports,raw.op)&&typeof raw.op==='string','未识别的节点');
   const {op}=raw;
   requireValue(Array.isArray(raw.inputs)&&raw.inputs.length===ports[op].length,'节点缺少输入');
   const n={id:ident(raw.id),op,inputs:raw.inputs.map(ident)};
+  if(raw.scope!==undefined)n.scope=readScope(raw.scope);
+  const remap=raw.local??raw.scope?.local;
+  if(remap!==undefined){
+    requireValue(shapeOp(op)&&Array.isArray(remap)&&remap.length===5,'局部色卡需要五个色位');
+    n.scope??={};
+    n.scope.local=remap.map(c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c)?c:num(c,0,4,true));
+  }
+  if(op==='out')requireValue(n.scope?.color&&n.scope.fabric,'全局域需要色卡和材质');
   if(raw.folded!==undefined){
     requireValue(n.inputs.length && ['shape','plane'].includes(output[op]));
     n.folded=bit(raw.folded);
@@ -173,10 +219,6 @@ function readNode(raw){
       n.points=raw.points.map(p=>[num(p[0],-1,1),num(p[1],-1,1)]);break;
     case 'pose':
       if(raw.catIndex!==undefined)take('catIndex',0,3,true);
-      if(raw.local!==undefined){
-        requireValue(Array.isArray(raw.local)&&raw.local.length===5,'局部色卡需要五个色位');
-        n.local=raw.local.map(c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c)?c:num(c,0,4,true));
-      }
       take('x',-100,100);take('y',-100,100);take('size',5,200);take('angle',-180,180);n.flip=bit(raw.flip);break;
     case 'radial':
       take('copies',2,12,true);take('distance',0,100);take('size',5,120);take('angle',-180,180);break;
@@ -207,19 +249,22 @@ function readNode(raw){
         return {edge,t:num(k.t,.04,e.pair===edge?.46:.96),bend:num(k.bend,e.pair<0?0:-.5,.5),smooth:bit(k.smooth)};
       });break;
     }
-    case 'color':
-      requireValue(Array.isArray(raw.palette)&&raw.palette.length===5&&raw.palette.every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)),'配方需要五种颜色');
-      n.palette=[...raw.palette];take('cycle',1,4,true);take('step',0,3,true);n.alternate=bit(raw.alternate);break;
-    case 'fabric':
-      requireValue(typeof raw.kind==='string'&&Object.hasOwn(fabrics,raw.kind));
-      n.kind=raw.kind;take('amount',0,100);take('grain',1,8,true);break;
   }
   return n;
 }
 // The graph is data only. Bound expansion even when several branches reuse a source.
 export function parsePattern(input){
   requireValue(input?.schema==='ww-tessellation'&&input.version===1&&Array.isArray(input.nodes)&&input.nodes.length<=64,'无法读取连续纹样，最多 64 个节点');
-  const nodes=input.nodes.map(readNode),map=new Map(nodes.map(n=>[n.id,n]));
+  let rows=input.nodes;
+  // Version 1 drawings used a fixed plane → color → fabric → out suffix.
+  if(rows.some(n=>n?.op==='color'||n?.op==='fabric')){
+    const old=new Map(rows.map(n=>[n?.id,n])),out=rows.find(n=>n?.op==='out');
+    const fabric=old.get(out?.inputs?.[0]),color=old.get(fabric?.inputs?.[0]);
+    requireValue(old.size===rows.length&&fabric?.op==='fabric'&&color?.op==='color'&&
+      [out,fabric,color].every(n=>Array.isArray(n.inputs)&&n.inputs.length===1),'旧配方的配色或材质连接无效');
+    rows=rows.filter(n=>n!==fabric&&n!==color).map(n=>n===out?{...n,inputs:color.inputs,scope:{color,fabric}}:n);
+  }
+  const nodes=rows.map(readNode),map=new Map(nodes.map(n=>[n.id,n]));
   requireValue(map.size===nodes.length&&nodes.filter(n=>n.op==='out').length===1,'请保留唯一的成品和独立编号');
   const planes=new Map(),costs=new Map(),visiting=new Set();
   function visit(n){
