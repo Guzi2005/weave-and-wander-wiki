@@ -67,8 +67,8 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
         marker(vertex(e,k.t,k.bend,d.radius),'edge',{i});
       });
     }else if(mode==='draw'){
-      const src=instances(recipe).find(a=>a.n.id===focus().id);
-      if(!src||src.n.kind!=='custom')return;
+      const src=instances(recipe,focus().id).find(a=>a.n.id===focus().id);
+      if(!src)return;
       src.n.points.forEach(([x,y],i)=>{
         const [a,b]=point(src.m,[x*100,y*100]);
         marker([d.s[0]+a*d.radius/100,d.s[1]+b*d.radius/100],'draw',{i,m:src.m});
@@ -178,7 +178,7 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     const p=hit(...xy(e));
     if(p?.kind==='edge'){
       const before=structuredClone(read());active(read()).edges.splice(p.i,1);commit(before);
-    }else if(p?.kind==='draw'&&focus().points.length>3){
+    }else if(p?.kind==='draw'&&focus().points.length>(focus().op==='scatter'?1:3)){
       const before=structuredClone(read());focus().points.splice(p.i,1);commit(before);
     }
   },{signal});

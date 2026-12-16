@@ -98,8 +98,8 @@ function vine(add,k){
     add(1,draw('M74,-1 L84,9 93,-1Z M-1,74 L9,84 -1,93Z'));
   }
 }
+const petal='M0,54 Q-32,2 0,-54 Q32,2 0,54Z';
 function almond(add,k){
-  const petal='M0,54 Q-32,2 0,-54 Q32,2 0,54Z';
   for(let i=0;i<4;i++){
     const a=Math.PI/4+i*Math.PI/2;
     const dark=i%2===0;
@@ -119,18 +119,21 @@ function almond(add,k){
   add.part(2);
   add(1,spin(2,'M-102,-92 L102,-92 102,-88 -102,-88Z M0,-77 L4,-64 0,-53 -4,-64Z M9,-75 L24,-85 28,-80Z M-9,-75 L-24,-85 -28,-80Z'));
 }
-function dots(add,k){
-  // The three columns of small squares step upwards from left to right.
-  add(1,spin(4,'M0,-10 Q-14,-23 0,-44 Q14,-23 0,-10Z'));
-  add(1,spin(4,'M0,-12 Q-14,-32 0,-55 Q14,-32 0,-12Z',0,0,1,Math.PI/4));
-  add(1,disk(0,0,6));
-  add.part(1);
-  const block='M-12,-6 Q-12,-13 -3,-13 L6,-13 Q12,-13 12,-6 L12,5 Q12,12 5,12 L-6,12 Q-12,12 -12,4Z';
-  const rows=[
+const block='M-12,-6 Q-12,-13 -3,-13 L6,-13 Q12,-13 12,-6 L12,5 Q12,12 5,12 L-6,12 Q-12,12 -12,4Z';
+const rows=[
     [-100,[-71,-40,-8,32,63,94]],[-70,[-55,-24,7,37,66,96]],
     [-30,[98]],[-20,[68]],[-12,[-72]],[0,[98]],[10,[68]],[17,[-72]],
     [29,[98]],[39,[68]],[47,[-72]],[70,[-71,-40,-8,23,68,98]]
   ];
+export const dotSites=rows.flatMap(([y,xs])=>xs.map(x=>[x/100,y/100]));
+const shortPetal='M0,-10 Q-14,-23 0,-44 Q14,-23 0,-10Z';
+const longPetal='M0,-12 Q-14,-32 0,-55 Q14,-32 0,-12Z';
+function dots(add,k){
+  // The three columns of small squares step upwards from left to right.
+  add(1,spin(4,shortPetal));
+  add(1,spin(4,longPetal,0,0,1,Math.PI/4));
+  add(1,disk(0,0,6));
+  add.part(1);
   for(const [y,xs] of rows)for(const x of xs){
     for(const u of x>84?[x,x-200]:[x])for(const v of y===-100?[-100,100]:[y]){
       add(1,pen(u,v,0,k)(block));add(0,disk(u,v,num(6.4*k)));
@@ -208,8 +211,33 @@ export const parts={
   dots:['八瓣花','错列方点'],sprig:['左枝','右枝'],steps:['阶梯底纹','套菱','十字花心'],
   cats:['黄猫','黑猫','白猫','蓝猫'],cat:['猫身','脚尖','双眼','齿纹']
 };
+// Append primitive choices after historical part indices so saved recipes keep their meaning.
+export const atoms={
+  dots:[
+    ['短瓣',add=>add(1,shortPetal)],['长瓣',add=>add(1,longPetal)],
+    ['圆花心',add=>add(1,disk(0,0,6))],
+    ['空心方点',(add,k)=>{add(1,pen(0,0,0,k)(block));add(0,disk(0,0,num(6.4*k)))}]
+  ],
+  almond:[true,false].map(dark=>[dark?'深底叶':'浅底叶',add=>{
+    for(const [slot,s] of [[1,1],[dark?2:0,.91],[1,.53],[dark?0:2,.45]])add(slot,pen(0,0,0,s)(petal));
+  }]),
+  vine:[
+    ['大珠',(add,k)=>add(1,disk(0,0,num(k*3.85)))],
+    ['小珠',(add,k)=>add(1,disk(0,0,num(k*3.45)))],
+    ['三角间花',add=>{
+      for(const sign of [-1,1])for(const v of [-1,1])
+        add(1,pen(0,0,0,sign,v)('M74,-1 L84,9 93,-1Z M-1,74 L9,84 -1,93Z'));
+    }]
+  ],
+  steps:[1,2,4].map(slot=>['菱形 · 色 '+slot,(add,k)=>add(slot,pen(0,0,0,100*k,86*k)(diamond))])
+};
 export function printLayers(n){
   const layers=[];
+  const atom=atoms[n.kind]?.[n.part-parts[n.kind]?.length];
+  if(atom){
+    atom[1]((slot,path)=>layers.push({slot,path}),(n.detail??100)/100);
+    return layers;
+  }
   let part=0;
   const add=(slot,path)=>{if(n.part===undefined||n.part===part)layers.push({slot,path})};
   add.part=index=>{part=index};

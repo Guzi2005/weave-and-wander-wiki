@@ -8,7 +8,7 @@ import {accounts} from '../lib/accounts.mjs';
 import {packRecipe,unpackRecipe} from '../public/experience/recipe-node.js';
 import {defaultSkirt,parseSkirt,exportSkirtSvg} from '../public/experience/skirt-model.js';
 import {rules,ruleProgram,domain,edgeKnots,vertex,point} from '../public/experience/sansheng/symmetry.js';
-import {chain,compile,syntax,parsePattern,patternPreset,titles,splitMotif,silkPreset,partNames} from '../public/experience/sansheng/recipe.js';
+import {chain,compile,syntax,parsePattern,patternPreset,packedPreset,titles,splitMotif,silkPreset,partNames} from '../public/experience/sansheng/recipe.js';
 import {collection,sourceUrl,specimen} from '../public/experience/sansheng/collection.js';
 import {instances,layout,patternSvg,catIcon} from '../public/experience/sansheng/render.js';
 import {repeatCount} from '../public/experience/sansheng/fill.js';
@@ -38,16 +38,38 @@ test('三生万物 · 全部连续语法从单个原型逐步生成并还原真�
 
 test('三生万物 · 原型分解保留图层，部件可独立变换与移除',()=>{
   for(const [i,item] of collection.entries()){
-    const r=patternPreset(i),split=splitMotif(r,'n0');
-    const paths=a=>layout(a).tileArt.flatMap(t=>t.paths.map(p=>JSON.stringify(p))).sort();
-    assert.deepEqual(paths(split),paths(r));
-    assert.equal(instances(split).length,partNames(item.kind).length);
-    const leaf=instances(split)[0].n;
-    const transform=split.nodes.find(n=>n.inputs.includes(leaf.id));
-    transform.x=12;
-    assert.equal(instances(split).filter(({m})=>m[4]===12).length,1);
-    assert.equal(instances(removeNode(split,leaf.id)[0]).length,instances(split).length-1);
+    const r=packedPreset(i),split=patternPreset(i);
+    assert.deepEqual(splitMotif(r,'n0'),split);
+    const leaves=split.nodes.filter(n=>n.op==='motif');
+    assert.ok(leaves.length>=2);
+    for(const leaf of leaves){
+      assert.equal(leaf.kind,item.kind);
+      assert.ok(partNames(item.kind)[leaf.part]);
+      assert.ok(instances(split).some(a=>a.n===leaf));
+    }
+    const first=instances(split)[0].n;
+    const before=patternSvg(split);
+    first.ink=3;
+    assert.notEqual(patternSvg(split),before);
+    const [removed]=removeNode(split,first.id);
+    assert.ok(instances(removed).length<instances(split).length);
+    assert.deepEqual(compile(syntax(removed)),removed);
   }
+});
+
+test('三生万物 · 方点共用一个原型，长短瓣分别环列，跨缝方点只需一个锚点',()=>{
+  const recipe=patternPreset(titles.indexOf('方点八瓣花'));
+  const rings=recipe.nodes.filter(n=>n.op==='radial');
+  assert.deepEqual(rings.map(n=>[n.copies,n.angle]),[[4,0],[4,45]]);
+  const stamps=recipe.nodes.find(n=>n.op==='scatter');
+  const count=()=>instances(recipe).filter(({n})=>n.id===stamps.inputs[0]).length;
+  assert.equal(count(),40);
+  stamps.points[0]=[-.7,-.5];
+  assert.equal(count(),39);
+  stamps.points[0]=[.99,.99];
+  assert.equal(count(),42);
+  stamps.points[0]=[1.2,0];
+  assert.throws(()=>parsePattern(recipe),/范围/);
 });
 
 test('三生万物 · 丝织品拼接、嵌套边纹、节点方向与边界',()=>{
@@ -96,7 +118,7 @@ test('三生万物 · 馆藏图谱的原图、参数边界与旧配方兼容',()
   assert.equal(collection.length,7);
   assert.equal(new Set(collection.map(s=>s.object)).size,6);
   for(const [i,item] of collection.entries()){
-    const recipe=patternPreset(i),motif=recipe.nodes[0];
+    const recipe=packedPreset(i),motif=recipe.nodes[0];
     assert.equal(specimen(motif.kind),item);
     assert.equal(titles[i],item.title);
     assert.equal(sourceUrl(item),'https://www.metmuseum.org/art/collection/search/'+item.object);
@@ -114,7 +136,7 @@ test('三生万物 · 馆藏图谱的原图、参数边界与旧配方兼容',()
       assert.throws(()=>parsePattern(recipe),/参数超出范围/);
     }
   }
-  const legacy=patternPreset();
+  const legacy=packedPreset();
   legacy.nodes[0].kind='bud';
   delete legacy.nodes[0].detail;
   assert.deepEqual(parsePattern(legacy),legacy);
@@ -174,7 +196,7 @@ test('三生万物 · 语法、可移植节点、裙片和矢量平铺同步',()
 });
 
 test('三生万物 · 分支复用、复制与回接，拒绝环和过度展开',()=>{
-  const base=patternPreset();
+  const base=packedPreset();
   const [copy,id]=insert(base,'n1','duplicate');
   assert.equal(instances(copy).length,2);
   assert.equal(instances(base).length,1);

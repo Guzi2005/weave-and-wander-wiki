@@ -60,6 +60,17 @@ export function instances(recipe,stopAt,root){
     if(n.id===stopAt||n.op==='motif'){list.push({n,m});return}
     if(n.op==='merge'){n.inputs.forEach(i=>walk(i,m));return}
     if(n.op==='pose'){walk(n.inputs[0],compose(m,transform(n)));return}
+    if(n.op==='scatter'){
+      const input=byId.get(n.inputs[0]);
+      // Only the little square wraps at the repeat boundary. Keep a single
+      // editable anchor even where the print straddles two or four cells.
+      const extent=input.kind==='dots'&&input.part===5?13*n.size*input.detail/10000:0;
+      const offsets=v=>Math.abs(v)+extent>100?[v,v-200*Math.sign(v)]:[v];
+      for(const [u,v] of n.points)for(const x of offsets(u*100))for(const y of offsets(v*100)){
+        walk(input.id,compose(m,transform(n,0,x,y)));
+      }
+      return;
+    }
     for(let i=0;i<n.copies;i++){
       const a=n.angle+360*i/n.copies;
       walk(n.inputs[0],compose(m,transform(n,a,Math.sin(a*Math.PI/180)*n.distance,-Math.cos(a*Math.PI/180)*n.distance)));
@@ -220,8 +231,13 @@ export function previewNodes(host,recipe){
     const n=byId.get(canvas.dataset.preview),ctx=canvas.getContext('2d');
     const w=canvas.width,h=canvas.height;
     ctx.fillStyle=palette[0];ctx.fillRect(0,0,w,h);
-    if(['motif','pose','merge','radial'].includes(n.op)){
-      ctx.save();ctx.translate(w/2,h/2);ctx.scale(h/220,h/220);
+    if(['motif','pose','merge','radial','scatter'].includes(n.op)){
+      // Magnify tiny source stamps only. Downstream nodes retain unit scale.
+      const [span,centerY]=n.op==='motif'&&(
+        n.kind==='dots'&&({2:[52,-27],3:[60,-33],4:[20,0],5:[40,0]})[n.part]||
+        n.kind==='vine'&&[2,3].includes(n.part)&&[14,0]
+      )||[220,0];
+      ctx.save();ctx.translate(w/2,h/2);ctx.scale(h/span,h/span);ctx.translate(0,-centerY);
       for(const {n:source,m} of instances(recipe,null,n.id)){
         ctx.save();ctx.transform(...m);
         for(const {path,slot} of shapes(source)){

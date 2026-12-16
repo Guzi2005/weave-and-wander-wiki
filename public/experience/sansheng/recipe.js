@@ -1,4 +1,4 @@
-import {presets,specimen,singleCat,parts} from './collection.js';
+import {presets,specimen,singleCat,parts,atoms,dotSites} from './collection.js';
 import {domain,rules} from './symmetry.js';
 
 export const colors=[
@@ -10,12 +10,13 @@ export const colors=[
 ];
 export const motifs={...Object.fromEntries(presets.map(s=>[s.kind,s.title])),[singleCat.kind]:singleCat.title,bud:'石榴',leaf:'卷叶',diamond:'菱花',star:'八芒',petal:'水滴',cross:'十字',custom:'自绘'};
 export const fabrics={paper:'平涂',linen:'亚麻',silk:'绸缎',twill:'斜纹'};
-export const operators={motif:'原型',pose:'变换',radial:'环列',merge:'叠合',tile:'连续',stitch:'拼接',color:'配色',fabric:'材质',out:'成品'};
-export const ports={motif:[],pose:['shape'],radial:['shape'],merge:['shape','shape'],tile:['shape'],stitch:['plane','plane'],color:['plane'],fabric:['color'],out:['fabric']};
-const output={motif:'shape',pose:'shape',radial:'shape',merge:'shape',tile:'plane',stitch:'plane',color:'color',fabric:'fabric',out:'result'};
+export const operators={motif:'原型',pose:'变换',radial:'环列',scatter:'布点',merge:'叠合',tile:'连续',stitch:'拼接',color:'配色',fabric:'材质',out:'成品'};
+export const ports={motif:[],pose:['shape'],radial:['shape'],scatter:['shape'],merge:['shape','shape'],tile:['shape'],stitch:['plane','plane'],color:['plane'],fabric:['color'],out:['fabric']};
+const output={motif:'shape',pose:'shape',radial:'shape',scatter:'shape',merge:'shape',tile:'plane',stitch:'plane',color:'color',fabric:'fabric',out:'result'};
 export function makeNode(op,id,inputs=[]){
   const values={
     motif:{kind:'bud',ink:1,points:[[-.72,.68],[-.68,-.42],[.34,-.9],[.84,.42],[0,.18]]},
+    scatter:{size:24,points:[[-.5,-.5],[.5,-.5],[0,.5]]},
     pose:{x:0,y:0,size:100,angle:0,flip:false},
     radial:{copies:5,distance:54,size:39,angle:0},merge:{},
     stitch:{axis:'y',ratio:60,repeatA:1,repeatB:2,frame:false,period:420,aspect:100},
@@ -26,6 +27,7 @@ export function makeNode(op,id,inputs=[]){
   return {id,op,inputs,...values[op]};
 }
 export function partNames(kind){
+  if(atoms[kind])return [...parts[kind],...atoms[kind].map(([name])=>name)];
   return parts[kind]||({bud:['石榴','双叶','花冠','叶脉'],leaf:['卷叶','叶脉','侧叶'],
     diamond:['外菱','内菱','星芒','花心'],star:['外星','内星','星芒','花心'],
     petal:['水滴','内瓣','花心'],cross:['外框','内框','中心']})[kind];
@@ -41,11 +43,35 @@ export function splitMotif(recipe,id){
   const copy=structuredClone(recipe),root=copy.nodes.find(n=>n.id===id);
   const names=partNames(root.kind);
   if(root.op!=='motif'||!names||root.part!==undefined)throw Error('请选择完整原型');
-  const leaves=names.map((_,part)=>{
+  function leaf(part,op='pose',props={}){
     const node=appendNode(copy,'motif');
     Object.assign(node,structuredClone(root),{id:node.id,part});
-    return appendNode(copy,'pose',[node.id]).id;
-  });
+    return appendNode(copy,op,[node.id],props).id;
+  }
+  const ring=(part,copies,angle,distance=0)=>leaf(part,'radial',{copies,distance,size:100,angle});
+  let leaves;
+  switch(root.kind){
+    case 'vine':{
+      const strand=merge([0,1].map(i=>leaf(2+i,'scatter',{size:100,points:Array.from({length:5},(_,j)=>{
+        const x=5+10*i+20*j;
+        return [x/100,(100-x)/100];
+      })})));
+      const pair=merge([strand,appendNode(copy,'pose',[strand],{flip:true}).id]);
+      leaves=[leaf(0),pair,appendNode(copy,'pose',[pair],{angle:180}).id,leaf(4)];
+      break;
+    }
+    case 'dots':
+      leaves=[ring(2,4,0),ring(3,4,45),leaf(4),leaf(5,'scatter',{size:100,points:structuredClone(dotSites)})];
+      break;
+    case 'almond':
+      leaves=[ring(3,2,45,57),ring(4,2,135,57),leaf(1),leaf(2)];
+      break;
+    case 'steps':
+      leaves=[leaf(0),...[74,55,48,32,17].map((size,i)=>
+        leaf([4,3,4,5,3][i],'pose',{size})),leaf(2)];
+      break;
+    default:leaves=names.map((_,part)=>leaf(part));
+  }
   function merge(ids){
     if(ids.length===1)return ids[0];
     const mid=Math.ceil(ids.length/2);
@@ -58,7 +84,7 @@ export function splitMotif(recipe,id){
 }
 export const silkTitle='西班牙丝织品 · 团花与双边饰';
 export function silkPreset(){
-  const r=patternPreset(presets.findIndex(s=>s.kind==='medallion'));
+  const r=packedPreset(presets.findIndex(s=>s.kind==='medallion'));
   const {tile,color}=chain(r);
   const border=appendNode(r,'motif',[],{kind:'octagon',detail:100});
   const band=appendNode(r,'tile',[border.id],{rule:'f1',period:250,aspect:50,line:0});
@@ -72,6 +98,10 @@ export function silkPreset(){
 }
 export function patternPreset(index=0){
   if(index===presets.length)return silkPreset();
+  const recipe=packedPreset(index);
+  return presets[index].object?splitMotif(recipe,'n0'):recipe;
+}
+export function packedPreset(index=0){
   const nodes=[],add=(op,inputs,params)=>nodes.push({...makeNode(op,'n'+nodes.length,inputs),...params});
   const {rule='p1',kind,period,aspect=100,palette,cloth}=presets[index];
   add('motif',[],{kind,detail:100});
@@ -118,6 +148,10 @@ function readNode(raw){
       if(raw.part!==undefined)take('part',0,(partNames(n.kind)?.length||0)-1,true);
       if(specimen(n.kind))n.detail=num(raw.detail??100,65,120,true);
       requireValue(Array.isArray(raw.points)&&raw.points.length>=3&&raw.points.length<=32);
+      n.points=raw.points.map(p=>[num(p[0],-1,1),num(p[1],-1,1)]);break;
+    case 'scatter':
+      take('size',5,120);
+      requireValue(Array.isArray(raw.points)&&raw.points.length>=1&&raw.points.length<=32);
       n.points=raw.points.map(p=>[num(p[0],-1,1),num(p[1],-1,1)]);break;
     case 'pose':
       take('x',-100,100);take('y',-100,100);take('size',5,200);take('angle',-180,180);n.flip=bit(raw.flip);break;
@@ -168,6 +202,7 @@ export function parsePattern(input){
       requireValue(a.depth<4&&b.depth<4&&a.size+b.size<=8,'拼接最多四层、八块纹样');
       planes.set(n.id,{depth:1+Math.max(a.depth,b.depth),size:a.size+b.size});
     }else if(n.op==='tile')planes.set(n.id,{depth:0,size:1});
+    if(n.op==='scatter')count*=n.points.length;
     if(n.op==='radial')count*=n.copies;
     requireValue(count<=48,'单元内最多展开 48 个原型');
     visiting.delete(n);costs.set(n,count);return count;

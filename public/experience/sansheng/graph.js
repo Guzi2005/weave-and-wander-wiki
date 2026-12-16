@@ -55,7 +55,7 @@ export function removeNode(recipe,id){
     // A decomposed element normally feeds a private transform before the merge.
     let branch=n,up=parents;
     const cut=[];
-    while(up.length===1&&['pose','radial'].includes(up[0].op)){
+    while(up.length===1&&['pose','radial','scatter'].includes(up[0].op)){
       cut.push(branch);branch=up[0];up=copy.nodes.filter(p=>p.inputs.includes(branch.id));
     }
     if(cut.length&&up.length===1&&up[0].op==='merge'){
