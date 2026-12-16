@@ -1105,8 +1105,7 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .region-cover .av-region-legend :is(a,button):hover,.region-cover .av-region-legend [aria-pressed=true]{color:#196b60;text-decoration:underline;text-underline-offset:3px}
 .region-cover .av-name{z-index:2;inset:auto auto .6rem .65rem;max-width:calc(100% - 1.3rem);overflow-wrap:anywhere;box-shadow:none;background:#fcfbf4db}
 .region-cover .av-face:is([data-country], [data-region]){fill:#faf9ef;stroke:#9db6af}
-.region-cover .av-face:is(.av-outline,[data-division]){fill:#a8cec1;stroke:#548881}
-.region-cover .av-face[data-division]:is(:hover,.av-selected,:focus-visible){fill:#79b2a2}
+.region-cover .av-face.av-outline{fill:#a8cec1;stroke:#548881}
 .region-cover .av-divisions[data-layer] .av-face[data-division]{fill:var(--lt-fill)}
 .region-cover .av-tools{box-shadow:none}
 @container (max-width:639px){

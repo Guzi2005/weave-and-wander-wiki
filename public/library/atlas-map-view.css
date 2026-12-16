@@ -28,8 +28,10 @@
 .av-scope>a{color:var(--indigo);text-decoration:none;overflow-wrap:anywhere}
 .av-scope>a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.2em}
 .av-scope button{white-space:nowrap}
-.av-children .av-face{fill:#eef5ed;stroke:#548881}
-.av-children .av-face:hover,.av-children .av-face.av-selected{fill:#bedfd6}
+.av-divisions:not([data-layer]) .av-face[data-division]{fill:var(--area-fill,#a8cec1);stroke:#52777091}
+.av-divisions:not([data-layer]) .av-face[data-division]:is(:hover,:focus-visible,.av-selected){
+  fill:color-mix(in srgb,var(--area-fill,#a8cec1) 85%,#365752);stroke:#27665f;stroke-width:1.2
+}
 .av-map:has(.av-surface:active) .av-face{transition:none}
 .av-divisions[data-layer=costume] .av-face{stroke:var(--indigo,#464c83);stroke-width:10;stroke-linecap:round;pointer-events:stroke}
 .av-divisions[data-layer=costume] .av-face:is(:hover,:focus-visible,.av-selected){stroke:#b64f57;stroke-width:14}
