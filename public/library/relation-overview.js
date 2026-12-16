@@ -1,3 +1,4 @@
+import {atlasTree} from './relation-atlas.js';
 import {techniques} from './technique-catalog.js';
 import {directoryClothing} from './stamps/catalog.js';
 import {tabSections} from './navigation-sections.js';
@@ -20,7 +21,15 @@ export function overviewGraph(graph,items=[]){
   }
   function card(item){
     const href=item.href||'#/asset/'+encodeURIComponent(item.id);
-    if(item.children?.length)return directory(item.id,item.title,item.children.map(card),href);
+    if(item.children?.length){
+      const members=item.children.map(card);
+      const node=directory(item.id,item.title,members,href);
+      if(item.record?.record_type==='ensemble'||item.id==='node-simuna'){
+        Object.assign(node,{kind:'ensemble',art:'model',cover:item.cover||graph.get(href)?.cover});
+        node.members=members.map(part=>({...part,partOf:node.href}));
+      }
+      return node;
+    }
     return entry(href,item.title,item.cover,item.kind==='nodes'?'style':item.kind==='models'?'ensemble':'image');
   }
   const kinds=(...keys)=>all.filter(n=>keys.includes(n.kind));
@@ -58,8 +67,11 @@ export function overviewGraph(graph,items=[]){
       .map(key=>items.find(i=>i.id==='node-'+key)).filter(Boolean);
     modelCards.unshift(card({...simuna,title:'Simuna 套装 · 西穆纳女装',children:parts}));
   }
+  const rain=graph.get('#/asset/node-chaobu?look=buryat');
+  if(rain)modelCards.push(rain);
+  const {regions,peoples}=atlasTree(graph,directory,entry);
   const collections={
-    atlas:[directory('region','地域',kinds('region','division','worldMap','ethnoRegion')),directory('ethnic','民族',kinds('ethnic'))],
+    atlas:[directory('region','地域',regions),directory('ethnic','民族',peoples)],
     models:items.length?modelCards:kinds('ensemble','component'),
     images:items.length?cards('images').map(card):kinds('image','record'),
     motifs:patterns,

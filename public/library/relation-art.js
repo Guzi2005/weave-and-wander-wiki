@@ -76,6 +76,10 @@ export function illustrate(graph,data,resources){
       if(variant)Object.assign(variant,{cover:v.image||n.image,art:'style'});
     }
   }
+  const rain=graph.get('#/asset/node-chaobu?look=buryat');
+  if(rain)Object.assign(rain,{art:'model',cover:'/assets/node-styles/chaobu.webp'});
+  const simuna=graph.get('#/asset/node-simuna');
+  if(simuna)Object.assign(simuna,{kind:'ensemble',art:'model',cover:'/assets/node-styles/simuna.webp'});
   const belt=style('waist-band','腰带','/assets/node-styles/waist-band.png');
   for(const id of ['kiutkuub','estonian-skirt'])join('#/asset/node-'+id,belt,'搭配');
   join('#/asset/node-kirivoo',belt,'预设');

@@ -64,7 +64,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       if(n.align){
         n.shift=n.align*(n.textWidth/2-(n.narrow?95:68));
       }
-      if(!n.region){
+      if(!n.region||n.geoHref){
         n.b.style.width=n.textWidth+12/lastScale+'px';
         n.b.style.height=n.textHeight+5/lastScale+'px';
       }
@@ -265,7 +265,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       b.append(word);n.word=word;
       b.classList.add('kg-word');
       n.region=!!region;
-      b.classList.add(n.catalog?'kg-directory':region?'kg-place':'kg-people');
+      b.classList.add(region?'kg-place':n.kind==='ethnic'?'kg-people':'kg-directory');
       if(region?.shape)region.shape().then(d=>{
         if(!d||stopped||!word.isConnected)return;
         const map=svg('svg',{'aria-hidden':true,class:'kg-land'});

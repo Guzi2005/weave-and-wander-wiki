@@ -53,7 +53,10 @@ async function worldPath(country){
 // Resolve only the exact place. A country outline would misidentify its settlements.
 export function regionInfo(node,title){
   if(!kinds.has(node.kind))return;
-  if(node.members)return {lines:[title]};
+  if(node.shapeLayer)return {lines:[title,...(node.alternateNames||[])],
+    shape:()=>featurePath(layer(node.shapeLayer),'id',node.shapeId)};
+  if(node.members&&!node.geoHref)return {lines:[title]};
+  if(node.geoHref)node={...node,href:node.geoHref};
   const href=node.href.startsWith('#/asset/')?recordHref(node.href.slice(8)):node.href.replace('#/atlas/region/','#/region/');
   const [id,type,slug]=href.replace(/^#\/region\//,'').split('/');
   const code=id.match(/^world-(\d{3})$/)?.[1];

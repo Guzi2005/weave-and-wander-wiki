@@ -147,7 +147,7 @@ function catalogNeighborhood(graph,focus,depth,branches,catalogPages,capacity){
     if(open){
       const words=siblings.some(c=>['region','ethnoRegion','ethnic','division','ichCountry'].includes(c.kind));
       const shortNames=words&&siblings.every(c=>c.kind==='ethnic');
-      const limit=words?Math.max(12,Math.floor(capacity/(shortNames?2:4))):capacity;
+      const limit=n.exhaustive?Infinity:words?Math.max(12,Math.floor(capacity/(shortNames?2:4))):capacity;
       if(siblings.length>limit){
         const pages=Math.ceil(siblings.length/limit);
         const page=(catalogPages.get(n.href)||0)%pages;

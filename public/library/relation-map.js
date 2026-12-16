@@ -45,7 +45,7 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
     const group=params.get('group');
     const node=index.get(focus||(group?'#/relations?group='+group:'#/relations'));
     const nodes=group&&node?.members?node.members:[...graph.values()];
-    const destination=n=>n.landing&&!n.members?n.landing:mapHref(n.href);
+    const destination=n=>n.landing&&!n.members?.length?n.landing:mapHref(n.href);
     const finder=graphFinder(el,graph,nodes,kind,destination);
     const trail=[['服饰图鉴','#/assets']];
     if(focus||group)trail.push(['知识图谱','#/relations']);

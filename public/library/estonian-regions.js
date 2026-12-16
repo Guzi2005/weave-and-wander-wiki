@@ -1,5 +1,5 @@
 // Locality names and routes from the four region menus, checked 2026-12-14.
-const regions=[
+export const regions=[
   ["pohja-eesti", "北部 · Põhja-Eesti", [
     ["alutaguse", "Alutaguse"],
     ["ambla", "Ambla kihelkond"],

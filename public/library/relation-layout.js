@@ -393,31 +393,36 @@ function layoutDirectory({root,nodes,edges},width,forces){
     *Math.max(.74,forces.distance)/Math.pow(forces.center,.28);
   const spacing=(mobile?54:nodes.length>70?48:36)*Math.max(.9,Math.sqrt(forces.repel));
   function measure(n){
-    const cards=n.children.filter(c=>!c.catalog&&!c.children.length);
+    const cards=n.children.filter(c=>c.kind!=='directory'&&!c.children.length);
     const packed=cards.length>=10;
     const names=cards.some(c=>['region','ethnic','ethnoRegion','division','worldMap','ichCountry'].includes(c.kind));
-    if(packed)groups.set(n,{set:new Set(cards),names});
+    if(packed){
+      const wide=cards.length>78||names;
+      const span=Math.PI*(wide?1.47:.79),inner=names?135:82,pitch=names?145:50;
+      const capacity=j=>Math.floor((inner+(j+.5)*pitch)*span/pitch);
+      let rows=0,total=0;
+      while(total<cards.length)total+=capacity(rows++);
+      groups.set(n,{set:new Set(cards),names,wide,span,inner,pitch,rows,total,capacity,outer:inner+pitch*rows});
+    }
     const rows=n.children.filter(c=>!groups.get(n)?.set.has(c));
-    const block=packed?Math.ceil(Math.sqrt(cards.length))*(names?173:cards.length>78?66:83):0;
+    const block=packed?groups.get(n).outer*2+48:0;
     const children=rows.reduce((sum,c)=>sum+measure(c),0);
-    const h=Math.max(n.catalog?spacing+(mobile&&n.label.length>5?30:0):96,children+block);
+    const h=Math.max(n.kind==='directory'||n.kind==='ethnic'?spacing+(mobile&&n.label.length>5?30:0):96,children+block);
     heights.set(n,h);
     return h;
   }
   function place(n,side,x,top){
     const height=heights.get(n);
-    n.x=x;n.y=top+height/2;n.r=n.catalog?38:32*factor(n);
-    if(n.catalog&&!n.children.length&&n!==root)n.align=side;
+    n.x=x;n.y=top+height/2;n.r=n.kind==='directory'?38:32*factor(n);
+    if(n.kind==='directory'&&!n.children.length&&n!==root)n.align=side;
     if(mobile&&n.catalog)n.narrow=true;
     const group=groups.get(n);
     if(group){
-      const cards=[...group.set],count=cards.length,wide=count>78||group.names;
-      const span=Math.PI*(wide?1.47:.79),start=(side===1?0:Math.PI)-span/2;
-      const inner=group.names?135:82,pitch=group.names?145:50;
-      let rows=0,total=0;
-      const capacity=j=>Math.floor((inner+(j+.5)*pitch)*span/pitch);
-      while(total<count)total+=capacity(rows++);
-      const outer=inner+pitch*rows;
+      const cards=[...group.set],count=cards.length;
+      const {wide,span,inner,pitch,rows,total,capacity,outer}=group;
+      const start=(side===1?0:Math.PI)-span/2;
+      // Open branches occupy the rows above the remaining sibling sector.
+      n.y=top+height-outer-24;
       if(wide&&n!==root)n.x+=side*outer*.68;
       let index=0;
       for(let j=0;j<rows;j++){

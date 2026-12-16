@@ -82,6 +82,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   for (const tag of ethnoRegions?.tags || []) {
     const href = ethnoTagHref(tag.id);
     add(href, tag.name, 'ethnoRegion');
+    nodes.get(href).regionLevel=tag.level;
     for (const adcode of tag.members || []) {
       const code = String(adcode);
       const target = tagHref(code);
