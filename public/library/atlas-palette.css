@@ -1,4 +1,5 @@
 @import url("./library.css");
+@import url("./article-fonts/runyuan.css");
 *{box-sizing:border-box}
 body{margin:0;background:#fcfaf2;color:#283d42;font:14px/1.5 "Microsoft YaHei",sans-serif;--accent:#20796f;--line:#d9e4dd}
 header,.row,h2{display:flex;align-items:center;gap:12px}
@@ -14,10 +15,10 @@ body{height:100dvh;display:flex;flex-direction:column}
 #map{min-width:0;min-height:0}
 aside{overflow:auto;padding:16px 22px;border-left:1px solid var(--line)}
 #swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:4px 2px 18px}
-#swatches button{height:48px;border-radius:4px;box-shadow:inset 0 0 0 1px #15292712}
-#swatches [aria-pressed=true]{outline:2px solid var(--accent);outline-offset:2px}
+#swatches button{height:48px;border-radius:4px;position:relative}
+#swatches [aria-pressed=true]{transform:translateY(-3px)}
 .row{gap:8px;font-size:13px}
-#hex{font:14px monospace;width:83px;background:white;border:1px solid var(--line);padding:6px}
+#hex{font:16px "Wiki RunYuan 45W","Microsoft YaHei",sans-serif;width:100px;background:transparent;border:0;padding:6px}
 #native{border:0;background:none;width:32px;height:32px;padding:0;cursor:pointer}
 #pad{position:relative;height:clamp(104px,18vh,190px);margin:12px 0;cursor:crosshair;touch-action:none;border-radius:4px;background:linear-gradient(transparent,#000),linear-gradient(90deg,#fff,transparent),var(--h)}
 #pad i{position:absolute;pointer-events:none;border:2px solid white;box-shadow:0 0 0 1px #384643;border-radius:50%;width:14px;height:14px;transform:translate(-50%,-50%)}
@@ -35,3 +36,23 @@ aside{padding:12px 18px;border-top:1px solid var(--line)}
 #map .av-scope.av-overview:not(:has(.av-settings)){max-height:64px;overflow:auto}
 #map .av-settings>div{max-height:24dvh;overflow:auto}
 }
+#swatches [aria-pressed=true]::after{content:"";position:absolute;bottom:-7px;left:32%;right:32%;height:3px;background:var(--accent)}
+input[type=color]{border:0;padding:0;background:none;width:38px;height:30px;cursor:pointer;vertical-align:middle}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:none}
+input[type=color]::-moz-color-swatch{border:none}
+nav{display:flex;margin-bottom:12px;border-block:1px solid var(--line)}
+nav button{flex:1;padding:9px}
+select,#title{min-width:0;flex:1;padding:6px;color:inherit;font:inherit;background:#fffdf8;border:1px solid var(--line);border-radius:4px}
+#editor:not([hidden]),#typePanel>label,.lines label{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13px}
+#typePanel>label{display:grid;grid-template-columns:66px 1fr auto;min-height:32px}
+#typePanel output{width:42px}
+#typePanel h2 label{font-size:13px;font-weight:400}
+.plan,.publish,.lines,#presets{justify-content:space-between;gap:3px}
+#remove{color:#ab4650}
+#status{min-height:34px;margin:4px 0}
+#publish{font-weight:bold}
+button:disabled{opacity:.45;cursor:default}
+#presets button{background:#e3eee8;flex:1}
+#presets button:hover{background:#cce2db}
+@media(max-width:420px){header a{font-size:0}header a:before{content:"‹ 地图";font-size:12px}}

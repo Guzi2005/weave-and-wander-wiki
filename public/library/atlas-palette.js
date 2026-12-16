@@ -1,9 +1,11 @@
-import {atlasInks,neutral,paletteKey,readPalette,setPalette} from './atlas-colors.js';
+import {neutral,paletteKey,readPalette,setPalette,atlasInks} from './atlas-colors.js';
+import {defaults,normalize,initial,plansKey,modes,presets,loadDefault,publishDefault} from './atlas-style.js';
+import {hasPermission} from './account-permissions.js';
 import {mountAtlasMap} from './atlas-map-view.js';
 
 const el=id=>document.getElementById(id);
-const names={mint:'青瓷',lemon:'柠檬',lilac:'丁香',coral:'珊瑚',leaf:'嫩叶',apricot:'杏橙'};
-const defaults=()=>({inks:{...atlasInks},tune:{...neutral}});
+let loaded=true;
+try{await loadDefault();}catch{loaded=false;}
 let draft=readPalette(),key='mint',h=0,comparing=false,map,frame,colors;
 const say=text=>el('status').textContent=text;
 const sliders={};
@@ -24,20 +26,21 @@ for(const [id,label,track] of [
   el('controls').append(row);
 }
 const buttons={};
-for(const [family,name] of Object.entries(names)){
+for(const [i,family] of Object.keys(atlasInks).entries()){
   const b=buttons[family]=document.createElement('button');
-  b.setAttribute('aria-label',name);
-  b.onclick=()=>{key=family;syncPicker();render();say(name+' · 原色 '+draft.inks[key]+' · 预览 '+colors[key]);};
+  b.setAttribute('aria-label','色卡 '+(i+1));
+  b.onclick=()=>{key=family;syncPicker();render();say('原色 '+draft.inks[key]+' · 预览 '+colors[key]);};
   el('swatches').append(b);
 }
 function render(){
   colors=setPalette(comparing?defaults():draft);
   el('compare').setAttribute('aria-pressed',String(comparing));
   el('compare').textContent=comparing?'返回调色':'对比原色';
-  el('apply').disabled=comparing;
+  for(const id of ['apply','publish','save','manage'])el(id).disabled=comparing;
+  syncStyle();
   for(const [id,b] of Object.entries(buttons)){
     b.style.backgroundColor=colors[id];
-    b.title=names[id]+' '+colors[id];
+    b.title=colors[id].toUpperCase();
     b.setAttribute('aria-pressed',String(id===key));
   }
   for(const [id,slider] of Object.entries(sliders)){
@@ -51,7 +54,7 @@ function change(){
   say('预览中 · 整体调整后为 '+colors[key].toUpperCase()+'，尚未应用。');
 }
 function showPicker(s,v){
-  el('name').textContent=names[key];
+
   el('native').value=draft.inks[key];
   el('hex').value=draft.inks[key].toUpperCase();
   el('hue').value=h;
@@ -102,7 +105,7 @@ if(window.EyeDropper){
   };
 }
 el('zero').onclick=()=>{draft.tune={...neutral};change();};
-el('reset').onclick=()=>{draft=defaults();syncPicker();change();};
+el('reset').onclick=()=>selectPlan('site');
 el('undo').onclick=()=>{draft=readPalette();comparing=false;syncPicker();render();say('已恢复上次应用的配色。');};
 el('compare').onclick=()=>{comparing=!comparing;render();say(comparing?'地图正在显示本站默认配色。':'已返回调色预览。');};
 el('apply').onclick=()=>{
@@ -114,6 +117,121 @@ el('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(text);say('已复制六个色值。');}
   catch{say(text);}
 };
-syncPicker();render();
+const mode=el('mode');
+for(const [id,text] of Object.entries(modes))mode.add(new Option(text,id));
+for(const [id,choices] of Object.entries({
+  zh:{zhuan:'三极砖隶 · 国名子集',sans:'正文黑体',song:'宋体',kai:'楷体'},
+  foreign:{ysabeau:'Ysabeau',roman:'Georgia',arial:'Arial'}
+})){
+  for(const [key,name] of Object.entries(choices))el(id).add(new Option(name,key));
+}
+function syncStyle(){
+  const style=draft.labels[mode.value];
+  for(const id of ['zh','foreign','strategy','size','spacing']){
+    el(id).value=style[id];
+    if(el(id).type==='range')el(id).nextElementSibling.value=style[id]+'px';
+  }
+  for(const id of ['division','national'])el(id).value=draft.lines[id];
+  el('visible').checked=draft.lines.visible;
+}
+for(const [title,preset] of Object.entries(presets)){
+  const b=document.createElement('button');
+  b.textContent=title;
+  b.onclick=()=>{draft.labels[mode.value]={...preset};change();};
+  el('presets').append(b);
+}
+for(const id of ['zh','foreign','strategy','size','spacing']){
+  el(id).oninput=e=>{
+    draft.labels[mode.value][id]=e.target.type==='range'?+e.target.value:e.target.value;
+    change();
+  };
+}
+for(const id of ['national','division','visible']){
+  el(id).oninput=e=>{
+    if(id!=='visible')draft.lines[id]=e.target.value;
+    draft.lines.visible=id==='visible'?e.target.checked:true;
+    change();
+  };
+}
+mode.onchange=()=>{syncStyle();map?.previewMode(mode.value);};
+el('map').addEventListener('atlas-mode',e=>{mode.value=e.detail;syncStyle();});
+for(const page of ['paint','type'])el(page).onclick=()=>{
+  for(const id of ['paint','type']){
+    el(id+'Panel').hidden=page!==id;
+    el(id).setAttribute('aria-pressed',String(page===id));
+  }
+};
+
+const list=el('plans');
+let plans=[];
+try{
+  const saved=JSON.parse(localStorage.getItem(plansKey));
+  if(Array.isArray(saved))plans=saved.filter(p=>typeof p?.name==='string'&&p.data?.inks);
+}catch{}
+function options(selected='personal'){
+  list.replaceChildren(new Option('当前应用','personal'),new Option('全站默认','site'),new Option('初始方案','initial'));
+  for(const [index,plan] of plans.entries())list.add(new Option(plan.name,String(index)));
+  list.value=selected;
+  el('manage').hidden=!plans[selected]?.data;
+  el('editor').hidden=true;
+}
+function selectPlan(id){
+  draft=id==='personal'?readPalette():id==='site'?defaults():normalize(id==='initial'?initial:plans[id].data);
+  comparing=false;
+  options(id);syncPicker();render();
+  say('正在预览「'+list.selectedOptions[0].text+'」，点击应用后生效。');
+}
+list.onchange=()=>selectPlan(list.value);
+let editing;
+function edit(update){
+  editing=update?list.value:null;
+  el('editor').hidden=false;
+  el('remove').hidden=!update;
+  el('title').value=update?plans[editing].name:'';
+  el('store').textContent=update?'更新':'保存';
+  el('title').focus();
+}
+el('save').onclick=()=>edit(false);
+el('manage').onclick=()=>edit(true);
+el('cancel').onclick=()=>{el('editor').hidden=true;};
+function persist(next,id){
+  try{localStorage.setItem(plansKey,JSON.stringify(next));}
+  catch{say('方案保存失败，请检查浏览器存储空间。');return false;}
+  plans=next;options(id);return true;
+}
+el('editor').onsubmit=e=>{
+  e.preventDefault();
+  const name=el('title').value.trim();
+  if(!name||Array.from(list.options).some(o=>o.text===name&&o.value!==editing)){
+    say('请输入不重复的方案名称。');return;
+  }
+  const next=plans.slice(),id=editing??String(next.length);
+  next[id]={name,data:normalize(draft)};
+  if(persist(next,id))say('已保存「'+name+'」，可在列表中切换。');
+};
+el('remove').onclick=()=>{
+  if(confirm('删除方案「'+plans[editing].name+'」？')&&persist(plans.filter((_,i)=>String(i)!==editing),'personal'))selectPlan('personal');
+};
+el('follow').onclick=()=>{
+  try{localStorage.removeItem(paletteKey);}catch{say('浏览器阻止了保存。');return;}
+  selectPlan('site');say('已跟随本站默认，个人收藏方案仍保留。');
+};
+async function checkAdmin(){
+  const r=await fetch('/api/auth/session',{cache:'no-store'});
+  if(r.ok&&loaded&&hasPermission((await r.json()).user,'content'))el('publish').hidden=false;
+}
+el('publish').onclick=async()=>{
+  if(!confirm('将当前配色、边界和标注设为全站默认？已应用个人方案的用户将保留个人设置。'))return;
+  el('publish').disabled=true;
+  try{
+    await publishDefault(draft);
+    try{localStorage.setItem(paletteKey+'.site',String(Date.now()));}catch{}
+    say('已发布全站默认方案。');
+  }catch(e){say(e.message);}
+  finally{el('publish').disabled=false;}
+};
+options();syncPicker();render();
+if(!loaded)say('暂时无法读取全站方案，使用本地配色。');
+checkAdmin().catch(()=>{});
 map=await mountAtlasMap(el('map'),{palettePreview:true,onCountry(){},onRegion(){}});
 map.repaint();

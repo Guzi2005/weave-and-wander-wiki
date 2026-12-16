@@ -11,15 +11,36 @@
 <main>
 <section id="map" aria-label="实时预览"></section>
 <aside>
+<div class="row plan"><select id="plans" aria-label="切换配色方案"></select><button id="save">另存为</button><button id="manage">管理</button></div>
+<form id="editor" hidden><input id="title" required maxlength="32" placeholder="方案名称" aria-label="方案名称"><button id="store">保存</button><button id="remove" type="button">删除</button><button id="cancel" type="button">取消</button></form>
+<div class="row publish"><button id="follow">跟随全站默认</button><button id="publish" hidden>设为全站默认</button></div>
+<p id="status" role="status">选择方案预览，应用后仅影响当前浏览器。</p>
+<nav><button id="paint" aria-pressed="true">分区配色</button><button id="type" aria-pressed="false">边界与标注</button></nav>
+<section id="paintPanel">
 <h2>分区色卡<button id="copy">复制色值</button></h2>
 <div id="swatches"></div>
-<div class="row"><strong id="name"></strong><input id="native" type="color" aria-label="系统取色器"><input id="hex" maxlength="7" aria-label="十六进制色值" spellcheck="false"><button id="pick" hidden>吸取屏幕色</button></div>
+<div class="row"><input id="native" type="color" aria-label="系统取色器"><input id="hex" maxlength="7" aria-label="十六进制色值" spellcheck="false"><button id="pick" hidden>吸取屏幕色</button></div>
 <div id="pad" aria-label="饱和度与明度色盘"><i></i></div>
 <input id="hue" type="range" min="0" max="360" aria-label="单色色相">
 <h2>整体调整<button id="zero">参数归零</button></h2>
 <div id="controls"></div>
+</section>
+<section id="typePanel" hidden>
+<h2>边界着色<label><input type="checkbox" id="visible">显示边界</label></h2>
+<div class="row lines"><label>国界 <input type="color" id="national"></label><label>次级区划界 <input type="color" id="division"></label></div>
+<p>民族分布图默认关闭边界，可从地图设置临时开启。</p>
+<h2>地名标注</h2>
+<label>地图模式<select id="mode"></select></label>
+<div id="presets" class="row"></div>
+<label>中文字体<select id="zh"></select></label>
+<label>外文字体<select id="foreign"></select></label>
+<label>字号策略<select id="strategy"><option value="fixed">统一字号</option><option value="fit">适应区域宽度</option><option value="scale">随缩放变化</option></select></label>
+<label>字号<input id="size" type="range" min="10" max="28"><output></output></label>
+<label>字距上限<input id="spacing" type="range" min="0" max="14" step="0.5"><output></output></label>
+<p>字距会在空间不足时收窄，避免标注重叠。</p>
+</section>
 <div class="row actions"><button id="reset">恢复本站默认</button><button id="undo">撤回未应用的调整</button></div>
-<p id="status" role="status">调整只在此页预览，应用后保存在本浏览器。</p>
+
 </aside>
 </main>
 <script type="module" src="/library/atlas-palette.js"></script>

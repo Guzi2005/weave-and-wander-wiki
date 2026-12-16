@@ -5,7 +5,8 @@ import {chinaDivision,chinaChildren,loadChinaChildren} from './china-prefectures
 import {lithuaniaLayers,lithuaniaLayerLabel,loadLithuaniaLayer,lithuaniaSwatch} from './lithuania-map.js';
 import {recordHref} from './geography.js';
 import {ethnoTagHref,loadEthnoRegions,PALETTE} from './ethno-regions.js';
-import {paletteKey,readPalette,setPalette,divisionTint,tint,relatedColor,focusScore,overviewColor} from './atlas-colors.js';
+import {loadDefault} from './atlas-style.js';
+import {currentStyle,paletteKey,readPalette,setPalette,divisionTint,tint,relatedColor,focusScore,overviewColor} from './atlas-colors.js';
 import {flatAtlasPoint} from './atlas-projection.js';
 import {atlasLettering} from './atlas-lettering.js';
 import {createRegionIndex,geometryPath,shortName} from './region-map.js';
@@ -177,7 +178,15 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     abroad=value;
     abroadSwitch.setAttribute('aria-checked',String(value));
   }
+  const labelMode=()=>theme==='distribution'?'distribution':!country||outline?'world':
+    chinaEthno||theme||country==='lithuania'&&ltLayer==='ethnic'?'culture':'admin';
   let boundaryMode,boundaries;
+  function applyStyle(){
+    const {national,division,visible}=currentStyle.lines;
+    wrap.style.setProperty('--av-national',national);
+    wrap.style.setProperty('--av-division',division);
+    setBoundaries(theme!=='distribution'&&visible);
+  }
   function setBoundaries(enabled){
     boundaries=enabled;
     boundarySwitch.setAttribute('aria-checked',String(enabled));
@@ -197,7 +206,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       settings.open=false;
       setAbroad(false);
       abroadSwitch.hidden=!country||theme!=='distribution';
-      setBoundaries(false);
+      applyStyle();
+      if(palettePreview)host.dispatchEvent(new CustomEvent('atlas-mode',{detail:labelMode()}));
     }
     const legendHost=legendSlot||scope;
     const legendScroll=legendHost.scrollTop;
@@ -351,7 +361,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
         return {left:r.left-rect.left,top:r.top-rect.top,right:r.right-rect.left,bottom:r.bottom-rect.top};
       });
       const margin=legendSlot?legendSlot.getBoundingClientRect().width:0;
-      lettering.layout(paths,box,viewportWidth/box[2],margin+6,obstacles,language);
+      lettering.layout(paths,box,viewportWidth/box[2],margin+6,obstacles,language,currentStyle.labels[labelMode()]);
     });
   }
   controller.signal.addEventListener('abort',()=>cancelAnimationFrame(labelFrame));
@@ -923,6 +933,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   fitWorld();resize=new ResizeObserver(fitWorld);resize.observe(svg);
   await chooseCountry(country,true);
   function repaint(){
+    applyStyle();
+    scheduleLabels();
     for(const path of countryShapes.values())path.style.setProperty('--world-fill',overviewColor(path.dataset.region));
     updateDivisionColors(true);
     if(chinaEthno||theme==='culture'||theme==='ethnic'){
@@ -934,8 +946,18 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     }
     if(legendSlot||theme)renderScope();
   }
+  async function refreshDefault(){
+    try{await loadDefault();}catch{return;}
+    if(!controller.signal.aborted){setPalette(readPalette());repaint();}
+  }
+  if(!palettePreview)refreshDefault();
   if(!palettePreview)window.addEventListener('storage',event=>{
+    if(event.key===paletteKey+'.site')refreshDefault();
     if(event.key===paletteKey||event.key===null){setPalette(readPalette());repaint();}
   },options);
-  return {repaint,destroy(){clearTimeout(legendTimer);clearTimeout(regionTimer);clearTimeout(settleTimer);flight?.animation.cancel();cancelAnimationFrame(frame);resize.disconnect();controller.abort();label.remove();credit.remove();scope.remove();wrap.remove();}};
+  return {repaint,previewMode(mode){
+    if(!palettePreview||mode===labelMode())return;
+    return chooseCountry(mode==='world'||mode==='distribution'?'':'china',false,
+      mode==='culture'?'ethnic':mode==='distribution'?'distribution':'admin');
+  },destroy(){clearTimeout(legendTimer);clearTimeout(regionTimer);clearTimeout(settleTimer);flight?.animation.cancel();cancelAnimationFrame(frame);resize.disconnect();controller.abort();label.remove();credit.remove();scope.remove();wrap.remove();}};
 }

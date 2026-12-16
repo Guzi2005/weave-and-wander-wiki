@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {initial,normalize,defaults,publishDefault,loadDefault} from '../public/library/atlas-style.js';
 import {atlasInks,neutral,adjustedInk,setPalette,tint,divisionTint,relatedColor,focusScore,overviewColor} from '../public/library/atlas-colors.js';
 import {chinaChildren} from '../public/library/china-prefectures.js';
 import {readFile} from 'node:fs/promises';
@@ -38,14 +39,16 @@ test('区划和中国民族志区域使用参考图六色及其浅色',async()=>
   assert.equal(new Set(colors).size,colors.length);
   for(const {id,level} of tags)if(level==='ethno')colors.push(PALETTE[id]);
   assert.deepEqual(Object.values(atlasInks),['#b5ddd6','#fbf6bd','#c9c0de','#ffa99a','#c6e0b4','#f8cba6']);
+  const tuned=Object.values(initial.inks).map(c=>adjustedInk(c,initial.tune));
+  assert.deepEqual(tuned,['#c5dccc','#fffac1','#cbbcce','#eab3a3','#c4dec0','#f2cdac']);
   const extremes=hex=>{
     const channels=hex.slice(1).match(/../g).map(c=>parseInt(c,16));
     return [Math.min(...channels),Math.max(...channels)];
   };
-  for(const [i,ink] of Object.values(atlasInks).entries()){
+  for(const [i,ink] of tuned.entries()){
     const variants=Array.from({length:12},(_,rank)=>divisionTint('',i+6*rank)[0]);
     assert.equal(variants[0],ink);
-    assert.ok(new Set(variants).size>=10);
+    assert.ok(new Set(variants).size>=9);
     for(const v of variants)assert.deepEqual(extremes(v),extremes(ink));
   }
   const world=Object.keys(JSON.parse(await readFile(new URL('../public/library/atlas-color-index.json',import.meta.url))))
@@ -85,7 +88,7 @@ test('全国省级区划和波兰民族志区域的填色在各自图层内不�
 });
 
 test('贵州各市州在全国图使用同一杏橙色系，省内比较时各用独立颜色',()=>{
-  const parent=divisionTint('520000',23),apricot=atlasInks.apricot;
+  const parent=divisionTint('520000',23),apricot=adjustedInk(initial.inks.apricot,initial.tune);
   const isApricot=ink=>ink.slice(0,3)===apricot.slice(0,3)&&ink.slice(-2)===apricot.slice(-2);
   assert.ok(isApricot(parent[0]));
   assert.deepEqual(divisionTint('520000',0),parent);
@@ -126,7 +129,7 @@ test('调色台单色与全局参数同步到地图和民族志图例，重置�
     assert.ok(overviewColor('world-124').includes(inks.mint));
     assert.ok(PALETTE['neimenggu-caoyuan'].includes(inks.mint));
     assert.equal(divisionTint('',6)[0],inks.mint);
-  }finally{setPalette({inks:atlasInks,tune:neutral});}
+  }finally{setPalette(initial);}
   assert.equal(PALETTE['neimenggu-caoyuan'],original);
 });
 
@@ -134,4 +137,39 @@ test('狭窄国土可容纳略越界的国名，地方标注保留原边距',()=
   const land=(x,y)=>x>=0&&x<30&&y>=0&&y<13;
   assert.ok(findLabelBand(30,13,land,27,4));
   assert.equal(findLabelBand(30,13,land,27),null);
+});
+test('全站样式限制字体与色值，四个模式互相独立',()=>{
+  const draft=normalize({labels:{world:{zh:'url(x)',size:999,spacing:-1}},lines:{division:'none'}});
+  assert.equal(draft.labels.world.zh,'zhuan');
+  assert.equal(draft.labels.world.size,28);
+  assert.equal(draft.labels.world.spacing,0);
+  assert.equal(draft.labels.distribution.size,15);
+  assert.equal(draft.lines.division,initial.lines.division);
+  draft.inks.leaf='#000000';
+  assert.notEqual(defaults().inks.leaf,draft.inks.leaf);
+});
+
+test('全站默认通过管理员版本接口发布，冲突时保留已有方案',async t=>{
+  let row;
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    if(options.method==='PUT'){
+      assert.equal(url,'/api/admin/section-edits');
+      const body=JSON.parse(options.body);
+      assert.equal(body.id,'atlas:palette-v1');
+      if(body.revision!==(row?.revision||0))return new Response('',{status:409});
+      row={revision:body.revision+1,changes:JSON.stringify(body.changes)};
+      return Response.json({revision:row.revision});
+    }
+    return Response.json(row?[row]:[]);
+  });
+  const next=defaults();
+  next.lines.visible=true;
+  next.labels.admin.foreign='roman';
+  await publishDefault(next);
+  assert.deepEqual(await loadDefault(),next);
+  row.revision++;
+  await assert.rejects(publishDefault(initial),/刷新/);
+  assert.deepEqual(defaults(),next);
+  row=null;
+  await loadDefault();
 });

@@ -1,3 +1,5 @@
+import {readPalette,initial} from './atlas-style.js';
+export {readPalette,paletteKey,neutral} from './atlas-style.js';
 import slots from './atlas-color-index.json' with {type:'json'};
 
 // Sampled from the prefecture map, with coral and pale lemon replacing pink and gold.
@@ -6,7 +8,7 @@ export const atlasInks={
   mint:'#b5ddd6',lemon:'#fbf6bd',lilac:'#c9c0de',
   coral:'#ffa99a',leaf:'#c6e0b4',apricot:'#f8cba6'
 };
-const washes=[100,90,95,83,91,87,97,88,96,85,99,82,94,93,98,92,89,81,86,84];
+const washes=[100,95,93,83,91,87,92,81,96,82,88,85,94,89,98,90,86,84,97,99];
 export const tint=(ink,percent)=>`color-mix(in srgb, ${ink} ${percent}%, var(--paper,#faf9f2))`;
 
 // Rotate HSL hue without changing either channel extreme (lightness and saturation).
@@ -31,19 +33,6 @@ function jitter(ink,rank,range){
   return rotateHue(ink,2*(phase-Math.round(phase))*range);
 }
 const families=Object.keys(atlasInks);
-export const paletteKey='ww.atlas.palette.v1';
-export const neutral={warmth:0,saturation:0,light:0,hue:0,jitter:100};
-export function readPalette(){
-  let data;
-  try{data=JSON.parse(localStorage.getItem(paletteKey));}catch{}
-  const inks={...atlasInks},tune={...neutral};
-  for(const key of families)if(/^#[0-9a-f]{6}$/i.test(data?.inks?.[key]))inks[key]=data.inks[key];
-  for(const key in tune){
-    const n=data?.tune?.[key];
-    if(Number.isFinite(n))tune[key]=Math.min(key==='jitter'?200:100,Math.max(key==='jitter'?0:-100,n));
-  }
-  return {inks,tune};
-}
 export function adjustedInk(ink,{warmth,saturation,light,hue}){
   const rgb=rotateHue(ink,hue).slice(1).match(/../g).map(c=>parseInt(c,16));
   const gray=rgb[0]*.3+rgb[1]*.59+rgb[2]*.11;
@@ -54,7 +43,9 @@ export function adjustedInk(ink,{warmth,saturation,light,hue}){
   }).join('');
 }
 let active={},spread;
-export function setPalette({inks,tune}){
+export let currentStyle;
+export function setPalette({inks,tune,lines=initial.lines,labels=initial.labels}){
+  currentStyle={lines,labels};
   spread=tune.jitter/100;
   for(const key of families)active[key]=adjustedInk(inks[key],tune);
   return {...active};

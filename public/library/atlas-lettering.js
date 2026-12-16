@@ -1,3 +1,4 @@
+import {fonts} from './atlas-style.js';
 import names from './atlas-names.json' with {type:'json'};
 import countries from './country-names.json' with {type:'json'};
 
@@ -53,13 +54,13 @@ export function atlasLettering(svg,node){
   const shapes=new WeakMap();
   const prefix='av-name-'+(++serial)+'-';
   let lastScale=0;
-  function layout(paths,[x,y,w,h],scale,margin,obstacles,language){
+  function layout(paths,[x,y,w,h],scale,margin,obstacles,language,style){
     lastScale=scale;
     const result=document.createDocumentFragment();
     // Each layout pass receives either the world background or a division layer.
     const countriesOnly=/^world-\d{3}$/.test(paths[0]?.dataset.region);
     labels.classList.toggle('av-country-names',countriesOnly);
-    const font='16px '+getComputedStyle(labels).fontFamily;
+
     const taken=[...obstacles];
     // Give larger countries priority when several names compete for space.
     const candidates=Array.from(paths,path=>({path,b:path.getBBox()}));
@@ -69,11 +70,14 @@ export function atlasLettering(svg,node){
       if(!name)continue;
       const count=Array.from(name).length;
       const cjk=/[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u.test(name);
-      ctx.font=font;
+      const family=fonts[cjk?style.zh:style.foreign];
+      ctx.font='16px '+family;
       const em=ctx.measureText(name).width/16;
       // Keep the middle of the label on land. Permit up to ten pixels
       // of overhang at each end, capped at 20% for short names.
-      const minimum=countriesOnly?Math.max(16,em*9,em*15-20):Math.max(36,em*(cjk?12:13)+7);
+      const base=style.strategy==='scale'?Math.round(style.size*Math.min(1.4,Math.max(.85,scale**.14))):style.size;
+      const floor=style.strategy==='fit'?Math.max(10,Math.round(base*.75)):base;
+      const minimum=countriesOnly?Math.max(16,em*floor*.6,em*floor-20):Math.max(28,em*floor+5);
       const left=Math.max(margin,(b.x-x)*scale),top=Math.max(5,(b.y-y)*scale);
       const width=Math.min(w*scale-5,(b.x+b.width-x)*scale)-left;
       const height=Math.min(h*scale-5,(b.y+b.height-y)*scale)-top;
@@ -91,8 +95,8 @@ export function atlasLettering(svg,node){
       const band=findLabelBand(width,height,inside,minimum,countriesOnly?4:8);
       if(!band)continue;
       const cx=left+band.x,cy=top+band.y,angle=band.degrees*Math.PI/180;
-      const size=countriesOnly?15:Math.min(20,Math.max(cjk?12:13,band.run/(em*(cjk?2.1:1.55))));
-      const gap=Math.max(0,Math.min(size*(cjk ? .52 : .12),(band.run*.78-em*size)/Math.max(1,count-1)));
+      const size=style.strategy==='fit'?Math.min(Math.round(base*1.25),Math.max(floor,Math.round(band.run/(em*1.55)))):base;
+      const gap=Math.max(0,Math.min(style.spacing,(band.run-em*size)/Math.max(1,count-1)));
       const span=em*size+(count-1)*gap;
       const dx=(span*Math.cos(angle)+size*Math.abs(Math.sin(angle)))/2+3;
       const dy=(span*Math.abs(Math.sin(angle))+size*Math.cos(angle))/2+4;
@@ -103,6 +107,7 @@ export function atlasLettering(svg,node){
       const id=prefix+taken.length,half=span/2+gap+6,rise=Math.min(span*.034,6);
       const curve=node('path',{id,fill:'none',stroke:'none',d:`M${-half} ${rise/2} Q0 ${-rise*1.5} ${half} ${rise/2}`});
       const text=node('text',{'text-anchor':'middle','font-size':size,'letter-spacing':gap,dy:size*.36});
+      text.style.fontFamily=family;
       const line=node('textPath',{href:'#'+id,startOffset:half+gap/2});
       line.textContent=name;
       text.append(line);
