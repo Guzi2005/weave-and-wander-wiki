@@ -255,14 +255,21 @@ function readNode(raw){
       if(raw.catIndex!==undefined)take('catIndex',0,3,true);
       take('x',-100,100);take('y',-100,100);take('size',5,200);take('angle',-180,180);n.flip=bit(raw.flip);break;
     case 'radial':
+      if(raw.outer!==undefined)n.outer=bit(raw.outer);
+      if(raw.fixed!==undefined)n.fixed=bit(raw.fixed);
       take('copies',2,12,true);take('distance',0,100);take('size',5,120);take('angle',-180,180);break;
     case 'stitch':
-      requireValue(['x','y'].includes(raw.axis));n.axis=raw.axis;n.frame=bit(raw.frame);
+      requireValue(['x','y','z'].includes(raw.axis));
+      if(raw.opacity!==undefined)take('opacity',0,100,true);
+      if(raw.muted!==undefined)n.muted=bit(raw.muted);
+      n.axis=raw.axis;n.frame=bit(raw.frame);
       take('period',48,512,true);take('aspect',35,200,true);take('ratio',10,90,true);
       take('repeatA',1,12,true);take('repeatB',1,12,true);break;
     case 'tile': {
       requireValue(rules.some(([id])=>id===raw.rule),'未知的连续方式');
       n.rule=raw.rule;take('period',48,512,true);take('aspect',35,200,true);take('line',0,12);
+      if(raw.stagger!==undefined)take('stagger',-100,100,true);
+      if(raw.columns!==undefined)n.columns=bit(raw.columns);
       if(raw.settings!==undefined){
         requireValue(raw.settings && typeof raw.settings==='object'&&!Array.isArray(raw.settings));
         n.settings={};
@@ -313,7 +320,8 @@ export function copyLimit(recipe,node){
       const k=n.op==='scatter'?n.points.length:n.copies||1;
       base*=k;step*=k;
     }
-    if(step)max=Math.min(max,Math.floor((48-base)/step));
+    const limit=n.outer||!shapeOp(n.op)?(n.op==='stitch'||n.op==='out'?768:576):48;
+    if(step)max=Math.min(max,Math.floor((limit-base)/step));
     memo.set(n.id,[base,step]);return [base,step];
   }
   recipe.nodes.forEach(count);
@@ -341,6 +349,7 @@ export function parsePattern(input){
     n.inputs.forEach((id,i)=>{
       const parent=map.get(id);
       requireValue(parent&&output[parent.op]===ports[n.op][i],'输入类型不匹配或节点不存在');
+      requireValue(!parent.outer||n.op==='tile','整组环排应直接接入连续节点');
       count+=visit(parent);
     });
     if(n.op==='stitch'){
@@ -350,7 +359,8 @@ export function parsePattern(input){
     }else if(n.op==='tile')planes.set(n.id,{depth:0,size:1});
     if(n.op==='scatter')count*=n.points.length;
     if(n.op==='radial'||n.op==='path')count*=n.copies;
-    requireValue(count<=48,'单元内最多展开 48 个原型');
+    if(shapeOp(n.op)&&!n.outer)requireValue(count<=48,'单元内最多展开 48 个原型');
+    requireValue(count<=768,'组合过大，请减少环排份数或图层');
     visiting.delete(n);costs.set(n,count);return count;
   }
   nodes.forEach(visit);

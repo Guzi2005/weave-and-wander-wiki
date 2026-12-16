@@ -34,7 +34,7 @@ export function timeline(recipe){
       motif:partNames(n.kind)?.[n.part]||motifs[n.kind]||'原型',
       pose:n.flip?'镜映变换':n.angle?'旋转 '+n.angle+'°':n.size!==100?'缩放 '+n.size+'%':'平移',
       path:'沿路径 · '+n.copies+' 份',scatter:'布点 · '+n.points?.length+' 处',radial:'环列 · '+n.copies+' 份',
-      stitch:n.frame?'拼接 · 双侧镜像':n.axis==='y'?'上下拼接':'左右拼接'
+      stitch:n.axis==='z'?'图层叠加':n.frame?'拼接 · 双侧镜像':n.axis==='y'?'上下拼接':'左右拼接'
     }[n.op]||operators[n.op];
     add(n,view,label,({motif:500,pose:700,merge:310,path:1450,scatter:1350,radial:1150,stitch:1250,out:1100})[n.op]||640);
   }
@@ -53,7 +53,14 @@ function film(recipe,canvas){
       const n=byId.get(id),spec=layout(recipe,n);
       const program=n.op==='tile'?ruleProgram(n.rule,n.settings?.[n.rule]?.brick,n.settings?.[n.rule]?.corners):null;
       const position=m=>[...point(spaced(spec,m),spec.d.s),...m.slice(0,4)];
-      const positions=program?.marks.map(position);
+      const positions=program?.marks.map(m=>{
+        const p=position(m);
+        if(spec.stagger){
+          const {columns}=n;
+          if(Math.round(m[columns?4:5])%2)p[columns?1:0]+=spec.stagger*(columns?spec.pitchY:spec.pitchX);
+        }
+        return p;
+      });
       const {pitchX,pitchY,d,tile}=spec;
       const extent=(axis,pitch)=>Math.ceil(Math.max(...positions.map(p=>p[axis]))/pitch-1e-6)*pitch;
       views.set(id,{spec,program,position,positions,
@@ -96,6 +103,15 @@ function film(recipe,canvas){
       const ctx=output;
       ctx.translate(left,top);ctx.scale(target,target);
       const img=image(step.view,'art');
+      if(tile.axis==='z'){
+        for(const a of spec.sections){
+          const child=image(tile.inputs[a.index],'art');
+          ctx.globalAlpha=a.alpha*(a.index?t:1);
+          for(let x=0;x<a.nx;x++)for(let y=0;y<a.ny;y++)
+            ctx.drawImage(child,x*width/a.nx,y*height/a.ny,width/a.nx,height/a.ny);
+        }
+        output.restore();return step;
+      }
       for(const a of spec.sections){
         const k=a.index?t:1,dx=tile.axis==='x'?(a.mirror?-1:1)*(1-k)*a.w:0;
         const dy=tile.axis==='y'?(a.mirror?-1:1)*(1-k)*a.h:0;
@@ -130,7 +146,7 @@ function film(recipe,canvas){
         ctx.save();ctx.translate(x,y);ctx.transform(a,b,c,e,0,0);ctx.translate(-d.s[0],-d.s[1]);
         ctx.clip(outline);
         const index=indices[i%indices.length];
-        const col=Math.round(positions[i][0]/spec.pitchX-point(d.group[index],d.s)[0]);
+        const col=Math.round(point(program.marks[i],d.s)[0]-point(d.group[index],d.s)[0]);
         printHalves(ctx,d,()=>{
         ctx.save();ctx.translate(...d.s);ctx.scale(d.radius/100,d.radius/100);
         for(const {n,m,opacity} of art){
@@ -171,7 +187,7 @@ export function mountPlayback(host,read,signal){
   function highlight(id){
     if(active?.dataset.preview===id)return;
     active?.closest('.ss-block').classList.remove('playing');
-    active=host.querySelector('[data-preview="'+id+'"]')||host.querySelector('[data-members~="'+id+'"]');
+    active=host.querySelector('.ss-graph [data-preview="'+id+'"]')||host.querySelector('.ss-graph [data-members~="'+id+'"]');
     if(active){
       const block=active.closest('.ss-block'),box=block.closest('.ss-graph');
       block.classList.add('playing');

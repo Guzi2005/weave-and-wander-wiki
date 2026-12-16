@@ -26,7 +26,7 @@ export function mountSpacing(host,read,signal,tune){
     const bitmap=tileCanvas(spec,Math.min(1.5,unit*ratio/spec.period));
     const pat=ctx.createPattern(bitmap,'repeat');
     pat.setTransform(new DOMMatrix().translate(x-d.s[0]*dx,y-(d.band?.5:d.s[1])*dy)
-      .scale(dx*spec.stride/bitmap.width,dy/bitmap.height));
+      .scale(dx*spec.stride/bitmap.width,dy*spec.rows/bitmap.height));
     ctx.fillStyle=pat;ctx.fillRect(0,d.band?y-dy/2:0,w,d.band?dy:h);
     const accent=getComputedStyle(canvas).getPropertyValue('--indigo').trim();
     ctx.lineJoin='round';

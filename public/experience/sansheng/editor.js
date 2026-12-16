@@ -7,7 +7,7 @@ import {ruleArtwork,ruleSteps,playRule} from './rule-motion.js';
 import {bands,planes,domain,bricks} from './symmetry.js';
 import {fourColors,copyLimit,packedPreset,scopeAt,ruleSettings,ruleDefaults,chain,parsePattern,patternPreset,syntax,compile,operators,colors,fabrics,motifs,titles,shapeOp,splitMotif,partNames,silkTitle} from './recipe.js';
 import {shapes,instances,layout,tileCanvas,motifIcon,patternSvg,previewNodes} from './render.js';
-import {projection,graph,swatches,insert,removeNode,setWire,ruleName} from './graph.js';
+import {projection,graph,swatches,arrange,composePlane,replacePlane,insert,removeNode,setWire,ruleName} from './graph.js';
 import {mountSpacing} from './spacing.js';
 import {mountStage} from './stage.js';
 import {nameDrawing} from '../drawing-name.js';
@@ -47,6 +47,54 @@ function originalColors(color,item,node){
 function inkButtons(color,node){
   return heading('用色')+originalColors(color,specimen(node.kind),node)+grid(color.palette.slice(1).map((c,i)=>btn('ink',i+1,`<i data-ink-color="${c}"></i>`,node.ink===i+1,'色位 '+(i+1))),'ss-inks');
 }
+function layoutIcon(key){
+  const cat=(x,y,a=0,k=1)=>`<path transform="translate(${x} ${y}) rotate(${a}) scale(.056)" opacity="${k}" fill="currentColor" fill-rule="evenodd" d="${glyphs.motif}"/>`;
+  let art='';
+  if(key==='ring'){
+    for(let i=0;i<6;i++)art+=cat(30+13*Math.sin(i*Math.PI/3),20-13*Math.cos(i*Math.PI/3),60*i);
+  }else if(key==='plain'||key==='offset'){
+    for(let row=0;row<2;row++)for(let col=0;col<3;col++)
+      art+=cat(14+16*col+(key==='offset'?row*8-4:0),12+16*row,0,row?.55:1);
+  }else if(key==='z'){
+    art='<path d="M7 24 30 13 53 24 30 36Z" fill="currentColor" opacity=".32"/><path d="M7 15 30 4 53 15 30 26Z" fill="var(--paper)" stroke="currentColor"/>'+cat(30,15);
+  }else{
+    art=`<g transform="rotate(${key==='y'?90:0} 30 20)"><rect x="12" y="6" width="36" height="28" rx="2" fill="none" stroke="currentColor"/><path d="M30 6h18v28H30Z" fill="currentColor" opacity=".22"/>${cat(21,20,key==='y'?-90:0)}${cat(39,20,key==='y'?-90:0,.56)}</g>`;
+  }
+  return `<svg viewBox="0 0 60 40" aria-hidden="true">${art}</svg>`;
+}
+function arrangement(recipe,n,advanced,saved){
+  const {tile,byId,plane}=chain(recipe,n.id),source=byId.get(tile.inputs[0]);
+  const join=n.op==='stitch',plain=tile.rule==='p1'&&!tile.edges.length&&!ruleSettings(tile).brick&&!ruleSettings(tile).corners;
+  const active=join?n.axis:plain?(tile.stagger?'offset':source.op==='radial'?'ring':'plain'):'';
+  const choices=items=>grid(items.map(([k,label])=>btn('layout',k,layoutIcon(k)+label,k===active)),'ss-arrange');
+  function tree(item,position=''){
+    const layer=item.op==='stitch',over=item.axis==='z';
+    const title=layer?(item.folded?'已合并':over?'叠加':item.axis==='x'?'左右拼接':'上下拼接'):
+      (motifs[byId.get(item.inputs[0]).kind]||ruleName(item.rule));
+    const row=btn('focus',item.id,`<canvas width="92" height="60" data-preview="${item.id}"></canvas><span>${position}${esc(item.label||title)}</span>`,join?n===item:tile===item);
+    return '<div class="ss-plane">'+row+(layer&&!item.folded?
+      (over?[...item.inputs].reverse():item.inputs).map((id,i)=>tree(byId.get(id),(over?[item.muted?'已隐藏':'上层','底层']:item.axis==='x'?['左','右']:['上','下'])[i]+' · ')).join(''):'')+'</div>';
+  }
+  let html=heading('组合','添加独立纹样')+choices([['x','左右拼'],['y','上下拼'],['z','叠加']]);
+  if(plane.op==='stitch')html+='<div class="ss-stack">'+tree(plane)+'</div>';
+  if(join)return html+inspector(n,recipe,[])+
+    '<div class="ss-row">'+btn('cmd','fold',n.folded?'展开合并':'合并为一组',n.folded)+btn('cmd','remove',n.axis==='z'?'移除上层':'仅保留首块')+'</div>';
+  const combinations=html;
+  const choicesForLayer=()=>`<div class="ss-replace"><select aria-label="选择本层纹样">
+    <option disabled selected value="">从图谱或抽屉选择…</option><optgroup label="图谱">${titles.map((title,i)=>`<option value="${i}">${esc(title)}</option>`).join('')}</optgroup>
+    <optgroup label="抽屉">${saved().filter(r=>r.payload?.schema===recipe.schema).map(r=>`<option value="local-${esc(r.id)}">${esc(r.name)}</option>`).join('')}</optgroup>
+  </select><button data-replace-plane="${tile.id}">替换本层</button></div>`;
+  html=heading('排布','当前纹样')+choices([['plain','平铺'],['offset','错位'],['ring','环排']])+combinations;
+  if(plane.op==='stitch')html+=choicesForLayer()+'<div class="ss-row">'+btn('edit-source',tile.id,'更换原型')+btn('layer-color',tile.id,'本层配色')+'</div>';
+  if(plain&&tile.stagger!==undefined)html+=heading('隔行或隔列错位')+
+    '<div class="ss-row">'+btn('shift','row','隔行左右移',!tile.columns)+btn('shift','column','隔列上下移',tile.columns)+'</div>'+
+    range(tile,'stagger','错开 %',-100,100)+'<div class="ss-row">'+[25,50,75].map(k=>btn('amount',k,k+'%',tile.stagger===k)).join('')+'</div>';
+  if(tile.edges.length||ruleSettings(tile).corners)html+='<div class="ss-hint">切换常用排布会重置自定义轮廓，可撤销。</div>';
+  if(source.op==='radial')html+=heading('环形排列')+inspector(source,recipe,[])+
+    '<div class="ss-row">'+btn('unring',source.id,'取消环排')+'</div>';
+  return html+`<details class="ss-advanced" ${advanced?'open':''}><summary>对称方式与基砖 · ${ruleName(tile.rule)}</summary>${rulesMenu(tile)+brickMenu(tile)}</details>`+
+    '<div class="ss-settings">'+tileControls(tile,false,plane!==tile)+'</div>';
+}
 function rulesMenu(n){
   const section=(list,label)=>heading(label)+grid(list.map(([id,name,code])=>
     btn('rule',id,ruleArtwork(id,glyphs.motif),id===n.rule,name+' · '+(code||id))),'ss-rules');
@@ -77,12 +125,12 @@ function brickMenu(n){
     '<div class="ss-row"><button data-tab="outline">编辑顶点与接边 ↗</button></div>'+
     (n.edges.length?'<div class="ss-hint">切换将重置轮廓，可撤销</div>':'');
 }
-function tileControls(n){
+function tileControls(n,showBrick=true,nested=false){
   const v={id:n.id,...ruleSettings(n)},d=domain(n.rule,v.brick,v.corners);
   const mirror=d.group.some(([a,b,c,e])=>a*e-b*c<0);
   const turn=d.group.some(([a,b,c,e])=>a*e-b*c>0&&a<.999);
   const glide=['fg','f2g','pg','pmg','pgg','p4g'].includes(n.rule);
-  return brickMenu(n)+range(n,'period','周期',48,512)+range(n,'aspect','纵横比',35,200)+range(n,'line','边线',0,12,.5)+
+  return (showBrick?brickMenu(n):'')+(nested?'':range(n,'period','周期',48,512)+range(n,'aspect','纵横比',35,200))+range(n,'line','边线',0,12,.5)+
     '<div class="ss-rule-options"><div class="ss-row"><h3>间距 <span>拖动箭头调整</span></h3><button data-cmd="reset-spacing">归零</button></div>'+
     `<canvas class="ss-spacing${d.band?' band':''}" data-spacing="${n.id}" aria-label="连续间距预览"></canvas>`+
     range(v,'gapX','横距 %',-40,150)+(d.band?'':range(v,'gapY','纵距 %',-90,150))+
@@ -128,12 +176,17 @@ function localColors(n,recipe){
 }
 function inspector(n,recipe,rows){
   const {color}=scopeAt(recipe,n.id);
+  const dimensions=n.op==='stitch'&&chain(recipe).plane===n?range(n,'period','总宽',48,512)+range(n,'aspect','纵横比',35,200):'';
   switch(n.op){
-    case 'stitch':return heading('拼接方向',n.inputs.join(' + '))+
+    case 'stitch':if(n.axis==='z')return heading('图层叠加','上层在前')+
+      '<div class="ss-row">'+btn('toggle','muted',n.muted?'显示上层':'隐藏上层',n.muted)+btn('cmd','swap','交换上下层')+'</div>'+
+      range({...n,opacity:n.opacity??100},'opacity','不透明度',0,100)+
+      range(n,'repeatB','上层重复',1,12)+range(n,'repeatA','底层重复',1,12)+dimensions;
+    return heading('拼接方向',n.inputs.join(' + '))+
       '<div class="ss-row">'+btn('axis','y','上下',n.axis==='y')+btn('axis','x','左右',n.axis==='x')+
       btn('frame','yes','双侧镜像边饰',n.frame)+'<button data-cmd="swap">互换输入</button></div>'+
       range(n,'ratio','首块占比',10,90)+range(n,'repeatA','首块重复',1,12)+range(n,'repeatB','次块重复',1,12)+
-      range(n,'period','总宽',48,512)+range(n,'aspect','纵横比',35,200);
+      dimensions;
     case 'motif':return '<div class="ss-row">'+btn('dye',n.id,'局部染色')+btn('quad',n.id,'四格分染')+'</div>'+(partNames(n.kind)?'<div class="ss-row">'+
       (n.part===undefined?'<button data-cmd="split">拆成元素节点</button>':btn('part','all','完整原型',false))+
       partNames(n.kind).map((label,i)=>btn('part',i,label,n.part===i)).join('')+'</div>':'')+heading('纹样',motifs[n.kind]||'旧版原型')+grid(Object.entries(motifs).filter(([k])=>!stamps[k]).map(([k,v])=>btn('motif',k,motifIcon(k,n.points),k===n.kind,v)),'ss-motifs')+
@@ -144,7 +197,8 @@ function inspector(n,recipe,rows){
       range(n,'copies','份数',2,32)+range(n,'size','起始大小',5,120)+range(n,'endSize','结束大小',5,120)+range(n,'angle','偏角',-180,180)+
       '<div class="ss-row">'+btn('toggle','follow','随切线转向',n.follow)+btn('toggle','alternate','交替翻面',n.alternate)+'</div>';
     case 'scatter':return range(n,'size','大小',5,120)+pointTools(n);
-    case 'radial':return range(n,'copies','份数',2,12)+range(n,'distance','半径',0,100)+range(n,'size','大小',5,120)+range(n,'angle','起角',-180,180);
+    case 'radial':return '<div class="ss-row">'+btn('face',n.id+'-turn','随环转动',!n.fixed)+btn('face',n.id+'-fixed','保持朝向',n.fixed)+'</div>'+
+      range(n,'copies','多边形边数',2,12)+range(n,'distance','半径',0,100)+range(n,'size','大小',5,120)+range(n,'angle','起角',-180,180);
     case 'merge':return '<button data-cmd="swap">对调前后</button>';
     case 'tile':return tileControls(n)+'<div class="ss-row"><button data-tab="rules">连续方式</button><button data-tab="outline">编辑轮廓</button></div>';
     case 'color':return `<div class="ss-palette">${n.palette.map((c,i)=>`<label><input type="color" data-tune="${n.id}" data-inkslot="${i}" value="${c}">${i?'色 '+i:'底色'}</label>`).join('')}</div>`+
@@ -200,6 +254,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     trigger.setAttribute('aria-expanded',String(open));
     if(open)fileMenu.style.right=Math.max(6,innerWidth-trigger.getBoundingClientRect().right)+'px';
   }
+  let advanced=false;
   let recipe=patternPreset(),name=titles[0],id=null,tab='rules',selected=chain(recipe).tile.id,wire=null,curve=true,source=false,last='',pending=null,timer;
   const past=[],future=[];
   let page=0,community=[],more=false,status='',requestNumber=0;
@@ -403,8 +458,20 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const detailScroll=q('.ss-board-detail')?.scrollTop;
     const sameNode=q('.ss-node[aria-pressed=true]')?.dataset.focus===selected;
     const scroll=body.scrollTop,g=q('.ss-graph'),graphScroll=g?[g.scrollLeft,g.scrollTop]:null;
-    if(tab==='rules')body.innerHTML=(tiles.length>1?'<div class="ss-row">'+tiles.map(t=>btn('focus',t.id,'纹带 '+t.id,t===tile)).join('')+'</div>':'')+rulesMenu(tile)+'<div class="ss-settings">'+tileControls(tile)+'</div>';
-    if(tab==='outline')body.innerHTML=`${d.band?'':heading('基砖',d.ih?'IH '+d.ih:tile.rule)+
+    if(tab==='rules'){
+      body.innerHTML=arrangement(recipe,n,advanced,saved);
+      if(n.op==='stitch')q('.ss-current').textContent=n.axis==='z'?'叠加':n.axis==='x'?'左右拼接':'上下拼接';
+      else if(tile.stagger&&tile.rule==='p1')q('.ss-current').textContent=tile.columns?'隔列错位':'隔行错位';
+      else if(byId.get(tile.inputs[0]).op==='radial')q('.ss-current').textContent='环排';
+      const panel=body.querySelector('.ss-advanced');
+      if(panel)panel.ontoggle=()=>{
+        if(!panel.isConnected)return;
+        advanced=panel.open;strip.hidden=!advanced;
+        if(advanced)ruleCaption(panel.querySelector('[data-rule][aria-pressed=true]'));
+      };
+      if(body.querySelector('.ss-stack'))previewNodes(body,recipe);
+    }
+    if(tab==='outline')body.innerHTML=`${tile.stagger&&tile.rule==='p1'?'<div class="ss-hint">编辑顶点或曲边会切回无缝平铺。</div>':''}${d.band?'':heading('基砖',d.ih?'IH '+d.ih:tile.rule)+
       '<div class="ss-hint">'+(adjustable(d)?'拖动方块，关联顶点与边会同步移动。':'当前对称约束固定了砖形。')+(locked?'镜轴边固定。':'拖动圆点调整曲边。')+'</div>'+
       '<div class="ss-row"><button data-tab="rules">选择基砖</button>'+
       (settings.corners?'<button data-cmd="reset-corners">还原顶点</button>':'')+
@@ -430,13 +497,13 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     for(const slider of body.querySelectorAll('input[type=range][data-key=copies]')){
       const max=copyLimit(recipe,byId.get(slider.dataset.tune));
       for(const input of slider.parentElement.querySelectorAll('input'))input.max=max;
-      slider.parentElement.firstElementChild.textContent='份数 ≤ '+max;
+      slider.parentElement.firstElementChild.textContent=(byId.get(slider.dataset.tune).op==='radial'?'边数':'份数')+' ≤ '+max;
     }
     if(body.querySelector('[data-spacing]'))refreshSpacing();
     const local=tab==='library'?saved():[];
     if(tab==='library')body.innerHTML=shelfView(local);
     if(!tab)body.innerHTML='';
-    strip.hidden=tab!=='rules';
+    strip.hidden=tab!=='rules'||!advanced||n.op==='stitch';
     if(!strip.hidden)ruleCaption(body.querySelector('[data-rule][aria-pressed=true]'));
     for(const el of body.querySelectorAll('[data-ink-color]'))el.style.backgroundColor=el.dataset.inkColor;
     for(const el of body.querySelectorAll('[data-sample]')){
@@ -510,7 +577,8 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
         }
       }
       history(pending);pending=null;
-      if(inkslot!==undefined||key==='copies')render();
+      if(inkslot!==undefined||key==='copies'||key==='stagger')render();
+      else if(tab==='rules'&&body.querySelector('.ss-stack'))previewNodes(body,recipe);
     }
   }
   function edit(next,id){
@@ -686,14 +754,42 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       history(before);return render();
     }
     if(action.tab){
+      if(tab==='outline'&&action.tab==='rules')advanced=true;
       tab=tab===action.tab?'':action.tab;source=false;wire=null;
       if(tab==='motif'&&!shapeOp(n.op))selected=instances(recipe,null,tile.inputs[0])[0].n.id;
-      if(tab==='rules'||tab==='outline')selected=tile.id;
+      if(tab==='outline'||tab==='rules'&&n.op!=='stitch')selected=tile.id;
       if(tab==='library')browse(0);
       if(tab==='color')selected=chain(recipe).out.id;
       return render(true);
     }
-    if(action.focus){overview=false;selected=action.focus;wire=null;return render(true)}
+    if(action.replacePlane){
+      const choice=body.querySelector('.ss-replace select').value;
+      if(!choice)return flash('请先选择替换纹样');
+      const drawing=choice.startsWith('local-')?saved().find(r=>r.id===choice.slice(6))?.payload:patternPreset(+choice);
+      return edit(...replacePlane(recipe,tile.id,drawing));
+    }
+    if(action.layout){
+      const mode=action.layout;
+      const next=mode.length===1?composePlane(recipe,mode):arrange(recipe,tile.id,mode);
+      advanced=false;edit(...next);body.scrollTop=0;return;
+    }
+    if(action.unring){
+      const [next]=removeNode(recipe,action.unring);
+      return edit(next,tile.id);
+    }
+    if(action.editSource){
+      tab='motif';selected=instances(recipe,null,tile.inputs[0])[0].n.id;return render(true);
+    }
+    if(action.layerColor){
+      const before=structuredClone(recipe);
+      tile.scope=structuredClone(scopeAt(recipe,tile.id));history(before);
+      selected=tile.id;tab='color';return render(true);
+    }
+    if(action.focus){
+      overview=false;selected=action.focus;wire=null;render(true);
+      if(tab==='rules')body.scrollTop=0;
+      return;
+    }
     if(action.out){wire=wire===action.out?null:action.out;return render()}
     if(action.in){
       if(wire)return edit(setWire(recipe,wire,action.in,+action.slot),action.in);
@@ -735,6 +831,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       delete tile.settings[tile.rule].corners;
       tile.edges=[];
     }
+    if(action.rule||action.brick!==undefined)delete tile.stagger;
     if(action.rule&&action.rule!==tile.rule){
       const {period,aspect,line}=tile;
       tile.settings??={};
@@ -745,6 +842,12 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       tile.line=saved?.line??line;
       tile.aspect=saved?.aspect??(domain(tile.rule).band?65:100);
     }
+    if(action.face){
+      const [id,mode]=action.face.split('-');
+      recipe.nodes.find(a=>a.id===id).fixed=mode==='fixed';
+    }
+    if(action.shift)tile.columns=action.shift==='column';
+    if(action.amount)tile.stagger=+action.amount;
     if(action.toggle)n[action.toggle]=!n[action.toggle];
     if(action.combine){
       if(action.combine==='none'){delete n.combine;delete n.inner;delete n.roundInner}

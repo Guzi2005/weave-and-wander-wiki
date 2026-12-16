@@ -32,7 +32,7 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     canvas.width=Math.ceil(w*ratio);canvas.height=Math.ceil(h*ratio);
     ctx.scale(ratio,ratio);
     const {d,stride,width,height,color,contour}=spec;
-    sx=width/stride/(spec.pitchX??1)*zoom;sy=height/d.h/(spec.pitchY??1)*zoom;
+    sx=width/stride/(spec.pitchX??1)*zoom;sy=height/(spec.rows||1)/d.h/(spec.pitchY??1)*zoom;
     ox=w/2+dx-d.s[0]*sx;oy=h/2+dy-(d.band?.5:d.s[1])*sy;
     const p=ctx.createPattern(tile,'repeat');
     const px=ox-d.s[0]*sx*((spec.pitchX??1)-1),py=oy-d.s[1]*sy*((spec.pitchY??1)-1);
@@ -45,7 +45,7 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     if(mode==='pan')return;
     ctx.save();ctx.translate(ox,oy);ctx.scale(sx,sy);
     const path=new Path2D(contour);
-    if(mode==='edge'&&!d.band&&spec.pitchX===1&&spec.pitchY===1){
+    if(mode==='edge'&&!spec.stagger&&!d.band&&spec.pitchX===1&&spec.pitchY===1){
       ctx.save();ctx.globalAlpha=.38;ctx.strokeStyle=accent;ctx.lineWidth=1.2/sx;
       for(const m of d.group)for(let col=-1;col<=1;col++)for(let row=-1;row<=1;row++){
         ctx.save();ctx.translate(col,(row+col*(d.rise||0)/divisions)*d.h);
@@ -183,6 +183,7 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
       const {edge,t}=target,e=spec.d.edges[edge];
       const half=e.sym||e.pair===edge,v=half?Math.min(.46,t,1-t):t;
       drag={kind:'edge',before,i:tile.edges.length,mate:half&&t>.5?{edge,reverse:true,sign:e.sym===1?1:-1}:null};
+      delete tile.stagger;
       tile.edges.push({edge,t:round(v),bend:0,smooth});refresh();
     }
   },{signal});
@@ -205,6 +206,7 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
       const tile=active(read());
       const corners=dragCorner(drag.key,drag.initial,drag.i,(x-drag.x)/drag.unit,(y-drag.y)/drag.vertical);
       if(!corners)return;
+      delete tile.stagger;
       tile.settings??={};
       tile.settings[tile.rule]={...ruleSettings(tile),corners};
     }else if(drag.kind==='edge'){

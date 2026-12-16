@@ -123,7 +123,7 @@ export function instances(recipe,stopAt,root,motion,tile){
       if(!k&&i)continue;
       const a=n.angle*Math.min(1,t*n.copies)+360*(i?i-1+k:0)/n.copies;
       const distance=n.distance*Math.min(1,t*n.copies);
-      walk(n.inputs[0],compose(m,transform(n,a,Math.sin(a*Math.PI/180)*distance,-Math.cos(a*Math.PI/180)*distance)),opacity*(i?k:1),style);
+      walk(n.inputs[0],compose(m,transform(n,n.fixed?0:a,Math.sin(a*Math.PI/180)*distance,-Math.cos(a*Math.PI/180)*distance)),opacity*(i?k:1),style);
     }
   }
   function start(id,owner){
@@ -165,6 +165,14 @@ export function layout(recipe,node,parent){
       const [x,y,w,h]=vertical?[0,start*height,width,size*height]:[start*width,0,size*width,height];
       sections.push({index,x,y,w,h,nx:vertical?repeat:1,ny:vertical?1:repeat,mirror});
     }
+    if(tile.axis==='z'){
+      for(const index of [0,1]){
+        const repeat=index?tile.repeatB:tile.repeatA;
+        sections.push({index,x:0,y:0,w:width,h:height,nx:repeat,ny:repeat,
+          alpha:index?(tile.muted?0:(tile.opacity??100)/100):1});
+      }
+      return {width,height,tile,color,fabric,children,sections,stride:1,d:domain('p1')};
+    }
     if(tile.frame)section(1,0,edge,true);
     section(0,tile.frame?edge:0,ratio);
     section(1,1-edge,edge);
@@ -173,14 +181,18 @@ export function layout(recipe,node,parent){
   const settings=ruleSettings(tile),d=domain(tile.rule,settings.brick,settings.corners),pieces=instances(recipe,null,tile.inputs[0],null,tile);
   const gcd=(a,b)=>b?gcd(b,a%b):a;
   const period=tile.period*(d.width||1);
+  // Alternate full rows or columns of plain tiles. Preserve a whole two-step
+  // cycle in exports, including any independent palette cycle.
+  const stagger=tile.rule==='p1'&&!settings.brick&&!settings.corners&&!tile.edges.length?(tile.stagger||0)/100:0;
+  const rows=stagger&&!tile.columns?2:1;
   const stride=[color,...pieces.map(({n})=>n.scope?.color)].reduce((a,c)=>
-    c?.step?a*c.cycle/gcd(a,c.cycle):a,d.rise?divisions/gcd(divisions,Math.abs(d.rise)):1);
+    c?.step?a*c.cycle/gcd(a,c.cycle):a,stagger&&tile.columns?2:d.rise?divisions/gcd(divisions,Math.abs(d.rise)):1);
   const {gapX,gapY}=ruleSettings(tile);
   const pitchX=1+gapX/100,pitchY=d.band?1:1+gapY/100;
-  const width=period*stride*pitchX,height=period*d.h*tile.aspect/100*pitchY;
+  const width=period*stride*pitchX,height=rows*period*d.h*tile.aspect/100*pitchY;
   const contour=outline(d,tile);
   const tileArt=pieces.map(({n,m})=>({paths:shapes(n),ink:n.ink,color:n.scope?.color||color,fabric:n.scope?.fabric||fabric,m:compose([d.radius/100,0,0,d.radius/100,...d.s],m)}));
-  return {width,height,d,tile,period,color,fabric,contour,tileArt,stride,pitchX,pitchY,mixed:tileArt.some(a=>a.fabric!==fabric)};
+  return {width,height,d,tile,period,rows,stagger,color,fabric,contour,tileArt,stride,pitchX,pitchY,mixed:tileArt.some(a=>a.fabric!==fabric)};
 }
 // Emit one exact horizontal colour period. Neighbours crossing the crop are
 // repeated on the opposite side, including the half-row of a triangular grid.
@@ -201,21 +213,23 @@ export function spaced(spec,m){
   return [m[0],m[1],m[2],m[3],m[4]+x*(pitchX-1),m[5]+y*(pitchY-1)];
 }
 function cells(spec,draw){
-  const {stride,d,pitchX,pitchY}=spec;
+  const {stride,d,pitchX,pitchY,stagger,rows:span}=spec;
   const reach=Math.max(...d.edges.map(e=>Math.hypot(e.p[0]-d.s[0],e.p[1]-d.s[1])))+d.radius*.5+.03;
   const cols=Math.ceil(reach/pitchX),rows=d.band?0:Math.ceil(reach/(pitchY*d.h));
   // A moving neighbour centre can cross either boundary. Keep its original
   // column index for the colour phase and include its translated copies.
   const xs=d.group.map(m=>Math.floor(point(m,d.s)[0]));
-  const first=-cols-Math.max(0,...xs),last=stride+cols-Math.min(0,...xs);
-  for(let col=first;col<last;col++)for(let row=-rows;row<=rows;row++){
+  const extra=span-1;
+  const first=-cols-extra-Math.max(0,...xs),last=stride+cols+extra-Math.min(0,...xs);
+  for(let col=first;col<last;col++)for(let row=-rows;row<rows+span;row++){
     d.group.forEach((m,index)=>{
       const [x,y]=point(m,d.s);
-      const offset=col*(d.rise||0)/divisions;
+      const offset=col*(d.rise||0)/divisions+(spec.tile.columns&&col%2?stagger:0);
+      const left=col+(span===2&&row%2?stagger:0);
       const shift=(row+offset-Math.floor(y/d.h+offset+1e-8))*d.h;
-      if((col+x)*pitchX< -reach||(col+x-stride)*pitchX>reach||(shift+y)*pitchY< -reach||(shift+y-d.h)*pitchY>reach)return;
+      if((left+x)*pitchX< -reach||(left+x-stride)*pitchX>reach||(shift+y)*pitchY< -reach||(shift+y-span*d.h)*pitchY>reach)return;
       const phase=cellPhase(spec,index,col);
-      draw(spaced(spec,compose([1,0,0,1,col,shift],m)),phase,index,col);
+      draw(spaced(spec,compose([1,0,0,1,left,shift],m)),phase,index,col);
     });
   }
 }
@@ -234,18 +248,18 @@ function weave(f){
   if(f.kind==='silk')return [[light,'M0 1H8M0 2H8M0 4H8'],[dark,'M0 7H8']];
   return [];
 }
-export function patternDefs(spec,id='tile'){
+export function patternDefs(spec,id='tile',transparent=false){
   const {width,height,d,contour,tile,tileArt,color,fabric}=spec,p=color.palette;
   if(spec.sections){
-    const defs=spec.children.map((child,i)=>patternDefs(child,id+'s'+i)).join('');
-    const panels=spec.sections.map(({index,x,y,w,h,nx,ny,mirror})=>{
+    const defs=spec.children.map((child,i)=>patternDefs(child,id+'s'+i,transparent||tile.axis==='z'&&i===1)).join('');
+    const panels=spec.sections.map(({index,x,y,w,h,nx,ny,mirror,alpha=1})=>{
       const child=spec.children[index],mx=mirror&&tile.axis==='x',my=mirror&&tile.axis==='y';
       const rotate=tile.axis==='x'&&child.d.band;
       const sx=rotate?h/(child.width*ny):w/(child.width*nx),sy=rotate?w/child.height:h/(child.height*ny);
       if(rotate)return `<rect transform="translate(${x+(mx?0:w)} ${y}) rotate(90) scale(${sx} ${mx?-sy:sy})" width="${child.width*ny}" height="${child.height}" fill="url(#${id}s${index})"/>`;
-      return `<rect transform="translate(${x+(mx?w:0)} ${y+(my?h:0)}) scale(${mx?-sx:sx} ${my?-sy:sy})" width="${child.width*nx}" height="${child.height*ny}" fill="url(#${id}s${index})"/>`;
+      return `<rect opacity="${alpha}" transform="translate(${x+(mx?w:0)} ${y+(my?h:0)}) scale(${mx?-sx:sx} ${my?-sy:sy})" width="${child.width*nx}" height="${child.height*ny}" fill="url(#${id}s${index})"/>`;
     }).join('');
-    return defs+`<defs><pattern id="${id}" width="${width}" height="${height}" patternUnits="userSpaceOnUse"><rect width="${width}" height="${height}" fill="${p[0]}"/>${panels}</pattern></defs>`;
+    return defs+`<defs><pattern id="${id}" width="${width}" height="${height}" patternUnits="userSpaceOnUse">${transparent?'':`<rect width="${width}" height="${height}" fill="${p[0]}"/>`}${panels}</pattern></defs>`;
   }
   const textures=new Map(),units=new Map();
   function texture(f,scale=1){
@@ -268,8 +282,9 @@ export function patternDefs(spec,id='tile'){
       const bg=spec.mixed&&texture(fabric,spec.period);
       const layers=tileArt.map((a,i)=>{
         const k=phases[i],base=ground(a.color,k);
-        const grain=spec.mixed&&texture(a.fabric,spec.period*Math.hypot(a.m[0],a.m[1]));
+        const grain=(transparent||spec.mixed)&&texture(a.fabric,spec.period*Math.hypot(a.m[0],a.m[1]));
         const paths=a.paths.map(({path,slot,clip,even},j)=>{
+          if(transparent&&slot===0&&a.color===color)return '';
           const ink=layerInk(a.color.palette,slot,a.ink,k,base);
           const art=`<path d="${path}" fill="${ink}"/>`+(grain?`<path d="${path}" ${grain}/>`:'');
           const key=name+'c'+i+'_'+j;
@@ -283,13 +298,13 @@ export function patternDefs(spec,id='tile'){
         ${bg?`<path d="${contour}" ${bg}/>`:''}</g><g id="${name}"><g clip-path="url(#${id}clip)">${print}</g>
         ${tile.line?`<path d="${contour}" stroke="${p[3]}" stroke-linejoin="round" stroke-width="${tile.line/250}" fill="none"/>`:''}</g>`});
     }
-    backgrounds+=`<use href="#${units.get(key).name}bg" transform="${matrix(m)}"/>`;
+    if(!transparent)backgrounds+=`<use href="#${units.get(key).name}bg" transform="${matrix(m)}"/>`;
     content+=`<use href="#${units.get(key).name}" transform="${matrix(m)}"/>`;
   });
-  const grain=!spec.mixed&&texture(fabric);
+  const grain=!transparent&&!spec.mixed&&texture(fabric);
   return `<defs><clipPath id="${id}clip"><path d="${contour}"/></clipPath>
     ${[...textures.values(),...units.values()].map(v=>v.svg).join('')}
-    <pattern id="${id}" width="${width}" height="${height}" patternUnits="userSpaceOnUse"><rect width="${width}" height="${height}" fill="${p[0]}"/><g transform="scale(${spec.period} ${spec.period*tile.aspect/100})">${backgrounds}${content}</g>${grain?`<rect width="${width}" height="${height}" ${grain}/>`:''}</pattern></defs>`;
+    <pattern id="${id}" width="${width}" height="${height}" patternUnits="userSpaceOnUse">${transparent?'':`<rect width="${width}" height="${height}" fill="${p[0]}"/>`}<g transform="scale(${spec.period} ${spec.period*tile.aspect/100})">${backgrounds}${content}</g>${grain?`<rect width="${width}" height="${height}" ${grain}/>`:''}</pattern></defs>`;
 }
 export function patternSvg(input,count=1){
   const spec=layout(parsePattern(input)),w=spec.width*count,h=spec.height*(spec.d.band?1:count);
@@ -322,14 +337,17 @@ export function printHalves(ctx,d,paint){
 export function drawRepeat(ctx,spec,w,h,layer='all'){
   const paintGround=layer!=='art',paintArt=layer!=='ground';
   if(spec.sections){
+    const {tile}=spec;
     const images=spec.children.map((c,index)=>{
       const a=spec.sections.find(s=>s.index===index);
-      return tileCanvas(c,Math.min(2,Math.max(a.w*w/spec.width/c.width/a.nx,a.h*h/spec.height/c.height/a.ny)),layer);
+      if(tile.axis==='z'&&index===1&&(!paintArt||!a.alpha))return null;
+      return tileCanvas(c,Math.min(2,Math.max(a.w*w/spec.width/c.width/a.nx,a.h*h/spec.height/c.height/a.ny)),tile.axis==='z'&&index===1?'art':layer);
     });
     ctx.save();
     if(paintGround){ctx.fillStyle=spec.color.palette[0];ctx.fillRect(0,0,w,h)}
     ctx.scale(w/spec.width,h/spec.height);
-    for(const {index,x,y,w:width,h:height,nx,ny,mirror} of spec.sections){
+    for(const {index,x,y,w:width,h:height,nx,ny,mirror,alpha=1} of spec.sections){
+      if(!images[index])continue;
       const mx=mirror&&spec.tile.axis==='x',my=mirror&&spec.tile.axis==='y',img=images[index];
       if(spec.tile.axis==='x'&&spec.children[index].d.band){
         ctx.save();ctx.translate(x+(mx?0:width),y);ctx.rotate(Math.PI/2);
@@ -337,7 +355,7 @@ export function drawRepeat(ctx,spec,w,h,layer='all'){
         ctx.fillStyle=ctx.createPattern(img,'repeat');ctx.fillRect(0,0,ny*img.width,img.height);ctx.restore();
         continue;
       }
-      ctx.save();ctx.translate(x+(mx?width:0),y+(my?height:0));
+      ctx.save();ctx.globalAlpha*=alpha;ctx.translate(x+(mx?width:0),y+(my?height:0));
       ctx.scale((mx?-1:1)*width/(nx*img.width),(my?-1:1)*height/(ny*img.height));
       ctx.fillStyle=ctx.createPattern(img,'repeat');ctx.fillRect(0,0,nx*img.width,ny*img.height);ctx.restore();
     }
@@ -347,7 +365,7 @@ export function drawRepeat(ctx,spec,w,h,layer='all'){
   const art=paintArt&&tileArt.map(a=>({...a,paths:a.paths.map(({slot,path,clip,even})=>({slot,path:new Path2D(path),clip:clip&&new Path2D(clip),even}))}));
   ctx.save();
   if(paintGround){ctx.fillStyle=p[0];ctx.fillRect(0,0,w,h)}
-  ctx.scale(w/(stride*spec.pitchX),h/(d.h*spec.pitchY));ctx.lineJoin='round';
+  ctx.scale(w/(stride*spec.pitchX),h/(spec.rows*d.h*spec.pitchY));ctx.lineJoin='round';
   // Paint grounds first so a negative gap cannot erase the previous motif.
   if(paintGround)cells(spec,(m,phase)=>{
     ctx.save();ctx.transform(...m);

@@ -300,3 +300,17 @@
 .ss-dye i{display:block;width:100%;height:100%;border:1px solid var(--ss-muted)}
 .ss-dye input[type=color]{width:100%;height:29px;cursor:pointer;background:none;border:1px dashed var(--ink-soft);padding:1px}
 .xp[data-app=sansheng] :is(.ss-dye,.ss-dye-picker) button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--indigo)}
+
+.ss-grid.ss-arrange{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.xp[data-app=sansheng] .ss-arrange button{padding:5px 0 7px;font-size:13px;display:grid;justify-items:center;gap:3px;background:var(--ss-tint)}
+.ss-arrange svg{height:37px}
+.xp[data-app=sansheng] :is(.ss-arrange,.ss-plane) button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--indigo);color:var(--indigo)}
+.ss-advanced{margin:16px 0;border-block:1px solid var(--line);padding:10px 0}
+.ss-advanced summary{font:14px/1.5 var(--sans);cursor:pointer}
+.ss-stack{margin:12px 0}
+.ss-plane .ss-plane{border-left:1px solid var(--line);padding-left:8px;margin-left:8px}
+.xp[data-app=sansheng] .ss-plane button{display:flex;align-items:center;text-align:left;gap:8px;width:100%;padding:4px 7px;margin:2px 0}
+.ss-plane canvas{width:40px;height:26px}
+
+.ss-replace{display:flex;gap:6px;margin:8px 0}
+.ss-replace select{min-width:0;flex:1;background:var(--ss-tint);color:var(--ink);font:inherit;border:0;padding:4px}

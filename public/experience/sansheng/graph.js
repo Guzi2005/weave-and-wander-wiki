@@ -1,5 +1,84 @@
-import {copyLimit,fabrics,scopeAt,operators,makeNode,chain,shapeOp,parsePattern,appendNode,partNames,motifs} from './recipe.js';
+import {ruleDefaults,copyLimit,fabrics,scopeAt,operators,makeNode,chain,shapeOp,parsePattern,appendNode,partNames,motifs} from './recipe.js';
 import {rules} from './symmetry.js';
+
+// Add a separate plane, keeping each tile's own source and colour scope.
+export function composePlane(recipe,axis){
+  const next=structuredClone(recipe),{plane,out,tiles}=chain(next);
+  const over=axis==='z';
+  const i=(tiles.length-1)%4;
+  const motif=appendNode(next,'motif',[],{kind:over?['star','diamond','cross','petal'][i]:'diamond',ink:over?1+(i+1)%4:2});
+  const scope=structuredClone(scopeAt(next,plane.id));
+  const tile=appendNode(next,'tile',[motif.id],{rule:'p1',period:plane.period,aspect:plane.aspect,line:0,scope,
+    settings:{p1:{...ruleDefaults,scale:over?37:78,x:over?(i%2?-46:46):0,y:over?(i>=2?-46:46):0}}});
+  const join=appendNode(next,'stitch',[plane.id,tile.id],{axis,ratio:50,repeatB:1,
+    period:Math.min(512,plane.period*(axis==='x'?2:1)),
+    aspect:Math.min(200,Math.max(35,Math.round(plane.aspect*(axis==='x'?.5:axis==='y'?2:1)))),
+    ...(over?{opacity:100}:{})});
+  out.inputs=[join.id];
+  return [parsePattern(next),join.id];
+}
+
+// Graft only the selected drawing's reachable branch. Its output palette
+// becomes a local scope, and references shared inside the branch stay shared.
+export function replacePlane(recipe,id,drawing){
+  const next=structuredClone(recipe),{byId}=chain(next);
+  const source=chain(parsePattern(drawing)),added=new Map();
+  function clone(n){
+    if(added.has(n.id))return added.get(n.id);
+    const {id,inputs,op,...props}=n;
+    const copy=appendNode(next,op,inputs.map(key=>clone(source.byId.get(key)).id),props);
+    added.set(id,copy);
+    return copy;
+  }
+  const plane=clone(source.plane);
+  plane.scope={...source.out.scope,...plane.scope};
+  const obsolete=new Set();
+  function mark(key){
+    if(obsolete.has(key))return;
+    obsolete.add(key);
+    byId.get(key).inputs.forEach(mark);
+  }
+  mark(id);
+  for(const n of byId.values())n.inputs=n.inputs.map(k=>k===id?plane.id:k);
+  function keep(key){
+    if(!obsolete.delete(key))return;
+    byId.get(key).inputs.forEach(keep);
+  }
+  for(const n of byId.values())if(!obsolete.has(n.id))n.inputs.forEach(keep);
+  next.nodes=next.nodes.filter(n=>!obsolete.has(n.id));
+  return [parsePattern(next),plane.id];
+}
+
+export function arrange(recipe,id,mode){
+  const copy=structuredClone(recipe);
+  const {tile,byId}=chain(copy,id);
+  const source=byId.get(tile.inputs[0]);
+  if(tile.rule!=='p1'){
+    const {period,aspect,line}=tile;
+    tile.settings??={};
+    tile.settings[tile.rule]={...ruleDefaults,...tile.settings[tile.rule],period,aspect,line};
+    tile.rule='p1';tile.aspect=tile.settings.p1?.aspect??100;
+  }
+  tile.edges=[];
+  if(tile.settings?.p1){
+    delete tile.settings.p1.brick;
+    delete tile.settings.p1.corners;
+  }
+  if(source.outer&&mode!=='ring'){
+    tile.inputs=[source.inputs[0]];
+    if(!copy.nodes.some(n=>n.inputs.includes(source.id)))copy.nodes=copy.nodes.filter(n=>n!==source);
+  }
+  if(mode==='offset'){
+    tile.stagger=tile.stagger||50;
+  }else delete tile.stagger;
+  if(mode==='ring'&&source.op!=='radial'){
+    const ring=appendNode(copy,'radial',[source.id],{copies:6,distance:62,size:32,outer:true});
+    tile.inputs=[ring.id];
+    ring.copies=Math.min(6,copyLimit(copy,ring));
+    if(ring.copies<2)throw Error('原型太复杂，请选择单个元素进行环排');
+  }
+  return [parsePattern(copy),tile.id];
+}
 
 export function insert(recipe,id,op){
   const copy=structuredClone(recipe),src=copy.nodes.find(n=>n.id===id);
@@ -193,7 +272,7 @@ export function graph(recipe,focus,wire){
       if(n.folded)return '';
       return `<button class="ss-port in" data-in="${n.id}" data-slot="${i}" aria-label="${n.id} 输入口 ${i+1}" title="输入 · ${id}"></button>`;
     }).join('');
-    const label=n.folded?'▣ '+(n.label?.slice(0,4)||'组合')+' ×'+(n.hidden.length+1):n.op==='motif'?(partNames(n.kind)?.[n.part]||motifs[n.kind]||'旧版原型'):n.op==='tile'?ruleName(n.rule):operators[n.op];
+    const label=n.folded?'▣ '+(n.label?.slice(0,4)||'组合')+' ×'+(n.hidden.length+1):n.op==='motif'?(partNames(n.kind)?.[n.part]||motifs[n.kind]||'旧版原型'):n.op==='tile'?ruleName(n.rule):n.axis==='z'?'叠加':operators[n.op];
     nodes.push(`<div class="ss-block${connected.has(n)?'':' loose'}" data-op="${n.op}" data-pos="${x},${y}">
       <div class="ss-ins">${inputs}</div>
       <button class="ss-node" data-focus="${n.id}" aria-pressed="${focus===n.id}" title="${n.id} · ${operators[n.op]}"><canvas width="192" height="92" data-preview="${n.id}" data-members="${n.hidden?.join(' ')||''}"></canvas><span>${label} <small>${n.id}</small></span></button>
