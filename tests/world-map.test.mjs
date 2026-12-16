@@ -189,3 +189,15 @@ test('国家封面按本地名称、英文名及三字母简称排版，图例�
     assert.match(html,/region-cover-legend[\s\S]+?region-cover-map[\s\S]+?<\/div>\s*<div class="region-cover-switch"/);
   }
 });
+
+test('世界地图目录按洲列出每个国别地址，共用底图的条目各有入口',async()=>{
+  const data=await readJson('../public/library/world-m49.json');
+  const html=renderWorldArticle('abroad',data);
+  const links=[...html.matchAll(/href="#\/region\/world-(\d{3})"/g)].map(m=>m[1]);
+  assert.deepEqual(links.sort(),data.countries.flatMap(row=>row.m49Codes).sort());
+  assert.equal(new Set(links).size,links.length);
+  assert.equal(html.match(/class="world-directory-grid"/g).length,6);
+  assert.match(html,/🇵🇸<\/span><span>巴勒斯坦/);
+  assert.match(html,/🇮🇱<\/span><span>以色列/);
+  assert.match(html,/🇪🇪<\/span><span>爱沙尼亚/);
+});

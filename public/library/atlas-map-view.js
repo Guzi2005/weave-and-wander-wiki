@@ -90,7 +90,7 @@ export async function mountAtlasMap(host,{footer,credits,cover=false,country='',
     switchSlot.replaceChildren(scope);
   }else wrap.append(scope);
   (footer||wrap).append(label);
-  (credits||wrap).prepend(credit);
+  if(!cover)(credits||wrap).prepend(credit);
   host.replaceChildren(wrap);
   const controller=new AbortController(),options={signal:controller.signal};
   function button(parent,text,title,action){

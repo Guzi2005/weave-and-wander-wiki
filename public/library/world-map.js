@@ -153,7 +153,35 @@ function countryTitleNames(row){
     '<div>'+english+(english?' · ':'')+'<abbr title="ISO 3166-1 alpha-3">'+esc(abbr)+'</abbr></div></div>';
 }
 
+const continentOrder=['非洲','美洲','亚洲','欧洲','大洋洲','南极洲'];
+const compareContinents=(a,b)=>continentOrder.indexOf(a)-continentOrder.indexOf(b);
+
+// A shared basemap polygon can have more than one address in the directory.
+function worldDirectoryArticle(countries){
+  const groups=new Map();
+  for(const row of countries){
+    const key=row.regionCode||'antarctica';
+    if(!groups.has(key))groups.set(key,{name:row.regionName||'南极洲',entries:[]});
+    for(const code of row.m49Codes){
+      const shared=row.m49Codes.length>1;
+      const name=shared&&code==='275'?'巴勒斯坦':shared&&code==='376'?'以色列':row.name;
+      const iso=code==='275'?'PS':row.isoAlpha2;
+      groups.get(key).entries.push({name,code,iso});
+    }
+  }
+  const order=new Intl.Collator('zh-Hans-u-co-pinyin');
+  const sections=[...groups].sort((a,b)=>compareContinents(a[1].name,b[1].name)).map(([key,{name,entries}])=>{
+    entries.sort((a,b)=>order.compare(a.name,b.name));
+    const links=entries.map(({name,code,iso})=>
+      '<a href="#/region/'+countryRoute(code)+'"><span class="entry-language-flag" aria-hidden="true">'+countryFlagEmoji(iso)+'</span><span>'+esc(name)+'</span></a>'
+    ).join('');
+    return regionSection('abroad','countries-'+key,esc(name),'<div class="world-directory-grid">'+links+'</div>');
+  });
+  return breadcrumbHTML(['地图','#/atlas'],'世界地图')+'<h1>世界地图</h1><div class="world-directory">'+sections.join('')+'</div>';
+}
+
 export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
+  if(id==='abroad'&&data?.countries?.length)return worldDirectoryArticle(data.countries);
   const people=peopleById.get(id);
   if(people){
     const cards=records.filter(record=>record.ethnicities?.includes(id)).map(recordCard);
@@ -304,9 +332,8 @@ export async function mountWorldMap(host,{onNavigate=id=>{location.hash=`#/regio
   function renderRows(){
     const query=$('.rm-world-search').value.trim(),list=$('.rm-world-list');
     const filtered=rows.filter(row=>!query||row.name.includes(query)||row.subRegionName.includes(query)||row.regionName.includes(query));
-    const order=['非洲','美洲','亚洲','欧洲','大洋洲','南极洲'];
     const groups=new Map();for(const row of filtered){const name=row.regionName||'南极洲';if(!groups.has(name))groups.set(name,[]);groups.get(name).push(row);}
-    const names=[...groups.keys()].sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+    const names=[...groups.keys()].sort(compareContinents);
     list.innerHTML=names.length?names.map(name=>{
       const regionRow=rows.find(row=>(row.regionName||'南极洲')===name),regionCode=regionRow?rowRegionKey(regionRow):'';
       const countries=groups.get(name).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
