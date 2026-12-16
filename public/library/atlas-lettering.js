@@ -56,6 +56,8 @@ export function atlasLettering(svg,node){
   function layout(paths,[x,y,w,h],scale,margin,obstacles,language){
     lastScale=scale;
     const result=document.createDocumentFragment();
+    // Each layout pass receives either the world background or a division layer.
+    labels.classList.toggle('av-country-names',/^world-\d{3}$/.test(paths[0]?.dataset.region));
     const font='16px '+getComputedStyle(labels).fontFamily;
     const taken=[...obstacles];
     for(const path of paths){

@@ -3,7 +3,7 @@ import slots from './atlas-color-index.json' with {type:'json'};
 // Muted variants of the WONDERFUL WORLD MAP lettering. Soften the gold
 // most so large yellow regions have the same visual weight as the others.
 export const atlasInks={
-  mint:'#99cac7',wheat:'#e2d1a7',lilac:'#bfb3c8',
+  mint:'#89cdd2',wheat:'#e2d1a7',lilac:'#bfb3c8',
   coral:'#dea89b',lake:'#a5b7ce'
 };
 const washes=[100,90,96,83,93,87,98,85,95,89,99,82,94,86,97,84,92,88,91,81];
@@ -11,7 +11,7 @@ export const tint=(ink,percent)=>`color-mix(in srgb, ${ink} ${percent}%, var(--p
 
 // Rotate HSL hue without changing either channel extreme (lightness and saturation).
 // Keep the warm inks on either side of the peach/yellow divide.
-const ranges={mint:15,wheat:11,lilac:30,coral:17,lake:21};
+const ranges={mint:10,wheat:11,lilac:30,coral:17,lake:21};
 function rotateHue(ink,degrees){
   const [r,g,b]=ink.slice(1).match(/../g).map(c=>parseInt(c,16));
   const hi=Math.max(r,g,b),lo=Math.min(r,g,b),span=hi-lo;

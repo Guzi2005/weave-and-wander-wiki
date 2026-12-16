@@ -37,7 +37,7 @@ test('区划和中国民族志区域使用柔和的标题五色及其浅色',asy
   const colors=Array.from({length:90},(_,i)=>tint(...divisionTint('',i)));
   assert.equal(new Set(colors).size,colors.length);
   for(const {id,level} of tags)if(level==='ethno')colors.push(PALETTE[id]);
-  assert.equal(atlasInks.mint,'#99cac7');
+  assert.equal(atlasInks.mint,'#89cdd2');
   const extremes=hex=>{
     const channels=hex.slice(1).match(/../g).map(c=>parseInt(c,16));
     return [Math.min(...channels),Math.max(...channels)];
