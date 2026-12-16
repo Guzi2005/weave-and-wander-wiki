@@ -2291,6 +2291,24 @@ body {
 }
 
 /* Shared by the node editor and the profile wardrobe. */
+.eye-part{min-width:0;display:grid;gap:.35rem;border-top:1px solid var(--line);padding-top:.8rem}
+.eye-part>h3{margin:0 0 .35rem;color:var(--sage);font:600 15px/1.4 var(--serif);letter-spacing:.09em}
+.eye-part .eye-field,#view .eyewear-page .eye-field{border:0;min-width:0;padding:0;margin:0}
+.eye-part .eye-field:disabled{opacity:.34;pointer-events:none}
+.eye-part .eye-field .pw-group{margin:.35rem 0}
+.eyewear-page .modern-acc-controls,.pw-modal-panel:has(.eye-part){
+  background:color-mix(in srgb,var(--paper) 68%,transparent);
+  backdrop-filter:blur(18px) saturate(125%);-webkit-backdrop-filter:blur(18px) saturate(125%);
+}
+#view .eyewear-page .modern-acc-controls{align-content:start;padding:12px;max-height:calc(100dvh - 8rem);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#view .eyewear-page .eye-field .modern-acc-range-row{margin:.28rem 0}
+#view .eyewear-page .modern-acc-editor{grid-template-columns:minmax(0,1fr) clamp(19rem,38cqi,25rem)}
+#view .eyewear-page .ap-stage{overflow:hidden}
+@container node-detail (max-width: 690px){
+  #view .eyewear-page .modern-acc-editor{grid-template-columns:minmax(0,1fr);gap:0}
+  #view .eyewear-page .modern-acc-editor>.ap-stage{height:39dvh;min-height:0;position:relative;top:auto}
+  #view .eyewear-page .modern-acc-controls{max-height:42dvh;overscroll-behavior:auto}
+}
 .eye-shapes{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px}
 .eye-shapes>a,.eye-shapes>button{display:grid;place-items:center;padding:4px 2px 6px;border:1px solid var(--line);background:var(--paper);font:500 12px/1.4 var(--sans);text-decoration:none;color:var(--ink);cursor:pointer}
 .eye-shapes svg{display:block;width:100%;max-width:105px;height:42px}

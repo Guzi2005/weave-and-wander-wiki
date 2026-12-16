@@ -1,4 +1,4 @@
-import {eyewear,controlsFor,defaultsFor} from './eyewear.js';
+import {eyewear,eyeFields,disabledEyeField,defaultsFor} from './eyewear.js';
 import {eyewearIcon} from './eyewear-icons.js';
 import {updateEyewear} from './eyewear-model.js';
 import {nodeDownloads} from './asset-detail-ui.js';
@@ -131,9 +131,16 @@ export function armbandPage() {
   </article>`;
 }
 
-export function glassesPage(entry=eyewear[0]) {
+// Use the shared footnote renderer and the same source data as the image record.
+export function eyeCitation(record,fragment,history=false){
+  const ref=history&&record.citations?.length?record.citations[0]:record.source;
+  if(!ref?.url)return '';
+  const source={id:record.id+'-'+(history?'history':'object'),title:[ref.author,ref.title].filter(Boolean).join(' · '),url:ref.url,locator:''};
+  return `<sup data-section-cite="${escape(JSON.stringify(source))}" data-fragment="${escape(fragment)}"></sup>`;
+}
+
+export function glassesPage(entry=eyewear[0],record) {
   const d=defaultsFor(entry.shape);
-  const {colors,choices,specs}=controlsFor(entry.shape);
   const links=eyewear.map(item=>{
     return `<a href="#/asset/node-${item.id}" data-acc="frameShape" aria-current="${item.id===entry.id?'page':'false'}" title="${item.label}">
       ${eyewearIcon(item.shape)}<span>${item.label.split(' · ')[0]}</span></a>`;
@@ -145,19 +152,20 @@ export function glassesPage(entry=eyewear[0]) {
       <div class="ap-stage" data-acc-stage="glasses" data-eyewear="${entry.id}"></div>
       <div class="modern-acc-controls">
         <nav class="eye-shapes" aria-label="眼镜款式">${links}</nav>
-        <fieldset><legend>款式与配色</legend>
-          ${choices.map(([k,title,items])=>radioField(k,title,items,d[k])).join('')}
-          ${colors.map(([k,title,items])=>colorField(k,title,d[k],items)).join('')}
-        </fieldset>
-        <fieldset><legend>尺寸与佩戴</legend>
-          ${specs.map(spec=>sliderField(spec,d[spec[0]])).join('')}
-        </fieldset>
+        ${eyeFields(d,{
+          choices:([k,title,items])=>radioField(k,title,items,d[k]),
+          colors:([k,title,items])=>colorField(k,title,d[k],items),
+          specs:spec=>sliderField(spec,d[spec[0]])
+        })}
         <div class="modern-acc-actions"><button type="button" data-acc-reset>恢复默认参数</button></div>
       </div>
     </div>
-    <section class="ap-detail-section" data-ai-section="node-${entry.id}:notes"><h2>形制与佩戴</h2>
-      <p>${entry.era}。${entry.description}</p><p>编辑器尺寸按模特比例设置。${entry.record?`<a href="#/asset/${entry.record}">查看影像与著录</a>`:''}</p>
-    </section>
+    ${entry.record&&record?`<section class="ap-detail-section" data-ai-section="node-${entry.id}:notes" data-content-origin="original-edited" data-origin-url="${escape(record.source.url)}"><h2>形制与佩戴</h2>
+      <p>${entry.era}。${eyeCitation(record,entry.era,entry.shape!=='snow')}</p>
+      <p>${entry.description}${eyeCitation(record,entry.description)}</p>
+      ${entry.modelNote?`<p>${escape(entry.modelNote)}</p>`:''}
+      <p><a href="#/asset/${entry.record}">查看影像与著录</a></p>
+    </section>`:''}
   </article>`;
 }
 
@@ -180,6 +188,9 @@ async function mountAccessoryEditor(kind, root, signal) {
   let viewer = null;
 
   function syncUI() {
+    if(entry)for(const field of root.querySelectorAll('[data-eye-field]')){
+      field.disabled=disabledEyeField(field.dataset.eyeField,params);
+    }
     for (const [key, val] of Object.entries(params)) {
       if(key==='frameShape')continue;
       const inputs = root.querySelectorAll(`[data-acc="${key}"]`);

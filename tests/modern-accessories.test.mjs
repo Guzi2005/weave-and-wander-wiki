@@ -62,7 +62,8 @@ test('modernAccessoryGLB exports valid binary glTF 2.0 assets for modern accesso
     const jsonLen = view.getUint32(12, true);
     const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 20, jsonLen)));
     assert.ok(doc.meshes.length > 0);
-    assert.ok(doc.nodes.length === doc.meshes.length);
+    assert.equal(doc.nodes.filter(n=>n.mesh!==undefined).length,doc.meshes.length);
+    if(kind==='glasses')assert.ok(doc.nodes.some(n=>n.name==='Temples'&&n.children.length));
   }
 });
 

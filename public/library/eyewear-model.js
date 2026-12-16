@@ -40,13 +40,16 @@ export function buildGlasses(input={}){
   }
   function tube(name,points,r,m=frame,closed=false,parent=group){
     const curve=new T.CatmullRomCurve3(points,closed);
-    return add(name,new T.TubeGeometry(curve,Math.max(14,points.length),r,8,closed),m,parent);
+    return add(name,new T.TubeGeometry(curve,name.startsWith('GlassesTemple')?96:Math.max(14,points.length),r,8,closed),m,parent);
   }
+  const clear=opacity=>new T.MeshPhysicalMaterial({color:'#f2f6f6',transparent:true,opacity,
+    roughness:.17,clearcoat:1,clearcoatRoughness:.14,depthWrite:false,side:T.FrontSide});
   const kit={p,group,tube,add,frame,cord,paint,y};
   if(shape==='snow'){snowGoggles(kit);return group;}
   const lens=new T.MeshBasicMaterial({color:p.lensColor,opacity:p.lensOpacity,transparent:true,depthWrite:false,side:T.DoubleSide});
   function glass(suffix,ring,center,wire=true){
     if(wire)tube('GlassesRim'+suffix,ring,p.frameThickness,frame,true);
+    if(p.lenses==='off')return;
     const geo=new T.BufferGeometry().setFromPoints([center,...ring]);
     geo.setIndex(ring.flatMap((_,i)=>[0,i+1,(i+1)%ring.length+1]));
     geo.computeVertexNormals();
@@ -57,14 +60,15 @@ export function buildGlasses(input={}){
   const acetate=['wayfarer','lemtosh','cat-eye'].includes(shape);
   const club=shape==='clubmaster',cat=shape==='cat-eye',key=shape==='lemtosh',pilot=shape==='aviator';
   const metal=paint('#d7b478',.65,.22),brow=paint(p.browColor,.08,.23);
-  const at=(x,v)=>V(x,v,.345-.88*x*x+v*Math.tan(p.frameTilt*Math.PI/180));
-  const [a,b]=({oval:[.093,.058],square:[.092,.067],aviator:[.106,.088],
+  const front=.291+p.faceDistance;
+  const at=(x,v)=>V(x,v,front-p.faceCurve*(x/.22)**2+v*Math.tan(p.frameTilt*Math.PI/180));
+  const [a,b]=({oval:[.093,.058],square:[.092,.067],aviator:[.101,.091],
     wayfarer:[.099,.076],clubmaster:[.096,.078],lemtosh:[.093,.079],
     'cat-eye':[.092,.063],cable:[.078,.078]})[shape]||[.082,.082];
   const w=a*p.frameSize,h=b*p.frameSize*p.lensAspect;
   // Lens openings traced clockwise from the outer endpiece, in half-width units.
   const outlines={
-    aviator:[[1,.05],[.85,.67],[.32,.91],[-.55,.8],[-.99,.47],[-.9,-.08],[-.3,-.68],[.47,-1.07],[.89,-.81]],
+    aviator:[[1,.18],[.91,.62],[.59,.88],[.05,.95],[-.55,.86],[-.92,.65],[-1,.33],[-.87,-.04],[-.48,-.55],[.05,-.96],[.38,-1.02],[.75,-.81],[.96,-.37]],
     square:[[1,0],[.9,.88],[0,1],[-.9,.88],[-1,0],[-.9,-.88],[0,-1],[.9,-.88]],
     wayfarer:[[1,.54],[.81,.87],[.15,1],[-.66,.92],[-.98,.62],[-.85,-.32],[-.48,-.86],[.16,-1],[.72,-.74]],
     clubmaster:[[1,.45],[.75,.8],[.05,.95],[-.73,.83],[-1,.44],[-.88,-.36],[-.51,-.9],[.14,-1],[.73,-.72]],
@@ -84,11 +88,7 @@ export function buildGlasses(input={}){
       :[[1,cap],[0,cap-.005],[-1,cap],[-.74,-.016],[-.46,cap*.39],[0,cap*.47],[.46,cap*.39],[.74,-.016]];
     const profile=new T.Shape(border.map(([x,v])=>new T.Vector2(x*half,v)));
     const bridge=new T.ExtrudeGeometry(profile,{depth:.013,bevelThickness:.002,bevelSize:.0018,bevelSegments:3});
-    bridge.translate(0,0,.338);add('GlassesBridge',bridge,frame);
-  }else{
-    const rise=(pilot?.42:club?.39:shape==='cable'?-.19:-.09)*h;
-    tube('GlassesBridge',samples(30,t=>at((gap+.006)*(2*t-1),rise+(arch+(shape==='cable'?.034:.006))*Math.sin(t*Math.PI))),r*(club?1.8:1));
-    if(pilot)tube('DoubleBridge',samples(24,t=>at((gap+w*.79)*(2*t-1),h*(.865+.04*Math.sin(Math.PI*t)))),r*1.24);
+    bridge.translate(0,0,front-.007);add('GlassesBridge',bridge,frame);
   }
   for(const sign of [-1,1]){
     const suffix=sign>0?'L':'R';
@@ -96,6 +96,23 @@ export function buildGlasses(input={}){
     const pos=(x,v)=>at(sign*(gap+w*(1+x)+(key?.012*Math.max(0,-x)**3:0)),v*h);
     const ring=coords.map(({x,y})=>pos(x,y));
     glass(suffix,ring,pos(0,0),!acetate);
+    if(!acetate&&sign===1){
+      // Sample the rim itself so changing lens proportions keeps both welds seated.
+      function span(name,target,height,radius){
+        const seat=ring.reduce((a,b)=>a.distanceToSquared(target)<b.distanceToSquared(target)?a:b);
+        tube(name,samples(44,t=>{
+          const u=2*t-1;
+          return at(seat.x*u,seat.y+height*(1-u*u));
+        }),radius);
+        if(pilot)for(const side of [-1,1]){
+          const weld=add(name+'Weld',new T.SphereGeometry(radius*1.24,14,10),frame);
+          weld.position.copy(seat);weld.position.x*=side;
+        }
+      }
+      const rise=(pilot?.53:club?.39:shape==='cable'?-.27:-.09)*h;
+      span('GlassesBridge',at(gap,rise),arch+(shape==='cable'?.024:.003),r*(club?1.8:1));
+      if(pilot)span('DoubleBridge',pos(-.32,.95),.002,r*1.1);
+    }
     const hingeHeight=cat?.73:club||key||shape==='wayfarer'?.56:pilot?-.015:.15;
     const extension=cat?.047:acetate||club?.024:.009;
     const hinge=at(sign*(gap+2*w+extension),h*hingeHeight);
@@ -110,18 +127,29 @@ export function buildGlasses(input={}){
       const shell=loft(profiles,.009,true);
       add(club?'Brow'+suffix:'GlassesRim'+suffix,shell,club?brow:frame);
     }
-    const pad=V(sign*.027,.264-y,.327);
-    const nasal=ring.reduce((a,b)=>a.distanceTo(pad)<b.distanceTo(pad)?a:b);
-    const integrated=acetate||shape==='cable';
-    const seat=integrated?at(sign*(gap+(key?.005:0)),-.011):nasal;
-    tube('PadArm'+suffix,[seat,V(sign*.027,.28-y,.334),pad],integrated?r*.89:.0024);
-    const rest=add('NosePad'+suffix,new T.SphereGeometry(1,18,12),integrated?frame:paint('#dfd3be',.05,.24));
-    rest.scale.set(p.nosePad*(integrated?.46:.66),integrated?.01:.014,p.nosePad);
-    rest.position.copy(pad);rest.rotation.z=sign*.55;
+    if(p.pads!=='off'&&shape!=='cable'){
+      const pad=V(sign*p.padSpread/2,.264-y,.309);
+      const seat=ring.reduce((a,b)=>a.distanceToSquared(pad)<b.distanceToSquared(pad)?a:b);
+      const screw=pad.clone().add(V(sign*.004,.001,.003));
+      const wire=pilot?frame:metal;
+      tube('PadArm'+suffix,[seat,seat.clone().add(V(-sign*.004,-.004,-.003)),
+        screw.clone().add(V(sign*.003,.007,-.003)),screw],.00155,wire);
+      const mount=add('PadMount'+suffix,new T.CylinderGeometry(.0027,.0027,.005,16),wire);
+      mount.rotation.z=Math.PI/2;mount.position.copy(screw);
+      // Taper the paddle and cup its contact face.
+      const geo=new T.SphereGeometry(1,28,20),points=geo.attributes.position;
+      for(let i=0;i<points.count;i++){
+        const x=points.getX(i),v=points.getY(i),z=points.getZ(i);
+        points.setXYZ(i,x*.0028+sign*.002*z*z,v*p.padHeight*.5,z*p.nosePad*(.87-.22*v));
+      }
+      geo.computeVertexNormals();
+      const rest=add('NosePad'+suffix,geo,clear(p.padOpacity));
+      rest.position.copy(pad);rest.rotation.set(.19,-sign*.26,sign*.53);
+    }
+    if(p.temples==='off')continue;
     const solid=acetate||club,armMaterial=cat?paint('#ae9455',.23,.28):club?brow:frame;
     const anchor=ring.reduce((a,b)=>a.distanceTo(hinge)<b.distanceTo(hinge)?a:b);
     tube('Endpiece'+suffix,[anchor,hinge,hinge.clone().add(V(0,0,-.014))],solid?.009:r*1.23,club?brow:frame);
-    if(p.temples==='off')continue;
     const joint=hinge.clone().add(V(0,0,-.015));
     const pin=add('Hinge'+suffix,new T.CylinderGeometry(.0045,.0045,solid?.024:.014,16),metal);
     pin.position.copy(joint);
@@ -134,10 +162,16 @@ export function buildGlasses(input={}){
       stud.scale.set(1.84,1,.55);stud.position.copy(hinge);stud.position.z+=.01;
     }
     const earX=.312-p.earGrip,earY=.304-y+p.templeRadius;
-    const arm=[joint,V(sign*Math.max(.254,Math.abs(joint.x)),hinge.y*.88,.239),
-      V(sign*.299,earY+.012,.112),V(sign*earX,earY,.044),V(sign*earX,earY-.015,-.01),
-      V(sign*(earX-.009),earY-p.earHook,-.032)];
-    if(shape==='cable')arm.push(V(sign*earX,earY-p.earHook-.034,-.025),V(sign*earX,earY-p.earHook-.032,.016),V(sign*earX,earY-p.earHook-.024,.029));
+    const arm=[joint,V(sign*Math.max(.258,Math.abs(joint.x)),hinge.y*.88,.226),
+      V(sign*.299,earY+.009,.113)];
+    if(shape==='cable'){
+      const radius=p.earHook*.72;
+      arm.push(...samples(38,t=>{
+        const arc=t*Math.PI*1.12;
+        return V(sign*(earX+.011*Math.sin(arc)),earY-radius*(1-Math.cos(arc)),.045-radius*Math.sin(arc));
+      }));
+    }else arm.push(V(sign*earX,earY,.044),V(sign*earX,earY-.014,.002),
+      V(sign*(earX-.009),earY-p.earHook,-.032));
     const path=new T.CatmullRomCurve3(arm);
     if(solid){
       const rails=samples(56,t=>{
@@ -153,15 +187,57 @@ export function buildGlasses(input={}){
       end.quaternion.setFromUnitVectors(V(0,1,0),path.getTangent(1));
     }else{
       tube('GlassesTemple'+suffix,arm,p.templeRadius,frame);
-      if(shape!=='cable')tube('EarSleeve'+suffix,samples(24,t=>path.getPoint(.53+.47*t)),p.templeRadius*1.57,pilot?paint('#d9cdb7'):frame);
-      const tip=add('TempleTip'+suffix,new T.SphereGeometry(p.templeRadius*1.64,12,10),pilot?paint('#d9cdb7'):frame);
-      tip.position.copy(arm.at(-1));
+      const sleeve=pilot?clear(p.sleeveOpacity):frame;
+      const radius=p.templeRadius*(pilot?2.16:1.64);
+      if(shape!=='cable'){
+        const length=pilot?p.sleeveLength:.47;
+        add('EarSleeve'+suffix,closedSleeve(path,length,radius),sleeve);
+      }else{
+        const tip=add('TempleTip'+suffix,new T.SphereGeometry(radius,18,12),sleeve);
+        tip.position.copy(arm.at(-1));
+      }
     }
+  }
+  const parts=new Map();
+  for(const mesh of [...group.children]){
+    const name=mesh.name.startsWith('GlassesLens')?'Lenses':/^(NosePad|Pad)/.test(mesh.name)?'NosePads':
+      /^(GlassesTemple|EarSleeve|SleeveCap|TempleTip|Hinge|Knuckle|Endpiece|Rivet)/.test(mesh.name)?'Temples':'Frame';
+    if(!parts.has(name)){
+      const node=new T.Group();node.name=name;group.add(node);parts.set(name,node);
+    }
+    parts.get(name).add(mesh);
   }
   return group;
 }
 
-// Rounded rectangular section shared by the acetate rims and tapered temples.
+// Continuous end caps avoid overlapping transparent spheres.
+function closedSleeve(path,length,radius){
+  const axis=V(1,0,0),normal=V(),points=[],faces=[];
+  const rings=samples(46,t=>[1-length+length*t,0,1]);
+  for(let i=1;i<=5;i++){
+    const a=i*Math.PI/12;
+    rings.unshift([1-length,-Math.sin(a),Math.cos(a)]);
+    rings.push([1,Math.sin(a),Math.cos(a)]);
+  }
+  for(const [t,offset,scale] of rings){
+    const tangent=path.getTangentAt(t);
+    const center=path.getPointAt(t).addScaledVector(tangent,offset*radius);
+    axis.addScaledVector(tangent,-axis.dot(tangent)).normalize();
+    normal.crossVectors(tangent,axis);
+    const start=points.length;
+    for(let j=0;j<16;j++){
+      const a=j*tau/16,i=start+j,next=start+(j+1)%16;
+      points.push(center.clone().addScaledVector(axis,radius*scale*Math.cos(a)).addScaledVector(normal,radius*scale*Math.sin(a)));
+      if(start)faces.push(i-16,next-16,i,next-16,next,i);
+    }
+  }
+  const last=points.length-16;
+  for(let j=1;j<15;j++)faces.push(0,j+1,j,last,last+j,last+j+1);
+  const geo=new T.BufferGeometry().setFromPoints(points);
+  geo.setIndex(faces);geo.computeVertexNormals();
+  return geo;
+}
+
 function loft(rails,depth,closed){
   const section=[[0,-.65],[.08,-1],[.92,-1],[1,-.65],[1,.65],[.92,1],[.08,1],[0,.65]];
   const points=[],indices=[],n=section.length;
@@ -185,8 +261,8 @@ function loft(rails,depth,closed){
 
 function monocle({p,group,glass,tube,add,frame,cord,y}){
   const sign=p.monocleSide==='left'?1:-1,r=.071*p.frameSize;
-  const at=(a,depth=0)=>V(sign*(.115+r*Math.cos(a)),r*Math.sin(a),.317-.032*Math.cos(a)-depth);
-  glass('Single',samples(96,t=>at(t*tau)).slice(0,-1),V(sign*.115,0,.317));
+  const at=(a,depth=0)=>V(sign*(.115+r*Math.cos(a)),r*Math.sin(a),.291+p.faceDistance-p.faceCurve*Math.cos(a)-depth);
+  glass('Single',samples(96,t=>at(t*tau)).slice(0,-1),V(sign*.115,0,.291+p.faceDistance));
   for(const s of [-1,1]){
     // The rear rail follows the curved orbital surface while the lens remains planar.
     const arc=samples(24,t=>Math.PI*(.25+.5*t)*s);
@@ -269,7 +345,7 @@ function snowGoggles({p,add,frame,cord,paint,tube,y}){
   const top=t=>H*(.44625+.055*Math.sin(Math.PI*t)-.22*t**5);
   const bottom=t=>H*(-.29-.215*Math.sin(Math.PI*t)+.105*t**6);
   const middle=t=>.006-.013*t*t;
-  const surface=(x,v,d=0)=>V(x,v,.368-p.snowCurve*(x/half)**2-.013*(v/H)**2+d);
+  const surface=(x,v,d=0)=>V(x,v,.334+p.faceDistance-p.snowCurve*(x/half)**2-.013*(v/H)**2+d);
   const vertices=[],faces=[];
   function quad(a,b,c,d){
     const i=vertices.length/3;

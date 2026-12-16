@@ -670,6 +670,7 @@ export function modernAccessoryGLB(kind, parameters = {}) {
     const vi = doc.bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: bytes.length }) - 1;
     return doc.accessors.push({ bufferView: vi, componentType, count: array.length / (type === 'VEC3' ? 3 : 1), type, ...(min ? { min, max } : {}) }) - 1;
   }
+  const parts=new Map();
   model.traverse(part => {
     if (!part.isMesh) return;
     const g = part.geometry.clone().applyMatrix4(part.matrixWorld);
@@ -693,7 +694,16 @@ export function modernAccessoryGLB(kind, parameters = {}) {
       doubleSided: true,
     }) - 1;
     const mesh = doc.meshes.push({ primitives: [{ attributes: { POSITION: pos, NORMAL: normal, ...(g.attributes.color?{COLOR_0:accessor(g.attributes.color.array,"VEC3",5126)}:{}) }, indices: index, material: mat }] }) - 1;
-    doc.scenes[0].nodes.push(doc.nodes.length);
+    let siblings=doc.scenes[0].nodes;
+    if(kind==='glasses'&&part.parent!==model){
+      if(!parts.has(part.parent)){
+        siblings.push(doc.nodes.length);
+        const node={name:part.parent.name,children:[]};
+        doc.nodes.push(node);parts.set(part.parent,node);
+      }
+      siblings=parts.get(part.parent).children;
+    }
+    siblings.push(doc.nodes.length);
     doc.nodes.push({ name: part.name, mesh });
     g.dispose();
   });

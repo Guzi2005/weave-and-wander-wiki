@@ -11,7 +11,7 @@ import {hatFitControls,mountHatFit} from './hat-fit.js';
 import {rainLook,rainSets,yudenModes} from './buryat-presets.js';
 const wholeGarments = ['qipao','aoqun','chaobu'];
 const rainChoices = rainSets.map(set=>[set.id,set.label]);
-import {eyewear,defaultsFor,controlsFor} from './eyewear.js';
+import {eyewear,defaultsFor,eyeFields} from './eyewear.js';
 import {eyewearIcon} from './eyewear-icons.js';
 import {updateEyewear} from './eyewear-model.js';
 import {readLook,dress} from './workshop-look.js';
@@ -750,7 +750,6 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     }
     if (activeTab === 'eyewear') {
       const d=defaultsFor(state.frameShape||'round');
-      const {colors,choices,specs}=controlsFor(d.frameShape);
       const buttons=eyewear.map(({shape,label})=>{
         const selected=shape===d.frameShape;
         const icon=eyewearIcon(shape);
@@ -758,9 +757,11 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       }).join('');
       return choicesHTML('glasses','眼镜',[['off','不佩戴'],['on','佩戴']],'off')+(state.glasses==='on'
         ? `<div class="eye-shapes">${buttons}</div>`
-          + choices.map(([k,label,options])=>choicesHTML(k,label,options,d[k])).join('')
-          + colors.map(([k,label,palette])=>swatchesHTML(k,label,palette,d[k])).join('')
-          + specs.map(([k,label,min,max,step,unit])=>rangeHTML(k,label,min,max,step,d[k],unit)).join('')
+          + eyeFields({...d,...state},{
+            choices:([k,label,options])=>choicesHTML(k,label,options,d[k]),
+            colors:([k,label,palette])=>swatchesHTML(k,label,palette,d[k]),
+            specs:([k,label,min,max,step,unit])=>rangeHTML(k,label,min,max,step,d[k],unit)
+          })
         : '');
     }
     if (activeTab === 'modern' && isAdmin()) {

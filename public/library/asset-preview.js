@@ -45,7 +45,7 @@ import {norsePage,mountNorse} from './norse-band.js';
 import {legWarmersPage,mountLegWarmers} from './leg-warmers.js';
 import {shellBandPage,mountShellBand} from './shell-band.js';
 import {eyewear} from './eyewear.js';
-import {staffBadgePage,mountStaffBadge,armbandPage,mountArmband,glassesPage,mountGlasses} from './modern-accessories-page.js';
+import {staffBadgePage,mountStaffBadge,armbandPage,mountArmband,glassesPage,mountGlasses,eyeCitation} from './modern-accessories-page.js';
 import {qipaoPage,aoqunPage,mountQipao,mountAoqun} from './garment-patterns-page.js';
 import {deangAigalaPage,mountDeangAigala} from './ethnic-pendants-page.js';
 import {braidPage,mountBraid} from './braid-preview.js';
@@ -73,7 +73,7 @@ const nodeEditors=new Map([
   ['shell-band', {page:shellBandPage, mount:mountShellBand}],
   ['shell-forehead-band', {page:shellForeheadBandPage, mount:mountShellForeheadBand}],
   ['staff-badge', {page:staffBadgePage, mount:mountStaffBadge}],
-  ...eyewear.map(entry=>[entry.id,{page:()=>glassesPage(entry),mount:mountGlasses}]),
+  ...eyewear.map(entry=>[entry.id,{page:(_,record)=>glassesPage(entry,record),mount:mountGlasses}]),
   ['armband', {page:armbandPage, mount:mountArmband}],
   ['qipao', {page:qipaoPage, mount:mountQipao}],
   ['aoqun', {page:aoqunPage, mount:mountAoqun}],
@@ -511,6 +511,11 @@ export function createAssetPreview(data){
         ${label.translation?`<p lang="zh-CN">${escape(label.translation)}</p>`:''}</section>`;
     }
     if (!source?.record_id && !source?.site_id && !source?.accessed) return '';
+    if(record.collection_id==='eyewear'){
+      const lines=[record.notes,...(record.observations||[])].filter(Boolean);
+      const body=lines.map(line=>`<p>${catalogText(line,record.names)}${eyeCitation(record,line,line===record.museumObject?.popularity+'。')}</p>`).join('');
+      return `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description" data-content-origin="original-edited" data-origin-url="${escape(source.url)}"><h2>影像与形制</h2>${body}</section>`;
+    }
     const paragraphs = source.site_id ? [record.notes,...(record.observations||[])].filter(Boolean) : record.observations||[];
     const captionLabels = new Set(source.site_id ? (record.media||[]).map(entry=>entry.label) : []);
     const county=geography(record?.id)?.county;
@@ -822,7 +827,11 @@ export function createAssetPreview(data){
     const editor=nodeEditors.get(current?.entry?.id);
     if(editor){
       const reference=referenceObject(current);
-      if(!editor.variantSources)return editor.page(params)+reference;
+      if(!editor.variantSources){
+        if(current.entry.group!=='eyewear')return editor.page(params)+reference;
+        const record=data.records.find(r=>r.id===current.entry.record_id);
+        return editor.page(params,record||undefined)+reference;
+      }
       const variants=Object.fromEntries((current.entry.culturalStyles||[]).filter(style=>style.record_id)
         .map(style=>[style.id,referenceObject(current,style.record_id)]));
       return editor.page(params,reference,variants);
