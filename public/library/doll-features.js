@@ -6,6 +6,11 @@ export const scalpChoices=[
 ];
 export const eyeChoices=[['original','原始'],['round','圆眼'],['dot','圆点眼'],['closed','闭眼']];
 export const expressionChoices=[['smile','微笑'],['short','短弧笑'],['neutral','平静']];
+export const eyeRanges=[
+  ['eyeSpacing','眼距',75,125,1,100,'%'],
+  ['eyeHeight','眼睛高低',-30,30,1,0,' mm'],
+  ['eyeSize','眼睛大小',60,150,1,100,'%']
+];
 export const blushChoices=[['off','无'],['peach','蜜桃'],['rose','玫瑰']];
 
 // Hairline coordinates are azimuth and elevation in radians. Tight pairs
@@ -51,12 +56,11 @@ function paintFace(head,face,cheeks){
   const bind=new T.Vector3().setFromMatrixPosition(face.skeleton.boneInverses[index].clone().invert());
   const ray=new T.Raycaster(),proxy=new T.Mesh(face.geometry,new T.MeshBasicMaterial({side:T.DoubleSide}));
   ray.ray.direction.set(0,0,-1);
-  const vertices=[],colors=[],indices=[];
-  function vertex(x,y,alpha){
+  const vertices=[],indices=[];
+  function vertex(x,y){
     ray.ray.origin.set(x,y+bind.y,1);
     const z=ray.intersectObject(proxy,false)[0]?.point.z;
     vertices.push(x,y,z-bind.z+.0015);
-    colors.push(1,1,1,alpha);
   }
   function grid(cols,rows,fn){
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
@@ -66,20 +70,23 @@ function paintFace(head,face,cheeks){
     }
   }
   if(cheeks){
-    for(const sign of [-1,1])grid(36,12,(u,r)=>{
-      const a=2*Math.PI*u;
-      vertex(sign*.142+.076*r*Math.cos(a),.165+.042*r*Math.sin(a),.50*(1-r*r)**1.3);
+    // Two flat painted ovals per cheek. Their overlap supplies the stronger tint.
+    for(const sign of [-1,1])for(const inner of [false,true])grid(48,10,(u,r)=>{
+      const a=sign*2*Math.PI*u;
+      const x=(inner?.054:.071)*r*Math.cos(a);
+      const y=(inner?.027:.036)*r*Math.sin(a);
+      vertex(sign*((inner?.151:.143)+x),.146+y+.22*x+(inner?.002:0));
     });
   }else grid(28,6,(u,v)=>{
     const t=2*u-1,d=(2*v-1)*.005;
-    vertex(.04*t,.112+.014*t*t+d*Math.sqrt(1-t**12),1);
+    vertex(.04*t,.112+.014*t*t+d*Math.sqrt(1-t**12));
   });
   proxy.material.dispose();
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-  g.setAttribute('color',new T.Float32BufferAttribute(colors,4));g.setIndex(indices);
-  const mesh=new T.Mesh(g,new T.MeshBasicMaterial({color:cheeks?'#ff7586':'#ba4053',vertexColors:true,
-    transparent:cheeks,depthWrite:!cheeks,side:cheeks?T.BackSide:T.FrontSide}));
+  g.setIndex(indices);
+  const mesh=new T.Mesh(g,new T.MeshBasicMaterial({color:cheeks?'#ff7586':'#ba4053',
+    opacity:cheeks?.24:1,transparent:cheeks,depthWrite:!cheeks,side:cheeks?T.BackSide:T.FrontSide}));
   mesh.name=cheeks?'DollBlush':'DollSmile';head.add(mesh);return mesh;
 }
 

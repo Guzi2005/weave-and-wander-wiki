@@ -1,8 +1,9 @@
 import * as T from '../vendor/three/build/three.module.js';
 
-import {createDollFeatures} from './doll-features.js';
+import {createDollFeatures,eyeRanges} from './doll-features.js';
 import {createAvatarJewelry} from './avatar-jewelry.js';
 
+const faceDepth=(x,y)=>.29*Math.sqrt(Math.max(0,1-(x/.272)**2-((y-2.31)/.30)**2));
 const fallbackSkin=new T.Color('#e9bfa9');
 const skinMeshes=/^(Head2|RoundNose|Ear2?|EarInner2?|_MeshInstance3D_[34]|Neck|MannequinTorso|Calf2?|PreviewThigh2?|LegMannequin2?|Mitten2?|ArmMannequin(?:Thumb)?2?)$/;
 const eyes=new Set(['BeanEye','BeanEye2','ClosedEye','ClosedEye2','_MeshInstance3D_5','_MeshInstance3D_6']);
@@ -22,7 +23,7 @@ export function createAvatarAppearance(model,styleMaterial){
         pigments.push({material,skin,original:material.color.clone()});
       }
     }
-    if(['Smile','BeanEye','BeanEye2','_MeshInstance3D_5'].includes(mesh.name))originalGeometry.set(mesh,mesh.geometry);
+    if(eye||['Smile','Eyebrow','_MeshInstance3D_7'].includes(mesh.name))originalGeometry.set(mesh,mesh.geometry);
   });
   const refSkin=baseSkin||fallbackSkin;
   const inverseSkin=new T.Color(1/Math.max(refSkin.r,1e-4),1/Math.max(refSkin.g,1e-4),1/Math.max(refSkin.b,1e-4));
@@ -61,22 +62,29 @@ export function createAvatarAppearance(model,styleMaterial){
     for(const [mesh,wasVisible] of eyeNodes){
       mesh.visible=a.eyeShape==='closed'?closedEyes.has(mesh.name):wasVisible;
     }
+    const [spacing,height,size]=eyeRanges.map(([key,,min,max,,fallback])=>
+      Number.isFinite(a[key])?T.MathUtils.clamp(a[key],min,max):fallback);
+    const dot=a.eyeShape==='dot',round=a.eyeShape==='round';
+    const adjusted=dot||round||spacing!==100||height!==0||size!==100;
+    const key=adjusted?[a.eyeShape,spacing,height,size].join(':'):'';
     for(const mesh of originalGeometry.keys()){
       if(mesh.name==='Smile'){
         shapeMesh(mesh,a.expression==='neutral'?'neutral':'',point=>{point.y=2.141+(point.y-2.141)*.19;});
-      }else if(a.eyeShape==='dot'){
-        shapeMesh(mesh,'dot',point=>{
-          const sign=Math.sign(point.x);
-          point.x=sign*.143+(point.x-sign*.108)*1.12;
-          point.y=2.268+(point.y-2.312)*.68;
-          point.z=.278+(point.z-.301)*1.2;
-        });
-      }else{
-        shapeMesh(mesh,a.eyeShape==='round'?'round':'',point=>{
-          const center=mesh.name==='BeanEye'?-.108:.108;
-          point.x=center+(point.x-center)*1.36;point.y=2.312+(point.y-2.312)*.79;
-        });
+        continue;
       }
+      const brow=!eyes.has(mesh.name),closed=closedEyes.has(mesh.name);
+      const scale=brow?1:size/100;
+      const dx=scale*(dot?1.12:round?1.36:1),dy=scale*(dot?.68:round?.79:1);
+      shapeMesh(mesh,key,point=>{
+        // Preserve relief over the bind-pose ellipsoid as the eyes move.
+        // Both blink states share the same anchor, including the low dot eyes.
+        const sign=Math.sign(point.x);
+        const x=sign*(dot?.143:.108)*spacing/100+(point.x-sign*.108)*(brow?1:dx);
+        const y=(dot?2.268:2.312)+height/1000+(point.y-2.312)*(brow?1:dy);
+        point.z+=faceDepth(x,y)-faceDepth(point.x,point.y);
+        if(!brow&&!closed)point.z+=.002;
+        point.x=x;point.y=y;
+      });
     }
     doll.update(a);
     jewelry.update(a);

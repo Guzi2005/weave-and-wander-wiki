@@ -13,7 +13,7 @@ test('贴头发型、双低髻和五官可以独立切换并恢复',async()=>{
   const appearance=createAvatarAppearance(scene,()=>{});
   const get=name=>scene.getObjectByName(name);
   const eye=get('BeanEye').geometry;
-  const state={blush:'peach',expression:'short',eyeShape:'dot',braidStyle:'none'};
+  const state={eyeSpacing:115,eyeHeight:-18,eyeSize:135,blush:'peach',expression:'short',eyeShape:'dot',braidStyle:'none'};
   assert.equal(scalpChoices.length,8);
   for(const [scalpStyle] of scalpChoices.slice(1)){
     const wardrobe={...state,scalpStyle};
@@ -29,6 +29,30 @@ test('贴头发型、双低髻和五官可以独立切换并恢复',async()=>{
       assert.equal(node.parent,get('Head'));
       assert.ok(node.visible&&node.geometry.attributes.position.array.every(Number.isFinite));
     }
+  }
+  const blush=get('DollBlush').geometry;
+  assert.equal(blush.attributes.color,undefined);
+  const p=blush.attributes.position;
+  const panels=[0,0];
+  for(let i=0;i<blush.index.count;i+=3){
+    const [a,b,c]=blush.index.array.subarray(i,i+3);
+    const cross=(p.getX(b)-p.getX(a))*(p.getY(c)-p.getY(a))-(p.getX(c)-p.getX(a))*(p.getY(b)-p.getY(a));
+    if(cross<-1e-9)panels[Number(p.getX(a)>0)]++;
+  }
+  assert.ok(panels[0]>0);
+  assert.equal(panels[0],panels[1]);
+  for(const eyeShape of ['original','dot','round','closed']){
+    appearance.update({eyeShape,eyeSpacing:125,eyeHeight:30,eyeSize:150});
+    const bounds=get('BeanEye').geometry.boundingBox;
+    // Exclude the GLB's unused morph targets from the visible eyelid bounds.
+    const lid=get('ClosedEye').geometry;
+    const blink=lid.boundingBox.clone().setFromBufferAttribute(lid.attributes.position);
+    assert.ok(Math.abs((bounds.min.x+bounds.max.x)/2+(eyeShape==='dot'?.143:.108)*1.25)<.0001);
+    assert.ok(Math.abs(bounds.min.x+bounds.max.x-blink.min.x-blink.max.x)<.005);
+    assert.ok(Math.abs((bounds.min.y+bounds.max.y)/2-(eyeShape==='dot'?2.298:2.342))<.001);
+    appearance.update({eyeShape,eyeSpacing:75,eyeHeight:-30,eyeSize:60});
+    const small=get('BeanEye').geometry.boundingBox;
+    assert.ok(small.max.x-small.min.x<(bounds.max.x-bounds.min.x)/2);
   }
   appearance.update({});
   assert.equal(get('ScalpHair'),undefined);
