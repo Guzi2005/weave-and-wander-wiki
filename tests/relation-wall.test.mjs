@@ -11,7 +11,7 @@ import {overviewGraph} from '../public/library/relation-overview.js';
 import {tabSections} from '../public/library/navigation-sections.js';
 import {clearance,outlinePoint} from '../public/library/relation-outline.js';
 
-test('摩梭套装指向五件部件，采用关系指向节点样式',()=>{
+test('摩梭五件部件围绕套装，不画连线，采用关系仍指向节点样式',()=>{
   const id='WW-MOS-001',main='#/asset/'+id;
   const records=['','-C01','-C02','-C03','-C04','-P01'].map(s=>({id:id+s}));
   const graph=new Map(records.map(r=>['#/asset/'+r.id,{href:'#/asset/'+r.id,edges:[]}]));
@@ -22,6 +22,8 @@ test('摩梭套装指向五件部件，采用关系指向节点样式',()=>{
   assert.equal(layout,'扇形');
   const parts=links.filter(e=>e.from.href===main);
   assert.equal(parts.length,5);
+  assert.ok(parts.every(e=>e.orbit));
+  assert.ok(links.filter(e=>e.label==='采用').every(e=>!e.orbit));
   for(const e of parts)assert.equal(arrowFor(e.to,e.from).from.href,main);
   assert.equal(parts.find(e=>e.to.href.endsWith('P01')).label,'手持');
   assert.equal(parts.find(e=>e.to.href.endsWith('C04')).label,'穿戴');
@@ -310,5 +312,36 @@ test('展开沿父节点向外延伸，拖动通过弹簧影响邻居，松手�
     assert.ok(field.step()<.05);
     assert.equal(root.px,0);
     assert.equal(root.py,0);
+  }
+});
+
+test('部件占据套装内圈，附属资料仍连线，专题归属只显示一次',()=>{
+  for(const mode of ['fan','ring','classic']){
+    const graph=new Map();
+    const hub={href:'s',kind:'ensemble',edges:[]};
+    graph.set(hub.href,hub);
+    for(const href of ['1','2','3','4','5','6','photo','topic']){
+      const part=href.length===1;
+      hub.edges.push({href,label:part?'套装部件':href==='topic'?'所属专题':'附属资料'});
+      const edges=[{href:'s',label:'所属条目'}];
+      if(part)edges.push({href:'topic',label:'所属专题'});
+      graph.set(href,{href,kind:part?'component':'record',partOf:part?'s':null,edges});
+    }
+    const model=neighborhood(graph,'s',{depth:1});
+    const {links,sectors}=arrange(model,960,mode);
+    const parts=model.nodes.filter(n=>n.partOf);
+    assert.equal(links.filter(e=>e.orbit).length,6);
+    assert.equal(links.filter(e=>!e.orbit).length,2);
+    assert.equal(sectors.length,0);
+    const radius=n=>Math.hypot(n.x,n.y);
+    for(const part of parts){
+      assert.ok(Math.abs(radius(part)-radius(parts[0]))<.001);
+      assert.ok(radius(part)<radius(model.nodes.find(n=>n.href==='photo')));
+      if(mode==='fan')assert.ok(part.y<0);
+    }
+    const reverse=neighborhood(graph,'1',{depth:1});
+    assert.ok(arrange(reverse,960,mode).links.some(e=>e.orbit));
+    assert.equal(reverse.root.x,0);
+    assert.equal(reverse.root.y,0);
   }
 });

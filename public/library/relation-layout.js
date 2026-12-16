@@ -2,6 +2,72 @@ import {arrowFor} from './relation-art.js';
 
 export const defaultForces={center:1,repel:1,link:1,distance:1};
 export function arrange(model,width,mode,forces=defaultForces,previous){
+  const bounds=layout(model,width,mode,forces,previous);
+  const groups=new Map();
+  for(const edge of bounds.links){
+    const {from:a,to:b}=edge;
+    const hub=a.partOf===b.href?b:b.partOf===a.href?a:null;
+    if(!hub)continue;
+    const part=hub===a?b:a;
+    edge.orbit=true;
+    if(!groups.has(hub))groups.set(hub,[]);
+    groups.get(hub).push(part);
+  }
+  if(!groups.size)return bounds;
+  const {root,nodes}=model;
+  const fan=bounds.layout==='扇形';
+  function move(n,x,y){
+    const dx=x-n.x,dy=y-n.y;
+    n.x=x;n.y=y;
+    for(const child of n.children)move(child,child.x+dx,child.y+dy);
+  }
+  for(const [hub,parts] of groups){
+    const count=parts.length;
+    const arc=fan||hub!==root?Math.PI:2*Math.PI;
+    const step=arc/count;
+    const mid=hub===root?-Math.PI/2:Math.atan2(hub.y,hub.x);
+    let start=mid-arc/2+step/2;
+    const size=Math.max(...parts.map(n=>n===root?hub.r:n.r))*.88;
+    const radius=Math.max(hub.r+size+16,(size+6)/Math.sin(Math.min(Math.PI/2,step/2)));
+    // Preserve the focus when entering the graph from a component.
+    const focusPart=parts.includes(root);
+    if(focusPart){
+      const d=Math.hypot(hub.x,hub.y)||1;
+      move(hub,hub.x*radius/d,hub.y*radius/d);
+      start=mid+Math.PI-parts.indexOf(root)*2*Math.PI/count;
+    }
+    parts.forEach((part,i)=>{
+      if(part===root||part.children.includes(hub))return;
+      const angle=start+i*(focusPart?2*Math.PI/count:step);
+      part.r=size;
+      move(part,hub.x+radius*Math.cos(angle),hub.y+radius*Math.sin(angle));
+    });
+    if(hub!==root)continue;
+    const topics=new Set(hub.edges.filter(e=>e.label==='所属专题').map(e=>e.href));
+    bounds.links=bounds.links.filter(({from,to})=>{
+      const part=parts.includes(from)?from:parts.includes(to)?to:null;
+      if(!part)return true;
+      const other=part===from?to:from;
+      return !topics.has(other.href)||!part.edges.some(e=>e.href===other.href&&e.label==='所属专题'&&!e.relation);
+    });
+    // Route context links through the spaces between the inner pieces.
+    const others=hub.children.filter(n=>!parts.includes(n));
+    const slots=fan?count+1:count;
+    others.forEach((n,i)=>{
+      const row=Math.floor(i/slots);
+      const angle=start-step/2+(i%slots+(row%2?.17:0))*step;
+      const r=radius+size+n.r+35+row*(size*2+35);
+      move(n,r*Math.cos(angle),r*Math.sin(angle));
+    });
+  }
+  // A shared sector rib would still draw a line into the component ring.
+  bounds.sectors=bounds.sectors.filter(s=>!groups.has(s.hub));
+  const left=Math.min(...nodes.map(n=>n.x-n.r-18)),right=Math.max(...nodes.map(n=>n.x+n.r+18));
+  const top=Math.min(...nodes.map(n=>n.y-n.r-18)),bottom=Math.max(...nodes.map(n=>n.y+n.r+18));
+  return {...bounds,width:right-left,height:bottom-top,cx:(left+right)/2,cy:(top+bottom)/2};
+}
+
+function layout(model,width,mode,forces,previous){
   const {root,nodes,edges}=model;
   // Keep a large motif plate together. Reserve an opening towards the
   // rest of the graph instead of routing dozens of arrows through it.
@@ -242,7 +308,7 @@ function motifLayout(model,family,width,mode,forces){
 function relationSectors(root,layers,links,fan){
   const sectors=[],byNode=new Map();
   for(const edge of links){
-    if(!edge.tree||!edge.label||edge.contact)continue;
+    if(!edge.tree||!edge.label||edge.contact||edge.from.partOf===edge.to.href||edge.to.partOf===edge.from.href)continue;
     if(edge.from===root||edge.to===root)byNode.set(edge.from===root?edge.to:edge.from,edge);
   }
   for(const layer of layers){

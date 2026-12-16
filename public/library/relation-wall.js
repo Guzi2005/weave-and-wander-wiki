@@ -36,7 +36,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     const [dx,dy]=point(outer,sector.ribAngle??start);
     return {from:inward?tip:hub,to:inward?hub:tip,label,sector,tip,dx,dy,wash};
   });
-  const links=[...ribs,...bounds.links.filter(e=>!e.contact)].map(e=>{
+  const links=[...ribs,...bounds.links.filter(e=>!e.contact&&!e.orbit)].map(e=>{
     const g=svg('g'),arrow=svg('path'),text=svg('text');
     text.textContent=e.label.length>8?e.label.slice(0,7)+'…':e.label;
     g.append(arrow);if(e.label)g.append(text);paper.append(g);
@@ -199,6 +199,9 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     if(stopped||held||active===n)return;
     active=n;
     const bright=new Set([root,n]);
+    for(const {from,to,orbit} of bounds.links){
+      if(orbit&&(from===n||to===n)){bright.add(from);bright.add(to)}
+    }
     for(const {from:a,to:b,g} of links){
       const on=a===n||b===n,central=a===root||b===root;
       if(on){bright.add(a);bright.add(b)}

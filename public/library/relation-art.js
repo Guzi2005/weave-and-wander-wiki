@@ -26,6 +26,8 @@ export function illustrate(graph,data,resources){
       const names=r.names.filter(row=>row?.text&&row.lang!=='zh');
       n.alternateNames=names.sort((a,b)=>Number(b.lang==='en')-Number(a.lang==='en')).map(row=>row.text);
     }
+    if(r.record_type==='component'&&r.parent_id&&graph.get(recordHref(r.parent_id))?.kind==='ensemble')
+      n.partOf=recordHref(r.parent_id);
     const asset=data.assets?.[r.id];
     n.cover=r._previewCover||asset?.cover||r.media?.[0]?.path;
     if(asset)n.art='model';
@@ -93,6 +95,7 @@ export function illustrate(graph,data,resources){
         const node=graph.get(a);
         node.edges=node.edges.filter(e=>e.href!==b||e.relation);
       }
+      graph.get(part).partOf=main;
       join(main,part,verb);
     }
   }

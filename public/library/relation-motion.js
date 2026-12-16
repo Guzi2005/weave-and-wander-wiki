@@ -1,12 +1,16 @@
 // The arranged positions are weak anchors. Springs carry movement along
 // edges, while a spatial grid limits repulsion to nearby nodes.
 export function motion({nodes,root},bounds,forces){
+  const orbits=bounds.links.filter(e=>e.orbit).map(({from,to})=>{
+    const [part,hub]=from.partOf===to.href?[from,to]:[to,from];
+    return {part,hub,x:part.x-hub.x,y:part.y-hub.y};
+  });
   const free=bounds.layout==='经典'&&!bounds.sectors.length;
   const degree=new Map(nodes.map(n=>[n,0]));
   for(const {from,to} of bounds.links){
     degree.set(from,degree.get(from)+1);degree.set(to,degree.get(to)+1);
   }
-  const springs=bounds.links.map(({from:a,to:b,contact,tree})=>{
+  const springs=bounds.links.filter(e=>!e.orbit).map(({from:a,to:b,contact,tree})=>{
     const length=Math.hypot(a.x-b.x,a.y-b.y);
     const weight=(contact?.12:tree?.032:.009)/Math.max(1,Math.max(degree.get(a),degree.get(b))/12);
     return {a,b,length,weight};
@@ -21,7 +25,7 @@ export function motion({nodes,root},bounds,forces){
     n.px=x;n.py=y;n.vx=n.vy=0;
   }
   function release(){
-    if(held&&held!==root&&free){
+    if(held&&held!==root&&free&&!orbits.some(e=>e.part===held)){
       held.homeX=held.px;held.homeY=held.py;
     }
     held=null;
@@ -50,6 +54,11 @@ export function motion({nodes,root},bounds,forces){
       const f=(d-length)*weight*forces.link/d;
       const ax=f*dx,ay=f*dy;
       a.vx+=ax;b.vx-=ax;a.vy+=ay;b.vy-=ay;
+    }
+    for(const {part,hub,x,y} of orbits){
+      const ax=(hub.px+x-part.px)*.16,ay=(hub.py+y-part.py)*.16;
+      part.vx+=ax;part.vy+=ay;
+      hub.vx-=ax*.2;hub.vy-=ay*.2;
     }
     const grid=new Map();
     for(const n of nodes){
