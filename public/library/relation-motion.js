@@ -22,6 +22,7 @@ export function motion({nodes,root},bounds,forces){
   }
   function drag(n,x,y){
     anchors=null;
+    for(const node of nodes)node.rest=null;
     held=n;
     n.px=x;n.py=y;n.vx=n.vy=0;
   }
@@ -34,7 +35,7 @@ export function motion({nodes,root},bounds,forces){
   function step(){
     let speed=0,cell=80;
     for(const n of nodes){
-      const pull=(free?.018:.065)*forces.center;
+      const pull=(anchors&&n.rest?.009:free?.018:.065)*forces.center;
       n.vx+=(n.homeX-n.px)*pull;n.vy+=(n.homeY-n.py)*pull;
       n.rx=n.textWidth?n.textWidth/2:n.r;
       n.ry=n.textHeight?n.textHeight/2:n.r;
@@ -73,6 +74,18 @@ export function motion({nodes,root},bounds,forces){
           const words=n.textWidth||q.textWidth;
           const d=words?Math.max(Math.abs(dx/rx),Math.abs(dy/ry)):Math.hypot(dx/rx,dy/ry);
           if(d>=1.3)continue;
+          // A collision releases only the neighbour in its path. The
+          // clicked node stays pinned and unaffected branches stay still.
+          if(anchors&&d<1){
+            const a=anchors.has(n.href),b=anchors.has(q.href);
+            if(a!==b){
+              const neighbour=a?n:q;
+              if(!bounds.fixed.has(neighbour.href)){
+                anchors.delete(neighbour.href);
+                neighbour.rest??={x:neighbour.x,y:neighbour.y};
+              }
+            }
+          }
           const k=(Math.max(0,1-d)*.24+(1.3-d)*.022*forces.repel);
           let ax=d?dx/d*k:rx*k,ay=d?dy/d*k:0;
           if(words&&d<1){
@@ -94,6 +107,14 @@ export function motion({nodes,root},bounds,forces){
         n.vx=(n.x-n.px)*.22;n.vy=(n.y-n.py)*.22;
       }else{
         n.vx*=damping;n.vy*=damping;
+      }
+      if(anchors&&bounds.view&&!n.compact&&!n.rest){
+        const {x,y,width,height,scale}=bounds.view;
+        const px=x+n.x*scale,py=y+n.y*scale;
+        if(px>0&&px<width&&py>0&&py<height){
+          n.vx=Math.min((width-x-6)/scale-n.rx-n.px,Math.max((6-x)/scale+n.rx-n.px,n.vx));
+          n.vy=Math.min((height-y-6)/scale-n.ry-n.py,Math.max((6-y)/scale+n.ry-n.py,n.vy));
+        }
       }
       n.px+=n.vx;n.py+=n.vy;
       speed=Math.max(speed,Math.abs(n.vx),Math.abs(n.vy));

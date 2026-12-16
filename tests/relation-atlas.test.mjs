@@ -7,7 +7,7 @@ import world from '../public/library/world-m49.json' with {type:'json'};
 import ethno from '../public/library/china-ethno-regions.geo.json' with {type:'json'};
 import {buildRelations} from '../public/library/relations.js';
 import {overviewGraph} from '../public/library/relation-overview.js';
-import {arrange,growEthnicBranch} from '../public/library/relation-layout.js';
+import {arrange,growBranch} from '../public/library/relation-layout.js';
 import {motion} from '../public/library/relation-motion.js';
 import {neighborhood} from '../public/library/relation-neighborhood.js';
 import {illustrate} from '../public/library/relation-art.js';
@@ -77,7 +77,7 @@ test('逐级展开民族支系和收起时保持扇环与原有节点坐标',()=
     for(const n of model.nodes){n.px=n.x;n.py=n.y}
     const key=group(id).href;
     branches.set(key,open);
-    const next=draw(),layout=growEthnicBranch(next,model,bounds,key,view);
+    const next=draw(),layout=growBranch(next,model,bounds,key,view);
     assert.equal(layout.sectors[0].members.length,56);
     const parent=next.nodes.find(n=>n.href===key);
     const hub=next.nodes.find(n=>n.children.includes(parent));
@@ -93,4 +93,47 @@ test('逐级展开民族支系和收起时保持扇环与原有节点坐标',()=
     }
     model=next;bounds=layout;
   }
+});
+
+test('大洲、国别、行政区划逐级原位展开，收起只移除子树',()=>{
+  const branches=new Map(),root=group('region');
+  const draw=()=>neighborhood(index,root.href,{depth:2,branches});
+  const view={x:504,y:364,width:1024,height:720,scale:.93};
+  let model=draw(),bounds=arrange(model,1024,'classic');
+  for(const [id,count] of [['continent-142',47],['country-156',group('country-156').members.length],['country-156-adm1',34],['country-156-adm1',0]]){
+    const key=group(id).href;
+    branches.set(key,!!count);
+    for(const n of model.nodes){n.px=n.x;n.py=n.y}
+    const old=model.nodes.find(n=>n.href===key);
+    const next=draw(),layout=growBranch(next,model,bounds,key,view);
+    const parent=next.nodes.find(n=>n.href===key);
+    assert.equal(parent.children.length,count);
+    assert.ok(next.nodes.every(n=>Number.isFinite(n.x+n.y+n.r)));
+    for(const n of next.nodes){n.px=n.x;n.py=n.y}
+    const field=motion(next,layout,{center:1,repel:1,link:1});
+    for(let i=0;i<30;i++)field.step();
+    assert.deepEqual([parent.px,parent.py],[old.px,old.py]);
+    assert.ok(layout.sectors.every(s=>s.members.every(m=>next.nodes.includes(m))));
+    model=next;bounds=layout;
+  }
+});
+
+test('非目录图谱只让碰撞邻居移位，保留点击节点、远处节点与套装归属',()=>{
+  const root={href:'root',x:0,y:0,r:25,edges:[],children:[]};
+  const hub={href:'s',kind:'ensemble',x:160,y:0,r:40,edges:[],children:[]};
+  const near={href:'near',x:260,y:0,r:30,edges:[],children:[]};
+  const far={href:'far',x:-600,y:0,r:30,edges:[],children:[]};
+  const nodes=[root,hub,near,far];
+  for(const n of nodes){n.px=n.x;n.py=n.y}
+  const part={href:'hat',kind:'component',partOf:'s',edges:[],children:[]};
+  root.children=[hub,near,far];hub.children=[part];
+  const next={root,nodes:[...nodes,part],edges:[{from:hub,to:part,tree:true}]};
+  const layout=growBranch(next,{nodes},{layout:'经典',sectors:[]},'s',{x:700,y:360,width:1300,height:720,scale:1});
+  assert.ok(layout.links[0].orbit);
+  part.px=part.x=near.px+3;part.py=part.y=near.py;
+  const field=motion(next,layout,{center:1,repel:1,link:1});
+  for(let i=0;i<12;i++)field.step();
+  assert.notEqual(near.px,260);
+  assert.equal(hub.px,160);
+  assert.equal(far.px,-600);
 });

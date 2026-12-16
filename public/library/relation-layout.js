@@ -5,62 +5,139 @@ export const defaultForces={center:1,repel:1,link:1,distance:1};
 const sizes={ensemble:1.58,component:1.05,style:1.07,book:1.1,pattern:1.04,
   image:.96,category:.76,topic:.8,institutions:.88,websites:.88};
 const factor=n=>sizes[n.kind]??(n.art==='model'?1.18:1);
-// Reuse the visible sector and viewport on branch clicks. Search for
-// open slots in screen pixels, since labels stop shrinking at small zoom.
-export function growEthnicBranch(model,previous,bounds,clicked,view){
+// Keep the camera and existing coordinates. Work in screen pixels because
+// labels have a minimum font size independent of the canvas zoom.
+export function growBranch(model,previous,bounds,clicked,view){
   const old=new Map(previous.nodes.map(n=>[n.href,n]));
-  if(!model.root.catalog||old.get(clicked)?.kind!=='ethnic')return;
   const {x,y,width,height,scale}=view;
   const current=new Map(model.nodes.map(n=>[n.href,n]));
   const parents=new Map(model.nodes.flatMap(n=>n.children.map(c=>[c,n])));
-  const anchors=new Set(),occupied=[];
+  const anchors=new Set(),occupied=[],added=new Map();
+  const fixed=new Set([model.root.href,clicked]);
+  const shrinking=previous.nodes.some(n=>!current.has(n.href));
   for(const n of model.nodes){
     const prior=old.get(n.href);
-    if(!prior)continue;
+    if(!prior){
+      const parent=parents.get(n);
+      if(!added.has(parent))added.set(parent,[]);
+      added.get(parent).push(n);
+      fixed.add(parent.href);
+      continue;
+    }
     anchors.add(n.href);
-    Object.assign(n,{x:prior.px,y:prior.py,r:prior.r,align:prior.align,narrow:prior.narrow});
+    const restore=shrinking&&prior.rest&&!fixed.has(n.href);
+    Object.assign(n,{x:restore?prior.rest.x:prior.px,y:restore?prior.rest.y:prior.py,
+      r:prior.r,align:prior.align,narrow:prior.narrow,compact:prior.compact,rest:prior.rest});
     occupied.push({x:(n.x+(prior.shift||0))*scale,y:n.y*scale,
       w:(prior.textWidth/2||n.r)*scale+4,h:(prior.textHeight/2||n.r)*scale+4});
   }
   const sectors=bounds.sectors.map(s=>({...s,hub:current.get(s.hub.href),
     members:s.members.map(m=>current.get(m.href)).filter(Boolean)})).filter(s=>s.hub&&s.members.length);
-  for(const n of model.nodes){
-    if(anchors.has(n.href))continue;
-    const parent=parents.get(n);
-    if(!parent||n.kind!=='ethnic')return;
+  const links=model.edges.map(({from,to,tree})=>({...arrowFor(from,to),tree,
+    orbit:from.partOf===to.href||to.partOf===from.href}));
+  const overflow=(a,b,w,h)=>Math.max(0,w+10-x-a,x+a+w+10-width,h+10-y-b,y+b+h+10-height);
+  for(const [parent,children] of added){
     const sector=sectors.find(s=>s.members.includes(parent));
     const hub=sector?.hub||parents.get(parent)||model.root;
-    const angle=Math.atan2(parent.y-hub.y,parent.x-hub.x);
-    const siblings=parent.children,index=siblings.indexOf(n);
-    const target=(index-(siblings.length-1)/2)*Math.min(.65,2.35/siblings.length);
+    const angle=parent===hub?-Math.PI/2:Math.atan2(parent.y-hub.y,parent.x-hub.x);
     const px=parent.x*scale,py=parent.y*scale;
     const font=Math.max(10,Math.min(16,18*scale));
-    const w=(n.label.length+1+(n.expandable?1:0))*font/2+5,h=font*.85+5;
-    let best=Infinity,slot;
-    for(let radius=58;radius<=420;radius+=16){
-      for(let j=-10;j<=10;j++){
-        const offset=j*.15,dx=radius*Math.cos(angle+offset),dy=radius*Math.sin(angle+offset);
-        const a=px+dx,b=py+dy;
-        const overflow=Math.max(0,w-x-a,x+a+w-width,h-y-b,y+b+h-height);
-        const inset=sector?Math.max(0,sector.outer*scale+h-Math.hypot(a-hub.x*scale,b-hub.y*scale)):0;
-        let cost=radius+Math.abs(offset-target)*88+overflow*20+inset*6;
-        if(cost>=best)continue;
-        for(const q of occupied){
-          if(Math.abs(q.x-a)<q.w+w&&Math.abs(q.y-b)<q.h+h)cost+=1500;
-          const t=((q.x-px)*dx+(q.y-py)*dy)/(radius*radius);
-          if(t>.01&&t<1&&Math.abs(q.x-px-t*dx)<q.w&&Math.abs(q.y-py-t*dy)<q.h)cost+=90;
+    const count=children.length;
+    const dims=children.map(n=>{
+      const place=['region','division','ethnoRegion','ichCountry','worldMap'].includes(n.kind);
+      const word=place||n.kind==='ethnic'||n.kind==='directory'&&n.catalog;
+      n.r=word?32:(count>=10?26:39)*factor(n);
+      const size=n.r*scale+5;
+      const letters=Math.min(12,n.label?.length||0)+1+(n.expandable?1:0)+(n.tabIcon?1.5:0);
+      const w=word?Math.max(place?font*3.2:0,letters*font/2+5):size;
+      return {w,h:word?font*(place?1.98:.85)+5:size};
+    });
+    const base=Math.max(54,parent.r*scale+14);
+    const parts=children.every(n=>n.partOf===parent.href);
+    if(count>=9||parts){
+      // Dense groups use one fan with several rows and a common rib.
+      const places=children.some(n=>['region','division','ethnoRegion','ichCountry'].includes(n.kind));
+      const words=places||children.every(n=>n.kind==='directory'||n.kind==='ethnic');
+      const compact=words&&count>=12;
+      const pitch=compact?(places?94:80):Math.max(...dims.map(d=>Math.max(d.w*1.8,d.h*2.1)),44);
+      const squash=compact?(places?.64:.45):1;
+      const inner=Math.max(base,pitch*.65);
+      const span=parent===hub?Math.PI*2-.001:count>16?Math.PI*1.08:Math.PI*.94;
+      const capacity=j=>Math.max(1,Math.floor((inner+(j+.5)*pitch)*span/pitch));
+      let rows=0,total=0;
+      while(total<count)total+=capacity(rows++);
+      const slots=[];
+      for(let j=0;j<rows;j++){
+        const radius=inner+(j+.5)*pitch;
+        const num=j===rows-1?count-slots.length:Math.round(capacity(j)*count/total);
+        for(let i=0;i<num;i++)slots.push({radius,offset:span*((i+.5)/num-.5)});
+      }
+      // Score the whole wedge rather than scattering its members into
+      // isolated gaps between unrelated branches.
+      let best=Infinity,axis=angle;
+      for(let turn=-16;turn<=16;turn++){
+        const direction=angle+turn*.18;
+        let cost=Math.abs(turn)*count*6;
+        for(const {radius,offset} of slots){
+          const a=px+radius*Math.cos(direction+offset),b=py+radius*squash*Math.sin(direction+offset);
+          const w=pitch*.44,h=pitch*squash*.45;
+          cost+=overflow(a,b,w,h)*1.5;
+          if(x+a<142&&y+b>height-65)cost+=160;
+          for(const q of occupied)if(Math.abs(q.x-a)<q.w+w&&Math.abs(q.y-b)<q.h+h)cost+=115;
           if(cost>=best)break;
         }
-        if(cost<best){best=cost;slot={x:a,y:b,w,h}}
+        if(cost<best){best=cost;axis=direction}
       }
+      for(const slot of slots){
+        slot.x=px+slot.radius*Math.cos(axis+slot.offset);
+        slot.y=py+slot.radius*squash*Math.sin(axis+slot.offset);
+      }
+      const loss=q=>overflow(q.x,q.y,pitch*.45,pitch*squash*.45);
+      slots.sort((a,b)=>loss(a)-loss(b));
+      children.forEach((n,i)=>{
+        const {x,y}=slots[i];
+        n.x=x/scale;n.y=y/scale;n.compact=compact;
+        occupied.push({x,y,w:pitch*.48,h:pitch*squash*.48});
+      });
+      const first=arrowFor(parent,children[0]);
+      if(!parts&&children.every(n=>{
+        const e=arrowFor(parent,n);
+        return !e.contact&&e.label===first.label&&(e.to===parent)===(first.to===parent);
+      }))sectors.push({hub:parent,members:children,start:axis-span/2,span,inner:inner/scale,outer:(inner+rows*pitch)/scale,squash,
+        inward:first.to===parent,label:first.label});
+      continue;
     }
-    occupied.push(slot);
-    n.x=slot.x/scale;n.y=slot.y/scale;n.r=32;
+    for(const [index,n] of children.entries()){
+      const target=(index-(count-1)/2)*Math.min(.65,2.35/count);
+      const {w,h}=dims[index];
+      let best=Infinity,slot;
+      for(let radius=base+Math.min(w,h);radius<=base+Math.min(w,h)+390;radius+=16){
+        for(let j=-19;j<=19;j++){
+          const offset=j*.15,dx=radius*Math.cos(angle+offset),dy=radius*Math.sin(angle+offset);
+          const a=px+dx,b=py+dy;
+          const inset=sector?Math.max(0,sector.outer*scale+h-Math.hypot(a-hub.x*scale,b-hub.y*scale)):0;
+          const inward=Math.max(0,Math.abs(offset)-1.5);
+          if(inward>0&&n.kind==='ethnic')continue;
+          const controls=x+a-w<142&&y+b+h>height-64;
+          const edge=Math.max(0,68-Math.min(x+a,width-x-a,y+b,height-y-b));
+          let cost=radius+Math.abs(offset-target)*88+overflow(a,b,w,h)*40+inset*4+inward*310+(controls?800:0)+edge*4;
+          if(cost>=best)continue;
+          for(const q of occupied){
+            if(Math.abs(q.x-a)<q.w+w&&Math.abs(q.y-b)<q.h+h)cost+=400;
+            const t=((q.x-px)*dx+(q.y-py)*dy)/(radius*radius);
+            if(t>.01&&t<1&&Math.abs(q.x-px-t*dx)<q.w&&Math.abs(q.y-py-t*dy)<q.h)cost+=90;
+            if(cost>=best)break;
+          }
+          if(cost<best){best=cost;slot={x:a,y:b,w,h}}
+        }
+      }
+      occupied.push(slot);
+      n.x=slot.x/scale;n.y=slot.y/scale;
+    }
   }
-  const links=model.edges.map(({from,to,tree})=>({...arrowFor(from,to),tree}));
   const left=Math.min(...occupied.map(q=>q.x-q.w)),right=Math.max(...occupied.map(q=>q.x+q.w));
   const top=Math.min(...occupied.map(q=>q.y-q.h)),bottom=Math.max(...occupied.map(q=>q.y+q.h));
-  return {layout:bounds.layout,links,sectors,anchors,cx:(left+right)/(2*scale),cy:(top+bottom)/(2*scale),
+  return {layout:bounds.layout,links,sectors,anchors,fixed,view,cx:(left+right)/(2*scale),cy:(top+bottom)/(2*scale),
     width:(right-left+24)/scale,height:(bottom-top+24)/scale};
 }
 

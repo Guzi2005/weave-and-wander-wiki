@@ -38,7 +38,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     const tip={r:0,mag:1};
     for(const n of members)shared.set(n,sector);
     const [dx,dy]=point(outer,sector.ribAngle??start);
-    return {from:inward?tip:hub,to:inward?hub:tip,label,sector,tip,dx,dy,wash};
+    return {from:inward?tip:hub,to:inward?hub:tip,label,sector,tip,dx,dy:dy*(sector.squash||1),wash};
   });
   const links=[...ribs,...bounds.links.filter(e=>!e.contact&&!e.orbit)].map(e=>{
     const g=svg('g'),arrow=svg('path'),text=svg('text');
@@ -54,9 +54,9 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   function measureWords(){
     lastScale=scale();
     for(const n of nodes)if(n.word){
-      const font=n.catalog?Math.min(16,Math.max(10,18*lastScale)):Math.min(n===root?22:16,Math.max(12,n.r*lastScale*.34));
+      const font=n.compact?Math.min(11,Math.max(10,11*lastScale)):n.catalog?Math.min(16,Math.max(10,18*lastScale)):Math.min(n===root?22:16,Math.max(12,n.r*lastScale*.34));
       n.word.style.fontSize=font/lastScale+'px';
-      n.word.style.maxWidth=n.catalog?(n.narrow?'9.6em':'15em'):Math.max(n.r*2,7.4*font/lastScale)+'px';
+      n.word.style.maxWidth=n.compact?'7.6em':n.catalog?(n.narrow?'9.6em':'15em'):Math.max(n.r*2,7.4*font/lastScale)+'px';
     }
     for(const n of nodes)if(n.word){
       n.textWidth=n.word.offsetWidth+(n.region&&n.expandable?13/lastScale:0);
@@ -85,7 +85,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       if(member&&active!==member){g.style.visibility='hidden';continue}
       if(sector){
         const {hub}=sector;
-        wash.setAttribute('transform','translate('+hub.px+' '+hub.py+')');
+        wash.setAttribute('transform','translate('+hub.px+' '+hub.py+') scale(1 '+(sector.squash||1)+')');
         endpoint.px=hub.px+dx;endpoint.py=hub.py+dy;
       }
       const A=outlinePoint(a),B=outlinePoint(b);

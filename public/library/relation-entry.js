@@ -1,6 +1,6 @@
 import {bookLinkTitle} from './book-link-title.js';
 import {wall} from './relation-wall.js';
-import {arrange,defaultForces,growEthnicBranch} from './relation-layout.js';
+import {arrange,defaultForces,growBranch} from './relation-layout.js';
 import {neighborhood} from './relation-neighborhood.js';
 
 export const relationHref = focus => focus ? '#/relations?' + new URLSearchParams({focus}) : '#/relations';
@@ -159,7 +159,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     const tag=settingLabel(input===round?'circle':'palette',name);
     input.type='checkbox';input.setAttribute('role','switch');input.checked=full&&input===round;
     tag.append(input);settings.append(tag);
-    input.onchange=()=>draw();
+    input.onchange=()=>draw(true);
   }
   const physics=el('details','kg-forces'),sliders=[];
   physics.append(el('summary','','力学'));
@@ -219,23 +219,19 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     plane.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
     artwork?.paint();placePages();
   }
-  function fit(branch){
+  function fit(){
     if(!box.clientWidth||!bounds)return;
-    scale=Math.min(1.12,(box.clientWidth-12)/bounds.width,(box.clientHeight-12)/bounds.height);
-    let cx=bounds.cx,cy=bounds.cy;
-    // Keep the complete directory pannable. On narrow displays frame the
-    // branch just opened rather than shrinking every tab to a few pixels.
-    if(model?.root.catalog&&branch?.href&&scale<(box.clientWidth<620 ? .52 : .34)){
-      const owner=branch.children.length?branch:model.nodes.find(n=>n.children.includes(branch));
-      if(owner){
-        const group=[owner,...owner.children];
-        const margin=n=>n.catalog?92:n.r+8;
-        const left=Math.min(...group.map(n=>n.x-margin(n))),right=Math.max(...group.map(n=>n.x+margin(n)));
-        const top=Math.min(...group.map(n=>n.y-margin(n))),bottom=Math.max(...group.map(n=>n.y+margin(n)));
-        scale=Math.min(1.12,(box.clientWidth-18)/(right-left),(box.clientHeight-24)/(bottom-top));
-        cx=(left+right)/2;cy=(top+bottom)/2;
-      }
+    let {width,height,cx,cy}=bounds;
+    if(artwork&&bounds.anchors){
+      // Measure the settled positions for an explicit fit after a local expansion.
+      const left=Math.min(...model.nodes.map(n=>n.px+(n.shift||0)-(n.textWidth/2||n.r)));
+      const right=Math.max(...model.nodes.map(n=>n.px+(n.shift||0)+(n.textWidth/2||n.r)));
+      const top=Math.min(...model.nodes.map(n=>n.py-(n.textHeight/2||n.r)));
+      const bottom=Math.max(...model.nodes.map(n=>n.py+(n.textHeight/2||n.r)));
+      cx=(left+right)/2;cy=(top+bottom)/2;
+      width=right-left+34;height=bottom-top+34;
     }
+    scale=Math.min(1.12,(box.clientWidth-12)/width,(box.clientHeight-12)/height);
     x=box.clientWidth/2-cx*scale;
     y=box.clientHeight/2-cy*scale;transform();
   }
@@ -266,35 +262,21 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     const limit=Math.max(12,Math.floor(area/11500));
     const before=animate&&model?new Map(model.nodes.map(n=>[n.href,{x:n.px*scale,y:n.py*scale,r:n.r*n.mag*scale}])):null;
     const previous=selected?.href,priorModel=model;
-    const anchor=before&&!graph.get(root).catalog&&x>0&&y>0;
     drag=null;artwork?.stop();
     const secondaryLimit=Math.max(6,Math.min(18,Math.floor(limit*.48)));
     model=neighborhood(graph,root,{depth:depth+(graph.get(root).catalog?1:0),page,limit,secondaryLimit,branches,catalogPages,capacity,exclude:root===origin?exclude:[]});
     const last=Math.max(1,...model.nodes.map(n=>n.depth));
     counter.value=last+' 层';less.disabled=last<=1;
     page%=model.pages;
-    const layout=before&&clicked&&mode.value==='auto'&&bounds.layout==='扇形'?'fan':mode.value;
-    const local=before&&clicked&&growEthnicBranch(model,priorModel,bounds,clicked,{x,y,scale,width,height:box.clientHeight});
-    bounds=local||arrange(model,width,layout,forces,before);
+    bounds=before?growBranch(model,priorModel,bounds,clicked,{x,y,scale,width,height:box.clientHeight}):
+      arrange(model,width,mode.value,forces);
     if(!full&&!before)box.style.height=Math.max(320,Math.min(690,bounds.height+64))+'px';
     pagination();
     reset.hidden=root===origin;
     more.href=relationHref(root);
     artwork=null;
-    if(local)transform();
-    else if(anchor){
-      // Fit around the same screen coordinate, even across fan/ring changes.
-      let next=1.12;
-      for(const n of model.nodes){
-        const pad=n.r+14;
-        if(n.x+pad>0)next=Math.min(next,(width-x-5)/(n.x+pad));
-        if(n.x-pad<0)next=Math.min(next,(x-5)/(pad-n.x));
-        if(n.y+pad>0)next=Math.min(next,(box.clientHeight-y-5)/(n.y+pad));
-        if(n.y-pad<0)next=Math.min(next,(y-5)/(pad-n.y));
-      }
-      if(next>0)scale=next;
-      transform();
-    }else fit(clicked&&model.nodes.find(n=>n.href===clicked));
+    if(before)transform();
+    else fit();
     artwork=wall(plane,model,bounds,{round:round.checked,tint:tint.checked,label,choose,
       center:recenter,toggle,before,clicked,forces,scale:()=>scale});
     const chosen=model.nodes.find(n=>n.href===(clicked||before&&previous))||model.root;
