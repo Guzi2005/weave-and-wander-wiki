@@ -142,6 +142,13 @@ test('默认纯色眼、眉毛、眼睑与三种嘴型贴合实际面片',async(
   appearance.update({...wardrobe,eyeColor:'#926c48'});
   assert.notEqual(eye.geometry,previous);
   assert.ok(eye.geometry.attributes.color.getX(0)>eye.geometry.attributes.color.getZ(0));
+  for(const eyeShape of ['round','original','dot'])for(const eyeSpacing of [75,125])for(const eyeHeight of [-30,30]){
+    appearance.update({...wardrobe,eyeShape,eyeSpacing,eyeHeight,eyeSize:150});
+    const p=eye.geometry.attributes.position;
+    const c=new T.Vector3().fromBufferAttribute(p,0);
+    const radii=Array.from({length:64},(_,i)=>new T.Vector3().fromBufferAttribute(p,i+1).distanceTo(c));
+    assert.ok(Math.max(...radii)/Math.min(...radii)<1.02);
+  }
   appearance.update({eyeMode:'flat'});
   assert.ok(eye.material.isMeshBasicMaterial&&!eye.material.vertexColors);
   assert.equal(eye.geometry.groups.length,0);

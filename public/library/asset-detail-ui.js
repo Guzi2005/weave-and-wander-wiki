@@ -33,13 +33,11 @@ export function bindRecipe(root,signal,read){
   },{signal});
 }
 
-export function downloadIcons(item, showingModel=false){
+export function downloadIcons(item){
   const link=(url,label,icon,caption)=>`<a href="${escape(url)}" download aria-label="${label}">${lineIcon(icon)}<span>${item.kind==='nodes'?caption:label}</span></a>`;
   const choices=(item.asset?.modelAvailable?link('/assets/models/'+item.asset.model+'.glb','下载模型','download-model','模型 GLB'):'')+(item.entry?.recipe?link(item.entry.recipe,'下载配方','download-recipe','配方 '+item.entry.recipe.split('.').pop().toUpperCase()):'');
   const editor=item.entry?.href?`<a class="ap-open-editor" href="${escape(item.entry.href)}">打开编辑器</a>`:'';
-  const sheet=showingModel&&item.kind==='models'&&item.asset?.modelAvailable
-    ? `<a href="#" id="figure-sheet">${lineIcon('drawings')}<span>四视图 PNG</span></a>` : '';
-  return editor+downloadMenu(choices+sheet);
+  return editor+downloadMenu(choices);
 }
 
 export function relatedStickers(item,items){

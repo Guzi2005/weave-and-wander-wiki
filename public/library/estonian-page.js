@@ -55,7 +55,7 @@ function page(id){
  <details data-ai-section="node-${id}:notes"><summary>形制与出处</summary>
  <p>${notes}</p><a target="_blank" rel="noreferrer" href="${source}">Eesti Rahvarõivad · 形制资料</a>
  ${key==='blouse'?'<p>前端分开的翻领参考 <a href="https://rahvaroivad.ee/regioonid/pohja-eesti/iisaku/iisaku-naine">Iisaku 的 Käised</a>。收口长袖见西穆纳短上衣。敞口半袖借鉴同页 Särk 衬衫的无袖带做法，供比较试穿，尚无该地 Käised 同款实物依据。</p>':''}
- ${special?'<p>服饰制作 Maris Kõrgemäe · 摄影 Sandra Urvak</p><a href="#/asset/WW-EST-002">官网四视图与来源</a> · 串珠编辑器 <a href="#/experience/beads?preset=simuna-multicolor-1">彩珠一</a> · <a href="#/experience/beads?preset=simuna-multicolor-2">彩珠二</a> · <a href="#/experience/beads?preset=simuna-red-1">红珠一</a> · <a href="#/experience/beads?preset=simuna-red-2">红珠二</a>':key==='island'?'':`<p><a href="#/asset/WW-EST-001">舞蹈影像与出处</a></p>`}
+ ${special?'<p>服饰制作 Maris Kõrgemäe · 摄影 Sandra Urvak</p><a href="#/asset/WW-EST-002">官方影像与出处</a> · 串珠编辑器 <a href="#/experience/beads?preset=simuna-multicolor-1">彩珠一</a> · <a href="#/experience/beads?preset=simuna-multicolor-2">彩珠二</a> · <a href="#/experience/beads?preset=simuna-red-1">红珠一</a> · <a href="#/experience/beads?preset=simuna-red-2">红珠二</a>':key==='island'?'':`<p><a href="#/asset/WW-EST-001">舞蹈影像与出处</a></p>`}
  </details>
  <details><summary>相关节点</summary>${['kirivoo',...Object.keys(specs)].filter(k=>k!==id).map(k=>`<a href="#/asset/node-${k}">${k==='kirivoo'?'Kirivöö':specs[k][0].split(' · ')[simunaSpecs[k]?0:1]}</a>`).join(' · ')}</details></article>`;
 }

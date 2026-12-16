@@ -31,6 +31,7 @@ async function request(action, body) {
   const options = body
     ? { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
     : { cache: 'no-store' };
+  if(action==='profile'&&body?.wardrobe)options.keepalive=true;
   const response = await fetch('/api/auth/' + action, options);
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || '账户请求失败');
@@ -75,6 +76,10 @@ function updateFields(changes) {
   const job = writes.then(async () => {
     if (!uid || uid !== profileUser?.id) throw new Error('请重新登录');
     const user = await request('profile', changes);
+    if(sentWardrobeSeq===wardrobeSeq&&Object.keys(changes.wardrobe).some(key=>
+      changes.wardrobe[key]!=null&&changes.wardrobe[key]!==''&&!Object.hasOwn(user.wardrobe||{},key))){
+      throw new Error('部分装扮参数未能保存，请检查服务端版本。');
+    }
     if (profileUser?.id === uid) {
       const merged = pendingWardrobe && sentWardrobeSeq !== wardrobeSeq
         ? { ...user, wardrobe: { ...pendingWardrobe } }
@@ -165,6 +170,19 @@ avatarBtn.onclick = () => {
 let profileViewer = null;
 let modelRig = null;
 let wardrobeSaveTimer = 0;
+let queuedWardrobe;
+function flushWardrobe(){
+  clearTimeout(wardrobeSaveTimer);
+  const save=queuedWardrobe;
+  queuedWardrobe=undefined;
+  save?.();
+}
+wardrobeDialog.addEventListener('close',flushWardrobe);
+wardrobeDialog.addEventListener('change',e=>{
+  if(e.target.matches('[data-pw-color],[data-pw-range]'))flushWardrobe();
+});
+window.addEventListener('pagehide',flushWardrobe);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushWardrobe();});
 
 const wardrobeUI = mountProfileWardrobe({
   button: wardrobeBtn,
@@ -174,7 +192,7 @@ const wardrobeUI = mountProfileWardrobe({
   homeHost: profileModelFigure,
   getState: () => profileUser?.wardrobe || {},
   isAdmin: () => profileUser?.role === 'admin',
-  onChange(nextState) {
+  onChange(nextState, continuous=false) {
     const snapshot = { ...nextState };
     const look = profileUser?.workshopLook;
     if (look) {
@@ -189,12 +207,14 @@ const wardrobeUI = mountProfileWardrobe({
     pendingWardrobe = snapshot;
     const seq = ++wardrobeSeq;
     clearTimeout(wardrobeSaveTimer);
-    wardrobeSaveTimer = setTimeout(() => {
+    queuedWardrobe = () => {
       void updateFields({ wardrobe: snapshot, ...(look ? {workshopLook:look} : {}) }).catch(err => {
         if (seq === wardrobeSeq) pendingWardrobe = null;
         showTransientMessage(err?.message || '形象装扮保存失败，请重试', 2800);
       });
-    }, 350);
+    };
+    if(continuous)wardrobeSaveTimer=setTimeout(flushWardrobe,350);
+    else flushWardrobe();
   },
   onCaptureAvatar() {
     void captureAndSaveAvatar({ initial: false });
@@ -652,6 +672,8 @@ form.onsubmit = async event => {
 
 document.querySelector('#logout').onclick = async () => {
   try {
+    flushWardrobe();
+    await writes;
     await request('logout', {});
     history.replaceState(null, '', '#login');
     display(null);

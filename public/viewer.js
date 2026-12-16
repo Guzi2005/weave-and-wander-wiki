@@ -1,5 +1,4 @@
 import {createFigureViews} from './library/figure-views.js';
-import {showFigureSheet} from './library/figure-sheet.js';
 import {ukrainianCloth} from './library/ukrainian-cloth.js';
 import {applyAvatarFlat} from './library/avatar-flat.js';
 import * as T from './vendor/three/build/three.module.js';
@@ -492,18 +491,6 @@ export function mountViewer(container, options={}) {
     camera.position.copy(homeTarget).add(offset.multiplyScalar(homeCamera.distanceTo(homeTarget)/Math.max(.01,oldDistance)));
     orbit.target.copy(homeTarget);orbit.update();needsRender=true;
   }
-  let sheet;
-  function openFigureSheet(){
-    if(sheet?.open)return;
-    sheet=showFigureSheet(()=>{
-      const visible=benchRoot.visible;
-      benchRoot.visible=false;
-      try { return figures.capture(); }
-      finally { benchRoot.visible=visible; }
-    });
-    sheet.addEventListener('close',()=>{sheet=null;},{once:true});
-  }
-  on(c('figure-sheet'),'click',e=>{e.preventDefault();openFigureSheet();});
   function captureFrame(){
     if(disposed || !state.modelReady || !container.clientWidth || !container.clientHeight)return null;
     updateViewport(Infinity);
@@ -540,6 +527,6 @@ export function mountViewer(container, options={}) {
     const p=bone.getWorldPosition(new T.Vector3()).project(camera),rect=canvas.getBoundingClientRect();
     return {x:rect.left+(1+p.x)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2};
   }
-  return{state,load,resetView,refit,projectBone,captureFrame,figures,openFigureSheet,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;figures.changed();},cleanup(){if(disposed)return;disposed=true;sheet?.close();figures.dispose();model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
+  return{state,load,resetView,refit,projectBone,captureFrame,figures,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;figures.changed();},cleanup(){if(disposed)return;disposed=true;figures.dispose();model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
 }
 export function cleanup(handle){handle?.cleanup();}

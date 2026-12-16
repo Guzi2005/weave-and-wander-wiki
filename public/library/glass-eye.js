@@ -39,7 +39,16 @@ export function glassMaterials(environment){
 // concave iris and convex optical surface. Keep a narrow footprint in profile.
 export function glassEye(bone,depth,x0,y0,w,h,pigment){
   const vertices=[],colors=[],bones=[],weights=[],indices=[];
-  const segments=64,unit=Math.min(w,h);
+  // Size changes uniformly. The opening can be slightly taller, but
+  // the pupil and iris are circles in the local tangent plane.
+  const segments=64,unit=Math.sqrt(w*h);
+  const opening=Math.min(1.18,h/w);
+  const center=new T.Vector3(x0,y0,depth(x0,y0));
+  const normal=center.clone().sub(new T.Vector3(0,2.31,.035))
+    .divide(new T.Vector3(.272**2,.30**2,.29**2)).normalize();
+  const right=new T.Vector3(0,1,0).cross(normal).normalize();
+  const up=normal.clone().cross(right);
+  const point=new T.Vector3();
   const g=new T.BufferGeometry();
   let centre;
   function ring(r,z,tint,first=false){
@@ -49,8 +58,15 @@ export function glassEye(bone,depth,x0,y0,w,h,pigment){
     const fan=start===centre+1;
     for(let i=0;i<(first?1:segments);i++){
       const a=i*2*Math.PI/segments,u=Math.cos(a)*r,v=Math.sin(a)*r;
-      const x=x0+w*u,y=y0+h*v;
-      vertices.push(x,y,depth(x,y)+.0012+unit*z);
+      const rim=T.MathUtils.smoothstep(r,.68,1);
+      point.copy(center).addScaledVector(right,unit*u).addScaledVector(up,unit*v*(1+rim*(opening-1)));
+      // Project along the cheek normal, then raise the optical surface.
+      // Reprojecting in screen Z would stretch the far eye on a turned face.
+      for(let j=0;j<3;j++){
+        point.addScaledVector(normal,(depth(point.x,point.y)-point.z)*normal.z);
+      }
+      point.addScaledVector(normal,.0012+unit*z);
+      vertices.push(point.x,point.y,point.z);
       bones.push(bone,0,0,0);weights.push(1,0,0,0);
       const color=tint(v,a);
       colors.push(color.r,color.g,color.b);

@@ -42,6 +42,25 @@ function rememberColor(key,value){
   try{localStorage.setItem('ww:model-color:'+key,value);}catch{}
 }
 const state={top:'default',bottom:'default',shoes:'default'};
+// Node previews are independent of the signed-in wardrobe and outfit.
+const faceKey='ww:model-face:v1';
+const faceChoices={scalpStyle:scalpChoices,expression:expressionChoices,eyeShape:eyeChoices,
+  eyeMode:eyeModes,ears:earChoices,blush:blushChoices};
+function facePreferences(source){
+  const result={};
+  for(const [key,choices] of Object.entries(faceChoices)){
+    if(choices.some(([value])=>value===source[key]))result[key]=source[key];
+  }
+  for(const [key,,min,max] of eyeRanges){
+    if(Number.isInteger(source[key])&&source[key]>=min&&source[key]<=max)result[key]=source[key];
+  }
+  if(typeof source.eyeColor==='string'&&/^#[0-9a-f]{6}$/i.test(source.eyeColor))result.eyeColor=source.eyeColor;
+  return result;
+}
+try{Object.assign(state,facePreferences(JSON.parse(localStorage.getItem(faceKey))||{}));}catch{}
+function rememberFace(){
+  try{localStorage.setItem(faceKey,JSON.stringify(facePreferences(state)));}catch{}
+}
 export function modelToolbar(){
   return `<div class="av-tools"><div class="av-rail" role="group" aria-label="模特自定义">${sections.map(([id,name,symbol])=>`<button type="button" data-av-section="${id}" aria-expanded="false" aria-controls="av-panel" aria-label="${name}" title="${name}">${icon(symbol)}</button>`).join('')}</div><section class="av-panel" id="av-panel" aria-label="模特选项" hidden></section><small class="av-error" role="status" hidden></small></div>`;
 }
@@ -125,6 +144,7 @@ export function mountModelToolbar(root,signal,redraw,hair,toggle){
       for(const prop of ['necklaceLength','necklaceLayers','beadDiameter','beadShape'])state[prop]=preset[prop];
       delete state.jewelryColor;
     }else state[key]=value;
+    if(Object.hasOwn(faceChoices,key)||key==='eyeColor')rememberFace();
     if(focusTarget){
       refresh();
       panel.querySelector(focusTarget)?.focus({preventScroll:true});
@@ -146,7 +166,7 @@ export function mountModelToolbar(root,signal,redraw,hair,toggle){
     const {av:key,option,color,avOriginal}=button.dataset;
     if(avOriginal){
       if(key==='baseHair')set(key,color,`[data-av-original="${key}"]`);
-      else{delete state[key];refresh();redraw();panel.querySelector(`[data-av-original="${key}"]`)?.focus();}
+      else{delete state[key];if(key==='eyeColor')rememberFace();refresh();redraw();panel.querySelector(`[data-av-original="${key}"]`)?.focus();}
     }
     else if(key){
       const value=option??color;
@@ -164,6 +184,7 @@ export function mountModelToolbar(root,signal,redraw,hair,toggle){
       set(input.dataset.av,input.value);
     }else if(input.dataset.avRange){
       state[input.dataset.avRange]=Number(input.value);
+      if(current==='face')rememberFace();
       input.parentElement.querySelector('output').value=input.value+input.dataset.unit;
       redraw();
     }

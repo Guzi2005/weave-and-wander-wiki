@@ -2,11 +2,10 @@ import * as T from '../vendor/three/build/three.module.js';
 
 // Directions in avatar space, independent of the interactive camera and turntable.
 const directions = {
-  front:[0,0,1], left:[-1,0,0], back:[0,0,-1], right:[1,0,0], top:[0,1,0]
+  front:[0,0,1], left:[-1,0,0], top:[0,1,0]
 };
-export const figureFaces = {front:'正面',left:'左侧',back:'背面',right:'右侧'};
 
-export function figureCamera(model, face, center, width, height) {
+function figureCamera(model, face, center, width, height) {
   const view = new T.OrthographicCamera(-width/2,width/2,height/2,-height/2,.01,40);
   const basis = model.getWorldQuaternion(new T.Quaternion());
   const target = center.clone().applyQuaternion(basis).add(model.getWorldPosition(new T.Vector3()));
@@ -15,33 +14,6 @@ export function figureCamera(model, face, center, width, height) {
   view.position.fromArray(directions[face]).applyQuaternion(basis).multiplyScalar(12).add(target);
   view.lookAt(target);
   return view;
-}
-
-// Measure visible, posed vertices once for the whole sheet. Accessories and
-// hidden wardrobe meshes can extend well outside the original GLB bounds.
-export function figureFrame(model, aspect) {
-  model.updateWorldMatrix(true,true);
-  // Strip the viewer pose, retaining any scale baked into the root.
-  const inverse = new T.Matrix4().compose(model.getWorldPosition(new T.Vector3()),
-    model.getWorldQuaternion(new T.Quaternion()),new T.Vector3(1,1,1)).invert();
-  const local = new T.Matrix4(), v = new T.Vector3(), box = new T.Box3();
-  model.traverseVisible(o=>{
-    if (!o.isMesh || o.material?.visible===false || !o.geometry.attributes.position) return;
-    local.multiplyMatrices(inverse,o.matrixWorld);
-    if (o.isSkinnedMesh) o.skeleton.update();
-    if (o.isInstancedMesh) {
-      o.computeBoundingBox();
-      box.union(o.boundingBox.clone().applyMatrix4(local));
-      return;
-    }
-    for (let i=0; i<o.geometry.attributes.position.count; i++) {
-      box.expandByPoint(o.getVertexPosition(i,v).applyMatrix4(local));
-    }
-  });
-  if (box.isEmpty()) throw new Error('没有可见的模型');
-  const size = box.getSize(v);
-  const height = Math.max(size.y,size.x/aspect,size.z/aspect)*1.08;
-  return {center:box.getCenter(new T.Vector3()),width:height*aspect,height};
 }
 
 function renderToCanvas(renderer,scene,view,target,canvas) {
@@ -174,25 +146,5 @@ export function createFigureViews(renderer,scene,getModel) {
     preview ??= surface(canvas.width,canvas.height);
     flat.render(scene,()=>renderToCanvas(renderer,scene,view,preview,canvas));
   }
-  function capture() {
-    const model = getModel();
-    if (!model) throw new Error('请等小人载入后再拍摄');
-    const width=896, height=1344;
-    const frame=figureFrame(model,width/height);
-    const target=surface(width,height);
-    const images=[];
-    try {
-      for (const [face,label] of Object.entries(figureFaces)) {
-        const view=figureCamera(model,face,frame.center,frame.width,frame.height);
-        const canvas=document.createElement('canvas');
-        canvas.width=width; canvas.height=height;
-        renderToCanvas(renderer,scene,view,target,canvas);
-        images.push({canvas,label});
-      }
-      return images;
-    } finally {
-      target.dispose();
-    }
-  }
-  return {drawHead,capture,watch,changed,advance,dispose(){preview?.dispose();flat.dispose();}};
+  return {drawHead,watch,changed,advance,dispose(){preview?.dispose();flat.dispose();}};
 }

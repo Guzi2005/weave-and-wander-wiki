@@ -145,6 +145,8 @@ test('本地服务提供 SEO 分享页、小节修订历史回滚与自助修改
     });
     assert.equal(badCountry.status, 422);
 
+    const faceSettings = {eyeMode:'glass', eyeSize:120, eyeHeight:-12, eyeSpacing:101,
+      eyeShape:'original', ears:'off', blush:'rose', expression:'short', scalpStyle:'center', braidStyle:'none'};
     const savePrefs = await fetch(base + '/api/auth/profile', {
       method: 'POST',
       headers: {'Content-Type': 'application/json', Origin: base, Cookie: newCookie},
@@ -153,7 +155,7 @@ test('本地服务提供 SEO 分享页、小节修订历史回滚与自助修改
         university: '武汉大学',
         interests: ['蜡染', '刺绣', '蜡染'],
         countries: ['156', '392', '440'],
-        wardrobe: {top: 'mosuo', bottom: 'ukrainian', hairColor: '#4e3730', earrings: 'hoop'},
+        wardrobe: {...faceSettings, top: 'mosuo', bottom: 'ukrainian', hairColor: '#4e3730', earrings: 'hoop'},
       }),
     });
     assert.equal(savePrefs.status, 200);
@@ -187,6 +189,7 @@ test('本地服务提供 SEO 分享页、小节修订历史回滚与自助修改
     assert.equal(afterPartial.favorites[0].title, '4DCulture');
     assert.deepEqual(afterPartial.pinnedWorks, ['shelf-demo-1']);
     assert.equal(afterPartial.wardrobe.bottom, 'ukrainian');
+    for (const [key,value] of Object.entries(faceSettings)) assert.equal(afterPartial.wardrobe[key],value,key);
 
     // Invalid identity tag rejected
     const badTag = await fetch(base + '/api/auth/profile', {

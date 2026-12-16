@@ -829,7 +829,6 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     panelHost.innerHTML = `
       <header class="pw-head">
         <strong>形象换装</strong>
-        <button type="button" class="pw-action-link" data-pw-sheet>四视图</button>
         <button type="button" class="pw-action-link" data-pw-capture>同步为头像</button>
         <button type="button" class="pw-reset-all" title="恢复默认形象">重置</button>
         <button type="button" class="pw-close" aria-label="关闭换装">×</button>
@@ -1019,7 +1018,6 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     const tab = e.target.closest('[data-pw-tab]');
     if (tab) { activeTab = tab.dataset.pwTab; render(); return; }
     if (e.target.closest('.pw-close')) { closeModal(); return; }
-    if (e.target.closest('[data-pw-sheet]')) { getViewer?.()?.openFigureSheet(); return; }
     if (e.target.closest('[data-pw-capture]')) { onCaptureAvatar?.(); return; }
     if (e.target.closest('[data-pw-reset-winter]')) {
       delete state.hatColor;
@@ -1036,7 +1034,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     const colorInput = e.target.closest('[data-pw-color]');
     if (colorInput) {
       state[colorInput.dataset.pwColor] = colorInput.value;
-      onChange({ ...state });
+      onChange({ ...state },true);
       return;
     }
     const rangeInput = e.target.closest('[data-pw-range]');
@@ -1052,14 +1050,14 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
           pBtn.setAttribute('aria-pressed', String(pBtn.dataset.val === poseVal));
         }
       }
-      onChange({ ...state });
+      onChange({ ...state },true);
     }
   });
 
   return {
     sync(next) {
       // A save echo during a pointer drag must not unmount its controls.
-      if (dialog.open && panelHost.querySelector('[data-hat-fit]')
+      if (dialog.open
           && Boolean(isAdmin())===Boolean(panelHost.querySelector('[data-admin-accessories]'))
           && Object.keys(state).length===Object.keys(next||{}).length
           && Object.entries(state).every(([key,value])=>next[key]===value)) return;

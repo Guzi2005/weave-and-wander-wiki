@@ -406,7 +406,6 @@ async function renderWorkshop(params, token) {
   const pauseBtn = el('button', { id: 'pause-motion', class: 'btn btn-quiet', type: 'button', text: '暂停动作' });
   const replayBtn = el('button', { id: 'replay-motion', class: 'btn btn-quiet', type: 'button', text: '重播动作' });
   const stepBtn = el('button', { id: 'step-motion', class: 'btn btn-quiet', type: 'button', text: '单步 1/60 秒' });
-  const viewsBtn = el('button', { id: 'figure-sheet', class: 'btn btn-quiet', type: 'button', text: '四视图' });
   const resetBtn = el('button', { id: 'reset-view', class: 'btn btn-quiet', type: 'button', text: '重置视图' });
   const progressInput = el('input', { id: 'motion-progress', type: 'range', min: '0', max: '1', step: '0.001', value: '0' });
   const statusLine = el('p', { id: 'motion-status', class: 'motion-status', role: 'status', text: '' });
@@ -527,7 +526,7 @@ async function renderWorkshop(params, token) {
         section('视角', [
           el('label', { text: '视角预设' }),
           anglePresets,
-          el('div', { class: 'form-actions' }, [resetBtn,viewsBtn]),
+          el('div', { class: 'form-actions' }, [resetBtn]),
         ]),
         section('珠串物理', [
           el('label', { for: 'physics-damping', text: '阻尼' }),
