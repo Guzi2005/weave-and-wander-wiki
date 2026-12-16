@@ -1,4 +1,83 @@
 {
+ "WW-BIB-GZCTHDZSYJ-2020": {
+  "contributors": [
+   {
+    "name": "广州市文物考古研究院",
+    "role": "编著"
+   }
+  ],
+  "editions": [
+   {
+    "primary": true,
+    "year": "2020",
+    "publisher": "科学出版社",
+    "isbn": [
+     "9787030638731"
+    ],
+    "pages": 413,
+    "binding": "精装",
+    "source": "科学出版社"
+   }
+  ],
+  "coverNote": "科学出版社"
+ },
+ "WW-BIB-GZZM-2024": {
+  "contributors": [
+   {
+    "name": "许丽虹",
+    "role": "著"
+   },
+   {
+    "name": "梁慧",
+    "role": "著"
+   }
+  ],
+  "editions": [
+   {
+    "primary": true,
+    "year": "2024",
+    "publisher": "北京日报出版社",
+    "isbn": [
+     "9787547748091"
+    ],
+    "pages": 360,
+    "binding": "平装",
+    "source": "台湾大书城"
+   },
+   {
+    "year": "2017",
+    "publisher": "广西师范大学出版社",
+    "isbn": [
+     "9787549593347"
+    ],
+    "statement": "雅活书系 · 350 页",
+    "source": "豆瓣读书 · 26957983"
+   }
+  ],
+  "coverNote": "京报网"
+ },
+ "WW-BIB-HDQQTAJ-2002": {
+  "contributors": [
+   {
+    "name": "李正光",
+    "role": "编绘"
+   }
+  ],
+  "editions": [
+   {
+    "primary": true,
+    "year": "2002",
+    "publisher": "文物出版社",
+    "isbn": [
+     "9787501013906"
+    ],
+    "pages": 219,
+    "binding": "平装",
+    "source": "https://memory.nlc.cn/topic/resource/25"
+   }
+  ],
+  "coverNote": "海邊書坊 3.0"
+ },
  "WW-BIB-GB-ABOK-1993": {
   "aiSections": [
    "intro",

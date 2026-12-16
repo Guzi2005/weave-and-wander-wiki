@@ -1,4 +1,5 @@
 import {ashleyBook} from './ashley-book.js';
+import {beadAndLacquerBooks} from './bead-and-lacquer-books.js';
 export const uyghurPrintBook = {
   id:'WW-BIB-UY-PRINT-1981', title:'维吾尔民间印花布图案集', category:'其他',
   record_type:'object', collection_id:'costume_books', status:'已整理', revision:1,
@@ -10,7 +11,7 @@ export const uyghurPrintBook = {
   media:[{role:'source',path:'/assets/research/uyghur-print/cover.png',label:'封面'}]
 };
 export function includePrintBook(db){
-  for(const book of [uyghurPrintBook,ashleyBook]){
+  for(const book of [uyghurPrintBook,ashleyBook,...beadAndLacquerBooks]){
     if(!db.records.some(row=>row.id===book.id))db.records.push(structuredClone(book));
   }
 }

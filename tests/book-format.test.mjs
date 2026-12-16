@@ -7,6 +7,24 @@ import {isBookRecord} from '../public/library/book-subjects.js';
 import {isBookRecord as isShelfBook} from '../public/library/image-library.js';
 import fixture from './fixtures/library-data.mjs';
 
+test('珠饰及漆器书目只上架一次，古珠之美的两版共用条目',async()=>{
+  const {includePrintBook}=await import('../public/library/uyghur-print-book.js');
+  const data={...fixture,records:[...fixture.records]};
+  includePrintBook(data);
+  includePrintBook(data);
+  const preview=createAssetPreview(data);
+  for(const [title,isbn] of [['广州出土汉代珠饰研究','9787030638731'],['古珠之美','9787547748091'],['汉代漆器图案集','9787501013906']]){
+    const books=data.records.filter(r=>r.title===title);
+    assert.equal(books.length,1);
+    const [book]=books;
+    assert.ok(isShelfBook(book));
+    const html=preview.render('asset:'+book.id);
+    assert.ok(html.includes(isbn)&&html.includes(book.media[0].path),title);
+    assert.ok(readFileSync(new URL('../public'+book.media[0].path,import.meta.url)).length);
+    if(title==='古珠之美')assert.ok(html.includes('9787549593347'));
+  }
+});
+
 test('seed includes the new books and their format assignments for fresh deployments',()=>{
   const seed=JSON.parse(readFileSync(new URL('../seed/records.json',import.meta.url),'utf8'));
   const added=seed.records.filter(record=>record.id.startsWith('WW-BIB-')&&record.id!=='WW-BIB-HQS-2021');
