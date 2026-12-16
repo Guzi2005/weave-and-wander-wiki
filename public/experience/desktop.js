@@ -1,3 +1,7 @@
+import {fabricPicker} from './sansheng/fill.js';
+import {mountSansheng} from './sansheng/editor.js';
+import {patternSvg} from './sansheng/render.js';
+import {parsePattern,patternPreset} from './sansheng/recipe.js';
 import {recipeEditor,packRecipe,unpackRecipe,readRecipe} from './recipe-node.js';
 import {nameDrawing} from './drawing-name.js';
 import {mountSwatches,parseColorSet,swatchThumbnail} from './swatches.js';
@@ -17,8 +21,8 @@ import {createShelf} from './shelf-store.js';
 import {profileRadius,effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,parsePalette,paintLayer,layerRanges,exportSkirtSvg,referenceSkirt} from './skirt-model.js';
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={'material-lab':'studio-beads',swatches:'palette-print',cut:'cut-print',skirt:'skirt-print',palette:'stripe-fan',shelf:'sample-cabinet'};
-const icon=name=>`<img src="${name==='woodblock'?'/experience/woodblock/blocks.png':name==='beads'?'/experience/beads/icon.webp':name==='aigala'?'/experience/aigala/icon.webp':name==='plaid'?'/experience/icons/woven-plaid.webp':'/experience/icons/'+(icons[name]||icons.shelf)+'.webp'}" width="144" height="144" alt="" draggable="false" decoding="async">`;
-const appNames={'material-lab':'材质实验室',swatches:'色彩分析',woodblock:'木模戳编辑器',beads:'串珠编辑器',aigala:'爱情之眼挂件编辑器',plaid:'格纹生成器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'抽屉'};
+const icon=name=>name==='sansheng'?`<img class="ss-icon" alt="" draggable="false" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(patternSvg(patternPreset(),2))}">`:`<img src="${name==='woodblock'?'/experience/woodblock/blocks.png':name==='beads'?'/experience/beads/icon.webp':name==='aigala'?'/experience/aigala/icon.webp':name==='plaid'?'/experience/icons/woven-plaid.webp':'/experience/icons/'+(icons[name]||icons.shelf)+'.webp'}" width="144" height="144" alt="" draggable="false" decoding="async">`;
+const appNames={sansheng:'三生万物','material-lab':'材质实验室',swatches:'色彩分析',woodblock:'木模戳编辑器',beads:'串珠编辑器',aigala:'爱情之眼挂件编辑器',plaid:'格纹生成器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'抽屉'};
 let skirt=defaultSkirt(),palette=defaultPalette(),skirtName='彝族百褶裙 · 黑蓝',paletteName='靛紫与湖蓝',skirtId=null,paletteId=null;
 export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',drawing=null,preset=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){
   const abort=new AbortController();let closeLoom=null;let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,seated=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer';
@@ -62,6 +66,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       <div class="ws-split">
       ${pane('recipes',[
         ['swatches','色彩分析','从图片提取颜色，整理色卡'],
+        ['sansheng','三生万物','编辑原型与连续纹样'],
         ['plaid','格纹生成器','编排经纬色序与织法'],
         ['material-lab','材质实验室','调节珠型、纹理与透光'],
         ['palette','IrisLoom 条带纹样','排列色带，分配宽窄']
@@ -89,6 +94,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   function cut(){const url='/experience/papercut/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):'');frame(`<iframe class="xp-cut-frame" src="${escape(url)}" title="剪贴编辑器" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"></iframe>`);}
   function plaid(){frame('<iframe class="xp-cut-frame" src="/experience/plaid/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):'')+'" title="格纹生成器与格纹图鉴" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals allow-forms"></iframe>');}
   function paletteOptions(key,index){
+    if(key==='print')return fabricPicker(entries(),'skirt',skirt.layers[index].pattern);
     const palettes=entries().filter(row=>row.kind==='palette' && row.payload?.schema!=='ww-color-set');
     if(!palettes.length)return '';
     const caption=key==='trim'?'饰边色卡':'主体色卡';
@@ -314,7 +320,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       closeLoom=()=>{controller.abort();closeBands();};
     }catch(error){if(!disposed && root.contains(host))notice('IrisLoom 未能打开：'+error.message,true);}
   }
-  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='cut')cut();else if(app==='plaid')plaid();else if(app==='woodblock')mountWoodblock(root,frame);else if(app==='skirt')skirtView();else if(app==='material-lab')mountMaterialLab({root,frame,preset,shelf,drawing,signal:abort.signal,notice});else if(app==='beads')mountBeads({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
+  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='sansheng')mountSansheng({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='cut')cut();else if(app==='plaid')plaid();else if(app==='woodblock')mountWoodblock(root,frame,shelf);else if(app==='skirt')skirtView();else if(app==='material-lab')mountMaterialLab({root,frame,preset,shelf,drawing,signal:abort.signal,notice});else if(app==='beads')mountBeads({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
   async function importFile(file,paletteOnly=false) {
     if(!file)return;
     if(file.size>6*1024*1024)throw Error('单个文件最多 6 MiB，请先导出精简文件。');
@@ -324,7 +330,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       if(!paletteOnly&&payload?.schema==='ww-node-recipe-v1'){
         if(payload.model==='woven-textile')throw Error('请在“织锦与邦典”对应图样页选择“载入配方”。');
         ({kind,name,payload}=unpackRecipe(payload));
-      }else if(!paletteOnly&&['ww-plaid','ww-bead-material'].includes(payload?.schema)){
+      }else if(!paletteOnly&&recipeEditor(payload)&&!['palette','swatches'].includes(recipeEditor(payload))){
         ({kind,payload}=readRecipe(payload));
       }else if(payload?.schema==='ww-color-set'){
         if(paletteOnly)throw Error('请在抽屉导入色卡，再选择“新建等宽条带纹样”。');
@@ -423,6 +429,17 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
     }
     if(target.hasAttribute('data-solid-color')){skirt.layers[index].palette=parsePalette([{color:target.value,weight:1}]);clearPalettePick(layer,'palette');refreshStripes(layer,skirt.layers[index],'palette');paint();root.querySelector('[data-select-layer="'+index+'"] rect').setAttribute('fill',target.value);}if(target.dataset.layerField){skirt.layers[index].direction=target.value;layer.querySelector('[data-trim-controls]').hidden=target.value!=='both';paint();}if(target.dataset.layerPalette&&target.value){const row=entries().find(r=>r.id===target.value);if(row)skirt.layers[index][target.dataset.layerPalette]=parsePalette(row.payload);refreshStripes(layer,skirt.layers[index],target.dataset.layerPalette);paint();root.querySelector('[data-select-layer="'+index+'"] rect').setAttribute('fill',skirt.layers[index].palette.stripes[0].color);root.querySelector('[data-layer="'+index+'"] [data-solid-color]').value=skirt.layers[index].palette.stripes[0].color;}}catch(err){notice(err.message,true);}},{signal:abort.signal});
   root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('[data-irisloom]'))return;try{
+    if(app==='skirt'&&b.matches('[data-print],[data-sync-print]')){
+      const layer=skirt.layers[Number(b.closest('[data-layer]').dataset.layer)];
+      if(b.hasAttribute('data-sync-print'))layer.syncPleats=!layer.syncPleats;
+      else if(!b.dataset.print){delete layer.pattern;delete layer.syncPleats}
+      else{
+        const pattern=parsePattern(entries().find(row=>row.id===b.dataset.print)?.payload);
+        if(!layer.pattern)layer.repeat=8;
+        layer.pattern=pattern;
+      }
+      refreshSkirtDrawer();return;
+    }
     if(b.dataset.pack){
       const row=entries().find(r=>r.id===b.dataset.pack);
       if(row)download(row.name+'.node.json',packRecipe(row));
@@ -462,7 +479,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
     if(b.dataset.action==='seated'){seated=!seated;preview?.setSeated(seated);b.setAttribute('aria-pressed',String(seated));}
     if(b.dataset.action==='turntable'){turntable=!turntable;preview?.setTurntable(turntable);b.setAttribute('aria-pressed',String(turntable));}
     if(b.dataset.action==='reset-view')preview?.resetView();
-    if(b.dataset.preset){skirt=referenceSkirt(b.dataset.preset);skirtId=null;skirtName='彝族百褶裙 · '+({blue:'黑蓝',plum:'绛紫',green:'青绿'}[b.dataset.preset]);selectedLayer=1;refreshSkirtDrawer();}
+    if(app==='skirt'&&b.dataset.preset){skirt=referenceSkirt(b.dataset.preset);skirtId=null;skirtName='彝族百褶裙 · '+({blue:'黑蓝',plum:'绛紫',green:'青绿'}[b.dataset.preset]);selectedLayer=1;refreshSkirtDrawer();}
     if(b.dataset.action==='save-skirt')nameDrawing(root,abort.signal,skirtName,name=>{
       const row=shelf.put({id:skirtId||undefined,kind:'drawing',name,payload:parseSkirt(skirt)});
       skirtId=row.id;skirtName=row.name;syncDrawer();notice('图纸已保存到本机抽屉。');

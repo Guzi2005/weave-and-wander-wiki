@@ -5,6 +5,7 @@ import { workThumbnail } from '../experience/work-thumbnails.js';
 function workHref(row) {
   const id = encodeURIComponent(row.id);
   if (row.payload?.schema === 'ww-bead-material') return `/#/experience/material-lab?drawing=${id}`;
+  if (row.payload?.schema === 'ww-tessellation') return `/#/experience/sansheng?drawing=${id}`;
   if (row.payload?.schema === 'ww-plaid') return `/#/experience/plaid?drawing=${id}`;
   if (row.payload?.schema === 'ww-bead-strand') return `/#/experience/beads?drawing=${id}`;
   if (row.payload?.schema === 'ww-ethnic-pendant') return `/#/experience/aigala?drawing=${id}`;
@@ -15,6 +16,7 @@ function workHref(row) {
 
 function workKindLabel(row) {
   if (row.payload?.schema === 'ww-bead-material') return '珠子材质';
+  if (row.payload?.schema === 'ww-tessellation') return '连续纹样';
   if (row.payload?.schema === 'ww-plaid') return '格纹';
   if (row.payload?.schema === 'ww-bead-strand') return '串珠';
   if (row.payload?.schema === 'ww-ethnic-pendant') return '民族挂件';

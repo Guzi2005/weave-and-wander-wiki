@@ -1,3 +1,4 @@
+import {sourceStyles} from './source-styles.js';
 import {ethnicBranches,branchWearables} from './ethnic-branches.js';
 import {recordHref,geography} from './geography.js';
 import {peopleById} from './world-peoples.js';
@@ -111,6 +112,10 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     for (const id of record.local_entry_ids || []) connect(href,assetPage(id),'本地区收录条目','所属地区');
     for (const id of record.illustration_ids || []) connect(href,assetPage(id),'插图','所属条目');
     for (const id of record.related_ids || []) connect(href,assetPage(id),'关联条目','关联条目');
+    for(const style of sourceStyles(bootstrap.data.nodes,record.id)){
+      add(style.href,style.title,'component');
+      connect(href,style.href,'节点样式','参考影像');
+    }
     const {site_id:provider,website_id:portal}=record.source||{};
     if(portal)connect(href,researchPage(portal),'来源站点','收录资料');
     if(provider&&provider!==portal)connect(href,researchPage(provider),'来源机构','提供资料');

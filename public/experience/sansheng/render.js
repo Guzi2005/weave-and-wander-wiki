@@ -1,0 +1,160 @@
+import {domain,vertex,edgeKnots,compose,point} from './symmetry.js';
+import {chain,parsePattern,patternPreset} from './recipe.js';
+
+const paths={
+  bud:[
+    'M-5 83Q-13 45 -4 17C-30 4 -61 22 -66 -25L-42 -20L-59 -61L-22 -47L0 -88L18 -51L47 -69L42 -33L67 -38Q66 -1 3 18L3 80Z',
+    'M-3 69Q-69 67 -85 16Q-28 8 -3 69M0 54Q18 11 81 5Q71 49 0 54',
+    'M-44 -33Q-10 -33 0 2Q10 -35 41 -43Q33 -7 0 8Q-33 5 -44 -33M-11 -43A11 11 0 1 0 11 -43A11 11 0 1 0 -11 -43',
+    'M5 52Q28 27 67 15Q26 34 5 52M-8 65Q-32 44 -70 26Z'
+  ],
+  leaf:[
+    'M-65 75Q-12 46 -29 18C-87 -62 14 -100 83 -67Q43 -49 47 -9C52 46 7 30 -7 42L-60 85Z',
+    'M-6 42Q-32 -37 55 -60Q-21 -21 -6 42M-28 55Q39 5 82 45Q40 84 -28 55',
+    'M-40 60Q-102 34 -66 -24Q-60 9 -36 14Z M0 5Q33 -34 31 -6Q24 6 0 5'
+  ],
+  diamond:[
+    'M0 -98L94 0L0 98L-94 0Z','M0 -73L71 0L0 73L-71 0Z',
+    'M0 -54L15 -15L50 0L15 15L0 54L-15 15L-50 0L-15 -15Z','M0 -18L18 0L0 18L-18 0Z'
+  ],
+  petal:['M0 -94C28 -36 70 -19 66 23C62 103 -62 103 -66 23C-70 -19 -25 -33 0 -94Z',
+    'M-7 -45Q-7 6 38 29Q-42 101 -7 -45','M0 22a13 13 0 1 0 0 26a13 13 0 1 0 0 -26'],
+  cross:['M-26 -88H26V-26H88V26H26V88H-26V26H-88V-26H-26Z','M-13 -72H13V-13H72V13H13V72H-13V13H-72V-13H-13Z','M0 -30L30 0L0 30L-30 0Z'],
+  flag:['M-55 80V-81H-39V80ZM-36 -81L83 -42L-36 5Z','M-29 18H37L-29 60Z']
+};
+function star(count,r,inner){
+  return Array.from({length:count*2},(_,i)=>{
+    const a=i*Math.PI/count,s=i%2?inner:r;
+    return (i?'L':'M')+round(s*Math.sin(a))+' '+round(-s*Math.cos(a));
+  }).join('')+'Z';
+}
+function round(n){return Math.round(n*100000)/100000}
+paths.star=[star(8,98,61),star(8,78,37),star(4,43,17),star(4,13,9)];
+export function artwork(n){
+  return n.kind==='custom'?['M'+n.points.map(([x,y])=>[x*100,y*100].join(' ')).join('L')+'Z']:paths[n.kind];
+}
+export function motifIcon(kind,palette,ink=1){
+  const n={...patternPreset().nodes[0],kind};
+  return `<svg viewBox="-105 -105 210 210" aria-hidden="true">${artwork(n).map((d,i)=>`<path fill="${palette[1+(ink+i-1)%4]}" d="${d}"/>`).join('')}</svg>`;
+}
+function transform(n,angle=n.angle,x=n.x,y=n.y){
+  const a=Math.PI*angle/180,c=Math.cos(a)*n.size/100,s=Math.sin(a)*n.size/100,k=n.flip?-1:1;
+  return [c*k,s*k,-s,c,x,y];
+}
+export function instances(recipe,stopAt){
+  const {byId,tile}=chain(recipe),list=[];
+  function walk(id,m){
+    const n=byId.get(id);
+    if(n.id===stopAt||n.op==='motif'){list.push({n,m});return}
+    if(n.op==='merge'){n.inputs.forEach(i=>walk(i,m));return}
+    if(n.op==='pose'){walk(n.inputs[0],compose(m,transform(n)));return}
+    for(let i=0;i<n.copies;i++){
+      const a=n.angle+360*i/n.copies;
+      walk(n.inputs[0],compose(m,transform(n,a,Math.sin(a*Math.PI/180)*n.distance,-Math.cos(a*Math.PI/180)*n.distance)));
+    }
+  }
+  walk(tile.inputs[0],[1,0,0,1,0,0]);
+  return list;
+}
+export function outline(d,tile){
+  const path=['M'+d.edges[0].p.map(round).join(' ')];
+  for(const [i,e] of d.edges.entries()){
+    const knots=edgeKnots(d,tile.edges,i);
+    const v=k=>vertex(e,k.t,k.bend,d.radius);
+    // Midpoint quadratic splines preserve reversed paired edges exactly.
+    if(knots[0]?.smooth)path.push('L'+v(knots[0]).map((x,i)=>round((x+e.p[i])/2)).join(' '));
+    knots.forEach((k,j)=>{
+      const p=v(k),q=j+1<knots.length?v(knots[j+1]):e.q;
+      if(!k.smooth)path.push('L'+p.map(round).join(' '));
+      else path.push('Q'+p.map(round).join(' ')+' '+p.map((x,i)=>round((x+q[i])/2)).join(' '));
+      if(!k.smooth&&knots[j+1]?.smooth)path.push('L'+p.map((x,i)=>round((x+q[i])/2)).join(' '));
+    });
+    path.push('L'+e.q.map(round).join(' '));
+  }
+  return path.join('')+'Z';
+}
+export function layout(recipe){
+  const {tile,color,fabric}=chain(recipe),d=domain(tile.rule),pieces=instances(recipe);
+  const stride=color.step?color.cycle:1;
+  const width=tile.period*stride,height=tile.period*d.h*tile.aspect/100;
+  const contour=outline(d,tile);
+  const tileArt=pieces.map(({n,m})=>({paths:artwork(n),ink:n.ink,m:compose([d.radius/100,0,0,d.radius/100,...d.s],m)}));
+  return {width,height,d,tile,color,fabric,contour,tileArt,stride};
+}
+// Emit one exact horizontal colour period. Neighbours crossing the crop are
+// repeated on the opposite side, including the half-row of a triangular grid.
+function cells(spec,draw){
+  const {stride,d,color}=spec;
+  for(let col=-1;col<=stride;col++)for(let row=d.band?0:-1;row<=(d.band?0:1);row++){
+    d.group.forEach((m,index)=>{
+      const [x,y]=point(m,d.s);
+      if(col+x<-.83||col+x>stride+.83||row*d.h+y<-.83||row*d.h+y>d.h+.83)return;
+      const phase=((col*color.step+index)%color.cycle+color.cycle)%color.cycle;
+      draw(compose([1,0,0,1,col,row*d.h],m),phase);
+    });
+  }
+}
+function ink(p,index,phase){return p[1+(index-1+phase)%4]}
+const matrix=m=>'matrix('+m.map(round).join(' ')+')';
+function weave(f){
+  const dark='#16140e',light='#fffbed';
+  if(f.kind==='linen')return [[dark,'M0 0V8M4 0V8'],[light,'M0 2H8M0 6H8']];
+  if(f.kind==='twill')return [[dark,'M-1 1L1 -1M-1 5L5 -1M-1 9L9 -1M3 9L9 3M7 9L9 7'],[light,'M-1 3L3 -1M-1 7L7 -1M1 9L9 1M5 9L9 5']];
+  if(f.kind==='silk')return [[light,'M0 1H8M0 2H8M0 4H8'],[dark,'M0 7H8']];
+  return [];
+}
+export function patternDefs(spec,id='tile'){
+  const {width,height,d,contour,tile,tileArt,color,fabric}=spec,p=color.palette;
+  let content='';
+  cells(spec,(m,phase)=>{content+=`<use href="#${id}u${phase}" transform="${matrix(m)}"/>`});
+  const art=Array.from({length:color.cycle},(_,phase)=>{
+    const fill=color.alternate&&phase%2?p[4]:p[0];
+    return `<g id="${id}u${phase}"><path d="${contour}" fill="${fill}" stroke="${fill}" stroke-width="0.003"/>
+    <g clip-path="url(#${id}clip)">${tileArt.map(a=>`<g transform="${matrix(a.m)}">${a.paths.map((path,j)=>`<path d="${path}" fill="${ink(p,a.ink+j,phase)}"/>`).join('')}</g>`).join('')}</g>
+    ${tile.line?`<path d="${contour}" stroke="${p[3]}" stroke-linejoin="round" stroke-width="${tile.line/250}" fill="none"/>`:''}</g>`;
+  }).join('');
+  const texture=weave(fabric);
+  const grain=width/Math.round(width/(fabric.grain*2)),gh=height/Math.round(height/(fabric.grain*2));
+  return `<defs><clipPath id="${id}clip"><path d="${contour}"/></clipPath>${art}
+    <pattern id="${id}grain" width="${grain}" height="${gh}" viewBox="0 0 8 8" preserveAspectRatio="none" patternUnits="userSpaceOnUse">${texture.map(([stroke,path])=>`<path stroke="${stroke}" d="${path}"/>`).join('')}</pattern>
+    <pattern id="${id}" width="${width}" height="${height}" patternUnits="userSpaceOnUse"><rect width="${width}" height="${height}" fill="${p[0]}"/><g transform="scale(${tile.period} ${height/d.h})">${content}</g>${texture.length?`<rect width="${width}" height="${height}" fill="url(#${id}grain)" opacity="${fabric.amount/130}"/>`:''}</pattern></defs>`;
+}
+export function patternSvg(input,count=1){
+  const spec=layout(parsePattern(input)),w=spec.width*count,h=spec.height*(spec.d.band?1:count);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${patternDefs(spec)}<rect width="${w}" height="${h}" fill="url(#tile)"/></svg>`;
+}
+export function drawRepeat(ctx,spec,w,h){
+  const {stride,d,color,tile,fabric,contour,tileArt}=spec,p=color.palette,path=new Path2D(contour);
+  const art=tileArt.map(a=>({...a,paths:a.paths.map(path=>new Path2D(path))}));
+  ctx.save();ctx.fillStyle=p[0];ctx.fillRect(0,0,w,h);
+  ctx.scale(w/stride,h/d.h);ctx.lineJoin='round';
+  cells(spec,(m,phase)=>{
+    ctx.save();ctx.transform(...m);
+    ctx.fillStyle=ctx.strokeStyle=color.alternate&&phase%2?p[4]:p[0];
+    ctx.lineWidth=.003;ctx.fill(path);ctx.stroke(path);
+    ctx.save();ctx.clip(path);
+    for(const a of art){
+      ctx.save();ctx.transform(...a.m);
+      a.paths.forEach((path,j)=>{ctx.fillStyle=ink(p,a.ink+j,phase);ctx.fill(path)});
+      ctx.restore();
+    }
+    ctx.restore();
+    if(tile.line){ctx.strokeStyle=p[3];ctx.lineWidth=tile.line/250;ctx.stroke(path)}
+    ctx.restore();
+  });
+  ctx.restore();
+  const texture=weave(fabric);
+  if(!texture.length||!fabric.amount)return;
+  const grain=document.createElement('canvas');grain.width=grain.height=24;
+  const brush=grain.getContext('2d');brush.scale(3,3);
+  for(const [stroke,path] of texture){brush.strokeStyle=stroke;brush.stroke(new Path2D(path))}
+  const pat=ctx.createPattern(grain,'repeat');
+  pat.setTransform(new DOMMatrix().scale(w/24/Math.round(spec.width/(fabric.grain*2)),h/24/Math.round(spec.height/(fabric.grain*2))));
+  ctx.save();ctx.globalAlpha=fabric.amount/130;ctx.fillStyle=pat;ctx.fillRect(0,0,w,h);ctx.restore();
+}
+export function tileCanvas(spec,scale=2){
+  const c=document.createElement('canvas');
+  scale=Math.min(scale,2304/Math.max(spec.width,spec.height));
+  c.width=Math.ceil(spec.width*scale);c.height=Math.ceil(spec.height*scale);
+  drawRepeat(c.getContext('2d'),spec,c.width,c.height);return c;
+}

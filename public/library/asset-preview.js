@@ -1,3 +1,4 @@
+import {sourceStyles} from './source-styles.js';
 import {lhasaHatDefaults} from './lhasa-hat.js';
 import {textileEditors,textileFamily} from './textile-nodes.js';
 import {bookShelfRows,isChineseEdition} from './book-index.js';
@@ -699,12 +700,11 @@ export function createAssetPreview(data){
     const imageLink=`<a class="ap-bookmark-tag" data-primary-tag href="${imageLibraryHref}">图像</a>`;
     const primaryTag=item.kind==='books' || (detailLabel==='图像' && imageTagged)?'':`<span class="ap-bookmark-tag" data-primary-tag>${escape(detailLabel)}</span>`;
     // 以 record_id 反查节点样式：馆藏条目与参数化节点互相可达，无需在记录里写死链接。
-    const nodeLinks=(data.nodes||[]).filter(entry=>entry.record_id&&(entry.record_id===item.record?.id||(entry.id==='yuden'&&item.record?.id==='WW-BUR-003')))
-      .map(entry=>`<a class="ap-bookmark-tag" data-primary-tag href="${assetHref('node-'+entry.id)}">关联节点样式 · ${escape(entry.label.replace(/^\d+\s*/,''))}</a>`).join('');
-    const variantLinks=(data.nodes||[]).flatMap(entry=>(entry.culturalStyles||[])
-      .filter(style=>style.record_id&&style.record_id===item.record?.id)
-      .map(style=>`<a class="ap-bookmark-tag" data-primary-tag href="${assetHref('node-'+entry.id)}?preset=${encodeURIComponent(style.id)}">关联节点样式 · ${escape(style.title)}</a>`)).join('');
-    const attribute=primaryTag+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'')+nodeLinks+variantLinks;
+    const styles=sourceStyles(data.nodes,item.record?.id);
+    const nodeLinks=styles.map(style=>`<a class="ap-bookmark-tag" data-primary-tag href="${escape(style.href)}">关联节点样式 · ${escape(style.title)}</a>`).join('');
+    const styleCards=styles.length?`<template data-source-site><div class="rm-toc-site node-object"><small>节点样式</small>${styles.map(style=>
+      `<a href="${escape(style.href)}">${image(style.cover,'')}<span>${escape(style.title)} ↗</span></a>`).join('')}</div></template>`:'';
+    const attribute=primaryTag+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'')+nodeLinks;
     const locationMap=entryLocationMapHTML({
       regionId:item.record?.source?.regionHref?.split('/').pop(),
       coordinates:item.record?.source?.coordinates,
@@ -752,7 +752,7 @@ export function createAssetPreview(data){
         <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}${names}</h1><div class="ap-downloads">${downloadIcons(item,isModel)}</div></div><div class="mp-asset-links">${attribute}${['mosuo_top_001','mosuo_sash_001'].includes(item.asset?.model)?'<a class="ap-open-editor" href="#/asset/node-waist-band">编辑白色腰带</a>':''}</div></div>
         ${diagram ? `<img class="ap-pattern-diagram" src="${escape(diagram.path)}" alt="${escape(item.title)}示意图" decoding="async">` : ''}
       </header>
-      ${patternText(item.record)}
+      ${styleCards}${patternText(item.record)}
       ${map&&imageCount ? `<div class="ap-located-media ${imageCount===1?'ap-map-pair':'ap-map-sidebar'}"><div>${mediaLayout}</div><aside>${map}</aside></div>` : mediaLayout}
       ${plateDescription(item.record)}
       ${locationMap}

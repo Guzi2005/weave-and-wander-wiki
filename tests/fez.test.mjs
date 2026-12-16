@@ -123,6 +123,9 @@ test('纳乌萨预设、馆藏图和提供机构双向关联，切换时不沿�
   for(const fragment of [record.id,record.media[0].path,recipe.source,'len-naoussa','searchculture','CC BY-NC-ND'])assert.ok(active.includes(fragment),fragment);
   assert.ok(!active.includes('WW-FIT-FEZ'));
   const image=preview.render('asset:'+record.id);
-  assert.ok(image.includes('#/asset/node-fez?preset=naoussa'));
+  const target='#/asset/node-fez?preset=naoussa';
+  assert.ok(image.includes('<small>节点样式</small><a href="'+target+'"><img'));
+  assert.ok(image.includes('fez-naoussa.webp'));
+  assert.ok(links(item).includes(target)&&links(target).includes(item));
   assert.ok(!image.includes('href="#/asset/node-fez"'));
 });

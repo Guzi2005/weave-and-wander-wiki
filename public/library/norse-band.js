@@ -1,3 +1,6 @@
+import {fabricPicker} from '../experience/sansheng/fill.js';
+import {parsePattern} from '../experience/sansheng/recipe.js';
+import {createShelf} from '../experience/shelf-store.js';
 import {recipeMenu,bindRecipe} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {coordinatesFromHeadLocal} from './braid-placement.js';
@@ -52,13 +55,27 @@ export function norsePage(){
 
 export async function mountNorse(root,signal){
   const stage=root.querySelector('[data-portrait]'),menu=root.querySelector('.norse-editor');
-  let params={...norseLooks.fjord},selected='scarf',preset='fjord';
+  let prints=[];
+  try{prints=createShelf().list().filter(r=>r.payload?.schema==='ww-tessellation')}catch{/* offline storage unavailable */}
+  let params={scarfRepeat:5,bandRepeat:12,...norseLooks.fjord},selected='scarf',preset='fjord';
   let head,accessory,viewer,contact,frame,extension=0;
   const pick=menu.querySelector('[data-pick-root]');
   function arm(on){
     pick.setAttribute('aria-pressed',String(on));
     if(on)stage.dataset.pickHead='true';else delete stage.dataset.pickHead;
   }
+  function printChoices(){
+    for(const id of ['scarf','band']){
+      const field=menu.querySelector('#norse-'+id+' fieldset');
+      field.querySelector('.norse-pattern')?.remove();
+      const pattern=params[id+'Pattern'];
+      field.insertAdjacentHTML('beforeend',`<div class="norse-pattern">${fabricPicker(prints,id,pattern)}${pattern?range(id+'Repeat','横向重复',1,32,1):''}</div>`);
+      const label=field.querySelector('[type=color]').closest('label');
+      label.hidden=!!pattern&&id==='band';
+      if(id==='scarf')label.firstChild.textContent=pattern?'卷边色':'布色';
+    }
+  }
+  printChoices();
   function sync(){
     const width=maxPlateWidth(params);
     menu.querySelector('[data-norse=plateWidth]').max=width;
@@ -90,7 +107,7 @@ export async function mountNorse(root,signal){
     accessory.removeFromParent();
     accessory.traverse(mesh=>{
       if(!mesh.isMesh)return;
-      mesh.dispose?.();mesh.geometry.dispose();mesh.material.dispose();
+      mesh.dispose?.();mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.dispose();
     });
     accessory=null;
   }
@@ -121,7 +138,13 @@ export async function mountNorse(root,signal){
     const {layer,enable,look,fabric}=b.dataset;
     if(layer){selected=layer;arm(false);sync();}
     if(enable){params[enable]=!params[enable];edit();}
-    if(look){params={...norseLooks[look]};arm(false);edit(look);}
+    if(look){params={scarfRepeat:5,bandRepeat:12,...norseLooks[look]};printChoices();arm(false);edit(look);}
+    if(b.hasAttribute('data-print')){
+      const key=b.closest('[data-print-target]').dataset.printTarget+'Pattern';
+      if(b.dataset.print)params[key]=parsePattern(prints.find(r=>r.id===b.dataset.print).payload);
+      else delete params[key];
+      printChoices();edit();
+    }
     if(fabric){params.fabric=fabric;edit();}
     if(b===pick)arm(!stage.dataset.pickHead);
   },{signal});
@@ -132,7 +155,10 @@ export async function mountNorse(root,signal){
     if(input.type==='color'&&accessory&&!frame){
       const names={color:['NorseScarf','NorseRolledHem'],bandColor:['NorseTextileBand'],
         metalColor:['NorseSpacers','NorseRods'],cordColor:['NorseThreads']};
-      for(const name of names[key])accessory.getObjectByName(name)?.material.color.set(input.value);
+      for(const name of names[key]){
+        const material=accessory.getObjectByName(name)?.material;
+        if(material&&!material.map)material.color.set(input.value);
+      }
       preset='';sync();viewer?.invalidate();
     }else edit();
   },{signal});

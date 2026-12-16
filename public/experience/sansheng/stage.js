@@ -1,0 +1,182 @@
+import {chain} from './recipe.js';
+import {point,vertex} from './symmetry.js';
+import {layout,tileCanvas,instances} from './render.js';
+
+const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+const round=v=>Math.round(v*1000)/1000;
+export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
+  const ctx=canvas.getContext('2d'),pointers=new Map();
+  let zoom=1,dx=0,dy=0,mode='pan',smooth=true,drag=null,pinch=null,raf=0;
+  let spec,tile,paths=[],w,h,ox,oy,sx,sy;
+  function refresh(rebuild=true){
+    if(rebuild)tile=null;
+    if(!raf)raf=requestAnimationFrame(paint);
+  }
+  function paint(){
+    raf=0;
+    const recipe=read();
+    if(!tile){
+      spec=layout(recipe);tile=tileCanvas(spec,Math.max(2,zoom*1.4));
+    }
+    const ratio=Math.min(2.5,devicePixelRatio||1);
+    w=canvas.clientWidth;h=canvas.clientHeight;
+    if(!w||!h)return;
+    canvas.width=Math.ceil(w*ratio);canvas.height=Math.ceil(h*ratio);
+    ctx.scale(ratio,ratio);
+    const {d,stride,width,height,color,contour}=spec;
+    sx=width/stride*zoom;sy=height/d.h*zoom;
+    ox=w/2+dx-d.s[0]*sx;oy=h/2+dy-(d.band?.5:d.s[1])*sy;
+    const p=ctx.createPattern(tile,'repeat');
+    p.setTransform(new DOMMatrix().translate(ox,oy).scale(width*zoom/tile.width,height*zoom/tile.height));
+    ctx.fillStyle=p;
+    if(d.band)ctx.fillRect(0,oy,w,height*zoom);
+    else ctx.fillRect(0,0,w,h);
+    scaleLabel.textContent=Math.round(zoom*100)+'%';
+    paths=[];
+    if(mode==='pan')return;
+    ctx.save();ctx.translate(ox,oy);ctx.scale(sx,sy);
+    const path=new Path2D(contour);
+    ctx.lineWidth=3/sx;ctx.strokeStyle='#102c34';ctx.stroke(path);
+    ctx.lineWidth=1.5/sx;ctx.strokeStyle='white';ctx.stroke(path);ctx.restore();
+    function marker(v,kind,data,small=false){
+      const x=ox+sx*v[0],y=oy+sy*v[1];
+      paths.push({x,y,kind,...data});
+      ctx.beginPath();ctx.arc(x,y,small?4:6,0,2*Math.PI);
+      ctx.fillStyle=small?'#fac752':'#ffffff';ctx.fill();ctx.strokeStyle='#193c39';ctx.lineWidth=1.7;ctx.stroke();
+      if(kind==='new'){
+        ctx.fillStyle='#17473f';ctx.fillRect(x-3,y-.8,6,1.6);ctx.fillRect(x-.8,y-3,1.6,6);
+      }
+    }
+    if(mode==='edge'){
+      const {tile}=chain(recipe);
+      d.edges.forEach((e,i)=>{
+        if(e.locked)return;
+        const at=t=>marker(vertex(e,t,0,d.radius),'new',{edge:i,t});
+        if(!tile.edges.some(k=>k.edge===i||k.edge===e.pair))at(e.pair===i?.25:.5);
+      });
+      tile.edges.forEach((k,i)=>{
+        const e=d.edges[k.edge];
+        if(e.pair>=0)marker(vertex(d.edges[e.pair],e.reverse?1-k.t:k.t,-k.bend,d.radius),'edge',{i,pair:true},true);
+        marker(vertex(e,k.t,k.bend,d.radius),'edge',{i});
+      });
+    }else if(mode==='draw'){
+      const src=instances(recipe).find(a=>a.n.id===focus().id);
+      if(!src||src.n.kind!=='custom')return;
+      src.n.points.forEach(([x,y],i)=>{
+        const [a,b]=point(src.m,[x*100,y*100]);
+        marker([d.s[0]+a*d.radius/100,d.s[1]+b*d.radius/100],'draw',{i,m:src.m});
+      });
+    }else if(mode==='pose'){
+      const n=focus();
+      const src=instances(recipe,n.id).find(a=>a.n.id===n.id);
+      if(!src)return;
+      const [a,b]=point(src.m,[n.x,n.y]);
+      marker([d.s[0]+a*d.radius/100,d.s[1]+b*d.radius/100],'pose',{m:src.m});
+    }
+  }
+  const xy=e=>{const rect=canvas.getBoundingClientRect();return [e.clientX-rect.left,e.clientY-rect.top]};
+  function zoomAt(z,x=w/2,y=h/2){
+    z=clamp(z,.2,10);
+    dx=x-w/2+(dx+w/2-x)*z/zoom;dy=y-h/2+(dy+h/2-y)*z/zoom;zoom=z;refresh();
+  }
+  function fit(edit){
+    const {d,tile}=layout(read());
+    dx=dy=0;
+    zoom=1;
+    if(edit){
+      const xs=d.edges.map(e=>Math.abs(e.p[0]-d.s[0]));
+      const ys=d.edges.map(e=>Math.abs(e.p[1]-(d.band?.5:d.s[1])));
+      const maxX=Math.max(...xs,d.radius*1.6),maxY=Math.max(...ys,d.radius*1.6);
+      zoom=clamp(.35*Math.min(canvas.clientWidth/maxX,canvas.clientHeight/maxY*100/tile.aspect)/tile.period,.2,10);
+    }
+    refresh();
+  }
+  function project(x,y,e){
+    const u=(x-ox)/sx-e.p[0],v=(y-oy)/sy-e.p[1];
+    return [(u*e.ny-v*e.nx)/e.length,(e.nx*u+e.ny*v)/spec.d.radius];
+  }
+  function hit(x,y){
+    const hit=paths.findLast(p=>Math.hypot(x-p.x,y-p.y)<13);
+    if(hit||mode!=='edge')return hit;
+    const {edges,radius}=spec.d;
+    for(const [i,e] of edges.entries()){
+      const [t,b]=project(x,y,e);
+      if(!e.locked&&t>.04&&t<.96&&Math.abs(b)*radius*Math.min(sx,sy)<10)return {kind:'new',edge:i,t};
+    }
+  }
+  function two(){
+    const [[x,y],[u,v]]=pointers.values();
+    return [Math.hypot(x-u,y-v)||1,(x+u)/2,(y+v)/2];
+  }
+  function done(){
+    if(drag?.before)commit(drag.before);
+    drag=null;
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(e.button>1||!spec)return;
+    const [x,y]=xy(e);
+    canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[x,y]);
+    if(pointers.size>1){done();pinch=two();return}
+    const target=e.button===0&&hit(x,y);
+    if(!target){drag={kind:'pan',x,y,dx,dy};return}
+    const before=structuredClone(read());
+    drag={...target,before};
+    if(target.kind==='new'){
+      const {tile}=chain(read());
+      if(tile.edges.length>=32){notify('最多 32 个轮廓点');drag=null;return}
+      const {edge,t}=target,e=spec.d.edges[edge];
+      const v=e.pair===edge?Math.min(.46,t,1-t):t;
+      drag={kind:'edge',before,i:tile.edges.length,pair:e.pair===edge&&t>.5};
+      tile.edges.push({edge,t:round(v),bend:0,smooth});refresh();
+    }
+  },{signal});
+  canvas.addEventListener('pointermove',e=>{
+    const [x,y]=xy(e);
+    if(!pointers.has(e.pointerId)){
+      canvas.style.cursor=spec&&hit(x,y)?'crosshair':'grab';return;
+    }
+    pointers.set(e.pointerId,[x,y]);
+    if(pointers.size>=2){
+      const [r,u,v]=two();
+      if(pinch){dx+=u-pinch[1];dy+=v-pinch[2];zoomAt(zoom*r/pinch[0],u,v)}
+      pinch=[r,u,v];return;
+    }
+    if(!drag)return;
+    if(drag.kind==='pan'){dx=drag.dx+x-drag.x;dy=drag.dy+y-drag.y;refresh(false);return}
+    const {d}=spec;
+    if(drag.kind==='edge'){
+      const k=chain(read()).tile.edges[drag.i],e=d.edges[k.edge];
+      const [t,b]=project(x,y,drag.pair?d.edges[e.pair]:e);
+      k.t=round(clamp(drag.pair&&e.reverse?1-t:t,.04,e.pair===k.edge?.46:.96));
+      k.bend=round(clamp(drag.pair?-b:b,e.pair<0?0:-.5,.5));
+    }else{
+      const u=((x-ox)/sx-d.s[0])/d.radius,v=((y-oy)/sy-d.s[1])/d.radius,n=focus();
+      const [a,b,c,f,i,j]=drag.m,det=a*f-b*c,xx=100*u-i,yy=100*v-j;
+      const localX=clamp((f*xx-c*yy)/det,-100,100),localY=clamp((a*yy-b*xx)/det,-100,100);
+      if(drag.kind==='draw')n.points[drag.i]=[round(localX/100),round(localY/100)];
+      else{n.x=Math.round(localX);n.y=Math.round(localY)}
+    }
+    refresh();
+  },{signal});
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{
+    if(!pointers.delete(e.pointerId))return;
+    if(pointers.size<2)pinch=null;
+    if(!pointers.size)done();
+  },{signal});
+  canvas.addEventListener('wheel',e=>{
+    e.preventDefault();zoomAt(zoom*Math.exp(-e.deltaY*(e.deltaMode?.05:.0018)),...xy(e));
+  },{passive:false,signal});
+  canvas.addEventListener('contextmenu',e=>{
+    e.preventDefault();
+    const p=hit(...xy(e));
+    if(p?.kind==='edge'){
+      const before=structuredClone(read());chain(read()).tile.edges.splice(p.i,1);commit(before);
+    }else if(p?.kind==='draw'&&focus().points.length>3){
+      const before=structuredClone(read());focus().points.splice(p.i,1);commit(before);
+    }
+  },{signal});
+  const observer=new ResizeObserver(()=>refresh(false));observer.observe(canvas);
+  signal.addEventListener('abort',()=>{observer.disconnect();cancelAnimationFrame(raf)},{once:true});
+  return {refresh,mode:()=>mode,setMode(next,reset=true){mode=next;if(reset)fit(next!=='pan');else refresh()},
+    smooth(v){smooth=v},zoom(factor){if(factor)zoomAt(zoom*factor);else fit(false)}};
+}

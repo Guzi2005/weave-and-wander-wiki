@@ -45,11 +45,14 @@ export function skirtDrawer({skirt,open,selected,paletteOptions,page='layer'}){
     <section class="xp-control-group" data-drawer-page="layer" data-tone="pleat">
     ${numberControl('层高权重','height',l.height,1,100,.1)}${numberControl('褶数','pleats',l.pleats,0,160)}${numberControl('褶深 / cm','depth',l.depth,.2,4,.01)}</section>
     <section class="xp-control-group" data-drawer-page="pattern" data-tone="pattern">
+    ${paletteOptions('print',i)}
+    ${l.pattern?`<button type="button" data-sync-print aria-pressed="${!!l.syncPleats}">按褶数排布</button>
+      ${numberControl(l.syncPleats?'每组褶数':'水平重复','repeat',l.repeat,1,32)}`:`
     ${choice('条带方向','direction',[['vertical','竖向'],['horizontal','横向'],['both','混合']],l.direction,i)}
     ${numberControl('条带重复','repeat',l.repeat,1,32)}
     <div class="xp-layer-color"><label>单色<input type="color" title="使用单色替换主体色卡" data-solid-color value="${l.palette.stripes[0].color}"></label>${paletteOptions('palette',i)}</div>
     ${stripeRows(l.palette,'palette')}
-    <div data-trim-controls${l.direction==='both'?'':' hidden'}><span>饰边</span>${paletteOptions('trim',i)}${stripeRows(l.trim,'trim')}</div>
+    <div data-trim-controls${l.direction==='both'?'':' hidden'}><span>饰边</span>${paletteOptions('trim',i)}${stripeRows(l.trim,'trim')}</div>`}
     <canvas class="xp-layer-strip" data-strip="${i}" width="420" height="60" aria-label="第 ${i+1} 层条带预览"></canvas></section>
     <div class="xp-layer-actions" data-drawer-page="layer"><button data-move="${i}" data-delta="-1" ${i===0?'disabled':''} aria-label="上移" title="上移">${toolIcon('ArrowUp')}</button><button data-move="${i}" data-delta="1" ${i===skirt.layers.length-1?'disabled':''} aria-label="下移" title="下移">${toolIcon('ArrowDown')}</button><button data-remove-layer="${i}" ${skirt.layers.length===1?'disabled':''} aria-label="移除" title="移除">${toolIcon('Trash2')}</button></div></fieldset>`).join('');
   return `<nav class="xp-drawer-bookmarks" aria-label="裙装参数分组">${Object.entries(drawerPages).map(([key,label])=>`<button type="button" data-bookmark="${key}" aria-label="${label}" title="${label}" aria-controls="skirt-inspector" aria-expanded="${open&&page===key}">${toolIcon(bookmarkIcons[key])}</button>`).join('')}</nav>

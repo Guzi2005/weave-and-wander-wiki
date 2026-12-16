@@ -1,3 +1,4 @@
+import {parsePattern} from './sansheng/recipe.js';
 import {parseColorSet} from './swatches.js';
 import {parsePalette} from './skirt-model.js';
 import {parseBead} from './beads/recipe.js';
@@ -8,6 +9,7 @@ import {validateProject} from './plaid/weave.js';
 const recipes=new Map([
   ['ww-color-set',['swatches','palette',parseColorSet]],
   ['ww-stripe-palette',['palette','palette',parsePalette]],
+  ['ww-tessellation',['sansheng','drawing',parsePattern]],
   ['ww-plaid',['plaid','drawing',p=>({schema:p.schema,version:1,project:validateProject(p.project)})]],
   ['ww-bead-material',['material-lab','drawing',p=>({schema:p.schema,version:1,bead:parseBead(p.bead)})]]
 ]);

@@ -1,3 +1,4 @@
+import {fillCloth} from '../experience/sansheng/fill.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {createVeil,ringPoint,scarfFabrics} from './norse-cloth.js';
 export {scarfFabrics};
@@ -15,21 +16,23 @@ export const norseLooks={
 const tau=Math.PI*2,up=new T.Vector3(0,1,0);
 
 function textile(p){
-  const geo=new T.BufferGeometry(),v=[],colors=[],indices=[];
-  const cols=144;
+  const geo=new T.BufferGeometry(),v=[],colors=[],indices=[],uv=[];
+  const cols=144,stride=cols+1;
   const cross=[[-1,0],[-1,.67],[-.93,.96],[-.79,1],[0,1.12],[.79,1],[.93,.96],[1,.67],[1,0],[-1,0]];
   for(let j=0;j<cross.length;j++){
     const [t,r]=cross[j];
-    for(let i=0;i<cols;i++){
+    for(let i=0;i<=cols;i++){
       const a=i*tau/cols;
       const point=ringPoint(p,a,t*p.bandWidth/2,p.base+p.bandDepth*r);
       const tone=(.82+.18*r+.08*Math.cos(a+.7))*(j===2||j===6?1.23:1);
       v.push(...point.toArray());colors.push(tone,tone,tone);
-      if(!j)continue;
-      const k=j*cols+i,l=j*cols+(i+1)%cols;
-      indices.push(k-cols,k,l,l,l-cols,k-cols);
+      uv.push(i/cols,(t+1)/2);
+      if(!j||i===cols)continue;
+      const k=j*stride+i,l=k+1;
+      indices.push(k-stride,k,l,l,l-stride,k-stride);
     }
   }
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   geo.setAttribute('position',new T.Float32BufferAttribute(v,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geo.setIndex(indices);geo.computeVertexNormals();
@@ -112,6 +115,20 @@ function hardware(p){
   return group;
 }
 
+function printOn(mesh,pattern,repeat,band){
+  if(!pattern||typeof document==='undefined')return;
+  const canvas=document.createElement('canvas');
+  canvas.width=band?2048:1024;
+  canvas.height=band?164:1024;
+  fillCloth(canvas.getContext('2d'),pattern,repeat,canvas.width,canvas.height,band);
+  const map=new T.CanvasTexture(canvas);
+  map.colorSpace=T.SRGBColorSpace;
+  map.anisotropy=4;
+  if(band)map.wrapS=T.RepeatWrapping;
+  mesh.material.map=map;
+  mesh.material.color.set('#ffffff');
+}
+
 export function buildNorseBand(options={},contact){
   const p={...norseDefaults,...options};
   if(options.edge==null&&Number.isFinite(options.size))p.edge=1.62*options.size;
@@ -122,10 +139,15 @@ export function buildNorseBand(options={},contact){
   group.name='NorseHeadwear';
   if(p.scarf){
     const veil=createVeil(p,contact);
+    printOn(veil.mesh,p.scarfPattern,p.scarfRepeat??5,false);
     group.add(veil.mesh);
     group.userData.advanceCloth=veil.advance;
   }
-  if(p.band)group.add(textile(p));
+  if(p.band){
+    const band=textile(p);
+    printOn(band,p.bandPattern,p.bandRepeat??12,true);
+    group.add(band);
+  }
   if(p.metal)group.add(hardware(p));
   return group;
 }

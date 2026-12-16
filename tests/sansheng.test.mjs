@@ -1,0 +1,129 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {handleAccounts} from '../cloud/accounts.mjs';
+import {accounts} from '../lib/accounts.mjs';
+import {packRecipe,unpackRecipe} from '../public/experience/recipe-node.js';
+import {defaultSkirt,parseSkirt,exportSkirtSvg} from '../public/experience/skirt-model.js';
+import {rules,domain,edgeKnots,vertex,point} from '../public/experience/sansheng/symmetry.js';
+import {chain,compile,syntax,parsePattern,patternPreset,titles} from '../public/experience/sansheng/recipe.js';
+import {instances,layout,patternSvg} from '../public/experience/sansheng/render.js';
+import {repeatCount} from '../public/experience/sansheng/fill.js';
+import {insert,removeNode,setWire} from '../public/experience/sansheng/graph.js';
+
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} ≠ ${b}`);
+test('三生万物 · 七种带纹与十七种平面群的单元面积、变换和接边',()=>{
+  const counts=[1,2,2,2,2,4,4, 1,2,2,4,2,4,4,4,8,6,12,12,4,8,8,12,24];
+  assert.deepEqual(rules.map(([rule])=>domain(rule).group.length),counts);
+  for(const [rule] of rules){
+    const d=domain(rule),r=patternPreset(),{tile}=chain(r);
+    tile.rule=rule;
+    const area=d.edges.reduce((sum,{p,q})=>sum+p[0]*q[1]-p[1]*q[0],0)/2;
+    near(area*d.group.length,d.h);
+    for(const [a,b,c,f] of d.group)near(Math.abs(a*f-b*c),1);
+    for(const [i,e] of d.edges.entries()){
+      if(e.pair<0){assert.ok(d.band);continue}
+      const other=d.edges[e.pair];
+      assert.equal(other.pair,i);
+      tile.edges=[{edge:i,t:.23,bend:.21,smooth:true}];
+      if(e.locked){assert.throws(()=>parsePattern(r),/镜轴/);continue}
+      const k=edgeKnots(d,tile.edges,e.pair).find(k=>k.bend<0);
+      const goal=vertex(e,.23,.21,d.radius);
+      const mate=vertex(other,k.t,k.bend,d.radius);
+      // The neighbour sends both endpoints and the curved control point back.
+      const same=([x,y],[u,v])=>Math.hypot(x-u,y-v)<1e-6;
+      assert.ok(d.group.some(m=>{
+        const [x,y]=point(m,e.reverse?other.q:other.p);
+        const tx=e.p[0]-x,ty=e.p[1]-y;
+        if(!same([tx,ty],[Math.round(tx),d.band?0:Math.round(ty/d.h)*d.h]))return false;
+        const transform=p=>{const [a,b]=point(m,p);return [a+tx,b+ty]};
+        return same(transform(e.reverse?other.p:other.q),e.q)&&same(transform(mate),goal);
+      }),rule+' 边 '+i);
+      assert.doesNotMatch(patternSvg(r),/NaN|Infinity/);
+    }
+  }
+});
+
+test('三生万物 · 语法、可移植节点、裙片和矢量平铺同步',()=>{
+  titles.forEach((name,i)=>{
+    const payload=patternPreset(i),node=packRecipe({name,payload});
+    assert.deepEqual(unpackRecipe(node),{name,kind:'drawing',payload});
+    assert.deepEqual(compile(syntax(payload)),payload);
+    const design=defaultSkirt(),layer=design.layers[0];
+    Object.assign(layer,{pattern:payload,syncPleats:true,repeat:2,pleats:40});
+    const result=parseSkirt(design);
+    assert.equal(repeatCount(result.layers[0]),20);
+    assert.deepEqual(result.layers[0].pattern,payload);
+    assert.match(exportSkirtSvg(result),/<pattern id="print0"/);
+  });
+  const r=patternPreset(),{color}=chain(r);
+  Object.assign(color,{cycle:3,step:1});
+  assert.equal(layout(r).width,chain(r).tile.period*3);
+  color.palette[0]='"><script>';
+  assert.throws(()=>patternSvg(r));
+  assert.throws(()=>compile('alert(1)'));
+});
+
+test('三生万物 · 分支复用、复制与回接，拒绝环和过度展开',()=>{
+  const base=patternPreset();
+  const [copy,id]=insert(base,'n1','duplicate');
+  assert.equal(instances(copy).length,2);
+  assert.equal(instances(base).length,1);
+  assert.throws(()=>setWire(copy,id,id,0),/循环/);
+  assert.throws(()=>setWire(copy,'n2','n1',0),/类型/);
+  const linked=setWire(copy,'n0',id,0);
+  assert.equal(instances(linked)[1].n.id,'n0');
+  const [single]=removeNode(linked,chain(linked).tile.inputs[0]);
+  assert.equal(instances(single).length,1);
+  const [ring,ringId]=insert(base,'n0','radial');
+  const [rings,outer]=insert(ring,ringId,'radial');
+  assert.equal(instances(rings).length,25);
+  assert.throws(()=>insert(rings,outer,'radial'),/48/);
+});
+
+test('公共图谱 · 本地读取、云端发布与派生、匿名隔离及作者撤回',async t=>{
+  const local=accounts(':memory:');
+  t.after(()=>local.close());
+  assert.deepEqual(await local.patterns({headers:{},method:'GET'}),[200,{more:false,rows:[]}]);
+  const sqlite=new DatabaseSync(':memory:');
+  t.after(()=>sqlite.close());
+  sqlite.exec(readFileSync(new URL('../cloud/accounts.sql',import.meta.url),'utf8'));
+  const db={prepare(sql){
+    const q=sqlite.prepare(sql);
+    const stmt=(...args)=>({bind:stmt,first:()=>q.get(...args),run:()=>q.run(...args),all:()=>({results:q.all(...args)})});
+    return stmt();
+  }};
+  const origin='https://example.test';
+  const send=async(method,user='',data,site=origin)=>{
+    const res=await handleAccounts(new Request(origin+'/api/auth/patterns',{
+      method,headers:{origin:site,'Content-Type':'application/json',cookie:'ww_session='+user.repeat(64)},
+      body:JSON.stringify(data)
+    }),db);
+    return [res.status,await res.json()];
+  };
+  for(const id of ['a','b']){
+    sqlite.prepare("INSERT INTO users(id,email,salt,hash) VALUES(?,?,'','')").run(id,id+'@example.test');
+    sqlite.prepare("INSERT INTO account_profiles VALUES(?,?,'','')").run(id,'织工'+id);
+    sqlite.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(id.repeat(64)).digest('hex'),id,Date.now()+60000);
+  }
+  const design={name:'青花',payload:patternPreset()};
+  assert.equal((await send('POST','',design))[0],401);
+  assert.equal((await send('POST','a',design,'https://other.test'))[0],403);
+  assert.equal((await send('POST','a',{name:'坏配方'}))[0],422);
+  const [status,{id}]=await send('POST','a',design);
+  assert.equal(status,201);
+  assert.equal((await send('POST','a',design))[0],409);
+  const [row]=(await send('GET'))[1].rows;
+  assert.equal(row.author,'织工a');
+  assert.equal(row.canRemove,false);
+  assert.ok(!('owner' in row)&&!('email' in row));
+  assert.equal((await send('POST','b',{name:'新花',parent:id,payload:patternPreset(1)}))[0],201);
+  const child=(await send('GET','b'))[1].rows.find(r=>r.parent===id);
+  assert.equal(child.original,design.name);
+  assert.equal(child.canRemove,true);
+  assert.equal((await send('DELETE','b',{id}))[0],404);
+  assert.equal((await send('DELETE','a',{id}))[0],200);
+  assert.equal((await send('GET'))[1].rows.length,1);
+});

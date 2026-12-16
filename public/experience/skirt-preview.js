@@ -198,7 +198,7 @@ export function mountSkirtPreview(host,initial){
     }
   }
   function paint(p,layer){
-    const key=JSON.stringify([layer.palette,layer.trim,layer.direction,layer.repeat]);
+    const key=JSON.stringify([layer.palette,layer.trim,layer.direction,layer.repeat,layer.pattern,layer.syncPleats,layer.pleats]);
     if(key===p.paintKey)return;
     const image=p.mesh.material.map.image;
     paintLayer(image.getContext('2d'),layer,image.width,image.height);

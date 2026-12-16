@@ -1,3 +1,4 @@
+import {patterns} from './continuous-patterns.mjs';
 import {validMarks} from '../public/library/section-marks.js';
 import {parseLibraryItem} from '../public/experience/beads/recipe.js';
 export const accessSchema=`CREATE TABLE IF NOT EXISTS admin_grants(uid TEXT PRIMARY KEY REFERENCES users(id), grants TEXT NOT NULL);
@@ -513,6 +514,17 @@ export async function beadLibrary(query,token,method,input){
 
 async function route(request, db, contributions) {
   const {pathname} = new URL(request.url);
+  if(pathname==='/api/auth/patterns'){
+    const input=request.method==='GET'?null:await readBody(request,32768);
+    const query=async(sql,args,mode='get')=>{
+      const stmt=db.prepare(sql);
+      if(mode==='run')return stmt.run();
+      const bound=stmt.bind(...args);
+      return mode==='all'?(await bound.all()).results:bound.first();
+    };
+    const page=Number(new URL(request.url).searchParams.get('page'));
+    return reply(...await patterns(query,await currentAccount(request,db),request.method,input,page));
+  }
   if(pathname==='/api/bead-library'){
     const input=request.method==='GET'?null:await readBody(request,8192);
     await db.prepare(beadLibrarySchema).run();

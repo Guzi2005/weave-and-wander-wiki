@@ -1,3 +1,5 @@
+import {parsePattern} from './sansheng/recipe.js';
+import {fillCloth,clothSvg,repeatCount} from './sansheng/fill.js';
 // Independent workshop format: layer geometry and ordered strip palettes.
 export const hexColor=value=>typeof value==='string'&&/^#[\da-f]{6}$/i.test(value);
 export function parsePalette(input){
@@ -78,7 +80,8 @@ export function parseSkirt(input){
     if(!l||!['vertical','horizontal','both'].includes(l.direction))throw Error('条带方向无效');
     if(!Number.isInteger(l.pleats)||!Number.isInteger(l.repeat))throw Error('褶数和重复次数需为整数');
     if(l.pleats!==0&&l.pleats<8)throw Error('褶数需为 0（平顺）或 8–160');
-    return {height:number(l.height,1,100,'层高'),pleats:number(l.pleats,0,160,'褶数'),depth:number(l.depth,.2,4,'褶深'),direction:l.direction,repeat:number(l.repeat,1,32,'重复次数'),palette:parsePalette(l.palette),trim:parsePalette(l.trim)};
+    return {height:number(l.height,1,100,'层高'),pleats:number(l.pleats,0,160,'褶数'),depth:number(l.depth,.2,4,'褶深'),direction:l.direction,repeat:number(l.repeat,1,32,'重复次数'),palette:parsePalette(l.palette),trim:parsePalette(l.trim),
+      ...(l.pattern?{pattern:parsePattern(l.pattern),syncPleats:l.syncPleats===true}:{})};
   })};
 }
 export function layerRanges(design){let offset=0;const total=design.layers.reduce((s,l)=>s+l.height,0);return design.layers.map(l=>{const start=offset/total;offset+=l.height;return [start,offset/total];});}
@@ -160,6 +163,7 @@ export function paintStripes(ctx,palette,x,y,w,h,vertical=true,repeats=1){
   for(let rep=0;rep<repeats;rep++){let cursor=0;for(const stripe of palette.stripes){const start=(rep+cursor/total)/repeats;cursor+=stripe.weight;const end=(rep+cursor/total)/repeats;ctx.fillStyle=stripe.color;ctx.fillRect(x+(vertical?w*start:0),y+(vertical?0:h*start),vertical?w*(end-start)+.5:w,vertical?h:h*(end-start)+.5);}}
 }
 export function paintLayer(ctx,layer,width,height){
+  if(layer.pattern)return fillCloth(ctx,layer.pattern,repeatCount(layer),width,height);
   paintStripes(ctx,layer.palette,0,0,width,height,layer.direction!=='horizontal',layer.repeat);
   if(layer.direction==='both')paintStripes(ctx,layer.trim,0,height*.78,width,height*.22,false,1);
 }
@@ -182,8 +186,9 @@ export function exportSkirtSvg(input){
   layerRanges(design).forEach(([start,end],i)=>{
     const layer=design.layers[i],y=24+start*672,h=(end-start)*672;
     parts.push(`<g id="layer-${i+1}" data-pleats="${layer.pleats}">`);
-    bands(layer.palette,30,y,940,h,layer.direction!=='horizontal',layer.repeat);
-    if(layer.direction==='both')bands(layer.trim,30,y+h*.78,940,h*.22,false,1);
+    if(layer.pattern)parts.push(clothSvg(layer,'print'+i,30,y,940,h));
+    else bands(layer.palette,30,y,940,h,layer.direction!=='horizontal',layer.repeat);
+    if(!layer.pattern&&layer.direction==='both')bands(layer.trim,30,y+h*.78,940,h*.22,false,1);
     const lines=Array.from({length:Math.max(0,layer.pleats-1)},(_,j)=>`M${fmt(30+940*(j+1)/layer.pleats)} ${fmt(y)}v${fmt(h)}`).join('');
     parts.push(`<path d="${lines}" fill="none" stroke="#ffffff" stroke-opacity=".4"/><rect x="30" y="${fmt(y)}" width="940" height="${fmt(h)}" fill="none" stroke="#243e38"/></g>`);
   });
