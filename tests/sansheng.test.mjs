@@ -14,6 +14,25 @@ import {instances,layout,patternSvg} from '../public/experience/sansheng/render.
 import {repeatCount} from '../public/experience/sansheng/fill.js';
 import {insert,removeNode,setWire} from '../public/experience/sansheng/graph.js';
 
+test('三生万物 · 四猫排布、折尾单猫与旧版原型兼容',()=>{
+  const recipe=patternPreset(titles.indexOf('安第斯猫纹'));
+  const {color,tile}=chain(recipe);
+  assert.equal(tile.aspect,85);
+  const cat=specimen('cats');
+  assert.ok(cat.note.includes('待考'));
+  assert.ok(readFileSync(new URL('../public/experience/sansheng/sources/'+cat.image,import.meta.url)).length>1000);
+  const svg=patternSvg(recipe);
+  for(const hex of cat.palette)assert.ok(svg.includes(hex));
+  color.palette[1]='#010203';
+  assert.notEqual(color.palette[1],cat.palette[1]);
+  recipe.nodes[0].kind='cat';
+  assert.equal(layout(recipe).tileArt[0].paths.length*4,layout(patternPreset(collection.length)).tileArt[0].paths.length);
+  assert.deepEqual(compile(syntax(recipe)),recipe);
+  recipe.nodes[0].kind='flag';
+  delete recipe.nodes[0].detail;
+  assert.deepEqual(parsePattern(recipe),recipe);
+});
+
 test('三生万物 · 馆藏图谱的原图、参数边界与旧配方兼容',()=>{
   assert.equal(collection.length,7);
   assert.equal(new Set(collection.map(s=>s.object)).size,6);

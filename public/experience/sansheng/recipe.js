@@ -1,4 +1,4 @@
-import {collection,specimen} from './collection.js';
+import {presets,specimen,singleCat} from './collection.js';
 import {domain,rules} from './symmetry.js';
 
 export const colors=[
@@ -8,7 +8,7 @@ export const colors=[
   ['春水','#eee8cc','#31746a','#e6a15f','#b24a33','#173c3b'],
   ['靛蓝','#182041','#48719c','#a8c9d4','#faebca','#b44b44']
 ];
-export const motifs={...Object.fromEntries(collection.map(s=>[s.kind,s.title])),bud:'石榴',leaf:'卷叶',diamond:'菱花',star:'八芒',petal:'水滴',cross:'十字',flag:'风旗',custom:'自绘'};
+export const motifs={...Object.fromEntries(presets.map(s=>[s.kind,s.title])),[singleCat.kind]:singleCat.title,bud:'石榴',leaf:'卷叶',diamond:'菱花',star:'八芒',petal:'水滴',cross:'十字',custom:'自绘'};
 export const fabrics={paper:'平涂',linen:'亚麻',silk:'绸缎',twill:'斜纹'};
 export const operators={motif:'原型',pose:'变换',radial:'环列',merge:'叠合',tile:'连续',color:'配色',fabric:'材质',out:'成品'};
 export const ports={motif:[],pose:['shape'],radial:['shape'],merge:['shape','shape'],tile:['shape'],color:['plane'],fabric:['color'],out:['fabric']};
@@ -26,7 +26,7 @@ export function makeNode(op,id,inputs=[]){
 }
 export function patternPreset(index=0){
   const nodes=[],add=(op,inputs,params)=>nodes.push({...makeNode(op,'n'+nodes.length,inputs),...params});
-  const {rule='p1',kind,period,aspect=100,palette,cloth}=collection[index];
+  const {rule='p1',kind,period,aspect=100,palette,cloth}=presets[index];
   add('motif',[],{kind,detail:100});
   add('pose',['n0'],{});
   add('tile',['n1'],{rule,period,aspect,line:0});
@@ -35,7 +35,7 @@ export function patternPreset(index=0){
   add('out',['n4'],{});
   return {schema:'ww-tessellation',version:1,nodes};
 }
-export const titles=collection.map(s=>s.title);
+export const titles=presets.map(s=>s.title);
 export function chain(recipe){
   const byId=new Map(recipe.nodes.map(n=>[n.id,n]));
   const out=recipe.nodes.find(n=>n.op==='out'),fabric=byId.get(out.inputs[0]),color=byId.get(fabric.inputs[0]),tile=byId.get(color.inputs[0]);
@@ -58,7 +58,7 @@ function readNode(raw){
   const take=(key,lo,hi,int)=>n[key]=num(raw[key],lo,hi,int);
   switch(op){
     case 'motif':
-      requireValue(typeof raw.kind==='string'&&Object.hasOwn(motifs,raw.kind));
+      requireValue(typeof raw.kind==='string'&&(Object.hasOwn(motifs,raw.kind)||raw.kind==='flag'));
       n.kind=raw.kind;take('ink',1,4,true);
       if(specimen(n.kind))n.detail=num(raw.detail??100,65,120,true);
       requireValue(Array.isArray(raw.points)&&raw.points.length>=3&&raw.points.length<=32);

@@ -97,6 +97,9 @@
 .ss-side .ss-row h3{margin:0 auto 0 0}
 .ss-grid.ss-motifs{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:12px}
 .xp[data-app=sansheng] .ss-grid.ss-motifs button{padding:8px}
+.xp[data-app=sansheng] .ss-side button[data-restore]{display:flex;align-items:center;gap:12px;width:100%;padding:5px 6px;margin-bottom:6px;font-size:14px}
+.ss-side [data-restore] svg{width:46%;pointer-events:none}
+.ss-side [data-restore][aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--indigo)}
 .ss-inks i{width:100%;height:29px}
 .xp[data-app=sansheng] .ss-grid.ss-inks button[aria-pressed=true],.xp[data-app=sansheng] .ss-grid.ss-palettes button[aria-pressed=true]{box-shadow:inset 0 -2px var(--indigo)}
 .ss-palette{display:flex;gap:3px;margin-bottom:16px}

@@ -11,8 +11,17 @@ export const collection=[
   {object:314528,number:'1982.365',kind:'steps',title:'阶梯菱纹带',part:'腰间横带',place:'秘鲁 · 印加',date:'1460–1540 年',cloth:'菱纹束腰衣',rule:'f1',period:135,aspect:116,palette:['#99332d','#dcaf5e','#32252a','#eee0bb','#95322b'],tune:'花心直径'},
   {...silk,kind:'octagon',title:'八角格花边',part:'团花上下边饰',rule:'f1',period:266,aspect:50,palette:['#f0c8a3','#a32c45','#5d547a','#c27452','#656651'],tune:'花瓣大小'}
 ];
-export const sourceUrl=item=>'https://www.metmuseum.org/art/collection/search/'+item.object;
-export const specimen=kind=>collection.find(s=>s.kind===kind);
+// The supplied crop has a matching wider reproduction, but no verified accession.
+export const cats={
+  kind:'cats',title:'安第斯猫纹',part:'双色脚尖与折尾 · 上下反向',cloth:'四猫织物',
+  image:'andean-cats.png',credit:'带边饰转载图',note:'作者、年代与产地待考',
+  url:'https://www.pinterest.com/pin/426505027203477992/',
+  period:332,aspect:85,palette:['#d5354f','#e5e149','#52393a','#fdfdfc','#6387c4'],tune:'眼睛大小'
+};
+export const singleCat={...cats,kind:'cat',title:'折尾单猫',period:166};
+export const presets=[...collection,cats];
+export const sourceUrl=item=>item.url||'https://www.metmuseum.org/art/collection/search/'+item.object;
+export const specimen=kind=>kind===singleCat.kind?singleCat:presets.find(s=>s.kind===kind);
 
 // Construct the repeated features with a common path vocabulary for SVG and canvas.
 const num=x=>Math.round(x*100)/100;
@@ -151,7 +160,28 @@ function octagon(add,k){
   add(1,spin(2,'M-101,-95 L101,-95 101,-90 -101,-90Z M-101,-68 L101,-68 101,-63 -101,-63Z'));
   for(let x=-100;x<=100;x+=20)for(const y of [-79,79])add(2,pen(x,y,0,9,10)(diamond));
 }
-const makers={medallion,vine,almond,dots,sprig,steps,octagon};
+// One stepped silhouette, also used by the symmetry thumbnails. Coordinates
+// are relative to the centre of a cat, with its head on the left.
+export const catOutline='M-92,-94 L-82,-94 -54,-65 -25,-94 -15,-94 -16,-39 -48,-5 -39,6 -11,-24 5,-27 20,-23 46,6 77,-30 44,-67 29,-50 51,-50 57,-41 9,-41 39,-78 49,-78 91,-31 41,30 39,88 18,88 17,40 -14,40 -15,88 -37,88 -39,36 -92,-36Z';
+function drawCats(add,detail,single=false){
+  // Adjacent colours also pick out the teeth, eyes and contrasting toes.
+  for(const [x,y,body,eye,pupil,teeth,toe] of single?[[0,0,1,2,0,2,4]]:[
+    [-52,-49,1,2,0,2,4],[51,-49,2,3,2,3,3],
+    [-52,51,3,2,3,1,2],[51,51,4,1,2,3,1]
+  ]){
+    const dir=y<=0?1:-1,scale=single?1:.49,map=pen(x,y,0,scale*dir,scale);
+    add(body,map(catOutline));
+    add(toe,map('M-37,84 L-15,84 -15,92 -37,92Z M18,84 L39,84 39,92 18,92Z'));
+    for(const cx of [-70,-36]){
+      const at=pen(x+dir*cx*scale,y-49*scale,0,detail*scale);
+      add(eye,at('M-13,-4 L-7,-10 6,-10 13,-5 13,5 6,10 -7,10 -13,5Z'));
+      add(pupil,at('M-5,-7 L4,-7 5,6 -4,7Z'));
+    }
+    add(teeth,map('M-69,-31 L-38,-31 -40,-19 -67,-19Z'));
+    for(const u of [-61,-54,-47])add(body,map(`M${u},-31 L${u+2},-31 ${u+1},-22Z`));
+  }
+}
+const makers={cats:drawCats,cat:(add,detail)=>drawCats(add,detail,true),medallion,vine,almond,dots,sprig,steps,octagon};
 export function printLayers(n){
   const layers=[];
   makers[n.kind]((slot,path)=>layers.push({slot,path}),(n.detail??100)/100);
