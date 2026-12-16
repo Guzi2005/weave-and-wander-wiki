@@ -33,6 +33,18 @@ test('贴头发型、双低髻和五官可以独立切换并恢复',async()=>{
   const blush=get('DollBlush').geometry;
   assert.equal(blush.attributes.color,undefined);
   const p=blush.attributes.position;
+  // One disk per side, with constant radius measured on the local plane.
+  const stride=65,perSide=stride*11;
+  assert.equal(p.count,2*perSide);
+  for(const start of [0,perSide]){
+    const x=p.getX(start),y=p.getY(start),z=p.getZ(start);
+    const nx=x/.272**2,ny=(y-.29)/.30**2,nz=z/.29**2;
+    for(let j=start+10*stride;j<start+perSide;j++){
+      const dx=p.getX(j)-x,dy=p.getY(j)-y,dz=p.getZ(j)-z;
+      const depth=(dx*nx+dy*ny+dz*nz)/Math.hypot(nx,ny,nz);
+      assert.ok(Math.abs(Math.sqrt(dx*dx+dy*dy+dz*dz-depth*depth)-.064)<.00001);
+    }
+  }
   const panels=[0,0];
   for(let i=0;i<blush.index.count;i+=3){
     const [a,b,c]=blush.index.array.subarray(i,i+3);

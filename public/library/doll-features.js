@@ -70,13 +70,26 @@ function paintFace(head,face,cheeks){
     }
   }
   if(cheeks){
-    // Two flat painted ovals per cheek. Their overlap supplies the stronger tint.
-    for(const sign of [-1,1])for(const inner of [false,true])grid(48,10,(u,r)=>{
-      const a=sign*2*Math.PI*u;
-      const x=(inner?.054:.071)*r*Math.cos(a);
-      const y=(inner?.027:.036)*r*Math.sin(a);
-      vertex(sign*((inner?.151:.143)+x),.146+y+.22*x+(inner?.002:0));
-    });
+    // Paint one circle in each cheek's tangent plane. Only the surface
+    // curvature and camera angle foreshorten it when viewed from the front.
+    for(const sign of [-1,1]){
+      ray.ray.origin.set(sign*.14,bind.y+.122,1);
+      ray.ray.direction.set(0,0,-1);
+      const center=ray.intersectObject(proxy,false)[0].point;
+      const normal=center.clone().sub(new T.Vector3(0,2.31,.035))
+        .divide(new T.Vector3(.272**2,.30**2,.29**2)).normalize();
+      const right=new T.Vector3(0,1,0).cross(normal).normalize();
+      const up=normal.clone().cross(right);
+      ray.ray.direction.copy(normal).negate();
+      grid(64,10,(u,r)=>{
+        const angle=2*Math.PI*u,radius=.064*r;
+        ray.ray.origin.copy(center).addScaledVector(normal,.1)
+          .addScaledVector(right,radius*Math.cos(angle))
+          .addScaledVector(up,radius*Math.sin(angle));
+        const point=ray.intersectObject(proxy,false)[0].point.sub(bind).addScaledVector(normal,.0015);
+        vertices.push(point.x,point.y,point.z);
+      });
+    }
   }else grid(28,6,(u,v)=>{
     const t=2*u-1,d=(2*v-1)*.005;
     vertex(.04*t,.112+.014*t*t+d*Math.sqrt(1-t**12));
@@ -86,7 +99,7 @@ function paintFace(head,face,cheeks){
   g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   g.setIndex(indices);
   const mesh=new T.Mesh(g,new T.MeshBasicMaterial({color:cheeks?'#ff7586':'#ba4053',
-    opacity:cheeks?.24:1,transparent:cheeks,depthWrite:!cheeks,side:cheeks?T.BackSide:T.FrontSide}));
+    opacity:cheeks?.29:1,transparent:cheeks,depthWrite:!cheeks,side:cheeks?T.BackSide:T.FrontSide}));
   mesh.name=cheeks?'DollBlush':'DollSmile';head.add(mesh);return mesh;
 }
 
