@@ -46,57 +46,71 @@ function film(recipe,canvas){
   const {byId}=chain(recipe);
   const {steps,duration}=timeline(recipe);
   const schedule=new Map(steps.map(s=>[s.id,s]));
-  const ctx=canvas.getContext('2d'),images=new Map(),views=new Map(),paths=new Map();
+  const output=canvas.getContext('2d'),print=document.createElement('canvas');
+  const inkLayer=print.getContext('2d'),images=new Map(),views=new Map(),paths=new Map();
   function view(id){
     if(!views.has(id)){
       const n=byId.get(id),spec=layout(recipe,n);
-      views.set(id,{spec,program:n.op==='tile'?ruleProgram(n.rule):null,
+      const program=n.op==='tile'?ruleProgram(n.rule):null;
+      const position=m=>[...point(spaced(spec,m),spec.d.s),...m.slice(0,4)];
+      const positions=program?.marks.map(position);
+      const {pitchX,pitchY,d,tile}=spec;
+      const extent=(axis,pitch)=>Math.ceil(Math.max(...positions.map(p=>p[axis]))/pitch-1e-6)*pitch;
+      views.set(id,{spec,program,position,positions,
+        xmax:program?extent(0,pitchX):1,ymax:program?extent(1,d.h*pitchY):1,
+        sx:program?tile.period:spec.width,sy:program?tile.period*tile.aspect/100:spec.height,
         outline:spec.contour&&new Path2D(spec.contour)});
     }
     return views.get(id);
   }
-  function image(id){
-    if(!images.has(id))images.set(id,tileCanvas(view(id).spec,2));
-    return images.get(id);
+  function image(id,layer){
+    const key=id+':'+layer;
+    if(!images.has(key))images.set(key,tileCanvas(view(id).spec,2,layer));
+    return images.get(key);
   }
   function render(ms){
     const index=steps.findIndex(step=>ms<step.end);
-    const step=steps[index<0?steps.length-1:index],{spec,program,outline}=view(step.view);
+    const step=steps[index<0?steps.length-1:index],{spec,program,outline,positions,position,xmax,ymax,sx,sy}=view(step.view);
     const progress=s=>s?ease((ms-s.start)/(s.end-s.start)*1.18):1;
     const t=progress(step),w=canvas.width,h=canvas.height;
-    const {tile,d,width,height,color,fabric}=spec,p=color.palette;
+    const {tile,d,width,height,color,fabric}=spec;
     const op=byId.get(step.id).op;
     const final=op==='out';
-    ctx.fillStyle=p[0];ctx.fillRect(0,0,w,h);ctx.save();
-    ctx.translate(w/2,h/2);
-    const fit=Math.min(w*.88/width,h*.83/height);
-    if(final||spec.sections){
-      const scale=fit*(byId.get(step.id).op==='out'?mix(1,.55,t):1);
-      ctx.scale(scale,scale);ctx.translate(-width/2,-height/2);
-      const img=image(step.view);
-      if(final){
-        const reveal=byId.get(step.id).op==='out'?t:0;
-        const x=reveal*w/scale/2,y=d.band?0:reveal*h/scale/2;
-        function repeat(bitmap){
-          const pattern=ctx.createPattern(bitmap,'repeat');
-          pattern.setTransform(new DOMMatrix().scale(width/bitmap.width,height/bitmap.height));
-          ctx.fillStyle=pattern;ctx.fillRect(-x,-y,width+2*x,height+2*y);
-        }
-        repeat(img);
-      }else{
-        for(const a of spec.sections){
-          const k=a.index?t:1,dx=tile.axis==='x'?(a.mirror?-1:1)*(1-k)*width:0;
-          const dy=tile.axis==='y'?(a.mirror?-1:1)*(1-k)*height:0;
-          ctx.save();ctx.globalAlpha=k;
-          ctx.beginPath();ctx.rect(a.x+dx,a.y+dy,a.w,a.h);ctx.clip();
-          ctx.drawImage(img,dx,dy,width,height);ctx.restore();
-        }
+    output.save();
+    output.translate(w/2,h/2);
+    // Cloth, alternating grounds and boundaries stay on the settled lattice.
+    // Only the transparent print layer enters the animated transforms.
+    const target=Math.min(w*.89/(sx*xmax),h*.82/(sy*ymax));
+    const left=-sx*target*xmax/2,top=-sy*target*ymax/2;
+    function repeat(layer,x,y,rw,rh){
+      const bitmap=image(step.view,layer),pattern=output.createPattern(bitmap,'repeat');
+      pattern.setTransform(new DOMMatrix().translate(left,top)
+        .scale(width*target/bitmap.width,height*target/bitmap.height));
+      output.fillStyle=pattern;output.fillRect(x,y,rw,rh);
+    }
+    repeat('ground',-w/2,-h/2,w,h);
+    if(final){
+      const x=mix(left,-w/2,t),y=d.band?top:mix(top,-h/2,t);
+      repeat('art',x,y,-2*x,-2*y);
+    }else if(spec.sections){
+      const ctx=output;
+      ctx.translate(left,top);ctx.scale(target,target);
+      const img=image(step.view,'art');
+      for(const a of spec.sections){
+        const k=a.index?t:1,dx=tile.axis==='x'?(a.mirror?-1:1)*(1-k)*a.w:0;
+        const dy=tile.axis==='y'?(a.mirror?-1:1)*(1-k)*a.h:0;
+        ctx.save();ctx.globalAlpha=k;
+        ctx.beginPath();ctx.rect(a.x+dx,a.y+dy,a.w,a.h);ctx.clip();
+        ctx.beginPath();ctx.rect(a.x,a.y,a.w,a.h);ctx.clip();
+        ctx.drawImage(img,dx,dy,width,height);ctx.restore();
       }
     }else{
+      // Punch negative space out of the print, never out of the cloth.
+      if(print.width!==w||print.height!==h){print.width=w;print.height=h}
+      const ctx=inkLayer;
+      ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w/2,h/2);
       const art=instances(recipe,null,tile.inputs[0],id=>progress(schedule.get(id)),tile);
       const {marks,steps:ops}=program;
-      const position=m=>[...point(spaced(spec,m),d.s),...m.slice(0,4)];
-      const positions=marks.map(position);
       const live=new Map([[0,positions[0]]]);
       for(let i=0;i<=step.operation;i++){
         const op=ops[i];
@@ -107,24 +121,16 @@ function film(recipe,canvas){
           live.set(pair.to,i===step.operation?interpolate(src,dst,t,op.angle):dst);
         }
       }
-      const sx=tile.period,sy=tile.period*tile.aspect/100,zoom=ease(((step.operation??-1)+t)/1.4);
-      const centers=positions.map(([x,y])=>[x,y]);
-      const xmax=Math.ceil(Math.max(...centers.map(v=>v[0]))/spec.pitchX-1e-6)*spec.pitchX;
-      const ymax=Math.ceil(Math.max(...centers.map(v=>v[1]))/(d.h*spec.pitchY)-1e-6)*d.h*spec.pitchY;
-      const target=Math.min(w*.89/(sx*xmax),h*.82/(sy*ymax));
+      const zoom=ease(((step.operation??-1)+t)/1.4);
       const single=Math.min(w*.72/sx,h*.72/sy)/(2*d.radius);
       const scale=mix(single,target,zoom);
       ctx.scale(sx*scale,sy*scale);
       ctx.translate(-mix(positions[0][0],xmax/2,zoom),-mix(positions[0][1],ymax/2,zoom));
-      for(const background of [true,false])for(const [i,[x,y,a,b,c,e]] of live){
+      for(const [i,[x,y,a,b,c,e]] of live){
         ctx.save();ctx.translate(x,y);ctx.transform(a,b,c,e,0,0);ctx.translate(-d.s[0],-d.s[1]);
         ctx.clip(outline);
         const col=Math.floor(positions[i][0]/spec.pitchX+1e-7);
         const index=d.group.indexOf(marks[i%d.group.length]);
-        if(background){
-          ctx.fillStyle=ground(color,cellPhase(spec,index,col));ctx.fill(outline);
-          grainFill(ctx,fabric,outline,tile.period);ctx.restore();continue;
-        }
         ctx.save();ctx.translate(...d.s);ctx.scale(d.radius/100,d.radius/100);
         for(const {n,m,opacity} of art){
           const key=n.id+'|'+(n.local||'');
@@ -133,17 +139,22 @@ function film(recipe,canvas){
           const ink=n.scope?.color||color,k=cellPhase(spec,index,col,ink);
           const size=tile.period*d.radius/100*Math.hypot(m[0],m[1]);
           for(const {path,slot} of paths.get(key)){
+            if(slot===0&&ink===color){
+              ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fill(path);ctx.restore();
+              continue;
+            }
             ctx.fillStyle=layerInk(ink.palette,slot,n.ink,k,ground(ink,k));ctx.fill(path);
             if(size>.001)grainFill(ctx,n.scope?.fabric||fabric,path,size);
           }
           ctx.restore();
         }
         ctx.restore();
-        if(tile.line){ctx.strokeStyle=p[3];ctx.lineWidth=tile.line/250;ctx.stroke(outline)}
         ctx.restore();
       }
+      ctx.restore();
+      output.drawImage(print,-w/2,-h/2);
     }
-    ctx.restore();
+    output.restore();
     return step;
   }
   return {steps,duration,render};

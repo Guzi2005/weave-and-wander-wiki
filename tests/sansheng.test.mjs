@@ -12,7 +12,7 @@ import {scopeAt,ruleSettings,chain,compile,syntax,parsePattern,patternPreset,pac
 import {collection,sourceUrl,specimen} from '../public/experience/sansheng/collection.js';
 import {timeline} from '../public/experience/sansheng/playback.js';
 import {ruleArtwork} from '../public/experience/sansheng/rule-motion.js';
-import {spaced,instances,layout,patternSvg,catIcon} from '../public/experience/sansheng/render.js';
+import {drawRepeat,spaced,instances,layout,patternSvg,catIcon} from '../public/experience/sansheng/render.js';
 import {repeatCount} from '../public/experience/sansheng/fill.js';
 import {projection,graph,insert,removeNode,setWire} from '../public/experience/sansheng/graph.js';
 
@@ -23,6 +23,30 @@ test('三生万物 · 各连续图标用同色深浅区分原猫和副本',()=>{
     assert.equal(tones[0],1);
     assert.ok(tones[1]<.6 && tones.every(t=>t>=.4 && t<=1));
   }
+});
+
+test('三生万物 · 动画的透明纹样层不填底，底布层不绘制猫身',t=>{
+  const original=globalThis.Path2D;
+  t.after(()=>{if(original)globalThis.Path2D=original;else delete globalThis.Path2D});
+  globalThis.Path2D=class{constructor(d){this.d=d}};
+  const recipe=patternPreset(collection.length),{fabric,color,tile}=chain(recipe);
+  Object.assign(color,{cycle:2,step:1,alternate:true});
+  fabric.kind='paper';tile.line=2;
+  const spec=layout(recipe),cat=spec.tileArt[0].paths[0].path;
+  function capture(layer){
+    const fills=[],ctx={
+      save(){},restore(){},scale(){},transform(){},clip(){},stroke(){},
+      fillRect(){fills.push('background')},fill(path){fills.push(path.d)}
+    };
+    drawRepeat(ctx,spec,400,200,layer);
+    return fills;
+  }
+  const ground=capture('ground'),art=capture('art');
+  assert.ok(ground.includes('background')&&ground.includes(spec.contour));
+  assert.ok(!ground.includes(cat));
+  assert.ok(art.includes(cat));
+  assert.ok(!art.includes('background')&&!art.includes(spec.contour));
+  assert.deepEqual(capture('all'),[...ground,...art]);
 });
 
 test('三生万物 · 播放按输入依赖展开，完成后各层与原配方相同',()=>{

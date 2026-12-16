@@ -277,13 +277,16 @@ export function grainFill(ctx,f,path,scale=1,sy=scale){
   pat.setTransform(new DOMMatrix().scale(f.grain/12/scale,f.grain/12/sy));
   ctx.save();ctx.globalAlpha*=f.amount/130;ctx.fillStyle=pat;ctx.fill(path);ctx.restore();
 }
-export function drawRepeat(ctx,spec,w,h){
+// Playback composites the stationary cloth and transparent motif separately.
+export function drawRepeat(ctx,spec,w,h,layer='all'){
+  const paintGround=layer!=='art',paintArt=layer!=='ground';
   if(spec.sections){
     const images=spec.children.map((c,index)=>{
       const a=spec.sections.find(s=>s.index===index);
-      return tileCanvas(c,Math.min(2,Math.max(a.w*w/spec.width/c.width/a.nx,a.h*h/spec.height/c.height/a.ny)));
+      return tileCanvas(c,Math.min(2,Math.max(a.w*w/spec.width/c.width/a.nx,a.h*h/spec.height/c.height/a.ny)),layer);
     });
-    ctx.save();ctx.fillStyle=spec.color.palette[0];ctx.fillRect(0,0,w,h);
+    ctx.save();
+    if(paintGround){ctx.fillStyle=spec.color.palette[0];ctx.fillRect(0,0,w,h)}
     ctx.scale(w/spec.width,h/spec.height);
     for(const {index,x,y,w:width,h:height,nx,ny,mirror} of spec.sections){
       const mx=mirror&&spec.tile.axis==='x',my=mirror&&spec.tile.axis==='y',img=images[index];
@@ -300,38 +303,47 @@ export function drawRepeat(ctx,spec,w,h){
     ctx.restore();return;
   }
   const {stride,d,color,tile,fabric,contour,tileArt}=spec,p=color.palette,path=new Path2D(contour);
-  const art=tileArt.map(a=>({...a,paths:a.paths.map(({slot,path})=>({slot,path:new Path2D(path)}))}));
-  ctx.save();ctx.fillStyle=p[0];ctx.fillRect(0,0,w,h);
+  const art=paintArt&&tileArt.map(a=>({...a,paths:a.paths.map(({slot,path})=>({slot,path:new Path2D(path)}))}));
+  ctx.save();
+  if(paintGround){ctx.fillStyle=p[0];ctx.fillRect(0,0,w,h)}
   ctx.scale(w/(stride*spec.pitchX),h/(d.h*spec.pitchY));ctx.lineJoin='round';
   // Paint grounds first so a negative gap cannot erase the previous motif.
-  cells(spec,(m,phase)=>{
+  if(paintGround)cells(spec,(m,phase)=>{
     ctx.save();ctx.transform(...m);
     ctx.fillStyle=ctx.strokeStyle=color.alternate&&phase%2?p[4]:p[0];
     ctx.lineWidth=.003;ctx.fill(path);ctx.stroke(path);
     if(spec.mixed)grainFill(ctx,fabric,path,tile.period);
     ctx.restore();
   });
-  cells(spec,(m,phase,index,col)=>{
-    ctx.save();ctx.transform(...m);
-    ctx.save();ctx.clip(path);
+  if(paintArt)cells(spec,(m,phase,index,col)=>{
+    ctx.save();ctx.transform(...m);ctx.clip(path);
     for(const a of art){
       ctx.save();ctx.transform(...a.m);
       const k=cellPhase(spec,index,col,a.color),base=ground(a.color,k);
       for(const {slot,path} of a.paths){
+        if(!paintGround&&slot===0&&a.color===color){
+          ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fill(path);ctx.restore();
+          continue;
+        }
         ctx.fillStyle=layerInk(a.color.palette,slot,a.ink,k,base);ctx.fill(path);
         if(spec.mixed)grainFill(ctx,a.fabric,path,tile.period*Math.hypot(a.m[0],a.m[1]));
       }
       ctx.restore();
     }
     ctx.restore();
-    if(tile.line){ctx.strokeStyle=p[3];ctx.lineWidth=tile.line/250;ctx.stroke(path)}
-    ctx.restore();
+  });
+  if(paintGround&&tile.line)cells(spec,m=>{
+    ctx.save();ctx.transform(...m);
+    ctx.strokeStyle=p[3];ctx.lineWidth=tile.line/250;ctx.stroke(path);ctx.restore();
   });
   ctx.restore();
   if(spec.mixed||fabric.kind==='paper'||!fabric.amount)return;
   const cover=new Path2D();cover.rect(0,0,w,h);
   const scale=(size,pixels)=>fabric.grain*2*Math.round(size/(fabric.grain*2))/pixels;
+  ctx.save();
+  if(!paintGround)ctx.globalCompositeOperation='source-atop';
   grainFill(ctx,fabric,cover,scale(spec.width,w),scale(spec.height,h));
+  ctx.restore();
 }
 // Evaluate a branch in isolation, before downstream transforms and finishing.
 export function previewNodes(host,recipe){
@@ -371,9 +383,9 @@ export function previewNodes(host,recipe){
     }
   }
 }
-export function tileCanvas(spec,scale=2){
+export function tileCanvas(spec,scale=2,layer='all'){
   const c=document.createElement('canvas');
   scale=Math.min(scale,2304/Math.max(spec.width,spec.height));
   c.width=Math.ceil(spec.width*scale);c.height=Math.ceil(spec.height*scale);
-  drawRepeat(c.getContext('2d'),spec,c.width,c.height);return c;
+  drawRepeat(c.getContext('2d'),spec,c.width,c.height,layer);return c;
 }
