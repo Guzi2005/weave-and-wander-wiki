@@ -38,6 +38,13 @@ test('封面预览和导出使用同一采样逻辑，关闭透视后保留透�
     const preview = transformCover(photo, rect, stretch, 8);
     assert.deepEqual([preview.width, preview.height], [6, 8]);
   }
+  const sample = (adjustments) => transformCover(photo, rect, {...options,...adjustments}, 10);
+  const center = (4 * 10 + 4) * 4;
+  assert.ok(sample({perspectiveY:25}).data[center] > photo.data[center]);
+  assert.ok(sample({perspectiveY:-25}).data[center] < photo.data[center]);
+  assert.ok(sample({perspectiveX:50}).data[center] > photo.data[center]);
+  assert.ok(sample({perspectiveX:-50}).data[center] < photo.data[center]);
+  assert.deepEqual(sample({rectify:false,perspectiveY:50,perspectiveX:-50}).data,photo.data);
   const small=transformCover(photo,rect,{...options,saturation:-100},5);
   assert.equal(small.width,5);
   assert.equal(small.data[0],small.data[2]);

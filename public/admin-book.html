@@ -61,6 +61,12 @@
           <div class="bk-preview-slot" id="preview-slot"><p class="bk-empty">等待裁切</p></div>
           <fieldset id="corrections">
             <label><input type="checkbox" id="rectify" checked> 四角透视矫正</label>
+            <div id="perspective-controls">
+              <label>上下透视<input type="range" id="perspectiveY" min="-50" max="50" value="0" data-perspective aria-describedby="perspective-hint"><output>0</output></label>
+              <label>左右透视<input type="range" id="perspectiveX" min="-50" max="50" value="0" data-perspective aria-describedby="perspective-hint"><output>0</output></label>
+              <p id="perspective-hint" class="bk-hint">正值放大下方或右侧，负值放大上方或左侧。</p>
+              <button class="bk-add" id="reset-perspective" type="button">还原透视</button>
+            </div>
             <label>长度<input type="range" id="stretchY" min="50" max="200" value="100" data-stretch><output>100%</output></label>
             <label>宽度<input type="range" id="stretchX" min="50" max="200" value="100" data-stretch><output>100%</output></label>
             <button class="bk-add" id="reset-stretch" type="button">还原比例</button>

@@ -12,6 +12,16 @@ export function projection(points) {
   return [u-x+g*u,p-x+h*p,x,v-y+g*v,q-y+h*q,y,g,h];
 }
 
+// A fractional linear remap keeps both endpoints fixed. Positive values
+// sample more densely toward the bottom/right, enlarging that end.
+function perspectiveAxis(size, amount = 0) {
+  const ratio = 2 ** (Math.max(-50, Math.min(50, amount)) / 50);
+  return Float64Array.from({length:size}, (_, index) => {
+    const t = (index + .5) / size;
+    return t * ratio / (1 + (ratio - 1) * t);
+  });
+}
+
 export function transformCover(source, anchors, options, limit) {
   const [a,b,c,d,e,f,g,h]=projection(anchors);
   const edge=(i,j)=>Math.hypot(anchors[i][0]-anchors[j][0],anchors[i][1]-anchors[j][1]);
@@ -29,10 +39,12 @@ export function transformCover(source, anchors, options, limit) {
   const contrast=1+options.contrast/100, saturation=1+options.saturation/100;
   const offset=127.5*(1-contrast)+options.brightness*2.55;
   const warmth=options.warmth;
+  const columns = perspectiveAxis(ow, options.rectify ? options.perspectiveX : 0);
+  const rows = perspectiveAxis(oh, options.rectify ? options.perspectiveY : 0);
   for(let j=0;j<oh;j++){
-    const v=(j+.5)/oh;
+    const v=rows[j];
     for(let i=0;i<ow;i++){
-      const u=(i+.5)/ow, denom=g*u+h*v+1;
+      const u=columns[i], denom=g*u+h*v+1;
       const x=options.rectify?(a*u+b*v+c)/denom:left+u*w;
       const y=options.rectify?(d*u+e*v+f)/denom:top+v*height;
       if(!options.rectify && anchors.some(([px,py],k)=>{

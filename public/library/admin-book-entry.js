@@ -282,6 +282,7 @@ function cutCanvas(limit) {
   return canvas;
 }
 function redraw() {
+  $('#perspective-controls').hidden = !$('#rectify').checked;
   for (const slider of ranges) {
     const value = slider.value + (slider.hasAttribute('data-stretch') ? '%' : '');
     slider.nextElementSibling.value = value;
@@ -300,14 +301,15 @@ function redraw() {
     $('#readout').textContent=error.message;
   }
 }
-function resetRanges(stretch) {
+function resetRanges(selector) {
   for (const slider of ranges) {
-    if (slider.hasAttribute('data-stretch') === stretch) slider.value = slider.defaultValue;
+    if (slider.matches(selector)) slider.value = slider.defaultValue;
   }
   redraw();
 }
-$('#reset-stretch').onclick = () => resetRanges(true);
-$('#neutral').onclick = () => resetRanges(false);
+$('#reset-perspective').onclick = () => resetRanges('[data-perspective]');
+$('#reset-stretch').onclick = () => resetRanges('[data-stretch]');
+$('#neutral').onclick = () => resetRanges(':not([data-stretch], [data-perspective])');
 $('#corrections').oninput=redraw;
 
 function setImage(image, saved) {
