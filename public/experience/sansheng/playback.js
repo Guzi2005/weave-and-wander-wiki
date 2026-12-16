@@ -1,5 +1,5 @@
 import {chain,operators,motifs,partNames} from './recipe.js';
-import {layout,instances,shapes,tileCanvas} from './render.js';
+import {layout,instances,shapes,tileCanvas,layerInk,cellPhase} from './render.js';
 import {point,ruleProgram,rules} from './symmetry.js';
 import {interpolate} from './rule-motion.js';
 
@@ -29,10 +29,10 @@ export function timeline(recipe){
       })[op.op],ops.length>4?440:620,i));
       return;
     }
-    if(n.op==='pose'&&!n.flip&&!n.angle&&!n.x&&!n.y&&n.size===100)return;
+    if(n.op==='pose'&&!n.local&&!n.flip&&!n.angle&&!n.x&&!n.y&&n.size===100)return;
     const label={
       motif:partNames(n.kind)?.[n.part]||motifs[n.kind]||'原型',
-      pose:n.flip?'镜映变换':n.angle?'旋转 '+n.angle+'°':n.size!==100?'缩放 '+n.size+'%':'平移',
+      pose:n.local?(n.flip?'镜映与局部配色':'变换与局部配色'):n.flip?'镜映变换':n.angle?'旋转 '+n.angle+'°':n.size!==100?'缩放 '+n.size+'%':'平移',
       scatter:'布点 · '+n.points?.length+' 处',radial:'环列 · '+n.copies+' 份',
       stitch:n.frame?'拼接 · 双侧镜像':n.axis==='y'?'上下拼接':'左右拼接'
     }[n.op]||operators[n.op];
@@ -98,7 +98,7 @@ function film(recipe,canvas){
         }
       }
     }else{
-      const art=instances(recipe,null,tile.inputs[0],id=>progress(schedule.get(id)));
+      const art=instances(recipe,null,tile.inputs[0],id=>progress(schedule.get(id)),tile);
       const {marks,steps:ops}=program;
       const positions=marks.map(m=>[...point(m,d.s),...m.slice(0,4)]);
       const live=new Map([[0,positions[0]]]);
@@ -124,15 +124,16 @@ function film(recipe,canvas){
         ctx.save();ctx.translate(x,y);ctx.transform(a,b,c,e,0,0);ctx.translate(-d.s[0],-d.s[1]);
         ctx.clip(outline);
         const col=Math.floor(positions[i][0]+1e-7);
-        const phase=(d.group.indexOf(marks[i%d.group.length])+col*color.step)%color.cycle;
+        const phase=cellPhase(spec,d.group.indexOf(marks[i%d.group.length]),col);
         const base=color.alternate&&phase%2?p[4]:p[0];
         ctx.fillStyle=base;ctx.fill(outline);
         ctx.save();ctx.translate(...d.s);ctx.scale(d.radius/100,d.radius/100);
         for(const {n,m,opacity} of art){
-          if(!paths.has(n))paths.set(n,shapes(n).map(s=>({...s,path:new Path2D(s.path)})));
+          const key=n.id+'|'+(n.local||'');
+          if(!paths.has(key))paths.set(key,shapes(n).map(s=>({...s,path:new Path2D(s.path)})));
           ctx.save();ctx.transform(...m);ctx.globalAlpha=opacity;
-          for(const {path,slot} of paths.get(n)){
-            ctx.fillStyle=slot?p[1+(n.ink+slot-2+phase)%4]:base;ctx.fill(path);
+          for(const {path,slot} of paths.get(key)){
+            ctx.fillStyle=layerInk(p,slot,n.ink,phase,base);ctx.fill(path);
           }
           ctx.restore();
         }
@@ -162,7 +163,7 @@ export function mountPlayback(host,read,signal){
   function highlight(id){
     if(active?.dataset.preview===id)return;
     active?.closest('.ss-block').classList.remove('playing');
-    active=host.querySelector('[data-preview="'+id+'"]');
+    active=host.querySelector('[data-preview="'+id+'"]')||host.querySelector('[data-members~="'+id+'"]');
     if(active){
       const block=active.closest('.ss-block'),box=block.closest('.ss-graph');
       block.classList.add('playing');

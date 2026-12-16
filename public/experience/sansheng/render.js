@@ -1,6 +1,6 @@
 import {domain,vertex,edgeKnots,compose,point} from './symmetry.js';
 import {cats,specimen,printLayers} from './collection.js';
-import {chain,parsePattern} from './recipe.js';
+import {chain,parsePattern,ruleSettings} from './recipe.js';
 
 const paths={
   bud:[
@@ -35,9 +35,13 @@ export function artwork(n){
   return n.kind==='custom'?['M'+n.points.map(([x,y])=>[x*100,y*100].join(' ')).join('L')+'Z']:paths[n.kind];
 }
 export function shapes(n){
-  if(specimen(n.kind))return printLayers(n);
-  const layers=artwork(n).map((path,i)=>({path,slot:i+1}));
-  return n.part===undefined?layers:[layers[n.part]];
+  let layers;
+  if(specimen(n.kind))layers=printLayers(n);
+  else{
+    layers=artwork(n).map((path,i)=>({path,slot:i+1}));
+    if(n.part!==undefined)layers=[layers[n.part]];
+  }
+  return n.local?layers.map(({path,slot})=>({path,slot:n.local[slot]})):layers;
 }
 // Keep all four silhouettes inside the launcher's hexagonal crop.
 export function catIcon(){
@@ -53,24 +57,32 @@ function transform(n,angle=n.angle,x=n.x,y=n.y){
   const a=Math.PI*angle/180,c=Math.cos(a)*n.size/100,s=Math.sin(a)*n.size/100,k=n.flip?-1:1;
   return [c*k,s*k,-s,c,x,y];
 }
-export function instances(recipe,stopAt,root,motion){
+export function instances(recipe,stopAt,root,motion,tile){
   const {byId,tiles}=chain(recipe),list=[];
+  let local;
   function walk(id,m,opacity=1){
     const n=byId.get(id);
     const t=motion?.(id)??1;
     if(n.id===stopAt||n.op==='motif'){
-      if(t>0)list.push(motion?{n,m,opacity:opacity*t}:{n,m});
+      const source=local&&n.op==='motif'?{...n,local}:n;
+      if(t>0)list.push(motion?{n:source,m,opacity:opacity*t}:{n:source,m});
       return;
     }
     if(n.op==='merge'){
       walk(n.inputs[0],m,opacity);
-      const shifted=t===1?m:compose(m,[1,0,0,1,18*(1-t),0]);
+      const shifted=t===1||byId.get(n.inputs[1]).catIndex!==undefined?m:compose(m,[1,0,0,1,18*(1-t),0]);
       walk(n.inputs[1],shifted,opacity*(.65+.35*t));return;
     }
     if(n.op==='pose'){
+      // The first branch moves the seed. Further copies enter on their own cue.
+      if(n.catIndex>0&&t===0)return;
+      if(n.catIndex>0)opacity*=Math.min(1,t*5);
       const a=t===1?transform(n):transform({...n,size:100+(n.size-100)*t,flip:false},n.angle*t,n.x*t,n.y*t);
       if(t!==1&&n.flip){a[0]*=1-2*t;a[1]*=1-2*t}
-      walk(n.inputs[0],compose(m,a),opacity);return;
+      const previous=local;
+      if(n.local&&t>0)local=previous?n.local.map(i=>previous[i]??i):n.local;
+      walk(n.inputs[0],compose(m,a),opacity);
+      local=previous;return;
     }
     if(n.op==='scatter'){
       const input=byId.get(n.inputs[0]);
@@ -96,7 +108,12 @@ export function instances(recipe,stopAt,root,motion){
       walk(n.inputs[0],compose(m,transform(n,a,Math.sin(a*Math.PI/180)*distance,-Math.cos(a*Math.PI/180)*distance)),opacity*(i?k:1));
     }
   }
-  for(const id of root?[root]:tiles.map(t=>t.inputs[0]))walk(id,[1,0,0,1,0,0]);
+  function start(id,owner){
+    const v=owner&&ruleSettings(owner);
+    walk(id,v?transform({...v,size:v.scale}):[1,0,0,1,0,0]);
+  }
+  if(root)start(root,tile);
+  else for(const owner of tiles)start(owner.inputs[0],owner);
   return list;
 }
 export function outline(d,tile){
@@ -133,7 +150,7 @@ export function layout(recipe,node){
     section(1,1-edge,edge);
     return {width,height,tile,color,fabric,children,sections,stride:1,d:domain(vertical&&children.every(c=>c.d.band)?'f1':'p1')};
   }
-  const d=domain(tile.rule),pieces=instances(recipe,null,tile.inputs[0]);
+  const d=domain(tile.rule),pieces=instances(recipe,null,tile.inputs[0],null,tile);
   const stride=color.step?color.cycle:1;
   const width=tile.period*stride,height=tile.period*d.h*tile.aspect/100;
   const contour=outline(d,tile);
@@ -142,18 +159,31 @@ export function layout(recipe,node){
 }
 // Emit one exact horizontal colour period. Neighbours crossing the crop are
 // repeated on the opposite side, including the half-row of a triangular grid.
+export function cellPhase({tile,color,d},index,col){
+  const phase=((col*color.step+index)%color.cycle+color.cycle)%color.cycle;
+  const v=tile.settings?.[tile.rule];
+  if(!v)return phase;
+  const [a,b,c,e]=d.group[index];
+  if(a*e-b*c<0)return (phase+v.mirrorInk)%4;
+  const order=Number(tile.rule[1])||2;
+  const turn=Math.round(Math.atan2(b,a)*order/(2*Math.PI));
+  return (phase+(turn+order)%order*v.turnInk)%4;
+}
 function cells(spec,draw){
   const {stride,d,color}=spec;
   for(let col=-1;col<=stride;col++)for(let row=d.band?0:-1;row<=(d.band?0:1);row++){
     d.group.forEach((m,index)=>{
       const [x,y]=point(m,d.s);
       if(col+x<-.83||col+x>stride+.83||row*d.h+y<-.83||row*d.h+y>d.h+.83)return;
-      const phase=((col*color.step+index)%color.cycle+color.cycle)%color.cycle;
+      const phase=cellPhase(spec,index,col);
       draw(compose([1,0,0,1,col,row*d.h],m),phase);
     });
   }
 }
-function ink(p,index,phase){return p[1+(index-1+phase)%4]}
+export function layerInk(p,slot,ink,phase,base){
+  if(typeof slot==='string')return slot;
+  return slot?p[1+(ink+slot-2+phase)%4]:base;
+}
 const matrix=m=>'matrix('+m.map(round).join(' ')+')';
 function weave(f){
   const dark='#16140e',light='#fffbed';
@@ -180,7 +210,7 @@ export function patternDefs(spec,id='tile'){
   const art=Array.from({length:color.cycle},(_,phase)=>{
     const fill=color.alternate&&phase%2?p[4]:p[0];
     return `<g id="${id}u${phase}"><path d="${contour}" fill="${fill}" stroke="${fill}" stroke-width="0.003"/>
-    <g clip-path="url(#${id}clip)">${tileArt.map(a=>`<g transform="${matrix(a.m)}">${a.paths.map(({path,slot})=>`<path d="${path}" fill="${slot?ink(p,a.ink+slot-1,phase):fill}"/>`).join('')}</g>`).join('')}</g>
+    <g clip-path="url(#${id}clip)">${tileArt.map(a=>`<g transform="${matrix(a.m)}">${a.paths.map(({path,slot})=>`<path d="${path}" fill="${layerInk(p,slot,a.ink,phase,fill)}"/>`).join('')}</g>`).join('')}</g>
     ${tile.line?`<path d="${contour}" stroke="${p[3]}" stroke-linejoin="round" stroke-width="${tile.line/250}" fill="none"/>`:''}</g>`;
   }).join('');
   const texture=weave(fabric);
@@ -226,7 +256,7 @@ export function drawRepeat(ctx,spec,w,h){
     ctx.save();ctx.clip(path);
     for(const a of art){
       ctx.save();ctx.transform(...a.m);
-      a.paths.forEach(({slot,path})=>{ctx.fillStyle=slot?ink(p,a.ink+slot-1,phase):color.alternate&&phase%2?p[4]:p[0];ctx.fill(path)});
+      a.paths.forEach(({slot,path})=>{ctx.fillStyle=layerInk(p,slot,a.ink,phase,color.alternate&&phase%2?p[4]:p[0]);ctx.fill(path)});
       ctx.restore();
     }
     ctx.restore();
@@ -261,7 +291,7 @@ export function previewNodes(host,recipe){
       for(const {n:source,m} of instances(recipe,null,n.id)){
         ctx.save();ctx.transform(...m);
         for(const {path,slot} of shapes(source)){
-          ctx.fillStyle=slot?ink(palette,source.ink+slot-1,0):palette[0];
+          ctx.fillStyle=layerInk(palette,slot,source.ink,0,palette[0]);
           ctx.fill(new Path2D(path));
         }
         ctx.restore();

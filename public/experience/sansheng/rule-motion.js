@@ -1,3 +1,4 @@
+import {cats,catCopies,printLayers} from './collection.js';
 import {domain,point,ruleProgram} from './symmetry.js';
 
 const labels={across:'横向平移',down:'纵向平移',slide:'沿轴平移',offset:'错位平移'};
@@ -84,18 +85,40 @@ export function ruleSteps(id){
 
 export function playRule(svg,announce){
   const {poses,initial,steps,r}=program(svg.dataset.ruleArt);
-  const paths=[...svg.children];
+  const mono=[...svg.children];
+  const paths=mono.map((_,i)=>{
+    const g=document.createElementNS(svg.namespaceURI,'g');
+    const [x,y]=poses[i];
+    const row=poses.filter(p=>Math.abs(p[1]-y)<.01);
+    const column=row.filter(p=>p[0]<x-.01).length;
+    const index=i===0?0:row.length>1&&poses.some(p=>Math.abs(p[1]-y)>.01)
+      ?column%2+(y>60?2:0):i%4;
+    const local=catCopies[index].local;
+    for(const {slot,path} of printLayers({kind:'cat',local})){
+      const el=document.createElementNS(svg.namespaceURI,'path');
+      el.setAttribute('d',path);el.setAttribute('fill',cats.palette[local[slot]]);
+      g.append(el);
+    }
+    return g;
+  });
+  svg.replaceChildren(...paths);
+  svg.style.backgroundColor=cats.palette[0];
   const draw=(i,p)=>paths[i].setAttribute('transform',transform(p,r));
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let frame=0,last=-1;
-  function reset(){
+  function finish(){
     cancelAnimationFrame(frame);
     svg.setAttribute('viewBox','0 0 180 120');
     paths.forEach((path,i)=>{
-      draw(i,poses[i]);path.removeAttribute('visibility');path.removeAttribute('fill');
+      draw(i,poses[i]);path.removeAttribute('visibility');
     });
   }
-  if(reduced)return reset;
+  function reset(){
+    cancelAnimationFrame(frame);
+    svg.setAttribute('viewBox','0 0 180 120');
+    svg.replaceChildren(...mono);svg.style.removeProperty('background-color');
+  }
+  if(reduced){finish();return reset}
   draw(0,initial[0]);
   paths.slice(1).forEach(path=>path.setAttribute('visibility','hidden'));
   const start=performance.now(),duration=steps.length>5?425:620;
@@ -110,16 +133,15 @@ export function playRule(svg,announce){
     // Apply skipped steps too if the browser missed a frame.
     while(last<index&&last<steps.length){
       if(last>=0)for(const pair of steps[last].copies){
-        draw(pair.to,pair.end);paths[pair.to].removeAttribute('fill');
+        draw(pair.to,pair.end);
       }
       last++;
       if(last===steps.length)break;
       for(const pair of steps[last].copies){
         paths[pair.to].removeAttribute('visibility');
-        paths[pair.to].setAttribute('fill','var(--indigo)');
       }
     }
-    if(index>=steps.length){reset();announce(steps.length+1);return}
+    if(index>=steps.length){finish();announce(steps.length+1);return}
     const t=ease(Math.min(1,(time-index)/.84));
     const step=steps[index];
     const zoom=mix(Math.min(5,.31/r),1,ease(Math.min(1,time*1.6)));

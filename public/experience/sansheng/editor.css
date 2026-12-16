@@ -88,6 +88,7 @@
   .ss-rules button:is(:hover,:focus-visible) svg{position:relative;z-index:1;transform:scale(1.45);background:var(--ss-tint)}
 }
 .xp[data-app=sansheng] .ss-rules button[aria-pressed=true]{background:var(--ss-tint);box-shadow:inset 0 -2px var(--indigo);color:var(--indigo)}
+.ss-rule-options{margin-top:20px}
 .ss-settings{margin-top:18px;padding-top:12px;border-top:1px solid var(--ss-muted)}
 .ss-range{display:grid;grid-template-columns:64px minmax(0,1fr) 46px;gap:10px;align-items:center;min-height:40px}
 .xp[data-app=sansheng] .ss-range input:is([type=range],[type=number]){

@@ -8,13 +8,13 @@ import {accounts} from '../lib/accounts.mjs';
 import {packRecipe,unpackRecipe} from '../public/experience/recipe-node.js';
 import {defaultSkirt,parseSkirt,exportSkirtSvg} from '../public/experience/skirt-model.js';
 import {rules,ruleProgram,domain,edgeKnots,vertex,point} from '../public/experience/sansheng/symmetry.js';
-import {chain,compile,syntax,parsePattern,patternPreset,packedPreset,titles,splitMotif,silkPreset,partNames} from '../public/experience/sansheng/recipe.js';
+import {ruleSettings,chain,compile,syntax,parsePattern,patternPreset,packedPreset,titles,splitMotif,silkPreset,partNames} from '../public/experience/sansheng/recipe.js';
 import {collection,sourceUrl,specimen} from '../public/experience/sansheng/collection.js';
 import {timeline} from '../public/experience/sansheng/playback.js';
 import {ruleArtwork} from '../public/experience/sansheng/rule-motion.js';
 import {instances,layout,patternSvg,catIcon} from '../public/experience/sansheng/render.js';
 import {repeatCount} from '../public/experience/sansheng/fill.js';
-import {graph,insert,removeNode,setWire} from '../public/experience/sansheng/graph.js';
+import {projection,graph,insert,removeNode,setWire} from '../public/experience/sansheng/graph.js';
 
 test('三生万物 · 各连续图标用同色深浅区分原猫和副本',()=>{
   for(const [id] of rules){
@@ -144,12 +144,63 @@ test('三生万物 · 四猫排布、折尾单猫与旧版原型兼容',()=>{
   for(const hex of cat.palette)assert.ok(svg.includes(hex));
   color.palette[1]='#010203';
   assert.notEqual(color.palette[1],cat.palette[1]);
-  recipe.nodes[0].kind='cat';
-  assert.equal(layout(recipe).tileArt[0].paths.length*4,layout(patternPreset(collection.length)).tileArt[0].paths.length);
+  const legacy=packedPreset(collection.length);
+  assert.equal(layout(recipe).tileArt[0].paths.length*4,layout(legacy).tileArt[0].paths.length);
+  assert.deepEqual(layout(recipe).tileArt.flatMap(a=>a.paths.map(p=>p.slot)),layout(legacy).tileArt[0].paths.map(p=>p.slot));
+  assert.equal(recipe.nodes.filter(n=>n.op==='motif').length,1);
+  assert.equal(recipe.nodes[0].kind,'cat');
+  const poses=recipe.nodes.filter(n=>n.local);
+  assert.deepEqual(poses.map(n=>n.inputs),Array(4).fill(['n0']));
+  assert.deepEqual(poses.map(n=>n.flip),[false,false,true,true]);
+  poses[2].local[3]='#223344';
+  const art=layout(recipe).tileArt;
+  assert.deepEqual(art.map(a=>a.paths.some(p=>p.slot==='#223344')),[false,false,true,false]);
+  assert.ok(patternSvg(recipe).includes('#223344'));
+  assert.throws(()=>parsePattern({...recipe,nodes:[...recipe.nodes,{...poses[0],id:'bad',local:['url(x)',1,2,3,4]}]}));
+  assert.deepEqual(parsePattern(legacy),legacy);
   assert.deepEqual(compile(syntax(recipe)),recipe);
   recipe.nodes[0].kind='flag';
   delete recipe.nodes[0].detail;
   assert.deepEqual(parsePattern(recipe),recipe);
+});
+
+test('三生万物 · 上游组合可嵌套打包、复用和重新展开，保留外部共享连接',()=>{
+  const recipe=patternPreset(collection.length),original=patternSvg(recipe);
+  const {byId,tile}=chain(recipe),group=byId.get(byId.get(tile.inputs[0]).inputs[0]);
+  const pair=byId.get(group.inputs[0]);
+  pair.folded=true;
+  const view=projection(recipe);
+  assert.deepEqual(view.nodes.find(n=>n.id===pair.id).inputs,['n0']);
+  assert.ok(view.nodes.some(n=>n.id==='n0'));
+  group.folded=true;
+  assert.equal(projection(recipe).owner.get('n0'),group.id);
+  assert.ok(!graph(recipe,group.id,null).includes('data-preview="n0"'));
+  assert.equal(patternSvg(compile(syntax(recipe))),original);
+  const [r]=insert(recipe,group.id,'reuse');
+  assert.equal(instances(r).length,8);
+  assert.equal(r.nodes.filter(n=>n.op==='motif').length,1);
+  delete group.folded;delete pair.folded;
+  assert.equal(projection(recipe).nodes.length,recipe.nodes.length);
+  assert.equal(patternSvg(recipe),original);
+});
+
+test('三生万物 · 连续方式独立记忆几何与移色参数',()=>{
+  const recipe=packedPreset(collection.length),{tile}=chain(recipe);
+  tile.settings={};
+  for(const [i,[id]] of rules.entries()){
+    tile.rule=id;
+    const original=patternSvg(recipe);
+    tile.settings[id]={...ruleSettings(tile),scale:70+i,x:8,y:-5,angle:24};
+    const moved=patternSvg(recipe);
+    assert.notEqual(original,moved);
+    Object.assign(tile.settings[id],{mirrorInk:1,turnInk:1});
+    if(domain(id).group.length>1)assert.notEqual(patternSvg(recipe),moved);
+  }
+  assert.deepEqual(compile(syntax(recipe)),recipe);
+  tile.rule=rules[0][0];
+  assert.equal(ruleSettings(tile).scale,70);
+  tile.settings[tile.rule].scale=0;
+  assert.throws(()=>parsePattern(recipe));
 });
 
 test('三生万物 · 馆藏图谱的原图、参数边界与旧配方兼容',()=>{

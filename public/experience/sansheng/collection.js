@@ -181,12 +181,15 @@ function octagon(add,k){
 // One stepped silhouette, also used by the symmetry thumbnails. Coordinates
 // are relative to the centre of a cat, with its head on the left.
 export const catOutline='M-92,-94 L-82,-94 -54,-65 -25,-94 -15,-94 -16,-39 -48,-5 -39,6 -11,-24 5,-27 20,-23 46,6 77,-30 44,-67 29,-50 51,-50 57,-41 9,-41 39,-78 49,-78 91,-31 41,30 39,88 18,88 17,40 -14,40 -15,88 -37,88 -39,36 -92,-36Z';
+// Local channels: pupil, coat, eye, teeth, toe. Values index the shared palette.
+export const catCopies=[
+  {x:-52,y:-49,local:[0,1,2,2,4]}, {x:51,y:-49,local:[2,2,3,3,3]},
+  {x:-52,y:51,local:[3,3,2,1,2]}, {x:51,y:51,local:[2,4,1,3,1]}
+];
 function drawCats(add,detail,single=false){
   // Adjacent colours also pick out the teeth, eyes and contrasting toes.
-  for(const [x,y,body,eye,pupil,teeth,toe] of single?[[0,0,1,2,0,2,4]]:[
-    [-52,-49,1,2,0,2,4],[51,-49,2,3,2,3,3],
-    [-52,51,3,2,3,1,2],[51,51,4,1,2,3,1]
-  ]){
+  for(const [x,y,body,eye,pupil,teeth,toe] of single?[[0,0,1,2,0,3,4]]:
+    catCopies.map(({x,y,local:[pupil,body,eye,teeth,toe]})=>[x,y,body,eye,pupil,teeth,toe])){
     const dir=y<=0?1:-1,scale=single?1:.49,map=pen(x,y,0,scale*dir,scale);
     add.part(single?0:body-1);
     add(body,map(catOutline));
@@ -239,7 +242,7 @@ export function printLayers(n){
     return layers;
   }
   let part=0;
-  const add=(slot,path)=>{if(n.part===undefined||n.part===part)layers.push({slot,path})};
+  const add=(slot,path)=>{if(n.part===undefined||n.part===part)layers.push({slot:n.kind==='cat'&&!n.local&&slot===3?2:slot,path})};
   add.part=index=>{part=index};
   makers[n.kind](add,(n.detail??100)/100);
   return layers;

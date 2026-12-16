@@ -21,7 +21,10 @@ export function insert(recipe,id,op){
   }
   const consumers=copy.nodes.filter(n=>n.inputs.includes(input));
   let focus,output;
-  if(op==='motif'||op==='duplicate'){
+  if(op==='reuse'){
+    focus=create('pose',[input]);focus.x=45;focus.size=52;
+    output=create('merge',[input,focus.id]);
+  }else if(op==='motif'||op==='duplicate'){
     const branch=op==='motif'?create('motif',[]):create(src.op,[]);
     if(op==='duplicate')Object.assign(branch,structuredClone(src),{id:branch.id});
     if(op==='motif')branch.kind='diamond';
@@ -79,17 +82,42 @@ export function removeNode(recipe,id){
   copy.nodes=copy.nodes.filter(p=>p!==n);
   return [parsePattern(copy),n.inputs[0]||chain(copy).tile.id];
 }
+// Fold only private dependencies. Shared sources keep their external wires.
+export function projection(recipe){
+  const {byId}=chain(recipe),used=new Set(recipe.nodes.flatMap(n=>n.inputs)),visible=new Set();
+  function visit(n){
+    if(visible.has(n.id))return;
+    visible.add(n.id);
+    if(!n.folded)n.inputs.forEach(id=>visit(byId.get(id)));
+  }
+  for(const n of recipe.nodes)if(!used.has(n.id))visit(n);
+  const owner=new Map();
+  const nodes=recipe.nodes.filter(n=>visible.has(n.id)).map(n=>{
+    if(!n.folded)return n;
+    const hidden=new Set(),boundary=new Set();
+    function collect(id){
+      if(visible.has(id)){boundary.add(id);return}
+      if(hidden.has(id))return;
+      hidden.add(id);owner.set(id,n.id);
+      byId.get(id).inputs.forEach(collect);
+    }
+    n.inputs.forEach(collect);
+    return {...n,inputs:[...boundary],hidden:[...hidden]};
+  });
+  return {nodes,owner};
+}
 export function graph(recipe,focus,wire){
-  const {byId,out}=chain(recipe),depths=new Map();
+  const {nodes:shown}=projection(recipe);
+  const byId=new Map(shown.map(n=>[n.id,n])),out=shown.find(n=>n.op==='out'),depths=new Map();
   function visit(n,d){
     if(depths.get(n)>=d)return;
     depths.set(n,d);n.inputs.forEach(id=>visit(byId.get(id),d+1));
   }
   visit(out,0);
   const connected=new Set(depths.keys());
-  for(const n of recipe.nodes)if(!connected.has(n))visit(n,0);
+  for(const n of shown)if(!connected.has(n))visit(n,0);
   const max=Math.max(...depths.values()),layers=Array.from({length:max+1},()=>[]);
-  for(const n of recipe.nodes)layers[max-depths.get(n)].push(n);
+  for(const n of shown)layers[max-depths.get(n)].push(n);
   // Put each source in its own lane. Merges sit between their inputs.
   const pos=new Map();
   let lanes=0;
@@ -101,13 +129,16 @@ export function graph(recipe,focus,wire){
     return x;
   }
   place(out);
-  recipe.nodes.forEach(place);
-  let width=Math.max(300,lanes*124);
+  shown.forEach(place);
+  const spread=Math.max(...layers.map(row=>row.length));
+  let width=Math.max(300,lanes*124,spread*124);
   for(const row of layers){
     row.sort((a,b)=>pos.get(a)[0]-pos.get(b)[0]);
     let left=62;
     for(const n of row){
-      const p=pos.get(n);p[0]=Math.max(left,p[0]+(width-lanes*124)/2);left=p[0]+124;
+      const p=pos.get(n);
+      if(spread>lanes){p[0]=width/2+(row.indexOf(n)-(row.length-1)/2)*124;continue}
+      p[0]=Math.max(left,p[0]+(width-lanes*124)/2);left=p[0]+124;
     }
   }
   width=Math.max(width,...[...pos.values()].map(([x])=>x+62));
@@ -116,12 +147,13 @@ export function graph(recipe,focus,wire){
     const inputs=n.inputs.map((id,i)=>{
       const [u,v]=pos.get(byId.get(id)),a=x+(i-(n.inputs.length-1)/2)*36,b=(y+v)/2;
       links.push(`<path d="M${u} ${v+39} C${u} ${b} ${a} ${b} ${a} ${y-58} V${y-47}" marker-end="url(#ss-arrow)" class="${n.id===focus||focus===id?'on':''}"/>`);
+      if(n.folded)return '';
       return `<button class="ss-port in" data-in="${n.id}" data-slot="${i}" aria-label="${n.id} 输入口 ${i+1}" title="输入 · ${id}"></button>`;
     }).join('');
-    const label=n.op==='motif'?(partNames(n.kind)?.[n.part]||motifs[n.kind]||'旧版原型'):n.op==='tile'?ruleName(n.rule):operators[n.op];
+    const label=n.folded?'▣ 组合 ×'+(n.hidden.length+1):n.local?'局部配色':n.op==='motif'?(partNames(n.kind)?.[n.part]||motifs[n.kind]||'旧版原型'):n.op==='tile'?ruleName(n.rule):operators[n.op];
     nodes.push(`<div class="ss-block${connected.has(n)?'':' loose'}" data-pos="${x},${y}">
       <div class="ss-ins">${inputs}</div>
-      <button class="ss-node" data-focus="${n.id}" aria-pressed="${focus===n.id}" title="${n.id} · ${operators[n.op]}"><canvas width="192" height="92" data-preview="${n.id}"></canvas><span>${label} <small>${n.id}</small></span></button>
+      <button class="ss-node" data-focus="${n.id}" aria-pressed="${focus===n.id}" title="${n.id} · ${operators[n.op]}"><canvas width="192" height="92" data-preview="${n.id}" data-members="${n.hidden?.join(' ')||''}"></canvas><span>${label} <small>${n.id}</small></span></button>
       ${n.op==='out'?'':`<button class="ss-port out" data-out="${n.id}" aria-pressed="${wire===n.id}" aria-label="${n.id} 输出口" title="连接 · ${n.id}"></button>`}
     </div>`);
   }

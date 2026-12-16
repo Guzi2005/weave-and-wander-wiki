@@ -1,4 +1,4 @@
-import {presets,specimen,singleCat,parts,atoms,dotSites} from './collection.js';
+import {catCopies,presets,specimen,singleCat,parts,atoms,dotSites} from './collection.js';
 import {domain,rules} from './symmetry.js';
 
 export const colors=[
@@ -43,6 +43,16 @@ export function splitMotif(recipe,id){
   const copy=structuredClone(recipe),root=copy.nodes.find(n=>n.id===id);
   const names=partNames(root.kind);
   if(root.op!=='motif'||!names||root.part!==undefined)throw Error('请选择完整原型');
+  if(root.kind==='cats'){
+    const parents=copy.nodes.filter(n=>n.inputs.includes(id));
+    root.kind='cat';
+    const branches=catCopies.map(({x,y,local},i)=>appendNode(copy,'pose',[id],{
+      x,y,size:49,flip:y>0,local:[...local],catIndex:i
+    }).id);
+    const group=merge(branches);
+    for(const n of parents)n.inputs=n.inputs.map(k=>k===id?group:k);
+    return parsePattern(copy);
+  }
   function leaf(part,op='pose',props={}){
     const node=appendNode(copy,'motif');
     Object.assign(node,structuredClone(root),{id:node.id,part});
@@ -99,7 +109,7 @@ export function silkPreset(){
 export function patternPreset(index=0){
   if(index===presets.length)return silkPreset();
   const recipe=packedPreset(index);
-  return presets[index].object?splitMotif(recipe,'n0'):recipe;
+  return splitMotif(recipe,'n0');
 }
 export function packedPreset(index=0){
   const nodes=[],add=(op,inputs,params)=>nodes.push({...makeNode(op,'n'+nodes.length,inputs),...params});
@@ -135,11 +145,19 @@ function num(value,lo,hi,integer=false){
 }
 const bit=v=>{requireValue(typeof v==='boolean');return v};
 const ident=v=>{requireValue(typeof v==='string'&&/^[a-z][a-z0-9_]{0,19}$/.test(v),'节点编号无效');return v};
+export const ruleDefaults={scale:100,x:0,y:0,angle:0,mirrorInk:0,turnInk:0};
+export function ruleSettings(tile){
+  return {...ruleDefaults,...tile.settings?.[tile.rule]};
+}
 function readNode(raw){
   requireValue(raw&&Object.hasOwn(ports,raw.op)&&typeof raw.op==='string','未识别的节点');
   const {op}=raw;
   requireValue(Array.isArray(raw.inputs)&&raw.inputs.length===ports[op].length,'节点缺少输入');
   const n={id:ident(raw.id),op,inputs:raw.inputs.map(ident)};
+  if(raw.folded!==undefined){
+    requireValue(n.inputs.length && ['shape','plane'].includes(output[op]));
+    n.folded=bit(raw.folded);
+  }
   const take=(key,lo,hi,int)=>n[key]=num(raw[key],lo,hi,int);
   switch(op){
     case 'motif':
@@ -154,6 +172,11 @@ function readNode(raw){
       requireValue(Array.isArray(raw.points)&&raw.points.length>=1&&raw.points.length<=32);
       n.points=raw.points.map(p=>[num(p[0],-1,1),num(p[1],-1,1)]);break;
     case 'pose':
+      if(raw.catIndex!==undefined)take('catIndex',0,3,true);
+      if(raw.local!==undefined){
+        requireValue(Array.isArray(raw.local)&&raw.local.length===5,'局部色卡需要五个色位');
+        n.local=raw.local.map(c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c)?c:num(c,0,4,true));
+      }
       take('x',-100,100);take('y',-100,100);take('size',5,200);take('angle',-180,180);n.flip=bit(raw.flip);break;
     case 'radial':
       take('copies',2,12,true);take('distance',0,100);take('size',5,120);take('angle',-180,180);break;
@@ -164,6 +187,18 @@ function readNode(raw){
     case 'tile': {
       requireValue(rules.some(([id])=>id===raw.rule),'未知的连续方式');
       n.rule=raw.rule;take('period',48,512,true);take('aspect',35,200,true);take('line',0,12);
+      if(raw.settings!==undefined){
+        requireValue(raw.settings && typeof raw.settings==='object'&&!Array.isArray(raw.settings));
+        n.settings={};
+        for(const [id,v] of Object.entries(raw.settings)){
+          requireValue(rules.some(([key])=>key===id)&&v&&typeof v==='object');
+          n.settings[id]={scale:num(v.scale,10,160),x:num(v.x,-100,100),y:num(v.y,-100,100),
+            angle:num(v.angle,-180,180),mirrorInk:num(v.mirrorInk,0,3,true),turnInk:num(v.turnInk,0,3,true)};
+          if(v.period!==undefined)Object.assign(n.settings[id],{
+            period:num(v.period,48,512,true),aspect:num(v.aspect,35,200,true),line:num(v.line,0,12)
+          });
+        }
+      }
       const shape=domain(n.rule);
       requireValue(Array.isArray(raw.edges)&&raw.edges.length<=32,'轮廓控制点过多');
       n.edges=raw.edges.map(k=>{
