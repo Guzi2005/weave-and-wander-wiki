@@ -59,13 +59,12 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       n.word.style.maxWidth=n.catalog?(n.narrow?'9.6em':'15em'):Math.max(n.r*2,7.4*font/lastScale)+'px';
     }
     for(const n of nodes)if(n.word){
-      n.textWidth=n.word.offsetWidth+(n.expandable?13/lastScale:0);
+      n.textWidth=n.word.offsetWidth+(n.region&&n.expandable?13/lastScale:0);
       n.textHeight=Math.max(n.word.offsetHeight,n.land?.clientHeight||0);
       if(n.align){
         n.shift=n.align*(n.textWidth/2-(n.narrow?95:68));
-        n.b.classList.toggle('kg-left',n.align<0);
       }
-      if(n.catalog){
+      if(!n.region){
         n.b.style.width=n.textWidth+12/lastScale+'px';
         n.b.style.height=n.textHeight+5/lastScale+'px';
       }
