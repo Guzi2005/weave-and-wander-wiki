@@ -3,7 +3,7 @@ import {breadcrumbHTML} from '../breadcrumb.js';
 import {namedTitle,additionalNames,webReference} from '../web-reference.js';
 import {topic,stamps,series,clothing,directoryClothing,stampById} from './catalog.js';
 import {heritageFor} from './heritage.js';
-import {relationHref} from '../relation-entry.js';
+import {openImageReader} from '../image-reader.js';
 
 // Only use catalog values in HTML. URL parameters select records by exact ID.
 const wikiLink=(href,title)=>`<a class="wiki-link" href="${href}">${title}</a>`;
@@ -14,10 +14,19 @@ const imagePath=[['服饰图鉴','#/assets'],['影像','#/assets?type=images']];
 const albumPath=[...imagePath,['民族服饰邮票',topic]];
 const researchPath=[['研究资料','#/research'],['技艺与目录','#/research/techniques']];
 const crumb=row=>[row.title,row.href];
-function heading(path,{title,names,href},tags=''){
-  tags+=tag(relationHref(href),'关系图');
+const flags={cn:'🇨🇳',hk:'🇭🇰',mo:'🇲🇴',tw:'🇨🇳',sg:'🇸🇬',dz:'🇩🇿',pe:'🇵🇪',us:'🇺🇸',fo:'🇫🇴',by:'🇧🇾',ru:'🇷🇺',ua:'🇺🇦'};
+function regionPicker(group){
+  const flag=g=>`<span class="entry-language-flag" aria-hidden="true">${flags[g.id]||'🌐'}</span>`;
+  const nav=series.map(g=>`<a href="${g.href}"${g===group?' aria-current="page"':''}>${flag(g)}${g.country}</a>`).join('');
+  return `<details class="stamp-picker"><summary aria-label="切换发行地区，当前为${group.country}" title="切换发行地区">${flag(group)}</summary><nav class="stamp-regions" aria-label="邮票发行地区">${nav}</nav></details>`;
+}
+function seriesName(g){
+  const original=g.names.find(n=>!n.lang.startsWith('zh'));
+  return '《'+g.title+'》'+(original?` <i lang="${original.lang}">${original.text}</i>`:'');
+}
+function heading(path,{title,names},tags='',group){
   return breadcrumbHTML(...path,title)+
-    `<header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row"><h1 class="page-title"><span data-entry-title>${namedTitle(title,names)}</span>${additionalNames(title,names,{inline:true})}</h1></div>${tags?`<div class="mp-asset-links">${tags}</div>`:''}</div></header>`;
+    `<header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">${group?regionPicker(group):''}<h1 class="page-title"><span data-entry-title>${namedTitle(title,names)}</span>${additionalNames(title,names,{inline:true})}</h1></div>${tags?`<div class="mp-asset-links">${tags}</div>`:''}</div></header>`;
 }
 const related=(...rows)=>`<div class="mp-asset-links">${rows.map(r=>tag(r.href,r.title)).join('')}</div>`;
 function heritageSection(row,id){
@@ -30,7 +39,7 @@ function heritageSection(row,id){
 }
 const pictures=rows=>`<div class="stamp-grid">${rows.map(s=>`<a href="${s.href}">
   <img src="${s.cover}" alt="" loading="lazy"><strong>${s.title}</strong>
-  <small>${s.date.slice(0,4)} · ${s.value}${s.ethnic?' · '+s.id.slice(3)+'/56':s.group.id==='ua'?' · № '+s.id.slice(3):''}</small></a>`).join('')}</div>`;
+  <small>${s.date.slice(0,4)}</small></a>`).join('')}</div>`;
 function circles(rows){
   return `<div class="ich-craft-windows">${rows.map(d=>`<a class="ich-craft-window" href="${d.href}">
     <span class="ich-craft-aperture"><img src="${d.cover}" style="object-position:${d.focus}" alt=""></span>${d.title}</a>`).join('')}</div>`;
@@ -74,7 +83,7 @@ function stampPage(s){
   const field=(title,value)=>value?`<dt>${title}</dt><dd>${value}</dd>`:'';
   const tags=tag('#/assets?type=images','图像')+tag(topic,'民族服饰邮票')+
     (s.ethnic?tag('#/ethnic/'+s.ethnic,s.title,true):'');
-  const facts=field('系列',wikiLink(g.href,g.title))+field('组别',s.edition)+
+  const facts=field('系列',wikiLink(g.href,seriesName(g)))+field('组别',s.edition)+
     field('发行地',wikiLink(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
     field('发行者',g.issuer)+field('发行时间',s.date)+
     field('面值',s.value)+field('编号',s.number|| (g.id==='fo'?'FO '+s.id.slice(3):g.id==='ua'?'№ '+s.id.slice(3):null))+
@@ -84,8 +93,8 @@ function stampPage(s){
   const members=stamps.filter(row=>row.group===g);
   const start=Math.max(0,Math.min(members.length-7,members.indexOf(s)-3));
   const nearby=(members.length>13?members.slice(start,start+7):members).filter(row=>row!==s);
-  return heading([...albumPath,crumb(g)],s,tags)+
-    section('stamp-'+s.id,'issue','发行档案',`<div class="stamp-detail"><a href="${s.cover}" target="_blank" rel="noopener" aria-label="查看完整票图"><img src="${s.cover}" alt="${s.title}，${s.value}"></a><dl class="ich-facts">${facts}</dl></div>`)+
+  return heading([...albumPath,crumb(g)],s,tags,g)+
+    section('stamp-'+s.id,'issue','发行档案',`<div class="stamp-detail"><button class="stamp-zoom" type="button" aria-haspopup="dialog" aria-label="查看完整票图"><img src="${s.cover}" alt="${s.title}，${s.value}"></button><dl class="ich-facts">${facts}</dl></div>`)+
     heritageSection(s,'stamp-'+s.id)+section('stamp-'+s.id,'related','同系列邮票',pictures(nearby))+
     references('stamp-'+s.id,[s]);
 }
@@ -104,7 +113,7 @@ function album(group){
       const samples=rows.length<=3?rows:[rows[0],rows[Math.floor(rows.length/2)],rows.at(-1)];
       return `<a href="${g.href}" class="stamp-series-card">
         <span class="stamp-samples">${samples.map(s=>`<img src="${s.cover}" alt="" loading="lazy">`).join('')}</span>
-        <strong>${g.title}</strong><small>${g.country} · ${period} · ${rows.length} 枚</small></a>`;
+        <strong>《${g.title}》</strong><small>${g.country} · ${period} · ${rows.length} 枚</small></a>`;
     }).join('');
     return breadcrumbHTML(...imagePath,'民族服饰邮票')+
       '<h1 class="image-heading">民族服饰邮票</h1>'+
@@ -114,10 +123,8 @@ function album(group){
   const rows=stamps.filter(s=>s.group===group);
   const sets=[...new Set(rows.map(s=>s.edition))];
   const dresses=clothing.filter(d=>!d.parent&&d.examples[0].group===group);
-  const nav=series.map(g=>`<a href="${g.href}"${g===group?' aria-current="page"':''}>${g.country}</a>`).join('');
-  const tags=tag(group.region==='china'?'#/regions':'#/region/'+group.region,group.country)+dresses.map(d=>tag(d.href,d.title)).join('');
-  return heading(albumPath,group,tags)+
-    `<nav class="stamp-tabs" aria-label="切换邮票系列">${nav}</nav>`+
+  const tags=dresses.map(d=>tag(d.href,d.title)).join('');
+  return heading(albumPath,group,tags,group)+
     sets.map(set=>{
       const plates=rows.filter(s=>s.edition===set);
       return section('series-'+group.id,'issue-'+plates[0].id,set,pictures(plates));
@@ -129,5 +136,19 @@ export function stampView(params){
   const dress=dressById.get(params.get('dress'));
   const group=series.find(g=>g.id===params.get('series'));
   const html=stamp?stampPage(stamp):dress?dressPage(dress):album(group);
-  return {html:`<link rel="stylesheet" href="/library/stamps/pages.css"><article class="ich-page stamp-album">${html}</article>`,mount(){}};
+  return {html:`<link rel="stylesheet" href="/library/stamps/pages.css"><article class="ich-page stamp-album">${html}</article>`,mount(root,signal){
+    const zoom=root.querySelector('.stamp-zoom');
+    zoom?.addEventListener('click',()=>openImageReader({thumbs:[zoom.querySelector('img')],trigger:zoom,signal}),{signal});
+    const picker=root.querySelector('.stamp-picker');
+    if(!picker)return;
+    document.addEventListener('click',e=>{
+      if(!picker.contains(e.target)||e.target.closest('a'))picker.open=false;
+    },{signal});
+    document.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&picker.open){
+        picker.open=false;
+        picker.querySelector('summary').focus();
+      }
+    },{signal});
+  }};
 }

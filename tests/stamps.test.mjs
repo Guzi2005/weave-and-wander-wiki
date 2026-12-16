@@ -17,7 +17,7 @@ test('仅技艺与目录筛选专名，邮票专题保留地区、节庆和部�
     assert.ok(render(row.examples[0].href).includes(row.href));
   }
 });
-test('民族大团结的票序、名称与民族页逐一对应，系列选项卡有唯一选中态',async()=>{
+test('民族大团结的票序、名称与民族页逐一对应，发行地区菜单有唯一选中态',async()=>{
   const rows=stamps.filter(s=>s.group.id==='cn');
   const people=(await Promise.all(['a','b'].map(async key=>
     JSON.parse(await readFile('public/library/research/ethnic-'+key+'.json','utf8'))))).flat();
@@ -27,9 +27,21 @@ test('民族大团结的票序、名称与民族页逐一对应，系列选项�
     assert.ok(render(s.href).includes('#/ethnic/'+s.ethnic));
   }
   for(const group of series){
-    const html=render(group.href).match(/<nav class="stamp-tabs"[^>]*>(.*?)<\/nav>/s)[1];
+    const html=render(group.href).match(/<nav class="stamp-regions"[^>]*>(.*?)<\/nav>/s)[1];
     assert.equal(html.match(/aria-current="page"/g)?.length,1);
     assert.ok(html.includes('href="'+group.href+'" aria-current="page"'));
+  }
+});
+test('邮票主图使用公共看图入口，旗帜置于标题前，缩略图只列年份',()=>{
+  for(const g of series){
+    const html=render(stamps.find(s=>s.group===g).href);
+    assert.match(html,/<details class="stamp-picker">.*?<\/details><h1/);
+    assert.doesNotMatch(html,/关系图|stamp-tabs/);
+    assert.match(html,/class="stamp-zoom" type="button" aria-haspopup="dialog"/);
+    assert.ok(html.includes('《'+g.title+'》'));
+    if(!g.names[0].lang.startsWith('zh'))assert.ok(html.includes('<i lang="'+g.names[0].lang+'">'+g.original+'</i>'));
+    const related=html.match(/:related"><h2>同系列邮票<\/h2>(.*?)<\/section>/s)[1];
+    for(const [,line] of related.matchAll(/<small>(.*?)<\/small>/g))assert.match(line,/^\d{4}$/);
   }
 });
 test('黑底扫描票的外缘透明且中心保持不透明',async()=>{
