@@ -37,12 +37,10 @@
 .stamp-grid strong,.stamp-series-card strong{font:500 .91rem/1.45 var(--sans)}
 .stamp-series-card strong{font-size:1.04rem}
 .stamp-album :is(.stamp-grid a,.stamp-series-card):is(:hover,:focus-visible) strong{color:var(--sage);text-decoration:underline;text-underline-offset:.2em}
-.stamp-album :is(.stamp-grid,.stamp-samples) img{filter:drop-shadow(0 1px 2px #312a1c20)}
 .stamp-detail .mp-asset-links{margin:0;gap:.35rem .5rem}
 .stamp-album .stamp-detail{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:1.25rem;align-items:center}
 .stamp-album .stamp-detail img{
   display:block;max-width:100%;max-height:min(53vh,25rem);width:auto;height:auto;margin:auto;cursor:zoom-in;
-  filter:drop-shadow(0 3px 5px #312a1c2b)
 }
 .stamp-album h3{font:500 1.05rem/1.6 var(--serif)}
 .stamp-album .ich-craft-windows:has(>:nth-child(4):last-child){
