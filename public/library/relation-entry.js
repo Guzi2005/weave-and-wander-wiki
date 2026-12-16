@@ -73,6 +73,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
   const title=el('span','kg-selection'),visit=el('a','','查看条目'),more=el('a','','完整图谱');
   let root=origin,selected,depth=3,page=0,model,bounds,x=0,y=0,scale=1;
   const branches=new Map();
+  if(graph.get(origin).catalog&&origin!=='#/relations')depth=2;
   const iconButton=(icon,name,action)=>{
     const control=button('',name,action),img=el('img');
     control.className='kg-icon';
@@ -80,6 +81,13 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     control.prepend(img);return control;
   };
   function resizeDepth(change){
+    if(model?.root.catalog){
+      const last=Math.max(...model.nodes.map(n=>n.depth));
+      for(const n of model.nodes){
+        if(n.expandable&&n.depth===(change>0?last:last-1))branches.set(n.href,change>0);
+      }
+      draw(true);return;
+    }
     depth=Math.max(1,depth+change);
     branches.clear();draw(true);
   }
@@ -88,7 +96,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
   const less=iconButton('minus','收缩一层',()=>resizeDepth(-1));
   layers.append(less,counter,iconButton('plus','扩展一层',()=>resizeDepth(1)));
   const pager=button('','下一组直接关联',()=>{page=(page+1)%model.pages;branches.clear();draw()});
-  function recenter(n){root=n.href;page=0;branches.clear();draw()}
+  function recenter(n){root=n.href;depth=n.catalog?(root==='#/relations'?3:2):depth;page=0;branches.clear();draw()}
   const center=button('以此为中心','以选中节点为中心',()=>recenter(selected));
   const reset=button('回到本页','回到本页节点',()=>recenter(graph.get(origin)));
   const fitButton=iconButton('zoom-reset','适应窗口',fit);
@@ -146,22 +154,36 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     plane.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
     artwork?.paint();
   }
-  function fit(){
+  function fit(branch){
     if(!box.clientWidth||!bounds)return;
     scale=Math.min(1.12,(box.clientWidth-12)/bounds.width,(box.clientHeight-12)/bounds.height);
-    x=box.clientWidth/2-bounds.cx*scale;
-    y=box.clientHeight/2-bounds.cy*scale;transform();
+    let cx=bounds.cx,cy=bounds.cy;
+    // Keep the complete directory pannable. On narrow displays frame the
+    // branch just opened rather than shrinking every tab to a few pixels.
+    if(model?.root.catalog&&branch?.href&&scale<.43){
+      const owner=branch.children.length?branch:model.nodes.find(n=>n.children.includes(branch));
+      if(owner){
+        const group=[owner,...owner.children];
+        const margin=n=>n.catalog?92:n.r+8;
+        const left=Math.min(...group.map(n=>n.x-margin(n))),right=Math.max(...group.map(n=>n.x+margin(n)));
+        const top=Math.min(...group.map(n=>n.y-margin(n))),bottom=Math.max(...group.map(n=>n.y+margin(n)));
+        scale=Math.min(1.12,(box.clientWidth-18)/(right-left),(box.clientHeight-24)/(bottom-top));
+        cx=(left+right)/2;cy=(top+bottom)/2;
+      }
+    }
+    x=box.clientWidth/2-cx*scale;
+    y=box.clientHeight/2-cy*scale;transform();
   }
   function zoom(factor,cx=box.clientWidth/2,cy=box.clientHeight/2){
-    const next=Math.min(3,Math.max(.32,scale*factor));
+    const next=Math.min(3,Math.max(model?.root.catalog?Math.min(.32,scale):.32,scale*factor));
     x=cx-(cx-x)*next/scale;y=cy-(cy-y)*next/scale;scale=next;transform();
   }
   function choose(n){
     selected=n;
     for(const node of model.nodes)node.b.setAttribute('aria-pressed',String(node===n));
-    title.textContent=n.path.length?[...n.path,n.via+' · '+label(n)].join(' › '):'中心 · '+label(n);
-    visit.href=full&&origin.startsWith('#/relations')&&!n.href.startsWith('#/relations')?relationHref(n.href):n.href;
-    visit.textContent=n.members?'浏览全部':visit.href.includes('#/relations?focus')?'查看图谱':'查看条目';
+    title.textContent=n.path.length?[...n.path,(n.via?n.via+' · ':'')+label(n)].join(' › '):'中心 · '+label(n);
+    visit.href=n.landing||(full&&origin.startsWith('#/relations')&&!n.href.startsWith('#/relations')?relationHref(n.href):n.href);
+    visit.textContent=n.landing?'打开页面':n.members?'浏览全部':visit.href.includes('#/relations?focus')?'查看图谱':'查看条目';
     visit.hidden=n.href===origin&&(!full||origin.startsWith('#/relations'));
     center.hidden=n.href===root;
   }
@@ -179,10 +201,14 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     counter.value=depth+' 层';less.disabled=depth===1;
     const before=animate&&model?new Map(model.nodes.map(n=>[n.href,{x:n.px*scale,y:n.py*scale,r:n.r*n.mag*scale}])):null;
     const previous=selected?.href;
-    const anchor=before&&x>0&&y>0;
+    const anchor=before&&!graph.get(root).catalog&&x>0&&y>0;
     artwork?.stop();
     const secondaryLimit=width<540?6:graph.get(root).kind==='overview'?9:10;
     model=neighborhood(graph,root,{depth,page,limit,secondaryLimit,branches,exclude:root===origin?exclude:[]});
+    if(model.root.catalog){
+      const last=Math.max(...model.nodes.map(n=>n.depth));
+      counter.value=(last+1)+' 层';less.disabled=last===0;
+    }
     page%=model.pages;
     const layout=before&&clicked&&mode.value==='auto'&&bounds.layout==='扇形'?'fan':mode.value;
     bounds=arrange(model,width,layout);
@@ -204,7 +230,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
       }
       if(next>0)scale=next;
       transform();
-    }else fit();
+    }else fit(clicked&&model.nodes.find(n=>n.href===clicked));
     artwork=wall(plane,model,bounds,{round:round.checked,tint:tint.checked,label,choose,
       center:recenter,toggle,before,clicked,scale:()=>scale});
     const chosen=model.nodes.find(n=>n.href===(clicked||before&&previous))||model.root;

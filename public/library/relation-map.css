@@ -115,3 +115,6 @@
   #view :is(.kg-header,.kg-tools) button.kg-icon{width:32px;height:32px}
   #view .kg-header .kg-depth{font-size:12px}
 }
+#view .kg-art.kg-directory{--word-color:#376889}
+#view .kg-art.kg-directory[aria-expanded=true]{--word-color:#a04c68}
+#view .kg-art.kg-directory[aria-expanded=false]::after{right:-10px;bottom:50%;transform:translateY(50%)}

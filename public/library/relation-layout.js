@@ -6,6 +6,7 @@ export function arrange(model,width,mode){
   // rest of the graph instead of routing dozens of arrows through it.
   const family=nodes.find(n=>n.motifFamily&&n.children.filter(c=>c.motifOf===n.href&&!c.children.length).length>12);
   if(family)return motifLayout(model,family,width,mode);
+  if(root.catalog&&mode==='classic')return layoutDirectory(model,width);
   const sparse=nodes.length<=6;
   const size=Math.min(sparse?118:100,Math.max(49,width*(sparse ? .16 : .108)));
   const count=nodes.length-1,cap=Math.max(sparse?5:3,Math.floor(width/(size*1.48)));
@@ -167,6 +168,16 @@ function motifLayout(model,family,width,mode){
       family.x=dx;family.y=dy;
     }
   }
+  const upstream=base.sectors.find(s=>s.members.includes(family));
+  if(upstream&&root.catalog&&mode==='classic'){
+    // Leave a clear radial lane from the category to its open family.
+    const hub=upstream.hub;
+    family.y=hub.y;
+    for(const n of upstream.members){
+      if(n===family)continue;
+      n.y+=n.y<hub.y?-27:27;
+    }
+  }
   family.r=72;
   let offset=0;
   for(let j=0;j<rows;j++){
@@ -177,10 +188,11 @@ function motifLayout(model,family,width,mode){
       n.x=family.x+radius*Math.cos(a);n.y=family.y+radius*Math.sin(a);n.r=27;
     }
   }
-  const left=Math.min(family.x-outer,...nodes.map(n=>n.x-n.r)),right=Math.max(family.x+outer,...nodes.map(n=>n.x+n.r));
+  const left=Math.min(family.x-outer,...nodes.map(n=>n.x-(n.catalog?125:n.r))),right=Math.max(family.x+outer,...nodes.map(n=>n.x+(n.catalog?125:n.r)));
   const top=Math.min(family.y-outer,...nodes.map(n=>n.y-n.r)),bottom=Math.max(family.y+(fan?0:outer),...nodes.map(n=>n.y+n.r));
   const links=edges.map(({from,to,tree})=>({...arrowFor(from,to),tree}));
-  const sectors=[...(family===root?[]:base.sectors.filter(s=>!s.members.includes(family))),{hub:family,members:variants,inner,outer,start,span,inward:true,label:'题材'}];
+  const sectors=family===root?[]:base.sectors.map(s=>({...s,members:s.members.filter(n=>n!==family)}));
+  sectors.push({hub:family,members:variants,inner,outer,start,span,inward:true,label:'题材'});
   return {...base,links,sectors,width:right-left+24,height:bottom-top+24,cx:(left+right)/2,cy:(bottom+top)/2};
 }
 
@@ -212,4 +224,75 @@ function relationSectors(root,layers,links,fan){
     }
   }
   return sectors;
+}
+
+// Keep each menu on its own side of the parent. A large image collection
+// occupies a sector beyond its directory, never the space between tabs.
+function layoutDirectory({root,nodes,edges},width){
+  const sectors=[],groups=new Map(),heights=new Map();
+  const mobile=width<600,step=mobile?152:nodes.length>48?185:225;
+  function measure(n){
+    const cards=n.children.filter(c=>!c.catalog&&!c.children.length);
+    const packed=cards.length>=10&&cards.every(c=>!['region','ethnic','ethnoRegion','division','worldMap','ichCountry'].includes(c.kind));
+    if(packed)groups.set(n,new Set(cards));
+    const rows=n.children.filter(c=>!groups.get(n)?.has(c));
+    const block=packed?Math.ceil(Math.sqrt(cards.length))*76:0;
+    const children=rows.reduce((sum,c)=>sum+measure(c),0);
+    const h=Math.max(n.catalog?36:84,children+block);
+    heights.set(n,h);
+    return h;
+  }
+  function place(n,side,x,top){
+    const height=heights.get(n);
+    n.x=x;n.y=top+height/2;n.r=n.catalog?38:32;
+    const group=groups.get(n);
+    if(group){
+      const cards=[...group],count=cards.length;
+      const span=Math.PI*.79,start=(side===1?0:Math.PI)-span/2;
+      const inner=82,pitch=50;
+      let rows=0,total=0;
+      const capacity=j=>Math.floor((inner+(j+.5)*pitch)*span/pitch);
+      while(total<count)total+=capacity(rows++);
+      const outer=inner+pitch*rows;
+      let index=0;
+      for(let j=0;j<rows;j++){
+        const radius=inner+(j+.5)*pitch;
+        const size=j===rows-1?count-index:Math.round(capacity(j)*count/total);
+        for(let i=0;i<size;i++){
+          const c=cards[index++],a=start+span*(i+.5)/size;
+          c.x=x+radius*Math.cos(a);c.y=n.y+radius*Math.sin(a);c.r=21;
+        }
+      }
+      sectors.push({hub:n,members:cards,inner,outer,start,span,inward:false,label:''});
+    }
+    for(const c of n.children){
+      if(group?.has(c))continue;
+      place(c,side,x+side*step,top);
+      top+=heights.get(c);
+    }
+  }
+  root.x=root.y=0;root.r=62;
+  if(root.kind==='overview'){
+    const sides=[[],[]],sizes=[0,0];
+    for(const n of root.children){
+      const side=sizes[0]<=sizes[1]?0:1;
+      sides[side].push(n);sizes[side]+=measure(n);
+    }
+    sides.forEach((list,i)=>{
+      let top=-sizes[i]/2;
+      const direction=i?1:-1;
+      for(const n of list){
+        place(n,direction,step*direction,top);
+        top+=heights.get(n);
+      }
+    });
+  }else{
+    measure(root);place(root,1,0,-heights.get(root)/2);
+  }
+  const left=Math.min(...nodes.map(n=>n.x-(n.catalog?105:n.r)));
+  const right=Math.max(...nodes.map(n=>n.x+(n.catalog?105:n.r)));
+  const top=Math.min(...nodes.map(n=>n.y-(n.catalog?22:n.r)));
+  const bottom=Math.max(...nodes.map(n=>n.y+(n.catalog?22:n.r)));
+  return {layout:'经典',sectors,links:edges.map(({from,to,tree})=>({...arrowFor(from,to),tree})),
+    width:right-left+28,height:bottom-top+24,cx:(left+right)/2,cy:(top+bottom)/2};
 }

@@ -49,7 +49,7 @@ test('自动布局优先扇形，复杂图改用多层圆环，忽略本站收�
 });
 
 
-test('服饰图鉴在节点样式之后展示全站入口，独立条目也进入分类索引',()=>{
+test('全站按导航逐级列出每个次级页签，保留独立条目的检索索引',()=>{
   assert.deepEqual(tabSections.atlas.slice(-2).map(n=>n.key),['nodes','relations']);
   const graph=new Map(['style','ensemble','image','region','book','other'].map(kind=>[kind,{href:kind,kind,label:kind,edges:[]}]));
   const index=overviewGraph(graph);
@@ -57,8 +57,11 @@ test('服饰图鉴在节点样式之后展示全站入口，独立条目也进�
   assert.equal(root.label,'W&W Wiki');
   assert.equal(root.art,'logo');
   assert.equal(root.cover,'/assets/ww-logo.jpg');
-  const members=root.edges.flatMap(e=>index.get(e.href).members);
-  assert.equal(new Set(members).size,graph.size);
+  assert.deepEqual(root.members.map(n=>n.label),['游戏指南','服饰图鉴','研究资料','工坊体验']);
+  for(const [i,key] of ['guide','atlas','research','experience'].entries()){
+    assert.deepEqual(root.members[i].members.map(n=>n.label),tabSections[key].map(t=>t.label));
+  }
+  for(const [href,node] of graph)assert.equal(index.get(href),node);
   assert.equal(graph.has('#/relations'),false);
 });
 
@@ -179,4 +182,39 @@ test('扇形和环形合并同方向的连续关系，反向边独立保留',()=
       assert.ok(!sector.members.some(n=>n.href==='leaf4'));
     }
   }
+});
+
+test('纹样只展开三个总目，按家纹分类穷举题材，禁止越级、分页或带入来源',()=>{
+  const graph=new Map(),items=[];
+  function add(id,record){
+    const href='#/asset/'+id;
+    graph.set(href,{href,label:id,kind:'pattern',edges:[]});
+    items.push({kind:'motifs',id:'images-'+id,record:{id,category:'纹样',...record}});
+  }
+  add('classic',{source:{record_id:'WW-BIB-HQS-2021'}});
+  add('yi',{source:{record_id:'WW-BIB-LSYZWWTP-2026'}});
+  for(let i=0;i<61;i++)add('植物'+i,{blackSilk:{tags:['植物纹']}});
+  const hub=graph.get('#/asset/植物0');
+  hub.motifFamily=true;
+  hub.edges.push({href:'#/asset/yi',label:'来源地域'});
+  for(let i=0;i<73;i++){
+    const href='variant-'+i;
+    graph.set(href,{href,label:href,kind:'pattern',motifOf:hub.href,edges:[{href:hub.href,label:'题材'}]});
+    hub.edges.push({href,label:'题材'});
+  }
+  const index=overviewGraph(graph,items),branches=new Map();
+  const draw=()=>neighborhood(index,'#/relations',{depth:3,limit:1,secondaryLimit:1,branches});
+  const open=label=>{
+    const parent=draw().nodes.find(n=>n.label===label);
+    assert.ok(parent);branches.set(parent.href,true);
+    return draw().nodes.find(n=>n.label===label).children;
+  };
+  assert.ok(!draw().nodes.some(n=>n.label==='日本家纹'));
+  assert.deepEqual(open('纹样').map(n=>n.label),['日本家纹','中国经典纹样图鉴','凉山彝族服饰纹样']);
+  assert.deepEqual(open('日本家纹').map(n=>n.label),['自然纹','植物纹','动物纹','建筑纹','器物纹','几何纹','文字纹']);
+  assert.equal(open('植物纹').length,61);
+  assert.equal(open('植物0').length,73);
+  assert.ok(!draw().nodes.some(n=>n.label==='yi'));
+  branches.set('#/relations?group=pattern',false);
+  assert.ok(!draw().nodes.some(n=>n.href===hub.href));
 });

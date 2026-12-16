@@ -1,5 +1,5 @@
 const escape = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const categories = ['自然纹','植物纹','动物纹','建筑纹','器物纹','几何纹','文字纹'];
+export const kamonCategories = ['自然纹','植物纹','动物纹','建筑纹','器物纹','几何纹','文字纹'];
 export const kamonDirectoryHref = '#/asset/jp-kamon';
 const familyHref = row => '#/asset/images-'+encodeURIComponent(row.id);
 export const variantHref = (row,index) => familyHref(row)+'?no='+encodeURIComponent(row.blackSilk.variants[index][0])+'&slot='+(index+1);
@@ -15,7 +15,7 @@ function familyLinks(rows) {
 }
 export function blackSilkDirectory() {
   const tag=new URLSearchParams(location.hash.split('?')[1]).get('tag');
-  const options=categories.map(t=>`<option${t===tag?' selected':''}>${t}</option>`).join('');
+  const options=kamonCategories.map(t=>`<option${t===tag?' selected':''}>${t}</option>`).join('');
   return `<div class="kamon-directory"><form role="search"><label>分类 <select><option value="">全部</option>${options}</select></label>
     <label>检索 <input type="search" placeholder="纹名或读音" autocomplete="off"></label></form>
     <div data-kamon-results></div></div>`;
@@ -29,7 +29,7 @@ export function mountBlackSilkDirectory(root,records) {
     const contains=text=>text.normalize('NFKC').toLowerCase().includes(term);
     const rows=families.filter(row=>!select.value || row.blackSilk.tags.includes(select.value));
     if(!term){
-      list.innerHTML=categories.filter(tag=>!select.value||tag===select.value).map(tag=>
+      list.innerHTML=kamonCategories.filter(tag=>!select.value||tag===select.value).map(tag=>
         `<section><h3>${tag}</h3><div class="kamon-family-links">${familyLinks(rows.filter(row=>row.blackSilk.tags.includes(tag)))}</div></section>`).join('');
       return;
     }

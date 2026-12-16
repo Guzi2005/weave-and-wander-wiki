@@ -14,7 +14,7 @@ const kinds={style:'节点样式',image:'影像',ichElement:'非遗项目',ichCo
   stamp:'邮票',stampSeries:'邮票系列',
   chinaIch:'国家级非遗项目',chinaCategory:'官方类别',chinaGroup:'服饰相关领域',chinaYear:'公布年份',chinaProject:'项目编号',
   ethnoRegion:'民族志区域',division:'行政区划',directory:'研究栏目',worldMap:'世界地图'};
-const mapHref=href=>'#/relations?'+new URLSearchParams({focus:href});
+const mapHref=href=>href.startsWith('#/relations?group=')?href:'#/relations?'+new URLSearchParams({focus:href});
 const isAtlas=node=>node.href.startsWith('#/atlas/');
 const isResearch=node=>node.href.startsWith('#/research/item/');
 const idOf=node=>decodeURIComponent(node.href.split('/').pop());
@@ -27,6 +27,7 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
     api('/api/library/bootstrap'),api('/api/research'),loadKnowledgeBase(),api('/api/relations'),loadHeritageCatalog(),loadChinaCatalog(),
     loadEthnoRegions().catch(()=>null)
   ]);
+  const items=focus?[]:(await import('./asset-preview.js')).createAssetItems(bootstrap.data);
   if(isStale(token))return;
   let resources=catalog.resources,relations=curated.relations;
   const page=el('section',{class:'relation-map'});
@@ -39,16 +40,16 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
   function paint(){
     disconnect();
     const graph=buildRelations(bootstrap,resources,knowledge,relations,heritage,china,ethnoRegions,illustrate);
-    const index=focus?graph:overviewGraph(graph);
+    const index=focus?graph:overviewGraph(graph,items);
     const group=params.get('group');
     const node=index.get(focus||(group?'#/relations?group='+group:'#/relations'));
-    const nodes=node?.members||[...graph.values()];
+    const nodes=group&&node?.members?node.members:[...graph.values()];
     const search=el('input',{type:'search','aria-label':'查找图中条目',placeholder:'搜索名称或档案编号'});
     const results=el('ul',{class:'rel-results'});
     search.oninput=()=>{
       const q=search.value.trim().toLowerCase();
       const matches=q?nodes.filter(n=>[n.label,n.href,...(n.alternateNames||[])].join(' ').toLowerCase().includes(q)):[];
-      results.replaceChildren(...matches.map(n=>el('li',{},[link(kind(n)+' · '+(n.kind==='book'?bookLinkTitle(n.label):n.label),mapHref(n.href))])));
+      results.replaceChildren(...matches.map(n=>el('li',{},[link(kind(n)+' · '+(n.kind==='book'?bookLinkTitle(n.label):n.label),n.landing&&!n.members?n.landing:mapHref(n.href))])));
       if(q&&!matches.length)results.append(el('li',{text:'没有找到匹配的条目。'}));
     };
     const trail=[['服饰图鉴','#/assets']];
@@ -70,7 +71,7 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
         let offset=0;
         next.onclick=()=>{
           const batch=nodes.slice(offset,offset+60);
-          list.append(...batch.map(n=>el('li',{},[link(n.label,mapHref(n.href))])));
+          list.append(...batch.map(n=>el('li',{},[link(n.label,n.landing&&!n.members?n.landing:mapHref(n.href))])));
           offset+=batch.length;
           next.hidden=offset>=nodes.length;
         };

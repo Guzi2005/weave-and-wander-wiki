@@ -22,6 +22,7 @@ function adjacent(graph,href,lessImportant){
 
 export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit=limit,exclude=[],branches=new Map()}={}){
   if(!graph.has(focus))return null;
+  if(graph.get(focus).catalog)return catalogNeighborhood(graph,focus,depth,branches);
   const first=adjacent(graph,focus,new Set(exclude));
   if(graph.get(focus).motifFamily)limit=Math.max(limit,first.length);
   const pages=Math.max(1,Math.ceil(first.length/limit));
@@ -121,4 +122,31 @@ export function layoutNeighborhood({root,nodes}){
   });
   const xs=nodes.map(n=>n.x);
   return {width:Math.max(...xs)-Math.min(...xs)+158,height:Math.max(...counts)*53+18,center:(Math.min(...xs)+Math.max(...xs))/2};
+}
+
+// In the directory a click opens exactly one complete sibling set. The
+// root counts as the first level, so three levels reach the secondary tabs.
+function catalogNeighborhood(graph,focus,depth,branches){
+  const nodes=[],edges=[],shown=new Map();
+  function visit(source,parent){
+    const existing=shown.get(source.href);
+    if(existing){
+      edges.push({from:parent,to:existing,tree:false});
+      return;
+    }
+    const n={...source,children:[],depth:parent?parent.depth+1:0,
+      path:parent?[...parent.path,parent.label]:[],via:''};
+    shown.set(n.href,n);nodes.push(n);
+    if(parent){
+      parent.children.push(n);
+      edges.push({from:parent,to:n,tree:true});
+    }
+    const siblings=n.members||(n.motifFamily?n.edges.map(e=>graph.get(e.href)).filter(m=>m?.motifOf===n.href):[]);
+    n.expandable=siblings.length>0;
+    const open=branches.get(n.href)??(n.depth+1<depth);
+    if(open)for(const next of siblings)visit(next,n);
+    return n;
+  }
+  const root=visit(graph.get(focus));
+  return {root,nodes,edges,pages:1,total:root.members.length};
 }

@@ -45,13 +45,17 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   function measureWords(){
     lastScale=scale();
     for(const n of nodes)if(n.word){
-      const font=Math.min(n===root?22:16,Math.max(12,n.r*lastScale*.34));
+      const font=n.catalog?Math.min(16,Math.max(10,18*lastScale)):Math.min(n===root?22:16,Math.max(12,n.r*lastScale*.34));
       n.word.style.fontSize=font/lastScale+'px';
-      n.word.style.maxWidth=Math.max(n.r*2,(n.region?7.4:5.4)*font/lastScale)+'px';
+      n.word.style.maxWidth=n.catalog?'none':Math.max(n.r*2,(n.region?7.4:5.4)*font/lastScale)+'px';
     }
     for(const n of nodes)if(n.word){
       n.textWidth=n.word.offsetWidth;
       n.textHeight=Math.max(n.word.offsetHeight,n.land?.clientHeight||0);
+      if(n.catalog){
+        n.b.style.width=n.textWidth+12/lastScale+'px';
+        n.b.style.height=n.textHeight+5/lastScale+'px';
+      }
     }
   }
   function paint(){
@@ -132,7 +136,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       q.b.style.opacity=n&&!bright.has(q)?'.34':'1';
       q.b.style.zIndex=q===n?'3':q===root?'2':'1';
       q.tx=q.x;q.ty=q.y;q.target=q===n&&q!==root?1.08:1;
-      if(n&&q!==n&&q!==root){
+      if(n&&!root.catalog&&q!==n&&q!==root){
         const dx=q.x-n.x,dy=q.y-n.y,d=Math.hypot(dx,dy)||1;
         const push=Math.max(0,q.r+n.r*1.08+2-d)/d;
         q.tx+=dx*push;q.ty+=dy*push;
@@ -175,7 +179,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     };
     const title=n.members?n.title:label(n);
     const region=regionInfo(n,title);
-    if(n.kind==='ethnic'||region){
+    if(n.kind==='ethnic'||region||n.kind==='directory'&&n.catalog){
       const word=document.createElement('span');
       word.className='kg-ethnonym';
       const names=region?.lines||[title,...(n.alternateNames||[])];
@@ -189,7 +193,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       b.append(word);n.word=word;
       b.classList.add('kg-word');
       n.region=!!region;
-      b.classList.add(region?'kg-place':'kg-people');
+      b.classList.add(n.catalog?'kg-directory':region?'kg-place':'kg-people');
       if(region?.shape)region.shape().then(d=>{
         if(!d||stopped||!word.isConnected)return;
         const map=svg('svg',{'aria-hidden':true,class:'kg-land'});
