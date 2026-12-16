@@ -71,6 +71,7 @@ body:has([data-app=shelf]) .rm-page-history{display:none}
   [data-app=shelf] .xp-hud{height:40px}
   .sr-room{padding-inline:10px;gap:4px;font-size:12px;grid-template-rows:40px minmax(0,1fr) auto}
   .sr-top{padding-inline:90px 37px}
+  .sr-top nav{white-space:nowrap}
   .sr-room nav button,.sr-files :is(button,label){padding:7px}
   .sr-space{grid-template-columns:23% 1fr 23%;gap:3px}
   .sr-wall:last-child .sr-col:first-child{padding-block:0}
@@ -80,7 +81,8 @@ body:has([data-app=shelf]) .rm-page-history{display:none}
   .sr-actions strong{max-width:7em}
   .sr-name{font-size:10px}
   .sr-pages,.sr-save{gap:2px}
-  .sr-save button[data-save]{padding:10px 15px}
+  .sr-save button[data-save]{padding:10px 12px}
+  .sr-room .sr-save button{padding-inline:clamp(3px,calc(10vw - 27px),12px)}
   .sr-pages button{padding:6px}
   .sr-actions:empty{display:none}
   .sr-frame:before{inset-block-start:calc(50% + min(78cqw, 36%))}

@@ -167,6 +167,7 @@ let wardrobeSaveTimer = 0;
 
 const wardrobeUI = mountProfileWardrobe({
   button: wardrobeBtn,
+  getViewer: () => profileViewer,
   dialog: wardrobeDialog,
   stage: profileStage,
   homeHost: profileModelFigure,

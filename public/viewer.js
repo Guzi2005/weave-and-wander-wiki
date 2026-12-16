@@ -1,3 +1,5 @@
+import {createFigureViews} from './library/figure-views.js';
+import {showFigureSheet} from './library/figure-sheet.js';
 import {ukrainianCloth} from './library/ukrainian-cloth.js';
 import {applyAvatarFlat} from './library/avatar-flat.js';
 import * as T from './vendor/three/build/three.module.js';
@@ -319,7 +321,7 @@ export function mountViewer(container, options={}) {
         }
       }
       fitHome();
-      state.modelReady=true;container.dataset.modelReady='true';container.dataset.modelUrl=url;container.dataset.clips=gltf.animations.map(c=>c.name).join(',');
+      state.modelReady=true;figures.changed();container.dataset.modelReady='true';container.dataset.modelUrl=url;container.dataset.clips=gltf.animations.map(c=>c.name).join(',');
       resetView();sync();
       if(options.staticPose){mixer.update(0);state.paused=true;setAngle(options.initialYaw || 0);needsRender=true;sync();}
     }catch(e){if(disposed||serial!==request)return;container.dataset.modelReady='false';if(c('motion-status'))c('motion-status').textContent='模型加载失败：'+e.message;options.onError?.(e);}
@@ -415,9 +417,11 @@ export function mountViewer(container, options={}) {
     if(options.onFrame && state.modelReady){
       const turn=pivot.rotation.y-callbackYaw;
       callbackYaw=pivot.rotation.y;
-      if(options.onFrame(delta,callbackYaw,Math.atan2(Math.sin(turn),Math.cos(turn)),{
+      const moved=options.onFrame(delta,callbackYaw,Math.atan2(Math.sin(turn),Math.cos(turn)),{
         paused:state.paused&&!options.staticPose,reset:secondaryReset||Boolean(portraitTransition)
-      }))needsRender=true;
+      });
+      if(moved)needsRender=true;
+      figures.advance(delta,moved);
       secondaryReset=false;
     }
     if(beadPhysics?.update(delta))needsRender=true;
@@ -430,6 +434,7 @@ export function mountViewer(container, options={}) {
     container.dataset.triangles=String(renderer.info.render.triangles);
     container.dataset.drawCalls=String(renderer.info.render.calls);
   }
+  const figures=createFigureViews(renderer,scene,()=>state.modelReady&&!disposed?model:null);
   frame=requestAnimationFrame(animate);load(options.modelUrl||'/experience/profile-granddaughter.glb');
   function portraitPose(){
     return {camera:camera.position.clone(),target:orbit.target.clone(),zoom:camera.zoom,yaw:pivot.rotation.y,
@@ -487,6 +492,18 @@ export function mountViewer(container, options={}) {
     camera.position.copy(homeTarget).add(offset.multiplyScalar(homeCamera.distanceTo(homeTarget)/Math.max(.01,oldDistance)));
     orbit.target.copy(homeTarget);orbit.update();needsRender=true;
   }
+  let sheet;
+  function openFigureSheet(){
+    if(sheet?.open)return;
+    sheet=showFigureSheet(()=>{
+      const visible=benchRoot.visible;
+      benchRoot.visible=false;
+      try { return figures.capture(); }
+      finally { benchRoot.visible=visible; }
+    });
+    sheet.addEventListener('close',()=>{sheet=null;},{once:true});
+  }
+  on(c('figure-sheet'),'click',e=>{e.preventDefault();openFigureSheet();});
   function captureFrame(){
     if(disposed || !state.modelReady || !container.clientWidth || !container.clientHeight)return null;
     updateViewport(Infinity);
@@ -523,6 +540,6 @@ export function mountViewer(container, options={}) {
     const p=bone.getWorldPosition(new T.Vector3()).project(camera),rect=canvas.getBoundingClientRect();
     return {x:rect.left+(1+p.x)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2};
   }
-  return{state,load,resetView,refit,projectBone,captureFrame,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;},cleanup(){if(disposed)return;disposed=true;model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
+  return{state,load,resetView,refit,projectBone,captureFrame,figures,openFigureSheet,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;figures.changed();},cleanup(){if(disposed)return;disposed=true;sheet?.close();figures.dispose();model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
 }
 export function cleanup(handle){handle?.cleanup();}

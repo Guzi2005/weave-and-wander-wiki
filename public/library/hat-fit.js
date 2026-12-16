@@ -26,48 +26,6 @@ export function applyHatFit(object, params) {
   return object;
 }
 
-// Match the avatar's flat palette and proportions. Only the cap turns.
-const face = '#eac1a9', hair = '#4b3935', eyes = '#342422';
-const cap = `<g data-fit-hat>
-  <path fill="#307e77" d="M23 55C24 40 35 32 52 32S80 40 81 55Z"/>
-  <path fill="#40968a" d="M37 54Q38 34 52 32Q66 34 67 54Z"/>
-  <rect x="21.5" y="51" width="61" height="7" rx="2.7" fill="#205d59"/>
-  <path stroke="#e8bc78" stroke-width="1.2" d="M23 55.5H81"/>
-  <ellipse cx="52" cy="32" rx="3" ry="1.7" fill="#c15b4c"/>
-</g>`;
-const collar = `<path fill="${face}" d="M46 82h12v12H46z"/>
-  <path fill="#9ec7d0" d="M39 99l5-7h16l5 7Z"/>
-  <rect x="44" y="90" width="16" height="4.5" rx="1" fill="#9dc19f"/>`;
-const views = {
-  wearPitch: `${collar}
-    <circle fill="${hair}" cx="29" cy="80" r="9"/>
-    <ellipse fill="${face}" cx="53" cy="64" rx="26" ry="23.5"/>
-    <circle fill="${face}" cx="78" cy="71" r="4.8"/>
-    <path fill="${hair}" d="M73 46C70 54 57 59 45 66Q39 71 34 81C21 74 20 53 35 43Q54 30 73 46Z"/>
-    <ellipse fill="${face}" cx="39" cy="67" rx="3.6" ry="5.8"/>
-    <ellipse fill="${eyes}" cx="73" cy="64" rx="1.8" ry="3.9"/>
-    <path stroke="${hair}" stroke-width="1.2" d="M70 58q2-1 4 0M70 78q1.6 2 4 0"/>
-    ${cap}`,
-  wearRoll: `${collar}
-    <g fill="${hair}"><circle cx="27" cy="81" r="9"/><circle cx="77" cy="81" r="9"/>
-      <ellipse cx="52" cy="62" rx="29" ry="24"/></g>
-    <ellipse fill="${face}" cx="52" cy="64" rx="24.5" ry="23"/>
-    <path fill="${hair}" d="M26 73Q20 55 30 47Q52 30 74 47Q84 55 78 73Q64 66 52 53Q40 66 26 73Z"/>
-    <g fill="${eyes}"><ellipse cx="40" cy="68" rx="2" ry="3.9"/><ellipse cx="64" cy="68" rx="2" ry="3.9"/></g>
-    <path stroke="${hair}" stroke-width="1.2" d="M37 62q3-1 6 0m18 0q3-1 6 0M48 78q4 3 8 0"/>
-    ${cap}`,
-  wearYaw: `<g fill="${face}"><circle cx="52" cy="36" r="5"/><ellipse cx="52" cy="57" rx="27" ry="20"/></g>
-    <g fill="${hair}"><circle cx="29" cy="86" r="9"/><circle cx="75" cy="86" r="9"/>
-      <ellipse cx="52" cy="67" rx="29" ry="25"/></g>
-    <g data-fit-hat>
-      <ellipse fill="#205d59" cx="52" cy="64" rx="29" ry="25"/>
-      <ellipse fill="#307e77" cx="52" cy="64" rx="27" ry="23"/>
-      <path fill="#40968a" d="M38 44Q52 38 66 44L52 64Z"/>
-      <path stroke="#e8bc78" stroke-width="1.5" d="M40 43Q52 38 64 43M52 42V62"/>
-      <circle fill="#c15b4c" cx="52" cy="64" r="3"/>
-    </g>`
-};
-
 function dial({key,label,limit}, index) {
   return `<div class="fit-view"${index ? ' hidden' : ''}>
     <svg data-fit-dial="${key}" role="slider" aria-label="${label}" tabindex="0"
@@ -80,7 +38,6 @@ function dial({key,label,limit}, index) {
         </g>
         <g data-fit-knob><circle cx="52" cy="13.4" r="12" fill="currentColor" opacity=".1"/>
           <circle cx="52" cy="13.4" r="5.3" fill="currentColor" stroke="var(--paper)" stroke-width="1.5"/></g>
-        <g pointer-events="none">${views[key]}</g>
       </g>
     </svg>
   </div>`;
@@ -98,14 +55,54 @@ export function hatFitControls() {
   return `<details data-hat-fit>
     <summary>佩戴角度</summary>
     <div class="fit-axes">
-      <div>${axes.map(dial).join('')}</div>
+      <div class="fit-stage"><canvas data-fit-portrait width="288" height="224" aria-hidden="true"></canvas>${axes.map(dial).join('')}</div>
       <div>${axes.map(axisRow).join('')}</div>
     </div>
-    <div class="fit-caption"><small>拖动圆点或输入角度</small><button type="button" data-fit-reset>回正</button></div>
+    <div class="fit-caption"><small>拖动小人或输入角度</small><button type="button" data-fit-reset>回正</button></div>
   </details>`;
 }
 
-export function mountHatFit(root, signal, onChange, initial = {}) {
+// The panel uses one live, orthographic snapshot. No second model or GL context.
+function mountHeadPreview(wrap,signal,getViewer) {
+  if (!getViewer) return ()=>{};
+  const canvas = wrap.querySelector('[data-fit-portrait]');
+  const faces = {wearPitch:'left',wearRoll:'front',wearYaw:'top'};
+  let frame, retry, visible=false, source, last=-Infinity;
+  function paint(now) {
+    frame=0;
+    if (!visible || signal.aborted || !wrap.open) return;
+    const figures=getViewer()?.figures;
+    if (!figures) {
+      // A panel can open while the viewer module is still loading.
+      clearTimeout(retry);
+      retry=setTimeout(refresh,350);
+      return;
+    }
+    if (figures!==source) {
+      source=figures;
+      source.watch(refresh,signal);
+    }
+    if (now-last<66) { frame=requestAnimationFrame(paint); return; }
+    const axis=wrap.querySelector('[data-fit-axis][aria-pressed=true]').dataset.fitAxis;
+    source.drawHead(canvas,faces[axis]);
+    last=now;
+  }
+  function refresh() {
+    if (!visible || signal.aborted) return;
+    if (!frame) frame=requestAnimationFrame(paint);
+  }
+  const observer=new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting;
+    if (visible) refresh();
+  });
+  observer.observe(canvas);
+  signal.addEventListener('abort',()=>{
+    observer.disconnect(); cancelAnimationFrame(frame); clearTimeout(retry);
+  },{once:true});
+  return refresh;
+}
+
+export function mountHatFit(root, signal, onChange, initial = {}, getViewer) {
   const wrap = root.matches?.('[data-hat-fit]') ? root : root.querySelector('[data-hat-fit]');
   const doc = wrap.ownerDocument;
   if (!doc.head.querySelector('link[data-hat-fit-style]')) {
@@ -115,6 +112,7 @@ export function mountHatFit(root, signal, onChange, initial = {}) {
     link.dataset.hatFitStyle = '';
     doc.head.append(link);
   }
+  const refresh = mountHeadPreview(wrap,signal,getViewer);
   let current = normalizeHatFit(initial);
   const read = () => ({...current});
   const reset = wrap.querySelector('[data-fit-reset]');
@@ -126,6 +124,7 @@ export function mountHatFit(root, signal, onChange, initial = {}) {
       button.setAttribute('aria-pressed',active);
       panels[i].hidden = !active;
     });
+    refresh();
   }
   for (const button of selectors) {
     button.addEventListener('click', () => select(button.dataset.fitAxis), {signal});
@@ -134,7 +133,6 @@ export function mountHatFit(root, signal, onChange, initial = {}) {
     const {key,limit,sign} = axis;
     const chart = wrap.querySelector(`[data-fit-dial="${key}"]`);
     const knob = chart.querySelector('[data-fit-knob]');
-    const hat = chart.querySelector('[data-fit-hat]');
     const input = wrap.querySelector(`[data-fit-number="${key}"]`);
     function change(value, typing = false) {
       const next = degrees(value,limit);
@@ -150,7 +148,6 @@ export function mountHatFit(root, signal, onChange, initial = {}) {
       chart.setAttribute('aria-valuenow',angle);
       chart.setAttribute('aria-valuetext',angle + '°');
       knob.setAttribute('transform',`rotate(${sign*angle/limit*45} 52 67.4)`);
-      hat.setAttribute('transform',`rotate(${sign*angle} 52 ${key==='wearYaw'?64:61})`);
     }
     // Map the dial's arc onto the full width, allowing fine drags even
     // on narrow screens. Grabbing the handle must not change the angle.

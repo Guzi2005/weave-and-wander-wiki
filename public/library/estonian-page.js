@@ -36,7 +36,7 @@ function page(id){
  return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],parent,title)}
  <header class="ap-detail-heading"><h1>${title}</h1>${nodeDownloads("data-save")}</header><p><a href="#/region/world-233">爱沙尼亚</a> · <a href="#/asset/WW-EST-${special?'002':'001'}">参考影像</a>${id==='simuna'||id==='simuna-hat'?' · <a href="/assets/node-styles/simuna-damask.png" download>暗纹遮罩</a>':''}</p>
     <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-est-stage></div>
-    <div class="outfit-fields"><div class="modern-acc-actions"><button data-zoom>${key==='skirt'||key==='simuna'?'局部特写':'全身'}</button><button data-spin>转身</button></div>
+    <div class="outfit-fields"><div class="modern-acc-actions"><button data-zoom>${key==='skirt'||key==='simuna'?'局部特写':'全身'}</button><button type="button" data-figure-sheet>四视图</button><button data-spin>转身</button></div>
  <label ${special||['island','shift'].includes(key)?'hidden':''}>织纹配方<select data-fabric>${fabrics.map(f=>`<option value="${f.id}" ${f.id==='marine'?'selected':''}>${f.label}</option>`).join('')}</select></label>
  <label ${special?'hidden':''}>皮革<select data-leather>${leathers.map(([c,t])=>`<option value="${c}">${t}</option>`).join('')}</select></label>
  ${key==='blouse'?'<label>袖口<select data-sleeve-end><option value="gathered">收口长袖</option><option value="open">敞口半袖 · 试配</option></select></label><label>抬臂试穿<input type="range" data-lift min="0" max="58" value="0"><output>0°</output></label>':''}
@@ -112,7 +112,7 @@ async function mount(root,signal,id){
    Object.assign(part,values);
    group?.userData.applyHatFit?.(part);
    viewer?.invalidate?.();
- },part);
+ },part,()=>viewer);
  const simunaParams=()=>kind==='braid'?{...part,hat:false}:part;
  function updateNode(section){
    const options=[...section.querySelectorAll('[data-piece]')];
@@ -218,6 +218,7 @@ async function mount(root,signal,id){
    full=!full;if(kind==='shift')redraw();e.target.textContent=full?'局部特写':'全身';
    frame();
  },{signal});
+ $('[data-figure-sheet]').addEventListener('click',()=>viewer?.openFigureSheet(),{signal});
  $('[data-spin]').addEventListener('click',()=>{spin=1.8;viewer?.invalidate?.();},{signal});
  for(const b of root.querySelectorAll('[data-save]'))b.addEventListener('click',event=>{
    event.preventDefault();

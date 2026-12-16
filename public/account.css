@@ -305,6 +305,7 @@
   border-right: 1px solid var(--line);
 }
 .pw-modal-panel {
+  container: wardrobe-panel / inline-size;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
   min-width: 0;
@@ -315,6 +316,7 @@
 }
 .pw-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: .55rem;
   padding-bottom: .7rem;
@@ -325,6 +327,11 @@
   letter-spacing: .04em;
   color: var(--indigo-deep);
   margin-right: auto;
+}
+@container wardrobe-panel (max-width: 370px) {
+  .pw-head strong { display:none }
+  .pw-head .pw-reset-all { margin-left:auto }
+  .pw-head { gap:.3rem }
 }
 .pw-action-link {
   border: 1px solid var(--indigo);

@@ -52,7 +52,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     </div>
     <div class="sr-trash" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></div>
     <footer><div class="sr-actions"></div>
-      <div class="sr-save"><button data-reset>还原</button><button data-save disabled>保存形象</button></div>
+      <div class="sr-save"><button type="button" data-figure-sheet>四视图</button><button data-reset>还原</button><button data-save disabled>保存形象</button></div>
       <div class="sr-pages"><button data-step="-1" aria-label="上一批">←</button><output aria-live="polite"></output><button data-step="1" aria-label="下一批">→</button></div>
     </footer>
   </section>`);
@@ -249,6 +249,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     return side;
   }
   let tap;
+  on(q('[data-figure-sheet]'),'click',()=>viewer?.openFigureSheet());
   on(stage,'pointerdown',e=>{tap=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY}:null;});
   on(stage,'pointerup',e=>{
     if(!tap||!selected||Math.hypot(tap.x-e.clientX,tap.y-e.clientY)>5)return;

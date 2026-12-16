@@ -17,11 +17,21 @@
   align-items:center;
   gap:5%;
 }
+[data-hat-fit] .fit-stage { position:relative; max-width:152px; margin:auto; width:100% }
+[data-hat-fit] .fit-stage canvas[data-fit-portrait] {
+  position:absolute;
+  bottom:0;
+  left:0;
+  width:100%;
+  height:auto;
+  pointer-events:none;
+  background:transparent;
+}
+[data-hat-fit] .fit-view { position:relative }
 [data-hat-fit] .fit-view[hidden] { display:none }
 [data-fit-dial] {
   display:block;
   width:100%;
-  max-width:144px;
   margin:auto;
   color:var(--ink-soft);
   user-select:none;

@@ -139,7 +139,7 @@ function page(id,params){
   return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],parent,heading)}
     <header class="ap-detail-heading"><h1>${heading}</h1>${nodeDownloads("data-buryat-download")}</header><p><a href="#/ethnic/ethnic-02">蒙古族</a> · <a href="#/ethnic/ethnic-buryat">布里亚特蒙古族</a></p>
     <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-bur-stage${winter&&params?.get('cut')==='lobe'?' data-ear-lobe':''}${winter&&params?.get('flaps')==='down'?' data-flaps-down':''}></div>
-    <div class="outfit-fields"><div class="modern-acc-actions"><button data-frame>${lineIcon('crosshair')}<span>${robe?'帽饰特写':'全身'}</span></button><button data-spin>${lineIcon('rotate')}转身</button><button data-bur-reset title="还原所有参数和视角">还原</button></div>
+    <div class="outfit-fields"><div class="modern-acc-actions"><button data-frame>${lineIcon('crosshair')}<span>${robe?'帽饰特写':'全身'}</span></button><button type="button" data-figure-sheet>四视图</button><button data-spin>${lineIcon('rotate')}转身</button><button data-bur-reset title="还原所有参数和视角">还原</button></div>
     ${winter?'':rain+hatFitControls()}${garmentControls(id)}${winter?'':`<details data-partner${look?' open':''}><summary>调整配套${robe?'尤登帽':'朝布雨袍'}</summary>${garmentControls(robe?'yuden':'chaobu')}</details>`}
     <output role="status" data-bur-status></output></div></div>
     <details data-ai-section="node-${id}:notes"><summary>形制与出处</summary>${notes}</details>
@@ -170,7 +170,7 @@ async function mount(root,signal,id){
     const hat=groups[fitKey];
     hat?.userData.applyHatFit(params);
     viewer?.invalidate();
-  });
+  },{},()=>viewer);
   const updateProfile=id==='buryat-tassel'?mountWinterProfile(root,signal,()=>parameters(id),(key,value)=>{
     const el=field(id).querySelector('[data-param="'+key+'"]');
     el.value=value;
@@ -332,6 +332,7 @@ async function mount(root,signal,id){
     viewer?.invalidate();
   }
   $('[data-frame]').addEventListener('click',()=>frame(!full),{signal});
+  $('[data-figure-sheet]').addEventListener('click',()=>viewer?.openFigureSheet(),{signal});
   $('[data-spin]').addEventListener('click',()=>{if(!spin)spin=1.6;viewer?.invalidate();},{signal});
   for(const button of root.querySelectorAll('[data-buryat-download]')){
     button.addEventListener('click',event=>{

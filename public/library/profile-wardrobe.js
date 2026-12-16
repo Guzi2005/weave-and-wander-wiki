@@ -561,7 +561,7 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
   return { apply, tickIdle, setFreezeLook, dispose };
 }
 
-export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState, isAdmin = () => false, onChange, onCaptureAvatar }) {
+export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState, getViewer, isAdmin = () => false, onChange, onCaptureAvatar }) {
   let activeTab = 'top';
   let state = { ...(getState?.() || {}) };
   const stageSlot = dialog.querySelector('#wardrobe-stage-slot');
@@ -774,6 +774,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     panelHost.innerHTML = `
       <header class="pw-head">
         <strong>形象换装</strong>
+        <button type="button" class="pw-action-link" data-pw-sheet>四视图</button>
         <button type="button" class="pw-action-link" data-pw-capture>同步为头像</button>
         <button type="button" class="pw-reset-all" title="恢复默认形象">重置</button>
         <button type="button" class="pw-close" aria-label="关闭换装">×</button>
@@ -797,7 +798,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
         state[prefix+'WearRoll']=angles.wearRoll;
         state[prefix+'WearYaw']=angles.wearYaw;
         onChange({...state});
-      },wardrobeHatFit(state,prefix));
+      },wardrobeHatFit(state,prefix),getViewer);
       if (prefix==='tassel' && panelHost.querySelector('[data-winter-profile]')) {
         const keyFor = name => 'tassel'+name[0].toUpperCase()+name.slice(1);
         updateProfile = mountWinterProfile(panelHost,fitEvents.signal,()=>({
@@ -955,6 +956,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     const tab = e.target.closest('[data-pw-tab]');
     if (tab) { activeTab = tab.dataset.pwTab; render(); return; }
     if (e.target.closest('.pw-close')) { closeModal(); return; }
+    if (e.target.closest('[data-pw-sheet]')) { getViewer?.()?.openFigureSheet(); return; }
     if (e.target.closest('[data-pw-capture]')) { onCaptureAvatar?.(); return; }
     if (e.target.closest('[data-pw-reset-winter]')) {
       delete state.hatColor;
