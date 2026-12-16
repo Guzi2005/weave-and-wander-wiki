@@ -16,7 +16,7 @@ const groups=[
 
 export function overviewGraph(graph){
   const index=new Map(graph);
-  const root={href:'#/relations',kind:'overview',label:'全站 · '+graph.size+' 个条目',edges:[]};
+  const root={href:'#/relations',kind:'overview',label:'W&W Wiki',cover:'/assets/ww-logo.jpg',art:'logo',edges:[]};
   index.set(root.href,root);
   const lookup=new Map(),buckets=groups.map(([kind,title,kinds])=>{
     const bucket={kind,title,href:'#/relations?group='+kind,edges:[],members:[]};

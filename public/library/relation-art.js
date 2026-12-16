@@ -29,6 +29,7 @@ export function illustrate(graph,data,resources){
     const asset=data.assets?.[r.id];
     n.cover=r._previewCover||asset?.cover||r.media?.[0]?.path;
     if(asset)n.art='model';
+    if(r.blackSilk||r.collection_id==='jp_sakura')n.inkPattern=true;
     if(r.blackSilk){
       const {variants,sheet,cols,rows}=r.blackSilk;
       n.motifFamily=true;

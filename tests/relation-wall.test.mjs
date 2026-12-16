@@ -54,6 +54,9 @@ test('服饰图鉴在节点样式之后展示全站入口，独立条目也进�
   const graph=new Map(['style','ensemble','image','region','book','other'].map(kind=>[kind,{href:kind,kind,label:kind,edges:[]}]));
   const index=overviewGraph(graph);
   const root=index.get('#/relations');
+  assert.equal(root.label,'W&W Wiki');
+  assert.equal(root.art,'logo');
+  assert.equal(root.cover,'/assets/ww-logo.jpg');
   const members=root.edges.flatMap(e=>index.get(e.href).members);
   assert.equal(new Set(members).size,graph.size);
   assert.equal(graph.has('#/relations'),false);
@@ -132,6 +135,7 @@ test('家纹图版按编号合并，具体款式只向题材汇聚，植物纹�
   const graph=buildRelations({data:{records}},[{id:'black-silk',kind:'institutions',title:'黑染屋'}],
     undefined,[],undefined,undefined,undefined,illustrate);
   const hub=graph.get('#/asset/family');
+  assert.ok(hub.inkPattern);
   const children=[...graph.values()].filter(n=>n.motifOf===hub.href);
   assert.equal(children.length,21);
   assert.equal(children.filter(n=>n.plate).length,19);

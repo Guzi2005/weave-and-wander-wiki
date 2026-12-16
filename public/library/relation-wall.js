@@ -2,6 +2,8 @@ import {regionInfo} from './relation-region.js';
 import {silhouette,outlinePoint,clearance} from './relation-outline.js';
 const icons={overview:'affiliate',ethnic:'users',category:'category',topic:'archive',book:'book-2',style:'hierarchy',component:'hanger',ensemble:'shirt',institutions:'building-arch',exhibitions:'photo',websites:'world',calendar:'calendar',image:'photo',pattern:'rosette',heritage:'library'};
 const tones={style:282,ethnic:335,region:155,topic:38,category:195,pattern:16};
+// Lift black ink before tinting, preserving the alpha of each plate.
+const inkFilter='brightness(0) invert(43%) sepia(52%) saturate(490%) hue-rotate(319deg) brightness(89%)';
 function svg(tag,attrs={}){
   const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
   for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
@@ -210,7 +212,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       swatch.style.backgroundSize=cols*100+'% '+rows*100+'%';
       swatch.style.backgroundPosition=(i%cols)/Math.max(1,cols-1)*100+'% '+Math.floor(i/cols)/Math.max(1,rows-1)*100+'%';
       if(round)swatch.style.borderRadius='50%';
-      if(tint)swatch.style.filter='grayscale(1) sepia(.95) saturate(2) hue-rotate('+(tones.pattern-40)+'deg)';
+      if(tint)swatch.style.filter=inkFilter;
       b.append(swatch);
     }else if(n.cover){
       const img=document.createElement('img');
@@ -225,7 +227,8 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
         b.classList.add('crop');
       }
       if(String(n.cover).endsWith('mosuo-white-belt.png'))n.enlarge=1.2;
-      if(!exempt&&tint)img.style.filter='grayscale(1) sepia(.95) saturate(2) hue-rotate('+((tones[n.art||n.kind]??205)-40)+'deg)';
+      if(!exempt&&tint)img.style.filter=n.inkPattern?inkFilter:
+        'grayscale(1) '+(n.kind==='pattern'?'invert(.22) ':'')+'sepia(.95) saturate(2) hue-rotate('+((tones[n.art||n.kind]??205)-40)+'deg)';
       b.append(img);
     }else fallback();
     b.onpointerenter=e=>{if(e.pointerType!=='touch')focus(n)};
