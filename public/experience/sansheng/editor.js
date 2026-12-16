@@ -19,6 +19,8 @@ const glyphs={
   nodes:'M8 2h8v5H8zM2 17h7v5H2zM15 17h7v5h-7zM12 7v5M5 17v-5h14v5',
   undo:'M9 5 3 11l6 6M3 11h11q7 0 7 8',redo:'M15 5l6 6-6 6m6-6H10q-7 0-7 8',
   download:'M12 3v12M7 10l5 5 5-5M4 15v5h16v-5',share:'M8 11l8-5M8 13l8 5M2 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M16 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0M16 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+  expandBoard:'M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6',
+  shrinkBoard:'M9 3v6H3M15 3v6h6M3 15h6v6M21 15h-6v6',
   fit:'M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6M9 9h6v6H9z',
   back:'M20 12H4m6-6-6 6 6 6',
   shelf:'M4 4h16l2 10v6H2v-6zM2 14h6l1 3h6l1-3h6',
@@ -234,7 +236,15 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       return [[r.name,Array.from({length:5},(_,i)=>values[i%values.length])]];
     });
   }
-  let overview=false;
+  let overview=false,boardFull=false,details=false,panelOverview=false;
+  const fitBoard=new ResizeObserver(([entry])=>{
+    if(overview&&entry.target.isConnected)fitSheet(entry.target);
+  });
+  signal.addEventListener('abort',()=>fitBoard.disconnect(),{once:true});
+  function fitSheet(box){
+    const sheet=box.firstElementChild;
+    sheet.style.zoom=Math.min(1,(box.clientWidth-8)/sheet.offsetWidth,(box.clientHeight-6)/sheet.offsetHeight);
+  }
   function domainView(n){
     const {out}=chain(recipe),root=n.scope?n:out,global=root===out;
     const {color,fabric}=scopeAt(recipe,root.id);
@@ -257,12 +267,17 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const visible=projection(recipe).nodes,current=visible.find(a=>a.id===n.id);
     const canFold=n.inputs.length&&(shapeOp(n.op)||n.op==='tile'||n.op==='stitch');
     const ops=[['motif','＋ 原型'],['pose','＋ 变换'],['radial','＋ 环列'],['scatter','＋ 布点'],['stitch','＋ 拼接']];
-    return `<div class="ss-row">${ops.map(([op,label])=>btn('insert',op,label)).join('')}<button data-cmd="code">语法</button><button data-cmd="overview">${overview?'实际大小':'全图'}</button></div>
+    return `<div class="ss-row ss-board-tools">
+      ${boardFull?act('shrinkBoard','退出全屏白板'):act('expandBoard','全屏白板')}
+      <button data-cmd="overview">${overview?'实际大小':'全图'}</button>
+      ${boardFull?btn('cmd','details','参数',details):''}
+      ${ops.map(([op,label])=>btn('insert',op,label)).join('')}<button data-cmd="code">语法</button></div>
       ${graph(recipe,selected,wire)}
+      <div class="ss-board-detail">
       <div class="ss-row ss-links">${current.inputs.map(i=>btn('focus',i,'↑ '+i,false,'上游节点')).join('')}<strong>${operators[n.op]} ${n.id}</strong>${visible.filter(a=>a.inputs.includes(n.id)).map(a=>btn('focus',a.id,'↓ '+a.id,false,'下游节点')).join('')}</div>
       ${wire?`<div class="ss-hint">${wire} → 点选输入口</div>`:''}
       <div class="ss-row">${n.scope?btn('domain',n.id,n.op==='out'?'全局色卡与材质':'编辑域'):btn('cmd','scope','建立域')}${canFold?btn('cmd','fold',n.folded?'展开组合':'折叠打包',!!n.folded):''}${shapeOp(n.op)?'<button data-insert="reuse">复用</button><button data-insert="duplicate">复制</button><button data-cmd="remove">移除</button>':n.op==='stitch'?'<button data-cmd="remove">仅保留首块</button>':''}</div>
-      ${inspector(n,recipe,palettes())}`;
+      ${inspector(n,recipe,palettes())}</div>`;
   }
   function shelfView(rows){
     const local=rows.filter(r=>r.payload?.schema===recipe.schema).flatMap(row=>{
@@ -317,6 +332,8 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     showOriginal(null);
     const locked=mode==='edge'&&d.edges.every(e=>e.locked);
     q('.ss-help').textContent=locked?'镜轴固定，可编辑内部原型':n.op==='scatter'&&mode==='draw'?'拖动调整位置，右键移除点位':'';
+    const detailScroll=q('.ss-board-detail')?.scrollTop;
+    const sameNode=q('.ss-node[aria-pressed=true]')?.dataset.focus===selected;
     const scroll=body.scrollTop,g=q('.ss-graph'),graphScroll=g?[g.scrollLeft,g.scrollTop]:null;
     if(tab==='rules')body.innerHTML=(tiles.length>1?'<div class="ss-row">'+tiles.map(t=>btn('focus',t.id,'纹带 '+t.id,t===tile)).join('')+'</div>':'')+rulesMenu(tile)+'<div class="ss-settings">'+tileControls(tile)+'</div>';
     if(tab==='outline')body.innerHTML=`<div class="ss-row">${btn('curve','smooth','曲线',curve)}${btn('curve','sharp','折线',!curve)}<button data-cmd="pop">撤回一点</button><button data-cmd="clear">清空</button></div>
@@ -333,6 +350,9 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       ${inspector(n,recipe,[])}<div class="ss-row"><button data-insert="motif">＋ 原型</button><button data-insert="pose">＋ 变换</button><button data-insert="radial">＋ 环列</button><button data-insert="scatter">＋ 布点</button></div>`;
     }
     if(tab==='color')body.innerHTML=domainView(n);
+    fitBoard.disconnect();
+    host.classList.toggle('ss-board-full',boardFull&&nodeTab);
+    host.classList.toggle('ss-board-details',boardFull&&nodeTab&&details);
     if(tab==='nodes')body.innerHTML=nodeView(n);
     if(body.querySelector('[data-spacing]'))refreshSpacing();
     const local=tab==='library'?saved():[];
@@ -357,14 +377,15 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       previewNodes(body,recipe);
       const box=q('.ss-graph'),active=box.querySelector('.ss-node[aria-pressed=true]').parentElement;
       if(overview){
-        const sheet=box.firstElementChild;
-        sheet.style.zoom=Math.min(1,(box.clientWidth-8)/sheet.offsetWidth,(box.clientHeight-6)/sheet.offsetHeight);
+        fitSheet(box);
+        fitBoard.observe(box);
       }
       box.scrollLeft=graphScroll?.[0]??active.offsetLeft-box.clientWidth/2;
       box.scrollTop=graphScroll?.[1]??active.offsetTop-box.clientHeight/2;
       if(active.offsetLeft<box.scrollLeft+56||active.offsetLeft>box.scrollLeft+box.clientWidth-56)box.scrollLeft=active.offsetLeft-box.clientWidth/2;
       if(active.offsetTop<box.scrollTop+39||active.offsetTop>box.scrollTop+box.clientHeight-39)box.scrollTop=active.offsetTop-box.clientHeight/2;
     }
+    if(detailScroll&&sameNode&&q('.ss-board-detail'))q('.ss-board-detail').scrollTop=detailScroll;
     body.scrollTop=last===tab?scroll:0;last=tab;
     if(keyboard){
       const same=[...body.querySelectorAll('button')].find(el=>Object.keys(previous.dataset).every(key=>el.dataset[key]===previous.dataset[key]));
@@ -441,6 +462,16 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     if(cmd==='plus'||cmd==='minus'||cmd==='reset')return stage.zoom(cmd==='plus'?1.25:cmd==='minus'?.8:0);
     if(cmd==='fit'){tab='outline';selected=tile.id;return render(true)}
     if(cmd==='undo'||cmd==='redo')return undo(cmd==='redo');
+    if(cmd==='expandBoard'||cmd==='shrinkBoard'){
+      boardFull=cmd==='expandBoard';
+      if(boardFull)panelOverview=overview;
+      overview=boardFull||panelOverview;
+      details=false;
+      render();
+      q(boardFull?'[data-cmd=shrinkBoard]':'[data-cmd=expandBoard]').focus({preventScroll:true});
+      return;
+    }
+    if(cmd==='details'){details=!details;return render()}
     if(cmd==='overview'){overview=!overview;return render()}
     if(cmd==='code'){source=!source;wire=null;return render()}
     if(cmd==='apply'){
@@ -733,7 +764,9 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   },{signal});
   window.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&!q('.ss-film').hidden)return playback.close();
-    if(e.target.matches('textarea,input')||root.querySelector('dialog[open]'))return;
+    if(root.querySelector('dialog[open]'))return;
+    if(e.key==='Escape'&&host.classList.contains('ss-board-full')&&!wire&&fileMenu.hidden)return command('shrinkBoard');
+    if(e.target.matches('textarea,input'))return;
     if(e.key==='Escape'&&!q('.ss-original').hidden)return showOriginal(null);
     if(e.key==='Escape'){wire=null;source=false;showFiles(false);render();return}
     const k=e.key.toLowerCase();

@@ -142,6 +142,7 @@ test('三生万物 · 丝织品拼接、嵌套边纹、节点方向与边界',()
   assert.equal(spec.sections[0].index,spec.sections[2].index);
   assert.equal(spec.children[1].sections.length,2);
   const html=graph(r,plane.id);
+  assert.deepEqual([...html.matchAll(/data-op="(\w+)"/g)].map(m=>m[1]).sort(),r.nodes.map(n=>n.op).sort());
   assert.equal(html.match(/data-preview=/g).length,r.nodes.length);
   assert.equal(html.match(/marker-end=/g).length,r.nodes.reduce((s,n)=>s+n.inputs.length,0));
   assert.deepEqual(compile(syntax(r)),r);

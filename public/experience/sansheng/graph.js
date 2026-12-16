@@ -181,7 +181,7 @@ export function graph(recipe,focus,wire){
       return `<button class="ss-port in" data-in="${n.id}" data-slot="${i}" aria-label="${n.id} 输入口 ${i+1}" title="输入 · ${id}"></button>`;
     }).join('');
     const label=n.folded?'▣ 组合 ×'+(n.hidden.length+1):n.op==='motif'?(partNames(n.kind)?.[n.part]||motifs[n.kind]||'旧版原型'):n.op==='tile'?ruleName(n.rule):operators[n.op];
-    nodes.push(`<div class="ss-block${connected.has(n)?'':' loose'}" data-pos="${x},${y}">
+    nodes.push(`<div class="ss-block${connected.has(n)?'':' loose'}" data-op="${n.op}" data-pos="${x},${y}">
       <div class="ss-ins">${inputs}</div>
       <button class="ss-node" data-focus="${n.id}" aria-pressed="${focus===n.id}" title="${n.id} · ${operators[n.op]}"><canvas width="192" height="92" data-preview="${n.id}" data-members="${n.hidden?.join(' ')||''}"></canvas><span>${label} <small>${n.id}</small></span></button>
       ${n.op==='out'?'':`<button class="ss-port out" data-out="${n.id}" aria-pressed="${wire===n.id}" aria-label="${n.id} 输出口" title="连接 · ${n.id}"></button>`}

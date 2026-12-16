@@ -154,9 +154,18 @@
 .ss-graph>div>svg>path:not(.on){stroke:var(--ink-soft);stroke-width:1.4}
 @media(min-width:960px){.ss-editor:has(.ss-graph){grid-template-columns:minmax(0,1fr) min(47vw,740px)}}
 .ss-editor:has(.ss-graph) .ss-motifs{grid-template-columns:repeat(auto-fit,minmax(54px,1fr))}
+.ss-block[data-op=motif]{--node-tint:#ffe3c9}
+.ss-block[data-op=pose]{--node-tint:#d8e3ff}
+.ss-block[data-op=radial]{--node-tint:#eddaff}
+.ss-block[data-op=scatter]{--node-tint:#ddf1cd}
+.ss-block[data-op=merge]{--node-tint:#ffdce7}
+.ss-block[data-op=tile]{--node-tint:#c8f0e9}
+.ss-block[data-op=stitch]{--node-tint:#ffefb7}
+.ss-block[data-op=out]{--node-tint:#cfeeff}
 .ss-block.loose{opacity:.55}
-.xp[data-app=sansheng] .ss-block button.ss-node{background:var(--paper);width:112px;height:78px;flex-direction:column;gap:3px;padding:6px;border:1px solid var(--ss-muted)}
-.xp[data-app=sansheng] .ss-block button.ss-node:is(:hover,[aria-pressed=true]){background:var(--ss-tint);color:var(--indigo)}
+.xp[data-app=sansheng] .ss-block button.ss-node{background:color-mix(in srgb,var(--node-tint) 78%,var(--paper));width:112px;height:78px;flex-direction:column;gap:3px;padding:6px;border:1px solid var(--ss-muted)}
+.xp[data-app=sansheng] .ss-block button.ss-node:is(:hover,[aria-pressed=true]){border-color:var(--indigo);color:var(--indigo)}
+.xp[data-app=sansheng] .ss-block button.ss-node[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--indigo)}
 .ss-node small{color:var(--ink-soft);font:12px var(--mono);max-width:34px;overflow:hidden;text-overflow:ellipsis}
 .ss-ins{position:absolute;top:-10px;left:0;width:100%;display:flex;justify-content:center;gap:16px}
 .xp[data-app=sansheng] .ss-block button.ss-port{width:20px;height:20px;min-height:0;padding:0;background:radial-gradient(var(--ink-soft) 4px,transparent 5px);touch-action:none;cursor:crosshair}
@@ -248,4 +257,26 @@
   .ss-transport [data-film=close]{order:0}
   .ss-transport input{grid-column:1/-1;width:100%;margin:0}
   .ss-transport select{grid-column:5/7}
+}
+
+.ss-board-tools svg{width:19px;height:19px}
+.ss-editor.ss-board-full{grid-template-columns:100%;grid-template-rows:minmax(0,1fr)}
+.ss-board-full :is(.ss-stage,.ss-foot,.ss-side header),
+.ss-board-full:not(.ss-board-details) .ss-board-detail{display:none}
+.ss-board-full .ss-side{grid-area:1/1}
+.ss-board-full .ss-body{
+  flex:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);
+  padding:0 var(--pad) 10px;overflow:hidden
+}
+.ss-board-full .ss-board-tools{grid-column:1/-1;margin:4px 0}
+.ss-board-full .ss-graph{max-height:none;min-height:0;display:flex;align-items:safe center}
+.ss-board-full .ss-graph>div{flex:none}
+.ss-board-full .ss-board-detail{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+@media(min-width:761px){
+  .ss-board-details .ss-body{grid-template-columns:minmax(0,1fr) var(--ss-pane);column-gap:var(--pad)}
+  .ss-board-details .ss-board-detail{grid-area:2/2/4/3}
+}
+@media(max-width:760px){
+  .ss-board-details .ss-body{grid-template-rows:auto auto minmax(0,1fr) min(36dvh,300px)}
+  .xp[data-app=sansheng] .ss-board-full .ss-board-tools button{font-size:12px;padding:4px;min-height:30px}
 }
