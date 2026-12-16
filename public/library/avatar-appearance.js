@@ -10,11 +10,12 @@ const skinMeshes=/^(Head2|RoundNose|Ear2?|EarInner2?|_MeshInstance3D_[34]|Neck|M
 const isColor=s=>typeof s==='string' && /^#[0-9a-f]{6}$/i.test(s);
 
 export function createAvatarAppearance(model,styleMaterial){
-  const pigments=[],originalGeometry=new Map(),alteredGeometry=new Map();
+  const ears=[],pigments=[],originalGeometry=new Map(),alteredGeometry=new Map();
   const patches=createFacePatches(model);
   let baseSkin=null;
   model.traverse(mesh=>{
     if(!mesh.isMesh)return;
+    if(/^(Ear2?|EarInner2?|_MeshInstance3D_[34])$/.test(mesh.name))ears.push([mesh,mesh.visible]);
     if(skinMeshes.test(mesh.name)){
       for(const material of [].concat(mesh.material)){
         if(!baseSkin&&(mesh.name==='Head2'||mesh.name==='Neck'))baseSkin=material.color.clone();
@@ -51,6 +52,7 @@ export function createAvatarAppearance(model,styleMaterial){
   const jewelry=createAvatarJewelry(model,styleMaterial);
   function update(a={}){
     patches?.update(a);
+    for(const [ear,visible] of ears)ear.visible=visible&&a.ears!=='off';
     for(const {material,original} of pigments){
       material.color.copy(original);
       if(isColor(a.skinColor))material.color.set(a.skinColor).multiply(original).multiply(inverseSkin);
@@ -71,6 +73,7 @@ export function createAvatarAppearance(model,styleMaterial){
   }
   function dispose(){
     for(const {material,original} of pigments)material.color.copy(original);
+    for(const [ear,visible] of ears)ear.visible=visible;
     patches?.dispose();
     for(const [mesh,{geometry}] of alteredGeometry){mesh.geometry=originalGeometry.get(mesh);geometry.dispose();}
     doll.dispose();

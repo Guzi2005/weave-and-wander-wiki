@@ -293,7 +293,7 @@ export function createAvatarJewelry(model,styleMaterial){
     const color=/^#[0-9a-f]{6}$/i.test(a.jewelryColor||'')?a.jewelryColor:null;
     earMetal.color.set(/^#[0-9a-f]{6}$/i.test(a.earColor||'')?a.earColor:'#bf9454');
     gold.color.set(color||'#bf9454');pearl.color.set(color||'#f4e8d0');agate.color.set(color||'#9f4631');
-    for(const [name,g] of Object.entries(pairs))g.visible=name===a.earrings;
+    for(const [name,g] of Object.entries(pairs))g.visible=a.ears!=='off'&&name===a.earrings;
     neck.visible=a.jewelry==='necklace';
     if(!neck.visible)return;
     const next=JSON.stringify([a.necklacePreset,a.necklaceLength,a.necklaceLayers,a.beadDiameter,a.beadShape,a.top]);

@@ -11,6 +11,7 @@ export const eyeRanges=[
   ['eyeHeight','眼睛高低',-30,30,1,0,' mm'],
   ['eyeSize','眼睛大小',60,150,1,100,'%']
 ];
+export const earChoices=[['on','有'],['off','无']];
 export const blushChoices=[['off','无'],['peach','蜜桃'],['rose','玫瑰']];
 
 // Hairline coordinates are azimuth and elevation in radians. Tight pairs

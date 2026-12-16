@@ -77,6 +77,22 @@ test('贴头发型、双低髻和五官可以独立切换并恢复',async()=>{
   assert.equal(get('BeanEye').geometry,eye);
 });
 
+test('隐藏耳朵时两侧耳廓、内耳与耳饰一起收起，恢复后保留款式',async()=>{
+  const bytes=readFileSync(new URL('../public/experience/profile-granddaughter.glb',import.meta.url));
+  const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
+  const appearance=createAvatarAppearance(scene,()=>{});
+  const wardrobe={ears:'off',earrings:'hoop',earColor:'#bf9454',glasses:'on'};
+  assert.deepEqual(JSON.parse(normalizePreferences({wardrobe},{},{role:'reader'})[2]),wardrobe);
+  const ears=['Ear','EarInner','_MeshInstance3D_3','_MeshInstance3D_4'].map(n=>scene.getObjectByName(n));
+  for(const value of [undefined,'off','on','off']){
+    appearance.update({...wardrobe,ears:value});
+    assert.ok(ears.every(m=>m.visible===(value!=='off')));
+    assert.equal(scene.getObjectByName('AvatarAccessories').children.some(n=>n.visible),value!=='off');
+  }
+  appearance.dispose();
+  assert.ok(ears.every(m=>m.visible));
+});
+
 test('眼睛、眼睑与三种嘴型贴合实际面片，瞳色和高光共用一层',async()=>{
   const bytes=readFileSync(new URL('../public/experience/profile-granddaughter.glb',import.meta.url));
   const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');

@@ -1,4 +1,4 @@
-import {scalpChoices,expressionChoices,eyeChoices,eyeRanges,blushChoices} from './doll-features.js';
+import {scalpChoices,expressionChoices,eyeChoices,eyeRanges,earChoices,blushChoices} from './doll-features.js';
 const sections=[
   ['skin','肤色','droplet'],['hair','头发','scissors'],['face','五官','mood-smile'],
   ['earrings','耳饰','earrings'],['jewelry','首饰','necklace'],['top','上装','shirt'],
@@ -68,9 +68,10 @@ export function mountModelToolbar(root,signal,redraw,hair,toggle){
       const linked=toggle.getAttribute('aria-pressed')==='true';
       return color('baseHair','发色',originalHair)+select('scalpStyle','贴头发型',scalpChoices,'original')+locked('发辫','当前节点')+`<small>${linked?'发色联动中':'发辫由当前节点控制'}</small>`;
     }
-    if(current==='face')return select('expression','表情',expressionChoices,'smile')+select('eyeShape','眼型',eyeChoices,'original')+eyeRanges.map(spec=>range(...spec)).join('')+color('eyeColor','瞳色','#292321',state.eyeShape==='closed')+select('blush','腮红',blushChoices,'off');
+    if(current==='face')return select('expression','表情',expressionChoices,'smile')+select('eyeShape','眼型',eyeChoices,'original')+eyeRanges.map(spec=>range(...spec)).join('')+color('eyeColor','瞳色','#292321',state.eyeShape==='closed')+select('blush','腮红',blushChoices,'off')+select('ears','耳朵',earChoices,'on');
     if(current==='earrings'||current==='jewelry'){
       const ear=current==='earrings',key=ear?'earrings':'jewelry';
+      if(ear&&state.ears==='off')return select('ears','耳朵',earChoices,'on');
       if(ear)return select(key,'耳饰',[['none','无'],['stud','耳钉'],['hoop','耳圈'],['drop','坠饰']],'none')+color('earColor','耳饰配色','#bf9454',!state.earrings||state.earrings==='none');
       const preset=necklacePresets[state.necklacePreset]||necklacePresets.pearl;
       return select(key,'首饰',[['none','无'],['necklace','项链']],'none')+(state.jewelry==='necklace'?

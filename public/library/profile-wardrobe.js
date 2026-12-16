@@ -17,7 +17,7 @@ import {updateEyewear} from './eyewear-model.js';
 import {readLook,dress} from './workshop-look.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { scalpChoices, expressionChoices, eyeChoices, eyeRanges, blushChoices } from './doll-features.js';
+import { scalpChoices, expressionChoices, eyeChoices, eyeRanges, earChoices, blushChoices } from './doll-features.js';
 import { createAvatarAppearance } from './avatar-appearance.js';
 import { fitLegwear, makeSockPair } from './avatar-tailoring.js';
 import { createWardrobeCloth } from './wardrobe-cloth.js';
@@ -704,9 +704,11 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
         + choicesHTML('eyeShape', '眼型', eyeChoices, 'original')
         + eyeRanges.map(spec=>rangeHTML(...spec)).join('')
         + swatchesHTML('eyeColor', '瞳色', PALETTES.eyeColor, '#292321', state.eyeShape === 'closed')
-        + choicesHTML('blush','腮红',blushChoices,'off');
+        + choicesHTML('blush','腮红',blushChoices,'off')
+        + choicesHTML('ears','耳朵',earChoices,'on');
     }
     if (activeTab === 'earrings') {
+      if(state.ears==='off')return choicesHTML('ears','耳朵',earChoices,'on');
       return choicesHTML('earrings', '耳饰', [['none', '无'], ['stud', '耳钉'], ['hoop', '耳圈'], ['drop', '坠饰']], 'none')
         + swatchesHTML('earColor', '耳饰配色', PALETTES.jewelryColor, '#bf9454', !state.earrings || state.earrings === 'none');
     }
