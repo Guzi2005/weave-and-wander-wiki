@@ -1,3 +1,4 @@
+import {types} from './isohedral-data.js';
 import {stamps} from './stamps.js';
 import {catCopies,presets,specimen,singleCat,parts,atoms,dotSites} from './collection.js';
 import {domain,rules,bricks} from './symmetry.js';
@@ -41,22 +42,30 @@ export function appendNode(recipe,op,inputs=[],props={}){
   recipe.nodes.push(n);
   return n;
 }
+// One shared source and four independently addressable dye domains.
+export function fourColors(recipe,id){
+  const copy=structuredClone(recipe),root=copy.nodes.find(n=>n.id===id);
+  requireValue(root&&shapeOp(root.op),'请选择纹样元素');
+  const parents=copy.nodes.filter(n=>n.inputs.includes(id)),cat=root.kind==='cat';
+  const branches=catCopies.map(({x,y,local},i)=>appendNode(copy,'pose',[id],{
+    x,y,size:49,flip:y>0,scope:{local:cat?[...local]:[0,...[0,1,2,3].map(k=>1+(i+k)%4)]},
+    ...(cat?{catIndex:i}:{quad:i})
+  }).id);
+  const merge=(a,b)=>appendNode(copy,'merge',[a,b]).id;
+  const group=merge(merge(branches[0],branches[1]),merge(branches[2],branches[3]));
+  if(root.scope){
+    copy.nodes.find(n=>n.id===group).scope=root.scope;delete root.scope;
+  }
+  for(const n of parents)n.inputs=n.inputs.map(k=>k===id?group:k);
+  return [parsePattern(copy),branches[0]];
+}
 export function splitMotif(recipe,id){
   const copy=structuredClone(recipe),root=copy.nodes.find(n=>n.id===id);
   const names=partNames(root.kind);
   if(root.op!=='motif'||!names||root.part!==undefined)throw Error('请选择完整原型');
   if(root.kind==='cats'){
-    const parents=copy.nodes.filter(n=>n.inputs.includes(id));
     root.kind='cat';
-    const branches=catCopies.map(({x,y,local},i)=>appendNode(copy,'pose',[id],{
-      x,y,size:49,flip:y>0,scope:{local:[...local]},catIndex:i
-    }).id);
-    const group=merge(branches);
-    if(root.scope){
-      copy.nodes.find(n=>n.id===group).scope=root.scope;delete root.scope;
-    }
-    for(const n of parents)n.inputs=n.inputs.map(k=>k===id?group:k);
-    return parsePattern(copy);
+    return fourColors(copy,id)[0];
   }
   function leaf(part,op='pose',props={}){
     const node=appendNode(copy,'motif');
@@ -241,6 +250,7 @@ function readNode(raw){
       requireValue(Array.isArray(raw.points)&&raw.points.length>=1&&raw.points.length<=32);
       n.points=raw.points.map(p=>[num(p[0],-1,1),num(p[1],-1,1)]);break;
     case 'pose':
+      if(raw.quad!==undefined)take('quad',0,3,true);
       if(raw.catIndex!==undefined)take('catIndex',0,3,true);
       take('x',-100,100);take('y',-100,100);take('size',5,200);take('angle',-180,180);n.flip=bit(raw.flip);break;
     case 'radial':
@@ -257,10 +267,14 @@ function readNode(raw){
         n.settings={};
         for(const [id,v] of Object.entries(raw.settings)){
           requireValue(rules.some(([key])=>key===id)&&v&&typeof v==='object');
-          n.settings[id]={gapX:num(v.gapX??0,-40,150,true),gapY:num(v.gapY??0,-40,150,true),
+          n.settings[id]={gapX:num(v.gapX??0,-40,150,true),gapY:num(v.gapY??0,-90,150,true),
             scale:num(v.scale,10,160),x:num(v.x,-100,100),y:num(v.y,-100,100),
             angle:num(v.angle,-180,180),mirrorInk:num(v.mirrorInk,0,3,true),turnInk:num(v.turnInk,0,3,true)};
-          if(v.brick!==undefined)n.settings[id].brick=num(v.brick,0,bricks[id]?.length||0,true);
+          if(v.brick!==undefined){
+            const brick=num(v.brick,0,193,true);
+            requireValue(brick<=(bricks[id]?.length||0)||types[brick-100]?.rule===id,'未知的基砖');
+            n.settings[id].brick=brick;
+          }
           if(v.period!==undefined)Object.assign(n.settings[id],{
             period:num(v.period,48,512,true),aspect:num(v.aspect,35,200,true),line:num(v.line,0,12)
           });
@@ -271,7 +285,7 @@ function readNode(raw){
       n.edges=raw.edges.map(k=>{
         const edge=num(k.edge,0,shape.edges.length-1,true),e=shape.edges[edge];
         requireValue(!e.locked,'镜轴必须保持直线');
-        return {edge,t:num(k.t,.04,e.pair===edge?.46:.96),bend:num(k.bend,e.pair<0?0:-.5,.5),smooth:bit(k.smooth)};
+        return {edge,t:num(k.t,.04,e.sym||e.pair===edge?.46:.96),bend:num(k.bend,e.pair<0?0:-.5,.5),smooth:bit(k.smooth)};
       });break;
     }
   }

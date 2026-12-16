@@ -57,14 +57,30 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     }
     if(mode==='edge'){
       const tile=active(recipe);
+      for(const [start,end] of d.glides||[]){
+        const [x,y]=start,[u,v]=end;
+        ctx.save();ctx.translate(ox+sx*x,oy+sy*y);
+        ctx.rotate(Math.atan2((v-y)*sy,(u-x)*sx));
+        const len=Math.hypot((v-y)*sy,(u-x)*sx);
+        ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.setLineDash([5,4]);
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len,0);ctx.stroke();
+        ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(len-7,-4);
+        ctx.lineTo(len,0);ctx.lineTo(len-7,4);ctx.stroke();ctx.restore();
+      }
+      if(d.axis){
+        ctx.save();ctx.translate(ox,oy);ctx.scale(sx,sy);ctx.clip(path);
+        ctx.strokeStyle=accent;ctx.lineWidth=2/sx;ctx.setLineDash([5/sx,4/sx]);
+        ctx.stroke(new Path2D('M'+d.axis.join('L')));ctx.restore();
+      }
       d.edges.forEach((e,i)=>{
         if(e.locked)return;
         const at=t=>marker(vertex(e,t,0,d.radius),'new',{edge:i,t});
-        if(!tile.edges.some(k=>k.edge===i||k.edge===e.pair))at(e.pair===i?.25:.5);
+        if(!tile.edges.some(k=>k.edge===i||k.edge===e.pair||e.mates?.some(m=>m.edge===k.edge)))at(e.sym||e.pair===i?.25:.5);
       });
       tile.edges.forEach((k,i)=>{
         const e=d.edges[k.edge];
-        if(e.pair>=0)marker(vertex(d.edges[e.pair],e.reverse?1-k.t:k.t,-k.bend,d.radius),'edge',{i,pair:true},true);
+        const mates=e.mates||(e.pair>=0?[{edge:e.pair,reverse:e.reverse,sign:-1}]:[]);
+        for(const mate of mates)marker(vertex(d.edges[mate.edge],mate.reverse?1-k.t:k.t,mate.sign*k.bend,d.radius),'edge',{i,mate},true);
         marker(vertex(e,k.t,k.bend,d.radius),'edge',{i});
       });
     }else if(mode==='draw'){
@@ -143,8 +159,8 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
       const tile=active(read());
       if(tile.edges.length>=32){notify('最多 32 个轮廓点');drag=null;return}
       const {edge,t}=target,e=spec.d.edges[edge];
-      const v=e.pair===edge?Math.min(.46,t,1-t):t;
-      drag={kind:'edge',before,i:tile.edges.length,pair:e.pair===edge&&t>.5};
+      const half=e.sym||e.pair===edge,v=half?Math.min(.46,t,1-t):t;
+      drag={kind:'edge',before,i:tile.edges.length,mate:half&&t>.5?{edge,reverse:true,sign:e.sym===1?1:-1}:null};
       tile.edges.push({edge,t:round(v),bend:0,smooth});refresh();
     }
   },{signal});
@@ -164,9 +180,9 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     const {d}=spec;
     if(drag.kind==='edge'){
       const k=active(read()).edges[drag.i],e=d.edges[k.edge];
-      const [t,b]=project(x,y,drag.pair?d.edges[e.pair]:e);
-      k.t=round(clamp(drag.pair&&e.reverse?1-t:t,.04,e.pair===k.edge?.46:.96));
-      k.bend=round(clamp(drag.pair?-b:b,e.pair<0?0:-.5,.5));
+      const [t,b]=project(x,y,drag.mate?d.edges[drag.mate.edge]:e);
+      k.t=round(clamp(drag.mate?.reverse?1-t:t,.04,e.sym||e.pair===k.edge?.46:.96));
+      k.bend=round(clamp(drag.mate?b*drag.mate.sign:b,e.pair<0?0:-.5,.5));
     }else{
       const u=((x-ox)/sx-d.s[0])/d.radius,v=((y-oy)/sy-d.s[1])/d.radius,n=focus();
       const [a,b,c,f,i,j]=drag.m,det=a*f-b*c,xx=100*u-i,yy=100*v-j;

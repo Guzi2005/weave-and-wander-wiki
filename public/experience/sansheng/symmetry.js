@@ -1,3 +1,4 @@
+import {types} from './isohedral-data.js';
 // Isometries in SVG/canvas order. Hexagonal lattices use a centred rectangular repeat.
 export const bands=[
   ['f1','平移','p1'],['fv','左右镜映','p1m1'],['fh','上下镜映','p11m'],['fg','滑移','p11g'],
@@ -58,7 +59,7 @@ function orbit(id,h,s){
 // original group order intact: its indices also determine the colour cycle.
 export function ruleProgram(id,brick){
   const {group,s,h,band}=domain(id,brick);
-  const marks=[identity],steps=[],seen=new Map([[0,0]]);
+  const marks=[group[0]],steps=[],seen=new Map([[0,0]]);
   function emit(op,copies,angle=0){
     steps.push({op,angle,copies});
   }
@@ -97,7 +98,7 @@ export function ruleProgram(id,brick){
   }
   while(seen.size<group.length){
     const before=seen.size;
-    for(const g of generators[id]){
+    for(const g of brick>=100?group.slice(1):generators[id]){
       // Take powers around the same centre before wrapping into the cell.
       const unwrapped=new Map();
       while(expand(g,unwrapped)){ /* finish this generator's successive powers */ }
@@ -138,10 +139,58 @@ export const bricks={
   p3:[[1/4,5*R/12]],p31m:[[3/8,5*R/24]],p4:[[5/24,7/24]],
   p4g:[[1/24,5/24]],p6:[[1/6,R/6],[1/4,5*R/12]]
 };
+// IH codes are stored above 100 to keep older seed indices stable.
+// Edge frame = [orbit, tangent direction, inward normal sign, symmetry].
+// Symmetry 1 folds at the midpoint, 2 makes a half-turn there.
+function isohedral(id,ih){
+  const {rule,h,polygon,aspect,edges:frames,mirror}=types[ih];
+  if(rule!==id)throw Error('基砖与对称群不匹配');
+  const s=aspect[0].slice(4);
+  const group=aspect.map(([a,b,c,d,x,y])=>[a,b,c,d,x-a*s[0]-c*s[1],y-b*s[0]-d*s[1]]);
+  let radius=Infinity;
+  const edges=polygon.map((p,i)=>{
+    const q=polygon[(i+1)%polygon.length],length=distance(p,q);
+    const nx=(p[1]-q[1])/length,ny=(q[0]-p[0])/length;
+    radius=Math.min(radius,Math.abs((s[0]-p[0])*nx+(s[1]-p[1])*ny));
+    const [family,dir,sign,sym]=frames[i],mates=[];
+    frames.forEach(([key,t,n],edge)=>{
+      if(key!==family)return;
+      if(edge!==i)mates.push({edge,reverse:t!==dir,sign:n*sign});
+      if(sym)mates.push({edge,reverse:t===dir,sign:n*sign*(sym===2?-1:1)});
+    });
+    const {edge:pair,reverse}=mates[0];
+    return {p,q,nx,ny,length,family,sym,mates,pair,reverse};
+  });
+  // The fixed line of the reflection component runs midway between
+  // the seed and its glided image. The parallel displacement gives direction.
+  const glides=[];
+  for(const m of group){
+    const [a,b,c,e]=m;
+    if(a*e-b*c>=0)continue;
+    const [x,y]=point(m,s),dx=x-s[0],dy=y-s[1];
+    const u=((1+a)*dx+c*dy)/2,v=(b*dx+(1+e)*dy)/2;
+    if(Math.hypot(u,v)<1e-7)continue;
+    const start=[s[0]+(dx-u)/2,s[1]+(dy-v)/2];
+    glides.push([start,[start[0]+u,start[1]+v]]);
+  }
+  const result={id,ih,h,s,band:false,edges,group,radius,glides};
+  if(mirror){
+    const [x,y]=mirror,a=x*x-y*y,b=2*x*y;
+    result.reflect=compose(move(...s),compose([a,b,b,-a,0,0],move(-s[0],-s[1])));
+    const v=(u,w)=>[s[0]+x*u-y*w,s[1]+y*u+x*w];
+    result.half='M'+[v(-3,0),v(3,0),v(3,3),v(-3,3)].join('L')+'Z';
+    result.axis=[v(-2,0),v(2,0)];
+  }
+  return result;
+}
 export function domain(id,brick=0){
   const key=id+':'+brick;
   if(cache.has(key))return cache.get(key);
   if(!Object.hasOwn(generators,id))throw Error('未知的连续方式');
+  if(brick>=100){
+    const result=isohedral(id,brick-100);
+    cache.set(key,result);return result;
+  }
   const band=id.startsWith('f'),h=/^p[36]/.test(id)?R:1,s=brick?bricks[id][brick-1]:seed[id],group=orbit(id,h,s);
   const neighbours=[];
   let polygon=[[-2,band?0:-2],[2,band?0:-2],[2,band?1:3],[-2,band?1:3]];
@@ -176,7 +225,9 @@ export function edgeKnots(shape,controls,i){
   const e=shape.edges[i],knots=[];
   for(const c of controls){
     if(c.edge===i)knots.push(c);
-    if(c.edge===e.pair)knots.push({...c,t:e.reverse?1-c.t:c.t,bend:-c.bend});
+    if(e.mates){
+      for(const mate of e.mates)if(mate.edge===c.edge)knots.push({...c,t:mate.reverse?1-c.t:c.t,bend:mate.sign*c.bend});
+    }else if(c.edge===e.pair)knots.push({...c,t:e.reverse?1-c.t:c.t,bend:-c.bend});
   }
   return knots.sort((a,b)=>a.t-b.t);
 }

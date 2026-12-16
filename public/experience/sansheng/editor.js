@@ -1,10 +1,11 @@
+import {types} from './isohedral-data.js';
 import {stamps} from './stamps.js';
 import {collection,specimen,sourceUrl,cats,catOutline,catCopies} from './collection.js';
 import {mountPlayback} from './playback.js';
 import {ruleArtwork,ruleSteps,playRule} from './rule-motion.js';
 import {bands,planes,domain,bricks} from './symmetry.js';
-import {copyLimit,packedPreset,scopeAt,ruleSettings,ruleDefaults,chain,parsePattern,patternPreset,syntax,compile,operators,colors,fabrics,motifs,titles,shapeOp,splitMotif,partNames,silkTitle} from './recipe.js';
-import {instances,layout,tileCanvas,motifIcon,patternSvg,previewNodes} from './render.js';
+import {fourColors,copyLimit,packedPreset,scopeAt,ruleSettings,ruleDefaults,chain,parsePattern,patternPreset,syntax,compile,operators,colors,fabrics,motifs,titles,shapeOp,splitMotif,partNames,silkTitle} from './recipe.js';
+import {shapes,instances,layout,tileCanvas,motifIcon,patternSvg,previewNodes} from './render.js';
 import {projection,graph,swatches,insert,removeNode,setWire,ruleName} from './graph.js';
 import {mountSpacing} from './spacing.js';
 import {mountStage} from './stage.js';
@@ -51,15 +52,29 @@ function rulesMenu(n){
   return section(bands,'二方连续')+section(planes,'四方连续');
 }
 function brickMenu(n){
-  if(!bricks[n.rule])return '';
-  const choices=Array.from({length:bricks[n.rule].length+1},(_,i)=>{
+  const ih=Object.keys(types).filter(k=>types[k].rule===n.rule).map(k=>100+Number(k));
+  if(!bricks[n.rule]&&!ih.length)return '';
+  const options=Array.from({length:(bricks[n.rule]?.length||0)+1},(_,i)=>i);
+  const choices=[...options,...ih].map(i=>{
+    const type=types[i-100];
     const {edges,s,radius}=domain(n.rule,i);
     const poly=edges.map(({p})=>p.join(',')).join(' ');
     const extent=Math.max(...edges.map(({p})=>Math.hypot(p[0]-s[0],p[1]-s[1])))*1.1;
-    const icon=`<svg viewBox="${s[0]-extent} ${s[1]-extent} ${extent*2} ${extent*2}"><polygon points="${poly}" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="${extent*.07}"/><circle cx="${s[0]}" cy="${s[1]}" r="${radius*.2}" fill="currentColor"/></svg>`;
-    return btn('brick',i,icon+edges.length+' 边',i===(ruleSettings(n).brick||0),n.rule+' · '+edges.length+' 边基砖');
+    const marks=type?edges.map(({p,q,family,sym,mates})=>{
+      const color=['#a64638','#3150a4','#407562','#935490','#aa7423'][family];
+      const k=mates[0].reverse?.32:.5;
+      return `<path d="M${p}L${q}" stroke="${color}" stroke-width="${extent*.085}"/><circle cx="${p[0]+k*(q[0]-p[0])}" cy="${p[1]+k*(q[1]-p[1])}" r="${extent*.105}" fill="${sym?'currentColor':'var(--paper)'}" stroke="${color}" stroke-width="${extent*.045}"/>`;
+    }).join(''):'';
+    const axis=domain(n.rule,i).axis;
+    const line=axis?`<path d="M${axis.join('L')}" stroke="currentColor" stroke-dasharray="${extent*.16}" stroke-width="${extent*.055}"/>`:'';
+    const icon=`<svg viewBox="${s[0]-extent} ${s[1]-extent} ${extent*2} ${extent*2}"><polygon points="${poly}" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="${extent*.07}"/><circle cx="${s[0]}" cy="${s[1]}" r="${radius*.2}" fill="currentColor"/>${marks}${line}</svg>`;
+    const title=type?type.name+' · IH '+(i-100):edges.length+' 边基砖';
+    return btn('brick',i,icon+(type?'IH '+(i-100):edges.length+' 边'),i===(ruleSettings(n).brick||0),n.rule+' · '+title);
   });
-  return heading('基砖',n.edges.length?'切换将重置轮廓，可撤销':n.rule)+grid(choices,'ss-bricks');
+  const type=types[ruleSettings(n).brick-100];
+  return heading('基砖',type?.name||n.rule)+grid(choices,'ss-bricks')+
+    (type?'<div class="ss-hint">同色边联动'+(type.mirror?' · 虚线为砖内镜轴':domain(n.rule,ruleSettings(n).brick).glides.length?' · 箭头标出滑移轴':'')+' <button data-tab="outline">编辑接边 ↗</button></div>':'')+
+    (n.edges.length?'<div class="ss-hint">切换将重置轮廓，可撤销</div>':'');
 }
 function tileControls(n){
   const v={id:n.id,...ruleSettings(n)},d=domain(n.rule,v.brick);
@@ -69,7 +84,7 @@ function tileControls(n){
   return brickMenu(n)+range(n,'period','周期',48,512)+range(n,'aspect','纵横比',35,200)+range(n,'line','边线',0,12,.5)+
     '<div class="ss-rule-options"><div class="ss-row"><h3>间距 <span>拖动箭头调整</span></h3><button data-cmd="reset-spacing">归零</button></div>'+
     `<canvas class="ss-spacing${d.band?' band':''}" data-spacing="${n.id}" aria-label="连续间距预览"></canvas>`+
-    range(v,'gapX','横距 %',-40,150)+(d.band?'':range(v,'gapY','纵距 %',-40,150))+
+    range(v,'gapX','横距 %',-40,150)+(d.band?'':range(v,'gapY','纵距 %',-90,150))+
     '<div class="ss-more-transforms">'+range(v,'scale','单元填充',10,160)+
     range(v,'x',glide?'沿轴偏移':turn?'横向偏心':'横向偏移',-100,100)+
     range(v,'y',glide?'离轴偏移':turn?'纵向偏心':'纵向偏移',-100,100)+
@@ -97,10 +112,18 @@ function localColors(n,recipe){
   const cat=pieces.every(a=>a.n.kind==='cat');
   const slots=cat?['瞳孔','猫身','眼睛','齿纹','脚尖']:['底色','色 1','色 2','色 3','色 4'];
   const {palette}=scopeAt(recipe,n.id).color;
-  return '<div class="ss-row">'+btn('remap','toggle','局部色卡',!!n.scope.local)+
-    (n.scope.local?'<button data-remap="reset">恢复色位</button>':'')+'</div>'+
-    (n.scope.local?'<div class="ss-palette">'+n.scope.local.map((v,i)=>
-      `<label><input type="color" data-tune="${n.id}" data-inkslot="${i}" value="${palette[v]??v}">${slots[i]}</label>`).join('')+'</div>':'');
+  const local=n.scope.local;
+  const toggle=btn('remap','toggle',local?'关闭局部染色':'开启局部染色',!!local);
+  if(!local)return toggle;
+  const ink=pieces[0]?.n.ink||1;
+  const used=new Set(pieces.flatMap(({n})=>shapes({...n,local:null}).map(layer=>layer.slot)));
+  return heading('局部染色',cat?'安第斯猫纹':'按色位映射')+
+    '<div class="ss-hint">点色块跟随色卡，最右一列可单独选色。</div>'+
+    local.map((v,i)=>!used.has(i)?'':`<div class="ss-dye"><span>${slots[i]}</span>${palette.map((c,j)=>{
+      const slot=j?1+(j-ink+4)%4:0;
+      return btn('slot',i+'-'+slot,`<i data-ink-color="${c}"></i>`,v===slot,slots[i]+' → '+(j?'色 '+j:'底色'));
+    }).join('')}<input type="color" aria-label="${slots[i]}自定颜色" data-tune="${n.id}" data-inkslot="${i}" value="${typeof v==='string'?v:palette[v?1+(v+ink-2)%4:0]}"></div>`).join('')+
+    '<div class="ss-row">'+btn('remap','reset','恢复色位')+toggle+'</div>';
 }
 function inspector(n,recipe,rows){
   const {color}=scopeAt(recipe,n.id);
@@ -110,7 +133,7 @@ function inspector(n,recipe,rows){
       btn('frame','yes','双侧镜像边饰',n.frame)+'<button data-cmd="swap">互换输入</button></div>'+
       range(n,'ratio','首块占比',10,90)+range(n,'repeatA','首块重复',1,12)+range(n,'repeatB','次块重复',1,12)+
       range(n,'period','总宽',48,512)+range(n,'aspect','纵横比',35,200);
-    case 'motif':return (partNames(n.kind)?'<div class="ss-row">'+
+    case 'motif':return '<div class="ss-row">'+btn('dye',n.id,'局部染色')+btn('quad',n.id,'四格分染')+'</div>'+(partNames(n.kind)?'<div class="ss-row">'+
       (n.part===undefined?'<button data-cmd="split">拆成元素节点</button>':btn('part','all','完整原型',false))+
       partNames(n.kind).map((label,i)=>btn('part',i,label,n.part===i)).join('')+'</div>':'')+heading('纹样',motifs[n.kind]||'旧版原型')+grid(Object.entries(motifs).filter(([k])=>!stamps[k]).map(([k,v])=>btn('motif',k,motifIcon(k,n.points),k===n.kind,v)),'ss-motifs')+
       (specimen(n.kind)&&(n.part===undefined||({medallion:[4,5],vine:[1,2,3],dots:[1,5],almond:[1],steps:[1,3,4,5],octagon:[0,1],cat:[2]})[n.kind]?.includes(n.part)||['cats','sprig'].includes(n.kind))?range(n,'detail',specimen(n.kind).tune,65,120):'')+
@@ -270,6 +293,14 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const sheet=box.firstElementChild;
     sheet.style.zoom=Math.min(1,(box.clientWidth-8)/sheet.offsetWidth,(box.clientHeight-6)/sheet.offsetHeight);
   }
+  function dyePicker(root){
+    const branches=recipe.nodes.filter(a=>a.op==='pose'&&(a.catIndex!==undefined||a.quad!==undefined||a.scope?.local));
+    if(!branches.length)return '';
+    return heading('分支染色','点选要改色的副本')+grid(branches.map(a=>{
+      const label=['左上','右上','左下','右下'][a.catIndex??a.quad]||a.id;
+      return btn('dye',a.id,`<canvas data-preview="${a.id}" width="144" height="144"></canvas>${label}`,a===root,label+' · '+a.id);
+    }),'ss-dye-picker');
+  }
   function domainView(n){
     const {out}=chain(recipe),root=n.scope?n:out,global=root===out;
     const {color,fabric}=scopeAt(recipe,root.id);
@@ -282,10 +313,10 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
         (own?inspector({...value,op:key,id:root.id+':'+key},recipe,palettes()):
           '<div class="ss-inherited">继承上层 · '+preview+'</div>');
     }
-    return heading('作用域')+'<div class="ss-row">'+[out,...recipe.nodes.filter(a=>a!==out&&a.scope)].map(a=>
+    return dyePicker(root)+(shapeOp(root.op)?localColors(root,recipe):'')+heading('作用域')+'<div class="ss-row">'+[out,...recipe.nodes.filter(a=>a!==out&&a.scope)].map(a=>
       btn('domain',a.id,a===out?'全局':operators[a.op]+' '+a.id,a===root)).join('')+'</div>'+
       '<div class="ss-row">'+btn('tab','nodes','查看节点框')+(global?'':btn('cmd','unscope','解除此域'))+'</div>'+
-      field('color','色卡',color)+(shapeOp(root.op)?localColors(root,recipe):'')+field('fabric','材质',fabric);
+      field('color','色卡',color)+field('fabric','材质',fabric);
   }
   function groupTools(n,current){
     const expose=['radial','pose','scatter','path'].includes(n.op)?btn('toggle','expose','向组合公开参数',n.expose):'';
@@ -312,6 +343,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       <div class="ss-row ss-links">${current.inputs.map(i=>btn('focus',i,'↑ '+i,false,'上游节点')).join('')}<strong>${operators[n.op]} ${n.id}</strong>${visible.filter(a=>a.inputs.includes(n.id)).map(a=>btn('focus',a.id,'↓ '+a.id,false,'下游节点')).join('')}</div>
       ${wire?`<div class="ss-hint">${wire} → 点选输入口</div>`:''}
       <div class="ss-row">${n.scope?btn('domain',n.id,n.op==='out'?'全局色卡与材质':'编辑域'):btn('cmd','scope','建立域')}${canFold?btn('cmd','fold',n.folded?'展开组合':'折叠打包',!!n.folded):''}${shapeOp(n.op)?'<button data-insert="reuse" title="共享上游，修改会同步">复用</button><button data-insert="duplicate" title="独立复制整条上游分支">复制</button><button data-cmd="remove">移除</button>':n.op==='stitch'?'<button data-cmd="remove">仅保留首块</button>':''}</div>
+      ${shapeOp(n.op)&&n.op!=='motif'?'<div class="ss-row">'+btn('dye',n.id,'局部染色')+btn('quad',n.id,'四格分染',false,'共享一个原型，生成四个可分别改色的副本')+'</div>':''}
       ${groupTools(n,current)}${inspector(n,recipe,palettes())}</div>`;
   }
   function shelfView(rows){
@@ -384,7 +416,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       }).join('')}</div>
       ${inspector(n,recipe,[])}<div class="ss-row"><button data-insert="motif">＋ 原型</button><button data-insert="pose">＋ 变换</button><button data-insert="radial">＋ 环列</button><button data-insert="scatter">＋ 布点</button><button data-insert="path">＋ 沿路径</button></div>`;
     }
-    if(tab==='color')body.innerHTML=domainView(n);
+    if(tab==='color'){body.innerHTML=domainView(n);previewNodes(body,recipe)}
     fitBoard.disconnect();
     host.classList.toggle('ss-board-full',boardFull&&nodeTab);
     host.classList.toggle('ss-board-details',boardFull&&nodeTab&&details);
@@ -621,6 +653,17 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     if(action.original)return showOriginal(b.getAttribute('aria-pressed')==='true'?null:specimen(action.original));
     if(action.cmd)return command(action.cmd,action.points);
     if(!host.contains(b)&&!nav.contains(b))return;
+    if(action.quad){
+      const [next,id]=fourColors(recipe,n.id);
+      tab='color';edit(next,id);return;
+    }
+    if(action.dye){
+      const before=structuredClone(recipe),branch=recipe.nodes.find(a=>a.id===action.dye);
+      branch.scope??={};
+      branch.scope.local??=[...(catCopies[branch.catIndex]?.local||[0,1,2,3,4])];
+      history(before);selected=branch.id;tab='color';wire=null;source=false;
+      render(true);body.scrollTop=0;return;
+    }
     if(action.domain){
       selected=action.domain;tab='color';wire=null;source=false;return render(true);
     }
@@ -722,6 +765,10 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     if(action.frame)n.frame=!n.frame;
     if(action.ink)n.ink=+action.ink;
     if(action.flip)n.flip=!n.flip;
+    if(action.slot){
+      const [i,value]=action.slot.split('-').map(Number);
+      n.scope.local[i]=value;
+    }
     if(action.remap){
       if(action.remap==='toggle'&&n.scope.local)delete n.scope.local;
       else{

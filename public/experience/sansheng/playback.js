@@ -1,5 +1,5 @@
 import {chain,operators,motifs,partNames} from './recipe.js';
-import {layout,instances,shapes,tileCanvas,layerInk,cellPhase,grainFill,ground,spaced} from './render.js';
+import {printHalves,layout,instances,shapes,tileCanvas,layerInk,cellPhase,grainFill,ground,spaced} from './render.js';
 import {point,ruleProgram,rules} from './symmetry.js';
 import {interpolate} from './rule-motion.js';
 
@@ -131,6 +131,7 @@ function film(recipe,canvas){
         ctx.clip(outline);
         const col=Math.floor(positions[i][0]/spec.pitchX+1e-7);
         const index=d.group.indexOf(marks[i%d.group.length]);
+        printHalves(ctx,d,()=>{
         ctx.save();ctx.translate(...d.s);ctx.scale(d.radius/100,d.radius/100);
         for(const {n,m,opacity} of art){
           const key=n.id+'|'+(n.local||'');
@@ -138,17 +139,20 @@ function film(recipe,canvas){
           ctx.save();ctx.transform(...m);ctx.globalAlpha=opacity;
           const ink=n.scope?.color||color,k=cellPhase(spec,index,col,ink);
           const size=tile.period*d.radius/100*Math.hypot(m[0],m[1]);
-          for(const {path,slot} of paths.get(key)){
+          for(const {path,slot,clip,even} of paths.get(key)){
             if(slot===0&&ink===color){
               ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fill(path);ctx.restore();
               continue;
             }
-            ctx.fillStyle=layerInk(ink.palette,slot,n.ink,k,ground(ink,k));ctx.fill(path);
-            if(size>.001)grainFill(ctx,n.scope?.fabric||fabric,path,size);
+            if(clip){ctx.save();ctx.clip(new Path2D(clip),'evenodd')}
+            ctx.fillStyle=layerInk(ink.palette,slot,n.ink,k,ground(ink,k));ctx.fill(path,even?'evenodd':'nonzero');
+            if(size>.001)grainFill(ctx,n.scope?.fabric||fabric,path,size,size,even);
+            if(clip)ctx.restore();
           }
           ctx.restore();
         }
         ctx.restore();
+        });
         ctx.restore();
       }
       ctx.restore();

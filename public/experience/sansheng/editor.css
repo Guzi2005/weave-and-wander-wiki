@@ -290,3 +290,13 @@
 
 .xp[data-app=sansheng] .ss-block button.ss-port[data-compatible=yes]{background:radial-gradient(var(--indigo) 5px,var(--paper) 6px 7px,var(--indigo) 8px,transparent 9px)}
 .ss-port[data-compatible=no]{opacity:.24;cursor:not-allowed}
+
+.xp[data-app=sansheng] .ss-bricks button svg{overflow:hidden}
+.ss-dye-picker canvas{width:100%;max-width:82px}
+.xp[data-app=sansheng] .ss-dye-picker button{flex-direction:column;font-size:12px;gap:4px}
+.ss-dye{display:grid;grid-template-columns:3em repeat(6,minmax(0,1fr));gap:3px;align-items:center;margin:4px 0}
+.ss-dye span{font-size:12px}
+.xp[data-app=sansheng] .ss-dye button{height:34px;padding:3px}
+.ss-dye i{display:block;width:100%;height:100%;border:1px solid var(--ss-muted)}
+.ss-dye input[type=color]{width:100%;height:29px;cursor:pointer;background:none;border:1px dashed var(--ink-soft);padding:1px}
+.xp[data-app=sansheng] :is(.ss-dye,.ss-dye-picker) button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--indigo)}
