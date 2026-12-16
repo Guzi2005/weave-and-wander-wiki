@@ -1,3 +1,4 @@
+import {buildRelations} from '../public/library/relations.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {illustrate,arrowFor} from '../public/library/relation-art.js';
@@ -81,4 +82,28 @@ test('透明边距不计入箭头的端点，切圆后使用圆周',()=>{
   assert.ok(Math.abs(clearance(node,0,1)-12)<1.5);
   node.mask=null;
   assert.equal(clearance(node,1,0),48);
+});
+
+test('去除机构栏目泛化边，站点从属边始终由上级指向下级且不写关系',()=>{
+  const graph=buildRelations({data:{records:[]}},[
+    {id:'example-institution',kind:'institutions',title:'示例机构'},
+    {id:'example-site',kind:'websites',title:'示例站点'}
+  ]);
+  const institution=graph.get('#/research/item/example-institution');
+  assert.ok(!institution.edges.some(edge=>edge.href==='#/research/institutions'));
+  const directory=graph.get('#/research/websites'),site=graph.get('#/research/item/example-site');
+  for(const arrow of [arrowFor(site,directory),arrowFor(directory,site)]){
+    assert.equal(arrow.from,directory);
+    assert.equal(arrow.to,site);
+    assert.equal(arrow.label,'');
+  }
+});
+
+test('民族节点保留已有英文和本土名称，去掉重复标注',()=>{
+  const graph=buildRelations({data:{records:[]}},[],{ethnicMap:new Map(),provinceMap:new Map(),provinces:[],ethnicities:[
+    {id:'ethnic-test',name:'示例',english:'Example',native:'例'},
+    {id:'ethnic-test2',name:'示例二',english:'Other',native:'Other'}
+  ]});
+  assert.deepEqual(graph.get('#/ethnic/ethnic-test').alternateNames,['Example','例']);
+  assert.deepEqual(graph.get('#/ethnic/ethnic-test2').alternateNames,['Other']);
 });

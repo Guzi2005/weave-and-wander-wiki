@@ -1,5 +1,5 @@
 import {silhouette,outlinePoint,clearance} from './relation-outline.js';
-const icons={overview:'topology-star-3',region:'map',division:'map-pin',ethnic:'users',category:'category',topic:'archive',book:'book-2',style:'hierarchy',component:'hanger',ensemble:'shirt',institutions:'building-arch',websites:'world',calendar:'calendar',image:'photo',pattern:'rosette',heritage:'library'};
+const icons={overview:'affiliate',region:'map',division:'map-pin',ethnic:'users',category:'category',topic:'archive',book:'book-2',style:'hierarchy',component:'hanger',ensemble:'shirt',institutions:'building-arch',exhibitions:'photo',websites:'world',calendar:'calendar',image:'photo',pattern:'rosette',heritage:'library'};
 const tones={style:282,ethnic:335,region:155,topic:38,category:195,pattern:16};
 function svg(tag,attrs={}){
   const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -19,12 +19,25 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   const links=bounds.links.filter(e=>!e.contact).map(e=>{
     const g=svg('g'),arrow=svg('path'),text=svg('text');
     text.textContent=e.label.length>8?e.label.slice(0,7)+'…':e.label;
-    g.append(arrow,text);paper.append(g);
+    g.append(arrow);if(e.label)g.append(text);paper.append(g);
     return {...e,g,arrow,text};
   });
-  let pinned,active,frame;
+  let pinned,active,frame,lastScale;
+  function measureWords(){
+    lastScale=scale();
+    for(const n of nodes)if(n.word){
+      const font=Math.min(n===root?22:16,Math.max(12,n.r*lastScale*.34));
+      n.word.style.fontSize=font/lastScale+'px';
+      n.word.style.maxWidth=Math.max(n.r*2,5*font/lastScale)+'px';
+    }
+    for(const n of nodes)if(n.word){
+      n.textWidth=n.word.offsetWidth;
+      n.textHeight=n.word.offsetHeight;
+    }
+  }
   function paint(){
     if(stopped)return;
+    if(lastScale!==scale())measureWords();
     for(const n of nodes){
       n.b.style.transform='translate('+n.px+'px,'+n.py+'px) translate(-50%,-50%) scale('+n.mag+')';
     }
@@ -42,8 +55,9 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       // One filled contour: the shaft and tip have no joint to antialias.
       const t=(g.classList.contains('hot')?.74:.52)*k,tip=Math.min(7*k,l*.46),wing=tip*.41;
       arrow.setAttribute('d',`M0 ${-t}H${l-tip}V${-wing}L${l} 0L${l-tip} ${wing}V${t}H0Z`);
-      const verb=text.textContent;
       lines.push({x,y,u,v,l});
+      const verb=text.textContent;
+      if(!verb)continue;
       const half=5*Math.min(verb.length,8)*k;
       let best=Infinity,h,side;
       for(const sign of [u<0?1:-1,u<0?-1:1])for(const t of [.5,.34,.66]){
@@ -57,7 +71,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       labels.push({x:x+u*h-v*side,y:y+v*h+u*side,w:half});
       text.setAttribute('transform','translate('+h+' '+side+') rotate('+(u<0?180:0)+') scale('+k+')');
     }
-    if(active){
+    if(active&&!active.word){
       const pad=(caption.offsetWidth/2+5)*k,height=(caption.offsetHeight/2+1)*k;
       let best=Infinity;
       for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0],[1,-1],[-1,1]]){
@@ -87,8 +101,8 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       g.style.opacity=on||!n?'1':central?'.85':'.48';
       if(on)paper.append(g);
     }
-    caption.textContent=n?label(n):'';
-    caption.classList.toggle('raised',!!n);
+    caption.textContent=n&&!n.word?label(n):'';
+    caption.classList.toggle('raised',!!n&&!n.word);
     for(const q of nodes){
       q.b.style.opacity=n&&!bright.has(q)?'.34':'1';
       q.b.style.zIndex=q===n?'3':q===root?'2':'1';
@@ -134,7 +148,20 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       b.replaceChildren(icon);
       if(b.isConnected)paint();
     };
-    if(n.cover){
+    if(n.kind==='ethnic'){
+      const word=document.createElement('span');
+      word.className='kg-ethnonym';
+      const names=[n.members?n.title:label(n),...(n.alternateNames||[])];
+      for(const [i,name] of names.entries()){
+        const line=document.createElement(i?'small':'span');
+        if(/\p{Script=Han}/u.test(name))line.lang='zh';
+        line.dir='auto';line.textContent=name;
+        word.append(line);
+      }
+      b.setAttribute('aria-label',names.join(' · '));
+      b.append(word);n.word=word;
+      b.classList.add('kg-word');
+    }else if(n.cover){
       const img=document.createElement('img');
       img.alt='';img.draggable=false;img.onerror=fallback;
       img.onload=()=>{
@@ -173,5 +200,6 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     }
   }
   focus(null);
+  if(nodes.some(n=>n.word))document.fonts.ready.then(()=>{if(!stopped){measureWords();paint()}});
   return {paint,stop(){stopped=true;cancelAnimationFrame(frame)},clear(){pinned=null;focus(null);choose(root)}};
 }

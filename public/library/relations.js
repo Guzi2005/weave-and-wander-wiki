@@ -169,8 +169,11 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     // 改用退休后实际落地的目录页，并把它补进图里。
     const retired = retiredTopicRoutes.get('topic-' + resource.kind);
     const directoryHref = retired || topicRoute('topic-' + resource.kind);
-    if (!nodes.has(directoryHref)) add(directoryHref, resourceKindLabel(resource.kind), 'directory');
-    connect(href,directoryHref,'所属栏目','研究资料');
+    // The institution directory is a navigation index, not a provenance link.
+    if(resource.kind!=='institutions'){
+      if (!nodes.has(directoryHref)) add(directoryHref, resourceKindLabel(resource.kind), 'directory');
+      connect(href,directoryHref,'所属栏目',resourceKindLabel(resource.kind));
+    }
     for(const ref of resource.institutionLinks||[]){
       const period=ref.period?'（'+ref.period+'）':'';
       connect(href,researchPage(ref.id),ref.label+period,ref.inverse+period);
@@ -336,6 +339,18 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     const href = assetPage(record.id);
     if (nodes.get(href).edges.some(edge => edge.href === target)) continue;
     connect(href, target, '来源地域', '相关资料');
+  }
+
+  const people=new Map(peopleById);
+  for(const row of [...(knowledge?.ethnicities||[]),...ethnicBranches])people.set(row.id,row);
+  for(const node of nodes.values()){
+    if(node.kind!=='ethnic')continue;
+    const row=people.get(node.href.split('/').pop());
+    if(!row)continue;
+    const english=row.english||row.englishName||row.names?.en;
+    const native=row.native||row.nativeName||row.names?.native;
+    const names=[english,native].filter(value=>typeof value==='string'&&value.trim()&&value!==node.label);
+    if(names.length)node.alternateNames=[...new Set(names)];
   }
 
   for (const relation of relations)

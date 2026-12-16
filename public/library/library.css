@@ -465,7 +465,7 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-directory-tile[data-section=motifs]{--tile-paper:#fff599;--tile-ink:#61491e}
 .ap-directory-tile[data-section=colors]{--tile-paper:#9be5de;--tile-ink:#234c52}
 .ap-directory-tile[data-section=nodes]{--tile-paper:#e3adee;--tile-ink:#482a63}
-.ap-directory-tile[data-section=relations]{grid-column:1/-1;--tile-paper:#b7c8f8;--tile-ink:#273767}
+.ap-directory-tile[data-section=relations]{grid-column:1/-1;--tile-paper:#d5e1f6;--tile-ink:#455d87}
 .ap-directory-tile:focus-visible{outline:3px solid currentColor;outline-offset:-5px}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .ap-directory-tile>.ui-line-icon{transition:transform .24s ease}
@@ -1150,3 +1150,5 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .knot-options output{font-variant-numeric:tabular-nums}
 @media(max-width:850px){.knot-desk{grid-template-columns:minmax(0,1fr) 28%;gap:1rem}[data-knot-stage]{grid-column:1/-1;height:42vh}}
 @media(max-width:600px){.knot-desk{grid-template-columns:minmax(0,1fr)}.knot-options,.knot-desk aside{padding-right:3.25rem}.knot-desk aside{gap:.25rem}.knot-desk aside p{margin:.25rem 0}}
+
+.kg-nav-symbol,.ap-directory-tile[data-section=relations]>.kg-nav-symbol{opacity:.65;filter:invert(40%) sepia(15%) saturate(880%) hue-rotate(170deg)}

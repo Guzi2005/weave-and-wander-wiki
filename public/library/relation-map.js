@@ -1,3 +1,4 @@
+import {breadcrumb} from './breadcrumb.js';
 import {overviewGraph} from './relation-overview.js';
 import {illustrate} from './relation-art.js';
 import {bookLinkTitle} from './book-link-title.js';
@@ -9,7 +10,7 @@ import {mountPanorama} from './relation-entry.js';
 import {buildRelations} from './relations.js';
 import {loadKnowledgeBase} from './knowledge-base.js';
 
-const kinds={ichElement:'非遗项目',ichCountry:'国家',ichConcept:'概念',ensemble:'套装',component:'部件',record:'资料',book:'图书',pattern:'纹样',topic:'专题',ethnic:'民族',region:'地域',category:'服饰类别',institutions:'人文机构',exhibitions:'展览',websites:'站点',calendar:'节日',
+const kinds={style:'节点样式',image:'影像',ichElement:'非遗项目',ichCountry:'国家',ichConcept:'概念',ensemble:'套装',component:'部件',record:'资料',book:'图书',pattern:'纹样',topic:'专题',ethnic:'民族',region:'地域',category:'服饰类别',institutions:'人文机构',exhibitions:'展览',websites:'站点',calendar:'节日',
   stamp:'邮票',stampSeries:'邮票系列',
   chinaIch:'国家级非遗项目',chinaCategory:'官方类别',chinaGroup:'服饰相关领域',chinaYear:'公布年份',chinaProject:'项目编号',
   ethnoRegion:'民族志区域',division:'行政区划',directory:'研究栏目',worldMap:'世界地图'};
@@ -46,12 +47,15 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
     const results=el('ul',{class:'rel-results'});
     search.oninput=()=>{
       const q=search.value.trim().toLowerCase();
-      const matches=q?nodes.filter(n=>(n.label+' '+n.href).toLowerCase().includes(q)):[];
+      const matches=q?nodes.filter(n=>[n.label,n.href,...(n.alternateNames||[])].join(' ').toLowerCase().includes(q)):[];
       results.replaceChildren(...matches.map(n=>el('li',{},[link(kind(n)+' · '+(n.kind==='book'?bookLinkTitle(n.label):n.label),mapHref(n.href))])));
       if(q&&!matches.length)results.append(el('li',{text:'没有找到匹配的条目。'}));
     };
-    page.replaceChildren(el('header',{},[el('h1',{text:'知识图谱'}),search]),results,notice);
-    if(group||focus)page.firstChild.insertBefore(link('全站总览','#/relations'),search);
+    const trail=[['服饰图鉴','#/assets']];
+    if(focus||group)trail.push(['知识图谱','#/relations']);
+    const current=focus||group?node?.title||node?.label||'未找到条目':'知识图谱';
+    page.replaceChildren(breadcrumb(el,...trail,current),
+      el('header',{class:'kg-heading'},[el('h1',{class:'page-title',text:current}),search]),results,notice);
     if(!node){page.append(el('p',{text:'当前条目未收录于关系图。'}),link('浏览关系图','#/relations'));return;}
     document.title=node.label+' · 知识图谱';
     if(!focus){
@@ -147,7 +151,7 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
       const query=filter.value.trim().toLowerCase(),previous=target.value;
       target.replaceChildren(el('option',{value:'',text:'选择目标条目'}));
       for(const n of options){
-        if(!(n.label+' '+n.href).toLowerCase().includes(query))continue;
+        if(![n.label,n.href,...(n.alternateNames||[])].join(' ').toLowerCase().includes(query))continue;
         const title=kind(n)+' · '+n.label;
         target.append(el('option',{value:n.href,text:duplicates.has(title)?title+' ('+n.href+')':title}));
       }

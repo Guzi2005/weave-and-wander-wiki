@@ -66,9 +66,21 @@ export function illustrate(graph,data,resources){
   return graph;
 }
 
+// Normalize category links independently of the current focus. Garment
+// construction, provenance and curated links retain their own verbs.
+const parentLabels=new Set(['所属栏目','所属专题','所属系列','上级机构','上级服饰','所属民族','所属地区','所属地域标签','所属省份','所属国家','收录于世界地图']);
+const childLabels=new Set(['下辖条目','下辖地区','下辖行政区','下辖省级地域','所辖行政单元','下属机构','下级服饰','地方支系','系列邮票','邮票系列','专题条目','收录国家与地区','本地区收录条目']);
 export function arrowFor(a,b){
   let edge=a.edges.find(e=>e.href===b.href);
+  const back=b.edges.find(e=>e.href===a.href);
+  if(!edge?.relation&&!back?.relation){
+    const category=edge?.hierarchy?edge:back?.hierarchy?back:null;
+    if(category)return category.direction===a.href?{from:a,to:b,label:''}:{from:b,to:a,label:''};
+    if(parentLabels.has(edge?.label)||childLabels.has(back?.label))return {from:b,to:a,label:''};
+    if(childLabels.has(edge?.label)||parentLabels.has(back?.label))return {from:a,to:b,label:''};
+  }
   if(!edge)return {from:a,to:b,label:b.via||'相关'};
+  if(edge.label==='研究资料'&&back&&!edge.relation)return {from:b,to:a,label:back.label};
   if(edge.direction===b.href||edge.reverse||(!edge.direction&&a.kind==='ensemble'&&b.kind==='component'))[a,b]=[b,a];
   edge=a.edges.find(e=>e.href===b.href)||edge;
   let label=edge.label;

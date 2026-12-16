@@ -7,7 +7,9 @@ const groups=[
   ['region','地域','region division ethnoRegion ichCountry worldMap'],
   ['ethnic','民族','ethnic'],
   ['book','图书','book books'],
-  ['institutions','机构与展览','institutions exhibitions websites'],
+  ['institutions','人文机构','institutions'],
+  ['websites','站点','websites'],
+  ['exhibitions','展览','exhibitions'],
   ['heritage','非遗与节日','ichElement ichConcept chinaIch chinaProject chinaGroup chinaYear chinaCategory calendar'],
   ['topic','专题与资料','']
 ];
@@ -29,8 +31,8 @@ export function overviewGraph(graph){
     if(!b.members.length)continue;
     b.members.sort((a,c)=>Number(!!c.cover)-Number(!!a.cover)||c.edges.length-a.edges.length);
     b.label=b.title+' · '+b.members.length;
-    b.edges=b.members.map(n=>({href:n.href,label:'分类',direction:b.href}));
-    root.edges.push({href:b.href,label:b.title,direction:root.href});
+    b.edges=b.members.map(n=>({href:n.href,label:'分类',direction:b.href,hierarchy:true}));
+    root.edges.push({href:b.href,label:b.title,direction:root.href,hierarchy:true});
     index.set(b.href,b);
   }
   return index;
