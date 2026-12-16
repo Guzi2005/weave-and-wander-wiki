@@ -2,6 +2,8 @@ import {adminCountries,divisionHref} from '../adm1.js';
 import {breadcrumbHTML} from '../breadcrumb.js';
 import {namedTitle,additionalNames} from '../web-reference.js';
 import {topic,stamps,series,clothing,directoryClothing,stampById} from './catalog.js';
+import {heritageFor} from './heritage.js';
+import {relationHref} from '../relation-entry.js';
 
 // Only use catalog values in HTML. URL parameters select records by exact ID.
 const link=(href,title)=>`<a href="${href}">${title}</a>`;
@@ -17,6 +19,15 @@ function heading(path,{title,names}){
     `<header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row"><h1 class="page-title"><span data-entry-title>${namedTitle(title,names)}</span>${additionalNames(title,names,{inline:true})}</h1></div></div></header>`;
 }
 const related=(...rows)=>`<div class="stamp-actions">${rows.map(entry).join('')}</div>`;
+function heritageSection(row,id){
+  const projects=heritageFor(row);
+  if(!projects.length)return '';
+  const links=projects.map(p=>`<a class="stamp-heritage" href="${p.href}">
+    <small>${p.context?'延伸对照':'相关项目'} · ${p.year} 年 · UNESCO ${p.id}</small>
+    <strong>${p.title}</strong><span>${p.note}</span></a>`).join('');
+  return section(id,'heritage','世界非遗名录',links+
+    `<div class="stamp-actions">${link(relationHref(row.href),'查看关系图')}</div>`);
+}
 const pictures=rows=>`<div class="stamp-grid">${rows.map(s=>`<a href="${s.href}">
   <img src="${s.cover}" alt="" loading="lazy"><strong>${s.title}</strong>
   <small>${s.date.slice(0,4)} · ${s.value}${s.ethnic?' · '+s.id.slice(3)+'/56':s.group.id==='ua'?' · № '+s.id.slice(3):''}</small></a>`).join('')}</div>`;
@@ -44,7 +55,7 @@ function dressPage(d){
   return heading(path,d)+
     (d.note?section(id,'detail','穿戴与形制',`<p>${d.note}</p>`):'')+
     (children.length?section(id,'parts',d.id==='kebaya'?'款式':d.parent?'服装部件':'相关服饰',circles(children)):'')+
-    section(id,'stamps','相关邮票',pictures(d.examples)+related(...more))+
+    heritageSection(d,id)+section(id,'stamps','相关邮票',pictures(d.examples)+related(...more))+
     section(id,'sources','参考资料与注释',`<ol>${refs}</ol>`);
 }
 function district(code){
@@ -69,7 +80,7 @@ function stampPage(s){
   const nearby=(members.length>13?members.slice(start,start+7):members).filter(row=>row!==s);
   return heading([...albumPath,crumb(g)],s)+
     section('stamp-'+s.id,'issue','发行档案',`<div class="stamp-detail"><a href="${s.cover}" target="_blank" rel="noopener" aria-label="查看完整票图"><img src="${s.cover}" alt="${s.title}，${s.value}"></a><dl class="ich-facts">${facts}</dl></div>`)+
-    section('stamp-'+s.id,'related','同系列邮票',pictures(nearby)+related(g));
+    heritageSection(s,'stamp-'+s.id)+section('stamp-'+s.id,'related','同系列邮票',pictures(nearby)+related(g));
 }
 function album(group){
   const selection=group?[group]:series;
@@ -86,7 +97,7 @@ function album(group){
       const label=group?'系列邮票':entry(g);
       const body=`<div class="stamp-meta"><span>${g.country} · ${g.issuer} · ${rows.length} 枚</span>${dresses.map(entry).join('')}</div>`+
         sets.map(set=>`<h3>${set}</h3>`+pictures(rows.filter(s=>s.edition===set))).join('');
-      return section(group?'series-'+g.id:'stamp-album',g.id,label,body);
+      return section(group?'series-'+g.id:'stamp-album',g.id,label,body)+(group?heritageSection(g,'series-'+g.id):'');
     }).join('');
 }
 export function stampView(params){

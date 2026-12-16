@@ -5,6 +5,7 @@ import {catalogSearch} from './catalog-search.js';
 import {breadcrumb} from '../breadcrumb.js';
 import {techniques} from '../technique-catalog.js';
 import {directoryClothing} from '../stamps/catalog.js';
+import {stampKeywords,stampLinksFor} from '../stamps/heritage.js';
 import {mountPhotoGallery} from './photo-gallery.js';
 import {loadHeritageCatalog} from './catalog-loader.js';
 import {relationHref} from '../relation-entry.js';
@@ -227,7 +228,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
       if(params.get('concept')&&!row.conceptIds.includes(params.get('concept')))return false;
       if(params.get('year')&&String(row.year)!==params.get('year'))return false;
       if(!q)return true;
-      const values=[row.id,row.title,row.titleZh,row.summaryZh,row.summary,...matched(row.countryIds,countryById),...matched(row.conceptIds,conceptById)];
+      const values=[row.id,row.title,row.titleZh,row.summaryZh,row.summary,...stampKeywords(row.id),...matched(row.countryIds,countryById),...matched(row.conceptIds,conceptById)];
       return values.filter(Boolean).join(' ').toLocaleLowerCase().includes(q);
     });
     paginate(chronological(rows),unescoHref);
@@ -253,6 +254,23 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
       paragraph.innerHTML=languageRun(passage.text,passage.lang);
       if(passage.siteTranslation)paragraph.append(star());
       page.append(paragraph);
+    }
+    const match=stampLinksFor(entry.id);
+    if(match){
+      const {project,groups,garments,plates}=match;
+      const cards=[...groups,...garments,...plates].map(row=>{
+        const stamp=plates.includes(row);
+        const caption=stamp?row.date.slice(0,4)+' · '+row.value:groups.includes(row)?'邮票系列':'服饰';
+        return el('a',{href:row.href},[
+          el('img',{src:row.cover||plates[0].cover,loading:'lazy',alt:''}),
+          el('span',{},[el('small',{text:caption}),row.title])
+        ]);
+      });
+      page.append(el('section',{'data-ai-section':'ich-'+entry.id+':stamp-links'},[
+        el('h2',{text:project.context?'延伸对照': '相关服饰与邮票'}),
+        el('p',{class:'ich-summary',text:project.note}),
+        el('div',{class:'ich-stamp-links'},cards)
+      ]));
     }
     const groups=new Map();
     for(const id of entry.conceptIds){

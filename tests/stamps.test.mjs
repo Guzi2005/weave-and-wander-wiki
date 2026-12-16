@@ -106,3 +106,32 @@ test('专题词条使用站内面包屑和多语标题，目录与影像路径�
     assert.ok(!nav.includes(native));
   }
 });
+
+test('非遗关联按项目和表现内容双向索引，区分题材和延伸对照',async()=>{
+  const {heritageFor,stampLinksFor,stampKeywords}=await import('../public/library/stamps/heritage.js');
+  const {buildRelations}=await import('../public/library/relations.js');
+  const catalog=JSON.parse(await readFile('public/library/ich/catalog.json','utf8'));
+  const graph=buildRelations({data:{records:[]}},[],undefined,[],catalog);
+  const lookup=(type,id)=>type.find(row=>row.id===id);
+  const ids=row=>heritageFor(row).map(p=>p.id);
+  assert.deepEqual(ids(lookup(clothing,'kebaya')),['02090']);
+  assert.deepEqual(ids(lookup(clothing,'charro')),['00575','01108']);
+  assert.deepEqual(ids(lookup(stamps,'us-guitar')),['00575']);
+  assert.deepEqual(ids(lookup(stamps,'dz-2087')),['02139']);
+  assert.deepEqual(ids(lookup(stamps,'cn-10')),['00213']);
+  assert.equal(stampLinksFor('00213').project.context,true);
+  assert.ok(stampKeywords('02090').includes('可峇雅'));
+  for(const id of ['pe-pallas','by-kalinkavichy','cn-12','cn-53','ua-2140'])assert.deepEqual(ids(lookup(stamps,id)),[]);
+  for(const [id,size] of [['02090',10],['02139',8],['00575',7],['01108',1],['00213',1]]){
+    const {project,rows}=stampLinksFor(id);
+    assert.equal(rows.length,size);
+    const source=lookup(catalog.entries,id);
+    assert.equal(Number(source.year),project.year);
+    assert.ok(source.titleZh.startsWith(project.title));
+    for(const row of rows){
+      assert.ok(render(row.href).includes(project.href));
+      assert.ok(graph.get(row.href).edges.some(e=>e.href===project.href));
+      assert.ok(graph.get(project.href).edges.some(e=>e.href===row.href));
+    }
+  }
+});

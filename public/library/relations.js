@@ -1,4 +1,5 @@
 import {sourceStyles} from './source-styles.js';
+import {stampLinksFor} from './stamps/heritage.js';
 import {ethnicBranches,branchWearables} from './ethnic-branches.js';
 import {recordHref,geography} from './geography.js';
 import {peopleById} from './world-peoples.js';
@@ -202,6 +203,12 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     for(const entry of heritage.entries){
       const href=page('element',entry.id);
       add(href,entry.titleZh||entry.title,'ichElement');
+      const match=stampLinksFor(entry.id);
+      if(match)for(const row of match.rows){
+        const type=match.groups.includes(row)?'邮票系列':match.plates.includes(row)?'邮票':'服饰';
+        add(row.href,row.title,type==='服饰'?'category':type==='邮票'?'stamp':'stampSeries');
+        connect(href,row.href,(match.project.context?'对照':'相关')+type,match.project.context?'对照非遗项目':'相关非遗项目');
+      }
       for(const id of entry.countryIds)connect(href,page('country',id),'列入国家','非遗名录项目');
       for(const id of entry.conceptIds)connect(href,page('concept',id),'UNESCO 关联概念','非遗名录项目');
     }

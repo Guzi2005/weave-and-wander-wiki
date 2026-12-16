@@ -100,3 +100,19 @@
 .ich-search-tools .ich-filter.query-expanded .ich-search-field{flex-basis:100%}
 .ich-search-tools .ich-filter :is(select,input,button[type=submit]){height:2.35rem;min-height:0;box-sizing:border-box;margin:0;line-height:1.25}
 .ich-facts dd:has(.ich-fact-original){display:flex;align-items:baseline;flex-wrap:wrap;gap:0 .7em}
+
+.stamp-album .stamp-heritage,.ich-stamp-links a{
+  display:flex;gap:.75rem;align-items:center;border:1px solid var(--line);
+  border-radius:.75rem;padding:.65rem .85rem;text-decoration:none;color:inherit;background:var(--paper)
+}
+.stamp-album .stamp-heritage{display:grid;gap:.3rem;padding:1rem;margin:.65rem 0;line-height:1.65}
+.stamp-heritage strong{color:var(--sage);font-size:1.08rem}
+.stamp-heritage small,.ich-stamp-links small{display:block;color:var(--ink-soft);font-size:.82rem}
+.ich-stamp-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));gap:.65rem}
+.ich-stamp-links img{width:3.2rem;height:4.25rem;object-fit:contain;flex:none}
+.ich-stamp-links a:is(:hover,:focus-visible),.stamp-album .stamp-heritage:is(:hover,:focus-visible){
+  border-color:var(--sage);background:#e4f0e9
+}
+@media(max-width:680px){
+  .stamp-album .stamp-heritage,.ich-stamp-links a{padding-inline-end:2.75rem}
+}
