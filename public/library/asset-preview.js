@@ -88,6 +88,7 @@ const mediaDialog=()=>`<dialog class="ap-lightbox" aria-label="媒体全屏查�
   <p class="ap-image-hint" data-lightbox-hint hidden></p>
   <div class="ap-image-controls" role="group" aria-label="图片工具"><button type="button" data-save-image title="添加至抽屉" aria-label="添加至抽屉"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5v8H3zM12 2v9m-4-4 4 4 4-4"/></svg></button><output data-shelf-feedback></output><button type="button" data-image-zoom="out" aria-label="缩小图片">−</button><button type="button" data-image-zoom="reset">适应窗口</button><button type="button" data-image-zoom="in" aria-label="放大图片">+</button></div>
   <div class="ap-lightbox-controls" data-lightbox-controls hidden></div></div></dialog>`;
+export const renderShelfBook=item=>`<a class="ap-book" style="--face-ratio:${Number(item.record?.faceRatio)||.7}" href="${assetHref(item.id)}" aria-label="查看图书：${escape(item.title)}" title="${escape(item.title)}"><span class="ap-book-cover">${item.cover?`<img data-original="${escape(item.record?.media?.[0]?.path||'')}" data-cover="${escape(item.cover)}" alt="${escape(item.title)}" decoding="async">`:`<span class="ap-book-placeholder">${escape(bookLinkTitle(item.title))}</span>`}</span></a>`;
 export function renderBookshelf(books,shelves,index){
   const palette=['indigo','sage','rust','indigo-deep'];
   const spines=index=>{
@@ -98,13 +99,12 @@ export function renderBookshelf(books,shelves,index){
     });
     return `<div class="ap-decorative-spines ap-spines-${variant}" aria-hidden="true">${pieces.join('')}</div>`;
   };
-  const book=item=>`<a class="ap-book" style="--face-ratio:${Number(item.record?.faceRatio)||.7}" href="${assetHref(item.id)}" aria-label="查看图书：${escape(item.title)}" title="${escape(item.title)}"><span class="ap-book-cover">${item.cover?`<img data-original="${escape(item.record?.media?.[0]?.path||'')}" data-cover="${escape(item.cover)}" alt="${escape(item.title)}" decoding="async">`:`<span class="ap-book-placeholder">${escape(bookLinkTitle(item.title))}</span>`}</span></a>`;
   const rows=bookShelfRows(books,shelves,index).map(({items,title,id})=>{
     for(let end=items.length-1;end>0;end--){
       const other=Math.floor(Math.random()*(end+1));
       [items[end],items[other]]=[items[other],items[end]];
     }
-    return `<div class="ap-shelf-group" data-shelf-id="${escape(id)}"><div class="ap-bookshelf-row" tabindex="0" role="region" aria-label="${escape(title)}书架">${items.map((item,n)=>book(item)+spines(n)).join('')}</div></div>`;
+    return `<div class="ap-shelf-group" data-shelf-id="${escape(id)}"><div class="ap-bookshelf-row" tabindex="0" role="region" aria-label="${escape(title)}书架">${items.map((item,n)=>renderShelfBook(item)+spines(n)).join('')}</div></div>`;
   });
   return `<div class="ap-bookshelf">${rows.join('')}</div>`;
 }

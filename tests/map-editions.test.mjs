@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {adminCountries} from '../public/library/adm1.js';
-import {mapEditions,mapVersionSection,resolveMapLayer} from '../public/library/map-editions.js';
+import {mapEditions,mapSourceId,mapVersionSection,resolveMapLayer} from '../public/library/map-editions.js';
 import {includeMapBooks,mapBooks,mapInstitutions} from '../public/library/map-sources.js';
 import {lithuaniaSwatch,lithuaniaLayerLabel} from '../public/library/lithuania-map.js';
 
@@ -159,4 +159,25 @@ test('日本文化厅按别名语种标注，GREG 归属大学，数据提供者
   assert.ok(!mapInstitutions.some(x=>['eth-icr','lv-csb'].includes(x.id)));
   assert.equal(mapInstitutions.find(x=>x.id==='eth-zurich').institutionType,'大学');
   assert.ok(mapBooks.some(x=>x.org==='eth-zurich'&&x.url.includes('/greg/')));
+});
+
+
+test('封面只使用当前图层的来源机构，没有机构时清空',()=>{
+  for(const [country,layer,org] of [
+    ['russia','costume','iea-ras'],['russia','ethnic',''],['russia','admin',''],
+    ['poland','costume','ptl'],['belarus','ethnic','sutd'],['estonia','dress','rahvaroivas'],
+    ['lithuania','ethnic','ekgt'],['lithuania','county',''],['japan','admin',''],
+    ['world-356','distribution','eth-zurich'],['estonia','distribution','eth-zurich']
+  ])assert.equal(mapSourceId(country,layer),org);
+  assert.doesNotMatch(mapVersionSection(adminCountries['643'],'643',String),/地图来源机构/);
+});
+
+test('研究所图集使用图书架的封面与站内条目链接',async()=>{
+  const {renderShelfBook}=await import('../public/library/asset-preview.js');
+  const entry=mapInstitutions.find(org=>org.id==='iea-ras');
+  const book=mapBooks.find(book=>book.org===entry.id);
+  const html=renderShelfBook(book);
+  assert.ok(html.includes('href="'+entry.relatedLinks[0].href+'"'));
+  assert.ok(html.includes('data-cover="'+book.cover+'"'));
+  assert.match(html,/class="ap-book-cover"/);
 });

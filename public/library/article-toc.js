@@ -114,9 +114,9 @@ export function createArticleToc(resources,compositions){
     }
     let savedCompositions;
     // Only decorate references in the rail. Inline credits and citation controls stay unchanged.
-    for(const card of toc.querySelectorAll('.rm-toc-site > a,.rm-region-sites li > a,.rm-toc-book')){
+    function decorateReference(card){
       const name=card.querySelector(':scope > span:last-child');
-      if(!name)continue;
+      if(!name)return;
       const org=card.dataset.orgId&&all.find(r=>r.id===card.dataset.orgId);
       if(org&&card.querySelector('.org-building')&&card.querySelector('.org-mark')){
         const key=compositionKey(org.id);
@@ -139,9 +139,40 @@ export function createArticleToc(resources,compositions){
       }
       fallback();
     }
+    toc.querySelectorAll('.rm-toc-site > a,.rm-region-sites li > a,.rm-toc-book').forEach(decorateReference);
     const metadata=article.querySelector('template[data-asset-metadata]')?.content.firstElementChild;
     if(metadata)toc.querySelector('.rm-toc-body').append(metadata.cloneNode(true));
     const media=matchMedia('(orientation:landscape) and (min-width:721px)'),abort=new AbortController();let raf=0;const opts={signal:abort.signal},details=toc.querySelector('details');
+    const cover=article.querySelector('.region-cover-map');
+    if(cover){
+      const related=groupsByLabel.get('关联机构');
+      const slot=document.createComment('地图来源机构');
+      rail.insertBefore(slot,related||null);
+      const cards=[...related?.querySelectorAll('a[data-org-id]')||[]];
+      let source;
+      const syncMapSource=()=>{
+        source?.remove();
+        const org=all.find(r=>r.kind==='institutions'&&r.id===cover.dataset.mapSource);
+        const shared=org&&cards.find(card=>card.dataset.orgId===org.id);
+        // Preserve the original card order and any custom logo composition.
+        if(related){
+          for(const card of cards)if(card!==shared)related.append(card);
+          if(shared&&cards.length===1)related.remove();
+          else if(!related.parentNode)slot.after(related);
+        }
+        if(!org)return;
+        const holder=document.createElement('div');
+        holder.innerHTML=institutionReference(org,'地图来源机构');
+        source=holder.firstElementChild.content.firstElementChild;
+        source.dataset.mapSource=org.id;
+        const card=source.querySelector('a');
+        if(shared)card.replaceWith(shared);
+        else decorateReference(card);
+        slot.after(source);
+      };
+      cover.addEventListener('region-map-layer',syncMapSource,opts);
+      syncMapSource();
+    }
     // Sticky columns initially sit below the masthead. Reserve that space
     // until scrolling brings them up to their sticky inset.
     const sidebar=shell.querySelector(':scope > .rm-sidebar');

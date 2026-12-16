@@ -1,6 +1,6 @@
 import {gregRegion,gregRows,gregColor,gregLegend,gregLabel,gregName,gregPaint,hasGreg} from './greg.js';
 import {adminByKey} from './adm1.js';
-import {mapEditions,resolveMapLayer} from './map-editions.js';
+import {mapEditions,resolveMapLayer,mapSourceId} from './map-editions.js';
 import {chinaDivision,chinaChildren,loadChinaChildren} from './china-prefectures.js';
 import {lithuaniaLayers,lithuaniaLayerLabel,loadLithuaniaLayer,lithuaniaSwatch} from './lithuania-map.js';
 import {recordHref} from './geography.js';
@@ -140,9 +140,14 @@ export async function mountAtlasMap(host,{footer,credits,cover=false,country='',
       country==='china'?{admin:'省级区划',ethnic:'民族志区域'}:
       gregRegion(country)?{}:{admin:country==='japan'?'都道府县':country==='ukraine'?'一级区划':adminByKey[country].type};
     const views={...base,...mapEditions(country)};
+    const active=theme||(country==='lithuania'?ltLayer:chinaEthno?'ethnic':'admin');
+    if(cover&&host.dataset.activeLayer!==active){
+      host.dataset.activeLayer=active;
+      host.dataset.mapSource=mapSourceId(country,active);
+      host.dispatchEvent(new CustomEvent('region-map-layer',{bubbles:true}));
+    }
     for(const [key,view] of Object.entries(views)){
       const name=cover&&key==='admin'&&!outline?'行政区划':country==='lithuania'&&key!=='distribution'?lithuaniaLayerLabel(key):view.label||view;
-      const active=theme||(country==='lithuania'?ltLayer:chinaEthno?'ethnic':'admin');
       const b=button(scope,name,'查看'+name,()=>chooseCountry(country,false,key));
       if(view.attribution)b.title=view.attribution;
       b.setAttribute('aria-pressed',String(!depth&&key===active));

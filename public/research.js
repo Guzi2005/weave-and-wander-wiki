@@ -19,7 +19,7 @@ import {isBookRecord} from './library/book-subjects.js';
 import {researchEntryHref} from './library/research-routes.js';
 import {exhibitionCaption,researchWall} from './library/research-wall.js';
 import {breadcrumb} from './library/breadcrumb.js';
-import {createAssetItems,renderBookshelf} from './library/asset-preview.js';
+import {createAssetItems,renderBookshelf,renderShelfBook} from './library/asset-preview.js';
 import {mountRelationEntry} from './library/relation-entry.js';
 import {atlasNodes,atlasRecords} from './atlas.js';
 import {activeTopics,INITIAL_TOPICS} from './library/library-management.js';
@@ -524,6 +524,22 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       }
     }
     if(shows.length)page.append(el('h2',{text:'线上展览'}),el('div',{class:'research-grid research-grid-exhibitions'},shows.map(card)));
+    const linkedBooks=new Map();
+    if(entry.kind==='institutions'){
+      const refs=new Set((entry.relatedLinks||[]).map(link=>link.href));
+      for(const source of entry.sources||[])if(source.bookId)refs.add(assetHref(source.bookId));
+      for(const book of books){
+        const href=assetHref(book.id);
+        if(book.cover&&refs.has(href))linkedBooks.set(href,book);
+      }
+      if(linkedBooks.size){
+        const shelf=el('div',{class:'ap-bookshelf-row institution-books'});
+        shelf.innerHTML=[...linkedBooks.values()].map(renderShelfBook).join('');
+        page.append(el('h2',{text:'相关图书'}),shelf);
+        revealShelfCovers(shelf);
+        enableWheelPan(shelf);
+      }
+    }
     if(entry.sources?.length){
       const citations=el('ol');
       for(const source of entry.sources){
@@ -545,7 +561,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       ...(bootstrap.data.nodes||[]).flatMap(n=>(n.culturalStyles||[]).filter(style=>style.record_id&&siteRecordIds.has(style.record_id))
         .map(style=>({title:style.title,href:assetHref('node-'+n.id)+'?preset='+encodeURIComponent(style.id),category:'节点样式',cover:style.image||n.image}))),
       ...(bootstrap.data.nodes||[]).filter(n=>n.record_id && siteRecordIds.has(n.record_id)).map(n=>({title:n.group==='ethnic-accessories'?'民族配饰 · '+n.label:n.label,href:assetHref('node-'+n.id),category:'节点样式',cover:n.image})),
-      ...(entry.relatedLinks||[]).map(l=>({title:l.label,href:l.href,category:l.category,cover:l.cover})),
+      ...(entry.relatedLinks||[]).filter(l=>!linkedBooks.has(l.href)).map(l=>({title:l.label,href:l.href,category:l.category,cover:l.cover})),
     ];
     for(const resource of related){
       if(shows.includes(resource)||institutions.includes(resource)||platforms.includes(resource))continue;

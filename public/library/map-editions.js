@@ -2,8 +2,7 @@ import {estonianRegionIndex} from './estonian-regions.js';
 import {gregRegion} from './greg.js';
 import additions from './atlas-countries.json' with {type:'json'};
 import {costumeLocalities} from './costume-localities.js';
-import {mapBooks,mapInstitutions} from './map-sources.js';
-import {institutionReference} from './institution-reference.js';
+import {mapBooks} from './map-sources.js';
 
 const editions={
   poland:{
@@ -27,7 +26,7 @@ editions.japan={distribution:['GREG','GREG-2010',gregNote+' 日本部分只列�
 export function mapEditions(country){
   const views={};
   if(country==='estonia')views.dress={
-    label:'服饰分区（ER）',file:'estonia-dress',url:'https://rahvaroivad.ee/regioonid',
+    label:'服饰分区（ER）',org:'rahvaroivas',file:'estonia-dress',url:'https://rahvaroivad.ee/regioonid',
     note:'依 Eesti Rahvarõivad 的北部、西部、南部、群岛四区目录，合并爱沙尼亚国家档案馆与爱沙尼亚语言研究所 1917 年以前的 104 个同名教区。本站概绘，未匹配的地方留白。'
   };
   if(country==='latvia')views.culture={
@@ -50,6 +49,12 @@ export function mapEditions(country){
     url:'https://www.ireland.com/en-us/help-and-advice/practical-information/irelands-counties-and-provinces/',
     note:'按爱尔兰旅游局列出的郡与传统省份对应关系合并。阿尔斯特只显示共和国境内的卡文、多尼戈尔和莫纳亨三郡。'};
   return views;
+}
+
+export function mapSourceId(country,layer){
+  if(country==='lithuania'&&layer==='ethnic')return 'ekgt';
+  const view=mapEditions(country)[layer];
+  return view?.org||view?.book?.org||'';
 }
 
 // Before GREG had a separate category, its public URLs used layer=ethnic.
@@ -81,7 +86,7 @@ export function mapVersionSection(country,code,esc){
     '<a href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/">Natural Earth 1∶1000 万一级行政区</a>';
 
   const scope={australia:'含六州及三个本土领地。AU-JBT 为本站代号。',uk:'按四个构成国合并。',ireland:'按共和国 26 个传统郡合并，地方政府辖区另有划分。',france:'含本土 13 个大区和 5 个海外大区。',finland:'含奥兰自治区。',usa:'含 50 州及华盛顿哥伦比亚特区。',ukraine:'含克里米亚自治共和国、基辅市和塞瓦斯托波尔市。'}[country.key]||'';
-  const layers=[],books=new Map(),orgs=new Map();
+  const layers=[],books=new Map();
   const countryUrl='#/atlas?country='+country.key;
   const layer=(href,label,note)=>'<div class="edition-layer"><a href="'+href+'">'+esc(label)+'</a><p>'+note+'</p></div>';
   layers.push(layer(countryUrl,country.type+' · 行政区划',admin+(additions[code]&&country.key!=='latvia'?' 5.1.1。':'')+scope));
@@ -91,8 +96,6 @@ export function mapVersionSection(country,code,esc){
       layers.push(layer(countryUrl+'&amp;layer='+key,label,esc(note)+' <a href="'+url+'">分区出处</a>'));
       continue;
     }
-    const org=mapInstitutions.find(row=>row.id===book.org);
-    if(org)orgs.set(org.id,org);
     books.set(book.id,book.chinese);
     layers.push(layer(countryUrl+'&amp;layer='+key,label,esc(note)+(points?'标记仅指示文献中的地点，不代表服饰流行范围。':'图面按本站底图裁切，界线仅供比较。')));
     if(points)index='<details class="edition-index"><summary>服饰地点（'+points.length+'）</summary><ul>'+points.map(p=>
@@ -103,12 +106,11 @@ export function mapVersionSection(country,code,esc){
   if(country.key==='poland')books.set('WW-BIB-FDCAP-1991','波兰民间舞蹈与服饰图集');
   if(country.key==='japan'){
     for(const book of mapBooks.filter(b=>b.country==='日本'))books.set(book.id,book.chinese);
-    orgs.set('jp-bunka',mapInstitutions.find(o=>o.id==='jp-bunka'));
   }
   const study=culturalStudies[country.key];
   const reading=study?'<h3>文化区研究</h3><p>'+esc(study[2])+' <a href="'+esc(study[1])+'">'+esc(study[0])+'</a></p>':
     country.key==='latvia'?'<p><a href="https://likumi.lv/ta/id/324253-latviesu-vesturisko-zemju-likums">《拉脱维亚历史地域法》及附件</a> · <a href="https://data.gov.lv/dati/dataset/vesturiskas-zemes">拉脱维亚中央统计局 · 历史地域边界数据</a></p>':'';
   const refs=[...books].map(([id,title])=>'<a href="#/asset/'+id+'">《'+esc(title)+'》</a>').join('');
   return '<section class="region-entry-section edition-panel" data-ai-section="world-'+code+':map-editions"><h2>地图版本</h2><div class="edition-layers">'+layers.join('')+'</div>'+index+reading+
-    (refs?'<div class="edition-books"><strong>参考书目</strong>'+refs+'</div>':'')+[...orgs.values()].map(org=>institutionReference(org,'地图来源机构')).join('')+'</section>';
+    (refs?'<div class="edition-books"><strong>参考书目</strong>'+refs+'</div>':'')+'</section>';
 }

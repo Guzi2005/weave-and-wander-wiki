@@ -604,3 +604,9 @@ img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightn
 .institution-dialog:has(.is-layout) .composition-tools{position:sticky;z-index:1;background:var(--paper);padding-block:.3rem}
 .institution-dialog .composition-tools:first-child{top:0}
 .institution-dialog .composition-tools:last-child{bottom:0}
+
+.research-detail .institution-books{
+  --shelf-height:clamp(10rem,24vw,15rem);
+  padding:.5rem 0 .8rem;
+  gap:1.1rem;
+}
