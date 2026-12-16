@@ -18,14 +18,14 @@ const PALETTE = {
   // Match the inks used by the national atlas and its legend.
   'neimenggu-caoyuan': tint(variantInk('mint',0),84),
   'qingzang-gaoyuan': tint(variantInk('lilac',0),81),
-  'yungui-gaoyuan': tint(variantInk('lake',0),88),
+  'yungui-gaoyuan': tint(variantInk('leaf',0),88),
   'xiangxi-qiandongnan': tint(variantInk('coral',0),93),
-  'dian-xinan': tint(variantInk('wheat',0),90),
+  'dian-xinan': tint(variantInk('lemon',0),90),
   'zhenan-mindong': tint(variantInk('mint',1),94),
-  'lingnan': tint(variantInk('wheat',1),100),
-  'chuanxi': tint(variantInk('mint',2),79),
-  'xinjiang-nanjiang': tint(variantInk('wheat',2),83),
-  'dongbei-sanjiang': tint(variantInk('lake',1),97),
+  'lingnan': tint(variantInk('lemon',1),100),
+  'chuanxi': tint(variantInk('apricot',1),79),
+  'xinjiang-nanjiang': tint(variantInk('apricot',0),83),
+  'dongbei-sanjiang': tint(variantInk('leaf',1),97),
   'huangtu-gaoyuan': tint(variantInk('coral',1),73),
   'minnan-chaoshan': tint(variantInk('lilac',1),94)
 };

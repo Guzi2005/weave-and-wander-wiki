@@ -7,15 +7,19 @@ import {atlasInks} from '../public/library/atlas-colors.js';
 const root=new URL('../public/library/',import.meta.url);
 const read=file=>JSON.parse(fs.readFileSync(new URL(file,root)));
 const assigned={};
-// Mint, wheat, lilac, coral, lake. Keep the overview's large countries
-// recognisable and preserve the coral family for Guizhou.
+// Mint, lemon, lilac, coral, leaf, apricot. Preserve the reference province families.
 const anchors={
   'world-643':0,'world-124':0,'world-840':2,'world-304':2,'world-156':3,
   'world-076':1,'world-356':1,'world-496':1,'world-036':3,'world-398':4,
-  '520000':3,'510000':1,'650000':0,'540000':2,'150000':1
+  '110000':3,'120000':2,'130000':0,'140000':1,'150000':2,
+  '210000':3,'220000':1,'230000':5,'310000':2,'320000':3,'330000':5,
+  '340000':1,'350000':0,'360000':2,'370000':4,'410000':5,'420000':3,
+  '430000':1,'440000':5,'450000':4,'460000':3,'500000':2,'510000':0,
+  '520000':5,'530000':3,'540000':1,'610000':4,'620000':3,'630000':4,
+  '640000':0,'650000':5,'710000':3
 };
 const colors=Object.values(atlasInks).map((_,i)=>i);
-const paired=[4,3,4,1,0];
+const paired=[4,5,0,5,0,3];
 let edges=0,conflicts=0;
 function assign(areas,precision){
   const vertices=new Map();

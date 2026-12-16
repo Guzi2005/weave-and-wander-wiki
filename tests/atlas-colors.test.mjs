@@ -32,18 +32,18 @@ test('狭长地区的文字顺着斜向延伸，窄至不足排字时隐藏',()=
   assert.equal(findLabelBand(150,10,(x,y)=>y>0&&y<10,36),null);
 });
 
-test('区划和中国民族志区域使用柔和的标题五色及其浅色',async()=>{
+test('区划和中国民族志区域使用参考图六色及其浅色',async()=>{
   const {tags}=JSON.parse(await readFile(new URL('../public/library/china-ethno-regions.geo.json',import.meta.url)));
   const colors=Array.from({length:90},(_,i)=>tint(...divisionTint('',i)));
   assert.equal(new Set(colors).size,colors.length);
   for(const {id,level} of tags)if(level==='ethno')colors.push(PALETTE[id]);
-  assert.equal(atlasInks.mint,'#89cdd2');
+  assert.deepEqual(Object.values(atlasInks),['#b5ddd6','#fbf6bd','#c9c0de','#ffa99a','#c6e0b4','#f8cba6']);
   const extremes=hex=>{
     const channels=hex.slice(1).match(/../g).map(c=>parseInt(c,16));
     return [Math.min(...channels),Math.max(...channels)];
   };
   for(const [i,ink] of Object.values(atlasInks).entries()){
-    const variants=Array.from({length:12},(_,rank)=>divisionTint('',i+5*rank)[0]);
+    const variants=Array.from({length:12},(_,rank)=>divisionTint('',i+6*rank)[0]);
     assert.equal(variants[0],ink);
     assert.ok(new Set(variants).size>=10);
     for(const v of variants)assert.deepEqual(extremes(v),extremes(ink));
@@ -84,12 +84,13 @@ test('全国省级区划和波兰民族志区域的填色在各自图层内不�
   }
 });
 
-test('贵州各市州在全国图使用同一珊瑚橙色系，省内比较时各用独立颜色',()=>{
-  const parent=divisionTint('520000',23),coral='#dea89b';
-  assert.equal(parent[0],coral);
+test('贵州各市州在全国图使用同一杏橙色系，省内比较时各用独立颜色',()=>{
+  const parent=divisionTint('520000',23),apricot=atlasInks.apricot;
+  const isApricot=ink=>ink.slice(0,3)===apricot.slice(0,3)&&ink.slice(-2)===apricot.slice(-2);
+  assert.ok(isApricot(parent[0]));
   assert.deepEqual(divisionTint('520000',0),parent);
   for(const id of ['510000','530000','450000','500000','430000']){
-    assert.notEqual(divisionTint(id,0)[0],coral);
+    assert.ok(!isApricot(divisionTint(id,0)[0]));
   }
   const cities=chinaChildren('520000');
   assert.equal(cities.length,9);
@@ -97,7 +98,7 @@ test('贵州各市州在全国图使用同一珊瑚橙色系，省内比较时�
   assert.equal(new Set(shades).size,9);
   const inks=shades.map(color=>color.match(/#[a-f0-9]{6}/)[0]);
   assert.ok(new Set(inks).size>=8);
-  assert.ok(inks.every(ink=>ink.startsWith('#de')&&ink.endsWith('9b')));
+  assert.ok(inks.every(isApricot));
   const local=cities.map(({id},i)=>tint(...divisionTint(id,i)));
   assert.equal(new Set(local).size,9);
   assert.ok(local.every(color=>color.includes('--paper')));
