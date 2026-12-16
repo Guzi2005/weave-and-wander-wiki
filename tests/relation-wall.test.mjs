@@ -119,3 +119,60 @@ test('地域节点按中文、英文、本土名称分行，只取本地轮廓',
   assert.equal(place('#/region/world-276/place/munich','慕尼黑').shape,undefined);
   assert.equal(place('#/ethnic/ethnic-01','汉族','ethnic'),undefined);
 });
+
+test('家纹图版按编号合并，具体款式只向题材汇聚，植物纹是上级类别',()=>{
+  const source={country:'日本',regionHref:'#/region/world-392',site_id:'black-silk'};
+  const shared={category:'纹样',collection_id:'jp_sakura',tagIds:['植物纹'],source};
+  const variants=Array.from({length:20},(_,i)=>[String(i+1),'图版'+i]);
+  const records=[
+    {...shared,id:'family',title:'樱纹',blackSilk:{variants,cols:5,rows:4,sheet:'/sheet.webp'}},
+    {...shared,id:'matched',title:'细川樱',blackSilkNumber:'1'},
+    {...shared,id:'extra',title:'五角樱'}
+  ];
+  const graph=buildRelations({data:{records}},[{id:'black-silk',kind:'institutions',title:'黑染屋'}],
+    undefined,[],undefined,undefined,undefined,illustrate);
+  const hub=graph.get('#/asset/family');
+  const children=[...graph.values()].filter(n=>n.motifOf===hub.href);
+  assert.equal(children.length,21);
+  assert.equal(children.filter(n=>n.plate).length,19);
+  for(const c of children){
+    assert.deepEqual(c.edges.map(e=>e.href),[hub.href]);
+    for(const edge of [arrowFor(c,hub),arrowFor(hub,c)]){
+      assert.equal(edge.from,c);assert.equal(edge.to,hub);assert.equal(edge.label,'题材');
+    }
+  }
+  const parent=graph.get('#/atlas/category/'+encodeURIComponent('植物纹'));
+  assert.equal(arrowFor(hub,parent).from,parent);
+  assert.equal(arrowFor(parent,hub).label,'');
+  for(const mode of ['fan','ring','classic']){
+    const model=neighborhood(graph,hub.href,{limit:5,depth:1});
+    const layout=arrange(model,760,mode);
+    assert.equal(model.pages,1);
+    assert.equal(layout.sectors[0].members.length,21);
+    assert.ok(layout.sectors[0].inward);
+    assert.ok(model.nodes.every(n=>Number.isFinite(n.x+n.y+n.r)));
+  }
+  const root='#/region/world-392';
+  const branches=new Map([[hub.href,true]]);
+  const count=()=>neighborhood(graph,root,{depth:2,branches,secondaryLimit:2}).nodes.filter(n=>n.motifOf===hub.href).length;
+  assert.equal(count(),21);
+  branches.set(hub.href,false);assert.equal(count(),0);
+});
+
+test('扇形和环形合并同方向的连续关系，反向边独立保留',()=>{
+  for(const mode of ['fan','ring']){
+    const graph=new Map(),root={href:'root',label:'中心',edges:[]};
+    graph.set(root.href,root);
+    for(let i=0;i<5;i++){
+      const href='leaf'+i,direction=i===4?root.href:href;
+      root.edges.push({href,label:'采用',direction});
+      graph.set(href,{href,edges:[{href:root.href,label:'采用',direction}]});
+    }
+    const layout=arrange(neighborhood(graph,root.href),960,mode);
+    assert.ok(layout.sectors.length);
+    for(const sector of layout.sectors){
+      assert.equal(sector.label,'采用');assert.ok(sector.inward);
+      assert.ok(!sector.members.some(n=>n.href==='leaf4'));
+    }
+  }
+});

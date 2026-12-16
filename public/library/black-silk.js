@@ -2,7 +2,7 @@ const escape = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<
 const categories = ['自然纹','植物纹','动物纹','建筑纹','器物纹','几何纹','文字纹'];
 export const kamonDirectoryHref = '#/asset/jp-kamon';
 const familyHref = row => '#/asset/images-'+encodeURIComponent(row.id);
-const variantHref = (row,index) => familyHref(row)+'?no='+encodeURIComponent(row.blackSilk.variants[index][0])+'&slot='+(index+1);
+export const variantHref = (row,index) => familyHref(row)+'?no='+encodeURIComponent(row.blackSilk.variants[index][0])+'&slot='+(index+1);
 const categoryHref = tag => kamonDirectoryHref+'?tag='+encodeURIComponent(tag);
 
 export const kamonImageHref = path => path?.startsWith('/assets/research/black-silk/plates/') ? path+'?v=ink1' : path;

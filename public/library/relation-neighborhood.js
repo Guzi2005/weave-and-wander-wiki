@@ -6,7 +6,7 @@ function canonical(graph,href){
 }
 function adjacent(graph,href,lessImportant){
   const distinct=new Map();
-  const priority=e=>(e.direction?-2:e.relation?0:e.label==='所属栏目'?4:lessImportant.has(e.href)?3:1);
+  const priority=e=>(graph.get(e.href)?.motifOf===href?-3:e.direction?-2:e.relation?0:e.label==='所属栏目'?4:lessImportant.has(e.href)?3:1);
   const target=canonical(graph,href),facet=target.replace(/^#\/(ethnic|region)\//,'#/atlas/$1/');
   const links=[...(graph.get(target)?.edges||[])];
   if(facet!==target)links.push(...(graph.get(facet)?.edges||[]));
@@ -23,6 +23,7 @@ function adjacent(graph,href,lessImportant){
 export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit=limit,exclude=[],branches=new Map()}={}){
   if(!graph.has(focus))return null;
   const first=adjacent(graph,focus,new Set(exclude));
+  if(graph.get(focus).motifFamily)limit=Math.max(limit,first.length);
   const pages=Math.max(1,Math.ceil(first.length/limit));
   const root={...graph.get(focus),depth:0,children:[],path:[]};
   const nodes=[root],seen=new Set([focus,...first.map(e=>e.href)]);
@@ -37,7 +38,10 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
   let layer=first.slice(offset,offset+limit).map(edge=>child(root,edge));
   for(let d=2;d<=depth&&layer.length;d++){
     const next=[],queues=layer.map(parent=>adjacent(graph,parent.href,new Set()).values());
-    for(let round=0;round<3&&next.length<secondaryLimit;round++){
+    // A complete plate already supplies its siblings. Keep one context
+    // branch per source, with the rest accessible by explicit expansion.
+    const rounds=root.motifFamily&&first.length>12?1:3;
+    for(let round=0;round<rounds&&next.length<secondaryLimit;round++){
       for(let j=0;j<layer.length&&next.length<secondaryLimit;j++){
         let edge;
         do{edge=queues[j].next().value;}while(edge&&seen.has(edge.href));
@@ -52,13 +56,13 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
     const byHref=new Map(nodes.map(n=>[n.href,n]));
     for(const [href,open] of branches){
       const parent=byHref.get(href);
-      if(!open||!parent||parent.children.length)continue;
+      if(!open||!parent||parent.children.length&&!parent.motifFamily)continue;
       let added=0;
       for(const edge of adjacent(graph,href,new Set())){
         if(seen.has(edge.href))continue;
         const n=child(parent,edge);
         byHref.set(n.href,n);
-        if(++added>=secondaryLimit)break;
+        if(++added>=secondaryLimit&&!parent.motifFamily)break;
       }
     }
   }
@@ -67,6 +71,7 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
     shown.push(n);
     const closed=branches.get(n.href)===false;
     n.expandable=n.children.length>0||adjacent(graph,n.href,new Set()).some(e=>!seen.has(e.href));
+    n.partial=n.motifFamily&&!closed&&n.edges.some(e=>graph.get(e.href)?.motifOf===n.href&&!seen.has(e.href));
     if(closed)n.children=[];
     for(const c of n.children)reveal(c);
   }

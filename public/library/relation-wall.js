@@ -17,11 +17,27 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   const caption=document.createElement('span');
   caption.className='kg-caption';
   plane.replaceChildren(paper,caption);
-  const links=bounds.links.filter(e=>!e.contact).map(e=>{
+  const sectors=bounds.sectors||[],shared=new Map();
+  const washes=svg('svg',{'aria-hidden':true,class:'kg-sectors'});
+  plane.prepend(washes);
+  const ribs=sectors.map((sector,i)=>{
+    const {hub,members,start,span,inner,outer,inward,label}=sector;
+    const point=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];
+    const arc=(r,forward)=>'A'+r+' '+r+' 0 '+Number(span>Math.PI)+' '+Number(forward)+' '+point(r,forward?start+span:start);
+    const wash=svg('path',{d:'M'+point(inner,start)+'L'+point(outer,start)+arc(outer,true)+'L'+point(inner,start+span)+arc(inner,false)+'Z'});
+    wash.style.fill=['var(--sage)','#839ebe','#bf965a'][i%3];
+    washes.append(wash);
+    const tip={r:0,mag:1};
+    for(const n of members)shared.set(n,sector);
+    const [dx,dy]=point(outer,start);
+    return {from:inward?tip:hub,to:inward?hub:tip,label,sector,tip,dx,dy,wash};
+  });
+  const links=[...ribs,...bounds.links.filter(e=>!e.contact)].map(e=>{
     const g=svg('g'),arrow=svg('path'),text=svg('text');
     text.textContent=e.label.length>8?e.label.slice(0,7)+'…':e.label;
     g.append(arrow);if(e.label)g.append(text);paper.append(g);
-    return {...e,g,arrow,text};
+    const member=shared.get(e.from)?.hub===e.to?e.from:shared.get(e.to)?.hub===e.from?e.to:null;
+    return {...e,g,arrow,text,member};
   });
   let pinned,active,frame,lastScale,mapFrame;
   function measureWords(){
@@ -44,7 +60,13 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     }
     const k=1/scale();
     const labels=[],lines=[];
-    for(const {from:a,to:b,arrow,g,text} of links){
+    for(const {from:a,to:b,arrow,g,text,member,sector,tip:endpoint,dx,dy,wash} of links){
+      if(member&&active!==member){g.style.visibility='hidden';continue}
+      if(sector){
+        const {hub}=sector;
+        wash.setAttribute('transform','translate('+hub.px+' '+hub.py+')');
+        endpoint.px=hub.px+dx;endpoint.py=hub.py+dy;
+      }
       const A=outlinePoint(a),B=outlinePoint(b);
       const angle=Math.atan2(B.y-A.y,B.x-A.x),u=Math.cos(angle),v=Math.sin(angle);
       const start=clearance(a,u,v)+2*k,end=clearance(b,-u,-v)+2*k;
@@ -131,7 +153,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     const b=document.createElement('button');
     b.type='button';b.className='kg-art';b.setAttribute('aria-label',label(n));
     b.dataset.href=n.href;
-    if(n!==root&&n.expandable)b.setAttribute('aria-expanded',String(!!n.children.length));
+    if(n!==root&&n.expandable)b.setAttribute('aria-expanded',String(!n.partial&&!!n.children.length));
     n.b=b;n.px=n.x;n.py=n.y;n.mag=1;
     if(transition){
       const old=before.get(n.href),source=old||before.get(parents.get(n)?.href)||before.get(clicked)||before.get(root.href);
@@ -179,6 +201,16 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
           if(!stopped){measureWords();paint()}
         });
       }).catch(()=>{});
+    }else if(n.plate){
+      const {cols,rows,i}=n.plate;
+      const swatch=document.createElement('span');
+      swatch.className='kg-plate';
+      swatch.style.backgroundImage='url("'+n.cover+'")';
+      swatch.style.backgroundSize=cols*100+'% '+rows*100+'%';
+      swatch.style.backgroundPosition=(i%cols)/Math.max(1,cols-1)*100+'% '+Math.floor(i/cols)/Math.max(1,rows-1)*100+'%';
+      if(round)swatch.style.borderRadius='50%';
+      if(tint)swatch.style.filter='grayscale(1) sepia(.95) saturate(2) hue-rotate('+(tones.pattern-40)+'deg)';
+      b.append(swatch);
     }else if(n.cover){
       const img=document.createElement('img');
       img.alt='';img.draggable=false;img.onerror=fallback;

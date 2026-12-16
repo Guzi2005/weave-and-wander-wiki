@@ -40,7 +40,9 @@ export function createProjectLibrary(view,{readOnly=false}={}){
        if(canonicalRecord && instance.store.data.records.some(r=>r.id===canonicalRecord)){
          const query=new URLSearchParams(location.hash.split('?')[1]);
          const href=id.startsWith('asset:images-')?'#/asset/'+id.slice(6):recordHref(canonicalRecord);
-         mountRelationEntry(root,href+(query.has('media')?'?'+new URLSearchParams({media:query.get('media')}):''));
+         const detail=query.has('no')&&query.has('slot')?{no:query.get('no'),slot:query.get('slot')}:
+           query.has('media')?{media:query.get('media')}:null;
+         mountRelationEntry(root,href+(detail?'?'+new URLSearchParams(detail):''));
        } else if(canonicalRecord && canonicalRecord.startsWith('node-')){
          const preset=new URLSearchParams(location.hash.split('?')[1]).get('preset');
          const href='#/asset/'+canonicalRecord;

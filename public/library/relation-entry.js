@@ -46,6 +46,7 @@ export function mountRelationEntry(host,focus,{exclude=[]}={}){
     try{
       const graph=await readGraph();
       if(!section.isConnected)return;
+      if(!graph.has(focus)&&focus.includes('?no='))focus=[...graph.values()].find(n=>n.plateHref===focus)?.href||focus;
       if(!graph.has(focus))focus=focus.split('?')[0].replace('#/asset/images-','#/asset/');
       if(!neighborhood(graph,focus,{depth:1})?.total){section.remove();return;}
       showGraph(section,header,box,graph,focus,exclude);
@@ -132,7 +133,7 @@ function showGraph(section,header,box,graph,origin,exclude,full=false){
   }
   function toggle(n){
     if(n.href===root||!n.expandable){choose(n);return false}
-    branches.set(n.href,!n.children.length);
+    branches.set(n.href,n.partial||!n.children.length);
     draw(true,n.href);
     return true;
   }

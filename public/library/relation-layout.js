@@ -2,6 +2,10 @@ import {arrowFor} from './relation-art.js';
 
 export function arrange(model,width,mode){
   const {root,nodes,edges}=model;
+  // Keep a large motif plate together. Reserve an opening towards the
+  // rest of the graph instead of routing dozens of arrows through it.
+  const family=nodes.find(n=>n.motifFamily&&n.children.filter(c=>c.motifOf===n.href&&!c.children.length).length>12);
+  if(family)return motifLayout(model,family,width,mode);
   const sparse=nodes.length<=6;
   const size=Math.min(sparse?118:100,Math.max(49,width*(sparse ? .16 : .108)));
   const count=nodes.length-1,cap=Math.max(sparse?5:3,Math.floor(width/(size*1.48)));
@@ -119,5 +123,93 @@ export function arrange(model,width,mode){
   const left=Math.min(...nodes.map(n=>n.x-n.r)),right=Math.max(...nodes.map(n=>n.x+n.r));
   const top=Math.min(...nodes.map(n=>n.y-n.r)),bottom=Math.max(...nodes.map(n=>n.y+n.r));
   const w=Math.max(width,classic?0:extent*2,right-left+20);
-  return {links,width:w,height:bottom-top+32,cx:(left+right)/2,cy:(bottom+top)/2,layout:classic?'经典':fan?'扇形':'圆环'};
+  const sectors=classic?[]:relationSectors(root,layers,links,fan);
+  return {links,sectors,width:w,height:bottom-top+32,cx:(left+right)/2,cy:(bottom+top)/2,layout:classic?'经典':fan?'扇形':'圆环'};
+}
+
+function motifLayout(model,family,width,mode){
+  const {root,nodes,edges}=model;
+  const variants=family.children.filter(n=>n.motifOf===family.href&&!n.children.length);
+  const leaves=new Set(variants),other=nodes.filter(n=>!leaves.has(n));
+  const children=family.children;
+  family.children=children.filter(c=>!leaves.has(c));
+  const base=arrange({root,nodes:other,edges:edges.filter(e=>!leaves.has(e.from)&&!leaves.has(e.to))},width,mode);
+  family.children=children;
+  const rest=other.filter(n=>n!==family);
+  const fan=mode==='fan'||mode==='auto'&&variants.length<35;
+  const span=fan?Math.PI*.96:Math.PI*1.5;
+  const pitch=64,inner=110;
+  let rows=1;
+  const capacity=k=>Math.floor((inner+(k+.5)*pitch)*span/pitch);
+  let total=capacity(0);
+  while(total<variants.length)total+=capacity(rows++);
+  const outer=inner+rows*pitch;
+  // The fan opens upward, the ring leaves a gap towards the parent graph.
+  const start=fan?-Math.PI/2-span/2:-span/2;
+  if(family===root&&rest.length<=12){
+    // Keep the upper category and sources in the opening, nearest first.
+    const levels=new Map();
+    for(const n of rest){
+      if(!levels.has(n.depth))levels.set(n.depth,[]);
+      levels.get(n.depth).push(n);
+    }
+    for(const [depth,row] of levels)row.forEach((n,i)=>{
+      const across=(i-(row.length-1)/2)*(fan?230:112);
+      const away=(fan?155:255)+(depth-1)*(fan?115:182);
+      n.x=fan?across:-away;n.y=fan?away:across;n.r=38;
+    });
+  }else if(rest.length){
+    const dx=fan?0:Math.max(...rest.map(n=>n.x+n.r))+outer+56;
+    const dy=fan?Math.min(...rest.map(n=>n.y-n.r))-128:0;
+    if(family===root){
+      for(const n of rest){n.x-=dx;n.y-=dy}
+    }else{
+      family.x=dx;family.y=dy;
+    }
+  }
+  family.r=72;
+  let offset=0;
+  for(let j=0;j<rows;j++){
+    const radius=inner+(j+.5)*pitch;
+    const count=j===rows-1?variants.length-offset:Math.round(capacity(j)*variants.length/total);
+    for(let i=0;i<count;i++){
+      const n=variants[offset++],a=start+span*(i+.5)/count;
+      n.x=family.x+radius*Math.cos(a);n.y=family.y+radius*Math.sin(a);n.r=27;
+    }
+  }
+  const left=Math.min(family.x-outer,...nodes.map(n=>n.x-n.r)),right=Math.max(family.x+outer,...nodes.map(n=>n.x+n.r));
+  const top=Math.min(family.y-outer,...nodes.map(n=>n.y-n.r)),bottom=Math.max(family.y+(fan?0:outer),...nodes.map(n=>n.y+n.r));
+  const links=edges.map(({from,to,tree})=>({...arrowFor(from,to),tree}));
+  const sectors=[...(family===root?[]:base.sectors.filter(s=>!s.members.includes(family))),{hub:family,members:variants,inner,outer,start,span,inward:true,label:'题材'}];
+  return {...base,links,sectors,width:right-left+24,height:bottom-top+24,cx:(left+right)/2,cy:(bottom+top)/2};
+}
+
+// Only contiguous siblings with identical direction and verb share a rib.
+function relationSectors(root,layers,links,fan){
+  const sectors=[],byNode=new Map();
+  for(const edge of links){
+    if(!edge.tree||!edge.label||edge.contact)continue;
+    if(edge.from===root||edge.to===root)byNode.set(edge.from===root?edge.to:edge.from,edge);
+  }
+  for(const layer of layers){
+    const angle=n=>fan?Math.atan2(n.y,n.x)+2*Math.PI:Math.atan2(n.y,n.x);
+    const sorted=layer.slice().sort((a,b)=>angle(a)-angle(b));
+    for(let i=0;i<sorted.length;){
+      const first=sorted[i++],edge=byNode.get(first);
+      if(!edge)continue;
+      const members=[first],inward=edge.to===root;
+      while(i<sorted.length){
+        const next=byNode.get(sorted[i]);
+        if(next?.label!==edge.label||(next.to===root)!==inward)break;
+        members.push(sorted[i++]);
+      }
+      if(members.length<3)continue;
+      const radii=members.map(n=>Math.hypot(n.x,n.y));
+      const pad=Math.min(.4,(angle(members[1])-angle(first))*.46);
+      const start=angle(first)-pad,span=Math.min(2*Math.PI-.05,angle(members.at(-1))+pad-start);
+      sectors.push({hub:root,members,inner:Math.max(root.r+8,Math.min(...radii)-first.r*1.1),
+        outer:Math.max(...radii)+first.r*1.1,start,span,inward,label:edge.label});
+    }
+  }
+  return sectors;
 }

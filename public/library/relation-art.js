@@ -1,3 +1,4 @@
+import {variantHref,kamonImageHref} from './black-silk.js';
 import {recordHref} from './geography.js';
 import {mediaKey} from './image-library.js';
 import {braidCover} from './braid-catalog.js';
@@ -16,6 +17,8 @@ export function illustrate(graph,data,resources){
       node.edges.unshift({href:b,label,direction:from});
     }
   }
+  const aliases=new Map(data.records.filter(r=>r.blackSilkNumber)
+    .map(r=>[r.collection_id+'/'+r.blackSilkNumber,recordHref(r.id)]));
   for(const r of data.records){
     const href=recordHref(r.id),n=graph.get(href);
     if(!n)continue;
@@ -26,6 +29,22 @@ export function illustrate(graph,data,resources){
     const asset=data.assets?.[r.id];
     n.cover=r._previewCover||asset?.cover||r.media?.[0]?.path;
     if(asset)n.art='model';
+    if(r.blackSilk){
+      const {variants,sheet,cols,rows}=r.blackSilk;
+      n.motifFamily=true;
+      // As in blackSilkPlate, retain independent illustrations without a catalogue match.
+      variants.forEach(([number,name],i)=>{
+        const alias=graph.get(aliases.get(r.collection_id+'/'+number));
+        if(alias?.motifOf===href){
+          alias.plateHref=variantHref(r,i);
+          return;
+        }
+        const child=add(variantHref(r,i),name,'pattern',kamonImageHref(sheet));
+        Object.assign(graph.get(child),{motifOf:href,plate:{cols,rows,i}});
+        graph.get(child).edges.push({href,label:'题材'});
+        n.edges.push({href:child,label:'题材'});
+      });
+    }
     if(r.record_type==='ensemble'&&r.media?.[0]?.path){
       const photo=add('#/asset/images-'+r.id,r.title+' · 参考影像','image',r.media[0].path);
       join(href,photo,'参考');
@@ -72,12 +91,19 @@ export function illustrate(graph,data,resources){
 
 // Normalize category links independently of the current focus. Garment
 // construction, provenance and curated links retain their own verbs.
-const parentLabels=new Set(['所属栏目','所属专题','所属系列','上级机构','上级服饰','所属民族','所属地区','所属地域标签','所属省份','所属国家','收录于世界地图']);
+const parentLabels=new Set(['所属类别','所属栏目','所属专题','所属系列','上级机构','上级服饰','所属民族','所属地区','所属地域标签','所属省份','所属国家','收录于世界地图']);
 const childLabels=new Set(['下辖条目','下辖地区','下辖行政区','下辖省级地域','所辖行政单元','下属机构','下级服饰','地方支系','系列邮票','邮票系列','专题条目','收录国家与地区','本地区收录条目']);
 export function arrowFor(a,b){
   let edge=a.edges.find(e=>e.href===b.href);
   const back=b.edges.find(e=>e.href===a.href);
   if(!edge?.relation&&!back?.relation){
+    if(a.motifOf===b.href||b.motifOf===a.href){
+      return a.motifOf===b.href?{from:a,to:b,label:'题材'}:{from:b,to:a,label:'题材'};
+    }
+    if(edge?.label==='题材'||back?.label==='题材'){
+      const pattern=a.kind==='pattern'?a:b,category=pattern===a?b:a;
+      return {from:pattern,to:category,label:'题材'};
+    }
     const category=edge?.hierarchy?edge:back?.hierarchy?back:null;
     if(category)return category.direction===a.href?{from:a,to:b,label:''}:{from:b,to:a,label:''};
     if(parentLabels.has(edge?.label)||childLabels.has(back?.label))return {from:b,to:a,label:''};

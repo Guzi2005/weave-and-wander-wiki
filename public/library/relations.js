@@ -94,8 +94,11 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     }
   }
 
+  const motifFamilies=new Map(records.filter(r=>r.blackSilk&&r.collection_id==='jp_sakura')
+    .map(r=>[r.collection_id,r]));
   for (const record of records) {
     const href = assetPage(record.id);
+    const family=!record.blackSilk&&motifFamilies.get(record.collection_id);
     for(const id of record.ethnicities||[]){
       const people=peopleById.get(id);
       if(!people)continue;
@@ -121,19 +124,25 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     }
     const {site_id:provider,website_id:portal}=record.source||{};
     if(portal)connect(href,researchPage(portal),'来源站点','收录资料');
-    if(provider&&provider!==portal)connect(href,researchPage(provider),'来源机构','提供资料');
+    if(provider&&provider!==portal&&(!family||provider!==family.source?.site_id))connect(href,researchPage(provider),'来源机构','提供资料');
     if (record.region_parent_id) connect(href,assetPage(record.region_parent_id),'所属地区','下辖条目');
     for (const place of record.source?.places || (record.source?.regionHref ? [{href:record.source.regionHref,label:record.source.regionLabel}] : [])) {
-      if (!place?.href) continue;
+      if (!place?.href||family&&place.href===family.source?.regionHref) continue;
       if (!nodes.has(place.href)) add(place.href, place.label || place.href.split('/').pop(), 'region');
       connect(href, place.href, '来源地域', '相关资料');
+    }
+    if(family){
+      connect(href,assetPage(family.id),'题材','题材');
+      nodes.get(href).motifOf=assetPage(family.id);
     }
     // 纹样按题材标签聚合，标签是字符串而非标签树节点，需要单独建节点。
     for (const tag of record.category === '纹样' ? record._tagIds || [] : []) {
       if (!tag || tag.startsWith('entry:') || tag === 'tree-entries') continue;
       const target = '#/atlas/category/' + encodeURIComponent(tag);
       if (!nodes.has(target)) add(target, tag, 'category');
-      connect(href, target, '纹样题材', '相关纹样');
+      if(family?._tagIds?.includes(tag))continue;
+      if(record.blackSilk)connect(href,target,'所属类别','下级纹样');
+      else connect(href,target,'题材','题材');
     }
   }
   // A library edit can change the author and URL while retaining the original source record.
@@ -334,6 +343,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   for (const node of nodes.values()) if (node.href.startsWith('#/region/world-')) worldRegionByLabel.set(node.label, node.href);
   for (const record of records) {
     const country = record.source?.country;
+    if(country&&motifFamilies.get(record.collection_id)?.source?.country===country&&!record.blackSilk)continue;
     const target = worldRegionByLabel.get(country);
     if (!target) continue;
     const href = assetPage(record.id);
