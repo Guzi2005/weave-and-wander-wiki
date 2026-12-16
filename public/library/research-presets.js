@@ -236,6 +236,25 @@ const presets=[
   ...gettyResources,
   ...fitResources,
   ...eyewearResources,
+  {
+    id:'warpandweft',kind:'websites',title:'Warped and Wefted',
+    names:[{lang:'en',text:'The Warp and The Weft'}],
+    url:'https://warpandweft.club/',host:'The Warp and The Weft',
+    logo:'/assets/research/warpandweft.png',cover:'/assets/node-styles/bangdian.webp',
+    brandHeading:true,curated:true,summaryOrigin:'original-edited',
+    summary:'以青藏高原地毯、织物和亚洲艺术品为主的私人收藏与销售网站。站内还收录宁夏、包头与绥远、中亚和斯堪的纳维亚等地的织物。',
+    sections:[
+      {key:'weaving',title:'织造工艺与实物检索',origin:'original-edited',sourceUrl:'https://warpandweft.club/about/',
+       text:'网站按地区和用途编排实物。查找藏毯时，可以从寝毯、马鞍毯等类别入手，再对照结法比较、织造过程照片和织物局部特写，观察经纬线与绒结的关系。'},
+      {key:'pangden',title:'五幅拼接的邦典',origin:'original-edited',sourceUrl:'https://warpandweft.club/portfolio-item/other-tibetan-item-27/',
+       text:'原站将第 27 号围裙标为藏族或夏尔巴人使用的邦典，年代约为 1900 至 1930 年。围裙宽 109 厘米、高 85 厘米，经纬均为羊毛。五幅窄条织物并排缝合，横向色条在拼缝处错开。'}
+    ],
+    relatedLinks:[{href:'#/asset/node-bangdian',label:'邦典 · 五幅拼接',category:'节点样式'}],
+    sources:[
+      ['网站介绍','about/'],['地毯结法比较','knotting-comparisons/'],['藏毯织造过程','tibetan-carpet-weaving-photos/'],
+      ['织物局部特写','ultra-close-up-weaving-photos/'],['藏族或夏尔巴邦典 · 第 27 号','portfolio-item/other-tibetan-item-27/']
+    ].map(([title,path])=>({author:'Warped and Wefted',title,url:'https://warpandweft.club/'+path,accessed:'2026-12-16'}))
+  },
   ...searchCultureResources,
   {
     id:'china-folklore',

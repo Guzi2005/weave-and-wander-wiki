@@ -14,7 +14,7 @@ const references={
   },
   bangdian:{
     name:'邦典 · 五幅拼接',colors:['#25242a','#dba15e','#e4be9d','#8a2727'],
-    source:'<a href="https://warpandweft.club/portfolio-item/other-tibetan-item-27/" target="_blank" rel="noreferrer">Warp &amp; Weft · Other Tibetan Item 27 ↗</a><p>Tibetan or Sherpa Pangden · 109 × 85 cm</p>',
+    source:'<a href="#/research/websites/entries/warpandweft">Warped and Wefted</a> · <a href="https://warpandweft.club/portfolio-item/other-tibetan-item-27/" target="_blank" rel="noreferrer">Other Tibetan Item 27 ↗</a><p>Tibetan or Sherpa Pangden · 109 × 85 cm</p>',
     controls:[['count','幅数',2,8,5],['offset','交错纱数',0,64,25],['seam','拼缝',0,6,2]]
   }
 };
