@@ -66,6 +66,9 @@ body {
   padding-bottom: 10px;
 }
 .brand { display: flex; align-items: baseline; gap: 10px; }
+.site-header a:any-link { text-decoration: none; }
+.site-header .brand { color: var(--ink); }
+.site-header .site-nav a[data-nav] { border-bottom: 0; }
 .brand-mark {
   font-family: var(--serif);
   color: var(--rust);
