@@ -32,12 +32,30 @@
 }
 .stamp-samples{display:flex;align-items:center;justify-content:center;gap:.3rem;padding:.75rem .45rem;background:#247d7209;margin-bottom:.35rem}
 .stamp-samples img{width:31%;height:7.2rem;object-fit:contain}
+#view .stamp-album .stamp-grid a{row-gap:0}
+#view .stamp-grid small{line-height:1.1}
 .stamp-grid img{display:block;width:100%;height:9rem;object-fit:contain;margin:0 auto .25rem}
 .stamp-grid strong,.stamp-series-card strong{font:500 .91rem/1.45 var(--sans)}
 .stamp-series-card strong{font-size:1.04rem}
 .stamp-album :is(.stamp-grid a,.stamp-series-card):is(:hover,:focus-visible) strong{color:var(--sage);text-decoration:underline;text-underline-offset:.2em}
 .stamp-detail .mp-asset-links{margin:0;gap:.35rem .5rem}
-.stamp-album .stamp-detail{display:grid;grid-template-columns:fit-content(35%) minmax(0,1fr);gap:clamp(1rem,3vw,3rem);align-items:start}
+/* Leave room for the floating contents and history controls only while present. */
+#view:has(.rm-article-toc.is-floating) .stamp-album section:is([data-ai-section$=":issue"],[data-ai-section$=":related"]){
+  padding-inline-end:2.5rem
+}
+.stamp-album section[data-ai-section$=":issue"]{container:stamp-issue / inline-size}
+.stamp-album .stamp-detail{
+  display:grid;grid-template-columns:fit-content(35%) minmax(0,1fr);gap:clamp(.75rem,3cqi,3rem);align-items:start
+}
+@container stamp-issue (max-width:32rem){
+  #view .stamp-album .stamp-detail{grid-template-columns:fit-content(30%) minmax(0,1fr)}
+  #view .stamp-album .stamp-detail .ich-facts{gap:.35rem .45rem;font-size:.84rem;line-height:1.45;padding-block:.55rem}
+  #view .stamp-detail dd{text-wrap:pretty}
+  #view .stamp-detail dd>a:last-child{margin-right:0}
+}
+@container stamp-issue (width < 17rem){
+  #view .stamp-album .stamp-detail{grid-template-columns:minmax(0,1fr);gap:.5rem}
+}
 .stamp-album .stamp-detail img{
   display:block;max-width:100%;max-height:min(46vh,20rem);width:auto;height:auto;margin:0;cursor:zoom-in;
 }
@@ -54,10 +72,8 @@
   writing-mode:vertical-rl;white-space:nowrap;letter-spacing:.12em;margin:0;line-height:1.25
 }
 #view .stamp-album section[data-ai-section$=":related"] .stamp-grid{
-  grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:clamp(6rem,10vw,8rem);
-  overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:.4rem;scrollbar-width:thin
+  min-width:0;grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(5rem,10vw,8rem)),1fr))
 }
-.stamp-grid a{scroll-snap-align:start}
 #view .stamp-album .ap-title-row:has(.stamp-picker){gap:.4rem}
 .stamp-picker{position:relative;flex:none;align-self:flex-start}
 #view .stamp-picker summary{
@@ -97,12 +113,12 @@
   .image-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;width:100%}
   .image-filters select{width:100%}
   .stamp-album .stamp-grid{grid-template-columns:repeat(auto-fill,minmax(5.65rem,1fr));gap:.8rem .45rem}
+  #view .stamp-album section[data-ai-section$=":related"]{gap:.5rem}
   .stamp-grid img{height:7.5rem}
   .stamp-grid strong{font-size:.83rem}
   .stamp-grid small{font-size:.72rem}
   .stamp-series-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem .55rem}
   .stamp-samples img{height:4.8rem}
   .stamp-series-card strong{font-size:.88rem}
-  .stamp-album .stamp-detail{grid-template-columns:minmax(0,1fr);gap:.5rem}
   .stamp-album .ich-craft-window{width:calc(50% - .8rem)}
 }
