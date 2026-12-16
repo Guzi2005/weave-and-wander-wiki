@@ -93,3 +93,4 @@
 .av-surface.av-hide-boundaries .av-face:not([data-ref]),
 .av-surface.av-hide-boundaries :is(.rm-world-border,.av-border,.av-lt-excluded,.av-lt-park){stroke:none!important}
 .av-surface.av-hide-boundaries .av-divisions .av-face:is(:hover,:focus-visible,.av-selected){filter:saturate(1.1) brightness(.94)}
+.av-settings .av-palette-link{display:block;margin:.25rem .45rem;padding:.55rem 0 .25rem;border-top:1px solid #cbddd6;color:#216e66;text-decoration:none;font-size:.88rem}.av-palette-link:hover{text-decoration:underline}

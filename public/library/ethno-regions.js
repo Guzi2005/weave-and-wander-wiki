@@ -16,18 +16,18 @@ const PALETTE = {
   'xinan': '#ded8e7',
   'xibei': '#e9dfd0',
   // Match the inks used by the national atlas and its legend.
-  'neimenggu-caoyuan': tint(variantInk('mint',0),84),
-  'qingzang-gaoyuan': tint(variantInk('lilac',0),81),
-  'yungui-gaoyuan': tint(variantInk('leaf',0),88),
-  'xiangxi-qiandongnan': tint(variantInk('coral',0),93),
-  'dian-xinan': tint(variantInk('lemon',0),90),
-  'zhenan-mindong': tint(variantInk('mint',1),94),
-  'lingnan': tint(variantInk('lemon',1),100),
-  'chuanxi': tint(variantInk('apricot',1),79),
-  'xinjiang-nanjiang': tint(variantInk('apricot',0),83),
-  'dongbei-sanjiang': tint(variantInk('leaf',1),97),
-  'huangtu-gaoyuan': tint(variantInk('coral',1),73),
-  'minnan-chaoshan': tint(variantInk('lilac',1),94)
+  get 'neimenggu-caoyuan'(){return tint(variantInk('mint',0),84);},
+  get 'qingzang-gaoyuan'(){return tint(variantInk('lilac',0),81);},
+  get 'yungui-gaoyuan'(){return tint(variantInk('leaf',0),88);},
+  get 'xiangxi-qiandongnan'(){return tint(variantInk('coral',0),93);},
+  get 'dian-xinan'(){return tint(variantInk('lemon',0),90);},
+  get 'zhenan-mindong'(){return tint(variantInk('mint',1),94);},
+  get 'lingnan'(){return tint(variantInk('lemon',1),100);},
+  get 'chuanxi'(){return tint(variantInk('apricot',1),79);},
+  get 'xinjiang-nanjiang'(){return tint(variantInk('apricot',0),83);},
+  get 'dongbei-sanjiang'(){return tint(variantInk('leaf',1),97);},
+  get 'huangtu-gaoyuan'(){return tint(variantInk('coral',1),73);},
+  get 'minnan-chaoshan'(){return tint(variantInk('lilac',1),94);}
 };
 
 const LEVEL_NAME = { province: '省级', city: '地市/州级', county: '县级' };

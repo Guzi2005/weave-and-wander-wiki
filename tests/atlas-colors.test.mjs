@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {atlasInks,tint,divisionTint,relatedColor,focusScore,overviewColor} from '../public/library/atlas-colors.js';
+import {atlasInks,neutral,adjustedInk,setPalette,tint,divisionTint,relatedColor,focusScore,overviewColor} from '../public/library/atlas-colors.js';
 import {chinaChildren} from '../public/library/china-prefectures.js';
 import {readFile} from 'node:fs/promises';
 import {PALETTE} from '../public/library/ethno-regions.js';
@@ -113,4 +113,25 @@ test('区划配色只跟随可见的主要区域，缩放临界处保留上一�
   assert.ok(focusScore(province,[5,0,80,42],.25,false)>0);
   assert.equal(focusScore(province,[60,0,80,42],.25,true),0);
   assert.equal(focusScore(province,[0,0,200,100],.25,true),0);
+});
+
+test('调色台单色与全局参数同步到地图和民族志图例，重置后恢复默认',()=>{
+  const original=PALETTE['neimenggu-caoyuan'];
+  const inks={...atlasInks,mint:'#124578'};
+  assert.equal(adjustedInk(inks.mint,neutral),inks.mint);
+  assert.equal(adjustedInk('#888888',{...neutral,warmth:100}),'#a88c68');
+  assert.equal(adjustedInk('#ff0000',{...neutral,hue:60}),'#ffff00');
+  try{
+    setPalette({inks,tune:{...neutral,jitter:0}});
+    assert.ok(overviewColor('world-124').includes(inks.mint));
+    assert.ok(PALETTE['neimenggu-caoyuan'].includes(inks.mint));
+    assert.equal(divisionTint('',6)[0],inks.mint);
+  }finally{setPalette({inks:atlasInks,tune:neutral});}
+  assert.equal(PALETTE['neimenggu-caoyuan'],original);
+});
+
+test('狭窄国土可容纳略越界的国名，地方标注保留原边距',()=>{
+  const land=(x,y)=>x>=0&&x<30&&y>=0&&y<13;
+  assert.ok(findLabelBand(30,13,land,27,4));
+  assert.equal(findLabelBand(30,13,land,27),null);
 });

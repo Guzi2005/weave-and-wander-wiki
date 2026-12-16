@@ -30,10 +30,39 @@ function jitter(ink,rank,range){
   const phase=rank*0.38196601125;
   return rotateHue(ink,2*(phase-Math.round(phase))*range);
 }
-export function variantInk(family,rank){
-  return jitter(atlasInks[family],rank,ranges[family]);
-}
 const families=Object.keys(atlasInks);
+export const paletteKey='ww.atlas.palette.v1';
+export const neutral={warmth:0,saturation:0,light:0,hue:0,jitter:100};
+export function readPalette(){
+  let data;
+  try{data=JSON.parse(localStorage.getItem(paletteKey));}catch{}
+  const inks={...atlasInks},tune={...neutral};
+  for(const key of families)if(/^#[0-9a-f]{6}$/i.test(data?.inks?.[key]))inks[key]=data.inks[key];
+  for(const key in tune){
+    const n=data?.tune?.[key];
+    if(Number.isFinite(n))tune[key]=Math.min(key==='jitter'?200:100,Math.max(key==='jitter'?0:-100,n));
+  }
+  return {inks,tune};
+}
+export function adjustedInk(ink,{warmth,saturation,light,hue}){
+  const rgb=rotateHue(ink,hue).slice(1).match(/../g).map(c=>parseInt(c,16));
+  const gray=rgb[0]*.3+rgb[1]*.59+rgb[2]*.11;
+  return '#'+rgb.map((c,i)=>{
+    const value=c+(c-gray)*saturation/100+warmth*[.32,.04,-.32][i];
+    const shifted=value+((light>0?255:0)-value)*Math.abs(light)/100;
+    return Math.round(Math.max(0,Math.min(255,shifted))).toString(16).padStart(2,'0');
+  }).join('');
+}
+let active={},spread;
+export function setPalette({inks,tune}){
+  spread=tune.jitter/100;
+  for(const key of families)active[key]=adjustedInk(inks[key],tune);
+  return {...active};
+}
+setPalette(readPalette());
+export function variantInk(family,rank){
+  return jitter(active[family],rank,ranges[family]*spread);
+}
 export function divisionTint(id,index){
   const slot=slots[id]??index;
   const rank=Math.floor(slot/families.length);
@@ -49,7 +78,7 @@ export function relatedColor([ink,strength],index){
   // Keep sibling variation inside the parent's colour family.
   const offsets=[0,14,-12,7,-18,19,-6,10,-15];
   const center=Math.max(72,Math.min(80,strength-15));
-  return tint(jitter(ink,index,9),center+offsets[index%9]+[0,1,-1][Math.floor(index/9)%3]);
+  return tint(jitter(ink,index,9*spread),center+offsets[index%9]+[0,1,-1][Math.floor(index/9)%3]);
 }
 
 // Compare the visible parent with the usable map, excluding the cover legend.
