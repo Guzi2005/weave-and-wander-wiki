@@ -1,3 +1,4 @@
+import {geometry,divisions,registerSeed} from './corners.js';
 import {types} from './isohedral-data.js';
 // Isometries in SVG/canvas order. Hexagonal lattices use a centred rectangular repeat.
 export const bands=[
@@ -57,8 +58,9 @@ function orbit(id,h,s){
 }
 // Expand a rule as a program of elementary operations. Keep the renderer’s
 // original group order intact: its indices also determine the colour cycle.
-export function ruleProgram(id,brick){
-  const {group,s,h,band}=domain(id,brick);
+export function ruleProgram(id,brick,corners){
+  const {group,s,h,band,rise=0}=domain(id,brick,corners);
+  const drift=rise*h/divisions;
   const marks=[group[0]],steps=[],seen=new Map([[0,0]]);
   function emit(op,copies,angle=0){
     steps.push({op,angle,copies});
@@ -67,8 +69,11 @@ export function ruleProgram(id,brick){
     const copies=[];
     for(const [i,from] of [...seen]){
       const input=unwrapped.get(i)||group[i];
-      const target=applyGenerator(g,input,s,h);
-      const j=group.findIndex(m=>distance(point(m,s),point(target,s))<1e-6);
+      const [tx,ty]=point(compose(g,input),s);
+      const j=group.findIndex(m=>{
+        const [x,y]=point(m,s),col=Math.round(tx-x),dy=ty-y-col*drift;
+        return Math.hypot(tx-x-col,dy-h*Math.round(dy/h))<1e-6;
+      });
       if(j<0)throw Error('连续变换超出单元');
       if(seen.has(j))continue;
       unwrapped.set(j,compose(g,input));
@@ -98,7 +103,7 @@ export function ruleProgram(id,brick){
   }
   while(seen.size<group.length){
     const before=seen.size;
-    for(const g of brick>=100?group.slice(1):generators[id]){
+    for(const g of brick>=100||corners?group.slice(1):generators[id]){
       // Take powers around the same centre before wrapping into the cell.
       const unwrapped=new Map();
       while(expand(g,unwrapped)){ /* finish this generator's successive powers */ }
@@ -114,9 +119,9 @@ export function ruleProgram(id,brick){
       emit(op,copies);
     }
   }
-  repeat('across',group.length===1||id==='fh'?3:group.length<=4?2:1,1,0);
+  repeat('across',group.length===1||id==='fh'?3:group.length<=4?2:1,1,drift);
   if(!band&&group.length<4)repeat('down',2,0,h);
-  return {marks,steps};
+  return {marks,steps,indices:[...seen.keys()]};
 }
 // Bisect neighbouring sites to obtain a fundamental tile. Each edge has an
 // inverse image on the master tile, including self-paired half-turn edges.
@@ -142,8 +147,8 @@ export const bricks={
 // IH codes are stored above 100 to keep older seed indices stable.
 // Edge frame = [orbit, tangent direction, inward normal sign, symmetry].
 // Symmetry 1 folds at the midpoint, 2 makes a half-turn there.
-function isohedral(id,ih){
-  const {rule,h,polygon,aspect,edges:frames,mirror}=types[ih];
+function isohedral(id,ih,corners,seedCell){
+  const {rule,h,polygon,aspect,edges:frames,mirror,width=1,rise=0}=corners?geometry(ih,corners):types[ih];
   if(rule!==id)throw Error('基砖与对称群不匹配');
   const s=aspect[0].slice(4);
   const group=aspect.map(([a,b,c,d,x,y])=>[a,b,c,d,x-a*s[0]-c*s[1],y-b*s[0]-d*s[1]]);
@@ -152,6 +157,7 @@ function isohedral(id,ih){
     const q=polygon[(i+1)%polygon.length],length=distance(p,q);
     const nx=(p[1]-q[1])/length,ny=(q[0]-p[0])/length;
     radius=Math.min(radius,Math.abs((s[0]-p[0])*nx+(s[1]-p[1])*ny));
+    if(seedCell)return {...seedCell.edges[i],p,q,nx,ny,length};
     const [family,dir,sign,sym]=frames[i],mates=[];
     frames.forEach(([key,t,n],edge)=>{
       if(key!==family)return;
@@ -173,7 +179,7 @@ function isohedral(id,ih){
     const start=[s[0]+(dx-u)/2,s[1]+(dy-v)/2];
     glides.push([start,[start[0]+u,start[1]+v]]);
   }
-  const result={id,ih,h,s,band:false,edges,group,radius,glides};
+  const result={id,cornerKey:ih,ih:seedCell?undefined:ih,h,s,band:false,edges,group,radius,glides,width,rise};
   if(mirror){
     const [x,y]=mirror,a=x*x-y*y,b=2*x*y;
     result.reflect=compose(move(...s),compose([a,b,b,-a,0,0],move(-s[0],-s[1])));
@@ -183,8 +189,10 @@ function isohedral(id,ih){
   }
   return result;
 }
-export function domain(id,brick=0){
+export function domain(id,brick=0,corners){
+  if(corners&&brick>=100)return isohedral(id,brick-100,corners);
   const key=id+':'+brick;
+  if(corners)return isohedral(id,key,corners,domain(id,brick));
   if(cache.has(key))return cache.get(key);
   if(!Object.hasOwn(generators,id))throw Error('未知的连续方式');
   if(brick>=100){
@@ -215,6 +223,10 @@ export function domain(id,brick=0){
     return {p,q,length,nx,ny,pair,reverse,locked:pair===i&&!reverse};
   });
   const result={id,h,s,band,edges,group,radius};
+  if(!band){
+    result.cornerKey=key;
+    registerSeed(key,{rule:id,h,polygon,aspect:group.map(m=>[...m.slice(0,4),...point(m,s)])});
+  }
   cache.set(key,result);
   return result;
 }

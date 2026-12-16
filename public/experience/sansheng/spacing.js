@@ -23,7 +23,7 @@ export function mountSpacing(host,read,signal,tune){
     const dx=unit*pitchX,dy=unit*aspect*pitchY;
     const x=(w-2.5*unit)/2,y=d.band?h/2:(h-2.5*unit*aspect)/2;
     metrics={canvas,x,y,dx,dy,unit,aspect,band:d.band};
-    const bitmap=tileCanvas(spec,Math.min(1.5,unit*ratio/tile.period));
+    const bitmap=tileCanvas(spec,Math.min(1.5,unit*ratio/spec.period));
     const pat=ctx.createPattern(bitmap,'repeat');
     pat.setTransform(new DOMMatrix().translate(x-d.s[0]*dx,y-(d.band?.5:d.s[1])*dy)
       .scale(dx*spec.stride/bitmap.width,dy/bitmap.height));

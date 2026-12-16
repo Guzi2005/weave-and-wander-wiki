@@ -1,3 +1,4 @@
+import {validCorners} from './corners.js';
 import {types} from './isohedral-data.js';
 import {stamps} from './stamps.js';
 import {catCopies,presets,specimen,singleCat,parts,atoms,dotSites} from './collection.js';
@@ -275,12 +276,17 @@ function readNode(raw){
             requireValue(brick<=(bricks[id]?.length||0)||types[brick-100]?.rule===id,'未知的基砖');
             n.settings[id].brick=brick;
           }
+          if(v.corners!==undefined){
+            const key=domain(id,v.brick).cornerKey;
+            requireValue(key!==undefined&&validCorners(key,v.corners),'顶点不符合基砖的对称约束');
+            n.settings[id].corners=[...v.corners];
+          }
           if(v.period!==undefined)Object.assign(n.settings[id],{
             period:num(v.period,48,512,true),aspect:num(v.aspect,35,200,true),line:num(v.line,0,12)
           });
         }
       }
-      const shape=domain(n.rule,n.settings?.[n.rule]?.brick);
+      const shape=domain(n.rule,n.settings?.[n.rule]?.brick,n.settings?.[n.rule]?.corners);
       requireValue(Array.isArray(raw.edges)&&raw.edges.length<=32,'轮廓控制点过多');
       n.edges=raw.edges.map(k=>{
         const edge=num(k.edge,0,shape.edges.length-1,true),e=shape.edges[edge];

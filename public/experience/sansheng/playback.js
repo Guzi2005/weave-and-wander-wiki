@@ -22,7 +22,7 @@ export function timeline(recipe){
     for(const id of n.inputs)visit(byId.get(id),view);
     if(n.op==='tile'){
       const name=rules.find(([id])=>id===n.rule)[1];
-      const {steps:ops}=ruleProgram(n.rule,n.settings?.[n.rule]?.brick);
+      const {steps:ops}=ruleProgram(n.rule,n.settings?.[n.rule]?.brick,n.settings?.[n.rule]?.corners);
       ops.forEach((op,i)=>add(n,view,name+' · '+({
         rotate:'旋转 '+Math.round(op.angle*180/Math.PI)+'°',reflect:'镜映',slide:'沿轴平移',
         offset:'错位平移',across:'横向平移',down:'纵向平移'
@@ -51,14 +51,14 @@ function film(recipe,canvas){
   function view(id){
     if(!views.has(id)){
       const n=byId.get(id),spec=layout(recipe,n);
-      const program=n.op==='tile'?ruleProgram(n.rule,n.settings?.[n.rule]?.brick):null;
+      const program=n.op==='tile'?ruleProgram(n.rule,n.settings?.[n.rule]?.brick,n.settings?.[n.rule]?.corners):null;
       const position=m=>[...point(spaced(spec,m),spec.d.s),...m.slice(0,4)];
       const positions=program?.marks.map(position);
       const {pitchX,pitchY,d,tile}=spec;
       const extent=(axis,pitch)=>Math.ceil(Math.max(...positions.map(p=>p[axis]))/pitch-1e-6)*pitch;
       views.set(id,{spec,program,position,positions,
         xmax:program?extent(0,pitchX):1,ymax:program?extent(1,d.h*pitchY):1,
-        sx:program?tile.period:spec.width,sy:program?tile.period*tile.aspect/100:spec.height,
+        sx:program?spec.period:spec.width,sy:program?spec.period*tile.aspect/100:spec.height,
         outline:spec.contour&&new Path2D(spec.contour)});
     }
     return views.get(id);
@@ -110,7 +110,7 @@ function film(recipe,canvas){
       const ctx=inkLayer;
       ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w/2,h/2);
       const art=instances(recipe,null,tile.inputs[0],id=>progress(schedule.get(id)),tile);
-      const {marks,steps:ops}=program;
+      const {indices,steps:ops}=program;
       const live=new Map([[0,positions[0]]]);
       for(let i=0;i<=step.operation;i++){
         const op=ops[i];
@@ -129,8 +129,8 @@ function film(recipe,canvas){
       for(const [i,[x,y,a,b,c,e]] of live){
         ctx.save();ctx.translate(x,y);ctx.transform(a,b,c,e,0,0);ctx.translate(-d.s[0],-d.s[1]);
         ctx.clip(outline);
-        const col=Math.floor(positions[i][0]/spec.pitchX+1e-7);
-        const index=d.group.indexOf(marks[i%d.group.length]);
+        const index=indices[i%indices.length];
+        const col=Math.round(positions[i][0]/spec.pitchX-point(d.group[index],d.s)[0]);
         printHalves(ctx,d,()=>{
         ctx.save();ctx.translate(...d.s);ctx.scale(d.radius/100,d.radius/100);
         for(const {n,m,opacity} of art){
@@ -138,7 +138,7 @@ function film(recipe,canvas){
           if(!paths.has(key))paths.set(key,shapes(n).map(s=>({...s,path:new Path2D(s.path)})));
           ctx.save();ctx.transform(...m);ctx.globalAlpha=opacity;
           const ink=n.scope?.color||color,k=cellPhase(spec,index,col,ink);
-          const size=tile.period*d.radius/100*Math.hypot(m[0],m[1]);
+          const size=spec.period*d.radius/100*Math.hypot(m[0],m[1]);
           for(const {path,slot,clip,even} of paths.get(key)){
             if(slot===0&&ink===color){
               ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fill(path);ctx.restore();

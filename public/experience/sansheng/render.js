@@ -1,3 +1,4 @@
+import {divisions} from './corners.js';
 import {curveSites,customLayer} from './curve.js';
 import {stamps} from './stamps.js';
 import {domain,vertex,edgeKnots,compose,point} from './symmetry.js';
@@ -169,16 +170,17 @@ export function layout(recipe,node,parent){
     section(1,1-edge,edge);
     return {width,height,tile,color,fabric,children,sections,stride:1,d:domain(vertical&&children.every(c=>c.d.band)?'f1':'p1')};
   }
-  const d=domain(tile.rule,ruleSettings(tile).brick),pieces=instances(recipe,null,tile.inputs[0],null,tile);
+  const settings=ruleSettings(tile),d=domain(tile.rule,settings.brick,settings.corners),pieces=instances(recipe,null,tile.inputs[0],null,tile);
   const gcd=(a,b)=>b?gcd(b,a%b):a;
+  const period=tile.period*(d.width||1);
   const stride=[color,...pieces.map(({n})=>n.scope?.color)].reduce((a,c)=>
-    c?.step?a*c.cycle/gcd(a,c.cycle):a,1);
+    c?.step?a*c.cycle/gcd(a,c.cycle):a,d.rise?divisions/gcd(divisions,Math.abs(d.rise)):1);
   const {gapX,gapY}=ruleSettings(tile);
   const pitchX=1+gapX/100,pitchY=d.band?1:1+gapY/100;
-  const width=tile.period*stride*pitchX,height=tile.period*d.h*tile.aspect/100*pitchY;
+  const width=period*stride*pitchX,height=period*d.h*tile.aspect/100*pitchY;
   const contour=outline(d,tile);
   const tileArt=pieces.map(({n,m})=>({paths:shapes(n),ink:n.ink,color:n.scope?.color||color,fabric:n.scope?.fabric||fabric,m:compose([d.radius/100,0,0,d.radius/100,...d.s],m)}));
-  return {width,height,d,tile,color,fabric,contour,tileArt,stride,pitchX,pitchY,mixed:tileArt.some(a=>a.fabric!==fabric)};
+  return {width,height,d,tile,period,color,fabric,contour,tileArt,stride,pitchX,pitchY,mixed:tileArt.some(a=>a.fabric!==fabric)};
 }
 // Emit one exact horizontal colour period. Neighbours crossing the crop are
 // repeated on the opposite side, including the half-row of a triangular grid.
@@ -202,12 +204,18 @@ function cells(spec,draw){
   const {stride,d,pitchX,pitchY}=spec;
   const reach=Math.max(...d.edges.map(e=>Math.hypot(e.p[0]-d.s[0],e.p[1]-d.s[1])))+d.radius*.5+.03;
   const cols=Math.ceil(reach/pitchX),rows=d.band?0:Math.ceil(reach/(pitchY*d.h));
-  for(let col=-cols;col<stride+cols;col++)for(let row=-rows;row<=rows;row++){
+  // A moving neighbour centre can cross either boundary. Keep its original
+  // column index for the colour phase and include its translated copies.
+  const xs=d.group.map(m=>Math.floor(point(m,d.s)[0]));
+  const first=-cols-Math.max(0,...xs),last=stride+cols-Math.min(0,...xs);
+  for(let col=first;col<last;col++)for(let row=-rows;row<=rows;row++){
     d.group.forEach((m,index)=>{
       const [x,y]=point(m,d.s);
-      if((col+x)*pitchX< -reach||(col+x-stride)*pitchX>reach||(row*d.h+y)*pitchY< -reach||((row-1)*d.h+y)*pitchY>reach)return;
+      const offset=col*(d.rise||0)/divisions;
+      const shift=(row+offset-Math.floor(y/d.h+offset+1e-8))*d.h;
+      if((col+x)*pitchX< -reach||(col+x-stride)*pitchX>reach||(shift+y)*pitchY< -reach||(shift+y-d.h)*pitchY>reach)return;
       const phase=cellPhase(spec,index,col);
-      draw(spaced(spec,compose([1,0,0,1,col,row*d.h],m)),phase,index,col);
+      draw(spaced(spec,compose([1,0,0,1,col,shift],m)),phase,index,col);
     });
   }
 }
@@ -257,10 +265,10 @@ export function patternDefs(spec,id='tile'){
     const key=[phase,...phases].join(',');
     if(!units.has(key)){
       const name=id+'u'+units.size,fill=ground(color,phase);
-      const bg=spec.mixed&&texture(fabric,tile.period);
+      const bg=spec.mixed&&texture(fabric,spec.period);
       const layers=tileArt.map((a,i)=>{
         const k=phases[i],base=ground(a.color,k);
-        const grain=spec.mixed&&texture(a.fabric,tile.period*Math.hypot(a.m[0],a.m[1]));
+        const grain=spec.mixed&&texture(a.fabric,spec.period*Math.hypot(a.m[0],a.m[1]));
         const paths=a.paths.map(({path,slot,clip,even},j)=>{
           const ink=layerInk(a.color.palette,slot,a.ink,k,base);
           const art=`<path d="${path}" fill="${ink}"/>`+(grain?`<path d="${path}" ${grain}/>`:'');
@@ -281,7 +289,7 @@ export function patternDefs(spec,id='tile'){
   const grain=!spec.mixed&&texture(fabric);
   return `<defs><clipPath id="${id}clip"><path d="${contour}"/></clipPath>
     ${[...textures.values(),...units.values()].map(v=>v.svg).join('')}
-    <pattern id="${id}" width="${width}" height="${height}" patternUnits="userSpaceOnUse"><rect width="${width}" height="${height}" fill="${p[0]}"/><g transform="scale(${tile.period} ${tile.period*tile.aspect/100})">${backgrounds}${content}</g>${grain?`<rect width="${width}" height="${height}" ${grain}/>`:''}</pattern></defs>`;
+    <pattern id="${id}" width="${width}" height="${height}" patternUnits="userSpaceOnUse"><rect width="${width}" height="${height}" fill="${p[0]}"/><g transform="scale(${spec.period} ${spec.period*tile.aspect/100})">${backgrounds}${content}</g>${grain?`<rect width="${width}" height="${height}" ${grain}/>`:''}</pattern></defs>`;
 }
 export function patternSvg(input,count=1){
   const spec=layout(parsePattern(input)),w=spec.width*count,h=spec.height*(spec.d.band?1:count);
@@ -345,7 +353,7 @@ export function drawRepeat(ctx,spec,w,h,layer='all'){
     ctx.save();ctx.transform(...m);
     ctx.fillStyle=ctx.strokeStyle=color.alternate&&phase%2?p[4]:p[0];
     ctx.lineWidth=.003;ctx.fill(path);ctx.stroke(path);
-    if(spec.mixed)grainFill(ctx,fabric,path,tile.period);
+    if(spec.mixed)grainFill(ctx,fabric,path,spec.period);
     ctx.restore();
   });
   if(paintArt)cells(spec,(m,phase,index,col)=>{
@@ -361,7 +369,7 @@ export function drawRepeat(ctx,spec,w,h,layer='all'){
         }
         if(clip){ctx.save();ctx.clip(clip,'evenodd')}
         ctx.fillStyle=layerInk(a.color.palette,slot,a.ink,k,base);ctx.fill(path,even?'evenodd':'nonzero');
-        if(spec.mixed)grainFill(ctx,a.fabric,path,tile.period*Math.hypot(a.m[0],a.m[1]),undefined,even);
+        if(spec.mixed)grainFill(ctx,a.fabric,path,spec.period*Math.hypot(a.m[0],a.m[1]),undefined,even);
         if(clip)ctx.restore();
       }
       ctx.restore();
@@ -427,7 +435,9 @@ export function previewNodes(host,recipe){
 }
 export function tileCanvas(spec,scale=2,layer='all'){
   const c=document.createElement('canvas');
-  scale=Math.min(scale,2304/Math.max(spec.width,spec.height));
+  // Long oblique repeats need more columns, not a lower sampling rate.
+  const limit=spec.d.rise?8192:2304;
+  scale=Math.min(scale,limit/Math.max(spec.width,spec.height),2304/Math.sqrt(spec.width*spec.height));
   c.width=Math.ceil(spec.width*scale);c.height=Math.ceil(spec.height*scale);
   drawRepeat(c.getContext('2d'),spec,c.width,c.height,layer);return c;
 }

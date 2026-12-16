@@ -1,3 +1,4 @@
+import {adjustable} from './corners.js';
 import {types} from './isohedral-data.js';
 import {stamps} from './stamps.js';
 import {collection,specimen,sourceUrl,cats,catOutline,catCopies} from './collection.js';
@@ -57,7 +58,7 @@ function brickMenu(n){
   const options=Array.from({length:(bricks[n.rule]?.length||0)+1},(_,i)=>i);
   const choices=[...options,...ih].map(i=>{
     const type=types[i-100];
-    const {edges,s,radius}=domain(n.rule,i);
+    const v=ruleSettings(n),{edges,s,radius,axis}=domain(n.rule,i,i===(v.brick||0)?v.corners:undefined);
     const poly=edges.map(({p})=>p.join(',')).join(' ');
     const extent=Math.max(...edges.map(({p})=>Math.hypot(p[0]-s[0],p[1]-s[1])))*1.1;
     const marks=type?edges.map(({p,q,family,sym,mates})=>{
@@ -65,7 +66,6 @@ function brickMenu(n){
       const k=mates[0].reverse?.32:.5;
       return `<path d="M${p}L${q}" stroke="${color}" stroke-width="${extent*.085}"/><circle cx="${p[0]+k*(q[0]-p[0])}" cy="${p[1]+k*(q[1]-p[1])}" r="${extent*.105}" fill="${sym?'currentColor':'var(--paper)'}" stroke="${color}" stroke-width="${extent*.045}"/>`;
     }).join(''):'';
-    const axis=domain(n.rule,i).axis;
     const line=axis?`<path d="M${axis.join('L')}" stroke="currentColor" stroke-dasharray="${extent*.16}" stroke-width="${extent*.055}"/>`:'';
     const icon=`<svg viewBox="${s[0]-extent} ${s[1]-extent} ${extent*2} ${extent*2}"><polygon points="${poly}" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="${extent*.07}"/><circle cx="${s[0]}" cy="${s[1]}" r="${radius*.2}" fill="currentColor"/>${marks}${line}</svg>`;
     const title=type?type.name+' · IH '+(i-100):edges.length+' 边基砖';
@@ -73,11 +73,12 @@ function brickMenu(n){
   });
   const type=types[ruleSettings(n).brick-100];
   return heading('基砖',type?.name||n.rule)+grid(choices,'ss-bricks')+
-    (type?'<div class="ss-hint">同色边联动'+(type.mirror?' · 虚线为砖内镜轴':domain(n.rule,ruleSettings(n).brick).glides.length?' · 箭头标出滑移轴':'')+' <button data-tab="outline">编辑接边 ↗</button></div>':'')+
+    (type?'<div class="ss-hint">同色边联动'+(type.mirror?' · 虚线为砖内镜轴':domain(n.rule,ruleSettings(n).brick).glides.length?' · 箭头标出滑移轴':'')+'</div>':'')+
+    '<div class="ss-row"><button data-tab="outline">编辑顶点与接边 ↗</button></div>'+
     (n.edges.length?'<div class="ss-hint">切换将重置轮廓，可撤销</div>':'');
 }
 function tileControls(n){
-  const v={id:n.id,...ruleSettings(n)},d=domain(n.rule,v.brick);
+  const v={id:n.id,...ruleSettings(n)},d=domain(n.rule,v.brick,v.corners);
   const mirror=d.group.some(([a,b,c,e])=>a*e-b*c<0);
   const turn=d.group.some(([a,b,c,e])=>a*e-b*c>0&&a<.999);
   const glide=['fg','f2g','pg','pmg','pgg','p4g'].includes(n.rule);
@@ -381,7 +382,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const previous=document.activeElement;
     const keyboard=body.contains(previous)&&previous.matches('button:focus-visible');
     if(tab==='nodes')selected=projection(recipe).owner.get(selected)??selected;
-    const {tile,byId,tiles}=chain(recipe,selected),d=domain(tile.rule,ruleSettings(tile).brick);
+    const {tile,byId,tiles}=chain(recipe,selected),settings=ruleSettings(tile),d=domain(tile.rule,settings.brick,settings.corners);
     if(!byId.has(selected))selected=tile.id;
     const n=focus(),nodeTab=tab==='nodes'&&!source;
     const mode=tab==='outline'?'edge':(nodeTab||tab==='motif')&&(n.kind==='custom'||n.op==='scatter'||n.op==='path')?'draw':(nodeTab||tab==='motif')&&n.op==='pose'?'pose':'pan';
@@ -398,15 +399,20 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     }).join('');
     showOriginal(null);
     const locked=mode==='edge'&&d.edges.every(e=>e.locked);
-    q('.ss-help').textContent=locked?'镜轴固定，可编辑内部原型':n.op==='scatter'&&mode==='draw'?'拖动调整位置，右键移除点位':'';
+    q('.ss-help').textContent=locked&&!adjustable(d)?'镜轴固定，可编辑内部原型':n.op==='scatter'&&mode==='draw'?'拖动调整位置，右键移除点位':'';
     const detailScroll=q('.ss-board-detail')?.scrollTop;
     const sameNode=q('.ss-node[aria-pressed=true]')?.dataset.focus===selected;
     const scroll=body.scrollTop,g=q('.ss-graph'),graphScroll=g?[g.scrollLeft,g.scrollTop]:null;
     if(tab==='rules')body.innerHTML=(tiles.length>1?'<div class="ss-row">'+tiles.map(t=>btn('focus',t.id,'纹带 '+t.id,t===tile)).join('')+'</div>':'')+rulesMenu(tile)+'<div class="ss-settings">'+tileControls(tile)+'</div>';
-    if(tab==='outline')body.innerHTML=`<div class="ss-row">${btn('curve','smooth','曲线',curve)}${btn('curve','sharp','折线',!curve)}<button data-cmd="pop">撤回一点</button><button data-cmd="clear">清空</button></div>
+    if(tab==='outline')body.innerHTML=`${d.band?'':heading('基砖',d.ih?'IH '+d.ih:tile.rule)+
+      '<div class="ss-hint">'+(adjustable(d)?'拖动方块，关联顶点与边会同步移动。':'当前对称约束固定了砖形。')+(locked?'镜轴边固定。':'拖动圆点调整曲边。')+'</div>'+
+      '<div class="ss-row"><button data-tab="rules">选择基砖</button>'+
+      (settings.corners?'<button data-cmd="reset-corners">还原顶点</button>':'')+
+      (settings.gapX||settings.gapY?'<button data-cmd="close-gaps">间距归零，无缝拼接</button>':'')+'</div>'}
+      <div class="ss-row">${btn('curve','smooth','曲线',curve)}${btn('curve','sharp','折线',!curve)}<button data-cmd="pop">撤回一点</button><button data-cmd="clear">清空</button></div>
       ${range(tile,'line','边线',0,12,.5)}
       ${tile.edges.map((k,i)=>`<div class="ss-row"><strong>${i+1}</strong>${btn('smooth',i,k.smooth?'曲线':'折线',k.smooth)}<button data-drop="${i}">删除</button></div>`).join('')}`;
-    if(tab==='outline'&&locked)for(const el of body.querySelectorAll('button'))el.disabled=true;
+    if(tab==='outline'&&locked)body.querySelector('[data-curve]').parentElement.hidden=true;
     if(tab==='motif'){
       const shapes=recipe.nodes.filter(a=>a.op==='motif'||a.op==='scatter'||a.op==='path'||a.op==='radial'||(a.op==='pose'&&byId.get(a.inputs[0]).op==='motif')||n===a);
       body.innerHTML=`<div class="ss-row ss-pieces">${shapes.map(a=>{
@@ -580,11 +586,17 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       v.gapX=0;v.gapY=0;
       history(before);return render();
     }
+    if(cmd==='reset-corners'||cmd==='close-gaps'){
+      const before=structuredClone(recipe),v=tile.settings[tile.rule];
+      if(cmd==='reset-corners')delete v.corners;
+      else v.gapX=v.gapY=0;
+      history(before);return render(true);
+    }
     if(cmd==='reset-rule'){
       const before=structuredClone(recipe);
       if(tile.settings){
-        const {gapX,gapY,brick}=ruleSettings(tile);
-        if(gapX||gapY||brick)tile.settings[tile.rule]={...ruleDefaults,gapX,gapY,...(brick?{brick}:{})};
+        const {gapX,gapY,brick,corners}=ruleSettings(tile);
+        if(gapX||gapY||brick||corners)tile.settings[tile.rule]={...ruleDefaults,gapX,gapY,...(corners?{corners}:{}),...(brick?{brick}:{})};
         else delete tile.settings[tile.rule];
         if(!Object.keys(tile.settings).length)delete tile.settings;
       }
@@ -720,6 +732,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const before=structuredClone(recipe);
     if(action.brick!==undefined&&+action.brick!==(ruleSettings(tile).brick||0)){
       tile.settings??={};tile.settings[tile.rule]={...ruleSettings(tile),brick:+action.brick};
+      delete tile.settings[tile.rule].corners;
       tile.edges=[];
     }
     if(action.rule&&action.rule!==tile.rule){

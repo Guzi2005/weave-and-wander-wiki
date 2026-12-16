@@ -1,4 +1,5 @@
-import {chain} from './recipe.js';
+import {adjustable,dragCorner,divisions} from './corners.js';
+import {chain,ruleSettings} from './recipe.js';
 import {point,vertex} from './symmetry.js';
 import {layout,tileCanvas,instances} from './render.js';
 
@@ -44,6 +45,14 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     if(mode==='pan')return;
     ctx.save();ctx.translate(ox,oy);ctx.scale(sx,sy);
     const path=new Path2D(contour);
+    if(mode==='edge'&&!d.band&&spec.pitchX===1&&spec.pitchY===1){
+      ctx.save();ctx.globalAlpha=.38;ctx.strokeStyle=accent;ctx.lineWidth=1.2/sx;
+      for(const m of d.group)for(let col=-1;col<=1;col++)for(let row=-1;row<=1;row++){
+        ctx.save();ctx.translate(col,(row+col*(d.rise||0)/divisions)*d.h);
+        ctx.transform(...m);ctx.stroke(path);ctx.restore();
+      }
+      ctx.restore();
+    }
     ctx.lineWidth=3/sx;ctx.strokeStyle=ink;ctx.stroke(path);
     ctx.lineWidth=1.5/sx;ctx.strokeStyle='white';ctx.stroke(path);ctx.restore();
     function marker(v,kind,data,small=false){
@@ -83,6 +92,12 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
         for(const mate of mates)marker(vertex(d.edges[mate.edge],mate.reverse?1-k.t:k.t,mate.sign*k.bend,d.radius),'edge',{i,mate},true);
         marker(vertex(e,k.t,k.bend,d.radius),'edge',{i});
       });
+      if(adjustable(d))d.edges.forEach(({p},i)=>{
+        const x=ox+sx*p[0],y=oy+sy*p[1];
+        paths.push({x,y,kind:'corner',i});
+        ctx.fillStyle=accent;ctx.fillRect(x-6,y-6,12,12);
+        ctx.strokeStyle='white';ctx.lineWidth=2;ctx.strokeRect(x-6,y-6,12,12);
+      });
     }else if(mode==='draw'){
       const src=instances(recipe,focus().id).find(a=>a.n.id===focus().id);
       if(!src)return;
@@ -114,14 +129,14 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     dx=x-w/2+(dx+w/2-x)*z/zoom;dy=y-h/2+(dy+h/2-y)*z/zoom;zoom=z;refresh();
   }
   function fit(edit){
-    const {d,tile}=view(read());
+    const {d,tile,period}=view(read());
     dx=dy=0;
     zoom=1;
     if(edit){
       const xs=d.edges.map(e=>Math.abs(e.p[0]-d.s[0]));
       const ys=d.edges.map(e=>Math.abs(e.p[1]-(d.band?.5:d.s[1])));
       const maxX=Math.max(...xs,d.radius*1.6),maxY=Math.max(...ys,d.radius*1.6);
-      zoom=clamp(.35*Math.min(canvas.clientWidth/maxX,canvas.clientHeight/maxY*100/tile.aspect)/tile.period,.2,10);
+      zoom=clamp(.35*Math.min(canvas.clientWidth/maxX,canvas.clientHeight/maxY*100/tile.aspect)/(period||tile.period),.2,10);
     }
     refresh();
   }
@@ -130,7 +145,11 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     return [(u*e.ny-v*e.nx)/e.length,(e.nx*u+e.ny*v)/spec.d.radius];
   }
   function hit(x,y){
-    const hit=paths.findLast(p=>Math.hypot(x-p.x,y-p.y)<13);
+    let hit,nearest=13;
+    for(const p of paths){
+      const distance=Math.hypot(x-p.x,y-p.y);
+      if(distance<=nearest){hit=p;nearest=distance}
+    }
     if(hit||mode!=='edge')return hit;
     const {edges,radius}=spec.d;
     for(const [i,e] of edges.entries()){
@@ -155,7 +174,10 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     if(!target){drag={kind:'pan',x,y,dx,dy};return}
     const before=structuredClone(read());
     drag={...target,before};
-    if(target.kind==='new'){
+    if(target.kind==='corner'){
+      const tile=active(read()),unit=tile.period*zoom;
+      Object.assign(drag,{x,y,key:spec.d.cornerKey,initial:ruleSettings(tile).corners,unit,vertical:unit*tile.aspect/100});
+    }else if(target.kind==='new'){
       const tile=active(read());
       if(tile.edges.length>=32){notify('最多 32 个轮廓点');drag=null;return}
       const {edge,t}=target,e=spec.d.edges[edge];
@@ -167,7 +189,8 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
   canvas.addEventListener('pointermove',e=>{
     const [x,y]=xy(e);
     if(!pointers.has(e.pointerId)){
-      canvas.style.cursor=spec&&hit(x,y)?'crosshair':'grab';return;
+      const target=spec&&hit(x,y);
+      canvas.style.cursor=target?.kind==='corner'?'move':target?'crosshair':'grab';return;
     }
     pointers.set(e.pointerId,[x,y]);
     if(pointers.size>=2){
@@ -178,7 +201,13 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     if(!drag)return;
     if(drag.kind==='pan'){dx=drag.dx+x-drag.x;dy=drag.dy+y-drag.y;refresh(false);return}
     const {d}=spec;
-    if(drag.kind==='edge'){
+    if(drag.kind==='corner'){
+      const tile=active(read());
+      const corners=dragCorner(drag.key,drag.initial,drag.i,(x-drag.x)/drag.unit,(y-drag.y)/drag.vertical);
+      if(!corners)return;
+      tile.settings??={};
+      tile.settings[tile.rule]={...ruleSettings(tile),corners};
+    }else if(drag.kind==='edge'){
       const k=active(read()).edges[drag.i],e=d.edges[k.edge];
       const [t,b]=project(x,y,drag.mate?d.edges[drag.mate.edge]:e);
       k.t=round(clamp(drag.mate?.reverse?1-t:t,.04,e.sym||e.pair===k.edge?.46:.96));
