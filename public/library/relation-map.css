@@ -1,4 +1,5 @@
-.relation-map{max-width:1140px;margin:1rem auto 5rem;--rel-line:#a7b8aa;--rel-ink:#254b41}
+#main:has(.relation-map){max-width:none;padding-bottom:0}
+.relation-map{max-width:none;margin:0;--rel-line:#a7b8aa;--rel-ink:#254b41}
 .relation-map header,.rel-editor form,.rel-managed{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem}
 .relation-map h1{margin:.4rem 0}.relation-map input,.relation-map select,.relation-map button{font:inherit;max-width:100%;padding:.45rem .65rem}
 .rel-notice:empty,.rel-results:empty{display:none}
@@ -29,12 +30,11 @@
 .kg-plane{position:absolute;left:0;top:0;transform-origin:0 0}
 #view .wiki-related .kg-header select{width:auto;min-width:4.8rem}
 .kg-tools{position:absolute;left:.6rem;bottom:.6rem;gap:3px}
-#view .wiki-related .kg-tools button{width:34px;height:34px;padding:0;font-size:1.15rem}
 .kg-selection{flex:1 1 10rem;overflow-wrap:anywhere}
 .kg-status{display:block;padding:1rem}
 @media(max-width:520px){#view .wiki-related .kg-header{gap:.35rem}#view .wiki-related .kg-header h2{width:100%}.kg-viewport{height:22rem}}
 #view .wiki-related .kg-header label{display:inline-flex;align-items:center;gap:.3rem}
-.kg-header input[type=checkbox]{accent-color:var(--sage)}
+
 #view .wiki-related button.kg-art{max-width:none;position:absolute;left:0;top:0;border:none;border-radius:0;padding:0;background:none;touch-action:none;transition:opacity .18s;display:grid;grid-template:100% / 100%;place-items:center;color:var(--sage)}
 #view .kg-art img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;min-width:0;min-height:0;max-height:100%;border-radius:0}
 #view .kg-art.crop img{object-fit:cover;border-radius:50%}
@@ -50,40 +50,68 @@
 .kg-caption{position:absolute;z-index:5;pointer-events:none;width:max-content;max-width:16em;text-align:center;background:linear-gradient(transparent,color-mix(in srgb,var(--paper) 65%,transparent),transparent);padding:5px 12px;font-size:12px;line-height:1.35;opacity:0;transform:translate(-50%,calc(-50% + 9px)) scale(var(--label-scale,1));transition:opacity .18s,transform .18s}
 .kg-caption.raised{opacity:1;transform:translate(-50%,-50%) scale(var(--label-scale,1))}
 .kg-tools{z-index:6}
-#view .relation-map .kg-header{justify-content:flex-start}
+#view .relation-map .kg-header{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;justify-content:flex-end;margin-left:auto}
 #view .kg-art img[src$="mosuo-white-belt.png"]{filter:drop-shadow(0 1px 1px #54463877);transform:scale(1.2)}
 #view .wiki-related a{color:var(--sage)}
 #view .wiki-related .kg-header :is(button,select){border:0;background:transparent}
 #view .kg-info{font-size:13px}
 @media(prefers-reduced-motion:reduce){.kg-caption,.kg-arrows g{transition:none}}
 
+#view .wiki-related .kg-art:has(>img.kg-symbol)::before{content:"";position:absolute;inset:5%;border-radius:50%;background:color-mix(in srgb,var(--ink) 7%,var(--paper));z-index:-1}
 #view .kg-art img.kg-symbol{width:52%;height:52%;opacity:.65;object-fit:contain;border-radius:0}
 #view .wiki-related button.kg-art.style-disc{border-radius:50%;background:color-mix(in srgb,var(--paper) 82%,#b399c5)}
 #view .kg-art.style-disc img{object-fit:contain;padding:5%;box-sizing:border-box}
 #view .kg-art.kg-exiting{pointer-events:none}
 #view .kg-art[aria-expanded=false]::after{content:"";position:absolute;right:0;bottom:0;width:16px;height:16px;background:var(--paper) url('/library/icons/tabler/plus.svg') center / 13px no-repeat;border-radius:50%}
-#view .wiki-related .kg-depth{display:inline-flex;align-items:center;gap:.4rem}
-#view .wiki-related .kg-depth button,#view .wiki-related .kg-tools button{display:inline-flex;align-items:center;justify-content:center;gap:.25rem;border:0;background:transparent}
+#view .kg-header .kg-depth{display:inline-flex;align-items:center;gap:.15rem;font:14px var(--sans)}
 #view .kg-depth button:disabled{opacity:.32;cursor:default}
 .kg-depth output{min-width:3em;text-align:center;font-variant-numeric:tabular-nums}
-#view .kg-depth img,#view .kg-tools img{width:18px;height:18px;opacity:.72}
-#view .kg-tools img{width:21px;height:21px}
 #view .kg-art:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
 
-#view .relation-map .kg-heading{gap:1rem;align-items:center}
-#view .kg-heading .page-title{flex:1 1 16rem;overflow-wrap:anywhere;margin:0}
+#view .relation-map .kg-heading{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:.45rem 0}
+#view .kg-heading .rm-breadcrumb{margin:0;min-width:0;overflow-wrap:anywhere}
+#view .relation-map .kg-workspace{height:max(16rem,calc(100dvh - var(--kg-top,9rem) - 8px));display:flex;flex-direction:column;margin:0;padding:0;border:0}
+#view .kg-workspace .kg-viewport{flex:1;min-height:0;margin:0;height:auto}
+#view .kg-workspace .kg-info{padding:.35rem .25rem;flex:none}
+#view .kg-workspace .kg-selection{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#view .kg-workspace .kg-info button,#view .relation-map .kg-header>button:not(.kg-icon){background:none;border:0;color:var(--sage);font-size:13px;padding:.25rem;cursor:pointer}
 #view .kg-heading input[type=search]{width:min(100%,19rem);border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);border-radius:0;padding:.5rem 0;font:14px var(--sans)}
 #view .kg-heading input[type=search]:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
-#view .relation-map .wiki-related{margin-top:1rem}
 #view .kg-art img[src$="/affiliate.svg"]{opacity:.74;filter:invert(45%) sepia(14%) saturate(890%) hue-rotate(170deg)}
-#view .wiki-related button.kg-art.kg-word{overflow:visible;color:var(--ink);z-index:5!important}
+#view .wiki-related button.kg-art.kg-word{overflow:visible;color:var(--word-color);z-index:5!important}
 #view .kg-word .kg-ethnonym{display:block;width:max-content;line-height:1.25;background:var(--paper);box-shadow:0 0 0 2px var(--paper);text-align:center;font-family:var(--sans);font-weight:400;overflow-wrap:anywhere;pointer-events:none}
 #view .kg-ethnonym>*{display:block}
-#view .kg-ethnonym [lang=zh]{font-family:"Songti SC","STSong","SimSun","Noto Serif CJK SC","Wiki Ming TC",serif;letter-spacing:.04em;text-wrap:balance}
-#view .kg-ethnonym small{font-size:.8em;line-height:1.3;color:var(--ink-soft);margin-top:.15em}
+#view .kg-ethnonym [lang=zh]{font-family:Ysabeau,"Wiki RunYuan 45W",var(--sans);letter-spacing:.04em;text-wrap:balance}
+#view .kg-ethnonym small{font-size:.8em;line-height:1.3;color:color-mix(in srgb,var(--word-color) 82%,var(--ink));margin-top:.15em}
 #view .wiki-related button.kg-art.kg-word:hover{color:var(--sage)}
 #view .kg-word .kg-ethnonym:has(.kg-land){position:relative;isolation:isolate}
 #view .kg-art .kg-ethnonym .kg-land{position:absolute;z-index:-1;top:50%;left:50%;transform:translate(-50%,-50%);width:88%;height:auto;max-height:5.5em;opacity:1;fill:color-mix(in srgb,var(--sage) 23%,var(--paper));pointer-events:none}
 #view .kg-art .kg-plate{width:100%;height:100%;background-repeat:no-repeat;pointer-events:none}
 .kg-plane .kg-sectors{position:absolute;width:1px;height:1px;overflow:visible;pointer-events:none;opacity:.11;z-index:0}
 #view .kg-art img[src$="/black-silk/wordmark.png"]{filter:brightness(.46)}
+
+#view .kg-art.kg-people{--word-color:#a04c68}
+#view .kg-art.kg-place{--word-color:#326997}
+#view :is(.kg-header,.kg-tools) button.kg-icon{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,var(--paper));cursor:pointer}
+#view :is(.kg-header,.kg-tools) button.kg-icon:is(:hover:not(:disabled),[aria-expanded=true]){background:color-mix(in srgb,var(--sage) 26%,var(--paper))}
+#view button.kg-icon img{display:block;width:19px;height:19px;opacity:.75}
+#view .kg-icon:focus-visible,#view .kg-popup [role=switch]:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
+#view .kg-header .kg-popup{position:fixed;inset:auto;margin:0;box-sizing:border-box;max-width:calc(100vw - 20px);max-height:60dvh;overflow:auto;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:.6rem 1rem;box-shadow:0 6px 24px #23344515;font:14px var(--sans)}
+#view .kg-header .kg-settings{width:14rem}
+#view .kg-header .kg-settings label{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:2.65rem;white-space:nowrap;cursor:pointer}
+#view .kg-header .kg-settings select{width:auto;min-width:0;max-width:60%;font:inherit;padding:.2rem 0;color:var(--ink);border:0;background:transparent;cursor:pointer}
+#view .kg-settings input[role=switch]{appearance:none;display:block;width:36px;height:21px;padding:3px;margin:0;box-sizing:border-box;border:0;border-radius:20px;background:#a8adb0;cursor:pointer}
+#view .kg-settings input[role=switch]:checked{background:var(--sage)}
+#view .kg-settings input[role=switch]::before{content:"";display:block;width:15px;height:15px;border-radius:50%;background:white}
+#view .kg-settings input[role=switch]:checked::before{transform:translateX(15px)}
+#view .kg-header .kg-finder{width:21rem}
+#view .kg-finder .rel-results{margin:.6rem 0 0;padding:0;border:none}
+#view .kg-finder .rel-results:empty{display:none}
+#view .kg-finder .rel-results a{display:block;padding:.4rem 0}
+@media(max-width:560px){
+  #view .relation-map .kg-heading{gap:.35rem}
+  #view .relation-map .kg-header{gap:.3rem}
+  #view .kg-heading .rm-breadcrumb{font-size:12px}
+  #view :is(.kg-header,.kg-tools) button.kg-icon{width:32px;height:32px}
+  #view .kg-header .kg-depth{font-size:12px}
+}

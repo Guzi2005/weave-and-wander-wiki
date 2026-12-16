@@ -45,7 +45,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     for(const n of nodes)if(n.word){
       const font=Math.min(n===root?22:16,Math.max(12,n.r*lastScale*.34));
       n.word.style.fontSize=font/lastScale+'px';
-      n.word.style.maxWidth=Math.max(n.r*2,(n.region?7.4:5)*font/lastScale)+'px';
+      n.word.style.maxWidth=Math.max(n.r*2,(n.region?7.4:5.4)*font/lastScale)+'px';
     }
     for(const n of nodes)if(n.word){
       n.textWidth=n.word.offsetWidth;
@@ -187,6 +187,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       b.append(word);n.word=word;
       b.classList.add('kg-word');
       n.region=!!region;
+      b.classList.add(region?'kg-place':'kg-people');
       if(region?.shape)region.shape().then(d=>{
         if(!d||stopped||!word.isConnected)return;
         const map=svg('svg',{'aria-hidden':true,class:'kg-land'});

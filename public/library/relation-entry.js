@@ -61,19 +61,21 @@ export function mountRelationEntry(host,focus,{exclude=[]}={}){
   observer.observe(section);
 }
 
-export function mountPanorama(host,graph,origin){
-  const section=el('section','wiki-related'),header=el('header','kg-header'),box=el('div','kg-viewport');
-  section.append(header,box);host.append(section);
-  showGraph(section,header,box,graph,origin,[],true);
+export function mountPanorama(host,graph,origin,header,finder){
+  const section=el('section','wiki-related kg-workspace'),box=el('div','kg-viewport');
+  section.append(box);host.append(section);
+  showGraph(section,header,box,graph,origin,[],finder);
 }
 
-function showGraph(section,header,box,graph,origin,exclude,full=false){
+function showGraph(section,header,box,graph,origin,exclude,finder){
+  const full=!!finder;
   const plane=el('div','kg-plane'),tools=el('div','kg-tools'),info=el('div','kg-info');
   const title=el('span','kg-selection'),visit=el('a','','查看条目'),more=el('a','','完整图谱');
   let root=origin,selected,depth=3,page=0,model,bounds,x=0,y=0,scale=1;
   const branches=new Map();
-  const iconButton=(icon,name,action,word='')=>{
-    const control=button(word,name,action),img=el('img');
+  const iconButton=(icon,name,action)=>{
+    const control=button('',name,action),img=el('img');
+    control.className='kg-icon';
     img.src='/library/icons/tabler/'+icon+'.svg';img.alt='';
     control.prepend(img);return control;
   };
@@ -83,8 +85,8 @@ function showGraph(section,header,box,graph,origin,exclude,full=false){
   }
   const layers=el('div','kg-depth'),counter=el('output');
   counter.setAttribute('aria-live','polite');
-  const less=iconButton('minus','收缩一层',()=>resizeDepth(-1),'收缩');
-  layers.append(less,counter,iconButton('plus','扩展一层',()=>resizeDepth(1),'扩展'));
+  const less=iconButton('minus','收缩一层',()=>resizeDepth(-1));
+  layers.append(less,counter,iconButton('plus','扩展一层',()=>resizeDepth(1)));
   const pager=button('','下一组直接关联',()=>{page=(page+1)%model.pages;branches.clear();draw()});
   function recenter(n){root=n.href;page=0;branches.clear();draw()}
   const center=button('以此为中心','以选中节点为中心',()=>recenter(selected));
@@ -94,14 +96,46 @@ function showGraph(section,header,box,graph,origin,exclude,full=false){
   mode.setAttribute('aria-label','图谱布局');
   for(const [value,name] of [['auto','自动布局'],['fan','扇形'],['ring','圆环'],['classic','经典图谱']])mode.add(new Option(name,value));
   mode.value=full?'classic':'auto';
-  header.append(mode);
+  const settings=el('div','kg-settings');
+  const layout=el('label','','图谱视图');
+  layout.append(mode);settings.append(layout);
   for(const [input,name] of [[round,'切圆'],[tint,'着色']]){
-    const tag=el('label');
-    input.type='checkbox';input.checked=full;tag.append(input,name);header.append(tag);
+    const tag=el('label','',name);
+    input.type='checkbox';input.setAttribute('role','switch');input.checked=full;
+    tag.append(input);settings.append(tag);
     input.onchange=()=>draw();
   }
   mode.onchange=()=>draw();
-  header.append(layers,pager,reset);
+  header.append(pager,reset,layers);
+  function popup(icon,name,panel){
+    const trigger=iconButton(icon,name,null);
+    trigger.popoverTargetElement=panel;
+    trigger.setAttribute('aria-expanded','false');
+    panel.popover='auto';
+    panel.setAttribute('aria-label',name);
+    panel.classList.add('kg-popup');
+    const position=()=>{
+      const rect=trigger.getBoundingClientRect();
+      panel.style.right=Math.max(10,Math.min(innerWidth-rect.right,innerWidth-panel.offsetWidth-10))+'px';
+      const above=innerHeight-rect.bottom<panel.offsetHeight+12&&rect.top>innerHeight-rect.bottom;
+      panel.style.top=Math.max(8,above?rect.top-6-panel.offsetHeight:rect.bottom+6)+'px';
+    };
+    const placement=new ResizeObserver(position);
+    panel.onbeforetoggle=e=>{
+      const open=e.newState==='open';
+      trigger.setAttribute('aria-expanded',String(open));
+      if(open){
+        placement.observe(panel);
+        placement.observe(header.parentElement);
+      }else placement.disconnect();
+    };
+    header.append(trigger,panel);
+  }
+  popup('menu-2','图谱设置',settings);
+  if(finder){
+    finder.querySelector('input').autofocus=true;
+    popup('search','搜索图谱',finder);
+  }
   if(!full)header.append(more);
   tools.append(iconButton('zoom-out','缩小图谱',()=>zoom(.8)),iconButton('zoom-in','放大图谱',()=>zoom(1.25)),fitButton);
   info.append(title,center,visit);
@@ -152,7 +186,7 @@ function showGraph(section,header,box,graph,origin,exclude,full=false){
     page%=model.pages;
     const layout=before&&clicked&&mode.value==='auto'&&bounds.layout==='扇形'?'fan':mode.value;
     bounds=arrange(model,width,layout);
-    if(!before)box.style.height=Math.max(320,Math.min(full?innerHeight*.73:690,bounds.height+64))+'px';
+    if(!full&&!before)box.style.height=Math.max(320,Math.min(690,bounds.height+64))+'px';
     pager.hidden=model.pages===1;
     pager.textContent='换一组 '+(page+1)+'/'+model.pages;
     reset.hidden=root===origin;
@@ -177,12 +211,25 @@ function showGraph(section,header,box,graph,origin,exclude,full=false){
     choose(chosen);
     if(clicked)chosen.b.focus({preventScroll:true});
   }
-  let lastWidth=0;
+  let lastWidth=0,lastHeight=0;
   const observer=new ResizeObserver(()=>{
     if(!section.isConnected){observer.disconnect();return}
-    if(lastWidth!==box.clientWidth){lastWidth=box.clientWidth;draw()}
+    if(full){
+      const top=section.getBoundingClientRect().top+scrollY;
+      section.style.setProperty('--kg-top',Math.ceil(top)+'px');
+    }
+    const resized=lastWidth!==box.clientWidth;
+    const heightChanged=lastHeight!==box.clientHeight;
+    lastWidth=box.clientWidth;lastHeight=box.clientHeight;
+    if(resized)draw();
+    else if(full&&heightChanged)fit();
   });
   observer.observe(box);
+  if(full){
+    observer.observe(header.parentElement);
+    const masthead=document.querySelector('body > header');
+    if(masthead)observer.observe(masthead);
+  }
   box.addEventListener('click',e=>{if(!moved&&e.target===box)artwork?.clear()});
   box.addEventListener('keydown',e=>{if(e.key==='Escape')artwork?.clear()});
   box.addEventListener('wheel',e=>{

@@ -54,15 +54,16 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
     const trail=[['服饰图鉴','#/assets']];
     if(focus||group)trail.push(['知识图谱','#/relations']);
     const current=focus||group?node?.title||node?.label||'未找到条目':'知识图谱';
-    page.replaceChildren(breadcrumb(el,...trail,current),
-      el('header',{class:'kg-heading'},[el('h1',{class:'page-title',text:current}),search]),results,notice);
+    const toolbar=el('div',{class:'kg-header'});
+    const finder=el('div',{class:'kg-finder'},[search,results]);
+    page.replaceChildren(el('div',{class:'kg-heading'},[breadcrumb(el,...trail,current),toolbar]),notice);
     if(!node){page.append(el('p',{text:'当前条目未收录于关系图。'}),link('浏览关系图','#/relations'));return;}
     document.title=node.label+' · 知识图谱';
     if(!focus){
       const panel=el('div');
       search.placeholder=group?'在'+node.title+'中搜索':'搜索全站条目';
       page.append(panel);
-      mountPanorama(panel,index,node.href);
+      mountPanorama(panel,index,node.href,toolbar,finder);
       if(group){
         const list=el('ul',{class:'rel-results'});
         const next=button('显示更多');
@@ -130,7 +131,7 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
     const tree=el('details',{},[el('summary',{text:'按关系浏览'}),viewport]);
     const panel=el('div');
     page.append(panel,tree);
-    mountPanorama(panel,graph,node.href);
+    mountPanorama(panel,graph,node.href,toolbar,finder);
     tree.ontoggle=()=>{if(tree.open)redraw()};
     requestAnimationFrame(()=>{if(forest.isConnected)redraw();});
     if(!readOnly)page.append(manager(node,nodes));
