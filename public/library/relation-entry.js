@@ -141,7 +141,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
   function recenter(n){root=n.href;depth=1;page=0;branches.clear();draw()}
   const center=button('以此为中心','以选中节点为中心',()=>recenter(selected));
   const reset=button('回到本页','回到本页节点',()=>recenter(graph.get(origin)));
-  const fitButton=iconButton('zoom-reset','适应窗口',fit);
+  const fitButton=iconButton('maximize','适应窗口',fit);
   const mode=el('select'),round=el('input'),tint=el('input');
   mode.setAttribute('aria-label','图谱布局');
   for(const [value,name] of [['auto','自动布局'],['fan','扇形'],['ring','圆环'],['classic','经典图谱']])mode.add(new Option(name,value));
@@ -209,7 +209,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     finder.querySelector('input').autofocus=true;
     popup('search','搜索图谱',finder);
   }
-  if(!full)header.append(more);
+  if(!full){more.className='kg-complete';header.querySelector('h2').after(more)}
   tools.append(iconButton('zoom-out','缩小图谱',()=>zoom(.8)),iconButton('zoom-in','放大图谱',()=>zoom(1.25)),fitButton);
   info.append(title,center,visit);
   box.replaceChildren(plane,tools,pagers);

@@ -1,3 +1,4 @@
+import {sectorColor} from './relation-layout.js';
 import {motion} from './relation-motion.js';
 import {lineIcon} from './line-icons.js';
 import {regionInfo} from './relation-region.js';
@@ -24,12 +25,15 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   const sectors=bounds.sectors||[],shared=new Map();
   const washes=svg('svg',{'aria-hidden':true,class:'kg-sectors'});
   plane.prepend(washes);
-  const ribs=sectors.map((sector,i)=>{
-    const {hub,members,start,span,inner,outer,inward,label}=sector;
+  const ribs=sectors.map(sector=>{
+    const {hub,members,start,outer,inward,label}=sector;
     const point=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];
-    const arc=(r,forward)=>'A'+r+' '+r+' 0 '+Number(span>Math.PI)+' '+Number(forward)+' '+point(r,forward?start+span:start);
-    const wash=svg('path',{d:'M'+point(inner,start)+'L'+point(outer,start)+arc(outer,true)+'L'+point(inner,start+span)+arc(inner,false)+'Z'});
-    wash.style.fill=['var(--sage)','#839ebe','#bf965a'][i%3];
+    const path=(sector.bands||[sector]).map(({inner,outer,start,span})=>{
+      const arc=(r,forward)=>'A'+r+' '+r+' 0 '+Number(span>Math.PI)+' '+Number(forward)+' '+point(r,forward?start+span:start);
+      return 'M'+point(inner,start)+'L'+point(outer,start)+arc(outer,true)+'L'+point(inner,start+span)+arc(inner,false)+'Z';
+    }).join(' ');
+    const wash=svg('path',{d:path});
+    wash.style.fill=sectorColor(sector);
     washes.append(wash);
     const tip={r:0,mag:1};
     for(const n of members)shared.set(n,sector);

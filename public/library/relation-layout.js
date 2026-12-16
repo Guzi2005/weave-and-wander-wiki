@@ -1,6 +1,10 @@
 import {arrowFor} from './relation-art.js';
 
 export const defaultForces={center:1,repel:1,link:1,distance:1};
+// Scale the visual footprint before collision detection and fitting.
+const sizes={ensemble:1.58,component:1.05,style:1.07,book:1.1,pattern:1.04,
+  image:.96,category:.76,topic:.8,institutions:.88,websites:.88};
+const factor=n=>sizes[n.kind]??(n.art==='model'?1.18:1);
 export function arrange(model,width,mode,forces=defaultForces,previous){
   const bounds=layout(model,width,mode,forces,previous);
   const groups=new Map();
@@ -27,8 +31,8 @@ export function arrange(model,width,mode,forces=defaultForces,previous){
     const step=arc/count;
     const mid=hub===root?-Math.PI/2:Math.atan2(hub.y,hub.x);
     let start=mid-arc/2+step/2;
-    const size=Math.max(...parts.map(n=>n===root?hub.r:n.r))*.88;
-    const radius=Math.max(hub.r+size+16,(size+6)/Math.sin(Math.min(Math.PI/2,step/2)));
+    const size=Math.max(...parts.map(n=>n===root?root.r*.6:n.r))*.88;
+    const radius=Math.max(hub.r+(parts.includes(root)?root.r:size)+16,(size+6)/Math.sin(Math.min(Math.PI/2,step/2)));
     // Preserve the focus when entering the graph from a component.
     const focusPart=parts.includes(root);
     if(focusPart){
@@ -53,12 +57,23 @@ export function arrange(model,width,mode,forces=defaultForces,previous){
     // Route context links through the spaces between the inner pieces.
     const others=hub.children.filter(n=>!parts.includes(n));
     const slots=fan?count+1:count;
-    others.forEach((n,i)=>{
-      const row=Math.floor(i/slots);
-      const angle=start-step/2+(i%slots+(row%2?.17:0))*step;
-      const r=radius+size+n.r+35+row*(size*2+35);
-      move(n,r*Math.cos(angle),r*Math.sin(angle));
-    });
+    const outer=radius+size+Math.max(0,...others.map(n=>n.r))+24;
+    const spacing=2*Math.asin(Math.min(.95,(size+8)/outer));
+    const clearance=Math.asin(Math.min(.95,(size+5)/radius));
+    const capacity=Math.max(1,Math.floor((step-2*clearance)/spacing)+1);
+    for(let first=0,row=0;first<others.length;row++){
+      const total=Math.min(others.length-first,slots*capacity);
+      const r=outer+row*(size*2+32);
+      for(let slot=0;slot<slots;slot++){
+        const count=Math.floor((slot+1)*total/slots)-Math.floor(slot*total/slots);
+        const center=start+(slot-.5)*step;
+        for(let j=0;j<count;j++){
+          const n=others[first++];
+          const angle=center+(j-(count-1)/2)*spacing;
+          move(n,r*Math.cos(angle),r*Math.sin(angle));
+        }
+      }
+    }
   }
   // A shared sector rib would still draw a line into the component ring.
   bounds.sectors=bounds.sectors.filter(s=>!groups.has(s.hub));
@@ -79,7 +94,8 @@ function layout(model,width,mode,forces,previous){
   const count=nodes.length-1,cap=Math.max(sparse?5:3,Math.floor(width/(size*1.48)));
   const fan=mode==='fan'||mode==='auto'&&count<=cap*3+(width>=800?8:0);
   const classic=mode==='classic';
-  const start=fan?Math.min(width*(sparse ? .387 : .235),size*1.94):Math.min(width*.30,size*1.65);
+  const base=fan?Math.min(width*(sparse ? .387 : .235),size*1.94):Math.min(width*.30,size*1.65);
+  const start=base+(root.kind==='ensemble'?size*.33:0);
   const step=(fan?size*1.24:size*1.17)*Math.max(.88,forces.distance);
   const order=[];
   function visit(n){
@@ -97,7 +113,7 @@ function layout(model,width,mode,forces,previous){
   }
   const outer=start+step*(layers.length-1),extent=Math.max(outer+size*.62,width/2);
   root.x=root.y=0;
-  root.r=Math.min(size*.91,start*.47);
+  root.r=Math.min(size*.91,base*.47)*Math.max(.94,factor(root));
   layers.forEach((layer,i)=>{
     const radius=start+i*step;
     layer.forEach((node,j)=>{
@@ -105,7 +121,7 @@ function layout(model,width,mode,forces,previous){
       const a=fan?Math.PI*(1.03+.94*t):Math.PI*2*t-Math.PI;
       node.x=(fan&&layers.length>1&&i===layers.length-1?Math.max(radius,width*.37):radius)*Math.cos(a);
       node.y=radius*Math.sin(a)*(fan&&width<540?1.38:1);
-      node.r=size*(i?.44:.48);
+      node.r=size*(i?.44:.48)*factor(node);
     });
   });
   // Reuse the direction the reader picked, including a prior drag.
@@ -265,7 +281,7 @@ function motifLayout(model,family,width,mode,forces){
     for(const [depth,row] of levels)row.forEach((n,i)=>{
       const across=(i-(row.length-1)/2)*(fan?230:112);
       const away=(fan?155:255)+(depth-1)*(fan?115:182);
-      n.x=fan?across:-away;n.y=fan?away:across;n.r=38;
+      n.x=fan?across:-away;n.y=fan?away:across;n.r=38*factor(n);
     });
   }else if(rest.length){
     const dx=fan?0:Math.max(...rest.map(n=>n.x+n.r))+outer+56;
@@ -304,34 +320,68 @@ function motifLayout(model,family,width,mode,forces){
   return {...base,links,sectors,width:right-left+24,height:bottom-top+24,cx:(left+right)/2,cy:(bottom+top)/2};
 }
 
-// Only contiguous siblings with identical direction and verb share a rib.
+// A relation keeps its colour when another group opens or changes order.
+const sectorColors={
+  '采用':'#8871ae','参考':'#be8748','题材':'#bc6681','民族':'#ae6385','地域':'#508fa5',
+  '来源地域':'#508fa5','来源机构':'#967846','来源站点':'#967846','资料来源':'#967846',
+  ensemble:'#498e7d',component:'#7f9953',style:'#8871ae',pattern:'#bc6681',
+  image:'#be8748',region:'#508fa5',ethnic:'#ae6385',book:'#967846',directory:'#7389ae'
+};
+export function sectorColor({label,members}){
+  const key=label||members[0]?.kind||'directory';
+  if(sectorColors[key])return sectorColors[key];
+  let hash=0;
+  for(const ch of key)hash=(hash*31+ch.codePointAt(0))>>>0;
+  return 'hsl('+hash%360+' 34% 50%)';
+}
+
 function relationSectors(root,layers,links,fan){
   const sectors=[],byNode=new Map();
   for(const edge of links){
-    if(!edge.tree||!edge.label||edge.contact||edge.from.partOf===edge.to.href||edge.to.partOf===edge.from.href)continue;
+    if(!edge.tree||edge.contact||edge.from.partOf===edge.to.href||edge.to.partOf===edge.from.href)continue;
     if(edge.from===root||edge.to===root)byNode.set(edge.from===root?edge.to:edge.from,edge);
   }
-  for(const layer of layers){
-    const angle=n=>fan?Math.atan2(n.y,n.x)+2*Math.PI:Math.atan2(n.y,n.x);
+  const angle=n=>fan?Math.atan2(n.y,n.x)+2*Math.PI:Math.atan2(n.y,n.x);
+  const radius=n=>Math.hypot(n.x,n.y);
+  for(const [row,layer] of layers.entries()){
     const sorted=layer.slice().sort((a,b)=>angle(a)-angle(b));
-    for(let i=0;i<sorted.length;){
-      const first=sorted[i++],edge=byNode.get(first);
-      if(!edge)continue;
-      const members=[first],inward=edge.to===root;
-      while(i<sorted.length){
-        const next=byNode.get(sorted[i]);
-        if(next?.label!==edge.label||(next.to===root)!==inward)break;
-        members.push(sorted[i++]);
-      }
-      if(members.length<3)continue;
-      const radii=members.map(n=>Math.hypot(n.x,n.y));
-      const pad=Math.min(.4,(angle(members[1])-angle(first))*.46);
-      const start=angle(first)-pad,span=Math.min(2*Math.PI-.05,angle(members.at(-1))+pad-start);
-      sectors.push({hub:root,members,inner:Math.max(root.r+8,Math.min(...radii)-first.r*1.1),
-        outer:Math.max(...radii)+first.r*1.1,start,span,inward,label:edge.label});
+    const runs=[];
+    for(const n of sorted){
+      const edge=byNode.get(n);
+      if(!edge){runs.push(null);continue}
+      const key=edge.label||n.kind,inward=edge.to===root,last=runs.at(-1);
+      if(last&&last.key===key&&last.inward===inward)last.members.push(n);
+      else runs.push({members:[n],key,inward,label:edge.label});
+    }
+    // In a ring the first and last slots are neighbours across the seam.
+    const head=runs[0],tail=runs.at(-1);
+    if(!fan&&head&&tail&&head!==tail&&head.key===tail.key&&head.inward===tail.inward){
+      head.members.unshift(...tail.members);runs.pop();
+    }
+    for(const run of runs){
+      if(!run)continue;
+      const {members,key,inward,label}=run;
+      const pad=(fan?.94:2)*Math.PI/(2*sorted.length);
+      const whole=members.length===sorted.length;
+      let start=angle(members[0])-pad,end=angle(members.at(-1))+pad;
+      if(end<start)end+=Math.PI*2;
+      if(whole){start=fan?Math.PI:-Math.PI;end=fan?2*Math.PI:Math.PI-.0001}
+      const span=Math.min(Math.PI*2-.0001,end-start);
+      const inner=Math.max(root.r+8,Math.min(...members.map(n=>radius(n)-n.r-5)));
+      const outer=Math.max(...members.map(n=>radius(n)+n.r+5));
+      // Join only overlapping angular intervals in consecutive layers.
+      const prior=sectors.find(s=>s.row===row-1&&s.key===key&&s.inward===inward&&
+        [-2*Math.PI,0,2*Math.PI].some(shift=>Math.min(s.last.start+s.last.span,end+shift)>Math.max(s.last.start,start+shift)+.01));
+      const band={inner,outer,start,span};
+      if(prior){
+        const joint=(prior.last.outer+inner)/2;
+        prior.last.outer=joint;band.inner=joint;
+        prior.bands.push(band);prior.last=band;
+        prior.members.push(...members);prior.row=row;prior.outer=outer;
+      }else sectors.push({hub:root,members,key,row,inward,label,...band,bands:[band],last:band});
     }
   }
-  return sectors;
+  return sectors.filter(s=>s.members.length>=3);
 }
 
 // Keep each menu on its own side of the parent. A large image collection
@@ -356,7 +406,7 @@ function layoutDirectory({root,nodes,edges},width,forces){
   }
   function place(n,side,x,top){
     const height=heights.get(n);
-    n.x=x;n.y=top+height/2;n.r=n.catalog?38:32;
+    n.x=x;n.y=top+height/2;n.r=n.catalog?38:32*factor(n);
     if(n.catalog&&!n.children.length&&n!==root)n.align=side;
     if(mobile&&n.catalog)n.narrow=true;
     const group=groups.get(n);
@@ -375,7 +425,7 @@ function layoutDirectory({root,nodes,edges},width,forces){
         const size=j===rows-1?count-index:Math.round(capacity(j)*count/total);
         for(let i=0;i<size;i++){
           const c=cards[index++],a=start+span*(i+.5)/size;
-          c.x=n.x+radius*Math.cos(a);c.y=n.y+radius*Math.sin(a);c.r=group.names?55:21;
+          c.x=n.x+radius*Math.cos(a);c.y=n.y+radius*Math.sin(a);c.r=group.names?55:21*factor(c);
         }
       }
       const ribAngle=n.y>0?start+span:start;

@@ -22,7 +22,9 @@
 #view .wiki-related{margin:1.8rem 0 0;padding:1rem 0;min-width:0;border-top:1px solid var(--line);font-size:.88rem}
 #view .wiki-related [hidden]{display:none}
 #view .wiki-related .kg-header,.kg-info,.kg-tools{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}
-#view .wiki-related .kg-header h2{margin:0 auto 0 0;font-size:1.16rem}
+#view .wiki-related .kg-header h2{margin:0;font-size:1.16rem}
+#view .wiki-related .kg-header a.kg-complete{margin-right:auto;padding:.24rem .58rem;border:1px solid var(--line-dark);border-radius:0;background:transparent;color:var(--ink);text-decoration:none;white-space:nowrap;font:13px/1.4 var(--sans)}
+#view .wiki-related .kg-header a.kg-complete:is(:hover,:focus-visible){border-color:var(--sage);color:var(--sage)}
 #view .wiki-related :is(button,select){font-size:.83rem;padding:.22rem .55rem;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:4px;cursor:pointer}
 #view .wiki-related button:hover{border-color:var(--sage);color:var(--sage)}
 .kg-viewport{position:relative;isolation:isolate;overflow:clip;height:clamp(21rem,52vh,34rem);margin:.7rem 0;touch-action:none;user-select:none;cursor:grab;background:transparent}
@@ -33,7 +35,7 @@
 .kg-tools{position:absolute;left:.6rem;bottom:.6rem;gap:3px}
 .kg-selection{flex:1 1 10rem;overflow-wrap:anywhere}
 .kg-status{display:block;padding:1rem}
-@media(max-width:520px){#view .wiki-related .kg-header{gap:.35rem}#view .wiki-related .kg-header h2{width:100%}.kg-viewport{height:22rem}}
+@media(max-width:520px){#view .wiki-related .kg-header{gap:.35rem}.kg-viewport{height:22rem}}
 #view .wiki-related .kg-header label{display:inline-flex;align-items:center;gap:.3rem}
 
 #view .wiki-related button.kg-art{max-width:none;position:absolute;left:0;top:0;border:none;border-radius:0;padding:0;background:none;touch-action:none;transition:opacity .18s;display:grid;grid-template:100% / 100%;place-items:center;color:var(--sage)}

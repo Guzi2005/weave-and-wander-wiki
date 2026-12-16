@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {illustrate,arrowFor} from '../public/library/relation-art.js';
 import {neighborhood} from '../public/library/relation-neighborhood.js';
-import {arrange} from '../public/library/relation-layout.js';
+import {arrange,sectorColor} from '../public/library/relation-layout.js';
 import {overviewGraph} from '../public/library/relation-overview.js';
 import {tabSections} from '../public/library/navigation-sections.js';
 import {clearance,outlinePoint} from '../public/library/relation-outline.js';
@@ -27,7 +27,8 @@ test('摩梭五件部件围绕套装，不画连线，采用关系仍指向节�
   for(const e of parts)assert.equal(arrowFor(e.to,e.from).from.href,main);
   assert.equal(parts.find(e=>e.to.href.endsWith('P01')).label,'手持');
   assert.equal(parts.find(e=>e.to.href.endsWith('C04')).label,'穿戴');
-  assert.deepEqual(links.filter(e=>e.label==='采用').map(e=>e.to.label).sort(),['双辫','腰带']);
+  assert.deepEqual(links.filter(e=>e.label==='采用').map(e=>e.to.label).sort(),['盘辫','腰带']);
+  assert.equal(links.find(e=>e.label==='采用'&&e.from.href.endsWith('C01')).to.href,'#/asset/node-braid');
   for(const n of model.nodes)assert.ok(Number.isFinite(n.x+n.y+n.r));
 });
 
@@ -344,4 +345,36 @@ test('部件占据套装内圈，附属资料仍连线，专题归属只显示�
     assert.equal(reverse.root.x,0);
     assert.equal(reverse.root.y,0);
   }
+});
+
+test('同类关系跨圈相连，扇形与圆环沿用同一颜色',()=>{
+  const root={href:'root',edges:[]},graph=new Map([[root.href,root]]);
+  for(let i=0;i<24;i++){
+    const href='leaf'+i;
+    root.edges.push({href,label:'参考',direction:root.href});
+    graph.set(href,{href,kind:'image',edges:[{href:root.href,label:'参考',direction:root.href}]});
+  }
+  for(const mode of ['fan','ring']){
+    const model=neighborhood(graph,root.href,{limit:24,depth:1});
+    const {sectors}=arrange(model,840,mode);
+    assert.equal(sectors.length,1);
+    const [sector]=sectors;
+    assert.equal(sector.members.length,24);
+    assert.ok(sector.bands.length>1);
+    for(let i=1;i<sector.bands.length;i++)assert.equal(sector.bands[i-1].outer,sector.bands[i].inner);
+    assert.equal(sectorColor(sector),sectorColor({label:'参考'}));
+    assert.notEqual(sectorColor(sector),sectorColor({label:'采用'}));
+  }
+});
+
+test('同层套装大于部件和影像，类别图标最小',()=>{
+  const root={href:'root',edges:[]},graph=new Map([[root.href,root]]);
+  for(const kind of ['ensemble','component','image','category']){
+    root.edges.push({href:kind,label:'参考'});
+    graph.set(kind,{href:kind,kind,edges:[]});
+  }
+  const model=neighborhood(graph,root.href);
+  arrange(model,960,'classic');
+  const [look,part,image,category]=model.root.children;
+  assert.ok(look.r>part.r*1.4&&part.r>image.r&&image.r>category.r);
 });

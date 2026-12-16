@@ -84,7 +84,7 @@ export function illustrate(graph,data,resources){
     const white=main+'-C04';
     if(graph.has(white))Object.assign(graph.get(white),{label:'白色腰带',cover:'/assets/node-styles/mosuo-white-belt.png'});
     join(white,belt,'采用');
-    join(hat,style('braid-double','双辫',braidCover('double-classic')),'采用');
+    join(hat,style('braid','盘辫',braidCover('double-yak')),'采用');
     const photos={'user-1':[hat,'头饰近景'],'user-4':[hat,'辫冠背面'],'130s':[hat,'头饰侧面'],
       '132s':[skirt,'裙摆'],'134s':[skirt,'裙装全景'],'291s':[top,'上衣背面'],
       'user-2':[top,'上衣正面'],'388s':[top,'穿着近景'],'126s':[main,'全身穿着']};
