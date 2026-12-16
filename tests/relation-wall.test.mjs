@@ -1,3 +1,4 @@
+import {regionInfo} from '../public/library/relation-region.js';
 import {buildRelations} from '../public/library/relations.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -106,4 +107,15 @@ test('民族节点保留已有英文和本土名称，去掉重复标注',()=>{
   ]});
   assert.deepEqual(graph.get('#/ethnic/ethnic-test').alternateNames,['Example','例']);
   assert.deepEqual(graph.get('#/ethnic/ethnic-test2').alternateNames,['Other']);
+});
+
+test('地域节点按中文、英文、本土名称分行，只取本地轮廓',()=>{
+  const place=(href,title,kind='region')=>regionInfo({href,kind},title);
+  assert.deepEqual(place('#/region/world-233','爱沙尼亚').lines,['爱沙尼亚','Estonia','Eesti']);
+  assert.deepEqual(place('#/research/techniques/country/country_45','中国','ichCountry').lines,['中国','China']);
+  assert.deepEqual(place('#/atlas/region/110000','北京市').lines,['北京市','Beijing']);
+  assert.deepEqual(place('#/region/world-440/adm1/1','阿利图斯县').lines,['阿利图斯县','Alytus','Alytaus apskritis']);
+  assert.equal(typeof place('#/region/ethno/huabei','华北地区','ethnoRegion').shape,'function');
+  assert.equal(place('#/region/world-276/place/munich','慕尼黑').shape,undefined);
+  assert.equal(place('#/ethnic/ethnic-01','汉族','ethnic'),undefined);
 });

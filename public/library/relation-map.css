@@ -76,9 +76,11 @@
 #view .kg-heading input[type=search]:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
 #view .relation-map .wiki-related{margin-top:1rem}
 #view .kg-art img[src$="/affiliate.svg"]{opacity:.74;filter:invert(45%) sepia(14%) saturate(890%) hue-rotate(170deg)}
-#view .kg-art.kg-word{overflow:visible;color:var(--ink);z-index:5!important}
+#view .wiki-related button.kg-art.kg-word{overflow:visible;color:var(--ink);z-index:5!important}
 #view .kg-word .kg-ethnonym{display:block;width:max-content;line-height:1.25;background:var(--paper);box-shadow:0 0 0 2px var(--paper);text-align:center;font-family:var(--sans);font-weight:400;overflow-wrap:anywhere;pointer-events:none}
 #view .kg-ethnonym>*{display:block}
-#view .kg-ethnonym [lang=zh]{font-family:"Songti SC","STSong","SimSun","Noto Serif CJK SC","Wiki Ming TC",serif;letter-spacing:.04em}
+#view .kg-ethnonym [lang=zh]{font-family:"Songti SC","STSong","SimSun","Noto Serif CJK SC","Wiki Ming TC",serif;letter-spacing:.04em;text-wrap:balance}
 #view .kg-ethnonym small{font-size:.8em;line-height:1.3;color:var(--ink-soft);margin-top:.15em}
-#view .kg-art.kg-word:hover{color:var(--sage)}
+#view .wiki-related button.kg-art.kg-word:hover{color:var(--sage)}
+#view .kg-word .kg-ethnonym:has(.kg-land){position:relative;isolation:isolate}
+#view .kg-art .kg-ethnonym .kg-land{position:absolute;z-index:-1;top:50%;left:50%;transform:translate(-50%,-50%);width:88%;height:auto;max-height:5.5em;opacity:1;fill:color-mix(in srgb,var(--sage) 23%,var(--paper));pointer-events:none}

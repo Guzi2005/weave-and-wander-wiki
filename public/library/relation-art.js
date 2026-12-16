@@ -19,6 +19,10 @@ export function illustrate(graph,data,resources){
   for(const r of data.records){
     const href=recordHref(r.id),n=graph.get(href);
     if(!n)continue;
+    if(n.kind==='region'&&Array.isArray(r.names)){
+      const names=r.names.filter(row=>row?.text&&row.lang!=='zh');
+      n.alternateNames=names.sort((a,b)=>Number(b.lang==='en')-Number(a.lang==='en')).map(row=>row.text);
+    }
     const asset=data.assets?.[r.id];
     n.cover=r._previewCover||asset?.cover||r.media?.[0]?.path;
     if(asset)n.art='model';

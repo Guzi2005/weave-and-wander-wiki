@@ -1,5 +1,6 @@
+import {regionInfo} from './relation-region.js';
 import {silhouette,outlinePoint,clearance} from './relation-outline.js';
-const icons={overview:'affiliate',region:'map',division:'map-pin',ethnic:'users',category:'category',topic:'archive',book:'book-2',style:'hierarchy',component:'hanger',ensemble:'shirt',institutions:'building-arch',exhibitions:'photo',websites:'world',calendar:'calendar',image:'photo',pattern:'rosette',heritage:'library'};
+const icons={overview:'affiliate',ethnic:'users',category:'category',topic:'archive',book:'book-2',style:'hierarchy',component:'hanger',ensemble:'shirt',institutions:'building-arch',exhibitions:'photo',websites:'world',calendar:'calendar',image:'photo',pattern:'rosette',heritage:'library'};
 const tones={style:282,ethnic:335,region:155,topic:38,category:195,pattern:16};
 function svg(tag,attrs={}){
   const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -22,17 +23,17 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     g.append(arrow);if(e.label)g.append(text);paper.append(g);
     return {...e,g,arrow,text};
   });
-  let pinned,active,frame,lastScale;
+  let pinned,active,frame,lastScale,mapFrame;
   function measureWords(){
     lastScale=scale();
     for(const n of nodes)if(n.word){
       const font=Math.min(n===root?22:16,Math.max(12,n.r*lastScale*.34));
       n.word.style.fontSize=font/lastScale+'px';
-      n.word.style.maxWidth=Math.max(n.r*2,5*font/lastScale)+'px';
+      n.word.style.maxWidth=Math.max(n.r*2,(n.region?7.4:5)*font/lastScale)+'px';
     }
     for(const n of nodes)if(n.word){
       n.textWidth=n.word.offsetWidth;
-      n.textHeight=n.word.offsetHeight;
+      n.textHeight=Math.max(n.word.offsetHeight,n.land?.clientHeight||0);
     }
   }
   function paint(){
@@ -148,10 +149,12 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       b.replaceChildren(icon);
       if(b.isConnected)paint();
     };
-    if(n.kind==='ethnic'){
+    const title=n.members?n.title:label(n);
+    const region=regionInfo(n,title);
+    if(n.kind==='ethnic'||region){
       const word=document.createElement('span');
       word.className='kg-ethnonym';
-      const names=[n.members?n.title:label(n),...(n.alternateNames||[])];
+      const names=region?.lines||[title,...(n.alternateNames||[])];
       for(const [i,name] of names.entries()){
         const line=document.createElement(i?'small':'span');
         if(/\p{Script=Han}/u.test(name))line.lang='zh';
@@ -161,6 +164,21 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       b.setAttribute('aria-label',names.join(' · '));
       b.append(word);n.word=word;
       b.classList.add('kg-word');
+      n.region=!!region;
+      if(region?.shape)region.shape().then(d=>{
+        if(!d||stopped||!word.isConnected)return;
+        const map=svg('svg',{'aria-hidden':true,class:'kg-land'});
+        const path=svg('path',{d,'fill-rule':'evenodd'});
+        map.append(path);word.prepend(map);
+        const {x,y,width,height}=path.getBBox();
+        if(!width||!height){map.remove();return}
+        map.setAttribute('viewBox',[x,y,width,height].join(' '));
+        n.land=map;
+        if(!mapFrame)mapFrame=requestAnimationFrame(()=>{
+          mapFrame=0;
+          if(!stopped){measureWords();paint()}
+        });
+      }).catch(()=>{});
     }else if(n.cover){
       const img=document.createElement('img');
       img.alt='';img.draggable=false;img.onerror=fallback;
