@@ -42,3 +42,22 @@
 .av-region-legend span{padding-block:.35rem}
 .av-divisions[data-layer=distribution] .av-face{stroke:#527c7566;stroke-width:.55}
 .av-divisions[data-layer=distribution] .av-face:is(:hover,:focus-visible,.av-selected){stroke:#1b635a;stroke-width:1.5}
+
+.av-map .av-tools button{display:grid;place-items:center;padding:0}
+.av-map .av-tools img{display:block;opacity:.78;pointer-events:none}
+.av-map .av-tools button:hover img{opacity:1}
+.av-scope button.av-boundaries,.region-cover .av-scope button.av-boundaries{
+  display:inline-flex;align-items:center;gap:.45rem;margin-inline-start:auto;
+  color:var(--ink-soft,#526e69);font-size:.78rem;white-space:nowrap
+}
+.av-boundaries:after{
+  content:'';display:block;width:2rem;height:1.12rem;border-radius:1rem;
+  background:radial-gradient(circle at .56rem 50%,#fff .38rem,transparent .42rem) #9daea9
+}
+.av-boundaries[aria-checked=true]:after{
+  background:radial-gradient(circle at 1.44rem 50%,#fff .38rem,transparent .42rem) var(--sage,#247d72)
+}
+/* Point symbols use a thick stroke. Keep these visible when polygon outlines are off. */
+.av-surface.av-hide-boundaries .av-divisions .av-face:not([data-ref]),
+.av-surface.av-hide-boundaries :is(.av-border,.av-lt-excluded,.av-lt-park){stroke:none!important}
+.av-surface.av-hide-boundaries .av-divisions .av-face:is(:hover,:focus-visible,.av-selected){filter:brightness(.93)}
