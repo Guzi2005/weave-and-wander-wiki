@@ -9,22 +9,22 @@ const fs=require('node:fs');
    await page.goto((process.env.WIKI_URL||'http://127.0.0.1:4318')+'/est-capture');
    const output=await page.evaluate(async simunaOnly=>{
      const T=await import('/vendor/three/build/three.module.js');
-     const {buildPastlad,buildEstonianSkirt,buildEstonianBlouse,buildKirivoo,buildShift,buildKiutkuub,leathers,fabrics}=await import('/library/estonian-model.js');
+     const {estonianOutfit,buildEstonianSkirt,buildEstonianBlouse,buildKirivoo,buildShift,buildKiutkuub,leathers,fabrics}=await import('/library/estonian-model.js');
      const {simunaSpecs}=await import('/library/simuna-style.js');
      const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
      renderer.setSize(800,800);
-     function render(model,shoe,r=shoe?.355:.70,h=shoe?.145:1,angle=null){
+     function render(model,shoe,r=shoe?.425:.70,h=shoe?.145:1,angle=null){
        const scene=new T.Scene(),light=new T.DirectionalLight(0xfff6e6,2);
        light.position.set(-3,5,3);
        scene.add(model,new T.HemisphereLight(0xffffff,0xcac1b5,1.75),light);
        const cam=new T.OrthographicCamera(-r,r,r,-r,.01,10);
-       const center=new T.Vector3(0,h,shoe?.10:0);
+       const center=new T.Vector3(0,h,shoe?.14:0);
        cam.position.copy(center).add(new T.Vector3(shoe?1.7:angle===null?.48:3*Math.sin(angle),shoe?1.3:angle===null?.44:.22,3*Math.cos(angle)));cam.lookAt(center);
        renderer.render(scene,cam);
        const c=document.createElement('canvas');c.width=c.height=800;
        c.getContext('2d').drawImage(renderer.domElement,0,0);return c;
      }
-     const shoes=leathers.map(([color])=>render(buildPastlad({color}),true));
+     const shoes=leathers.map(([color])=>render(estonianOutfit({shoes:'pastlad',shoesColor:color,sockLength:'crew'}),true,.425,.195));
      const skirt=render(buildEstonianSkirt({fabric:fabrics[1]}),false,.72,.93);
      const family=document.createElement('canvas');family.width=1420;family.height=352;
      shoes.forEach((img,i)=>family.getContext('2d').drawImage(img,84+i*450,-10,365,365));
@@ -114,6 +114,6 @@ const fs=require('node:fs');
      covers['simuna-damask.png']=mask.toDataURL().split(',')[1];
      return covers;
    },!!process.env.SIMUNA_ONLY);
-   for(const [k,data] of Object.entries(output))if(!process.argv.includes('--fez')||k.startsWith('fez')||k==='hats-family')fs.writeFileSync('public/assets/node-styles/'+(k.endsWith('.png')?k:k+'.webp'),Buffer.from(data,'base64'));
+   for(const [k,data] of Object.entries(output))if(process.argv.includes('--pastlad')?['pastlad','footwear-family'].includes(k):!process.argv.includes('--fez')||k.startsWith('fez')||k==='hats-family')fs.writeFileSync('public/assets/node-styles/'+(k.endsWith('.png')?k:k+'.webp'),Buffer.from(data,'base64'));
  }finally{await browser.close()}
 })();

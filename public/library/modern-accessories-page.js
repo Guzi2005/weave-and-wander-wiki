@@ -135,9 +135,8 @@ export function glassesPage(entry=eyewear[0]) {
   const d=defaultsFor(entry.shape);
   const {colors,choices,specs}=controlsFor(entry.shape);
   const links=eyewear.map(item=>{
-    const preset=defaultsFor(item.shape);
     return `<a href="#/asset/node-${item.id}" data-acc="frameShape" aria-current="${item.id===entry.id?'page':'false'}" title="${item.label}">
-      ${eyewearIcon(item.shape,preset.frameColor,preset.lensColor)}<span>${item.label.split(' · ')[0]}</span></a>`;
+      ${eyewearIcon(item.shape)}<span>${item.label.split(' · ')[0]}</span></a>`;
   }).join('');
   return `<article class="shell-band-page modern-acc-page eyewear-page">
     ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['眼镜','#/asset/node-eyewear'],entry.label)}
@@ -181,10 +180,6 @@ async function mountAccessoryEditor(kind, root, signal) {
   let viewer = null;
 
   function syncUI() {
-    if (entry) {
-      const icon=root.querySelector('.eye-shapes [aria-current="page"] svg');
-      if(icon)icon.outerHTML=eyewearIcon(entry.shape,params.frameColor,params.lensColor);
-    }
     for (const [key, val] of Object.entries(params)) {
       if(key==='frameShape')continue;
       const inputs = root.querySelectorAll(`[data-acc="${key}"]`);
@@ -304,7 +299,7 @@ async function mountAccessoryEditor(kind, root, signal) {
   }, { signal });
 
   try {
-    const [{ mountViewer }, { Vector3 }] = await Promise.all([
+    const [{ mountViewer }, { Vector3, HemisphereLight, DirectionalLight }] = await Promise.all([
       import('../viewer.js'),
       import('../vendor/three/build/three.module.js'),
     ]);
@@ -315,7 +310,7 @@ async function mountAccessoryEditor(kind, root, signal) {
       allowStatic: true,
       staticPose: true,
       initialYaw: isGlasses ? 12 : isBadge ? -8 : 26,
-      portraitHeight: isGlasses ? .87 : 1.05,
+      portraitHeight: isGlasses ? .75 : 1.05,
       target: isGlasses ? new Vector3(0, 2.27, .05) : new Vector3(0, 1.62, 0),
       prepareModel(model) {
         model.traverse(node => {
@@ -328,6 +323,11 @@ async function mountAccessoryEditor(kind, root, signal) {
             if (m) m.toneMapped = false;
           }
         });
+        if(isGlasses){
+          const key=new DirectionalLight(0xfffaf4,1.8);
+          key.position.set(-2,4,3);
+          model.add(new HemisphereLight(0xfff9ef,0xbac5c4,2),key);
+        }
         avatar = model;
         rebuild();
       },

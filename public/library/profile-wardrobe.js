@@ -1,6 +1,6 @@
 import {createBraidMotion} from './braid-motion.js';
 import {ukrainianCloth} from './ukrainian-cloth.js';
-import {fabrics,leathers} from './estonian-model.js';
+import {fabrics,leathers,pastladSpecs,pastladDefaults} from './estonian-model.js';
 import {simunaLook,simunaFabric} from './simuna.js';
 const estonianChoices=[...fabrics,simunaFabric].map(f=>[f.id,f.label]);
 import {fezLooks} from './fez-model.js';
@@ -751,8 +751,8 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       const d=defaultsFor(state.frameShape||'round');
       const {colors,choices,specs}=controlsFor(d.frameShape);
       const buttons=eyewear.map(({shape,label})=>{
-        const preset=defaultsFor(shape),selected=shape===d.frameShape;
-        const icon=eyewearIcon(shape,selected?state.frameColor||d.frameColor:preset.frameColor,selected?state.lensColor||d.lensColor:preset.lensColor);
+        const selected=shape===d.frameShape;
+        const icon=eyewearIcon(shape);
         return `<button type="button" data-pw="frameShape" data-val="${shape}" aria-pressed="${selected}" title="${label}">${icon}<span>${label.split(' · ')[0]}</span></button>`;
       }).join('');
       return choicesHTML('glasses','眼镜',[['off','不佩戴'],['on','佩戴']],'off')+(state.glasses==='on'
@@ -798,7 +798,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       + (slot==='top'&&state.top==='estonian'?rangeHTML('shirtWidth','身筒放量',.86,1.24,.02,1)+rangeHTML('hemEase','下摆宽度',.88,1.24,.02,1)+rangeHTML('sleeveEase','袖肥',.78,1.25,.01,1)+choicesHTML('estonianSleeve','袖口',[['gathered','收口长袖'],['open','敞口半袖 · 试配']],'gathered')+swatchesHTML('estonianFlower','下摆绣花',PALETTES.textile,'#c33136'):'')
       + (slot==='bottom'?choicesHTML('estonianBelt','织纹腰带 · Kirivöö',[['auto','随裙装'],['kirivoo','佩戴'],['off','不佩戴']],'auto'):'')
       + (slot==='bottom'&&state.estonianBelt!=='off'&&(state.estonianBelt==='kirivoo'||['kiutkuub','estonian'].includes(state.bottom))?swatchesHTML('estonianThread','腰带纹线',PALETTES.textile,'#f6dfbb'):'')
-      + (state[slot]==='pastlad'?choicesHTML('shoesColor','皮革',leathers,leathers[0][0]):swatchesHTML(slot + 'Color', slot==='bottom'&&['estonian','kiutkuub'].includes(state.bottom)?'织带底色':'布料染色', PALETTES.textile, ''))
+      + (state[slot]==='pastlad'?choicesHTML('shoesColor','皮革',leathers,leathers[0][0])+pastladSpecs.map(([k,label,min,max,step=.05])=>rangeHTML("pastlad_"+k,label,min,max,step,pastladDefaults[k])).join(""):swatchesHTML(slot + 'Color', slot==='bottom'&&['estonian','kiutkuub'].includes(state.bottom)?'织带底色':'布料染色', PALETTES.textile, ''))
       + (slot === 'bottom' ? waistControls() : '');
   }
 
@@ -1017,11 +1017,6 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     const colorInput = e.target.closest('[data-pw-color]');
     if (colorInput) {
       state[colorInput.dataset.pwColor] = colorInput.value;
-      if(activeTab==='eyewear'){
-        const icon=panelHost.querySelector('.eye-shapes [aria-pressed="true"] svg');
-        const d=defaultsFor(state.frameShape||'round');
-        if(icon)icon.outerHTML=eyewearIcon(d.frameShape,state.frameColor||d.frameColor,state.lensColor||d.lensColor);
-      }
       onChange({ ...state });
       return;
     }

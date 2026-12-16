@@ -124,7 +124,7 @@ function validHatField(key, value) {
   return !range || (Number.isFinite(value) && value>=range[0] && value<=range[1]);
 }
 const wardrobeKeys = new Set([
-  'lensAspect','bridgeWidth','bridgeRise','frameTilt','templeRadius','earHook','earGrip','nosePad','browColor',
+  'lensAspect','bridgeWidth','bridgeRise','frameTilt','temples','templeRadius','earHook','earGrip','nosePad','browColor',
   'monocleSide','retainer','cordLength','cordColor','galleryDepth','slitHeight','snowCurve','snowDepth','engraving','snowStrap',
   'glasses', 'frameColor', 'frameShape', 'frameSize', 'frameThickness', 'lensColor', 'lensOpacity', 'glassesHeight',
   ...hatRanges.keys(), 'tasselTieColor',
@@ -133,7 +133,8 @@ const wardrobeKeys = new Set([
   'braidLength','beadSize','drop','shirtWidth','hemEase','sleeveEase',
   'skinColor', 'hairColor', 'eyeColor', 'expression', 'eyeShape',
   'earrings', 'earColor', 'jewelry', 'jewelryColor', 'necklacePreset', 'beadShape', 'necklaceLength', 'necklaceLayers', 'beadDiameter',
-  'top', 'topColor', 'bottom', 'bottomColor', 'shoes', 'shoesColor', 'waistKnot', 'waistColor', 'sockLength', 'sockColor',
+  'top', 'topColor', 'bottom', 'bottomColor', 'shoes', 'shoesColor',
+  'pastlad_instep', 'pastlad_shoeLength', 'pastlad_toe', 'pastlad_toeHeight', 'pastlad_quarter', 'pastlad_thickness', 'pastlad_gathers', 'pastlad_pleatDepth', 'pastlad_strap', 'pastlad_height', 'pastlad_turns', 'waistKnot', 'waistColor', 'sockLength', 'sockColor',
   'braidStyle', 'crownProfile', 'hat', 'hatColor', 'fezTassel', 'fezSilk', 'fezStyle', 'yudenMode', 'buryatPreset', 'tasselColor', 'tasselStyle', 'tasselFlaps', 'tasselLength', 'tasselFurTurn', 'tasselEarCut', 'tasselEarOffset', 'tasselEarDepth', 'headband', 'headbandColor', 'headbandAccent', 'norseLook',
   'pendant', 'pendantPreset', 'bracelet', 'garmentPreset', 'pleatedPreset', 'estonianFabric', 'estonianBelt', 'estonianThread', 'estonianFlower', 'estonianSleeve',
   'legWarmers', 'legWarmerColor', 'umbrella', 'umbrellaColor', 'umbrellaOpen',

@@ -18,7 +18,7 @@ export const fabrics=[
 });
 export const leathers=[['#583630','棕褐'],['#904d35','赤褐'],['#211d24','黑色']];
 export const skirtDefaults={length:1,flare:1,gather:1,swing:1,fabric:fabrics[1]};
-export const pastladDefaults={color:leathers[0][0],toe:1,thickness:1,gathers:15,strap:1,height:1,turns:2};
+export const pastladDefaults={color:leathers[0][0],instep:.4,shoeLength:1,toeHeight:1,quarter:1,pleatDepth:1,toe:1,thickness:1,gathers:15,strap:1,height:1,turns:2};
 export function clothCanvas(f){
  const c=document.createElement('canvas');c.width=2048;c.height=1024;
  const ctx=c.getContext('2d'),w=c.width,h=c.height;
@@ -154,43 +154,86 @@ function section(rows,v){
    return x+(y-x)*u*u*(3-2*u)+.5*u*(1-u)*((1-u)*(y-a)-u*(b-x));
  });
 }
-function ankle(y){
- const u=T.MathUtils.smoothstep(y,.112,.17);
- return [.094-.009*u,.073-.028*u,.105-.015*u];
+export const pastladSpecs=[
+ ['instep','脚背包裹度',0,1],['shoeLength','鞋长',.9,1.12,.01],['toe','前掌宽度',.8,1.06,.02],
+ ['toeHeight','鞋头高度',.75,1.25],['quarter','侧帮高度',.8,1.2],['thickness','皮革厚度',.6,1.4],
+ ['gathers','鞋头收褶',7,23,1],['pleatDepth','收褶深度',0,1.5],['strap','系带宽度',.65,1.6],
+ ['height','绕踝高度',.65,1.65],['turns','绕踝圈数',1,4,1]
+];
+function shoeOptions(options){
+ const p={...pastladDefaults,...options};
+ for(const [key,,min,max,step] of pastladSpecs){
+   const n=Number(p[key]);
+   p[key]=Number.isFinite(n)?T.MathUtils.clamp(step===1?Math.round(n):n,min,max):pastladDefaults[key];
+ }
+ return p;
+}
+// Shared last for the opening, exposed stocking and crossed thongs.
+function vamp(a,u,p){
+ const c=cos(a),front=Math.max(0,c),back=Math.max(0,-c);
+ const blend=(x,y)=>x+(y-x)*u;
+ const z=.045+c*.09+front*(.174-.12*p.instep)*p.shoeLength;
+ const h=.09*p.quarter+front**2*(.01*p.toeHeight+.036*p.instep)+.041*back;
+ return [sin(a)*blend(.104+.012*front*(1-p.instep),.085),
+   blend(h,.19)+.014*front*sin(PI*u),blend(z,.045+c*.09)];
 }
 export function buildPastlad(options={}){
- const p={...pastladDefaults,...options},root=new T.Group();
+ const p=shoeOptions(options),root=new T.Group();
  for(const side of [-1,1]){
    const foot=new T.Group();foot.name=side<0?'PastladL':'PastladR';root.add(foot);
    const cx=.15*side;
+   const dark=new T.Color(p.color).multiplyScalar(.46);
    function leather(a,v){
-     const [y,width,depth,z]=section([[.012,.103,.154,.108],[.032,.113,.166,.108],[.066,.115,.167,.108],[.095,.111,.151,.102],[.112,.098,.114,.082],[.119,.094,.101,.072]],v);
-     const front=Math.max(0,cos(a)),pinch=.005*v*v*front*cos(a*p.gathers*2);
-     return [cx+sin(a)*(width+pinch+.003*(p.thickness-1)+front*(p.toe-1)*.044),y+.009*v*front+pinch*.6,z+cos(a)*(depth+pinch)];
+     const c=cos(a),f=Math.max(0,c),s=sin(a),[x,h,z]=vamp(a,0,p);
+     const length=.22*p.shoeLength;
+     const fore=.066+length*(1+c)-.143+.015*(1-c*c);
+     const width=.134+f*(.026+.12*(p.toe-1))-.011*Math.max(0,-c);
+     const fold=.007*p.pleatDepth*f**3*cos(a*p.gathers*1.8)*(sin(PI*v*.85)**2)*v;
+     const lift=.057*p.toeHeight*f*f;
+     const [X,Y,Z]=section([[s*width*.91,.011+.009*f**5,fore-.012*c],
+       [s*width,.027+.009*f**5,fore],[s*width*1.025,h*.37+.11*lift,fore],
+       [s*width*.975,h*.62+.12*lift,fore*.84+z*.16],
+       [s*width*.45+x*.55,h*.83+.09*lift,fore*.41+z*.59],[x,h,z]],v);
+     return [cx+X+s*fold,Y+fold*.6,Z+c*fold];
    }
-   surface(foot,'GatheredHide',p.color,128,30,leather);
-   surface(foot,'FoldedSole',p.color,72,6,(a,v)=>[cx+.104*v*sin(a),.012-.009*p.thickness*(1-v**8),.108+.155*v*cos(a)]);
-   cord(foot,'RolledEdge',p.color,samples(120,u=>leather(tau*u,1)),.004*p.thickness,true);
-   // One continuous lace passes through the rim then crosses over the instep and behind the ankle.
-   const path=samples(114,u=>{
-     const a=.73+(tau-1.46)*u,point=leather(a,.91);
-     point[0]+=.004*sin(a)*sin(20*a);point[2]+=.004*cos(a)*sin(20*a);return point;
+   surface(foot,'GatheredHide',p.color,192,36,leather);
+   surface(foot,'FoldedSole',dark,192,9,(a,v)=>{
+     const [x,h,z]=leather(a,0);
+     return [cx+(x-cx)*v,.003+(h-.003)*v**6,.13+(z-.13)*v];
+   });
+   cord(foot,'Drawstring',dark,samples(90,u=>{
+     const a=(2*u-1)*1.16,[x,h,z]=leather(a,.88);
+     return [x+.002*sin(a),h+.0025,z+.002*cos(a)];
+   }),.0024*p.strap);
+   cord(foot,'RolledEdge',dark,samples(192,u=>leather(tau*u,1)),.004*p.thickness,true);
+   surface(foot,'TurnedLeather',p.color,192,5,(a,v)=>{
+     const [x,h,z]=leather(a,1-v*.26),d=.006*p.thickness;
+     return [x-d*sin(a),h-d*v,z-d*cos(a)];
+   });
+   const exit=.95, path=samples(180,u=>{
+     const a=exit+(tau-2*exit)*u,[x,h,z]=leather(a,.9);
+     const d=.009*sin(PI*36*u);
+     return [x+d*sin(a),h,z+d*cos(a)];
    });
    for(const sign of [-1,1]){
-     const tail=samples(1+40*p.turns,u=>{
-       const t=u*(1+40*p.turns)/(40*p.turns),a=sign*(-.73+(tau*p.turns+.73)*t),y=.117+.143*t*p.height;
-       const [x,z,d]=ankle(y),over=p.strap*(.003+.003*(sign>0?1:0));
-       return [cx+(x+over)*sin(a),y,z+(d+over)*cos(a)];
+     const tail=samples(24,u=>{
+       const a=sign*(-exit+u*1.94),[x,h,z]=vamp(a,u,p);
+       const d=(sign>0?.013:.006)*p.strap;
+       return [cx+x+d*sin(a),h+d*sin(PI*u),z+d*cos(a)];
      });
-     const knot=tail.at(-1),h=knot[1];
-     for(const point of cordBight(sign,.0105*p.strap,.82)){
-       tail.push([cx+point.x,h+point.y,knot[2]+point.z]);
-     }
-     const [x,y,z]=tail.at(-1);
-     tail.push([x-sign*.008,y-.022,z+.005],[x-sign*.013,y-.05,z+.009]);
+     const n=48*p.turns;
+     tail.push(...samples(n+1,k=>{
+       const u=k*(n+1)/n,a=sign*(.99+(tau*p.turns-.99)*u);
+       const d=(sign>0?.013:.006)*p.strap;
+       return [cx+(.085+d)*sin(a),.19+.093*u*p.height,.045+(.09+d)*cos(a)];
+     }));
+     const [,h,z]=tail.at(-1);
+     for(const point of cordBight(sign,.0105*p.strap,.82))tail.push([cx+point.x,h+point.y,z+point.z]);
+     const [x,y,end]=tail.at(-1);
+     tail.push([x-sign*.008,y-.022,end+.005],[x-sign*.013,y-.05,end+.009]);
      if(sign<0)path.unshift(...tail.reverse());else path.push(...tail);
    }
-   cord(foot,'CrossedThong',p.color,path,.0064*p.strap);
+   cord(foot,'CrossedThong',dark,path,.0055*p.strap);
  }
  return root;
 }
@@ -565,12 +608,13 @@ export function estonianOutfit(d,params={}){
  }
  else if(estonianBelt==='kirivoo')group.add(buildKirivoo(beltOptions));
  if(shoes==='pastlad'){
-   group.add(buildPastlad({...shoesColor&&{color:shoesColor},...params.shoes}));
+   const shoe=shoeOptions({...shoesColor&&{color:shoesColor},...Object.fromEntries(pastladSpecs.map(([k])=>[k,d['pastlad_'+k]])),...params.shoes});
+   group.add(buildPastlad(shoe));
    for(const sign of [-1,1]){
      const y={none:.17,ankle:.235,crew:.42,knee:.665}[sockLength]||.61;
      surface(group,'Stocking',sockLength==='none'?'#efc5b0':sockColor||'#f2eee8',48,32,(a,v)=>{
-       const h=y-(y-.103)*v,[x,z,d]=ankle(h);
-       return [sign*.15+x*sin(a),h,z+d*cos(a)];
+       const [x,h,z]=vamp(a,Math.min(1,(1-v)*2),shoe);
+       return [sign*.15+x,h+Math.max(0,1-2*v)*(Math.max(.19,y)-.19)-.003*v,z];
      });
    }
  }

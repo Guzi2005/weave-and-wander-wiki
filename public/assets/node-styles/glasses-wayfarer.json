@@ -7,16 +7,17 @@
   "record_id": "WW-EYE-WAYFARER",
   "parameters": {
     "frameShape": "wayfarer",
-    "frameColor": "#48302c",
-    "lensColor": "#40594a",
+    "frameColor": "#6e351c",
+    "lensColor": "#24251a",
     "frameSize": 1,
     "frameThickness": 0.011,
     "glassesHeight": 0,
-    "lensOpacity": 0.8,
+    "lensOpacity": 0.94,
     "lensAspect": 1,
     "bridgeWidth": 0.05,
     "bridgeRise": 0.014,
     "frameTilt": 6,
+    "temples": "on",
     "templeRadius": 0.009,
     "earHook": 0.056,
     "earGrip": 0.003,
@@ -25,13 +26,13 @@
     "monocleSide": "right",
     "retainer": "cord",
     "cordLength": 0.36,
-    "cordColor": "#392b27",
+    "cordColor": "#151413",
     "galleryDepth": 0.015,
     "slitHeight": 0.013,
     "snowCurve": 0.122,
     "snowDepth": 0.019,
     "engraving": "on",
-    "snowStrap": "on"
+    "snowStrap": "off"
   },
   "palette": {
     "frameColors": [

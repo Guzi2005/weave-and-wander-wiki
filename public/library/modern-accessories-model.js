@@ -678,14 +678,21 @@ export function modernAccessoryGLB(kind, parameters = {}) {
     const normal = accessor(g.attributes.normal.array, 'VEC3', 5126);
     const idxArray = g.index ? new Uint32Array(g.index.array) : Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i);
     const index = accessor(idxArray, 'SCALAR', 5125);
-    const color = part.material.color;
+    const color = part.material.color.clone();
+    // glTF restricts vertex colours to [0,1]. Bake the base tint into the grain.
+    const grain=g.attributes.color;
+    if(grain){
+      for(let i=0;i<grain.count;i++)grain.setXYZ(i,Math.min(1,grain.getX(i)*color.r),
+        Math.min(1,grain.getY(i)*color.g),Math.min(1,grain.getZ(i)*color.b));
+      color.setRGB(1,1,1);
+    }
     const mat = doc.materials.push({
       name: part.name,
-      pbrMetallicRoughness: { baseColorFactor: [color.r, color.g, color.b, part.material.opacity], metallicFactor: 0, roughnessFactor: 1 },
+      pbrMetallicRoughness: { baseColorFactor: [color.r, color.g, color.b, part.material.opacity], metallicFactor: part.material.metalness ?? 0, roughnessFactor: part.material.roughness ?? 1 },
       ...(part.material.transparent ? { alphaMode: 'BLEND' } : {}),
       doubleSided: true,
     }) - 1;
-    const mesh = doc.meshes.push({ primitives: [{ attributes: { POSITION: pos, NORMAL: normal }, indices: index, material: mat }] }) - 1;
+    const mesh = doc.meshes.push({ primitives: [{ attributes: { POSITION: pos, NORMAL: normal, ...(g.attributes.color?{COLOR_0:accessor(g.attributes.color.array,"VEC3",5126)}:{}) }, indices: index, material: mat }] }) - 1;
     doc.scenes[0].nodes.push(doc.nodes.length);
     doc.nodes.push({ name: part.name, mesh });
     g.dispose();

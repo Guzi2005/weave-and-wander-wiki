@@ -339,3 +339,17 @@ test('共用肩坡随抬臂连续上移内收，肩峰到上臂不折返',async(
    }
  }
 });
+
+test('Pastlad 鞋楦保留原脚长，包裹度联动鞋口、袜面和鞋带',()=>{
+ const shoe=buildPastlad().children[0].getObjectByName('GatheredHide').geometry;
+ shoe.computeBoundingBox();
+ const {max,min}=shoe.boundingBox;
+ assert.ok(max.z-min.z>.43&&max.x-min.x>.27);
+ const make=instep=>estonianOutfit({shoes:'pastlad',pastlad_instep:instep});
+ const low=make(0),high=make(1);
+ for(const name of ['Stocking','RolledEdge','CrossedThong']){
+   const pos=g=>g.getObjectByName(name).geometry.attributes.position;
+   const front=g=>Math.max(...Array.from({length:pos(g).count},(_,i)=>pos(g).getZ(i)));
+   assert.ok(front(low)>front(high),name);
+ }
+});

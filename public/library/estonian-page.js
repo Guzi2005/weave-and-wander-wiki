@@ -8,7 +8,7 @@ import * as T from '../vendor/three/build/three.module.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {wearableGLB,attachSmoothUnderbody} from './garment-patterns-model.js';
 import {skinStaticArmMeshesToHost} from './umbrella-hold.js';
-import {buildEstonianBlouse,buildShift,buildKiutkuub,kaisedDefaults,shiftDefaults,islandDefaults,fitPastlad,fabrics,leathers,skirtDefaults,pastladDefaults,estonianOutfit,buildPastlad,buildEstonianSkirt} from './estonian-model.js';
+import {buildEstonianBlouse,buildShift,buildKiutkuub,kaisedDefaults,shiftDefaults,islandDefaults,fitPastlad,fabrics,leathers,skirtDefaults,pastladDefaults,pastladSpecs,estonianOutfit,buildPastlad,buildEstonianSkirt} from './estonian-model.js';
 const north='https://rahvaroivad.ee/regioonid/pohja-eesti/';
 import {simunaSpecs,simunaControls,simunaOutfit} from './simuna-style.js';
 import {mountHatFit} from './hat-fit.js';
@@ -17,7 +17,7 @@ const specs={...simunaSpecs,
  alussark:['无袖内衫 · Alussärk','shift',shiftDefaults,buildShift,'服装版型','garment-patterns',1.72,1.23,'白麻内衫穿在短上衣之下。单件预览展示被外裙遮住的下半段，长度按模特比例估算。',north+'juuru/juuru-naine'],
 
  kiutkuub:['Kihelkonna 压褶裙 · Kiutkuub / Küütkuub','island',islandDefaults,buildKiutkuub,'半身裙','skirts',1.55,1,'萨雷马岛 Kihelkonna 地方款。彩条在褶峰上，围裙下方留平，底边有红带与内衬。下摆可模拟衬边夹入松根或金属丝后的支撑。配穿上衣仅供搭配。','https://rahvaroivad.ee/regioonid/saared/kihelkonna/kihelkonna-naine#seelik'],
- pastlad:['爱沙尼亚系带皮鞋 · Pastlad','shoes',pastladDefaults,buildPastlad,'鞋履','footwear',.6,.22,'低帮皮面沿鞋头收拢，系带在脚背和踝后交叉。','https://rahvaroivad.ee/regioonid/louna-eesti/helme/helme-naine'],
+ pastlad:['爱沙尼亚系带皮鞋 · Pastlad','shoes',pastladDefaults,buildPastlad,'鞋履','footwear',.66,.155,'低帮皮面沿鞋头收拢，系带在脚背和踝后交叉。','https://rahvaroivad.ee/regioonid/louna-eesti/helme/helme-naine'],
  'estonian-skirt':['爱沙尼亚织纹裙 · Pikitriibuline seelik（纵纹款）','skirt',skirtDefaults,buildEstonianSkirt,'半身裙','skirts',1.64,.89,'四款纵纹和一款湖蓝细格横带共用自然下垂的裙身。配色和条宽由舞蹈照片估算。',north+'keila/keila-naine']
 };
 const colors={color:'底色',flower:'绣花',leaf:'枝叶',thread:'纹线',red:'褶峰彩条',dark:'深底',stripe:'间色'};
@@ -26,7 +26,7 @@ const ranges={
  shift:[['length','内衫长度',.76,1.18],['width','胸围',1,1.12]],
 
  island:[['length','裙长',.83,1.16],['flare','下摆宽度',.75,1.2],['folds','褶纹周期',32,96,2],['depth','褶深',.4,1.45],['flat','前腹留平比例',0,.32,.01],['stiffness','底边支撑',0,1.5],['swing','摆动幅度',0,2]],
- shoes:[['toe','鞋头宽度',.7,1.4],['thickness','皮革厚度',.6,1.3],['gathers','鞋头收褶',7,20,1],['strap','系带宽度',.65,1.6],['height','绕踝高度',.6,1.65],['turns','绕踝圈数',1,4,1]],
+ shoes:pastladSpecs,
  skirt:[['length','裙长',.78,1.11],['flare','下摆宽度',.68,1.22],['gather','腰间收量',0,1.6],['swing','摆动幅度',0,2]]
 };
 const range=([key,label,min,max,step=.05],value)=>`<label>${label}<input type="range" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><output>${value}</output></label>`;
@@ -163,7 +163,8 @@ async function mount(root,signal,id){
      headdress=new T.Group();
      avatar.getObjectByName('Head').add(headdress);
      group=simunaOutfit(simunaParams(),headdress);
-   }else group=estonianOutfit({top:kind==='shift'?'alussark':'estonian',bottom:kind==='island'?'kiutkuub':kind==='shift'&&!full?'none':'estonian',shoes:'pastlad'},params);
+   }else if(shoe&&!full)group=estonianOutfit({shoes:'pastlad',sockLength:'knee'},params);
+   else group=estonianOutfit({top:kind==='shift'?'alussark':'estonian',bottom:kind==='island'?'kiutkuub':kind==='shift'&&!full?'none':'estonian',shoes:'pastlad'},params);
    skinStaticArmMeshesToHost(group,avatar);
    fitPastlad(group,avatar);
    avatar.add(group);
@@ -219,7 +220,7 @@ async function mount(root,signal,id){
    minWidth:skirtPage?2.05:kind==='blouse'||kind==='simuna'?Math.max(full?1.52:1.32,1.39+.83*Math.sin(lift)):full?1.52:closeHeight<.7?.72:1.53,center:true,fit:true
  });
  $('[data-zoom]').addEventListener('click',e=>{
-   full=!full;if(kind==='shift')redraw();e.target.textContent=full?'局部特写':'全身';
+   full=!full;if(shoe||kind==='shift')redraw();e.target.textContent=full?'局部特写':'全身';
    frame();
  },{signal});
  $('[data-spin]').addEventListener('click',()=>{coast=0;spin=1.8;viewer?.invalidate?.();},{signal});
@@ -237,7 +238,7 @@ async function mount(root,signal,id){
  },{signal});
  const {mountViewer}=await import('../viewer.js');
  if(signal.aborted)return;
- viewer=mountViewer(stage,{root:stage,staticPose:true,allowStatic:true,initialYaw:kind==='braid'?162:kind==='hat'?118:shoe?26:8,portraitHeight:height(),portraitMinWidth:skirtPage?2.05:closeHeight<.7?.72:kind==='blouse'?1.39:1.52,target:target(),
+ viewer=mountViewer(stage,{root:stage,staticPose:true,allowStatic:true,initialYaw:kind==='braid'?162:kind==='hat'?118:shoe?26:8,portraitLift:shoe?.58:.15,portraitHeight:height(),portraitMinWidth:skirtPage?2.05:closeHeight<.7?.72:kind==='blouse'?1.39:1.52,target:target(),
    prepareModel(model){
      avatar=model;
      if(special)model.traverse(n=>{if(/^(LowBun\d*|_MeshInstance3D_8)$/.test(n.name))n.visible=false});

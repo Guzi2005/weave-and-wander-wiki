@@ -113,3 +113,24 @@ test('镜架调高后耳侧和鼻托仍固定，头骨坐标与预览同步',()=
     }
   }
 });
+
+test('单色图标、无镜脚款和钥匙孔负形',()=>{
+  for(const {shape} of eyewear){
+    const icon=eyewearIcon(shape);
+    assert.match(icon,/currentColor/);
+    assert.doesNotMatch(icon,/#|gradient/i);
+    const g=buildGlasses({frameShape:shape,temples:'off'});
+    assert.ok(!g.getObjectByName('GlassesTempleL')&&!g.getObjectByName('HingeR'));
+  }
+  for(const shape of ['monocle','snow']){
+    const g=buildGlasses({frameShape:shape,temples:'on'});
+    assert.ok(!g.getObjectByName('GlassesTempleL')&&!g.getObjectByName('HeadTie'));
+  }
+  const g=buildGlasses({frameShape:'lemtosh'});
+  g.updateMatrixWorld();
+  const solid=(x,y)=>new T.Raycaster(new T.Vector3(x,g.position.y+y,1),new T.Vector3(0,0,-1)).intersectObject(g).length>0;
+  assert.ok(!solid(0,0)&&!solid(.014,.029)&&solid(.014,0)&&solid(0,.055));
+  const cord=buildGlasses({frameShape:'monocle'}).getObjectByName('SafetyCord').geometry.parameters.path;
+  assert.ok(cord.closed&&cord.getPoint(0).distanceTo(cord.getPoint(1))<1e-6);
+  assert.ok(cord.getPoints(80).some(v=>v.z<-.36));
+});
