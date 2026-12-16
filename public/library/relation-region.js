@@ -63,7 +63,12 @@ export function regionInfo(node,title){
   const parts=title.match(/^(.+\p{Script=Han})[（( ]+([^\p{Script=Han}）)]+)[）)]?$/u);
   const main=parts?.[1]||title;
   let key=geographicId(href)||id,shape,english,local=[];
-  if(country){
+  const reference=geography(key)?.mapReference;
+  if(reference){
+    english=parts?.[2];
+    local=[reference.native];
+    shape=()=>featurePath(layer(reference.country),'id',reference.id);
+  }else if(country){
     const entry=countryNames[country.isoAlpha2];
     english=entry?.en;local=Object.values(entry?.local||{});
     shape=()=>worldPath(country);
@@ -94,5 +99,5 @@ export function regionInfo(node,title){
     }
   }
   const lines=[main,english||names.en[key],names.native[key],...local,parts?.[2],...(node.alternateNames||[])];
-  return {lines:[...new Set(lines.filter(Boolean))],shape};
+  return {lines:[...new Set(lines.filter(Boolean))],shape,reference};
 }

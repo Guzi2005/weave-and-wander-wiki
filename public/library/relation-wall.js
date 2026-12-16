@@ -92,10 +92,14 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       if(l<=2*k)continue;
       const x=A.x+u*start,y=A.y+v*start;
       g.setAttribute('transform','translate('+x+' '+y+') rotate('+angle*180/Math.PI+')');
-      // One filled contour: the shaft and tip have no joint to antialias.
-      const t=(g.classList.contains('hot')?.74:.52)*k,tip=Math.min(7*k,l*.46),wing=tip*.41;
-      arrow.setAttribute('d',`M0 ${-t}H${l-tip}V${-wing}L${l} 0L${l-tip} ${wing}V${t}H0Z`);
+      const hot=g.classList.contains('hot');
+      const t=(hot?.65:.43)*k,tip=Math.min(6*k,l*.46),wing=tip*.41;
       lines.push({x,y,u,v,l});
+      if(!hot){
+        arrow.setAttribute('d',`M0 ${-t}H${l}V${t}H0Z`);
+        continue;
+      }
+      arrow.setAttribute('d',`M0 ${-t}H${l-tip}V${-wing}L${l} 0L${l-tip} ${wing}V${t}H0Z`);
       const verb=text.textContent;
       if(!verb)continue;
       const half=5*Math.min(verb.length,8)*k;
@@ -208,6 +212,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
         word.insertAdjacentHTML('afterbegin',lineIcon(n.tabIcon));
       }
       b.setAttribute('aria-label',names.join(' · '));
+      if(region?.reference)b.setAttribute('aria-description','行政区参照 · '+region.reference.label);
       b.append(word);n.word=word;
       b.classList.add('kg-word');
       n.region=!!region;

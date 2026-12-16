@@ -85,7 +85,16 @@ export function illustrate(graph,data,resources){
         join(photo[0],href,'参考');
       }
     }
-    for(const [part,verb] of [[white,'穿戴'],[main+'-P01','手持'],[skirt,'穿着'],[top,'穿着'],[hat,'佩戴']])join(part,main,verb);
+    // Replace the generic parent link in both directions so browsing a
+    // component and browsing the ensemble expose the same single fact.
+    for(const [part,verb] of [[white,'穿戴'],[main+'-P01','手持'],[skirt,'穿着'],[top,'穿着'],[hat,'佩戴']]){
+      if(!graph.has(part))continue;
+      for(const [a,b] of [[main,part],[part,main]]){
+        const node=graph.get(a);
+        node.edges=node.edges.filter(e=>e.href!==b||e.relation);
+      }
+      join(main,part,verb);
+    }
   }
   return graph;
 }
@@ -118,7 +127,6 @@ export function arrowFor(a,b){
   if(!edge.direction&&a.kind==='component'&&b.kind==='ensemble'&&!edge.relation){
     label=/头饰|帽|饰品/.test(a.label)?'佩戴':/腰带/.test(a.label)?'穿戴':'穿着';
   }
-  if(label==='关联条目'&&a.kind==='component'&&b.kind==='component')label='搭配';
   label=({'对照':'参考','包含':b.kind==='book'?'收录图书':b.kind==='image'?'收录影像':'下设','节点样式':'采用','参考影像':'参考'})[label]||label;
   return {from:a,to:b,label,contact:/^(同片|同源|同一来源|同一影像)$/.test(label)};
 }

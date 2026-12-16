@@ -13,8 +13,8 @@ export function arrange(model,width,mode,forces=defaultForces){
   const count=nodes.length-1,cap=Math.max(sparse?5:3,Math.floor(width/(size*1.48)));
   const fan=mode==='fan'||mode==='auto'&&count<=cap*3+(width>=800?8:0);
   const classic=mode==='classic';
-  const start=fan?Math.min(width*(sparse ? .387 : .235),size*2.25):Math.min(width*.30,size*1.86);
-  const step=(fan?size*1.49:size*1.35)*Math.max(.88,forces.distance);
+  const start=fan?Math.min(width*(sparse ? .387 : .235),size*1.94):Math.min(width*.30,size*1.65);
+  const step=(fan?size*1.24:size*1.17)*Math.max(.88,forces.distance);
   const order=[];
   function visit(n){
     n.children.sort((a,b)=>(a.source||'').localeCompare(b.source||''));
@@ -36,7 +36,7 @@ export function arrange(model,width,mode,forces=defaultForces){
     layer.forEach((node,j)=>{
       const t=(j+.5)/layer.length;
       const a=fan?Math.PI*(1.03+.94*t):Math.PI*2*t-Math.PI;
-      node.x=(fan&&layers.length>1&&i===layers.length-1?Math.max(radius,width*.45):radius)*Math.cos(a);
+      node.x=(fan&&layers.length>1&&i===layers.length-1?Math.max(radius,width*.37):radius)*Math.cos(a);
       node.y=radius*Math.sin(a)*(fan&&width<540?1.38:1);
       node.r=size*(i?.44:.48);
     });
@@ -51,14 +51,14 @@ export function arrange(model,width,mode,forces=defaultForces){
         if(a!==root){a.x+=k*dx;a.y+=k*dy}
         if(b!==root){b.x-=k*dx;b.y-=k*dy}
       };
-      for(const {from:a,to:b} of links)pull(a,b,a.r+b.r+size*forces.distance,.054*forces.link);
+      for(const {from:a,to:b} of links)pull(a,b,a.r+b.r+size*.68*forces.distance,.054*forces.link);
       nodes.forEach((a,j)=>{
         if(a!==root){
           a.x*=1-.0025*forces.center;a.y*=1-.0025*forces.center;
         }
         for(const b of nodes.slice(j+1)){
           const d=Math.hypot(b.x-a.x,b.y-a.y);
-          pull(a,b,Math.max(d,a.r+b.r+size*.57*forces.repel),.32);
+          pull(a,b,Math.max(d,a.r+b.r+size*.36*forces.repel),.32);
         }
       });
     }
@@ -106,7 +106,7 @@ export function arrange(model,width,mode,forces=defaultForces){
   if(classic&&nodes.length>3){
     const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y);
     const spanX=Math.max(...xs)-Math.min(...xs),spanY=Math.max(...ys)-Math.min(...ys);
-    const stretch=Math.min(2.35,Math.max(1,spanY/Math.max(spanX,1)*Math.min(1.92,width/550)));
+    const stretch=Math.min(1.69,Math.max(1,spanY/Math.max(spanX,1)*Math.min(1.92,width/550)));
     for(const n of nodes)n.x*=stretch;
   }
   if(classic&&nodes.length<180)clearRoutes(root,nodes,visible,size,forces);
@@ -144,7 +144,7 @@ function motifLayout(model,family,width,mode,forces){
   const rest=other.filter(n=>n!==family);
   const fan=mode==='fan'||mode==='auto'&&variants.length<35;
   const span=fan?Math.PI*.96:Math.PI*1.5;
-  const pitch=64,inner=110;
+  const pitch=59,inner=96;
   let rows=1;
   const capacity=k=>Math.floor((inner+(k+.5)*pitch)*span/pitch);
   let total=capacity(0);
@@ -236,9 +236,9 @@ function relationSectors(root,layers,links,fan){
 function layoutDirectory({root,nodes,edges},width,forces){
   const sectors=[],groups=new Map(),heights=new Map();
   const mobile=width<600;
-  const step=(mobile?170:Math.min(395,Math.max(210,width*(nodes.length>48 ? .19 : .31))))
+  const step=(mobile?164:Math.min(294,Math.max(190,width*(nodes.length>48 ? .17 : .235))))
     *Math.max(.74,forces.distance)/Math.pow(forces.center,.28);
-  const spacing=(mobile?54:nodes.length>70?50:39)*Math.max(.9,Math.sqrt(forces.repel));
+  const spacing=(mobile?54:nodes.length>70?48:36)*Math.max(.9,Math.sqrt(forces.repel));
   function measure(n){
     const cards=n.children.filter(c=>!c.catalog&&!c.children.length);
     const packed=cards.length>=10;
@@ -318,7 +318,7 @@ function clearRoutes(root,nodes,links,size,forces){
     const cooling=(24-pass)/24;
     for(const {from:a,to:b} of links){
       const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
-      const gap=radius(a)+radius(b)+size*.57-len;
+      const gap=radius(a)+radius(b)+size*.36-len;
       if(gap>0){
         const correction=gap*.5/len;
         if(a!==root){a.x-=dx*correction;a.y-=dy*correction}

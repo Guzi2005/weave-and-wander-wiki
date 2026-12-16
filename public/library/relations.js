@@ -117,7 +117,13 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     // 没有这些边，object 类型的资料条目在图里会完全没有连接。
     for (const id of record.local_entry_ids || []) connect(href,assetPage(id),'本地区收录条目','所属地区');
     for (const id of record.illustration_ids || []) connect(href,assetPage(id),'插图','所属条目');
-    for (const id of record.related_ids || []) connect(href,assetPage(id),'关联条目','关联条目');
+    for(const id of record.related_ids||[]){
+      // The Mosuo waistband's cross-reference points to another piece of
+      // the same ensemble. It does not describe a separate pairing.
+      if(record.parent_id==='WW-MOS-001'&&id.startsWith('WW-MOS-001-'))continue;
+      if(id===record.parent_id)continue;
+      connect(href,assetPage(id),'关联条目','关联条目');
+    }
     for(const style of sourceStyles(bootstrap.data.nodes,record.id)){
       add(style.href,style.title,'component');
       connect(href,style.href,'节点样式','参考影像');
@@ -128,8 +134,11 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     if (record.region_parent_id) connect(href,assetPage(record.region_parent_id),'所属地区','下辖条目');
     for (const place of record.source?.places || (record.source?.regionHref ? [{href:record.source.regionHref,label:record.source.regionLabel}] : [])) {
       if (!place?.href||family&&place.href===family.source?.regionHref) continue;
-      if (!nodes.has(place.href)) add(place.href, place.label || place.href.split('/').pop(), 'region');
-      connect(href, place.href, '来源地域', '相关资料');
+      const sourceId=place.href.startsWith('#/asset/')&&place.href.slice(8);
+      const location=sourceId&&geography(sourceId)?.href||place.href;
+      if(!nodes.has(location))add(location,place.label||location.split('/').pop(),'region');
+      if(!nodes.get(href).edges.some(e=>e.href===location&&e.label==='所属地区'))
+        connect(href,location,'来源地域','相关资料');
     }
     if(family){
       connect(href,assetPage(family.id),'题材','题材');

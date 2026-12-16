@@ -7,7 +7,7 @@ import {bookMetadata} from './book-metadata.js';
 import {kamonVariantCode} from './pattern-code.js';
 import {patternDirectories,patternDirectory,directoryCover} from './pattern-directories.js';
 import {institutionReference} from './institution-reference.js';
-import {geography,recordHref,archiveCode} from './geography.js';
+import {geography,geographicId,recordHref,archiveCode} from './geography.js';
 import {peopleById} from './world-peoples.js';
 import {blackSilkDirectory,mountBlackSilkDirectory,kamonImageHref,kamonDirectoryHref,blackSilkPlate,selectedKamonVariant,kamonTags} from './black-silk.js';
 import {catalogText,indexNativeNames,languageRun} from './catalog-type.js';
@@ -462,11 +462,19 @@ export function createAssetPreview(data){
       rows.push(`<dt>${label}</dt><dd>${href?.startsWith('#/')?`<a href="${escape(href)}">${text}</a>`:text}</dd>`);
     }
     const places=source.places??[{href:source.regionHref,label:source.regionLabel}];
-    for(const place of places)if(place.href?.startsWith('#/')&&place.label)
-      field('地区',regionHeading(place.regionId||place.href.split('/').pop(),place.label),place.href);
+    const geo=geography(record.id);
+    const references=new Set();
+    if(geo?.mapReference)references.add(geo.mapReference);
+    for(const place of places)if(place.href?.startsWith('#/')&&place.label){
+      const id=place.regionId||geographicId(place.href)||place.href.split('/').pop();
+      const region=geography(id);
+      field('地区',regionHeading(id,place.label),region?.href||place.href);
+      if(region?.mapReference)references.add(region.mapReference);
+    }
+    for(const {country,id,label} of references)
+      field('行政区参照',label+' · '+id,'#/atlas?'+new URLSearchParams({country,region:id,focus:'1'}));
     if(source.branchHref?.startsWith('#/ethnic/')&&source.branchLabel)
       field('所属支系',ethnicHeading(source.branchHref.split('/').pop(),source.branchLabel),source.branchHref);
-    const geo=geography(record.id);
     if(geo){
       field('区域类型',geo.label);
       const parent=byId.get(record.region_parent_id);

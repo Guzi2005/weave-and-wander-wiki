@@ -19,7 +19,12 @@ function group(country,source,kind,slugs){
 group('440','LT','ethno','AUKSTAITIJA ZEMAITIJA SUVALKIJA DZUKIJA MINOR');
 for(const county of counties)register(county.id,'440','adm1',String(county.registerCode),{label:'行政县',county});
 group('100','BG','ethno','PIRIN SHOPSKA');
-group('100','BG','area','YAMBOL STARA-ZAGORA DUPNITSA');
+// 4DCulture uses Yambol as a geographical reference. Its description
+// of Tronska dress crosses several provinces in the Thracian area.
+register('WW-4DC-BG-YAMBOL','100','area','YAMBOL',{
+  mapReference:{country:'bulgaria',id:'BG-28',label:'扬博尔州',native:'Ямбол'}
+});
+group('100','BG','area','STARA-ZAGORA DUPNITSA');
 group('100','BG','place','CHIPROVTSI ZLATOGRAD-TOWN ZORNITSA INZOVO BOTEVGRAD KRUSHEVO KAMENETS MALOMIR MELNITSA');
 group('807','BG','place','GALICHNIK');
 group('276','DE','historical','LUSATIA SWABIA');

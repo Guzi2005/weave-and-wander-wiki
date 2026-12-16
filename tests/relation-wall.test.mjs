@@ -10,7 +10,7 @@ import {overviewGraph} from '../public/library/relation-overview.js';
 import {tabSections} from '../public/library/navigation-sections.js';
 import {clearance,outlinePoint} from '../public/library/relation-outline.js';
 
-test('摩梭套装以真实部件为中心连线，采用关系指向节点样式',()=>{
+test('摩梭套装指向五件部件，采用关系指向节点样式',()=>{
   const id='WW-MOS-001',main='#/asset/'+id;
   const records=['','-C01','-C02','-C03','-C04','-P01'].map(s=>({id:id+s}));
   const graph=new Map(records.map(r=>['#/asset/'+r.id,{href:'#/asset/'+r.id,edges:[]}]));
@@ -19,10 +19,37 @@ test('摩梭套装以真实部件为中心连线，采用关系指向节点样�
   assert.equal(model.total,5);
   const {layout,links}=arrange(model,920,'auto');
   assert.equal(layout,'扇形');
-  assert.equal(links.find(e=>e.from.href.endsWith('P01')).label,'手持');
-  assert.equal(links.find(e=>e.from.href.endsWith('C04')&&e.to.href===main).label,'穿戴');
+  const parts=links.filter(e=>e.from.href===main);
+  assert.equal(parts.length,5);
+  for(const e of parts)assert.equal(arrowFor(e.to,e.from).from.href,main);
+  assert.equal(parts.find(e=>e.to.href.endsWith('P01')).label,'手持');
+  assert.equal(parts.find(e=>e.to.href.endsWith('C04')).label,'穿戴');
   assert.deepEqual(links.filter(e=>e.label==='采用').map(e=>e.to.label).sort(),['双辫','腰带']);
   for(const n of model.nodes)assert.ok(Number.isFinite(n.x+n.y+n.r));
+});
+
+test('摩梭腰带的条目互引不产生与上衣的搭配关系',()=>{
+  const id='WW-MOS-001',records=[
+    {id,title:'摩梭套装',record_type:'ensemble'},
+    {id:id+'-C02',title:'外衣',record_type:'component',parent_id:id},
+    {id:id+'-C04',title:'白色腰带',record_type:'component',parent_id:id,related_ids:[id,id+'-C02']}
+  ];
+  const graph=buildRelations({data:{records}},[],undefined,[],undefined,undefined,undefined,illustrate);
+  const edges=graph.get('#/asset/'+id+'-C04').edges;
+  assert.ok(!edges.some(e=>e.href.endsWith('-C02')));
+  assert.equal(edges.filter(e=>e.href==='#/asset/'+id).length,1);
+});
+
+test('扬博尔来源与地域共用一个节点，以州界为地图参照',()=>{
+  const id='WW-4DC-BG-YAMBOL',title='扬博尔地区（Yambol）',href='#/region/world-100/area/yambol';
+  const records=[{id,title},{id:'WW-4DC-BG-FIG-18',title:'短衬衫',region_parent_id:id,
+    source:{places:[{href:'#/asset/'+id,label:title}]}}];
+  const graph=buildRelations({data:{records}});
+  assert.ok(!graph.has('#/asset/'+id));
+  assert.equal(graph.get('#/asset/WW-4DC-BG-FIG-18').edges.filter(e=>e.href===href).length,1);
+  const region=regionInfo(graph.get(href),title);
+  assert.equal(region.reference.id,'BG-28');
+  assert.deepEqual(region.lines,['扬博尔地区','Yambol','Ямбол']);
 });
 
 test('自动布局优先扇形，复杂图改用多层圆环，忽略本站收录边',()=>{
