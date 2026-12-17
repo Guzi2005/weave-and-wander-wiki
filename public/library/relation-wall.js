@@ -46,7 +46,14 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   const ribs=sectors.filter(s=>!fan&&!s.unpainted).map(sector=>{
     const {hub,members,start,outer,inward,label}=sector;
     const point=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];
-    const path=(sector.bands||[sector]).map(({inner,outer,start,span})=>{
+    const strips=sector.bands||[sector];
+    const pitch=bounds.layout==='圆环'&&bounds.ringPitch;
+    const path=strips.flatMap(band=>{
+      if(!pitch)return [band];
+      const count=Math.max(1,Math.round((band.outer-band.inner)/pitch));
+      const gap=pitch*.035;
+      return Array.from({length:count},(_,i)=>({...band,inner:band.inner+i*pitch+gap,outer:band.inner+(i+1)*pitch-gap}));
+    }).map(({inner,outer,start,span})=>{
       const arc=(r,forward)=>'A'+r+' '+r+' 0 '+Number(span>Math.PI)+' '+Number(forward)+' '+point(r,forward?start+span:start);
       return 'M'+point(inner,start)+'L'+point(outer,start)+arc(outer,true)+'L'+point(inner,start+span)+arc(inner,false)+'Z';
     }).join(' ');
@@ -116,15 +123,17 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   }
   function measureWords(words=nodes){
     lastScale=scale();
-    const compactKinds=new Set(nodes.filter(n=>n.compact).map(n=>n.kind));
+    // Geography directories and individual places render the same map glyph.
+    const displayKind=n=>n.region?'place':n.kind;
+    const compactKinds=new Set(nodes.filter(n=>n.compact).map(displayKind));
     for(const n of words)if(n.word){
-      const compact=compactKinds.has(n.kind);
+      const compact=compactKinds.has(displayKind(n));
       const font=Math.min(Math.max(8,19*lastScale),compact?Math.min(11,Math.max(10,11*lastScale)):Math.min(16,Math.max(11,18*lastScale)));
       n.word.style.fontSize=font/lastScale+'px';
       n.word.style.maxWidth=n.narrow&&bounds.layout!=='经典'?'5.8em':compact?'7.6em':n.catalog?(n.narrow?'9.6em':'15em'):Math.max(n.r*2,7.4*font/lastScale)+'px';
     }
     for(const n of words)if(n.word){
-      const unit=compactKinds.has(n.kind)?parseFloat(n.word.style.fontSize)/10:1/lastScale;
+      const unit=compactKinds.has(displayKind(n))?parseFloat(n.word.style.fontSize)/10:1/lastScale;
       // The right tab is outside the label's width and wrapping limit.
       // Reserve its footprint while keeping the label on the node anchor.
       n.tabWidth=!n.region&&n!==root&&n.expandable?parseFloat(getComputedStyle(n.word,'::after').width)||0:0;
@@ -144,7 +153,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     // Read all text metrics before changing any button dimensions.
     for(const n of words)if(n.word){
       const unit=n.measureUnit;
-      if(compactKinds.has(n.kind)&&n.region){
+      if(compactKinds.has(displayKind(n))&&n.region){
         n.b.style.setProperty('--place-toggle',13*unit+'px');
       }
       if(!n.region||n.geoHref||n.compact){
@@ -359,8 +368,8 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       n.startX=n.px;n.startY=n.py;n.startMag=n.mag;
 
     }
+    b.style.width=b.style.height=n.r*2+'px';
     if(!reuse){
-      b.style.width=b.style.height=n.r*2+'px';
       if(round&&(n.kind==='style'||n.art==='style'))b.classList.add('style-disc');
       const exempt=n.kind==='book'||n.kind==='books'||['model','logo'].includes(n.art);
       const fallback=()=>{

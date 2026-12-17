@@ -203,6 +203,25 @@ test('布里亚特雨具只直连支系，经支系到达蒙古族',()=>{
   assert.ok(!network.get(parent).edges.some(e=>e.href===rain));
 });
 
+test('圆环缩放后逐级展开仍沿用第一圈的宽度',()=>{
+  const root=group('region'),branches=new Map();
+  const draw=()=>neighborhood(index,root.href,{depth:2,branches});
+  let model=draw(),bounds=arrange(model,960,'ring');
+  const pitch=bounds.ringPitch;
+  assert.ok(pitch>0);
+  for(const [id,scale] of [['continent-142',1],['country-156',.54],['country-156-adm1',.28]]){
+    const key=group(id).href;
+    branches.set(key,true);
+    for(const n of model.nodes){n.px=n.x;n.py=n.y}
+    const next=draw();
+    bounds=growBranch(next,model,bounds,key,{x:480,y:310,width:960,height:620,scale});
+    const band=bounds.sectors.find(s=>s.hub.href===key);
+    const rows=new Set(band.members.map(n=>Math.round(Math.hypot(n.x,n.y))));
+    assert.ok(Math.abs((band.outer-band.inner)/rows.size-pitch)<.001);
+    model=next;
+  }
+});
+
 test('窄屏和宽屏的扇形首层与外层均按等半径圆弧排列',()=>{
   for(const width of [360,1440]){
     const root={href:'root',kind:'directory',children:[],depth:0,edges:[]};

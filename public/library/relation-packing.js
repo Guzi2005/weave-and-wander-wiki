@@ -83,7 +83,7 @@ function overlaps(a,b,pad){
 // Try short, broad fans and narrower multi-row alternatives. Concentric
 // bands can also start exactly beside an occupied arc, across the seam.
 export function packSector({origin,angle,inner,pitch,count,ring,fan,wide,blocks,protectedNodes,scale,score}){
-  const pad=10/scale,x=origin.x,y=origin.y;
+  const pad=ring?1:10/scale,x=origin.x,y=origin.y;
   const limit=Math.max(inner,...blocks.map(b=>(Math.hypot(b.x-x,b.y-y)+b.outer+pad*5)));
   const extent=Math.max(limit,...protectedNodes.map(n=>(Math.hypot(n.x-x,n.y-y)+n.r+pad)));
   const starts=new Set();
@@ -91,7 +91,7 @@ export function packSector({origin,angle,inner,pitch,count,ring,fan,wide,blocks,
   // A new lane begins beyond the last occupied edge, never halfway across it.
   if(ring){
     for(const b of blocks)if(b.inner>=inner&&b.outer-b.inner>=pitch-.01)starts.add(b.inner);
-    if(!starts.size)starts.add(inner);
+    starts.add(inner);
   }else starts.add(inner);
   // A small outward shift can fit a whole group without adding a sparse row.
   if(count>1&&!ring){
@@ -99,9 +99,13 @@ export function packSector({origin,angle,inner,pitch,count,ring,fan,wide,blocks,
     const fit=pitch/(2*Math.sin(arc/(2*count)))-pitch/2;
     if(fit>inner&&fit<inner+pitch*.5)starts.add(fit+.01);
   }
-  if(ring)for(const b of blocks)if(b.outer+pad>inner)starts.add(b.outer+pad);
-  if(!ring)for(let r=inner+pitch;r<extent;r+=pitch)starts.add(r);
-  starts.add(extent);
+  if(ring){
+    for(const b of blocks)if(b.outer+pad>=inner)starts.add(b.outer+pad);
+    starts.add(inner+Math.ceil((extent-inner)/pitch)*pitch+pad);
+  }else{
+    for(let r=inner+pitch;r<extent;r+=pitch)starts.add(r);
+    starts.add(extent);
+  }
   let best=Infinity,result;
   for(const radius of [...starts].sort((a,b)=>a-b)){
     if((radius-inner)*scale>=best)break;

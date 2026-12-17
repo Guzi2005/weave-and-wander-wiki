@@ -183,12 +183,13 @@ export function growBranch(model,previous,bounds,clicked,view){
       const directories=children.every(n=>n.kind==='directory');
       const compact=words&&(count>=9||(directories||radial&&width<500)&&count>=3);
       const gallery=!words&&count>=16&&children.every(n=>!n.catalog||n.kind==='image');
-      const pitch=ring&&directories?Math.max(110,134*scale):Math.max(...children.map(n=>2*n.r*scale+4),gallery?0:
+      const pitch=ring?bounds.ringPitch*scale:Math.max(...children.map(n=>2*n.r*scale+4),gallery?0:
         compact?(places?88:directories?98:74):Math.max(...dims.map(d=>Math.max(d.w*2,d.h*2)),44));
       const origin=ring?model.root:parent;
       const distance=Math.hypot(parent.x-origin.x,parent.y-origin.y);
       const close=radial&&children.every(n=>subordinate(arrowFor(parent,n).label));
-      const inner=(fan?Math.max(parent.r*scale+34,pitch*.92):
+      const inner=ring?bounds.firstRadius+(Math.round(distance/bounds.ringPitch-bounds.firstRadius/bounds.ringPitch)+.5)*bounds.ringPitch:
+        (fan?Math.max(parent.r*scale+34,pitch*.92):
         close?Math.max(parent.r*scale+7,pitch*.45):Math.max(base,pitch*.65))/scale+distance;
       const w=pitch*.46,h=w;
       const score=(a,b)=>{
@@ -248,12 +249,17 @@ export function growBranch(model,previous,bounds,clicked,view){
   }
   const left=Math.min(...occupied.map(q=>q.x-q.w)),right=Math.max(...occupied.map(q=>q.x+q.w));
   const top=Math.min(...occupied.map(q=>q.y-q.h)),bottom=Math.max(...occupied.map(q=>q.y+q.h));
-  return {layout:bounds.layout,crown:bounds.crown,links,sectors,anchors,fixed,view,cx:(left+right)/(2*scale),cy:(top+bottom)/(2*scale),
+  return {layout:bounds.layout,ringPitch:bounds.ringPitch,firstRadius:bounds.firstRadius,crown:bounds.crown,links,sectors,anchors,fixed,view,cx:(left+right)/(2*scale),cy:(top+bottom)/(2*scale),
     width:(right-left+24)/scale,height:(bottom-top+24)/scale};
 }
 
 export function arrange(model,width,mode,forces=defaultForces,previous){
-  return uniform(model,arrangeGraph(model,width,mode,forces,previous));
+  const bounds=uniform(model,arrangeGraph(model,width,mode,forces,previous));
+  if(bounds.layout==='圆环'){
+    bounds.ringPitch??=bounds.sectors[0]?.pitch||138;
+    bounds.firstRadius??=Math.min(...model.root.children.map(n=>Math.hypot(n.x,n.y)),bounds.ringPitch*1.5);
+  }
+  return bounds;
 }
 function arrangeGraph(model,width,mode,forces,previous){
   if(mode==='fan'){
@@ -270,7 +276,7 @@ function arrangeGraph(model,width,mode,forces,previous){
     const nodes=[root,...root.children],byHref=new Map(nodes.map(n=>[n.href,n]));
     const edges=model.edges.filter(e=>byHref.has(e.from.href)&&byHref.has(e.to.href))
       .map(e=>({...e,from:byHref.get(e.from.href),to:byHref.get(e.to.href)}));
-    const seed={root,nodes,edges},base=uniform(seed,layout(seed,width,mode,forces));
+    const seed={root,nodes,edges},base=arrange(seed,width,mode,forces);
     for(const n of nodes){n.px=n.x;n.py=n.y}
     const result=growBranch(model,seed,base,root.href,{x:width/2,y:width*.36,width,height:width*.72,scale:1});
     delete result.view;
@@ -413,6 +419,13 @@ function layout(model,width,mode,forces,previous){
     radii.push(radius);
     layers.push(sorted.splice(0,take));
   }
+  const ringPitch=!classic&&!fan?Math.max(root.catalog?138:112,pitch):0;
+  if(ringPitch){
+    // Zoom only changes the camera. All rows, including later branches,
+    // use one spacing in diagram coordinates.
+    const first=Math.max(start,...radii.map((r,i)=>r-i*ringPitch));
+    for(let i=0;i<radii.length;i++)radii[i]=first+i*ringPitch;
+  }
   const outer=radii.at(-1)||0,extent=Math.max(outer+size*.62,width/2);
   root.x=root.y=0;
   root.r=Math.min(size*.91,base*.47)*Math.max(.94,factor(root));
@@ -551,8 +564,8 @@ function layout(model,width,mode,forces,previous){
   const left=Math.min(...nodes.map(n=>n.x-margin(n))),right=Math.max(...nodes.map(n=>n.x+margin(n)));
   const top=Math.min(...nodes.map(n=>n.y-n.r)),bottom=Math.max(...nodes.map(n=>n.y+n.r));
   const w=Math.max(width,classic?0:extent*2,right-left+20);
-  const sectors=classic?[]:relationSectors(root,layers,links,fan);
-  return {links,sectors,width:w,height:bottom-top+32,cx:(left+right)/2,cy:(bottom+top)/2,layout:classic?'经典':fan?'扇形':'圆环'};
+  const sectors=classic?[]:relationSectors(root,layers,links,fan,ringPitch);
+  return {links,sectors,ringPitch,firstRadius:radii[0]||start,width:w,height:bottom-top+32,cx:(left+right)/2,cy:(bottom+top)/2,layout:classic?'经典':fan?'扇形':'圆环'};
 }
 
 function motifLayout(model,family,width,mode,forces){
@@ -632,7 +645,7 @@ export function sectorColor({label,members}){
   return 'hsl('+hash%360+' 34% 50%)';
 }
 
-function relationSectors(root,layers,links,fan){
+function relationSectors(root,layers,links,fan,ringPitch){
   const sectors=[],byNode=new Map();
   for(const edge of links){
     if(!edge.tree||edge.contact||edge.from.partOf===edge.to.href||edge.to.partOf===edge.from.href)continue;
@@ -664,8 +677,8 @@ function relationSectors(root,layers,links,fan){
       if(end<start)end+=Math.PI*2;
       if(whole){start=fan?Math.PI:-Math.PI;end=fan?2*Math.PI:Math.PI-.0001}
       const span=Math.min(Math.PI*2-.0001,end-start);
-      const inner=Math.max(root.r+8,Math.min(...members.map(n=>radius(n)-n.r-5)));
-      const outer=Math.max(...members.map(n=>radius(n)+n.r+5));
+      const inner=ringPitch?radius(members[0])-ringPitch/2:Math.max(root.r+8,Math.min(...members.map(n=>radius(n)-n.r-5)));
+      const outer=ringPitch?inner+ringPitch:Math.max(...members.map(n=>radius(n)+n.r+5));
       // Join only overlapping angular intervals in consecutive layers.
       const prior=sectors.find(s=>s.row===row-1&&s.key===key&&s.inward===inward&&
         [-2*Math.PI,0,2*Math.PI].some(shift=>Math.min(s.last.start+s.last.span,end+shift)>Math.max(s.last.start,start+shift)+.01));
@@ -731,7 +744,7 @@ function layoutDirectory({root,nodes,edges},width,forces,mode){
         }
       }
       const ribAngle=n.y>0?start+span:start;
-      sectors.push({hub:n,members:cards,packed:!group.names,inner,outer,start,span,ribAngle,inward:false,label:''});
+      sectors.push({hub:n,members:cards,packed:!group.names,inner,outer,start,span,pitch,ribAngle,inward:false,label:''});
     }
     for(const c of n.children){
       if(group?.set.has(c))continue;
