@@ -32,8 +32,41 @@ export function swatchThumbnail(payload) {
   return `<span class="xp-work-thumb" aria-hidden="true"><svg viewBox="0 0 ${columns} ${rows}" preserveAspectRatio="none">${cells}</svg></span>`;
 }
 
+// Keep navigation and fullscreen in the parent document, alongside the router.
+function mergeToolbar(hud,bar,buttons){
+  const doc=bar.ownerDocument;
+  const proxy=(selector,label)=>{
+    const target=hud.querySelector(selector);
+    const button=doc.createElement('button');
+    button.type='button';
+    button.className='sw-nav';
+    button.title=button.ariaLabel=target.ariaLabel||label;
+    if(label)button.textContent=label;
+    else button.append(target.querySelector('svg').cloneNode(true));
+    button.onclick=()=>target.click();
+    return button;
+  };
+  const back=proxy('.xp-back','←');
+  back.classList.add('sw-return');
+  const group=doc.createElement('div');
+  group.className='sw-group';
+  group.innerHTML='<button class="sw-nav sw-more" type="button" aria-label="更多操作" aria-expanded="false" aria-controls="sw-options">•••</button><div id="sw-options"></div>';
+  const toggle=group.firstElementChild;
+  const menu=group.lastElementChild;
+  menu.append(...buttons,proxy('.xp-hud-shelf','抽屉'),proxy('[data-action=fullscreen]'));
+  const close=()=>toggle.setAttribute('aria-expanded','false');
+  toggle.onclick=()=>toggle.setAttribute('aria-expanded',toggle.getAttribute('aria-expanded')!=='true');
+  menu.onclick=close;
+  doc.addEventListener('pointerdown',event=>{if(!group.contains(event.target))close()});
+  group.onfocusout=event=>{if(!group.contains(event.relatedTarget))close()};
+  group.onkeydown=event=>{if(event.key==='Escape'){close();toggle.focus()}};
+  bar.prepend(back);
+  bar.lastElementChild.before(group);
+  bar.dataset.unified='';
+  hud.hidden=true;
+}
+
 // The embedded tools retain ownership of their state and save handlers.
-// Mirror their controls into the workshop bar, including later disabled states.
 function bindToolbar(hud, iframe, original, signal, open){
   iframe.addEventListener('load',()=>{
     const doc=iframe.contentDocument;
@@ -44,12 +77,10 @@ function bindToolbar(hud, iframe, original, signal, open){
     connect();
     function connect(){
       const header=doc.querySelector(original?'header:has(input[maxlength="100"])':'body > header');
-      if(!header)return;
+      const bar=original && doc.querySelector('header:has(.gleaner-actions)');
+      if(!header || (original && !bar))return;
       ready.disconnect();
       if(original){
-        const css=doc.createElement('style');
-        css.textContent='div.border-dashed:has(>svg.lucide-plus){display:none!important}';
-        doc.head.append(css);
         doc.addEventListener('click',e=>{
           const add=e.target.closest('button[aria-label="添加图片"]');
           if(!add||!e.isTrusted)return;
@@ -59,8 +90,7 @@ function bindToolbar(hud, iframe, original, signal, open){
         const add=hud.querySelector('.wi-upload');
         add.onclick=()=>open(add);
       }
-      const actions=hud.querySelector('.sw-actions');
-      const feedback=hud.querySelector('.sw-feedback');
+      const feedback=original?hud.parentElement.querySelector('.xp-status'):hud.querySelector('.sw-feedback');
       const targets=original?[...header.querySelectorAll('button')]:
         ['png','download','save'].map(id=>doc.getElementById(id));
       const labels=original?['编辑颜色','存入抽屉']:['导出 PNG','导出 JSON','存入抽屉'];
@@ -74,7 +104,8 @@ function bindToolbar(hud, iframe, original, signal, open){
         btn.onclick=()=>target.click();
         return btn;
       });
-      actions.replaceChildren(...buttons);
+      if(original)mergeToolbar(hud,bar,buttons);
+      else hud.querySelector('.sw-actions').replaceChildren(...buttons);
       header.style.display='none';
       const sync=()=>{
         targets.forEach((target,i)=>{buttons[i].disabled=target.disabled;buttons[i].hidden=target.hidden});
@@ -103,8 +134,8 @@ export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceN
     editor = root.querySelector('[data-swatches-frame]');
     const hud=root.querySelector('.xp-hud');
     if(hud?.querySelector){
-      hud.querySelector('.xp-hud-caption').outerHTML=`
-        ${original?'':uploadButton}
+      if(!original)hud.querySelector('.xp-hud-caption').outerHTML=`
+        ${uploadButton}
         <div class="sw-actions"></div><span class="sw-feedback" role="status"></span>`;
       bindToolbar(hud,editor,original,signal,open);
     }
