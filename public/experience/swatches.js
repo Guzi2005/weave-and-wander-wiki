@@ -31,6 +31,51 @@ export function swatchThumbnail(payload) {
   return `<span class="xp-work-thumb" aria-hidden="true"><svg viewBox="0 0 ${columns} ${rows}" preserveAspectRatio="none">${cells}</svg></span>`;
 }
 
+// The embedded tools retain ownership of their state and save handlers.
+// Mirror their controls into the workshop bar, including later disabled states.
+function bindToolbar(hud, iframe, original, signal){
+  iframe.addEventListener('load',()=>{
+    const doc=iframe.contentDocument;
+    if(!doc)return;
+    const ready=new MutationObserver(connect);
+    ready.observe(doc.body,{childList:true,subtree:true});
+    signal?.addEventListener('abort',()=>ready.disconnect(),{once:true});
+    connect();
+    function connect(){
+      const header=doc.querySelector(original?'header:has(input[maxlength="100"])':'body > header');
+      if(!header)return;
+      ready.disconnect();
+      const actions=hud.querySelector('.sw-actions');
+      const feedback=hud.querySelector('.sw-feedback');
+      const targets=original?[...header.querySelectorAll('button')]:
+        ['file','png','download','save'].map(id=>doc.getElementById(id));
+      const labels=original?['编辑颜色','存入抽屉']:['打开图片','导出 PNG','导出 JSON','存入抽屉'];
+      const compact=original?['编辑','保存']:['打开','PNG','JSON','保存'];
+      const buttons=targets.map((target,i)=>{
+        const btn=document.createElement('button');
+        btn.type='button';
+        btn.title=labels[i];
+        btn.setAttribute('aria-label',labels[i]);
+        btn.innerHTML=`<span>${labels[i]}</span><span>${compact[i]}</span>`;
+        btn.onclick=()=>target.click();
+        return btn;
+      });
+      actions.replaceChildren(...buttons);
+      header.style.display='none';
+      const sync=()=>{
+        targets.forEach((target,i)=>{buttons[i].disabled=target.disabled;buttons[i].hidden=target.hidden&&target.id!=='file'});
+        const message=header.querySelector('[role=status]')?.textContent||'';
+        if(feedback.textContent!==message)feedback.textContent=message;
+      };
+      const observer=new MutationObserver(sync);
+      observer.observe(header,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','disabled']});
+      sync();
+      signal?.addEventListener('abort',()=>observer.disconnect(),{once:true});
+      iframe.contentWindow.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
+    }
+  },{signal});
+}
+
 export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceName, signal, notice, requestName = nameDrawing}) {
   let savedId = drawing, savedName;
   let referencePath = assetImagePath(sourceImage), referenceName = sourceName;
@@ -40,8 +85,18 @@ export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceN
     original = useOriginal;
     const folder = original ? '/experience/palettemaker/original/' : '/experience/palettemaker/';
     const title = '色彩分析';
-    frame(`<label class="xp-image-picker">从抽屉选图 <select data-shelf-image aria-label="从抽屉选图"><option value="">选择图片</option></select></label><iframe data-swatches-frame class="xp-cut-frame" src="${folder}?embed=1" title="${title}" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads"></iframe>`);
+    frame(`<iframe data-swatches-frame class="xp-cut-frame" src="${folder}?embed=1" title="${title}" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads"></iframe>`);
     editor = root.querySelector('[data-swatches-frame]');
+    const hud=root.querySelector('.xp-hud');
+    if(hud?.querySelector){
+      hud.querySelector('.xp-hud-caption').outerHTML=`
+        <label class="sw-picker" title="从抽屉选图">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 6"/></svg>
+          <span>抽屉选图</span><select data-shelf-image aria-label="从抽屉选图"><option value="">选择图片</option></select>
+        </label>
+        <div class="sw-actions"></div><span class="sw-feedback" role="status"></span>`;
+      bindToolbar(hud,editor,original,signal);
+    }
     const select=root.querySelector('[data-shelf-image]');
     try{
       const images=shelf.list().filter(row=>row.payload?.schema==='ww-wiki-image'&&assetImagePath(row.payload.path))
@@ -49,6 +104,7 @@ export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceN
 
       for(const row of images)select.add(new Option(row.name,row.id));
       select.disabled=!images.length;
+      if(!images.length&&select.parentElement)select.parentElement.title='抽屉里还没有图片';
       select.onchange=()=>{
         const row=images.find(row=>row.id===select.value);
         if(!row)return;
