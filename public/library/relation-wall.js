@@ -2,7 +2,7 @@ import {sectorColor} from './relation-layout.js';
 import {motion} from './relation-motion.js';
 import {lineIcon} from './line-icons.js';
 import {regionInfo} from './relation-region.js';
-import {silhouette,outlinePoint,clearance} from './relation-outline.js';
+import {silhouette,landSilhouette,outlinePoint,clearance} from './relation-outline.js';
 const icons={overview:'affiliate',ethnic:'users',category:'category',topic:'archive',book:'book-2',style:'hierarchy',component:'hanger',ensemble:'shirt',institutions:'building-arch',exhibitions:'photo',websites:'world',calendar:'calendar',image:'photo',pattern:'rosette',heritage:'library'};
 const tones={style:282,ethnic:335,region:155,topic:38,category:195,pattern:16};
 // Lift black ink before tinting, preserving the alpha of each plate.
@@ -19,9 +19,10 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   const parents=new Map(nodes.flatMap(n=>n.children.map(c=>[c,n])));
   let stopped=false,transition=!!before&&!reduced;
   const paper=svg('svg',{'aria-hidden':true,class:'kg-arrows'});
+  const foreground=svg('svg',{'aria-hidden':true,class:'kg-arrows kg-emphasis'});
   const caption=document.createElement('span');
   caption.className='kg-caption';
-  plane.replaceChildren(paper,caption);
+  plane.replaceChildren(paper,foreground,caption);
   const sectors=bounds.sectors||[],shared=new Map();
   const washes=svg('svg',{'aria-hidden':true,class:'kg-sectors'});
   plane.prepend(washes);
@@ -43,9 +44,12 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   const links=[...ribs,...bounds.links.filter(e=>!e.contact&&!e.orbit)].map(e=>{
     const g=svg('g'),arrow=svg('path'),text=svg('text');
     text.textContent=e.label.length>8?e.label.slice(0,7)+'…':e.label;
-    g.append(arrow);if(e.label)g.append(text);paper.append(g);
+    const shaft=svg('line',{stroke:'currentColor'});
+    // arrowFor suppresses the verb for parent-child and directory links.
+    const dashed=!e.label||/^(所属|下辖|上级|下级|隶属|从属|下设|属于|下属|所辖)/.test(e.label);
+    g.append(shaft,arrow);if(e.label)g.append(text);paper.append(g);
     const member=shared.get(e.from)?.hub===e.to?e.from:shared.get(e.to)?.hub===e.from?e.to:null;
-    return {...e,g,arrow,text,member};
+    return {...e,g,shaft,dashed,arrow,text,member};
   });
   let pinned,active,frame,lastScale,mapFrame,imageFrame;
   function schedulePaint(){
@@ -66,6 +70,11 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       n.tabWidth=!n.region&&n!==root&&n.expandable?parseFloat(getComputedStyle(n.word,'::after').width)||0:0;
       n.textWidth=n.word.offsetWidth+n.tabWidth+(n.region&&n.expandable?13*unit:0);
       n.textHeight=Math.max(n.word.offsetHeight,n.land?.clientHeight||0);
+      if(n.land){
+        const {width,height}=n.land.viewBox.baseVal;
+        n.landRadius=Math.min(n.land.clientWidth/width,n.land.clientHeight/height)*Math.max(width,height)/2;
+        n.landMask=n.landRadius?n.landOutline:null;
+      }
       if(n.tabWidth)n.shift=n.tabWidth/2;
       if(n.align){
         n.shift=n.align*(n.textWidth/2-(n.narrow?95:68));
@@ -90,7 +99,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     }
     const k=1/scale();
     const labels=[],lines=[];
-    for(const {from:a,to:b,arrow,g,text,member,sector,tip:endpoint,dx,dy,wash} of links){
+    for(const {from:a,to:b,shaft,dashed,arrow,g,text,member,sector,tip:endpoint,dx,dy,wash} of links){
       if(member&&active!==member){g.style.visibility='hidden';continue}
       if(sector){
         const hub=sector.concentric?root:sector.hub;
@@ -102,9 +111,10 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       const A=outlinePoint(a),B=outlinePoint(b);
       // Align the incoming edge with the inner end of a menu label.
       // A centre-to-centre ray would pass through its closer siblings.
-      if(b.align)B.x+=b.shift-b.align*b.textWidth*b.mag/2;
+      if(b.align&&!b.landMask)B.x+=b.shift-b.align*b.textWidth*b.mag/2;
       const angle=Math.atan2(B.y-A.y,B.x-A.x),u=Math.cos(angle),v=Math.sin(angle);
-      const start=clearance(a,u,v)+2*k,end=(b.align?0:clearance(b,-u,-v))+2*k;
+      const start=clearance(a,u,v)+(a.landMask?.5:2)*k;
+      const end=(b.align&&!b.landMask?0:clearance(b,-u,-v))+(b.landMask?.5:2)*k;
       const l=Math.hypot(B.x-A.x,B.y-A.y)-start-end;
       g.style.visibility=l>2*k?'visible':'hidden';
       if(l<=2*k)continue;
@@ -113,11 +123,11 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       const hot=g.classList.contains('hot');
       const t=(hot?.65:.43)*k,tip=Math.min(6*k,l*.46),wing=tip*.41;
       lines.push({x,y,u,v,l});
-      if(!hot){
-        arrow.setAttribute('d',`M0 ${-t}H${l}V${t}H0Z`);
-        continue;
-      }
-      arrow.setAttribute('d',`M0 ${-t}H${l-tip}V${-wing}L${l} 0L${l-tip} ${wing}V${t}H0Z`);
+      shaft.setAttribute('x2',hot?l-tip:l);
+      shaft.setAttribute('stroke-width',2*t);
+      if(dashed)shaft.setAttribute('stroke-dasharray',4*k+' '+3*k);
+      arrow.setAttribute('d',hot?`M${l-tip} ${-wing}L${l} 0L${l-tip} ${wing}Z`:'');
+      if(!hot)continue;
       const verb=text.textContent;
       if(!verb)continue;
       const half=5*Math.min(verb.length,8)*k;
@@ -221,13 +231,14 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       if(on){bright.add(a);bright.add(b)}
       g.classList.toggle('hot',on);
       g.style.opacity=on||!n?'1':central?'.85':'.48';
-      if(on)paper.append(g);
+      const layer=on?foreground:paper;
+      if(g.parentNode!==layer)layer.append(g);
     }
     caption.textContent=n&&!n.word?label(n):'';
     caption.classList.toggle('raised',!!n&&!n.word);
     for(const q of nodes){
       q.b.style.opacity=n&&!bright.has(q)?'.34':'1';
-      q.b.style.zIndex=q===n?'3':q===root?'2':'1';
+      q.b.style.zIndex=q===n?'4':bright.has(q)?'3':'1';
       q.target=q===n&&q!==root?1.08:1;
     }
     wake();
@@ -277,6 +288,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       b.classList.add('kg-word');
       n.region=!!region;
       b.classList.add(region?'kg-place':n.kind==='ethnic'?'kg-people':'kg-directory');
+      if(region?.ethnographic)b.classList.add('kg-ethnographic');
       if(region?.shape)region.shape().then(d=>{
         if(!d||stopped||!word.isConnected)return;
         const map=svg('svg',{'aria-hidden':true,class:'kg-land'});
@@ -285,6 +297,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
         const {x,y,width,height}=path.getBBox();
         if(!width||!height){map.remove();return}
         map.setAttribute('viewBox',[x,y,width,height].join(' '));
+        n.landOutline=landSilhouette(d,{x,y,width,height});
         n.land=map;
         if(!mapFrame)mapFrame=requestAnimationFrame(()=>{
           mapFrame=0;

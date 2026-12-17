@@ -5,6 +5,17 @@ import {mediaKey} from './image-library.js';
 import {braidCover} from './braid-catalog.js';
 
 // Presentation metadata stays out of the editable catalogue.
+// Keep facet indexes available for search and cataloguing, outside the interactive graph.
+const attributes=new Set(['chinaYear','chinaProject','chinaGroup','chinaCategory']);
+export function illustrateEntries(graph,data,resources){
+  const nodes=illustrate(graph,data,resources);
+  for(const [href,n] of nodes){
+    if(attributes.has(n.kind)||href.startsWith('#/atlas/category/')||href==='#/culture/topic-unassigned')nodes.delete(href);
+  }
+  for(const n of nodes.values())n.edges=n.edges.filter(e=>nodes.has(e.href));
+  return nodes;
+}
+
 export function illustrate(graph,data,resources){
   function add(href,label,kind,cover,art){
     if(!graph.has(href))graph.set(href,{href,label,kind,edges:[]});

@@ -632,8 +632,7 @@ async function route() {
   if(!libraryPath)projectLibrary?.leave();
   const dispatch = async () => {
     if(pathPart==='/culture/topic-costume-books'){
-      projectLibrary?.leave();setNavCurrent('research');document.title='404 · W&W Wiki';
-      view.replaceChildren(el('h1',{text:'404 · 页面未找到'}),el('a',{href:'#/research/books',text:'前往图书画册'}));return;
+      location.replace('#/research/books');return;
     }
     if(pathPart==='/admin/reviews'){
       document.title='待验收 · W&W Wiki';

@@ -1,7 +1,7 @@
 import {bookLinkTitle} from './book-link-title.js';
 import {breadcrumb} from './breadcrumb.js';
 import {overviewGraph} from './relation-overview.js';
-import {illustrate} from './relation-art.js';
+import {illustrateEntries as illustrate} from './relation-art.js';
 import {graphFinder} from './relation-search.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
 import {loadChinaCatalog} from './ich/china-catalog-loader.js';

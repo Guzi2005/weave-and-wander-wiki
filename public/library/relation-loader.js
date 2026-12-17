@@ -1,4 +1,4 @@
-import {illustrate} from './relation-art.js';
+import {illustrateEntries as illustrate} from './relation-art.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
 import {loadChinaCatalog} from './ich/china-catalog-loader.js';
 import {loadEthnoRegions} from './ethno-regions.js';

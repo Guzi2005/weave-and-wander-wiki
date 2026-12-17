@@ -5,12 +5,41 @@ import {regionInfo} from '../public/library/relation-region.js';
 import {buildRelations} from '../public/library/relations.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {illustrate,arrowFor} from '../public/library/relation-art.js';
+import {illustrate,illustrateEntries,arrowFor} from '../public/library/relation-art.js';
 import {neighborhood} from '../public/library/relation-neighborhood.js';
 import {arrange,sectorColor,growBranch} from '../public/library/relation-layout.js';
 import {overviewGraph} from '../public/library/relation-overview.js';
 import {tabSections} from '../public/library/navigation-sections.js';
 import {clearance,outlinePoint} from '../public/library/relation-outline.js';
+
+test('地域箭头使用剪影的实际半径和偏移，不使用地名矩形',()=>{
+  const mask=new Uint8Array(96*96);
+  mask.fill(1,48*96+30,48*96+60);
+  const n={word:true,textWidth:200,textHeight:60,px:10,py:20,shift:5,mag:2,
+    landMask:{mask,x:0,y:0},landRadius:24};
+  assert.deepEqual(outlinePoint(n),{x:15,y:20,r:48});
+  assert.ok(Math.abs(clearance(n,1,0)-12)<1);
+  assert.ok(Math.abs(clearance(n,-1,0)-18)<1);
+  assert.equal(regionInfo({kind:'region',href:'#/region/world-440/ethno/aukstaitija'},'奥克施泰蒂亚').ethnographic,true);
+  assert.equal(regionInfo({kind:'ethnoRegion',href:'#/region/ethno/huabei',regionLevel:'macro'},'华北地区').ethnographic,false);
+});
+
+test('交互图谱只保留真实图书栏目，排除筛选属性及指向它们的边',()=>{
+  const records=[{id:'WW-BIB-TEST',title:'书',collection_id:'costume_books'}];
+  const graph=buildRelations({data:{records}});
+  const book=graph.get('#/asset/WW-BIB-TEST');
+  const hidden=['chinaYear','chinaGroup','chinaProject','chinaCategory','category'];
+  for(const kind of hidden){
+    const href='#/atlas/'+(kind==='category'?'category/tag':kind);
+    graph.set(href,{href,kind,edges:[]});
+    book.edges.push({href,label:'属性'});
+  }
+  const nodes=illustrateEntries(graph,{records},[]);
+  assert.equal(nodes.get('#/research/books').label,'图书画册');
+  assert.deepEqual(book.edges.map(e=>e.label),['所属栏目']);
+  assert.ok([...nodes.values()].every(n=>!n.kind.startsWith('china')&&!n.href.startsWith('#/atlas/category/')));
+  assert.ok([...nodes.values()].some(n=>n.kind==='category')); // 独立的服饰类别条目
+});
 
 test('摩梭五件部件围绕套装，不画连线，采用关系仍指向节点样式',()=>{
   const id='WW-MOS-001',main='#/asset/'+id;

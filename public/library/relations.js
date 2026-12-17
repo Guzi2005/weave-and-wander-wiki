@@ -47,7 +47,9 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   }
 
   for (const record of records) add(assetPage(record.id), record.title, recordKind(record));
-  for (const topic of topics) add(topicRoute(topic.id),topic.name,'topic');
+  // The legacy book topic shares its URL with the real books directory below.
+  const graphTopics=topics.filter(t=>t.id!=='topic-costume-books');
+  for (const topic of graphTopics) add(topicRoute(topic.id),topic.name,'topic');
   // 词表里预留的空分类（如「鲁哈巴」）没有任何记录，也没有任何研究资料引用，
   // 加进图里只会变成永远连不上边的孤岛；但被研究资料引用的分面必须保留，
   // 否则资料指向的地域分面会连不上，资料自己也少一条边。
@@ -162,7 +164,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     if (source) connect(assetPage(record.id),assetPage(source),'资料来源','被引用于');
   }
 
-  for (const topic of topics) {
+  for (const topic of graphTopics) {
     const href = topicRoute(topic.id);
     for (const record of recordsForTopic(bootstrap.data,topics,topic.id,edits))
       connect(href,assetPage(record.id),'专题条目','所属专题');

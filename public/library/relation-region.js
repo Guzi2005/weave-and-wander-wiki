@@ -53,7 +53,7 @@ async function worldPath(country){
 // Resolve only the exact place. A country outline would misidentify its settlements.
 export function regionInfo(node,title){
   if(!kinds.has(node.kind))return;
-  if(node.shapeLayer)return {lines:[title,...(node.alternateNames||[])],
+  if(node.shapeLayer)return {lines:[title,...(node.alternateNames||[])],ethnographic:/(-ethnography|latvia-lands)$/.test(node.shapeLayer),
     shape:()=>featurePath(layer(node.shapeLayer),'id',node.shapeId)};
   if(node.members&&!node.geoHref)return {lines:[title]};
   if(node.geoHref)node={...node,href:node.geoHref};
@@ -102,5 +102,6 @@ export function regionInfo(node,title){
     }
   }
   const lines=[main,english||names.en[key],names.native[key],...local,parts?.[2],...(node.alternateNames||[])];
-  return {lines:[...new Set(lines.filter(Boolean))],shape,reference};
+  const ethnographic=node.regionLevel!=='macro'&&(node.kind==='ethnoRegion'||id==='ethno'||type==='ethno');
+  return {lines:[...new Set(lines.filter(Boolean))],shape,reference,ethnographic};
 }
