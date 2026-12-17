@@ -23,8 +23,8 @@ import {createShelf} from './shelf-store.js';
 import {profileRadius,effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,parsePalette,paintLayer,layerRanges,exportSkirtSvg,referenceSkirt} from './skirt-model.js';
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
-  'material-lab':'folk-material',swatches:'folk-swatches',plaid:'folk-plaid',palette:'folk-stripes',
-  beads:'folk-strand',aigala:'folk-aigala',woodblock:'folk-stamp',palm:'folk-palm',
+  'material-lab':'folk-material',swatches:'folk-swatches',plaid:'folk-tartan-boy',palette:'folk-stripes',
+  beads:'folk-strand','beads?preset=weave':'folk-sylianka-girl',aigala:'folk-aigala',woodblock:'folk-stamp',palm:'folk-palm',
   shelf:'folk-drawer',cut:'cut-print',skirt:'folk-dance-poster'
 };
 const icon=name=>name==='sansheng'
@@ -58,8 +58,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   function home(){
     const recent=entries().filter(editable).sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,3);
     const tool=(key,title,desc,metaTitle)=>{
-      const art=key==='beads?preset=weave'?'<img src="/experience/icons/sylianka.svg" alt="">':
-      key==='skirt'?'<picture><source media="(prefers-reduced-motion: no-preference)" srcset="/experience/icons/folk-dance.webp"><img src="/experience/icons/folk-dance-poster.webp" alt=""></picture>':icon(key);
+      const art=key==='skirt'?'<picture><source media="(prefers-reduced-motion: no-preference)" srcset="/experience/icons/folk-dance.webp"><img src="/experience/icons/folk-dance-poster.webp" alt=""></picture>':icon(key);
       const meta=metaTitle!==undefined?` title="${escape(metaTitle)}" aria-label="${escape(metaTitle)}"`:'';
       const link=`<a class="xp-app ws-link" href="${key==='palm'?'/experience/palm/':'#/experience/'+key}"${meta}>${art}<span>${title}</span><small>${desc}</small></a>`;
       return key==='cut'?`<div class="xp-credited-tool">${link}<a class="xp-art-credit" href="${yanchuan.href}" aria-label="图源 小红书 ${yanchuan.studio}（${yanchuan.account}），查看${yanchuan.title}词条">图源 <img src="/experience/icons/xiaohongshu.png" alt="小红书" width="16" height="16"> <strong>${yanchuan.studio}</strong>（${yanchuan.account}）</a></div>`:link;
