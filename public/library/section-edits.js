@@ -190,16 +190,18 @@ export async function mountSectionEdits(view,canEdit){
     if(!/^#\/(asset|record|research|culture|atlas|guide|tag|region|ethnic|topic|entry)(\/|$)/.test(route))return;
     if(canEdit)for(const book of view.querySelectorAll('.ap-book-overview[data-book-id]')){
       if(mounted.has(book))continue;
-      const bar=book.closest('article')?.querySelector('.ap-downloads')||view.querySelector('.ap-downloads');
+      const zoom=book.querySelector('.ap-stage [data-expand-media="image"]');
+      const bar=zoom?.parentElement||book.closest('article')?.querySelector('.ap-downloads')||view.querySelector('.ap-downloads');
       if(!bar)continue;
       mounted.add(book);
       const link=document.createElement('a');
       link.href='/admin-book.html?book='+encodeURIComponent(book.dataset.bookId);
-      link.className='ap-download-icon';
+      link.className=zoom?'ap-expand ap-edit-cover':'ap-download-icon';
       link.title='编辑封面';
       link.setAttribute('aria-label',link.title);
       link.innerHTML=lineIcon('scissors');
-      bar.append(link);
+      if(zoom)zoom.before(link);
+      else bar.append(link);
     }
     let changed=false;
     let leadIndex=0;

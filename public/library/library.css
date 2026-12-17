@@ -675,6 +675,7 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-book-credit{display:inline-block;max-width:100%;vertical-align:top}
 .ap-image-controls [data-shelf-feedback]:empty{display:none}
 
+.ap-book-overview .ap-edit-cover{margin-bottom:42px;cursor:pointer;text-decoration:none}
 @media(hover:hover){.ap-book-overview .ap-stage:not(:hover):not(:focus-within) .ap-expand{opacity:0;pointer-events:none}}
 .ap-book-contents>summary{cursor:pointer;font:500 1.15rem var(--serif)}
 .ap-contents-columns{margin-top:.8rem}

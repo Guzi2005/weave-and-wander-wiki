@@ -322,6 +322,7 @@ function setImage(image, saved) {
   state.original=saved?.original;
   state.anchors=saved?.anchors || [[0,0],[w,0],[w,h],[0,h]];
   configure(saved?.options);
+  $('#stage').style.setProperty('--source-ratio',w/h);
   $('#stage').hidden = false;
   for (const id of ['auto', 'reset', 'clear']) $('#' + id).disabled = false;
   redraw();
@@ -587,6 +588,40 @@ $('#again').onclick = () => {
   $('#entry').hidden = false;
 };
 
+// 独立编辑时复用新建书目的画布、控件和表单事件。
+function mountCoverWorkspace(title) {
+  const layout = $('#cover-workspace').content.cloneNode(true);
+  const slot = selector => layout.querySelector(selector);
+  slot('.bk-book-name').textContent = title;
+  slot('.bk-book-name').title = title;
+  slot('.bk-app-bar').append($('#entry .bk-actions'));
+  slot('.bk-status').append($('#readout'), $('.bk-section:has(#cover-title) > .bk-hint'));
+  const toolbar = $('.bk-toolbar');
+  const caption = document.createElement('strong');
+  caption.textContent = '原图';
+  toolbar.prepend(caption);
+  slot('.bk-original').prepend(toolbar);
+  slot('.bk-fit').append($('#stage'), fileInput);
+  slot('.bk-proof').append(previewSlot);
+  const controls = $('#corrections');
+  for (const [first, reset, label] of [
+    ['rectify','reset-perspective',''], ['stretchY','reset-stretch','比例'], ['brightness','neutral','颜色']
+  ]) {
+    const heading = document.createElement('div');
+    heading.className = 'bk-group-title';
+    const row = $('#'+first).parentElement;
+    row.before(heading);
+    if (label) heading.textContent = label;
+    else heading.append(row);
+    heading.append($('#'+reset));
+  }
+  slot('.bk-inspector').append(controls, $('#entry').elements.coverNote.parentElement);
+  coverArea.replaceChildren(layout, $('#form-error'));
+  $('#entry').prepend(coverArea);
+  $('#cover-title').closest('section').hidden = true;
+  document.body.classList.add('bk-editor');
+}
+
 /* ---------- 启动 ---------- */
 
 try {
@@ -619,6 +654,7 @@ try {
           setImage(image,saved);
         }catch{fail('原图读取失败，请重新上传封面。');}
       }
+      mountCoverWorkspace(book.title);
     }else addContributor('著者', '');
     $('#entry').hidden = false;
   }

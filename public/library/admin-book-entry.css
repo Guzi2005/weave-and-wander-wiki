@@ -161,3 +161,121 @@
 .bk-preview #corrections input[type=range] {flex:1;min-width:0;margin:0;padding:0;accent-color:var(--indigo);}
 .bk-preview :is(#reset-stretch, #reset-perspective) {margin-bottom:.65rem;}
 .bk-preview #corrections output {width:3.5rem;text-align:right;font-variant-numeric:tabular-nums;}
+
+/* 单本封面工作台，顶部工具栏与色彩分析共用视觉规格。 */
+body.bk-editor {
+  margin:0; padding:0; height:100dvh; overflow:hidden;
+  background:#121212; color:#eee; font:14px/1.45 var(--sans);
+}
+.bk-editor > .site-header, .bk-editor :is(.index-heading,#notice) { display:none; }
+.bk-editor .bk-workbench, .bk-editor #entry {
+  width:100%; max-width:none; height:100%; padding:0; margin:0;
+}
+.bk-editor .bk-cover {
+  height:100%; position:relative; gap:0; align-items:stretch;
+  grid-template:48px minmax(0,1fr) / minmax(0,1fr) clamp(290px,23vw,360px);
+}
+.bk-app-bar {
+  grid-column:1/-1; display:flex; align-items:center; gap:14px;
+  background:#fff; color:#242424; padding:0 14px;
+}
+.bk-app-bar h1 { margin:0; font:600 15px var(--sans); letter-spacing:0; white-space:nowrap; }
+.bk-book-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#666; }
+.bk-app-bar .bk-actions { margin:0 0 0 auto; gap:5px; flex:none; }
+.bk-editor .bk-app-bar .btn {
+  display:inline-flex; align-items:center; padding:0 12px; min-height:34px;
+  font:14px var(--sans); color:#242424; border:0; background:transparent;
+  border-radius:6px; text-decoration:none;
+}
+.bk-editor .bk-app-bar .btn:hover { background:#f0f0ee; }
+.bk-editor .bk-app-bar .primary { background:#181818; color:white; }
+.bk-editor .bk-app-bar .primary:hover { background:#383838; }
+.bk-editor :is(a,button,input):focus-visible { outline:2px solid #63bea9; outline-offset:1px; }
+.bk-canvases {
+  display:grid; grid-template: minmax(0,1fr) auto / repeat(2,minmax(0,1fr));
+  background:#121212;
+}
+.bk-original,.bk-proof {
+  display:grid; grid-template:48px minmax(0,1fr) / minmax(0,1fr);
+  padding:0 18px 16px;
+}
+.bk-proof { background:#191919; }
+.bk-proof strong { align-self:center; }
+.bk-editor .bk-toolbar { border:0; padding:0; gap:2px; }
+.bk-toolbar strong { margin-right:auto; }
+.bk-editor .bk-icon-btn { color:#eee; border:0; border-radius:5px; }
+.bk-editor .bk-icon-btn:disabled { opacity:.35; }
+.bk-editor .bk-icon-btn:enabled:hover { background:#404040; }
+.bk-fit,.bk-proof .bk-preview-slot {
+  display:grid; place-items:center; container-type:size; min-height:0;
+  padding:0; margin:0; border:0; background:none;
+}
+.bk-fit label { margin:0; cursor:pointer; color:#ccc; border:1px dashed #666; padding:12px; }
+.bk-fit:has(#stage:not([hidden])) label { display:none; }
+.bk-fit .bk-stage {
+  margin:0; border:0; width:min(100cqw, calc(100cqh * var(--source-ratio)));
+  aspect-ratio:var(--source-ratio);
+}
+.bk-editor .bk-handle { width:16px; height:16px; margin:-8px 0 0 -8px; }
+.bk-proof canvas { width:100cqw; height:100cqh; max-height:none; object-fit:contain; }
+.bk-proof .bk-empty { background:none; color:#aaa; }
+.bk-status {
+  grid-column:1/-1; display:flex; flex-wrap:wrap; justify-content:space-between;
+  gap:4px 16px; padding:10px 18px; border-top:1px solid #ffffff19;
+}
+.bk-status :is(.bk-readout,.bk-hint),.bk-inspector .bk-hint { margin:0; color:#aaa; font-size:12px; }
+.bk-inspector {
+  overflow:auto; overscroll-behavior:contain; color-scheme:dark;
+  background:#212121; padding:0 18px 16px; border-left:1px solid #ffffff12;
+}
+.bk-inspector fieldset { margin:0; padding:0; border:0; min-width:0; }
+.bk-inspector label,.bk-group-title {
+  display:flex; align-items:center; gap:10px; color:#ddd; margin:0; font:13px var(--sans);
+  min-height:clamp(32px,5dvh,46px);
+}
+.bk-group-title,.bk-inspector > label {
+  border-top:1px solid #ffffff1c; margin-top:12px; padding-top:10px;
+  color:white; font-weight:600; justify-content:space-between;
+}
+.bk-group-title:first-child { border:none; margin-top:0; }
+.bk-group-title label { font-weight:inherit; color:inherit; }
+.bk-group-title .bk-add { margin:0; padding:5px; border:0; color:#bbb; font-size:12px; border-radius:4px; }
+.bk-group-title .bk-add:hover { background:#ffffff18; color:white; }
+.bk-inspector input[type=checkbox] { margin:0; accent-color:#90d4c4; }
+.bk-inspector #corrections input[type=range] {
+  flex:1; min-width:0; margin:0; padding:0; background:none; border:0; accent-color:#90d4c4;
+}
+.bk-inspector #corrections label:has(input[type=range]) {
+  display:grid; grid-template-columns:4em minmax(0,1fr) 3.1em;
+}
+.bk-inspector output { width:3.1em; text-align:right; font-variant-numeric:tabular-nums; }
+.bk-inspector > label { display:block; line-height:2; }
+.bk-inspector input[type=text] {
+  background:#171717; border:1px solid #444; border-radius:5px; color:white; font-size:13px;
+}
+.bk-editor #form-error {
+  position:absolute; top:48px; left:50%; transform:translateX(-50%); width:max-content;
+  max-width:90%; padding:8px 14px; background:#fff1ee; color:#922e22; border-radius:5px;
+}
+@media(max-width:880px) and (orientation:portrait), (max-width:575px) {
+  .bk-editor .bk-cover { grid-template:44px minmax(0,1fr) min(57dvh,458px) / minmax(0,1fr); }
+  .bk-app-bar { padding:0 8px; gap:8px; }
+  .bk-editor .bk-app-bar .btn { font-size:13px; padding:0 8px; }
+  .bk-status { padding:4px 10px; justify-content:center; }
+  .bk-status .bk-hint { display:none; }
+  .bk-inspector { border:0; padding:0 14px 14px; }
+  .bk-inspector label,.bk-group-title { min-height:32px; }
+  .bk-group-title,.bk-inspector > label { margin-top:6px; padding-top:4px; }
+  .bk-inspector > label { display:flex; }
+  .bk-inspector input[type=text] { flex:1; min-width:0; padding:6px; margin:0; }
+}
+@media(min-width:576px) and (max-width:760px) and (orientation:landscape) {
+  .bk-editor .bk-cover { grid-template-columns:minmax(0,1fr) 250px; }
+  .bk-inspector { padding-inline:10px; }
+}
+@media(max-width:760px), (max-height:480px) {
+  .bk-original,.bk-proof { padding:0 12px 12px; grid-template-rows:40px minmax(0,1fr); }
+  .bk-toolbar strong,.bk-status .bk-hint { display:none; }
+  .bk-editor .bk-toolbar { justify-content:space-between; gap:0; }
+  .bk-status { padding:4px 10px; }
+}
