@@ -18,10 +18,10 @@ export function beadSymbol(color,id,form,finish){
   <path d="M-.32 -.19Q-.24 -.34 .08 -.31" stroke="white" stroke-width=".069" opacity="${finish==='satin'?.17:.63}" fill="none" stroke-linecap="round"/>
   ${round?'':'<path d="M-.46 0h.11M.35 0h.11" stroke="#372623" stroke-width=".12" opacity=".33" stroke-linecap="round"/>'}</g>`;
 }
-export function weaveArt(d,g,{guide=false,chart=false,empty=false,prefix='bw'}={}){
+export function weaveArt(d,g,{underlay=false,guide=false,chart=false,empty=false,prefix='bw'}={}){
   const wire=g.links.map(({a,b})=>line(a,b)).join('')+g.attachments.map(([a,b])=>line(a,b)).join('');
   const metal=d.metal,link=d.palette[d.link];
-  const defs=chart?'':d.palette.map((color,i)=>beadSymbol(color,prefix+i,d.form,d.finish)).join('');
+  const defs=chart||underlay?'':d.palette.map((color,i)=>beadSymbol(color,prefix+i,d.form,d.finish)).join('');
   const tubes=g.links.filter(t=>t.tube).map(({a,b})=>{
     const x=b.x-a.x,y=b.y-a.y,len=f(Math.hypot(x,y)-.74);
     return `<g transform="translate(${pt(a)}) rotate(${f(Math.atan2(y,x)*180/Math.PI)})"><rect x=".37" y="-.23" rx=".075" width="${len}" height=".46" fill="${link}" stroke="${tint(link,-.28)}" stroke-width=".04"/><path d="M.4 -.11h${len-.08}" stroke="white" opacity=".48" stroke-width=".065"/></g>`;
@@ -30,6 +30,7 @@ export function weaveArt(d,g,{guide=false,chart=false,empty=false,prefix='bw'}={
   const beads=g.sites.concat(g.insets).map(p=>{
     if(!p)return '';
     if(p.slot<0)return empty?`<circle cx="${f(p.x)}" cy="${f(p.y)}" r=".118" fill="#7d8273" opacity=".46"/>`:'';
+    if(underlay)return '';
     if(chart){
       const c=d.palette[p.slot],light=c.slice(1).match(/../g).reduce((v,x,i)=>v+parseInt(x,16)*[.3,.59,.11][i],0)>153;
       return `<g transform="${turn(p)}"><rect x="-.49" y="-.49" width=".98" height=".98" rx=".18" fill="${c}" stroke="#76726b" stroke-width=".026"/><text y=".21" font-family="sans-serif" font-size=".6" text-anchor="middle" fill="${light?'#222':'white'}">${String.fromCharCode(p.slot+65)}</text></g>`;

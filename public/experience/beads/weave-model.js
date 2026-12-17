@@ -2,7 +2,7 @@
 // pattern sheet and material counts. A dot is an empty site, not white glass.
 export const pieces={band:'手链',ear:'耳饰',collar:'项圈',pin:'别针'};
 export const grids={loom:'齐排',brick:'错排',cross:'四珠环',net:'管珠网',lace:'菱形珠网'};
-export const finishes={glass:'亮面',satin:'哑光',metal:'金属'};
+export const finishes={glass:'玻璃',satin:'哑光陶瓷',metal:'金属',pearl:'珍珠',stone:'玉石',amber:'琥珀',wood:'木质'};
 export const forms={seed:'米珠',round:'圆珠',square:'方珠'};
 export const slots='0123456789abcdef';
 const palette=['#faf1db','#168f98','#17333e','#cd3255','#d29a48','#619257','#8e5135','#6d9aca'];

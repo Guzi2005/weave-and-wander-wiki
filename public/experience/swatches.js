@@ -1,3 +1,4 @@
+import {imagePicker,uploadButton} from './image-picker.js';
 import {assetImagePath} from '../library/asset-color-source.js';
 import {nameDrawing} from './drawing-name.js';
 
@@ -33,7 +34,7 @@ export function swatchThumbnail(payload) {
 
 // The embedded tools retain ownership of their state and save handlers.
 // Mirror their controls into the workshop bar, including later disabled states.
-function bindToolbar(hud, iframe, original, signal){
+function bindToolbar(hud, iframe, original, signal, open){
   iframe.addEventListener('load',()=>{
     const doc=iframe.contentDocument;
     if(!doc)return;
@@ -45,12 +46,25 @@ function bindToolbar(hud, iframe, original, signal){
       const header=doc.querySelector(original?'header:has(input[maxlength="100"])':'body > header');
       if(!header)return;
       ready.disconnect();
+      if(original){
+        const css=doc.createElement('style');
+        css.textContent='div.border-dashed:has(>svg.lucide-plus){display:none!important}';
+        doc.head.append(css);
+        doc.addEventListener('click',e=>{
+          const add=e.target.closest('button[aria-label="添加图片"]');
+          if(!add||!e.isTrusted)return;
+          e.preventDefault();e.stopPropagation();open(add,iframe);
+        },true);
+      }else{
+        const add=hud.querySelector('.wi-upload');
+        add.onclick=()=>open(add);
+      }
       const actions=hud.querySelector('.sw-actions');
       const feedback=hud.querySelector('.sw-feedback');
       const targets=original?[...header.querySelectorAll('button')]:
-        ['file','png','download','save'].map(id=>doc.getElementById(id));
-      const labels=original?['编辑颜色','存入抽屉']:['打开图片','导出 PNG','导出 JSON','存入抽屉'];
-      const compact=original?['编辑','保存']:['打开','PNG','JSON','保存'];
+        ['png','download','save'].map(id=>doc.getElementById(id));
+      const labels=original?['编辑颜色','存入抽屉']:['导出 PNG','导出 JSON','存入抽屉'];
+      const compact=original?['编辑','保存']:['PNG','JSON','保存'];
       const buttons=targets.map((target,i)=>{
         const btn=document.createElement('button');
         btn.type='button';
@@ -63,7 +77,7 @@ function bindToolbar(hud, iframe, original, signal){
       actions.replaceChildren(...buttons);
       header.style.display='none';
       const sync=()=>{
-        targets.forEach((target,i)=>{buttons[i].disabled=target.disabled;buttons[i].hidden=target.hidden&&target.id!=='file'});
+        targets.forEach((target,i)=>{buttons[i].disabled=target.disabled;buttons[i].hidden=target.hidden});
         const message=header.querySelector('[role=status]')?.textContent||'';
         if(feedback.textContent!==message)feedback.textContent=message;
       };
@@ -90,28 +104,10 @@ export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceN
     const hud=root.querySelector('.xp-hud');
     if(hud?.querySelector){
       hud.querySelector('.xp-hud-caption').outerHTML=`
-        <label class="sw-picker" title="从抽屉选图">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 6"/></svg>
-          <span>抽屉选图</span><select data-shelf-image aria-label="从抽屉选图"><option value="">选择图片</option></select>
-        </label>
+        ${original?'':uploadButton}
         <div class="sw-actions"></div><span class="sw-feedback" role="status"></span>`;
-      bindToolbar(hud,editor,original,signal);
+      bindToolbar(hud,editor,original,signal,open);
     }
-    const select=root.querySelector('[data-shelf-image]');
-    try{
-      const images=shelf.list().filter(row=>row.payload?.schema==='ww-wiki-image'&&assetImagePath(row.payload.path))
-        .sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
-
-      for(const row of images)select.add(new Option(row.name,row.id));
-      select.disabled=!images.length;
-      if(!images.length&&select.parentElement)select.parentElement.title='抽屉里还没有图片';
-      select.onchange=()=>{
-        const row=images.find(row=>row.id===select.value);
-        if(!row)return;
-        referencePath=assetImagePath(row.payload.path);referenceName=row.name;
-        editor.contentWindow.postMessage({type:'ww-swatches-image',name:referenceName,url:referencePath},location.origin);
-      };
-    }catch(error){select.disabled=true;notice(error.message,true);}
 
   }
 
@@ -127,6 +123,16 @@ export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceN
     return {name, payload};
   }
 
+  const open=(anchor,iframe)=>{
+    const show=imagePicker({shelf,signal,notice,onLocal(){
+      if(iframe)anchor.click();
+      else editor.contentDocument.getElementById('file').click();
+    },onPick(row){
+      referencePath=assetImagePath(row.payload.path);referenceName=row.name;
+      editor.contentWindow.postMessage({type:'ww-swatches-image',name:referenceName,url:referencePath},location.origin);
+    }});
+    show(anchor,iframe);
+  };
   openEditor(!drawing);
   window.addEventListener('message', event => {
     if (event.origin !== location.origin || event.source !== editor.contentWindow) return;

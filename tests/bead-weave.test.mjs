@@ -56,3 +56,27 @@ test('西良卡三款珠领的网边跟随端点，展开后网珠归属保持�
     assert.ok(beadLayout(d).insets.every(p=>p.parent.i!==i));
   }
 });
+
+test('珠织相机旋转保留正交坐标，缩放和选珠可逆',async()=>{
+  const {camera}=await import('../public/experience/beads/weave-scene.js');
+  for(const pitch of [-1.32,0,.25,1.32])for(const yaw of [-1.32,0,.6,1.32]){
+    const {a,b,d,zx,zy}=camera(pitch,yaw);
+    assert.ok(Math.abs(Math.hypot(a,b,zx)-1)<1e-10);
+    assert.ok(Math.abs(Math.hypot(d,zy)-1)<1e-10);
+    assert.ok(Math.abs(b*d+zx*zy)<1e-10);
+    assert.ok(a*d>0);
+  }
+});
+test('珠织材质可往返，并使用珠串的实体渲染器',async()=>{
+  const {beadAppearance}=await import('../public/experience/beads/weave-scene.js');
+  const {renderPixels}=await import('../public/experience/beads/render.js');
+  const {finishes,forms}=await import('../public/experience/beads/weave-model.js');
+  const d=makeWeave(0);
+  for(const finish of Object.keys(finishes))for(const form of Object.keys(forms)){
+    const data=parseWeave({...d,form,finish});
+    const bead=beadAppearance(data,data.palette[0]);
+    const rgba=renderPixels(bead,0,.3,'studio',32,30);
+    assert.ok(rgba.some((v,i)=>i%4===3&&v>100));
+    assert.equal(rgba[3],0);
+  }
+});
