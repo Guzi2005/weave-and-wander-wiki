@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256">
+  <title>西良卡 · 红黑菱纹珠领</title>
+  <defs>
+    <g id="drop" stroke-linejoin="round">
+      <path fill="none" stroke="#26212a" stroke-width="3.8" d="M-20 89-14 96-23 104-29 95Z"/>
+      <circle cx="-24" cy="111" r="3.4" fill="#27212a"/>
+    </g>
+    <!-- A 25-degree repeat, measured from the centre of the neckline. -->
+    <g id="leaf" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#f4e2bf" d="M-12 54Q0 57 12 54L19 85 0 107-19 85Z"/>
+      <path stroke="#25212b" stroke-width="5" fill="none" d="M-12 54Q0 57 12 54"/>
+      <path stroke="#b51c34" stroke-width="4" stroke-dasharray=".2 5" fill="none" d="M-10 60Q0 62 10 60"/>
+      <path fill="#c52236" d="M0 64 8 72 0 80-8 72Z"/>
+      <circle cy="72" r="2.6" fill="#fff8e5"/>
+      <path fill="#26212a" d="M-15 66 0 83 15 66 17 75 0 93-17 75Z"/>
+      <path fill="none" stroke="#c01b31" stroke-width="7" d="M-18 82 0 102 18 82"/>
+      <path fill="none" stroke="#ffe7c6" stroke-width="2.2" stroke-dasharray=".1 5.3" d="M-18 82 0 102 18 82"/>
+      <use xlink:href="#drop"/>
+      <circle cx="-9" cy="104" r="3" fill="#d89c55"/>
+      <circle cx="9" cy="104" r="3" fill="#d89c55"/>
+      <circle cy="110" r="3.4" fill="#29202a"/>
+      <circle cy="119" r="4.5" fill="#bd1831"/>
+    </g>
+  </defs>
+  <g transform="translate(128 108)">
+    <path d="M-50-21Q-33-54 0-56Q33-54 50-21M0-56C-36-49-24-83 0-56C24-83 36-49 0-56L15-36M0-56-14-32" stroke="#28212a" fill="none" stroke-width="4.4" stroke-linecap="round"/>
+    <circle cy="-56" r="5" fill="#bf1e33"/>
+    <use xlink:href="#leaf" transform="rotate(-100)"/>
+    <use xlink:href="#leaf" transform="rotate(-75)"/>
+    <use xlink:href="#leaf" transform="rotate(-50)"/>
+    <use xlink:href="#leaf" transform="rotate(-25)"/>
+    <use xlink:href="#leaf"/>
+    <use xlink:href="#leaf" transform="rotate(25)"/>
+    <use xlink:href="#leaf" transform="rotate(50)"/>
+    <use xlink:href="#leaf" transform="rotate(75)"/>
+    <use xlink:href="#leaf" transform="rotate(100)"/>
+    <use xlink:href="#drop" transform="rotate(-100) scale(-1 1)"/>
+  </g>
+</svg>

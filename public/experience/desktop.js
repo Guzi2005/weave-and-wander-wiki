@@ -50,7 +50,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   function home(){
     const recent=entries().filter(editable).sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,3);
     const tool=(key,title,desc)=>{
-      const art=key==='beads?preset=weave'?'<img src="/experience/icons/sylianka.webp" alt="">':
+      const art=key==='beads?preset=weave'?'<img src="/experience/icons/sylianka.svg" alt="">':
         key==='palm'?'<img src="/assets/guide/entry/traveller.webp" alt="">':
         key==='skirt'?'<picture><source media="(prefers-reduced-motion: no-preference)" srcset="/experience/icons/skirt-dance.webp"><img src="/experience/icons/skirt-dance-poster.webp" alt=""></picture>':icon(key);
       const link=`<a class="xp-app ws-link" href="${key==='palm'?'/experience/palm/':'#/experience/'+key}">${art}<span>${title}</span><small>${desc}</small></a>`;
