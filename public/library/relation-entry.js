@@ -290,6 +290,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     return true;
   }
   function draw(animate=false,clicked){
+    const oldX=x,oldY=y;
     const width=box.clientWidth;
     if(!width)return;
     const area=width*(full?box.clientHeight:Math.min(innerHeight*.72,690));
@@ -311,8 +312,11 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     reset.hidden=root===origin;
     more.href=relationHref(root);
     artwork=null;
-    if(before)transform();
+    if(before&&bounds.anchors&&(clicked||bounds.layout==='经典'))transform();
     else fit();
+    if(before){
+      for(const p of before.values()){p.x+=oldX-x;p.y+=oldY-y}
+    }
     artwork=wall(plane,model,bounds,{round:round.checked,tint:tint.checked,label,choose,
       center:recenter,toggle,before,clicked,forces,scale:()=>scale});
     const chosen=model.nodes.find(n=>n.href===(clicked||before&&previous))||model.root;

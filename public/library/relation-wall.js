@@ -27,7 +27,8 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   const sectors=bounds.sectors||[],shared=new Map();
   const washes=svg('svg',{'aria-hidden':true,class:'kg-sectors'});
   plane.prepend(washes);
-  const ribs=sectors.filter(s=>!s.unpainted).map(sector=>{
+  const fan=bounds.layout==='扇形';
+  const ribs=sectors.filter(s=>!fan&&!s.unpainted).map(sector=>{
     const {hub,members,start,outer,inward,label}=sector;
     const point=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];
     const path=(sector.bands||[sector]).map(({inner,outer,start,span})=>{
@@ -40,18 +41,20 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     const tip={r:0,mag:1};
     for(const n of members)shared.set(n,sector);
     const reach=subordinate(label)?sector.inner+Math.min(12,(outer-sector.inner)*.2):outer;
-    const [dx,dy]=point(reach,sector.ribAngle??start);
+    const [dx,dy]=point(reach,sector.ribAngle??(sector.concentric?start+sector.span/2:start));
     return {from:inward?tip:hub,to:inward?hub:tip,label,sector,tip,dx,dy,wash};
   });
   const links=[...ribs,...bounds.links.filter(e=>!e.contact&&!e.orbit)].map(e=>{
     const g=svg('g'),arrow=svg('path'),text=svg('text');
     text.textContent=e.label.length>8?e.label.slice(0,7)+'…':e.label;
-    const shaft=svg('line',{stroke:'currentColor'});
+    const curved=fan&&e.tree;
+    const shaft=svg(curved?'path':'line',{stroke:'currentColor'});
+    if(curved)shaft.style.fill='none';
     // arrowFor suppresses the verb for parent-child and directory links.
     const dashed=subordinate(e.label);
     g.append(shaft,arrow);if(e.label)g.append(text);paper.append(g);
     const member=shared.get(e.from)?.hub===e.to?e.from:shared.get(e.to)?.hub===e.from?e.to:null;
-    return {...e,g,shaft,dashed,arrow,text,member};
+    return {...e,g,shaft,dashed,arrow,text,member,curved};
   });
   let pinned,active,frame,lastScale,mapFrame,imageFrame;
   function schedulePaint(){
@@ -59,18 +62,19 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   }
   function measureWords(){
     lastScale=scale();
+    const compactKinds=new Set(nodes.filter(n=>n.compact).map(n=>n.kind));
     for(const n of nodes)if(n.word){
-      const zoom=Math.min(1,lastScale/(n.packingScale||lastScale));
-      const font=n.compact?Math.min(11,Math.max(10*zoom,11*lastScale)):n.catalog?Math.min(16,Math.max(10,18*lastScale)):Math.min(n===root?22:16,Math.max(12,n.r*lastScale*.34));
+      const compact=compactKinds.has(n.kind);
+      const font=Math.min(Math.max(8,19*lastScale),compact?Math.min(11,Math.max(10,11*lastScale)):Math.min(16,Math.max(11,18*lastScale)));
       n.word.style.fontSize=font/lastScale+'px';
-      n.word.style.maxWidth=n.compact?'7.6em':n.catalog?(n.narrow?'9.6em':'15em'):Math.max(n.r*2,7.4*font/lastScale)+'px';
+      n.word.style.maxWidth=n.narrow&&bounds.layout!=='经典'?'5.8em':compact?'7.6em':n.catalog?(n.narrow?'9.6em':'15em'):Math.max(n.r*2,7.4*font/lastScale)+'px';
     }
     for(const n of nodes)if(n.word){
-      const unit=n.compact?parseFloat(n.word.style.fontSize)/10:1/lastScale;
+      const unit=compactKinds.has(n.kind)?parseFloat(n.word.style.fontSize)/10:1/lastScale;
       // The right tab is outside the label's width and wrapping limit.
       // Reserve its footprint while keeping the label on the node anchor.
       n.tabWidth=!n.region&&n!==root&&n.expandable?parseFloat(getComputedStyle(n.word,'::after').width)||0:0;
-      n.textWidth=n.word.offsetWidth+n.tabWidth+(n.region&&n.expandable?13*unit:0);
+      n.textWidth=Math.max(n.word.offsetWidth,n.land?.clientWidth||0)+n.tabWidth+(n.region&&n.expandable?13*unit:0);
       n.textHeight=Math.max(n.word.offsetHeight,n.land?.clientHeight||0);
       if(n.land){
         const {width,height}=n.land.viewBox.baseVal;
@@ -81,7 +85,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       if(n.align){
         n.shift=n.align*(n.textWidth/2-(n.narrow?95:68));
       }
-      if(n.compact&&n.region){
+      if(compactKinds.has(n.kind)&&n.region){
         n.b.style.setProperty('--place-toggle',13*unit+'px');
       }
       if(!n.region||n.geoHref||n.compact){
@@ -101,7 +105,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     }
     const k=1/scale();
     const labels=[],lines=[];
-    for(const {from:a,to:b,shaft,dashed,arrow,g,text,member,sector,tip:endpoint,dx,dy,wash} of links){
+    for(const {from:a,to:b,shaft,dashed,arrow,g,text,member,sector,tip:endpoint,dx,dy,wash,curved} of links){
       if(member&&active!==member){g.style.visibility='hidden';continue}
       if(sector){
         const hub=sector.concentric?root:sector.hub;
@@ -125,8 +129,21 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       const hot=g.classList.contains('hot');
       const t=(hot?.65:.43)*k,tip=Math.min(6*k,l*.46),wing=tip*.41;
       lines.push({x,y,u,v,l});
-      shaft.setAttribute('x2',hot?l-tip:l);
-      shaft.setAttribute('stroke-width',2*t);
+      const length=hot?l-tip:l;
+      const trunk=curved&&bounds.crown&&(a===root||b===root);
+      if(curved){
+        // Leave the stem upright, then flatten the branch towards its leaf.
+        // Reverse the bend when the relationship points back to the stem.
+        const bend=(parents.get(a)===b?1:-1)*Math.min(58*k,length*.42)*u;
+        if(trunk){
+          // Run the trunk up the clear centre before turning out to a bough.
+          const dx=length*u,dy=length*v;
+          const turn=a===root?.06:.94;
+          const h1=dx*turn,h2=dy*(1-turn);
+          shaft.setAttribute('d',`M0 0C${u*h1+v*dy*.42} ${u*dy*.42-v*h1} ${u*h1+v*h2} ${u*h2-v*h1} ${length} 0`);
+        }else shaft.setAttribute('d',`M0 0C${length*.26} ${bend} ${length*.54} 0 ${length} 0`);
+      }else shaft.setAttribute('x2',length);
+      shaft.setAttribute('stroke-width',trunk?3.6*t:2*t);
       if(dashed)shaft.setAttribute('stroke-dasharray',3*k+' '+2*k);
       arrow.setAttribute('d',hot?`M${l-tip} ${-wing}L${l} 0L${l-tip} ${wing}Z`:'');
       if(!hot)continue;
@@ -241,7 +258,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     for(const q of nodes){
       q.b.style.opacity=n&&!bright.has(q)?'.34':'1';
       q.b.style.zIndex=q===n?'4':bright.has(q)?'3':'1';
-      q.target=q===n&&q!==root?1.08:1;
+      q.target=1;
     }
     wake();
   }
@@ -328,7 +345,6 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       if(!exempt&&round){
         b.classList.add('crop');
       }
-      if(String(n.cover).endsWith('mosuo-white-belt.png'))n.enlarge=1.2;
       if(!exempt&&tint)img.style.filter=n.inkPattern?inkFilter:
         'grayscale(1) '+(n.kind==='pattern'?'invert(.22) ':'')+'sepia(.95) saturate(2) hue-rotate('+((tones[n.art||n.kind]??205)-40)+'deg)';
       b.append(img);

@@ -12,6 +12,44 @@ import {overviewGraph} from '../public/library/relation-overview.js';
 import {tabSections} from '../public/library/navigation-sections.js';
 import {clearance,outlinePoint} from '../public/library/relation-outline.js';
 
+test('同类图像在中心、相邻圈与新分支内等大，扇形树冠互相错开',()=>{
+  const graph=new Map();
+  function add(href,parent){
+    const node={href,kind:'image',label:href,edges:[]};
+    graph.set(href,node);
+    if(parent){
+      parent.edges.push({href,label:'下辖条目'});
+      node.edges.push({href:parent.href,label:'所属地区'});
+    }
+    return node;
+  }
+  const root=add('root');
+  for(let i=0;i<4;i++){
+    const hub=add('branch'+i,root);
+    for(let j=0;j<12-2*i;j++)add(hub.href+'/'+j,hub);
+  }
+  const draw=depth=>neighborhood(graph,root.href,{depth,limit:40,secondaryLimit:20});
+  for(const mode of ['fan','ring','classic']){
+    const initial=draw(1),bounds=arrange(initial,1050,mode);
+    for(const n of initial.nodes){n.px=n.x;n.py=n.y}
+    const model=draw(2);
+    const grown=growBranch(model,initial,bounds,undefined,{width:1050,height:770,x:525,y:380,scale:.8});
+    assert.equal(new Set(model.nodes.map(n=>n.r)).size,1);
+    if(mode==='fan'){
+      assert.ok(grown.crown);
+      assert.ok(model.root.children.every(h=>h.y<0&&h.children.every(n=>n.y<h.y)));
+      assert.ok(model.root.children.some(n=>n.x<0)&&model.root.children.some(n=>n.x>0));
+    }
+    if(mode==='ring'){
+      assert.ok(grown.sectors.filter(s=>s.hub!==model.root).every(s=>s.concentric));
+      assert.ok(model.root.children.every(h=>h.children.every(n=>Math.hypot(n.x,n.y)>Math.hypot(h.x,h.y))));
+    }
+    const rebuilt=draw(2);
+    arrange(rebuilt,1050,mode);
+    assert.equal(new Set(rebuilt.nodes.map(n=>n.r)).size,1);
+  }
+});
+
 test('海南图谱剪影按本岛取景，不改变地图中的离岛数据',()=>{
   const island=[[[109,18],[111,18],[110,20],[109,18]]];
   const geometry={type:'MultiPolygon',coordinates:[[[[114,7],[114.1,7],[114,7.1],[114,7]]],island]};

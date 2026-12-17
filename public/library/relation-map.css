@@ -54,7 +54,7 @@
 .kg-caption.raised{opacity:1;transform:translate(-50%,-50%) scale(var(--label-scale,1))}
 .kg-tools{z-index:6}
 #view .relation-map .kg-header{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;justify-content:flex-end;margin-left:auto}
-#view .kg-art img[src$="mosuo-white-belt.png"]{filter:drop-shadow(0 1px 1px #54463877);transform:scale(1.2)}
+#view .kg-art img[src$="mosuo-white-belt.png"]{filter:drop-shadow(0 1px 1px #54463877)}
 #view .wiki-related a{color:var(--sage)}
 #view .wiki-related .kg-header :is(button,select){border:0;background:transparent}
 #view .kg-info{font-size:13px}
@@ -89,14 +89,13 @@
 #view .kg-ethnonym small{font-size:.8em;line-height:1.3;color:color-mix(in srgb,var(--word-color) 82%,var(--ink));margin-top:.15em}
 #view .wiki-related button.kg-art.kg-word:hover{color:var(--sage)}
 #view .kg-word .kg-ethnonym:has(.kg-land){position:relative;isolation:isolate}
-#view .kg-art .kg-ethnonym .kg-land{position:absolute;z-index:-1;top:50%;left:50%;transform:translate(-50%,-50%);width:88%;height:auto;max-height:5.5em;opacity:1;fill:color-mix(in srgb,var(--sage) 23%,var(--paper));pointer-events:none}
+#view .kg-art .kg-ethnonym .kg-land{position:absolute;z-index:-1;top:50%;left:50%;transform:translate(-50%,-50%);width:4.6em;height:4.6em;opacity:1;fill:color-mix(in srgb,var(--sage) 23%,var(--paper));pointer-events:none}
 #view .kg-art .kg-plate{width:100%;height:100%;background-repeat:no-repeat;pointer-events:none}
 .kg-plane .kg-sectors{position:absolute;width:1px;height:1px;overflow:visible;pointer-events:none;opacity:.11;z-index:0}
 #view .kg-art img[src$="/black-silk/wordmark.png"]{filter:brightness(.46)}
 
 #view .kg-art.kg-people{--word-color:#a04c68}
 #view .kg-art.kg-place{--word-color:#326997}
-#view .kg-place:is([data-href="#/region/460000"],[data-href="#/atlas/region/460000"]) .kg-ethnonym .kg-land{min-width:4.4em}
 #view .kg-art.kg-ethnographic{--word-color:#565287}
 #view .kg-art.kg-ethnographic .kg-ethnonym .kg-land{fill:color-mix(in srgb,#8485bf 32%,var(--paper))}
 #view .kg-place:has(.kg-land){pointer-events:none;box-shadow:none}

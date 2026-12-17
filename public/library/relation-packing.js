@@ -82,24 +82,30 @@ function overlaps(a,b,pad){
 
 // Try short, broad fans and narrower multi-row alternatives. Concentric
 // bands can also start exactly beside an occupied arc, across the seam.
-export function packSector({origin,angle,inner,pitch,count,ring,wide,blocks,protectedNodes,scale,score}){
+export function packSector({origin,angle,inner,pitch,count,ring,fan,wide,blocks,protectedNodes,scale,score}){
   const pad=10/scale,x=origin.x,y=origin.y;
   const limit=Math.max(inner,...blocks.map(b=>(Math.hypot(b.x-x,b.y-y)+b.outer+pad*5)));
   const extent=Math.max(limit,...protectedNodes.map(n=>(Math.hypot(n.x-x,n.y-y)+n.r+pad)));
-  const starts=new Set([inner]);
+  const starts=new Set();
+  // Reuse an existing concentric lane before pushing out to the next one.
+  // A new lane begins beyond the last occupied edge, never halfway across it.
+  if(ring){
+    for(const b of blocks)if(b.inner>=inner&&b.outer-b.inner>=pitch-.01)starts.add(b.inner);
+    if(!starts.size)starts.add(inner);
+  }else starts.add(inner);
   // A small outward shift can fit a whole group without adding a sparse row.
-  if(count>1){
+  if(count>1&&!ring){
     const arc=ring?Math.PI:wide?imageFan.span:Math.PI*1.04;
     const fit=pitch/(2*Math.sin(arc/(2*count)))-pitch/2;
     if(fit>inner&&fit<inner+pitch*.5)starts.add(fit+.01);
   }
   if(ring)for(const b of blocks)if(b.outer+pad>inner)starts.add(b.outer+pad);
-  for(let r=inner+pitch;r<extent;r+=pitch)starts.add(r);
+  if(!ring)for(let r=inner+pitch;r<extent;r+=pitch)starts.add(r);
   starts.add(extent);
   let best=Infinity,result;
   for(const radius of [...starts].sort((a,b)=>a-b)){
     if((radius-inner)*scale>=best)break;
-    const maxSpan=ring?tau-.001:wide?imageFan.span:Math.PI*1.04;
+    const maxSpan=ring?tau-.001:fan&&!wide?Math.PI*.78:wide?imageFan.span:Math.PI*1.04;
 
     for(let rows=1;rows<=count;rows++){
       const plan=arcPlan(count,radius,pitch,maxSpan,rows);
@@ -107,8 +113,8 @@ export function packSector({origin,angle,inner,pitch,count,ring,wide,blocks,prot
       const {counts,span,outer}=plan;
       // Prefer a local slice, but allow a near-complete circle when
       // the outer rows are busy and the current ring is free.
-      const spread=ring?Math.max(0,span-Math.PI)*pitch*1.6:0;
-      const base=(radius-inner+(rows-1)*pitch*.46+spread)*scale;
+      const spread=ring?Math.max(0,span-Math.PI*1.5)*pitch*.7:0;
+      const base=(radius-inner+(rows-1)*pitch*(ring?.88:.46)+spread)*scale;
       if(base>=best&&spread===0)break;
       if(base>=best)continue;
       const axes=[angle];
@@ -118,7 +124,8 @@ export function packSector({origin,angle,inner,pitch,count,ring,wide,blocks,prot
         axes.push(b.start-extra,b.start+b.span+extra);
       }
       for(const axis of axes){
-        let cost=base+Math.abs(wrap(axis-angle))*(ring?radius*scale*.55:72);
+        let cost=base+Math.abs(wrap(axis-angle))*(ring?Math.min(pitch,radius)*scale*.42:72);
+        if(fan)cost+=Math.max(0,Math.sin(axis))*(outer+radius)*scale;
         if(cost>=best)continue;
         const band={x,y,inner:radius,outer,span,start:axis-span/2};
         if(protectedNodes.some(n=>clearance(band,n.x,n.y)<n.r))continue;

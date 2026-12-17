@@ -7,6 +7,18 @@ const sizes={ensemble:1.58,component:1.05,style:1.07,book:1.1,pattern:1.04,
   image:.96,category:.76,topic:.8,institutions:.88,websites:.88};
 const factor=n=>sizes[n.kind]??(n.art==='model'?1.18:1);
 
+// One scale per kind for the lifetime of the graph. The smallest fitted
+// slot is safe even for a component orbit or a numbered motif plate.
+function uniform(model,bounds){
+  const radii=new Map();
+  for(const n of model.nodes){
+    const r=n===model.root?Math.min(n.r,46*factor(n)):n.r;
+    radii.set(n.kind,Math.min(radii.get(n.kind)??Infinity,r));
+  }
+  for(const n of model.nodes)n.r=radii.get(n.kind);
+  return bounds;
+}
+
 // Preserve catalogue order inside each group, including numbered sets.
 function groupSiblings(parent,children){
   const groups=new Map();
@@ -22,10 +34,80 @@ function groupSiblings(parent,children){
   return [...groups.values()].sort((a,b)=>Number(b.near)-Number(a.near))
     .flatMap(g=>[...g.runs.values()].flat());
 }
+
+// Two or more open boughs need separate crowns. Stack them on alternate
+// sides of a clear central stem, with the broadest branches at the base.
+function crownLayout(model,width){
+  const {root,nodes,edges}=model;
+  const portrait=width<620;
+  if(root.children.filter(n=>n.children.length).length<2||root.children.length>12||
+    root.children.some(n=>n.children.length>(portrait?30:64))||
+    nodes.some(n=>n.depth>2||n.partOf||n.motifFamily||n.pageInfo))return;
+  const branches=root.children.map(hub=>{
+    const members=groupSiblings(hub,hub.children);
+    const pitch=members.some(n=>n.catalog||n.kind==='ethnic')?158:112;
+    const inner=100;
+    if(!members.length)return {hub,members,outer:35,span:0};
+    return {hub,members,pitch,inner,...arcPlan(members.length,inner,pitch,Math.PI*.59)};
+  }).sort((a,b)=>b.outer-a.outer||b.members.length-a.members.length);
+  const heights=[0,86],sectors=[];
+  root.x=root.y=0;
+  for(const n of nodes){
+    n.r=34*factor(n);
+    if(portrait&&n.catalog)n.narrow=true;
+  }
+  for(const branch of branches){
+    const {hub,members,pitch,inner,outer,span,counts}=branch;
+    const side=heights[0]<=heights[1]?0:1,sign=side?1:-1;
+    if(portrait){
+      // A tall crown uses short sprays, with a clear lane for the trunk.
+      hub.x=sign*148;hub.y=-heights[side]-90;
+      const rows=Math.ceil(members.length/3);
+      for(let row=0,index=0;row<rows;row++){
+        const slots=Math.ceil((members.length-index)/(rows-row));
+        for(let j=0;j<slots;j++){
+          const n=members[index++],dx=(j-(slots-1)/2)*132;
+          n.x=sign*(205+dx);
+          n.y=hub.y-110-row*99+Math.abs(dx)*.15;
+        }
+      }
+      heights[side]+=rows*99+123;
+      continue;
+    }
+    const lean=.24;
+    const start=-Math.PI/2-span/2+sign*lean;
+    hub.x=sign*(120+outer*Math.max(0,Math.sin(span/2)-lean));
+    hub.y=-heights[side]-98;
+    heights[side]+=outer+108;
+    if(!members.length)continue;
+    let index=0;
+    counts.forEach((count,row)=>{
+      const radius=inner+(row+.5)*pitch;
+      for(let j=0;j<count;j++){
+        const n=members[index++];
+        const dx=radius*Math.sin(span/2)*(2*(j+.5)/count-1);
+        n.x=hub.x+dx+sign*radius*lean;
+        n.y=hub.y-Math.sqrt(radius*radius-dx*dx)+sign*dx*.1;
+      }
+    });
+    sectors.push({hub,members,start,span,inner,outer,packed:true,unpainted:true,label:''});
+  }
+  const pad=portrait?72:100;
+  const left=Math.min(...nodes.map(n=>n.x))-pad,right=Math.max(...nodes.map(n=>n.x))+pad;
+  const top=Math.min(...nodes.map(n=>n.y))-65,bottom=root.r+16;
+  return {layout:'扇形',crown:true,sectors,width:Math.max(width,right-left),height:bottom-top,
+    cx:(left+right)/2,cy:(top+bottom)/2,links:edges.map(({from,to,tree})=>({...arrowFor(from,to),tree}))};
+}
 // Keep the camera and existing coordinates. Work in screen pixels because
 // labels have a minimum font size independent of the canvas zoom.
 export function growBranch(model,previous,bounds,clicked,view){
+  if(bounds.layout==='扇形'){
+    const crown=crownLayout(model,view.width);
+    if(crown)return uniform(model,crown);
+    if(bounds.crown&&model.nodes.every(n=>n.depth<=2))return arrange(model,view.width,'fan');
+  }
   const old=new Map(previous.nodes.map(n=>[n.href,n]));
+  const radii=new Map(previous.nodes.map(n=>[n.kind,n.r]));
   const {x,y,width,height,scale}=view;
   const current=new Map(model.nodes.map(n=>[n.href,n]));
   const parents=new Map(model.nodes.flatMap(n=>n.children.map(c=>[c,n])));
@@ -58,14 +140,18 @@ export function growBranch(model,previous,bounds,clicked,view){
     if(radial)children.splice(0,children.length,...groupSiblings(parent,children));
     const sector=sectors.find(s=>s.members.includes(parent));
     const hub=sector?.hub||parents.get(parent)||model.root;
-    const angle=parent===hub?-Math.PI/2:Math.atan2(parent.y-hub.y,parent.x-hub.x);
+    const outward=parent===hub?-Math.PI/2:Math.atan2(parent.y-hub.y,parent.x-hub.x);
+    const fan=bounds.layout==='扇形';
+    // Side branches lean towards the crown rather than turning downwards.
+    const angle=fan?Math.atan2(-.88+.48*Math.sin(outward),Math.cos(outward)):outward;
     const px=parent.x*scale,py=parent.y*scale;
     const font=Math.max(10,Math.min(16,18*scale));
     const count=children.length;
     const dims=children.map(n=>{
       const place=['region','division','ethnoRegion','ichCountry','worldMap'].includes(n.kind);
       const word=place||n.kind==='ethnic'||n.kind==='directory'&&n.catalog;
-      n.r=word?32:(count>=10?26:39)*factor(n);
+      if(!radii.has(n.kind))radii.set(n.kind,word?32:32*factor(n));
+      n.r=radii.get(n.kind);
       const size=n.r*scale+5;
       const letters=Math.min(12,n.label?.length||0)+1+(n.expandable?(place?1:.72):0)+(n.tabIcon?1.5:0);
       const w=word?Math.max(place?font*3.2:0,letters*font/2+5):size;
@@ -82,7 +168,7 @@ export function growBranch(model,previous,bounds,clicked,view){
       const pageSlots=previousSector.pageSlots||previousSector.members.map(({x,y,r,compact,packingScale})=>({x,y,r,compact,packingScale}));
       if(pageSlots.length>=count&&children.length===parent.children.length){
         children.forEach((n,i)=>{
-          Object.assign(n,pageSlots[Math.floor(i*pageSlots.length/count)]);
+          Object.assign(n,pageSlots[Math.floor(i*pageSlots.length/count)],{r:radii.get(n.kind)});
           occupied.push({x:n.x*scale,y:n.y*scale,w:n.r*scale,h:n.r*scale});
         });
         sectors.push({...previousSector,hub:parent,members:children,pageSlots,packed:true});
@@ -91,18 +177,19 @@ export function growBranch(model,previous,bounds,clicked,view){
     }
     const ring=bounds.layout==='圆环';
     const blocks=footprints(sectors,model.root);
-    if(count>=9||parent.pageInfo||parts||ring||(bounds.layout==='扇形'||sector&&parent.kind!=='ethnic')&&count>=2){
+    if(count>=9||parent.pageInfo||parts||ring||fan||sector&&parent.kind!=='ethnic'&&count>=2){
       const places=children.some(n=>['region','division','ethnoRegion','ichCountry'].includes(n.kind));
       const words=places||children.every(n=>n.kind==='directory'||n.kind==='ethnic');
       const directories=children.every(n=>n.kind==='directory');
       const compact=words&&(count>=9||(directories||radial&&width<500)&&count>=3);
       const gallery=!words&&count>=16&&children.every(n=>!n.catalog||n.kind==='image');
-      const pitch=gallery?Math.max(...children.map(n=>2*n.r*scale+4)):
-        compact?(places?88:directories?98:74):Math.max(...dims.map(d=>Math.max(d.w*2,d.h*2)),44);
+      const pitch=ring&&directories?Math.max(110,134*scale):Math.max(...children.map(n=>2*n.r*scale+4),gallery?0:
+        compact?(places?88:directories?98:74):Math.max(...dims.map(d=>Math.max(d.w*2,d.h*2)),44));
       const origin=ring?model.root:parent;
       const distance=Math.hypot(parent.x-origin.x,parent.y-origin.y);
       const close=radial&&children.every(n=>subordinate(arrowFor(parent,n).label));
-      const inner=(close?Math.max(parent.r*scale+7,pitch*.45):Math.max(base,pitch*.65))/scale+distance;
+      const inner=(fan?Math.max(parent.r*scale+34,pitch*.92):
+        close?Math.max(parent.r*scale+7,pitch*.45):Math.max(base,pitch*.65))/scale+distance;
       const w=pitch*.46,h=w;
       const score=(a,b)=>{
         let cost=overflow(a,b,w,h)*(radial&&width<500?2.4:.68);
@@ -112,12 +199,13 @@ export function growBranch(model,previous,bounds,clicked,view){
       };
       const protectedNodes=[model.root,...sectors.map(s=>s.hub)].filter(n=>n!==origin);
       const {slots,...band}=packSector({origin,angle:ring?Math.atan2(parent.y-origin.y,parent.x-origin.x):angle,
-        inner,pitch:pitch/scale,count,ring,wide:gallery||!words&&count>=64,blocks,protectedNodes,scale,score});
+        inner,pitch:pitch/scale,count,ring,fan,wide:gallery||!words&&count>=64,blocks,protectedNodes,scale,score});
       const loss=q=>overflow(q.x*scale,q.y*scale,w,h);
       if(!radial)slots.sort((a,b)=>loss(a)-loss(b));
       children.forEach((n,i)=>{
         const {x,y}=slots[i];
         n.x=x;n.y=y;n.compact=compact;n.packingScale=scale;
+        if(radial&&width<620&&n.catalog)n.narrow=true;
         occupied.push({x:x*scale,y:y*scale,w,h});
       });
       const first=arrowFor(parent,children[0]);
@@ -160,11 +248,18 @@ export function growBranch(model,previous,bounds,clicked,view){
   }
   const left=Math.min(...occupied.map(q=>q.x-q.w)),right=Math.max(...occupied.map(q=>q.x+q.w));
   const top=Math.min(...occupied.map(q=>q.y-q.h)),bottom=Math.max(...occupied.map(q=>q.y+q.h));
-  return {layout:bounds.layout,links,sectors,anchors,fixed,view,cx:(left+right)/(2*scale),cy:(top+bottom)/(2*scale),
+  return {layout:bounds.layout,crown:bounds.crown,links,sectors,anchors,fixed,view,cx:(left+right)/(2*scale),cy:(top+bottom)/(2*scale),
     width:(right-left+24)/scale,height:(bottom-top+24)/scale};
 }
 
 export function arrange(model,width,mode,forces=defaultForces,previous){
+  return uniform(model,arrangeGraph(model,width,mode,forces,previous));
+}
+function arrangeGraph(model,width,mode,forces,previous){
+  if(mode==='fan'){
+    const crown=crownLayout(model,width);
+    if(crown)return crown;
+  }
   // A layout switch can start with several branches already expanded.
   // Seed just the first level, then allocate descendants as on a click.
   const {root:focus}=model;
@@ -175,7 +270,7 @@ export function arrange(model,width,mode,forces=defaultForces,previous){
     const nodes=[root,...root.children],byHref=new Map(nodes.map(n=>[n.href,n]));
     const edges=model.edges.filter(e=>byHref.has(e.from.href)&&byHref.has(e.to.href))
       .map(e=>({...e,from:byHref.get(e.from.href),to:byHref.get(e.to.href)}));
-    const seed={root,nodes,edges},base=layout(seed,width,mode,forces);
+    const seed={root,nodes,edges},base=uniform(seed,layout(seed,width,mode,forces));
     for(const n of nodes){n.px=n.x;n.py=n.y}
     const result=growBranch(model,seed,base,root.href,{x:width/2,y:width*.36,width,height:width*.72,scale:1});
     delete result.view;
@@ -274,11 +369,11 @@ function layout(model,width,mode,forces,previous){
   const classic=mode==='classic';
   const base=fan?Math.min(width*(sparse ? .387 : .235),size*1.94):Math.min(width*.30,size*1.65);
   const close=!classic&&root.children.every(n=>subordinate(arrowFor(root,n).label));
-  const start=base*(close?.85:1)+(root.kind==='ensemble'?size*.33:0);
+  const start=Math.max(root.catalog&&!classic&&sparse?135:0,base*(fan&&sparse?1.08:close?.85:1))+(root.kind==='ensemble'?size*.33:0);
   const balanced=!classic&&count>=6&&root.children.length===count;
   const pitch=size*Math.max(1.03,...root.children.map(n=>factor(n)*1.02));
   const step=(balanced?pitch:fan?size*1.24:size*1.17)*Math.max(.88,forces.distance);
-  const span=fan?Math.PI*.94:Math.PI*2;
+  const span=fan?Math.PI*(sparse?.74:.94):Math.PI*2;
   let rowSizes=balanced?arcPlan(count,start-step/2,step,span).counts:null;
   // Spend up to half a pitch of spare viewport width to save an entire
   // extra ring. The exact chord requirement below sets the final radius.
@@ -325,10 +420,10 @@ function layout(model,width,mode,forces,previous){
     const radius=radii[i];
     layer.forEach((node,j)=>{
       const t=(!classic&&i%2?layer.length-j-.5:j+.5)/layer.length;
-      const a=fan?Math.PI*(1.03+.94*t):Math.PI*2*t-Math.PI;
+      const a=fan?Math.PI*(sparse?1.11+.74*t:1.03+.94*t):Math.PI*2*t-Math.PI;
       node.x=radius*Math.cos(a);
       node.y=radius*Math.sin(a);
-      node.r=size*(i?.44:.48)*factor(node);
+      node.r=size*.46*factor(node);
     });
   });
   // Reuse the direction the reader picked, including a prior drag.
