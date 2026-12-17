@@ -725,6 +725,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
             + (isSylianka
               ? choicesHTML('necklaceWidth', '宽窄', [['wide', '宽版'], ['narrow', '窄版']], 'wide')
                 + rangeHTML('necklaceArc', '弧度', 0, 1, 0.01, preset.necklaceArc ?? 0.55)
+                + ((state.necklaceWidth??preset.necklaceWidth)==='narrow'?rangeHTML('necklaceCordLength', '单侧系绳', 5, 40, 1, 15, ' cm'):'')
                 + choicesHTML('necklaceFringe', '垂饰', [['on', '保留'], ['off', '取下']], 'on')
                 + swatchesHTML('jewelryColor', '珠色', PALETTES.jewelryColor, preset.color)
               : (state.necklacePreset === 'gold' || isAinu ? '' : choicesHTML('beadShape', '珠形', [['round', '圆珠'], ['oval', '椭圆'], ['faceted', '切面']], preset.beadShape))

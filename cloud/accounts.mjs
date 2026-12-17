@@ -137,7 +137,7 @@ const wardrobeKeys = new Set([
   'apronWidth','apronLength','folds','tapeWidth','apronColor','ribbonLength','ribbonColor',
   'braidLength','beadSize','drop','shirtWidth','hemEase','sleeveEase',
   'skinColor', 'hairColor', 'eyeColor', 'expression', 'eyeShape', 'eyeMode', 'eyeSpacing', 'eyeHeight', 'eyeSize', 'scalpStyle', 'blush',
-  'ears', 'earrings', 'earColor', 'jewelry', 'jewelryColor', 'necklacePreset', 'necklaceWidth', 'necklaceArc', 'necklaceFringe', 'beadShape', 'necklaceLength', 'necklaceLayers', 'beadDiameter',
+  'ears', 'earrings', 'earColor', 'jewelry', 'jewelryColor', 'necklacePreset', 'necklaceWidth', 'necklaceArc', 'necklaceCordLength', 'necklaceFringe', 'beadShape', 'necklaceLength', 'necklaceLayers', 'beadDiameter',
   'top', 'topColor', 'bottom', 'bottomColor', 'shoes', 'shoesColor',
   'pastladTie','pastlad_instep', 'pastlad_shoeLength', 'pastlad_toe', 'pastlad_toeHeight', 'pastlad_quarter', 'pastlad_thickness', 'pastlad_gathers', 'pastlad_pleatDepth', 'pastlad_strap', 'pastlad_height', 'pastlad_turns', 'waistKnot', 'waistColor', 'sockLength', 'sockColor',
   'braidStyle', 'crownProfile', 'hat', 'hatColor', 'fezTassel', 'fezSilk', 'fezStyle', 'yudenMode', 'buryatPreset', 'tasselColor', 'tasselStyle', 'tasselFlaps', 'tasselLength', 'tasselFurTurn', 'tasselEarCut', 'tasselEarOffset', 'tasselEarDepth', 'headband', 'headbandColor', 'headbandAccent', 'norseLook',
@@ -189,10 +189,12 @@ function preferencesError(input) {
     const look = input.workshopLook;
     if (!look || typeof look !== 'object' || Array.isArray(look)) return '试搭格式错误';
     if (new TextEncoder().encode(JSON.stringify(look)).length > 160 * 1024) return '搭配超过 160 KiB，请减少作品后再保存';
-    const schemas = {skirt:'ww-layered-skirt', pendant:'ww-ethnic-pendant', bracelet:'ww-bead-strand', necklace:'ww-bead-strand', hand:'hand-print'};
+    const schemas = {earrings:'ww-bead-weave',skirt:'ww-layered-skirt', pendant:'ww-ethnic-pendant', bracelet:'ww-bead-strand', necklace:'ww-bead-strand', hand:'hand-print'};
     for (const [slot, item] of Object.entries(look)) {
+      const woven=item?.payload?.schema==='ww-bead-weave';
+      if(woven&&({band:'bracelet',ear:'earrings',collar:'necklace',gerdan:'necklace',choker:'necklace'})[item.payload.kind]!==slot)return '珠织佩戴位置无效';
       if (!Object.hasOwn(schemas,slot) || !item || typeof item.id !== 'string' || !validText(item.id,120) ||
-          typeof item.name !== 'string' || !validText(item.name,120) || (item.payload?.schema !== schemas[slot] && !(slot==='hand' && ['ww-ethnic-pendant','ww-bead-strand','ww-layered-skirt'].includes(item.payload?.schema)))) return '试搭作品无效';
+          typeof item.name !== 'string' || !validText(item.name,120) || (!woven && item.payload?.schema !== schemas[slot] && !(slot==='hand' && ['ww-ethnic-pendant','ww-bead-strand','ww-layered-skirt'].includes(item.payload?.schema)))) return '试搭作品无效';
       if (item.side!==undefined && (slot!=='hand'||!['left','right'].includes(item.side))) return '手持侧别无效';
       if (slot === 'hand' && item.payload.schema==='hand-print' && !/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(item.payload.image)) return '手持图案无效';
     }

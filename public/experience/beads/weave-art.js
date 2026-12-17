@@ -4,7 +4,7 @@ import {beadLayout} from './weave-layout.js';
 const f=n=>Math.round(n*1000)/1000;
 const pt=p=>f(p.x)+' '+f(p.y);
 const line=(a,b)=>'M'+pt(a)+'L'+pt(b);
-const turn=p=>'translate('+pt(p)+') rotate('+f(p.angle*180/Math.PI)+') scale('+f(p.scale??1)+')';
+const turn=p=>'translate('+pt(p)+') rotate('+f(p.angle*180/Math.PI)+') scale('+f((p.scale??1)*(p.contact??1))+')';
 function beadSymbol(color,id,form,aspect=78){
   if(form==='seed')return `<ellipse id="${id}" rx="${.49*aspect/100}" ry=".49" fill="${color}"/>`;
   if(form==='round')return `<circle id="${id}" r=".49" fill="${color}"/>`;
@@ -12,7 +12,7 @@ function beadSymbol(color,id,form,aspect=78){
   return `<rect id="${id}" x="-.48" y="${-h/2}" width=".96" height="${h}" rx="${form==='square'?.07:.2}" fill="${color}"/>`;
 }
 export function weaveArt(d,g,{underlay=false,guide=false,chart=false,empty=false,prefix='bw'}={}){
-  const wire=g.links.map(({a,b})=>line(a,b)).join('')+g.attachments.map(([a,b])=>line(a,b)).join('');
+  const wire=((g.flat||guide)?g.links.map(({a,b})=>line(a,b)).join(''):'')+g.attachments.map(([a,b])=>line(a,b)).join('');
   const metal=d.metal,link=d.palette[d.link];
   const defs=chart||underlay?'':d.palette.map((color,i)=>beadSymbol(color,prefix+i,d.form,d.aspect)).join('');
   const tubes=g.links.filter(t=>t.tube).map(({a,b})=>{
@@ -31,7 +31,7 @@ export function weaveArt(d,g,{underlay=false,guide=false,chart=false,empty=false
     }
     return `<use href="#${prefix+p.slot}" transform="${turn(p)}"/>`;
   }).join('');
-  return `<defs>${defs}</defs><g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="${wire}" stroke="#65503c" stroke-opacity=".76" stroke-width=".069"/>${hardware}</g>${tubes}${beads}${guide?`<path d="${wire}" fill="none" stroke="#fff" stroke-width=".19" opacity=".78"/><path d="${wire}" fill="none" stroke="#c03932" stroke-width=".105"/>`:''}`;
+  return `<defs>${defs}</defs><g fill="none" stroke-linejoin="round" stroke-linecap="round">${wire&&(!guide||g.flat)?`<path d="${wire}" stroke="#65503c" stroke-opacity=".76" stroke-width=".069"/>`:''}${hardware}</g>${tubes}${beads}${guide?`<path d="${wire}" fill="none" stroke="#fff" stroke-width=".19" opacity=".78"/><path d="${wire}" fill="none" stroke="#c03932" stroke-width=".105"/>`:''}`;
 }
 export function weaveSvg(input,chart=false){
   const d=parseWeave(input),g=beadLayout(d,chart);

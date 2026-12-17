@@ -1,6 +1,7 @@
 import { createShelf } from '../experience/shelf-store.js';
 import { swatchThumbnail } from '../experience/swatches.js';
 import { workThumbnail } from '../experience/work-thumbnails.js';
+import { weaveTitle } from './word-gloss.js';
 
 function workHref(row) {
   const id = encodeURIComponent(row.id);
@@ -18,7 +19,7 @@ function workKindLabel(row) {
   if (row.payload?.schema === 'ww-bead-material') return '珠子材质';
   if (row.payload?.schema === 'ww-tessellation') return '连续纹样';
   if (row.payload?.schema === 'ww-plaid') return '格纹';
-  if (row.payload?.schema === 'ww-bead-weave') return '西良卡 · 珠织';
+  if (row.payload?.schema === 'ww-bead-weave') return weaveTitle;
   if (row.payload?.schema === 'ww-bead-strand') return '珠串';
   if (row.payload?.schema === 'ww-ethnic-pendant') return '民族挂件';
   if (row.payload?.schema === 'ww-layered-skirt') return '百褶裙';

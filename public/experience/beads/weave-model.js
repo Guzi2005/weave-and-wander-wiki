@@ -1,7 +1,7 @@
 // One editable address per bead. The same coordinates drive the drawing,
 // pattern sheet and material counts. A dot is an empty site, not white glass.
-export const pieces={band:'手链',ear:'耳饰',collar:'项圈',pin:'别针'};
-export const grids={net4:'四珠边菱网',loom:'齐排',brick:'错排',cross:'四珠环',net:'管珠网',lace:'菱形珠网'};
+export const pieces={band:'手链',ear:'耳饰',collar:'珠领',choker:'贴颈圈',gerdan:'格尔丹',pin:'别针'};
+export const grids={net4:'四珠边菱网',loom:'齐排',brick:'错半珠',cross:'四珠环',net:'管珠网',lace:'菱形珠网'};
 export const finishes={glass:'玻璃',satin:'哑光陶瓷',metal:'金属',pearl:'珍珠',stone:'玉石',amber:'琥珀',wood:'木质'};
 export const forms={seed:'米珠',round:'圆珠',square:'方珠'};
 export const slots='0123456789abcdef';
@@ -72,6 +72,16 @@ function museumBand(x,y){
 }
 // The folded ends and per-loop bead count are inferred from the visible runs.
 const loopBands='8888 0000 3333 bbbb ccc 111 dddd 3333 555 ccc 1111 ccc 555 3333 dddd 111 ccc bbbb 3333 0000 8888'.replaceAll(' ','');
+export function weaveSlot(d){
+  return ({ear:'earrings',band:'bracelet',collar:'necklace',choker:'necklace',gerdan:'necklace'})[d.kind];
+}
+function gerdan(x,y){
+  const u=Math.abs(x-15);
+  if(y<32&&(u<6||u>14))return '.';
+  if(y>=50)return x%2||y>59-u/2?'.':y%4===0?'3':'2';
+  const r=y<32?Math.abs(u-10)+Math.abs(y%10-5):u+Math.abs(y-41);
+  return r%8===0?'2':r%8<=3?'3':'0';
+}
 const styles=[
   ['海蓝三角','band',65,7,'loom',(x,y)=>y===0||y===6?'4':Math.abs(mod(x,10)-5)<=y*.69?(x<30?'1':'2'):'0',duo],
   ['双色小花','band',61,5,'cross',(x,y)=>y===2?'0':Math.floor((x+2)/4)%2?'1':'3',duo],
@@ -118,7 +128,9 @@ const styles=[
   ['石榴菱环','collar',133,17,'lace',garnet,['#ede0c7','#b10f27','#211a22','#c89e54'],15],
   ['Силянка · 1970','collar',155,22,'net4',museumBand,
     ['#101673','#e61113','#fff9ec','#ffe100','#231773','#861515','#159cdb','#16a664',
-      '#fa9794','#04303a','#ff7306','#845034','#294779','#00695e'],22]
+      '#fa9794','#04303a','#ff7306','#845034','#294779','#00695e'],22],
+  ['格尔丹','gerdan',31,60,'loom',gerdan,dark,50],
+  ['贴颈菱带','choker',85,7,'brick',(x,y)=>Math.abs(x%8-4)+Math.abs(y-3)===3?'3':'2',duo]
 ];
 export const syliankaIndex=styles.findIndex(s=>s[5]===sylianka);
 export const museumIndex=styles.findIndex(s=>s[5]===museumBand);
@@ -127,6 +139,7 @@ export function makeWeave(index=0){
   const [,kind,cols,rows,grid,ink,colors=[],fringe=rows]=styles[index];
   const cells=Array.from({length:cols*rows},(_,i)=>ink(i%cols,Math.floor(i/cols))).join('');
   return {schema:'ww-bead-weave',version:1,kind,grid,cols,rows,fringe,cells,palette:[...colors,...palette.slice(colors.length)],
+    ...(index===syliankaIndex?{closure:'cord'}:{}),
     ...(index===museumIndex?{
       closure:'cord',aspect:78,arc:303,drops:'loops',loopSpan:4,loopStep:2,loopCount:14,loopSize:82,pitch:90,
       loopColors:loopBands,
@@ -146,12 +159,20 @@ export function parseWeave(d){
   check(Array.isArray(palette)&&int(palette.length,2,16)&&palette.every(color)&&color(metal)&&int(link,0,palette.length-1));
   check(typeof cells==='string'&&cells.length===cols*rows&&[...cells].every(c=>c==='.'||slots.slice(0,palette.length).includes(c)));
   const collar={};
+  if(d.loopShape!==undefined){check(['round','free'].includes(d.loopShape));collar.loopShape=d.loopShape}
+  if(d.rowShifts!==undefined){
+    check(Array.isArray(d.rowShifts)&&d.rowShifts.length<=rows&&d.rowShifts.every(v=>int(v,-1,1)));
+    collar.rowShifts=[...d.rowShifts];
+  }
+  if(d.offsetAxis!==undefined){check(['row','column'].includes(d.offsetAxis));collar.offsetAxis=d.offsetAxis}
+  if(d.parity!==undefined){check(int(d.parity,0,1));collar.parity=d.parity}
+  if(d.wearScale!==undefined){check(int(d.wearScale,50,180));collar.wearScale=d.wearScale}
   if(d.diamond!==undefined){check(['plain','four'].includes(d.diamond));collar.diamond=d.diamond}
   if(d.edge!==undefined){check(['plain','triangle'].includes(d.edge));collar.edge=d.edge}
   if(d.closure!==undefined){check(['cord','chain'].includes(d.closure));collar.closure=d.closure}
   if(d.arc!==undefined){check(int(d.arc,170,315));collar.arc=d.arc}
   if(d.drops!==undefined){check(['on','off','loops'].includes(d.drops));collar.drops=d.drops}
-  for(const [key,min,max] of [['aspect',50,100],['pitch',70,130],['loopSwing',0,80],['loopStep',1,10],['loopSpan',2,10],['loopCount',5,25],['loopSize',45,125]]){
+  for(const [key,min,max] of [['cordLength',5,40],['aspect',50,100],['pitch',70,130],['loopSwing',0,80],['loopStep',1,10],['loopSpan',2,10],['loopCount',5,25],['loopSize',45,125]]){
     if(d[key]!==undefined){check(int(d[key],min,max));collar[key]=d[key]}
   }
   if(d.loopColors!==undefined){
@@ -174,7 +195,7 @@ export function resizeWeave(d,cols,rows){
     const x=i%cols,y=Math.floor(i/cols);
     return y<d.rows&&x<d.cols?old[y*d.cols+x]:'.';
   }).join('');
-  return parseWeave({...d,cols,rows,fringe:d.fringe===d.rows?rows:Math.min(rows,d.fringe),cells});
+  return parseWeave({...d,cols,rows,rowShifts:d.rowShifts?.slice(0,rows),fringe:d.fringe===d.rows?rows:Math.min(rows,d.fringe),cells});
 }
 // A four-bead side includes both shared corners. Its two intermediate
 // beads occupy thirds of the edge. Keep separate, editable sites for
@@ -194,7 +215,7 @@ export function fourBeadDiamond(d,x,y){
 }
 
 export function triangleEdge(d){
-  return d.kind==='collar'&&d.edge==='triangle'&&d.fringe>=4;
+  return d.grid!=='net4'&&d.kind==='collar'&&d.edge==='triangle'&&d.fringe>=4;
 }
 function netSite(cols,x,y){
   return x>=0&&(y%3?x<cols-1:x<cols&&(!y||(x+y)%2===1));
@@ -284,7 +305,7 @@ export function applyPalette(d,colors){
 // each loop. Both the flat chart and the worn piece use these same runs.
 export const netRise=.57;
 export function edgeLoops(d){
-  if(d.kind!=='collar'||d.drops!=='loops')return [];
+  if(d.drops!=='loops')return [];
   const row=d.fringe-1,count=d.loopCount??11,span=d.loopSpan??4;
   const loops=[];
   const anchors=[];
@@ -298,7 +319,7 @@ export function edgeLoops(d){
     const index=loops.length;
     const slot=slots.indexOf(d.loopColors?.[index]??d.cells[row*d.cols+start]);
     const scale=(d.loopSize??76)/100*(d.diameters?.[slot]??100)/100;
-    if(d.grid==='net4'){
+    if(d.grid==='net4'||d.loopShape==='round'){
       const radius=(x-start)/2;
       const beads=Array.from({length:count},(_,k)=>{
         const theta=Math.PI*(k+1)/(count+1);
@@ -331,4 +352,10 @@ export function edgeLoops(d){
     loops.push({start,end:x,row,beads,slot});
   }
   return loops;
+}
+
+export function canShiftRow(d,row){
+  return Number.isInteger(row)&&row>=0&&row<d.fringe&&d.grid!=='net4'&&
+    !(d.grid==='brick'&&d.offsetAxis==='column')&&
+    !(triangleEdge(d)&&row<3)&&!(d.grid==='cross'&&d.diamond==='four'&&row<12);
 }

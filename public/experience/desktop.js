@@ -15,6 +15,8 @@ import {parseAigala} from './aigala/model.js';
 import {mountHemEditor} from './skirt-hem-editor.js';
 import {skirtDrawer,refreshStripes,drawerPages,toolIcon,layerDrawing} from './skirt-controls.js';
 import {yanchuan} from '../library/ich/yanchuan.js';
+import {parseWeave} from './beads/weave-model.js';
+import {weaveTitle,weaveTitleHTML} from '../library/word-gloss.js';
 import {mountWorkshopPages} from './workshop-pages.js';
 import {mountShelf} from './shelf-room.js';
 import {createShelf} from './shelf-store.js';
@@ -49,11 +51,12 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   const editable=row=>!!recipeEditor(row.payload)||row.kind==='palette'||row.payload?.schema==='ww-layered-skirt'||['ww-bead-strand','ww-bead-weave'].includes(row.payload?.schema)||row.payload?.schema==='ww-ethnic-pendant'||row.payload?.format==='weave-papercut';
   function home(){
     const recent=entries().filter(editable).sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,3);
-    const tool=(key,title,desc)=>{
+    const tool=(key,title,desc,metaTitle)=>{
       const art=key==='beads?preset=weave'?'<img src="/experience/icons/sylianka.svg" alt="">':
         key==='palm'?'<img src="/assets/guide/entry/traveller.webp" alt="">':
         key==='skirt'?'<picture><source media="(prefers-reduced-motion: no-preference)" srcset="/experience/icons/skirt-dance.webp"><img src="/experience/icons/skirt-dance-poster.webp" alt=""></picture>':icon(key);
-      const link=`<a class="xp-app ws-link" href="${key==='palm'?'/experience/palm/':'#/experience/'+key}">${art}<span>${title}</span><small>${desc}</small></a>`;
+      const meta=metaTitle!==undefined?` title="${escape(metaTitle)}" aria-label="${escape(metaTitle)}"`:'';
+      const link=`<a class="xp-app ws-link" href="${key==='palm'?'/experience/palm/':'#/experience/'+key}"${meta}>${art}<span>${title}</span><small>${desc}</small></a>`;
       return key==='cut'?`<div class="xp-credited-tool">${link}<a class="xp-art-credit" href="${yanchuan.href}" aria-label="图源 小红书 ${yanchuan.studio}（${yanchuan.account}），查看${yanchuan.title}词条">图源 <img src="/experience/icons/xiaohongshu.png" alt="小红书" width="16" height="16"> <strong>${yanchuan.studio}</strong>（${yanchuan.account}）</a></div>`:link;
     };
     const pane=(key,tools)=>`<section class="ws-pane" data-pane="${key}" id="ws-${key}" role="tabpanel" aria-labelledby="ws-tab-${key}">
@@ -75,7 +78,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       ${pane('works',[
         ['skirt','百褶裙','调整裙片与褶数，试穿配色'],
         ['beads','珠串','手串与项链'],
-        ['beads?preset=weave','西良卡','珠织编辑器 · 乌克兰珠领'],
+        ['beads?preset=weave',weaveTitleHTML(),'珠织图纸、逐珠读图与试戴',weaveTitle],
         ['aigala','爱情之眼','绕线、串珠与流苏'],
         ['cut','剪贴','剪出形状，叠成图纸'],
         ['woodblock','木模戳','在布面排印纹样'],
@@ -344,6 +347,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
         payload=parsePalette(payload);
         kind='palette';
       }else if(payload?.schema==='ww-layered-skirt')payload=parseSkirt(payload);
+      else if(payload?.schema==='ww-bead-weave')payload=parseWeave(payload);
       else if(payload?.schema==='ww-bead-strand')payload=parseStrand(payload);
       else if(payload?.schema==='ww-ethnic-pendant')payload=parseAigala(payload);
       else if(payload?.schema==='ww-workshop-backup'){

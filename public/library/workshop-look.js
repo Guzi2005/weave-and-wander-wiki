@@ -1,3 +1,4 @@
+import {parseWeave,weaveSlot} from '../experience/beads/weave-model.js';
 import {applyAvatarFlat} from './avatar-flat.js';
 import {necklaceMotion,tailMotion} from './accessory-motion.js';
 import {neckPath} from './avatar-jewelry.js';
@@ -15,6 +16,11 @@ export function readLook(input={}){
   // The insertion order is also the order of the miniature outfit strip.
   for(const [key,item] of Object.entries(input||{})){
     try{
+      if(item.payload?.schema==='ww-bead-weave'){
+        const payload=parseWeave(item.payload);
+        if(weaveSlot(payload)===key)look[key]={...item,payload};
+        continue;
+      }
       if(Object.hasOwn(slots,key))look[key]={...item,payload:slots[key](item.payload)};
       if(key!=='hand')continue;
       const hand=item.payload,side=item.side==='right'?'right':'left';
@@ -32,6 +38,7 @@ export function dress(base,look){
     if(['qipao','aoqun','chaobu'].includes(base.top))outfit.top='default';
     outfit.bottom='pleated';
   }
+  if(look.earrings){outfit.earrings='none';outfit.ears='on'}
   if(look.necklace)outfit.jewelry='none';
   if(look.hand)outfit.umbrella='none';
   return outfit;

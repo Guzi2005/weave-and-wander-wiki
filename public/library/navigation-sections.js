@@ -1,4 +1,5 @@
 // 「颜色」承接原「配方」页签的位置，将来收录民族特色配色与颜色讲究；带参考照片的配方已并入模型页当预设。
+import {weaveTitle} from './word-gloss.js';
 export const materialSections = [
   ['models','模型'], ['images','影像'],
   ['motifs','纹样'], ['colors','颜色','color-swatch'], ['nodes','节点样式']
@@ -38,7 +39,7 @@ export const tabSections = {
     ['#/experience/swatches','色彩分析','color-swatch'], ['#/experience/plaid','格纹生成器','grid'],
     ['#/experience/material-lab','材质实验室','nodes'], ['#/experience/palette','IrisLoom 条带纹样','stripe-fan'],
     ['#/experience/skirt','百褶裙编辑器','hanger'], ['#/experience/beads','珠串编辑器','nodes'],
-    ['#/experience/beads?preset=weave','西良卡 · 珠织编辑器','nodes'],
+    ['#/experience/beads?preset=weave',weaveTitle,'nodes'],
     ['#/experience/aigala','爱情之眼挂件编辑器','nodes'], ['#/experience/cut','剪贴编辑器','scissors'],
     ['#/experience/woodblock','木模戳编辑器','scissors'], ['#/experience/shelf','抽屉','sample-cabinet']
   ])

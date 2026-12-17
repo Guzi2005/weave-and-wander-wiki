@@ -1,3 +1,11 @@
+## 2026-12-18 · Силянка & Ґердан编辑器、读图与佩戴
+
+- 增加可复用的英文上注。拆开成品、排珠、错位方向与奇偶起点，加入贴颈圈与格尔丹示例。读图可逐行、逐列定位和逐珠核对，允许普通行独立左右错半珠，保护四珠边共用节点。读图顺序只用于核对图纸。
+- 图纸显示穿线，成品保留外部连接件并根据局部珠距调整接触。绞绳款的单侧系绳可调 5–40 cm，长余绳沿后颈垂落。拉近试戴视角，支持 50%–180% 佩戴比例。
+- 耳、颈、腕接入个人形象、试戴和摄像头定位。用阻尼摆动及珠距约束近似运动，未做完整碰撞求解。
+- 调研参考 [Gerdan Editor](https://gerdan-editor.com.ua/info/help.php/)、[Biser Studio](https://biserstudio.com/en/blog/test-sylianka-pattern)、[开源 Peyote Pattern](https://github.com/gilesknap/peyote-pattern)。区分 [1930 年馆藏记录](https://gallery.sucho.org/items/show/302)、[乌克兰博物馆基金](https://museum.mincult.gov.ua/collections/40726) 和 [后人复原图纸](https://bisernalavka.com/skhemy-starovynnykh-sylianok-dlia-vidtvorennia/)。
+- npm run check、npm test（832 项）、npm run build:public 通过。浏览器验证读图、错位、撤销、绳长、正背面试戴和 AR 比例回传。AR 使用模拟关键点，未验证真人摄像头。
+
 ## 2026-12-18 · 西良卡四珠边菱网与馆舍示意图校正
 
 - 137538 号藏品试编采用同一张四珠边菱网，角珠共用，每边两颗中间珠。五红一蓝内缘、十字菱心、等半径错叠回环按珠位穿线。模型主体 2852 颗，回环暂按 76 × 14 颗推定，实物总数未核实。

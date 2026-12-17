@@ -1,3 +1,6 @@
+import {canShiftRow} from './weave-model.js';
+import {weaveTitleHTML} from '../../library/word-gloss.js';
+import {readingPasses,rulers} from './weave-read.js';
 import {drawMaterial} from './render.js';
 import {camera,weaveScene,beadAppearance} from './weave-scene.js';
 import {iconButton,icon} from './weave-icons.js';
@@ -25,7 +28,7 @@ function thumbs(){
       g.sites=g.sites.filter(p=>p&&Math.abs(p.x)<12);
       g.links=g.links.filter(l=>Math.abs(l.a.x)<12||Math.abs(l.b.x)<12);
     }
-    return `<button data-bw="style-${i}" aria-label="${pieces[d.kind]} · ${grids[d.grid]} ${i+1}">${svg(g,weaveArt(d,g,{prefix:'ex'+i+'c'}))}</button>`;
+    return `<button title="${pieces[d.kind]} · ${grids[d.grid]}" data-bw="style-${i}" aria-label="${pieces[d.kind]} · ${grids[d.grid]} ${i+1}">${svg(g,weaveArt(d,g,{prefix:'ex'+i+'c'}))}</button>`;
   }).join('');
 }
 function download(data,name,type){
@@ -51,6 +54,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
   const initial=museum?museumIndex:syliankaIndex;
   let d=entry?parseWeave(entry.payload):makeWeave(initial),name=entry?.name||'西良卡',id=entry?.id;
   let g,ink=1,tool='brush',flat=false,guide=false,mirrorX=false,mirrorY=false,repeat=0;
+  let reading=false,axis="row",pass=0,step=0;
   let pitch=.16,yaw=0,dark=museum;
   let zoom=1,tx=0,ty=0,drag,region,stamp,raf,style=entry?-1:initial;
   const past=[],future=[];
@@ -58,19 +62,25 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     <div class="bw-top">
       <button data-bw="styles" title="切换款式"><span data-name></span>${icon('down')}</button>
       ${iconButton('undo','撤销')}${iconButton('redo','重做')}
-      ${iconButton('files','导出与导入')}${button('save','存入抽屉')}${iconButton('panel','收起或展开侧栏')}
+      ${button('wear','试戴')}${iconButton('files','导出与导入')}${button('save','存入抽屉')}${iconButton('panel','收起或展开侧栏')}
     </div>
     <div class="bw-files" hidden><a href="#/experience/beads">切换到珠串 ${icon('link')}</a>${button('copy','另存为')}${button('png','透明 PNG')}${button('svg','纯色 SVG')}${button('chart','配色图纸')}${button('export','导出配方')}${button('import','导入配方')}<input type="file" hidden accept=".json"></div>
     <main class="bw-main">
       <div class="bw-toolbar">${Object.entries(tools).map(([k,v])=>iconButton(k,v)).join('')}</div>
       <div class="bw-stage" tabindex="0" aria-label="珠织画布，点按或拖动珠子编辑，滚轮缩放">
-        <svg xmlns="http://www.w3.org/2000/svg"><g data-world></g></svg><canvas></canvas><svg><g data-marks></g></svg>
+        <svg xmlns="http://www.w3.org/2000/svg"><g data-world></g></svg><canvas></canvas><svg><g data-marks></g><g class="bw-rulers"></g></svg>
       </div>
-      <div class="bw-status">${button('volume','3D')}${button('flat','展开')}${iconButton('wire','查看线迹')}${iconButton('light','切换环境')}${iconButton('minus','缩小')}${button('fit','适应')}${iconButton('plus','放大')}</div>
+      <div class="bw-status">${button('volume','3D')}${button('flat','展开')}${button('read','读图')}${iconButton('wire','查看线迹')}${iconButton('light','切换环境')}${iconButton('minus','缩小')}${button('fit','适应')}${iconButton('plus','放大')}</div>
       <div class="bw-hint" data-help></div>
     </main>
     <aside class="bw-side">
-      <div class="bw-tabs">${button('edit','珠色')}${button('shape','结构')}${button('styles','选款')}</div>
+      <div class="bw-reader" hidden>
+      <div class="bw-line">${button('row','逐行')}${button('col','逐列')}</div>
+      <div class="bw-line">${button('prev','上一段')}<output data-pass></output>${button('next','下一段')}</div>
+      <span data-unit></span><div class="bw-sequence"></div>
+      <div class="bw-line" data-shifts hidden>${button('shift-left','左移半珠')}${button('shift-none','原位')}${button('shift-right','右移半珠')}</div>
+      <label>逐珠核对 <output data-step></output><input type="range" min="1" data-cursor></label>
+    </div><div class="bw-tabs">${button('edit','珠色')}${button('shape','结构')}${button('styles','选款')}</div>
       <div class="bw-scroll">
         <section data-page="styles" hidden><div class="bw-thumbs"></div></section>
         <details class="bw-reference"><summary>馆藏对照 [1] ${icon('down')}</summary>
@@ -89,16 +99,28 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
           <div data-selection hidden><div class="bw-line">${button('cut','清空选区')}${button('flip','翻转')}${button('stamp','复制粘贴')}${button('repeat','铺满一行')}</div></div>
         </section>
         <section data-page="shape" hidden>
-          <div class="bw-fields">${select('kind','成品',pieces)}${select('grid','排布',grids)}
-            ${number('cols','列数',3,160)}${number('rows','行数',2,60)}${number('fringe','主体行数',1,60)}${number('size','珠径 mm',1,6,.1)}
+          <div class="bw-fields">${select('kind','成品',pieces)}${number('size','珠径 mm',1,6,.1)}</div>
+          <div class="bw-grid">${Object.entries(grids).map(([key,label])=>{
+            const demo=makeWeave(0);
+            Object.assign(demo,{cols:7,rows:7,fringe:7,grid:key,cells:'0'.repeat(49),palette:['currentColor','currentColor'],form:'round'});
+            const chart=beadLayout(demo,true);
+            return `<button data-bw="grid-${key}">${svg(chart,weaveArt(demo,chart,{prefix:'demo'+key}))}${label}</button>`;
+          }).join('')}</div>
+          <div class="bw-fields">
+            ${select('offsetAxis','错位方向',{row:'横行',column:'纵列'})}${select('parity','错位起点',{1:'偶数',0:'奇数'})}
+            ${number('cols','列数',3,160)}${number('rows','行数',2,60)}${number('fringe','主体行数',1,60)}
 
             ${number('pitch','珠距 %',70,130)}${number('arc','领弧 °',170,315)}${select('drops','垂饰',{on:'直垂',loops:'回环',off:'取下'})}
             ${select('diamond','菱格',{plain:'普通',four:'每边四珠'})}
             ${select('edge','内缘',{plain:'普通',triangle:'五珠三角'})}
+            ${select('loopShape','回环轮廓',{round:'等半圆',free:'自由垂弧'})}
             ${number('loopSpan','回穿跨度',2,10)}${number('loopStep','起点间距',1,10)}${number('loopCount','每环珠数',5,25)}${number('loopSize','环珠径 %',45,125)}${number('loopSwing','环偏摆 %',0,80)}
             ${select('closure','后颈',{chain:'链扣',cord:'绞绳'})}
             <label>绳扣色<input type="color" data-field="metal"></label>${button('tube','管珠用当前色')}
           </div>
+          <label class="bw-tie" hidden>单侧系绳 <output></output>
+            <input type="range" min="5" max="40" step="1" aria-label="单侧系绳长度（厘米）">
+          </label>
           <div class="bw-line">${button('diamonds','套用四珠边菱格与斜十字')}</div>
           <p data-loop-help>起点间距小于回穿跨度时，珠环错位交叠。选珠色后点珠环可整环换色。</p>
           <div class="bw-line">${button('clear','清空珠子')}${button('solid','整片铺色')}${button('blank','新建空白')}</div>
@@ -128,12 +150,13 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
   function position(){
     const w=stage.clientWidth,h=stage.clientHeight;
     const cam=camera(pitch,yaw);
-    const scale=Math.min((w-32)/g.w,(h-26)/Math.max(g.h,Math.abs(cam.b)*g.w+cam.d*g.h))*zoom;
+    const scale=Math.min((w-(flat?68:32))/g.w,(h-(flat?54:26))/Math.max(g.h,Math.abs(cam.b)*g.w+cam.d*g.h))*zoom;
     const x=w/2+tx,y=h/2+ty;
     const m=`translate(${x} ${y}) scale(${Math.max(.05,scale)}) matrix(${cam.a} ${cam.b} 0 ${cam.d} 0 0) translate(${-g.x0-g.w/2} ${-g.y0-g.h/2})`;
     q('.bw-stage canvas').hidden=flat;
     if(!flat&&scale>0)render(d,g,{w,h,x,y,scale,pitch,yaw,light:dark?'strong':'studio'});
     world.setAttribute('transform',m);q('[data-marks]').setAttribute('transform',m);
+    q('.bw-rulers').innerHTML=flat?rulers(d,g,x-(g.x0+g.w/2)*scale,y-(g.y0+g.h/2)*scale,scale,w,h):'';
     btn('fit').textContent=Math.round(100*zoom)+'%';
   }
   function mark(){
@@ -143,17 +166,90 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
       .map(p=>`<circle cx="${p.x}" cy="${p.y}" r=".56" fill="#ffffff44" stroke="#c44726" stroke-width=".09"/>`).join(''):'';
     if(thread)box.prepend(thread);
   }
+  stage.addEventListener('click',event=>{
+    if(!reading||event.shiftKey)return;
+    const point=nearest(event);
+    if(!point||point.slot<0)return;
+    const groups=readingPasses(d,g,axis);
+    const group=groups.findIndex(list=>list.includes(point));
+    if(group<0)return;
+    pass=group;step=groups[group].indexOf(point);read();
+  },{signal});
+  function read(){
+    const panel=q('.bw-reader');
+    panel.hidden=!reading;host.classList.toggle('reading',reading);pressed('read',reading);
+    if(!reading)return;
+    const groups=readingPasses(d,g,axis);
+    pass=clamp(pass,0,Math.max(0,groups.length-1));
+    const beads=groups[pass]||[];
+    const loop=beads[0]?.loop;
+    const row=beads[0]?.row;
+    const offsets=q('[data-shifts]');
+    offsets.hidden=axis!=='row'||loop!==undefined||!canShiftRow(d,row);
+    if(!offsets.hidden){
+      offsets.dataset.row=row;
+      ['left','none','right'].forEach((key,i)=>pressed('shift-'+key,(d.rowShifts?.[row]??0)===i-1));
+    }
+    const focus=beads[step];
+    if(focus){
+      const matrix=world.getCTM();
+      if(matrix){
+        const x=matrix.a*focus.x+matrix.e,y=matrix.d*focus.y+matrix.f;
+        const w=stage.clientWidth,h=stage.clientHeight;
+        if(w>80&&h>80&&(x<26||x>w-12||y<20||y>h-10)){
+          tx+=w/2-x;ty+=h/2-y;position();
+        }
+      }
+    }
+    q('[data-unit]').textContent=loop!==undefined?'回环 '+(loop+1):axis==='row'?'横向核对':'纵向核对';
+    step=clamp(step,0,Math.max(0,beads.length-1));
+    for(const k of ['row','col'])pressed(k,k===axis);
+    btn('prev').disabled=!pass;btn('next').disabled=pass>=groups.length-1;
+    q('[data-pass]').textContent=(groups.length?pass+1:0)+' / '+groups.length;
+    q('[data-step]').textContent=(beads.length?step+1:0)+' / '+beads.length;
+    q('[data-cursor]').max=beads.length||1;q('[data-cursor]').value=step+1;
+    q('.bw-sequence').innerHTML=beads.map((p,i)=>`<button data-index="${i}" aria-pressed="${i===step}">${String.fromCharCode(65+p.slot)}</button>`).join('');
+    q('.bw-sequence').querySelectorAll('button').forEach((b,i)=>{
+      const color=d.palette[beads[i].slot];
+      b.style.setProperty('--bead',color);
+      const [r,g,bv]=color.slice(1).match(/../g).map(c=>parseInt(c,16));
+      b.style.color=.3*r+.59*g+.11*bv>150?'#171718':'#fff';
+    });
+    const current=q('.bw-sequence [aria-pressed=true]');
+    current?.scrollIntoView({block:'nearest',inline:'nearest'});
+    q('[data-marks]').innerHTML=beads.map((p,i)=>`<circle cx="${p.x}" cy="${p.y}" r="${i===step?.68:.45}" fill="${d.palette[p.slot]}" stroke="${i===step?'#ff6633':'currentColor'}" stroke-width="${i===step?.2:.045}"/>`).join('');
+  }
+  q('[data-cursor]').oninput=e=>{step=+e.target.value-1;read()};
+  q('.bw-sequence').onclick=e=>{if(e.target.dataset.index!==undefined){step=+e.target.dataset.index;read()}};
   function draw(){
     g=beadLayout(d,flat);
     world.innerHTML=weaveArt(d,g,{guide,empty:!['pan','orbit'].includes(tool),underlay:!flat});
-    position();mark();
+    position();mark();read();
   }
+  const tie=q('.bw-tie input');
+  let beforeTie;
+  tie.oninput=()=>{
+    beforeTie??=snapshot();
+    d.cordLength=+tie.value;
+    q('.bw-tie output').value=tie.value+' cm';
+    draw();
+  };
+  tie.onchange=e=>{
+    e.stopPropagation();
+    if(beforeTie)commit(beforeTie);
+    beforeTie=null;controls();
+  };
   function controls(){
+    q('.bw-tie').hidden=d.kind!=='collar'||d.closure!=='cord';
+    tie.value=d.cordLength??15;
+    q('.bw-tie output').value=tie.value+' cm';
     btn('undo').disabled=!past.length;btn('redo').disabled=!future.length;
+    for(const key of Object.keys(grids))pressed('grid-'+key,key===d.grid);
     for(const k of Object.keys(tools))pressed(k,k===tool);
     for(const [k,v] of Object.entries({mx:mirrorX,my:mirrorY,wire:guide,flat}))pressed(k,v);
     pressed('volume',!flat);pressed('light',dark);btn('orbit').disabled=flat;
-    hud.querySelector('[data-name]').textContent=name;
+    hud.querySelector('[data-name]').innerHTML=weaveTitleHTML();
+    btn('wear').hidden=d.kind==='pin';btn('wear').disabled=!g.beads.length;
     stage.dataset.tool=tool;
     ink=clamp(ink,0,d.palette.length-1);
     const color=d.palette[ink];
@@ -177,19 +273,21 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     if(region)q('[data-selection]').scrollIntoView({block:'nearest'});
     for(const field of host.querySelectorAll('[data-field]')){
       const key=field.dataset.field;
-      field.value=d[key]??({aspect:78,diamond:'plain',edge:'plain',loopStep:d.loopSpan??4,pitch:100,arc:d.grid==='lace'?226:278,drops:'on',closure:'chain',loopSpan:4,loopCount:11,loopSize:76,loopSwing:0})[key];
-      if(['arc','drops','closure','edge'].includes(key))field.closest('label').hidden=d.kind!=='collar';
+      field.value=d[key]??({loopShape:d.grid==='net4'?'round':'free',offsetAxis:'row',parity:1,aspect:78,diamond:'plain',edge:'plain',loopStep:d.loopSpan??4,pitch:100,arc:d.grid==='lace'?226:278,drops:'on',closure:'chain',loopSpan:4,loopCount:11,loopSize:76,loopSwing:0})[key];
+      if(['arc','closure','edge'].includes(key))field.closest('label').hidden=d.kind!=='collar';
+      if(['offsetAxis','parity'].includes(key))field.closest('label').hidden=d.grid!=='brick';
       if(key==='aspect')field.closest('label').hidden=d.form!=='seed';
       if(key==='edge'&&d.grid==='net4')field.closest('label').hidden=true;
       if(key==='diamond')field.closest('label').hidden=d.grid!=='cross'||d.fringe<12;
-      if(key.startsWith('loop'))field.closest('label').hidden=d.kind!=='collar'||d.drops!=='loops'||key==='loopSwing'&&d.grid==='net4';
+      if(key.startsWith('loop'))field.closest('label').hidden=d.drops!=='loops'||key==='loopSwing'&&(d.grid==='net4'||d.loopShape==='round')||key==='loopShape'&&d.grid==='net4';
     }
     q('[data-field=fringe]').max=d.rows;
+    q('[data-field=drops] option[value=on]').textContent=d.fringe===d.rows?'无附加':'直垂';
     q('[data-repeat]').value=repeat;
-    q('[data-loop-help]').hidden=d.kind!=='collar'||d.drops!=='loops';
-    btn('trim').hidden=d.fringe===d.rows||d.kind==='collar'&&['off','loops'].includes(d.drops);
+    q('[data-loop-help]').hidden=d.drops!=='loops';
+    btn('trim').hidden=d.fringe===d.rows||['off','loops'].includes(d.drops);
     btn('tube').hidden=d.grid!=='net';
-    q('[data-help]').textContent=({brush:'拖动上色，点空位补珠。右键取下，重复间隔为 0 时只画一次。',erase:'拖过要取下的珠子。选涂珠可在空位补回。',fill:'点一颗珠，沿相连的同色区域填充。',replace:'点一颗珠，替换整件作品的同色珠。',pick:'点成品上的珠子吸取颜色。',trim:'沿流苏末端拖出轮廓，空位用当前珠色补齐。可配合左右镜像。',select:'拖出一块图案，可翻转、平铺或复制。',stamp:'点选粘贴位置，以左上角为起点。',orbit:'拖动旋转珠织，点击百分数复位。',pan:'拖动画布，滚轮缩放。点百分数复位。'})[tool];
+    q('[data-help]').textContent=reading?'上下键换段 · 左右键逐珠核对 · 拖动平移':({brush:'拖动上色，点空位补珠。右键取下，重复间隔为 0 时只画一次。',erase:'拖过要取下的珠子。选涂珠可在空位补回。',fill:'点一颗珠，沿相连的同色区域填充。',replace:'点一颗珠，替换整件作品的同色珠。',pick:'点成品上的珠子吸取颜色。',trim:'沿流苏末端拖出轮廓，空位用当前珠色补齐。可配合左右镜像。',select:'拖出一块图案，可翻转、平铺或复制。',stamp:'点选粘贴位置，以左上角为起点。',orbit:'拖动旋转珠织，点击百分数复位。',pan:'拖动画布，滚轮缩放。点百分数复位。'})[tool];
   }
   function refresh(){
     cancelAnimationFrame(raf);raf=0;
@@ -225,6 +323,32 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
   async function action(k){
     const files=q('.bw-files');files.hidden=k==='files'?!files.hidden:true;
     if(k==='files')return;
+    if(k==='wear'){
+      const {tryWeave}=await import('./weave-fit.js');
+      if(!signal.aborted)return tryWeave(host,structuredClone(d),signal,value=>{
+        if(!signal.aborted&&value!==undefined&&value!==(d.wearScale??100)){
+          const prev=snapshot();d.wearScale=value;commit(prev);controls();
+        }
+      });
+      return;
+    }
+    if(k.startsWith('shift-')){
+      const row=Number(q('[data-shifts]').dataset.row);
+      if(!reading||axis!=='row'||!canShiftRow(d,row))return;
+      const old=snapshot();
+      d.rowShifts=Array.from({length:d.rows},(_,i)=>d.rowShifts?.[i]??0);
+      d.rowShifts[row]={'shift-left':-1,'shift-none':0,'shift-right':1}[k];
+      if(!d.rowShifts.some(Boolean))delete d.rowShifts;
+      commit(old);refresh();return;
+    }
+    if(['row','col','prev','next'].includes(k)){
+      if(k==='row'||k==='col'){axis=k;pass=0}else pass+=k==='next'?1:-1;
+      step=0;read();return;
+    }
+    if(k==='read'){
+      reading=!reading;host.classList.remove('collapsed');flat=true;fit();region=null;tool=reading?'pan':'brush';refresh();return;
+    }
+    if(['flat','volume','styles','undo','redo'].includes(k)&&reading){reading=false;tool='brush';refresh()}
     if(k==='palette')return importPalette();
     if(k==='close')return dialog.close();
     if(['edit','styles','shape'].includes(k))return page(k);
@@ -236,6 +360,10 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     if(k==='import')return q('.bw-files input').click();
     if(k==='minus'||k==='plus')return zoomAt(zoom*(k==='minus'?.8:1.25));
     const old=snapshot();
+    if(k.startsWith('grid-')){
+      d.grid=k.slice(5);region=null;fit();
+      if(d.grid==='net4')delete d.edge;
+    }
     if(k==='fit')fit();
     if(k==='flat'||k==='volume'){flat=k==='flat';if(flat&&tool==='orbit')tool='brush';fit()}
     if(k==='panel'){host.classList.toggle('collapsed');return}
@@ -293,7 +421,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
       }else if(key==='cols'||key==='rows'){
         d=resizeWeave(d,key==='cols'?+el.value:d.cols,key==='rows'?+el.value:d.rows);region=null;fit();
       }else if(key){
-        d=parseWeave({...d,[key]:el.type==='number'?+el.value:el.value});
+        d=parseWeave({...d,[key]:el.type==='number'||key==='parity'?+el.value:el.value});
         if(d.rows===d.fringe&&tool==='trim')tool='brush';
         if(key==='grid'||key==='kind'||key==='arc'||key==='drops'||key.startsWith('loop'))fit();
       }else if(el.type==='color')d.palette[ink]=el.value;
@@ -365,7 +493,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     e.preventDefault();stage.setPointerCapture(e.pointerId);
     const p=nearest(e);
     drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,tx,ty,old:snapshot(),first:p,pitch,yaw,
-      tool:!flat&&(tool==='orbit'||e.ctrlKey)?'orbit':!p||e.button===1||e.shiftKey?'pan':e.button===2?'erase':e.altKey?'pick':tool};
+      tool:reading?'pan':!flat&&(tool==='orbit'||e.ctrlKey)?'orbit':!p||e.button===1||e.shiftKey?'pan':e.button===2?'erase':e.altKey?'pick':tool};
     if(!['pan','orbit'].includes(drag.tool))apply(p);
   },{signal});
   stage.addEventListener('pointermove',e=>{
@@ -399,7 +527,13 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
   },{passive:false,signal});
   window.addEventListener('keydown',e=>{
     if(drag||e.target.closest('input,select,dialog'))return;
-    if(e.key==='Escape'){q('.bw-files').hidden=true;region=null;tool='brush';refresh()}
+    if(reading&&e.key.startsWith('Arrow')){
+      e.preventDefault();
+      if(['ArrowUp','ArrowDown'].includes(e.key))action(e.key==='ArrowUp'?'prev':'next');
+      else{step+=e.key==='ArrowRight'?1:-1;read()}
+      return;
+    }
+    if(e.key==='Escape'){reading=false;q('.bw-files').hidden=true;region=null;tool='brush';refresh()}
     if(!e.ctrlKey&&!e.metaKey)return;
     const k=e.key.toLowerCase();
     if(['z','y','s'].includes(k)){e.preventDefault();if(k==='s')save(false);else undo(k==='z'&&!e.shiftKey)}

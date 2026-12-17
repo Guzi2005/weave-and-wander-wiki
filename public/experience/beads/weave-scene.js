@@ -38,7 +38,7 @@ export function weaveScene(canvas){
     const size=scale*30/18*.99;
     const items=g.beads.concat(g.insets).map(p=>{
       const u=p.x-g.x0-g.w/2,v=p.y-g.y0-g.h/2;
-      return {x:x+a*u*scale,y:y+(b*u+dy*v)*scale,z:u*zx+v*zy+(p.lift??0)*a*dy,angle:d.form==='seed'?Math.atan2(b*Math.cos(p.angle)+dy*Math.sin(p.angle),a*Math.cos(p.angle)):0,slot:p.slot,ratio:p.scale??1};
+      return {x:x+a*u*scale,y:y+(b*u+dy*v)*scale,z:u*zx+v*zy+(p.lift??0)*a*dy,angle:d.form==='seed'?Math.atan2(b*Math.cos(p.angle)+dy*Math.sin(p.angle),a*Math.cos(p.angle)):0,slot:p.slot,ratio:(p.scale??1)*(p.contact??1)};
     }).filter(p=>p.x>-size&&p.y>-size&&p.x<w+size&&p.y<h+size).sort((l,r)=>l.z-r.z);
     ctx.scale(ratio,ratio);
     ctx.fillStyle='#2d1d1030';

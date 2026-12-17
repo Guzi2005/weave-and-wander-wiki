@@ -1,0 +1,4 @@
+.dock label{pointer-events:auto;display:inline-flex;align-items:center;gap:12px;font:14px system-ui;background:#1a2024bf;color:white;border-radius:24px;padding:9px 16px;backdrop-filter:blur(14px)}
+.dock label[hidden]{display:none}
+#wear-scale{accent-color:white;width:min(40vw,210px)}
+#percent{min-width:4ch;font-variant-numeric:tabular-nums}

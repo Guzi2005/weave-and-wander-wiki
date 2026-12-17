@@ -1,3 +1,5 @@
+import {wearable} from '../experience/beads/weave-wear.js';
+import {lobe} from './avatar-jewelry.js';
 import {ornamentPendant} from './knot-model.js';
 import {ornaments} from './knot-patterns.js';
 import {eyewear} from './eyewear.js';
@@ -214,7 +216,7 @@ function disposeSubtree(node) {
   const mats = new Set();
   const texs = new Set();
   node.traverse(child => {
-    if (!child.isMesh) return;
+    if (!child.isMesh&&!child.isLine) return;
     if(child.isInstancedMesh)child.dispose();
     if (child.geometry) geos.add(child.geometry);
     for (const m of [].concat(child.material || [])) {
@@ -823,7 +825,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     disposeSubtree(braceletGroup);
     braceletGroup = null;
     if (active && forearmRBone) {
-      braceletGroup = custom ? wornStrand(custom,false,null,false,wrist) : buildAinuBraceletMesh();
+      braceletGroup = custom?.schema==='ww-bead-weave'?wearable(custom,{radius:Math.max(wrist.x,wrist.z)+.006}):custom ? wornStrand(custom,false,null,false,wrist) : buildAinuBraceletMesh();
       wristSwing(0,0,true);
       (custom?handRBone:forearmRBone).add(applyAvatarFlat(braceletGroup));
     }
@@ -1041,12 +1043,28 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       held.rotateZ(Math.atan2(-sign*along.y,Math.hypot(along.x,along.z)));
     }else held.position.x=.002*sign;
   }
+  let wovenEars,earKey;
   function updateWorkshop(look){
+    const ear=look?.earrings?.payload;
+    if(earKey!==JSON.stringify(ear)){
+      disposeSubtree(wovenEars);wovenEars=null;earKey=JSON.stringify(ear);
+      if(ear&&headBone){
+        wovenEars=new T.Group();headBone.add(wovenEars);
+        for(const sign of [-1,1]){
+          const mesh=model.getObjectByName(sign===1?'_MeshInstance3D_3':'Ear')||model.getObjectByName('Ear2');
+          const item=wearable(ear);
+          if(mesh?.geometry)item.position.copy(lobe(mesh,headBone,sign));
+          else item.position.set(sign*.27,.23,.01);
+          item.scale.x=sign;
+          wovenEars.add(item);
+        }
+      }
+    }
     const strand = look?.necklace?.payload, key = JSON.stringify([strand,lastDesired.top]);
     if (key !== necklaceKey) {
       disposeSubtree(necklace);
       necklaceKey = key;
-      necklace = strand ? wornStrand(strand,true,collarProfile(model,spineBone)) : null;
+      necklace = strand?.schema==='ww-bead-weave'?wearable(strand,{profile:collarProfile(model,spineBone)}):strand ? wornStrand(strand,true,collarProfile(model,spineBone)) : null;
       if (necklace) spineBone.add(necklace);
     }
     const handKey = look?.hand ? JSON.stringify([look.hand.side,look.hand.payload,lastDesired.top,lastDesired.bottom,lastDesired.garmentPreset]) : '';
@@ -1128,6 +1146,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       if(upperArmRBone)upperArmRBone.rotation.z=Math.max(clearance,upperArmRBone.rotation.z);
       if(upperArmLBone)upperArmLBone.rotation.z=Math.min(-clearance,upperArmLBone.rotation.z);
     }
+    for(const ear of wovenEars?.children||[])if(ear.userData.advance(dt,turn*ear.scale.x,reset))moved=true;
     const strandMoved=necklace?.userData.advance(dt,turn,reset);
     if(strandMoved)moved=true;
     if(braceletGroup){
@@ -1170,7 +1189,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
         if(outer&&(strandMoved||nativeChanged||cordMoved||state||tailsMoved)){
           worn.contacts.clear();
           worn.collect(worn.contacts);
-          necklace?.userData.avoid(worn.contacts);
+          necklace?.userData.avoid?.(worn.contacts);
           native?.userData.avoid(worn.contacts);
         }
       }
@@ -1227,6 +1246,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     disposeSubtree(braceletGroup);
     if(held)clearHeldPose();
     disposeSubtree(held);
+    disposeSubtree(wovenEars);
     disposeSubtree(necklace);
     disposeSubtree(garmentGroup);
     disposeSubtree(smoothUnderbody);

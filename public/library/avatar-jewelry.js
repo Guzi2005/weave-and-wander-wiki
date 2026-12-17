@@ -93,7 +93,7 @@ export function neckPath(profile,phase,back,drop,clearance){
   return {a:s===0?0:a,y,weight};
 }
 
-function lobe(mesh,head,sign){
+export function lobe(mesh,head,sign){
   const pos=mesh.geometry.attributes.position;
   const transform=head.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
   const p=new T.Vector3(),winner=new T.Vector3();
@@ -272,6 +272,16 @@ export function createAvatarJewelry(model,styleMaterial){
     }
     if(instances.instanceColor)instances.instanceColor.needsUpdate=true;
     layers.push({layer:0,chain:false,ownMat:true,clearance,instances,samples,points:samples.map(()=>new T.Vector3()),scale:new T.Vector3(1,1,1),perBeadScale:true});
+    if(narrow)for(const side of [-1,1]){
+      const length=Math.max(.02,num(p.necklaceCordLength,15,5,40)*.0175-(tau-angle)*.053);
+      const knots=Array.from({length:25},(_,i)=>{
+        const t=i/24;
+        return {a:Math.PI+side*(.2*t+.045*Math.sin(t*6)),weight:t,y:back-length*t};
+      });
+      const tail=new T.InstancedMesh(new T.CylinderGeometry(.0016,.0016,1,8),material(d.metal),knots.length-1);
+      tail.frustumCulled=false;neck.add(tail);
+      layers.push({layer:0,cord:true,open:true,ownMat:true,clearance,instances:tail,samples:knots,points:knots.map(()=>new T.Vector3())});
+    }
     redraw();
   }
   function build(){
@@ -387,7 +397,7 @@ export function createAvatarJewelry(model,styleMaterial){
     neck.visible=a.jewelry==='necklace';
     if(!neck.visible)return;
     const next=JSON.stringify([a.necklacePreset,a.necklaceLength,a.necklaceLayers,a.beadDiameter,a.beadShape,a.top,
-      a.necklacePreset==='sylianka'?[a.necklaceWidth,a.necklaceArc,a.necklaceFringe,a.jewelryColor]:null]);
+      a.necklacePreset==='sylianka'?[a.necklaceWidth,a.necklaceCordLength,a.necklaceArc,a.necklaceFringe,a.jewelryColor]:null]);
     if(next!==signature){signature=next;build();}
   }
   // Refit after a delayed clothing swap. Visibility changes and new garment

@@ -1,4 +1,4 @@
-import {netColumn,netRise,site,slots,neighbors,edgeLoops,triangleEdge,fourBeadDiamond} from './weave-model.js';
+import {canShiftRow,netColumn,netRise,site,slots,neighbors,edgeLoops,triangleEdge,fourBeadDiamond} from './weave-model.js';
 
 export function beadLayout(d,flat=false){
   const {cols,rows,kind,grid,cells,fringe}=d;
@@ -11,14 +11,20 @@ export function beadLayout(d,flat=false){
   const r=span/arc,mid=(cols-1)/2;
   const sites=[],insets=[],beads=[],links=[],hardware=[],counts=d.palette.map(()=>0);
   function project(x,y){
+    if(grid==='brick'&&y<fringe){
+      const parity=d.parity??1;
+      if(d.offsetAxis==='column'){if(x%2===parity)y+=.5}
+      else if(y%2===parity)x+=.5;
+    }
+    if(d.rowShifts&&canShiftRow(d,y))x+=(d.rowShifts[y]??0)/2;
     const spread=flat||kind!=='ear'?0:Math.max(0,y-fringe+1)*.011;
-    const u=(x-mid+(grid==='brick'&&y<fringe&&y%2?.5:0))*dx*(1+spread);
+    const u=(x-mid)*dx*(1+spread);
     const v=Math.min(y,fringe)*dy+Math.max(0,y-fringe)*1.05;
     const angle=collar?u/r:0;
     return collar?{x:(r+v)*Math.sin(angle),y:(r+v)*Math.cos(angle),angle:-angle}:{x:u,y:v,angle:0};
   }
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
-    if(!site(d,x,y)||kind==='collar'&&['loops','off'].includes(d.drops)&&y>=fringe)continue;
+    if(!site(d,x,y)||['loops','off'].includes(d.drops)&&y>=fringe)continue;
     const i=y*cols+x,slot=slots.indexOf(cells[i]);
     const motif=fourBeadDiamond(d,x,y);
     const col=four&&y<fringe?netColumn(x,y):motif?.col??(triangles&&y===1?x+(x%4===0?.5:-.5):x);
@@ -64,6 +70,7 @@ export function beadLayout(d,flat=false){
       for(let k=1;k<steps;k++){
         const t=k/steps,slot=(t<=.5?a:b).slot;
         insets.push({parent:t<=.5?a:b,scale:(d.diameters?.[slot]??100)/100,col:a.col+(b.col-a.col)*t,row:a.row+(b.row-a.row)*t,x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,angle:0,slot});
+        (links.at(-1).via??=[]).push(insets.at(-1));
         counts[slot]++;
       }
     }
@@ -99,12 +106,13 @@ export function beadLayout(d,flat=false){
     const start=prev,end=sites[run.row*cols+run.end];
     for(const bead of run.beads){
       const p={...bead,...project(bead.col,bead.row),i:sites.length};
-      if(four){
+      if(bead.theta!==undefined){
         // Construct in the chord frame after projection, keeping every arch circular.
         const u=(end.x-start.x)/2,v=(end.y-start.y)/2;
         const c=Math.cos(bead.theta),s=Math.sin(bead.theta);
         p.x=start.x+u*(1-c)-v*s;p.y=start.y+v*(1-c)+u*s;
         p.angle=Math.atan2(v,u)+Math.PI/2-bead.theta;
+        if(flat){p.displayRow=p.y/dy;p.displayCol=mid+p.x/dx}
       }
       sites.push(p);
       if(p.slot>=0){beads.push(p);counts[p.slot]++}
@@ -112,11 +120,22 @@ export function beadLayout(d,flat=false){
     }
     link(prev,sites[run.row*cols+run.end]);
   }
+  if(collar){
+    // Account for the widening spacing around the outer rim without
+    // treating a deliberately skipped site as one enormous bead.
+    for(const {a,b,via=[],tube} of links){
+      if(tube)continue;
+      const spacing=Math.hypot(a.x-b.x,a.y-b.y)/(1+via.length)/pitch;
+      const factor=Math.min(1.38,spacing*(d.form==='seed'?1.14:1.04));
+      for(const p of [a,...via,b])p.contact=Math.max(p.contact??1,factor);
+    }
+  }
+  let tieTop=Infinity;
   const attachments=[];
   const path=(s,weight=.14,strand=0)=>hardware.push({s,weight,strand});
   function loop(x,y,radius){path(`M${x-radius} ${y}a${radius} ${radius} 0 1 0 ${2*radius} 0a${radius} ${radius} 0 1 0 ${-2*radius} 0`)}
   if(!flat&&beads.length){
-    if(kind==='band'){
+    if(kind==='band'||kind==='choker'){
       for(const sign of [-1,1]){
         const x=sign*(span/2+1),h=(rows-1)*dy;
         path(`M${x} -0.4V${h+.4}`,.74);
@@ -133,6 +152,8 @@ export function beadLayout(d,flat=false){
       path(`M${x} ${y-1.9}c-1 -1.1 1.7 -1.3 .4 -2.5C${x-2} ${y-8} ${x+3} ${y-9} ${x+3.4} ${y-4}l.8 3`,.19);
       for(let i=0;i<3;i++)path(`M${x-.53} ${y-2.6-i*.28}l1.23 -.15`,.22);
       attachments.push([top,{x,y:y-.5}]);
+    }else if(kind==='gerdan'){
+      path(`M${-10*dx} 0Q0 -7 ${10*dx} 0`,.32);
     }else if(kind==='pin'){
       const x=span/2+1;
       path(`M${-x} -1H${x}q1.7 -1 0 -2.7H${-x}q-1.8 1.8 0 2.7Z`,.2);
@@ -142,17 +163,28 @@ export function beadLayout(d,flat=false){
       const rim=beads.filter(p=>p.row===beads[0].row);
       const left=rim[0],right=rim.at(-1);
       if(d.closure==='cord'){
-          for(const p of [left,right]){
-            const side=Math.sign(p.x);
-            for(const strand of [-1,1]){
-              let s='M'+p.x+' '+p.y;
-              for(let j=1;j<=60;j++){
-                const t=j/60,twist=strand*.10*Math.sin(10*Math.PI*t);
-                s+='L'+(p.x-side*(1.7*t+.45*Math.sin(6*t))+twist)+' '+(p.y-8*t);
-              }
-              path(s,.18,strand);
-            }
+        // Work in bead diameters. Wind surplus cord in the empty centre
+        // so long ties do not force the necklace off the canvas.
+        const length=(d.cordLength??15)*10/d.size,steps=Math.ceil(length*5);
+        for(const p of [left,right]){
+          const side=Math.sign(p.x),reach=Math.max(2,Math.abs(p.x)*.70);
+          const radius=Math.min(8,reach*.36);
+          let x=p.x,y=p.y;
+          const paths=[-1,1].map(()=> 'M'+x+' '+y);
+          for(let j=1;j<=steps;j++){
+            const t=j*length/steps;
+            const a=t<reach?.88*(1-t/reach):-Math.log1p(.088*(t-reach)/radius)/.088;
+            x-=side*Math.cos(a)*length/steps;
+            y-=Math.sin(a)*length/steps;
+            const offset=.096*Math.sin(t*4.7);
+            paths.forEach((_,i)=>{
+              const v=i?offset:-offset;
+              paths[i]+='L'+(x+side*v*Math.sin(a))+' '+(y-v*Math.cos(a));
+            });
+            tieTop=Math.min(tieTop,y-.5);
           }
+          paths.forEach((s,i)=>path(s,.18,i?1:-1));
+        }
         }else{
         for(const p of [left,right]){
           loop(p.x,p.y-.87,.62);
@@ -185,7 +217,7 @@ export function beadLayout(d,flat=false){
   const all=sites.filter(Boolean),xs=all.map(p=>p.x),ys=all.map(p=>p.y);
   const pad=flat?1:kind==='band'?3:kind==='pin'?3.2:1.45;
   const x0=Math.min(...xs)-pad,x1=Math.max(...xs)+(!flat&&kind==='ear'?Math.max(pad,4.6-span/2):pad);
-  const y0=Math.min(kind==='collar'&&!flat?project(0,0).y-11:Infinity,Math.min(...ys)-(flat?1:kind==='ear'?9:kind==='collar'&&lace?8:kind==='pin'||kind==='collar'?5:1.45));
+  const y0=Math.min(tieTop,kind==='collar'&&!flat&&d.closure!=='cord'?project(0,0).y-11:Infinity,Math.min(...ys)-(flat?1:kind==='ear'?9:kind==='collar'&&d.closure==='cord'?1:kind==='collar'&&lace?8:kind==='pin'||kind==='collar'?5:1.45));
   const y1=Math.max(...ys)+1.5;
-  return {sites,insets,beads,counts,links,attachments,hardware,x0,y0,w:x1-x0,h:y1-y0+1,dx,dy};
+  return {flat,sites,insets,beads,counts,links,attachments,hardware,x0,y0,w:x1-x0,h:y1-y0+1,dx,dy};
 }

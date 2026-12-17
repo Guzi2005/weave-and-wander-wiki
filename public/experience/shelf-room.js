@@ -1,12 +1,14 @@
+import {weaveSlot} from './beads/weave-model.js';
 import {recipeEditor} from './recipe-node.js';
 import {workThumbnail} from './work-thumbnails.js';
 import {PRESETS,makePreset} from './beads/model.js';
 import {makeAigalaPreset,AIGALA_PRESETS} from './aigala/model.js';
 import {referenceSkirt} from './skirt-model.js';
 
-const slots={skirt:'裙装',pendant:'挂件',necklace:'项链',bracelet:'手串',hand:'手持'};
+const slots={earrings:'耳饰',skirt:'裙装',pendant:'挂件',necklace:'项链',bracelet:'手串',hand:'手持'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 export function wearSlot(p){
+  if(p.schema==='ww-bead-weave')return weaveSlot(p)||'hand';
   if(p.schema==='ww-layered-skirt')return 'skirt';
   if(p.schema==='ww-ethnic-pendant')return 'pendant';
   if(p.schema==='ww-bead-strand')return p.mode==='necklace'?'necklace':'bracelet';
@@ -67,7 +69,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     if(!renderPiece||signal.aborted)return;
     const pending=Array.from(room.querySelectorAll('[data-piece] img'),img=>({
       img,row:shown[img.closest('[data-piece]').dataset.piece]
-    })).filter(({row})=>['pendant','bracelet','necklace'].includes(type(row)));
+    })).filter(({row})=>row.payload.schema!=='ww-bead-weave'&&['pendant','bracelet','necklace'].includes(type(row)));
     function next(){
       if(signal.aborted||!pending.length)return;
       if(!drag){
@@ -89,9 +91,9 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     return thumbs.get(row);
   }
   const say=(msg,error=false)=>{clearTimeout(feedback);notice(msg,error);feedback=setTimeout(()=>notice(''),3000);};
-  const type=row=>recipeEditor(row.payload)?'recipe':wearSlot(row.payload);
+  const type=row=>recipeEditor(row.payload)&&row.payload.schema!=='ww-bead-weave'?'recipe':wearSlot(row.payload);
   const groups={all:'全部',recipe:'配方',skirt:'裙装',beads:'串珠',pendant:'挂件',hand:'图样'};
-  const matches=(r,k)=>k==='all'||(k==='beads'?['necklace','bracelet'].includes(type(r)):type(r)===k);
+  const matches=(r,k)=>k==='all'||(k==='beads'?['necklace','bracelet','earrings'].includes(type(r)):type(r)===k);
   const list=()=>!rows.length||filter==='examples'?examples:rows.filter(r=>matches(r,filter));
   function actions(){
     const r=selected;
@@ -105,7 +107,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
       ${recipeEditor(r.payload)?`<button data-pack="${esc(r.id)}">打包为节点</button>`:''}
       <button data-export="${esc(r.id)}">导出</button><button data-delete="${esc(r.id)}">移除</button>`}`;
   }
-  const isSelected=row=>recipeEditor(row.payload)?selected?.id===row.id:Object.values(look).some(item=>item.id===row.id);
+  const isSelected=row=>type(row)==='recipe'?selected?.id===row.id:Object.values(look).some(item=>item.id===row.id);
   function paint(){
     const all=list(),count=Math.max(1,Math.ceil(all.length/perPage));
     page=Math.min(Math.max(0,page),count-1);
@@ -149,7 +151,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     const request=++serial;
     selected=rows.find(row=>row.id===r.id)||r;actions();
     try{
-      const payload=slot==='hand'&&wearSlot(r.payload)==='hand'&&r.payload.schema!=='hand-print'?await printOf(r):r.payload;
+      const payload=slot==='hand'&&(wearSlot(r.payload)==='hand'||r.payload.schema==='ww-bead-weave')&&r.payload.schema!=='hand-print'?await printOf(r):r.payload;
       if(request!==serial||signal.aborted)return;
       const next={...look};
       for(const k of Object.keys(next))if(k!==slot&&next[k].id===r.id)delete next[k];
@@ -203,7 +205,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     if(d.step)turn(Number(d.step));
     if(d.piece!==undefined){
       const row=shown[d.piece];
-      if(recipeEditor(row.payload)){
+      if(type(row)==='recipe'){
         selected=selected?.id===row.id?null:row;
         serial++;
         update();return;

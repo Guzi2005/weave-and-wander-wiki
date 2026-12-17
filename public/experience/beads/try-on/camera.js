@@ -1,3 +1,4 @@
+import {parseWeave} from '../weave-model.js';
 import {makePreset,parseStrand} from '../model.js';
 import {wristPose,trackWrist} from './wrist.js';
 import {wristSampler} from './wrist-edges.js';
@@ -8,6 +9,7 @@ const $=s=>document.querySelector(s);
 const video=$('video'),canvas=$('canvas'),button=$('#camera'),swap=$('#switch-camera');
 // three 有 2MB 多，静态引入会挡在识别模型预热前面；改为按需加载。
 let previewBasis=null,necklaceBasis=null;
+let earPose,ear=false,title;
 let session=null,render,initialized=false,neck=false,detector=null,stopProgress=null;
 
 // 页面一打开先预热 wasm 运行时；具体要哪个识别器等图纸到位再定，避免白下 6MB。
@@ -33,7 +35,7 @@ function stop(status='轻点开启摄像头'){
     old.stream?.getTracks().forEach(t=>t.stop());
   }
   video.pause();video.srcObject=null;$('#stage').classList.remove('live');
-  swap.hidden=true;cameraButton(false);message(neck?'项链预览':'手串预览',status);preview();
+  swap.hidden=true;cameraButton(false);message(title||'首饰试戴',status);preview();
 }
 async function start(deviceId){
   if(!navigator.mediaDevices?.getUserMedia){stop('请在支持摄像头的浏览器中通过 HTTPS 或 localhost 打开。');return;}
@@ -69,13 +71,22 @@ async function start(deviceId){
           lastVideo=video.currentTime;lastFrame=now;
           const result=detector.detectForVideo(video,now);
           const size=[video.videoWidth,video.videoHeight,canvas.clientWidth,canvas.clientHeight];
-          const poses=result.landmarks.map((p,i)=>neck?neckPose(p,result.worldLandmarks[i],...size):
+          const poses=result.landmarks.map((p,i)=>ear?earPose(p,...size):neck?neckPose(p,result.worldLandmarks[i],...size):
             wristPose(p,result.worldLandmarks[i],result.handedness[i]?.[0],...size,measure)).filter(Boolean);
           const next=trackWrist(poses,pose,now-lastSeen);
-          if(next){pose=next;lastSeen=now;}
+          if(next){
+            if(ear&&pose?.anchors&&now-lastSeen<220){
+              const k=1-Math.exp(-(now-lastSeen)/48);
+              next.anchors.forEach((p,i)=>{
+                p.x=pose.anchors[i].x*(1-k)+p.x*k;p.y=pose.anchors[i].y*(1-k)+p.y*k;
+              });
+            }
+            pose=next;lastSeen=now;
+          }
         }
         render(pose,mirror);
-        if(neck)message(pose?'项链试戴':'寻找肩颈',pose?'':'让双肩进入画面');
+        if(ear)message(pose?'耳饰试戴':'寻找耳朵',pose?'':'请正对镜头，露出双耳');
+        else if(neck)message(pose?'项链试戴':'寻找肩颈',pose?'':'让双肩进入画面');
         else message(pose?'腕上试戴':'寻找手腕',pose?'':'让手和手腕进入画面');
         live.frame=requestAnimationFrame(frame);
       }catch{stop('识别中断，轻点重新开启。');}
@@ -91,9 +102,10 @@ async function start(deviceId){
 async function init(strand,autostart){
   if(initialized)return;initialized=true;
   try{
-    const design=parseStrand(strand);
-    neck=design.mode==='necklace';
-    const title=neck?'项链试戴':'手串试戴';
+    const weave=strand.schema==='ww-bead-weave';
+    const design=weave?parseWeave(strand):parseStrand(strand);
+    ear=design.kind==='ear';neck=weave?design.kind!=='band':design.mode==='necklace';
+    title=ear?'耳饰试戴':neck?'项链试戴':'手串试戴';
     document.title=title+' · W&W 工坊';$('main').setAttribute('aria-label',title);canvas.setAttribute('aria-label',title+'预览');
     message(title,'轻点开启摄像头');
     // 图纸到位后才知道是手串还是项链，这时先预热真正要用的那个识别器，
@@ -104,7 +116,16 @@ async function init(strand,autostart){
       import('../../../vendor/three/build/three.module.js'),import('./bracelet.js')]);
     previewBasis=new Quaternion().setFromEuler(new Euler(.8,.2,-.22));
     necklaceBasis=new Quaternion().setFromEuler(new Euler(-.14,.12,0));
-    render=await braceletRenderer(canvas,design);button.disabled=false;preview();
+    if(weave){
+      const ar=await import('./weave-ar.js');earPose=ar.earPose;
+      render=ar.weaveRenderer(canvas,design);
+      const range=$('#wear-scale'),output=$('#percent');
+      range.parentElement.hidden=false;range.value=design.wearScale??100;
+      output.textContent=range.value+'%';
+      range.oninput=()=>{output.textContent=range.value+'%';render.scale(+range.value);preview();
+        parent.postMessage({type:'beads:scale',value:+range.value},location.origin)};
+    }else render=await braceletRenderer(canvas,design);
+    button.disabled=false;preview();
     if(autostart&&!document.hidden)await start();
   }catch{message('无法显示首饰','请返回排珠台重新试戴。');}
 }
@@ -118,7 +139,7 @@ button.onclick=()=>session?stop():start();
 swap.onclick=()=>{const id=session?.next;if(id){stop();start(id);}};
 addEventListener('keydown',e=>{if(e.key==='Escape')back();});
 addEventListener('resize',preview);
-addEventListener('pagehide',()=>{stop();disposeArRuntime();});
+addEventListener('pagehide',()=>{stop();render?.dispose?.();disposeArRuntime();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&session)stop();});
 if(parent===window)init(makePreset(0),false);
 else{
