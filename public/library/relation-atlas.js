@@ -92,7 +92,9 @@ export function atlasTree(graph,directory,entry){
       const layer=id==='adm1'?(code==='440'?'counties':'admin'):id==='ethno'?(atlas==='latvia'?'culture':'ethnic'):id;
       const landing=['area','historical','place','macro','local'].includes(id)||code==='100'&&id==='ethno'?
         (code==='156'?'#/regions':href):mapLink(atlas,layer);
-      return branch(key+'-'+id,kinds[kind]||kind,[...children.values()],landing);
+      const method=branch(key+'-'+id,kinds[kind]||kind,[...children.values()],landing);
+      if(code==='440'&&(id==='adm1'||id==='ethno'))method.lithuaniaLayer=id==='adm1'?'county':'ethnic';
+      return method;
     });
     if(hasGreg(code)){
       const map=mapLink(atlas,'distribution');

@@ -18,7 +18,7 @@ async function japanPath(id){
 }
 function layer(key){
   if(!layers.has(key)){
-    const url=new URL('./'+key+'.geo.json',import.meta.url);
+    const url=new URL('/library/'+key+'.geo.json',import.meta.url);
     layers.set(key,fetch(url).then(response=>{
       if(!response.ok)throw Error('地域边界加载失败');
       return response.json();
@@ -62,6 +62,14 @@ async function worldPath(country){
 
 // Resolve only the exact place. A country outline would misidentify its settlements.
 export function regionInfo(node,title){
+  if(node.lithuaniaLayer){
+    const layer=node.lithuaniaLayer;
+    return {lines:[title],ethnographic:layer==='ethnic',shape:async()=>{
+      const {features}=await loadLithuaniaLayer(layer);
+      // The ethnographic layer also contains park overlays, not regions.
+      return outline(features.filter(f=>f.properties.id).map(f=>f.geometry));
+    }};
+  }
   if(!kinds.has(node.kind))return;
   if(node.shapeLayer)return {lines:[title,...(node.alternateNames||[])],ethnographic:/(-ethnography|latvia-lands)$/.test(node.shapeLayer),
     shape:()=>featurePath(layer(node.shapeLayer),'id',node.shapeId)};

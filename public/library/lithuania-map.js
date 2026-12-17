@@ -13,7 +13,8 @@ const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>
 const cache=new Map();
 export function loadLithuaniaLayer(layer){
   if(!cache.has(layer)){
-    const url=new URL(lithuaniaLayers[layer].file,import.meta.url);
+    // The versioned JS mirror does not contain dynamically selected map files.
+    const url=new URL('/library/'+lithuaniaLayers[layer].file,import.meta.url);
     cache.set(layer,fetch(url).then(response=>{
       if(!response.ok)throw Error('地图无法加载');
       return response.json();

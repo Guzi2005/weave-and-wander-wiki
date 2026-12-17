@@ -3,6 +3,39 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {addLithuaniaCounties} from '../lib/lithuania-counties.mjs';
 import {withResearchPresets} from '../public/library/research-presets.js';
+import {recordHref} from '../public/library/geography.js';
+import {overviewGraph} from '../public/library/relation-overview.js';
+import {regionInfo} from '../public/library/relation-region.js';
+
+test('立陶宛图谱从公共资源目录载入两组剪影、十县及五个民族志区',async t=>{
+  const graph=new Map(),layers=new Map();
+  for(const name of ['counties','ethnography']){
+    const path='/library/lithuania-'+name+'.geo.json';
+    const layer=JSON.parse(await readFile(new URL('../public'+path,import.meta.url),'utf8'));
+    layers.set(new URL(path,import.meta.url).href,layer);
+    for(const {properties:{id,name}} of layer.features){
+      if(!id)continue;
+      const href=recordHref(id);
+      graph.set(href,{href,label:name,kind:'region',edges:[]});
+    }
+  }
+  const requests=t.mock.method(globalThis,'fetch',async url=>Response.json(layers.get(url.href)));
+  const index=overviewGraph(graph);
+  for(const [type,count] of [['adm1',10],['ethno',5]]){
+    const group=index.get('#/relations?group=country-440-'+type);
+    assert.equal(group.members.length,count);
+    const paths=new Set();
+    for(const node of [group,...group.members]){
+      const info=regionInfo(node,node.label);
+      assert.equal(info.ethnographic,type==='ethno');
+      const d=await info.shape();
+      assert.match(d,/^M/);
+      paths.add(d);
+    }
+    assert.equal(paths.size,count+1);
+  }
+  assert.equal(requests.mock.callCount(),2);
+});
 
 test('立陶宛县志与可点选的县界、相邻县和登记册相符', async () => {
   const data = JSON.parse(await readFile(new URL('../public/library/lithuania-counties.geo.json', import.meta.url),'utf8'));

@@ -34,7 +34,7 @@ export function loadWorldMapData(source='detail'){
 
 async function readWorldMapData(source){
   const [topologyResponse,data]=await Promise.all([
-    fetch(new URL(source==='mnr'?'./world-map.topo.json':'./world-detail.topo.json',import.meta.url)),
+    fetch(source==='mnr'?new URL('/library/world-map.topo.json',import.meta.url):new URL('/library/world-detail.topo.json',import.meta.url)),
     loadWorldDirectory(),
   ]);
   if(!topologyResponse.ok)throw new Error('世界地图数据加载失败');
