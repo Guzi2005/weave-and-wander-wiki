@@ -42,3 +42,39 @@ test('selection rejects clothing-like words in unrelated stories, architecture, 
   assert.ok(selectionFor({title:'黎族传统纺染织绣技艺',type:'传统技艺'}));
   assert.ok(selectionFor({title:'惠安女服饰',type:'民俗'}));
 });
+
+test('国家级非遗按子项标引，重建标签一致，避免同号介绍与自治地名串联',async()=>{
+  const {tagChinaCatalog}=await import('../tools/china-ich-tags.mjs');
+  const rebuilt=structuredClone(catalog);
+  delete rebuilt.tagNames;
+  for(const row of rebuilt.entries){
+    delete row.ethnicIds;
+    delete row.regionIds;
+    delete row.ethnicSource;
+  }
+  assert.deepEqual(tagChinaCatalog(rebuilt),catalog);
+  const byId=id=>catalog.entries.find(r=>r.id===String(id));
+  assert.deepEqual(byId(14497).ethnicIds,['ethnic-13']);
+  assert.deepEqual(byId(14498).ethnicIds,['ethnic-09']);
+  assert.deepEqual(byId(13994).ethnicIds,[]);
+  assert.deepEqual(byId(13983).ethnicIds,[]);
+  assert.deepEqual(byId(14199).provinceIds,['650000']);
+  assert.deepEqual(byId(13992).regionIds,['520000','522700','522732']);
+  assert.deepEqual(byId(13992).ethnicIds,['ethnic-25']);
+  assert.deepEqual(byId(14303).ethnicIds,[]);
+  assert.ok(byId(23545).ethnicIds.includes('ethnic-07-liangshan'));
+});
+test('国家级非遗的民族和地域标签均有名称及双向图谱关联',async()=>{
+  const {buildRelations}=await import('../public/library/relations.js');
+  const graph=buildRelations({data:{records:[]}},[],undefined,[],undefined,catalog);
+  for(const row of catalog.entries){
+    assert.ok(row.regionIds.length);
+    const href='#/research/techniques/china/'+row.id;
+    for(const id of [...row.regionIds,...row.ethnicIds]){
+      const target=(id.startsWith('ethnic-')?'#/ethnic/':'#/region/')+id;
+      assert.ok(catalog.tagNames[id]);
+      assert.ok(graph.get(href).edges.some(e=>e.href===target),href+target);
+      assert.ok(graph.get(target).edges.some(e=>e.href===href),target+href);
+    }
+  }
+});

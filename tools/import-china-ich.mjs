@@ -1,3 +1,4 @@
+import {tagChinaCatalog} from './china-ich-tags.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -65,7 +66,7 @@ async function main(){
     scope:'国家级名录中按项目名称筛选的服饰、鞋帽、刺绣花边、纺织染整和饰物制作相关子项。',
     selection:{method:'完整扫描官方名录子项的项目名称；保留不同申报地区的独立详情ID；不将戏剧舞蹈的服饰使用泛化为服饰项目。',scanned:data.list.length,selected:entries.length,failed:0,excluded:'灯彩、纸织画、剪纸、唐卡、毡房、书画毡等非服用对象。'},entries
   };
-  await fs.writeFile(path.join(root,'public/library/ich/china-catalog.json'),JSON.stringify(output,null,2)+'\n');
+  await fs.writeFile(path.join(root,'public/library/ich/china-catalog.json'),JSON.stringify(tagChinaCatalog(output),null,2)+'\n');
   console.log(JSON.stringify({scanned:data.list.length,selected:entries.length,projects:new Set(entries.map(e=>e.projectCode)).size,provinces:new Set(entries.flatMap(e=>e.provinceIds)).size}));
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href)main().catch(error=>{console.error(error.message);process.exitCode=1;});

@@ -280,7 +280,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     }
   }
   if(china){
-    // 国家级名录子项：按申报地区连省级地域，按官方类别、公布年份与服饰相关领域建分组节点。
+    // 国家级名录子项：关联传承群体和申报地域，按官方类别、公布年份与服饰相关领域建分组节点。
     const page=id=>'#/research/techniques/china/'+encodeURIComponent(id);
     const groupHref=(key,value)=>'#/research/techniques/catalog/china?'+new URLSearchParams({[key]:value});
     const groups=new Map();
@@ -293,10 +293,11 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     for(const entry of china.entries||[]){
       const href=page(entry.id);
       add(href,entry.title,'chinaIch');
-      for(const id of entry.provinceIds||[]){
+      for(const id of [...(entry.regionIds||entry.provinceIds||[]),...(entry.ethnicIds||[])]){
         const target=tagHref(id);
-        if(!nodes.has(target))continue;
-        connect(href,target,'申报地区','国家级非遗项目');
+        const ethnic=id.startsWith('ethnic-');
+        if(china.tagNames?.[id])add(target,china.tagNames[id],ethnic?'ethnic':'region');
+        connect(href,target,ethnic?'相关民族':'申报地区','国家级非遗项目');
       }
       for(const [key,value,label,kind] of [['category',entry.category,'官方类别','chinaCategory'],['group',entry.group,'服饰相关领域','chinaGroup'],['year',entry.year,'公布年份','chinaYear']]){
         const target=groupNode(key,value,label,kind);
