@@ -458,6 +458,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     page.dataset.originUrl=sourceOf();
     const original=entry.summaryTranslation && entry.summary && entry.sections?.find(part=>part.key===entry.summaryTranslation);
     if(curated && entry.summary)page.append(el('section',{'data-ai-section':entry.id+':summary',
+      ...(entry.summarySourceUrl?{'data-origin-url':entry.summarySourceUrl}:{}),
       ...(entry.summaryOrigin?{'data-content-origin':original?'translation':entry.summaryOrigin}:{})},[
       el('h2',{text:entry.summaryHeading||'简介'}),
       ...(original?[el('blockquote',{class:'entry-original',lang:original.lang||'en',text:original.text})]:[]),
