@@ -1161,3 +1161,12 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .ap-pattern-section .ap-card-image{aspect-ratio:1.6}
 .ap-pattern-section .ap-card-caption small{margin-inline-start:.55em;color:var(--ink-soft);white-space:nowrap}
 @media(max-width:600px){.ap-pattern-section .ap-pattern-directories{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.ap-node-find{display:flex;gap:12px;margin:0 0 20px;flex-wrap:wrap}
+.ap-node-find :is(input,select){font:inherit;color:inherit;background:transparent;border:1px solid #84928c70;padding:9px 12px;min-width:0;max-width:100%}
+.ap-node-find input{flex:1 1 14rem}
+.ap-node-find select{width:auto;flex:0 1 15rem}
+.ap-sylianka{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:4vw;line-height:1.8}
+.ap-sylianka img{width:100%}
+.ap-sylianka section{margin-block:2em}
+@media(max-width:720px){.ap-sylianka{display:block}}

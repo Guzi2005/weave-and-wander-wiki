@@ -178,6 +178,13 @@ export function createAssetItems(data){
   const ethnicPendants=items.filter(item=>item.group==='ethnic-pendants');
   if(ethnicPendants.length)items.push({id:'node-ethnic-pendants',kind:'nodes',title:'民族挂件',cover:'/assets/node-styles/ethnic-pendants-family.webp',children:ethnicPendants});
   const ethnicAccessories=items.filter(item=>item.group==='ethnic-accessories');
+  const necklaces=ethnicAccessories.filter(item=>['node-ainu-necklace','node-sylianka'].includes(item.id));
+  if(necklaces.length>1){
+    const family={id:'node-necklaces',group:'ethnic-accessories',kind:'nodes',title:'项链',cover:'/assets/node-styles/necklaces-family.webp',children:necklaces};
+    items.push(family);
+    for(const item of necklaces)ethnicAccessories.splice(ethnicAccessories.indexOf(item),1);
+    ethnicAccessories.unshift(family);
+  }
   if(ethnicAccessories.length)items.push({id:'node-ethnic-accessories',kind:'nodes',title:'民族配饰',cover:'/assets/node-styles/ethnic-accessories-family.webp',children:ethnicAccessories});
   const garmentPatterns=items.filter(item=>item.group==='garment-patterns');
   if(garmentPatterns.length)items.push({id:'node-garment-patterns',kind:'nodes',title:'服装版型',cover:'/assets/node-styles/garment-patterns-family.webp',children:garmentPatterns});
@@ -232,6 +239,20 @@ export function createAssetPreview(data){
     return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}${badge}</div><div class="ap-card-caption"><span>${catalogText(item.kind==='books'?bookLinkTitle(item.title):item.title,item.record?.names)}</span>${item.count?`<small>${item.count} 条</small>`: ''}</div></a>`;
   }
 
+  function nodeResults(query='',family=''){
+    const roots=items.filter(item=>item.kind==='nodes'&&!item.group);
+    const term=query.trim().toLowerCase();
+    if(!term&&!family)return roots.map(card).join('');
+    const matches=new Map();
+    function visit(item,path){
+      const words=[path,item.title,item.entry?.id,item.id==='node-sylianka'?'Силянка 乌克兰':''].join(' ');
+      if(item.children?.length&&!item.families)item.children.forEach(child=>visit(child,words));
+      else if(words.toLowerCase().includes(term))matches.set(item.id,item);
+    }
+    roots.filter(item=>!family||family===item.id).forEach(item=>visit(item,''));
+    return [...matches.values()].map(card).join('')||'<p role="status">没有匹配的节点样式</p>';
+  }
+
   function gallery(){
     if(filter==='all'){
       const tiles=tabSections.atlas.filter(section=>section.href!=='#/assets').map(section=>
@@ -240,6 +261,10 @@ export function createAssetPreview(data){
       return `<nav class="ap-directory" aria-label="服饰图鉴栏目">${tiles.join('')}</nav>`;
     }
     const filtered=items.filter(item=>item.kind===filter&&!item.group);
+    if(filter==='nodes')return `<div class="ap-node-find">
+      <input type="search" aria-label="搜索节点样式" placeholder="搜索样式、原名或分类">
+      <select aria-label="按分类浏览"><option value="">全部分类</option>${filtered.filter(item=>item.children?.length).map(item=>`<option value="${escape(item.id)}">${escape(item.title)}</option>`).join('')}</select>
+      </div><div class="ap-card-grid ap-filter-results" data-node-results>${nodeResults()}</div>`;
     if(filter==='motifs'){
       const groups=[];
       if(filtered.some(item=>item.record?.blackSilk)){
@@ -515,6 +540,10 @@ export function createAssetPreview(data){
       field('类别',object.type);
       field('材质',object.material);
       field('尺寸',object.dimensions);
+      if(record.collection_id==='sylianka'){
+        field('制作者',object.maker);
+        field('馆方对象编号',object.objectId);
+      }
       field('入藏来源',object.credit);
       field('展厅',object.gallery);
       field('摄影',object.photographer);
@@ -876,6 +905,17 @@ export function createAssetPreview(data){
       current=braidFamilies([]).find(f=>f.style==='single');
       return braidPage(current.variants,'single-simuna')+source;
     }
+    if(current?.id==='node-sylianka'){
+      return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['民族配饰',assetHref('node-ethnic-accessories')],['项链',assetHref('node-necklaces')],'西良卡')}
+        <h1>西良卡 <small lang="uk">Силянка</small></h1>
+        <div class="ap-sylianka"><img src="${current.cover}" alt="西良卡窄领珠织模型">
+        <div><section data-ai-section="node-sylianka:weave"><h2>馆藏窄领试编</h2>
+        <p>Зеленська Парасковія Юріївна，1970 年，3.5 × 30 厘米。以正中的黄色菱形为起点，向两侧交替织入 X 纹和彩色菱形，下缘垂着一排珠环。蓝珠内缘下接红色三角，绿珠齿边下垂珠环。按<a href="${assetHref(current.entry.record_id)}">馆藏影像 [1]</a>试编，珠径、珠环数量与背面穿线为估算。</p>
+        <a href="#/experience/beads?preset=sylianka">编辑窄领</a></section>
+        <section data-ai-section="node-sylianka:wide"><h2>当代宽领</h2>
+        <p>按当代参考照片编排红黑折线、菱形珠网和垂饰。可在个人形象的项链选项中切换两种领型。</p>
+        <a href="#/experience/beads?preset=weave">编辑宽领</a></section></div></div>${referenceObject(current)}`;
+    }
     const editor=nodeEditors.get(current?.entry?.id);
     if(editor){
       const reference=referenceObject(current);
@@ -897,6 +937,7 @@ export function createAssetPreview(data){
     if(current?.children){
       const nested=current.children.find(child=>child.families);
       const crumbs=[['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes']];
+      if(current.id==='node-necklaces')crumbs.push(['民族配饰',assetHref('node-ethnic-accessories')]);
       if(nested)crumbs.push([current.title,assetHref(current.id)]);
       return `${breadcrumbHTML(...crumbs,current.title)}<h1>${escape(current.title)}</h1><div class="ap-card-grid${current.id==='node-hats'?' ap-hat-row':''}">${current.children.map(card).join('')}</div>`;
     }
@@ -984,6 +1025,11 @@ export function createAssetPreview(data){
     if(skirtRow){
       events=new AbortController();
       enableWheelPan(skirtRow,events.signal);
+    }
+    const find=root.querySelector('.ap-node-find');
+    if(find){
+      const update=()=>{root.querySelector('[data-node-results]').innerHTML=nodeResults(find.querySelector('input').value,find.querySelector('select').value);};
+      find.addEventListener('input',update);
     }
     if(!current)return;
     events=new AbortController();

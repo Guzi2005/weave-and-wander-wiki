@@ -123,6 +123,7 @@ const NECKLACE_PRESETS = {
   agate: { label: '红玛瑙', color: '#9f4631', necklaceLength: 0.84, necklaceLayers: 2, beadDiameter: 0.035, beadShape: 'oval' },
   gold: { label: '黄金细链', color: '#bf9454', necklaceLength: 0.8, necklaceLayers: 1, beadDiameter: 0.026, beadShape: 'faceted' },
   ainu: { label: '阿伊努玻璃珠', color: '#6cb4db', necklaceLength: 1.02, necklaceLayers: 1, beadDiameter: 0.032, beadShape: 'round' },
+  sylianka: { label: '西良卡', color: '#fff6df', necklaceLength: 0.86, necklaceLayers: 1, beadDiameter: 0.032, beadShape: 'round', necklaceWidth: 'wide', necklaceArc: 0.55, necklaceFringe: 'on' },
 };
 
 const HAIR_MESHES = /^(HairCap|HairPart|LowBun\d*|_MeshInstance3D_8|BackSkullVolume|BangsLeftSwoop|BangsRightSwoop|SidePartLine|SidePonyTie|VoluminousSidePonytail)$/;
@@ -717,13 +718,19 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     if (activeTab === 'jewelry') {
       const preset = NECKLACE_PRESETS[state.necklacePreset] || NECKLACE_PRESETS.pearl;
       const isAinu = state.necklacePreset === 'ainu';
+      const isSylianka = state.necklacePreset === 'sylianka';
       return choicesHTML('jewelry', '颈间珠链', [['none', '无'], ['necklace', '项链']], 'none')
         + (state.jewelry === 'necklace'
           ? choicesHTML('necklacePreset', '项链款式', Object.entries(NECKLACE_PRESETS).map(([k, p]) => [k, p.label]), 'pearl')
-            + (state.necklacePreset === 'gold' || isAinu ? '' : choicesHTML('beadShape', '珠形', [['round', '圆珠'], ['oval', '椭圆'], ['faceted', '切面']], preset.beadShape))
-            + rangeHTML('necklaceLength', '链长', 0.68, 1.10, 0.01, preset.necklaceLength, ' m')
-            + (isAinu ? '' : rangeHTML('necklaceLayers', '层数', 1, 3, 1, preset.necklaceLayers))
-            + (isAinu ? '' : swatchesHTML('jewelryColor', '珠链配色', PALETTES.jewelryColor, preset.color))
+            + (isSylianka
+              ? choicesHTML('necklaceWidth', '宽窄', [['wide', '宽版'], ['narrow', '窄版']], 'wide')
+                + rangeHTML('necklaceArc', '弧度', 0, 1, 0.01, preset.necklaceArc ?? 0.55)
+                + choicesHTML('necklaceFringe', '垂饰', [['on', '保留'], ['off', '取下']], 'on')
+                + swatchesHTML('jewelryColor', '珠色', PALETTES.jewelryColor, preset.color)
+              : (state.necklacePreset === 'gold' || isAinu ? '' : choicesHTML('beadShape', '珠形', [['round', '圆珠'], ['oval', '椭圆'], ['faceted', '切面']], preset.beadShape))
+                + rangeHTML('necklaceLength', '链长', 0.68, 1.10, 0.01, preset.necklaceLength, ' m')
+                + (isAinu ? '' : rangeHTML('necklaceLayers', '层数', 1, 3, 1, preset.necklaceLayers))
+                + (isAinu ? '' : swatchesHTML('jewelryColor', '珠链配色', PALETTES.jewelryColor, preset.color)))
           : '')
         + choicesHTML('bracelet', '民族手串', [['none', '无'], ['ainu-bracelet', '阿伊努玻璃珠手串']], 'none')
         + choicesHTML('pendant', '民族挂件', [['none', '无'], ['deang-aigala', '德昂族爱情之眼（艾格拉）']], 'none')
@@ -975,6 +982,12 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       state.necklaceLayers = p.necklaceLayers;
       state.beadDiameter = p.beadDiameter;
       state.beadShape = p.beadShape;
+      if (Number.isFinite(p.necklaceArc)) state.necklaceArc = p.necklaceArc;
+      else delete state.necklaceArc;
+      if (p.necklaceWidth) state.necklaceWidth = p.necklaceWidth;
+      else delete state.necklaceWidth;
+      if (p.necklaceFringe) state.necklaceFringe = p.necklaceFringe;
+      else delete state.necklaceFringe;
     } else if(key==='buryatPreset'){
       state.buryatPreset=val;
       if(state.hat==='yuden')delete state.hatColor;

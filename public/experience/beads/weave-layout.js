@@ -1,10 +1,13 @@
-import {site,slots,neighbors} from './weave-model.js';
+import {site,slots,neighbors,edgeLoops,triangleEdge,fourBeadDiamond} from './weave-model.js';
 
 export function beadLayout(d,flat=false){
   const {cols,rows,kind,grid,cells,fringe}=d;
   const lace=grid==='lace',net=grid==='net',cross=grid==='cross'||lace,collar=kind==='collar'&&!flat;
-  const dx=lace&&flat?2.4:lace?1.48:net?1.8:cross?.76:1.06,dy=lace&&flat?2.4:lace?1.45:net?2.45:cross?.81:1.06;
-  const span=(cols-1)*dx,arc=Math.min(lace?3.94:4.85,span/Math.max(6,rows*.94));
+  const triangles=triangleEdge(d);
+  const pitch=(d.pitch??100)/100;
+  const dx=(lace&&flat?2.4:lace?1.48:net?1.8:cross?.76:1.06)*pitch;
+  const dy=(lace&&flat?2.4:lace?1.45:net?2.45:cross?.81:1.06)*pitch;
+  const span=(cols-1)*dx,arc=Math.min(d.arc?d.arc*Math.PI/180:lace?3.94:4.85,span/Math.max(6,rows*.94));
   const r=span/arc,mid=(cols-1)/2;
   const sites=[],insets=[],beads=[],links=[],hardware=[],counts=d.palette.map(()=>0);
   function project(x,y){
@@ -15,9 +18,20 @@ export function beadLayout(d,flat=false){
     return collar?{x:(r+v)*Math.sin(angle),y:(r+v)*Math.cos(angle),angle:-angle}:{x:u,y:v,angle:0};
   }
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
-    if(!site(d,x,y))continue;
+    if(!site(d,x,y)||kind==='collar'&&['loops','off'].includes(d.drops)&&y>=fringe)continue;
     const i=y*cols+x,slot=slots.indexOf(cells[i]);
-    const p={...project(x,y),i,slot,col:x,row:y};
+    const motif=fourBeadDiamond(d,x,y);
+    const col=motif?.col??(triangles&&y===1?x+(x%4===0?.5:-.5):x);
+    const p={...project(col,motif?.row??y),i,slot,col:x,row:y,scale:(d.diameters?.[slot]??100)/100};
+    if(motif){
+      p.part=motif.part;p.displayCol=col;p.displayRow=motif.row;p.scale*=motif.scale;
+    }
+    if(triangles&&y<3){
+      p.triangle=Math.floor(x/4);
+      p.bridge=y===0&&x%4===3;
+      p.displayCol=col;
+      p.scale*=p.bridge?1.2:.92;
+    }
     sites[i]=p;
     if(slot>=0){beads.push(p);counts[slot]++}
   }
@@ -26,7 +40,7 @@ export function beadLayout(d,flat=false){
   const seen=new Set();
   function link(a,b,tube=false){
     if(!a||!b||a.slot<0||b.slot<0||a===b)return;
-    const key=Math.min(a.i,b.i)*cells.length+Math.max(a.i,b.i);
+    const key=Math.min(a.i,b.i)+'/'+Math.max(a.i,b.i);
     if(seen.has(key))return;
     seen.add(key);links.push({a,b,tube});
     if(tube)counts[d.link]++;
@@ -38,7 +52,7 @@ export function beadLayout(d,flat=false){
       const steps=Math.min(4,Math.round(Math.hypot(width,dr)));
       for(let k=1;k<steps;k++){
         const t=k/steps,slot=(t<=.5?a:b).slot;
-        insets.push({parent:t<=.5?a:b,x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,angle:0,slot});
+        insets.push({parent:t<=.5?a:b,scale:(d.diameters?.[slot]??100)/100,col:a.col+(b.col-a.col)*t,row:a.row+(b.row-a.row)*t,x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,angle:0,slot});
         counts[slot]++;
       }
     }
@@ -65,12 +79,22 @@ export function beadLayout(d,flat=false){
     for(let x=0;x<cols;x++){
       const p=sites[y*cols+x];
       if(!p||p.slot<0)continue;
-      if(prev&&(!net&&!cross||y===0))link(prev,p);
+      if(prev&&(!net&&!cross||y===0)&&!(triangles&&y<3))link(prev,p);
       prev=p;
     }
   }
+  for(const run of edgeLoops(d)){
+    let prev=sites[run.row*cols+run.start];
+    for(const bead of run.beads){
+      const p={...bead,...project(bead.col,bead.row),i:sites.length};
+      sites.push(p);
+      if(p.slot>=0){beads.push(p);counts[p.slot]++}
+      link(prev,p);prev=p;
+    }
+    link(prev,sites[run.row*cols+run.end]);
+  }
   const attachments=[];
-  const path=(s,weight=.14)=>hardware.push({s,weight});
+  const path=(s,weight=.14,strand=0)=>hardware.push({s,weight,strand});
   function loop(x,y,radius){path(`M${x-radius} ${y}a${radius} ${radius} 0 1 0 ${2*radius} 0a${radius} ${radius} 0 1 0 ${-2*radius} 0`)}
   if(!flat&&beads.length){
     if(kind==='band'){
@@ -96,26 +120,53 @@ export function beadLayout(d,flat=false){
       loop(x,-2.35,1.27);path(`M${-x} -.9q-2 -1.5 0 -3h2.4`,.43);
       for(const p of beads.filter(p=>p.row===0))attachments.push([p,{x:p.x,y:-1.05}]);
     }else{
-      const left=project(0,0),right=project(cols-1,0);
-      for(const p of [left,right]){
-        loop(p.x,p.y-.87,.62);
-        attachments.push([p,{x:p.x,y:p.y-.3}]);
-      }
-      if(lace){
+      const rim=beads.filter(p=>p.row===beads[0].row);
+      const left=rim[0],right=rim.at(-1);
+      if(d.closure==='cord'){
+          for(const p of [left,right]){
+            const side=Math.sign(p.x);
+            for(const strand of [-1,1]){
+              let s='M'+p.x+' '+p.y;
+              for(let j=1;j<=60;j++){
+                const t=j/60,twist=strand*.10*Math.sin(10*Math.PI*t);
+                s+='L'+(p.x-side*(1.7*t+.45*Math.sin(6*t))+twist)+' '+(p.y-8*t);
+              }
+              path(s,.18,strand);
+            }
+          }
+        }else{
         for(const p of [left,right]){
-          const end=p.x*.18;
-          path(`M${p.x} ${p.y-1.4} Q${p.x*.7} ${p.y-5} 0 ${p.y-3} q${end*2} -5 ${end*1.5} -1 Q${end} ${p.y-1} 0 ${p.y-3} l${-end} 6`,.38);
+          loop(p.x,p.y-.87,.62);
+          attachments.push([p,{x:p.x,y:p.y-.3}]);
         }
-      }else{
-      const len=right.x-left.x,steps=Math.max(2,Math.ceil(len/.83));
-      for(let i=1;i<steps;i++)loop(left.x+len*i/steps,left.y-.87-1.55*Math.sin(Math.PI*i/steps),.47);
+        // Link centres follow the arc between the two end rings. Narrow
+        // links alternate with face-on links, ending in a sprung hook.
+        const half=(right.x-left.x)/2, rise=Math.min(half*.32,lace?8:5);
+        const top=left.y-.87-rise;
+        const chainY=x=>top+rise*(x/half)**2;
+        if(half>2.6){
+          for(const side of [-1,1]){
+            const gap=1.55,steps=Math.max(1,Math.round((half-gap)/1.04));
+            const step=(half-gap)/steps;
+            for(let i=0;i<steps;i++){
+              const x=side*(gap+step*(i+.5)),y=chainY(x);
+              const slope=2*rise*x/(half*half),angle=Math.atan(slope)*180/Math.PI;
+              const u=step*.72,v=u*slope,rx=Math.hypot(u,v),ry=i%2?.21:.47;
+              const arc=`a${rx} ${ry} ${angle} 0 1`;
+              path(`M${x-u} ${y-v}${arc} ${2*u} ${2*v}${arc} ${-2*u} ${-2*v}`,.21);
+            }
+            loop(side*gap,chainY(gap),.49);
+          }
+          path(`M-1.23 ${top}c.15-1.19 2.35-1.32 2.55-.13s-2.03 1.31-2.55.13Z`,.32);
+          path(`M-.54 ${top-.77}l.13-.54m.35 2.16.77-.48`,.21);
+        }else path(`M${left.x} ${left.y-.87}Q0 ${top-rise} ${right.x} ${right.y-.87}`,.23);
       }
     }
   }
   const all=sites.filter(Boolean),xs=all.map(p=>p.x),ys=all.map(p=>p.y);
   const pad=flat?1:kind==='band'?3:kind==='pin'?3.2:1.45;
   const x0=Math.min(...xs)-pad,x1=Math.max(...xs)+(!flat&&kind==='ear'?Math.max(pad,4.6-span/2):pad);
-  const y0=Math.min(...ys)-(flat?1:kind==='ear'?9:kind==='collar'&&lace?8:kind==='pin'||kind==='collar'?5:1.45);
+  const y0=Math.min(kind==='collar'&&!flat?project(0,0).y-11:Infinity,Math.min(...ys)-(flat?1:kind==='ear'?9:kind==='collar'&&lace?8:kind==='pin'||kind==='collar'?5:1.45));
   const y1=Math.max(...ys)+1.5;
   return {sites,insets,beads,counts,links,attachments,hardware,x0,y0,w:x1-x0,h:y1-y0+1,dx,dy};
 }

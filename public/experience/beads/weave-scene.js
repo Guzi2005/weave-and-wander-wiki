@@ -6,11 +6,12 @@ export function camera(pitch,yaw){
   const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw);
   return {a:cy,b:sy*sp,d:cp,zx:-sy*cp,zy:sp};
 }
-export function beadAppearance(d,color){
+export function beadAppearance(d,color,slot=-1){
+  const finish=d.metallic?.includes(slot)?'metal':d.finish;
   return {color,size:d.size,shape:{round:'round',seed:'tube',square:'cube'}[d.form],
-    material:d.finish==='satin'?'ceramic':d.finish,seed:41,
-    ...(d.finish==='glass'?{clarity:.32,transmit:.22,marrow:0,sparkle:0}:{}),
-    ...(d.finish==='satin'?{gloss:.24}:{})};
+    material:finish==='satin'?'ceramic':finish,seed:41,
+    ...(finish==='glass'?{clarity:.32,transmit:.22,marrow:0,sparkle:0}:{}),
+    ...(finish==='satin'?{gloss:.24}:{})};
 }
 
 export function weaveScene(canvas){
@@ -32,17 +33,20 @@ export function weaveScene(canvas){
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);
     const {a,b,d:dy,zx,zy}=camera(pitch,yaw);
     const n=scale>44?144:56,step=v=>Math.round(v*8)/8;
-    const tiles=d.palette.map(c=>stamp(beadAppearance(d,c),d.form==='round'?0:step(pitch),d.form==='round'?0:step(yaw),light,n));
+    const tiles=d.palette.map((c,i)=>stamp(beadAppearance(d,c,i),d.form==='round'?0:step(pitch),d.form==='round'?0:step(yaw),light,n));
     const size=scale*30/18*(d.form==='seed'?.86:.99);
     const items=g.beads.concat(g.insets).map(p=>{
       const u=p.x-g.x0-g.w/2,v=p.y-g.y0-g.h/2;
-      return {x:x+a*u*scale,y:y+(b*u+dy*v)*scale,z:u*zx+v*zy,slot:p.slot};
+      return {x:x+a*u*scale,y:y+(b*u+dy*v)*scale,z:u*zx+v*zy+(p.lift??0)*a*dy,slot:p.slot,ratio:p.scale??1};
     }).filter(p=>p.x>-size&&p.y>-size&&p.x<w+size&&p.y<h+size).sort((l,r)=>l.z-r.z);
     ctx.scale(ratio,ratio);
     ctx.fillStyle='#2d1d1030';
     for(const p of items){
-      ctx.beginPath();ctx.arc(p.x+scale*.05,p.y+scale*.11,.48*scale,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(p.x+scale*.05,p.y+scale*.11,.48*scale*p.ratio,0,Math.PI*2);ctx.fill();
     }
-    for(const p of items)ctx.drawImage(tiles[p.slot],p.x-size/2,p.y-size/2,size,size);
+    for(const p of items){
+      const width=size*p.ratio;
+      ctx.drawImage(tiles[p.slot],p.x-width/2,p.y-width/2,width,width);
+    }
   };
 }

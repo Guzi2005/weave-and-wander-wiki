@@ -127,6 +127,7 @@ export const PROFILE_NODE_CATALOG = [
   ...ornaments.map(({id,label})=>({id:'knot-'+id,label,tab:'jewelry',field:'pendant'})),
   { id: 'deang-aigala', tab: 'jewelry', field: 'pendant', label: '德昂族爱情之眼（艾格拉）' },
   { id: 'ainu-necklace', tab: 'jewelry', field: 'necklacePreset', label: '项链（阿伊努玻璃珠）' },
+  { id: 'sylianka', tab: 'jewelry', field: 'necklacePreset', label: '项链（西良卡）' },
   { id: 'ainu-bracelet', tab: 'jewelry', field: 'bracelet', label: '手串（阿伊努玻璃珠）' },
   { id: 'qipao', tab: 'ensemble', field: 'top', label: '旗袍' },
   { id: 'aoqun', tab: 'ensemble', field: 'top', label: '民国袄裙' },

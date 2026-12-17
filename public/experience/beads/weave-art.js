@@ -4,7 +4,7 @@ import {beadLayout} from './weave-layout.js';
 const f=n=>Math.round(n*1000)/1000;
 const pt=p=>f(p.x)+' '+f(p.y);
 const line=(a,b)=>'M'+pt(a)+'L'+pt(b);
-const turn=p=>'translate('+pt(p)+') rotate('+f(p.angle*180/Math.PI)+')';
+const turn=p=>'translate('+pt(p)+') rotate('+f(p.angle*180/Math.PI)+') scale('+f(p.scale??1)+')';
 function beadSymbol(color,id,form){
   if(form==='round')return `<circle id="${id}" r=".49" fill="${color}"/>`;
   const h=form==='square'?.96:.82;
@@ -18,7 +18,7 @@ export function weaveArt(d,g,{underlay=false,guide=false,chart=false,empty=false
     const x=b.x-a.x,y=b.y-a.y,len=f(Math.hypot(x,y)-.74);
     return `<g transform="translate(${pt(a)}) rotate(${f(Math.atan2(y,x)*180/Math.PI)})"><rect x=".37" y="-.23" rx=".075" width="${len}" height=".46" fill="${link}"/></g>`;
   }).join('');
-  const hardware=g.hardware.map(({s,weight})=>`<path d="${s}" stroke="${metal}" stroke-width="${weight}"/>`).join('');
+  const hardware=g.hardware.map(({s,weight,strand})=>`<path d="${s}" stroke="${metal}" stroke-opacity="${strand===1?.68:1}" stroke-width="${weight}"/>`).join('');
   const beads=g.sites.concat(g.insets).map(p=>{
     if(!p)return '';
     if(p.slot<0)return empty?`<circle cx="${f(p.x)}" cy="${f(p.y)}" r=".118" fill="#7d8273" opacity=".46"/>`:'';

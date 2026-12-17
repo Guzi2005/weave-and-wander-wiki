@@ -611,3 +611,7 @@ img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightn
   padding:.5rem 0 .8rem;
   gap:1.1rem;
 }
+
+/* Keep the photographic silhouette centred inside the existing hero. */
+.research-museum-hero .institution-zoom:has(img[src$="/sylianka/building.jpg"]){overflow:hidden}
+.research-museum-hero .institution-zoom img[src$="/sylianka/building.jpg"]{transform:translate(12%,6%) scale(1.45)}

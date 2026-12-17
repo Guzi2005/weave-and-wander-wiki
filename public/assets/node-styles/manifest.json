@@ -387,9 +387,21 @@
       }
     },
     {
+      "id": "sylianka",
+      "group": "ethnic-accessories",
+      "label": "西良卡",
+      "image": "/assets/node-styles/sylianka.webp",
+      "recipe": "/experience/beads/weave-model.js",
+      "record_id": "WW-UA-137538",
+      "parameters": {
+        "馆藏宽度 / cm": 3.5,
+        "馆藏长度 / cm": 30
+      }
+    },
+    {
       "id": "ainu-necklace",
       "group": "ethnic-accessories",
-      "label": "项链",
+      "label": "阿伊努玻璃珠项链",
       "image": "/assets/node-styles/ainu-necklace.webp",
       "recipe": "/experience/beads/necklace-ainu.js",
       "href": "#/experience/beads?preset=ainu-necklace",

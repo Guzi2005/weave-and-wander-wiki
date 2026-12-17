@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeWeave,patterns,parseWeave,resizeWeave,paintSites,trimFringe} from '../public/experience/beads/weave-model.js';
+import {applyPalette,museumIndex,edgeLoops,makeWeave,patterns,parseWeave,resizeWeave,paintSites,trimFringe} from '../public/experience/beads/weave-model.js';
 import {beadLayout} from '../public/experience/beads/weave-layout.js';
 import {weaveSvg} from '../public/experience/beads/weave-art.js';
 import {packRecipe,unpackRecipe} from '../public/experience/recipe-node.js';
@@ -90,4 +90,73 @@ test('珠织矢量图使用原色，材质光照只在立体渲染中生效',()=
     assert.ok(svg.includes('stroke="'+d.metal+'"'));
     assert.ok(svg.includes('fill="'+d.palette[d.link]+'"'));
   }
+});
+
+test('西良卡 · 对称菱框与内芯分色，回环两端都穿入底边',()=>{
+  const d=makeWeave(museumIndex);
+  assert.equal(d.closure,'cord');
+  assert.deepEqual(Array.from({length:6},(_,i)=>d.cells[7*d.cols+77+14*i]),[...'5a647a']);
+  assert.deepEqual(Array.from({length:6},(_,i)=>d.cells[7*d.cols+77+14*i+4]),[...'341356']);
+  const g=beadLayout(d),runs=edgeLoops(d);
+  assert.ok(runs.length>1);
+  assert.ok(runs.slice(1).every((run,i)=>run.start>runs[i].start&&run.start<runs[i].end));
+  for(let i=0;i<11;i++){
+    const diamond=g.beads.filter(p=>Math.floor(p.col/14)===i&&p.part);
+    const frame=diamond.filter(p=>p.part==='frame');
+    assert.equal(frame.length,12);
+    const cross=diamond.filter(p=>p.part==='cross');
+    assert.equal(cross.length,9);
+    for(const x of [-1,1])for(const y of [-1,1]){
+      const dx=p=>(p.col-14*i-7)*x,dy=p=>(p.row-7)*y;
+      assert.equal(cross.filter(p=>dx(p)>0&&dy(p)>0).length,2);
+      assert.equal(frame.filter(p=>dx(p)>=0&&dy(p)>=0).length,4);
+    }
+    assert.equal(g.links.filter(({a,b})=>frame.includes(a)&&frame.includes(b)).length,12);
+  }
+  const rim=g.beads.filter(p=>p.triangle!==undefined);
+  for(const id of new Set(rim.map(p=>p.triangle))){
+    const group=rim.filter(p=>p.triangle===id);
+    assert.equal(group.filter(p=>p.slot===1&&!p.bridge).length,5);
+    if(id===rim.at(-1).triangle)continue;
+    const bridge=group.find(p=>p.bridge);
+    assert.equal(bridge.slot,0);
+    assert.equal(g.links.filter(({a,b})=>a===bridge||b===bridge).length,2);
+  }
+  assert.ok(new Set(g.beads.map(p=>p.scale)).size>3);
+  for(const [i,run] of runs.entries()){
+    const links=g.links.filter(({a,b})=>a.loop===i||b.loop===i);
+    assert.equal(links.length,d.loopCount+1);
+    assert.equal(links[0].a.col,run.start);
+    assert.equal(links.at(-1).b.col,run.end);
+    assert.equal(links.at(-1).b.row,d.fringe-1);
+  }
+  assert.ok(!beadLayout({...d,drops:'off'}).beads.some(p=>p.loop!==undefined));
+  const palette=['#00ff00','#ff0044'];
+  const recolored=applyPalette(d,palette);
+  assert.deepEqual(recolored.palette,palette);
+  assert.match(recolored.loopColors,/^[01]+$/);
+  assert.throws(()=>parseWeave({...d,loopCount:2000}));
+  assert.throws(()=>parseWeave({...d,diameters:[-1]}));
+});
+
+test('西良卡 · 试戴宽窄版及拆卸珠环',async()=>{
+  const T=await import('../public/vendor/three/build/three.module.js');
+  const {createAvatarJewelry}=await import('../public/library/avatar-jewelry.js');
+  const model=new T.Group();
+  for(const name of ['Head','Spine']){const bone=new T.Group();bone.name=name;model.add(bone)}
+  const jewelry=createAvatarJewelry(model,()=>{});
+  for(const necklaceWidth of ['narrow','wide']){
+    let count=0;
+    for(const necklaceFringe of ['on','off']){
+      jewelry.update({jewelry:'necklace',necklacePreset:'sylianka',necklaceWidth,necklaceFringe});
+      jewelry.advance(.016,0,.05);
+      const [cord,beads]=model.getObjectByName('AvatarNecklace').children;
+      assert.equal(cord.geometry.type,necklaceWidth==='narrow'?'CylinderGeometry':'TorusGeometry');
+      assert.ok(beads.instanceMatrix.array.every(Number.isFinite));
+      if(count)assert.ok(count>beads.count);
+      count=beads.count;
+    }
+  }
+  jewelry.dispose();
+  assert.equal(model.getObjectByName('AvatarNecklace'),undefined);
 });

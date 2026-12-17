@@ -1,6 +1,8 @@
 import {StrandContacts} from './pendant-cord-motion.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { AINU_NECKLACE } from '../experience/beads/necklace-ainu.js';
+import {makeWeave,museumIndex,syliankaIndex} from '../experience/beads/weave-model.js';
+import {beadLayout} from '../experience/beads/weave-layout.js';
 
 const tau=2*Math.PI;
 const clamp=T.MathUtils.clamp;
@@ -164,18 +166,27 @@ export function createAvatarJewelry(model,styleMaterial){
       for(let i=0;i<l.samples.length;i++){
         const s=l.samples[i],a=s.a+dir*s.weight*.22;
         const y=s.y+(1-Math.cos(dir))*.017*s.weight;
-        const r=profile(a,y)+l.clearance;
+        const r=profile(a,y)+l.clearance+(s.lift??0);
         const point=l.points[i].set(r*Math.sin(a),y,r*Math.cos(a));
-        const radius=l.perBeadScale?s.d*.5:l.chain?.011:Math.max(l.scale.x,l.scale.y)*.5;
+        const radius=l.open?.004:l.perBeadScale?s.d*.5:l.chain?.011:Math.max(l.scale.x,l.scale.y)*.5;
         if(refresh)contact.add(point,radius);
         if(pendantField){
           const shift=pendantField.displacement(point,radius);
           point.x+=shift*Math.sin(a);point.z+=shift*Math.cos(a);
         }
       }
-      for(let i=0;i<l.samples.length;i++){
+      for(let i=0;i<l.instances.count;i++){
+        if(l.cord){
+          const start=l.points[i],end=l.points[i+1];
+          tangent.subVectors(end,start);
+          scratch.position.lerpVectors(start,end,.5);
+          scratch.scale.set(1,tangent.length()*1.04,1);
+          scratch.quaternion.setFromUnitVectors(scratch.up,tangent.normalize());
+          scratch.updateMatrix();l.instances.setMatrixAt(i,scratch.matrix);
+          continue;
+        }
         const n=l.points.length;
-        tangent.subVectors(l.points[(i+1)%n],l.points[(i+n-1)%n]).normalize();
+        tangent.subVectors(l.points[(i+1)%n],l.points[l.open?Math.max(0,i-1):(i+n-1)%n]).normalize();
         radial.set(l.points[i].x,0,l.points[i].z).normalize();
         across.crossVectors(radial,tangent).normalize();radial.crossVectors(tangent,across);
         scratch.position.copy(l.points[i]);
@@ -188,10 +199,80 @@ export function createAvatarJewelry(model,styleMaterial){
       l.instances.instanceMatrix.needsUpdate=true;
     }
   }
+  function buildSylianka(p){
+    const narrow=p.necklaceWidth==='narrow';
+    const d=makeWeave(narrow?museumIndex:syliankaIndex);
+    if(p.necklaceFringe==='off')d.drops='off';
+    const {cols}=d;
+    const angle=d.arc?d.arc*Math.PI/180:3.94;
+    const arc=num(p.necklaceArc,.55,0,1);
+    const back=.456,drop=.055+arc*.21;
+    const shoulder=back-Math.min(.028,drop*.23);
+    const heightAt=phase=>{
+      const c=Math.cos(phase);
+      if(c<=0)return {y:shoulder+(back-shoulder)*c*c,weight:0};
+      const weight=c**1.65;
+      return {y:shoulder-(shoulder-back+drop)*weight,weight};
+    };
+    const at=a=>{
+      const h=heightAt(a),r=profile(a,h.y)+.004;
+      return new T.Vector3(r*Math.sin(a),h.y,r*Math.cos(a));
+    };
+    // Distribute columns by length along the contact line, not by angle.
+    const distances=[0],phase=i=>angle*(i/128-.5);
+    let last=at(phase(0));
+    for(let i=1;i<=128;i++){
+      const next=at(phase(i));
+      distances.push(distances[i-1]+last.distanceTo(next));last=next;
+    }
+    const pitch=distances[128]/(cols-1),beadD=pitch/(narrow?.76:1.48)*100/(d.pitch??100);
+    const clearance=beadD*.55+.0025;
+    const palette=d.palette.map(c=>new T.Color(c));
+    if(p.jewelryColor&&p.jewelryColor!=='#fff6df')palette[narrow?3:0].set(p.jewelryColor);
+    const samples=[],colors=[];
+    const g=beadLayout(d,true);
+    for(const bead of [...g.beads,...g.insets]){
+      const dist=clamp(bead.displayCol??bead.col,0,cols-1)*pitch;
+      const j=Math.max(1,distances.findIndex(x=>x>=dist-1e-8));
+      const a=phase(j-1+(dist-distances[j-1])/(distances[j]-distances[j-1]));
+      const top=heightAt(a);
+      samples.push({a,y:top.y-(bead.displayRow??bead.row)*pitch*(narrow?1.06:.98),weight:top.weight,lift:(bead.lift??0)*beadD,d:beadD*(bead.scale??1)});
+      colors.push(palette[bead.slot]);
+    }
+    const joins=[];
+    for(let j=0;j<=80;j++){
+      const a=angle/2+(tau-angle)*j/80;
+      joins.push({a,...heightAt(a)});
+    }
+    const connector=new T.InstancedMesh(narrow?new T.CylinderGeometry(.0016,.0016,1,8):new T.TorusGeometry(.004,.001,6,12),
+      material(d.metal),joins.length-1);
+    connector.frustumCulled=false;neck.add(connector);
+    layers.push({layer:0,cord:narrow,chain:!narrow,open:true,ownMat:true,clearance,instances:connector,samples:joins,
+      points:joins.map(()=>new T.Vector3()),scale:new T.Vector3(1.4,1,1)});
+    if(!samples.length)return;
+    const beads=new T.SphereGeometry(.5,10,8);
+    const vertices=beads.attributes.position,tone=[];
+    for(let i=0;i<vertices.count;i++){
+      const x=vertices.getX(i)*2,y=vertices.getY(i)*2,z=vertices.getZ(i)*2;
+      const shade=.72+.28*clamp(-x*.35+y*.42+z*.84,0,1);
+      tone.push(shade,shade,shade);
+    }
+    beads.setAttribute('color',new T.Float32BufferAttribute(tone,3));
+    const mat=material('#ffffff',true);
+    const instances=new T.InstancedMesh(beads,mat,samples.length);
+    instances.frustumCulled=false;neck.add(instances);
+    const color=new T.Color();
+    for(let i=0;i<samples.length;i++){
+      color.copy(colors[i]);instances.setColorAt(i,color);
+    }
+    if(instances.instanceColor)instances.instanceColor.needsUpdate=true;
+    layers.push({layer:0,chain:false,ownMat:true,clearance,instances,samples,points:samples.map(()=>new T.Vector3()),scale:new T.Vector3(1,1,1),perBeadScale:true});
+    redraw();
+  }
   function build(){
     clear();
     profile??=collarProfile(model,spine);
-    const p=appearance,chain=p.necklacePreset==='gold',stone=p.necklacePreset==='agate',ainu=p.necklacePreset==='ainu';
+    const p=appearance,chain=p.necklacePreset==='gold',stone=p.necklacePreset==='agate',ainu=p.necklacePreset==='ainu',sylianka=p.necklacePreset==='sylianka';
     if(ainu){
       const beads=AINU_NECKLACE.beads;
       const number=beads.length;
@@ -233,6 +314,10 @@ export function createAvatarJewelry(model,styleMaterial){
       if(instances.instanceColor)instances.instanceColor.needsUpdate=true;
       layers.push({layer:0,chain:false,ownMat:true,clearance:maxD*.52+.006,instances,samples,points,scale:new T.Vector3(maxD,maxD,maxD),perBeadScale:true});
       redraw();
+      return;
+    }
+    if(sylianka){
+      buildSylianka(p);
       return;
     }
     const size=num(p.beadDiameter,.032,.018,.055);
@@ -296,7 +381,8 @@ export function createAvatarJewelry(model,styleMaterial){
     for(const [name,g] of Object.entries(pairs))g.visible=a.ears!=='off'&&name===a.earrings;
     neck.visible=a.jewelry==='necklace';
     if(!neck.visible)return;
-    const next=JSON.stringify([a.necklacePreset,a.necklaceLength,a.necklaceLayers,a.beadDiameter,a.beadShape,a.top]);
+    const next=JSON.stringify([a.necklacePreset,a.necklaceLength,a.necklaceLayers,a.beadDiameter,a.beadShape,a.top,
+      a.necklacePreset==='sylianka'?[a.necklaceWidth,a.necklaceArc,a.necklaceFringe,a.jewelryColor]:null]);
     if(next!==signature){signature=next;build();}
   }
   // Refit after a delayed clothing swap. Visibility changes and new garment

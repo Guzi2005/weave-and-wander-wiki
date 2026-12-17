@@ -1,5 +1,6 @@
 import {searchCultureResources} from './searchculture.js';
 import {eyewearResources} from './eyewear-resources.js';
+import {syliankaResources} from './sylianka-resources.js';
 import {fitResources} from './fit.js';
 import {withResearchImages} from './research-images.js';
 import {gettyResources} from './getty.js';
@@ -236,6 +237,7 @@ const presets=[
   ...gettyResources,
   ...fitResources,
   ...eyewearResources,
+  ...syliankaResources,
   {
     id:'warpandweft',kind:'websites',title:'Warped and Wefted',
     names:[{lang:'en',text:'The Warp and The Weft'}],

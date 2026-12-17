@@ -1,10 +1,8 @@
 import {drawMaterial} from './render.js';
 import {camera,weaveScene,beadAppearance} from './weave-scene.js';
-import {iconButton} from './weave-icons.js';
-import {imagePicker,uploadButton} from '../image-picker.js';
-import {assetImagePath} from '../../library/asset-color-source.js';
-import {extractColors} from '../palettemaker/extract.js';
-import {syliankaIndex,patterns,makeWeave,parseWeave,trimFringe,paintSites,resizeWeave,pieces,grids,forms,finishes,slots} from './weave-model.js';
+import {iconButton,icon} from './weave-icons.js';
+import {parseColorSet} from '../swatches.js';
+import {applyPalette,museumIndex,syliankaIndex,patterns,makeWeave,parseWeave,trimFringe,paintSites,resizeWeave,pieces,grids,forms,finishes,slots} from './weave-model.js';
 import {beadLayout} from './weave-layout.js';
 import {weaveArt,weaveSvg} from './weave-art.js';
 import {nameDrawing} from '../drawing-name.js';
@@ -14,12 +12,12 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const tools={brush:'涂珠',erase:'取下',fill:'填充',replace:'换同色',pick:'吸色',select:'框选',trim:'剪流苏',pan:'移动',orbit:'旋转视角'};
 const options=o=>Object.entries(o).map(([key,v])=>`<option value="${key}">${v}</option>`).join('');
 const button=(id,text)=>`<button type="button" data-bw="${id}">${text}</button>`;
-const select=(key,label,o)=>`<label>${label}<select data-field="${key}">${options(o)}</select></label>`;
+const select=(key,label,o)=>`<label>${label}<select data-field="${key}">${options(o)}</select>${icon('down')}</label>`;
 const number=(key,label,min,max,step=1)=>`<label>${label}<input type="number" data-field="${key}" min="${min}" max="${max}" step="${step}"></label>`;
 const svg=(g,art)=>`<svg viewBox="${g.x0} ${g.y0} ${g.w} ${g.h}" aria-hidden="true">${art}</svg>`;
 function thumbs(){
   return patterns.map((_,i)=>i).sort((a,b)=>Number(b>=syliankaIndex)-Number(a>=syliankaIndex)).map(i=>{
-    const {name}=patterns[i];
+
     const d=makeWeave(i),g=beadLayout(d);
     // Show a legible section of long bands at swatch scale.
     if(d.kind==='band'){
@@ -27,7 +25,7 @@ function thumbs(){
       g.sites=g.sites.filter(p=>p&&Math.abs(p.x)<12);
       g.links=g.links.filter(l=>Math.abs(l.a.x)<12||Math.abs(l.b.x)<12);
     }
-    return button('style-'+i,svg(g,weaveArt(d,g,{prefix:'ex'+i+'c'}))+'<span>'+name+'</span>');
+    return `<button data-bw="style-${i}" aria-label="${pieces[d.kind]} · ${grids[d.grid]} ${i+1}">${svg(g,weaveArt(d,g,{prefix:'ex'+i+'c'}))}</button>`;
   }).join('');
 }
 function download(data,name,type){
@@ -49,35 +47,42 @@ async function png(d,name,pitch,yaw,light){
   const ctx=c.getContext('2d');ctx.drawImage(img,0,0);ctx.drawImage(layer,0,0);
   c.toBlob(b=>{if(b)download(b,name+'.png')});
 }
-export function mountWeave({root,frame,shelf,entry,signal,notice}){
-  let d=entry?parseWeave(entry.payload):makeWeave(syliankaIndex),name=entry?.name||patterns[syliankaIndex].name,id=entry?.id;
+export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
+  const initial=museum?museumIndex:syliankaIndex;
+  let d=entry?parseWeave(entry.payload):makeWeave(initial),name=entry?.name||'西良卡',id=entry?.id;
   let g,ink=1,tool='brush',flat=false,guide=false,mirrorX=false,mirrorY=false,repeat=0;
-  let pitch=.16,yaw=0,dark=false;
-  let zoom=1,tx=0,ty=0,drag,region,stamp,raf,style=entry?-1:syliankaIndex;
+  let pitch=.16,yaw=0,dark=museum;
+  let zoom=1,tx=0,ty=0,drag,region,stamp,raf,style=entry?-1:initial;
   const past=[],future=[];
   frame(`<div class="bw">
     <div class="bw-top">
-      <button data-bw="styles" title="切换款式"><span data-name></span> ﹀</button>
+      <button data-bw="styles" title="切换款式"><span data-name></span>${icon('down')}</button>
       ${iconButton('undo','撤销')}${iconButton('redo','重做')}
       ${iconButton('files','导出与导入')}${button('save','存入抽屉')}${iconButton('panel','收起或展开侧栏')}
     </div>
-    <div class="bw-files" hidden><a href="#/experience/beads">切换到珠串 ↗</a>${button('copy','另存为')}${button('png','透明 PNG')}${button('svg','纯色 SVG')}${button('chart','配色图纸')}${button('export','导出配方')}${button('import','导入配方')}<input type="file" hidden accept=".json"></div>
+    <div class="bw-files" hidden><a href="#/experience/beads">切换到珠串 ${icon('link')}</a>${button('copy','另存为')}${button('png','透明 PNG')}${button('svg','纯色 SVG')}${button('chart','配色图纸')}${button('export','导出配方')}${button('import','导入配方')}<input type="file" hidden accept=".json"></div>
     <main class="bw-main">
       <div class="bw-toolbar">${Object.entries(tools).map(([k,v])=>iconButton(k,v)).join('')}</div>
       <div class="bw-stage" tabindex="0" aria-label="珠织画布，点按或拖动珠子编辑，滚轮缩放">
         <svg xmlns="http://www.w3.org/2000/svg"><g data-world></g></svg><canvas></canvas><svg><g data-marks></g></svg>
       </div>
-      <div class="bw-status">${button('volume','3D')}${button('flat','展开')}${iconButton('wire','查看线迹')}${iconButton('light','切换环境')}${button('minus','−')}${button('fit','适应')}${button('plus','＋')}</div>
+      <div class="bw-status">${button('volume','3D')}${button('flat','展开')}${iconButton('wire','查看线迹')}${iconButton('light','切换环境')}${iconButton('minus','缩小')}${button('fit','适应')}${iconButton('plus','放大')}</div>
       <div class="bw-hint" data-help></div>
     </main>
     <aside class="bw-side">
-      <div class="bw-tabs">${button('edit','珠色')}${button('shape','结构')}${button('styles','选款')}${button('list','用料')}</div>
+      <div class="bw-tabs">${button('edit','珠色')}${button('shape','结构')}${button('styles','选款')}</div>
       <div class="bw-scroll">
         <section data-page="styles" hidden><div class="bw-thumbs"></div></section>
+        <details class="bw-reference"><summary>馆藏对照 [1] ${icon('down')}</summary>
+          <a href="/assets/research/sylianka/137538.jpg" target="_blank" rel="noopener"><img src="/assets/research/sylianka/137538.jpg" alt="西良卡 1970 年馆藏实物，点击放大"></a>
+          <a href="https://museum.mincult.gov.ua/collections/sylyanka-137538" target="_blank" rel="noopener">乌克兰博物馆基金 · 137538 ${icon('link')}</a>
+          <p>按正面影像试编。珠径、环数、背面穿线为估算。</p>
+        </details>
         <section data-page="edit">
           <div class="bw-line"><b>当前珠色</b><span data-hex></span><input type="color" aria-label="修改当前珠色"></div>
           <div class="bw-colors"></div>
-          <div class="bw-line">${button('add','＋ 新色')}<span>图片取色</span>${uploadButton}<input data-photo type="file" hidden accept="image/*"></div>
+          <div class="bw-line"><label>珠径 % <input type="number" min="50" max="145" data-diameter></label>${button('metallic','金属光泽')}</div>
+          <div class="bw-line"><button data-bw="add">${icon('plus')} 新色</button><button data-bw="palette">${icon('palette')} 导入色卡</button></div>
           <div class="bw-fields" data-surface>${select('form','珠形',forms)}${select('finish','材质',finishes)}</div>
           <div class="bw-line">${button('mx','左右镜像')}${button('my','上下镜像')}<label>每 <input data-repeat type="number" min="0" max="160" value="0"> 列</label></div>
 
@@ -87,14 +92,20 @@ export function mountWeave({root,frame,shelf,entry,signal,notice}){
           <div class="bw-fields">${select('kind','成品',pieces)}${select('grid','排布',grids)}
             ${number('cols','列数',3,160)}${number('rows','行数',2,60)}${number('fringe','主体行数',1,60)}${number('size','珠径 mm',1,6,.1)}
 
-            <label>五金<input type="color" data-field="metal"></label>${button('tube','管珠用当前色')}
+            ${number('pitch','珠距 %',70,130)}${number('arc','领弧 °',170,315)}${select('drops','垂饰',{on:'直垂',loops:'回环',off:'取下'})}
+            ${select('diamond','菱格',{plain:'普通',four:'每边四珠'})}
+            ${select('edge','内缘',{plain:'普通',triangle:'五珠三角'})}
+            ${number('loopSpan','回穿跨度',2,10)}${number('loopStep','起点间距',1,10)}${number('loopCount','每环珠数',5,25)}${number('loopSize','环珠径 %',45,125)}${number('loopSwing','环偏摆 %',0,80)}
+            ${select('closure','后颈',{chain:'链扣',cord:'绞绳'})}
+            <label>绳扣色<input type="color" data-field="metal"></label>${button('tube','管珠用当前色')}
           </div>
-          <p>主体下方各列自然垂成流苏。调小主体行数可加长流苏。</p>
+          <div class="bw-line">${button('diamonds','套用四珠边菱格与斜十字')}</div>
+          <p data-loop-help>起点间距小于回穿跨度时，珠环错位交叠。选珠色后点珠环可整环换色。</p>
           <div class="bw-line">${button('clear','清空珠子')}${button('solid','整片铺色')}${button('blank','新建空白')}</div>
         </section>
-        <section data-page="list" hidden></section>
+
       </div>
-      <footer><span data-title></span><span data-readout></span></footer>
+      <dialog class="bw-import" aria-label="导入色卡"><header>导入色卡${iconButton('close','关闭')}</header><div data-cards></div><a href="#/experience/swatches" target="_blank" rel="noopener">用色彩分析制作色卡 ${icon('link')}</a></dialog>
     </aside></div>`);
   const host=root.querySelector('.bw'),q=s=>host.querySelector(s),stage=q('.bw-stage'),world=q('[data-world]');
   const hud=root.querySelector('.xp-hud');
@@ -108,7 +119,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice}){
     past.push(old);if(past.length>80)past.shift();future.length=0;
   }
   function page(key){
-    if(key==='styles'||key==='shape'||key==='list')host.classList.remove('collapsed');
+    if(key==='styles'||key==='shape')host.classList.remove('collapsed');
     for(const s of host.querySelectorAll('[data-page]')){s.hidden=s.dataset.page!==key;q('.bw-tabs [data-bw='+s.dataset.page+']').setAttribute('aria-pressed',String(!s.hidden))}
     if(key==='styles'&&!q('.bw-thumbs').children.length)q('.bw-thumbs').innerHTML=thumbs();
     q('.bw-scroll').scrollTop=0;
@@ -136,52 +147,51 @@ export function mountWeave({root,frame,shelf,entry,signal,notice}){
     g=beadLayout(d,flat);
     world.innerHTML=weaveArt(d,g,{guide,empty:!['pan','orbit'].includes(tool),underlay:!flat});
     position();mark();
-    const total=g.counts.reduce((a,b)=>a+b,0);
-    q('[data-readout]').textContent=d.cols+' × '+d.rows+' · '+total+' 颗';
-    return total;
   }
   function controls(){
     btn('undo').disabled=!past.length;btn('redo').disabled=!future.length;
     for(const k of Object.keys(tools))pressed(k,k===tool);
     for(const [k,v] of Object.entries({mx:mirrorX,my:mirrorY,wire:guide,flat}))pressed(k,v);
     pressed('volume',!flat);pressed('light',dark);btn('orbit').disabled=flat;
-    hud.querySelector('[data-name]').textContent=name;q('[data-title]').textContent=pieces[d.kind]+' · '+grids[d.grid];
+    hud.querySelector('[data-name]').textContent=name;
     stage.dataset.tool=tool;
     ink=clamp(ink,0,d.palette.length-1);
     const color=d.palette[ink];
+    q('.bw-reference').hidden=style!==museumIndex;
+    pressed('metallic',d.metallic?.includes(ink)??false);
+    q('[data-diameter]').value=d.diameters?.[ink]??100;
     q('.bw-line input[type=color]').value=color;q('[data-hex]').textContent=color.toUpperCase();
-    const palette=q('.bw-colors'),key=[d.form,d.finish,dark,...d.palette].join('/');
+    const palette=q('.bw-colors'),key=JSON.stringify([d.form,d.finish,dark,d.metallic,d.palette]);
     if(palette.dataset.key!==key){
       palette.dataset.key=key;
       palette.innerHTML=d.palette.map((_,i)=>button('ink-'+i,'<canvas></canvas>')).join('');
       d.palette.forEach((c,i)=>{
         const swatch=btn('ink-'+i);
         swatch.setAttribute('aria-label','珠色 '+String.fromCharCode(65+i)+' '+c);
-        drawMaterial(swatch.firstChild,beadAppearance(d,c),0,.18,dark?'strong':'studio',76,d.form==='round'?20:25);
+        drawMaterial(swatch.firstChild,beadAppearance(d,c,i),0,.18,dark?'strong':'studio',76,d.form==='round'?20:25);
       });
     }
     d.palette.forEach((_,i)=>pressed('ink-'+i,ink===i));
     btn('add').disabled=d.palette.length===16;
     q('[data-selection]').hidden=!region;
     if(region)q('[data-selection]').scrollIntoView({block:'nearest'});
-    for(const field of host.querySelectorAll('[data-field]'))field.value=d[field.dataset.field];
+    for(const field of host.querySelectorAll('[data-field]')){
+      const key=field.dataset.field;
+      field.value=d[key]??({diamond:'plain',edge:'plain',loopStep:d.loopSpan??4,pitch:100,arc:d.grid==='lace'?226:278,drops:'on',closure:'chain',loopSpan:4,loopCount:11,loopSize:76,loopSwing:0})[key];
+      if(['arc','drops','closure','edge'].includes(key))field.closest('label').hidden=d.kind!=='collar';
+      if(key==='diamond')field.closest('label').hidden=d.grid!=='cross'||d.fringe<12;
+      if(key.startsWith('loop'))field.closest('label').hidden=d.kind!=='collar'||d.drops!=='loops';
+    }
     q('[data-field=fringe]').max=d.rows;
     q('[data-repeat]').value=repeat;
-    btn('trim').hidden=d.fringe===d.rows;
+    q('[data-loop-help]').hidden=d.kind!=='collar'||d.drops!=='loops';
+    btn('trim').hidden=d.fringe===d.rows||d.kind==='collar'&&['off','loops'].includes(d.drops);
     btn('tube').hidden=d.grid!=='net';
     q('[data-help]').textContent=({brush:'拖动上色，点空位补珠。右键取下，重复间隔为 0 时只画一次。',erase:'拖过要取下的珠子。选涂珠可在空位补回。',fill:'点一颗珠，沿相连的同色区域填充。',replace:'点一颗珠，替换整件作品的同色珠。',pick:'点成品上的珠子吸取颜色。',trim:'沿流苏末端拖出轮廓，空位用当前珠色补齐。可配合左右镜像。',select:'拖出一块图案，可翻转、平铺或复制。',stamp:'点选粘贴位置，以左上角为起点。',orbit:'拖动旋转珠织，点击百分数复位。',pan:'拖动画布，滚轮缩放。点百分数复位。'})[tool];
   }
   function refresh(){
     cancelAnimationFrame(raf);raf=0;
-    const total=draw();controls();
-    const geometry=flat&&d.grid==='lace'?beadLayout(d):g;
-    const tubes=g.links.filter(l=>l.tube).length;
-    q('[data-page=list]').innerHTML=`<h3>${pieces[d.kind]} · ${total} 颗</h3>
-      <p>按单件计数，耳饰成对制作时用量加倍。尺寸按珠径和珠位估算，不含五金。</p>
-      <p>展开约 ${(d.cols*geometry.dx*d.size/10).toFixed(1)} × ${((d.fringe*geometry.dy+d.rows-d.fringe)*d.size/10).toFixed(1)} cm</p>`+
-      g.counts.map((count,i)=>count?`<button class="bw-count" data-bw="ink-${i}"><i></i>${String.fromCharCode(65+i)} · ${d.palette[i]}<b>${count} 颗</b></button>`:'').join('')+
-      (tubes?`<p>其中管珠 ${tubes} 颗，色号 ${String.fromCharCode(65+d.link)}。</p>`:'')+'<p>线迹显示珠子之间的连接关系。可导出带字母色号的配色图纸。</p>';
-    for(const b of host.querySelectorAll('.bw-count'))b.firstChild.style.backgroundColor=d.palette[+b.dataset.bw.slice(4)];
+    draw();controls();
   }
   function reset(){region=stamp=null;tool='brush';mirrorX=mirrorY=false;repeat=0;fit()}
   function undo(back){
@@ -213,7 +223,9 @@ export function mountWeave({root,frame,shelf,entry,signal,notice}){
   async function action(k){
     const files=q('.bw-files');files.hidden=k==='files'?!files.hidden:true;
     if(k==='files')return;
-    if(['edit','styles','shape','list'].includes(k))return page(k);
+    if(k==='palette')return importPalette();
+    if(k==='close')return dialog.close();
+    if(['edit','styles','shape'].includes(k))return page(k);
     if(k==='undo'||k==='redo')return undo(k==='undo');
     if(k==='save'||k==='copy')return save(k==='copy');
     if(k==='png')return png(structuredClone(d),name,pitch,yaw,dark?'strong':'studio');
@@ -230,14 +242,25 @@ export function mountWeave({root,frame,shelf,entry,signal,notice}){
     if(k==='mx')mirrorX=!mirrorX;
     if(k==='my')mirrorY=!mirrorY;
     if(Object.hasOwn(tools,k)){tool=k;region=null;if(k==='select'){host.classList.remove('collapsed');page('edit')}}
+    if(k==='diamonds'){
+      style=museumIndex;d=makeWeave(style);name='西良卡';id=undefined;
+      ink=1;reset();page('edit');q('.bw-reference').open=true;
+    }
     if(k.startsWith('style-')){
-      style=+k.slice(6);d=makeWeave(style);id=undefined;name=patterns[style].name;ink=1;reset();page('edit');
+      style=+k.slice(6);d=makeWeave(style);id=undefined;name='西良卡';ink=1;reset();page('edit');
     }
     if(k.startsWith('ink-')){ink=+k.slice(4);if(!['replace','fill'].includes(tool))tool='brush';page('edit')}
     if(k==='add'&&d.palette.length<16){ink=d.palette.push('#946fa9')-1;tool='brush'}
+    if(k==='metallic'){
+      const ids=new Set(d.metallic);
+      if(ids.has(ink))ids.delete(ink);else ids.add(ink);
+      d.metallic=[...ids];
+    }
     if(k==='tube')d.link=ink;
     if(k==='solid'||k==='clear'||k==='blank'){
       if(k==='blank'){id=undefined;name='我的珠织';reset()}
+      if(k==='blank')style=-1;
+      delete d.loopColors;
       d.cells=(k==='solid'?slots[ink]:'.').repeat(d.cols*d.rows);
     }
     if(region){
@@ -257,19 +280,20 @@ export function mountWeave({root,frame,shelf,entry,signal,notice}){
   host.addEventListener('change',async e=>{
     const el=e.target,key=el.dataset.field,old=snapshot();
     try{
-      if(el.hasAttribute('data-photo'))return;
       if(el.type==='file'){
         const file=el.files[0];el.value='';if(!file)return;
         if(file.size>150000)throw Error('图纸过大');
-        const row=unpackRecipe(JSON.parse(await file.text()));d=parseWeave(row.payload);id=undefined;name=row.name;reset();
+        const row=unpackRecipe(JSON.parse(await file.text()));d=parseWeave(row.payload);id=undefined;name=row.name;style=-1;reset();
       }else if(el.hasAttribute('data-repeat'))repeat=clamp(Math.round(+el.value),0,160);
       else if(!el.checkValidity()||!el.value)throw Error('请输入范围内的数值');
-      else if(key==='cols'||key==='rows'){
+      else if(el.hasAttribute('data-diameter')){
+        d.diameters=Array.from({length:d.palette.length},(_,i)=>i===ink?+el.value:d.diameters?.[i]??100);
+      }else if(key==='cols'||key==='rows'){
         d=resizeWeave(d,key==='cols'?+el.value:d.cols,key==='rows'?+el.value:d.rows);region=null;fit();
       }else if(key){
         d=parseWeave({...d,[key]:el.type==='number'?+el.value:el.value});
         if(d.rows===d.fringe&&tool==='trim')tool='brush';
-        if(key==='grid'||key==='kind')fit();
+        if(key==='grid'||key==='kind'||key==='arc'||key==='drops'||key.startsWith('loop'))fit();
       }else if(el.type==='color')d.palette[ink]=el.value;
       commit(old);
     }catch(error){notice(error.message,true)}
@@ -291,8 +315,21 @@ export function mountWeave({root,frame,shelf,entry,signal,notice}){
   function apply(p){
     const k=drag.tool;
     if(k==='pick'&&p.slot>=0){ink=p.slot;tool='brush';controls();return}
+    if(p.loop!==undefined){
+      if(['brush','erase','fill','replace'].includes(k)){
+        const colors=[...g.sites.filter(s=>s?.loop!==undefined).reduce((map,s)=>map.set(s.loop,s.slot<0?'.':slots[s.slot]),new Map()).values()];
+        const color=k==='erase'?'.':slots[ink];
+        for(let i=0;i<colors.length;i++){
+          if(i===p.loop||mirrorX&&i===colors.length-1-p.loop||k==='replace'&&colors[i]===slots[p.slot])colors[i]=color;
+        }
+        d.loopColors=colors.join('');
+        if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()});
+      }
+      drag.last=null;return;
+    }
     if(k==='select'){
       const a=drag.first;
+      if(a.loop!==undefined)return;
       region={x:Math.min(a.col,p.col),r:Math.max(a.col,p.col),y:Math.min(a.row,p.row),b:Math.max(a.row,p.row)};
       mark();return;
     }
@@ -367,28 +404,37 @@ export function mountWeave({root,frame,shelf,entry,signal,notice}){
   },{signal});
   const observer=new ResizeObserver(position);observer.observe(stage);
   signal.addEventListener('abort',()=>{observer.disconnect();cancelAnimationFrame(raf)},{once:true});
-  const photo=q('[data-photo]'),upload=q('.wi-upload');
-  upload.title='图片取色';
-  async function sample(src){
-    const current=d;
-    try{
-      const img=new Image();img.src=src;await img.decode();
-      if(signal.aborted||d!==current)return;
-      const c=document.createElement('canvas');c.width=c.height=160;
-      const ctx=c.getContext('2d');ctx.drawImage(img,0,0,160,160);
-      const colors=extractColors(ctx.getImageData(0,0,160,160).data,d.palette.length);
-      if(!colors.length)throw Error('没有可提取的颜色');
-      const old=snapshot();
-      d.palette.splice(0,colors.length,...colors);commit(old);refresh();
-      notice('已换入 '+colors.length+' 种珠色，可撤销');
-    }catch(error){notice(error.message,true)}
+  const dialog=q('.bw-import');
+  function importPalette(){
+    const cards=q('[data-cards]');
+    cards.replaceChildren();
+    for(const row of shelf.list()){
+      if(row.payload?.schema!=='ww-color-set')continue;
+      let colors;
+      try{colors=parseColorSet(row.payload).colors}catch{continue}
+      const card=document.createElement('button');
+      card.className='bw-card';
+      card.textContent=row.name;
+      const strip=document.createElement('span');
+      for(const [i,color] of colors.slice(0,16).entries()){
+        const bead=document.createElement('canvas');
+        drawMaterial(bead,beadAppearance(d,color,i),0,.18,dark?'strong':'studio',64,d.form==='round'?20:25);
+        strip.append(bead);
+      }
+      card.append(strip);
+      if(colors.length>16)card.append('使用前 16 色');
+      card.onclick=()=>{
+        const old=snapshot();
+        d=applyPalette(d,colors);
+        ink=0;tool='brush';dialog.close();commit(old);refresh();
+      };
+      cards.append(card);
+    }
+    if(!cards.children.length)cards.textContent='抽屉里还没有色卡。请在色彩分析中制作并存入抽屉。';
+    dialog.showModal();
   }
-  upload.onclick=()=>imagePicker({shelf,signal,notice,onLocal:()=>photo.click(),
-    onPick:row=>sample(assetImagePath(row.payload.path))})(upload);
-  photo.onchange=async()=>{
-    const file=photo.files[0];if(!file)return;
-    photo.value='';const url=URL.createObjectURL(file);
-    try{await sample(url)}finally{URL.revokeObjectURL(url)}
-  };
+  const shell=host.closest('.xp-app-shell');
+  shell.classList.toggle('bw-dark',dark);
+  signal.addEventListener('abort',()=>shell.classList.remove('bw-dark'),{once:true});
   page('edit');refresh();
 }
