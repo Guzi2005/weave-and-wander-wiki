@@ -1,3 +1,4 @@
+import {attachPreview} from './relation-art.js';
 import {atlasTree} from './relation-atlas.js';
 import {techniques} from './technique-catalog.js';
 import {directoryClothing} from './stamps/catalog.js';
@@ -7,7 +8,7 @@ import {kamonCategories,kamonDirectoryHref} from './black-silk.js';
 
 // The site directory and an entry's semantic graph have different edges.
 // Keep the source records intact for search and the entry view.
-export function overviewGraph(graph,items=[]){
+export function overviewGraph(graph,items=[],previews){
   const index=new Map(graph),all=[...graph.values()];
   function directory(key,title,members=[],landing){
     const href='#/relations?group='+key;
@@ -16,7 +17,11 @@ export function overviewGraph(graph,items=[]){
     return node;
   }
   function entry(href,label,cover,kind){
-    if(!index.has(href))index.set(href,{href,label,cover,kind,edges:[],landing:href});
+    if(!index.has(href)){
+      const node={href,label,cover,kind,edges:[],landing:href};
+      if(cover)attachPreview(node,previews);
+      index.set(href,node);
+    }
     return index.get(href);
   }
   function card(item){

@@ -16,6 +16,11 @@ export function illustrateEntries(graph,data,resources){
   return nodes;
 }
 
+export function attachPreview(n,previews){
+  const slot=previews?.index[n.cover];
+  if(slot&&!n.plate)n.preview=[previews.packs[slot[0]],slot[1]];
+}
+
 export function illustrate(graph,data,resources){
   function add(href,label,kind,cover,art){
     if(!graph.has(href))graph.set(href,{href,label,kind,edges:[]});
@@ -127,6 +132,7 @@ export function illustrate(graph,data,resources){
   // Keep bare cross-references in the editorial index only.
   for(const node of graph.values()){
     node.edges=node.edges.filter(e=>!/^(被关联 · )?(关联条目|提供资料|相关)$/.test(e.label));
+    if(node.cover)attachPreview(node,data.graphPreviews);
   }
   return graph;
 }

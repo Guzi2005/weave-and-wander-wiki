@@ -252,7 +252,8 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
   let artwork;
   function transform(){
     plane.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
-    artwork?.paint();placePages();
+    if(artwork&&artwork.scale!==scale)artwork.paint();
+    placePages();
   }
   function fit(){
     if(!box.clientWidth||!bounds)return;
@@ -276,7 +277,10 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
   }
   function choose(n){
     selected=n;
-    for(const node of model.nodes)node.b.setAttribute('aria-pressed',String(node===n));
+    for(const node of model.nodes){
+      const state=String(node===n);
+      if(node.b.getAttribute('aria-pressed')!==state)node.b.setAttribute('aria-pressed',state);
+    }
     title.textContent=n.path.length?[...n.path,(n.via?n.via+' · ':'')+label(n)].join(' › '):'中心 · '+label(n);
     visit.href=n.landing||(full&&origin.startsWith('#/relations')&&!n.href.startsWith('#/relations')?relationHref(n.href):n.href);
     visit.textContent=n.landing?'打开页面':n.members?'浏览全部':visit.href.includes('#/relations?focus')?'查看图谱':'查看条目';
@@ -297,7 +301,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     const capacity=Math.max(160,Math.floor(area/2400));
     const imageCapacity=imagePageCapacity(area);
     const limit=Math.max(36,Math.floor(area/6000));
-    const before=animate&&model?new Map(model.nodes.map(n=>[n.href,{x:n.px*scale,y:n.py*scale,r:n.r*n.mag*scale}])):null;
+    const before=animate&&model?new Map(model.nodes.map(n=>[n.href,{x:n.px*scale,y:n.py*scale,r:n.r*n.mag*scale,node:n}])):null;
     const previous=selected?.href,priorModel=model;
     drag=null;artwork?.stop();
     const secondaryLimit=Math.max(6,Math.min(18,Math.floor(limit*.48)));
@@ -321,7 +325,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
       center:recenter,toggle,before,clicked,forces,scale:()=>scale});
     const chosen=model.nodes.find(n=>n.href===(clicked||before&&previous))||model.root;
     choose(chosen);
-    if(clicked)chosen.b.focus({preventScroll:true});
+    if(clicked&&document.activeElement!==chosen.b&&document.activeElement?.matches(':focus-visible'))chosen.b.focus({preventScroll:true});
   }
   let lastWidth=0,lastHeight=0,lastWorkspaceHeight=0;
   const observer=new ResizeObserver(()=>{

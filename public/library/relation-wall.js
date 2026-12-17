@@ -5,6 +5,17 @@ import {lineIcon} from './line-icons.js';
 import {regionInfo} from './relation-region.js';
 import {silhouette,landSilhouette,outlinePoint,clearance} from './relation-outline.js';
 const icons={overview:'affiliate',ethnic:'users',category:'category',topic:'archive',book:'book-2',style:'hierarchy',component:'hanger',ensemble:'shirt',institutions:'building-arch',exhibitions:'photo',websites:'world',calendar:'calendar',image:'photo',pattern:'rosette',heritage:'library'};
+// Bound the cache so revisiting a branch does not require rasterizing
+// its geography again, even after the node itself has left the DOM.
+const glyphs=new Map();
+const packs=new Map();
+function thumbnail([file,index]){
+  if(!packs.has(file)){
+    if(packs.size>=20)packs.delete(packs.keys().next().value);
+    packs.set(file,fetch(file).then(response=>response.json()).catch(()=>{packs.delete(file);return []}));
+  }
+  return packs.get(file).then(rows=>Array.isArray(rows)&&rows[index]?'data:image/webp;base64,'+rows[index]:null);
+}
 const tones={style:282,ethnic:335,region:155,topic:38,category:195,pattern:16};
 // Lift black ink before tinting, preserving the alpha of each plate.
 const inkFilter='brightness(0) invert(43%) sepia(52%) saturate(490%) hue-rotate(319deg) brightness(89%)';
@@ -15,7 +26,9 @@ function svg(tag,attrs={}){
 }
 export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,toggle,before,clicked,forces}){
   const {root,nodes}=model;
-  const previousButtons=before?new Map([...plane.querySelectorAll('button')].map(b=>[b.dataset.href,b])):null;
+  const previousButtons=new Map();
+  if(before)for(const [href,old] of before)previousButtons.set(href,old.node.b);
+  const entering=document.createDocumentFragment();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const parents=new Map(nodes.flatMap(n=>n.children.map(c=>[c,n])));
   let stopped=false,transition=!!before&&!reduced;
@@ -23,10 +36,12 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   const foreground=svg('svg',{'aria-hidden':true,class:'kg-arrows kg-emphasis'});
   const caption=document.createElement('span');
   caption.className='kg-caption';
-  plane.replaceChildren(paper,foreground,caption);
+  if(before){
+    for(const el of plane.querySelectorAll(':scope > :is(svg,.kg-caption,.kg-exiting)'))el.remove();
+  }else plane.replaceChildren();
   const sectors=bounds.sectors||[],shared=new Map();
   const washes=svg('svg',{'aria-hidden':true,class:'kg-sectors'});
-  plane.prepend(washes);
+
   const fan=bounds.layout==='扇形';
   const ribs=sectors.filter(s=>!fan&&!s.unpainted).map(sector=>{
     const {hub,members,start,outer,inward,label}=sector;
@@ -45,6 +60,11 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     return {from:inward?tip:hub,to:inward?hub:tip,label,sector,tip,dx,dy,wash};
   });
   const links=[...ribs,...bounds.links.filter(e=>!e.contact&&!e.orbit)].map(e=>{
+    const member=shared.get(e.from)?.hub===e.to?e.from:shared.get(e.to)?.hub===e.from?e.to:null;
+    if(member)return {...e,member};
+    return createLink(e);
+  });
+  function createLink(e){
     const g=svg('g'),arrow=svg('path'),text=svg('text');
     text.textContent=e.label.length>8?e.label.slice(0,7)+'…':e.label;
     const curved=fan&&e.tree;
@@ -53,23 +73,57 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     // arrowFor suppresses the verb for parent-child and directory links.
     const dashed=subordinate(e.label);
     g.append(shaft,arrow);if(e.label)g.append(text);paper.append(g);
-    const member=shared.get(e.from)?.hub===e.to?e.from:shared.get(e.to)?.hub===e.from?e.to:null;
-    return {...e,g,shaft,dashed,arrow,text,member,curved};
-  });
+    return {...e,g,shaft,dashed,arrow,text,curved};
+  }
+  plane.prepend(washes,paper,foreground,caption);
   let pinned,active,frame,lastScale,mapFrame,imageFrame;
+  const pendingMaps=[],readyMaps=[];
+  function queueMaps(){
+    if(!mapFrame&&!stopped)mapFrame=requestAnimationFrame(addMaps);
+  }
+  function addMaps(){
+    mapFrame=0;
+    if(stopped||!plane.isConnected)return;
+    // A resolved map layer may release dozens of promises at once.
+    // Start only a few projections and batch SVG layout reads per frame.
+    for(const {n,shape} of pendingMaps.splice(0,5)){
+      const cached=glyphs.get(n.href);
+      if(cached){readyMaps.push({n,...cached});continue}
+      shape().then(d=>{
+        if(d&&!stopped){readyMaps.push({n,d});queueMaps()}
+      }).catch(()=>{});
+    }
+    const batch=readyMaps.splice(0,5);
+    for(const item of batch){
+      const map=svg('svg',{'aria-hidden':true,class:'kg-land'});
+      item.path=svg('path',{d:item.d,'fill-rule':'evenodd'});
+      map.append(item.path);item.n.word.prepend(map);item.n.land=map;
+    }
+    for(const item of batch)item.box??=item.path.getBBox();
+    for(const {n,d,box,outline} of batch){
+      const {x,y,width,height}=box;
+      if(!width||!height){n.land.remove();n.land=null;continue}
+      n.land.setAttribute('viewBox',[x,y,width,height].join(' '));
+      n.landOutline=outline||landSilhouette(d,box);
+      if(glyphs.size>=180)glyphs.delete(glyphs.keys().next().value);
+      glyphs.set(n.href,{d,box,outline:n.landOutline});
+    }
+    if(batch.length){measureWords(batch.map(item=>item.n));wake()}
+    if(pendingMaps.length||readyMaps.length)queueMaps();
+  }
   function schedulePaint(){
     if(!imageFrame)imageFrame=requestAnimationFrame(()=>{imageFrame=0;paint()});
   }
-  function measureWords(){
+  function measureWords(words=nodes){
     lastScale=scale();
     const compactKinds=new Set(nodes.filter(n=>n.compact).map(n=>n.kind));
-    for(const n of nodes)if(n.word){
+    for(const n of words)if(n.word){
       const compact=compactKinds.has(n.kind);
       const font=Math.min(Math.max(8,19*lastScale),compact?Math.min(11,Math.max(10,11*lastScale)):Math.min(16,Math.max(11,18*lastScale)));
       n.word.style.fontSize=font/lastScale+'px';
       n.word.style.maxWidth=n.narrow&&bounds.layout!=='经典'?'5.8em':compact?'7.6em':n.catalog?(n.narrow?'9.6em':'15em'):Math.max(n.r*2,7.4*font/lastScale)+'px';
     }
-    for(const n of nodes)if(n.word){
+    for(const n of words)if(n.word){
       const unit=compactKinds.has(n.kind)?parseFloat(n.word.style.fontSize)/10:1/lastScale;
       // The right tab is outside the label's width and wrapping limit.
       // Reserve its footprint while keeping the label on the node anchor.
@@ -85,6 +139,11 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       if(n.align){
         n.shift=n.align*(n.textWidth/2-(n.narrow?95:68));
       }
+      n.measureUnit=unit;
+    }
+    // Read all text metrics before changing any button dimensions.
+    for(const n of words)if(n.word){
+      const unit=n.measureUnit;
       if(compactKinds.has(n.kind)&&n.region){
         n.b.style.setProperty('--place-toggle',13*unit+'px');
       }
@@ -101,11 +160,15 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       if(active!==undefined&&!reduced&&!frame)wake();
     }
     for(const n of nodes){
-      n.b.style.transform='translate('+(n.px+(n.shift||0))+'px,'+n.py+'px) translate(-50%,-50%) scale('+n.mag+')';
+      const left=n.px+(n.shift||0);
+      if(n.lastX===left&&n.lastY===n.py&&n.lastMag===n.mag)continue;
+      n.lastX=left;n.lastY=n.py;n.lastMag=n.mag;
+      n.b.style.transform='translate('+left+'px,'+n.py+'px) translate(-50%,-50%) scale('+n.mag+')';
     }
     const k=1/scale();
     const labels=[],lines=[];
     for(const {from:a,to:b,shaft,dashed,arrow,g,text,member,sector,tip:endpoint,dx,dy,wash,curved} of links){
+      if(!g)continue;
       if(member&&active!==member){g.style.visibility='hidden';continue}
       if(sector){
         const hub=sector.concentric?root:sector.hub;
@@ -186,14 +249,15 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   }
   const field=motion(model,bounds,forces);
   let held,remaining=0,lastTime=0;
-  const started=performance.now();
+  let started;
   function tick(now){
     if(stopped||!plane.isConnected)return;
     frame=0;
     const steps=Math.min(3,Math.round((now-lastTime)/16.67));
-    if(steps<1){frame=requestAnimationFrame(tick);return}
+    if(steps<1&&!transition){frame=requestAnimationFrame(tick);return}
     lastTime=now;
     if(transition){
+      started??=now;
       const rest=Math.max(0,1-(now-started)/340)**3;
       for(const n of nodes){
         n.px=n.x+(n.startX-n.x)*rest;
@@ -245,8 +309,15 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     for(const {from,to,orbit} of bounds.links){
       if(orbit&&(from===n||to===n)){bright.add(from);bright.add(to)}
     }
-    for(const {from:a,to:b,g} of links){
+    for(const link of links){
+      const {from:a,to:b}=link;
       const on=a===n||b===n,central=a===root||b===root;
+      if(link.member&&!link.g){
+        if(on){bright.add(a);bright.add(b)}
+        if(n!==link.member)continue;
+        Object.assign(link,createLink(link));
+      }
+      const {g}=link;
       if(on){bright.add(a);bright.add(b)}
       g.classList.toggle('hot',on);
       g.style.opacity=on||!n?'1':central?'.85':'.48';
@@ -263,115 +334,135 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     wake();
   }
   for(const n of nodes){
-    const b=document.createElement('button');
-    b.type='button';b.className='kg-art';b.setAttribute('aria-label',label(n));
-    b.dataset.href=n.href;
+    const prior=before?.get(n.href)?.node;
+    const reuse=prior&&(prior.word&&(!prior.hasShape||prior.land)||
+      prior.cover===n.cover&&prior.round===round&&prior.tint===tint&&prior.b.querySelector('img')?.naturalWidth);
+    const b=reuse?prior.b:document.createElement('button');
+    n.round=round;n.tint=tint;
+    if(reuse){
+      const img=b.querySelector('img');
+      if(img)img.onload=img.onerror=null;
+      for(const key of ['word','region','land','landOutline','hasShape','mask','enlarge','icon'])n[key]=prior[key];
+      b.classList.remove('kg-dragging');
+    }else{
+      prior?.b.remove();
+      b.type='button';b.className='kg-art';b.setAttribute('aria-label',label(n));
+      b.dataset.href=n.href;
+    }
+    previousButtons.delete(n.href);
     if(n!==root&&n.expandable)b.setAttribute('aria-expanded',String(!n.partial&&!!n.children.length));
+    else b.removeAttribute('aria-expanded');
     n.b=b;n.px=n.x;n.py=n.y;n.mag=1;
     if(transition){
       const old=before.get(n.href),source=old||before.get(parents.get(n)?.href)||before.get(clicked)||before.get(root.href);
       n.px=source.x/scale();n.py=source.y/scale();n.mag=old?old.r/scale()/n.r:.02;
       n.startX=n.px;n.startY=n.py;n.startMag=n.mag;
-      previousButtons.delete(n.href);
+
     }
-    b.style.width=b.style.height=n.r*2+'px';
-    if(round&&(n.kind==='style'||n.art==='style'))b.classList.add('style-disc');
-    const exempt=n.kind==='book'||n.kind==='books'||['model','logo'].includes(n.art);
-    const fallback=()=>{
-      n.icon=true;
-      const icon=document.createElement('img');
-      icon.alt='';icon.className='kg-symbol';
-      icon.src='/library/icons/tabler/'+(icons[n.kind]||'file')+'.svg';
-      b.replaceChildren(icon);
-      if(b.isConnected)paint();
-    };
-    const title=n.members?n.title:label(n);
-    const region=regionInfo(n,title);
-    if(n.kind==='ethnic'||region||n.kind==='directory'&&n.catalog){
-      const word=document.createElement('span');
-      word.className='kg-ethnonym';
-      const names=region?.lines||[title,...(n.alternateNames||[])];
-      for(const [i,name] of names.entries()){
-        const line=document.createElement(i?'small':'span');
-        if(/\p{Script=Han}/u.test(name))line.lang='zh';
-        line.dir='auto';line.textContent=name;
-        word.append(line);
-      }
-      if(n.tabIcon){
-        word.classList.add('kg-tab');
-        word.insertAdjacentHTML('afterbegin',lineIcon(n.tabIcon));
-      }
-      b.setAttribute('aria-label',names.join(' · '));
-      if(region?.reference)b.setAttribute('aria-description','行政区参照 · '+region.reference.label);
-      b.append(word);n.word=word;
-      b.classList.add('kg-word');
-      n.region=!!region;
-      b.classList.add(region?'kg-place':n.kind==='ethnic'?'kg-people':'kg-directory');
-      if(region?.ethnographic)b.classList.add('kg-ethnographic');
-      if(region?.shape)region.shape().then(d=>{
-        if(!d||stopped||!word.isConnected)return;
-        const map=svg('svg',{'aria-hidden':true,class:'kg-land'});
-        const path=svg('path',{d,'fill-rule':'evenodd'});
-        map.append(path);word.prepend(map);
-        const {x,y,width,height}=path.getBBox();
-        if(!width||!height){map.remove();return}
-        map.setAttribute('viewBox',[x,y,width,height].join(' '));
-        n.landOutline=landSilhouette(d,{x,y,width,height});
-        n.land=map;
-        if(!mapFrame)mapFrame=requestAnimationFrame(()=>{
-          mapFrame=0;
-          if(!stopped){measureWords();paint();wake()}
-        });
-      }).catch(()=>{});
-    }else if(n.plate){
-      const {cols,rows,i}=n.plate;
-      const swatch=document.createElement('span');
-      swatch.className='kg-plate';
-      swatch.style.backgroundImage='url("'+n.cover+'")';
-      swatch.style.backgroundSize=cols*100+'% '+rows*100+'%';
-      swatch.style.backgroundPosition=(i%cols)/Math.max(1,cols-1)*100+'% '+Math.floor(i/cols)/Math.max(1,rows-1)*100+'%';
-      if(round)swatch.style.borderRadius='50%';
-      if(tint)swatch.style.filter=inkFilter;
-      b.append(swatch);
-    }else if(n.cover){
-      const img=document.createElement('img');
-      img.alt='';img.draggable=false;img.onerror=fallback;
-      img.onload=()=>{
-        if(!b.isConnected||stopped)return;
-        if(!b.classList.contains('crop'))n.mask=silhouette(img);
-        schedulePaint();
+    if(!reuse){
+      b.style.width=b.style.height=n.r*2+'px';
+      if(round&&(n.kind==='style'||n.art==='style'))b.classList.add('style-disc');
+      const exempt=n.kind==='book'||n.kind==='books'||['model','logo'].includes(n.art);
+      const fallback=()=>{
+        n.icon=true;
+        const icon=document.createElement('img');
+        icon.alt='';icon.className='kg-symbol';
+        icon.src='/library/icons/tabler/'+(icons[n.kind]||'file')+'.svg';
+        b.replaceChildren(icon);
+        if(b.isConnected)paint();
       };
-      img.src=n.cover;
-      if(!exempt&&round){
-        b.classList.add('crop');
-      }
-      if(!exempt&&tint)img.style.filter=n.inkPattern?inkFilter:
-        'grayscale(1) '+(n.kind==='pattern'?'invert(.22) ':'')+'sepia(.95) saturate(2) hue-rotate('+((tones[n.art||n.kind]??205)-40)+'deg)';
-      b.append(img);
-    }else fallback();
+      const title=n.members?n.title:label(n);
+      const region=regionInfo(n,title);
+      if(n.kind==='ethnic'||region||n.kind==='directory'&&n.catalog){
+        const word=document.createElement('span');
+        word.className='kg-ethnonym';
+        const names=region?.lines||[title,...(n.alternateNames||[])];
+        for(const [i,name] of names.entries()){
+          const line=document.createElement(i?'small':'span');
+          if(/\p{Script=Han}/u.test(name))line.lang='zh';
+          line.dir='auto';line.textContent=name;
+          word.append(line);
+        }
+        if(n.tabIcon){
+          word.classList.add('kg-tab');
+          word.insertAdjacentHTML('afterbegin',lineIcon(n.tabIcon));
+        }
+        b.setAttribute('aria-label',names.join(' · '));
+        if(region?.reference)b.setAttribute('aria-description','行政区参照 · '+region.reference.label);
+        b.append(word);n.word=word;
+        b.classList.add('kg-word');
+        n.region=!!region;
+        b.classList.add(region?'kg-place':n.kind==='ethnic'?'kg-people':'kg-directory');
+        if(region?.ethnographic)b.classList.add('kg-ethnographic');
+        if(region?.shape){
+          n.hasShape=true;
+          pendingMaps.push({n,shape:region.shape});
+        }
+      }else if(n.plate){
+        const {cols,rows,i}=n.plate;
+        const swatch=document.createElement('span');
+        swatch.className='kg-plate';
+        swatch.style.backgroundImage='url("'+n.cover+'")';
+        swatch.style.backgroundSize=cols*100+'% '+rows*100+'%';
+        swatch.style.backgroundPosition=(i%cols)/Math.max(1,cols-1)*100+'% '+Math.floor(i/cols)/Math.max(1,rows-1)*100+'%';
+        if(round)swatch.style.borderRadius='50%';
+        if(tint)swatch.style.filter=inkFilter;
+        b.append(swatch);
+      }else if(n.cover){
+        const img=document.createElement('img');
+        img.alt='';img.draggable=false;img.decoding='async';img.onerror=fallback;
+        img.onload=()=>{
+          if(!b.isConnected||stopped)return;
+          if(!b.classList.contains('crop')){n.mask=silhouette(img);schedulePaint()}
+        };
+        if(n.preview&&nodes.length>=16&&n!==root){
+          thumbnail(n.preview).then(src=>{
+            if(stopped||!img.isConnected)return;
+            if(src)img.onerror=()=>{img.onerror=fallback;img.src=n.cover};
+            img.src=src||n.cover;
+          });
+        }else img.src=n.cover;
+        if(!exempt&&round){
+          b.classList.add('crop');
+        }
+        if(!exempt&&tint)img.style.filter=n.inkPattern?inkFilter:
+          'grayscale(1) '+(n.kind==='pattern'?'invert(.22) ':'')+'sepia(.95) saturate(2) hue-rotate('+((tones[n.art||n.kind]??205)-40)+'deg)';
+        b.append(img);
+      }else fallback();
+      entering.append(b);
+    }
     b.onpointerenter=e=>{if(e.pointerType!=='touch')focus(n)};
     b.onpointerleave=()=>focus(pinned||null);
     b.onfocus=()=>{if(b.matches(':focus-visible'))focus(n)};
     b.onblur=()=>focus(pinned||null);
     b.onclick=()=>{if(n!==root&&n.expandable&&toggle(n))return;pinned=pinned===n?null:n;choose(pinned||root);focus(pinned)};
     if(!n.expandable)b.ondblclick=()=>center(n);
-    plane.append(b);
+
   }
-  if(transition){
+  plane.append(entering);
+  if(previousButtons.size){
+    // One composited shrink for the departing branch. Keep its existing
+    // images and transforms instead of cloning and animating each button.
     const dest=nodes.find(n=>n.href===clicked)||root;
-    for(const [href,b] of previousButtons){
-      const old=before.get(href);
-      if(!old)continue;
-      const ghost=b.cloneNode(true);
-      ghost.inert=true;ghost.removeAttribute('data-href');ghost.classList.add('kg-exiting');
-      plane.append(ghost);
-      const key=(x,y,s)=>({transform:'translate('+x+'px,'+y+'px) translate(-50%,-50%) scale('+s+')'});
-      const fade=ghost.animate([{...key(old.x/scale(),old.y/scale(),1),opacity:.9},
-        {...key(dest.x,dest.y,.05),opacity:0}],{duration:245,easing:'ease-out',fill:'forwards'});
-      fade.onfinish=()=>ghost.remove();
+    const group=document.createElement('div');
+    group.className='kg-exiting';group.inert=true;
+    for(const b of previousButtons.values()){
+      if(!transition){b.remove();continue}
+      b.removeAttribute('data-href');
+      b.onpointerenter=b.onpointerleave=b.onfocus=b.onblur=b.onclick=b.ondblclick=null;
+      group.append(b);
+    }
+    if(transition){
+      group.style.transformOrigin=dest.x+'px '+dest.y+'px';
+      plane.append(group);
+      const fade=group.animate([{transform:'scale(1)',opacity:1},{transform:'scale(.04)',opacity:0}],
+        {duration:220,easing:'ease-out',fill:'forwards'});
+      fade.onfinish=()=>group.remove();
     }
   }
+  previousButtons.clear();before?.clear();
+  if(pendingMaps.length)queueMaps();
   paint();focus(null);
-  if(nodes.some(n=>n.word))document.fonts.ready.then(()=>{if(!stopped){measureWords();paint();wake()}});
-  return {paint,drag,release,stop(){stopped=true;cancelAnimationFrame(frame);cancelAnimationFrame(imageFrame);cancelAnimationFrame(mapFrame)},clear(){pinned=null;focus(null);choose(root)}};
+  if(document.fonts.status==='loading'&&nodes.some(n=>n.word))document.fonts.ready.then(()=>{if(!stopped){measureWords();paint();wake()}});
+  return {paint,get scale(){return lastScale},drag,release,stop(){stopped=true;cancelAnimationFrame(frame);cancelAnimationFrame(imageFrame);cancelAnimationFrame(mapFrame)},clear(){pinned=null;focus(null);choose(root)}};
 }

@@ -123,7 +123,7 @@ export function packSector({origin,angle,inner,pitch,count,ring,fan,wide,blocks,
         const extra=span/2+pad/Math.max(radius,b.inner);
         axes.push(b.start-extra,b.start+b.span+extra);
       }
-      for(const axis of axes){
+      candidate:for(const axis of axes){
         let cost=base+Math.abs(wrap(axis-angle))*(ring?Math.min(pitch,radius)*scale*.42:72);
         if(fan)cost+=Math.max(0,Math.sin(axis))*(outer+radius)*scale;
         if(cost>=best)continue;
@@ -139,6 +139,8 @@ export function packSector({origin,angle,inner,pitch,count,ring,fan,wide,blocks,
             const a=x+d*Math.cos(t),b=y+d*Math.sin(t);
             slots.push({x:a,y:b});
             cost+=score(a*scale,b*scale)/count;
+            // All remaining penalties are nonnegative.
+            if(cost>=best)continue candidate;
           }
         }
         if(cost<best){best=cost;result={slots,inner:radius,outer,start:band.start,span}}

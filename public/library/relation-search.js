@@ -61,10 +61,16 @@ export function searchIndex(graph,nodes,kind){
 }
 
 export function graphFinder(el,graph,nodes,kind,href){
-  const {groups,types,match}=searchIndex(graph,nodes,kind);
+  let index;
+  function prepare(){
+    if(index)return index;
+    index=searchIndex(graph,nodes,kind);
+    for(const t of index.types)type.add(new Option(t,t));
+    return index;
+  }
   const type=el('select',{'aria-label':'节点类型'});
   type.add(new Option('全部类型',''));
-  for(const t of types)type.add(new Option(t,t));
+  type.onfocus=prepare;
   const input=el('input',{type:'search','aria-label':'查找图中条目',placeholder:'搜索名称或档案编号'});
   const tags=el('div',{class:'kg-tags'}),menu=el('div',{class:'kg-cascade'});
   const results=el('ul',{class:'rel-results'});
@@ -80,7 +86,7 @@ export function graphFinder(el,graph,nodes,kind,href){
     })));
     results.replaceChildren();
     if(!type.value&&!selected.size&&!input.value.trim())return;
-    const matches=match(type.value,input.value,[...selected.values()].map(t=>t.id));
+    const matches=prepare().match(type.value,input.value,[...selected.values()].map(t=>t.id));
     if(!matches.length)results.append(el('li',{text:'没有匹配的条目'}));
     let offset=0;
     const more=button('显示更多',append);
@@ -117,11 +123,11 @@ export function graphFinder(el,graph,nodes,kind,href){
     }
     menu.append(list);
   }
-  function open(){menu.hidden=false;column(0,groups)}
+  function open(){menu.hidden=false;column(0,prepare().groups)}
   input.onfocus=input.onclick=open;
   input.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();input.closest('[popover]')?.hidePopover()}};
   input.oninput=()=>{menu.hidden=!!input.value;render()};
   type.onchange=()=>{menu.hidden=true;render()};
-  open();
+  menu.hidden=true;
   return el('div',{class:'kg-finder'},[el('div',{class:'kg-query'},[type,input]),tags,menu,results]);
 }

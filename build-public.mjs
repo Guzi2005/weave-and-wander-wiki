@@ -1,3 +1,4 @@
+import {graphPreviews} from './lib/graph-previews.mjs';
 import {includeMapBooks} from './public/library/map-sources.js';
 import sharp from 'sharp';
 import {isBookRecord} from './public/library/book-subjects.js';
@@ -308,7 +309,8 @@ const contributions=Object.fromEntries(Object.entries(db.contributions||{}).map(
 const bootstrapAsset = '/library/bootstrap-'+PUBLIC_VERSION+'.json';
 const workerDataAsset = '/library/worker-data-'+PUBLIC_VERSION+'.json';
 const allResearchPresets = withResearchPresets(researchResources);
-await writeFile(path.join(output,bootstrapAsset), JSON.stringify({data:{schema:'ww-library-v1',...libraryAssets,researchResources:allResearchPresets,records:publicRecords},state:publishedLibrary}));
+const previews=await graphPreviews(output,publicRecords);
+await writeFile(path.join(output,bootstrapAsset), JSON.stringify({data:{schema:'ww-library-v1',graphPreviews:previews,...libraryAssets,researchResources:allResearchPresets,records:publicRecords},state:publishedLibrary}));
 await writeFile(path.join(output,workerDataAsset), JSON.stringify({
   contributions,
   relations: db.relations || [],

@@ -24,11 +24,11 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
   const focus=params.get('focus');
   setNavCurrent('atlas');
   view.replaceChildren(el('p',{role:'status',text:'正在读取条目关联…'}));
-  const [bootstrap,catalog,knowledge,curated,heritage,china,ethnoRegions]=await Promise.all([
+  const [bootstrap,catalog,knowledge,curated,heritage,china,ethnoRegions,preview]=await Promise.all([
     api('/api/library/bootstrap'),api('/api/research'),loadKnowledgeBase(),api('/api/relations'),loadHeritageCatalog(),loadChinaCatalog(),
-    loadEthnoRegions().catch(()=>null)
+    loadEthnoRegions().catch(()=>null),focus?null:import('./asset-preview.js')
   ]);
-  const items=focus?[]:(await import('./asset-preview.js')).createAssetItems(bootstrap.data);
+  const items=focus?[]:preview.createAssetItems(bootstrap.data);
   if(isStale(token))return;
   let resources=catalog.resources,relations=curated.relations;
   const page=el('section',{class:'relation-map'});
@@ -41,7 +41,7 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
   function paint(){
     disconnect();
     const graph=buildRelations(bootstrap,resources,knowledge,relations,heritage,china,ethnoRegions,illustrate);
-    const index=focus?graph:overviewGraph(graph,items);
+    const index=focus?graph:overviewGraph(graph,items,bootstrap.data.graphPreviews);
     const group=params.get('group');
     const node=index.get(focus||(group?'#/relations?group='+group:'#/relations'));
     const nodes=group&&node?.members?node.members:[...graph.values()];
