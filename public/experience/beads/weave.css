@@ -1,0 +1,60 @@
+.bw-entry,.bw-top a{color:var(--bead-active);font:600 14px var(--sans);text-decoration:none!important;white-space:nowrap;padding:6px}
+.bw{position:relative;display:grid;height:100%;grid-template-columns:minmax(0,1fr) 326px;grid-template-rows:auto minmax(0,1fr);background:var(--bead-floor);color:var(--bead-ink);font:14px var(--sans);--paper:#fafaf5;--rule:#293e3622}
+.bw [hidden]{display:none!important}
+.bw button,.bw input,.bw select{font:inherit;color:inherit;border:1px solid transparent;border-radius:7px;background:transparent;cursor:pointer;padding:7px 9px;white-space:nowrap}
+.bw button:hover,.bw button[aria-pressed=true]{background:var(--bead-wash);color:#234d37}
+.bw button:disabled{opacity:.38;cursor:default}
+.bw button[data-bw=save]{background:var(--bead-active);color:white}
+.bw :focus-visible,.bw-entry:focus-visible{outline:2px solid #57866c;outline-offset:1px}
+.bw-top,.bw-toolbar,.bw-status,.bw-tabs,.bw-line,.bw-current,.bw-count{display:flex;align-items:center;gap:5px}
+.bw-top{grid-column:1/-1;border-bottom:1px solid var(--rule);padding:8px 16px;background:var(--paper)}
+.bw-top strong{font:600 20px var(--serif);margin:0 8px}
+.bw [data-name],.bw [data-readout]{margin-right:auto;color:var(--bead-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bw-files{position:absolute;right:104px;top:48px;background:var(--paper);padding:6px;display:grid;box-shadow:0 6px 28px #293e3626;border-radius:12px;z-index:3}
+.bw-files button{text-align:left}
+.bw-main,.bw-side{display:flex;flex-direction:column;min-height:0;min-width:0}
+.bw-toolbar{margin:14px auto 0;padding:4px;border-radius:12px;background:var(--paper);max-width:100%;overflow:auto}
+.bw-stage{position:relative;flex:1;touch-action:none;cursor:crosshair}
+.bw-stage[data-tool=pan]{cursor:grab}
+.bw-stage>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bw-status{padding:6px 14px;font-size:13px}
+.bw-side{background:var(--paper);border-left:1px solid var(--rule)}
+.bw-tabs{padding:12px 16px 8px}
+.bw-tabs button{flex:1}
+.bw-scroll{padding:6px 16px 18px;overflow:auto;overscroll-behavior:contain}
+.bw-scroll p{color:var(--bead-muted);font-size:13px;line-height:1.6;margin:10px 0 16px}
+.bw button.bw-current,.bw button.bw-count{width:100%;justify-content:space-between;font-size:13px}
+.bw button.bw-current{background:#edeee6;margin-bottom:12px}
+.bw-current svg{width:76px;height:50px;display:block}
+.bw-line{justify-content:space-between;font-size:13px;flex-wrap:wrap}
+.bw-line button,.bw input,.bw select{border-color:var(--rule);padding:6px}
+.bw input[type=color]{padding:0;width:34px;height:30px}
+.bw [data-repeat]{width:48px}
+.bw-colors{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:10px 0 16px}
+.bw-colors button{padding:1px}
+.bw-colors button[aria-pressed=true]{border-color:var(--bead-active)}
+.bw-colors svg{display:block;width:100%}
+.bw-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:12px;border-top:1px solid var(--rule);align-items:end}
+.bw-fields label{display:grid;gap:4px;font-size:13px}
+.bw-fields :is(select,input){width:100%;box-sizing:border-box;height:34px}
+.bw-thumbs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bw-thumbs button{background:#eeeee6;padding:7px;font-size:12px;white-space:normal}
+.bw-thumbs svg{width:100%;height:90px;display:block;margin-bottom:5px}
+.bw-count i{width:24px;height:24px;border-radius:50%;border:1px solid var(--rule)}
+.bw-count b{margin-left:auto}
+@media(max-width:820px){
+.bw{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) 42%;font-size:13px}
+.bw-top,.bw-status,.bw-toolbar{gap:0;padding:4px}
+.bw-top strong{font-size:16px}
+.bw-toolbar{margin-top:4px}
+.bw button{padding:6px}
+.bw-tabs{padding:4px 12px}
+.bw-side{border-top:1px solid var(--rule)}
+.bw-files{top:38px;right:60px}
+.bw-thumbs{grid-template-columns:repeat(auto-fit,minmax(105px,1fr))}
+.bw-colors{grid-template-columns:repeat(auto-fit,minmax(33px,43px))}
+.bw-entry{font-size:12px;padding:2px}
+}
+.xp-app-shell[data-app=beads]:has(.bw) .xp-hud{position:relative;inset:auto;background:var(--paper,#fafaf5)}
+.xp-app-shell[data-app=beads]:has(.bw){display:grid;grid-template-rows:auto minmax(0,1fr)}
+.xp-app-shell[data-app=beads]:has(.bw) .xp-workarea{position:relative;inset:auto;height:100%}

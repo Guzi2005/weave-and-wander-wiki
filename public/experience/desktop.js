@@ -46,7 +46,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
     }
     return workThumbnail(row,true);
   }
-  const editable=row=>!!recipeEditor(row.payload)||row.kind==='palette'||row.payload?.schema==='ww-layered-skirt'||row.payload?.schema==='ww-bead-strand'||row.payload?.schema==='ww-ethnic-pendant'||row.payload?.format==='weave-papercut';
+  const editable=row=>!!recipeEditor(row.payload)||row.kind==='palette'||row.payload?.schema==='ww-layered-skirt'||['ww-bead-strand','ww-bead-weave'].includes(row.payload?.schema)||row.payload?.schema==='ww-ethnic-pendant'||row.payload?.format==='weave-papercut';
   function home(){
     const recent=entries().filter(editable).sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,3);
     const tool=(key,title,desc)=>{
@@ -73,7 +73,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       ])}
       ${pane('works',[
         ['skirt','百褶裙','调整裙片与褶数，试穿配色'],
-        ['beads','串珠','串起手链和项链'],
+        ['beads','串珠','手串、项链与珠织'],
         ['aigala','爱情之眼','绕线、串珠与流苏'],
         ['cut','剪贴','剪出形状，叠成图纸'],
         ['woodblock','木模戳','在布面排印纹样'],
@@ -494,7 +494,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       if(!row)throw Error('抽屉中找不到这件作品。');
       const editor=recipeEditor(row.payload);
       if(editor&&editor!=='palette')onNavigate(editor+'?drawing='+encodeURIComponent(row.id));
-      else if(row.payload?.schema==='ww-bead-strand')onNavigate('beads?drawing='+encodeURIComponent(row.id));
+      else if(['ww-bead-strand','ww-bead-weave'].includes(row.payload?.schema))onNavigate('beads?drawing='+encodeURIComponent(row.id));
       else if(row.payload?.schema==='ww-ethnic-pendant')onNavigate('aigala?drawing='+encodeURIComponent(row.id));
       else if(row.kind==='palette'){palette=parsePalette(row.payload);paletteId=row.id;paletteName=row.name;onNavigate('palette');}
       else if(row.payload?.format==='weave-papercut')onNavigate('cut?drawing='+encodeURIComponent(row.id));

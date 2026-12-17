@@ -53,7 +53,10 @@ function poseStrand(svg,strand,view){
   }
 }
 
+import {mountWeave} from './weave-editor.js';
 export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null}){
+  const woven=drawing && shelf.list().find(row=>row.id===drawing && row.payload?.schema==='ww-bead-weave');
+  if(woven || preset==='weave')return mountWeave({root,frame,shelf,entry:woven,signal,notice});
   const start=Math.max(0,presetIndex(preset));
   let strand=makePreset(start),name=PRESETS[start].name,id,tray;
   if(drawing){

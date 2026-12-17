@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeWeave,patterns,parseWeave,resizeWeave,paintSites,trimFringe} from '../public/experience/beads/weave-model.js';
+import {beadLayout} from '../public/experience/beads/weave-layout.js';
+import {weaveSvg} from '../public/experience/beads/weave-art.js';
+import {packRecipe,unpackRecipe} from '../public/experience/recipe-node.js';
+
+test('珠织起步款可带着色卡往返，成品与图纸计数一致',()=>{
+  assert.ok(patterns.length>=15);
+  patterns.forEach(({name},i)=>{
+    const d=makeWeave(i);
+    const row=unpackRecipe(JSON.parse(JSON.stringify(packRecipe({name,payload:d}))));
+    assert.deepEqual(row.payload,d);
+    const g=beadLayout(d);
+    assert.deepEqual(g.counts,beadLayout(d,true).counts);
+    assert.equal(g.beads.length+g.links.filter(t=>t.tube).length,g.counts.reduce((a,b)=>a+b));
+    assert.ok(g.beads.length>0&&g.hardware.length);
+    assert.equal(new Set(g.links.map(({a,b})=>[a.i,b.i].sort().join('-'))).size,g.links.length);
+    for(const flat of [true,false])assert.doesNotMatch(weaveSvg(d,flat),/NaN|undefined|Infinity/);
+  });
+});
+test('镜像、间隔、同色连通与整片替换',()=>{
+  const d=resizeWeave(makeWeave(),7,2);
+  d.cells='00100000010000';
+  assert.equal(paintSites(d,0,'fill',{ink:'2'}),'22100002210000');
+  assert.equal(paintSites(d,0,'replace',{ink:'2'}),'22122222212222');
+  assert.equal(paintSites(d,0,'erase',{mirrorX:true,mirrorY:true}),'.01000..01000.');
+  assert.equal(paintSites(d,0,'brush',{ink:'3',repeat:3}),'30130030010000');
+  const net=resizeWeave(makeWeave(11),8,4);
+  const a=paintSites(net,0,'erase',{mirrorX:true});
+  assert.equal(a[6],'.');
+});
+test('剪流苏保留主体和已有颜色，延长时补珠',()=>{
+  const d=makeWeave(6),old=d.cells;
+  d.cells=trimFringe(d,1,13,'4',true);
+  assert.equal(d.cells.slice(0,d.fringe*d.cols),old.slice(0,d.fringe*d.cols));
+  assert.equal(d.cells[14*d.cols+9],'.');
+  assert.equal(trimFringe(d,1,17,'4')[15*d.cols+1],'4');
+});
+test('拒绝越界、非法色号、异常珠位和 SVG 注入',()=>{
+  const d=makeWeave();
+  for(const patch of [{cols:161},{fringe:0},{link:16},{cells:'0'},{palette:['#000000','<svg>']},{form:'constructor'},{metal:'url(#x)'}])
+    assert.throws(()=>parseWeave({...d,...patch}));
+});

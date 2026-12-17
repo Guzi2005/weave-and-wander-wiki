@@ -1,3 +1,4 @@
+import {weaveSvg} from './beads/weave-art.js';
 import {patternSvg} from './sansheng/render.js';
 import {drawMaterial} from './beads/render.js';
 import {makeTile} from './plaid/weave.js';
@@ -93,6 +94,7 @@ export function workThumbnail(row,transparent=false){
       if(row.kind==='palette'){svg=stripesSvg(payload);strip=true;}
       else if(payload.schema==='ww-tessellation')svg=patternSvg(payload,2);
       else if(payload.schema==='ww-layered-skirt')svg=exportSkirtSvg(payload);
+      else if(payload.schema==='ww-bead-weave')svg=weaveSvg(payload);
       else if(payload.schema==='ww-bead-strand')svg=transparent
         ? exportStrandSvg({...payload,board:'none'}).replace(/<rect width="480" height="400" [^>]+\/>/,'')
         : exportStrandSvg(payload);

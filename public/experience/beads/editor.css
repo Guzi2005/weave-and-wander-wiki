@@ -1,3 +1,4 @@
+@import url('./weave.css');
 .xp-app-shell[data-app=beads]{--bead-floor:#eeeee6;--bead-ink:#293e36;--bead-muted:#657367;--bead-active:#36664f;--bead-wash:#dbe4d8;background:var(--bead-floor)}
 body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .xp-app-shell[data-app=beads] .xp-workarea{padding:0;overflow:hidden;min-height:0}
