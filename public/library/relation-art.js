@@ -135,6 +135,7 @@ export function illustrate(graph,data,resources){
 // construction, provenance and curated links retain their own verbs.
 const parentLabels=new Set(['所属类别','所属栏目','所属专题','所属系列','上级机构','上级服饰','所属民族','所属地区','所属地域标签','所属省份','所属国家','收录于世界地图']);
 const childLabels=new Set(['下辖条目','下辖地区','下辖行政区','下辖省级地域','所辖行政单元','下属机构','下级服饰','地方支系','系列邮票','邮票系列','专题条目','收录国家与地区','本地区收录条目']);
+export const subordinate=label=>!label||/^(所属|下辖|上级|下级|隶属|从属|下设|属于|下属|所辖)/.test(label);
 export function arrowFor(a,b){
   let edge=a.edges.find(e=>e.href===b.href);
   const back=b.edges.find(e=>e.href===a.href);

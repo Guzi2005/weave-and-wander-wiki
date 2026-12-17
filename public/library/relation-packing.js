@@ -87,6 +87,12 @@ export function packSector({origin,angle,inner,pitch,count,ring,wide,blocks,prot
   const limit=Math.max(inner,...blocks.map(b=>(Math.hypot(b.x-x,b.y-y)+b.outer+pad*5)));
   const extent=Math.max(limit,...protectedNodes.map(n=>(Math.hypot(n.x-x,n.y-y)+n.r+pad)));
   const starts=new Set([inner]);
+  // A small outward shift can fit a whole group without adding a sparse row.
+  if(count>1){
+    const arc=ring?Math.PI:wide?imageFan.span:Math.PI*1.04;
+    const fit=pitch/(2*Math.sin(arc/(2*count)))-pitch/2;
+    if(fit>inner&&fit<inner+pitch*.5)starts.add(fit+.01);
+  }
   if(ring)for(const b of blocks)if(b.outer+pad>inner)starts.add(b.outer+pad);
   for(let r=inner+pitch;r<extent;r+=pitch)starts.add(r);
   starts.add(extent);
@@ -122,7 +128,7 @@ export function packSector({origin,angle,inner,pitch,count,ring,wide,blocks,prot
           const d=radius+(j+.5)*pitch;
           const num=counts[j];
           for(let i=0;i<num;i++){
-            const t=band.start+span*(i+.5)/num;
+            const t=band.start+span*(j%2?num-i-.5:i+.5)/num;
             const a=x+d*Math.cos(t),b=y+d*Math.sin(t);
             slots.push({x:a,y:b});
             cost+=score(a*scale,b*scale)/count;

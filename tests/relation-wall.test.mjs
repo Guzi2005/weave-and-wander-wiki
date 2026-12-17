@@ -1,7 +1,7 @@
 import {imagePageCapacity} from '../public/library/relation-packing.js';
 import {motion} from '../public/library/relation-motion.js';
 import {searchIndex} from '../public/library/relation-search.js';
-import {regionInfo} from '../public/library/relation-region.js';
+import {regionInfo,regionGlyph} from '../public/library/relation-region.js';
 import {buildRelations} from '../public/library/relations.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,6 +11,39 @@ import {arrange,sectorColor,growBranch} from '../public/library/relation-layout.
 import {overviewGraph} from '../public/library/relation-overview.js';
 import {tabSections} from '../public/library/navigation-sections.js';
 import {clearance,outlinePoint} from '../public/library/relation-outline.js';
+
+test('海南图谱剪影按本岛取景，不改变地图中的离岛数据',()=>{
+  const island=[[[109,18],[111,18],[110,20],[109,18]]];
+  const geometry={type:'MultiPolygon',coordinates:[[[[114,7],[114.1,7],[114,7.1],[114,7]]],island]};
+  const before=structuredClone(geometry);
+  assert.equal(regionGlyph('460000',geometry),regionGlyph('460000',{type:'Polygon',coordinates:island}));
+  assert.deepEqual(geometry,before);
+});
+
+test('圆环与扇形优先聚拢交错的同类节点，近邻圈接排并为大组扩大半径',()=>{
+  function plot(mode,kinds){
+    const root={href:'root',edges:[]},graph=new Map([[root.href,root]]);
+    kinds.forEach((kind,i)=>{
+      const href='child'+i;
+      root.edges.push({href,label:'下辖条目'});
+      graph.set(href,{href,kind,edges:[{href:root.href,label:'所属地区'}]});
+    });
+    const model=neighborhood(graph,root.href,{depth:1,limit:100});
+    arrange(model,960,mode);
+    return model.root.children;
+  }
+  const r=n=>Math.round(Math.hypot(n.x,n.y));
+  for(const mode of ['ring','fan']){
+    const mixed=plot(mode,Array.from({length:36},(_,i)=>['book','image','region'][i%3]));
+    const rows=[...new Set(mixed.map(r))].sort((a,b)=>a-b);
+    const sequence=rows.flatMap((radius,i)=>mixed.filter(n=>r(n)===radius)
+      .sort((a,b)=>(Math.atan2(a.y,a.x)-Math.atan2(b.y,b.x))*(i%2?-1:1)).map(n=>n.kind));
+    assert.equal(sequence.filter((kind,i)=>sequence[i-1]!==kind).length,3);
+    const dense=plot(mode,Array(mode==='ring'?10:5).fill('image'));
+    assert.equal(new Set(dense.map(r)).size,1);
+    assert.ok(r(dense[0])>r(plot(mode,Array(4).fill('image'))[0]));
+  }
+});
 
 test('地域箭头使用剪影的实际半径和偏移，不使用地名矩形',()=>{
   const mask=new Uint8Array(96*96);

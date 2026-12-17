@@ -96,6 +96,7 @@
 
 #view .kg-art.kg-people{--word-color:#a04c68}
 #view .kg-art.kg-place{--word-color:#326997}
+#view .kg-place:is([data-href="#/region/460000"],[data-href="#/atlas/region/460000"]) .kg-ethnonym .kg-land{min-width:4.4em}
 #view .kg-art.kg-ethnographic{--word-color:#565287}
 #view .kg-art.kg-ethnographic .kg-ethnonym .kg-land{fill:color-mix(in srgb,#8485bf 32%,var(--paper))}
 #view .kg-place:has(.kg-land){pointer-events:none;box-shadow:none}

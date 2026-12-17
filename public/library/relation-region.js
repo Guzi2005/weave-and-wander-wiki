@@ -40,9 +40,19 @@ function outline(geometries){
   const project=([lon,lat])=>[lon*ratio,-lat];
   return geometries.map(g=>geometryPath(g,project,4)).join(' ');
 }
+// Only the graph thumbnail uses the main island. Offshore groups would
+// otherwise determine the scale and centre of this very small glyph.
+export function regionGlyph(id,geometry){
+  if(id==='460000'&&geometry.type==='MultiPolygon'&&geometry.coordinates.length){
+    const area=([ring])=>Math.abs(ring.slice(1).reduce((sum,[x,y],i)=>sum+ring[i][0]*y-ring[i][1]*x,0));
+    const island=geometry.coordinates.reduce((a,b)=>area(a)>area(b)?a:b);
+    return outline([{type:'Polygon',coordinates:island}]);
+  }
+  return outline([geometry]);
+}
 async function featurePath(source,key,id){
   const feature=(await source).features.find(f=>String(f.properties[key])===id);
-  return outline(feature?[feature.geometry]:[]);
+  return feature?regionGlyph(id,feature.geometry):'';
 }
 async function worldPath(country){
   const {loadAtlasWorld}=await import('./atlas-map-view.js');
@@ -87,7 +97,7 @@ export function regionInfo(node,title){
   }else if(/^\d{6}$/.test(id)){
     shape=async()=>{
       const unit=(await loadEthnoRegions()).units.find(u=>u.adcode===id);
-      if(unit)return outline([unit.geometry]);
+      if(unit)return regionGlyph(id,unit.geometry);
       return featurePath(layer('china'),'adcode',id);
     };
   }else if(code==='440'&&['adm1','ethno'].includes(type)){

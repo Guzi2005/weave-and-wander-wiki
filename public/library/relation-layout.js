@@ -1,11 +1,27 @@
 import {clearance,footprints,packSector,imageFan,arcPlan} from './relation-packing.js';
-import {arrowFor} from './relation-art.js';
+import {arrowFor,subordinate} from './relation-art.js';
 
 export const defaultForces={center:1,repel:1,link:1,distance:1};
 // Scale the visual footprint before collision detection and fitting.
 const sizes={ensemble:1.58,component:1.05,style:1.07,book:1.1,pattern:1.04,
   image:.96,category:.76,topic:.8,institutions:.88,websites:.88};
 const factor=n=>sizes[n.kind]??(n.art==='model'?1.18:1);
+
+// Preserve catalogue order inside each group, including numbered sets.
+function groupSiblings(parent,children){
+  const groups=new Map();
+  for(const n of children){
+    const edge=arrowFor(parent,n);
+    const key=n.kind||'record';
+    if(!groups.has(key))groups.set(key,{near:false,runs:new Map()});
+    const group=groups.get(key),run=(edge.from===parent?'+':'-')+edge.label;
+    group.near||=subordinate(edge.label);
+    if(!group.runs.has(run))group.runs.set(run,[]);
+    group.runs.get(run).push(n);
+  }
+  return [...groups.values()].sort((a,b)=>Number(b.near)-Number(a.near))
+    .flatMap(g=>[...g.runs.values()].flat());
+}
 // Keep the camera and existing coordinates. Work in screen pixels because
 // labels have a minimum font size independent of the canvas zoom.
 export function growBranch(model,previous,bounds,clicked,view){
@@ -38,6 +54,8 @@ export function growBranch(model,previous,bounds,clicked,view){
     orbit:from.partOf===to.href||to.partOf===from.href}));
   const overflow=(a,b,w,h)=>Math.max(0,w+10-x-a,x+a+w+10-width,h+10-y-b,y+b+h+10-height);
   for(const [parent,children] of [...added].sort(([a],[b])=>a.depth-b.depth)){
+    const radial=bounds.layout!=='经典';
+    if(radial)children.splice(0,children.length,...groupSiblings(parent,children));
     const sector=sectors.find(s=>s.members.includes(parent));
     const hub=sector?.hub||parents.get(parent)||model.root;
     const angle=parent===hub?-Math.PI/2:Math.atan2(parent.y-hub.y,parent.x-hub.x);
@@ -77,16 +95,17 @@ export function growBranch(model,previous,bounds,clicked,view){
       const places=children.some(n=>['region','division','ethnoRegion','ichCountry'].includes(n.kind));
       const words=places||children.every(n=>n.kind==='directory'||n.kind==='ethnic');
       const directories=children.every(n=>n.kind==='directory');
-      const compact=words&&(count>=9||directories&&count>=3);
+      const compact=words&&(count>=9||(directories||radial&&width<500)&&count>=3);
       const gallery=!words&&count>=16&&children.every(n=>!n.catalog||n.kind==='image');
       const pitch=gallery?Math.max(...children.map(n=>2*n.r*scale+4)):
         compact?(places?88:directories?98:74):Math.max(...dims.map(d=>Math.max(d.w*2,d.h*2)),44);
       const origin=ring?model.root:parent;
       const distance=Math.hypot(parent.x-origin.x,parent.y-origin.y);
-      const inner=Math.max(base,pitch*.65)/scale+distance;
+      const close=radial&&children.every(n=>subordinate(arrowFor(parent,n).label));
+      const inner=(close?Math.max(parent.r*scale+7,pitch*.45):Math.max(base,pitch*.65))/scale+distance;
       const w=pitch*.46,h=w;
       const score=(a,b)=>{
-        let cost=overflow(a,b,w,h)*.68;
+        let cost=overflow(a,b,w,h)*(radial&&width<500?2.4:.68);
         if(x+a<142&&y+b>height-65)cost+=160;
         for(const q of occupied)if(Math.abs(q.x-a)<q.w+w&&Math.abs(q.y-b)<q.h+h)cost+=280;
         return cost;
@@ -95,7 +114,7 @@ export function growBranch(model,previous,bounds,clicked,view){
       const {slots,...band}=packSector({origin,angle:ring?Math.atan2(parent.y-origin.y,parent.x-origin.x):angle,
         inner,pitch:pitch/scale,count,ring,wide:gallery||!words&&count>=64,blocks,protectedNodes,scale,score});
       const loss=q=>overflow(q.x*scale,q.y*scale,w,h);
-      slots.sort((a,b)=>loss(a)-loss(b));
+      if(!radial)slots.sort((a,b)=>loss(a)-loss(b));
       children.forEach((n,i)=>{
         const {x,y}=slots[i];
         n.x=x;n.y=y;n.compact=compact;n.packingScale=scale;
@@ -254,31 +273,58 @@ function layout(model,width,mode,forces,previous){
   const fan=mode==='fan'||mode==='auto'&&count<=cap*3+(width>=800?8:0);
   const classic=mode==='classic';
   const base=fan?Math.min(width*(sparse ? .387 : .235),size*1.94):Math.min(width*.30,size*1.65);
-  const start=base+(root.kind==='ensemble'?size*.33:0);
-  const balanced=!classic&&count>=16&&root.children.length===count;
-  const step=(balanced?size*1.03:fan?size*1.24:size*1.17)*Math.max(.88,forces.distance);
-  const rowSizes=balanced?arcPlan(count,start-step/2,step,fan?Math.PI*.94:Math.PI*2).counts:null;
+  const close=!classic&&root.children.every(n=>subordinate(arrowFor(root,n).label));
+  const start=base*(close?.85:1)+(root.kind==='ensemble'?size*.33:0);
+  const balanced=!classic&&count>=6&&root.children.length===count;
+  const pitch=size*Math.max(1.03,...root.children.map(n=>factor(n)*1.02));
+  const step=(balanced?pitch:fan?size*1.24:size*1.17)*Math.max(.88,forces.distance);
+  const span=fan?Math.PI*.94:Math.PI*2;
+  let rowSizes=balanced?arcPlan(count,start-step/2,step,span).counts:null;
+  // Spend up to half a pitch of spare viewport width to save an entire
+  // extra ring. The exact chord requirement below sets the final radius.
+  if(rowSizes?.length>1){
+    const spare=Math.min(step*.52,Math.max(0,width/2-start-step*(rowSizes.length-1.5)));
+    const wider=arcPlan(count,start+spare-step/2,step,span).counts;
+    if(wider.length<rowSizes.length)rowSizes=wider;
+  }
   const order=[];
   function visit(n){
-    n.children.sort((a,b)=>(a.source||'').localeCompare(b.source||''));
-    for(const c of n.children){order.push(c);visit(c)}
+    const children=n.children.slice().sort((a,b)=>(a.source||'').localeCompare(b.source||''));
+    for(const c of classic?children:groupSiblings(n,children)){order.push(c);visit(c)}
   }
   visit(root);
   const sorted=order.slice().sort((a,b)=>a.depth-b.depth);
-  const layers=[];
+  const layers=[],radii=[];
   while(sorted.length){
     const i=layers.length;
     const capacity=rowSizes?.[i]??(fan?cap+5*i:Math.max(3,Math.floor((start+i*step)*5.35/size)));
     const next=sorted.findIndex(n=>n.depth>sorted[0].depth);
-    layers.push(sorted.splice(0,next<0?capacity:Math.min(next,capacity)).sort((a,b)=>order.indexOf(a)-order.indexOf(b)));
+    let take=Math.min(Math.max(1,capacity),next<0?sorted.length:next);
+    let radius=i?radii[i-1]+step:start;
+    if(balanced){
+      // Finish a near-fitting group by widening the row. Otherwise move a
+      // new group to the next row if only its first few items would fit.
+      const max=Math.floor(span/(2*Math.asin(Math.min(1,pitch/(2*(radius+step*.35))))));
+      let end=take;
+      while(end<sorted.length&&sorted[end].kind===sorted[take-1].kind)end++;
+      if(end<=max)take=end;
+      else if(end>take){
+        let first=take-1;
+        while(first&&sorted[first-1].kind===sorted[first].kind)first--;
+        if(first>=take*.7)take=first;
+      }
+    }
+    if(!classic&&take>1)radius=Math.max(radius,pitch/(2*Math.sin(span/(2*take))));
+    radii.push(radius);
+    layers.push(sorted.splice(0,take));
   }
-  const outer=start+step*(layers.length-1),extent=Math.max(outer+size*.62,width/2);
+  const outer=radii.at(-1)||0,extent=Math.max(outer+size*.62,width/2);
   root.x=root.y=0;
   root.r=Math.min(size*.91,base*.47)*Math.max(.94,factor(root));
   layers.forEach((layer,i)=>{
-    const radius=start+i*step;
+    const radius=radii[i];
     layer.forEach((node,j)=>{
-      const t=(j+.5)/layer.length;
+      const t=(!classic&&i%2?layer.length-j-.5:j+.5)/layer.length;
       const a=fan?Math.PI*(1.03+.94*t):Math.PI*2*t-Math.PI;
       node.x=radius*Math.cos(a);
       node.y=radius*Math.sin(a);
@@ -367,6 +413,7 @@ function layout(model,width,mode,forces,previous){
   if(!expanded&&visible.length<46&&nodes.length<55){
     let best=cost();
     for(let k=0;k<2;k++)for(const layer of layers)for(const [i,a] of layer.entries())for(const b of layer.slice(i+1)){
+      if(!classic&&(a.kind!==b.kind||a.via!==b.via))continue;
       swap(a,b);
       const score=cost();
       if(score<best-.01)best=score;

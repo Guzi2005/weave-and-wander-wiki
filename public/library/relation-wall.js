@@ -1,4 +1,5 @@
 import {sectorColor} from './relation-layout.js';
+import {subordinate} from './relation-art.js';
 import {motion} from './relation-motion.js';
 import {lineIcon} from './line-icons.js';
 import {regionInfo} from './relation-region.js';
@@ -38,7 +39,8 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     washes.append(wash);
     const tip={r:0,mag:1};
     for(const n of members)shared.set(n,sector);
-    const [dx,dy]=point(outer,sector.ribAngle??start);
+    const reach=subordinate(label)?sector.inner+Math.min(12,(outer-sector.inner)*.2):outer;
+    const [dx,dy]=point(reach,sector.ribAngle??start);
     return {from:inward?tip:hub,to:inward?hub:tip,label,sector,tip,dx,dy,wash};
   });
   const links=[...ribs,...bounds.links.filter(e=>!e.contact&&!e.orbit)].map(e=>{
@@ -46,7 +48,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     text.textContent=e.label.length>8?e.label.slice(0,7)+'…':e.label;
     const shaft=svg('line',{stroke:'currentColor'});
     // arrowFor suppresses the verb for parent-child and directory links.
-    const dashed=!e.label||/^(所属|下辖|上级|下级|隶属|从属|下设|属于|下属|所辖)/.test(e.label);
+    const dashed=subordinate(e.label);
     g.append(shaft,arrow);if(e.label)g.append(text);paper.append(g);
     const member=shared.get(e.from)?.hub===e.to?e.from:shared.get(e.to)?.hub===e.from?e.to:null;
     return {...e,g,shaft,dashed,arrow,text,member};
@@ -125,7 +127,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       lines.push({x,y,u,v,l});
       shaft.setAttribute('x2',hot?l-tip:l);
       shaft.setAttribute('stroke-width',2*t);
-      if(dashed)shaft.setAttribute('stroke-dasharray',4*k+' '+3*k);
+      if(dashed)shaft.setAttribute('stroke-dasharray',3*k+' '+2*k);
       arrow.setAttribute('d',hot?`M${l-tip} ${-wing}L${l} 0L${l-tip} ${wing}Z`:'');
       if(!hot)continue;
       const verb=text.textContent;
