@@ -33,7 +33,7 @@ function template(){
     <aside class="ml-editor">
       <nav data-tabs></nav><div class="ml-scroll"></div>
       <section class="ml-browser"><nav>${options('group',groups,'studio')}</nav><div class="ml-swatches"></div></section>
-      <footer><div class="ml-save"></div><a href="#/experience/beads">前往串珠编辑器 →</a></footer>
+      <footer><div class="ml-save"></div><a href="#/experience/beads">前往珠串编辑器 →</a></footer>
     </aside></div>`;
 }
 
@@ -179,7 +179,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
         source=remove?null:library[scope].items.find(r=>r.id===id);
         group=!site?'mine':id.startsWith('sample-')?'samples':id.startsWith('classic-')?'classic':'studio';
       }
-      draw();notice(remove?'已移除。':site?'已更新全站珠库。':'已保存，可在串珠编辑器的「我的预设」中使用。');
+      draw();notice(remove?'已移除。':site?'已更新全站珠库。':'已保存，可在珠串编辑器的「我的预设」中使用。');
     }catch(e){if(!signal.aborted)notice(e.message,true);}
     finally{busy=false;}
   }
@@ -236,7 +236,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
       try{
         const existing=savedId&&shelf.list().find(r=>r.id===savedId&&r.name===name.trim()&&r.payload.schema==='ww-bead-material');
         savedId=shelf.put({id:existing?.id,kind:'drawing',name,payload:{schema:'ww-bead-material',version:1,bead:parseBead(bead)}}).id;
-        notice('已存入抽屉，可在串珠编辑器的个人预设中使用。');
+        notice('已存入抽屉，可在珠串编辑器的个人预设中使用。');
       }catch(e){notice(e.message,true);}
       return;
     }else if(d.cmd)return save(d.cmd);

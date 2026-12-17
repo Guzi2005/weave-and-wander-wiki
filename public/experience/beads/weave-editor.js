@@ -1,4 +1,4 @@
-import {patterns,makeWeave,parseWeave,trimFringe,paintSites,resizeWeave,pieces,grids,forms,finishes,slots} from './weave-model.js';
+import {syliankaIndex,patterns,makeWeave,parseWeave,trimFringe,paintSites,resizeWeave,pieces,grids,forms,finishes,slots} from './weave-model.js';
 import {beadLayout} from './weave-layout.js';
 import {weaveArt,weaveSvg,beadSymbol} from './weave-art.js';
 import {nameDrawing} from '../drawing-name.js';
@@ -12,7 +12,8 @@ const select=(key,label,o)=>`<label>${label}<select data-field="${key}">${option
 const number=(key,label,min,max,step=1)=>`<label>${label}<input type="number" data-field="${key}" min="${min}" max="${max}" step="${step}"></label>`;
 const svg=(g,art)=>`<svg viewBox="${g.x0} ${g.y0} ${g.w} ${g.h}" aria-hidden="true">${art}</svg>`;
 function thumbs(){
-  return patterns.map(({name},i)=>{
+  return patterns.map((_,i)=>i).sort((a,b)=>Number(b>=syliankaIndex)-Number(a>=syliankaIndex)).map(i=>{
+    const {name}=patterns[i];
     const d=makeWeave(i),g=beadLayout(d);
     // Show a legible section of long bands at swatch scale.
     if(d.kind==='band'){
@@ -37,12 +38,12 @@ async function png(d,name){
   c.toBlob(b=>{if(b)download(b,name+'.png')});
 }
 export function mountWeave({root,frame,shelf,entry,signal,notice}){
-  let d=entry?parseWeave(entry.payload):makeWeave(),name=entry?.name||patterns[0].name,id=entry?.id;
+  let d=entry?parseWeave(entry.payload):makeWeave(syliankaIndex),name=entry?.name||patterns[syliankaIndex].name,id=entry?.id;
   let g,ink=1,tool='brush',flat=false,guide=false,mirrorX=false,mirrorY=false,repeat=0;
-  let zoom=1,tx=0,ty=0,drag,region,stamp,raf,style=entry?-1:0;
+  let zoom=1,tx=0,ty=0,drag,region,stamp,raf,style=entry?-1:syliankaIndex;
   const past=[],future=[];
   frame(`<div class="bw">
-    <div class="bw-top"><a href="#/experience/beads">单串</a><strong>珠织</strong><span data-name></span>
+    <div class="bw-top"><a href="#/experience/beads">珠串</a><strong title="Силянка · 珠织编辑器">西良卡</strong><span data-name></span>
       ${button('undo','撤销')}${button('redo','重做')}${button('files','文件')}${button('save','存入抽屉')}</div>
     <div class="bw-files" hidden>${button('copy','另存为')}${button('png','透明 PNG')}${button('svg','成品 SVG')}${button('chart','配色图纸')}${button('export','导出配方')}${button('import','导入配方')}<input type="file" hidden accept=".json"></div>
     <main class="bw-main">
@@ -134,10 +135,11 @@ export function mountWeave({root,frame,shelf,entry,signal,notice}){
     const total=draw();controls();
     const thumb=beadLayout(d);
     q('[data-thumbnail]').innerHTML=svg(thumb,weaveArt(d,thumb,{prefix:'mini'}));
+    const geometry=flat&&d.grid==='lace'?thumb:g;
     const tubes=g.links.filter(l=>l.tube).length;
     q('[data-page=list]').innerHTML=`<h3>${pieces[d.kind]} · ${total} 颗</h3>
       <p>按单件计数，耳饰成对制作时用量加倍。尺寸按珠径和珠位估算，不含五金。</p>
-      <p>展开约 ${(d.cols*g.dx*d.size/10).toFixed(1)} × ${((d.fringe*g.dy+d.rows-d.fringe)*d.size/10).toFixed(1)} cm</p>`+
+      <p>展开约 ${(d.cols*geometry.dx*d.size/10).toFixed(1)} × ${((d.fringe*geometry.dy+d.rows-d.fringe)*d.size/10).toFixed(1)} cm</p>`+
       g.counts.map((count,i)=>count?`<button class="bw-count" data-bw="ink-${i}"><i></i>${String.fromCharCode(65+i)} · ${d.palette[i]}<b>${count} 颗</b></button>`:'').join('')+
       (tubes?`<p>其中管珠 ${tubes} 颗，色号 ${String.fromCharCode(65+d.link)}。</p>`:'')+'<p>线迹显示珠子之间的连接关系。可导出带字母色号的配色图纸。</p>';
     for(const b of host.querySelectorAll('.bw-count'))b.firstChild.style.backgroundColor=d.palette[+b.dataset.bw.slice(4)];
@@ -235,6 +237,10 @@ export function mountWeave({root,frame,shelf,entry,signal,notice}){
     for(const p of g.sites)if(p){
       const r=Math.hypot(p.x-x,p.y-y);
       if(r<best){best=r;pick=p}
+    }
+    for(const p of g.insets){
+      const r=Math.hypot(p.x-x,p.y-y);
+      if(r<best){best=r;pick=p.parent}
     }
     return pick;
   }

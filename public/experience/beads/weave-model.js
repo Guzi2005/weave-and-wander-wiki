@@ -1,7 +1,7 @@
 // One editable address per bead. The same coordinates drive the drawing,
 // pattern sheet and material counts. A dot is an empty site, not white glass.
 export const pieces={band:'手链',ear:'耳饰',collar:'项圈',pin:'别针'};
-export const grids={loom:'齐排',brick:'错排',cross:'四珠环',net:'管珠网'};
+export const grids={loom:'齐排',brick:'错排',cross:'四珠环',net:'管珠网',lace:'菱形珠网'};
 export const finishes={glass:'亮面',satin:'哑光',metal:'金属'};
 export const forms={seed:'米珠',round:'圆珠',square:'方珠'};
 export const slots='0123456789abcdef';
@@ -17,6 +17,37 @@ const flower=(x,y)=>{
 const diamonds=(x,y)=>Math.abs(mod(x,12)-6)+Math.abs(y-5);
 const duo=['#efe3c3','#009cad','#124763','#d81d51','#cda763'];
 const dark=['#fff9df','#60ad50','#182329','#ca4b2b','#edaf29'];
+// One repeat runs between two red tips. A shared vertex joins adjacent diamonds.
+function sylianka(x,y){
+  const u=Math.abs(x%16-8),edge=10+u;
+  if(y<2)return u<=1?'2':u===3?'1':'0';
+  if(y<6){
+    const r=Math.abs(u-3)+Math.abs(y-3);
+    return r<=2?'1':u===0&&y===2?'2':'0';
+  }
+  if(y<=edge){
+    const depth=edge-y;
+    return depth<=2?'1':depth>=4&&depth<=6?'2':'0';
+  }
+  if(y<=18)return u===0||u===2&&y>=16?'2':'0';
+  if(y>22||u%2)return '.';
+  if(u===8)return y<22?'1':'.';
+  if(u===2)return y===19||y===22?'2':'0';
+  return u===4&&y<22?'0':'.';
+}
+function petals(x,y){
+  const u=Math.abs(x%12-6),r=Math.abs(y-10)+u;
+  if(y<5)return (u+y)%6===0?'3':y===0?'0':'2';
+  if(r>6)return y<10?'2':'.';
+  return r===6?'2':r===4?'0':r===2&&u===0?'3':'.';
+}
+function garnet(x,y){
+  const u=Math.abs(x%12-6),r=u+Math.abs(y-7);
+  if(y<3)return y===0?'1':u<2?'1':'2';
+  if(y>=15)return x%2===0&&y<17?'1':'.';
+  if(y>=13)return y===13?'1':'2';
+  return r>=5?'2':r===3?'1':u===0?'3':'0';
+}
 const styles=[
   ['海蓝三角','band',65,7,'loom',(x,y)=>y===0||y===6?'4':Math.abs(mod(x,10)-5)<=y*.69?(x<30?'1':'2'):'0',duo],
   ['双色小花','band',61,5,'cross',(x,y)=>y===2?'0':Math.floor((x+2)/4)%2?'1':'3',duo],
@@ -57,8 +88,12 @@ const styles=[
     return '0';
   },['#fbebc2','#688150','#403632','#61324a','#b88032']],
   ['连菱','pin',9,25,'loom',(x,y)=>[1,2,4].includes(Math.abs(x-4)+Math.abs(y%8-4))?'0':'6'],
-  ['素珠带','band',56,9,'loom',solid]
+  ['素珠带','band',56,9,'loom',solid],
+  ['红黑折枝','collar',113,23,'lace',sylianka,['#fff6df','#ad1026','#181827','#bc9652'],19],
+  ['墨金尖叶','collar',133,17,'lace',petals,['#fff8eb','#a25f4a','#171721','#ba9048']],
+  ['石榴菱环','collar',133,17,'lace',garnet,['#ede0c7','#b10f27','#211a22','#c89e54'],15]
 ];
+export const syliankaIndex=styles.findIndex(s=>s[5]===sylianka);
 export const patterns=styles.map(([name,kind])=>({name,kind}));
 export function makeWeave(index=0){
   const [,kind,cols,rows,grid,ink,colors=[],fringe=rows]=styles[index];
@@ -87,10 +122,10 @@ export function resizeWeave(d,cols,rows){
   return parseWeave({...d,cols,rows,fringe:d.fringe===d.rows?rows:Math.min(rows,d.fringe),cells});
 }
 export function site(d,x,y){
-  return x>=0&&y>=0&&x<d.cols&&y<d.rows&&(y>=d.fringe||!['net','cross'].includes(d.grid)||!((x+y)%2));
+  return x>=0&&y>=0&&x<d.cols&&y<d.rows&&(y>=d.fringe||!['net','cross','lace'].includes(d.grid)||!((x+y)%2));
 }
 export function neighbors(d,x,y){
-  const free=y>=d.fringe,diagonal=d.grid==='net'||d.grid==='cross';
+  const free=y>=d.fringe,diagonal=['net','cross','lace'].includes(d.grid);
   const steps=free?[[0,-1],[0,1]]:diagonal?[[1,1],[1,-1],[-1,1],[-1,-1]]:[[1,0],[-1,0],[0,1],[0,-1]];
   if(!free&&diagonal&&y===d.fringe-1)steps.push([0,1]);
   if(!free&&diagonal&&y===0)steps.push([-2,0],[2,0]);

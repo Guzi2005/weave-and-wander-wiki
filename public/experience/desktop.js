@@ -22,7 +22,7 @@ import {profileRadius,effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,pars
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={'material-lab':'studio-beads',swatches:'palette-print',cut:'cut-print',skirt:'skirt-print',palette:'stripe-fan',shelf:'sample-cabinet'};
 const icon=name=>name==='sansheng'?`<img class="ss-icon" alt="" draggable="false" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(catIcon())}">`:`<img src="${name==='woodblock'?'/experience/woodblock/blocks.png':name==='beads'?'/experience/beads/icon.webp':name==='aigala'?'/experience/aigala/icon.webp':name==='plaid'?'/experience/icons/woven-plaid.webp':'/experience/icons/'+(icons[name]||icons.shelf)+'.webp'}" width="144" height="144" alt="" draggable="false" decoding="async">`;
-const appNames={sansheng:'三生万物','material-lab':'材质实验室',swatches:'色彩分析',woodblock:'木模戳编辑器',beads:'串珠编辑器',aigala:'爱情之眼挂件编辑器',plaid:'格纹生成器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'抽屉'};
+const appNames={sansheng:'三生万物','material-lab':'材质实验室',swatches:'色彩分析',woodblock:'木模戳编辑器',beads:'珠串编辑器',aigala:'爱情之眼挂件编辑器',plaid:'格纹生成器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'抽屉'};
 let skirt=defaultSkirt(),palette=defaultPalette(),skirtName='彝族百褶裙 · 黑蓝',paletteName='靛紫与湖蓝',skirtId=null,paletteId=null;
 export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',drawing=null,preset=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){
   const abort=new AbortController();let closeLoom=null;let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,seated=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer';
@@ -50,7 +50,8 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   function home(){
     const recent=entries().filter(editable).sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,3);
     const tool=(key,title,desc)=>{
-      const art=key==='palm'?'<img src="/assets/guide/entry/traveller.webp" alt="">':
+      const art=key==='beads?preset=weave'?'<img src="/experience/icons/sylianka.webp" alt="">':
+        key==='palm'?'<img src="/assets/guide/entry/traveller.webp" alt="">':
         key==='skirt'?'<picture><source media="(prefers-reduced-motion: no-preference)" srcset="/experience/icons/skirt-dance.webp"><img src="/experience/icons/skirt-dance-poster.webp" alt=""></picture>':icon(key);
       const link=`<a class="xp-app ws-link" href="${key==='palm'?'/experience/palm/':'#/experience/'+key}">${art}<span>${title}</span><small>${desc}</small></a>`;
       return key==='cut'?`<div class="xp-credited-tool">${link}<a class="xp-art-credit" href="${yanchuan.href}" aria-label="图源 小红书 ${yanchuan.studio}（${yanchuan.account}），查看${yanchuan.title}词条">图源 <img src="/experience/icons/xiaohongshu.png" alt="小红书" width="16" height="16"> <strong>${yanchuan.studio}</strong>（${yanchuan.account}）</a></div>`:link;
@@ -73,7 +74,8 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       ])}
       ${pane('works',[
         ['skirt','百褶裙','调整裙片与褶数，试穿配色'],
-        ['beads','串珠','手串、项链与珠织'],
+        ['beads','珠串','手串与项链'],
+        ['beads?preset=weave','西良卡','珠织编辑器 · 乌克兰珠领'],
         ['aigala','爱情之眼','绕线、串珠与流苏'],
         ['cut','剪贴','剪出形状，叠成图纸'],
         ['woodblock','木模戳','在布面排印纹样'],

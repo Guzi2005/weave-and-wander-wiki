@@ -13,7 +13,7 @@ test('珠织起步款可带着色卡往返，成品与图纸计数一致',()=>{
     assert.deepEqual(row.payload,d);
     const g=beadLayout(d);
     assert.deepEqual(g.counts,beadLayout(d,true).counts);
-    assert.equal(g.beads.length+g.links.filter(t=>t.tube).length,g.counts.reduce((a,b)=>a+b));
+    assert.equal(g.beads.length+g.insets.length+g.links.filter(t=>t.tube).length,g.counts.reduce((a,b)=>a+b));
     assert.ok(g.beads.length>0&&g.hardware.length);
     assert.equal(new Set(g.links.map(({a,b})=>[a.i,b.i].sort().join('-'))).size,g.links.length);
     for(const flat of [true,false])assert.doesNotMatch(weaveSvg(d,flat),/NaN|undefined|Infinity/);
@@ -41,4 +41,18 @@ test('拒绝越界、非法色号、异常珠位和 SVG 注入',()=>{
   const d=makeWeave();
   for(const patch of [{cols:161},{fringe:0},{link:16},{cells:'0'},{palette:['#000000','<svg>']},{form:'constructor'},{metal:'url(#x)'}])
     assert.throws(()=>parseWeave({...d,...patch}));
+});
+
+test('西良卡三款珠领的网边跟随端点，展开后网珠归属保持一致',()=>{
+  const collars=patterns.map((_,i)=>makeWeave(i)).filter(d=>d.grid==='lace');
+  assert.equal(collars.length,3);
+  for(const d of collars){
+    assert.equal(d.kind,'collar');
+    const g=beadLayout(d),flat=beadLayout(d,true);
+    assert.ok(g.insets.length>0 && flat.hardware.length===0);
+    assert.deepEqual(g.insets.map(p=>p.parent.i),flat.insets.map(p=>p.parent.i));
+    const i=g.insets[0].parent.i;
+    d.cells=paintSites(d,i,'erase',{});
+    assert.ok(beadLayout(d).insets.every(p=>p.parent.i!==i));
+  }
 });

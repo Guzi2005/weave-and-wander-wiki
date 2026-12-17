@@ -27,7 +27,7 @@ export function weaveArt(d,g,{guide=false,chart=false,empty=false,prefix='bw'}={
     return `<g transform="translate(${pt(a)}) rotate(${f(Math.atan2(y,x)*180/Math.PI)})"><rect x=".37" y="-.23" rx=".075" width="${len}" height=".46" fill="${link}" stroke="${tint(link,-.28)}" stroke-width=".04"/><path d="M.4 -.11h${len-.08}" stroke="white" opacity=".48" stroke-width=".065"/></g>`;
   }).join('');
   const hardware=g.hardware.map(({s,weight})=>`<path d="${s}" stroke="${tint(metal,-.42)}" stroke-width="${weight+.06}"/><path d="${s}" stroke="${metal}" stroke-width="${weight}"/><path d="${s}" stroke="${tint(metal,.62)}" stroke-width="${weight*.24}"/>`).join('');
-  const beads=g.sites.map(p=>{
+  const beads=g.sites.concat(g.insets).map(p=>{
     if(!p)return '';
     if(p.slot<0)return empty?`<circle cx="${f(p.x)}" cy="${f(p.y)}" r=".118" fill="#7d8273" opacity=".46"/>`:'';
     if(chart){

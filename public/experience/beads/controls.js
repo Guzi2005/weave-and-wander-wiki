@@ -50,7 +50,7 @@ export function studioMarkup(){
     <section class="bead-board" aria-label="排珠台">
       <header class="bead-titlebar"><div class="bead-title">
         <div class="bead-reading"><span data-reading></span><span data-count></span></div>
-      </div><div class="bead-history"><a class="bw-entry" href="#/experience/beads?preset=weave">珠织 ↗</a>${historyButton(false)}${historyButton(true)}<button data-bead-action="reset-view" title="复位视角" aria-label="复位视角">${toolIcon('Orbit')}</button><button data-bead-action="save" title="保存到抽屉" aria-label="保存到抽屉">${toolIcon('Save')}</button></div></header>
+      </div><div class="bead-history"><a class="bw-entry" href="#/experience/beads?preset=weave" title="西良卡 · 珠织编辑器">珠织 ↗</a>${historyButton(false)}${historyButton(true)}<button data-bead-action="reset-view" title="复位视角" aria-label="复位视角">${toolIcon('Orbit')}</button><button data-bead-action="save" title="保存到抽屉" aria-label="保存到抽屉">${toolIcon('Save')}</button></div></header>
       <div class="bead-mat"><div class="bead-layout-tools">
         <button data-bead-action="modes" aria-label="首饰模式" title="首饰模式" aria-expanded="false">${beadIcon('bracelet')}</button>
         <div data-mode-options hidden><button data-mode="bracelet">手串</button><button data-mode="necklace">项链</button></div>

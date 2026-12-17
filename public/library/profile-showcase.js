@@ -18,7 +18,8 @@ function workKindLabel(row) {
   if (row.payload?.schema === 'ww-bead-material') return '珠子材质';
   if (row.payload?.schema === 'ww-tessellation') return '连续纹样';
   if (row.payload?.schema === 'ww-plaid') return '格纹';
-  if (['ww-bead-strand','ww-bead-weave'].includes(row.payload?.schema)) return '串珠';
+  if (row.payload?.schema === 'ww-bead-weave') return '西良卡 · 珠织';
+  if (row.payload?.schema === 'ww-bead-strand') return '珠串';
   if (row.payload?.schema === 'ww-ethnic-pendant') return '民族挂件';
   if (row.payload?.schema === 'ww-layered-skirt') return '百褶裙';
   if (row.payload?.schema === 'ww-color-set') return '色卡';

@@ -32,7 +32,7 @@
   min-height:clamp(340px,calc(100svh - 19rem),720px)
 }
 .ws-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:clamp(1.5rem,4vh,3rem) 1rem}
-[data-pane=works] .ws-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
+[data-pane=works] .ws-tools{grid-template-columns:repeat(4,minmax(0,1fr))}
 .ws-link.xp-app{
   display:flex;align-items:center;gap:.6rem;background:none;border:none;
   text-decoration:none;text-align:center;color:var(--ink);font:500 clamp(1rem,1.55vw,1.35rem)/1.35 var(--serif)
