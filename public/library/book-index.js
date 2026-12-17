@@ -61,7 +61,7 @@ export function bookIndexEntry(book, sources=bibliography) {
 // 卡片各条件须同时满足；留空的条件恒成立，所以全部留空时检得册数就是书目总数。
 export function bookIndexMatches(entry, {chinese, term='', subject='', publisher='', isbn='', decade='', readable=false}={}) {
   return (chinese===undefined || entry.chinese===chinese) && entry.text.includes(term.trim().toLocaleLowerCase()) && subject.trim().toLocaleLowerCase().split(/\s+/u).every(word =>
-    ['色彩','教科书'].includes(word) ? entry.keywords?.includes(word) : entry.subject.includes(word))
+    ['色彩','教科书','人偶'].includes(word) ? entry.keywords?.includes(word) : entry.subject.includes(word))
     && entry.versions.some(v=>v.publisher.includes(publisher.trim().toLocaleLowerCase()) && v.isbn.includes(isbn.replace(/[\s-]/g, '').toUpperCase()) && (!decade || decade === v.decade))
     && (!readable || entry.readable);
 }
@@ -74,7 +74,7 @@ export function mountBookIndex(page, books, index=createBookIndex(books)) {
       <header><h2>图书目录卡</h2><output aria-live="polite"></output></header>
       <label class="wide"><span>题名／责任者</span><input type="search" name="term" placeholder="书名、著者、绘者或编者"></label>
       <label class="wide"><span>内容关键词</span><input type="search" name="subject" list="book-keywords" placeholder="主题词、图书形式、目录或民族与族群"></label>
-      <datalist id="book-keywords"><option value="教科书"></option><option value="色彩"></option></datalist>
+      <datalist id="book-keywords"><option value="教科书"></option><option value="色彩"></option><option value="人偶"></option></datalist>
       <label><span>出版社</span><input type="search" name="publisher" placeholder="出版机构名称"></label>
       <label><span>出版年代</span><select name="decade"><option value="">不限年代</option></select></label>
       <label class="wide"><span>ISBN</span><input type="search" name="isbn" placeholder="可省略连接号"></label>

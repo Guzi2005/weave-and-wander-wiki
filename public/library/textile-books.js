@@ -1,6 +1,6 @@
 import titles from './research/textile-books.json' with {type:'json'};
 
-const tags={'色彩':'book-subject-color','图鉴画册':'book-format-illustrated','工艺教程':'book-format-craft','教科书':'book-format-textbook'};
+const tags={'色彩':'book-subject-color','人偶':'book-subject-dolls','图鉴画册':'book-format-illustrated','工艺教程':'book-format-craft','教科书':'book-format-textbook'};
 const aliases={
   'WW-BIB-QCYL-1999':['青出于蓝：台湾蓝染技术系谱与蓝染工艺之美'],
   'WW-BIB-LSBF-2006':['蓝色缤纷：中国西南少数民族蓝染图录','蓝色缤纷 中国西南少数民族染图录'],

@@ -23,13 +23,14 @@ export function isBookRecord(record){
 
 export function bookSubjectIds(record){
   if(!isBookRecord(record))return [];
-  const tags=[...(record.tagIds||[]),...(record._tagIds||[])].filter(id=>/^ethnic-\d{2}$/.test(id)||id==='book-subject-color');
+  const tags=[...(record.tagIds||[]),...(record._tagIds||[])].filter(id=>/^ethnic-\d{2}$/.test(id)||id==='book-subject-color'||id==='book-subject-dolls');
   return [...new Set([...(cataloguedSubjects.get(record.id)||[]),...(record.ethnicities||[]),...tags,...(record.culturalGroups||[])])];
 }
 
 export function bookSubjects(record){
   return bookSubjectIds(record).flatMap(id=>{
     if(id==='book-subject-color')return [{id,kind:'主题词',name:'色彩'}];
+    if(id==='book-subject-dolls')return [{id,kind:'主题词',name:'人偶'}];
     const group=culturalGroups.get(id);
     if(group)return [{id,kind:'族群',...group}];
     if(/^ethnic-\d{2}$/.test(id))return [{id,kind:'民族',name:ethnicHeading(id),href:'#/ethnic/'+id}];
