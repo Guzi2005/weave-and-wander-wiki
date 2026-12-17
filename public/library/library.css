@@ -667,6 +667,9 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 
 .ap-book-overview{display:grid;grid-template-columns:minmax(0,min(30%,15rem)) minmax(0,1fr);align-items:start;gap:clamp(.7rem,2vw,1.6rem)}
 .ap-book-overview>.ap-detail-media{margin:0;padding:0}
+.ap-book-pages{display:grid;gap:1rem;min-width:0}
+.ap-book-pages figure{margin:0;min-width:0}
+.ap-book-pages .ap-main-image img{display:block;width:100%;height:auto}
 .ap-book-catalog{min-width:0;overflow-wrap:anywhere}
 .ap-book-catalog .ich-facts{margin-top:0}
 .ap-book-credit{display:inline-block;max-width:100%;vertical-align:top}

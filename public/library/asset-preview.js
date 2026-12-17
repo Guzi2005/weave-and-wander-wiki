@@ -752,7 +752,8 @@ export function createAssetPreview(data){
     const selectedPlate=linkedPlate(item.record,images[mediaIndex]);
     const plateLink=images.some(image=>linkedPlate(item.record,image))
       ? `<a class="ap-image-entry" data-plate-entry ${selectedPlate?`href="${assetHref(selectedPlate.id)}"`:'hidden'}>${catalogText(selectedPlate?.title,selectedPlate?.names)}</a>` : '';
-    const hasThumbnails = images.length > 1;
+    const pairedBook = item.kind==='books' && images.length===2 && images[1].role==='title-page';
+    const hasThumbnails = images.length > 1 && !pairedBook;
     const thumbnails = hasThumbnails ? `<div class="ap-thumbnails" role="group" aria-label="切换图片">${images.map((entry, index) => {
       const description = mediaCaption(item, entry);
       const name = `查看第 ${index + 1} 张图片${description ? ' · ' + description : ''}`;
@@ -772,7 +773,12 @@ export function createAssetPreview(data){
         ${!websites.has(item.record?.source?.website_id) && !websites.has(item.record?.source?.site_id) && images.some(entry=>/^https?:\/\//i.test(entry.originalUrl||'')) ? `<a class="ap-image-original" data-image-original target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(images[mediaIndex]?.originalUrl||'')?`href="${escape(images[mediaIndex].originalUrl)}"`:'hidden'}>在来源站查看原图${externalLinkMark(images[mediaIndex]?.originalUrl)}</a>` : ''}
       </figure>`;
     const mediaModes=modes(item);
-    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview" data-book-id="${escape(item.id)}" data-toc-title="著录项">${selectedFile(item)?mediaFigure:""}${bookCatalog(item)}</div>${bookContents(item)}${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
+    const bookImages=pairedBook?`<div class="ap-book-pages">${images.map((entry,i)=>`
+      <figure data-illustration>
+        <div class="ap-stage"><div class="ap-main-image">${image(entry.path,entry.label)}</div>${expandIcon('image')}</div>
+        <figcaption class="ap-caption">${i?'扉页':'封面'}</figcaption>
+      </figure>`).join('')}</div>`:mediaFigure;
+    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview" data-book-id="${escape(item.id)}" data-toc-title="著录项">${selectedFile(item)?bookImages:""}${bookCatalog(item)}</div>${bookContents(item)}${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
     return `${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
         <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}${names}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div><div class="mp-asset-links">${attribute}${['mosuo_top_001','mosuo_sash_001'].includes(item.asset?.model)?'<a class="ap-open-editor" href="#/asset/node-waist-band?preset=wrap">编辑白色腰带</a>':''}</div></div>

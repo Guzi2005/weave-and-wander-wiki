@@ -533,7 +533,11 @@
     "isbn": "",
     "tag": "图鉴画册",
     "url": "https://opac.sta.edu.cn/book/23033?flag=printer&view=simple",
-    "coverSource": "https://www0.kfzimg.com/sw/kfz-cos/kfzimg/fdeaabbd/2c526d204c20d67a_b.jpg"
+    "coverSource": "/library/book-covers/textiles/WW-BIB-XNSSMZTAJ-1954-cover.jpg",
+    "titlePage": {
+      "path": "/library/book-covers/textiles/WW-BIB-XNSSMZTAJ-1954.webp",
+      "source": "https://www0.kfzimg.com/sw/kfz-cos/kfzimg/fdeaabbd/2c526d204c20d67a_b.jpg"
+    }
   },
   {
     "id": "WW-BIB-ZHYSTD-JX-2009",
@@ -810,5 +814,74 @@
     "url": "https://books.google.com/books/about/Bead_by_Bead.html?id=QvHYswEACAAJ",
     "language": "en",
     "coverSource": "https://covers.openlibrary.org/b/isbn/1612619185-L.jpg?default=false"
+  },
+  {
+    "id": "WW-BIB-JHNZ-KSL-01-2009",
+    "title": "剪花娘子－库淑兰（上册）",
+    "author": "汉声",
+    "publisher": "上海锦绣文章出版社",
+    "year": "2009",
+    "isbn": "9787545201284",
+    "tag": "图鉴画册",
+    "url": "https://book.douban.com/subject/3932563/",
+    "coverSource": "https://img3.doubanio.com/view/subject/l/public/s4339927.jpg",
+    "setISBN": true,
+    "setCover": true
+  },
+  {
+    "id": "WW-BIB-KETZSTA-2006",
+    "title": "凯尔特装饰图案",
+    "author": "克里斯·唐",
+    "publisher": "上海人民美术出版社",
+    "year": "2006",
+    "isbn": "9787532249480",
+    "tag": "图鉴画册",
+    "url": "https://book.douban.com/subject/1969484/",
+    "coverSource": "https://img3.doubanio.com/view/subject/l/public/s34448953.jpg",
+    "translator": "王毅"
+  },
+  {
+    "id": "WW-BIB-YYFSZL-1981",
+    "title": "艺用服饰资料",
+    "author": "王弘力、李梗",
+    "publisher": "辽宁美术出版社",
+    "year": "1981",
+    "isbn": "",
+    "tag": "图鉴画册",
+    "url": "https://book.kongfz.com/5471/10168801284/",
+    "coverSource": "https://www0.kfzimg.com/sw/is3/260424/b5A/dc72920a2318846b-QK_b.jpg"
+  },
+  {
+    "id": "WW-BIB-ZZBO-2009",
+    "title": "走在北歐 愛上圖樣：暖暖系手作插畫家的圖樣尋訪之旅",
+    "author": "伊萊莎",
+    "publisher": "三采文化",
+    "year": "2009",
+    "isbn": "9789862290835",
+    "tag": "",
+    "url": "https://www.suncolor.com.tw/BookPage.aspx?bokno=111011101015",
+    "coverSource": "https://www.suncolor.com.tw/images/W1000/111011101015.jpg"
+  },
+  {
+    "id": "WW-BIB-SSGYJCTA-1974",
+    "title": "首饰工艺基础图案",
+    "author": "南京艺术学院“工艺美术培训班”小组",
+    "publisher": "",
+    "year": "1974",
+    "isbn": "",
+    "tag": "",
+    "url": "https://www.d-arts.cn/article/article_info/key/MTIwMDg4NDg1ODKDuYmsr6zGcw.html",
+    "coverSource": "https://img.d-arts.cn/grab_img/d866b9cd4fa26e75bd7eda4631b457a81640833408.jpeg",
+    "editionNote": "内部参考资料"
+  },
+  {
+    "id": "WW-BIB-ZGYWTAJ-1996",
+    "title": "中国鱼纹图案集",
+    "author": "郑军、徐丽慧",
+    "publisher": "上海书店出版社",
+    "year": "1996",
+    "isbn": "",
+    "tag": "图鉴画册",
+    "url": "https://ilovehsiangbao.cumt.edu.cn/info/1012/1911.htm"
   }
 ]

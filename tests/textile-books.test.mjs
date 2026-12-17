@@ -72,3 +72,17 @@ test('英文新增书目以 ISBN 命中，区分单册封面、套书书影与�
     if(row.coverSource)assert.notEqual(book.coverNote,'本站题签');
   }
 });
+
+test('西南少数民族图案集以彩色封面为首图，扉页保留原图与出处',()=>{
+  const db={records:[]};
+  includePrintBook(db);
+  const book=db.records.find(r=>r.id==='WW-BIB-XNSSMZTAJ-1954');
+  assert.deepEqual(book.media.map(m=>m.path.split('/').pop()),[
+    'WW-BIB-XNSSMZTAJ-1954-cover.jpg','WW-BIB-XNSSMZTAJ-1954.webp'
+  ]);
+  assert.equal(book.media[1].role,'title-page');
+  assert.match(book.media[1].originalUrl,/kfzimg\.com/);
+  for(const page of book.media)assert.ok(existsSync(new URL('../public'+page.path,import.meta.url)));
+  const matches=db.records.filter(r=>bookIndexMatches(bookIndexEntry(r),{term:'世界装饰纹样图典'}));
+  assert.deepEqual(matches.map(r=>r.id),['WW-BIB-SJZSWYTD-2021']);
+});
