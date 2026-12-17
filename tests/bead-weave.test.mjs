@@ -80,3 +80,14 @@ test('珠织材质可往返，并使用珠串的实体渲染器',async()=>{
     assert.equal(rgba[3],0);
   }
 });
+
+test('珠织矢量图使用原色，材质光照只在立体渲染中生效',()=>{
+  for(const i of [0,6,11,15]){
+    const d=makeWeave(i);
+    const svg=weaveSvg(d);
+    assert.equal(svg,weaveSvg({...d,finish:'metal'}));
+    assert.doesNotMatch(svg,/Gradient|stop-color|stroke="white"|<filter/);
+    assert.ok(svg.includes('stroke="'+d.metal+'"'));
+    assert.ok(svg.includes('fill="'+d.palette[d.link]+'"'));
+  }
+});

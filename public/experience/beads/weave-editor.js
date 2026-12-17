@@ -61,7 +61,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice}){
       ${iconButton('undo','撤销')}${iconButton('redo','重做')}
       ${iconButton('files','导出与导入')}${button('save','存入抽屉')}${iconButton('panel','收起或展开侧栏')}
     </div>
-    <div class="bw-files" hidden><a href="#/experience/beads">切换到珠串 ↗</a>${button('copy','另存为')}${button('png','透明 PNG')}${button('svg','成品 SVG')}${button('chart','配色图纸')}${button('export','导出配方')}${button('import','导入配方')}<input type="file" hidden accept=".json"></div>
+    <div class="bw-files" hidden><a href="#/experience/beads">切换到珠串 ↗</a>${button('copy','另存为')}${button('png','透明 PNG')}${button('svg','纯色 SVG')}${button('chart','配色图纸')}${button('export','导出配方')}${button('import','导入配方')}<input type="file" hidden accept=".json"></div>
     <main class="bw-main">
       <div class="bw-toolbar">${Object.entries(tools).map(([k,v])=>iconButton(k,v)).join('')}</div>
       <div class="bw-stage" tabindex="0" aria-label="珠织画布，点按或拖动珠子编辑，滚轮缩放">

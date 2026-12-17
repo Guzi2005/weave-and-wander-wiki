@@ -5,28 +5,20 @@ const f=n=>Math.round(n*1000)/1000;
 const pt=p=>f(p.x)+' '+f(p.y);
 const line=(a,b)=>'M'+pt(a)+'L'+pt(b);
 const turn=p=>'translate('+pt(p)+') rotate('+f(p.angle*180/Math.PI)+')';
-const tint=(color,k)=>'#'+color.slice(1).match(/../g).map(c=>{
-  const v=parseInt(c,16);return Math.round(v+(k>0?255-v:v)*k).toString(16).padStart(2,'0');
-}).join('');
-export function beadSymbol(color,id,form,finish){
-  const round=form==='round',radius=round?.5:form==='square'?.115:.29;
-  const stops=finish==='metal'?[-.42,.43,-.13,.82,.1,-.48]:finish==='satin'?[-.2,.08,.12,0,-.14,-.26]:[-.38,.14,.4,.03,-.13,-.48];
-  const tag=round?'radialGradient':'linearGradient',coords=round?'cx="32%" cy="24%" r="79%"':'x2="12%" y2="100%"';
-  return `<${tag} id="${id}g" ${coords}>${stops.map((k,i)=>`<stop offset="${i/5}" stop-color="${tint(color,k)}"/>`).join('')}</${tag}>
-  <g id="${id}"><rect x="-.46" y="-.41" width="1" height="1" rx="${radius}" fill="#291d16" opacity=".23"/>
-  <rect x="-.5" y="-.5" width="1" height="1" rx="${radius}" fill="url(#${id}g)" stroke="${tint(color,-.27)}" stroke-width=".028"/>
-  <path d="M-.32 -.19Q-.24 -.34 .08 -.31" stroke="white" stroke-width=".069" opacity="${finish==='satin'?.17:.63}" fill="none" stroke-linecap="round"/>
-  ${round?'':'<path d="M-.46 0h.11M.35 0h.11" stroke="#372623" stroke-width=".12" opacity=".33" stroke-linecap="round"/>'}</g>`;
+function beadSymbol(color,id,form){
+  if(form==='round')return `<circle id="${id}" r=".49" fill="${color}"/>`;
+  const h=form==='square'?.96:.82;
+  return `<rect id="${id}" x="-.48" y="${-h/2}" width=".96" height="${h}" rx="${form==='square'?.07:.2}" fill="${color}"/>`;
 }
 export function weaveArt(d,g,{underlay=false,guide=false,chart=false,empty=false,prefix='bw'}={}){
   const wire=g.links.map(({a,b})=>line(a,b)).join('')+g.attachments.map(([a,b])=>line(a,b)).join('');
   const metal=d.metal,link=d.palette[d.link];
-  const defs=chart||underlay?'':d.palette.map((color,i)=>beadSymbol(color,prefix+i,d.form,d.finish)).join('');
+  const defs=chart||underlay?'':d.palette.map((color,i)=>beadSymbol(color,prefix+i,d.form)).join('');
   const tubes=g.links.filter(t=>t.tube).map(({a,b})=>{
     const x=b.x-a.x,y=b.y-a.y,len=f(Math.hypot(x,y)-.74);
-    return `<g transform="translate(${pt(a)}) rotate(${f(Math.atan2(y,x)*180/Math.PI)})"><rect x=".37" y="-.23" rx=".075" width="${len}" height=".46" fill="${link}" stroke="${tint(link,-.28)}" stroke-width=".04"/><path d="M.4 -.11h${len-.08}" stroke="white" opacity=".48" stroke-width=".065"/></g>`;
+    return `<g transform="translate(${pt(a)}) rotate(${f(Math.atan2(y,x)*180/Math.PI)})"><rect x=".37" y="-.23" rx=".075" width="${len}" height=".46" fill="${link}"/></g>`;
   }).join('');
-  const hardware=g.hardware.map(({s,weight})=>`<path d="${s}" stroke="${tint(metal,-.42)}" stroke-width="${weight+.06}"/><path d="${s}" stroke="${metal}" stroke-width="${weight}"/><path d="${s}" stroke="${tint(metal,.62)}" stroke-width="${weight*.24}"/>`).join('');
+  const hardware=g.hardware.map(({s,weight})=>`<path d="${s}" stroke="${metal}" stroke-width="${weight}"/>`).join('');
   const beads=g.sites.concat(g.insets).map(p=>{
     if(!p)return '';
     if(p.slot<0)return empty?`<circle cx="${f(p.x)}" cy="${f(p.y)}" r=".118" fill="#7d8273" opacity=".46"/>`:'';
