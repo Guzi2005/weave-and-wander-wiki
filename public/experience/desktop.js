@@ -22,8 +22,14 @@ import {mountShelf} from './shelf-room.js';
 import {createShelf} from './shelf-store.js';
 import {profileRadius,effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,parsePalette,paintLayer,layerRanges,exportSkirtSvg,referenceSkirt} from './skirt-model.js';
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const icons={'material-lab':'studio-beads',swatches:'palette-print',cut:'cut-print',skirt:'skirt-print',palette:'stripe-fan',shelf:'sample-cabinet'};
-const icon=name=>name==='sansheng'?`<img class="ss-icon" alt="" draggable="false" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(catIcon())}">`:`<img src="${name==='woodblock'?'/experience/woodblock/blocks.png':name==='beads'?'/experience/beads/icon.webp':name==='aigala'?'/experience/aigala/icon.webp':name==='plaid'?'/experience/icons/woven-plaid.webp':'/experience/icons/'+(icons[name]||icons.shelf)+'.webp'}" width="144" height="144" alt="" draggable="false" decoding="async">`;
+const icons={
+  'material-lab':'folk-material',swatches:'folk-swatches',plaid:'folk-plaid',palette:'folk-stripes',
+  beads:'folk-strand',aigala:'folk-aigala',woodblock:'folk-stamp',palm:'folk-palm',
+  shelf:'folk-drawer',cut:'cut-print',skirt:'folk-dance-poster'
+};
+const icon=name=>name==='sansheng'
+  ?`<img class="ss-icon" alt="" draggable="false" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(catIcon())}">`
+  :`<img src="/experience/icons/${icons[name]||icons.shelf}.webp" width="144" height="144" alt="" draggable="false" decoding="async">`;
 const appNames={sansheng:'三生万物','material-lab':'材质实验室',swatches:'色彩分析',woodblock:'木模戳编辑器',beads:'珠串编辑器',aigala:'爱情之眼挂件编辑器',plaid:'格纹生成器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'抽屉'};
 let skirt=defaultSkirt(),palette=defaultPalette(),skirtName='彝族百褶裙 · 黑蓝',paletteName='靛紫与湖蓝',skirtId=null,paletteId=null;
 export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',drawing=null,preset=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){
@@ -53,8 +59,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
     const recent=entries().filter(editable).sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,3);
     const tool=(key,title,desc,metaTitle)=>{
       const art=key==='beads?preset=weave'?'<img src="/experience/icons/sylianka.svg" alt="">':
-        key==='palm'?'<img src="/assets/guide/entry/traveller.webp" alt="">':
-        key==='skirt'?'<picture><source media="(prefers-reduced-motion: no-preference)" srcset="/experience/icons/skirt-dance.webp"><img src="/experience/icons/skirt-dance-poster.webp" alt=""></picture>':icon(key);
+      key==='skirt'?'<picture><source media="(prefers-reduced-motion: no-preference)" srcset="/experience/icons/folk-dance.webp"><img src="/experience/icons/folk-dance-poster.webp" alt=""></picture>':icon(key);
       const meta=metaTitle!==undefined?` title="${escape(metaTitle)}" aria-label="${escape(metaTitle)}"`:'';
       const link=`<a class="xp-app ws-link" href="${key==='palm'?'/experience/palm/':'#/experience/'+key}"${meta}>${art}<span>${title}</span><small>${desc}</small></a>`;
       return key==='cut'?`<div class="xp-credited-tool">${link}<a class="xp-art-credit" href="${yanchuan.href}" aria-label="图源 小红书 ${yanchuan.studio}（${yanchuan.account}），查看${yanchuan.title}词条">图源 <img src="/experience/icons/xiaohongshu.png" alt="小红书" width="16" height="16"> <strong>${yanchuan.studio}</strong>（${yanchuan.account}）</a></div>`:link;

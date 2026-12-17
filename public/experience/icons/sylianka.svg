@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256">
   <title>西良卡 · 红黑菱纹珠领</title>
+  <rect width="256" height="256" fill="#f7b7a3"/>
   <defs>
     <g id="drop" stroke-linejoin="round">
       <path fill="none" stroke="#26212a" stroke-width="3.8" d="M-20 89-14 96-23 104-29 95Z"/>
