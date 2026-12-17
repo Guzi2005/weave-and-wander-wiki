@@ -5,7 +5,8 @@ const f=n=>Math.round(n*1000)/1000;
 const pt=p=>f(p.x)+' '+f(p.y);
 const line=(a,b)=>'M'+pt(a)+'L'+pt(b);
 const turn=p=>'translate('+pt(p)+') rotate('+f(p.angle*180/Math.PI)+') scale('+f(p.scale??1)+')';
-function beadSymbol(color,id,form){
+function beadSymbol(color,id,form,aspect=78){
+  if(form==='seed')return `<ellipse id="${id}" rx="${.49*aspect/100}" ry=".49" fill="${color}"/>`;
   if(form==='round')return `<circle id="${id}" r=".49" fill="${color}"/>`;
   const h=form==='square'?.96:.82;
   return `<rect id="${id}" x="-.48" y="${-h/2}" width=".96" height="${h}" rx="${form==='square'?.07:.2}" fill="${color}"/>`;
@@ -13,7 +14,7 @@ function beadSymbol(color,id,form){
 export function weaveArt(d,g,{underlay=false,guide=false,chart=false,empty=false,prefix='bw'}={}){
   const wire=g.links.map(({a,b})=>line(a,b)).join('')+g.attachments.map(([a,b])=>line(a,b)).join('');
   const metal=d.metal,link=d.palette[d.link];
-  const defs=chart||underlay?'':d.palette.map((color,i)=>beadSymbol(color,prefix+i,d.form)).join('');
+  const defs=chart||underlay?'':d.palette.map((color,i)=>beadSymbol(color,prefix+i,d.form,d.aspect)).join('');
   const tubes=g.links.filter(t=>t.tube).map(({a,b})=>{
     const x=b.x-a.x,y=b.y-a.y,len=f(Math.hypot(x,y)-.74);
     return `<g transform="translate(${pt(a)}) rotate(${f(Math.atan2(y,x)*180/Math.PI)})"><rect x=".37" y="-.23" rx=".075" width="${len}" height=".46" fill="${link}"/></g>`;
@@ -25,7 +26,8 @@ export function weaveArt(d,g,{underlay=false,guide=false,chart=false,empty=false
     if(underlay)return '';
     if(chart){
       const c=d.palette[p.slot],light=c.slice(1).match(/../g).reduce((v,x,i)=>v+parseInt(x,16)*[.3,.59,.11][i],0)>153;
-      return `<g transform="${turn(p)}"><rect x="-.49" y="-.49" width=".98" height=".98" rx=".18" fill="${c}" stroke="#76726b" stroke-width=".026"/><text y=".21" font-family="sans-serif" font-size=".6" text-anchor="middle" fill="${light?'#222':'white'}">${String.fromCharCode(p.slot+65)}</text></g>`;
+      const label=d.grid==='net4'?{...p,angle:0,scale:p.loop===undefined?.53:.32}:p;
+      return `<g transform="${turn(label)}"><rect x="-.49" y="-.49" width=".98" height=".98" rx=".18" fill="${c}" stroke="#76726b" stroke-width=".026"/><text y=".21" font-family="sans-serif" font-size=".6" text-anchor="middle" fill="${light?'#222':'white'}">${String.fromCharCode(p.slot+65)}</text></g>`;
     }
     return `<use href="#${prefix+p.slot}" transform="${turn(p)}"/>`;
   }).join('');

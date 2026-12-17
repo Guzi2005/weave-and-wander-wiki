@@ -346,6 +346,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         row.append(button);
       }
       page.append(row);
+      if(entry.facadeSource)page.append(el('small',{},[
+        entry.buildingName+' · ',el('a',{href:entry.facadeSource,text:'查看馆方原照',target:'_blank',rel:'noopener'})
+      ]));
     }else if(entry.brandHeading&&image){
       setTitle(entry.title);
       page.append(el('h1',{class:'research-brand-heading'},[image]));

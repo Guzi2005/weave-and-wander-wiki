@@ -910,7 +910,7 @@ export function createAssetPreview(data){
         <h1>西良卡 <small lang="uk">Силянка</small></h1>
         <div class="ap-sylianka"><img src="${current.cover}" alt="西良卡窄领珠织模型">
         <div><section data-ai-section="node-sylianka:weave"><h2>馆藏窄领试编</h2>
-        <p>Зеленська Парасковія Юріївна，1970 年，3.5 × 30 厘米。以正中的黄色菱形为起点，向两侧交替织入 X 纹和彩色菱形，下缘垂着一排珠环。蓝珠内缘下接红色三角，绿珠齿边下垂珠环。按<a href="${assetHref(current.entry.record_id)}">馆藏影像 [1]</a>试编，珠径、珠环数量与背面穿线为估算。</p>
+        <p>Зеленська Парасковія Юріївна，1970 年，3.5 × 30 厘米。以正中的黄色菱形为起点，向两侧交替织入 X 纹和彩色菱形，每条菱格边含两端共四颗珠，菱心十字每臂两颗。内缘每五颗红珠排成一个三角，相邻顶点之间穿一颗蓝珠。绿珠底边下方的半圆珠环依次错开、重叠。按<a href="${assetHref(current.entry.record_id)}">馆藏影像 [1]</a>试编，两端有遮挡，珠径、环数、每环颗数和背面穿线为推定，实物总珠数尚待核对。</p>
         <a href="#/experience/beads?preset=sylianka">编辑窄领</a></section>
         <section data-ai-section="node-sylianka:wide"><h2>当代宽领</h2>
         <p>按当代参考照片编排红黑折线、菱形珠网和垂饰。可在个人形象的项链选项中切换两种领型。</p>

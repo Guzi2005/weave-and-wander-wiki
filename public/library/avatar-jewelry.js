@@ -188,11 +188,16 @@ export function createAvatarJewelry(model,styleMaterial){
         const n=l.points.length;
         tangent.subVectors(l.points[(i+1)%n],l.points[l.open?Math.max(0,i-1):(i+n-1)%n]).normalize();
         radial.set(l.points[i].x,0,l.points[i].z).normalize();
+        if(l.perBeadScale&&l.samples[i].aspect)tangent.set(radial.z,0,-radial.x);
         across.crossVectors(radial,tangent).normalize();radial.crossVectors(tangent,across);
         scratch.position.copy(l.points[i]);
         scratch.quaternion.setFromRotationMatrix(identity.makeBasis(tangent,across,radial));
         if(l.chain)scratch.rotateX(i%2?1.02:.14);
-        if(l.perBeadScale)scratch.scale.setScalar(l.samples[i].d);
+        if(l.perBeadScale){
+          const sample=l.samples[i];
+          scratch.scale.setScalar(sample.d);
+          if(sample.aspect){scratch.scale.x*=sample.aspect;scratch.rotateZ(-sample.angle)}
+        }
         else scratch.scale.copy(l.scale);
         scratch.updateMatrix();l.instances.setMatrixAt(i,scratch.matrix);
       }
@@ -225,18 +230,18 @@ export function createAvatarJewelry(model,styleMaterial){
       const next=at(phase(i));
       distances.push(distances[i-1]+last.distanceTo(next));last=next;
     }
-    const pitch=distances[128]/(cols-1),beadD=pitch/(narrow?.76:1.48)*100/(d.pitch??100);
+    const g=beadLayout(d,true);
+    const pitch=distances[128]/(cols-1),beadD=narrow?pitch/g.dx:pitch/1.48;
     const clearance=beadD*.55+.0025;
     const palette=d.palette.map(c=>new T.Color(c));
     if(p.jewelryColor&&p.jewelryColor!=='#fff6df')palette[narrow?3:0].set(p.jewelryColor);
     const samples=[],colors=[];
-    const g=beadLayout(d,true);
     for(const bead of [...g.beads,...g.insets]){
       const dist=clamp(bead.displayCol??bead.col,0,cols-1)*pitch;
       const j=Math.max(1,distances.findIndex(x=>x>=dist-1e-8));
       const a=phase(j-1+(dist-distances[j-1])/(distances[j]-distances[j-1]));
       const top=heightAt(a);
-      samples.push({a,y:top.y-(bead.displayRow??bead.row)*pitch*(narrow?1.06:.98),weight:top.weight,lift:(bead.lift??0)*beadD,d:beadD*(bead.scale??1)});
+      samples.push({a,angle:bead.angle,aspect:d.form==='seed'?(d.aspect??78)/100:0,y:top.y-(bead.displayRow??bead.row)*pitch*(narrow?g.dy/g.dx:.98),weight:top.weight,lift:(bead.lift??0)*beadD,d:beadD*(bead.scale??1)});
       colors.push(palette[bead.slot]);
     }
     const joins=[];

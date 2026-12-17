@@ -76,14 +76,14 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
         <details class="bw-reference"><summary>馆藏对照 [1] ${icon('down')}</summary>
           <a href="/assets/research/sylianka/137538.jpg" target="_blank" rel="noopener"><img src="/assets/research/sylianka/137538.jpg" alt="西良卡 1970 年馆藏实物，点击放大"></a>
           <a href="https://museum.mincult.gov.ua/collections/sylyanka-137538" target="_blank" rel="noopener">乌克兰博物馆基金 · 137538 ${icon('link')}</a>
-          <p>按正面影像试编。珠径、环数、背面穿线为估算。</p>
+          <p>按正面照片与四珠边菱网推定。两端有遮挡，环数、每环珠数与总珠数尚未核实。</p>
         </details>
         <section data-page="edit">
           <div class="bw-line"><b>当前珠色</b><span data-hex></span><input type="color" aria-label="修改当前珠色"></div>
           <div class="bw-colors"></div>
           <div class="bw-line"><label>珠径 % <input type="number" min="50" max="145" data-diameter></label>${button('metallic','金属光泽')}</div>
           <div class="bw-line"><button data-bw="add">${icon('plus')} 新色</button><button data-bw="palette">${icon('palette')} 导入色卡</button></div>
-          <div class="bw-fields" data-surface>${select('form','珠形',forms)}${select('finish','材质',finishes)}</div>
+          <div class="bw-fields" data-surface>${select('form','珠形',forms)}${number('aspect','米珠厚径比 %',50,100)}${select('finish','材质',finishes)}</div>
           <div class="bw-line">${button('mx','左右镜像')}${button('my','上下镜像')}<label>每 <input data-repeat type="number" min="0" max="160" value="0"> 列</label></div>
 
           <div data-selection hidden><div class="bw-line">${button('cut','清空选区')}${button('flip','翻转')}${button('stamp','复制粘贴')}${button('repeat','铺满一行')}</div></div>
@@ -161,7 +161,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     pressed('metallic',d.metallic?.includes(ink)??false);
     q('[data-diameter]').value=d.diameters?.[ink]??100;
     q('.bw-line input[type=color]').value=color;q('[data-hex]').textContent=color.toUpperCase();
-    const palette=q('.bw-colors'),key=JSON.stringify([d.form,d.finish,dark,d.metallic,d.palette]);
+    const palette=q('.bw-colors'),key=JSON.stringify([d.form,d.aspect,d.finish,dark,d.metallic,d.palette]);
     if(palette.dataset.key!==key){
       palette.dataset.key=key;
       palette.innerHTML=d.palette.map((_,i)=>button('ink-'+i,'<canvas></canvas>')).join('');
@@ -177,10 +177,12 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     if(region)q('[data-selection]').scrollIntoView({block:'nearest'});
     for(const field of host.querySelectorAll('[data-field]')){
       const key=field.dataset.field;
-      field.value=d[key]??({diamond:'plain',edge:'plain',loopStep:d.loopSpan??4,pitch:100,arc:d.grid==='lace'?226:278,drops:'on',closure:'chain',loopSpan:4,loopCount:11,loopSize:76,loopSwing:0})[key];
+      field.value=d[key]??({aspect:78,diamond:'plain',edge:'plain',loopStep:d.loopSpan??4,pitch:100,arc:d.grid==='lace'?226:278,drops:'on',closure:'chain',loopSpan:4,loopCount:11,loopSize:76,loopSwing:0})[key];
       if(['arc','drops','closure','edge'].includes(key))field.closest('label').hidden=d.kind!=='collar';
+      if(key==='aspect')field.closest('label').hidden=d.form!=='seed';
+      if(key==='edge'&&d.grid==='net4')field.closest('label').hidden=true;
       if(key==='diamond')field.closest('label').hidden=d.grid!=='cross'||d.fringe<12;
-      if(key.startsWith('loop'))field.closest('label').hidden=d.kind!=='collar'||d.drops!=='loops';
+      if(key.startsWith('loop'))field.closest('label').hidden=d.kind!=='collar'||d.drops!=='loops'||key==='loopSwing'&&d.grid==='net4';
     }
     q('[data-field=fringe]').max=d.rows;
     q('[data-repeat]').value=repeat;

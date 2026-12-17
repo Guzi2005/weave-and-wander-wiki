@@ -1,7 +1,7 @@
 // One editable address per bead. The same coordinates drive the drawing,
 // pattern sheet and material counts. A dot is an empty site, not white glass.
 export const pieces={band:'手链',ear:'耳饰',collar:'项圈',pin:'别针'};
-export const grids={loom:'齐排',brick:'错排',cross:'四珠环',net:'管珠网',lace:'菱形珠网'};
+export const grids={net4:'四珠边菱网',loom:'齐排',brick:'错排',cross:'四珠环',net:'管珠网',lace:'菱形珠网'};
 export const finishes={glass:'玻璃',satin:'哑光陶瓷',metal:'金属',pearl:'珍珠',stone:'玉石',amber:'琥珀',wood:'木质'};
 export const forms={seed:'米珠',round:'圆珠',square:'方珠'};
 export const slots='0123456789abcdef';
@@ -50,21 +50,28 @@ function garnet(x,y){
 }
 // Museum Fund object 137538. Eleven diamonds mirror around the yellow centre.
 // Inner edge first. The catalogue specifies the order of the frames.
-// Centres and the asymmetric run of loops are read from the front photo.
+// One address per junction or intermediate. Each interval x..x+1
+// carries one diagonal, reversing direction at each junction row.
+export function netColumn(x,y){
+  const step=y%3;
+  if(!step)return x;
+  return x+((x+Math.floor(y/3))%2?step/3:1-step/3);
+}
 function museumBand(x,y){
-  const stripe=Math.min(10,Math.floor(x/14)),u=Math.abs(x-7-stripe*14),v=Math.abs(y-7);
+  if(!netSite(155,x,y)||!y&&(x===0||x===154))return '.';
+  if(y<3)return !y&&!(x%2)?'0':'1';
+  const col=netColumn(x,y),stripe=Math.min(10,Math.floor(col/14));
+  const u=Math.round(3*Math.abs(col-7-stripe*14)),v=Math.abs(y-12);
   const rank=Math.abs(stripe-5),radius=u+v;
-  if(y<3)return y===0&&x%4===3?'0':'1';
-  if(y===14||y===13&&x%4===1||y===12&&x%4===2)return '7';
-  if(u===v&&u<=2)return '5a647a'[rank];
-  if(radius===2)return '9';
-  if(radius===4)return '341356'[rank];
-  if(radius===6&&u<=5)return '2';
-  if(radius===10&&u===7)return '2';
+  if(y>=20)return '7';
+  if(radius<6)return '5a647a'[rank];
+  if(radius<=10)return '341356'[rank];
+  if(radius===12)return '2';
+  if(u>=18&&v>=6&&u-v===12)return '2';
   return '9';
 }
-// The left end is partly folded under. These run lengths are estimates.
-const loopBands='88 000 3333 bbb ccc 111 dddd 3333 555 ccc 1111 ccc 555 3333 dddd 111 ccc bbb 3333 000 8888'.replaceAll(' ','');
+// The folded ends and per-loop bead count are inferred from the visible runs.
+const loopBands='8888 0000 3333 bbbb ccc 111 dddd 3333 555 ccc 1111 ccc 555 3333 dddd 111 ccc bbbb 3333 0000 8888'.replaceAll(' ','');
 const styles=[
   ['海蓝三角','band',65,7,'loom',(x,y)=>y===0||y===6?'4':Math.abs(mod(x,10)-5)<=y*.69?(x<30?'1':'2'):'0',duo],
   ['双色小花','band',61,5,'cross',(x,y)=>y===2?'0':Math.floor((x+2)/4)%2?'1':'3',duo],
@@ -109,9 +116,9 @@ const styles=[
   ['红黑折枝','collar',113,23,'lace',sylianka,['#fff6df','#ad1026','#181827','#bc9652'],19],
   ['墨金尖叶','collar',133,17,'lace',petals,['#fff8eb','#a25f4a','#171721','#ba9048']],
   ['石榴菱环','collar',133,17,'lace',garnet,['#ede0c7','#b10f27','#211a22','#c89e54'],15],
-  ['Силянка · 1970','collar',155,15,'cross',museumBand,
+  ['Силянка · 1970','collar',155,22,'net4',museumBand,
     ['#101673','#e61113','#fff9ec','#ffe100','#231773','#861515','#159cdb','#16a664',
-      '#fa9794','#04303a','#ff7306','#845034','#294779','#00695e'],15]
+      '#fa9794','#04303a','#ff7306','#845034','#294779','#00695e'],22]
 ];
 export const syliankaIndex=styles.findIndex(s=>s[5]===sylianka);
 export const museumIndex=styles.findIndex(s=>s[5]===museumBand);
@@ -121,12 +128,12 @@ export function makeWeave(index=0){
   const cells=Array.from({length:cols*rows},(_,i)=>ink(i%cols,Math.floor(i/cols))).join('');
   return {schema:'ww-bead-weave',version:1,kind,grid,cols,rows,fringe,cells,palette:[...colors,...palette.slice(colors.length)],
     ...(index===museumIndex?{
-      closure:'cord',edge:'triangle',diamond:'four',arc:303,drops:'loops',loopSpan:4,loopStep:2,loopCount:14,loopSize:69,pitch:85,loopSwing:14,
-      loopColors:Array.from({length:76},(_,i)=>loopBands[Math.floor(i*loopBands.length/76)]).join(''),
-      diameters:[85,92,83,106,96,92,102,99,86,73,94,72,72,68],
+      closure:'cord',aspect:78,arc:303,drops:'loops',loopSpan:4,loopStep:2,loopCount:14,loopSize:82,pitch:90,
+      loopColors:loopBands,
+      diameters:[85,94,90,106,98,98,102,104,86,87,94,80,78,75],
       metallic:[9,12,13]
     }:{}),
-    size:index===museumIndex?2.5:kind==='ear'?1.6:kind==='pin'?1.9:kind==='band'?2.5:2.2,form:grid==='loom'?'seed':'round',finish:'glass',metal:index===museumIndex?'#393932':'#af8955',link:1};
+    size:index===museumIndex?2.5:kind==='ear'?1.6:kind==='pin'?1.9:kind==='band'?2.5:2.2,form:grid==='net4'||grid==='loom'?'seed':'round',finish:'glass',metal:index===museumIndex?'#393932':'#af8955',link:1};
 }
 export function parseWeave(d){
   function check(value){if(!value)throw Error('珠织图纸的尺寸、珠位或颜色无效。')}
@@ -144,7 +151,7 @@ export function parseWeave(d){
   if(d.closure!==undefined){check(['cord','chain'].includes(d.closure));collar.closure=d.closure}
   if(d.arc!==undefined){check(int(d.arc,170,315));collar.arc=d.arc}
   if(d.drops!==undefined){check(['on','off','loops'].includes(d.drops));collar.drops=d.drops}
-  for(const [key,min,max] of [['pitch',70,130],['loopSwing',0,80],['loopStep',1,10],['loopSpan',2,10],['loopCount',5,25],['loopSize',45,125]]){
+  for(const [key,min,max] of [['aspect',50,100],['pitch',70,130],['loopSwing',0,80],['loopStep',1,10],['loopSpan',2,10],['loopCount',5,25],['loopSize',45,125]]){
     if(d[key]!==undefined){check(int(d[key],min,max));collar[key]=d[key]}
   }
   if(d.loopColors!==undefined){
@@ -189,7 +196,11 @@ export function fourBeadDiamond(d,x,y){
 export function triangleEdge(d){
   return d.kind==='collar'&&d.edge==='triangle'&&d.fringe>=4;
 }
+function netSite(cols,x,y){
+  return x>=0&&(y%3?x<cols-1:x<cols&&(!y||(x+y)%2===1));
+}
 export function site(d,x,y){
+  if(d.grid==='net4'&&y<d.fringe)return y>=0&&netSite(d.cols,x,y);
   if(triangleEdge(d)&&y>=0&&y<3){
     const last=4*Math.floor((d.cols-3)/4)+2;
     return x>=0&&x<=last&&x%2===(y===0?1:0);
@@ -197,6 +208,15 @@ export function site(d,x,y){
   return x>=0&&y>=0&&x<d.cols&&y<d.rows&&(y>=d.fringe||!['net','cross','lace'].includes(d.grid)||!((x+y)%2));
 }
 export function neighbors(d,x,y){
+  if(d.grid==='net4'&&y<d.fringe){
+    const adjacent=[],col=netColumn(x,y);
+    for(let u=x-1;u<=x+1;u++)for(const v of [y-1,y+1]){
+      if(v>=d.fringe||!site(d,u,v))continue;
+      if(Math.abs(netColumn(u,v)-col)<.34)adjacent.push(v*d.cols+u);
+    }
+    if(!y)for(const u of [x-1,x+1])if(site(d,u,0))adjacent.push(u);
+    return adjacent;
+  }
   if(triangleEdge(d)&&y<3){
     const side=x%4===0?1:-1;
     const steps=y===0?[[2,0],[-2,0],...(x%4===1?[[1,1],[-1,1]]:[])]:
@@ -222,7 +242,7 @@ export function paintSites(d,start,tool,{ink,mirrorX=false,mirrorY=false,repeat=
     if(seen.has(i)||!site(d,x,y))continue;
     seen.add(i);
     if(tool==='fill')for(const j of neighbors(d,x,y))if(d.cells[j]===old)todo.push(j);
-    for(const u of mirrorX?[x,d.cols-1-x]:[x])for(const v of mirrorY?[y,d.rows-1-y]:[y]){
+    for(const u of mirrorX?[x,d.cols-1-x-(d.grid==='net4'&&y<d.fringe&&y%3?1:0)]:[x])for(const v of mirrorY?[y,d.rows-1-y]:[y]){
       for(let j=repeat?u%repeat:u;j<d.cols;j+=repeat||d.cols){
         // Diagonal rows alternate by half a step. Snap reflected copies onto that row.
         const col=site(d,j,v)?j:j===0?1:j-1;
@@ -262,6 +282,7 @@ export function applyPalette(d,colors){
 
 // Walk occupied edge anchors, returning to the next anchor at the end of
 // each loop. Both the flat chart and the worn piece use these same runs.
+export const netRise=.57;
 export function edgeLoops(d){
   if(d.kind!=='collar'||d.drops!=='loops')return [];
   const row=d.fringe-1,count=d.loopCount??11,span=d.loopSpan??4;
@@ -277,6 +298,16 @@ export function edgeLoops(d){
     const index=loops.length;
     const slot=slots.indexOf(d.loopColors?.[index]??d.cells[row*d.cols+start]);
     const scale=(d.loopSize??76)/100*(d.diameters?.[slot]??100)/100;
+    if(d.grid==='net4'){
+      const radius=(x-start)/2;
+      const beads=Array.from({length:count},(_,k)=>{
+        const theta=Math.PI*(k+1)/(count+1);
+        return {theta,col:start+radius*(1-Math.cos(theta)),row:row+radius*Math.sin(theta)/netRise,
+          scale,slot,loop:index,lift:.35*Math.sin(2*theta)};
+      });
+      loops.push({start,end:x,row,beads,slot});
+      continue;
+    }
     const depth=Math.max(1.2,((count+1)*scale*100/(d.pitch??100)-(x-start)*.98)/1.91);
     const lean=(d.loopSwing??0)/100*Math.sin(index*1.24)*depth;
     // Sample an open U in equal lengths, so the turn doesn't bunch up.

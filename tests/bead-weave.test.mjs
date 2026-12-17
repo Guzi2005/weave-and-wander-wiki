@@ -95,33 +95,60 @@ test('珠织矢量图使用原色，材质光照只在立体渲染中生效',()=
 test('西良卡 · 对称菱框与内芯分色，回环两端都穿入底边',()=>{
   const d=makeWeave(museumIndex);
   assert.equal(d.closure,'cord');
-  assert.deepEqual(Array.from({length:6},(_,i)=>d.cells[7*d.cols+77+14*i]),[...'5a647a']);
-  assert.deepEqual(Array.from({length:6},(_,i)=>d.cells[7*d.cols+77+14*i+4]),[...'341356']);
+  assert.equal(d.grid,'net4');
+  assert.equal(d.form,'seed');
+  assert.throws(()=>parseWeave({...d,aspect:49}));
+  assert.match(weaveSvg({...d,aspect:80},false),/rx="0.392"/);
+  assert.deepEqual(Array.from({length:6},(_,i)=>d.cells[12*d.cols+77+14*i]),[...'5a647a']);
+  assert.deepEqual(Array.from({length:6},(_,i)=>d.cells[12*d.cols+79+14*i]),[...'341356']);
   const g=beadLayout(d),runs=edgeLoops(d);
-  assert.ok(runs.length>1);
-  assert.ok(runs.slice(1).every((run,i)=>run.start>runs[i].start&&run.start<runs[i].end));
-  for(let i=0;i<11;i++){
-    const diamond=g.beads.filter(p=>Math.floor(p.col/14)===i&&p.part);
-    const frame=diamond.filter(p=>p.part==='frame');
-    assert.equal(frame.length,12);
-    const cross=diamond.filter(p=>p.part==='cross');
-    assert.equal(cross.length,9);
-    for(const x of [-1,1])for(const y of [-1,1]){
-      const dx=p=>(p.col-14*i-7)*x,dy=p=>(p.row-7)*y;
-      assert.equal(cross.filter(p=>dx(p)>0&&dy(p)>0).length,2);
-      assert.equal(frame.filter(p=>dx(p)>=0&&dy(p)>=0).length,4);
+  assert.equal(runs.length,d.loopColors.length);
+  const edges=new Set(g.links.map(({a,b})=>[a.i,b.i].sort().join('/')));
+  const connected=(a,b)=>edges.has([a.i,b.i].sort().join('/'));
+  const at=(x,y)=>g.sites[y*d.cols+x];
+  // Traverse every full diagonal, including the transitions between motifs.
+  for(let y=0;y<21;y+=3)for(let x=0;x<154;x++){
+    const step=(x+y)%2?1:-1;
+    const col=step===1?x:x+1;
+    const path=[at(col,y),at(x,y+1),at(x,y+2),at(col+step,y+3)];
+    for(let k=1;k<=3;k++){
+      assert.ok(connected(path[k-1],path[k]));
+      assert.ok(Math.abs(path[k].displayCol-col-k*step/3)<1e-8);
     }
-    assert.equal(g.links.filter(({a,b})=>frame.includes(a)&&frame.includes(b)).length,12);
   }
-  const rim=g.beads.filter(p=>p.triangle!==undefined);
-  for(const id of new Set(rim.map(p=>p.triangle))){
-    const group=rim.filter(p=>p.triangle===id);
-    assert.equal(group.filter(p=>p.slot===1&&!p.bridge).length,5);
-    if(id===rim.at(-1).triangle)continue;
-    const bridge=group.find(p=>p.bridge);
-    assert.equal(bridge.slot,0);
-    assert.equal(g.links.filter(({a,b})=>a===bridge||b===bridge).length,2);
+  for(let x=7;x<155;x+=14){
+    const center=at(x,12);
+    for(const dx of [-1,1])for(const dy of [-1,1]){
+      const col=dx===1?x:x-1;
+      assert.equal(at(col,12+dy).slot,center.slot);
+      assert.equal(at(col,12+2*dy).slot,center.slot);
+      assert.notEqual(at(x+dx,12+3*dy).slot,center.slot);
+    }
   }
+  assert.equal(g.beads.filter(p=>p.bridge).length,76);
+  assert.equal(g.beads.filter(p=>p.triangle!==undefined).length,77*5);
+  for(let x=1;x<154;x+=2){
+    assert.deepEqual([at(x,0),at(x-1,1),at(x,1),at(x-1,2),at(x,2)].map(p=>p.slot),[1,1,1,1,1]);
+    if(x<153){
+      const bridge=at(x+1,0);
+      assert.equal(bridge.slot,0);
+      assert.ok(connected(at(x,0),bridge)&&connected(bridge,at(x+2,0)));
+    }
+  }
+  for(const flat of [true,false]){
+    const layout=beadLayout(d,flat);
+    let radius;
+    for(const [i,run] of runs.entries()){
+      assert.equal(run.start,i*2);
+      assert.equal(run.end,run.start+4);
+      const [a,b]=[run.start,run.end].map(x=>layout.sites[run.row*d.cols+x]);
+      radius??=Math.hypot(a.x-b.x,a.y-b.y)/2;
+      for(const p of layout.beads.filter(p=>p.loop===i)){
+        assert.ok(Math.abs(Math.hypot(p.x-(a.x+b.x)/2,p.y-(a.y+b.y)/2)-radius)<1e-8);
+      }
+    }
+  }
+  assert.equal(g.beads.length,[...d.cells].filter(c=>c!=='.').length+runs.length*d.loopCount);
   assert.ok(new Set(g.beads.map(p=>p.scale)).size>3);
   for(const [i,run] of runs.entries()){
     const links=g.links.filter(({a,b})=>a.loop===i||b.loop===i);
@@ -152,6 +179,11 @@ test('西良卡 · 试戴宽窄版及拆卸珠环',async()=>{
       jewelry.advance(.016,0,.05);
       const [cord,beads]=model.getObjectByName('AvatarNecklace').children;
       assert.equal(cord.geometry.type,necklaceWidth==='narrow'?'CylinderGeometry':'TorusGeometry');
+      if(necklaceWidth==='narrow'){
+        const d=makeWeave(museumIndex);
+        if(necklaceFringe==='off')d.drops='off';
+        assert.equal(beads.count,beadLayout(d).beads.length);
+      }
       assert.ok(beads.instanceMatrix.array.every(Number.isFinite));
       if(count)assert.ok(count>beads.count);
       count=beads.count;

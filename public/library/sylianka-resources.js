@@ -17,8 +17,9 @@ export const syliankaResources=[
     names:[{lang:'uk',text:museum}],place:'伊万诺-弗兰科夫斯克',address:'76018, м. Івано-Франківськ, майдан Андрея Шептицького, 8',
     coordinates:{lat:48.923756,lng:24.70905,label:'普里卡尔帕季亚艺术博物馆'},
     url:home,logo:root+'museum.jpg',cover:root+'prykarpattia-skyline.webp',buildingSticker:true,
-    facadeWidth:1205,buildingName:'馆舍正立面（依据官网实景照片由 AI 补绘遮挡部分）',
+    facadeSource:home+'wp-content/uploads/2026/11/musei.jpg',facadeWidth:1365,buildingName:'馆舍示意图（AI 依据实景重建，塔楼间距为展示调整）',
     summary:'普里卡尔帕季亚艺术博物馆主馆坐落在伊万诺-弗兰科夫斯克的舍普季茨基广场，馆舍原为一座建于 17 世纪的天主教堂。自 1980 年起，这里收藏和展示加利西亚的宗教艺术，包括 15 至 19 世纪的圣像画和约翰·格奥尔格·平泽尔的巴洛克雕塑。馆藏还涵盖乌克兰近现代艺术。位于罗哈廷的圣灵降临教堂是该馆展示木结构建筑与绘画的分馆。',
     relatedResources:['ukraine-museum-fund'],sources:[source(museum,'主馆、常设展览与分馆',home),source(museum,'馆舍实景照片',home+'wp-content/uploads/2026/11/musei.jpg'),
+      source('Galvm','从市政厅看独立塔楼（2025）','https://commons.wikimedia.org/wiki/File:Ivano-Frankivsk-Bell_tower_of_the_Church_of_Virgin_Mary-view_from_Town_hall_in_2025.jpg'),
       source('Discover Ivano-Frankivsk','馆址坐标','https://discover.if.ua/en/trips/pdf/progulka-po-ivano-frankovsku#page=2')]}
 ];

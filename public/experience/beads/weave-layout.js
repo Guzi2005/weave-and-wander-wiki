@@ -1,12 +1,12 @@
-import {site,slots,neighbors,edgeLoops,triangleEdge,fourBeadDiamond} from './weave-model.js';
+import {netColumn,netRise,site,slots,neighbors,edgeLoops,triangleEdge,fourBeadDiamond} from './weave-model.js';
 
 export function beadLayout(d,flat=false){
   const {cols,rows,kind,grid,cells,fringe}=d;
-  const lace=grid==='lace',net=grid==='net',cross=grid==='cross'||lace,collar=kind==='collar'&&!flat;
-  const triangles=triangleEdge(d);
+  const four=grid==='net4',lace=grid==='lace',net=grid==='net',cross=four||grid==='cross'||lace,collar=kind==='collar'&&!flat;
+  const triangles=!four&&triangleEdge(d);
   const pitch=(d.pitch??100)/100;
-  const dx=(lace&&flat?2.4:lace?1.48:net?1.8:cross?.76:1.06)*pitch;
-  const dy=(lace&&flat?2.4:lace?1.45:net?2.45:cross?.81:1.06)*pitch;
+  const dx=(four?1.05:lace&&flat?2.4:lace?1.48:net?1.8:cross?.76:1.06)*pitch;
+  const dy=(four?1.05*netRise:lace&&flat?2.4:lace?1.45:net?2.45:cross?.81:1.06)*pitch;
   const span=(cols-1)*dx,arc=Math.min(d.arc?d.arc*Math.PI/180:lace?3.94:4.85,span/Math.max(6,rows*.94));
   const r=span/arc,mid=(cols-1)/2;
   const sites=[],insets=[],beads=[],links=[],hardware=[],counts=d.palette.map(()=>0);
@@ -21,8 +21,19 @@ export function beadLayout(d,flat=false){
     if(!site(d,x,y)||kind==='collar'&&['loops','off'].includes(d.drops)&&y>=fringe)continue;
     const i=y*cols+x,slot=slots.indexOf(cells[i]);
     const motif=fourBeadDiamond(d,x,y);
-    const col=motif?.col??(triangles&&y===1?x+(x%4===0?.5:-.5):x);
+    const col=four&&y<fringe?netColumn(x,y):motif?.col??(triangles&&y===1?x+(x%4===0?.5:-.5):x);
     const p={...project(col,motif?.row??y),i,slot,col:x,row:y,scale:(d.diameters?.[slot]??100)/100};
+    if(four&&y<fringe){
+      p.displayCol=col;
+      if(y<3){
+        p.bridge=!y&&x%2===0;
+        if(!p.bridge)p.triangle=Math.floor(x/2);
+      }
+      if(y%3){
+        const direction=(x+Math.floor(y/3))%2?1:-1;
+        p.angle+=Math.atan2(dy,direction*dx/3);
+      }
+    }
     if(motif){
       p.part=motif.part;p.displayCol=col;p.displayRow=motif.row;p.scale*=motif.scale;
     }
@@ -85,8 +96,16 @@ export function beadLayout(d,flat=false){
   }
   for(const run of edgeLoops(d)){
     let prev=sites[run.row*cols+run.start];
+    const start=prev,end=sites[run.row*cols+run.end];
     for(const bead of run.beads){
       const p={...bead,...project(bead.col,bead.row),i:sites.length};
+      if(four){
+        // Construct in the chord frame after projection, keeping every arch circular.
+        const u=(end.x-start.x)/2,v=(end.y-start.y)/2;
+        const c=Math.cos(bead.theta),s=Math.sin(bead.theta);
+        p.x=start.x+u*(1-c)-v*s;p.y=start.y+v*(1-c)+u*s;
+        p.angle=Math.atan2(v,u)+Math.PI/2-bead.theta;
+      }
       sites.push(p);
       if(p.slot>=0){beads.push(p);counts[p.slot]++}
       link(prev,p);prev=p;
