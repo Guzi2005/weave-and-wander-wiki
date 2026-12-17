@@ -1,3 +1,4 @@
+import {mediaIdentity} from './media-identity.js';
 import {IMAGE_KINDS, PHOTO_TONES, classifyImage, loadMediaAnnotations, invalidateMediaAnnotationsCache} from './image-taxonomy.js';
 import {recordImages, exhibitionImages, loadHeritageImages} from './image-library.js';
 import {withResearchPresets} from './research-presets.js';
@@ -143,9 +144,9 @@ export function mountAdminMediaTable({container, api, notice, onCount}) {
     const seen = new Set();
     const out = [];
     for (const row of baseRows) {
-      if (!row.cover || seen.has(row.cover)) continue;
-      seen.add(row.cover);
-      const ann = annotations[row.cover];
+      if (!row.cover || seen.has(mediaIdentity(row.cover))) continue;
+      seen.add(mediaIdentity(row.cover));
+      const ann = annotations[mediaIdentity(row.cover)];
       const meta = classifyImage({
         source: row.source,
         path: row.cover,
@@ -178,11 +179,11 @@ export function mountAdminMediaTable({container, api, notice, onCount}) {
   function payloadFor(row, patch = {}) {
     const nextKind = patch.imageKind ?? row.imageKind;
     const nextTone = nextKind === 'photo' ? (patch.photoTone ?? (row.photoTone || 'color')) : '';
-    const nextTitle = patch.title !== undefined ? patch.title : (annotations[row.cover]?.title || '');
+    const nextTitle = patch.title !== undefined ? patch.title : (annotations[mediaIdentity(row.cover)]?.title || '');
     const nextFestivals = patch.festivalIds !== undefined ? patch.festivalIds : (row.festivalIds || []);
     const nextNote = patch.note !== undefined ? patch.note : (row.note || '');
     return {
-      path: row.cover,
+      path: mediaIdentity(row.cover),
       imageKind: nextKind,
       photoTone: nextTone,
       title: nextTitle,

@@ -1,3 +1,4 @@
+import {mediaIdentity} from '../public/library/media-identity.js';
 import {patterns} from './continuous-patterns.mjs';
 import {validMarks} from '../public/library/section-marks.js';
 import {parseLibraryItem} from '../public/experience/beads/recipe.js';
@@ -10,7 +11,7 @@ const validImageKinds=new Set(['','photo','pattern','drawing']);
 const validPhotoTones=new Set(['','color','monochrome']);
 export function parseMediaAnnotationInput(raw){
   if(!raw||typeof raw!=='object'||typeof raw.path!=='string')return null;
-  const path=raw.path.trim();
+  const path=mediaIdentity(raw.path.trim());
   if(!path||path.length>512)return null;
   const imageKind=typeof raw.imageKind==='string'?raw.imageKind.trim():'';
   if(!validImageKinds.has(imageKind))return null;
@@ -33,7 +34,9 @@ export function mediaAnnotationsMap(rows){
   for(const row of rows||[]){
     let festivalIds=[];
     try{const parsed=JSON.parse(row.festivalIds||'[]');if(Array.isArray(parsed))festivalIds=parsed;}catch{}
-    map[row.path]={path:row.path,imageKind:row.imageKind||'',photoTone:row.photoTone||'',title:row.title||'',festivalIds,note:row.note||'',updatedAt:Number(row.updatedAt)||0};
+    const path=mediaIdentity(row.path);
+    if(Object.hasOwn(map,path)&&(map[path].updatedAt>Number(row.updatedAt)||map[path].updatedAt===Number(row.updatedAt)&&row.path!==path))continue;
+    map[path]={path,imageKind:row.imageKind||'',photoTone:row.photoTone||'',title:row.title||'',festivalIds,note:row.note||'',updatedAt:Number(row.updatedAt)||0};
   }
   return map;
 }

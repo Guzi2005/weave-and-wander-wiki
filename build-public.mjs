@@ -27,7 +27,7 @@ import {collectionStats,loadLibraryAssets} from './lib/library-assets.mjs';
 import {collectReferenced,findBrokenRefs,mirrorFilter} from './lib/versioned-mirror.mjs';
 import { readFile, writeFile, mkdir, copyFile, readdir, rm, cp, stat, access } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import {digest,publishStatic} from './lib/public-static.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -44,16 +44,17 @@ const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.j
 const PART_SIZE = 20 * 1024 * 1024;
 const SITE_ORIGIN = 'https://ww-wiki.fluorescentmice.fun';
 async function computePublicVersion() {
-  let sha = 'dev';
-  try {
-    sha = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}).trim() || 'dev';
-  } catch {}
-  const hash = createHash('sha256');
-  for (const rel of ['public/app.js', 'public/styles.css', 'public/player-pages.js', 'public/research.js', 'public/atlas.js', 'public/library/article-reading.css', 'public/library/site-navigation.css', 'public/library/global-search.js', 'public/library/home-wander.js']) {
-    try { hash.update(await readFile(path.join(root, rel))); } catch {}
+  // Rotate the module mirror on code changes, not on unrelated Git commits.
+  const hash=createHash('sha256');
+  const files=(await readdir(source,{recursive:true})).filter(f=>/\.(?:m?js|css)$/i.test(f)&&
+    !/^(?:media|assets)[\\/]/.test(f)).sort();
+  for(const f of files){
+    hash.update(f.replaceAll('\\','/')+'\0').update(digest(await readFile(path.join(source,f))));
   }
-  hash.update(String(db.records?.length || 0));
-  return `wiki-${sha}-${hash.digest('hex').slice(0, 8)}`;
+  for(const f of ['build-public.mjs','lib/bundle-public.mjs','lib/versioned-mirror.mjs','package-lock.json']){
+    hash.update(digest(await readFile(path.join(root,f))));
+  }
+  return 'wiki-'+hash.digest('hex').slice(0,20);
 }
 const PUBLIC_VERSION = await computePublicVersion();
 const chunkedAssets = {};
@@ -117,7 +118,7 @@ const avatarBytes = await readFile(avatarFile);
 if (avatarBytes.length > PART_SIZE) {
   const count = Math.ceil(avatarBytes.length / PART_SIZE);
   for (let i = 0; i < count; i++) await writeFile(`${avatarFile}.part${i}`, avatarBytes.subarray(i * PART_SIZE, (i + 1) * PART_SIZE));
-  chunkedAssets[avatarPath] = {count, size:avatarBytes.length, type:'application/octet-stream'};
+  chunkedAssets[avatarPath] = {count, sha256:digest(avatarBytes), size:avatarBytes.length, type:'application/octet-stream'};
   await rm(avatarFile);
 }
 // A new module path invalidates browsers' cached library dependency graph.
@@ -186,7 +187,7 @@ for (const name of ['bench', ...modelNames]) {
     else {
       const count = Math.ceil(bytes.length / PART_SIZE);
       for (let i = 0; i < count; i++) await writeFile(`${target}.part${i}`, bytes.subarray(i * PART_SIZE, (i + 1) * PART_SIZE));
-      chunkedAssets[`/assets/models/${name}.glb`] = {count, size:bytes.length, type:'model/gltf-binary'};
+      chunkedAssets[`/assets/models/${name}.glb`] = {count, sha256:digest(bytes), size:bytes.length, type:'model/gltf-binary'};
     }
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
@@ -202,13 +203,14 @@ const nodeManifestPath=path.join(output,'assets/node-styles/manifest.json');
 const nodeManifest=JSON.parse(await readFile(nodeManifestPath,'utf8'));
 for (const entry of libraryAssets.nodes) {
   const original=entry.image;
-  entry.image=original.replace(/\.png$/,`-${PUBLIC_VERSION}.png`);
+  entry.image=original.replace(/\.png$/,'-ww-'+digest(await readFile(path.join(source,original))).slice(0,24)+'.png');
   await copyFile(path.join(source,original.slice(1)),path.join(output,entry.image.slice(1)));
   nodeManifest.entries.find(node=>node.id===entry.id).image=entry.image;
 }
 await writeFile(nodeManifestPath,JSON.stringify(nodeManifest));
 const sourceRecords=[...db.records,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
-const publicMediaPath=/^\/(?:library\/book-covers\/(?:textiles\/)?[A-Za-z0-9_-]+\.webp|(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:4dculture|limis|black-silk\/plates|rahvaroivas|buryat|eyewear|brooklyn-museum|australian-museum|fit|searchculture|uyghur-print)\/)?|media\/)[A-Za-z0-9._-]+)$/;
+const publicMediaPath=/^\/(?:library\/book-covers\/(?:textiles\/)?[A-Za-z0-9_-]+\.(?:webp|jpg)|(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:4dculture|limis|black-silk\/plates|rahvaroivas|buryat|eyewear|brooklyn-museum|australian-museum|fit|searchculture|uyghur-print)\/)?|media\/)[A-Za-z0-9._-]+)$/;
+const mediaDigests=new Map();
 const mediaPaths = sourceRecords.flatMap(record => (record.media || []).map(media => media.path).filter(p => publicMediaPath.test(p)));
 const researchResources = db.researchResources || [];
 for (const resource of researchResources) {
@@ -229,6 +231,7 @@ for (const mediaPath of new Set(mediaPaths)) {
   const relative=mediaPath.slice(1),from=path.join(source,relative),to=path.join(output,relative);
   await mkdir(path.dirname(to),{recursive:true});
   await copyFile(from,to);
+  mediaDigests.set(mediaPath,digest(await readFile(to)));
 }
 // 守卫：记录引用了实际存在的媒体文件，却不在公开白名单里，会在线上渲染成空占位符。
 // 这类遗漏只能靠肉眼发现，直接让构建失败。
@@ -265,7 +268,7 @@ const publicRecords = sourceRecords.map(r => ({
     pages:r.source?.pages,contents_url:r.source?.contents_url,
     place:r.source?.place || null,url:r.source?.url || null,license:r.source?.license || null},
   media:(r.media || []).filter(m => publicMediaPath.test(m.path))
-    .map(m => ({path:m.path, role:m.role, title:m.title, label:m.label, originalUrl:m.originalUrl, passage:m.passage, width:m.width, height:m.height, focus:m.focus || {x:50,y:50}})),
+    .map(m => ({path:m.path, sha256:mediaDigests.get(m.path), role:m.role, title:m.title, label:m.label, originalUrl:m.originalUrl, passage:m.passage, width:m.width, height:m.height, focus:m.focus || {x:50,y:50}})),
   revision:r.revision, created_at:r.created_at, updated_at:r.updated_at,
 }));
 const publicQuestions = db.questions.filter(q => q.status === 'approved' &&
@@ -404,7 +407,7 @@ export default {async fetch(request,env){
  if(url.pathname.startsWith('/api/'))return json({error:'未知的 API 路径'},404);
  const chunked=Object.hasOwn(CHUNKED_ASSETS,url.pathname)?CHUNKED_ASSETS[url.pathname]:null;
  if(chunked){
-   const headers={'Content-Type':chunked.type,'Content-Length':String(chunked.size),'Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'};
+   const headers={'Content-Type':chunked.type,'Content-Length':String(chunked.size),'Cache-Control':'public, max-age=0, must-revalidate','X-Content-Type-Options':'nosniff'};
    if(request.method==='HEAD')return new Response(null,{headers});
    let index=0,reader=null;
      const stream=new ReadableStream({async pull(controller){
@@ -458,27 +461,13 @@ await writeFile(path.join(output, '_headers'), [
   '  Cache-Control: public, max-age=0, must-revalidate',
   '/library/boot.js',
   '  Cache-Control: public, max-age=0, must-revalidate',
-  '/wiki.bundle.css',
-  '  Cache-Control: public, max-age=31536000, immutable',
-  '/article-reading.bundle.css',
-  '  Cache-Control: public, max-age=31536000, immutable',
-  '/*.bundle.js',
-  '  Cache-Control: public, max-age=31536000, immutable',
-  `/${versionedLibrary}/*`,
-  '  Cache-Control: public, max-age=31536000, immutable',
-  '/library/article-fonts/*',
-  '  Cache-Control: public, max-age=31536000, immutable',
-  '/vendor/*',
-  '  Cache-Control: public, max-age=31536000, immutable',
-  '/assets/models/*',
-  '  Cache-Control: public, max-age=604800',
-  '/assets/patterns/*',
-  '  Cache-Control: public, max-age=604800',
-  '/assets/research/*',
-  '  Cache-Control: public, max-age=604800',
-  '/assets/guide/*',
-  '  Cache-Control: public, max-age=604800',
+  // Revalidate stable URLs when the browser cannot use hashed cache keys.
+  ...['/static-cache.js','/static-hashes.json','/register-cache.js','/*.bundle.js','/*.bundle.css',
+    '/vendor/*','/assets/*','/experience/*','/media/*'].flatMap(route=>[
+      route,'  Cache-Control: public, max-age=0, must-revalidate'
+    ]),
   '',
 ].join('\n'));
 await bundlePublicPages(output, versionedLibrary);
+await publishStatic(output,chunkedAssets,versionedLibrary);
 console.log(`Public build (${PUBLIC_VERSION}): ${publicRecords.length} records, ${publicQuestions.length} approved questions, ${modelNames.size} models; curated source images included.`);

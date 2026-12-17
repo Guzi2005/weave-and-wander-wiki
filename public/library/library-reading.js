@@ -1,3 +1,4 @@
+import {sameMedia} from './media-identity.js';
 import {ethnicResearchHTML} from './ethnic-research.js';
 import {withResearchPresets} from './research-presets.js';
 import {bookSubjects} from './book-subjects.js';
@@ -15,7 +16,7 @@ export function createLibraryReading(store,knowledge){
   const image = record => {
     const path = cover(record);
     if (!path) return '<span class="lr-file-cover">资料</span>';
-    const entry = record.media?.find(media => media.path === path);
+    const entry = record.media?.find(media => sameMedia(media.path,path));
     const size = Number.isSafeInteger(entry?.width) && Number.isSafeInteger(entry?.height)
       ? ` width="${entry.width}" height="${entry.height}"` : '';
     return `<img loading="lazy" src="${esc(path)}" alt="${esc(record.title)}"${size}>`;

@@ -1,3 +1,4 @@
+import {mediaIdentity,sameMedia} from './media-identity.js';
 import {catalogText} from './catalog-type.js';
 import {imageNavigation,stampView} from './stamps/pages.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -16,7 +17,7 @@ function collectedImage(record,entry,index){
   if(!entry.path)return false;
   const tagged=entry.category==='图像' || entry.tagIds?.includes(imageTag) || ['image','plate','scan'].includes(entry.role);
   if(!tagged && entry.role && entry.role!=='source')return false;
-  const upload=record._files?.find(file=>file.path===entry.path);
+  const upload=record._files?.find(file=>sameMedia(file.path,entry.path));
   const mime=upload?.type||entry.type||'';
   const filename=upload?.name||entry.path.split(/[?#]/)[0];
   const imageFile=/\.(?:avif|apng|png|jpe?g|jfif|webp|gif|svg|bmp|ico)$/i.test(filename);
@@ -31,7 +32,7 @@ function collectedImage(record,entry,index){
 export const hasSourceImages=record=>record?.media?.some((entry,index)=>collectedImage(record,entry,index));
 
 export function mediaKey(record,entry){
-  return record._files?.find(file=>file.path===entry.path)?.id||entry.path;
+  return record._files?.find(file=>sameMedia(file.path,entry.path))?.id||mediaIdentity(entry.path);
 }
 export function recordImages(records,annotations={}){
   const byPath=new Map();
@@ -41,12 +42,12 @@ export function recordImages(records,annotations={}){
       const media=mediaKey(record,entry);
       // A single-image catalogue record owns its gallery link even when a garment also displays the photo.
       const plate=record.category==='图像' && entries.length===1;
-      if(byPath.has(entry.path) && (!plate || byPath.get(entry.path).plate))continue;
+      if(byPath.has(mediaIdentity(entry.path)) && (!plate || byPath.get(mediaIdentity(entry.path)).plate))continue;
       const href='#/asset/'+encodeURIComponent(record.id);
       const baseTitle=plate?record.title:entry.title || (entries.length>1 && entry.label ? entry.label : record.title);
       const source=record.source?.site==='Pinterest'?'pinterest':record.source?.site_id || 'records';
-      const meta=classifyImage({record,entry,source,path:entry.path,title:baseTitle,label:entry.label,annotation:annotations[entry.path]});
-      byPath.set(entry.path,{plate,cover:entry.path,title:meta.titleOverride||baseTitle,recordId:record.id,recordTitle:record.title,
+      const meta=classifyImage({record,entry,source,path:entry.path,title:baseTitle,label:entry.label,annotation:annotations[mediaIdentity(entry.path)]});
+      byPath.set(mediaIdentity(entry.path),{plate,cover:entry.path,title:meta.titleOverride||baseTitle,recordId:record.id,recordTitle:record.title,
         width:entry.width,height:entry.height,source,imageKind:meta.imageKind,photoTone:meta.photoTone,
         festivalIds:meta.festivalIds,note:meta.note,annotated:meta.annotated,
         href:plate?href:href+'?media='+encodeURIComponent(media)});
@@ -58,7 +59,7 @@ export function exhibitionImages(resources,annotations={}){
   return resources.flatMap(resource=>{
     const imageRow=(path,label)=>{
       const baseTitle=resource.title+' · '+label;
-      const meta=classifyImage({source:'exhibitions',path,title:baseTitle,label,annotation:annotations[path]});
+      const meta=classifyImage({source:'exhibitions',path,title:baseTitle,label,annotation:annotations[mediaIdentity(path)]});
       return {cover:path,title:meta.titleOverride||baseTitle,source:'exhibitions',
         imageKind:meta.imageKind,photoTone:meta.photoTone,festivalIds:meta.festivalIds,note:meta.note,annotated:meta.annotated,
         href:researchEntryHref(resource)+'?photo='+encodeURIComponent(path)};
@@ -73,7 +74,7 @@ export function heritageImages(photos,entries,annotations={}){
     for(const [i,photo] of (photos[entry.id]||[]).entries()){
       const path='/assets/ich-photos/images/'+photo.id+'.webp';
       const baseTitle=(entry.titleZh||entry.title)+' · '+(i+1);
-      const meta=classifyImage({source:'unesco',path,title:baseTitle,annotation:annotations[path]});
+      const meta=classifyImage({source:'unesco',path,title:baseTitle,annotation:annotations[mediaIdentity(path)]});
       rows.push({cover:path,title:meta.titleOverride||baseTitle,
         source:'unesco',imageKind:meta.imageKind,photoTone:meta.photoTone,festivalIds:meta.festivalIds,note:meta.note,annotated:meta.annotated,
         href:'#/research/techniques/element/'+encodeURIComponent(entry.id)+'?photo='+encodeURIComponent(photo.id)});
@@ -94,8 +95,8 @@ export function loadHeritageImages(){
 function unique(rows){
   const seen=new Set();
   return rows.filter(row=>{
-    if(seen.has(row.cover))return false;
-    seen.add(row.cover);return true;
+    if(seen.has(mediaIdentity(row.cover)))return false;
+    seen.add(mediaIdentity(row.cover));return true;
   });
 }
 const KIND_FILTERS=[
@@ -124,7 +125,7 @@ function galleryHref(source,kind='',page=1){
 function applyAnnotations(rows,annotations){
   if(!annotations||!Object.keys(annotations).length)return rows;
   return rows.map(row=>{
-    const ann=annotations[row.cover];
+    const ann=annotations[mediaIdentity(row.cover)];
     if(!ann)return row;
     const meta=classifyImage({source:row.source,path:row.cover,title:row.title,annotation:ann});
     return {...row,title:meta.titleOverride||row.title,imageKind:meta.imageKind,photoTone:meta.photoTone,

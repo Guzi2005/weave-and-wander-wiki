@@ -1,3 +1,4 @@
+import {mediaIdentity,sameMedia,sameIllustration} from './media-identity.js';
 import {knotEditors} from './knot-page.js';
 import {sourceStyles} from './source-styles.js';
 import {lhasaHatDefaults} from './lhasa-hat.js';
@@ -223,7 +224,7 @@ export function createAssetPreview(data){
   const stopViewers=()=>{restoreModel();serial++;viewer?.cleanup();viewer=null;stopImageView?.();stopImageView=null;globalThis.document?.documentElement.classList.remove('has-media-lightbox');};
   const cleanup=()=>{stopViewers();events?.abort();events=null;};
   function card(item){
-    const cover = item.record?.media?.find(entry => entry.path === item.cover);
+    const cover = item.record?.media?.find(entry => sameMedia(entry.path,item.cover));
     const size = Number.isSafeInteger(cover?.width) && Number.isSafeInteger(cover?.height)
       ? `width="${cover.width}" height="${cover.height}"` : '';
     // 节点样式与纹样页签下每张卡片同属一类，左下角类型角标只是重复信息。
@@ -284,7 +285,7 @@ export function createAssetPreview(data){
     if(!entry || record?.category==='图像')return null;
     for(const id of record?.related_ids||[]){
       const plate=(byId.get(id)||byId.get('images-'+id))?.record;
-      if(plate?.category==='图像' && plate.media?.some(image=>image.path===entry.path))return plate;
+      if(plate?.category==='图像' && plate.media?.some(image=>sameIllustration(image,entry)))return plate;
     }
     return null;
   }
@@ -295,16 +296,17 @@ export function createAssetPreview(data){
       const plate=(byId.get(id)||byId.get('images-'+id))?.record;
       if(plate?.category!=='图像')continue;
       const entry=plateImage(plate);
-      if(entry && !pictures.has(entry.path))pictures.set(entry.path,{plate,entry});
+      if(entry && !pictures.has(mediaIdentity(entry.path)))pictures.set(mediaIdentity(entry.path),{plate,entry});
     }
     if(!pictures.size)return item;
     // Some early catalogue entries also carry a local copy of the plate.
     // Retain that copy on disk and its saved URL, but show the cited image once.
     const attachments=[];
     for(const entry of item.record.media||[]){
-      const picture=pictures.get(entry.path);
+      const picture=pictures.get(mediaIdentity(entry.path))||
+        (entry.sha256&&[...pictures.values()].find(p=>sameIllustration(p.entry,entry)));
       if(!picture){attachments.push(entry);continue;}
-      picture.selected=selectedMedia===mediaKey(item.record,entry);
+      picture.selected=sameMedia(selectedMedia,mediaKey(item.record,entry));
       if(entry.label && entry.label!==picture.entry.label)picture.note=entry.label;
     }
     return {...item,kind:item.kind==='images'&&!attachments.length?'files':item.kind,
@@ -316,7 +318,7 @@ export function createAssetPreview(data){
     return `<section class="ap-detail-section ap-illustrations" data-ai-section="${escape(item.record.id)}:illustrations"><h2>图像</h2><div class="ap-illustration-grid">${figures.join('')}</div></section>`;
   }
   function mediaCaption(item, entry) {
-    if (item.kind === 'books' && entry?.path === media(item)[0]?.path) return item.record?.editedCover ? item.record.coverNote : bibliography[canonicalBookId(item.id)]?.coverNote || item.record?.coverNote || '';
+    if (item.kind === 'books' && sameMedia(entry?.path,media(item)[0]?.path)) return item.record?.editedCover ? item.record.coverNote : bibliography[canonicalBookId(item.id)]?.coverNote || item.record?.coverNote || '';
     const label = entry?.label?.trim() ?? '';
     const title = item.record?.title || item.title;
     if (item.record?.category==='纹样' && item.record.place) {
@@ -915,7 +917,7 @@ export function createAssetPreview(data){
     beretParameters=current.entry?.id==='lhasa-black-hat'?{...lhasaHatDefaults}:{...beretDefaults,...(current.entry?.id==='doctorate'?doctoratePreset.parameters:{})};beretModel=null;
     mediaIndex=0;mode=['images','books','motifs'].includes(current.kind)?'images':current.kind==='drawings'?'drawing':current.asset?'model':'image';
     if(params.has('media') && current.record){
-      const index=(current.record.media||[]).findIndex(entry=>mediaKey(current.record,entry)===params.get('media'));
+      const index=(current.record.media||[]).findIndex(entry=>sameMedia(mediaKey(current.record,entry),params.get('media')));
       if(index!==-1){mediaIndex=index;mode='images';}
     }
     return detailWithReferences(current,params);
@@ -1148,7 +1150,7 @@ export function createAssetPreview(data){
         const feedback=button.parentElement.querySelector('[data-shelf-feedback]');
         try{
           const shelf=createShelf();
-          const existing=shelf.list().find(row=>row.payload?.schema==='ww-wiki-image'&&row.payload.path===path);
+          const existing=shelf.list().find(row=>row.payload?.schema==='ww-wiki-image'&&sameMedia(row.payload.path,path));
           const caption=path!==selectedFile(current)?displayed.alt:mode==='images'?mediaCaption(current,media(current)[mediaIndex]):'';
           shelf.put({id:existing?.id,kind:'drawing',name:[current.title,caption].filter(Boolean).join(' · ').slice(0,100),payload:{schema:'ww-wiki-image',path}});
           feedback.textContent='已添加至抽屉';

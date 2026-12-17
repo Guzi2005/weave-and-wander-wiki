@@ -1,3 +1,4 @@
+import {mediaIdentity} from './media-identity.js';
 export const IMAGE_KINDS = {
   photo: '照片',
   pattern: '纹样',
@@ -23,7 +24,7 @@ const LSYI_MONO_PHOTO_PAGES = new Set([14, 27, 37, 41, 45, 58, 62, 68]);
 
 export function normalizeAnnotation(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const path = typeof raw.path === 'string' ? raw.path.trim() : '';
+  const path = typeof raw.path === 'string' ? mediaIdentity(raw.path.trim()) : '';
   if (!path || path.length > 512) return null;
   const imageKind = Object.hasOwn(IMAGE_KINDS, raw.imageKind) ? raw.imageKind : '';
   const photoTone = imageKind === 'photo' && Object.hasOwn(PHOTO_TONES, raw.photoTone) ? raw.photoTone : '';
