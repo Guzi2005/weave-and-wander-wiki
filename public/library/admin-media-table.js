@@ -227,7 +227,7 @@ export function mountAdminMediaTable({container, api, notice, onCount}) {
     const closeBtn = el('button', {type: 'button', class: 'btn btn-quiet', text: '关闭'});
     closeBtn.onclick = () => lightbox.close();
     const path=el('p',{class:'media-preview-path',text:row.cover});
-    const edit=el('button',{type:'button',class:'btn btn-quiet',text:'裁切抠图并下载'});
+    const edit=el('button',{type:'button',class:'btn btn-quiet',text:'编辑图片并下载'});
     edit.onclick=async()=>{
       const {editImage}=await import('./image-tools.js');
       editImage(row.cover,file=>{

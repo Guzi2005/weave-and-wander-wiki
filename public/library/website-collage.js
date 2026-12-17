@@ -259,7 +259,7 @@ export function websiteCollage(el,entry,row,editable,api){
       toolbar.append(backgroundEditor(el,chosen.background,color=>{
         chosen.background=color;applyBackground(tile,chosen);
       }));
-      toolbar.append(button('裁切与抠图','裁切与抠图',async()=>{
+      toolbar.append(button('编辑图片','编辑图片',async()=>{
         const {editImage}=await import('./image-tools.js');
         const index=selected;
         editImage(draft.images[index].src,async file=>{

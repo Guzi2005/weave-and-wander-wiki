@@ -607,7 +607,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     aliases.open=!!inputs.names.value;
     const image=el('img',{class:'research-detail-cover',alt:'封面预览'});
     const pick=el('button',{type:'button'}),remove=el('button',{type:'button',text:'移除'});
-    const tools=el('button',{type:'button',text:'裁切与抠图'});
+    const tools=el('button',{type:'button',text:'编辑图片'});
     tools.onclick=async()=>{const {editImage}=await import('./library/image-tools.js');editImage(image.src,choose,status);};
     upload.hidden=true;
     const media=el('div',{class:'draft-media',tabindex:0},[image,upload,pick,tools,remove,el('details',{},[el('summary',{text:'图片路径'}),field('cover')])]);

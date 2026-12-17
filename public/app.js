@@ -286,7 +286,7 @@ function renderIntake() {
   const notesInput = el('textarea', { id: 'i-notes', placeholder: '随手记：来源线索、可见内容、待办…' });
   const msg = el('span', { class: 'form-msg', role: 'status' });
   const submitBtn = el('button', { class: 'btn', type: 'button', text: '收录' });
-  const tools=el('button',{class:'btn btn-quiet',type:'button',text:'裁切与抠图'});
+  const tools=el('button',{class:'btn btn-quiet',type:'button',text:'编辑图片'});
   tools.hidden=true;
   fileInput.onchange=()=>{tools.hidden=!fileInput.files.length||fileInput.files[0].type==='image/gif';};
   tools.onclick=async()=>{

@@ -38,7 +38,7 @@ export function editComposition(el,entry,row,save){
   }
   const modes=['排版','描轮廓'].map((text,i)=>button(bar,text,()=>{cut=!!i;resetView()}));
   const layers=['标志',entry.nonArchitectural?'主图':'建筑'].map((text,i)=>button(bar,text,()=>{layer=i;resetView()}));
-  const tools=button(bar,'裁切与抠图',async()=>{
+  const tools=button(bar,'编辑图片',async()=>{
     const {editImage}=await import('./image-tools.js');
     const i=layer;
     editImage(state.processed[i]||sources[i],(file,ratio)=>{

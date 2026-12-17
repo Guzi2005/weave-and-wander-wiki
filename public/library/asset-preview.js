@@ -361,21 +361,27 @@ export function createAssetPreview(data){
     const catalog=item.record.mapCatalog;
     const entry=bibliography[canonicalBookId(item.id)];
     const {main,print,extra,notes,credits}=bookMetadata(item.record,entry);
+    const institutions=[...websites.values()].filter(org=>org.kind==='institutions');
+    const credited=new Map();
+    for(const org of institutions){
+      for(const name of [org.title,...(org.names||[]).map(n=>n.text)]){
+        if(credits.has(name))credited.set(name,org);
+      }
+    }
     const row=([label,value])=>{
-      const text=Array.isArray(value)&&value.length>1
-        ? value.map((name,i)=>`<span class="ap-book-credit">${escape(name)}${i<value.length-1?'；':''}</span>`).join('')
+      const text=Array.isArray(value)
+        ? value.map(name=>credited.has(name)?institutionReference(credited.get(name),'',true):`<span class="ap-book-credit">${escape(name)}</span>`).join('；')
         : escape(value);
       return `<dt>${escape(label)}</dt><dd>${text}</dd>`;
     };
     const rows=main.map(row),detailRows=print.map(row);
     for(const keyword of bookKeywords(item.record))rows.push(row([keyword==='教科书'?'图书形式':'主题词',keyword]));
     if(/^https:\/\//.test(item.record.catalogUrl||''))rows.push('<dt>著录出处</dt><dd><a href="'+escape(item.record.catalogUrl)+'" target="_blank" rel="noreferrer">查看书目来源</a></dd>');
-    for(const org of websites.values()){
-      if(org.kind!=='institutions')continue;
+    const linked=new Set(credited.values());
+    for(const org of institutions){
       const explicit=[catalog?.org?.id,item.record.source?.site_id].includes(org.id);
-      if(explicit||credits.has(org.title)||org.names?.some(n=>credits.has(n.text))){
-        rows.push('<dt>关联机构</dt><dd>'+institutionReference(org,'',true)+'</dd>'+institutionReference(org,'关联机构'));
-      }
+      if(linked.has(org))rows.push(institutionReference(org,'关联机构'));
+      else if(explicit)rows.push('<dt>关联机构</dt><dd>'+institutionReference(org,'',true)+'</dd>'+institutionReference(org,'关联机构'));
     }
     if(catalog){
       rows.push(`<dt>相关地图</dt><dd><a href="${escape(catalog.mapHref)}">${escape(item.record.place)}地图版本</a></dd>`);

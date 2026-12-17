@@ -87,7 +87,7 @@ export function websiteCard(el,entry,href,row,editable,api){
     }
     actions.append(backgroundEditor(el,draft.background,value=>{draft.background=value;update();}));
     button('换图',()=>picker.click());
-    button('裁切与抠图',async()=>{
+    button('编辑图片',async()=>{
       const {editImage}=await import('./image-tools.js');
       editImage(draft.src,choose,status);
     });

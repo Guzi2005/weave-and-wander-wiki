@@ -1,0 +1,75 @@
+import {cutPixels} from './cutout.js';
+import {refineAlpha} from './matte.js';
+
+export function surface(width,height){
+  const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(width));
+  c.height=Math.max(1,Math.round(height));
+  return c;
+}
+
+export function layer(img,name,frame){
+  const scale=Math.min(frame.w/img.naturalWidth,frame.h/img.naturalHeight);
+  return {img,name,x:frame.x+frame.w/2,y:frame.y+frame.h/2,scale,opacity:100,visible:true,ops:[],tone:{}};
+}
+
+export function bounds(l){
+  const w=l.img.naturalWidth*l.scale,h=l.img.naturalHeight*l.scale;
+  return {x:l.x-w/2,y:l.y-h/2,w,h};
+}
+
+export function tonePixels(p,{brightness=0,contrast=0,saturation=0,warmth=0,highlights=0,shadows=0}){
+  const gain=2**(contrast/80), sat=1+saturation/100;
+  for(let i=0;i<p.length;i+=4){
+    if(!p[i+3])continue;
+    const y=.2126*p[i]+.7152*p[i+1]+.0722*p[i+2], t=y/255;
+    const level=(y-128)*gain+128+brightness+highlights*t*t+shadows*(1-t)*(1-t);
+    for(let c=0;c<3;c++)p[i+c]=level+(p[i+c]-y)*sat*gain+(1-c)*warmth*.65;
+  }
+}
+
+export function renderLayer(l,limit){
+  const {naturalWidth:w,naturalHeight:h}=l.img,k=Math.min(1,limit/Math.max(w,h));
+  const c=surface(w*k,h*k),ctx=c.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(l.img,0,0,c.width,c.height);
+  for(const op of l.ops){
+    if(op.mask){
+      const pixels=ctx.getImageData(0,0,c.width,c.height);
+      ctx.clearRect(0,0,c.width,c.height);
+      ctx.drawImage(op.mask,0,0,c.width,c.height);
+      const guide=ctx.getImageData(0,0,c.width,c.height);
+      refineAlpha(pixels.data,guide.data,c.width,c.height,Math.max(2,Math.round(Math.max(c.width,c.height)/180)));
+      ctx.putImageData(pixels,0,0);
+    }else{
+      const pixels=ctx.getImageData(0,0,c.width,c.height);
+      const seed=op.point?.map((v,i)=>Math.floor(v*((i?c.height:c.width)-1)));
+      pixels.data.set(cutPixels(pixels,{...op,seed}));
+      ctx.putImageData(pixels,0,0);
+    }
+  }
+  if(Object.values(l.tone).some(Boolean)){
+    const pixels=ctx.getImageData(0,0,c.width,c.height);
+    tonePixels(pixels.data,l.tone);
+    ctx.putImageData(pixels,0,0);
+  }
+  return c;
+}
+
+export function composite(canvas,{layers,frame},limit,getLayer){
+  const k=Math.min(1,limit/Math.max(frame.w,frame.h));
+  canvas.width=Math.max(1,Math.round(frame.w*k));
+  canvas.height=Math.max(1,Math.round(frame.h*k));
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.setTransform(canvas.width/frame.w,0,0,canvas.height/frame.h,0,0);
+  ctx.imageSmoothingQuality='high';
+  for(const l of layers){
+    if(!l.visible||!l.opacity)continue;
+    const b=bounds(l);
+    ctx.globalAlpha=l.opacity/100;
+    const source=getLayer(l);
+    ctx.drawImage(source,b.x-frame.x,b.y-frame.y,b.w,b.h);
+  }
+  ctx.resetTransform();
+  ctx.globalAlpha=1;
+  return ctx;
+}
