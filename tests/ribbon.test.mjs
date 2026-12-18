@@ -32,6 +32,31 @@ test('织带 · 六个编号各自打开一份配方，保留织带目录、地�
   }
 });
 
+test('织带 · 正文脚注定位文末对应资料，重复引用共用一项',()=>{
+  const notes=[],targets=new Map(),external=[];
+  let focused,scrolled;
+  const el=(tag,attrs,children=[])=>{
+    const node={append(){},querySelector:key=>targets.get(key),
+      focus(){focused=this},scrollIntoView(){scrolled=this}};
+    if(attrs.class==='ribbon-cite')notes.push(node);
+    if(attrs.href?.startsWith('https:'))external.push(node);
+    if(tag==='li'&&attrs.id){
+      assert.equal(attrs.tabindex,-1);
+      assert.ok(external.includes(children[0]));
+      targets.set('#'+attrs.id,node);
+    }
+    return node;
+  };
+  ribbonPage(el,techniques.find(t=>t.id==='belarus-ribbons'));
+  assert.equal(external.length,2);
+  assert.equal(notes.length,3);
+  for(const [i,n] of [1,1,2].entries()){
+    notes[i].onclick();
+    assert.equal(scrolled,targets.get('#belarus-ribbons-source-'+n));
+    assert.equal(focused,scrolled);
+  }
+});
+
 test('织带 · 上下拼接、替换、调整层序和移除互不改写原配方',()=>{
   const initial=ribbonPreset('03');
   const top=changeRow(initial,0,'above','02');

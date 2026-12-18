@@ -119,6 +119,9 @@
 
 .ich-page.ribbon-article{max-width:56rem}
 .ribbon-article p{line-height:1.9;margin:.6em 0}
+.ribbon-article .ribbon-cite{padding:0;border:0;background:none;color:var(--indigo);font:inherit;cursor:pointer;text-decoration:none}
+.ribbon-article .ribbon-cite:hover{color:var(--indigo-deep);background:var(--paper-deep)}
+.ribbon-article .ich-sources li:focus{background:var(--paper-deep);outline:3px solid var(--paper-deep)}
 .ribbon-article .ribbon-plate{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1rem;max-width:none;padding:0;list-style:none}
 .ribbon-article .ribbon-plate a{display:grid;gap:.6rem;justify-items:center;color:var(--ink);font:1rem var(--mono);text-decoration:none}
 .ribbon-article .ribbon-plate img{width:100%;height:auto;aspect-ratio:1;border-radius:50%;object-fit:cover}
