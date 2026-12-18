@@ -65,6 +65,18 @@ export function collarProfile(model,spine,includeWaist=false){
       }
     }
   }
+  // Bridge the shirt slit and leave room for the moving gathers on either side.
+  if(!includeWaist&&meshes.some(mesh=>mesh.name==='UkrShirt')){
+    const span=4;
+    for(let m=0;m<=slices;m++){
+      const base=m*sectors;
+      const rim=Math.max(samples[base+sectors-span],samples[base+span]);
+      for(let i=-span;i<=span;i++){
+        const k=base+(i+sectors)%sectors;
+        samples[k]=Math.max(samples[k],rim)+.003;
+      }
+    }
+  }
   return (angle,y)=>{
     const fy=clamp((y-low)/(high-low)*slices,0,slices),y0=Math.floor(fy),y1=Math.min(y0+1,slices);
     const fa=((angle/tau%1)+1)%1*sectors,a0=Math.floor(fa)%sectors,a1=(a0+1)%sectors;

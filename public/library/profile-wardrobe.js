@@ -69,7 +69,7 @@ const PALETTES = {
   textile: ['#f7f2e4', '#33303c', '#485d89', '#31756d', '#ac4948', '#c99c52'],
 };
 
-const OUTFIT_CHOICES = {
+export const OUTFIT_CHOICES = {
   top: [
     ['default', '默认上衣'],
     ['mosuo', '摩梭上衣'],
@@ -228,7 +228,7 @@ function rebindToHost(mesh, hostBones) {
   }
 }
 
-export function createProfileModelRig(model, { invalidate = () => {}, onError = () => {} } = {}) {
+export function createProfileModelRig(model, { clearNeckline = false, invalidate = () => {}, onError = () => {} } = {}) {
   const appearance = createAvatarAppearance(model, () => {});
   const hostBones = collectHostBones(model);
   const wardrobeGroup = new T.Group();
@@ -444,7 +444,8 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
       for (const [name, asset] of loaded) {
         for (const part of asset.groups[slot]) {
           const sock = name==='ukrainian_ensemble' && /^(WhiteSockInstep|UkrStockings)/.test(part.mesh.name);
-          part.mesh.visible = name === active && !forcedOff && part.visible && !(sock && desired.sockLength && desired.sockLength!=='default');
+          const neckTrim = clearNeckline && name==='ukrainian_ensemble' && /^Ukr(?:NeckBow|Beads)/.test(part.mesh.name);
+          part.mesh.visible = name === active && !forcedOff && !neckTrim && part.visible && !(sock && desired.sockLength && desired.sockLength!=='default');
           if (part.mesh.visible) for (const dye of part.dyed) dye.apply(sock ? desired.sockColor : desired[slot + 'Color']);
         }
       }
@@ -458,6 +459,8 @@ export function createProfileModelRig(model, { invalidate = () => {}, onError = 
     const customSock = desired.sockLength && desired.sockLength !== 'default';
     for (const s of nativeSocks) s.mesh.visible = desired.shoes!=='pastlad' && !customSock && !trousers && s.visible;
     socks.update(desired.shoes==='pastlad'?'none':customSock ? desired.sockLength : 'none', desired.sockColor, trousers && desired.shoes!=='pastlad', desired.skinColor);
+    // Sample the collar after asynchronous garment swaps have updated visibility.
+    nodeAccessories.fitWorkshopNecklace(loaded.has(fileFor('top',desired.top)));
     cloth?.fit(wardrobeGroup);
     cloth?.advance(0,0,true);
     invalidate();

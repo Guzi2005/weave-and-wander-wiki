@@ -1,3 +1,4 @@
+import {mountWeaveModel} from './weave-fit.js';
 import {canShiftRow} from './weave-model.js';
 import {weaveTitleHTML} from '../../library/word-gloss.js';
 import {readingPasses,rulers} from './weave-read.js';
@@ -62,7 +63,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     <div class="bw-top">
       <button data-bw="styles" title="切换款式"><span data-name></span>${icon('down')}</button>
       ${iconButton('undo','撤销')}${iconButton('redo','重做')}
-      ${button('wear','试戴')}${iconButton('files','导出与导入')}${button('save','存入抽屉')}${iconButton('panel','收起或展开侧栏')}
+      ${button('wear','模特')}${iconButton('files','导出与导入')}${button('save','存入抽屉')}${iconButton('panel','收起或展开侧栏')}
     </div>
     <div class="bw-files" hidden><a href="#/experience/beads">切换到珠串 ${icon('link')}</a>${button('copy','另存为')}${button('png','透明 PNG')}${button('svg','纯色 SVG')}${button('chart','配色图纸')}${button('export','导出配方')}${button('import','导入配方')}<input type="file" hidden accept=".json"></div>
     <main class="bw-main">
@@ -70,6 +71,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
       <div class="bw-stage" tabindex="0" aria-label="珠织画布，点按或拖动珠子编辑，滚轮缩放">
         <svg xmlns="http://www.w3.org/2000/svg"><g data-world></g></svg><canvas></canvas><svg><g data-marks></g><g class="bw-rulers"></g></svg>
       </div>
+      <section class="bw-fit" aria-label="模特试戴" hidden><div class="bw-person"></div><p role="status"></p></section>
       <div class="bw-status">${button('volume','3D')}${button('flat','展开')}${button('read','读图')}${iconButton('wire','查看线迹')}${iconButton('light','切换环境')}${iconButton('minus','缩小')}${button('fit','适应')}${iconButton('plus','放大')}</div>
       <div class="bw-hint" data-help></div>
     </main>
@@ -80,9 +82,16 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
       <span data-unit></span><div class="bw-sequence"></div>
       <div class="bw-line" data-shifts hidden>${button('shift-left','左移半珠')}${button('shift-none','原位')}${button('shift-right','右移半珠')}</div>
       <label>逐珠核对 <output data-step></output><input type="range" min="1" data-cursor></label>
-    </div><div class="bw-tabs">${button('edit','珠色')}${button('shape','结构')}${button('styles','选款')}</div>
+    </div><div class="bw-tabs">${button('edit','珠色')}${button('shape','结构')}${button('styles','选款')}${button('dress','换装')}</div>
       <div class="bw-scroll">
         <section data-page="styles" hidden><div class="bw-thumbs"></div></section>
+        <section data-page="dress" hidden>
+          <div class="bw-line">${button('detail','近景')}${button('whole','全身')}${button('camera','AR 试戴')}</div>
+          <label class="bw-scale">佩戴比例 <output></output><input type="range" min="50" max="180"></label>
+          <div class="bw-fields bw-outfit">
+            ${Object.entries({top:'上衣',bottom:'下装',shoes:'鞋履'}).map(([slot,label])=>`<label>${label}<select data-outfit="${slot}"></select>${icon('down')}</label>`).join('')}
+          </div>
+        </section>
         <details class="bw-reference"><summary>馆藏对照 [1] ${icon('down')}</summary>
           <a href="/assets/research/sylianka/137538.jpg" target="_blank" rel="noopener"><img src="/assets/research/sylianka/137538.jpg" alt="西良卡 1970 年馆藏实物，点击放大"></a>
           <a href="https://museum.mincult.gov.ua/collections/sylyanka-137538" target="_blank" rel="noopener">乌克兰博物馆基金 · 137538 ${icon('link')}</a>
@@ -118,7 +127,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
             ${select('closure','后颈',{chain:'链扣',cord:'绞绳'})}
             <label>绳扣色<input type="color" data-field="metal"></label>${button('tube','管珠用当前色')}
           </div>
-          <label class="bw-tie" hidden>单侧系绳 <output></output>
+          <span data-tie-home hidden></span><label class="bw-tie" hidden>单侧系绳 <output></output>
             <input type="range" min="5" max="40" step="1" aria-label="单侧系绳长度（厘米）">
           </label>
           <div class="bw-line">${button('diamonds','套用四珠边菱格与斜十字')}</div>
@@ -140,7 +149,33 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     if(JSON.stringify(old)===JSON.stringify(snapshot()))return;
     past.push(old);if(past.length>80)past.shift();future.length=0;
   }
+  const outfit={top:'ukrainian',bottom:'ukrainian',shoes:'ukrainian'};
+  const panel=q('.bw-fit'),scale=q('.bw-scale input');
+  let model,full=false,beforeScale;
+  function showModel(show){
+    if(!show){
+      model?.dispose();model=null;
+      if(!q('[data-page=dress]').hidden)page('edit');
+    }
+    panel.hidden=!show;host.classList.toggle('fitting',show);pressed('wear',show);
+    if(show){
+      model??=mountWeaveModel(panel,outfit,()=>({d,full,empty:!g.beads.length}),value=>{
+        const old=snapshot();d.wearScale=clamp(value,50,180);commit(old);refresh();
+      });
+      if(!reading){host.classList.remove('collapsed');page('dress')}
+    }
+  }
+  signal.addEventListener('abort',()=>model?.dispose(),{once:true});
+  scale.oninput=()=>{
+    beforeScale??=snapshot();d.wearScale=+scale.value;
+    q('.bw-scale output').value=scale.value+'%';model?.update();
+  };
+  scale.onchange=()=>{
+    if(beforeScale)commit(beforeScale);
+    beforeScale=null;controls();
+  };
   function page(key){
+    q(key==='dress'?'.bw-scale':'[data-tie-home]').after(q('.bw-tie'));
     if(key==='styles'||key==='shape')host.classList.remove('collapsed');
     for(const s of host.querySelectorAll('[data-page]')){s.hidden=s.dataset.page!==key;q('.bw-tabs [data-bw='+s.dataset.page+']').setAttribute('aria-pressed',String(!s.hidden))}
     if(key==='styles'&&!q('.bw-thumbs').children.length)q('.bw-thumbs').innerHTML=thumbs();
@@ -224,7 +259,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
   function draw(){
     g=beadLayout(d,flat);
     world.innerHTML=weaveArt(d,g,{guide,empty:!['pan','orbit'].includes(tool),underlay:!flat});
-    position();mark();read();
+    position();mark();read();model?.update();
   }
   const tie=q('.bw-tie input');
   let beforeTie;
@@ -249,7 +284,11 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     for(const [k,v] of Object.entries({mx:mirrorX,my:mirrorY,wire:guide,flat}))pressed(k,v);
     pressed('volume',!flat);pressed('light',dark);btn('orbit').disabled=flat;
     hud.querySelector('[data-name]').innerHTML=weaveTitleHTML();
-    btn('wear').hidden=d.kind==='pin';btn('wear').disabled=!g.beads.length;
+    if(d.kind==='pin'&&model)showModel(false);
+    btn('wear').hidden=btn('dress').hidden=d.kind==='pin';
+    btn('camera').disabled=!g.beads.length;
+    pressed('wear',model);pressed('whole',full);pressed('detail',!full);
+    scale.value=d.wearScale??100;q('.bw-scale output').value=scale.value+'%';
     stage.dataset.tool=tool;
     ink=clamp(ink,0,d.palette.length-1);
     const color=d.palette[ink];
@@ -323,16 +362,10 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
   async function action(k){
     const files=q('.bw-files');files.hidden=k==='files'?!files.hidden:true;
     if(k==='files')return;
-    if(k==='wear'){
-      const {tryWeave}=await import('./weave-fit.js');
-      if(!signal.aborted)return tryWeave(host,structuredClone(d),signal,(value,length)=>{
-        if(!signal.aborted&&value!==undefined&&(value!==(d.wearScale??100)||length!==d.cordLength)){
-          const prev=snapshot();d.wearScale=value;
-          if(length!==undefined)d.cordLength=length;
-          commit(prev);controls();
-        }
-      });
-      return;
+    if(k==='wear'||k==='dress')return showModel(k==='dress'||!model);
+    if(k==='camera')return model?.camera();
+    if(k==='whole'||k==='detail'){
+      full=k==='whole';pressed('whole',full);pressed('detail',!full);model?.update();return;
     }
     if(k.startsWith('shift-')){
       const row=Number(q('[data-shifts]').dataset.row);
@@ -410,6 +443,11 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     if(k)action(k).catch(e=>notice(e.message,true));
   },{signal});
   host.addEventListener('change',async e=>{
+    if(e.target.closest('[data-page=dress]')){
+      const slot=e.target.dataset.outfit;
+      if(slot){outfit[slot]=e.target.value;model?.update()}
+      return;
+    }
     const el=e.target,key=el.dataset.field,old=snapshot();
     try{
       if(el.type==='file'){

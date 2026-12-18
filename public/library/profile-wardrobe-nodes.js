@@ -1044,6 +1044,16 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     }else held.position.x=.002*sign;
   }
   let wovenEars,earKey;
+  function fitWorkshopNecklace(loadedTop){
+    const strand = lastDesired.workshop?.necklace?.payload, key = JSON.stringify([strand,lastDesired.top,loadedTop]);
+    if (key !== necklaceKey) {
+      disposeSubtree(necklace);
+      necklaceKey = key;
+      necklace = strand?.schema==='ww-bead-weave'?wearable(strand,{profile:collarProfile(model,spineBone)}):strand ? wornStrand(strand,true,collarProfile(model,spineBone)) : null;
+      if (necklace) spineBone.add(necklace);
+    }
+  }
+
   function updateWorkshop(look){
     const ear=look?.earrings?.payload;
     if(earKey!==JSON.stringify(ear)){
@@ -1059,13 +1069,6 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
           wovenEars.add(item);
         }
       }
-    }
-    const strand = look?.necklace?.payload, key = JSON.stringify([strand,lastDesired.top]);
-    if (key !== necklaceKey) {
-      disposeSubtree(necklace);
-      necklaceKey = key;
-      necklace = strand?.schema==='ww-bead-weave'?wearable(strand,{profile:collarProfile(model,spineBone)}):strand ? wornStrand(strand,true,collarProfile(model,spineBone)) : null;
-      if (necklace) spineBone.add(necklace);
     }
     const handKey = look?.hand ? JSON.stringify([look.hand.side,look.hand.payload,lastDesired.top,lastDesired.bottom,lastDesired.garmentPreset]) : '';
     if (heldKey !== handKey) {
@@ -1279,5 +1282,5 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     const scarfMoved=headbandGroup?.userData.advanceCloth?.(dt,turn,reset);
     return Boolean(hatMoved||scarfMoved);
   }
-  return { update, tick, advanceFold, syncPose: () => {if(held)poseHeldWork();else syncUmbrellaPose();syncShoulders()}, overridesNative, dispose };
+  return { update, fitWorkshopNecklace, tick, advanceFold, syncPose: () => {if(held)poseHeldWork();else syncUmbrellaPose();syncShoulders()}, overridesNative, dispose };
 }
