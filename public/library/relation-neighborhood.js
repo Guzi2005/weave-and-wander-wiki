@@ -1,13 +1,11 @@
+import {expansionOf,expansionMode} from './relation-expansion.js';
+
 // 逐层扩展，层内轮流从每个父节点取一条边，避免大目录占满视窗。
 // 图鉴分面与它指向的同名民族、地域条目在局部图中合并，避免“蒙古族 → 蒙古族”。
 function canonical(graph,href){
   const target=href.replace(/^#\/atlas\/(ethnic|region)\//,'#/$1/');
   return graph.has(target)?target:href;
 }
-const geographic=n=>['region','division','worldMap','ethnoRegion'].includes(n?.kind);
-const parentLabels=new Set(['所属地区','所属国家','所属省份','上级区划','所属市州','所属地市']);
-const upPeople=(from,to,label)=>from.kind==='ethnic'&&to.kind==='ethnic'&&label==='所属民族';
-
 function adjacent(graph,href,lessImportant,automatic=false){
   const distinct=new Map();
   const priority=e=>(graph.get(e.href)?.motifOf===href?-3:e.direction?-2:e.label==='地方支系'?-1:e.relation?0:e.label==='所属栏目'?4:lessImportant.has(e.href)?3:1);
@@ -19,12 +17,10 @@ function adjacent(graph,href,lessImportant,automatic=false){
     const edge={...raw,href:canonical(graph,raw.href)};
     if(edge.href===target)continue;
     if(!graph.has(edge.href)||edge.href===href)continue;
-    const from=graph.get(target),to=graph.get(edge.href);
-    if(geographic(from)&&geographic(to)&&
-      (parentLabels.has(edge.label)||/^(下辖|所辖|所属地域标签|收录于世界地图|收录国家与地区)/.test(edge.label)))continue;
-    // A distribution index is not a new research subject. Its other
-    // populations remain available on an explicit click.
-    if(automatic&&geographic(from)&&to.kind==='ethnic')continue;
+    const policy=expansionOf(graph.get(target),graph.get(edge.href),edge);
+    edge.mode=expansionMode(policy);
+    // Focusing a node or opening it explicitly counts as a manual visit.
+    if(edge.mode==='blocked'||edge.mode==='bridge'||automatic&&edge.mode==='manual')continue;
     if(!distinct.has(edge.href)||priority(edge)<priority(distinct.get(edge.href)))distinct.set(edge.href,edge);
   }
   return [...distinct.values()].sort((a,b)=>priority(a)-priority(b));
@@ -43,7 +39,7 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
   const nodes=[root],seen=new Set([focus,...first.map(e=>e.href)]);
   function child(parent,edge){
     const node={...graph.get(edge.href),depth:parent.depth+1,via:edge.label,children:[],path:[...parent.path,parent.label]};
-    if(upPeople(parent,node,edge.label))node.contextOnly=true;
+    if(edge.mode==='one-hop')node.contextOnly=true;
     nodes.push(node);
     parent.children.push(node);
     seen.add(node.href);
@@ -71,10 +67,11 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
     const byHref=new Map(nodes.map(n=>[n.href,n]));
     for(const [href,open] of branches){
       const parent=byHref.get(href);
-      if(!open||!parent||parent.children.length&&!parent.motifFamily)continue;
+      if(!open||!parent)continue;
+      const manualOnly=parent.children.length&&!parent.motifFamily;
       let added=0;
       for(const edge of adjacent(graph,href,new Set())){
-        if(seen.has(edge.href))continue;
+        if(seen.has(edge.href)||manualOnly&&edge.mode!=='manual')continue;
         const n=child(parent,edge);
         byHref.set(n.href,n);
         if(++added>=secondaryLimit&&!parent.motifFamily)break;
@@ -85,8 +82,10 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
   function reveal(n){
     shown.push(n);
     const closed=branches.get(n.href)===false;
-    n.expandable=n.children.length>0||adjacent(graph,n.href,new Set()).some(e=>!seen.has(e.href));
+    const pending=adjacent(graph,n.href,new Set()).filter(e=>!seen.has(e.href));
+    n.expandable=n.children.length>0||pending.length>0;
     n.partial=n.motifFamily&&!closed&&n.edges.some(e=>graph.get(e.href)?.motifOf===n.href&&!seen.has(e.href));
+    if(!closed&&n.children.length&&!branches.has(n.href)&&pending.some(e=>e.mode==='manual'))n.partial=true;
     if(closed)n.children=[];
     for(const c of n.children)reveal(c);
   }
@@ -95,22 +94,27 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
   const visibleNodes=nodes.filter(n=>retained.has(n));
   // Complete only chains between visible endpoints. Context nodes do
   // not participate in this or subsequent automatic breadth-first steps.
-  const places=new Map(visibleNodes.filter(geographic).map(n=>[n.href,n]));
-  for(const place of [...places.values()]){
-    const path=[],visited=new Set([place.href]);
-    let source=place;
+  const endpoints=new Map(visibleNodes.map(n=>[n.href,n]));
+  for(const endpoint of visibleNodes.slice()){
+    const path=[],visited=new Set([endpoint.href]);
+    let source=endpoint;
     while(source){
-      const up=source.edges.find(e=>parentLabels.has(e.label)&&geographic(graph.get(e.href)));
+      const up=source.edges.find(e=>{
+        const target=graph.get(e.href);
+        if(!target)return false;
+        const policy=expansionOf(source,target,e);
+        return policy.expansion.mode==='bridge'&&policy.traversal==='up';
+      });
       if(!up||visited.has(up.href))break;
       visited.add(up.href);
-      if(places.has(up.href)){
-        let parent=places.get(up.href);
+      if(endpoints.has(up.href)){
+        let parent=endpoints.get(up.href);
         for(const row of path.reverse()){
           const edge=parent.edges.find(e=>e.href===row.href);
-          const n=child(parent,edge||{href:row.href,label:'下辖行政区'});
+          const n=child(parent,edge||{href:row.href,label:''});
           n.contextOnly=true;
           n.connector=true;
-          places.set(n.href,n);
+          endpoints.set(n.href,n);
           visibleNodes.push(n);
           parent=n;
         }

@@ -1,3 +1,4 @@
+import {expansionPair,branches,distribution as byRegion,bridge} from './relation-expansion.js';
 import {culturalGroups} from './cultural-groups.js';
 import {topic as stampTopic,series,stamps,clothing} from './stamps/catalog.js';
 import {adminCountries,divisionHref} from './adm1.js';
@@ -42,12 +43,16 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   function add(href,label,kind) {
     if (!nodes.has(href)) nodes.set(href,{href,label,kind,edges:[]});
   }
-  function connect(from,to,label,inverse,relation,directed=false) {
+  function connect(from,to,label,inverse,relation,directed=false,policy=relation?.expansion) {
     if (from === to || !nodes.has(from) || !nodes.has(to)) return;
     const metadata = relation ? {relation} : {};
-    nodes.get(from).edges.push({href:to,label,...metadata});
-    nodes.get(to).edges.push({href:from,label:inverse,...metadata,...(relation||directed ? {reverse:true} : {})});
+    const [forward,back]=policy?expansionPair(policy):[];
+    nodes.get(from).edges.push({href:to,label,...metadata,...forward});
+    nodes.get(to).edges.push({href:from,label:inverse,...metadata,...back,...(relation||directed ? {reverse:true} : {})});
   }
+
+  const hierarchy=(parent,child,down,up,policy=bridge)=>
+    connect(parent,child,down,up,undefined,false,policy);
 
   for (const record of records) add(assetPage(record.id), record.title, recordKind(record));
   // The legacy book topic shares its URL with the real books directory below.
@@ -63,12 +68,12 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   for (const ethnic of knowledge?.ethnicities || []) {
     add(tagHref(ethnic.id),ethnic.name,'ethnic');
     for (const distribution of ethnic.distribution || [])
-      connect(tagHref(ethnic.id),tagHref(distribution.region),'分布地域','相关民族');
+      hierarchy(tagHref(ethnic.id),tagHref(distribution.region),'分布地域','相关民族',byRegion);
   }
   for(const {id,name,parent,collection} of ethnicBranches){
     if(!nodes.has(tagHref(parent)))continue;
     add(tagHref(id),name,'ethnic');
-    connect(tagHref(parent),tagHref(id),'地方支系','所属民族');
+    hierarchy(tagHref(parent),tagHref(id),'地方支系','所属民族',branches);
     if(!collection)continue;
     for(const r of records)if(r.collection_id===collection)connect(tagHref(id),assetPage(r.id),'相关影像','相关支系');
     for(const card of branchWearables(bootstrap.data,collection)){
@@ -112,7 +117,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       if(!nodes.has(tagHref(id))){
         add(tagHref(id),people.name,'ethnic');
         add(tagHref(people.region),people.country,'region');
-        connect(tagHref(id),tagHref(people.region),'关联地区','相关民族');
+        hierarchy(tagHref(id),tagHref(people.region),'关联地区','相关民族',byRegion);
       }
       connect(href,tagHref(id),'民族','相关馆藏');
     }
@@ -254,7 +259,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       const href=divisionHref(country,row);
       if(!nodes.has(href)){
         add(href,row.name,'region');
-        connect(href,tagHref('world-'+country),'所属国家','下辖地区');
+        hierarchy(tagHref('world-'+country),href,'下辖地区','所属国家');
       }
       connect(stamp.href,href,'现代地域索引','相关邮票');
     }
@@ -334,7 +339,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     if(!match)continue;
     const country=tagHref(match[1]);
     if(nodes.has(country)&&!node.edges.some(e=>e.href===country||e.label==='所属地区'))
-      connect(node.href,country,'所属国家','下辖地区');
+      hierarchy(country,node.href,'下辖地区','所属国家');
   }
   // Map iteration also visits newly inserted prefectures and counties.
   const lookup=id=>sichuanDivision(id)||guizhouDivision(id)||guizhouTown(id);
@@ -348,7 +353,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       (city!==code&&city!==province&&(unitNames.has(city)||nodes.has(tagHref(city)))?city:province);
     const href=tagHref(parent),name=lookup(parent)?.name||unitNames.get(parent);
     if(name)add(href,name,parent===province?'region':'division');
-    if(nodes.has(href))connect(node.href,href,parent===province?'所属省份':'所属地区','下辖行政区');
+    if(nodes.has(href))hierarchy(href,node.href,'下辖行政区',parent===province?'所属省份':'所属地区');
   }
   // 世界地图上的国家与地区统一挂到世界地图页，中国再连到 34 个省级地域，
   // 否则海外资料与节日条目各自成簇，谁也走不到谁。
@@ -361,7 +366,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     connect(node.href, worldMapHref, '收录于世界地图', '收录国家与地区');
   }
   if (nodes.has(chinaHref)) {
-    for (const id of provinceIds) connect(chinaHref, tagHref(id), '下辖省级地域', '所属国家');
+    for (const id of provinceIds) hierarchy(chinaHref,tagHref(id),'下辖省级地域','所属国家');
   }
   // 图书条目统一挂到图书栏目，没有民族主题的图书（如纹样图鉴）才不会脱网。
   const booksHref = '#/research/books';
