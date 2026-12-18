@@ -58,7 +58,11 @@ test('串绳玻璃珠（12.446）动态关联机构与珠串节点样式且支�
   assert.match(detail, /人文机构/);
   assert.match(detail, /布鲁克林博物馆/);
   assert.match(detail, /data-ai-section="WW-BKM-12-446:description"/);
-  assert.match(detail, /关联节点样式/);
+  const renamed={...all,nodes:all.nodes.map(n=>n.id==='ainu-necklace'?{...n,label:'改名后的项链'}:n)};
+  const updated=createAssetPreview(renamed).render('asset:WW-BKM-12-446');
+  assert.match(updated,/<a href="#\/asset\/node-ainu-necklace">[^]*?<span>改名后的项链<\/span>/);
+  assert.match(detail, /<small>关联节点样式<\/small>/);
+  assert.doesNotMatch(detail, /<a class="ap-bookmark-tag"[^>]+href="#\/asset\/node-/);
   assert.match(detail, /href="#\/asset\/node-ainu-necklace"/);
   assert.match(detail, /href="#\/asset\/node-ainu-bracelet"/);
   assert.match(detail, /On ceremonial occasions, some of which are still celebrated in Ainu communities/);

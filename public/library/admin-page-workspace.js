@@ -855,7 +855,7 @@ export function mountAdminPageWorkspace({container, api, notice, onCount, produc
       const list = el('ul', 'pw-link-list');
       inheritedLinks.forEach(relation => {
         const item = el('li');
-        item.append(el('span', '', `${relation.label || '关联'} → ${rowById.get(relation.target)?.title || relation.target}`));
+        item.append(relationCaption(relation));
         list.append(item);
       });
       inherited.append(list); relations.append(inherited);
@@ -1017,11 +1017,20 @@ export function mountAdminPageWorkspace({container, api, notice, onCount, produc
     }
   }
 
+  function relationCaption(relation) {
+    const target = rowById.get(relation.target);
+    const caption = el('span', 'pw-relation');
+    caption.append(el('span', 'pw-relation-label', relation.label || '关联'));
+    if (target?.type) caption.append(el('span', 'pw-relation-type', target.type));
+    caption.append(el('span', 'pw-relation-name', target?.title || relation.target));
+    return caption;
+  }
+
   function renderEditorLinks(ctx) {
     ctx.linkList.replaceChildren();
     ctx.links.forEach((relation, index) => {
       const item = el('li');
-      item.append(el('span', '', `${relation.label || '关联'} → ${rowById.get(relation.target)?.title || relation.target}`),
+      item.append(relationCaption(relation),
         button('移除', () => { ctx.links.splice(index, 1); markDirty(ctx); renderEditorLinks(ctx); }, 'pw-button pw-button-quiet'));
       ctx.linkList.append(item);
     });

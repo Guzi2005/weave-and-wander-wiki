@@ -270,6 +270,8 @@ dialog.pw-dialog {
 .pw-relation-fields { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; align-items: end; gap: 10px; }
 .pw-link-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .pw-link-list li > span { overflow-wrap: anywhere; }
+.pw-relation { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2em .65em; }
+.pw-relation-label, .pw-relation-type { font-size: .88em; color: var(--ink-soft); }
 .pw-dialog-footer { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 16px 0 max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line-dark); background: var(--paper); }
 .pw-dialog-footer > span { margin-right: auto; }
 

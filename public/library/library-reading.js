@@ -1,3 +1,4 @@
+import {ethnicBranches} from './ethnic-branches.js';
 import {splitBookmarks} from './bookmark-tags.js';
 import {culturalGroups,groupArticle} from './cultural-groups.js';
 import {mountEntryTags} from './entry-tag-picker.js';
@@ -75,6 +76,17 @@ export function createLibraryReading(store,knowledge){
       for(const node of recordTags(record)){
         const name=node.label.trim();
         if(name&&!primary.has(name)&&!badges.has(name))badges.set(name,`<span class="ap-bookmark-tag" data-tag-id="${esc(node.id)}">${esc(name)}</span>`);
+      }
+      if(record.category==='图像'||record.collection_id==='buryat'||id.startsWith('asset:images-')){
+        const ids=new Set(record.ethnicities);
+        for(const branch of ethnicBranches){
+          if(branch.collection&&branch.collection===record.collection_id)ids.add(branch.id);
+          if(ids.has(branch.id))ids.add(branch.parent);
+        }
+        for(const id of ids){
+          const name=ethnicBranches.find(branch=>branch.id===id)?.name||ethnicHeading(id,knowledge.ethnicities?.find(n=>n.id===id)?.name);
+          if(name&&name!==id&&!primary.has(name))badges.set(name,`<a class="ap-bookmark-tag ap-community-tag" href="#/ethnic/${encodeURIComponent(id)}">${esc(name)}</a>`);
+        }
       }
       for(const subject of bookSubjects(record)){
         badges.delete(subject.name);

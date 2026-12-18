@@ -101,6 +101,7 @@ test('波兰民族学会图书馆区分创办单位和历史合作，保留图�
   const rows=withResearchPresets();
   const library='jan-czekanowski-library',university='university-of-wroclaw';
   for(const id of ['ptl',library,university])assert.equal(rows.filter(e=>e.id===id&&e.kind==='institutions').length,1);
+  assert.deepEqual(rows.find(r=>r.id==='ptl').coordinates,{lat:51.10774,lng:16.97038,label:'PTL（GAMMA 楼）'});
   assert.ok(rows.find(r=>r.id==='ptl').relatedLinks.some(r=>r.href==='#/asset/WW-BIB-PL-APSL'));
   assert.ok(!rows.some(r=>r.kind==='websites'&&r.url?.includes('ptl.info.pl')));
   const lib=rows.find(r=>r.id===library);

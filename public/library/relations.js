@@ -131,7 +131,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     }
     for(const style of sourceStyles(bootstrap.data.nodes,record.id)){
       add(style.href,style.title,'component');
-      connect(href,style.href,'节点样式','参考影像');
+      connect(href,style.href,style.objectType,'参考影像');
     }
     const {site_id:provider,website_id:portal}=record.source||{};
     if(portal)connect(href,researchPage(portal),'来源站点','来源站点',undefined,true);

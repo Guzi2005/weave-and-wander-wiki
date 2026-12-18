@@ -14,7 +14,9 @@ const base={
 export const polishSociety={
     ...base,logo:'/assets/research/ptl-logo.png',logoOnly:true,cover:'/assets/research/ptl-logo.png',native:society,abbr:'PTL',lang:'pl',code:'616',id:'ptl',title:'波兰民族学会',institutionType:'协会与学会',
     names:[{lang:'pl',text:society},{lang:'pl',text:'PTL'},{lang:'en',text:'Polish Ethnological Society'},{lang:'en',text:'PES'}],
-    place:'波兰 · 弗罗茨瓦夫',address:'ul. Muchoborska 18, budynek GAMMA, 54-424 Wrocław',url:'https://ptl.info.pl/',
+    // GAMMA 楼内定位，OpenStreetMap way/101139661。
+    coordinates:{lat:51.10774,lng:16.97038,label:'PTL（GAMMA 楼）'},
+    place:'波兰弗罗茨瓦夫',address:'ul. Muchoborska 18, budynek GAMMA, 54-424 Wrocław',url:'https://ptl.info.pl/',
     summary:'波兰民族学会于 1895 年在利沃夫成立。学会记录和研究不同群体的文化生活，尤其关注民间文化与地方传统。除开展田野研究、举办学术会议和讲座外，学会还整理民族志档案，出版民族学、人类学和民俗学著作。',
     sections:[{key:'atlas',title:'服饰图集',origin:'original-edited',text:'1948 年，学会与波兰文化艺术部签订《波兰民俗服饰图集》的出版协议。图集自 1949 年起分地区出版。各册以地图标示服饰的流行范围，分别介绍男女衣装的用料、制作和装饰。'}],
     sources:[

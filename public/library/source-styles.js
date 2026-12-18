@@ -8,5 +8,5 @@ export function sourceStyles(nodes,recordId){
     if(node.record_id===recordId||(node.id==='yuden'&&recordId==='WW-BUR-003'))
       return [{title:node.label.replace(/^\d+\s*/,''),href,cover:node.image}];
     return [];
-  });
+  }).map(style=>({relation:'关联',objectType:'节点样式',...style}));
 }

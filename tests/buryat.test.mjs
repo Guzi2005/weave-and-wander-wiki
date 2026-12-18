@@ -15,6 +15,7 @@ test('布里亚特影像幂等补入，摄影署名只用于首组',()=>{
   addBuryatRecords(db);
   addBuryatRecords(db);
   assert.equal(db.records.length,4);
+  for(const row of db.records)assert.deepEqual(row.ethnicities,['ethnic-02','ethnic-buryat']);
   const paths=new Set(db.records.flatMap(r=>r.media.map(m=>m.path)));
   assert.equal(paths.size,20);
   for(const path of paths)assert.ok(existsSync('public'+path));
