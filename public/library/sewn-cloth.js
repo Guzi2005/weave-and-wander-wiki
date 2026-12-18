@@ -52,7 +52,7 @@ export function sewnCloth(root,color){
  function bendAcross(a,b,span){
    links.push(a,b,span,.105);
  }
- function solve(gravity,bend,finishDrape){
+ function solve(gravity,bend,finishDrape,innerPanel){
    const x=points.map(p=>p.rest.clone()),prev=x.map(p=>p.clone()),goal=x.map(p=>p.clone());
    const weights=points.map(p=>Number(!p.fixed)),edges=new Float32Array(links);
    const inv=new T.Matrix4(),frames=new Map(),tmp=new T.Vector3(),shoulder=new T.Vector3();
@@ -128,6 +128,8 @@ export function sewnCloth(root,color){
      for(let i=0;i<x.length;i++){
        if(!weights[i])continue;
        const p=x[i];
+       // Long shifts sit between the arms and the torso below the gussets.
+       if(innerPanel?.(i,p))continue;
        // Shirt clearance includes the linen shift. Narrow the collider above the shoulders.
        const f=T.MathUtils.smoothstep(p.y,1.795,1.985);
        const rx=.225-.125*f,rz=.188-.101*f;
@@ -200,7 +202,7 @@ export function sewnCloth(root,color){
    // Filter the gathered seam allowance across panels. Use the same shared
    // particles on both sides so the finish cannot pull the sleeve apart.
    const allowance=new Set();
-   for(const piece of pieces)if(/^EstonianSleeve[LR]$/.test(piece.mesh.name)){
+   for(const piece of pieces)if(/^(Estonian|Linen)Sleeve[LR]$/.test(piece.mesh.name)){
      for(const id of piece.ids.slice(0,piece.columns*6)){
        allowance.add(id);
        for(const j of neighbors[id])allowance.add(j);

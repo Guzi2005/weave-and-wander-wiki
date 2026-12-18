@@ -86,7 +86,20 @@ test('长衬衫共用一片连续衣身，胸前留开口，解带后腰线随�
   assert.ok(width(.34)>.25);
   assert.ok(Math.abs(width(1.49)-width(1.65))<.025);
   assert.ok(Math.abs(width(1.49)-width(1.22))<.025);
-  assert.ok(pos[145*3]>.001&&pos[289*3]<-.001);
+  // Locate both banks by grain coordinates, independent of panel resolution.
+  const uv=array(primitive.attributes.TEXCOORD_0,Float32Array,2);
+  const middle=new Map();
+  for(let i=0;i<node.extras.bodyCount;i++){
+    if(uv[2*i]!==0)continue;
+    const row=uv[2*i+1];
+    if(!middle.has(row))middle.set(row,[]);
+    middle.get(row).push(pos[3*i]);
+  }
+  const banks=[...middle.values()];
+  const closure=banks.findIndex(row=>row.length===1);
+  assert.ok(closure>=3);
+  for(const row of banks.slice(0,closure))assert.ok(Math.min(...row)<-.001&&Math.max(...row)>.001);
+  assert.ok(banks.slice(closure).every(row=>row.length===1));
 });
 
 test('套装与拆件可独立解算，腰带定位，带动三层下摆并复位',async()=>{
@@ -124,4 +137,27 @@ test('套装与拆件可独立解算，腰带定位，带动三层下摆并复�
     }
     layers.forEach((mesh,i)=>assert.deepEqual(mesh.geometry.attributes.position.array,initial[i]));
   }
+});
+
+test('长衬衫使用现行素体肩颈和一体手掌，保留两种状态的袖口锚点',()=>{
+  const profile=parseGLB('public/experience/profile-granddaughter.glb');
+  for(const name of ['Neck','Mitten','Mitten2'])assert.deepEqual(points(ensemble,name),points(profile,name));
+  for(const name of ['Head','HeadRig'])assert.deepEqual(ensemble.json.nodes.find(n=>n.name===name).translation,
+    profile.json.nodes.find(n=>n.name===name).translation);
+  assert.ok(!ensemble.json.nodes.some(n=>/^Thumb/.test(n.name)&&n.mesh!==undefined));
+  const n=ensemble.json.nodes.find(n=>n.name==='UkrShirt');
+  const {bodyCount,sleeveColumns,sleeveRows}=n.extras;
+  const pos=points(ensemble,'UkrShirt');
+  const primitive=ensemble.json.meshes[n.mesh].primitives[0];
+  const target=ensemble.json.accessors[primitive.targets[0].POSITION];
+  const delta=new Float32Array(ensemble.bin.buffer,ensemble.bin.byteOffset+ensemble.json.bufferViews[target.bufferView].byteOffset,pos.length);
+  assert.ok(sleeveRows>20&&sleeveColumns>20);
+  assert.ok(delta.slice(3*bodyCount).some(d=>Math.abs(d)>.0001));
+  const wrists=[0,0];
+  for(let i=bodyCount*3;i<pos.length;i+=3){
+    if(Math.abs(pos[i+1]-1.247)>.00001)continue;
+    assert.ok(Math.hypot(...delta.slice(i,i+3))<1e-5);
+    wrists[Number(pos[i]>0)]++;
+  }
+  assert.deepEqual(wrists,[sleeveColumns,sleeveColumns]);
 });

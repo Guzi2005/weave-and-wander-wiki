@@ -119,14 +119,34 @@ export function ukrainianCloth(root){
       const a=u*2*PI;
       return [(.22+.05*v)*sin(a),1.94-1.605*v,.195*cos(a),smoothstep(v,.09,.38)];
     });
-    const sleeves=[-1,1].map(side=>add(10,14,(u,v)=>{
-      const a=u*2*PI;
-      return [side*(.18+.13*v+.105*sin(a)),1.87-.62*v,.11*cos(a),.55*sin(PI*v)**2];
-    }));
+    const {position,uv}=shirt.geometry.attributes;
+    const perSleeve=(position.count-body)/2;
+    const {sleeveRows:rows,sleeveColumns:cols}=shirt.userData;
+    const sleeves=[-1,1].map((side,index)=>{
+      // Older wardrobe caches have no panel coordinates.
+      if(!rows||!cols)return add(10,14,(u,v)=>{
+        const a=u*2*PI;
+        return [side*(.18+.13*v+.105*sin(a)),1.87-.62*v,.11*cos(a),.55*sin(PI*v)**2];
+      });
+      // Sample every second weft and warp directly on the draped sleeve.
+      // The head and gusset share the body seam. Keep their attachment and
+      // the wrist fixed, leaving the pouch above the cuff free to lag.
+      const lattice=new Map();
+      for(let i=body+index*perSleeve;i<body+(index+1)*perSleeve;i++){
+        const col=Math.round(uv.getX(i)*cols),row=Math.round((1-uv.getY(i))*rows);
+        const key=row*(cols+1)+col;
+        if(!lattice.has(key))lattice.set(key,i);
+      }
+      return add(cols/2,rows/2,(u,v)=>{
+        const row=Math.max(1,Math.round(v*rows)),col=Math.round(u*cols);
+        const i=lattice.get(row*(cols+1)+col);
+        const mass=.72*smoothstep(v,.1,.55)*(1-smoothstep(v,.72,1));
+        return [position.getX(i),position.getY(i),position.getZ(i),mass];
+      });
+    });
     track(sleeves[0],'HandL');
     track(sleeves[1],'HandR');
     track(linen,'Spine');
-    const perSleeve=(shirt.geometry.attributes.position.count-body)/2;
     piece(shirt,(i,u,v,list)=>{
       if(i>=body){
         list.push(sleeves[Math.floor((i-body)/perSleeve)].bind(i,u,v,1));
