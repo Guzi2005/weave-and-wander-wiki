@@ -26,6 +26,7 @@ export function createWearableLag(root) {
     if(!mesh.isMesh || mesh.isInstancedMesh || !mesh.geometry.attributes.position)return;
     // Procedural garments update their own vertex buffers. Cloning those
     // buffers would disconnect the renderer from the live simulation.
+    if(mesh.geometry.userData.hairMotionRanges?.length||mesh.geometry.userData.ribbonMotion?.length)return;
     for(let owner=mesh;owner&&owner!==root.parent;owner=owner.parent){
       if(owner.userData?.ownsClothMotion)return;
     }

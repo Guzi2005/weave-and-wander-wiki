@@ -118,11 +118,13 @@ function plaitMesh(braid){
     weights[i-start]=j+clamp((top-y)/(top-grid[j+1].rest.y),0,1);
   }
   const offset=new Vector3();
-  return {...sheet(grid,1),draw(){
+  return {...sheet(grid,1),draw(contact){
     for(let i=start;i<pos.count;i++){
       const t=weights[i-start],j=Math.min(n-1,Math.floor(t));
       offset.lerpVectors(grid[j].offset,grid[j+1].offset,t-j);
-      pos.setXYZ(i,rest[3*i]+offset.x,rest[3*i+1]+offset.y,rest[3*i+2]+offset.z);
+      offset.x+=rest[3*i];offset.y+=rest[3*i+1];offset.z+=rest[3*i+2];
+      if(t>1)contact?.projectLocal(offset,.002);
+      pos.setXYZ(i,offset.x,offset.y,offset.z);
     }
     pos.needsUpdate=true;
     geometry.computeVertexNormals();
@@ -136,6 +138,7 @@ export function headDrape(head){
   const systems=[...(cloth?.tails||[]),...(hair?[hair]:[])];
   const particles=systems.flatMap(s=>s.grid);
   const velocity=new Vector3();
+  let contact;
   function clearHair(p){
     if(!hair)return;
     const a=hair.grid;
@@ -165,7 +168,10 @@ export function headDrape(head){
       for(const sys of systems)sys.constrain();
       // Head-local contact envelope at the nape and upper back. Keep
       // overlapping ends in their original depth order near the knot.
-      if(hair)for(const p of hair.grid)if(!p.fixed)p.x.z=Math.min(p.x.z,p.rest.z+.012);
+      if(hair)for(const p of hair.grid)if(!p.fixed){
+        p.x.z=Math.min(p.x.z,p.rest.z+.012);
+        contact?.projectLocal(p.x,.042);
+      }
       if(cloth){
         const [under,over]=cloth.tails;
         for(let i=cloth.width;i<under.grid.length;i++){
@@ -185,7 +191,7 @@ export function headDrape(head){
       p.offset.sub(p.rest);
     }
     cloth?.draw();
-    hair?.draw();
+    hair?.draw(contact);
   }
   // Pre-settle a reusable quiet pose, including exports and still covers.
   for(let i=0;i<240;i++)step(0,0);
@@ -197,7 +203,9 @@ export function headDrape(head){
     for(const p of particles){p.x.copy(p.quiet);p.prev.copy(p.quiet)}
     draw();
   }
-  const advance=(dt,turn=0,reset=false)=>{
+  const advance=(dt,turn=0,reset=false,environment)=>{
+    const refit=contact!==environment;
+    contact=environment;
     const bone=head.parent?.isBone?head.parent:head.parent?.parent;
     const yaw=bone?.isBone?bone.rotation.y:0;
     const local=yaw-(lastYaw??yaw);
@@ -206,7 +214,10 @@ export function headDrape(head){
     if(!Number.isFinite(dt)||dt<=0)return active;
     const angle=turn+Math.atan2(Math.sin(local),Math.cos(local));
     if(Math.abs(angle)>1e-6){active=true;idle=0}
-    if(!active)return false;
+    if(!active){
+      if(refit)draw();
+      return refit;
+    }
     const duration=Math.min(dt,.08);
     pending+=angle;acc+=duration;
     const steps=Math.floor(acc/h);

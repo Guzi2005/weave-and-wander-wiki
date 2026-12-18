@@ -616,6 +616,7 @@ export function buildSimunaHead(p = {}) {
   root.name = 'SimunaHead';
   root.userData = {
     kind: 'simuna-head',
+    ownsClothMotion: true,
     parameters: { ...params },
     coordinateSpace: 'Head-local',
     hat: params.hat,

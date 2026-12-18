@@ -3,7 +3,7 @@ import {lobe} from './avatar-jewelry.js';
 import {ornamentPendant} from './knot-model.js';
 import {ornaments} from './knot-patterns.js';
 import {eyewear} from './eyewear.js';
-import {buildRibbonColliders} from './ribbon-contact.js';
+import {hairContact,bunContact} from './hair-contact.js';
 import {buildFez,fezLooks} from './fez-model.js';
 import {buildLhasaHat} from './lhasa-hat.js';
 import {applyAvatarFlat,braidMaterial,matchBraidHair} from './avatar-flat.js';
@@ -421,6 +421,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     model.add(lightRig);
   }
 
+  const buns=headBone?hairMeshes.map(({mesh})=>bunContact(mesh,headBone,model)):[];
+  let hairEnvironment,lastHeadYaw;
   let braidGroup = null, braidMotion, braidContact;
   let braidKey = '';
 
@@ -1095,7 +1097,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       lastDesired.braidStyle ||= rainLook.braidStyle;
       if(lastDesired.braidStyle===rainLook.braidStyle)lastDesired.hairColor ||= rainLook.hairColor;
     }
-    if(braidContact){braidContact.environment=null;braidContact.dirty=true;}
+    hairEnvironment=null;lastHeadYaw=undefined;
     syncHairVisibility(lastDesired);
     updateBraid(lastDesired);
     updateHat(lastDesired);
@@ -1121,17 +1123,27 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
   function tick(dt, turn = 0, reset = false) {
     if (disposed || !Number.isFinite(dt) || dt <= 0) return false;
-    if(braidContact){
-      braidContact.environment??=buildRibbonColliders(model);
-      braidGroup.updateWorldMatrix(true,false);
-      const matrix=model.matrixWorld.clone().invert().multiply(braidGroup.matrixWorld);
-      if(!braidContact.inverse||!braidContact.matrix.equals(matrix)||braidContact.dirty){
-        braidContact.matrix.copy(matrix);
-        braidMotion.setContact(braidContact);
-        braidContact.dirty=false;
+    let hairTurn=turn;
+    if(headBone&&(braidContact||simunaHead||hairMeshes.some(h=>h.mesh.visible))){
+      hairEnvironment??=hairContact(model,headBone,spineBone,!!braidContact);
+      hairEnvironment.update();
+      const yaw=headBone.rotation.y;
+      const delta=yaw-(lastHeadYaw??yaw);
+      if(!reset)hairTurn+=Math.atan2(Math.sin(delta),Math.cos(delta));
+      lastHeadYaw=yaw;
+      for(const solve of buns)solve(hairEnvironment);
+      if(braidContact){
+        braidContact.headYaw=yaw;
+        braidGroup.updateWorldMatrix(true,false);
+        const matrix=model.matrixWorld.clone().invert().multiply(braidGroup.matrixWorld);
+        if(braidContact.environment!==hairEnvironment||!braidContact.matrix.equals(matrix)){
+          braidContact.environment=hairEnvironment;
+          braidContact.matrix.copy(matrix);
+          braidMotion.setContact(braidContact);
+        }
       }
     }
-    let moved = braidMotion?.advance(dt,turn,{reset})||false;
+    let moved = braidMotion?.advance(dt,hairTurn,{reset})||false;
     if (held) {
       poseHeldWork();
       const state=handSwing(dt,turn,reset);
@@ -1222,7 +1234,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       if (animating || Math.abs(umbrellaState.swayV) + Math.abs(umbrellaState.swayA) > 1e-4) moved = true;
     }
     syncShoulders();
-    if(simunaHead?.userData.advance?.(dt,turn,reset))moved=true;
+    if(simunaHead?.userData.advance?.(dt,turn,reset,hairEnvironment))moved=true;
     if(simunaNeck?.userData.advance(dt,turn,reset))moved=true;
     if(estonian?.userData.advance?.(dt,turn,reset))moved=true;
     return moved;
@@ -1274,6 +1286,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     }
     restoreShoulder(upperArmRBone);
     restoreShoulder(upperArmLBone);
+    for(const solve of buns)solve(null);
     for (const h of hairMeshes) h.mesh.visible = h.visible;
   }
 

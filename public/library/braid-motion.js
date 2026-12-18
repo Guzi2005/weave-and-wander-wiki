@@ -164,6 +164,15 @@ export function createBraidMotion(geometry,parameters={}) {
       }
       if(hasChainContact){
         const twist=contact.twist();
+        // A braid resting on the chest turns less than its root. Apply the
+        // relative yaw before enforcing arc length and shoulder clearance.
+        if(parameters.drape==='front'&&contact.headYaw){
+          axis.set(0,1,0);
+          for(let k=1;k<joints.length;k++){
+            const drop=joints[0].pivot.y-joints[k].pivot.y;
+            joints[k].posed.applyAxisAngle(axis,-contact.headYaw*.78*T.MathUtils.smoothstep(drop,0,.30));
+          }
+        }
         // Solve link length and garment clearance together. Finish each
         // iteration outside the cloth instead of pulling the link back in.
         for(let pass=0;pass<5;pass++){
@@ -205,6 +214,13 @@ export function createBraidMotion(geometry,parameters={}) {
         point.copy(local).sub(offset).applyQuaternion(rotation).add(offset.lerpVectors(a.posed,b.posed,u));
         local.lerp(point,w);
         if(hasChainContact){
+          // Thick plaits can reach inside the collar between two guide
+          // points. Constrain the woven surface too, leaving roots attached.
+          if(contact.environment.projectBody){
+            local.applyMatrix4(contact.matrix);
+            contact.environment.projectBody(local,.002*w,contact.twist());
+            local.applyMatrix4(contact.inverse);
+          }
           displacement=Math.max(displacement,Math.abs(position.getX(i)-local.x),Math.abs(position.getY(i)-local.y),Math.abs(position.getZ(i)-local.z));
         }
         position.setXYZ(i,local.x,local.y,local.z);

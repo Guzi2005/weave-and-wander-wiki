@@ -6,11 +6,11 @@ const axis=new T.Vector3(0,1,0);
 
 // Horizontal convex sections keep sleeves, legs and shoes separate from the
 // skirt. Edge intersections capture flared hems even on sparse triangle meshes.
-export function buildRibbonColliders(model){
+export function buildRibbonColliders(model,{frame=model,accept}={}){
   model.updateWorldMatrix(true,true);
-  const inverse=model.matrixWorld.clone().invert(),parts=[];
+  const inverse=frame.matrixWorld.clone().invert(),parts=[];
   model.traverseVisible(mesh=>{
-    if(!mesh.isMesh||!(/Head2|HairCap|Neck|Torso|Mannequin|TailoredShell|StandingCollar|PreviewThigh|Calf|Mitten|Skirt|Apron|Blouse|Cuff|Sash|Shirt|Trouser|Shoe|Sole|Sleeve/i.test(mesh.name)))return;
+    if(!mesh.isMesh||(accept&&!accept(mesh))||!(/Head2|HairCap|ScalpHair|Neck|Torso|Mannequin|TailoredShell|AoqunTop|QipaoBody|ChaobuBody|Collar|PreviewThigh|Calf|Mitten|Skirt|Apron|Blouse|Cuff|Sash|Shirt|Trouser|Shoe|Sole|Sleeve/i.test(mesh.name)))return;
     const matrix=inverse.clone().multiply(mesh.matrixWorld),g=mesh.geometry;
     const points=Array.from({length:g.attributes.position.count},(_,i)=>mesh.getVertexPosition(i,new T.Vector3()).applyMatrix4(matrix));
     const box=new T.Box3().setFromPoints(points),height=box.max.y-box.min.y;
@@ -34,7 +34,7 @@ export function buildRibbonColliders(model){
     parts.push({box,layers,step,twists:/^Ukr(?:Underskirt|Overskirt|Apron)/.test(mesh.name)});
   });
   return {floor,project(p,pad,twist=0){
-    p.y=Math.max(p.y,floor+pad);
+    if(frame===model)p.y=Math.max(p.y,floor+pad);
     for(const {box,layers,step,twists} of parts){
       if(p.y<box.min.y-pad||p.y>box.max.y+pad)continue;
       const angle=twists?twist*(1-T.MathUtils.smoothstep(p.y,.28,1.42)):0;
