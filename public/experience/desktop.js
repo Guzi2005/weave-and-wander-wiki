@@ -28,12 +28,12 @@ const icons={
   beads:'folk-strand','beads?preset=weave':'folk-sylianka-girl',aigala:'folk-aigala',woodblock:'folk-stamp',palm:'folk-palm',
   shelf:'folk-drawer',cut:'cut-print',skirt:'folk-dance-poster'
 };
-const icon=name=>name==='ribbon'
+const icon=name=>name==='flat-cut'?'<img src="/experience/flat-cut/icon.svg" width="144" height="144" alt="">':name==='ribbon'
   ?'<img class="ribbon-icon" src="/experience/ribbon/ribbons.webp" alt="" draggable="false">'
   :name==='sansheng'
   ?`<img class="ss-icon" alt="" draggable="false" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(catIcon())}">`
   :`<img src="/experience/icons/${icons[name]||icons.shelf}.webp" width="144" height="144" alt="" draggable="false" decoding="async">`;
-const appNames={ribbon:'织带生成器',sansheng:'三生万物','material-lab':'材质实验室',swatches:'色彩分析',woodblock:'木模戳编辑器',beads:'珠串编辑器',aigala:'爱情之眼挂件编辑器',plaid:'格纹生成器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'抽屉'};
+const appNames={'flat-cut':'传统平裁编辑器',ribbon:'织带生成器',sansheng:'三生万物','material-lab':'材质实验室',swatches:'色彩分析',woodblock:'木模戳编辑器',beads:'珠串编辑器',aigala:'爱情之眼挂件编辑器',plaid:'格纹生成器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'抽屉'};
 let skirt=defaultSkirt(),palette=defaultPalette(),skirtName='彝族百褶裙 · 黑蓝',paletteName='靛紫与湖蓝',skirtId=null,paletteId=null;
 export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',drawing=null,preset=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){
   const abort=new AbortController();let closeLoom=null;let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,seated=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer';
@@ -57,7 +57,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
     }
     return workThumbnail(row,true);
   }
-  const editable=row=>!!recipeEditor(row.payload)||row.kind==='palette'||row.payload?.schema==='ww-layered-skirt'||['ww-bead-strand','ww-bead-weave'].includes(row.payload?.schema)||row.payload?.schema==='ww-ethnic-pendant'||row.payload?.format==='weave-papercut';
+  const editable=row=>row.payload?.schema==='ww-flat-cut-1'||!!recipeEditor(row.payload)||row.kind==='palette'||row.payload?.schema==='ww-layered-skirt'||['ww-bead-strand','ww-bead-weave'].includes(row.payload?.schema)||row.payload?.schema==='ww-ethnic-pendant'||row.payload?.format==='weave-papercut';
   function home(){
     const recent=entries().filter(editable).sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,3);
     const tool=(key,title,desc,metaTitle)=>{
@@ -84,6 +84,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
         ['palette','IrisLoom 条带纹样','排列色带，分配宽窄']
       ])}
       ${pane('works',[
+        ['flat-cut','传统平裁','编辑纸样、配缝与试穿'],
         ['skirt','百褶裙','调整裙片与褶数，试穿配色'],
         ['beads','珠串','手串与项链'],
         ['beads?preset=weave',weaveTitleHTML(),'珠织图纸、逐珠读图与试戴',weaveTitle],
@@ -333,14 +334,17 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       closeLoom=()=>{controller.abort();closeBands();};
     }catch(error){if(!disposed && root.contains(host))notice('IrisLoom 未能打开：'+error.message,true);}
   }
-  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='ribbon')mountRibbon({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='sansheng')mountSansheng({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='cut')cut();else if(app==='plaid')plaid();else if(app==='woodblock')mountWoodblock(root,frame,shelf);else if(app==='skirt')skirtView();else if(app==='material-lab')mountMaterialLab({root,frame,preset,shelf,drawing,signal:abort.signal,notice});else if(app==='beads')mountBeads({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
+  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='ribbon')mountRibbon({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='sansheng')mountSansheng({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='flat-cut')import('./flat-cut/editor.js').then(({mountCut})=>{if(!disposed)mountCut({root,frame,download,shelf,drawing,signal:abort.signal,notice});});else if(app==='cut')cut();else if(app==='plaid')plaid();else if(app==='woodblock')mountWoodblock(root,frame,shelf);else if(app==='skirt')skirtView();else if(app==='material-lab')mountMaterialLab({root,frame,preset,shelf,drawing,signal:abort.signal,notice});else if(app==='beads')mountBeads({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
   async function importFile(file,paletteOnly=false) {
     if(!file)return;
     if(file.size>6*1024*1024)throw Error('单个文件最多 6 MiB，请先导出精简文件。');
     let payload,kind='drawing',name=file.name.slice(0,100);
     if(/\.json$/i.test(file.name)){
       payload=JSON.parse(await file.text());
-      if(!paletteOnly&&payload?.schema==='ww-node-recipe-v1'){
+      if(!paletteOnly&&payload?.schema==='ww-flat-cut-1'){
+        const {parseDraft}=await import('./flat-cut/draft.js');
+        payload=parseDraft(payload);
+      }else if(!paletteOnly&&payload?.schema==='ww-node-recipe-v1'){
         if(payload.model==='woven-textile')throw Error('请在“织锦与邦典”对应图样页选择“载入配方”。');
         ({kind,name,payload}=unpackRecipe(payload));
       }else if(!paletteOnly&&recipeEditor(payload)&&!['palette','swatches'].includes(recipeEditor(payload))){
@@ -507,7 +511,8 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       const row=entries().find(r=>r.id===b.dataset.open);
       if(!row)throw Error('抽屉中找不到这件作品。');
       const editor=recipeEditor(row.payload);
-      if(editor&&editor!=='palette')onNavigate(editor+'?drawing='+encodeURIComponent(row.id));
+      if(row.payload?.schema==='ww-flat-cut-1')onNavigate('flat-cut?drawing='+encodeURIComponent(row.id));
+      else if(editor&&editor!=='palette')onNavigate(editor+'?drawing='+encodeURIComponent(row.id));
       else if(['ww-bead-strand','ww-bead-weave'].includes(row.payload?.schema))onNavigate('beads?drawing='+encodeURIComponent(row.id));
       else if(row.payload?.schema==='ww-ethnic-pendant')onNavigate('aigala?drawing='+encodeURIComponent(row.id));
       else if(row.kind==='palette'){palette=parsePalette(row.payload);paletteId=row.id;paletteName=row.name;onNavigate('palette');}

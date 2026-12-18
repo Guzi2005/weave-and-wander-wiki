@@ -3,7 +3,7 @@ import * as T from '../vendor/three/build/three.module.js';
 // A panel has two coordinate systems: the cut in the plane (rest lengths),
 // and its initial placement on the doll. Sewing reuses particle IDs across
 // panels, leaving independent UVs on each side of every seam.
-export function sewnCloth(root,color){
+export function sewnCloth(root,color,crossGrain=()=>false){
  const points=[],links=[],pieces=[];
  const particle=(x,y,z,bone='Spine',fixed=false)=>{
    points.push({rest:new T.Vector3(x,y,z),bone,fixed});
@@ -11,6 +11,7 @@ export function sewnCloth(root,color){
  };
  function panel(name,w,h,place,cut,uv=(u,v)=>[u,1-v],slit=null,gather=null,hinge=null){
    // Duplicate a column along the opening, welding it again below the cut.
+   const cross=crossGrain(name);
    const split=slit?.column??-1,cols=w+Number(!!slit);
    const ids=[],pattern=[],tex=[],index=[],stride=cols+1;
    const column=i=>i+Number(!!slit&&i>split);
@@ -37,8 +38,14 @@ export function sewnCloth(root,color){
      if(i>1&&!duplicate&&(!slit||c!==split+2))link(a,a-2,.09);
      if(j>1)link(a,a-2*stride,.09);
      // Long warp constraints resist accumulated stretch under the weight of the hem.
-     if(j>=4)link(a,a-4*stride,.6);
-     if(j>=8)link(a,a-8*stride,.4);
+     if(cross){
+       const run=slit&&c>split?c-split-1:c;
+       if(run>=4)link(a,a-4,.6);
+       if(run>=8)link(a,a-8,.4);
+     }else{
+       if(j>=4)link(a,a-4*stride,.6);
+       if(j>=8)link(a,a-8*stride,.4);
+     }
      if(c<cols&&c!==split&&j<h)index.push(a,a+stride,a+1,a+1,a+stride,a+stride+1);
    }
    const g=new T.BufferGeometry();
