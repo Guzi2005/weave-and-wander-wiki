@@ -495,10 +495,14 @@ export function attachSmoothUnderbody(avatar) {
 
   addBareArms(group,skinMat);
   // Smooth lower torso / waist skin core so boxy Aoqun hems look solid from below
+  // The updated thighs include the pelvis. Keep the old depth for legacy avatars.
+  const pelvis = avatar.getObjectByName('PreviewThigh')?.geometry;
+  if (pelvis && !pelvis.boundingBox) pelvis.computeBoundingBox();
+  const highHip = pelvis?.boundingBox?.max.y > 1.34;
   const torsoRings = [
     [1.52, 0, 0.004, 0.190, 0.125],
     [1.34, 0, 0.012, 0.172, 0.116],
-    [1.14, 0, 0.020, 0.188, 0.124],
+    highHip ? [1.28, 0, 0.016, 0.165, 0.108] : [1.14, 0, 0.020, 0.188, 0.124],
   ];
   const core = new T.Mesh(latheProfile(torsoRings, 28), skinMat);
   core.name = 'PreviewTorsoCore';
