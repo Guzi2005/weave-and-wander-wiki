@@ -4,9 +4,13 @@ function canonical(graph,href){
   const target=href.replace(/^#\/atlas\/(ethnic|region)\//,'#/$1/');
   return graph.has(target)?target:href;
 }
-function adjacent(graph,href,lessImportant){
+const geographic=n=>['region','division','worldMap','ethnoRegion'].includes(n?.kind);
+const parentLabels=new Set(['所属地区','所属国家','所属省份','上级区划','所属市州','所属地市']);
+const upPeople=(from,to,label)=>from.kind==='ethnic'&&to.kind==='ethnic'&&label==='所属民族';
+
+function adjacent(graph,href,lessImportant,automatic=false){
   const distinct=new Map();
-  const priority=e=>(graph.get(e.href)?.motifOf===href?-3:e.direction?-2:e.relation?0:e.label==='所属栏目'?4:lessImportant.has(e.href)?3:1);
+  const priority=e=>(graph.get(e.href)?.motifOf===href?-3:e.direction?-2:e.label==='地方支系'?-1:e.relation?0:e.label==='所属栏目'?4:lessImportant.has(e.href)?3:1);
   const target=canonical(graph,href),facet=target.replace(/^#\/(ethnic|region)\//,'#/atlas/$1/');
   const links=[...(graph.get(target)?.edges||[])];
   if(facet!==target)links.push(...(graph.get(facet)?.edges||[]));
@@ -15,6 +19,12 @@ function adjacent(graph,href,lessImportant){
     const edge={...raw,href:canonical(graph,raw.href)};
     if(edge.href===target)continue;
     if(!graph.has(edge.href)||edge.href===href)continue;
+    const from=graph.get(target),to=graph.get(edge.href);
+    if(geographic(from)&&geographic(to)&&
+      (parentLabels.has(edge.label)||/^(下辖|所辖|所属地域标签|收录于世界地图|收录国家与地区)/.test(edge.label)))continue;
+    // A distribution index is not a new research subject. Its other
+    // populations remain available on an explicit click.
+    if(automatic&&geographic(from)&&to.kind==='ethnic')continue;
     if(!distinct.has(edge.href)||priority(edge)<priority(distinct.get(edge.href)))distinct.set(edge.href,edge);
   }
   return [...distinct.values()].sort((a,b)=>priority(a)-priority(b));
@@ -33,6 +43,7 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
   const nodes=[root],seen=new Set([focus,...first.map(e=>e.href)]);
   function child(parent,edge){
     const node={...graph.get(edge.href),depth:parent.depth+1,via:edge.label,children:[],path:[...parent.path,parent.label]};
+    if(upPeople(parent,node,edge.label))node.contextOnly=true;
     nodes.push(node);
     parent.children.push(node);
     seen.add(node.href);
@@ -41,7 +52,7 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
   const offset=(page%pages)*limit;
   let layer=first.slice(offset,offset+limit).map(edge=>child(root,edge));
   for(let d=2;d<=depth&&layer.length;d++){
-    const next=[],queues=layer.map(parent=>adjacent(graph,parent.href,new Set()).values());
+    const next=[],queues=layer.map(parent=>(parent.contextOnly?[]:adjacent(graph,parent.href,new Set(),true)).values());
     // A complete plate already supplies its siblings. Keep one context
     // branch per source, with the rest accessible by explicit expansion.
     const rounds=root.motifFamily&&first.length>12?1:3;
@@ -82,6 +93,33 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
   reveal(root);
   const retained=new Set(shown);
   const visibleNodes=nodes.filter(n=>retained.has(n));
+  // Complete only chains between visible endpoints. Context nodes do
+  // not participate in this or subsequent automatic breadth-first steps.
+  const places=new Map(visibleNodes.filter(geographic).map(n=>[n.href,n]));
+  for(const place of [...places.values()]){
+    const path=[],visited=new Set([place.href]);
+    let source=place;
+    while(source){
+      const up=source.edges.find(e=>parentLabels.has(e.label)&&geographic(graph.get(e.href)));
+      if(!up||visited.has(up.href))break;
+      visited.add(up.href);
+      if(places.has(up.href)){
+        let parent=places.get(up.href);
+        for(const row of path.reverse()){
+          const edge=parent.edges.find(e=>e.href===row.href);
+          const n=child(parent,edge||{href:row.href,label:'下辖行政区'});
+          n.contextOnly=true;
+          n.connector=true;
+          places.set(n.href,n);
+          visibleNodes.push(n);
+          parent=n;
+        }
+        break;
+      }
+      source=graph.get(up.href);
+      path.push(source);
+    }
+  }
   const pairs=new Set(),edges=[];
   for(const n of visibleNodes){
     for(const c of n.children){

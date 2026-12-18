@@ -51,6 +51,78 @@ test('同类图像在中心、相邻圈与新分支内等大，扇形树冠互�
   }
 });
 
+test('逐个展开多个来源时同类合算圈数，跨圈仍按来源分扇段，收起后回填',()=>{
+  const view={width:960,height:700,x:480,y:350,scale:.75};
+  const draw=open=>{
+    const root={href:'root',kind:'topic',depth:0,children:[],edges:[]};
+    const nodes=[root],edges=[];
+    const add=(parent,href,kind)=>{
+      const n={href,kind,depth:parent.depth+1,children:[],edges:[]};
+      parent.children.push(n);nodes.push(n);
+      parent.edges.push({href,label:'参考'});
+      edges.push({from:parent,to:n,tree:true});
+      return n;
+    };
+    for(let j=0;j<4;j++){
+      const hub=add(root,'hub'+j,'topic');
+      if(!open.includes(j))continue;
+      for(let i=0;i<6;i++)add(hub,j+'/'+i,'image');
+      add(hub,'book'+j,'book');
+    }
+    return {root,nodes,edges};
+  };
+  let model=draw([]),bounds=arrange(model,view.width,'ring');
+  for(const open of [[3],[3,1],[3,1,0],[3,1,0,2],[0,1]]){
+    for(const n of model.nodes){n.px=n.x;n.py=n.y}
+    const next=draw(open);
+    bounds=growBranch(next,model,bounds,'hub'+open.at(-1),view);
+    model=next;
+    const images=model.nodes.filter(n=>n.kind==='image');
+    const rows=new Set(images.map(n=>Math.round(Math.hypot(n.x,n.y))));
+    assert.equal(rows.size,open.length<=3?1:2);
+    const wedges=bounds.sectors.filter(s=>s.members[0].kind==='image');
+    assert.equal(wedges.length,open.length);
+    for(const wedge of wedges){
+      assert.equal(wedge.members.length,6);
+      for(const n of wedge.members){
+        assert.ok(wedge.hub.children.includes(n));
+        assert.ok((wedge.bands||[wedge]).some(b=>sectorClearance({...b,x:0,y:0},n.x,n.y)<0));
+      }
+    }
+  }
+});
+
+test('地域只补可见端点间的区划，补入的州县不自动扩散',()=>{
+  const cn='#/region/world-156',sc='#/region/510000',ls='#/region/513400',mg='#/region/513436';
+  const graph=buildRelations({data:{records:[{id:'photo',title:'美姑影像',source:{
+    places:[{href:cn,label:'中国'},{href:mg,label:'美姑县'}]
+  }}]}},[],undefined,[],undefined,{entries:[{id:'other',title:'其他地方',regionIds:['513431']}],tagNames:{513431:'昭觉县'}});
+  const model=neighborhood(graph,'#/asset/photo',{depth:8});
+  const has=(a,b)=>model.edges.some(({from,to})=>
+    (from.href===a&&to.href===b)||(from.href===b&&to.href===a));
+  assert.ok(has(cn,sc)&&has(sc,ls)&&has(ls,mg)&&has(mg,'#/asset/photo'));
+  assert.ok(!has(mg,sc));
+  assert.deepEqual(model.nodes.filter(n=>n.connector).map(n=>n.href),[sc,ls]);
+  assert.ok(!model.nodes.some(n=>n.href==='#/region/513431'||n.href==='#/region/abroad'));
+  assert.equal(neighborhood(graph,sc,{depth:8}).nodes.length,1);
+});
+
+test('支系可向下展开，上溯只见直属民族，分布地不反查其他民族',()=>{
+  const graph=new Map();
+  for(const href of ['root','parent','ancestor','sibling','child','leaf','place','other'])
+    graph.set(href,{href,kind:href==='place'?'region':'ethnic',edges:[]});
+  for(const [from,to] of [['ancestor','parent'],['parent','root'],['parent','sibling'],['root','child'],['child','leaf']]){
+    graph.get(from).edges.push({href:to,label:'地方支系'});
+    graph.get(to).edges.push({href:from,label:'所属民族'});
+  }
+  graph.get('root').edges.push({href:'place',label:'分布地域'});
+  graph.get('place').edges.push({href:'other',label:'相关民族'});
+  const visible=branches=>neighborhood(graph,'root',{depth:9,branches}).nodes.map(n=>n.href);
+  assert.deepEqual(visible().sort(),['child','leaf','parent','place','root']);
+  const manual=visible(new Map([['parent',true],['place',true]]));
+  assert.ok(manual.includes('sibling')&&manual.includes('ancestor')&&manual.includes('other'));
+});
+
 test('圆环让完整的小类补空，不把相邻大类截开',()=>{
   const root={href:'root',edges:[]},graph=new Map([[root.href,root]]);
   for(const [kind,count] of [['book',6],['image',8],['region',4]]){

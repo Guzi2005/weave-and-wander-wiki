@@ -99,8 +99,33 @@ function crownLayout(model,width){
   return {layout:'扇形',crown:true,sectors,width:Math.max(width,right-left),height:bottom-top,
     cx:(left+right)/2,cy:(top+bottom)/2,links:edges.map(({from,to,tree})=>({...arrowFor(from,to),tree}))};
 }
-// Keep the camera and existing coordinates. Work in screen pixels because
-// labels have a minimum font size independent of the canvas zoom.
+// Reserve a type's space once, then cut it back into source-specific
+// wedges. arcPlan alternates direction between successive rows.
+function sourceWedges(band,children,parents,pitch){
+  const wedges=new Map();
+  let index=0;
+  for(const strip of band.bands||[band]){
+    for(const [row,count] of strip.counts.entries()){
+      const step=strip.span/count,inner=strip.inner+row*pitch;
+      for(let i=0;i<count;){
+        const hub=parents.get(children[index+i]);
+        let end=i+1;
+        while(end<count&&parents.get(children[index+end])===hub)end++;
+        const start=strip.start+(row%2?count-end:i)*step;
+        const piece={start,span:(end-i)*step,inner,outer:inner+pitch};
+        if(!wedges.has(hub))wedges.set(hub,{...piece,bands:[],members:[]});
+        const wedge=wedges.get(hub);
+        wedge.bands.push(piece);
+        wedge.outer=piece.outer;
+        wedge.members.push(...children.slice(index+i,index+end));
+        i=end;
+      }
+      index+=count;
+    }
+  }
+  return wedges;
+}
+
 export function growBranch(model,previous,bounds,clicked,view){
   if(bounds.layout==='扇形'){
     const crown=crownLayout(model,view.width);
@@ -112,12 +137,23 @@ export function growBranch(model,previous,bounds,clicked,view){
   const {x,y,width,height,scale}=view;
   const current=new Map(model.nodes.map(n=>[n.href,n]));
   const parents=new Map(model.nodes.flatMap(n=>n.children.map(c=>[c,n])));
+  const regroup=bounds.layout==='圆环'&&!model.nodes.some(n=>n.pageInfo||n.partOf||n.motifFamily)
+    &&!previous.nodes.some(n=>n.pageInfo);
+  let rebuild=Infinity;
+  if(regroup){
+    for(const n of model.nodes){
+      const prior=old.get(n.href);
+      if(!prior||prior.depth!==n.depth||prior.connector!==n.connector)rebuild=Math.min(rebuild,n.depth);
+    }
+    for(const n of previous.nodes)if(!current.has(n.href))rebuild=Math.min(rebuild,n.depth);
+    if(rebuild===1)return arrange(model,width,'ring');
+  }
   const anchors=new Set(),occupied=[],added=new Map();
   const fixed=new Set([model.root.href,clicked]);
   const shrinking=previous.nodes.some(n=>!current.has(n.href));
   for(const n of model.nodes){
     const prior=old.get(n.href);
-    if(!prior){
+    if(!prior||n.depth>=rebuild){
       const parent=parents.get(n);
       if(!added.has(parent))added.set(parent,[]);
       added.get(parent).push(n);
@@ -133,7 +169,7 @@ export function growBranch(model,previous,bounds,clicked,view){
   }
   const sectors=bounds.sectors.map(s=>({...s,
     bands:s.bands?.map(b=>({...b})),pageSlots:s.pageSlots?.map(p=>({...p})),hub:current.get(s.hub.href),
-    members:s.members.map(m=>current.get(m.href)).filter(Boolean)})).filter(s=>s.hub&&s.members.length);
+    members:s.members.map(m=>current.get(m.href)).filter(n=>n&&n.depth<rebuild)})).filter(s=>s.hub&&s.members.length);
   const links=model.edges.map(({from,to,tree})=>({...arrowFor(from,to),tree,
     orbit:from.partOf===to.href||to.partOf===from.href}));
   const overflow=(a,b,w,h)=>Math.max(0,w+10-x-a,x+a+w+10-width,h+10-y-b,y+b+h+10-height);
@@ -150,9 +186,18 @@ export function growBranch(model,previous,bounds,clicked,view){
     }
     for(const group of [...kinds.values()].sort((a,b)=>b.length-a.length))batches.push([parent,group]);
   }
+  const pooled=new Map();
+  if(regroup){
+    for(const [parent,children] of batches){
+      const key=JSON.stringify([parent.depth,children[0].kind]);
+      if(!pooled.has(key))pooled.set(key,[parent,[]]);
+      pooled.get(key)[1].push(...groupSiblings(parent,children));
+    }
+    batches.splice(0,batches.length,...[...pooled.values()].sort(([a,x],[b,y])=>a.depth-b.depth||y.length-x.length));
+  }
   for(const [parent,children] of batches){
     const radial=bounds.layout!=='经典';
-    if(radial)children.splice(0,children.length,...groupSiblings(parent,children));
+    if(radial&&!regroup)children.splice(0,children.length,...groupSiblings(parent,children));
     const sector=sectors.find(s=>s.members.includes(parent));
     const hub=sector?.hub||parents.get(parent)||model.root;
     const outward=parent===hub?-Math.PI/2:Math.atan2(parent.y-hub.y,parent.x-hub.x);
@@ -213,7 +258,10 @@ export function growBranch(model,previous,bounds,clicked,view){
       const pitch=ring?bounds.ringPitch*scale:Math.max(...children.map(n=>2*n.r*scale+4),gallery?0:
         compact?(places?88:directories?98:74):Math.max(...dims.map(d=>Math.max(d.w*2,d.h*2)),44));
       const origin=ring?model.root:parent;
-      const distance=Math.hypot(parent.x-origin.x,parent.y-origin.y);
+      const distance=regroup?Math.max(...children.map(n=>{
+        const hub=parents.get(n);
+        return Math.hypot(hub.x-origin.x,hub.y-origin.y);
+      })):Math.hypot(parent.x-origin.x,parent.y-origin.y);
       const close=radial&&children.every(n=>subordinate(arrowFor(parent,n).label));
       const inner=ring?bounds.firstRadius+(Math.round((distance-bounds.firstRadius)/bounds.ringPitch)+.5)*bounds.ringPitch:
         (fan?Math.max(parent.r*scale+34,pitch*.92):
@@ -236,6 +284,16 @@ export function growBranch(model,previous,bounds,clicked,view){
         q.x=(q.node.x+(q.node.shift||0))*scale;
         q.y=q.node.y*scale;
       }
+      // Match the order of source wedges to their parents across the seam.
+      if(regroup&&children.some(n=>parents.get(n)!==parent)&&!band.bands?.[1]){
+        const mid=band.start+band.span/2;
+        const order=n=>{
+          const hub=parents.get(n);
+          const a=Math.atan2(hub.y-origin.y,hub.x-origin.x)-mid;
+          return Math.atan2(Math.sin(a),Math.cos(a));
+        };
+        children.sort((a,b)=>order(a)-order(b));
+      }
       const loss=q=>overflow(q.x*scale,q.y*scale,w,h);
       if(!radial)slots.sort((a,b)=>loss(a)-loss(b));
       children.forEach((n,i)=>{
@@ -244,13 +302,18 @@ export function growBranch(model,previous,bounds,clicked,view){
         if(radial&&width<620&&n.catalog)n.narrow=true;
         occupied.push({node:n,x:x*scale,y:y*scale,w,h});
       });
-      const first=arrowFor(parent,children[0]);
-      const shared=!parts&&children.every(n=>{
-        const e=arrowFor(parent,n);
-        return !e.contact&&e.label===first.label&&(e.to===parent)===(first.to===parent);
-      });
-      if(!parts)sectors.push({...band,hub:parent,members:children,concentric:ring,packed:true,
-        unpainted:!shared||count<2,inward:first.to===parent,label:first.label});
+      if(parts)continue;
+      const wedges=regroup&&children.some(n=>parents.get(n)!==parent)
+        ?sourceWedges(band,children,parents,pitch/scale):[[parent,{...band,members:children}]];
+      for(const [hub,wedge] of wedges){
+        const first=arrowFor(hub,wedge.members[0]);
+        const shared=wedge.members.every(n=>{
+          const e=arrowFor(hub,n);
+          return !e.contact&&e.label===first.label&&(e.to===hub)===(first.to===hub);
+        });
+        sectors.push({...wedge,hub,concentric:ring,packed:true,
+          unpainted:!shared||wedge.members.length<2,inward:first.to===hub,label:first.label});
+      }
       continue;
     }
     for(const [index,n] of children.entries()){

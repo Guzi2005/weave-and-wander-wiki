@@ -80,7 +80,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     control.prepend(img);return control;
   };
   function resizeDepth(change){
-    const last=Math.max(1,...model.nodes.map(n=>n.depth));
+    const last=Math.max(1,...model.nodes.map(n=>n.connector?0:n.depth));
     if(model.root.catalog){
       for(const n of model.nodes){
         if(n.expandable&&n.depth===(change>0?last:last-1))branches.set(n.href,change>0);
@@ -88,7 +88,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
       draw(true);return;
     }
     if(change<0&&branches.size){
-      for(const n of model.nodes)if(n.depth===last-1&&n.children.length)branches.set(n.href,false);
+      for(const n of model.nodes)if(n.depth===last-1&&n.children.some(c=>!c.connector))branches.set(n.href,false);
       draw(true);return;
     }
     depth=Math.max(1,last+change);
@@ -308,7 +308,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
   }
   function toggle(n){
     if(n.href===root||!n.expandable){choose(n);return false}
-    branches.set(n.href,n.partial||!n.children.length);
+    branches.set(n.href,n.partial||!n.children.some(c=>!c.connector));
     draw(true,n.href);
     return true;
   }
@@ -325,7 +325,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     drag=null;artwork?.stop();
     const secondaryLimit=Math.max(6,Math.min(18,Math.floor(limit*.48)));
     model=neighborhood(graph,root,{depth:depth+(graph.get(root).catalog?1:0),page,limit,secondaryLimit,branches,catalogPages,capacity,imageCapacity,exclude:root===origin?exclude:[]});
-    const last=Math.max(1,...model.nodes.map(n=>n.depth));
+    const last=Math.max(1,...model.nodes.map(n=>n.connector?0:n.depth));
     counter.value=last+' 层';less.disabled=last<=1;
     page%=model.pages;
     bounds=before?growBranch(model,priorModel,bounds,clicked,{x,y,scale,width,height:box.clientHeight}):

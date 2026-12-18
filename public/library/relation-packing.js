@@ -119,7 +119,7 @@ function sharedLane(blocks,x,y,inner,pitch,count,angle,protectedNodes,pad){
     const take=Math.min(count-slots.length,gap.capacity);
     if(!take)continue;
     const span=take*step,start=Math.max(gap.a,Math.min(gap.b-span,gap.target-span/2));
-    const band={x,y,start,span,inner,outer};
+    const band={x,y,start,span,inner,outer,counts:[take]};
     if(protectedNodes.some(n=>clearance(band,n.x,n.y)<n.r))continue;
     bands.push(band);
     for(let i=0;i<take;i++){
@@ -168,7 +168,7 @@ function slideLane(blocks,x,y,inner,pitch,count,angle,protectedNodes,pad){
     const t=start+(i+.5)*step;
     return {x:x+r*Math.cos(t),y:y+r*Math.sin(t)};
   });
-  return {start,span,inner,outer,slots,turns};
+  return {start,span,inner,outer,slots,turns,counts:[count]};
 }
 
 // Try short, broad fans and narrower multi-row alternatives. Concentric
@@ -244,7 +244,7 @@ export function packSector({origin,angle,inner,pitch,count,ring,fan,wide,blocks,
             if(cost>=best)continue candidate;
           }
         }
-        if(cost<best){best=cost;result={slots,inner:radius,outer,start:band.start,span}}
+        if(cost<best){best=cost;result={slots,inner:radius,outer,start:band.start,span,counts}}
       }
       if(span<.9||rows>=Math.sqrt(count)+1)break;
     }

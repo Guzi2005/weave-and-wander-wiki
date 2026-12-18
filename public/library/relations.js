@@ -4,6 +4,8 @@ import {adminCountries,divisionHref} from './adm1.js';
 import {sourceStyles} from './source-styles.js';
 import {stampLinksFor} from './stamps/heritage.js';
 import {ethnicBranches,branchWearables} from './ethnic-branches.js';
+import {sichuanDivision} from './sichuan-divisions.js';
+import {guizhouDivision,guizhouTown} from './guizhou-divisions.js';
 import {recordHref,geography} from './geography.js';
 import {peopleById} from './world-peoples.js';
 import {bookSubjects, isBookRecord} from './book-subjects.js';
@@ -326,23 +328,40 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   // 行政区划（地市与县级单元）挂回所属省级地域。民族志区域标签只连到行政单元，
   // 单元自己若不连省份，就会连同标签一起脱网成簇。
   const provinceIds = new Set((knowledge?.provinces || []).map(region => region.id));
-  for (const node of [...nodes.values()]) {
-    const division = /^#\/region\/(\d{6})$/.exec(node.href);
+  // Preserve the country endpoint for records with only an administrative URL.
+  for(const node of nodes.values()){
+    const match=/^#\/region\/(world-\d{3})\//.exec(node.href);
+    if(!match)continue;
+    const country=tagHref(match[1]);
+    if(nodes.has(country)&&!node.edges.some(e=>e.href===country||e.label==='所属地区'))
+      connect(node.href,country,'所属国家','下辖地区');
+  }
+  // Map iteration also visits newly inserted prefectures and counties.
+  const lookup=id=>sichuanDivision(id)||guizhouDivision(id)||guizhouTown(id);
+  for (const node of nodes.values()) {
+    const division = /^#\/region\/(\d{6}|\d{9})$/.exec(node.href);
     if (!division || provinceIds.has(division[1])) continue;
-    const province = tagHref(division[1].slice(0, 2) + '0000');
-    if (nodes.has(province)) connect(node.href, province, '所属省份', '下辖行政区');
+    const code=division[1],province=code.slice(0,2)+'0000';
+    if(code===province){provinceIds.add(code);continue;}
+    const city=code.slice(0,4)+'00';
+    const parent=lookup(code)?.parent||
+      (city!==code&&city!==province&&(unitNames.has(city)||nodes.has(tagHref(city)))?city:province);
+    const href=tagHref(parent),name=lookup(parent)?.name||unitNames.get(parent);
+    if(name)add(href,name,parent===province?'region':'division');
+    if(nodes.has(href))connect(node.href,href,parent===province?'所属省份':'所属地区','下辖行政区');
   }
   // 世界地图上的国家与地区统一挂到世界地图页，中国再连到 34 个省级地域，
   // 否则海外资料与节日条目各自成簇，谁也走不到谁。
+  const chinaHref = '#/region/world-156';
+  if(provinceIds.size&&!nodes.has(chinaHref))add(chinaHref,'中国','region');
   const worldMapHref = '#/region/abroad';
   for (const node of [...nodes.values()]) {
-    if (!node.href.startsWith('#/region/world-') || node.href.includes('/adm1/')) continue;
+    if (!/^#\/region\/world-\d{3}$/.test(node.href)) continue;
     if (!nodes.has(worldMapHref)) add(worldMapHref, '世界地图', 'worldMap');
     connect(node.href, worldMapHref, '收录于世界地图', '收录国家与地区');
   }
-  const chinaHref = '#/region/world-156';
   if (nodes.has(chinaHref)) {
-    for (const region of knowledge?.provinces || []) connect(chinaHref, tagHref(region.id), '下辖省级地域', '所属国家');
+    for (const id of provinceIds) connect(chinaHref, tagHref(id), '下辖省级地域', '所属国家');
   }
   // 图书条目统一挂到图书栏目，没有民族主题的图书（如纹样图鉴）才不会脱网。
   const booksHref = '#/research/books';

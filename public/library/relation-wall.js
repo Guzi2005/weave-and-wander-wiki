@@ -228,18 +228,37 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       if(dashed)shaft.setAttribute('stroke-dasharray',3*k+' '+2*k);
       arrow.setAttribute('d',hot?`M${l-tip} ${-wing}L${l} 0L${l-tip} ${wing}Z`:'');
       if(!hot&&!rib)continue;
+      if(rib){
+        // The connecting line can originate off-centre. Set the label
+        // against the radial edge of the painted row, in its own frame.
+        const band=sector.bands?.[0]||sector;
+        const pitch=bounds.ringPitch;
+        const outer=band.inner+Math.min(pitch,band.outer-band.inner);
+        const room=(outer-band.inner)/k-12;
+        const short=sector.label.replace(/^(相关|关联)/,'');
+        const name=room>=10*sector.label.length?sector.label:short;
+        const half=5*name.length*k;
+        const radius=outer-half-6*k;
+        const delta=Math.asin(Math.min(1,8*k/Math.max(1,radius-half)));
+        const a=band.start+delta;
+        const X=root.x+radius*Math.cos(a),Y=root.y+radius*Math.sin(a);
+        const flip=Math.cos(a)<0?180:0;
+        if(text.textContent!==name)text.textContent=name;
+        text.style.display=room>=name.length*10&&band.span>=2*delta?'':'none';
+        text.setAttribute('transform','translate('+((X-x)*u+(Y-y)*v)+' '+((Y-y)*u-(X-x)*v)+') rotate('+((a-angle)*180/Math.PI+flip)+') scale('+k+')');
+        if(!text.style.display)labels.push({x:X,y:Y,w:half});
+        continue;
+      }
       const verb=text.textContent;
       if(!verb)continue;
       const half=5*Math.min(verb.length,8)*k;
       let best=Infinity,h,side;
-      const inset=Math.min(l/2,half+9*k);
-      const outward=sector?.inward?inset:l-inset;
-      const positions=rib?[outward,(outward+l/2)/2,l/2]:[.5,.34,.66].map(t=>(l-tip)*t);
+      const positions=[.5,.34,.66].map(t=>(l-tip)*t);
       const sideSign=u<0?1:-1;
-      for(const offset of rib?[7,-7,15,-15,23,-23]:[7,-7])for(const along of positions){
+      for(const offset of [7,-7])for(const along of positions){
         const s=offset*k*sideSign;
         const X=x+u*along-v*s,Y=y+v*along+u*s;
-        let cost=Math.abs(along-positions[0])/l+(Math.abs(offset)-7)*.04;
+        let cost=Math.abs(along-positions[0])/l;
         for(const p of labels)if(Math.abs(X-p.x)<p.w+half&&Math.abs(Y-p.y)<14*k)cost+=10;
         for(const q of nodes){
           const w=q.textWidth/2||q.r*.88,h=q.textHeight/2||q.r*.88;
@@ -380,7 +399,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       b.dataset.href=n.href;
     }
     previousButtons.delete(n.href);
-    if(n!==root&&n.expandable)b.setAttribute('aria-expanded',String(!n.partial&&!!n.children.length));
+    if(n!==root&&n.expandable)b.setAttribute('aria-expanded',String(!n.partial&&n.children.some(c=>!c.connector)));
     else b.removeAttribute('aria-expanded');
     n.b=b;n.px=n.x;n.py=n.y;n.mag=1;
     if(transition){
