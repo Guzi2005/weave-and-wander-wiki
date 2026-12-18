@@ -42,11 +42,11 @@ function mergeToolbar(hud,bar,buttons){
     button.className='sw-nav';
     button.title=button.ariaLabel=target.ariaLabel||label;
     if(label)button.textContent=label;
-    else button.append(target.querySelector('svg').cloneNode(true));
+    else button.append(target.firstElementChild.cloneNode(true));
     button.onclick=()=>target.click();
     return button;
   };
-  const back=proxy('.xp-back','←');
+  const back=proxy('.xp-back');
   back.classList.add('sw-return');
   const group=doc.createElement('div');
   group.className='sw-group';

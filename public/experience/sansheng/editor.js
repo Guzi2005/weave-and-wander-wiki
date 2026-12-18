@@ -25,7 +25,6 @@ const glyphs={
   expandBoard:'M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6',
   shrinkBoard:'M9 3v6H3M15 3v6h6M3 15h6v6M21 15h-6v6',
   fit:'M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6M9 9h6v6H9z',
-  back:'M20 12H4m6-6-6 6 6 6',
   shelf:'M4 4h16l2 10v6H2v-6zM2 14h6l1 3h6l1-3h6',
   library:'M4 4h5v16H4zM9 4h4v16H9zM14 5l4-1 4 15-4 1z',
   plus:'M5 12h14M12 5v14',minus:'M5 12h14',external:'M7 17 18 6M8 6h10v10',
@@ -254,7 +253,6 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   const q=s=>root.querySelector(s),body=q('.ss-body'),host=q('.ss-editor'),actions=q('.ss-actions'),hud=q('.xp-hud');
   const nav=q('.ss-nav'),shelfLink=q('.xp-hud-shelf');
   q('.xp-hud-icon').remove();
-  q('.xp-back').innerHTML=icon('back');
   shelfLink.innerHTML=icon('shelf');shelfLink.title='抽屉';shelfLink.setAttribute('aria-label','抽屉');
   q('.xp-hud-caption').replaceWith(nav,actions);
 
