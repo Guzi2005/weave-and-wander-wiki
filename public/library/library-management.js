@@ -8,7 +8,8 @@ export const retiredTopicRoutes = new Map([
 ]);
 export const activeTopics = topics => topics.filter(topic => !retiredTopicRoutes.has(topic.id));
 export const INITIAL_TOPICS=[
-  {id:'gejia',name:'革家人',subjectId:'culture-gejia',regions:[],ethnicities:[],collections:[],note:'族群。'},
+  {id:'gejia',name:'革家人',subjectId:'culture-gejia',regions:['520000'],ethnicities:[],collections:[],note:''},
+  {id:'chuanqing',name:'穿青人',subjectId:'culture-chuanqing',regions:['520000'],ethnicities:[],collections:[],note:''},
   {id:'culture-mosuo',name:'摩梭人 · 服饰与手作',regions:['530000','510000'],ethnicities:['ethnic-27','ethnic-02'],collections:['mosuo_photo_001','mosuo_video_002'],note:'云南摩梭人关联纳西族；四川左所摩梭人关联蒙古族。'},
   {id:'topic-ukrainian',name:'乌克兰服饰',regions:[],ethnicities:[],collections:['ukrainian_photo_001'],note:''},
   {id:'topic-game-basics',name:'游戏基础资产',regions:[],ethnicities:[],collections:['ww_game_basics'],note:''},

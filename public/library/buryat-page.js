@@ -142,6 +142,11 @@ function page(id,params){
     <div class="outfit-fields"><div class="modern-acc-actions"><button data-frame>${lineIcon('crosshair')}<span>${robe?'帽饰特写':'全身'}</span></button><button data-spin>${lineIcon('rotate')}转身</button><button data-bur-reset title="还原所有参数和视角">还原</button></div>
     ${winter?'':rain+hatFitControls()}${garmentControls(id)}${winter?'':`<details data-partner${look?' open':''}><summary>调整配套${robe?'尤登帽':'朝布雨袍'}</summary>${garmentControls(robe?'yuden':'chaobu')}</details>`}
     <output role="status" data-bur-status></output></div></div>
+    ${robe?`<dl class="ich-facts">
+      <dt>别称</dt><dd>朝巴</dd>
+      <dt>蒙古文</dt><dd><a href="https://mongoltoli.mn/dictionary/detail/15443" lang="mn-Mong" style="writing-mode:vertical-lr;font-family:'Mongolian Baiti','Noto Sans Mongolian',sans-serif;font-size:1.4em;vertical-align:middle">ᠴᠤᠪᠠ</a> · <a lang="mn-Cyrl" href="https://mongoltoli.mn/print.php?opt=1&amp;ug_id=124929">цув</a></dd>
+      <dt>布里亚特语</dt><dd><span lang="bua">суба</span> · <a href="#/asset/WW-BIB-SU-BNK-1987">《布里亚特民族服装》</a>（注 51）</dd>
+    </dl>`:''}
     <details data-ai-section="node-${id}:notes"><summary>形制与出处</summary>${notes}</details>
     ${winter?`<template data-source-site><div class="rm-toc-site node-photos"><small>帽饰资料</small>
       <p><a href="${buryatSources.hat}" target="_blank" rel="noreferrer">内蒙古新闻网 · 布里亚特蒙古族服饰</a></p>

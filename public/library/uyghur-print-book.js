@@ -1,3 +1,4 @@
+import {buryatBook} from './buryat-book.js';
 import {ashleyBook} from './ashley-book.js';
 import {includeTextileBooks} from './textile-books.js';
 import {beadAndLacquerBooks} from './bead-and-lacquer-books.js';
@@ -13,7 +14,7 @@ export const uyghurPrintBook = {
 };
 export function includePrintBook(db){
   includeTextileBooks(db);
-  for(const book of [uyghurPrintBook,ashleyBook,...beadAndLacquerBooks]){
+  for(const book of [uyghurPrintBook,ashleyBook,buryatBook,...beadAndLacquerBooks]){
     if(!db.records.some(row=>row.id===book.id))db.records.push(structuredClone(book));
   }
 }

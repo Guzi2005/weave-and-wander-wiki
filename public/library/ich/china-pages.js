@@ -1,3 +1,4 @@
+import {culturalGroups} from '../cultural-groups.js';
 import {breadcrumb} from '../breadcrumb.js';
 import {pageNavigation} from './page-navigation.js';
 import {loadChinaCatalog} from './china-catalog-loader.js';
@@ -34,10 +35,13 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
   const title=selected?.title||(parts[3]==='china'?'未找到非遗词条':CHINA_CATALOG_TITLE);
   page.append(breadcrumb(el,...trail,...(parts[3]==='china'?[[CHINA_CATALOG_TITLE,CHINA_INDEX]]:[]),title),el('h1',{class:'page-title',text:title}));
   document.title=title+' · W&W Wiki';
-  const tags=row=>el('div',{class:'mp-asset-links'},[...row.ethnicIds,...row.regionIds].map(id=>{
+  const community=row=>culturalGroups.find(g=>g.project===row.id);
+  const tags=row=>el('div',{class:'mp-asset-links'},[
+    ...culturalGroups.filter(g=>g.project===row.id).map(g=>el('a',{class:'ap-bookmark-tag',href:g.href,text:'族群 · '+g.name})),
+    ...[...row.ethnicIds,...row.regionIds].map(id=>{
     const ethnic=id.startsWith('ethnic-');
     return el('a',{class:'ap-bookmark-tag'+(ethnic?' ap-community-tag':''),href:(ethnic?'#/ethnic/':'#/region/')+id,text:catalog.tagNames[id]});
-  }));
+  })]);
   if(selected){
     const row=selected;
     const facts=el('dl',{class:'ich-facts'});
@@ -55,7 +59,11 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
     page.append(tags(row),facts);
     if(row.introduction?.length)page.append(el('h2',{text:'项目介绍'}),...row.introduction.map(text=>el('p',{class:'ich-summary',text})));
     page.append(el('p',{},[external(row.url,'中国非物质文化遗产网 · 官方项目档案 ↗')]));
-    if(row.ethnicSource)page.append(el('p',{},[external(row.ethnicSource,'民族归属参考 ↗')]));
+    if(row.id==='14177')page.append(el('blockquote',{class:'rm-source-excerpt'},[
+      el('p',{text:'湟中堆绣艺术品的制作主要在塔尔寺周边地区，是湟中汉藏文化融合的艺术精品。'}),
+      el('footer',{},[external(row.ethnicSource,'西宁市湟中区人民政府《湟中堆绣——寺院艺术成商品》')])
+    ]));
+    else if(row.ethnicSource)page.append(el('p',{},[external(row.ethnicSource,'民族归属参考 ↗')]));
     page.append(el('p',{},[link(relationHref(detailHref(row.id)),'展开该词条的关系图 →')]));
   }else if(parts[3]!=='china'){
     page.append(el('section',{},[el('h2',{text:'简介'}),...introduction.map(text=>el('p',{class:'ich-summary',text}))]));
@@ -86,7 +94,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
       if(params.get('ethnic')&&!row.ethnicIds.includes(params.get('ethnic')))return false;
       if(params.get('province')&&!row.provinceIds.includes(params.get('province')))return false;
       for(const key of ['group','category','year'])if(params.get(key)&&String(row[key])!==params.get(key))return false;
-      return !q||[row.title,row.projectCode,row.area,row.protectionUnit,row.group,...[...row.ethnicIds,...row.regionIds].map(id=>catalog.tagNames[id])].join(' ').toLocaleLowerCase().includes(q);
+      return !q||[row.title,row.projectCode,row.area,row.protectionUnit,row.group,community(row)?.name,...(community(row)?.aliases||[]),...[...row.ethnicIds,...row.regionIds].map(id=>catalog.tagNames[id])].join(' ').toLocaleLowerCase().includes(q);
     });
     const total=Math.max(1,Math.ceil(rows.length/24));
     const requested=Number(params.get('page'))||1;

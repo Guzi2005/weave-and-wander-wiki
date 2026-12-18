@@ -62,11 +62,14 @@ test('国家级非遗按子项标引，重建标签一致，避免同号介绍�
   assert.deepEqual(byId(13992).regionIds,['520000','522700','522732']);
   assert.deepEqual(byId(13992).ethnicIds,['ethnic-25']);
   assert.deepEqual(byId(14303).ethnicIds,[]);
+  assert.deepEqual(byId(14305).ethnicIds,['ethnic-14']);
+  assert.deepEqual(byId(14177).ethnicIds,['ethnic-01','ethnic-04']);
   assert.ok(byId(23545).ethnicIds.includes('ethnic-07-liangshan'));
 });
 test('国家级非遗的民族和地域标签均有名称及双向图谱关联',async()=>{
   const {buildRelations}=await import('../public/library/relations.js');
   const graph=buildRelations({data:{records:[]}},[],undefined,[],undefined,catalog);
+  assert.ok(graph.get('#/culture/gejia').edges.some(e=>e.href==='#/research/techniques/china/14303'));
   for(const row of catalog.entries){
     assert.ok(row.regionIds.length);
     const href='#/research/techniques/china/'+row.id;

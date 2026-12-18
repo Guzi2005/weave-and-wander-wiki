@@ -1,3 +1,4 @@
+import {culturalGroups} from './cultural-groups.js';
 import {topic as stampTopic,series,stamps,clothing} from './stamps/catalog.js';
 import {adminCountries,divisionHref} from './adm1.js';
 import {sourceStyles} from './source-styles.js';
@@ -293,6 +294,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     for(const entry of china.entries||[]){
       const href=page(entry.id);
       add(href,entry.title,'chinaIch');
+      for(const group of culturalGroups)if(group.project===entry.id)connect(href,group.href,'族群','国家级非遗项目');
       for(const id of [...(entry.regionIds||entry.provinceIds||[]),...(entry.ethnicIds||[])]){
         const target=tagHref(id);
         const ethnic=id.startsWith('ethnic-');

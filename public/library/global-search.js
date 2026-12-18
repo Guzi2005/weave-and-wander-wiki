@@ -1,3 +1,4 @@
+import {culturalGroups} from './cultural-groups.js';
 import {belarusAlbum,belarusPlates} from './belarus-plates.js';
 import {techniques} from './technique-catalog.js';
 import {kamonVariantCode} from './pattern-code.js';
@@ -139,6 +140,7 @@ export function loadSiteIndex() {
         search: fold(`${p.name} ${p.shortName || ''} ${p.id} 中国 地区`),
       });
     }
+    for(const g of culturalGroups)items.push({group:'地域与民族',title:g.name,sub:'族群',href:g.href,cover:'',wanderBucket:'region',rich:true,search:fold([g.name,...g.aliases,'族群'].join(' '))});
     for (const e of [...(knowledge.ethnicities||[]),...worldPeoples]) {
       items.push({
         group: '地域与民族',

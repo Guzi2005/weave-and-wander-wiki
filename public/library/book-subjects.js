@@ -9,6 +9,7 @@ const cataloguedSubjects = new Map([
   ['WW-BIB-GZSSMZ-BYZ-1983', ['ethnic-09']]
 ]);
 const culturalGroups = new Map([
+  ['culture-chuanqing',{name:'穿青人',href:'#/culture/chuanqing'}],
   ['culture-gejia',{name:'革家人',href:'#/culture/gejia'}],
   ['culture-mosuo',{name:'摩梭人',href:'#/culture/mosuo'}]
 ]);
@@ -31,6 +32,7 @@ export function bookSubjects(record){
   return bookSubjectIds(record).flatMap(id=>{
     if(id==='book-subject-color')return [{id,kind:'主题词',name:'色彩'}];
     if(id==='book-subject-dolls')return [{id,kind:'主题词',name:'人偶'}];
+    if(id==='ethnic-buryat')return [{id,kind:'民族',name:'布里亚特蒙古族',href:'#/ethnic/ethnic-buryat'}];
     const group=culturalGroups.get(id);
     if(group)return [{id,kind:'族群',...group}];
     if(/^ethnic-\d{2}$/.test(id))return [{id,kind:'民族',name:ethnicHeading(id),href:'#/ethnic/'+id}];

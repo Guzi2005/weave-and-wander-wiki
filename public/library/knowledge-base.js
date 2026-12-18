@@ -1,3 +1,4 @@
+import {culturalGroups} from './cultural-groups.js';
 import {regionCover} from './region-cover.js';
 import {branchFacts,localBranchesHTML} from './ethnic-branches.js';
 import {buryatSources} from './buryat-presets.js';
@@ -118,7 +119,7 @@ export function renderKnowledgeArticle(id,knowledge){
   }
   if(id==='ethnic-index'){
     const indexSource={sources:[{id:'index',title:'中华民族各民族',url:'https://www.neac.gov.cn/seac/ztzl/zgmzjs/index.shtml',publisher:'国家民族事务委员会',accessed:'2026-11-12'}],fieldSources:{}};
-    return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],'民族索引')}<div class="rm-eyebrow">Ethnic group index</div><h1>民族索引</h1><p class="rm-lead">查阅民族文化与服饰，沿相关词条继续探索。</p><label class="rm-catalog-label">查找民族<input type="search" class="rm-ethnic-catalog-search rm-search" placeholder="例如：土家族、苗族、汉族"></label><div class="rm-han-overview">${catalogEntry(knowledge.ethnicMap.get('ethnic-01'))}</div><h2 class="rm-catalog-heading">少数民族</h2><div class="rm-ethnic-catalog">${knowledge.ethnicities.filter(row=>row.id!=='ethnic-01').map(catalogEntry).join('')}</div>${references(indexSource)}`;
+    return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],'民族索引')}<div class="rm-eyebrow">Ethnic group index</div><h1>民族索引</h1><p class="rm-lead">查阅民族文化与服饰，沿相关词条继续探索。</p><label class="rm-catalog-label">查找民族<input type="search" class="rm-ethnic-catalog-search rm-search" placeholder="例如：土家族、苗族、汉族"></label><div class="rm-han-overview">${catalogEntry(knowledge.ethnicMap.get('ethnic-01'))}</div><h2 class="rm-catalog-heading">少数民族</h2><div class="rm-ethnic-catalog">${knowledge.ethnicities.filter(row=>row.id!=='ethnic-01').map(catalogEntry).join('')}</div><h2 class="rm-catalog-heading">族群</h2><div class="rm-ethnic-catalog">${culturalGroups.map(g=>`<a class="rm-ethnic-entry" data-name="${g.name} ${g.aliases.join(' ')}" href="${g.href}">${g.name}<span aria-hidden="true">→</span></a>`).join('')}</div>${references(indexSource)}`;
   }
   if(id==='ethnic-buryat'){
     return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['蒙古族','#/ethnic/ethnic-02'],'布里亚特蒙古族')}

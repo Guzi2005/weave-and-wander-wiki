@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {atlasRecords} from '../public/atlas.js';
 import {createAssetItems,createAssetPreview} from '../public/library/asset-preview.js';
-import {isBookRecord} from '../public/library/book-subjects.js';
+import {isBookRecord,bookSubjects} from '../public/library/book-subjects.js';
 import {isBookRecord as isShelfBook} from '../public/library/image-library.js';
 import fixture from './fixtures/library-data.mjs';
 
@@ -169,4 +169,15 @@ test('阿什利绳结大全按修订本著录并保留图版、目录和第 101 
   assert.ok(isShelfBook(rows[0]));
   const html=createAssetPreview(data).render('asset:'+rows[0].id);
   for(const token of ['1993','0-571-09659-X','ashley-1993.webp','ashley-toc-634.webp','ashley-toc-635.webp','Ashley_Book_Knots.pdf#page=101','单股纽扣结','装饰结','data-ai-section="WW-BIB-GB-ABOK-1993:intro"'])assert.ok(html.includes(token),token);
+});
+
+test('布里亚特民族服装保留俄文原名、原书目录及民族和支系关联',async()=>{
+  const {includePrintBook}=await import('../public/library/uyghur-print-book.js');
+  const data={...fixture,records:[...fixture.records]};
+  includePrintBook(data);
+  const id='WW-BIB-SU-BNK-1987';
+  assert.ok(isShelfBook(data.records.find(r=>r.id===id)));
+  assert.deepEqual(bookSubjects(data.records.find(r=>r.id===id)).map(s=>s.href),['#/ethnic/ethnic-02','#/ethnic/ethnic-buryat']);
+  const html=createAssetPreview(data).render('asset:'+id);
+  for(const token of ['Бурятский народный костюм','1987','buryat-1987-001.webp','buryat-1987-168.webp','男子服装、头饰与佩饰'])assert.ok(html.includes(token),token);
 });

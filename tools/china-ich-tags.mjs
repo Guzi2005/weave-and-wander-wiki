@@ -19,7 +19,7 @@ for(const tree of [sichuan,guizhou]){
 
 // 只据项目名与各子项官方档案中对应的传承群体标引。同号项目的介绍常合并多地材料。
 const byProject={
-  23758:['藏族'],14177:['汉族','藏族'],14338:['白族'],
+  14305:['白族'],23758:['藏族'],14177:['汉族','藏族'],14338:['白族'],
   23540:['蒙古族'],14199:['哈萨克族'],23736:['回族','汉族'],
   14293:['维吾尔族'],14294:['维吾尔族'],14295:['哈萨克族'],
   14301:['苗族','布依族'],14476:['维吾尔族'],14490:['侗族'],
@@ -30,7 +30,7 @@ const byProject={
 const evidence={
   23758:'https://www.xizang.gov.cn/xwzx_406/qxxw/201812/t20181217_27404.html',
   14177:'https://www.huangzhong.gov.cn/html/g/5832.html',
-  14338:'https://mzzj.yn.gov.cn/html/2025/difangdongtai_1105/4061250.html',
+  14338:'https://www.ynxc.gov.cn/html/2024/zhanlanhuodongxinxi_0116/2015.html',
   15042:'https://www.jsstb.gov.cn/whyc/201301/t20130122_3569916.htm',
   15043:'https://huian.gov.cn/zjha/whly/mswh/201904/t20190409_2043032.htm',
   23630:'https://wlj.ganzhou.gov.cn/whgdxwcblyj/c103382/202012/f705a8c2c3494457a011de18b1a9c06c.shtml'
