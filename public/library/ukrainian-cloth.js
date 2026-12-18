@@ -75,7 +75,7 @@ export function ukrainianCloth(root){
     const node=root.getObjectByName(name);
     return node?.isMesh?node:null;
   }
-  const shirt=mesh('UkrShirt');
+  const shirt=mesh('UkrShirt'),bow=mesh('UkrNeckBow');
   const skirt=mesh('UkrOverskirtWoven'),apron=mesh('UkrApron');
   if(!shirt?.userData.bodyCount&&!skirt&&!apron)return null;
   const systems=[],pieces=[];
@@ -205,6 +205,8 @@ export function ukrainianCloth(root){
   function advance(dt,turn=0,restart=false){
     const released=!!body&&!skirt?.visible;
     if(body)shirt.morphTargetInfluences[0]=released?1:0;
+    if(body&&bow?.morphTargetDictionary?.Unbelted!==undefined)
+      bow.morphTargetInfluences[bow.morphTargetDictionary.Unbelted]=released?1:0;
     if(restart||released!==loose){loose=released;reset()}
     if(!Number.isFinite(dt)||dt<=0||!pieces.some(p=>p.mesh.visible))return false;
     root.updateWorldMatrix(true,false);

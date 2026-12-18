@@ -130,9 +130,11 @@ test('套装与拆件可独立解算，腰带定位，带动三层下摆并复�
       layers[1].visible=false;
       solver.advance(1/60);
       assert.equal(shirt.morphTargetInfluences[0],1);
+      assert.equal(scene.getObjectByName('UkrNeckBow').morphTargetInfluences[0],1);
       layers[1].visible=true;
       solver.advance(1/60);
       assert.equal(shirt.morphTargetInfluences[0],0);
+      assert.equal(scene.getObjectByName('UkrNeckBow').morphTargetInfluences[0],0);
       solver.reset();
     }
     layers.forEach((mesh,i)=>assert.deepEqual(mesh.geometry.attributes.position.array,initial[i]));
@@ -170,7 +172,8 @@ test('直袖按裁片宽度放量，三角片接缝闭合，袖口收至同一�
   const {drapeLinen}=await import('../tools/ukrainian-linen.mjs');
   const measures=[52,68].map(sleeveWidth=>{
     const {vertices,indices,sleeveColumns,cut}=drapeLinen({sleeveWidth});
-    assert.equal(cut.gussetLeg,15);
+    assert.equal(cut.unit,"model");
+    assert.ok(cut.gussetLeg>0&&cut.gussetLeg<cut.sleeveLength/4);
     const edges=new Map();
     for(let k=0;k<indices.length;k+=3)for(let j=0;j<3;j++){
       const a=indices[k+j],b=indices[k+(j+1)%3];

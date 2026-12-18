@@ -107,6 +107,7 @@ function make(name,construct){
     doc.nodes.find(n=>n.children?.includes(sibling)).children.push(doc.nodes.push(node)-1);
   }
   node.mesh=doc.meshes.push({name,primitives:[{attributes:attrs,material,indices:attribute(new Uint32Array(indices),'SCALAR',5125,indices.length)}]})-1;
+  return points;
 }
 
 // The two banks of three pressed tucks share the skirt surface with the
@@ -186,11 +187,14 @@ make('UkrShirt',(_grid,_tube,_oval,linen)=>{
   });
 });
 const shirt=doc.meshes[doc.nodes.find(n=>n.name==='UkrShirt').mesh];
-const delta=new T.Float32BufferAttribute(loose,3);
-const bounds=new T.Box3().setFromBufferAttribute(delta);
-shirt.primitives[0].targets=[{POSITION:attribute(delta.array,'VEC3',5126,delta.count,{min:bounds.min.toArray(),max:bounds.max.toArray()})}];
-shirt.weights=[0];
-shirt.extras={targetNames:['Unbelted']};
+function unbeltedTarget(mesh,offsets){
+  const delta=new T.Float32BufferAttribute(offsets,3);
+  const bounds=new T.Box3().setFromBufferAttribute(delta);
+  mesh.primitives[0].targets=[{POSITION:attribute(delta.array,'VEC3',5126,delta.count,{min:bounds.min.toArray(),max:bounds.max.toArray()})}];
+  mesh.weights=[0];
+  mesh.extras={targetNames:['Unbelted']};
+}
+unbeltedTarget(shirt,loose);
 doc.nodes.find(n=>n.name==='UkrShirt').extras={bodyCount,sleeveRows,sleeveColumns,cut:linenDraft.cut};
 make('UkrCuffs',grid=>{
   for(const side of [-1,1])grid(48,10,(u,v)=>{
@@ -199,13 +203,16 @@ make('UkrCuffs',grid=>{
   });
 });
 
-make('UkrNeckBow',(grid,tube,oval)=>{
+const bowPositions=make('UkrNeckBow',(grid,tube,oval)=>{
   for(const s of [-1,1]){
     tube([[0,1.88,.156],[s*.058,1.897,.161],[s*.071,1.866,.165],[s*.043,1.857,.174],[0,1.88,.174]],.008,wine);
-    tube([[s*.006,1.88,.168],[s*.017,1.81,.189],[s*.029,1.73,.205],[s*.034,1.637+s*.024,.202]],.009,wine);
+    tube([[s*.006,1.88,.168],[s*.017,1.81,.189],[s*.024,1.76,.178],[s*.029,1.73,.183],[s*.032,1.69,.198],[s*.034,1.637+s*.024,.202]],.009,wine);
   }
   oval(0,1.88,.177,.017,.015,.012,wine);
 });
+// The ribbon tails follow the flatter chest when the sash is released.
+const bow=doc.meshes[doc.nodes.find(n=>n.name==='UkrNeckBow').mesh];
+unbeltedTarget(bow,bowPositions.map((_,i)=>i%3===2?-.033*(1-smooth(bowPositions[i-1],1.66,1.76)):0));
 make('UkrBeads',(grid,tube,oval)=>{
   for(let row=0;row<3;row++){
     const r=.115+.014*row;
@@ -342,6 +349,7 @@ try{
     if(process.argv.includes('--shirt')&&!['ensemble','undershirt_001'].includes(id))continue;
     if(id==='undershirt_001'){
       shirt.weights=[1];
+      bow.weights=[1];
       writeGLB(source,doc,Buffer.concat(chunks));
     }
     console.log(id,extractSubModel(source,file(id),new Set(all.filter(name=>pattern.test(name)))));

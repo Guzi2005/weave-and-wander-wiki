@@ -6,7 +6,8 @@ const {lerp,smoothstep}=MathUtils;
 
 // One continuous length of linen on either side. No waist seam. Use the same
 // shared particles, material distances and contact solver as the Käised.
-// Draft dimensions in cm from the supplied РУБАХА ЖЕНСКАЯ diagram.
+// РУБАХА ЖЕНСКАЯ supplies the seam topology. Fit the doll independently
+// in torso, upper arm and arm length. Legacy cm options are grading inputs.
 // Compare cuff and underarm construction, not dimensions or shoulder inserts:
 // https://baza.honchar.org.ua/upload/2021/12/Honchar_museum_katalog_vishivok_KN_20952.pdf#page=5
 export function drapeLinen({sleeveWidth=60,gussetLeg=15}={}){
@@ -15,12 +16,19 @@ export function drapeLinen({sleeveWidth=60,gussetLeg=15}={}){
   const root=new Group();
   const {particle,points,panel,bendAcross,solve}=sewnCloth(root,'#fffaf6');
   const W=44,H=94,A=16,S=34,G=7,waist=26;
-  const length=.581,width=length*sleeveWidth/50,leg=length*gussetLeg/50;
+  // Neck mesh half-extents and upper arm capsule in the current mannequin.
+  const chestX=.191+.034,chestZ=.139+.023,arm=.076;
+  const panelWidth=PI*Math.sqrt((chestX**2+chestZ**2)/2)*1.10;
+  const length=.581,width=2*PI*arm*1.94*(sleeveWidth/60),leg=arm*1.65*(gussetLeg/15);
+  // Take up the extra weft along the sleeve head, keeping the arm opening
+  // independent of sleeve fullness and leaving the bias gusset free.
+  const opening=2*(1.96-1.553-leg);
+  const gather=v=>lerp(lerp(opening/width,1,smoothstep(v,0,.33)),cuff/width,smoothstep(v,.89,1));
   const cuff=.074*2*PI;
   // Pair equal lengths along all four gusset edges. Preserve the hem below.
   const sleeveWarp=j=>j<=G?leg*j/G:lerp(leg,length,(j-G)/(S-G));
-  const bodyWarp=j=>j<=A?width*.5*j/A:j<=A+G?width*.5+leg*(j-A)/G:
-    lerp(width*.5+leg,1.639,(j-A-G)/(H-A-G));
+  const bodyWarp=j=>j<=A?opening*.5*j/A:j<=A+G?opening*.5+leg*(j-A)/G:
+    lerp(opening*.5+leg,1.639,(j-A-G)/(H-A-G));
   const seamPull=j=>.8*(1-smoothstep(j,0,A+G));
   const slit={column:W/2,rows:10};
   const samples=[],belted=[];
@@ -37,14 +45,14 @@ export function drapeLinen({sleeveWidth=60,gussetLeg=15}={}){
       const sideZ=j<=A?.105*sin(PI*r)+.04*r:.04*Math.max(0,1-(j-A)/G);
       const y=lerp(y0,1.69,r)-1.344*below;
       // The side seam passes under the arm, inside the sleeve, even at rest.
-      const inset=.088*smoothstep(r,.35,1)*(1-smoothstep(j,A,A+G+3));
-      const x=lerp(x0,(.267+.007*below-inset*b**9)*sin(a),spread)+(side||(right?1:-1))*gap;
-      const z=lerp(.10*cos(neck*PI/2),(.224+.004*below)*cos(a),spread)+sideZ*b**3;
+      const inset=.059*smoothstep(r,.35,1)*(1-smoothstep(j,A,A+G+3));
+      const x=lerp(x0,(chestX+.047*below-inset*b**9)*sin(a),spread)+(side||(right?1:-1))*gap;
+      const z=lerp(.10*cos(neck*PI/2),(chestZ+.048*below)*cos(a),spread)+sideZ*b**3;
       const id=particle(x,y,f*z,'Spine',(!j&&b<=.51)||(!b&&j<slit.rows&&f>0));
       if(j<A&&b>.5)points[id].yoke=s*(1-r);
       return id;
-    },(u,v)=>[.904*u,bodyWarp(v*H)],undefined,f>0?slit:null,
-    v=>lerp(.695,1,smoothstep(v*H,0,A)));
+    },(u,v)=>[lerp(panelWidth,.836,smoothstep(v*H,A,H))*u,bodyWarp(v*H)],undefined,f>0?slit:null,
+    v=>lerp(.604/panelWidth,1,smoothstep(v*H,0,A)));
   }
   const front=body(1),back=body(-1,front);
   const count=points.length;
@@ -59,7 +67,7 @@ export function drapeLinen({sleeveWidth=60,gussetLeg=15}={}){
       const a=2*PI*(u-.5),start=points[edge(i)].rest;
       const blend=Math.min(1,j/G);
       v=sleeveWarp(j)/length;
-      const radius=lerp(width,cuff,smoothstep(v,.89,1))/(2*PI);
+      const radius=width*gather(j/S)/(2*PI);
       const cx=.185+.128*(1-(1-v)**1.65);
       const x=sign*(cx+radius*cos(a)),y=lerp(1.775,1.247,v)+.052*cos(a)*(1-v);
       const z=.03*v-radius*sin(a)+(1-2*u)*.045*Math.max(0,1-j/G);
@@ -68,12 +76,11 @@ export function drapeLinen({sleeveWidth=60,gussetLeg=15}={}){
       if(j<9)points[id].yoke=1-j/9;
       if(!i)seam[j]=id;
       return id;
-    },(u,v)=>[width*u,sleeveWarp(v*S)],undefined,null,v=>
-      lerp(1,cuff/width,smoothstep(v,.89,1)));
+    },(u,v)=>[width*u,sleeveWarp(v*S)],undefined,null,gather);
     for(let i=2;i<N-1;i++){
       const bodice=i<=A?front:back;
       for(let k=1;k<=2;k++)bendAcross(bodice.at(col-sign*k,Math.abs(A-i)),sleeve.at(i,k),
-        (k===1?1:1.92)*(.904/W+leg/G));
+        (k===1?1:1.92)*(panelWidth/W+leg/G));
     }
     const gusset=panel('LinenGusset'+side,G,G,(i,j,u,v)=>{
       if(!j)return front.at(col,A+i);
@@ -93,7 +100,7 @@ export function drapeLinen({sleeveWidth=60,gussetLeg=15}={}){
     solve(9.81,1.12,display=>{
       display.forEach((p,i)=>{(output[i]??=new Vector3()).copy(p)});
     },(i,p)=>{
-      if(i>=count||points[i].rest.y>1.746)return false;
+      if(i>=count||points[i].rest.y>1.80)return false;
       const q=Math.hypot(p.x/(rx-.05*smoothstep(p.y,1.56,1.69)),p.z/rz);
       if(q<1&&q>0){p.x/=q;p.z/=q}
       return true;
@@ -141,5 +148,5 @@ export function drapeLinen({sleeveWidth=60,gussetLeg=15}={}){
     emit(gusset,sign>0,(i,j,p,pos)=>({pos,delta:p.clone().sub(pos),u:0,v:Math.min(j,G-i)/S,sign,
       pull:lerp(seamPull(A+Math.min(i,G-j)),1,smoothstep(Math.min(j,G-i),0,10))}));
   }
-  return {vertices,indices,count,cut:{sleeveWidth,sleeveLength:50,gussetLeg,triangles:4,unit:"cm"},sleeveRows:S,sleeveColumns:2*A};
+  return {vertices,indices,count,cut:{sleeveWidth:width,sleeveLength:length,gussetLeg:leg,panelWidth,triangles:4,unit:"model"},sleeveRows:S,sleeveColumns:2*A};
 }
