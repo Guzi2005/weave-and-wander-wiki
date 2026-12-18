@@ -325,9 +325,11 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     if(k==='files')return;
     if(k==='wear'){
       const {tryWeave}=await import('./weave-fit.js');
-      if(!signal.aborted)return tryWeave(host,structuredClone(d),signal,value=>{
-        if(!signal.aborted&&value!==undefined&&value!==(d.wearScale??100)){
-          const prev=snapshot();d.wearScale=value;commit(prev);controls();
+      if(!signal.aborted)return tryWeave(host,structuredClone(d),signal,(value,length)=>{
+        if(!signal.aborted&&value!==undefined&&(value!==(d.wearScale??100)||length!==d.cordLength)){
+          const prev=snapshot();d.wearScale=value;
+          if(length!==undefined)d.cordLength=length;
+          commit(prev);controls();
         }
       });
       return;

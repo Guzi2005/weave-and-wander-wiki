@@ -172,3 +172,7 @@
 .bw .bw-tie{display:grid;grid-template-columns:1fr auto;gap:8px;margin-block:16px;color:var(--sub);font-size:12px}
 .bw-tie output{font-variant-numeric:tabular-nums;color:var(--fg)}
 .bw-tie input{grid-column:1/-1;margin:0}
+
+.bw-fit .bw-fit-cord{bottom:calc(5% + 52px)}
+.bw-fit .bw-fit-cord output{min-width:5ch}
+.bw-fit:has(.bw-fit-cord) .bw-person{height:calc(100% - 114px);bottom:auto}

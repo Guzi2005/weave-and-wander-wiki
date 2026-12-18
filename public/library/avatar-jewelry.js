@@ -1,3 +1,4 @@
+import {backTie,drape,grainGeometry,tieKnot} from '../experience/beads/weave-drape.js';
 import {StrandContacts} from './pendant-cord-motion.js';
 import * as T from '../vendor/three/build/three.module.js';
 import { AINU_NECKLACE } from '../experience/beads/necklace-ainu.js';
@@ -149,7 +150,10 @@ export function createAvatarJewelry(model,styleMaterial){
   }
   let profile,signature='',garmentSignature='',appearance={},layers=[];
   const neckSpring={a:0,v:0},scratch=new T.Object3D(),tangent=new T.Vector3(),across=new T.Vector3(),radial=new T.Vector3();
+  let woven,tie,knot;
   function clear(){
+    if(knot){neck.remove(knot);knot.geometry.dispose()}
+    woven=tie=knot=null;
     for(const l of layers){neck.remove(l.instances);l.instances.geometry.dispose();if(l.ownMat)l.instances.material?.dispose?.();l.instances.dispose();}
     layers=[];
   }
@@ -168,6 +172,7 @@ export function createAvatarJewelry(model,styleMaterial){
         const y=s.y+(1-Math.cos(dir))*.017*s.weight;
         const r=profile(a,y)+l.clearance+(s.lift??0);
         const point=l.points[i].set(r*Math.sin(a),y,r*Math.cos(a));
+        if(l.simulated)point.copy(l.simulated[i]);
         const radius=l.open?.004:l.perBeadScale?s.d*.5:l.chain?.011:Math.max(l.scale.x,l.scale.y)*.5;
         if(refresh)contact.add(point,radius);
         if(pendantField){
@@ -244,26 +249,47 @@ export function createAvatarJewelry(model,styleMaterial){
       samples.push({a,angle:bead.angle,aspect:d.form==='seed'?(d.aspect??78)/100:0,y:top.y-(bead.displayRow??bead.row)*pitch*(narrow?g.dy/g.dx:.98),weight:top.weight,lift:(bead.lift??0)*beadD,d:beadD*(bead.scale??1)});
       colors.push(palette[bead.slot]);
     }
-    const joins=[];
-    for(let j=0;j<=80;j++){
-      const a=angle/2+(tau-angle)*j/80;
-      joins.push({a,...heightAt(a)});
-    }
-    const connector=new T.InstancedMesh(narrow?new T.CylinderGeometry(.0016,.0016,1,8):new T.TorusGeometry(.004,.001,6,12),
-      material(d.metal),joins.length-1);
-    connector.frustumCulled=false;neck.add(connector);
-    layers.push({layer:0,cord:narrow,chain:!narrow,open:true,ownMat:true,clearance,instances:connector,samples:joins,
-      points:joins.map(()=>new T.Vector3()),scale:new T.Vector3(1.4,1,1)});
     if(!samples.length)return;
-    const beads=new T.SphereGeometry(.5,10,8);
-    const vertices=beads.attributes.position,tone=[];
-    for(let i=0;i<vertices.count;i++){
-      const x=vertices.getX(i)*2,y=vertices.getY(i)*2,z=vertices.getZ(i)*2;
-      const shade=.72+.28*clamp(-x*.35+y*.42+z*.84,0,1);
-      tone.push(shade,shade,shade);
+    const items=g.beads.concat(g.insets),index=new Map(items.map((p,i)=>[p,i]));
+    const nodes=samples.map((s,i)=>{
+      const r=profile(s.a,s.y)+clearance+s.lift,bead=items[i],loose=bead.loop!=null||bead.row>=d.fringe;
+      return {x:r*Math.sin(s.a),y:s.y,z:r*Math.cos(s.a),clearance:s.d*.44,
+        weight:bead.row===0?0:loose?1:.12+.48*s.weight,spring:loose?60:280};
+    });
+    const edges=[];
+    for(const {a,b,via=[]} of g.links){
+      let i=index.get(a);
+      for(const bead of [...via,b]){
+        const j=index.get(bead),u=nodes[i],v=nodes[j];
+        edges.push({i,j,rest:Math.hypot(u.x-v.x,u.y-v.y,u.z-v.z)});
+        i=j;
+      }
     }
-    beads.setAttribute('color',new T.Float32BufferAttribute(tone,3));
-    const mat=material('#ffffff',true);
+    woven=drape(nodes,edges,profile,.105);
+    if(narrow){
+      const row=woven.pts.filter((_,i)=>items[i].row===0);
+      tie=backTie([row[0],row.at(-1)],num(p.necklaceCordLength,15,5,40)*.0175,profile,.105);
+      for(const run of tie.runs){
+        const strand=new T.InstancedMesh(new T.CylinderGeometry(.0018,.0018,1,8),material(d.metal),run.length-1);
+        strand.frustumCulled=false;
+        layers.push({layer:0,cord:true,open:true,ownMat:true,clearance,instances:strand,simulated:run,
+          samples:run.map(()=>({a:Math.PI,y:back,weight:0})),points:run.map(()=>new T.Vector3())});
+      }
+      neck.add(layers[0].instances);
+      knot=tieKnot(tie,.105,layers[0].instances.material);
+    }else{
+      const joins=[];
+      for(let j=0;j<=80;j++){
+        const a=angle/2+(tau-angle)*j/80;
+        joins.push({a,...heightAt(a)});
+      }
+      const connector=new T.InstancedMesh(new T.TorusGeometry(.004,.001,6,12),material(d.metal),joins.length-1);
+      connector.frustumCulled=false;neck.add(connector);
+      layers.push({layer:0,chain:true,open:true,ownMat:true,clearance,instances:connector,samples:joins,
+        points:joins.map(()=>new T.Vector3()),scale:new T.Vector3(1.4,1,1)});
+    }
+    const beads=grainGeometry(narrow);
+    const mat=new T.MeshPhysicalMaterial({roughness:.26,clearcoat:.48});
     const instances=new T.InstancedMesh(beads,mat,samples.length);
     instances.frustumCulled=false;neck.add(instances);
     const color=new T.Color();
@@ -271,17 +297,9 @@ export function createAvatarJewelry(model,styleMaterial){
       color.copy(colors[i]);instances.setColorAt(i,color);
     }
     if(instances.instanceColor)instances.instanceColor.needsUpdate=true;
-    layers.push({layer:0,chain:false,ownMat:true,clearance,instances,samples,points:samples.map(()=>new T.Vector3()),scale:new T.Vector3(1,1,1),perBeadScale:true});
-    if(narrow)for(const side of [-1,1]){
-      const length=Math.max(.02,num(p.necklaceCordLength,15,5,40)*.0175-(tau-angle)*.053);
-      const knots=Array.from({length:25},(_,i)=>{
-        const t=i/24;
-        return {a:Math.PI+side*(.2*t+.045*Math.sin(t*6)),weight:t,y:back-length*t};
-      });
-      const tail=new T.InstancedMesh(new T.CylinderGeometry(.0016,.0016,1,8),material(d.metal),knots.length-1);
-      tail.frustumCulled=false;neck.add(tail);
-      layers.push({layer:0,cord:true,open:true,ownMat:true,clearance,instances:tail,samples:knots,points:knots.map(()=>new T.Vector3())});
-    }
+    if(tie)neck.add(layers[1].instances,knot);
+    layers.push({layer:0,chain:false,ownMat:true,clearance,instances,samples,simulated:woven.pts,
+      points:samples.map(()=>new T.Vector3()),scale:new T.Vector3(1,1,1),perBeadScale:true});
     redraw();
   }
   function build(){
@@ -409,7 +427,7 @@ export function createAvatarJewelry(model,styleMaterial){
     const key=current.join('/');
     if(key!==garmentSignature){garmentSignature=key;profile=null;build();}
   }
-  function advance(dt,_yaw,delta){
+  function advance(dt,_yaw,delta=0){
     let changed=false;
     for(const m of mounts){
       if(!pairs[m.type].visible||m.type==='stud')continue;
@@ -417,7 +435,12 @@ export function createAvatarJewelry(model,styleMaterial){
         m.swing.rotation.x=m.state.a;m.swing.rotation.z=m.state.a*.28*m.sign;changed=true;
       }
     }
-    if(neck.visible && pendulum(neckSpring,dt,-delta,57,6.4)){redraw();changed=true;}
+    if(neck.visible&&woven){
+      const moved=woven.advance(dt,delta,false);
+      const tied=tie?.advance(dt,delta,false);
+      if(tied)knot.position.copy(tie.pts[tie.knot]);
+      if(moved||tied){redraw();changed=true}
+    }else if(neck.visible && pendulum(neckSpring,dt,-delta,57,6.4)){redraw();changed=true;}
     return changed;
   }
   return {update,refit,advance,dispose(){

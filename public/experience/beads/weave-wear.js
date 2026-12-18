@@ -1,3 +1,4 @@
+import {backTie,drape,grainGeometry,tieKnot} from './weave-drape.js';
 import * as T from '../../vendor/three/build/three.module.js';
 import {beadLayout} from './weave-layout.js';
 import {accessoryMotion} from '../../library/accessory-motion.js';
@@ -19,8 +20,8 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
     items.push(...link.via);
   }
   const top=items.reduce((best,p)=>!best||p.y<best.y||p.y===best.y&&Math.abs(p.x)<Math.abs(best.x)?p:best,null);
-  const mesh=new T.InstancedMesh(d.form==='square'?new T.BoxGeometry(.89,.89,.89):new T.SphereGeometry(.5,12,9),
-    new T.MeshStandardMaterial({roughness:d.finish==='glass'?.26:.52,metalness:d.finish==='metal'?.82:.09}),items.length);
+  const mesh=new T.InstancedMesh(d.form==='square'?new T.BoxGeometry(.89,.89,.89):collar?grainGeometry(d.form==='seed'):new T.SphereGeometry(.5,12,9),
+    new T.MeshPhysicalMaterial({clearcoat:d.finish==='glass'?.48:0,roughness:d.finish==='glass'?.26:.52,metalness:d.finish==='metal'?.82:.09}),items.length);
   if(band&&!ar)root.position.set(-.007,-.008,.005);
   root.name='Woven-'+d.kind;mesh.frustumCulled=false;root.add(mesh);
   const palette=d.palette.map(c=>new T.Color(c)),tmp=new T.Object3D();
@@ -49,7 +50,9 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
       }
     }
     const weight=ear?1:band?.05:tight?.035:long?Math.min(1,depth/(height*unit)):front*(.08+.92*p.y/Math.max(height,1));
-    return {x,y,z,rotation,weight,diam,p};
+    const loose=p.loop!=null||p.row>=d.fringe;
+    return {x,y,z,rotation,diam,p,spring:loose?60:280,
+      weight:collar?(p.row===top.row?0:loose?1:.12+.48*weight):weight};
   });
   const index=new Map(items.map((p,i)=>[p,i]));
   const positions=new T.BufferAttribute(new Float32Array(items.length*3),3);
@@ -74,6 +77,8 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
     const contact=d.form==='seed'?1.12:1.035;
     samples[i].diam*=Math.min(2.25,Math.max(.8,contact*middle));
   }
+  for(const n of samples)n.clearance=n.diam*.4;
+  const net=collar?drape(samples,edges,profile,radius):null;
   function constrain(){
     const pos=positions.array;
     for(let pass=0;pass<3;pass++)for(const {i,j,rest} of edges){
@@ -90,14 +95,15 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
   function arrange(angle,lift){
     samples.forEach(({x,y,z,weight},i)=>{
       const a=angle*weight;
-      if(ear)tmp.position.set(x,y,z);
+      if(net)tmp.position.copy(net.pts[i]);
+      else if(ear)tmp.position.set(x,y,z);
       else tmp.position.set(x+radius*a,y+radius*lift*weight*.28,z+radius*weight*(lift+.2*Math.abs(a)));
       positions.setXYZ(i,tmp.position.x,tmp.position.y,tmp.position.z);
     });
-    if(!ear&&(angle||lift))constrain();
+    if(!net&&!ear&&(angle||lift))constrain();
     samples.forEach(({rotation,diam,p},i)=>{
       tmp.position.fromBufferAttribute(positions,i);
-      tmp.rotation.set(0,rotation,-p.angle,'YXZ');
+      tmp.rotation.set(0,net?Math.atan2(tmp.position.x,tmp.position.z):rotation,-p.angle,'YXZ');
       tmp.scale.set(d.form==='seed'?(d.aspect??78)/100:1,1,1).multiplyScalar(diam);
       tmp.updateMatrix();mesh.setMatrixAt(i,tmp.matrix);
     });
@@ -105,7 +111,32 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
   }
   arrange(0,0);
   const cord=new T.MeshBasicMaterial({color:d.metal});
-  const tails=[];
+  let tie,knot;
+  const ropes=[];
+  // Transport each cross section with the cord so it stays round when
+  // the free end swings. Both runs share the same moving knot particle.
+  const tangent=new T.Vector3(),normal=new T.Vector3(),side=new T.Vector3();
+  const ring=Array.from({length:7},(_,i)=>[-Math.cos(i*Math.PI/3),Math.sin(i*Math.PI/3)]);
+  function updateTie(){
+    knot?.position.copy(tie.pts[tie.knot]);
+    for(const {geometry,run} of ropes){
+      const {position}=geometry.attributes;
+      normal.set(0,0,1);
+      for(let j=0;j<run.length;j++){
+        const p=run[j];
+        tangent.subVectors(run[j+1]??p,run[j-1]??p).normalize();
+        if(Math.abs(normal.dot(tangent))>.99)normal.set(1,0,0);
+        side.crossVectors(tangent,normal).normalize();
+        normal.crossVectors(side,tangent);
+        for(let k=0;k<ring.length;k++){
+          const [c,s]=ring[k],r=geometry.parameters.radius;
+          position.setXYZ(j*ring.length+k,p.x+r*(normal.x*c+side.x*s),
+            p.y+r*(normal.y*c+side.y*s),p.z+r*(normal.z*c+side.z*s));
+        }
+      }
+      position.needsUpdate=true;
+    }
+  }
   function thread(points){
     const curve=new T.CatmullRomCurve3(points);
     const strand=new T.Mesh(new T.TubeGeometry(curve,32,radius*.019,6),cord);
@@ -114,51 +145,35 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
   }
   if(ear&&top)thread([new T.Vector3(),new T.Vector3(0,-.06*radius,.035*radius),new T.Vector3(0,-.13*radius,0)]);
   if(!ear&&samples.length){
-    const row=samples.filter(s=>s.p.row===top.row).sort((a,b)=>a.x-b.x);
+    const row=samples.filter(s=>s.p.row===top.row).sort((a,b)=>a.p.x-b.p.x);
     const ends=long?[-1,1].map(sign=>row.filter(s=>s.x*sign>0).sort((a,b)=>Math.abs(a.x-sign*10*g.dx*unit)-Math.abs(b.x-sign*10*g.dx*unit))[0]):[row[0],row.at(-1)];
     if(ends.every(Boolean)){
       const [a,b]=ends.map(p=>new T.Vector3(p.x,p.y,p.z));
       const y=a.y;
       if(collar&&d.closure==='cord'){
-        const back=(phase,h)=>profile?profile(phase,h)+.004:radius*1.02;
-        const knot=new T.Vector3(0,y,-back(Math.PI,y));
-        for(const [side,start] of [[-1,a],[1,b]]){
-          const phase=Math.atan2(start.x,start.z);
-          const bridge=Array.from({length:17},(_,i)=>{
-            const angle=T.MathUtils.lerp(phase,side*Math.PI,i/16);
-            const r=back(angle,y);
-            return new T.Vector3(Math.sin(angle)*r,y,Math.cos(angle)*r);
-          });
-          bridge[0]=start;bridge[16]=knot;
-          const path=thread(bridge).geometry.parameters.path;
-          if(ar)continue; // Free ends are occluded by the wearer's back.
-          const free=Math.max(0,(d.cordLength??15)*radius*size/6-path.getLength());
-          if(free<.002)continue;
-          // Spend the remaining length down the back surface, including
-          // the slope over the collar, rather than extending out into air.
-          const points=[new T.Vector3()];
-          let remaining=free;
-          for(let i=1;i<=96;i++){
-            const t=i/96,h=y-free*t,angle=Math.PI+side*(.12*Math.sin(5*t)+.24*t);
-            const r=back(angle,h)+Math.min(.01,free*t*.3);
-            const target=new T.Vector3(Math.sin(angle)*r,h,Math.cos(angle)*r).sub(knot);
-            const prev=points.at(-1),segment=target.distanceTo(prev);
-            if(segment>=remaining){
-              points.push(prev.clone().lerp(target,remaining/segment));
-              break;
-            }
-            points.push(target);remaining-=segment;
-          }
-          const tail=thread(points);
-          tail.position.copy(knot);tails.push(tail);
+        tie=backTie([a,b],ar?0:(d.cordLength??15)*radius*size/6,profile,radius);
+        if(!ar){knot=tieKnot(tie,radius,cord);root.add(knot)}
+        for(const run of tie.runs){
+          const curve=new T.CatmullRomCurve3(run);
+          const geometry=new T.TubeGeometry(curve,run.length-1,radius*.019,6);
+          const rope=new T.Mesh(geometry,cord);
+          rope.frustumCulled=false;
+          root.add(rope);ropes.push({geometry,run});
         }
+        updateTie();
       }else thread(long?[a,new T.Vector3(-radius,y,radius),new T.Vector3(-radius,y,0),new T.Vector3(0,y,-radius),new T.Vector3(radius,y,0),new T.Vector3(radius,y,radius),b]:[a,new T.Vector3(0,y,-radius),b]);
     }
   }
   root.userData.advance=(dt,turnDelta,reset=false)=>{
+    if(net){
+      const moved=net.advance(dt,turnDelta,reset);
+      const tied=tie?.advance(dt,turnDelta,reset);
+      if(tied)updateTie();
+      if(moved)arrange(0,0);
+      return moved||!!tied;
+    }
     const state=motion(dt,turnDelta,reset);
     if(!state)return false;
-    for(const tail of tails)tail.rotation.z=state.angle;
     if(ear)root.rotation.set(-state.lift,0,state.angle);
     else arrange(state.angle,state.lift);
     return true;
