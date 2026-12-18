@@ -1,3 +1,4 @@
+import {parseRibbon} from './ribbon/model.js';
 import {parsePattern} from './sansheng/recipe.js';
 import {parseColorSet} from './swatches.js';
 import {parsePalette} from './skirt-model.js';
@@ -8,6 +9,7 @@ import {validateProject} from './plaid/weave.js';
 // carries data, never a URL, a script or an entry in the cultural catalogue.
 import {parseWeave} from './beads/weave-model.js';
 const recipes=new Map([
+  ['ww-ribbon',['ribbon','drawing',parseRibbon]],
   ['ww-bead-weave',['beads','drawing',parseWeave]],
   ['ww-color-set',['swatches','palette',parseColorSet]],
   ['ww-stripe-palette',['palette','palette',parsePalette]],

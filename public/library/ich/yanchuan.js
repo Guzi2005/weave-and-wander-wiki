@@ -1,3 +1,4 @@
+import {ribbonPage} from './ribbon-page.js';
 import {breadcrumb} from '../breadcrumb.js';
 import {regionHeading,ethnicHeading} from '../catalog-headings.js';
 import {techniques} from '../technique-catalog.js';
@@ -10,6 +11,11 @@ export function renderTechnique({view,el,setNavCurrent,pathPart}){
   if(!row){
     document.title='404 · W&W Wiki';
     view.replaceChildren(el('h1',{text:'404 · 技艺条目未找到'}),link('#/research/techniques','返回技艺与目录'));
+    return;
+  }
+  if(row.id==='ribbons'||row.parent==='ribbons'){
+    document.title=row.title+' · W&W Wiki';
+    view.replaceChildren(ribbonPage(el,row));
     return;
   }
   if(row.id==='knotting'||row.parent==='knotting'){

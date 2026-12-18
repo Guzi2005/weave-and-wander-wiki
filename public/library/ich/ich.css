@@ -116,3 +116,12 @@
 @media(max-width:680px){
   .stamp-album .stamp-heritage,.ich-stamp-links a{padding-inline-end:2.75rem}
 }
+
+.ich-page.ribbon-article{max-width:56rem}
+.ribbon-article p{line-height:1.9;margin:.6em 0}
+.ribbon-article .ribbon-plate{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1rem;max-width:none;padding:0;list-style:none}
+.ribbon-article .ribbon-plate a{display:grid;gap:.6rem;justify-items:center;color:var(--ink);font:1rem var(--mono);text-decoration:none}
+.ribbon-article .ribbon-plate img{width:100%;height:auto;aspect-ratio:1;border-radius:50%;object-fit:cover}
+.ribbon-article .ribbon-plate a:is(:hover,:focus-visible){color:var(--indigo)}
+.ribbon-article .ribbon-plate a:is(:hover,:focus-visible) img{outline:2px solid currentColor;outline-offset:4px}
+@media(max-width:660px){.ribbon-article .ribbon-plate{grid-template-columns:repeat(3,minmax(0,1fr))}}

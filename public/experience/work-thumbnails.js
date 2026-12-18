@@ -1,4 +1,5 @@
 import {weaveSvg} from './beads/weave-art.js';
+import {thumbnail as ribbonThumbnail} from './ribbon/model.js';
 import {patternSvg} from './sansheng/render.js';
 import {drawMaterial} from './beads/render.js';
 import {makeTile} from './plaid/weave.js';
@@ -92,6 +93,7 @@ export function workThumbnail(row,transparent=false){
     }else{
       let svg;
       if(row.kind==='palette'){svg=stripesSvg(payload);strip=true;}
+      else if(payload.schema==='ww-ribbon')svg=ribbonThumbnail(payload);
       else if(payload.schema==='ww-tessellation')svg=patternSvg(payload,2);
       else if(payload.schema==='ww-layered-skirt')svg=exportSkirtSvg(payload);
       else if(payload.schema==='ww-bead-weave')svg=weaveSvg(payload);

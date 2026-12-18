@@ -37,6 +37,7 @@ export const tabSections = {
   research: researchSections,
   experience: choices([
     ['#/experience/swatches','色彩分析','color-swatch'], ['#/experience/plaid','格纹生成器','grid'],
+    ['#/experience/ribbon','织带生成器','grid'],
     ['#/experience/material-lab','材质实验室','nodes'], ['#/experience/palette','IrisLoom 条带纹样','stripe-fan'],
     ['#/experience/skirt','百褶裙编辑器','hanger'], ['#/experience/beads','珠串编辑器','nodes'],
     ['#/experience/beads?preset=weave',weaveTitle,'nodes'],

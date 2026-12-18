@@ -1,3 +1,4 @@
+import {mountRibbon} from './ribbon/editor.js';
 import {fabricPicker} from './sansheng/fill.js';
 import {mountSansheng} from './sansheng/editor.js';
 import {catIcon} from './sansheng/render.js';
@@ -27,10 +28,12 @@ const icons={
   beads:'folk-strand','beads?preset=weave':'folk-sylianka-girl',aigala:'folk-aigala',woodblock:'folk-stamp',palm:'folk-palm',
   shelf:'folk-drawer',cut:'cut-print',skirt:'folk-dance-poster'
 };
-const icon=name=>name==='sansheng'
+const icon=name=>name==='ribbon'
+  ?'<img class="ribbon-icon" src="/experience/ribbon/ribbons.webp" alt="" draggable="false">'
+  :name==='sansheng'
   ?`<img class="ss-icon" alt="" draggable="false" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(catIcon())}">`
   :`<img src="/experience/icons/${icons[name]||icons.shelf}.webp" width="144" height="144" alt="" draggable="false" decoding="async">`;
-const appNames={sansheng:'三生万物','material-lab':'材质实验室',swatches:'色彩分析',woodblock:'木模戳编辑器',beads:'珠串编辑器',aigala:'爱情之眼挂件编辑器',plaid:'格纹生成器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'抽屉'};
+const appNames={ribbon:'织带生成器',sansheng:'三生万物','material-lab':'材质实验室',swatches:'色彩分析',woodblock:'木模戳编辑器',beads:'珠串编辑器',aigala:'爱情之眼挂件编辑器',plaid:'格纹生成器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'抽屉'};
 let skirt=defaultSkirt(),palette=defaultPalette(),skirtName='彝族百褶裙 · 黑蓝',paletteName='靛紫与湖蓝',skirtId=null,paletteId=null;
 export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',drawing=null,preset=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){
   const abort=new AbortController();let closeLoom=null;let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,seated=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer';
@@ -43,7 +46,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   const download=(name,payload,type='application/json')=>{const blob=new Blob([typeof payload==='string'?payload:JSON.stringify(payload,null,2)],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   function frame(body){
     if(app!=='home'){
-      root.innerHTML=`<section class="xp xp-app-shell" data-app="${escape(app)}"><header class="xp-hud"><a class="xp-back" href="#/experience" aria-label="返回工坊桌面" title="返回工坊桌面"><span aria-hidden="true" style="display:block;width:21px;height:21px;background:currentColor;mask:url(/library/icons/tabler/arrow-left.svg) center/contain no-repeat"></span></a><span class="xp-hud-icon">${icon(app)}</span><h1>${appNames[app]||'工坊体验'}</h1><span class="xp-hud-caption" aria-hidden="true"></span>${app==='shelf'?'':`<a class="xp-hud-shelf" href="#/experience/shelf">${icon('shelf')}<span>抽屉</span></a>`}<button data-action="fullscreen" aria-label="切换全屏" title="全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button></header><p class="xp-status" role="status"></p><div class="xp-workarea">${body}</div></section>`;
+      root.innerHTML=`<section class="xp xp-app-shell" data-app="${escape(app)}"><header class="xp-hud"><a class="xp-back" href="#/experience" aria-label="返回工坊桌面" title="返回工坊桌面"><span aria-hidden="true" class="xp-back-arrow"></span></a><span class="xp-hud-icon">${icon(app)}</span><h1>${appNames[app]||'工坊体验'}</h1><span class="xp-hud-caption" aria-hidden="true"></span>${app==='shelf'?'':`<a class="xp-hud-shelf" href="#/experience/shelf">${icon('shelf')}<span>抽屉</span></a>`}<button data-action="fullscreen" aria-label="切换全屏" title="全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button></header><p class="xp-status" role="status"></p><div class="xp-workarea">${body}</div></section>`;
       return;
     }
     root.innerHTML=`<section class="xp-launch"><header class="xp-launch-heading"><h1 class="page-title">工坊体验</h1><a href="#/guide?section=workshop-design">工坊设计指南</a><a href="#/experience/shelf" class="xp-shelf-entry">${icon('shelf')}抽屉</a></header><p class="xp-status" role="status"></p>${body}</section>`;
@@ -75,6 +78,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       ${pane('recipes',[
         ['swatches','色彩分析','从图片提取颜色，整理色卡'],
         ['sansheng','三生万物','编辑原型与连续纹样'],
+        ['ribbon','织带生成器','选择带样，定长拼接'],
         ['plaid','格纹生成器','编排经纬色序与织法'],
         ['material-lab','材质实验室','调节珠型、纹理与透光'],
         ['palette','IrisLoom 条带纹样','排列色带，分配宽窄']
@@ -329,7 +333,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       closeLoom=()=>{controller.abort();closeBands();};
     }catch(error){if(!disposed && root.contains(host))notice('IrisLoom 未能打开：'+error.message,true);}
   }
-  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='sansheng')mountSansheng({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='cut')cut();else if(app==='plaid')plaid();else if(app==='woodblock')mountWoodblock(root,frame,shelf);else if(app==='skirt')skirtView();else if(app==='material-lab')mountMaterialLab({root,frame,preset,shelf,drawing,signal:abort.signal,notice});else if(app==='beads')mountBeads({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
+  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='ribbon')mountRibbon({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='sansheng')mountSansheng({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='cut')cut();else if(app==='plaid')plaid();else if(app==='woodblock')mountWoodblock(root,frame,shelf);else if(app==='skirt')skirtView();else if(app==='material-lab')mountMaterialLab({root,frame,preset,shelf,drawing,signal:abort.signal,notice});else if(app==='beads')mountBeads({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
   async function importFile(file,paletteOnly=false) {
     if(!file)return;
     if(file.size>6*1024*1024)throw Error('单个文件最多 6 MiB，请先导出精简文件。');

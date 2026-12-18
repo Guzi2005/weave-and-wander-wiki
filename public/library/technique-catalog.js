@@ -7,6 +7,9 @@ export const divisions = [
 ];
 
 export const techniques = [
+  {id:'ribbons',title:'织带',regions:[],ethnicities:[],cover:'/experience/ribbon/ribbons.webp'},
+  {id:'belarus-ribbons',title:'白俄罗斯织带',parent:'ribbons',regions:['world-112'],ethnicities:[],
+   cover:'/experience/ribbon/belarus.webp',tools:[{href:'#/experience/ribbon',name:'织带生成器'}]},
   {id:'knotting',title:'结艺',regions:[],ethnicities:[],cover:'/assets/node-styles/knotting.webp'},
   {id:'chinese-knotting',title:'中国结',parent:'knotting',regions:['world-156'],ethnicities:[],cover:'/assets/node-styles/knotting.webp'},
   {id:'yanchuan-buduihua', title:'陕北延川布堆画补丁艺术', regions:['610622'], ethnicities:[],

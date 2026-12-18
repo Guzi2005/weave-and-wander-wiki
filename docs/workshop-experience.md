@@ -1,6 +1,6 @@
 # 工坊体验
 
-入口为 `#/experience`。左栏为配方制作，包括色彩分析、格纹生成器、材质实验室、IrisLoom 条带纹样和三生万物。右栏为作品创作。悬停展开简介，点击标题或空白处独占视口，按 Esc 返回双栏。
+入口为 `#/experience`。左栏为配方制作，包括色彩分析、格纹生成器、织带生成器、材质实验室、IrisLoom 条带纹样和三生万物。右栏为作品创作。悬停展开简介，点击标题或空白处独占视口，按 Esc 返回双栏。
 
 抽屉沿用本机 `ww.workshop.shelf.v1`。在“配方”中选中作品，点击“打包为节点”下载 `.node.json`，可以在另一台设备的抽屉导入并继续编辑。文件采用 `ww-node-recipe-v1`，模型为 `workshop`，参数为经过对应编辑器校验的快照。保留现有色卡和条带格式，另有 `ww-plaid` 和 `ww-bead-material`。本机材质可在串珠个人预设使用，和登录珠库分开存储。
 
@@ -52,3 +52,9 @@ node tools/package-workshop-editor.mjs D:/CodexWorkspace/papercut-editor
 | 印度古吉拉特印花棉布 [30.112.27](https://www.metmuseum.org/art/collection/search/448521) | 四叶眼纹带 |
 | 西班牙丝织残片 [2002.494.742](https://www.metmuseum.org/art/collection/search/454520) | 八芒星团花、八角格花边 |
 | 印加菱纹束腰衣 [1982.365](https://www.metmuseum.org/art/collection/search/314528) | 阶梯菱纹带 |
+
+## 织带生成器
+
+从「技艺与目录 → 技艺 → 织带 → 白俄罗斯织带」点编号，或从工坊的配方制作进入 `#/experience/ribbon`。图样按所提供 Spampavać.by 图版顺序转录，01 至 06 为站内编号。可参阅[站长访谈](https://www.svaboda.org/a/autar-sajtu-spampavac-by-pra-arnamenty/27913243.html)与[沃洛任织带技艺记录](https://livingheritage-by.com/nks/2087/)。地方技艺记录未用于认定六条图样的产地。
+
+长度以厘米输入，步长 0.1 厘米。图纸每格按 1 毫米绘制，06 号边饰保留半格。各层左端对齐并独立重复，右端按指定长度裁切。点预览或拼接列表选层，再选择替换、接在上方或接在下方，点一次带样完成操作。支持 1 至 32 层，长度 1 毫米至 1 千米。SVG 保留毫米尺寸，抽屉保存的 `ww-ribbon` 配方可重新编辑和打包。

@@ -1,5 +1,5 @@
 .ws-link.xp-app .ss-icon{clip-path:polygon(50% 0,94% 25%,94% 75%,50% 100%,6% 75%,6% 25%);width:min(15vw,21vh,10.4rem)}
-@media(min-width:761px){.ws-pane[data-pane=recipes] .ws-tools{grid-template-columns:repeat(5,minmax(0,1fr))}.ws-pane[data-pane=recipes] .ws-link.xp-app img{max-width:100%}}
+@media(min-width:761px){.ws-pane[data-pane=recipes] .ws-tools{grid-template-columns:repeat(6,minmax(0,1fr))}.ws-pane[data-pane=recipes] .ws-link.xp-app img{max-width:100%}}
 
 /* Use the Wiki palette, including for overlays inside the workshop shell. */
 .xp.xp-app-shell[data-app=sansheng]{

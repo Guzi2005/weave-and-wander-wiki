@@ -1,3 +1,4 @@
+import {techniques} from './technique-catalog.js';
 import {kamonVariantCode} from './pattern-code.js';
 import {bookKeywords} from './book-subjects.js';
 import {series,stamps,clothing} from './stamps/catalog.js';
@@ -101,6 +102,11 @@ export function loadSiteIndex() {
       }
     }
 
+    for(const t of techniques){
+      const group=techniques.find(g=>g.id===t.parent)?.title||'技艺';
+      items.push({group:'研究资料',title:t.title,sub:'技艺与目录 · '+group,href:t.href,cover:t.cover,
+        wanderBucket:'research',rich:true,search:fold([t.title,group].join(' '))});
+    }
     const researchKindLabel = {books: '图书画册', institutions: '人文机构', exhibitions: '展览', websites: '站点', techniques: '技艺与目录'};
     for (const r of research) {
       items.push({
