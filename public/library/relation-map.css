@@ -191,3 +191,9 @@
   #view .kg-header .kg-finder{padding:.4rem .55rem}
   #view .kg-cascade button{padding:.36rem;font-size:12px}
 }
+
+.kg-plane .kg-groups{position:absolute;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:0}
+.kg-plane.kg-hide-groups .kg-groups,.kg-settings label[hidden]{display:none!important}
+.kg-groups path.kg-main-arc,.kg-groups path.kg-sub-arc{stroke:currentColor;stroke-width:1.6;stroke-linecap:round;opacity:.78}
+.kg-groups path.kg-sub-arc{stroke-width:3;opacity:.6}
+.kg-groups text{fill:color-mix(in srgb,currentColor 60%,#171f24);stroke:var(--paper,#faf9f3);stroke-width:.38em;stroke-linejoin:round;paint-order:stroke;letter-spacing:.08em;font-family:var(--sans);font-weight:600}

@@ -5,7 +5,6 @@ import {arrange,defaultForces,growBranch} from './relation-layout.js';
 import {neighborhood} from './relation-neighborhood.js';
 
 export const relationHref = focus => focus ? '#/relations?' + new URLSearchParams({focus}) : '#/relations';
-const kinds={style:"节点样式",image:"影像",stamp:'邮票',stampSeries:'邮票系列',book:'图书',region:'地域',ethnic:'民族',ensemble:'套装',component:'部件',topic:'专题',pattern:'纹样',institutions:'机构',websites:'站点',exhibitions:'展览',directory:'栏目',category:'类别'};
 const label=n=>n.kind==='book'?bookLinkTitle(n.label):n.label;
 function el(tag,cls,text){
   const e=document.createElement(tag);
@@ -196,6 +195,10 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     tag.append(input);settings.append(tag);
     input.onchange=()=>draw(true);
   }
+  const groupToggle=settingLabel('hierarchy','圆环组名'),groupNames=el('input');
+  groupNames.type='checkbox';groupNames.checked=true;groupNames.setAttribute('role','switch');
+  groupNames.onchange=()=>plane.classList.toggle('kg-hide-groups',!groupNames.checked);
+  groupToggle.append(groupNames);settings.append(groupToggle);
   const physics=el('details','kg-forces'),sliders=[];
   physics.append(el('summary','','力学'));
   let pending;
@@ -267,6 +270,22 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
       cx=(left+right)/2;cy=(top+bottom)/2;
       width=right-left+34;height=bottom-top+34;
     }
+    if(bounds.layout==='圆环'&&groupNames.checked){
+      let left=cx-width/2,right=cx+width/2,top=cy-height/2,bottom=cy+height/2;
+      for(const sector of bounds.sectors){
+        if(sector.unpainted||(!sector.concentric&&sector.hub!==model.root))continue;
+        for(const {start,span,outer} of sector.bands||[sector]){
+          const angles=[start,start+span],quarter=Math.PI/2;
+          for(let i=Math.ceil(start/quarter);i*quarter<start+span;i++)angles.push(i*quarter);
+          for(const a of angles){
+            const px=model.root.x+outer*Math.cos(a),py=model.root.y+outer*Math.sin(a);
+            left=Math.min(left,px-6);right=Math.max(right,px+6);
+            top=Math.min(top,py-6);bottom=Math.max(bottom,py+6);
+          }
+        }
+      }
+      width=right-left;height=bottom-top;cx=(left+right)/2;cy=(top+bottom)/2;
+    }
     scale=Math.min(1.12,(box.clientWidth-12)/width,(box.clientHeight-12)/height);
     x=box.clientWidth/2-cx*scale;
     y=box.clientHeight/2-cy*scale;transform();
@@ -312,6 +331,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     bounds=before?growBranch(model,priorModel,bounds,clicked,{x,y,scale,width,height:box.clientHeight}):
       arrange(model,width,mode.value,forces);
     if(!full&&!before)box.style.height=Math.max(320,Math.min(690,bounds.height+64))+'px';
+    groupToggle.hidden=bounds.layout!=='圆环';
     pagination();
     reset.hidden=root===origin;
     more.href=relationHref(root);

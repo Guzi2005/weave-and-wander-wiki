@@ -1,3 +1,4 @@
+import {styleGroup} from './relation-groups.js';
 import {patternGroup} from './pattern-directories.js';
 import {variantHref,kamonImageHref} from './black-silk.js';
 import {recordHref} from './geography.js';
@@ -45,6 +46,7 @@ export function illustrate(graph,data,resources){
     }
     const group=patternGroup(r);
     if(group){
+      n.subgroup=group.title;
       const key=recordHref(group.id);
       if(!graph.has(key))graph.set(key,{href:key,label:group.title,kind:'directory',edges:[]});
       const parent=graph.get(key);
@@ -57,6 +59,7 @@ export function illustrate(graph,data,resources){
     const asset=data.assets?.[r.id];
     n.cover=r._previewCover||asset?.cover||r.media?.[0]?.path;
     if(asset)n.art='model';
+    if(n.kind==='record'&&r.category==='图像')n.groupTitle='影像';
     if(r.blackSilk||r.collection_id==='jp_sakura')n.inkPattern=true;
     if(r.blackSilk){
       const {variants,sheet,cols,rows}=r.blackSilk;
@@ -81,17 +84,20 @@ export function illustrate(graph,data,resources){
   }
   for(const r of resources){
     const n=graph.get('#/research/item/'+encodeURIComponent(r.id));
-    if(n){n.cover=r.logo||r.cover;if(r.logo)n.art='logo'}
+    if(n){n.subgroup=r.institutionType;n.cover=r.logo||r.cover;if(r.logo)n.art='logo'}
   }
   const style=(id,label,cover)=>add('#/asset/node-'+id,label,'style',cover,'style');
   for(const n of data.nodes||[]){
     const href='#/asset/node-'+n.id;
     if(graph.has(href)||['kiutkuub','estonian-skirt','kirivoo'].includes(n.id))style(n.id,n.label,n.image);
+    if(graph.has(href)&&n.group)graph.get(href).subgroup=styleGroup(n.group);
     for(const v of n.culturalStyles||[]){
       const variant=graph.get(href+'?preset='+encodeURIComponent(v.id));
-      if(variant)Object.assign(variant,{cover:v.image||n.image,art:'style'});
+      if(variant)Object.assign(variant,{subgroup:styleGroup(n.group),cover:v.image||n.image,art:'style'});
     }
   }
+  const front=graph.get('#/asset/node-double-front');
+  if(front)front.subgroup=styleGroup('braids');
   const rain=graph.get('#/asset/node-chaobu?look=buryat');
   if(rain)Object.assign(rain,{art:'model',cover:'/assets/node-styles/chaobu.webp'});
   const simuna=graph.get('#/asset/node-simuna');

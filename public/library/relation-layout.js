@@ -27,7 +27,7 @@ function groupSiblings(parent,children){
     const edge=arrowFor(parent,n);
     const key=n.kind||'record';
     if(!groups.has(key))groups.set(key,{near:false,runs:new Map()});
-    const group=groups.get(key),run=(edge.from===parent?'+':'-')+edge.label;
+    const group=groups.get(key),run=JSON.stringify([edge.from===parent,edge.label,n.subgroup]);
     group.near||=subordinate(edge.label);
     if(!group.runs.has(run))group.runs.set(run,[]);
     group.runs.get(run).push(n);
@@ -470,11 +470,12 @@ function layout(model,width,mode,forces,previous){
     radii.push(radius);
     layers.push(sorted.splice(0,take));
   }
-  const ringPitch=!classic&&!fan?Math.max(root.catalog?138:112,pitch):0;
+  const ringPitch=!classic&&!fan?Math.max(138,pitch+34):0;
   if(ringPitch){
     // Zoom only changes the camera. All rows, including later branches,
     // use one spacing in diagram coordinates.
-    const first=Math.max(start,...radii.map((r,i)=>r-i*ringPitch));
+    const labelClearance=Math.max(0,ringPitch/2+90-start);
+    const first=Math.max(start,...radii.map((r,i)=>r-i*ringPitch))+labelClearance;
     for(let i=0;i<radii.length;i++)radii[i]=first+i*ringPitch;
   }
   const outer=radii.at(-1)||0,extent=Math.max(outer+size*.62,width/2);
@@ -577,7 +578,7 @@ function layout(model,width,mode,forces,previous){
   if(!expanded&&visible.length<46&&nodes.length<55){
     let best=cost();
     for(let k=0;k<2;k++)for(const layer of layers)for(const [i,a] of layer.entries())for(const b of layer.slice(i+1)){
-      if(!classic&&(a.kind!==b.kind||a.via!==b.via))continue;
+      if(!classic&&(a.kind!==b.kind||a.via!==b.via||ringPitch&&a.subgroup!==b.subgroup))continue;
       swap(a,b);
       const score=cost();
       if(score<best-.01)best=score;

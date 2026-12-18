@@ -1,3 +1,4 @@
+import {annotateSector} from './relation-groups.js';
 import {ringDrag} from './relation-turn.js';
 import {sectorColor} from './relation-layout.js';
 import {subordinate} from './relation-art.js';
@@ -41,6 +42,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     for(const el of plane.querySelectorAll(':scope > :is(svg,.kg-caption,.kg-exiting)'))el.remove();
   }else plane.replaceChildren();
   const sectors=bounds.sectors||[],shared=new Map();
+  const names=svg('svg',{'aria-hidden':true,class:'kg-groups'});
   const washes=svg('svg',{'aria-hidden':true,class:'kg-sectors'});
 
   const fan=bounds.layout==='扇形';
@@ -61,11 +63,12 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     const wash=svg('path',{d:path});
     wash.style.fill=sectorColor(sector);
     washes.append(wash);
+    const annotate=pitch&&(sector.concentric||hub===root)?annotateSector(svg,names,sector,root,pitch,sectorColor(sector)):null;
     const tip={r:0,mag:1};
     for(const n of members)shared.set(n,sector);
     const reach=subordinate(label)?sector.inner+Math.min(12,(outer-sector.inner)*.2):outer;
     const [dx,dy]=point(reach,sector.ribAngle??(sector.concentric?start+sector.span/2:start));
-    return {from:inward?tip:hub,to:inward?hub:tip,label,sector,tip,dx,dy,wash,initialAngle:start};
+    return {from:inward?tip:hub,to:inward?hub:tip,label,sector,tip,dx,dy,wash,annotate,initialAngle:start};
   });
   const links=[...ribs,...bounds.links.filter(e=>!e.contact&&!e.orbit)].map(e=>{
     const member=shared.get(e.from)?.hub===e.to?e.from:shared.get(e.to)?.hub===e.from?e.to:null;
@@ -83,7 +86,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     g.append(shaft,arrow);if(e.label)g.append(text);paper.append(g);
     return {...e,g,shaft,dashed,arrow,text,curved};
   }
-  plane.prepend(washes,paper,foreground,caption);
+  plane.prepend(washes,paper,names,foreground,caption);
   let pinned,active,frame,lastScale,mapFrame,imageFrame;
   const pendingMaps=[],readyMaps=[];
   function queueMaps(){
@@ -177,7 +180,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     }
     const k=1/scale();
     const labels=[],lines=[];
-    for(const {from:a,to:b,shaft,dashed,arrow,g,text,member,sector,tip:endpoint,dx,dy,wash,initialAngle,curved} of links){
+    for(const {from:a,to:b,shaft,dashed,arrow,g,text,member,sector,tip:endpoint,dx,dy,wash,annotate,initialAngle,curved} of links){
       if(!g)continue;
       if(member&&active!==member){g.style.visibility='hidden';continue}
       if(sector){
@@ -185,6 +188,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
         // A dragged hub temporarily leaves its reserved footprint.
         const x=sector.packed?hub.x:hub.px,y=sector.packed?hub.y:hub.py;
         const turn=sector.start-initialAngle;
+        annotate?.(x,y,turn,scale());
         wash.setAttribute('transform','translate('+x+' '+y+') rotate('+turn*180/Math.PI+')');
         endpoint.px=x+dx*Math.cos(turn)-dy*Math.sin(turn);
         endpoint.py=y+dx*Math.sin(turn)+dy*Math.cos(turn);
