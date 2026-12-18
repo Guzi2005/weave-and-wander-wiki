@@ -1,3 +1,4 @@
+import {turnSector} from './relation-turn.js';
 import {clearance,footprints,packSector,imageFan,arcPlan} from './relation-packing.js';
 import {arrowFor,subordinate} from './relation-art.js';
 
@@ -127,10 +128,11 @@ export function growBranch(model,previous,bounds,clicked,view){
     const restore=shrinking&&prior.rest&&!fixed.has(n.href);
     Object.assign(n,{x:restore?prior.rest.x:prior.px,y:restore?prior.rest.y:prior.py,
       r:prior.r,align:prior.align,narrow:prior.narrow,compact:prior.compact,packingScale:prior.packingScale,rest:prior.rest});
-    occupied.push({x:(n.x+(prior.shift||0))*scale,y:n.y*scale,
+    occupied.push({node:n,x:(n.x+(prior.shift||0))*scale,y:n.y*scale,
       w:(prior.textWidth/2||n.r)*scale+4,h:(prior.textHeight/2||n.r)*scale+4});
   }
-  const sectors=bounds.sectors.map(s=>({...s,hub:current.get(s.hub.href),
+  const sectors=bounds.sectors.map(s=>({...s,
+    bands:s.bands?.map(b=>({...b})),pageSlots:s.pageSlots?.map(p=>({...p})),hub:current.get(s.hub.href),
     members:s.members.map(m=>current.get(m.href)).filter(Boolean)})).filter(s=>s.hub&&s.members.length);
   const links=model.edges.map(({from,to,tree})=>({...arrowFor(from,to),tree,
     orbit:from.partOf===to.href||to.partOf===from.href}));
@@ -224,15 +226,23 @@ export function growBranch(model,previous,bounds,clicked,view){
         return cost;
       };
       const protectedNodes=[model.root,...sectors.map(s=>s.hub)].filter(n=>n!==origin);
-      const {slots,...band}=packSector({origin,angle:ring?Math.atan2(parent.y-origin.y,parent.x-origin.x):angle,
+      const {slots,turns=[],...band}=packSector({origin,angle:ring?Math.atan2(parent.y-origin.y,parent.x-origin.x):angle,
         inner,pitch:pitch/scale,count,ring,fan,wide:gallery||!words&&count>=64,blocks,protectedNodes,scale,score});
+      for(const [sector,angle] of turns){
+        turnSector(sector,model.root,angle);
+        for(const n of sector.members)n.rest=null;
+      }
+      if(turns.length)for(const q of occupied)if(q.node){
+        q.x=(q.node.x+(q.node.shift||0))*scale;
+        q.y=q.node.y*scale;
+      }
       const loss=q=>overflow(q.x*scale,q.y*scale,w,h);
       if(!radial)slots.sort((a,b)=>loss(a)-loss(b));
       children.forEach((n,i)=>{
         const {x,y}=slots[i];
         n.x=x;n.y=y;n.compact=compact;n.packingScale=scale;
         if(radial&&width<620&&n.catalog)n.narrow=true;
-        occupied.push({x:x*scale,y:y*scale,w,h});
+        occupied.push({node:n,x:x*scale,y:y*scale,w,h});
       });
       const first=arrowFor(parent,children[0]);
       const shared=!parts&&children.every(n=>{

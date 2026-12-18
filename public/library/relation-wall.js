@@ -1,3 +1,4 @@
+import {ringDrag} from './relation-turn.js';
 import {sectorColor} from './relation-layout.js';
 import {subordinate} from './relation-art.js';
 import {motion} from './relation-motion.js';
@@ -64,7 +65,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     for(const n of members)shared.set(n,sector);
     const reach=subordinate(label)?sector.inner+Math.min(12,(outer-sector.inner)*.2):outer;
     const [dx,dy]=point(reach,sector.ribAngle??(sector.concentric?start+sector.span/2:start));
-    return {from:inward?tip:hub,to:inward?hub:tip,label,sector,tip,dx,dy,wash};
+    return {from:inward?tip:hub,to:inward?hub:tip,label,sector,tip,dx,dy,wash,initialAngle:start};
   });
   const links=[...ribs,...bounds.links.filter(e=>!e.contact&&!e.orbit)].map(e=>{
     const member=shared.get(e.from)?.hub===e.to?e.from:shared.get(e.to)?.hub===e.from?e.to:null;
@@ -176,15 +177,17 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     }
     const k=1/scale();
     const labels=[],lines=[];
-    for(const {from:a,to:b,shaft,dashed,arrow,g,text,member,sector,tip:endpoint,dx,dy,wash,curved} of links){
+    for(const {from:a,to:b,shaft,dashed,arrow,g,text,member,sector,tip:endpoint,dx,dy,wash,initialAngle,curved} of links){
       if(!g)continue;
       if(member&&active!==member){g.style.visibility='hidden';continue}
       if(sector){
         const hub=sector.concentric?root:sector.hub;
         // A dragged hub temporarily leaves its reserved footprint.
         const x=sector.packed?hub.x:hub.px,y=sector.packed?hub.y:hub.py;
-        wash.setAttribute('transform','translate('+x+' '+y+')');
-        endpoint.px=x+dx;endpoint.py=y+dy;
+        const turn=sector.start-initialAngle;
+        wash.setAttribute('transform','translate('+x+' '+y+') rotate('+turn*180/Math.PI+')');
+        endpoint.px=x+dx*Math.cos(turn)-dy*Math.sin(turn);
+        endpoint.py=y+dx*Math.sin(turn)+dy*Math.cos(turn);
       }
       const A=outlinePoint(a),B=outlinePoint(b);
       // Align the incoming edge with the inner end of a menu label.
@@ -256,7 +259,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       caption.style.setProperty('--label-scale',k);
     }
   }
-  const field=motion(model,bounds,forces);
+  let field=motion(model,bounds,forces),turn;
   let held,remaining=0,lastTime=0;
   let started;
   function tick(now){
@@ -278,7 +281,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     }
     let speed=0;
     for(let i=0;i<steps;i++){
-      speed=field.step();
+      speed=turn?0:field.step();
       for(const n of nodes){
         n.mag+=(n.target-n.mag)*.29;
         speed=Math.max(speed,Math.abs(n.target-n.mag)*10);
@@ -302,14 +305,20 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       transition=false;
       focus(n);
       held=n;n.b.classList.add('kg-dragging');
+      turn=ringDrag(model,bounds,n);
     }
-    field.drag(n,x,y);
+    if(turn)turn(x,y);
+    else field.drag(n,x,y);
     paint();wake();
   }
   function release(){
     if(!held)return;
     held.b.classList.remove('kg-dragging');
-    held=null;field.release();focus(pinned||null);wake();
+    if(turn){
+      turn=null;
+      field=motion(model,bounds,forces);
+    }else field.release();
+    held=null;focus(pinned||null);wake();
   }
   function focus(n){
     if(stopped||held||active===n)return;

@@ -130,6 +130,47 @@ function sharedLane(blocks,x,y,inner,pitch,count,angle,protectedNodes,pad){
   }
 }
 
+// Fractional gaps can add up to a whole group even when none of them
+// can take another slot. Try each insertion point and slide neighbours
+// clockwise only as far as necessary, keeping their cyclic order.
+function slideLane(blocks,x,y,inner,pitch,count,angle,protectedNodes,pad){
+  const outer=inner+pitch,r=inner+pitch/2,step=angleStep(r,pitch);
+  const gap=(pad+.001)/inner,span=step*count;
+  if(inner<=0||span>=tau)return;
+  const row=[];
+  for(const b of blocks){
+    if(inner>=b.outer+pad||outer+pad<=b.inner)continue;
+    if(!b.sector?.packed||b.sector.bands?.length>1||b.sector.hub.pageInfo||
+      Math.abs(inner-b.inner)>.01||Math.abs(outer-b.outer)>.01||b.x!==x||b.y!==y)return;
+    row.push({...b,start:wrap(b.start)});
+  }
+  if(!row.length||row.reduce((sum,b)=>sum+b.span+gap,span+gap)>tau)return;
+  row.sort((a,b)=>a.start-b.start);
+  let best;
+  for(let i=0;i<row.length;i++){
+    const start=row[i].start+row[i].span+gap;
+    let end=start+span+gap,cost=Math.abs(wrap(start+span/2-angle))*.05;
+    const turns=[];
+    for(let j=i+1;j<i+row.length;j++){
+      const b=row[j%row.length],at=b.start+(j>=row.length?tau:0);
+      if(at>=end)break;
+      turns.push([b.sector,end-at]);
+      cost+=(end-at)*b.sector.members.length;
+      end+=b.span+gap;
+    }
+    if(end>row[i].start+tau||best&&cost>=best.cost)continue;
+    if(protectedNodes.some(n=>clearance({x,y,inner,outer,start,span},n.x,n.y)<n.r))continue;
+    best={start,turns,cost};
+  }
+  if(!best)return;
+  const {start,turns}=best;
+  const slots=Array.from({length:count},(_,i)=>{
+    const t=start+(i+.5)*step;
+    return {x:x+r*Math.cos(t),y:y+r*Math.sin(t)};
+  });
+  return {start,span,inner,outer,slots,turns};
+}
+
 // Try short, broad fans and narrower multi-row alternatives. Concentric
 // bands can also start exactly beside an occupied arc, across the seam.
 export function packSector({origin,angle,inner,pitch,count,ring,fan,wide,blocks,protectedNodes,scale,score}){
@@ -156,7 +197,8 @@ export function packSector({origin,angle,inner,pitch,count,ring,fan,wide,blocks,
     starts.add(inner+Math.ceil((extent-inner)/pitch)*pitch+pad);
     for(const radius of [...starts].sort((a,b)=>a-b)){
       if(!blocks.some(b=>radius>=b.inner-.01&&radius+pitch<=b.outer+.01))continue;
-      const lane=sharedLane(blocks,x,y,radius,pitch,count,angle,protectedNodes,pad);
+      const lane=sharedLane(blocks,x,y,radius,pitch,count,angle,protectedNodes,pad)
+        ||slideLane(blocks,x,y,radius,pitch,count,angle,protectedNodes,pad);
       if(lane)return lane;
     }
   }else{

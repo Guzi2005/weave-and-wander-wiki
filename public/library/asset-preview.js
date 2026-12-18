@@ -343,7 +343,7 @@ export function createAssetPreview(data,options={}){
     }
     if (label === title || label === `《${title}》封面`) return '';
     if (/^(?:纹样概览|(?:参考|概念|资料|原始)?(?:影像|照片|截图|图片|图例|图)|封面)\s*\d*$/u.test(label)) return '';
-    return label;
+    return label.replace(/^(图\s*\d+) · /u,'$1　');
   }
   function modes(item){
     const choices=[];
@@ -759,7 +759,7 @@ export function createAssetPreview(data,options={}){
     const primaryTag=item.kind==='books' || (detailLabel==='图像' && imageTagged)?'':`<span class="ap-bookmark-tag" data-primary-tag>${escape(detailLabel)}</span>`;
     // 以 record_id 反查节点样式：馆藏条目与参数化节点互相可达，无需在记录里写死链接。
     const styles=sourceStyles(data.nodes,item.record?.id);
-    const nodeLinks=styles.map(style=>`<a class="ap-bookmark-tag" data-primary-tag href="${escape(style.href)}">关联节点样式 · ${escape(style.title)}</a>`).join('');
+    const nodeLinks=styles.map(style=>`<a class="ap-bookmark-tag" data-primary-tag href="${escape(style.href)}" title="关联节点样式">${escape(style.title)}</a>`).join('');
     const styleCards=styles.length?`<template data-source-site><div class="rm-toc-site node-object"><small>节点样式</small>${styles.map(style=>
       `<a href="${escape(style.href)}">${image(style.cover,'')}<span>${escape(style.title)} ↗</span></a>`).join('')}</div></template>`:'';
     const attribute=primaryTag+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'')+nodeLinks;

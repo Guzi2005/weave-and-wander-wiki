@@ -387,6 +387,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     if(drag){
       drag.x+=(b.x-a.x)/scale;drag.y+=(b.y-a.y)/scale;
       artwork.drag(drag.node,drag.x,drag.y);
+      if(bounds.layout==='圆环')placePages();
       return;
     }
     x+=b.x-a.x;y+=b.y-a.y;

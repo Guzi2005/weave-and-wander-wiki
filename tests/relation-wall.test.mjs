@@ -1,4 +1,5 @@
 import {imagePageCapacity,packSector,clearance as sectorClearance} from '../public/library/relation-packing.js';
+import {ringDrag,turnSector} from '../public/library/relation-turn.js';
 import {motion} from '../public/library/relation-motion.js';
 import {searchIndex} from '../public/library/relation-search.js';
 import {regionInfo,regionGlyph} from '../public/library/relation-region.js';
@@ -90,6 +91,42 @@ test('同类节点可用同圈不相连的两段空位，且不侵入已有扇�
     assert.ok(blocks.every(b=>sectorClearance(b,p.x,p.y)>=50));
     for(const q of plan.slots)if(q!==p)assert.ok(Math.hypot(q.x-p.x,q.y-p.y)>=99.999);
   }
+});
+
+test('零散空位不够整格时，挪动现有扇环腾出连续空间',()=>{
+  const root={x:0,y:0};
+  const blocks=[0,1,2,3].map(i=>{
+    const start=i*Math.PI/2;
+    const sector={hub:root,packed:true,inner:200,outer:300,start,span:.9,members:[{x:250*Math.cos(start),y:250*Math.sin(start)}]};
+    return {...sector,sector,x:0,y:0};
+  });
+  const plan=packSector({origin:root,inner:200,pitch:100,count:6,angle:0,
+    ring:true,protectedNodes:[],scale:1,blocks,score:()=>0});
+  assert.equal(plan.inner,200);
+  assert.ok(plan.turns.length>0);
+  for(const [sector,angle] of plan.turns)turnSector(sector,root,angle);
+  for(const slot of plan.slots)for(const {sector} of blocks){
+    assert.ok(sectorClearance({...sector,x:0,y:0},slot.x,slot.y)>=50);
+  }
+});
+
+test('沿圆周拖动扇环，先消耗空位再推动邻居，其他圈不动',()=>{
+  const root={x:0,y:0};
+  function wedge(start,r){
+    const x=r*Math.cos(start+.25),y=r*Math.sin(start+.25);
+    return {hub:root,start,span:.5,inner:r-50,outer:r+50,members:[{x,y,px:x,py:y}]};
+  }
+  const a=wedge(0,200),b=wedge(1,200),c=wedge(1,300);
+  const sectors=[a,b,c],nodes=sectors.flatMap(s=>s.members);
+  const drag=ringDrag({root,nodes},{layout:'圆环',ringPitch:100,sectors,links:[]},nodes[0]);
+  drag(200*Math.cos(.55),200*Math.sin(.55));
+  assert.equal(b.start,1);
+  drag(200*Math.cos(1.1),200*Math.sin(1.1));
+  assert.ok(Math.abs(a.start-.85)<1e-6);
+  assert.ok(b.start>=a.start+a.span);
+  assert.equal(c.start,1);
+  assert.equal(nodes[0].homeX,nodes[0].px);
+  assert.ok(Math.abs(Math.hypot(nodes[0].x,nodes[0].y)-200)<1e-6);
 });
 
 test('海南图谱剪影按本岛取景，不改变地图中的离岛数据',()=>{
