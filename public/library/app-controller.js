@@ -1,3 +1,4 @@
+import {tagRows} from './entry-tags.js';
 import {ethnicBranches} from './ethnic-branches.js';
 import {readPageJSON} from './read-page-json.js';
 import {geographicId,geography,recordHref} from './geography.js';
@@ -12,12 +13,12 @@ import {createAssetPreview} from './asset-preview.js';
 import {mountRegionMap} from './region-map.js';
 import {createArticleToc} from './article-toc.js';
 import {loadKnowledgeBase,readTagRoute,tagHref} from './knowledge-base.js';
-export function createProjectLibrary(view,{readOnly=false}={}){
+export function createProjectLibrary(view,{readOnly=false,canEditTags=false}={}){
  let instance=null,initPromise=null,host=null,latest=0,lastId=null,attached=false;
  async function initialize(){
   const [persistence,knowledge,covers]=await Promise.all([createProjectPersistence({readOnly}),loadKnowledgeBase(),readPageJSON('/api/section-edits',{cache:'no-store'},3500).catch(()=>[])]);
-  const store=createLibraryStore(persistence.data,{tags:LIBRARY_TAGS,readFiles:persistence.readFiles,storage:persistence.storage,coverRows:covers.filter(row=>row.id?.startsWith('book-cover:'))});
-  Object.assign(store,{persistence:persistence.storage,readFiles:persistence.readFiles,saveFiles:persistence.saveFiles,onSave:persistence.onSave});await store.ready();
+  const store=createLibraryStore(persistence.data,{tags:LIBRARY_TAGS,readFiles:persistence.readFiles,storage:persistence.storage,entryTags:tagRows(covers),coverRows:covers.filter(row=>row.id?.startsWith('book-cover:'))});
+  Object.assign(store,{canEditTags,persistence:persistence.storage,readFiles:persistence.readFiles,saveFiles:persistence.saveFiles,onSave:persistence.onSave});await store.ready();
   const assets=createAssetPreview(store.data),libraryView=createLibraryModule(store.data,knowledge,store),toc=createArticleToc(store.data.researchResources);
   return {persistence,store,assets,libraryView,toc,knowledge};
  }

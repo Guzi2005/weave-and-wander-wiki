@@ -1,3 +1,4 @@
+import {applyEntryTags} from './entry-tags.js';
 import {applyBookCovers} from './book-cover-edits.js';
 import {includeMapBooks} from './map-sources.js';
 import {includePrintBook} from './uyghur-print-book.js';
@@ -16,7 +17,7 @@ export function deriveLibrary(base,tags,read,saved=[]){
   const records=source.map(record=>{const edit=edits[record.id]||{},explicit=Object.hasOwn(edit,'tagIds'),tagIds=expandSelection(nodes,explicit?edit.tagIds.filter(id=>id!=='tree-entries'&&!id.startsWith('entry:')):nodes.filter(n=>n.recordIds.includes(record.id)).map(n=>n.id));if(record.record_type==='ensemble'&&!tagIds.includes('structure-ensemble')){tagIds.push('structure-ensemble','tree-structure');}if((record.collection_id==='mosuo_video_002'||record.record_type==='supplementary')&&!tagIds.includes('type-supplementary-media'))tagIds.push('type-supplementary-media','tree-structure');const category=nodes.find(n=>n.dimension==='object-kind'&&tagIds.includes(n.id))?.label||record.category;return normalizeBookTitle({...record,...edit,category,source:{...record.source,...edit.source,author:edit.source?.author||record.source?.author},media:[...(record.media||[])],_tagIds:tagIds,_explicitTags:explicit});});
   return {topics,nodes,records,edits};
 }
-export function createLibraryStore(data,{tags,readFiles,storage=localStorage,eventTarget=window,coverRows=[]}){
+export function createLibraryStore(data,{tags,readFiles,storage=localStorage,eventTarget=window,coverRows=[],entryTags=new Map()}){
   const base=structuredClone(data),listeners=new Set(),urls=new Map();let saved=[],snapshot;
   includePrintBook(base);
   includeMapBooks(base);
@@ -34,6 +35,7 @@ export function createLibraryStore(data,{tags,readFiles,storage=localStorage,eve
     }
     for(const record of snapshot.records){const items=[...baseMedia(record,data.assets[record.id]),...(record._files||[]).filter(file=>/^image\//.test(file.type)||/\.(png|jpe?g|webp|gif|svg)$/i.test(file.name)).map(file=>({...file,label:file.name}))];const ordered=orderMedia(items,record.mediaOrder||[]);record._previewCover=ordered[0]?.path;const positions=new Map(ordered.map((item,i)=>[item.path,i]));record.media.sort((a,b)=>(positions.get(a.path)??Infinity)-(positions.get(b.path)??Infinity));}
     for(const [key,url] of urls)if(!activeURLs.has(key)){URL.revokeObjectURL(url);urls.delete(key);}
+    applyEntryTags(snapshot.records,snapshot.nodes,entryTags);
     if(coverRows.length)applyBookCovers(snapshot.records,coverRows);
     data.records.splice(0,data.records.length,...snapshot.records);
     for(const listener of listeners)listener({origin,snapshot});
@@ -46,7 +48,7 @@ export function createLibraryStore(data,{tags,readFiles,storage=localStorage,eve
   if(channel)channel.onmessage=e=>{refresh('external');if(e.data?.files)syncFiles('external');};
   refresh('initial');
   return {
-    data,changedExternal(){refresh('external');syncFiles('external');},get snapshot(){return snapshot;},read,
+    data,entryTags,changedExternal(){refresh('external');syncFiles('external');},get snapshot(){return snapshot;},read,
     changed({files=false}={}){refresh('editor');channel?.postMessage({files});if(files)syncFiles('editor');},
     ready:()=>syncFiles('initial'),subscribe(listener){listeners.add(listener);return()=>listeners.delete(listener);},
     topic(id){return snapshot.topics.find(t=>t.id===id);},

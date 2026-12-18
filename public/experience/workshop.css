@@ -82,15 +82,16 @@
 @media(prefers-reduced-motion:reduce){.ws-link.xp-app>:is(img,picture){transition:none}}
 
 .ws-link:has(.word-gloss)>span{font-size:clamp(14px,1.38vw,19px)}
-.ws-link .word-gloss,.bw-top .word-gloss{min-width:3.6em}
 .word-gloss{
-  display:inline-grid;grid-template-columns:1fr;vertical-align:bottom;
+  display:inline-grid;vertical-align:middle;overflow:hidden;
   white-space:nowrap;line-height:1.25;text-align:center
 }
-.word-gloss>span,.word-gloss>rt{display:flex;justify-content:space-between}
-.word-gloss>span{grid-row:2}
-.word-gloss>rt{
-  grid-row:1;color:var(--gloss-one,#08746c);
-  font:600 max(12px,.75em)/1.2 var(--sans);
+.word-gloss>span,.word-gloss>rt{
+  display:block;grid-area:1/1;font:inherit;line-height:1.25;
+  transition:transform .28s cubic-bezier(.22,.72,.26,1)
 }
+.word-gloss>rt{color:var(--gloss-one,#08746c);transform:translateY(-100%)}
 .word-gloss+.word-gloss>rt{color:var(--gloss-two,#b03654)}
+.word-gloss:hover>span,:focus-visible .word-gloss>span{transform:translateY(100%)}
+.word-gloss:hover>rt,:focus-visible .word-gloss>rt{transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){.word-gloss>*{transition:none}}

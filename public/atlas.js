@@ -1,3 +1,5 @@
+import {tagRows} from './library/entry-tags.js';
+import {expandSelection} from './library/contribution-trees.js';
 import {gregRegion} from './library/greg.js';
 import {adminByKey} from './library/adm1.js';
 import {includeMapBooks} from './library/map-sources.js';
@@ -21,10 +23,11 @@ const names = {'ethnic-27':'纳西族','ethnic-02':'蒙古族','530000':'云南�
 const hrefFor = (dimension,value) => '#/atlas/' + dimension + '/' + encodeURIComponent(value);
 
 // The editor can add named categories below its 服装 or 服饰类别 tree.
-export function atlasRecords(bootstrap) {
+export function atlasRecords(bootstrap,extraTags=new Map()) {
   includePrintBook(bootstrap.data);
   includeMapBooks(bootstrap.data);
-  const byId = new Map((bootstrap.state?.trees || LIBRARY_TAGS).map(tag=>[tag.id,tag]));
+  const byId = new Map([...LIBRARY_TAGS,...(bootstrap.state?.trees||[])].map(tag=>[tag.id,tag]));
+  const tree=[...byId.values()];
   function isGarmentCategory(tag) {
     let parent=byId.get(tag.parentId);
     while(parent){
@@ -35,8 +38,9 @@ export function atlasRecords(bootstrap) {
   }
   return bootstrap.data.records.map(record=>{
     const edit=bootstrap.state?.records?.[record.id];
-    const atlasCategories=(edit?.tagIds || []).map(id=>byId.get(id)).filter(tag=>tag && isGarmentCategory(tag));
-    const tagIds=edit?.tagIds || record._tagIds || record.tagIds || [];
+    const extra=expandSelection(tree,extraTags.get(record.id)?.ids||[]);
+    const tagIds=[...new Set([...(edit?.tagIds || record._tagIds || record.tagIds || []),...extra])];
+    const atlasCategories=tagIds.map(id=>byId.get(id)).filter(tag=>tag && isGarmentCategory(tag));
     const bookFormats=tagIds.map(id=>byId.get(id)).filter(tag=>tag?.dimension==='book-format');
     return {...record,...edit,atlasCategories,_tagIds:tagIds,_bookFormatIds:bookFormats.map(tag=>tag.id),bookFormat:bookFormats[0]?.label||null,source:{...record.source,...edit?.source,author:edit?.source?.author||record.source?.author,year:record.source?.year||record.date_text||null}};
   });
@@ -176,9 +180,9 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
   if(pathPart==='/atlas')loadAtlasWorld().catch(()=>{});
   view.replaceChildren(el('p',{role:'status',text:'正在加载服饰图鉴…'}));
   const page = el('section',{class:'wa-atlas archive-content'});
-  const [bootstrap,knowledge,research] = await Promise.all([api('/api/library/bootstrap'),loadKnowledgeBase(),api('/api/research'),loadAssets()]);
+  const [bootstrap,knowledge,research,rows] = await Promise.all([api('/api/library/bootstrap'),loadKnowledgeBase(),api('/api/research'),api('/api/section-edits',{cache:'no-store'}).catch(()=>[]),loadAssets()]);
   if (isStale(token)) return;
-  const records = atlasRecords(bootstrap);
+  const records = atlasRecords(bootstrap,tagRows(rows));
   const topics = [...new Map([...INITIAL_TOPICS,...activeTopics(bootstrap.state?.topics || [])].map(t=>[t.id,t])).values()];
   const resources = withResearchPresets(research.resources);
   const nodes = atlasNodes(records,topics,knowledge,resources);

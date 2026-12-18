@@ -141,6 +141,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
   const host=root.querySelector('.bw'),q=s=>host.querySelector(s),stage=q('.bw-stage'),world=q('[data-world]');
   const hud=root.querySelector('.xp-hud');
   hud.querySelector('.xp-hud-caption').replaceWith(q('.bw-top'));
+  hud.querySelector('[data-name]').innerHTML=weaveTitleHTML();
   const render=weaveScene(q('canvas'));
   const btn=k=>root.querySelector('[data-bw="'+k+'"]');
   const pressed=(k,b)=>btn(k).setAttribute('aria-pressed',String(!!b));
@@ -283,7 +284,6 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     for(const k of Object.keys(tools))pressed(k,k===tool);
     for(const [k,v] of Object.entries({mx:mirrorX,my:mirrorY,wire:guide,flat}))pressed(k,v);
     pressed('volume',!flat);pressed('light',dark);btn('orbit').disabled=flat;
-    hud.querySelector('[data-name]').innerHTML=weaveTitleHTML();
     if(d.kind==='pin'&&model)showModel(false);
     btn('wear').hidden=btn('dress').hidden=d.kind==='pin';
     btn('camera').disabled=!g.beads.length;

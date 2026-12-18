@@ -1,3 +1,4 @@
+import {mountEntryTags} from './entry-tag-picker.js';
 import {sameMedia} from './media-identity.js';
 import {ethnicResearchHTML} from './ethnic-research.js';
 import {withResearchPresets} from './research-presets.js';
@@ -42,10 +43,20 @@ export function createLibraryReading(store,knowledge){
     return `${breadcrumbHTML(['研究资料','#/research'],topic.name)}<div class="rm-eyebrow">Culture × objects</div><h1>${esc(topic.name)}</h1>${intro?`<p class="mp-topic-lead">${esc(intro)}</p>`:''}${topic.regions?.length?relations('关联地域',topic.regions,knowledge.provinceMap,'region'):''}${topic.ethnicities?.length?relations('关联民族',topic.ethnicities,knowledge.ethnicMap,'ethnic'):''}${groups.length?`<section class="mp-browse-tags" data-toc-title="标签浏览"><p class="mp-filter-help">点选标签筛选资料，再次点选即可取消。</p>${groups.map(({parent,key,options})=>`<div class="mp-tree-branch"><span>${esc(parent.label)}</span>${options.map(({node,count})=>`<button type="button" data-live-tag="${esc(node.id)}" data-live-group="${esc(key)}" aria-pressed="${params.get(key)===node.id}">${esc(node.label)}<small>${count}</small></button>`).join('')}</div>`).join('')}</section>`:''}<div class="mp-filter-summary"><span>${rows.length} 条资料</span>${chosen.length?'<button type="button" data-live-clear>查看全部</button>':''}</div><div class="mp-results" data-toc-title="专题资料">${rows.map(topicCard).join('')||'<p>等待添加资料。</p>'}</div>${topic.id==='culture-mosuo'?'<footer class="rm-reference-footer"><details><summary>专题来源与关联</summary><p><a href="https://www.yncaw.gov.cn/html/2023/jjcz_0625/108598.html" target="_blank" rel="noreferrer">云南长安网 · 泸沽湖文化背景</a></p><p><a href="https://ethno.ihp.sinica.edu.tw/page/D-NX/D_main-2-NX-1.htm" target="_blank" rel="noreferrer">中央研究院历史语言研究所 · 纳西族群与地域</a></p></details></footer>':''}`;
   }
   function mount(id,root,options={}){
+    events?.abort();
     const topic=store.topic(routeTopic(id));
     if(topic){events=new AbortController();root.addEventListener('click',e=>{const button=e.target.closest('[data-live-tag],[data-live-clear]');if(!button)return;const query=new URLSearchParams(options.params||location.hash.split('?')[1]||'');if(button.hasAttribute('data-live-clear'))for(const key of [...query.keys()])if(key.startsWith('tag:'))query.delete(key);if(button.dataset.liveTag){const key=button.dataset.liveGroup;if(query.get(key)===button.dataset.liveTag)query.delete(key);else query.set(key,button.dataset.liveTag);}if(options.onFilter)options.onFilter(query);else location.hash=topicRoute(topic.id).slice(1)+(query.size?'?'+query:'');},{signal:events.signal});return;}
     if(id.startsWith('asset:')){
-      const recordId=id.slice(6).replace(/^images-|^drawing-/,'');const record=store.data.records.find(r=>r.id===recordId);if(!record||record.category==='地区')return;
+      const recordId=id.slice(6).replace(/^images-|^drawing-/,'');const record=store.data.records.find(r=>r.id===recordId);if(record?.category==='地区')return;
+      const row=root.querySelector('.ap-detail-heading .mp-asset-links');
+      events=new AbortController();
+      const picker=topics=>{
+        if(row&&store.entryTags)mountEntryTags(row,recordId,store,knowledge,topics,events.signal);
+      };
+      if(!record){
+        row?.querySelectorAll(':scope > :not([data-primary-tag])').forEach(tag=>tag.remove());
+        picker([]);return;
+      }
       const topics=store.snapshot.topics.filter(topic=>store.records(topic.id).some(row=>row.id===recordId));
       const badges=new Map();
       for(const topic of topics){
@@ -53,7 +64,6 @@ export function createLibraryReading(store,knowledge){
         const name=topic.name.trim();
         if(name&&!badges.has(name))badges.set(name,link(topic.id,name));
       }
-      const row=root.querySelector('.ap-detail-heading .mp-asset-links');
       const primary=new Set([...row?.querySelectorAll('[data-primary-tag]')||[]].map(tag=>tag.textContent.trim()));
       for(const name of primary)badges.delete(name);
       for(const label of store.labels(record)){
@@ -66,6 +76,7 @@ export function createLibraryReading(store,knowledge){
       }
       row?.querySelectorAll(':scope > :not([data-primary-tag])').forEach(tag=>tag.remove());
       row?.insertAdjacentHTML('beforeend',[...badges.values()].join(''));
+      picker(topics);
       const note=root.querySelector('.ap-book-overview')?bookReadingNote(record):record.note;
       if(note)root.querySelector('.ap-detail-heading')?.insertAdjacentHTML('afterend',`<p class="lr-record-note">${esc(note)}</p>`);
       return;

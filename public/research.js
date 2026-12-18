@@ -1,3 +1,4 @@
+import {tagRows} from './library/entry-tags.js';
 import {ethnicOptions} from './library/ethnic-research.js';
 import {applyBookCovers} from './library/book-cover-edits.js';
 import {websiteCode} from './library/website-code.js';
@@ -97,10 +98,10 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   setNavCurrent('research');
   const browse=pathPart==='/research/books'||pathPart==='/research';
   const library=browse&&shelfUrl?api(shelfUrl).catch(()=>api('/api/library/bootstrap')):api('/api/library/bootstrap');
-  const [catalog,bootstrap,knowledge]=await Promise.all([api('/api/research'),library,browse?null:loadKnowledgeBase()]);
+  const [catalog,bootstrap,knowledge,edits]=await Promise.all([api('/api/research'),library,browse?null:loadKnowledgeBase(),api('/api/section-edits',{cache:'no-store'}).catch(()=>[])]);
   if(isStale(token))return;
   const ethnic=new Map(knowledge?ethnicOptions(knowledge):[]);
-  const resources=withResearchPresets(catalog.resources),records=atlasRecords(bootstrap);
+  const resources=withResearchPresets(catalog.resources),records=atlasRecords(bootstrap,tagRows(edits));
   for(const entry of [...resources,...records])indexNativeNames(entry.names);
   const topics=[...new Map([...INITIAL_TOPICS,...activeTopics(bootstrap.state?.topics||[])].map(t=>[t.id,t])).values()];
   const nodes=browse?[]:atlasNodes(records,topics,knowledge,resources),ensembles=records.filter(r=>r.record_type==='ensemble');
@@ -111,12 +112,10 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const rawId=entryRoute?entryId:segment;
   const id=rawId&&decodeURIComponent(rawId),entry=resources.find(r=>r.id===id);
   const detail=entry&&(section==='item'||entryRoute&&entry.kind===section)&&!rest.length;
-  const compositions=new Map();
+  const compositions=new Map(edits.map(row=>[row.id,row]));
   const websiteDetail=detail && entry.kind==='websites';
-  if(section==='edit'||section==='books'||!section || detail || section==='institutions'||section==='websites'){
-    const paths=['/api/section-edits'];
-    if(websiteDetail)paths.push('/api/section-edits?id='+encodeURIComponent(websiteCollageKey(entry.id)));
-    const rows=(await Promise.all(paths.map(path=>api(path,{cache:'no-store'}).catch(()=>[])))).flat();
+  if(websiteDetail){
+    const rows=await api('/api/section-edits?id='+encodeURIComponent(websiteCollageKey(entry.id)),{cache:'no-store'}).catch(()=>[]);
     if(isStale(token))return;
     for(const row of rows)compositions.set(row.id,row);
   }
