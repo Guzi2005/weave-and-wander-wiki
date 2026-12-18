@@ -35,6 +35,11 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
       </section>
       <div class="fc-divider" role="separator" aria-label="拖动调整画布宽度"></div>
       <section class="fc-model"><div class="fc-stage"></div>
+      <div class="fc-cloth">
+        <select id="fc-rigidity" aria-label="布料弯曲刚度"><option value="0">柔软</option><option value="0.5">适中</option><option value="1">硬挺</option></select>
+        <button data-fc="pause" aria-pressed="false">暂停解算</button>
+        ${button('reset','重新垂挂')}<label><input type="checkbox" id="fc-wire">网格</label>
+      </div>
       <div class="fc-pose">${button('down','垂手')}${button('raise','平举')}${['左','右'].map((t,i)=>`<label>${t}<input type="range" data-arm="${i}" min="0" max="58" value="${angles[i]}"></label>`).join('')}
       <label class="fc-relief"><input type="checkbox" id="fc-relief">白模</label>
       <label><input type="checkbox" id="fc-bones">骨架</label>${button('camera','复位','zoom-reset')}</div></section>
@@ -109,6 +114,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     }
     info.innerHTML=html;
     paint();
+    q('#fc-rigidity').value=String(g.rigidity??.5);
     if(rebuild)view?.update(g);
     view?.highlight(s.index);
   }
@@ -118,12 +124,12 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   function select(i=-1,edge=null){
     s.index=i;s.edge=edge;s.pending=[];render();
   }
-  function change(fn){
+  function change(fn,rebuild=true){
     const before=structuredClone(g);
     try{fn();g=readGraph(g)}
     catch(err){g=before;select();notice(err.message,true);return}
     past.push(before);if(past.length>70)past.shift();future.length=0;
-    persist();render(true);
+    persist();render(rebuild);
   }
   function replace(next){
     change(()=>{g=next;entry=null;s.index=-1;s.edge=null;s.pending=[];s.mode='move'});
@@ -169,6 +175,12 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     if(k==='less'||k==='more')zoom(k==='less'?.8:1.25);
     if(k==='fit')fit();
     if(k==='camera')view?.fit();
+    if(k==='reset')view?.physics('reset');
+    if(k==='pause'){
+      const el=q('[data-fc=pause]'),paused=el.getAttribute('aria-pressed')!=='true';
+      el.setAttribute('aria-pressed',String(paused));el.textContent=paused?'继续解算':'暂停解算';
+      view?.physics('pause',paused);
+    }
     if(k==='raise'||k==='down')pose(k==='raise'?58:0);
     if(k==='delete'&&p)change(()=>{removePiece(g,s.index);s.index=-1;s.edge=null});
     if(k==='grain')change(()=>p.cross=!p.cross);
@@ -224,6 +236,12 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
         for(const a of p.points)a[i]=o+(a[i]-o)*Number(v)/b[k];
       }else p[k]=['x','y'].includes(k)?Number(v):v;
     });
+  });
+  listen(q('#fc-wire'),'change',e=>view?.physics('wire',e.target.checked));
+  listen(q('#fc-rigidity'),'change',e=>{
+    const rigidity=Number(e.target.value);
+    change(()=>g.rigidity=rigidity,false);
+    view?.physics('stiffness',rigidity);
   });
   listen(q('#fc-relief'),'change',e=>view?.shade(e.target.checked));
   listen(q('#fc-bones'),'change',e=>view?.check(layout==='body',e.target.checked));

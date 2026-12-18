@@ -24,11 +24,11 @@ import {createShelf} from './shelf-store.js';
 import {profileRadius,effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,parsePalette,paintLayer,layerRanges,exportSkirtSvg,referenceSkirt} from './skirt-model.js';
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
-  'material-lab':'folk-material',swatches:'folk-swatches',plaid:'folk-tartan-boy',palette:'folk-stripes',
+  'flat-cut':'folk-flat-cut','material-lab':'folk-material',swatches:'folk-swatches',plaid:'folk-tartan-boy',palette:'folk-stripes',
   beads:'folk-strand','beads?preset=weave':'folk-sylianka-girl',aigala:'folk-aigala',woodblock:'folk-stamp',palm:'folk-palm',
   shelf:'folk-drawer',cut:'cut-print',skirt:'folk-dance-poster'
 };
-const icon=name=>name==='flat-cut'?'<img src="/library/icons/tabler/scissors.svg" width="144" height="144" alt="">':name==='ribbon'
+const icon=name=>name==='ribbon'
   ?'<img class="ribbon-icon" src="/experience/ribbon/ribbons.webp" alt="" draggable="false">'
   :name==='sansheng'
   ?`<img class="ss-icon" alt="" draggable="false" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(catIcon())}">`

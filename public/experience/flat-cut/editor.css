@@ -69,3 +69,10 @@
   .fc-scale button{padding:0 6px;min-height:27px;height:27px}
   .fc-tools{scrollbar-width:none}
 }
+
+.fc-cloth{position:absolute;top:10px;right:10px;display:flex;align-items:center;max-width:calc(100% - 20px);padding:3px;background:#ffffffec;white-space:nowrap;overflow:auto;font:13px var(--sans),sans-serif}
+.fc-cloth [aria-pressed=true]{background:#232525;color:white}
+.fc-cloth input[type=checkbox]{width:15px;height:15px}
+.fc-cloth select{width:auto}
+.fc[data-layout=body] .fc-cloth{display:none}
+@media(max-width:760px){.fc-cloth{top:4px;right:4px;font-size:12px}.fc-cloth :is(button,select){padding:0 5px}}

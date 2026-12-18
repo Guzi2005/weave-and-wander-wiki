@@ -456,7 +456,6 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 .xp-app-shell:is([data-app=plaid],[data-app=cut],[data-app=palette],[data-app=woodblock],[data-app=skirt]) .xp-hud-icon{display:none}
 .xp-app-shell:is([data-app=plaid],[data-app=cut],[data-app=palette],[data-app=woodblock],[data-app=skirt]) .xp-hud :is(button,a):hover{background:#0001}
 .xp-app-shell input[type=range]::-webkit-slider-thumb{border-radius:0}
-.ws-link[href="#/experience/flat-cut"] img{box-sizing:border-box;background:#ebc28e;padding:15%}
 
 /* Keep the working area full bleed. Only the controls intercept the pointer. */
 .xp-app-shell:is([data-app=plaid],[data-app=cut],[data-app=skirt],[data-app=woodblock]) .xp-hud{

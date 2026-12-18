@@ -114,6 +114,10 @@ export function readGraph(raw){
   const g=empty();
   const num=x=>Number.isFinite(x)&&Math.abs(x)<=10000;
   g.name=String(raw.name).slice(0,40);
+  if(raw.rigidity!==undefined){
+    if(!Number.isFinite(raw.rigidity)||raw.rigidity<0||raw.rigidity>1)fail();
+    g.rigidity=raw.rigidity;
+  }
   for(const p of raw.pieces){
     if(!Array.isArray(p.points)||p.points.length>80||!p.points.every(a=>Array.isArray(a)&&a.length===2&&a.every(num))||
       !simple(p.points)||!num(p.x)||!num(p.y)||typeof p.place!=='string'||!Object.hasOwn(placements,p.place)||

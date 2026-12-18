@@ -86,3 +86,40 @@ test('任意裁片 · 凹角、插点、同片缝合、不同长度缝边焊接�
   g.seams[0].a[1]=90;
   assert.throws(()=>readGraph(g));
 });
+
+test('平裁 · 镜像与直边分段不产生退化面、悬空点或内部裂边',()=>{
+  for(const key of Object.keys(presets))for(const p of start(key).pieces){
+    const {edges,tri,samples}=tessellate(p.points,9);
+    const uses=new Map();
+    const mark=(a,b)=>{const k=[a,b].sort().join(',');uses.set(k,(uses.get(k)||0)+1)};
+    assert.equal(new Set(tri).size,samples.length);
+    for(let i=0;i<tri.length;i+=3){
+      const [a,b,c]=tri.slice(i,i+3);
+      const [[x,y],[u,v],[m,n]]=[samples[a],samples[b],samples[c]];
+      assert.ok((u-x)*(n-y)-(v-y)*(m-x)>1e-8,key+p.name);
+      mark(a,b);mark(b,c);mark(c,a);
+    }
+    for(const e of edges)for(let j=1;j<e.length;j++)mark(e[j-1],e[j]);
+    assert.ok([...uses.values()].every(n=>n===2),key+p.name);
+  }
+});
+
+test('平裁 · 静止后转动重新带动布料，往复运动保持缝线共点',()=>{
+  const g=readGraph({...start('long'),rigidity:0});
+  assert.equal(g.rigidity,0);
+  assert.throws(()=>readGraph({...g,rigidity:2}));
+  const model=assemble(g);
+  const pos=i=>model.children[i].geometry.attributes.position.array;
+  const edges=g.pieces.map(p=>tessellate(p.points,9).edges);
+  const coords=([i,k])=>edges[i][k].map(j=>Array.from(pos(i).slice(j*3,j*3+3)));
+  for(let i=0;i<140;i++)model.userData.advance(1/60,0);
+  const before=pos(0).slice();
+  assert.ok(model.userData.advance(1/60,.14));
+  assert.notDeepEqual(pos(0),before);
+  for(let i=0;i<40;i++)model.userData.advance(1/30,Math.sin(i/4)*.12);
+  for(const {a,b,flip} of g.seams)assert.deepEqual(coords(a),flip?coords(b).reverse():coords(b));
+  for(const {geometry} of model.children){
+    assert.ok(geometry.attributes.position.array.every(v=>Math.abs(v)<4));
+    assert.ok(geometry.attributes.normal.array.every(Number.isFinite));
+  }
+});

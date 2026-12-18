@@ -98,17 +98,27 @@ export function preview(host,signal,select,notice){
     helper.material.depthTest=false;helper.renderOrder=10;scene.add(helper);
     check(inspect,bones);
   },undefined,()=>notice('体模未能加载，可继续编辑纸样',true));
+  let wire=false,paused=false;
+  function physics(action,value){
+    if(action==='wire')wire=value;
+    if(action==='pause')paused=value;
+    if(action==='reset')garment.userData.reset();
+    if(action==='stiffness')garment.userData.stiffness(value);
+    highlight(active);
+  }
   function highlight(id){
     active=id;
     for(const mesh of garment.children){
       mesh.material.emissive.set(mesh.userData.index===id?0x163934:0);
-      mesh.material.wireframe=false;
+      mesh.material.wireframe=wire;
+      if(wire)mesh.material.color.set('#426064');
+      else mesh.material.color.copy(mesh.userData.originalColor);
     }
     dirty=true;
   }
   function update(p){
-    const next=assemble(p);next.visible=!inspect;
-    if(avatar)next.userData.bindCloth(avatar);
+    const next=assemble(p,avatar);next.visible=!inspect;
+    for(const mesh of next.children)mesh.userData.originalColor=mesh.material.color.clone();
     dispose(garment);garment=next;scene.add(next);highlight(active);
   }
   let start;
@@ -123,7 +133,7 @@ export function preview(host,signal,select,notice){
   controls.addEventListener('change',()=>dirty=true);
   function tick(now){
     const yaw=controls.getAzimuthalAngle(),delta=yaw-oldYaw;
-    const moving=garment?.userData.advance((now-last)/1000,Math.atan2(Math.sin(delta),Math.cos(delta)));
+    const moving=!paused&&!inspect&&host.clientWidth>0&&garment?.userData.advance((now-last)/1000,Math.atan2(Math.sin(delta),Math.cos(delta)));
     if(dirty||moving)renderer.render(scene,camera);
     oldYaw=yaw;last=now;dirty=false;frame=requestAnimationFrame(tick);
   }
@@ -133,5 +143,5 @@ export function preview(host,signal,select,notice){
     shade(false);surface.dispose();originals.clear();
     dispose(helper);dispose(avatar);dispose(garment);renderer.dispose();
   },{once:true});
-  return {pose,highlight,update,fit,check,shade};
+  return {pose,highlight,update,fit,check,shade,physics};
 }
