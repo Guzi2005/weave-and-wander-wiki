@@ -9,12 +9,14 @@ export function sewnCloth(root,color){
    points.push({rest:new T.Vector3(x,y,z),bone,fixed});
    return points.length-1;
  };
- function panel(name,w,h,place,cut,uv=(u,v)=>[u,1-v],slit=null,gather=null){
+ function panel(name,w,h,place,cut,uv=(u,v)=>[u,1-v],slit=null,gather=null,hinge=null){
    // Duplicate a column along the opening, welding it again below the cut.
    const split=slit?.column??-1,cols=w+Number(!!slit);
    const ids=[],pattern=[],tex=[],index=[],stride=cols+1;
    const column=i=>i+Number(!!slit&&i>split);
    function link(a,b,k){
+     // A bias seam shares particles but has no braces across the fold.
+     if(hinge&&hinge(a%stride,Math.floor(a/stride))*hinge(b%stride,Math.floor(b/stride))<0)return;
      if(points[ids[a]].follow||points[ids[b]].follow)return;
      // Gathering takes up weft at the stitch line without shortening the
      // warp or changing the cut dimensions exported for the cloth panel.

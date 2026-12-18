@@ -153,11 +153,42 @@ test('长衬衫使用现行素体肩颈和一体手掌，保留两种状态的�
   const delta=new Float32Array(ensemble.bin.buffer,ensemble.bin.byteOffset+ensemble.json.bufferViews[target.bufferView].byteOffset,pos.length);
   assert.ok(sleeveRows>20&&sleeveColumns>20);
   assert.ok(delta.slice(3*bodyCount).some(d=>Math.abs(d)>.0001));
+  const tex=ensemble.json.accessors[primitive.attributes.TEXCOORD_0];
+  const uv=new Float32Array(ensemble.bin.buffer,ensemble.bin.byteOffset+ensemble.json.bufferViews[tex.bufferView].byteOffset+(tex.byteOffset||0),tex.count*2);
   const wrists=[0,0];
   for(let i=bodyCount*3;i<pos.length;i+=3){
-    if(Math.abs(pos[i+1]-1.247)>.00001)continue;
+    // Loose folds can cross the cuff height. Identify the sewn edge by its material row.
+    if(uv[2*i/3+1]!==0)continue;
+    assert.ok(Math.abs(pos[i+1]-1.247)<.00001);
     assert.ok(Math.hypot(...delta.slice(i,i+3))<1e-5);
     wrists[Number(pos[i]>0)]++;
   }
   assert.deepEqual(wrists,[sleeveColumns,sleeveColumns]);
+});
+
+test('直袖按裁片宽度放量，三角片接缝闭合，袖口收至同一围度',async()=>{
+  const {drapeLinen}=await import('../tools/ukrainian-linen.mjs');
+  const measures=[52,68].map(sleeveWidth=>{
+    const {vertices,indices,sleeveColumns,cut}=drapeLinen({sleeveWidth});
+    assert.equal(cut.gussetLeg,15);
+    const edges=new Map();
+    for(let k=0;k<indices.length;k+=3)for(let j=0;j<3;j++){
+      const a=indices[k+j],b=indices[k+(j+1)%3];
+      const key=Math.min(a,b)*vertices.length+Math.max(a,b);
+      edges.set(key,(edges.get(key)||0)+(a<b?1:-1));
+    }
+    for(const [key,balance] of edges){
+      if(!balance)continue;
+      const pair=[vertices[Math.floor(key/vertices.length)],vertices[key%vertices.length]];
+      if(pair.some(v=>v.sign))assert.ok(pair.every(v=>v.v===1),'只有袖口可以有自由边');
+    }
+    function circumference(v){
+      const ring=vertices.filter(p=>p.sign===1&&p.v===v);
+      assert.equal(ring.length,sleeveColumns);
+      return ring.reduce((sum,p,i)=>sum+p.pos.distanceTo(ring[(i+1)%ring.length].pos),0);
+    }
+    return {mid:circumference(.5),wrist:circumference(1)};
+  });
+  assert.ok(measures[1].mid>1.2*measures[0].mid);
+  assert.ok(Math.abs(measures[1].wrist-measures[0].wrist)<1e-6);
 });

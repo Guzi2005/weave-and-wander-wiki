@@ -6,10 +6,22 @@ const {lerp,smoothstep}=MathUtils;
 
 // One continuous length of linen on either side. No waist seam. Use the same
 // shared particles, material distances and contact solver as the Käised.
-export function drapeLinen(){
+// Draft dimensions in cm from the supplied РУБАХА ЖЕНСКАЯ diagram.
+// Compare cuff and underarm construction, not dimensions or shoulder inserts:
+// https://baza.honchar.org.ua/upload/2021/12/Honchar_museum_katalog_vishivok_KN_20952.pdf#page=5
+export function drapeLinen({sleeveWidth=60,gussetLeg=15}={}){
+  if(!(sleeveWidth>=48&&sleeveWidth<=72&&gussetLeg>=10&&gussetLeg<=18))
+    throw new RangeError('袖片宽度 48–72 cm，腋下三角直角边 10–18 cm');
   const root=new Group();
   const {particle,points,panel,bendAcross,solve}=sewnCloth(root,'#fffaf6');
-  const W=44,H=94,A=14,S=34,G=4,waist=26;
+  const W=44,H=94,A=16,S=34,G=7,waist=26;
+  const length=.581,width=length*sleeveWidth/50,leg=length*gussetLeg/50;
+  const cuff=.074*2*PI;
+  // Pair equal lengths along all four gusset edges. Preserve the hem below.
+  const sleeveWarp=j=>j<=G?leg*j/G:lerp(leg,length,(j-G)/(S-G));
+  const bodyWarp=j=>j<=A?width*.5*j/A:j<=A+G?width*.5+leg*(j-A)/G:
+    lerp(width*.5+leg,1.639,(j-A-G)/(H-A-G));
+  const seamPull=j=>.8*(1-smoothstep(j,0,A+G));
   const slit={column:W/2,rows:10};
   const samples=[],belted=[];
   function body(f,front){
@@ -24,12 +36,14 @@ export function drapeLinen(){
       const a=t*PI/2,spread=1-(1-r)**1.6;
       const sideZ=j<=A?.105*sin(PI*r)+.04*r:.04*Math.max(0,1-(j-A)/G);
       const y=lerp(y0,1.69,r)-1.344*below;
-      const x=lerp(x0,(.267+.007*below)*sin(a),spread)+(side||(right?1:-1))*gap;
+      // The side seam passes under the arm, inside the sleeve, even at rest.
+      const inset=.088*smoothstep(r,.35,1)*(1-smoothstep(j,A,A+G+3));
+      const x=lerp(x0,(.267+.007*below-inset*b**9)*sin(a),spread)+(side||(right?1:-1))*gap;
       const z=lerp(.10*cos(neck*PI/2),(.224+.004*below)*cos(a),spread)+sideZ*b**3;
-      const id=particle(x,y,f*z,'Spine',(!j&&b<=.51)||(!b&&j<3&&f>0));
+      const id=particle(x,y,f*z,'Spine',(!j&&b<=.51)||(!b&&j<slit.rows&&f>0));
       if(j<A&&b>.5)points[id].yoke=s*(1-r);
       return id;
-    },(u,v)=>[.904*u,1.639*v],undefined,f>0?slit:null,
+    },(u,v)=>[.904*u,bodyWarp(v*H)],undefined,f>0?slit:null,
     v=>lerp(.695,1,smoothstep(v*H,0,A)));
   }
   const front=body(1),back=body(-1,front);
@@ -43,8 +57,9 @@ export function drapeLinen(){
       if(!j)return edge(i);
       if(i===N&&j>=G)return seam[j];
       const a=2*PI*(u-.5),start=points[edge(i)].rest;
-      const blend=Math.min(1,j/7);
-      const radius=lerp(.112+.025*sin(PI*.83*v),.074,smoothstep(v,.865,1));
+      const blend=Math.min(1,j/G);
+      v=sleeveWarp(j)/length;
+      const radius=lerp(width,cuff,smoothstep(v,.89,1))/(2*PI);
       const cx=.185+.128*(1-(1-v)**1.65);
       const x=sign*(cx+radius*cos(a)),y=lerp(1.775,1.247,v)+.052*cos(a)*(1-v);
       const z=.03*v-radius*sin(a)+(1-2*u)*.045*Math.max(0,1-j/G);
@@ -53,29 +68,33 @@ export function drapeLinen(){
       if(j<9)points[id].yoke=1-j/9;
       if(!i)seam[j]=id;
       return id;
-    },(u,v)=>[.896*u,.581*v],undefined,null,v=>
-      lerp(lerp(.77,1,smoothstep(v,0,.43)),.535,smoothstep(v,.87,1)));
+    },(u,v)=>[width*u,sleeveWarp(v*S)],undefined,null,v=>
+      lerp(1,cuff/width,smoothstep(v,.89,1)));
     for(let i=2;i<N-1;i++){
       const bodice=i<=A?front:back;
       for(let k=1;k<=2;k++)bendAcross(bodice.at(col-sign*k,Math.abs(A-i)),sleeve.at(i,k),
-        (k===1?1:1.92)*(.904/W+.581/S));
+        (k===1?1:1.92)*(.904/W+leg/G));
     }
     const gusset=panel('LinenGusset'+side,G,G,(i,j,u,v)=>{
       if(!j)return front.at(col,A+i);
       if(!i)return sleeve.at(0,j);
       if(i===G)return back.at(col,A+G-j);
       if(j===G)return sleeve.at(N,G-i);
-      const q=points[front.at(col,A+i)].rest.clone().lerp(points[sleeve.at(N,G-i)].rest,v);
-      return particle(q.x,q.y,q.z,'UpperArm'+side);
-    },(u,v)=>[.07*u,.07*v]);
+      // Front and back triangles meet on the bias between the two seam tips.
+      const first=i+j<=G,b=first?u:1-v,s=first?v:1-u;
+      const q=points[(first?front:back).at(col,A)].rest.clone().multiplyScalar(1-b-s)
+        .addScaledVector(points[front.at(col,A+G)].rest,b)
+        .addScaledVector(points[sleeve.at(0,G)].rest,s);
+      return particle(q.x,q.y-.12*b*s,q.z,'UpperArm'+side);
+    },(u,v)=>[leg*u,leg*v],undefined,null,null,(i,j)=>i+j-G);
     arms.push({sleeve,gusset,sign});
   }
   function settle(output,rx,rz){
     solve(9.81,1.12,display=>{
       display.forEach((p,i)=>{(output[i]??=new Vector3()).copy(p)});
     },(i,p)=>{
-      if(i>=count||points[i].rest.y>1.69)return false;
-      const q=Math.hypot(p.x/rx,p.z/rz);
+      if(i>=count||points[i].rest.y>1.746)return false;
+      const q=Math.hypot(p.x/(rx-.05*smoothstep(p.y,1.56,1.69)),p.z/rz);
       if(q<1&&q>0){p.x/=q;p.z/=q}
       return true;
     });
@@ -113,11 +132,14 @@ export function drapeLinen(){
     const a=2*PI*u;
     const tucked=new Vector3((.174+.283*below)*sin(a),1.49-1.155*below,(.14+.198*below)*cos(a));
     const pos=bound.clone().lerp(tucked,smoothstep(j,waist-3,waist));
-    return {pos,delta:p.clone().sub(pos),u,v,below,slit:piece===front&&col===W/2&&j<slit.rows};
+    const pull=seamPull(j)*smoothstep(Math.abs(2*col/W-1),.5,1);
+    return {pos,delta:p.clone().sub(pos),u,v,pull,below,slit:piece===front&&col===W/2&&j<slit.rows};
   });
   for(const {sleeve,gusset,sign} of arms){
-    emit(sleeve,sign<0,(i,j,p,pos)=>({pos,delta:p.clone().sub(pos),u:i/(2*A),v:j/S,sign}));
-    emit(gusset,sign>0,(i,j,p,pos)=>({pos,delta:p.clone().sub(pos),u:0,v:j/S,sign}));
+    emit(sleeve,sign<0,(i,j,p,pos)=>({pos,delta:p.clone().sub(pos),u:i/(2*A),v:j/S,sign,
+      pull:lerp(seamPull(Math.abs(i-A)),1,smoothstep(j,0,10))}));
+    emit(gusset,sign>0,(i,j,p,pos)=>({pos,delta:p.clone().sub(pos),u:0,v:Math.min(j,G-i)/S,sign,
+      pull:lerp(seamPull(A+Math.min(i,G-j)),1,smoothstep(Math.min(j,G-i),0,10))}));
   }
-  return {vertices,indices,count,sleeveRows:S,sleeveColumns:2*A};
+  return {vertices,indices,count,cut:{sleeveWidth,sleeveLength:50,gussetLeg,triangles:4,unit:"cm"},sleeveRows:S,sleeveColumns:2*A};
 }

@@ -172,12 +172,16 @@ make('UkrApron',grid=>grid(92,78,(u,v)=>{
     (.179+.039*ease+.245*spread+dart)*cos(a),'#904f66',u===0||u===1||v===1?.74:1,hemWeights(a,v)];
 }));
 
-// Interpolate the main fullness and gather the blouse into the waist and cuffs.
+const dimension=key=>{
+  const arg=process.argv.find(a=>a.startsWith(key+'='));
+  return arg?Number(arg.slice(key.length+1)):undefined;
+};
+const linenDraft=drapeLinen({sleeveWidth:dimension('--sleeve-width'),gussetLeg:dimension('--gusset-leg')});
 make('UkrShirt',(_grid,_tube,_oval,linen)=>{
-  linen(drapeLinen(),({sign,u,v,below})=>{
-    if(!sign)return hemWeights(tau*u,below);
-    const side=sign<0?'L':'R';
-    const upper=smooth(v,0,.24),elbow=smooth(v,.36,.69);
+  linen(linenDraft,({sign,u,v,below,pull})=>{
+    if(!sign&&!pull)return hemWeights(tau*u,below);
+    const side=(sign||sin(tau*u))<0?'L':'R';
+    const upper=pull,elbow=sign?smooth(v,.36,.69):0;
     return {Spine:1-upper,['UpperArm'+side]:upper-elbow,['Forearm'+side]:elbow};
   });
 });
@@ -187,7 +191,7 @@ const bounds=new T.Box3().setFromBufferAttribute(delta);
 shirt.primitives[0].targets=[{POSITION:attribute(delta.array,'VEC3',5126,delta.count,{min:bounds.min.toArray(),max:bounds.max.toArray()})}];
 shirt.weights=[0];
 shirt.extras={targetNames:['Unbelted']};
-doc.nodes.find(n=>n.name==='UkrShirt').extras={bodyCount,sleeveRows,sleeveColumns};
+doc.nodes.find(n=>n.name==='UkrShirt').extras={bodyCount,sleeveRows,sleeveColumns,cut:linenDraft.cut};
 make('UkrCuffs',grid=>{
   for(const side of [-1,1])grid(48,10,(u,v)=>{
     const r=.078+.003*sin(PI*v);
