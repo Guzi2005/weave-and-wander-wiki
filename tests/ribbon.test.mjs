@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import sharp from 'sharp';
-import {patternScale,bands,changeRow,insertRow,maxRows,maxLength,moveRow,parseRibbon,resizeRibbon,ribbonHeight,ribbonNaturalHeight,ribbonPreset,ribbonSvg} from '../public/experience/ribbon/model.js';
+import {withFill,moveGroup,colorsAt,patternScale,bands,changeRow,insertRow,maxRows,maxLength,moveRow,parseRibbon,resizeRibbon,ribbonHeight,ribbonNaturalHeight,ribbonPreset,ribbonSvg} from '../public/experience/ribbon/model.js';
 import {repeats} from '../public/experience/ribbon/repeats.js';
 import {packRecipe,unpackRecipe,recipeEditor} from '../public/experience/recipe-node.js';
 import {techniques,matchTechniques} from '../public/library/technique-catalog.js';
@@ -170,7 +170,7 @@ test('织带 · 三种排布共用画布和导出比例，保存与改尺寸保�
   const original={...ribbonPreset(),width:78};
   assert.deepEqual(patternScale(original,bands[0]),[1,2]);
   assert.throws(()=>parseRibbon({...original,fill:'bad'}));
-  for(const [fill,sx,sy] of [['fit',2,2],['tile',1,1],['stretch',5,2]]){
+  for(const [fill,sx,sy] of [['fit',2,2],['tile',1,1],['stretch',1,2]]){
     const p=parseRibbon({...original,fill});
     assert.equal(unpackRecipe(packRecipe({name:'织带',payload:p})).payload.fill,fill);
     assert.equal(resizeRibbon(p,{length:400}).fill,fill);
@@ -183,4 +183,33 @@ test('织带 · 三种排布共用画布和导出比例，保存与改尺寸保�
       assert.equal(data[(y*info.width+x)*3+1]<135,ink,fill+' '+x+','+y);
     }
   }
+});
+
+test('织带 · 拉伸从切换瞬间整幅图取样，非整周期与多层端点不变',()=>{
+  for(const fill of ['tile','fit']){
+    const p={...ribbonPreset(),rows:['01','02'],width:116,length:271,fill};
+    const base=withFill(p,'stretch');
+    assert.equal(ribbonSvg(base),ribbonSvg(p));
+    const resized=resizeRibbon(resizeRibbon(base,{length:300}),{length:542,width:174});
+    for(const b of bands.slice(0,2)){
+      const [x,y]=patternScale(p,b);
+      assert.deepEqual(patternScale(resized,b),[2*x,1.5*y]);
+    }
+    assert.deepEqual(unpackRecipe(packRecipe({name:'拉伸',payload:resized})).payload,resized);
+    assert.equal('source' in withFill(resized,'fit'),false);
+    assert.throws(()=>parseRibbon({...resized,source:{...base.source,length:0}}));
+  }
+});
+
+test('织带 · 重复纹样独立配色，分散多选移动带走配色，基础条带可回读',()=>{
+  const p={...ribbonPreset(),rows:['solid','check','solid','01'],
+    colors:['#ab1200','#ebcc00','#0012ab','#441112'].map(c=>[c,'#ffffff'])};
+  const next=moveGroup(p,[0,2],1);
+  assert.deepEqual(next.rows,['check','solid','solid','01']);
+  assert.deepEqual(next.colors,[p.colors[1],p.colors[0],p.colors[2],p.colors[3]]);
+  assert.deepEqual(colorsAt(changeRow(next,0,'remove').recipe,1),p.colors[2]);
+  assert.deepEqual(insertRow(next,0,'solid').recipe.colors.slice(1),next.colors);
+  assert.match(ribbonSvg(next),/#0012ab/);
+  assert.throws(()=>parseRibbon({...p,colors:[['bad']]}));
+  assert.deepEqual(unpackRecipe(packRecipe({name:'基础',payload:p})).payload,p);
 });

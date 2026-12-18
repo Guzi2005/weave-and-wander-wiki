@@ -19,7 +19,12 @@ function tile({id,step,rows}){
   return {id,width,height,path,content};
 }
 export const bands=repeats.map(tile);
-const byId=new Map(bands.map(b=>[b.id,b]));
+export const basics=[
+  {...tile({id:'solid',step:10,rows:['##########']}),name:'纯色'},
+  {...tile({id:'check',step:5,rows:['#####.....','.....#####']}),name:'棋盘格'}
+];
+const byId=new Map([...bands,...basics].map(b=>[b.id,b]));
+export const colorsAt=(p,i)=>p.colors?.[i]??[thread,cloth];
 export const bandFor=id=>byId.get(id);
 export function ribbonPreset(id='01'){
   if(!byId.has(id))throw Error('没有这个织带编号');
@@ -37,6 +42,18 @@ export function parseRibbon(p){
   if(p.fill!==undefined){
     if(!['fit','tile','stretch'].includes(p.fill))throw Error('无效的纹样模式');
     recipe.fill=p.fill;
+  }
+  if(p.colors!==undefined){
+    if(!Array.isArray(p.colors)||p.colors.length!==p.rows.length)throw Error('配色与层数不符');
+    recipe.colors=Array.from(p.colors,pair=>{
+      if(!Array.isArray(pair)||pair.length!==2||!Array.from(pair).every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)))throw Error('无效的条带颜色');
+      return [...pair];
+    });
+  }
+  if(recipe.fill==='stretch'&&p.source!==undefined){
+    const {length,width,natural,fill}=p.source||{};
+    if(![length,width,natural].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=maxLength)||!['fit','tile','legacy'].includes(fill))throw Error('无效的原图尺寸');
+    recipe.source={length,width,natural,fill};
   }
   return recipe;
 }
@@ -61,6 +78,7 @@ export function insertRow(input,index,id){
   if(!Number.isInteger(index)||index<0||index>rows.length)throw Error('插入位置无效');
   if(!bandFor(id))throw Error('没有这个织带编号');
   rows.splice(index,0,id);
+  result.colors?.splice(index,0,[thread,cloth]);
   return {recipe:parseRibbon(result),index};
 }
 export function moveRow(input,from,to){
@@ -68,58 +86,71 @@ export function moveRow(input,from,to){
   if(!Number.isInteger(from)||!rows[from])throw Error('请先选中织带');
   if(!Number.isInteger(to)||to<0||to>=rows.length)throw Error('排序位置无效');
   if(from===to)return {recipe:result,index:to};
-  const [id]=rows.splice(from,1);
-  rows.splice(to,0,id);
-  return {recipe:parseRibbon(result),index:to};
+  return {recipe:moveGroup(result,[from],to),index:to};
+}
+export function reorder(p,order){
+  const rows=order.map(i=>p.rows[i]);
+  const colors=p.colors&&order.map(i=>p.colors[i]);
+  return parseRibbon({...p,rows,colors});
+}
+export function moveGroup(p,indices,to){
+  const order=p.rows.map((_,i)=>i).filter(i=>!indices.includes(i));
+  order.splice(to,0,...indices);
+  return reorder(p,order);
 }
 export function changeRow(input,index,action,id){
   const result=parseRibbon(input),rows=result.rows;
   if(!Number.isInteger(index)||!rows[index])throw Error('请先选中织带');
-  let next=index;
   switch(action){
-    case 'replace':rows[index]=id;break;
-    case 'above':case 'below':
-      if(action==='below')next++;
-      rows.splice(next,0,id);break;
-    case 'up':case 'down':
-      next+=action==='up'?-1:1;
-      if(!rows[next])throw Error('已到边缘');
-      [rows[next],rows[index]]=[rows[index],rows[next]];break;
+    case 'replace':rows[index]=id;return {recipe:parseRibbon(result),index};
+    case 'above':case 'below':return insertRow(result,index+Number(action==='below'),id);
+    case 'up':case 'down':return moveRow(result,index,index+(action==='up'?-1:1));
     case 'remove':
-      rows.splice(index,1);next=Math.min(index,rows.length-1);break;
+      rows.splice(index,1);result.colors?.splice(index,1);
+      return {recipe:parseRibbon(result),index:Math.min(index,rows.length-1)};
     default:throw Error('未知的织带操作');
   }
-  return {recipe:parseRibbon(result),index:next};
 }
 
+// Preserve the entire visible repeat field, including a partially clipped last repeat.
+export function withFill(p,fill){
+  if(fill===p.fill)return p;
+  const source=fill==='stretch'?{length:p.length,width:ribbonHeight(p),natural:ribbonNaturalHeight(p),fill:p.fill||'legacy'}:undefined;
+  return parseRibbon({...p,fill,source});
+}
 // A recipe with no fill predates the mode selector: keep its original repeat pitch.
-export function patternScale(recipe,band){
+export function patternScale(recipe){
   const ratio=ribbonHeight(recipe)/ribbonNaturalHeight(recipe);
   switch(recipe.fill){
     case 'fit':return [ratio,ratio];
     case 'tile':return [1,1];
-    case 'stretch':return [recipe.length/band.width,ratio];
+    case 'stretch':{
+      const ref=recipe.source??{length:360,width:1,natural:1,fill:'fit'};
+      const pitch=ref.width/ref.natural;
+      return [recipe.length/ref.length*(ref.fill==='fit'?pitch:1),ref.fill==='tile'?ratio/pitch:ratio];
+    }
     default:return [1,ratio];
   }
 }
 
 // Each distinct chart is defined just once. The final repeat is clipped at the requested length.
-export function ribbonSvg(input){
+export function ribbonSvg(input,crop=false){
   const p=parseRibbon(input),natural=ribbonNaturalHeight(p),height=ribbonHeight(p),ratio=height/natural;
-  const defs=[...new Set(p.rows)].map(id=>{
-    const b=bandFor(id);
-    return `<pattern id="r${id}" patternUnits="userSpaceOnUse" width="${b.width}" height="${b.height}">${b.content}</pattern>`;
-  }).join('');
+  const visible=crop?Math.min(p.length,Math.max(96,height*2)):p.length;
+  const defs=new Map();
   let y=0;
-  const rows=p.rows.map(id=>{
-    const b=bandFor(id);
-    const [sx,sy]=patternScale(p,b);
+  const rows=p.rows.map((id,i)=>{
+    const b=bandFor(id),[ink,bg]=colorsAt(p,i);
+    const key='r'+id+(ink===thread?'':ink.slice(1));
+    if(!defs.has(key))defs.set(key,`<pattern id="${key}" patternUnits="userSpaceOnUse" width="${b.width}" height="${b.height}">${b.content.replace(thread,ink)}</pattern>`);
+    const [sx,sy]=patternScale(p);
     const transform=sx===1&&sy===1?`translate(0 ${y})`:`translate(0 ${y}) scale(${sx} ${sy})`;
-    const strip=`<g transform="${transform}"><rect width="${p.length/sx}" height="${b.height*ratio/sy}" fill="url(#r${id})"/></g>`;
+    const size=`width="${p.length/sx}" height="${b.height*ratio/sy}"`;
+    const strip=`<g transform="${transform}"><rect ${size} fill="${bg}"/><rect ${size} fill="url(#${key})"/></g>`;
     y+=b.height*ratio;
     return strip;
   }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${p.length}mm" height="${height}mm" viewBox="0 0 ${p.length} ${height}" shape-rendering="crispEdges"><defs>${defs}</defs><rect width="100%" height="100%" fill="${cloth}"/>${rows}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${visible}mm" height="${height}mm" viewBox="0 0 ${visible} ${height}" shape-rendering="crispEdges"><defs>${[...defs.values()].join('')}</defs><rect width="100%" height="100%" fill="${cloth}"/>${rows}</svg>`;
 }
 export const imageUri=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 export function bandImage(id,length){
@@ -134,7 +165,4 @@ export function medallion(id){
     <rect x="${x}" width="${side}" height="${side}" fill="${cloth}"/>
     <rect x="${x}" width="${side}" height="${side}" fill="url(#r)"/></svg>`);
 }
-export function thumbnail(input){
-  const p=parseRibbon(input);
-  return ribbonSvg({...p,length:Math.min(p.length,Math.max(96,ribbonHeight(p)*2))});
-}
+export function thumbnail(input){return ribbonSvg(input,true)}

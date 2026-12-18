@@ -92,3 +92,24 @@
 .rb-ghost img{width:100%;height:24px;display:block;object-fit:cover;object-position:left}
 .rb-work:has(.rb-ghost){cursor:grabbing}
 @media(prefers-reduced-motion:reduce){.rb-stack button{transition:none}}
+
+.rb-tabs{margin:14px 0 12px}
+.xp[data-app=ribbon] .rb-tabs button[aria-selected=true]{background:var(--indigo);color:white}
+.rb-work:not([data-view=square]) .rb-samples{grid-template-columns:minmax(0,1fr)}
+.xp[data-app=ribbon] .rb-work:not([data-view=square]) .rb-samples button{
+  grid-template-columns:44px minmax(0,1fr);grid-template-rows:36px;align-items:center;aspect-ratio:auto;width:100%;font:13px var(--rb-font)
+}
+.rb-work:not([data-view=square]) .rb-samples button span{text-align:center}
+.rb-work .rb-stack{max-height:34dvh}
+.rb-work:has([data-tab="1"][aria-selected=true]) .rb-stack{max-height:48dvh}
+.xp[data-app=ribbon] .rb-stack button{grid-template-columns:44px minmax(0,1fr)}
+.xp[data-app=ribbon] .rb-stack button span{font:12px var(--rb-font);width:100%}
+.rb-help{font-size:12px;color:var(--ink-soft);margin:8px 0}
+.rb-paint{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.rb-paint label{display:grid;gap:5px;font-size:13px}
+.rb-paint input[type=color]{width:100%;height:48px;border:0;background:transparent;cursor:pointer;padding:0}
+.rb-paint span{font:12px var(--mono)}
+.rb-paint label:has(:disabled){opacity:.4}
+.rb-samples{touch-action:pan-y}
+.rb-stack button{touch-action:none}
+.rb-ghost img+img{margin-top:6px}

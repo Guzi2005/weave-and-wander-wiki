@@ -1,4 +1,4 @@
-import {thread,cloth,bands,bandFor,ribbonHeight,ribbonNaturalHeight,resizeRibbon,maxLength,patternScale} from './model.js';
+import {colorsAt,bands,basics,bandFor,ribbonHeight,ribbonNaturalHeight,resizeRibbon,maxLength,patternScale} from './model.js';
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const cm=n=>Number((n/10).toFixed(1))+' cm';
@@ -15,23 +15,23 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   const ctx=canvas.getContext('2d'),style=getComputedStyle(canvas);
   const color=key=>style.getPropertyValue('--'+key).trim();
   const font=()=>style.fontFamily||'sans-serif';
-  const paths=new Map(bands.map(b=>[b.id,new Path2D(b.path)]));
+  const paths=new Map([...bands,...basics].map(b=>[b.id,new Path2D(b.path)]));
   const tiles=new Map();
   let sort=null;
   const positions=new Map();
   const motion=matchMedia('(prefers-reduced-motion: no-preference)');
   let zoom=0,auto=true,dx=0,dy=0,slackX=0,slackY=0,raf=0,view,drag;
-  function repeat(b,s){
+  function repeat(b,s,i,ink,bg){
     const size=clamp(Math.ceil(s*2),2,20);
-    const old=tiles.get(b.id);
-    if(old?.size===size)return old;
+    const old=tiles.get(i);
+    if(old?.size===size&&old.id===b.id&&old.ink===ink&&old.bg===bg)return old;
     const c=document.createElement('canvas');
     c.width=b.width*size;c.height=b.height*size;
     const g=c.getContext('2d');
-    g.fillStyle=cloth;g.fillRect(0,0,c.width,c.height);
-    g.scale(size,size);g.fillStyle=thread;g.fill(paths.get(b.id));
-    const tile={size,pattern:ctx.createPattern(c,'repeat')};
-    tiles.set(b.id,tile);
+    g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);
+    g.scale(size,size);g.fillStyle=ink;g.fill(paths.get(b.id));
+    const tile={size,id:b.id,ink,bg,pattern:ctx.createPattern(c,'repeat')};
+    tiles.set(i,tile);
     return tile;
   }
   function edgesAt(x,y){
@@ -47,7 +47,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     if(!horizontal&&!vertical)return null;
     return {left:horizontal==='left',right:horizontal==='right',top:vertical==='top',bottom:vertical==='bottom'};
   }
-  function pick(x,y){
+  function pick(x,y,event){
     if(!view)return;
     const {left,top,width,tall,scale}=view;
     if(x<left||x>left+width||y<top||y>top+tall)return;
@@ -55,12 +55,12 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     let current=top;
     for(const [i,id] of recipe.rows.entries()){
       current+=bandFor(id).height*k*scale;
-      if(y<current){select(i);return}
+      if(y<current){select(i,event);return}
     }
   }
   function paint(){
     raf=0;
-    const {recipe,index}=read(),{length,rows}=recipe,height=ribbonHeight(recipe),natural=ribbonNaturalHeight(recipe),ratio=height/natural;
+    const {recipe,selected}=read(),{length,rows}=recipe,height=ribbonHeight(recipe),natural=ribbonNaturalHeight(recipe),ratio=height/natural;
     const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(3,Math.max(2,devicePixelRatio));
     if(!w||!h)return;
     canvas.width=Math.round(w*r);canvas.height=Math.round(h*r);
@@ -92,24 +92,26 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     ctx.fillStyle=color('ink-soft');ctx.textAlign='right';
     if(left+width<=w)ctx.fillText(cm(length),Math.max(x1,left+42),base-13);
     ctx.save();ctx.beginPath();ctx.rect(0,39,w,h-72);ctx.clip();
-    function strip(id,y,rowHeight,active){
+    function strip(id,y,rowHeight,i,active){
       if(y+rowHeight<0||y>h)return;
-      const b=bandFor(id),[sx,sy]=patternScale(recipe,b);
-      const tile=repeat(b,scale*r*Math.max(sx,sy));
+      const b=bandFor(id),[sx,sy]=patternScale(recipe);
+      const tile=repeat(b,scale*r*Math.max(sx,sy),i,...colorsAt(recipe,i));
       const period=scale*b.width*sx;
       tile.pattern.setTransform(new DOMMatrix().translate(left%period,y).scale(scale*sx/tile.size,scale*sy/tile.size));
       ctx.fillStyle=tile.pattern;
       ctx.fillRect(x0,Math.round(y*r)/r,x1-x0,(Math.round((y+rowHeight)*r)-Math.round(y*r))/r);
       if(active&&rows.length>1){
         ctx.fillStyle=color('indigo');
+        ctx.strokeStyle=color('indigo');ctx.lineWidth=1.5;
+        ctx.strokeRect(x0+1,y+1,x1-x0-2,Math.max(1,rowHeight-2));
         const mid=y+rowHeight/2;
         ctx.beginPath();ctx.moveTo(x0-4,mid);ctx.lineTo(x0-11,mid-5);ctx.lineTo(x0-11,mid+5);ctx.fill();
       }
     }
     const order=rows.map((id,i)=>({id,i}));
     if(sort){
-      if(sort.from!=null)order.splice(sort.from,1);
-      order.splice(sort.to,0,{id:sort.id,gap:true});
+      for(const i of [...sort.group].reverse())order.splice(i,1);
+      order.splice(sort.to,0,...sort.items.map(item=>({...item,gap:true})));
     }
     let y=top;
     for(const {i,id,gap} of order){
@@ -123,16 +125,20 @@ export function ribbonStage(canvas,read,select,signal,onResize){
         const moving=sort&&motion.matches&&Math.abs(previous-y)>.5;
         const at=moving?previous+(y-previous)*.32:y;
         positions.set(i,at);
-        strip(id,at,rowHeight,!sort&&i===index);
+        strip(id,at,rowHeight,i,!sort&&selected.includes(i));
         if(moving)draw();
       }
       y+=rowHeight;
     }
     if(sort?.floating){
-      const height=bandFor(sort.id).height*ratio*scale;
+      let at=sort.y;
       ctx.save();ctx.globalAlpha=.9;
-      strip(sort.id,sort.y,height,false);
-      ctx.strokeStyle=color('indigo');ctx.strokeRect(x0,sort.y,x1-x0,height);
+      for(const {i,id} of sort.items){
+        const height=bandFor(id).height*ratio*scale;
+        strip(id,at,height,i,false);
+        at+=height;
+      }
+      ctx.strokeStyle=color('indigo');ctx.strokeRect(x0,sort.y,x1-x0,at-sort.y);
       ctx.restore();
     }
     ctx.restore();
@@ -233,7 +239,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     const current=drag;
     if(current.type==='edge'){
       drag=null;
-      if(Math.hypot(e.offsetX-current.x,e.offsetY-current.y)<5)pick(e.offsetX,e.offsetY);
+      if(Math.hypot(e.offsetX-current.x,e.offsetY-current.y)<5)pick(e.offsetX,e.offsetY,e);
       canvas.style.cursor=cursorFor(edgesAt(e.offsetX,e.offsetY));
       return;
     }
@@ -246,7 +252,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
         onResize?.(current.startRecipe,'cancel',current.startRecipe);
       }
       else if(Math.hypot(e.offsetX-current.x,e.offsetY-current.y)<5)
-        pick(e.offsetX,e.offsetY);
+        pick(e.offsetX,e.offsetY,e);
       draw();
       canvas.style.cursor=cursorFor(edgesAt(e.offsetX,e.offsetY));
       return;
@@ -254,7 +260,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     drag=null;
     const click=Math.hypot(e.offsetX-current.x,e.offsetY-current.y)<5;
     canvas.style.cursor=cursorFor(edgesAt(e.offsetX,e.offsetY));
-    if(click)pick(e.offsetX,e.offsetY);
+    if(click)pick(e.offsetX,e.offsetY,e);
   },{signal});
   canvas.addEventListener('pointercancel',()=>{
     if(!drag)return;
@@ -287,16 +293,19 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     if(!item||!view){sort=null;draw();return}
     const {recipe}=read(),factor=view.tall/ribbonNaturalHeight(recipe);
     const size=bandFor(item.id).height*factor;
-    const y=clientY-canvas.getBoundingClientRect().top-(item.offset??size/2);
+    const group=item.group;
+    const items=group.length?group.map(i=>({i,id:recipe.rows[i]})):[{id:item.id}];
+    const lead=group.filter(i=>i<item.from).reduce((sum,i)=>sum+bandFor(recipe.rows[i]).height*factor,0);
+    const y=clientY-canvas.getBoundingClientRect().top-(item.offset??size/2)-lead;
     let to=0,top=view.top;
     // Compare the dragged leading edge against the centres of the remaining strips.
     for(const [i,id] of recipe.rows.entries()){
-      if(i===item.from)continue;
+      if(group.includes(i))continue;
       const h=bandFor(id).height*factor;
       if(y+(item.offset==null?size/2:0)<top+h/2)break;
       top+=h;to++;
     }
-    sort={id:item.id,from:item.from,to,y,floating:item.offset!=null};
+    sort={items,group,to,y,floating:item.offset!=null};
     draw();return to;
   }
   return {draw,magnify,rowAt,insertion,fit(){auto=false;zoom=dx=dy=slackX=slackY=0;draw()}};
