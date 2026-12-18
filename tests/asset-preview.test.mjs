@@ -236,6 +236,16 @@ test('布里亚特和爱沙尼亚节点共用详情页标题、下载和参数�
   }
 });
 
+test('雨袍的多文种字段只展示名称，字典与书目注号归入出处',async()=>{
+  const {buryatEditors}=await import('../public/library/buryat-page.js');
+  const html=new Map(buryatEditors).get('chaobu').page();
+  const facts=html.match(/<dl class="ich-facts">([\s\S]*?)<\/dl>/)[1];
+  assert.match(facts,/ᠴᠤᠪᠠ.*цув/);
+  assert.match(facts,/суба/);
+  assert.doesNotMatch(facts,/·|<a |注 51|布里亚特民族服装/);
+  assert.match(html,/形制与出处[\s\S]*mongoltoli.mn[\s\S]*WW-BIB-SU-BNK-1987.*注 51/);
+});
+
 test('模型库展示西穆纳整套、参考影像与可编辑部件，沿用节点地址',()=>{
   const record={id:'WW-EST-002',title:'Simuna',media:[{role:'source',path:'/source.webp'}]};
   const preview=createAssetPreview({...data,records:[...data.records,record]});

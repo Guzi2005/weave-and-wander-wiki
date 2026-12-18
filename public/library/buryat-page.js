@@ -144,10 +144,12 @@ function page(id,params){
     <output role="status" data-bur-status></output></div></div>
     ${robe?`<dl class="ich-facts">
       <dt>别称</dt><dd>朝巴</dd>
-      <dt>蒙古文</dt><dd><a href="https://mongoltoli.mn/dictionary/detail/15443" lang="mn-Mong" style="writing-mode:vertical-lr;font-family:'Mongolian Baiti','Noto Sans Mongolian',sans-serif;font-size:1.4em;vertical-align:middle">ᠴᠤᠪᠠ</a> · <a lang="mn-Cyrl" href="https://mongoltoli.mn/print.php?opt=1&amp;ug_id=124929">цув</a></dd>
-      <dt>布里亚特语</dt><dd><span lang="bua">суба</span> · <a href="#/asset/WW-BIB-SU-BNK-1987">《布里亚特民族服装》</a>（注 51）</dd>
+      <dt>蒙古文</dt><dd class="bur-scripts"><span lang="mn-Mong" style="writing-mode:vertical-lr;font-family:'Mongolian Baiti','Noto Sans Mongolian',sans-serif;font-size:1.4em;vertical-align:middle">ᠴᠤᠪᠠ</span><span lang="mn-Cyrl">цув</span></dd>
+      <dt>布里亚特语</dt><dd><span lang="bua">суба</span></dd>
     </dl>`:''}
-    <details data-ai-section="node-${id}:notes"><summary>形制与出处</summary>${notes}</details>
+    <details data-ai-section="node-${id}:notes"><summary>形制与出处</summary>${notes}
+      ${robe?'<p>蒙古文写法参见蒙古语词典的<a href="https://mongoltoli.mn/dictionary/detail/15443">传统蒙古文词条</a>和<a href="https://mongoltoli.mn/print.php?opt=1&amp;ug_id=124929">西里尔蒙古文词条</a>。布里亚特语写法见<a href="#/asset/WW-BIB-SU-BNK-1987">《布里亚特民族服装》</a>注 51。</p>':''}
+    </details>
     ${winter?`<template data-source-site><div class="rm-toc-site node-photos"><small>帽饰资料</small>
       <p><a href="${buryatSources.hat}" target="_blank" rel="noreferrer">内蒙古新闻网 · 布里亚特蒙古族服饰</a></p>
       <p><a href="${buryatSources.silk}" target="_blank" rel="noreferrer">俄罗斯民族志博物馆 · 帽饰资料</a></p>

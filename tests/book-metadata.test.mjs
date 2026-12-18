@@ -13,7 +13,7 @@ test('著者按原顺序合并，译者与主编独立，出版项排在附注�
   const {main,extra}=bookMetadata(record,entry);
   assert.deepEqual(main,[['著者',['李三','黄二']],['主编',['周一']],['译者',['王七','钱八']],['版次','第2版'],
     ['出版地','上海'],['出版社','某出版社'],['出版日期','2016-04-01'],['页数','120'],['语言','中文']]);
-  assert.deepEqual(extra,[['内部备注','待校'],['电子文件','PDF · 128 页']]);
+  assert.deepEqual(extra,[['内部备注','待校'],['电子文件','PDF（128 页）']]);
   assert.deepEqual(bookMetadata({notes:'出版年：2020-03'},{facts:[['出版日期','2020-03-01']]}).main,[['出版日期','2020-03-01']]);
   assert.deepEqual(record.notes.split('\n').filter(isPublicBookNote),record.notes.split('\n').slice(1));
 });

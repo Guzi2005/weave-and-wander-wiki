@@ -80,6 +80,56 @@ function overlaps(a,b,pad){
   return false;
 }
 
+// Subtract occupied angles on one lane, joining the two ends at the seam.
+// Each free arc gets its own painted band, but all slots share one radius.
+function sharedLane(blocks,x,y,inner,pitch,count,angle,protectedNodes,pad){
+  const outer=inner+pitch,r=inner+pitch/2,step=angleStep(r,pitch);
+  if(count*step>tau)return;
+  const intervals=[];
+  for(const b of blocks){
+    if(inner>=b.outer+pad||outer+pad<=b.inner)continue;
+    // Root bands meet at a shared boundary; their painted edges are inset.
+    if(!b.sector?.packed&&(inner>=b.outer-.001||outer<=b.inner+.001))continue;
+    if(b.x!==x||b.y!==y)return;
+    const gap=(pad+.001)/Math.max(inner,b.inner);
+    const start=((b.start-gap)%tau+tau)%tau,end=start+b.span+2*gap;
+    intervals.push([start,Math.min(tau,end)]);
+    if(end>tau)intervals.push([0,end-tau]);
+  }
+  if(!intervals.length)return;
+  const gaps=[];
+  let cursor=0;
+  for(const [a,b] of intervals.sort((a,b)=>a[0]-b[0])){
+    if(a>cursor)gaps.push({a:cursor,b:a});
+    cursor=Math.max(cursor,b);
+  }
+  if(cursor<tau){
+    if(gaps[0]?.a===0)gaps[0].a=cursor-tau;
+    else gaps.push({a:cursor,b:tau});
+  }
+  for(const gap of gaps){
+    gap.capacity=Math.floor((gap.b-gap.a)/step);
+    const mid=(gap.a+gap.b)/2;
+    gap.target=mid+wrap(angle-mid);
+    gap.distance=Math.max(0,Math.abs(gap.target-mid)-(gap.b-gap.a)/2);
+  }
+  gaps.sort((a,b)=>Number(b.capacity>=count)-Number(a.capacity>=count)||a.distance-b.distance);
+  const slots=[],bands=[];
+  for(const gap of gaps){
+    const take=Math.min(count-slots.length,gap.capacity);
+    if(!take)continue;
+    const span=take*step,start=Math.max(gap.a,Math.min(gap.b-span,gap.target-span/2));
+    const band={x,y,start,span,inner,outer};
+    if(protectedNodes.some(n=>clearance(band,n.x,n.y)<n.r))continue;
+    bands.push(band);
+    for(let i=0;i<take;i++){
+      const t=start+(i+.5)*step;
+      slots.push({x:x+r*Math.cos(t),y:y+r*Math.sin(t)});
+    }
+    if(slots.length===count)return {...bands[0],bands,slots};
+  }
+}
+
 // Try short, broad fans and narrower multi-row alternatives. Concentric
 // bands can also start exactly beside an occupied arc, across the seam.
 export function packSector({origin,angle,inner,pitch,count,ring,fan,wide,blocks,protectedNodes,scale,score}){
@@ -90,7 +140,9 @@ export function packSector({origin,angle,inner,pitch,count,ring,fan,wide,blocks,
   // Reuse an existing concentric lane before pushing out to the next one.
   // A new lane begins beyond the last occupied edge, never halfway across it.
   if(ring){
-    for(const b of blocks)if(b.inner>=inner&&b.outer-b.inner>=pitch-.01)starts.add(b.inner);
+    for(const b of blocks){
+      for(let r=b.inner;r+pitch<=b.outer+.01;r+=pitch)if(r>=inner-.01)starts.add(r);
+    }
     starts.add(inner);
   }else starts.add(inner);
   // A small outward shift can fit a whole group without adding a sparse row.
@@ -102,6 +154,11 @@ export function packSector({origin,angle,inner,pitch,count,ring,fan,wide,blocks,
   if(ring){
     for(const b of blocks)if(b.outer+pad>=inner)starts.add(b.outer+pad);
     starts.add(inner+Math.ceil((extent-inner)/pitch)*pitch+pad);
+    for(const radius of [...starts].sort((a,b)=>a-b)){
+      if(!blocks.some(b=>radius>=b.inner-.01&&radius+pitch<=b.outer+.01))continue;
+      const lane=sharedLane(blocks,x,y,radius,pitch,count,angle,protectedNodes,pad);
+      if(lane)return lane;
+    }
   }else{
     for(let r=inner+pitch;r<extent;r+=pitch)starts.add(r);
     starts.add(extent);
@@ -115,12 +172,9 @@ export function packSector({origin,angle,inner,pitch,count,ring,fan,wide,blocks,
       const plan=arcPlan(count,radius,pitch,maxSpan,rows);
       if(!plan)continue;
       const {counts,span,outer}=plan;
-      // Prefer a local slice, but allow a near-complete circle when
-      // the outer rows are busy and the current ring is free.
-      const spread=ring?Math.max(0,span-Math.PI*1.5)*pitch*.7:0;
-      const base=(radius-inner+(rows-1)*pitch*(ring?.88:.46)+spread)*scale;
-      if(base>=best&&spread===0)break;
-      if(base>=best)continue;
+      // In ring mode a complete row wins over a narrower multi-row wedge.
+      const base=(radius-inner+(rows-1)*pitch*(ring?1.15:.46))*scale;
+      if(base>=best)break;
       const axes=[angle];
       for(let i=1;i<=18;i++)axes.push(angle+i*Math.PI/18,angle-i*Math.PI/18);
       if(ring)for(const b of blocks){
@@ -128,7 +182,7 @@ export function packSector({origin,angle,inner,pitch,count,ring,fan,wide,blocks,
         axes.push(b.start-extra,b.start+b.span+extra);
       }
       candidate:for(const axis of axes){
-        let cost=base+Math.abs(wrap(axis-angle))*(ring?Math.min(pitch,radius)*scale*.42:72);
+        let cost=base+Math.abs(wrap(axis-angle))*(ring?Math.min(pitch,radius)*scale*.08:72);
         if(fan)cost+=Math.max(0,Math.sin(axis))*(outer+radius)*scale;
         if(cost>=best)continue;
         const band={x,y,inner:radius,outer,span,start:axis-span/2};
@@ -142,7 +196,8 @@ export function packSector({origin,angle,inner,pitch,count,ring,fan,wide,blocks,
             const t=band.start+span*(j%2?num-i-.5:i+.5)/num;
             const a=x+d*Math.cos(t),b=y+d*Math.sin(t);
             slots.push({x:a,y:b});
-            cost+=score(a*scale,b*scale)/count;
+            const penalty=score(a*scale,b*scale);
+            cost+=(ring?Math.min(penalty,pitch*scale*.5):penalty)/count;
             // All remaining penalties are nonnegative.
             if(cost>=best)continue candidate;
           }

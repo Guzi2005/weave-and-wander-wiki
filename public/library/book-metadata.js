@@ -79,7 +79,7 @@ export function bookMetadata(record,entry={}){
   for(const [label,value,origin] of entry.facts||[]){
     // EPUB 署名常是同一人的别名或全名，优先保留书目中的正式署名。
     if(normalizeRole(label)==='著者'&&origin?.startsWith('EPUB')&&source.author)continue;
-    addFact(label,origin==='PDF'?'PDF · '+value:value);
+    addFact(label,origin==='PDF'?'PDF（'+value+'）':value);
   }
   // 旧资料有时把撰文、摄影、翻译合写在 author 中。已注明职责的人只在对应栏署名。
   if(!entry.contributors?.length){

@@ -91,7 +91,7 @@ function stampPage(s){
   const field=(title,value)=>value?`<dt>${title}</dt><dd>${value}</dd>`:'';
   const tags=tag('#/assets?type=images','图像')+tag(topic,'民族服饰邮票')+
     (s.ethnic?tag('#/ethnic/'+s.ethnic,s.ethnicName||s.title,true):'');
-  const facts=field('系列',wikiLink(g.href,seriesName(g)))+field('组别',s.edition)+
+  const facts=field('系列',wikiLink(g.href,seriesName(g)))+field('组别',s.edition?.replaceAll(' · ','，'))+
     field('发行地',wikiLink(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
     field('发行者',g.issuer)+field('发行时间',s.date)+
     field('面值',s.value)+field('编号',s.number|| (g.id==='fo'?'FO '+s.id.slice(3):g.id==='ua'?'№ '+s.id.slice(3):null))+

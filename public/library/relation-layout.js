@@ -135,7 +135,20 @@ export function growBranch(model,previous,bounds,clicked,view){
   const links=model.edges.map(({from,to,tree})=>({...arrowFor(from,to),tree,
     orbit:from.partOf===to.href||to.partOf===from.href}));
   const overflow=(a,b,w,h)=>Math.max(0,w+10-x-a,x+a+w+10-width,h+10-y-b,y+b+h+10-height);
+  const batches=[];
   for(const [parent,children] of [...added].sort(([a],[b])=>a.depth-b.depth)){
+    if(bounds.layout!=='圆环'||parent.pageInfo||children.some(n=>n.partOf)){
+      batches.push([parent,children]);
+      continue;
+    }
+    const kinds=new Map();
+    for(const n of children){
+      if(!kinds.has(n.kind))kinds.set(n.kind,[]);
+      kinds.get(n.kind).push(n);
+    }
+    for(const group of [...kinds.values()].sort((a,b)=>b.length-a.length))batches.push([parent,group]);
+  }
+  for(const [parent,children] of batches){
     const radial=bounds.layout!=='经典';
     if(radial)children.splice(0,children.length,...groupSiblings(parent,children));
     const sector=sectors.find(s=>s.members.includes(parent));
@@ -177,6 +190,18 @@ export function growBranch(model,previous,bounds,clicked,view){
     }
     const ring=bounds.layout==='圆环';
     const blocks=footprints(sectors,model.root);
+    if(ring){
+      // A small relationship may have no painted wedge. Its nodes still
+      // occupy individual slots, not the entire remainder of their row.
+      const reserved=new Set(sectors.flatMap(s=>s.members));
+      for(const n of model.root.children){
+        if(!anchors.has(n.href)||reserved.has(n))continue;
+        const r=Math.hypot(n.x,n.y),half=bounds.ringPitch/2;
+        const gap=Math.asin(Math.min(1,half/r));
+        blocks.push({x:model.root.x,y:model.root.y,inner:r-half,outer:r+half,
+          start:Math.atan2(n.y,n.x)-gap,span:2*gap});
+      }
+    }
     if(count>=9||parent.pageInfo||parts||ring||fan||sector&&parent.kind!=='ethnic'&&count>=2){
       const places=children.some(n=>['region','division','ethnoRegion','ichCountry'].includes(n.kind));
       const words=places||children.every(n=>n.kind==='directory'||n.kind==='ethnic');
@@ -188,7 +213,7 @@ export function growBranch(model,previous,bounds,clicked,view){
       const origin=ring?model.root:parent;
       const distance=Math.hypot(parent.x-origin.x,parent.y-origin.y);
       const close=radial&&children.every(n=>subordinate(arrowFor(parent,n).label));
-      const inner=ring?bounds.firstRadius+(Math.round(distance/bounds.ringPitch-bounds.firstRadius/bounds.ringPitch)+.5)*bounds.ringPitch:
+      const inner=ring?bounds.firstRadius+(Math.round((distance-bounds.firstRadius)/bounds.ringPitch)+.5)*bounds.ringPitch:
         (fan?Math.max(parent.r*scale+34,pitch*.92):
         close?Math.max(parent.r*scale+7,pitch*.45):Math.max(base,pitch*.65))/scale+distance;
       const w=pitch*.46,h=w;
@@ -380,7 +405,7 @@ function layout(model,width,mode,forces,previous){
   const pitch=size*Math.max(1.03,...root.children.map(n=>factor(n)*1.02));
   const step=(balanced?pitch:fan?size*1.24:size*1.17)*Math.max(.88,forces.distance);
   const span=fan?Math.PI*(sparse?.74:.94):Math.PI*2;
-  let rowSizes=balanced?arcPlan(count,start-step/2,step,span).counts:null;
+  let rowSizes=balanced&&fan?arcPlan(count,start-step/2,step,span).counts:null;
   // Spend up to half a pitch of spare viewport width to save an entire
   // extra ring. The exact chord requirement below sets the final radius.
   if(rowSizes?.length>1){
@@ -402,7 +427,23 @@ function layout(model,width,mode,forces,previous){
     const next=sorted.findIndex(n=>n.depth>sorted[0].depth);
     let take=Math.min(Math.max(1,capacity),next<0?sorted.length:next);
     let radius=i?radii[i-1]+step:start;
-    if(balanced){
+    if(balanced&&!fan){
+      // Fill spare slots with whole categories, looking past the next
+      // category if it would straddle the boundary. Only split oversize sets.
+      const reach=start+step*(i+.52);
+      const max=Math.max(1,Math.floor(span/(2*Math.asin(Math.min(1,pitch/(2*reach))))));
+      take=0;
+      for(let j=0;j<sorted.length&&take<max;){
+        let end=j+1;
+        while(end<sorted.length&&sorted[end].kind===sorted[j].kind)end++;
+        if(end-j<=max-take){
+          if(j!==take)sorted.splice(take,0,...sorted.splice(j,end-j));
+          take+=end-j;
+        }
+        j=end;
+      }
+      if(!take)take=max;
+    }else if(balanced){
       // Finish a near-fitting group by widening the row. Otherwise move a
       // new group to the next row if only its first few items would fit.
       const max=Math.floor(span/(2*Math.asin(Math.min(1,pitch/(2*(radius+step*.35))))));
@@ -431,9 +472,14 @@ function layout(model,width,mode,forces,previous){
   root.r=Math.min(size*.91,base*.47)*Math.max(.94,factor(root));
   layers.forEach((layer,i)=>{
     const radius=radii[i];
+    // Keep the unused arc on the last ring available for expansion.
+    if(ringPitch&&i&&i===layers.length-1){
+      const span=2*layer.length*Math.asin(Math.min(1,ringPitch/(2*radius)));
+      if(span<Math.PI*1.8)layer.arcSpan=span;
+    }
     layer.forEach((node,j)=>{
       const t=(!classic&&i%2?layer.length-j-.5:j+.5)/layer.length;
-      const a=fan?Math.PI*(sparse?1.11+.74*t:1.03+.94*t):Math.PI*2*t-Math.PI;
+      const a=fan?Math.PI*(sparse?1.11+.74*t:1.03+.94*t):(layer.arcSpan||Math.PI*2)*(t-.5);
       node.x=radius*Math.cos(a);
       node.y=radius*Math.sin(a);
       node.r=size*.46*factor(node);
@@ -659,20 +705,20 @@ function relationSectors(root,layers,links,fan,ringPitch){
     for(const n of sorted){
       const edge=byNode.get(n);
       if(!edge){runs.push(null);continue}
-      const key=edge.label||n.kind,inward=edge.to===root,last=runs.at(-1);
+      const key=ringPitch?JSON.stringify([n.kind,edge.label]):edge.label||n.kind,inward=edge.to===root,last=runs.at(-1);
       if(last&&last.key===key&&last.inward===inward)last.members.push(n);
       else runs.push({members:[n],key,inward,label:edge.label});
     }
     // In a ring the first and last slots are neighbours across the seam.
     const head=runs[0],tail=runs.at(-1);
-    if(!fan&&head&&tail&&head!==tail&&head.key===tail.key&&head.inward===tail.inward){
+    if(!fan&&!layer.arcSpan&&head&&tail&&head!==tail&&head.key===tail.key&&head.inward===tail.inward){
       head.members.unshift(...tail.members);runs.pop();
     }
     for(const run of runs){
       if(!run)continue;
       const {members,key,inward,label}=run;
-      const pad=(fan?.94:2)*Math.PI/(2*sorted.length);
-      const whole=members.length===sorted.length;
+      const pad=(layer.arcSpan||(fan?.94:2)*Math.PI)/(2*sorted.length);
+      const whole=!layer.arcSpan&&members.length===sorted.length;
       let start=angle(members[0])-pad,end=angle(members.at(-1))+pad;
       if(end<start)end+=Math.PI*2;
       if(whole){start=fan?Math.PI:-Math.PI;end=fan?2*Math.PI:Math.PI-.0001}

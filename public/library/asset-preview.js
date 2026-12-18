@@ -429,7 +429,7 @@ export function createAssetPreview(data,options={}){
       field('著录来源',/^https?:\/\//i.test(ed.source||'') ? `<a href="${escape(ed.source)}" target="_blank" rel="noreferrer">馆藏记录</a>` : escape(ed.source));
       const scan=ed.scan;
       field('扫描原页',scan?.pages.map(page=>`<a href="https://archive.org/details/${encodeURIComponent(scan.item)}/page/n${page.index}/mode/1up" target="_blank" rel="noreferrer" title="Internet Archive · 扫描叶号 ${page.leaf}">${escape(page.label)}</a>`).join(' '));
-      return `<details class="ap-edition"${ed.primary?' open':''}><summary>${[ed.year&&ed.year+' 年',ed.statement].filter(Boolean).map(escape).join(' · ')||'版本详情'}</summary><dl>${fields.join('')}</dl></details>`;
+      return `<details class="ap-edition"${ed.primary?' open':''}><summary>${[ed.year&&ed.year+' 年',ed.statement].filter(Boolean).map(escape).join('　')||'版本详情'}</summary><dl>${fields.join('')}</dl></details>`;
     });
     if(editions.length)detailRows.push(`<dt>版本</dt><dd class="ap-edition-fields">${editions.join('')}</dd>`);
     const detailBlock=detailRows.length
@@ -499,7 +499,7 @@ export function createAssetPreview(data,options={}){
       if(region?.mapReference)references.add(region.mapReference);
     }
     for(const {country,id,label} of references)
-      field('行政区参照',label+' · '+id,'#/atlas?'+new URLSearchParams({country,region:id,focus:'1'}));
+      field('行政区参照',label+'（'+id+'）','#/atlas?'+new URLSearchParams({country,region:id,focus:'1'}));
     if(source.branchHref?.startsWith('#/ethnic/')&&source.branchLabel)
       field('所属支系',ethnicHeading(source.branchHref.split('/').pop(),source.branchLabel),source.branchHref);
     if(geo){

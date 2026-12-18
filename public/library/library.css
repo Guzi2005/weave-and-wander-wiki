@@ -1224,3 +1224,5 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
   .et-picker{width:calc(100vw - 20px)}
   .et-column{box-sizing:border-box;flex-basis:50%;min-width:0}
 }
+
+.ich-facts dd.bur-scripts{display:flex;align-items:center;gap:1.25em}

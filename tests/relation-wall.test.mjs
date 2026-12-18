@@ -1,4 +1,4 @@
-import {imagePageCapacity} from '../public/library/relation-packing.js';
+import {imagePageCapacity,packSector,clearance as sectorClearance} from '../public/library/relation-packing.js';
 import {motion} from '../public/library/relation-motion.js';
 import {searchIndex} from '../public/library/relation-search.js';
 import {regionInfo,regionGlyph} from '../public/library/relation-region.js';
@@ -47,6 +47,48 @@ test('同类图像在中心、相邻圈与新分支内等大，扇形树冠互�
     const rebuilt=draw(2);
     arrange(rebuilt,1050,mode);
     assert.equal(new Set(rebuilt.nodes.map(n=>n.r)).size,1);
+  }
+});
+
+test('圆环让完整的小类补空，不把相邻大类截开',()=>{
+  const root={href:'root',edges:[]},graph=new Map([[root.href,root]]);
+  for(const [kind,count] of [['book',6],['image',8],['region',4]]){
+    for(let i=0;i<count;i++){
+      const href=kind+i;
+      root.edges.push({href,label:'参考'});
+      graph.set(href,{href,kind,edges:[]});
+    }
+  }
+  const model=neighborhood(graph,root.href,{depth:1,limit:30});
+  arrange(model,960,'ring');
+  const rings=kind=>new Set(model.root.children.filter(n=>n.kind===kind).map(n=>Math.round(Math.hypot(n.x,n.y))));
+  assert.equal(rings('image').size,1);
+  assert.equal(rings('book').size,1);
+  assert.deepEqual(rings('book'),rings('region'));
+  assert.notDeepEqual(rings('book'),rings('image'));
+  const branch=graph.get('book0');
+  for(let i=0;i<3;i++){
+    const href='city'+i;
+    branch.edges.push({href,label:'下辖地区'});
+    graph.set(href,{href,kind:'division',edges:[]});
+  }
+  const expanded=neighborhood(graph,root.href,{depth:2,limit:30});
+  arrange(expanded,960,'ring');
+  const cities=expanded.nodes.filter(n=>n.kind==='division');
+  assert.equal(cities.length,3);
+  assert.deepEqual(new Set(cities.map(n=>Math.round(Math.hypot(n.x,n.y)))),rings('image'));
+});
+
+test('同类节点可用同圈不相连的两段空位，且不侵入已有扇环',()=>{
+  const blocks=[0,Math.PI].map(start=>({start,span:1,inner:200,outer:300,x:0,y:0}));
+  const plan=packSector({origin:{x:0,y:0},inner:200,pitch:100,count:8,angle:0,
+    ring:true,protectedNodes:[],scale:1,blocks,score:()=>0});
+  assert.equal(plan.bands.length,2);
+  assert.equal(plan.slots.length,8);
+  for(const p of plan.slots){
+    assert.ok(Math.abs(Math.hypot(p.x,p.y)-250)<1e-6);
+    assert.ok(blocks.every(b=>sectorClearance(b,p.x,p.y)>=50));
+    for(const q of plan.slots)if(q!==p)assert.ok(Math.hypot(q.x-p.x,q.y-p.y)>=99.999);
   }
 });
 

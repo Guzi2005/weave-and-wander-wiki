@@ -345,7 +345,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     const facts=el('dl',{class:'ich-facts'});
     field(facts,'词条类型',typeName);
     field(facts,'UNESCO 标识',row.id);
-    if(row.url)field(facts,'来源',ext(row.url,'UNESCO · '+row.label));
+    if(row.url)field(facts,'来源',ext(row.url,'UNESCO　'+row.label));
     page.append(facts);
     relatedEntities(records,type);
     page.append(el('h2',{text:'关联非遗项目'}));
