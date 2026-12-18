@@ -1,4 +1,4 @@
-import {wordGloss} from './word-gloss.js';
+import {verifiedName} from './word-gloss.js';
 import {mediaIdentity,sameMedia,sameIllustration} from './media-identity.js';
 import {knotEditors} from './knot-page.js';
 import {sourceStyles} from './source-styles.js';
@@ -908,7 +908,7 @@ export function createAssetPreview(data){
     }
     if(current?.id==='node-sylianka'){
       return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['民族配饰',assetHref('node-ethnic-accessories')],['项链',assetHref('node-necklaces')],'西良卡')}
-        <header class="ap-detail-heading"><div class="ap-heading-copy"><h1>西良卡 <small lang="uk">${wordGloss('Силянка','Sylianka')}</small></h1><div class="mp-asset-links"></div></div></header>
+        <header class="ap-detail-heading"><div class="ap-heading-copy"><h1>西良卡 <small lang="uk">${verifiedName('Силянка','uk')}</small></h1><div class="mp-asset-links"></div></div></header>
         <div class="ap-sylianka"><img src="${current.cover}" alt="西良卡窄领珠织模型">
         <div><section data-ai-section="node-sylianka:weave"><h2>馆藏窄领试编</h2>
         <p>Зеленська Парасковія Юріївна，1970 年，3.5 × 30 厘米。以正中的黄色菱形为起点，向两侧交替织入 X 纹和彩色菱形，每条菱格边含两端共四颗珠，菱心十字每臂两颗。内缘每五颗红珠排成一个三角，相邻顶点之间穿一颗蓝珠。绿珠底边下方的半圆珠环依次错开、重叠。按<a href="${assetHref(current.entry.record_id)}">馆藏影像 [1]</a>试编，两端有遮挡，珠径、环数、每环颗数和背面穿线为推定，实物总珠数尚待核对。</p>

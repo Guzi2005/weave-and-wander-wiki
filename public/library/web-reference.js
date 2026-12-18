@@ -1,3 +1,5 @@
+import {glosses} from './glossary.js';
+import {verifiedName} from './word-gloss.js';
 import {catalogText,languageRun} from './catalog-type.js';
 import {externalLinkMark} from './external-link.js';
 
@@ -30,7 +32,9 @@ export function languageText(text,lang,pairedEnglish=false) {
   if(!lang)return esc(text);
   const info=languages[lang]||languages[lang.split('-')[0]]||(pairedEnglish && englishVariants[lang.toLowerCase()]);
   const flag=info?`<span class="entry-language-flag" role="img" aria-label="${info[1]}" title="${info[1]}">${info[0]}</span> `:'';
-  return flag+languageRun(text,lang);
+  const gloss=verifiedName(text,lang);
+  if(gloss&&/\p{Script=Latin}/u.test(text))return flag+'<span class="catalog-latin">'+gloss+'</span>';
+  return flag+(gloss??languageRun(text,lang));
 }
 
 // Move an editorial parenthesis to the language line only when every name in it is catalogued.
@@ -45,7 +49,8 @@ function visibleNames(title,names) {
   const terms=validNames(names);
   const heading=displayTitle(title,terms);
   const original=terms.find(name=>name.text===heading);
-  const rows=terms.filter(name=>!heading.includes(name.text));
+  const translated=new Set(terms.filter(n=>glosses.get(n.text)?.lang===n.lang.split('-')[0]).map(n=>glosses.get(n.text).english));
+  const rows=terms.filter(name=>!heading.includes(name.text)&&!(name.lang==='en'&&translated.has(name.text)));
   const langs=new Set(rows.map(name=>name.lang.toLowerCase()));
   if(original)langs.add(original.lang.toLowerCase());
   return {heading,original,rows,pairedEnglish:langs.has('en-gb') && langs.has('en-us')};

@@ -74,7 +74,9 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false}={})
    if(token!==latest||!attached)return;
    lastId=id;
    const title=host.querySelector('h1 [data-entry-title]')||host.querySelector('h1');
-   document.title=(title?.textContent||(host.querySelector('.ap-directory')?'服饰图鉴':'资料库'))+' · W&W Wiki';
+   const titleCopy=title?.cloneNode(true);
+   titleCopy?.querySelectorAll('rt').forEach(note=>note.remove());
+   document.title=(titleCopy?.textContent||(host.querySelector('.ap-directory')?'服饰图鉴':'资料库'))+' · W&W Wiki';
    const asset=id.startsWith('asset:');
    const hasTrail=asset||host.querySelector('.stamp-album');
    const trail=hasTrail?[...host.querySelectorAll('.rm-breadcrumb a')].map(link=>link.hash):[];

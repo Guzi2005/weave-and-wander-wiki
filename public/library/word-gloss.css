@@ -1,0 +1,35 @@
+/* The original alone sets the advance width and first baseline.
+   Clipping paint instead of overflow preserves the inline grid baseline. */
+ruby.word-gloss{
+  display:inline-grid;position:relative;vertical-align:baseline;
+  line-height:1.25;letter-spacing:normal;word-spacing:normal;
+  text-indent:0;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;clip-path:inset(0 -.045em);
+  --gloss-ink:var(--gloss-one,#08746c)
+}
+ruby.word-gloss+.word-gloss{--gloss-ink:var(--gloss-two,#ad3655)}
+ruby.word-gloss>span,ruby.word-gloss>rt{
+  display:block;grid-area:1/1;font:inherit;line-height:inherit;letter-spacing:inherit;
+  transition:transform .26s cubic-bezier(.22,.72,.26,1)
+}
+ruby.word-gloss>rt{
+  position:absolute;inset:0 auto auto 50%;width:max-content;white-space:nowrap;direction:ltr;
+  color:var(--gloss-ink);transform:translate(-50%,-105%) scale(var(--gloss-scale,1));pointer-events:none;
+  user-select:none;text-align:left;font-size:inherit
+}
+ruby.word-gloss.is-rolling>span{transform:translateY(105%)}
+ruby.word-gloss.is-rolling>rt{transform:translate(-50%,0) scale(var(--gloss-scale,1))}
+.gloss-float{
+  position:fixed;inset:auto;margin:0;border:0;padding:.25em .55em;pointer-events:none;
+  color:var(--gloss-one,#08746c);background:var(--paper,#fffdf7);
+  box-shadow:0 2px 12px #142b3021;border-radius:4px;
+  max-width:min(34em,calc(100vw - 24px));box-sizing:border-box;
+  font:500 1rem/1.35 var(--sans,sans-serif);overflow-wrap:anywhere;
+  animation:gloss-in .22s ease-out
+}
+@keyframes gloss-in{from{transform:translateY(-.4em);opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  ruby.word-gloss>span,ruby.word-gloss>rt{transition:none}
+  .gloss-float{animation:none}
+}
+
+.region-cover-title .word-gloss{pointer-events:auto}

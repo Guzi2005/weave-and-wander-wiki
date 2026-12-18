@@ -1,3 +1,4 @@
+import {wordGloss} from './word-gloss.js';
 import {regionCover} from './region-cover.js';
 import countryNames from './country-names.json' with {type:'json'};
 import {overviewColor} from './atlas-colors.js';
@@ -150,8 +151,11 @@ function countryTitleNames(row){
     return true;
   });
   const flag='<span class="entry-language-flag" aria-hidden="true">'+countryFlagEmoji(iso)+'</span>';
-  const native=local.map(([lang,name])=>'<bdi lang="'+lang+'">'+esc(name)+'</bdi>').join(' · ');
-  const english=seen.has(names.en)?'':'<bdi lang="en">'+esc(names.en)+'</bdi>';
+  const native=local.map(([lang,name])=>{
+    const label=name===names.en||!names.en?esc(name):wordGloss(name,names.en,lang);
+    return '<bdi lang="'+lang+'">'+label+'</bdi>';
+  }).join(' · ');
+  const english=native?'':'<bdi lang="en">'+esc(names.en)+'</bdi>';
   return '<div class="country-names">'+(native?'<div>'+flag+' '+native+'</div>':'')+
     '<div>'+english+(english?' · ':'')+'<abbr title="ISO 3166-1 alpha-3">'+esc(abbr)+'</abbr></div></div>';
 }
