@@ -1,3 +1,4 @@
+import {joinBookmarks} from '../bookmark-tags.js';
 import {culturalGroups} from '../cultural-groups.js';
 import {breadcrumb} from '../breadcrumb.js';
 import {pageNavigation} from './page-navigation.js';
@@ -116,5 +117,6 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
     el('p',{text:'核对于 '+catalog.retrieved+'。扫描官方 '+catalog.selection.scanned+' 个子项，按项目名筛选收录 '+catalog.entries.length+' 个子项，涉及 '+new Set(catalog.entries.map(r=>r.projectCode)).size+' 个项目编号。'})
   ]));
   view.replaceChildren(page);
+  joinBookmarks(page);
   window.scrollTo({top:0,behavior:'instant'});
 }

@@ -1,3 +1,4 @@
+import {splitBookmarks} from './bookmark-tags.js';
 import {culturalGroups,groupArticle} from './cultural-groups.js';
 import {mountEntryTags} from './entry-tag-picker.js';
 import {sameMedia} from './media-identity.js';
@@ -23,8 +24,9 @@ export function createLibraryReading(store,knowledge){
       ? ` width="${entry.width}" height="${entry.height}"` : '';
     return `<img loading="lazy" src="${esc(path)}" alt="${esc(record.title)}"${size}>`;
   };
+  const recordTags=record=>store.snapshot.nodes.filter(n=>record._tagIds?.includes(n.id)&&n.dimension!=='group');
   function topicCard(record) {
-    const tags = store.labels(record).map(label => `<span>${esc(label)}</span>`).join('');
+    const tags = recordTags(record).map(n=>`<span class="ap-bookmark-tag" data-tag-id="${esc(n.id)}">${esc(n.label)}</span>`).join('');
     return `<a class="mp-card" href="${assetHref(record)}"><div>${image(record)}</div><h3>${esc(record._tagIds?.some(id=>id.startsWith('book-format-'))?bookLinkTitle(record.title):record.title)}</h3><div class="mp-card-tags">${tags}</div></a>`;
   }
   const link=(id,name)=>`<a class="ap-bookmark-tag" href="${topicRoute(id)}">${esc(name)}</a>`;
@@ -52,6 +54,7 @@ export function createLibraryReading(store,knowledge){
       const recordId=id.slice(6).replace(/^images-|^drawing-/,'');const record=store.data.records.find(r=>r.id===recordId);if(record?.category==='地区')return;
       const row=root.querySelector('.ap-detail-heading .mp-asset-links');
       events=new AbortController();
+      splitBookmarks(row);
       const picker=topics=>{
         if(row&&store.entryTags)mountEntryTags(row,recordId,store,knowledge,topics,events.signal);
       };
@@ -68,9 +71,9 @@ export function createLibraryReading(store,knowledge){
       }
       const primary=new Set([...row?.querySelectorAll('[data-primary-tag]')||[]].map(tag=>tag.textContent.trim()));
       for(const name of primary)badges.delete(name);
-      for(const label of store.labels(record)){
-        const name=label.trim();
-        if(name&&!primary.has(name)&&!badges.has(name))badges.set(name,`<span class="ap-bookmark-tag">${esc(name)}</span>`);
+      for(const node of recordTags(record)){
+        const name=node.label.trim();
+        if(name&&!primary.has(name)&&!badges.has(name))badges.set(name,`<span class="ap-bookmark-tag" data-tag-id="${esc(node.id)}">${esc(name)}</span>`);
       }
       for(const subject of bookSubjects(record)){
         badges.delete(subject.name);

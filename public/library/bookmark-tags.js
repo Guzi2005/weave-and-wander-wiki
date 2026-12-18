@@ -1,0 +1,71 @@
+import {ethnicBranches} from './ethnic-branches.js';
+
+const parents=new Map(ethnicBranches.map(({id,parent})=>['#/ethnic/'+id,'#/ethnic/'+parent]));
+
+function parentKey(key){
+  if(parents.has(key))return parents.get(key);
+  const code=key.match(/^#\/region\/(\d{6}(?:\d{3})?)$/)?.[1];
+  if(code?.length===9)return '#/region/'+code.slice(0,6);
+  if(code&&!code.endsWith('0000')){
+    return '#/region/'+(code.endsWith('00')?code.slice(0,2)+'0000':code.slice(0,4)+'00');
+  }
+  if(key.startsWith('#/assets?')){
+    const query=new URLSearchParams(key.slice(9));
+    if(query.has('type')&&query.has('topic'))return '#/assets?type='+encodeURIComponent(query.get('type'));
+  }
+}
+
+// Follow only unambiguous paths. Never put two siblings in succession.
+function tagHierarchy(nodes){
+  return new Map(nodes.map(n=>['tag:'+n.id,n.parentId?'tag:'+n.parentId:null]));
+}
+
+export function bookmarkChains(keys,hierarchy=new Map()){
+  if(Array.isArray(hierarchy))hierarchy=tagHierarchy(hierarchy);
+  const index=new Map(keys.map((key,i)=>[key,i]));
+  const children=new Map();
+  keys.forEach((key,i)=>{
+    const seen=new Set([key]);
+    let nearest;
+    while(key){
+      key=hierarchy.get(key)??parentKey(key);
+      if(seen.has(key))return;
+      seen.add(key);
+      if(nearest===undefined&&index.has(key))nearest=index.get(key);
+    }
+    if(nearest!==undefined)children.set(nearest,children.has(nearest)?null:i);
+  });
+  const attached=new Set(children.values());
+  const groups=[];
+  keys.forEach((_,i)=>{
+    if(attached.has(i)||!children.has(i))return;
+    const group=[i];
+    while(children.get(i)!=null){
+      i=children.get(i);
+      group.push(i);
+    }
+    if(group.length>1)groups.push(group);
+  });
+  return groups;
+}
+
+export function splitBookmarks(row){
+  row?.querySelectorAll(':scope > .ap-bookmark-chain').forEach(chain=>chain.replaceWith(...chain.children));
+}
+
+export function joinBookmarks(root,nodes=[]){
+  let hierarchy;
+  for(const row of root.querySelectorAll('.mp-asset-links, .mp-card-tags')){
+    splitBookmarks(row);
+    const tags=[...row.querySelectorAll(':scope > .ap-bookmark-tag')];
+    if(tags.length<2)continue;
+    const keys=tags.map(tag=>tag.dataset.tagId?'tag:'+tag.dataset.tagId:tag.getAttribute('href')||'');
+    if(!hierarchy&&keys.some(key=>key.startsWith('tag:')))hierarchy=tagHierarchy(nodes);
+    for(const group of bookmarkChains(keys,hierarchy)){
+      const chain=document.createElement('span');
+      chain.className='ap-bookmark-chain';
+      tags[Math.min(...group)].before(chain);
+      chain.append(...group.map(i=>tags[i]));
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import {joinBookmarks} from '../bookmark-tags.js';
 import {adminCountries,divisionHref} from '../adm1.js';
 import {breadcrumbHTML} from '../breadcrumb.js';
 import {namedTitle,additionalNames,webReference} from '../web-reference.js';
@@ -152,6 +153,7 @@ export function stampView(params){
   const issuer=issuers.find(g=>g.region===params.get('issuer'));
   const html=stamp?stampPage(stamp):dress?dressPage(dress):album(group,issuer);
   return {html:`<link rel="stylesheet" href="/library/stamps/pages.css"><article class="ich-page stamp-album">${html}</article>`,mount(root,signal){
+  joinBookmarks(root);
     const zoom=root.querySelector('.stamp-zoom');
     zoom?.addEventListener('click',()=>openImageReader({thumbs:[zoom.querySelector('img')],trigger:zoom,signal}),{signal});
     const picker=root.querySelector('.stamp-picker');

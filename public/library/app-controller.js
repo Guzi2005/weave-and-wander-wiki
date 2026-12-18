@@ -1,3 +1,4 @@
+import {joinBookmarks} from './bookmark-tags.js';
 import {tagRows} from './entry-tags.js';
 import {ethnicBranches} from './ethnic-branches.js';
 import {readPageJSON} from './read-page-json.js';
@@ -32,6 +33,7 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false}={})
    if(!instance.mapReady){instance.mapReady=mountRegionMap(host,{nodes:instance.store.data.nodes,records:instance.store.data.records,knowledge:instance.knowledge,renderExtraArticle:id=>{const params=new URLSearchParams(location.hash.split('?')[1]);const content=instance.libraryView.render(id),asset=instance.assets.render(id,params.get('type'),params);return content??asset;},onArticleRendered:(id,root)=>{
      const mountArticleDetails=()=>{
        instance.libraryView.mount(id,root);
+       joinBookmarks(root,instance.store.snapshot.nodes);
        const canonicalRecord=id.startsWith('asset:') && id.slice(6).replace(/^(?:images-|drawing-)/,'');
        if(canonicalRecord && instance.store.data.records.some(r=>r.id===canonicalRecord && r.record_type==='ensemble')){
          const anchor=document.createComment('ensemble links');

@@ -24,6 +24,7 @@ export function mountEntryTags(row,id,store,knowledge,topics,signal){
     chip.className='ap-bookmark-tag'+(node.href?' ap-community-tag':'');
     chip.textContent=node.label;
     if(node.href)chip.href=node.href;
+    else chip.dataset.tagId=node.id;
     row.append(chip);labels.add(node.label);
   }
   if(!store.canEditTags)return;
