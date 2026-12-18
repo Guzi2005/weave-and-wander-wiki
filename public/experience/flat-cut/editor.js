@@ -1,153 +1,313 @@
-import {presets,parts,specs,draft,parseDraft} from './draft.js';
-import {paper} from './paper.js';
+import {draft,specs,presets} from './draft.js';
+import {start,readGraph,bounds,piece,placements,findSeam,sew,split,removePiece,same} from './graph.js';
+import {sheet,esc,extent} from './sheet.js';
 import {preview} from './preview.js';
 
 const storage='workshop.flat-cut.v1';
-const button=(key,title)=>`<button type="button" data-fc="${key}">${title}</button>`;
-export function mountCut({root,frame,download,shelf,drawing,signal,notice}){
-  let p=draft(),part='body',timer,drag,before,view;
-  const past=[],future=[];
-  try{const saved=localStorage.getItem(storage);if(saved)p=parseDraft(JSON.parse(saved))}catch{}
-  let entry;
-  if(drawing){
-    try{
-      const item=shelf.list().find(row=>row.id===drawing);
-      p=parseDraft(item.payload);entry=item;
-    }catch{entry=null}
-  }
+const button=(key,title,icon)=>`<button type="button" data-fc="${key}" title="${title}" aria-label="${title}">${icon?`<img width="18" src="/library/icons/tabler/${icon}.svg" alt="">`:title}</button>`;
+const modes={move:'选择',draw:'画片',sew:'缝合',pan:'平移'};
+const round=n=>Math.round(n*10)/10;
+const pair=(v,k)=>[v[k],v[(k+1)%v.length]];
+export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice}){
+  let g=start('long'),entry,view,drag,space=false,layout=preset==='body'?'body':'both';
+  const past=[],future=[],angles=layout==='body'?[58,58]:[0,0];
+  const s={x:0,y:0,zoom:3,index:-1,mode:'move',pending:[],edge:null};
+  try{
+    if(drawing)entry=shelf.list().find(row=>row.id===drawing);
+    const saved=entry?.payload||JSON.parse(localStorage.getItem(storage));
+    if(saved)g=readGraph(saved);
+  }catch{entry=null;notice('无法读取这份纸样',true)}
   frame(`<link rel="stylesheet" href="/experience/flat-cut/editor.css">
-  <div class="fc">
-    <section class="fc-paper"><header><strong>平面纸样</strong><span>拖动圆点改尺寸</span>${button('expand','放大')}</header>
-      <div class="fc-chart"></div>
-      <footer><span>A　接袖</span><span>B　腋下</span><span>C　袖口</span></footer>
-    </section>
-    <section class="fc-stage"><header><strong>立体试穿</strong>${button('fit','回正')}</header>
-      <div class="fc-canvas"></div>
-      <label>抬臂<input type="range" min="0" max="58" value="0" aria-label="抬臂"><span>平举</span></label>
-    </section>
-    <aside><div class="fc-line"><strong>起版</strong><span class="fc-saved"></span></div>
-      <select aria-label="起版">${Object.entries(presets).map(([k,[name]])=>`<option value="${k}">${name}</option>`).join('')}</select>
-      <div class="fc-tabs">${Object.entries(parts).map(([id,name])=>button(id,name)).join('')}</div>
-      <div class="fc-fields"></div>
-      <div class="fc-line"><label>布色 <input type="color" aria-label="布色"></label>${button('reset','重置本款')}</div>
-      <p>尺寸按小人比例格计。图中成对裁片各画一次，导出图不含缝份。</p>
-      <input hidden type="file" accept=".json">
-    </aside>
-  </div>`);
-  if(entry===null)notice('未找到这张纸样，当前显示本机草稿',true);
-  const q=s=>root.querySelector(s),chart=q('.fc-chart'),fields=q('.fc-fields');
-  q('.xp-hud-caption').outerHTML=`<div class="fc-actions">${button('undo','撤销')}${button('redo','重做')}${button('load','载入')}${button('save','导出配方')}${button('store','存入抽屉')}${button('svg','导出纸样')}</div>`;
-  const check=(id,title,on)=>`<label class="fc-option"><input type="checkbox" data-opt="${id}" ${on?'checked':''}>${title}</label>`;
-  function controls(){
-    q('.fc select').value=p.key;
-    q('.fc input[type=color]').value=p.color;
-    for(const b of root.querySelectorAll('.fc-tabs button'))b.setAttribute('aria-pressed',b.dataset.fc===part);
-    const option={body:check('open','前中全开襟',p.open),band:check('closed','收褶接袖口',p.closed),gusset:check('square','整块方片',p.square)}[part]||'';
-    const rows=Object.entries(specs[part]).filter(([key])=>!(key==='slit'&&p.open||key==='cuff'&&!p.closed));
-    fields.innerHTML=option+rows.map(([key,[label,min,max]])=>`<label class="fc-slider">${label}
-      <input aria-label="${label}" type="range" min="${min}" max="${max}" data-size="${key}" value="${p[key]}">
-      <input aria-label="${label}数值" type="number" min="${min}" max="${max}" data-size="${key}" value="${p[key]}"></label>`).join('')+
-      (part==='band'&&!p.closed?'':check('cross','横裁 · 经向转 90°',p.cross.includes(part)))+
-      `<p>${{body:'开衩从下摆向上量，按腋下至下摆的比例计算。',sleeve:'袖片宽减去接袖总长，差额在袖根收褶。',gusset:'每侧一块方片，取消勾选后沿斜线裁开，两片对缝。',band:p.closed?'袖口围决定手腕处的收褶量。':'直袖敞口，袖片保留全宽。'}[part]}</p>`;
+    <div class="fc" data-layout="${layout}">
+      <div class="fc-tools">
+      <select aria-label="起版" id="fc-block"><option value="">新建起版…</option><option value="blank">空白</option><option value="long">乌克兰长衬衫</option><option value="short">短罩衫</option><option value="coat">对襟外衣</option></select>${button('custom','定尺寸')}
+      ${button('undo','撤销','arrow-left')}${button('redo','重做','arrow-right')}
+      <span class="fc-gap"></span>
+      ${button('paper','纸样')}${button('both','对照')}${button('model','试穿')}${button('body','检查素体')}
+      <span class="fc-gap"></span>
+      ${button('import','导入')}<input type="file" hidden accept=".json" id="fc-json">
+      ${button('json','配方')}${button('svg','导出纸样')}${button('save','存入抽屉')}</div>
+      <section class="fc-paper">
+        <div class="fc-board"></div>
+        <nav class="fc-rail">${Object.entries(modes).map(([k,t])=>button(k,t)).join('')}${button('rect','矩形')}</nav>
+        <div class="fc-scale">${button('less','缩小','zoom-out')}${button('fit','居中','zoom-reset')}${button('more','放大','zoom-in')}</div>
+        <div class="fc-tip"></div>
+      </section>
+      <div class="fc-divider" role="separator" aria-label="拖动调整画布宽度"></div>
+      <section class="fc-model"><div class="fc-stage"></div>
+      <div class="fc-pose">${button('down','垂手')}${button('raise','平举')}${['左','右'].map((t,i)=>`<label>${t}<input type="range" data-arm="${i}" min="0" max="58" value="${angles[i]}"></label>`).join('')}
+      <label class="fc-relief"><input type="checkbox" id="fc-relief">白模</label>
+      <label><input type="checkbox" id="fc-bones">骨架</label>${button('camera','复位','zoom-reset')}</div></section>
+      <aside class="fc-info"></aside>
+      <dialog class="fc-custom"><form><strong>按尺寸新建</strong>
+        <select aria-label="版型">${Object.keys(presets).map(k=>`<option value="${k}">${presets[k][0]}</option>`).join('')}</select>
+        ${Object.entries(Object.assign({},...Object.values(specs))).map(([k,[label,min,max]])=>`<label>${label}<input name="${k}" type="number" min="${min}" max="${max}" required></label>`).join('')}
+        <label>方形腋片<input name="square" type="checkbox"></label>
+        <label>对襟<input name="open" type="checkbox"></label>
+        <label>收袖口<input name="closed" type="checkbox"></label>
+        <label>布色<input name="color" type="color"></label>
+        ${button('cancel','取消')}<button type="submit" class="chosen">生成裁片</button>
+      </form></dialog>
+    </div>`);
+  const q=t=>root.querySelector(t),app=q('.fc'),board=q('.fc-board'),info=q('.fc-info');
+  const listen=(el,type,fn)=>el.addEventListener(type,fn,{signal});
+  const tools=q('.fc-tools');
+  q('.xp-hud').insertBefore(tools,q('.xp-hud-shelf'));
+  function paint(){
+    board.innerHTML=sheet(g,s);
+    const size=s.zoom*(s.zoom<2?10:5);
+    board.style.backgroundSize=`${size}px ${size}px`;
+    board.style.backgroundPosition=`${s.x-size/2}px ${s.y-size/2}px`;
   }
-  function select(id){
-    part=id;controls();plot();view?.highlight(id);
+  function fit(){
+    const {x,y,w,h}=extent(g);
+    if(!board.clientWidth)return;
+    s.zoom=Math.max(.01,Math.min((board.clientWidth-96)/w,(board.clientHeight-110)/h,6));
+    s.x=(board.clientWidth+(board.clientWidth<500?-28:42)-w*s.zoom)/2-x*s.zoom;
+    s.y=(board.clientHeight-h*s.zoom)/2-y*s.zoom;
+    paint();
   }
-  function plot(){
-    chart.innerHTML=paper(p,part);
-    q('[data-fc=undo]').disabled=!past.length;
-    q('[data-fc=redo]').disabled=!future.length;
+  function zoom(f,x=board.clientWidth/2,y=board.clientHeight/2){
+    const z=Math.min(70,Math.max(.005,s.zoom*f));
+    s.x=x+(s.x-x)*z/s.zoom;s.y=y+(s.y-y)*z/s.zoom;s.zoom=z;paint();
   }
-  function refresh(now=false){
-    plot();clearTimeout(timer);
-    const render=()=>view?.update(p);
-    if(now)render();else timer=setTimeout(render,90);
-    try{localStorage.setItem(storage,JSON.stringify(p));q('.fc-saved').textContent='已存本机'}catch{q('.fc-saved').textContent='未保存'}
+  function coord(e){
+    const b=board.getBoundingClientRect();
+    return [e.clientX-b.left,e.clientY-b.top];
   }
-  function remember(old){
-    if(JSON.stringify(old)===JSON.stringify(p))return;
-    past.push(old);if(past.length>60)past.shift();future.length=0;
+  const length=([i,k])=>{
+    const [a,b]=pair(g.pieces[i].points,k);
+    return round(Math.hypot(a[0]-b[0],a[1]-b[1]));
+  };
+  function render(rebuild=false){
+    const p=g.pieces[s.index],j=s.edge?findSeam(g,s.edge):-1,seam=g.seams[j];
+    app.dataset.mode=s.mode;app.dataset.layout=layout;
+    root.querySelectorAll('[data-fc]').forEach(b=>{
+      const k=b.dataset.fc;
+      b.classList.toggle('chosen',k===s.mode||k===layout);
+      b.disabled=k==='redo'?!future.length:k==='undo'?!past.length:false;
+    });
+    q('.fc-tip').innerHTML=({
+      move:g.pieces.length?'拖动裁片或方形顶点 · 滚轮缩放 · 拖空白平移':'点「画片」逐点勾勒轮廓，或添加矩形',
+      pan:'拖动画布 · 滚轮缩放',
+      sew:seam?'同号为一对缝边 · 圆点对应':s.edge?'再点一条空闲边 · Esc 取消':'依次点击两条边 · 点已有缝线可拆线',
+      draw:'逐点绘制，点起点闭合 '+(s.pending.length?button('pop','退一点')+button('close','完成')+button('move','取消'):'')
+    })[s.mode];
+    let html=`<input aria-label="作品名称" data-prop="title" value="${esc(g.name)}" maxlength="40"><span>${g.pieces.length} 片 · ${g.seams.length} 缝</span>`;
+    const num=(k,label,n)=>`<label>${label}<input type="number" step="any" data-prop="${k}" value="${round(n)}"></label>`;
+    if(p){
+      const {w,h}=bounds(p.points);
+      html=`<input aria-label="裁片名" data-prop="name" value="${esc(p.name)}" maxlength="36">`;
+      if(s.edge){
+        html+=seam?`<span>缝 ${j+1}　${esc(g.pieces[seam.a[0]].name)} ${length(seam.a)} ↔ ${esc(g.pieces[seam.b[0]].name)} ${length(seam.b)}</span>`+button('flip',seam.flip?'反向 · 换向':'同向 · 换向')+button('detach','拆线'):
+          `<span>边长 ${length(s.edge)}</span>`+button('split','中点分段')+button('join','接另一边');
+        html+=button('clear','返回裁片');
+      }else{
+        html+=num('w','宽',w)+num('h','长',h)+`<select aria-label="放置位置" data-prop="place">${Object.entries(placements).map(([k,t])=>`<option value="${k}" ${p.place===k?'selected':''}>${t}</option>`).join('')}</select>`+
+        num('x','横移',p.x)+num('y','下移',p.y)+`<input type="color" aria-label="片色" data-prop="color" value="${p.color}">`+button('grain',p.cross?'横丝':'直丝')+button('rotate','旋转 90°')+button('mirror','镜像')+button('copy','复制')+button('delete','删除');
+      }
+    }
+    info.innerHTML=html;
+    paint();
+    if(rebuild)view?.update(g);
+    view?.highlight(s.index);
   }
-  function replace(next,newEntry=false){
-    if(newEntry)entry=null;
-    remember(p);p=next;controls();refresh(true);
+  function persist(){
+    try{localStorage.setItem(storage,JSON.stringify(g))}catch{notice('本地存储失败，请导出配方',true)}
   }
-  function size(key,value,skip){
-    const [,min,max]=specs[part][key];
-    p={...p,[key]:Math.max(min,Math.min(max,Math.round(value)))};
-    for(const input of fields.querySelectorAll('[data-size="'+key+'"]'))if(input!==skip)input.value=p[key];
-    refresh();
+  function select(i=-1,edge=null){
+    s.index=i;s.edge=edge;s.pending=[];render();
   }
-  const on=(node,name,fn)=>node.addEventListener(name,fn,{signal});
-  on(root,'click',e=>{
-    const k=e.target.closest('[data-fc]')?.dataset.fc;
-    if(!k)return;
-    if(Object.hasOwn(parts,k))return select(k);
+  function change(fn){
+    const before=structuredClone(g);
+    try{fn();g=readGraph(g)}
+    catch(err){g=before;select();notice(err.message,true);return}
+    past.push(before);if(past.length>70)past.shift();future.length=0;
+    persist();render(true);
+  }
+  function replace(next){
+    change(()=>{g=next;entry=null;s.index=-1;s.edge=null;s.pending=[];s.mode='move'});
+    show('both');fit();
+  }
+  function add(p){
+    change(()=>{s.index=g.pieces.push(p)-1;s.pending=[];s.edge=null;s.mode='move'});
+  }
+  function close(){
+    if(s.pending.length<3)return notice('至少需要三个顶点',true);
+    const p=piece(s.pending,'裁片 '+(g.pieces.length+1));
+    try{readGraph({...g,pieces:[...g.pieces,p]})}
+    catch{return notice('请检查交叉边、重合点或裁片数量',true)}
+    add(p);
+  }
+  function show(k){
+    const wasHidden=!board.clientWidth;
+    layout=k;render();view?.check(k==='body',q('#fc-bones').checked);
+    if(wasHidden||k==='both')fit();
+  }
+  function pose(v){
+    if(v!==undefined)angles.fill(v);
+    app.querySelectorAll('[data-arm]').forEach(el=>el.value=angles[el.dataset.arm]);
+    view?.pose([...angles]);
+  }
+  function act(k){
+    const p=g.pieces[s.index],j=s.edge?findSeam(g,s.edge):-1;
+    if(Object.hasOwn(modes,k)){s.mode=k;select();return}
+    if(['body','paper','model','both'].includes(k))return show(k);
     if(k==='undo'||k==='redo'){
       const [a,b]=k==='undo'?[past,future]:[future,past];
-      if(a.length){b.push(p);p=a.pop();controls();refresh(true)}
+      if(!a.length)return;
+      b.push(g);g=a.pop();s.index=-1;s.edge=null;s.pending=[];persist();render(true);return;
     }
-    if(k==='reset')replace(draft(p.key));
-    if(k==='fit')view?.fit();
-    if(k==='expand'){
-      const big=q('.fc').classList.toggle('fc-wide');
-      q('[data-fc=expand]').textContent=big?'并排':'放大';
+    if(k==='custom'){fillBlock();modal.showModal()}
+    if(k==='cancel')modal.close();
+    if(k==='rect'){
+      const x=Math.round((board.clientWidth/2-s.x)/s.zoom)-18,y=Math.round((board.clientHeight/2-s.y)/s.zoom)-25;
+      add(piece([[x,y],[x+36,y],[x+36,y+50],[x,y+50]],'矩形 '+(g.pieces.length+1)));
     }
-    if(k==='load')q('.fc input[type=file]').click();
-    const name=presets[p.key][0];
-    if(k==='store'){
-      try{
-        entry=shelf.put({kind:'drawing',id:entry?.id,name:'平裁 · '+name,payload:p});
-        notice('纸样已存入抽屉');
-      }catch(error){notice(error.message,true)}
+    if(k==='close')close();
+    if(k==='pop'){s.pending.pop();render()}
+    if(k==='less'||k==='more')zoom(k==='less'?.8:1.25);
+    if(k==='fit')fit();
+    if(k==='camera')view?.fit();
+    if(k==='raise'||k==='down')pose(k==='raise'?58:0);
+    if(k==='delete'&&p)change(()=>{removePiece(g,s.index);s.index=-1;s.edge=null});
+    if(k==='grain')change(()=>p.cross=!p.cross);
+    if(k==='rotate'||k==='mirror')change(()=>{
+      const b=bounds(p.points),u=b.x+b.w/2,v=b.y+b.h/2;
+      p.points=p.points.map(([x,y])=>k==='rotate'?[u+v-y,v+x-u]:[2*u-x,y]);
+      if(k==='rotate')p.cross=!p.cross;
+    });
+    if(k==='copy'){const c=structuredClone(p);c.points.forEach(a=>{a[0]+=8;a[1]+=8});add(c)}
+    if(k==='clear'){s.mode='move';select(s.index)}
+    if(k==='join'){s.mode='sew';render()}
+    if(k==='detach')change(()=>g.seams.splice(j,1));
+    if(k==='flip')change(()=>g.seams[j].flip=!g.seams[j].flip);
+    if(k==='split')change(()=>{split(g,s.edge);s.edge=null;s.mode='move'});
+    if(k==='json')download(g.name+'.json',g);
+    if(k==='svg')download(g.name+'.svg',sheet(g),'image/svg+xml');
+    if(k==='import')q('#fc-json').click();
+    if(k==='save'){
+      try{entry=shelf.put({kind:'drawing',id:entry?.id,name:'平裁 · '+g.name,payload:structuredClone(g)});notice('已存入抽屉')}
+      catch(e){notice(e.message,true)}
     }
-    if(k==='save')download(name+'.json',p);
-    if(k==='svg')download(name+'.svg',paper(p,'',true),'image/svg+xml');
-  });
-  on(q('.fc select'),'change',e=>replace(draft(e.target.value),true));
-  on(q('.fc input[type=file]'),'change',async e=>{
-    const file=e.target.files[0];e.target.value='';
-    if(!file)return;
-    try{
-      if(file.size>65536)throw Error('配方文件过大');
-      const next=parseDraft(JSON.parse(await file.text()));
-      if(!signal.aborted)replace(next,true);
-    }catch{notice('无法载入，请选择有效的平裁配方 JSON',true)}
-  });
-  on(q('.fc-stage input'),'input',e=>view?.pose(+e.target.value));
-  on(q('.fc aside'),'input',({target:t})=>{
-    if(!['color','range'].includes(t.type))return;
-    before??=p;
-    if(t.type==='color'){p={...p,color:t.value};refresh()}
-    else size(t.dataset.size,+t.value,t);
-  });
-  on(q('.fc aside'),'change',({target:t})=>{
-    const key=t.dataset.opt;
-    if(key){
-      if(key==='cross')replace({...p,cross:t.checked?[...p.cross,part]:p.cross.filter(x=>x!==part)});
-      else replace({...p,[key]:t.checked});
-    }else if(t.type==='number'){
-      before=p;size(t.dataset.size,t.value===''?p[t.dataset.size]:+t.value);
+  }
+  listen(root,'click',e=>{const b=e.target.closest('[data-fc]');if(b)act(b.dataset.fc)});
+  const modal=q('.fc-custom'),form=modal.querySelector('form'),block=form.querySelector('select');
+  function fillBlock(){
+    const values=draft(block.value);
+    for(const el of form.querySelectorAll('input')){
+      if(el.type==='checkbox')el.checked=values[el.name];
+      else el.value=values[el.name];
     }
-    if(before){remember(before);before=null;plot()}
+  }
+  listen(block,'change',fillBlock);
+  listen(form,'submit',e=>{
+    e.preventDefault();
+    const data=draft(block.value);
+    for(const el of form.querySelectorAll('input'))data[el.name]=el.type==='checkbox'?el.checked:el.type==='number'?el.valueAsNumber:el.value;
+    try{const next=readGraph(data);modal.close();replace(next)}
+    catch{notice('请检查衣长是否足够容纳插片与开衩',true)}
   });
-  on(chart,'pointerdown',e=>{
-    const grip=e.target.closest('[data-grip]'),piece=e.target.closest('[data-piece]');
-    if(!piece)return;
-    const key=grip?.dataset.grip,inv=chart.querySelector('svg').getScreenCTM().inverse();
-    select(key==='join'?'sleeve':piece.dataset.piece);
-    if(!key)return;
-    chart.setPointerCapture(e.pointerId);
-    drag={key,x:e.clientX,y:e.clientY,inv,initial:p};
+  listen(q('#fc-block'),'change',e=>{replace(start(e.target.value||'blank'));e.target.value=''});
+  listen(q('#fc-json'),'change',async e=>{
+    try{const next=readGraph(JSON.parse(await e.target.files[0].text()));if(!signal.aborted)replace(next)}
+    catch{notice('无法读取这份平裁配方',true)}
+    e.target.value='';
   });
-  on(chart,'pointermove',e=>{
-    if(!drag)return;
-    const {key,x,y,inv,initial}=drag,dx=(e.clientX-x)*inv.a,dy=(e.clientY-y)*inv.d;
-    const movement={chest:dx*2,hem:dx*2,height:dy,join:dy*2,length:dy,slit:dy*20/p.join,vent:-dy*100/(p.height-p.join/2-p.insert)};
-    size(key,initial[key]+(movement[key]??dx));
+  listen(info,'change',e=>{
+    const k=e.target.dataset.prop,p=g.pieces[s.index],v=e.target.value;
+    if(!v)return render();
+    change(()=>{
+      if(k==='title')g.name=v;
+      else if(k==='w'||k==='h'){
+        const b=bounds(p.points),i=k==='w'?0:1,o=i?b.y:b.x;
+        for(const a of p.points)a[i]=o+(a[i]-o)*Number(v)/b[k];
+      }else p[k]=['x','y'].includes(k)?Number(v):v;
+    });
   });
-  on(chart,'lostpointercapture',()=>{if(drag){remember(drag.initial);drag=null;plot()}});
-  signal.addEventListener('abort',()=>clearTimeout(timer),{once:true});
-  try{view=preview(q('.fc-canvas'),signal,select,notice)}catch{notice('当前设备无法启动三维预览，纸样仍可编辑',true)}
-  controls();refresh(true);
+  listen(q('#fc-relief'),'change',e=>view?.shade(e.target.checked));
+  listen(q('#fc-bones'),'change',e=>view?.check(layout==='body',e.target.checked));
+  listen(app,'input',e=>{if(e.target.hasAttribute('data-arm')){angles[e.target.dataset.arm]=Number(e.target.value);pose()}});
+  listen(board,'wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),...coord(e))});
+  listen(board,'pointerdown',e=>{
+    if(drag||e.button===2)return;
+    const [x,y]=coord(e),i=Number(e.target.closest('[data-id]')?.dataset.id);
+    const {point,edge}=e.target.dataset,ref=edge===undefined?null:[i,+edge];
+    const pan=space||e.button===1||s.mode==='pan';
+    if(!pan&&s.mode==='draw'){
+      const a=[Math.round((x-s.x)/s.zoom),Math.round((y-s.y)/s.zoom)];
+      if(s.pending.length>=3&&Math.hypot(a[0]-s.pending[0][0],a[1]-s.pending[0][1])*s.zoom<10)return close();
+      if(!s.pending.length||!same(a,s.pending.at(-1)))s.pending.push(a);
+      render();return;
+    }
+    if(!pan&&s.mode==='sew'&&ref&&s.edge&&findSeam(g,s.edge)<0&&findSeam(g,ref)<0&&!same(s.edge,ref)){
+      change(()=>{
+        // Adjacent front panels otherwise start exactly on top of one another.
+        const a=g.pieces[s.edge[0]],b=g.pieces[i];
+        if(a!==b&&a.place===b.place&&a.x===b.x&&a.y===b.y&&!g.seams.some(t=>t.a[0]===i||t.b[0]===i)){
+          const mid=([id,k])=>{
+            const pts=g.pieces[id].points,box=bounds(pts),[u,v]=pair(pts,k);
+            return [(u[0]+v[0]-box.w)/2-box.x,(u[1]+v[1])/2-box.y];
+          };
+          const [ax,ay]=mid(s.edge),[bx,by]=mid(ref);
+          b.x+=ax-bx;b.y+=ay-by;
+          if(!g.seams.some(t=>t.a[0]===s.edge[0]||t.b[0]===s.edge[0])){
+            const offset=(b.x-a.x)/2;
+            a.x-=offset;b.x-=offset;
+          }
+        }
+        sew(g,s.edge,ref);s.edge=ref;s.index=i;
+      });return;
+    }
+    board.setPointerCapture(e.pointerId);
+    if(pan||Number.isNaN(i)){
+      if(!pan)select();
+      drag={x,y,ox:s.x,oy:s.y};return;
+    }
+    select(i,ref);
+    if(!ref&&s.mode==='move')drag={x,y,point,points:g.pieces[i].points,i};
+  });
+  listen(board,'pointermove',e=>{
+    if(!drag){
+      if(s.mode==='draw'&&s.pending.length){
+        const [x,y]=coord(e);
+        const el=board.querySelector('polyline');
+        el.setAttribute('points',[...s.pending,[Math.round((x-s.x)/s.zoom),Math.round((y-s.y)/s.zoom)]].join(' '));
+      }
+      return;
+    }
+    const [x,y]=coord(e),dx=x-drag.x,dy=y-drag.y;
+    if(!drag.points){s.x=drag.ox+dx;s.y=drag.oy+dy}
+    else g.pieces[drag.i].points=drag.points.map(([a,b],k)=>drag.point===undefined||k===+drag.point?[a+Math.round(dx/s.zoom),b+Math.round(dy/s.zoom)]:[a,b]);
+    paint();
+  });
+  function end(e){
+    const d=drag;drag=null;
+    if(!d?.points)return;
+    const p=g.pieces[d.i],points=p.points;p.points=d.points;
+    if(e.type!=='pointercancel'&&JSON.stringify(d.points)!==JSON.stringify(points))change(()=>p.points=points);
+    else paint();
+  }
+  for(const t of ['pointerup','pointercancel'])listen(board,t,end);
+  const divider=q('.fc-divider');
+  listen(divider,'pointerdown',e=>divider.setPointerCapture(e.pointerId));
+  listen(divider,'pointermove',e=>{
+    if(divider.hasPointerCapture(e.pointerId))app.style.setProperty('--split',Math.max(20,Math.min(80,100*(e.clientX-app.getBoundingClientRect().left)/app.clientWidth))+'%');
+  });
+  listen(window,'blur',()=>space=false);
+  listen(window,'keydown',e=>{
+    if(modal.open||drag||e.target.closest('input,textarea,select,[contenteditable]'))return;
+    if(e.key==='Escape')act('move');
+    if(e.key==='Enter'&&s.mode==='draw')close();
+    if(e.code==='Space'){space=true;e.preventDefault()}
+    if(e.key==='Delete'&&s.index>=0)act(s.edge&&findSeam(g,s.edge)>=0?'detach':'delete');
+    if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();act(e.shiftKey?'redo':'undo')}
+  });
+  listen(window,'keyup',e=>{if(e.code==='Space')space=false});
+  render();
+  try{view=preview(q('.fc-stage'),signal,i=>{s.mode='move';select(i)},notice);view.update(g);pose();view.check(layout==='body',false)}
+  catch(e){console.error(e);notice('3D 预览不可用',true)}
+  const css=q('link[href$="flat-cut/editor.css"]');
+  listen(css,'load',fit);requestAnimationFrame(fit);
+  listen(window,'resize',fit);
 }

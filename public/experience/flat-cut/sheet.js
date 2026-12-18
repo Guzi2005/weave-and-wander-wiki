@@ -1,0 +1,36 @@
+import {bounds,same,findSeam} from './graph.js';
+export const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+export const extent=g=>bounds(g.pieces.length?g.pieces.flatMap(p=>p.points):[[0,0],[140,130]]);
+export function sheet(g,state){
+  const {x,y,w,h}=extent(g),scale=state?.zoom||2.6,unit=1/scale;
+  const start=state?`<g transform="translate(${state.x} ${state.y}) scale(${scale})">`:'<g>';
+  const path=a=>a.join(' ');
+  const text=(x,y,label,color='#343638',size=12)=>`<text x="${x}" y="${y}" text-anchor="middle" fill="${color}" font-size="${unit*size}" paint-order="stroke" stroke="#ffffffda" stroke-width="${unit*3}" pointer-events="none">${esc(label)}</text>`;
+  const out=g.pieces.map(({points:v,name,cross,color},i)=>{
+    const b=bounds(v),sel=i===state?.index,cx=b.x+b.w/2,cy=b.y+b.h/2;
+    const n=v.length;
+    const edges=v.map((a,k)=>{
+      const e=[i,k],j=findSeam(g,e),other=v[(k+1)%n],selected=state?.edge&&same(e,state.edge);
+      const seam=g.seams[j],hot=selected||state?.edge&&j>=0&&j===findSeam(g,state.edge);
+      const ink=hot?'#b02a37':j>=0?'hsl('+j*137%360+' 50% 36%)':'#595c5a';
+      const str=`M${a}L${other}`;
+      const length=Math.hypot(a[0]-other[0],a[1]-other[1]);
+      const number=j<0?'':String(j+1);
+      const label=hot?(number?number+' · ':'')+Number(length.toFixed(1)):number;
+      const pos=seam&&same(e,seam.b)&&seam.flip?.34:.66;
+      return `<path d="${str}" stroke="${ink}" stroke-width="${unit*(hot?4:j>=0?2:1.1)}" fill="none"/>
+        ${seam?`<circle cx="${a[0]+(other[0]-a[0])*pos}" cy="${a[1]+(other[1]-a[1])*pos}" r="${2.7*unit}" fill="${ink}"/>`:''}
+        ${label&&(hot||length>24*unit)?text((a[0]+other[0])/2,(a[1]+other[1])/2+unit*3,label,ink,11):''}
+        ${state?`<path data-edge="${k}" d="${str}" stroke="transparent" stroke-width="${unit*12}" fill="none"/>`:''}`;
+    }).join('');
+    const r=Math.min(9,(cross?b.w:b.h)*.2);
+    return `<g data-id="${i}"><polygon points="${path(v)}" fill="${color}" fill-opacity="${sel?.97:.63}" stroke="${sel?'#253536':'none'}" stroke-width="${3*unit}"/>
+      <path pointer-events="none" transform="translate(${cx} ${cy}) rotate(${cross?90:0})" d="M0 ${r}V${-r}l-1.5 2m1.5-2 1.5 2" stroke="#48535b" stroke-width="${unit}" fill="none"/>
+      ${text(cx,b.y-5*unit,name,'#252e31',Math.min(11,b.w*scale/name.length))}${edges}
+      ${sel&&state.mode==='move'?v.map(([x,y],k)=>`<rect data-point="${k}" x="${x-4*unit}" y="${y-4*unit}" width="${unit*8}" height="${unit*8}" fill="white" stroke="#272f2c" stroke-width="${1.5*unit}"/>`).join(''):''}
+    </g>`;
+  }).join('');
+  const pending=state?.pending||[];
+  const drawing=pending.length?`<polyline points="${path(pending)}" fill="#557f801c" stroke="#186060" stroke-width="${1.6*unit}"/>${pending.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${unit*(i?3:6)}" fill="${i?'#222':'#af4832'}"/>`).join('')}`:'';
+  return `<svg xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" ${state?'':`viewBox="${x-10} ${y-12} ${w+20} ${h+24}"`}>${start}${out}${drawing}</g></svg>`;
+}

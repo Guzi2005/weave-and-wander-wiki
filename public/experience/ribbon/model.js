@@ -4,6 +4,7 @@ import {repeats} from './repeats.js';
 export const ribbonEntry='#/research/techniques/entries/belarus-ribbons';
 export const maxRows=32;
 export const maxLength=1000000;
+export const maxWidth=maxLength;
 export const cloth='#fffdf6',thread='#b62132';
 function tile({id,step,rows}){
   const width=rows[0].length,height=rows.length*step;
@@ -29,10 +30,43 @@ export function parseRibbon(p){
     throw Error('织带长度须在 1 毫米至 1 千米之间');
   if(!Array.isArray(p.rows)||!p.rows.length||p.rows.length>maxRows||!Array.from(p.rows).every(id=>byId.has(id)))
     throw Error('织带层数或图样编号无效');
-  return {schema:p.schema,version:1,length:p.length,rows:[...p.rows]};
+  if(p.width!==undefined&&(!Number.isSafeInteger(p.width)||p.width<1||p.width>maxWidth))
+    throw Error('织带宽度须在 1 毫米至 1 千米之间');
+  const recipe={schema:p.schema,version:1,length:p.length,rows:[...p.rows]};
+  if(p.width!==undefined)recipe.width=p.width;
+  return recipe;
+}
+export function ribbonNaturalHeight(p){
+  return p.rows.reduce((h,id)=>h+bandFor(id).height,0);
 }
 export function ribbonHeight(p){
-  return p.rows.reduce((h,id)=>h+bandFor(id).height,0);
+  return p.width??ribbonNaturalHeight(p);
+}
+export function resizeRibbon(input,patch={}){
+  const result=parseRibbon(input),next={...result};
+  if(patch.length!==undefined)next.length=patch.length;
+  if(patch.width!==undefined){
+    if(patch.width===ribbonNaturalHeight(result))delete next.width;
+    else next.width=patch.width;
+  }
+  return parseRibbon(next);
+}
+export function insertRow(input,index,id){
+  const result=parseRibbon(input),rows=result.rows;
+  if(rows.length>=maxRows)throw Error('最多拼接 '+maxRows+' 层');
+  if(!Number.isInteger(index)||index<0||index>rows.length)throw Error('插入位置无效');
+  if(!bandFor(id))throw Error('没有这个织带编号');
+  rows.splice(index,0,id);
+  return {recipe:parseRibbon(result),index};
+}
+export function moveRow(input,from,to){
+  const result=parseRibbon(input),rows=result.rows;
+  if(!Number.isInteger(from)||!rows[from])throw Error('请先选中织带');
+  if(!Number.isInteger(to)||to<0||to>=rows.length)throw Error('排序位置无效');
+  if(from===to)return {recipe:result,index:to};
+  const [id]=rows.splice(from,1);
+  rows.splice(to,0,id);
+  return {recipe:parseRibbon(result),index:to};
 }
 export function changeRow(input,index,action,id){
   const result=parseRibbon(input),rows=result.rows;
@@ -56,7 +90,7 @@ export function changeRow(input,index,action,id){
 
 // Each distinct chart is defined just once. The final repeat is clipped at the requested length.
 export function ribbonSvg(input){
-  const p=parseRibbon(input),height=ribbonHeight(p);
+  const p=parseRibbon(input),natural=ribbonNaturalHeight(p),height=ribbonHeight(p),ratio=height/natural;
   const defs=[...new Set(p.rows)].map(id=>{
     const b=bandFor(id);
     return `<pattern id="r${id}" patternUnits="userSpaceOnUse" width="${b.width}" height="${b.height}">${b.content}</pattern>`;
@@ -64,8 +98,9 @@ export function ribbonSvg(input){
   let y=0;
   const rows=p.rows.map(id=>{
     const b=bandFor(id);
-    const strip=`<g transform="translate(0 ${y})"><rect width="${p.length}" height="${b.height}" fill="url(#r${id})"/></g>`;
-    y+=b.height;
+    const transform=ratio===1?`translate(0 ${y})`:`translate(0 ${y}) scale(1 ${ratio})`;
+    const strip=`<g transform="${transform}"><rect width="${p.length}" height="${b.height}" fill="url(#r${id})"/></g>`;
+    y+=b.height*ratio;
     return strip;
   }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${p.length}mm" height="${height}mm" viewBox="0 0 ${p.length} ${height}" shape-rendering="crispEdges"><defs>${defs}</defs><rect width="100%" height="100%" fill="${cloth}"/>${rows}</svg>`;

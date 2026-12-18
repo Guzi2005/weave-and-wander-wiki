@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import sharp from 'sharp';
-import {bands,changeRow,maxRows,maxLength,parseRibbon,ribbonHeight,ribbonPreset,ribbonSvg} from '../public/experience/ribbon/model.js';
+import {bands,changeRow,insertRow,maxRows,maxLength,moveRow,parseRibbon,resizeRibbon,ribbonHeight,ribbonNaturalHeight,ribbonPreset,ribbonSvg} from '../public/experience/ribbon/model.js';
 import {repeats} from '../public/experience/ribbon/repeats.js';
 import {packRecipe,unpackRecipe,recipeEditor} from '../public/experience/recipe-node.js';
 import {techniques,matchTechniques} from '../public/library/technique-catalog.js';
@@ -80,6 +81,70 @@ test('织带 · 上下拼接、替换、调整层序和移除互不改写原配�
   const long=ribbonSvg({...initial,rows:Array(maxRows).fill('03'),length:maxLength});
   assert.equal(long.match(/<pattern /g).length,1);
   assert.match(long,/width="1000000mm"/);
+});
+
+test('织带 · 旧配方不含附加字段，画布长宽写入配方并影响 SVG 导出',async()=>{
+  const old=ribbonPreset('03');
+  const parsed=parseRibbon(old);
+  assert.deepEqual(parsed,old);
+  assert.equal('width' in parsed,false);
+  assert.equal(ribbonNaturalHeight(parsed),57);
+  assert.doesNotMatch(ribbonSvg(old),/scale\(1 /);
+  const resized=resizeRibbon(old,{length:480,width:70});
+  assert.equal(resized.length,480);
+  assert.equal(resized.width,70);
+  assert.equal(ribbonHeight(resized),70);
+  assert.deepEqual(resized.rows,['03']);
+  const svg=ribbonSvg(resized);
+  assert.match(svg,/width="480mm" height="70mm"/);
+  assert.match(svg,/scale\(1 /);
+  assert.doesNotMatch(ribbonSvg(old),/width="480mm"/);
+  const natural=resizeRibbon(resized,{width:57});
+  assert.equal('width' in natural,false);
+  assert.equal(ribbonHeight(natural),57);
+  assert.deepEqual(parseRibbon(resized),resized);
+  assert.equal(recipeEditor(resized),'ribbon');
+  assert.deepEqual(unpackRecipe(packRecipe({name:'宽度',payload:resized})),{name:'宽度',kind:'drawing',payload:resized});
+  for(const width of [0,-1,3.5,Infinity,NaN,maxLength+1])
+    assert.throws(()=>parseRibbon({...old,width}));
+  // 宽度缩放仍导出真实毫米尺寸，而不是只改变预览。
+  const rendered=ribbonSvg({...ribbonPreset('06'),length:100,width:20});
+  const input=rendered.replace(/(\d+)mm/g,(_,v)=>2*v+'px');
+  const {info}=await sharp(Buffer.from(input)).removeAlpha().raw().toBuffer({resolveWithObject:true});
+  assert.deepEqual([info.width,info.height],[200,40]);
+});
+
+test('织带 · 样本拖入任意位置及已有条带排序沿用配方校验且不修改原配方',()=>{
+  const initial=ribbonPreset('03');
+  const first=insertRow(initial,0,'01');
+  assert.deepEqual(first.recipe.rows,['01','03']);
+  assert.equal(first.index,0);
+  const end=insertRow(first.recipe,2,'06');
+  assert.deepEqual(end.recipe.rows,['01','03','06']);
+  assert.equal(end.index,2);
+  assert.deepEqual(initial.rows,['03']);
+  assert.throws(()=>insertRow(initial,2,'01'));
+  assert.throws(()=>insertRow(initial,0,'07'));
+  assert.throws(()=>insertRow({...initial,rows:Array(maxRows).fill('01')},0,'01'));
+  const moved=moveRow(end.recipe,0,2);
+  assert.deepEqual(moved.recipe.rows,['03','06','01']);
+  assert.equal(moved.index,2);
+  assert.deepEqual(end.recipe.rows,['01','03','06']);
+  const same=moveRow(end.recipe,1,1);
+  assert.deepEqual(same.recipe.rows,['01','03','06']);
+  assert.equal(same.index,1);
+  assert.throws(()=>moveRow(initial,0,1));
+  assert.throws(()=>moveRow(initial,1,0));
+});
+
+test('织带 · 极简方块界面使用无衬线中文且不引入宋体、自画图标或圆球拉杆',()=>{
+  const css=readFileSync(new URL('../public/experience/ribbon/editor.css',import.meta.url),'utf8');
+  const js=readFileSync(new URL('../public/experience/ribbon/editor.js',import.meta.url),'utf8');
+  assert.doesNotMatch(css,/var\(--serif\)|Songti|STSong|SimSun|宋体/);
+  assert.match(css,/--rb-font:[^;]*sans-serif/);
+  assert.doesNotMatch(css,/input\[type=range\]|::-webkit-slider-thumb/);
+  assert.doesNotMatch(js,/<svg/);
+  assert.match(js,/draggable="true"/);
 });
 
 test('织带 · 非整周期裁切，六层导出的红白位置和半格边饰逐行匹配图谱',async()=>{

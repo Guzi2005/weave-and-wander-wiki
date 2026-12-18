@@ -1,0 +1,26 @@
+/* Keep the central actions scrollable between fixed navigation targets. */
+header.topbar {
+  padding-inline:48px 100px;
+  overflow-x:auto;
+}
+.top-actions #fullscreen { display:none }
+section[aria-label="抽屉"] {
+  padding-inline:48px 100px!important;
+  min-height:44px;
+  box-sizing:border-box;
+  background:#fafaf8!important;
+  flex-wrap:nowrap!important;
+  overflow-x:auto;
+  white-space:nowrap;
+  font-family:sans-serif;
+}
+section[aria-label="抽屉"]>* { flex-shrink:0 }
+section[aria-label="抽屉"] [role=status]:empty {display:none}
+@media(max-width:720px) {
+  section[aria-label="抽屉"],header.topbar {
+    margin-inline:44px 86px;
+    padding-inline:4px!important;
+    scrollbar-width:none;
+  }
+  header.topbar>* {flex-shrink:0}
+}

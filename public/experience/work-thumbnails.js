@@ -1,5 +1,5 @@
-import {paper} from './flat-cut/paper.js';
-import {parseDraft} from './flat-cut/draft.js';
+import {readGraph} from './flat-cut/graph.js';
+import {sheet} from './flat-cut/sheet.js';
 import {weaveSvg} from './beads/weave-art.js';
 import {thumbnail as ribbonThumbnail} from './ribbon/model.js';
 import {patternSvg} from './sansheng/render.js';
@@ -97,7 +97,7 @@ export function workThumbnail(row,transparent=false){
       if(row.kind==='palette'){svg=stripesSvg(payload);strip=true;}
       else if(payload.schema==='ww-ribbon')svg=ribbonThumbnail(payload);
       else if(payload.schema==='ww-tessellation')svg=patternSvg(payload,2);
-      else if(payload.schema==='ww-flat-cut-1')svg=paper(parseDraft(payload),'',true);
+      else if(['ww-flat-cut-1','ww-flat-cut-2'].includes(payload.schema))svg=sheet(readGraph(payload));
       else if(payload.schema==='ww-layered-skirt')svg=exportSkirtSvg(payload);
       else if(payload.schema==='ww-bead-weave')svg=weaveSvg(payload);
       else if(payload.schema==='ww-bead-strand')svg=transparent

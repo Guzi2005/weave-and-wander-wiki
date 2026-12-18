@@ -47,3 +47,42 @@ test('平裁配方拒绝异常尺寸和不合法布色',()=>{
   for(const bad of [{color:'<svg>'},{cross:['invalid']},{join:Infinity},{height:0},{key:'constructor'}])
     assert.throws(()=>parseDraft({...draft(),...bad}));
 });
+
+import {start,readGraph,piece,sew,split,removePiece,simple} from '../public/experience/flat-cut/graph.js';
+import {assemble,tessellate} from '../public/experience/flat-cut/assembly.js';
+import {sheet} from '../public/experience/flat-cut/sheet.js';
+
+for(const key of Object.keys(presets))test('通用起版可回读、拆线、重缝 · '+key,()=>{
+  const g=readGraph(JSON.parse(JSON.stringify(start(key))));
+  assert.deepEqual(g,readGraph(draft(key)));
+  assert.deepEqual(Object.keys(g),['schema','name','pieces','seams']);
+  const {a,b,flip}=g.seams.pop();
+  sew(g,a,b,!flip);
+  assert.throws(()=>sew(g,a,b));
+  const model=assemble(g);
+  for(let i=0;i<30;i++)model.userData.advance();
+  assert.equal(model.children.length,g.pieces.length);
+  for(const mesh of model.children)assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
+});
+
+test('任意裁片 · 凹角、插点、同片缝合、不同长度缝边焊接及索引维护',()=>{
+  const g=start('blank');
+  const outline=[[0,0],[23,0],[23,16],[12,10],[0,16]];
+  g.pieces.push(piece(outline,'<测试>'),piece([[50,0],[85,0],[60,35]]));
+  sew(g,[0,3],[1,0]);sew(g,[0,1],[0,4],false);
+  split(g,[0,0]);
+  assert.deepEqual(g.seams[0].a,[0,4]);
+  assert.throws(()=>split(g,[0,4]));
+  const model=assemble(g);
+  const edges=g.pieces.map(p=>tessellate(p.points,9).edges);
+  for(const {a,b,flip} of g.seams){
+    const coords=([i,k])=>edges[i][k].map(id=>Array.from(model.children[i].geometry.attributes.position.array.slice(id*3,id*3+3)));
+    assert.deepEqual(coords(a),flip?coords(b).reverse():coords(b));
+  }
+  assert.match(sheet(g),/&#60;测试&#62;/);
+  removePiece(g,1);
+  assert.equal(readGraph(g).seams.length,1);
+  assert.equal(simple([[0,0],[4,3],[4,0],[0,6]]),false);
+  g.seams[0].a[1]=90;
+  assert.throws(()=>readGraph(g));
+});

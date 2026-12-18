@@ -5,7 +5,8 @@ import {attachSmoothUnderbody} from '../../library/garment-patterns-model.js';
 import {skinStaticArmMeshesToHost} from '../../library/umbrella-hold.js';
 import {poseBlouseArm} from '../../library/shoulder-motion.js';
 import {applyAvatarFlat} from '../../library/avatar-flat.js';
-import {linenPanels,partOf} from './panels.js';
+import {assemble} from './assembly.js';
+import {linenPanels} from './panels.js';
 
 export function drape(p){
   const {root,points,count,solve}=linenPanels({pattern:p});
@@ -27,21 +28,21 @@ export function preview(host,signal,select,notice){
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
   host.append(renderer.domElement);
   const controls=new OrbitControls(camera,renderer.domElement);
-  controls.enablePan=false;controls.minZoom=.7;controls.maxZoom=4;
+  controls.enablePan=true;controls.zoomToCursor=true;controls.minZoom=.7;controls.maxZoom=4;
   controls.minPolarAngle=.46;controls.maxPolarAngle=2.6;
   const sun=new T.DirectionalLight('#fff8ef',1.7);
   sun.position.set(3,5,4);
   scene.add(sun,new T.HemisphereLight(0xffffff,0xe5ded3,1.65));
-  let avatar,garment,angle=0,active='',last=0,frame=0,dirty=true,oldYaw=0;
+  let avatar,garment,lining,helper,inspect=false,bones=false,angles=[0,0],active='',last=0,frame=0,dirty=true,oldYaw=0;
   function fit(){
-    camera.position.set(0,1.48,5);
-    camera.zoom=1;controls.target.set(0,1.36,0);
+    camera.position.set(0,1.39,5);
+    camera.zoom=1;controls.target.set(0,1.27,0);
     controls.update();resize();
   }
   function resize(){
     const w=host.clientWidth,h=host.clientHeight;
     if(!w||!h)return;
-    const y=Math.max(1.53,1.02*h/w);
+    const y=Math.max(1.62,1.06*h/w);
     Object.assign(camera,{top:y,bottom:-y,left:-y*w/h,right:y*w/h});
     camera.updateProjectionMatrix();
     renderer.setSize(w,h);dirty=true;
@@ -52,11 +53,28 @@ export function preview(host,signal,select,notice){
     obj?.traverse(n=>{n.geometry?.dispose();n.material?.dispose();n.skeleton?.dispose()});
     obj?.removeFromParent();
   }
-  function pose(value){
-    angle=value;
+  function pose(values){
+    angles=values;
     if(!avatar)return;
-    for(const side of ['L','R'])poseBlouseArm(avatar,side,angle);
-    avatar.updateMatrixWorld(true);dirty=true;
+    for(const [i,side] of ['L','R'].entries())poseBlouseArm(avatar,side,angles[i]);
+    avatar.updateMatrixWorld(true);
+    if(!inspect)garment?.userData.bindCloth(avatar);
+    dirty=true;
+  }
+  const surface=new T.MeshStandardMaterial({color:'#d4cbc1',side:T.DoubleSide,roughness:1});
+  const originals=new Map();
+  let relief=false;
+  function shade(enabled){
+    relief=enabled;
+    for(const [mesh,material] of originals)mesh.material=inspect&&enabled?surface:material;
+    dirty=true;
+  }
+  function check(show,skeleton){
+    inspect=show;bones=skeleton;
+    if(garment)garment.visible=!show;
+    if(lining)lining.visible=!show;
+    if(helper)helper.visible=bones;
+    shade(relief);pose(angles);
   }
   new GLTFLoader().load('/experience/profile-granddaughter.glb',({scene:model})=>{
     if(signal.aborted){dispose(model);return}
@@ -64,29 +82,32 @@ export function preview(host,signal,select,notice){
     const skin=attachSmoothUnderbody(model);
     skinStaticArmMeshesToHost(skin,model);
     applyAvatarFlat(model);
-    const lining=new T.Mesh(new T.CylinderGeometry(1,1,1,48,36),new T.MeshStandardMaterial({color:'#52686c',side:T.DoubleSide}));
+    model.traverse(n=>{if(n.isMesh)originals.set(n,n.material)});
+    lining=new T.Mesh(new T.CylinderGeometry(1,1,1,48,36),new T.MeshStandardMaterial({color:'#52686c',side:T.DoubleSide}));
     const pos=lining.geometry.attributes.position;
     for(let i=0;i<pos.count;i++){
       const y=1.005+pos.getY(i)*.91;
       const hips=1-T.MathUtils.smoothstep(y,1.22,1.65);
       const curve=x=>Math.sign(x)*Math.abs(x)**(2/(2+hips));
-      pos.setXYZ(i,curve(pos.getX(i))*(.197+.102*hips),y,curve(pos.getZ(i))*(.147+.047*hips));
+      pos.setXYZ(i,curve(pos.getX(i))*(.177+.115*hips),y,curve(pos.getZ(i))*(.13+.066*hips));
     }
     lining.geometry.computeVertexNormals();
     model.add(lining);
     scene.add(model);
-    pose(angle);garment?.userData.bindCloth(model);
+    helper=new T.SkeletonHelper(model);
+    helper.material.depthTest=false;helper.renderOrder=10;scene.add(helper);
+    check(inspect,bones);
   },undefined,()=>notice('体模未能加载，可继续编辑纸样',true));
   function highlight(id){
     active=id;
     for(const mesh of garment.children){
-      mesh.material.emissive.set(partOf(mesh.name)===id?0x10372e:0);
+      mesh.material.emissive.set(mesh.userData.index===id?0x163934:0);
       mesh.material.wireframe=false;
     }
     dirty=true;
   }
   function update(p){
-    const next=drape(p);
+    const next=assemble(p);next.visible=!inspect;
     if(avatar)next.userData.bindCloth(avatar);
     dispose(garment);garment=next;scene.add(next);highlight(active);
   }
@@ -97,7 +118,7 @@ export function preview(host,signal,select,notice){
     const rect=host.getBoundingClientRect(),ray=new T.Raycaster();
     ray.setFromCamera({x:(e.clientX-rect.left)*2/rect.width-1,y:1-(e.clientY-rect.top)*2/rect.height},camera);
     const hit=ray.intersectObjects(garment.children)[0];
-    if(hit)select(partOf(hit.object.name));
+    if(hit&&!inspect)select(hit.object.userData.index);
   },{signal});
   controls.addEventListener('change',()=>dirty=true);
   function tick(now){
@@ -109,7 +130,8 @@ export function preview(host,signal,select,notice){
   frame=requestAnimationFrame(tick);
   signal.addEventListener('abort',()=>{
     cancelAnimationFrame(frame);observer.disconnect();controls.dispose();
-    dispose(avatar);dispose(garment);renderer.dispose();
+    shade(false);surface.dispose();originals.clear();
+    dispose(helper);dispose(avatar);dispose(garment);renderer.dispose();
   },{once:true});
-  return {pose,highlight,update,fit};
+  return {pose,highlight,update,fit,check,shade};
 }

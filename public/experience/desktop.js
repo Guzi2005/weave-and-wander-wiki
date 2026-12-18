@@ -28,7 +28,7 @@ const icons={
   beads:'folk-strand','beads?preset=weave':'folk-sylianka-girl',aigala:'folk-aigala',woodblock:'folk-stamp',palm:'folk-palm',
   shelf:'folk-drawer',cut:'cut-print',skirt:'folk-dance-poster'
 };
-const icon=name=>name==='flat-cut'?'<img src="/experience/flat-cut/icon.svg" width="144" height="144" alt="">':name==='ribbon'
+const icon=name=>name==='flat-cut'?'<img src="/library/icons/tabler/scissors.svg" width="144" height="144" alt="">':name==='ribbon'
   ?'<img class="ribbon-icon" src="/experience/ribbon/ribbons.webp" alt="" draggable="false">'
   :name==='sansheng'
   ?`<img class="ss-icon" alt="" draggable="false" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(catIcon())}">`
@@ -46,7 +46,17 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   const download=(name,payload,type='application/json')=>{const blob=new Blob([typeof payload==='string'?payload:JSON.stringify(payload,null,2)],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   function frame(body){
     if(app!=='home'){
-      root.innerHTML=`<section class="xp xp-app-shell" data-app="${escape(app)}"><header class="xp-hud"><a class="xp-back" href="#/experience" aria-label="返回工坊桌面" title="返回工坊桌面"><span aria-hidden="true" class="xp-back-arrow"></span></a><span class="xp-hud-icon">${icon(app)}</span><h1>${appNames[app]||'工坊体验'}</h1><span class="xp-hud-caption" aria-hidden="true"></span>${app==='shelf'?'':`<a class="xp-hud-shelf" href="#/experience/shelf">${icon('shelf')}<span>抽屉</span></a>`}<button data-action="fullscreen" aria-label="切换全屏" title="全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button></header><p class="xp-status" role="status"></p><div class="xp-workarea">${body}</div></section>`;
+      root.innerHTML=`<section class="xp xp-app-shell" data-app="${escape(app)}"><header class="xp-hud"><a class="xp-back" href="#/experience" aria-label="返回工坊桌面" title="返回工坊桌面"><span aria-hidden="true" class="xp-back-arrow"></span></a><span class="xp-hud-icon">${icon(app)}</span><h1>${appNames[app]||'工坊体验'}</h1><span class="xp-hud-caption" aria-hidden="true"></span>${app==='shelf'?'':`<a class="xp-hud-shelf" href="#/experience/shelf">${icon('shelf')}<span>抽屉</span></a>`}<button data-action="fullscreen" aria-label="切换全屏" title="全屏"><span class="xp-maximize"></span></button></header><p class="xp-status" role="status"></p><div class="xp-workarea">${body}</div></section>`;
+      // Reserve space in the embedded editor's own action row for navigation.
+      const embedded=root.querySelector('.xp-cut-frame');
+      if(embedded)embedded.addEventListener('load',()=>{
+        const doc=embedded.contentDocument;
+        if(!doc)return;
+        const style=doc.createElement('link');
+        style.rel='stylesheet';
+        style.href='/experience/embedded-tools.css';
+        doc.head.append(style);
+      },{signal:abort.signal});
       return;
     }
     root.innerHTML=`<section class="xp-launch"><header class="xp-launch-heading"><h1 class="page-title">工坊体验</h1><a href="#/guide?section=workshop-design">工坊设计指南</a><a href="#/experience/shelf" class="xp-shelf-entry">${icon('shelf')}抽屉</a></header><p class="xp-status" role="status"></p>${body}</section>`;
@@ -57,7 +67,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
     }
     return workThumbnail(row,true);
   }
-  const editable=row=>row.payload?.schema==='ww-flat-cut-1'||!!recipeEditor(row.payload)||row.kind==='palette'||row.payload?.schema==='ww-layered-skirt'||['ww-bead-strand','ww-bead-weave'].includes(row.payload?.schema)||row.payload?.schema==='ww-ethnic-pendant'||row.payload?.format==='weave-papercut';
+  const editable=row=>['ww-flat-cut-1','ww-flat-cut-2'].includes(row.payload?.schema)||!!recipeEditor(row.payload)||row.kind==='palette'||row.payload?.schema==='ww-layered-skirt'||['ww-bead-strand','ww-bead-weave'].includes(row.payload?.schema)||row.payload?.schema==='ww-ethnic-pendant'||row.payload?.format==='weave-papercut';
   function home(){
     const recent=entries().filter(editable).sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,3);
     const tool=(key,title,desc,metaTitle)=>{
@@ -296,6 +306,8 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
         <button data-action="save-palette">存入抽屉</button>
       </div>
     </div><div class="loom-workspace"><details class="loom-original"><summary>IrisLoom 原版复刻台</summary><div data-loom-original></div></details><div data-irisloom></div></div>`);
+    const hud=root.querySelector('.xp-hud');
+    hud.insertBefore(root.querySelector('.loom-toolbar'),hud.querySelector('.xp-hud-shelf'));
     const host=root.querySelector('[data-irisloom]');
     try{
       const {mountIrisLoom}=await import('./irisloom/editor.js');
@@ -334,16 +346,16 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       closeLoom=()=>{controller.abort();closeBands();};
     }catch(error){if(!disposed && root.contains(host))notice('IrisLoom 未能打开：'+error.message,true);}
   }
-  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='ribbon')mountRibbon({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='sansheng')mountSansheng({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='flat-cut')import('./flat-cut/editor.js').then(({mountCut})=>{if(!disposed)mountCut({root,frame,download,shelf,drawing,signal:abort.signal,notice});});else if(app==='cut')cut();else if(app==='plaid')plaid();else if(app==='woodblock')mountWoodblock(root,frame,shelf);else if(app==='skirt')skirtView();else if(app==='material-lab')mountMaterialLab({root,frame,preset,shelf,drawing,signal:abort.signal,notice});else if(app==='beads')mountBeads({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
+  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='ribbon')mountRibbon({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='sansheng')mountSansheng({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='flat-cut')import('./flat-cut/editor.js').then(({mountCut})=>{if(!disposed)mountCut({root,frame,download,shelf,drawing,preset,signal:abort.signal,notice});});else if(app==='cut')cut();else if(app==='plaid')plaid();else if(app==='woodblock')mountWoodblock(root,frame,shelf);else if(app==='skirt')skirtView();else if(app==='material-lab')mountMaterialLab({root,frame,preset,shelf,drawing,signal:abort.signal,notice});else if(app==='beads')mountBeads({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
   async function importFile(file,paletteOnly=false) {
     if(!file)return;
     if(file.size>6*1024*1024)throw Error('单个文件最多 6 MiB，请先导出精简文件。');
     let payload,kind='drawing',name=file.name.slice(0,100);
     if(/\.json$/i.test(file.name)){
       payload=JSON.parse(await file.text());
-      if(!paletteOnly&&payload?.schema==='ww-flat-cut-1'){
-        const {parseDraft}=await import('./flat-cut/draft.js');
-        payload=parseDraft(payload);
+      if(!paletteOnly&&['ww-flat-cut-1','ww-flat-cut-2'].includes(payload?.schema)){
+        const {readGraph}=await import('./flat-cut/graph.js');
+        payload=readGraph(payload);
       }else if(!paletteOnly&&payload?.schema==='ww-node-recipe-v1'){
         if(payload.model==='woven-textile')throw Error('请在“织锦与邦典”对应图样页选择“载入配方”。');
         ({kind,name,payload}=unpackRecipe(payload));
@@ -511,7 +523,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       const row=entries().find(r=>r.id===b.dataset.open);
       if(!row)throw Error('抽屉中找不到这件作品。');
       const editor=recipeEditor(row.payload);
-      if(row.payload?.schema==='ww-flat-cut-1')onNavigate('flat-cut?drawing='+encodeURIComponent(row.id));
+      if(['ww-flat-cut-1','ww-flat-cut-2'].includes(row.payload?.schema))onNavigate('flat-cut?drawing='+encodeURIComponent(row.id));
       else if(editor&&editor!=='palette')onNavigate(editor+'?drawing='+encodeURIComponent(row.id));
       else if(['ww-bead-strand','ww-bead-weave'].includes(row.payload?.schema))onNavigate('beads?drawing='+encodeURIComponent(row.id));
       else if(row.payload?.schema==='ww-ethnic-pendant')onNavigate('aigala?drawing='+encodeURIComponent(row.id));
