@@ -23,7 +23,7 @@
       }
       [data-unified] .sw-return { font-size:21px; padding:0 }
       [data-unified] .sw-more, #sw-options span + span { display:none }
-      #sw-options svg { width:18px; height:18px }
+      [data-unified] .gleaner-actions > button[aria-label="复制所有色值"] { order:-1 }
       #sw-options button:nth-child(2) { background:#181818; color:white }
       [data-unified]:has([data-dark=true]) #sw-options button:nth-child(2) { background:white; color:#181818 }
       [data-unified] .sw-nav:hover, #sw-options button:hover { box-shadow:inset 0 0 0 1px currentColor }
@@ -33,7 +33,7 @@
         header[data-unified] { padding-inline:5px; gap:4px }
         [data-unified] > div { gap:4px }
         [data-unified] .sw-more { display:flex; padding:0 }
-        .sw-more[aria-expanded=false] + #sw-options { display:none }
+        .sw-more:has([aria-expanded=false]) + #sw-options { display:none }
         #sw-options {
           position:absolute; top:36px; left:0; flex-direction:column; padding:6px;
           background:white; color:#222; border-radius:12px; box-shadow:0 4px 20px #0003;
@@ -41,11 +41,12 @@
         [data-unified]:has([data-dark=true]) #sw-options { background:#252525; color:white }
         #sw-options button { width:100% }
       }
-      @media(max-width:389px) {
-        [data-unified] .gleaner-actions[data-vertical=false] { --button-size:28px; gap:2px }
+      @media(max-width:409px) {
+        [data-unified] .gleaner-actions[data-vertical=false] { --button-size:clamp(26px, 8vw, 28px); gap:2px }
         [data-unified] > div:first-of-type { gap:2px }
         header[data-unified] { padding-inline:2px; gap:1px }
         [data-unified] > div:last-child { gap:1px }
+        [data-unified] button.w-8, [data-unified] .sw-return { width:28px; min-width:28px; height:28px }
       }
     </style>
   </head>
