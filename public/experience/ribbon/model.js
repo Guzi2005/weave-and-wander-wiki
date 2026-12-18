@@ -34,6 +34,10 @@ export function parseRibbon(p){
     throw Error('织带宽度须在 1 毫米至 1 千米之间');
   const recipe={schema:p.schema,version:1,length:p.length,rows:[...p.rows]};
   if(p.width!==undefined)recipe.width=p.width;
+  if(p.fill!==undefined){
+    if(!['fit','tile','stretch'].includes(p.fill))throw Error('无效的纹样模式');
+    recipe.fill=p.fill;
+  }
   return recipe;
 }
 export function ribbonNaturalHeight(p){
@@ -88,6 +92,17 @@ export function changeRow(input,index,action,id){
   return {recipe:parseRibbon(result),index:next};
 }
 
+// A recipe with no fill predates the mode selector: keep its original repeat pitch.
+export function patternScale(recipe,band){
+  const ratio=ribbonHeight(recipe)/ribbonNaturalHeight(recipe);
+  switch(recipe.fill){
+    case 'fit':return [ratio,ratio];
+    case 'tile':return [1,1];
+    case 'stretch':return [recipe.length/band.width,ratio];
+    default:return [1,ratio];
+  }
+}
+
 // Each distinct chart is defined just once. The final repeat is clipped at the requested length.
 export function ribbonSvg(input){
   const p=parseRibbon(input),natural=ribbonNaturalHeight(p),height=ribbonHeight(p),ratio=height/natural;
@@ -98,8 +113,9 @@ export function ribbonSvg(input){
   let y=0;
   const rows=p.rows.map(id=>{
     const b=bandFor(id);
-    const transform=ratio===1?`translate(0 ${y})`:`translate(0 ${y}) scale(1 ${ratio})`;
-    const strip=`<g transform="${transform}"><rect width="${p.length}" height="${b.height}" fill="url(#r${id})"/></g>`;
+    const [sx,sy]=patternScale(p,b);
+    const transform=sx===1&&sy===1?`translate(0 ${y})`:`translate(0 ${y}) scale(${sx} ${sy})`;
+    const strip=`<g transform="${transform}"><rect width="${p.length/sx}" height="${b.height*ratio/sy}" fill="url(#r${id})"/></g>`;
     y+=b.height*ratio;
     return strip;
   }).join('');

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import sharp from 'sharp';
-import {bands,changeRow,insertRow,maxRows,maxLength,moveRow,parseRibbon,resizeRibbon,ribbonHeight,ribbonNaturalHeight,ribbonPreset,ribbonSvg} from '../public/experience/ribbon/model.js';
+import {patternScale,bands,changeRow,insertRow,maxRows,maxLength,moveRow,parseRibbon,resizeRibbon,ribbonHeight,ribbonNaturalHeight,ribbonPreset,ribbonSvg} from '../public/experience/ribbon/model.js';
 import {repeats} from '../public/experience/ribbon/repeats.js';
 import {packRecipe,unpackRecipe,recipeEditor} from '../public/experience/recipe-node.js';
 import {techniques,matchTechniques} from '../public/library/technique-catalog.js';
@@ -144,7 +144,9 @@ test('织带 · 极简方块界面使用无衬线中文且不引入宋体、自�
   assert.match(css,/--rb-font:[^;]*sans-serif/);
   assert.doesNotMatch(css,/input\[type=range\]|::-webkit-slider-thumb/);
   assert.doesNotMatch(js,/<svg/);
-  assert.match(js,/draggable="true"/);
+  assert.match(js,/setPointerCapture/);
+  assert.match(js,/stage\.insertion/);
+  assert.match(css,/transition:transform/);
 });
 
 test('织带 · 非整周期裁切，六层导出的红白位置和半格边饰逐行匹配图谱',async()=>{
@@ -160,6 +162,25 @@ test('织带 · 非整周期裁切，六层导出的红白位置和半格边饰�
       const actual=Array.from({length:info.width},(_,x)=>data[(y*info.width+x)*3+1]<135?'#':'.').join('');
       const repeat=row.replace(/./g,'$&$&');
       assert.equal(actual,repeat.repeat(Math.ceil(info.width/repeat.length)).slice(0,info.width),id+' 行 '+y);
+    }
+  }
+});
+
+test('织带 · 三种排布共用画布和导出比例，保存与改尺寸保留模式',async()=>{
+  const original={...ribbonPreset(),width:78};
+  assert.deepEqual(patternScale(original,bands[0]),[1,2]);
+  assert.throws(()=>parseRibbon({...original,fill:'bad'}));
+  for(const [fill,sx,sy] of [['fit',2,2],['tile',1,1],['stretch',5,2]]){
+    const p=parseRibbon({...original,fill});
+    assert.equal(unpackRecipe(packRecipe({name:'织带',payload:p})).payload.fill,fill);
+    assert.equal(resizeRibbon(p,{length:400}).fill,fill);
+    assert.deepEqual(patternScale(p,bands[0]),[sx,sy]);
+    const svg=ribbonSvg(p).replaceAll('mm','px');
+    const {data,info}=await sharp(Buffer.from(svg)).removeAlpha().raw().toBuffer({resolveWithObject:true});
+    const source=repeats[0].rows;
+    for(let y=0;y<info.height;y++)for(let x=0;x<info.width;x++){
+      const ink=source[Math.floor(y/sy/repeats[0].step)%source.length][Math.floor(x/sx)%72]==='#';
+      assert.equal(data[(y*info.width+x)*3+1]<135,ink,fill+' '+x+','+y);
     }
   }
 });

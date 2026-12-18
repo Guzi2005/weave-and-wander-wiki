@@ -21,6 +21,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
       saved=row;
     }else if(preset)recipe=ribbonPreset(preset);
   }catch(e){warning=e.message}
+  if(!saved||recipe.width===undefined)recipe.fill??='fit';
   const past=[],future=[];
   const read=()=>({recipe,index});
   const message=(text,error=false)=>{
@@ -28,7 +29,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   };
   frame(`<main class="rb-work">
     <div class="rb-view">
-      <canvas aria-label="织带预览，拖动边缘调整长宽，点击选择层"></canvas>
+      <canvas title="拖动条带排序 · 拖动边缘调整尺寸 · Shift 拖动平移" aria-label="织带预览，拖动边缘调整长宽，拖动条带排序，拖空白处平移"></canvas>
       <div class="rb-viewtools">
         <a href="${ribbonEntry}">白俄罗斯织带</a>
         <div>${button('out','缩小','−')}${button('fit','显示全部','全览')}${button('in','放大','＋')}</div>
@@ -39,13 +40,18 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
         <label class="rb-length"><span>长</span><input aria-label="长度（厘米）" type="number" min="0.1" max="${maxLength/10}" step="0.1" inputmode="decimal" required><em>cm</em></label>
         <label class="rb-width"><span>宽</span><input aria-label="宽度（厘米）" type="number" min="0.1" max="${maxLength/10}" step="0.1" inputmode="decimal" required><em>cm</em></label>
       </div>
+      <div class="rb-mode rb-fill" role="group" aria-label="纹样排布">
+        <button data-fill="fit" title="按带宽等比缩放，沿长度重复">适应</button>
+        <button data-fill="tile" title="按原尺寸重复，裁切超出部分">平铺</button>
+        <button data-fill="stretch" title="将一个纹样拉伸至整条">拉伸</button>
+      </div>
       <div class="rb-heading"><h2>拼接</h2>
         ${button('up','上移',toolIcon('ArrowUp'))}${button('down','下移',toolIcon('ArrowDown'))}${button('remove','移除',toolIcon('Trash2'))}
       </div>
       <div class="rb-stack" role="group" aria-label="从上到下，可拖动排序"></div>
       <div class="rb-heading"><h2>白俄罗斯织带</h2><a href="${ribbonEntry}" title="查看技艺条目" aria-label="查看技艺条目">${lineIcon('book-2')}</a></div>
       <div class="rb-mode">${actions.map(([k,v])=>button(k,v,v)).join('')}</div>
-      <div class="rb-samples" aria-label="织带样本，点击应用或拖入拼接">${bands.map(b=>`<button type="button" draggable="true" data-choice="${b.id}" title="拖入拼接，或点击应用"><span>${b.id}</span>${sample(b.id)}</button>`).join('')}</div>
+      <div class="rb-samples" aria-label="织带样本，点击应用或拖入拼接">${bands.map(b=>`<button type="button" draggable="false" data-choice="${b.id}" title="拖入拼接，或点击应用"><span>${b.id}</span>${sample(b.id)}</button>`).join('')}</div>
     </aside>
   </main>`);
   const length=q('.rb-length input'),width=q('.rb-width input'),stack=q('.rb-stack'),canvas=q('.rb-view canvas');
@@ -65,6 +71,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     width.value=ribbonHeight(recipe)/10;
   }
   function controls(){
+    for(const b of root.querySelectorAll('[data-fill]'))b.setAttribute('aria-pressed',String(recipe.fill===b.dataset.fill));
     control('undo').disabled=!past.length;
     control('redo').disabled=!future.length;
     control('up').disabled=index===0;
@@ -82,7 +89,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   function update(reset=false){
     syncSize();
     const focused=stack.contains(document.activeElement);
-    stack.innerHTML=recipe.rows.map((id,i)=>`<button type="button" draggable="true" data-layer-id="${i}" aria-label="第 ${i+1} 层，${id} 号" aria-pressed="${index===i}" title="拖动排序"><span>${id}</span>${sample(id)}</button>`).join('');
+    stack.innerHTML=recipe.rows.map((id,i)=>`<button type="button" draggable="false" data-layer-id="${i}" aria-label="第 ${i+1} 层，${id} 号" aria-pressed="${index===i}" title="拖动排序"><span>${id}</span>${sample(id)}</button>`).join('');
     clearDrop();
     reveal();
     if(focused&&stack.children[index])stack.children[index].focus({preventScroll:true});
@@ -154,84 +161,108 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     input.addEventListener('blur',()=>{if(editing||!input.validity.valid)finishSize()},{signal});
     input.addEventListener('keydown',e=>{if(e.key==='Enter')input.blur()},{signal});
   }
-  let drag=null,dropLine=null;
+  let drag=null,skipClick=false;
+  const work=q('.rb-work');
   function clearDrop(){
     stage.insertion(null);
-    stack.classList.remove('is-drop');
-    delete stack.dataset.drop;
-    if(dropLine){dropLine.remove();dropLine=null;}
-    for(const el of root.querySelectorAll('.is-dragging'))el.classList.remove('is-dragging');
-  }
-  function dropIndex(clientY){
-    const rows=[...stack.querySelectorAll('[data-layer-id]')];
-    let i=0;
-    for(const row of rows){
-      const rect=row.getBoundingClientRect();
-      if(clientY>rect.top+rect.height/2)i++;
+    stack.style.paddingBottom='';
+    for(const row of stack.children){
+      row.style.transform='';
+      row.style.visibility='';
     }
-    return i;
+    drag?.ghost?.remove();
+    drag?.source?.classList.remove('is-dragging');
   }
-  function showDrop(i){
-    const rows=[...stack.querySelectorAll('[data-layer-id]')];
-    if(!dropLine||!dropLine.isConnected){
-      dropLine=document.createElement('i');
-      dropLine.className='rb-drop';
-      dropLine.setAttribute('aria-hidden','true');
+  function endDrag(commit){
+    if(!drag)return;
+    const {moved,from,to,id,pointer}=drag;
+    clearDrop();drag=null;
+    if(work.hasPointerCapture(pointer))work.releasePointerCapture(pointer);
+    if(!moved)return;
+    skipClick=true;
+    setTimeout(()=>skipClick=false,0);
+    if(!commit||to==null||from===to)return;
+    try{
+      const next=from==null?insertRow(recipe,to,id):moveRow(recipe,from,to);
+      remember(read());({recipe,index}=next);mode='replace';update(from==null);
+    }catch(err){message(err.message,true)}
+  }
+  function reserve(to){
+    const step=drag.step;
+    stack.style.paddingBottom=drag.from==null&&to!=null?step+'px':'';
+    for(const [i,row] of [...stack.children].entries()){
+      const hidden=i===drag.from&&to!=null;
+      row.style.visibility=hidden?'hidden':'';
+      let slot=i;
+      if(to!=null){
+        if(i>drag.from)slot--;
+        if(slot>=to)slot++;
+      }
+      row.style.transform=hidden?'':`translateY(${(slot-i)*step}px)`;
     }
-    stack.append(dropLine);
-    const gap=parseFloat(getComputedStyle(stack).rowGap)||0;
-    let top=0;
-    if(i>=rows.length){
-      const last=rows[rows.length-1];
-      top=last?last.offsetTop+last.offsetHeight+gap/2:0;
+  }
+  work.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0||drag)return;
+    const source=e.target.closest('[data-choice],[data-layer-id]');
+    let item;
+    if(source){
+      const from=source.hasAttribute('data-layer-id')?+source.dataset.layerId:undefined;
+      item={from,id:source.dataset.choice||recipe.rows[from]};
+    }else if(e.target===canvas&&!e.shiftKey){
+      item=stage.rowAt(e.clientX,e.clientY);
+      if(item)e.stopPropagation();
+    }
+    if(!item)return;
+    const rect=source?.getBoundingClientRect();
+    drag={...item,source,pointer:e.pointerId,x:e.clientX,y:e.clientY,
+      grab:rect?(e.clientY-rect.top)/rect.height:.5,
+      step:stack.children[0].offsetHeight+parseFloat(getComputedStyle(stack).rowGap)};
+    if(!source)work.setPointerCapture(e.pointerId);
+  },{capture:true,signal});
+  window.addEventListener('pointermove',e=>{
+    if(!drag||drag.pointer!==e.pointerId)return;
+    const {clientX:x,clientY:y}=e;
+    if(!drag.moved){
+      if(Math.hypot(x-drag.x,y-drag.y)<4)return;
+      if(drag.from==null&&recipe.rows.length>=maxRows){
+        message('最多拼接 '+maxRows+' 层',true);endDrag(false);return;
+      }
+      drag.moved=true;work.setPointerCapture(e.pointerId);
+      if(drag.source){
+        const rect=drag.source.getBoundingClientRect();
+        const ghost=document.createElement('div');
+        ghost.className='rb-ghost';
+        ghost.innerHTML=sample(drag.id);
+        ghost.style.width=stack.clientWidth+'px';
+        drag.grabX=(drag.x-rect.left)/rect.width*stack.clientWidth;
+        drag.ghost=ghost;work.append(ghost);
+        drag.source.classList.add('is-dragging');
+      }
+    }
+    if(drag.ghost)drag.ghost.style.transform=`translate3d(${x-drag.grabX}px,${y-drag.grab*34}px,0)`;
+    const rect=stack.getBoundingClientRect(),board=canvas.getBoundingClientRect();
+    const count=recipe.rows.length-(drag.from==null?0:1);
+    if(x>=board.left&&x<=board.right&&y>=board.top&&y<=board.bottom){
+      drag.to=stage.insertion(drag,y);
+    }else if(drag.source&&x>=rect.left-6&&x<=rect.right+6&&y>=rect.top-10&&y<=rect.bottom+12){
+      stage.insertion(null);
+      if(y<rect.top+12)stack.scrollTop-=6;
+      if(y>rect.bottom-12)stack.scrollTop+=6;
+      const center=y-rect.top+stack.scrollTop+(drag.from==null?0:(.5-drag.grab)*34);
+      drag.to=Math.max(0,Math.min(count,drag.from==null?Math.round(center/drag.step):Math.floor(center/drag.step)));
     }else{
-      top=rows[i].offsetTop-gap/2;
+      stage.insertion(null);drag.to=null;
     }
-    dropLine.style.top=Math.max(0,top-1)+'px';
-    stack.dataset.drop=String(i);
-    stack.classList.add('is-drop');
-  }
-  root.addEventListener('dragstart',e=>{
-    const b=e.target.closest('button[data-choice],button[data-layer-id]');
-    if(!b||b.disabled)return;
-    const from=b.dataset.layerId;
-    drag=from!==undefined?{source:'layer',from:+from,id:recipe.rows[+from]}:{source:'sample',id:b.dataset.choice};
-    b.classList.add('is-dragging');
-    if(e.dataTransfer){
-      e.dataTransfer.setData('text/plain',drag.source==='sample'?'ribbon-sample:'+drag.id:'ribbon-row:'+drag.from);
-      e.dataTransfer.effectAllowed=drag.source==='layer'?'move':'copy';
-    }
+    reserve(drag.to);
   },{signal});
-  root.addEventListener('dragend',()=>{drag=null;clearDrop()},{signal});
-  for(const target of [canvas,stack]){
-    const position=y=>target===canvas?stage.insertion(y):dropIndex(y);
-    target.addEventListener('dragover',e=>{
-      if(!drag)return;
-      if(drag.source==='sample'&&recipe.rows.length>=maxRows)return;
-      e.preventDefault();
-      if(e.dataTransfer)e.dataTransfer.dropEffect=drag.source==='layer'?'move':'copy';
-      showDrop(position(e.clientY));
-    },{signal});
-    target.addEventListener('dragleave',e=>{if(!target.contains(e.relatedTarget))clearDrop()},{signal});
-    target.addEventListener('drop',e=>{
-      if(!drag)return;
-      e.preventDefault();
-      const source=drag,to=position(e.clientY);
-      drag=null;clearDrop();
-      try{
-        if(source.source==='sample'){
-          if(recipe.rows.length>=maxRows)throw Error('最多拼接 '+maxRows+' 层');
-          const next=insertRow(recipe,to,source.id);
-          remember(read());({recipe,index}=next);mode='replace';update(true);
-        }else{
-          const final=to>source.from?to-1:to;
-          if(final===source.from)return;
-          const next=moveRow(recipe,source.from,final);
-          remember(read());({recipe,index}=next);mode='replace';update(true);
-        }
-      }catch(err){message(err.message,true)}
-    },{signal});
-  }
+  window.addEventListener('pointerup',e=>{
+    if(!drag||drag.pointer!==e.pointerId)return;
+    const item=drag;
+    endDrag(true);
+    if(!item.source&&!item.moved)select(item.from);
+  },{signal});
+  for(const type of ['pointercancel','blur'])window.addEventListener(type,()=>endDrag(false),{signal});
+  signal.addEventListener('abort',()=>{drag?.ghost?.remove();drag=null},{once:true});
   function save(){
     nameDrawing(root,signal,saved?.name||'白俄罗斯织带 '+recipe.rows.join('·').slice(0,88),name=>{
       saved=shelf.put({id:saved?.name===name?saved.id:undefined,name,kind:'drawing',payload:parseRibbon(recipe)});
@@ -242,7 +273,12 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   root.addEventListener('click',e=>{
     const b=e.target.closest('button');
     if(!b||b.disabled)return;
-    const {rb,choice,layerId}=b.dataset;
+    if(skipClick)return;
+    const {rb,choice,layerId,fill}=b.dataset;
+    if(fill){
+      if(recipe.fill!==fill){remember(read());recipe={...recipe,fill};controls();stage.draw()}
+      return;
+    }
     if(layerId!==undefined)return select(+layerId);
     if(actions.some(([k])=>k===rb)){mode=rb;controls();return}
     if(choice||['up','down','remove'].includes(rb)){
@@ -257,6 +293,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     if(rb==='export')download((saved?.name||'白俄罗斯织带')+'.svg',ribbonSvg(recipe),'image/svg+xml');
   },{signal});
   window.addEventListener('keydown',e=>{
+    if(drag){if(e.key==='Escape')endDrag(false);return}
     if(!(e.metaKey||e.ctrlKey)||root.querySelector('dialog[open]'))return;
     const k=e.key.toLowerCase();
     if(k==='s'){e.preventDefault();length.blur();width.blur();save()}

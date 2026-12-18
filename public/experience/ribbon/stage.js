@@ -1,4 +1,4 @@
-import {thread,cloth,bands,bandFor,ribbonHeight,ribbonNaturalHeight,resizeRibbon,maxLength} from './model.js';
+import {thread,cloth,bands,bandFor,ribbonHeight,ribbonNaturalHeight,resizeRibbon,maxLength,patternScale} from './model.js';
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const cm=n=>Number((n/10).toFixed(1))+' cm';
@@ -6,7 +6,7 @@ const sameSize=(a,b)=>a.length===b.length&&ribbonHeight(a)===ribbonHeight(b);
 const cursorFor=edges=>{
   if(!edges)return '';
   const x=edges.left||edges.right,y=edges.top||edges.bottom;
-  if(x&&y)return (edges.left&&edges.top)||(edges.right&&edges.bottom)?'nwse-resize':'nesw-resize';
+  if(x&&y)return 'crosshair';
   return x?'ew-resize':'ns-resize';
 };
 
@@ -17,7 +17,9 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   const font=()=>style.fontFamily||'sans-serif';
   const paths=new Map(bands.map(b=>[b.id,new Path2D(b.path)]));
   const tiles=new Map();
-  let marker=null;
+  let sort=null;
+  const positions=new Map();
+  const motion=matchMedia('(prefers-reduced-motion: no-preference)');
   let zoom=0,auto=true,dx=0,dy=0,slackX=0,slackY=0,raf=0,view,drag;
   function repeat(b,s){
     const size=clamp(Math.ceil(s*2),2,20);
@@ -34,7 +36,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   }
   function edgesAt(x,y){
     if(!view)return null;
-    const {left,top,width,tall}=view,hit=10;
+    const {left,top,width,tall}=view,hit=Math.min(9,Math.max(3,tall/5));
     if(x<left-hit||x>left+width+hit||y<top-hit||y>top+tall+hit)return null;
     const onLeft=Math.abs(x-left)<=hit&&y>=top-hit&&y<=top+tall+hit;
     const onRight=Math.abs(x-(left+width))<=hit&&y>=top-hit&&y<=top+tall+hit;
@@ -90,23 +92,48 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     ctx.fillStyle=color('ink-soft');ctx.textAlign='right';
     if(left+width<=w)ctx.fillText(cm(length),Math.max(x1,left+42),base-13);
     ctx.save();ctx.beginPath();ctx.rect(0,39,w,h-72);ctx.clip();
+    function strip(id,y,rowHeight,active){
+      if(y+rowHeight<0||y>h)return;
+      const b=bandFor(id),[sx,sy]=patternScale(recipe,b);
+      const tile=repeat(b,scale*r*Math.max(sx,sy));
+      const period=scale*b.width*sx;
+      tile.pattern.setTransform(new DOMMatrix().translate(left%period,y).scale(scale*sx/tile.size,scale*sy/tile.size));
+      ctx.fillStyle=tile.pattern;
+      ctx.fillRect(x0,Math.round(y*r)/r,x1-x0,(Math.round((y+rowHeight)*r)-Math.round(y*r))/r);
+      if(active&&rows.length>1){
+        ctx.fillStyle=color('indigo');
+        const mid=y+rowHeight/2;
+        ctx.beginPath();ctx.moveTo(x0-4,mid);ctx.lineTo(x0-11,mid-5);ctx.lineTo(x0-11,mid+5);ctx.fill();
+      }
+    }
+    const order=rows.map((id,i)=>({id,i}));
+    if(sort){
+      if(sort.from!=null)order.splice(sort.from,1);
+      order.splice(sort.to,0,{id:sort.id,gap:true});
+    }
     let y=top;
-    const k=ratio;
-    for(const [i,id] of rows.entries()){
-      const b=bandFor(id),rowHeight=b.height*k*scale;
-      if(y+rowHeight>0&&y<h){
-        const tile=repeat(b,scale*r);
-        const period=scale*b.width;
-        tile.pattern.setTransform(new DOMMatrix().translate(left%period,y).scale(scale/tile.size,scale*k/tile.size));
-        ctx.fillStyle=tile.pattern;
-        ctx.fillRect(x0,Math.round(y*r)/r,x1-x0,(Math.round((y+rowHeight)*r)-Math.round(y*r))/r);
-        if(i===index&&rows.length>1){
-          ctx.fillStyle=color('indigo');
-          const mid=y+rowHeight/2;
-          ctx.beginPath();ctx.moveTo(x0-4,mid);ctx.lineTo(x0-11,mid-5);ctx.lineTo(x0-11,mid+5);ctx.fill();
-        }
+    for(const {i,id,gap} of order){
+      const rowHeight=bandFor(id).height*ratio*scale;
+      if(gap){
+        ctx.save();ctx.fillStyle=color('indigo');ctx.globalAlpha=.13;
+        ctx.fillRect(x0,y,x1-x0,rowHeight);
+        ctx.restore();
+      }else{
+        const previous=positions.get(i)??y;
+        const moving=sort&&motion.matches&&Math.abs(previous-y)>.5;
+        const at=moving?previous+(y-previous)*.32:y;
+        positions.set(i,at);
+        strip(id,at,rowHeight,!sort&&i===index);
+        if(moving)draw();
       }
       y+=rowHeight;
+    }
+    if(sort?.floating){
+      const height=bandFor(sort.id).height*ratio*scale;
+      ctx.save();ctx.globalAlpha=.9;
+      strip(sort.id,sort.y,height,false);
+      ctx.strokeStyle=color('indigo');ctx.strokeRect(x0,sort.y,x1-x0,height);
+      ctx.restore();
     }
     ctx.restore();
     ctx.strokeStyle=color('indigo');ctx.fillStyle=color('indigo');
@@ -116,14 +143,12 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     ctx.strokeRect(left+.5,top+.5,Math.max(0,width-1),Math.max(0,tall-1));
     if(width>0&&tall>0){
       const s=4;
+      if(width>42)for(const y of [top,top+tall])ctx.fillRect(left+width/2-10,y-3,20,6);
+      if(tall>42)for(const x of [left,left+width])ctx.fillRect(x-3,top+tall/2-10,6,20);
       for(const [hx,hy] of [[left,top],[left+width,top],[left,top+tall],[left+width,top+tall]])
         ctx.fillRect(hx-s,hy-s,s*2,s*2);
     }
     ctx.restore();
-    if(marker!==null){
-      ctx.fillStyle=color('indigo');
-      ctx.fillRect(x0,marker-2,x1-x0,4);
-    }
     ctx.fillStyle=color('ink-soft');ctx.textAlign='center';
     ctx.fillText('长 '+cm(length)+' · 宽 '+cm(height),w/2,end);
   }
@@ -141,6 +166,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   }
   canvas.addEventListener('wheel',e=>{
     e.preventDefault();
+    if(drag||sort)return;
     magnify(Math.exp(-clamp(e.deltaY,-120,120)*.003),e.offsetX,e.offsetY);
   },{signal,passive:false});
   canvas.addEventListener('pointerdown',e=>{
@@ -164,6 +190,12 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     if(!e.isPrimary)return;
     if(drag.type==='edge'){
       if(Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)<3)return;
+      // At a corner lock to the dominant axis once, until pointer release.
+      const e0=drag.edges;
+      if((e0.left||e0.right)&&(e0.top||e0.bottom)){
+        drag.edges=Math.abs(e.offsetX-drag.x)>=Math.abs(e.offsetY-drag.y)
+          ?{left:e0.left,right:e0.right}:{top:e0.top,bottom:e0.bottom};
+      }
       auto=false;zoom=view.scale;
       drag={...drag,type:'resize',scale:view.scale,startRecipe:drag.recipe,
         base:{left:view.left,top:view.top,width:view.width,tall:view.tall,w:view.w,h:view.h},
@@ -177,7 +209,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
       else if(edges.left)length=clamp(start.length-Math.round(px/scale),1,maxLength);
       if(edges.bottom)width=clamp(Math.round(width+py/scale),1,maxLength);
       else if(edges.top)width=clamp(Math.round(width-py/scale),1,maxLength);
-      const next=resizeRibbon(start,{length,width});
+      const next=resizeRibbon(start,edges.left||edges.right?{length}:{width});
       if(sameSize(next,drag.last))return;
       drag.last=next;drag.changed=true;
       const targetW=next.length*scale,targetH=ribbonHeight(next)*scale;
@@ -239,17 +271,33 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   const observer=new ResizeObserver(()=>draw(true));
   observer.observe(canvas);
   signal.addEventListener('abort',()=>{observer.disconnect();cancelAnimationFrame(raf)},{once:true});
-  function insertion(clientY){
-    if(clientY==null||!view){marker=null;draw();return}
-    const y=clientY-canvas.getBoundingClientRect().top;
+  function rowAt(clientX,clientY){
+    if(!view||read().recipe.rows.length<2)return;
+    const rect=canvas.getBoundingClientRect(),x=clientX-rect.left,y=clientY-rect.top;
+    if(edgesAt(x,y)||x<view.left||x>view.left+view.width||y<view.top)return;
     const {recipe}=read(),factor=view.tall/ribbonNaturalHeight(recipe);
-    let i=0;marker=view.top;
-    for(const id of recipe.rows){
-      const h=bandFor(id).height*factor;
-      if(y<marker+h/2)break;
-      marker+=h;i++;
+    let top=view.top;
+    for(const [from,id] of recipe.rows.entries()){
+      const size=bandFor(id).height*factor;
+      if(y<top+size)return {from,id,offset:y-top};
+      top+=size;
     }
-    draw();return i;
   }
-  return {draw,magnify,insertion,fit(){auto=false;zoom=dx=dy=slackX=slackY=0;draw()}};
+  function insertion(item,clientY){
+    if(!item||!view){sort=null;draw();return}
+    const {recipe}=read(),factor=view.tall/ribbonNaturalHeight(recipe);
+    const size=bandFor(item.id).height*factor;
+    const y=clientY-canvas.getBoundingClientRect().top-(item.offset??size/2);
+    let to=0,top=view.top;
+    // Compare the dragged leading edge against the centres of the remaining strips.
+    for(const [i,id] of recipe.rows.entries()){
+      if(i===item.from)continue;
+      const h=bandFor(id).height*factor;
+      if(y+(item.offset==null?size/2:0)<top+h/2)break;
+      top+=h;to++;
+    }
+    sort={id:item.id,from:item.from,to,y,floating:item.offset!=null};
+    draw();return to;
+  }
+  return {draw,magnify,rowAt,insertion,fit(){auto=false;zoom=dx=dy=slackX=slackY=0;draw()}};
 }

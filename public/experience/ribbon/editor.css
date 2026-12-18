@@ -53,9 +53,7 @@
 .rb-samples button span{display:block}
 .rb-samples button img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;object-position:left center}
 .xp[data-app=ribbon] .rb-stack button[aria-pressed=true],.xp[data-app=ribbon] .rb-samples button[aria-pressed=true]{border-color:var(--indigo)}
-.rb-drop{position:absolute;left:0;right:0;height:2px;background:var(--indigo);pointer-events:none;z-index:2}
 .rb-stack button.is-dragging,.rb-samples button.is-dragging{opacity:.4}
-.rb-stack.is-drop{background:color-mix(in srgb,var(--indigo) 4%,transparent)}
 .xp[data-app=ribbon] .rb-actions [data-rb=save]:focus-visible{outline:2px solid var(--paper);outline-offset:-4px}
 .xp[data-app=ribbon] .xp-status,.xp[data-app=ribbon] .xp-drawing-name{background:var(--paper);color:var(--ink);border:0;border-radius:0;font-family:var(--rb-font)}
 .xp[data-app=ribbon] .xp-status.is-error{color:var(--rust)}
@@ -86,3 +84,11 @@
   .rb-work{grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:100%}
   .rb-samples{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+.rb-fill{margin-top:6px}
+.rb-stack,.rb-samples{touch-action:none}
+.rb-stack button{transition:transform .14s ease-out}
+.rb-ghost{position:fixed;top:0;left:0;z-index:30;pointer-events:none;height:34px;padding:4px;background:var(--paper);border:1px solid var(--indigo);box-shadow:0 3px 10px #0002}
+.rb-ghost img{width:100%;height:24px;display:block;object-fit:cover;object-position:left}
+.rb-work:has(.rb-ghost){cursor:grabbing}
+@media(prefers-reduced-motion:reduce){.rb-stack button{transition:none}}
