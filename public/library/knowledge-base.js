@@ -1,6 +1,6 @@
 import {culturalGroups} from './cultural-groups.js';
 import {regionCover} from './region-cover.js';
-import {branchFacts,localBranchesHTML} from './ethnic-branches.js';
+import {ethnicBranches,branchFacts,localBranchesHTML} from './ethnic-branches.js';
 import {buryatSources} from './buryat-presets.js';
 import {readPageJSON} from './read-page-json.js';
 import {chinaDivisionArticle} from './china-prefectures.js';
@@ -119,7 +119,16 @@ export function renderKnowledgeArticle(id,knowledge){
   }
   if(id==='ethnic-index'){
     const indexSource={sources:[{id:'index',title:'中华民族各民族',url:'https://www.neac.gov.cn/seac/ztzl/zgmzjs/index.shtml',publisher:'国家民族事务委员会',accessed:'2026-11-12'}],fieldSources:{}};
-    return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],'民族索引')}<div class="rm-eyebrow">Ethnic group index</div><h1>民族索引</h1><p class="rm-lead">查阅民族文化与服饰，沿相关词条继续探索。</p><label class="rm-catalog-label">查找民族<input type="search" class="rm-ethnic-catalog-search rm-search" placeholder="例如：土家族、苗族、汉族"></label><div class="rm-han-overview">${catalogEntry(knowledge.ethnicMap.get('ethnic-01'))}</div><h2 class="rm-catalog-heading">少数民族</h2><div class="rm-ethnic-catalog">${knowledge.ethnicities.filter(row=>row.id!=='ethnic-01').map(catalogEntry).join('')}</div><h2 class="rm-catalog-heading">族群</h2><div class="rm-ethnic-catalog">${culturalGroups.map(g=>`<a class="rm-ethnic-entry" data-name="${g.name} ${g.aliases.join(' ')}" href="${g.href}">${g.name}<span aria-hidden="true">→</span></a>`).join('')}</div>${references(indexSource)}`;
+    return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['中国地域索引',tagHref('china')],'民族索引')}<div class="rm-eyebrow">Ethnic group index</div><h1>民族索引</h1><p class="rm-lead">查阅民族文化与服饰，沿相关词条继续探索。</p><label class="rm-catalog-label">查找民族<input type="search" class="rm-ethnic-catalog-search rm-search" placeholder="例如：土家族、苗族、汉族"></label><div class="rm-han-overview">${catalogEntry(knowledge.ethnicMap.get('ethnic-01'))}</div><h2 class="rm-catalog-heading">少数民族</h2><div class="rm-ethnic-catalog">${knowledge.ethnicities.filter(row=>row.id!=='ethnic-01').map(catalogEntry).join('')}</div><h2 class="rm-catalog-heading">地方支系</h2><div class="rm-ethnic-catalog">${ethnicBranches.map(catalogEntry).join('')}</div><h2 class="rm-catalog-heading">族群</h2><div class="rm-ethnic-catalog">${culturalGroups.map(g=>`<a class="rm-ethnic-entry" data-name="${g.name} ${g.aliases.join(' ')}" href="${g.href}">${g.name}<span aria-hidden="true">→</span></a>`).join('')}</div>${references(indexSource)}`;
+  }
+  if(id==='ethnic-huayao'){
+    return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['瑶族','#/ethnic/ethnic-13'],'花瑶')}
+      ${regionCover('china','花瑶')}${branchFacts(id)}
+      ${section('地域与服饰',`<p>花瑶是瑶族的一个支系，聚居在湖南雪峰山东北麓。隆回县北部的虎形山瑶族乡、小沙江镇、大水田乡和麻塘山乡都有花瑶聚居，邻近的溆浦县也流传着花瑶挑花。</p>
+      <p>花瑶女子在筒裙上挑绣纹样。她们沿着土布的经纬数纱下针，用一组组细小的纹样填出较大的图形。</p>
+      <p>地图标出名录所载两县所属的市，市界不代表聚居边界。</p>`,'ethnic-huayao:clothing')}
+      <section class="rm-knowledge-section"><h2>国家级非遗项目</h2>
+      <a href="#/research/techniques/china/13995">花瑶挑花 · 湖南省隆回县</a> · <a href="#/research/techniques/china/13997">花瑶挑花 · 湖南省溆浦县</a></section>`;
   }
   if(id==='ethnic-buryat'){
     return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['蒙古族','#/ethnic/ethnic-02'],'布里亚特蒙古族')}

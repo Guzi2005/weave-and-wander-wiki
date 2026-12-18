@@ -38,6 +38,15 @@ const chinaNames={
   1143:'侗族',1144:'东乡族',1156:'维吾尔族',1170:'乌孜别克族',1176:'京族',
   1177:'佤族',1229:'瑶族',1235:'彝族',1249:'黎族',1250:'白族'
 };
+// Only match an explicit domestic category. A branch never inherits the parent polygon.
+export function ethnicGregId(name){
+  const match=Object.entries(chinaNames).find(([,zh])=>zh===name);
+  return match?Number(match[0]):undefined;
+}
+export function singleGroupRows(rows,groupId){
+  if(groupId==null)return rows;
+  return rows.filter(([ids])=>ids.includes(groupId)).map(([,d])=>[[groupId],d]);
+}
 const groupNames=(id,code)=>{
   const [native,zh]=catalog.groups[id];
   return [native,code==='156'?chinaNames[id]||zh:zh];

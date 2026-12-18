@@ -46,6 +46,10 @@ export function tagChinaCatalog(catalog){
       labels[p.id]=p.name;
       return p.id;
     });
+    if(['13995','13997'].includes(row.id)){
+      row.ethnicIds.push('ethnic-huayao');
+      labels['ethnic-huayao']='花瑶';
+    }
     if(evidence[row.id])row.ethnicSource=evidence[row.id];
     const ids=new Set(row.provinceIds);
     for(const province of row.provinceIds){

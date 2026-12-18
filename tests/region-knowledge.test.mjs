@@ -110,3 +110,29 @@ test('布里亚特蒙古族与凉山彝族复用地方支系入口和所属民�
     assert.ok(!branch.includes('穿戴与影像'));
   }
 });
+test('花瑶作为瑶族支系关联隆回、溆浦非遗项目，独立于民族词表',()=>{
+  const page=renderKnowledgeArticle('ethnic-huayao',knowledge);
+  assert.match(renderKnowledgeArticle('ethnic-13',knowledge),/#\/ethnic\/ethnic-huayao/);
+  assert.match(page,/data-ai-section="ethnic-huayao:clothing"/);
+  assert.match(page,/ethnic-13">瑶族/);
+  const catalog=JSON.parse(readFileSync(new URL('../ich/china-catalog.json',base)));
+  const projects=catalog.entries.filter(r=>r.ethnicIds.includes('ethnic-huayao'));
+  assert.deepEqual(projects.map(p=>p.id),['13995','13997']);
+  for(const p of projects)assert.ok(page.includes('#/research/techniques/china/'+p.id));
+});
+
+test('仅显示当前族群的历史图斑，混居区保留，缺少对应类别时使用分布记录',async()=>{
+  const {ethnicGregId,singleGroupRows}=await import('../public/library/greg.js');
+  const rows=JSON.parse(readFileSync(new URL('../greg/030.json',base)))['156'];
+  const unmatched=[];
+  for(const e of data.ethnicities){
+    const id=ethnicGregId(e.name);
+    if(!id){unmatched.push(e.name);assert.ok(e.distribution.length);continue;}
+    const filtered=singleGroupRows(rows,id);
+    assert.ok(filtered.length>0&&filtered.length<rows.length);
+    assert.ok(filtered.every(([ids])=>ids.length===1&&ids[0]===id));
+  }
+  assert.deepEqual(unmatched.sort(),['普米族','俄罗斯族','门巴族','基诺族'].sort());
+  assert.equal(ethnicGregId('花瑶'),undefined);
+  assert.deepEqual(singleGroupRows([[[275,1229],'a'],[[275],'b']],1229),[[[1229],'a']]);
+});

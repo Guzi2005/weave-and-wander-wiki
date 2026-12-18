@@ -7,6 +7,7 @@ import {series,stamps,clothing} from './stamps/catalog.js';
 import {patternDirectories,directoryCover,groupPatterns} from './pattern-directories.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
 import {recordHref,archiveCode,geography} from './geography.js';
+import {ethnicBranches} from './ethnic-branches.js';
 import {worldPeoples} from './world-peoples.js';
 import {readPageJSON} from './read-page-json.js';
 import {withResearchPresets} from './research-presets.js';
@@ -141,7 +142,7 @@ export function loadSiteIndex() {
       });
     }
     for(const g of culturalGroups)items.push({group:'地域与民族',title:g.name,sub:'族群',href:g.href,cover:'',wanderBucket:'region',rich:true,search:fold([g.name,...g.aliases,'族群'].join(' '))});
-    for (const e of [...(knowledge.ethnicities||[]),...worldPeoples]) {
+    for (const e of [...(knowledge.ethnicities||[]),...worldPeoples,...ethnicBranches]) {
       items.push({
         group: '地域与民族',
         title: e.name,

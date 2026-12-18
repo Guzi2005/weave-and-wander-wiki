@@ -1,5 +1,7 @@
 import {chinaDivisions,chinaDivision} from './china-prefectures.js';
 import {geography} from './geography.js';
+import {ethnicBranches} from './ethnic-branches.js';
+import {ethnicGregId} from './greg.js';
 import {peopleById} from './world-peoples.js';
 import {areaTechniques,divisionArticle,domesticDirectory} from './area-techniques.js';
 import {mountDivisionMap} from './sichuan-divisions.js';
@@ -138,8 +140,12 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     try{
       const {mountAtlasMap}=await import('./atlas-map-view.js');
       if(destroyed||revision!==selectionRevision)return;
+      const ethnic=knowledge?.ethnicMap.get(current);
+      const cities=ethnicBranches.find(b=>b.id===current)?.cities;
+      const group=current==='ethnic-ainu'?18:ethnicGregId(ethnic?.name);
       const map=await mountAtlasMap(slot,{
-        country,cover:true,distributionRegions:knowledge?.ethnicMap.get(current)?.distribution.map(edge=>edge.region),
+        country,cover:true,distributionRegions:cities||ethnic?.distribution.map(edge=>edge.region),
+        distributionGroup:group,cityProvince:(cities?cities[0].slice(0,2)+'0000':undefined),
         lithuaniaLayer:query.get('layer')||(country==='lithuania'?'ethnic':''),
         onCountry:(_,layer)=>{
           if(destroyed||revision!==selectionRevision)return;
@@ -167,7 +173,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     const revision=++selectionRevision,previous=current;
     coverMap?.destroy();coverMap=null;
     const isCountry=/^world-\d{3}$/.test(id);
-    $('.rm-shell').classList.toggle('has-region-cover',isCountry||!!knowledge?.ethnicMap.has(id));
+    $('.rm-shell').classList.toggle('has-region-cover',isCountry||!!knowledge?.ethnicMap.has(id)||peopleById.has(id)||ethnicBranches.some(b=>b.id===id&&b.cities));
     $('.rm-shell').classList.toggle('is-contribution-page',id==='contribute');
     $('.rm-shell').classList.toggle('is-pattern-page',id==='assets'||id.startsWith('asset:')||id.startsWith('culture:'));
     current=id;

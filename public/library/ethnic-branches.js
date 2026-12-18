@@ -1,6 +1,7 @@
 import {liangshanId} from './liangshan-regions.js';
 
 export const ethnicBranches=[
+  {id:'ethnic-huayao',name:'花瑶',parent:'ethnic-13',parentName:'瑶族',cities:['430500','431200']},
   {id:liangshanId,name:'凉山彝族',parent:'ethnic-07',parentName:'彝族'},
   {id:'ethnic-buryat',name:'布里亚特蒙古族',parent:'ethnic-02',parentName:'蒙古族',collection:'buryat'}
 ];

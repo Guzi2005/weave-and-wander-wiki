@@ -194,7 +194,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
   if(people){
     const cards=records.filter(record=>record.ethnicities?.includes(id)).map(recordCard);
     return breadcrumbHTML(['地图','#/atlas'],[people.country,'#/region/'+people.region],people.name)
-      +`<h1>${esc(people.name)}</h1><p lang="en">${esc(people.native)}</p>`
+      +regionCover('japan',esc(people.name),`<p lang="en">${esc(people.native)}</p>`)
       +regionSection(id,'objects','相关馆藏',regionCardGrid(cards));
   }
   if(id.startsWith('world-continent-')){
