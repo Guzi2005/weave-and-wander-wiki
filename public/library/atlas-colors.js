@@ -65,11 +65,11 @@ export function overviewColor(id){
   return Object.hasOwn(slots,id)?tint(...divisionTint(id,0)):'#faf9ef';
 }
 
-export function relatedColor([ink,strength],index){
+export function relatedColor([ink,strength],index,depth=1){
   // Keep sibling variation inside the parent's colour family.
   const offsets=[0,14,-12,7,-18,19,-6,10,-15];
-  const center=Math.max(72,Math.min(80,strength-15));
-  return tint(jitter(ink,index,9*spread),center+offsets[index%9]+[0,1,-1][Math.floor(index/9)%3]);
+  const center=strength*.76**depth;
+  return tint(jitter(ink,index,9*spread),Math.round(center*(1+(offsets[index%9]+[0,1,-1][Math.floor(index/9)%3])/200)*10)/10);
 }
 
 // Compare the visible parent with the usable map, excluding the cover legend.

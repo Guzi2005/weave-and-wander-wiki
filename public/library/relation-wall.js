@@ -442,6 +442,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
         b.classList.add('kg-word');
         n.region=!!region;
         b.classList.add(region?'kg-place':n.kind==='ethnic'?'kg-people':'kg-directory');
+        if(region?.level!=null)b.dataset.placeLevel=region.level;
         if(region?.ethnographic)b.classList.add('kg-ethnographic');
         if(region?.shape){
           n.hasShape=true;

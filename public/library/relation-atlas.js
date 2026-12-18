@@ -7,6 +7,7 @@ import russia from './russia-ethnography.geo.json' with {type:'json'};
 import belarus from './belarus-ethnography.geo.json' with {type:'json'};
 import {regions as dressRegions} from './estonian-regions.js';
 import {adminCountries,divisionHref} from './adm1.js';
+import {divisions} from './technique-catalog.js';
 import {chinaChildren} from './china-prefectures.js';
 import {sichuanChildren} from './sichuan-divisions.js';
 import {guizhouChildren,townsIn} from './guizhou-divisions.js';
@@ -35,7 +36,7 @@ export function atlasTree(graph,directory,entry){
     return children.length?branch(key,title,children,href,'region'):entry(href,title,null,'region');
   }
   function chinaUnit({id,name}){
-    const rows=[...chinaChildren(id),...sichuanChildren(id),...guizhouChildren(id),...townsIn(id)];
+    const rows=[...chinaChildren(id),...sichuanChildren(id),...guizhouChildren(id),...townsIn(id),...divisions.filter(r=>r.local&&r.parent===id)];
     const children=[...new Map(rows.map(r=>[r.id,r])).values()].map(chinaUnit);
     return place('cn-'+id,name,'#/region/'+id,children);
   }

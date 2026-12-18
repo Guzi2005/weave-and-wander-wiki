@@ -837,7 +837,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       const parentTint=related?divisionTint(branch.parent.dataset.region,base.paths.indexOf(branch.parent)):null;
       level.paths.forEach((path,index)=>{
         const color=level===base?tint(...divisionTint(path.dataset.region,index)):
-          related?relatedColor(parentTint,index):'#d5eae2';
+          related?relatedColor(parentTint,index,level.rank-base.rank):'#d5eae2';
         const muted=recorded&&level===levels[0]&&!recorded.has(path.dataset.region);
         if(muted){path.removeAttribute('tabindex');path.removeAttribute('role');path.style.pointerEvents='none';}
         path.style.setProperty('--area-fill',muted?'#e0e7e4':recorded?'#73b9aa':color);

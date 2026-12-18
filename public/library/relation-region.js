@@ -5,6 +5,9 @@ import {adminCountries} from './adm1.js';
 import {geography,geographicId,recordHref} from './geography.js';
 import {loadEthnoRegions} from './ethno-regions.js';
 import {loadLithuaniaLayer} from './lithuania-map.js';
+import {chinaDivision} from './china-prefectures.js';
+import {sichuanDivision} from './sichuan-divisions.js';
+import {guizhouDivision} from './guizhou-divisions.js';
 import {geometryPath} from './region-map.js';
 
 const kinds=new Set(['region','division','ethnoRegion','ichCountry','worldMap']);
@@ -54,6 +57,28 @@ async function featurePath(source,key,id){
   const feature=(await source).features.find(f=>String(f.properties[key])===id);
   return feature?regionGlyph(id,feature.geometry):'';
 }
+// County and prefecture boundaries are stored under their parent, not
+// necessarily the first four digits (directly administered counties).
+function chinaLayer(id){
+  if(/^\d{2}0000$/.test(id))return 'china';
+  if(id==='610622')return 'yanchuan';
+  const row=chinaDivision(id)||sichuanDivision(id)||guizhouDivision(id);
+  if(!row)return;
+  const folder=({'51':'sichuan','52':'guizhou'})[id.slice(0,2)]||'china-divisions';
+  return folder+'/'+row.parent;
+}
+function administrativeLevel(id,type,reference){
+  if(/^\d{9}$/.test(id))return 4;
+  if(/^\d{6}$/.test(id)||chinaDivision(id)){
+    if(/^\d{2}0000$/.test(id))return 1;
+    const unit=chinaDivision(id);
+    if(unit)return unit.level==='city'?2:3;
+    return id.endsWith('00')?2:3;
+  }
+  if(/^world-392-\d+$/.test(id))return id.length>12?2:1;
+  if(type==='adm1'||reference)return 1;
+  if(/^world-\d{3}$/.test(id)&&!type||id==='#/regions')return 0;
+}
 async function worldPath(country){
   const {loadAtlasWorld}=await import('./atlas-map-view.js');
   const {countries}=await loadAtlasWorld();
@@ -102,11 +127,12 @@ export function regionInfo(node,title){
   }else if(id==='ethno'){
     key='ethno:'+type;
     shape=async()=>outline((await loadEthnoRegions()).units.filter(u=>u.tags.includes(type)).map(u=>u.geometry));
-  }else if(/^\d{6}$/.test(id)){
+  }else if(/^\d{6}$/.test(id)||chinaDivision(id)){
     shape=async()=>{
-      const unit=(await loadEthnoRegions()).units.find(u=>u.adcode===id);
-      if(unit)return regionGlyph(id,unit.geometry);
-      return featurePath(layer('china'),'adcode',id);
+      const file=chinaLayer(id);
+      if(file)return featurePath(layer(file),'adcode',id);
+      const unit=(await loadEthnoRegions()).units.find(u=>String(u.adcode)===id);
+      return unit?regionGlyph(id,unit.geometry):'';
     };
   }else if(code==='440'&&['adm1','ethno'].includes(type)){
     local=[geography(key)?.county?.nativeName];
@@ -121,5 +147,5 @@ export function regionInfo(node,title){
   }
   const lines=[main,english||names.en[key],names.native[key],...local,parts?.[2],...(node.alternateNames||[])];
   const ethnographic=node.regionLevel!=='macro'&&(node.kind==='ethnoRegion'||id==='ethno'||type==='ethno');
-  return {lines:[...new Set(lines.filter(Boolean))],shape,reference,ethnographic};
+  return {lines:[...new Set(lines.filter(Boolean))],shape,reference,ethnographic,level:country?0:administrativeLevel(id,type,reference)};
 }
