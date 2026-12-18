@@ -314,13 +314,25 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     recipe=next;name=row.name;id=local?row.id:null;selected=chain(recipe).plane.id;
     wire=null;source=false;pending=null;past.length=future.length=0;
   }
+  function startStamp(key){
+      const payload=packedPreset(),[stamp,pose,tile,out]=payload.nodes;
+      stamp.kind=key;delete stamp.detail;
+      pose.size=90;tile.rule='p1';tile.aspect=100;tile.period=190;
+      Object.assign(out.scope.color,{palette:['#fffaf2','#d90b20','#173862','#d8aa56','#332932']});
+      out.scope.fabric.kind='linen';
+      load({payload,name:stamps[stamp.kind].name},false);
+      tab='motif';selected=stamp.id;
+  }
   try{
-    const shared=new URLSearchParams(location.hash.split('?')[1]).get('recipe');
+    const query=new URLSearchParams(location.hash.split('?')[1]);
+    const shared=query.get('recipe');
     if(shared)load(decodeShared(shared),false);
     else if(drawing){
       const row=shelf.list().find(r=>r.id===drawing);
       if(!row)throw Error('找不到该配方');
       load(row,true);
+    }else if(Object.hasOwn(stamps,query.get('stamp'))){
+      startStamp(query.get('stamp'));
     }else if(preset&&Number.isInteger(+preset)&&titles[+preset]){
       load({name:titles[+preset],payload:patternPreset(+preset)},false);
       if(recipe.nodes.some(a=>a.part!==undefined||a.catIndex!==undefined))tab='nodes';
@@ -842,13 +854,8 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     }
     if(action.local){load(saved().find(r=>r.id===action.local),true);historyRoute();tab='rules';return render(true)}
     if(action.startStamp){
-      const payload=packedPreset(),[stamp,pose,tile,out]=payload.nodes;
-      stamp.kind=action.startStamp;delete stamp.detail;
-      pose.size=90;tile.rule='p1';tile.aspect=100;tile.period=190;
-      Object.assign(out.scope.color,{palette:['#fffaf2','#d90b20','#173862','#d8aa56','#332932']});
-      out.scope.fabric.kind='linen';
-      load({payload,name:stamps[stamp.kind].name},false);
-      historyRoute();tab='motif';selected=stamp.id;return render(true);
+      startStamp(action.startStamp);
+      historyRoute();return render(true);
     }
     if(action.preset!==undefined){
       load({payload:patternPreset(+action.preset),name:titles[+action.preset]},false);

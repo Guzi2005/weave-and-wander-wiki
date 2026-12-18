@@ -1,0 +1,157 @@
+import {belarusAlbum,belarusPlates,plateSources} from './belarus-plates.js';
+import {patternDirectories,patternDirectory,groupPatterns,directoryCover} from './pattern-directories.js';
+import {breadcrumbHTML} from './breadcrumb.js';
+import {blackSilkDirectory,mountBlackSilkDirectory} from './black-silk.js';
+
+export const treeKey='pattern-catalog:folders';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const href=id=>id?'#/asset/'+encodeURIComponent(id):'#/assets?type=motifs';
+const custom=id=>typeof id==='string'&&/^motif-dir-[a-f0-9-]{36}$/.test(id);
+const plus='/library/icons/tabler/plus.svg';
+
+export function readFolders(row){
+  if(!row)return [];
+  const [[,key,data]]=JSON.parse(row.changes),rows=JSON.parse(data);
+  if(key!=='folders'||!Array.isArray(rows))throw Error('分类版本无效');
+  const ids=new Set();
+  for(const r of rows){
+    if(!custom(r.id)||ids.has(r.id)||typeof r.title!=='string'||!r.title.trim()||r.title.length>60||
+       typeof r.parent!=='string'||!Array.isArray(r.members)||!r.members.every(id=>typeof id==='string'))throw Error('分类数据无效');
+    ids.add(r.id);
+  }
+  return rows;
+}
+
+// Original catalogue entries stay intact. Only the placement of entries
+// and the added folders are stored in the versioned administrative record.
+export function patternTree(items,folders=[]){
+  const nodes=new Map();
+  function add(item,parent='',folder=false){
+    nodes.set(item.id,{...item,parent,folder,kind:'motifs',children:[]});
+  }
+  add(belarusAlbum,'',true);
+  belarusPlates.forEach(p=>add(p,belarusAlbum.id));
+  const jp=items.filter(i=>i.record?.blackSilk);
+  if(jp.length){
+    add({id:'jp-kamon',title:'日本家纹',cover:'/assets/patterns/sakura/14.png'},'',true);
+    jp.forEach(i=>add(i,'jp-kamon'));
+  }
+  for(const dir of patternDirectories){
+    const cover=directoryCover(dir,items,i=>i.record,i=>i.cover);
+    if(!cover)continue;
+    add({...dir,cover},'',true);
+    const {groups,loose}=groupPatterns(dir,items,i=>i.record);
+    for(const {group,cover,members} of groups){
+      add({id:group.id,title:group.title,section:group.section,cover:cover.cover,bookId:dir.bookId,bookTitle:dir.bookTitle},dir.id,true);
+      members.forEach(i=>add(i,group.id));
+    }
+    loose.forEach(i=>add(i,dir.id));
+  }
+  for(const i of items)if(!patternDirectory(i.record)&&!i.record?.blackSilk&&i.record?.source?.site_id!=='black-silk')add(i);
+  for(const f of folders)add({id:f.id,title:f.title,editable:true},f.parent,true);
+  for(const f of folders)for(const id of f.members){
+    const n=nodes.get(id);
+    if(n&&!n.editable)n.parent=f.id;
+  }
+  const roots=[];
+  for(const n of nodes.values()){
+    if(n.parent&&!nodes.get(n.parent)?.folder)n.parent='';
+    const seen=new Set([n.id]);
+    for(let p=nodes.get(n.parent);p;p=nodes.get(p.parent)){
+      if(seen.has(p.id))throw Error('分类不能包含自身');
+      seen.add(p.id);
+    }
+    (nodes.get(n.parent)?.children||roots).push(n);
+  }
+  function cover(n){
+    if(!n.folder)return 1;
+    n.count=n.children.reduce((sum,item)=>sum+cover(item),0);
+    n.cover||=n.children.find(i=>i.cover)?.cover||'/library/icons/tabler/category.svg';
+    return n.count;
+  }
+  roots.forEach(cover);
+  return {nodes,roots};
+}
+
+function source(){
+  return `<section class="by-source" data-ai-section="by-ornaments:provenance"><h2>图版出处</h2>
+    <p>SYMBAL.BY 在《<span lang="be">${belarusAlbum.native}</span>》中列出这十六个题名，注明取自 Shuma 纹样库。Shuma 于 2014 年与民族志研究者合作发布该库。这些名字对应这套当代图版，同一图形在其他织物上可能另有解释。</p>
+    <p>图形沿用剪贴编辑器的数字图章，细线与原印图略有差异。题名依图版顺序译为中文。写有「Belarus with Love」的版面设计者尚未核实。</p>
+    <ol>${plateSources.map(([name,url])=>`<li><a href="${url}" target="_blank" rel="noopener noreferrer">${name}</a></li>`).join('')}</ol></section>`;
+}
+
+export function patternBrowser({sections=[],canEditTags=false},card){
+  const row=sections.find(r=>r.id===treeKey);
+  let folders=[],error='',tree,here;
+  try{folders=readFolders(row)}catch(e){error=e.message}
+  const children=id=>id?tree.nodes.get(id).children:tree.roots;
+  function path(node){
+    const list=[['服饰图鉴','#/assets'],['纹样',href('')]];
+    for(let p=tree.nodes.get(node.parent);p;p=tree.nodes.get(p.parent))list.splice(2,0,[p.title,href(p.id)]);
+    return list;
+  }
+  function crumbs(node){
+    return breadcrumbHTML(...path(node),node.title);
+  }
+  function render(slug,items){
+    try{tree=patternTree(items,folders)}catch(e){tree=patternTree(items);error=e.message}
+    slug=patternDirectories.find(d=>d.legacyId===slug)?.id||slug;
+    const current=tree.nodes.get(slug);
+    if(slug&&!current?.folder&&!current?.stamp)return null;
+    here=slug;
+    if(current?.stamp){
+      const p=current;
+      return `${crumbs(p)}<article class="by-plate"><h1>${p.title} <span lang="be">${p.native}</span></h1>
+        <img width="720" height="720" src="${p.cover}" alt="${p.title}">
+        <p><a href="${href(belarusAlbum.id)}">${belarusAlbum.title}</a> · 图 ${p.number} / 16 · 剪贴旧名「${p.alias}」</p>
+        <p><a href="#/experience/sansheng?stamp=${p.stamp}">在三生万物中使用</a> · <a href="${plateSources[0][1]}" target="_blank" rel="noopener noreferrer">核对原题</a></p>
+        <nav>${[p.number-2,p.number].map((i,k)=>belarusPlates[i]?`<a href="${href(belarusPlates[i].id)}">${k?'下一图':'上一图'} · ${belarusPlates[i].title}</a>`:'').join('')}</nav></article>`;
+    }
+    const groups=children(slug).filter(n=>n.folder),loose=children(slug).filter(n=>!n.folder);
+    const by=slug===belarusAlbum.id;
+    const admin=canEditTags&&!error;
+    const add=admin?`<button type="button" class="ap-card ap-kind-motifs pt-add" data-create-folder><span class="ap-card-image"><img src="${plus}" alt=""></span><span class="ap-card-caption">新建分类</span></button>`:'';
+    let nav='';
+    const sections=[...new Set(groups.map(g=>g.section||''))];
+    if(!sections.length&&add)sections.push('');
+    sections.forEach((section,i)=>{
+      const links=groups.filter(g=>(g.section||'')===section).map(g=>card(g)).join('');
+      const list=`<nav class="ap-pattern-directories" aria-label="${section||'纹样分类'}">${links}${i===sections.length-1?add:''}</nav>`;
+      nav+=section?`<section class="ap-pattern-section" data-ai-section="${slug}:${section==='服饰部位'?'parts':'motifs'}"><h2>${section}</h2>${list}</section>`:list;
+    });
+    const head=current?`${crumbs(current)}<h1>${esc(current.title)}</h1>`:'';
+    const note=by?`<p class="ap-directory-source"><span lang="be">${current.native}</span> · 16 图 · <a href="#/region/world-112">白俄罗斯</a></p>`:
+      current?.bookId?`<p class="ap-directory-source">${current.count} 条纹样 · 来源 <a href="${href(current.bookId)}">《${esc(current.bookTitle)}》</a></p>`:'';
+    const edit=admin&&current?.editable?'<button type="button" class="btn btn-quiet" data-edit-folder>编辑分类</button>':'';
+    const search=by?'<input class="pt-find" type="search" aria-label="检索纹样" placeholder="中文名、白俄罗斯语或剪贴旧名">':'';
+    const grid=loose.length&&slug!=='jp-kamon'?`<div class="${loose.every(n=>n.stamp)?'by-grid':'lr-masonry'} ap-filter-results">${loose.map(n=>n.stamp?`<a class="ap-card ap-kind-motifs" href="${href(n.id)}"><div class="ap-card-image"><img src="${n.cover}" alt=""></div><div class="ap-card-caption"><span>${n.title}</span><span lang="be">${n.native}</span></div></a>`:card(n)).join('')}</div>`:'';
+    return head+note+`<div data-pattern-browser>${error&&canEditTags?'<p role="alert">分类读取失败，已暂停编辑</p>':''}${edit}${nav}${search}${grid}
+      ${by?source():slug==='jp-kamon'?blackSilkDirectory():''}</div>`;
+  }
+  function mount(root,signal){
+    const ui=root.querySelector('[data-pattern-browser]');
+    if(!ui)return;
+    if(here==='jp-kamon')mountBlackSilkDirectory(ui,children(here).filter(n=>!n.folder).map(n=>n.record));
+    const search=ui.querySelector('.pt-find');
+    if(search){
+      const list=ui.querySelector('.by-grid')||document.createElement('div');
+      if(!list.isConnected){list.className='by-grid';search.after(list)}
+      const original=list.innerHTML;
+      search.oninput=()=>{
+        const query=search.value.trim().toLowerCase().replaceAll("'","’");
+        const hits=belarusPlates.filter(p=>[p.title,p.native,p.alias,p.stamp].some(s=>s.toLowerCase().includes(query)));
+        list.innerHTML=query?hits.map(p=>card({...p,title:p.title+' · '+p.native})).join('')||'<p role="status">未找到相符的纹样</p>':original;
+      };
+    }
+    for(const button of ui.querySelectorAll('[data-create-folder],[data-edit-folder]')){
+      button.onclick=async()=>{const {editFolder}=await import('./pattern-folder-editor.js');if(!signal.aborted)editFolder(ui,tree,folders,here,button.hasAttribute('data-edit-folder'),row?.revision||0,signal)};
+    }
+  }
+  function placement(id,items){
+    if(!folders.length||error)return null;
+    try{tree=patternTree(items,folders)}catch{return null}
+    const node=tree.nodes.get(id);
+    return node?.parent?path(node):null;
+  }
+  return {render,mount,placement};
+}

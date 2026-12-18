@@ -8,11 +8,12 @@ import {bookShelfRows,isChineseEdition} from './book-index.js';
 import {bookMetadata} from './book-metadata.js';
 import {bookKeywords} from './book-subjects.js';
 import {kamonVariantCode} from './pattern-code.js';
-import {patternDirectories,patternDirectory,directoryCover,patternGroup,patternGroups,groupPatterns} from './pattern-directories.js';
+import {patternDirectory,patternGroup} from './pattern-directories.js';
+import {patternBrowser} from './pattern-tree.js';
 import {institutionReference} from './institution-reference.js';
 import {geography,geographicId,recordHref,archiveCode} from './geography.js';
 import {peopleById} from './world-peoples.js';
-import {blackSilkDirectory,mountBlackSilkDirectory,kamonImageHref,kamonDirectoryHref,blackSilkPlate,selectedKamonVariant,kamonTags} from './black-silk.js';
+import {kamonImageHref,kamonDirectoryHref,blackSilkPlate,selectedKamonVariant,kamonTags} from './black-silk.js';
 import {catalogText,indexNativeNames,languageRun} from './catalog-type.js';
 import {additionalNames,namedTitle,referenceUrl,webReference} from './web-reference.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
@@ -221,7 +222,8 @@ const indexPresets=list=>{
 const withPreset=(item,preset)=>({...item,id:preset.id,title:preset.title,cover:preset.cover,
   asset:preset.asset,entry:preset.entry,record:preset.record,lhasaOutfit:preset.lhasaOutfit,
   presetHost:item.id,presetId:preset.id});
-export function createAssetPreview(data){
+export function createAssetPreview(data,options={}){
+  const patterns=patternBrowser(options,card);
   for(const record of data.records)indexNativeNames(record.names);
   const websites=new Map(withResearchPresets(data.researchResources).filter(row=>['websites','institutions'].includes(row.kind)).map(site=>[site.id,site]));
   let items=createAssetItems(data),byId=indexItems(items),presetHosts=indexPresets(items);
@@ -266,19 +268,7 @@ export function createAssetPreview(data){
       <input type="search" aria-label="搜索节点样式" placeholder="搜索样式、原名或分类">
       <select aria-label="按分类浏览"><option value="">全部分类</option>${filtered.filter(item=>item.children?.length).map(item=>`<option value="${escape(item.id)}">${escape(item.title)}</option>`).join('')}</select>
       </div><div class="ap-card-grid ap-filter-results" data-node-results>${nodeResults()}</div>`;
-    if(filter==='motifs'){
-      const groups=[];
-      if(filtered.some(item=>item.record?.blackSilk)){
-        groups.push({id:'jp-kamon',kind:'motifs',title:'日本家纹',cover:'/assets/patterns/sakura/14.png'});
-      }
-      for(const directory of patternDirectories){
-        const cover=directoryCover(directory,filtered,item=>item.record,item=>item.cover);
-        if(cover)groups.push({...directory,kind:'motifs',cover});
-      }
-      const others=filtered.filter(item=>!patternDirectory(item.record)&&item.record?.source?.site_id!=='black-silk');
-      return `<nav class="ap-pattern-directories" aria-label="纹样总目">${groups.map(card).join('')}</nav>
-        ${others.length?`<div class="lr-masonry ap-filter-results">${others.map(card).join('')}</div>`:''}`;
-    }
+    if(filter==='motifs')return patterns.render('',filtered);
     if(filter==='colors')return `<div class="lr-masonry ap-filter-results">
       <a class="ap-card ap-kind-colors" href="#/asset/color-spectrum">
         <div class="ap-card-image">${image('/library/color-spectrum/qunqing.png','IrisVista 国色光谱 · 群青','width="1837" height="988"')}</div>
@@ -720,7 +710,11 @@ export function createAssetPreview(data){
     const variant=selectedKamonVariant(kamon,params);
     const geo=geography(item.record?.id);
     const directory=patternDirectory(item.record);
-    if(directory){
+    const placement=item.kind==='motifs'&&patterns.placement(item.id,items.filter(n=>n.kind==='motifs'&&!n.group));
+    if(placement){
+      path.splice(0,path.length,...placement);
+      if(variant)path.push([item.title,assetHref(item.id)]);
+    }else if(directory){
       path.splice(0,path.length,['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],[directory.title,assetHref(directory.id)]);
       const group=patternGroup(item.record);
       if(group)path.push([group.title,assetHref(group.id)]);
@@ -858,35 +852,9 @@ export function createAssetPreview(data){
           <div class="iv-hint">滚轮旋转浏览 · 拖拽自由探索 · 点击转转盘</div>
         </dialog>`;
     }
-    const group=patternGroups.find(g=>g.id===slug);
-    const directory=group?.parent||patternDirectories.find(d=>d.id===slug||d.legacyId===slug);
-    if(directory){
-      current=null;
-      const children=items.filter(item=>item.kind==='motifs'&&patternDirectory(item.record)===directory);
-      const {groups,loose}=groupPatterns(directory,children,item=>item.record);
-      const crumbs=[['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs']];
-      if(group)crumbs.push([directory.title,assetHref(directory.id)]);
-      const title=group?.title||directory.title;
-      const members=group?groups.find(row=>row.group===group)?.members||[]:children;
-      const list=group?members:groups.length?[]:loose;
-      let navigation='';
-      if(!group&&groups.length){
-        for(const [section,key] of [['服饰部位','parts'],['纹义','motifs']]){
-          const cards=groups.filter(row=>row.group.section===section).map(row=>card({
-            id:row.group.id,kind:'motifs',title:row.group.title,cover:row.cover.cover,count:row.members.length
-          }));
-          if(key==='parts')cards.push(...loose.map(card));
-          if(cards.length)navigation+=`<section class="ap-pattern-section" data-ai-section="${directory.id}:${key}"><h2>${section}</h2><nav class="ap-pattern-directories" aria-label="${section}">${cards.join('')}</nav></section>`;
-        }
-      }
-      return `${breadcrumbHTML(...crumbs,title)}
-        <h1>${escape(title)}</h1>
-        <p class="ap-directory-source">${members.length} 条纹样 · 来源 <a href="${assetHref(directory.bookId)}">《${escape(directory.bookTitle)}》</a></p>
-        ${navigation}${list.length?`<div class="lr-masonry ap-filter-results">${list.map(card).join('')}</div>`:''}`;
-    }
-    if(slug==='jp-kamon'){
-      current=null;
-      return `${breadcrumbHTML(['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],'日本家纹')}<h1>日本家纹</h1>${blackSilkDirectory()}`;
+    if(slug==='jp-kamon'||/^(by-ornament|motif-dir-|WW-PAT-)/.test(slug)){
+      const page=patterns.render(slug,items.filter(item=>item.kind==='motifs'&&!item.group));
+      if(page!==null){current=null;return page}
     }
     current=byId.get(slug)||byId.get('images-'+slug);
     // 旧配方直链落到宿主模型页，并按直链选中对应预设；?preset= 走同一条路。
@@ -1020,7 +988,7 @@ export function createAssetPreview(data){
       }).catch(()=>{if(!signal.aborted)root.querySelector('h1').textContent='国色光谱加载失败，请刷新重试';});
       return;
     }
-    if(root.querySelector('.kamon-directory')){mountBlackSilkDirectory(root,data.records);return;}
+    if(root.querySelector('[data-pattern-browser]')){events=new AbortController();patterns.mount(root,events.signal);return;}
     if(imageView){events=new AbortController();imageView.mount(root,events.signal);return;}
     const skirtRow=root.querySelector('[href="#/asset/node-skirts"] .ap-card-image');
     if(skirtRow){
