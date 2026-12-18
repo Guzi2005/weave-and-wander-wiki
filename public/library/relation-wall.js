@@ -63,12 +63,13 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     const wash=svg('path',{d:path});
     wash.style.fill=sectorColor(sector);
     washes.append(wash);
-    const annotate=pitch&&(sector.concentric||hub===root)?annotateSector(svg,names,sector,root,pitch,sectorColor(sector)):null;
+    const rib=!!pitch&&(sector.concentric||hub===root);
+    const annotate=rib?annotateSector(svg,names,sector,root,pitch,sectorColor(sector)):null;
     const tip={r:0,mag:1};
     for(const n of members)shared.set(n,sector);
     const reach=subordinate(label)?sector.inner+Math.min(12,(outer-sector.inner)*.2):outer;
     const [dx,dy]=point(reach,sector.ribAngle??(sector.concentric?start+sector.span/2:start));
-    return {from:inward?tip:hub,to:inward?hub:tip,label,sector,tip,dx,dy,wash,annotate,initialAngle:start};
+    return {from:inward?tip:hub,to:inward?hub:tip,label,sector,tip,dx,dy,wash,rib,annotate,initialAngle:start};
   });
   const links=[...ribs,...bounds.links.filter(e=>!e.contact&&!e.orbit)].map(e=>{
     const member=shared.get(e.from)?.hub===e.to?e.from:shared.get(e.to)?.hub===e.from?e.to:null;
@@ -77,6 +78,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   });
   function createLink(e){
     const g=svg('g'),arrow=svg('path'),text=svg('text');
+    if(e.rib){g.classList.add("kg-rib");text.style.color=sectorColor(e.sector)}
     text.textContent=e.label.length>8?e.label.slice(0,7)+'…':e.label;
     const curved=fan&&e.tree;
     const shaft=svg(curved?'path':'line',{stroke:'currentColor'});
@@ -180,7 +182,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     }
     const k=1/scale();
     const labels=[],lines=[];
-    for(const {from:a,to:b,shaft,dashed,arrow,g,text,member,sector,tip:endpoint,dx,dy,wash,annotate,initialAngle,curved} of links){
+    for(const {from:a,to:b,shaft,dashed,arrow,g,text,member,sector,tip:endpoint,dx,dy,wash,rib,annotate,initialAngle,curved} of links){
       if(!g)continue;
       if(member&&active!==member){g.style.visibility='hidden';continue}
       if(sector){
@@ -225,19 +227,25 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       shaft.setAttribute('stroke-width',trunk?3.6*t:2*t);
       if(dashed)shaft.setAttribute('stroke-dasharray',3*k+' '+2*k);
       arrow.setAttribute('d',hot?`M${l-tip} ${-wing}L${l} 0L${l-tip} ${wing}Z`:'');
-      if(!hot)continue;
+      if(!hot&&!rib)continue;
       const verb=text.textContent;
       if(!verb)continue;
       const half=5*Math.min(verb.length,8)*k;
       let best=Infinity,h,side;
-      for(const sign of [u<0?1:-1,u<0?-1:1])for(const t of [.5,.34,.66]){
-        const s=7*k*sign,along=(l-tip)*t;
+      const inset=Math.min(l/2,half+9*k);
+      const outward=sector?.inward?inset:l-inset;
+      const positions=rib?[outward,(outward+l/2)/2,l/2]:[.5,.34,.66].map(t=>(l-tip)*t);
+      const sideSign=u<0?1:-1;
+      for(const offset of rib?[7,-7,15,-15,23,-23]:[7,-7])for(const along of positions){
+        const s=offset*k*sideSign;
         const X=x+u*along-v*s,Y=y+v*along+u*s;
-        let cost=Math.abs(t-.5);
+        let cost=Math.abs(along-positions[0])/l+(Math.abs(offset)-7)*.04;
         for(const p of labels)if(Math.abs(X-p.x)<p.w+half&&Math.abs(Y-p.y)<14*k)cost+=10;
         for(const q of nodes){
           const w=q.textWidth/2||q.r*.88,h=q.textHeight/2||q.r*.88;
-          if(Math.abs(X-q.px-(q.shift||0))<w+half*Math.abs(u)+5*k&&Math.abs(Y-q.py)<h+half*Math.abs(v)+5*k)cost+=6;
+          const overlapX=w*q.mag+half*Math.abs(u)+6*k-Math.abs(X-q.px-(q.shift||0));
+          const overlapY=h*q.mag+half*Math.abs(v)+6*k-Math.abs(Y-q.py);
+          if(overlapX>0&&overlapY>0)cost+=6+Math.min(overlapX,overlapY)/k;
         }
         if(cost<best){h=along;side=s;best=cost}
       }

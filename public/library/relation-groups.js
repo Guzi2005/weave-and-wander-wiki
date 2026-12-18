@@ -39,7 +39,7 @@ export function groupArcs(sector,root,pitch){
       if(i<slots.length&&names[i]===names[i-1])continue;
       const to=i===slots.length?span:(slots[i-1].offset+slots[i].offset)/2;
       const sub=names[i-1];
-      if(sub&&sub!==title)arcs.push({title:sub,start:start+from,span:to-from,r:outer-12,level:1,inner,outer});
+      if(sub&&sub!==title)arcs.push({title:sub,start:start+from,span:to-from,r:outer-22,level:1,inner,outer});
       from=to;
     }
   }
@@ -58,22 +58,22 @@ export function arcPath({r,start,span},turn=0,vertical=false){
 
 let pathId=0;
 export function annotateSector(svg,layer,sector,root,pitch,color){
-  const arcs=groupArcs(sector,root,pitch);
+  const arcs=groupArcs(sector,root,pitch).filter(a=>a.level===1);
   if(!arcs.length)return;
   const group=svg('g');
   group.style.color=color;
   layer.append(group);
   let labelsIndex=0;
   const labels=arcs.map(arc=>{
-    const {title,level,r,span}=arc;
+    const {title,r,span}=arc;
     const id='kg-arc-'+(++pathId);
     const path=svg('path',{id,fill:'none'});
-    const text=svg('text',{'text-anchor':'middle',dy:'.34em'});
+    const text=svg('text',{'text-anchor':'middle',dy:'0'});
     const name=svg('textPath',{href:'#'+id,startOffset:'50%'});
     name.textContent=title;
     text.append(name);
-    const mark=svg('path',{fill:'none',class:level?'kg-sub-arc':'kg-main-arc'});
-    if(level){
+    const mark=svg('path',{fill:'none',class:'kg-sub-arc'});
+    {
       const tint=svg('path',{class:'kg-group-tint',stroke:'currentColor',fill:'none',
         'stroke-width':arc.outer-arc.inner-10,opacity:labelsIndex%2?'.025':'.075',
         d:arcPath({...arc,r:(arc.inner+arc.outer)/2,start:arc.start+.008,span:arc.span-.016})});
@@ -82,7 +82,7 @@ export function annotateSector(svg,layer,sector,root,pitch,color){
     }
     group.append(path,mark,text);
     const trim=Math.min(.12*span,6/r);
-    mark.setAttribute('d',arcPath({...arc,start:arc.start+trim,span:span-2*trim}));
+    mark.setAttribute('d',arcPath({...arc,r:arc.outer-4,start:arc.start+trim,span:span-2*trim}));
     return {arc,path,text};
   });
   let priorScale,priorTurn;
@@ -94,9 +94,9 @@ export function annotateSector(svg,layer,sector,root,pitch,color){
       path.setAttribute('d',arcPath(arc,turn,vertical));
       const mid=arc.start+arc.span/2+turn;
       text.setAttribute('rotate',vertical?String(-90-Math.atan(Math.tan(mid))*180/Math.PI):'0');
-      const size=Math.min(arc.level?21:23,(arc.level?12:14)/scale);
+      const size=10/scale;
       text.style.fontSize=size+'px';
-      text.style.display=arc.span*arc.r<size*(arc.title.length+1.4)||size*scale<8?'none':'';
+      text.style.display=arc.span*arc.r<size*(arc.title.length+1.4)?'none':'';
     }
     priorTurn=turn;priorScale=scale;
   };

@@ -46,8 +46,8 @@
 .kg-arrows g{transition:opacity .15s}
 
 .kg-arrows path,.kg-arrows text{fill:currentColor}
-.kg-arrows g:not(.hot) text{display:none}
-.kg-arrows text{font:10px "Microsoft YaHei","PingFang SC",sans-serif;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--paper);stroke-width:2px}
+.kg-arrows g:not(.hot,.kg-rib) text,.kg-hide-groups .kg-arrows .kg-rib:not(.hot) text{display:none}
+.kg-arrows text,.kg-groups text{font:10px "Microsoft YaHei","PingFang SC",sans-serif;text-anchor:middle;dominant-baseline:central;stroke:none}
 .kg-arrows .hot{color:var(--sage)}
 
 .kg-caption{position:absolute;z-index:5;pointer-events:none;width:max-content;max-width:16em;text-align:center;background:linear-gradient(transparent,color-mix(in srgb,var(--paper) 65%,transparent),transparent);padding:5px 12px;font-size:12px;line-height:1.35;opacity:0;transform:translate(-50%,calc(-50% + 9px)) scale(var(--label-scale,1));transition:opacity .18s,transform .18s}
@@ -194,6 +194,5 @@
 
 .kg-plane .kg-groups{position:absolute;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:0}
 .kg-plane.kg-hide-groups .kg-groups,.kg-settings label[hidden]{display:none!important}
-.kg-groups path.kg-main-arc,.kg-groups path.kg-sub-arc{stroke:currentColor;stroke-width:1.6;stroke-linecap:round;opacity:.78}
-.kg-groups path.kg-sub-arc{stroke-width:3;opacity:.6}
-.kg-groups text{fill:color-mix(in srgb,currentColor 60%,#171f24);stroke:var(--paper,#faf9f3);stroke-width:.38em;stroke-linejoin:round;paint-order:stroke;letter-spacing:.08em;font-family:var(--sans);font-weight:600}
+.kg-groups path.kg-sub-arc{stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.kg-groups text,.kg-arrows .kg-rib text{fill:color-mix(in srgb,currentColor 60%,#171f24)}
