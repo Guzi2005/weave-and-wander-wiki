@@ -1,5 +1,7 @@
 // Run with Node from the Wiki root after importing the rigged game export.
 // Retain the mannequin, bind matrices, facial animation and locomotion clips.
+import {GLTFLoader} from '../public/vendor/three/addons/loaders/GLTFLoader.js';
+import {raisedSleeves} from './ukrainian-lift.mjs';
 import {drapeLinen} from './ukrainian-linen.mjs';
 import * as T from '../public/vendor/three/build/three.module.js';
 import {parseGLB,writeGLB,extractSubModel} from './glb-parts.mjs';
@@ -305,7 +307,10 @@ make('UkrStockings',grid=>{
 
 // Repack only referenced views so repeated builds never accumulate old meshes.
 // Use the live wardrobe body with the ensemble's existing animation channels.
-function fitProfile(){
+import {attachSmoothUnderbody} from '../public/library/garment-patterns-model.js';
+import {skinStaticArmMeshesToHost} from '../public/library/umbrella-hold.js';
+
+async function fitProfile(){
   const {json:profile,bin:bytes}=parseGLB('public/experience/profile-granddaughter.glb');
   const find=(d,name)=>d.nodes.find(n=>n.name===name);
   const host=profile.skins[0].joints.map(i=>profile.nodes[i].name);
@@ -316,9 +321,48 @@ function fitProfile(){
     const {bufferView,...meta}=a;
     return attribute(bytes.subarray(start,start+view.byteLength),a.type,a.componentType,a.count,meta);
   }
-  for(const name of ['Neck','Mitten','Mitten2']){
+  for(const name of host.slice(bones.length)){
+    const joint=doc.nodes.push({...find(profile,name)})-1;
+    find(doc,'Spine').children.push(joint);
+    doc.skins[0].joints.push(joint);
+  }
+  doc.skins[0].inverseBindMatrices=copy(profile.skins[0].inverseBindMatrices);
+  const parent=doc.nodes.find(n=>n.children?.includes(doc.nodes.indexOf(find(doc,'Neck'))));
+  function bodyMesh(name){
+    let node=find(doc,name);
+    if(!node){
+      node={name,skin:0};
+      parent.children.push(doc.nodes.push(node)-1);
+    }
+    const primitive={material:doc.meshes[find(doc,'Neck').mesh].primitives[0].material};
+    node.mesh=doc.meshes.push({name,primitives:[primitive]})-1;
+    return primitive;
+  }
+  const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(readFileSync('public/experience/profile-granddaughter.glb')).buffer,'');
+  const underbody=attachSmoothUnderbody(scene);
+  skinStaticArmMeshesToHost(underbody,scene);
+  for(const {name,geometry:g} of underbody.children){
+    const dest=bodyMesh(name);
+    g.computeBoundingBox();
+    const a=g.attributes,count=a.position.count;
+    const joints=a.skinIndex?.array??new Uint16Array(count*4);
+    const weights=a.skinWeight?.array??new Float32Array(count*4);
+    if(!a.skinIndex)for(let i=0;i<count;i++){
+      joints[4*i]=host.indexOf('Hips');joints[4*i+1]=host.indexOf('Spine');
+      weights[4*i+1]=smooth(a.position.getY(i),1.14,1.52);
+      weights[4*i]=1-weights[4*i+1];
+    }
+    dest.attributes={
+      POSITION:attribute(a.position.array,'VEC3',5126,count,{min:g.boundingBox.min.toArray(),max:g.boundingBox.max.toArray()}),
+      NORMAL:attribute(a.normal.array,'VEC3',5126,count),
+      JOINTS_0:attribute(joints,'VEC4',5123,count),
+      WEIGHTS_0:attribute(weights,'VEC4',5126,count)
+    };
+    dest.indices=attribute(new Uint32Array(g.index.array),'SCALAR',5125,g.index.count);
+  }
+  for(const name of ['Neck','Mitten','Mitten2','PreviewThigh','PreviewThigh2']){
     const src=profile.meshes[find(profile,name).mesh].primitives[0];
-    const dest=doc.meshes[find(doc,name).mesh].primitives[0];
+    const dest=name.startsWith('Preview')?bodyMesh(name):doc.meshes[find(doc,name).mesh].primitives[0];
     dest.attributes=Object.fromEntries(Object.entries(src.attributes).map(([k,id])=>[k,copy(id)]));
     dest.indices=copy(src.indices);
   }
@@ -335,10 +379,21 @@ function fitProfile(){
     a.min[1]=a.max[1]=height;
   }
 }
-fitProfile();
+await fitProfile();
 const tmp=mkdtempSync(join(tmpdir(),'ukr-rig-'));
 const source=join(tmp,'model.glb');
 try{
+  doc.buffers[0].byteLength=offset;
+  writeGLB(source,doc,Buffer.concat(chunks));
+  const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(readFileSync(source)).buffer,'');
+  const lifts=raisedSleeves(scene,linenDraft);
+  for(const [i,values] of lifts.entries()){
+    const delta=new T.Float32BufferAttribute(values,3);
+    const box=new T.Box3().setFromBufferAttribute(delta);
+    shirt.primitives[0].targets.push({POSITION:attribute(delta.array,'VEC3',5126,delta.count,{min:box.min.toArray(),max:box.max.toArray()})});
+    shirt.weights.push(0);
+    shirt.extras.targetNames.push(i?'LiftR':'LiftL');
+  }
   doc.buffers[0].byteLength=offset;
   writeGLB(source,doc,Buffer.concat(chunks));
   const all=doc.nodes.filter(n=>n.mesh!==undefined).map(n=>n.name);
@@ -348,7 +403,7 @@ try{
   })){
     if(process.argv.includes('--shirt')&&!['ensemble','undershirt_001'].includes(id))continue;
     if(id==='undershirt_001'){
-      shirt.weights=[1];
+      shirt.weights[0]=1;
       bow.weights=[1];
       writeGLB(source,doc,Buffer.concat(chunks));
     }

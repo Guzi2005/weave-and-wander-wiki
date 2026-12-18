@@ -1,3 +1,4 @@
+import {armSectionAt} from '../public/library/garment-patterns-model.js';
 import {Group,MathUtils,Vector3} from '../public/vendor/three/build/three.module.js';
 import {sewnCloth} from '../public/library/sewn-cloth.js';
 
@@ -119,6 +120,18 @@ export function drapeLinen({sleeveWidth=60,gussetLeg=15}={}){
     }
   }
   settle(belted,.196,.148);
+  // Recheck the filtered surface against the same forearm profile as the mannequin.
+  for(const {sleeve,sign} of arms)for(const id of new Set(sleeve.ids)){
+    for(const state of [samples,belted]){
+      const p=state[id];
+      if(p.y>1.67||points[id].fixed)continue;
+      const [,x,z,rx,rz]=armSectionAt(p.y);
+      const dx=p.x-sign*x,dz=p.z-z;
+      const margin=.008+.014*smoothstep(p.y,1.25,1.32);
+      const r=Math.hypot(dx/(rx+margin),dz/(rz+margin));
+      if(r>0&&r<1){p.x+=dx*(1/r-1);p.z+=dz*(1/r-1)}
+    }
+  }
   const vertices=[],indices=[];
   function emit(piece,flip,describe){
     const idx=piece.mesh.geometry.index.array;

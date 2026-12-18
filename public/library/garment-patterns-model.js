@@ -420,7 +420,7 @@ const ARM_PROFILE = [
 ];
 
 // Interpolate the arm centreline + radii at height y (clamped to the profile range).
-function armSectionAt(y) {
+export function armSectionAt(y) {
   const rows = ARM_PROFILE;
   if (y >= rows[0][0]) return rows[0];
   if (y <= rows[rows.length - 1][0]) return rows[rows.length - 1];

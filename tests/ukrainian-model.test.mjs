@@ -24,7 +24,8 @@ test('乌克兰套装、分件共用四处流苏和收褶袖，保留动作及�
     assert.equal(Math.min(...ys)>1.22,name.includes('Short'));
   }
   for(const name of ['UkrShirt','UkrCuffs','UkrNeckBow'])assert.deepEqual(points(ensemble,name),points(shirt,name));
-  assert.equal(ensemble.json.skins[0].joints.length,22);
+  const names=j=>j.skins[0].joints.map(i=>j.nodes[i].name);
+  assert.deepEqual(names(ensemble.json),names(parseGLB('public/experience/profile-granddaughter.glb').json));
   assert.deepEqual(ensemble.json.animations.map(a=>a.name),['idle','sewing','walk']);
   for(const a of ensemble.json.accessors.filter(a=>a.sparse)){
     for(const source of [a.sparse.indices,a.sparse.values])assert.ok(ensemble.json.bufferViews[source.bufferView]);
@@ -143,7 +144,7 @@ test('套装与拆件可独立解算，腰带定位，带动三层下摆并复�
 
 test('长衬衫使用现行素体肩颈和一体手掌，保留两种状态的袖口锚点',()=>{
   const profile=parseGLB('public/experience/profile-granddaughter.glb');
-  for(const name of ['Neck','Mitten','Mitten2'])assert.deepEqual(points(ensemble,name),points(profile,name));
+  for(const name of ['Neck','Mitten','Mitten2','PreviewThigh','PreviewThigh2'])assert.deepEqual(points(ensemble,name),points(profile,name));
   for(const name of ['Head','HeadRig'])assert.deepEqual(ensemble.json.nodes.find(n=>n.name===name).translation,
     profile.json.nodes.find(n=>n.name===name).translation);
   assert.ok(!ensemble.json.nodes.some(n=>/^Thumb/.test(n.name)&&n.mesh!==undefined));
@@ -194,4 +195,27 @@ test('直袖按裁片宽度放量，三角片接缝闭合，袖口收至同一�
   });
   assert.ok(measures[1].mid>1.2*measures[0].mid);
   assert.ok(Math.abs(measures[1].wrist-measures[0].wrist)<1e-6);
+});
+
+test('套装有肩带驱动的手臂，两袖抬起、放下可以独立过渡',async()=>{
+  const {GLTFLoader}=await import('../public/vendor/three/addons/loaders/GLTFLoader.js');
+  const {ukrainianCloth}=await import('../public/library/ukrainian-cloth.js');
+  const {poseBlouseArm}=await import('../public/library/shoulder-motion.js');
+  const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(readFileSync('public/assets/models/ukrainian_ensemble.glb')).buffer,'');
+  const cloth=ukrainianCloth(scene),shirt=scene.getObjectByName('UkrShirt');
+  for(const side of ['L','R']){
+    const arm=scene.getObjectByName('PreviewArm'+side);
+    const bone=arm.skeleton.bones.findIndex(b=>b.name==='ShoulderGirdle'+side);
+    assert.ok(arm.geometry.attributes.skinIndex.array.includes(bone));
+    const pose=angle=>{
+      poseBlouseArm(scene,side,angle);
+      cloth.advance(1/60,0,true);
+      return shirt.morphTargetInfluences[shirt.morphTargetDictionary['Lift'+side]];
+    };
+    const mid=pose(29);
+    assert.ok(mid>0&&mid<1);
+    assert.equal(pose(58),1);
+    assert.equal(shirt.morphTargetInfluences[shirt.morphTargetDictionary[side==='L'?'LiftR':'LiftL']],0);
+    assert.equal(pose(0),0);
+  }
 });

@@ -169,7 +169,7 @@ function donorSlot(node, file) {
       if (/^Mosuo(?:Blouse|Cuff|StandingCollar|Collar|OverlappingLapel)/.test(name)) return 'top';
     } else if (file === 'ukrainian_ensemble') {
       if (/^Ukr(?:Overskirt|Apron|Sash|Tassel)/.test(name)) return 'bottom';
-      if (/^Ukr(?:Shirt|Cuffs|NeckBow|Beads)/.test(name)) return 'top';
+      if (/^(?:PreviewArm[LR]|PreviewTorsoCore|Ukr(?:Shirt|Cuffs|NeckBow|Beads))/.test(name)) return 'top';
     }
   }
   return null;
@@ -446,7 +446,7 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
           const sock = name==='ukrainian_ensemble' && /^(WhiteSockInstep|UkrStockings)/.test(part.mesh.name);
           const neckTrim = clearNeckline && name==='ukrainian_ensemble' && /^Ukr(?:NeckBow|Beads)/.test(part.mesh.name);
           part.mesh.visible = name === active && !forcedOff && !neckTrim && part.visible && !(sock && desired.sockLength && desired.sockLength!=='default');
-          if (part.mesh.visible) for (const dye of part.dyed) dye.apply(sock ? desired.sockColor : desired[slot + 'Color']);
+          if (part.mesh.visible) for (const dye of part.dyed) dye.apply(/^Preview(?:Arm[LR]|TorsoCore)$/.test(part.mesh.name) ? desired.skinColor : sock ? desired.sockColor : desired[slot + 'Color']);
         }
       }
     }

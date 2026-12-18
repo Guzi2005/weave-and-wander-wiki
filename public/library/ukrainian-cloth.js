@@ -113,6 +113,15 @@ export function ukrainianCloth(root){
   }
   track(field,'Hips');
   const body=shirt?.userData.bodyCount;
+  const lifts=[];
+  for(const side of ['L','R']){
+    const index=shirt?.morphTargetDictionary?.['Lift'+side];
+    if(index===undefined)continue;
+    const bone=shirt.skeleton.bones.find(b=>b.name==='UpperArm'+side);
+    const elbow=shirt.skeleton.bones.find(b=>b.name==='Forearm'+side);
+    if(bone&&elbow)lifts.push({index,bone,elbow});
+  }
+  const axis=new Vector3(),origin=new Vector3();
   let loose=false;
   if(body){
     const linen=add(24,30,(u,v)=>{
@@ -211,6 +220,14 @@ export function ukrainianCloth(root){
     if(!Number.isFinite(dt)||dt<=0||!pieces.some(p=>p.mesh.visible))return false;
     root.updateWorldMatrix(true,false);
     inverse.copy(root.matrixWorld).invert();
+    let changed=false;
+    for(const {index,bone,elbow} of lifts){
+      bone.getWorldPosition(origin);
+      elbow.getWorldPosition(axis).sub(origin).transformDirection(inverse);
+      const weight=smoothstep(axis.y,-.79,-.06);
+      if(Math.abs(shirt.morphTargetInfluences[index]-weight)>1e-5)changed=true;
+      shirt.morphTargetInfluences[index]=weight;
+    }
     for(const t of tracks){
       const current=t.bone.getWorldPosition(diff).applyMatrix4(inverse);
       if(!t.last){t.last=current.clone();continue}
@@ -225,7 +242,7 @@ export function ukrainianCloth(root){
     }
     if(Math.abs(turn)>1e-6)idle=2.6;
     if(!ready)settle(idle?remaining:Math.min(4,remaining));
-    if(!idle)return false;
+    if(!idle)return changed;
     acc+=Math.min(dt,.08);angle+=turn;
     const speed=clamp(angle/acc,-6,6);
     while(acc+1e-10>=h){

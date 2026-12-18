@@ -38,7 +38,7 @@ function garmentSlot(node,source){
       if(/^Mosuo(?:Blouse|Cuff|StandingCollar|Collar|OverlappingLapel)/.test(name))return 'top';
     }else{
       if(/^Ukr(?:Overskirt|Apron|Sash|Tassel)/.test(name))return 'bottom';
-      if(/^Ukr(?:Shirt|Cuffs|NeckBow|Beads)/.test(name))return 'top';
+      if(/^(?:PreviewArm[LR]|PreviewTorsoCore|Ukr(?:Shirt|Cuffs|NeckBow|Beads))/.test(name))return 'top';
     }
   }
   return null;
@@ -138,7 +138,7 @@ export function createAvatarOutfit(model,{styleMaterial=()=>{},invalidate=()=>{}
       for(const [name,asset] of loaded)for(const part of asset.groups[slot]){
         const sock=name==='ukrainian_ensemble'&&/^(WhiteSockInstep|UkrStockings)/.test(part.mesh.name);
         part.mesh.visible=name===active&&part.visible&&!(sock&&desired.sockLength!=='default');
-        if(part.mesh.visible)for(const dye of part.dyed)dye.apply(sock?desired.sockColor:desired[slot+'Color']);
+        if(part.mesh.visible)for(const dye of part.dyed)dye.apply(/^Preview(?:Arm[LR]|TorsoCore)$/.test(part.mesh.name)?desired.skinColor:sock?desired.sockColor:desired[slot+'Color']);
       }
     }
     const trousers=desired.bottom==='basic'&&loaded.has('trousers');
