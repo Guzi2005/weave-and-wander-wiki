@@ -51,4 +51,7 @@ test('标题下保留民族关联，书目仅一栏多位著者，旧备注不�
   assert.doesNotMatch(html,/<dt>民族(?:分类)?<\/dt>/);
   assert.equal(html.match(/<dt>著者<\/dt>/g)?.length,1);
   assert.match(html.replace(/<\/?span[^>]*>/g,''),/<dt>著者<\/dt><dd>潘淘洁；鲍诗度<\/dd><dt>出版社/);
+  assert.match(html,/class="ap-edition-trigger"[^>]*>查看版本<\/button>/);
+  assert.match(html,/id="book-edition-card"[^>]+popover="manual"/);
+  assert.doesNotMatch(html,/<summary>版印信息<\/summary>/);
 });

@@ -8,6 +8,7 @@ import {lhasaHatDefaults} from './lhasa-hat.js';
 import {textileEditors,textileFamily} from './textile-nodes.js';
 import {bookShelfRows,isChineseEdition} from './book-index.js';
 import {bookMetadata} from './book-metadata.js';
+import {mountEditionCard} from './book-edition-card.js';
 import {bookKeywords} from './book-subjects.js';
 import {kamonVariantCode} from './pattern-code.js';
 import {patternDirectory,patternGroup} from './pattern-directories.js';
@@ -416,6 +417,18 @@ export function createAssetPreview(data,options={}){
       return `<dt>${escape(label)}</dt><dd>${text}</dd>`;
     };
     const rows=main.map(row),detailRows=print.map(row);
+    const editionIndex=main.findIndex(([label])=>label==='版次');
+    const hasCard=print.length||entry?.editions?.length||entry?.imprints?.length;
+    if(hasCard){
+      const count=entry?.editions?.length;
+      const value=main[editionIndex]?.[1]||(count>1?count+' 个版本':'查看版本');
+      const trigger=`<dt class="ap-edition-label">版次</dt><dd><button type="button" class="ap-edition-trigger" aria-controls="book-edition-card" aria-expanded="false" aria-haspopup="dialog">${escape(value)}</button></dd>`;
+      if(editionIndex>=0)rows[editionIndex]=trigger;
+      else{
+        const publication=main.findLastIndex(([key])=>['出版地','出版社','出版年','出版日期','出版项'].includes(key));
+        rows.splice(publication<0?rows.length:publication+1,0,trigger);
+      }
+    }
     for(const keyword of bookKeywords(item.record))rows.push(row([keyword==='教科书'?'图书形式':'主题词',keyword]));
     if(/^https:\/\//.test(item.record.catalogUrl||''))rows.push('<dt>著录出处</dt><dd><a href="'+escape(item.record.catalogUrl)+'" target="_blank" rel="noreferrer">查看书目来源</a></dd>');
     const linked=new Set(credited.values());
@@ -452,16 +465,17 @@ export function createAssetPreview(data,options={}){
       field('著录来源',/^https?:\/\//i.test(ed.source||'') ? `<a href="${escape(ed.source)}" target="_blank" rel="noreferrer">馆藏记录</a>` : escape(ed.source));
       const scan=ed.scan;
       field('扫描原页',scan?.pages.map(page=>`<a href="https://archive.org/details/${encodeURIComponent(scan.item)}/page/n${page.index}/mode/1up" target="_blank" rel="noreferrer" title="Internet Archive · 扫描叶号 ${page.leaf}">${escape(page.label)}</a>`).join(' '));
-      return `<details class="ap-edition"${ed.primary?' open':''}><summary>${[ed.year&&ed.year+' 年',ed.statement].filter(Boolean).map(escape).join('　')||'版本详情'}</summary><dl>${fields.join('')}</dl></details>`;
+      const title=[ed.year&&ed.year+' 年',ed.statement].filter(Boolean).map(escape).join('　')||'版本详情';
+      if(entry.editions.length===1)return `<strong>${title}</strong><dl>${fields.join('')}</dl>`;
+      return `<details class="ap-edition"${ed.primary||(!entry.editions.some(e=>e.primary)&&ed===entry.editions[0])?' open':''}><summary>${title}</summary><dl>${fields.join('')}</dl></details>`;
     });
-    if(editions.length)detailRows.push(`<dt>版本</dt><dd class="ap-edition-fields">${editions.join('')}</dd>`);
-    const detailBlock=detailRows.length
-      ? `<details class="ap-book-print"><summary>版印信息</summary><dl class="ich-facts">${detailRows.join('')}</dl></details>`
+    const detailBlock=hasCard
+      ? `<div id="book-edition-card" class="ap-edition-card" role="dialog" aria-label="版印信息" popover="manual"><div class="ap-edition-fields">${editions.join('')}</div>${detailRows.length?`<dl>${detailRows.join('')}</dl>`:''}${evidence}</div>`
       : '';
     const supplement=extra.length||notes.length
       ? `<details class="ap-book-print"><summary>著录附注</summary>${extra.length?`<dl class="ich-facts">${extra.map(row).join('')}</dl>`:''}${notes.map(note=>`<p>${escape(note)}</p>`).join('')}</details>`
       : '';
-    return `<div class="ap-book-catalog"${reviewAttribute(item,entry,'catalog')}><h2 hidden>基本信息</h2><dl class="ich-facts">${rows.join('')}</dl>${detailBlock}${supplement}${evidence}</div>`;
+    return `<div class="ap-book-catalog"${reviewAttribute(item,entry,'catalog')}><h2 hidden>基本信息</h2><dl class="ich-facts">${rows.join('')}</dl>${detailBlock}${supplement}</div>`;
   }
   function reviewAttribute(item,entry,section){
     return (item.record?.mapCatalog||entry?.aiSections?.includes(section))?` data-ai-section="${escape(canonicalBookId(item.id))}:${section}"`:'';
@@ -1043,7 +1057,10 @@ export function createAssetPreview(data,options={}){
       },{signal:events.signal});
     }
     mountSourceMaps(root);
-    if(current.kind==='books')mountContentsScans(root,events.signal);
+    if(current.kind==='books'){
+      mountContentsScans(root,events.signal);
+      mountEditionCard(root,events.signal);
+    }
     const editor=editorFor(current?.entry);
     if(editor){editor.mount(root,events.signal,onContentChanged);return;}
     if(current?.hairStyle){mountHair(root,events.signal);return;}
