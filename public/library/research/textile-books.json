@@ -1,5 +1,20 @@
 [
   {
+    "id": "WW-BIB-JP-CHIRIMEN-2002",
+    "title": "やさしく作れる伝承のちりめん細工",
+    "language": "ja",
+    "author": "井上重義",
+    "publisher": "婦人生活社",
+    "year": "2002",
+    "isbn": "4574805188",
+    "tag": "工艺教程",
+    "url": "https://ndlsearch.ndl.go.jp/books/R100000001-I11211167994",
+    "coverSource": "/assets/chirimen-2002.png",
+    "editionNote": "版次：増補版\n丛书：婦人生活家庭シリーズ\n页数：93\n开本：26 cm",
+    "regionHref": "#/region/world-392",
+    "regionLabel": "日本"
+  },
+  {
     "id": "WW-BIB-ZGWYTD-2014-1",
     "title": "中国纹样图典（上）",
     "author": "陆晔、陆原",

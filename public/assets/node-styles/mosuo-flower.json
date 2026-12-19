@@ -3,7 +3,13 @@
   "parameters": {
     "flower": "mosuo-flower",
     "flowerScale": 1,
-    "flowerTurn": 0
+    "flowerTurn": 0,
+    "petalWidth": 1,
+    "petalLength": 1,
+    "petalDepth": 1,
+    "petalCup": 0,
+    "petalTwist": 0,
+    "petalColor": "#e70c2c"
   },
   "record_id": "WW-MOS-001-C01"
 }

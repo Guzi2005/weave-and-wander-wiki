@@ -1,3 +1,5 @@
+import {shapeControls,colorsFor,shapeFlower} from './flower-shape.js';
+import {wearableGLB} from './garment-patterns-model.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {OrbitControls} from '../vendor/three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
@@ -14,7 +16,8 @@ function page(f){
         <div>${[['solo','单看'],['chest','胸针'],['hair','发夹']].map(([key,label])=>`<button type="button" data-wear="${key}">${label}</button>`).join('')}</div>
         <div data-location hidden><canvas width="420" height="420" aria-label="正面佩戴位置"></canvas>
         <small>点选头发或衣襟，拖动圆标微调。</small></div>
-        ${flowerControls.map(([key,label,min,max,step,value])=>`<label>${label}<input type="range" name="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><output></output></label>`).join('')}
+        <div class="flower-palette">${colorsFor(f.id).map(([key,label,color])=>`<label>${label}<input type="color" name="${key}" value="${color}"></label>`).join('')}</div>
+        ${[...shapeControls(f.id),...flowerControls].map(([key,label,min,max,step,value])=>`<label>${label}<input type="range" name="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><input aria-label="${label}数值" data-number="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${value}"></label>`).join('')}
         <button type="button" data-reset-flower>复位</button>
       </section>
     </div>`;
@@ -24,7 +27,7 @@ async function mount(root,signal,f){
   const desk=root.querySelector('.flower-desk'), canvas=desk.querySelector('canvas');
   const locator=desk.querySelector('[data-location]'),map=locator.querySelector('canvas'),ctx=map.getContext('2d');
   const state={flower:f.id,flowerUse:'solo'};
-  const defaults=()=>Object.assign(state,Object.fromEntries(flowerControls.map(([key,,,,,value])=>[key,value])));
+  const defaults=()=>Object.assign(state,Object.fromEntries([...flowerControls,...shapeControls(f.id),...colorsFor(f.id)].map(a=>[a[0],a.at(-1)])));
   defaults();
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,20),front=cam.clone();
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
@@ -43,6 +46,7 @@ async function mount(root,signal,f){
   function draw(event){
     if(!flower||signal.aborted||!canvas.clientWidth)return;
     const w=canvas.clientWidth,h=canvas.clientHeight||1,solo=state.flowerUse==='solo';
+    shapeFlower(flower,state);
     avatar.visible=!solo;
     if(solo){
       scene.add(flower);
@@ -70,10 +74,10 @@ async function mount(root,signal,f){
   function sync(reset=false){
     locator.hidden=state.flowerUse==='solo';
     desk.querySelectorAll('[data-wear]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wear===state.flowerUse)));
-    desk.querySelectorAll('input').forEach(i=>{
+    desk.querySelectorAll('input[name]').forEach(i=>{
       i.parentElement.hidden=locator.hidden&&['flowerX','flowerY'].includes(i.name);
       i.value=state[i.name];
-      i.nextElementSibling.value=i.value+(i.name==='flowerTurn'?'°':i.name==='flowerScale'?'×':'%');
+      if(i.type==='range')i.nextElementSibling.value=i.value;
     });
     if(reset){
       orbit.target.set(0,locator.hidden?0:2.02,0);
@@ -98,12 +102,27 @@ async function mount(root,signal,f){
   let down;
   canvas.onpointerdown=e=>{down=[e.clientX,e.clientY]};
   canvas.onpointerup=e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5)pick(e,cam)};
-  desk.oninput=e=>{state[e.target.name]=Number(e.target.value);sync()};
+  desk.oninput=e=>{
+    const i=e.target;
+    if(i.dataset.number){
+      if(!i.validity.valid||!i.value)return;
+      state[i.dataset.number]=i.valueAsNumber;
+    }else state[i.name]=i.type==='color'?i.value:i.valueAsNumber;
+    sync();
+  };
+  desk.onchange=()=>sync();
   desk.querySelectorAll('[data-wear]').forEach(b=>b.onclick=()=>{state.flowerUse=b.dataset.wear;sync(true)});
   desk.querySelector('[data-reset-flower]').onclick=()=>{defaults();sync(true)};
   root.querySelectorAll('[data-flower-save]').forEach(a=>{
     a.download=f.id+'.'+a.dataset.flowerSave;
-    if(a.dataset.flowerSave==='glb')a.href='/assets/node-styles/'+f.id+'.glb';
+    if(a.dataset.flowerSave==='glb')a.onclick=e=>{
+      if(!flower)return e.preventDefault();
+      const model=flower.clone();
+      model.position.setScalar(0);model.scale.setScalar(state.flowerScale);
+      model.rotation.set(0,0,T.MathUtils.degToRad(state.flowerTurn));
+      const url=URL.createObjectURL(new Blob([wearableGLB(model,f.id,state)],{type:'model/gltf-binary'}));
+      a.href=url;setTimeout(()=>URL.revokeObjectURL(url),5000);
+    };
     else a.onclick=()=>{a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({id:f.id,parameters:state,record_id:f.source},null,2))};
   });
   sync(true);

@@ -112,6 +112,7 @@ export const adminWardrobeKeys = new Set([
   'armband', 'armbandPin', 'armbandColor', 'armbandTrimColor', 'armbandStyle', 'armbandWidth', 'armbandHeight', 'armbandEase',
 ]);
 const hatRanges = new Map([
+  ['petalPinch',[0,1]],['petalCount',[3,12]],['flowerCore',[.6,1.6]],['petalWidth',[.65,1.35]],['petalLength',[.65,1.35]],['petalDepth',[.5,1.8]],['petalCup',[0,45]],['petalTwist',[-40,40]],
   ['flowerX',[0,100]],['flowerY',[0,100]],['flowerScale',[.5,1.6]],['flowerTurn',[-180,180]],
   ...heroFields.map(([k,,min,max])=>[k,[min,max]]),
   ['aduHeight',[.28,.61]],['aduBase',[.275,.34]],['aduFlare',[.435,.78]],['aduTilt',[0,28]],
@@ -130,6 +131,8 @@ function validHatField(key, value) {
   if(Object.hasOwn(heroColors,key))return typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
   const choice=heroChoices.find(([name])=>name===key);
   if(choice)return choice[2].some(([v])=>v===value);
+  if(key==='petalCount'&&!Number.isInteger(value))return false;
+  if(key==='petalColor'||key==='coreColor')return typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
   if (key==='flower') return ['none','mosuo-flower','five-petal-flower'].includes(value);
   if (key==='flowerUse') return ['chest','hair'].includes(value);
   if (key==='aduSurface') return value==='smooth'||value==='wrapped';
@@ -147,7 +150,7 @@ const wardrobeKeys = new Set([
   'monocleSide','retainer','cordLength','cordColor','galleryDepth','slitHeight','snowCurve','snowDepth','engraving','snowStrap',
   'glasses', 'frameColor', 'frameShape', 'frameSize', 'frameThickness', 'lensColor', 'lensOpacity', 'glassesHeight',
   'heroBand',...heroChoices.map(([key])=>key),...Object.keys(heroColors),
-  'flower','flowerUse', ...hatRanges.keys(), 'aduSurface','aduCord','tasselTieColor',
+  'flower','flowerUse','petalColor','coreColor', ...hatRanges.keys(), 'aduSurface','aduCord','tasselTieColor',
   'simunaApron','simunaHat','simunaShirt','simunaBraid','simunaRed','simunaMulti',
   'apronWidth','apronLength','folds','tapeWidth','apronColor','ribbonLength','ribbonColor',
   'braidLength','beadSize','drop','shirtWidth','hemEase','sleeveEase',

@@ -1,3 +1,4 @@
+import {shapeFlower} from './flower-shape.js';
 import {buildHeroBand,heroOptions} from './hero-band.js';
 import {flowers,loadFlower,placeFlower} from './flower-model.js';
 import {buildAduHat,aduOptions} from './adu-hat.js';
@@ -752,7 +753,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   let flower,flowerId;
   function updateFlower(d){
     if(d.flower===flowerId){
-      if(flower)placeFlower(flower,d,headBone,spineBone);
+      if(flower){shapeFlower(flower,d);placeFlower(flower,d,headBone,spineBone)}
       return;
     }
     disposeSubtree(flower);
@@ -762,6 +763,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     loadFlower(id).then(node=>{
       if(disposed||flowerId!==id||flower)return disposeSubtree(node);
       flower=node;
+      shapeFlower(node,lastDesired);
       placeFlower(node,lastDesired,headBone,spineBone);
       invalidate();
     }).catch(onError);

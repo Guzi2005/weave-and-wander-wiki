@@ -3,7 +3,17 @@
   "parameters": {
     "flower": "five-petal-flower",
     "flowerScale": 1,
-    "flowerTurn": 0
+    "flowerTurn": 0,
+    "petalCount": 5,
+    "flowerCore": 1,
+    "petalPinch": 0.25,
+    "petalWidth": 1,
+    "petalLength": 1,
+    "petalDepth": 1,
+    "petalCup": 0,
+    "petalTwist": 0,
+    "petalColor": "#ede5d4",
+    "coreColor": "#9bbf9d"
   },
   "record_id": "WW-BASIC-009"
 }

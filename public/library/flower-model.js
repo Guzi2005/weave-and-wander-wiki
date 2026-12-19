@@ -1,9 +1,10 @@
+import {shapeFlower} from './flower-shape.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
 
 export const flowers=[
-  {id:'mosuo-flower',label:'花（摩梭头饰）',source:'WW-MOS-001-C01'},
-  {id:'five-petal-flower',label:'五瓣花',source:'WW-BASIC-009'}
+  {id:'mosuo-flower',label:'花',source:'WW-MOS-001-C01'},
+  {id:'five-petal-flower',label:'森系充棉布艺',source:'WW-BASIC-009'}
 ];
 export const flowerControls=[
   ['flowerX','左右',0,100,1,72],['flowerY','上下',0,100,1,42],
@@ -28,12 +29,13 @@ export async function loadFlower(id){
     const rgb=new T.Float32BufferAttribute(new Float32Array(position.count*3),3);
     for(let i=0;i<position.count;i++){
       const shade=.48+.43*Math.abs(normal.getZ(i))+.09*normal.getY(i);
-      const color=g.attributes.color?new T.Color().fromBufferAttribute(g.attributes.color,i):new T.Color();
+      const color=new T.Color();
       rgb.setXYZ(i,color.r*shade,color.g*shade,color.b*shade);
     }
     g.setAttribute('color',rgb);
     mesh.material.vertexColors=true;
   });
+  shapeFlower(node,{flower:id});
   return node;
 }
 // Coordinates in the head and spine frames, independent of avatar pose.

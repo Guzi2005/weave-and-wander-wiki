@@ -3,28 +3,44 @@
   "entries": [
     {
       "id": "mosuo-flower",
-      "label": "花（摩梭头饰）",
+      "label": "花",
       "group": "flowers",
       "image": "/assets/node-styles/mosuo-flower.webp",
       "recipe": "/assets/node-styles/mosuo-flower.json",
       "parameters": {
         "flower": "mosuo-flower",
         "flowerScale": 1,
-        "flowerTurn": 0
+        "flowerTurn": 0,
+        "petalWidth": 1,
+        "petalLength": 1,
+        "petalDepth": 1,
+        "petalCup": 0,
+        "petalTwist": 0,
+        "petalColor": "#e70c2c"
       },
       "record_id": "WW-MOS-001-C01",
       "evidence_status": "游戏基础模型提取"
     },
     {
       "id": "five-petal-flower",
-      "label": "五瓣花",
+      "label": "森系充棉布艺",
       "group": "flowers",
       "image": "/assets/node-styles/five-petal-flower.webp",
       "recipe": "/assets/node-styles/five-petal-flower.json",
       "parameters": {
         "flower": "five-petal-flower",
         "flowerScale": 1,
-        "flowerTurn": 0
+        "flowerTurn": 0,
+        "petalCount": 5,
+        "flowerCore": 1,
+        "petalPinch": 0.25,
+        "petalWidth": 1,
+        "petalLength": 1,
+        "petalDepth": 1,
+        "petalCup": 0,
+        "petalTwist": 0,
+        "petalColor": "#ede5d4",
+        "coreColor": "#9bbf9d"
       },
       "record_id": "WW-BASIC-009",
       "evidence_status": "游戏基础模型提取"

@@ -23,3 +23,26 @@ test('装饰花独立模型可在头部与胸前之间切换，保存位置和�
     }
   }
 });
+
+import {GLTFLoader} from '../public/vendor/three/addons/loaders/GLTFLoader.js';
+import {readFileSync} from 'node:fs';
+import {shapeFlower} from '../public/library/flower-shape.js';
+import {wearableGLB} from '../public/library/garment-patterns-model.js';
+
+test('充棉花从三瓣调到十二瓣，反复调节不累积变形，下载只含可见花瓣',async()=>{
+  const flower='five-petal-flower';
+  const bytes=readFileSync('public/assets/node-styles/'+flower+'.glb');
+  const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+  let original;
+  for(const petalCount of [3,12,3]){
+    const wardrobe={flower,petalCount,petalTwist:23,petalColor:'#b34455',petalPinch:.5};
+    assert.equal(validateProfile({wardrobe}),'');
+    shapeFlower(scene,wardrobe);
+    const p=scene.getObjectByName('Petal1').geometry.attributes.position.array;
+    if(!original)original=p.slice();
+    else if(petalCount===3)assert.deepEqual(p,original);
+    const result=await new GLTFLoader().parseAsync(wearableGLB(scene,flower,wardrobe),'');
+    assert.equal(result.scene.children.length,petalCount+1);
+  }
+  for(const petalCount of [2,3.5,13])assert.ok(validateProfile({wardrobe:{flower,petalCount}}));
+});
