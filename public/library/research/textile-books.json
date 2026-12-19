@@ -1038,5 +1038,27 @@
     "url": "https://openlibrary.org/books/OL22842402M/Cloth_doll_artistry",
     "language": "en",
     "coverSource": "https://images-na.ssl-images-amazon.com/images/P/1592535135.01.L.jpg"
+  },
+  {
+    "id": "WW-BIB-ZGDMZSB-2005",
+    "title": "中国的民族识别：56个民族的来历",
+    "author": "黄光学、施联朱",
+    "publisher": "民族出版社",
+    "year": "2005",
+    "isbn": "9787105066131",
+    "url": "https://opac.uibe.edu.cn/opac/book/16021a127ff984fef6005e3c92d7a91b",
+    "coverSource": "https://www.wenming.cn/fwms/dms/201110/W020111026535912607309.jpg",
+    "editionNote": "页数：296\n版次：第1版"
+  },
+  {
+    "id": "WW-BIB-ZGYYDTJ-SSMZYY-2012",
+    "title": "中国语言地图集（第2版）：少数民族语言卷",
+    "author": "中国社会科学院语言研究所、中国社会科学院民族学与人类学研究所、香港城市大学语言资讯科学研究中心",
+    "publisher": "商务印书馆",
+    "year": "2012",
+    "isbn": "9787100070539",
+    "url": "https://www.cp.com.cn/book/8094abe4-b.html",
+    "coverSource": "https://pic.cp.com.cn/Images/2013/11/21/114610808bd081c11-9.jpg",
+    "editionNote": "页数：256\n装帧：精装\n开本：4开"
   }
 ]

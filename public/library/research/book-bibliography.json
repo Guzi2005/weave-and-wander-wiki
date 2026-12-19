@@ -17879,5 +17879,64 @@
     "国家出版发行信息公共服务平台 / 百度百科 / 当当网"
    ]
   ]
+ },
+ "WW-BIB-ZGDMZSB-2005": {
+  "contributors": [
+   {
+    "name": "黄光学",
+    "role": "主编"
+   },
+   {
+    "name": "施联朱",
+    "role": "主编"
+   }
+  ],
+  "editions": [
+   {
+    "primary": true,
+    "year": "2005",
+    "place": "北京",
+    "publisher": "民族出版社",
+    "isbn": [
+     "9787105066131",
+     "710506613X"
+    ],
+    "pages": 296,
+    "statement": "第1版",
+    "source": "对外经济贸易大学图书馆、版权页"
+   }
+  ],
+  "coverNote": "中国文明网"
+ },
+ "WW-BIB-ZGYYDTJ-SSMZYY-2012": {
+  "contributors": [
+   {
+    "name": "中国社会科学院语言研究所",
+    "role": "编制"
+   },
+   {
+    "name": "中国社会科学院民族学与人类学研究所",
+    "role": "编制"
+   },
+   {
+    "name": "香港城市大学语言资讯科学研究中心",
+    "role": "编制"
+   }
+  ],
+  "editions": [
+   {
+    "primary": true,
+    "year": "2012",
+    "place": "北京",
+    "publisher": "商务印书馆",
+    "isbn": [
+     "9787100070539"
+    ],
+    "pages": 256,
+    "binding": "精装",
+    "source": "商务印书馆"
+   }
+  ],
+  "coverNote": "商务印书馆"
  }
 }
