@@ -1,3 +1,4 @@
+import {heroFields,heroChoices,heroColors} from '../public/library/hero-settings.js';
 import {mediaIdentity} from '../public/library/media-identity.js';
 import {patterns} from './continuous-patterns.mjs';
 import {validMarks} from '../public/library/section-marks.js';
@@ -112,6 +113,7 @@ export const adminWardrobeKeys = new Set([
 ]);
 const hatRanges = new Map([
   ['flowerX',[0,100]],['flowerY',[0,100]],['flowerScale',[.5,1.6]],['flowerTurn',[-180,180]],
+  ...heroFields.map(([k,,min,max])=>[k,[min,max]]),
   ['aduHeight',[.28,.61]],['aduBase',[.275,.34]],['aduFlare',[.435,.78]],['aduTilt',[0,28]],
   ['aduEase',[0,1]],['aduFolds',[3,14]],['aduScallop',[0,.46]],['aduVelvet',[0,1]],['aduCordLength',[.06,.25]],
   ...['tassel','yuden','simuna'].flatMap(id => [
@@ -124,6 +126,10 @@ const hatRanges = new Map([
   ['simunaRibbonWidth',[.7,1.3]], ['simunaRimWidth',[.6,1.5]],
 ]);
 function validHatField(key, value) {
+  if(key==='heroBand')return value==='none'||value==='yi-hero-band';
+  if(Object.hasOwn(heroColors,key))return typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
+  const choice=heroChoices.find(([name])=>name===key);
+  if(choice)return choice[2].some(([v])=>v===value);
   if (key==='flower') return ['none','mosuo-flower','five-petal-flower'].includes(value);
   if (key==='flowerUse') return ['chest','hair'].includes(value);
   if (key==='aduSurface') return value==='smooth'||value==='wrapped';
@@ -140,6 +146,7 @@ const wardrobeKeys = new Set([
   'lensAspect','bridgeWidth','bridgeRise','frameTilt','faceDistance','faceCurve','lenses','pads','padHeight','padSpread','padOpacity','sleeveLength','sleeveOpacity','temples','templeRadius','earHook','earGrip','nosePad','browColor',
   'monocleSide','retainer','cordLength','cordColor','galleryDepth','slitHeight','snowCurve','snowDepth','engraving','snowStrap',
   'glasses', 'frameColor', 'frameShape', 'frameSize', 'frameThickness', 'lensColor', 'lensOpacity', 'glassesHeight',
+  'heroBand',...heroChoices.map(([key])=>key),...Object.keys(heroColors),
   'flower','flowerUse', ...hatRanges.keys(), 'aduSurface','aduCord','tasselTieColor',
   'simunaApron','simunaHat','simunaShirt','simunaBraid','simunaRed','simunaMulti',
   'apronWidth','apronLength','folds','tapeWidth','apronColor','ribbonLength','ribbonColor',
@@ -241,7 +248,7 @@ function preferencesError(input) {
     if (!input.wardrobe || typeof input.wardrobe !== 'object' || Array.isArray(input.wardrobe)) return '装扮配置格式错误';
     for (const [k, v] of Object.entries(input.wardrobe)) {
       if (!wardrobeKeys.has(k)) continue;
-      if (v != null && v !== '' && !validHatField(k,v)) return k.startsWith('flower')?'装饰花款式或位置参数无效':'帽饰参数超出范围或颜色格式无效';
+      if (v != null && v !== '' && !validHatField(k,v)) return k.startsWith('hero')?'英雄带参数无效':k.startsWith('flower')?'装饰花款式或位置参数无效':'帽饰参数超出范围或颜色格式无效';
       if (v !== null && v !== undefined && typeof v !== 'string' && typeof v !== 'number') return '装扮选项无效';
       if (typeof v === 'string' && (!validText(v, 32))) return '装扮选项无效';
       if (typeof v === 'number' && !Number.isFinite(v)) return '装扮数值无效';

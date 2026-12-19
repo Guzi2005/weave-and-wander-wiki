@@ -1,0 +1,23 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "yi-hero-band",
+  "label": "英雄带",
+  "model": "yi_hero_band",
+  "generator": "public/library/hero-band.js:buildHeroBand",
+  "parameters": {
+    "heroWidth": 0.086,
+    "heroEdge": 0.1,
+    "heroGap": 0.003,
+    "heroEase": 0.015,
+    "heroDrop": 0.04,
+    "heroLength": 0.44,
+    "heroPattern": "pair",
+    "heroSide": "left",
+    "heroBeads": "on",
+    "heroFringe": "on",
+    "heroCloth": "#191824",
+    "heroTrim": "#d92744",
+    "heroShell": "#fff9ea",
+    "heroSilk": "#c5122e"
+  }
+}

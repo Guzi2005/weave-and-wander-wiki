@@ -45,6 +45,12 @@ const fs=require('node:fs');
        }
        return c;
      }
+     if(simunaOnly==='hero'){
+       const {buildHeroBand}=await import('/library/hero-band.js');
+       const cover=render(buildHeroBand(),false,.79,1.19,-.24);
+       const family=await banner(['ainu-necklace','sylianka','ainu-bracelet',cover]);
+       return Object.fromEntries([['yi-hero-band',cover],['ethnic-accessories-family',family]].map(([k,c])=>[k,c.toDataURL('image/webp',.96).split(',')[1]]));
+     }
      const simuna={};
      for(const [id,[r,y,a]] of Object.entries({
        simuna:[1.42,1.39,.16],'simuna-apron':[.65,.98,-.26],'simuna-beads':[.245,1.90,.32],
@@ -110,11 +116,11 @@ const fs=require('node:fs');
      simuna['yi-adu-hat']=render(await dressed({hat:'yi-adu-hat'}),false,.82,2.24,-.38);
      simuna['hats-family']=await banner([simuna['yi-adu-hat'],'yi-liberation-cap-plain',blackHat,fez,'beret','doctorate','yuden',winter,bonnet]);
      simuna['ethnic-pendants-family']=await banner(['deang-aigala',simuna['simuna-beads']]);
-     const accessories=await banner(['ainu-necklace','ainu-bracelet',kirivoo]);
+     const accessories=await banner(['ainu-necklace','sylianka','ainu-bracelet','yi-hero-band']);
      const covers=Object.fromEntries(Object.entries({...simuna,kaised,'garment-patterns-family':garments,...(simunaOnly?{}:{alussark,kirivoo,kiutkuub,'ethnic-accessories-family':accessories,pastlad:shoes[0],'footwear-family':family,'estonian-skirt':skirt})}).map(([k,c])=>[k,c.toDataURL('image/webp',.96).split(',')[1]]));
      covers['simuna-damask.png']=mask.toDataURL().split(',')[1];
      return covers;
-   },!!process.env.SIMUNA_ONLY);
+   },process.argv.includes('--hero')?'hero':!!process.env.SIMUNA_ONLY);
    for(const [k,data] of Object.entries(output))if(process.argv.includes('--adu')?['yi-adu-hat','hats-family'].includes(k):process.argv.includes('--pastlad')?['pastlad','footwear-family'].includes(k):!process.argv.includes('--fez')||k.startsWith('fez')||k==='hats-family')fs.writeFileSync('public/assets/node-styles/'+(k.endsWith('.png')?k:k+'.webp'),Buffer.from(data,'base64'));
  }finally{await browser.close()}
 })();

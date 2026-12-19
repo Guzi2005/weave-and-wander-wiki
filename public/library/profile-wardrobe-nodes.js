@@ -1,3 +1,4 @@
+import {buildHeroBand,heroOptions} from './hero-band.js';
 import {flowers,loadFlower,placeFlower} from './flower-model.js';
 import {buildAduHat,aduOptions} from './adu-hat.js';
 import {wearable} from '../experience/beads/weave-wear.js';
@@ -133,6 +134,7 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'deang-aigala', tab: 'jewelry', field: 'pendant', label: '德昂族爱情之眼（艾格拉）' },
   { id: 'ainu-necklace', tab: 'jewelry', field: 'necklacePreset', label: '项链（阿伊努玻璃珠）' },
   { id: 'sylianka', tab: 'jewelry', field: 'necklacePreset', label: '项链（西良卡）' },
+  { id:'yi-hero-band', tab:'jewelry', field:'heroBand', label:'英雄带' },
   { id: 'ainu-bracelet', tab: 'jewelry', field: 'bracelet', label: '手串（阿伊努玻璃珠）' },
   { id: 'qipao', tab: 'ensemble', field: 'top', label: '旗袍' },
   { id: 'aoqun', tab: 'ensemble', field: 'top', label: '民国袄裙' },
@@ -396,6 +398,10 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   const forearmLBone = hostBones.get('ForearmL') || model.getObjectByName('ForearmL');
   const handLBone = hostBones.get('HandL') || model.getObjectByName('HandL') || forearmLBone;
   function syncShoulders(){
+    if(hero&&!held&&!umbrellaState.active){
+      if(upperArmRBone)upperArmRBone.rotation.z=Math.max(.32,upperArmRBone.rotation.z);
+      if(upperArmLBone)upperArmLBone.rotation.z=Math.min(-.32,upperArmLBone.rotation.z);
+    }
     moveShoulder(upperArmRBone,forearmRBone);
     moveShoulder(upperArmLBone,forearmLBone);
   }
@@ -445,6 +451,16 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   const handSwing=accessoryMotion({length:.45,arm:.39,damping:5,limit:.47});
 
   const wrist = wristSection(model.getObjectByName('Mitten2')?.geometry);
+  let hero=null,heroKey='';
+  function updateHero(d){
+    const options=heroOptions(d);
+    const key=d.heroBand==='yi-hero-band'?JSON.stringify(options):'';
+    if(key===heroKey)return;
+    disposeSubtree(hero);
+    heroKey=key;
+    hero=key?buildHeroBand(options):null;
+    if(hero)wardrobeGroup.add(hero);
+  }
   let braceletGroup = null;
   let braceletKey = '';
 
@@ -1127,6 +1143,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     updateExtractedGarment(lastDesired);
     updatePleatedSkirt(lastDesired);
     updateBracelet(lastDesired);
+    updateHero(lastDesired);
     updateWorkshop(lastDesired.workshop);
     updateFlower(lastDesired);
     updatePendant(lastDesired);
@@ -1134,7 +1151,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
     updateUmbrellaAcc(lastDesired);
     if (!umbrellaState.active && !held) {
-      const spread = lastDesired.bottom==='estonian' ? .21 : lastDesired.bottom==='kiutkuub' ? .30 : lastDesired.bottom==='ukrainian' ? .245 : pleatedState || braceletGroup ? .23 : lastDesired.top==='chaobu' ? .078 : 0;
+      const spread = hero ? .32 : lastDesired.bottom==='estonian' ? .21 : lastDesired.bottom==='kiutkuub' ? .30 : lastDesired.bottom==='ukrainian' ? .245 : pleatedState || braceletGroup ? .23 : lastDesired.top==='chaobu' ? .078 : 0;
       if (upperArmRBone) upperArmRBone.rotation.z = spread;
       if (upperArmLBone) upperArmLBone.rotation.z = -spread;
     }
@@ -1179,7 +1196,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     }
     // The animation mixer rewrites the shoulders on every idle frame.
     // Leave room for the full skirt without overriding held-object poses.
-    if(['ukrainian','estonian','kiutkuub'].includes(lastDesired.bottom)&&!held&&!umbrellaState.active){
+    if(!hero&&['ukrainian','estonian','kiutkuub'].includes(lastDesired.bottom)&&!held&&!umbrellaState.active){
       const clearance=lastDesired.bottom==='ukrainian'?.245:lastDesired.bottom==='estonian'?.21:.30;
       if(upperArmRBone)upperArmRBone.rotation.z=Math.max(clearance,upperArmRBone.rotation.z);
       if(upperArmLBone)upperArmLBone.rotation.z=Math.min(-clearance,upperArmLBone.rotation.z);
@@ -1272,6 +1289,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   }
 
   function dispose() {
+    disposeSubtree(hero);
     disposeSubtree(simunaHead);disposeSubtree(simunaNeck);
     if (disposed) return;
     disposed = true;
@@ -1317,7 +1335,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   function advanceFold(dt,turn=0,reset=false){
     const hatMoved=hatGroup?.userData.advance?.(dt,0,turn,{reset});
     const scarfMoved=headbandGroup?.userData.advanceCloth?.(dt,turn,reset);
-    return Boolean(hatMoved||scarfMoved);
+    const fringeMoved=hero?.userData.advance?.(dt,turn,reset);
+    return Boolean(hatMoved||scarfMoved||fringeMoved);
   }
   return { update, fitWorkshopNecklace, tick, advanceFold, syncPose: () => {if(held)poseHeldWork();else syncUmbrellaPose();syncShoulders()}, overridesNative, dispose };
 }

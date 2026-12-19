@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {Group,Bone} from '../public/vendor/three/build/three.module.js';
+import {createProfileModelRig} from '../public/library/profile-wardrobe.js';
+import {buildHeroBand,heroOptions} from '../public/library/hero-band.js';
+import {normalizePreferences,validateProfile} from '../cloud/accounts.mjs';
+import {sourceStyles} from '../public/library/source-styles.js';
+import {addHeroBandRecords} from '../lib/hero-band.mjs';
+
+test('英雄带三种排列、首尾闭合与可拆包边和垂饰',()=>{
+  for(const [heroPattern,large,small] of [['pair',1,2],['four',1,4],['double',2,3]]){
+    const band=buildHeroBand({heroPattern,heroEdge:0,heroFringe:'off',heroBeads:'off'});
+    const count=n=>band.children.filter(o=>o.name===n).length;
+    assert.ok(count('大片')>0);
+    assert.equal(count('大片')*small,count('小片')*large);
+    assert.equal(count('包边')+count('胯侧垂饰'),0);
+    const a=band.getObjectByName('织带').geometry.attributes.position.array;
+    assert.ok(a.every(Number.isFinite));
+    assert.ok(a.slice(0,6).every((v,i)=>Math.abs(v-a[a.length-6+i])<.001));
+  }
+});
+
+test('英雄带换肩、转身惯性、归位与换装存储',t=>{
+  const model=new Group(),spine=new Bone();spine.name='Spine';const head=new Bone();head.name='Head';model.add(spine,head);
+  const rig=createProfileModelRig(model);
+  t.after(()=>rig.dispose());
+  const wardrobe={heroBand:'yi-hero-band',...heroOptions({heroSide:'right',heroGap:.013,heroLength:.51})};
+  assert.equal(validateProfile({wardrobe}),'');
+  assert.deepEqual(JSON.parse(normalizePreferences({wardrobe})[2]),wardrobe);
+  assert.match(validateProfile({wardrobe:{heroSide:'both'}}),/英雄带/);
+  rig.apply(wardrobe);
+  const tail=model.getObjectByName('胯侧垂饰');
+  assert.ok(tail.position.x>0);
+  rig.tickIdle(1/60,true,.1);
+  assert.notEqual(tail.rotation.x,0);
+  for(let i=0;i<220;i++)rig.tickIdle(1/60,true,0);
+  assert.ok(Math.abs(tail.rotation.x)<.001);
+  rig.apply({...wardrobe,heroSide:'left'});
+  assert.ok(model.getObjectByName('胯侧垂饰').position.x<0);
+  rig.apply({heroBand:'none'});
+  assert.equal(model.getObjectByName('YiHeroBand'),undefined);
+});
+
+test('三张英雄带照片关联发布者、原帖、彝族与节点，配方与模型齐全',()=>{
+  const db={records:[]};
+  addHeroBandRecords(db);addHeroBandRecords(db);
+  assert.equal(db.records.length,3);
+  const {entries}=JSON.parse(readFileSync('public/assets/node-styles/manifest.json'));
+  for(const r of db.records){
+    assert.ok(r.source.publisher);
+    assert.match(r.source.url,/^https:\/\/www\.xiaohongshu\.com\/explore\/[a-f0-9]{24}$/);
+    assert.ok(r.ethnicities.includes('ethnic-07'));
+    assert.ok(readFileSync('public'+r.media[0].path).length>10000);
+    assert.equal(sourceStyles(entries,r.id)[0].href,'#/asset/node-yi-hero-band');
+  }
+  const entry=entries.find(e=>e.id==='yi-hero-band');
+  assert.deepEqual(JSON.parse(readFileSync('public'+entry.recipe)).parameters,heroOptions());
+  assert.equal(readFileSync('public/assets/models/'+entry.model+'.glb').toString('ascii',0,4),'glTF');
+});

@@ -1129,6 +1129,40 @@
         "color": "#9e3565"
       },
       "evidence_status": "装饰图样推定重建"
+    },
+    {
+      "id": "yi-hero-band",
+      "label": "英雄带",
+      "model": "yi_hero_band",
+      "parameters": {
+        "heroWidth": 0.086,
+        "heroEdge": 0.1,
+        "heroGap": 0.003,
+        "heroEase": 0.015,
+        "heroDrop": 0.04,
+        "heroLength": 0.44,
+        "heroPattern": "pair",
+        "heroSide": "left",
+        "heroBeads": "on",
+        "heroFringe": "on",
+        "heroCloth": "#191824",
+        "heroTrim": "#d92744",
+        "heroShell": "#fff9ea",
+        "heroSilk": "#c5122e"
+      },
+      "image": "/assets/node-styles/yi-hero-band.webp",
+      "recipe": "/assets/node-styles/yi-hero-band.json",
+      "group": "ethnic-accessories",
+      "aliases": [
+        "佩带",
+        "图塔"
+      ],
+      "record_id": "WW-HERO-003",
+      "reference_ids": [
+        "WW-HERO-001",
+        "WW-HERO-002",
+        "WW-BIB-LSYZFS-2008"
+      ]
     }
   ],
   "schema": "ww-node-styles-v1",

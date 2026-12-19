@@ -1,3 +1,4 @@
+import {heroChoices,heroFields,heroColors} from './hero-settings.js';
 import {flowers,flowerControls} from './flower-model.js';
 import {aduFields,aduOptions} from './adu-hat.js';
 import {ornaments,cordDiameter} from './knot-patterns.js';
@@ -746,6 +747,11 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
                 + (isAinu ? '' : rangeHTML('necklaceLayers', '层数', 1, 3, 1, preset.necklaceLayers))
                 + (isAinu ? '' : swatchesHTML('jewelryColor', '珠链配色', PALETTES.jewelryColor, preset.color)))
           : '')
+        + choicesHTML('heroBand','斜挎带',[['none','无'],['yi-hero-band','英雄带']],'none')
+        + (state.heroBand==='yi-hero-band'?
+          heroChoices.map(([k,label,opts])=>choicesHTML(k,label,opts,opts[0][0])).join('')
+          +heroFields.filter(([k])=>k!=='heroLength'||state.heroFringe!=='off').map(args=>rangeHTML(...args)).join('')
+          +Object.entries(heroColors).map(([k,v],i)=>(k==='heroTrim'&&state.heroEdge===0||k==='heroSilk'&&state.heroBeads==='off'&&state.heroFringe==='off')?'':swatchesHTML(k,['带色','包边色','圆片色','穗色'][i],[v,'#161522','#a6222e','#e34941','#f5ecdb','#dfeaec'],v)).join(''):'')
         + choicesHTML('bracelet', '民族手串', [['none', '无'], ['ainu-bracelet', '阿伊努玻璃珠手串']], 'none')
         + choicesHTML('flower','装饰花',[['none','无'],...flowers.map(f=>[f.id,f.label])],'none')
         + (state.flower&&state.flower!=='none'?choicesHTML('flowerUse','试戴位置',[['chest','胸针'],['hair','发夹']],'chest')

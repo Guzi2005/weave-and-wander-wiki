@@ -1,4 +1,5 @@
 import {flowerEditors} from './flower-page.js';
+import {heroEditor} from './hero-page.js';
 import {aduEditor} from './adu-page.js';
 import {verifiedName} from './word-gloss.js';
 import {mediaIdentity,sameMedia,sameIllustration} from './media-identity.js';
@@ -76,6 +77,7 @@ function editorFor(entry){
   return nodeEditors.get(entry?.id);
 }
 const nodeEditors=new Map([
+  ['yi-hero-band',heroEditor],
   ['yi-adu-hat',aduEditor],
   ...flowerEditors,
   ...knotEditors,
@@ -636,7 +638,7 @@ export function createAssetPreview(data,options={}){
     const record=id&&data.records.find(row=>row.id===id);
     if(!record)return '';
     const cover=record.media?.find(entry=>entry.role==='source')||record.media?.[0];
-    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${['adu','buryat','estonian-dance','simuna','eyewear'].includes(record.collection_id)?'参考影像':'参考文物'}</small>
+    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${['hero-band','adu','buryat','estonian-dance','simuna','eyewear'].includes(record.collection_id)?'参考影像':'参考文物'}</small>
       <a href="${assetHref(record.id)}">${cover?image(cover.path,''):''}<span>${catalogText(record.title,record.names)}</span></a>
     </div></template>`;
     return object+sourceFooter({record},true);
