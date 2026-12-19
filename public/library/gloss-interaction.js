@@ -1,49 +1,53 @@
 import {glossMatches} from './glossary.js';
 
-// One delegated interaction also covers plain text in lazily mounted menus,
-// captions and mixed-language prose without rewriting editable DOM or citations.
-const tip=document.createElement('span');
-tip.popover='manual';
-tip.className='gloss-float';
-tip.lang='en';
-tip.setAttribute('role','tooltip');
 let active,frame,timeout;
 function clear(){
   cancelAnimationFrame(frame);clearTimeout(timeout);
-  active?.ruby?.classList.remove('is-rolling');
-  if(tip.matches(':popover-open'))tip.hidePopover();
+  active?.ruby.classList.remove('is-rolling');
+  active?.restore?.();
   active=null;
 }
-function reveal(anchor,rect,english,ruby){
-  if(active?.anchor===anchor&&active.english===english&&active.left===rect.left)return;
+
+function reveal(ruby,restore){
+  if(active?.ruby===ruby)return;
   clear();
-  active={anchor,english,ruby,left:rect.left};
-  if(ruby){
-    const rt=ruby.querySelector('rt');
-    const ratio=rect.width/(rt.offsetWidth+1);
-    const lineHeight=getComputedStyle(ruby).lineHeight;
-    if(ratio>=.86&&rect.height<=parseFloat(lineHeight)+1){
-      rt.style.setProperty('--gloss-scale',Math.min(1,ratio));
-      rt.style.lineHeight=lineHeight;
-      ruby.classList.add('is-rolling');
-      return;
-    }
+  const rt=ruby.querySelector('rt');
+  const rect=ruby.getBoundingClientRect();
+  const lines=Math.max(1,Math.round(rect.height/parseFloat(getComputedStyle(ruby).lineHeight)));
+  rt.style.width='max-content';
+  rt.style.whiteSpace='nowrap';
+  if(lines>1){
+    rt.style.whiteSpace='normal';
+    rt.style.width=Math.max(rect.width,Math.ceil(rt.offsetWidth/lines))+'px';
   }
-  // Full names can be much wider than their originals. Keep neighbouring
-  // words visible and escape the clipping of toolbars and card grids.
-  if(!tip.isConnected)document.body.append(tip);
-  tip.textContent=english;
-  tip.style.fontSize=Math.max(14,Math.min(20,parseFloat(getComputedStyle(anchor).fontSize)))+'px';
-  tip.showPopover();
-  const x=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,rect.left));
-  const y=rect.bottom+tip.offsetHeight+12>innerHeight?rect.top-tip.offsetHeight-5:rect.bottom+5;
-  tip.style.left=x+'px';tip.style.top=Math.max(6,y)+'px';
+  const scale=Math.min(1,rect.width/(rt.scrollWidth+1),rect.height/rt.scrollHeight);
+  rt.style.setProperty('--gloss-scale',scale);
+  active={ruby,restore};
+  ruby.classList.add('is-rolling');
+}
+
+// Wrap just the matched name until pointer exit. Restore the original node
+// without rewriting the surrounding paragraph, its links or event handlers.
+function rollText(node,{index,name,english,lang}){
+  clear();
+  if(!node.isConnected)return;
+  const ruby=document.createElement('ruby'),base=document.createElement('span'),rt=document.createElement('rt');
+  ruby.className='word-gloss';ruby.lang=lang;
+  base.textContent=name;rt.lang='en';rt.textContent=english;
+  ruby.append(base,rt);
+  const before=document.createTextNode(node.data.slice(0,index)),after=document.createTextNode(node.data.slice(index+name.length));
+  node.replaceWith(before,ruby,after);
+  reveal(ruby,()=>{
+    if(!ruby.parentNode)return;
+    ruby.replaceWith(node);before.remove();after.remove();
+  });
 }
 
 function inspect(target,x,y){
   if(!target.isConnected||target.isContentEditable||target.closest('input,textarea,select,[contenteditable=true],pre,code,svg,canvas,script,style'))return clear();
   const ruby=target.closest('ruby.word-gloss');
-  if(ruby)return reveal(ruby,ruby.getBoundingClientRect(),ruby.querySelector('rt').textContent,ruby);
+  if(ruby)return reveal(ruby);
+  if(active?.restore)clear();
   // Only inspect the immediate text under the pointer, never a whole page.
   const lang=target.closest('[lang]:not(html)')?.lang;
   for(const node of target.childNodes){
@@ -52,7 +56,7 @@ function inspect(target,x,y){
       const range=document.createRange();
       range.setStart(node,match.index);range.setEnd(node,match.index+match.name.length);
       for(const rect of range.getClientRects()){
-        if(x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom)return reveal(target,rect,match.english);
+        if(x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom)return rollText(node,match);
       }
     }
   }
@@ -72,7 +76,7 @@ document.addEventListener('pointerup',e=>{
 document.addEventListener('focusin',e=>{
   if(!e.target.matches(':focus-visible'))return;
   const ruby=e.target.querySelector('ruby.word-gloss');
-  if(ruby)reveal(ruby,ruby.getBoundingClientRect(),ruby.querySelector('rt').textContent,ruby);
+  if(ruby)reveal(ruby);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')clear()});
 document.addEventListener('focusout',clear);

@@ -1,3 +1,4 @@
+import {regionCardGrid} from './region-entry-cards.js';
 import {localBranches} from './liangshan-regions.js';
 
 export const schemes=[
@@ -12,39 +13,54 @@ export const schemes=[
 ];
 const colors=['#a44432','#266f69','#73508a','#ae7420','#385b98','#883757','#658138'];
 export function schemePanel(mapHref,figure){
-  const places=names=>names.map(name=>mapHref(name)?`<a href="${mapHref(name)}">${name}</a>`:name).join('、');
   return `<section class="sc-schemes" data-ai-section="513400:ethnography"><h2>行政区划与民族志分区</h2>
     <div class="region-cover sc-cover">
+      <div class="region-cover-legend" aria-label="图例">
+        ${schemes.map(({rows},index)=>`<div class="av-region-legend" data-scheme="${index}" hidden>${rows.map(({name},i)=>
+          `<button type="button" data-key="${i}" aria-pressed="false" style="--lt-fill:${colors[i]}">${name}</button>`).join('')}</div>`).join('')}
+      </div>
       ${figure}
       <div class="region-cover-switch"><div class="av-scope" role="group" aria-label="分区方案">
         ${['行政区划',...schemes.map(s=>s.name)].map((label,i)=>`<button type="button" data-view="${i?i-1:''}" aria-pressed="${i===0}">${label}</button>`).join('')}
       </div></div>
     </div>
-    <p class="sc-division-note" hidden>圆点表示文献提及的地方，空心表示仅涉及部分地区。同地可有多个标记，州外地名列在图例中。行政界线不代表文化边界。</p>
-    ${schemes.map(({rows,url,source},index)=>`<div data-scheme="${index}" hidden>${rows.map(({id,name,places:main,partial},i)=>
-      `<div class="sc-scheme-row"><strong><i style="background:${colors[i]}"></i>${id?`<a href="#/ethnic/${id}">${name}</a>`:name}</strong><span>${places(main)}${partial?(main.length?'，另见':'')+places(partial)+(name==='田坝'?'县田坝一带':'部分地区'):''}</span></div>`).join('')}
-      <small><a href="${url}" target="_blank" rel="noreferrer">${source}</a></small></div>`).join('')}</section>`;
+    ${schemes.map(({source,url,rows},i)=>`<div data-scheme="${i}" hidden>
+      <p class="sc-division-note">空心方块表示仅涉及部分地区，方块并列表示分布重叠。<a href="${url}" target="_blank" rel="noreferrer">${source}</a></p>
+      ${rows.map(({id,name,places,partial=[]},index)=>{
+        const cards=[...(id?[{title:name,category:'地方支系',href:'#/ethnic/'+id}]:[]),
+          ...[...places,...partial].map(title=>({title,href:mapHref(title),category:partial.includes(title)?(name==='田坝'?'田坝一带':'部分地区'):''}))];
+        const outside=cards.filter(c=>!c.href).map(c=>c.title);
+        return `<div data-places="${index}" hidden>${regionCardGrid(cards)}${outside.length?'<small>另见 '+outside.join('、')+'</small>':''}</div>`;
+      }).join('')}</div>`).join('')}</section>`;
 }
+
 export function mountSchemes(panel,markers){
   const buttons=panel.querySelectorAll('button[data-view]');
-  function draw(value){
+  const keys=panel.querySelectorAll('button[data-key]');
+  let current='',filter='';
+  function draw(value,selected=''){
+    current=value;filter=selected;
     for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.view===value));
-    panel.querySelector('.sc-division-note').hidden=!value;
+    for(const button of keys)button.setAttribute('aria-pressed',String(button.dataset.key===filter&&button.parentElement.dataset.scheme===value));
     panel.querySelectorAll('[data-scheme]').forEach(el=>el.hidden=el.dataset.scheme!==value);
+    panel.querySelectorAll('[data-places]').forEach(el=>el.hidden=el.dataset.places!==filter||el.parentElement.dataset.scheme!==value);
+    const rows=schemes[value]?.rows||[];
     for(const {name,anchor,x,y,title} of markers){
-      anchor.querySelectorAll('circle').forEach(c=>c.remove());
-      const rows=schemes[value]?.rows||[];
-      const hits=rows.filter(r=>r.places.includes(name)||r.partial?.includes(name));
+      anchor.querySelectorAll('rect').forEach(c=>c.remove());
+      const hits=rows.filter((r,i)=>(!filter||String(i)===filter)&&(r.places.includes(name)||r.partial?.includes(name)));
+      const path=anchor.querySelector('path');
+      path.style.fill=hits.length&&!hits[0].partial?.includes(name)&&filter?colors[filter]+'55':'';
       title.textContent=[name,...hits.map(r=>r.name+(r.partial?.includes(name)?'（部分）':''))].join(' · ');
       hits.forEach((r,i)=>{
-        const dot=document.createElementNS(anchor.namespaceURI,'circle');
+        const dot=document.createElementNS(anchor.namespaceURI,'rect');
         const color=colors[rows.indexOf(r)];
-        const attrs={cx:x+9*(i-(hits.length-1)/2),cy:y+10,r:3,fill:r.partial?.includes(name)?'white':color,stroke:color,'stroke-width':1.4};
+        const attrs={x:x+10*(i-(hits.length-1)/2)-3.5,y:y+7,width:7,height:7,fill:r.partial?.includes(name)?'white':color,stroke:color,'stroke-width':1.4};
         for(const [key,val] of Object.entries(attrs))dot.setAttribute(key,val);
         anchor.append(dot);
       });
     }
   }
   for(const button of buttons)button.onclick=()=>draw(button.dataset.view);
+  for(const button of keys)button.onclick=()=>draw(current,filter===button.dataset.key?'':button.dataset.key);
   draw('');
 }

@@ -32,3 +32,7 @@ test('已配对英名只显示一次，保留其余著录别名',()=>{
   assert.equal(html.match(/Lithuania Minor/g).length,1);
   assert.match(html,/Preußisch Litauen/);
 });
+
+test('立陶宛历史地名 Sūduva 对应 Sudovia，保留民族志名称 Suvalkija',()=>{
+  assert.deepEqual([...glossMatches('Suvalkija (Sūduva)','lt')].map(m=>[m.name,m.english]),[['Sūduva','Sudovia']]);
+});

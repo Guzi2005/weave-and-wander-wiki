@@ -58,6 +58,9 @@ test('五张供图独立著录并回链，区域图例保留重叠和部分分�
   assert.equal(schemes[1].rows.length,7);
   const map=renderSichuanDivision('513400');
   assert.equal(map.match(/data-view=/g).length,3);
-  assert.doesNotMatch(map,/sc-division-links/);
+  assert.doesNotMatch(map,/sc-division-links|sc-scheme-row/);
+  assert.equal(map.match(/class="av-region-legend"/g).length,2);
+  assert.equal(map.match(/data-key=/g).length,10);
+  assert.match(map,/class="region-entry-card" href="#\/region\/513429"/);
   for(const id of ['513400','513429','513428'])assert.match(renderSichuanDivision(id),/node-yi-adu-hat/);
 });

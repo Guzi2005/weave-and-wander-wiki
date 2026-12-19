@@ -1,3 +1,4 @@
+import {regionCardGrid} from './region-entry-cards.js';
 import {divisionCredit} from './archive-date.js';
 import {schemePanel,mountSchemes} from './liangshan-schemes.js';
 // Boundaries are the 2021-06-04 DataV areas_v3 snapshot. The source calls
@@ -46,12 +47,13 @@ export function renderSichuanDivision(id) {
   const prefecture = row.parent === province;
   const crumbs = [['服饰图鉴','#/atlas'],['中国地域索引','#/regions'],['四川省',href(province)]];
   if (!prefecture) crumbs.push([parent.name,href(parent.id)]);
-  const cultural = locality || id === '513400';
+  const related=[];
+  if(locality || id==='513400')related.push({href:'#/ethnic/'+(locality?.id || liangshanId),title:locality?locality.name+'地区':'凉山彝族',category:locality?'凉山彝族服饰':'族群'});
+  if(['513400','513428','513429'].includes(id))related.push({href:'#/asset/node-yi-adu-hat',title:'圆盘八方帽',cover:'/assets/node-styles/yi-adu-hat.webp'});
   return `${breadcrumbHTML(...crumbs,row.name)}<h1>${row.name}</h1>
     <dl class="ich-facts"><dt>上级行政区</dt><dd>${link(parent)}</dd><dt>行政区划代码</dt><dd>${id}</dd></dl>
-    ${cultural ? `<p><a href="#/ethnic/${locality?.id || liangshanId}">${locality ? '凉山彝族服饰 · '+locality.name+'地区' : '相关支系 · 凉山彝族'}</a></p>` : ''}
-    ${['513400','513428','513429'].includes(id)?'<p><a href="#/asset/node-yi-adu-hat">圆盘八方帽</a></p>':''}
-    ${mapSection(prefecture ? id : row.parent, prefecture ? null : id)}`;
+    ${mapSection(prefecture ? id : row.parent, prefecture ? null : id)}
+    <div class="sc-related">${regionCardGrid(related)}</div>`;
 }
 
 // Fit longitude/latitude with a common scale at the group's mid-latitude.

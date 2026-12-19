@@ -1,3 +1,4 @@
+import {regionCardGrid} from './region-entry-cards.js';
 import {tint,variantInk} from './atlas-colors.js';
 // 民族志区域图层：19 个地域标签的省级/地市/县级分色视图。
 // 数据来自 china-ethno-regions.geo.json，每个标签附边界依据说明。
@@ -271,7 +272,7 @@ export function renderEthnoTagArticle(tagId, data) {
     .map(([lv, list]) => `<div class="er-article-group"><span class="er-level">${LEVEL_NAME[lv]}（${list.length}）</span><p>${esc(list.join('、'))}</p></div>`)
     .join('');
   const peers = data.tags.filter(t => t.level === tag.level && t.id !== tag.id)
-    .map(t => `<a href="${ethnoTagHref(t.id)}">${esc(t.name)}</a>`).join('');
+    .map(t => ({href:ethnoTagHref(t.id),title:t.name}));
   return `<section class="rm-knowledge-section er-article" data-toc-title="地域范围">
     <h2>地域范围</h2>
     <p class="er-article-kind">${esc(tag.basisKind)}</p>
@@ -279,7 +280,7 @@ export function renderEthnoTagArticle(tagId, data) {
     <h3>所辖行政单元</h3>
     ${groups}
     <h3>同层级其他标签</h3>
-    <nav class="er-article-peers">${peers}</nav>
+    <nav class="er-article-peers">${regionCardGrid(peers)}</nav>
   </section>`;
 }
 

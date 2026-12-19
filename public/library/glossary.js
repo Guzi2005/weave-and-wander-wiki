@@ -12,7 +12,7 @@ const groups=[
   ['el','https://www.greeknewsagenda.gr/kouroutaki/',{Fustanela:'Fustanella'}],
   ['el','https://econtent.ekt.gr/en/about',{'Εθνικό Κέντρο Τεκμηρίωσης και Ηλεκτρονικού Περιεχομένου':'National Documentation Centre'}],
   ['lt','https://lithuania.travel/en/where-to-visit/regions/',{
-    'Žemaitija':'Samogitia','Mažoji Lietuva':'Lithuania Minor','Suvalkija':'Sudovia','Lietuva':'Lithuania'
+    'Žemaitija':'Samogitia','Mažoji Lietuva':'Lithuania Minor','Sūduva':'Sudovia','Lietuva':'Lithuania'
   }],
   ['lt','https://osp.stat.gov.lt/en/intrastatas',{
     'Alytaus apskritis':'Alytus County','Kauno apskritis':'Kaunas County',
