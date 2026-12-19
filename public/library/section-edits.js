@@ -1,6 +1,7 @@
 import {selectionMenu,toolbar} from './section-toolbar.js';
 import {renderMarkedText,refreshFootnotes} from './section-sources.js';
 import {validMarks} from './section-marks.js';
+import {mountCoverActions} from './book-cover-actions.js';
 import {lineIcon} from './line-icons.js';
 import {readPageJSON} from './read-page-json.js';
 import {editScanWidth,setScanWidth} from './toc-column-divider.js';
@@ -194,14 +195,7 @@ export async function mountSectionEdits(view,canEdit){
       const bar=zoom?.parentElement||book.closest('article')?.querySelector('.ap-downloads')||view.querySelector('.ap-downloads');
       if(!bar)continue;
       mounted.add(book);
-      const link=document.createElement('a');
-      link.href='/admin-book.html?book='+encodeURIComponent(book.dataset.bookId);
-      link.className=zoom?'ap-expand ap-edit-cover':'ap-download-icon';
-      link.title='编辑封面';
-      link.setAttribute('aria-label',link.title);
-      link.innerHTML=lineIcon('scissors');
-      if(zoom)zoom.before(link);
-      else bar.append(link);
+      mountCoverActions(book,bar,zoom);
     }
     let changed=false;
     let leadIndex=0;

@@ -1,4 +1,5 @@
 import { transformCover } from './book-cover-transform.js';
+import {mountDesign} from './book-cover-design.js';
 import { savedCover, coverKey } from './book-cover-edits.js';
 import { includeMapBooks } from './map-sources.js';
 import { includePrintBook } from './uyghur-print-book.js';
@@ -8,6 +9,9 @@ import {lineIcon} from './line-icons.js';
 import {ETHNIC_TAGS} from '../tag-presets.js';
 
 const bookId = new URLSearchParams(location.search).get('book');
+const modal=window.parent!==window && new URLSearchParams(location.search).has('modal');
+const uploading=modal && new URLSearchParams(location.search).has('upload');
+let designer,historyControls;
 let revision = 0;
 const $ = selector => document.querySelector(selector);
 const MAX_DIM = 1600;
@@ -326,6 +330,7 @@ function setImage(image, saved) {
   $('#stage').hidden = false;
   for (const id of ['auto', 'reset', 'clear']) $('#' + id).disabled = false;
   redraw();
+  historyControls?.reset();
 }
 
 /* ---------- 交互 ---------- */
@@ -339,6 +344,28 @@ function pointerToImage(event) {
   ];
 }
 
+// Sample the original pixels, before drawing the crop overlay.
+const loupe=document.createElement('canvas');
+loupe.width=loupe.height=128;
+loupe.className='bk-loupe';
+loupe.hidden=true;
+document.body.append(loupe);
+function inspectCorner(index){
+  const [x,y]=state.anchors[index];
+  const rect=sourceCanvas.getBoundingClientRect();
+  const scale=Math.min(8,Math.max(1,4*rect.width/sourceCanvas.width));
+  const pen=loupe.getContext('2d');
+  pen.fillStyle='#222';pen.fillRect(0,0,128,128);
+  pen.imageSmoothingEnabled=false;
+  pen.drawImage(state.image,64-x*scale,64-y*scale,sourceCanvas.width*scale,sourceCanvas.height*scale);
+  for(const [color,width] of [['#0009',3],['white',1]]){
+    pen.strokeStyle=color;pen.lineWidth=width;pen.beginPath();
+    pen.moveTo(64,0);pen.lineTo(64,128);pen.moveTo(0,64);pen.lineTo(128,64);pen.stroke();
+  }
+  loupe.style.left=rect.left+x*rect.width/sourceCanvas.width<innerWidth/2?'auto':'14px';
+  loupe.style.right=loupe.style.left==='auto'?'14px':'auto';
+  loupe.hidden=false;
+}
 handles.forEach((handle, index) => {
   handle.addEventListener('pointerdown', event => {
     event.preventDefault();
@@ -346,20 +373,24 @@ handles.forEach((handle, index) => {
     handle.classList.add('is-active');
     handle.setPointerCapture(event.pointerId);
     handle.focus();
+    inspectCorner(index);
   });
   handle.addEventListener('pointermove', event => {
     if (state.dragging !== index) return;
     state.anchors[index] = pointerToImage(event);
     redraw();
+    inspectCorner(index);
   });
   const release = event => {
     if (state.dragging !== index) return;
     state.dragging = -1;
+    loupe.hidden=true;
     handle.classList.remove('is-active');
     if (handle.hasPointerCapture?.(event.pointerId)) handle.releasePointerCapture(event.pointerId);
   };
   handle.addEventListener('pointerup', release);
   handle.addEventListener('pointercancel', release);
+  handle.addEventListener('lostpointercapture',release);
   handle.addEventListener('keydown', event => {
     const step = event.shiftKey ? 10 : 1;
     const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
@@ -384,21 +415,31 @@ document.addEventListener('paste',event=>{
 const coverArea=$('.bk-cover');
 coverArea.ondragover=event=>event.preventDefault();
 coverArea.ondrop=event=>{event.preventDefault();readImage(event.dataTransfer.files[0]);};
+let pendingImage=0;
 async function readImage(file) {
   if (!file || $('#entry').inert || $('#entry').hidden) return;
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type))return fail('请使用 PNG、JPEG 或 WebP 图片。');
+  const request=++pendingImage;
   fail('');
+  $('#submit').disabled=true;
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
     image.src = url;
     await image.decode();
+    if(request!==pendingImage)return;
+    if(designer){
+      designer.close();designer=null;
+      historyControls=mountHistory();
+    }
     setImage(image);
     if(bookId)$('#entry').elements.coverNote.value='';
     notice('');
   } catch {
-    fail('无法读取这张图片，请换一张 PNG / JPEG / WebP。');
+    if(request===pendingImage)fail('无法读取这张图片，请换一张 PNG / JPEG / WebP。');
   } finally {
     URL.revokeObjectURL(url);
+    if(request===pendingImage)$('#submit').disabled=false;
   }
 };
 
@@ -423,6 +464,7 @@ $('#clear').onclick = () => {
   for (const id of ['auto', 'reset', 'clear']) $('#' + id).disabled = true;
   previewSlot.replaceChildren(Object.assign(document.createElement('p'), { className: 'bk-empty', textContent: '等待裁切' }));
   $('#readout').textContent = '尚未选择图片';
+  historyControls?.reset();
 };
 
 /* ---------- 导出 ---------- */
@@ -554,12 +596,20 @@ $('#entry').onsubmit = async event => {
   $('#entry').inert = true;
   try {
     if(bookId) {
-      const cover = await exportCover();
-      if(!cover)throw new Error('请先选择一张封面图片');
       const upload = async data_base64 => (await api('/api/media','POST',{mime:'image/webp',data_base64})).path;
-      const [original,path] = await Promise.all([state.original||upload(cover.original),upload(cover.cut)]);
-      const changes = [[0,'cover',JSON.stringify({original,path,anchors:cover.anchors,options:options(),note:$('#entry').elements.coverNote.value.trim()})]];
+      let value;
+      if(designer){
+        const path=await upload(await toBase64(await toBlob(designer.canvas)));
+        value={original:path,path,design:designer.design,note:'本站题签'};
+      }else{
+        const cover = await exportCover();
+        if(!cover)throw new Error('请先选择一张封面图片');
+        const [original,path] = await Promise.all([state.original||upload(cover.original),upload(cover.cut)]);
+        value={original,path,anchors:cover.anchors,options:options(),note:$('#entry').elements.coverNote.value.trim()};
+      }
+      const changes = [[0,'cover',JSON.stringify(value)]];
       await api('/api/admin/section-edits','PUT',{id:coverKey(bookId),revision,changes});
+      if(modal){parent.postMessage('cover-saved',location.origin);return;}
       location.replace('/#/asset/'+encodeURIComponent(bookId));
       return;
     }
@@ -646,7 +696,26 @@ try {
       revision=row?.revision||0;
       $('#entry').elements.coverNote.value=saved?.note??book.coverNote??'';
       const path=saved?.original || book.media?.[0]?.path;
-      if(path){
+      const generated=saved?Boolean(saved.design):book.coverNote==='本站题签'||!path;
+      mountCoverWorkspace(book.title);
+      if(modal){
+        const cancel=()=>parent.postMessage('cover-cancel',location.origin);
+        $('#entry .bk-actions a').onclick=e=>{e.preventDefault();cancel();};
+        document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#entry').inert)cancel();});
+      }
+      if(generated&&!uploading){
+        designer=mountDesign(coverArea,book,saved?.design);
+      }else{
+        historyControls=mountHistory();
+      }
+      if(uploading){
+        window.addEventListener('message',function receive(e){
+          if(e.origin!==location.origin||e.source!==parent||!(e.data?.file instanceof File))return;
+          window.removeEventListener('message',receive);
+          readImage(e.data.file);
+        });
+        parent.postMessage('cover-ready',location.origin);
+      }else if(!designer&&path){
         try{
           const image=new Image();
           image.src=path;
@@ -654,10 +723,58 @@ try {
           setImage(image,saved);
         }catch{fail('原图读取失败，请重新上传封面。');}
       }
-      mountCoverWorkspace(book.title);
     }else addContributor('著者', '');
     $('#entry').hidden = false;
   }
 } catch (error) {
   notice(error.message);
+}
+
+// Snapshot the four corners and sliders at gesture boundaries, never the image.
+function mountHistory(){
+  const toolbar=document.createElement('div');
+  toolbar.className='bk-history-bar';
+  $('.bk-proof strong').append(toolbar);
+  const button=(text,action)=>{
+    const b=document.createElement('button');
+    b.type='button';b.className='bk-history';b.textContent=text;
+    b.onclick=action;toolbar.append(b);return b;
+  };
+  let steps=[],index=-1;
+  const undo=button('撤销',()=>move(-1)),redo=button('重做',()=>move(1));
+  function update(){
+    undo.disabled=index<1;
+    redo.disabled=index>=steps.length-1;
+  }
+  function remember(){
+    if(!state.image)return;
+    const next=JSON.stringify({anchors:state.anchors,options:options()});
+    if(next===steps[index])return;
+    steps.splice(index+1);
+    steps.push(next);
+    if(steps.length>40)steps.shift();
+    index=steps.length-1;update();
+  }
+  function move(by){
+    if(!steps[index+by])return;
+    index+=by;
+    const step=JSON.parse(steps[index]);
+    state.anchors=step.anchors;configure(step.options);redraw();update();
+  }
+  for(const handle of handles){
+    for(const type of ['lostpointercapture','keyup'])handle.addEventListener(type,remember);
+  }
+  $('#corrections').addEventListener('change',remember);
+  for(const id of ['auto','reset','reset-perspective','reset-stretch','neutral']){
+    $('#'+id).addEventListener('click',remember);
+  }
+  document.addEventListener('keydown',e=>{
+    if(!(e.ctrlKey||e.metaKey)||e.target.matches('input:not([type=range]),textarea,[contenteditable]'))return;
+    const key=e.key.toLowerCase();
+    if(key==='z'||key==='y'){
+      e.preventDefault();move(key==='y'||e.shiftKey?1:-1);
+    }
+  });
+  update();
+  return {reset(){steps=[];index=-1;remember();update();}};
 }

@@ -279,3 +279,29 @@ body.bk-editor {
   .bk-editor .bk-toolbar { justify-content:space-between; gap:0; }
   .bk-status { padding:4px 10px; }
 }
+.bk-design-preview{display:grid;place-items:center;min-height:0;min-width:0;container-type:size;background:#151515}
+.bk-design-preview canvas{width:90cqw;height:90cqh;object-fit:contain}
+.bk-design-controls h2{font:600 15px var(--sans);margin:1em 0 .6em;color:#fff}
+.bk-design-controls fieldset{margin:0 0 10px;display:flex;gap:5px;flex-wrap:wrap}
+.bk-design-controls [hidden]{display:none}
+.bk-design-controls legend{font:13px var(--sans);color:#bbb;padding:5px 0}
+.bk-design-controls button,.bk-history{background:#ffffff12;border:0;color:#eee;border-radius:7px;font:13px var(--sans);padding:6px 9px;cursor:pointer}
+.bk-design-controls button[aria-pressed=true]{background:#fff;color:#222}
+.bk-design-controls button[data-key=color]{width:26px;height:26px;padding:0;border-radius:50%}
+.bk-design-controls button[data-key=color][aria-pressed=true]{outline:2px solid white;outline-offset:1px}
+.bk-design-controls input[type=color]{background:none;padding:0;border:0;width:40px;height:30px;cursor:pointer}
+.bk-design-controls label{justify-content:space-between}
+.bk-design-controls input[type=range]{max-width:68%;accent-color:#eee}
+.bk-history:disabled{opacity:.36;cursor:default}
+.bk-history:enabled:hover{background:#ffffff24}
+@media(max-width:900px){.bk-editor .bk-toolbar strong{display:none}.bk-history{padding:5px}}
+@media(max-width:575px){.bk-editor .bk-cover:has(.bk-design-preview){grid-template-rows:44px minmax(0,1fr) 48dvh}}
+.bk-loupe{position:fixed;top:60px;z-index:40;width:128px;height:128px;border-radius:50%;pointer-events:none;box-shadow:0 2px 14px #0007,0 0 0 2px white}
+.bk-proof strong{display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
+.bk-history-bar{display:flex;gap:4px}
+.bk-editor .bk-design-controls>label{display:flex;align-items:center;min-height:35px;padding:0;margin:0;border:none}
+.bk-editor .bk-design-controls input[type=color]{width:36px;height:28px}
+@media(max-width:460px){.bk-history{font-size:12px;padding:4px}.bk-proof strong{font-size:12px}.bk-editor .bk-proof,.bk-editor .bk-original{padding-inline:8px}}
+@media(max-width:350px){.bk-proof strong{font-size:0;justify-content:center}}
+.bk-editor .bk-cover>[hidden]{display:none}
+@media(max-width:575px){.bk-app-bar:has(.bk-actions button[type=button]) .bk-book-name{display:none}}

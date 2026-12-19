@@ -7,7 +7,8 @@
     "year": "2014",
     "isbn": "9787507741353",
     "tag": "图鉴画册",
-    "url": "https://www.megbook.com.hk/mall/detail.jsp?proID=2525909"
+    "url": "https://www.megbook.com.hk/mall/detail.jsp?proID=2525909",
+    "coverSource": "https://img3.doubanio.com/view/subject/l/public/s27861550.jpg"
   },
   {
     "id": "WW-BIB-ZGWYTD-2014-3",
@@ -26,7 +27,8 @@
     "publisher": "广东人民出版社",
     "year": "1959",
     "tag": "工艺教程",
-    "url": "https://lingnancostume.gdut.edu.cn/info/1051/1512.htm"
+    "url": "https://lingnancostume.gdut.edu.cn/info/1051/1512.htm",
+    "coverSource": "https://lingnancostume.gdut.edu.cn/__local/6/5E/5B/D39B33D24EF901EC8EB8D629B74_FDCB4D0E_B5D61.jpg"
   },
   {
     "id": "WW-BIB-CZXYY-1988",
@@ -64,7 +66,8 @@
     "year": "2002",
     "isbn": "9787532231942",
     "tag": "图鉴画册",
-    "url": "https://books.google.com/books/about/%E8%9C%80%E7%BB%A3.html?id=OVLaOwAACAAJ"
+    "url": "https://books.google.com/books/about/%E8%9C%80%E7%BB%A3.html?id=OVLaOwAACAAJ",
+    "coverSource": "https://img3.doubanio.com/view/subject/l/public/s22695807.jpg"
   },
   {
     "id": "WW-BIB-HJK-YUE-2002",
@@ -154,7 +157,8 @@
     "publisher": "北京大学出版社",
     "year": "2007",
     "isbn": "9787301112700",
-    "url": "https://bkso.baidu.com/item/%E5%A4%B9%E7%BC%AC/57408532?fromModule=lemma_inlink"
+    "url": "https://bkso.baidu.com/item/%E5%A4%B9%E7%BC%AC/57408532?fromModule=lemma_inlink",
+    "coverSource": "https://bkimg.cdn.bcebos.com/pic/0d338744ebf81a4c510f6b6c56657759252dd42a084c?x-bce-process=image/resize,m_lfit,w_536,limit_1/quality,Q_70"
   },
   {
     "id": "WW-BIB-LSBF-2006",
@@ -268,7 +272,8 @@
     "publisher": "江苏美术出版社",
     "year": "2011",
     "isbn": "9787534438127",
-    "url": "https://www.megbook.com.tw/mall/detail.jsp?proID=3387670"
+    "url": "https://www.megbook.com.tw/mall/detail.jsp?proID=3387670",
+    "coverSource": "https://img2.doubanio.com/view/subject/l/public/s7037771.jpg"
   },
   {
     "id": "WW-BIB-ZGYSMC-1997",
@@ -310,7 +315,8 @@
     "year": "2019",
     "isbn": "9787508685809",
     "tag": "色彩",
-    "url": "https://book.douban.com/subject/30389770/"
+    "url": "https://book.douban.com/subject/30389770/",
+    "coverSource": "https://img9.doubanio.com/view/subject/l/public/s29967806.jpg"
   },
   {
     "id": "WW-BIB-JSS-2021",
@@ -320,7 +326,8 @@
     "year": "2021",
     "isbn": "9787224142792",
     "tag": "色彩",
-    "url": "https://book.douban.com/subject/35666149/"
+    "url": "https://book.douban.com/subject/35666149/",
+    "coverSource": "https://covers.openlibrary.org/b/isbn/9787224142792-L.jpg?default=false"
   },
   {
     "id": "WW-BIB-ZGZS-2020",
@@ -1047,7 +1054,7 @@
     "year": "2005",
     "isbn": "9787105066131",
     "url": "https://opac.uibe.edu.cn/opac/book/16021a127ff984fef6005e3c92d7a91b",
-    "coverSource": "https://www.wenming.cn/fwms/dms/201110/W020111026535912607309.jpg",
+    "coverSource": "https://pdfyl.ertongbook.com/82/34707205.pdf#page=1",
     "editionNote": "页数：296\n版次：第1版"
   },
   {
