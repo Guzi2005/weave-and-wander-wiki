@@ -466,6 +466,7 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
     nodeAccessories.fitWorkshopNecklace(loaded.has(fileFor('top',desired.top)));
     cloth?.fit(wardrobeGroup);
     cloth?.advance(0,0,true);
+    if(desired.heroBand==='yi-hero-band')wardrobeGroup.getObjectByName('YiHeroBand')?.userData.fit(model);
     invalidate();
   }
 

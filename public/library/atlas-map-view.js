@@ -1,3 +1,4 @@
+import {layerSource,updateMapInfo} from './map-information.js';
 import {singleGroupRows,gregRegion,gregRows,gregColor,gregLegend,gregLabel,gregName,gregPaint,hasGreg} from './greg.js';
 import {adminByKey} from './adm1.js';
 import {mapEditions,resolveMapLayer,mapSourceId} from './map-editions.js';
@@ -250,16 +251,21 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       gregRegion(country)?{}:{admin:country==='japan'?'都道府县':country==='ukraine'?'一级区划':adminByKey[country].type};
     const views=recorded||single?{
       ...(single?{distribution:'历史分布（GREG）'}:{}),
-      ...(recorded?{admin:cityProvince?'非遗记录（市级）':'分布记录（省级）'}:{})
+      ...(recorded?{admin:cityProvince?'市级非遗记录（本站）':'省级分布记录（本站）'}:{})
     }:{...base,...mapEditions(country)};
     const active=theme||(country==='lithuania'?ltLayer:chinaEthno?'ethnic':'admin');
     if(cover&&host.dataset.activeLayer!==active){
+      const info=layerSource(country,active,views[active],outline);
+      const credits=host.closest('.rm-article')?.querySelector('.region-map-sources');
+      updateMapInfo(host,active==='distribution'&&single?['GREG','#/asset/WW-BIB-GREG-2010','历史族群分布 · 2010']:info);
+      if(credits)host.querySelector('.map-information figcaption').append(credits);
       host.dataset.activeLayer=active;
       host.dataset.mapSource=mapSourceId(country,active);
       host.dispatchEvent(new CustomEvent('region-map-layer',{bubbles:true}));
     }
     for(const [key,view] of Object.entries(views)){
-      const name=cover&&key==='admin'&&!outline&&!recorded?'行政区划':country==='lithuania'&&key!=='distribution'?lithuaniaLayerLabel(key):view.label||view;
+      const title=cover&&key==='admin'&&!outline&&!recorded?'行政区划':country==='lithuania'&&key!=='distribution'?lithuaniaLayerLabel(key):view.label||view;
+      const name=title.endsWith('）')?title:title+'（'+layerSource(country,key,view,outline)[0]+'）';
       const b=button(scope,name,'查看'+name,()=>chooseCountry(country,false,key));
       if(view.attribution)b.title=view.attribution;
       b.setAttribute('aria-pressed',String(key===active));

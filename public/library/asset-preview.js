@@ -440,7 +440,8 @@ export function createAssetPreview(data,options={}){
       else if(explicit)rows.push('<dt>关联机构</dt><dd>'+institutionReference(org,'',true)+'</dd>'+institutionReference(org,'关联机构'));
     }
     if(catalog){
-      rows.push(`<dt>相关地图</dt><dd><a href="${escape(catalog.mapHref)}">${escape(item.record.place)}地图版本</a></dd>`);
+      if(catalog.reference)rows.push(row(['文献定位',catalog.reference]));
+      rows.push(`<dt>相关地图</dt><dd><a href="${escape(catalog.mapHref)}">${escape(catalog.mapLabel||item.record.place+'地图版本')}</a></dd>`);
       if(catalog.org&&!websites.has(catalog.org.id))rows.push('<dt>关联机构</dt><dd><a href="'+escape(catalog.org.href)+'">'+escape(catalog.org.title)+'</a></dd>');
       rows.push(`<dt>著录出处</dt><dd><a href="${escape(catalog.url)}" target="_blank" rel="noreferrer">查看原始资料</a></dd>`);
     }

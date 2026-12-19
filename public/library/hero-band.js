@@ -1,3 +1,4 @@
+import {drapeBand} from './hero-drape.js';
 import * as T from '../vendor/three/build/three.module.js';
 
 import {heroFields,heroChoices,heroColors} from './hero-settings.js';
@@ -12,16 +13,22 @@ const V=T.Vector3;
 function mesh(parent,name,g,m){
   const obj=new T.Mesh(g,m);obj.name=name;parent.add(obj);return obj;
 }
-function strip(parent,name,frame,start,end,offset,material){
-  const positions=[],indices=[],n=192;
-  for(let i=0;i<=n;i++){
-    const {point,side,normal}=frame(i/n);
-    for(const x of [start,end])positions.push(...point.clone().addScaledVector(side,x).addScaledVector(normal,offset).toArray());
-    const j=i*2;
-    if(i)indices.push(j-2,j-1,j,j,j-1,j+1);
-  }
+function strip(parent,name,bindings,start,end,offset,material){
+  const indices=[],n=56;
+  for(let j=2;j<=2*n;j+=2)indices.push(j-2,j-1,j,j,j-1,j+1);
   const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();
+  const attr=new T.Float32BufferAttribute(new Float32Array((n+1)*6),3);
+  g.setAttribute('position',attr);g.setIndex(indices);
+  const v=new V();
+  bindings.push(frames=>{
+    frames.forEach(({point,side,normal},i)=>{
+      for(const [j,x] of [start,end].entries()){
+        v.copy(point).addScaledVector(side,x).addScaledVector(normal,offset);
+        attr.setXYZ(i*2+j,v.x,v.y,v.z);
+      }
+    });
+    attr.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
+  });
   mesh(parent,name,g,material);
 }
 export function buildHeroBand(options={}){
@@ -34,36 +41,30 @@ export function buildHeroBand(options={}){
   // Coordinates in the common avatar's wardrobe space. The outer run
   // turns over the shoulder and returns around the opposite hip.
   const points=[
-    [-.274-e,1.14-d,.141+e],[-.207,1.27,.178+e],[-.078,1.49,.203+e],
+    [-.313-e,1.087-d,.119+e],[-.275-e,1.185-d,.154+e],[-.207,1.27,.178+e],[-.078,1.49,.203+e],
     [.045,1.68,(sign<0 ? .235 : .202)+e],[.122,1.8,.15+e],[.151,1.862,.083+e*.5],
     [.157,1.902,0],[.145,1.854,-.09-e*.5],[.056,1.694,-.18-e],
     [-.092,1.46,-.184-e],[-.215,1.246,-.163-e],[-.289-e,1.161-d,-.111-e],
-    [-.321-e,1.115-d,0],[-.317-e,1.096-d,.095+e]
+    [-.322-e,1.165-d,.01],[-.313-e,1.087-d,.119+e]
   ];
-  const curve=new T.CatmullRomCurve3(points.map(([x,y,z])=>new V(sign*x,y,z)),true);
+  const curve=new T.CatmullRomCurve3(points.map(([x,y,z])=>new V(sign*x,y,z)),false);
   curve.arcLengthDivisions=720;
-  function frame(u){
-    const point=curve.getPointAt(u),t=curve.getTangentAt(u);
-    const outward=new V(point.x*.58,Math.max(0,point.y-1.72)*1.6,point.z);
-    const side=new V().crossVectors(t,outward).normalize();
-    const normal=new V().crossVectors(side,t).normalize();
-    return {point,side,normal};
-  }
-  strip(group,'织带',frame,-w/2,w/2,0,cloth);
+  const clothSolve=drapeBand(curve,w,e,group,p.heroFringe==='on'?p.heroLength:0),bindings=[],shells=[];
+  strip(group,'织带',bindings,-w/2,w/2,0,cloth);
   const inner=w*(.5-p.heroEdge);
-  if(p.heroEdge)for(const s of [-1,1])strip(group,'包边',frame,s*inner,s*w/2,.001,red);
+  if(p.heroEdge)for(const s of [-1,1])strip(group,'包边',bindings,s*inner,s*w/2,.001,red);
   const large=p.heroPattern==='double'?2:1,small=large+1,rows=p.heroPattern==='four'?2:1;
   const size=inner*1.87,a=size/large,b=size/small;
-  const length=curve.getLength(),count=Math.floor(length/(a+rows*b+(1+rows)*p.heroGap));
+  const margin=.093,length=curve.getLength()-2*margin,count=Math.floor(length/(a+rows*b+(1+rows)*p.heroGap));
   const spacing=(length/count-a-rows*b)/(1+rows);
   const disk=new T.LatheGeometry([[0,-.09],[.92,-.09],[1,-.03],[1,.055],[.91,.13],[.57,.17],[0,.19]].map(v=>new T.Vector2(...v)),24);
   function row(distance,n,diameter){
-    const {point,side,normal}=frame(distance/length);
+    const u=(distance+margin)/curve.getLength();
     for(let j=0;j<n;j++){
       const shell=mesh(group,n===large?'大片':'小片',disk,pearl);
-      shell.position.copy(point).addScaledVector(side,(j-(n-1)/2)*diameter).addScaledVector(normal,.0035);
+      shells.push({shell,u,x:(j-(n-1)/2)*diameter});
       shell.scale.setScalar(diameter*.48);
-      shell.quaternion.setFromUnitVectors(new V(0,1,0),normal);
+
     }
   }
   for(let i=0;i<count;i++){
@@ -71,11 +72,35 @@ export function buildHeroBand(options={}){
     row(start+a/2,large,a);
     for(let j=0;j<rows;j++)row(start+a+spacing+b/2+j*(b+spacing),small,b);
   }
+  const knot=new T.Group();knot.name='胯侧绑点';group.add(knot);
+  const tie=p.heroEdge?red:cloth;
+  for(let i=-2;i<=2;i++){
+    const loop=mesh(knot,'缠线',new T.TorusGeometry(.012,.0027,7,22),tie);
+    loop.position.y=.004*i;loop.rotation.x=Math.PI/2;
+  }
+  mesh(knot,'结芯',new T.SphereGeometry(.012,14,10),tie);
+  const drop=new T.Group(),up=new V(0,1,0);
+  function refresh(){
+    const frames=Array.from({length:57},(_,i)=>clothSolve.frame(i/56));
+    for(const bind of bindings)bind(frames);
+    for(const {shell,u,x} of shells){
+      const {point,side,normal}=clothSolve.frame(u);
+      shell.position.copy(point).addScaledVector(side,x).addScaledVector(normal,.004);
+      shell.quaternion.setFromUnitVectors(up,normal);
+    }
+    knot.position.copy(clothSolve.joint);
+    drop.position.copy(knot.position);
+  }
+  refresh();
+  group.userData.fit=model=>{drop.rotation.z=-sign*clothSolve.fit(model);refresh();};
+  function advanceBand(dt,turn=0,reset=false){
+    const changed=clothSolve.advance(dt,turn,reset);
+    if(changed)refresh();
+    return changed;
+  }
+  group.userData.advance=advanceBand;
   if(p.heroBeads==='off'&&p.heroFringe==='off')return group;
-  const drop=new T.Group();drop.name='胯侧垂饰';group.add(drop);
-  drop.position.copy(curve.getPoint(13/points.length));
-  drop.position.y-=w*.36;
-  drop.rotation.z=-sign*.052;
+  drop.name='胯侧垂饰';group.add(drop);
   const beads=p.heroBeads==='on',neck=beads ? .115 : .028;
   mesh(drop,'系线',new T.CylinderGeometry(.004,.004,neck,8),silk).position.y=-neck/2;
   if(beads)for(const [y,r,m] of [[.025,.012,pearl],[.065,.03,mat('#e16927',.28)],[.104,.012,pearl]]){
@@ -93,7 +118,8 @@ export function buildHeroBand(options={}){
   }
   let velocity=0,tail=0;
   group.userData.advance=(dt,turn=0,reset=false)=>{
-    if(reset){velocity=tail=drop.rotation.x=fringe.rotation.x=0;return false;}
+    const moved=advanceBand(dt,turn,reset);
+    if(reset){velocity=tail=drop.rotation.x=fringe.rotation.x=0;return moved;}
     const h=Math.min(dt,.05)/6;
     velocity+=T.MathUtils.clamp(turn,-.25,.25)*sign*5;
     for(let i=0;i<6;i++){
@@ -102,7 +128,7 @@ export function buildHeroBand(options={}){
       tail+=h*((27/p.heroLength)*(drop.rotation.x-fringe.rotation.x)-8*tail);
       fringe.rotation.x+=h*tail;
     }
-    return Math.abs(velocity)+Math.abs(tail)+Math.abs(drop.rotation.x)+Math.abs(fringe.rotation.x)>.001;
+    return moved||Math.abs(velocity)+Math.abs(tail)+Math.abs(drop.rotation.x)+Math.abs(fringe.rotation.x)>.001;
   };
   return group;
 }

@@ -65,6 +65,17 @@ export const mapBooks=[
     org:'eth-zurich',author:'Nils B. Weidmann；Jan Ketil Rød；Lars-Erik Cederman',year:'2010',url:gregUrl,
     detail:'刊载：Journal of Peace Research，47（4），491–499',
     intro:'论文介绍 GREG 的地图数字化方法。图斑表达历史图集中的族群分布，混居图斑保留多个群体。本站按国家底图裁切，原图名称与历史分布不能直接用于推断当代人口比例或服饰流行范围。'},
+  {id:'WW-BIB-SCMZ-2000',title:'四川省志·民族志',language:'zh',lang:'中文',country:'中国',place:'成都',
+    author:'四川省地方志编纂委员会',publisher:'四川民族出版社',year:'2000',
+    url:'https://search.worldcat.org/title/48368992',cover:'/library/book-covers/scmz.webp',
+    coverSource:'https://www.scsqw.cn/upload/main/contentmanage/article/file/201701162210080130.pdf#page=76',coverNote:'正文第 162 页',
+    detail:'第二篇《世居民族概况》，第八节“风俗习惯和语言文字”，第 162 页。',mapLabel:'凉山 · 服饰三式（四川省志）',mapHref:'#/region/513400?layer=dress',
+    intro:'本志记录四川各民族的历史与社会生活。彝族一章按以诺、圣乍、所地三个方言区介绍凉山服饰，分别记述男子裤脚宽窄和女子服装、头饰的差异。'},
+  {id:'WW-BIB-MSW-2026',title:'彝语漫水湾话音系及词汇语法特点研究',language:'zh',lang:'中文',country:'中国',
+    author:'曲木铁西；叶康杰',year:'2026',url:'https://xbsk.xcc.edu.cn/xcxyxbsk/article/abstract/20251028002',
+    cover:'/library/book-covers/msw.webp',coverSource:'https://xbsk.xcc.edu.cn/xcxyxbsk/article/pdf/20251028002',coverNote:'论文首页',
+    detail:'刊载：西昌学院学报（社会科学版），第 38 卷第 1 期，第 78–87 页',mapLabel:'凉山 · 地方七支（曲木铁西、叶康杰）',mapHref:'#/region/513400?layer=branches',
+    intro:'文章以冕宁县漫水湾话为对象，讨论木黑苏支系的语音、词汇及语法。第 78 页列出彝语北部方言区七个地方支系及其分布地名。'},
   {id:'WW-BIB-PL-DPG-2016',title:'Dziedzictwo ponad granicami',chinese:'跨越国界的遗产',language:'pl',lang:'波兰语',country:'波兰',
     cover:'/library/book-covers/pl-dpg-2016.webp',coverSource:'https://orpeg.gov.pl/db/web/uploaded/5869fe5d78c7c-dziedzictwo-ponad-granicami-v-5-0-pdf.pdf',
     author:'Magdalena Zylik',year:'2016',place:'Poznań',isbn:'978-83-946371-0-1',url:'https://jbc.bj.uj.edu.pl/Content/375854/PDF/NDIGOZ018762.pdf#page=31',
@@ -107,7 +118,7 @@ export function includeMapBooks(db){
   const existing=new Map(db.records.map(r=>[r.id,r]));
   for(const book of mapBooks){
     const org=mapInstitutions.find(row=>row.id===book.org);
-    const mapCatalog={mapHref:book.country==='世界'?'#/atlas':'#/region/world-'+({'日本':'392','波兰':'616','俄罗斯':'643','白俄罗斯':'112'})[book.country],place:book.place,org:org&&{id:org.id,title:org.title,href:researchEntryHref(org)},url:book.url};
+    const mapCatalog={mapLabel:book.mapLabel,reference:book.mapLabel?book.detail:undefined,mapHref:book.mapHref||(book.country==='世界'?'#/atlas':'#/region/world-'+({'日本':'392','波兰':'616','俄罗斯':'643','白俄罗斯':'112'})[book.country]),place:book.place,org:org&&{id:org.id,title:org.title,href:researchEntryHref(org)},url:book.url};
     const record=existing.get(book.id);
     // Earlier snapshots can already contain the bibliography but no cover.
     // Keep any uploaded cover and all local catalogue edits.
@@ -132,7 +143,7 @@ export function includeMapBooks(db){
       book.pages&&'页数：'+book.pages,'语言：'+book.lang,book.detail,'简介：'+book.intro].filter(Boolean).join('\n');
     db.records.push({
       id:book.id,title:book.title,category:'其他',record_type:'object',collection_id:'costume_books',status:'已整理',revision:1,
-      bookTitles:{foreign:book.title,chinese:book.chinese,language:book.language},
+      bookTitles:book.language==='zh'?{chinese:book.title,language:book.language}:{foreign:book.title,chinese:book.chinese,language:book.language},
       source:{author:book.author,year:book.year,url:book.url},notes,media:book.cover?[{path:book.cover,role:"source"}]:[],place:book.country,
       coverNote:book.coverNote,coverSource:book.coverSource,
       mapCatalog

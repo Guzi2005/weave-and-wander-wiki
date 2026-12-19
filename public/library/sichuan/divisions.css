@@ -39,3 +39,31 @@
   .sc-cover .sc-division-map svg {height:auto}
   .sc-cover .region-cover-switch {grid-row:3}
 }
+
+.division-entry>.rm-mobile-navigation,.division-entry>.rm-sidebar>:not(.parent-location),.division-entry.province-entry #rm-panel-china>:not(.rm-map-wrap),.rm-shell:not(.province-entry) .rm-map-wrap>.map-information {display:none!important}
+.division-entry.province-entry>.rm-sidebar>#rm-panel-china {display:block!important}
+#view .division-entry>.rm-sidebar {display:block;align-self:start;background:none;border:0;padding:0;overflow:visible}
+.division-entry>.rm-sidebar .rm-map-wrap {border:none;overflow:visible}
+.division-entry .division-cover {margin:0 0 1rem}
+.division-cover.sc-division-map {background:linear-gradient(100deg,transparent,#eaf3ef)}
+.division-cover.sc-division-map svg {height:clamp(15rem,36vw,27rem);width:100%}
+.parent-location svg text {font-size:17px}
+.sc-division-map,.rm-map-wrap {position:relative}
+.map-information {position:absolute;right:5px;bottom:5px;z-index:4;line-height:1}
+.map-information>button {display:grid;place-items:center;width:30px;height:30px;border:0;background:transparent;color:#737c7a;cursor:pointer}
+.map-information>button svg {width:19px!important;height:19px!important;fill:none!important;stroke:currentColor}
+.map-information>button svg path {fill:none!important;stroke:currentColor;stroke-width:1.8}
+#view .map-information>figcaption {position:absolute;bottom:100%;right:0;box-sizing:border-box;margin:0;width:min(18rem,78vw);background:var(--paper,#fff);padding:.75rem;border:1px solid var(--line);font:12px/1.7 var(--sans);color:var(--ink-soft);text-align:left}
+.parent-location .map-information>figcaption {max-width:14rem}
+.map-information [hidden]{display:none!important}
+.sc-cover .av-scope {flex-wrap:wrap}
+@media(max-width:720px){
+  #view .division-entry>.rm-sidebar {order:1;width:min(75%,20rem)}
+}
+
+#view .province-entry .rm-map .rm-province[aria-current=page]{fill:#247d72;stroke:#164f48;stroke-width:1.6}
+#view .province-entry .rm-sidebar .rm-map-label:not(.is-selected){display:none}
+#view .province-entry .rm-sidebar .rm-map-label.is-selected{color:var(--ink);text-shadow:0 0 3px var(--paper)}
+#view .region-cover-map>.map-information{pointer-events:auto}
+#view .map-information>figcaption{max-height:13rem;overflow:auto}
+.region-cover-map{position:relative}

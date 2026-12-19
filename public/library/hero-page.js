@@ -26,7 +26,7 @@ function page(){
     <section data-ai-section="node-yi-hero-band:notes"><h2>佩带与佩法</h2>
     <p>苏小燕在《凉山彝族服饰文化与工艺》中把英雄带列作“佩带”，彝语记音为“图塔”。书中记述，早期的刀带以细牛筋编成，饰白色砗磲片，以红布衬里、饰边，后来也用作斜挎的服饰配件。</p>
     <p>书中图 4-95、4-96 分别展示昭觉和布拖男子从右肩斜挎的佩法，图 4-97 记录越西男女通常从左肩佩戴。下列照片中，黑带从右肩斜过胸前，红边带从左肩落到右胯。天安门广场是第三张照片的拍摄地。</p>
-    <p>圆片的排列取自照片，材质待考。带宽、背面绕行、片数和穗长按模特比例拟合。黑带照片未显示带尾，预设省略珠穗。</p>
+    <p>圆片的排列取自照片，材质待考。模型以一根带子搭过肩头，前后两端在胯侧扎合，珠穗从绑点垂下。带宽、背面走向、绑法和片数按照片及模特比例拟合。黑带照片未显示带尾，预设省略珠穗。</p>
     <ol><li>苏小燕，<a href="#/asset/WW-BIB-LSYZFS-2008">《凉山彝族服饰文化与工艺》</a>，中国纺织出版社，2008 年，第四章，<a href="https://dokumen.pub/7506451018-9787506451017.html">图 4-95 至 4-97</a>。</li></ol></section>
     <section><h2>参考影像</h2><div class="ap-card-grid">${['平铺 · 小伞（彝文网课）','右肩 · 上城士OFFICIAL','左肩 · 朱昱铭'].map((name,i)=>`<a class="ap-card" href="#/asset/images-WW-HERO-00${i+1}"><span class="ap-card-image"><img src="/assets/research/hero-band/${i+1}.${i?'webp':'jpg'}" alt="${name}"></span>${name}</a>`).join('')}</div></section></article>`;
 }

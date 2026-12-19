@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {Group,Bone} from '../public/vendor/three/build/three.module.js';
+import {Group,Bone,Mesh,BoxGeometry} from '../public/vendor/three/build/three.module.js';
 import {createProfileModelRig} from '../public/library/profile-wardrobe.js';
 import {buildHeroBand,heroOptions} from '../public/library/hero-band.js';
 import {normalizePreferences,validateProfile} from '../cloud/accounts.mjs';
 import {sourceStyles} from '../public/library/source-styles.js';
 import {addHeroBandRecords} from '../lib/hero-band.mjs';
 
-test('英雄带三种排列、首尾闭合与可拆包边和垂饰',()=>{
+test('英雄带三种排列、两端共绑点与可拆包边和垂饰',()=>{
   for(const [heroPattern,large,small] of [['pair',1,2],['four',1,4],['double',2,3]]){
     const band=buildHeroBand({heroPattern,heroEdge:0,heroFringe:'off',heroBeads:'off'});
     const count=n=>band.children.filter(o=>o.name===n).length;
@@ -18,6 +18,29 @@ test('英雄带三种排列、首尾闭合与可拆包边和垂饰',()=>{
     const a=band.getObjectByName('织带').geometry.attributes.position.array;
     assert.ok(a.every(Number.isFinite));
     assert.ok(a.slice(0,6).every((v,i)=>Math.abs(v-a[a.length-6+i])<.001));
+  }
+});
+
+test('换装后带面受衣物支撑，珠穗随绑点移动',()=>{
+  const model=new Group(),band=buildHeroBand({});
+  const coat=new Mesh(new BoxGeometry(.4,.45,.6));
+  coat.position.y=1.5;
+  model.add(coat,band);
+  const pos=band.getObjectByName('织带').geometry.attributes.position;
+  const depth=()=>Math.max(...Array.from({length:pos.count},(_,i)=>pos.getZ(i)));
+  const before=depth();
+  band.userData.fit(model);
+  assert.ok(depth()>before+.02);
+  const fitted=pos.array.slice();
+  band.userData.advance(1/60,.12);
+  assert.notDeepEqual(pos.array,fitted);
+  const joint=band.getObjectByName('胯侧绑点');
+  assert.deepEqual(band.getObjectByName('胯侧垂饰').position,joint.position);
+  for(const i of [0,pos.count-2]){
+    for(const axis of ['x','y','z']){
+      const read='get'+axis.toUpperCase();
+      assert.ok(Math.abs((pos[read](i)+pos[read](i+1))/2-joint.position[axis])<.001);
+    }
   }
 });
 

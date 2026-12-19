@@ -13,15 +13,17 @@ export const chinaChildren=id=>children.get(String(id))||[];
 
 export async function loadChinaChildren(id,options){
   id=String(id);
-  if(!children.has(id))return {type:'FeatureCollection',features:[]};
-  const folder=({'510000':'sichuan','520000':'guizhou'})[id]||'china-divisions';
+  const special=({'511100':'sichuan','513400':'sichuan','522700':'guizhou'})[id];
+  if(!special&&!children.has(id))return {type:'FeatureCollection',features:[]};
+  const folder=special||({'510000':'sichuan','520000':'guizhou'})[id]||'china-divisions';
   const response=await fetch(new URL('./'+folder+'/'+id+'.geo.json',import.meta.url),options);
   if(!response.ok)throw new Error('未能载入下辖地区边界');
   const geo=await response.json();
-  if(folder!=='china-divisions'){
+  if(folder!=='china-divisions'&&!special){
     for(const feature of geo.features){
       const props=feature.properties;
       const row=chinaDivision(props.adcode);
+      if(!row)continue;
       Object.assign(props,{adcode:row.id,level:row.level,parent:id,label:props.label||props.centroid||props.center});
     }
   }
@@ -43,6 +45,5 @@ export function chinaDivisionArticle(id,knowledge){
   return breadcrumbHTML(['地图','#/atlas'],['中国地域索引','#/regions'],[province,parentHref],row.name)+
     '<h1>'+row.name+'</h1><dl class="ich-facts"><dt>所属地域</dt><dd><a href="'+parentHref+'">'+province+'</a></dd>'+
     '<dt>地域类型</dt><dd>'+kind+'</dd><dt>图资区划代码</dt><dd>'+(row.sourceCode||id)+'</dd></dl>'+
-    '<p><a href="#/atlas?country=china&amp;region='+id+'&amp;focus=1">在地图上查看'+row.name+'</a></p>'+
     '<p class="sc-division-source">区划与边界来源：'+source+'。</p>';
 }

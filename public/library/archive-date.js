@@ -10,6 +10,7 @@ export function archiveDate(value){
 }
 
 export function divisionCredit(group){
-  const date=archiveDate('2021-06-04');
-  return `<figcaption><a href="https://geo.datav.aliyun.com/areas_v3/bound/${group}_full.json" target="_blank" rel="noreferrer">行政边界 · 阿里云 DataV areas_v3</a>，源文件更新于 <time datetime="${date}">${date}</time>。</figcaption>`;
+  if(String(group)==='710000')return '<figcaption><a href="https://data.gov.tw/dataset/7442">直辖市、县市界线</a> · <a href="https://github.com/dkaoster/taiwan-atlas">Taiwan Atlas（2021）</a></figcaption>';
+  const date=/^5[12]/.test(group)?archiveDate('2021-06-04'):'';
+  return `<figcaption><a href="https://geo.datav.aliyun.com/areas_v3/bound/${group}_full.json" target="_blank" rel="noreferrer">行政边界 · 阿里云 DataV areas_v3</a>${date?`，源文件更新于 <time datetime="${date}">${date}</time>`:''}。</figcaption>`;
 }

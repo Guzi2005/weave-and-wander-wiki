@@ -1,11 +1,10 @@
+import {divisionLayout} from './division-entry.js';
 import {chinaDivisions,chinaDivision} from './china-prefectures.js';
 import {geography} from './geography.js';
 import {ethnicBranches} from './ethnic-branches.js';
 import {ethnicGregId} from './greg.js';
 import {peopleById} from './world-peoples.js';
 import {areaTechniques,divisionArticle,domesticDirectory} from './area-techniques.js';
-import {mountDivisionMap} from './sichuan-divisions.js';
-import {mountGuizhouDivisionMap} from './guizhou-divisions.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {lineIcon} from './line-icons.js';
 import {renderKnowledgeArticle,tagHref,recommendEthnicities} from './knowledge-base.js';
@@ -104,7 +103,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     const extra=renderExtraArticle?.(id);
     if(extra!==null&&extra!==undefined){$('.rm-article').innerHTML=extra;return;}
     const content=renderKnowledgeArticle(id,knowledge)||divisionArticle(id);
-    if(content){const root=$('.rm-article');root.innerHTML=content+(id==='china'||chinaDivision(id)||/^\d{6,9}$/.test(id)?domesticDirectory(id,knowledge,records):areaTechniques(id));mountDivisionMap(root,geometryPath);mountGuizhouDivisionMap(root,geometryPath);return;}
+    if(content){const root=$('.rm-article');root.innerHTML=content+(id==='china'||chinaDivision(id)||/^\d{6,9}$/.test(id)?domesticDirectory(id,knowledge,records):areaTechniques(id));return;}
     const name=id==='abroad'?'世界地图':id==='ukraine'?'乌克兰':'词条入口';
     const body=id==='abroad'?'<p class="rm-lead">按联合国 M49 洲与次区域筛选，点选国家或地区查看条目。民族与文化资料会按需扩展。</p>':id==='ukraine'?'<p class="rm-lead">乌克兰位于欧洲。项目收录了参考照片适配的服饰套装及相关部件。</p>':'<p class="rm-lead">从中国地域索引或民族索引继续浏览。</p>';
     const path=id==='ukraine'?[['地图','#/atlas'],['世界地图','#/region/abroad']]:[['地图','#/atlas']];
@@ -190,6 +189,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     }
     if(id.startsWith('ethno:')){const details=$('.er-directory');if(details){details.open=true;ensureEthnoPanel(id.slice(6));}}
     article(id);
+    divisionLayout(host,id,knowledge,geometryPath);
     onArticleRendered?.(id,$('.rm-article'));
     const slot=$('.region-cover-map');
     if(slot)mountCover(slot,revision);

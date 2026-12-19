@@ -270,7 +270,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
     regionSection(id,'local-entries','本地区收录条目',regionCardGrid(local,new Set(pictures.keys()))+images);
   const cover=regionCover(esc(mapKey),esc(areaLabel),names.map(countryTitleNames).join(''));
   const sources=id==='world-440'?`<details class="region-map-sources"><summary>地图版本与来源</summary>${renderCredit('ethnic')}${renderCredit('county')}<a href="${lithuaniaCountyAtlas}">查看全国行政县地图</a></details>`:country?mapVersionSection(country,code,esc):'';
-  return breadcrumbHTML(['地图','#/atlas'],['世界地图','#/region/abroad'],areaLabel)+cover+
+  return cover+breadcrumbHTML(['地图','#/atlas'],['世界地图','#/region/abroad'],areaLabel)+
     sources+catalog+(id==='world-440'?lithuaniaNameReferences():'')+
     '<div class="rm-actions"><a href="#/region/abroad" data-region="abroad">返回世界地图</a></div>';
 }
