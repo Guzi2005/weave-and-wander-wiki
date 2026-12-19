@@ -22,6 +22,10 @@ export function renderLiangshanBranch(id) {
   if (id!==liangshanId) trail.push(['凉山彝族',href(liangshanId)]);
   let html = breadcrumbHTML(...trail,name)+'<h1>'+name+'</h1>';
   if (id===liangshanId) html += branchFacts(id);
+  if(!place||['布拖','普格'].includes(place.name))html+='<p><a href="#/region/513400">地图 · 服饰三式与七支系</a></p>';
+  if(id===liangshanId||['布拖','普格'].includes(place?.name)||['阿都','所地'].includes(branch?.name)){
+    html+=section('相关帽饰',regionCardGrid([{href:'#/asset/node-yi-adu-hat',title:'圆盘八方帽',category:'布拖、普格',cover:'/assets/node-styles/yi-adu-hat.webp'}]));
+  }
   if (branch) {
     const links = branch.places.map(n=>{
       const local = localityEntries.find(p=>p.name===n);

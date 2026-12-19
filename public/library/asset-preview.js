@@ -1,3 +1,4 @@
+import {aduEditor} from './adu-page.js';
 import {verifiedName} from './word-gloss.js';
 import {mediaIdentity,sameMedia,sameIllustration} from './media-identity.js';
 import {knotEditors} from './knot-page.js';
@@ -67,7 +68,13 @@ import {shellForeheadBandPage,mountShellForeheadBand} from './shell-forehead-ban
 import {estonianEditors} from './estonian-page.js';
 import {buryatEditors} from './buryat-page.js';
 import {waistBandPage,mountWaistBand} from './waist-band.js';
+function editorFor(entry){
+  // Older catalogues only carry the static smooth GLB.
+  if(entry?.id==='yi-adu-hat'&&!entry.parameters?.aduSurface)return null;
+  return nodeEditors.get(entry?.id);
+}
 const nodeEditors=new Map([
+  ['yi-adu-hat',aduEditor],
   ...knotEditors,
   ['waist-band',{page:waistBandPage,mount:mountWaistBand}],
   ...textileEditors,
@@ -248,7 +255,7 @@ export function createAssetPreview(data,options={}){
     if(!term&&!family)return roots.map(card).join('');
     const matches=new Map();
     function visit(item,path){
-      const words=[path,item.title,item.entry?.id,item.id==='node-sylianka'?'Силянка 乌克兰':''].join(' ');
+      const words=[path,item.title,...(item.entry?.aliases||[]),item.entry?.id,item.id==='node-sylianka'?'Силянка 乌克兰':''].join(' ');
       if(item.children?.length&&!item.families)item.children.forEach(child=>visit(child,words));
       else if(words.toLowerCase().includes(term))matches.set(item.id,item);
     }
@@ -572,7 +579,7 @@ export function createAssetPreview(data,options={}){
     const county=geography(record?.id)?.county;
     const description = paragraphs.filter(line=>!captionLabels.has(line)&&!(county&&
       (line.startsWith(county.name+'是立陶宛十个县之一。地址登记册以')||line.startsWith('按登记册的县界，'+county.name+'与')))).map(line => `<p>${catalogText(line,record.names)}</p>`).join('');
-    const heading=(['estonian-dance','simuna'].includes(record.collection_id)?'影像出处与服饰':'') || record.museumObject?.heading || (record.collection_id==='ukrainian_photo_001'?'照片与模型':'') || (record.category==='地区'?'地区概况':source.site_id==='fourdculture'?'图像背景':'');
+    const heading=record.collection_id==='local-gazetteer'?'文献定位':record.collection_id==='adu'?'影像与形制':(['estonian-dance','simuna'].includes(record.collection_id)?'影像出处与服饰':'') || record.museumObject?.heading || (record.collection_id==='ukrainian_photo_001'?'照片与模型':'') || (record.category==='地区'?'地区概况':source.site_id==='fourdculture'?'图像背景':'');
     return description && heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>` : description;
   }
   function bookPlates(book) {
@@ -599,7 +606,7 @@ export function createAssetPreview(data,options={}){
     const record=id&&data.records.find(row=>row.id===id);
     if(!record)return '';
     const cover=record.media?.find(entry=>entry.role==='source')||record.media?.[0];
-    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${['buryat','estonian-dance','simuna','eyewear'].includes(record.collection_id)?'参考影像':'参考文物'}</small>
+    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${['adu','buryat','estonian-dance','simuna','eyewear'].includes(record.collection_id)?'参考影像':'参考文物'}</small>
       <a href="${assetHref(record.id)}">${cover?image(cover.path,''):''}<span>${catalogText(record.title,record.names)}</span></a>
     </div></template>`;
     return object+sourceFooter({record},true);
@@ -782,7 +789,7 @@ export function createAssetPreview(data,options={}){
         ${variant?'':image(kamonImageHref(representative?.cover||item.cover),representative?.title||item.title,'class="ap-pattern-diagram"')}</header>
         ${blackSilkPlate(item.record,params,aliases)}${sourceFooter({...item,variantCode})}`;
     }
-    if(item.kind==='files')return `${trail}<header class="ap-detail-heading"><div><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div></div></header>${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
+    if(item.kind==='files')return `${trail}<header class="ap-detail-heading"><div><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div></div></header>${styleCards}${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
 
     const images = mode === 'images' ? media(item) : [];
     const caption = mediaCaption(item, images[mediaIndex]);
@@ -890,7 +897,7 @@ export function createAssetPreview(data,options={}){
         <p>按当代参考照片编排红黑折线、菱形珠网和垂饰。可在个人形象的项链选项中切换两种领型。</p>
         <a href="#/experience/beads?preset=weave">编辑宽领</a></section></div></div>${referenceObject(current)}`;
     }
-    const editor=nodeEditors.get(current?.entry?.id);
+    const editor=editorFor(current?.entry);
     if(editor){
       const reference=referenceObject(current);
       if(!editor.variantSources){
@@ -1022,7 +1029,7 @@ export function createAssetPreview(data,options={}){
     }
     mountSourceMaps(root);
     if(current.kind==='books')mountContentsScans(root,events.signal);
-    const editor=nodeEditors.get(current?.entry?.id);
+    const editor=editorFor(current?.entry);
     if(editor){editor.mount(root,events.signal,onContentChanged);return;}
     if(current?.hairStyle){mountHair(root,events.signal);return;}
     if(current?.families||current?.children)return;

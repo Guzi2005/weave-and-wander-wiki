@@ -20,13 +20,10 @@ func run():
 		return
 	var folder: String = args[0].path_join("models")
 	DirAccess.make_dir_recursive_absolute(folder)
-	var adu := Node3D.new()
-	adu.name = "YiAduHat"
-	root.add_child(adu)
-	build_smooth_adu(adu)
+	# 圆盘八方帽由 tools/export-adu.mjs 输出。
 	var cap := build_plain_cap()
 	root.add_child(cap)
-	for pair in [[adu,"yi_adu_hat"],[cap,"yi_liberation_cap_plain"]]:
+	for pair in [[cap,"yi_liberation_cap_plain"]]:
 		standard_materials(pair[0])
 		var document := GLTFDocument.new()
 		var state := GLTFState.new()
@@ -157,43 +154,3 @@ func build_plain_cap() -> Node3D:
 	return hat
 
 # A rotationally symmetric curved frustum: both rims are true circles.
-func build_smooth_adu(parent: Node3D):
-	var pivot := Node3D.new()
-	pivot.name = "AduHatPivot"
-	pivot.rotation.x = -0.2
-	parent.add_child(pivot)
-	var sides := 128
-	var rings := 32
-	var stride := sides+1
-	var color := Color(0.08,0.08,0.10)
-	for lining in 2:
-		var vertices := PackedVector3Array()
-		var indices := PackedInt32Array()
-		for r in rings+1:
-			var t := float(r)/rings
-			var radius := lerpf(0.288,0.435,0.65*t+0.35*t*t)-0.004*lining
-			for s in sides+1:
-				var a := TAU*s/sides
-				vertices.append(Vector3(cos(a)*radius,0.5*t,sin(a)*radius))
-		for r in rings:
-			for s in sides:
-				var a := r*stride+s
-				Catalog.emit_quad_outward(vertices,indices,a,a+1,a+stride+1,a+stride,Vector3(0,0.25,0))
-		surface(pivot,"AduLining" if lining else "AduSmoothCrown",vertices,indices,color.darkened(0.18) if lining else color)
-	var top := PackedVector3Array([Vector3(0,0.5,0)])
-	var tris := PackedInt32Array()
-	for s in sides:
-		var a := TAU*s/sides
-		top.append(Vector3(cos(a)*0.435,0.5,sin(a)*0.435))
-	for s in sides:
-		tris.append_array(PackedInt32Array([0,s+1,(s+1)%sides+1]))
-	surface(pivot,"AduCircularTop",top,tris,color.lightened(0.015))
-	var lip := PackedVector3Array()
-	tris = PackedInt32Array()
-	for r in 2:
-		for s in sides+1:
-			var a := TAU*s/sides
-			lip.append(Vector3(cos(a)*(0.288-0.004*r),0,sin(a)*(0.288-0.004*r)))
-	for s in sides:
-		tris.append_array(PackedInt32Array([s,s+stride,s+stride+1,s,s+stride+1,s+1]))
-	surface(pivot,"AduOpeningBinding",lip,tris,color)

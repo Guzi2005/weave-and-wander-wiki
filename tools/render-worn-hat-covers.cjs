@@ -62,7 +62,6 @@ const fs = require("fs"),
       key.position.set(-2, 4, 4);
       scene.add(key);
       const items = [
-        ["yi_adu_hat", "yi-adu-hat", 0, 0.995, 0, 2.412, 0.010, false],
         ["yi_liberation_cap_plain", "yi-liberation-cap-plain", 0.392, 0.99, 0, 2.412, 0.012, false],
         ["beret", "beret", 0.44, 0.975, -0.06, 2.415, 0.012, false],
         ["doctorate", "doctorate", 0.44, 0.985, 0, 2.42, 0.014, true],
@@ -90,17 +89,7 @@ const fs = require("fs"),
         out[slug] = ren.domElement.toDataURL("image/webp", 0.96).split(",")[1];
         scene.remove(hat);
       }
-      const row = document.createElement("canvas");
-      row.width = 1420;
-      row.height = 352;
-      const ctx = row.getContext("2d");
-      for (const [index, [, slug]] of items.entries()) {
-        const image = new Image();
-        image.src = "data:image/webp;base64," + out[slug];
-        await image.decode();
-        ctx.drawImage(image, index * 355, 0, 374, 352);
-      }
-      out["hats-family"] = row.toDataURL("image/webp", 0.95).split(",")[1];
+      // 帽饰全家组图及圆盘八方帽改由 render-estonian-covers.cjs --adu 生成。
       return out;
     });
     for (const [name, data] of Object.entries(images))

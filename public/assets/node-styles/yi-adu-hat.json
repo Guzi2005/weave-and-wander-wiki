@@ -1,15 +1,21 @@
 {
   "schema": "ww-node-recipe-v1",
   "id": "yi-adu-hat",
-  "label": "阿都女郎帽",
+  "label": "圆盘八方帽",
   "model": "yi_adu_hat",
-  "generator": "tools/export-yi-hat-nodes.gd:build_smooth_adu",
+  "generator": "public/library/adu-hat.js:buildAduHat",
   "parameters": {
-    "color": "#14141a",
-    "hat_height": 0.5,
-    "base_radius": 0.288,
-    "top_flare_radius": 0.435,
-    "wall_thickness": 0.004,
-    "tilt_angle": -0.2
+    "aduSurface": "wrapped",
+    "aduCord": "off",
+    "hatColor": "#191920",
+    "aduHeight": 0.406,
+    "aduBase": 0.299,
+    "aduFlare": 0.655,
+    "aduTilt": 16,
+    "aduEase": 0.63,
+    "aduFolds": 8,
+    "aduScallop": 0.08,
+    "aduVelvet": 0.57,
+    "aduCordLength": 0.125
   }
 }

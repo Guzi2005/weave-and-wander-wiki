@@ -73,6 +73,12 @@ test('节点样式汇总页展示帽子子卡片，子详情与直接链接保�
     assert.ok(summary.includes(assetHref('node-'+hat.id)),hat.id);
     assert.ok(summary.includes(`src="${hat.image}"`),hat.id);
     const detail=preview.render('asset:node-'+hat.id);
+    if(hat.id==='yi-adu-hat'){
+      assert.match(detail,/<h1>圆盘八方帽<\/h1>/);
+      assert.match(detail,/data-adu-stage/);
+      for(const ext of ['glb','json'])assert.ok(detail.includes(`data-adu-download="${ext}"`));
+      continue;
+    }
     if(hat.id==='fez'){
       assert.match(detail,/<h1>菲兹帽 <small lang="en">Fez<\/small><\/h1>/);
       assert.match(detail,/data-portrait/);

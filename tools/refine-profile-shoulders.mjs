@@ -92,7 +92,10 @@ function surfaceBuilder(side){
    // normals and winding, so the two sides need independent buffer views.
    for(const [key,id] of Object.entries({...p.attributes,indices:p.indices})){
      const ref=key==='indices'?p:p.attributes;
-     if(replacements.has(doc.accessors[id].bufferView)){
+     // A calf can still reference the same joints or triangles as this thigh.
+     const shared=doc.meshes.some(mesh=>mesh.primitives.some(other=>other!==p&&
+       (other.indices===id||Object.values(other.attributes).includes(id))));
+     if(shared||replacements.has(doc.accessors[id].bufferView)){
        const src=doc.accessors[id];
        const bufferView=doc.bufferViews.push({...doc.bufferViews[src.bufferView]})-1;
        ref[key]=doc.accessors.push({...src,bufferView})-1;

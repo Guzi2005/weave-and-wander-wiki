@@ -1,3 +1,4 @@
+import {aduFields,aduOptions} from './adu-hat.js';
 import {ornaments,cordDiameter} from './knot-patterns.js';
 import {createBraidMotion} from './braid-motion.js';
 import {ukrainianCloth} from './ukrainian-cloth.js';
@@ -685,6 +686,14 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
         + choicesHTML('fezTassel','流苏',[['on','佩戴'],['off','取下']],'on')
         + (state.fezTassel==='off'?'':swatchesHTML('fezSilk','穗色',['#27242c','#151515','#172b57','#bd9244','#862e34'],look.silk));
       }
+      if(state.hat==='yi-adu-hat'){
+        const p=aduOptions(state);
+        return hats+choicesHTML('aduSurface','帽面',[['wrapped','包布'],['smooth','光面']],'wrapped')
+          +aduFields.slice(0,p.aduSurface==='smooth'?4:8).map(([k,label,min,max,step])=>rangeHTML(k,label,min,max,step,p[k])).join('')
+          +swatchesHTML('hatColor','帽面配色',PALETTES.textile,p.hatColor)
+          +choicesHTML('aduCord','红色系绳',[['off','无'],['on','系于颏下']],'off')
+          +(p.aduCord==='on'?rangeHTML(...aduFields.at(-1)):'');
+      }
       if (state.hat === 'buryat-tassel') return hats + winterHatFields();
       return hats
         + (state.hat==='yuden'?hatFitControls()+choicesHTML('yudenMode','戴法',yudenModes,state.top==='chaobu'?rainLook.yudenMode:'chin')+choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
@@ -915,6 +924,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       key = 'simunaHat';
       val = 'on';
     }
+    if(key==='aduSurface'&&val!==state.aduSurface)for(const [k] of aduFields.slice(0,4))delete state[k];
     if(key==='fezStyle'&&val!==(state.fezStyle??'fes')){delete state.hatColor;delete state.fezSilk;}
     if(key==='norseLook')delete state.headbandColor;
     if (key==='hat') {

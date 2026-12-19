@@ -1,0 +1,86 @@
+import * as T from '../vendor/three/build/three.module.js';
+import {aduFields,aduOptions,buildAduHat} from './adu-hat.js';
+import {nodeDownloads} from './asset-detail-ui.js';
+import {breadcrumbHTML} from './breadcrumb.js';
+import {wearableGLB} from './garment-patterns-model.js';
+
+const tags=[['region/513400','凉山'],['ethnic/ethnic-07-liangshan','凉山彝族'],['region/513429','布拖'],['region/513428','普格'],
+  ['ethnic/ethnic-07-liangshan-branch-adu','阿都'],['ethnic/ethnic-07-liangshan-branch-suodi','所地']];
+function page(){
+  return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['帽子','#/asset/node-hats'],'圆盘八方帽')}
+    <header class="ap-detail-heading"><h1>圆盘八方帽</h1>${nodeDownloads('data-adu-download')}</header>
+    <div class="mp-asset-links">${tags.map(([path,name])=>`<a class="ap-bookmark-tag ap-community-tag" data-primary-tag href="#/${path}">${name}</a>`).join('')}</div>
+    <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-adu-stage></div>
+    <div class="outfit-fields"><div class="modern-acc-actions"><button data-adu-reset>还原</button></div>
+    <fieldset><legend>帽面</legend><label>包覆<select name="aduSurface"><option value="wrapped">包布</option><option value="smooth">光面</option></select></label>
+    <label>布色<input name="hatColor" type="color"></label>
+    ${aduFields.map(([key,label,min,max,step])=>`${key==='aduCordLength'?'<label>红色系绳<input name="aduCord" type="checkbox"></label>':''}<label>${label}<input type="range" name="${key}" min="${min}" max="${max}" step="${step}"><output></output></label>`).join('')}
+    </fieldset>
+    <small>尺寸为模特比例，后仰角以度计。调高弧缝深度可查看第二张照片中的接缝。</small><output role="status"></output></div></div>
+    <section data-ai-section="node-yi-adu-hat:notes"><h2>形制与地域</h2>
+    <p>细竹篾编成上宽下窄的无顶骨架，八片三角形布绷覆其上。布在帽口收拢，往顶圈展开。模型按照片表现褶皱和弧缝，竹条数与褶数为模拟值。</p>
+    <p>苏小燕以“布拖、普格圆盘八方帽”为题，图 3-96 至 3-99 分列布拖的素面丝绒帽与普格有彩珠、银花的款式，图 3-100 至 3-104 展示结构与制作。本页只展示素面及包布效果。旧索引名“阿都女郎帽”容易让人误解佩戴者的年龄与分布。</p>
+    <p>地方志在所地方言区记述了妇女生育后改戴竹架圆顶大盘帽的习俗。按<a href="#/region/513400">七支系分区</a>，布拖见于阿都、普格见于所地。支系标签据地名关联，不能据此推定整个支系都戴这种帽子。</p>
+    <ol><li>苏小燕，<a href="#/asset/WW-BIB-LSYZFS-2008">《凉山彝族服饰文化与工艺》</a>，中国纺织出版社，2008 年，第三章。<a href="https://opac.sta.edu.cn/book/105072?flag=printer&amp;view=simple">馆藏书目</a></li>
+    <li><a href="https://www.scsqw.cn/upload/main/contentmanage/article/file/201701162210080130.pdf#page=76">四川省情网 · 第八节“风俗习惯和语言文字”，PDF 第 76 页</a> · <a href="#/asset/WW-REF-LS-FUSHI">文献记录</a></li>
+    <li><a href="https://xbsk.xcc.edu.cn/xcxyxbsk/article/pdf/20251028002">曲木铁西、叶康杰《彝语漫水湾话音系及词汇语法特点研究》，2026 年，第 78 页</a></li></ol></section>
+    <section><h2>参考影像</h2><div class="ap-card-grid">${['放射褶','弧形接缝','侧面轮廓','红色系绳','帽口与宽褶'].map((name,i)=>`<a class="ap-card" href="#/asset/images-WW-ADU-00${i+1}"><span class="ap-card-image"><img src="/assets/research/adu/adu-${i+1}.png" alt="${name}"></span>${name}</a>`).join('')}</div></section></article>`;
+}
+
+async function mount(root,signal){
+  const {mountViewer}=await import('../viewer.js');
+  if(signal.aborted)return;
+  const stage=root.querySelector('[data-adu-stage]'),fields=root.querySelector('.outfit-fields');
+  let params=aduOptions(),head,hat,viewer;
+  function redraw(){
+    for(const el of fields.querySelectorAll('[name]')){
+      const key=el.name;
+      if(el.type==='checkbox')el.checked=params[key]==='on';
+      else el.value=params[key];
+      if(el.type==='range'){
+        el.nextElementSibling.value=el.value;
+        el.parentElement.style.display=(key==='aduCordLength'?params.aduCord==='off':
+          params.aduSurface==='smooth'&&aduFields.slice(4,8).some(([k])=>k===key))?'none':'';
+      }
+    }
+    if(!head)return;
+    hat?.removeFromParent();
+    hat?.traverse(m=>{m.geometry?.dispose();m.material?.dispose();});
+    hat=buildAduHat(params);
+    head.add(hat);
+    viewer?.invalidate();
+  }
+  redraw();
+  fields.addEventListener('input',({target:el})=>{
+    if(!el.name)return;
+    if(el.name==='aduSurface'){
+      const {hatColor,aduCord,aduCordLength}=params;
+      params=aduOptions({aduSurface:el.value,hatColor,aduCord,aduCordLength});
+    }else params=aduOptions({...params,[el.name]:el.type==='checkbox'?(el.checked?'on':'off'):el.value});
+    redraw();
+  },{signal});
+  fields.querySelector('button').onclick=()=>{params=aduOptions();redraw();viewer.resetView();};
+  for(const link of root.querySelectorAll('[data-adu-download]'))link.onclick=e=>{
+    e.preventDefault();
+    if(!hat)return;
+    const ext=link.dataset.aduDownload,id='yi-adu-hat';
+    const data=ext==='glb'?wearableGLB(buildAduHat(params),id,params):JSON.stringify({schema:'ww-node-recipe-v1',id,model:'yi_adu_hat',parameters:params},null,2);
+    const a=document.createElement('a');
+    a.download=id+'.'+ext;a.href=URL.createObjectURL(new Blob([data]));a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  };
+  viewer=mountViewer(stage,{root:stage,staticPose:true,allowStatic:true,initialYaw:-20,
+    portraitHeight:1.7,portraitMinWidth:1.62,target:new T.Vector3(0,2.38,0),
+    prepareModel(model){
+      model.traverse(m=>{if(/LowBun\d*|_MeshInstance3D_8/.test(m.name))m.visible=false;});
+      const sun=new T.DirectionalLight(0xffeddf,2);
+      sun.position.set(1.2,4,2.2);
+      model.add(new T.HemisphereLight(0xfff7ef,0x847b76,1.75),sun);
+      head=model.getObjectByName('Head');redraw();
+    },
+    onFrame(dt,yaw,turn,motion){return hat?.userData.advance?.(dt,yaw,turn,motion);},
+    onError(){fields.querySelector('[role=status]').textContent='模特加载失败，请刷新重试。';}
+  });
+  signal.addEventListener('abort',()=>viewer.cleanup(),{once:true});
+}
+export const aduEditor={page,mount};

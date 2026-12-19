@@ -54,3 +54,11 @@ test('大腿向上收进腰部，左右胯沿中线相接',()=>{
   assert.ok(waist.length>0&&Math.min(...waist)>-.19);
   assert.ok(pos.some((x,i)=>i%3===0&&x===0&&pos[i+1]<1.15));
 });
+
+test('共用素体各网格的顶点属性与三角面索引保持一致',()=>{
+  for(const mesh of json.meshes)for(const p of mesh.primitives){
+    const count=json.accessors[p.attributes.POSITION].count;
+    for(const [key,id] of Object.entries(p.attributes))assert.equal(json.accessors[id].count,count,mesh.name+' '+key);
+    if(p.indices!==undefined)assert.ok(read(p.indices).every(i=>i<count),mesh.name+' index');
+  }
+});

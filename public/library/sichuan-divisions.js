@@ -1,3 +1,4 @@
+import {schemePanel,mountSchemes} from './liangshan-schemes.js';
 // Boundaries are the 2021-06-04 DataV areas_v3 snapshot. The source calls
 // Huili 会理市 but still uses 513425; directory and geometry use its city code 513402.
 import directory from './sichuan/directory.json' with {type:'json'};
@@ -51,6 +52,8 @@ export function renderSichuanDivision(id) {
   return `${breadcrumbHTML(...crumbs,row.name)}<h1>${row.name}</h1>
     <dl class="ich-facts"><dt>上级行政区</dt><dd>${link(parent)}</dd><dt>行政区划代码</dt><dd>${id}</dd></dl>
     ${cultural ? `<p><a href="#/ethnic/${locality?.id || liangshanId}">${locality ? '凉山彝族服饰 · '+locality.name+'地区' : '相关支系 · 凉山彝族'}</a></p>` : ''}
+    ${['513400','513428','513429'].includes(id)?'<p><a href="#/asset/node-yi-adu-hat">圆盘八方帽</a></p>':''}
+    ${id==='513400'?schemePanel(localityMapHref):''}
     ${mapSection(prefecture ? id : row.parent, prefecture ? null : id)}`;
 }
 
@@ -86,6 +89,7 @@ export async function mountDivisionMap(article, geometryPath) {
   const figure = article.matches('[data-sc-group]') ? article : article.querySelector('[data-sc-group]');
   if (!figure) return;
   const {scGroup:group,scSelected=''} = figure.dataset;
+  if (!directory[group]) return;
   const selected=new Set(scSelected.split(/\s+/).filter(Boolean));
   const slot = figure.querySelector('[data-sc-shapes]');
   try {
@@ -99,6 +103,9 @@ export async function mountDivisionMap(article, geometryPath) {
       return node;
     }
     const svg = element('svg',{viewBox:'0 0 480 360',role:'group','aria-label':divisions.get(group).name+'行政区划'});
+    const panel=figure.parentElement?.previousElementSibling;
+    const schemes=panel?.matches('.sc-schemes') && group==='513400';
+    const markers=[];
     for (const feature of features) {
       const {adcode:id,name,label} = feature.properties;
       const path = element('path',{d:geometryPath(feature.geometry,project),'fill-rule':'evenodd'});
@@ -112,7 +119,8 @@ export async function mountDivisionMap(article, geometryPath) {
       title.textContent = name;
       anchor.append(title,path);
       const [x,y]=project(label);
-      if (group === province || selected.has(id) || (!selected.size && localities.has(shortName(name)))) {
+      if(schemes)markers.push({name:shortName(name),anchor,x,y,title});
+      if (schemes || group === province || selected.has(id) || (!selected.size && localities.has(shortName(name)))) {
         const text = element('text',{x,y,'text-anchor':'middle','dominant-baseline':'central','aria-hidden':'true'});
         text.textContent = group === province ? (id === '513400' ? '凉山州' : '乐山') : shortName(name);
         anchor.append(text);
@@ -121,6 +129,7 @@ export async function mountDivisionMap(article, geometryPath) {
     }
     slot.removeAttribute('role');
     slot.replaceChildren(svg);
+    if(schemes)mountSchemes(panel,markers);
   } catch {
     slot.textContent = '边界图暂未载入，可通过下方地名继续浏览。';
   }

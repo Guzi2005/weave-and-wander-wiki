@@ -1,3 +1,4 @@
+import {buildAduHat,aduOptions} from './adu-hat.js';
 import {wearable} from '../experience/beads/weave-wear.js';
 import {lobe} from './avatar-jewelry.js';
 import {ornamentPendant} from './knot-model.js';
@@ -97,7 +98,7 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'double-dense', tab: 'hair', field: 'braidStyle', label: '双圈 · 密编' },
   { id: 'single-copper', tab: 'hair', field: 'braidStyle', label: '单圈 · 棕色变体' },
   { id: 'double-soft', tab: 'hair', field: 'braidStyle', label: '双圈 · 宽厚变体' },
-  { id: 'yi-adu-hat', tab: 'hat', field: 'hat', label: '阿都女郎帽' },
+  { id: 'yi-adu-hat', tab: 'hat', field: 'hat', label: '圆盘八方帽' },
   { id: 'yi-liberation-cap-plain', tab: 'hat', field: 'hat', label: '彝族解放帽' },
   { id: 'yuden', tab: 'hat', field: 'hat', label: '尤登帽' },
   { id: 'buryat-tassel', tab: 'hat', field: 'hat', label: '红缨角帽 · 布里亚特冬帽' },
@@ -164,7 +165,7 @@ export const BRAID_STYLE_CHOICES = [
 export const HAT_CHOICES = [
   ['none', '不戴帽'], ['yuden','尤登帽'], ['buryat-tassel','红缨角帽 · 布里亚特冬帽'],
   ['simuna-hat','西穆纳蓝帽'],
-  ['yi-adu-hat', '阿都女郎帽'],
+  ['yi-adu-hat', '圆盘八方帽'],
   ['yi-liberation-cap-plain', '彝族解放帽'],
   ['lhasa-black-hat', '黑色宽檐帽'],
   ['fez', '菲兹帽'],
@@ -587,7 +588,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       cordLength: d.tasselLength ?? preset.cordLength,
       stiffness: d.tasselStiffness ?? 1, density:d.tasselDensity ?? preset.density,
     } : null;
-    const accent = hatId === 'fez' ? [d.fezStyle,d.fezTassel,d.fezSilk] : hatId === 'yuden' ? d.buryatPreset : winter;
+    const accent = hatId==='yi-adu-hat' ? aduOptions(d) : hatId === 'fez' ? [d.fezStyle,d.fezTassel,d.fezSilk] : hatId === 'yuden' ? d.buryatPreset : winter;
     const fit = winter ? wardrobeHatFit(d,'tassel') : hatId==='yuden' ? wardrobeHatFit(d,'yuden') : null;
     const nextKey = hatId ? JSON.stringify([hatId,color,accent]) : '';
     const previousFit = hatFit, previousSilk = silkKey;
@@ -618,6 +619,12 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       return;
     }
 
+    if(hatId==='yi-adu-hat'){
+      hatGroup=buildAduHat(accent);
+      headBone.add(hatGroup);
+      invalidate();
+      return;
+    }
     if(hatId==='yuden'||hatId==='buryat-tassel'){
       const tint=color?{color}:{};
       hatGroup=hatId==='yuden'
@@ -659,7 +666,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       return;
     }
 
-    const glbName = hatId === 'yi-adu-hat' ? 'yi_adu_hat' : 'yi_liberation_cap_plain';
+    const glbName = 'yi_liberation_cap_plain';
     loadHatGlb(glbName).then(gltf => {
       if (disposed || ticket !== hatSerial) return;
       const clone = gltf.scene.clone(true);
@@ -673,13 +680,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
         };
         n.material = Array.isArray(n.material) ? n.material.map(cloneMat) : cloneMat(n.material);
       });
-      if (hatId === 'yi-adu-hat') {
-        clone.scale.setScalar(0.995);
-        clone.position.set(0, 0.392, -0.025);
-      } else {
-        clone.scale.setScalar(0.99);
-        clone.position.set(0, 0.004, -0.023);
-      }
+      clone.scale.setScalar(0.99);
+      clone.position.set(0, 0.004, -0.023);
       hatGroup = clone;
       headBone.add(hatGroup);
       invalidate();

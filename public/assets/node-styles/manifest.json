@@ -105,18 +105,40 @@
     },
     {
       "id": "yi-adu-hat",
-      "label": "阿都女郎帽",
+      "label": "圆盘八方帽",
       "model": "yi_adu_hat",
       "parameters": {
-        "帽高 / m": 0.5,
-        "底圈半径 / m": 0.288,
-        "顶圈半径 / m": 0.435,
-        "布壁厚度 / m": 0.004,
-        "后仰角 / °": 11.46
+        "aduSurface": "wrapped",
+        "aduCord": "off",
+        "hatColor": "#191920",
+        "aduHeight": 0.406,
+        "aduBase": 0.299,
+        "aduFlare": 0.655,
+        "aduTilt": 16,
+        "aduEase": 0.63,
+        "aduFolds": 8,
+        "aduScallop": 0.08,
+        "aduVelvet": 0.57,
+        "aduCordLength": 0.125
       },
       "image": "/assets/node-styles/yi-adu-hat.webp",
       "recipe": "/assets/node-styles/yi-adu-hat.json",
-      "group": "hats"
+      "group": "hats",
+      "aliases": [
+        "阿都女郎帽",
+        "竹架圆顶大盘帽",
+        "竹架圆盘帽",
+        "圆盘帽"
+      ],
+      "record_id": "WW-ADU-001",
+      "reference_ids": [
+        "WW-ADU-002",
+        "WW-ADU-003",
+        "WW-ADU-004",
+        "WW-ADU-005",
+        "WW-BIB-LSYZFS-2008",
+        "WW-REF-LS-FUSHI"
+      ]
     },
     {
       "id": "yi-liberation-cap-plain",

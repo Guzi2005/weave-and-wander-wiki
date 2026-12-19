@@ -21,3 +21,7 @@
 .ap-map-sidebar { grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
 .ap-located-media .ap-detail-media { width:100%; margin-inline:0; }
 @media(max-width:640px){ .ap-located-media { grid-template-columns:minmax(0,1fr); } }
+
+.sc-schemes select { font: inherit; padding: .4rem .65rem; background: var(--paper); color: var(--ink); border: 1px solid var(--line-dark); }
+.sc-scheme-row { display: grid; grid-template-columns: minmax(8.5rem,25%) 1fr; gap: .6rem; margin-block: .4rem; font: .88rem/1.6 var(--sans); }
+.sc-scheme-row i { display: inline-block; width: .68em; height: .68em; border-radius: 50%; margin-right: .5rem; }

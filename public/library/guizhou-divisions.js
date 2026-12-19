@@ -113,6 +113,7 @@ export async function mountGuizhouDivisionMap(article, geometryPath) {
   const figure = article.matches('[data-sc-group]') ? article : article.querySelector('[data-sc-group]');
   if (!figure) return;
   const {scGroup:group,scSelected:selected} = figure.dataset;
+  if (!group.startsWith('52')) return;
   const slot = figure.querySelector('[data-sc-shapes]');
   try {
     const {features} = await boundaries(group);

@@ -111,6 +111,8 @@ export const adminWardrobeKeys = new Set([
   'armband', 'armbandPin', 'armbandColor', 'armbandTrimColor', 'armbandStyle', 'armbandWidth', 'armbandHeight', 'armbandEase',
 ]);
 const hatRanges = new Map([
+  ['aduHeight',[.28,.61]],['aduBase',[.275,.34]],['aduFlare',[.435,.78]],['aduTilt',[0,28]],
+  ['aduEase',[0,1]],['aduFolds',[3,14]],['aduScallop',[0,.46]],['aduVelvet',[0,1]],['aduCordLength',[.06,.25]],
   ...['tassel','yuden','simuna'].flatMap(id => [
     [id+'WearPitch',[-12,12]], [id+'WearRoll',[-12,12]], [id+'WearYaw',[-30,30]],
   ]),
@@ -121,6 +123,9 @@ const hatRanges = new Map([
   ['simunaRibbonWidth',[.7,1.3]], ['simunaRimWidth',[.6,1.5]],
 ]);
 function validHatField(key, value) {
+  if (key==='aduSurface') return value==='smooth'||value==='wrapped';
+  if (key==='aduCord') return value==='on'||value==='off';
+  if (key==='aduFolds'&&!Number.isInteger(value)) return false;
   if (key==='fezStyle') return value==='fes' || value==='naoussa';
   if (key==='fezTassel') return value==='on' || value==='off';
   if (key==='knotDiameter') return Number.isFinite(value)&&value>=.024&&value<=.12;
@@ -132,7 +137,7 @@ const wardrobeKeys = new Set([
   'lensAspect','bridgeWidth','bridgeRise','frameTilt','faceDistance','faceCurve','lenses','pads','padHeight','padSpread','padOpacity','sleeveLength','sleeveOpacity','temples','templeRadius','earHook','earGrip','nosePad','browColor',
   'monocleSide','retainer','cordLength','cordColor','galleryDepth','slitHeight','snowCurve','snowDepth','engraving','snowStrap',
   'glasses', 'frameColor', 'frameShape', 'frameSize', 'frameThickness', 'lensColor', 'lensOpacity', 'glassesHeight',
-  ...hatRanges.keys(), 'tasselTieColor',
+  ...hatRanges.keys(), 'aduSurface','aduCord','tasselTieColor',
   'simunaApron','simunaHat','simunaShirt','simunaBraid','simunaRed','simunaMulti',
   'apronWidth','apronLength','folds','tapeWidth','apronColor','ribbonLength','ribbonColor',
   'braidLength','beadSize','drop','shirtWidth','hemEase','sleeveEase',
