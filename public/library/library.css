@@ -1226,3 +1226,18 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 }
 
 .ich-facts dd.bur-scripts{display:flex;align-items:center;gap:1.25em}
+
+.flower-desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(15rem,19rem);gap:1.5rem;align-items:start}
+.flower-desk>canvas{width:100%;height:clamp(22rem,62vh,42rem);cursor:grab}
+.flower-desk section{display:grid;gap:.9rem;min-width:0}
+.flower-desk button{font:inherit;color:var(--sage);background:transparent;border:1px solid var(--line-dark);padding:.35rem .8rem;cursor:pointer}
+.flower-desk button[aria-pressed=true]{background:var(--sage);color:white}
+.flower-desk label:not([hidden]){display:grid;grid-template-columns:3em 1fr 4em;align-items:center}
+.flower-desk input{accent-color:var(--sage);min-width:0;width:100%}
+.flower-desk output{text-align:right;font-variant-numeric:tabular-nums}
+.flower-desk [data-location] canvas{display:block;width:100%;max-width:14rem;margin:auto;background:#8080800c;touch-action:none;cursor:crosshair}
+@media(max-width:700px){.flower-desk{grid-template-columns:1fr}.flower-desk>canvas{height:42vh}}
+
+.flower-heading{display:flex;gap:.8rem;align-items:center;margin-block:1rem}
+#view .flower-heading h1{margin:0}
+.flower-desk [hidden]{display:none!important}

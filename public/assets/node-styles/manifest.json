@@ -2,6 +2,34 @@
   "description": "游戏发辫与帽饰的节点生成样式，包含透明封面、独立模型与参数配方。",
   "entries": [
     {
+      "id": "mosuo-flower",
+      "label": "花（摩梭头饰）",
+      "group": "flowers",
+      "image": "/assets/node-styles/mosuo-flower.webp",
+      "recipe": "/assets/node-styles/mosuo-flower.json",
+      "parameters": {
+        "flower": "mosuo-flower",
+        "flowerScale": 1,
+        "flowerTurn": 0
+      },
+      "record_id": "WW-MOS-001-C01",
+      "evidence_status": "游戏基础模型提取"
+    },
+    {
+      "id": "five-petal-flower",
+      "label": "五瓣花",
+      "group": "flowers",
+      "image": "/assets/node-styles/five-petal-flower.webp",
+      "recipe": "/assets/node-styles/five-petal-flower.json",
+      "parameters": {
+        "flower": "five-petal-flower",
+        "flowerScale": 1,
+        "flowerTurn": 0
+      },
+      "record_id": "WW-BASIC-009",
+      "evidence_status": "游戏基础模型提取"
+    },
+    {
       "evidence_status": "通用节点生成样式",
       "id": "legacy-single",
       "image": "/assets/node-styles/legacy-single.png",

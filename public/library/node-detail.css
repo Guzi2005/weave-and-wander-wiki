@@ -62,9 +62,10 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
   border: 0;
   border-radius: 50%;
   color: var(--ink);
-  background: transparent;
+  background: color-mix(in srgb,var(--sage) 12%,var(--paper));
+  transition: background .16s ease,color .16s ease;
 }
-#view .ap-download-menu:is(:hover,[open]) > summary { background: color-mix(in srgb,var(--sage) 16%,transparent) }
+#view .ap-download-menu:is(:hover,[open]) > summary { background: color-mix(in srgb,var(--sage) 24%,var(--paper));color:var(--indigo) }
 #view .ap-download-menu .ap-download-options { width:max-content; max-width:calc(100vw - 2rem); z-index:30 }
 #view .ap-download-menu .ap-download-options a { font:13px/1.4 var(--sans); color:var(--ink); margin:0; border:0 }
 #view .braid-page > .ap-download-menu { position:absolute; top:.15rem; right:.65rem; z-index:12 }

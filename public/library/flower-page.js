@@ -1,0 +1,122 @@
+import * as T from '../vendor/three/build/three.module.js';
+import {OrbitControls} from '../vendor/three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
+import {breadcrumbHTML} from './breadcrumb.js';
+import {nodeDownloads} from './asset-detail-ui.js';
+import {flowers,flowerControls,loadFlower,flatColors,placeFlower,flowerPosition} from './flower-model.js';
+
+function page(f){
+  return breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['装饰花','#/asset/node-flowers'],f.label)+
+    `<div class="flower-heading"><h1>${f.label}</h1>${nodeDownloads('data-flower-save')}</div>
+    <div class="flower-desk">
+      <canvas aria-label="装饰花预览，拖动旋转，试戴时点选头发或衣襟"></canvas>
+      <section aria-label="装饰花试戴">
+        <div>${[['solo','单看'],['chest','胸针'],['hair','发夹']].map(([key,label])=>`<button type="button" data-wear="${key}">${label}</button>`).join('')}</div>
+        <div data-location hidden><canvas width="420" height="420" aria-label="正面佩戴位置"></canvas>
+        <small>点选头发或衣襟，拖动圆标微调。</small></div>
+        ${flowerControls.map(([key,label,min,max,step,value])=>`<label>${label}<input type="range" name="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><output></output></label>`).join('')}
+        <button type="button" data-reset-flower>复位</button>
+      </section>
+    </div>`;
+}
+
+async function mount(root,signal,f){
+  const desk=root.querySelector('.flower-desk'), canvas=desk.querySelector('canvas');
+  const locator=desk.querySelector('[data-location]'),map=locator.querySelector('canvas'),ctx=map.getContext('2d');
+  const state={flower:f.id,flowerUse:'solo'};
+  const defaults=()=>Object.assign(state,Object.fromEntries(flowerControls.map(([key,,,,,value])=>[key,value])));
+  defaults();
+  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,20),front=cam.clone();
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+  const orbit=new OrbitControls(cam,canvas);
+  orbit.enablePan=false;
+  front.position.set(0,2.02,5);
+  front.left=front.bottom=-.72;
+  front.right=front.top=.72;
+  front.updateProjectionMatrix();
+  let flower,avatar,head,spine;
+  const observer=new ResizeObserver(()=>draw());
+  signal.addEventListener('abort',()=>{
+    observer.disconnect();orbit.dispose();renderer.dispose();
+    scene.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});
+  },{once:true});
+  function draw(event){
+    if(!flower||signal.aborted||!canvas.clientWidth)return;
+    const w=canvas.clientWidth,h=canvas.clientHeight||1,solo=state.flowerUse==='solo';
+    avatar.visible=!solo;
+    if(solo){
+      scene.add(flower);
+      flower.position.setScalar(0);
+      flower.scale.setScalar(state.flowerScale);
+      flower.rotation.set(.18,-.18,T.MathUtils.degToRad(state.flowerTurn));
+    }else{
+      placeFlower(flower,state,head,spine);
+      if(event?.type!=='change'){
+        renderer.setSize(map.width,map.height,false);
+        renderer.render(scene,front);
+        ctx.clearRect(0,0,map.width,map.height);ctx.drawImage(canvas,0,0);
+        const p=flower.getWorldPosition(new T.Vector3()).project(front);
+        ctx.beginPath();ctx.arc((1+p.x)*210,(1-p.y)*210,32,0,Math.PI*2);
+        ctx.lineWidth=6;ctx.strokeStyle='#fff';ctx.stroke();
+        ctx.lineWidth=3;ctx.strokeStyle='#087775';ctx.stroke();
+      }
+    }
+    const r=(solo?(f.id==='mosuo-flower' ? .265 : .157):.77)*Math.max(1,h/w);
+    cam.left=-r*w/h;cam.right=-cam.left;cam.bottom=-r;cam.top=r;cam.updateProjectionMatrix();
+    const ratio=Math.min(devicePixelRatio,2);
+    if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setSize(w*ratio,h*ratio,false);
+    renderer.render(scene,cam);
+  }
+  function sync(reset=false){
+    locator.hidden=state.flowerUse==='solo';
+    desk.querySelectorAll('[data-wear]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wear===state.flowerUse)));
+    desk.querySelectorAll('input').forEach(i=>{
+      i.parentElement.hidden=locator.hidden&&['flowerX','flowerY'].includes(i.name);
+      i.value=state[i.name];
+      i.nextElementSibling.value=i.value+(i.name==='flowerTurn'?'°':i.name==='flowerScale'?'×':'%');
+    });
+    if(reset){
+      orbit.target.set(0,locator.hidden?0:2.02,0);
+      cam.position.copy(orbit.target);cam.position.z+=5;cam.zoom=1;orbit.update();
+    }
+    draw();
+  }
+  function pick(e,camera){
+    if(locator.hidden||!avatar)return;
+    const box=e.currentTarget.getBoundingClientRect(),ray=new T.Raycaster();
+    ray.setFromCamera(new T.Vector2((e.clientX-box.left)*2/box.width-1,1-(e.clientY-box.top)*2/box.height),camera);
+    const cap=avatar.getObjectByName('HairCap'),shell=avatar.getObjectByName('TailoredShell');
+    const hit=ray.intersectObjects([cap,shell,avatar.getObjectByName('Head2')],false)[0];
+    if(!hit||hit.object.name==='Head2')return;
+    const hair=hit.object===cap;
+    const point=(hair?head:spine).worldToLocal(hit.point);
+    Object.assign(state,flowerPosition(hair,point),{flowerUse:hair?'hair':'chest'});
+    sync();
+  }
+  map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);pick(e,front)};
+  map.onpointermove=e=>{if(map.hasPointerCapture(e.pointerId))pick(e,front)};
+  let down;
+  canvas.onpointerdown=e=>{down=[e.clientX,e.clientY]};
+  canvas.onpointerup=e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5)pick(e,cam)};
+  desk.oninput=e=>{state[e.target.name]=Number(e.target.value);sync()};
+  desk.querySelectorAll('[data-wear]').forEach(b=>b.onclick=()=>{state.flowerUse=b.dataset.wear;sync(true)});
+  desk.querySelector('[data-reset-flower]').onclick=()=>{defaults();sync(true)};
+  root.querySelectorAll('[data-flower-save]').forEach(a=>{
+    a.download=f.id+'.'+a.dataset.flowerSave;
+    if(a.dataset.flowerSave==='glb')a.href='/assets/node-styles/'+f.id+'.glb';
+    else a.onclick=()=>{a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({id:f.id,parameters:state,record_id:f.source},null,2))};
+  });
+  sync(true);
+  try{
+    const [node,body]=await Promise.all([loadFlower(f.id),new GLTFLoader().loadAsync('/experience/profile-granddaughter.glb')]);
+    if(signal.aborted)return;
+    flower=node;avatar=flatColors(body.scene);
+    avatar.traverse(n=>{if(/^(Petal\d+|FlowerCenter|ClosedEye2?|_MeshInstance3D_6)$/.test(n.name))n.visible=false});
+    head=avatar.getObjectByName('Head');spine=avatar.getObjectByName('Spine');
+    scene.add(avatar);
+    orbit.addEventListener('change',draw);
+    observer.observe(canvas);
+    sync(true);
+  }catch(err){if(!signal.aborted){desk.textContent='装饰花预览加载失败';console.error(err)}}
+}
+export const flowerEditors=flowers.map(f=>[f.id,{page:()=>page(f),mount:(root,signal)=>mount(root,signal,f)}]);

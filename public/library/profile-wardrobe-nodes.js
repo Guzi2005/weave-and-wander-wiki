@@ -1,3 +1,4 @@
+import {flowers,loadFlower,placeFlower} from './flower-model.js';
 import {buildAduHat,aduOptions} from './adu-hat.js';
 import {wearable} from '../experience/beads/weave-wear.js';
 import {lobe} from './avatar-jewelry.js';
@@ -127,6 +128,7 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'staff-badge', tab: 'modern', field: 'staffBadge', label: '工牌' },
   ...eyewear.map(({id,label})=>({id,tab:'eyewear',field:'glasses',label})),
   { id: 'armband', tab: 'modern', field: 'armband', label: '袖章' },
+  ...flowers.map(({id,label})=>({id,label,tab:'jewelry',field:'flower'})),
   ...ornaments.map(({id,label})=>({id:'knot-'+id,label,tab:'jewelry',field:'pendant'})),
   { id: 'deang-aigala', tab: 'jewelry', field: 'pendant', label: '德昂族爱情之眼（艾格拉）' },
   { id: 'ainu-necklace', tab: 'jewelry', field: 'necklacePreset', label: '项链（阿伊努玻璃珠）' },
@@ -731,6 +733,24 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     return (a,y)=>Math.max(torso(a,y),pleatedState?.surface(a,y+spineY)??0);
   }
 
+  let flower,flowerId;
+  function updateFlower(d){
+    if(d.flower===flowerId){
+      if(flower)placeFlower(flower,d,headBone,spineBone);
+      return;
+    }
+    disposeSubtree(flower);
+    flower=null;
+    const id=flowerId=d.flower;
+    if(!headBone||!flowers.some(f=>f.id===id))return;
+    loadFlower(id).then(node=>{
+      if(disposed||flowerId!==id||flower)return disposeSubtree(node);
+      flower=node;
+      placeFlower(node,lastDesired,headBone,spineBone);
+      invalidate();
+    }).catch(onError);
+  }
+
   function updatePendant(d) {
     const custom = d.workshop?.pendant?.payload;
     const knot=ornaments.find(o=>'knot-'+o.id===d.pendant);
@@ -1108,6 +1128,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     updatePleatedSkirt(lastDesired);
     updateBracelet(lastDesired);
     updateWorkshop(lastDesired.workshop);
+    updateFlower(lastDesired);
     updatePendant(lastDesired);
     updateLegWarmers(lastDesired);
 
@@ -1254,6 +1275,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     disposeSubtree(simunaHead);disposeSubtree(simunaNeck);
     if (disposed) return;
     disposed = true;
+    disposeSubtree(flower);
     disposeSubtree(estonian);
     hatSerial++;
     disposeSubtree(braidGroup);

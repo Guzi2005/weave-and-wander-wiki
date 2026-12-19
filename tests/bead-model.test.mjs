@@ -36,6 +36,19 @@ test('actual exported bead mesh: chains move, stay finite and release cleanly',(
  for(let i=0;i<600;i++)physics.update(1/60);
  const chain=physics.solver.getChain(0),last=chain.position.length-3;
  assert.ok(chain.pins.size===2,'preserve shoulder support, leave lower majority free');
+ const [shoulderIndex,guide]=[...chain.pins].find(([,pin])=>pin.slide>0);
+ const distance=new T.Vector3().fromArray(chain.position,shoulderIndex*3).distanceTo(guide);
+ assert.ok(distance>.001&&distance<.055,'shoulder slides locally under tension');
+ let samples=0;
+ for(let k=0;k<physics.strandCount;k++){
+   const strand=physics.solver.getChain(k).position;
+   for(let i=0;i<strand.length;i+=3){
+     if(strand[i+1]<1.88||strand[i+1]>2.06)continue;
+     samples++;
+     assert.ok(Math.hypot(strand[i],strand[i+2])>=.1279,'neck clearance');
+   }
+ }
+ assert.ok(samples>0);
  assert.ok(chain.position[last+2]>0,'settled free end must stay in front of body');
  assert.ok(chain.position[last+1]<1,'free end hangs below waist');
  // A horizontal pose must not reclassify strands by world-space height.

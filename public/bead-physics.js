@@ -44,13 +44,15 @@ export function createBeadSolver(options = {}) {
     return chains.length - 1;
   }
 
-  function setAnchor(chainId, index, x, y, z) {
+  function setAnchor(chainId, index, x, y, z, slide=0) {
     const chain = chains[chainId];
     if (!chain) return;
     let pin = chain.pins.get(index);
-    if (!pin) { pin = { x, y, z }; chain.pins.set(index, pin); return; }
-    pin.x = x; pin.y = y; pin.z = z;
+    if (!pin) { pin = { x, y, z, slide }; chain.pins.set(index, pin); return; }
+    pin.x = x; pin.y = y; pin.z = z; pin.slide=slide;
   }
+
+  const fixed=(chain,i)=>chain.pins.get(i)?.slide===0;
 
   function clearAnchor(chainId, index) {
     chains[chainId]?.pins.delete(index);
@@ -78,7 +80,7 @@ export function createBeadSolver(options = {}) {
       for (let i = 0; i < chain.count; i++) {
         const b = i * 3;
         const pin = chain.pins.get(i);
-        if (pin) {
+        if (pin && !pin.slide) {
           p[b] = pin.x; p[b + 1] = pin.y; p[b + 2] = pin.z;
           q[b] = pin.x; q[b + 1] = pin.y; q[b + 2] = pin.z;
           continue;
@@ -107,7 +109,7 @@ export function createBeadSolver(options = {}) {
   function limitStrain(chain) {
     const p = chain.position;
     for (let i = 0; i < chain.count - 1; i++) {
-      if (chain.pins.has(i + 1)) continue;
+      if (fixed(chain,i+1)) continue;
       const a = i * 3, b = (i + 1) * 3;
       const dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], dz = p[b + 2] - p[a + 2];
       const dist = Math.hypot(dx, dy, dz);
@@ -132,7 +134,7 @@ export function createBeadSolver(options = {}) {
       const dist = Math.hypot(dx, dy, dz);
       if (dist < 1e-9) continue;
       const diff = (dist - chain.restLength[i]) / dist;
-      const pinI = chain.pins.has(i), pinJ = chain.pins.has(j);
+      const pinI = fixed(chain,i), pinJ = fixed(chain,j);
       if (pinI && pinJ) continue;
       if (pinI) {
         p[bj] -= dx * diff; p[bj + 1] -= dy * diff; p[bj + 2] -= dz * diff;
@@ -149,8 +151,17 @@ export function createBeadSolver(options = {}) {
   function resolveCollisions(chain) {
     const p = chain.position;
     for (let i = 0; i < chain.count; i++) {
-      if (chain.pins.has(i)) continue;
+      if (fixed(chain,i)) continue;
       const b = i * 3;
+      // Frictional shoulder guide: let tension move the strand across a
+      // small patch. Resolve cloth and neck after the guide, never before.
+      const guide=chain.pins.get(i);
+      if(guide?.slide){
+        const dx=p[b]-guide.x,dy=p[b+1]-guide.y,dz=p[b+2]-guide.z;
+        const d=Math.hypot(dx,dy,dz);
+        const pull=d>guide.slide?1-guide.slide/d:.018;
+        p[b]-=dx*pull;p[b+1]-=dy*pull;p[b+2]-=dz*pull;
+      }
       for (const c of colliders) {
         if (c.enabled === false) continue;
         if (c.kind === 'capsule') pushOutCapsule(p, b, c);
@@ -257,6 +268,8 @@ const CURVE_BANDS = 64;      // 提取初始曲线时的高度分带数
 const COLLIDER_DEFS = [
   { bone: 'Head', kind: 'ellipsoid', offset: [0, 0.26, 0.02], radii: [0.285, 0.31, 0.265] },
   { bone: 'Spine', kind: 'ellipsoid', offset: [0, .12, 0], radii: [.235,.27,.17] },
+  { bone: 'Spine', kind:'capsule', from:[0,.33,0], to:[0,.53,0], radius:.128 },
+  { bone: 'Spine', kind:'ellipsoid', offset:[0,.265,0], radii:[.222,.12,.157] },
   { bone: 'Hips', kind: 'ellipsoid', offset: [0, 0.03, 0], radii: [0.16, 0.14, 0.13] },
   { bone: 'UpperArmL', kind: 'capsule', toBone: 'ForearmL', radius: 0.048 },
   { bone: 'UpperArmR', kind: 'capsule', toBone: 'ForearmR', radius: 0.048 },
@@ -584,7 +597,7 @@ export function createBeadPhysics(model, scene, options = {}) {
           tmpVec.y+=clearance*.7; tmpVec.z+=clearance;
           tmpVec.applyMatrix4(torso.matrixWorld);
         } else support.bone.localToWorld(tmpVec.copy(support.local));
-        solver.setAnchor(chainIds[k],support.index,tmpVec.x,tmpVec.y,tmpVec.z);
+        solver.setAnchor(chainIds[k],support.index,tmpVec.x,tmpVec.y,tmpVec.z,.043);
       }
     }
   }

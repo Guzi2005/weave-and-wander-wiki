@@ -1,3 +1,4 @@
+import {flowers,flowerControls} from './flower-model.js';
 import {aduFields,aduOptions} from './adu-hat.js';
 import {ornaments,cordDiameter} from './knot-patterns.js';
 import {createBraidMotion} from './braid-motion.js';
@@ -439,7 +440,7 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
       const active = file && loaded.has(file) ? file : null;
       const forcedOff = (slot==='shoes' && desired.shoes==='pastlad') || (slot === 'top' && over.hideTop) || (slot === 'bottom' && over.hideBottom);
       for (const part of native[slot]) {
-        part.mesh.visible = !active && !forcedOff && part.visible;
+        part.mesh.visible = !active && !forcedOff && part.visible && !(desired.flower && /^(Petal\d+|FlowerCenter)$/.test(part.mesh.name));
         for (const dye of part.dyed) dye.apply(desired[slot + 'Color']);
       }
       for (const [name, asset] of loaded) {
@@ -746,6 +747,9 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
                 + (isAinu ? '' : swatchesHTML('jewelryColor', '珠链配色', PALETTES.jewelryColor, preset.color)))
           : '')
         + choicesHTML('bracelet', '民族手串', [['none', '无'], ['ainu-bracelet', '阿伊努玻璃珠手串']], 'none')
+        + choicesHTML('flower','装饰花',[['none','无'],...flowers.map(f=>[f.id,f.label])],'none')
+        + (state.flower&&state.flower!=='none'?choicesHTML('flowerUse','试戴位置',[['chest','胸针'],['hair','发夹']],'chest')
+          + flowerControls.map(args=>rangeHTML(...args)).join(''):'')
         + choicesHTML('pendant', '民族挂件', [['none', '无'], ['deang-aigala', '德昂族爱情之眼（艾格拉）']], 'none')
         + '<fieldset class="pw-group"><legend>绳结挂饰</legend><select aria-label="装饰结" data-pw-ornament><option value="none">选择图样</option>'
         + ornaments.map(o=>'<option value="knot-'+o.id+'" '+(state.pendant==='knot-'+o.id?'selected':'')+'>'+o.label+' · '+o.id+'</option>').join('')+'</select></fieldset>'

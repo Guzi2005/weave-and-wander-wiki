@@ -3,7 +3,7 @@ export const kinds={style:'节点样式',image:'影像',ichElement:'非遗项目
   chinaIch:'国家级非遗项目',chinaCategory:'官方类别',chinaGroup:'服饰相关领域',chinaYear:'公布年份',chinaProject:'项目编号',
   ethnoRegion:'民族志区域',division:'行政区划',directory:'研究栏目',worldMap:'世界地图'};
 
-const groups={hats:'帽子',headbands:'头带等',braids:'发辫',knots:'绳结',eyewear:'眼镜',
+const groups={hats:'帽子',headbands:'头带等',braids:'发辫',flowers:'装饰花',knots:'绳结',eyewear:'眼镜',
   'garment-patterns':'服装版型','modern-accessories':'现代配饰','ethnic-pendants':'民族挂件',
   'ethnic-accessories':'民族配饰',footwear:'鞋履',skirts:'裙装','waist-presets':'腰带'};
 export const styleGroup=id=>groups[id];

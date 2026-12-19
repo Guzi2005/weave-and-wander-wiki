@@ -70,6 +70,8 @@ test('串绳玻璃珠（12.446）动态关联机构与珠串节点样式且支�
   assert.match(detail,/data-content-origin="translation"><h2>展签<\/h2>\s*<blockquote[^>]+lang="en">[^<]+<\/blockquote>\s*<p lang="zh-CN">在仪式场合/);
   assert.match(detail,/data-asset-metadata>[\s\S]*<dt>入藏编号<\/dt><dd>12\.446<\/dd>[\s\S]*<dt>档案编号<\/dt><dd>WW-BKM-12-446<\/dd>/);
   assert.equal(detail.match(/档案编号/g)?.length,1);
+  assert.doesNotMatch(detail.match(/<template data-asset-metadata>[\s\S]*?<\/template>/)[0],/档案编号/);
+  assert.match(detail,/aria-label="条目元数据"><dt>档案编号<\/dt>/);
   assert.match(detail,/href="#\/ethnic\/ethnic-ainu">阿伊努民族（Ainu）/);
   assert.match(detail,/data-image-original[^>]*><svg/);
   assert.doesNotMatch(detail,/>查看原图/);
