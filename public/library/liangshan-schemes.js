@@ -11,22 +11,29 @@ export const schemes=[
     rows:localBranches.map(row=>row.name==='田坝'?{...row,places:[],partial:['甘洛']}:row)}
 ];
 const colors=['#a44432','#266f69','#73508a','#ae7420','#385b98','#883757','#658138'];
-export function schemePanel(mapHref){
+export function schemePanel(mapHref,figure){
   const places=names=>names.map(name=>mapHref(name)?`<a href="${mapHref(name)}">${name}</a>`:name).join('、');
-  return `<section class="sc-schemes" data-ai-section="513400:ethnography"><h2>凉山彝族民族志分区</h2>
-    <select aria-label="分区方案"><option value="">行政区划</option>${schemes.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('')}</select>
-    <p class="sc-division-note">切换分区可对照下图。圆点表示文献提及的地方，空心表示仅涉及部分地区。同地可有多个标记，州外地名列在图例中。行政界线不代表文化边界。</p>
+  return `<section class="sc-schemes" data-ai-section="513400:ethnography"><h2>行政区划与民族志分区</h2>
+    <div class="region-cover sc-cover">
+      ${figure}
+      <div class="region-cover-switch"><div class="av-scope" role="group" aria-label="分区方案">
+        ${['行政区划',...schemes.map(s=>s.name)].map((label,i)=>`<button type="button" data-view="${i?i-1:''}" aria-pressed="${i===0}">${label}</button>`).join('')}
+      </div></div>
+    </div>
+    <p class="sc-division-note" hidden>圆点表示文献提及的地方，空心表示仅涉及部分地区。同地可有多个标记，州外地名列在图例中。行政界线不代表文化边界。</p>
     ${schemes.map(({rows,url,source},index)=>`<div data-scheme="${index}" hidden>${rows.map(({id,name,places:main,partial},i)=>
       `<div class="sc-scheme-row"><strong><i style="background:${colors[i]}"></i>${id?`<a href="#/ethnic/${id}">${name}</a>`:name}</strong><span>${places(main)}${partial?(main.length?'，另见':'')+places(partial)+(name==='田坝'?'县田坝一带':'部分地区'):''}</span></div>`).join('')}
       <small><a href="${url}" target="_blank" rel="noreferrer">${source}</a></small></div>`).join('')}</section>`;
 }
 export function mountSchemes(panel,markers){
-  const select=panel.querySelector('select');
-  function draw(){
-    panel.querySelectorAll('[data-scheme]').forEach(el=>el.hidden=el.dataset.scheme!==select.value);
+  const buttons=panel.querySelectorAll('button[data-view]');
+  function draw(value){
+    for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.view===value));
+    panel.querySelector('.sc-division-note').hidden=!value;
+    panel.querySelectorAll('[data-scheme]').forEach(el=>el.hidden=el.dataset.scheme!==value);
     for(const {name,anchor,x,y,title} of markers){
       anchor.querySelectorAll('circle').forEach(c=>c.remove());
-      const rows=schemes[select.value]?.rows||[];
+      const rows=schemes[value]?.rows||[];
       const hits=rows.filter(r=>r.places.includes(name)||r.partial?.includes(name));
       title.textContent=[name,...hits.map(r=>r.name+(r.partial?.includes(name)?'（部分）':''))].join(' · ');
       hits.forEach((r,i)=>{
@@ -38,6 +45,6 @@ export function mountSchemes(panel,markers){
       });
     }
   }
-  select.onchange=draw;
-  draw();
+  for(const button of buttons)button.onclick=()=>draw(button.dataset.view);
+  draw('');
 }

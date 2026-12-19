@@ -1,3 +1,4 @@
+import {divisionCredit} from './archive-date.js';
 import {schemePanel,mountSchemes} from './liangshan-schemes.js';
 // Boundaries are the 2021-06-04 DataV areas_v3 snapshot. The source calls
 // Huili 会理市 but still uses 513425; directory and geometry use its city code 513402.
@@ -24,16 +25,13 @@ export function localityMapHref(name) {
 
 function mapSection(group, selected) {
   const row = divisions.get(group);
-  const children = directory[group].map(([id]) => divisions.get(id));
   const caption = group === province ? '市州地图' : '县级行政区划';
-  return `<section class="sc-division-section" data-toc-title="${caption}">
-    <h2>${caption}</h2>
-    <figure class="sc-division-map" data-sc-group="${group}" data-sc-selected="${selected || ''}">
+  const figure=`<figure class="sc-division-map" data-sc-group="${group}" data-sc-selected="${selected || ''}">
       <div data-sc-shapes role="status">正在读取${row.name}边界…</div>
-      <figcaption><a href="https://geo.datav.aliyun.com/areas_v3/bound/${group}_full.json" target="_blank" rel="noreferrer">行政边界 · 阿里云 DataV areas_v3</a>，源文件更新于 2021 年 6 月 4 日。</figcaption>
-    </figure>
-    <nav class="sc-division-links" aria-label="${row.name}下辖行政区">${children.map(child => child.id === selected ? `<span aria-current="page">${child.name}</span>` : link(child)).join('')}</nav>
-  </section>`;
+      ${divisionCredit(group)}
+    </figure>`;
+  if(group==='513400'&&!selected)return schemePanel(localityMapHref,figure);
+  return `<section class="sc-division-section" data-toc-title="${caption}"><h2>${caption}</h2>${figure}</section>`;
 }
 
 export function sichuanProvinceMap(id) {
@@ -53,7 +51,6 @@ export function renderSichuanDivision(id) {
     <dl class="ich-facts"><dt>上级行政区</dt><dd>${link(parent)}</dd><dt>行政区划代码</dt><dd>${id}</dd></dl>
     ${cultural ? `<p><a href="#/ethnic/${locality?.id || liangshanId}">${locality ? '凉山彝族服饰 · '+locality.name+'地区' : '相关支系 · 凉山彝族'}</a></p>` : ''}
     ${['513400','513428','513429'].includes(id)?'<p><a href="#/asset/node-yi-adu-hat">圆盘八方帽</a></p>':''}
-    ${id==='513400'?schemePanel(localityMapHref):''}
     ${mapSection(prefecture ? id : row.parent, prefecture ? null : id)}`;
 }
 
@@ -103,8 +100,8 @@ export async function mountDivisionMap(article, geometryPath) {
       return node;
     }
     const svg = element('svg',{viewBox:'0 0 480 360',role:'group','aria-label':divisions.get(group).name+'行政区划'});
-    const panel=figure.parentElement?.previousElementSibling;
-    const schemes=panel?.matches('.sc-schemes') && group==='513400';
+    const panel=figure.closest('.sc-schemes');
+    const schemes=!!panel;
     const markers=[];
     for (const feature of features) {
       const {adcode:id,name,label} = feature.properties;
@@ -131,6 +128,8 @@ export async function mountDivisionMap(article, geometryPath) {
     slot.replaceChildren(svg);
     if(schemes)mountSchemes(panel,markers);
   } catch {
-    slot.textContent = '边界图暂未载入，可通过下方地名继续浏览。';
+    const panel=figure.closest('.sc-schemes');
+    if(panel)mountSchemes(panel,[]);
+    slot.textContent = '边界图暂未载入，可通过地区目录继续浏览。';
   }
 }

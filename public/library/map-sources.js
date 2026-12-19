@@ -29,7 +29,7 @@ export const mapInstitutions=[
     id:'ekgt',title:'立陶宛民族文化保护委员会',native:'Etninės kultūros globos taryba',abbr:'EKGT',
     lang:'lt',institutionType:'研究机构',country:'立陶宛',place:'立陶宛 · 维尔纽斯',code:'440',url:'https://www.ekgt.lt/',
     summary:'委员会就民族文化保护政策和非物质文化遗产保护向立陶宛议会及政府提供咨询。1999 年议会通过民族文化国家保护基本法，规定由政府设立委员会。',
-    sections:[{key:'map',title:'民族志区域地图',text:'委员会于 2003 年委托绘制立陶宛民族志区域图。2022 年和 2023 年先后核准修订图，2025 年 5 月 13 日核准的版本进一步校订了基层行政界线、地名和行政中心名称。'}],
+    sections:[{key:'map',title:'民族志区域地图',text:'委员会于 2003 年委托绘制立陶宛民族志区域图。2022 年和 2023 年先后核准修订图，2025-05-13核准的版本进一步校订了基层行政界线、地名和行政中心名称。'}],
     sources:[source('EKGT','EKGT įkūrimo aplinkybės','https://www.ekgt.lt/apie-mus/tarybos-istorija/ekgt-ikurimo-aplinkybes.html'),source('EKGT','Lietuvos etnografinių regionų žemėlapis',ekgtMap)]
   },
   {...polishSociety},
@@ -43,7 +43,7 @@ export const mapInstitutions=[
   {
     id:'sutd',title:'圣彼得堡国立工业技术与设计大学',native:'Санкт-Петербургский государственный университет промышленных технологий и дизайна',abbr:'СПбГУПТД',
     lang:'ru',institutionType:'大学',country:'俄罗斯',place:'俄罗斯 · 圣彼得堡',code:'643',url:'https://sutd.ru/',
-    summary:'该校位于圣彼得堡。学校于 2026 年出版《数字化转型：展望未来》会议论文集，收录 2025 年 11 月 21 日全俄科学技术会议的研究成果。',
+    summary:'该校位于圣彼得堡。学校于 2026 年出版《数字化转型：展望未来》会议论文集，收录 2025-11-21全俄科学技术会议的研究成果。',
     sections:[{key:'publication',title:'服饰研究文献',text:'论文集第 175–178 页讨论白俄罗斯女性传统服饰在游戏角色设计中的应用。第 176 页图 1 转载了 В. С. Цітоў 绘制的历史民族志区域图。'}],
     sources:[source('СПбГУПТД','Университет','https://sutd.ru/universitet/'),source('СПбГУПТД','Цифровая трансформация: взгляд в будущее',proceedings)]
   }
@@ -80,7 +80,7 @@ export const mapBooks=[
   {id:'WW-BIB-BY-SUTD-2026',title:'Цифровая трансформация: взгляд в будущее',chinese:'数字化转型：展望未来',language:'ru',lang:'俄语',country:'白俄罗斯',
     cover:'/library/book-covers/by-sutd-2026.webp',coverSource:proceedings,coverNote:'本站书衣',
     org:'sutd',year:'2026',place:'Санкт-Петербург',publisher:'СПбГУПТД',isbn:'978-5-7937-2914-7',pages:580,url:proceedings+'#page=178',
-    intro:'论文集收录 2025 年 11 月 21 日举行的全俄科学技术会议论文。А. О. Петрова 与 И. Ю. Моргоева 的文章见第 175–178 页。第 176 页图 1 署名 В. С. Цітоў，图中斜线表示十九世纪至二十世纪初白俄罗斯历史民族志区域的示意分界。'},
+    intro:'论文集收录 2025-11-21举行的全俄科学技术会议论文。А. О. Петрова 与 И. Ю. Моргоева 的文章见第 175–178 页。第 176 页图 1 署名 В. С. Цітоў，图中斜线表示十九世纪至二十世纪初白俄罗斯历史民族志区域的示意分界。'},
   {id:'WW-BIB-RU-MANAKOV-14',title:'Структура геокультурного пространства России: подходы к делимитации',chinese:'俄罗斯地理文化空间结构及其划界方法',language:'ru',lang:'俄语',country:'俄罗斯',
     cover:'/library/book-covers/ru-manakov-14.webp',coverSource:'https://prj-pgpu.narod.ru/prj_14_3.pdf',coverNote:'论文首页',
     author:'А. Г. Манаков',year:'2012',detail:'丛书：Псковский регионологический журнал，№ 14，22–35',url:'https://prj-pgpu.narod.ru/prj_14_3.pdf#page=6',

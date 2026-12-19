@@ -219,7 +219,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
   if(id.startsWith('world-392-'))return renderJapanDivision(id,records);
   if(!id.startsWith('world-'))return null;
   const code=id.slice(6),matched=data?.countries?.filter(row=>row.m49Codes.includes(code))||[];
-  if(!matched.length)return `${breadcrumbHTML(['地图','#/atlas'],['世界地图','#/region/abroad'],'世界区域词条')}<div class="rm-eyebrow">World region · M49</div><h1>世界区域词条</h1><p class="rm-lead">这个 M49 区域尚未对应到当前比例尺的国家面。</p>`;
+  if(!matched.length)return `${breadcrumbHTML(['地图','#/atlas'],['世界地图','#/region/abroad'],'世界区域词条')}<h1>世界区域词条</h1><p class="rm-lead">这个 M49 区域尚未对应到当前比例尺的国家面。</p>`;
   const labels=[...new Set(matched.map(row=>row.name))];
   const row=matched[0],areaLabel=labels.join('、');
   const mapKey=({'156':'china','440':'lithuania'})[code]||country?.key||'world-'+row.m49Code;

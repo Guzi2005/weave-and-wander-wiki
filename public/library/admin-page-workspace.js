@@ -1,3 +1,4 @@
+import {archiveDate} from './archive-date.js';
 import {
   PAGE_TYPES, PAGE_CATEGORIES, PAGE_STATUSES, TAG_COLORS, tagColor,
   buildPageCatalog, mergePageRows, filterPageRows, pageEdges,
@@ -90,8 +91,7 @@ function sizeLabel(size) {
 }
 function dateLabel(value) {
   if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString('zh-CN');
+  return archiveDate(value);
 }
 function rowPayload(row) {
   return Object.fromEntries(EDIT_FIELDS.map(key => [key,

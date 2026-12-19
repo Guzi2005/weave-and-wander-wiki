@@ -1,3 +1,4 @@
+import {divisionCredit} from './archive-date.js';
 // Boundaries are the DataV areas_v3 snapshot. 522727 平塘县 has no _full file
 // (no sub-district polygons), so towns are located by point instead of outline.
 import directory from './guizhou/directory.json' with {type:'json'};
@@ -30,15 +31,13 @@ const townHref = id => '#/region/'+id;
 
 function mapSection(group, selected) {
   const row = divisions.get(group);
-  const children = directory[group].map(([id]) => divisions.get(id));
   const caption = group === province ? '市州地图' : '县级行政区划';
   return `<section class="sc-division-section" data-toc-title="${caption}">
     <h2>${caption}</h2>
     <figure class="sc-division-map" data-sc-group="${group}" data-sc-selected="${selected || ''}">
       <div data-sc-shapes role="status">正在读取${row.name}边界…</div>
-      <figcaption><a href="https://geo.datav.aliyun.com/areas_v3/bound/${group}_full.json" target="_blank" rel="noreferrer">行政边界 · 阿里云 DataV areas_v3</a>，源文件更新于 2021 年 6 月 4 日。</figcaption>
+      ${divisionCredit(group)}
     </figure>
-    <nav class="sc-division-links" aria-label="${row.name}下辖行政区">${children.map(child => child.id === selected ? `<span aria-current="page">${child.name}</span>` : link(child)).join('')}</nav>
   </section>`;
 }
 
@@ -64,7 +63,7 @@ export function renderGuizhouDivision(id) {
     const county = divisions.get(town.parent);
     const prefecture = divisions.get(county.parent);
     const crumbs = [['服饰图鉴','#/atlas'],['中国地域索引','#/regions'],['贵州省',href(province)],[prefecture.name,href(prefecture.id)],[county.name,href(county.id)]];
-    return `${breadcrumbHTML(...crumbs,town.name)}<div class="rm-eyebrow">Township entry</div><h1>${town.name}</h1>
+    return `${breadcrumbHTML(...crumbs,town.name)}<h1>${town.name}</h1>
       <dl class="ich-facts"><dt>上级行政区</dt><dd>${link(county)}</dd><dt>行政区划代码</dt><dd>${town.code}</dd><dt>镇政府驻地</dt><dd>${town.seat}</dd><dt>下辖行政村</dt><dd>${town.villages.length} 个</dd></dl>
       <section class="rm-knowledge-section"><h2>下辖行政村</h2><p>${town.villages.join('、')}</p></section>
       <p class="sc-division-source">依据：<a href="${town.source.url}" target="_blank" rel="noreferrer">${town.source.title}</a>（${town.source.publisher}，查阅于 ${town.source.accessed}）。</p>`;
@@ -76,7 +75,7 @@ export function renderGuizhouDivision(id) {
   const crumbs = [['服饰图鉴','#/atlas'],['中国地域索引','#/regions'],['贵州省',href(province)]];
   if (!prefecture) crumbs.push([parent.name,href(parent.id)]);
   const towns = townsIn(id);
-  return `${breadcrumbHTML(...crumbs,row.name)}<div class="rm-eyebrow">Division entry</div><h1>${row.name}</h1>
+  return `${breadcrumbHTML(...crumbs,row.name)}<h1>${row.name}</h1>
     <dl class="ich-facts"><dt>上级行政区</dt><dd>${link(parent)}</dd><dt>行政区划代码</dt><dd>${id}</dd></dl>
     ${mapSection(directory[id] ? id : row.parent, directory[id] ? null : id)}
     ${towns.length ? townSection(towns) : ''}`;
@@ -158,6 +157,6 @@ export async function mountGuizhouDivisionMap(article, geometryPath) {
     slot.removeAttribute('role');
     slot.replaceChildren(svg);
   } catch {
-    slot.textContent = '边界图暂未载入，可通过下方地名继续浏览。';
+    slot.textContent = '边界图暂未载入，可通过地区目录继续浏览。';
   }
 }

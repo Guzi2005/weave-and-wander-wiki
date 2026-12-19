@@ -29,7 +29,7 @@ function map(rows,box,title) {
   const [x,y,width,height]=box;
   const margin=Math.max(width,height)*.035;
   const viewBox=[x-margin,y-margin,width+margin*2,height+margin*2].map(v=>v.toFixed(1)).join(' ');
-  return `<figure class="jp-division-map"><svg viewBox="${viewBox}" role="group" aria-label="${title}">${rows}</svg><figcaption>据日本国土交通省<a href="${boundarySource}" target="_blank" rel="noopener noreferrer">国土数值信息 · 行政区域</a>简化，边界日期为 2025 年 1 月 1 日。</figcaption></figure>`;
+  return `<figure class="jp-division-map"><svg viewBox="${viewBox}" role="group" aria-label="${title}">${rows}</svg><figcaption>据日本国土交通省<a href="${boundarySource}" target="_blank" rel="noopener noreferrer">国土数值信息 · 行政区域</a>简化，边界日期为 2025-01-01。</figcaption></figure>`;
 }
 
 export function japanPrefecturesSection() {

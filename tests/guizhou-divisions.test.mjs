@@ -1,3 +1,4 @@
+import {domesticDirectory} from '../public/library/area-techniques.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -11,7 +12,9 @@ test('贵州三级区划覆盖省与黔南州，甲茶镇挂在平塘县下',asy
   assert.equal(guizhouDivision('522700').name,'黔南布依族苗族自治州');
   assert.equal(guizhouDivision('522727').name,'平塘县');
   assert.equal(guizhouDivision('520000').parent,undefined);
-  assert.equal(guizhouProvinceMap('520000').includes('#/region/522700'),true);
+  assert.doesNotMatch(guizhouProvinceMap('520000'),/sc-division-links/);
+  assert.match(guizhouProvinceMap('520000'),/2021-06-04/);
+  assert.ok(domesticDirectory('520000',{provinceMap:new Map()},[]).includes('#/region/522700'));
   assert.equal(guizhouProvinceMap('530000'),'');
   const towns=townsIn('522727');
   assert.equal(towns.length,1);
@@ -24,7 +27,7 @@ test('贵州区划页渲染上级链、下辖链接与乡镇入口',()=>{
   const prefecture=renderGuizhouDivision('522700');
   assert.ok(prefecture.includes('黔南布依族苗族自治州'));
   assert.ok(prefecture.includes('#/region/520000'));
-  assert.ok(prefecture.includes('#/region/522727'));
+  assert.ok(domesticDirectory('522700',{provinceMap:new Map()},[]).includes('#/region/522727'));
   const county=renderGuizhouDivision('522727');
   assert.ok(county.includes('平塘县'));
   assert.ok(county.includes('#/region/522700'));

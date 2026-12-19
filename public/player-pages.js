@@ -315,7 +315,7 @@ export function renderContribute({view,el,setNavCurrent,readOnly}) {
     {title:'GitHub 项目',description:'查看项目代码、提交问题与参与协作。',href:'https://github.com/Guzi2005/weave-and-wander-wiki',action:'打开 GitHub ↗',external:true},
   ];
   view.replaceChildren(el('section',{class:'contribute-home'},[
-    el('header',{class:'contribute-home-heading'},[el('div',{class:'rm-eyebrow',text:'Contribute'}),el('h1',{class:'page-title',text:'参与共创'}),el('p',{text:'选择一个入口，一起完善资料与内容。'})]),
+    el('header',{class:'contribute-home-heading'},[el('h1',{class:'page-title',text:'参与共创'}),el('p',{text:'选择一个入口，一起完善资料与内容。'})]),
     el('nav',{class:'contribute-entry-grid','aria-label':'共创入口'},entries.map(entry=>el('a',{class:'contribute-entry',href:entry.href,...(entry.external?{target:'_blank',rel:'noopener noreferrer'}:{})},[
       el('h2',{text:entry.title}),el('p',{text:entry.description}),el('span',{class:'contribute-entry-action',text:entry.action}),
     ]))),

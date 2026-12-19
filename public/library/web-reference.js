@@ -1,3 +1,4 @@
+import {archiveDate} from './archive-date.js';
 import {glosses} from './glossary.js';
 import {verifiedName} from './word-gloss.js';
 import {catalogText,languageRun} from './catalog-type.js';
@@ -87,8 +88,8 @@ export function webReference(source,{compact=false}={}) {
   return [
     source.author?languageRun(source.author,source.authorLanguage||source.language)+'. ':'',linked,' ['+esc(source.documentType||'EB/OL')+']. ',
     source.site && source.site!==source.author?languageRun(source.site,source.siteLanguage||source.language)+'. ':'',
-    source.date?esc(source.date)+'. ':'',source.modified?'更新于 '+esc(source.modified)+'. ':'',locator?locator+'. ':'',
-    source.accessed?'[引用日期 '+esc(source.accessed)+']. ':'',
+    source.date?esc(archiveDate(source.date))+'. ':'',source.modified?'更新于 '+esc(archiveDate(source.modified))+'. ':'',locator?locator+'. ':'',
+    source.accessed?'[引用日期 '+esc(archiveDate(source.accessed))+']. ':'',
     url && !compact?`<span class="reference-address">${esc(source.url)}</span>`:''
   ].join('');
 }

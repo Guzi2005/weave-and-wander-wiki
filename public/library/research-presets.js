@@ -22,7 +22,7 @@ export const chinaIchMuseum = {
     url: 'https://www.gmfyg.org.cn/service',
     nodeRefs: ['#/atlas/region/110000'],
     curated: true,
-    summary: "中国工艺美术馆成立于1990年，原址在北京复兴门内大街。2022年2月5日，新馆对公众开放，同时加挂“中国非物质文化遗产馆”馆名。",
+    summary: "中国工艺美术馆成立于1990年，原址在北京复兴门内大街。2022-02-05，新馆对公众开放，同时加挂“中国非物质文化遗产馆”馆名。",
     summaryOrigin: "original-edited",
     sources: [
       {
@@ -184,7 +184,7 @@ const presets=[
     curated:true, summaryOrigin:'original-edited',
     summary:'立陶宛民间艺术家协会（LTS）是由民间艺术创作者自愿组成的非营利团体。协会设有织造、针织、首饰制作和编结等专业组，举办展览、市集和创作研讨会，并维护会员的著作权。',
     sections:[
-      {key:'history',title:'沿革',origin:'original-edited',text:'1966 年 3 月 1 日，立陶宛民间艺术社（Lietuvos liaudies meno draugija）成立，起初涵盖合唱、戏剧、音乐、民间美术和舞蹈。1968 年，活动范围收束到民间美术。1989 年，团体改用现名。'},
+      {key:'history',title:'沿革',origin:'original-edited',text:'1966-03-01，立陶宛民间艺术社（Lietuvos liaudies meno draugija）成立，起初涵盖合唱、戏剧、音乐、民间美术和舞蹈。1968 年，活动范围收束到民间美术。1989 年，团体改用现名。'},
       {key:'exhibitions',title:'展藏与出版',origin:'original-edited',text:'协会从会员作品中选藏展品，曾在日本、印度、墨西哥等国展出。《民间艺术年鉴》（Tautodailės metraštis）以图文记录艺术家的作品和展事。'}
     ],
     sources:[ltsSource('Apie LTS','apie-lts/'),ltsSource('Kontaktai','kontaktai/'),
@@ -334,7 +334,7 @@ const presets=[
     url:'https://www.ctmsa-cnaa.com/#/',
     cover:'/assets/research/chinese-traditional-music-archive-home.png',
     curated: true,
-    summary: "2022年4月23日，中国传统音乐录音档案数字平台上线试运行。中国艺术研究院艺术与文献馆主持平台的设计和建设，音乐研究所专家负责审核发布的学术资源。",
+    summary: "2022-04-23，中国传统音乐录音档案数字平台上线试运行。中国艺术研究院艺术与文献馆主持平台的设计和建设，音乐研究所专家负责审核发布的学术资源。",
     summaryOrigin: "original-edited",
     sources: [
       {
@@ -453,7 +453,7 @@ const presets=[
     buildingSticker:true,
     relatedResources:['fourdculture'],
     curated: true,
-    summary: "考纳斯理工大学的历史可追溯到1922年2月16日成立的立陶宛大学及其技术学科院系。学校是传统服饰与民间舞蹈研究项目 4D CULTURE 的合作伙伴。",
+    summary: "考纳斯理工大学的历史可追溯到1922-02-16成立的立陶宛大学及其技术学科院系。学校是传统服饰与民间舞蹈研究项目 4D CULTURE 的合作伙伴。",
     summaryOrigin: "original-edited",
     sections: [{key: "history",title: "校史原文",text: "Kaunas University of Technology had its beginning on 16 February 1922, when the University of Lithuania and its technical faculties were established.",lang: "en",origin: "original"}],
     sources: [
@@ -789,7 +789,7 @@ const presets=[
     names:[{lang:'en',text:'Guizhou Provincial Museum'}],
     url: 'https://www.gzmuseum.com/',
     curated: true,
-    summary: "贵州省博物馆是一座省级综合性博物馆，1953年开始筹建，1958年开馆。2016年10月，博物馆由贵阳市云岩区北京路迁至观山湖区林城东路，新馆于2017年9月30日正式对外开放。",
+    summary: "贵州省博物馆是一座省级综合性博物馆，1953年开始筹建，1958年开馆。2016年10月，博物馆由贵阳市云岩区北京路迁至观山湖区林城东路，新馆于2017-09-30正式对外开放。",
     summaryOrigin: "original-edited",
     sources: [
       {

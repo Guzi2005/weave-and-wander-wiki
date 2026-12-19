@@ -49,11 +49,15 @@ test('五张供图独立著录并回链，区域图例保留重叠和部分分�
   for(const r of db.records){
     assert.equal(sourceStyles(entries,r.id)[0].href,'#/asset/node-yi-adu-hat');
     if(!r.media.length)continue;
+    assert.ok(r.ethnicities.includes('ethnic-07'));
     const png=readFileSync('public'+r.media[0].path);
     assert.equal(png.readUInt32BE(20),r.media[0].height);
     assert.equal(png.readUInt32BE(16),r.media[0].width);
   }
   assert.equal(schemes[0].rows.filter(r=>r.partial.includes('金阳')).length,2);
   assert.equal(schemes[1].rows.length,7);
+  const map=renderSichuanDivision('513400');
+  assert.equal(map.match(/data-view=/g).length,3);
+  assert.doesNotMatch(map,/sc-division-links/);
   for(const id of ['513400','513429','513428'])assert.match(renderSichuanDivision(id),/node-yi-adu-hat/);
 });

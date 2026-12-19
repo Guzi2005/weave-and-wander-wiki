@@ -47,7 +47,7 @@ export const palaceMuseumResources = [
     backdropLogo:assets + 'palace-museum.png', logoBox:[20,10,1170,351], facadeWidth:3063,
     place:address, country:'中国', regionId:'110000', coordinates, nodeRefs:['#/atlas/region/110000'],
     summaryOrigin:'original-edited',
-    summary:'1925年10月10日，故宫博物院在紫禁城开院。博物院以明清两代皇宫及其收藏为基础，保存宫殿建筑群、清宫旧藏和建院后征集的文物。',
+    summary:'1925-10-10，故宫博物院在紫禁城开院。博物院以明清两代皇宫及其收藏为基础，保存宫殿建筑群、清宫旧藏和建院后征集的文物。',
     relatedResources:[siteId, ...exhibitionIds],
     sources:[source('故宫博物院成立','https://www.dpm.org.cn/classify_detail/156833.html'),
       source('太和殿（建筑示意图据馆方照片经 AI 处理）','https://www.dpm.org.cn/explore/building/236465.html'),
