@@ -201,3 +201,11 @@
 .kg-plane.kg-hide-groups .kg-groups,.kg-settings label[hidden]{display:none!important}
 .kg-groups path.kg-sub-arc{stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .kg-groups text,.kg-arrows .kg-rib text{fill:color-mix(in srgb,currentColor 60%,#171f24)}
+
+/* At overview scale, reserve each compact label for the main name. */
+#view .kg-art .kg-ethnonym.kg-condensed>small{display:none}
+#view .kg-art .kg-ethnonym.kg-condensed>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#view .kg-art .kg-condensed .kg-land{width:2.65em;height:2.65em}
+#view .kg-art.kg-place:not(:hover,:focus-visible) .kg-condensed:has(.kg-land)>span{visibility:hidden}
+#view .kg-art.kg-people .kg-condensed{padding-inline:.08em;letter-spacing:0}
+#view .kg-art.kg-people .kg-condensed span[lang=zh]{letter-spacing:0}

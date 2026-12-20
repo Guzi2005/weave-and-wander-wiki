@@ -1,3 +1,4 @@
+import {regroupRings} from './relation-rings.js';
 import {turnSector} from './relation-turn.js';
 import {clearance,footprints,packSector,imageFan,arcPlan} from './relation-packing.js';
 import {arrowFor,subordinate} from './relation-art.js';
@@ -126,7 +127,23 @@ function sourceWedges(band,children,parents,pitch){
   return wedges;
 }
 
+// Treat only visible component orbits and active plate layouts as reserved.
+// A record that merely mentions an absent outfit should not freeze the graph.
+function canReflow({nodes,edges,root}){
+  // Keep the rectangular multi-row sectors of large administrative directories intact.
+  if(root.catalog&&nodes.some(n=>n.children.length>12&&n.children.some(c=>c.kind==='region'||c.kind==='division')))return false;
+  if(!nodes.some(n=>n.kind)||nodes.some(n=>n.pageInfo||n.motifFamily&&n.children.length>12))return false;
+  if(edges.some(({from,to})=>from.partOf===to.href||to.partOf===from.href))return false;
+  return true;
+}
+
+const autoFan=(count,width,cap)=>count<=cap*3+(width>=800?8:0);
 export function growBranch(model,previous,bounds,clicked,view){
+  if(view.automatic&&bounds.layout==='扇形'&&model.nodes.length>6){
+    const size=Math.min(100,Math.max(49,view.width*.108));
+    if(!autoFan(model.nodes.length-1,view.width,Math.max(3,Math.floor(view.width/(size*1.48)))))
+      return arrange(model,view.width,'auto');
+  }
   if(bounds.layout==='扇形'){
     const crown=crownLayout(model,view.width);
     if(crown)return uniform(model,crown);
@@ -139,6 +156,10 @@ export function growBranch(model,previous,bounds,clicked,view){
   const parents=new Map(model.nodes.flatMap(n=>n.children.map(c=>[c,n])));
   const regroup=bounds.layout==='圆环'&&!model.nodes.some(n=>n.pageInfo||n.partOf||n.motifFamily)
     &&!previous.nodes.some(n=>n.pageInfo);
+  if(bounds.layout==='圆环'&&canReflow(model)){
+    for(const n of model.nodes)n.r=radii.get(n.kind)??Math.min(46,bounds.ringPitch*.31)*factor(n);
+    return regroupRings(model,old,bounds,view,clicked);
+  }
   let rebuild=Infinity;
   if(regroup){
     for(const n of model.nodes){
@@ -147,6 +168,7 @@ export function growBranch(model,previous,bounds,clicked,view){
     }
     for(const n of previous.nodes)if(!current.has(n.href))rebuild=Math.min(rebuild,n.depth);
     if(rebuild===1)return arrange(model,width,'ring');
+    rebuild=Math.min(rebuild,2);
   }
   const anchors=new Set(),occupied=[],added=new Map();
   const fixed=new Set([model.root.href,clicked]);
@@ -369,7 +391,7 @@ function arrangeGraph(model,width,mode,forces,previous){
   const {root:focus}=model;
   if(focus.children.some(n=>n.children.length)&&
     (mode==='fan'||mode==='ring'||focus.catalog&&model.nodes.length>36)&&
-    !model.nodes.some(n=>n.partOf||n.motifFamily)){
+    (mode==='ring'&&canReflow(model)||!model.nodes.some(n=>n.partOf||n.motifFamily))){
     const root={...focus,children:focus.children.map(n=>({...n,children:[]}))};
     const nodes=[root,...root.children],byHref=new Map(nodes.map(n=>[n.href,n]));
     const edges=model.edges.filter(e=>byHref.has(e.from.href)&&byHref.has(e.to.href))
@@ -381,6 +403,10 @@ function arrangeGraph(model,width,mode,forces,previous){
     return result;
   }
   const bounds=layout(model,width,mode,forces,previous);
+  if(mode==='auto'&&bounds.layout==='圆环'&&bounds.ringPitch&&focus.children.some(n=>n.children.length)&&
+    canReflow(model)){
+    return regroupRings(model,new Map(),bounds,{width,scale:1});
+  }
   const groups=new Map();
   for(const edge of bounds.links){
     const {from:a,to:b}=edge;
@@ -469,7 +495,7 @@ function layout(model,width,mode,forces,previous){
   const sparse=nodes.length<=6;
   const size=Math.min(sparse?118:100,Math.max(49,width*(sparse ? .16 : .108)));
   const count=nodes.length-1,cap=Math.max(sparse?5:3,Math.floor(width/(size*1.48)));
-  const fan=mode==='fan'||mode==='auto'&&count<=cap*3+(width>=800?8:0);
+  const fan=mode==='fan'||mode==='auto'&&autoFan(count,width,cap);
   const classic=mode==='classic';
   const base=fan?Math.min(width*(sparse ? .387 : .235),size*1.94):Math.min(width*.30,size*1.65);
   const close=!classic&&root.children.every(n=>subordinate(arrowFor(root,n).label));

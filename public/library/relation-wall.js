@@ -135,8 +135,10 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     for(const n of words)if(n.word){
       const compact=compactKinds.has(displayKind(n));
       const font=Math.min(Math.max(8,19*lastScale),compact?Math.min(11,Math.max(10,11*lastScale)):Math.min(16,Math.max(11,18*lastScale)));
+      const dense=bounds.reflow&&bounds.ringPitch*lastScale<54&&n!==root;
+      n.word.classList.toggle('kg-condensed',!!dense);
       n.word.style.fontSize=font/lastScale+'px';
-      n.word.style.maxWidth=n.narrow&&bounds.layout!=='经典'?'5.8em':compact?'7.6em':n.catalog?(n.narrow?'9.6em':'15em'):Math.max(n.r*2,7.4*font/lastScale)+'px';
+      n.word.style.maxWidth=dense?'3.1em':n.narrow&&bounds.layout!=='经典'?'5.8em':compact?'7.6em':n.catalog?(n.narrow?'9.6em':'15em'):Math.max(n.r*2,7.4*font/lastScale)+'px';
     }
     for(const n of words)if(n.word){
       const unit=compactKinds.has(displayKind(n))?parseFloat(n.word.style.fontSize)/10:1/lastScale;
@@ -244,7 +246,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
         const X=root.x+radius*Math.cos(a),Y=root.y+radius*Math.sin(a);
         const flip=Math.cos(a)<0?180:0;
         if(text.textContent!==name)text.textContent=name;
-        text.style.display=room>=name.length*10&&band.span>=2*delta?'':'none';
+        text.style.display=(!bounds.reflow||bounds.ringPitch*scale()>=54)&&room>=name.length*10&&band.span>=2*delta?'':'none';
         text.setAttribute('transform','translate('+((X-x)*u+(Y-y)*v)+' '+((Y-y)*u-(X-x)*v)+') rotate('+((a-angle)*180/Math.PI+flip)+') scale('+k+')');
         if(!text.style.display)labels.push({x:X,y:Y,w:half});
         continue;

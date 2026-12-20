@@ -679,3 +679,43 @@ test('影像目录在小窗口一次排完 275 张，外圈保持紧凑等距',(
     }
   }
 });
+
+test('圆环跨深度合并图书，已有整组外移，收起后回到内圈',()=>{
+  const view={width:960,height:680,x:480,y:340,scale:.74};
+  function draw(count){
+    const root={href:'root',kind:'topic',depth:0,children:[],edges:[]};
+    const nodes=[root],edges=[];
+    function add(parent,kind,id){
+      const node={href:id,kind,children:[],edges:[],depth:parent.depth+1};
+      nodes.push(node);parent.children.push(node);
+      parent.edges.push({href:id,label:'参考'});
+      edges.push({from:parent,to:node,tree:true});
+      return node;
+    }
+    const hub=add(root,'ethnic','hub');
+    for(let i=0;i<4;i++)add(root,'book','direct'+i);
+    for(let i=0;i<3;i++)add(root,'stamp','stamp'+i);
+    if(count){
+      const branch=add(hub,'institutions','branch');
+      for(let i=0;i<3;i++)add(hub,'book','second'+i);
+      for(let i=0;i<count;i++)add(branch,'book','third'+i);
+    }
+    return {root,nodes,edges};
+  }
+  let model=draw(0),bounds=arrange(model,960,'ring');
+  const radius=n=>Math.round(Math.hypot(n.x,n.y));
+  const initial=radius(model.nodes.find(n=>n.kind==='book'));
+  for(const count of [6,0,6]){
+    for(const n of model.nodes){n.px=n.x;n.py=n.y}
+    const next=draw(count);
+    bounds=growBranch(next,model,bounds,'hub',view);
+    model=next;
+    const books=model.nodes.filter(n=>n.kind==='book');
+    assert.equal(new Set(books.map(radius)).size,1);
+    assert.equal(radius(books[0])>initial,!!count);
+    assert.equal(bounds.sectors.filter(s=>s.members[0].kind==='book').length,count?3:1);
+    assert.equal(bounds.sectors.flatMap(s=>s.members).length,model.nodes.length-1);
+    for(const [i,n] of model.nodes.entries())for(const p of model.nodes.slice(i+1))
+      assert.ok(Math.hypot(n.x-p.x,n.y-p.y)>=n.r+p.r);
+  }
+});

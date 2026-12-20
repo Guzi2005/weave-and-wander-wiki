@@ -71,6 +71,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
   const full=!!finder;
   const plane=el('div','kg-plane'),tools=el('div','kg-tools'),info=el('div','kg-info');
   const title=el('span','kg-selection'),visit=el('a','','查看条目'),more=el('a','','完整图谱');
+  let manualCamera=false;
   let root=origin,selected,depth=1,page=0,model,bounds,x=0,y=0,scale=1;
   const branches=new Map();
   const iconButton=(icon,name,action)=>{
@@ -259,6 +260,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     placePages();
   }
   function fit(){
+    manualCamera=false;
     if(!box.clientWidth||!bounds)return;
     let {width,height,cx,cy}=bounds;
     if(artwork&&bounds.anchors){
@@ -291,6 +293,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     y=box.clientHeight/2-cy*scale;transform();
   }
   function zoom(factor,cx=box.clientWidth/2,cy=box.clientHeight/2){
+    manualCamera=true;
     const next=Math.min(3,Math.max(Math.min(.32,scale),scale*factor));
     x=cx-(cx-x)*next/scale;y=cy-(cy-y)*next/scale;scale=next;transform();
   }
@@ -328,7 +331,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     const last=Math.max(1,...model.nodes.map(n=>n.connector?0:n.depth));
     counter.value=last+' 层';less.disabled=last<=1;
     page%=model.pages;
-    bounds=before?growBranch(model,priorModel,bounds,clicked,{x,y,scale,width,height:box.clientHeight}):
+    bounds=before?growBranch(model,priorModel,bounds,clicked,{x,y,scale,width,height:box.clientHeight,automatic:mode.value==='auto'}):
       arrange(model,width,mode.value,forces);
     if(!full&&!before)box.style.height=Math.max(320,Math.min(690,bounds.height+64))+'px';
     groupToggle.hidden=bounds.layout!=='圆环';
@@ -336,7 +339,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
     reset.hidden=root===origin;
     more.href=relationHref(root);
     artwork=null;
-    if(before&&bounds.anchors&&(clicked||bounds.layout==='经典'))transform();
+    if(before&&bounds.anchors&&(bounds.reflow?manualCamera:clicked||bounds.layout==='经典'))transform();
     else fit();
     if(before){
       for(const p of before.values()){p.x+=oldX-x;p.y+=oldY-y}
@@ -410,6 +413,7 @@ function showGraph(section,header,box,graph,origin,exclude,finder){
       if(bounds.layout==='圆环')placePages();
       return;
     }
+    manualCamera=true;
     x+=b.x-a.x;y+=b.y-a.y;
     if(a.d&&b.d)zoom(b.d/a.d,b.x,b.y);else transform();
   };
