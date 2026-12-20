@@ -1,3 +1,4 @@
+import {pouchId,pouchPresets,presetFields} from './tsubaki.js';
 import {shapeControls,colorsFor,shapeFlower} from './flower-shape.js';
 import {wearableGLB} from './garment-patterns-model.js';
 import * as T from '../vendor/three/build/three.module.js';
@@ -14,20 +15,24 @@ function page(f){
       <canvas aria-label="装饰花预览，拖动旋转，试戴时点选头发或衣襟"></canvas>
       <section aria-label="装饰花试戴">
         <div>${[['solo','单看'],['chest','胸针'],['hair','发夹']].map(([key,label])=>`<button type="button" data-wear="${key}">${label}</button>`).join('')}</div>
+        ${f.id===pouchId?`<div class="pouch-options">${pouchPresets.map(([id,label])=>`<button type="button" data-pouch="${id}">${label}</button>`).join('')}</div>`:''}
         <div data-location hidden><canvas width="420" height="420" aria-label="正面佩戴位置"></canvas>
         <small>点选头发或衣襟，拖动圆标微调。</small></div>
         <div class="flower-palette">${colorsFor(f.id).map(([key,label,color])=>`<label>${label}<input type="color" name="${key}" value="${color}"></label>`).join('')}</div>
         ${[...shapeControls(f.id),...flowerControls].map(([key,label,min,max,step,value])=>`<label>${label}<input type="range" name="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><input aria-label="${label}数值" data-number="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${value}"></label>`).join('')}
         <button type="button" data-reset-flower>复位</button>
       </section>
-    </div>`;
+    </div>${f.id===pouchId?`<section data-ai-section="node-tsubaki-bag:structure"><h2>花与袋口</h2>
+    <p><a href="#/region/world-392">日本</a>的缩缅细工（ちりめん細工）中，椿袋把束口袋藏在山茶花里。五片花瓣各用表、里两片布缝合翻正。黄色布条抽褶后卷成花蕊，白色花心包住花蕊。转到背面，可以看到内袋的开口、穿绳的口缘和抽褶的绿色花萼。两根绳尾各缀一枚花苞。</p>
+    <p>图样见<a href="#/asset/WW-BIB-JP-TSURUSHI-2011">《いちばんよくわかるちりめん細工つるし飾りの基礎》</a>第 20–23 页，实物大纸样见第 104 页，绳端装饰另见第 94 页。第 1–3 款由高橋公子制作，第 4 款及制作解说为岩本弘子，第 5 款为藤本保子。模型据所供图页重建，花布纹样与绳结为示意，胸针与发夹为本站试戴方式。</p>
+    <p><a href="https://japan-toy-museum.org/archives/5989">日本玩具博物馆 · 井上重義刊行说明及跨页书影</a>　<a href="https://chirimenzaiku.org/about/gallery-revivedworks.php">缩缅细工作品图录</a></p></section>`:''}`;
 }
 
 async function mount(root,signal,f){
   const desk=root.querySelector('.flower-desk'), canvas=desk.querySelector('canvas');
   const locator=desk.querySelector('[data-location]'),map=locator.querySelector('canvas'),ctx=map.getContext('2d');
   const state={flower:f.id,flowerUse:'solo'};
-  const defaults=()=>Object.assign(state,Object.fromEntries([...flowerControls,...shapeControls(f.id),...colorsFor(f.id)].map(a=>[a[0],a.at(-1)])));
+  const defaults=()=>Object.assign(state,f.id===pouchId?presetFields("stripe"):{},Object.fromEntries([...flowerControls,...shapeControls(f.id),...colorsFor(f.id)].map(a=>[a[0],a.at(-1)])));
   defaults();
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,20),front=cam.clone();
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
@@ -52,7 +57,7 @@ async function mount(root,signal,f){
       scene.add(flower);
       flower.position.setScalar(0);
       flower.scale.setScalar(state.flowerScale);
-      flower.rotation.set(.18,-.18,T.MathUtils.degToRad(state.flowerTurn));
+      flower.rotation.set(f.id===pouchId?0:.18,-.18,T.MathUtils.degToRad(state.flowerTurn));
     }else{
       placeFlower(flower,state,head,spine);
       if(event?.type!=='change'){
@@ -65,13 +70,14 @@ async function mount(root,signal,f){
         ctx.lineWidth=3;ctx.strokeStyle='#087775';ctx.stroke();
       }
     }
-    const r=(solo?(f.id==='mosuo-flower' ? .265 : .157):.77)*Math.max(1,h/w);
+    const r=(solo?(f.id==='mosuo-flower' ? .265 : f.id===pouchId ? .138 : .157):.77)*Math.max(1,h/w);
     cam.left=-r*w/h;cam.right=-cam.left;cam.bottom=-r;cam.top=r;cam.updateProjectionMatrix();
     const ratio=Math.min(devicePixelRatio,2);
     if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setSize(w*ratio,h*ratio,false);
     renderer.render(scene,cam);
   }
   function sync(reset=false){
+    desk.querySelectorAll('[data-pouch]').forEach(b=>b.setAttribute('aria-pressed',String(state.bagStyle===b.dataset.pouch)));
     locator.hidden=state.flowerUse==='solo';
     desk.querySelectorAll('[data-wear]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wear===state.flowerUse)));
     desk.querySelectorAll('input[name]').forEach(i=>{
@@ -102,6 +108,7 @@ async function mount(root,signal,f){
   let down;
   canvas.onpointerdown=e=>{down=[e.clientX,e.clientY]};
   canvas.onpointerup=e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5)pick(e,cam)};
+  desk.querySelectorAll('[data-pouch]').forEach(b=>b.onclick=()=>{Object.assign(state,presetFields(b.dataset.pouch));sync()});
   desk.oninput=e=>{
     const i=e.target;
     if(i.dataset.number){

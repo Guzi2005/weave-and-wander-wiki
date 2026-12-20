@@ -1,3 +1,4 @@
+import {pouchId,pouchPresets,presetFields} from './tsubaki.js';
 import {shapeControls,colorsFor} from './flower-shape.js';
 import {heroChoices,heroFields,heroColors} from './hero-settings.js';
 import {flowers,flowerControls} from './flower-model.js';
@@ -757,6 +758,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
         + choicesHTML('bracelet', '民族手串', [['none', '无'], ['ainu-bracelet', '阿伊努玻璃珠手串']], 'none')
         + choicesHTML('flower','装饰花',[['none','无'],...flowers.map(f=>[f.id,f.label])],'none')
         + (state.flower&&state.flower!=='none'?choicesHTML('flowerUse','试戴位置',[['chest','胸针'],['hair','发夹']],'chest')
+          + (state.flower===pouchId?choicesHTML('bagStyle','椿袋样式',pouchPresets.map(([id,label])=>[id,label]),'stripe'):'')
           + colorsFor(state.flower).map(([key,label,value])=>swatchesHTML(key,label,[value,'#bd293a','#faf2df','#679676'],value)).join('')
           + [...shapeControls(state.flower),...flowerControls].map(args=>rangeHTML(...args)).join(''):'')
         + choicesHTML('pendant', '民族挂件', [['none', '无'], ['deang-aigala', '德昂族爱情之眼（艾格拉）']], 'none')
@@ -914,6 +916,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
 
   panelHost.addEventListener('change',e=>{if(e.target.matches('[data-pw-ornament]'))setField('pendant',e.target.value);});
   function setField(key, val) {
+    if(key==='bagStyle')Object.assign(state,presetFields(val));
     if(key==='pastladTie'){
       const preset=pastladTies.find(([id])=>id===val)[2];
       for(const [k,v] of Object.entries(preset))state[k==='color'?'shoesColor':'pastlad_'+k]=v;

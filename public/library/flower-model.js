@@ -3,6 +3,7 @@ import * as T from '../vendor/three/build/three.module.js';
 import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
 
 export const flowers=[
+  {id:'tsubaki-bag',label:'椿袋',source:'WW-BIB-JP-TSURUSHI-2011'},
   {id:'mosuo-flower',label:'花',source:'WW-MOS-001-C01'},
   {id:'five-petal-flower',label:'森系充棉布艺',source:'WW-BASIC-009'}
 ];
@@ -21,6 +22,11 @@ export function flatColors(model){
 }
 export async function loadFlower(id){
   if(!flowers.some(f=>f.id===id))throw Error('未知装饰花');
+  if(id==='tsubaki-bag'){
+    const pouch=new T.Group();
+    shapeFlower(pouch,{flower:id});
+    return pouch;
+  }
   const node=flatColors((await new GLTFLoader().loadAsync('/assets/node-styles/'+id+'.glb')).scene);
   // Separate overlapping petals even on the unlit avatar. Preserve the source hue.
   node.traverse(mesh=>{
@@ -58,7 +64,7 @@ export function placeFlower(node,d,head,spine){
   if(node.parent!==bone)bone.add(node);
   const large=d.flower==='mosuo-flower',scale=(d.flowerScale??1)*(large ? .61 : 1);
   node.scale.setScalar(scale);
-  node.position.copy(p).addScaledVector(normal,(large ? .053 : .012)*scale);
+  node.position.copy(p).addScaledVector(normal,(d.flower==='tsubaki-bag' ? .065 : large ? .053 : .012)*scale);
   node.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),normal);
   node.rotateZ(T.MathUtils.degToRad(d.flowerTurn??0));
 }

@@ -138,7 +138,12 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     }
     for(const style of sourceStyles(bootstrap.data.nodes,record.id)){
       add(style.href,style.title,'component');
-      connect(href,style.href,style.objectType,'参考影像');
+      connect(href,style.href,style.objectType,record.collection_id==='costume_books'?'参考图书':'参考影像');
+      if(style.href==='#/asset/node-tsubaki-bag'){
+        const japan='#/region/world-392';
+        if(!nodes.has(japan))add(japan,'日本','region');
+        connect(style.href,japan,'所属地区','节点样式');
+      }
     }
     const {site_id:provider,website_id:portal}=record.source||{};
     if(portal)connect(href,researchPage(portal),'来源站点','来源站点',undefined,true);

@@ -1268,3 +1268,6 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .ap-edition-card dd{margin:0}
 .ap-edition-card summary{cursor:pointer}
 .ap-edition-card details+details,.ap-edition-card .ap-edition-fields:not(:empty)+dl{border-top:1px solid var(--line);padding-top:.55em;margin-top:.55em}
+
+.pouch-options{display:flex;flex-wrap:wrap;gap:.25rem}
+.flower-desk .pouch-options button{padding:.18rem .4rem;font-size:13px}

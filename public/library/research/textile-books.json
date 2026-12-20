@@ -1,5 +1,20 @@
 [
   {
+    "id": "WW-BIB-JP-TSURUSHI-2011",
+    "title": "いちばんよくわかるちりめん細工つるし飾りの基礎",
+    "language": "ja",
+    "author": "井上重義",
+    "publisher": "日本ヴォーグ社",
+    "year": "2011",
+    "isbn": "9784529050166",
+    "tag": "工艺教程",
+    "url": "https://ndlsearch.ndl.go.jp/books/R100000002-I023152674",
+    "coverSource": "/assets/tsubaki-book.jpg",
+    "editionNote": "副标题：小さな飾りから大きな飾りまで\n页数：119",
+    "regionHref": "#/region/world-392",
+    "regionLabel": "日本"
+  },
+  {
     "id": "WW-BIB-JP-CHIRIMEN-2002",
     "title": "やさしく作れる伝承のちりめん細工",
     "language": "ja",

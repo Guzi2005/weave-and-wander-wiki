@@ -1,7 +1,9 @@
+import {pouchId,pouchControls,pouchColors,updatePouch} from './tsubaki.js';
 import * as T from '../vendor/three/build/three.module.js';
 
 const cloth='five-petal-flower';
 export function shapeControls(id){
+  if(id===pouchId)return pouchControls;
   return [
     ...(id===cloth?[['petalCount','瓣数',3,12,1,5],['flowerCore','花心',.6,1.6,.05,1],['petalPinch','根褶',0,1,.05,.25]]:[]),
     ['petalWidth',id===cloth?'瓣宽':'横展',.65,1.35,.05,1],
@@ -12,11 +14,13 @@ export function shapeControls(id){
   ];
 }
 export function colorsFor(id){
+  if(id===pouchId)return pouchColors;
   return id===cloth?[['petalColor','花瓣','#ede5d4'],['coreColor','花心','#9bbf9d']]:[['petalColor','花色','#e70c2c']];
 }
 const originals=new WeakMap();
 export function shapeFlower(node,d){
   const id=d.flower;
+  if(id===pouchId)return updatePouch(node,d);
   const v=Object.fromEntries([...shapeControls(id),...colorsFor(id)].map(a=>[a[0],d[a[0]]??a.at(-1)]));
   const key=JSON.stringify(v);
   if(node.userData.shapeKey===key)return;

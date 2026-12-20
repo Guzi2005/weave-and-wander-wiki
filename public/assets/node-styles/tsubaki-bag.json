@@ -1,0 +1,19 @@
+{
+  "id": "tsubaki-bag",
+  "parameters": {
+    "flower": "tsubaki-bag",
+    "flowerTurn": 0,
+    "flowerScale": 1,
+    "bagStyle": "stripe",
+    "bagColor": "#b12b27",
+    "bagLining": "#fff0da",
+    "bagOpen": 0.82,
+    "bagWidth": 1,
+    "bagPuff": 1,
+    "bagCore": 1,
+    "bagMouth": 0.55,
+    "bagTail": 1,
+    "bagGreen": "#609133"
+  },
+  "record_id": "WW-BIB-JP-TSURUSHI-2011"
+}

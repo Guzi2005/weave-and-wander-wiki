@@ -2,6 +2,30 @@
   "description": "游戏发辫与帽饰的节点生成样式，包含透明封面、独立模型与参数配方。",
   "entries": [
     {
+      "id": "tsubaki-bag",
+      "label": "椿袋",
+      "group": "flowers",
+      "image": "/assets/node-styles/tsubaki-bag.webp",
+      "recipe": "/assets/node-styles/tsubaki-bag.json",
+      "parameters": {
+        "flower": "tsubaki-bag",
+        "flowerTurn": 0,
+        "flowerScale": 1,
+        "bagStyle": "stripe",
+        "bagColor": "#b12b27",
+        "bagLining": "#fff0da",
+        "bagOpen": 0.82,
+        "bagWidth": 1,
+        "bagPuff": 1,
+        "bagCore": 1,
+        "bagMouth": 0.55,
+        "bagTail": 1,
+        "bagGreen": "#609133"
+      },
+      "record_id": "WW-BIB-JP-TSURUSHI-2011",
+      "evidence_status": "依据书中步骤与纸样示意重建"
+    },
+    {
       "id": "mosuo-flower",
       "label": "花",
       "group": "flowers",

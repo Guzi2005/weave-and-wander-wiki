@@ -7,7 +7,7 @@ const aliases={
   'WW-BIB-RBCTSMX-2025':['日本传统色美学配色事典']
 };
 const translators={'WW-BIB-RSZW-2018':'林苑','WW-BIB-RBCTSMX-2025':'邱香凝','WW-BIB-RBCTS-2019':'陶然'};
-const roles={'WW-BIB-JP-CHIRIMEN-2002':'监修','WW-BIB-ZGYSMC-1997':'主编','WW-BIB-LSBF-2006':'主编','WW-BIB-GZCXZF-1959':'编著','WW-BIB-CZXYY-1988':'编著'};
+const roles={'WW-BIB-JP-TSURUSHI-2011':'监修','WW-BIB-JP-CHIRIMEN-2002':'监修','WW-BIB-ZGYSMC-1997':'主编','WW-BIB-LSBF-2006':'主编','WW-BIB-GZCXZF-1959':'编著','WW-BIB-CZXYY-1988':'编著'};
 
 function makeRecord({id,title,author,publisher,year,isbn,tag,url,coverSource,titlePage,setISBN,setCover,language,translator,annotation,editionNote,regionHref,regionLabel}) {
   const original=id==='WW-BIB-GSZM';
@@ -31,7 +31,7 @@ function makeRecord({id,title,author,publisher,year,isbn,tag,url,coverSource,tit
     id,title,collection_id:'costume_books',record_type:'object',category:'其他',revision:1,
     ...(aliases[id]&&{names:aliases[id].map(text=>({lang:'zh-Hans',text}))}),
     status:url&&year&&publisher?'已整理':'待整理',date_text:year,notes,tagIds:tag?[tags[tag]]:[],
-    source:{title,author,year,language:lang,...(regionHref&&{regionHref,regionLabel})},catalogUrl:url,coverSource,
+    source:{title,author,year,language:lang,...(regionHref&&{regionHref,regionLabel})},catalogUrl:url,coverSource:id==='WW-BIB-JP-TSURUSHI-2011'?'https://japan-toy-museum.org/archives/5989':coverSource,
     media:[{role:'source',path,label:'《'+title+'》'+(coverNote||'封面')},
       ...(titlePage?[{role:'title-page',path:titlePage.path,originalUrl:titlePage.source,label:'《'+title+'》扉页'}]:[])],
     ...(coverNote&&{coverNote})
