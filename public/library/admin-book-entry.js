@@ -6,7 +6,7 @@ import { includePrintBook } from './uyghur-print-book.js';
 import { isBookRecord } from './book-subjects.js';
 import { hasPermission } from './account-permissions.js';
 import {lineIcon} from './line-icons.js';
-import {ETHNIC_TAGS} from '../tag-presets.js';
+import {authorities} from './authority.js';
 
 const bookId = new URLSearchParams(location.search).get('book');
 const modal=window.parent!==window && new URLSearchParams(location.search).has('modal');
@@ -531,12 +531,13 @@ $('#auto').innerHTML = lineIcon('crosshair');
 $('#reset').innerHTML = lineIcon('crop');
 $('#clear').innerHTML = lineIcon('trash');
 
-for (const [index, name] of ETHNIC_TAGS.entries()) {
+for (const {id,name,kind,code} of authorities) {
+  if(!['民族','支系','族群'].includes(kind))continue;
   const label = document.createElement('label');
   label.className = 'bk-chip';
-  const box = Object.assign(document.createElement('input'), { type: 'checkbox', value: 'ethnic-' + String(index + 1).padStart(2, '0') });
+  const box = Object.assign(document.createElement('input'), { type: 'checkbox', value:id, title:code });
   label.append(box, Object.assign(document.createElement('span'), { textContent: name }));
-  $('#ethnicities').append(label);
+  $(kind==='族群'?'#groups':kind==='支系'?'#branches':'#ethnicities').append(label);
 }
 
 function readForm() {
@@ -573,8 +574,8 @@ function readForm() {
     binding: form.binding.value.trim(),
     language: form.bookLanguage.value.trim(),
     series: form.series.value.trim(),
-    ethnicities: [...document.querySelectorAll('#ethnicities input:checked')].map(box => box.value),
-    culturalGroups: lines(form.culturalGroups.value),
+    ethnicities: [...document.querySelectorAll('#ethnicities input:checked,#branches input:checked')].map(box => box.value),
+    culturalGroups: [...document.querySelectorAll('#groups input:checked')].map(box => box.value),
     introduction: {
       text: form.introduction.value.trim(),
       source: form.introductionSource.value.trim(),

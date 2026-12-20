@@ -1,7 +1,6 @@
 import {tagRows} from './library/entry-tags.js';
 import {ethnicOptions} from './library/ethnic-research.js';
 import {applyBookCovers} from './library/book-cover-edits.js';
-import {websiteCode} from './library/website-code.js';
 import {sectionTimeline} from './library/section-timeline.js';
 import {institutionMark,institutionReference} from './library/institution-reference.js';
 import {openImageReader} from './library/image-reader.js';
@@ -17,7 +16,7 @@ import {externalLinkMark} from './library/external-link.js';
 import {enableWheelPan} from './library/wheel-pan.js';
 import {mountBookIndex,createBookIndex} from './library/book-index.js';
 import {isBookRecord} from './library/book-subjects.js';
-import {researchEntryHref} from './library/research-routes.js';
+import {researchCode,researchEntryHref} from './library/research-routes.js';
 import {exhibitionCaption,researchWall} from './library/research-wall.js';
 import {breadcrumb} from './library/breadcrumb.js';
 import {createAssetItems,renderBookshelf,renderShelfBook} from './library/asset-preview.js';
@@ -452,8 +451,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     ]:[];
     const info=[['机构类型',entry.institutionType],...museumRows,...hierarchy,['法人代码',entry.legalEntityCode],['所在地',!websiteDetail&&place],[urlLabel,!(entry.kind==='exhibitions'&&entry.online)&&website],
       [hostLabel,!host&&entry.host],['地址',!websiteDetail&&entry.address],['展期',dates]].filter(([,v])=>v);
-    if(entry.kind==='websites' && websiteCode(entry.id))info.push(['档案编号',websiteCode(entry.id)]);
-    else if(/^WW-R-/.test(entry.id))info.push(['档案编号',entry.id]);
+    const code=researchCode(entry);
+    if(code)info.push(['档案编号',code]);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
     const curated=entry.curated;
     const sourceOf=part=>part?.sourceUrl||entry.url||entry.sources?.find(s=>s.url)?.url||'';

@@ -1,3 +1,5 @@
+import {authority,archiveRoute} from './library/authority.js';
+import {mountAuthority,renderLanguage} from './library/authority-view.js';
 import {canonicalBookRoute} from './library/book-identifiers.js';
 import {readNameLines,nameFieldLabel,nameFieldExample} from './library/web-reference.js';
 import './library/control-hint.js';
@@ -587,9 +589,16 @@ async function renderWorkshop(params, token) {
 
 // ---------- 路由 ----------
 async function route() {
-  const canonical=canonicalBookRoute(location.hash);
-  if(canonical!==location.hash)history.replaceState(history.state,'',canonical);
   const token=++routeToken;
+  let canonical=archiveRoute(canonicalBookRoute(location.hash));
+  if(/^#\/id\/WW-/i.test(canonical)){
+    try{
+      const {loadSiteIndex}=await import('./library/global-search.js');
+      canonical=archiveRoute(canonical,await loadSiteIndex());
+    }catch(err){if(!isStale(token))renderRouteError(err);return;}
+    if(isStale(token))return;
+  }
+  if(canonical!==location.hash)history.replaceState(history.state,'',canonical);
   pendingNav=null;
   const withinWorldMap=projectLibrary?.updatesWorldMap(location.hash);
   const fade=!withinWorldMap && view.hasChildNodes() && view.getAttribute('aria-busy')!=='true' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -631,6 +640,13 @@ async function route() {
   const libraryPath=['/archive','/assets','/regions','/region','/ethnic','/culture','/asset','/record'].some(prefix=>pathPart===prefix||pathPart.startsWith(prefix+'/'))||(pathPart==='/contribute/library'&&!PUBLIC_SITE);
   if(!libraryPath)projectLibrary?.leave();
   const dispatch = async () => {
+    const entry=authority('#'+pathPart);
+    if(entry?.kind==='语言'){
+      setNavCurrent('research');
+      ensureReadingStyles();
+      renderLanguage(view,el,entry);
+      return;
+    }
     if(pathPart==='/culture/topic-costume-books'){
       location.replace('#/research/books');return;
     }
@@ -664,7 +680,7 @@ async function route() {
       if (!isStale(token)) await renderMetadata({view,el,params,isStale,token});
     } else if(pathPart.startsWith('/research/techniques/entries/')){
       const {renderTechnique}=await import('/library/ich/yanchuan.js');
-      if(!isStale(token))renderTechnique({view,el,setNavCurrent,pathPart});
+      if(!isStale(token)){renderTechnique({view,el,setNavCurrent,pathPart});mountAuthority(view,entry);}
     } else if(pathPart === '/research/calendar' || pathPart.startsWith('/research/calendar/')){
       const {renderCalendar}=await import('/library/calendar-pages.js');
       if(!isStale(token))await renderCalendar({view,el,api,setNavCurrent,params,pathPart,isStale,token});

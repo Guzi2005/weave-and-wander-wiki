@@ -4,7 +4,7 @@ import {bookLinkTitle} from './book-link-title.js';
 import {researchEntryHref} from './research-routes.js';
 import {esc,regionCardGrid} from './region-entry-cards.js';
 import {techniques} from './technique-catalog.js';
-import {worldPeoples} from './world-peoples.js';
+import {authorities} from './authority.js';
 
 const headings={looks:'相关套装',styles:'相关节点样式',photos:'相关影像',books:'相关图书',exhibitions:'相关展览',techniques:'相关技艺',institutions:'相关机构',websites:'相关站点',objects:'相关馆藏'};
 
@@ -23,7 +23,7 @@ function wearableSection(look,styles){
 }
 
 export function ethnicOptions(knowledge){
-  return [...knowledge.ethnicities,...worldPeoples,...ethnicBranches]
+  return [...knowledge.ethnicities,...authorities.filter(r=>r.kind==='支系'||(r.kind==='民族'&&!r.refs.some(ref=>ref.system==='GB')))]
     .map(({id,name})=>['#/atlas/ethnic/'+id,name]);
 }
 

@@ -294,3 +294,17 @@ test('贡献按实际操作者去重，同一资料库批次仅计有改动的�
   assert.deepEqual(store.contributions('other'),{created:[],revised:[]});
   assert.equal(store.exportDump().contributions,undefined);
 });
+
+test('图书与纹样按类分号，改名改类不重编，规范档案号不可抢占',()=>{
+  const {store,dir}=makeStore();
+  try{
+    const book=store.createBook({title:'测试',ethnicities:['ethnic-buryat'],culturalGroups:['culture-gejia']});
+    assert.match(book.id,/^WW-BIB-/);
+    assert.deepEqual(book.ethnicities,['ethnic-buryat']);
+    assert.throws(()=>store.createBook({title:'测试',ethnicities:['ethnic-99']}),ValidationError);
+    assert.throws(()=>store.create({id:'WW-ETH-000002'}),ValidationError);
+    const pattern=store.create({category:'纹样',title:'纹样'});
+    assert.match(pattern.id,/^WW-PAT-/);
+    assert.equal(store.patch(pattern.id,{title:'更名',category:'其他'}).id,pattern.id);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});

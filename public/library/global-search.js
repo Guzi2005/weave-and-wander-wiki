@@ -1,4 +1,4 @@
-import {culturalGroups} from './cultural-groups.js';
+import {authorities,authority,authorityTerms} from './authority.js';
 import {belarusAlbum,belarusPlates} from './belarus-plates.js';
 import {techniques} from './technique-catalog.js';
 import {kamonVariantCode} from './pattern-code.js';
@@ -7,11 +7,9 @@ import {series,stamps,clothing} from './stamps/catalog.js';
 import {patternDirectories,directoryCover,groupPatterns} from './pattern-directories.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
 import {recordHref,archiveCode,geography} from './geography.js';
-import {ethnicBranches} from './ethnic-branches.js';
-import {worldPeoples} from './world-peoples.js';
 import {readPageJSON} from './read-page-json.js';
 import {withResearchPresets} from './research-presets.js';
-import {researchEntryHref} from './research-routes.js';
+import {researchCode,researchEntryHref} from './research-routes.js';
 import {loadKnowledgeBase} from './knowledge-base.js';
 import {lineIcon} from './line-icons.js';
 import {kamonImageHref} from './black-silk.js';
@@ -61,11 +59,11 @@ export function loadSiteIndex() {
     }
     for(const d of patternDirectories){
       const cover=directoryCover(d,records,r=>r,r=>coverForRecord(r,assets));
-      if(cover)items.push({group:'服饰与纹样',title:d.title,sub:'纹样总目',href:recordHref(d.id),
+      if(cover)items.push({group:'服饰与纹样',title:d.title,sub:'纹样总目',code:d.id,href:recordHref(d.id),
         cover,wanderBucket:'motifs',rich:true,search:fold([d.id,d.title,d.bookTitle].join(' '))});
       for(const {group,cover} of groupPatterns(d,records,r=>r).groups){
-        items.push({group:'服饰与纹样',sub:d.title,title:group.title,href:recordHref(group.id),
-          cover:coverForRecord(cover,assets),wanderBucket:'motifs',rich:true,search:fold([d.title,group.title,group.section].join(' '))});
+        items.push({group:'服饰与纹样',sub:d.title,title:group.title,code:group.id,href:recordHref(group.id),
+          cover:coverForRecord(cover,assets),wanderBucket:'motifs',rich:true,search:fold([group.id,d.title,group.title,group.section].join(' '))});
       }
     }
     for(const row of [...series,...stamps,...clothing]){
@@ -86,7 +84,7 @@ export function loadSiteIndex() {
         group,
         title: r.title || r.id,
         sub,
-        href: entryHrefForRecord(r),
+        href: entryHrefForRecord(r), code:archiveCode(r.id,r.category),
         cover,
         wanderBucket: isKamon ? 'motifs' : isBook ? 'research' : (r.category === '纹样' ? 'motifs' : 'costume'),
         rich: Boolean(cover || r.observations?.length || r.pattern_text?.length || assets[r.id]),
@@ -95,9 +93,11 @@ export function loadSiteIndex() {
       if (isKamon) {
         const baseHref = '#/asset/images-' + encodeURIComponent(r.id);
         r.blackSilk.variants.forEach(([num, name], idx) => {
-          const code=(r.collection_id==='jp_sakura'&&sakuraCodes.get(num))||kamonVariantCode(r,idx);
+          const alias=r.collection_id==='jp_sakura'&&sakuraCodes.get(num);
+          const code=alias||kamonVariantCode(r,idx);
           items.push({
             group: '日本家纹',
+            code:alias?null:code,
             title: name,
             sub: `${r.title} · #${num}`,
             href: `${baseHref}?no=${encodeURIComponent(num)}&slot=${idx + 1}`,
@@ -111,21 +111,23 @@ export function loadSiteIndex() {
     }
 
     for(const t of techniques){
+      const entry=authority(t.href);
       const group=techniques.find(g=>g.id===t.parent)?.title||'技艺';
-      items.push({group:'研究资料',title:t.title,sub:'技艺与目录 · '+group,href:t.href,cover:t.cover,
-        wanderBucket:'research',rich:true,search:fold([t.title,group].join(' '))});
+      items.push({group:'研究资料',title:t.title,code:entry.code,sub:'技艺与目录 · '+group,href:t.href,cover:t.cover,
+        wanderBucket:'research',rich:true,search:fold([authorityTerms(entry),group].join(' '))});
     }
     const researchKindLabel = {books: '图书画册', institutions: '人文机构', exhibitions: '展览', websites: '站点', techniques: '技艺与目录'};
     for (const r of research) {
+      const code=researchCode(r);
       items.push({
         group: '研究资料',
         title: r.title,
         sub: [researchKindLabel[r.kind] || '研究资料', r.place || r.country || r.host].filter(Boolean).join(' · '),
-        href: researchEntryHref(r),
+        href: researchEntryHref(r),code,
         cover: r.wallCover || r.cover || '',
         wanderBucket: 'research',
         rich: Boolean(r.cover || r.summary),
-        search: fold([r.title, r.id, (r.names || []).map(n => n.text).join(' '), r.place, r.country, r.host, r.summary].filter(Boolean).join(' ')),
+        search: fold([r.title, r.id, code, (r.names || []).map(n => n.text).join(' '), r.place, r.country, r.host, r.summary].filter(Boolean).join(' ')),
       });
     }
 
@@ -141,18 +143,10 @@ export function loadSiteIndex() {
         search: fold(`${p.name} ${p.shortName || ''} ${p.id} 中国 地区`),
       });
     }
-    for(const g of culturalGroups)items.push({group:'地域与民族',title:g.name,sub:'族群',href:g.href,cover:'',wanderBucket:'region',rich:true,search:fold([g.name,...g.aliases,'族群'].join(' '))});
-    for (const e of [...(knowledge.ethnicities||[]),...worldPeoples,...ethnicBranches]) {
-      items.push({
-        group: '地域与民族',
-        title: e.name,
-        sub: '民族',
-        href: '#/ethnic/' + encodeURIComponent(e.id),
-        cover: '',
-        wanderBucket: 'region',
-        rich: true,
-        search: fold(`${e.name} ${e.native||''} ${e.country||''} ${e.id} 民族`),
-      });
+    for(const row of authorities){
+      if(row.kind==='技艺')continue;
+      items.push({group:'地域与民族',title:row.name,sub:row.kind,href:row.href,code:row.code,
+        cover:'',wanderBucket:row.kind==='语言'?null:'region',rich:true,search:fold(authorityTerms(row))});
     }
     for (const c of world.countries || []) {
       const title = c.zh || c.name || c.en;
@@ -307,7 +301,7 @@ export function mountGlobalSearch() {
     for (const item of index) {
       if (!tokens.every(t => item.search.includes(t))) continue;
       const titleFold = fold(item.title);
-      let score = 0;
+      let score = item.code && fold(item.code)===fold(raw.trim()) ? 200 : 0;
       if (titleFold === tokens[0]) score += 100;
       else if (titleFold.startsWith(tokens[0])) score += 50;
       else if (titleFold.includes(tokens[0])) score += 20;
