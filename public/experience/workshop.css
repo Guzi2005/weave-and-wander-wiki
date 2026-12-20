@@ -101,3 +101,23 @@
 .xp-app-shell[data-app=skirt] .xp-studio .xp-background-swatch[data-background=white]{background:#fff}
 .xp-app-shell[data-app=skirt] .xp-studio .xp-background-swatch[data-background=classic]{background:#31474d}
 .xp-app-shell[data-app=skirt] .xp-studio .xp-background-swatch[data-background=black]{background:#161617}
+
+.xp-person-icon{width:18px;height:18px;background:currentColor;mask:url('/library/icons/tabler/users.svg') center/contain no-repeat}
+.xp-studio .xp-drawer-bookmarks [data-bookmark=person]{--tab-ink:#945365}
+.xp-studio .xp-person .pw-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:10px 0 16px}
+.xp-studio .xp-person .pw-tabs button[aria-selected=true]{background:var(--studio-active);color:var(--paper)}
+.xp-person .pw-group{margin:0 0 14px;padding:0;border:none;min-width:0}
+.xp-person .pw-group legend{font-size:12px;margin-bottom:6px}
+.xp-person :is(.pw-swatches,.pw-choices){display:flex;flex-wrap:wrap;gap:5px}
+.xp-studio .xp-inspector .xp-person button.pw-swatch{background:var(--sw,transparent);width:26px;height:26px;min-height:0;padding:0;color:inherit}
+.xp-person .pw-swatch[aria-pressed=true]{outline:2px solid var(--studio-active);outline-offset:1px}
+.xp-person .pw-color-pick{position:relative;width:26px;display:grid;place-items:center;border:1px solid var(--studio-line)}
+.xp-person .pw-color-pick input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.xp-person .pw-range{display:grid;grid-template-columns:1fr auto;margin:8px 0;font-size:12px}
+.xp-person .pw-range input{grid-column:1/-1;width:100%}
+.xp-person .pw-choices svg{width:44px;height:24px}
+.xp-studio .xp-inspector .xp-person .pw-tabs button{padding:5px 2px;font-size:12px}
+.xp-person .pw-tabs button[data-admin-accessories]{grid-column:span 2}
+.xp-studio .xp-person .pw-range input[type=range]{appearance:none;min-width:0;height:24px;padding:0;margin:0;background:linear-gradient(var(--studio-line),var(--studio-line)) center/100% 4px no-repeat;cursor:ew-resize}
+.xp-studio .xp-person .pw-range input::-webkit-slider-thumb{appearance:none;width:9px;height:18px;background:var(--studio-active)}
+.xp-studio .xp-person .pw-range input::-moz-range-thumb{width:9px;height:18px;background:var(--studio-active);border:none;border-radius:0}

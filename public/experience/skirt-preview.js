@@ -1,5 +1,7 @@
 import * as T from '../vendor/three/build/three.module.js';
 import {OrbitControls} from '../vendor/three/addons/controls/OrbitControls.js';
+import {createFigureViews} from '../library/figure-views.js';
+import {createProfileModelRig,mountProfileWardrobe} from '../library/profile-wardrobe.js';
 import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
 import {buildLayerMesh,layerRanges,paintLayer,effectiveDrape,SKIRT_ROWS} from './skirt-model.js';
 import {groundProfile} from './skirt-ground.js';
@@ -28,8 +30,9 @@ export function mountSkirtPreview(host,initial){
   const key=new T.DirectionalLight(0xffeed9,3.1);key.position.set(-2.2,3,3);scene.add(key);
   const rim=new T.DirectionalLight(0xb5d9ed,2.4);rim.position.set(2,1,-2);scene.add(rim);
   const group=new T.Group();scene.add(group);
-  // Standing frame from the game export, with its original skirt excluded.
+  let personRig,personPanel,look={},personOptions={},shadowStrength=.34;
   const avatar=new T.Group();group.add(avatar);
+  const figures=createFigureViews(renderer,scene,()=>avatar.children[0]);
   const legMap=legTexture();
   const avatarScale=.78,waistJoint=1.31;
   const avatarBounds=new T.Box3(vec(-.445,.009,-.318),vec(.445,2.647,.38));
@@ -37,7 +40,7 @@ export function mountSkirtPreview(host,initial){
 
   const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=128;
   const ctx=shadowCanvas.getContext('2d'),gradient=ctx.createRadialGradient(64,64,6,64,64,64);
-  gradient.addColorStop(0,'#00000065');gradient.addColorStop(.55,'#00000020');gradient.addColorStop(1,'#00000000');
+  gradient.addColorStop(0,'#000000ff');gradient.addColorStop(.55,'#00000050');gradient.addColorStop(1,'#00000000');
   ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);
   const shadow=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false}));
   shadow.rotation.x=-Math.PI/2;shadow.position.y=-.024;scene.add(shadow);
@@ -97,12 +100,12 @@ export function mountSkirtPreview(host,initial){
     renderer.getClearColor(clearColor);
     try{
       shadow.visible=false;
-      avatar.traverse(o=>{if(o.isMesh)o.material=pickOccluder;});
+      avatar.traverse(o=>{if(o.isMesh){o.userData.pickSurface=o.material;o.material=pickOccluder;}});
       for(const p of panels)p.mesh.material=p.pickMaterial;
       renderer.setRenderTarget(pickTarget);renderer.setClearColor(0,0);renderer.render(scene,pickCamera);
       renderer.readRenderTargetPixels(pickTarget,0,0,1,1,pickPixel);
     }finally{
-      avatar.traverse(o=>{if(o.isMesh)o.material=o.userData.surface;});
+      avatar.traverse(o=>{if(o.isMesh){o.material=o.userData.pickSurface;delete o.userData.pickSurface;}});
       for(const p of panels)p.mesh.material=p.material;
       shadow.visible=shadowVisible;renderer.setRenderTarget(previous);renderer.setClearColor(clearColor,alpha);
     }
@@ -126,14 +129,21 @@ export function mountSkirtPreview(host,initial){
     avatar.visible=strength>.001;
     const sit=seatWeight*strength;
     avatar.traverse(o=>{if(o.isMesh){
-      o.material.opacity=strength;
-      o.morphTargetInfluences[o.userData.seatIndex]=sit;
+      for(const mat of [].concat(o.material)){
+        if(!surface.has(mat))surface.set(mat,{opacity:mat.opacity,transparent:mat.transparent});
+        const original=surface.get(mat);
+        mat.opacity=original.opacity*strength;
+        mat.transparent=original.transparent||strength<1;
+      }
+      const offset=seatInstances.get(o);
+      if(offset)o.position.copy(offset.origin).addScaledVector(offset.travel,sit);
+      if(o.userData.seatIndex!==undefined)o.morphTargetInfluences[o.userData.seatIndex]=sit;
     }});
     for(const p of panels){
       p.mesh.morphTargetInfluences[0]=fan;p.mesh.morphTargetInfluences[1]=flat;
       p.mesh.morphTargetInfluences[p.seatIndex]=sit;
     }
-    shadow.visible=strength>.002;shadow.material.opacity=strength;
+    shadow.visible=strength>.002;shadow.material.opacity=strength*shadowStrength;
     weights.set(fan,flat);
     legWeights.set(fan+sit,flat);
     dirty=true;
@@ -269,7 +279,7 @@ export function mountSkirtPreview(host,initial){
       p.seatIndex=appendSeatedMorph(p.mesh,toBody,'cloth');
       bounds.skirt.union(new T.Box3().setFromBufferAttribute(p.mesh.geometry.morphAttributes.position[p.seatIndex]));
     }
-    shadow.scale.setScalar(next.hem/300);
+    shadow.scale.setScalar(Math.max(.32,next.hem/365));
     styleMode();
   }
   function update(next){
@@ -309,7 +319,7 @@ export function mountSkirtPreview(host,initial){
       if(l>=r||t>=b||blocked.some(v=>v.l<r&&v.r>l&&v.t<b&&v.b>t))continue;
       const scale=Math.min(1,(r-l)/Math.max(1,natural*size.x*1.06),(b-t)/Math.max(1,natural*extentY*1.06));
       const centerOffset=Math.abs((r+l)/w-1);
-      const score=scale+.12*(r-l)*(b-t)/(w*h)-.18*centerOffset;
+      const score=scale+.12*(r-l)*(b-t)/(w*h)-.44*centerOffset;
       if(score>best){best=score;goal.set((r+l)/w-1,1-(b+t)/h,scale);}
     }
     if(best===-Infinity)goal.set(0,0,1);
@@ -339,6 +349,9 @@ export function mountSkirtPreview(host,initial){
     let delta=pointerYaw;pointerYaw=0;
     if(auto&&mode==='skirt'&&!morph){const step=elapsed*1.75;group.rotation.y+=step;delta+=step;dirty=true;}
     const strength=Math.max(0,1-fan-flat);
+    const changed=strength>0&&personRig?.tickIdle(elapsed,true,elapsed?delta/elapsed:0);
+    if(changed)dirty=true;
+    figures.advance(elapsed,changed);
     const moving=rig.step(elapsed,elapsed>0?delta/elapsed:0,strength*(1-seatWeight));
     if(moving)dirty=true;
     orbit.update();
@@ -356,23 +369,56 @@ export function mountSkirtPreview(host,initial){
     }
   }
   host.dataset.view='skirt';host.dataset.transition='idle';
-  new GLTFLoader().load(new URL('./skirt-avatar.glb',import.meta.url).href,({scene:model})=>{
-    model.updateMatrixWorld(true);
-    model.traverse(o=>{
-      if(!o.isMesh)return;
-      if(disposed){o.geometry.dispose();o.material.dispose();return;}
-      o.userData.seatIndex=appendSeatedMorph(o,o.matrixWorld,'auto');
-      o.material.toneMapped=false;o.material.transparent=true;o.userData.surface=o.material;
-    });
+  const surface=new WeakMap(),seatInstances=new WeakMap();
+  function preparePerson(){
     if(disposed)return;
-    avatar.add(model);styleMode();
+    avatar.updateWorldMatrix(true,true);
+    const inverse=avatar.matrixWorld.clone().invert();
+    avatar.children[0]?.traverseVisible(o=>{
+      if(!o.isMesh||o.userData.seatGeometry===o.geometry.uuid||!o.geometry.attributes.position)return;
+      // Instanced beads use per-instance transforms, not vertex morph targets.
+      if(o.isInstancedMesh){
+        if(!seatInstances.has(o)){
+          const basis=new T.Matrix3().setFromMatrix4(inverse.clone().multiply(o.parent.matrixWorld)).invert();
+          const travel=vec(0,-.32,.055).applyMatrix3(basis);
+          seatInstances.set(o,{origin:o.position.clone(),travel});
+        }
+        return;
+      }
+      // At full-body scale the refraction buffer samples outside the tiny iris.
+      for(const mat of [].concat(o.material)){
+        if(mat.name==='Cornea'){mat.transparent=true;mat.opacity=.23;}
+      }
+      for(const mat of [].concat(o.material))if(mat.isMeshBasicMaterial)mat.toneMapped=false;
+      const local=inverse.clone().multiply(o.matrixWorld);
+      o.userData.seatGeometry=o.geometry.uuid;
+      o.userData.seatIndex=appendSeatedMorph(o,local,'auto');
+    });
+    styleMode();figures.changed();
+  }
+  function mountPerson(panel,state,change,user){
+    const admin=user?.role==='admin';
+    personOptions={isAdmin:admin,user:user&&{...user,workshopLook:null}};
+    look=state;
+    personPanel=mountProfileWardrobe({skirtPanel:panel,getState:()=>look,isAdmin:()=>admin,
+      getViewer:()=>({figures}),onChange(next){look=next;change(next);personRig?.apply(look,personOptions);}});
+
+  }
+  new GLTFLoader().load(new URL('./shelf-avatar.glb',import.meta.url).href,({scene:model})=>{
+    if(disposed){model.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});return;}
+    avatar.add(model);
+    personRig=createProfileModelRig(model,{externalSkirt:true,invalidate:preparePerson,onError:console.error});
+    personRig.apply(look,personOptions);
   });
   update(initial);frame=requestAnimationFrame(animate);
-  return {update,setView,resetView,setSeated(value){seated=Boolean(value);},setTurntable(value){auto=Boolean(value);},
+  return {update,setView,resetView,mountPerson,
+    setBackground(value){shadowStrength=value==='black' ? .86 : value==='classic' ? .51 : .34;styleMode();},
+    setSeated(value){seated=Boolean(value);},setTurntable(value){auto=Boolean(value);},
     cleanup(){
       disposed=true;cancelAnimationFrame(frame);events.abort();resize.disconnect();overlayResize.disconnect();layoutObserver.disconnect();orbit.dispose();clear();
       shadow.geometry.dispose();shadow.material.map.dispose();shadow.material.dispose();renderer.dispose();
-      avatar.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+      personPanel?.dispose();figures.dispose();personRig?.dispose();
+      avatar.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const mat of [].concat(o.material))mat.dispose();}});
       pickOccluder.dispose();legMap.dispose();
       pickTarget.dispose();renderer.forceContextLoss();canvas.remove();
     }

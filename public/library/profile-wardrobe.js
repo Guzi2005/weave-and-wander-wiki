@@ -243,7 +243,7 @@ function rebindToHost(mesh, hostBones) {
   }
 }
 
-export function createProfileModelRig(model, { clearNeckline = false, invalidate = () => {}, onError = () => {} } = {}) {
+export function createProfileModelRig(model, { externalSkirt = false, clearNeckline = false, invalidate = () => {}, onError = () => {} } = {}) {
   const appearance = createAvatarAppearance(model, () => {});
   const hostBones = collectHostBones(model);
   const wardrobeGroup = new T.Group();
@@ -480,7 +480,7 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
       const active = file && loaded.has(file) ? file : null;
       const forcedOff = (slot==='shoes' && desired.shoes==='pastlad') || (slot === 'top' && over.hideTop) || (slot === 'bottom' && over.hideBottom);
       const ids=plan.order.filter(id=>id.startsWith(slot+':'));
-      const base=ids.find(id=>id===slot+':default')||(!active&&!forcedOff?slot:null);
+      const base=externalSkirt&&slot==='bottom'?null:ids.find(id=>id===slot+':default')||(!active&&!forcedOff?slot:null);
       if(base)parts[base]=native[slot].map(p=>p.mesh);
       for (const part of native[slot]) {
         part.mesh.visible = !!base && part.visible && !(desired.flower && /^(Petal\d+|FlowerCenter)$/.test(part.mesh.name));
@@ -500,7 +500,7 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
 
     const trousers = (desired.bottom === 'basic'||plan.order.includes('bottom:basic')) && loaded.has('trousers');
     for (const p of legShell) {
-      const underLongSkirt = (!desired.bottom || desired.bottom==='default') && !over.hideBottom && p.mesh.name.startsWith('PreviewThigh');
+      const underLongSkirt = !externalSkirt && (!desired.bottom || desired.bottom==='default') && !over.hideBottom && p.mesh.name.startsWith('PreviewThigh');
       p.mesh.visible = p.visible && !trousers && !underLongSkirt;
     }
     if(!parts.sockLength?.length)parts.sockLength=[socks.group,...nativeSocks.map(p=>p.mesh),...(parts.shoes||[]).filter(m=>m.name==='UkrStockings')];
@@ -650,13 +650,13 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
   return { layerParts:()=>parts, apply, tickIdle, setFreezeLook, dispose };
 }
 
-export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState, getViewer, getLayerParts, isAdmin = () => false, onChange, onCaptureAvatar }) {
+export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHost, getState, getViewer, getLayerParts, isAdmin = () => false, onChange, onCaptureAvatar }) {
   let activeTab = 'top';
   let state = { ...(getState?.() || {}) };
-  const stageSlot = dialog.querySelector('#wardrobe-stage-slot');
-  const panelHost = dialog.querySelector('#wardrobe-panel-host');
+  const stageSlot = dialog?.querySelector('#wardrobe-stage-slot');
+  const panelHost = skirtPanel || dialog.querySelector('#wardrobe-panel-host');
   let fitEvents,updateProfile,selected='',adding=false;
-  const rail=createWearRail(stageSlot,OUTFIT_CHOICES,getLayerParts,(id,tab)=>{
+  const rail=skirtPanel?null:createWearRail(stageSlot,OUTFIT_CHOICES,getLayerParts,(id,tab)=>{
     selected=id;activeTab=tab;adding=false;render();
     const key=id==='simunaBeads'?'simunaRed':id;
     const field=panelHost.querySelector('[data-pw="'+key+'"]');
@@ -918,9 +918,9 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     }
     const slot = activeTab;
     const extGarment = (slot === 'top' || slot === 'bottom') && Object.hasOwn(GARMENT_PRESETS,state[slot]) ? state[slot] : '';
-    const actions=slot==='shoes'?'':layerMenu(slot);
+    const actions=skirtPanel||slot==='shoes'?'':layerMenu(slot);
     if(actions&&(adding||selected.includes(':')))return actions;
-    return actions+choicesHTML(slot, '款式', OUTFIT_CHOICES[slot], 'default')
+    return actions+choicesHTML(slot, '款式', OUTFIT_CHOICES[slot].filter(([id])=>!skirtPanel||!wholeGarments.includes(id)), 'default')
       + (state[slot]==='chaobu'?choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
       + (extGarment ? choicesHTML('garmentPreset', '图鉴配色预设', GARMENT_PRESETS[extGarment], GARMENT_PRESETS[extGarment][0][0]) : '')
       + (slot === 'bottom' && state.bottom === 'pleated' ? choicesHTML('pleatedPreset', '百褶裙预设', PLEATED_SKIRT_PRESETS, 'blue') : '')
@@ -935,8 +935,8 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
   function render() {
     const plan=wearPlan(state);
     if(!plan.order.includes(selected))selected='';
-    rail.render(state,selected||activeTab);
-    const tabs = [...SECTIONS, ['eyewear','眼镜']];
+    rail?.render(state,selected||activeTab);
+    const tabs = [...SECTIONS.filter(([id])=>!skirtPanel||!['bottom','ensemble'].includes(id)), ['eyewear','眼镜']];
     if(isAdmin())tabs.push(['modern','现代配饰']);
     else if(activeTab==='modern')activeTab='eyewear';
     const sameTab = panelHost.querySelector('[data-pw-tab][aria-selected="true"]')?.dataset.pwTab === activeTab;
@@ -946,12 +946,12 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     fitEvents?.abort();
     updateProfile=null;
     panelHost.innerHTML = `
-      <header class="pw-head">
+      ${skirtPanel?'<button type="button" class="pw-reset-all">重置形象</button>':`<header class="pw-head">
         <strong>形象换装</strong>
         <button type="button" class="pw-action-link" data-pw-capture>同步为头像</button>
         <button type="button" class="pw-reset-all" title="恢复默认形象">重置</button>
         <button type="button" class="pw-close" aria-label="关闭换装">×</button>
-      </header>
+      </header>`}
       <nav class="pw-tabs" role="tablist" aria-label="装扮部位">
         ${tabs.map(([id, label]) => `<button type="button" role="tab" data-pw-tab="${id}" ${id === 'modern' && isAdmin() ? 'data-admin-accessories' : ''} aria-selected="${id === activeTab}">${label}</button>`).join('')}
       </nav>
@@ -1020,7 +1020,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     }
     state.wearLayers=JSON.stringify(plan);
     state.wearLayers=JSON.stringify(wearPlan(state));
-    if(!continuous)render();else rail.render(state,selected);
+    if(!continuous)render();else rail?.render(state,selected);
     onChange({...state},continuous);
   }
   function setField(key, val) {
@@ -1086,7 +1086,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
         for(const key of ['simunaShirt','simunaApron','simunaHat','simunaBraid','simunaRed','simunaMulti'])delete state[key];
         if(state.estonianFabric==='simuna')delete state.estonianFabric;
         delete state.estonianBelt;
-        delete state.wearLayers;rail.reset();
+        delete state.wearLayers;rail?.reset();
         Object.assign(state, found[2]);
         delete state.topColor; delete state.bottomColor; delete state.shoesColor;
         if(val==='simuna')state.shoesColor=simunaLook.shoesColor;
@@ -1148,7 +1148,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
   }
 
   function restoreStage() {
-    rail.reset();adding=false;
+    rail?.reset();adding=false;
     if (stage.parentElement !== homeHost) homeHost.prepend(stage);
     button.setAttribute('aria-expanded', 'false');
     button.classList.remove('is-open');
@@ -1168,9 +1168,9 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     else restoreStage();
   }
 
-  button.onclick = () => { if (dialog.open) closeModal(); else openModal(); };
-  dialog.addEventListener('close', restoreStage);
-  dialog.addEventListener('click', e => { if (e.target === dialog) closeModal(); });
+  if(button)button.onclick = () => { if (dialog.open) closeModal(); else openModal(); };
+  dialog?.addEventListener('close', restoreStage);
+  dialog?.addEventListener('click', e => { if (e.target === dialog) closeModal(); });
 
   panelHost.addEventListener('click', e => {
     const tab = e.target.closest('[data-pw-tab]');
@@ -1197,7 +1197,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       onChange({ ...state });
       return;
     }
-    if (e.target.closest('.pw-reset-all')) { state = {}; rail.reset();adding=false;render(); onChange({}); return; }
+    if (e.target.closest('.pw-reset-all')) { state = {}; rail?.reset();adding=false;render(); onChange({}); return; }
     const btn = e.target.closest('[data-pw]');
     if (btn && !btn.disabled) setField(btn.dataset.pw, btn.dataset.val);
   });
@@ -1206,7 +1206,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     if (colorInput) {
       if(colorInput.dataset.pwColor==='layerColor')return editPiece('layerColor',colorInput.value,true);
       state[colorInput.dataset.pwColor] = colorInput.value;
-      rail.render(state,selected||activeTab);
+      rail?.render(state,selected||activeTab);
       onChange({ ...state },true);
       return;
     }
@@ -1227,6 +1227,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     }
   });
 
+  if(skirtPanel){render();return {dispose:()=>fitEvents?.abort()};}
   return {
     sync(next) {
       // A save echo during a pointer drag must not unmount its controls.
