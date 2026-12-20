@@ -1,7 +1,7 @@
 import {createShelf} from '../shelf-store.js';
 import { PALETTES, fromPreset, makeTile, validateProject, expandedBands, threadCount, geometricRole } from './weave.js';
 import { PATCH_PRESETS, fromPatchPreset, makePatchwork, validatePatchProject } from './patchwork.js';
-import { createAtlas, originInfo, bandCode, parseBandCode, expandedCode, OPEN_REFERENCES } from './catalogue.js';
+import { fromClan, createAtlas, originInfo, bandCode, parseBandCode, expandedCode, OPEN_REFERENCES } from './catalogue.js';
 import { createColorPicker } from './color-picker.js';
 import { axisLayout, localPoint, modulo } from './grid.js';
 import { createBlockEditor } from './block-editor.js';
@@ -26,6 +26,10 @@ try { const stored = localStorage.getItem(storageKey); if (stored) state = valid
 let axis = 'warp', selectedBand = 0, zoom = 1, pan = { x: 0, y: 0 }, tile, dragging, showRepeat = false, frame = 0, sliderGroup = null, toastTimer;
 let savedId;
 const drawing=new URLSearchParams(location.search).get('drawing');
+const clanPreset=new URLSearchParams(location.search).get('preset');
+if(!drawing&&clanPreset){
+  try{state=fromClan(clanPreset);}catch(e){toast(e.message);}
+}
 if(drawing){
   try{
     const row=createShelf().list().find(r=>r.id===drawing&&r.payload?.schema==='ww-plaid');

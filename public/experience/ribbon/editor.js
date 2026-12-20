@@ -8,9 +8,8 @@ const button=(key,label,icon)=>`<button type="button" data-rb="${key}" title="${
 const actions=[['replace','替换'],['above','接在上方'],['below','接在下方']];
 const title=id=>bandFor(id).name||id;
 const caption=id=>bandFor(id).name?('<span>'+title(id)+'</span>'):('<span data-number>'+id+'</span>');
-function sample(id,colors){
-  const band=bandFor(id);
-  const url=imageUri(ribbonSvg({...ribbonPreset(id),length:Math.ceil(band.height*8),colors:colors?[colors]:undefined}));
+function sample(id,colors,square=false){
+  const url=imageUri(ribbonSvg({...ribbonPreset(id),length:square?bandFor(id).height:116,colors:colors?[colors]:undefined}));
   return `<img draggable="false" src="${url}" alt="">`;
 }
 const samples=list=>list.map(b=>`<button type="button" draggable="false" data-choice="${b.id}" title="拖入拼接，或点击应用">${caption(b.id)}${sample(b.id)}</button>`).join('');
@@ -39,7 +38,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
       <canvas title="Ctrl 增减选择 · Shift 连选 · 拖动条带排序 · 拖动边缘调整尺寸" aria-label="织带预览，拖动边缘调整长宽，拖动条带排序，拖空白处平移"></canvas>
       <div class="rb-viewtools">
         <a href="${ribbonEntry}">白俄罗斯织带</a>
-        <div>${button('out','缩小','−')}${button('fit','显示全部','全览')}${button('in','放大','＋')}${button('detail','放大查看针脚','针脚')}</div>
+        <div>${button('out','缩小','−')}${button('fit','显示全部','全览')}${button('in','放大','＋')}${button('detail','放大查看格子','细看')}</div>
       </div>
     </div>
     <aside>
@@ -47,18 +46,16 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
         <label class="rb-length"><span>长</span><input aria-label="长度（厘米）" type="number" min="0.1" max="${maxLength/10}" step="0.1" inputmode="decimal" required><em>cm</em></label>
         <label class="rb-width"><span>宽</span><input aria-label="宽度（厘米）" type="number" min="0.1" max="${maxLength/10}" step="0.1" inputmode="decimal" required><em>cm</em></label>
       </div>
-      <div class="rb-mode rb-surface" role="group" aria-label="织带表面">
-        <button data-surface="grid">格子</button><button data-surface="cross">十字绣</button>
+      <div class="rb-mode rb-tabs" role="tablist" aria-label="编辑织带">
+        ${['纹样','拼接','配色','格子风格'].map((name,i)=>`<button role="tab" aria-selected="${!i}" data-tab="${i}">${name}</button>`).join('')}
       </div>
+      <section data-panel="0" role="tabpanel">
       <div class="rb-mode rb-fill" role="group" aria-label="纹样排布">
         <button data-fill="fit" title="按带宽等比缩放，沿长度重复">适应</button>
         <button data-fill="tile" title="按原尺寸重复，裁切超出部分">平铺</button>
         <button data-fill="stretch" title="按当前整幅图拉伸，保留重复次数与边缘裁切">拉伸</button>
       </div>
-      <div class="rb-mode rb-tabs" role="tablist" aria-label="编辑织带">
-        ${['预设','拼接','配色'].map((name,i)=>`<button role="tab" aria-selected="${!i}" data-tab="${i}">${name}</button>`).join('')}
-      </div>
-      <section data-panel="0" role="tabpanel">
+
         <div class="rb-mode">${actions.map(([k,v])=>button(k,v,v)).join('')}</div>
         <div class="rb-heading"><h2>基础</h2><button data-view="strip" aria-pressed="true">条带</button><button data-view="square" aria-pressed="false">方块</button></div>
         <div class="rb-samples rb-basics">${samples(basics)}</div>
@@ -72,6 +69,11 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
       <section data-panel="2" role="tabpanel" hidden>
         <div class="rb-paint">${['纹色','底色'].map((label,i)=>`<label>${label}<input type="color" data-ink="${i}"><span></span></label>`).join('')}</div>
         <div class="rb-mode">${button('swap','交换颜色','交换')}${button('default','恢复红白','恢复')}${button('all','选中全部','全选')}</div>
+      </section>
+      <section data-panel="3" role="tabpanel" hidden>
+      <div class="rb-mode rb-surface" role="group" aria-label="织带表面">
+        <button data-surface="grid"><span aria-hidden="true"></span>格子</button><button data-surface="cross"><span aria-hidden="true"></span>十字绣</button>
+      </div>
       </section>
       <div class="rb-heading"><h2 class="rb-count"></h2></div>
       <div class="rb-stack" role="group" aria-label="从上到下，可拖动排序"></div>
@@ -95,7 +97,11 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     width.value=ribbonHeight(recipe)/10;
   }
   function controls(){
-    control('detail').hidden=recipe.surface!=='cross';
+    for(const b of root.querySelectorAll('[data-surface] span')){
+      const surface=b.parentElement.dataset.surface;
+      const url=imageUri(ribbonSvg({...ribbonPreset('check'),length:10,surface,colors:[colorsAt(recipe,index)]}));
+      b.innerHTML=`<img alt="" src="${url}">`;
+    }
     for(const b of root.querySelectorAll('[data-surface]'))b.setAttribute('aria-pressed',String((recipe.surface||'grid')===b.dataset.surface));
     for(const b of root.querySelectorAll('[data-fill]'))b.setAttribute('aria-pressed',String(recipe.fill===b.dataset.fill));
     control('undo').disabled=!past.length;
@@ -365,6 +371,9 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     }
     if(b.dataset.view){
       work.dataset.view=b.dataset.view;
+      for(const swatch of work.querySelectorAll('[data-choice]')){
+        swatch.querySelector('img').outerHTML=sample(swatch.dataset.choice,null,b.dataset.view==='square');
+      }
       for(const el of root.querySelectorAll('[data-view][aria-pressed]'))el.setAttribute('aria-pressed',String(el===b));
       return;
     }

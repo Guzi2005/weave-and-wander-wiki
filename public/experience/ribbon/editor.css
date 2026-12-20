@@ -95,11 +95,11 @@
 .rb-work:has(.rb-ghost){cursor:grabbing}
 @media(prefers-reduced-motion:reduce){.rb-stack button{transition:none}}
 
-.rb-tabs{margin:14px 0 12px}
+.rb-tabs{margin:14px 0 12px;grid-template-columns:repeat(3,1fr) 1.55fr}
 .xp[data-app=ribbon] .rb-tabs button[aria-selected=true]{background:var(--indigo);color:white}
 .rb-work:not([data-view=square]) .rb-samples{grid-template-columns:minmax(0,1fr)}
 .xp[data-app=ribbon] .rb-work:not([data-view=square]) .rb-samples button{
-  grid-template-columns:44px minmax(0,1fr);grid-template-rows:36px;align-items:center;aspect-ratio:auto;width:100%;font:13px var(--rb-font)
+  grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto;align-items:center;aspect-ratio:auto;width:100%;font:13px var(--rb-font)
 }
 .rb-work:not([data-view=square]) .rb-samples button span{text-align:center}
 .rb-work .rb-stack{max-height:34dvh}
@@ -116,3 +116,18 @@
 .rb-samples{touch-action:pan-y}
 .rb-stack button{touch-action:none}
 .rb-ghost img+img{margin-top:6px}
+
+.rb-work:not([data-view=square]) .rb-samples button img{height:auto;width:100%;object-fit:contain}
+.xp[data-app=ribbon] .rb-work:not([data-view=square]) .rb-samples button{padding:0;gap:0;grid-template-columns:40px minmax(0,1fr);min-height:0}
+.rb-work:not([data-view=square]) .rb-samples{gap:8px}
+.xp[data-app=ribbon] .rb-tabs button{border:0;font-size:13px;padding:6px 2px;background:transparent}
+.xp[data-app=ribbon] .rb-tabs{gap:0;border-bottom:1px solid var(--rb-border)}
+.xp[data-app=ribbon] .rb-tabs button[aria-selected=true]{background:var(--ink);color:var(--paper)}
+.xp[data-app=ribbon] .rb-surface button{display:grid;gap:8px;padding:6px 6px 9px}
+.rb-surface span,.rb-surface img{display:block;width:100%;aspect-ratio:1}
+.rb-work .rb-stack button img{object-fit:contain}
+.rb-view canvas{background:none}
+.xp[data-app=ribbon] .rb-surface button{grid-template-columns:minmax(0,1fr);justify-items:stretch}
+.xp[data-app=ribbon] .rb-surface img{width:100%;height:auto;max-width:none;image-rendering:pixelated}
+.xp[data-app=ribbon] .rb-heading h2{font:600 13px/1.3 var(--rb-font)}
+.xp[data-app=ribbon] .rb-work[data-view=square] .rb-samples button img{object-fit:contain}

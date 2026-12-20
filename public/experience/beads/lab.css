@@ -1,4 +1,4 @@
-.xp-app-shell:is([data-app=material-lab],[data-app=beads]){
+.xp-app-shell[data-app=beads]{
   --frost:rgba(255,255,252,.59);--depth:0 12px 44px #29483a12,0 2px 7px #27453208;
   --wash:#d8e7de;--accent:#266650;--ink:#253f36;color:var(--ink);
   background:radial-gradient(ellipse at 93% 4%,#bed9d0 0,transparent 38%),
@@ -38,7 +38,7 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
 .ml-ground{left:auto;right:10px}
 .ml-ground button{font-size:11px}
 .ml-table.dark{color:#f5f2ec;--wash:#647a6d}
-.ml:has(.dark) .ml-table{background:radial-gradient(ellipse at 45% 30%,#52504d,#292e2b);border-radius:20px}
+.ml:has(.dark) .ml-table{background:#383634;border-radius:20px}
 .ml-table.dark :is(.ml-modes,.ml-ground,[data-drawer]){background:#ffffff24}
 .ml-table.dark :is(.ml-ground,.ml-modes) button[aria-pressed=true]{color:var(--ink)}
 .ml-table.dark .ml-zoom{background:#f6faf0c9}
@@ -178,3 +178,28 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
 :is(.ml,.bead-studio) .frost-control input[type=range]::-webkit-slider-thumb{appearance:none;margin-top:-4px;height:13px;width:13px;border-radius:50%;border:0;background:#2b6252}
 :is(.ml,.bead-studio) .frost-control input[type=range]::-moz-range-track{height:5px;border-radius:4px;background:var(--rail)}
 :is(.ml,.bead-studio) .frost-control input[type=range]::-moz-range-thumb{height:13px;width:13px;border-radius:50%;border:0;background:#2b6252}
+
+.xp-app-shell[data-app=material-lab]{
+  --ink:#393530;--wash:#e4ded6;--frost:#f6f4ef;--accent:#604e58;--depth:none;
+  color:var(--ink);background:#dedad3
+}
+.ml .ml-table{background:#dedad3}
+.ml .ml-editor,.ml .ng,.ml .ng-picker{border-radius:4px;backdrop-filter:none}
+.ml .ml-editor{background:#f7f5f0}
+.ml .ng{--wash:#ded8cf;background:#eeeae4}
+.ml .ng .ng-node{background:#fcfaf6;border-radius:4px;box-shadow:0 1px 4px #31241918}
+.ml .ng .ng-head{background:#d7d1c8;border-radius:4px 4px 0 0}
+.ml .ng [data-kind=color] .ng-head{background:#e3d6da;color:#59414a}
+.ml .ng [data-kind=math] .ng-head{background:#d3dbe0;color:#35434e}
+.ml .ng .ng-connected,.ml .ng-num,.ml .ml-inline button,.ml .ml-admin button,
+.ml .ml-swatches button[aria-pressed=true],.ml .ml-shapes button[aria-pressed=true]{background:#e6e0d8;color:var(--ink)}
+.ml :is(button,.ml-modes,.ml-ground,.ml-zoom,.ml-blocks button,.ml-swatches button){border-radius:3px}
+.ml .ml-inline [data-cmd=pearl]{width:100%;background:#51474b;color:#fffaf4;margin-bottom:8px}
+.ml .ml-inline [data-cmd=pearl]:hover{background:#675a60}
+.ml .ml-stage canvas{filter:none}
+.ml .ng [data-kind=surface] .ng-head,.ml .ng .ng-bar [data-op=add]{background:#51474b;color:#fff}
+.ml .ng-port:before{background:#647381}
+.ml .ng-port.ng-rgb:before{background:#996378}
+.ml .ng-port:is(:hover,.armed,:focus-visible):before{box-shadow:0 0 0 4px #86748542}
+.ml .ng .ng-view{background-image:radial-gradient(circle,#50454126 .85px,transparent 1px)}
+.ml .ml-table.dark{--wash:#68615f}

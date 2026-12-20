@@ -39,3 +39,9 @@ button.pt-add{appearance:none;cursor:pointer;font:inherit;color:inherit;backgrou
 [data-pattern-browser] .by-grid .ap-card-caption{display:grid;justify-content:center;justify-items:center;color:var(--ink)}
 [data-pattern-browser] .by-grid [lang=be]{color:var(--ink-soft);font:500 1rem/1.3 var(--sans)}
 @media(max-width:650px){[data-pattern-browser] .ap-pattern-directories{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tartan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,11rem),1fr));gap:1.25rem 1rem}
+.tartan-grid .ap-card-caption,.tartan-grid .ap-card-caption span,.tartan-plate code{white-space:normal;overflow-wrap:anywhere}
+.tartan-grid .ap-card{min-width:0}
+.tartan-grid .ap-card .ap-card-caption>span{flex:1 1 auto;min-width:0;max-width:100%}
+.tartan-plate section{max-width:42rem;margin:2rem auto;text-align:left}
+@media(max-width:480px){.tartan-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

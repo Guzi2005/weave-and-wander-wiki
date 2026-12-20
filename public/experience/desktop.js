@@ -116,7 +116,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   }
 
   function cut(){const url='/experience/papercut/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):'');frame(`<iframe class="xp-cut-frame" src="${escape(url)}" title="剪贴编辑器" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"></iframe>`);}
-  function plaid(){frame('<iframe class="xp-cut-frame" src="/experience/plaid/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):'')+'" title="格纹生成器与格纹图鉴" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals allow-forms"></iframe>');}
+  function plaid(){frame('<iframe class="xp-cut-frame" src="/experience/plaid/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):preset?'?preset='+encodeURIComponent(preset):'')+'" title="格纹生成器与格纹图鉴" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals allow-forms"></iframe>');}
   function paletteOptions(key,index){
     if(key==='print')return fabricPicker(entries(),'skirt',skirt.layers[index].pattern);
     const palettes=entries().filter(row=>row.kind==='palette' && row.payload?.schema!=='ww-color-set');

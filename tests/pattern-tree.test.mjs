@@ -47,3 +47,17 @@ test('损坏的分类版本不会吞掉原条目或暴露编辑入口',()=>{
   assert.match(invalid.render('',items),/读取失败.*纹一.*纹二/s);
   assert.doesNotMatch(invalid.render('',items),/data-create-folder/);
 });
+
+test('苏格兰格纹仅展示可载入的公开配方，每款附有图样和根数出处',async()=>{
+  const {CLANS,fromClan}=await import('../public/experience/plaid/catalogue.js');
+  const album=patternTree([]).nodes.get('WW-PAT-SC-TARTAN');
+  const page=patternBrowser({},card);
+  assert.deepEqual(album.children.map(c=>c.tartan),CLANS.filter(t=>t.sett&&!t.restricted));
+  for(const {id,cover,tartan} of album.children){
+    assert.ok(existsSync('public'+cover));
+    assert.ok(fromClan(tartan.id).warp.length);
+    const html=page.render(id,[]);
+    assert.ok(html.includes('#/experience/plaid?preset='+tartan.id));
+    assert.ok(html.includes(tartan.countUrl));
+  }
+});

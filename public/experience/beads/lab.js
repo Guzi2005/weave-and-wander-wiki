@@ -80,6 +80,30 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     shapeName=items.shapes.find(r=>r.id===shapeId)?.name??SHAPES[bead.shape];
     if(bead.shape==='baroque')bead.seed??=newSeed();
   }
+  // Keep just the most recent pending pose during a drag.
+  let worker,pending,active;
+  function paint(args){
+    if(!worker){drawMaterial(canvas,...args);return;}
+    if(active){pending=args;return;}
+    active=args;
+    worker.postMessage(args);
+  }
+  try{
+    worker=new Worker(new URL('./lab-worker.js',import.meta.url),{type:'module'});
+    worker.onmessage=({data:{pixels,width,height}})=>{
+      canvas.width=width;canvas.height=height;
+      canvas.getContext('2d').putImageData(new ImageData(pixels,width,height),0,0);
+      active=null;
+      if(pending){const next=pending;pending=null;paint(next);}
+    };
+    worker.onerror=()=>{
+      worker.terminate();worker=null;
+      const last=pending||active;
+      active=pending=null;
+      if(last)paint(last);
+    };
+    signal.addEventListener('abort',()=>worker?.terminate(),{once:true});
+  }catch{worker=null;}
   function render(quick=false){
     cancelAnimationFrame(raf);clearTimeout(timer);
     get('[data-spec]').textContent=[MATERIALS[bead.material],SHAPES[bead.shape],bead.size+' mm'].join('  ·  ');
@@ -87,10 +111,10 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
       const w=canvas.clientWidth,h=canvas.clientHeight;
       if(!w||!h)return;
       const span=Math.max(24,beadWidth(bead)*22,23*(bead.form?.depth??1));
-      const density=Math.min(devicePixelRatio*1.45,Math.sqrt((quick?92000:1250000)/(w*h)));
+      const density=Math.min(Math.max(1.25,devicePixelRatio)*(quick?1:1.45),Math.sqrt((quick?420000:1500000)/(w*h)));
       const width=Math.round(w*density),height=Math.round(h*density);
-      drawMaterial(canvas,bead,0,camera.pitch,light,Math.min(width,height),span/camera.zoom,
-        {...camera,width,height});
+      paint([bead,0,camera.pitch,light,Math.min(width,height),span/camera.zoom,
+        {...camera,width,height}]);
     });
     if(quick)timer=setTimeout(()=>render(),150);
   }
@@ -105,7 +129,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
       `<p>${group==='mine'&&!library?.mine?'登录后可在这里查看自己的预设。':'这里还没有样珠。'}</p>`;
   }
   function nodes(){
-    return `<div class="ml-blocks">${options('material',MATERIALS,bead.material)}</div>`;
+    return `<div class="ml-inline">${button('pearl','随机巴洛克珍珠')}</div><div class="ml-blocks">${options('material',MATERIALS,bead.material)}</div>`;
   }
   const frostSamples=()=>items.presets.filter(s=>s.id.startsWith('frost-'));
   function frostTab(){
@@ -124,7 +148,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     const grid=items.shapes.map((s,i)=>
       (hasDie(s.shape)&&!hasDie(items.shapes[i-1]?.shape)?'<small>捷克压制珠</small>':'')+
       (isCut(s.shape)&&!isCut(items.shapes[i-1]?.shape)?'<small>宝石切型</small>':'')+
-      `<button data-shape="${i}" aria-pressed="${s.id===shapeId}">${stamp(applyShape({material:'ceramic',color:'#6d9a89'},s),'ms-'+i)}<span>${esc(s.name)}</span></button>`).join('');
+      `<button data-shape="${i}" aria-pressed="${s.id===shapeId}">${stamp(applyShape({material:'ceramic',color:'#988c82'},s),'ms-'+i)}<span>${esc(s.name)}</span></button>`).join('');
     return `<div class="ml-pair">${number('size','珠径',bead.size,2,32,.1,'mm')}${number('angle','自转',bead.angle??0,0,360,1,'°')}
       ${number('form.length','长度',form.length*100,50,165)}${number('form.depth','厚度',form.depth*100,35,150)}
       ${number('form.taper','收尖',form.taper*100,-45,45)}
@@ -219,6 +243,13 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
       source=d.frostSample!==undefined?frostSamples()[Number(d.frostSample)]:d.czSample!==undefined?glassSamples()[Number(d.czSample)]:samples()[Number(d.sample)];
       bead=structuredClone(asRecipe(source.bead));name=source.name;
       syncShape();graph.load(bead);tab=bead.frosted?'frost':bead.czech?'czech':'nodes';panel.scrollTop=0;draw();if(narrow.matches)drawer(false);return;
+    }
+    if(d.cmd==='pearl'){
+      const sample=STUDIO_PRESETS.find(s=>s.id==='studio-pearl');
+      bead=structuredClone(asRecipe(sample.bead));
+      bead.seed=newSeed();bead.locked=true;
+      name='巴洛克珍珠';savedId=source=null;
+      syncShape();graph.load(bead);draw();return;
     }
     if(d.shape!==undefined){
       const row=items.shapes[Number(d.shape)];

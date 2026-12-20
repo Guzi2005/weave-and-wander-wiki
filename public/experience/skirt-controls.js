@@ -39,6 +39,11 @@ export function layerDrawing(layers,selected){
   return pieces.join('')+seams.join('');
 }
 export const drawerPages={layer:'裙片',shape:'廓形',fabric:'面料',pattern:'纹样',project:'图纸'};
+const backgrounds=[['white','纯白'],['classic','墨绿'],['black','纯黑']];
+function backgroundPicker(){
+  return `<div class="xp-background-picker" role="radiogroup" aria-label="环境背景"><span aria-hidden="true">环境背景</span><div>${backgrounds.map(([value,label])=>
+    `<label title="${label}"><input type="radio" name="skirt-background" value="${value}"${value==='white'?' checked':''}><span class="xp-background-chip" data-background="${value}" aria-hidden="true"></span><span>${label}</span></label>`).join('')}</div></div>`;
+}
 export function skirtDrawer({skirt,open,selected,paletteOptions,page='layer'}){
   const drape=effectiveDrape(skirt);
   const rows=skirt.layers.map((l,i)=>`<fieldset data-layer="${i}"${i===selected?'':' hidden'}><legend>编辑第 ${i+1} 层 · ${roleOf(i,skirt.layers.length)}</legend>
@@ -55,7 +60,7 @@ export function skirtDrawer({skirt,open,selected,paletteOptions,page='layer'}){
     <div data-trim-controls${l.direction==='both'?'':' hidden'}><span>饰边</span>${paletteOptions('trim',i)}${stripeRows(l.trim,'trim')}</div>`}
     <canvas class="xp-layer-strip" data-strip="${i}" width="420" height="60" aria-label="第 ${i+1} 层条带预览"></canvas></section>
     <div class="xp-layer-actions" data-drawer-page="layer"><button data-move="${i}" data-delta="-1" ${i===0?'disabled':''} aria-label="上移" title="上移">${toolIcon('ArrowUp')}</button><button data-move="${i}" data-delta="1" ${i===skirt.layers.length-1?'disabled':''} aria-label="下移" title="下移">${toolIcon('ArrowDown')}</button><button data-remove-layer="${i}" ${skirt.layers.length===1?'disabled':''} aria-label="移除" title="移除">${toolIcon('Trash2')}</button></div></fieldset>`).join('');
-  return `<nav class="xp-drawer-bookmarks" aria-label="裙装参数分组">${Object.entries(drawerPages).map(([key,label])=>`<button type="button" data-bookmark="${key}" aria-label="${label}" title="${label}" aria-controls="skirt-inspector" aria-expanded="${open&&page===key}">${toolIcon(bookmarkIcons[key])}</button>`).join('')}</nav>
+  return `${backgroundPicker()}<nav class="xp-drawer-bookmarks" aria-label="裙装参数分组">${Object.entries(drawerPages).map(([key,label])=>`<button type="button" data-bookmark="${key}" aria-label="${label}" title="${label}" aria-controls="skirt-inspector" aria-expanded="${open&&page===key}">${toolIcon(bookmarkIcons[key])}</button>`).join('')}</nav>
     <aside id="skirt-inspector" class="xp-inspector" aria-labelledby="xp-inspector-title" ${open?'':'inert'}><div class="xp-inspector-head"><h2 id="xp-inspector-title">${drawerPages[page]}</h2><button data-action="toggle-tools" aria-label="收起工具" title="收起工具">${toolIcon('ChevronRight')}</button></div>
     <div class="xp-inspector-scroll"><div data-drawer-page="project">
     <details class="xp-create-project"><summary>${toolIcon('Plus')}从款式新建图纸</summary><div class="xp-presets" aria-label="新图纸的起始款式"><button data-preset="blue">黑蓝</button><button data-preset="plum">绛紫</button><button data-preset="green">青绿</button></div></details></div>

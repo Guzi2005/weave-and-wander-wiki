@@ -242,18 +242,18 @@ test('织带 · 格子兼容旧配方，绣面随拼接、拉伸和抽屉回读�
   assert.equal(stitched.surface,'cross');
   assert.deepEqual(unpackRecipe(packRecipe({name:'绣面',payload:stitched})).payload,stitched);
   const svg=ribbonSvg(stitched);
-  assert.match(svg,/height="0.5" viewBox="0 0 100 100"/);
+  assert.match(svg,/height="0.5" viewBox="0 0 8 8"/);
   assert.ok(ribbonSvg({...stitched,length:maxLength}).length<svg.length+100);
   assert.doesNotMatch(ribbonSvg(p),/linearGradient/);
 });
 
-test('织带 · 导出的十字绣有两道斜线、留白、布孔和经纬明暗',async()=>{
+test('织带 · 十字绣只使用配方两色，按像素交叉留白',async()=>{
   const svg=ribbonSvg({...ribbonPreset('check'),length:10,surface:'cross'})
-    .replaceAll('10mm','500px');
+    .replaceAll('10mm','480px');
   const data=await sharp(Buffer.from(svg)).removeAlpha().raw().toBuffer();
-  const green=(x,y)=>data[(y*500+x)*3+1];
-  for(const [x,y] of [[12,12],[38,12],[25,25],[12,38],[38,38]])assert.ok(green(x,y)<125);
-  assert.ok(green(25,3)>175);
-  assert.ok(green(300,50)<green(310,60)-40);
-  assert.ok(new Set(Array.from({length:24},(_,y)=>green(310,y))).size>4);
+  const green=(x,y)=>data[(y*480+x)*3+1];
+  for(const [x,y] of [[12,12],[33,9],[21,21],[9,33],[33,33]])assert.ok(green(x,y)<125);
+  assert.ok(green(21,3)>175);
+  assert.deepEqual(new Set(data.filter((_,i)=>i%3===1)),new Set([33,253]));
+  assert.doesNotMatch(svg,/Gradient|filter=|opacity=/);
 });

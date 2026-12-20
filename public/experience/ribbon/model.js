@@ -147,11 +147,10 @@ export function ribbonSvg(input,crop=false){
     const b=bandFor(id),[ink,bg]=colorsAt(p,i);
     const material='m'+ink.slice(1)+bg.slice(1)+(b.pitch===1?'f':'h');
     const key='r'+id+(cross?material:ink===thread?'':ink.slice(1));
-    if(cross&&!defs.has(material))defs.set(material,stitchDefs(material,ink,bg,b.pitch));
+    if(cross&&!defs.has(material))defs.set(material,stitchDefs(material,ink,b.pitch));
     if(!defs.has(key)){
       const fill=cross?'url(#'+material+'x)':ink;
-      const base=cross?`<rect width="${b.width}" height="${b.height}" fill="url(#${material}base)"/>`:'';
-      defs.set(key,`<pattern id="${key}" patternUnits="userSpaceOnUse" width="${b.width}" height="${b.height}">${base}${b.content.replace(thread,fill)}</pattern>`);
+      defs.set(key,`<pattern id="${key}" patternUnits="userSpaceOnUse" width="${b.width}" height="${b.height}">${b.content.replace(thread,fill)}</pattern>`);
     }
     const [sx,sy]=patternScale(p);
     const transform=sx===1&&sy===1?`translate(0 ${y})`:`translate(0 ${y}) scale(${sx} ${sy})`;
@@ -160,7 +159,7 @@ export function ribbonSvg(input,crop=false){
     y+=b.height*ratio;
     return strip;
   }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${visible}mm" height="${height}mm" viewBox="0 0 ${visible} ${height}" xmlns:xlink="http://www.w3.org/1999/xlink" shape-rendering="${cross?'auto':'crispEdges'}"><defs>${[...defs.values()].join('')}</defs><rect width="100%" height="100%" fill="${cloth}"/>${rows}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${visible}mm" height="${height}mm" viewBox="0 0 ${visible} ${height}" shape-rendering="crispEdges"><defs>${[...defs.values()].join('')}</defs><rect width="100%" height="100%" fill="${cloth}"/>${rows}</svg>`;
 }
 export const imageUri=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 export function bandImage(id,length){
