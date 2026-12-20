@@ -1219,7 +1219,6 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       const omega = T.MathUtils.clamp((turn || 0) / Math.max(dt, 1e-4), -8, 8);
       if (pleatedState.rig.step(dt, omega, 0.8)) moved = true;
     }
-    if(advanceFold(dt,turn,reset))moved=true;
     if(garmentGroup?.userData.advance?.(dt,0,turn,{reset}))moved=true;
     if (hatGroup && updateHatPhysics(hatGroup, dt, turn)) moved = true;
     if (garmentGroup && updateGarmentPhysics(garmentGroup, dt, turn)) moved = true;
@@ -1279,7 +1278,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     if(flower?.userData.advance?.(dt,turn,reset))moved=true;
     if(simunaHead?.userData.advance?.(dt,turn,reset,hairEnvironment))moved=true;
     if(simunaNeck?.userData.advance(dt,turn,reset))moved=true;
-    if(estonian?.userData.advance?.(dt,turn,reset))moved=true;
+    if(advanceFold(dt,turn,reset))moved=true;
     return moved;
   }
 
@@ -1338,8 +1337,11 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   function advanceFold(dt,turn=0,reset=false){
     const hatMoved=hatGroup?.userData.advance?.(dt,0,turn,{reset});
     const scarfMoved=headbandGroup?.userData.advanceCloth?.(dt,turn,reset);
+    const outfitMoved=estonian?.userData.advance?.(dt,turn,reset);
+    // Update the supporting garment before sampling its surface, including
+    // the stationary detail viewer where only secondary motion runs.
     const fringeMoved=hero?.userData.advance?.(dt,turn,reset);
-    return Boolean(hatMoved||scarfMoved||fringeMoved);
+    return Boolean(hatMoved||scarfMoved||outfitMoved||fringeMoved);
   }
   function layerParts(){
     const parts={hat:simunaHead||hatGroup,headband:headbandGroup,pendant:pendantGroup,bracelet:braceletGroup,

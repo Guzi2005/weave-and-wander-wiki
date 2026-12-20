@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {Group,Bone,Mesh,BoxGeometry} from '../public/vendor/three/build/three.module.js';
+import {createWearableLag} from '../public/library/wearable-lag.js';
+import {Group,Bone,Mesh,BoxGeometry,SkinnedMesh,Skeleton,Uint16BufferAttribute,Float32BufferAttribute} from '../public/vendor/three/build/three.module.js';
 import {createProfileModelRig} from '../public/library/profile-wardrobe.js';
 import {buildHeroBand,heroOptions} from '../public/library/hero-band.js';
 import {normalizePreferences,validateProfile} from '../cloud/accounts.mjs';
@@ -80,4 +81,41 @@ test('三张英雄带照片关联发布者、原帖、彝族与节点，配方�
   const entry=entries.find(e=>e.id==='yi-hero-band');
   assert.deepEqual(JSON.parse(readFileSync('public'+entry.recipe)).parameters,heroOptions());
   assert.equal(readFileSync('public/assets/models/'+entry.model+'.glb').toString('ascii',0,4),'glTF');
+});
+
+test('通用转身动画不得复制英雄带的活动网格',()=>{
+  const model=new Group(),band=buildHeroBand();
+  const shirt=new Mesh(new BoxGeometry(.4,.45,.42));
+  shirt.name='TailoredShell';
+  model.add(shirt,band);
+  const strip=band.getObjectByName('织带'),original=strip.geometry;
+  createWearableLag(model);
+  assert.equal(strip.geometry,original);
+  const start=original.attributes.position.array.slice();
+  band.userData.advance(1/60,.1);
+  assert.notDeepEqual(strip.geometry.attributes.position.array,start);
+});
+
+test('衣面跟随骨骼位移，旋转整个模特不会二次旋转绑点和接触面',()=>{
+  const pivot=new Group(),model=new Group(),bone=new Bone(),band=buildHeroBand();
+  const geometry=new BoxGeometry(.4,.48,.54);
+  const count=geometry.attributes.position.count;
+  geometry.setAttribute('skinIndex',new Uint16BufferAttribute(new Uint16Array(count*4),4));
+  geometry.setAttribute('skinWeight',new Float32BufferAttribute(Array.from({length:count*4},(_,i)=>i%4?0:1),4));
+  geometry.translate(0,1.5,0);
+  const coat=new SkinnedMesh(geometry);
+  coat.add(bone);coat.bind(new Skeleton([bone]));
+  model.add(coat,band);pivot.add(model);
+  band.userData.fit(model);
+  const pos=band.getObjectByName('织带').geometry.attributes.position;
+  const depth=()=>Math.max(...Array.from({length:pos.count},(_,i)=>pos.getZ(i)));
+  const run=()=>{for(let i=0;i<108;i++)band.userData.advance(1/60,0);};
+  run();
+  const before=depth();
+  pivot.rotation.y=Math.PI*.75;run();
+  assert.ok(Math.abs(depth()-before)<.001);
+  bone.position.z=.054;run();
+  assert.ok(depth()>before+.035);
+  bone.position.z=0;run();
+  assert.ok(Math.abs(depth()-before)<.003);
 });

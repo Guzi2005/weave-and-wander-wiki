@@ -178,7 +178,9 @@ function donorSlot(node, file) {
       if (/^Mosuo(?:Blouse|Cuff|StandingCollar|Collar|OverlappingLapel)/.test(name)) return 'top';
     } else if (file === 'ukrainian_ensemble') {
       if (/^Ukr(?:Overskirt|Apron|Sash|Tassel)/.test(name)) return 'bottom';
-      if (/^(?:PreviewArm[LR]|PreviewTorsoCore|Ukr(?:Shirt|Cuffs|NeckBow|Beads))/.test(name)) return 'top';
+      // The standalone preview has a second torso and arms. Only transfer
+      // the garment to the profile skeleton, which already has both.
+      if (/^Ukr(?:Shirt|Cuffs|NeckBow|Beads)/.test(name)) return 'top';
     }
   }
   return null;
@@ -243,6 +245,8 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
   const hostBones = collectHostBones(model);
   const wardrobeGroup = new T.Group();
   wardrobeGroup.name = 'ProfileWardrobe';
+  // Donors loaded before and after the viewer starts must use the same rig.
+  wardrobeGroup.userData.ownsClothMotion=true;
   model.add(wardrobeGroup);
 
   const hairPigments = [];
@@ -325,7 +329,10 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
       legShell.push({ mesh, visible: mesh.visible });
     }
     const slot = nativeSlot(mesh);
-    if (slot) native[slot].push(wrapMesh(mesh));
+    if (slot) {
+      mesh.userData.ownsClothMotion=true;
+      native[slot].push(wrapMesh(mesh));
+    }
   });
 
   const extra=new Map(),layerFit=createLayerFit(model);
@@ -571,11 +578,11 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
 
   function tickIdle(dt, paused = false, turn = 0, reset = false) {
     if (disposed) return false;
-    cloth?.advance(dt,turn,reset||paused||freezeLook);
+    const draped=cloth?.advance(dt,turn,reset);
     let extraMoved=false;
     for(const piece of extra.values())if(piece.advance(dt,turn,reset))extraMoved=true;
     const beltMoved=beltMotion?.advance(dt,turn,{reset});
-    const clothMoved = loaded.get('ukrainian_ensemble')?.cloth?.advance(dt, turn, reset)||beltMoved||extraMoved;
+    const clothMoved = loaded.get('ukrainian_ensemble')?.cloth?.advance(dt, turn, reset)||beltMoved||extraMoved||draped;
     if (paused || freezeLook) {
       nodeAccessories.syncPose?.();
       const moved=updateEyewear(glassesGroup,dt,turn,reset);

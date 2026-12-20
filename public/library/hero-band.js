@@ -9,12 +9,12 @@ export function heroOptions(d={}){
   for(const [k,v] of Object.entries(heroColors))p[k]=/^#[0-9a-f]{6}$/i.test(d[k])?d[k]:v;
   return p;
 }
-const V=T.Vector3;
+const V=T.Vector3,samples=144;
 function mesh(parent,name,g,m){
   const obj=new T.Mesh(g,m);obj.name=name;parent.add(obj);return obj;
 }
 function strip(parent,name,bindings,start,end,offset,material){
-  const indices=[],n=56;
+  const indices=[],n=samples;
   for(let j=2;j<=2*n;j+=2)indices.push(j-2,j-1,j,j,j-1,j+1);
   const g=new T.BufferGeometry();
   const attr=new T.Float32BufferAttribute(new Float32Array((n+1)*6),3);
@@ -34,6 +34,8 @@ function strip(parent,name,bindings,start,end,offset,material){
 export function buildHeroBand(options={}){
   const p=heroOptions(options),group=new T.Group();
   group.name='YiHeroBand';
+  // The generic turn lag clones vertex buffers, separating the strip from its discs.
+  group.userData.ownsClothMotion=true;
   const mat=(color,roughness=.85)=>new T.MeshStandardMaterial({color,roughness,side:T.DoubleSide});
   const cloth=mat(p.heroCloth),red=mat(p.heroTrim),pearl=mat(p.heroShell,.31),silk=mat(p.heroSilk,.65);
   pearl.emissive.set(p.heroShell);pearl.emissiveIntensity=.23;
@@ -44,8 +46,8 @@ export function buildHeroBand(options={}){
     [-.313-e,1.087-d,.119+e],[-.275-e,1.185-d,.154+e],[-.207,1.27,.178+e],[-.078,1.49,.203+e],
     [.045,1.68,(sign<0 ? .235 : .202)+e],[.122,1.8,.15+e],[.151,1.862,.083+e*.5],
     [.157,1.902,0],[.145,1.854,-.09-e*.5],[.056,1.694,-.18-e],
-    [-.092,1.46,-.184-e],[-.215,1.246,-.163-e],[-.289-e,1.161-d,-.111-e],
-    [-.322-e,1.165-d,.01],[-.313-e,1.087-d,.119+e]
+    [-.092,1.46,-.184-e],[-.215,1.246,-.163-e],[-.276-e,1.203-d,-.123-e],
+    [-.326-e,1.162-d,-.042],[-.333-e,1.125-d,.052],[-.313-e,1.087-d,.119+e]
   ];
   const curve=new T.CatmullRomCurve3(points.map(([x,y,z])=>new V(sign*x,y,z)),false);
   curve.arcLengthDivisions=720;
@@ -81,10 +83,16 @@ export function buildHeroBand(options={}){
   mesh(knot,'结芯',new T.SphereGeometry(.012,14,10),tie);
   const drop=new T.Group(),up=new V(0,1,0);
   function refresh(){
-    const frames=Array.from({length:57},(_,i)=>clothSolve.frame(i/56));
+    const frames=Array.from({length:samples+1},(_,i)=>clothSolve.frame(i/samples));
+    const arc=[0];
+    for(let i=1;i<frames.length;i++)arc.push(arc[i-1]+frames[i].point.distanceTo(frames[i-1].point));
+    let k=1;
     for(const bind of bindings)bind(frames);
     for(const {shell,u,x} of shells){
-      const {point,side,normal}=clothSolve.frame(u);
+      const distance=u*arc.at(-1);
+      while(k<samples&&arc[k]<distance)k++;
+      const f=(distance-arc[k-1])/Math.max(1e-8,arc[k]-arc[k-1]);
+      const {point,side,normal}=clothSolve.frame((k-1+f)/samples);
       shell.position.copy(point).addScaledVector(side,x).addScaledVector(normal,.004);
       shell.quaternion.setFromUnitVectors(up,normal);
     }
@@ -116,19 +124,36 @@ export function buildHeroBand(options={}){
       mesh(fringe,'穗丝',new T.TubeGeometry(path,7,.0055,6),silk);
     }
   }
-  let velocity=0,tail=0;
+  let velocity=0,tail=0,spin=0,lateral=0;
+  const clamp=T.MathUtils.clamp;
   group.userData.advance=(dt,turn=0,reset=false)=>{
     const moved=advanceBand(dt,turn,reset);
-    if(reset){velocity=tail=drop.rotation.x=fringe.rotation.x=0;return moved;}
-    const h=Math.min(dt,.05)/6;
-    velocity+=T.MathUtils.clamp(turn,-.25,.25)*sign*5;
-    for(let i=0;i<6;i++){
-      velocity-=h*(42*drop.rotation.x+7*velocity);
-      drop.rotation.x=T.MathUtils.clamp(drop.rotation.x+h*velocity,-.45,.32);
-      tail+=h*((27/p.heroLength)*(drop.rotation.x-fringe.rotation.x)-8*tail);
-      fringe.rotation.x+=h*tail;
+    const minimum=clothSolve.lean;
+    if(reset){
+      velocity=tail=spin=lateral=drop.rotation.x=fringe.rotation.x=0;
+      drop.rotation.z=-sign*minimum;
+      return true;
     }
-    return moved||Math.abs(velocity)+Math.abs(tail)+Math.abs(drop.rotation.x)+Math.abs(fringe.rotation.x)>.001;
+    const duration=clamp(dt,0,.067),h=duration/8;
+    const speed=clamp(turn/Math.max(duration,.001),-7,7);
+    const length=neck+(p.heroFringe==='on'?p.heroLength*.36:0);
+    let angle=-sign*drop.rotation.z;
+    for(let i=0;i<8;i++){
+      const accel=(speed-spin)*12;
+      spin+=h*accel;
+      // Tangential acceleration drives the swing. Centrifugal force lifts
+      // the cord outwards, while the skirt sets the inward contact limit.
+      const radius=Math.abs(drop.position.x);
+      velocity+=h*((sign*radius*accel*.52-9.81*Math.sin(drop.rotation.x))/length-5.2*velocity);
+      drop.rotation.x=clamp(drop.rotation.x+h*velocity,-.56,.56);
+      lateral+=h*((radius*spin*spin*.3-9.81*Math.sin(angle))/length-6*lateral);
+      angle=clamp(angle+h*lateral,minimum,.76);
+      if(angle===minimum&&lateral<0||angle===.76&&lateral>0)lateral=0;
+      tail+=h*(-(19.62/p.heroLength)*Math.sin(drop.rotation.x+fringe.rotation.x)-6*tail-velocity*3);
+      fringe.rotation.x=clamp(fringe.rotation.x+h*tail,-.35,.35);
+    }
+    drop.rotation.z=-sign*angle;
+    return moved||Math.abs(velocity)+Math.abs(tail)+Math.abs(lateral)+Math.abs(spin)+Math.abs(drop.rotation.x)+Math.abs(fringe.rotation.x)>.001;
   };
   return group;
 }

@@ -55,7 +55,7 @@ async function mount(root,signal){
   for(const link of root.querySelectorAll('[data-hero-download]'))link.onclick=e=>{
     e.preventDefault();
     const ext=link.dataset.heroDownload;
-    const data=ext==='glb'?wearableGLB(buildHeroBand(params),id,params):JSON.stringify({schema:'ww-node-recipe-v1',id,model:'yi_hero_band',parameters:params},null,2);
+    const data=ext==='glb'?wearableGLB(rig?.layerParts().heroBand?.clone()||buildHeroBand(params),id,params):JSON.stringify({schema:'ww-node-recipe-v1',id,model:'yi_hero_band',parameters:params},null,2);
     const a=document.createElement('a');
     a.download=id+'.'+ext;a.href=URL.createObjectURL(new Blob([data]));a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),2000);
