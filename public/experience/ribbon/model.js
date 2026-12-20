@@ -1,4 +1,4 @@
-import {repeats} from './repeats.js';
+import {repeats,referenceRepeats} from './repeats.js';
 
 // Coordinates are millimetres. This is a drawing scale, not a measured thread count.
 export const ribbonEntry='#/research/techniques/entries/belarus-ribbons';
@@ -18,7 +18,8 @@ function tile({id,step,rows}){
   const content=`<path fill="${thread}" d="${path}"/>`;
   return {id,width,height,path,content};
 }
-export const bands=repeats.map(tile);
+export const plateBands=repeats.map(tile);
+export const bands=[...plateBands,...referenceRepeats.map(tile)];
 export const basics=[
   {...tile({id:'solid',step:10,rows:['##########']}),name:'纯色'},
   {...tile({id:'check',step:5,rows:['#####.....','.....#####']}),name:'棋盘格'}
@@ -157,7 +158,7 @@ export function bandImage(id,length){
   return imageUri(ribbonSvg({...ribbonPreset(id),length}));
 }
 // Place a symmetry axis at the centre of the circular aperture, independently of the cut ends.
-const centres={'01':10.5,'02':13.5,'03':61.5,'04':37.5,'05':20.5,'06':8.5};
+const centres={'01':10.5,'02':13.5,'03':61.5,'04':37.5,'05':20.5,'06':8.5,'07':9.5,'08':9.5,'09':9.5};
 export function medallion(id){
   const b=bandFor(id),side=b.height,x=centres[id]+b.width-side/2;
   return imageUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} 0 ${side} ${side}" width="240" height="240">

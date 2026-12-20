@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import sharp from 'sharp';
-import {withFill,moveGroup,colorsAt,patternScale,bands,changeRow,insertRow,maxRows,maxLength,moveRow,parseRibbon,resizeRibbon,ribbonHeight,ribbonNaturalHeight,ribbonPreset,ribbonSvg} from '../public/experience/ribbon/model.js';
+import {withFill,moveGroup,colorsAt,patternScale,bands,plateBands,changeRow,insertRow,maxRows,maxLength,moveRow,parseRibbon,resizeRibbon,ribbonHeight,ribbonNaturalHeight,ribbonPreset,ribbonSvg} from '../public/experience/ribbon/model.js';
 import {repeats} from '../public/experience/ribbon/repeats.js';
 import {packRecipe,unpackRecipe,recipeEditor} from '../public/experience/recipe-node.js';
 import {techniques,matchTechniques} from '../public/library/technique-catalog.js';
 import {ribbonPage} from '../public/library/ich/ribbon-page.js';
 
-test('织带 · 六个编号各自打开一份配方，保留织带目录、地区与正文复核标记',()=>{
+test('织带 · 六条原图版链接与九个独立配方，保留织带目录、地区与正文复核标记',()=>{
   const row=matchTechniques({region:'world-112'}).find(t=>t.id==='belarus-ribbons');
   assert.equal(techniques.find(t=>t.id===row.parent).title,'织带');
   const links=[],keys=[];
@@ -22,9 +22,10 @@ test('织带 · 六个编号各自打开一份配方，保留织带目录、地�
   };
   ribbonPage(el,row);
   assert.equal(new Set(keys).size,3);
-  assert.deepEqual(links,bands.map(({id})=> '#/experience/ribbon?preset='+id));
+  assert.deepEqual(links,plateBands.map(({id})=> '#/experience/ribbon?preset='+id));
   assert.deepEqual(bands.map(b=>[b.id,b.width,b.height]),[
-    ['01',72,39],['02',30,19],['03',116,57],['04',40,19],['05',24,48],['06',10,9]
+    ['01',72,39],['02',30,19],['03',116,57],['04',40,19],['05',24,48],['06',10,9],
+    ['07',20,11],['08',20,15],['09',20,19]
   ]);
   for(const {id} of bands){
     const payload=ribbonPreset(id);
@@ -72,7 +73,7 @@ test('织带 · 上下拼接、替换、调整层序和移除互不改写原配�
   assert.deepEqual(changeRow(recipe,1,'remove').recipe.rows,['02','06']);
   assert.throws(()=>changeRow(initial,0,'remove'));
   assert.throws(()=>changeRow(initial,0,'down'));
-  for(const rows of [[],['07'],[null],Array(2),Array(maxRows+1).fill('01')]){
+  for(const rows of [[],['00'],[null],Array(2),Array(maxRows+1).fill('01')]){
     assert.throws(()=>parseRibbon({...initial,rows}));
   }
   for(const length of [0,-1,3.5,Infinity,NaN,maxLength+1]){
@@ -124,7 +125,7 @@ test('织带 · 样本拖入任意位置及已有条带排序沿用配方校验�
   assert.equal(end.index,2);
   assert.deepEqual(initial.rows,['03']);
   assert.throws(()=>insertRow(initial,2,'01'));
-  assert.throws(()=>insertRow(initial,0,'07'));
+  assert.throws(()=>insertRow(initial,0,'00'));
   assert.throws(()=>insertRow({...initial,rows:Array(maxRows).fill('01')},0,'01'));
   const moved=moveRow(end.recipe,0,2);
   assert.deepEqual(moved.recipe.rows,['03','06','01']);
@@ -150,7 +151,7 @@ test('织带 · 极简方块界面使用无衬线中文且不引入宋体、自�
 });
 
 test('织带 · 非整周期裁切，六层导出的红白位置和半格边饰逐行匹配图谱',async()=>{
-  const length=239,svg=ribbonSvg({...ribbonPreset(),length,rows:bands.map(b=>b.id)});
+  const length=239,svg=ribbonSvg({...ribbonPreset(),length,rows:plateBands.map(b=>b.id)});
   assert.match(svg,/width="239mm" height="191mm"/);
   // Two pixels per millimetre so the narrow selvedge is also sampled.
   const input=svg.replace(/(\d+)mm/g,(_,v)=>2*v+'px');
@@ -212,4 +213,23 @@ test('织带 · 重复纹样独立配色，分散多选移动带走配色，基�
   assert.match(ribbonSvg(next),/#0012ab/);
   assert.throws(()=>parseRibbon({...p,colors:[['bad']]}));
   assert.deepEqual(unpackRecipe(packRecipe({name:'基础',payload:p})).payload,p);
+});
+
+test('织带 · 07–09 旋转回竖图后还原两侧与中央的八个周期',async()=>{
+  const p={...ribbonPreset('07'),length:160,rows:['07','08','09','08','07']};
+  const svg=ribbonSvg(p).replace(/([0-9]+)mm/g,'$1px');
+  const {data,info}=await sharp(Buffer.from(svg)).removeAlpha().raw().toBuffer({resolveWithObject:true});
+  assert.deepEqual([info.width,info.height],[160,71]);
+  // Scan the reference across the first three bands. Keep the two blank
+  // separator cells, reflect the first ten scanlines, then close the repeat.
+  const scan=['505514547af1','62362236f57b','45144115edbd','68b688b7dddf','50551c543de1',
+    '6236363638e3','471463143061','6db6f7b62223','58d5a2d50705','727708778d8f'];
+  const cycle=[...scan,...scan.slice(0,-1).reverse(),'78f788f60503'];
+  for(let x=0;x<160;x++){
+    const bits=parseInt(cycle[x%20],16).toString(2).padStart(47,'0');
+    const left=bits.slice(0,11)+bits.slice(12,27);
+    const expected=left+bits.slice(28)+[...left].reverse().join('');
+    const actual=Array.from({length:71},(_,y)=>data[(y*160+x)*3+1]<135?'1':'0').join('');
+    assert.equal(actual,expected,'图版第 '+(x+1)+' 行');
+  }
 });

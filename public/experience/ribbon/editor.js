@@ -7,12 +7,13 @@ import {lineIcon} from '../../library/line-icons.js';
 const button=(key,label,icon)=>`<button type="button" data-rb="${key}" title="${label}" aria-label="${label}">${icon}</button>`;
 const actions=[['replace','替换'],['above','接在上方'],['below','接在下方']];
 const title=id=>bandFor(id).name||id;
+const caption=id=>bandFor(id).name?('<span>'+title(id)+'</span>'):('<span data-number>'+id+'</span>');
 function sample(id,colors){
   const band=bandFor(id);
   const url=imageUri(ribbonSvg({...ribbonPreset(id),length:Math.ceil(band.height*8),colors:colors?[colors]:undefined}));
   return `<img draggable="false" src="${url}" alt="">`;
 }
-const samples=list=>list.map(b=>`<button type="button" draggable="false" data-choice="${b.id}" title="拖入拼接，或点击应用"><span>${title(b.id)}</span>${sample(b.id)}</button>`).join('');
+const samples=list=>list.map(b=>`<button type="button" draggable="false" data-choice="${b.id}" title="拖入拼接，或点击应用">${caption(b.id)}${sample(b.id)}</button>`).join('');
 const sameSize=(a,b)=>a.length===b.length&&ribbonHeight(a)===ribbonHeight(b)&&a.rows.length===b.rows.length&&a.rows.every((id,i)=>id===b.rows[i]);
 
 export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,notice}){
@@ -117,7 +118,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   function update(reset=false){
     syncSize();
     const focused=stack.contains(document.activeElement);
-    stack.innerHTML=recipe.rows.map((id,i)=>`<button type="button" draggable="false" data-layer-id="${i}" aria-label="第 ${i+1} 层，${id} 号" aria-pressed="${selected.includes(i)}" title="拖动排序"><span>${title(id)}</span>${sample(id,colorsAt(recipe,i))}</button>`).join('');
+    stack.innerHTML=recipe.rows.map((id,i)=>`<button type="button" draggable="false" data-layer-id="${i}" aria-label="第 ${i+1} 层，${id} 号" aria-pressed="${selected.includes(i)}" title="拖动排序">${caption(id)}${sample(id,colorsAt(recipe,i))}</button>`).join('');
     clearDrop();
     reveal();
     if(focused&&stack.children[index])stack.children[index].focus({preventScroll:true});

@@ -1,6 +1,6 @@
 import {breadcrumb} from '../breadcrumb.js';
 import {techniques} from '../technique-catalog.js';
-import {bands,medallion} from '../../experience/ribbon/model.js';
+import {plateBands,medallion} from '../../experience/ribbon/model.js';
 
 const inventory={href:'https://livingheritage-by.com/nks/2087/',
   title:'白俄罗斯非物质文化遗产清单 · Традыцыя ткацтва паясоў у Валожынскім раёне'};
@@ -45,7 +45,7 @@ export function ribbonPage(el,row){
       el('p',{},['当地的花带宽不过两厘米。织带人用自纺的亚麻线、毛线，也用买来的棉线，把绛红、白、灰和粉色织进窄带，两头留穗或缀上流苏。今天，当地人仍在婚礼上使用这些带子。',cite(inventory)])),
     section('patterns','织带图样',
       el('p',{},['Spampavać.by 站长 Павал Шут 曾参照衬衫、巾帕等实物的图像重绘纹样。',cite(interview),' 以下六条按图版从上到下编号，原物、产地与传统名称尚待核实。']),
-      el('ol',{class:'ap-sakura-plate ribbon-plate'},bands.map(b=>el('li',{},[
+      el('ol',{class:'ap-sakura-plate ribbon-plate'},plateBands.map(b=>el('li',{},[
         el('a',{href:'#/experience/ribbon?preset='+b.id,'aria-label':'在织带生成器打开 '+b.id+' 号配方'},[
           el('img',{src:medallion(b.id),alt:'',width:144,height:144}),
           el('span',{text:b.id})

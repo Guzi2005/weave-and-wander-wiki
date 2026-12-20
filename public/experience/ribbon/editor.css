@@ -103,7 +103,8 @@
 .rb-work .rb-stack{max-height:34dvh}
 .rb-work:has([data-tab="1"][aria-selected=true]) .rb-stack{max-height:48dvh}
 .xp[data-app=ribbon] .rb-stack button{grid-template-columns:44px minmax(0,1fr)}
-.xp[data-app=ribbon] .rb-stack button span{font:12px var(--rb-font);width:100%}
+.xp[data-app=ribbon] .rb-stack button span{width:100%}
+.xp[data-app=ribbon] .rb-work :is(.rb-samples,.rb-stack) button span[data-number]{font:14px/1 var(--mono)}
 .rb-help{font-size:12px;color:var(--ink-soft);margin:8px 0}
 .rb-paint{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
 .rb-paint label{display:grid;gap:5px;font-size:13px}
