@@ -1,7 +1,8 @@
+import {belarusIssues,registrations} from './belarus.js';
 import sources from './sources.json' with {type:'json'};
 
 export const topic='#/assets?type=images&topic=stamps';
-const seriesLanguage={cn:'zh-Hans',hk:'zh-Hant',sg:'en',dz:'fr',pe:'es',us:'es',fo:'en',by:'be',ru:'ru',ua:'uk'};
+const seriesLanguage={cn:'zh-Hans',hk:'zh-Hant',sg:'en',dz:'fr',pe:'es',us:'es',fo:'en',by:'be',byfest:'ru',bydance:'ru',bycraft:'ru',ru:'ru',ua:'uk'};
 const names=(lang,text)=>text?[{lang,text}]:[];
 export const series=[
   {id:'cn',title:'民族大团结',original:'中华人民共和国成立五十周年——民族大团结',issuer:'国家邮政局',country:'中国',region:'china'},
@@ -18,7 +19,8 @@ export const series=[
   {id:'us',title:'墨西哥流浪乐队',original:'Mariachi',issuer:'USPS',country:'美国',code:'840'},
   {id:'hk',title:'中西婚嫁习俗',original:'中西婚嫁習俗',issuer:'香港邮政',country:'中国香港',region:'810000'},
   {id:'fo',title:'法罗群岛民族服装',original:'Faroese National Costumes',issuer:'Posta',country:'法罗群岛',code:'234'},
-  {id:'by',title:'白俄罗斯地方服饰',original:'Беларускія народныя строі',issuer:'Белпошта',country:'白俄罗斯',code:'112'},
+  {id:'by',aliases:['WW-POST-SERIES-BY-160TO162-233TO235-893TO894'],title:'白俄罗斯地方服饰',original:'Беларускія народныя строі',issuer:'Белпошта',country:'白俄罗斯',code:'112'},
+  ...[['byfest','白俄罗斯节庆服饰','Праздники и обряды'],['bydance','民间舞蹈与舞服','Народные танцы'],['bycraft','织绣、腰带与布艺','Ткачество, вышивка и текстиль']].map(([id,title,original])=>({id,title,original,issuer:'Белпошта',country:'白俄罗斯',code:'112',thematic:true})),
   {id:'ru',title:'俄罗斯民族头饰',original:'Культура народов России. Головные уборы',issuer:'Марка',country:'俄罗斯',code:'643'},
   {id:'ua',title:'乌克兰民间服装',original:'Український народний одяг',issuer:'Укрпошта',country:'乌克兰',code:'804'}
 ].map(row=>({...row,names:names(seriesLanguage[row.id]||'zh-Hans',row.original),region:row.region||'world-'+row.code,href:topic+'&series='+row.id}));
@@ -137,6 +139,13 @@ issue('fo','2017-10-02','Ⅱ · 下装',[
 issue('fo','2018-09-24','Ⅲ · 帽饰',[
   [894,'女式系带帽','18 DKK'],[895,'男式折帽','20 DKK']
 ],{source:'https://en.stamps.fo/media/1742/posta-stamps-nr-36-uk_web.pdf#page=10',credit:'Posta · Stamps 第 36 期，第 10 页（试样）'});
+for(const [key,date,n,title,original,value,place,area,format] of belarusIssues){
+  const year=date.slice(0,4);
+  issue(key,date,year+' 年组',[[n,title,value,place,area,original]],{
+    number:'№ '+n,names:names('ru',original),format,credit:'Belarussian Collection',
+    source:'https://www.belarussiancollection.com/stamps/pic/'+year+'/'+n+'.jpg'
+  });
+}
 issue('by','1996-08-13','1996 年组',[
   ['davyd','达维德城与图罗夫服饰','2200','达维德城、图罗夫',['by-br','by-ho'],'Давыд-Гарадоцка-Тураўскі строй'],
   ['kobryn','科布林服饰','3300','科布林',['by-br'],'Кобрынскі строй'],
@@ -177,7 +186,7 @@ issue('ua','2025','第 215 号小全张 · M',festivals.map(([name,place,area,or
 // Series spanning multiple issues use explicit ranges of the catalogued selections.
 const seriesKeys={
   cn:'CN-1999-11-J',dance:'CN-S49-S53-S55',xz47:'CN-S47',nx29:'CN-J29',gx33:'CN-J33',xj119:'CN-J119',
-  by:'BY-160TO162-233TO235-893TO894',ru:'RU-1356TO1359',ua:'UA-2139TO2147',
+  by:'BY-1995-COSTUMES',byfest:'BY-2000-FESTIVALS',bydance:'BY-1999-DANCE',bycraft:'BY-2007-TEXTILES',ru:'RU-1356TO1359',ua:'UA-2139TO2147',
   fo:'FO-835TO836-870TO871-894TO895',us:'US-2022-MARIACHI',sg:'SG-2025-KEBAYA',
   hk:'HK-2013-WEDDING',pe:'PE-2018-DANZAS',dz:'DZ-2025-GRAND-EST'
 };
@@ -206,9 +215,10 @@ for(const stamp of stamps){
   const country=group.postalKey.slice(0,2);
   const year=date.slice(0,4);
   if(nationalNumbers[id])stamp.number='№ '+nationalNumbers[id];
-  if(group.id==='by')stamp.numberSource={
+  if(country==='BY')stamp.wns=registrations[stamp.number.slice(2)];
+  if(country==='BY')stamp.numberSource={
     title:'白俄罗斯邮票目录（'+year+' 年，本国目录编号栏）',
-    url:'https://'+(year==='1996'?'www.':'')+'belarussiancollection.com/stamps/'+year+'.html'
+    url:'https://www.belarussiancollection.com/stamps/'+year+'.html'
   };
   if(group.id==='ru')stamp.numberSource={title:'Марка · 俄罗斯民族文化遗产集邮册，第 5–8 项',url:'https://rusmarka.ru/catalog/filprod/naborygod/suvalbom/position/40725.aspx'};
   if(group.id==='xz47')stamp.numberSource={title:'中国邮票目录 · 特47，第 81 页',url:'https://dai.mun.ca/PDFs/radical/PostageStampsofthePeoplesInRepublicofChina.pdf#page=81'};
@@ -254,6 +264,8 @@ garment('fo-stockings','fo-men','蓝色长袜','fo-871','蓝袜从黑色裤脚�
 garment('fo-hat','fo-men','男式折帽','fo-895','深红色帽身上宽下窄，侧面能看到沿帽口折起的深色边。','50% 5%');
 garment('ru-headwear',null,'俄罗斯民族头饰','ru-yar ru-mos ru-tve ru-niz','四枚邮票在人物侧像旁另绘头饰，便于对照佩戴时的轮廓和头饰本身的构造。');
 for(const s of stamps.filter(s=>s.group.id==='ru'))garment(s.id,'ru-headwear',s.id==='ru-yar'?'科科什尼克头冠':s.title,s.id,s.place+'，19 世纪'+(s.id==='ru-tve'?'后半叶':'中期')+'。');
+garment('by-sashes',null,'斯卢茨克腰带','bycraft-816-818 bycraft-1009');
+garment('by-dance',null,'民间舞服','bydance-327 bydance-953-954 bydance-1541 bydance-1542');
 const belarus=stamps.filter(s=>s.group.id==='by');
 garment('by-costume',null,'白俄罗斯地方服饰',['by-malaryta',...belarus.map(s=>s.id).filter(id=>id!=='by-malaryta')].join(' '));
 for(const s of belarus)garment(s.id,'by-costume',s.title,s.id);

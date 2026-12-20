@@ -83,11 +83,12 @@ export function loadSiteIndex() {
           cover:coverForRecord(cover,assets),wanderBucket:'motifs',rich:true,search:fold([group.id,d.title,group.title,group.section].join(' '))});
       }
     }
+    items.push({group:'研究资料',title:'WNS 邮票编号系统',sub:'编码方案',href:'#/research/standards/wns',search:fold('WNS WADP Numbering System 邮票编号系统 万国邮政联盟 编码方案')});
     for(const row of [...series,...stamps,...clothing]){
       const issuer=row.group||row.examples?.[0].group||row;
       const sub=[row.examples?'服饰类别':row.date?'邮票':'邮票系列',issuer.country,row.date,row.value].filter(Boolean).join(' · ');
-      items.push({group:'服饰与纹样',title:row.title,sub,href:row.href,cover:row.cover||'',rich:true,
-        search:fold([row.title,row.names?.map(n=>n.text).join(' '),sub,issuer.title,issuer.issuer,row.id,row.place,row.number,row.edition,row.artist,row.artwork,row.ethnicName,row.subject,row.description].filter(Boolean).join(' '))});
+      items.push({group:'服饰与纹样',title:row.title,sub,href:row.href,aliases:row.aliases,cover:row.cover||'',rich:true,
+        search:fold([row.title,row.names?.map(n=>n.text).join(' '),sub,issuer.title,issuer.issuer,row.id,row.place,row.wns?.join(" "),row.number,row.edition,row.artist,row.artwork,row.ethnicName,row.subject,row.description].filter(Boolean).join(' '))});
     }
     const sakuraCodes=new Map(records.filter(r=>r.blackSilkNumber).map(r=>[r.blackSilkNumber,archiveCode(r.id)]));
     for (const r of records) {

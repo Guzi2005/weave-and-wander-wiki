@@ -17,6 +17,7 @@ const groupNumbers={gejia:1,mosuo:2,chuanqing:3};
 const craftNumbers={ribbons:1,'belarus-ribbons':2,knotting:3,'chinese-knotting':4,'yanchuan-buduihua':5};
 const worldNumbers={'ethnic-ainu':57};
 export const gbSource='https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=E5C3271B62636C5DA6853A0DA23EBBA9';
+export const wnsPath='/research/standards/wns';
 export const gbPath='/research/standards/gbt3304-1991';
 const gbEntry=value=>'#'+gbPath+'?code='+value;
 function legacyCode(prefix,n){

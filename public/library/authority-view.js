@@ -1,3 +1,4 @@
+import {stamps} from './stamps/catalog.js';
 import {breadcrumb} from './breadcrumb.js';
 import {codeColor} from './archive-badge.js';
 import {GB_ETHNIC} from '../tag-presets.js';
@@ -48,19 +49,16 @@ export function renderLanguage(view,el,row){
   mountAuthority(page,row);
 }
 
-export function renderGbStandard(view,el,code){
-  const number='GB/T 3304-1991';
-  const phrases=['中国各民族名称的','罗马字母','拼写法和代码'];
-  const search=el('button',{type:'button',text:'检索','aria-expanded':'false','aria-controls':'gb-search'});
-  const input=el('input',{id:'gb-search',type:'search',placeholder:'民族名称、数字码或字母码','aria-label':'检索民族代码',hidden:''});
+function codeList(el,id,title,placeholder,entries){
+  const search=el('button',{type:'button',text:'检索','aria-expanded':'false','aria-controls':id});
+  const input=el('input',{id,type:'search',placeholder,'aria-label':'检索'+title,hidden:''});
   const count=el('span',{'aria-live':'polite'});
-  const list=el('div',{class:'gb-list',tabindex:'0','aria-label':'民族代码列表',role:'region'});
-  const badge=text=>el('code',{class:'archive-badge '+codeColor(text,'GBT3304'),text});
-  const rows=GB_ETHNIC.map(([num,alpha,name])=>{
-    const item=el('a',{href:authority('ethnic-'+num).href},[badge(num),badge(alpha),name]);
-    if([num,alpha].includes(code?.toUpperCase()))item.setAttribute('aria-current','true');
+  const list=el('div',{class:'gb-list',tabindex:'0','aria-label':title+'列表',role:'region'});
+  const rows=entries.map(({href,current,children,text})=>{
+    const item=el('a',{href},children);
+    if(current)item.setAttribute('aria-current','true');
     list.append(item);
-    return {item,text:[num,alpha,name].join(' ')};
+    return {item,text:text.toUpperCase()};
   });
   function filter(){
     const q=input.value.trim().toUpperCase();
@@ -79,6 +77,16 @@ export function renderGbStandard(view,el,code){
   input.oninput=filter;
   input.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();search.click();}};
   filter();
+  return el('aside',{'aria-label':title+'表'},[el('header',{},[el('h2',{text:title}),count,search]),input,list]);
+}
+
+export function renderGbStandard(view,el,code){
+  const number='GB/T 3304-1991';
+  const phrases=['中国各民族名称的','罗马字母','拼写法和代码'];
+  const badge=text=>el('code',{class:'archive-badge '+codeColor(text,'GBT3304'),text});
+  const sidebar=codeList(el,'gb-search','民族代码','民族名称、数字码或字母码',
+    GB_ETHNIC.map(([num,alpha,name])=>({href:authority('ethnic-'+num).href,current:[num,alpha].includes(code?.toUpperCase()),
+      children:[badge(num),badge(alpha),name],text:[num,alpha,name].join(' ')})));
   const facts=el('dl',{class:'ich-facts'},[
     ['标准号',number],['发布日期','1991-08-30'],['实施日期','1992-04-01'],
     ['标准原文',el('a',{href:gbSource,target:'_blank',rel:'noopener',text:'国家标准全文公开系统 ↗'})]
@@ -93,9 +101,42 @@ export function renderGbStandard(view,el,code){
           el('strong',{text:'示例'}),'蒙古族的数字码为 ',badge('02'),'，字母码为 ',badge('MG'),'。'
         ]),
         el('p',{text:'民族条目同时列出两种代码。支系另设档案编号，历史分布图沿用 GREG 的族群编号。'})])]),
-    el('aside',{'aria-label':'民族代码表'},[el('header',{},[el('h2',{text:'民族代码'}),count,search]),input,list])
+    sidebar
   ]));
+  const list=sidebar.querySelector('.gb-list');
   const current=list.querySelector('[aria-current]');
   if(current)list.scrollTop=current.offsetTop-(list.clientHeight-current.offsetHeight)/2;
   document.title=number+' '+phrases.join('')+' · W&W Wiki';
+}
+
+export function renderWnsStandard(view,el,code){
+  const title='WNS 邮票编号系统';
+  const badge=text=>el('code',{class:'archive-badge '+codeColor(text,'WNS'),text});
+  const records=stamps.flatMap(s=>(s.wns||[]).map(number=>({number,s})))
+    .sort((a,b)=>a.s.date.localeCompare(b.s.date)||a.number.localeCompare(b.number));
+  const sidebar=codeList(el,'wns-search','本站登记号','登记号、票名或本国目录号',
+    records.map(({number,s})=>({href:s.href,current:number===code?.toUpperCase(),
+      children:[badge(number),s.title],text:[number,s.title,s.number,s.group.country,s.original].join(' ')})));
+  const external=(href,text)=>el('a',{href,text,target:'_blank',rel:'noopener'});
+  const facts=el('dl',{class:'ich-facts'},[
+    ['原名','WADP Numbering System'],['启用日期','2002-01-01'],
+    ['方案说明',external('https://www.wnsstamps.post/Home/About?lang=en','万国邮政联盟 ↗')],
+    ['登记簿',external('https://www.wnsstamps.post/?lang=en','WNS 邮票检索 ↗')]
+  ].flatMap(([key,value])=>[el('dt',{text:key}),el('dd',{},value)]));
+  view.replaceChildren(el('div',{class:'gb-standard wns-standard'},[
+    el('article',{class:'rm-article'},[
+      breadcrumb(el,['研究资料','#/research'],['元数据著录规范','#/research/metadata?section=authority'],'WNS'),
+      el('div',{class:'ap-detail-heading'},[el('div',{class:'ap-title-row'},[el('h1',{text:title})])]),facts,
+      el('section',{'data-ai-section':'wns:scope'},[el('h2',{text:'登记范围'}),
+        el('p',{text:'万国邮政联盟（UPU）与世界集邮发展协会（WADP）共同建立 WNS。参与的发行方提交正式发行的邮票，由万国邮联国际局核验。登记时区分图案、面值或邮资等级、颜色、尺寸和齿孔。登记簿的覆盖范围取决于发行方的参与和送交情况。'})]),
+      el('section',{'data-ai-section':'wns:number'},[el('h2',{text:'编号读法'}),
+        el('div',{class:'entry-example',role:'note'},[el('strong',{text:'示例'}),badge('BY033.2011'),
+          ' 对应',el('a',{href:records.find(r=>r.number==='BY033.2011')?.s.href||'#/id/WW-POST-STAMP-BY-894',text:'卡林科维奇服饰'}),
+          '。BY 是白俄罗斯的两位字母代码，033 为当年的登记序号，点号后的 2011 是发行年份。']),
+        el('p',{text:'同一枚票在白俄罗斯本国目录中编为 № 894。本站沿用本国目录号分配档案地址，另记经核对的 WNS 号。小全张按整张展示，各枚的登记号分别列出。'})])
+    ]),sidebar
+  ]));
+  const current=sidebar.querySelector('[aria-current]');
+  if(current)current.parentElement.scrollTop=current.offsetTop;
+  document.title=title+' · W&W Wiki';
 }

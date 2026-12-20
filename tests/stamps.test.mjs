@@ -272,3 +272,19 @@ test('邮票采用发行地与原号，系列、单枚和旧地址分别唯一�
     assert.ok(render(s.href).includes(s.number||'待核'));
   }
 });
+
+test('白俄罗斯邮票按本国目录号定位，整张保留逐枚 WNS 登记号',()=>{
+  const rows=stamps.filter(s=>s.group.code==='112');
+  const numbers=rows.flatMap(s=>s.wns||[]);
+  assert.equal(numbers.length,new Set(numbers).size);
+  assert.ok(rows.filter(s=>s.group.id==='by').length>=20);
+  assert.deepEqual(rows.find(s=>s.number==='№ 775-778').wns,['BY005.2009','BY006.2009','BY007.2009','BY008.2009']);
+  for(const s of rows){
+    assert.equal(s.postalKey,'BY-'+s.number.slice(2));
+    for(const code of s.wns||[]){
+      assert.match(code,/^BY\d{3}\.\d{4}$/);
+      assert.equal(code.slice(-4),s.date.slice(0,4));
+      assert.ok(render(s.href).includes('#/research/standards/wns?code='+code));
+    }
+  }
+});

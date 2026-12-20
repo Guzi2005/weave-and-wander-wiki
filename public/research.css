@@ -629,3 +629,5 @@ img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightn
 .gb-list a:hover,.gb-list a:focus-visible{background:#237d7012}
 .gb-list a[aria-current]{background:#cde7de;font-weight:bold}
 @media(max-width:760px){.gb-standard{grid-template-columns:1fr}.gb-standard aside{padding:0;border:0}}
+
+.wns-standard .gb-list a:not([hidden]){grid-template-columns:max-content 1fr;gap:.65rem}
