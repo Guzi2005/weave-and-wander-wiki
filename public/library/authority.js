@@ -1,3 +1,4 @@
+import {legacyIssuers,topic as stampTopic} from './stamps/catalog.js';
 import {GB_ETHNIC} from '../tag-presets.js';
 import {ethnicBranches} from './ethnic-branches.js';
 import {localBranches,liangshanId} from './liangshan-regions.js';
@@ -110,6 +111,7 @@ export function archiveRoute(hash,items=[]){
   if(!m)return hash;
   const code=m[1].toUpperCase(),direct=authority(code);
   const matches=new Set(items.filter(i=>i.code===code||i.aliases?.includes(code)).map(i=>i.href));
+  if(legacyIssuers.has(code))matches.add(stampTopic+'&issuer='+legacyIssuers.get(code));
   if(direct)matches.add(direct.href);
   if(matches.size!==1)return hash;
   const [href]=matches;

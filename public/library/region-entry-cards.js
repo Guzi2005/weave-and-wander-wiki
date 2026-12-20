@@ -29,7 +29,7 @@ export function regionCardGrid(items,usedImages=new Set()){
     }
     if(publication){
       const series=publication==='stamp'&&category==='邮票系列';
-      const caption=series?category:String(year||'').match(/^\d{4}/)?.[0];
+      const caption=series||category==='邮票套票'?category:String(year||'').match(/^\d{4}/)?.[0];
       const name=series?'《'+title+'》':title;
       cards.push(`<a class="region-entry-card" data-publication="${esc(publication)}" href="${esc(href)}">${image}<span>${catalogText(name,names)}</span>${caption?'<small>'+esc(caption)+'</small>':''}</a>`);
       continue;

@@ -44,14 +44,14 @@ test('邮票主图使用公共看图入口，旗帜置于标题前，缩略图�
     assert.doesNotMatch(html,/发行档案/);
     assert.match(html,/<\/header><div class="stamp-issue"><div class="stamp-detail">/);
     assert.match(html,/class="stamp-zoom" type="button" aria-haspopup="dialog"/);
-    assert.ok(html.includes('《'+g.title+'》'));
-    if(!g.names[0].lang.startsWith('zh'))assert.ok(html.includes('<i lang="'+g.names[0].lang+'">'+g.original+'</i>'));
-    const related=html.match(/:related"><h2>同系列邮票<\/h2>(.*?)<\/section>/s)[1];
+    assert.ok(html.includes(g.setKey?g.title:'《'+g.title+'》'));
+    if(!g.setKey&&!g.names[0].lang.startsWith('zh'))assert.ok(html.includes('<i lang="'+g.names[0].lang+'">'+g.original+'</i>'));
+    const related=html.match(/:related"><h2>同(?:套|系列)邮票<\/h2>(.*?)<\/section>/s)[1];
     for(const [,line] of related.matchAll(/<small>(.*?)<\/small>/g))assert.match(line,/^\d{4}$/);
   }
 });
 test('黑底扫描票的外缘透明且中心保持不透明',async()=>{
-  for(const s of stamps.filter(s=>['cn','hk','by','ru','ua','dz','dance','xz47','gx33','nx29','xj119'].includes(s.group.id))){
+  for(const s of stamps.filter(s=>s.id.startsWith('by-')||['cn','hk','by','ru','ua','dz','dance','xz47','gx33','nx29','xj119'].includes(s.group.id))){
     const {data,info:{width,height}}=await sharp('public'+s.cover).extractChannel('alpha').raw().toBuffer({resolveWithObject:true});
     assert.ok(data.includes(0),s.id);
     assert.equal(data[Math.floor(height/2)*width+Math.floor(width/2)],255,s.id);
@@ -66,7 +66,7 @@ test('邮票专题按发行地和版别分组，保留票图、来源和地区�
     for(const s of stamps.filter(s=>s.group===group)){
       assert.ok(page.includes(s.href));
       const html=render(s.href);
-      assert.ok(html.includes('data-entry-title>《'+group.title+'》· '+s.title+'<'));
+      assert.ok(html.includes('data-entry-title>'+(group.setKey?'':'《'+group.title+'》· ')+s.title+'<'));
       assert.match(s.source,/^https:\/\//);
       for(const field of [s.source.replaceAll('&','&amp;'),s.date,s.title,s.value,s.issuer||group.issuer,s.cover])assert.ok(html.includes(field),field);
       const image=await sharp('public'+s.cover).metadata();
@@ -118,7 +118,7 @@ test('专题词条使用站内面包屑和多语标题，目录与影像路径�
     assert.equal(html.match(/aria-label="当前位置"/g).length,1);
     assert.equal(html.match(/<h1\b/g).length,1);
     const heading=html.match(/<h1\b.*?<\/h1>/s)[0];
-    const display=query.startsWith('stamp=')?'《白俄罗斯地方服饰》· '+title:title;
+    const display=query.startsWith('stamp=')?'《白俄罗斯民族服装》· '+title:title;
     assert.ok(heading.includes('data-entry-title>'+display+'<'));
     assert.ok(heading.includes('entry-inline-names'));
     assert.ok(heading.includes('lang="'+lang+'"'));
@@ -169,14 +169,21 @@ test('非遗关联按项目和表现内容双向索引，区分题材和延伸�
   }
 });
 
-test('影像筛选与专题入口分离，专题首页只展示系列，单票在系列内展开',()=>{
+test('影像筛选与专题入口分离，系列、套票与单列票并排展示',()=>{
   const gallery=imageLibrary({records:[]},new URLSearchParams('kind=photo')).html;
   assert.ok(gallery.includes('href="'+topic+'"'));
   assert.equal(gallery.match(/<select data-gallery-filter>/g).length,2);
   assert.doesNotMatch(gallery,/option value="[^"]*topic=stamps/);
   const index=render(topic);
   assert.equal(index.match(/class="stamp-series-card"/g).length,series.length);
-  assert.doesNotMatch(index,/&stamp=/);
+  const singles=stamps.filter(s=>s.group.single);
+  assert.ok(singles.length);
+  for(const s of singles){
+    assert.ok(index.includes('href="'+s.href+'"'));
+    assert.ok(render(topic+'&issuer='+s.group.region).includes(s.href));
+    assert.doesNotMatch(render(s.href),/本站专题|<dt>(系列|套票|组别)<|同系列邮票|同套邮票|&series=/);
+    assert.ok(regionalStamps(s.group.region).some(r=>r.href===s.href));
+  }
   for(const g of series){
     const page=render(g.href);
     for(const stamp of stamps.filter(s=>s.group===g))assert.equal(page.split('href="'+stamp.href+'"').length,2);
@@ -192,9 +199,9 @@ test('未加载非遗名录时，邮票仍能按编目关系双向检索',async(
   };
   for(const g of series)pair(g.href,topic);
   for(const s of stamps){
-    pair(s.href,s.group.href);
+    pair(s.href,s.group.href||topic);
     assert.equal(graph.get(s.href).cover,s.cover);
-    assert.ok(graph.get(s.group.href).cover);
+    if(!s.group.single)assert.ok(graph.get(s.group.href).cover);
     if(s.ethnic)pair(s.href,'#/ethnic/'+s.ethnic);
     if(s.depicts)pair(s.href,'#/region/'+s.depicts);
     for(const area of s.area||[])pair(s.href,'#/region/world-'+(area.startsWith('by')?'112':'643')+'/adm1/'+area);
@@ -255,6 +262,7 @@ test('条目中的书影和邮票各自保留完整图像及年份',async()=>{
 test('邮票采用发行地与原号，系列、单枚和旧地址分别唯一解析',async()=>{
   const {codeIndex,routeCode,primaryCode}=await import('../public/library/archive-identity.js');
   const {archiveRoute}=await import('../public/library/authority.js');
+  for(const code of ['WNS-AM','AM-WNS-AM'])assert.equal(archiveRoute('#/id/WW-POST-SERIES-'+code),topic+'&issuer=world-051');
   const rows=[...series,...stamps];
   const items=codeIndex(rows.map(({href})=>({href,search:''})));
   assert.equal(new Set(items.map(i=>i.code)).size,items.length);
@@ -262,7 +270,7 @@ test('邮票采用发行地与原号，系列、单枚和旧地址分别唯一�
     const old=routeCode(href);
     assert.equal(archiveRoute('#/id/'+old,items),href);
     assert.equal(archiveRoute('#/id/'+code,items),href);
-    assert.match(code,/^WW-POST-(STAMP|SERIES)-[A-Z]{2}(-[A-Z0-9]+)+$/);
+    assert.match(code,/^WW-POST-(STAMP|SERIES|SET)-[A-Z]{2}(-[A-Z0-9]+)+$/);
     assert.equal(primaryCode(code),code);
   }
   assert.equal(primaryCode('WW-POST-STAMP-CN-01'),'WW-POST-STAMP-CN-1999-11-J-56-1');
@@ -279,7 +287,10 @@ test('白俄罗斯邮票按本国目录号定位，整张保留逐枚 WNS 登记
   const rows=stamps.filter(s=>s.group.code==='112');
   const numbers=rows.flatMap(s=>s.wns||[]);
   assert.equal(numbers.length,new Set(numbers).size);
-  assert.ok(rows.filter(s=>s.group.id==='by').length>=20);
+  assert.equal(clothing.find(d=>d.id==='by-costume').examples.length,20);
+  assert.equal(rows.filter(s=>s.group.id==='by').length,10);
+  assert.equal(rows.find(s=>s.id==='by-920').group.setKey,'BY032.2012');
+  assert.ok(rows.find(s=>s.id==='by-419').group.single);
   assert.deepEqual(rows.find(s=>s.number==='№ 775-778').wns,['BY005.2009','BY006.2009','BY007.2009','BY008.2009']);
   for(const s of rows){
     assert.equal(s.postalKey,'BY-'+s.number.slice(2));
@@ -324,7 +335,14 @@ test('票名不拼入面值或 WNS 号，地区书签不在元数据重复',()=>
       assert.ok(!html.includes('<dt>描绘地区</dt>'),s.id);
     }
   }
-  const armenia=stamps.filter(s=>s.group.id==='wns-am');
+  const armenia=stamps.filter(s=>s.group.prefix==='AM');
+  assert.equal(armenia.length,6);
+  assert.deepEqual([...new Set(armenia.map(s=>s.group.setKey))],['AM008.2006','AM012.2007','AM043.2014']);
+  const page=render(topic+'&stamp=wns-am-012-2007');
+  assert.match(page,/stamp=wns-am-013-2007/);
+  assert.match(page,/setw=AM012\.2007/);
+  assert.doesNotMatch(page,/亚美尼亚民族服装|本站专题|同系列邮票|stamp=wns-am-008-2006|stamp=wns-am-043-2014/);
+  assert.equal(render(topic+'&series=wns-am'),render(topic+'&issuer=world-051'));
   assert.equal(new Set(armenia.map(s=>s.title)).size,armenia.length);
   assert.ok(armenia.every(s=>s.depicts==='world-051'));
 });
@@ -333,7 +351,7 @@ test('越南戏服关联越南，亚美尼亚票图保留逐枚来源和更高�
   const vn=stamps.find(s=>s.id==='wns-vn-008-2002');
   assert.equal(vn.depicts,'world-704');
   assert.ok(render(vn.href).includes('href="#/region/world-704">越南</a>'));
-  for(const s of stamps.filter(s=>s.group.id==='wns-am')){
+  for(const s of stamps.filter(s=>s.group.prefix==='AM')){
     assert.ok(render(s.href).includes(s.scanSource.url));
     const scan=await sharp('public'+s.cover).metadata();
     const original=await sharp('public'+s.wnsCover).metadata();
