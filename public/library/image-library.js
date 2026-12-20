@@ -132,8 +132,8 @@ function applyAnnotations(rows,annotations){
       festivalIds:meta.festivalIds,note:meta.note,annotated:meta.annotated};
   });
 }
-export function imageLibrary(data,params=new URLSearchParams(),items=[]){
-  if(params.get('topic')==='stamps')return stampView(params);
+export function imageLibrary(data,params=new URLSearchParams(),items=[],permissions={}){
+  if(params.get('topic')==='stamps')return stampView(params,permissions);
   const resources=withResearchPresets(data.researchResources);
   const records=new Map(data.records.map(record=>[record.id,record]));
   // Some model and recipe references, including the Lhasa photographs, are catalogued with the asset.
