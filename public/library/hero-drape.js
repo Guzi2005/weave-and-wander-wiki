@@ -1,17 +1,22 @@
 import {Vector3 as V,Ray,Matrix4,Triangle,MathUtils} from '../vendor/three/build/three.module.js';
+import {sashPath} from './hero-section.js';
 
 // Two selvedges. Warp, weft, bias and two-row bending links are solved
 // together. Both narrow ends meet the same movable hip attachment.
 export function drapeBand(curve,width,ease,group,fringeLength){
   const N=72,rows=[],links=[],delta=new V(),particles=[];
   const link=(a,b,k)=>links.push({a,b,k,length:a.pos.distanceTo(b.pos)});
-  for(let i=0;i<=N;i++){
+  function displayFrame(i){
     const u=i/N,c=curve.getPointAt(u),t=curve.getTangentAt(u);
     const normal=new V(c.x*.58,Math.max(0,c.y-1.72)*1.6,c.z).normalize();
     const axis=new V().crossVectors(t,normal).normalize();
-    const span=width*Math.min(1,.15+Math.min(i,N-i)*.42);
+    return {point:c,normal,axis};
+  }
+  const halfWidth=i=>width*.5*Math.min(1,.15+Math.min(i,N-i)*.42);
+  for(let i=0;i<=N;i++){
+    const {point:c,normal,axis}=displayFrame(i);
     const row=[-1,1].map(s=>{
-      const pos=c.clone().addScaledVector(axis,s*span*.5);
+      const pos=c.clone().addScaledVector(axis,s*halfWidth(i));
       const particle={guide:pos.clone(),follow:new V(),pos,ideal:pos.clone(),prev:pos.clone(),normal,limit:0};
       particles.push(particle);
       return particle;
@@ -34,9 +39,17 @@ export function drapeBand(curve,width,ease,group,fringeLength){
     for(const row of rows){
       const mid=row.mid;
       const midDepth=mid.base+mid.motion.dot(row[0].normal);
+      // Raise the entire cross-section only by the missing centre clearance.
+      // Clamping each hem to the centre independently flattens sloped shoulders.
+      let mean=0;
+      for(const p of row){
+        p.limit=p.probe.base+p.probe.motion.dot(p.normal);
+        mean+=p.limit*.5;
+      }
+      const lift=Math.max(0,midDepth-mean);
       for(const p of row){
         const n=p.normal;
-        p.limit=Math.max(p.probe.base+p.probe.motion.dot(n),midDepth-.002);
+        p.limit+=lift;
         p.follow.lerpVectors(p.probe.motion,mid.motion,.5);
         p.follow.addScaledVector(n,-p.follow.dot(n));
       }
@@ -163,7 +176,7 @@ export function drapeBand(curve,width,ease,group,fringeLength){
         const gap=hit.sub(pos).dot(n);
         if(gap>dist){best=j;dist=gap;}
       }
-      const probe={motion:new V(),base:dist<-.18?-.024:Math.max(-.094,dist+.012+ease*.55)};
+      const probe={motion:new V(),base:dist<-.18?-.024:Math.max(-.094,dist+padding)};
       if(best!==-1&&dist>=-.18){
         const v=triangles.slice(best,best+3);
         const origin=pos.clone().addScaledVector(n,dist);
@@ -172,8 +185,15 @@ export function drapeBand(curve,width,ease,group,fringeLength){
       }
       return probe;
     }
-    for(const row of rows){
+    const hip=curve.getPointAt(0);
+    const route=sashPath(triangles,hip.y,-Math.sign(hip.x)*.16,N,y=>bins[bin(y)]);
+    const padding=route?.length ? .006+ease*.4 : .012+ease*.55;
+    for(const [i,row] of rows.entries()){
       const [a,b]=row;
+      const {point:c,normal,axis}=route?.[i]??displayFrame(i);
+      a.normal.copy(normal);
+      a.ideal.copy(c).addScaledVector(axis,-halfWidth(i));
+      b.ideal.copy(c).addScaledVector(axis,halfWidth(i));
       row.mid=contact(point.lerpVectors(a.ideal,b.ideal,.5),a.normal);
       for(const p of row)p.probe=contact(p.ideal,p.normal);
     }

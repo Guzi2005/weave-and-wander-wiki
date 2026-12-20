@@ -119,3 +119,30 @@ test('衣面跟随骨骼位移，旋转整个模特不会二次旋转绑点和�
   bone.position.z=0;run();
   assert.ok(Math.abs(depth()-before)<.003);
 });
+
+test('斜披路径按衣面切片分前后，宽胯改变挂点，离身袖片不改变路径',async()=>{
+  const {sashPath}=await import('../public/library/hero-section.js');
+  const {SphereGeometry,Vector3}=await import('../public/vendor/three/build/three.module.js');
+  function solve(rx,seat=.16,sleeve=false){
+    const g=new SphereGeometry(1,48,36).scale(rx,.73,.24).translate(0,1.21,0).toNonIndexed();
+    const pts=[];
+    const append=geometry=>{
+      const attr=geometry.attributes.position;
+      for(let i=0;i<attr.count;i++)pts.push(new Vector3().fromBufferAttribute(attr,i));
+    };
+    append(g);
+    if(sleeve)append(new BoxGeometry(.15,.4,.22).translate(-.52,1.28,0).toNonIndexed());
+    return sashPath(pts,1.05,seat,72);
+  }
+  const thin=solve(.29),wide=solve(.4),right=solve(.29,-.16);
+  assert.deepEqual(solve(.29,.16,true),thin);
+  assert.ok(wide[0].point.x<thin[0].point.x-.08);
+  assert.ok(thin[0].point.distanceTo(thin.at(-1).point)<1e-6);
+  for(const [i,{point,normal,axis}] of thin.entries()){
+    assert.ok(Math.abs(point.x+right[i].point.x)<.002);
+    assert.ok(Math.abs(axis.dot(normal))<1e-6&&axis.length()>.99);
+    if(i>0)assert.ok(axis.dot(thin[i-1].axis)>.75);
+    if(i>10&&i<26)assert.ok(point.z>0&&normal.z>0);
+    if(i>47&&i<61)assert.ok(point.z<0&&normal.z<0);
+  }
+});
