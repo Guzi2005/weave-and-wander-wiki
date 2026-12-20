@@ -2,6 +2,7 @@
   "id": "mosuo-flower",
   "parameters": {
     "flower": "mosuo-flower",
+    "flowerZ": 0,
     "flowerScale": 1,
     "flowerTurn": 0,
     "petalWidth": 1,

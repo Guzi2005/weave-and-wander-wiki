@@ -5,7 +5,14 @@ import {GLTFLoader} from '../public/vendor/three/addons/loaders/GLTFLoader.js';
 import {wearableGLB} from '../public/library/garment-patterns-model.js';
 import {parseGLB} from './glb-parts.mjs';
 globalThis.self=globalThis;
-for(const [id,file] of [['mosuo-flower','mosuo_headwear_001'],['five-petal-flower','flower']]){
+// The padded flower now uses a merged parametric shell instead of the
+// original five separate meshes. Export the same shapes as the editor.
+import {loadFlower} from '../public/library/flower-model.js';
+for(const id of ['five-petal-flower','tsubaki-bag']){
+  const model=await loadFlower(id);
+  writeFileSync('public/assets/node-styles/'+id+'.glb',new Uint8Array(wearableGLB(model,id)));
+}
+for(const [id,file] of [['mosuo-flower','mosuo_headwear_001']]){
   const path='public/assets/models/'+file+'.glb';
   const group=new T.Group();
   const {json,bin}=parseGLB(path);

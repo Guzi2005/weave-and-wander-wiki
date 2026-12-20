@@ -2,6 +2,7 @@
   "id": "five-petal-flower",
   "parameters": {
     "flower": "five-petal-flower",
+    "flowerZ": 0,
     "flowerScale": 1,
     "flowerTurn": 0,
     "petalCount": 5,

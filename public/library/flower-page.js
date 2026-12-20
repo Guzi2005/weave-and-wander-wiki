@@ -16,8 +16,11 @@ function page(f){
       <section aria-label="装饰花试戴">
         <div>${[['solo','单看'],['chest','胸针'],['hair','发夹']].map(([key,label])=>`<button type="button" data-wear="${key}">${label}</button>`).join('')}</div>
         ${f.id===pouchId?`<div class="pouch-options">${pouchPresets.map(([id,label])=>`<button type="button" data-pouch="${id}">${label}</button>`).join('')}</div>`:''}
-        <div data-location hidden><canvas width="420" height="420" aria-label="正面佩戴位置"></canvas>
-        <small>点选头发或衣襟，拖动圆标微调。</small></div>
+        <div data-location hidden>
+          <div class="flower-planes">${['正面 · 左右上下','侧面 · 离面上下','俯视 · 左右离面'].map(title=>`<div><canvas width="300" height="300" aria-label="${title}"></canvas>${title}</div>`).join('')}</div>
+          <small>正面点选发夹或胸针，侧面与俯视图拖动微调。</small>
+        </div>
+        ${f.id===pouchId?'<button type="button" data-sway>轻拨绳穗</button>':''}
         <div class="flower-palette">${colorsFor(f.id).map(([key,label,color])=>`<label>${label}<input type="color" name="${key}" value="${color}"></label>`).join('')}</div>
         ${[...shapeControls(f.id),...flowerControls].map(([key,label,min,max,step,value])=>`<label>${label}<input type="range" name="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><input aria-label="${label}数值" data-number="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${value}"></label>`).join('')}
         <button type="button" data-reset-flower>复位</button>
@@ -30,7 +33,7 @@ function page(f){
 
 async function mount(root,signal,f){
   const desk=root.querySelector('.flower-desk'), canvas=desk.querySelector('canvas');
-  const locator=desk.querySelector('[data-location]'),map=locator.querySelector('canvas'),ctx=map.getContext('2d');
+  const locator=desk.querySelector('[data-location]'),[map,side,top]=locator.querySelectorAll('canvas');
   const state={flower:f.id,flowerUse:'solo'};
   const defaults=()=>Object.assign(state,f.id===pouchId?presetFields("stripe"):{},Object.fromEntries([...flowerControls,...shapeControls(f.id),...colorsFor(f.id)].map(a=>[a[0],a.at(-1)])));
   defaults();
@@ -42,10 +45,37 @@ async function mount(root,signal,f){
   front.left=front.bottom=-.72;
   front.right=front.top=.72;
   front.updateProjectionMatrix();
-  let flower,avatar,head,spine;
+  let flower,avatar,head,spine,frame=0,lastTime=0,impulse=0,yaw;
+  function swing(time){
+    frame=0;
+    const dt=lastTime?Math.min(.05,(time-lastTime)/1000):1/60;
+    lastTime=time;
+    const moving=flower?.userData.advance?.(dt,impulse);
+    impulse=0;
+    if(moving){
+      renderer.render(scene,cam);
+      frame=requestAnimationFrame(swing);
+    }else lastTime=0;
+  }
+  function wake(kick){
+    if(!flower?.userData.advance||signal.aborted)return;
+    impulse+=kick;
+    if(!frame)frame=requestAnimationFrame(swing);
+  }
+  const sway=desk.querySelector('[data-sway]');
+  if(sway)sway.onclick=()=>wake(.72);
+  function diagram(canvas,camera,radius){
+    const ctx=canvas.getContext('2d'),size=canvas.width;
+    renderer.setSize(size,size,false);renderer.render(scene,camera);
+    ctx.clearRect(0,0,size,size);ctx.drawImage(renderer.domElement,0,0);
+    const p=flower.getWorldPosition(new T.Vector3()).project(camera);
+    ctx.beginPath();ctx.arc((1+p.x)*size/2,(1-p.y)*size/2,radius,0,Math.PI*2);
+    ctx.lineWidth=8;ctx.strokeStyle='#fff';ctx.stroke();
+    ctx.lineWidth=4;ctx.strokeStyle='#087775';ctx.stroke();
+  }
   const observer=new ResizeObserver(()=>draw());
   signal.addEventListener('abort',()=>{
-    observer.disconnect();orbit.dispose();renderer.dispose();
+    cancelAnimationFrame(frame);observer.disconnect();orbit.dispose();renderer.dispose();
     scene.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});
   },{once:true});
   function draw(event){
@@ -61,13 +91,18 @@ async function mount(root,signal,f){
     }else{
       placeFlower(flower,state,head,spine);
       if(event?.type!=='change'){
-        renderer.setSize(map.width,map.height,false);
-        renderer.render(scene,front);
-        ctx.clearRect(0,0,map.width,map.height);ctx.drawImage(canvas,0,0);
-        const p=flower.getWorldPosition(new T.Vector3()).project(front);
-        ctx.beginPath();ctx.arc((1+p.x)*210,(1-p.y)*210,32,0,Math.PI*2);
-        ctx.lineWidth=6;ctx.strokeStyle='#fff';ctx.stroke();
-        ctx.lineWidth=3;ctx.strokeStyle='#087775';ctx.stroke();
+        diagram(map,front,23);
+        const center=flower.getWorldPosition(new T.Vector3());
+        const normal=new T.Vector3(0,0,1).applyQuaternion(flower.getWorldQuaternion(new T.Quaternion()));
+        center.addScaledVector(normal,-state.flowerZ*.001);
+        const right=new T.Vector3(0,1,0).cross(normal).normalize();
+        const up=normal.clone().cross(right);
+        for(const [view,direction,vertical] of [[side,right,up],[top,up,normal.clone().negate()]]){
+          const camera=new T.OrthographicCamera(-.18,.18,.18,-.18,4.82,6);
+          camera.position.copy(center).addScaledVector(direction,5);
+          camera.up.copy(vertical);camera.lookAt(center);
+          diagram(view,camera,13);
+        }
       }
     }
     const r=(solo?(f.id==='mosuo-flower' ? .265 : f.id===pouchId ? .138 : .157):.77)*Math.max(1,h/w);
@@ -75,13 +110,17 @@ async function mount(root,signal,f){
     const ratio=Math.min(devicePixelRatio,2);
     if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setSize(w*ratio,h*ratio,false);
     renderer.render(scene,cam);
+    const angle=orbit.getAzimuthalAngle();
+    const delta=angle-(yaw??angle);
+    wake(Math.atan2(Math.sin(delta),Math.cos(delta)));
+    yaw=angle;
   }
   function sync(reset=false){
     desk.querySelectorAll('[data-pouch]').forEach(b=>b.setAttribute('aria-pressed',String(state.bagStyle===b.dataset.pouch)));
     locator.hidden=state.flowerUse==='solo';
     desk.querySelectorAll('[data-wear]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wear===state.flowerUse)));
     desk.querySelectorAll('input[name]').forEach(i=>{
-      i.parentElement.hidden=locator.hidden&&['flowerX','flowerY'].includes(i.name);
+      i.parentElement.hidden=locator.hidden&&['flowerX','flowerY','flowerZ'].includes(i.name);
       i.value=state[i.name];
       if(i.type==='range')i.nextElementSibling.value=i.value;
     });
@@ -105,6 +144,22 @@ async function mount(root,signal,f){
   }
   map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);pick(e,front)};
   map.onpointermove=e=>{if(map.hasPointerCapture(e.pointerId))pick(e,front)};
+  for(const plane of [side,top]){
+    let start;
+    plane.onpointerdown=e=>{
+      plane.setPointerCapture(e.pointerId);
+      start={x:e.clientX,y:e.clientY,...state};
+    };
+    plane.onpointermove=e=>{
+      if(!plane.hasPointerCapture(e.pointerId))return;
+      const dx=(e.clientX-start.x)/plane.clientWidth,dy=(e.clientY-start.y)/plane.clientHeight;
+      const clamp=(n,min,max)=>Math.round(T.MathUtils.clamp(n,min,max));
+      state.flowerZ=clamp(start.flowerZ+360*(plane===side?-dx:dy),-10,30);
+      if(plane===side)state.flowerY=clamp(start.flowerY+100*dy,0,100);
+      else state.flowerX=clamp(start.flowerX+100*dx,0,100);
+      sync();
+    };
+  }
   let down;
   canvas.onpointerdown=e=>{down=[e.clientX,e.clientY]};
   canvas.onpointerup=e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5)pick(e,cam)};

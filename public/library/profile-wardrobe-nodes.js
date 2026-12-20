@@ -1276,6 +1276,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       if (animating || Math.abs(umbrellaState.swayV) + Math.abs(umbrellaState.swayA) > 1e-4) moved = true;
     }
     syncShoulders();
+    if(flower?.userData.advance?.(dt,turn,reset))moved=true;
     if(simunaHead?.userData.advance?.(dt,turn,reset,hairEnvironment))moved=true;
     if(simunaNeck?.userData.advance(dt,turn,reset))moved=true;
     if(estonian?.userData.advance?.(dt,turn,reset))moved=true;

@@ -2,6 +2,7 @@
   "id": "tsubaki-bag",
   "parameters": {
     "flower": "tsubaki-bag",
+    "flowerZ": 0,
     "flowerTurn": 0,
     "flowerScale": 1,
     "bagStyle": "stripe",
@@ -10,6 +11,7 @@
     "bagOpen": 0.82,
     "bagWidth": 1,
     "bagPuff": 1,
+    "bagBud": 1,
     "bagCore": 1,
     "bagMouth": 0.55,
     "bagTail": 1,

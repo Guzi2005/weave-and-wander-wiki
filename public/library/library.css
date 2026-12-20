@@ -1271,3 +1271,7 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 
 .pouch-options{display:flex;flex-wrap:wrap;gap:.25rem}
 .flower-desk .pouch-options button{padding:.18rem .4rem;font-size:13px}
+
+.flower-planes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;text-align:center;font-size:11px}
+.flower-desk .flower-planes canvas{touch-action:none;border:1px solid var(--line);box-sizing:border-box}
+.flower-desk .flower-planes div:not(:first-child) canvas{cursor:move}

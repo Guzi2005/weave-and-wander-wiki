@@ -9,7 +9,7 @@ export const flowers=[
 ];
 export const flowerControls=[
   ['flowerX','左右',0,100,1,72],['flowerY','上下',0,100,1,42],
-  ['flowerScale','大小',.5,1.6,.05,1],['flowerTurn','旋转',-180,180,1,0]
+  ['flowerZ','离面',-10,30,1,0],['flowerScale','大小',.5,1.6,.05,1],['flowerTurn','旋转',-180,180,1,0]
 ];
 export function flatColors(model){
   model.traverse(n=>{
@@ -22,7 +22,7 @@ export function flatColors(model){
 }
 export async function loadFlower(id){
   if(!flowers.some(f=>f.id===id))throw Error('未知装饰花');
-  if(id==='tsubaki-bag'){
+  if(id==='tsubaki-bag'||id==='five-petal-flower'){
     const pouch=new T.Group();
     shapeFlower(pouch,{flower:id});
     return pouch;
@@ -64,7 +64,7 @@ export function placeFlower(node,d,head,spine){
   if(node.parent!==bone)bone.add(node);
   const large=d.flower==='mosuo-flower',scale=(d.flowerScale??1)*(large ? .61 : 1);
   node.scale.setScalar(scale);
-  node.position.copy(p).addScaledVector(normal,(d.flower==='tsubaki-bag' ? .065 : large ? .053 : .012)*scale);
+  node.position.copy(p).addScaledVector(normal,(d.flower==='tsubaki-bag' ? .065 : large ? .053 : (node.userData.backDepth??.012))*scale+(d.flowerZ??0)*.001);
   node.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),normal);
   node.rotateZ(T.MathUtils.degToRad(d.flowerTurn??0));
 }
