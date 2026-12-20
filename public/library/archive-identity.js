@@ -1,4 +1,4 @@
-import {postalCode} from './stamps/catalog.js';
+import {postalCode,legacyIssuers} from './stamps/catalog.js';
 import {bookIdentity} from './book-archive.js';
 import assigned from './archive-assignments.json' with {type:'json'};
 
@@ -41,6 +41,7 @@ export function routeCode(href){
     }
   }
   if(path==='#/assets'&&params.get('topic')==='stamps'){
+    if(!params.has('stamp')&&legacyIssuers.has(params.get('series')))return '';
     for(const k of ['stamp','series','dress'])if(params.get(k))return 'WW-POST-'+clean(k)+'-'+clean(params.get(k));
   }
   if(path.startsWith('#/research/calendar/entries/'))return 'WW-CAL-'+clean(id);

@@ -1,9 +1,10 @@
+import {wnsSets} from './wns-sets.js';
 import {selections,existingRegistrations} from './wns.js';
 import {belarusIssues,registrations} from './belarus.js';
 import sources from './sources.json' with {type:'json'};
 
 export const topic='#/assets?type=images&topic=stamps';
-const seriesLanguage={cn:'zh-Hans',hk:'zh-Hant',sg:'en',dz:'fr',pe:'es',us:'es',fo:'en',by:'be',byfest:'ru',bydance:'ru',bycraft:'ru',ru:'ru',ua:'uk'};
+const seriesLanguage={cn:'zh-Hans',hk:'zh-Hant',sg:'en',dz:'fr',pe:'es',us:'es',fo:'en',by:'be',ru:'ru',ua:'uk'};
 const names=(lang,text)=>text?[{lang,text}]:[];
 export const series=[
   {id:'cn',title:'民族大团结',original:'中华人民共和国成立五十周年——民族大团结',issuer:'国家邮政局',country:'中国',region:'china'},
@@ -20,16 +21,19 @@ export const series=[
   {id:'us',title:'墨西哥流浪乐队',original:'Mariachi',issuer:'USPS',country:'美国',code:'840'},
   {id:'hk',title:'中西婚嫁习俗',original:'中西婚嫁習俗',issuer:'香港邮政',country:'中国香港',region:'810000'},
   {id:'fo',title:'法罗群岛民族服装',original:'Faroese National Costumes',issuer:'Posta',country:'法罗群岛',code:'234'},
-  {id:'by',aliases:['WW-POST-SERIES-BY-160TO162-233TO235-893TO894'],title:'白俄罗斯地方服饰',original:'Беларускія народныя строі',issuer:'Белпошта',country:'白俄罗斯',code:'112'},
-  ...[['byfest','白俄罗斯节庆服饰','Праздники и обряды'],['bydance','民间舞蹈与舞服','Народные танцы'],['bycraft','织绣、腰带与布艺','Ткачество, вышивка и текстиль']].map(([id,title,original])=>({id,title,original,issuer:'Белпошта',country:'白俄罗斯',code:'112',thematic:true})),
+  {id:'by',aliases:['WW-POST-SERIES-BY-160TO162-233TO235-893TO894'],title:'白俄罗斯民族服装',original:'Беларускі нацыянальны касцюм',reading:{title:'ЭТНАЎСЁ · Міхаіл Раманюк（1995–1997 年邮票系列）',url:'https://ethnoby.org/persanalii/392110093'},issuer:'Белпошта',country:'白俄罗斯',code:'112'},
   {id:'ru',title:'俄罗斯民族头饰',original:'Культура народов России. Головные уборы',issuer:'Марка',country:'俄罗斯',code:'643'},
   {id:'ua',title:'乌克兰民间服装',original:'Український народний одяг',issuer:'Укрпошта',country:'乌克兰',code:'804'}
 ].map(row=>({...row,names:names(seriesLanguage[row.id]||'zh-Hans',row.original),region:row.region||'world-'+row.code,href:topic+'&series='+row.id}));
 
 // Place codes point to current geographic indexes. Historic names stay on the issue.
+// Former selection keys survive only for stable stamp IDs and incoming links.
+const selectionsById=new Map(['byfest','bydance','bycraft'].map(id=>[id,{
+  id,country:'白俄罗斯',region:'world-112',code:'112',issuer:'Белпошта',prefix:'BY'
+}]));
 export const stamps=[];
 function issue(key,date,edition,rows,extra={}){
-  const group=series.find(s=>s.id===key);
+  const group=selectionsById.get(key)||series.find(s=>s.id===key);
   for(const [slug,title,value,place,area,original] of rows){
     const id=key+'-'+slug;
     stamps.push({id,group,names:names(key==='sg'?'ms':seriesLanguage[key],original),date,edition,title,value,place,area,original,source:sources[id],
@@ -209,12 +213,9 @@ const provisional={
 // A WNS selection is grouped by issuing territory. Never derive depicted places
 // from the issuer, a joint issue partner or an ethnic name.
 const regions={HK:'810000',MO:'820000'};
-for(const [prefix,code,country,subject,entries] of selections){
+for(const [prefix,code,country,entries] of selections){
   const id='wns-'+prefix.toLowerCase();
-  const title=country+subject;
-  series.push({id,title,country,code,region:regions[prefix]||'world-'+code,
-    thematic:true,prefix,names:names('zh-Hans',title),original:title,
-    href:topic+'&series='+id});
+  selectionsById.set(id,{id,country,code,region:regions[prefix]||'world-'+code,prefix});
   seriesKeys[id]=(prefix==='XJ'?'BA':prefix)+'-WNS-'+prefix;
   for(const [number,date,caption,original,value,issuer,depicted,place] of entries){
     const zone=depicted&&'world-'+depicted;
@@ -234,7 +235,7 @@ const armenianScans={
   'AM044.2014':'Gyumri'
 };
 const postalCodes=new Map();
-for(const group of series){
+for(const group of [...series,...selectionsById.values()]){
   group.postalKey=seriesKeys[group.id];
   postalCodes.set('WW-POST-SERIES-'+group.id.toUpperCase(),'WW-POST-SERIES-'+group.postalKey);
 }
@@ -273,6 +274,44 @@ for(const stamp of stamps){
   stamp.postalKey=country+'-'+(stamp.wnsOnly?'WNS-':'')+(serial||'TEMP-'+date.replaceAll('-','')+'-'+provisional[id]);
   postalCodes.set('WW-POST-STAMP-'+id.toUpperCase(),'WW-POST-STAMP-'+stamp.postalKey);
 }
+export const legacyIssuers=new Map();
+for(const g of selectionsById.values()){
+  legacyIssuers.set(g.id,g.region);
+  for(const key of [g.id.toUpperCase(),g.postalKey])legacyIssuers.set('WW-POST-SERIES-'+key,g.region);
+}
+
+// Membership comes only from WNS StampSetW. A set key is not a series title.
+// The garment index spans several issues. The documented Ramaniuk series
+// covers 1995–1997 only (see the series reading).
+const belarus=stamps.filter(s=>s.group.id==='by');
+const byRegistration=new Map();
+for(const s of stamps){
+  if(s.group.id==='by'){
+    if(s.date<'1998'){
+      s.reading=s.group.reading;
+      continue;
+    }
+  }else if(!selectionsById.has(s.group.id))continue;
+  const {country,region,code,prefix,issuer}=s.group;
+  s.group={country,region,code,prefix,issuer,single:true};
+  s.edition='';
+  if(s.wns?.length===1)byRegistration.set(s.wns[0],s);
+}
+for(const [setKey,setSize,numbers] of wnsSets){
+  const members=numbers.map(n=>byRegistration.get(n)).filter(Boolean);
+  if(members.length!==numbers.length||members.length<2)throw Error('WNS 套票成员缺失 '+setKey);
+  const first=members[0];
+  const {country,region,code,prefix,issuer}=first.group;
+  if(members.some(s=>!s.group.single||s.group.region!==region)||members.length>setSize)throw Error('WNS 套票成员冲突 '+setKey);
+  const id='set-'+setKey.toLowerCase().replace('.','-');
+  const postalKey=first.postalKey.slice(0,2)+'-WNS-'+setKey.replace('.','-');
+  const group={id,country,region,code,prefix,issuer,setKey,setSize,postalKey,
+    title:'WNS '+setKey,names:[],href:topic+'&series='+id,
+    source:'https://www.wnsstamps.post/Home/Index?setw='+setKey+'&lang=en'};
+  series.push(group);
+  postalCodes.set('WW-POST-SERIES-'+id.toUpperCase(),'WW-POST-SET-'+postalKey);
+  for(const s of members)s.group=group;
+}
 export const postalCode=old=>postalCodes.get(old)||old;
 
 export const stampById=new Map(stamps.map(s=>[s.id,s]));
@@ -310,7 +349,6 @@ garment('ru-headwear',null,'俄罗斯民族头饰','ru-yar ru-mos ru-tve ru-niz'
 for(const s of stamps.filter(s=>s.group.id==='ru'))garment(s.id,'ru-headwear',s.id==='ru-yar'?'科科什尼克头冠':s.title,s.id,s.place+'，19 世纪'+(s.id==='ru-tve'?'后半叶':'中期')+'。');
 garment('by-sashes',null,'斯卢茨克腰带','bycraft-816-818 bycraft-1009');
 garment('by-dance',null,'民间舞服','bydance-327 bydance-953-954 bydance-1541 bydance-1542');
-const belarus=stamps.filter(s=>s.group.id==='by');
 garment('by-costume',null,'白俄罗斯地方服饰',['by-malaryta',...belarus.map(s=>s.id).filter(id=>id!=='by-malaryta')].join(' '));
 for(const s of belarus)garment(s.id,'by-costume',s.title,s.id);
 garment('ua-costume',null,'乌克兰节庆服饰','ua-2140 ua-2139 ua-2141 ua-2142 ua-2143 ua-2144 ua-2145 ua-2146 ua-2147');
@@ -340,8 +378,8 @@ const featured=['hk-chinese','ru-yar','kebaya','dz-2086','dz-2087','dz-2088','ch
 export const directoryClothing=featured.map(id=>clothing.find(d=>d.id===id));
 
 export function regionalStamps(id){
-  const local=stamps.filter(s=>s.depicts===id||(id==='china'&&s.depicts==='world-156')||s.places?.some(([key])=>key===id)||s.ethnic===id||s.area?.some(code=>id==='world-'+(code.startsWith('by')?'112':'643')+'-'+code));
-  const groups=series.filter(g=>id===g.region).map(g=>({...g,publication:'stamp',category:'邮票系列',cover:stamps.find(s=>s.group===g).cover}));
+  const local=stamps.filter(s=>(s.group.single&&s.group.region===id)||s.depicts===id||(id==='china'&&s.depicts==='world-156')||s.places?.some(([key])=>key===id)||s.ethnic===id||s.area?.some(code=>id==='world-'+(code.startsWith('by')?'112':'643')+'-'+code));
+  const groups=series.filter(g=>id===g.region).map(g=>({...g,publication:'stamp',category:g.setKey?'邮票套票':'邮票系列',cover:stamps.find(s=>s.group===g).cover}));
   const dresses=clothing.filter(d=>d.parent?d.examples.every(s=>local.includes(s)):d.examples[0].group.region===id);
   return [...groups,...dresses.map(d=>({...d,category:'服饰类别'})),...local.map(s=>({...s,publication:'stamp',year:s.date.slice(0,4)}))];
 }

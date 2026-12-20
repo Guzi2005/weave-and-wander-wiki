@@ -240,16 +240,24 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   add(stampTopic,'民族服饰邮票','topic');
   for(const group of series){
     add(group.href,group.title,'stampSeries');
-    connect(group.href,stampTopic,'所属专题','邮票系列');
+    connect(group.href,stampTopic,'所属专题',group.setKey?'套票':'邮票系列');
     const place=tagHref(group.region);
     add(place,group.country,'region');
-    connect(group.href,place,'发行地','发行系列');
+    connect(group.href,place,'发行地',group.setKey?'发行套票':'发行系列');
   }
   for(const stamp of stamps){
     add(stamp.href,stamp.title,'stamp');
     nodes.get(stamp.href).cover=stamp.cover;
-    nodes.get(stamp.group.href).cover??=stamp.cover;
-    connect(stamp.href,stamp.group.href,'所属系列','系列邮票');
+    const g=stamp.group;
+    if(g.single){
+      connect(stamp.href,stampTopic,'所属专题','邮票');
+      const issuer=tagHref(g.region);
+      add(issuer,g.country,'region');
+      connect(stamp.href,issuer,'发行地','发行邮票');
+    }else{
+      nodes.get(g.href).cover??=stamp.cover;
+      connect(stamp.href,g.href,g.setKey?'所属套票':'所属系列',g.setKey?'同套邮票':'系列邮票');
+    }
     if(stamp.ethnic){
       const people=tagHref(stamp.ethnic);
       add(people,stamp.ethnicName||stamp.title,'ethnic');
@@ -280,7 +288,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   for(const dress of clothing)add(dress.href,dress.title,'category');
   for(const dress of clothing){
     if(dress.parent)connect(dress.href,garments.get(dress.parent).href,'上级服饰','下级服饰');
-    else connect(dress.href,dress.examples[0].group.href,'相关系列','服饰类别');
+    else if(dress.examples.every(s=>s.group.href&&s.group===dress.examples[0].group))connect(dress.href,dress.examples[0].group.href,dress.examples[0].group.setKey?'相关套票':'相关系列','服饰类别');
     for(const stamp of dress.examples)connect(dress.href,stamp.href,'相关邮票','服饰类别');
   }
   if(heritage){

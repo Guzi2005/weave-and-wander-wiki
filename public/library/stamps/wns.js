@@ -1,8 +1,8 @@
 // WNS register, Clothes & costumes / National costumes and subject search.
-// Issuer prefix, M49, territory, local selection title, entries. A depicted region is optional.
+// Issuer prefix, M49, territory, entries. A depicted region is optional.
 // Entries: WNS, date, caption, registered subject, face value, authority, depicted M49 and label.
 export const selections=[
-  ["AM","051","亚美尼亚","民族服装",[
+  ["AM","051","亚美尼亚",[
     ["AM008.2006","2006-03-28","红色绣裙与条纹长裤","Armenian National Costumes (IV issue)","170 AMD","'Namakanish' CJSC","051","亚美尼亚"],
     ["AM009.2006","2006-03-28","红色条纹长衣与头饰","Armenian National Costumes (IV issue)","200 AMD","'Namakanish' CJSC","051","亚美尼亚"],
     ["AM012.2007","2007-03-12","塔龙地区服饰","Armenian National Costume (5th issue) - Taron","170 AMD","Haypost CJSC","051","亚美尼亚"],
@@ -10,11 +10,11 @@ export const selections=[
     ["AM043.2014","2014-12-30","深色长裙与男式长衣","Armenian National Costumes - Yerevan, Gyumri","120 AMD","Haypost CJSC","051","亚美尼亚"],
     ["AM044.2014","2014-12-30","红裙与黑色长衣","Armenian National Costumes - Yerevan, Gyumri","230 AMD","Haypost CJSC","051","亚美尼亚"]
   ]],
-  ["AR","032","阿根廷","手织披风",[
+  ["AR","032","阿根廷",[
     ["AR008.2025","2025-04-30","红黑条纹披风","Mercosur Issue - Handmade Fabrics - Poncho","4500.00 ARS","Correo Oficial de la República Argentina S.A."],
     ["AR009.2025","2025-04-30","浅色条纹披风","Mercosur Issue - Handmade Fabrics - Poncho","4500.00 ARS","Correo Oficial de la República Argentina S.A."]
   ]],
-  ["AT","040","奥地利","地方服装",[
+  ["AT","040","奥地利",[
     ["AT033.2008","2008-04-26","传统服饰与宽檐帽","100 Years of the Tyrolean Federation of Traditional Provincial Costumes","0.75 EUR","Osterreich Post AG"],
     ["AT023.2016","2016-04-30","蒙塔丰服装","Classical Traditional Costumes - Traditional Costume of the Montafon","0.68 EUR","Osterreich Post AG"],
     ["AT029.2016","2016-05-29","谢尔丁服装","Classical Traditional costumes - Classical traditional costume of Schärding","0.68 EUR","Osterreich Post AG"],
@@ -22,36 +22,36 @@ export const selections=[
     ["AT055.2017","2017-10-11","格林青服装","The traditional costume of Grinzing","0.80 EUR","Osterreich Post AG"],
     ["AT024.2018","2018-06-24","塔亚河谷服装","The traditional costume of the Thayatal","0.80 EUR","Osterreich Post AG"]
   ]],
-  ["AW","533","阿鲁巴","民俗裙装",[
+  ["AW","533","阿鲁巴",[
     ["AW015.2018","2018-06-30","蓝色条纹舞裙","Cultural Stamps 2018 - Folkloric dress","2.20 AWG","Post Aruba NV"]
   ]],
-  ["AZ","031","阿塞拜疆","民族服装",[
+  ["AZ","031","阿塞拜疆",[
     ["AZ016.2004","2004-07-08","蓝色长裙与黄色长衣","National costume from Azerbaijan","500 AZM","Azermarka"],
     ["AZ017.2004","2004-07-08","红色长裙与绿色长衣","National costume from Azerbaijan","500 AZM","Azermarka"],
     ["AZ018.2004","2004-07-08","蓝袍与条纹裙","National costume from Azerbaijan","500 AZM","Azermarka"],
     ["AZ019.2004","2004-07-08","红袍与金色长裙","National costume from Azerbaijan","500 AZM","Azermarka"]
   ]],
-  ["BB","052","巴巴多斯","节庆服装",[
+  ["BB","052","巴巴多斯",[
     ["BB017.2003","2003-11-24","节庆男女装束","Barbadian Festivals - Male and Female National Dress","0.45 BBD","Barbados Postal Service"]
   ]],
-  ["BG","100","保加利亚","民间服饰",[
+  ["BG","100","保加利亚",[
     ["BG048.2019","2019-10-20","民间服装剪影","Bulgarian Folk Costumes","2.00 BGN","Bulgaria Posts PLC"]
   ]],
-  ["BR","076","巴西","传统服装",[
+  ["BR","076","巴西",[
     ["BR006.2007","2007-02-08","卡林博舞服","Typical costumes of Carimbo and Frevo","1º Porte Carta Não Comercial","Empresa Brasileira de Correios e Telégrafos"],
     ["BR007.2007","2007-02-08","弗雷沃舞服","Typical costumes of Carimbo and Frevo","1º Porte Carta Não Comercial","Empresa Brasileira de Correios e Telégrafos"]
   ]],
-  ["CH","756","瑞士","地方服装",[
+  ["CH","756","瑞士",[
     ["CH007.2010","2010-03-04","白色褶饰头冠","Swiss Customs - Federal Costume Festival","1.00 CHF","La Poste Suisse"],
     ["CH040.2019","2019-09-05","白色长袖裙装","Historical Costumes of Switzerland","1.00 CHF","La Poste Suisse"],
     ["CH041.2019","2019-09-05","紫色上衣与深色长裙","Historical Costumes of Switzerland","1.00 CHF","La Poste Suisse"],
     ["CH042.2019","2019-09-05","黑色上衣与白色围裙","Historical Costumes of Switzerland","1.00 CHF","La Poste Suisse"],
     ["CH043.2019","2019-09-05","红裙与黑色胸衣","Historical Costumes of Switzerland","1.00 CHF","La Poste Suisse"]
   ]],
-  ["CY","196","塞浦路斯","地中海服饰",[
+  ["CY","196","塞浦路斯",[
     ["CY009.2019","2019-07-09","短背心与长裙","EUROMED Postal 2019 - Costumes of the Mediterranean","1.88 EUR","Department of Postal Services (Cyprus Post)"]
   ]],
-  ["DZ","012","阿尔及利亚","传统服装",[
+  ["DZ","012","阿尔及利亚",[
     ["DZ010.2009","2009-04-18","十九世纪阿尔及尔背心","Algiers Vest of 19th Century","30.00 DZD","Algérie Poste"],
     ["DZ020.2014","2014-08-27","海克裹衣","Traditional Costumes - Women's Costumes - The Haik","15.00 DZD","Algérie Poste"],
     ["DZ021.2014","2014-08-27","梅拉亚裹衣","Traditional Costumes - Women's Costumes - The M'laya","30.00 DZD","Algérie Poste"],
@@ -67,7 +67,7 @@ export const selections=[
     ["DZ019.2023","2023-06-24","圆帽","Traditional outfits","50.00 DZD","Algérie Poste"],
     ["DZ020.2023","2023-06-24","缠头巾","Traditional outfits","68.00 DZD","Algérie Poste"]
   ]],
-  ["EE","233","爱沙尼亚","各地民间服饰",[
+  ["EE","233","爱沙尼亚",[
     ["EE022.2004","2004-10-05","维鲁雅古皮服饰","Estonian Folk Costumes - Viru County (Viru-Jaagupi)","4.40 EEK","Estonian Post"],
     ["EE023.2004","2004-10-05","约赫维服饰","Estonian Folk Costumes - Viru County (Johvi)","7.50 EEK","Estonian Post"],
     ["EE032.2005","2005-10-28","耶尔瓦县条纹裙与黑色外衣","Estonian Folk Costumes - Järva County","4.40 EEK","Estonian Post"],
@@ -77,15 +77,15 @@ export const selections=[
     ["EE009.2012","2012-04-14","哈格里服装","West-Harju Folk Costumes - Hageri &amp; Nissi","0.45 EUR","Estonian Post"],
     ["EE010.2012","2012-04-14","尼西服装","West-Harju Folk Costumes - Hageri &amp; Nissi","1.00 EUR","Estonian Post"]
   ]],
-  ["EG","818","埃及","地中海服饰",[
+  ["EG","818","埃及",[
     ["EG015.2019","2019-07-08","蓝色舞裙","EUROMED Postal 2019 - Costumes of the Mediterranean","4.00 EGP","National Postal Organization of Egypt - Egypt Post"],
     ["EG016.2019","2019-07-08","彩色条纹长裙","EUROMED Postal 2019 - Costumes of the Mediterranean","4.00 EGP","National Postal Organization of Egypt - Egypt Post"],
     ["EG017.2019","2019-07-08","紫色长裙","EUROMED Postal 2019 - Costumes of the Mediterranean","4.00 EGP","National Postal Organization of Egypt - Egypt Post"]
   ]],
-  ["ES","724","西班牙","地中海服饰",[
+  ["ES","724","西班牙",[
     ["ES069.2019","2019-07-08","条纹织物与花边","EUROMED Postal 2019 - Costumes of the Mediterranean","1.40 EUR","Correos y Telégrafos S.A."]
   ]],
-  ["FJ","242","斐济","婚礼与传统服饰",[
+  ["FJ","242","斐济",[
     ["FJ005.2009","2009-08-17","华人婚礼","Weddings in Fiji - Chinese Wedding","0.20 FJD","Post Fiji Limited"],
     ["FJ006.2009","2009-08-17","穆斯林婚礼","Weddings in Fiji - Muslim Wedding","0.40 FJD","Post Fiji Limited"],
     ["FJ007.2009","2009-08-17","印度裔婚礼","Weddings in Fiji - Indian Wedding","1.50 FJD","Post Fiji Limited"],
@@ -93,37 +93,37 @@ export const selections=[
     ["FJ008.2020","2020-11-05","斐济树皮布服装","45th anniversary China-Fiji diplomatic relations - Fijian girl in traditional masi","2.38 FJD","Post Fiji Pte Ltd","242","斐济"],
     ["FJ009.2020","2020-11-05","中国汉服","45th anniversary China-Fiji diplomatic relations - Chinese girl in traditional hanfu","5.00 FJD","Post Fiji Pte Ltd","156","中国"]
   ]],
-  ["FO","234","法罗群岛","下装小本票",[
+  ["FO","234","法罗群岛",[
     ["FO027.2017","2017-10-02","条纹裙与围裙（小本票）","Faroese National Costumes II - The female dress","9.50 DKK","Postverk Føroya"],
     ["FO028.2017","2017-10-02","及膝裤与长袜（小本票）","Faroese National Costumes II - The male dress","17.00 DKK","Postverk Føroya"]
   ]],
-  ["FR","250","法国","地中海服饰",[
+  ["FR","250","法国",[
     ["FR052.2019","2019-07-08","粉色舞裙","EUROMED Postal 2019 - Costumes of the Mediterranean","1.30 EUR","LA POSTE"]
   ]],
-  ["GE","268","格鲁吉亚","民族服饰",[
+  ["GE","268","格鲁吉亚",[
     ["GE021.2002","2002-09-23","蓝色长裙与黑衣","Traditional Costumes","0.20 GEL","Stamp of Georgia"],
     ["GE022.2002","2002-09-23","红裙与浅色长衣","Traditional Costumes","0.30 GEL","Stamp of Georgia"],
     ["GE023.2002","2002-09-23","深色长裙与佩刀男装","Traditional Costumes","0.50 GEL","Stamp of Georgia"]
   ]],
-  ["GL","304","格陵兰","各地女装",[
+  ["GL","304","格陵兰",[
     ["GL001.2016","2016-01-18","北部女装","Women's National Costume - North","10.50 DKK","POST Greenland"],
     ["GL002.2016","2016-01-18","西部女装","Women's National Costume - West","12.00 DKK","POST Greenland"],
     ["GL003.2016","2016-01-18","东部女装","Women's National Costume - East","13.50 DKK","POST Greenland"],
     ["GL004.2016","2016-01-18","南部女装","Women's National Costume - South","48.50 DKK","POST Greenland"]
   ]],
-  ["GR","300","希腊","地中海服饰",[
+  ["GR","300","希腊",[
     ["GR012.2019","2019-07-15","卡斯特洛里佐礼服","EUROMED Postal 2019 - Costumes of the Mediterranean - Bridal or festive costume from Kastellorizo, late 19th Century","Postcards Worldwide","Hellenic Post"],
     ["GR013.2019","2019-07-15","克里特岛服装","EUROMED Postal 2019 - Costumes of the Mediterranean - Costume from Crete (Annogeia), early 20th Century","Postcards Worldwide","Hellenic Post"],
     ["GR014.2019","2019-07-15","莱夫卡达婚服","EUROMED Postal 2019 - Costumes of the Mediterranean - Bridal apparel from Lefkada, 19th-20th Century","20g Domestic mail","Hellenic Post"],
     ["GR015.2019","2019-07-15","克桑西服装","EUROMED Postal 2019 - Costumes of the Mediterranean - Refugee costume from Xanthi, late 19th Century","20g Domestic registered mail","Hellenic Post"]
   ]],
-  ["GT","320","危地马拉","地方服装",[
+  ["GT","320","危地马拉",[
     ["GT003.2011","2011-05-17","San Mateo Ixtatan","Typical Costumes of Guatemala - San Mateo Ixtatan","0.50 GTQ","Correo de Guatemala SA"],
     ["GT004.2011","2011-05-17","Almolonga","Typical Costumes of Guatemala - Almolonga","5.00 GTQ","Correo de Guatemala SA"],
     ["GT005.2011","2011-05-17","Tecpan","Typical Costumes of Guatemala - Tecpan","6.50 GTQ","Correo de Guatemala SA"],
     ["GT006.2011","2011-05-17","Palin","Tyoical Costumes of Guatemala - Palin","10.00 GTQ","Correo de Guatemala SA"]
   ]],
-  ["HK","344","中国香港","粤剧戏服",[
+  ["HK","344","中国香港",[
     ["HK057.2014","2014-08-21","大汉装","Cantonese Opera Costumes","1.70 HKD","Hongkong Post"],
     ["HK058.2014","2014-08-21","海青","Cantonese Opera Costumes","2.20 HKD","Hongkong Post"],
     ["HK059.2014","2014-08-21","小古装","Cantonese Opera Costumes","2.90 HKD","Hongkong Post"],
@@ -132,7 +132,7 @@ export const selections=[
     ["HK062.2014","2014-08-21","帔风","Cantonese Opera Costumes","5.00 HKD","Hongkong Post"],
     ["HK063.2014","2014-08-21","戏服合图","Cantonese Opera Costumes","10.00 HKD","Hongkong Post"]
   ]],
-  ["HR","191","克罗地亚","民族服饰与织物",[
+  ["HR","191","克罗地亚",[
     ["HR040.2008","2008-09-30","Folk costume from Sunja","Croatian Ethnographic Heritage - Folk costume from Sunja","0.10 HRK","Croatian Post Inc"],
     ["HR041.2008","2008-09-30","Folk costume from Bistra","Croatian Ethnographic Heritage - Folk costume from Bistra","0.20 HRK","Croatian Post Inc"],
     ["HR042.2008","2008-09-30","Folk costume from Bizovac","Croatian Ethnographic Heritage - Folk costume from Bizovac","0.50 HRK","Croatian Post Inc"],
@@ -144,7 +144,7 @@ export const selections=[
     ["HR043.2019","2019-07-08","地中海服饰","EUROMED Postal 2019 - Costumes of the Mediterranean","8.60 HRK","Croatian Post Inc"],
     ["HR046.2019","2019-09-02","Detail - Costume from Dubrovacko primorje - Overprint 2019","Croatian Ethnographic Heritage 2010 - Detail - Costume from Dubrovacko primorje - Overprint 2019","3.60 HRK","Croatian Post Inc"]
   ]],
-  ["HU","348","匈牙利","服装史",[
+  ["HU","348","匈牙利",[
     ["HU070.2016","2016-11-08","路易二世婚服","History of Clothing I - King Louis II and Queen Mary's wedding garments","250 HUF","Hungarian Post Office Limited"],
     ["HU071.2016","2016-11-08","玛丽王后婚服","History of Clothing I - King Louis II and Queen Mary's wedding garments","250 HUF","Hungarian Post Office Limited"],
     ["HU004.2020","2020-02-12","十八世纪男装","History of clothing III - 18th-century outfits - Male","300 HUF","Magyar Posta Zrt. - Hungarian Post Office Ltd."],
@@ -152,14 +152,14 @@ export const selections=[
     ["HU021.2023","2023-05-09","红色上衣与长裤","History of clothing IV","270 HUF","Magyar Posta Zrt. - Hungarian Post Office Ltd."],
     ["HU022.2023","2023-05-09","条纹连衣裙","History of clothing IV","270 HUF","Magyar Posta Zrt. - Hungarian Post Office Ltd."]
   ]],
-  ["IN","356","印度","印度与墨西哥舞服",[
+  ["IN","356","印度",[
     ["IN081.2010","2010-12-15","墨西哥舞服","Indi - Mexico Joint issue","5.00 INR","Ministry of Communications Department of Posts","484","墨西哥"],
     ["IN082.2010","2010-12-15","印度舞服","Indi - Mexico Joint issue","20.00 INR","Ministry of Communications Department of Posts","356","印度"]
   ]],
-  ["IT","380","意大利","阿尔伯雷什服饰",[
+  ["IT","380","意大利",[
     ["IT075.2025","2025-08-30","绣花袖口与胸饰","Arbëreshe Community of Piana degli Albanesi","B Zone 1","MIMIT (Ministry of Enterprises and Made in Italy)"]
   ]],
-  ["JP","392","日本","和服与织物纹样",[
+  ["JP","392","日本",[
     ["JP156.2021","2021-05-21","樱花与弧形纹样","Japanese Tradition and Culture Series No. 4 - Kimono","63 JPY","Postal Administration of Japan"],
     ["JP157.2021","2021-05-21","蓝地花丛","Japanese Tradition and Culture Series No. 4 - Kimono","63 JPY","Postal Administration of Japan"],
     ["JP158.2021","2021-05-21","红地花卉","Japanese Tradition and Culture Series No. 4 - Kimono","63 JPY","Postal Administration of Japan"],
@@ -181,7 +181,7 @@ export const selections=[
     ["JP174.2021","2021-05-21","华盖纹样","Japanese Tradition and Culture Series No. 4 - Kimono","84 JPY","Postal Administration of Japan"],
     ["JP175.2021","2021-05-21","绿色山水纹样","Japanese Tradition and Culture Series No. 4 - Kimono","84 JPY","Postal Administration of Japan"]
   ]],
-  ["KE","404","肯尼亚","东非仪式服饰",[
+  ["KE","404","肯尼亚",[
     ["KE009.2005","2005-12-06","Gabbra","Cultural costumes of East Africa - Gabbra","21.00 KES","Postal Corporation of Kenya"],
     ["KE010.2005","2005-12-06","Pokot","Cultural costumes of East Africa - Pokot","60.00 KES","Postal Corporation of Kenya"],
     ["KE011.2005","2005-12-06","Meru","Cultural costumes of East Africa - Meru","66.00 KES","Postal Corporation of Kenya"],
@@ -191,10 +191,10 @@ export const selections=[
     ["KE007.2007","2007-11-21","Ribe","Ceremonial costumes - Ribe","75.00 KES","Postal Corporation of Kenya"],
     ["KE008.2007","2007-11-21","Elmolo","Ceremonial costumes - Elmolo","95.00 KES","Postal Corporation of Kenya"]
   ]],
-  ["KG","417","吉尔吉斯斯坦","民族服装",[
+  ["KG","417","吉尔吉斯斯坦",[
     ["KG033.2012","2012-10-20","紫色长衣与橙色长裙","National Costumes","30.00 KGS","Ministry of Transport &amp; Communication Kyrgyz Republic"]
   ]],
-  ["KR","410","韩国","韩服与宫廷服饰",[
+  ["KR","410","韩国",[
     ["KR017.2007","2007-03-30","圆领袍与花衣","Korea-Singapore Joint Issue - Traditional Wedding Costumes - Dallyeong &amp; Hwarot","480 KRW","Korea Post"],
     ["KR018.2007","2007-03-30","圆领袍与圆衫（紫袍）","Korea-Singapore Joint Issue - Traditional Wedding Costumes - Dallyeong &amp; Wonsam","520 KRW","Korea Post"],
     ["KR019.2007","2007-03-30","圆领袍与圆衫（蓝袍）","Korea-Singapore Joint Issue - Traditional Wedding Costumes - Dallyeong &amp; Wonsam","580 KRW","Korea Post"],
@@ -217,7 +217,7 @@ export const selections=[
     ["KR080.2021","2021-11-18","红色礼服","The Style of the Hanbok","430 KRW","Korea Post"],
     ["KR005.2022","2022-02-14","龙纹袍","Korean cultural heritage - The robe with dragon insignia of imperial Prince Yeong","430 KRW","Korea Post"]
   ]],
-  ["KZ","398","哈萨克斯坦","族群服装与头饰",[
+  ["KZ","398","哈萨克斯坦",[
     ["KZ032.2010","2010-12-28","朝鲜族服饰","People of Republic of Kazakhstan - Korean","32 KZT","Kazpost"],
     ["KZ033.2010","2010-12-28","白俄罗斯人服饰","People of Republic of Kazakhstan - Belarussian","190 KZT","Kazpost"],
     ["KZ026.2012","2012-11-20","红色长袍（2012年）","National Costumes","150 KZT","Kazpost"],
@@ -229,24 +229,24 @@ export const selections=[
     ["KZ005.2015","2015-04-12","白色长头巾","Applied Arts of Kazakhstan - Kimeshek National Headdress","50 KZT","Kazpost"],
     ["KZ006.2015","2015-04-12","金饰头巾","Applied Arts of Kazakhstan - Kimeshek National Headdress","50 KZT","Kazpost"]
   ]],
-  ["LB","422","黎巴嫩","地中海服饰",[
+  ["LB","422","黎巴嫩",[
     ["LB007.2019","2019-07-08","高筒头饰与女装","EUROMED Postal 2019 - Costumes of the Mediterranean - Emira of the 19th Century, wearing a \"Tantour\"","2000 LBP","LibanPost"],
     ["LB008.2019","2019-07-08","菲斯帽与男装","EUROMED Postal 2019 - Costumes of the Mediterranean - Emir of the 19th Century, wearing a \"Tarboush\"","2000 LBP","LibanPost"]
   ]],
-  ["LT","440","立陶宛","多民族服饰",[
+  ["LT","440","立陶宛",[
     ["LT014.2018","2018-06-08","鞑靼人服装","Ethnic Minorities and Communities in Lithuania - Tatars","1.00 EUR","Public Limited Company Lietuvos Pastas"],
     ["LT021.2020","2020-10-30","白俄罗斯人服装","Ethnic minorities and communities in Lithuania - Belarusians","0.55 EUR","Public Limited Company Lietuvos Pastas"]
   ]],
-  ["LV","428","拉脱维亚","民族服饰与佩饰",[
+  ["LV","428","拉脱维亚",[
     ["LV021.2007","2007-10-20","成对金属饰件","National Costume Decorations","0.60 LVL","Latvia Post"],
     ["LV028.2008","2008-10-25","圆形银饰与红色蝴蝶结","National Costumes - Decorations","0.28 LVL","Latvia Post"],
     ["LV004.2009","2009-01-27","环形金属扣饰","National Costumes &amp; Decorations","0.98 LVL","Latvia Post"]
   ]],
-  ["MA","504","摩洛哥","地中海服饰",[
+  ["MA","504","摩洛哥",[
     ["MA012.2019","2019-07-08","彩色长袍与头饰","EUROMED Postal 2019 - Costumes of the Mediterranean","3.75 MAD","Barid Al-Maghrib"],
     ["MA013.2019","2019-07-08","深色短裤与披衣","EUROMED Postal 2019 - Costumes of the Mediterranean","9.00 MAD","Barid Al-Maghrib"]
   ]],
-  ["MD","498","摩尔多瓦","族群服饰与刺绣",[
+  ["MD","498","摩尔多瓦",[
     ["MD010.2006","2006-04-14","钩编","Traditional National Costume - Crochetage","0.40 MDL","Ministere du developpement de l'information, Republique de Moldova"],
     ["MD011.2006","2006-04-14","女装","Traditional National Costume - Women","0.60 MDL","Ministere du developpement de l'information, Republique de Moldova"],
     ["MD012.2006","2006-04-14","男装","Traditional National Costume - Men","3.00 MDL","Ministere du developpement de l'information, Republique de Moldova"],
@@ -262,7 +262,7 @@ export const selections=[
     ["MD018.2024","2024-06-24","传统刺绣衬衫","UNESCO heritage - National blouse “Iya”","5.00 MDL","Ministére de la technologie de l’information et des communications Republique de Moldova"],
     ["MD031.2025","2025-08-15","波兰人服饰","Ethnicities. Polish","5.00 MDL","Ministére de la technologie de l’information et des communications Republique de Moldova"]
   ]],
-  ["MM","104","缅甸","族群与历代服饰",[
+  ["MM","104","缅甸",[
     ["MM012.2019","2019-08-08","克钦舞服","52nd Anniversary of ASEAN - National Costume of the Eight Main Ethnic Groups in Myanmar - Dancing Design - Kachin","100 MMK","Myanmar Post"],
     ["MM013.2019","2019-08-08","克耶舞服","52nd Anniversary of ASEAN - National Costume of Eight Main Ethnic Groups in Myanmar - Dancing Design - Kayah","100 MMK","Myanmar Post"],
     ["MM014.2019","2019-08-08","克伦舞服","52nd Anniversary of ASEAN - National Costume of Eight Main Ethnic Groups in Myanmar - Dancing Design - Karen","100 MMK","Myanmar Post"],
@@ -292,7 +292,7 @@ export const selections=[
     ["MM011.2022","2022-06-29","红色长裤与头巾","Costumes of the Yadanapone Era","200 MMK","Myanmar Post"],
     ["MM012.2022","2022-06-29","持伞女装","Costumes of the Yadanapone Era","200 MMK","Myanmar Post"]
   ]],
-  ["MN","496","蒙古国","民族服装",[
+  ["MN","496","蒙古国",[
     ["MN014.2012","2012-08-24","银白束腰长袍","Modern Mongolia's National Costumes","100 MNT","Postage Stamp Authority of Mongol Post"],
     ["MN015.2012","2012-08-24","玫红色礼服","Modern Mongolia's National Costumes","200 MNT","Postage Stamp Authority of Mongol Post"],
     ["MN016.2012","2012-08-24","深色长袍与冠饰","Modern Mongolia's National Costumes","300 MNT","Postage Stamp Authority of Mongol Post"],
@@ -308,14 +308,14 @@ export const selections=[
     ["MN012.2018","2018-10-15","乌珠穆沁服饰","Mongolian ethnicity - Uzemchin","500 MNT","Postage Stamp Authority of Mongol Post"],
     ["MN013.2018","2018-10-15","卡尔梅克服饰","Mongolian ethnicity - Kalmyk","500 MNT","Postage Stamp Authority of Mongol Post"]
   ]],
-  ["MO","446","中国澳门","民间服饰",[
+  ["MO","446","中国澳门",[
     ["MO051.2010","2010-11-30","浅色套装","Traditional Folk Costumes","1.50 MOP","Macao Post"],
     ["MO052.2010","2010-11-30","旗袍","Traditional Folk Costumes","2.50 MOP","Macao Post"],
     ["MO053.2010","2010-11-30","紫衫与长裙","Traditional Folk Costumes","3.50 MOP","Macao Post"],
     ["MO054.2010","2010-11-30","黑色中山装","Traditional Folk Costumes","4.00 MOP","Macao Post"],
     ["MO055.2010","2010-11-30","双人女装","Traditional Folk Costumes","10.00 MOP","Macao Post"]
   ]],
-  ["MT","470","马耳他","传统服装",[
+  ["MT","470","马耳他",[
     ["MT001.2018","2018-02-09","浅色短外衣","Traditional costumes","0.26 EUR","MaltaPost p.l.c."],
     ["MT002.2018","2018-02-09","条纹披肩","Traditional costumes","0.59 EUR","MaltaPost p.l.c."],
     ["MT003.2018","2018-02-09","长外套","Traditional costumes","1.16 EUR","MaltaPost p.l.c."],
@@ -323,11 +323,11 @@ export const selections=[
     ["MT012.2019","2019-07-09","黑色罩衣","EUROMED Postal 2019 - Costumes of the Mediterranean","0.51 EUR","MaltaPost p.l.c."],
     ["MT013.2019","2019-07-09","男式长外套","EUROMED Postal 2019 - Costumes of the Mediterranean","1.25 EUR","MaltaPost p.l.c."]
   ]],
-  ["MX","484","墨西哥","墨西哥与印度舞服",[
+  ["MX","484","墨西哥",[
     ["MX072.2010","2010-12-15","墨西哥舞服","Joint Issue with India - Traditional Costumes","7.00 MXN","Servicio Postal Mexicano","484","墨西哥"],
     ["MX073.2010","2010-12-15","印度舞服","Joint Issue with India - Traditional Costumes","7.00 MXN","Servicio Postal Mexicano","356","印度"]
   ]],
-  ["MY","458","马来西亚","婚服与传统服饰",[
+  ["MY","458","马来西亚",[
     ["MY007.2009","2009-03-23","马来婚服","Traditional Wedding Costumes - Melayu","0.30 MYR","POS Malaysia"],
     ["MY008.2009","2009-03-23","华裔婚服","Traditional Wedding Costumes - Cina","0.30 MYR","POS Malaysia"],
     ["MY009.2009","2009-03-23","印度裔婚服","Traditional Wedding Costumes - India","0.30 MYR","POS Malaysia"],
@@ -341,7 +341,7 @@ export const selections=[
     ["MY040.2019","2019-08-08","马来装","ASEAN Post - National Costumes - Baju Melayu","0.60 MYR","POS Malaysia"],
     ["MY041.2019","2019-08-08","多民族服装","ASEAN Post - National Costumes","5.00 MYR","POS Malaysia"]
   ]],
-  ["OM","512","阿曼","女装与绣帽",[
+  ["OM","512","阿曼",[
     ["OM024.2021","2021-10-17","绿色长衣","Omani Women Costumes","0.10 OMR","Ministry of Transport &amp; Communications Sultanate of Oman"],
     ["OM025.2021","2021-10-17","深色绣衣","Omani Women Costumes","0.20 OMR","Ministry of Transport &amp; Communications Sultanate of Oman"],
     ["OM026.2021","2021-10-17","深色头巾与长裙","Omani Women Costumes","0.20 OMR","Ministry of Transport &amp; Communications Sultanate of Oman"],
@@ -349,7 +349,7 @@ export const selections=[
     ["OM037.2021","2021-12-22","绣帽纹样","Omani Kummah","1.00 OMR","Ministry of Transport &amp; Communications Sultanate of Oman"],
     ["OM038.2021","2021-12-22","绣帽制作","Omani Kummah","3.00 OMR","Ministry of Transport &amp; Communications Sultanate of Oman"]
   ]],
-  ["PE","604","秘鲁","舞蹈与传统服装",[
+  ["PE","604","秘鲁",[
     ["PE076.2004","2004-04-16","Huaylash","Traditional Dances and Dressing of Peru - Huaylash","1.20 PEN","Servicios Postales del Peru SA"],
     ["PE080.2004","2004-05-28","Huayno","Traditional Dances and Dressing of Peru - Huayno","1.20 PEN","Servicios Postales del Peru SA"],
     ["PE035.2007","2007-06-04","Danza de Los Negritos","Costumes and Typical Dances - Danza de Los Negritos","2.50 PEN","Servicios Postales del Peru SA"],
@@ -359,22 +359,22 @@ export const selections=[
     ["PE025.2014","2014-10-17","库斯科狂欢节舞服","Dances and Costumes","8.00 PEN","Servicios Postales del Peru SA"],
     ["PE026.2014","2014-10-17","瓦利亚塔舞服","Dances and Costumes","8.00 PEN","Servicios Postales del Peru SA"]
   ]],
-  ["PF","258","法属波利尼西亚","礼仪服饰",[
+  ["PF","258","法属波利尼西亚",[
     ["PF023.2014","2014-07-03","海瓦节舞服","Heiva - Costumes","75 XPF","Office des Postes et Telecommunications de Polynesie Française"],
     ["PF024.2023","2023-12-15","塔希提丧礼服","Mourner Costume - 'Ahu Heva Tūpāpa'u","170 XPF","Office des Postes et Telecommunications de Polynesie Française"],
     ["PF015.2024","2024-08-23","红羽腰带","Maro'ura Ambassador Object","170 XPF","Office des Postes et Telecommunications de Polynesie Française"]
   ]],
-  ["PT","620","葡萄牙","地方服装与联发行",[
+  ["PT","620","葡萄牙",[
     ["PT063.2019","2019-07-08","阿尔加维服装","EUROMED Postal 2019 - Costumes of the Mediterranean - Algarve","0.53 EUR","CTT – Correios de Portugal S.A."],
     ["PT064.2019","2019-07-08","阿连特茹服装","EUROMED Postal 2019 - Costumes of the Mediterranean - Alentejo","0.86 EUR","CTT – Correios de Portugal S.A."],
     ["PT009.2025","2025-04-07","维亚纳堡女装","Portugal and India - Joint Issue - 50th Anniversary of the Reestablishment of Diplomatic Relations","1.33 EUR","CTT – Correios de Portugal S.A.","620","葡萄牙"],
     ["PT010.2025","2025-04-07","卡尔贝利亚舞服","Portugal and India - Joint Issue - 50th Anniversary of the Reestablishment of Diplomatic Relations","1.33 EUR","CTT – Correios de Portugal S.A.","356","印度"]
   ]],
-  ["PY","600","巴拉圭","传统披风",[
+  ["PY","600","巴拉圭",[
     ["PY019.2024","2024-12-05","条纹披风","UNESCO Intangible Cultural Heritage - Poncho Para'i de 60 Listas","5500 PYG","Correo Paraguayo"],
     ["PY020.2024","2024-12-05","织造披风","UNESCO Intangible Cultural Heritage - Poncho Para'i de 60 Listas","5500 PYG","Correo Paraguayo"]
   ]],
-  ["RO","642","罗马尼亚","民间服饰与工艺",[
+  ["RO","642","罗马尼亚",[
     ["RO076.2013","2013-09-11","罗马尼亚与波兰民间服装","Joint stamp issue Romania - Poland - Folk Art - Traditional folk costumes","8.10 RON","SC Romfilatelia SA"],
     ["RO069.2016","2016-06-22","红色绣纹衬衫","The Romanian blouse, a national treasure","3.50 RON","SC Romfilatelia SA"],
     ["RO070.2016","2016-06-22","深色绣纹衬衫","The Romanian blouse, a national treasure","4.00 RON","SC Romfilatelia SA"],
@@ -400,16 +400,16 @@ export const selections=[
     ["RO165.2024","2024-09-17","印度婚服","Joint Stamp Issue Romania-India - Folk Costumes","4.00 RON","SC Romfilatelia SA","356","印度"],
     ["RO166.2024","2024-09-17","罗马尼亚礼服","Joint Stamp Issue Romania-India - Folk Costumes","6.00 RON","SC Romfilatelia SA","642","罗马尼亚"]
   ]],
-  ["RS","688","塞尔维亚","民俗服饰",[
+  ["RS","688","塞尔维亚",[
     ["RS033.2008","2008-11-10","红色童裙","Museum Exhibits - Children's Folk Costumes","46.00 RSD","Jugomarka"],
     ["RS034.2008","2008-11-10","深色童裙","Museum Exhibits - Children's Folk Costumes","50.00 RSD","Jugomarka"],
     ["RS052.2025","2025-12-11","塞尔维亚服装","Joint issue Serbia – Indonesia","132.00 RSD","Public Enterprise Post of Serbia Belgrade","688","塞尔维亚"],
     ["RS053.2025","2025-12-11","印度尼西亚服装","Joint issue Serbia – Indonesia","132.00 RSD","Public Enterprise Post of Serbia Belgrade","360","印度尼西亚"]
   ]],
-  ["RU","643","俄罗斯","民族服装",[
+  ["RU","643","俄罗斯",[
     ["RU072.2012","2012-09-21","红裙与刺绣衬衫","National Costumes","15.00 RUB","MARKA Publishing &amp; Trading Centre"]
   ]],
-  ["SG","702","新加坡","民族服装",[
+  ["SG","702","新加坡",[
     ["SG003.2007","2007-03-30","华人婚服","Singapore-Korea Joint issue - Traditional Wedding costumes - Chinese","0.65 SGD","Singapore Post Limited"],
     ["SG004.2007","2007-03-30","印度裔婚服","Singapore-Korea Joint issue - Traditional Wedding costumes - Indian","0.65 SGD","Singapore Post Limited"],
     ["SG005.2007","2007-03-30","马来婚服","Singapore-Korea Joint issue - Traditional Wedding costumes - Malay","0.65 SGD","Singapore Post Limited"],
@@ -419,7 +419,7 @@ export const selections=[
     ["SG009.2007","2007-03-30","韩国婚服（蓝袍）","Singapore-Korea Joint issue - Korean Traditional Wedding costumes","1.10 SGD","Singapore Post Limited","410","韩国"],
     ["SG010.2007","2007-03-30","韩国婚服（浅蓝外衣）","Singapore-Korea Joint issue - Korean Traditional Wedding costumes","1.10 SGD","Singapore Post Limited","410","韩国"]
   ]],
-  ["SI","705","斯洛文尼亚","地方服饰",[
+  ["SI","705","斯洛文尼亚",[
     ["SI001.2005","2005-01-21","波霍列与科班斯科服装","National costume of the Pohorje and Kobansko Areas","A","Post of Slovenia"],
     ["SI001.2006","2006-01-20","黑色礼帽与白色头巾","National Costume from Corinthia","A","Post of Slovenia"],
     ["SI025.2007","2007-01-24","斯姆莱德尼克服装","National Costume from Smlednik","0.20 EUR","Post of Slovenia"],
@@ -435,37 +435,37 @@ export const selections=[
     ["SI003.2016","2016-01-29","下卡尼奥拉服装","Traditional Costumes of the Dolenjska Region","0.36 EUR","Post of Slovenia"],
     ["SI030.2019","2019-07-08","地中海服饰","EUROMED Postal 2019 - Costumes of the Mediterranean","D","Post of Slovenia"]
   ]],
-  ["SK","703","斯洛伐克","传统婚服",[
+  ["SK","703","斯洛伐克",[
     ["SK006.2004","2004-04-16","新郎蓝色绣花背心","Splendours of Our Homeland - Wedding Costumes","15.00 SKK","Slovak Post"],
     ["SK007.2004","2004-04-16","新娘红色绣花礼服","Splendours of Our Homeland - Wedding Costumes","28.00 SKK","Slovak Post"]
   ]],
-  ["SN","686","塞内加尔","传统服装",[
+  ["SN","686","塞内加尔",[
     ["SN016.2003","2003-07-16","条纹长裙与头巾","Traditional Costumes","250 XOF","La Poste Sénégal"],
     ["SN017.2003","2003-07-16","绿色长裙","Traditinal Costumes","360 XOF","La Poste Sénégal"],
     ["SN018.2003","2003-07-16","蓝色大袍","Traditinal Costumes","390 XOF","La Poste Sénégal"],
     ["SN019.2003","2003-07-16","金色礼服","Traditinal Costumes","500 XOF","La Poste Sénégal"]
   ]],
-  ["TH","764","泰国","王室冠帽与传统服装",[
+  ["TH","764","泰国",[
     ["TH024.2009","2009-04-06","黑色宽檐帽","Royal Headgear","5.00 THB","The Communications Authority of Thailand"],
     ["TH025.2009","2009-04-06","金色羽饰帽","Royal Headgear","5.00 THB","The Communications Authority of Thailand"],
     ["TH026.2009","2009-04-06","银饰圆冠","Royal Headgear","5.00 THB","The Communications Authority of Thailand"],
     ["TH027.2009","2009-04-06","金冠","Royal Headgear","5.00 THB","The Communications Authority of Thailand"],
     ["TH029.2019","2019-08-08","泰国传统服装","ASEAN Stamp 2019 - National Costumes","3 THB","Thailand Post Co Ltd"]
   ]],
-  ["TJ","762","塔吉克斯坦","民族服饰",[
+  ["TJ","762","塔吉克斯坦",[
     ["TJ005.2006","2006-06-20","撒马尔罕男装","National clothes - Men's wear of Samarkand","0.75 TJS","'Markazi Marka' State Enterprise Ministry of Communications","860","乌兹别克斯坦"]
   ]],
-  ["TN","788","突尼斯","传统服饰",[
+  ["TN","788","突尼斯",[
     ["TN004.2005","2005-03-16","蓝色长袍","Day of handicraft and national dress","0.39 TND","Office National des Postes Tunisie"],
     ["TN005.2005","2005-03-16","红色披衣","Day of handicraft and national dress","0.60 TND","Office National des Postes Tunisie"],
     ["TN020.2019","2019-09-05","杜兹服装","EUROMED Postal 2019 - Costumes of the Mediterranean - Traditional Costume for Women from the South of Tunisia - The City of Douz","0.75 TND","Office National des Postes Tunisie"],
     ["TN021.2019","2019-09-05","凯鲁万服装","EUROMED Postal 2019 - Costumes of the Mediterranean - Traditional Costume for Men - The City of Kairouan","1.00 TND","Office National des Postes Tunisie"]
   ]],
-  ["TR","792","土耳其","地中海服饰",[
+  ["TR","792","土耳其",[
     ["TR071.2019","2019-07-08","加济安泰普绣袍","EUROMED Postal 2019 - Costumes of the Mediterranean - Bindallı, Gaziantep","2.00 TRY","General Directorate of PTT"],
     ["TR072.2019","2019-07-08","安塔利亚新娘服","EUROMED Postal 2019 - Costumes of the Mediterranean - Bride costume, Antalya","2.00 TRY","General Directorate of PTT"]
   ]],
-  ["TZ","834","坦桑尼亚","仪式服饰",[
+  ["TZ","834","坦桑尼亚",[
     ["TZ026.2005","2005-06-30","布伊布伊罩袍","Zanzibar Heritage and Culture -  BuiBui outdoor traditional dress","600 TZS","Tanzania Posts Corporation"],
     ["TZ059.2007","2007-10-09","伊林加Hehe男装","Ceremonial Costumes - Iringa Hehe Tribesman","400 TZS","Tanzania Posts Corporation"],
     ["TZ060.2007","2007-10-09","Haya少女","Ceremonial Costumes - Haya Girls","600 TZS","Tanzania Posts Corporation"],
@@ -490,7 +490,7 @@ export const selections=[
     ["TZ088.2013","2013-11-30","Ngindo少女Unyago仪式","Ceremonial Costumes of Tanzania - Ngindo girl in \"Unyago\" Ceremony","700 TZS","Tanzania Posts Corporation"],
     ["TZ089.2013","2013-11-30","Manyema舞者","Ceremonial Costumes of Tanzania - Manyema \"Kilua dancer\"","1600 TZS","Tanzania Posts Corporation"]
   ]],
-  ["UA","804","乌克兰","民间节庆服饰",[
+  ["UA","804","乌克兰",[
     ["UA061.2002","2002-12-06","文尼察圣母庇护节","Ukrainian Folk Costumes - The Land of Vinnytsia-Pokrova","45.00 UAH","Ukrainian State Enterprise of Posts Ukrposhta"],
     ["UA062.2002","2002-12-06","救世主节","Ukrainian Folk Costumes - Spas (The Saviour)","45.00 UAH","Ukrainian State Enterprise of Posts Ukrposhta"],
     ["UA063.2002","2002-12-06","切尔卡瑟迎春歌","Ukrainian Folk Costumes - The Land of Cherkasy-Vesnianky-haivky (Ukrainian spring songs)","45.00 UAH","Ukrainian State Enterprise of Posts Ukrposhta"],
@@ -542,7 +542,7 @@ export const selections=[
     ["UA081.2020","2020-12-24","基辅波列西圣母进殿节","Ukrainian folk costumes - Pure - Introduction to the Temple - Kyiv Polissia","11.00 UAH","Ukrainian State Enterprise of Posts Ukrposhta"],
     ["UA082.2020","2020-12-24","基辅波列西安娜节","Ukrainian folk costumes - Annie's day - Kyiv Polissia","11.00 UAH","Ukrainian State Enterprise of Posts Ukrposhta"]
   ]],
-  ["UG","800","乌干达","传统服饰",[
+  ["UG","800","乌干达",[
     ["UG008.2007","2007-12-07","Costumes of Uganda - Karimojong","Pre-UPU Congress 2008 - Costumes of Uganda - Karimojong","1600 UGX","Posta Uganda"],
     ["UG009.2007","2007-12-07","Costumes of Uganda - Ebibaraho","Pre-UPU Congress 2008 - Costumes of Uganda - Ebibaraho","1600 UGX","Posta Uganda"],
     ["UG010.2007","2007-12-07","Costumes of Uganda - Kikoyi","Pre-UPU Congress 2008 - Costumes of Uganda - Kikoyi","1600 UGX","Posta Uganda"],
@@ -550,16 +550,16 @@ export const selections=[
     ["UG012.2007","2007-12-07","Costumes of Uganda - Gomesi","Pre-UPU Congress 2008 - Costumes of Uganda - Gomesi","1600 UGX","Posta Uganda"],
     ["UG013.2007","2007-12-07","Costumes of Uganda - Kanzu","Pre-UPU Congress 2008 - Costumes of Uganda - Kanzu","1600 UGX","Posta Uganda"]
   ]],
-  ["US","840","美国","西部服饰",[
+  ["US","840","美国",[
     ["US073.2021","2021-07-23","牛仔帽","Western wear","Forever","United States Postal Service"],
     ["US074.2021","2021-07-23","腰带扣","Western wear","Forever","United States Postal Service"],
     ["US075.2021","2021-07-23","牛仔靴","Western wear","Forever","United States Postal Service"],
     ["US076.2021","2021-07-23","衬衫","Western wear","Forever","United States Postal Service"]
   ]],
-  ["UY","858","乌拉圭","狂欢节服装",[
+  ["UY","858","乌拉圭",[
     ["UY009.2009","2009-05-28","彩色飘带舞衣","Definitives - Carnival - Costumes","37.00 UYU","Administración Nacional de Correos"]
   ]],
-  ["UZ","860","乌兹别克斯坦","民族服装",[
+  ["UZ","860","乌兹别克斯坦",[
     ["UZ029.2003","2003-04-25","绿色条纹长袍与手鼓","Uzbek National Costumes","240 UZS","JSC Uzbekistan Markasi"],
     ["UZ030.2003","2003-04-25","红色长裙与头饰","Uzbek National Costumes","320 UZS","JSC Uzbekistan Markasi"],
     ["UZ031.2003","2003-04-25","红色长袍与腰带","Uzbek National Costumes","520 UZS","JSC Uzbekistan Markasi"],
@@ -574,7 +574,7 @@ export const selections=[
     ["UZ030.2016","2016-12-30","深色长袍与靴","National Costumes","2500.00 UZS","JSC Uzbekistan Markasi"],
     ["UZ031.2016","2016-12-30","浅色长袍与长裤","National Costumes","2500.00 UZS","JSC Uzbekistan Markasi"]
   ]],
-  ["VN","704","越南","传统服装与戏服",[
+  ["VN","704","越南",[
     ["VN004.2002","2002-01-15","甲胄","Tuong's Costumes - Armour","1000 VND","Ministry of Posts and Telematics"],
     ["VN005.2002","2002-01-15","胸甲","Tuong's Costumes - Cuirass","1000 VND","Ministry of Posts and Telematics"],
     ["VN006.2002","2002-01-15","反面角色铠甲","Tuong's Costumes - Armour for the Negative character","2000 VND","Ministry of Posts and Telematics"],
@@ -587,7 +587,7 @@ export const selections=[
     ["VN010.2012","2012-03-08","蓝色与紫色长衣","Vietnamese Women's traditional costume","10500 VND","Ministry of Information &amp; Communications (MIC)"],
     ["VN028.2019","2019-08-08","粉色与蓝色奥黛","Vietnamese National Costume","4000 VND","Ministry of Information &amp; Communications (MIC)"]
   ]],
-  ["XJ","070","波斯尼亚和黑塞哥维那","热普切民间服饰",[
+  ["XJ","070","波斯尼亚和黑塞哥维那",[
     ["XJ013.2024","2024-10-09","白色头巾与红色背心","Ethnological treasure - Folk costume Žepče","1.30 BAM","Hrvatska pošta d.o.o. Mostar / Croatian Post Ltd. Mostar"]
   ]]
 ];
