@@ -1,3 +1,4 @@
+import {parseWear} from '../public/library/wear-order.js';
 import {heroFields,heroChoices,heroColors} from '../public/library/hero-settings.js';
 import {mediaIdentity} from '../public/library/media-identity.js';
 import {patterns} from './continuous-patterns.mjs';
@@ -128,6 +129,7 @@ const hatRanges = new Map([
   ['simunaRibbonWidth',[.7,1.3]], ['simunaRimWidth',[.6,1.5]],
 ]);
 function validHatField(key, value) {
+  if(key==='wearLayers')return !!parseWear(value);
   if(key==='heroBand')return value==='none'||value==='yi-hero-band';
   if(Object.hasOwn(heroColors,key))return typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
   const choice=heroChoices.find(([name])=>name===key);
@@ -148,6 +150,7 @@ function validHatField(key, value) {
   return !range || (Number.isFinite(value) && value>=range[0] && value<=range[1]);
 }
 const wardrobeKeys = new Set([
+  'wearLayers',
   'lensAspect','bridgeWidth','bridgeRise','frameTilt','faceDistance','faceCurve','lenses','pads','padHeight','padSpread','padOpacity','sleeveLength','sleeveOpacity','temples','templeRadius','earHook','earGrip','nosePad','browColor',
   'monocleSide','retainer','cordLength','cordColor','galleryDepth','slitHeight','snowCurve','snowDepth','engraving','snowStrap',
   'glasses', 'frameColor', 'frameShape', 'frameSize', 'frameThickness', 'lensColor', 'lensOpacity', 'glassesHeight',
@@ -253,6 +256,7 @@ function preferencesError(input) {
     if (!input.wardrobe || typeof input.wardrobe !== 'object' || Array.isArray(input.wardrobe)) return '装扮配置格式错误';
     for (const [k, v] of Object.entries(input.wardrobe)) {
       if (!wardrobeKeys.has(k)) continue;
+      if(k==='wearLayers'){if(!parseWear(v))return '穿搭层次格式错误';continue;}
       if (v != null && v !== '' && !validHatField(k,v)) return k.startsWith('hero')?'英雄带参数无效':k.startsWith('flower')?'装饰花款式或位置参数无效':'帽饰参数超出范围或颜色格式无效';
       if (v !== null && v !== undefined && typeof v !== 'string' && typeof v !== 'number') return '装扮选项无效';
       if (typeof v === 'string' && (!validText(v, 32))) return '装扮选项无效';

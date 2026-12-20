@@ -1,3 +1,7 @@
+import {wearPlan,whole as wholeGarments} from './wear-order.js';
+import {createLayerFit} from './wear-fit.js';
+import {extraPiece} from './profile-wardrobe-nodes.js';
+import {createWearRail} from './wear-rail.js';
 import {pouchId,pouchPresets,presetFields} from './tsubaki.js';
 import {shapeControls,colorsFor} from './flower-shape.js';
 import {heroChoices,heroFields,heroColors} from './hero-settings.js';
@@ -15,7 +19,7 @@ import {winterHat,defaultHat} from './buryat-tassel-model.js';
 import {mountWinterProfile,winterProfileHTML} from './winter-profile.js';
 import {hatFitControls,mountHatFit} from './hat-fit.js';
 import {rainLook,rainSets,yudenModes} from './buryat-presets.js';
-const wholeGarments = ['qipao','aoqun','chaobu'];
+
 const rainChoices = rainSets.map(set=>[set.id,set.label]);
 import {eyewear,defaultsFor,eyeFields} from './eyewear.js';
 import {eyewearIcon} from './eyewear-icons.js';
@@ -211,6 +215,7 @@ function tintableMaterial(source) {
     mat,
     apply(color) {
       weight.value = isHex(color) ? 1 : 0;
+      mat.userData.wearColor=weight.value?color:'';
       if (weight.value) tint.value.set(color);
     },
   };
@@ -323,8 +328,11 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
     if (slot) native[slot].push(wrapMesh(mesh));
   });
 
+  const extra=new Map(),layerFit=createLayerFit(model);
+  let plan=wearPlan({}),parts={};
   function paint() {
     if (disposed) return;
+    layerFit.reset();
     appearance.update(desired);
 
     for (const { mat, original } of hairPigments) {
@@ -438,29 +446,54 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
 
     nodeAccessories.update(desired);
     const over = nodeAccessories.overridesNative();
+    parts={...nodeAccessories.layerParts(),glasses:glassesGroup,staffBadge:badgeGroup,armband:armbandParts,waistKnot:belt};
+    const {shirtWidth,hemEase,sleeveEase,estonianSleeve,estonianFabric,pleatedPreset}=desired;
+    const settings={shirtWidth,hemEase,sleeveEase,estonianSleeve,estonianFabric,pleatedPreset};
+    const params=JSON.stringify(settings);
+    for(const [id,piece] of extra){
+      if(!plan.order.includes(id)||piece.color!==plan.colors[id]||piece.params!==params){piece.dispose();extra.delete(id);}
+    }
+    for(const id of plan.order){
+      if(!id.includes(':'))continue;
+      const [slot,value]=id.split(':');
+      if(value==='default'||fileFor(slot,value))continue;
+      if(!extra.has(id)){
+        const color=plan.colors[id];
+        const piece=extraPiece(model,slot,value,color,!!cloth,settings);
+        wardrobeGroup.add(piece.group);
+        extra.set(id,{...piece,color,params});
+      }
+      parts[id]=extra.get(id).group;
+    }
     for (const slot of SLOTS) {
       const file = fileFor(slot, desired[slot]);
       const active = file && loaded.has(file) ? file : null;
       const forcedOff = (slot==='shoes' && desired.shoes==='pastlad') || (slot === 'top' && over.hideTop) || (slot === 'bottom' && over.hideBottom);
+      const ids=plan.order.filter(id=>id.startsWith(slot+':'));
+      const base=ids.find(id=>id===slot+':default')||(!active&&!forcedOff?slot:null);
+      if(base)parts[base]=native[slot].map(p=>p.mesh);
       for (const part of native[slot]) {
-        part.mesh.visible = !active && !forcedOff && part.visible && !(desired.flower && /^(Petal\d+|FlowerCenter)$/.test(part.mesh.name));
-        for (const dye of part.dyed) dye.apply(desired[slot + 'Color']);
+        part.mesh.visible = !!base && part.visible && !(desired.flower && /^(Petal\d+|FlowerCenter)$/.test(part.mesh.name));
+        for (const dye of part.dyed) dye.apply(base===slot?desired[slot+'Color']:plan.colors[base]);
       }
       for (const [name, asset] of loaded) {
+        const owner=ids.find(id=>fileFor(slot,id.split(':')[1])===name)||(name===active&&!forcedOff?slot:null);
+        if(owner)parts[owner]=asset.groups[slot].map(p=>p.mesh);
         for (const part of asset.groups[slot]) {
           const sock = name==='ukrainian_ensemble' && /^(WhiteSockInstep|UkrStockings)/.test(part.mesh.name);
           const neckTrim = clearNeckline && name==='ukrainian_ensemble' && /^Ukr(?:NeckBow|Beads)/.test(part.mesh.name);
-          part.mesh.visible = name === active && !forcedOff && !neckTrim && part.visible && !(sock && desired.sockLength && desired.sockLength!=='default');
-          if (part.mesh.visible) for (const dye of part.dyed) dye.apply(/^Preview(?:Arm[LR]|TorsoCore)$/.test(part.mesh.name) ? desired.skinColor : sock ? desired.sockColor : desired[slot + 'Color']);
+          part.mesh.visible = !!owner && !neckTrim && part.visible && !(sock && desired.sockLength && desired.sockLength!=='default');
+          if (part.mesh.visible) for (const dye of part.dyed) dye.apply(/^Preview(?:Arm[LR]|TorsoCore)$/.test(part.mesh.name) ? desired.skinColor : sock ? desired.sockColor : owner===slot?desired[slot + 'Color']:plan.colors[owner]);
         }
       }
     }
 
-    const trousers = desired.bottom === 'basic' && loaded.has('trousers');
+    const trousers = (desired.bottom === 'basic'||plan.order.includes('bottom:basic')) && loaded.has('trousers');
     for (const p of legShell) {
       const underLongSkirt = (!desired.bottom || desired.bottom==='default') && !over.hideBottom && p.mesh.name.startsWith('PreviewThigh');
       p.mesh.visible = p.visible && !trousers && !underLongSkirt;
     }
+    if(!parts.sockLength?.length)parts.sockLength=[socks.group,...nativeSocks.map(p=>p.mesh),...(parts.shoes||[]).filter(m=>m.name==='UkrStockings')];
     const customSock = desired.sockLength && desired.sockLength !== 'default';
     for (const s of nativeSocks) s.mesh.visible = desired.shoes!=='pastlad' && !customSock && !trousers && s.visible;
     socks.update(desired.shoes==='pastlad'?'none':customSock ? desired.sockLength : 'none', desired.sockColor, trousers && desired.shoes!=='pastlad', desired.skinColor);
@@ -468,6 +501,7 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
     nodeAccessories.fitWorkshopNecklace(loaded.has(fileFor('top',desired.top)));
     cloth?.fit(wardrobeGroup);
     cloth?.advance(0,0,true);
+    layerFit.fit(parts,plan.order,desired);
     if(desired.heroBand==='yi-hero-band')wardrobeGroup.getObjectByName('YiHeroBand')?.userData.fit(model);
     invalidate();
   }
@@ -524,8 +558,10 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
     if ('isAdmin' in opts) isAdminUser = Boolean(opts.isAdmin);
     if ('user' in opts) adminUser = opts.user || null;
     desired = dress(next, readLook(adminUser?.workshopLook));
-    for (const slot of SLOTS) {
-      const file = fileFor(slot, desired[slot]);
+    plan=wearPlan(desired);
+    for (const id of [...SLOTS,...plan.order.filter(x=>x.includes(':'))]) {
+      const [slot,value]=id.split(':');
+      const file = fileFor(slot, value||desired[slot]);
       if (file && !loaded.has(file) && !loading.has(file)) {
         loading.set(file, loadDonor(file));
       }
@@ -536,8 +572,10 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
   function tickIdle(dt, paused = false, turn = 0, reset = false) {
     if (disposed) return false;
     cloth?.advance(dt,turn,reset||paused||freezeLook);
+    let extraMoved=false;
+    for(const piece of extra.values())if(piece.advance(dt,turn,reset))extraMoved=true;
     const beltMoved=beltMotion?.advance(dt,turn,{reset});
-    const clothMoved = loaded.get('ukrainian_ensemble')?.cloth?.advance(dt, turn, reset)||beltMoved;
+    const clothMoved = loaded.get('ukrainian_ensemble')?.cloth?.advance(dt, turn, reset)||beltMoved||extraMoved;
     if (paused || freezeLook) {
       nodeAccessories.syncPose?.();
       const moved=updateEyewear(glassesGroup,dt,turn,reset);
@@ -577,6 +615,9 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
   function dispose() {
     if (disposed) return;
     disposed = true;
+    layerFit.reset();
+    for(const piece of extra.values())piece.dispose();
+    extra.clear();
     appearance.dispose();
     nodeAccessories.dispose();
     cloth?.dispose();
@@ -592,22 +633,43 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
     loading.clear();
   }
 
-  return { apply, tickIdle, setFreezeLook, dispose };
+  return { layerParts:()=>parts, apply, tickIdle, setFreezeLook, dispose };
 }
 
-export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState, getViewer, isAdmin = () => false, onChange, onCaptureAvatar }) {
+export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState, getViewer, getLayerParts, isAdmin = () => false, onChange, onCaptureAvatar }) {
   let activeTab = 'top';
   let state = { ...(getState?.() || {}) };
   const stageSlot = dialog.querySelector('#wardrobe-stage-slot');
   const panelHost = dialog.querySelector('#wardrobe-panel-host');
-  let fitEvents,updateProfile;
+  let fitEvents,updateProfile,selected='',adding=false;
+  const rail=createWearRail(stageSlot,OUTFIT_CHOICES,getLayerParts,(id,tab)=>{
+    selected=id;activeTab=tab;adding=false;render();
+    const key=id==='simunaBeads'?'simunaRed':id;
+    const field=panelHost.querySelector('[data-pw="'+key+'"]');
+    field?.closest('fieldset')?.scrollIntoView({block:'nearest'});
+  },()=>{render();onChange({...state});});
+  function layerMenu(slot){
+    const plan=wearPlan(state);
+    const extra=selected.startsWith(slot+':');
+    const value=extra?selected.split(':')[1]:state[slot]||'default';
+    const options=OUTFIT_CHOICES[slot].filter(([v])=>!wholeGarments.includes(v)&&v!==(state[slot]||'default')&&!plan.order.includes(slot+':'+v));
+    const add='<button type="button" class="pw-action-link" data-layer-add aria-pressed="'+adding+'">'+(adding?'取消叠穿':'＋ 叠穿')+'</button>';
+    if(adding)return add+choicesHTML('addPiece','选择要叠穿的款式',options,'');
+    if(extra)return add+'<button type="button" class="pw-action-link" data-layer-remove>移除此层</button>'+
+      choicesHTML('swapPiece','款式',OUTFIT_CHOICES[slot].filter(([v])=>v===value||options.some(([k])=>k===v)),'',value)+
+      swatchesHTML('layerColor','配色',PALETTES.textile,plan.colors[selected])+
+      (slot==='bottom'&&value==='pleated'?choicesHTML('pleatedPreset','百褶裙预设',PLEATED_SKIRT_PRESETS,'blue'):'')+
+      (slot==='bottom'&&value==='estonian'?choicesHTML('estonianFabric','织纹配方',estonianChoices,'marine'):'')+
+      (slot==='top'&&value==='estonian'?rangeHTML('shirtWidth','身筒放量',.86,1.24,.02,1)+rangeHTML('hemEase','下摆宽度',.88,1.24,.02,1)+rangeHTML('sleeveEase','袖肥',.78,1.25,.01,1)+choicesHTML('estonianSleeve','袖口',[['gathered','收口长袖'],['open','敞口半袖']],'gathered'):'');
+    return add+(plan.order.some(x=>x.startsWith(slot+':'))&&!wholeGarments.includes(value)?'<button type="button" class="pw-action-link" data-base-remove>移除此层</button>':'');
+  }
 
   function swatchesHTML(key, label, colors, fallback, disabled = false) {
     const current = (state[key] || fallback || '').toLowerCase();
     return `<fieldset class="pw-group" ${disabled ? 'disabled' : ''}>
       <legend>${label}</legend>
       <div class="pw-swatches">
-        <button type="button" class="pw-swatch is-reset" data-pw="${key}" data-val="" aria-pressed="${!state[key]}" title="恢复原色">原</button>
+        <button type="button" class="pw-swatch is-reset" data-pw="${key}" data-val="" aria-pressed="${key==='layerColor'?!fallback:!state[key]}" title="恢复原色">原</button>
         ${colors.map(hex => `<button type="button" class="pw-swatch" data-pw="${key}" data-val="${hex}" data-pw-swatch="${hex}" aria-label="${label} ${hex}" aria-pressed="${current === hex.toLowerCase()}"></button>`).join('')}
         <label class="pw-color-pick" title="自选${label}"><span>＋</span><input type="color" data-pw-color="${key}" value="${isHex(current) ? current : (colors[0] || '#314A62')}"></label>
       </div>
@@ -839,7 +901,9 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     }
     const slot = activeTab;
     const extGarment = (slot === 'top' || slot === 'bottom') && (state[slot] === 'qipao' || state[slot] === 'aoqun') ? state[slot] : '';
-    return choicesHTML(slot, '款式', OUTFIT_CHOICES[slot], 'default')
+    const actions=slot==='shoes'?'':layerMenu(slot);
+    if(actions&&(adding||selected.includes(':')))return actions;
+    return actions+choicesHTML(slot, '款式', OUTFIT_CHOICES[slot], 'default')
       + (state[slot]==='chaobu'?choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
       + (extGarment ? choicesHTML('garmentPreset', '图鉴配色预设', GARMENT_PRESETS[extGarment], GARMENT_PRESETS[extGarment][0][0]) : '')
       + (slot === 'bottom' && state.bottom === 'pleated' ? choicesHTML('pleatedPreset', '百褶裙预设', PLEATED_SKIRT_PRESETS, 'blue') : '')
@@ -852,6 +916,9 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
   }
 
   function render() {
+    const plan=wearPlan(state);
+    if(!plan.order.includes(selected))selected='';
+    rail.render(state,selected||activeTab);
     const tabs = [...SECTIONS, ['eyewear','眼镜']];
     if(isAdmin())tabs.push(['modern','现代配饰']);
     else if(activeTab==='modern')activeTab='eyewear';
@@ -915,8 +982,33 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
   }
 
   panelHost.addEventListener('change',e=>{if(e.target.matches('[data-pw-ornament]'))setField('pendant',e.target.value);});
+  function editPiece(key,val,continuous=false){
+    const plan=wearPlan(state);
+    if(key==='layerColor'){
+      if(val)plan.colors[selected]=val;else delete plan.colors[selected];
+    }else if(key==='removePiece'){
+      plan.order=plan.order.filter(id=>id!==selected);
+      selected=activeTab;
+    }else{
+      const id=activeTab+':'+val;
+      if(key==='swapPiece'){
+        plan.order=plan.order.map(x=>x===selected?id:x);
+        plan.groups=plan.groups.map(g=>g.map(x=>x===selected?id:x));
+        if(plan.colors[selected])plan.colors[id]=plan.colors[selected];
+      }else{
+        const index=plan.order.findLastIndex(x=>x.split(':')[0]===activeTab);
+        plan.order.splice(index<0?plan.order.indexOf('shoes'):index+1,0,id);
+      }
+      selected=id;adding=false;
+    }
+    state.wearLayers=JSON.stringify(plan);
+    state.wearLayers=JSON.stringify(wearPlan(state));
+    if(!continuous)render();else rail.render(state,selected);
+    onChange({...state},continuous);
+  }
   function setField(key, val) {
     if(key==='bagStyle')Object.assign(state,presetFields(val));
+    if(['layerColor','addPiece','swapPiece'].includes(key))return editPiece(key,val);
     if(key==='pastladTie'){
       const preset=pastladTies.find(([id])=>id===val)[2];
       for(const [k,v] of Object.entries(preset))state[k==='color'?'shoesColor':'pastlad_'+k]=v;
@@ -977,6 +1069,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
         for(const key of ['simunaShirt','simunaApron','simunaHat','simunaBraid','simunaRed','simunaMulti'])delete state[key];
         if(state.estonianFabric==='simuna')delete state.estonianFabric;
         delete state.estonianBelt;
+        delete state.wearLayers;rail.reset();
         Object.assign(state, found[2]);
         delete state.topColor; delete state.bottomColor; delete state.shoesColor;
         if(val==='simuna')state.shoesColor=simunaLook.shoesColor;
@@ -1029,11 +1122,13 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     } else {
       state[key] = val;
     }
+    if(state.wearLayers)state.wearLayers=JSON.stringify(wearPlan(state));
     render();
     onChange({ ...state });
   }
 
   function restoreStage() {
+    rail.reset();adding=false;
     if (stage.parentElement !== homeHost) homeHost.prepend(stage);
     button.setAttribute('aria-expanded', 'false');
     button.classList.remove('is-open');
@@ -1059,7 +1154,20 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
 
   panelHost.addEventListener('click', e => {
     const tab = e.target.closest('[data-pw-tab]');
-    if (tab) { activeTab = tab.dataset.pwTab; render(); return; }
+    if(e.target.closest('[data-layer-add]')){adding=!adding;render();return;}
+    if(e.target.closest('[data-base-remove]')){
+      const plan=wearPlan(state),slot=activeTab;
+      const next=plan.order.find(x=>x.startsWith(slot+':'));
+      state[slot]=next.split(':')[1];
+      if(plan.colors[next])state[slot+'Color']=plan.colors[next];else delete state[slot+'Color'];
+      const promote=ids=>ids.filter(x=>x!==slot).map(x=>x===next?slot:x);
+      plan.order=promote(plan.order);
+      plan.groups=plan.groups.map(promote).filter(g=>g.length>1);
+      delete plan.colors[next];state.wearLayers=JSON.stringify(plan);
+      render();onChange({...state});return;
+    }
+    if(e.target.closest('[data-layer-remove]'))return editPiece('removePiece');
+    if (tab) { selected='';adding=false;activeTab = tab.dataset.pwTab; render(); return; }
     if (e.target.closest('.pw-close')) { closeModal(); return; }
     if (e.target.closest('[data-pw-capture]')) { onCaptureAvatar?.(); return; }
     if (e.target.closest('[data-pw-reset-winter]')) {
@@ -1069,14 +1177,16 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       onChange({ ...state });
       return;
     }
-    if (e.target.closest('.pw-reset-all')) { state = {}; render(); onChange({}); return; }
+    if (e.target.closest('.pw-reset-all')) { state = {}; rail.reset();adding=false;render(); onChange({}); return; }
     const btn = e.target.closest('[data-pw]');
     if (btn && !btn.disabled) setField(btn.dataset.pw, btn.dataset.val);
   });
   panelHost.addEventListener('input', e => {
     const colorInput = e.target.closest('[data-pw-color]');
     if (colorInput) {
+      if(colorInput.dataset.pwColor==='layerColor')return editPiece('layerColor',colorInput.value,true);
       state[colorInput.dataset.pwColor] = colorInput.value;
+      rail.render(state,selected||activeTab);
       onChange({ ...state },true);
       return;
     }

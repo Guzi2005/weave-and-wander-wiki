@@ -1340,5 +1340,38 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     const fringeMoved=hero?.userData.advance?.(dt,turn,reset);
     return Boolean(hatMoved||scarfMoved||fringeMoved);
   }
-  return { update, fitWorkshopNecklace, tick, advanceFold, syncPose: () => {if(held)poseHeldWork();else syncUmbrellaPose();syncShoulders()}, overridesNative, dispose };
+  function layerParts(){
+    const parts={hat:simunaHead||hatGroup,headband:headbandGroup,pendant:pendantGroup,bracelet:braceletGroup,
+      heroBand:hero,flower,legWarmers:legWarmerGroup,umbrella:umbrellaState.anchor,jewelry:necklace||model.getObjectByName('AvatarNecklace'),simunaBeads:simunaNeck,earrings:model.getObjectByName('AvatarAccessories'),
+      top:garmentGroup,bottom:pleatedState?.group};
+    for(const child of estonian?.children||[]){
+      const slot=child.userData.wearSlot;
+      if(slot)(parts[slot]??=[]).push(child);
+    }
+    if(estonian){
+      parts.simunaApron=estonian.getObjectByName('SimunaApron');
+      parts.estonianBelt=estonian.getObjectByName('EstonianBelt');
+      parts.sockLength=estonian.children.filter(x=>x.name==='Stocking');
+    }
+    return parts;
+  }
+  return { layerParts, update, fitWorkshopNecklace, tick, advanceFold, syncPose: () => {if(held)poseHeldWork();else syncUmbrellaPose();syncShoulders()}, overridesNative, dispose };
+}
+
+
+// Additional procedural garments use the same patterns without installing a
+// second head, posing the arms again, or overriding the base outfit.
+export function extraPiece(model,slot,style,color,drape,settings){
+  const skirt=style==='pleated'?buildPleatedSkirtOutfit({color,drape,preset:settings.pleatedPreset}):null;
+  const group=skirt?.group||estonianOutfit({...settings,[slot]:style,[slot+'Color']:color,estonianBelt:'off'});
+  if(!skirt){
+    skinStaticArmMeshesToHost(group,model);
+    group.userData.bindCloth?.(model);
+  }
+  return {group,advance(dt,turn,reset){
+    if(skirt&&!drape)return skirt.rig.step(dt,T.MathUtils.clamp(turn/Math.max(dt,.0001),-8,8),.8);
+    return group.userData.advance?.(dt,turn,reset);
+  },dispose(){
+    skirt?.contactMap?.dispose();skirt?.rig.dispose();disposeSubtree(group);
+  }};
 }

@@ -187,6 +187,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)flushWardro
 const wardrobeUI = mountProfileWardrobe({
   button: wardrobeBtn,
   getViewer: () => profileViewer,
+  getLayerParts: () => modelRig?.layerParts(),
   dialog: wardrobeDialog,
   stage: profileStage,
   homeHost: profileModelFigure,

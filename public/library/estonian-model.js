@@ -589,10 +589,11 @@ export function estonianOutfit(d,params={}){
    }
  }
  const beltOptions={...(estonianFabric==='simuna'?{color:'#96192b',width:1.13}:{}),thread:estonianThread||beltDefaults.thread,...params.belt};
+ for(const child of group.children)child.userData.wearSlot='top';
  if(bottom==='estonian'||bottom==='kiutkuub'){
    const regional=bottom==='kiutkuub';
    const skirt=(regional?buildKiutkuub:buildEstonianSkirt)({apron:d.simunaApron==='on'?{...d,...params.apron}:null,fabric:estonianFabric==='simuna'?simunaFabric:fabrics.find(f=>f.id===estonianFabric)||fabrics[1],belt:bottomColor,withBelt:estonianBelt!=='off',beltOptions,...(regional?params.island:params.skirt)});
-   group.add(skirt);
+   skirt.userData.wearSlot='bottom';group.add(skirt);
    const advance=group.userData.advance;
    group.userData.advance=(...args)=>{
      const moved=advance?.(...args);
@@ -603,7 +604,7 @@ export function estonianOutfit(d,params={}){
  if(shoes==='pastlad'){
    const shoe=shoeOptions({tie:d.pastladTie||'high',...shoesColor&&{color:shoesColor},...Object.fromEntries(pastladSpecs.map(([k])=>[k,d['pastlad_'+k]])),...params.shoes});
    const pair=buildPastlad(shoe),advance=group.userData.advance;
-   group.add(pair);
+   pair.userData.wearSlot='shoes';group.add(pair);
    group.userData.advance=(...args)=>{
      const moved=pair.userData.advance(...args);
      return advance?.(...args)||moved;
