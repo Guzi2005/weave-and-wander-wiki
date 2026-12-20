@@ -11,7 +11,7 @@ const covers={simunaBeads:'simuna-beads',heroBand:'yi-hero-band',legWarmers:'leg
   estonianBelt:'kirivoo',bracelet:'ainu-bracelet',umbrella:'yi-yellow-umbrella',staffBadge:'staff-badge',armband:'armband',
   jewelry:'ainu-necklace',flower:'five-petal-flower',pendant:'knotting',headband:'norse-band',hat:'beret'};
 const icon=name=>'/library/icons/tabler/'+name+'.svg';
-export function createWearRail(host,choices,getParts,select,save){
+export function createWearRail(host,choices,getParts,select,save,planFor=wearPlan){
   const rail=document.createElement('nav');
   rail.className='wear-rail';rail.setAttribute('aria-label','穿搭层次');
   host.append(rail);
@@ -30,7 +30,7 @@ export function createWearRail(host,choices,getParts,select,save){
     return '<img alt="" data-thumb="'+id+'" src="'+url+'">';
   }
   function images(attempt=0){
-    if(!rail.isConnected||!rail.closest('dialog')?.open)return;
+    if(!rail.isConnected||rail.closest('dialog')?.open===false)return;
     const parts=getParts?.();
     let wait=!parts;
     if(parts)for(const img of rail.querySelectorAll('[data-thumb]')){
@@ -43,7 +43,7 @@ export function createWearRail(host,choices,getParts,select,save){
   }
   function render(s,key){
     clearTimeout(timer);
-    state=s;active=key;plan=wearPlan(s);
+    state=s;active=key;plan=planFor(s);
     for(const id of selected)if(!plan.order.includes(id))selected.delete(id);
     for(const id of open)if(!plan.groups.some(g=>g[0]===id))open.delete(id);
     const scroll=rail.querySelector('.wear-list')?.scrollTop||0;

@@ -12,7 +12,7 @@ export function drapeBand(curve,width,ease,group,fringeLength){
     const axis=new V().crossVectors(t,normal).normalize();
     return {point:c,normal,axis};
   }
-  const halfWidth=i=>width*.5*Math.min(1,.15+Math.min(i,N-i)*.42);
+  const halfWidth=i=>width*.5*Math.min(1,.8+Math.min(i,N-i)*.1);
   for(let i=0;i<=N;i++){
     const {point:c,normal,axis}=displayFrame(i);
     const row=[-1,1].map(s=>{
@@ -33,6 +33,14 @@ export function drapeBand(curve,width,ease,group,fringeLength){
   const anchor=joint.clone();
   const point=new V();
   let updateSurface=null,lean=0,omega=0;
+  let skirt=[];
+  // Interpolate the moving side surface at the height of each fibre knot.
+  function skirtLimit(y){
+    const d=anchor.y-y;
+    if(!skirt.length||d<.06)return -Infinity;
+    const f=Math.min(skirt.length-1,(d-.06)/.035),i=Math.floor(f);
+    return MathUtils.lerp(skirt[i].surface,skirt[Math.min(i+1,skirt.length-1)].surface,f-i);
+  }
   const hipNormal=rows[0][0].normal;
   // A shared centre probe stops a convex seam coming up between the hems.
   function guides(){
@@ -119,7 +127,7 @@ export function drapeBand(curve,width,ease,group,fringeLength){
   }
   // Cast at both edges and the centre after a clothing change, in avatar
   // coordinates. Store the three support vertices and barycentric weights.
-  function fit(model){
+  function fit(model,outer){
     // SkinnedMesh refreshes bindMatrixInverse in updateMatrixWorld.
     // Updating only the world transforms applies the camera turn twice.
     function syncSpace(){
@@ -176,7 +184,9 @@ export function drapeBand(curve,width,ease,group,fringeLength){
         const gap=hit.sub(pos).dot(n);
         if(gap>dist){best=j;dist=gap;}
       }
-      const probe={motion:new V(),base:dist<-.18?-.024:Math.max(-.094,dist+padding)};
+      const covered=best>=0&&outer?.has(triangles[best].mesh);
+      const offset=covered?-.025:padding;
+      const probe={motion:new V(),base:dist<-.18?-.024:Math.max(-.094,dist+offset)};
       if(best!==-1&&dist>=-.18){
         const v=triangles.slice(best,best+3);
         const origin=pos.clone().addScaledVector(n,dist);
@@ -210,10 +220,14 @@ export function drapeBand(curve,width,ease,group,fringeLength){
       const sample=anchor.clone();sample.y-=y;
       samples.push({y,probe:contact(sample,side),x:anchor.x});
     }
+    skirt=samples;
     function clearance(){
       lean=0;
-      for(const {y,probe,x} of samples){
-        const gap=probe.base+(probe.motion.x+x-anchor.x)*side.x+(y<.17 ? .02 : .034);
+      for(const sample of samples){
+        const {y,probe,x}=sample;
+        sample.surface=probe.base+(probe.motion.x+x)*side.x;
+        if(y>.21)continue;
+        const gap=sample.surface-anchor.x*side.x+(y<.17 ? .02 : .024);
         lean=Math.max(lean,Math.atan2(gap,y));
       }
       lean=Math.min(.72,lean);
@@ -258,5 +272,5 @@ export function drapeBand(curve,width,ease,group,fringeLength){
     if(side.lengthSq()>.01)normal.crossVectors(side,tangent).normalize();
     return {point:a.lerp(b,.5),side,normal};
   }
-  return {frame,fit,advance,joint,get lean(){return lean;}};
+  return {frame,fit,advance,joint,skirtLimit,get lean(){return lean;}};
 }

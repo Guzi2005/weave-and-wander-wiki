@@ -1185,6 +1185,8 @@
         "heroEase": 0.015,
         "heroDrop": 0.04,
         "heroLength": 0.44,
+        "heroSpread": 1,
+        "heroSwing": 1,
         "heroPattern": "pair",
         "heroSide": "left",
         "heroBeads": "on",
@@ -1207,6 +1209,37 @@
         "WW-HERO-002",
         "WW-BIB-LSYZFS-2008"
       ]
+    },
+    {
+      "id": "hero-tassel",
+      "label": "束头长穗",
+      "model": "hero_tassel",
+      "group": "ethnic-accessories",
+      "image": "/assets/node-styles/hero-tassel.webp",
+      "recipe": "/assets/node-styles/hero-tassel.json",
+      "parameters": {
+        "length": 0.44,
+        "spread": 1,
+        "color": "#c5122e",
+        "swing": 1
+      },
+      "parent_style": "yi-hero-band",
+      "record_id": "WW-HERO-003"
+    },
+    {
+      "id": "aigala-tassel",
+      "label": "艾格拉散穗",
+      "model": "aigala_tassel",
+      "group": "ethnic-accessories",
+      "image": "/assets/node-styles/aigala-tassel.webp",
+      "recipe": "/assets/node-styles/aigala-tassel.json",
+      "parameters": {
+        "length": 4.8,
+        "spread": 0.42,
+        "color": "#df1720",
+        "swing": 1
+      },
+      "parent_style": "deang-aigala"
     }
   ],
   "schema": "ww-node-styles-v1",

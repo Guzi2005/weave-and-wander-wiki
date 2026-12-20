@@ -35,7 +35,7 @@ export function deangAigalaPage() {
     <header class="ap-detail-heading">
       <div class="ap-heading-copy">
         <h1>德昂族爱情之眼（艾格拉）</h1>
-        <p class="modern-acc-lead"><a href="#/ethnic/ethnic-46">德昂族</a> · 德昂语 Aigala · 云南德宏芒市三台山乡传统手工定情挂件。由十字竹骨、同心彩线绕织、角点绒球与下垂串珠流苏节点构成。</p>
+        <p class="modern-acc-lead">德昂族 · 德昂语 Aigala · 云南德宏芒市三台山乡传统手工定情挂件。由十字竹骨、同心彩线绕织、角点绒球与下垂串珠流苏节点构成。</p>
       </div>
       <div class="ap-downloads">
         <a class="ag-workshop-cta" href="#/experience/aigala">进入工坊 ↗</a>
@@ -43,6 +43,7 @@ export function deangAigalaPage() {
         ${nodeDownloads('data-ag-node-dl', '', true)}
       </div>
     </header>
+    <div class="mp-asset-links"><a class="ap-bookmark-tag ap-community-tag" data-primary-tag href="#/ethnic/ethnic-46">德昂族</a><a class="ap-bookmark-tag" href="#/asset/node-aigala-tassel">艾格拉散穗</a></div>
     <div class="ag-node-detail-editor">
       <div class="ag-node-detail-stage-wrap">
         <div class="ag-node-detail-stage" data-ag-detail-stage></div>

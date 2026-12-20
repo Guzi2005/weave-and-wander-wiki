@@ -40,7 +40,9 @@ test('换装后带面受衣物支撑，珠穗随绑点移动',()=>{
   for(const i of [0,pos.count-2]){
     for(const axis of ['x','y','z']){
       const read='get'+axis.toUpperCase();
-      assert.ok(Math.abs((pos[read](i)+pos[read](i+1))/2-joint.position[axis])<.001);
+      // The two ends share a full seam. Its lower corner carries the cord.
+      const lower=pos.getY(i)<pos.getY(i+1)?i:i+1;
+      assert.ok(Math.abs(pos[read](lower)-joint.position[axis])<.001);
     }
   }
 });
@@ -144,5 +146,41 @@ test('斜披路径按衣面切片分前后，宽胯改变挂点，离身袖片�
     if(i>0)assert.ok(axis.dot(thin[i-1].axis)>.75);
     if(i>10&&i<26)assert.ok(point.z>0&&normal.z>0);
     if(i>47&&i<61)assert.ok(point.z<0&&normal.z<0);
+  }
+});
+
+test('全大片英雄带的接缝两端等宽包边，穗丝受惯性弯曲',()=>{
+  const d={heroPattern:'large',heroSpread:1.25,heroSwing:1.3,agSpread:.43,agLength:5,agSwing:.85,agColor:'#134567'};
+  assert.equal(validateProfile({wardrobe:d}),'');
+  assert.deepEqual(JSON.parse(normalizePreferences({wardrobe:d})[2]),d);
+  const band=buildHeroBand(d);
+  assert.ok(band.getObjectByName('大片'));
+  assert.ok(!band.getObjectByName('小片'));
+  for(const edge of band.children.filter(o=>o.name==='包边')){
+    const {position:v}=edge.geometry.attributes;
+    for(let i=0;i<v.count;i+=2){
+      const w=Math.hypot(v.getX(i)-v.getX(i+1),v.getY(i)-v.getY(i+1),v.getZ(i)-v.getZ(i+1));
+      assert.ok(Math.abs(w-.0086)<1e-5);
+    }
+  }
+  const a=band.getObjectByName('穗丝').geometry.attributes.position;
+  const before=a.array.slice();
+  for(let i=0;i<9;i++)band.userData.advance(1/60,.09);
+  assert.ok(a.array.every(Number.isFinite));
+  assert.equal(a.getZ(0),before[2]);
+  assert.ok(Math.abs(a.getZ(56)-before[170])>.001);
+  band.userData.advance(1/60,0,true);
+  assert.deepEqual(a.array,before);
+});
+
+test('两款流苏的独立配方、母件与静态模型同步',async()=>{
+  const {tasselSpecs,tasselDefaults,buildTuft}=await import('../public/library/tassel-page.js');
+  const {entries}=JSON.parse(readFileSync('public/assets/node-styles/manifest.json'));
+  for(const spec of tasselSpecs){
+    const entry=entries.find(e=>e.id===spec.id);
+    assert.equal(entry.parent_style,spec.host);
+    assert.deepEqual(JSON.parse(readFileSync('public'+entry.recipe)).parameters,tasselDefaults(spec));
+    assert.ok(buildTuft(spec).group.children.length>10);
+    assert.equal(readFileSync('public/assets/models/'+entry.model+'.glb').toString('ascii',0,4),'glTF');
   }
 });

@@ -6,6 +6,7 @@ import {Group,Mesh,BoxGeometry} from '../public/vendor/three/build/three.module.
 import {normalizePreferences,validateProfile} from '../cloud/accounts.mjs';
 
 test('从现有换装生成卡片，连身袍只显示一次',()=>{
+  assert.deepEqual(wearPlan({heroBand:'yi-hero-band'}).order,['top','bottom','heroBand','shoes']);
   assert.deepEqual(wearPlan({}).order,['top','bottom','shoes']);
   assert.deepEqual(wearPlan({top:'chaobu',bottom:'chaobu',hat:'yuden',heroBand:'yi-hero-band',sockLength:'crew'}).order,
     ['hat','top','heroBand','sockLength','shoes']);

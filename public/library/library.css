@@ -1289,3 +1289,5 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .region-entry-grid:has(>[data-publication]):not(:has(>a:not([data-publication]))){
   grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr))
 }
+.hero-layers{position:relative;min-width:0}
+.hero-layers + .outfit-fields fieldset[hidden]{display:none}

@@ -1,0 +1,13 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "aigala-tassel",
+  "label": "艾格拉散穗",
+  "model": "aigala_tassel",
+  "generator": "public/library/tassel-page.js:buildTuft",
+  "parameters": {
+    "length": 4.8,
+    "spread": 0.42,
+    "color": "#df1720",
+    "swing": 1
+  }
+}

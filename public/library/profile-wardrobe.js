@@ -1,5 +1,5 @@
 import {wearPlan,whole as wholeGarments} from './wear-order.js';
-import {createLayerFit} from './wear-fit.js';
+import {createLayerFit,layerMeshes} from './wear-fit.js';
 import {extraPiece} from './profile-wardrobe-nodes.js';
 import {createWearRail} from './wear-rail.js';
 import {pouchId,pouchPresets,presetFields} from './tsubaki.js';
@@ -509,7 +509,11 @@ export function createProfileModelRig(model, { clearNeckline = false, invalidate
     cloth?.fit(wardrobeGroup);
     cloth?.advance(0,0,true);
     layerFit.fit(parts,plan.order,desired);
-    if(desired.heroBand==='yi-hero-band')wardrobeGroup.getObjectByName('YiHeroBand')?.userData.fit(model);
+    if(desired.heroBand==='yi-hero-band'){
+      const above=plan.order.slice(plan.order.indexOf('heroBand')+1).filter(id=>/^(top|bottom)(:|$)/.test(id));
+      const outer=new Set(above.flatMap(id=>[...layerMeshes(parts[id])]));
+      wardrobeGroup.getObjectByName('YiHeroBand')?.userData.fit(model,outer);
+    }
     invalidate();
   }
 
@@ -822,7 +826,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
         + choicesHTML('heroBand','斜挎带',[['none','无'],['yi-hero-band','英雄带']],'none')
         + (state.heroBand==='yi-hero-band'?
           heroChoices.map(([k,label,opts])=>choicesHTML(k,label,opts,opts[0][0])).join('')
-          +heroFields.filter(([k])=>k!=='heroLength'||state.heroFringe!=='off').map(args=>rangeHTML(...args)).join('')
+          +heroFields.filter(([k])=>!['heroLength','heroSpread','heroSwing'].includes(k)||state.heroFringe!=='off').map(args=>rangeHTML(...args)).join('')
           +Object.entries(heroColors).map(([k,v],i)=>(k==='heroTrim'&&state.heroEdge===0||k==='heroSilk'&&state.heroBeads==='off'&&state.heroFringe==='off')?'':swatchesHTML(k,['带色','包边色','圆片色','穗色'][i],[v,'#161522','#a6222e','#e34941','#f5ecdb','#dfeaec'],v)).join(''):'')
         + choicesHTML('bracelet', '民族手串', [['none', '无'], ['ainu-bracelet', '阿伊努玻璃珠手串']], 'none')
         + choicesHTML('flower','装饰花',[['none','无'],...flowers.map(f=>[f.id,f.label])],'none')
@@ -837,6 +841,9 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
           + rangeHTML('knotDiameter','绳径',cordDiameter.min,cordDiameter.max,.001,cordDiameter.initial) : '')
         + (state.pendant === 'deang-aigala'
           ? choicesHTML('pendantPreset', '三台山预设', AIGALA_PENDANT_PRESETS, AIGALA_PENDANT_PRESETS[0][0])
+            +rangeHTML('agLength','穗长 / cm',2,11,.1,4.8)+rangeHTML('agSpread','穗幅',.15,.9,.01,.42)
+            +rangeHTML('agSwing','摆动',0,2,.05,1)
+            +swatchesHTML('agColor','束头与主线',['#df1720','#f7d017','#0c8c42','#1299c2','#e31c79'],'#df1720')
           : '');
     }
     if (activeTab === 'ensemble') {

@@ -1,0 +1,17 @@
+/* The stack lives beside the turntable, independently of its camera. */
+.wear-rail{--tile:clamp(44px,4.3vw,64px);position:absolute;left:12px;top:12px;bottom:12px;width:var(--tile);display:flex;flex-direction:column;justify-content:center;gap:6px;z-index:5;pointer-events:none}
+.wear-list{pointer-events:auto;overflow:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:6px}
+.wear-rail button{box-sizing:border-box;display:grid;place-items:center;flex:none;width:100%;aspect-ratio:1;padding:3px;border:1px solid var(--line);border-radius:3px;color:var(--ink);background:color-mix(in srgb,var(--paper) 86%,transparent);backdrop-filter:blur(9px);cursor:pointer;pointer-events:auto;touch-action:none;transition:transform .13s ease,background .13s}
+.wear-rail [data-wear]{cursor:grab;user-select:none}
+.wear-rail img{height:100%;width:100%;object-fit:contain;min-width:0;min-height:0;pointer-events:none}
+.wear-rail button:has(img:nth-child(2)){grid-template-columns:1fr 1fr;grid-auto-rows:1fr;background:var(--paper-deep)}
+.wear-rail .wear-child{width:82%;align-self:end;border-left:3px solid var(--line)}
+.wear-rail button:hover,.wear-rail [aria-pressed=true]{border-color:var(--accent,#247d72);background:var(--paper)}
+.wear-rail button:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
+.wear-rail [data-action]{height:34px;aspect-ratio:auto}
+.wear-rail [data-action] :is(img,svg){width:19px;height:19px}
+.wear-rail small{font:11px/1.5 var(--sans);text-align:center}
+.wear-rail .wear-ghost{position:fixed;pointer-events:none;box-shadow:0 6px 18px #0002;z-index:9}
+.wear-rail [hidden]{display:none}
+.wear-rail .wear-gap{opacity:.18}
+@media(max-width:720px){.wear-rail{left:6px;top:5px;bottom:5px;--tile:39px}}

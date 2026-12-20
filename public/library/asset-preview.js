@@ -72,6 +72,7 @@ import {shellForeheadBandPage,mountShellForeheadBand} from './shell-forehead-ban
 import {estonianEditors} from './estonian-page.js';
 import {buryatEditors} from './buryat-page.js';
 import {waistBandPage,mountWaistBand} from './waist-band.js';
+import {tasselEditors} from './tassel-page.js';
 function editorFor(entry){
   // Older catalogues only carry the static smooth GLB.
   if(entry?.id==='yi-adu-hat'&&!entry.parameters?.aduSurface)return null;
@@ -79,6 +80,7 @@ function editorFor(entry){
 }
 const nodeEditors=new Map([
   ['yi-hero-band',heroEditor],
+  ...tasselEditors,
   ['yi-adu-hat',aduEditor],
   ...flowerEditors,
   ...knotEditors,
@@ -199,9 +201,16 @@ export function createAssetItems(data){
   const ethnicPendants=items.filter(item=>item.group==='ethnic-pendants');
   if(ethnicPendants.length)items.push({id:'node-ethnic-pendants',kind:'nodes',title:'民族挂件',cover:'/assets/node-styles/ethnic-pendants-family.webp',children:ethnicPendants});
   const ethnicAccessories=items.filter(item=>item.group==='ethnic-accessories');
+  const tassels=ethnicAccessories.filter(item=>tasselEditors.has(item.entry?.id));
+  if(tassels.length){
+    const family={id:'node-tassels',group:'ethnic-accessories',kind:'nodes',title:'流苏',cover:'/assets/node-styles/tassels-family.webp',children:tassels};
+    items.push(family);
+    for(const item of tassels)ethnicAccessories.splice(ethnicAccessories.indexOf(item),1);
+    ethnicAccessories.unshift(family);
+  }
   const necklaces=ethnicAccessories.filter(item=>['node-ainu-necklace','node-sylianka'].includes(item.id));
   if(necklaces.length>1){
-    const family={id:'node-necklaces',group:'ethnic-accessories',kind:'nodes',title:'项链',cover:'/assets/node-styles/necklaces-family.webp',children:necklaces};
+    const family={id:'node-necklaces',group:'ethnic-accessories',kind:'nodes',title:'项链',cover:'/assets/node-styles/necklaces-family.webp',children:necklaces.map(item=>item.id==='node-sylianka'?{...item,title:'西良卡 Силянка'}:item)};
     items.push(family);
     for(const item of necklaces)ethnicAccessories.splice(ethnicAccessories.indexOf(item),1);
     ethnicAccessories.unshift(family);
@@ -958,7 +967,7 @@ export function createAssetPreview(data,options={}){
     if(current?.children){
       const nested=current.children.find(child=>child.families);
       const crumbs=[['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes']];
-      if(current.id==='node-necklaces')crumbs.push(['民族配饰',assetHref('node-ethnic-accessories')]);
+      if(['node-necklaces','node-tassels'].includes(current.id))crumbs.push(['民族配饰',assetHref('node-ethnic-accessories')]);
       if(nested)crumbs.push([current.title,assetHref(current.id)]);
       return `${breadcrumbHTML(...crumbs,current.title)}<h1>${escape(current.title)}</h1><div class="ap-card-grid${current.id==='node-hats'?' ap-hat-row':''}">${current.children.map(card).join('')}</div>`;
     }

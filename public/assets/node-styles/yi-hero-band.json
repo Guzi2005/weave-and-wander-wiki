@@ -11,6 +11,8 @@
     "heroEase": 0.015,
     "heroDrop": 0.04,
     "heroLength": 0.44,
+    "heroSpread": 1,
+    "heroSwing": 1,
     "heroPattern": "pair",
     "heroSide": "left",
     "heroBeads": "on",

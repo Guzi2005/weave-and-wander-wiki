@@ -135,6 +135,8 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'deang-aigala', tab: 'jewelry', field: 'pendant', label: '德昂族爱情之眼（艾格拉）' },
   { id: 'ainu-necklace', tab: 'jewelry', field: 'necklacePreset', label: '项链（阿伊努玻璃珠）' },
   { id: 'sylianka', tab: 'jewelry', field: 'necklacePreset', label: '项链（西良卡）' },
+  { id:'hero-tassel', tab:'jewelry', field:'heroFringe', label:'束头长穗', parent:'yi-hero-band' },
+  { id:'aigala-tassel', tab:'jewelry', field:'agSpread', label:'艾格拉散穗', parent:'deang-aigala' },
   { id:'yi-hero-band', tab:'jewelry', field:'heroBand', label:'英雄带' },
   { id: 'ainu-bracelet', tab: 'jewelry', field: 'bracelet', label: '手串（阿伊努玻璃珠）' },
   { id: 'qipao', tab: 'ensemble', field: 'top', label: '旗袍' },
@@ -774,7 +776,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     const knot=ornaments.find(o=>'knot-'+o.id===d.pendant);
     const active = knot || custom || d.pendant === 'deang-aigala';
     const presetId = AIGALA_PRESETS.some(p => p.id === d.pendantPreset) ? d.pendantPreset : AIGALA_PRESETS[0].id;
-    const nextKey = active ? JSON.stringify([knot?.id,d.knotDiameter,d.knotColor,custom || presetId,d.top,d.bottom,d.garmentPreset,d.workshop?.skirt?.id,d.workshop?.necklace?.payload]) : '';
+    const nextKey = active ? JSON.stringify([knot?.id,d.knotDiameter,d.knotColor,custom || presetId,d.agLength,d.agSpread,d.agSwing,d.agColor,d.top,d.bottom,d.garmentPreset,d.workshop?.skirt?.id,d.workshop?.necklace?.payload]) : '';
     if (nextKey === pendantKey) return;
     pendantKey = nextKey;
     disposeSubtree(pendantGroup);
@@ -788,6 +790,12 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     }
 
     const design = knot ? {cord:{length:0,color:d.knotColor||knot.color}} : custom || makeAigalaPreset(presetId);
+    if(!knot&&!custom)for(const branch of design.tails.branches)for(const n of branch.nodes){
+      if(n.type!=='tassel')continue;
+      n.length=d.agLength??n.length;
+      n.spread=d.agSpread??n.spread;
+      if(d.agColor)n.colors[0]=n.capColor=d.agColor;
+    }
     const { root: aigalaMesh, rig } = knot ? ornamentPendant(knot,d) : buildAigalaMesh(design);
     // 隐藏短直顶绳与铜环，改用绕颈双股长绳垂落至胸前正中
     const topAnchor = aigalaMesh.getObjectByName('TopAnchor');
@@ -845,7 +853,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     wrapper.add(pivot);
 
     wrapper.userData.tails=knot?Object.assign(()=>false,{chains:[]}):tailMotion(rig,pendantScale,{
-      root:aigalaMesh,frame:spineBone,profile,onChest:true,
+      root:aigalaMesh,frame:spineBone,profile,onChest:true,swing:d.agSwing??1,
     });
     const cord=neckCordMotion(cordMeshes,profile,pivot);
     wrapper.userData.cord=cord;

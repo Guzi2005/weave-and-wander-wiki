@@ -821,27 +821,7 @@ export function buildAigalaMesh(rawDesign) {
       // tassel
       const linkCord = createDynamicTube(2, 5, 0.001, makeYarnMaterial(att.node.capColor, 0.95), `TasselLink_${branch.index}_${att.nodeIndex}`);
       branchGroup.add(linkCord.mesh);
-      const tasselGroup = new T.Group();
-      tasselGroup.name = `TailTassel_${branch.index}_${att.nodeIndex}`;
-      const capGeo = setUniformColor(new T.CylinderGeometry(0.0036, 0.0044, 0.0068, 12), 0.94);
-      const capMesh = new T.Mesh(capGeo, makeYarnMaterial(att.node.capColor, 0.96, 0.0016));
-      capMesh.name = `TasselCap_${branch.index}_${att.nodeIndex}`;
-      tasselGroup.add(capMesh);
-
-      const lenM = att.node.length * cmToM;
-      const strandCount = att.node.strandCount;
-      const strands = [];
-      for (let s = 0; s < strandCount; s++) {
-        const ringRing = s < Math.ceil(strandCount * 0.4) ? 0.45 : 0.95;
-        const az = (s / strandCount) * TAU + (s % 2) * 0.15;
-        const sColor = att.node.colors[s % att.node.colors.length];
-        const sGeo = setUniformColor(new T.CylinderGeometry(0.0011, 0.00145, lenM, 6, 4), 0.94);
-        sGeo.translate(0, -lenM * 0.5, 0);
-        const sMesh = new T.Mesh(sGeo, makeYarnMaterial(sColor, 0.96, 0.0014));
-        sMesh.name = `TasselStrand_${branch.index}_${att.nodeIndex}_${s}`;
-        tasselGroup.add(sMesh);
-        strands.push({ mesh: sMesh, az, radialWeight: ringRing });
-      }
+      const {group:tasselGroup,strands}=buildAigalaTassel(att.node,branch.index,att.nodeIndex);
       branchGroup.add(tasselGroup);
       return { kind: 'tassel', att, group: tasselGroup, strands, baseSpread: att.node.spread, linkCord };
     });
@@ -1160,4 +1140,29 @@ export function exportAigalaGLB(rawDesign) {
 
   dispose();
   return output;
+}
+
+export function buildAigalaTassel(node,branchIndex=0,nodeIndex=0){
+  const tasselGroup = new T.Group();
+  tasselGroup.name = `TailTassel_${branchIndex}_${nodeIndex}`;
+  const capGeo = setUniformColor(new T.CylinderGeometry(0.0036, 0.0044, 0.0068, 12), 0.94);
+  const capMesh = new T.Mesh(capGeo, makeYarnMaterial(node.capColor, 0.96, 0.0016));
+  capMesh.name = `TasselCap_${branchIndex}_${nodeIndex}`;
+  tasselGroup.add(capMesh);
+
+  const lenM = node.length * .01;
+  const strandCount = node.strandCount;
+  const strands = [];
+  for (let s = 0; s < strandCount; s++) {
+    const ringRing = s < Math.ceil(strandCount * 0.4) ? 0.45 : 0.95;
+    const az = (s / strandCount) * TAU + (s % 2) * 0.15;
+    const sColor = node.colors[s % node.colors.length];
+    const sGeo = setUniformColor(new T.CylinderGeometry(0.0011, 0.00145, lenM, 6, 4), 0.94);
+    sGeo.translate(0, -lenM * 0.5, 0);
+    const sMesh = new T.Mesh(sGeo, makeYarnMaterial(sColor, 0.96, 0.0014));
+    sMesh.name = `TasselStrand_${branchIndex}_${nodeIndex}_${s}`;
+    tasselGroup.add(sMesh);
+    strands.push({ mesh: sMesh, az, radialWeight: ringRing });
+  }
+  return {group:tasselGroup,strands};
 }

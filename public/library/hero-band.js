@@ -1,3 +1,4 @@
+import {longTassel} from './tassel-model.js';
 import {drapeBand} from './hero-drape.js';
 import * as T from '../vendor/three/build/three.module.js';
 
@@ -24,6 +25,11 @@ function strip(parent,name,bindings,start,end,offset,material){
     frames.forEach(({point,side,normal},i)=>{
       for(const [j,x] of [start,end].entries()){
         v.copy(point).addScaledVector(side,x).addScaledVector(normal,offset);
+        if(offset){
+          const outer=Math.max(Math.abs(start),Math.abs(end));
+          const inset=outer-Math.abs(x);
+          v.addScaledVector(side,Math.sign(x)*inset*(1-1/Math.max(.01,side.length())));
+        }
         attr.setXYZ(i*2+j,v.x,v.y,v.z);
       }
     });
@@ -55,9 +61,9 @@ export function buildHeroBand(options={}){
   strip(group,'织带',bindings,-w/2,w/2,0,cloth);
   const inner=w*(.5-p.heroEdge);
   if(p.heroEdge)for(const s of [-1,1])strip(group,'包边',bindings,s*inner,s*w/2,.001,red);
-  const large=p.heroPattern==='double'?2:1,small=large+1,rows=p.heroPattern==='four'?2:1;
+  const large=p.heroPattern==='double'?2:1,small=large+1,rows=p.heroPattern==='large'?0:p.heroPattern==='four'?2:1;
   const size=inner*1.87,a=size/large,b=size/small;
-  const margin=.093,length=curve.getLength()-2*margin,count=Math.floor(length/(a+rows*b+(1+rows)*p.heroGap));
+  const margin=.066,length=curve.getLength()-2*margin,count=Math.floor(length/(a+rows*b+(1+rows)*p.heroGap));
   const spacing=(length/count-a-rows*b)/(1+rows);
   const disk=new T.LatheGeometry([[0,-.09],[.92,-.09],[1,-.03],[1,.055],[.91,.13],[.57,.17],[0,.19]].map(v=>new T.Vector2(...v)),24);
   function row(distance,n,diameter){
@@ -76,14 +82,32 @@ export function buildHeroBand(options={}){
   }
   const knot=new T.Group();knot.name='胯侧绑点';group.add(knot);
   const tie=p.heroEdge?red:cloth;
-  for(let i=-2;i<=2;i++){
-    const loop=mesh(knot,'缠线',new T.TorusGeometry(.012,.0027,7,22),tie);
-    loop.position.y=.004*i;loop.rotation.x=Math.PI/2;
-  }
-  mesh(knot,'结芯',new T.SphereGeometry(.012,14,10),tie);
+  mesh(knot,'结芯',new T.SphereGeometry(.006,12,8),tie);
+  const piping=p.heroEdge?mesh(group,'接缝包边',new T.CylinderGeometry(w*p.heroEdge*.5,w*p.heroEdge*.5,1,10),red):null;
   const drop=new T.Group(),up=new V(0,1,0);
   function refresh(){
     const frames=Array.from({length:samples+1},(_,i)=>clothSolve.frame(i/samples));
+    // Both ends lie against one short shared seam. The inside corner is
+    // above the suspension point, and the two outer corners meet below it.
+    const joint=clothSolve.joint.clone();
+    const n=frames[3].normal.clone().add(frames[samples-3].normal).normalize();
+    const seam=up.clone().projectOnPlane(n).normalize().multiplyScalar(w*1.08);
+    joint.addScaledVector(seam,-.34).addScaledVector(n,.009);
+    const across=frames[5].side.dot(seam)>0?1:-1;
+    if(piping){
+      piping.position.copy(joint).addScaledVector(seam,.5).addScaledVector(n,.001);
+      piping.scale.y=seam.length();
+      piping.quaternion.setFromUnitVectors(up,seam.clone().normalize());
+    }
+    for(const i of [0,samples]){
+      const end=frames[i?i-5:5];
+      for(let j=0;j<5;j++){
+        const f=frames[i?i-j:j],s=j/5;
+        f.point.copy(joint).addScaledVector(seam,.5).lerp(end.point,s);
+        f.side.copy(seam).multiplyScalar(across/w).lerp(end.side,s);
+        f.normal.copy(n).lerp(end.normal,s).normalize();
+      }
+    }
     const arc=[0];
     for(let i=1;i<frames.length;i++)arc.push(arc[i-1]+frames[i].point.distanceTo(frames[i-1].point));
     let k=1;
@@ -92,15 +116,17 @@ export function buildHeroBand(options={}){
       const distance=u*arc.at(-1);
       while(k<samples&&arc[k]<distance)k++;
       const f=(distance-arc[k-1])/Math.max(1e-8,arc[k]-arc[k-1]);
-      const {point,side,normal}=clothSolve.frame((k-1+f)/samples);
+      const a=frames[k-1],b=frames[k];
+      const point=a.point.clone().lerp(b.point,f),side=a.side.clone().lerp(b.side,f);
+      const normal=a.normal.clone().lerp(b.normal,f).normalize();
       shell.position.copy(point).addScaledVector(side,x).addScaledVector(normal,.004);
       shell.quaternion.setFromUnitVectors(up,normal);
     }
-    knot.position.copy(clothSolve.joint);
+    knot.position.copy(joint);
     drop.position.copy(knot.position);
   }
   refresh();
-  group.userData.fit=model=>{drop.rotation.z=-sign*clothSolve.fit(model);refresh();};
+  group.userData.fit=(model,outer)=>{drop.rotation.z=-sign*clothSolve.fit(model,outer);refresh();};
   function advanceBand(dt,turn=0,reset=false){
     const changed=clothSolve.advance(dt,turn,reset);
     if(changed)refresh();
@@ -114,15 +140,17 @@ export function buildHeroBand(options={}){
   if(beads)for(const [y,r,m] of [[.025,.012,pearl],[.065,.03,mat('#e16927',.28)],[.104,.012,pearl]]){
     mesh(drop,'坠珠',new T.SphereGeometry(r,20,12),m).position.y=-y;
   }
-  const fringe=new T.Group();fringe.name='穗束';drop.add(fringe);fringe.position.y=-neck;
-  if(p.heroFringe==='on'){
-    mesh(fringe,'束头',new T.SphereGeometry(.021,18,12),silk).position.y=-.02;
-    mesh(fringe,'绕线',new T.CylinderGeometry(.017,.018,.036,20),silk).position.y=-.045;
-    for(let i=0;i<44;i++){
-      const angle=i*2.4,r=Math.sqrt((i+.5)/44),x=Math.cos(angle)*r,z=Math.sin(angle)*r;
-      const path=new T.CatmullRomCurve3([new V(.014*x,-.058,.014*z),new V(.029*x,-.06-p.heroLength*.17,.029*z),new V(.032*x,-.06-p.heroLength*(.98+.02*Math.sin(i)),.032*z)]);
-      mesh(fringe,'穗丝',new T.TubeGeometry(path,7,.0055,6),silk);
-    }
+  const tuft=p.heroFringe==='on'?longTassel(p.heroLength,p.heroSilk,p.heroSpread,p.heroSwing):null;
+  const fringe=tuft?.group||new T.Group();fringe.name='穗束';drop.add(fringe);fringe.position.y=-neck;
+  const local=new T.Matrix4(),back=new T.Matrix4(),world=new V();
+  function slide(point,u){
+    world.copy(point);world.y-=.061;
+    world.applyMatrix4(local);
+    const limit=clothSolve.skirtLimit(world.y)+.015+.013*p.heroSpread*u;
+    if(-sign*world.x>=limit)return;
+    world.x=-sign*limit;
+    point.copy(world).applyMatrix4(back);
+    point.y+=.061;
   }
   let velocity=0,tail=0,spin=0,lateral=0;
   const clamp=T.MathUtils.clamp;
@@ -132,6 +160,7 @@ export function buildHeroBand(options={}){
     if(reset){
       velocity=tail=spin=lateral=drop.rotation.x=fringe.rotation.x=0;
       drop.rotation.z=-sign*minimum;
+      tuft?.tick(0,0,true);
       return true;
     }
     const duration=clamp(dt,0,.067),h=duration/8;
@@ -153,7 +182,12 @@ export function buildHeroBand(options={}){
       fringe.rotation.x=clamp(fringe.rotation.x+h*tail,-.35,.35);
     }
     drop.rotation.z=-sign*angle;
-    return moved||Math.abs(velocity)+Math.abs(tail)+Math.abs(lateral)+Math.abs(spin)+Math.abs(drop.rotation.x)+Math.abs(fringe.rotation.x)>.001;
+    if(tuft){
+      drop.updateMatrix();fringe.updateMatrix();
+      local.multiplyMatrices(drop.matrix,fringe.matrix);
+      back.copy(local).invert();
+    }
+    return tuft?.tick(duration,turn,false,slide)||moved||Math.abs(velocity)+Math.abs(tail)+Math.abs(lateral)+Math.abs(spin)+Math.abs(drop.rotation.x)+Math.abs(fringe.rotation.x)>.001;
   };
   return group;
 }

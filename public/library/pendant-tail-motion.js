@@ -8,7 +8,7 @@ const clamp=T.MathUtils.clamp;
 // All particles are solved in torso coordinates. Only the knot at the
 // diamond is pinned. Moving the parent therefore transfers motion through
 // the links instead of rotating the entire decoration.
-export function tailMotion(rig,scale,{root,frame,profile,onChest=false}={}){
+export function tailMotion(rig,scale,{root,frame,profile,onChest=false,swing=1}={}){
   const matrix=new T.Matrix4(),inverse=new T.Matrix4(),last=new T.Matrix4();
   const delta=v3(),tmp=v3(),point=v3(),q=new T.Quaternion();
   const chains=rig.layout.branches.map((branch,b)=>{
@@ -69,7 +69,7 @@ export function tailMotion(rig,scale,{root,frame,profile,onChest=false}={}){
     if(changed||outer?.moving||Math.abs(turn)>.00001)quiet=0;
     if(quiet>.16)return false;
     last.copy(matrix);
-    const target=reset?0:clamp(turn/dt,-9,9);
+    const target=reset?0:clamp(turn*swing/dt,-9,9);
     acc+=Math.min(dt,.08);
     let motion=0;
     while(acc>=H-1e-9){

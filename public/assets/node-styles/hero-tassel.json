@@ -1,0 +1,13 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "hero-tassel",
+  "label": "束头长穗",
+  "model": "hero_tassel",
+  "generator": "public/library/tassel-page.js:buildTuft",
+  "parameters": {
+    "length": 0.44,
+    "spread": 1,
+    "color": "#c5122e",
+    "swing": 1
+  }
+}
