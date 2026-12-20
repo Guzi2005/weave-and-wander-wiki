@@ -2331,3 +2331,41 @@ body {
 #view dd:has(.archive-badge){ min-width:0; overflow-wrap:anywhere; }
 #view a.archive-badge:hover, #view .archive-permalink:hover .archive-badge { filter:saturate(1.55) brightness(.96); }
 #view .archive-only { margin-block:.55rem 1rem; }
+
+/* 色相按规范分组，明度和饱和度由稳定编号选择。 */
+.archive-badge {
+  --archive-h:calc(var(--archive-base,152) + var(--archive-shift,0));
+  background-color:hsl(var(--archive-h) var(--archive-tint,45% 90%));
+  color:hsl(var(--archive-h) 59% 21%);
+}
+.archive-hue-167{--archive-base:167}
+.archive-hue-192{--archive-base:192}
+.archive-hue-214{--archive-base:214}
+.archive-hue-265{--archive-base:265}
+.archive-hue-322{--archive-base:322}
+.archive-hue-288{--archive-base:288}
+.archive-hue-32{--archive-base:32}
+.archive-hue-46{--archive-base:46}
+.archive-hue-9{--archive-base:9}
+.archive-hue-48{--archive-base:48}
+.archive-hue-195{--archive-base:195}
+.archive-hue-145{--archive-base:145}
+.archive-hue-186{--archive-base:186}
+.archive-hue-350{--archive-base:350}
+.archive-hue-331{--archive-base:331}
+.archive-hue-49{--archive-base:49}
+.archive-hue-130{--archive-base:130}
+.archive-hue-22{--archive-base:22}
+.archive-hue-355{--archive-base:355}
+.archive-hue-255{--archive-base:255}
+.archive-hue-180{--archive-base:180}
+.archive-hue-152{--archive-base:152}
+.archive-tone-0{--archive-shift:-8;--archive-tint:39% 88%}
+.archive-tone-1{--archive-shift:-6;--archive-tint:46% 93%}
+.archive-tone-2{--archive-shift:-4;--archive-tint:53% 92%}
+.archive-tone-3{--archive-shift:-2;--archive-tint:45% 91%}
+.archive-tone-4{--archive-shift:0;--archive-tint:52% 90%}
+.archive-tone-5{--archive-shift:2;--archive-tint:44% 89%}
+.archive-tone-6{--archive-shift:4;--archive-tint:51% 88%}
+.archive-tone-7{--archive-shift:6;--archive-tint:43% 93%}
+.archive-tone-8{--archive-shift:8;--archive-tint:50% 92%}

@@ -6,13 +6,12 @@ const hues={GBT3304:167,GBT2260:192,M49:214,WD:265,ISO6393:322,GLOT:288,AAT:32,O
 export function codeColor(code,standard){
   const kind=standard||code.split('-').find(s=>/^(GBT\d+|M49|WD|ISO6393|GLOT|AAT|OCM|DPLACE|ISBN1[03]|DNS)$/.test(s))||code.split('-')[1];
   let seed=0;
-  for(const c of code)seed=(seed*31+c.charCodeAt(0))>>>0;
-  const hue=(hues[kind]??152)+seed%17-8;
-  return 'background-color:hsl('+hue+' '+(39+seed%15)+'% '+(88+seed%6)+'%);color:hsl('+hue+' 59% 21%)';
+  for(const c of code)seed=(Math.imul(seed^c.charCodeAt(0),16777619))>>>0;
+  return 'archive-hue-'+(hues[kind]??152)+' archive-tone-'+(((seed^(seed>>>16))>>>0)%9);
 }
 export function badgeHTML(code){
   if(!/^WW-[A-Z0-9]+(-[A-Z0-9]+)*$/.test(code))return '';
-  return '<bdi class="archive-badge" style="'+codeColor(code)+'">'+code+'</bdi>';
+  return '<bdi class="archive-badge '+codeColor(code)+'">'+code+'</bdi>';
 }
 export function decorateArchive(view,href){
   const row=authority(href.split('?')[0]);
@@ -47,6 +46,6 @@ export function decorateArchive(view,href){
     if(!ref)continue;
     const standard=({GB:'GBT3304',GBalpha:'GBT3304',Wikidata:'WD',ISO:'ISO6393',Glottolog:'GLOT'})[ref.system]||ref.system;
     a.classList.add('archive-badge');
-    a.style.cssText=codeColor(ref.value,standard);
+    a.classList.add(...codeColor(ref.value,standard).split(' '));
   }
 }

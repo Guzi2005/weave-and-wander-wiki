@@ -28,5 +28,7 @@ test('色差稳定，标准优先，拒绝非法标记',()=>{
   const code='WW-ETH-GBT3304-02-MG';
   assert.equal(codeColor(code),codeColor(code,'GBT3304'));
   assert.notEqual(codeColor(code),codeColor('WW-ETH-GBT3304-01-HA'));
+  assert.match(badgeHTML(code),/archive-hue-167 archive-tone-\d/);
+  assert.doesNotMatch(badgeHTML(code),/style=/);
   assert.equal(badgeHTML('<script>'),'');
 });
