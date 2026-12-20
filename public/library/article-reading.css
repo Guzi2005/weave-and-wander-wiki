@@ -72,3 +72,14 @@
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
+
+.entry-example {
+  margin: 1rem 0;
+  padding: .9rem 1.15rem;
+  background: #efefef;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  line-height: 1.8;
+}
+.entry-example > strong { margin-inline-end: 1em; color: #50575b; }

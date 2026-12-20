@@ -622,7 +622,7 @@ img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightn
 .gb-standard header span{font-size:.85rem;color:#596e70}
 .gb-standard header button{margin-left:auto;background:#d9ebe4;border:0;color:#135e58;padding:.35rem .7rem;cursor:pointer}
 .gb-standard input{box-sizing:border-box;width:100%;padding:.55rem;font:inherit}
-.gb-list{position:relative;overflow:auto;max-height:65vh;scrollbar-width:thin}
+.gb-list{position:relative;overflow:auto;max-height:65vh}
 .gb-list a:not([hidden]){display:grid;grid-template-columns:3rem 3rem auto;align-items:center;gap:.3rem;padding:.36rem .5rem;text-decoration:none}
 .gb-list code{text-align:center;line-height:1.65}
 .gb-list a:any-link{color:#194b54}

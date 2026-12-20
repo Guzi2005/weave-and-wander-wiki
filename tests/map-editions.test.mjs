@@ -69,7 +69,7 @@ test('十一国区划目录、边界和 GREG 历史分布图对应，保留混�
     }
     const view=mapEditions(key).distribution;
     assert.equal(view.book.url,ethnic.source.url);
-    assert.equal(view.label,'历史分布（GREG，1960年代初）');
+    assert.equal(view.label,'历史分布（GREG，1960s初）');
     assert.ok(mapVersionSection(country,code,String).includes('#/asset/'+view.book.id));
   }
   assert.ok((await load('latvia-ethnography')).features.some(f=>f.properties.name.includes('、')));

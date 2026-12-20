@@ -2,7 +2,7 @@ import catalog from './greg-groups.json' with {type:'json'};
 
 export const hasGreg=code=>Object.hasOwn(catalog.countries,code);
 export const gregRegion=id=>/^world-\d{3}$/.test(id)&&hasGreg(id.slice(6));
-export const gregLabel='历史分布（GREG，1960年代初）';
+export const gregLabel='历史分布（GREG，1960s初）';
 
 // G1ID/G2ID/G3ID share one namespace. Neither country nor list position
 // participates in colour assignment. Keep adjacent IDs far apart in hue.
