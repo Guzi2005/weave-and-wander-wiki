@@ -94,8 +94,9 @@ function sync(name,rows,current=read(name)){
   const existing=new Map(),empty=[];
   for(const row of current){
     if(row.编号){
-      if(existing.has(row.编号))throw Error('重复编号 '+row.编号);
-      existing.set(row.编号,row);
+      const currentCode=primaryCode(row.编号);
+      if(existing.has(currentCode))throw Error('重复编号 '+row.编号);
+      existing.set(currentCode,row);
     }else if(Object.entries(row).every(([k,v])=>k==='record_id'||v==null||v===''||Array.isArray(v)&&!v.length))empty.push(row);
     else if(first(row[title])&&rows.some(x=>x[title]===first(row[title])))throw Error('请先核对未编号同名记录 '+first(row[title]));
   }
@@ -209,7 +210,7 @@ for(const entry of entries){
 }
 console.log('分流',objects.length,patterns.length,pictures.length);
 sync('展品',objects);
-const bookIds=index(books,'编号');
+const bookIds=index(books.map(row=>({...row,编号:primaryCode(first(row.编号))})),'编号');
 for(const row of [...pictures,...patterns]){
   const id=bookIds.get(primaryCode(row.来源编号));
   if(id)row.关联图书=refs([id]);

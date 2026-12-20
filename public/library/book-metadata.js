@@ -1,3 +1,5 @@
+import sources from './book-isbn-sources.json' with {type:'json'};
+import {canonicalBookId} from './book-identifiers.js';
 // 书名、责任说明、出版发行和载体形态按固定次序展示，原始著录不改写。
 const titleFields=['中文书名','外文书名','副标题'];
 const publicationFields=['版次','出版地','出版社','出版年','出版日期','出版项','ISBN','书号','统一书号','丛书','册次','页数','开本','装帧','语言'];
@@ -97,6 +99,7 @@ export function bookMetadata(record,entry={}){
   if(!facts.has('出版社'))addFact('出版社',primary?.publisher);
   if(!facts.has('出版年')&&!facts.has('出版日期'))addFact('出版年',source.year||primary?.year);
   if(!facts.has('ISBN'))for(const isbn of primary?.isbn||[])addFact('ISBN',isbn);
+  if(!facts.has('ISBN'))addFact('ISBN',sources[canonicalBookId(record.id)]?.isbn||'');
   if(!facts.has('版次')&&!primary?.scan)addFact('版次',primary?.statement);
   // 年、月和日来自不同来源时，保留同一日期中最精确的记录。
   for(const date of facts.get('出版日期')?.keys()||[]){

@@ -1,3 +1,4 @@
+import isbnSources from './book-isbn-sources.json' with {type:'json'};
 import {flowerEditors} from './flower-page.js';
 import {heroEditor} from './hero-page.js';
 import {aduEditor} from './adu-page.js';
@@ -416,6 +417,13 @@ export function createAssetPreview(data,options={}){
       const text=Array.isArray(value)
         ? value.map(name=>credited.has(name)?institutionReference(credited.get(name),'',true):`<span class="ap-book-credit">${escape(name)}</span>`).join('；')
         : escape(value);
+      const ref=label==='ISBN'&&isbnSources[canonicalBookId(item.id)];
+      if(ref){
+        const numbers=value.split(' / ').map(number=>number.replace(/[-\s]/g,'')===ref.isbn
+          ? `<a href="${escape(ref.url)}" target="_blank" rel="noreferrer" title="核对书号来源">${escape(number)}</a>`
+          : escape(number));
+        return `<dt>${ref.print?'ISBN（纸本）':'ISBN'}</dt><dd>${numbers.join(' / ')}</dd>`;
+      }
       return `<dt>${escape(label)}</dt><dd>${text}</dd>`;
     };
     const rows=main.map(row),detailRows=print.map(row);
