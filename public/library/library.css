@@ -1275,3 +1275,17 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .flower-planes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;text-align:center;font-size:11px}
 .flower-desk .flower-planes canvas{touch-action:none;border:1px solid var(--line);box-sizing:border-box}
 .flower-desk .flower-planes div:not(:first-child) canvas{cursor:move}
+
+/* 条目中的书影和票图保持原比例，题名、年份在图下对齐。 */
+.region-entry-grid>a.region-entry-card[data-publication]{
+  justify-content:flex-start;align-items:center;gap:.16rem;padding:.45rem;
+  text-align:center;line-height:1.42;font-size:.9rem;background:transparent;border-color:transparent
+}
+.region-entry-grid>a.region-entry-card[data-publication]:is(:hover,:focus-visible){background:var(--paper-deep)}
+.region-entry-grid>a.region-entry-card[data-publication] img{
+  width:100%;height:10.5rem;object-fit:contain;object-position:center bottom;margin-bottom:.35rem;aspect-ratio:auto
+}
+.region-entry-grid>a.region-entry-card[data-publication] small{font-size:.78rem;line-height:1.25}
+.region-entry-grid:has(>[data-publication]):not(:has(>a:not([data-publication]))){
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr))
+}

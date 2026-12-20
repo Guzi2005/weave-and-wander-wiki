@@ -4,7 +4,7 @@ import {arrowFor,subordinate} from './relation-art.js';
 
 export const defaultForces={center:1,repel:1,link:1,distance:1};
 // Scale the visual footprint before collision detection and fitting.
-const sizes={ensemble:1.58,component:1.05,style:1.07,book:1.1,pattern:1.04,
+const sizes={ensemble:1.58,component:1.05,style:1.07,book:1.1,stamp:1.1,stampSeries:1.1,pattern:1.04,
   image:.96,category:.76,topic:.8,institutions:.88,websites:.88};
 const factor=n=>sizes[n.kind]??(n.art==='model'?1.18:1);
 
@@ -755,7 +755,7 @@ const sectorColors={
   '采用':'#8871ae','参考':'#be8748','题材':'#bc6681','民族':'#ae6385','地域':'#508fa5',
   '来源地域':'#508fa5','来源机构':'#967846','来源站点':'#967846','资料来源':'#967846',
   ensemble:'#498e7d',component:'#7f9953',style:'#8871ae',pattern:'#bc6681',
-  image:'#be8748',region:'#508fa5',ethnic:'#ae6385',book:'#967846',directory:'#7389ae'
+  image:'#be8748',region:'#508fa5',ethnic:'#ae6385',book:'#967846',stamp:'#986347',stampSeries:'#986347',directory:'#7389ae'
 };
 export function sectorColor({label,members}){
   const key=label||members[0]?.kind||'directory';

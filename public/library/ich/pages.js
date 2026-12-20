@@ -260,10 +260,10 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
       const {project,groups,garments,plates}=match;
       const cards=[...groups,...garments,...plates].map(row=>{
         const stamp=plates.includes(row);
-        const caption=stamp?row.date.slice(0,4)+' · '+row.value:groups.includes(row)?'邮票系列':'服饰';
+        const caption=stamp?row.date.slice(0,4):groups.includes(row)?'邮票系列':'服饰';
         return el('a',{href:row.href},[
           el('img',{src:row.cover||plates[0].cover,loading:'lazy',alt:''}),
-          el('span',{},[el('small',{text:caption}),row.title])
+          el('span',{},[groups.includes(row)?'《'+row.title+'》':row.title,el('small',{text:caption})])
         ]);
       });
       page.append(el('section',{'data-ai-section':'ich-'+entry.id+':stamp-links'},[

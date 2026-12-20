@@ -237,7 +237,7 @@ export const directoryClothing=featured.map(id=>clothing.find(d=>d.id===id));
 
 export function regionalStamps(id){
   const local=stamps.filter(s=>s.depicts===id||s.ethnic===id||s.area?.some(code=>id==='world-'+(code.startsWith('by')?'112':'643')+'-'+code));
-  const groups=series.filter(g=>id===g.region).map(g=>({...g,category:'邮票系列',cover:stamps.find(s=>s.group===g).cover}));
+  const groups=series.filter(g=>id===g.region).map(g=>({...g,publication:'stamp',category:'邮票系列',cover:stamps.find(s=>s.group===g).cover}));
   const dresses=clothing.filter(d=>d.parent?d.examples.every(s=>local.includes(s)):d.examples[0].group.region===id);
-  return [...groups,...dresses.map(d=>({...d,category:'服饰类别'})),...local.map(s=>({...s,category:'邮票 · '+s.value}))];
+  return [...groups,...dresses.map(d=>({...d,category:'服饰类别'})),...local.map(s=>({...s,publication:'stamp',year:s.date.slice(0,4)}))];
 }

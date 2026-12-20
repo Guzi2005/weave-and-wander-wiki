@@ -120,7 +120,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   toggle.title='地图设置';
   toggle.setAttribute('aria-label',toggle.title);
   const menuIcon=document.createElement('img');
-  menuIcon.src=new URL('./icons/tabler/menu-2.svg',import.meta.url).href;
+  menuIcon.src='/library/icons/tabler/menu-2.svg';
   menuIcon.alt='';menuIcon.width=menuIcon.height=20;
   toggle.append(menuIcon);
   const panel=document.createElement('div');
@@ -486,7 +486,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   function zoomButton(icon,title,action){
     const control=button(tools,'',title,action);
     const image=document.createElement('img');
-    image.src=new URL('./icons/tabler/zoom-'+icon+'.svg',import.meta.url).href;
+    image.src='/library/icons/tabler/zoom-'+icon+'.svg';
     image.alt='';image.width=image.height=19;
     control.append(image);
   }

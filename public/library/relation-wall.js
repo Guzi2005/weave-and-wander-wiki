@@ -411,7 +411,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     b.style.width=b.style.height=n.r*2+'px';
     if(!reuse){
       if(round&&(n.kind==='style'||n.art==='style'))b.classList.add('style-disc');
-      const exempt=n.kind==='book'||n.kind==='books'||['model','logo'].includes(n.art);
+      const exempt=['book','books','stamp','stampSeries'].includes(n.kind)||['model','logo'].includes(n.art);
       const fallback=()=>{
         n.icon=true;
         const icon=document.createElement('img');

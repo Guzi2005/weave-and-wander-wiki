@@ -191,6 +191,8 @@ test('未加载非遗名录时，邮票仍能按编目关系双向检索',async(
   for(const g of series)pair(g.href,topic);
   for(const s of stamps){
     pair(s.href,s.group.href);
+    assert.equal(graph.get(s.href).cover,s.cover);
+    assert.ok(graph.get(s.group.href).cover);
     if(s.ethnic)pair(s.href,'#/ethnic/'+s.ethnic);
     if(s.depicts)pair(s.href,'#/region/'+s.depicts);
     for(const area of s.area||[])pair(s.href,'#/region/world-'+(area.startsWith('by')?'112':'643')+'/adm1/'+area);
@@ -236,4 +238,14 @@ test('香港婚俗选录三枚中式单票与十元小型张，邮折原文按�
     assert.deepEqual(d.examples,[rows[0],sheet]);
     assert.ok(render(sheet.href).includes(d.href));
   }
+});
+
+test('条目中的书影和邮票各自保留完整图像及年份',async()=>{
+  const {regionCardGrid,recordCard}=await import('../public/library/region-entry-cards.js');
+  const rows=regionalStamps('ethnic-02');
+  const book=recordCard({id:'WW-BIB-DEMO',title:'图录',source:{year:'2024'},media:[{path:'a.pdf',role:'source'},{path:'cover.webp'}]});
+  const html=regionCardGrid([...rows,book],new Set([rows[0].cover,book.cover]));
+  assert.match(html,/data-publication="stamp".*?<small>1999<\/small>/);
+  assert.match(html,/data-publication="book".*?cover.webp.*?《图录》.*?<small>2024<\/small>/);
+  assert.doesNotMatch(html,/a\.pdf/);
 });

@@ -1,3 +1,5 @@
+import {isBookRecord} from './book-subjects.js';
+import {bookLinkTitle} from './book-link-title.js';
 import {recordHref,geography} from './geography.js';
 import {catalogText} from './catalog-type.js';
 import {plateImage} from './plate-figure.js';
@@ -6,20 +8,31 @@ export const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<
 
 export function recordCard(record){
   const file=plateImage(record);
-  return {title:record.title, href:recordHref(record.id), names:record.names,
-    category:geography(record.id)?.label||record.category, cover:file?.path && /\.(?:png|webp|jpe?g|avif|gif|svg)(?:[?#]|$)/i.test(file.path)?file.path:null};
+  const book=isBookRecord(record);
+  const image=/\.(?:png|webp|jpe?g|avif|gif|svg)(?:[?#]|$)/i;
+  const cover=book?[record._previewCover,record.thumbnail,...(record.media||[]).map(m=>m.path)].find(path=>image.test(path))
+    :image.test(file?.path)?file.path:null;
+  return {title:book?bookLinkTitle(record.title):record.title,publication:book?'book':null,year:book?record.source?.year:null, href:recordHref(record.id), names:record.names,
+    category:geography(record.id)?.label||record.category,cover};
 }
 
 export function regionCardGrid(items,usedImages=new Set()){
   const seen=new Set();
   const cards=[];
-  for(const {title,href,category,cover,names} of items){
+  for(const {title,href,category,cover,names,publication,year} of items){
     if(!href?.startsWith('#/') || seen.has(href))continue;
     seen.add(href);
     let image='';
-    if(cover && !usedImages.has(cover)){
-      usedImages.add(cover);
+    if(cover && (publication||!usedImages.has(cover))){
+      if(!publication)usedImages.add(cover);
       image='<img src="'+esc(cover)+'" alt="" loading="lazy" decoding="async">';
+    }
+    if(publication){
+      const series=publication==='stamp'&&category==='邮票系列';
+      const caption=series?category:String(year||'').match(/^\d{4}/)?.[0];
+      const name=series?'《'+title+'》':title;
+      cards.push(`<a class="region-entry-card" data-publication="${esc(publication)}" href="${esc(href)}">${image}<span>${catalogText(name,names)}</span>${caption?'<small>'+esc(caption)+'</small>':''}</a>`);
+      continue;
     }
     cards.push('<a class="region-entry-card" href="'+esc(href)+'">'+image+'<span>'+catalogText(title,names)+'</span>'+(category?'<small>'+esc(category)+'</small>':'')+'</a>');
   }

@@ -45,7 +45,7 @@ export function ethnicResearchHTML(id,data,resources,existing=new Set()){
     const photo=branch&&branch.collection===r.collection_id;
     if(!photo&&!tagged(r)&&!(book&&(bookSubjectIds(r).includes(id)||r.source?.branchHref===href)))continue;
     const cover=r._previewCover||r.thumbnail||data.assets?.[r.id]?.cover||r.media?.[0]?.path;
-    add(book?'books':photo?'photos':'objects',{title:book?bookLinkTitle(r.title):r.title,cover,href:'#/asset/'+encodeURIComponent(r.id)});
+    add(book?'books':photo?'photos':'objects',{title:book?bookLinkTitle(r.title):r.title,publication:book?'book':null,year:book?r.source?.year:null,cover,href:'#/asset/'+encodeURIComponent(r.id)});
   }
   for(const r of [...resources,...techniques.map(t=>({...t,kind:'techniques'}))]){
     if(tagged(r))add(r.kind,{title:r.title,href:researchEntryHref(r),cover:r.cover||r.logo||r.images?.[0]?.path});

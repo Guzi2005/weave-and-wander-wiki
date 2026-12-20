@@ -247,6 +247,8 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   }
   for(const stamp of stamps){
     add(stamp.href,stamp.title,'stamp');
+    nodes.get(stamp.href).cover=stamp.cover;
+    nodes.get(stamp.group.href).cover??=stamp.cover;
     connect(stamp.href,stamp.group.href,'所属系列','系列邮票');
     if(stamp.ethnic){
       const people=tagHref(stamp.ethnic);
