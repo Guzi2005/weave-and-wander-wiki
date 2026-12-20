@@ -1,3 +1,4 @@
+import {distributionInfo} from './map-information.js';
 import {decorateArchive} from './archive-badge.js';
 import {divisionLayout} from './division-entry.js';
 import {chinaDivisions,chinaDivision} from './china-prefectures.js';
@@ -142,10 +143,10 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
       const {mountAtlasMap}=await import('./atlas-map-view.js');
       if(destroyed||revision!==selectionRevision)return;
       const ethnic=knowledge?.ethnicMap.get(current);
-      const cities=ethnicBranches.find(b=>b.id===current)?.cities;
+      const branch=ethnicBranches.find(b=>b.id===current),cities=branch?.cities;
       const group=current==='ethnic-ainu'?18:ethnicGregId(ethnic?.name);
       const map=await mountAtlasMap(slot,{
-        country,cover:true,distributionRegions:cities||ethnic?.distribution.map(edge=>edge.region),
+        country,cover:true,distribution:distributionInfo(ethnic,branch),distributionRegions:cities||ethnic?.distribution.map(edge=>edge.region),
         distributionGroup:group,cityProvince:(cities?cities[0].slice(0,2)+'0000':undefined),
         lithuaniaLayer:query.get('layer')||(country==='lithuania'?'ethnic':''),
         onCountry:(_,layer)=>{

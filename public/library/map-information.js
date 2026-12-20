@@ -37,12 +37,39 @@ export function layerSource(country,key,view,outline=false){
   if(country==='china'&&key==='ethnic')return ['本站整理','#/regions','按地域条目归并行政单元'];
   return outline?natural:baseSources[country]||natural;
 }
-export function updateMapInfo(host,[name,url,note]){
+export function distributionInfo(ethnic,branch){
+  if(branch?.cities&&branch.projects)return {
+    title:'市级非遗记录（国家级非遗名录）',
+    sources:branch.projects.map(([id,county])=>['花瑶挑花（'+county+'）','#/research/techniques/china/'+id])
+  };
+  if(!ethnic)return;
+  const shortNames=new Map([
+    ['国家民族事务委员会','国家民委'],
+    ['黑龙江省人民政府（来源：省民宗委）','黑龙江省民宗委']
+  ]);
+  const refs=ethnic.fieldSources.distribution.map(id=>ethnic.sources.find(s=>s.id===id)).filter(Boolean);
+  const names=[...new Set(refs.map(s=>shortNames.get(s.publisher)||s.publisher||s.title))];
+  return {
+    title:names.length?'省级分布（'+names.join('、')+'）':'省级分布',
+    sources:refs.map(s=>[s.title,s.url,s.published])
+  };
+}
+export function updateMapInfo(host,[name,url,note],distribution){
   host.querySelector(':scope > .map-information')?.remove();
   const caption=document.createElement('figcaption');
   const a=document.createElement('a');
   a.href=url;a.textContent=name;
   if(url.startsWith('https:')){a.target='_blank';a.rel='noreferrer';}
+  if(distribution?.sources.length){
+    caption.append(distribution.title,' ');
+    for(const [title,href,date] of distribution.sources){
+      const link=document.createElement('a');
+      link.href=href;link.textContent=title;
+      if(href.startsWith('https:')){link.target='_blank';link.rel='noreferrer';}
+      caption.append(link,date?' '+date:'',document.createElement('br'));
+    }
+    caption.append('行政区划底图 ');
+  }
   caption.append(a);
   if(note)caption.append(' · '+note);
   host.append(caption);

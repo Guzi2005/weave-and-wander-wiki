@@ -63,7 +63,7 @@ function svgNode(tag,attributes={}){
   return node;
 }
 
-export async function mountAtlasMap(host,{palettePreview=false,footer,credits,cover=false,country='',region='',focusRegion=false,lithuaniaLayer='',distributionRegions,distributionGroup,cityProvince,onCountry,onRegion}={}){
+export async function mountAtlasMap(host,{palettePreview=false,footer,credits,cover=false,country='',region='',focusRegion=false,lithuaniaLayer='',distributionRegions,distributionGroup,distribution,cityProvince,onCountry,onRegion}={}){
   const recorded=distributionRegions&&new Set(distributionRegions);
   const single=distributionGroup!=null;
   if(recorded||single)lithuaniaLayer=single&&(!recorded||lithuaniaLayer!=='admin')?'distribution':'admin';
@@ -251,13 +251,13 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       gregRegion(country)?{}:{admin:country==='japan'?'都道府县':country==='ukraine'?'一级区划':adminByKey[country].type};
     const views=recorded||single?{
       ...(single?{distribution:'历史分布（GREG）'}:{}),
-      ...(recorded?{admin:cityProvince?'市级非遗记录（本站）':'省级分布记录（本站）'}:{})
+      ...(recorded?{admin:distribution?.title||(cityProvince?'市级非遗记录':'省级分布')}:{})
     }:{...base,...mapEditions(country)};
     const active=theme||(country==='lithuania'?ltLayer:chinaEthno?'ethnic':'admin');
     if(cover&&host.dataset.activeLayer!==active){
       const info=layerSource(country,active,views[active],outline);
       const credits=host.closest('.rm-article')?.querySelector('.region-map-sources');
-      updateMapInfo(host,active==='distribution'&&single?['GREG','#/asset/WW-BIB-GREG-2010','历史族群分布 · 2010']:info);
+      updateMapInfo(host,active==='distribution'&&single?['GREG','#/asset/WW-BIB-GREG-2010','历史族群分布 · 2010']:info,active==='admin'?distribution:null);
       if(credits)host.querySelector('.map-information figcaption').append(credits);
       host.dataset.activeLayer=active;
       host.dataset.mapSource=mapSourceId(country,active);
