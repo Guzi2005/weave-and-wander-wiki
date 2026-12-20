@@ -68,8 +68,8 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
             ${actions.slice(1).map(([k,v])=>button(k,v,v)).join('')}
           </div>
           <div class="rb-scroll">
+            <div class="rb-samples rb-basics" role="group" aria-label="基础">${samples(basics)}</div>
             <div class="rb-samples">${samples(bands)}</div>
-            <div class="rb-samples rb-basics">${samples(basics)}</div>
           </div>
         </section>
         <section data-panel="3" role="tabpanel" hidden>
@@ -107,6 +107,9 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     length.value=recipe.length/10;
     width.value=ribbonHeight(recipe)/10;
   }
+  function layerCount(state){
+    q('.rb-count').textContent='已选 '+state.selected.length+' / '+state.recipe.rows.length;
+  }
   function controls(){
     if(!q('[data-panel="1"]').hidden)for(const b of root.querySelectorAll('[data-surface] span')){
       const surface=b.parentElement.dataset.surface;
@@ -117,7 +120,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     for(const b of root.querySelectorAll('[data-fill]'))b.setAttribute('aria-pressed',String(recipe.fill===b.dataset.fill));
     control('undo').disabled=!past.length;
     control('redo').disabled=!future.length;
-    q('.rb-count').textContent='已选 '+selected.length+' / '+recipe.rows.length;
+    layerCount(read());
     for(const el of root.querySelectorAll('[data-ink]')){
       const k=+el.dataset.ink;
       el.value=colorsAt(recipe,index)[k];
@@ -138,9 +141,9 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     }
   }
   // Repeat across the entire layer row at fixed height, without cropping its selvedges.
-  const layerSample=i=>{
-    const id=recipe.rows[i],span=Math.max(1,Math.round(stack.clientWidth*bandFor(id).height/34));
-    return sample(id,colorsAt(recipe,i),false,span);
+  const layerSample=(i,p=recipe)=>{
+    const id=p.rows[i],span=Math.max(1,Math.round(stack.clientWidth*bandFor(id).height/34));
+    return sample(id,colorsAt(p,i),false,span);
   };
   function update(reset=false){
     syncSize();
@@ -177,9 +180,9 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     refreshSamples();
     if(stackWidth!==stack.clientWidth){
       stackWidth=stack.clientWidth;
-      for(const [i,row] of [...stack.children].entries())row.querySelector('img').outerHTML=layerSample(i);
+      for(const [i,row] of [...stack.querySelectorAll('[data-layer-id]')].entries())row.querySelector('img').outerHTML=layerSample(i);
     }
-    reveal();
+    if(!drag)reveal();
   });
   resize.observe(stack);resize.observe(catalog);
   signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
@@ -277,34 +280,53 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   let drag=null,skipClick=false;
   const work=q('.rb-work');
   function clearDrop(){
-    stage.insertion(null);
+    stage.preview(null);
+    if(drag?.moved){syncSize();layerCount(read());}
     stack.style.paddingBottom='';
     for(const row of stack.children){
       row.style.transform='';
       row.style.visibility='';
+      row.classList.remove('rb-unselected');
     }
+    drag?.slotPreview?.remove();
     drag?.ghost?.remove();
     drag?.source?.classList.remove('is-dragging');
   }
   function endDrag(commit){
     if(!drag)return;
-    const {moved,from,to,id,pointer,group}=drag;
+    const {moved,to,pointer,group,draft}=drag;
     clearDrop();drag=null;
     if(work.hasPointerCapture(pointer))work.releasePointerCapture(pointer);
     if(!moved)return;
     skipClick=true;
     setTimeout(()=>skipClick=false,0);
     if(!commit||to==null||group.every((i,j)=>i===to+j)&&group.length)return;
-    try{
-      if(from==null)apply(insertRow(recipe,to,id).recipe,[to],true);
-      else apply(moveGroup(recipe,group,to),group.map((_,i)=>to+i));
-    }catch(err){message(err.message,true)}
+    if(draft)apply(draft.recipe,draft.selected,draft.reset);
   }
   function reserve(to){
-    const step=drag.step;
+    if(drag.slot===to)return;
+    drag.slot=to;
+    const {step,group,id}=drag;
+    drag.draft=to==null?null:group.length
+      ?{recipe:moveGroup(recipe,group,to),selected:group.map((_,i)=>to+i),reset:false}
+      :{recipe:insertRow(recipe,to,id).recipe,selected:[to],reset:true};
+    stage.preview(drag.draft);
+    layerCount(drag.draft??read());
+    width.value=ribbonHeight(drag.draft?.recipe??recipe)/10;
+    drag.slotPreview?.remove();
+    if(drag.draft){
+      const slot=document.createElement('div');
+      slot.className='rb-slot';
+      slot.style.top=to*step+'px';
+      const next=drag.draft.recipe;
+      slot.innerHTML=drag.draft.selected.map(i=>`<div>${caption(next.rows[i])}${layerSample(i,next)}</div>`).join('');
+      drag.slotPreview=slot;
+      stack.append(slot);
+    }
     stack.style.paddingBottom=drag.from==null&&to!=null?step+'px':'';
-    for(const [i,row] of [...stack.children].entries()){
+    for(const [i,row] of [...stack.querySelectorAll('[data-layer-id]')].entries()){
       const hidden=drag.group.includes(i)&&to!=null;
+      row.classList.toggle('rb-unselected',to!=null);
       row.style.visibility=hidden?'hidden':'';
       let slot=i;
       if(to!=null){
@@ -346,7 +368,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
         const rect=drag.source.getBoundingClientRect();
         const ghost=document.createElement('div');
         ghost.className='rb-ghost';
-        ghost.innerHTML=drag.group.length?drag.group.map(i=>layerSample(i)).join(''):sample(drag.id);
+        ghost.innerHTML=drag.group.length?drag.group.map(i=>layerSample(i)).join(''):layerSample(0,{rows:[drag.id]});
         ghost.style.height='auto';
         ghost.style.width=stack.clientWidth+'px';
         drag.grabX=(drag.x-rect.left)/rect.width*stack.clientWidth;
@@ -360,14 +382,14 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     if(x>=board.left&&x<=board.right&&y>=board.top&&y<=board.bottom){
       drag.to=stage.insertion(drag,y);
     }else if(drag.source&&x>=rect.left-6&&x<=rect.right+6&&y>=rect.top-10&&y<=rect.bottom+12){
-      stage.insertion(null);
       if(y<rect.top+12)stack.scrollTop-=6;
       if(y>rect.bottom-12)stack.scrollTop+=6;
       const center=y-rect.top+stack.scrollTop-drag.lead*drag.step+(drag.from==null?0:(.5-drag.grab)*34);
       drag.to=Math.max(0,Math.min(count,drag.from==null?Math.round(center/drag.step):Math.floor(center/drag.step)));
     }else{
-      stage.insertion(null);drag.to=null;
+      drag.to=null;
     }
+    if(drag.ghost)drag.ghost.hidden=drag.to!=null;
     reserve(drag.to);
   },{signal});
   window.addEventListener('pointerup',e=>{

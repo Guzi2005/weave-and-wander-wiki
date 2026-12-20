@@ -59,12 +59,12 @@
 .rb-direction{grid-template-columns:1fr 1fr;padding:0 10px 8px}
 .rb-scroll{grid-row:3;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
 .rb-samples,.rb-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;touch-action:pan-y}
-.rb-basics{margin-top:4px}
+.rb-basics{margin-bottom:4px;touch-action:none}
 .xp[data-app=ribbon] .rb-work :is(.rb-samples,.rb-stack) button{display:block;position:relative;width:100%;min-width:0;min-height:0;border:0;padding:0;touch-action:inherit;cursor:grab}
 .rb-work :is(.rb-samples,.rb-stack) img{display:block;width:100%;height:auto;pointer-events:none}
-.rb-work :is(.rb-samples,.rb-stack) button span{position:absolute;top:50%;left:0;transform:translateY(-50%);display:grid;place-items:center;min-width:32px;height:min(100%,24px);font:12px/1 var(--rb-font);background:white;color:var(--ink);pointer-events:none}
-.xp[data-app=ribbon] .rb-work :is(.rb-samples,.rb-stack) button span[data-number]{font:14px/1 var(--mono)}
-.rb-work :is(.rb-samples,.rb-stack) button[aria-pressed=true] span{color:white;background:#111}
+.rb-work :is(.rb-samples,.rb-stack) button span,.rb-work .rb-slot span{position:absolute;top:50%;left:0;transform:translateY(-50%);display:grid;place-items:center;min-width:32px;height:min(100%,24px);font:12px/1 var(--rb-font);background:white;color:var(--ink);pointer-events:none}
+.xp[data-app=ribbon] .rb-work :is(.rb-samples,.rb-stack) button span[data-number],.rb-work .rb-slot span[data-number]{font:14px/1 var(--mono)}
+.rb-work :is(.rb-samples,.rb-stack) button[aria-pressed=true]:not(.rb-unselected) span,.rb-work .rb-slot span{color:white;background:#111}
 .rb-work :is(.rb-samples,.rb-stack) button:hover span{opacity:0}
 .rb-work :is(.rb-samples,.rb-stack) button:hover{outline:1px solid var(--ink);outline-offset:-1px}
 .rb-work :is(.rb-samples,.rb-stack) button:focus-visible{outline:2px solid black;outline-offset:-2px}
@@ -77,8 +77,10 @@
 .rb-stack button{transition:transform .14s ease-out}
 .rb-work .rb-stack img{height:34px}
 .rb-ghost{position:fixed;top:0;left:0;z-index:30;pointer-events:none;padding:0;background:white;box-shadow:0 3px 10px #0002}
-.rb-ghost img{width:100%;height:34px;display:block;object-fit:cover;object-position:left}
-.rb-ghost img+img{margin-top:4px}
+.rb-slot{position:absolute;left:0;right:0;pointer-events:none;z-index:1}
+.rb-ghost img,.rb-slot img{width:100%;height:34px;display:block}
+.rb-slot>div{position:relative}
+.rb-ghost img+img,.rb-slot>div+div{margin-top:4px}
 .rb-work:has(.rb-ghost){cursor:grabbing}
 .rb-samples button.is-dragging{opacity:.4}
 .rb-surface,.rb-paint{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}

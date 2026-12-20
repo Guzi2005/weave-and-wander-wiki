@@ -18,9 +18,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   const font=()=>style.fontFamily||'sans-serif';
   const paths=new Map([...bands,...basics].map(b=>[b.id,new Path2D(b.path)]));
   const tiles=new Map();
-  let sort=null;
-  const positions=new Map();
-  const motion=matchMedia('(prefers-reduced-motion: no-preference)');
+  let preview=null;
   let zoom=0,auto=true,dx=0,dy=0,slackX=0,slackY=0,raf=0,view,drag;
   function repeat(b,s,i,ink,bg,cross){
     const size=cross?pixelSize*2:clamp(Math.ceil(s*2),2,20);
@@ -72,7 +70,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   }
   function paint(){
     raf=0;
-    const {recipe,selected}=read(),{length,rows}=recipe,height=ribbonHeight(recipe),natural=ribbonNaturalHeight(recipe),ratio=height/natural;
+    const {recipe,selected}=preview??read(),{length,rows}=recipe,height=ribbonHeight(recipe),natural=ribbonNaturalHeight(recipe),ratio=height/natural;
     for(const i of tiles.keys())if(i>=rows.length)tiles.delete(i);
     const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(3,Math.max(2,devicePixelRatio));
     if(!w||!h)return;
@@ -80,14 +78,20 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     ctx.scale(r,r);
     const fit=Math.min((w-32)/length,Math.max(1,h-86)/height);
     // Keep the design legible even for very long belts. Full extent is always available.
-    const scale=zoom||Math.max(auto&&length>2*w?Math.min(1.4,(h-86)/height):0,.00001,fit);
+    const reset=preview?.reset;
+    const scale=(!reset&&zoom)||Math.max((reset||auto)&&length>2*w?Math.min(1.4,(h-86)/height):0,.00001,fit);
     const width=length*scale,tall=height*scale;
     const limX=Math.max(0,(width-w)/2+16,(w-width)/2-16,slackX);
     const limY=Math.max(0,(tall-h)/2+43,(h-tall)/2-43,slackY);
-    if(auto&&!zoom){dx=Math.max(0,(width-w)/2+16);dy=Math.max(0,(tall-h)/2+43);}
-    dx=clamp(dx,-limX,limX);dy=clamp(dy,-limY,limY);
-    const left=(w-width)/2+dx,top=(h-tall)/2+dy;
-    view={left,top,w,h,scale,fit,width,tall};
+    const align=reset||(auto&&!zoom);
+    const xOffset=align?Math.max(0,(width-w)/2+16):clamp(dx,-limX,limX);
+    const yOffset=align?Math.max(0,(tall-h)/2+43):clamp(dy,-limY,limY);
+    const left=(w-width)/2+xOffset,top=(h-tall)/2+yOffset;
+    // Hit-test the original rows throughout the gesture, even as the new design changes scale.
+    if(!preview){
+      dx=xOffset;dy=yOffset;
+      view={left,top,w,h,scale,fit,width,tall};
+    }
     const x0=Math.max(left,0),x1=Math.min(w,left+width);
     const tick=[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000].find(n=>n*scale>=55)||1000000;
     const base=Math.max(34,top-10),end=Math.min(h-6,top+tall+25);
@@ -122,38 +126,11 @@ export function ribbonStage(canvas,read,select,signal,onResize){
         ctx.beginPath();ctx.moveTo(x0-4,mid);ctx.lineTo(x0-11,mid-5);ctx.lineTo(x0-11,mid+5);ctx.fill();
       }
     }
-    const order=rows.map((id,i)=>({id,i}));
-    if(sort){
-      for(const i of [...sort.group].reverse())order.splice(i,1);
-      order.splice(sort.to,0,...sort.items.map(item=>({...item,gap:true})));
-    }
     let y=top;
-    for(const {i,id,gap} of order){
+    for(const [i,id] of rows.entries()){
       const rowHeight=bandFor(id).height*ratio*scale;
-      if(gap){
-        ctx.save();ctx.fillStyle=color('indigo');ctx.globalAlpha=.13;
-        ctx.fillRect(x0,y,x1-x0,rowHeight);
-        ctx.restore();
-      }else{
-        const previous=positions.get(i)??y;
-        const moving=sort&&motion.matches&&Math.abs(previous-y)>.5;
-        const at=moving?previous+(y-previous)*.32:y;
-        positions.set(i,at);
-        strip(id,at,rowHeight,i,!sort&&selected.includes(i));
-        if(moving)draw();
-      }
+      strip(id,y,rowHeight,i,selected.includes(i));
       y+=rowHeight;
-    }
-    if(sort?.floating){
-      let at=sort.y;
-      ctx.save();ctx.globalAlpha=.9;
-      for(const {i,id} of sort.items){
-        const height=bandFor(id).height*ratio*scale;
-        strip(id,at,height,i,false);
-        at+=height;
-      }
-      ctx.strokeStyle=color('indigo');ctx.strokeRect(x0,sort.y,x1-x0,at-sort.y);
-      ctx.restore();
     }
     ctx.restore();
     ctx.strokeStyle=color('indigo');ctx.fillStyle=color('indigo');
@@ -186,7 +163,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   }
   canvas.addEventListener('wheel',e=>{
     e.preventDefault();
-    if(drag||sort)return;
+    if(drag||preview)return;
     magnify(Math.exp(-clamp(e.deltaY,-120,120)*.003),e.offsetX,e.offsetY);
   },{signal,passive:false});
   canvas.addEventListener('pointerdown',e=>{
@@ -304,11 +281,10 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     }
   }
   function insertion(item,clientY){
-    if(!item||!view){sort=null;draw();return}
+    if(!view)return;
     const {recipe}=read(),factor=view.tall/ribbonNaturalHeight(recipe);
     const size=bandFor(item.id).height*factor;
     const group=item.group;
-    const items=group.length?group.map(i=>({i,id:recipe.rows[i]})):[{id:item.id}];
     const lead=group.filter(i=>i<item.from).reduce((sum,i)=>sum+bandFor(recipe.rows[i]).height*factor,0);
     const y=clientY-canvas.getBoundingClientRect().top-(item.offset??size/2)-lead;
     let to=0,top=view.top;
@@ -319,8 +295,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
       if(y+(item.offset==null?size/2:0)<top+h/2)break;
       top+=h;to++;
     }
-    sort={items,group,to,y,floating:item.offset!=null};
-    draw();return to;
+    return to;
   }
-  return {draw,magnify,rowAt,insertion,fit(){auto=false;zoom=dx=dy=slackX=slackY=0;draw()}};
+  return {draw,magnify,rowAt,insertion,preview(next){preview=next;draw()},fit(){auto=false;zoom=dx=dy=slackX=slackY=0;draw()}};
 }
