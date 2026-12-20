@@ -1,6 +1,7 @@
 import {belarusAlbum} from './belarus-plates.js';
 import {wordGloss} from './word-gloss.js';
 import {regionCover} from './region-cover.js';
+import atlasNames from './atlas-names.json' with {type:'json'};
 import countryNames from './country-names.json' with {type:'json'};
 import {overviewColor} from './atlas-colors.js';
 import {japanMap,mapVersionSection} from './map-editions.js';
@@ -161,6 +162,23 @@ function countryTitleNames(row){
     '<div>'+english+(english?' · ':'')+'<abbr title="ISO 3166-1 alpha-3">'+esc(abbr)+'</abbr></div></div>';
 }
 
+const divisionLanguages={BG:'bg',BY:'be',EE:'et',FI:'fi',FR:'fr',DE:'de',IE:'ga',LV:'lv',MN:'mn',PL:'pl',RU:'ru',UA:'uk',GB:'en',US:'en',AU:'en'};
+function divisionNames({id,nameEn}){
+  const iso=id.slice(0,2);
+  const language=id==='FI-01'?'sv':divisionLanguages[iso];
+  const local={[language]:atlasNames.native[id]||nameEn,...atlasNames.alternate[id]};
+  if(iso==='IE')local.en=nameEn;
+  const seen=new Set();
+  const labels=[];
+  for(const [lang,name] of Object.entries(local)){
+    if(!name||seen.has(name))continue;
+    seen.add(name);
+    const text=nameEn&&name!==nameEn?wordGloss(name,nameEn,lang):esc(name);
+    labels.push('<div><bdi lang="'+lang+'">'+text+'</bdi></div>');
+  }
+  return '<div class="country-names">'+labels.join('')+'</div>';
+}
+
 const continentOrder=['非洲','美洲','亚洲','欧洲','大洋洲','南极洲'];
 const compareContinents=(a,b)=>continentOrder.indexOf(a)-continentOrder.indexOf(b);
 
@@ -210,9 +228,9 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
       const href=divisionHref(countryCode,division);
       const local=records.filter(r=>belongsTo(r,href)).map(recordCard);
       local.push(...regionalStamps(id));
-      return breadcrumbHTML(['地图','#/atlas'],[country.name,'#/region/world-'+countryCode],division.name)+
-        `<h1>${esc(division.name)}</h1><p lang="en">${esc(division.nameEn)}</p>
-        <dl class="ich-facts" aria-label="元数据"><dt>区域类型</dt><dd>${divisionType(country,division)}</dd><dt>${division.id==='AU-JBT'?'站内代码':'区划代码'}</dt><dd>${esc(division.id)}</dd><dt>档案编号</dt><dd>WW-GEO-${countryCode}-ADM1-${esc(division.id)}</dd></dl>`+
+      return regionCover(country.key,esc(division.name),divisionNames(division),esc(division.id))+
+        breadcrumbHTML(['地图','#/atlas'],[country.name,'#/region/world-'+countryCode],division.name)+
+        `<dl class="ich-facts" aria-label="元数据"><dt>区域类型</dt><dd>${divisionType(country,division)}</dd><dt>${division.id==='AU-JBT'?'站内代码':'区划代码'}</dt><dd>${esc(division.id)}</dd><dt>档案编号</dt><dd>WW-GEO-${countryCode}-ADM1-${esc(division.id)}</dd></dl>`+
         (local.length?regionSection(id,'local-entries','本地区收录条目',regionCardGrid(local)):'');
     }
   }

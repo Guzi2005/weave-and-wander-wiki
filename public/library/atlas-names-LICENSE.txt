@@ -1,5 +1,6 @@
-Subdivision names in atlas-names.json include data from Unicode CLDR 47.
+Subdivision names in atlas-names.json include data from Unicode CLDR 47 and 48.
 https://github.com/unicode-org/cldr/tree/release-47/common/subdivisions
+https://github.com/unicode-org/cldr/tree/release-48/common/subdivisions
 
 UNICODE LICENSE V3
 

@@ -102,3 +102,5 @@
 .av-surface .av-divisions .av-face[data-locality]{
   filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #a54413);
 }
+
+.region-cover .av-divisions:not([data-layer]) .av-face[data-division].av-home-region{stroke:#174f49;stroke-width:2;vector-effect:non-scaling-stroke}
