@@ -6,6 +6,8 @@ import {buildPageCatalog} from '../public/library/admin-page-model.js';
 import {withResearchPresets} from '../public/library/research-presets.js';
 import {isBookRecord} from '../public/library/book-subjects.js';
 
+import {authorities,relatedAuthorities} from '../public/library/authority.js';
+import {researchCode} from '../public/library/research-routes.js';
 import {websiteCode} from '../public/library/website-code.js';
 
 import {patternCode} from '../public/library/pattern-code.js';
@@ -34,13 +36,13 @@ if(!parentField||parentField.multiple||parentField.bidirectional||parentField.li
 const text=name=>({name,type:'text'});
 const link=name=>({name:'关联'+name,type:'link',link_table:tables[name],multiple:true});
 const schema={
-  纹样:[],影像资料:[],
+  规范档案:[],纹样:[],影像资料:[],
   站点:['编号','网址','简介','标志链接','Wiki链接','运营机构'],
   展览:['展览链接','主视觉链接','Wiki链接','主办机构','地点','简介',link('站点')],
   展品:['Wiki链接','图片链接','品类','出处','来源编号','地域','图版',link('站点')]
 };
-const titles={纹样:'纹样名',影像资料:'资料名',站点:'站点名',展览:'展览名',展品:'展品名'};
-const bootstrap=await (await fetch('http://127.0.0.1:4327/api/library/bootstrap')).json();
+const titles={规范档案:'名称',纹样:'纹样名',影像资料:'资料名',站点:'站点名',展览:'展览名',展品:'展品名'};
+const bootstrap=await (await fetch(new URL('/api/library/bootstrap',process.env.WIKI_LOCAL_URL||'http://127.0.0.1:4327'))).json();
 const resources=withResearchPresets(bootstrap.data.researchResources);
 const records=new Map(bootstrap.data.records.map(r=>[r.id,r]));
 const catalog=buildPageCatalog(bootstrap,bootstrap.data.researchResources);
@@ -53,8 +55,10 @@ const first=x=>Array.isArray(x)?x[0]:x;
 const index=(rows,key)=>new Map(rows.map(x=>[first(x[key]),x.record_id]).filter(([k])=>k));
 const orgs=read('机构'),books=read('图书');
 const orgIds=index(orgs,'编号'),orgNames=index(orgs,'机构名'),bookNames=index(books,'图书名');
-for(const r of resources.filter(x=>x.kind==='institutions')){
-  if(orgNames.has(r.title))orgIds.set(r.id,orgNames.get(r.title));
+const institutions=new Map(resources.filter(x=>x.kind==='institutions').map(r=>[r.id,r]));
+for(const r of institutions.values()){
+  const id=orgIds.get(researchCode(r))||orgNames.get(r.title);
+  if(id)orgIds.set(r.id,id);
 }
 const refs=ids=>[...new Set(ids.filter(Boolean))].map(id=>({id}));
 const asset=path=>path?.startsWith('/')&&!path.startsWith('//')?root+path.slice(1):undefined;
@@ -91,18 +95,27 @@ function sync(name,rows,current=read(name)){
   if(new Set(rows.map(x=>x.编号)).size!==rows.length)throw Error('本地编号重复');
   const create=[],updates={};
   for(const row of rows){
-    const old=existing.get(row.编号)||empty.shift();
+    const legacy=name==='展览'&&shows.find(r=>researchCode(r)===row.编号)?.id;
+    const old=existing.get(row.编号)||(legacy&&existing.get(legacy))||empty.shift();
     const changed={};
     for(const [k,v] of Object.entries(row)){
       if(!v||Array.isArray(v)&&!v.length)continue;
       const prev=old?.[k];
+      // 保留人工提供的站外原图地址。
+      if(k==='标志链接'&&prev&&!prev.includes(root))continue;
+      if(find(k)?.type==='select'){
+        const values=[v].flat(),prior=prev?[prev].flat():[];
+        if(values.every(x=>prior.includes(x)))continue;
+        changed[k]=find(k).multiple?[...new Set([...prior,...values])]:values;
+        continue;
+      }
       // 飞书网址字段回读为 Markdown 链接。
       if(prev==='['+v+']('+v+')')continue;
       if(k==='缩略图'){if(!prev?.length)changed[k]=v;continue}
       if(k===parentField.name){
         if(!prev?.length)changed[k]=v;
         else if(prev[0].id!==v[0].id)throw Error('已有不同父记录 '+row.编号);
-      }else if(k.startsWith('关联')){
+      }else if(k.startsWith('关联')&&find(k)?.type==='link'){
         const merged=refs([...(prev||[]),...v].map(x=>x.id));
         if(merged.length!==(prev||[]).length)changed[k]=merged;
       }else if(k==='开展'||k==='闭展'){
@@ -136,6 +149,11 @@ function sync(name,rows,current=read(name)){
   }
   return after;
 }
+if(tables.规范档案)sync('规范档案',authorities.map(a=>({
+  编号:a.code,名称:a.name,类别:a.kind,原编号:a.legacy,Wiki链接:root+a.href,永久链接:root+'#/id/'+a.code,
+  上级:authorities.find(p=>p.id===a.parent)?.code,关联:relatedAuthorities(a).map(r=>r.code).join('；'),
+  外部标识:a.refs.map(r=>r.label+' '+r.value+'（'+r.relation+'）').join('\n'),依据:a.refs.map(r=>r.url).join('\n')
+})));
 const wiki=r=>root+'#/research/'+r.kind+'/entries/'+encodeURIComponent(r.id);
 const orgLinks=r=>refs([orgNames.get(r.host),...(r.relatedResources||[]).map(id=>orgIds.get(id))]);
 const saved=sync('站点',sites.map(r=>({编号:websiteCode(r.id),站点名:r.title,网址:r.url,简介:r.summary,标志链接:asset(r.logo||r.cover),Wiki链接:wiki(r),运营机构:r.host,关联机构:orgLinks(r)})));
@@ -143,7 +161,7 @@ for(const site of sites){
   const x=saved.find(row=>row.编号===websiteCode(site.id));
   if(x)siteIds.set(site.id,x.record_id);
 }
-sync('展览',shows.map(r=>({编号:r.id,展览名:r.title,展览类型:[r.online?'线上展':'特展'],展览链接:r.url,主视觉链接:asset(r.cover),Wiki链接:wiki(r),
+sync('展览',shows.map(r=>({编号:researchCode(r),展览名:r.title,展览类型:[r.online?'线上展':'特展'],展览链接:r.url,主视觉链接:asset(r.cover),Wiki链接:wiki(r),
   主办机构:r.host,地点:r.place,开展:r.startDate,闭展:r.endDate,简介:r.summary||r.articleBlocks?.find(x=>x.text)?.text,
   关联机构:orgLinks(r),关联站点:refs((r.relatedResources||[]).map(id=>siteIds.get(id)))})));
 const describe=({r,row})=>{
@@ -163,7 +181,9 @@ for(const d of patternDirectories){
 for(const entry of entries){
   const {r}=entry, item=describe(entry),old=byCode.get(r.id);
   if((r.museumObject&&r.source?.author&&r.source?.url)||r.id==='WW-LIMIS-ZM-E-1819'){
-    objects.push({...item,收藏机构:r.source.author,馆藏号:r.museumObject?.accession||r.source.section,数字化优先级:old?.数字化优先级||'高'});
+    const org=institutions.get(r.source.site_id);
+    objects.push({...item,来源编号:org?researchCode(org):item.来源编号,收藏机构:old?.收藏机构||org?.title,
+      馆藏号:r.museumObject?.accession||r.source.section});
     continue;
   }
   const {展品名,展品链接,关联图书,关联机构,...common}=item;
