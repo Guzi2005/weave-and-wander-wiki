@@ -1,3 +1,4 @@
+import {stitchSwatch} from './stitch.js';
 import {colorsAt,bands,basics,bandFor,ribbonHeight,ribbonNaturalHeight,resizeRibbon,maxLength,patternScale} from './model.js';
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -21,16 +22,48 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   const positions=new Map();
   const motion=matchMedia('(prefers-reduced-motion: no-preference)');
   let zoom=0,auto=true,dx=0,dy=0,slackX=0,slackY=0,raf=0,view,drag;
-  function repeat(b,s,i,ink,bg){
-    const size=clamp(Math.ceil(s*2),2,20);
+  const swatches=new Map();
+  function swatch(ink,bg){
+    const key=ink+bg;
+    let image=swatches.get(key);
+    if(!image){
+      image=new Image();
+      image.onload=()=>{if(!signal.aborted)draw()};
+      image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(stitchSwatch(ink,bg));
+      if(swatches.size>=32)swatches.delete(swatches.keys().next().value);
+      swatches.set(key,image);
+    }
+    return image.complete&&image.naturalWidth?image:null;
+  }
+  function repeat(b,s,i,ink,bg,cross){
+    const image=cross?swatch(ink,bg):null;
+    const limit=2*Math.floor(Math.sqrt(2000000/(b.width*b.height))/2);
+    const size=image?clamp(2*Math.ceil(s/2),6,Math.min(96,limit)):clamp(Math.ceil(s*2),2,20);
     const old=tiles.get(i);
-    if(old?.size===size&&old.id===b.id&&old.ink===ink&&old.bg===bg)return old;
+    if(old?.size===size&&old.image===image&&old.id===b.id&&old.ink===ink&&old.bg===bg)return old;
     const c=document.createElement('canvas');
     c.width=b.width*size;c.height=b.height*size;
     const g=c.getContext('2d');
-    g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);
-    g.scale(size,size);g.fillStyle=ink;g.fill(paths.get(b.id));
-    const tile={size,id:b.id,ink,bg,pattern:ctx.createPattern(c,'repeat')};
+    if(image){
+      const cell=document.createElement('canvas');
+      cell.width=size;cell.height=size*b.pitch;
+      const brush=cell.getContext('2d');
+      brush.imageSmoothingQuality='high';
+      for(const offset of [0,96]){
+        brush.drawImage(image,offset,0,96,96,0,0,cell.width,cell.height);
+        g.fillStyle=g.createPattern(cell,'repeat');
+        if(!offset)g.fillRect(0,0,c.width,c.height);
+        else{
+          const mask=new Path2D();
+          mask.addPath(paths.get(b.id),new DOMMatrix().scale(size));
+          g.fill(mask);
+        }
+      }
+    }else{
+      g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);
+      g.scale(size,size);g.fillStyle=ink;g.fill(paths.get(b.id));
+    }
+    const tile={size,image,id:b.id,ink,bg,pattern:ctx.createPattern(c,'repeat')};
     tiles.set(i,tile);
     return tile;
   }
@@ -61,6 +94,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   function paint(){
     raf=0;
     const {recipe,selected}=read(),{length,rows}=recipe,height=ribbonHeight(recipe),natural=ribbonNaturalHeight(recipe),ratio=height/natural;
+    for(const i of tiles.keys())if(i>=rows.length)tiles.delete(i);
     const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(3,Math.max(2,devicePixelRatio));
     if(!w||!h)return;
     canvas.width=Math.round(w*r);canvas.height=Math.round(h*r);
@@ -95,7 +129,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     function strip(id,y,rowHeight,i,active){
       if(y+rowHeight<0||y>h)return;
       const b=bandFor(id),[sx,sy]=patternScale(recipe);
-      const tile=repeat(b,scale*r*Math.max(sx,sy),i,...colorsAt(recipe,i));
+      const tile=repeat(b,scale*r*Math.max(sx,sy),i,...colorsAt(recipe,i),recipe.surface==='cross');
       const period=scale*b.width*sx;
       tile.pattern.setTransform(new DOMMatrix().translate(left%period,y).scale(scale*sx/tile.size,scale*sy/tile.size));
       ctx.fillStyle=tile.pattern;
@@ -165,7 +199,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   function magnify(factor,x=view?.w/2,y=view?.h/2){
     if(!view)return;
     const s=view.scale;
-    zoom=clamp(s*factor,Math.max(.00001,view.fit),25);
+    zoom=clamp(s*factor,Math.max(.00001,view.fit),64);
     dx=(dx+view.w/2-x)*zoom/s+x-view.w/2;
     dy=(dy+view.h/2-y)*zoom/s+y-view.h/2;
     draw();
@@ -308,5 +342,5 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     sort={items,group,to,y,floating:item.offset!=null};
     draw();return to;
   }
-  return {draw,magnify,rowAt,insertion,fit(){auto=false;zoom=dx=dy=slackX=slackY=0;draw()}};
+  return {draw,magnify,detail(){if(view)magnify(24/(view.scale*Math.min(...patternScale(read().recipe))))},rowAt,insertion,fit(){auto=false;zoom=dx=dy=slackX=slackY=0;draw()}};
 }

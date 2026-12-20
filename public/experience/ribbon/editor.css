@@ -85,6 +85,8 @@
   .rb-samples{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
+.rb-surface{margin-top:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.xp[data-app=ribbon] .rb-surface button[aria-pressed=true]{background:var(--indigo);color:white}
 .rb-fill{margin-top:6px}
 .rb-stack,.rb-samples{touch-action:none}
 .rb-stack button{transition:transform .14s ease-out}

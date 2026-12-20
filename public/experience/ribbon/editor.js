@@ -39,13 +39,16 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
       <canvas title="Ctrl 增减选择 · Shift 连选 · 拖动条带排序 · 拖动边缘调整尺寸" aria-label="织带预览，拖动边缘调整长宽，拖动条带排序，拖空白处平移"></canvas>
       <div class="rb-viewtools">
         <a href="${ribbonEntry}">白俄罗斯织带</a>
-        <div>${button('out','缩小','−')}${button('fit','显示全部','全览')}${button('in','放大','＋')}</div>
+        <div>${button('out','缩小','−')}${button('fit','显示全部','全览')}${button('in','放大','＋')}${button('detail','放大查看针脚','针脚')}</div>
       </div>
     </div>
     <aside>
       <div class="rb-size">
         <label class="rb-length"><span>长</span><input aria-label="长度（厘米）" type="number" min="0.1" max="${maxLength/10}" step="0.1" inputmode="decimal" required><em>cm</em></label>
         <label class="rb-width"><span>宽</span><input aria-label="宽度（厘米）" type="number" min="0.1" max="${maxLength/10}" step="0.1" inputmode="decimal" required><em>cm</em></label>
+      </div>
+      <div class="rb-mode rb-surface" role="group" aria-label="织带表面">
+        <button data-surface="grid">格子</button><button data-surface="cross">十字绣</button>
       </div>
       <div class="rb-mode rb-fill" role="group" aria-label="纹样排布">
         <button data-fill="fit" title="按带宽等比缩放，沿长度重复">适应</button>
@@ -92,6 +95,8 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     width.value=ribbonHeight(recipe)/10;
   }
   function controls(){
+    control('detail').hidden=recipe.surface!=='cross';
+    for(const b of root.querySelectorAll('[data-surface]'))b.setAttribute('aria-pressed',String((recipe.surface||'grid')===b.dataset.surface));
     for(const b of root.querySelectorAll('[data-fill]'))b.setAttribute('aria-pressed',String(recipe.fill===b.dataset.fill));
     control('undo').disabled=!past.length;
     control('redo').disabled=!future.length;
@@ -341,6 +346,14 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     if(!b||b.disabled)return;
     if(skipClick)return;
     const {rb,choice,layerId,fill}=b.dataset;
+    if(b.dataset.surface){
+      if((recipe.surface||'grid')!==b.dataset.surface){
+        remember(read());
+        recipe=parseRibbon({...recipe,surface:b.dataset.surface});
+        controls();stage.draw();
+      }
+      return;
+    }
     if(fill){
       if(recipe.fill!==fill){remember(read());recipe=withFill(recipe,fill);controls();stage.draw()}
       return;
@@ -383,6 +396,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     if(rb==='undo'||rb==='redo')history(rb==='redo');
     if(rb==='in'||rb==='out')stage.magnify(rb==='in'?1.5:1/1.5);
     if(rb==='fit')stage.fit();
+    if(rb==='detail')stage.detail();
     if(rb==='save')save();
     if(rb==='export')download((saved?.name||'白俄罗斯织带')+'.svg',ribbonSvg(recipe),'image/svg+xml');
   },{signal});

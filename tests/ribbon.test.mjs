@@ -233,3 +233,27 @@ test('织带 · 07–09 旋转回竖图后还原两侧与中央的八个周期',
     assert.equal(actual,expected,'图版第 '+(x+1)+' 行');
   }
 });
+
+test('织带 · 格子兼容旧配方，绣面随拼接、拉伸和抽屉回读保留',()=>{
+  const p=ribbonPreset('06');
+  assert.deepEqual(parseRibbon({...p,surface:'grid'}),p);
+  assert.throws(()=>parseRibbon({...p,surface:'unknown'}));
+  const stitched=withFill(insertRow({...p,surface:'cross'},1,'solid').recipe,'stretch');
+  assert.equal(stitched.surface,'cross');
+  assert.deepEqual(unpackRecipe(packRecipe({name:'绣面',payload:stitched})).payload,stitched);
+  const svg=ribbonSvg(stitched);
+  assert.match(svg,/height="0.5" viewBox="0 0 100 100"/);
+  assert.ok(ribbonSvg({...stitched,length:maxLength}).length<svg.length+100);
+  assert.doesNotMatch(ribbonSvg(p),/linearGradient/);
+});
+
+test('织带 · 导出的十字绣有两道斜线、留白、布孔和经纬明暗',async()=>{
+  const svg=ribbonSvg({...ribbonPreset('check'),length:10,surface:'cross'})
+    .replaceAll('10mm','500px');
+  const data=await sharp(Buffer.from(svg)).removeAlpha().raw().toBuffer();
+  const green=(x,y)=>data[(y*500+x)*3+1];
+  for(const [x,y] of [[12,12],[38,12],[25,25],[12,38],[38,38]])assert.ok(green(x,y)<125);
+  assert.ok(green(25,3)>175);
+  assert.ok(green(300,50)<green(310,60)-40);
+  assert.ok(new Set(Array.from({length:24},(_,y)=>green(310,y))).size>4);
+});

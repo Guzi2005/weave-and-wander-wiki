@@ -1,3 +1,4 @@
+import {stitchDefs} from './stitch.js';
 import {repeats,referenceRepeats} from './repeats.js';
 
 // Coordinates are millimetres. This is a drawing scale, not a measured thread count.
@@ -16,7 +17,7 @@ function tile({id,step,rows}){
     }
   }
   const content=`<path fill="${thread}" d="${path}"/>`;
-  return {id,width,height,path,content};
+  return {id,width,height,path,content,pitch:Math.min(1,step)};
 }
 export const plateBands=repeats.map(tile);
 export const bands=[...plateBands,...referenceRepeats.map(tile)];
@@ -39,6 +40,8 @@ export function parseRibbon(p){
   if(p.width!==undefined&&(!Number.isSafeInteger(p.width)||p.width<1||p.width>maxWidth))
     throw Error('织带宽度须在 1 毫米至 1 千米之间');
   const recipe={schema:p.schema,version:1,length:p.length,rows:[...p.rows]};
+  if(p.surface!==undefined&&!['grid','cross'].includes(p.surface))throw Error('无效的织带表面');
+  if(p.surface==='cross')recipe.surface='cross';
   if(p.width!==undefined)recipe.width=p.width;
   if(p.fill!==undefined){
     if(!['fit','tile','stretch'].includes(p.fill))throw Error('无效的纹样模式');
@@ -138,12 +141,18 @@ export function patternScale(recipe){
 export function ribbonSvg(input,crop=false){
   const p=parseRibbon(input),natural=ribbonNaturalHeight(p),height=ribbonHeight(p),ratio=height/natural;
   const visible=crop?Math.min(p.length,Math.max(96,height*2)):p.length;
-  const defs=new Map();
+  const defs=new Map(),cross=p.surface==='cross';
   let y=0;
   const rows=p.rows.map((id,i)=>{
     const b=bandFor(id),[ink,bg]=colorsAt(p,i);
-    const key='r'+id+(ink===thread?'':ink.slice(1));
-    if(!defs.has(key))defs.set(key,`<pattern id="${key}" patternUnits="userSpaceOnUse" width="${b.width}" height="${b.height}">${b.content.replace(thread,ink)}</pattern>`);
+    const material='m'+ink.slice(1)+bg.slice(1)+(b.pitch===1?'f':'h');
+    const key='r'+id+(cross?material:ink===thread?'':ink.slice(1));
+    if(cross&&!defs.has(material))defs.set(material,stitchDefs(material,ink,bg,b.pitch));
+    if(!defs.has(key)){
+      const fill=cross?'url(#'+material+'x)':ink;
+      const base=cross?`<rect width="${b.width}" height="${b.height}" fill="url(#${material}base)"/>`:'';
+      defs.set(key,`<pattern id="${key}" patternUnits="userSpaceOnUse" width="${b.width}" height="${b.height}">${base}${b.content.replace(thread,fill)}</pattern>`);
+    }
     const [sx,sy]=patternScale(p);
     const transform=sx===1&&sy===1?`translate(0 ${y})`:`translate(0 ${y}) scale(${sx} ${sy})`;
     const size=`width="${p.length/sx}" height="${b.height*ratio/sy}"`;
@@ -151,7 +160,7 @@ export function ribbonSvg(input,crop=false){
     y+=b.height*ratio;
     return strip;
   }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${visible}mm" height="${height}mm" viewBox="0 0 ${visible} ${height}" shape-rendering="crispEdges"><defs>${[...defs.values()].join('')}</defs><rect width="100%" height="100%" fill="${cloth}"/>${rows}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${visible}mm" height="${height}mm" viewBox="0 0 ${visible} ${height}" xmlns:xlink="http://www.w3.org/1999/xlink" shape-rendering="${cross?'auto':'crispEdges'}"><defs>${[...defs.values()].join('')}</defs><rect width="100%" height="100%" fill="${cloth}"/>${rows}</svg>`;
 }
 export const imageUri=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 export function bandImage(id,length){
