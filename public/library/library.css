@@ -1301,5 +1301,10 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .region-entry-grid:has(>[data-publication]):not(:has(>a:not([data-publication]))){
   grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr))
 }
+.region-entry-grid:has(>[data-publication="stamp"]){display:flex;flex-wrap:wrap;align-items:stretch}
+.region-entry-grid:has(>[data-publication="stamp"])>a:not([data-publication="stamp"]){flex:1 1 9rem}
+.region-entry-grid>a.region-entry-card[data-publication="stamp"]{max-width:100%;align-items:stretch}
+.region-entry-grid>a.region-entry-card[data-publication="stamp"] img{width:auto;max-width:100%;align-self:center}
+.region-entry-grid>a.region-entry-card[data-publication="stamp"] span{contain:inline-size}
 .hero-layers{position:relative;min-width:0}
 .hero-layers + .outfit-fields fieldset[hidden]{display:none}
