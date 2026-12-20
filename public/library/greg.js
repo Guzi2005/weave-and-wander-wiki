@@ -2,7 +2,7 @@ import catalog from './greg-groups.json' with {type:'json'};
 
 export const hasGreg=code=>Object.hasOwn(catalog.countries,code);
 export const gregRegion=id=>/^world-\d{3}$/.test(id)&&hasGreg(id.slice(6));
-export const gregLabel='民族分布（GREG）';
+export const gregLabel='历史分布（GREG，1960年代初）';
 
 // G1ID/G2ID/G3ID share one namespace. Neither country nor list position
 // participates in colour assignment. Keep adjacent IDs far apart in hue.
@@ -67,7 +67,12 @@ export function gregDistribution(code,domestic,world){
   return result;
 }
 
-export async function gregRows(code,abroad=false){
+// A single group may be absent from the home country (e.g. GREG 221 in China).
+export function gregGroupAreas(world,groupId){
+  return world.map(([code,rows])=>[code,singleGroupRows(rows,groupId)]).filter(([,rows])=>rows.length);
+}
+export async function gregRows(code,abroad=false,groupId){
+  if(groupId!=null)return gregGroupAreas(await gregRows(abroad?'':code),groupId);
   if(code&&!hasGreg(code))throw Error('未知地区');
   if(code&&abroad){
     const [local,world]=await Promise.all([loadChunk(catalog.countries[code]),gregRows('')]);

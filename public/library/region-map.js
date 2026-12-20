@@ -144,7 +144,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
       if(destroyed||revision!==selectionRevision)return;
       const ethnic=knowledge?.ethnicMap.get(current);
       const branch=ethnicBranches.find(b=>b.id===current),cities=branch?.cities;
-      const group=current==='ethnic-ainu'?18:ethnicGregId(ethnic?.name);
+      const group=current==='ethnic-ainu'?18:current==='ethnic-buryat'?221:ethnicGregId(ethnic?.name);
       const map=await mountAtlasMap(slot,{
         country,cover:true,distribution:distributionInfo(ethnic,branch),distributionRegions:cities||ethnic?.distribution.map(edge=>edge.region),
         distributionGroup:group,cityProvince:(cities?cities[0].slice(0,2)+'0000':undefined),

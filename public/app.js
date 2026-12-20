@@ -1,6 +1,6 @@
 import {decorateArchive} from './library/archive-badge.js';
-import {authority,archiveRoute} from './library/authority.js';
-import {mountAuthority,renderLanguage} from './library/authority-view.js';
+import {authority,archiveRoute,gbPath} from './library/authority.js';
+import {mountAuthority,renderLanguage,renderGbStandard} from './library/authority-view.js';
 import {canonicalBookRoute} from './library/book-identifiers.js';
 import {readNameLines,nameFieldLabel,nameFieldExample} from './library/web-reference.js';
 import './library/control-hint.js';
@@ -628,7 +628,7 @@ async function route() {
   const [pathPart, queryPart] = hash.slice(1).split('?');
   const params = new URLSearchParams(queryPart || '');
 
-  const isReading = (pathPart==='/assets' && params.get('type')==='images' && params.get('topic')==='stamps') || /^\/(?:asset|record|region|ethnic|culture)\/[^/]+/.test(pathPart) || /^\/research\/(?:item\/|[^/]+\/entries\/|techniques\/[^/]+\/)/.test(pathPart);
+  const isReading = pathPart===gbPath || (pathPart==='/assets' && params.get('type')==='images' && params.get('topic')==='stamps') || /^\/(?:asset|record|region|ethnic|culture)\/[^/]+/.test(pathPart) || /^\/research\/(?:item\/|[^/]+\/entries\/|techniques\/[^/]+\/)/.test(pathPart);
   view.classList.toggle('wiki-entry-reading', isReading);
   if (isReading) ensureReadingStyles();
 
@@ -642,6 +642,11 @@ async function route() {
   if(!libraryPath)projectLibrary?.leave();
   const dispatch = async () => {
     const entry=authority('#'+pathPart);
+    if(pathPart===gbPath){
+      setNavCurrent('research');
+      renderGbStandard(view,el,params.get('code'));
+      return;
+    }
     if(entry?.kind==='语言'){
       setNavCurrent('research');
       ensureReadingStyles();

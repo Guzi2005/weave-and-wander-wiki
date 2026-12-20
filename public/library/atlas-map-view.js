@@ -1,5 +1,5 @@
 import {layerSource,updateMapInfo} from './map-information.js';
-import {singleGroupRows,gregRegion,gregRows,gregColor,gregLegend,gregLabel,gregName,gregPaint,hasGreg} from './greg.js';
+import {gregRegion,gregRows,gregColor,gregLegend,gregLabel,gregName,gregPaint,hasGreg} from './greg.js';
 import {adminByKey} from './adm1.js';
 import {mapEditions,resolveMapLayer,mapSourceId} from './map-editions.js';
 import {chinaDivision,chinaChildren,loadChinaChildren} from './china-prefectures.js';
@@ -134,7 +134,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   const boundarySwitch=button(panel,'边界着色','边界着色',()=>setBoundaries(!boundaries));
   boundarySwitch.className='av-boundaries';
   boundarySwitch.setAttribute('role','switch');
-  const abroadSwitch=button(panel,'域外统计','域外统计',toggleAbroad);
+  const abroadSwitch=button(panel,'域外显示','域外显示',toggleAbroad);
   abroadSwitch.setAttribute('role','switch');
   const storageKey='ww.atlas.lettering';
   let preferences;
@@ -170,11 +170,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   }
   applyLabelSettings(false);
   if(!palettePreview){
-    const lab=document.createElement('a');
-    lab.href='/library/atlas-palette.html';
-    lab.target='_blank';lab.rel='noopener';lab.textContent='地图调色台 ↗';
+    const lab=button(panel,'地图调色台 ↗','在新窗口打开地图调色台',()=>window.open('/library/atlas-palette.html','_blank','noopener'));
     lab.className='av-palette-link';
-    panel.append(lab);
   }
   let abroad=false;
   function setAbroad(value){
@@ -207,7 +204,6 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     if(mode!==boundaryMode){
       boundaryMode=mode;
       settings.open=false;
-      setAbroad(false);
       abroadSwitch.hidden=!country||theme!=='distribution';
       applyStyle();
       if(palettePreview)host.dispatchEvent(new CustomEvent('atlas-mode',{detail:labelMode()}));
@@ -250,14 +246,14 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       country==='china'?{admin:'省级区划',ethnic:'民族志区域'}:
       gregRegion(country)?{}:{admin:country==='japan'?'都道府县':country==='ukraine'?'一级区划':adminByKey[country].type};
     const views=recorded||single?{
-      ...(single?{distribution:'历史分布（GREG）'}:{}),
+      ...(single?{distribution:gregLabel}:{}),
       ...(recorded?{admin:distribution?.title||(cityProvince?'市级非遗记录':'省级分布')}:{})
     }:{...base,...mapEditions(country)};
     const active=theme||(country==='lithuania'?ltLayer:chinaEthno?'ethnic':'admin');
     if(cover&&host.dataset.activeLayer!==active){
       const info=layerSource(country,active,views[active],outline);
       const credits=host.closest('.rm-article')?.querySelector('.region-map-sources');
-      updateMapInfo(host,active==='distribution'&&single?['GREG','#/asset/WW-BIB-GREG-2010','历史族群分布 · 2010']:info,active==='admin'?distribution:null);
+      updateMapInfo(host,active==='distribution'&&single?['GREG','#/asset/WW-BIB-GREG-2010','20 世纪 60 年代初的族群分布（论文第 12 页）']:info,active==='admin'?distribution:null);
       if(credits)host.querySelector('.map-information figcaption').append(credits);
       host.dataset.activeLayer=active;
       host.dataset.mapSource=mapSourceId(country,active);
@@ -290,23 +286,24 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
         const legend=document.createElement('div');
         legend.className='av-region-legend';
         const areas=new Map();
+        const byCountry=single&&layer.querySelector('[data-by-country]');
         for(const path of layer.querySelectorAll('[data-groups]')){
-          const ids=path.dataset.groups.split(' ').map(Number);
+          const ids=byCountry?[path.dataset.division]:path.dataset.groups.split(' ').map(Number);
           for(const id of ids){
             if(!areas.has(id))areas.set(id,[]);
             areas.get(id).push(path);
           }
         }
         for(const [id,paths] of areas){
-          const [name,original]=gregName([id],areaCode(country)).split(' · ');
+          const [name,original]=byCountry?[areaName(id),gregName([distributionGroup],areaCode(id))]:gregName([id],areaCode(country)).split(' · ');
           const item=button(legend,name,'聚焦'+name+'分布区',()=>{
             activate(paths.find(path=>path.dataset.groups===String(id))||paths[0],false);
-            label.value=selectedLabel=gregName([id],areaCode(country));
+            label.value=selectedLabel=byCountry?name:gregName([id],areaCode(country));
             focusBounds(paths);
           });
           if(original)item.title=name+' · '+original;
-          item.style.setProperty('--lt-fill',gregColor(id));
-          item.setAttribute('aria-pressed',String(selected?.dataset.groups?.split(' ').includes(String(id))||false));
+          item.style.setProperty('--lt-fill',byCountry?paths[0].style.getPropertyValue('--lt-fill'):gregColor(id));
+          item.setAttribute('aria-pressed',String(byCountry?selected?.dataset.division===id:selected?.dataset.groups?.split(' ').includes(String(id))||false));
         }
         if(legend.childElementCount){
           legendHost.append(legend);
@@ -516,6 +513,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       if(matches?.length)return focusBounds(matches);
     }
     const path=abroad||single&&theme==='distribution'?layer.querySelector('.av-divisions[data-layer="distribution"]'):countryShapes.get(country);
+    if(path&&single&&theme==='distribution'&&!path.querySelector('[data-groups]'))return focusPath(countryShapes.get(country));
     if(path)focusPath(path);
   }
   async function toggleAbroad(){
@@ -526,7 +524,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     label.value='正在载入民族分布…';
     try{
       await drawGreg(country,request);
-      if(request===divisionRequest&&!controller.signal.aborted)focusDistribution();
+      if(!single&&request===divisionRequest&&!controller.signal.aborted)focusDistribution();
     }catch{
       if(request!==divisionRequest||controller.signal.aborted)return;
       setAbroad(!!layer.querySelector('[data-abroad]'));
@@ -535,15 +533,21 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   }
   async function drawGreg(id,request){
     const codeForNames=areaCode(id);
-    const areas=await gregRows(codeForNames,abroad);
+    const areas=await gregRows(codeForNames,abroad,distributionGroup);
     if(request!==divisionRequest||controller.signal.aborted)return;
     const group=svgNode('g',{class:'av-divisions','data-layer':'distribution'});
     if(abroad)group.dataset.abroad='';
     const colors=gregPaint(group,svgNode);
+    const countryColors=new Map();
+    if(single&&areas.length>1){
+      group.dataset.byCountry='';
+      const codes=areas.map(([code])=>code).sort();
+      codes.forEach((code,i)=>countryColors.set(code,gregColor(2000+i)));
+    }
     let start=performance.now();
     for(const [code,rows] of areas){
       const key=areaKey(code);
-      for(const [ids,d] of singleGroupRows(rows,distributionGroup)){
+      for(const [ids,d] of rows){
         if(performance.now()-start>6){
           await new Promise(resolve=>requestAnimationFrame(resolve));
           if(request!==divisionRequest||controller.signal.aborted)return;
@@ -553,7 +557,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
         const path=face(d,name,'greg-'+code+'-'+ids.join('-'),null,group);
         path.dataset.division=key;
         path.dataset.groups=ids.join(' ');
-        path.style.setProperty('--lt-fill',colors.paint(ids));
+        path.style.setProperty('--lt-fill',countryColors.get(code)??colors.paint(ids));
         if(!id)path.removeAttribute('tabindex');
       }
     }
@@ -564,7 +568,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     stripes=colors;
     stripes.resize(box[2]/viewportWidth);
     layer.append(group);
-    if(single&&group.querySelector('[data-groups]'))focusDistribution();
+    if(single&&!areas.length)selectedLabel='GREG 未在'+areaName(id)+'单列此族群';
+    if(single)focusDistribution();
     abroadSwitch.disabled=false;
     renderScope();
     label.value=selectedLabel;
@@ -580,11 +585,11 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     const request=++divisionRequest;
     clearTimeout(regionTimer);
     const keepView=id===country&&nextLayer!==undefined&&!depth&&!abroad;
-    setAbroad(false);
     const editions=mapEditions(id);
     const previous=theme;
     if(!initial)theme=Object.hasOwn(editions,nextLayer)?nextLayer:'';
     const distribution=theme==='distribution';
+    setAbroad(Boolean(id)&&distribution);
     abroadSwitch.disabled=distribution;
     const edition=editions[theme];
     const changingLayer=!distribution&&!previous&&id==='lithuania' && country===id && nextLayer!==undefined && layer.querySelector('.av-divisions[data-layer]');

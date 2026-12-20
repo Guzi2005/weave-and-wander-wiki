@@ -15,7 +15,7 @@ import {ethnicBranches} from './ethnic-branches.js';
 import {liangshanId,localBranches,localityEntries} from './liangshan-regions.js';
 import {worldPeoples} from './world-peoples.js';
 import {costumeLocalities} from './costume-localities.js';
-import {hasGreg} from './greg.js';
+import {hasGreg,gregLabel} from './greg.js';
 
 const continents=['亚洲','欧洲','非洲','美洲','大洋洲','南极洲'];
 const themes={poland,belarus,russia,latvia,ireland};
@@ -99,7 +99,7 @@ export function atlasTree(graph,directory,entry){
     });
     if(hasGreg(code)){
       const map=mapLink(atlas,'distribution');
-      methods.push(branch(key+'-distribution','民族分布（GREG）',[],map));
+      methods.push(branch(key+'-distribution',gregLabel,[],map));
     }
     return place(key,code==='156'?'中国':row.name,code==='156'?'#/regions':href,methods);
   }

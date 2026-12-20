@@ -612,3 +612,20 @@ img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightn
   padding:.5rem 0 .8rem;
   gap:1.1rem;
 }
+
+.gb-standard{margin:2rem auto 4rem;display:grid;grid-template-columns:minmax(0,1fr) 18rem;gap:clamp(2rem,6vw,6rem);line-height:1.8}
+.gb-standard>.rm-article{min-width:0}
+.gb-standard h1 span{display:inline-block;max-width:100%}
+.gb-standard aside{border-left:1px solid #22736638;padding-left:1rem}
+.gb-standard header{display:flex;align-items:center;gap:.7rem;padding-bottom:.65rem;border-bottom:1px solid #22736638}
+.gb-standard header h2{margin:0;font-size:1.15rem}
+.gb-standard header span{font-size:.85rem;color:#596e70}
+.gb-standard header button{margin-left:auto;background:#d9ebe4;border:0;color:#135e58;padding:.35rem .7rem;cursor:pointer}
+.gb-standard input{box-sizing:border-box;width:100%;padding:.55rem;font:inherit}
+.gb-list{position:relative;overflow:auto;max-height:65vh;scrollbar-width:thin}
+.gb-list a:not([hidden]){display:grid;grid-template-columns:3rem 3rem auto;align-items:center;gap:.3rem;padding:.36rem .5rem;text-decoration:none}
+.gb-list code{text-align:center;line-height:1.65}
+.gb-list a:any-link{color:#194b54}
+.gb-list a:hover,.gb-list a:focus-visible{background:#237d7012}
+.gb-list a[aria-current]{background:#cde7de;font-weight:bold}
+@media(max-width:760px){.gb-standard{grid-template-columns:1fr}.gb-standard aside{padding:0;border:0}}

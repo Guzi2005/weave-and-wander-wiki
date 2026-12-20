@@ -23,6 +23,8 @@ test('规范编号与旧地址双向解析，保留查询参数且不猜测冲�
 test('国标与地方支系、族群、语言、工艺、样本独立著录',()=>{
   const national=authorities.filter(r=>r.refs.some(v=>v.system==='GB'));
   assert.equal(national.length,56);
+  for(const row of national)for(const ref of row.refs.slice(0,2))
+    assert.equal(ref.url,'#/research/standards/gbt3304-1991?code='+ref.value);
   assert.equal(new Set(national.map(r=>r.refs[1].value)).size,56);
   assert.equal(authority('WW-ETH-000002').name,'蒙古族');
   assert.deepEqual(authority('ethnic-02').refs.map(r=>r.value),['02','MG','Q41975']);

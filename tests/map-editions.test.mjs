@@ -69,7 +69,7 @@ test('十一国区划目录、边界和 GREG 历史分布图对应，保留混�
     }
     const view=mapEditions(key).distribution;
     assert.equal(view.book.url,ethnic.source.url);
-    assert.equal(view.label,'民族分布（GREG）');
+    assert.equal(view.label,'历史分布（GREG，1960年代初）');
     assert.ok(mapVersionSection(country,code,String).includes('#/asset/'+view.book.id));
   }
   assert.ok((await load('latvia-ethnography')).features.some(f=>f.properties.name.includes('、')));
@@ -203,4 +203,14 @@ test('研究所图集使用图书架的封面与站内条目链接',async()=>{
   assert.ok(html.includes('href="'+entry.relatedLinks[0].href+'"'));
   assert.ok(html.includes('data-cover="'+book.cover+'"'));
   assert.match(html,/class="ap-book-cover"/);
+});
+
+test('单族群只跨境匹配同码，无需在起始国单列',async()=>{
+  const {gregGroupAreas}=await import('../public/library/greg.js');
+  const world=(await Promise.all(['030','151','034'].map(async chunk=>
+    Object.entries(JSON.parse(await readFile(new URL('../public/library/greg/'+chunk+'.json',import.meta.url))))))).flat();
+  assert.deepEqual(gregGroupAreas(world,762).map(([code])=>code),['156']);
+  const groups=gregGroupAreas(world,221);
+  assert.deepEqual(groups.map(([code])=>code).sort(),['496','643']);
+  assert.ok(groups.every(([,rows])=>rows.every(([ids])=>ids.length===1&&ids[0]===221)));
 });

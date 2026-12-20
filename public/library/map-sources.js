@@ -64,7 +64,7 @@ export const mapBooks=[
     cover:'/library/book-covers/greg-2010.webp',coverSource:'https://icr.ethz.ch/data/greg/weidmann10greg.pdf',coverNote:'预印本首页',
     org:'eth-zurich',author:'Nils B. Weidmann；Jan Ketil Rød；Lars-Erik Cederman',year:'2010',url:gregUrl,
     detail:'刊载：Journal of Peace Research，47（4），491–499',
-    intro:'论文介绍 GREG 的地图数字化方法。图斑表达历史图集中的族群分布，混居图斑保留多个群体。本站按国家底图裁切，原图名称与历史分布不能直接用于推断当代人口比例或服饰流行范围。'},
+    intro:'作者在预印本第 12 页说明，原图集的数据采集于 20 世纪 60 年代初。GREG 将聚居地绘成图斑，并保留混居区的多个族群。本站按国家底图裁切，原图名称与历史分布不能直接用于推断当代人口比例或服饰流行范围。'},
   {id:'WW-BIB-SCMZ-2000',title:'四川省志·民族志',language:'zh',lang:'中文',country:'中国',place:'成都',
     author:'四川省地方志编纂委员会',publisher:'四川民族出版社',year:'2000',
     url:'https://search.worldcat.org/title/48368992',cover:'/library/book-covers/scmz.webp',

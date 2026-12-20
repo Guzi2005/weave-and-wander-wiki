@@ -16,16 +16,17 @@ const branchNumbers={
 const groupNumbers={gejia:1,mosuo:2,chuanqing:3};
 const craftNumbers={ribbons:1,'belarus-ribbons':2,knotting:3,'chinese-knotting':4,'yanchuan-buduihua':5};
 const worldNumbers={'ethnic-ainu':57};
-const gbSource='https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=E5C3271B62636C5DA6853A0DA23EBBA9';
-const gbTable='https://zfsg.gd.gov.cn/attachment/0/527/527670/4228806.pdf#page=82';
+export const gbSource='https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=E5C3271B62636C5DA6853A0DA23EBBA9';
+export const gbPath='/research/standards/gbt3304-1991';
+const gbEntry=value=>'#'+gbPath+'?code='+value;
 function legacyCode(prefix,n){
   if(!['ETH','BR','GRP','TEC','LNG'].includes(prefix)||!Number.isInteger(n)||n<1||n>999999)
     throw Error('未分配规范档案号 '+prefix+' '+n);
   return 'WW-'+prefix+'-'+String(n).padStart(6,'0');
 }
 const systems={
-  GB:['GB/T 3304-1991',/^\d{2}$/,()=>gbSource],
-  GBalpha:['国标字母代码',/^[A-Z]{2}$/,()=>gbTable],
+  GB:['GB/T 3304-1991',/^\d{2}$/,gbEntry],
+  GBalpha:['国标字母代码',/^[A-Z]{2}$/,gbEntry],
   Wikidata:['Wikidata',/^Q[1-9]\d*$/,id=>'https://www.wikidata.org/wiki/'+id],
   Glottolog:['Glottolog',/^[a-z0-9]{4}\d{4}$/,id=>'https://glottolog.org/resource/languoid/id/'+id],
   ISO:['ISO 639-3',/^[a-z]{3}$/,id=>'https://iso639-3.sil.org/code/'+id],

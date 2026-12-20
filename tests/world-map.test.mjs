@@ -169,7 +169,7 @@ test('爱沙尼亚服饰四区关联历史教区，不覆盖行政县和 GREG',a
   assert.deepEqual(data.features.map(f=>f.properties.name),['北部','西部','南部','群岛']);
   assert.equal(new Set(data.features.flatMap(f=>f.properties.parishes)).size,104);
   assert.ok(data.features[0].properties.parishes.includes('Simuna'));
-  assert.equal(distribution.label,'民族分布（GREG）');
+  assert.equal(distribution.label,'历史分布（GREG，1960年代初）');
 });
 
 

@@ -1,5 +1,5 @@
 import {estonianRegionIndex} from './estonian-regions.js';
-import {gregRegion} from './greg.js';
+import {gregRegion,gregLabel} from './greg.js';
 import additions from './atlas-countries.json' with {type:'json'};
 import {costumeLocalities} from './costume-localities.js';
 import {mapBooks} from './map-sources.js';
@@ -18,7 +18,7 @@ const editions={
     costume:['苏联科学院','RU-IEA-1967','据苏联科学院民族志研究所 1967 年版图集，主题为十九世纪中叶至二十世纪初的俄罗斯族农民服饰。']
   }
 };
-const gregNote='GREG（2010）依据苏联《世界民族图集》整理历史族群分布。同一族群跨国同色，混居区条纹表示多个族群共居，不表示人口比例，原图分类沿用当时的称谓。留白表示图源未覆盖，不代表无人居住。';
+const gregNote='GREG 依据苏联《世界民族图集》整理 20 世纪 60 年代初的族群分布。同一族群跨国同色，混居区条纹表示多个族群共居，不表示人口比例，原图分类沿用当时的称谓。留白表示图源未覆盖，不代表无人居住。';
 for(const {key} of Object.values(additions))editions[key]={distribution:['GREG','GREG-2010',gregNote]};
 editions.australia={distribution:['GREG','GREG-2010',gregNote]};
 export const japanMap={key:'japan',type:'都道府县'};
@@ -42,8 +42,8 @@ export function mapEditions(country){
     if(points&&!points.length)continue;
     const book=mapBooks.find(b=>b.id==='WW-BIB-'+id);
     const distribution=key==='distribution';
-    const title=points?'服饰':distribution?'民族分布':'民族志区域';
-    views[key]={label:title+'（'+suffix+'）',book,note,points,file:distribution?'greg':undefined};
+    const title=points?'服饰':'民族志区域';
+    views[key]={label:distribution?gregLabel:title+'（'+suffix+'）',book,note,points,file:distribution?'greg':undefined};
   }
   if(country==='ireland')views.provinces={label:'传统省份（爱尔兰旅游局）',file:'ireland-provinces',
     url:'https://www.ireland.com/en-us/help-and-advice/practical-information/irelands-counties-and-provinces/',

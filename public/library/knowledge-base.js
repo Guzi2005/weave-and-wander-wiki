@@ -132,7 +132,7 @@ export function renderKnowledgeArticle(id,knowledge){
   }
   if(id==='ethnic-buryat'){
     return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['蒙古族','#/ethnic/ethnic-02'],'布里亚特蒙古族')}
-      <h1>布里亚特蒙古族</h1>${branchFacts(id)}
+      ${regionCover('china','布里亚特蒙古族')}${branchFacts(id)}
       ${section('地域与服饰',`<p>中国境内的布里亚特蒙古族主要聚居在内蒙古呼伦贝尔市鄂温克族自治旗的锡尼河流域。春夏出牧时，毛呢尤登帽可按风雨、日晒和劳作需要卷放帽扇。与它搭配的宽大雨袍称作朝布，也写作朝巴。冬季的红缨角帽则以毛皮护住耳颈。</p>
       <a href="${buryatSources.paper}">耐日《布里亚特蒙古人的帽饰文化——以尤登帽为例》</a> · <a href="${buryatSources.hat}">内蒙古新闻网</a> · <a href="${buryatSources.rain}">内蒙古区情网</a>`,'ethnic-buryat:clothing')}`;
   }
