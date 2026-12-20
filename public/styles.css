@@ -2318,3 +2318,16 @@ body {
 .eye-shapes svg{display:block;width:100%;max-width:105px;height:42px}
 .eye-shapes :is(a,button):is([aria-current="page"],[aria-pressed="true"],:focus-visible){border-color:var(--sage);box-shadow:inset 0 0 0 1px var(--sage)}
 .eye-shapes :is(a,button):hover{background:color-mix(in srgb,var(--sage) 9%,var(--paper))}
+
+/* 档案号保留可选择、可换行的连续文本。 */
+#view .archive-permalink, #view .archive-badge, .wiki-search-item .archive-badge {
+  text-decoration:none; border:0; border-radius:0; box-shadow:none; max-width:100%; min-width:0;
+}
+.archive-badge {
+  display:inline-block; box-sizing:border-box; padding:.14em .46em;
+  font:500 .88em/1.5 ui-monospace,Consolas,monospace;
+  vertical-align:middle; overflow-wrap:anywhere; white-space:normal; letter-spacing:.015em;
+}
+#view dd:has(.archive-badge){ min-width:0; overflow-wrap:anywhere; }
+#view a.archive-badge:hover, #view .archive-permalink:hover .archive-badge { filter:saturate(1.55) brightness(.96); }
+#view .archive-only { margin-block:.55rem 1rem; }

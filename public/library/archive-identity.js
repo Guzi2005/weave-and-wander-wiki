@@ -1,0 +1,62 @@
+import assigned from './archive-assignments.json' with {type:'json'};
+
+// 已分配的书目、馆藏、来源及卷次固定下来，改标题或修订著录不会重新占号。
+const countries={LT:'440',BG:'100',GR:'300',PT:'620',DE:'276'};
+export function primaryCode(old){
+  if(Object.hasOwn(assigned,old))return assigned[old];
+  if(!old)return '';
+  const key=old.slice(3);
+  if(/^WW-GEO-\d{3}(?:-|$)/.test(old))return old.replace('GEO-','GEO-M49-');
+  if(/^WW-PAT-JP-/.test(old))return old.replace('PAT-JP-','PAT-M49-392-');
+  if(/^WW-PAT-CN-/.test(old))return old.replace('PAT-CN-','PAT-M49-156-');
+  if(/^WW-(PAT-)?4DC-/.test(old)){
+    const [,pat,country,slug]=/^WW-(PAT-)?4DC-([A-Z]+)-(.+)$/.exec(old)||[];
+    if(countries[country])return 'WW-'+(pat||'IMG-')+'M49-'+countries[country]+'-4DC-'+slug;
+  }
+  if(/^WW-R-/.test(old))return 'WW-RES-LOCAL-'+key.slice(2);
+  if(/^WW-BIB-(?!ISBN|LOCAL-)/.test(old))return 'WW-BIB-LOCAL-'+key.slice(4);
+  if(/^WW-BUR-/.test(old))return 'WW-IMG-WD-Q207050-'+key;
+  if(/^WW-LSYI-/.test(old))return 'WW-IMG-GBT3304-07-YI-'+key;
+  if(/^WW-(MOS|UKR|GEN|BASIC|L|ADU|HERO|EST|REF)-/.test(old))return 'WW-IMG-'+key;
+  return old;
+}
+
+const clean=s=>s.toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'');
+export function routeCode(href){
+  const [path,q]=href.split('?'),params=new URLSearchParams(q);
+  const id=path.split('/').at(-1);
+  const ich=/^#\/research\/techniques\/(country|concept|element|china)\/([\w-]+)$/.exec(path);
+  if(ich)return 'WW-ICH-'+(ich[1]==='china'?'CN':('UNESCO-'+clean(ich[1])))+'-'+clean(id).replace(/^(COUNTRY|VOCABULARY-THESAURUS)-/,'');
+  if(path.startsWith('#/region/')){
+    if(/^\d{6}$/.test(id))return 'WW-GEO-GBT2260-'+id;
+    if(/^tw-\d+$/.test(id))return 'WW-GEO-LOCAL-'+clean(id);
+    const m=/^#\/region\/world-(\d{3})(.*)$/.exec(path);
+    if(m){
+      const suffix=m[2].replace(/^-(\d+)$/,(_,v)=>'-ADM'+(v.length>2?2:1)+'-'+v);
+      return 'WW-GEO-'+m[1]+(suffix?'-'+clean(suffix):'');
+    }
+  }
+  if(path==='#/assets'&&params.get('topic')==='stamps'){
+    for(const k of ['stamp','series','dress'])if(params.get(k))return 'WW-POST-'+clean(k)+'-'+clean(params.get(k));
+  }
+  if(path.startsWith('#/research/calendar/entries/'))return 'WW-CAL-'+clean(id);
+  if(path.startsWith('#/asset/node-'))return 'WW-'+clean(id)+(params.has('preset')?'-PRESET-'+clean(params.get('preset')):'');
+  if(path.startsWith('#/asset/by-ornament'))return 'WW-PAT-M49-112-'+clean(id);
+  if(path.startsWith('#/asset/WW-PAT-CN-'))return id;
+  if(path==='#/asset/jp-kamon')return 'WW-PAT-JP-KAMON';
+  if(path.startsWith('#/ethnic/ethnic-07-liangshan-')&&!id.includes('-branch-'))return 'WW-GEO-GBT3304-07-YI-'+clean(id.slice(10));
+  if(path.startsWith('#/culture/topic-'))return 'WW-'+clean(id);
+  return '';
+}
+
+export function codeIndex(items){
+  for(const item of items){
+    const old=item.code||routeCode(item.href);
+    if(!old)continue;
+    item.code=primaryCode(old);
+    item.aliases=[...new Set([old,item.sourceId,item.legacy].filter(x=>x&&x!==item.code))];
+    item.search+=' '+[item.code,...item.aliases].join(' ').toLowerCase();
+    if(item.sub?.endsWith(old))item.sub=item.sub.slice(0,-old.length).replace(/ · $/,'');
+  }
+  return items;
+}

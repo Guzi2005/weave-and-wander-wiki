@@ -1,3 +1,4 @@
+import {decorateArchive} from './archive-badge.js';
 import {authority} from './authority.js';
 import {mountAuthority} from './authority-view.js';
 import {joinBookmarks} from './bookmark-tags.js';
@@ -58,6 +59,7 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false}={})
        } else if(instance.knowledge.ethnicMap.has(id)||ethnicBranches.some(b=>b.id===id)||instance.knowledge.provinceMap.has(id)){
          mountRelationEntry(root,tagHref(id));
        }
+       decorateArchive(root,location.hash);
        instance.toc.mount(id,root);
      };
      instance.assets.mount(root,{onContentChanged:mountArticleDetails});

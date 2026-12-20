@@ -1,3 +1,4 @@
+import {primaryCode} from '../public/library/archive-identity.js';
 import {kamonChildren} from './kamon-children.mjs';
 import {patternDirectories,patternDirectory} from '../public/library/pattern-directories.js';
 // 从本地公开目录单向同步。默认预演，--apply 写入。凭据由 lark-cli 管理。
@@ -57,7 +58,7 @@ const orgs=read('机构'),books=read('图书');
 const orgIds=index(orgs,'编号'),orgNames=index(orgs,'机构名'),bookNames=index(books,'图书名');
 const institutions=new Map(resources.filter(x=>x.kind==='institutions').map(r=>[r.id,r]));
 for(const r of institutions.values()){
-  const id=orgIds.get(researchCode(r))||orgNames.get(r.title);
+  const id=orgIds.get(primaryCode(researchCode(r)))||orgIds.get(researchCode(r))||orgNames.get(r.title);
   if(id)orgIds.set(r.id,id);
 }
 const refs=ids=>[...new Set(ids.filter(Boolean))].map(id=>({id}));
@@ -65,9 +66,16 @@ const asset=path=>path?.startsWith('/')&&!path.startsWith('//')?root+path.slice(
 const siteIds=new Map();
 function sync(name,rows,current=read(name)){
   const table=tables[name],title=titles[name];
+  if(name!=='规范档案')rows=rows.map(row=>{
+    const code=primaryCode(row.编号);
+    const result={...row,编号:code,旧档案编号:row.编号,永久链接:root+'#/id/'+code};
+    if(row.来源编号)result.来源编号=primaryCode(row.来源编号);
+    return result;
+  });
 
   const fields=call('field-list',table).fields;
   const find=k=>fields.find(f=>f.name===k);
+  if(name!=='规范档案'&&(!find('旧档案编号')||!find('永久链接')))throw Error(name+' 需先迁移旧档案编号和永久链接');
   function update(field,body){
     console.log(name,'调整',body.name);
     if(apply)call('field-update',table,body,'--field-id',field.id,'--yes');
@@ -95,8 +103,8 @@ function sync(name,rows,current=read(name)){
   if(new Set(rows.map(x=>x.编号)).size!==rows.length)throw Error('本地编号重复');
   const create=[],updates={};
   for(const row of rows){
-    const legacy=name==='展览'&&shows.find(r=>researchCode(r)===row.编号)?.id;
-    const old=existing.get(row.编号)||(legacy&&existing.get(legacy))||empty.shift();
+    const legacy=name==='展览'&&shows.find(r=>primaryCode(researchCode(r))===row.编号)?.id;
+    const old=existing.get(row.编号)||existing.get(row.旧档案编号)||(legacy&&existing.get(legacy))||empty.shift();
     const changed={};
     for(const [k,v] of Object.entries(row)){
       if(!v||Array.isArray(v)&&!v.length)continue;
@@ -158,7 +166,7 @@ const wiki=r=>root+'#/research/'+r.kind+'/entries/'+encodeURIComponent(r.id);
 const orgLinks=r=>refs([orgNames.get(r.host),...(r.relatedResources||[]).map(id=>orgIds.get(id))]);
 const saved=sync('站点',sites.map(r=>({编号:websiteCode(r.id),站点名:r.title,网址:r.url,简介:r.summary,标志链接:asset(r.logo||r.cover),Wiki链接:wiki(r),运营机构:r.host,关联机构:orgLinks(r)})));
 for(const site of sites){
-  const x=saved.find(row=>row.编号===websiteCode(site.id));
+  const x=saved.find(row=>row.编号===primaryCode(websiteCode(site.id)));
   if(x)siteIds.set(site.id,x.record_id);
 }
 sync('展览',shows.map(r=>({编号:researchCode(r),展览名:r.title,展览类型:[r.online?'线上展':'特展'],展览链接:r.url,主视觉链接:asset(r.cover),Wiki链接:wiki(r),
@@ -167,11 +175,11 @@ sync('展览',shows.map(r=>({编号:researchCode(r),展览名:r.title,展览类�
 const describe=({r,row})=>{
   const s=r.source||{},book=records.get(s.record_id);
   return {编号:r.id,展品名:r.title,品类:r.category,Wiki链接:root+row.href,展品链接:s.url,图片链接:asset(row.cover || r.illustration_ids?.map(id=>covers.get(id)).find(Boolean)),
-    出处:book?.title||s.title||s.site,来源编号:s.record_id||(sites.some(x=>x.id===s.site_id)?websiteCode(s.site_id):s.site_id),地域:r.place||s.country,图版:s.figure,
+    出处:book?.title||s.title||s.site,来源编号:s.record_id||(sites.some(x=>x.id===s.site_id)?websiteCode(s.site_id):institutions.has(s.site_id)?researchCode(institutions.get(s.site_id)):s.site_id),地域:r.place||s.country,图版:s.figure,
     关联图书:refs([bookNames.get(book?.title)]),关联机构:refs([orgIds.get(s.site_id)]),关联站点:refs([siteIds.get(s.site_id),siteIds.get(s.website_id)])};
 };
 const originals=read('展品');
-const byCode=new Map(originals.map(x=>[x.编号,x]));
+const byCode=new Map(originals.map(x=>[x.旧档案编号||x.编号,x]));
 const patterns=[],pictures=[],objects=[],parents=new Map();
 const rootJP='WW-PAT-JP-KAMON';
 patterns.push({编号:rootJP,纹样名:'日本家纹',层级:'总目',Wiki链接:root+'#/asset/jp-kamon'});
@@ -203,19 +211,19 @@ console.log('分流',objects.length,patterns.length,pictures.length);
 sync('展品',objects);
 const bookIds=index(books,'编号');
 for(const row of [...pictures,...patterns]){
-  const id=bookIds.get(row.来源编号);
+  const id=bookIds.get(primaryCode(row.来源编号));
   if(id)row.关联图书=refs([id]);
 }
 sync('影像资料',pictures);
 const savedPatterns=sync('纹样',patterns);
-const ids=index(savedPatterns,'编号');
+const ids=index(savedPatterns,'旧档案编号');
 if(apply&&[...parents.values()].some(key=>!ids.has(key)))throw Error('纹样缺少父记录');
 const links=patterns.filter(x=>parents.has(x.编号)).map(x=>({
   编号:x.编号,纹样名:x.纹样名,Wiki链接:x.Wiki链接,
   [parentField.name]:refs([ids.get(parents.get(x.编号))])
 }));
 if([...parents.values()].every(key=>ids.has(key))){
-  const children=kamonChildren(entries.map(x=>x.r),savedPatterns,root);
+  const children=kamonChildren(entries.map(x=>x.r),savedPatterns.map(r=>({...r,编号:r.旧档案编号||r.编号})),root);
   sync('纹样',[...links,...children],savedPatterns);
 }
 if(process.argv.includes('--thumbnails'))await import('./sync-lark-thumbnails.mjs');

@@ -1,3 +1,4 @@
+import {decorateArchive} from './archive-badge.js';
 import {divisionLayout} from './division-entry.js';
 import {chinaDivisions,chinaDivision} from './china-prefectures.js';
 import {geography} from './geography.js';
@@ -130,6 +131,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     const name=tag?.name||'民族志区域';
     const body=renderEthnoTagArticle(tagId,data)||'<p class="rm-lead">没有找到这个地域标签。</p>';
     $('.rm-article').innerHTML=`${breadcrumbHTML(['地图','#/atlas'],['中国地域索引',tagHref('china')],name)}<h1>${escape(name)}</h1>${tag?`<dl class="rm-world-facts" aria-label="元数据"><dt>区域类型</dt><dd>${tag.level==='macro'?'地理大区':'民族志区域'}</dd><dt>档案编号</dt><dd>WW-GEO-156-${tag.level==='macro'?'AREA':'ETHNO'}-${escape(tag.id.toUpperCase())}</dd></dl>`:''}${body}`;
+    decorateArchive($('.rm-article'),ethnoTagHref(tagId));
   }
 
   let selectionRevision=0,coverMap;

@@ -1,3 +1,7 @@
+import {routeCode,primaryCode} from './archive-identity.js';
+import {authority} from './authority.js';
+import {patternCode} from './pattern-code.js';
+import {researchCode} from './research-routes.js';
 import world from './world-m49.json' with {type:'json'};
 import countries from './country-names.json' with {type:'json'};
 import {bookLinkTitle} from './book-link-title.js';
@@ -23,6 +27,11 @@ export function searchIndex(graph,nodes,kind){
   }
   const rows=nodes.map(n=>{
     const tags=new Set(),names=[n.label,n.href,...(n.alternateNames||[])];
+    const record=/^#\/asset\/(?:images-)?(WW-[\w-]+)/.exec(n.href);
+    const resource=/^#\/research\/(institutions|websites|exhibitions)\/entries\/([\w-]+)/.exec(n.href);
+    const row=authority(n.href);
+    const old=record?patternCode(record[1]):resource?researchCode({kind:resource[1],id:resource[2]}):routeCode(n.href);
+    names.push(old,primaryCode(old),row?.code,row?.legacy);
     const group=n.motifOf&&graph.get(n.motifOf);
     const refs=[n.href,...n.edges.map(e=>e.href),...(group?.edges||[]).map(e=>e.href)];
     for(const ref of refs){

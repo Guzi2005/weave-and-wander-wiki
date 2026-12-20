@@ -1,3 +1,4 @@
+import {decorateArchive} from './library/archive-badge.js';
 import {authority,archiveRoute} from './library/authority.js';
 import {mountAuthority,renderLanguage} from './library/authority-view.js';
 import {canonicalBookRoute} from './library/book-identifiers.js';
@@ -751,6 +752,7 @@ async function route() {
     }
   }
   if(pendingNav)setNavCurrent(pendingNav);
+  if(!libraryPath)decorateArchive(view,location.hash);
   mountEntryFavorite({view,getUser:()=>currentUser,setUser:u=>{currentUser=u;}});
   window.dispatchEvent(new Event('wiki-route-ready'));
   restoreReadingPosition();

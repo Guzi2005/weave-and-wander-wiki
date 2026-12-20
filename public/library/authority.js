@@ -107,7 +107,7 @@ export function archiveRoute(hash,items=[]){
   const m=/^#\/id\/(WW-[A-Z0-9]+(?:-[A-Z0-9]+)*)\/?(\?.*)?$/i.exec(hash);
   if(!m)return hash;
   const code=m[1].toUpperCase(),direct=authority(code);
-  const matches=new Set(items.filter(i=>i.code===code).map(i=>i.href));
+  const matches=new Set(items.filter(i=>i.code===code||i.aliases?.includes(code)).map(i=>i.href));
   if(direct)matches.add(direct.href);
   if(matches.size!==1)return hash;
   const [href]=matches;

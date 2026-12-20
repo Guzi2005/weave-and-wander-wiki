@@ -1,3 +1,7 @@
+import {chinaDivisions} from './china-prefectures.js';
+import {localityEntries} from './liangshan-regions.js';
+import {badgeHTML} from './archive-badge.js';
+import {codeIndex} from './archive-identity.js';
 import {authorities,authority,authorityTerms} from './authority.js';
 import {belarusAlbum,belarusPlates} from './belarus-plates.js';
 import {techniques} from './technique-catalog.js';
@@ -46,6 +50,19 @@ export function loadSiteIndex() {
     const assets = bootstrap?.data?.assets || {};
     const research = withResearchPresets(bootstrap?.data?.researchResources || []);
     const items = [];
+    for(const row of localityEntries)items.push({group:'地域与民族',title:row.name,sub:'凉山彝族地域',href:'#/ethnic/'+row.id,search:fold('凉山彝族 '+row.name)});
+    const [china,unesco]=await Promise.all(['china-catalog','catalog'].map(file=>readPageJSON('/library/ich/'+file+'.json').catch(()=>null)));
+    for(const [kind,list,label] of [['china',china?.entries,'国家级非遗'],['element',unesco?.entries,'UNESCO 非遗'],
+      ['country',unesco?.countries,'UNESCO 国家'],['concept',unesco?.concepts,'UNESCO 概念']]){
+      for(const r of list||[]){
+        const title=r.titleZh||r.title||r.labelZh||r.label;
+        items.push({group:'研究资料',title,sub:label,href:'#/research/techniques/'+kind+'/'+encodeURIComponent(r.id),
+          search:fold([label,title,r.title,r.label,r.projectCode,r.id].join(' '))});
+      }
+    }
+    for(const n of bootstrap.data.nodes||[])items.push({group:'服饰与纹样',sub:'节点样式',title:n.label,cover:n.image,
+      href:'#/asset/node-'+n.id,search:fold(n.label+' '+n.id)});
+    items.push({group:'日本家纹',sub:'纹样总目',title:'日本家纹',href:'#/asset/jp-kamon',search:'日本家纹 kamon'});
 
     for(const node of bootstrap?.data?.nodes||[])for(const style of node.culturalStyles||[]){
       items.push({group:'服饰与纹样',sub:'节点样式',title:style.title,cover:style.image||node.image,
@@ -84,7 +101,7 @@ export function loadSiteIndex() {
         group,
         title: r.title || r.id,
         sub,
-        href: entryHrefForRecord(r), code:archiveCode(r.id,r.category),
+        href: entryHrefForRecord(r),sourceId:r.id, code:archiveCode(r.id,r.category),
         cover,
         wanderBucket: isKamon ? 'motifs' : isBook ? 'research' : (r.category === '纹样' ? 'motifs' : 'costume'),
         rich: Boolean(cover || r.observations?.length || r.pattern_text?.length || assets[r.id]),
@@ -113,7 +130,7 @@ export function loadSiteIndex() {
     for(const t of techniques){
       const entry=authority(t.href);
       const group=techniques.find(g=>g.id===t.parent)?.title||'技艺';
-      items.push({group:'研究资料',title:t.title,code:entry.code,sub:'技艺与目录 · '+group,href:t.href,cover:t.cover,
+      items.push({group:'研究资料',title:t.title,code:entry.code,legacy:entry.legacy,sub:'技艺与目录 · '+group,href:t.href,cover:t.cover,
         wanderBucket:'research',rich:true,search:fold([authorityTerms(entry),group].join(' '))});
     }
     const researchKindLabel = {books: '图书画册', institutions: '人文机构', exhibitions: '展览', websites: '站点', techniques: '技艺与目录'};
@@ -145,7 +162,7 @@ export function loadSiteIndex() {
     }
     for(const row of authorities){
       if(row.kind==='技艺')continue;
-      items.push({group:'地域与民族',title:row.name,sub:row.kind,href:row.href,code:row.code,
+      items.push({group:'地域与民族',title:row.name,sub:row.kind,href:row.href,code:row.code,legacy:row.legacy,
         cover:'',wanderBucket:row.kind==='语言'?null:'region',rich:true,search:fold(authorityTerms(row))});
     }
     for (const c of world.countries || []) {
@@ -197,6 +214,18 @@ export function loadSiteIndex() {
         search: fold(`${name} ${code} 四川`),
       });
     }
+    const seen=new Set(items.map(x=>x.href));
+    for(const row of chinaDivisions){
+      const href='#/region/'+row.id;
+      if(!seen.has(href))items.push({group:'地域与民族',title:row.name,sub:'中国行政区划',href,
+        search:fold([row.name,row.sourceName,row.id].join(' '))});
+    }
+    const regions=await readPageJSON('/library/china-ethno-regions.geo.json').catch(()=>null);
+    for(const tag of regions?.tags||[]){
+      items.push({group:'地域与民族',title:tag.name,sub:tag.level==='macro'?'地理大区':'民族志区域',
+        code:'WW-GEO-156-'+(tag.level==='macro'?'AREA':'ETHNO')+'-'+tag.id.toUpperCase(),
+        href:'#/region/ethno/'+tag.id,search:fold(tag.name+' '+tag.id)});
+    }
     for (const cal of CALENDAR_ENTRIES) {
       items.push({
         group: '世界日历',
@@ -221,7 +250,7 @@ export function loadSiteIndex() {
         search: fold(`${tool.label} 工坊 编辑器`),
       });
     }
-    return items;
+    return codeIndex(items);
   })().catch(error => {
     poolPromise = null;
     throw error;
@@ -301,7 +330,7 @@ export function mountGlobalSearch() {
     for (const item of index) {
       if (!tokens.every(t => item.search.includes(t))) continue;
       const titleFold = fold(item.title);
-      let score = item.code && fold(item.code)===fold(raw.trim()) ? 200 : 0;
+      let score = [item.code,...item.aliases||[]].some(code=>code&&fold(code)===fold(raw.trim())) ? 200 : 0;
       if (titleFold === tokens[0]) score += 100;
       else if (titleFold.startsWith(tokens[0])) score += 50;
       else if (titleFold.includes(tokens[0])) score += 20;
@@ -320,7 +349,7 @@ export function mountGlobalSearch() {
     }
     results.innerHTML = [...grouped].map(([group, rows]) =>
       `<div class="wiki-search-group"><h3>${esc(group)}</h3>${rows.map(item =>
-        `<a class="wiki-search-item" role="option" aria-selected="false" href="${esc(item.href)}"><strong>${esc(item.title)}</strong><span>${esc(item.sub)}</span></a>`
+        `<a class="wiki-search-item" role="option" aria-selected="false" href="${esc(item.href)}"><strong>${esc(item.title)}</strong><span>${esc(item.sub)} ${badgeHTML(item.code)}</span></a>`
       ).join('')}</div>`
     ).join('');
     links = [...results.querySelectorAll('.wiki-search-item')];
