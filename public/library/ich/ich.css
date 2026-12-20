@@ -128,3 +128,6 @@
 .ribbon-article .ribbon-plate a:is(:hover,:focus-visible){color:var(--indigo)}
 .ribbon-article .ribbon-plate a:is(:hover,:focus-visible) img{outline:2px solid currentColor;outline-offset:4px}
 @media(max-width:660px){.ribbon-article .ribbon-plate{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.ich-facts[data-authority] dd{min-width:0;overflow-wrap:anywhere}
+.ich-facts[data-authority] dd>a{max-width:100%;white-space:normal}

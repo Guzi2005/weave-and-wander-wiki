@@ -303,6 +303,7 @@ test('图书与纹样按类分号，改名改类不重编，规范档案号不�
     assert.deepEqual(book.ethnicities,['ethnic-buryat']);
     assert.throws(()=>store.createBook({title:'测试',ethnicities:['ethnic-99']}),ValidationError);
     assert.throws(()=>store.create({id:'WW-ETH-000002'}),ValidationError);
+    assert.throws(()=>store.create({id:'WW-GRP-MOSUO-WD-Q1929582'}),ValidationError);
     const pattern=store.create({category:'纹样',title:'纹样'});
     assert.match(pattern.id,/^WW-PAT-/);
     assert.equal(store.patch(pattern.id,{title:'更名',category:'其他'}).id,pattern.id);

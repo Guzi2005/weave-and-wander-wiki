@@ -8,6 +8,11 @@ import {bookSubjects} from '../public/library/book-subjects.js';
 test('规范编号与旧地址双向解析，保留查询参数且不猜测冲突编号',()=>{
   for(const row of authorities){
     assert.equal(authority(row.href),row);
+    assert.match(row.code,/^WW-(ETH|BR|GRP|LNG|TEC)-[A-Z0-9]+(?:-[A-Z0-9]+)*$/);
+    assert.notEqual(row.code,row.legacy);
+    assert.equal(archiveRoute('#/id/'+row.legacy+'?review=1'),row.href+'?review=1');
+    assert.ok(authorityTerms(row).includes(row.legacy));
+    assert.ok(authorityTerms(row).includes(row.code));
     assert.equal(archiveRoute('#/id/'+row.code.toLowerCase()+'?review=1'),row.href+'?review=1');
     assert.equal(archiveRoute(row.href),row.href);
   }
@@ -22,10 +27,15 @@ test('国标与地方支系、族群、语言、工艺、样本独立著录',()=
   assert.equal(authority('WW-ETH-000002').name,'蒙古族');
   assert.deepEqual(authority('ethnic-02').refs.map(r=>r.value),['02','MG','Q41975']);
   const branch=authority('ethnic-buryat');
-  assert.deepEqual(branch.refs.map(r=>r.value),['Eb6']);
+  assert.deepEqual(branch.refs.map(r=>r.value),['Q207050','Eb6']);
   assert.match(authorityTerms(relatedAuthorities(branch)[0]),/chin1476.*bxu/);
   assert.match(authorityTerms(authority('knotting')), /300053635.*283/);
-  assert.equal(authority('culture-mosuo').refs.length,0);
+  assert.equal(authority('culture-mosuo').code,'WW-GRP-MOSUO-WD-Q1929582');
+  assert.equal(authority('ethnic-02').code,'WW-ETH-GBT3304-02-MG');
+  assert.equal(branch.code,'WW-BR-MG-BURYAT-WD-Q207050');
+  assert.equal(authority('ethnic-07-liangshan-branch-yinuo').code,'WW-BR-YI-LIANGSHAN-YINUO');
+  assert.equal(authority('lang-buriat-cn').code,'WW-LNG-ISO6393-BXU-GLOT-CHIN1476');
+  assert.equal(authority('knotting').code,'WW-TEC-AAT-300053635');
 });
 test('图书主题词可同时关联地方支系、海外民族和独立族群',()=>{
   const tags=['ethnic-07-liangshan-branch-yinuo','ethnic-ainu','culture-chuanqing'];
