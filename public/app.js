@@ -113,7 +113,10 @@ async function getProjectLibrary(){
     projectLibrary = null;
   }
   projectLibraryReadOnly = PUBLIC_SITE;
-  return projectLibrary ??= createProjectLibrary(view,{readOnly:PUBLIC_SITE,canEditTags:hasPermission(currentUser,'content')});
+  return projectLibrary ??= createProjectLibrary(view,{
+    readOnly:PUBLIC_SITE,canEditTags:hasPermission(currentUser,'content'),
+    canEditPictures:authReady.then(user=>hasPermission(user,'content'))
+  });
 }
 mountPageHistory(view);
 let activeViewer = null;

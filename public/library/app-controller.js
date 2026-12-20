@@ -18,14 +18,14 @@ import {createAssetPreview} from './asset-preview.js';
 import {mountRegionMap} from './region-map.js';
 import {createArticleToc} from './article-toc.js';
 import {loadKnowledgeBase,readTagRoute,tagHref} from './knowledge-base.js';
-export function createProjectLibrary(view,{readOnly=false,canEditTags=false}={}){
+export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canEditPictures=canEditTags}={}){
  let instance=null,initPromise=null,host=null,latest=0,lastId=null,attached=false;
  async function initialize(){
   const [persistence,knowledge,covers]=await Promise.all([createProjectPersistence({readOnly}),loadKnowledgeBase(),readPageJSON('/api/section-edits',{cache:'no-store'},3500).catch(()=>[])]);
   applyStampPictures(covers);
   const store=createLibraryStore(persistence.data,{tags:LIBRARY_TAGS,readFiles:persistence.readFiles,storage:persistence.storage,entryTags:tagRows(covers),coverRows:covers.filter(row=>row.id?.startsWith('book-cover:'))});
   Object.assign(store,{canEditTags,persistence:persistence.storage,readFiles:persistence.readFiles,saveFiles:persistence.saveFiles,onSave:persistence.onSave});await store.ready();
-  const assets=createAssetPreview(store.data,{canEditTags,sections:covers}),libraryView=createLibraryModule(store.data,knowledge,store),toc=createArticleToc(store.data.researchResources);
+  const assets=createAssetPreview(store.data,{canEditTags,canEditPictures,sections:covers}),libraryView=createLibraryModule(store.data,knowledge,store),toc=createArticleToc(store.data.researchResources);
   return {persistence,store,assets,libraryView,toc,knowledge};
  }
  function idFor(hash){const path=hash.split('?')[0];if(/^#\/region\/world-[0-9]{3}\/adm1\/[a-z]{2}-[a-z0-9]+$/.test(path))return path.split('/')[2]+'-'+path.split('/').pop();const geo=geographicId(path);if(geo)return 'asset:'+geo;if(path==='#/contribute/library')return'contribute';if(['#/archive','#/assets'].includes(path))return'assets';if(path.startsWith('#/culture/'))return'culture:'+decodeURIComponent(path.slice(10));const match=/^#\/(?:asset|record)\/([^/]+)$/.exec(path);return match?'asset:'+decodeURIComponent(match[1]):readTagRoute(path);}

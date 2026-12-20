@@ -170,7 +170,7 @@ function album(group,issuer,cross){
     heritageSection(group,'series-'+group.id)+
     (group.reading||rows.some(s=>s.numberSource)?references('series-'+group.id,rows,group.reading):'');
 }
-export function stampView(params,{canEditTags=false}={}){
+export function stampView(params,{canEditPictures=false}={}){
   const stamp=stampById.get(params.get('stamp'));
   const dress=dressById.get(params.get('dress'));
   const group=series.find(g=>g.id===params.get('series'));
@@ -180,9 +180,12 @@ export function stampView(params,{canEditTags=false}={}){
   joinBookmarks(root);
     const zoom=root.querySelector('.stamp-zoom');
     zoom?.addEventListener('click',()=>openImageReader({thumbs:[zoom.querySelector('img')],trigger:zoom,signal}),{signal});
-    if(stamp&&zoom&&canEditTags)import('./picture-editor.js').then(({mountPictureEditor})=>{
-      if(!signal.aborted)mountPictureEditor(zoom,stamp,signal);
-    });
+    // Direct links can render before the account session finishes loading.
+    if(stamp&&zoom)Promise.resolve(canEditPictures).then(async allowed=>{
+      if(!allowed||signal.aborted)return;
+      const {mountPictureEditor}=await import('./picture-editor.js');
+      if(!signal.aborted&&root.contains(zoom))mountPictureEditor(zoom,stamp,signal);
+    }).catch(console.error);
     const picker=root.querySelector('.stamp-picker');
     if(!picker)return;
     document.addEventListener('click',e=>{
