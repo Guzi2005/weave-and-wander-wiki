@@ -6,6 +6,7 @@ import {blackSilkDirectory,mountBlackSilkDirectory} from './black-silk.js';
 
 export const treeKey='pattern-catalog:folders';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const scotland='<p class="ap-directory-source"><a href="#/region/world-826/adm1/gb-sct">苏格兰</a></p>';
 const href=id=>id?'#/asset/'+encodeURIComponent(id):'#/assets?type=motifs';
 const custom=id=>typeof id==='string'&&/^motif-dir-[a-f0-9-]{36}$/.test(id);
 const plus='/library/icons/tabler/plus.svg';
@@ -31,10 +32,10 @@ export function patternTree(items,folders=[]){
     nodes.set(item.id,{...item,parent,folder,kind:'motifs',children:[]});
   }
   const tartan='WW-PAT-SC-TARTAN';
-  add({id:tartan,title:'苏格兰格纹 Tartan'},'',true);
+  add({id:tartan,title:'苏格兰格纹 Tartan',region:'GB-SCT'},'',true);
   for(const entry of CLANS){
     if(!entry.sett||entry.restricted)continue;
-    add({id:tartan+'-'+entry.id,title:entry.name,tartan:entry,cover:'/assets/patterns/tartan/'+entry.id+'.webp'},tartan);
+    add({id:tartan+'-'+entry.id,title:entry.name,region:'GB-SCT',tartan:entry,cover:'/assets/patterns/tartan/'+entry.id+'.webp'},tartan);
   }
   add(belarusAlbum,'',true);
   belarusPlates.forEach(p=>add(p,belarusAlbum.id));
@@ -108,7 +109,7 @@ export function patternBrowser({sections=[],canEditTags=false},card){
     here=slug;
     if(current?.tartan){
       const t=current.tartan;
-      return `${crumbs(current)}<article class="by-plate tartan-plate"><h1>${esc(t.name)}</h1>
+      return `${crumbs(current)}<article class="by-plate tartan-plate"><h1>${esc(t.name)}</h1>${scotland}
         <img width="600" height="600" src="${current.cover}" alt="${esc(t.name)}">
         <p><a href="#/experience/plaid?preset=${t.id}">在格纹生成器中打开</a></p>
         <section data-ai-section="${current.id}:sett"><h2>经纬配方</h2>
@@ -137,7 +138,7 @@ export function patternBrowser({sections=[],canEditTags=false},card){
       nav+=section?`<section class="ap-pattern-section" data-ai-section="${slug}:${section==='服饰部位'?'parts':'motifs'}"><h2>${section}</h2>${list}</section>`:list;
     });
     const head=current?`${crumbs(current)}<h1>${esc(current.title)}</h1>`:'';
-    const note=by?`<p class="ap-directory-source"><span lang="be">${current.native}</span> · 16 图 · <a href="#/region/world-112">白俄罗斯</a></p>`:
+    const note=current?.region==='GB-SCT'?scotland:by?`<p class="ap-directory-source"><span lang="be">${current.native}</span> · 16 图 · <a href="#/region/world-112">白俄罗斯</a></p>`:
       current?.bookId?`<p class="ap-directory-source">${current.count} 条纹样 · 来源 <a href="${href(current.bookId)}">《${esc(current.bookTitle)}》</a></p>`:'';
     const edit=admin&&current?.editable?'<button type="button" class="btn btn-quiet" data-edit-folder>编辑分类</button>':'';
     const search=by?'<input class="pt-find" type="search" aria-label="检索纹样" placeholder="中文名、白俄罗斯语或剪贴旧名">':'';

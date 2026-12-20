@@ -95,29 +95,9 @@
   --plan-caption:#dedcdc;background:var(--xp-dark-studio)
 }
 .xp-app-shell[data-app=skirt] .xp-plan-stage p{color:var(--plan-caption)}
-.xp-studio .xp-drawer-bookmarks .xp-environment-toggle{
-  --tab-ink:#a15d24;anchor-name:--skirt-environment
+.xp-app-shell[data-app=skirt] .xp-studio .xp-background-swatch{
+  display:block;width:100%;height:20px;border:1px solid var(--line-dark);border-radius:2px;pointer-events:none
 }
-.xp-studio:has(.xp-background-picker:popover-open) .xp-drawer-bookmarks .xp-environment-toggle{color:#fff;background:var(--tab-ink)}
-.xp-studio .xp-background-picker{
-  position:fixed;inset:auto 56px auto auto;top:min(263px,60vh);
-  margin:0;border:1px solid #9bbdb2;padding:0;background:#faf9f2;color:#343a45
-}
-@supports (top:anchor(top)){
-  .xp-studio .xp-background-picker{
-    position-anchor:--skirt-environment;top:anchor(top);right:calc(anchor(left) + 4px);
-    position-try-fallbacks:flip-inline,flip-block
-  }
-}
-.xp-studio .xp-background-picker:popover-open{display:flex}
-.xp-studio .xp-background-picker label{
-  display:grid;place-items:center;width:36px;height:36px;margin:0;padding:0;cursor:pointer
-}
-.xp-studio .xp-background-picker label:is(:hover,:has(:checked)){background:#e3f2eb}
-.xp-studio .xp-background-picker input[type=radio]{
-  appearance:none;display:block;width:19px;height:19px;min-height:0;margin:0;padding:0;
-  border:1px solid #0003;border-radius:50%;background:white;cursor:pointer
-}
-.xp-studio .xp-background-picker input[value=classic]{background:#31474d}
-.xp-studio .xp-background-picker input[value=black]{background:#161617}
-.xp-studio .xp-background-picker input:is(:checked,:focus-visible){outline:2px solid #247d72;outline-offset:2px}
+.xp-app-shell[data-app=skirt] .xp-studio .xp-background-swatch[data-background=white]{background:#fff}
+.xp-app-shell[data-app=skirt] .xp-studio .xp-background-swatch[data-background=classic]{background:#31474d}
+.xp-app-shell[data-app=skirt] .xp-studio .xp-background-swatch[data-background=black]{background:#161617}

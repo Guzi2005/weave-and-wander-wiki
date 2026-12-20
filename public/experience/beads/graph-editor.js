@@ -8,14 +8,14 @@ const icon=(op,label,d)=>`<button data-op="${op}" title="${label}" aria-label="$
 export function graphMarkup(){
   const group=(id,label)=>`<b>${label}</b><div>${Object.entries(TYPES).filter(([,v])=>v.group===id)
     .map(([type,v])=>`<button data-new="${type}">${v.name}</button>`).join('')}</div>`;
-  return `<section class="ng" aria-label="材质节点编辑器">
+  return `<section class="ng" hidden id="material-graph" aria-label="材质节点编辑器">
     <div class="ng-bar">
       <button data-op="add" aria-expanded="false"><strong>＋</strong> 添加节点</button>
       ${icon('undo','撤销节点操作','M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v2')}
       ${icon('redo','重做节点操作','m15 5 5 5-5 5m5-5H10a6 6 0 0 0-6 6v2')}
       <span class="ng-note" role="status">拖动端口连线 · 拖动空白平移</span>
       ${icon('out','缩小节点','M5 12h14')}<button data-op="fit" title="适配全部节点"></button>${icon('in','放大节点','M5 12h14M12 5v14')}
-      ${icon('expand','展开或还原画布','M4 9V4h5M15 4h5v5M4 15v5h5M15 20h5v-5')}
+      <button data-op="collapse">收起</button>
     </div>
     <div class="ng-picker" hidden>${group('texture','纹理')}${group('color','颜色')}${group('math','运算')}</div>
     <div class="ng-view" tabindex="0" aria-label="节点画布"><div class="ng-world">
@@ -186,9 +186,10 @@ export function mountGraph(root,signal,change){
     if(d.op==='undo'||d.op==='redo')undo(d.op==='redo');
     if(d.op==='fit')fit();
     if(d.op==='in'||d.op==='out')zoom(d.op==='in'?1.2:1/1.2);
-    if(d.op==='expand'){
-      const expanded=root.classList.toggle('expanded');
-      op('expand').setAttribute('aria-pressed',String(expanded));fit();
+    if(d.op==='collapse'){
+      root.hidden=true;
+      const trigger=root.parentElement.querySelector('.ml-graph-open');
+      trigger.setAttribute('aria-expanded','false');trigger.focus();
     }
   },{signal});
   view.addEventListener('wheel',e=>{
@@ -295,7 +296,7 @@ export function mountGraph(root,signal,change){
   },{signal});
   root.addEventListener('keydown',e=>{
     if(e.isComposing||drag||e.target.matches('input'))return;
-    if(e.key==='Escape'){arm(null);toggleMenu(false);}
+    if(e.key==='Escape'){if(menu.hidden)op('collapse').click();arm(null);toggleMenu(false);}
     else if(e.key==='Delete'&&selected)remove(selected);
     else if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){
       e.preventDefault();undo(e.shiftKey||e.key.toLowerCase()==='y');
@@ -303,7 +304,7 @@ export function mountGraph(root,signal,change){
   },{signal});
   const observer=new ResizeObserver(()=>{if(auto)fit();});
   observer.observe(view);signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
-  return {syncTransmission(){
+  return {reveal(){fit();paint();view.focus();},syncTransmission(){
     const surface=bead.finish.nodes.find(n=>n.type==='surface');
     const el=nodes.querySelector('input[data-field$=":transmit"]');
     if(el)el.value=String(Math.round(surface.values.transmit*100));

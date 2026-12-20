@@ -12,7 +12,7 @@ import {catalogue,baseForm,applyShape,asRecipe,loadLibrary,saveItem,escapeText a
 import {beadWidth} from './mesh.js';
 import {stamp} from './controls.js';
 
-const groups={studio:'材质样本',classic:'经典',samples:'珠盘',mine:'我的预设'};
+const groups={studio:'样本',classic:'经典',samples:'珠盘',mine:'我的预设'};
 const lights={studio:'柔光',strong:'强光',flat:'图纸'};
 const options=(kind,choices,current)=>Object.entries(choices).map(([key,label])=>
   `<button data-${kind}="${key}" aria-pressed="${key===current}">${esc(label)}</button>`).join('');
@@ -25,7 +25,11 @@ function template(){
     <main class="ml-table">
       <header><div><small data-spec></small></div><div class="ml-modes">${options('light',lights,'studio')}</div><button data-drawer aria-expanded="true" aria-label="打开或收起侧栏" title="打开或收起侧栏"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M15 4v16"/></svg></button></header>
       <div class="ml-stage"><canvas aria-label="珠子实时预览，拖动旋转，滚轮或双指缩放，双击复位"></canvas>
-        <span>拖动旋转 · 滚轮或双指缩放 · Shift 拖动平移</span>
+        <div class="ml-views" role="group" aria-label="三维视角">
+          <button data-view="front">正面</button><button data-view="side">侧面</button><button data-view="top">俯视</button>
+          <button data-view="pan" aria-pressed="false" title="拖动平移，再次点击恢复旋转">平移</button>
+        </div>
+        <button class="ml-graph-open" aria-controls="material-graph" aria-expanded="false">材质节点</button>
         <div class="ml-zoom"><button data-zoom="out" aria-label="缩小" disabled>−</button><button data-zoom="reset" title="复位视角和缩放" aria-label="复位视角和缩放">1×</button><button data-zoom="in" aria-label="放大">＋</button></div><div class="ml-ground">${options('ground',{'#e7e6dc':'浅','#383634':'深'},'#e7e6dc')}</div>
       </div>
       ${graphMarkup()}
@@ -41,7 +45,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
   frame(template());
   const ui=root.querySelector('.ml'),get=s=>ui.querySelector(s);
   const canvas=get('canvas'),panel=get('.ml-scroll');
-  let savedId,touched=false,library,items=catalogue(),group='studio',tab='nodes';
+  let savedId,touched=false,library,items=catalogue(),group='studio',tab='samples';
   let source=STUDIO_PRESETS[0],bead=structuredClone(source.bead),name=source.name;
   let light='studio',raf,timer,busy=false;
   const camera=mountTurntable(get('.ml-stage'),signal,render);
@@ -82,8 +86,25 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
   }
   // Keep just the most recent pending pose during a drag.
   let worker,pending,active;
+  // Derive the footprint from the rendered silhouette, including asymmetric cuts.
+  function updateShadow(pixels,w,h,args){
+    const stage=canvas.parentElement;
+    let left=w,right=0,bottom=-1;
+    for(let y=0;y<h;y+=3)for(let x=0;x<w;x+=3){
+      if(!pixels[(y*w+x)*4+3])continue;
+      left=Math.min(left,x);right=Math.max(right,x);bottom=y;
+    }
+    stage.style.setProperty('--foot-x',((left+right)/2+(right-left)*.045)/w*100+'%');
+    stage.style.setProperty('--foot-y',bottom/h*100+'%');
+    stage.style.setProperty('--foot-w',Math.max(0,right-left)/w*100+'%');
+    stage.style.setProperty('--foot-opacity',bottom<0||bottom>=h-3||args[3]==='flat' ? 0 : args[3]==='strong' ? .72 : .48);
+  }
   function paint(args){
-    if(!worker){drawMaterial(canvas,...args);return;}
+    if(!worker){
+      drawMaterial(canvas,...args);
+      updateShadow(canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,args);
+      return;
+    }
     if(active){pending=args;return;}
     active=args;
     worker.postMessage(args);
@@ -93,6 +114,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     worker.onmessage=({data:{pixels,width,height}})=>{
       canvas.width=width;canvas.height=height;
       canvas.getContext('2d').putImageData(new ImageData(pixels,width,height),0,0);
+      updateShadow(pixels,width,height,active);
       active=null;
       if(pending){const next=pending;pending=null;paint(next);}
     };
@@ -110,7 +132,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     raf=requestAnimationFrame(()=>{
       const w=canvas.clientWidth,h=canvas.clientHeight;
       if(!w||!h)return;
-      const span=Math.max(24,beadWidth(bead)*22,23*(bead.form?.depth??1));
+      const span=Math.max(29,beadWidth(bead)*26,27*(bead.form?.depth??1));
       const density=Math.min(Math.max(1.25,devicePixelRatio)*(quick?1:1.45),Math.sqrt((quick?420000:1500000)/(w*h)));
       const width=Math.round(w*density),height=Math.round(h*density);
       paint([bead,0,camera.pitch,light,Math.min(width,height),span/camera.zoom,
@@ -128,8 +150,12 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
       `<button data-sample="${i}" aria-pressed="${source?.id===row.id}" title="${esc(row.name)}">${stamp(asRecipe(row.bead),'ml-'+i,1.21)}<span>${esc(row.name)}</span></button>`).join('')||
       `<p>${group==='mine'&&!library?.mine?'登录后可在这里查看自己的预设。':'这里还没有样珠。'}</p>`;
   }
+  function variationControls(){
+    if(bead.shape!=='baroque')return '';
+    return `<div class="ml-inline">${button('reroll','随机珠形')}${button('lock',bead.locked?'解除锁定':'锁定珠形')}</div>`;
+  }
   function nodes(){
-    return `<div class="ml-inline">${button('pearl','随机巴洛克珍珠')}</div><div class="ml-blocks">${options('material',MATERIALS,bead.material)}</div>`;
+    return `<div class="ml-blocks">${options('material',MATERIALS,bead.material)}</div>`;
   }
   const frostSamples=()=>items.presets.filter(s=>s.id.startsWith('frost-'));
   function frostTab(){
@@ -154,18 +180,16 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
       ${number('form.taper','收尖',form.taper*100,-45,45)}
       ${['baroque','cowrie'].includes(bead.shape)?'':number('roundness','圆润度',roundness(bead)*100)}
       ${bead.shape==='baroque'?number('variation','异形度',(bead.variation??.68)*100):''}</div>
-      ${bead.shape==='baroque'?`<div class="ml-inline">${button('reroll','换一颗')}${button('lock',bead.locked?'已锁定珠形':'锁定珠形')}</div>
-      <small>种子 ${bead.seed} · ${bead.locked?'串入时复用这一颗':'每次串入生成独立轮廓'}</small>`:''}
       ${diePanel(bead)}
       <div class="ml-shapes">${grid}</div>`;
   }
   function drawPanel(){
     const top=panel.scrollTop,admin=library?.canPublish;
-    get('[data-tabs]').innerHTML=options('tab',{nodes:'材质库',shape:'珠型',frost:'磨砂',czech:'捷克珠',...(admin?{site:'全站珠型'}:{})},tab);
-    get('.ml-browser').hidden=tab!=='nodes';
-    get('.ml-editor').classList.toggle('ml-forms',tab!=='nodes');
+    get('[data-tabs]').innerHTML=options('tab',{samples:'预设',shape:'珠型',nodes:'材质',frost:'磨砂',czech:'捷克珠',...(admin?{site:'全站珠型'}:{})},tab);
+    get('.ml-browser').hidden=tab!=='samples';
+    get('.ml-editor').classList.toggle('ml-forms',tab!=='samples');
     const site=tab==='site',own=items.mine.some(r=>r.id===source?.id);
-    panel.innerHTML=`<input class="ml-title" data-title aria-label="${site?'珠型名称':'预设名称'}" maxlength="32" value="${esc(site?shapeName:name)}">`+(tab==='nodes'?nodes():tab==='frost'?frostTab():tab==='czech'?czechTab():shapes());
+    panel.innerHTML=`<input class="ml-title" data-title aria-label="${site?'珠型名称':'预设名称'}" maxlength="32" value="${esc(site?shapeName:name)}">`+variationControls()+(tab==='samples'?'':tab==='nodes'?nodes():tab==='frost'?frostTab():tab==='czech'?czechTab():shapes());
     if(tab==='frost')syncFrost(panel,bead);
     panel.scrollTop=top;
     const selected=site?items.shapes.find(r=>r.id===shapeId):source;
@@ -212,13 +236,17 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     if(!btn||busy)return;
     touched=true;
     const d=btn.dataset;
+    if(btn.matches('.ml-graph-open')){
+      const board=get('.ng');
+      board.hidden=false;btn.setAttribute('aria-expanded','true');
+      graph.reveal();return;
+    }
     if(d.drawer!==undefined)return drawer(ui.classList.contains('ml-closed'));
     notice('');
     if(d.group){group=d.group;browser();get('.ml-swatches').scrollTop=0;return;}
     if(d.tab){tab=d.tab;panel.scrollTop=0;drawPanel();render();return;}
     if(d.light){light=d.light;get('.ml-modes').innerHTML=options('light',lights,light);render();return;}
     if(d.ground){
-      get('.ml-table').style.setProperty('--ground',d.ground);
       get('.ml-table').classList.toggle('dark',d.ground==='#383634');
       ui.querySelectorAll('[data-ground]').forEach(el=>el.setAttribute('aria-pressed',String(el===btn)));return;
     }
@@ -242,14 +270,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     if(d.sample!==undefined||d.czSample!==undefined||d.frostSample!==undefined){
       source=d.frostSample!==undefined?frostSamples()[Number(d.frostSample)]:d.czSample!==undefined?glassSamples()[Number(d.czSample)]:samples()[Number(d.sample)];
       bead=structuredClone(asRecipe(source.bead));name=source.name;
-      syncShape();graph.load(bead);tab=bead.frosted?'frost':bead.czech?'czech':'nodes';panel.scrollTop=0;draw();if(narrow.matches)drawer(false);return;
-    }
-    if(d.cmd==='pearl'){
-      const sample=STUDIO_PRESETS.find(s=>s.id==='studio-pearl');
-      bead=structuredClone(asRecipe(sample.bead));
-      bead.seed=newSeed();bead.locked=true;
-      name='巴洛克珍珠';savedId=source=null;
-      syncShape();graph.load(bead);draw();return;
+      syncShape();graph.load(bead);tab=bead.frosted?'frost':bead.czech?'czech':'samples';panel.scrollTop=0;draw();if(narrow.matches)drawer(false);return;
     }
     if(d.shape!==undefined){
       const row=items.shapes[Number(d.shape)];
@@ -316,7 +337,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     if(source&&![...items.presets,...items.samples,...items.mine].some(item=>item.id===source.id))source=null;
     if(!touched&&source&&preset){
       const sample=items.presets.find(s=>s.id===preset);
-      if(sample){source=sample;bead=structuredClone(asRecipe(sample.bead));name=sample.name;tab=bead.frosted?'frost':bead.czech?'czech':'nodes';group=preset.startsWith('classic-')?'classic':'studio';graph.load(bead);}
+      if(sample){source=sample;bead=structuredClone(asRecipe(sample.bead));name=sample.name;tab=bead.frosted?'frost':bead.czech?'czech':'samples';group=preset.startsWith('classic-')?'classic':'studio';graph.load(bead);}
     }
     if(!touched&&source&&!preset){
       const first=items.presets[0];

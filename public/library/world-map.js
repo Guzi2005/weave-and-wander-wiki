@@ -228,6 +228,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
       const href=divisionHref(countryCode,division);
       const local=records.filter(r=>belongsTo(r,href)).map(recordCard);
       local.push(...regionalStamps(id));
+      if(division.id==='GB-SCT')local.push({title:'苏格兰格纹 Tartan',category:'纹样',href:'#/asset/WW-PAT-SC-TARTAN',cover:'/assets/patterns/tartan/black-watch-277.webp'});
       return regionCover(country.key,esc(division.name),divisionNames(division),esc(division.id))+
         breadcrumbHTML(['地图','#/atlas'],[country.name,'#/region/world-'+countryCode],division.name)+
         `<dl class="ich-facts" aria-label="元数据"><dt>区域类型</dt><dd>${divisionType(country,division)}</dd><dt>${division.id==='AU-JBT'?'站内代码':'区划代码'}</dt><dd>${esc(division.id)}</dd><dt>档案编号</dt><dd>WW-GEO-${countryCode}-ADM1-${esc(division.id)}</dd></dl>`+

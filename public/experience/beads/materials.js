@@ -44,7 +44,7 @@ const examples=[
   ['silver','錾花旧银','metal','#aeb4b4',[layer('eye','#34353c',5,.88),layer('stripe','#504f51',2,.75)],{roughness:.36},'tube'],
   ['brass','鎏金隔片','metal','#d99d44',[],{roughness:.21},'disc'],
   ['amber','金绞蜜','amber','#cc6611',[layer('cloud','#ffdc80',4,.69)],{transmit:.56}],
-  ['pearl','巴洛克珠母','pearl','#eee1d7',[],{nacre:.89},'baroque'],
+  ['pearl','巴洛克珍珠','pearl','#eee1d7',[],{nacre:.89},'baroque'],
   ['porcelain','青花瓷','ceramic','#efeade',[layer('bands','#184787',3,.93)]],
   ['clay','粗砂陶','earthenware','#b5603d',[layer('pore','#462016',10,.78),layer('pore','#ffdab5',6,.38)]],
   ['wood','棕榈木','wood','#aa6740',[layer('grain','#401604',6,.78)],{},'tube'],

@@ -2,7 +2,7 @@
 // under the wheel or pinch centroid fixed as magnification changes.
 export function zoomAt(camera,zoom,x=0,y=0,dx=0,dy=0){
   const next=Math.max(1,Math.min(12,zoom)),ratio=next/camera.zoom;
-  const limit=(next-1)*.39;
+  const limit=(next-1)*.39+(camera.freePan ? .45 : 0);
   const offset=(pan,anchor,delta)=>Math.max(-limit,Math.min(limit,anchor+(pan-anchor)*ratio+delta));
   camera.panX=offset(camera.panX,x,dx);
   camera.panY=offset(camera.panY,y,dy);
@@ -10,7 +10,7 @@ export function zoomAt(camera,zoom,x=0,y=0,dx=0,dy=0){
 }
 export function mountTurntable(stage,signal,render){
   const canvas=stage.querySelector('canvas'),pointers=new Map();
-  const camera={zoom:1,panX:0,panY:0,yaw:0,pitch:.13,perspective:.009};
+  const camera={zoom:1,panX:0,panY:0,yaw:0,pitch:.13,perspective:.018,freePan:true};
   const update=quick=>{
     stage.querySelector('[data-zoom=reset]').textContent=Number(camera.zoom.toFixed(2))+'×';
     stage.querySelector('[data-zoom=out]').disabled=camera.zoom===1;
@@ -18,7 +18,7 @@ export function mountTurntable(stage,signal,render){
     render(quick);
   };
   function reset(){
-    zoomAt(camera,1);camera.yaw=0;camera.pitch=.13;update(false);
+    camera.panX=camera.panY=0;zoomAt(camera,1);camera.yaw=0;camera.pitch=.13;update(false);
   }
   const side=()=>Math.max(1,Math.min(canvas.clientWidth,canvas.clientHeight));
   const point=e=>{
@@ -44,7 +44,7 @@ export function mountTurntable(stage,signal,render){
       const other=[...pointers.values()].find(v=>v!==p);
       const distance=q=>Math.max(.01,Math.hypot(other.x-q.x,other.y-q.y));
       zoomAt(camera,camera.zoom*distance(p)/distance(old),(old.x+other.x)/2,(old.y+other.y)/2,dx/2,dy/2);
-    }else if(e.shiftKey||e.buttons===4)zoomAt(camera,camera.zoom,0,0,dx,dy);
+    }else if(stage.classList.contains('panning')||e.shiftKey||e.buttons===4)zoomAt(camera,camera.zoom,0,0,dx,dy);
     else{
       camera.yaw+=dx*3.4/camera.zoom;
       camera.pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,camera.pitch-dy*3.4/camera.zoom));
@@ -55,6 +55,15 @@ export function mountTurntable(stage,signal,render){
   for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,release,{signal});
   canvas.addEventListener('dblclick',reset,{signal});
   stage.addEventListener('click',e=>{
+    const view=e.target.closest('[data-view]')?.dataset.view;
+    if(view==='pan'){
+      e.target.setAttribute('aria-pressed',String(stage.classList.toggle('panning')));return;
+    }
+    if(view){
+      camera.yaw=view==='side'?Math.PI/2:0;
+      camera.pitch=view==='top'?Math.PI/2:0;
+      update(false);return;
+    }
     const op=e.target.closest('[data-zoom]')?.dataset.zoom;
     if(!op)return;
     if(op==='reset')return reset();

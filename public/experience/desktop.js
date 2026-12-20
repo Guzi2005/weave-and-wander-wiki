@@ -36,7 +36,7 @@ const icon=name=>name==='ribbon'
 const appNames={'flat-cut':'传统平裁编辑器',ribbon:'织带生成器',sansheng:'三生万物','material-lab':'材质实验室',swatches:'色彩分析',woodblock:'木模戳编辑器',beads:'珠串编辑器',aigala:'爱情之眼挂件编辑器',plaid:'格纹生成器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'抽屉'};
 let skirt=defaultSkirt(),palette=defaultPalette(),skirtName='彝族百褶裙 · 黑蓝',paletteName='靛紫与湖蓝',skirtId=null,paletteId=null;
 export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',drawing=null,preset=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){
-  const abort=new AbortController();let closeLoom=null;let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,seated=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer';
+  const abort=new AbortController();let closeLoom=null;let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,seated=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer',skirtBackground='white';
   let initialLoomImage=app==='palette'?sourceImage:null;
   if(initialLoomImage){paletteId=null;paletteName=((sourceName||'参考图')+' · 条带').slice(0,100);palette=defaultPalette();}
   document.body.classList.toggle('workshop-app',app!=='home');
@@ -209,13 +209,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   }
   function skirtView(){
     const currentGeneration=generation;selectedLayer=Math.min(selectedLayer,skirt.layers.length-1);
-    frame(`<div class="xp-studio${toolsOpen?' tools-open':''}"><div class="xp-model" aria-label="分层百褶裙预览"></div><div class="xp-plan-stage" hidden><canvas class="xp-plan" width="1000" height="720" aria-label="百褶裙分层展开图"></canvas><p>配色展开 · 不含褶内布量与缝份</p></div><div class="xp-stage-tools" aria-label="预览控制"><button data-view-mode="skirt" aria-pressed="true">立体</button><button data-view-mode="flat" aria-pressed="false">平面</button><button data-view-mode="fan" aria-pressed="false">扇形</button><span></span><button data-action="seated" aria-pressed="${seated}">坐姿</button><button data-action="turntable" data-3d-control aria-pressed="${turntable}" aria-label="环视" title="环视">${toolIcon('Orbit')}</button><button data-action="reset-view" data-3d-control aria-label="复位" title="复位">${toolIcon('RotateCcw')}</button></div>${skirtDrawer({skirt,open:toolsOpen,page:drawerPage,selected:selectedLayer,paletteOptions})}</div>`);
-    const environment=root.querySelector('#skirt-environment');
-    environment.addEventListener('click',event=>{
-      if(event.detail&&event.target.closest('label'))requestAnimationFrame(()=>{
-        if(environment.matches(':popover-open'))environment.hidePopover();
-      });
-    });
+    frame(`<div class="xp-studio${toolsOpen?' tools-open':''}"><div class="xp-model" aria-label="分层百褶裙预览"></div><div class="xp-plan-stage" hidden><canvas class="xp-plan" width="1000" height="720" aria-label="百褶裙分层展开图"></canvas><p>配色展开 · 不含褶内布量与缝份</p></div><div class="xp-stage-tools" aria-label="预览控制"><button data-view-mode="skirt" aria-pressed="true">立体</button><button data-view-mode="flat" aria-pressed="false">平面</button><button data-view-mode="fan" aria-pressed="false">扇形</button><span></span><button data-action="seated" aria-pressed="${seated}">坐姿</button><button data-action="turntable" data-3d-control aria-pressed="${turntable}" aria-label="环视" title="环视">${toolIcon('Orbit')}</button><button data-action="reset-view" data-3d-control aria-label="复位" title="复位">${toolIcon('RotateCcw')}</button></div>${skirtDrawer({skirt,open:toolsOpen,page:drawerPage,selected:selectedLayer,paletteOptions,background:skirtBackground})}</div>`);
     mountHem();
     syncDrawer();paint();setView(viewMode);
     import('./skirt-preview.js').then(({mountSkirtPreview})=>{
@@ -297,7 +291,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
     const scroll=root.querySelector('.xp-inspector-scroll'),top=scroll.scrollTop;
     selectedLayer=Math.min(selectedLayer,skirt.layers.length-1);
     const template=document.createElement('template');
-    template.innerHTML=skirtDrawer({skirt,open:toolsOpen,page:drawerPage,selected:selectedLayer,paletteOptions});
+    template.innerHTML=skirtDrawer({skirt,open:toolsOpen,page:drawerPage,selected:selectedLayer,paletteOptions,background:skirtBackground});
     hemEditor?.dispose();
     scroll.replaceChildren(...template.content.querySelector('.xp-inspector-scroll').childNodes);
     mountHem();syncDrawer();paint();scroll.scrollTop=top;
@@ -448,7 +442,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   root.addEventListener('input',e=>{
     if(e.target.hasAttribute('data-range'))setParam(e.target);
   },{signal:abort.signal});
-  root.addEventListener('change',async e=>{if(e.target.closest('[data-irisloom]'))return;try{const target=e.target,layer=target.closest('[data-layer]'),index=Number(layer?.dataset.layer);if(target.matches('[data-import],[data-palette-import]')){await importFile(target.files[0],target.hasAttribute('data-palette-import'));return;}if(target.dataset.param||target.dataset.range)setParam(target);
+  root.addEventListener('change',async e=>{if(e.target.closest('[data-irisloom]'))return;try{const target=e.target,layer=target.closest('[data-layer]'),index=Number(layer?.dataset.layer);if(target.name==='skirt-background'){skirtBackground=target.value;return;}if(target.matches('[data-import],[data-palette-import]')){await importFile(target.files[0],target.hasAttribute('data-palette-import'));return;}if(target.dataset.param||target.dataset.range)setParam(target);
     if(target.dataset.skirtOption){
       skirt[target.dataset.skirtOption]=target.value;
       if(target.dataset.skirtOption==='silhouette')delete skirt.profileOffsets;
