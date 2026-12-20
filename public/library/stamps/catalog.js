@@ -71,7 +71,7 @@ Object.assign(stamps.find(s=>s.id==='dance-53-5'),{
   referenceTitle:'中国邮票目录 · 特53 全套扫描（本枚图源）'
 });
 domestic('xz47',3314,'1961-11-25','特47 · 全套五枚','刘硕仁',[
-  ['翻身曲',4],['幸福从此扎下根（播种）',8],['庆丰收',10],['过去是奴隶，今天是代表（民主生活）',20],['幸福的一代',30]
+  ['翻身曲',4,null,238],['幸福从此扎下根（播种）',8,null,239],['庆丰收',10,null,240],['过去是奴隶，今天是代表（民主生活）',20,null,241],['幸福的一代',30,null,242]
 ],{region:'540000',place:'西藏自治区',artwork:'潘世勋',volumes:[530,900,400,300,1500]});
 domestic('nx29',4064,'1978-10-25','J29 · 全套三枚','张克让',[
   ['建设新宁夏',8,3],['煤都新貌',8],['塞北江南',10]
@@ -172,6 +172,54 @@ issue('ua','2025-01-22','全张版 · U', [0,2,4].map((index,i)=>{
 }),{...scan,reference:'https://postmark.ukrposhta.ua/poshtovi-marky/hudozhni/arkush-ukrayinskyj-narodnyj-odyag-kurshchyna'});
 issue('ua','2025','第 215 号小全张 · M',festivals.map(([name,place,area,original],i)=>
   [2142+i,place+' · '+name,'M',place,area,original]),scan);
+
+// Country is the issuing postal territory, independent of the depicted place.
+// Series spanning multiple issues use explicit ranges of the catalogued selections.
+const seriesKeys={
+  cn:'CN-1999-11-J',dance:'CN-S49-S53-S55',xz47:'CN-S47',nx29:'CN-J29',gx33:'CN-J33',xj119:'CN-J119',
+  by:'BY-160TO162-233TO235-893TO894',ru:'RU-1356TO1359',ua:'UA-2139TO2147',
+  fo:'FO-835TO836-870TO871-894TO895',us:'US-2022-MARIACHI',sg:'SG-2025-KEBAYA',
+  hk:'HK-2013-WEDDING',pe:'PE-2018-DANZAS',dz:'DZ-2025-GRAND-EST'
+};
+const nationalNumbers={
+  'by-kopyl':160,'by-davyd':161,'by-kobryn':162,
+  'by-dzisna':233,'by-navahrudak':234,'by-bykhaw':235,
+  'by-malaryta':893,'by-kalinkavichy':894,
+  'ru-mos':1356,'ru-niz':1357,'ru-yar':1358,'ru-tve':1359
+};
+// Explicit, provisional design keys only where a single-stamp number is not verified.
+// Never treat a retail SKU, face value or website record ID as an issue number.
+const provisional={
+  'dz-2086':'MELEHFA','dz-2087':'CAFTAN','dz-2088':'GANDOURA','dz-2089':'SHEET',
+  'hk-140':'CEREMONY','hk-240':'BETROTHAL','hk-300':'DOUBLE-HAPPINESS','hk-1000':'SHEET',
+  'sg-panjang':'PANJANG','sg-kotabaru':'KOTABARU','sg-sulam':'SULAM','sg-pendek':'PENDEK',
+  'pe-pallas':'PALLAS','pe-shacshas':'SHACSHAS',
+  'us-guitar':'GUITAR','us-vihuela':'VIHUELA','us-violin':'VIOLIN','us-bass':'GUITARRON','us-trumpet':'TRUMPET'
+};
+const postalCodes=new Map();
+for(const group of series){
+  group.postalKey=seriesKeys[group.id];
+  postalCodes.set('WW-POST-SERIES-'+group.id.toUpperCase(),'WW-POST-SERIES-'+group.postalKey);
+}
+for(const stamp of stamps){
+  const {group,id,date}=stamp;
+  const country=group.postalKey.slice(0,2);
+  const year=date.slice(0,4);
+  if(nationalNumbers[id])stamp.number='№ '+nationalNumbers[id];
+  if(group.id==='by')stamp.numberSource={
+    title:'白俄罗斯邮票目录（'+year+' 年，本国目录编号栏）',
+    url:'https://'+(year==='1996'?'www.':'')+'belarussiancollection.com/stamps/'+year+'.html'
+  };
+  if(group.id==='ru')stamp.numberSource={title:'Марка · 俄罗斯民族文化遗产集邮册，第 5–8 项',url:'https://rusmarka.ru/catalog/filprod/naborygod/suvalbom/position/40725.aspx'};
+  if(group.id==='xz47')stamp.numberSource={title:'中国邮票目录 · 特47，第 81 页',url:'https://dai.mun.ca/PDFs/radical/PostageStampsofthePeoplesInRepublicofChina.pdf#page=81'};
+  if(group.id==='fo')stamp.number='FO '+id.slice(3);
+  if(group.id==='ua')stamp.number='№ '+id.slice(3);
+  const serial=stamp.number?.replace(/^特/,'S').replace(/^(№|FO) +/,'').replace(/[^A-Z0-9]+/g,'-').replace(/-$/,'');
+  if(!serial&&!provisional[id])throw Error('缺少单枚邮票编号或待核项 '+id);
+  stamp.postalKey=country+'-'+(serial||'TEMP-'+date.replaceAll('-','')+'-'+provisional[id]);
+  postalCodes.set('WW-POST-STAMP-'+id.toUpperCase(),'WW-POST-STAMP-'+stamp.postalKey);
+}
+export const postalCode=old=>postalCodes.get(old)||old;
 
 export const stampById=new Map(stamps.map(s=>[s.id,s]));
 export const clothing=[];

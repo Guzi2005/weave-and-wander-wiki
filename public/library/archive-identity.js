@@ -1,3 +1,4 @@
+import {postalCode} from './stamps/catalog.js';
 import {bookIdentity} from './book-archive.js';
 import assigned from './archive-assignments.json' with {type:'json'};
 
@@ -5,6 +6,7 @@ import assigned from './archive-assignments.json' with {type:'json'};
 const countries={LT:'440',BG:'100',GR:'300',PT:'620',DE:'276'};
 export function primaryCode(old){
   if(!old)return '';
+  if(old.startsWith('WW-POST-'))return postalCode(old);
   if(old.startsWith('WW-BIB-'))return bookIdentity(old).code;
   if(Object.hasOwn(assigned,old))return assigned[old].replace('-LOCAL-','-');
   if(/^WW-(ORG|EXH|RES|GEO)-LOCAL-/.test(old))return old.replace('-LOCAL-','-');

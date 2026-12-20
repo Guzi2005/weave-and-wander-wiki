@@ -56,6 +56,7 @@ function references(id,examples,reading){
     const commons=s.source.startsWith('https://commons.wikimedia.org/');
     const title=commons?decodeURIComponent(s.source.split('/wiki/')[1]).replaceAll('_',' '):s.group.title;
     sources.set(s.source,{url:s.source,title,site:s.credit||(commons?'Wikimedia Commons':s.group.issuer)});
+    if(s.numberSource)sources.set(s.numberSource.url,s.numberSource);
     if(s.reading)sources.set(s.reading.url,s.reading);
     if(s.reference)sources.set(s.reference,{url:s.reference,title:s.referenceTitle||'乌克兰邮政 · 库尔斯克全张'});
   }
@@ -94,7 +95,7 @@ function stampPage(s){
   const facts=field('系列',wikiLink(g.href,seriesName(g)))+field('组别',s.edition?.replaceAll(' · ','，'))+
     field('发行地',wikiLink(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
     field('发行者',g.issuer)+field('发行时间',s.date)+
-    field('面值',s.value)+field('编号',s.number|| (g.id==='fo'?'FO '+s.id.slice(3):g.id==='ua'?'№ '+s.id.slice(3):null))+
+    field('面值',s.value)+field(g.id==='by'?'本国目录号':'原始编号',s.number||'待核')+
     field('描绘地区',s.depicts?wikiLink('#/region/'+s.depicts,s.place):s.place)+field('现代地域索引',s.area?.map(district).join(' '))+
     field('邮票尺寸',s.size)+field('小型张尺寸',s.sheetSize)+
     field('发行量',s.volume?s.volume+' 万枚':'')+field('原画',s.artwork)+field('设计',g.id==='fo'?'Edward Fuglø':s.artist)+
@@ -140,11 +141,13 @@ function album(group,issuer){
   return heading(albumPath,group,tags,group)+
     sets.map(set=>{
       const plates=rows.filter(s=>s.edition===set);
-      return section('series-'+group.id,'issue-'+plates[0].id,set,pictures(plates));
+      if(group.id==='by')plates.sort((a,b)=>a.number.localeCompare(b.number));
+      const label=group.id==='by'?set+'　'+plates.map(s=>s.number).join('、'):set;
+      return section('series-'+group.id,'issue-'+plates[0].id,label,pictures(plates));
     }).join('')+
     (group.introduction?section('series-'+group.id,'customs','中式婚嫁礼仪',`<p>${group.introduction}</p>`):'')+
     heritageSection(group,'series-'+group.id)+
-    (group.reading?references('series-'+group.id,rows,group.reading):'');
+    (group.reading||rows.some(s=>s.numberSource)?references('series-'+group.id,rows,group.reading):'');
 }
 export function stampView(params){
   const stamp=stampById.get(params.get('stamp'));

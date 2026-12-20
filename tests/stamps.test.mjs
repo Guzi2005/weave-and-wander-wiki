@@ -249,3 +249,26 @@ test('条目中的书影和邮票各自保留完整图像及年份',async()=>{
   assert.match(html,/data-publication="book".*?cover.webp.*?《图录》.*?<small>2024<\/small>/);
   assert.doesNotMatch(html,/a\.pdf/);
 });
+
+test('邮票采用发行地与原号，系列、单枚和旧地址分别唯一解析',async()=>{
+  const {codeIndex,routeCode,primaryCode}=await import('../public/library/archive-identity.js');
+  const {archiveRoute}=await import('../public/library/authority.js');
+  const rows=[...series,...stamps];
+  const items=codeIndex(rows.map(({href})=>({href,search:''})));
+  assert.equal(new Set(items.map(i=>i.code)).size,items.length);
+  for(const {href,code} of items){
+    const old=routeCode(href);
+    assert.equal(archiveRoute('#/id/'+old,items),href);
+    assert.equal(archiveRoute('#/id/'+code,items),href);
+    assert.match(code,/^WW-POST-(STAMP|SERIES)-[A-Z]{2}(-[A-Z0-9]+)+$/);
+    assert.equal(primaryCode(code),code);
+  }
+  assert.equal(primaryCode('WW-POST-STAMP-CN-01'),'WW-POST-STAMP-CN-1999-11-J-56-1');
+  assert.equal(primaryCode('WW-POST-STAMP-BY-DAVYD'),'WW-POST-STAMP-BY-161');
+  assert.equal(primaryCode('WW-POST-STAMP-RU-YAR'),'WW-POST-STAMP-RU-1358');
+  assert.equal(primaryCode('WW-POST-STAMP-XZ47-1'),'WW-POST-STAMP-CN-S47-238');
+  for(const s of stamps){
+    assert.equal(s.postalKey.includes('-TEMP-'),!s.number);
+    assert.ok(render(s.href).includes(s.number||'待核'));
+  }
+});
