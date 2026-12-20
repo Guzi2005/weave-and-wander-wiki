@@ -116,7 +116,7 @@ export function renderWnsStandard(view,el,code){
     .sort((a,b)=>a.s.date.localeCompare(b.s.date)||a.number.localeCompare(b.number));
   const sidebar=codeList(el,'wns-search','本站登记号','登记号、票名或本国目录号',
     records.map(({number,s})=>({href:s.href,current:number===code?.toUpperCase(),
-      children:[badge(number),s.title],text:[number,s.title,s.number,s.group.country,s.original].join(' ')})));
+      children:[badge(number),s.title],text:[number,s.title,s.number,s.group.country,s.place,s.original].join(' ')})));
   const external=(href,text)=>el('a',{href,text,target:'_blank',rel:'noopener'});
   const facts=el('dl',{class:'ich-facts'},[
     ['原名','WADP Numbering System'],['启用日期','2002-01-01'],
@@ -133,7 +133,7 @@ export function renderWnsStandard(view,el,code){
         el('div',{class:'entry-example',role:'note'},[el('strong',{text:'示例'}),badge('BY033.2011'),
           ' 对应',el('a',{href:records.find(r=>r.number==='BY033.2011')?.s.href||'#/id/WW-POST-STAMP-BY-894',text:'卡林科维奇服饰'}),
           '。BY 是白俄罗斯的两位字母代码，033 为当年的登记序号，点号后的 2011 是发行年份。']),
-        el('p',{text:'同一枚票在白俄罗斯本国目录中编为 № 894。本站沿用本国目录号分配档案地址，另记经核对的 WNS 号。小全张按整张展示，各枚的登记号分别列出。'})])
+        el('p',{text:'同一枚票在白俄罗斯本国目录中编为 № 894。本站沿用本国目录号分配档案地址，另记经核对的 WNS 号。仅查得 WNS 号时，档案编号注明 WNS。小全张按整张展示，各枚的登记号分别列出。'})])
     ]),sidebar
   ]));
   const current=sidebar.querySelector('[aria-current]');

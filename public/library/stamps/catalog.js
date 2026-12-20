@@ -1,3 +1,4 @@
+import {selections,existingRegistrations} from './wns.js';
 import {belarusIssues,registrations} from './belarus.js';
 import sources from './sources.json' with {type:'json'};
 
@@ -205,6 +206,27 @@ const provisional={
   'pe-pallas':'PALLAS','pe-shacshas':'SHACSHAS',
   'us-guitar':'GUITAR','us-vihuela':'VIHUELA','us-violin':'VIOLIN','us-bass':'GUITARRON','us-trumpet':'TRUMPET'
 };
+// A WNS selection is grouped by issuing territory. Never derive depicted places
+// from the issuer, a joint issue partner or an ethnic name.
+const regions={HK:'810000',MO:'820000'};
+for(const [prefix,code,country,subject,entries] of selections){
+  const id='wns-'+prefix.toLowerCase();
+  const title=country+subject;
+  series.push({id,title,country,code,region:regions[prefix]||'world-'+code,
+    thematic:true,prefix,names:names('zh-Hans',title),original:title,
+    href:topic+'&series='+id});
+  seriesKeys[id]=(prefix==='XJ'?'BA':prefix)+'-WNS-'+prefix;
+  for(const [number,date,caption,original,value,issuer,depicted,place] of entries){
+    const zone=depicted&&'world-'+depicted;
+    const url='https://www.wnsstamps.post/Home/GetStamp?wnsNumber='+number+'&lang=en';
+    const label=caption.replace('（'+number+'）','');
+    const title=caption===label?label:label+'（'+value+'）';
+    issue(id,date,date+' 发行',[[number.slice(2).replace('.','-'),title,value,place,[],original]],{
+      issuer,depicts:zone,wns:[number],number,wnsOnly:true,source:url,credit:'万国邮联 WNS',
+      cover:'/library/stamps/wns-'+number+'.webp',names:[],registeredTitle:original
+    });
+  }
+}
 const postalCodes=new Map();
 for(const group of series){
   group.postalKey=seriesKeys[group.id];
@@ -214,6 +236,13 @@ for(const stamp of stamps){
   const {group,id,date}=stamp;
   const country=group.postalKey.slice(0,2);
   const year=date.slice(0,4);
+  if(existingRegistrations[id])stamp.wns=[existingRegistrations[id]];
+  if(id==='wns-fj-009-2020'){stamp.ethnic='ethnic-01';stamp.ethnicName='汉族';}
+  if(id==='bydance-1542')stamp.depicts='world-051';
+  if(id==='bydance-1541')stamp.depicts='world-112';
+  if(id==='wns-my-064-2015')stamp.places=[['world-458','马来西亚'],['world-764','泰国'],['world-360','印度尼西亚'],['world-702','新加坡']];
+  if(id==='bydance-953-954')stamp.places=[['world-112','白俄罗斯'],['world-031','阿塞拜疆']];
+  if(id==='wns-mn-011-2018'){stamp.ethnic='ethnic-buryat';stamp.ethnicName='布里亚特蒙古族';}
   if(nationalNumbers[id])stamp.number='№ '+nationalNumbers[id];
   if(country==='BY')stamp.wns=registrations[stamp.number.slice(2)];
   if(country==='BY')stamp.numberSource={
@@ -226,7 +255,7 @@ for(const stamp of stamps){
   if(group.id==='ua')stamp.number='№ '+id.slice(3);
   const serial=stamp.number?.replace(/^特/,'S').replace(/^(№|FO) +/,'').replace(/[^A-Z0-9]+/g,'-').replace(/-$/,'');
   if(!serial&&!provisional[id])throw Error('缺少单枚邮票编号或待核项 '+id);
-  stamp.postalKey=country+'-'+(serial||'TEMP-'+date.replaceAll('-','')+'-'+provisional[id]);
+  stamp.postalKey=country+'-'+(stamp.wnsOnly?'WNS-':'')+(serial||'TEMP-'+date.replaceAll('-','')+'-'+provisional[id]);
   postalCodes.set('WW-POST-STAMP-'+id.toUpperCase(),'WW-POST-STAMP-'+stamp.postalKey);
 }
 export const postalCode=old=>postalCodes.get(old)||old;
@@ -296,7 +325,7 @@ const featured=['hk-chinese','ru-yar','kebaya','dz-2086','dz-2087','dz-2088','ch
 export const directoryClothing=featured.map(id=>clothing.find(d=>d.id===id));
 
 export function regionalStamps(id){
-  const local=stamps.filter(s=>s.depicts===id||s.ethnic===id||s.area?.some(code=>id==='world-'+(code.startsWith('by')?'112':'643')+'-'+code));
+  const local=stamps.filter(s=>s.depicts===id||(id==='china'&&s.depicts==='world-156')||s.places?.some(([key])=>key===id)||s.ethnic===id||s.area?.some(code=>id==='world-'+(code.startsWith('by')?'112':'643')+'-'+code));
   const groups=series.filter(g=>id===g.region).map(g=>({...g,publication:'stamp',category:'邮票系列',cover:stamps.find(s=>s.group===g).cover}));
   const dresses=clothing.filter(d=>d.parent?d.examples.every(s=>local.includes(s)):d.examples[0].group.region===id);
   return [...groups,...dresses.map(d=>({...d,category:'服饰类别'})),...local.map(s=>({...s,publication:'stamp',year:s.date.slice(0,4)}))];

@@ -255,6 +255,11 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       add(people,stamp.ethnicName||stamp.title,'ethnic');
       connect(stamp.href,people,'描绘民族','相关邮票');
     }
+    for(const [region,name] of stamp.places||[]){
+      const place=tagHref(region);
+      add(place,name,'region');
+      connect(stamp.href,place,'描绘地区','相关邮票');
+    }
     if(stamp.depicts){
       const place=tagHref(stamp.depicts);
       add(place,stamp.place,'region');

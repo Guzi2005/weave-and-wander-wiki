@@ -88,7 +88,7 @@ export function loadSiteIndex() {
       const issuer=row.group||row.examples?.[0].group||row;
       const sub=[row.examples?'服饰类别':row.date?'邮票':'邮票系列',issuer.country,row.date,row.value].filter(Boolean).join(' · ');
       items.push({group:'服饰与纹样',title:row.title,sub,href:row.href,aliases:row.aliases,cover:row.cover||'',rich:true,
-        search:fold([row.title,row.names?.map(n=>n.text).join(' '),sub,issuer.title,issuer.issuer,row.id,row.place,row.wns?.join(" "),row.number,row.edition,row.artist,row.artwork,row.ethnicName,row.subject,row.description].filter(Boolean).join(' '))});
+        search:fold([row.title,row.names?.map(n=>n.text).join(' '),sub,issuer.title,row.issuer||issuer.issuer,row.registeredTitle,row.id,row.place,row.wns?.join(" "),row.number,row.edition,row.artist,row.artwork,row.ethnicName,row.subject,row.description].filter(Boolean).join(' '))});
     }
     const sakuraCodes=new Map(records.filter(r=>r.blackSilkNumber).map(r=>[r.blackSilkNumber,archiveCode(r.id)]));
     for (const r of records) {

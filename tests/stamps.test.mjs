@@ -66,7 +66,7 @@ test('邮票专题按发行地和版别分组，保留票图、来源和地区�
       const html=render(s.href);
       assert.ok(html.includes('data-entry-title>《'+group.title+'》· '+s.title+'<'));
       assert.match(s.source,/^https:\/\//);
-      for(const field of [s.source,s.date,s.title,s.value,group.issuer,s.cover])assert.ok(html.includes(field),field);
+      for(const field of [s.source.replaceAll('&','&amp;'),s.date,s.title,s.value,s.issuer||group.issuer,s.cover])assert.ok(html.includes(field),field);
       const image=await sharp('public'+s.cover).metadata();
       assert.equal(image.format,'webp');
       for(const area of s.area||[]){
@@ -287,4 +287,23 @@ test('白俄罗斯邮票按本国目录号定位，整张保留逐枚 WNS 登记
       assert.ok(render(s.href).includes('#/research/standards/wns?code='+code));
     }
   }
+});
+
+test('WNS 登记号跨专题唯一，发行地与实际描绘地独立检索',()=>{
+  const codes=stamps.flatMap(s=>s.wns||[]);
+  assert.equal(codes.length,new Set(codes).size);
+  for(const s of stamps.filter(row=>row.wnsOnly)){
+    assert.match(s.number,/^[A-Z]{2}\d{3}\.\d{4}$/);
+    assert.equal(s.number.slice(0,2),s.group.prefix);
+    assert.ok(s.source.includes(s.number));
+  }
+  for(const [number,issuer,place] of [['FJ009.2020','world-242','world-156'],['PT010.2025','world-620','world-356'],['RO072.2018','world-642','world-764'],['BY059.2023','world-112','world-051']]){
+    const s=stamps.find(row=>row.wns?.includes(number));
+    assert.equal(s.group.region,issuer);
+    assert.ok(render(topic+'&issuer='+issuer+'&cross=1').includes(s.href));
+    assert.equal(s.depicts,place);
+    assert.ok(regionalStamps(place).some(row=>row.href===s.href));
+    assert.ok(render(s.href).includes('#/region/'+place));
+  }
+  for(const region of ['world-031','world-112'])assert.ok(regionalStamps(region).some(r=>r.id==='bydance-953-954'));
 });
