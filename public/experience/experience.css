@@ -472,3 +472,4 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 .xp-app-shell[data-app=palette] .xp-hud-caption{display:none}
 .xp-app-shell[data-app=palette] .loom-toolbar{flex:1;min-width:0;padding:0;overflow:auto;border:0;background:none}
 .xp-app-shell[data-app=palette] .loom-files{flex-wrap:nowrap;white-space:nowrap}
+.xp-app-shell{--xp-dark-studio:radial-gradient(ellipse 68% 85% at 50% 42%, #212020, #121213 64%, #09090a)}

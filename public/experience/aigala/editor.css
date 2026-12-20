@@ -129,7 +129,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   inset: 0;
   cursor: grab;
   touch-action: none;
-  background: radial-gradient(ellipse 68% 85% at 50% 42%, #212020, #121213 64%, #09090a);
+  background: var(--xp-dark-studio, radial-gradient(ellipse 68% 85% at 50% 42%, #212020, #121213 64%, #09090a));
 }
 
 .ag-stage-3d:active {

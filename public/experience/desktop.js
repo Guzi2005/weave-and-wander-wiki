@@ -210,6 +210,12 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   function skirtView(){
     const currentGeneration=generation;selectedLayer=Math.min(selectedLayer,skirt.layers.length-1);
     frame(`<div class="xp-studio${toolsOpen?' tools-open':''}"><div class="xp-model" aria-label="分层百褶裙预览"></div><div class="xp-plan-stage" hidden><canvas class="xp-plan" width="1000" height="720" aria-label="百褶裙分层展开图"></canvas><p>配色展开 · 不含褶内布量与缝份</p></div><div class="xp-stage-tools" aria-label="预览控制"><button data-view-mode="skirt" aria-pressed="true">立体</button><button data-view-mode="flat" aria-pressed="false">平面</button><button data-view-mode="fan" aria-pressed="false">扇形</button><span></span><button data-action="seated" aria-pressed="${seated}">坐姿</button><button data-action="turntable" data-3d-control aria-pressed="${turntable}" aria-label="环视" title="环视">${toolIcon('Orbit')}</button><button data-action="reset-view" data-3d-control aria-label="复位" title="复位">${toolIcon('RotateCcw')}</button></div>${skirtDrawer({skirt,open:toolsOpen,page:drawerPage,selected:selectedLayer,paletteOptions})}</div>`);
+    const environment=root.querySelector('#skirt-environment');
+    environment.addEventListener('click',event=>{
+      if(event.detail&&event.target.closest('label'))requestAnimationFrame(()=>{
+        if(environment.matches(':popover-open'))environment.hidePopover();
+      });
+    });
     mountHem();
     syncDrawer();paint();setView(viewMode);
     import('./skirt-preview.js').then(({mountSkirtPreview})=>{

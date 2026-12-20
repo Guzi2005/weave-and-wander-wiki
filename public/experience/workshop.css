@@ -83,37 +83,41 @@
 
 .ws-link:has(.word-gloss)>span{font-size:clamp(14px,1.38vw,19px)}
 
-/* 百褶裙预览环境背景：仅作用于该编辑器，默认纯白。 */
-.xp-app-shell[data-app=skirt] .xp-studio{background:#fff}
-.xp-app-shell[data-app=skirt] .xp-studio:has(.xp-background-picker input[value=classic]:checked){background:radial-gradient(ellipse at 40% 63%,#526a6b 0%,#31474d 40%,#1c2e35 85%)}
-.xp-app-shell[data-app=skirt] .xp-studio:has(.xp-background-picker input[value=black]:checked){background:#000}
-.xp-app-shell[data-app=skirt] .xp-plan-stage p{color:#4a5b56}
-.xp-app-shell[data-app=skirt] .xp-studio:has(.xp-background-picker input[value=classic]:checked) .xp-plan-stage p{color:#b5c8bf}
-.xp-app-shell[data-app=skirt] .xp-studio:has(.xp-background-picker input[value=black]:checked) .xp-plan-stage p{color:#c4d3cc}
+/* 百褶裙的环境色由右侧书签控制。 */
+.xp-app-shell[data-app=skirt] .xp-studio{
+  --plan-caption:#4a5b56;background:#fff
+}
+.xp-app-shell[data-app=skirt] .xp-studio:has([name=skirt-background][value=classic]:checked){
+  --plan-caption:#b5c8bf;
+  background:radial-gradient(ellipse at 40% 63%,#526a6b 0%,#31474d 40%,#1c2e35 85%)
+}
+.xp-app-shell[data-app=skirt] .xp-studio:has([name=skirt-background][value=black]:checked){
+  --plan-caption:#dedcdc;background:var(--xp-dark-studio)
+}
+.xp-app-shell[data-app=skirt] .xp-plan-stage p{color:var(--plan-caption)}
+.xp-studio .xp-drawer-bookmarks .xp-environment-toggle{
+  --tab-ink:#a15d24;anchor-name:--skirt-environment
+}
+.xp-studio:has(.xp-background-picker:popover-open) .xp-drawer-bookmarks .xp-environment-toggle{color:#fff;background:var(--tab-ink)}
 .xp-studio .xp-background-picker{
-  position:absolute;z-index:3;top:calc(var(--studio-hud) + var(--gutter));left:var(--gutter);
-  display:flex;align-items:center;gap:6px;margin:0;padding:4px 6px 4px 9px;
-  border:1px solid var(--studio-line);border-radius:7px;background:var(--studio-panel);
-  color:var(--studio-muted);font:11px/1.3 var(--sans);box-shadow:0 2px 8px #0b201f30
+  position:fixed;inset:auto 56px auto auto;top:min(263px,60vh);
+  margin:0;border:1px solid #9bbdb2;padding:0;background:#faf9f2;color:#343a45
 }
-.xp-studio .xp-background-picker>div{display:flex;gap:3px}
+@supports (top:anchor(top)){
+  .xp-studio .xp-background-picker{
+    position-anchor:--skirt-environment;top:anchor(top);right:calc(anchor(left) + 4px);
+    position-try-fallbacks:flip-inline,flip-block
+  }
+}
+.xp-studio .xp-background-picker:popover-open{display:flex}
 .xp-studio .xp-background-picker label{
-  position:relative;display:inline-flex;align-items:center;gap:4px;padding:3px 6px;
-  border:1px solid var(--studio-line);border-radius:4px;color:var(--studio-ink);
-  cursor:pointer;white-space:nowrap
+  display:grid;place-items:center;width:36px;height:36px;margin:0;padding:0;cursor:pointer
 }
+.xp-studio .xp-background-picker label:is(:hover,:has(:checked)){background:#e3f2eb}
 .xp-studio .xp-background-picker input[type=radio]{
-  position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;
-  border:0;border-radius:0;background:none;opacity:0;cursor:pointer
+  appearance:none;display:block;width:19px;height:19px;min-height:0;margin:0;padding:0;
+  border:1px solid #0003;border-radius:50%;background:white;cursor:pointer
 }
-.xp-studio .xp-background-picker label:has(:checked){background:var(--studio-active);border-color:var(--studio-active);color:#203c38}
-.xp-studio .xp-background-picker label:has(:focus-visible){outline:2px solid var(--studio-active);outline-offset:2px}
-.xp-background-chip{width:12px;height:12px;flex:none;border-radius:50%;border:1px solid #0003;box-shadow:0 0 0 1px #fff4}
-.xp-background-chip[data-background=white]{background:#fff}
-.xp-background-chip[data-background=classic]{background:#30454b}
-.xp-background-chip[data-background=black]{background:#000}
-@media(max-width:600px){
-  .xp-studio .xp-background-picker{padding:3px 4px 3px 6px;gap:4px}
-  .xp-studio .xp-background-picker label{padding:3px 4px}
-  .xp-studio .xp-background-picker>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-}
+.xp-studio .xp-background-picker input[value=classic]{background:#31474d}
+.xp-studio .xp-background-picker input[value=black]{background:#161617}
+.xp-studio .xp-background-picker input:is(:checked,:focus-visible){outline:2px solid #247d72;outline-offset:2px}

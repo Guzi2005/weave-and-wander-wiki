@@ -283,7 +283,7 @@ export function mountSkirtPreview(host,initial){
     dirty=true;
   }
   const studio=host.closest('.xp-studio'),shell=host.closest('.xp-app-shell');
-  const overlays=[shell?.querySelector('.xp-hud'),...(studio?.querySelectorAll('.xp-inspector,.xp-stage-tools,.xp-drawer-bookmarks,.xp-drawer-toggle,.xp-scene-caption,.xp-background-picker')||[])].filter(Boolean);
+  const overlays=[shell?.querySelector('.xp-hud'),...(studio?.querySelectorAll('.xp-inspector,.xp-stage-tools,.xp-drawer-bookmarks,.xp-drawer-toggle,.xp-scene-caption')||[])].filter(Boolean);
   const lens=new T.Vector3(0,0,1),goal=lens.clone();
   let measureUntil=0,firstLayout=true;
   function invalidateLayout(){measureUntil=performance.now()+500;}
