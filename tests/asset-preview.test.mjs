@@ -107,7 +107,7 @@ test('封面图、图纸和配方都解析到项目真实文件',()=>{
   }
 });
 
-test('图书形式标签将记录归入图书画册书架，不进入影像',()=>{
+test('图书形式标签将记录归入图书与文献书架，不进入影像',()=>{
   const book=read('public/library/patterns.json')[0];
   const archive={...data,records:[...data.records,{...book,_bookFormatIds:['book-format-illustrated']}]};
   const rows=createAssetItems(archive);
@@ -187,7 +187,7 @@ test('图书形式标签使用研究资料的完整路径并标出当前书名',
   const preview=createAssetPreview({...data,records:[...data.records,record]});
   const trail=preview.render('asset:'+record.id).match(/<nav class="rm-breadcrumb"[^>]*>.*?<\/nav>/s)?.[0];
   assert.ok(trail);
-  assert.match(trail,/href="#\/research">研究资料<\/a>.*href="#\/research\/books">图书画册<\/a>.*aria-current="page">《中国经典纹样图鉴》<\/span>/);
+  assert.match(trail,/href="#\/research">研究资料<\/a>.*href="#\/research\/books">图书与文献<\/a>.*aria-current="page">《中国经典纹样图鉴》<\/span>/);
 });
 test('绑带归集腰带、海贝和诺斯头环，腿套保留独立入口',()=>{
   const preview=createAssetPreview(data);

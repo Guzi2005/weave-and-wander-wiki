@@ -35,11 +35,12 @@ const curations=[
 ];
 const curationHref=id=>'#/research/curation/'+id;
 
-const directories={books:'图书画册',institutions:'人文机构',exhibitions:'展览',websites:'站点'};
+const directories={books:'图书与文献',institutions:'人文机构',exhibitions:'展览',websites:'站点'};
 const editableKinds=['institutions','exhibitions','websites'];
 const home='#/research';
 const assetHref=id=>'#/asset/'+encodeURIComponent(id);
 const categoryOf=r=>r.institutionType||'博物馆';
+const inCategory=(r,label)=>r.kind==='institutions'?categoryOf(r)===label:r.kind==='websites'&&r.studioCategory===label;
 const categoryHref=category=>home+'/institutions/'+category.slug;
 const institutionPolicy='以博物馆为主，图书馆限服饰、纺织或相关研究领域的专题图书馆。';
 
@@ -104,7 +105,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   for(const entry of [...resources,...records])indexNativeNames(entry.names);
   const topics=[...new Map([...INITIAL_TOPICS,...activeTopics(bootstrap.state?.topics||[])].map(t=>[t.id,t])).values()];
   const nodes=browse?[]:atlasNodes(records,topics,knowledge,resources),ensembles=records.filter(r=>r.record_type==='ensemble');
-  // 书架收全部书目：未标图书形式的录入新书也在内，检索卡的「检得 N 册」即书目当前总数。
+  // 书架收全部书目：未标图书形式的录入新书也在内，检索卡的「检得 N 条」即书目当前总数。
   const books=records.filter(isBookRecord).map(r=>({id:r.id,title:r.title,kind:'books',record:r,summary:[r.source?.author,r.source?.year,r.bookFormat].filter(Boolean).join(' · '),cover:r.thumbnail||r.media?.[0]?.path,url:r.source?.url}));
   const [, ,section,segment,entryId,...rest]=pathPart.split('/');
   const entryRoute=editableKinds.includes(section)&&segment==='entries';
@@ -234,14 +235,14 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       page.classList.add('institution-index');
       page.append(horizon);
       mountInstitutionHorizon(horizon);
-      page.append(el('div',{class:'institution-categories'},institutionCategories.filter(row=>!row.hideWhenEmpty||institutions.some(r=>categoryOf(r)===row.label)).map(row=>
-        el('a',{href:categoryHref(row)},[el('h2',{text:row.label}),el('span',{text:institutions.filter(r=>categoryOf(r)===row.label).length+' 条'})]))));
+      page.append(el('div',{class:'institution-categories'},institutionCategories.filter(row=>!row.hideWhenEmpty||resources.some(r=>inCategory(r,row.label))).map(row=>
+        el('a',{href:categoryHref(row)},[el('h2',{text:row.label}),el('span',{text:resources.filter(r=>inCategory(r,row.label)).length+' 条'})]))));
       const unpictured=institutions.filter(r=>!hasFacade(r));
       if(unpictured.length)page.append(el('div',{class:'institution-text-index'},unpictured.map(r=>
         el('div',{},[link(researchEntryHref(r),r.title),!readOnly&&canEditComposition?editLink(r):null]))));
     }else if(category){
       heading(category.label);
-      const rows=resources.filter(row=>row.kind==='institutions'&&categoryOf(row)===category.label);
+      const rows=resources.filter(row=>inCategory(row,category.label));
       page.append(rows.length?grid(rows):el('p',{text:'暂未收录条目。'}));
     }else heading('分类不存在');
   }else if(!section||Object.hasOwn(directories,section)){
@@ -265,9 +266,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       page.insertAdjacentHTML('beforeend',renderBookshelf(books,bookShelves,index));
       revealShelfCovers(page);
       mountBookIndex(page, books,index);
-      for(const row of page.querySelectorAll('.ap-bookshelf-row')){
-        enableWheelPan(row);
-      }
+      if(params.get('type')==='paper')requestAnimationFrame(()=>{
+        page.querySelector('[data-shelf-id="papers"]')?.scrollIntoView({block:'end'});
+      });
     }
     if(section&&rows.length)page.append(section==='websites'?el('div',{class:'research-grid research-grid-websites'},rows.map(card)):grid(rows));
     else if(section && (section!=='books' || !books.length))page.append(el('p',{text:'暂未收录条目。'}));
@@ -449,7 +450,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       ['场馆属性',el('span',{class:'museum-attributes'},profile.tags.map(text=>el('span',{text})))],
       [profile.dateLabel,profile.date],['举办部门',profile.organizer]
     ]:[];
-    const info=[['机构类型',entry.institutionType],...museumRows,...hierarchy,['法人代码',entry.legalEntityCode],['所在地',!websiteDetail&&place],[urlLabel,!(entry.kind==='exhibitions'&&entry.online)&&website],
+    const studio=institutionCategories.find(row=>row.label===entry.studioCategory);
+    const info=[['站点分类',studio&&link(categoryHref(studio),studio.label)],['机构类型',entry.institutionType],...museumRows,...hierarchy,['法人代码',entry.legalEntityCode],['所在地',!websiteDetail&&place],[urlLabel,!(entry.kind==='exhibitions'&&entry.online)&&website],
       [hostLabel,!host&&entry.host],['地址',!websiteDetail&&entry.address],['展期',dates]].filter(([,v])=>v);
     const code=researchCode(entry);
     if(code)info.push(['档案编号',code]);

@@ -7,7 +7,7 @@ export const LIBRARY_TAGS=[
   {id:'tree-book-subject',dimension:'group',label:'图书主题词'},
   {id:'book-subject-color',dimension:'book-subject',label:'色彩',parentId:'tree-book-subject'},
   {id:'book-subject-dolls',dimension:'book-subject',label:'人偶',parentId:'tree-book-subject'},
-  ...[['book-format-illustrated','图鉴画册'],['book-format-craft','工艺教程'],['book-format-textbook','教科书']].map(([id,label])=>({id,dimension:'book-format',label,parentId:'tree-book-format'})),
+  ...[['book-format-illustrated','图鉴画册'],['book-format-craft','工艺教程'],['book-format-textbook','教科书'],['book-format-paper','论文']].map(([id,label])=>({id,dimension:'book-format',label,parentId:'tree-book-format'})),
   ...['珠串','花纹','褶裥'].map((label,i)=>({id:`feature-${i+1}`,dimension:'feature',label})),
   ...['三维模型','图像','图纸','配方与数据','视频'].map((label,i)=>({id:`representation-${i+1}`,dimension:'representation',label}))
 ];

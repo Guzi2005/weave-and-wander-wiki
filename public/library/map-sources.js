@@ -110,7 +110,7 @@ for(const org of mapInstitutions){
   for(const section of org.sections)section.origin='original-edited';
   org.names??=[{lang:org.lang,text:org.native},{lang:org.abbrLang||org.lang,text:org.abbr}];
   org.regionId='world-'+org.code;
-  org.relatedLinks=mapBooks.filter(book=>book.org===org.id).map(book=>({href:'#/asset/'+book.id,label:book.title,category:'图书画册'}));
+  org.relatedLinks=mapBooks.filter(book=>book.org===org.id).map(book=>({href:'#/asset/'+book.id,label:book.title,category:'图书与文献'}));
   if(org.id==='ekgt')org.relatedLinks.push({href:'#/region/world-440',label:'立陶宛民族志区域图',category:'地图'});
 }
 

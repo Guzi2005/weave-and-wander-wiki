@@ -257,7 +257,7 @@ test('交互图谱只保留真实图书栏目，排除筛选属性及指向它�
     book.edges.push({href,label:'属性'});
   }
   const nodes=illustrateEntries(graph,{records},[]);
-  assert.equal(nodes.get('#/research/books').label,'图书画册');
+  assert.equal(nodes.get('#/research/books').label,'图书与文献');
   assert.deepEqual(book.edges.map(e=>e.label),['所属栏目']);
   assert.ok([...nodes.values()].every(n=>!n.kind.startsWith('china')&&!n.href.startsWith('#/atlas/category/')));
   assert.ok([...nodes.values()].some(n=>n.kind==='category')); // 独立的服饰类别条目

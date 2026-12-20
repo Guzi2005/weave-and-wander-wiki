@@ -1,6 +1,6 @@
 import bibliography from './research/book-bibliography.json' with {type:'json'};
 import {canonicalBookId} from './book-identifiers.js';
-import {bookSubjects,bookKeywords} from './book-subjects.js';
+import {bookSubjects,bookKeywords,isPaper} from './book-subjects.js';
 
 export function isChineseEdition(item){
   const record=item.record||item;
@@ -13,8 +13,9 @@ export function isChineseEdition(item){
 }
 
 export const defaultBookShelves=[
-  {id:'chinese',title:'中国中文图书',filter:{chinese:true}},
-  {id:'foreign',title:'外国图书',filter:{chinese:false}}
+  {id:'chinese',title:'中国中文图书',filter:{chinese:true,paper:false}},
+  {id:'foreign',title:'外国图书',filter:{chinese:false,paper:false}},
+  {id:'papers',title:'论文',filter:{paper:true}}
 ];
 
 export function createBookIndex(books){
@@ -49,19 +50,19 @@ export function bookIndexEntry(book, sources=bibliography) {
     isbn:(fields.get('ISBN') || '').replace(/[\s-]/g,'').toUpperCase(),decade:year?year.slice(0,3)+'0':''
   }];
   return {
-    chinese:isChineseEdition(book),
+    chinese:isChineseEdition(book),paper:isPaper(record),
     versions,
-    text: [book.title,...(record.names||[]).map(n=>n.text),fields.get('副标题'),source.author,...(entry?.contributors||[]).map(c=>c.name),...(entry?.editions||[]).map(ed=>ed.title)].filter(Boolean).join(' ').toLocaleLowerCase(),
-    subject: [book.title, fields.get('简介'), fields.get('目录'), ...bookSubjects(record).map(s=>s.name), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
+    text: [book.title,source.title,record.dc?.identifier,record.dc?.isPartOf,...(record.names||[]).map(n=>n.text),fields.get('副标题'),source.author,...(entry?.contributors||[]).map(c=>c.name),...(entry?.editions||[]).map(ed=>ed.title)].filter(Boolean).join(' ').toLocaleLowerCase(),
+    subject: [book.title,...(record.dc?.subject||[]), fields.get('简介'), fields.get('目录'), ...bookSubjects(record).map(s=>s.name), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
     keywords,
-    readable: Boolean(source.readerPath)
+    readable: Boolean(source.readerPath||record.paper?.readable)
   };
 }
 
 // 卡片各条件须同时满足；留空的条件恒成立，所以全部留空时检得册数就是书目总数。
-export function bookIndexMatches(entry, {chinese, term='', subject='', publisher='', isbn='', decade='', readable=false}={}) {
-  return (chinese===undefined || entry.chinese===chinese) && entry.text.includes(term.trim().toLocaleLowerCase()) && subject.trim().toLocaleLowerCase().split(/\s+/u).every(word =>
-    ['色彩','教科书','人偶'].includes(word) ? entry.keywords?.includes(word) : entry.subject.includes(word))
+export function bookIndexMatches(entry, {chinese, paper, term='', subject='', publisher='', isbn='', decade='', readable=false}={}) {
+  return (paper===undefined || entry.paper===paper) && (chinese===undefined || entry.chinese===chinese) && entry.text.includes(term.trim().toLocaleLowerCase()) && subject.trim().toLocaleLowerCase().split(/\s+/u).every(word =>
+    ['色彩','教科书','人偶','论文'].includes(word) ? entry.keywords?.includes(word) : entry.subject.includes(word))
     && entry.versions.some(v=>v.publisher.includes(publisher.trim().toLocaleLowerCase()) && v.isbn.includes(isbn.replace(/[\s-]/g, '').toUpperCase()) && (!decade || decade === v.decade))
     && (!readable || entry.readable);
 }
@@ -71,14 +72,14 @@ export function mountBookIndex(page, books, index=createBookIndex(books)) {
   drawer.className = 'book-index';
   drawer.innerHTML = `<summary aria-label="书目检索"><span class="book-index-grip" aria-hidden="true"></span></summary>
     <form class="book-index-card" role="search" aria-label="书目检索">
-      <header><h2>图书目录卡</h2><output aria-live="polite"></output></header>
-      <label class="wide"><span>题名／责任者</span><input type="search" name="term" placeholder="书名、著者、绘者或编者"></label>
-      <label class="wide"><span>内容关键词</span><input type="search" name="subject" list="book-keywords" placeholder="主题词、图书形式、目录或民族与族群"></label>
-      <datalist id="book-keywords"><option value="教科书"></option><option value="色彩"></option><option value="人偶"></option></datalist>
+      <header><h2>文献目录卡</h2><output aria-live="polite"></output></header>
+      <label class="wide"><span>题名／责任者</span><input type="search" name="term" placeholder="题名、作者、刊名或 DOI"></label>
+      <label class="wide"><span>内容关键词</span><input type="search" name="subject" list="book-keywords" placeholder="主题词、文献类型、目录或民族与族群"></label>
+      <datalist id="book-keywords"><option value="论文"></option><option value="教科书"></option><option value="色彩"></option><option value="人偶"></option></datalist>
       <label><span>出版社</span><input type="search" name="publisher" placeholder="出版机构名称"></label>
       <label><span>出版年代</span><select name="decade"><option value="">不限年代</option></select></label>
       <label class="wide"><span>ISBN</span><input type="search" name="isbn" placeholder="可省略连接号"></label>
-      <footer><label class="book-index-readable"><input type="checkbox" name="readable">仅看可在线阅读的书</label><button type="reset">清除条件</button></footer>
+      <footer><label class="book-index-readable"><input type="checkbox" name="readable">仅看可在线阅读的文献</label><button type="reset">清除条件</button></footer>
     </form>`;
   const base = document.createElement('div');
   base.className = 'book-drawer-base';
@@ -127,13 +128,14 @@ export function mountBookIndex(page, books, index=createBookIndex(books)) {
     for (const entry of entries) {
       const match = bookIndexMatches(entry, {term:term.value, subject:subject.value, publisher:publisher.value, isbn:isbn.value, decade:decade.value, readable:readable.checked});
       entry.link.hidden = !match;
-      entry.link.nextElementSibling.hidden = !match;
+      const spines=entry.link.nextElementSibling;
+      if(spines?.classList.contains('ap-decorative-spines'))spines.hidden=!match;
       if (match) matched.add(entry.id);
     }
 
     for(const group of groups)group.hidden=!group.querySelector('.ap-book:not([hidden])');
     const count=matched.size;
-    form.querySelector('output').textContent = count ? '检得 ' + count + ' 册' : '未找到符合条件的图书';
+    form.querySelector('output').textContent = count ? '检得 ' + count + ' 条' : '未找到符合条件的文献';
     form.querySelector('button').disabled = !(term.value || subject.value || publisher.value || isbn.value || decade.value || readable.checked);
   }
   form.addEventListener('input', filter);

@@ -94,10 +94,10 @@ export function loadSiteIndex() {
     for (const r of records) {
       const isBook = r.collection_id === 'costume_books' || r.collection_id === 'bibliography';
       const isKamon = Boolean(r.blackSilk);
-      const group = geography(r.id)?'地域与民族':isKamon ? '日本家纹' : isBook ? '图书画册' : '服饰与纹样';
+      const group = geography(r.id)?'地域与民族':isKamon ? '日本家纹' : isBook ? '图书与文献' : '服饰与纹样';
       const names = (r.names || []).map(n => n.text).join(' ');
       const cover = coverForRecord(r, assets);
-      const sub = [r.place || r.source?.country, geography(r.id)?.label||r.category, archiveCode(r.id,r.category)].filter(Boolean).join(' · ');
+      const sub = r.paper ? ['论文',r.dc.isPartOf,r.dc.issued].join(' · ') : [r.place || r.source?.country, geography(r.id)?.label||r.category, archiveCode(r.id,r.category)].filter(Boolean).join(' · ');
       items.push({
         group,
         title: r.title || r.id,
@@ -106,7 +106,7 @@ export function loadSiteIndex() {
         cover,
         wanderBucket: isKamon ? 'motifs' : isBook ? 'research' : (r.category === '纹样' ? 'motifs' : 'costume'),
         rich: Boolean(cover || r.observations?.length || r.pattern_text?.length || assets[r.id]),
-        search: fold([r.title, r.id, archiveCode(r.id,r.category), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.blackSilk?.title,...(isBook?bookKeywords(r):[])].filter(Boolean).join(' ')),
+        search: fold([r.title, r.id, archiveCode(r.id,r.category), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.dc?.identifier, r.dc?.isPartOf,...(r.dc?.subject||[]), r.blackSilk?.title,...(isBook?bookKeywords(r):[])].filter(Boolean).join(' ')),
       });
       if (isKamon) {
         const baseHref = '#/asset/images-' + encodeURIComponent(r.id);
@@ -134,7 +134,7 @@ export function loadSiteIndex() {
       items.push({group:'研究资料',title:t.title,code:entry.code,legacy:entry.legacy,sub:'技艺与目录 · '+group,href:t.href,cover:t.cover,
         wanderBucket:'research',rich:true,search:fold([authorityTerms(entry),group].join(' '))});
     }
-    const researchKindLabel = {books: '图书画册', institutions: '人文机构', exhibitions: '展览', websites: '站点', techniques: '技艺与目录'};
+    const researchKindLabel = {books: '图书与文献', institutions: '人文机构', exhibitions: '展览', websites: '站点', techniques: '技艺与目录'};
     for (const r of research) {
       const code=researchCode(r);
       items.push({

@@ -236,6 +236,26 @@ const presets=[
   ...palaceMuseumResources,
   ...gettyResources,
   ...fitResources,
+  {
+    id:'histovear',kind:'websites',studioCategory:'复原工作室',title:'HistoVeaR',url:'https://histovear.de/en/',
+    country:'德国',place:'德国',regionId:'world-276',nodeRefs:['#/region/world-276'],
+    logo:'/assets/research/histovear/logo.png',cover:'/assets/research/histovear/logo.png',coverFit:'contain',
+    siteImages:[
+      {src:'/assets/research/histovear/logo.png',alt:'HistoVeaR'},
+      {src:'/assets/research/histovear/key.jpg',alt:'HistoVeaR 项目主视觉'}
+    ],
+    curated:true,summaryOrigin:'original-edited',
+    summary:'HistoVeaR 是德国的历史服饰复原研究项目。World of VR 负责协调，科隆应用技术大学与帕德博恩大学共同参与。团队研究 LVR 工业博物馆的服装藏品，制作实物复原件与数字模型，并在虚拟现实中演示衣物随身体运动的形态。',
+    sections:[{
+      key:'silhouette',title:'晚礼服的裙形',origin:'original-edited',sourceUrl:'https://histovear.de/en/category/fortschrittsbericht/',
+      text:'馆藏的一件十九世纪中叶乳白色棉质晚礼服，连同衬裙和钢圈裙撑一起保存下来。这几件衣物当年是否搭配穿着，仍有疑问。团队发现，约 1850 年的绘画和时装版画中，同类裙装在臀部更宽。为考察这种差异，研究者复原了几种臀垫，逐一搭配礼服试穿。'
+    }],
+    sources:[
+      ['HistoVeaR','https://histovear.de/en/'],['The Team','https://histovear.de/en/the-team/'],
+      ['复原进展','https://histovear.de/en/category/fortschrittsbericht/'],
+      ['项目标志','https://histovear.de/wp-content/uploads/2025/11/HistoVear_png.png'],['项目主视觉','https://histovear.de/wp-content/uploads/2026/02/KeyVis_Web_03-1024x384.jpg']
+    ].map(([title,url])=>({author:'HistoVeaR',title,url,accessed:'2026-12-21'}))
+  },
   ...eyewearResources,
   ...syliankaResources,
   {

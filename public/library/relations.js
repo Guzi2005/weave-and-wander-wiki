@@ -21,7 +21,7 @@ import {ethnoTagHref} from './ethno-regions.js';
 const assetPage=recordHref;
 const researchPage = id => '#/research/item/' + encodeURIComponent(id);
 const dimensions = {ethnic:'民族', region:'地域', category:'服饰类别'};
-const resourceKindLabels = {books:'图书画册', institutions:'人文机构', exhibitions:'展览', websites:'站点'};
+const resourceKindLabels = {books:'图书与文献', institutions:'人文机构', exhibitions:'展览', websites:'站点'};
 const resourceKindLabel = kind => resourceKindLabels[kind] || '研究资料';
 
 function recordKind(record) {
@@ -380,7 +380,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   for (const record of records) {
     if (!isBookRecord(record)) continue;
     const href = assetPage(record.id);
-    if (!nodes.has(booksHref)) add(booksHref, '图书画册', 'directory');
+    if (!nodes.has(booksHref)) add(booksHref, '图书与文献', 'directory');
     if (!nodes.get(href).edges.some(edge => edge.href === booksHref)) connect(href, booksHref, '所属栏目', '收录图书');
   }
 

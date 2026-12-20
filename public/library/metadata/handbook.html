@@ -133,7 +133,8 @@
 <tr><th scope="row">纵向焦点<code>media[].focus.y</code></th><td>以高度百分比记，0–100，默认 50。</td><td>50</td></tr>
 </tbody></table></details>
 <details id="books" data-ai-section="metadata-guide:books">
-<summary>图书画册与页码</summary>
+<summary>图书与文献及页码</summary>
+<p>论文标注“论文”标签，单列于书架第三排。按 Dublin Core Terms 著录原题名、译题、作者、发表日期、刊名或论文集、出版者、引文及标识符。类型使用 DCMI Text 和 COAR 的期刊论文或会议论文标识。全文、摘要、数据与代码分别标明，论文和数据集的许可分开核对。</p>
 <table><caption>参照条目 · <a href="/#/asset/WW-BIB-SJMZFS-OZ-2006">世界民族服饰图典：欧洲卷</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
 <tr><th scope="row">中文书名<code>bookTitles.chinese</code></th><td>按题名页照录，属于译名时注明据何译本。</td><td>—</td></tr>
 <tr><th scope="row">外文书名<code>bookTitles.foreign</code></th><td>保留原文、正字法和专名大小写。</td><td>—</td></tr>
@@ -165,6 +166,27 @@
 <tr><th scope="row">待验收小节<code>aiSections[]</code></th><td>列 AI 整理的小节键，复核以正文小节为单位。</td><td>contents</td></tr>
 <tr><th scope="row">旧简介<code>supersededIntroduction</code></th><td>供迁移识别曾使用的默认文字。</td><td>图版呈现欧洲民族服饰。</td></tr>
 <tr><th scope="row">书目公开笔记<code>notes</code></th><td>按「出版社、出版年、ISBN、页数、装帧、语言、丛书、版次、册次、副标题、目录、简介」逐行著录，各项后用中文冒号。</td><td>出版社：安徽美术出版社 出版年：2006-12 册次：欧洲卷 简介：图版呈现欧洲民族服饰。</td></tr>
+</tbody></table></details>
+<details id="papers" data-ai-section="metadata-guide:papers">
+<summary>论文与 Dublin Core</summary>
+<table><caption>参照条目 · <a href="/#/asset/WW-BIB-TOGA-2019">古代服装的三维设计</a></caption><thead><tr><th scope="col">著录项</th><th scope="col">填写与取值</th><th scope="col">本站实录</th></tr></thead><tbody>
+<tr><th scope="row">原题名<code>dc.title</code></th><td>依原文保留大小写。</td><td>3D Design Of Ancient Garments</td></tr>
+<tr><th scope="row">译题<code>dc.alternative</code></th><td>供中文检索与展示。</td><td>古代服装的三维设计</td></tr>
+<tr><th scope="row">著者<code>dc.creator[]</code></th><td>按署名顺序逐人记录。</td><td>Melanie Carrière 等三人</td></tr>
+<tr><th scope="row">资源类型<code>dc.type[]</code></th><td>DCMI Text 与 COAR 论文类型分别记录为 URI。</td><td>Text · c_5794</td></tr>
+<tr><th scope="row">主题<code>dc.subject[]</code></th><td>列出研究对象与方法。</td><td>古罗马、托加、披挂、Toga</td></tr>
+<tr><th scope="row">内容说明<code>dc.description</code></th><td>用中文简述内容和图表定位。</td><td>第 75 页图 5</td></tr>
+<tr><th scope="row">出版者<code>dc.publisher</code></th><td>使用出版机构全称。</td><td>The Eurographics Association</td></tr>
+<tr><th scope="row">发表日期<code>dc.issued</code></th><td>采用出版方标注的发布日期，保留原始精度。</td><td>2019</td></tr>
+<tr><th scope="row">正文语种<code>dc.language</code></th><td>采用语言代码。</td><td>en</td></tr>
+<tr><th scope="row">标识符<code>dc.identifier</code></th><td>优先用 DOI 解析链接，无 DOI 时用原始来源网址。</td><td>https://doi.org/10.2312/gch.20191351</td></tr>
+<tr><th scope="row">所属出版物<code>dc.isPartOf</code></th><td>录期刊或论文集名称。</td><td>Eurographics Workshop on Graphics and Cultural Heritage</td></tr>
+<tr><th scope="row">引文<code>dc.bibliographicCitation</code></th><td>包括作者、题名、出处、卷期年及页码或文章号。有 DOI 时附上。</td><td>2019 年，73–77 页</td></tr>
+<tr><th scope="row">关联资源<code>dc.relation[]</code></th><td>保留相关资料的网址。</td><td>图 5 原文链接</td></tr>
+<tr><th scope="row">刊载位置<code>paper.pages</code></th><td>论文集页码或期刊卷、期、页码及文章号。</td><td>73–77</td></tr>
+<tr><th scope="row">查阅入口<code>paper.resources[]</code></th><td>逐项注明全文版本、摘要、数据或代码及网址。</td><td>全文、图 5、馆藏文件清单</td></tr>
+<tr><th scope="row">延伸阅读<code>paper.related[]</code></th><td>单列外部补充材料及链接。</td><td>UCLA 托加实作尺寸</td></tr>
+<tr><th scope="row">可读性<code>paper.readable</code></th><td>有公开全文、会议版或预印本才设为真。</td><td>true</td></tr>
 </tbody></table></details>
 <details id="edition" data-ai-section="metadata-guide:edition">
 <summary>责任者、版次与扫描本</summary>

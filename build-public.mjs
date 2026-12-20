@@ -260,6 +260,7 @@ const publicRecords = sourceRecords.map(r => ({
   observations:(r.observations || []).filter(x => !/\/(?:assets|media)\//.test(x)),
   names:r.names?.map(({lang,text})=>({lang,text})),
   ethnicities:r.ethnicities, tagIds:r.tagIds, contents:r.contents, bookTitles:r.bookTitles,
+  dc:r.dc, paper:r.paper,
   region_parent_id:r.region_parent_id, local_entry_ids:r.local_entry_ids,
   illustration_ids:r.illustration_ids, related_ids:r.related_ids, citations:r.citations?.map(({text,source,quote,title,author,site,language,url,date,modified,accessed,passage,anchor,section,figure,documentType})=>({text,source,quote,title,author,site,language,url,date,modified,accessed,passage,anchor,section,figure,documentType})),
   notes:r.collection_id==='costume_books'||r.collection_id==='bibliography'

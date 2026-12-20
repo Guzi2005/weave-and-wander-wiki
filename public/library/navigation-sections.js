@@ -6,7 +6,7 @@ export const materialSections = [
 ].map(([key,label,icon])=>({key,label,icon:icon||key,href:key==='all'?'#/assets':'#/assets?type='+key}));
 
 export const researchSections = [
-  ['books','图书画册','recipes'], ['institutions','人文机构','building-arch'],
+  ['books','图书与文献','recipes'], ['institutions','人文机构','building-arch'],
   ['exhibitions','展览','images'], ['websites','站点','globe'], ['techniques','技艺与目录','motifs'],
   ['calendar','世界日历','calendar']
 ].map(([key,label,icon])=>({key,label,icon,href:key==='all'?'#/research':'#/research/'+key}));

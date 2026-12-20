@@ -1,0 +1,100 @@
+// 站内中文译题与原刊题名分列。出处、全文、附属资源各自保留独立的链接。
+const articles=[
+  {
+    key:'TOGA-2019',zh:'古代服装的三维设计',title:'3D Design Of Ancient Garments',
+    creator:['Melanie Carrière','Melina Skouras','Stefanie Hahmann'],issued:'2019',conference:true,
+    publisher:'The Eurographics Association',venue:'Eurographics Workshop on Graphics and Cultural Heritage',pages:'73–77',
+    doi:'10.2312/gch.20191351',subject:['古罗马','托加','披挂','Toga'],
+    description:'研究者把一整幅托加铺成三角网格，再按人体标志点折叠、披挂和调整褶量。第 73 页图 1 给出布片轮廓，第 75 页图 5 标出左肩与右髋的定位方法，并分七幅展示披挂过程。',
+    fullText:'https://diglib.eg.org/server/api/core/bitstreams/5e5f51f3-bc66-40db-935c-997679a51fb7/content',
+    links:[['图 5 · 纸样与披挂','https://diglib.eg.org/server/api/core/bitstreams/5e5f51f3-bc66-40db-935c-997679a51fb7/content#page=3'],['馆藏文件清单','https://diglib.eg.org/items/3f68102a-2ad5-4dee-9d91-8cc10b9843d3']],
+    related:[['UCLA · 共和国时期托加实作尺寸','https://performingcicero.classics.ucla.edu/costume/'],['美国考古学会 · 人偶教学纸样（第 2 页）','https://www.archaeological.org/wp-content/uploads/2024/08/Roman-Clothing-Patterns.pdf#page=2']]
+  },
+  {
+    key:'BRIES-2021',zh:'三维虚拟技术在考古与历史纺织品、服装研究、保护和传播中的应用',
+    title:'The use of 3D virtual technologies for the research, conservation, and dissemination of archeological and historical textiles and costumes',
+    creator:['Nathalie Bries'],issued:'2021',conference:true,publisher:'ICOM Costume Committee',venue:'ICOM Costume Proceedings 2021 · The Making of Luxury',pages:'33–42',
+    subject:['纺织品保护','帕拉卡斯','披风'],fullText:'https://costume.mini.icom.museum/wp-content/uploads/sites/10/2024/09/The-use-of-3D-virtual-technologies-for-the-research-conservation-and-dissemination-of-archeological-and-historical-textiles-and-costumes-by-Nathalie-Bries.pdf',
+    description:'以帕拉卡斯刺绣披风残片等为例，讨论怎样记录纺织品的结构，以及怎样在不反复搬动原件的情况下比较铺平和披挂的效果。图 5、6 可对照阅读。',
+    links:[['论文集','https://costume.mini.icom.museum/wp-content/uploads/sites/10/2024/09/PROCEEDINGS_2021_PDF-complet_compressed.pdf']]
+  },
+  {
+    key:'VIRTUAL-MUSEUM-2021',zh:'历史服装三维模型的虚拟博物馆',title:'Creation of a Virtual Museum for the Dissemination of 3D Models of Historical Clothing',
+    creator:['Cecile Meier','Isabel Sanchez Berriel','Fernando Pérez Nava'],issued:'2021-11-15',publisher:'MDPI',venue:'Sustainability',pages:'13(22), 12581',
+    subject:['西班牙','虚拟博物馆','MakeHuman'],doi:'10.3390/su132212581',fullText:'https://www.mdpi.com/2071-1050/13/22/12581',
+    description:'作者用 MakeHuman 建立人体，用 Marvelous Designer 复原十六世纪西班牙服饰，再把穿衣模型带入 Unity 展厅。文章记录了从服装资料到展览场景的各个环节。'
+  },
+  {
+    key:'MURTEN-2026',zh:'重现穆尔滕战役全景画中的勃艮第服饰',
+    title:'Spectacularity on the Frontline: An Interactive Materialization of the Costume of the Burgundian Prostitute in Louis Braun’s Panorama of the Battle of Murten',
+    creator:['Kathi Martin','Momo Jawwad'],issued:'2026-01-27',publisher:'MDPI',venue:'Heritage',pages:'9(2), 46',
+    subject:['绘画','勃艮第','MetaHuman','CLO'],doi:'10.3390/heritage9020046',fullText:'https://www.mdpi.com/2571-9408/9/2/46',
+    description:'研究从路易斯·布劳恩笔下一位女性的衣着出发，结合画面比例与历史人口资料估计体型。第 2.2.1 节说明了如何确定虚拟人体的尺寸。'
+  },
+  {
+    key:'SILHOUETTE-2025',zh:'历史服饰轮廓与塑形衣物的数字化',title:'Digitisation of Body Modification Garments to Ensure Silhouette Accuracy in Historical Costume',
+    creator:['Megan Watkins','Penelope Norman','Jon Burgess','Sophie Fretwell'],issued:'2026-01-22',citationYear:'2025',publisher:'Hometrica Consulting',venue:'3DBODY.TECH Journal',pages:'2 (2025-12), #22',
+    subject:['塑形衣','三维扫描','历史服饰'],doi:'10.15221/25.22',fullText:'https://proc.3dbody.tech/papers/2025/2522.pdf',version:'会议版全文',
+    description:'历史服装的轮廓会随内层衣物变化。作者比较四种数字化流程，讨论扫描穿着塑形衣物的人体如何影响外衣的复原。'
+  },
+  {
+    key:'GARMENTCODE-2023',zh:'用程序编写参数化服装纸样',title:'GarmentCode: Programming Parametric Sewing Patterns',
+    creator:['Maria Korosteleva','Olga Sorkine-Hornung'],issued:'2023-12',publisher:'ACM',venue:'ACM Transactions on Graphics',pages:'42(6), 197',
+    subject:['参数化纸样','裁剪','缝合'],doi:'10.1145/3618351',fullText:'https://igl.ethz.ch/projects/garmentcode/GarmentCode-Programming-Parametric-Sewing-Patterns-SIGGRAPH-Asia-2023-Korosteleva-and-Sorkine-Hornung.pdf',
+    description:'GarmentCode 将衣片、缝合关系和服装部件写成可以组合的程序，让同一款式按不同人体尺寸重新生成纸样。',
+    links:[['GarmentCode 源码','https://github.com/maria-korosteleva/GarmentCode']]
+  },
+  {
+    key:'GARMENTCODEDATA-2024',zh:'量体服装的三维模型与缝纫纸样数据集',title:'GarmentCodeData: A Dataset of 3D Made-to-Measure Garments with Sewing Patterns',
+    creator:['Maria Korosteleva','Timur Levent Kesdogan','Fabian Kemper','Stephan Wenninger','Jasmin Koller','Yuhan Zhang','Mario Botsch','Olga Sorkine-Hornung'],
+    issued:'2024-11-26',publisher:'Springer',conference:true,venue:'Computer Vision – ECCV 2024',pages:'Part LX, 110–127',
+    doi:'10.1007/978-3-031-73027-6_7',subject:['纸样','三维网格','量体裁衣'],fullText:'https://igl.ethz.ch/projects/GarmentCodeData/GarmentCodeData-A-Dataset-of-3D-Made-to-Measure-Garments-with-Sewing-patterns-ECCV-2024-Korosteleva-et-al.pdf',
+    description:'研究者把参数化纸样与不同体型配对，并模拟服装缝合后的垂坠。数据集提供纸样结构、人体尺寸、人体网格和着装模拟结果，可用于核对改版前后的合体程度。',
+    links:[['数据集 v2 · CC BY 4.0','https://www.research-collection.ethz.ch/items/9d16a4da-0d30-4963-8842-af20fcf82899'],['文件说明','https://www.research-collection.ethz.ch/server/api/core/bitstreams/fc0a9e2c-f0e0-4ab4-97ec-65f7b864d853/content'],['分卷下载','https://libdrive.ethz.ch/index.php/s/4UtC8smtLOGwKoZ']]
+  },
+  {
+    key:'ANNY-2026',zh:'Anny 参数化人体网格建模',title:'Human Mesh Modeling for Anny Body',
+    creator:['Romain Brégier','Guénolé Fiche','Laura Bravo-Sánchez','Thomas Lucas','Matthieu Armando','Philippe Weinzaepfel','Grégory Rogez','Fabien Baradel'],
+    issued:'2026-09-16',conference:true,publisher:'Springer',venue:'Computer Vision – ECCV 2026',pages:'Part XLVII, 170–188',
+    doi:'10.1007/978-3-032-37314-4_10',subject:['人体网格','体型','年龄'],fullText:'https://arxiv.org/abs/2511.03589',version:'预印本',
+    description:'Anny 用一套网格表示不同年龄、体型与姿态的人体。文中介绍人体参数怎样影响形状，以及怎样将模型与观测数据配准。',
+    links:[['Anny 项目与代码','https://github.com/naver/anny']]
+  },
+  {
+    key:'CHILD-SHAPE-2015',zh:'3 至 11 岁儿童站姿体型的参数化模型',title:'Parametric body shape model of standing children aged 3–11 years',
+    creator:['Byoung-Keon Park','Matthew P. Reed'],issued:'2015-10-03',publisher:'Taylor & Francis',venue:'Ergonomics',pages:'58(10), 1714–1725',
+    doi:'10.1080/00140139.2015.1033480',subject:['儿童','人体测量','体型'],abstract:'https://pubmed.ncbi.nlm.nih.gov/25933223/',
+    description:'作者根据儿童站姿扫描数据建立统计体型模型，分析儿童身材与身体表面形态之间的关系。'
+  },
+  {
+    key:'YOUTHSHAPE-2026',zh:'美国儿童与青少年的统计三维体型模型',title:'A statistical 3D body shape model of U.S. children and adolescents from YouthShape.US',
+    creator:['Byoung-Keon D Park','Monica L H Jones','Sheila M Ebert','Jangwoon Park','Leah E Robinson','Matthew P Reed'],issued:'2026-12-09',
+    publisher:'Elsevier',venue:'Applied Ergonomics',pages:'104929',subject:['儿童','青少年','人体测量'],doi:'10.1016/j.apergo.2026.104929',abstract:'https://pubmed.ncbi.nlm.nih.gov/43166252/',
+    description:'YouthShape.US 研究以 2,229 名 3 至 17 岁参与者的体型数据建立统计模型，涵盖从儿童期到青少年期的比例变化。'
+  }
+];
+
+export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher,venue,pages,subject,description,doi,conference,fullText,abstract,version,links=[],related=[],citationYear=issued.slice(0,4)})=>{
+  const identifier=doi?'https://doi.org/'+doi:fullText;
+  const resources=[[fullText?(version||'全文'):'摘要',fullText||abstract],...links];
+  const dc={
+    title,alternative:zh,creator,subject,description,publisher,issued,language:'en',identifier,isPartOf:venue,
+    type:['http://purl.org/dc/dcmitype/Text','http://purl.org/coar/resource_type/'+(conference?'c_5794':'c_6501')],
+    bibliographicCitation:`${creator.join(', ')}. ${title}. ${venue}, ${citationYear}, ${pages}.${doi?' DOI: '+doi:''}`,
+    relation:[...resources,...related].map(([,url])=>url).filter(url=>url!==identifier)
+  };
+  return {
+    id:'WW-BIB-'+key,title:zh,category:'其他',collection_id:'costume_books',record_type:'object',status:'已整理',revision:1,
+    media:[],tagIds:['book-format-paper'],bookTitles:{chinese:zh,foreign:title,language:'en'},
+    source:{author:creator.join('；'),title,language:'en',year:issued.slice(0,4),url:identifier,documentType:conference?'C/OL':'J/OL'},
+    notes:`出版社：${publisher}\n出版日期：${issued}\n语言：英语\n简介：${description}`,
+    dc,paper:{pages,resources,related,readable:Boolean(fullText)}
+  };
+});
+
+export function dcJsonLd(dc){
+  return JSON.stringify({
+    '@context':{'@vocab':'http://purl.org/dc/terms/',type:{'@id':'http://purl.org/dc/terms/type','@type':'@id'},relation:{'@id':'http://purl.org/dc/terms/relation','@type':'@id'}},
+    '@id':dc.identifier,...dc
+  },null,2);
+}

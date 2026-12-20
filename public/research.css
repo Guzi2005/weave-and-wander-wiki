@@ -302,11 +302,13 @@ body:has(.research-books) .site-header{flex:none}
 #view:has(.research-books){min-height:0;flex:1;display:flex;flex-direction:column}
 .research-page.research-books{--timber:url('./library/cabinet-walnut.webp');--stile:clamp(10px,2.4vw,38px);position:relative;isolation:isolate;flex:1;min-height:0;display:flex;flex-direction:column;width:100%;box-sizing:border-box;margin:0;background:color-mix(in srgb,var(--sage) 44%,#172322)}
 .research-books>.wiki-breadcrumb,.research-books>nav:first-child{flex:none;margin:0;padding:.3rem var(--wrap-gutter);background:var(--paper)}
-.research-books .ap-bookshelf{flex:1;min-height:0;display:grid;grid-auto-rows:minmax(min(9rem,35dvh),1fr);overflow-y:auto;gap:0;margin:0}
+.research-books .ap-bookshelf{flex:1;min-height:0;display:grid;grid-auto-rows:max(11rem,min(46%,58vw,27rem));overflow-y:auto;scrollbar-color:#967560 #493328;scrollbar-width:thin;gap:0;margin:0}
 .research-books .ap-bookshelf [hidden]{display:none}
 .research-books .ap-shelf-group{position:relative;min-height:0;container-type:size;display:flex;flex-direction:column;justify-content:flex-end}
 .research-books .ap-shelf-group::after{position:relative;flex:none;height:clamp(7px,1.5vh,15px);background:#75513d var(--timber);border-block:1px solid #967560;border-bottom:3px solid #493328;box-shadow:none}
-.research-books .ap-bookshelf-row{position:relative;--shelf-height:min(81cqh,26vw,22rem);padding:4px clamp(8px,1.4vw,22px) 0;min-height:0}
+.research-books .ap-bookshelf-row{position:relative;--shelf-height:min(81cqh,26vw,22rem);padding:4px clamp(8px,1.4vw,22px) 0;min-height:0;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:transparent transparent;overscroll-behavior-x:contain}
+.research-books .ap-bookshelf-row:is(:hover,:focus-within){scrollbar-color:#bd967a #493328}
+.research-books .ap-bookshelf-row::-webkit-scrollbar{display:block;height:7px}
 .research-books .book-drawer-base{--front-height:clamp(36px,6vh,58px);flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(4px,.6vw,10px);padding:clamp(4px,1vh,10px) clamp(5px,.8vw,14px);background:#513729 var(--timber);border-top:4px ridge #765641;border-bottom:6px ridge #513a2c}
 .book-drawer-base::before,.book-drawer-base::after,.research-books .book-index summary{box-sizing:border-box;height:var(--front-height);background:#664738 var(--timber);border:2px solid #392920;box-shadow:inset 0 0 0 1px #99745b,inset 0 0 0 4px #5b4031}
 .book-drawer-base::before,.book-drawer-base::after{content:"";background-position:40% center}
@@ -316,7 +318,7 @@ body:has(.research-books) .site-header{flex:none}
 .research-books .book-index-grip{top:0;background:#30221b}
 .research-books .book-index-card{position:absolute;z-index:1;inset:auto 0 calc(clamp(36px,6vh,58px) + clamp(4px,1vh,10px) + 6px);width:min(calc(100% - 2 * var(--stile) - 12px),40rem);max-height:calc(100% - 5.5rem);overflow:auto;overscroll-behavior:contain;margin:auto;border:1px solid #ad9b7b;border-radius:3px 3px 0 0;box-shadow:0 -3px 12px #20160f33;transform-origin:bottom center}
 .research-books .book-index-card h2{margin:0}
-@media(max-width:600px){.research-books .ap-bookshelf-row{--shelf-height:min(82cqh,40vw)}}
+@media(max-width:600px){.research-books .ap-bookshelf-row{--shelf-height:min(82cqh,48vw)}}
 @media(max-height:600px){.research-books .book-index-card{gap:.3rem;padding-block:.5rem}.research-books .book-index-card header{padding:0}.research-books .book-index-card footer{margin:0;padding-top:.25rem}}
 
 #main:has(.research-books),#main:has(.research-books)>#section-nav,

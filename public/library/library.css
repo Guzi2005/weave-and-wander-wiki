@@ -117,6 +117,18 @@
 .ap-bookshelf-row::-webkit-scrollbar{display:none}
 .ap-book{display:block;flex:none;text-decoration:none;outline-offset:2px}
 .ap-book-cover{display:block;transition:transform .2s;transform-origin:center bottom}
+.ap-paper{--ink:#285860}
+.ap-paper:nth-child(3n+2){--ink:#894c39}
+.ap-paper:nth-child(3n){--ink:#49466a}
+.ap-paper .ap-book-cover{
+ box-sizing:border-box;width:calc(var(--shelf-height)*.71);height:var(--shelf-height);display:flex;flex-direction:column;
+ padding:calc(var(--shelf-height)*.06);color:var(--ink);background:linear-gradient(90deg,#e4dfd2,#faf7ec 6%,#f4f0e4);
+ box-shadow:inset 2px 0 #ffffff91,2px 0 #cbc6ba,3px 0 #f2edde,4px 1px 4px #26160966;
+ font:500 clamp(9px,calc(var(--shelf-height)*.049),17px)/1.25 system-ui
+}
+.ap-paper-meta{display:flex;justify-content:space-between;border-bottom:2px solid currentColor;padding-bottom:.6em}
+.ap-paper strong{font:600 1.39em/1.38 var(--serif,serif);margin-top:.75em;text-wrap:balance}
+.ap-paper-byline{margin-top:auto;font-size:.9em;overflow-wrap:anywhere}
 .ap-book-cover:has(img){height:var(--shelf-height);width:calc(var(--shelf-height) * var(--crop-ratio))}
 .ap-book-cover img{
  display:block;position:relative;left:var(--photo-left,0);top:var(--photo-top,0);

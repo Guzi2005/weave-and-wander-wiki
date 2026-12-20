@@ -34,8 +34,13 @@ export function bookSubjects(record){
   });
 }
 
+export function isPaper(record){
+  return [record?._bookFormatIds,record?._tagIds,record?.tagIds].some(ids=>ids?.includes('book-format-paper'));
+}
+
 export function bookKeywords(record){
   const terms=bookSubjects(record).filter(s=>s.kind==='主题词').map(s=>s.name);
   if([record._bookFormatIds,record._tagIds,record.tagIds].some(ids=>ids?.includes('book-format-textbook')))terms.push('教科书');
+  if(isPaper(record))terms.push('论文');
   return terms;
 }
