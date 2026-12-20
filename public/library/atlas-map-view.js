@@ -330,7 +330,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       }
       if(selected?.dataset.division)return;
     }
-    if(selected){
+    if(selected&&!selected.classList.contains('av-home-region')){
       const {region:id,name,division}=selected.dataset;
       const href=!division?'#/region/'+id:division==='lithuania'?recordHref(id):
         Object.hasOwn(adminByKey,division)?'#/region/world-'+codes[division]+'/adm1/'+id.toLowerCase():
@@ -338,6 +338,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       link(name,href);
     }
   }
+  const coverRegion=cover&&focusRegion?region:'';
+  const coverTarget=()=>coverRegion&&!theme&&layer.querySelector('.av-divisions .av-home-region');
   let home,box,selected=null,selectedLabel='',lastTap,gesture;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const worldWidth=1000,worldHeight=560;
@@ -479,7 +481,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     target=[...box];
     drawBox();
     if(abroad||recorded||single)focusDistribution();
-    else if(cover&&countryShapes.has(country))focusPath(colorFocus?.parent||countryShapes.get(country));
+    else if(cover&&countryShapes.has(country))focusPath(coverTarget()||colorFocus?.parent||countryShapes.get(country));
   }
   function zoomButton(icon,title,action){
     const control=button(tools,'',title,action);
@@ -492,6 +494,11 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   zoomButton('out','缩小地图',()=>zoom(1/.7));
   if(cover)zoomButton('reset','复位地图',()=>{
     selected?.classList.remove('av-selected');selected=null;
+    const homeRegion=coverTarget();
+    if(homeRegion){
+      selected=homeRegion;selected.classList.add('av-selected');
+      label.value=selectedLabel='';renderScope();focusPath(homeRegion);return;
+    }
     label.value=selectedLabel='';
     if(depth){chooseCountry(country,false,'admin');return;}
     renderScope();
@@ -502,7 +509,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     if(id)path.dataset.region=id;
     if(focusCountry)path.dataset.country=focusCountry;
     if(id||focusCountry){path.setAttribute('tabindex',0);path.setAttribute('role','button');path.setAttribute('aria-label',focusCountry?'聚焦'+name:name);}
-    if(id&&id===region){selected=path;selectedLabel=name;path.classList.add('av-selected');}
+    if(id&&id===coverRegion&&!theme)path.classList.add('av-home-region');
+    if(id&&id===region){selected=path;selectedLabel=coverRegion?'':name;path.classList.add('av-selected');}
     parent.append(path);return path;
   }
   let regionTimer,backgroundReady,divisionRequest=0;
@@ -600,7 +608,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     else if(!initial)ltLayer='county';
     country=id;
     background.classList.toggle('av-world-colors',!id&&!distribution);
-    if(!initial)region='';
+    if(!initial)region=theme?'':coverRegion;
     selected?.classList.remove('av-selected');selected=null;
     label.value=selectedLabel=cover?'':areaName(id);
     if(!changingLayer)clearDivisions();
@@ -732,11 +740,14 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       if(request!==divisionRequest||controller.signal.aborted)return;
       label.value=selectedLabel;
       renderScope();
-      if(initial&&focusRegion&&selected)await expandChildren(selected);
+      if(coverRegion==='world-392-26100'&&!theme){
+        const parent=group.querySelector('[data-region="world-392-26"]');
+        if(parent)await expandChildren(parent,true);
+      }else if(initial&&focusRegion&&selected&&!coverRegion)await expandChildren(selected);
       if(request!==divisionRequest||controller.signal.aborted)return;
       if(changingLayer)onCountry(id,ltLayer==='county'?'counties':'ethnic');
       if(id==='lithuania'&&!changingLayer)focusPath(group);
-      else if(initial&&focusRegion)focusPath(selected||countryPath);
+      else if((initial&&focusRegion)||coverTarget())focusPath(coverTarget()||selected||countryPath);
       scheduleLabels();
       // A slow or unavailable world basemap must not block the official county layer.
       if(id==='lithuania')loadBackground().catch(()=>{});
@@ -915,7 +926,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     if(focus&&path.dataset.country){chooseCountry(path.dataset.country);return;}
     if(focus&&country&&!path.dataset.division)chooseCountry('');
     selected?.classList.remove('av-selected');selected=path;path.classList.add('av-selected');
-    label.value=selectedLabel=path.dataset.name;
+    label.value=selectedLabel=path.classList.contains('av-home-region')?'':path.dataset.name;
     renderScope();
     if(focus){focusPath(path);if(!recorded)expandChildren(path);}
     if(!cover&&path.dataset.division==='china'&&!chinaEthno&&!theme){

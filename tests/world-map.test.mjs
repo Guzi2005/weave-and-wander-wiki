@@ -158,7 +158,11 @@ test('国家条目标题与可切换地图共用封面，保留原始 M49 及专
   for(const [code,key] of [['233','estonia'],['440','lithuania'],['156','china'],['356','world-356'],['275','world-376']]){
     assert.ok(renderWorldArticle('world-'+code,data).includes('data-cover-country="'+key+'"'));
   }
-  assert.doesNotMatch(renderWorldArticle('world-392-26',data),/data-cover-country/);
+  for(const code of ['26','26100']){
+    const page=renderWorldArticle('world-392-'+code,data);
+    assert.ok(page.includes('data-cover-division="world-392-'+code+'"'));
+    assert.doesNotMatch(page,/jp-division-map/);
+  }
 });
 
 test('爱沙尼亚服饰四区关联历史教区，不覆盖行政县和 GREG',async()=>{
@@ -200,4 +204,21 @@ test('世界地图目录按洲列出每个国别地址，共用底图的条目�
   assert.match(html,/🇵🇸<\/span><span>巴勒斯坦/);
   assert.match(html,/🇮🇱<\/span><span>以色列/);
   assert.match(html,/🇪🇪<\/span><span>爱沙尼亚/);
+});
+
+test('海外一级区划沿用封面，按原区划代码聚焦并标注本地名称',async()=>{
+  const {adminCountries}=await import('../public/library/adm1.js');
+  for(const [code,country] of Object.entries(adminCountries)){
+    for(const row of country.rows){
+      const html=renderWorldArticle('world-'+code+'-'+row.id.toLowerCase(),{});
+      assert.ok(html.startsWith('<header class="region-cover">'),row.id);
+      assert.ok(html.includes('data-cover-country="'+country.key+'" data-cover-division="'+row.id+'"'),row.id);
+      assert.match(html,/<bdi lang="[a-z]+">[^]*?<\/bdi>/);
+      assert.equal(html.match(/<h1>/g)?.length,1);
+      assert.doesNotMatch(html,/lang="undefined"|>undefined</);
+    }
+  }
+  const minsk=renderWorldArticle('world-112-by-mi',{});
+  assert.match(minsk,/lang="be".*Мінская вобласць.*lang="ru".*Минская область/);
+  assert.match(renderWorldArticle('world-112-by-hm',{}),/Мінск<.*Минск</);
 });

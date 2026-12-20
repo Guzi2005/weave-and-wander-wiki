@@ -146,7 +146,8 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
       const branch=ethnicBranches.find(b=>b.id===current),cities=branch?.cities;
       const group=current==='ethnic-ainu'?18:current==='ethnic-buryat'?221:ethnicGregId(ethnic?.name);
       const map=await mountAtlasMap(slot,{
-        country,cover:true,distribution:distributionInfo(ethnic,branch),distributionRegions:cities||ethnic?.distribution.flatMap(edge=>edge.localities?.map(place=>place.id)??[edge.region]),
+        country,cover:true,region:slot.dataset.coverDivision,focusRegion:!!slot.dataset.coverDivision,
+        distribution:distributionInfo(ethnic,branch),distributionRegions:cities||ethnic?.distribution.flatMap(edge=>edge.localities?.map(place=>place.id)??[edge.region]),
         distributionGroup:group,cityProvince:(cities?cities[0].slice(0,2)+'0000':undefined),
         lithuaniaLayer:query.get('layer')||(country==='lithuania'?'ethnic':''),
         onCountry:(_,layer)=>{
@@ -175,7 +176,8 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     const revision=++selectionRevision,previous=current;
     coverMap?.destroy();coverMap=null;
     const isCountry=/^world-\d{3}$/.test(id);
-    $('.rm-shell').classList.toggle('has-region-cover',isCountry||!!knowledge?.ethnicMap.has(id)||peopleById.has(id)||ethnicBranches.some(b=>b.id===id&&b.cities));
+    const hasWorldCover=isCountry||/^world-(?:392-\d+|\d{3}-[a-z]{2}-[a-z0-9]+)$/i.test(id);
+    $('.rm-shell').classList.toggle('has-region-cover',hasWorldCover||!!knowledge?.ethnicMap.has(id)||peopleById.has(id)||ethnicBranches.some(b=>b.id===id&&b.cities));
     $('.rm-shell').classList.toggle('is-contribution-page',id==='contribute');
     $('.rm-shell').classList.toggle('is-pattern-page',id==='assets'||id.startsWith('asset:')||id.startsWith('culture:'));
     current=id;
@@ -183,12 +185,12 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     hideTip();
     const mapId=mapTarget(id);
     const world=mapId==='abroad'||mapId.startsWith('world-');
-    if(!isCountry)switchTab(world||id==='ukraine'?'abroad':'china');
+    if(!hasWorldCover)switchTab(world||id==='ukraine'?'abroad':'china');
     if(!world || (previous!=='abroad' && !previous.startsWith('world-')))updateChinaSelection(id,previous);
     if(world){
       worldDirectory??=worldMap?.data || await loadWorldDirectory().catch(()=>null);
       if(destroyed || revision!==selectionRevision)return;
-      if(!isCountry)worldMap?.select(mapId);
+      if(!hasWorldCover)worldMap?.select(mapId);
     }
     if(id.startsWith('ethno:')){const details=$('.er-directory');if(details){details.open=true;ensureEthnoPanel(id.slice(6));}}
     article(id);
