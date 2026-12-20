@@ -219,9 +219,7 @@ for(const [prefix,code,country,subject,entries] of selections){
   for(const [number,date,caption,original,value,issuer,depicted,place] of entries){
     const zone=depicted&&'world-'+depicted;
     const url='https://www.wnsstamps.post/Home/GetStamp?wnsNumber='+number+'&lang=en';
-    const label=caption.replace('（'+number+'）','');
-    const title=caption===label?label:label+'（'+value+'）';
-    issue(id,date,date+' 发行',[[number.slice(2).replace('.','-'),title,value,place,[],original]],{
+    issue(id,date,date+' 发行',[[number.slice(2).replace('.','-'),caption,value,place,[],original]],{
       issuer,depicts:zone,wns:[number],number,wnsOnly:true,source:url,credit:'万国邮联 WNS',
       cover:'/library/stamps/wns-'+number+'.webp',names:[],registeredTitle:original
     });

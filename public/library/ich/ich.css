@@ -108,8 +108,9 @@
 .stamp-album .stamp-heritage{display:grid;gap:.3rem;padding:1rem;margin:.65rem 0;line-height:1.65}
 .stamp-heritage strong{color:var(--sage);font-size:1.08rem}
 .stamp-heritage small,.ich-stamp-links small{display:block;color:var(--ink-soft);font-size:.82rem}
-.ich-stamp-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));gap:.65rem}
-.ich-stamp-links img{width:3.2rem;height:4.25rem;object-fit:contain;flex:none}
+.ich-stamp-links{display:flex;flex-wrap:wrap;gap:.65rem}
+.ich-stamp-links a{flex:1 1 max-content;max-width:100%;flex-wrap:wrap}
+.ich-stamp-links img{width:auto;max-width:100%;height:4.25rem;object-fit:contain;flex:none}
 .ich-stamp-links a:is(:hover,:focus-visible),.stamp-album .stamp-heritage:is(:hover,:focus-visible){
   border-color:var(--sage);background:#e4f0e9
 }

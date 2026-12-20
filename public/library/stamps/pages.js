@@ -96,14 +96,16 @@ function stampPage(s){
   const g=s.group;
   const examples=clothing.filter(d=>d.examples.includes(s));
   const field=(title,value)=>value?`<dt>${title}</dt><dd>${value}</dd>`:'';
+  const depicted=s.places||(s.depicts?[[s.depicts,s.place]]:[]);
   const tags=tag('#/assets?type=images','图像')+tag(topic,'民族服饰邮票')+
+    depicted.map(([id,name])=>tag('#/region/'+id,name)).join('')+
     (s.ethnic?tag('#/ethnic/'+s.ethnic,s.ethnicName||s.title,true):'');
   const facts=field(g.thematic?'本站专题':'系列',wikiLink(g.href,seriesName(g)))+field('组别',!s.wnsOnly&&s.edition?.replaceAll(' · ','，'))+
     field('发行地',wikiLink(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
     field('发行者',s.issuer||g.issuer)+field('发行时间',s.date)+
     field('面值',s.value)+field('版式',s.format)+(s.wnsOnly?field('WNS 题名',s.registeredTitle):field(g.code==='112'?'本国目录号':'原始编号',s.number||'待核'))+
     field('WNS',s.wns?.map(code=>wikiLink('#/research/standards/wns?code='+code,`<code class="archive-badge ${codeColor(code,'WNS')}">${code}</code>`)).join(' '))+
-    field('描绘地区',s.places?s.places.map(([id,name])=>wikiLink('#/region/'+id,name)).join('、'):s.depicts?wikiLink('#/region/'+s.depicts,s.place):s.place)+field('现代地域索引',s.area?.map(district).join(' '))+
+    field('描绘地区',depicted.length?depicted.map(([id,name])=>wikiLink('#/region/'+id,name)).join('、'):s.place)+field('现代地域索引',s.area?.map(district).join(' '))+
     field('邮票尺寸',s.size)+field('小型张尺寸',s.sheetSize)+
     field('发行量',s.volume?s.volume+' 万枚':'')+field('原画',s.artwork)+field('设计',g.id==='fo'?'Edward Fuglø':s.artist)+
     field('服饰类别',examples.length?`<div class="mp-asset-links">${examples.map(d=>tag(d.href,d.title)).join('')}</div>`:'');

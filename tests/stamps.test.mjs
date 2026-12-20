@@ -307,3 +307,21 @@ test('WNS 登记号跨专题唯一，发行地与实际描绘地独立检索',()
   }
   for(const region of ['world-031','world-112'])assert.ok(regionalStamps(region).some(r=>r.id==='bydance-953-954'));
 });
+
+test('票名不拼入面值或 WNS 号，描绘地同时出现在标题书签和元数据',()=>{
+  for(const s of stamps){
+    assert.ok(!s.title.includes('（'+s.value+'）'),s.id);
+    for(const number of s.wns||[])assert.ok(!s.title.includes(number),s.id);
+    const places=s.places||(s.depicts?[[s.depicts,s.place]]:[]);
+    if(!places.length)continue;
+    const html=render(s.href);
+    const header=html.slice(html.indexOf('</h1>'),html.indexOf('</header>'));
+    for(const [region,name] of places){
+      assert.ok(header.includes('class="ap-bookmark-tag" data-primary-tag href="#/region/'+region+'">'+name+'</a>'),s.id);
+      assert.ok(html.includes('<dt>描绘地区</dt>'),s.id);
+    }
+  }
+  const armenia=stamps.filter(s=>s.group.id==='wns-am');
+  assert.equal(new Set(armenia.map(s=>s.title)).size,armenia.length);
+  assert.ok(armenia.every(s=>s.depicts==='world-051'));
+});
