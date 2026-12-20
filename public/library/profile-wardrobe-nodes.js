@@ -8,6 +8,8 @@ import {ornamentPendant} from './knot-model.js';
 import {ornaments} from './knot-patterns.js';
 import {eyewear} from './eyewear.js';
 import {hairContact,bunContact} from './hair-contact.js';
+import {buildToga,togaPresets} from './toga-model.js';
+import {whole} from './wear-order.js';
 import {buildFez,fezLooks} from './fez-model.js';
 import {buildLhasaHat} from './lhasa-hat.js';
 import {applyAvatarFlat,braidMaterial,matchBraidHair} from './avatar-flat.js';
@@ -139,6 +141,7 @@ export const PROFILE_NODE_CATALOG = [
   { id:'aigala-tassel', tab:'jewelry', field:'agSpread', label:'艾格拉散穗', parent:'deang-aigala' },
   { id:'yi-hero-band', tab:'jewelry', field:'heroBand', label:'英雄带' },
   { id: 'ainu-bracelet', tab: 'jewelry', field: 'bracelet', label: '手串（阿伊努玻璃珠）' },
+  { id: 'toga', tab: 'ensemble', field: 'top', label: '托加' },
   { id: 'qipao', tab: 'ensemble', field: 'top', label: '旗袍' },
   { id: 'aoqun', tab: 'ensemble', field: 'top', label: '民国袄裙' },
   { id: 'pleated-skirt', tab: 'bottom', field: 'bottom', label: '百褶裙' },
@@ -194,6 +197,7 @@ export const PLEATED_SKIRT_PRESETS = [
 ];
 
 export const GARMENT_PRESETS = {
+  toga: togaPresets.map(p => [p.id,p.label]),
   qipao: qipaoPresets.map(p => [p.id, p.label]),
   aoqun: aoqunPresets.map(p => [p.id, p.label]),
 };
@@ -883,10 +887,11 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   }
 
   function updateExtractedGarment(d) {
-    const mode = (d.top==='chaobu'||d.bottom==='chaobu') ? 'chaobu'
+    const mode = (d.top==='toga'||d.bottom==='toga') ? 'toga'
+      : (d.top==='chaobu'||d.bottom==='chaobu') ? 'chaobu'
       : (d.top === 'qipao' || d.bottom === 'qipao') ? 'qipao'
       : (d.top === 'aoqun' || d.bottom === 'aoqun') ? 'aoqun' : '';
-    const presetList = mode === 'qipao' ? qipaoPresets : aoqunPresets;
+    const presetList = mode==='toga' ? togaPresets : mode === 'qipao' ? qipaoPresets : aoqunPresets;
     const presetObj = mode==='chaobu'?rainSet(d.buryatPreset):presetList.find(p => p.id === d.garmentPreset) || presetList[0];
     const topTint = isHex(d.topColor) ? d.topColor : '';
     const bottomTint = isHex(d.bottomColor) ? d.bottomColor : '';
@@ -907,7 +912,9 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     }
 
     smoothUnderbody = attachSmoothUnderbody(model);
-    if(mode==='chaobu'){
+    if(mode==='toga'){
+      garmentGroup=buildToga({...presetObj.params,...(topTint?{color:topTint}:{}),...(bottomTint?{border:bottomTint,trim:presetObj.params.trim||5}:{})});
+    }else if(mode==='chaobu'){
       garmentGroup=buildChaobu({...presetObj.params,...(topTint?{color:topTint}:{}),...(bottomTint?{trim:bottomTint}:{}),model});
     }else if (mode === 'qipao') {
       const p = {
@@ -934,7 +941,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   }
 
   function updatePleatedSkirt(d) {
-    const active = d.bottom === 'pleated' && d.top !== 'qipao' && d.top !== 'aoqun' && d.top !== 'chaobu';
+    const active = d.bottom === 'pleated' && !whole.includes(d.top);
     const preset = ['blue', 'green', 'plum'].includes(d.pleatedPreset) ? d.pleatedPreset : 'blue';
     const tint = isHex(d.bottomColor) ? d.bottomColor : '';
     const custom = d.workshop?.skirt?.payload;
@@ -1291,10 +1298,10 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   }
 
   function overridesNative() {
-    const whole=[lastDesired.top,lastDesired.bottom].some(value=>['qipao','aoqun','chaobu'].includes(value));
+    const onePiece=[lastDesired.top,lastDesired.bottom].some(value=>whole.includes(value));
     return {
-      hideTop: whole || ['estonian','alussark'].includes(lastDesired.top),
-      hideBottom: ['pleated','estonian','kiutkuub'].includes(lastDesired.bottom) || whole,
+      hideTop: onePiece || ['estonian','alussark'].includes(lastDesired.top),
+      hideBottom: ['pleated','estonian','kiutkuub'].includes(lastDesired.bottom) || onePiece,
     };
   }
 

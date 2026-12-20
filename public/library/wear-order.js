@@ -1,6 +1,6 @@
 // Stable slot IDs keep a replacement in its previous position. Added garments
 // use slot:style so a donor mesh is never shared by two copies of one piece.
-export const whole=['aoqun','chaobu','qipao'];
+export const whole=['toga','aoqun','chaobu','qipao'];
 const defaults=['headband','hat','glasses','earrings','top','simunaBeads','jewelry','pendant','flower','staffBadge','armband','bracelet','bottom','simunaApron','estonianBelt','waistKnot','heroBand','umbrella','sockLength','legWarmers','shoes'];
 const extra=/^(top:(alussark|estonian)|bottom:(estonian|kiutkuub|pleated)|(top|bottom):(default|mosuo|ukrainian|basic|lhasa))$/;
 export function parseWear(raw){

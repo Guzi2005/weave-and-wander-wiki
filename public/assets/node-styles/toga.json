@@ -1,0 +1,36 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "toga",
+  "group": "garment-patterns",
+  "label": "托加",
+  "model": "toga",
+  "image": "/assets/node-styles/toga.webp",
+  "record_id": "WW-BIB-TOGA-2019",
+  "parameters": {
+    "length": 600,
+    "depth": 300,
+    "folds": 6,
+    "hip": 54,
+    "throwLength": 110,
+    "stiffness": 38,
+    "color": "#eee6d3",
+    "border": "#916e4e",
+    "trim": 0
+  },
+  "pattern": {
+    "unit": "cm",
+    "length": 600,
+    "depth": 300,
+    "folds": 6,
+    "hip": 54,
+    "throwLength": 110,
+    "stiffness": 38,
+    "color": "#eee6d3",
+    "border": "#916e4e",
+    "trim": 0,
+    "C": 175.44,
+    "Ps": 211.44,
+    "Ph": 265.44,
+    "returnAt": 490
+  }
+}

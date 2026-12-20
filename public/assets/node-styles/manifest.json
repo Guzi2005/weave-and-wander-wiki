@@ -521,6 +521,16 @@
       }
     },
     {
+      "id": "toga",
+      "group": "garment-patterns",
+      "label": "托加",
+      "model": "toga",
+      "image": "/assets/node-styles/toga.webp",
+      "recipe": "/assets/node-styles/toga.json",
+      "record_id": "WW-BIB-TOGA-2019",
+      "parameters": {}
+    },
+    {
       "id": "qipao",
       "group": "garment-patterns",
       "label": "旗袍",

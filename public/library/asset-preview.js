@@ -51,6 +51,7 @@ import {createLhasaItems,lhasaDetails} from './lhasa-outfits.js';
 import {downloadIcons,relatedStickers,modelControls} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {braidFamilies,braidCover,bunAccessory} from './braid-catalog.js';
+import {togaPage,mountToga} from './toga.js';
 import {fezPage,mountFez} from './fez.js';
 import {norsePage,mountNorse} from './norse-band.js';
 import {legWarmersPage,mountLegWarmers} from './leg-warmers.js';
@@ -97,6 +98,7 @@ const nodeEditors=new Map([
   ['staff-badge', {page:staffBadgePage, mount:mountStaffBadge}],
   ...eyewear.map(entry=>[entry.id,{page:(_,record)=>glassesPage(entry,record),mount:mountGlasses}]),
   ['armband', {page:armbandPage, mount:mountArmband}],
+  ['toga',{page:togaPage,mount:mountToga}],
   ['qipao', {page:qipaoPage, mount:mountQipao}],
   ['aoqun', {page:aoqunPage, mount:mountAoqun}],
   ['deang-aigala', {page:deangAigalaPage, mount:mountDeangAigala}],
@@ -685,7 +687,7 @@ export function createAssetPreview(data,options={}){
     const record=id&&data.records.find(row=>row.id===id);
     if(!record)return '';
     const cover=record.media?.find(entry=>entry.role==='source')||record.media?.[0];
-    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${isBook(record)?'参考图书':['hero-band','adu','buryat','estonian-dance','simuna','eyewear'].includes(record.collection_id)?'参考影像':'参考文物'}</small>
+    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${isPaper(record)?'参考论文':isBook(record)?'参考图书':['hero-band','adu','buryat','estonian-dance','simuna','eyewear'].includes(record.collection_id)?'参考影像':'参考文物'}</small>
       <a href="${assetHref(record.id)}">${cover?image(cover.path,''):''}<span>${catalogText(record.title,record.names)}</span></a>
     </div></template>`;
     return object+sourceFooter({record},true);

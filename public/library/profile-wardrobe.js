@@ -88,6 +88,7 @@ export const OUTFIT_CHOICES = {
     ['basic', '基础衬衣'],
     ['lhasa', '藏式衬衣'],
     ['chaobu','朝布雨袍'],
+    ['toga', '托加'],
     ['qipao', '旗袍（节点）'],
     ['aoqun', '民国袄裙·短袄'],
   ],
@@ -101,6 +102,7 @@ export const OUTFIT_CHOICES = {
     ['lhasa', '博拉裙'],
     ['pleated', '百褶裙（节点）'],
     ['chaobu','朝布滚边'],
+    ['toga', '托加'],
     ['qipao', '旗袍下摆'],
     ['aoqun', '民国袄裙·下裙'],
   ],
@@ -123,6 +125,7 @@ const ENSEMBLES = [
   ['ukrainian', '乌克兰套装', { top: 'ukrainian', bottom: 'ukrainian', shoes: 'ukrainian' }],
   ['basic', '基础套装', { top: 'basic', bottom: 'basic', shoes: 'basic' }],
   ['lhasa', '拉萨博拉', { top: 'lhasa', bottom: 'lhasa', shoes: 'basic' }],
+  ['toga', '托加', { top: 'toga', bottom: 'toga', shoes: 'default' }],
   ['qipao', '民国旗袍', { top: 'qipao', bottom: 'qipao', shoes: 'default' }],
   ['aoqun', '民国袄裙', { top: 'aoqun', bottom: 'aoqun', shoes: 'default' }],
 ];
@@ -778,7 +781,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
         + (state.hat && state.hat !== 'none' ? swatchesHTML('hatColor', '帽身配色', PALETTES.textile, '') : '');
     }
     function waistControls(){
-      return (!['pleated','aoqun','qipao'].includes(state.bottom)
+      return (!['pleated',...wholeGarments].includes(state.bottom)
         ? choicesHTML('waistKnot', '系结腰带', [['off', '无'], ['single-loop', '单耳结'], ['bow', '蝴蝶结']], 'off')
           + (state.waistKnot && state.waistKnot !== 'off' ? swatchesHTML('waistColor', '腰带配色', PALETTES.textile, '#9c453d') : '')
         : '');
@@ -848,7 +851,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
     }
     if (activeTab === 'ensemble') {
       const matched = ENSEMBLES.find(([name, , map]) => (name==='simuna')===(state.simunaShirt==='on'||state.estonianFabric==='simuna')&&SLOTS.every(s => (state[s] || 'default') === map[s]))?.[0] || 'mixed';
-      const extMode = state.top === 'qipao' ? 'qipao' : state.top === 'aoqun' ? 'aoqun' : '';
+      const extMode = Object.hasOwn(GARMENT_PRESETS,state.top) ? state.top : '';
       return choicesHTML('ensemble', '整套换装', ENSEMBLES.map(([id, label]) => [id, label]), matched)
         + (state.top==='estonian'||state.bottom==='estonian'?simunaFields():'')
         + (state.bottom==='estonian'?choicesHTML('estonianFabric','织纹配方',estonianChoices,'marine'):'')
@@ -914,7 +917,7 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
           : '');
     }
     const slot = activeTab;
-    const extGarment = (slot === 'top' || slot === 'bottom') && (state[slot] === 'qipao' || state[slot] === 'aoqun') ? state[slot] : '';
+    const extGarment = (slot === 'top' || slot === 'bottom') && Object.hasOwn(GARMENT_PRESETS,state[slot]) ? state[slot] : '';
     const actions=slot==='shoes'?'':layerMenu(slot);
     if(actions&&(adding||selected.includes(':')))return actions;
     return actions+choicesHTML(slot, '款式', OUTFIT_CHOICES[slot], 'default')
@@ -1125,6 +1128,9 @@ export function mountProfileWardrobe({ button, dialog, stage, homeHost, getState
       else delete state.necklaceWidth;
       if (p.necklaceFringe) state.necklaceFringe = p.necklaceFringe;
       else delete state.necklaceFringe;
+    } else if(key==='garmentPreset' && state.top==='toga'){
+      state.garmentPreset=val;
+      delete state.topColor;delete state.bottomColor;
     } else if(key==='buryatPreset'){
       state.buryatPreset=val;
       if(state.hat==='yuden')delete state.hatColor;

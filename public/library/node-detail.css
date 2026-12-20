@@ -435,3 +435,13 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 #view .weave-palette button[aria-pressed=true]{box-shadow:inset 0 0 0 2px white,inset 0 0 0 3px #242329;transform:scaleY(1.18)}
 #view .weave-tools button:disabled{opacity:.3;cursor:default}
 #view .weave-tools input[type=color]{width:55px;border-radius:0}
+
+#view .toga-page h1 small{font:400 .52em var(--serif);color:var(--ink-soft)}
+#view .toga-page header span{font:13px var(--sans);color:var(--ink-soft)}
+.toga-page :is(.toga-steps,.toga-looks,.toga-colors){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:center;gap:4px;margin-block:.25rem .65rem}
+#view .toga-page .toga-colors label{gap:4px;justify-content:center}
+#view .toga-page .outfit-fields button[aria-pressed=true]{background:var(--outfit-tint);box-shadow:none}
+.toga-looks i{width:1.18rem;height:1.18rem;border-radius:50%;box-shadow:inset 0 0 4px #46311f29}
+.toga-page [data-toga-cut] svg{display:block;width:100%;height:auto}
+.toga-page details p{font-size:12px;text-align:center}
+#view .toga-page .outfit-fields output{text-align:right}

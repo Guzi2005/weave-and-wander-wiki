@@ -97,14 +97,14 @@ const fs=require('node:fs');
      ctx.drawImage(braid,strip.width,0,strip.height,strip.height);
      simuna['simuna-braids-family']=braids;
      const kihelkonna=await dressed({top:'estonian',bottom:'kiutkuub',shoes:'pastlad',sockLength:'knee',sockColor:'#f2eee8',waistKnot:'off',legWarmers:'none'});
-     for(const [style,yaw] of [['qipao',.25],['aoqun',-.25],['chaobu',.18]]){
+     for(const [style,yaw] of [['toga',.14],['qipao',.25],['aoqun',-.25],['chaobu',.18]]){
        const look={top:style,bottom:style,shoes:'default'};
        if(style==='chaobu')Object.assign(look,rainLook);
        simuna[style]=fullLength(await dressed(look),yaw);
      }
      const winter=render(await dressed({hat:'buryat-tassel',tasselStyle:'white',tasselEarCut:'lobe'}),false,.70,2.34,-.67);
      simuna['buryat-tassel']=winter;
-     const garments=await banner([simuna.qipao,simuna.aoqun,simuna.chaobu,fullLength(kihelkonna,.32),simuna.simuna]);
+     const garments=await banner([simuna.toga,simuna.qipao,simuna.aoqun,simuna.chaobu,fullLength(kihelkonna,.32),simuna.simuna]);
      const blackHat=render(await dressed({hat:'lhasa-black-hat'}),false,.70,2.34,.38);
      simuna['lhasa-black-hat']=blackHat;
      const fez=render(await dressed({hat:'fez'}),false,.72,2.36,.36);
@@ -123,6 +123,6 @@ const fs=require('node:fs');
      covers['simuna-damask.png']=mask.toDataURL().split(',')[1];
      return covers;
    },process.argv.includes('--hero')?'hero':!!process.env.SIMUNA_ONLY);
-   for(const [k,data] of Object.entries(output))if(process.argv.includes('--adu')?['yi-adu-hat','hats-family'].includes(k):process.argv.includes('--pastlad')?['pastlad','footwear-family'].includes(k):!process.argv.includes('--fez')||k.startsWith('fez')||k==='hats-family')fs.writeFileSync('public/assets/node-styles/'+(k.endsWith('.png')?k:k+'.webp'),Buffer.from(data,'base64'));
+   for(const [k,data] of Object.entries(output))if(process.argv.includes('--toga')?['toga','garment-patterns-family'].includes(k):process.argv.includes('--adu')?['yi-adu-hat','hats-family'].includes(k):process.argv.includes('--pastlad')?['pastlad','footwear-family'].includes(k):!process.argv.includes('--fez')||k.startsWith('fez')||k==='hats-family')fs.writeFileSync('public/assets/node-styles/'+(k.endsWith('.png')?k:k+'.webp'),Buffer.from(data,'base64'));
  }finally{await browser.close()}
 })();

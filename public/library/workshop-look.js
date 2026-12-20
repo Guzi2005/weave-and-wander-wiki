@@ -1,3 +1,4 @@
+import {whole} from './wear-order.js';
 import {parseWeave,weaveSlot} from '../experience/beads/weave-model.js';
 import {applyAvatarFlat} from './avatar-flat.js';
 import {necklaceMotion,tailMotion} from './accessory-motion.js';
@@ -35,7 +36,7 @@ export function readLook(input={}){
 export function dress(base,look){
   const outfit={...base,workshop:look};
   if(look.skirt){
-    if(['qipao','aoqun','chaobu'].includes(base.top))outfit.top='default';
+    if(whole.includes(base.top))outfit.top='default';
     outfit.bottom='pleated';
   }
   if(look.earrings){outfit.earrings='none';outfit.ears='on'}
