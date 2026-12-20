@@ -308,20 +308,50 @@ test('WNS 登记号跨专题唯一，发行地与实际描绘地独立检索',()
   for(const region of ['world-031','world-112'])assert.ok(regionalStamps(region).some(r=>r.id==='bydance-953-954'));
 });
 
-test('票名不拼入面值或 WNS 号，描绘地同时出现在标题书签和元数据',()=>{
+test('票名不拼入面值或 WNS 号，地区书签不在元数据重复',()=>{
   for(const s of stamps){
     assert.ok(!s.title.includes('（'+s.value+'）'),s.id);
     for(const number of s.wns||[])assert.ok(!s.title.includes(number),s.id);
     const places=s.places||(s.depicts?[[s.depicts,s.place]]:[]);
-    if(!places.length)continue;
+
     const html=render(s.href);
     const header=html.slice(html.indexOf('</h1>'),html.indexOf('</header>'));
+    if(!places.length)assert.ok(header.includes('>'+s.group.country+'</a>'),s.id);
     for(const [region,name] of places){
       assert.ok(header.includes('class="ap-bookmark-tag" data-primary-tag href="#/region/'+region+'">'+name+'</a>'),s.id);
-      assert.ok(html.includes('<dt>描绘地区</dt>'),s.id);
+      assert.ok(!html.includes('<dt>描绘地区</dt>'),s.id);
     }
   }
   const armenia=stamps.filter(s=>s.group.id==='wns-am');
   assert.equal(new Set(armenia.map(s=>s.title)).size,armenia.length);
   assert.ok(armenia.every(s=>s.depicts==='world-051'));
+});
+
+test('越南戏服关联越南，亚美尼亚票图保留逐枚来源和更高分辨率',async()=>{
+  const vn=stamps.find(s=>s.id==='wns-vn-008-2002');
+  assert.equal(vn.depicts,'world-704');
+  assert.ok(render(vn.href).includes('href="#/region/world-704">越南</a>'));
+  for(const s of stamps.filter(s=>s.group.id==='wns-am')){
+    assert.ok(render(s.href).includes(s.scanSource.url));
+    const scan=await sharp('public'+s.cover).metadata();
+    const original=await sharp('public'+s.wnsCover).metadata();
+    assert.ok(scan.height>original.height);
+    if(s.date.startsWith('2007'))assert.ok(scan.height>=500);
+  }
+});
+
+test('单枚邮票独立替换和恢复，拒绝目录外图片地址',async()=>{
+  const {applyStampPictures,pictureKey}=await import('../public/library/stamps/pictures.js');
+  const [a,b]=stamps,original=a.cover,other=b.cover;
+  const set=path=>applyStampPictures([{id:pictureKey(a),revision:3,changes:JSON.stringify([[0,'cover',path]])}]);
+  try{
+    set('/media/ww-research-abc.png');
+    assert.equal(a.cover,'/media/ww-research-abc.png');
+    assert.equal(a.pictureRevision,3);
+    assert.equal(b.cover,other);
+    set('https://example.org/bad.png');
+    assert.equal(a.cover,original);
+    set('');
+    assert.equal(a.cover,original);
+  }finally{applyStampPictures([]);}
 });

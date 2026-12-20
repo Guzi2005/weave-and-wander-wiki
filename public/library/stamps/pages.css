@@ -128,3 +128,13 @@
   .stamp-series-card strong{font-size:.88rem}
   .stamp-album .ich-craft-window{width:calc(50% - .8rem)}
 }
+
+.stamp-picture{flex:none;max-width:100%;min-width:0}
+.stamp-picture-actions,.stamp-replacement div{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem}
+#view .stamp-picture-actions button,.stamp-replacement button{background:#e4eeea;border:0;border-radius:0;color:#165e56;font:inherit;font-size:.85rem;padding:.35rem .6rem;cursor:pointer}
+#view .stamp-picture-actions button:hover,.stamp-replacement button:hover{background:#cae3dd}
+.stamp-picture [hidden]{display:none!important}
+.stamp-picture output{font-size:.82rem;display:block;max-width:17rem}
+.stamp-replacement{border:none;background:var(--paper,#faf9ef);padding:1rem}
+.stamp-replacement::backdrop{background:#102021a8}
+.stamp-replacement img{display:block;max-width:78vw;max-height:70vh}

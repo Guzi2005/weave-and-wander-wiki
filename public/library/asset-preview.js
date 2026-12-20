@@ -924,7 +924,7 @@ export function createAssetPreview(data,options={}){
     if(id==='assets'){
       current=null;filter=materialSections.some(s=>s.key===assetType)?assetType:'all';
       if(filter==='images'){
-        imageView=imageLibrary(data,params,items);
+        imageView=imageLibrary(data,params,items,options);
         return imageView.html;
       }
       return gallery();

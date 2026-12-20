@@ -62,6 +62,7 @@ function references(id,examples,reading){
       const url='https://www.wnsstamps.post/Home/GetStamp?wnsNumber='+code+'&lang=en';
       sources.set(url,{url,title:'万国邮联 WNS 登记簿 '+code});
     }
+    if(s.scanSource)sources.set(s.scanSource.url,s.scanSource);
     if(s.numberSource)sources.set(s.numberSource.url,s.numberSource);
     if(s.reading)sources.set(s.reading.url,s.reading);
     if(s.reference)sources.set(s.reference,{url:s.reference,title:s.referenceTitle||'乌克兰邮政 · 库尔斯克全张'});
@@ -98,14 +99,14 @@ function stampPage(s){
   const field=(title,value)=>value?`<dt>${title}</dt><dd>${value}</dd>`:'';
   const depicted=s.places||(s.depicts?[[s.depicts,s.place]]:[]);
   const tags=tag('#/assets?type=images','图像')+tag(topic,'民族服饰邮票')+
-    depicted.map(([id,name])=>tag('#/region/'+id,name)).join('')+
+    (depicted.length?depicted.map(([id,name])=>tag('#/region/'+id,name)).join(''):tag(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
     (s.ethnic?tag('#/ethnic/'+s.ethnic,s.ethnicName||s.title,true):'');
   const facts=field(g.thematic?'本站专题':'系列',wikiLink(g.href,seriesName(g)))+field('组别',!s.wnsOnly&&s.edition?.replaceAll(' · ','，'))+
     field('发行地',wikiLink(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
     field('发行者',s.issuer||g.issuer)+field('发行时间',s.date)+
     field('面值',s.value)+field('版式',s.format)+(s.wnsOnly?field('WNS 题名',s.registeredTitle):field(g.code==='112'?'本国目录号':'原始编号',s.number||'待核'))+
     field('WNS',s.wns?.map(code=>wikiLink('#/research/standards/wns?code='+code,`<code class="archive-badge ${codeColor(code,'WNS')}">${code}</code>`)).join(' '))+
-    field('描绘地区',depicted.length?depicted.map(([id,name])=>wikiLink('#/region/'+id,name)).join('、'):s.place)+field('现代地域索引',s.area?.map(district).join(' '))+
+    field('描绘地区',depicted.length?'':s.place)+field('现代地域索引',s.area?.map(district).join(' '))+
     field('邮票尺寸',s.size)+field('小型张尺寸',s.sheetSize)+
     field('发行量',s.volume?s.volume+' 万枚':'')+field('原画',s.artwork)+field('设计',g.id==='fo'?'Edward Fuglø':s.artist)+
     field('服饰类别',examples.length?`<div class="mp-asset-links">${examples.map(d=>tag(d.href,d.title)).join('')}</div>`:'');
@@ -169,7 +170,7 @@ function album(group,issuer,cross){
     heritageSection(group,'series-'+group.id)+
     (group.reading||rows.some(s=>s.numberSource)?references('series-'+group.id,rows,group.reading):'');
 }
-export function stampView(params){
+export function stampView(params,{canEditTags=false}={}){
   const stamp=stampById.get(params.get('stamp'));
   const dress=dressById.get(params.get('dress'));
   const group=series.find(g=>g.id===params.get('series'));
@@ -179,6 +180,9 @@ export function stampView(params){
   joinBookmarks(root);
     const zoom=root.querySelector('.stamp-zoom');
     zoom?.addEventListener('click',()=>openImageReader({thumbs:[zoom.querySelector('img')],trigger:zoom,signal}),{signal});
+    if(stamp&&zoom&&canEditTags)import('./picture-editor.js').then(({mountPictureEditor})=>{
+      if(!signal.aborted)mountPictureEditor(zoom,stamp,signal);
+    });
     const picker=root.querySelector('.stamp-picker');
     if(!picker)return;
     document.addEventListener('click',e=>{

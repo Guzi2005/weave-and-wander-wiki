@@ -225,6 +225,14 @@ for(const [prefix,code,country,subject,entries] of selections){
     });
   }
 }
+const armenianScans={
+  'AM008.2006':'2006_-_Colnect_210445_-_Traditional_CostumesRegion_Sassun.jpeg',
+  'AM009.2006':'2006_-_Colnect_84632_-_Traditional_CostumesRegion_Shatakh.jpeg',
+  'AM012.2007':'2007_-_Colnect_212887_-_National_CostumesRegion_Taron.jpeg',
+  'AM013.2007':'2007_-_Colnect_84661_-_National_CostumesRegion_Shirak.jpeg',
+  'AM043.2014':'Yerevan',
+  'AM044.2014':'Gyumri'
+};
 const postalCodes=new Map();
 for(const group of series){
   group.postalKey=seriesKeys[group.id];
@@ -235,6 +243,15 @@ for(const stamp of stamps){
   const country=group.postalKey.slice(0,2);
   const year=date.slice(0,4);
   if(existingRegistrations[id])stamp.wns=[existingRegistrations[id]];
+  const scan=armenianScans[stamp.number];
+  if(scan){
+    stamp.wnsCover=stamp.cover;
+    stamp.cover=stamp.cover.replace('.webp','-scan.webp');
+    stamp.scanSource=scan.endsWith('.jpeg')
+      ?{title:'票图 · Colnect / Wikimedia Commons '+stamp.number,url:'https://commons.wikimedia.org/wiki/File:Stamp_of_Armenia_-_'+scan}
+      :{title:'票图 · HayPost · '+scan,url:'https://www.haypost.am/en/Philatelia/Stamps-by-years/2014'};
+  }
+  if(group.id==='wns-vn'&&!stamp.depicts){stamp.depicts='world-704';stamp.place='越南';}
   if(id==='wns-fj-009-2020'){stamp.ethnic='ethnic-01';stamp.ethnicName='汉族';}
   if(id==='bydance-1542')stamp.depicts='world-051';
   if(id==='bydance-1541')stamp.depicts='world-112';
