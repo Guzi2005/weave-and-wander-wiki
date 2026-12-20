@@ -42,7 +42,7 @@ function hasChildren(id){
 }
 async function childGeometry(id,options){
   if(!Object.hasOwn(childFiles,id))return loadChinaChildren(id,options);
-  const response=await fetch(new URL('./'+childFiles[id]+'/'+id+'.geo.json',import.meta.url),options);
+  const response=await fetch(new URL('/library/'+childFiles[id]+'/'+id+'.geo.json',import.meta.url),options);
   if(!response.ok)throw Error('区划读取失败');
   return response.json();
 }
@@ -668,7 +668,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       datasets.set(id,loadJapanShapes(subdivisionPoint,options).catch(error=>{datasets.delete(id);throw error;}));
     }
     if(!datasets.has(datasetKey)){
-      const geometry=cityProvince?childGeometry(cityProvince,options):id==='lithuania'?loadLithuaniaLayer(ltLayer):fetch(new URL('./'+(edition?.file||id+(theme==='ethnic'?'-ethnography':''))+'.geo.json',import.meta.url),options).then(response=>{
+      const geometry=cityProvince?childGeometry(cityProvince,options):id==='lithuania'?loadLithuaniaLayer(ltLayer):fetch(new URL('/library/'+(edition?.file||id+(theme==='ethnic'?'-ethnography':''))+'.geo.json',import.meta.url),options).then(response=>{
         if(!response.ok)throw Error('区划数据加载失败');
         return response.json();
       });

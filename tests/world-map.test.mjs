@@ -222,3 +222,14 @@ test('海外一级区划沿用封面，按原区划代码聚焦并标注本地�
   assert.match(minsk,/lang="be".*Мінская вобласць.*lang="ru".*Минская область/);
   assert.match(renderWorldArticle('world-112-by-hm',{}),/Мінск<.*Минск</);
 });
+
+test('动态边界从发布版共享的 /library/ 加载，避免解析到版本化脚本目录',async()=>{
+  const {adminCountries}=await import('../public/library/adm1.js');
+  const source=await (await import('node:fs/promises')).readFile(new URL('../public/library/atlas-map-view.js',import.meta.url),'utf8');
+  assert.doesNotMatch(source,/new URL\('\.\/'\+.*?\.geo\.json/);
+  for(const {key,rows} of Object.values(adminCountries)){
+    const geo=await readJson('../public/library/'+key+'.geo.json');
+    const ids=new Set(geo.features.map(f=>f.properties.id));
+    for(const row of rows)assert.ok(ids.has(row.id),row.id);
+  }
+});
