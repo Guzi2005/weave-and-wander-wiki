@@ -24,3 +24,5 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+民族主要分布图使用的县界见 `ethnic-counties.json`，从 DataV [常德市](https://geo.datav.aliyun.com/areas_v3/bound/430700_full.json)和[三门峡市](https://geo.datav.aliyun.com/areas_v3/bound/411200_full.json)下辖区划中分别选取桃源县和渑池县。仅表示所述行政区范围。

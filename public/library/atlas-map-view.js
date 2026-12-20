@@ -64,6 +64,7 @@ function svgNode(tag,attributes={}){
 }
 
 export async function mountAtlasMap(host,{palettePreview=false,footer,credits,cover=false,country='',region='',focusRegion=false,lithuaniaLayer='',distributionRegions,distributionGroup,distribution,cityProvince,onCountry,onRegion}={}){
+  const localities=distribution?.localities;
   const recorded=distributionRegions&&new Set(distributionRegions);
   const single=distributionGroup!=null;
   if(recorded||single)lithuaniaLayer=single&&(!recorded||lithuaniaLayer!=='admin')?'distribution':'admin';
@@ -247,7 +248,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       gregRegion(country)?{}:{admin:country==='japan'?'都道府县':country==='ukraine'?'一级区划':adminByKey[country].type};
     const views=recorded||single?{
       ...(single?{distribution:gregLabel}:{}),
-      ...(recorded?{admin:distribution?.title||(cityProvince?'市级非遗记录':'省级分布')}:{})
+      ...(recorded?{admin:distribution?.title||(cityProvince?'市级非遗记录':'主要分布')}:{})
     }:{...base,...mapEditions(country)};
     const active=theme||(country==='lithuania'?ltLayer:chinaEthno?'ethnic':'admin');
     if(cover&&host.dataset.activeLayer!==active){
@@ -707,6 +708,17 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
         path.dataset.division=id;
         if(id==='lithuania')path.classList.add(lithuaniaSwatch(ltLayer,index));
       }
+      if(!theme&&localities?.length){
+        const {default:counties}=await import('./china-divisions/ethnic-counties.json',{with:{type:'json'}});
+        if(request!==divisionRequest||controller.signal.aborted)return;
+        for(const {properties,geometry} of counties.features){
+          const code=String(properties.adcode);
+          if(!recorded.has(code))continue;
+          const path=face(geometryPath(geometry,subdivisionPoint,4),properties.name,code,null,group);
+          path.dataset.division=id;
+          path.dataset.locality='少量分布';
+        }
+      }
       if(!theme&&!chinaEthno&&id!=='lithuania')registerLevel(group);
       if(recorded)focusDistribution();
       if(initial&&region&&id==='china'&&!selected&&!chinaEthno){
@@ -805,7 +817,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     legend.className='av-region-legend';
     for(const path of paths){
       if(recorded&&!chinaEthno&&!colorFocus&&!recorded.has(path.dataset.region))continue;
-      const name=path.dataset.name;
+      const name=path.dataset.name+(path.dataset.locality?'（'+path.dataset.locality+'）':'');
       const item=button(legend,name,'聚焦'+name,()=>activate(path,true));
       item.style.setProperty('--lt-fill',path.style.getPropertyValue('--area-fill'));
       item.setAttribute('aria-pressed',String(path===selected));
@@ -851,7 +863,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
           related?relatedColor(parentTint,index,level.rank-base.rank):'#d5eae2';
         const muted=recorded&&level===levels[0]&&!recorded.has(path.dataset.region);
         if(muted){path.removeAttribute('tabindex');path.removeAttribute('role');path.style.pointerEvents='none';}
-        path.style.setProperty('--area-fill',muted?'#e0e7e4':recorded?'#73b9aa':color);
+        path.style.setProperty('--area-fill',muted?'#e0e7e4':path.dataset.locality?'#bd6733':recorded?'#73b9aa':color);
       });
     }
     if(changed&&legendSlot){

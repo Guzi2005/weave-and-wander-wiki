@@ -5,10 +5,10 @@ import {ethnicBranches} from '../public/library/ethnic-branches.js';
 import a from '../public/library/research/ethnic-a.json' with {type:'json'};
 import b from '../public/library/research/ethnic-b.json' with {type:'json'};
 
-test('省级分布图按分布字段署名，区分来源发布日期和访问日期',()=>{
+test('主要分布图按分布字段署名，区分来源发布日期和访问日期',()=>{
   for(const row of [...a,...b]){
     const {title,sources}=distributionInfo(row);
-    assert.equal(title,row.name==='达斡尔族'?'省级分布（黑龙江省民宗委）':'省级分布（国家民委）');
+    assert.equal(title,row.name==='达斡尔族'?'主要分布（黑龙江省民宗委）':'主要分布（国家民委）');
     const source=row.sources.find(s=>s.id===row.fieldSources.distribution[0]);
     assert.deepEqual(sources[0],[source.title,source.url,source.published]);
   }

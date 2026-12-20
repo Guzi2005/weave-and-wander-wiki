@@ -57,7 +57,12 @@ test('民族层级独立于省级层级，直达链接与旧地域链接兼容',
 
 test('汉族广泛分布关系保留口径，高山族及纳西族边界说明不丢失',()=>{
   const han=knowledge.ethnicMap.get('ethnic-01');
-  assert.ok(!han.distribution.some(edge=>['710000','810000','820000'].includes(edge.region)));
+  assert.equal(han.distribution.length,34);
+  assert.ok(han.fieldSources.distribution.includes('han-regions'));
+  const uy=knowledge.ethnicMap.get('ethnic-05');
+  const counties=JSON.parse(readFileSync(new URL('../public/library/china-divisions/ethnic-counties.json',import.meta.url)));
+  assert.deepEqual(uy.distribution.flatMap(edge=>edge.localities||[]),
+    counties.features.map(({properties:p})=>({id:String(p.adcode),name:p.name})));
   assert.match(JSON.stringify(han),/广泛/);
   assert.match(JSON.stringify(knowledge.ethnicMap.get('ethnic-23')),/原住民/);
   assert.match(JSON.stringify(knowledge.ethnicMap.get('ethnic-27')),/摩梭/);

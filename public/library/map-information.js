@@ -45,12 +45,15 @@ export function distributionInfo(ethnic,branch){
   if(!ethnic)return;
   const shortNames=new Map([
     ['国家民族事务委员会','国家民委'],
+    ['国家民委中国民族语言文字应用研究院','国家民委'],
     ['黑龙江省人民政府（来源：省民宗委）','黑龙江省民宗委']
   ]);
   const refs=ethnic.fieldSources.distribution.map(id=>ethnic.sources.find(s=>s.id===id)).filter(Boolean);
   const names=[...new Set(refs.map(s=>shortNames.get(s.publisher)||s.publisher||s.title))];
   return {
-    title:names.length?'省级分布（'+names.join('、')+'）':'省级分布',
+    title:names.length?'主要分布（'+names.join('、')+'）':'主要分布',
+    note:ethnic.distributionNote,
+    localities:ethnic.distribution.flatMap(edge=>edge.localities||[]),
     sources:refs.map(s=>[s.title,s.url,s.published])
   };
 }
@@ -68,6 +71,7 @@ export function updateMapInfo(host,[name,url,note],distribution){
       if(href.startsWith('https:')){link.target='_blank';link.rel='noreferrer';}
       caption.append(link,date?' '+date:'',document.createElement('br'));
     }
+    if(distribution.note)caption.append(distribution.note,document.createElement('br'));
     caption.append('行政区划底图 ');
   }
   caption.append(a);

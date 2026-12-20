@@ -160,6 +160,21 @@
         "region": "650000",
         "note": "广泛分布入口（依据概况的全国分布描述整理，非逐省人口普查，也不表示排他聚居）。",
         "basis": "broad-distribution-navigation"
+      },
+      {
+        "region": "710000",
+        "note": "广泛分布入口（依据概况的全国分布描述整理，非逐省人口普查，也不表示排他聚居）。",
+        "basis": "broad-distribution-navigation"
+      },
+      {
+        "region": "810000",
+        "note": "广泛分布入口（依据概况的全国分布描述整理，非逐省人口普查，也不表示排他聚居）。",
+        "basis": "broad-distribution-navigation"
+      },
+      {
+        "region": "820000",
+        "note": "广泛分布入口（依据概况的全国分布描述整理，非逐省人口普查，也不表示排他聚居）。",
+        "basis": "broad-distribution-navigation"
       }
     ],
     "sources": [
@@ -178,6 +193,15 @@
         "publisher": "国家民族事务委员会",
         "accessed": "2026-11-12",
         "verification": "full-page"
+      },
+      {
+        "id": "han-regions",
+        "title": "中华各民族——汉族",
+        "url": "https://scemll.muc.edu.cn/mzyw/info/1003/1641.htm",
+        "publisher": "国家民委中国民族语言文字应用研究院",
+        "published": "2022-04-02",
+        "accessed": "2026-12-20",
+        "verification": "full-page"
       }
     ],
     "fieldSources": {
@@ -191,15 +215,17 @@
         "customs"
       ],
       "distribution": [
-        "overview"
+        "overview",
+        "han-regions"
       ]
     },
     "evidence": {
-      "distribution": "概况描述在主要平原、江河流域和城市集中分布，在边疆交错杂居；大陆31省级入口为这一广泛范围的导航整理，非逐省统计。",
+      "distribution": "国家民委《汉族·概况》所列 2010 年人口数未计入港澳台。研究院《中华各民族——汉族》另述港澳台的汉族分布。图中按省级行政区标示广泛分布范围。",
       "culture": "汉语和汉字是重要的文化载体；诗歌、礼仪和岁时节庆在历史生活中占有重要位置。",
       "clothing": "服饰随朝代、地域和社会生活而显著变化，不能用一套款式概括。"
     },
-    "caveat": "此处概述来源记述的传统及地方样式，不代表所有成员或当代日常穿着；款式还随支系、地区、年代、年龄和使用场景变化。"
+    "caveat": "此处概述来源记述的传统及地方样式，不代表所有成员或当代日常穿着；款式还随支系、地区、年代、年龄和使用场景变化。",
+    "distributionNote": "省级着色表示广泛分布。港澳台另据国家民委中国民族语言文字应用研究院《中华各民族——汉族》补入。"
   },
   {
     "id": "ethnic-02",
@@ -544,15 +570,27 @@
     "distribution": [
       {
         "region": "650000",
-        "note": "国家民委概况点名的分布省级地域；不表示仅在此地居住。"
+        "note": "主要聚居在新疆，尤以塔里木盆地周围的绿洲为集中。"
       },
       {
         "region": "430000",
-        "note": "概况明确记述的少量分布，不等于主要聚居地区。"
+        "note": "桃源县有少量维吾尔族分布。",
+        "localities": [
+          {
+            "id": "430725",
+            "name": "桃源县"
+          }
+        ]
       },
       {
         "region": "410000",
-        "note": "概况明确记述的少量分布，不等于主要聚居地区。"
+        "note": "渑池县有少量维吾尔族分布。",
+        "localities": [
+          {
+            "id": "411221",
+            "name": "渑池县"
+          }
+        ]
       }
     ],
     "sources": [
@@ -606,7 +644,7 @@
       ]
     },
     "evidence": {
-      "distribution": "概况直接点名：新疆、湖南、河南。",
+      "distribution": "主要聚居在新疆。湖南省桃源县和河南省渑池县有少量分布。",
       "culture": "传统生活中形成了命名、婴儿摇床等礼俗，以及馕、抓饭等多种饮食文化。",
       "clothing": "传统男子外衣袷袢较长，穿时可系腰带；女装有连衣裙配坎肩或上衣。"
     },
@@ -624,7 +662,8 @@
         "sourceOrg": "中国非物质文化遗产网",
         "sourceUrl": "https://www.ihchina.cn/project_details/14190.html"
       }
-    ]
+    ],
+    "distributionNote": "新疆为主要聚居区。湖南桃源县、河南渑池县有少量分布，县界仅用于定位。"
   },
   {
     "id": "ethnic-06",

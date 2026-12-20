@@ -97,3 +97,8 @@
 .av-settings button.av-palette-link:is(:hover,:focus-visible),.region-cover .av-scope button.av-palette-link:is(:hover,:focus-visible){background:#164e49}
 .av-surface:not(.av-hide-boundaries) :is(.rm-world-border,.av-face:not([data-division])){stroke:var(--av-national)}
 .av-surface:not(.av-hide-boundaries) .av-divisions :is(.av-face:not([data-ref]),.av-border){stroke:var(--av-division)}
+
+/* Keep small documented localities legible at national scale without enlarging the geometry. */
+.av-surface .av-divisions .av-face[data-locality]{
+  filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #a54413);
+}
