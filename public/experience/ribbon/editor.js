@@ -8,8 +8,8 @@ const button=(key,label,icon)=>`<button type="button" data-rb="${key}" title="${
 const actions=[['replace','替换'],['above','接在上方'],['below','接在下方']];
 const title=id=>bandFor(id).name||id;
 const caption=id=>bandFor(id).name?('<span>'+title(id)+'</span>'):('<span data-number>'+id+'</span>');
-function sample(id,colors,square=false){
-  const url=imageUri(ribbonSvg({...ribbonPreset(id),length:square?bandFor(id).height:116,colors:colors?[colors]:undefined}));
+function sample(id,colors,square=false,span=120){
+  const url=imageUri(ribbonSvg({...ribbonPreset(id),length:square?bandFor(id).height:span,colors:colors?[colors]:undefined}));
   return `<img draggable="false" src="${url}" alt="">`;
 }
 const samples=list=>list.map(b=>`<button type="button" draggable="false" data-choice="${b.id}" title="拖入拼接，或点击应用">${caption(b.id)}${sample(b.id)}</button>`).join('');
@@ -35,49 +35,60 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   };
   frame(`<main class="rb-work">
     <div class="rb-view">
-      <canvas title="Ctrl 增减选择 · Shift 连选 · 拖动条带排序 · 拖动边缘调整尺寸" aria-label="织带预览，拖动边缘调整长宽，拖动条带排序，拖空白处平移"></canvas>
-      <div class="rb-viewtools">
-        <a href="${ribbonEntry}">白俄罗斯织带</a>
-        <div>${button('out','缩小','−')}${button('fit','显示全部','全览')}${button('in','放大','＋')}${button('detail','放大查看格子','细看')}</div>
-      </div>
-    </div>
-    <aside>
+      <div class="rb-settings">
       <div class="rb-size">
         <label class="rb-length"><span>长</span><input aria-label="长度（厘米）" type="number" min="0.1" max="${maxLength/10}" step="0.1" inputmode="decimal" required><em>cm</em></label>
         <label class="rb-width"><span>宽</span><input aria-label="宽度（厘米）" type="number" min="0.1" max="${maxLength/10}" step="0.1" inputmode="decimal" required><em>cm</em></label>
       </div>
-      <div class="rb-mode rb-tabs" role="tablist" aria-label="编辑织带">
-        ${['纹样','拼接','配色','格子风格'].map((name,i)=>`<button role="tab" aria-selected="${!i}" data-tab="${i}">${name}</button>`).join('')}
-      </div>
-      <section data-panel="0" role="tabpanel">
       <div class="rb-mode rb-fill" role="group" aria-label="纹样排布">
         <button data-fill="fit" title="按带宽等比缩放，沿长度重复">适应</button>
         <button data-fill="tile" title="按原尺寸重复，裁切超出部分">平铺</button>
         <button data-fill="stretch" title="按当前整幅图拉伸，保留重复次数与边缘裁切">拉伸</button>
       </div>
 
-        <div class="rb-mode">${actions.map(([k,v])=>button(k,v,v)).join('')}</div>
-        <div class="rb-heading"><h2>基础</h2><button data-view="strip" aria-pressed="true">条带</button><button data-view="square" aria-pressed="false">方块</button></div>
-        <div class="rb-samples rb-basics">${samples(basics)}</div>
-        <div class="rb-heading"><h2>白俄罗斯织带</h2><a href="${ribbonEntry}" title="查看技艺条目" aria-label="查看技艺条目">${lineIcon('book-2')}</a></div>
-        <div class="rb-samples" aria-label="织带样本，点击应用或拖入拼接">${samples(bands)}</div>
-      </section>
-      <section data-panel="1" role="tabpanel" hidden>
-        <div class="rb-mode">${button('up','上移','上移')}${button('down','下移','下移')}${button('remove','移除','移除')}</div>
-        <div class="rb-samples rb-basics">${samples(basics)}</div>
-      </section>
-      <section data-panel="2" role="tabpanel" hidden>
+      </div>
+      <canvas title="Ctrl 增减选择 · Shift 连选 · 拖动条带排序 · 拖动边缘调整尺寸" aria-label="织带预览，拖动边缘调整长宽，拖动条带排序，拖空白处平移"></canvas>
+      <div class="rb-viewtools">
+        <span>Ctrl 多选 · Shift 连选 · 拖动排序</span>
+        <div>${button('out','缩小','−')}${button('fit','显示全部','全览')}${button('in','放大','＋')}</div>
+      </div>
+    </div>
+    <aside>
+      <div class="rb-tabs" role="tablist" aria-label="编辑织带">
+        ${['纹样','格子风格','拼接','配色'].map((name,i)=>`<button role="tab" aria-selected="${!i}" tabindex="${i?-1:0}" data-tab="${i}">${name}</button>`).join('')}
+      </div>
+      <div class="rb-panel">
+        <section data-panel="0" role="tabpanel">
+          <div class="rb-catalog">
+            <a href="${ribbonEntry}" title="查看技艺条目">白俄罗斯织带 ${lineIcon('book-2')}</a>
+            <button data-view="strip" title="条带" aria-label="条带" aria-pressed="true">${toolIcon('Rows3')}</button>
+            <button data-view="square" title="方块" aria-label="方块" aria-pressed="false">${toolIcon('Grid2X2')}</button>
+          </div>
+          <div class="rb-direction" role="group" aria-label="拼接位置" hidden>
+            ${actions.slice(1).map(([k,v])=>button(k,v,v)).join('')}
+          </div>
+          <div class="rb-scroll">
+            <div class="rb-samples">${samples(bands)}</div>
+            <div class="rb-samples rb-basics">${samples(basics)}</div>
+          </div>
+        </section>
+        <section data-panel="3" role="tabpanel" hidden>
         <div class="rb-paint">${['纹色','底色'].map((label,i)=>`<label>${label}<input type="color" data-ink="${i}"><span></span></label>`).join('')}</div>
         <div class="rb-mode">${button('swap','交换颜色','交换')}${button('default','恢复红白','恢复')}${button('all','选中全部','全选')}</div>
       </section>
-      <section data-panel="3" role="tabpanel" hidden>
+      <section data-panel="1" role="tabpanel" hidden>
       <div class="rb-mode rb-surface" role="group" aria-label="织带表面">
         <button data-surface="grid"><span aria-hidden="true"></span>格子</button><button data-surface="cross"><span aria-hidden="true"></span>十字绣</button>
       </div>
       </section>
-      <div class="rb-heading"><h2 class="rb-count"></h2></div>
-      <div class="rb-stack" role="group" aria-label="从上到下，可拖动排序"></div>
-      <p class="rb-help">Ctrl 增减选择 · Shift 连选 · 拖动排序</p>
+      </div>
+      <div class="rb-layers">
+        <div class="rb-layerbar">
+          ${toolIcon('Layers')}<span class="rb-count" title="Ctrl 增减选择 · Shift 连选 · 拖动排序"></span>
+          ${button('up','上移',toolIcon('ArrowUp'))}${button('down','下移',toolIcon('ArrowDown'))}${button('remove','移除',toolIcon('Trash2'))}
+        </div>
+        <div class="rb-stack" role="group" aria-label="从上到下，可拖动排序"></div>
+      </div>
     </aside>
   </main>`);
   const length=q('.rb-length input'),width=q('.rb-width input'),stack=q('.rb-stack'),canvas=q('.rb-view canvas');
@@ -97,7 +108,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     width.value=ribbonHeight(recipe)/10;
   }
   function controls(){
-    for(const b of root.querySelectorAll('[data-surface] span')){
+    if(!q('[data-panel="1"]').hidden)for(const b of root.querySelectorAll('[data-surface] span')){
       const surface=b.parentElement.dataset.surface;
       const url=imageUri(ribbonSvg({...ribbonPreset('check'),length:10,surface,colors:[colorsAt(recipe,index)]}));
       b.innerHTML=`<img alt="" src="${url}">`;
@@ -116,20 +127,25 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     control('up').disabled=selected[0]===0;
     control('down').disabled=selected.at(-1)===recipe.rows.length-1;
     control('remove').disabled=recipe.rows.length===selected.length;
-    for(const [k] of actions){
+    for(const [k] of actions.slice(1)){
       control(k).setAttribute('aria-pressed',String(mode===k));
-      control(k).disabled=k!=='replace'&&recipe.rows.length>=maxRows;
+      control(k).disabled=recipe.rows.length>=maxRows;
     }
     for(const b of root.querySelectorAll('[data-choice]')){
-      const action=b.closest('[data-panel="1"]')?'below':mode;
+      const action=mode;
       b.setAttribute('aria-pressed',String(action==='replace'&&selected.every(i=>b.dataset.choice===recipe.rows[i])));
       b.setAttribute('aria-label',actions.find(([k])=>k===action)[1]+' · '+title(b.dataset.choice));
     }
   }
+  // Repeat across the entire layer row at fixed height, without cropping its selvedges.
+  const layerSample=i=>{
+    const id=recipe.rows[i],span=Math.max(1,Math.round(stack.clientWidth*bandFor(id).height/34));
+    return sample(id,colorsAt(recipe,i),false,span);
+  };
   function update(reset=false){
     syncSize();
     const focused=stack.contains(document.activeElement);
-    stack.innerHTML=recipe.rows.map((id,i)=>`<button type="button" draggable="false" data-layer-id="${i}" aria-label="第 ${i+1} 层，${id} 号" aria-pressed="${selected.includes(i)}" title="拖动排序">${caption(id)}${sample(id,colorsAt(recipe,i))}</button>`).join('');
+    stack.innerHTML=recipe.rows.map((id,i)=>`<button type="button" draggable="false" data-layer-id="${i}" aria-label="第 ${i+1} 层，${id} 号" aria-pressed="${selected.includes(i)}" title="拖动排序">${caption(id)}${layerSample(i)}</button>`).join('');
     clearDrop();
     reveal();
     if(focused&&stack.children[index])stack.children[index].focus({preventScroll:true});
@@ -142,8 +158,30 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     if(offset<0)stack.scrollTop=active.offsetTop;
     else if(offset+active.offsetHeight>stack.clientHeight)stack.scrollTop+=offset+active.offsetHeight-stack.clientHeight;
   }
-  const resize=new ResizeObserver(reveal);
-  resize.observe(stack);
+  const catalog=q('.rb-scroll');
+  const gridHeight=[...bands,...basics].reduce((sum,band)=>sum+band.height,0);
+  let sampleSpan=0,stackWidth=0;
+  function refreshSamples(){
+    const square=work.dataset.view==='square';
+    // All strips share one pitch. Add repeats when the pane grows wider.
+    const available=catalog.clientHeight-4*(bands.length+basics.length-1);
+    const pitch=Math.max(2.4,Math.min(4,available/gridHeight));
+    const span=square?-1:Math.ceil(catalog.clientWidth/pitch);
+    if(!span||span===sampleSpan)return;
+    sampleSpan=span;
+    for(const swatch of catalog.querySelectorAll('[data-choice]')){
+      swatch.querySelector('img').outerHTML=sample(swatch.dataset.choice,null,square,span);
+    }
+  }
+  const resize=new ResizeObserver(()=>{
+    refreshSamples();
+    if(stackWidth!==stack.clientWidth){
+      stackWidth=stack.clientWidth;
+      for(const [i,row] of [...stack.children].entries())row.querySelector('img').outerHTML=layerSample(i);
+    }
+    reveal();
+  });
+  resize.observe(stack);resize.observe(catalog);
   signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
   function select(i,e={}){
     const toggle=e.ctrlKey||e.metaKey;
@@ -158,10 +196,10 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     }
     selected=[...selected].sort((a,b)=>a-b);
     index=selected.includes(i)?i:selected[0];
-    mode='replace';update();
+    update();
   }
   function apply(next,ids,reset=false){
-    remember(read());recipe=next;selected=ids;anchor=index=ids[0];mode='replace';update(reset);
+    remember(read());recipe=next;selected=ids;anchor=index=ids[0];update(reset);
   }
   function applyColors(base,fn){
     const colors=base.rows.map((_,i)=>selected.includes(i)?fn([...colorsAt(base,i)]):colorsAt(base,i));
@@ -188,7 +226,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     const source=redo?future:past;
     if(!source.length)return;
     (redo?past:future).push(read());
-    ({recipe,index,selected,anchor}=source.pop());mode='replace';update(true);
+    ({recipe,index,selected,anchor}=source.pop());update(true);
   }
   let editing=null,sizing=null;
   function resizeStage(next,phase,startRecipe){
@@ -308,7 +346,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
         const rect=drag.source.getBoundingClientRect();
         const ghost=document.createElement('div');
         ghost.className='rb-ghost';
-        ghost.innerHTML=drag.group.length?drag.group.map(i=>sample(recipe.rows[i],colorsAt(recipe,i))).join(''):sample(drag.id);
+        ghost.innerHTML=drag.group.length?drag.group.map(i=>layerSample(i)).join(''):sample(drag.id);
         ghost.style.height='auto';
         ghost.style.width=stack.clientWidth+'px';
         drag.grabX=(drag.x-rect.left)/rect.width*stack.clientWidth;
@@ -316,7 +354,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
         drag.source.classList.add('is-dragging');
       }
     }
-    if(drag.ghost)drag.ghost.style.transform=`translate3d(${x-drag.grabX}px,${y-drag.grab*34-drag.lead*30}px,0)`;
+    if(drag.ghost)drag.ghost.style.transform=`translate3d(${x-drag.grabX}px,${y-drag.grab*34-drag.lead*drag.step}px,0)`;
     const rect=stack.getBoundingClientRect(),board=canvas.getBoundingClientRect();
     const count=recipe.rows.length-drag.group.length;
     if(x>=board.left&&x<=board.right&&y>=board.top&&y<=board.bottom){
@@ -365,15 +403,19 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
       return;
     }
     if(b.dataset.tab){
-      for(const el of root.querySelectorAll('[data-tab]'))el.setAttribute('aria-selected',String(el===b));
-      for(const el of root.querySelectorAll('[data-panel]'))el.hidden=el.dataset.panel!==b.dataset.tab;
-      mode=b.dataset.tab==='1'?'below':'replace';controls();return;
+      for(const el of root.querySelectorAll('[data-tab]')){
+        el.setAttribute('aria-selected',String(el===b));
+        el.tabIndex=el===b?0:-1;
+      }
+      const append=b.dataset.tab==='2';
+      for(const el of root.querySelectorAll('[data-panel]'))el.hidden=el.dataset.panel!==(append?'0':b.dataset.tab);
+      q('.rb-direction').hidden=!append;
+      mode=append?(mode==='above'?'above':'below'):'replace';
+      controls();return;
     }
     if(b.dataset.view){
       work.dataset.view=b.dataset.view;
-      for(const swatch of work.querySelectorAll('[data-choice]')){
-        swatch.querySelector('img').outerHTML=sample(swatch.dataset.choice,null,b.dataset.view==='square');
-      }
+      refreshSamples();
       for(const el of root.querySelectorAll('[data-view][aria-pressed]'))el.setAttribute('aria-pressed',String(el===b));
       return;
     }
@@ -382,7 +424,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     if(rb==='swap'||rb==='default')return apply(applyColors(recipe,pair=>rb==='swap'?pair.reverse():colorsAt({},0)),selected);
     if(actions.some(([k])=>k===rb)){mode=rb;controls();return}
     if(choice){
-      const action=q('[data-panel="1"]').hidden?mode:'below';
+      const action=mode;
       if(action==='replace'){
         if(selected.every(i=>recipe.rows[i]===choice))return;
         const rows=recipe.rows.map((id,i)=>selected.includes(i)?choice:id);
@@ -405,7 +447,6 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     if(rb==='undo'||rb==='redo')history(rb==='redo');
     if(rb==='in'||rb==='out')stage.magnify(rb==='in'?1.5:1/1.5);
     if(rb==='fit')stage.fit();
-    if(rb==='detail')stage.detail();
     if(rb==='save')save();
     if(rb==='export')download((saved?.name||'白俄罗斯织带')+'.svg',ribbonSvg(recipe),'image/svg+xml');
   },{signal});
@@ -413,7 +454,8 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     if(drag){if(e.key==='Escape')endDrag(false);return}
     if(e.target.matches('[data-tab]')&&['ArrowLeft','ArrowRight'].includes(e.key)){
       e.preventDefault();
-      const next=q('[data-tab="'+((+e.target.dataset.tab+(e.key==='ArrowLeft'?2:1))%3)+'"]');
+      const tabs=[...root.querySelectorAll('[data-tab]')];
+      const next=tabs[(tabs.indexOf(e.target)+(e.key==='ArrowLeft'?tabs.length-1:1))%tabs.length];
       next.focus();next.click();return;
     }
     if(e.key==='Delete'&&!e.target.matches('input')&&!root.querySelector('dialog[open]'))control('remove').click();

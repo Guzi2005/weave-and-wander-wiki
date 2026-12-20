@@ -78,13 +78,13 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     if(!w||!h)return;
     canvas.width=Math.round(w*r);canvas.height=Math.round(h*r);
     ctx.scale(r,r);
-    const fit=Math.min((w-62)/length,(h-86)/height,10);
+    const fit=Math.min((w-32)/length,Math.max(1,h-86)/height);
     // Keep the design legible even for very long belts. Full extent is always available.
     const scale=zoom||Math.max(auto&&length>2*w?Math.min(1.4,(h-86)/height):0,.00001,fit);
     const width=length*scale,tall=height*scale;
-    const limX=Math.max(0,(width-w)/2+31,(w-width)/2-31,slackX);
+    const limX=Math.max(0,(width-w)/2+16,(w-width)/2-16,slackX);
     const limY=Math.max(0,(tall-h)/2+43,(h-tall)/2-43,slackY);
-    if(auto&&!zoom){dx=Math.max(0,(width-w)/2+31);dy=Math.max(0,(tall-h)/2+43);}
+    if(auto&&!zoom){dx=Math.max(0,(width-w)/2+16);dy=Math.max(0,(tall-h)/2+43);}
     dx=clamp(dx,-limX,limX);dy=clamp(dy,-limY,limY);
     const left=(w-width)/2+dx,top=(h-tall)/2+dy;
     view={left,top,w,h,scale,fit,width,tall};
@@ -179,7 +179,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   function magnify(factor,x=view?.w/2,y=view?.h/2){
     if(!view)return;
     const s=view.scale;
-    zoom=clamp(s*factor,Math.max(.00001,view.fit),64);
+    zoom=clamp(s*factor,Math.max(.00001,view.fit),Math.max(64,view.fit*3));
     dx=(dx+view.w/2-x)*zoom/s+x-view.w/2;
     dy=(dy+view.h/2-y)*zoom/s+y-view.h/2;
     draw();
@@ -322,5 +322,5 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     sort={items,group,to,y,floating:item.offset!=null};
     draw();return to;
   }
-  return {draw,magnify,detail(){if(view)magnify(32/(view.scale*Math.min(...patternScale(read().recipe))))},rowAt,insertion,fit(){auto=false;zoom=dx=dy=slackX=slackY=0;draw()}};
+  return {draw,magnify,rowAt,insertion,fit(){auto=false;zoom=dx=dy=slackX=slackY=0;draw()}};
 }
