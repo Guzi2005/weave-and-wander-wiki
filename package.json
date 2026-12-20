@@ -9,6 +9,8 @@
     "start": "node server.mjs",
     "dev": "node server.mjs",
     "build:public": "node build-public.mjs",
+    "sync:admin-art": "python -B tools/sync-admin-art.py",
+    "deploy:public": "npm run check && npm test && npx wrangler d1 execute ww-wiki-accounts --env production --remote --file cloud/accounts.sql && npm run sync:admin-art -- --apply && npm run build:public && npx wrangler pages deploy dist-public --project-name ww-wiki --branch main && npm run sync:admin-art -- --verify",
     "build:uv": "node build-uv-atlas.mjs mosuo_ensemble mosuo_top_001 mosuo_skirt_001 ukrainian_ensemble ukrainian_undershirt_001 ukrainian_overskirt_001 ukrainian_apron_001 ukrainian_sash_001",
     "check": "node tools/check-syntax.mjs && node tools/check-library-imports.mjs",
     "audit:relations": "node tools/audit-relation-graph.mjs",

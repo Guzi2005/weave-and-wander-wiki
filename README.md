@@ -62,7 +62,15 @@ npm run dev
 node tools/grant-admin.mjs <账户编号>
 ```
 
-刷新首页后即可使用管理员编辑入口。账号与会话保存在 `data/accounts.sqlite`。正式环境使用 `wrangler.toml` 中的生产绑定 `ACCOUNTS` 和 `cloud/accounts.sql` 数据表。发布前先运行 `wrangler d1 execute ww-wiki-accounts --remote --file cloud/accounts.sql`，确保生产账户库已应用当前表结构；然后运行 `npm run build:public` 和 `wrangler pages deploy dist-public --project-name ww-wiki --branch main`。
+刷新首页后即可使用管理员编辑入口。账号与会话保存在 `data/accounts.sqlite`。
+
+### 正式站发布
+
+在有本地编辑库的工作区运行 `npm run deploy:public`。命令依次执行检查和测试、更新生产表结构、双向同步机构拼图与图书封面、构建并发布 Pages，最后从正式站复核记录和图片。账号、会话和其他编辑类型不参与同步。单独构建仅供预览。
+
+同步需要 Python 3、`requests`（Python 3.11 以下另装 `toml`）和本机 Wrangler 登录或环境变量 `CLOUDFLARE_API_TOKEN`。多账号时设置 `CLOUDFLARE_ACCOUNT_ID`。运行 `npm run sync:admin-art` 可预览差异，追加 `-- --verify` 可只读核验。
+
+首次遇到两版不同或上次同步后双方都改过时，发布会中止。先并排核对，再运行 `npm run sync:admin-art -- --apply --prefer-online 记录ID` 或用 `--prefer-local` 选本地，可逐条重复指定。成功后重新发布。保留本地 `.local-development/admin-art-state.json` 中的上次同步摘要，以便识别单边修改。
 
 ### 管理员 AI 整理
 
