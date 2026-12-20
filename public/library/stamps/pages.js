@@ -114,7 +114,7 @@ function stampPage(s){
   const start=Math.max(0,Math.min(members.length-7,members.indexOf(s)-3));
   const nearby=(members.length>13?members.slice(start,start+7):members).filter(row=>row!==s);
   return heading([...albumPath,crumb(g)],s,tags,g)+
-    section('stamp-'+s.id,'issue','发行档案',`<div class="stamp-detail"><button class="stamp-zoom" type="button" aria-haspopup="dialog" aria-label="查看完整票图"><img src="${s.cover}" alt="${s.title}，${s.value}"></button><dl class="ich-facts">${facts}</dl></div>`)+
+    `<div class="stamp-issue"><div class="stamp-detail"><button class="stamp-zoom" type="button" aria-haspopup="dialog" aria-label="查看完整票图"><img src="${s.cover}" alt="${s.title}，${s.value}"></button><dl class="ich-facts">${facts}</dl></div></div>`+
     (s.description?section('stamp-'+s.id,'custom',s.subject,`<p>${s.description}</p>`):'')+
     heritageSection(s,'stamp-'+s.id)+section('stamp-'+s.id,'related','同系列邮票',pictures(nearby))+
     references('stamp-'+s.id,[s]);

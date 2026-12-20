@@ -41,6 +41,8 @@ test('邮票主图使用公共看图入口，旗帜置于标题前，缩略图�
     const html=render(stamps.find(s=>s.group===g).href);
     assert.match(html,/<details class="stamp-picker">.*?<\/details><h1/);
     assert.doesNotMatch(html,/关系图|stamp-tabs/);
+    assert.doesNotMatch(html,/发行档案/);
+    assert.match(html,/<\/header><div class="stamp-issue"><div class="stamp-detail">/);
     assert.match(html,/class="stamp-zoom" type="button" aria-haspopup="dialog"/);
     assert.ok(html.includes('《'+g.title+'》'));
     if(!g.names[0].lang.startsWith('zh'))assert.ok(html.includes('<i lang="'+g.names[0].lang+'">'+g.original+'</i>'));

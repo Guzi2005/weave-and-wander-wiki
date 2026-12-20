@@ -44,10 +44,10 @@
 .stamp-album :is(.stamp-grid a,.stamp-series-card):is(:hover,:focus-visible) strong{color:var(--sage);text-decoration:underline;text-underline-offset:.2em}
 .stamp-detail .mp-asset-links{margin:0;gap:.35rem .5rem}
 /* Leave room for the floating contents and history controls only while present. */
-#view:has(.rm-article-toc.is-floating) .stamp-album section:is([data-ai-section$=":issue"],[data-ai-section$=":related"]){
+#view:has(.rm-article-toc.is-floating) .stamp-album :is(.stamp-issue,section[data-ai-section$=":related"]){
   padding-inline-end:2.5rem
 }
-.stamp-album section[data-ai-section$=":issue"]{container:stamp-issue / inline-size}
+.stamp-album .stamp-issue{container:stamp-issue / inline-size;margin-block-start:.8rem}
 .stamp-album .stamp-detail{
   display:flex;flex-wrap:wrap;gap:clamp(.75rem,3cqi,3rem);align-items:start
 }
