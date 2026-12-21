@@ -1,3 +1,4 @@
+import {detectCover,snapCorner} from './cover-detect.js';
 import {bookLanguageOptions,bookLanguages} from './book-languages.js';
 import { transformCover, coverDimensions } from './book-cover-transform.js';
 import {mountDesign} from './book-cover-design.js';
@@ -19,7 +20,7 @@ const $ = selector => document.querySelector(selector);
 const MAX_DIM = 1600;
 for(const {name,code} of bookLanguageOptions)document.querySelector('#book-language-codes').append(new Option(name,code));
 const WEBP_QUALITY = 0.88;
-const TOLERANCE = 26;
+
 
 const state = { image: null, anchors: [], dragging: -1 };
 const sourceCanvas = $('#source');
@@ -42,183 +43,83 @@ async function api(path, method = 'GET', body) {
   return result;
 }
 
-/* ---------- 颜色与几何 ---------- */
-
-function toLab(r, g, b) {
-  const lin = v => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
-  const [R, G, B] = [lin(r), lin(g), lin(b)];
-  const x = (0.4124564 * R + 0.3575761 * G + 0.1804375 * B) / 0.95047;
-  const y = 0.2126729 * R + 0.7151522 * G + 0.072175 * B;
-  const z = (0.0193339 * R + 0.119192 * G + 0.9503041 * B) / 1.08883;
-  const f = t => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-  const [fx, fy, fz] = [f(x), f(y), f(z)];
-  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+// The canvas is only a view. Keep target anchors atomic for save and undo.
+let worker, scan, frame, captionTimer;
+const auto=$('#auto');
+function caption(text='智能识别'){
+  clearTimeout(captionTimer);
+  auto.querySelector('span').textContent=text;
+  if(text!=='智能识别'&&text!=='识别中…')captionTimer=setTimeout(()=>caption(),3200);
 }
-
-function convexHull(points) {
-  const pts = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  if (pts.length < 3) return pts;
-  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const build = list => {
-    const out = [];
-    for (const p of list) {
-      while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
-      out.push(p);
-    }
-    out.pop();
-    return out;
-  };
-  return [...build(pts), ...build(pts.reverse())];
+function interrupt(){
+  if(scan)scan.pending=false;
+  if(frame){
+    cancelAnimationFrame(frame);frame=0;
+    drawSource();placeHandles();
+  }
 }
-
-function simplify(points, epsilon) {
-  if (points.length < 3) return points;
-  const keep = new Uint8Array(points.length);
-  keep[0] = keep[points.length - 1] = 1;
-  const stack = [[0, points.length - 1]];
-  while (stack.length) {
-    const [first, last] = stack.pop();
-    let farthest = -1, distance = 0;
-    const [x1, y1] = points[first], [x2, y2] = points[last];
-    const length = Math.hypot(x2 - x1, y2 - y1) || 1;
-    for (let i = first + 1; i < last; i += 1) {
-      const d = Math.abs((x2 - x1) * (y1 - points[i][1]) - (x1 - points[i][0]) * (y2 - y1)) / length;
-      if (d > distance) { distance = d; farthest = i; }
-    }
-    if (farthest > 0 && distance > epsilon) {
-      keep[farthest] = 1;
-      stack.push([first, farthest], [farthest, last]);
-    }
+function applyQuad(){
+  const target=scan.choices[scan.index], from=state.anchors;
+  interrupt();
+  state.anchors=target.map(p=>p.slice());
+  $('#rectify').checked=true;
+  redraw();
+  historyControls?.remember();
+  caption(scan.choices.length>1?'方案 '+(scan.index+1)+' / '+scan.choices.length:'已识别');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const start=performance.now();
+  function animate(now){
+    const remain=Math.max(0,1-(now-start)/250)**3;
+    const q=target.map((point,i)=>point.map((v,k)=>v+(from[i][k]-v)*remain));
+    drawSource(q);placeHandles(q);
+    frame=remain?requestAnimationFrame(animate):0;
   }
-  return points.filter((_, i) => keep[i]);
+  animate(start);
 }
-
-function quadArea(q) {
-  let area = 0;
-  for (let i = 0; i < 4; i += 1) {
-    const [x1, y1] = q[i], [x2, y2] = q[(i + 1) % 4];
-    area += x1 * y2 - x2 * y1;
+function scanImage(automatic){
+  worker?.terminate();
+  const current=scan={pending:automatic,index:-1,choices:[]};
+  const source=state.source;
+  function done(result){
+    if(scan!==current)return;
+    worker?.terminate();worker=null;
+    Object.assign(current,result);
+    auto.disabled=false;
+    if(!current.choices.length)return caption(automatic?'未找到边缘':'智能识别');
+    if(current.pending&&current.safe&&!$('#entry').inert&&!$('#submit').disabled){
+      current.index=0;
+      applyQuad();
+    }else caption(current.pending?'手选方案':'智能识别');
   }
-  return Math.abs(area) / 2;
+  function fallback(){
+    if(scan!==current)return;
+    try{done(detectCover(source));}
+    catch{done({choices:[],safe:false});}
+  }
+  auto.disabled=true;
+  caption('识别中…');
+  try{
+    worker=new Worker(new URL('./cover-worker.js',import.meta.url),{type:'module'});
+    worker.onmessage=e=>done(e.data);
+    worker.onerror=e=>{e.preventDefault();fallback();};
+    const data=source.data.slice();
+    worker.postMessage({width:source.width,height:source.height,data},[data.buffer]);
+  }catch{setTimeout(fallback,0);}
 }
+auto.onclick=()=>{
+  if(!scan?.choices.length)return caption('未找到边缘');
+  scan.index=(scan.index+1)%scan.choices.length;
+  applyQuad();
+};
 
-function maxAreaQuad(hull) {
-  const n = hull.length;
-  if (n < 4) return null;
-  let best = null, bestArea = 0;
-  for (let a = 0; a < n - 3; a += 1) {
-    for (let b = a + 1; b < n - 2; b += 1) {
-      for (let c = b + 1; c < n - 1; c += 1) {
-        for (let d = c + 1; d < n; d += 1) {
-          const quad = [hull[a], hull[b], hull[c], hull[d]];
-          const area = quadArea(quad);
-          if (area > bestArea) { bestArea = area; best = quad; }
-        }
-      }
-    }
-  }
-  return best;
-}
-
-// 左上、右上、右下、左下
-function orderCorners(points) {
-  const sorted = [...points].sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
-  const [topLeft, bottomRight] = [sorted[0], sorted[3]];
-  const rest = sorted.slice(1, 3).sort((p, q) => p[0] - q[0]);
-  return [topLeft, rest[1], bottomRight, rest[0]];
-}
-
-/* ---------- 自动识别：边框背景泛洪 + 最大内接四边形 ---------- */
-
-function autoQuad(image) {
-  const scale = 420 / Math.max(image.naturalWidth, image.naturalHeight);
-  const w = Math.max(8, Math.round(image.naturalWidth * scale));
-  const h = Math.max(8, Math.round(image.naturalHeight * scale));
-  const canvas = document.createElement('canvas');
-  canvas.width = w; canvas.height = h;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(image, 0, 0, w, h);
-  const { data } = ctx.getImageData(0, 0, w, h);
-
-  const lab = new Float32Array(w * h * 3);
-  for (let i = 0, p = 0; i < w * h; i += 1, p += 4) {
-    const [L, A, B] = toLab(data[p], data[p + 1], data[p + 2]);
-    lab[i * 3] = L; lab[i * 3 + 1] = A; lab[i * 3 + 2] = B;
-  }
-
-  // 边框像素各通道取中位数作为背景主色
-  const median = values => { const s = [...values].sort((a, b) => a - b); return s[s.length >> 1]; };
-  const edge = [[], [], []];
-  const push = index => { for (let k = 0; k < 3; k += 1) edge[k].push(lab[index * 3 + k]); };
-  for (let x = 0; x < w; x += 1) { push(x); push((h - 1) * w + x); }
-  for (let y = 0; y < h; y += 1) { push(y * w); push(y * w + w - 1); }
-  const background = edge.map(median);
-
-  const near = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i += 1) {
-    const dL = lab[i * 3] - background[0], dA = lab[i * 3 + 1] - background[1], dB = lab[i * 3 + 2] - background[2];
-    if (Math.hypot(dL, dA, dB) < TOLERANCE) near[i] = 1;
-  }
-
-  // 只保留与边框连通的近背景
-  const reach = new Uint8Array(w * h);
-  const queue = new Int32Array(w * h);
-  let head = 0, tail = 0;
-  const seed = index => { if (near[index] && !reach[index]) { reach[index] = 1; queue[tail++] = index; } };
-  for (let x = 0; x < w; x += 1) { seed(x); seed((h - 1) * w + x); }
-  for (let y = 0; y < h; y += 1) { seed(y * w); seed(y * w + w - 1); }
-  while (head < tail) {
-    const index = queue[head++];
-    const x = index % w, y = (index - x) / w;
-    if (x > 0) seed(index - 1);
-    if (x < w - 1) seed(index + 1);
-    if (y > 0) seed(index - w);
-    if (y < h - 1) seed(index + w);
-  }
-
-  // 最大前景连通块
-  const seen = new Uint8Array(w * h);
-  let bestSize = 0, bestPoints = [];
-  for (let start = 0; start < w * h; start += 1) {
-    if (reach[start] || seen[start]) continue;
-    head = 0; tail = 0;
-    seen[start] = 1; queue[tail++] = start;
-    const rows = new Map();
-    let size = 0;
-    while (head < tail) {
-      const index = queue[head++];
-      const x = index % w, y = (index - x) / w;
-      size += 1;
-      const row = rows.get(y);
-      if (row) { if (x < row[0]) row[0] = x; if (x > row[1]) row[1] = x; } else rows.set(y, [x, x]);
-      const visit = next => { if (!reach[next] && !seen[next]) { seen[next] = 1; queue[tail++] = next; } };
-      if (x > 0) visit(index - 1);
-      if (x < w - 1) visit(index + 1);
-      if (y > 0) visit(index - w);
-      if (y < h - 1) visit(index + w);
-    }
-    if (size > bestSize) { bestSize = size; bestPoints = [...rows.entries()].flatMap(([y, [lo, hi]]) => [[lo, y], [hi, y]]); }
-  }
-  if (bestPoints.length < 4) return null;
-
-  const hull = convexHull(bestPoints);
-  const reduced = hull.length > 44 ? simplify([...hull, hull[0]], 1.2).slice(0, -1) : hull;
-  const quad = maxAreaQuad(reduced);
-  if (!quad) return null;
-  const ratio = bestSize / (w * h);
-  if (ratio < 0.12) return null;
-  return orderCorners(quad.map(([x, y]) => [x / scale, y / scale]));
-}
-
-/* ---------- 绘制 ---------- */
 
 function clampAnchors() {
   const {width:w, height:h}=sourceCanvas;
   state.anchors = state.anchors.map(([x, y]) => [Math.min(w, Math.max(0, x)), Math.min(h, Math.max(0, y))]);
 }
 
-function drawSource() {
-  const { image, anchors } = state;
+function drawSource(anchors=state.anchors) {
+  const { image } = state;
   if (!image) return;
   sourceCtx.clearRect(0, 0, sourceCanvas.width, sourceCanvas.height);
   sourceCtx.putImageData(state.source, 0, 0);
@@ -262,8 +163,8 @@ function drawSource() {
   sourceCtx.restore();
 }
 
-function placeHandles() {
-  const { image, anchors } = state;
+function placeHandles(anchors=state.anchors) {
+  const { image } = state;
   handles.forEach((handle, i) => {
     handle.hidden = !image || anchors.length !== 4;
     if (handle.hidden) return;
@@ -343,6 +244,7 @@ function redraw() {
   }
 }
 function resetRanges(selector) {
+  interrupt();
   for (const slider of ranges) {
     if (slider.matches(selector)) slider.value = slider.defaultValue;
   }
@@ -351,9 +253,10 @@ function resetRanges(selector) {
 $('#reset-perspective').onclick = () => resetRanges('[data-perspective]');
 $('#reset-stretch').onclick = () => {targetRatio=0;resetRanges('[data-stretch]');};
 $('#neutral').onclick = () => resetRanges(':not([data-stretch], [data-perspective])');
-$('#corrections').oninput=redraw;
+$('#corrections').oninput=()=>{interrupt();redraw();};
 
-function setImage(image, saved) {
+function setImage(image, saved, automatic=false) {
+  interrupt();
   const scale=Math.min(1,MAX_DIM/Math.max(image.naturalWidth,image.naturalHeight));
   const w=sourceCanvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
   const h=sourceCanvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
@@ -368,6 +271,7 @@ function setImage(image, saved) {
   for (const id of ['auto', 'reset', 'clear']) $('#' + id).disabled = false;
   redraw();
   historyControls?.reset();
+  scanImage(automatic);
 }
 
 /* ---------- 交互 ---------- */
@@ -406,6 +310,7 @@ function inspectCorner(index){
 handles.forEach((handle, index) => {
   handle.addEventListener('pointerdown', event => {
     event.preventDefault();
+    interrupt();
     state.dragging = index;
     handle.classList.add('is-active');
     handle.setPointerCapture(event.pointerId);
@@ -414,7 +319,9 @@ handles.forEach((handle, index) => {
   });
   handle.addEventListener('pointermove', event => {
     if (state.dragging !== index) return;
-    state.anchors[index] = pointerToImage(event);
+    const point=pointerToImage(event);
+    const radius=7*sourceCanvas.width/sourceCanvas.getBoundingClientRect().width;
+    state.anchors[index]=event.altKey?point:snapCorner(point,index,scan?.choices||[],radius);
     redraw();
     inspectCorner(index);
   });
@@ -433,6 +340,7 @@ handles.forEach((handle, index) => {
     const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
     if (!move) return;
     event.preventDefault();
+    interrupt();
     const [x, y] = state.anchors[index];
     state.anchors[index] = [x + move[0], y + move[1]];
     redraw();
@@ -456,6 +364,7 @@ let pendingImage=0;
 async function readImage(file) {
   if (!file || $('#entry').inert || $('#entry').hidden) return;
   if(!/^image\/(png|jpeg|webp)$/.test(file.type))return fail('请使用 PNG、JPEG 或 WebP 图片。');
+  interrupt();
   const request=++pendingImage;
   fail('');
   $('#submit').disabled=true;
@@ -469,7 +378,7 @@ async function readImage(file) {
       designer.close();designer=null;
       historyControls=mountHistory();
     }
-    setImage(image);
+    setImage(image,null,true);
     if(bookId)$('#entry').elements.coverNote.value='';
     notice('');
   } catch {
@@ -480,21 +389,18 @@ async function readImage(file) {
   }
 };
 
-$('#auto').onclick = () => {
-  const quad = autoQuad(state.image);
-  if (!quad) { fail('自动识别未找到明确的书本轮廓，请手动拖动四个锚点。'); return; }
-  fail('');
-  state.anchors = quad.map(([x,y])=>[x*sourceCanvas.width/state.image.naturalWidth,y*sourceCanvas.height/state.image.naturalHeight]);
-  redraw();
-};
-
 $('#reset').onclick = () => {
+  interrupt();
+  if(scan)scan.index=-1;
+  caption();
   const {width:w, height:h}=sourceCanvas;
   state.anchors = [[0, 0], [w, 0], [w, h], [0, h]];
   redraw();
 };
 
 $('#clear').onclick = () => {
+  interrupt();worker?.terminate();worker=null;scan=null;caption();
+  pendingImage++;$('#submit').disabled=false;
   state.image = state.source = state.original = null;
   state.anchors = [];
   $('#stage').hidden = true;
@@ -564,7 +470,7 @@ function addContributor(role = '', name = '') {
 $('#add-contributor').innerHTML = lineIcon('plus') + '<span>添加责任者</span>';
 $('#add-contributor').onclick = () => addContributor();
 $('#pick').innerHTML = lineIcon('upload');
-$('#auto').innerHTML = lineIcon('crosshair');
+auto.innerHTML = lineIcon('crosshair')+'<span aria-live="polite">智能识别</span>';
 $('#reset').innerHTML = lineIcon('crop');
 $('#clear').innerHTML = lineIcon('trash');
 
@@ -631,6 +537,7 @@ $('#entry').onsubmit = async event => {
   fail('');
   const button = $('#submit');
   button.disabled = true;
+  interrupt();
   $('#entry').inert = true;
   try {
     if(bookId) {
@@ -761,7 +668,7 @@ try {
           setImage(image,saved);
         }catch{fail('原图读取失败，请重新上传封面。');}
       }
-    }else addContributor('著者', '');
+    }else {historyControls=mountHistory();addContributor('著者', '');}
     $('#entry').hidden = false;
   }
 } catch (error) {
@@ -772,7 +679,7 @@ try {
 function mountHistory(){
   const toolbar=document.createElement('div');
   toolbar.className='bk-history-bar';
-  $('.bk-proof strong').append(toolbar);
+  ($('.bk-proof strong')||$('.bk-preview figcaption')).append(toolbar);
   const button=(text,action)=>{
     const b=document.createElement('button');
     b.type='button';b.className='bk-history';b.textContent=text;
@@ -795,6 +702,9 @@ function mountHistory(){
   }
   function move(by){
     if(!steps[index+by])return;
+    caption();
+    if(scan)scan.index=-1;
+    interrupt();
     index+=by;
     const step=JSON.parse(steps[index]);
     state.anchors=step.anchors;configure(step.options);redraw();update();
@@ -803,7 +713,7 @@ function mountHistory(){
     for(const type of ['lostpointercapture','keyup'])handle.addEventListener(type,remember);
   }
   $('#corrections').addEventListener('change',remember);
-  for(const id of ['auto','reset','reset-perspective','reset-stretch','neutral']){
+  for(const id of ['reset','reset-perspective','reset-stretch','neutral']){
     $('#'+id).addEventListener('click',remember);
   }
   document.addEventListener('keydown',e=>{
@@ -814,5 +724,5 @@ function mountHistory(){
     }
   });
   update();
-  return {reset(){steps=[];index=-1;remember();update();}};
+  return {remember,reset(){steps=[];index=-1;remember();update();}};
 }

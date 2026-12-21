@@ -322,3 +322,20 @@ body.bk-editor {
 :is(#corrections,.bk-design-controls) input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:12px;margin-top:-5px;background:var(--grip);border:none;border-radius:0}
 :is(#corrections,.bk-design-controls) input[type=range]::-moz-range-track{height:2px;background:var(--rail)}
 :is(#corrections,.bk-design-controls) input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--grip);border:none;border-radius:0}
+
+.bk-toolbar #auto {
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  width:auto;min-width:7.2em;padding-inline:6px;white-space:nowrap;font:500 13px var(--sans);
+}
+.bk-toolbar #auto:enabled{background:color-mix(in srgb,currentColor 9%,transparent)}
+.bk-toolbar #auto:enabled:hover{background:color-mix(in srgb,currentColor 17%,transparent)}
+.bk-preview figcaption .bk-history-bar{display:inline-flex;margin-left:1em}
+.bk-preview .bk-history{color:var(--sage);background:var(--paper-deep)}
+@media(max-width:480px){.bk-toolbar:has(.bk-readout){flex-wrap:wrap}.bk-toolbar .bk-readout{width:100%}}
+.bk-original{container-type:inline-size}
+@container (max-width:205px){
+  .bk-editor .bk-toolbar strong,.bk-toolbar #auto svg{display:none}
+  .bk-editor .bk-toolbar{gap:0;justify-content:space-between}
+  .bk-editor .bk-toolbar .bk-icon-btn{width:24px}
+  .bk-editor .bk-toolbar #auto{width:auto;min-width:0;font-size:12px;padding:0 3px}
+}
