@@ -342,6 +342,7 @@ test('票名不拼入面值或 WNS 号，地区书签不在元数据重复',()=>
   assert.match(page,/stamp=wns-am-013-2007/);
   assert.match(page,/setw=AM012\.2007/);
   assert.doesNotMatch(page,/《亚美尼亚民族服装》|本站专题|同系列邮票|stamp=wns-am-008-2006|stamp=wns-am-043-2014/);
+  imageLibrary({},new URLSearchParams('type=images&topic=stamps&series=wns-am')).mount();
   assert.match(render(topic+'&series=wns-am'),/未找到套票/);
   for(const g of series.filter(g=>g.setKey)){
     assert.ok(g.original&&g.title&&!g.title.startsWith('WNS '));

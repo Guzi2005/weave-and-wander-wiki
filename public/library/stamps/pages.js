@@ -189,7 +189,7 @@ export function stampView(params,{canEditPictures=false}={}){
   const group=series.find(g=>g.id===params.get('series'));
   const region=params.get('issuer');
   const issuer=issuers.find(g=>g.region===region);
-  if(!stamp&&!dress&&params.has('series')&&!group)return {html:breadcrumbHTML(...albumPath,'未找到套票')+'<h1>未找到套票</h1>'};
+  if(!stamp&&!dress&&params.has('series')&&!group)return {html:breadcrumbHTML(...albumPath,'未找到套票')+'<h1>未找到套票</h1>',mount(){}};
   const html=stamp?stampPage(stamp):dress?dressPage(dress):album(group,issuer,params.get('cross')==='1');
   return {html:`<link rel="stylesheet" href="/library/stamps/pages.css"><article class="ich-page stamp-album">${html}</article>`,mount(root,signal){
   joinBookmarks(root);
