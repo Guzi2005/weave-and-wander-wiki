@@ -64,7 +64,9 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
        decorateArchive(root,location.hash);
        instance.toc.mount(id,root);
      };
-     instance.assets.mount(root,{onContentChanged:mountArticleDetails});
+     // World and ethnographic pages bypass renderExtraArticle, so release the previous editor.
+     if(id==='assets'||id.startsWith('asset:'))instance.assets.mount(root,{onContentChanged:mountArticleDetails});
+     else instance.assets.cleanup();
      mountArticleDetails();
    },getContextRegions:id=>instance.libraryView.regions(id),onNavigate:id=>location.hash=tagHref(id)}).then(map=>{
     instance.map=map;

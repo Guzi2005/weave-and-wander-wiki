@@ -1,3 +1,4 @@
+import {estonianTags,estonianLocator} from './estonian-locality.js';
 import {recipeMenu,bindRecipe} from './asset-detail-ui.js';
 import {mountStreamerEditor} from './braid-streamers.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -183,13 +184,14 @@ export function braidPage(variants,initial){
     <button type="button" class="braid-restore" data-restore disabled title="恢复所选样式的参数与颜色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 10a8 8 0 1 1 2.1 8"/></svg><span>恢复预设</span></button>
     <span class="braid-status" data-status role="status"></span>
   </div>
+  ${variant.id==='single-simuna'?'<div class="mp-asset-links">'+estonianTags(true)+'</div>'+estonianLocator(true):''}
   <div class="braid-layout">
     <div class="braid-stage">
       ${modelToolbar()}
       ${nodeRail(style)}
       <div class="braid-node-panel" hidden>
       <fieldset id="braid-section-presets" hidden><legend>造型预设</legend><div data-presets>${options}</div>
-      ${style==='single'?'<details data-simuna-snapshot hidden><summary>Simuna · 迁移前快照</summary><p><a href="#/asset/WW-EST-002">原图</a>后发被宽带遮盖，单辫为试配发型。</p><img src="/assets/node-styles/snapshots/simuna-braid-v1.webp" loading="lazy" alt="原版单辫背面"><a href="/assets/node-styles/snapshots/simuna-braid-v1.glb" download>原版模型</a> · <a href="/assets/node-styles/snapshots/simuna-braid-v1.json" download>参数与路径</a></details>':''}</fieldset>
+      ${style==='single'?'<details data-simuna-snapshot hidden><summary>Simuna · 迁移前快照</summary><p>原图中后发被宽带遮盖，单辫为试配发型。</p><img src="/assets/node-styles/snapshots/simuna-braid-v1.webp" loading="lazy" alt="原版单辫背面"><a href="/assets/node-styles/snapshots/simuna-braid-v1.glb" download>原版模型</a> · <a href="/assets/node-styles/snapshots/simuna-braid-v1.json" download>参数与路径</a></details>':''}</fieldset>
       <fieldset id="braid-section-shape" hidden><legend>辫型与尺寸</legend><div class="braid-dimensions">${drape}${rows('shape')}</div>
         <details data-braid-placement><summary>发根位置</summary>${placementControls()}</details></fieldset>
       <fieldset id="braid-section-weave" hidden><legend>编织结构</legend><label>编法 <select data-weave>${Object.entries(weaveNames).filter(([key])=>key!=='ponytail'||['single','double'].includes(style)).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label>${rows('weave')}</fieldset>

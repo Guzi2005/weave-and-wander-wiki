@@ -1,3 +1,4 @@
+import {estonianTags,estonianLocator} from './estonian-locality.js';
 import {codeColor as bookCodeColor} from './archive-badge.js';
 import isbnSources from './book-isbn-sources.json' with {type:'json'};
 import {flowerEditors} from './flower-page.js';
@@ -606,7 +607,7 @@ export function createAssetPreview(data,options={}){
     for(const place of places)if(place.href?.startsWith('#/')&&place.label){
       const id=place.regionId||geographicId(place.href)||place.href.split('/').pop();
       const region=geography(id);
-      field('地区',regionHeading(id,place.label),region?.href||place.href);
+      if(record.collection_id!=='simuna')field('地区',regionHeading(id,place.label),region?.href||place.href);
       if(region?.mapReference)references.add(region.mapReference);
     }
     for(const {country,id,label} of references)
@@ -842,7 +843,7 @@ export function createAssetPreview(data,options={}){
     }else if(website?.id==='black-silk'){
       path.push(['日本家纹',kamonDirectoryHref]);
       if(variant)path.push([item.title,assetHref(item.id)]);
-    }else if(website&&item.record?.collection_id!=='estonian-dance')path.splice(0,path.length,['研究资料','#/research'],[website.kind==='institutions'?'人文机构':'站点','#/research/'+website.kind],[website.title,researchEntryHref(website)]);
+    }else if(website&&!['estonian-dance','simuna'].includes(item.record?.collection_id))path.splice(0,path.length,['研究资料','#/research'],[website.kind==='institutions'?'人文机构':'站点','#/research/'+website.kind],[website.title,researchEntryHref(website)]);
     if (item.group==='hats') path.push(['帽子',assetHref('node-hats')]);
     if (item.group==='eyewear') path.push(['眼镜',assetHref('node-eyewear')]);
     if (item.group==='modern-accessories') path.push(['现代配饰',assetHref('node-modern-accessories')]);
@@ -878,8 +879,9 @@ export function createAssetPreview(data,options={}){
     const styles=sourceStyles(data.nodes,item.record?.id);
     const styleCards=styles.length?`<template data-source-site><div class="rm-toc-site node-object"><small>${escape(styles[0].relation)}${escape(styles[0].objectType)}</small>${styles.map(style=>
       `<a href="${escape(style.href)}">${image(style.cover,'')}<span>${escape(style.title)}</span></a>`).join('')}</div></template>`:'';
-    const attribute=primaryTag+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
-    const locationMap=entryLocationMapHTML({
+    const simuna=item.record?.source?.parish==='simuna'||item.record?.collection_id==='simuna';
+    const attribute=primaryTag+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
+    const locationMap=simuna?estonianLocator(true):entryLocationMapHTML({
       regionId:item.record?.source?.regionHref?.split('/').pop(),
       coordinates:item.record?.source?.coordinates,
       place:item.record?.collection_id==='eyewear'?item.record.source?.coordinates?.label:item.record?.place,

@@ -146,7 +146,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
       const branch=ethnicBranches.find(b=>b.id===current),cities=branch?.cities;
       const group=current==='ethnic-ainu'?18:current==='ethnic-buryat'?221:ethnicGregId(ethnic?.name);
       const map=await mountAtlasMap(slot,{
-        country,cover:true,region:slot.dataset.coverDivision,focusRegion:!!slot.dataset.coverDivision,
+        country,cover:true,region:country==='estonia'&&query.get('layer')==='parishes'?query.get('parish'):slot.dataset.coverDivision,focusRegion:!!slot.dataset.coverDivision,
         distribution:distributionInfo(ethnic,branch),distributionRegions:cities||ethnic?.distribution.flatMap(edge=>edge.localities?.map(place=>place.id)??[edge.region]),
         distributionGroup:group,cityProvince:(cities?cities[0].slice(0,2)+'0000':undefined),
         lithuaniaLayer:query.get('layer')||(country==='lithuania'?'ethnic':''),
@@ -154,6 +154,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
           if(destroyed||revision!==selectionRevision)return;
           const [path,search]=location.hash.split('?');
           const params=new URLSearchParams(search);
+          if(layer!=='parishes')params.delete('parish');
           if(layer)params.set('layer',layer);else params.delete('layer');
           history.replaceState(history.state,'',path+(params.size?'?'+params:''));
         },

@@ -1,8 +1,10 @@
+import {simunaHref,estoniaHref} from './estonian-locality.js';
 import {clothing,topic as stampTopic} from './stamps/catalog.js';
 import {ethnicBranches} from './ethnic-branches.js';
 
 const parents=new Map(ethnicBranches.map(({id,parent})=>['#/ethnic/'+id,'#/ethnic/'+parent]));
 
+parents.set(simunaHref,estoniaHref);
 for(const item of clothing){
   if(item.parent)parents.set(item.href,stampTopic+'&dress='+item.parent);
 }

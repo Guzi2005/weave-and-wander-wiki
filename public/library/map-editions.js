@@ -25,6 +25,11 @@ export const japanMap={key:'japan',type:'都道府县'};
 editions.japan={distribution:['GREG','GREG-2010',gregNote+' 日本部分只列日本人和阿伊努人两类。北海道的五处阿伊努人图斑不代表其全部传统活动范围，原图也未单列琉球人。']};
 export function mapEditions(country){
   const views={};
+  if(country==='estonia')views.parishes={
+    label:'历史教区（RA / EKI）',file:'estonia-parishes',
+    url:'https://geoportaal.maaruum.ee/est/ruumiandmed/haldus-ja-asustusjaotus/ajalooline-haldusjaotus-p827.html',
+    note:'爱沙尼亚国家档案馆与爱沙尼亚语言研究所的 Kihelkond kuni 1917 图层记录了 1917 年以前的历史教区（kihelkond）。这里保留原图层的 106 个地域单元，边界经简化。现行行政区划与传统服饰分区另列。'
+  };
   if(country==='estonia')views.dress={
     label:'服饰分区（ER）',org:'rahvaroivas',file:'estonia-dress',url:'https://rahvaroivad.ee/regioonid',
     note:'依 Eesti Rahvarõivad 的北部、西部、南部、群岛四区目录，合并爱沙尼亚国家档案馆与爱沙尼亚语言研究所 1917 年以前的 104 个同名教区。本站概绘，未匹配的地方留白。'

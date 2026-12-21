@@ -60,7 +60,7 @@ export function simunaOutfit(p,head){
  return group;
 }
 export const simunaSpecs={
- simuna:['西穆纳女装 · Simuna','simuna',all,simunaOutfit,'服装版型','garment-patterns',1.54,2.02,'北爱沙尼亚西穆纳教区，19 世纪中叶女装复原搭配。白短衫的红蓝绣带下接花边，红色织带下方另有细带系住蓝围裙。珠序、铜色圆扣和单辫是按照片及搭配要求制作的近似。鞋履沿用站内深色系带鞋。',url],
+ simuna:['西穆纳女装 · Simuna','simuna',all,simunaOutfit,'服装版型','garment-patterns',1.54,2.02,'北爱沙尼亚 Simuna 教区，19 世纪中叶女装复原搭配。白短衫的红蓝绣带下接花边，红色织带下方另有细带系住蓝围裙。珠序、铜色圆扣和单辫是按照片及搭配要求制作的近似。鞋履沿用站内深色系带鞋。',url],
  'simuna-apron':['细带围裙 · Põll','apron',apronDefaults,buildSimunaApron,'服装版型','garment-patterns',1.39,1,'蓝布上缘与细带下缘共用缝合点，裙身转动时，围裙下摆随裙面摆动。',url+'#poll'],
  'simuna-beads':['四串珠链 · Simuna','beads',jewel,buildSimunaBeads,'民族挂件','ethnic-pendants',.66,1.86,'两串彩珠贴近锁骨，浅色珠与深色珠组交错。两串红色双锥珠由翻领下垂至铜扣上下。珠序按正面近照推定，后颈沿用可见的重复单元。可在串珠编辑器中分别打开四份西穆纳预设修改珠序。',url+'#ehted'],
  'simuna-hat':['蓝缎帽 · Pottmüts','hat',capDefaults,p=>buildSimunaHead({...p,braid:false}),'帽子','hats',1.53,2.08,'蓝色织锦帽前高后低，包边从额头下探到耳侧，帽后用一条粉色宽缎带折出两耳，交叠垂下。结口走向按照片推定，转身可观察带尾回摆。',url+'#peakatted'],

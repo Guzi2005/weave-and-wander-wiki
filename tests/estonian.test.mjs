@@ -424,3 +424,19 @@ test('Pastlad 鞋面受收褶余量和包裹度影响，鞋底固定',()=>{
    assert.ok(Math.abs(a.getY(i)-b.getY(i))>.003);
  }
 });
+
+test('Simuna uses the historical parish layer and independent image attribution',async()=>{
+ const {mapEditions}=await import('../public/library/map-editions.js');
+ const {simunaHref,estonianTags,estonianLocator}=await import('../public/library/estonian-locality.js');
+ const layer=mapEditions('estonia').parishes;
+ const {features}=JSON.parse(readFileSync('public/library/'+layer.file+'.geo.json'));
+ assert.equal(new Set(features.map(f=>f.properties.id)).size,106);
+ const db={records:[]};addEstoniaRecords(db);
+ const {source}=db.records.find(r=>r.id==='WW-EST-002');
+ assert.equal(source.site_id,'rahvaroivas');
+ assert.equal(features.find(f=>f.properties.id===source.parish).properties.nativeName,'Simuna kihelkond');
+ assert.ok(simunaHref.endsWith('?layer=parishes&parish='+source.parish));
+ assert.equal(estonianTags(true).match(/data-primary-tag/g).length,2);
+ assert.match(estonianLocator(true),/estonia-parishes.svg#simuna/);
+ assert.doesNotMatch(readFileSync('public/library/estonian-page.js','utf8'),/simuna-damask.png|WW-EST-002/);
+});
