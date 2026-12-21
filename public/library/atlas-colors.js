@@ -32,7 +32,7 @@ function jitter(ink,rank,range){
   const phase=rank*0.38196601125;
   return rotateHue(ink,2*(phase-Math.round(phase))*range);
 }
-const families=Object.keys(atlasInks);
+let families;
 export function adjustedInk(ink,{warmth,saturation,light,hue}){
   const rgb=rotateHue(ink,hue).slice(1).match(/../g).map(c=>parseInt(c,16));
   const gray=rgb[0]*.3+rgb[1]*.59+rgb[2]*.11;
@@ -47,12 +47,14 @@ export let currentStyle;
 export function setPalette({inks,tune,lines=initial.lines,labels=initial.labels}){
   currentStyle={lines,labels};
   spread=tune.jitter/100;
+  families=Object.keys(inks);
+  active={};
   for(const key of families)active[key]=adjustedInk(inks[key],tune);
   return {...active};
 }
 setPalette(readPalette());
 export function variantInk(family,rank){
-  return jitter(active[family],rank,ranges[family]*spread);
+  return jitter(active[family],rank,(ranges[family]??12)*spread);
 }
 export function divisionTint(id,index){
   const slot=slots[id]??index;

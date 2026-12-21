@@ -1,5 +1,5 @@
-import {neutral,paletteKey,readPalette,setPalette,atlasInks} from './atlas-colors.js';
-import {defaults,normalize,initial,plansKey,modes,presets,loadDefault,publishDefault} from './atlas-style.js';
+import {neutral,paletteKey,readPalette,setPalette} from './atlas-colors.js';
+import {defaults,normalize,initial,ceramic,plansKey,modes,presets,loadDefault,publishDefault} from './atlas-style.js';
 import {hasPermission} from './account-permissions.js';
 import {mountAtlasMap} from './atlas-map-view.js';
 
@@ -25,24 +25,52 @@ for(const [id,label,track] of [
   slider.oninput=()=>{draft.tune[id]=+slider.value;change();};
   el('controls').append(row);
 }
-const buttons={};
-for(const [i,family] of Object.keys(atlasInks).entries()){
-  const b=buttons[family]=document.createElement('button');
-  b.setAttribute('aria-label','色卡 '+(i+1));
-  b.onclick=()=>{key=family;syncPicker();render();say('原色 '+draft.inks[key]+' · 预览 '+colors[key]);};
-  el('swatches').append(b);
+const swatches=el('swatches');
+function syncSwatches(){
+  const keys=Object.keys(colors);
+  el('addInk').disabled=comparing;
+  el('dropInk').disabled=comparing||keys.length<=6;
+  if(swatches.children.length!==keys.length){
+    swatches.replaceChildren(...keys.map((family,i)=>{
+      const b=document.createElement('button');
+      b.setAttribute('aria-label','色卡 '+(i+1));
+      b.onclick=()=>{
+        key=family;syncPicker();render();
+        say('原色 '+draft.inks[key]+' · 预览 '+colors[key]);
+      };
+      return b;
+    }));
+  }
+  keys.forEach((id,i)=>{
+    const b=swatches.children[i];
+    b.disabled=comparing;
+    b.style.backgroundColor=colors[id];
+    b.title=colors[id].toUpperCase();
+    b.setAttribute('aria-pressed',String(!comparing&&id===key));
+  });
 }
+el('addInk').onclick=()=>{
+  const seed=draft.inks[key];
+  key='extra'+(Object.keys(draft.inks).length-5);
+  draft.inks[key]=seed;
+  syncPicker();change();el('hex').select();
+};
+el('dropInk').onclick=()=>{
+  const keys=Object.keys(draft.inks),index=keys.indexOf(key);
+  if(keys.length<=6)return;
+  const values=Object.values(draft.inks);
+  values.splice(index,1);
+  draft.inks=Object.fromEntries(values.map((value,i)=>[keys[i],value]));
+  key=keys[Math.min(index,values.length-1)];
+  syncPicker();change();
+};
 function render(){
   colors=setPalette(comparing?defaults():draft);
   el('compare').setAttribute('aria-pressed',String(comparing));
   el('compare').textContent=comparing?'返回调色':'对比原色';
   for(const id of ['apply','publish','save','manage'])el(id).disabled=comparing;
   syncStyle();
-  for(const [id,b] of Object.entries(buttons)){
-    b.style.backgroundColor=colors[id];
-    b.title=colors[id].toUpperCase();
-    b.setAttribute('aria-pressed',String(id===key));
-  }
+  syncSwatches();
   for(const [id,slider] of Object.entries(sliders)){
     slider.value=draft.tune[id];
     slider.nextElementSibling.value=slider.value+(id==='hue'?'°':'%');
@@ -65,6 +93,7 @@ function showPicker(s,v){
 }
 let sat,val;
 function syncPicker(){
+  if(!Object.hasOwn(draft.inks,key))key='mint';
   const [r,g,b]=draft.inks[key].slice(1).match(/../g).map(x=>parseInt(x,16)/255);
   val=Math.max(r,g,b);
   const d=val-Math.min(r,g,b);
@@ -114,7 +143,7 @@ el('apply').onclick=()=>{
 };
 el('copy').onclick=async()=>{
   const text=Object.values(colors).join(' ');
-  try{await navigator.clipboard.writeText(text);say('已复制六个色值。');}
+  try{await navigator.clipboard.writeText(text);say('已复制 '+Object.keys(colors).length+' 个色值。');}
   catch{say(text);}
 };
 const mode=el('mode');
@@ -169,14 +198,14 @@ try{
   if(Array.isArray(saved))plans=saved.filter(p=>typeof p?.name==='string'&&p.data?.inks);
 }catch{}
 function options(selected='personal'){
-  list.replaceChildren(new Option('当前应用','personal'),new Option('全站默认','site'),new Option('初始方案','initial'));
-  for(const [index,plan] of plans.entries())list.add(new Option(plan.name,String(index)));
+  list.replaceChildren(new Option('当前应用','personal'),new Option('全站默认','site'),new Option('Ceramic','ceramic'),new Option('初始方案','initial'));
+  for(const [index,plan] of plans.entries())list.add(new Option(plan.name==='Ceramic'?'Ceramic（个人）':plan.name,String(index)));
   list.value=selected;
   el('manage').hidden=!plans[selected]?.data;
   el('editor').hidden=true;
 }
 function selectPlan(id){
-  draft=id==='personal'?readPalette():id==='site'?defaults():normalize(id==='initial'?initial:plans[id].data);
+  draft=id==='personal'?readPalette():id==='site'?defaults():normalize(id==='ceramic'?ceramic:id==='initial'?initial:plans[id].data);
   comparing=false;
   options(id);syncPicker();render();
   say('正在预览「'+list.selectedOptions[0].text+'」，点击应用后生效。');
@@ -202,7 +231,8 @@ function persist(next,id){
 el('editor').onsubmit=e=>{
   e.preventDefault();
   const name=el('title').value.trim();
-  if(!name||Array.from(list.options).some(o=>o.text===name&&o.value!==editing)){
+  const unchanged=editing!==null&&plans[editing].name===name;
+  if(!name||(!unchanged&&Array.from(list.options).some(o=>o.text===name))){
     say('请输入不重复的方案名称。');return;
   }
   const next=plans.slice(),id=editing??String(next.length);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initial,normalize,defaults,publishDefault,loadDefault} from '../public/library/atlas-style.js';
+import {ceramic,initial,normalize,defaults,publishDefault,loadDefault} from '../public/library/atlas-style.js';
 import {atlasInks,neutral,adjustedInk,setPalette,tint,divisionTint,relatedColor,focusScore,overviewColor} from '../public/library/atlas-colors.js';
 import {chinaChildren} from '../public/library/china-prefectures.js';
 import {readFile} from 'node:fs/promises';
@@ -33,7 +33,23 @@ test('狭长地区的文字顺着斜向延伸，窄至不足排字时隐藏',()=
   assert.equal(findLabelBand(150,10,(x,y)=>y>0&&y<10,36),null);
 });
 
-test('区划和中国民族志区域使用参考图六色及其浅色',async()=>{
+test('Ceramic 为默认，多色色卡可保存、分色并切回六色',()=>{
+  assert.deepEqual(defaults(),ceramic);
+  assert.deepEqual(Object.values(ceramic.inks),['#a8cbc5','#fef5e6','#c2aeae','#d8c4b7','#e5d89f','#9a4333']);
+  const draft=normalize({...ceramic,inks:{...ceramic.inks,extra1:'#012345',extra2:'#abcdef',extra3:'bad'}});
+  assert.deepEqual(normalize(JSON.parse(JSON.stringify(draft))),draft);
+  try{
+    const colors=Object.values(setPalette(draft));
+    assert.equal(colors.length,8);
+    assert.deepEqual(colors,colors.map((_,i)=>divisionTint('',i)[0]));
+    assert.match(divisionTint('',14)[0],/^#[a-f0-9]{6}$/);
+  }finally{setPalette(ceramic);}
+  assert.equal(Object.keys(setPalette(ceramic)).length,6);
+});
+
+test('初始方案的区划和中国民族志区域使用参考图六色及其浅色',async t=>{
+  setPalette(initial);
+  t.after(()=>setPalette(ceramic));
   const {tags}=JSON.parse(await readFile(new URL('../public/library/china-ethno-regions.geo.json',import.meta.url)));
   const colors=Array.from({length:90},(_,i)=>tint(...divisionTint('',i)));
   assert.equal(new Set(colors).size,colors.length);
@@ -87,7 +103,9 @@ test('全国省级区划和波兰民族志区域的填色在各自图层内不�
   }
 });
 
-test('贵州各市州在全国图使用同一杏橙色系，省内比较时各用独立颜色',()=>{
+test('贵州各市州在全国图使用同一杏橙色系，省内比较时各用独立颜色',t=>{
+  setPalette(initial);
+  t.after(()=>setPalette(ceramic));
   const parent=divisionTint('520000',23),apricot=adjustedInk(initial.inks.apricot,initial.tune);
   const isApricot=ink=>ink.slice(0,3)===apricot.slice(0,3)&&ink.slice(-2)===apricot.slice(-2);
   assert.ok(isApricot(parent[0]));
@@ -129,7 +147,7 @@ test('调色台单色与全局参数同步到地图和民族志图例，重置�
     assert.ok(overviewColor('world-124').includes(inks.mint));
     assert.ok(PALETTE['neimenggu-caoyuan'].includes(inks.mint));
     assert.equal(divisionTint('',6)[0],inks.mint);
-  }finally{setPalette(initial);}
+  }finally{setPalette(ceramic);}
   assert.equal(PALETTE['neimenggu-caoyuan'],original);
 });
 

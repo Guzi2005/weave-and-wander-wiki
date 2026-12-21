@@ -27,6 +27,10 @@ const number=(v,min,max,f)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):f;
 export function normalize(data){
   const out=structuredClone(initial);
   for(const k in out.inks)out.inks[k]=color(data?.inks?.[k],out.inks[k]);
+  let extra=0;
+  for(const [key,value] of Object.entries(data?.inks??{})){
+    if(/^extra[1-9]\d*$/.test(key)&&color(value,null))out.inks["extra"+(++extra)]=value;
+  }
   for(const k in out.tune)out.tune[k]=number(data?.tune?.[k],k==='jitter'?0:-100,k==='jitter'?200:100,out.tune[k]);
   for(const k of ['national','division'])out.lines[k]=color(data?.lines?.[k],out.lines[k]);
   out.lines.visible=data?.lines?.visible===true;
@@ -40,7 +44,11 @@ export function normalize(data){
   }
   return out;
 }
-let site=initial,revision=0;
+export const ceramic={
+  ...structuredClone(initial),
+  inks:{mint:'#a8cbc5',lemon:'#fef5e6',lilac:'#c2aeae',coral:'#d8c4b7',leaf:'#e5d89f',apricot:'#9a4333'}
+};
+let site=ceramic,revision=0;
 const id='atlas:palette-v1';
 export const defaults=()=>normalize(site);
 export function readPalette(){
@@ -58,7 +66,7 @@ export async function loadDefault(){
     const data=JSON.parse(JSON.parse(row.changes)[0][2]);
     site=normalize(data);
     revision=row.revision;
-  }else{site=initial;revision=0;}
+  }else{site=ceramic;revision=0;}
   return defaults();
 }
 export async function publishDefault(data){
