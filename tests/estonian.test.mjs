@@ -435,7 +435,16 @@ test('Simuna uses the historical parish layer and independent image attribution'
  const {source}=db.records.find(r=>r.id==='WW-EST-002');
  assert.equal(source.site_id,'rahvaroivas');
  assert.equal(features.find(f=>f.properties.id===source.parish).properties.nativeName,'Simuna kihelkond');
- assert.ok(simunaHref.endsWith('?layer=parishes&parish='+source.parish));
+ assert.equal(simunaHref,'#/region/world-233-parish-simuna');
+ const {parishArticle}=await import('../public/library/estonian-article.js');
+ const nodes=JSON.parse(readFileSync('public/assets/node-styles/manifest.json')).entries;
+ const page=key=>parishArticle(features.find(f=>f.properties.id===key).properties,db.records,nodes);
+ const html=page('simuna');
+ assert.match(html,/data-parish="simuna"/);
+ assert.match(html,/WW-EST-002/);
+ assert.match(html,/href="#\/asset\/node-simuna"/);
+ assert.equal(html.match(/class="ethnic-part"/g).length,7);
+ assert.doesNotMatch(page('iisaku'),/WW-EST-002|node-simuna/);
  assert.equal(estonianTags(true).match(/data-primary-tag/g).length,2);
  assert.match(estonianLocator(true),/estonia-parishes.svg#simuna/);
  assert.doesNotMatch(readFileSync('public/library/estonian-page.js','utf8'),/simuna-damask.png|WW-EST-002/);

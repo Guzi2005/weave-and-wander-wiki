@@ -1,3 +1,4 @@
+import {simunaParts} from './estonian-locality.js';
 import {estonianTags,estonianLocator} from './estonian-locality.js';
 import {codeColor as bookCodeColor} from './archive-badge.js';
 import isbnSources from './book-isbn-sources.json' with {type:'json'};
@@ -330,7 +331,7 @@ export function createAssetPreview(data,options={}){
       if(look){
         const source=data.records.find(r=>r.id===look.entry.record_id);
         filtered.unshift({...look,title:'Simuna 套装 · 西穆纳女装',record:{record_type:'ensemble',media:source?.media}});
-        for(const key of ['simuna-hat','simuna-braid','simuna-beads','kaised','kirivoo','simuna-apron','estonian-skirt']){
+        for(const key of simunaParts){
           const part=byId.get('node-'+key);
           if(part)filtered.push({...part,record:{parent_id:look.id}});
         }

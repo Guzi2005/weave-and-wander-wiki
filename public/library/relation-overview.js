@@ -1,3 +1,4 @@
+import {simunaParts} from './estonian-locality.js';
 import {attachPreview} from './relation-art.js';
 import {atlasTree} from './relation-atlas.js';
 import {techniques} from './technique-catalog.js';
@@ -68,7 +69,7 @@ export function overviewGraph(graph,items=[],previews){
   const modelCards=models.filter(i=>!byParent.has(i.record?.parent_id)).map(i=>card({...i,children:byParent.get(i.id)}));
   const simuna=items.find(i=>i.id==='node-simuna');
   if(simuna){
-    const parts=['simuna-hat','simuna-braid','simuna-beads','kaised','kirivoo','simuna-apron','estonian-skirt']
+    const parts=simunaParts
       .map(key=>items.find(i=>i.id==='node-'+key)).filter(Boolean);
     modelCards.unshift(card({...simuna,title:'Simuna 套装 · 西穆纳女装',children:parts}));
   }

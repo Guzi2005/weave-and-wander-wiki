@@ -127,5 +127,5 @@ export function estonianRegionIndex(){
      entries.map(([key,name])=>'<li><a href="'+url+'/'+key+'">'+name+'</a></li>').join('')+'</ul></details>';
  });
  return '<h3>传统服饰分区</h3><p><a href="https://rahvaroivad.ee/" target="_blank" rel="noopener noreferrer">打开 Eesti Rahvarõivad 原站交互地图 ↗</a></p><p><a href="'+base+'">Eesti Rahvarõivad</a> 按四个服饰区编排地方资料，其中有历史教区、岛屿和地方文化区。目录沿用网站归类，未据现代县界推绘服饰边界。</p>'+
- '<p><a href="#/asset/node-simuna">Simuna 教区女装</a>　<a href="'+simunaHref+'">Simuna kihelkond 位置</a>　<a href="#/asset/node-kaised">北部 · 刺绣短上衣</a>　<a href="#/asset/node-kiutkuub">群岛 · Kihelkonna 压褶裙</a></p>'+groups.join('');
+ '<p><a href="#/asset/node-simuna">Simuna 教区女装</a>　<a href="'+simunaHref+'">Simuna 教区</a>　<a href="#/asset/node-kaised">北部 · 刺绣短上衣</a>　<a href="#/asset/node-kiutkuub">群岛 · Kihelkonna 压褶裙</a></p>'+groups.join('');
 }

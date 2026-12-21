@@ -1,3 +1,4 @@
+import {parishHref} from './estonian-locality.js';
 import {layerSource,updateMapInfo} from './map-information.js';
 import {gregRegion,gregRows,gregColor,gregLegend,gregLabel,gregName,gregPaint,hasGreg} from './greg.js';
 import {adminByKey} from './adm1.js';
@@ -263,6 +264,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     for(const [key,view] of Object.entries(views)){
       const title=cover&&key==='admin'&&!outline&&!recorded?'行政区划':country==='lithuania'&&key!=='distribution'?lithuaniaLayerLabel(key):view.label||view;
       const name=title.endsWith('）')?title:title+'（'+layerSource(country,key,view,outline)[0]+'）';
+      if(host.dataset.parish)break;
       const b=button(scope,name,'查看'+name,()=>chooseCountry(country,false,key));
       if(view.attribution)b.title=view.attribution;
       b.setAttribute('aria-pressed',String(key===active));
@@ -509,8 +511,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     if(id)path.dataset.region=id;
     if(focusCountry)path.dataset.country=focusCountry;
     if(id||focusCountry){path.setAttribute('tabindex',0);path.setAttribute('role','button');path.setAttribute('aria-label',focusCountry?'聚焦'+name:name);}
-    if(id&&id===coverRegion&&!theme)path.classList.add('av-home-region');
-    if(id&&id===region){selected=path;selectedLabel=coverRegion?'':name;path.classList.add('av-selected');}
+    if(id&&(id===coverRegion&&!theme||id===host.dataset.parish))path.classList.add('av-home-region');
+    if(id&&id===region){selected=path;selectedLabel=coverRegion||host.dataset.parish?'':name;path.classList.add('av-selected');}
     parent.append(path);return path;
   }
   let regionTimer,backgroundReady,divisionRequest=0;
@@ -920,6 +922,10 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   function activate(path,focus=false){
     clearTimeout(regionTimer);
     if(!path?.dataset.region)return;
+    if(country==='estonia'&&theme==='parishes'&&path.dataset.division==='estonia'&&path.dataset.region!==host.dataset.parish){
+      location.hash=parishHref(path.dataset.region);
+      return;
+    }
     if(focus&&theme==='distribution'&&!path.dataset.division&&gregRegion(path.dataset.region)){
       chooseCountry(areaKey(path.dataset.region.slice(6)),false,'distribution');return;
     }

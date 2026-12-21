@@ -1,5 +1,8 @@
 export const estoniaHref='#/region/world-233';
-export const simunaHref=estoniaHref+'?layer=parishes&parish=simuna';
+export const parishPrefix='world-233-parish-';
+export const parishHref=key=>'#/region/'+parishPrefix+key;
+export const simunaHref=parishHref('simuna');
+export const simunaParts=['simuna-hat','simuna-braid','simuna-beads','kaised','kirivoo','simuna-apron','estonian-skirt'];
 
 export function estonianTags(simuna){
   return `<a class="ap-bookmark-tag ap-community-tag" data-primary-tag href="${estoniaHref}">爱沙尼亚</a>`+

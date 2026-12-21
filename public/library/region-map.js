@@ -1,3 +1,5 @@
+import {parishPrefix} from './estonian-locality.js';
+import {loadParishes,parishArticle} from './estonian-article.js';
 import {distributionInfo} from './map-information.js';
 import {decorateArchive} from './archive-badge.js';
 import {divisionLayout} from './division-entry.js';
@@ -139,6 +141,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
   async function mountCover(slot,revision){
     const country=slot.dataset.coverCountry;
     const query=new URLSearchParams(location.hash.split('?')[1]);
+    const parish=slot.dataset.parish;
     try{
       const {mountAtlasMap}=await import('./atlas-map-view.js');
       if(destroyed||revision!==selectionRevision)return;
@@ -146,10 +149,10 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
       const branch=ethnicBranches.find(b=>b.id===current),cities=branch?.cities;
       const group=current==='ethnic-ainu'?18:current==='ethnic-buryat'?221:ethnicGregId(ethnic?.name);
       const map=await mountAtlasMap(slot,{
-        country,cover:true,region:country==='estonia'&&query.get('layer')==='parishes'?query.get('parish'):slot.dataset.coverDivision,focusRegion:!!slot.dataset.coverDivision,
+        country,cover:true,region:parish||(country==='estonia'&&query.get('layer')==='parishes'?query.get('parish'):slot.dataset.coverDivision),focusRegion:!!slot.dataset.coverDivision,
         distribution:distributionInfo(ethnic,branch),distributionRegions:cities||ethnic?.distribution.flatMap(edge=>edge.localities?.map(place=>place.id)??[edge.region]),
         distributionGroup:group,cityProvince:(cities?cities[0].slice(0,2)+'0000':undefined),
-        lithuaniaLayer:query.get('layer')||(country==='lithuania'?'ethnic':''),
+        lithuaniaLayer:parish?'parishes':query.get('layer')||(country==='lithuania'?'ethnic':''),
         onCountry:(_,layer)=>{
           if(destroyed||revision!==selectionRevision)return;
           const [path,search]=location.hash.split('?');
@@ -177,7 +180,8 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     const revision=++selectionRevision,previous=current;
     coverMap?.destroy();coverMap=null;
     const isCountry=/^world-\d{3}$/.test(id);
-    const hasWorldCover=isCountry||/^world-(?:392-\d+|\d{3}-[a-z]{2}-[a-z0-9]+)$/i.test(id);
+    const isParish=id.startsWith(parishPrefix);
+    const hasWorldCover=isParish||isCountry||/^world-(?:392-\d+|\d{3}-[a-z]{2}-[a-z0-9]+)$/i.test(id);
     $('.rm-shell').classList.toggle('has-region-cover',hasWorldCover||!!knowledge?.ethnicMap.has(id)||peopleById.has(id)||ethnicBranches.some(b=>b.id===id&&b.cities));
     $('.rm-shell').classList.toggle('is-contribution-page',id==='contribute');
     $('.rm-shell').classList.toggle('is-pattern-page',id==='assets'||id.startsWith('asset:')||id.startsWith('culture:'));
@@ -194,7 +198,13 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
       if(!hasWorldCover)worldMap?.select(mapId);
     }
     if(id.startsWith('ethno:')){const details=$('.er-directory');if(details){details.open=true;ensureEthnoPanel(id.slice(6));}}
-    article(id);
+    if(isParish){
+      const areas=await loadParishes().catch(()=>null);
+      if(destroyed||revision!==selectionRevision)return;
+      const area=areas?.get(id.slice(parishPrefix.length));
+      $('.rm-article').innerHTML=area?parishArticle(area,records,nodes):
+        '<h1>爱沙尼亚历史教区</h1><p>'+(areas?'未找到这个地区。':'地图数据加载失败。')+'<a href="#/region/world-233?layer=parishes">查看教区地图</a></p>';
+    }else article(id);
     divisionLayout(host,id,knowledge,geometryPath);
     onArticleRendered?.(id,$('.rm-article'));
     const slot=$('.region-cover-map');

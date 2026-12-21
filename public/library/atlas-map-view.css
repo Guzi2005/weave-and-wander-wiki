@@ -104,3 +104,7 @@
 }
 
 .region-cover .av-divisions:not([data-layer]) .av-face[data-division].av-home-region{stroke:#174f49;stroke-width:2;vector-effect:non-scaling-stroke}
+
+.region-cover-map[data-parish] .av-divisions[data-layer=parishes] .av-face.av-home-region{
+  fill:#b43920;stroke:#862819;stroke-width:1.5;vector-effect:non-scaling-stroke
+}
