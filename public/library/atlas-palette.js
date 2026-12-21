@@ -1,6 +1,6 @@
 import {lineIcon} from './line-icons.js';
 import {paletteRows,neutral,paletteKey,readPalette,setPalette} from './atlas-colors.js';
-import {defaults,normalize,initial,ceramic,plansKey,modes,presets,fonts,loadDefault,publishDefault} from './atlas-style.js';
+import {defaults,normalize,initial,ceramic,medieval,fir,plansKey,modes,presets,fonts,loadDefault,publishDefault} from './atlas-style.js';
 import {hasPermission} from './account-permissions.js';
 import {mountAtlasMap} from './atlas-map-view.js';
 
@@ -58,6 +58,8 @@ el('seaReset').onclick=()=>{
 };
 function syncSwatches(){
   const keys=Object.keys(colors);
+  swatches.classList.toggle('dense',keys.length>12);
+  swatches.classList.toggle('five-columns',keys.length>12&&keys.length%5===0&&keys.length%6!==0);
   el('addInk').disabled=comparing;
   el('dropInk').disabled=comparing||!keys.includes(key)||keys.length<=6;
   if(swatches.children.length!==keys.length){
@@ -255,7 +257,12 @@ try{
   const saved=JSON.parse(localStorage.getItem(plansKey));
   if(Array.isArray(saved))plans=saved.filter(p=>typeof p?.name==='string'&&p.data?.inks);
 }catch{}
-const builtins={ceramic:{name:'Ceramic',data:ceramic},initial:{name:'初始方案',data:initial}};
+const builtins={
+  ceramic:{name:'Ceramic',data:ceramic},
+  medieval:{name:'Medieval',data:medieval},
+  fir:{name:'冷杉',data:fir},
+  initial:{name:'初始方案',data:initial}
+};
 const entries=new Map();
 const mobile=matchMedia('(max-width: 960px)');
 function browse(open){
@@ -288,6 +295,15 @@ function tile(data){
     }
     square.append(row);
   }
+  const sea=document.createElement('span');
+  sea.className='tile-sea';
+  if(data.sea){
+    sea.style.setProperty('--av-sea',data.sea);
+    const [r,g,b]=data.sea.slice(1).match(/../g).map(v=>parseInt(v,16));
+    if(.299*r+.587*g+.114*b<145)sea.style.color='#fff';
+  }
+  sea.innerHTML=lineIcon('ripple');
+  square.append(sea);
   return square;
 }
 function addCard(container,id,plan){
@@ -295,7 +311,9 @@ function addCard(container,id,plan){
   button.className='card';
   name.className='caption';
   name.textContent=plan.name;
-  button.title=plan.name;
+  const seaLabel='海水 '+(plan.data.sea?.toUpperCase()??'默认渐变');
+  button.title=plan.name+' · '+seaLabel;
+  button.setAttribute('aria-description',seaLabel);
   button.append(tile(plan.data),name);
   button.onclick=()=>{selectPlan(id);if(mobile.matches)el('browse').focus();};
   el(container).append(button);

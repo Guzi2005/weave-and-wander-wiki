@@ -49,6 +49,8 @@ h2 button{font-weight:400}
 .tile{display:flex;flex-direction:column}
 .tile span{display:flex;flex:1}
 .tile i{flex:1}
+.tile .tile-sea{flex:0 0 23%;align-items:center;justify-content:center;min-height:0;color:#243f48}
+.tile-sea .ui-line-icon{width:16px;height:90%;opacity:.72}
 .card:hover .tile,.card[aria-pressed=true] .tile{outline:2px solid var(--line-dark);outline-offset:2px}
 .card[aria-pressed=true] .tile{outline-color:var(--sage)}
 .card[aria-pressed=true]{color:var(--sage);font-weight:600}
@@ -66,13 +68,15 @@ nav button{flex:1}
 nav [aria-pressed=true]{font-weight:600}
 #swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:9px 5px;margin-bottom:14px}
 #swatches button{height:clamp(32px,5vh,46px);position:relative}
+#swatches.dense button{height:clamp(22px,3.25vh,32px)}
+#swatches.five-columns{grid-template-columns:repeat(5,1fr)}
 #swatches button:hover{transform:translateY(-2px)}
 #swatches [aria-pressed=true]::after{content:"";position:absolute;bottom:-5px;left:30%;right:30%;height:3px;background:var(--sage)}
 .sea-row,.lines{justify-content:space-between;margin:0 0 12px}
 #sea,.lines button{gap:9px;min-height:32px;color:var(--ink-soft)}
 #sea[aria-pressed=true],.lines [aria-pressed=true]{color:var(--sage);font-weight:600}
 #sea i,.lines i{width:42px;height:22px}
-#sea i{background:var(--av-sea,linear-gradient(180deg,#e9f6f3,#d9edec))}
+#sea i,.tile-sea{background:var(--av-sea,linear-gradient(180deg,#e9f6f3,#d9edec))}
 .lines i{height:5px;background:var(--line-color)}
 #visible{appearance:none;margin:0;cursor:pointer;width:34px;height:18px;background:#adc1bc;padding:3px}
 #visible:checked{background:var(--sage)}

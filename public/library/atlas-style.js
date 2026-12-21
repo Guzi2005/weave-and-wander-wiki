@@ -50,6 +50,25 @@ export const ceramic={
   ...structuredClone(initial),
   inks:{mint:'#a8cbc5',lemon:'#fef5e6',lilac:'#c2aeae',coral:'#d8c4b7',leaf:'#e5d89f',apricot:'#9a4333'}
 };
+export const fir=normalize({
+  sea:'#eff3f6',
+  inks:{mint:'#acdbd3',lemon:'#dfd8c8',lilac:'#a5a4c2',coral:'#90b2ce',leaf:'#92bca6',apricot:'#80bfd7'},
+  tune:initial.tune,
+  lines:{national:'#eff3f6',division:'#799e96',visible:true}
+});
+// Median RGB of the 20 pigment circles in the supplied illuminated-manuscript chart.
+// Keep the sampled inks unshifted; use the draft's parchment sea and national borders.
+export const medieval=normalize({
+  sea:'#ede9e0',
+  inks:{
+    mint:'#aa0809',lemon:'#eedeb5',lilac:'#ef981b',coral:'#e05867',leaf:'#468055',apricot:'#0346af',
+    extra1:'#cfcb5a',extra2:'#d62b33',extra3:'#6f895b',extra4:'#457d9d',extra5:'#81234a',
+    extra6:'#04174a',extra7:'#8cb4cf',extra8:'#370e0d',extra9:'#513b5f',extra10:'#f62614',
+    extra11:'#ce5817',extra12:'#d0b98a',extra13:'#2c3a1f',extra14:'#6a3713'
+  },
+  tune:{...neutral,jitter:18},
+  lines:{national:'#ede9e0',division:'#799e96',visible:true}
+});
 let site=ceramic,revision=0;
 const id='atlas:palette-v1';
 export const defaults=()=>normalize(site);

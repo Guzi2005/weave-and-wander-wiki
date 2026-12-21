@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ceramic,initial,normalize,defaults,publishDefault,loadDefault} from '../public/library/atlas-style.js';
+import {ceramic,fir,medieval,initial,normalize,defaults,publishDefault,loadDefault} from '../public/library/atlas-style.js';
 import {paletteRows,currentStyle,atlasInks,neutral,adjustedInk,setPalette,tint,divisionTint,relatedColor,focusScore,overviewColor} from '../public/library/atlas-colors.js';
 import {chinaChildren} from '../public/library/china-prefectures.js';
 import {readFile} from 'node:fs/promises';
@@ -43,6 +43,20 @@ test('调色台方卡按实际分区色排列，任意色数不遗漏、不改�
     assert.deepEqual(rows.flat(),Object.values(plan.inks).map(ink=>adjustedInk(ink,plan.tune)));
   }
   assert.deepEqual(divisionTint('',0),before);
+});
+
+test('冷杉保留原调色参数，Medieval 保留二十种颜料原色，海水与国界同色',()=>{
+  assert.deepEqual(paletteRows(fir).flat(),['#bddac9','#e7dac4','#afa8b5','#a1b4bf','#a2bba0','#95bfc7']);
+  const pigments=paletteRows(medieval).flat();
+  assert.equal(new Set(pigments).size,20);
+  assert.deepEqual(pigments,Object.values(medieval.inks));
+  for(const [plan,sea] of [[medieval,'#ede9e0'],[fir,'#eff3f6']]){
+    assert.equal(plan.sea,sea);
+    assert.equal(plan.lines.national,sea);
+    assert.equal(plan.lines.visible,true);
+    assert.deepEqual(normalize(JSON.parse(JSON.stringify(plan))),plan);
+  }
+  assert.deepEqual(defaults(),ceramic);
 });
 
 test('海水颜色独立保存，旧方案及无效色值恢复原渐变',()=>{
