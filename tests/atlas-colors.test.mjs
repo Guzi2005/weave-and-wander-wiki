@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ceramic,initial,normalize,defaults,publishDefault,loadDefault} from '../public/library/atlas-style.js';
-import {atlasInks,neutral,adjustedInk,setPalette,tint,divisionTint,relatedColor,focusScore,overviewColor} from '../public/library/atlas-colors.js';
+import {currentStyle,atlasInks,neutral,adjustedInk,setPalette,tint,divisionTint,relatedColor,focusScore,overviewColor} from '../public/library/atlas-colors.js';
 import {chinaChildren} from '../public/library/china-prefectures.js';
 import {readFile} from 'node:fs/promises';
 import {PALETTE} from '../public/library/ethno-regions.js';
@@ -31,6 +31,18 @@ test('狭长地区的文字顺着斜向延伸，窄至不足排字时隐藏',()=
   const strip=(x,y)=>x>0&&x<150&&y>0&&y<95&&Math.abs(y-.625*x)<15;
   assert.equal(findLabelBand(150,95,strip,55).degrees,32);
   assert.equal(findLabelBand(150,10,(x,y)=>y>0&&y<10,36),null);
+});
+
+test('海水颜色独立保存，旧方案及无效色值恢复原渐变',()=>{
+  const draft=normalize({...ceramic,sea:'#124678'});
+  try{
+    const land=setPalette(ceramic);
+    assert.deepEqual(setPalette(normalize(JSON.parse(JSON.stringify(draft)))),land);
+    assert.equal(currentStyle.sea,'#124678');
+    assert.equal(normalize({sea:'url(x)'}).sea,null);
+    setPalette(normalize({inks:ceramic.inks}));
+    assert.equal(currentStyle.sea,null);
+  }finally{setPalette(ceramic);}
 });
 
 test('Ceramic 为默认，多色色卡可保存、分色并切回六色',()=>{

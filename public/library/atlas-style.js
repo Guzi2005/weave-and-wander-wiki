@@ -16,6 +16,7 @@ export const presets={
   '疏朗':{zh:'kai',foreign:'ysabeau',size:16,spacing:7,strategy:'scale'}
 };
 export const initial={
+  sea:null,
   inks:{mint:'#b5ddd6',lemon:'#fffbbc',lilac:'#c3b8dc',coral:'#ebaea4',leaf:'#b4e0c6',apricot:'#f0caaa'},
   tune:{warmth:27,saturation:-22,light:2,hue:-1,jitter:80},
   lines:{national:'#71867d',division:'#799e96',visible:false},
@@ -26,6 +27,7 @@ const color=(v,f)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v:f;
 const number=(v,min,max,f)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):f;
 export function normalize(data){
   const out=structuredClone(initial);
+  out.sea=color(data?.sea,null);
   for(const k in out.inks)out.inks[k]=color(data?.inks?.[k],out.inks[k]);
   let extra=0;
   for(const [key,value] of Object.entries(data?.inks??{})){

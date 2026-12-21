@@ -185,6 +185,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   let boundaryMode,boundaries;
   function applyStyle(){
     const {national,division,visible}=currentStyle.lines;
+    wrap.style.setProperty('--av-sea',currentStyle.sea??'');
     wrap.style.setProperty('--av-national',national);
     wrap.style.setProperty('--av-division',division);
     setBoundaries(theme!=='distribution'&&visible);
@@ -235,9 +236,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     const active=track.querySelector('[aria-pressed=true]');
     thumb.hidden=!active;
     if(!active)return;
-    thumb.style.transform='translate('+active.offsetLeft+'px,'+active.offsetTop+'px)';
+    thumb.style.transform='translate('+active.offsetLeft+'px,'+(active.offsetTop+active.offsetHeight-3)+'px)';
     thumb.style.width=active.offsetWidth+'px';
-    thumb.style.height=active.offsetHeight+'px';
   }
   const viewSize=new ResizeObserver(placeThumb);
   controller.signal.addEventListener('abort',()=>viewSize.disconnect(),{once:true});
@@ -317,15 +317,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
         chooseCountry(country,false,b.dataset.view);
       });
       b.dataset.view=key;
-      if(segmented&&b.dataset.label!==name){
-        b.dataset.label=name;
-        const source=name.indexOf('（');
-        if(source>0){
-          const note=document.createElement('span');
-          note.textContent=name.slice(source);
-          b.replaceChildren(name.slice(0,source),note);
-        }else b.textContent=name;
-      }
+      if(b.textContent!==name)b.textContent=name;
       b.title=view.attribution||'查看'+name;
       b.setAttribute('aria-label','查看'+name);
       b.setAttribute('aria-pressed',String(key===active));
@@ -337,7 +329,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     if(!cover)link(areaName(country),country==='china'?'#/regions':'#/region/world-'+areaCode(country)+(country==='lithuania'&&!theme&&ltLayer==='county'?'?layer=counties':''));
     scope.append(settings);
     if(segmented){
-      viewSize.observe(track);
+      viewSize.observe(scope);
       placeThumb();
     }
     if(cover&&!theme&&!outline&&country!=='lithuania')renderDivisionLegend();

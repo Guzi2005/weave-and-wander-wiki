@@ -44,8 +44,8 @@ export function adjustedInk(ink,{warmth,saturation,light,hue}){
 }
 let active={},spread;
 export let currentStyle;
-export function setPalette({inks,tune,lines=initial.lines,labels=initial.labels}){
-  currentStyle={lines,labels};
+export function setPalette({inks,tune,sea=null,lines=initial.lines,labels=initial.labels}){
+  currentStyle={lines,labels,sea};
   spread=tune.jitter/100;
   families=Object.keys(inks);
   active={};

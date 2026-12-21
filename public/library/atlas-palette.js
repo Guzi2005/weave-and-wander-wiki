@@ -26,10 +26,23 @@ for(const [id,label,track] of [
   el('controls').append(row);
 }
 const swatches=el('swatches');
+// The original sea is a gradient. Start the picker at its midpoint until edited.
+const pickedColor=()=>key==='sea'?(draft.sea??'#e1f2f0'):draft.inks[key];
+function setPickedColor(value){
+  if(key==='sea')draft.sea=value;
+  else draft.inks[key]=value;
+}
+el('sea').onclick=()=>{
+  key='sea';syncPicker();render();
+  say('正在编辑海水颜色，分区色卡和整体调整不受影响。');
+};
+el('seaReset').onclick=()=>{
+  draft.sea=null;key='sea';syncPicker();render();say('已恢复海水渐变，尚未应用。');
+};
 function syncSwatches(){
   const keys=Object.keys(colors);
   el('addInk').disabled=comparing;
-  el('dropInk').disabled=comparing||keys.length<=6;
+  el('dropInk').disabled=comparing||key==='sea'||keys.length<=6;
   if(swatches.children.length!==keys.length){
     swatches.replaceChildren(...keys.map((family,i)=>{
       const b=document.createElement('button');
@@ -50,14 +63,14 @@ function syncSwatches(){
   });
 }
 el('addInk').onclick=()=>{
-  const seed=draft.inks[key];
+  const seed=pickedColor();
   key='extra'+(Object.keys(draft.inks).length-5);
   draft.inks[key]=seed;
   syncPicker();change();el('hex').select();
 };
 el('dropInk').onclick=()=>{
   const keys=Object.keys(draft.inks),index=keys.indexOf(key);
-  if(keys.length<=6)return;
+  if(index<0||keys.length<=6)return;
   const values=Object.values(draft.inks);
   values.splice(index,1);
   draft.inks=Object.fromEntries(values.map((value,i)=>[keys[i],value]));
@@ -65,7 +78,12 @@ el('dropInk').onclick=()=>{
   syncPicker();change();
 };
 function render(){
-  colors=setPalette(comparing?defaults():draft);
+  const preview=comparing?defaults():draft;
+  colors=setPalette(preview);
+  el('sea').style.setProperty('--av-sea',preview.sea??'');
+  el('sea').setAttribute('aria-pressed',String(!comparing&&key==='sea'));
+  el('sea').disabled=comparing;
+  el('seaReset').disabled=comparing||!draft.sea;
   el('compare').setAttribute('aria-pressed',String(comparing));
   el('compare').textContent=comparing?'返回调色':'对比原色';
   for(const id of ['apply','publish','save','manage'])el(id).disabled=comparing;
@@ -79,12 +97,13 @@ function render(){
 }
 function change(){
   comparing=false;render();
+  if(key==='sea')return say('海水 · '+(draft.sea?.toUpperCase()??'默认渐变')+'，尚未应用。');
   say('预览中 · 整体调整后为 '+colors[key].toUpperCase()+'，尚未应用。');
 }
 function showPicker(s,v){
 
-  el('native').value=draft.inks[key];
-  el('hex').value=draft.inks[key].toUpperCase();
+  el('native').value=pickedColor();
+  el('hex').value=pickedColor().toUpperCase();
   el('hue').value=h;
   const pad=el('pad');
   pad.style.setProperty('--h','hsl('+h+' 100% 50%)');
@@ -93,8 +112,8 @@ function showPicker(s,v){
 }
 let sat,val;
 function syncPicker(){
-  if(!Object.hasOwn(draft.inks,key))key='mint';
-  const [r,g,b]=draft.inks[key].slice(1).match(/../g).map(x=>parseInt(x,16)/255);
+  if(key!=='sea'&&!Object.hasOwn(draft.inks,key))key='mint';
+  const [r,g,b]=pickedColor().slice(1).match(/../g).map(x=>parseInt(x,16)/255);
   val=Math.max(r,g,b);
   const d=val-Math.min(r,g,b);
   sat=val?d/val:0;
@@ -102,10 +121,10 @@ function syncPicker(){
   showPicker(sat,val);
 }
 function fromPad(){
-  draft.inks[key]='#'+[5,3,1].map(n=>{
+  setPickedColor('#'+[5,3,1].map(n=>{
     const k=(n+h/60)%6;
     return Math.round(255*val*(1-sat*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0');
-  }).join('');
+  }).join(''));
   showPicker(sat,val);change();
 }
 el('hue').oninput=e=>{h=+e.target.value;fromPad();};
@@ -120,7 +139,7 @@ pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);drag(e);};
 pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))drag(e);};
 function setHex(hex){
   if(!/^#?[a-f0-9]{6}$/i.test(hex)){syncPicker();say('请输入六位十六进制色值。');return;}
-  draft.inks[key]='#'+hex.slice(-6).toLowerCase();
+  setPickedColor('#'+hex.slice(-6).toLowerCase());
   syncPicker();change();
 }
 el('hex').onchange=e=>setHex(e.target.value.trim());

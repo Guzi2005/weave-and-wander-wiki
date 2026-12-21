@@ -15,6 +15,9 @@ body{height:100dvh;display:flex;flex-direction:column}
 #map{min-width:0;min-height:0}
 aside{overflow:auto;padding:16px 22px;border-left:1px solid var(--line)}
 #swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:4px 2px 18px}
+.sea-row{justify-content:space-between;margin-bottom:10px}
+#sea{display:flex;align-items:center;gap:8px;border-radius:4px}
+#sea i{width:44px;height:22px;border-radius:3px;background:var(--av-sea,linear-gradient(180deg,#e9f6f3,#d9edec))}
 #swatches button{height:48px;border-radius:4px;position:relative}
 #swatches [aria-pressed=true]{transform:translateY(-3px)}
 .row{gap:8px;font-size:13px}
