@@ -5,7 +5,7 @@ const articles=[
     creator:['Melanie Carrière','Melina Skouras','Stefanie Hahmann'],issued:'2019',conference:true,
     publisher:'The Eurographics Association',venue:'Eurographics Workshop on Graphics and Cultural Heritage',pages:'73–77',
     doi:'10.2312/gch.20191351',subject:['古罗马','托加','披挂','Toga'],
-    description:'研究者把一整幅托加铺成三角网格，再按人体标志点折叠、披挂和调整褶量。第 73 页图 1 给出布片轮廓，第 75 页图 5 标出左肩与右髋的定位方法，并分七幅展示披挂过程。',
+    description:'研究者把一整幅托加铺成三角网格，再按人体标志点折叠、披挂和调整褶量。第 75 页图 2 分七幅展示披挂过程，图 5 对照半圆裁片网格与人体测量位置。第 76 页图 6 展示左肩收褶，图 7 展示披挂后的正背面。',
     fullText:'https://diglib.eg.org/server/api/core/bitstreams/5e5f51f3-bc66-40db-935c-997679a51fb7/content',
     links:[['图 5 · 纸样与披挂','https://diglib.eg.org/server/api/core/bitstreams/5e5f51f3-bc66-40db-935c-997679a51fb7/content#page=3'],['馆藏文件清单','https://diglib.eg.org/items/3f68102a-2ad5-4dee-9d91-8cc10b9843d3']],
     related:[['UCLA · 共和国时期托加实作尺寸','https://performingcicero.classics.ucla.edu/costume/'],['美国考古学会 · 人偶教学纸样（第 2 页）','https://www.archaeological.org/wp-content/uploads/2024/08/Roman-Clothing-Patterns.pdf#page=2']]

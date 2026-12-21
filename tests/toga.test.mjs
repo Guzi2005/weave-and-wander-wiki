@@ -1,3 +1,4 @@
+import {patternMesh,unit} from '../public/library/toga-pattern.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -8,13 +9,49 @@ import {researchPapers} from '../public/library/research-papers.js';
 import {PROFILE_NODE_CATALOG} from '../public/library/profile-wardrobe-nodes.js';
 import {wearPlan} from '../public/library/wear-order.js';
 
+test('图 5 控制列、体型定位与细分后的单片三角网格',()=>{
+  for(const input of [{},{length:480,hip:70,lambda:11,folds:9},{length:660,hip:38,lambda:3,folds:3}]){
+    const p=togaPattern(input),{points,faces,triples,grips}=patternMesh(p);
+    assert.equal(triples.length,5);
+    assert.equal((p.length-p.C).toFixed(5),((1.867-.127)/unit).toFixed(5));
+    assert.deepEqual(grips.map(id=>points[id]),[p.returnAt,p.Ph,p.Ps].map(x=>[x,0]));
+    for(const [j,col] of triples[3].entries()){
+      assert.equal(col.length,2*p.folds+1);
+      assert.ok(col.every(id=>points[id][0]===p.C+(j-1)*p.lambda));
+    }
+    const edges=new Map();
+    for(let i=0;i<faces.length;i+=3){
+      const [a,b,c]=faces.slice(i,i+3).map(id=>points[id]);
+      assert.ok((b[0]-a[0])*(c[1]-a[1])>(b[1]-a[1])*(c[0]-a[0]));
+      for(let j=0;j<3;j++){
+        const x=faces[i+j],y=faces[i+(j+1)%3],k=Math.min(x,y)*points.length+Math.max(x,y);
+        edges.set(k,(edges.get(k)||0)+1);
+      }
+    }
+    assert.equal(points.length-edges.size+faces.length/3,1);
+    assert.ok([...edges.values()].every(n=>n===1||n===2));
+  }
+});
+
+test('托加回披后以展开裁片校验三角边的拉伸分布',()=>{
+  const {points,faces}=patternMesh(togaPattern());
+  const x=mesh(buildToga()).attributes.position.array;
+  const ratios=faces.map((a,i)=>{
+    const b=faces[i%3===2?i-2:i+1];
+    const cut=unit*Math.hypot(points[a][0]-points[b][0],points[a][1]-points[b][1]);
+    return Math.hypot(x[3*a]-x[3*b],x[3*a+1]-x[3*b+1],x[3*a+2]-x[3*b+2])/cut;
+  }).sort((a,b)=>a-b);
+  assert.ok(ratios[Math.floor(.95*ratios.length)]<1.1);
+  assert.ok(ratios[Math.floor(.99*ratios.length)]<1.3);
+});
+
 const mesh=group=>group.getObjectByName('Toga').geometry;
 const json=name=>JSON.parse(readFileSync(new URL('../public/assets/node-styles/'+name+'.json',import.meta.url),'utf8'));
 
 test('托加沿半椭圆直边依次收褶、绕背、回披，参数限制保持挂点顺序',()=>{
   for(const limit of [2,3]){
     const p=togaPattern(Object.fromEntries(togaSpecs.map(row=>[row[0],row[limit]])));
-    assert.ok(0<p.C && p.C<p.Ps && p.Ps<p.Ph && p.Ph<p.returnAt && p.returnAt<p.length);
+    assert.ok(0<p.returnAt && p.returnAt<p.Ph && p.Ph<p.Ps && p.Ps<p.C && p.C<p.length);
     const flat=mesh(buildToga(p,0)),wrapped=mesh(buildToga(p));
     assert.deepEqual(flat.index.array,wrapped.index.array);
     assert.deepEqual(flat.attributes.uv.array,wrapped.attributes.uv.array);

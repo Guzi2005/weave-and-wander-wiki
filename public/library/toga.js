@@ -21,13 +21,14 @@ export function togaPage(){
         </div>
         ${togaSpecs.map(([key,label,min,max,step])=>`<label>${label}<input type="range" data-toga="${key}" min="${min}" max="${max}" step="${step}"><output></output></label>`).join('')}
         <div class="toga-colors"><label>布色<input data-toga="color" type="color"></label><label>缘色<input data-toga="border" type="color"></label>
-          <button type="button" data-toga-reset>重设</button></div>
-        <details><summary>裁片与定位</summary><div data-toga-cut></div><p>C 左肩收褶　Ps 右肩　Ph 右髋</p></details>
+          <button type="button" data-toga-mesh aria-pressed="false">网格</button><button type="button" data-toga-reset>重设</button></div>
+        <details><summary>裁片与定位</summary><div data-toga-cut></div><p>C 左肩收褶　Ps 右肩　Ph 右髋<br>红点为收褶时同步移动的三列偶数节点。</p></details>
       </div>
     </div>
     <section class="ap-detail-section" data-ai-section="node-toga:notes"><h2>一片布的披挂</h2>
       <p>这款托加取自 Carrière、Skouras 与 Hahmann 对公元前 50 年前后罗马男子托加的复原研究。沿 C 线收褶，搭上左肩，让长端从背后绕过右腋，在右髋处整理，再从胸前斜披回左肩。</p>
-      <p>默认布长 6 米，按半圆估算弧深。肩髋定位与垂量按站内人物比例调整。模型用分段引导和布料约束近似论文中的披挂，内衫仅供试穿。石青为自选配色。</p>
+      <p>默认裁片为直径 6 米的半圆。展开图按论文图 5 构建五组三列控制点，半列距 λ 决定两侧邻点离中列的距离。由短端量出肩到脚底的距离得到 C，再沿直边依次量出肩宽和肩髋落差，确定 Ps、Ph。</p>
+      <p>网页按图 6 分两步收褶，在预先细分的网格上用位置约束和人体碰撞近似披挂。论文使用动态重划网格的 ARCSim，图 7 的人物双臂平举，这里按垂臂体型调整。内衫仅供试穿，石青为自选配色。</p>
       <p><a href="#/asset/WW-BIB-TOGA-2019">《古代服装的三维设计》</a>　<a href="https://diglib.eg.org/server/api/core/bitstreams/5e5f51f3-bc66-40db-935c-997679a51fb7/content#page=3" target="_blank" rel="noreferrer">第 75–76 页，图 2、5–7 ↗</a></p>
     </section>
   </article>`;
@@ -56,6 +57,13 @@ export async function mountToga(root,signal){
     cloth?.removeFromParent();
     cloth?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
   }
+  const meshButton=panel.querySelector('[data-toga-mesh]');
+  function showMesh(){
+    const material=cloth.getObjectByName('Toga').material;
+    material.wireframe=meshButton.getAttribute('aria-pressed')==='true';
+    material.color.set(material.wireframe?'#517280':'#ffffff');
+    viewer?.invalidate();
+  }
   function rebuild(animate=false){
     if(!model)return;
     const start=animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -63,14 +71,14 @@ export async function mountToga(root,signal){
     release();
     for(const [o,visible] of body)o.visible=step!==0&&visible;
     cloth=buildToga(p,step,start);
-    model.add(cloth);viewer?.invalidate();
+    model.add(cloth);showMesh();
   }
   function edit(reframe=false,animate=false){
     sync();
     cancelAnimationFrame(frame);
     frame=requestAnimationFrame(()=>{
       rebuild(animate);
-      if(reframe||step===0)viewer?.setPortraitFrame(step===0?2.35:2.97,new Vector3(step===1?.72:step===2?-.44:0,1.35,0),[0,149,-32,-12][step],{center:true,fit:true,minWidth:step===0?p.length*.0065:step===3?1.36:3.1});
+      if(reframe||step===0)viewer?.setPortraitFrame(step===0?2.35:2.97,new Vector3(step===1?.72:step===2?-.44:0,1.35,0),[0,12,-32,-12][step],{center:true,fit:true,minWidth:step===0?p.length*.0065:step===3?1.36:3.1});
     });
   }
   panel.addEventListener('input',e=>{
@@ -83,9 +91,13 @@ export async function mountToga(root,signal){
     const btn=e.target.closest('button,[data-toga-download]');
     if(!btn)return;
     const {togaStep,togaLook,togaReset,togaDownload:format}=btn.dataset;
+    if(btn===meshButton){
+      meshButton.setAttribute('aria-pressed',meshButton.getAttribute('aria-pressed')!=='true');
+      if(cloth)showMesh();
+    }
     if(togaStep!==undefined){step=Number(togaStep);edit(true,true)}
     if(togaLook){Object.assign(p,togaPresets.find(r=>r.id===togaLook).params);edit()}
-    if(togaReset!==undefined){p={...togaDefaults};step=3;edit(true)}
+    if(togaReset!==undefined){meshButton.setAttribute('aria-pressed','false');p={...togaDefaults};step=3;edit(true)}
     if(format){
       e.preventDefault();
       const data=format==='glb'?togaGLB(p):format==='svg'?togaDrawing(p):JSON.stringify(togaRecipe(p),null,2);
