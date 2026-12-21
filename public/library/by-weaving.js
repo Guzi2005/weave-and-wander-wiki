@@ -1,5 +1,5 @@
 import {bookId,scanId,scanPath} from './by1953-sources.js';
-import {blueCheck,redDiamond,multiCheck,diamondBorder,upperOctagons,octagonRepeat} from '../experience/ribbon/by1953.js';
+import {blueCheck,redDiamond,multiCheck,diamondBorder,upperOctagons,octagonRepeat,plate11,plate12} from '../experience/ribbon/by1953.js';
 import {weaveSvg} from '../experience/ribbon/weave.js';
 
 const chartCover=(chart,across=1)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(weaveSvg(chart,across,1));
@@ -20,7 +20,13 @@ export const folkPlates=[diamondPlate,checkPlate,
     note:'红地上的浅色小方格勾出横竖相间的八角纹。图中并列三组，共 66 列、76 行。顶部 8 行的收边各有不同。其余 68 行每 22 列横向重复，纵向花形有变化。'},
   {id:folkAlbum.id+'-10',title:diamondBorder.name,native:'民间织造 · 图版 10 下段',
     cover:chartCover(diamondBorder,3),chart:diamondBorder,page:18,
-    note:'图版下段的浅色小方格在红底上围出横向菱格。边饰以 22 列、10 行为一个循环。上部八角纹另列。'}
+    note:'图版下段的浅色小方格在红底上围出横向菱格。边饰以 22 列、10 行为一个循环。上部八角纹另列。'},
+  {id:folkAlbum.id+'-11',title:plate11.name,native:'民间织造 · 图版 11',
+    cover:chartCover(plate11),chart:plate11,page:19,
+    note:'粉色宽带与橙红色小格相交。以 27 列、27 行为一组，按扫描图上部横纵各三组的重复位置核对颜色。'},
+  {id:folkAlbum.id+'-12',title:plate12.name,native:'民间织造 · 图版 12',
+    cover:chartCover(plate12),chart:plate12,page:20,
+    note:'取图版中段的八瓣花和四周斜格。横纵各 54 格，纵向细分为 108 个半高行，保留花瓣尖与小菱格的错位。'}
 ];
 
 export function weavingPage(plate){
@@ -28,8 +34,8 @@ export function weavingPage(plate){
     <img src="${plate.cover}" ${plate.chart===diamondBorder?'style="width:100%;max-width:58rem"':''} alt="${plate.title}${plate.chart===diamondBorder?'连续三次':plate.chart===upperOctagons?'完整图样':'完整循环'}">
     <nav style="flex-wrap:wrap;gap:1em"><a href="#/experience/plaid?preset=${plate.chart.id}">在格纹生成器中打开</a>
       <a href="#/experience/ribbon?preset=${plate.chart.id}">在织带生成器中打开</a>
-      ${plate.chart===upperOctagons?`<a href="#/experience/sansheng?stamp=${plate.chart.stamp}">在三生万物中打开</a>
-      <a href="${chartCover(octagonRepeat)}" download="by1953-10-repeat.svg">下载横向单元 SVG</a>`:''}
+      <a href="#/experience/sansheng?preset=${plate.chart.id}">在三生万物中打开</a>
+      ${plate.chart===upperOctagons?`<a href="${chartCover(octagonRepeat)}" download="by1953-10-repeat.svg">下载横向单元 SVG</a>`:''}
       <a href="${chartCover(plate.chart)}" download="${plate.id}.svg">下载${plate.chart===upperOctagons?'完整图样':'单循环'} SVG</a></nav>
     <section class="by-source" data-ai-section="${plate.id}:chart"><h2>${plate.native}</h2>
     <p>${plate.note}颜色和列缝按扫描图近似转录，题名取自画面。</p>

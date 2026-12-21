@@ -69,7 +69,7 @@ export function blockRole(geometry, x, y) {
   return cell.colors[part];
 }
 export function validateBlock(value, colorCount) {
-  if (!value || value.type !== 'quilt' || !Number.isInteger(value.cell) || value.cell < 8 || value.cell > 128 || !Number.isInteger(value.columns) || value.columns < 2 || value.columns > 66 || !Number.isInteger(value.rows) || value.rows < 2 || value.rows > 76 || !Array.isArray(value.cells) || value.cells.length !== value.columns * value.rows) throw new Error('格子单元应为 2–66 列、2–76 行，格子尺寸 8–128');
+  if (!value || value.type !== 'quilt' || !Number.isInteger(value.cell) || value.cell < 8 || value.cell > 128 || !Number.isInteger(value.columns) || value.columns < 2 || value.columns > 66 || !Number.isInteger(value.rows) || value.rows < 2 || value.rows > 108 || !Array.isArray(value.cells) || value.cells.length !== value.columns * value.rows) throw new Error('格子单元应为 2–66 列、2–108 行，格子尺寸 8–128');
   const cells = Array.from(value.cells, cell => {
     const count = { solid: 1, half: 2, quarter: 4 }[cell?.shape];
     if (!count || !Number.isInteger(cell.rotation) || cell.rotation < 0 || cell.rotation > 3 || !Array.isArray(cell.colors) || cell.colors.length !== count || !Array.from(cell.colors).every(color => Number.isInteger(color) && color >= 0 && color < colorCount)) throw new Error('格子形状、旋转或用色无效');
@@ -78,7 +78,7 @@ export function validateBlock(value, colorCount) {
   const result={type:'quilt',cell:value.cell,columns:value.columns,rows:value.rows,cells};
   if(value.gap!==undefined||value.pitchX!==undefined){
     const {gap=0,pitchX=1}=value;
-    if(!Number.isFinite(gap)||gap<0||gap>.5||!Number.isFinite(pitchX)||pitchX<.5||pitchX>1.5)throw Error('格子列缝或宽高比无效');
+    if(!Number.isFinite(gap)||gap<0||gap>.5||!Number.isFinite(pitchX)||pitchX<.5||pitchX>2.1)throw Error('格子列缝或宽高比无效');
     Object.assign(result,{gap,pitchX});
   }
   if(value.cell*Math.max(value.columns*(result.pitchX??1),value.rows)>4096)throw Error('格子图纸边长不能超过 4096 像素');

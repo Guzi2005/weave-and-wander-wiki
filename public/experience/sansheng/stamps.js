@@ -1,4 +1,4 @@
-import {upperOctagons} from '../ribbon/by1953.js';
+import {wovenCharts} from '../ribbon/by1953.js';
 import {weavePaths} from '../ribbon/weave.js';
 import {belarusPlates} from '../../library/belarus-plates.js';
 // 剪贴编辑器 papercut-editor 0e8dc4d · 白俄罗斯几何纹样。保留原图章 ID、名称和分件，坐标由 0…100 转为 -100…100。
@@ -23,8 +23,22 @@ export const stamps={
 for(const {stamp,title,native} of belarusPlates)stamps[stamp].name=title+' · '+native;
 
 // Keep the original alphabet catalogue separate from the woven plates.
-let octagonPath;
-export const motifStamps={...stamps,[upperOctagons.stamp]:{
-  name:upperOctagons.name,chart:upperOctagons,
-  get paths(){return octagonPath??=[weavePaths(upperOctagons,true).paths[1]]}
-}};
+export const motifStamps={...stamps};
+export const chartStamps=new Map();
+for(const chart of wovenCharts){
+  const key=chart.stamp??chart.id.replace('-','_');
+  chartStamps.set(chart.id,key);
+  // Very tall units need adjacent copies to fit the tile aspect range.
+  const across=Math.ceil(chart.rows.length/(2*chart.rows[0].length*chart.pitchX));
+  let paths;
+  motifStamps[key]={
+    name:chart.name,chart,across,
+    get paths(){
+      if(!paths){
+        const rows=across===1?chart.rows:chart.rows.map(row=>Array.from({length:across},()=>[...row]).flat());
+        paths=weavePaths({...chart,rows},true).paths.slice(1);
+      }
+      return paths;
+    }
+  };
+}

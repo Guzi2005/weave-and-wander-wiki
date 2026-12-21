@@ -41,7 +41,11 @@ export function artwork(n){
 export function shapes(n){
   let layers;
   // Keep the stamp's parts separate. Even-odd winding only applies inside each part.
-  if(stamps[n.kind])layers=stamps[n.kind].paths.map(path=>({path,slot:1,even:true}));
+  if(stamps[n.kind]){
+    const {paths,chart}=stamps[n.kind];
+    // Four editable ink slots. Keep additional indexed colors exact.
+    layers=paths.map((path,i)=>({path,slot:!chart?1:i<4?i+1:chart.palette[i+1],even:!chart}));
+  }
   else if(n.kind==='custom'){
     const layer=customLayer(n);
     layers=layer.extra?[layer,{path:layer.extra,slot:1}]:[layer];
@@ -50,7 +54,7 @@ export function shapes(n){
     layers=paths[n.kind].map((path,i)=>({path,slot:i+1}));
     if(n.part!==undefined)layers=[layers[n.part]];
   }
-  return n.local?layers.map(layer=>({...layer,slot:n.local[layer.slot]})):layers;
+  return n.local?layers.map(layer=>({...layer,slot:n.local[layer.slot]??layer.slot})):layers;
 }
 // Keep all four silhouettes inside the launcher's hexagonal crop.
 export function catIcon(){
@@ -59,7 +63,7 @@ export function catIcon(){
 }
 export function motifIcon(kind,points){
   const layers=shapes({kind,points});
-  const art=layers.map(({slot,path,even})=>`<path ${even?'fill-rule="evenodd"':''} fill="${slot?'currentColor':'var(--paper)'}" opacity="${[1,1,.62,.83,.5][slot]}" d="${path}"/>`).join('');
+  const art=layers.map(({slot,path,even})=>`<path ${even?'fill-rule="evenodd"':''} fill="${slot?'currentColor':'var(--paper)'}" opacity="${[1,1,.62,.83,.5][slot]??1}" d="${path}"/>`).join('');
   return `<svg viewBox="-105 -105 210 210" aria-hidden="true">${art}</svg>`;
 }
 function transform(n,angle=n.angle,x=n.x,y=n.y){

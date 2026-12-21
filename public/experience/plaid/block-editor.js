@@ -43,14 +43,15 @@ export function createBlockEditor({ getProject, applyProject, download, notify }
   function render() {
     const grid = working.geometry;
     brush = Math.min(brush, working.warp.length - 1); background = Math.min(background, working.warp.length - 1); selected = Math.min(selected, grid.cells.length - 1);
-    const step=64*(grid.pitchX??1);
-    canvas.width = Math.round(grid.columns*step); canvas.height = grid.rows * 64;
+    const size=Math.min(64,Math.floor(4096/Math.max(grid.rows,grid.columns*(grid.pitchX??1))));
+    const step=size*(grid.pitchX??1);
+    canvas.width = Math.round(grid.columns*step); canvas.height = grid.rows * size;
     const c = canvas.getContext('2d'); c.imageSmoothingEnabled = false;
     c.drawImage(makeTile(working, false), 0, 0, canvas.width, canvas.height);
     c.strokeStyle = '#fff7'; c.lineWidth = 1;
     for (let x = 1; x < grid.columns; x++) { c.beginPath(); c.moveTo(x * step, 0); c.lineTo(x * step, canvas.height); c.stroke(); }
-    for (let y = 1; y < grid.rows; y++) { c.beginPath(); c.moveTo(0, y * 64); c.lineTo(canvas.width, y * 64); c.stroke(); }
-    c.strokeStyle = '#54253e'; c.lineWidth = 3; c.strokeRect(selected % grid.columns * step + 2, Math.floor(selected / grid.columns) * 64 + 2, step-4, 60);
+    for (let y = 1; y < grid.rows; y++) { c.beginPath(); c.moveTo(0, y * size); c.lineTo(canvas.width, y * size); c.stroke(); }
+    c.strokeStyle = '#54253e'; c.lineWidth = 3; c.strokeRect(selected % grid.columns * step + 2, Math.floor(selected / grid.columns) * size + 2, step-4, size-4);
     $('block-columns').value = grid.columns; $('block-rows').value = grid.rows;
     $('block-name').value = working.name;
     $('block-selection').textContent = `${selected % grid.columns + 1} 列 / ${Math.floor(selected / grid.columns) + 1} 行`;
@@ -112,7 +113,7 @@ export function createBlockEditor({ getProject, applyProject, download, notify }
   $('block-name').onchange = event => { save(); working.name = event.target.value.trim().slice(0, 80) || '格子单元'; render(); };
   for (const id of ['block-columns', 'block-rows']) $(id).onchange = () => {
     const columns = Number($('block-columns').value), rows = Number($('block-rows').value), old = working.geometry;
-    if (![columns, rows].every(n => Number.isInteger(n) && n >= 2) || columns>66 || rows>76) { render(); notify('列数 2–66，行数 2–76'); return; }
+    if (![columns, rows].every(n => Number.isInteger(n) && n >= 2) || columns>66 || rows>108) { render(); notify('列数 2–66，行数 2–108'); return; }
     save(); working.geometry = { ...old, cell:Math.min(old.cell, 4*Math.floor(1024/Math.max(columns*(old.pitchX??1),rows))), columns, rows, cells: Array.from({ length: columns * rows }, (_, index) => {
       const x = index % columns, y = Math.floor(index / columns);
       return x < old.columns && y < old.rows ? copy(old.cells[y * old.columns + x]) : solid(background);

@@ -102,7 +102,7 @@ import {blockRole} from '../public/experience/plaid/grid.js';
 
 test('白俄罗斯图版独立入图像库，关联原书及单纹，边饰展示三段',()=>{
   const images=recordImages(weavingRecords);
-  assert.equal(images.length,4);
+  assert.equal(images.length,6);
   for(const plate of folkPlates){
     const id=scanId(plate.page);
     assert.ok(images.some(i=>i.href==='#/asset/'+id));
@@ -127,7 +127,7 @@ test('格纹按格心取色并保留跨列斜角',()=>{
 });
 
 import {upperOctagons,octagonRepeat} from '../public/experience/ribbon/by1953.js';
-import {motifStamps} from '../public/experience/sansheng/stamps.js';
+import {motifStamps,chartStamps} from '../public/experience/sansheng/stamps.js';
 import {packedPreset,compile,syntax} from '../public/experience/sansheng/recipe.js';
 import {patternSvg} from '../public/experience/sansheng/render.js';
 
@@ -145,4 +145,21 @@ test('图版 10 上部保留收边，格纹与三生万物共用整幅色格',()
   assert.deepEqual(compile(syntax(r)),r);
   assert.equal(motifStamps[stamp].chart,upperOctagons);
   assert.ok(patternSvg(r).includes('d="'+weavePaths(upperOctagons,true).paths[1]+'"'));
+});
+
+test('同一条目可在三个工坊打开，所有图版可回读配方并保留分色',()=>{
+  for(const {id,chart} of folkPlates){
+    const html=patternBrowser({},()=>null).render(id,[]);
+    for(const tool of ['ribbon','plaid','sansheng'])assert.ok(html.includes(tool+'?preset='+chart.id));
+    const r=packedPreset(),n=r.nodes[0];
+    n.kind=chartStamps.get(chart.id);
+    delete n.detail;
+    assert.deepEqual(compile(syntax(r)),r);
+    const stamp=motifStamps[n.kind];
+    assert.equal(stamp.chart,chart);
+    assert.equal(stamp.paths.length,chart.palette.length-1);
+    const svg=patternSvg(r);
+    for(const path of stamp.paths)assert.ok(svg.includes('d="'+path+'"'));
+    for(const ink of chart.palette.slice(5))assert.ok(svg.includes(ink));
+  }
 });

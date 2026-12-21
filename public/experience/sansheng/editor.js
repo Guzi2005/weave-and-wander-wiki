@@ -1,7 +1,7 @@
 const stampInk=kind=>stamps[kind]?.chart?.palette[1]??'#d90b20';
 import {adjustable} from './corners.js';
 import {types} from './isohedral-data.js';
-import {motifStamps as stamps} from './stamps.js';
+import {motifStamps as stamps,chartStamps} from './stamps.js';
 import {collection,specimen,sourceUrl,cats,catOutline,catCopies} from './collection.js';
 import {mountPlayback} from './playback.js';
 import {ruleArtwork,ruleSteps,playRule} from './rule-motion.js';
@@ -325,8 +325,9 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       if(chart){
         pose.size=100;
         tile.period=332;
-        tile.aspect=Math.round(100*chart.rows.length/(chart.rows[0].length*chart.pitchX));
-        out.scope.color.palette.splice(0,2,...chart.palette);
+        tile.aspect=Math.round(100*chart.rows.length/(chart.rows[0].length*chart.pitchX*stamps[key].across));
+        const colors=chart.palette.slice(0,5);
+        out.scope.color.palette.splice(0,colors.length,...colors);
         Object.assign(out.scope.fabric,{kind:'paper',amount:0});
       }
       load({payload,name:stamps[stamp.kind].name},false);
@@ -340,6 +341,8 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       const row=shelf.list().find(r=>r.id===drawing);
       if(!row)throw Error('找不到该配方');
       load(row,true);
+    }else if(chartStamps.has(preset)){
+      startStamp(chartStamps.get(preset));
     }else if(Object.hasOwn(stamps,query.get('stamp'))){
       startStamp(query.get('stamp'));
     }else if(preset&&Number.isInteger(+preset)&&titles[+preset]){
@@ -904,10 +907,12 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       }
     }
     if(action.stamp==='red'){
-      n.scope??={};n.scope.local??=[0,1,2,3,4];n.scope.local[1]=stampInk(n.kind);
+      n.scope??={};n.scope.local??=[0,1,2,3,4];const inks=stamps[n.kind]?.chart?.palette.slice(1,5)??[stampInk(n.kind)];
+      n.scope.local.splice(1,inks.length,...inks);
     }
     if(stamps[n.kind]&&n.scope?.local&&(action.stamp==='palette'||action.ink||action.motif&&action.motif!==n.kind&&n.scope.local[1]===stampInk(n.kind))){
-      n.scope.local[1]=1;
+      const count=Math.min(4,(stamps[n.kind].chart?.palette.length??2)-1);
+      for(let i=1;i<=count;i++)n.scope.local[i]=i;
       if(n.scope.local.every((v,i)=>v===i))delete n.scope.local;
       if(!Object.keys(n.scope).length)delete n.scope;
     }
