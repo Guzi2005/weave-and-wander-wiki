@@ -217,7 +217,9 @@ export function mountSkirtPreview(host,initial){
   function build(next){
     clear();bounds=Object.fromEntries(modes.map(mode=>[mode,new T.Box3()]));
     avatar.scale.setScalar(avatarScale);
-    avatar.position.y=next.length/100-waistJoint*avatarScale;
+    // Keep the pattern and its rig in skirt space. The floor and collision
+    // samples follow the wearer, so a positive rise lifts both waist and hem.
+    avatar.position.y=(next.length-(next.rise??0))/100-waistJoint*avatarScale;
     avatar.updateMatrix();
     bounds.skirt.copy(avatarBounds).applyMatrix4(avatar.matrix);
     const floor=avatar.position.y+avatarBounds.min.y*avatarScale;
@@ -288,7 +290,7 @@ export function mountSkirtPreview(host,initial){
     if(shapeKey!==geometryKey){invalidateLayout();build(next);shapeKey=geometryKey;}
     panels.forEach((p,i)=>paint(p,next.layers[i]));
     host.dataset.layers=String(next.layers.length);host.dataset.pleats=next.layers.map(l=>l.pleats).join(',');
-    const sizeKey=[next.waist,next.hem,next.length].join(':');
+    const sizeKey=[next.waist,next.hem,next.length,next.rise??0].join(':');
     if(dimensions!==sizeKey){dimensions=sizeKey;savedSkirt=null;if(morph)morph.to=home(mode);else if(!cameraManual)assignPose(home(mode));}
     dirty=true;
   }

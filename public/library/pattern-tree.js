@@ -1,3 +1,4 @@
+import {tartanAlbum,tartanPlate,mountTartan} from './tartan-album.js';
 import {CLANS} from '../experience/plaid/catalogue.js';
 import {belarusAlbum,belarusPlates,plateSources} from './belarus-plates.js';
 import {patternDirectories,patternDirectory,groupPatterns,directoryCover} from './pattern-directories.js';
@@ -107,16 +108,7 @@ export function patternBrowser({sections=[],canEditTags=false},card){
     const current=tree.nodes.get(slug);
     if(slug&&!current?.folder&&!current?.stamp&&!current?.tartan)return null;
     here=slug;
-    if(current?.tartan){
-      const t=current.tartan;
-      return `${crumbs(current)}<article class="by-plate tartan-plate"><h1>${esc(t.name)}</h1>${scotland}
-        <img width="600" height="600" src="${current.cover}" alt="${esc(t.name)}">
-        <p><a href="#/experience/plaid?preset=${t.id}">在格纹生成器中打开</a></p>
-        <section data-ai-section="${current.id}:sett"><h2>经纬配方</h2>
-        <p><code>${esc(t.sett)}</code></p><p>${esc(t.countNote||'')}${esc(t.colorSource||'')}</p>
-        <p><a href="${esc(t.countUrl)}" target="_blank" rel="noopener noreferrer">${esc(t.countSource)}</a>
-        ${t.url?` · <a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">SRT ${t.ref}</a>`:''}</p></section></article>`;
-    }
+    if(current?.tartan)return crumbs(current)+tartanPlate(current,scotland,esc);
     if(current?.stamp){
       const p=current;
       return `${crumbs(p)}<article class="by-plate"><h1>${p.title} <span lang="be">${p.native}</span></h1>
@@ -142,13 +134,14 @@ export function patternBrowser({sections=[],canEditTags=false},card){
       current?.bookId?`<p class="ap-directory-source">${current.count} 条纹样 · 来源 <a href="${href(current.bookId)}">《${esc(current.bookTitle)}》</a></p>`:'';
     const edit=admin&&current?.editable?'<button type="button" class="btn btn-quiet" data-edit-folder>编辑分类</button>':'';
     const search=by?'<input class="pt-find" type="search" aria-label="检索纹样" placeholder="中文名、白俄罗斯语或剪贴旧名">':'';
-    const grid=loose.length&&slug!=='jp-kamon'?`<div class="${loose.every(n=>n.stamp)?'by-grid':loose.every(n=>n.tartan)?'tartan-grid':'lr-masonry'} ap-filter-results">${loose.map(n=>n.stamp?`<a class="ap-card ap-kind-motifs" href="${href(n.id)}"><div class="ap-card-image"><img src="${n.cover}" alt=""></div><div class="ap-card-caption"><span>${n.title}</span><span lang="be">${n.native}</span></div></a>`:card(n)).join('')}</div>`:'';
+    const grid=loose.length&&loose.every(n=>n.tartan)?tartanAlbum(loose):loose.length&&slug!=='jp-kamon'?`<div class="${loose.every(n=>n.stamp)?'by-grid':'lr-masonry'} ap-filter-results">${loose.map(n=>n.stamp?`<a class="ap-card ap-kind-motifs" href="${href(n.id)}"><div class="ap-card-image"><img src="${n.cover}" alt=""></div><div class="ap-card-caption"><span>${n.title}</span><span lang="be">${n.native}</span></div></a>`:card(n)).join('')}</div>`:'';
     return head+note+`<div data-pattern-browser>${error&&canEditTags?'<p role="alert">分类读取失败，已暂停编辑</p>':''}${edit}${nav}${search}${grid}
       ${by?source():slug==='jp-kamon'?blackSilkDirectory():''}</div>`;
   }
   function mount(root,signal){
     const ui=root.querySelector('[data-pattern-browser]');
     if(!ui)return;
+    mountTartan(ui);
     if(here==='jp-kamon')mountBlackSilkDirectory(ui,children(here).filter(n=>!n.folder).map(n=>n.record));
     const search=ui.querySelector('.pt-find');
     if(search){

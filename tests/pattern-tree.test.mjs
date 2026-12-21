@@ -53,7 +53,18 @@ test('苏格兰格纹仅展示可载入的公开配方，每款附有图样和�
   const album=patternTree([]).nodes.get('WW-PAT-SC-TARTAN');
   const page=patternBrowser({},card);
   assert.deepEqual(album.children.map(c=>c.tartan),CLANS.filter(t=>t.sett&&!t.restricted));
+  assert.equal(new Set(album.children.map(c=>c.id)).size,album.children.length);
+  const gallery=page.render(album.id,[]);
+  assert.ok(gallery.includes('data-place="Appin"'));
   for(const {id,cover,tartan} of album.children){
+    assert.ok(gallery.includes('#/asset/'+id));
+    if(tartan.place)assert.ok(gallery.includes('data-place="'+tartan.place+'"'));
+    if(tartan.ends){
+      const {warp,mirror}=fromClan(tartan.id);
+      assert.equal(mirror,false);
+      assert.equal(warp.reduce((n,b)=>n+b.width,0),tartan.ends,tartan.name);
+      assert.ok(tartan.countUrl.endsWith('#page='+tartan.page));
+    }
     assert.ok(existsSync('public'+cover));
     assert.ok(fromClan(tartan.id).warp.length);
     const html=page.render(id,[]);

@@ -18,7 +18,7 @@ export const defaultPalette=()=>parsePalette([{color:'#202135',weight:45},{color
 export function referenceSkirt(name='blue'){
   const solid=color=>parsePalette([{color,weight:1}]);
   const layer=(height,pleats,color,depth=1.1)=>({height,pleats,depth,direction:'horizontal',repeat:1,palette:solid(color),trim:defaultPalette()});
-  const design={schema:'ww-layered-skirt',version:1,length:92,waist:68,hem:300,...defaultCloth,layers:[]};
+  const design={schema:'ww-layered-skirt',version:1,rise:0,length:92,waist:68,hem:300,...defaultCloth,layers:[]};
   if(name==='green'){
     design.layers=[layer(35,12,'#20284b',.5),layer(25,128,'#8eab43'),layer(20,128,'#d7c4e7'),layer(20,64,'#202126')];
   }else{
@@ -76,7 +76,7 @@ export function drapeDelta(design){
 }
 export function parseSkirt(input){
   if(input?.schema!=='ww-layered-skirt'||input.version!==1||!Array.isArray(input.layers)||!input.layers.length||input.layers.length>8)throw Error('无法读取分层百褶裙图纸。');
-  return {schema:input.schema,version:1,...readCloth(input),length:number(input.length,40,120,'裙长'),waist:number(input.waist,50,110,'腰围'),hem:number(input.hem,100,360,'裙摆'),layers:input.layers.map(l=>{
+  return {schema:input.schema,version:1,...readCloth(input),rise:number(input.rise??0,-12,15,'腰线升降'),length:number(input.length,40,120,'裙长'),waist:number(input.waist,50,110,'腰围'),hem:number(input.hem,100,360,'裙摆'),layers:input.layers.map(l=>{
     if(!l||!['vertical','horizontal','both'].includes(l.direction))throw Error('条带方向无效');
     if(!Number.isInteger(l.pleats)||!Number.isInteger(l.repeat))throw Error('褶数和重复次数需为整数');
     if(l.pleats!==0&&l.pleats<8)throw Error('褶数需为 0（平顺）或 8–160');

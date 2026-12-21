@@ -63,7 +63,7 @@ export function skirtDrawer({skirt,open,selected,paletteOptions,page='layer',bac
     <section data-drawer-page="person" class="xp-person"></section>
     <section data-drawer-page="environment" class="xp-control-group">
     <div class="xp-choice-grid" role="radiogroup" aria-label="预览环境"><span>背景</span><div>${backgrounds.map(([value,label])=>`<label title="${label}"><input type="radio" name="skirt-background" value="${value}"${value===background?' checked':''}><span class="xp-background-swatch" data-background="${value}" aria-hidden="true"></span><span>${label}</span></label>`).join('')}</div></div></section>
-    <section data-drawer-page="shape" class="xp-control-group" data-tone="shape">${numberControl('裙长 / cm','length',skirt.length,40,120,.1)}${numberControl('腰围 / cm','waist',skirt.waist,50,110,.1)}${numberControl('裙摆围 / cm','hem',skirt.hem,100,360,.1)}
+    <section data-drawer-page="shape" class="xp-control-group" data-tone="shape">${numberControl('裙长 / cm','length',skirt.length,40,120,.1)}${numberControl('腰线升降 / cm','rise',skirt.rise??0,-12,15,.5)}${numberControl('腰围 / cm','waist',skirt.waist,50,110,.1)}${numberControl('裙摆围 / cm','hem',skirt.hem,100,360,.1)}
     ${choice('裙型','silhouette',[['relaxed','自然垂落'],['a_line','A 字'],['bell','钟形'],['trumpet','鱼尾']],skirt.silhouette||'relaxed')}
     <div class="xp-profile-plan"><svg data-profile-plan viewBox="0 0 200 152" aria-label="裙型正视图，左右拖动节点调整宽度" role="group">
       <path d="M100 6v140" stroke="var(--line-dark)" stroke-dasharray="2 3"/><path data-profile-outline fill="var(--paper-deep)" stroke="var(--sage)"/>

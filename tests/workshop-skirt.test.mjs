@@ -3,6 +3,18 @@ import assert from 'node:assert/strict';
 import {profileRadius} from '../public/experience/skirt-model.js';
 import {groundProfile} from '../public/experience/skirt-ground.js';
 import {parsePalette,defaultSkirt,referenceSkirt,parseSkirt,buildLayerMesh,surfacePoint,exportSkirtSvg} from '../public/experience/skirt-model.js';
+test('腰线偏移兼容原图纸，保存后保留且不改变裁片',()=>{
+  const d=defaultSkirt();
+  delete d.rise;
+  assert.equal(parseSkirt(d).rise,0);
+  for(const rise of [-12,7.5,15]){
+    const saved=parseSkirt({...d,rise});
+    assert.equal(saved.rise,rise);
+    assert.deepEqual(buildLayerMesh(saved,0).positions,buildLayerMesh(parseSkirt(d),0).positions);
+  }
+  assert.throws(()=>parseSkirt({...d,rise:16}));
+});
+
 test('profile node edits round-trip and preserve waist and hem dimensions',()=>{
   const original=defaultSkirt();
   const edited=parseSkirt({...original,profileOffsets:[-2,6,3]});
