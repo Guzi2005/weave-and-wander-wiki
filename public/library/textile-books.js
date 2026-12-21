@@ -1,3 +1,4 @@
+import {douglasId} from './tartan-sources.js';
 import titles from './research/textile-books.json' with {type:'json'};
 
 const tags={'色彩':'book-subject-color','人偶':'book-subject-dolls','图鉴画册':'book-format-illustrated','工艺教程':'book-format-craft','教科书':'book-format-textbook'};
@@ -31,7 +32,7 @@ function makeRecord({id,title,author,publisher,year,isbn,tag,url,coverSource,tit
     id,title,collection_id:'costume_books',record_type:'object',category:'其他',revision:1,
     ...(aliases[id]&&{names:aliases[id].map(text=>({lang:'zh-Hans',text}))}),
     status:url&&year&&publisher?'已整理':'待整理',date_text:year,notes,tagIds:tag?[tags[tag]]:[],
-    source:{title,author,year,language:lang,...(regionHref&&{regionHref,regionLabel})},catalogUrl:url,coverSource:id==='WW-BIB-JP-TSURUSHI-2011'?'https://japan-toy-museum.org/archives/5989':coverSource,
+    source:{title,author,year,language:lang,...(id===douglasId&&{site_id:'arizona-weaving',url}),...(regionHref&&{regionHref,regionLabel})},catalogUrl:url,coverSource:id==='WW-BIB-JP-TSURUSHI-2011'?'https://japan-toy-museum.org/archives/5989':coverSource,
     media:[{role:'source',path,label:'《'+title+'》'+(coverNote||'封面')},
       ...(titlePage?[{role:'title-page',path:titlePage.path,originalUrl:titlePage.source,label:'《'+title+'》扉页'}]:[])],
     ...(coverNote&&{coverNote})

@@ -1,5 +1,19 @@
 [
   {
+    "id": "WW-BIB-SCOTCH-TARTAN-SETTS-1949",
+    "title": "Scotch Tartan Setts: A Shuttle-Craft Guild Guide for Weaving 132 Traditional Plaids",
+    "author": "Harriet C. Douglas",
+    "year": "1949",
+    "language": "en",
+    "publisher": "Shuttle-Craft Guild",
+    "tag": "工艺教程",
+    "regionHref": "#/region/world-826/adm1/gb-sct",
+    "regionLabel": "苏格兰",
+    "url": "https://www2.cs.arizona.edu/patterns/weaving/monographs/dhc_tar.pdf",
+    "coverSource": "/assets/research/tartan/douglas.webp",
+    "editionNote": "数字化：Nancy M. McKenna，2002-11\n电子版：16 页（PDF）"
+  },
+  {
     "id": "WW-BIB-JP-TSURUSHI-2011",
     "title": "いちばんよくわかるちりめん細工つるし飾りの基礎",
     "language": "ja",

@@ -89,7 +89,7 @@ function source(){
     <ol>${plateSources.map(([name,url])=>`<li><a href="${url}" target="_blank" rel="noopener noreferrer">${name}</a></li>`).join('')}</ol></section>`;
 }
 
-export function patternBrowser({sections=[],canEditTags=false},card){
+export function patternBrowser({sections=[],canEditTags=false,settReference},card){
   const row=sections.find(r=>r.id===treeKey);
   let folders=[],error='',tree,here;
   try{folders=readFolders(row)}catch(e){error=e.message}
@@ -108,7 +108,7 @@ export function patternBrowser({sections=[],canEditTags=false},card){
     const current=tree.nodes.get(slug);
     if(slug&&!current?.folder&&!current?.stamp&&!current?.tartan)return null;
     here=slug;
-    if(current?.tartan)return crumbs(current)+tartanPlate(current,scotland,esc);
+    if(current?.tartan)return crumbs(current)+tartanPlate(current,scotland,esc,settReference);
     if(current?.stamp){
       const p=current;
       return `${crumbs(p)}<article class="by-plate"><h1>${p.title} <span lang="be">${p.native}</span></h1>

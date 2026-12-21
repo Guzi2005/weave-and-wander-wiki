@@ -1,0 +1,58 @@
+import {CLANS} from '../experience/plaid/catalogue.js';
+
+export const douglasId='WW-BIB-SCOTCH-TARTAN-SETTS-1949';
+const dir='/assets/research/tartan/';
+const museum='https://scottishtartansmuseum.org/';
+const clan='https://macinnes.org/';
+const register='https://www.tartanregister.gov.uk/';
+const archive='https://www2.cs.arizona.edu/patterns/weaving/';
+const pdf=archive+'monographs/dhc_tar.pdf';
+const album={label:'苏格兰格纹 Tartan',href:'#/asset/WW-PAT-SC-TARTAN',category:'纹样',cover:'/assets/patterns/tartan/black-watch-277.webp'};
+const accessible=CLANS.filter(t=>t.sett&&!t.restricted);
+export const douglasPatterns=accessible.filter(t=>t.publication==='1949');
+export function patternCard(t){
+  return {label:t.name.split(' · ')[0],href:album.href+'-'+t.id,category:t.ref?'SRT '+t.ref:'PDF 第 '+(t.page||t.countUrl.split('#page=')[1])+' 页',cover:'/assets/patterns/tartan/'+t.id+'.webp'};
+}
+function site(key,id,title,english,url,host,details,links){
+  const logo=dir+key+'.webp',cover=dir+key+'-home.webp';
+  return {id,title,names:[{lang:'en',text:english}],kind:'websites',url,host,logo,cover,logoOnly:true,siteSplit:32,
+    siteImages:[{src:logo,alt:title+'标志',view:{scale:.9}},{src:cover,alt:title+'首页'}],
+    curated:true,summarySourceUrl:url,summaryOrigin:'original-edited',...details,
+    sections:(details.sections||[]).map(part=>({...part,origin:'original-edited'})),
+    sources:[[english,url],...links].map(([title,url])=>({title,url,author:host,accessed:'2026-12-21'}))};
+}
+export const tartanSites=[
+  site('stm','scottish-tartans-museum','苏格兰格纹博物馆与遗产中心官网','The Scottish Tartans Museum and Heritage Center',museum,'The Scottish Tartans Museum and Heritage Center, Inc.',{
+    country:'美国',regionId:'world-840',place:'美国 · 北卡罗来纳州 · 富兰克林',address:'86 E. Main St., Franklin, NC 28734',
+    summary:'博物馆于 1988 年在美国北卡罗来纳州海兰兹创立，1994 年迁至富兰克林。馆方通过展陈与教育活动介绍苏格兰高地服饰和格纹，服务当地的苏格兰裔社群。',
+    sections:[{key:'collections',title:'展览与教育资源',sourceUrl:museum,text:'从网站的博物馆栏目可以查询参观信息。教育栏目介绍格纹、苏格兰裙和馆藏珍本，馆方另提供通往苏格兰格纹登记册的检索入口。'}],
+    relatedResources:['scottish-register-of-tartans'],relatedLinks:[album]
+  },[['Old & Rare Books',museum+'education/old-rare-books/']]),
+  site('mac','clan-macinnes','麦金尼斯氏族国际协会','Clan MacInnes International',clan,'Clan MacInnes International',{
+    summary:'协会网站为散居各地的 MacInnes 氏族成员提供交流渠道。站内可以查阅氏族历史、家谱和纹章资料，也能找到会刊与聚会消息。',
+    sections:[{key:'setts',title:'氏族格纹',sourceUrl:clan+'tartans/tartan1.html',text:'协会用 TS 编号区分不同织样。Onich 款、古狩猎款、红格和常规礼服款均列出线数与色码。古狩猎款的归属尚有异说。红格页将 MacInnes 与 Innes 两种近似配方并列，差别可从红色主带的根数看出。'},
+      {key:'variants',title:'其他版本',sourceUrl:clan+'tartans/tartan6.html',text:'Dalgliesh 礼服款（TS6766）和 Homecoming（TS7815）在登记册中列有使用限制。The Isle Mill 的红格仅有样图。三者均可从下方来源查阅。'}],
+    relatedLinks:accessible.filter(t=>t.countUrl.startsWith(clan)).map(patternCard),relatedResources:['scottish-register-of-tartans']
+  },[...CLANS.filter(t=>t.countUrl?.startsWith(clan)).map(t=>[t.name,t.countUrl]),['Red MacInnes · The Isle Mill',clan+'tartans/tartan5.html']]),
+  site('srt','scottish-register-of-tartans','苏格兰格纹登记册','The Scottish Register of Tartans',register,'National Records of Scotland',{
+    country:'英国',regionId:'world-826',place:'苏格兰 · 爱丁堡',address:'2 Princes Street, Edinburgh, EH1 3YY',
+    summary:'苏格兰国家档案机构管理的格纹登记平台。公众可以检索、比对格纹设计，查询每条记录的名称、类别、设计者和使用限制。网站也受理新设计的登记申请。',
+    sections:[{key:'count',title:'织造记录',sourceUrl:register+'threadcount',text:'线数表以字母表示颜色，数字表示该色连续排列的纱线根数。对称格纹可记到折返点，再按相反方向读取。申请获取登记的线数资料需登录。'}],
+    relatedLinks:[album,...accessible.filter(t=>t.ref).map(patternCard)]
+  },[['Threadcount',register+'threadcount'],['MacInnes',register+'qResults?searchString=macinnes']]),
+  site('az','arizona-weaving','亚利桑那大学织造文献数字档案','On-Line Digital Archive of Documents on Weaving and Related Topics',archive,'University of Arizona',{
+    country:'美国',regionId:'world-840',summary:'档案收集织造、篮编、蕾丝等领域的图书、期刊、手稿、专利和图版。读者可按文献类型、主题或语言浏览。馆藏多为纸本文献的数字副本，也包括为网络撰写的资料。',
+    relatedLinks:[{label:'Scotch Tartan Setts',href:'#/asset/'+douglasId,category:'图书',cover:dir+'douglas.webp'}]
+  },[['Scotch Tartan Setts',pdf]])
+];
+export function settSources(t){
+  const refs=[];
+  if(t.publication==='1949'){
+    const page=t.page||Number(t.countUrl.split('#page=')[1]);
+    refs.push({record_id:douglasId,title:'Scotch Tartan Setts',pages:'PDF 第 '+page+' 页',site_id:'arizona-weaving',url:t.countUrl,author:'Harriet C. Douglas',year:'1949'});
+  }else if(t.countUrl.startsWith(clan)){
+    refs.push({site_id:'clan-macinnes',url:t.countUrl,title:t.name,author:'Clan MacInnes International'});
+  }
+  if(t.ref)refs.push({site_id:'scottish-register-of-tartans',url:t.url,title:'SRT '+t.ref,author:'The Scottish Register of Tartans'});
+  return refs;
+}

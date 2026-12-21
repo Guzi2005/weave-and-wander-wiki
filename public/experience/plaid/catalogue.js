@@ -56,6 +56,22 @@ export const CLANS = [
   { id: 'stewart-royal-3958', clan: 'Stewart', name: 'Stewart, Royal', ref: 3958, category: 'Royal', date: '1800-01-01', url: 'https://www.tartanregister.gov.uk/tartandetails?ref=3958', note: '官方类别为 Royal，不是 Clan/Family。记录可追至约 1800 年 Wilsons 的名称记载；有关 1745 年的关联未获证实。' },
   { id: 'stewart-hunting-4005', clan: 'Stewart', name: 'Stewart, Hunting #1', ref: 4005, category: 'Clan/Family', date: null, url: 'https://www.tartanregister.gov.uk/tartanDetails?ref=4005', note: '登记关联 Wilsons 1819 年 Key Pattern Book；记录同时指出 Wilsons 当时并未把它归作 clan tartan。“Hunting”不是所有同名版本的统一配方。' },
   { id: 'macinnes-2471', clan: 'MacInnes', name: 'MacInnes', ref: 2471, category: 'Clan/Family', date: '1908-01-01', url: 'https://www.tartanregister.gov.uk/tartanDetails?ref=2471', countUrl: 'https://macinnes.org/tartans/tartan1.html', countSource: 'Clan MacInnes International', colorSource: '协会同页公开十六进制色码；数字示意色', countNote: '协会标注半 sett、全根数 pivot。', sett: 'R4 G12 B24 K6 A6 K6 G32 K4 G4 K4 G4 K24 Y4', colors: { A: '#5c8ca8', K: '#101010', B: '#2c2c80', G: '#285800', R: '#c80000', Y: '#e8c000' }, note: '登记名称为 MacInnes，协会页面讨论 Modern / Ancient Hunting 色调。此处只采用协会公开的这组色码，不合并不同色调，也未向登录后的 SRT 数据另行交叉核验。' },
+  { id: 'macinnes-red-2472', clan: 'MacInnes', name: 'MacInnes Red (MacGregor-Hastie)', ref: 2472, category: 'Clan/Family', date: null,
+    url: 'https://www.tartanregister.gov.uk/tartanDetails.aspx?ref=2472', countUrl: 'https://macinnes.org/tartans/tartan4.html',
+    countSource: 'Clan MacInnes International · TS189', colorSource: '采用协会公布的七个色码。', countNote: '按图样以浅蓝和白色为折返点。', verified: '2026-12-21',
+    sett: 'A4 G24 R4 G4 R4 G4 R24 Y4 R4 B8 R4 K4 G16 K4 R8 W4',
+    colors: { A:'#3c82af', G:'#005020', R:'#dc0000', Y:'#e8c000', B:'#2c4084', K:'#101010', W:'#e0e0e0' },
+    note: '采用协会列出的 TS189 色序。同页的 Innes TS1109 仅供对照。' },
+  { id: 'macinnes-ancient-hunting-2473', clan: 'MacInnes', name: 'MacInnes Ancient Hunting', ref: 2473, category: 'Clan/Family', date: null,
+    url: 'https://www.tartanregister.gov.uk/tartanDetails.aspx?ref=2473', countUrl: 'https://macinnes.org/tartans/tartan2.html',
+    countSource: 'Clan MacInnes International · TS1614', colorSource: '采用协会公布的六个色码，LT 为棕色。',
+    countNote: '协会原页和登记册都注明，此款也可能是 MacPherson 的 Dress Red。', verified: '2026-12-21',
+    sett: 'R4 K4 W2 R6 K4 B6 K4 B6 K8 Y4 LT16 W20 B6 W16',
+    colors: { R:'#dc0000', K:'#101010', W:'#e0e0e0', B:'#2c4084', Y:'#e8c000', LT:'#be7832' },
+    note: '协会记录的来源为因弗内斯的 Pringles Mill。归属有异说。' },
+  { id: 'macinnes-dalgliesh-2475', clan: 'MacInnes', name: 'MacInnes Dress (Dalgliesh)', ref: 2475, category: 'Clan/Family', date: '2005-01-01',
+    url: 'https://www.tartanregister.gov.uk/tartanDetails.aspx?ref=2475', countUrl: 'https://macinnes.org/tartans/tartan6.html',
+    restricted: true, note: 'TS6766，登记册列有织造限制，仅供查阅。' },
   { id: 'macinnes-dress-2474', clan: 'MacInnes', name: 'MacInnes Dress', ref: 2474, category: 'Clan/Family', date: null, url: 'https://www.tartanregister.gov.uk/tartanDetails?ref=2474', countUrl: 'https://macinnes.org/tartans/tartan3.html', countSource: 'Clan MacInnes International · Regular dress TS923', colorSource: '协会同页公开十六进制色码；数字示意色', countNote: '协会标注半 sett、全根数 pivot。', sett: 'G8 W48 G6 K6 G6 K6 G48 K8 W8 K8 B48 G16 R8', colors: { G: '#005020', W: '#e0e0e0', K: '#101010', B: '#2c4084', R: '#dc0000' }, note: '采用协会页面 Regular dress TS923 配方。该页另有 Dalgliesh 版本，此处不混用。登记日期栏未指定日期，不猜测其创作年代。' },
   { id: 'buchanan-1850-414', clan: 'Buchanan', name: 'Buchanan – 1850 (Official)', ref: 414, category: 'Clan/Family', date: '1850-01-01', url: 'https://www.tartanregister.gov.uk/tartanDetails?ref=414', verified: '2026-12-05', countUrl: 'https://www.theclanbuchanan.com/-tartan?format=amp', countSource: 'The Clan Buchanan · 1850 Smith', colorSource: '工坊显示色；协会提供色名，1850 版本的 B 为中蓝', countNote: '协会公布的非对称完整 sett，按原顺序循环，不折返。', mirror: false, sett: 'B18 G46 K6 B18 K6 Y40 K6 Y40 K6 B18 K6 R40 W6 R40 K6 B18 K6 G46', colors: tartanDisplay, note: '采用协会标作 Buchanan, 1850 Smith 的数值串。SRT 414 / STA、STWR 151 的现登记名为 Buchanan – 1850 (Official)；记录说明 Smith 1850 版以中蓝替换原浅蓝，并记载 2022 年 chief 认可。' },
   { id: 'douglas-1949', clan: 'Douglas', name: 'Douglas · 1949 织造指南', publication: '1949', verified: '2026-12-05', countUrl: 'https://www2.cs.arizona.edu/patterns/weaving/monographs/dhc_tar.pdf#page=7', countSource: 'Harriet C. Douglas · Scotch Tartan Setts · PDF 第 7 页', colorSource: '工坊显示色；原书仅列英文色名，LB 为浅蓝', countNote: '原书 A+B 共 172 根；对称关系已包含在完整序列中，不再折返。', mirror: false, sett: 'B36 W4 B36 G36 LB4 K16 LB4 G36', colors: tartanDisplay, note: '亚利桑那大学公开织造档案中的 1949 指南版本；原书据 Innes 插图编制。保留原书的完整循环与浅蓝细线，作为独立文献版本收录。' },
@@ -86,7 +102,7 @@ export const CLANS = [
     { id: 'hamilton-1949', clan: 'Hamilton', sett: 'B26 R10 B26 R10 B26 R44 W6 R44', ends: 192, page: 8, verified: '2026-12-21' },
     { id: 'henderson-1949', clan: 'Henderson', order: 'A–B–C–B', sett: 'K12 G18 K24 Y4 K24 G18 K12 G82 B12 G18 B24 W4 B24 G18 B12 G82', ends: 388, page: 8, verified: '2026-12-21' },
     { id: 'home-1949', clan: 'Home', sett: 'O2 K2 O2 K50 G4 K4 G4 K50 O2 K2 O2 B50 G4 B4 G4 B50', ends: 236, page: 8, verified: '2026-12-21' },
-    { id: 'innes-macinnes-hunting-1949', clan: 'Innes,', name: 'Innes, MacInnes (Hunting)', sett: 'K6 LB6 K6 B28 G10 R6 G10 B28 K6 LB6 K6 G28 K4 G4 K4 G4 K28 Y6 K28 G4 K4 G4 K4 G28', ends: 268, page: 8, verified: '2026-12-21' },
+    { id: 'innes-macinnes-hunting-1949', clan: 'MacInnes', name: 'Innes, MacInnes (Hunting)', sett: 'K6 LB6 K6 B28 G10 R6 G10 B28 K6 LB6 K6 G28 K4 G4 K4 G4 K28 Y6 K28 G4 K4 G4 K4 G28', ends: 268, page: 8, verified: '2026-12-21' },
     { id: 'johnston-1949', clan: 'Johnston', sett: 'B24 K4 B4 K4 B4 K4 B24 G24 K4 G4 Y4 G4 K4 G24', ends: 136, page: 9, verified: '2026-12-21' },
     { id: 'keith-1949', clan: 'Keith', sett: 'B16 K16 B16 K16 B16 G36 K8 G36', ends: 160, page: 9, verified: '2026-12-21' },
     { id: 'kennedy-1949', clan: 'Kennedy', order: 'A–B–A–C', sett: 'B8 K8 B8 K8 B8 K8 B8 G22 R2 G2 R2 G6 Y2 G4 K4 G4 Y2 G6 R2 G2 R2 G22 B8 K8 B8 K8 B8 K8 B8 G36 R6 G36', ends: 274, page: 9, verified: '2026-12-21' },
@@ -120,7 +136,7 @@ export const CLANS = [
     mirror: false, colors: tartanDisplay,
     note: '亚利桑那大学公开织造档案中的 1949 指南版本。按原书逐条色序录入，并核对完整循环的根数合计；作为独立文献版本收录。',
   })),
-  { id: 'macinnes-homecoming-5772', clan: 'MacInnes', name: 'MacInnes Homecoming', ref: 5772, category: 'Clan/Family', date: '2008-12-08', url: 'https://www.tartanregister.gov.uk/tartanDetails?ref=5772', restricted: true, note: 'Trudie Ainsworth 设计；登记记载协会授权。版权归 House of Edgar / Macnaughton Holdings，Restrictions 为 Yes，因此不内置其配方或可导出的织纹。' },
+  { id: 'macinnes-homecoming-5772', countUrl: 'https://macinnes.org/tartans/tartan7.html', clan: 'MacInnes', name: 'MacInnes Homecoming', ref: 5772, category: 'Clan/Family', date: '2008-12-08', url: 'https://www.tartanregister.gov.uk/tartanDetails?ref=5772', restricted: true, note: 'Trudie Ainsworth 设计；登记记载协会授权。版权归 House of Edgar / Macnaughton Holdings，Restrictions 为 Yes，因此不内置其配方或可导出的织纹。' },
 ];
 export const SOURCE_LINKS = [
   { name: 'SRT · threadcount 与 pivot 说明', url: 'https://www.tartanregister.gov.uk/threadcount.aspx' },
@@ -185,7 +201,7 @@ export function createAtlas(onLoad) {
         host.append(node('code', 'atlas-sett', bandCode(project.warp)), node('p', 'atlas-caution', `${entry.ref ? '登记身份由 SRT 公开页核对；' : '按上述文献版本转录；'}生产与商业使用须核实原设计权利。`));
       } else host.append(node('p', 'atlas-caution', entry.restricted ? 'Restrictions: Yes。登记明确记载版权方，本工坊不提供复刻、配方载入或下载。' : '尚未收录可核实的公开数值配方；SRT 的 threadcount 须登录请求。保留登记资料供查阅。'));
       if (entry.ref) host.append(link('查看 SRT 原始登记 ↗', entry.url));
-      if (entry.countUrl) host.append(link('查看公开配方来源 ↗', entry.countUrl));
+      if (entry.countUrl) host.append(link(entry.restricted?'查看氏族资料 ↗':'查看公开配方来源 ↗', entry.countUrl));
       for (const source of SOURCE_LINKS) host.append(link(source.name, source.url));
     } else {
       fields.append(field('生成方式', project.geometry ? '几何单元 + 配色 + 覆盖线' : `${project.weave === 'plain' ? '1/1 平纹' : '2/2 斜纹'} / ${project.linked ? '经纬同组' : '经纬独立'}`), field('循环结构', project.geometry ? `${project.geometry.cell * 2} × ${project.geometry.cell * 2} px` : `${threadCount(project.warp, project.mirror)} × ${threadCount(project.linked ? project.warp : project.weft, project.mirror)} 根 / ${project.mirror ? '端点间折返' : '直接重复'}`));

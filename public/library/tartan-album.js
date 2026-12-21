@@ -1,3 +1,4 @@
+import { settSources } from './tartan-sources.js';
 import { fromClan } from '../experience/plaid/catalogue.js';
 import { expandedBands, threadCount } from '../experience/plaid/weave.js';
 
@@ -39,8 +40,11 @@ export function mountTartan(ui){
   search.oninput=filter.onchange=update;
 }
 
-export function tartanPlate(current,scotland,esc){
+export function tartanPlate(current,scotland,esc,reference){
   const t=current.tartan,{warp,mirror}=fromClan(t.id);
+  const sources=settSources(t);
+  const sidebar=reference?sources.map(reference).join(''):'';
+  const countLink=sidebar&&sources.some(s=>s.url===t.countUrl)?'':`<p><a href="${esc(t.countUrl)}" target="_blank" rel="noopener noreferrer">${esc(t.countSource)}</a></p>`;
   const bands=expandedBands(warp,mirror);
   const strip=bands.map(b=>`<i style="flex:${b.width};background:${b.color}"></i>`).join('');
   const tokens=t.sett.split(' ').map((s,i)=>`<span><i style="background:${warp[i].color}"></i>${s}</span>`).join('');
@@ -54,8 +58,7 @@ export function tartanPlate(current,scotland,esc){
         <div class="sett-tokens" aria-label="色序与根数">${tokens}</div>
         <details><summary>纯文本配方${mirror?'（折返）':''}</summary><code>${esc(t.sett)}</code></details>
         <p>${esc(t.countNote||'')} ${esc(t.colorSource||'')}</p>
-        <p><a href="${esc(t.countUrl)}" target="_blank" rel="noopener noreferrer">${esc(t.countSource)}</a>
-        ${t.url?` · <a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">SRT ${t.ref}</a>`:''}</p>
+        ${countLink}${sidebar}
         <a class="btn" href="#/experience/plaid?preset=${t.id}">在格纹生成器中打开</a>
       </section></div></article>`;
 }

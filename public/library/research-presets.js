@@ -1,3 +1,4 @@
+import {tartanSites} from './tartan-sources.js';
 import {searchCultureResources} from './searchculture.js';
 import {eyewearResources} from './eyewear-resources.js';
 import {syliankaResources} from './sylianka-resources.js';
@@ -79,6 +80,7 @@ const lnmSource=(title,path)=>({author:lnmName,title,url:lnmHome+path,accessed:'
 const lnmWorkshop=()=>lnmSource('Tekstilės atkūrimo dirbtuvės','tekstiles-atkurimo-dirbtuves/');
 
 const presets=[
+  ...tartanSites,
   {
     id:'national-museum-of-lithuania',kind:'institutions',institutionType:'博物馆',
     title:'立陶宛国家博物馆',names:[{lang:'lt',text:lnmName},{lang:'lt',text:'LNM'},{lang:'en',text:'National Museum of Lithuania'}],

@@ -17,6 +17,7 @@ import {dcJsonLd} from './research-papers.js';
 import {bookKeywords,isPaper} from './book-subjects.js';
 import {kamonVariantCode} from './pattern-code.js';
 import {patternDirectory,patternGroup} from './pattern-directories.js';
+import {douglasId,douglasPatterns,patternCard} from './tartan-sources.js';
 import {patternBrowser} from './pattern-tree.js';
 import {institutionReference} from './institution-reference.js';
 import {geography,geographicId,recordHref,archiveCode} from './geography.js';
@@ -271,7 +272,7 @@ const withPreset=(item,preset)=>({...item,id:preset.id,title:preset.title,cover:
   asset:preset.asset,entry:preset.entry,record:preset.record,lhasaOutfit:preset.lhasaOutfit,
   presetHost:item.id,presetId:preset.id});
 export function createAssetPreview(data,options={}){
-  const patterns=patternBrowser(options,card);
+  const patterns=patternBrowser({...options,settReference:source=>sourceFooter({kind:'motifs',record:{source}},true)},card);
   for(const record of data.records)indexNativeNames(record.names);
   const websites=new Map(withResearchPresets(data.researchResources).filter(row=>['websites','institutions'].includes(row.kind)).map(site=>[site.id,site]));
   let items=createAssetItems(data),byId=indexItems(items),presetHosts=indexPresets(items);
@@ -681,6 +682,13 @@ export function createAssetPreview(data,options={}){
     return description && heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>` : description;
   }
   function bookPlates(book) {
+    if(book.id===douglasId){
+      const cards=douglasPatterns.map(t=>{
+        const {label,category,href,cover}=patternCard(t);
+        return {title:label,category,href,cover};
+      });
+      return regionSection(book.id,'setts','格纹配方',regionCardGrid(cards));
+    }
     const entries = data.records.filter(record => record.source?.record_id === book.id);
     if (!entries.length) return '';
     const card = record => {
@@ -733,7 +741,7 @@ export function createAssetPreview(data,options={}){
       const title=book?.title||source.title||'查看图书条目';
       const cover=book?.kind==='books'&&book.cover?image(book.cover,''):'';
       const pages=pageReference(source);
-      bookCard=`<template data-source-book><a class="rm-toc-book" href="${assetHref(source.record_id)}">${cover}<span>${escape(book?.kind==='books'?bookLinkTitle(title):title)}${pages?' · '+escape(pages):''}</span></a></template>`;
+      bookCard=`<template data-source-book><a class="rm-toc-book" href="${assetHref(source.record_id)}">${cover}${source.record_id===douglasId&&pages?`<small>${escape(pages)}</small>`:''}<span>${escape(book?.kind==='books'?bookLinkTitle(title):title)}${pages?' · '+escape(pages):''}</span></a></template>`;
     }
     const institution=websites.get(source?.site_id);
     const site=websites.get(source?.website_id)||institution;
@@ -931,7 +939,7 @@ export function createAssetPreview(data,options={}){
       ${locationMap}
       <div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'||!mediaModes.length?'hidden':''} role="group" aria-label="展示形式">${mediaModes.map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>
       ${presetCards(item)}
-      ${nodeNotes(item)}${parameters(item)}${referenceObject(item)}${related(item)}${item.kind==='books'?'':sourceFooter(item)}
+      ${nodeNotes(item)}${parameters(item)}${referenceObject(item)}${related(item)}${item.kind==='books'&&item.id!==douglasId?'':sourceFooter(item,item.kind==='books')}
       ${mediaDialog()}`;
   }
   function render(id,assetType='all',params=new URLSearchParams()){
