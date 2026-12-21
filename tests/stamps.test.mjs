@@ -38,13 +38,14 @@ test('民族大团结的票序、名称与民族页逐一对应，发行地区�
 });
 test('邮票主图使用公共看图入口，旗帜置于标题前，缩略图以独立登记号区分同题票',()=>{
   for(const g of series){
-    const html=render(stamps.find(s=>s.group===g).href);
+    const s=stamps.find(row=>row.group===g);
+    const html=render(s.href);
     assert.match(html,/<details class="stamp-picker">.*?<\/details><h1/);
     assert.doesNotMatch(html,/关系图|stamp-tabs/);
     assert.doesNotMatch(html,/发行档案/);
     assert.match(html,/<\/header><div class="stamp-issue"><div class="stamp-detail">/);
     assert.match(html,/class="stamp-zoom" type="button" aria-haspopup="dialog"/);
-    assert.ok(html.includes(g.setKey?g.title:'《'+g.title+'》'));
+    assert.ok(html.includes(g.setKey?g.title:'《'+(s.issueTitle?s.title:g.title)+'》'));
     if(!g.setKey&&!g.names[0].lang.startsWith('zh'))assert.ok(html.includes('<i lang="'+g.names[0].lang+'">'+g.original+'</i>'));
     const related=html.match(/:related"><h2>同(?:套|系列)邮票<\/h2>(.*?)<\/section>/s)[1];
     for(const [,line] of related.matchAll(/<small>(.*?)<\/small>/g))assert.match(line,/^(?:\d{4}|[A-Z]{2}\d{3}\.\d{4})$/);
@@ -66,7 +67,8 @@ test('邮票专题按发行地和版别分组，保留票图、来源和地区�
     for(const s of stamps.filter(s=>s.group===group)){
       assert.ok(page.includes(s.href));
       const html=render(s.href);
-      assert.ok(html.includes('data-entry-title>'+(group.setKey?'':'《'+group.title+'》· ')+s.title+'<'));
+      const expected=s.issueTitle?'《'+s.title+'》':(group.setKey?'':'《'+group.title+'》· ')+s.title;
+      assert.ok(html.includes('data-entry-title>'+expected+'<'),s.id);
       assert.match(s.source,/^https:\/\//);
       for(const field of [s.source.replaceAll('&','&amp;'),s.date,s.title,s.value,s.issuer||group.issuer,s.cover])assert.ok(html.includes(field),field);
       const image=await sharp('public'+s.cover).metadata();
@@ -413,4 +415,27 @@ test('WNS 单票使用登记题名及其中文译名，同题不按画面另取�
   assert.doesNotMatch(vn,/粉色与蓝色奥黛/);
   assert.equal(translations.get('Cantonese Opera Costumes'),'粤剧戏服');
   assert.equal(translations.get('National Costumes'),'民族服装');
+});
+
+test('发行套名与票面说明分开，目录题名标明出处',()=>{
+  const local=stamps.filter(s=>!s.wnsOnly);
+  const stamp=id=>local.find(s=>s.id===id);
+  for(const [key,count] of [['hk',4],['us',5],['dz',4],['fo',6]]){
+    const rows=local.filter(s=>s.group.id===key);
+    assert.equal(rows.length,count);
+    for(const s of rows){
+      assert.equal(s.original,s.group.original+(key==='fo'?' '+['I','II','III'][Number(s.date.slice(0,4))-2016]:''));
+      assert.ok(render(s.href).includes('沿用发行套名'));
+      assert.ok(render(s.group.href).includes('class="stamp-variant">'+(s.motif||s.number||s.value)+'<'));
+    }
+  }
+  assert.equal(clothing.find(d=>d.id==='dz-2087').names[0].text,'Caftan');
+  assert.equal(clothing.find(d=>d.id==='ru-tve').names[0].text,'Мужская шляпа');
+  assert.equal(stamp('pe-pallas').original,'Pallas');
+  assert.equal(stamp('pe-shacshas').original,'Shacshas');
+  assert.equal(stamp('bycraft-901').title,stamp('bycraft-902').title);
+  assert.equal(stamp('bycraft-947').title,'十字绣');
+  assert.match(render(stamp('bycraft-947').href),/白俄罗斯邮票目录俄文题名/);
+  assert.match(stamp('ru-tve').original,/Тверская губерния. Мужская шляпа. 2-я половина XIX в/);
+  assert.match(stamp('ua-2141').reference,/odyag-kuban$/);
 });

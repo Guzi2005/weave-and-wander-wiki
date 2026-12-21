@@ -32,16 +32,18 @@ function seriesName(g){
   const original=g.names.find(n=>!n.lang.startsWith('zh'));
   return '《'+g.title+'》'+(original?` <i lang="${original.lang}">${original.text}</i>`:'');
 }
-function heading(path,{title,names,group:parent},tags='',group){
-  const displayTitle=parent&&!parent.single&&!parent.setKey?'《'+parent.title+'》· '+title:title;
-  return breadcrumbHTML(...path,title)+
+const variant=s=>s.motif||s.number||s.value;
+function heading(path,row,tags='',group){
+  const {title,names,group:parent,issueTitle}=row;
+  const displayTitle=issueTitle?'《'+title+'》':parent&&!parent.single&&!parent.setKey?'《'+parent.title+'》· '+title:title;
+  return breadcrumbHTML(...path,issueTitle?variant(row):title)+
     `<header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">${group?regionPicker(group):''}<h1 class="page-title"><span data-entry-title>${namedTitle(displayTitle,names)}</span>${additionalNames(title,names,{inline:true})}</h1></div>${tags?`<div class="mp-asset-links">${tags}</div>`:''}</div></header>`;
 }
 const related=(...rows)=>`<div class="mp-asset-links">${rows.map(r=>tag(r.href,r.title)).join('')}</div>`;
 const heritageSection=row=>heritageReference(heritageFor(row));
 const pictures=rows=>`<div class="stamp-grid">${rows.map(s=>`<a href="${s.href}">
   <img src="${s.cover}" alt="" loading="lazy"><strong>${s.title}</strong>
-  <small>${s.date.slice(0,4)}</small>${s.wnsOnly?'<small>'+s.number+'</small>':''}</a>`).join('')}</div>`;
+  <small>${s.date.slice(0,4)}</small>${s.wnsOnly?'<small>'+s.number+'</small>':s.issueTitle||s.group.code==='112'?'<small class="stamp-variant">'+variant(s)+'</small>':''}</a>`).join('')}</div>`;
 function circles(rows){
   return `<div class="ich-craft-windows">${rows.map(d=>`<a class="ich-craft-window" href="${d.href}">
     <span class="ich-craft-aperture"><img src="${d.cover}" style="object-position:${d.focus}" alt=""></span>${d.title}</a>`).join('')}</div>`;
@@ -64,7 +66,7 @@ function references(id,examples,reading){
     if(s.scanSource)sources.set(s.scanSource.url,s.scanSource);
     if(s.numberSource)sources.set(s.numberSource.url,s.numberSource);
     if(s.reading)sources.set(s.reading.url,s.reading);
-    if(s.reference)sources.set(s.reference,{url:s.reference,title:s.referenceTitle||'乌克兰邮政 · 库尔斯克全张'});
+    if(s.reference)sources.set(s.reference,{url:s.reference,title:s.referenceTitle||s.title});
   }
   if(reading)sources.set(reading.url,reading);
   const items=[...sources.values()].map(source=>`<li>${webReference(source)}</li>`).join('');
@@ -105,6 +107,7 @@ function stampPage(s){
   const facts=membership+field('组别',s.issueGroup)+
     field('发行地',wikiLink(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
     field('发行者',s.issuer||g.issuer)+field('发行时间',s.date)+
+    field('题名依据',s.titleBasis)+field('票面图案',s.motif)+
     field('面值',s.value)+field('版式',s.format)+(s.wnsOnly?field('WNS 题名',s.registeredTitle):field(g.code==='112'?'本国目录号':'原始编号',s.number))+
     field('WNS',s.wns?.map(code=>wikiLink('#/research/standards/wns?code='+code,`<code class="archive-badge ${codeColor(code,'WNS')}">${code}</code>`)).join(' '))+
     field('描绘地区',depicted.length?'':s.place)+field('现代地域索引',s.area?.map(district).join(' '))+
@@ -139,7 +142,7 @@ function album(group,issuer,cross){
     const cards=[...new Set(rows.map(s=>s.group.single?s:s.group))].map(g=>{
       if(g.date)return `<a href="${g.href}" class="stamp-series-card stamp-single">
         <span class="stamp-samples"><img src="${g.cover}" alt="" loading="lazy"></span>
-        <strong>${g.title}</strong><small>${g.group.country} · ${g.date}${g.wnsOnly?' · '+g.number:''}</small></a>`;
+        <strong>${g.title}</strong><small>${g.group.country} · ${g.date}${g.number?' · '+g.number:''}</small></a>`;
       const rows=stamps.filter(s=>s.group===g);
       const years=[...new Set(rows.map(s=>s.date.slice(0,4)))].sort();
       const period=years.length===1?years[0]:years[0]+'–'+years.at(-1);

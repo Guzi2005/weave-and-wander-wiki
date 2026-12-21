@@ -4,7 +4,7 @@ import {belarusIssues,registrations} from './belarus.js';
 import sources from './sources.json' with {type:'json'};
 
 export const topic='#/assets?type=images&topic=stamps';
-const seriesLanguage={cn:'zh-Hans',hk:'zh-Hant',sg:'en',dz:'fr',pe:'es',us:'es',fo:'en',by:'be',ru:'ru',ua:'uk'};
+const seriesLanguage={cn:'zh-Hans',hk:'zh-Hant',sg:'en',dz:'fr',pe:'es',us:'en',fo:'en',by:'be',ru:'ru',ua:'uk'};
 const names=(lang,text)=>text?[{lang,text}]:[];
 export const series=[
   {id:'cn',title:'民族大团结',original:'中华人民共和国成立五十周年——民族大团结',issuer:'国家邮政局',country:'中国',region:'china'},
@@ -15,14 +15,14 @@ export const series=[
     ['gx33','广西壮族自治区成立二十周年','J33'],
     ['xj119','新疆维吾尔自治区成立三十周年','J119']
   ].map(([id,title,code])=>({id,title,original:title,code,issuer:'中华人民共和国邮电部',country:'中国',region:'china'})),
-  {id:'sg',title:'可峇雅联合申遗',original:'Multinational Inscription of Kebaya on the UNESCO List of Intangible Cultural Heritage of Humanity',issuer:'SingPost',country:'新加坡',code:'702'},
+  {id:'sg',title:'可峇雅多国联合列入人类非物质文化遗产名录',original:'Multinational Inscription of Kebaya on the UNESCO List of Intangible Cultural Heritage of Humanity',issuer:'SingPost',country:'新加坡',code:'702'},
   {id:'dz',title:'阿尔及利亚东部女性礼服',original:'Les tenues féminines de cérémonie dans le grand est de l’Algérie',issuer:'Algérie Poste',country:'阿尔及利亚',code:'012'},
   {id:'pe',title:'秘鲁传统舞蹈',original:'Danzas Típicas del Perú',issuer:'Serpost',country:'秘鲁',code:'604'},
-  {id:'us',title:'墨西哥流浪乐队',original:'Mariachi',issuer:'USPS',country:'美国',code:'840'},
+  {id:'us',title:'马里亚奇',original:'Mariachi',issuer:'USPS',country:'美国',code:'840'},
   {id:'hk',title:'中西婚嫁习俗',original:'中西婚嫁習俗',issuer:'香港邮政',country:'中国香港',region:'810000'},
   {id:'fo',title:'法罗群岛民族服装',original:'Faroese National Costumes',issuer:'Posta',country:'法罗群岛',code:'234'},
   {id:'by',aliases:['WW-POST-SERIES-BY-160TO162-233TO235-893TO894'],title:'白俄罗斯民族服装',original:'Беларускі нацыянальны касцюм',reading:{title:'ЭТНАЎСЁ · Міхаіл Раманюк（1995–1997 年邮票系列）',url:'https://ethnoby.org/persanalii/392110093'},issuer:'Белпошта',country:'白俄罗斯',code:'112'},
-  {id:'ru',title:'俄罗斯民族头饰',original:'Культура народов России. Головные уборы',issuer:'Марка',country:'俄罗斯',code:'643'},
+  {id:'ru',title:'俄罗斯各民族文化·民族服装（头饰）',original:'Культура народов России. Народные костюмы (головные уборы)',issuer:'Марка',country:'俄罗斯',code:'643'},
   {id:'ua',title:'乌克兰民间服装',original:'Український народний одяг',issuer:'Укрпошта',country:'乌克兰',code:'804'}
 ].map(row=>({...row,names:names(seriesLanguage[row.id]||'zh-Hans',row.original),region:row.region||'world-'+row.code,href:topic+'&series='+row.id}));
 
@@ -34,11 +34,19 @@ const selectionsById=new Map(['byfest','bydance','bycraft'].map(id=>[id,{
 export const stamps=[];
 function issue(key,date,edition,rows,extra={}){
   const group=selectionsById.get(key)||series.find(s=>s.id===key);
-  for(const [slug,title,value,place,area,original] of rows){
+  for(const [slug,caption,value,place,area,originalCaption] of rows){
+    // A shared issue title stays intact. Denominations and motifs are metadata.
+    const title=extra.issueTitle?extra.issueTitle.title:caption;
+    const original=extra.issueTitle?extra.issueTitle.original:originalCaption;
+    if(!title)throw Error('缺少邮票题名 '+key+'-'+slug);
     const id=key+'-'+slug;
     stamps.push({id,group,names:names(key==='sg'?'ms':seriesLanguage[key],original),date,edition,title,value,place,area,original,source:sources[id],
       cover:'/library/stamps/'+id+'.webp',href:topic+'&stamp='+id,...extra});
   }
+}
+function sharedTitle(key,suffix='',originalSuffix=''){
+  const group=series.find(g=>g.id===key);
+  return {issueTitle:{title:group.title+suffix,original:group.original+originalSuffix},titleBasis:'沿用发行套名'};
 }
 const peoples='汉族 蒙古族 回族 藏族 维吾尔族 苗族 彝族 壮族 布依族 朝鲜族 满族 侗族 瑶族 白族 土家族 哈尼族 哈萨克族 傣族 黎族 傈僳族 佤族 畲族 高山族 拉祜族 水族 东乡族 纳西族 景颇族 柯尔克孜族 土族 达斡尔族 仫佬族 羌族 布朗族 撒拉族 毛南族 仡佬族 锡伯族 阿昌族 普米族 塔吉克族 怒族 乌孜别克族 俄罗斯族 鄂温克族 德昂族 保安族 裕固族 京族 塔塔尔族 独龙族 鄂伦春族 赫哲族 门巴族 珞巴族 基诺族'.split(' ');
 for(const [index,name] of peoples.entries()){
@@ -96,22 +104,24 @@ issue('sg','2025-04-04','',[
   ['pendek','短款可峇雅','85¢',null,null,'Kebaya Pendek']
 ],{artist:'Syed Ismail · Pinch Design',sourceTitle:'新加坡邮政关于可峇雅纪念邮票的发行说明',source:'https://www.singpost.com/corporate/media-centre/singapore-post-celebrates-unesco-recognition-kebaya-commemorative-stamp',
   credit:'新加坡邮政 · 发行图',reference:'https://philately.singpost.com/en/explore-stamps/multinational-inscription-kebaya-unesco-list-intangible-cultural-heritage',referenceTitle:'新加坡邮政集邮目录'});
-for(const [n,title,original] of [[2086,'梅勒哈裹衣','Melehfa'],[2087,'卡夫坦长袍','Caftan'],[2088,'甘杜拉长裙','Gandoura'],[2089,'东部女性礼服小型张','']]){
-  issue('dz','2025-03-27',n===2089?'小型张':'礼服三款',[[n,title,n===2089?'120 DA':'25 DA','阿尔及利亚东部',null,original]],{
+const dresses={2086:'梅勒哈裹衣',2087:'卡夫坦长袍',2088:'甘杜拉长裙'};
+for(const n of [2086,2087,2088,2089]){
+  issue('dz','2025-03-27',n===2089?'小型张':'礼服三款',[[n,null,n===2089?'120 DA':'25 DA','阿尔及利亚东部']],{
+    ...sharedTitle('dz'),format:n===2089?'小型张':'单票',motif:dresses[n],
     source:'https://algeria.arabpostalstamps.com/timbre_detail.php?id='+n,credit:'ArabPostalStamps · 电子目录',
     reference:'https://www.poste.dz/uploads/stamp/67e2a2317c9c5894372226.pdf',referenceTitle:'阿尔及利亚邮政 · 礼服专题'
   });
 }
 issue('pe','2018-02-19','安卡什大区舞服',[
-  ['pallas','科龙戈的帕利亚斯舞','S/ 10','科龙戈',null,'Pallas · Danza de Corongo'],
-  ['shacshas','永盖的沙克沙斯舞','S/ 10','永盖',null,'Shacshas · Danza de Yungay']
+  ['pallas','帕利亚斯舞','S/ 10','科龙戈',null,'Pallas'],
+  ['shacshas','沙克沙斯舞','S/ 10','永盖',null,'Shacshas']
 ],{source:'https://www.serpost.com.pe/assets/pdf/Catalogo/Catalogo_2017.pdf#page=7',credit:'秘鲁邮政 · 2017 年目录第 7 页'});
-issue('us','2022-07-15','查罗礼服与乐手',[
-  ['guitar','吉他手','Forever'],['vihuela','维韦拉琴手','Forever'],['violin','小提琴手','Forever'],
-  ['bass','吉塔龙琴手','Forever'],['trumpet','小号手','Forever']
-],{source:'https://about.usps.com/newsroom/national-releases/2022/0111-usps-reveals-more-stamps-for-2022.htm',
- credit:'© 2022 USPS · 发行图',reference:'https://about.usps.com/postal-bulletin/2022/pb22599/html/info_002.htm',
- referenceTitle:'美国邮政 · 第 22-22 号公告',artist:'Rafael López',place:'墨西哥',depicts:'world-484'});
+for(const [slug,motif] of [['guitar','吉他'],['vihuela','维韦拉琴'],['violin','小提琴'],['bass','吉塔龙琴'],['trumpet','小号']]){
+  issue('us','2022-07-15','',[[slug,null,'Forever']],{
+    ...sharedTitle('us'),motif,source:'https://about.usps.com/newsroom/national-releases/2022/0111-usps-reveals-more-stamps-for-2022.htm',
+    credit:'© 2022 USPS · 发行图',reference:'https://about.usps.com/postal-bulletin/2022/pb22599/html/info_002.htm',
+    referenceTitle:'美国邮政 · 第 22-22 号公告',artist:'Rafael López',place:'墨西哥',depicts:'world-484'});
+}
 const weddingFolder='https://georgehbalazs.com/wp-content/uploads/2024/02/2011-Chinese-Western-Wedding-Customs-Postage-Stamps.pdf#page=';
 const weddingIssue={
   artist:'陈超宏（Eric Chan）',
@@ -119,14 +129,15 @@ const weddingIssue={
   referenceTitle:'香港邮政 · 《中西婚嫁习俗》发行通告，第 1 页',
   reading:{url:weddingFolder+2,title:'香港邮政 · 邮折第 2 页，票面图案与婚俗'}
 };
-for(const [slug,title,value,subject,description] of [
-  [140,'中式裙褂与袍褂','1.40','拜堂与婚服','拜堂时，新娘穿裙褂，新郎穿袍褂。裙褂上的龙凤纹寄托着对新人百年好合的祝愿。两人身后的「囍」字剪纸和大红灯笼点明了婚礼场景。'],
-  [240,'过大礼','2.40','订亲礼物','「过大礼」是订亲仪式。男家把礼金、礼饼、椰子和茶叶等送到女家，两家借此正式订立婚约。票面把盛放礼物的多层礼盒画在前景。'],
-  [300,'双喜与龙凤','3','合卺与祝愿','「囍」字下方的金色剪影是一对新人，二人举杯同饮合卺酒，寓意结为夫妻、永不分离。两侧的龙凤纹与红底相衬，取龙凤呈祥之意。'],
-  [1000,'十元小型张','10','婚服与龙凤手镯','小型张以大红为底。左上方悬着红灯笼，左下方是一对龙凤手镯。中式婚服从齿孔内延伸到下方边纸，能看到新娘长裙上的龙凤纹和新郎袍服的下摆。']
+for(const [slug,value,subject,description] of [
+  [140,'1.40','拜堂与婚服','拜堂时，新娘穿裙褂，新郎穿袍褂。裙褂上的龙凤纹寄托着对新人百年好合的祝愿。两人身后的「囍」字剪纸和大红灯笼点明了婚礼场景。'],
+  [240,'2.40','订亲礼物','「过大礼」是订亲仪式。男家把礼金、礼饼、椰子和茶叶等送到女家，两家借此正式订立婚约。票面把盛放礼物的多层礼盒画在前景。'],
+  [300,'3','合卺与祝愿','「囍」字下方的金色剪影是一对新人，二人举杯同饮合卺酒，寓意结为夫妻、永不分离。两侧的龙凤纹与红底相衬，取龙凤呈祥之意。'],
+  [1000,'10','婚服与龙凤手镯','小型张以大红为底。左上方悬着红灯笼，左下方是一对龙凤手镯。中式婚服从齿孔内延伸到下方边纸，能看到新娘长裙上的龙凤纹和新郎袍服的下摆。']
 ]){
   const sheet=slug===1000,page=sheet?3:4;
-  issue('hk','2013-07-23',sheet?'邮票小型张':'中式婚俗 · 单票选录',[[slug,title,value+' HKD']],{
+  issue('hk','2013-07-23',sheet?'邮票小型张':'中式婚俗 · 单票选录',[[slug,null,value+' HKD']],{
+    ...sharedTitle('hk'),format:sheet?'邮票小型张':'单票',
     ...weddingIssue,subject,description,source:weddingFolder+page,credit:'香港邮政邮折 · 第 '+page+' 页实票扫描',
     size:sheet?'100 × 40 毫米':'28 × 45 毫米',sheetSize:sheet?'135 × 90 毫米':undefined
   });
@@ -136,18 +147,18 @@ Object.assign(series.find(g=>g.id==='hk'),{
   reading:{url:weddingFolder+5,title:'香港邮政 · 邮折第 5 页，婚嫁习俗题记'}
 });
 issue('fo','2016-09-26','Ⅰ · 上装',[
-  [835,'女装胸片与银链','17 DKK'],[836,'男装背心与针织外套','20 DKK']
-],{source:'https://en.stamps.fo/ShopItem/FAROEISLANDS/0/PPA000916',credit:'Posta · 官方电子票图'});
+  [835,null,'17 DKK'],[836,null,'20 DKK']
+],{...sharedTitle('fo','（第一辑）',' I'),source:'https://en.stamps.fo/ShopItem/FAROEISLANDS/0/PPA000916',credit:'Posta · 官方电子票图'});
 issue('fo','2017-10-02','Ⅱ · 下装',[
-  [870,'条纹裙与围裙','9.50 DKK'],[871,'及膝裤与长袜','17 DKK']
-],{source:'https://en.stamps.fo/media/1535/posta-stamps-nr-32-uk.pdf#page=12',credit:'Posta · Stamps 第 32 期，第 12 页（试样）'});
+  [870,null,'9.50 DKK'],[871,null,'17 DKK']
+],{...sharedTitle('fo','（第二辑）',' II'),source:'https://en.stamps.fo/media/1535/posta-stamps-nr-32-uk.pdf#page=12',credit:'Posta · Stamps 第 32 期，第 12 页（试样）'});
 issue('fo','2018-09-24','Ⅲ · 帽饰',[
-  [894,'女式系带帽','18 DKK'],[895,'男式折帽','20 DKK']
-],{source:'https://en.stamps.fo/media/1742/posta-stamps-nr-36-uk_web.pdf#page=10',credit:'Posta · Stamps 第 36 期，第 10 页（试样）'});
+  [894,null,'18 DKK'],[895,null,'20 DKK']
+],{...sharedTitle('fo','（第三辑）',' III'),source:'https://en.stamps.fo/media/1742/posta-stamps-nr-36-uk_web.pdf#page=10',credit:'Posta · Stamps 第 36 期，第 10 页（试样）'});
 for(const [key,date,n,title,original,value,place,area,format] of belarusIssues){
   const year=date.slice(0,4);
   issue(key,date,year+' 年组',[[n,title,value,place,area,original]],{
-    number:'№ '+n,names:names('ru',original),format,credit:'Belarussian Collection',
+    titleBasis:'据白俄罗斯邮票目录俄文题名，未核得发行方原题',number:'№ '+n,names:names('ru',original),format,credit:'Belarussian Collection',
     source:'https://www.belarussiancollection.com/stamps/pic/'+year+'/'+n+'.jpg'
   });
 }
@@ -165,12 +176,17 @@ issue('by','2011-10-11','2011 年组',[
   ['kalinkavichy','卡林科维奇服饰','P','卡林科维奇',['by-ho'],'Калінкавіцкі строй'],
   ['malaryta','马洛里塔服饰','H','马洛里塔',['by-br'],'Маларыцкі строй']
 ],{artist:'Тамара Стасевіч'});
-issue('ru','2009-09-23','19 世纪头饰',[
-  ['mos','少女额带','9 ₽','莫斯科省',['ru-mos'],'Девичья повязка'],
-  ['yar','科科什尼克女冠','9 ₽','雅罗斯拉夫尔省',['ru-yar'],'Женский кокошник'],
-  ['tve','男式宽檐帽','9 ₽','特维尔省',['ru-tve'],'Мужская шляпа'],
-  ['niz','婚礼花冠','9 ₽','下诺夫哥罗德省',['ru-niz'],'Свадебный венец']
-]);
+for(const [slug,garmentTitle,place,province,original] of [
+  ['mos','少女额带','莫斯科省','Московская губерния','Девичья повязка'],
+  ['yar','女子科科什尼克头冠','雅罗斯拉夫尔省','Ярославская губерния','Женский кокошник'],
+  ['tve','男式帽','特维尔省','Тверская губерния','Мужская шляпа'],
+  ['niz','婚礼花冠','下诺夫哥罗德省','Нижегородская губерния','Свадебный венец']
+]){
+  const late=slug==='tve';
+  const title=place+'·'+garmentTitle+'（19世纪'+(late?'后半叶':'中叶')+'）';
+  const caption=province+'. '+original+'. '+(late?'2-я половина':'Середина')+' XIX в.';
+  issue('ru','2009-09-23','19 世纪头饰',[[slug,title,'9 ₽',place,['ru-'+slug],caption]],{garmentTitle});
+}
 const festivals=[
   ['亚夫多哈节','库尔斯克',['ru-krs'],'Курщина. Свято Явдохи'],
   ['普罗科皮节','库尔斯克',['ru-krs'],'Курщина. Свято Прокопія'],
@@ -180,12 +196,17 @@ const festivals=[
   ['圣乔治节','库班',[],'Кубань. Свято Георгія']
 ];
 const scan={credit:'Roysma 扫描 · Wikimedia Commons'};
-issue('ua','2025-01-22','全张版 · U', [0,2,4].map((index,i)=>{
-  const [name,place,area,original]=festivals[index];
-  return [2139+i,place+' · '+name,'U',place,area,original];
-}),{...scan,reference:'https://postmark.ukrposhta.ua/poshtovi-marky/hudozhni/arkush-ukrayinskyj-narodnyj-odyag-kurshchyna'});
+const ukrposhta='https://postmark.ukrposhta.ua/poshtovi-marky/hudozhni/';
+for(const [i,slug] of ['kurshchyna','bilgorodshchyna','kuban'].entries()){
+  const [name,place,area,original]=festivals[2*i];
+  issue('ua','2025-01-22','全张版 · U',[[2139+i,place+' · '+name,'U',place,area,original]],{
+    ...scan,reference:ukrposhta+'arkush-ukrayinskyj-narodnyj-odyag-'+slug,referenceTitle:'乌克兰邮政 · '+place+'全张'
+  });
+}
 issue('ua','2025','第 215 号小全张 · M',festivals.map(([name,place,area,original],i)=>
-  [2142+i,place+' · '+name,'M',place,area,original]),scan);
+  [2142+i,place+' · '+name,'M',place,area,original]),{
+    ...scan,reference:ukrposhta+'blok-ukrayinskyj-narodnyj-odyag-2025',referenceTitle:'乌克兰邮政 · 乌克兰民间服装小全张'
+  });
 
 // Country is the issuing postal territory, independent of the depicted place.
 // Series spanning multiple issues use explicit ranges of the catalogued selections.
@@ -259,7 +280,10 @@ for(const stamp of stamps){
   if(id==='bydance-953-954')stamp.places=[['world-112','白俄罗斯'],['world-031','阿塞拜疆']];
   if(id==='wns-mn-011-2018'){stamp.ethnic='ethnic-buryat';stamp.ethnicName='布里亚特蒙古族';}
   if(nationalNumbers[id])stamp.number='№ '+nationalNumbers[id];
-  if(country==='BY')stamp.wns=registrations[stamp.number.slice(2)];
+  if(country==='BY'){
+    stamp.wns=registrations[stamp.number.slice(2)];
+    stamp.titleBasis??='据票面白俄罗斯语题字';
+  }
   if(country==='BY')stamp.numberSource={
     title:'白俄罗斯邮票目录（'+year+' 年，本国目录编号栏）',
     url:'https://www.belarussiancollection.com/stamps/'+year+'.html'
@@ -317,6 +341,8 @@ export const stampById=new Map(stamps.map(s=>[s.id,s]));
 export const clothing=[];
 const nativeNames={
   kebaya:names('ms','Kebaya'),charro:names('es','Traje de charro'),
+  'dz-2086':names('fr','Melehfa'),'dz-2087':names('fr','Caftan'),'dz-2088':names('fr','Gandoura'),
+  'ru-mos':names('ru','Девичья повязка'),'ru-tve':names('ru','Мужская шляпа'),'ru-niz':names('ru','Свадебный венец'),
   'ru-yar':names('ru','Кокошник'),
   'hk-chinese':names('zh-Hant','中式傳統袍褂裙褂'),
   'hk-kwa':names('zh-Hant','新娘裙褂'),'hk-robe':names('zh-Hant','新郎袍褂')
@@ -345,7 +371,7 @@ garment('fo-breeches','fo-men','及膝裤','fo-871','裤脚收在膝下，侧边
 garment('fo-stockings','fo-men','蓝色长袜','fo-871','蓝袜从黑色裤脚延伸到鞋口，膝下可见一小束彩色流苏。','50% 75%');
 garment('fo-hat','fo-men','男式折帽','fo-895','深红色帽身上宽下窄，侧面能看到沿帽口折起的深色边。','50% 5%');
 garment('ru-headwear',null,'俄罗斯民族头饰','ru-yar ru-mos ru-tve ru-niz','四枚邮票在人物侧像旁另绘头饰，便于对照佩戴时的轮廓和头饰本身的构造。');
-for(const s of stamps.filter(s=>s.group.id==='ru'))garment(s.id,'ru-headwear',s.id==='ru-yar'?'科科什尼克头冠':s.title,s.id,s.place+'，19 世纪'+(s.id==='ru-tve'?'后半叶':'中期')+'。');
+for(const s of stamps.filter(s=>s.group.id==='ru'))garment(s.id,'ru-headwear',s.id==='ru-yar'?'科科什尼克头冠':s.garmentTitle,s.id,s.place+'，19 世纪'+(s.id==='ru-tve'?'后半叶':'中期')+'。');
 garment('by-sashes',null,'斯卢茨克腰带','bycraft-816-818 bycraft-1009');
 garment('by-dance',null,'民间舞服','bydance-327 bydance-953-954 bydance-1541 bydance-1542');
 garment('by-costume',null,'白俄罗斯地方服饰',['by-malaryta',...belarus.map(s=>s.id).filter(id=>id!=='by-malaryta')].join(' '));
@@ -368,7 +394,7 @@ const garmentNotes={
 for(const [id,note] of Object.entries(garmentNotes)){
   const s=stampById.get(id);
   const kebaya=s.group.id==='sg';
-  garment(id,kebaya?'kebaya':null,s.title,kebaya?id:id+' dz-2089',note);
+  garment(id,kebaya?'kebaya':null,kebaya?s.title:s.motif,kebaya?id:id+' dz-2089',note);
 }
 garment('charro',null,'查罗礼服','us-violin us-guitar us-vihuela us-bass us-trumpet','五位乐手穿着短上衣，领口系着醒目的蝴蝶结。袖口和裤侧排列着银色装饰，宽檐帽的帽沿也缀有花纹。');
 
