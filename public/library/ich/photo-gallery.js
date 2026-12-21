@@ -14,7 +14,7 @@ export async function mountPhotoGallery(container,entry,el,photoId){
     const flank=(step,label)=>{
       const image=el('img',{alt:'',decoding:'async'});
       const button=el('button',{class:'ich-neighbor',type:'button','aria-label':label},[image]);
-      button.onclick=()=>select((current+step+photos.length)%photos.length,true);
+      button.onclick=()=>select((current+step+photos.length)%photos.length,true,step);
       return {button,image};
     };
     const left=flank(-1,'查看前一张'),right=flank(1,'查看后一张');
@@ -26,37 +26,103 @@ export async function mountPhotoGallery(container,entry,el,photoId){
     const original=el('a',{text:'UNESCO 照片页 ↗',target:'_blank',rel:'noopener noreferrer'});
     const previous=el('button',{type:'button','aria-label':'上一张照片',text:'←'});
     const next=el('button',{type:'button','aria-label':'下一张照片',text:'→'});
-    let current=0,revision=0,lightboxImage=null;
-    function select(index,scroll=false){
+    let current=0,shown=-1,revision=0,lightboxImage=null;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const adjacent=(index,step)=>(index+step+photos.length)%photos.length;
+    const moving=new Set();
+    async function decoded(url,remote=false){
+      const image=new Image();
+      image.decoding='async';
+      if(remote)image.referrerPolicy='no-referrer';
+      image.src=url;
+      try{await image.decode();return image;}catch{return null;}
+    }
+    function place(index,image){
+      image.className='ich-main-photo';
+      image.alt=entry.titleZh+' · 照片 '+(index+1);
+      main.replaceWith(image);
+      main=image;
+    }
+    // The side slots contain letterboxing. Animate the photograph, not the empty margins.
+    function bounds(img){
+      const box=img.getBoundingClientRect();
+      if(!box.width||!img.naturalWidth)return box;
+      const scale=Math.min(box.width/img.naturalWidth,box.height/img.naturalHeight);
+      const width=img.naturalWidth*scale,height=img.naturalHeight*scale;
+      return new DOMRect(box.x+(box.width-width)/2,box.y+(box.height-height)/2,width,height);
+    }
+    function transition(index,images,direction){
+      const slots=[left.image,main,right.image];
+      const animate=shown>=0&&!reduced.matches&&stage.animate;
+      // Measure while the old triptych is still visible, including interrupted motion.
+      const old=animate?slots.map(bounds):[];
+      const ids=[adjacent(shown,-1),shown,adjacent(shown,1)];
+      const targets=[adjacent(index,-1),index,adjacent(index,1)];
+      for(const motion of moving)motion.cancel();
+      moving.clear();
+      const frame=stage.getBoundingClientRect();
+      const exit=stage.querySelector('.ich-photo-exit');
+      exit?.remove();
+      for(const [i,side] of [left,right].entries()){
+        const img=images[i*2];
+        side.button.hidden=!img;
+        if(img){img.alt='';side.image.replaceWith(img);side.image=img;}
+      }
+      place(index,images[1]);
+      if(!animate)return;
+      const timing={duration:360,fill:'backwards',easing:'cubic-bezier(.22,.68,.25,1)'};
+      const layer=el('div',{class:'ich-photo-exit','aria-hidden':'true'});
+      stage.append(layer);
+      const boxes=images.map(img=>img&&bounds(img));
+      const offset=(from,to)=>`translate(${from.x+from.width/2-to.x-to.width/2}px,${from.y+from.height/2-to.y-to.height/2}px) scale(${Math.min(from.width/to.width,from.height/to.height)})`;
+      for(const [i,img] of images.entries()){
+        const box=boxes[i];
+        if(!box?.width)continue;
+        const start=old[ids.indexOf(targets[i])];
+        const from=start?.width?offset(start,box):`translateX(${direction*36}px)`;
+        moving.add(img.animate([{transform:from,opacity:0},{opacity:1,offset:.75},{transform:'none',opacity:1}],timing));
+      }
+      for(const [i,img] of slots.entries()){
+        const box=old[i];
+        if(!box.width||img.isConnected)continue;
+        const end=boxes[targets.indexOf(ids[i])];
+        img.className='';img.alt='';
+        Object.assign(img.style,{left:box.left-frame.left+'px',top:box.top-frame.top+'px',width:box.width+'px',height:box.height+'px',opacity:i===1?1:.65});
+        layer.append(img);
+        const to=end?.width?offset(end,box):`translateX(${-direction*36}px)`;
+        moving.add(img.animate([{transform:'none',opacity:i===1?1:.65},{transform:to,opacity:0}],{...timing,fill:'forwards'}));
+      }
+      return Promise.allSettled([...moving].map(m=>m.finished)).then(()=>layer.remove());
+    }
+    async function select(index,scroll=false,direction=Math.sign(index-current)){
+      if(!photos[index]||index===shown&&current===shown)return;
       current=index;
       const photo=photos[index];
       const selected=++revision;
-      main.src=local(photo);
-      left.button.hidden=photos.length<3;
-      right.button.hidden=photos.length<2;
-      if(!left.button.hidden)left.image.src=local(photos[(index+photos.length-1)%photos.length]);
-      if(!right.button.hidden)right.image.src=local(photos[(index+1)%photos.length]);
-      const full=new Image();
-      full.decoding='async';
-      full.referrerPolicy='no-referrer';
-      full.onload=()=>{
-        if(revision!==selected||!container.isConnected)return;
-        if(main.naturalWidth>=full.naturalWidth)return;
-        full.className=main.className;
-        full.alt=main.alt;
-        full.onload=null;
-        main.replaceWith(full);
-        main=full;
-        if(lightboxImage)lightboxImage.src=full.src;
-      };
-      full.fetchPriority='high';
-      full.src='https://ich.unesco.org/img/photo/thumb/'+encodeURIComponent(photo.id)+'-'+(photo.officialSize||'HUG')+'.webp';
-      main.alt=entry.titleZh+' · 照片 '+(index+1);
+      const active=()=>revision===selected&&container.isConnected;
+      previous.disabled=index===0;
+      next.disabled=index===photos.length-1;
+      const images=await Promise.all([
+        photos.length>2?decoded(local(photos[adjacent(index,-1)])):null,
+        decoded(local(photo)),
+        photos.length>1?decoded(local(photos[adjacent(index,1)])):null
+      ]);
+      if(!active())return;
+      const high=decoded('https://ich.unesco.org/img/photo/thumb/'+encodeURIComponent(photo.id)+'-'+(photo.officialSize||'HUG')+'.webp',true);
+      if(!images[1])images[1]=await high;
+      if(!active())return;
+      if(!images[1]){
+        if(shown<0)container.replaceChildren(el('a',{href:entry.url+'#diaporama',text:'在 UNESCO 查看项目照片 ↗'}));
+        else{current=shown;previous.disabled=shown===0;next.disabled=shown===photos.length-1;}
+        return;
+      }
+      const settled=transition(index,images,direction);
+      shown=index;
+      expand.disabled=false;
+      if(lightboxImage){lightboxImage.src=main.src;lightboxImage.alt=main.alt;}
       credit.textContent=photo.credit;
       counter.textContent=(index+1)+' / '+photos.length;
       original.href='https://ich.unesco.org/en/photo-pop-up-00973?photoID='+encodeURIComponent(photo.id);
-      previous.disabled=index===0;
-      next.disabled=index===photos.length-1;
       for(const [i,button] of [...rail.children].entries())button.setAttribute('aria-pressed',String(i===index));
       if(scroll){
         const button=rail.children[index];
@@ -64,6 +130,12 @@ export async function mountPhotoGallery(container,entry,el,photoId){
         if(left<0)rail.scrollLeft+=left;
         else if(left+button.offsetWidth>rail.clientWidth)rail.scrollLeft+=left+button.offsetWidth-rail.clientWidth;
       }
+      const [full]=await Promise.all([high,settled]);
+      if(!active()||!full||full.naturalWidth<=main.naturalWidth)return;
+      // Keep the local aspect ratio while the larger file takes over.
+      full.style.aspectRatio=main.naturalWidth+' / '+main.naturalHeight;
+      place(index,full);
+      if(lightboxImage)lightboxImage.src=main.src;
     }
     for(const [index] of photos.entries()){
       const button=el('button',{type:'button','aria-label':'查看第 '+(index+1)+' 张照片'});
@@ -72,7 +144,7 @@ export async function mountPhotoGallery(container,entry,el,photoId){
       const x=columns===1?0:100*(index%columns)/(columns-1);
       const y=rows===1?0:100*Math.floor(index/columns)/(rows-1);
       button.style.backgroundPosition=x+'% '+y+'%';
-      button.onclick=()=>select(index);
+      button.onclick=()=>select(index,true);
       rail.append(button);
     }
     previous.onclick=()=>select(current-1,true);
@@ -80,7 +152,7 @@ export async function mountPhotoGallery(container,entry,el,photoId){
     expand.onclick=()=>{
       const enlarged=el('img',{src:main.src,alt:main.alt,draggable:'false'});
       enlarged.referrerPolicy='no-referrer';
-      const fallback=base+'images/'+photos[current].id+'.webp';
+      const fallback=base+'images/'+photos[shown].id+'.webp';
       enlarged.onerror=()=>{enlarged.onerror=null;enlarged.src=fallback;};
       lightboxImage=enlarged;
       const viewport=el('div',{class:'ap-lightbox-stage',tabindex:'0','aria-label':'放大后可拖动图片'},[enlarged]);
@@ -108,8 +180,9 @@ export async function mountPhotoGallery(container,entry,el,photoId){
         dialog.remove();
       };
     };
-    stage.addEventListener('click',event=>{if(event.target===main)expand.click();});
+    stage.addEventListener('click',event=>{if(event.target===main&&shown>=0)expand.click();});
     const requested=photos.findIndex(photo=>photo.id===photoId);
+    expand.disabled=true;
     select(Math.max(0,requested));
     container.replaceChildren(
       el('div',{class:'ap-image-gallery'},[stage,rail]),

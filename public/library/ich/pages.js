@@ -70,6 +70,14 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
   const {entries,countries,concepts} = catalog;
   const countryById = new Map(countries.map(c=>[c.id,c]));
   const conceptById = new Map(concepts.map(c=>[c.id,c]));
+  // Stable across the index and entries, regardless of the order of an entry's tags.
+  const swatches=new Map();
+  let offset=0;
+  for(const type of Object.keys(conceptGroups)){
+    if(type==='sdg')continue;
+    const group=concepts.filter(term=>term.type===type);
+    for(const term of group)swatches.set(term.id,1+(offset++ * 5)%SDGS.length);
+  }
   const kind = pathPart.split('/')[3];
   let id;
   try { id = decodeURIComponent(pathPart.split('/')[4] || ''); } catch { id = ''; }
@@ -296,6 +304,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
           if(key==='sdg')return sdgTile(el,sdgNumber(term),{role});
           const a=bilingualLink(itemHref('concept',term.id),term.labelZh,term.label,term.labelZhOfficial);
           a.className='ap-bookmark-tag';
+          if(swatches.has(term.id))a.dataset.swatch=swatches.get(term.id);
           if(role)a.setAttribute('aria-label',labelOf(term)+'，'+role);
           a.title=[term.label,role].filter(Boolean).join(' · ');
           return a;
@@ -363,7 +372,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
   function thesaurus(){
     heading('叙词表');
     const termLink=term=>{
-      const anchor=el('a',{href:itemHref('concept',term.id),class:'ich-thesaurus-term'});
+      const anchor=el('a',{href:itemHref('concept',term.id),class:'ich-thesaurus-term','data-swatch':swatches.get(term.id)});
       anchor.append(el('span',{class:'ich-thesaurus-en',lang:'en',text:term.label}));
       if(term.labelZh&&term.labelZh!==term.label)anchor.append(
         el('span',{class:'ich-thesaurus-sep','aria-hidden':'true',text:'/'}),
