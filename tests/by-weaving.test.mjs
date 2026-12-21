@@ -102,7 +102,7 @@ import {blockRole} from '../public/experience/plaid/grid.js';
 
 test('白俄罗斯图版独立入图像库，关联原书及单纹，边饰展示三段',()=>{
   const images=recordImages(weavingRecords);
-  assert.equal(images.length,6);
+  assert.equal(images.length,8);
   for(const plate of folkPlates){
     const id=scanId(plate.page);
     assert.ok(images.some(i=>i.href==='#/asset/'+id));
@@ -179,4 +179,16 @@ test('图版 11 默认没有列缝，同色方块连续绘制，仍可手动分�
   assert.equal(weavePaths({...patch,gap:.1}).paths[2].match(/M/g).length,4);
   assert.equal(blockTemplate(chart.id).geometry.gap,0);
   assert.match(ribbonSvg(ribbonPreset(chart.id)),/shape-rendering="crispEdges"/);
+});
+
+test('图版 13 下缘展示七组，图版 14 保留半高行与三枚空心斜十字',()=>{
+  const border=folkPlates.find(p=>p.page===21),flowers=folkPlates.find(p=>p.page===22);
+  for(const [p,cols,rows,count] of [[border,10,13,7],[flowers,54,160,1]]){
+    const grid=blockTemplate(p.chart.id).geometry;
+    assert.deepEqual([grid.columns,grid.rows],[cols,rows]);
+    const span=weavePaths(p.chart).width*count;
+    assert.ok(decodeURIComponent(p.cover).includes('viewBox="0 0 '+span+' '+rows+'"'));
+    assert.equal(ribbonPreset(p.chart.id).length,Math.round(span));
+  }
+  for(const row of [22,79,137])assert.equal(flowers.chart.rows[row].slice(45,52),'0110110');
 });

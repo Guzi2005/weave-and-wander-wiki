@@ -16,7 +16,7 @@ export const weavingRecords=[
     source:{...source,url,author:'К. І. Паўлава、А. Л. Анісовіч、Г. А. Ступіна、С. А. Гуткоўскі、М. Г. Галаўнін'},
     notes:'出版地：明斯克\n出版社：Совет прамысловай кааперацыі БССР\n出版年：1953\n语言：白俄罗斯语',
     media:[scan(1,'封面'),scan(3,'扉页','title-page')]},
-  ...[12,16,17,18,19,20].map(page=>{
+  ...[12,16,17,18,19,20,21,22].map(page=>{
     const label='民间织造 · 图版 '+(page-8);
     return {...base,category:'图像',id:scanId(page),title:'《'+title+'》'+label,collection_id:'by1953-plates',
       source:{...source,record_id:bookId,chapter:'民间织造',pages:'图版 '+(page-8),url:url+'#'+page},
