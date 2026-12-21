@@ -55,3 +55,26 @@
 @media print{#view [data-section-tools="ref"],#view .section-note-row,#view .section-book-aside{display:revert!important}}
 [data-section-tools=""] button.review-unmatched{width:auto;white-space:nowrap;text-decoration:underline}
 .section-source-dialog>div blockquote{max-height:12em}
+
+/* 书目编辑沿用著录表的列宽和字体。 */
+.ap-book-catalog .book-edit-bar[data-section-tools]{gap:.45rem;flex-wrap:wrap;margin-top:.65rem;align-items:center}
+.ap-book-catalog .book-edit-bar button,.book-field-actions button,.book-added-field button{
+  display:inline-flex;align-items:center;justify-content:center;gap:.3rem;
+  color:var(--sage);background:transparent;border:0;border-radius:5px;
+  height:auto;width:auto;padding:.38rem .58rem;font:500 .89rem/1.4 var(--sans);cursor:pointer
+}
+.book-field-actions{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.7rem}
+.book-field-actions button,.ap-book-catalog .book-edit-bar button:hover,.book-added-field button:hover{background:var(--mint)}
+.ap-book-catalog .book-edit-bar .book-edit-save,.book-field-actions button:hover{background:var(--sage);color:white}
+.book-added-field,.book-added-intro p{white-space:pre-wrap;overflow-wrap:anywhere}
+dd.book-added-field:has(textarea){display:flex;align-items:start;gap:.3rem}
+.book-added-field :is(input,textarea),.book-added-intro textarea{
+  display:block;font:inherit;color:inherit;line-height:inherit;min-width:0;width:100%;
+  padding:.2em .3em;background:color-mix(in srgb,var(--sage) 6%,transparent);
+  border:0;border-radius:3px;box-sizing:border-box;resize:vertical;field-sizing:content
+}
+.book-added-field textarea{min-height:2em}
+.book-added-intro textarea{min-height:7em}
+.book-added-field :focus-visible,.book-added-intro textarea:focus{outline:1px solid var(--sage);outline-offset:1px}
+.book-added-intro[hidden],.book-field-actions button[hidden]{display:none}
+.book-added-field button{flex:none;font-size:1.1rem;padding:.1em .4em}

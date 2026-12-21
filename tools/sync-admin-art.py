@@ -1,4 +1,4 @@
-"""Sync published institution compositions and book covers only. Run from the Wiki root."""
+"""Sync published institution compositions, book covers and book descriptions."""
 import argparse, hashlib, json, os, re, sqlite3, time
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
@@ -14,7 +14,13 @@ media = root/'public/media'
 origin = 'https://ww-wiki.fluorescentmice.fun'
 api = 'https://api.cloudflare.com/client/v4'
 pattern = re.compile(r'/media/[\w-]+\.(?:webp|png)')
-where = "id LIKE 'institution:%:composition' OR id LIKE 'book-cover:%'"
+where = """id LIKE 'institution:%:composition' OR id LIKE 'book-cover:%'
+ OR id LIKE 'book-text:%' OR id LIKE 'WW-BIB-%:catalog' OR id LIKE 'WW-BIB-%:intro'
+ OR id LIKE 'WW-BIB-%:preface' OR id LIKE '#/asset/WW-BIB-%|基本信息|0'
+ OR id LIKE '#/asset/WW-BIB-%|内容简介|0'"""
+
+def artwork(key):
+    return key.startswith(('institution:', 'book-cover:'))
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -121,7 +127,8 @@ def main():
     if last.keys()-(local.keys()|remote.keys()):
         raise RuntimeError('Previously synced records missing from both databases')
     for key in sorted(local.keys()|remote.keys()):
-        a=canonical(local[key]['changes'],uploads) if key in local else None
+        a=local[key]['changes'] if key in local else None
+        if a and artwork(key): a=canonical(a,uploads)
         b=remote[key]['changes'] if key in remote else None
         act=decision(last.get(key),sha(a.encode()) if a else None,sha(b.encode()) if b else None)
         if act=='conflict':
@@ -148,9 +155,9 @@ def main():
             if not dst.exists():
                 with dst.open('xb') as f: f.write(data)
             if local_file(path)!=data: raise ValueError('Local image mismatch '+path)
-    existing=set(pattern.findall(' '.join(r['changes'] for r in remote.values())))
-    downloads=set(pattern.findall(' '.join(expected[k] for k in plan if plan[k]=='pull')))
-    paths=set(pattern.findall(' '.join(expected.values())))
+    existing=set(pattern.findall(' '.join(r['changes'] for k,r in remote.items() if artwork(k))))
+    downloads=set(pattern.findall(' '.join(expected[k] for k in plan if artwork(k) and plan[k]=='pull')))
+    paths=set(pattern.findall(' '.join(v for k,v in expected.items() if artwork(k))))
     with ThreadPoolExecutor(4) as pool: list(pool.map(transfer,sorted(paths)))
     print('Verified images:',len(paths),flush=True)
     for k,act in plan.items():
@@ -161,7 +168,8 @@ def main():
     if current.keys()!=expected.keys() or {r['id']:r['changes'] for r in query(sql)}!=expected:
         raise RuntimeError('Records changed during verification')
     for k,v in expected.items():
-        if public.get(k,{}).get('changes')!=v or canonical(current[k]['changes'],{})!=v:
+        value=current[k]['changes']
+        if public.get(k,{}).get('changes')!=v or (canonical(value,{}) if artwork(k) else value)!=v:
             raise RuntimeError('Verification failed: '+k)
     print('Verified records:',len(expected))
     if opts.verify: return

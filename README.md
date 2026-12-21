@@ -66,7 +66,7 @@ node tools/grant-admin.mjs <账户编号>
 
 ### 正式站发布
 
-在有本地编辑库的工作区运行 `npm run deploy:public`。命令依次执行检查和测试、更新生产表结构、双向同步机构拼图与图书封面、构建并发布 Pages，最后从正式站复核记录和图片。账号、会话和其他编辑类型不参与同步。单独构建仅供预览。
+在有本地编辑库的工作区运行 `npm run deploy:public`。命令依次执行检查和测试、更新生产表结构、双向同步机构拼图、图书封面、书目著录和简介、构建并发布 Pages，最后从正式站复核记录和图片。账号、会话和其他编辑类型不参与同步。单独构建仅供预览。
 
 同步需要 Python 3、`requests`（Python 3.11 以下另装 `toml`）和本机 Wrangler 登录或环境变量 `CLOUDFLARE_API_TOKEN`。多账号时设置 `CLOUDFLARE_ACCOUNT_ID`。运行 `npm run sync:admin-art` 可预览差异，追加 `-- --verify` 可只读核验。
 

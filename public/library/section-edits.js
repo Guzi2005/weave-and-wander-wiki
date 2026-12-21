@@ -2,6 +2,7 @@ import {selectionMenu,toolbar} from './section-toolbar.js';
 import {renderMarkedText,refreshFootnotes} from './section-sources.js';
 import {validMarks} from './section-marks.js';
 import {mountCoverActions} from './book-cover-actions.js';
+import {bookFieldChanges,isBookFields,mountBookFields,readBookFields} from './book-fields.js';
 import {lineIcon} from './line-icons.js';
 import {readPageJSON} from './read-page-json.js';
 import {editScanWidth,setScanWidth} from './toc-column-divider.js';
@@ -16,10 +17,17 @@ function fields(section,heading){
   const walker=document.createTreeWalker(section,NodeFilter.SHOW_TEXT);
   const result=[];
   const metadata=section.matches(metadataSelector);
-  let active=false;
+  // Book headings are intentionally hidden. Start at the visible catalogue values.
+  const book=section.matches('.ap-book-catalog')&&heading?.hidden;
+  let active=!!book;
   for(let node=walker.nextNode();node;node=walker.nextNode()){
     const parent=node.parentElement;
     if(!node.data.trim() || parent.closest(toolsSelector))continue;
+    if(book){
+      const dd=parent.closest('dd');
+      if(!dd||dd.closest('dl')!==section.querySelector(':scope > dl')||parent.closest('a')||
+         dd.previousElementSibling?.textContent.trim()==='档案编号')continue;
+    }
     if(!heading&&!metadata){result.push(node);continue;}
     if(!metadata&&parent.closest(leadSelector)&&!parent.closest('[data-ai-section]'))continue;
     if(metadata){
@@ -67,8 +75,14 @@ export function applySection(section,heading,id){
   const columns=section.matches('.ap-book-contents') && section.querySelector(':scope > .ap-contents-columns:has(> .contents-scans + div)')||null;
   const scanPercent=stored?.scanPercent;
   setScanWidth(columns,scanPercent);
-  const state={nodes,source,values,marks,columns,scanPercent,revision:stored?.revision||0,
-    unmatched:(stored?.changes||[]).filter(([i])=>!accepted.has(i))};
+  const catalog=section.matches('.ap-book-catalog')&&section.closest('.ap-book-overview');
+  let extra;
+  if(catalog){
+    try{extra=readBookFields(stored?.changes||[])}catch{/* Keep malformed rows in the reconciliation list. */}
+  }
+  const state={nodes,source,values,marks,columns,scanPercent,extra,revision:stored?.revision||0,
+    unmatched:(stored?.changes||[]).filter(row=>!accepted.has(row[0])&&!(extra&&isBookFields(row)))};
+  if(extra)state.editBook=mountBookFields(section,state);
   for(const i of accepted)showField(state,i);
   if(accepted.size)notifyRevision(section,state);
   return state;
@@ -93,6 +107,10 @@ function editor(view,section,heading,id,state,editable){
   else (lead||section.matches('.ap-book-catalog')&&heading.matches('h2')?section:heading).append(bar);
   bar.onclick=e=>{e.preventDefault();e.stopPropagation();};
   const pen=action('edit',metadata?'编辑元数据':lead?'编辑标题下的描述':'编辑本节');
+  if(state.editBook){
+    bar.classList.add('book-edit-bar');
+    pen.append('编辑书目');pen.title='编辑书目与简介';pen.setAttribute('aria-label',pen.title);
+  }
   function ready(){
     bar.replaceChildren(pen);
     if(state.unmatched.length){
@@ -111,6 +129,8 @@ function editor(view,section,heading,id,state,editable){
       node.replaceWith(span);return span;
     });
     const save=action('save','保存本节'),cancel=action('cancel','取消编辑');
+    const draft=state.editBook?.();
+    if(draft){save.textContent='保存';cancel.textContent='取消';save.className='book-edit-save';}
     const status=document.createElement('span');status.setAttribute('role','status');
     bar.replaceChildren(save,cancel,status);
     let reconciled=false;
@@ -138,6 +158,7 @@ function editor(view,section,heading,id,state,editable){
       bar.append(review);
     }
     const finish=()=>{
+      draft?.finish();
       tools.dispose();divider?.handle.remove();setScanWidth(state.columns,state.scanPercent);
       inputs.forEach((span,i)=>{span.replaceWith(state.nodes[i]);showField(state,i);});
       ready();refreshFootnotes(view);pen.focus({preventScroll:true});
@@ -147,24 +168,31 @@ function editor(view,section,heading,id,state,editable){
       span.onkeydown=e=>{if(e.key==='Escape'&&!e.isComposing&&!cancel.disabled){e.preventDefault();cancel.click();}};
       span.onclick=e=>{e.preventDefault();e.stopPropagation();};
     }
-    const tools=toolbar(inputs,state,save,cancel,initial,command);
+    const tools=inputs.length?toolbar(inputs,state,save,cancel,initial,command):
+      {values:[],marks:()=>[],dispose(){},menu:bar};
     save.onclick=async()=>{
       const values=tools.values,marks=tools.marks(),scanPercent=divider?.percent;
-      if(!reconciled&&scanPercent===state.scanPercent&&values.every((v,i)=>v===state.values[i])&&JSON.stringify(marks)===JSON.stringify(state.marks))return finish();
+      let extra;
+      try{extra=draft?.read()}catch(e){status.textContent=e.message;return;}
+      if(!reconciled&&JSON.stringify(extra)===JSON.stringify(state.extra)&&scanPercent===state.scanPercent&&values.every((v,i)=>v===state.values[i])&&JSON.stringify(marks)===JSON.stringify(state.marks))return finish();
       if(state.unmatched.length&&!reconciled){status.textContent='请先核对旧修改';return;}
       save.disabled=cancel.disabled=true;tools.menu.inert=true;
+      draft?.lock(true);
       if(divider)divider.handle.disabled=true;
       inputs.forEach(s=>s.contentEditable='false');
       try{
         const changes=values.flatMap((v,i)=>v===state.source[i]&&!marks.some(m=>m.i===i)?[]:[[i,state.source[i],v]]);
+        if(extra)changes.push(...bookFieldChanges(extra));
         const payload={id,revision:state.revision,changes,scanPercent,marks:marks.length?marks:undefined};
         const res=await fetch('/api/admin/section-edits',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
         if(!res.ok)throw Error(res.status===409?'小节已有新版，请复制修改后刷新':'保存失败，请重试');
         const {revision}=await res.json();
+        if(extra)state.extra=extra;
         edits.set(id,{revision,changes,scanPercent,marks});Object.assign(state,{revision,scanPercent,values,marks,unmatched:[]});
         finish();
         notifyRevision(section,state);
       }catch(e){
+        draft?.lock(false);
         if(divider)divider.handle.disabled=false;
         status.textContent=e.message;save.disabled=cancel.disabled=false;tools.menu.inert=false;
         inputs.forEach(s=>s.contentEditable='plaintext-only');
@@ -218,6 +246,7 @@ export async function mountSectionEdits(view,canEdit){
     }
     const counts=new Map();
     for(const heading of view.querySelectorAll(headings)){
+      if(heading.closest('.book-added-intro'))continue;
       const section=heading.parentElement.closest(owner);
       const name=heading.dataset.editKey||heading.textContent.trim();
       const base=route+'|'+name;
@@ -225,9 +254,16 @@ export async function mountSectionEdits(view,canEdit){
       if(mounted.has(heading)||heading.closest('aside,nav,form,dialog,.wiki-related,.ethnic-research,[data-generated-notes]'))continue;
       mounted.add(heading);heading.dataset.editKey=name;
       const primary=section.querySelector(':scope > h2,:scope > summary');
-      const id=(primary===heading && section.dataset.aiSection)||base+'|'+index;
+      let id=(primary===heading && section.dataset.aiSection)||base+'|'+index;
+      if(primary===heading&&!section.dataset.aiSection&&!edits.has(id)&&section.matches('.ap-book-catalog,.ap-book-introduction')){
+        const book=section.closest('.ap-book-overview')||section.parentElement.querySelector(':scope > .ap-book-overview');
+        if(book){
+          const part=section.matches('.ap-book-catalog')?'catalog':name==='内容简介'?'intro':'preface';
+          id='book-text:'+book.dataset.bookId+':'+part;
+        }
+      }
       const state=applySection(section,heading,id);
-      if(canEdit && state.nodes.length)editor(view,section,heading,id,state,editable);
+      if(canEdit && (state.nodes.length||state.editBook))editor(view,section,heading,id,state,editable);
       changed=true;
     }
     if(changed)refreshFootnotes(view);
