@@ -239,7 +239,7 @@ async function serveStatic(req, res, pathname) {
       'X-Content-Type-Options': 'nosniff',
     // Embedded GLB textures use object URLs: ImageBitmapLoader fetches them,
     // while TextureLoader's browser fallback displays them as images.
-    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:"+(rel==='/index.html'?" https://www.knotplot.com/deco/t0/":"")+"; style-src 'self'"+((pathname.startsWith('/experience/papercut/') || rel === '/experience/palettemaker/original/index.html' || rel === '/experience/irisloom/studio/index.html' || rel === '/library/error.html')?" 'unsafe-inline'":"")+"; script-src 'self'"+(['/library/subject-worker.js','/experience/palm/index.html','/experience/beads/try-on/index.html','/experience/aigala/try-on/index.html'].includes(rel) ? " 'wasm-unsafe-eval'" : "")+"; connect-src 'self' blob:; media-src 'self' blob:",
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:"+(rel==='/index.html'?" https://www.knotplot.com/deco/t0/ https://ich.unesco.org/img/photo/thumb/":"")+"; style-src 'self'"+((pathname.startsWith('/experience/papercut/') || rel === '/experience/palettemaker/original/index.html' || rel === '/experience/irisloom/studio/index.html' || rel === '/library/error.html')?" 'unsafe-inline'":"")+"; script-src 'self'"+(['/library/subject-worker.js','/experience/palm/index.html','/experience/beads/try-on/index.html','/experience/aigala/try-on/index.html'].includes(rel) ? " 'wasm-unsafe-eval'" : "")+"; connect-src 'self' blob:; media-src 'self' blob:",
     };
     // 与线上 _headers 一致：识别模型与 three 走长期缓存，二次进入不再重新下载。
     if (rel.startsWith('/vendor/')) headers['Cache-Control'] = 'public, max-age=31536000, immutable';

@@ -9,7 +9,7 @@ import {applyStampPictures} from '../stamps/pictures.js';
 import {stampKeywords,stampLinksFor} from '../stamps/heritage.js';
 import {mountPhotoGallery} from './photo-gallery.js';
 import {loadHeritageCatalog} from './catalog-loader.js';
-import {relationHref} from '../relation-entry.js';
+import {mountRelationEntry} from '../relation-entry.js';
 import {SDGS,SDG_INDEX,SDG_SOURCE,sdgNumber,sdgEntries,sdgTile} from './sdg.js';
 import {CHINA_INDEX,CHINA_CATALOG_TITLE,renderChinaHeritage} from './china-pages.js';
 import {pageNavigation} from './page-navigation.js';
@@ -428,8 +428,8 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
   else if(selected && kind==='element')element(selected);
   else if(selected)entity(selected,kind);
   else {heading('未找到非遗词条');page.append(link(root,'浏览技艺与目录'));}
-  if(selected)page.append(link(relationHref(itemHref(kind,selected.id)),'展开该词条的关系图 →'));
   view.replaceChildren(page);
+  if(selected)mountRelationEntry(page,itemHref(kind,selected.id));
   window.scrollTo({top:0,behavior:'instant'});
   if(gallery)void mountPhotoGallery(gallery,selected,el,params.get('photo'));
 }

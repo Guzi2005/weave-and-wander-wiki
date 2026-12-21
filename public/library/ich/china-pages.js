@@ -3,7 +3,7 @@ import {culturalGroups} from '../cultural-groups.js';
 import {breadcrumb} from '../breadcrumb.js';
 import {pageNavigation} from './page-navigation.js';
 import {loadChinaCatalog} from './china-catalog-loader.js';
-import {relationHref} from '../relation-entry.js';
+import {mountRelationEntry} from '../relation-entry.js';
 
 export const CHINA_INDEX='#/research/techniques/catalog/china';
 export const CHINA_CATALOG_TITLE='国家级非物质文化遗产代表性项目名录';
@@ -65,7 +65,6 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
       el('footer',{},[external(row.ethnicSource,'西宁市湟中区人民政府《湟中堆绣——寺院艺术成商品》')])
     ]));
     else if(row.ethnicSource)page.append(el('p',{},[external(row.ethnicSource,'民族归属参考 ↗')]));
-    page.append(el('p',{},[link(relationHref(detailHref(row.id)),'展开该词条的关系图 →')]));
   }else if(parts[3]!=='china'){
     page.append(el('section',{},[el('h2',{text:'简介'}),...introduction.map(text=>el('p',{class:'ich-summary',text}))]));
     const form=el('form',{class:'ich-filter',role:'search','aria-label':'筛选中国服饰相关非遗'});
@@ -118,5 +117,6 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
   ]));
   view.replaceChildren(page);
   joinBookmarks(page);
+  if(selected)mountRelationEntry(page,detailHref(selected.id));
   window.scrollTo({top:0,behavior:'instant'});
 }

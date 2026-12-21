@@ -11,11 +11,19 @@ export async function mountPhotoGallery(container,entry,el,photoId){
     if(!container.isConnected || !photos.length)return;
     let main=el('img',{class:'ich-main-photo',decoding:'async'});
     const expand=el('button',{class:'ap-expand',type:'button','aria-label':'全屏查看图片',text:'⛶'});
-    const stage=el('div',{class:'ap-stage ich-photo-stage'},[main,expand]);
+    const flank=(step,label)=>{
+      const image=el('img',{alt:'',decoding:'async'});
+      const button=el('button',{class:'ich-neighbor',type:'button','aria-label':label},[image]);
+      button.onclick=()=>select((current+step+photos.length)%photos.length,true);
+      return {button,image};
+    };
+    const left=flank(-1,'查看前一张'),right=flank(1,'查看后一张');
+    const stage=el('div',{class:'ap-stage ich-photo-stage'},[left.button,main,right.button,expand]);
+    const local=photo=>base+'images/'+photo.id+'.webp';
     const rail=el('div',{class:'ap-thumbnails',role:'group','aria-label':'选择照片'});
     const counter=el('span',{'aria-live':'polite'});
     const credit=el('span',{class:'ich-photo-credit'});
-    const original=el('a',{text:'UNESCO 原图 ↗',target:'_blank',rel:'noopener noreferrer'});
+    const original=el('a',{text:'UNESCO 照片页 ↗',target:'_blank',rel:'noopener noreferrer'});
     const previous=el('button',{type:'button','aria-label':'上一张照片',text:'←'});
     const next=el('button',{type:'button','aria-label':'下一张照片',text:'→'});
     let current=0,revision=0,lightboxImage=null;
@@ -23,12 +31,17 @@ export async function mountPhotoGallery(container,entry,el,photoId){
       current=index;
       const photo=photos[index];
       const selected=++revision;
-      main.src=base+'images/'+photo.id+'.webp';
+      main.src=local(photo);
+      left.button.hidden=photos.length<3;
+      right.button.hidden=photos.length<2;
+      if(!left.button.hidden)left.image.src=local(photos[(index+photos.length-1)%photos.length]);
+      if(!right.button.hidden)right.image.src=local(photos[(index+1)%photos.length]);
       const full=new Image();
       full.decoding='async';
       full.referrerPolicy='no-referrer';
       full.onload=()=>{
         if(revision!==selected||!container.isConnected)return;
+        if(main.naturalWidth>=full.naturalWidth)return;
         full.className=main.className;
         full.alt=main.alt;
         full.onload=null;
@@ -36,6 +49,7 @@ export async function mountPhotoGallery(container,entry,el,photoId){
         main=full;
         if(lightboxImage)lightboxImage.src=full.src;
       };
+      full.fetchPriority='high';
       full.src='https://ich.unesco.org/img/photo/thumb/'+encodeURIComponent(photo.id)+'-'+(photo.officialSize||'HUG')+'.webp';
       main.alt=entry.titleZh+' · 照片 '+(index+1);
       credit.textContent=photo.credit;
@@ -94,6 +108,7 @@ export async function mountPhotoGallery(container,entry,el,photoId){
         dialog.remove();
       };
     };
+    stage.addEventListener('click',event=>{if(event.target===main)expand.click();});
     const requested=photos.findIndex(photo=>photo.id===photoId);
     select(Math.max(0,requested));
     container.replaceChildren(
