@@ -143,7 +143,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       const unit=compactKinds.has(displayKind(n))?parseFloat(n.word.style.fontSize)/10:1/lastScale;
       // The right tab is outside the label's width and wrapping limit.
       // Reserve its footprint while keeping the label on the node anchor.
-      n.tabWidth=!n.region&&n!==root&&n.expandable?parseFloat(getComputedStyle(n.word,'::after').width)||0:0;
+      n.tabWidth=!n.region&&(n!==root||n.manualShelf)&&n.expandable?parseFloat(getComputedStyle(n.word,'::after').width)||0:0;
       n.textWidth=Math.max(n.word.offsetWidth,n.land?.clientWidth||0)+n.tabWidth+(n.region&&n.expandable?13*unit:0);
       n.textHeight=Math.max(n.word.offsetHeight,n.land?.clientHeight||0);
       if(n.land){
@@ -431,7 +431,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       b.dataset.href=n.href;
     }
     previousButtons.delete(n.href);
-    if(n!==root&&n.expandable)b.setAttribute('aria-expanded',String(!n.partial&&n.children.some(c=>!c.connector)));
+    if((n!==root||n.manualShelf)&&n.expandable)b.setAttribute('aria-expanded',String(!n.partial&&n.children.some(c=>!c.connector)));
     else b.removeAttribute('aria-expanded');
     n.b=b;n.px=n.x;n.py=n.y;n.mag=1;
     if(transition){
@@ -517,7 +517,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     b.onpointerleave=()=>focus(pinned||null);
     b.onfocus=()=>{if(b.matches(':focus-visible'))focus(n)};
     b.onblur=()=>focus(pinned||null);
-    b.onclick=()=>{if(n!==root&&n.expandable&&toggle(n))return;pinned=pinned===n?null:n;choose(pinned||root);focus(pinned)};
+    b.onclick=()=>{if((n!==root||n.manualShelf)&&n.expandable&&toggle(n))return;pinned=pinned===n?null:n;choose(pinned||root);focus(pinned)};
     if(!n.expandable)b.ondblclick=()=>center(n);
 
   }

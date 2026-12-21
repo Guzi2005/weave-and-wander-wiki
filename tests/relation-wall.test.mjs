@@ -729,7 +729,18 @@ test('图书与文献在条目、中心和全站目录一次展开所有书目�
   const fromBook=(depth,open)=>neighborhood(graph,books[0].href,{...options,depth,branches:open===undefined?new Map():new Map([[shelf,open]])});
   assert.equal(fromBook(2,false).nodes.length,2);
   const index=overviewGraph(graph);
-  for(const model of [fromBook(2),fromBook(1,true),fromBook(2,true),neighborhood(graph,shelf,options),neighborhood(index,tab,options)]){
+  assert.equal(fromBook(5).nodes.length,2);
+  const opened=[fromBook(1,true),fromBook(2,true)];
+  for(const [network,href] of [[graph,shelf],[index,tab]]){
+    const draw=open=>neighborhood(network,href,{...options,depth:4,branches:open===undefined?new Map():new Map([[href,open]])});
+    assert.equal(draw().nodes.length,1);
+    assert.equal(draw().root.expandable,true);
+    assert.equal(draw(false).nodes.length,1);
+    opened.push(draw(true));
+  }
+  const research=neighborhood(index,'#/relations?group=nav-research',{depth:4});
+  assert.equal(research.nodes.find(n=>n.href===tab).children.length,0);
+  for(const model of opened){
     const ids=model.nodes.filter(n=>n.kind==='book').map(n=>n.href);
     assert.equal(ids.length,books.length);
     assert.deepEqual(new Set(ids),new Set(books.map(b=>b.href)));
