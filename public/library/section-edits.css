@@ -2,8 +2,8 @@
 [data-section-tools=""] button{display:inline-grid;place-items:center;width:26px;height:26px;padding:4px;border:0;background:transparent;color:inherit;cursor:pointer}
 [data-section-tools=""] button:hover,[data-section-tools=""] button:focus-visible{background:var(--mint)}
 [data-section-tools=""] svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.section-edit-field{white-space:pre-wrap;box-shadow:inset 0 -1px var(--line)}
-.section-edit-field:focus{outline:1px solid var(--sage);outline-offset:2px}
+.section-edit-field{white-space:pre-wrap}
+.section-edit-field:focus{outline:none}
 .ap-book-catalog > h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0}
 .ap-book-catalog > [data-section-tools=""],dl[aria-label="元数据"] + [data-section-tools=""]{display:flex;justify-content:flex-end;margin:.25rem .2rem .1rem auto;width:fit-content;max-width:100%}
 
@@ -68,41 +68,31 @@
 .ap-book-catalog .book-edit-bar .book-edit-save,.book-field-actions button:hover{background:var(--sage);color:white}
 .book-added-field,.book-added-intro p{white-space:pre-wrap;overflow-wrap:anywhere}
 dd.book-added-field:has(textarea){display:flex;align-items:start;gap:.3rem}
-.book-added-field :is(input,textarea),.book-added-intro textarea{
+.book-added-field :is(input,textarea){
   display:block;font:inherit;color:inherit;line-height:inherit;min-width:0;width:100%;
-  padding:.2em .3em;background:color-mix(in srgb,var(--sage) 6%,transparent);
-  border:0;border-radius:3px;box-sizing:border-box;resize:vertical;field-sizing:content
+  padding:0;background:transparent;
+  border:0;border-radius:0;box-sizing:border-box;resize:none;field-sizing:content
 }
 .book-added-field textarea{min-height:2em}
-.book-added-intro textarea{min-height:7em}
-.book-added-field :focus-visible,.book-added-intro textarea:focus{outline:1px solid var(--sage);outline-offset:1px}
+
+.book-added-field :is(input,textarea):focus{outline:none;box-shadow:0 1px var(--sage)}
 .book-added-intro[hidden],.book-field-actions button[hidden]{display:none}
 .book-added-field button{flex:none;font-size:1.1rem;padding:.1em .4em}
-
-dialog.wiki-sheet{
-  width:min(46rem,94vw);max-width:none;max-height:92dvh;padding:0;
-  border:1px solid var(--line);color:var(--ink);background:var(--paper,#fcfbf5);
-  box-shadow:0 18px 70px #12293230;border-radius:.65rem;
-}
-.wiki-sheet::backdrop{background:#112b3445;backdrop-filter:blur(3px)}
-.wiki-sheet header,.wiki-sheet footer{display:flex;align-items:center;gap:.65rem;padding:.85rem 1.25rem;font:1rem var(--sans)}
-.wiki-sheet header strong,.wiki-sheet output{flex:1;min-width:0;overflow-wrap:anywhere}
-.wiki-sheet small,.wiki-sheet output{font: .88rem/1.55 var(--sans);color:var(--sage)}
-.wiki-sheet small{display:block;margin:0 1.25rem .7rem}
-dialog.wiki-sheet textarea{
-  display:block;width:100%;height:min(54dvh,32rem);box-sizing:border-box;resize:vertical;
-  padding:1rem 1.25rem;border:0;border-block:1px solid var(--line);border-radius:0;
-  background:#ffffff70;color:inherit;outline:none;font:1.05rem/1.95 var(--serif,serif);
-  tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere;caret-color:var(--sage);
-}
-dialog.wiki-sheet textarea:focus{border-color:var(--sage)}
-.wiki-sheet button{border:none;background:none;color:var(--sage);font:500 .94rem var(--sans);padding:.48rem .75rem;border-radius:5px;cursor:pointer}
-.wiki-sheet button:hover{background:var(--mint)}
-.wiki-sheet button:disabled{opacity:.5;cursor:default}
-.wiki-sheet [data-save]{background:var(--sage);color:white;padding-inline:1.3rem}
-.wiki-sheet [data-save]:hover{background:var(--ink)}
-@media(max-width:540px){
-  .wiki-sheet header,.wiki-sheet footer{padding:.6rem .8rem;gap:.3rem}
-  .wiki-sheet small{margin:0 .8rem .6rem}
-  dialog.wiki-sheet textarea{padding:.8rem;height:47dvh}
-}
+.section-blocks:not([contenteditable]){display:contents}
+.section-blocks{white-space:pre-wrap;overflow-wrap:anywhere}
+.section-blocks[contenteditable]{display:flow-root;position:relative;outline:none;caret-color:var(--sage)}
+.section-blocks[contenteditable]:focus-within::before{content:"";position:absolute;inset:.35em auto .35em -.65rem;width:2px;background:var(--sage);opacity:.45}
+.section-blocks :is(h1,h2,h3,h4,h5,h6){font-family:var(--serif,serif);line-height:1.4;margin:1em 0 .45em;color:var(--ink)}
+.section-blocks h1{font-size:1.85em}
+.section-blocks h2{font-size:1.55em}
+.section-blocks h3{font-size:1.3em}
+.section-blocks h4{font-size:1.15em}
+.section-blocks h5{font-size:1.05em}
+.section-blocks h6{font-size:1em}
+.book-added-intro .section-blocks[contenteditable] p:only-child:has(>br:only-child)::before{content:"填写简介";color:var(--muted);position:absolute;pointer-events:none}
+.section-edit-field[data-fact]:only-child{display:block;min-width:0}
+.section-toolbar select{border:0;border-right:1px solid var(--line);padding:4px .35em;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.section-toolbar button[aria-pressed=true],.section-toolbar button:hover{background:var(--mint);color:var(--sage)}
+.section-toolbar,.section-toolbar button,.book-field-actions button,.ap-book-catalog .book-edit-bar button{border-radius:0}
+.book-added-field:focus-within,.section-edit-field[data-fact]:focus{color:var(--ink)}
+dl dd:has(.section-edit-field:focus){box-shadow:0 1px var(--sage)}

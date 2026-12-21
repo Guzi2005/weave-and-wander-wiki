@@ -1,3 +1,4 @@
+import {blockOffset,blockPoint,blockText,levels,paintBlocks} from './section-blocks.js';
 import {moveMarks,toggleMark} from './section-marks.js';
 import {editSource,renderMarkedText} from './section-sources.js';
 
@@ -27,16 +28,21 @@ export function rangesFor(nodes,range=selected()){
     }
     function offset(container,at,fallback){
       if(!node.contains(container))return fallback;
+      if(node.classList?.contains('section-blocks'))return blockOffset(node,container,at);
       const r=new Range();r.selectNodeContents(node);r.setEnd(container,at);
       return length(r);
     }
     const start=offset(range.startContainer,range.startOffset,0);
     const full=new Range();full.selectNodeContents(node);
-    const end=offset(range.endContainer,range.endOffset,length(full));
+    const end=offset(range.endContainer,range.endOffset,node.classList?.contains('section-blocks')?blockText(node).length:length(full));
     return end>start||range.collapsed?[{i,start,end}]:[];
   });
 }
 function point(host,offset){
+  if(host.classList?.contains('section-blocks')){
+    const [child,at]=blockPoint(host,offset);
+    return child===host||child.nodeType===3?[child,at]:point(child,at);
+  }
   const walker=document.createTreeWalker(host,NodeFilter.SHOW_TEXT);
   for(let n=walker.nextNode();n;n=walker.nextNode()){
     if(offset<=n.length)return [n,offset];
@@ -74,7 +80,7 @@ export function selectionMenu(view,editable){
     if(!range||range.collapsed||!range.toString().trim()||!view.contains(range.commonAncestorContainer))return;
     const el=range.startContainer.parentElement;
     if(el?.closest('.section-edit-field,[data-section-tools],nav,aside,form,dialog'))return;
-    const item=editable.get(range.startContainer)||editable.get(el?.closest('.section-value'));
+    const item=editable.get(range.startContainer)||editable.get(el?.closest('.section-value,.section-blocks'));
     if(!item)return;
     ranges=rangesFor(item.state.nodes,range);
     if(!ranges.length||!item.state.nodes.some(n=>n.contains(range.endContainer)))return;
@@ -87,14 +93,19 @@ export function selectionMenu(view,editable){
 }
 
 export function toolbar(inputs,state,save,cancel,initial,command){
-  const values=inputs.map(input=>input.textContent);
+  const read=el=>el.matches('.section-blocks')?blockText(el):el.textContent;
+  const values=inputs.map(read);
   let marks=state.marks.slice(),ranges=initial||[],dialog;
   const abort=new AbortController(),opts={signal:abort.signal};
   const menu=document.createElement('div');
   menu.className='section-toolbar';
   menu.setAttribute('role','toolbar');menu.setAttribute('aria-label','正文排版');
   const isBody=i=>!inputs[i].closest('h2,h3,h4,summary');
-  const paint=i=>renderMarkedText(inputs[i],values[i],marks.filter(m=>m.i===i),true);
+  const paint=i=>{
+    const el=inputs[i],local=marks.filter(m=>m.i===i);
+    if(el.matches('.section-blocks'))paintBlocks(el,values[i],levels(el),local,true);
+    else renderMarkedText(el,values[i],local,true);
+  };
   const sourceAt=()=>marks.find(m=>m.kind==='citation'&&ranges.some(r=>m.i===r.i&&r.start<m.end&&r.end>m.start));
   function selection(){
     if(dialog||!menu.isConnected||!inputs[0]?.isConnected)return;
@@ -102,7 +113,10 @@ export function toolbar(inputs,state,save,cancel,initial,command){
     if(!next.length){if(!menu.contains(document.activeElement))menu.hidden=true;return;}
     ranges=next;
     const hasText=next.some(r=>r.end>r.start),body=next.every(r=>isBody(r.i));
-    menu.hidden=false;
+    menu.hidden=!hasText;
+    if(!hasText)return;
+    heading.hidden=next.length!==1||!inputs[next[0].i].matches('.section-blocks');
+    if(!heading.hidden)heading.value=range.startContainer.parentElement?.closest('h1,h2,h3,h4,h5,h6')?.localName||'p';
     for(const b of menu.querySelectorAll('[data-mark]')){
       b.disabled=!hasText||!body;
       b.setAttribute('aria-pressed',String(marks.some(m=>m.kind===b.dataset.mark&&next.some(r=>m.i===r.i&&m.start<=r.start&&m.end>=r.end))));
@@ -110,7 +124,12 @@ export function toolbar(inputs,state,save,cancel,initial,command){
     source.disabled=!hasText||!body;
     source.textContent=sourceAt()?'改来源':'＋ 来源';
     const rect=range.getBoundingClientRect();
-    position(menu,rect.height?rect:inputs[next[0].i].getBoundingClientRect());
+    const target=rect.height?rect:inputs[next[0].i].getBoundingClientRect();
+    position(menu,target);
+    const box=menu.getBoundingClientRect(),controls=save.parentElement.getBoundingClientRect();
+    if(box.top<controls.bottom&&box.bottom>controls.top&&box.left<controls.right&&box.right>controls.left){
+      menu.style.top=Math.min(innerHeight-box.height-5,target.bottom+9)+'px';
+    }
   }
   function draw(){
     for(const {i} of ranges)paint(i);
@@ -168,26 +187,37 @@ export function toolbar(inputs,state,save,cancel,initial,command){
     const b=action(name,text,()=>format(kind));b.dataset.mark=kind;menu.append(b);
   }
   const source=action('标注或修改信息源','＋ 来源',cite);
+  const heading=document.createElement('select');
+  heading.setAttribute('aria-label','段落样式');
+  for(let i=0;i<=6;i++)heading.add(new Option(i?'标题 '+i:'正文',i?'h'+i:'p'));
+  heading.onchange=()=>{
+    const tag=heading.value;
+    restore(inputs,ranges);
+    document.execCommand('formatBlock',false,tag);
+  };
+  menu.append(heading);
   menu.append(action('增加缩进','→|',()=>indent(false)),action('减少缩进','|←',()=>indent(true)),
     action('换行','↵',()=>replace('\n')),source,action('保存本节','✓',()=>save.click()),action('取消编辑','×',()=>cancel.click()));
   document.body.append(menu);
   for(const [i,span] of inputs.entries()){
     paint(i);
-    span.addEventListener('input',()=>update(i,span.textContent),opts);
+    span.addEventListener('input',()=>update(i,read(span)),opts);
     span.addEventListener('beforeinput',e=>{
+      if(span.matches('.section-blocks'))return;
       if(e.inputType==='insertLineBreak'||e.inputType==='insertParagraph'){
         e.preventDefault();selection();replace(e.inputType==='insertParagraph'?'\n\n':'\n');
       }
     },opts);
     span.addEventListener('keydown',e=>{
       if(e.isComposing)return;
-      if(e.key==='Tab'){e.preventDefault();selection();indent(e.shiftKey);}
-      if((e.metaKey||e.ctrlKey)&&['b','i','Enter'].includes(e.key)){
+      if(e.key==='Tab'&&!span.hasAttribute('data-fact')){e.preventDefault();selection();indent(e.shiftKey);}
+      if((e.metaKey||e.ctrlKey)&&['b','i','Enter','s'].includes(e.key)){
         e.preventDefault();selection();
-        if(e.key==='Enter')save.click();else format(e.key==='b'?'bold':'italic');
+        if(e.key==='Enter'||e.key==='s')save.click();else format(e.key==='b'?'bold':'italic');
       }
     },opts);
     span.addEventListener('paste',e=>{
+      if(span.matches('.section-blocks'))return;
       e.preventDefault();selection();replace(e.clipboardData.getData('text/plain').replace(/\r\n?/g,'\n'));
     },opts);
   }

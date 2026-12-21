@@ -1,3 +1,5 @@
+import {paintBlocks,enableBlocks,blockText,levels} from './section-blocks.js';
+import {parseSheet,checkNumber} from './section-sheet.js';
 // Keep additions outside the numbered source text nodes so annotations retain their offsets.
 const slot=1000000, key='book-fields-v1';
 export const isBookFields=([index,label])=>index===slot&&label===key;
@@ -8,8 +10,8 @@ export function readBookFields(changes){
   if(typeof data.intro!=='string'||!Array.isArray(data.rows)||!data.rows.every(r=>Array.isArray(r)&&r.length===2&&r.every(v=>typeof v==='string')))throw Error('无效的书目补充记录');
   return data;
 }
-export function bookFieldChanges({rows,intro}){
-  return rows.length||intro?[[slot,key,JSON.stringify({rows,intro})]]:[];
+export function bookFieldChanges({rows,intro,outline}){
+  return rows.length||intro?[[slot,key,JSON.stringify({rows,intro,outline})]]:[];
 }
 function node(tag,text){
   const el=document.createElement(tag);
@@ -54,13 +56,21 @@ export function mountBookFields(section,state){
     }
     if(state.extra.intro){
       intro.hidden=false;
-      intro.append(node('h2',existing?'补充简介':'内容简介'),node('p',state.extra.intro));
+      const content=node('div');
+      content.className='section-blocks';
+      paintBlocks(content,state.extra.intro,state.extra.outline);
+      intro.append(node('h2',existing?'补充简介':'内容简介'),content);
     }
   }
-  state.renderBook=render;
+
   render();
-  return function edit(){
+  return function edit(save,cancel){
     clear();
+    function shortcut(e){
+      if(e.isComposing)return;
+      if(e.key==='Escape'){e.preventDefault();cancel.click();}
+      if((e.ctrlKey||e.metaKey)&&['s','Enter'].includes(e.key)){e.preventDefault();save.click();}
+    }
     const actions=node('div');actions.className='book-field-actions';
     section.append(actions);
     function add(label='',text=''){
@@ -70,19 +80,40 @@ export function mountBookFields(section,state){
       value.placeholder='填写内容';value.setAttribute('aria-label','栏位内容');value.rows=1;value.value=text;
       const del=button('×',()=>remove(row));del.setAttribute('aria-label','删除栏位');
       row.term.append(name);row.value.append(value,del);
+      name.onkeydown=e=>{
+        if(e.key==='Enter'&&!e.isComposing&&!e.ctrlKey&&!e.metaKey){e.preventDefault();value.focus();}
+        else shortcut(e);
+      };
+      value.onkeydown=shortcut;
+      const hint=()=>{value.title=checkNumber(name.value.trim(),value.value);};
+      name.oninput=value.oninput=hint;
+      name.onpaste=e=>{
+        const text=e.clipboardData.getData('text/plain');
+        if(name.value||value.value||!/[：:\t]/.test(text))return;
+        let parsed;
+        try{parsed=parseSheet(text,[],true)}catch{return;}
+        if(!parsed.rows.length||parsed.intro)return;
+        e.preventDefault();
+        [name.value,value.value]=parsed.rows.shift();
+        for(const [k,v] of parsed.rows)add(k,v);
+        hint();value.focus();
+      };
       return name;
     }
     for(const row of state.extra.rows)add(...row);
-    const area=node('textarea');
-    area.placeholder='填写内容简介，可分段';area.setAttribute('aria-label','内容简介');
-    area.rows=4;area.value=state.extra.intro;
+    const area=node('div');
+    area.className='section-blocks section-edit-field';
+    paintBlocks(area,state.extra.intro,state.extra.outline);
+    enableBlocks(area);
+    area.onkeydown=shortcut;
+    area.setAttribute('aria-label','内容简介');
     const show=()=>{
       intro.hidden=false;addIntro.hidden=true;
       intro.append(node('h2',existing?'补充简介':'内容简介'),area);
     };
     const addIntro=button(existing?'＋ 补充简介':'＋ 添加简介',()=>{show();area.focus()});
     actions.append(button('＋ 新增栏位',()=>add().focus()),addIntro);
-    if(area.value)show();
+    if(state.extra.intro)show();
     return {
       read(){
         const rows=[];
@@ -94,7 +125,8 @@ export function mountBookFields(section,state){
           if(missing!==-1){fields[missing].focus();throw Error('请补全栏名和内容');}
           rows.push(values);
         }
-        return {rows,intro:area.value.trim()};
+        const outline=levels(area);
+        return {rows,intro:blockText(area),...(outline.some(Boolean)&&{outline})};
       },
       lock(flag){
         actions.inert=intro.inert=flag;
