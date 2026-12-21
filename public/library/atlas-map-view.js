@@ -129,6 +129,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   settings.append(toggle,panel);
   document.addEventListener('pointerdown',event=>{
     if(!settings.contains(event.target))settings.open=false;
+    if(palettePreview&&!scope.contains(event.target))scope.querySelector('.av-places')?.removeAttribute('open');
   },options);
   settings.addEventListener('keydown',event=>{
     if(event.key==='Escape'){settings.open=false;toggle.focus();}
@@ -264,7 +265,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     const link=(text,href)=>{
       const a=document.createElement('a');a.textContent=text+'词条';a.href=href;scope.append(a);
     };
-    const showGreg=id=>button(scope,gregLabel,'查看'+gregLabel,()=>chooseCountry(id,false,'distribution'));
+    const showGreg=(id,parent=scope)=>button(parent,gregLabel,'查看'+gregLabel,()=>chooseCountry(id,false,'distribution'));
     const mixedLegend=()=>{
       if(!selected?.dataset.groups?.includes(' '))return;
       const legend=document.createElement('div');legend.className='av-region-legend';
@@ -284,9 +285,23 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
         button(scope,'‹ 世界地图','返回世界地图',()=>chooseCountry(''));
         link(selected.dataset.name,'#/region/'+selected.dataset.region);
       }else{
-        const title=document.createElement('span');title.textContent='世界地图';scope.append(title);
-        showGreg('');
-        for(const [id,name] of Object.entries(names))button(scope,name,'聚焦'+name,()=>chooseCountry(id));
+        let places=scope;
+        if(palettePreview){
+          const menu=document.createElement('details');
+          menu.className='av-places';
+          const summary=document.createElement('summary');
+          summary.textContent='世界地图';
+          places=document.createElement('div');
+          menu.append(summary,places);
+          menu.onkeydown=e=>{
+            if(e.key==='Escape'){menu.open=false;summary.focus();}
+          };
+          scope.append(menu);
+        }else{
+          const title=document.createElement('span');title.textContent='世界地图';scope.append(title);
+        }
+        showGreg('',places);
+        for(const [id,name] of Object.entries(names))button(places,name,'聚焦'+name,()=>chooseCountry(id));
       }
       return;
     }

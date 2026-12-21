@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ceramic,initial,normalize,defaults,publishDefault,loadDefault} from '../public/library/atlas-style.js';
-import {currentStyle,atlasInks,neutral,adjustedInk,setPalette,tint,divisionTint,relatedColor,focusScore,overviewColor} from '../public/library/atlas-colors.js';
+import {paletteRows,currentStyle,atlasInks,neutral,adjustedInk,setPalette,tint,divisionTint,relatedColor,focusScore,overviewColor} from '../public/library/atlas-colors.js';
 import {chinaChildren} from '../public/library/china-prefectures.js';
 import {readFile} from 'node:fs/promises';
 import {PALETTE} from '../public/library/ethno-regions.js';
@@ -31,6 +31,18 @@ test('狭长地区的文字顺着斜向延伸，窄至不足排字时隐藏',()=
   const strip=(x,y)=>x>0&&x<150&&y>0&&y<95&&Math.abs(y-.625*x)<15;
   assert.equal(findLabelBand(150,95,strip,55).degrees,32);
   assert.equal(findLabelBand(150,10,(x,y)=>y>0&&y<10,36),null);
+});
+
+test('调色台方卡按实际分区色排列，任意色数不遗漏、不改变当前地图',()=>{
+  const before=divisionTint('',0);
+  for(const count of [6,7,8,11,19,32]){
+    const plan=normalize(initial);
+    for(let i=6;i<count;i++)plan.inks['extra'+(i-5)]='#12ab'+i.toString(16).padStart(2,'0');
+    const rows=paletteRows(plan),widths=rows.map(row=>row.length);
+    assert.ok(Math.max(...widths)-Math.min(...widths)<=1);
+    assert.deepEqual(rows.flat(),Object.values(plan.inks).map(ink=>adjustedInk(ink,plan.tune)));
+  }
+  assert.deepEqual(divisionTint('',0),before);
 });
 
 test('海水颜色独立保存，旧方案及无效色值恢复原渐变',()=>{

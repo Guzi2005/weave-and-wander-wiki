@@ -42,6 +42,13 @@ export function adjustedInk(ink,{warmth,saturation,light,hue}){
     return Math.round(Math.max(0,Math.min(255,shifted))).toString(16).padStart(2,'0');
   }).join('');
 }
+// Keep every swatch in order and balance the rows for non-square palettes.
+export function paletteRows({inks,tune}){
+  const colors=Object.values(inks).map(ink=>adjustedInk(ink,tune));
+  const count=Math.round(Math.sqrt(colors.length));
+  return Array.from({length:count},(_,i)=>colors.splice(0,Math.ceil(colors.length/(count-i))));
+}
+
 let active={},spread;
 export let currentStyle;
 export function setPalette({inks,tune,sea=null,lines=initial.lines,labels=initial.labels}){

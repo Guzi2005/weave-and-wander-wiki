@@ -2,9 +2,10 @@
 /* 节点样式参数轴统一外观。
    基准是「提取版型裁剪参数」那一组：标签在左、细线轨道居中、方形小游标、数值右对齐。
    本表在 index.html 里排在所有样式表之后，用于覆盖各节点页遗留的原生滑杆与圆点游标。
-   作用域只限节点样式详情页，不影响工坊体验与个人主页换装面板。 */
+   作用域只限节点样式详情页和地图调色台，不影响工坊体验与个人主页换装面板。 */
 
 :is(.shell-band-editor,
+    .atlas-panel,
     .modern-acc-controls,
     .braid-page,
     .ap-beret-controls,
@@ -24,6 +25,7 @@
 }
 
 :is(.shell-band-editor,
+    .atlas-panel,
     .modern-acc-controls,
     .braid-page,
     .ap-beret-controls,
@@ -36,6 +38,7 @@
 }
 
 :is(.shell-band-editor,
+    .atlas-panel,
     .modern-acc-controls,
     .braid-page,
     .ap-beret-controls,
@@ -48,6 +51,7 @@
 }
 
 :is(.shell-band-editor,
+    .atlas-panel,
     .modern-acc-controls,
     .braid-page,
     .ap-beret-controls,
@@ -66,6 +70,7 @@
 }
 
 :is(.shell-band-editor,
+    .atlas-panel,
     .modern-acc-controls,
     .braid-page,
     .ap-beret-controls,
@@ -81,6 +86,7 @@
 }
 
 :is(.shell-band-editor,
+    .atlas-panel,
     .modern-acc-controls,
     .braid-page,
     .ap-beret-controls,
@@ -92,6 +98,7 @@
 
 /* 右侧数值：等宽数字、右对齐、次要墨色。 */
 :is(.shell-band-editor,
+    .atlas-panel,
     .modern-acc-controls,
     .braid-page,
     .ap-beret-controls,

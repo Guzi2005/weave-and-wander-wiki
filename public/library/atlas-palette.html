@@ -6,51 +6,90 @@
 <title>地图调色台 · W&amp;W Wiki</title>
 <link rel="stylesheet" href="/library/atlas-palette.css">
 <body>
-<header><a href="/#/atlas">‹ 服饰地图</a><h1>地图调色台</h1>
-<button id="compare" aria-pressed="false">对比原色</button><button id="apply">应用到地图</button></header>
+<header>
+  <a href="/#/atlas" data-icon="chevron-left" title="返回服饰地图"></a>
+  <h1>地图调色台</h1>
+  <button id="browse" data-icon="layout-sidebar" aria-expanded="false" aria-controls="library" title="切换配色方案">方案</button>
+  <span id="activeName"></span>
+  <div class="tools">
+    <button id="undo" data-icon="arrow-back-up" title="恢复上次应用的配色"></button>
+    <button id="compare" data-icon="contrast" aria-pressed="false" title="对比全站默认"></button>
+    <button id="apply" data-icon="check" title="应用到地图">应用</button>
+  </div>
+</header>
 <main>
+<aside id="library" aria-label="配色方案">
+  <h2>预设方案<span class="tools">
+    <button id="follow" data-icon="world-check" title="跟随全站默认"></button>
+    <button id="publish" data-icon="cloud-upload" title="设为全站默认" hidden></button>
+    <button id="closeLibrary" data-icon="x" title="关闭方案栏"></button>
+  </span></h2>
+  <div id="plans" class="cards"></div>
+  <h2>我的方案<span class="tools">
+    <button id="manage" data-icon="pencil" title="编辑当前方案" hidden></button>
+  </span></h2>
+  <form id="editor" hidden>
+    <input id="title" required maxlength="32" placeholder="方案名称" aria-label="方案名称">
+    <div class="tools">
+      <button id="remove" type="button" data-icon="trash" title="删除方案"></button>
+      <button id="cancel" type="button" data-icon="x" title="取消"></button>
+      <button id="store" data-icon="check" title="保存方案"></button>
+    </div>
+  </form>
+  <div id="custom" class="cards"><button id="save" class="new-card" data-icon="plus" title="另存为新方案"></button></div>
+</aside>
 <section id="map" aria-label="实时预览"></section>
-<aside>
-<div class="row plan"><select id="plans" aria-label="切换配色方案"></select><button id="save">另存为</button><button id="manage">管理</button></div>
-<form id="editor" hidden><input id="title" required maxlength="32" placeholder="方案名称" aria-label="方案名称"><button id="store">保存</button><button id="remove" type="button">删除</button><button id="cancel" type="button">取消</button></form>
-<div class="row publish"><button id="follow">跟随全站默认</button><button id="publish" hidden>设为全站默认</button></div>
-<p id="status" role="status">选择方案预览，应用后仅影响当前浏览器。</p>
-<nav><button id="paint" aria-pressed="true">分区配色</button><button id="type" aria-pressed="false">边界与标注</button></nav>
-<section id="paintPanel">
-<h2>分区色卡<span><button id="addInk">＋ 加色</button><button id="dropInk">移除</button><button id="copy">复制色值</button></span></h2>
-<div id="swatches"></div>
-<div class="row sea-row">
-  <button id="sea" aria-pressed="false"><i aria-hidden="true"></i>海水颜色</button>
-  <button id="seaReset">恢复渐变</button>
-</div>
-<div id="picker">
-<div class="row"><input id="native" type="color" aria-label="系统取色器"><input id="hex" maxlength="7" aria-label="十六进制色值" spellcheck="false"><button id="pick" hidden>吸取屏幕色</button></div>
-<div id="pad" aria-label="饱和度与明度色盘"><i></i></div>
-<input id="hue" type="range" min="0" max="360" aria-label="单色色相">
-</div>
-<h2>整体调整<button id="zero">参数归零</button></h2>
-<div id="controls"></div>
-</section>
-<section id="typePanel" hidden>
-<h2>边界着色<label><input type="checkbox" id="visible">显示边界</label></h2>
-<div class="row lines">
-  <button id="national" aria-pressed="false"><i aria-hidden="true"></i>国界</button>
-  <button id="division" aria-pressed="false"><i aria-hidden="true"></i>次级区划界</button>
-</div>
-<p>民族分布图默认关闭边界，可从地图设置临时开启。</p>
-<h2>地名标注</h2>
-<label>地图模式<select id="mode"></select></label>
-<div id="presets" class="row"></div>
-<label>中文字体<select id="zh"></select></label>
-<label>外文字体<select id="foreign"></select></label>
-<label>字号策略<select id="strategy"><option value="fixed">统一字号</option><option value="fit">适应区域宽度</option><option value="scale">随缩放变化</option></select></label>
-<label>字号<input id="size" type="range" min="10" max="28"><output></output></label>
-<label>字距上限<input id="spacing" type="range" min="0" max="14" step="0.5"><output></output></label>
-<p>字距会在空间不足时收窄，避免标注重叠。</p>
-</section>
-<div class="row actions"><button id="reset">恢复本站默认</button><button id="undo">撤回未应用的调整</button></div>
-
+<aside class="atlas-panel" aria-label="地图样式">
+  <nav aria-label="样式分类">
+    <button id="paint" data-icon="color-swatch" aria-pressed="true">配色</button>
+    <button id="border" data-icon="map" aria-pressed="false">边界</button>
+    <button id="type" data-icon="typography" aria-pressed="false">标注</button>
+  </nav>
+  <section id="paintPanel">
+    <h2>分区色卡<span class="tools">
+      <button id="copy" data-icon="copy" title="复制色值"></button>
+      <button id="dropInk" data-icon="trash" title="移除所选颜色"></button>
+      <button id="addInk" data-icon="plus" title="添加颜色"></button>
+    </span></h2>
+    <div id="swatches"></div>
+    <div class="sea-row">
+      <button id="sea" aria-pressed="false"><i aria-hidden="true"></i>海水</button>
+      <button id="seaReset" data-icon="restore" title="恢复海水渐变"></button>
+    </div>
+  </section>
+  <section id="borderPanel" hidden>
+    <h2>边界着色<input type="checkbox" role="switch" id="visible" aria-label="显示边界"></h2>
+    <div class="lines">
+      <button id="national" aria-pressed="false"><i aria-hidden="true"></i>国界</button>
+      <button id="division" aria-pressed="false"><i aria-hidden="true"></i>次级区划界</button>
+    </div>
+  </section>
+  <section id="picker">
+    <div class="color-input">
+      <input id="native" type="color" aria-label="系统取色器">
+      <input id="hex" maxlength="7" aria-label="十六进制色值" spellcheck="false">
+      <button id="pick" data-icon="color-picker" title="吸取屏幕色" hidden></button>
+      <output id="result" title="调整后色值"></output>
+    </div>
+    <div id="pad" aria-label="饱和度与明度色盘"><i></i></div>
+    <input id="hue" type="range" min="0" max="360" aria-label="单色色相">
+  </section>
+  <section id="tuning">
+    <h2>整体调整<button id="zero" data-icon="rotate" title="参数归零"></button></h2>
+    <div id="controls"></div>
+  </section>
+  <section id="typePanel" hidden>
+    <h2>地名标注</h2>
+    <label>地图模式<select id="mode"></select></label>
+    <div id="presets"></div>
+    <label>中文字体<select id="zh"></select></label>
+    <label>外文字体<select id="foreign"></select></label>
+    <label>字号策略<select id="strategy"><option value="fixed">统一字号</option><option value="fit">适应区域宽度</option><option value="scale">随缩放变化</option></select></label>
+    <label>字号<input id="size" type="range" min="10" max="28"><output></output></label>
+    <label>字距上限<input id="spacing" type="range" min="0" max="14" step="0.5"><output></output></label>
+  </section>
 </aside>
 </main>
+<div id="status" role="status"></div>
 <script type="module" src="/library/atlas-palette.js"></script>
 </body></html>

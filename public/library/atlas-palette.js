@@ -1,5 +1,6 @@
-import {neutral,paletteKey,readPalette,setPalette} from './atlas-colors.js';
-import {defaults,normalize,initial,ceramic,plansKey,modes,presets,loadDefault,publishDefault} from './atlas-style.js';
+import {lineIcon} from './line-icons.js';
+import {paletteRows,neutral,paletteKey,readPalette,setPalette} from './atlas-colors.js';
+import {defaults,normalize,initial,ceramic,plansKey,modes,presets,fonts,loadDefault,publishDefault} from './atlas-style.js';
 import {hasPermission} from './account-permissions.js';
 import {mountAtlasMap} from './atlas-map-view.js';
 
@@ -7,7 +8,16 @@ const el=id=>document.getElementById(id);
 let loaded=true;
 try{await loadDefault();}catch{loaded=false;}
 let draft=readPalette(),key='mint',h=0,comparing=false,map,frame,colors;
-const say=text=>el('status').textContent=text;
+let notice;
+function say(text){
+  clearTimeout(notice);
+  el('status').textContent=text;
+  notice=setTimeout(()=>{el('status').textContent='';},3200);
+}
+for(const control of document.querySelectorAll('[data-icon]')){
+  if(!control.textContent.trim())control.setAttribute('aria-label',control.title);
+  control.insertAdjacentHTML('afterbegin',lineIcon(control.dataset.icon));
+}
 const sliders={};
 for(const [id,label,track] of [
   ['warmth','冷暖','#82c7ff,#eeeae1,#f8aa63'],
@@ -42,22 +52,20 @@ function setPickedColor(value){
 }
 el('sea').onclick=()=>{
   key='sea';syncPicker();render();
-  say('正在编辑海水颜色，分区色卡和整体调整不受影响。');
 };
 el('seaReset').onclick=()=>{
-  draft.sea=null;key='sea';syncPicker();render();say('已恢复海水渐变，尚未应用。');
+  draft.sea=null;key='sea';syncPicker();change();
 };
 function syncSwatches(){
   const keys=Object.keys(colors);
   el('addInk').disabled=comparing;
-  el('dropInk').disabled=comparing||key==='sea'||keys.length<=6;
+  el('dropInk').disabled=comparing||!keys.includes(key)||keys.length<=6;
   if(swatches.children.length!==keys.length){
     swatches.replaceChildren(...keys.map((family,i)=>{
       const b=document.createElement('button');
       b.setAttribute('aria-label','色卡 '+(i+1));
       b.onclick=()=>{
         key=family;syncPicker();render();
-        say('原色 '+draft.inks[key]+' · 预览 '+colors[key]);
       };
       return b;
     }));
@@ -93,7 +101,12 @@ function render(){
   el('sea').disabled=comparing;
   el('seaReset').disabled=comparing||!draft.sea;
   el('compare').setAttribute('aria-pressed',String(comparing));
-  el('compare').textContent=comparing?'返回调色':'对比原色';
+  el('compare').title=comparing?'返回调色':'对比全站默认';
+  el('compare').setAttribute('aria-label',el('compare').title);
+  document.querySelector('.atlas-panel').inert=comparing;
+  if(comparing)el('editor').hidden=true;
+  el('result').value=colors[key]?'→ '+colors[key].toUpperCase():'';
+  showName();
   for(const id of ['apply','publish','save','manage'])el(id).disabled=comparing;
   for(const id of Object.keys(lineNames)){
     el(id).style.setProperty('--line-color',preview.lines[id]);
@@ -110,9 +123,6 @@ function render(){
 }
 function change(){
   comparing=false;render();
-  if(isLine())return say(lineNames[key]+' · '+pickedColor().toUpperCase()+'，尚未应用。');
-  if(key==='sea')return say('海水 · '+(draft.sea?.toUpperCase()??'默认渐变')+'，尚未应用。');
-  say('预览中 · 整体调整后为 '+colors[key].toUpperCase()+'，尚未应用。');
 }
 function showPicker(s,v){
 
@@ -167,11 +177,10 @@ if(window.EyeDropper){
   };
 }
 el('zero').onclick=()=>{draft.tune={...neutral};change();};
-el('reset').onclick=()=>selectPlan('site');
-el('undo').onclick=()=>{draft=readPalette();comparing=false;syncPicker();render();say('已恢复上次应用的配色。');};
-el('compare').onclick=()=>{comparing=!comparing;render();say(comparing?'地图正在显示本站默认配色。':'已返回调色预览。');};
+el('undo').onclick=()=>{rebuildCards();selectPlan(selected);say('已恢复上次应用的配色');};
+el('compare').onclick=()=>{comparing=!comparing;render();};
 el('apply').onclick=()=>{
-  try{localStorage.setItem(paletteKey,JSON.stringify(draft));say('已应用到本浏览器的地图。');}
+  try{localStorage.setItem(paletteKey,JSON.stringify(draft));rebuildCards(selected);say('已应用到地图');}
   catch{say('无法保存，请检查浏览器的存储权限。');}
 };
 el('copy').onclick=async()=>{
@@ -194,10 +203,18 @@ function syncStyle(){
     if(el(id).type==='range')el(id).nextElementSibling.value=style[id]+'px';
   }
   el('visible').checked=draft.lines.visible;
+  for(const button of el('presets').children){
+    const preset=presets[button.dataset.preset];
+    button.setAttribute('aria-pressed',String(Object.keys(preset).every(k=>style[k]===preset[k])));
+  }
 }
 for(const [title,preset] of Object.entries(presets)){
   const b=document.createElement('button');
-  b.textContent=title;
+  b.dataset.preset=title;
+  b.title=title;
+  b.innerHTML='<span aria-hidden="true">地图</span>'+title;
+  b.firstChild.style.fontFamily=fonts[preset.zh];
+  b.firstChild.style.letterSpacing=preset.spacing/2+'px';
   b.onclick=()=>{draft.labels[mode.value]={...preset};change();};
   el('presets').append(b);
 }
@@ -210,57 +227,133 @@ for(const id of ['zh','foreign','strategy','size','spacing']){
 el('visible').oninput=e=>{
   draft.lines.visible=e.target.checked;
   change();
-  say(draft.lines.visible?'已开启边界预览。':'已关闭边界预览，保留所选线色。');
 };
 let paintKey='mint',lineKey='national';
 for(const id of Object.keys(lineNames)){
   el(id).onclick=()=>{
     key=lineKey=id;
     syncPicker();render();
-    say('正在编辑'+lineNames[id]+'，调整颜色后自动显示边界。');
   };
 }
 mode.onchange=()=>{syncStyle();map?.previewMode(mode.value);};
 el('map').addEventListener('atlas-mode',e=>{mode.value=e.detail;syncStyle();});
-for(const page of ['paint','type'])el(page).onclick=()=>{
+const pages=['paint','border','type'];
+for(const page of pages)el(page).onclick=()=>{
   if(!isLine())paintKey=key;
-  key=page==='paint'?paintKey:lineKey;
-  el(page==='paint'?'seaReset':'national').parentElement.after(el('picker'));
-  syncPicker();render();
-  for(const id of ['paint','type']){
+  key=page==='border'?lineKey:paintKey;
+  el('picker').hidden=page==='type';
+  el('tuning').hidden=page!=='paint';
+  for(const id of pages){
     el(id+'Panel').hidden=page!==id;
     el(id).setAttribute('aria-pressed',String(page===id));
   }
+  syncPicker();render();
 };
 
-const list=el('plans');
-let plans=[];
+let plans=[],selected,editing;
 try{
   const saved=JSON.parse(localStorage.getItem(plansKey));
   if(Array.isArray(saved))plans=saved.filter(p=>typeof p?.name==='string'&&p.data?.inks);
 }catch{}
-function options(selected='personal'){
-  list.replaceChildren(new Option('当前应用','personal'),new Option('全站默认','site'),new Option('Ceramic','ceramic'),new Option('初始方案','initial'));
-  for(const [index,plan] of plans.entries())list.add(new Option(plan.name==='Ceramic'?'Ceramic（个人）':plan.name,String(index)));
-  list.value=selected;
-  el('manage').hidden=!plans[selected]?.data;
+const builtins={ceramic:{name:'Ceramic',data:ceramic},initial:{name:'初始方案',data:initial}};
+const entries=new Map();
+const mobile=matchMedia('(max-width: 960px)');
+function browse(open){
+  el('browse').setAttribute('aria-expanded',String(open));
+  el('library').classList.toggle('open',open);
+  if(mobile.matches&&open)el('library').querySelector('.card[aria-pressed=true]')?.focus();
+}
+el('browse').onclick=()=>browse(!el('library').classList.contains('open'));
+el('closeLibrary').onclick=()=>{browse(false);el('browse').focus();};
+mobile.addEventListener('change',()=>browse(false));
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if(!el('editor').hidden)el('cancel').click();
+  else if(mobile.matches)el('closeLibrary').click();
+});
+document.addEventListener('pointerdown',e=>{
+  if(mobile.matches&&!e.target.closest('#library,#browse'))browse(false);
+});
+
+function tile(data){
+  const square=document.createElement('span');
+  square.className='tile';
+  square.setAttribute('aria-hidden','true');
+  for(const inks of paletteRows(data)){
+    const row=document.createElement('span');
+    for(const ink of inks){
+      const cell=document.createElement('i');
+      cell.style.backgroundColor=ink;
+      row.append(cell);
+    }
+    square.append(row);
+  }
+  return square;
+}
+function addCard(container,id,plan){
+  const button=document.createElement('button'),name=document.createElement('span');
+  button.className='card';
+  name.className='caption';
+  name.textContent=plan.name;
+  button.title=plan.name;
+  button.append(tile(plan.data),name);
+  button.onclick=()=>{selectPlan(id);if(mobile.matches)el('browse').focus();};
+  el(container).append(button);
+  entries.set(id,{...plan,button});
+}
+function matchCard(data){
+  const sample=JSON.stringify(data);
+  for(const [id,entry] of entries)if(JSON.stringify(entry.data)===sample)return id;
+}
+function rebuildCards(id){
+  entries.clear();
+  el('plans').replaceChildren();
+  const add=el('save');
+  el('custom').replaceChildren();
+  for(const [key,plan] of Object.entries(builtins))addCard('plans',key,{name:plan.name,data:normalize(plan.data)});
+  const site=defaults();
+  let siteId=matchCard(site);
+  if(!siteId){
+    siteId='site';
+    addCard('plans',siteId,{name:'全站默认',data:site});
+  }
+  const globalCard=entries.get(siteId).button;
+  globalCard.title+=' · 全站默认';
+  globalCard.lastElementChild.insertAdjacentHTML('afterbegin',lineIcon('globe'));
+  plans.forEach((plan,index)=>addCard('custom',String(index),{name:plan.name,data:normalize(plan.data)}));
+  const applied=readPalette();
+  let current=matchCard(applied);
+  if(!current){
+    current='personal';
+    addCard('custom',current,{name:'当前应用',data:applied});
+  }
+  el('custom').append(add);
+  mark(entries.has(id)?id:current);
+}
+function mark(id){
+  selected=id;
+  for(const [key,{button}] of entries)button.setAttribute('aria-pressed',String(id===key));
+  el('manage').hidden=!plans[id];
   el('editor').hidden=true;
+  showName();
+}
+function showName(){
+  const entry=entries.get(selected);
+  el('activeName').textContent=comparing?'全站默认':entry.name;
+  el('activeName').classList.toggle('changed',!comparing&&JSON.stringify(draft)!==JSON.stringify(entry.data));
 }
 function selectPlan(id){
-  draft=id==='personal'?readPalette():id==='site'?defaults():normalize(id==='ceramic'?ceramic:id==='initial'?initial:plans[id].data);
+  draft=normalize(entries.get(id).data);
   comparing=false;
-  options(id);syncPicker();render();
-  say('正在预览「'+list.selectedOptions[0].text+'」，点击应用后生效。');
+  mark(id);syncPicker();render();browse(false);
+  say('');
 }
-list.onchange=()=>selectPlan(list.value);
-let editing;
 function edit(update){
-  editing=update?list.value:null;
+  editing=update?selected:null;
   el('editor').hidden=false;
   el('remove').hidden=!update;
   el('title').value=update?plans[editing].name:'';
-  el('store').textContent=update?'更新':'保存';
-  el('title').focus();
+  el('title').focus();el('title').select();
 }
 el('save').onclick=()=>edit(false);
 el('manage').onclick=()=>edit(true);
@@ -268,25 +361,28 @@ el('cancel').onclick=()=>{el('editor').hidden=true;};
 function persist(next,id){
   try{localStorage.setItem(plansKey,JSON.stringify(next));}
   catch{say('方案保存失败，请检查浏览器存储空间。');return false;}
-  plans=next;options(id);return true;
+  plans=next;rebuildCards(id);return true;
 }
 el('editor').onsubmit=e=>{
   e.preventDefault();
   const name=el('title').value.trim();
   const unchanged=editing!==null&&plans[editing].name===name;
-  if(!name||(!unchanged&&Array.from(list.options).some(o=>o.text===name))){
+  if(!name||(!unchanged&&([...entries.values()].some(p=>p.name===name)||['全站默认','当前应用'].includes(name)))){
     say('请输入不重复的方案名称。');return;
   }
   const next=plans.slice(),id=editing??String(next.length);
   next[id]={name,data:normalize(draft)};
-  if(persist(next,id))say('已保存「'+name+'」，可在列表中切换。');
+  if(persist(next,id)){
+    entries.get(id).button.focus();
+    say('已保存「'+name+'」');
+  }
 };
 el('remove').onclick=()=>{
-  if(confirm('删除方案「'+plans[editing].name+'」？')&&persist(plans.filter((_,i)=>String(i)!==editing),'personal'))selectPlan('personal');
+  if(confirm('删除方案「'+plans[editing].name+'」？')&&persist(plans.filter((_,i)=>String(i)!==editing)))selectPlan(selected);
 };
 el('follow').onclick=()=>{
   try{localStorage.removeItem(paletteKey);}catch{say('浏览器阻止了保存。');return;}
-  selectPlan('site');say('已跟随本站默认，个人收藏方案仍保留。');
+  rebuildCards();selectPlan(selected);say('已跟随全站默认');
 };
 async function checkAdmin(){
   const r=await fetch('/api/auth/session',{cache:'no-store'});
@@ -298,11 +394,11 @@ el('publish').onclick=async()=>{
   try{
     await publishDefault(draft);
     try{localStorage.setItem(paletteKey+'.site',String(Date.now()));}catch{}
-    say('已发布全站默认方案。');
+    rebuildCards(selected);say('已发布全站默认方案');
   }catch(e){say(e.message);}
   finally{el('publish').disabled=false;}
 };
-options();syncPicker();render();
+rebuildCards();syncPicker();render();
 if(!loaded)say('暂时无法读取全站方案，使用本地配色。');
 checkAdmin().catch(()=>{});
 map=await mountAtlasMap(el('map'),{palettePreview:true,onCountry(){},onRegion(){}});
