@@ -8,8 +8,8 @@ const button=(key,label,icon)=>`<button type="button" data-rb="${key}" title="${
 const actions=[['replace','替换'],['above','接在上方'],['below','接在下方']];
 const title=id=>bandFor(id).name||id;
 const caption=id=>bandFor(id).name?('<span>'+title(id)+'</span>'):('<span data-number>'+id+'</span>');
-function sample(id,colors,square=false,span=120){
-  const url=imageUri(ribbonSvg({...ribbonPreset(id),length:square?bandFor(id).height:span,colors:colors?[colors]:undefined}));
+function sample(id,colors,square=false,span=120,gaps){
+  const url=imageUri(ribbonSvg({...ribbonPreset(id),gaps,length:square?bandFor(id).height:span,colors:colors?[colors]:undefined}));
   return `<img draggable="false" src="${url}" alt="">`;
 }
 const samples=list=>list.map(b=>`<button type="button" draggable="false" data-choice="${b.id}" title="拖入拼接，或点击应用">${caption(b.id)}${sample(b.id)}</button>`).join('');
@@ -77,6 +77,10 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
         <div class="rb-mode">${button('swap','交换颜色','交换')}${button('default','恢复原配色','恢复')}${button('all','选中全部','全选')}</div>
       </section>
       <section data-panel="1" role="tabpanel" hidden>
+      <label class="rb-gap" hidden>列缝 / 格宽　<output></output>
+        <input type="range" min="0" max="50" step="1" aria-label="列缝占格宽百分比">
+        <small>同款织纹共用列缝，循环总宽不变</small>
+      </label>
       <div class="rb-mode rb-surface" role="group" aria-label="织带表面">
         <button data-surface="grid"><span aria-hidden="true"></span>格子</button><button data-surface="cross"><span aria-hidden="true"></span>十字绣</button>
       </div>
@@ -110,7 +114,25 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   function layerCount(state){
     q('.rb-count').textContent='已选 '+state.selected.length+' / '+state.recipe.rows.length;
   }
+  const gapControl=q('.rb-gap input');
+  let gapStart;
+  gapControl.oninput=()=>{
+    const id=recipe.rows[index];
+    gapStart??=read();
+    recipe=parseRibbon({...recipe,gaps:{...recipe.gaps,[id]:Number(gapControl.value)/100}});
+    q('.rb-gap output').textContent=gapControl.value+'%';
+    stage.draw();
+  };
+  gapControl.onchange=()=>{
+    if(gapStart){remember(gapStart);gapStart=null;update()}
+  };
   function controls(){
+    const activeId=recipe.rows[index],band=bandFor(activeId);
+    q('.rb-gap').hidden=!band.chart;
+    if(band.chart){
+      gapControl.value=Math.round((recipe.gaps?.[activeId]??band.gap)*100);
+      q('.rb-gap output').textContent=gapControl.value+'%';
+    }
     if(!q('[data-panel="1"]').hidden)for(const b of root.querySelectorAll('[data-surface] span')){
       const surface=b.parentElement.dataset.surface;
       const url=imageUri(ribbonSvg({...ribbonPreset('check'),length:10,surface,colors:[colorsAt(recipe,index).slice(0,2)]}));
@@ -146,7 +168,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   // Repeat across the entire layer row at fixed height, without cropping its selvedges.
   const layerSample=(i,p=recipe)=>{
     const id=p.rows[i],span=Math.max(1,Math.round(stack.clientWidth*bandFor(id).height/34));
-    return sample(id,colorsAt(p,i),false,span);
+    return sample(id,colorsAt(p,i),false,span,p.gaps);
   };
   function update(reset=false){
     syncSize();

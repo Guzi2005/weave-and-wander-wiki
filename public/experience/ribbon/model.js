@@ -1,4 +1,4 @@
-import {blueCheck} from './by1953.js';
+import {wovenCharts} from './by1953.js';
 import {weavePaths} from './weave.js';
 import {stitchDefs} from './stitch.js';
 import {repeats,referenceRepeats} from './repeats.js';
@@ -30,14 +30,18 @@ export const basics=[
 function wovenBand(chart){
   const {width,height,paths}=weavePaths(chart);
   const [bg,ink,accent]=chart.palette;
-  return {id:chart.id,name:chart.name,width,height,pitch:1,gap:chart.gap,
-    path:paths[1],accentPath:paths[2],colors:[ink,bg,accent]};
+  return {id:chart.id,name:chart.name,width,height,pitch:1,gap:chart.gap,chart,
+    path:paths[1],accentPath:paths[2],colors:accent?[ink,bg,accent]:[ink,bg]};
 }
-export const catalogBands=[...bands,wovenBand(blueCheck)];
+export const catalogBands=[...bands,...wovenCharts.map(wovenBand)];
 const byId=new Map([...catalogBands,...basics].map(b=>[b.id,b]));
 export const defaultColors=id=>byId.get(id)?.colors??[thread,cloth];
 export const colorsAt=(p,i)=>p.colors?.[i]??defaultColors(p.rows?.[i]);
 export const bandFor=id=>byId.get(id);
+export function recipeBand(p,id){
+  const band=bandFor(id),gap=p.gaps?.[id];
+  return gap==null||gap===band.gap?band:wovenBand({...band.chart,gap});
+}
 export function ribbonPreset(id='01'){
   if(!byId.has(id))throw Error('没有这个织带编号');
   return {schema:'ww-ribbon',version:1,length:360,rows:[id]};
@@ -50,6 +54,13 @@ export function parseRibbon(p){
   if(p.width!==undefined&&(!Number.isSafeInteger(p.width)||p.width<1||p.width>maxWidth))
     throw Error('织带宽度须在 1 毫米至 1 千米之间');
   const recipe={schema:p.schema,version:1,length:p.length,rows:[...p.rows]};
+  if(p.gaps!==undefined){
+    if(!p.gaps||typeof p.gaps!=='object'||Array.isArray(p.gaps))throw Error('无效的列缝');
+    for(const [id,gap] of Object.entries(p.gaps)){
+      if(!bandFor(id)?.chart||!Number.isFinite(gap)||gap<0||gap>0.5)throw Error('无效的列缝');
+      if(p.rows.includes(id))(recipe.gaps??={})[id]=gap;
+    }
+  }
   if(p.surface!==undefined&&!['grid','cross'].includes(p.surface))throw Error('无效的织带表面');
   if(p.surface==='cross')recipe.surface='cross';
   if(p.width!==undefined)recipe.width=p.width;
@@ -156,18 +167,18 @@ export function ribbonSvg(input,crop=false){
   const defs=new Map(),cross=p.surface==='cross';
   let y=0;
   const rows=p.rows.map((id,i)=>{
-    const b=bandFor(id),[ink,bg,accent]=colorsAt(p,i);
-    const material='m'+ink.slice(1)+bg.slice(1)+(b.gap?'w':'')+(b.pitch===1?'f':'h');
+    const b=recipeBand(p,id),[ink,bg,accent]=colorsAt(p,i);
+    const material='m'+ink.slice(1)+bg.slice(1)+(b.chart?id:'')+(b.pitch===1?'f':'h');
     const key='r'+id+(accent?accent.slice(1):'')+(cross?material:ink===thread?'':ink.slice(1));
-    if(cross&&!defs.has(material))defs.set(material,stitchDefs(material,ink,b.pitch,1+(b.gap||0)));
+    if(cross&&!defs.has(material))defs.set(material,stitchDefs(material,ink,b.pitch,b.chart?.pitchX??1));
     if(!defs.has(key)){
       const fill=cross?'url(#'+material+'x)':ink;
       let content;
       if(b.accentPath){
         const second=key+'a';
-        if(cross)defs.set(second,stitchDefs(second,accent,b.pitch,1+b.gap));
+        if(cross)defs.set(second,stitchDefs(second,accent,b.pitch,b.chart.pitchX));
         content=`<path fill="${fill}" d="${b.path}"/><path fill="${cross?'url(#'+second+'x)':accent}" d="${b.accentPath}"/>`;
-      }else content=b.content.replace(thread,fill);
+      }else content=b.chart?`<path fill="${fill}" d="${b.path}"/>`:b.content.replace(thread,fill);
       defs.set(key,`<pattern id="${key}" patternUnits="userSpaceOnUse" width="${b.width}" height="${b.height}">${content}</pattern>`);
     }
     const [sx,sy]=patternScale(p);
@@ -177,7 +188,7 @@ export function ribbonSvg(input,crop=false){
     y+=b.height*ratio;
     return strip;
   }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${visible}mm" height="${height}mm" viewBox="0 0 ${visible} ${height}" shape-rendering="${p.rows.some(id=>bandFor(id).gap)?'geometricPrecision':'crispEdges'}"><defs>${[...defs.values()].join('')}</defs><rect width="100%" height="100%" fill="${cloth}"/>${rows}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${visible}mm" height="${height}mm" viewBox="0 0 ${visible} ${height}" shape-rendering="${p.rows.some(id=>bandFor(id).chart)?'geometricPrecision':'crispEdges'}"><defs>${[...defs.values()].join('')}</defs><rect width="100%" height="100%" fill="${cloth}"/>${rows}</svg>`;
 }
 export const imageUri=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 export function bandImage(id,length){

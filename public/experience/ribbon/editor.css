@@ -119,3 +119,7 @@
   .rb-tabs,.rb-catalog,.rb-layerbar{padding:2px 6px}
   .rb-stack{max-height:34px}
 }
+
+.rb-gap:not([hidden]){display:block;margin:0 0 16px;font-size:14px}
+.rb-gap input{display:block;width:100%;margin:10px 0}
+.rb-gap small{color:var(--ink-soft)}

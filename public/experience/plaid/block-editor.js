@@ -1,3 +1,4 @@
+import {wovenCharts} from '../ribbon/by1953.js';
 import { fromPreset, validateProject, makeTile } from './weave.js';
 import { gridPoint } from './grid.js';
 import { makeExchange, readExchange, blockSvg } from './exchange.js';
@@ -6,6 +7,13 @@ const $ = id => document.getElementById(id);
 const copy = value => structuredClone(value);
 const solid = color => ({ shape: 'solid', rotation: 0, colors: [color] });
 export function blockTemplate(type) {
+  const chart=wovenCharts.find(c=>c.id===type);
+  if(chart){
+    const warp=chart.palette.map(color=>({color,width:1}));
+    return validateProject({...fromPreset(0),name:chart.name,linked:true,mirror:false,texture:0,warp,weft:warp,
+      geometry:{type:'quilt',cell:16,columns:chart.rows[0].length,rows:chart.rows.length,
+        gap:chart.gap,pitchX:chart.pitchX,cells:chart.rows.flatMap(row=>[...row].map(c=>solid(Number(c))))}});
+  }
   const colors = ['#f0e4d4', '#314e63', '#b5684f', '#9e97b6'];
   const project = { ...fromPreset(0), name: '格子单元', linked: true, mirror: false, texture: .25 };
   project.warp = colors.map(color => ({ color, width: 1 })); project.weft = copy(project.warp);
@@ -35,13 +43,14 @@ export function createBlockEditor({ getProject, applyProject, download, notify }
   function render() {
     const grid = working.geometry;
     brush = Math.min(brush, working.warp.length - 1); background = Math.min(background, working.warp.length - 1); selected = Math.min(selected, grid.cells.length - 1);
-    canvas.width = grid.columns * 64; canvas.height = grid.rows * 64;
+    const step=64*(grid.pitchX??1);
+    canvas.width = Math.round(grid.columns*step); canvas.height = grid.rows * 64;
     const c = canvas.getContext('2d'); c.imageSmoothingEnabled = false;
     c.drawImage(makeTile(working, false), 0, 0, canvas.width, canvas.height);
     c.strokeStyle = '#fff7'; c.lineWidth = 1;
-    for (let x = 1; x < grid.columns; x++) { c.beginPath(); c.moveTo(x * 64, 0); c.lineTo(x * 64, canvas.height); c.stroke(); }
+    for (let x = 1; x < grid.columns; x++) { c.beginPath(); c.moveTo(x * step, 0); c.lineTo(x * step, canvas.height); c.stroke(); }
     for (let y = 1; y < grid.rows; y++) { c.beginPath(); c.moveTo(0, y * 64); c.lineTo(canvas.width, y * 64); c.stroke(); }
-    c.strokeStyle = '#54253e'; c.lineWidth = 3; c.strokeRect(selected % grid.columns * 64 + 2, Math.floor(selected / grid.columns) * 64 + 2, 60, 60);
+    c.strokeStyle = '#54253e'; c.lineWidth = 3; c.strokeRect(selected % grid.columns * step + 2, Math.floor(selected / grid.columns) * 64 + 2, step-4, 60);
     $('block-columns').value = grid.columns; $('block-rows').value = grid.rows;
     $('block-name').value = working.name;
     $('block-selection').textContent = `${selected % grid.columns + 1} 列 / ${Math.floor(selected / grid.columns) + 1} 行`;
@@ -103,13 +112,13 @@ export function createBlockEditor({ getProject, applyProject, download, notify }
   $('block-name').onchange = event => { save(); working.name = event.target.value.trim().slice(0, 80) || '格子单元'; render(); };
   for (const id of ['block-columns', 'block-rows']) $(id).onchange = () => {
     const columns = Number($('block-columns').value), rows = Number($('block-rows').value), old = working.geometry;
-    if (![columns, rows].every(n => Number.isInteger(n) && n >= 2 && n <= 8)) { render(); notify('行列范围为 2–8'); return; }
-    save(); working.geometry = { ...old, columns, rows, cells: Array.from({ length: columns * rows }, (_, index) => {
+    if (![columns, rows].every(n => Number.isInteger(n) && n >= 2 && n <= 48)) { render(); notify('行列范围为 2–48'); return; }
+    save(); working.geometry = { ...old, cell:Math.min(old.cell, 4*Math.floor(1024/Math.max(columns*(old.pitchX??1),rows))), columns, rows, cells: Array.from({ length: columns * rows }, (_, index) => {
       const x = index % columns, y = Math.floor(index / columns);
       return x < old.columns && y < old.rows ? copy(old.cells[y * old.columns + x]) : solid(background);
     }) }; selected = Math.min(selected, columns * rows - 1); render();
   };
-  $('block-template').onchange = event => { save(); working = blockTemplate(event.target.value); selected = 0; brush = 1; background = 0; render(); };
+  $('block-template').onchange = event => { save(); working = blockTemplate(event.target.value); shape=$('block-shape').value='solid'; selected = 0; brush = 1; background = 0; render(); };
   $('block-undo').onclick = () => restore('undo'); $('block-redo').onclick = () => restore('redo');
   $('block-apply').onclick = () => { applyProject(validateProject(working)); dialog.close(); };
   $('block-svg').onclick = () => download(new Blob([blockSvg(working)], { type: 'image/svg+xml' }), '格子单元.svg');
@@ -118,7 +127,7 @@ export function createBlockEditor({ getProject, applyProject, download, notify }
   $('block-file').onchange = async event => {
     const file = event.target.files[0]; if (!file) return;
     try {
-      if (file.size > 100000) throw new Error('单元文件过大');
+      if (file.size > 500000) throw new Error('单元文件过大');
       const value = JSON.parse(await file.text());
       const project = value?.kind === 'textile-grid-unit' ? readExchange(value) : validateProject(value);
       if (project.geometry?.type !== 'quilt') throw new Error('请选择可编辑的格子单元 JSON');
@@ -133,6 +142,6 @@ export function createBlockEditor({ getProject, applyProject, download, notify }
   return () => {
     const project = getProject(); working = project.geometry?.type === 'quilt' ? copy(project) : blockTemplate('star');
     selected = 0; brush = Math.min(1, working.warp.length - 1); background = 0; undo = []; redo = []; gesture = null;
-    $('block-template').value = ''; render(); dialog.showModal();
+    shape=$('block-shape').value=working.geometry.gap===undefined?'half':'solid'; $('block-template').value = ''; render(); dialog.showModal();
   };
 }

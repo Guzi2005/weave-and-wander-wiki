@@ -4,7 +4,7 @@ import { PATCH_PRESETS, fromPatchPreset, makePatchwork, validatePatchProject } f
 import { fromClan, createAtlas, originInfo, bandCode, parseBandCode, expandedCode, OPEN_REFERENCES } from './catalogue.js';
 import { createColorPicker } from './color-picker.js';
 import { axisLayout, localPoint, modulo } from './grid.js';
-import { createBlockEditor } from './block-editor.js';
+import { blockTemplate, createBlockEditor } from './block-editor.js';
 import { makeExchange, readExchange } from './exchange.js';
 import { CRAFTS, buildChart, glyphPath, glyphFilled } from './chart.js';
 import { chartOxs, chartWif, chartSvg, chartInstructions, legendLine, wifSupported } from './chart-formats.js';
@@ -28,7 +28,8 @@ let savedId;
 const drawing=new URLSearchParams(location.search).get('drawing');
 const clanPreset=new URLSearchParams(location.search).get('preset');
 if(!drawing&&clanPreset){
-  try{state=fromClan(clanPreset);}catch(e){toast(e.message);}
+  try{state=clanPreset.startsWith('by1953-')?blockTemplate(clanPreset):fromClan(clanPreset);
+    if(state.geometry?.type==='quilt')$('structure-section').open=true;}catch(e){toast(e.message);}
 }
 if(drawing){
   try{
@@ -916,6 +917,14 @@ function renderStructure() {
   $('sett-code').value = bandCode(currentBands()); $('sett-expanded').textContent = expandedCode(s, axis); fitSettPaper();
   if (geometric) {
     for (const [id, value] of (s.geometry.type === 'argyle' ? [['geometry-cell', s.geometry.cell], ['geometry-line', s.geometry.line]] : [['geometry-cell', s.geometry.cell]])) { $(id).value = value; $(`${id}-value`).textContent = value; $(id).style.setProperty('--fill', `${(value - Number($(id).min)) / (Number($(id).max) - Number($(id).min)) * 100}%`); }
+    const grid=s.geometry;
+    $('weave-spacing').hidden=grid.type!=='quilt';
+    $('geometry-cell').max=grid.type==='quilt'?Math.min(128,4*Math.floor(1024/Math.max(grid.columns*(grid.pitchX??1),grid.rows))):128;
+    for(const [id,value] of [['column-gap',grid.gap??0],['column-pitch',grid.pitchX??1]]){
+      $(id).value=value*100;
+      $(id+'-value').textContent=Number((value*100).toFixed(1))+'%';
+      $(id).style.setProperty('--fill',100*($(id).value-$(id).min)/($(id).max-$(id).min)+'%');
+    }
     $('geometry-line-row').hidden = s.geometry.type !== 'argyle';
   }
 }
@@ -1058,6 +1067,15 @@ $('apply-sett').onclick = () => {
   try { const bands = parseBandCode($('sett-code').value); editBands(current => current.splice(0, current.length, ...bands)); toast('条带配方已应用'); }
   catch (error) { toast(error.message); }
 };
+for(const [id,key] of [['column-gap','gap'],['column-pitch','pitchX']]){
+  $(id).oninput=e=>mutate(s=>{
+    const grid=s.geometry;
+    grid.gap??=0;grid.pitchX??=1;
+    grid[key]=Number(e.target.value)/100;
+    grid.cell=Math.min(grid.cell,4*Math.floor(1024/Math.max(grid.columns*grid.pitchX,grid.rows)));
+  },{bands:false,group:id});
+  $(id).onchange=()=>{sliderGroup=null};
+}
 for (const [id, property] of [['geometry-cell', 'cell'], ['geometry-line', 'line']]) {
   $(id).oninput = e => mutate(s => { s.geometry[property] = Number(e.target.value); }, { bands: false, group: id });
   $(id).onchange = () => { sliderGroup = null; };

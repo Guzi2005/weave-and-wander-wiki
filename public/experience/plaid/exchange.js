@@ -1,6 +1,6 @@
 import { validateProject } from './weave.js';
 import { validatePatchProject } from './patchwork.js';
-import { axisLayout, cellPolygons } from './grid.js';
+import { axisLayout, blockPaths, cellPolygons } from './grid.js';
 
 function checkedProject(project) {
   return project?.kind === 'bangdian-patchwork' ? validatePatchProject(project) : validateProject(project);
@@ -30,6 +30,12 @@ export function readExchange(value) {
 export function blockSvg(project) {
   const source = validateProject(project), grid = source.geometry;
   if (grid?.type !== 'quilt') throw new Error('矢量单元导出需要格子纹样');
+  if(grid.gap!==undefined){
+    const colors=source.warp.map(b=>b.color);
+    const {paths,width,height}=blockPaths(grid,colors);
+    const layers=paths.map((d,i)=>d?`<path fill="${colors[i]}" d="${d}"/>`:'').join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width*grid.cell}" height="${height*grid.cell}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${colors[0]}"/>${layers}</svg>`;
+  }
   const width = grid.columns * grid.cell, height = grid.rows * grid.cell;
   const polygons = grid.cells.flatMap((cell, index) => cellPolygons(cell).map(part => {
     const x = index % grid.columns, y = Math.floor(index / grid.columns);

@@ -1,3 +1,4 @@
+import {weavePaths} from '../ribbon/weave.js';
 export const modulo = (value, period) => ((value % period) + period) % period;
 export const fraction = value => value - Math.floor(value);
 export function axisIndices(length, mirror = false) {
@@ -47,7 +48,9 @@ export function cellPolygons(cell) {
   }) }));
 }
 export function blockRole(geometry, x, y) {
-  const point = gridPoint(x, y, geometry.cell);
+  const point = gridPoint(x, y, geometry.cell*(geometry.pitchX??1),geometry.cell);
+  point.u=(point.u-.5)*(1+(geometry.gap??0))+.5;
+  if(point.u<0||point.u>1)return 0;
   const cell = geometry.cells[modulo(point.row, geometry.rows) * geometry.columns + modulo(point.column, geometry.columns)];
   let { u, v } = point;
   for (let turn = 0; turn < cell.rotation; turn++) [u, v] = [v, 1 - u];
@@ -55,11 +58,35 @@ export function blockRole(geometry, x, y) {
   return cell.colors[part];
 }
 export function validateBlock(value, colorCount) {
-  if (!value || value.type !== 'quilt' || !Number.isInteger(value.cell) || value.cell < 8 || value.cell > 128 || !Number.isInteger(value.columns) || value.columns < 2 || value.columns > 8 || !Number.isInteger(value.rows) || value.rows < 2 || value.rows > 8 || !Array.isArray(value.cells) || value.cells.length !== value.columns * value.rows) throw new Error('格子单元应为 2–8 行列，格子尺寸 8–128');
+  if (!value || value.type !== 'quilt' || !Number.isInteger(value.cell) || value.cell < 8 || value.cell > 128 || !Number.isInteger(value.columns) || value.columns < 2 || value.columns > 48 || !Number.isInteger(value.rows) || value.rows < 2 || value.rows > 48 || !Array.isArray(value.cells) || value.cells.length !== value.columns * value.rows) throw new Error('格子单元应为 2–48 行列，格子尺寸 8–128');
   const cells = Array.from(value.cells, cell => {
     const count = { solid: 1, half: 2, quarter: 4 }[cell?.shape];
     if (!count || !Number.isInteger(cell.rotation) || cell.rotation < 0 || cell.rotation > 3 || !Array.isArray(cell.colors) || cell.colors.length !== count || !Array.from(cell.colors).every(color => Number.isInteger(color) && color >= 0 && color < colorCount)) throw new Error('格子形状、旋转或用色无效');
     return { shape: cell.shape, rotation: cell.rotation, colors: [...cell.colors] };
   });
-  return { type: 'quilt', cell: value.cell, columns: value.columns, rows: value.rows, cells };
+  const result={type:'quilt',cell:value.cell,columns:value.columns,rows:value.rows,cells};
+  if(value.gap!==undefined||value.pitchX!==undefined){
+    const {gap=0,pitchX=1}=value;
+    if(!Number.isFinite(gap)||gap<0||gap>.5||!Number.isFinite(pitchX)||pitchX<.5||pitchX>1.5)throw Error('格子列缝或宽高比无效');
+    Object.assign(result,{gap,pitchX});
+  }
+  if(value.cell*Math.max(value.columns*(result.pitchX??1),value.rows)>4096)throw Error('格子图纸边长不能超过 4096 像素');
+  return result;
+}
+
+// Solid cells use the same repeat and diagonal joins as the ribbon editor.
+// Split cells retain their own polygons inside the same column margins.
+export function blockPaths(grid,palette){
+  const {columns,rows,cells,gap=0,pitchX=1}=grid;
+  const chart=Array.from({length:rows},(_,y)=>cells.slice(y*columns,(y+1)*columns).map(c=>c.shape==='solid'?c.colors[0]:0));
+  const result=weavePaths({rows:chart,palette,gap,pitchX,join:'tip'});
+  const unit=pitchX/(1+gap);
+  cells.forEach((cell,i)=>{
+    if(cell.shape==='solid')return;
+    for(const part of cellPolygons(cell)){
+      const pts=part.points.map(([u,v])=>[(i%columns+.5)*pitchX+(u-.5)*unit,Math.floor(i/columns)+v].join(' '));
+      result.paths[part.color]+='M'+pts.join('L')+'Z';
+    }
+  });
+  return result;
 }

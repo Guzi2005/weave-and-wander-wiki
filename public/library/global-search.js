@@ -1,4 +1,4 @@
-import {folkAlbum,checkPlate} from './by-weaving.js';
+import {folkAlbum,diamondPlate,checkPlate} from './by-weaving.js';
 import {chinaDivisions} from './china-prefectures.js';
 import {localityEntries} from './liangshan-regions.js';
 import {badgeHTML} from './archive-badge.js';
@@ -70,7 +70,7 @@ export function loadSiteIndex() {
         href:'#/asset/node-'+node.id+'?preset='+style.id,rich:true,wanderBucket:'costume',
         search:fold([style.title,...style.aliases].join(' '))});
     }
-    for(const plate of [folkAlbum,checkPlate]){
+    for(const plate of [folkAlbum,diamondPlate,checkPlate]){
       items.push({group:'服饰与纹样',sub:plate.native,title:plate.title,href:recordHref(plate.id),
         cover:plate.cover,wanderBucket:'motifs',rich:true,
         search:fold([folkAlbum.title,folkAlbum.native,plate.title,plate.native].join(' '))});

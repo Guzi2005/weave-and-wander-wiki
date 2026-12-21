@@ -32,12 +32,42 @@ test('图版 8 · 配方三色、插入、恢复双色与导出',()=>{
   assert.equal(changeRow(p,0,'replace','01').recipe.colors[0].length,2);
   assert.throws(()=>parseRibbon({...p,colors:[['#ffffff','#000000']]}));
 });
-test('图版 8 · 目录与扫描页、生成器互联，图版 4 未发布',()=>{
+test('图版 8 · 目录与扫描页、生成器互联，图版 4 和 8 支持双编辑器',()=>{
   const page=patternBrowser({},n=>n.title);
   const album=page.render('by-ornament-1953',[]);
   assert.match(album,/蓝灰格纹/);
-  assert.equal(page.render('by-ornament-1953-04',[]),null);
+  const red=page.render('by-ornament-1953-04',[]);
+  assert.match(red,/arnamient.html#12/);
+  assert.match(red,/plaid\?preset=by1953-04/);
+  assert.match(red,/ribbon\?preset=by1953-04/);
   const html=page.render('by-ornament-1953-08',[]);
   assert.match(html,/arnamient.html#16/);
   assert.match(html,/ribbon\?preset=by1953-08/);
+});
+
+import {blockTemplate} from '../public/experience/plaid/block-editor.js';
+import {makeExchange,readExchange,blockSvg} from '../public/experience/plaid/exchange.js';
+import {blockPaths} from '../public/experience/plaid/grid.js';
+import {wovenCharts} from '../public/experience/ribbon/by1953.js';
+import {recipeBand} from '../public/experience/ribbon/model.js';
+
+test('格纹与织带共用图版色格，调列缝不改变外框，保存后可回读',()=>{
+  for(const chart of wovenCharts){
+    const p=blockTemplate(chart.id),g=p.geometry;
+    const original=weavePaths(chart);
+    assert.deepEqual(blockPaths(g,chart.palette),original);
+    if(chart.id==='by1953-04')assert.ok(Math.abs(original.width/original.height-51/52)<1e-6);
+    for(const gap of [0,.25,.5]){
+      g.gap=gap;
+      const saved=readExchange(makeExchange(p));
+      const band=parseRibbon({...ribbonPreset(chart.id),gaps:{[chart.id]:gap}});
+      const paths=blockPaths(saved.geometry,chart.palette);
+      assert.equal(paths.width,original.width);
+      assert.equal(paths.paths[1],recipeBand(band,chart.id).path);
+      assert.ok(blockSvg(saved).includes(paths.paths[1]));
+      assert.ok(ribbonSvg(band).includes(paths.paths[1]));
+    }
+    g.gap=-1;
+    assert.throws(()=>makeExchange(p));
+  }
 });
