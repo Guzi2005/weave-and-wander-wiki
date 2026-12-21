@@ -388,3 +388,13 @@ test('单枚邮票独立替换和恢复，拒绝目录外图片地址',async()=>
     assert.equal(a.cover,original);
   }finally{applyStampPictures([]);}
 });
+
+test('可峇雅款式只作服饰分类，组别仅取明确记录',()=>{
+  for(const s of stamps){
+    const page=render(s.href);
+    assert.equal(page.includes('<dt>组别</dt>'),s.group.id==='dance',s.id);
+    if(s.group.id==='sg')assert.doesNotMatch(page,/可峇雅的四种款式|可[巴芭]雅/);
+  }
+  assert.match(render(topic+'&series=sg'),/philately\.singpost\.com/);
+  assert.match(render(topic+'&dress=sg-pendek'),/Kebaya Pendek/);
+});

@@ -50,7 +50,7 @@ function references(id,examples,reading){
   const sources=new Map();
   for(const s of examples){
     const commons=s.source.startsWith('https://commons.wikimedia.org/');
-    const title=commons?decodeURIComponent(s.source.split('/wiki/')[1]).replaceAll('_',' '):s.title;
+    const title=commons?decodeURIComponent(s.source.split('/wiki/')[1]).replaceAll('_',' '):s.sourceTitle||s.title;
     if(!s.wnsOnly&&(examples.length===1||s.credit!=='Belarussian Collection'))sources.set(s.source,{url:s.source,title,site:s.credit||(commons?'Wikimedia Commons':s.group.issuer)});
     for(const code of s.wns||[]){
       const url='https://www.wnsstamps.post/Home/GetStamp?wnsNumber='+code+'&lang=en';
@@ -102,7 +102,7 @@ function stampPage(s){
     (depicted.length?depicted.map(([id,name])=>tag('#/region/'+id,name)).join(''):tag(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
     (s.ethnic?tag('#/ethnic/'+s.ethnic,s.ethnicName||s.title,true):'');
   const membership=g.single?'':g.setKey?field('套票',wikiLink(g.href,'《'+g.title+'》')+'（WNS 题名节译，全套 '+g.setSize+' 枚）'):field('系列',wikiLink(g.href,seriesName(g)));
-  const facts=membership+field('组别',!s.wnsOnly&&s.edition?.replaceAll(' · ','，'))+
+  const facts=membership+field('组别',s.issueGroup)+
     field('发行地',wikiLink(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
     field('发行者',s.issuer||g.issuer)+field('发行时间',s.date)+
     field('面值',s.value)+field('版式',s.format)+(s.wnsOnly?field('WNS 题名',s.registeredTitle):field(g.code==='112'?'本国目录号':'原始编号',s.number||'待核'))+
@@ -170,12 +170,12 @@ function album(group,issuer,cross){
     sets.map(set=>{
       const plates=rows.filter(s=>s.edition===set);
       if(group.code==='112')plates.sort((a,b)=>a.number.localeCompare(b.number,'en',{numeric:true}));
-      const label=group.code==='112'?set+'　'+plates.map(s=>s.number).join('、'):set;
+      const label=group.code==='112'?set+'　'+plates.map(s=>s.number).join('、'):set||'本套邮票';
       return section('series-'+group.id,'issue-'+plates[0].id,label,pictures(plates));
     }).join('')+
     (group.introduction?section('series-'+group.id,'customs','中式婚嫁礼仪',`<p>${group.introduction}</p>`):'')+
     heritageSection(group)+
-    (group.reading||rows.some(s=>s.numberSource)?references('series-'+group.id,rows,group.reading):'');
+    (group.reading||rows.some(s=>s.numberSource||s.sourceTitle)?references('series-'+group.id,rows,group.reading):'');
 }
 export function stampView(params,{canEditPictures=false}={}){
   const stamp=stampById.get(params.get('stamp'));

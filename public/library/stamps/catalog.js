@@ -15,7 +15,7 @@ export const series=[
     ['gx33','广西壮族自治区成立二十周年','J33'],
     ['xj119','新疆维吾尔自治区成立三十周年','J119']
   ].map(([id,title,code])=>({id,title,original:title,code,issuer:'中华人民共和国邮电部',country:'中国',region:'china'})),
-  {id:'sg',title:'可峇雅联合申遗',original:'Multinational Inscription of Kebaya',issuer:'SingPost',country:'新加坡',code:'702'},
+  {id:'sg',title:'可峇雅联合申遗',original:'Multinational Inscription of Kebaya on the UNESCO List of Intangible Cultural Heritage of Humanity',issuer:'SingPost',country:'新加坡',code:'702'},
   {id:'dz',title:'阿尔及利亚东部女性礼服',original:'Les tenues féminines de cérémonie dans le grand est de l’Algérie',issuer:'Algérie Poste',country:'阿尔及利亚',code:'012'},
   {id:'pe',title:'秘鲁传统舞蹈',original:'Danzas Típicas del Perú',issuer:'Serpost',country:'秘鲁',code:'604'},
   {id:'us',title:'墨西哥流浪乐队',original:'Mariachi',issuer:'USPS',country:'美国',code:'840'},
@@ -50,14 +50,14 @@ for(const [index,name] of peoples.entries()){
 }
 // 印制局的图片排序不一定对应票序，按票面志号编排。
 const bureau=page=>'https://stampprint.chinapost.com.cn/ypc/report/1909/'+page+'-1.html';
-function domestic(key,page,date,edition,artist,rows,{region,place,artwork,prefix='',volumes}={}){
+function domestic(key,page,date,edition,artist,rows,{region,place,artwork,prefix='',volumes,issueGroup}={}){
   const group=series.find(g=>g.id===key);
   rows.forEach(([title,value,people,serial],index)=>{
     const slug=prefix+(index+1);
     const number=serial?edition.split(' ')[0]+'（'+serial+'）':group.code+'（'+rows.length+'-'+slug+'）';
     const ethnic=people?'ethnic-'+String(people).padStart(2,'0'):undefined;
     issue(key,date,edition,[[slug,title,value+' 分',place]],{
-      source:bureau(page),credit:'中国邮政 · 邮票印制局',artist,artwork,number,
+      issueGroup,source:bureau(page),credit:'中国邮政 · 邮票印制局',artist,artwork,number,
       volume:volumes?.[index],depicts:region,ethnic,ethnicName:people?peoples[people-1]:undefined
     });
   });
@@ -69,7 +69,7 @@ for(const [code,page,date,set,start,groups,dances] of [
 ]){
   const rows=dances.split(' ').map((dance,i)=>[peoples[groups[i]-1]+dance,[4,8,10,20,30,50][i],groups[i],start+i]);
   domestic('dance',page,date,'特'+code+' · '+set,'卢天骄',rows,{
-    artwork:'倪常明',prefix:code+'-',volumes:[300,500,200,100,100,100]
+    issueGroup:set,artwork:'倪常明',prefix:code+'-',volumes:[300,500,200,100,100,100]
   });
 }
 // 印制局的第 265 枚图上叠有提示框，图像改用电子目录同套扫描。
@@ -89,12 +89,12 @@ domestic('gx33',4075,'1978-12-11','J33 · 全套三枚','王明旨、吴祖强�
 domestic('xj119',4539,'1985-10-01','J119 · 全套三枚','张克让',[
   ['戈壁绿洲',8,5],['油田、天池',10],['天山牧场',20,5]
 ],{region:'650000',place:'新疆维吾尔自治区'});
-issue('sg','2025-04-04','可峇雅的四种款式',[
+issue('sg','2025-04-04','',[
   ['panjang','长款可峇雅','1st Local',null,null,'Kebaya Panjang'],
   ['kotabaru','科塔巴鲁式可峇雅','80¢',null,null,'Kebaya Kotabaru'],
   ['sulam','刺绣可峇雅','80¢',null,null,'Kebaya Sulam'],
   ['pendek','短款可峇雅','85¢',null,null,'Kebaya Pendek']
-],{artist:'Syed Ismail · Pinch Design',source:'https://www.singpost.com/corporate/media-centre/singapore-post-celebrates-unesco-recognition-kebaya-commemorative-stamp',
+],{artist:'Syed Ismail · Pinch Design',sourceTitle:'新加坡邮政关于可峇雅纪念邮票的发行说明',source:'https://www.singpost.com/corporate/media-centre/singapore-post-celebrates-unesco-recognition-kebaya-commemorative-stamp',
   credit:'新加坡邮政 · 发行图',reference:'https://philately.singpost.com/en/explore-stamps/multinational-inscription-kebaya-unesco-list-intangible-cultural-heritage',referenceTitle:'新加坡邮政集邮目录'});
 for(const [n,title,original] of [[2086,'梅勒哈裹衣','Melehfa'],[2087,'卡夫坦长袍','Caftan'],[2088,'甘杜拉长裙','Gandoura'],[2089,'东部女性礼服小型张','']]){
   issue('dz','2025-03-27',n===2089?'小型张':'礼服三款',[[n,title,n===2089?'120 DA':'25 DA','阿尔及利亚东部',null,original]],{

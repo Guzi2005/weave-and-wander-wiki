@@ -14,3 +14,12 @@ test('自定义标签沿祖先路径拼接，跳过未展示层级，不串联�
   assert.deepEqual(bookmarkChains(['tag:a','tag:b','tag:c','tag:d'],nodes),[[0,1]]);
   assert.deepEqual(bookmarkChains(['tag:a','tag:b'],[...nodes,{id:'a',parentId:'b'}]),[]);
 });
+
+test('服饰书签沿目录层级合并，平行款式互不拼接',()=>{
+  const dress=id=>'#/assets?type=images&topic=stamps&dress='+id;
+  for(const id of ['sg-pendek','sg-panjang','sg-kotabaru','sg-sulam']){
+    assert.deepEqual(bookmarkChains([dress(id),dress('kebaya')]),[[1,0]]);
+  }
+  assert.deepEqual(bookmarkChains(['kebaya','sg-sulam','sg-pendek'].map(dress)),[]);
+  assert.deepEqual(bookmarkChains(['fo-costume','fo-women','fo-apron'].map(dress)),[[0,1,2]]);
+});

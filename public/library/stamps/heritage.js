@@ -3,8 +3,8 @@ import {clothing,series,stamps} from './catalog.js';
 // Reviewed matches use the practice and the depicted community, never the issuer alone.
 // Only a series devoted to a single practice passes its link to every stamp and garment.
 const matches=[
-  {id:'02090',year:2024,title:'可巴雅：知识、技艺、传统与实践',series:'sg',
-    note:'名录中的“可巴雅”与本专题的“可峇雅”同指 Kebaya。新加坡邮政用四款上衣纪念五国联合申遗。'},
+  {id:'02090',year:2024,title:'可峇雅：知识、技艺、传统与实践',series:'sg',
+    note:'新加坡邮政于 2025-04-04 发行纪念邮票，展示长款、刺绣、科塔巴鲁式和短款可峇雅。'},
   {id:'02139',year:2024,title:'阿尔及利亚东部地区的妇女礼仪服饰',series:'dz',
     note:'三枚单票和小型张展示甘杜拉、梅勒哈与卡夫坦。名录中的“梅莱赫法”即票上的 Melehfa。'},
   {id:'00575',year:2011,title:'马里亚奇：弦乐、歌曲与小号',series:'us',
