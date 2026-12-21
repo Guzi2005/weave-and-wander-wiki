@@ -2372,16 +2372,19 @@ body {
 
 /* 书目详情与题签编辑共用的封面导入浮窗 */
 dialog.cover-upload {
-  box-sizing:border-box;width:min(26rem,calc(100vw - 2rem));max-width:none;
-  max-height:94dvh;padding:clamp(1rem,4vw,1.5rem);border:1px solid var(--line-dark);
-  border-radius:2px;background:var(--paper);color:var(--ink);color-scheme:light;
+  --side:min(26rem,calc(100vw - 2rem),94dvh);
+  box-sizing:border-box;width:var(--side);height:var(--side);max-width:none;max-height:none;
+  padding:clamp(1rem,4vmin,1.5rem);border:1px solid var(--line-dark);
+  border-radius:0;background:var(--paper);color:var(--ink);color-scheme:light;
   box-shadow:0 12px 48px #10212826;font:14px/1.5 var(--sans);
 }
+dialog.cover-upload[open]{display:flex;flex-direction:column}
+dialog.cover-upload button{border-radius:0}
 .cover-upload::backdrop{background:#142c334d;backdrop-filter:blur(5px)}
 .cover-upload h2{margin:0 0 1rem;font:600 1.35rem/1.4 var(--serif)}
 .cover-upload .cover-drop{
-  width:100%;display:grid;justify-items:center;gap:.55rem;
-  padding:clamp(1rem,5vh,2.25rem) .5rem;border:1px dashed var(--line-dark);
+  width:100%;flex:1 0 auto;display:grid;justify-items:center;align-content:center;gap:.55rem;
+  padding:.5rem;border:1px dashed var(--line-dark);
   color:var(--ink-soft);background:var(--paper-deep);font:inherit;cursor:pointer;
 }
 .cover-upload .cover-drop:is(:hover,.is-over){border-color:var(--sage);background:var(--mint,#dfede8)}
@@ -2393,3 +2396,10 @@ dialog.cover-upload {
 .cover-upload footer{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.6rem}
 .cover-upload .btn[hidden],.cover-upload input[hidden]{display:none}
 .cover-upload button:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+@media(max-width:360px),(max-height:350px){
+  dialog.cover-upload{padding:10px}
+  .cover-upload h2{margin-bottom:.5rem;font-size:1.1rem}
+  .cover-upload .cover-drop{gap:.25rem}
+  .cover-upload [role=status]{margin:.35rem 0}
+  .cover-upload footer .btn{padding:5px 10px;font-size:14px}
+}
