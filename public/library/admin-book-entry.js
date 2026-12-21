@@ -1,6 +1,7 @@
 import {bookLanguageOptions,bookLanguages} from './book-languages.js';
 import { transformCover, coverDimensions } from './book-cover-transform.js';
 import {mountDesign} from './book-cover-design.js';
+import {chooseCover} from './cover-upload.js';
 import { savedCover, coverKey } from './book-cover-edits.js';
 import { includeMapBooks } from './map-sources.js';
 import { includePrintBook } from './uyghur-print-book.js';
@@ -438,7 +439,7 @@ handles.forEach((handle, index) => {
   });
 });
 
-$('#pick').onclick = () => fileInput.click();
+$('#pick').onclick = () => chooseCover(readImage);
 fileInput.onchange = async () => {
   const file = fileInput.files?.[0];
   fileInput.value = '';
@@ -741,7 +742,7 @@ try {
         document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#entry').inert)cancel();});
       }
       if(generated&&!uploading){
-        designer=mountDesign(coverArea,book,saved?.design);
+        designer=mountDesign(coverArea,book,saved?.design,()=>chooseCover(readImage));
       }else{
         historyControls=mountHistory();
       }

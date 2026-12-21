@@ -2369,3 +2369,27 @@ body {
 .archive-tone-6{--archive-shift:4;--archive-tint:51% 88%}
 .archive-tone-7{--archive-shift:6;--archive-tint:43% 93%}
 .archive-tone-8{--archive-shift:8;--archive-tint:50% 92%}
+
+/* 书目详情与题签编辑共用的封面导入浮窗 */
+dialog.cover-upload {
+  box-sizing:border-box;width:min(26rem,calc(100vw - 2rem));max-width:none;
+  max-height:94dvh;padding:clamp(1rem,4vw,1.5rem);border:1px solid var(--line-dark);
+  border-radius:2px;background:var(--paper);color:var(--ink);color-scheme:light;
+  box-shadow:0 12px 48px #10212826;font:14px/1.5 var(--sans);
+}
+.cover-upload::backdrop{background:#142c334d;backdrop-filter:blur(5px)}
+.cover-upload h2{margin:0 0 1rem;font:600 1.35rem/1.4 var(--serif)}
+.cover-upload .cover-drop{
+  width:100%;display:grid;justify-items:center;gap:.55rem;
+  padding:clamp(1rem,5vh,2.25rem) .5rem;border:1px dashed var(--line-dark);
+  color:var(--ink-soft);background:var(--paper-deep);font:inherit;cursor:pointer;
+}
+.cover-upload .cover-drop:is(:hover,.is-over){border-color:var(--sage);background:var(--mint,#dfede8)}
+.cover-upload .cover-drop svg{width:30px;height:30px;color:var(--sage)}
+.cover-upload strong{font:600 1.05rem/1.6 var(--serif);color:var(--indigo)}
+.cover-upload kbd{font:500 .88rem var(--mono);color:var(--ink)}
+.cover-upload [role=status]{margin:.55rem 0 1.25rem;font:13px/1.5 var(--sans);color:var(--ink-soft)}
+.cover-upload .cover-upload-error[role=status]{color:var(--rust)}
+.cover-upload footer{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.6rem}
+.cover-upload .btn[hidden],.cover-upload input[hidden]{display:none}
+.cover-upload button:focus-visible{outline:2px solid var(--sage);outline-offset:2px}

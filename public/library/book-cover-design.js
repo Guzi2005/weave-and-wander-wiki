@@ -60,7 +60,7 @@ function drawCover(canvas,title,d){
   }
 }
 
-export function mountDesign(area,book,raw){
+export function mountDesign(area,book,raw,onUpload){
   const canvas=document.createElement('canvas');
   canvas.width=900;canvas.height=1320;
   canvas.ariaLabel='本站题签预览';
@@ -121,7 +121,7 @@ export function mountDesign(area,book,raw){
   area.append(stage,inspector);
   const upload=document.createElement('button');
   upload.type='button';upload.className='btn btn-quiet';upload.textContent='上传封面';
-  upload.onclick=()=>area.querySelector('#file').click();
+  upload.onclick=onUpload;
   area.querySelector('.bk-actions').prepend(upload);
   area.querySelector('h1').textContent='编辑本站题签';
   refresh();

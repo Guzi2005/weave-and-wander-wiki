@@ -1,4 +1,5 @@
 import {lineIcon} from './line-icons.js';
+import {chooseCover} from './cover-upload.js';
 
 // The selected File stays in memory until the administrator confirms the preview.
 export function mountCoverActions(book,bar,zoom){
@@ -23,10 +24,6 @@ export function mountCoverActions(book,bar,zoom){
     document.body.append(dialog);
     dialog.showModal();
   };
-  const input=document.createElement('input');
-  input.type='file';
-  input.accept='image/jpeg,image/png,image/webp';
-  input.onchange=()=>{if(input.files[0])open(input.files[0]);input.value='';};
   for(const upload of [true,false]){
     const link=document.createElement(upload?'button':'a');
     if(upload)link.type='button';
@@ -37,7 +34,7 @@ export function mountCoverActions(book,bar,zoom){
     link.onclick=event=>{
       if(!upload&&(event.ctrlKey||event.metaKey||event.shiftKey))return;
       event.preventDefault();event.stopPropagation();
-      if(upload)input.click();else open();
+      if(upload)chooseCover(open);else open();
     };
     if(zoom)zoom.before(link);else bar.append(link);
   }
