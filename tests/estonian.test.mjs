@@ -82,6 +82,34 @@ test('Käised 与 Alussärk 单独生成，组合时只穿一件内衫',()=>{
  assert.ok(pair.getObjectByName('EstonianSleeveR'));
 });
 
+test('Alussärk 的两侧肩缝共用顶点，仅领口、两袖窿和下摆敞开',()=>{
+ const g=estonianOutfit({top:'alussark'}).getObjectByName('Alussark').geometry;
+ const edges=new Map(),indices=g.index.array;
+ for(let i=0;i<indices.length;i+=3)for(let j=0;j<3;j++){
+   const a=indices[i+j],b=indices[i+(j+1)%3],key=[Math.min(a,b),Math.max(a,b)].join(',');
+   edges.set(key,(edges.get(key)||0)+1);
+ }
+ const border=new Map();
+ for(const [key,n] of edges){
+   if(n===2)continue;
+   assert.equal(n,1);
+   const [a,b]=key.split(',');
+   for(const [v,w] of [[a,b],[b,a]])border.set(v,[...(border.get(v)||[]),w]);
+ }
+ let loops=0;
+ for(const v of border.keys()){
+   loops++;
+   const stack=[v];
+   while(stack.length){
+     const k=stack.pop(),next=border.get(k);
+     if(!next)continue;
+     assert.equal(next.length,2);
+     border.delete(k);stack.push(...next);
+   }
+ }
+ assert.equal(loops,4);
+});
+
 test('Kihelkonna 前片平整、侧面密褶，四件单品可独立导出',async()=>{
  const {buildEstonianBlouse,buildShift,buildKirivoo}=await import('../public/library/estonian-model.js');
  const skirt=buildKiutkuub({stiffness:0,folds:64});

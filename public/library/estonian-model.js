@@ -226,25 +226,19 @@ export const islandDefaults={length:1,flare:1,swing:1,folds:64,depth:1,flat:.16,
 
 export function buildShift(options={}){
  const p={...shiftDefaults,...options},root=new T.Group();
- // Two panels meet along the shoulder straps. Interpolate from the scoop and
- // shoulder seams to a closed ring below the armholes.
- for(const face of [-1,1]){
-   const g=new T.PlaneGeometry(1,1,80,64),pos=g.attributes.position;
-   for(let i=0;i<pos.count;i++){
-     const u=pos.getX(i)*2,v=.5-pos.getY(i),a=u*PI/2;
-     const drop=face===1?.068:.042;
-     const opening=Math.min(1,Math.abs(u)/.55);
-     // Stop the covered lining within the blouse overlap, below the moving armhole.
-     const start=p.underBlouse?1.717:1.935-.102*u**4-drop*cos(opening*PI/2)**2;
+ // Join the two panels by vertex index at the shoulders and side seams.
+ const mix=T.MathUtils.lerp,vertices=[],triangles=[],front=[],cols=80,rows=64;
+ for(const face of [1,-1]){
+   const ids=[];
+   for(let row=0;row<=rows;row++)for(let col=0;col<=cols;col++){
+     const i=row*(cols+1)+col,u=2*col/cols-1,v=row/rows,a=u*PI/2;
+     const neck=Math.min(1,Math.abs(u)*2),strap=Math.max(0,Math.abs(u)*2-1);
+     const scoop=cos(neck*PI/2);
+     const start=p.underBlouse?1.717:1.932-.088*strap**1.25-(face===1?.076:.045)*scoop**2;
      const y=start-(start-1.56)*Math.min(1,v*3)-Math.max(0,v*1.5-.5)*p.length;
-     const shoulder=T.MathUtils.smoothstep(y,1.79,1.99);
      const hip=T.MathUtils.smoothstep(y,1.18,1.56);
-     const x=y>=1.56?.216+.008*sin((y-1.56)*9)-.114*shoulder**1.35:.325-.109*hip;
-     const z=y>=1.56?.163-.064*shoulder**1.4:.229-.066*hip;
-     const hole=.46*sin(PI*T.MathUtils.clamp((1.84-y)/.17,0,1));
-     const angle=a-hole*u**5;
-     const strap=1-.075*T.MathUtils.smoothstep(y,1.75,1.82);
-     let rx=x*p.width*strap,rz=z;
+     let rx=y>=1.56?(.216+.008*sin((y-1.56)*9))*p.width:(.325-.109*hip)*p.width;
+     let rz=y>=1.56?.163:.229-.066*hip;
      if(p.outerSkirt){
        // Compress linen inside the wrap, then release it under the woven skirt.
        const {length,flare,gather}=p.outerSkirt;
@@ -254,12 +248,35 @@ export function buildShift(options={}){
        rx=Math.min(rx,.214+ease+.06*tuck);
        rz=Math.min(rz,.163+.81*ease+.04*tuck);
      }
-     pos.setXYZ(i,rx*sin(angle),y,face*rz*cos(angle));
+     const neckAngle=Math.sign(u)*neck*PI/2;
+     const turn=Math.sin(Math.min(1,v*4)*PI/2);
+     const hole=p.underBlouse?0:.56*sin(PI*T.MathUtils.clamp((start-y)/(start-1.67),0,1));
+     const angle=(p.underBlouse?a:mix(neckAngle,a,turn))-hole*u**5;
+     if(!p.underBlouse){
+       const shoulder=T.MathUtils.smoothstep(y,1.72,1.95);
+       const rise=T.MathUtils.smoothstep(v,0,.09);
+       rx=mix(.123+.082*strap,Math.max(.131+.082*strap,rx-.077*shoulder),rise)+.014*sin(PI*turn);
+       rz=Math.max(.115,rz-.04*shoulder)+.012*sin(PI*turn);
+     }
+     const x=rx*sin(angle),z=rz*cos(angle);
+     const sewn=(!p.underBlouse&&row===0&&neck===1)||(Math.abs(u)===1&&y<=1.67);
+     if(face<0&&sewn)ids[i]=front[i];
+     else{
+       ids[i]=vertices.length/3;
+       vertices.push(x,y,sewn?0:face*z);
+       if(face>0)front[i]=ids[i];
+     }
+     if(!col||!row)continue;
+     const tl=ids[i-cols-2],tr=ids[i-cols-1],bl=ids[i-1],br=ids[i];
+     if(face>0)triangles.push(tl,bl,tr,tr,bl,br);
+     else triangles.push(tl,tr,bl,tr,br,bl);
    }
-   g.computeVertexNormals();
-   const mesh=new T.Mesh(g,new T.MeshStandardMaterial({side:T.DoubleSide,color:p.color,roughness:.95}));
-   mesh.name='Alussark';root.add(mesh);
  }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+ g.setIndex(triangles);g.computeVertexNormals();
+ const mesh=new T.Mesh(g,new T.MeshStandardMaterial({side:T.DoubleSide,color:p.color,roughness:.95}));
+ mesh.name='Alussark';root.add(mesh);
  return root;
 }
 

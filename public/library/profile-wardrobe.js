@@ -668,14 +668,20 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
     const value=extra?selected.split(':')[1]:state[slot]||'default';
     const options=OUTFIT_CHOICES[slot].filter(([v])=>!wholeGarments.includes(v)&&v!==(state[slot]||'default')&&!plan.order.includes(slot+':'+v));
     const add='<button type="button" class="pw-action-link" data-layer-add aria-pressed="'+adding+'">'+(adding?'取消叠穿':'＋ 叠穿')+'</button>';
+    const layers=skirtPanel?'<div class="pw-choices">'+plan.order.filter(id=>id===slot||id.startsWith(slot+':')).map(id=>{
+      const style=id===slot?state[slot]||'default':id.split(':')[1];
+      const label=OUTFIT_CHOICES[slot].find(([key])=>key===style)?.[1];
+      return `<button type="button" data-worn="${id}" aria-pressed="${id===(selected||slot)}">${label}</button>`;
+    }).join('')+'</div>':'';
+    const controls=add+(extra||plan.order.some(id=>id.startsWith(slot+':'))?layers:'');
     if(adding)return add+choicesHTML('addPiece','选择要叠穿的款式',options,'');
-    if(extra)return add+'<button type="button" class="pw-action-link" data-layer-remove>移除此层</button>'+
+    if(extra)return controls+'<button type="button" class="pw-action-link" data-layer-remove>移除此层</button>'+
       choicesHTML('swapPiece','款式',OUTFIT_CHOICES[slot].filter(([v])=>v===value||options.some(([k])=>k===v)),'',value)+
       swatchesHTML('layerColor','配色',PALETTES.textile,plan.colors[selected])+
       (slot==='bottom'&&value==='pleated'?choicesHTML('pleatedPreset','百褶裙预设',PLEATED_SKIRT_PRESETS,'blue'):'')+
       (slot==='bottom'&&value==='estonian'?choicesHTML('estonianFabric','织纹配方',estonianChoices,'marine'):'')+
       (slot==='top'&&value==='estonian'?rangeHTML('shirtWidth','身筒放量',.86,1.24,.02,1)+rangeHTML('hemEase','下摆宽度',.88,1.24,.02,1)+rangeHTML('sleeveEase','袖肥',.78,1.25,.01,1)+choicesHTML('estonianSleeve','袖口',[['gathered','收口长袖'],['open','敞口半袖']],'gathered'):'');
-    return add+(plan.order.some(x=>x.startsWith(slot+':'))&&!wholeGarments.includes(value)?'<button type="button" class="pw-action-link" data-base-remove>移除此层</button>':'');
+    return controls+(plan.order.some(x=>x.startsWith(slot+':'))&&!wholeGarments.includes(value)?'<button type="button" class="pw-action-link" data-base-remove>移除此层</button>':'');
   }
 
   function swatchesHTML(key, label, colors, fallback, disabled = false) {
@@ -918,17 +924,9 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
     }
     const slot = activeTab;
     const extGarment = (slot === 'top' || slot === 'bottom') && Object.hasOwn(GARMENT_PRESETS,state[slot]) ? state[slot] : '';
-    const actions=skirtPanel||slot==='shoes'?'':layerMenu(slot);
+    const actions=slot==='shoes'?'':layerMenu(slot);
     if(actions&&(adding||selected.includes(':')))return actions;
-    const shift='top:alussark';
-    const plan=wearPlan(state);
-    const layered=plan.order.includes(shift);
-    const lining=slot==='top'&&state.top==='estonian'
-      ? choicesHTML('kaisedShift','无袖内衫 · Alussärk',[['off','不穿'],['on','叠穿']],'off',layered?'on':'off')
-        +(layered?swatchesHTML('shiftDye','内衫配色',PALETTES.textile,plan.colors[shift]||'#f5f0e6'):'')
-      :'';
     return actions+choicesHTML(slot, '款式', OUTFIT_CHOICES[slot].filter(([id])=>!skirtPanel||!wholeGarments.includes(id)), 'default')
-      + lining
       + (state[slot]==='chaobu'?choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
       + (extGarment ? choicesHTML('garmentPreset', '图鉴配色预设', GARMENT_PRESETS[extGarment], GARMENT_PRESETS[extGarment][0][0]) : '')
       + (slot === 'bottom' && state.bottom === 'pleated' ? choicesHTML('pleatedPreset', '百褶裙预设', PLEATED_SKIRT_PRESETS, 'blue') : '')
@@ -1009,9 +1007,8 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
   panelHost.addEventListener('change',e=>{if(e.target.matches('[data-pw-ornament]'))setField('pendant',e.target.value);});
   function editPiece(key,val,continuous=false){
     const plan=wearPlan(state);
-    if(key==='layerColor'||key==='shiftDye'){
-      const id=key==='shiftDye'?'top:alussark':selected;
-      if(val)plan.colors[id]=val;else delete plan.colors[id];
+    if(key==='layerColor'){
+      if(val)plan.colors[selected]=val;else delete plan.colors[selected];
     }else if(key==='removePiece'){
       plan.order=plan.order.filter(id=>id!==selected);
       selected=activeTab;
@@ -1021,6 +1018,8 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
         plan.order=plan.order.map(x=>x===selected?id:x);
         plan.groups=plan.groups.map(g=>g.map(x=>x===selected?id:x));
         if(plan.colors[selected])plan.colors[id]=plan.colors[selected];
+      }else if(id==='top:alussark'){
+        plan.order.splice(plan.order.indexOf('top'),0,id);
       }else{
         const index=plan.order.findLastIndex(x=>x.split(':')[0]===activeTab);
         plan.order.splice(index<0?plan.order.indexOf('shoes'):index+1,0,id);
@@ -1032,19 +1031,9 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
     if(!continuous)render();else rail?.render(state,selected);
     onChange({...state},continuous);
   }
-  function setShift(enabled){
-    const plan=wearPlan(state);
-    plan.order=plan.order.filter(id=>id!=='top:alussark');
-    if(enabled)plan.order.splice(plan.order.indexOf('top'),0,'top:alussark');
-    state.wearLayers=JSON.stringify(wearPlan({...state,wearLayers:JSON.stringify(plan)}));
-  }
   function setField(key, val) {
-    if(key==='kaisedShift'){
-      setShift(val==='on');
-      render();onChange({...state});return;
-    }
     if(key==='bagStyle')Object.assign(state,presetFields(val));
-    if(['layerColor','shiftDye','addPiece','swapPiece'].includes(key))return editPiece(key,val);
+    if(['layerColor','addPiece','swapPiece'].includes(key))return editPiece(key,val);
     if(key==='pastladTie'){
       const preset=pastladTies.find(([id])=>id===val)[2];
       for(const [k,v] of Object.entries(preset))state[k==='color'?'shoesColor':'pastlad_'+k]=v;
@@ -1110,10 +1099,9 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
         delete state.topColor; delete state.bottomColor; delete state.shoesColor;
         if(val==='simuna')state.shoesColor=simunaLook.shoesColor;
         delete state.garmentPreset;
-        if(state.top==='estonian')setShift(true);
+        if(state.top==='estonian')state.wearLayers=JSON.stringify(wearPlan({...state,wearLayers:JSON.stringify({order:['top:alussark','top'],groups:[],colors:{}})}));
       }
     } else if (key === 'top' || key === 'bottom') {
-      if(skirtPanel&&key==='top'&&state.top!==val)delete state.wearLayers;
       if (val === 'chaobu' && state.top !== 'chaobu') {
         const {hat,yudenMode,braidStyle,hairColor}=rainLook;
         Object.assign(state,{hat,yudenMode,braidStyle,hairColor});
@@ -1195,6 +1183,8 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
 
   panelHost.addEventListener('click', e => {
     const tab = e.target.closest('[data-pw-tab]');
+    const worn=e.target.closest('[data-worn]');
+    if(worn){selected=worn.dataset.worn;adding=false;render();return;}
     if(e.target.closest('[data-layer-add]')){adding=!adding;render();return;}
     if(e.target.closest('[data-base-remove]')){
       const plan=wearPlan(state),slot=activeTab;
@@ -1225,7 +1215,7 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
   panelHost.addEventListener('input', e => {
     const colorInput = e.target.closest('[data-pw-color]');
     if (colorInput) {
-      if(['layerColor','shiftDye'].includes(colorInput.dataset.pwColor))return editPiece(colorInput.dataset.pwColor,colorInput.value,true);
+      if(colorInput.dataset.pwColor==='layerColor')return editPiece(colorInput.dataset.pwColor,colorInput.value,true);
       state[colorInput.dataset.pwColor] = colorInput.value;
       rail?.render(state,selected||activeTab);
       onChange({ ...state },true);
