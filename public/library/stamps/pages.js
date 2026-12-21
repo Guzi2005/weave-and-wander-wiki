@@ -1,3 +1,4 @@
+import {heritageReference} from '../article-toc.js';
 import {codeColor} from '../archive-badge.js';
 import {joinBookmarks} from '../bookmark-tags.js';
 import {adminCountries,divisionHref} from '../adm1.js';
@@ -37,14 +38,7 @@ function heading(path,{title,names,group:parent},tags='',group){
     `<header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">${group?regionPicker(group):''}<h1 class="page-title"><span data-entry-title>${namedTitle(displayTitle,names)}</span>${additionalNames(title,names,{inline:true})}</h1></div>${tags?`<div class="mp-asset-links">${tags}</div>`:''}</div></header>`;
 }
 const related=(...rows)=>`<div class="mp-asset-links">${rows.map(r=>tag(r.href,r.title)).join('')}</div>`;
-function heritageSection(row,id){
-  const projects=heritageFor(row);
-  if(!projects.length)return '';
-  const links=projects.map(p=>`<a class="stamp-heritage" href="${p.href}">
-    <small>${p.context?'延伸对照':'相关项目'} · ${p.year} 年 · UNESCO ${p.id}</small>
-    <strong>${p.title}</strong><span>${p.note}</span></a>`).join('');
-  return section(id,'heritage','世界非遗名录',links);
-}
+const heritageSection=row=>heritageReference(heritageFor(row));
 const pictures=rows=>`<div class="stamp-grid">${rows.map(s=>`<a href="${s.href}">
   <img src="${s.cover}" alt="" loading="lazy"><strong>${s.title}</strong>
   <small>${s.date.slice(0,4)}</small></a>`).join('')}</div>`;
@@ -91,7 +85,7 @@ function dressPage(d){
   return heading(path,d)+
     (d.note?section(id,'detail','穿戴与形制',`<p>${d.note}</p>`):'')+
     (children.length?section(id,'parts',d.id==='kebaya'?'款式':d.parent?'服装部件':'相关服饰',circles(children)):'')+
-    heritageSection(d,id)+section(id,'stamps','相关邮票',pictures(d.examples)+related(...more))+
+    heritageSection(d)+section(id,'stamps','相关邮票',pictures(d.examples)+related(...more))+
     references(id,d.examples);
 }
 function district(code){
@@ -123,7 +117,7 @@ function stampPage(s){
   return heading(g.single?albumPath:[...albumPath,crumb(g)],s,tags,g)+
     `<div class="stamp-issue"><div class="stamp-detail"><button class="stamp-zoom" type="button" aria-haspopup="dialog" aria-label="查看完整票图"><img src="${s.cover}" alt="${s.title}，${s.value}"></button><dl class="ich-facts">${facts}</dl></div></div>`+
     (s.description?section('stamp-'+s.id,'custom',s.subject,`<p>${s.description}</p>`):'')+
-    heritageSection(s,'stamp-'+s.id)+(nearby.length?section('stamp-'+s.id,'related',g.setKey?'同套邮票':'同系列邮票',pictures(nearby)):'')+
+    heritageSection(s)+(nearby.length?section('stamp-'+s.id,'related',g.setKey?'同套邮票':'同系列邮票',pictures(nearby)):'')+
     references('stamp-'+s.id,[s]);
 }
 export function imageNavigation(album){
@@ -180,7 +174,7 @@ function album(group,issuer,cross){
       return section('series-'+group.id,'issue-'+plates[0].id,label,pictures(plates));
     }).join('')+
     (group.introduction?section('series-'+group.id,'customs','中式婚嫁礼仪',`<p>${group.introduction}</p>`):'')+
-    heritageSection(group,'series-'+group.id)+
+    heritageSection(group)+
     (group.reading||rows.some(s=>s.numberSource)?references('series-'+group.id,rows,group.reading):'');
 }
 export function stampView(params,{canEditPictures=false}={}){

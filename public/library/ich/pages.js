@@ -5,6 +5,7 @@ import {catalogSearch} from './catalog-search.js';
 import {breadcrumb} from '../breadcrumb.js';
 import {techniques} from '../technique-catalog.js';
 import {directoryClothing} from '../stamps/catalog.js';
+import {applyStampPictures} from '../stamps/pictures.js';
 import {stampKeywords,stampLinksFor} from '../stamps/heritage.js';
 import {mountPhotoGallery} from './photo-gallery.js';
 import {loadHeritageCatalog} from './catalog-loader.js';
@@ -36,7 +37,7 @@ const listNames = {
 const conceptGroups = {
   domain:'非遗领域',
   main:'非遗词表',
-  unesco:'UNESCO 叙词表',
+  unesco:'UNESCO 通用叙词表',
   nature:'自然相关概念',
   sdg:'可持续发展目标',
   threat:'生存威胁',
@@ -245,7 +246,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     field(facts,'国家',entityLinks(entry.countryIds,countryById,'country'));
     page.append(facts);
     gallery=el('figure',{class:'ap-detail-media has-thumbnails ich-photo-gallery','aria-label':'项目照片'});
-    page.append(gallery);
+    page.prepend(gallery);
     if(entry.summaryZh || entry.summary)page.append(el('h2',{text:'项目介绍'}));
     if(entry.summaryZh)page.append(el('p',{class:'ich-summary',lang:'zh-CN'},[entry.summaryZh,entry.summaryZhOfficial ? null : star()]));
     if(entry.summary && entry.summary!==entry.summaryZh)page.append(el('p',{class:'ich-summary ich-original-summary',lang:'en',text:entry.summary}));
@@ -258,18 +259,22 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     const match=stampLinksFor(entry.id);
     if(match){
       const {project,groups,garments,plates}=match;
-      const cards=[...groups,...garments,...plates].map(row=>{
-        const stamp=plates.includes(row);
-        const caption=stamp?row.date.slice(0,4):groups.includes(row)?'邮票系列':'服饰';
-        return el('a',{href:row.href},[
-          el('img',{src:row.cover||plates[0].cover,loading:'lazy',alt:''}),
-          el('span',{},[groups.includes(row)?'《'+row.title+'》':row.title,el('small',{text:caption})])
-        ]);
-      });
+      const cards=plates.map(s=>el('a',{href:s.href},[
+        el('img',{src:s.cover,loading:'lazy',alt:''}),
+        el('strong',{text:s.title}),el('small',{text:s.date.slice(0,4)})
+      ]));
+      if(plates.length&&api)void api('/api/section-edits').then(rows=>{
+        if(isStale(token)||!Array.isArray(rows))return;
+        applyStampPictures(rows);
+        plates.forEach((s,i)=>cards[i].querySelector('img').src=s.cover);
+      }).catch(()=>{}); // The published scans remain available offline.
+      const links=[...groups,...garments].map(row=>el('a',{class:'ap-bookmark-tag',href:row.href,text:groups.includes(row)?'《'+row.title+'》':row.title}));
+      page.append(el('link',{rel:'stylesheet',href:'/library/stamps/pages.css'}));
       page.append(el('section',{'data-ai-section':'ich-'+entry.id+':stamp-links'},[
         el('h2',{text:project.context?'延伸对照': '相关服饰与邮票'}),
         el('p',{class:'ich-summary',text:project.note}),
-        el('div',{class:'ich-stamp-links'},cards)
+        links.length?el('div',{class:'mp-asset-links'},links):null,
+        cards.length?el('div',{class:'stamp-album'},[el('div',{class:'stamp-grid'},cards)]):null
       ]));
     }
     const groups=new Map();
@@ -289,9 +294,12 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
           const role=conceptRole[entry.conceptRoles?.[term.id]];
           if(key==='sdg')return sdgTile(el,sdgNumber(term),{role});
           const a=bilingualLink(itemHref('concept',term.id),term.labelZh,term.label,term.labelZhOfficial);
-          return el('span',{},[a,role ? el('small',{text:role}) : null]);
+          a.className='ap-bookmark-tag';
+          if(role)a.setAttribute('aria-label',labelOf(term)+'，'+role);
+          a.title=[term.label,role].filter(Boolean).join(' · ');
+          return a;
         });
-        field(terms,key==='sdg'?link(SDG_INDEX,conceptGroups.sdg):conceptGroups[key] || '其他概念',list(tags,key==='sdg'?'ich-sdg-links':'ich-tags'));
+        field(terms,key==='sdg'?link(SDG_INDEX,conceptGroups.sdg):conceptGroups[key] || '其他概念',list(tags,key==='sdg'?'ich-sdg-links':'ich-tags mp-asset-links'));
       }
       page.append(terms);
     }

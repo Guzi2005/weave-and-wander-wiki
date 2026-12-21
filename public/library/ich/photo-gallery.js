@@ -46,8 +46,9 @@ export async function mountPhotoGallery(container,entry,el,photoId){
       for(const [i,button] of [...rail.children].entries())button.setAttribute('aria-pressed',String(i===index));
       if(scroll){
         const button=rail.children[index];
-        const top=button.getBoundingClientRect().top-rail.getBoundingClientRect().top;
-        if(top<0 || top+button.offsetHeight>rail.clientHeight)rail.scrollTop+=top;
+        const left=button.getBoundingClientRect().left-rail.getBoundingClientRect().left;
+        if(left<0)rail.scrollLeft+=left;
+        else if(left+button.offsetWidth>rail.clientWidth)rail.scrollLeft+=left+button.offsetWidth-rail.clientWidth;
       }
     }
     for(const [index] of photos.entries()){
@@ -101,7 +102,7 @@ export async function mountPhotoGallery(container,entry,el,photoId){
         el('span',{class:'ich-photo-paging'},[previous,counter,next]),credit,original
       ])
     );
-    if(requested>=0)container.scrollIntoView({block:'center'});
+    if(requested>=0){rail.scrollLeft=rail.children[requested].offsetLeft-rail.children[0].offsetLeft;container.scrollIntoView({block:'center'});}
   }catch{
     if(container.isConnected)container.replaceChildren(el('a',{href:entry.url+'#diaporama',text:'在 UNESCO 查看项目照片 ↗',target:'_blank',rel:'noopener noreferrer'}));
   }

@@ -162,7 +162,11 @@ test('非遗关联按项目和表现内容双向索引，区分题材和延伸�
     assert.equal(Number(source.year),project.year);
     assert.ok(source.titleZh.startsWith(project.title));
     for(const row of rows){
-      assert.ok(render(row.href).includes(project.href));
+      const html=render(row.href);
+      assert.ok(html.includes(project.href));
+      assert.ok(html.includes('<template data-source-site><div class="rm-toc-site"><small>世界非遗名录</small>'));
+      assert.ok(html.includes('class="ich-reference" data-ich="'+id+'"'));
+      assert.doesNotMatch(html,/<h2>世界非遗名录|class="stamp-heritage"/);
       assert.ok(graph.get(row.href).edges.some(e=>e.href===project.href));
       assert.ok(graph.get(project.href).edges.some(e=>e.href===row.href));
     }

@@ -1,9 +1,38 @@
+import {loadHeritageCatalog} from './ich/catalog-loader.js';
 import {institutionReference} from './institution-reference.js';
 import {institutionScene,compositionKey} from './institution-composition.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
 import {lithuaniaEntryLayer,mountLithuaniaLocation} from './lithuania-map.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function heritageReference(projects){
+  if(!projects.length)return '';
+  return '<template data-source-site><div class="rm-toc-site"><small>世界非遗名录</small>'+
+    projects.map(p=>`<a class="ich-reference" data-ich="${esc(p.id)}" href="#/research/techniques/element/${esc(p.id)}">
+      <strong>${esc(p.title)}</strong><small>${p.context?'延伸对照 · ':''}UNESCO ${esc(p.id)}</small></a>`).join('')+
+    '</div></template>';
+}
+
+async function illustrateHeritage(card){
+  const id=card.dataset.ich;
+  const [catalog,gallery]=await Promise.all([
+    loadHeritageCatalog().catch(()=>null),
+    fetch('/assets/ich-photos/galleries/'+encodeURIComponent(id)+'.json').then(r=>r.ok?r.json():null).catch(()=>null)
+  ]);
+  const entry=catalog?.entries.find(e=>e.id===id);
+  if(entry){
+    card.querySelector('strong').textContent=entry.titleZh||entry.title;
+    card.querySelector('small').append(' · '+entry.year);
+  }
+  const photos=gallery?.photos;
+  if(!photos?.length)return;
+  const photo=photos[Math.floor(Math.random()*photos.length)];
+  const image=new Image();
+  image.alt='';
+  image.title=photo.credit||'';
+  image.src='/assets/ich-photos/images/'+encodeURIComponent(photo.id)+'.webp';
+  card.prepend(image);
+}
 export function regionSitesHTML(id,sites,countryName){
   const href=regionPath(id);
   const matches=sites.filter(site=>site.regionId===id || site.cityRegionId===id ||
@@ -106,6 +135,7 @@ export function createArticleToc(resources,compositions){
       }
       rail.append(fragment);
     }
+    rail.querySelectorAll('.ich-reference').forEach(illustrateHeritage);
     const photos=rail.querySelector('[data-photo-label]');
     if(photos&&rail.querySelector('.rm-toc-site:not(.node-photos),.rm-toc-book,.rm-region-sites')){
       const label=document.createElement('small');

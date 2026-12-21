@@ -1,3 +1,4 @@
+import {createArticleToc,heritageReference} from './article-toc.js';
 import {breadcrumb} from './breadcrumb.js';
 import {CALENDAR_ENTRIES, calendarEntryHref, findCalendarEntry} from './calendar-data.js';
 import {resolveFestivalDates, formatRuleSummary, toIsoDate} from './calendar-rules.js';
@@ -141,9 +142,7 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year}) {
   } else if (entry.country) {
     addFact('关联国家 / 地区', entry.country);
   }
-  if (entry.ichId) {
-    addFact('非遗档案条目', el('a', {href: '#/research/techniques/element/' + encodeURIComponent(entry.ichId), text: `UNESCO 非遗名录 · #${entry.ichId} →`}));
-  }
+
   if (span) {
     const month = Number(span.start.split('-')[1]);
     addFact('在月历中查看', el('a', {href: `#/research/calendar?year=${year}&month=${month}`, text: `${year} 年 ${month} 月月历 →`}));
@@ -163,7 +162,13 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year}) {
   ]);
 
   page.append(hero, facts, summarySec, costumeSec, refsSec);
-  view.replaceChildren(page);
+  if(entry.ichId){
+    page.insertAdjacentHTML('beforeend',heritageReference([{id:entry.ichId,title:entry.title}]));
+    view.replaceChildren(el('div',{class:'research-article-layout'},[page]));
+    const toc=createArticleToc([]);
+    toc.mount('calendar:'+entry.id,page);
+    window.addEventListener('hashchange',()=>toc.cleanup(),{once:true});
+  }else view.replaceChildren(page);
 
   Promise.all([
     loadMediaAnnotations().catch(() => ({})),
