@@ -134,15 +134,11 @@
 .av-parish-legend summary:hover{color:#196b60}
 
 .av-view-switch{display:contents}
-.av-view-thumb{display:none}
-.region-cover .av-scope .av-view-switch>button[aria-pressed=true]{box-shadow:none}
-.region-cover .av-view-thumb:not([hidden]){
-  display:block;position:absolute;inset:0 auto auto 0;pointer-events:none;
-  height:3px;background:#247d72;
+.region-cover .av-scope .av-view-switch>button[aria-pressed=true]{position:relative;box-shadow:none}
+.av-view-thumb{
+  position:absolute;inset:0;pointer-events:none;transform-origin:left bottom;
+  box-shadow:inset 0 -3px #247d72;
 }
 @media(prefers-reduced-motion:no-preference){
   .av-view-switch>button{transition:color 180ms ease,background-color 180ms ease}
-  .region-cover .av-view-thumb{
-    transition:transform 280ms cubic-bezier(.22,.8,.22,1),width 280ms cubic-bezier(.22,.8,.22,1);
-  }
 }
