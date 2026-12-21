@@ -262,7 +262,7 @@ test('条目中的书影和邮票各自保留完整图像及年份',async()=>{
 test('邮票采用发行地与原号，系列、单枚和旧地址分别唯一解析',async()=>{
   const {codeIndex,routeCode,primaryCode}=await import('../public/library/archive-identity.js');
   const {archiveRoute}=await import('../public/library/authority.js');
-  for(const code of ['WNS-AM','AM-WNS-AM'])assert.equal(archiveRoute('#/id/WW-POST-SERIES-'+code),topic+'&issuer=world-051');
+  for(const code of ['WNS-AM','AM-WNS-AM'])assert.equal(archiveRoute('#/id/WW-POST-SERIES-'+code),'#/id/WW-POST-SERIES-'+code);
   const rows=[...series,...stamps];
   const items=codeIndex(rows.map(({href})=>({href,search:''})));
   assert.equal(new Set(items.map(i=>i.code)).size,items.length);
@@ -341,8 +341,16 @@ test('票名不拼入面值或 WNS 号，地区书签不在元数据重复',()=>
   const page=render(topic+'&stamp=wns-am-012-2007');
   assert.match(page,/stamp=wns-am-013-2007/);
   assert.match(page,/setw=AM012\.2007/);
-  assert.doesNotMatch(page,/亚美尼亚民族服装|本站专题|同系列邮票|stamp=wns-am-008-2006|stamp=wns-am-043-2014/);
-  assert.equal(render(topic+'&series=wns-am'),render(topic+'&issuer=world-051'));
+  assert.doesNotMatch(page,/《亚美尼亚民族服装》|本站专题|同系列邮票|stamp=wns-am-008-2006|stamp=wns-am-043-2014/);
+  assert.match(render(topic+'&series=wns-am'),/未找到套票/);
+  for(const g of series.filter(g=>g.setKey)){
+    assert.ok(g.original&&g.title&&!g.title.startsWith('WNS '));
+    assert.match(render(g.href),/WNS 登记题名节译/);
+  }
+  const by=render(topic+'&series=set-by058-2023');
+  assert.match(by,/《白俄罗斯与亚美尼亚联合发行》/);
+  assert.match(by,/发行主题<\/dt><dd>民间舞蹈/);
+  assert.match(by,/BelpostNews\/9234/);
   assert.equal(new Set(armenia.map(s=>s.title)).size,armenia.length);
   assert.ok(armenia.every(s=>s.depicts==='world-051'));
 });

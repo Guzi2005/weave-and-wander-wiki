@@ -27,7 +27,7 @@ export const series=[
 ].map(row=>({...row,names:names(seriesLanguage[row.id]||'zh-Hans',row.original),region:row.region||'world-'+row.code,href:topic+'&series='+row.id}));
 
 // Place codes point to current geographic indexes. Historic names stay on the issue.
-// Former selection keys survive only for stable stamp IDs and incoming links.
+// Former selection keys survive only for stable stamp IDs.
 const selectionsById=new Map(['byfest','bydance','bycraft'].map(id=>[id,{
   id,country:'白俄罗斯',region:'world-112',code:'112',issuer:'Белпошта',prefix:'BY'
 }]));
@@ -191,7 +191,7 @@ issue('ua','2025','第 215 号小全张 · M',festivals.map(([name,place,area,or
 // Series spanning multiple issues use explicit ranges of the catalogued selections.
 const seriesKeys={
   cn:'CN-1999-11-J',dance:'CN-S49-S53-S55',xz47:'CN-S47',nx29:'CN-J29',gx33:'CN-J33',xj119:'CN-J119',
-  by:'BY-1995-COSTUMES',byfest:'BY-2000-FESTIVALS',bydance:'BY-1999-DANCE',bycraft:'BY-2007-TEXTILES',ru:'RU-1356TO1359',ua:'UA-2139TO2147',
+  by:'BY-1995-COSTUMES',ru:'RU-1356TO1359',ua:'UA-2139TO2147',
   fo:'FO-835TO836-870TO871-894TO895',us:'US-2022-MARIACHI',sg:'SG-2025-KEBAYA',
   hk:'HK-2013-WEDDING',pe:'PE-2018-DANZAS',dz:'DZ-2025-GRAND-EST'
 };
@@ -216,7 +216,6 @@ const regions={HK:'810000',MO:'820000'};
 for(const [prefix,code,country,entries] of selections){
   const id='wns-'+prefix.toLowerCase();
   selectionsById.set(id,{id,country,code,region:regions[prefix]||'world-'+code,prefix});
-  seriesKeys[id]=(prefix==='XJ'?'BA':prefix)+'-WNS-'+prefix;
   for(const [number,date,caption,original,value,issuer,depicted,place] of entries){
     const zone=depicted&&'world-'+depicted;
     const url='https://www.wnsstamps.post/Home/GetStamp?wnsNumber='+number+'&lang=en';
@@ -235,13 +234,13 @@ const armenianScans={
   'AM044.2014':'Gyumri'
 };
 const postalCodes=new Map();
-for(const group of [...series,...selectionsById.values()]){
+for(const group of series){
   group.postalKey=seriesKeys[group.id];
   postalCodes.set('WW-POST-SERIES-'+group.id.toUpperCase(),'WW-POST-SERIES-'+group.postalKey);
 }
 for(const stamp of stamps){
   const {group,id,date}=stamp;
-  const country=group.postalKey.slice(0,2);
+  const country=group.postalKey?.slice(0,2)||(group.prefix==='XJ'?'BA':group.prefix);
   const year=date.slice(0,4);
   if(existingRegistrations[id])stamp.wns=[existingRegistrations[id]];
   const scan=armenianScans[stamp.number];
@@ -274,12 +273,6 @@ for(const stamp of stamps){
   stamp.postalKey=country+'-'+(stamp.wnsOnly?'WNS-':'')+(serial||'TEMP-'+date.replaceAll('-','')+'-'+provisional[id]);
   postalCodes.set('WW-POST-STAMP-'+id.toUpperCase(),'WW-POST-STAMP-'+stamp.postalKey);
 }
-export const legacyIssuers=new Map();
-for(const g of selectionsById.values()){
-  legacyIssuers.set(g.id,g.region);
-  for(const key of [g.id.toUpperCase(),g.postalKey])legacyIssuers.set('WW-POST-SERIES-'+key,g.region);
-}
-
 // Membership comes only from WNS StampSetW. A set key is not a series title.
 // The garment index spans several issues. The documented Ramaniuk series
 // covers 1995–1997 only (see the series reading).
@@ -297,7 +290,7 @@ for(const s of stamps){
   s.edition='';
   if(s.wns?.length===1)byRegistration.set(s.wns[0],s);
 }
-for(const [setKey,setSize,numbers] of wnsSets){
+for(const [setKey,setSize,numbers,title,original] of wnsSets){
   const members=numbers.map(n=>byRegistration.get(n)).filter(Boolean);
   if(members.length!==numbers.length||members.length<2)throw Error('WNS 套票成员缺失 '+setKey);
   const first=members[0];
@@ -306,8 +299,14 @@ for(const [setKey,setSize,numbers] of wnsSets){
   const id='set-'+setKey.toLowerCase().replace('.','-');
   const postalKey=first.postalKey.slice(0,2)+'-WNS-'+setKey.replace('.','-');
   const group={id,country,region,code,prefix,issuer,setKey,setSize,postalKey,
-    title:'WNS '+setKey,names:[],href:topic+'&series='+id,
+    title,original,names:names('en',original),href:topic+'&series='+id,
     source:'https://www.wnsstamps.post/Home/Index?setw='+setKey+'&lang=en'};
+  if(setKey==='BY058.2023'){
+    group.seriesTitle='白俄罗斯与亚美尼亚联合发行';
+    group.seriesOriginal='Совместный выпуск Беларуси и Армении';
+    group.theme='民间舞蹈';
+    group.reading={title:'白俄罗斯邮政 · 联合发行系列与民间舞蹈主题',url:'https://t.me/BelpostNews/9234'};
+  }
   series.push(group);
   postalCodes.set('WW-POST-SERIES-'+id.toUpperCase(),'WW-POST-SET-'+postalKey);
   for(const s of members)s.group=group;
