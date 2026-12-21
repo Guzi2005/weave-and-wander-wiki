@@ -39,7 +39,7 @@ def parish_layers():
         name = row.record.NIMI
         key = normalize('NFKD', name).encode('ascii', 'ignore').decode().lower()
         props = dict(id=key, name=name+' 教区' if name!='Tallinn' else name,
-                     nativeName=name+' kihelkond' if name!='Tallinn' else '', county=row.record.MAAKOND)
+                     nativeName=name+' kihelkond' if name!='Tallinn' else '', county=row.record.MAAKOND, governorate=row.record.KUBERMANG)
         original = shape(row.shape.__geo_interface__).buffer(0)
         geom = set_precision(transform(project, original.simplify(65)), .0005)
         assert geom.is_valid and not geom.is_empty

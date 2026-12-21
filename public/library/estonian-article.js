@@ -28,6 +28,7 @@ export function parishArticle(area,records,nodes){
   return regionCover('estonia',esc(area.name),native,'',esc(area.id))+
     breadcrumbHTML(['地图','#/atlas'],['爱沙尼亚',estoniaHref],['历史教区',estoniaHref+'?layer=parishes'],area.name)+
     '<dl class="ich-facts" aria-label="元数据"><dt>区划图层</dt><dd>历史教区（1917 年以前）</dd>'+
+    (area.governorate?'<dt>历史省名</dt><dd lang="et">'+esc(area.governorate)+'</dd>':'')+
     (area.county?'<dt>历史县名</dt><dd lang="et">'+esc(area.county)+'</dd>':'')+
     '<dt>档案编号</dt><dd>WW-GEO-233-PARISH-'+esc(area.id.toUpperCase())+'</dd></dl>'+
     (images.length?regionSection(id,'images','相关影像',regionCardGrid(images)):'')+

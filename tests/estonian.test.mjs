@@ -441,6 +441,10 @@ test('Simuna uses the historical parish layer and independent image attribution'
  const page=key=>parishArticle(features.find(f=>f.properties.id===key).properties,db.records,nodes);
  const html=page('simuna');
  assert.match(html,/data-parish="simuna"/);
+ assert.equal(new Set(features.map(f=>f.properties.governorate)).size,2);
+ assert.equal(new Set(features.map(f=>f.properties.county)).size,10);
+ assert.match(html,/Eestimaa.*Viru/);
+ assert.match(page('ansekula'),/Liivimaa.*Saare/);
  assert.match(html,/WW-EST-002/);
  assert.match(html,/href="#\/asset\/node-simuna"/);
  assert.equal(html.match(/class="ethnic-part"/g).length,7);

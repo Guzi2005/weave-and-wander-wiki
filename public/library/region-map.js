@@ -178,9 +178,10 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
   }
   async function select(id) {
     const revision=++selectionRevision,previous=current;
-    coverMap?.destroy();coverMap=null;
     const isCountry=/^world-\d{3}$/.test(id);
     const isParish=id.startsWith(parishPrefix);
+    const reuse=isParish&&coverMap&&$('.region-cover-map[data-active-layer="parishes"]');
+    if(!reuse){coverMap?.destroy();coverMap=null;}
     const hasWorldCover=isParish||isCountry||/^world-(?:392-\d+|\d{3}-[a-z]{2}-[a-z0-9]+)$/i.test(id);
     $('.rm-shell').classList.toggle('has-region-cover',hasWorldCover||!!knowledge?.ethnicMap.has(id)||peopleById.has(id)||ethnicBranches.some(b=>b.id===id&&b.cities));
     $('.rm-shell').classList.toggle('is-contribution-page',id==='contribute');
@@ -202,13 +203,27 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
       const areas=await loadParishes().catch(()=>null);
       if(destroyed||revision!==selectionRevision)return;
       const area=areas?.get(id.slice(parishPrefix.length));
-      $('.rm-article').innerHTML=area?parishArticle(area,records,nodes):
+      if(reuse&&area){
+        const article=$('.rm-article'),header=reuse.closest('.region-cover');
+        const next=document.createElement('template');
+        next.innerHTML=parishArticle(area,records,nodes);
+        const incoming=next.content.querySelector('.region-cover');
+        header.querySelector('.region-cover-title').replaceWith(incoming.querySelector('.region-cover-title'));
+        reuse.setAttribute('aria-label',area.name+'地图');
+        incoming.remove();
+        for(const child of [...article.childNodes])if(child!==header)child.remove();
+        article.append(next.content);
+        coverMap.selectParish(area.id);
+      }else{
+        if(reuse){coverMap.destroy();coverMap=null;}
+        $('.rm-article').innerHTML=area?parishArticle(area,records,nodes):
         '<h1>爱沙尼亚历史教区</h1><p>'+(areas?'未找到这个地区。':'地图数据加载失败。')+'<a href="#/region/world-233?layer=parishes">查看教区地图</a></p>';
+      }
     }else article(id);
     divisionLayout(host,id,knowledge,geometryPath);
     onArticleRendered?.(id,$('.rm-article'));
     const slot=$('.region-cover-map');
-    if(slot)mountCover(slot,revision);
+    if(slot&&!reuse)mountCover(slot,revision);
   }
   function updateChinaSelection(id,previous){
     const ethnic=knowledge?.ethnicMap.get(id);

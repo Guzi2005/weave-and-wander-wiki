@@ -198,6 +198,30 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   let chinaEthno=country==='china'&&lithuaniaLayer==='ethnic';
   let theme=!cover&&gregRegion(country)?'distribution':resolveMapLayer(country,lithuaniaLayer);
   let depth=0;
+  const openCounties=new Set();
+  let legendParish;
+  function selectParish(key){
+    const path=layer.querySelector('.av-divisions[data-layer="parishes"] [data-region="'+CSS.escape(key)+'"]');
+    if(!path)return;
+    layer.querySelectorAll('.av-home-region,.av-selected').forEach(p=>p.classList.remove('av-home-region','av-selected'));
+    host.dataset.parish=region=key;
+    selected=path;
+    path.classList.add('av-home-region','av-selected');
+    selectedLabel=label.value='';
+    renderScope();
+    scheduleLabels();
+    revealParish(path);
+  }
+  function revealParish(path){
+    // Keep the user's scale. Move only as far as necessary to clear the legend and edges.
+    stopFlight();
+    const [x,y,w,h]=box,b=path.getBBox();
+    const left=(legendSlot.clientWidth/viewportWidth+.035)*w,right=.94*w;
+    const shift=(start,size,min,max)=>size>max-min?start+(size-min-max)/2:
+      Math.min(0,start-min)+Math.max(0,start+size-max);
+    const dx=shift(b.x-x,b.width,left,right),dy=shift(b.y-y,b.height,.07*h,.93*h);
+    if(dx||dy)camera([x+dx,y+dy,w,h],true);
+  }
   function renderScope(){
     scope.replaceChildren();
     // Keep a manual override through selection and zoom. Reset on entering
@@ -319,19 +343,49 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
         const paths=[...layer.querySelectorAll('.av-divisions[data-layer="parishes"] .av-face[data-division="estonia"]')];
         const collator=new Intl.Collator('et');
         const current=host.dataset.parish;
-        paths.sort((a,b)=>Number(b.dataset.region===current)-Number(a.dataset.region===current)||
-          collator.compare(a.dataset.name,b.dataset.name));
+        const changed=legendParish!==current;
+        legendParish=current;
+        paths.sort((a,b)=>collator.compare(a.dataset.governorate,b.dataset.governorate)||
+          collator.compare(a.dataset.county,b.dataset.county)||collator.compare(a.dataset.name,b.dataset.name));
+        let province,county,group;
         for(const path of paths){
+          const data=path.dataset;
+          if(province!==data.governorate){
+            province=data.governorate;
+            const heading=document.createElement('strong');
+            heading.textContent=province+' 省';
+            legend.append(heading);
+          }
+          if(county!==data.county){
+            county=data.county;
+            group=document.createElement('details');
+            const summary=document.createElement('summary');
+            summary.textContent=county+' 县';
+            group.append(summary);
+            group.open=openCounties.has(county);
+            group.ontoggle=()=>{if(group.isConnected)group.open?openCounties.add(data.county):openCounties.delete(data.county);};
+            legend.append(group);
+          }
           const entry=document.createElement('a');
           entry.href=parishHref(path.dataset.region);
           entry.textContent=path.dataset.name.split(' · ')[0];
           entry.className=[...path.classList].find(cls=>cls.startsWith('lt-swatch-'));
-          if(path.dataset.region===current)entry.setAttribute('aria-current','page');
-          legend.append(entry);
+          if(data.region===current){
+            entry.setAttribute('aria-current','page');
+            if(changed){group.open=true;openCounties.add(county);}
+          }
+          group.append(entry);
         }
         if(paths.length){
           legendHost.append(legend);
-          if(legendSlot)legendSlot.scrollTop=legendScroll;
+          if(legendSlot){
+            legendSlot.scrollTop=legendScroll;
+            const active=changed&&legend.querySelector('[aria-current]');
+            if(active){
+              const bounds=legendSlot.getBoundingClientRect(),r=active.getBoundingClientRect();
+              if(r.top<bounds.top||r.bottom>bounds.bottom)legendSlot.scrollTop+=r.top-bounds.top-bounds.height/2;
+            }
+          }
         }
       }else if(theme==='culture'||theme==='dress'||(cover&&theme==='ethnic')){
         const legend=document.createElement('div');
@@ -504,6 +558,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     target=[...box];
     drawBox();
     if(abroad||recorded||single)focusDistribution();
+    else if(host.dataset.parish&&layer.querySelector('.av-home-region'))revealParish(layer.querySelector('.av-home-region'));
     else if(cover&&countryShapes.has(country))focusPath(coverTarget()||colorFocus?.parent||countryShapes.get(country));
   }
   function zoomButton(icon,title,action){
@@ -706,7 +761,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
             if(controller.signal.aborted)return [];
             slice=performance.now();
           }
-          shapes.push({name:row.name,nameEn:row.nameEn,nativeName:row.nativeName,id:row.id,isPark:row.protected,d:geometryPath(row.feature.geometry,subdivisionPoint,id==='lithuania'?3:2)});
+          shapes.push({county:row.county,governorate:row.governorate,name:row.name,nameEn:row.nameEn,nativeName:row.nativeName,id:row.id,isPark:row.protected,d:geometryPath(row.feature.geometry,subdivisionPoint,id==='lithuania'?3:2)});
         }
         return shapes;
       }).catch(error=>{datasets.delete(datasetKey);throw error;}));
@@ -729,6 +784,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
         if(!row.name){layer.append(svgNode('path',{class:'av-border',d:row.d}));continue;}
         const title=theme&&row.nativeName?row.name+' · '+row.nativeName:row.name;
         const path=face(row.d,title,row.id,null,group);
+        if(theme==='parishes')Object.assign(path.dataset,{county:row.county,governorate:row.governorate});
         const english=row.nameEn||adminByKey[id]?.rows.find(item=>item.id===row.id)?.nameEn;
         if(english)path.dataset.english=english;
         if(row.nativeName)path.dataset.nativeName=row.nativeName;
@@ -1028,7 +1084,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     if(event.key===paletteKey+'.site')refreshDefault();
     if(event.key===paletteKey||event.key===null){setPalette(readPalette());repaint();}
   },options);
-  return {repaint,previewMode(mode){
+  return {repaint,selectParish,previewMode(mode){
     if(!palettePreview||mode===labelMode())return;
     return chooseCountry(mode==='world'||mode==='distribution'?'':'china',false,
       mode==='culture'?'ethnic':mode==='distribution'?'distribution':'admin');

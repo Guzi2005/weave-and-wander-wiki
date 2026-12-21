@@ -125,3 +125,10 @@
   content:"";flex:none;width:.8em;height:.8em;background:var(--lt-fill);border:1px solid #5f8a8055
 }
 .av-scope>.av-parish-legend a:is(:hover,:focus-visible){color:#196b60;text-decoration:underline}
+
+.av-parish-legend strong{display:block;color:var(--jade,#196b60);font-size:.8rem;padding:.36rem 0 .15rem}
+.av-parish-legend summary{cursor:pointer;font-size:.77rem;padding:.2rem 0}
+.av-parish-legend details{padding-inline-start:.24rem}
+.av-parish-legend details a{margin-inline-start:.75rem}
+.av-parish-legend details:has([aria-current])>summary{color:#862819}
+.av-parish-legend summary:hover{color:#196b60}
