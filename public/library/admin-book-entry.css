@@ -307,8 +307,13 @@ body.bk-editor {
 @media(max-width:575px){.bk-app-bar:has(.bk-actions button[type=button]) .bk-book-name{display:none}}
 .bk-status kbd{font:inherit;border:1px solid #777;padding:1px 4px;color:#eee}
 .bk-status .bk-readout{font-variant-numeric:tabular-nums;white-space:normal}
-.bk-ratios{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 10px;max-width:236px}
-.bk-ratios button{box-sizing:border-box;height:62px;min-width:0;padding:0;background:transparent;color:inherit;border:1px solid currentColor;border-radius:0;cursor:pointer;font:11px/1 system-ui;font-variant-numeric:tabular-nums}
+.bk-ratios{display:flex;align-items:center;margin:6px 0 10px;container-type:inline-size;gap:1.4%;max-width:366px}
+/* Seven aspect ratios sum to 5.322. Reserve 8.4% for the six gaps. */
+.bk-ratios button{box-sizing:border-box;flex:none;height:min(62px,17.1cqw);min-width:0;padding:0;background:transparent;color:inherit;border:1px solid currentColor;border-radius:0;cursor:pointer;font:11px/1 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
+@container (max-width: 324px){
+  .bk-ratios .bk-long-ratio span{display:block;width:fit-content;margin:auto}
+  .bk-ratios .bk-long-ratio .bk-colon{width:1.65em;height:1px;overflow:hidden;background:currentColor;margin:3px auto}
+}
 .bk-ratios button:hover{color:#58ac99}
 .bk-ratios button[aria-pressed=true]{color:#153832;background:#90d4c4;border-color:#90d4c4}
 :is(#corrections,.bk-design-controls) input[type=range]{appearance:none;height:22px;cursor:pointer;background:transparent;--rail:#84918e;--grip:#247766}

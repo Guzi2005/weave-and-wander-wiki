@@ -282,6 +282,15 @@ for(const [w,h,title] of formats){
   const button=document.createElement('button');
   button.type='button';button.textContent=w+':'+h;
   button.title=title;button.setAttribute('aria-label',title+'，宽高比 '+button.textContent);
+  if(w>=10||h>=10){
+    button.classList.add('bk-long-ratio');
+    button.replaceChildren(...[w,':',h].map(part=>{
+      const span=document.createElement('span');
+      span.textContent=part;
+      if(part===':')span.className='bk-colon';
+      return span;
+    }));
+  }
   button.style.aspectRatio=w+'/'+h;
   button.dataset.ratio=w/h;
   button.onclick=()=>{
