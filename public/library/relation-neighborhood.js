@@ -26,11 +26,14 @@ function adjacent(graph,href,lessImportant,automatic=false){
   return [...distinct.values()].sort((a,b)=>priority(a)-priority(b));
 }
 
+// The bookshelf has both a semantic directory and a navigation tab.
+const bookshelf=n=>n.href==='#/research/books'||n.href==='#/relations?group=book';
+
 export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit=limit,exclude=[],branches=new Map(),catalogPages=new Map(),capacity=Infinity,imageCapacity=capacity}={}){
   if(!graph.has(focus))return null;
   if(graph.get(focus).catalog)return catalogNeighborhood(graph,focus,depth,branches,catalogPages,capacity,imageCapacity);
   const first=adjacent(graph,focus,new Set(exclude));
-  if(graph.get(focus).motifFamily)limit=Math.max(limit,first.length);
+  if(bookshelf(graph.get(focus))||graph.get(focus).motifFamily)limit=Math.max(limit,first.length);
   else if(Number.isFinite(imageCapacity)&&first.every(e=>['image','record'].includes(graph.get(e.href)?.kind))){
     limit=Math.max(limit,imageCapacity);
   }
@@ -59,6 +62,12 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
         if(edge)next.push(child(layer[j],edge));
       }
     }
+    // Finish the shelf outside the shared budget so other branches keep
+    // their turns. Reuse the iterator and skip already visible books.
+    for(const [j,parent] of layer.entries()){
+      if(!bookshelf(parent)||branches.get(parent.href)===false)continue;
+      for(const edge of queues[j])if(!seen.has(edge.href))next.push(child(parent,edge));
+    }
     layer=next;
   }
   // Keep the original parent of a shared node even when its branch
@@ -68,13 +77,14 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
     for(const [href,open] of branches){
       const parent=byHref.get(href);
       if(!open||!parent)continue;
-      const manualOnly=parent.children.length&&!parent.motifFamily;
+      const complete=parent.motifFamily||bookshelf(parent);
+      const manualOnly=parent.children.length&&!complete;
       let added=0;
       for(const edge of adjacent(graph,href,new Set())){
         if(seen.has(edge.href)||manualOnly&&edge.mode!=='manual')continue;
         const n=child(parent,edge);
         byHref.set(n.href,n);
-        if(++added>=secondaryLimit&&!parent.motifFamily)break;
+        if(++added>=secondaryLimit&&!complete)break;
       }
     }
   }
@@ -193,7 +203,7 @@ function catalogNeighborhood(graph,focus,depth,branches,catalogPages,capacity,im
       const words=siblings.some(c=>['region','ethnoRegion','ethnic','division','ichCountry'].includes(c.kind));
       const shortNames=words&&siblings.every(c=>c.kind==='ethnic');
       const images=n.href==='#/relations?group=images'||siblings.every(c=>c.kind==='image'||c.kind==='record');
-      const limit=n.exhaustive?Infinity:words?Math.max(12,Math.floor(capacity/(shortNames?2:4))):images?imageCapacity:capacity;
+      const limit=n.exhaustive||bookshelf(n)?Infinity:words?Math.max(12,Math.floor(capacity/(shortNames?2:4))):images?imageCapacity:capacity;
       if(siblings.length>limit){
         const pages=Math.ceil(siblings.length/limit);
         const page=(catalogPages.get(n.href)||0)%pages;

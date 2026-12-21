@@ -719,3 +719,21 @@ test('圆环跨深度合并图书，已有整组外移，收起后回到内圈',
       assert.ok(Math.hypot(n.x-p.x,n.y-p.y)>=n.r+p.r);
   }
 });
+
+test('图书与文献在条目、中心和全站目录一次展开所有书目，收起后可重新展开',()=>{
+  const shelf='#/research/books',tab='#/relations?group=book';
+  const books=Array.from({length:274},(_,i)=>({href:'#/asset/b'+i,kind:'book',label:'书'+i,edges:[{href:shelf,label:'所属栏目'}]}));
+  const graph=new Map(books.map(n=>[n.href,n]));
+  graph.set(shelf,{href:shelf,label:'图书与文献',kind:'directory',edges:books.map(({href})=>({href,label:'收录图书'}))});
+  const options={limit:5,secondaryLimit:6,capacity:12};
+  const fromBook=(depth,open)=>neighborhood(graph,books[0].href,{...options,depth,branches:open===undefined?new Map():new Map([[shelf,open]])});
+  assert.equal(fromBook(2,false).nodes.length,2);
+  const index=overviewGraph(graph);
+  for(const model of [fromBook(2),fromBook(1,true),fromBook(2,true),neighborhood(graph,shelf,options),neighborhood(index,tab,options)]){
+    const ids=model.nodes.filter(n=>n.kind==='book').map(n=>n.href);
+    assert.equal(ids.length,books.length);
+    assert.deepEqual(new Set(ids),new Set(books.map(b=>b.href)));
+    assert.equal(model.pages,1);
+    assert.equal(model.root.pageInfo,undefined);
+  }
+});
