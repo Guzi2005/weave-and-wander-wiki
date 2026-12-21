@@ -1,3 +1,4 @@
+import {openSheet} from './section-sheet.js';
 import {selectionMenu,toolbar} from './section-toolbar.js';
 import {renderMarkedText,refreshFootnotes} from './section-sources.js';
 import {validMarks} from './section-marks.js';
@@ -116,7 +117,17 @@ function editor(view,section,heading,id,state,editable){
     if(state.unmatched.length){
       const warning=document.createElement('span');warning.textContent='原文有更新，旧标注需核对';bar.append(warning);
     }
-    for(const node of state.nodes)if(!node.parentElement.closest('h2,h3,h4,summary'))editable.set(node,{state,start});
+    for(const node of state.nodes)if(!node.parentElement.closest('h2,h3,h4,summary'))editable.set(node,{state,start:open});
+  }
+  async function persist(values,marks,extra,scanPercent){
+    const changes=values.flatMap((v,i)=>v===state.source[i]&&!marks.some(m=>m.i===i)?[]:[[i,state.source[i],v]]);
+    if(extra)changes.push(...bookFieldChanges(extra));
+    const payload={id,revision:state.revision,changes,scanPercent,marks:marks.length?marks:undefined};
+    const res=await fetch('/api/admin/section-edits',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if(!res.ok)throw Error(res.status===409?'小节已有新版，请复制修改后刷新':'保存失败，请重试');
+    const {revision}=await res.json();
+    if(extra)state.extra=extra;
+    edits.set(id,{revision,changes,scanPercent,marks});Object.assign(state,{revision,scanPercent,values,marks,unmatched:[]});
   }
   function start(initial,command){
     if(!pen.isConnected)return;
@@ -181,14 +192,7 @@ function editor(view,section,heading,id,state,editable){
       if(divider)divider.handle.disabled=true;
       inputs.forEach(s=>s.contentEditable='false');
       try{
-        const changes=values.flatMap((v,i)=>v===state.source[i]&&!marks.some(m=>m.i===i)?[]:[[i,state.source[i],v]]);
-        if(extra)changes.push(...bookFieldChanges(extra));
-        const payload={id,revision:state.revision,changes,scanPercent,marks:marks.length?marks:undefined};
-        const res=await fetch('/api/admin/section-edits',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-        if(!res.ok)throw Error(res.status===409?'小节已有新版，请复制修改后刷新':'保存失败，请重试');
-        const {revision}=await res.json();
-        if(extra)state.extra=extra;
-        edits.set(id,{revision,changes,scanPercent,marks});Object.assign(state,{revision,scanPercent,values,marks,unmatched:[]});
+        await persist(values,marks,extra,scanPercent);
         finish();
         notifyRevision(section,state);
       }catch(e){
@@ -199,7 +203,17 @@ function editor(view,section,heading,id,state,editable){
       }
     };
   }
-  pen.onclick=()=>start();
+  function open(initial,command){
+    if(!pen.isConnected)return;
+    if(command==='source'||state.unmatched.length)return start(initial,command);
+    openSheet(section,state,()=>start(initial),async(values,marks,extra)=>{
+      await persist(values,marks,extra,state.scanPercent);
+      values.forEach((_,i)=>showField(state,i));
+      state.renderBook?.();
+      ready();refreshFootnotes(view);notifyRevision(section,state);
+    },initial);
+  }
+  pen.onclick=()=>open();
   ready();
 }
 

@@ -57,6 +57,7 @@ export function mountBookFields(section,state){
       intro.append(node('h2',existing?'补充简介':'内容简介'),node('p',state.extra.intro));
     }
   }
+  state.renderBook=render;
   render();
   return function edit(){
     clear();
