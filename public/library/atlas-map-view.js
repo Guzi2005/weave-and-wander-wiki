@@ -222,8 +222,28 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     const dx=shift(b.x-x,b.width,left,right),dy=shift(b.y-y,b.height,.07*h,.93*h);
     if(dx||dy)camera([x+dx,y+dy,w,h],true);
   }
+  // Keep the track mounted across layer loads and legend refreshes.
+  const track=document.createElement('div');
+  track.className='av-view-switch';
+  track.setAttribute('role','group');
+  track.setAttribute('aria-label','地图视图');
+  const thumb=document.createElement('div');
+  thumb.className='av-view-thumb';
+  thumb.setAttribute('aria-hidden','true');
+  track.append(thumb);
+  function placeThumb(){
+    const active=track.querySelector('[aria-pressed=true]');
+    thumb.hidden=!active;
+    if(!active)return;
+    thumb.style.transform='translate('+active.offsetLeft+'px,'+active.offsetTop+'px)';
+    thumb.style.width=active.offsetWidth+'px';
+    thumb.style.height=active.offsetHeight+'px';
+  }
+  const viewSize=new ResizeObserver(placeThumb);
+  controller.signal.addEventListener('abort',()=>viewSize.disconnect(),{once:true});
   function renderScope(){
-    scope.replaceChildren();
+    for(const child of [...scope.children])if(child!==track)child.remove();
+    if(!country)track.remove();
     // Keep a manual override through selection and zoom. Reset on entering
     // another map so distribution layers always start without outlines.
     const mode=country+'-'+(theme||(country==='lithuania'?ltLayer:chinaEthno?'ethnic':'admin'));
@@ -267,7 +287,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       }
       return;
     }
-    if(!cover)button(scope,'‹ 世界地图','返回世界地图',()=>chooseCountry(''));
+    if(!cover)scope.prepend(button(scope,'‹ 世界地图','返回世界地图',()=>chooseCountry('')));
     const base=outline?{admin:'地理位置'}:country==='lithuania'?lithuaniaLayers:
       country==='china'?{admin:'省级区划',ethnic:'民族志区域'}:
       gregRegion(country)?{}:{admin:country==='japan'?'都道府县':country==='ukraine'?'一级区划':adminByKey[country].type};
@@ -285,16 +305,41 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       host.dataset.mapSource=mapSourceId(country,active);
       host.dispatchEvent(new CustomEvent('region-map-layer',{bubbles:true}));
     }
-    for(const [key,view] of Object.entries(views)){
+    const tabs=host.dataset.parish?[]:Object.entries(views);
+    const segmented=tabs.length>1;
+    if(!segmented)track.remove();
+    else if(track.parentNode!==scope)scope.append(track);
+    const previous=[...track.querySelectorAll('button')];
+    for(const [index,[key,view]] of tabs.entries()){
       const title=cover&&key==='admin'&&!outline&&!recorded?'行政区划':country==='lithuania'&&key!=='distribution'?lithuaniaLayerLabel(key):view.label||view;
       const name=title.endsWith('）')?title:title+'（'+layerSource(country,key,view,outline)[0]+'）';
-      if(host.dataset.parish)break;
-      const b=button(scope,name,'查看'+name,()=>chooseCountry(country,false,key));
-      if(view.attribution)b.title=view.attribution;
+      const b=segmented&&previous[index]||button(segmented?track:scope,name,'查看'+name,()=>{
+        chooseCountry(country,false,b.dataset.view);
+      });
+      b.dataset.view=key;
+      if(segmented&&b.dataset.label!==name){
+        b.dataset.label=name;
+        const source=name.indexOf('（');
+        if(source>0){
+          const note=document.createElement('span');
+          note.textContent=name.slice(source);
+          b.replaceChildren(name.slice(0,source),note);
+        }else b.textContent=name;
+      }
+      b.title=view.attribution||'查看'+name;
+      b.setAttribute('aria-label','查看'+name);
       b.setAttribute('aria-pressed',String(key===active));
+      if(segmented)viewSize.observe(b);
+    }
+    for(const old of previous.slice(segmented?tabs.length:0)){
+      viewSize.unobserve(old);old.remove();
     }
     if(!cover)link(areaName(country),country==='china'?'#/regions':'#/region/world-'+areaCode(country)+(country==='lithuania'&&!theme&&ltLayer==='county'?'?layer=counties':''));
     scope.append(settings);
+    if(segmented){
+      viewSize.observe(track);
+      placeThumb();
+    }
     if(cover&&!theme&&!outline&&country!=='lithuania')renderDivisionLegend();
     if(cover&&country==='lithuania'&&!theme){
       const legend=document.createElement('div');

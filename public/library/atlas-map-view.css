@@ -132,3 +132,35 @@
 .av-parish-legend details a{margin-inline-start:.75rem}
 .av-parish-legend details:has([aria-current])>summary{color:#862819}
 .av-parish-legend summary:hover{color:#196b60}
+
+/* Only the layer choices share the sliding selection, not the map settings. */
+.av-view-switch{
+  position:relative;isolation:isolate;display:flex;flex-wrap:wrap;
+  min-width:0;max-width:100%;gap:2px;padding:3px;margin:3px 0;
+  background:#247d7214;border-radius:9px;
+}
+.av-view-thumb{
+  position:absolute;inset:0 auto auto 0;pointer-events:none;
+  background:#247d72;border-radius:6px;
+  transition:transform 300ms cubic-bezier(.22,.8,.22,1),width 300ms cubic-bezier(.22,.8,.22,1),height 300ms cubic-bezier(.22,.8,.22,1);
+}
+.av-scope .av-view-switch>button[data-view]{
+  position:relative;flex:1 1 auto;padding:.4rem .75rem;
+  font:500 .83rem/1.45 var(--sans,sans-serif);color:var(--ink-soft,#465955);
+  border:0;border-radius:6px;white-space:normal;background:none;box-shadow:none;
+  transition:color 180ms ease;
+}
+.av-scope .av-view-switch>button[data-view]:hover{color:#17685f;background:#247d720d}
+.av-scope .av-view-switch>button[data-view][aria-pressed=true]{color:white;background:none;box-shadow:none}
+.av-scope .av-view-switch>button:focus-visible{outline:2px solid #154f48;outline-offset:2px}
+.av-view-switch>button>span{padding:0;font-size:inherit}
+.region-cover .av-view-switch{max-width:calc(100% - 3.2rem)}
+@media(max-width:575px){
+  .region-cover .av-view-switch{max-width:calc(100% - 2.7rem)}
+  .av-scope .av-view-switch>button[data-view]{min-width:0;padding:.4rem .34rem;font-size:.75rem;overflow-wrap:anywhere}
+  .av-view-switch:has(>button:nth-child(3):last-child){flex-wrap:nowrap}
+  .av-view-switch>button>span{display:block;font-size:.88em;opacity:.9}
+}
+@media(prefers-reduced-motion:reduce){
+  .av-view-thumb,.av-scope .av-view-switch>button[data-view]{transition:none}
+}
