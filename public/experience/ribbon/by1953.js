@@ -80,4 +80,36 @@ export const redDiamond={
     '0100011111000000000111110001'
   ]
 };
-export const wovenCharts=[redDiamond,blueCheck];
+
+// Plate 9, scan 17. Each five-part check occupies nine base cells.
+const divisions=[0,0,1,1,2,3,3,4,4];
+export const multiCheck={
+  id:'by1953-09',name:'多色棋盘格',gap:0,pitchX:560/549,join:'tip',
+  palette:["#050505", "#a99155", "#d4bf61", "#3b719d", "#87a8b7", "#ae1003", "#df9f8b", "#42602c", "#8ea974", "#a97909", "#dfad42", "#3674a3", "#87aabb", "#750102", "#a60c04", "#19481a", "#89a66f"],
+  rows:Array.from({length:72},(_,y)=>{
+    const band=Math.floor(y/9);
+    return Array.from({length:18},(_,x)=>{
+      if(Math.floor(x/9)!==band%2)return band*2+1;
+      return (divisions[y%9]+divisions[x%9])%2?band*2+2:0;
+    });
+  })
+};
+
+// Plate 10, scan 18. Lower border only.
+export const diamondBorder={
+  id:'by1953-10',name:'红白菱格边饰',gap:0.12,pitchX:3680/3652,join:'tip',
+  palette:['#c61a04','#f0d5cd'],
+  rows:[
+    '1000100010101010001000',
+    '0001000101010101000100',
+    '0010001000000000100010',
+    '0100010000000000010001',
+    '1000100000000000001000',
+    '0100010000000000010001',
+    '0010001000000000100010',
+    '0001000101010101000100',
+    '1000100010101010001000',
+    '0100010000000000010001'
+  ]
+};
+export const wovenCharts=[redDiamond,blueCheck,multiCheck,diamondBorder];

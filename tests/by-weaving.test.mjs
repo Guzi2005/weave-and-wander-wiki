@@ -71,3 +71,27 @@ test('格纹与织带共用图版色格，调列缝不改变外框，保存后�
     assert.throws(()=>makeExchange(p));
   }
 });
+
+test('第二批民间织纹 · 17 色完整输出，边饰单列下段与扫描页',()=>{
+  const browser=patternBrowser({},n=>n.title);
+  const album=browser.render('by-ornament-1953',[]);
+  for(const [id,name,page] of [['09','多色棋盘格',17],['10','红白菱格边饰',18]]){
+    assert.ok(album.includes(name));
+    const detail=browser.render('by-ornament-1953-'+id,[]);
+    assert.ok(detail.includes('arnamient.html#'+page));
+    for(const editor of ['plaid','ribbon'])assert.ok(detail.includes(editor+'?preset=by1953-'+id));
+    if(id==='10')assert.match(detail,/图版 10 下段/);
+  }
+  const p=ribbonPreset('by1953-09'),colors=[...colorsAt(p,0)];
+  assert.equal(colors.length,17);
+  const project=blockTemplate(p.rows[0]);
+  assert.equal(project.geometry.cells.length,18*72);
+  assert.equal(new Set(project.geometry.cells.map(c=>c.colors[0])).size,17);
+  colors[16]='#5678ab';
+  const edited=parseRibbon({...p,colors:[colors]});
+  for(const surface of ['grid','cross']){
+    const svg=ribbonSvg({...edited,surface});
+    for(const color of colors)assert.ok(svg.includes(color));
+    assert.doesNotMatch(svg,/undefined|NaN/);
+  }
+});

@@ -4,6 +4,8 @@ import {nameDrawing} from '../drawing-name.js';
 import {toolIcon} from '../skirt-controls.js';
 import {lineIcon} from '../../library/line-icons.js';
 
+const colorLabels=Array.from({length:Math.max(...bands.map(b=>defaultColors(b.id).length))},
+  (_,i)=>i===0?'纹色':i===1?'底色':'辅色 '+(i-1));
 const button=(key,label,icon)=>`<button type="button" data-rb="${key}" title="${label}" aria-label="${label}">${icon}</button>`;
 const actions=[['replace','替换'],['above','接在上方'],['below','接在下方']];
 const title=id=>bandFor(id).name||id;
@@ -73,7 +75,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
           </div>
         </section>
         <section data-panel="3" role="tabpanel" hidden>
-        <div class="rb-paint">${['纹色','底色','辅色'].map((label,i)=>`<label>${label}<input type="color" data-ink="${i}"><span></span></label>`).join('')}</div>
+        <div class="rb-paint">${colorLabels.map((label,i)=>`<label>${label}<input type="color" data-ink="${i}"><span></span></label>`).join('')}</div>
         <div class="rb-mode">${button('swap','交换颜色','交换')}${button('default','恢复原配色','恢复')}${button('all','选中全部','全选')}</div>
       </section>
       <section data-panel="1" role="tabpanel" hidden>

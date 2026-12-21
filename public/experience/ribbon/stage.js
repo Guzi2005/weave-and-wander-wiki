@@ -20,10 +20,11 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   const tiles=new Map();
   let preview=null;
   let zoom=0,auto=true,dx=0,dy=0,slackX=0,slackY=0,raf=0,view,drag;
-  function repeat(b,s,i,[ink,bg,accent],cross){
+  function repeat(b,s,i,colors,cross){
+    const [ink,bg,...accents]=colors,palette=colors.join();
     const size=cross?pixelSize*2:clamp(Math.ceil(s*2),b.gap?10:2,20);
     const old=tiles.get(i);
-    if(old?.size===size&&old.cross===cross&&old.id===b.id&&old.gap===b.gap&&old.ink===ink&&old.bg===bg&&old.accent===accent)return old;
+    if(old?.size===size&&old.cross===cross&&old.id===b.id&&old.gap===b.gap&&old.palette===palette)return old;
     const c=document.createElement('canvas');
     c.width=Math.round(b.width*size);c.height=b.height*size;
     const g=c.getContext('2d');
@@ -45,8 +46,8 @@ export function ribbonStage(canvas,read,select,signal,onResize){
       g.fill(path);
     }
     paint(b.chart?new Path2D(b.path):paths.get(b.id),ink);
-    if(accent)paint(new Path2D(b.accentPath),accent);
-    const tile={size,xSize:c.width/b.width,cross,id:b.id,gap:b.gap,ink,bg,accent,pattern:ctx.createPattern(c,'repeat')};
+    accents.forEach((color,j)=>paint(new Path2D(b.accentPaths[j]),color));
+    const tile={size,xSize:c.width/b.width,cross,id:b.id,gap:b.gap,palette,pattern:ctx.createPattern(c,'repeat')};
     tiles.set(i,tile);
     return tile;
   }

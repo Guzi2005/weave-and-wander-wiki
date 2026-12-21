@@ -29,9 +29,9 @@ export const basics=[
 ];
 function wovenBand(chart){
   const {width,height,paths}=weavePaths(chart);
-  const [bg,ink,accent]=chart.palette;
+  const [bg,ink,...accents]=chart.palette;
   return {id:chart.id,name:chart.name,width,height,pitch:1,gap:chart.gap,chart,
-    path:paths[1],accentPath:paths[2],colors:accent?[ink,bg,accent]:[ink,bg]};
+    path:paths[1],accentPaths:paths.slice(2),colors:[ink,bg,...accents]};
 }
 export const catalogBands=[...bands,...wovenCharts.map(wovenBand)];
 const byId=new Map([...catalogBands,...basics].map(b=>[b.id,b]));
@@ -167,18 +167,18 @@ export function ribbonSvg(input,crop=false){
   const defs=new Map(),cross=p.surface==='cross';
   let y=0;
   const rows=p.rows.map((id,i)=>{
-    const b=recipeBand(p,id),[ink,bg,accent]=colorsAt(p,i);
+    const b=recipeBand(p,id),[ink,bg,...accents]=colorsAt(p,i);
     const material='m'+ink.slice(1)+bg.slice(1)+(b.chart?id:'')+(b.pitch===1?'f':'h');
-    const key='r'+id+(accent?accent.slice(1):'')+(cross?material:ink===thread?'':ink.slice(1));
+    const key='r'+id+accents.map(c=>c.slice(1)).join('')+(cross?material:ink===thread?'':ink.slice(1));
     if(cross&&!defs.has(material))defs.set(material,stitchDefs(material,ink,b.pitch,b.chart?.pitchX??1));
     if(!defs.has(key)){
       const fill=cross?'url(#'+material+'x)':ink;
-      let content;
-      if(b.accentPath){
-        const second=key+'a';
-        if(cross)defs.set(second,stitchDefs(second,accent,b.pitch,b.chart.pitchX));
-        content=`<path fill="${fill}" d="${b.path}"/><path fill="${cross?'url(#'+second+'x)':accent}" d="${b.accentPath}"/>`;
-      }else content=b.chart?`<path fill="${fill}" d="${b.path}"/>`:b.content.replace(thread,fill);
+      let content=b.chart?`<path fill="${fill}" d="${b.path}"/>`:b.content.replace(thread,fill);
+      accents.forEach((color,index)=>{
+        const name=key+'a'+index;
+        if(cross)defs.set(name,stitchDefs(name,color,b.pitch,b.chart.pitchX));
+        content+=`<path fill="${cross?'url(#'+name+'x)':color}" d="${b.accentPaths[index]}"/>`;
+      });
       defs.set(key,`<pattern id="${key}" patternUnits="userSpaceOnUse" width="${b.width}" height="${b.height}">${content}</pattern>`);
     }
     const [sx,sy]=patternScale(p);
