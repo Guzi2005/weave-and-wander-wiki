@@ -7,11 +7,13 @@ const clan='https://macinnes.org/';
 const register='https://www.tartanregister.gov.uk/';
 const archive='https://www2.cs.arizona.edu/patterns/weaving/';
 const pdf=archive+'monographs/dhc_tar.pdf';
-const album={label:'苏格兰格纹 Tartan',href:'#/asset/WW-PAT-SC-TARTAN',category:'纹样',cover:'/assets/patterns/tartan/black-watch-277.webp'};
-const accessible=CLANS.filter(t=>t.sett&&!t.restricted);
-export const douglasPatterns=accessible.filter(t=>t.publication==='1949');
+export const tartanId='WW-PAT-SC-TARTAN';
+const album={label:'苏格兰格纹 Tartan',href:'#/asset/'+tartanId,category:'纹样',cover:'/assets/patterns/tartan/black-watch-277.webp'};
+export const accessibleTartans=CLANS.filter(t=>t.sett&&!t.restricted);
+export const douglasPatterns=accessibleTartans.filter(t=>t.publication==='1949');
 export function patternCard(t){
-  return {label:t.name.split(' · ')[0],href:album.href+'-'+t.id,category:t.ref?'SRT '+t.ref:'PDF 第 '+(t.page||t.countUrl.split('#page=')[1])+' 页',cover:'/assets/patterns/tartan/'+t.id+'.webp'};
+  const id=tartanId+'-'+t.id;
+  return {id,label:t.name.split(' · ')[0],href:'#/asset/'+id,category:t.ref?'SRT '+t.ref:'PDF 第 '+(t.page||t.countUrl.split('#page=')[1])+' 页',cover:'/assets/patterns/tartan/'+t.id+'.webp'};
 }
 function site(key,id,title,english,url,host,details,links){
   const logo=dir+key+'.webp',cover=dir+key+'-home.webp';
@@ -32,13 +34,13 @@ export const tartanSites=[
     summary:'协会网站为散居各地的 MacInnes 氏族成员提供交流渠道。站内可以查阅氏族历史、家谱和纹章资料，也能找到会刊与聚会消息。',
     sections:[{key:'setts',title:'氏族格纹',sourceUrl:clan+'tartans/tartan1.html',text:'协会用 TS 编号区分不同织样。Onich 款、古狩猎款、红格和常规礼服款均列出线数与色码。古狩猎款的归属尚有异说。红格页将 MacInnes 与 Innes 两种近似配方并列，差别可从红色主带的根数看出。'},
       {key:'variants',title:'其他版本',sourceUrl:clan+'tartans/tartan6.html',text:'Dalgliesh 礼服款（TS6766）和 Homecoming（TS7815）在登记册中列有使用限制。The Isle Mill 的红格仅有样图。三者均可从下方来源查阅。'}],
-    relatedLinks:accessible.filter(t=>t.countUrl.startsWith(clan)).map(patternCard),relatedResources:['scottish-register-of-tartans']
+    relatedLinks:accessibleTartans.filter(t=>t.countUrl.startsWith(clan)).map(patternCard),relatedResources:['scottish-register-of-tartans']
   },[...CLANS.filter(t=>t.countUrl?.startsWith(clan)).map(t=>[t.name,t.countUrl]),['Red MacInnes · The Isle Mill',clan+'tartans/tartan5.html']]),
   site('srt','scottish-register-of-tartans','苏格兰格纹登记册','The Scottish Register of Tartans',register,'National Records of Scotland',{
     country:'英国',regionId:'world-826',place:'苏格兰 · 爱丁堡',address:'2 Princes Street, Edinburgh, EH1 3YY',
     summary:'苏格兰国家档案机构管理的格纹登记平台。公众可以检索、比对格纹设计，查询每条记录的名称、类别、设计者和使用限制。网站也受理新设计的登记申请。',
     sections:[{key:'count',title:'织造记录',sourceUrl:register+'threadcount',text:'线数表以字母表示颜色，数字表示该色连续排列的纱线根数。对称格纹可记到折返点，再按相反方向读取。申请获取登记的线数资料需登录。'}],
-    relatedLinks:[album,...accessible.filter(t=>t.ref).map(patternCard)]
+    relatedLinks:[album,...accessibleTartans.filter(t=>t.ref).map(patternCard)]
   },[['Threadcount',register+'threadcount'],['MacInnes',register+'qResults?searchString=macinnes']]),
   site('az','arizona-weaving','亚利桑那大学织造文献数字档案','On-Line Digital Archive of Documents on Weaving and Related Topics',archive,'University of Arizona',{
     country:'美国',regionId:'world-840',summary:'档案收集织造、篮编、蕾丝等领域的图书、期刊、手稿、专利和图版。读者可按文献类型、主题或语言浏览。馆藏多为纸本文献的数字副本，也包括为网络撰写的资料。',

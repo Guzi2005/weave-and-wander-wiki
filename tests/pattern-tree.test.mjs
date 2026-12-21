@@ -70,5 +70,47 @@ test('苏格兰格纹仅展示可载入的公开配方，每款附有图样和�
     const html=page.render(id,[]);
     assert.ok(html.includes('#/experience/plaid?preset='+tartan.id));
     assert.ok(html.includes(tartan.countUrl));
+    assert.match(html,/class="sett-strip"/);
+    assert.match(html,/class="sett-tokens"/);
+    assert.doesNotMatch(html,/纯文本配方|<code>/);
   }
+});
+
+test('MacInnes 站点图片、图集与直接访问共用 SRT 2473，重复记录不覆盖配方',async()=>{
+  const {tartanSites}=await import('../public/library/tartan-sources.js');
+  const site=tartanSites.find(s=>s.id==='clan-macinnes');
+  const link=site.relatedLinks.find(l=>l.category==='SRT 2473');
+  const id='WW-PAT-SC-TARTAN-macinnes-ancient-hunting-2473';
+  assert.equal(link.href,'#/asset/'+id);
+  const page=patternBrowser({},card);
+  const records=[{id,title:'同名记录'}];
+  for(const slug of [id,'WW-PAT-SC-TARTAN',id,'WW-PAT-SC-TARTAN-douglas-1949',id]){
+    const html=page.render(slug,records);
+    if(slug===id)assert.match(html,/<h1>MacInnes Ancient Hunting<\/h1>/);
+    else assert.ok(html);
+  }
+});
+
+test('旧页仅在发布版本变动且仍停留在缺失条目时重试一次',async()=>{
+  const {recoverMissingAsset}=await import('../public/library/app-controller.js');
+  const hash='#/asset/WW-PAT-SC-TARTAN-macinnes-ancient-hunting-2473';
+  const version='library-wiki-01234567890123456789';
+  let next=version,reloads=0;
+  const status={textContent:'未找到'},node={isConnected:true,querySelector:()=>status};
+  const cache=new Map();
+  const win={location:{hash,reload:()=>reloads++},document:{querySelector:()=>({content:version})},
+    sessionStorage:{getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v)},
+    fetch:async()=>({ok:true,json:async()=>({version:next})})};
+  const check=(current=true)=>recoverMissingAsset(node,hash,()=>current,win);
+  await check();
+  next='library-wiki-12345678901234567890';
+  await check(false);
+  win.location.hash='#/assets';
+  await check();
+  assert.equal(reloads,0);
+  win.location.hash=hash;
+  await check();
+  await check();
+  assert.equal(reloads,1);
+  assert.equal(status.textContent,'未找到');
 });

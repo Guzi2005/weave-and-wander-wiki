@@ -18,6 +18,32 @@ import {createAssetPreview} from './asset-preview.js';
 import {mountRegionMap} from './region-map.js';
 import {createArticleToc} from './article-toc.js';
 import {loadKnowledgeBase,readTagRoute,tagHref} from './knowledge-base.js';
+// Old tabs can receive links from newer website records. Only a missing
+// asset triggers a version check. Preserve the hash and never loop on a 404.
+export async function recoverMissingAsset(node,hash,stillCurrent,win=window){
+  const version=win.document.querySelector('meta[name="ww-library-version"]')?.content;
+  if(!version)return;
+  const status=node.querySelector('[role=status]');
+  const fallback=status.textContent;
+  status.textContent='正在核对图鉴版本…';
+  try{
+    const res=await win.fetch('/library-version.json',{cache:'no-store',signal:AbortSignal.timeout(5000)});
+    const next=res.ok&&(await res.json()).version;
+    if(!next||next===version||!/^library-wiki-[a-f0-9]{20}$/.test(next))return;
+    if(!stillCurrent()||!node.isConnected||win.location.hash!==hash)return;
+    const key='ww:asset-retry';
+    const marker=JSON.stringify([hash,next]);
+    if(win.sessionStorage.getItem(key)===marker)return;
+    win.sessionStorage.setItem(key,marker);
+    win.location.reload();
+  }catch{
+    status.textContent='暂时无法核对版本，请稍后刷新。';
+    return;
+  }finally{
+    if(node.isConnected&&status.textContent==='正在核对图鉴版本…')status.textContent=fallback;
+  }
+}
+
 export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canEditPictures=canEditTags}={}){
  let instance=null,initPromise=null,host=null,latest=0,lastId=null,attached=false;
  async function initialize(){
@@ -89,6 +115,8 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
    titleCopy?.querySelectorAll('rt').forEach(note=>note.remove());
    document.title=(titleCopy?.textContent||(host.querySelector('.ap-directory')?'服饰图鉴':'资料库'))+' · W&W Wiki';
    const asset=id.startsWith('asset:');
+   const missing=asset&&host.querySelector('[data-asset-missing]');
+   if(missing)void recoverMissingAsset(missing,hash,()=>token===latest&&attached);
    const hasTrail=asset||host.querySelector('.stamp-album');
    const trail=hasTrail?[...host.querySelectorAll('.rm-breadcrumb a')].map(link=>link.hash):[];
    const activeNav=id==='contribute'?'contribute':id.startsWith('culture:')||trail.includes('#/research')?'research':'atlas';

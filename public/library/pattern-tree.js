@@ -1,5 +1,5 @@
 import {tartanAlbum,tartanPlate,mountTartan} from './tartan-album.js';
-import {CLANS} from '../experience/plaid/catalogue.js';
+import {accessibleTartans,patternCard,tartanId as tartan} from './tartan-sources.js';
 import {belarusAlbum,belarusPlates,plateSources} from './belarus-plates.js';
 import {patternDirectories,patternDirectory,groupPatterns,directoryCover} from './pattern-directories.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -30,13 +30,14 @@ export function readFolders(row){
 export function patternTree(items,folders=[]){
   const nodes=new Map();
   function add(item,parent='',folder=false){
+    if(nodes.get(item.id)?.tartan||item.id===tartan&&nodes.has(tartan))return;
     nodes.set(item.id,{...item,parent,folder,kind:'motifs',children:[]});
   }
-  const tartan='WW-PAT-SC-TARTAN';
+  // A generic record with the same slug must not shadow a recipe.
   add({id:tartan,title:'苏格兰格纹 Tartan',region:'GB-SCT'},'',true);
-  for(const entry of CLANS){
-    if(!entry.sett||entry.restricted)continue;
-    add({id:tartan+'-'+entry.id,title:entry.name,region:'GB-SCT',tartan:entry,cover:'/assets/patterns/tartan/'+entry.id+'.webp'},tartan);
+  for(const entry of accessibleTartans){
+    const {id,cover}=patternCard(entry);
+    add({id,title:entry.name,region:'GB-SCT',tartan:entry,cover},tartan);
   }
   add(belarusAlbum,'',true);
   belarusPlates.forEach(p=>add(p,belarusAlbum.id));

@@ -7,7 +7,7 @@ import {overviewColor} from './atlas-colors.js';
 import {japanMap,mapVersionSection} from './map-editions.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
 import {worldPeoples,peopleById} from './world-peoples.js';
-import {CLANS} from '../experience/plaid/catalogue.js';
+import {accessibleTartans,patternCard} from './tartan-sources.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {matchTechniques} from './technique-catalog.js';
 import {regionalStamps} from './stamps/catalog.js';
@@ -235,10 +235,10 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
         `<dl class="ich-facts" aria-label="元数据"><dt>区域类型</dt><dd>${divisionType(country,division)}</dd><dt>${division.id==='AU-JBT'?'站内代码':'区划代码'}</dt><dd>${esc(division.id)}</dd><dt>档案编号</dt><dd>WW-GEO-${countryCode}-ADM1-${esc(division.id)}</dd></dl>`+
         (local.length?regionSection(id,'local-entries','本地区收录条目',regionCardGrid(local)):'')+
         (division.id==='GB-SCT'?regionSection(id,'tartan-places','以地名区分的格纹',regionCardGrid(
-          CLANS.filter(t=>t.place&&t.sett&&!t.restricted).map(t=>({
-            title:t.name.split(' · ')[0],category:t.place,href:'#/asset/WW-PAT-SC-TARTAN-'+t.id,
-            cover:'/assets/patterns/tartan/'+t.id+'.webp'
-          })))):'');
+          accessibleTartans.filter(t=>t.place).map(t=>{
+            const {label,href,cover}=patternCard(t);
+            return {title:label,category:t.place,href,cover};
+          }))):'');
     }
   }
   if(id.startsWith('world-392-'))return renderJapanDivision(id,records);

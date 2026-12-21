@@ -1037,7 +1037,10 @@ export function createAssetPreview(data,options={}){
     }
     if(!current){
       const record=data.records.find(row=>row.id===slug);
-      if(!record)return '<h1>资料入口</h1><a href="#/assets">浏览资料库 →</a>';
+      if(!record){
+        const back=slug.startsWith('WW-PAT-SC-TARTAN-')?['#/asset/WW-PAT-SC-TARTAN','返回苏格兰格纹图集']:['#/assets','浏览服饰图鉴'];
+        return `<section data-asset-missing><h1>未找到条目</h1><p role="status">请核对条目链接。</p><a href="${back[0]}">${back[1]}</a></section>`;
+      }
       current={id:record.id,title:record.title,kind:'files',record};
     }
     const activePreset=current.presets?.find(row=>row.id===presetId);

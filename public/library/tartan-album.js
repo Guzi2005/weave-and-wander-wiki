@@ -54,9 +54,8 @@ export function tartanPlate(current,scotland,esc,reference){
       <section data-ai-section="${current.id}:sett"><h2>经纬配方</h2>
         <p>${esc(edition(t))}${place(t)?' · 名称中的地名 '+place(t):''}</p>
         <div class="sett-strip" aria-hidden="true">${strip}</div>
-        <p>一个循环 ${count(t)} 根 · ${new Set(warp.map(b=>b.color)).size} 色 · 2/2 斜纹</p>
+        <p>一个循环 ${count(t)} 根 · ${new Set(warp.map(b=>b.color)).size} 色 · 2/2 斜纹${mirror?' · 折返':''}</p>
         <div class="sett-tokens" aria-label="色序与根数">${tokens}</div>
-        <details><summary>纯文本配方${mirror?'（折返）':''}</summary><code>${esc(t.sett)}</code></details>
         <p>${esc(t.countNote||'')} ${esc(t.colorSource||'')}</p>
         ${countLink}${sidebar}
         <a class="btn" href="#/experience/plaid?preset=${t.id}">在格纹生成器中打开</a>

@@ -86,6 +86,7 @@ for (const name of ['account.html', 'account.js', 'account.css', 'admin.html', '
 }
 let html = await readFile(path.join(output, 'index.html'), 'utf8');
 html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="ww-public" content="true">');
+html = html.replace('</head>', `<meta name="ww-library-version" content="library-${PUBLIC_VERSION}"></head>`);
 html = html.replace('/styles.css', `/styles.css?v=${PUBLIC_VERSION}`)
   .replace('/library/library.css', `/library/library.css?v=${PUBLIC_VERSION}`)
   .replace('/library/catalog-type.css', `/library/catalog-type.css?v=${PUBLIC_VERSION}`)
@@ -132,6 +133,7 @@ if (avatarBytes.length > PART_SIZE) {
 // browser resolves them inside the mirror and the whole dynamic import chain fails.
 const shelfAsset='/library/shelf-'+PUBLIC_VERSION+'.json';
 const versionedLibrary = `library-${PUBLIC_VERSION}`;
+await writeFile(path.join(output,'library-version.json'),JSON.stringify({version:versionedLibrary}));
 const mirrorKeep = mirrorFilter(await collectReferenced(path.join(output, 'library')));
 await cp(path.join(output, 'library'), path.join(output, versionedLibrary), {
   recursive: true,

@@ -53,7 +53,6 @@ button.pt-add{appearance:none;cursor:pointer;font:inherit;color:inherit;backgrou
 .sett-sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(1rem,4vw,4rem);align-items:start;margin:2rem auto;max-width:68rem}
 .sett-sheet section{min-width:0;overflow-wrap:anywhere;line-height:1.65}
 .sett-sheet h2{margin-top:0}
-.sett-sheet summary{cursor:pointer}
 .sett-strip{display:flex;height:2.6rem}
 .sett-tokens{display:flex;gap:.5rem .85rem;flex-wrap:wrap;margin:1rem 0;font: .93rem/1.5 monospace}
 .sett-tokens i{display:inline-block;width:.88em;height:.88em;margin-right:.3rem;vertical-align:middle;box-shadow:inset 0 0 0 1px #0001}
