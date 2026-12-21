@@ -36,7 +36,7 @@ test('民族大团结的票序、名称与民族页逐一对应，发行地区�
     for(const g of series)assert.equal(filtered.includes('href="'+g.href+'"'),g.region===group.region);
   }
 });
-test('邮票主图使用公共看图入口，旗帜置于标题前，缩略图只列年份',()=>{
+test('邮票主图使用公共看图入口，旗帜置于标题前，缩略图以独立登记号区分同题票',()=>{
   for(const g of series){
     const html=render(stamps.find(s=>s.group===g).href);
     assert.match(html,/<details class="stamp-picker">.*?<\/details><h1/);
@@ -47,7 +47,7 @@ test('邮票主图使用公共看图入口，旗帜置于标题前，缩略图�
     assert.ok(html.includes(g.setKey?g.title:'《'+g.title+'》'));
     if(!g.setKey&&!g.names[0].lang.startsWith('zh'))assert.ok(html.includes('<i lang="'+g.names[0].lang+'">'+g.original+'</i>'));
     const related=html.match(/:related"><h2>同(?:套|系列)邮票<\/h2>(.*?)<\/section>/s)[1];
-    for(const [,line] of related.matchAll(/<small>(.*?)<\/small>/g))assert.match(line,/^\d{4}$/);
+    for(const [,line] of related.matchAll(/<small>(.*?)<\/small>/g))assert.match(line,/^(?:\d{4}|[A-Z]{2}\d{3}\.\d{4})$/);
   }
 });
 test('黑底扫描票的外缘透明且中心保持不透明',async()=>{
@@ -357,7 +357,8 @@ test('票名不拼入面值或 WNS 号，地区书签不在元数据重复',()=>
   assert.match(by,/《白俄罗斯与亚美尼亚联合发行》/);
   assert.match(by,/发行主题<\/dt><dd>民间舞蹈/);
   assert.match(by,/BelpostNews\/9234/);
-  assert.equal(new Set(armenia.map(s=>s.title)).size,armenia.length);
+  assert.equal(new Set(armenia.map(s=>s.title)).size,4);
+  assert.ok(page.includes('<small>AM013.2007</small>'));
   assert.ok(armenia.every(s=>s.depicts==='world-051'));
 });
 
@@ -398,4 +399,18 @@ test('可峇雅款式只作服饰分类，组别仅取明确记录',()=>{
   }
   assert.match(render(topic+'&series=sg'),/philately\.singpost\.com/);
   assert.match(render(topic+'&dress=sg-pendek'),/Kebaya Pendek/);
+});
+
+test('WNS 单票使用登记题名及其中文译名，同题不按画面另取名',()=>{
+  const translations=new Map();
+  for(const row of stamps.filter(s=>s.wnsOnly)){
+    assert.equal(row.names[0].text,row.registeredTitle.replaceAll('&amp;','&'));
+    if(translations.has(row.registeredTitle))assert.equal(row.title,translations.get(row.registeredTitle));
+    translations.set(row.registeredTitle,row.title);
+  }
+  const vn=render(topic+'&stamp=wns-vn-028-2019');
+  assert.match(vn,/<h1[^>]*>.*越南民族服装.*Vietnamese National Costume.*<\/h1>/);
+  assert.doesNotMatch(vn,/粉色与蓝色奥黛/);
+  assert.equal(translations.get('Cantonese Opera Costumes'),'粤剧戏服');
+  assert.equal(translations.get('National Costumes'),'民族服装');
 });

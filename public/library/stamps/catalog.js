@@ -216,12 +216,12 @@ const regions={HK:'810000',MO:'820000'};
 for(const [prefix,code,country,entries] of selections){
   const id='wns-'+prefix.toLowerCase();
   selectionsById.set(id,{id,country,code,region:regions[prefix]||'world-'+code,prefix});
-  for(const [number,date,caption,original,value,issuer,depicted,place] of entries){
+  for(const [number,date,translation,original,value,issuer,depicted,place] of entries){
     const zone=depicted&&'world-'+depicted;
     const url='https://www.wnsstamps.post/Home/GetStamp?wnsNumber='+number+'&lang=en';
-    issue(id,date,date+' 发行',[[number.slice(2).replace('.','-'),caption,value,place,[],original]],{
+    issue(id,date,date+' 发行',[[number.slice(2).replace('.','-'),translation,value,place,[],original]],{
       issuer,depicts:zone,wns:[number],number,wnsOnly:true,source:url,credit:'万国邮联 WNS',
-      cover:'/library/stamps/wns-'+number+'.webp',names:[],registeredTitle:original
+      cover:'/library/stamps/wns-'+number+'.webp',names:names('en',original.replaceAll('&amp;','&')),registeredTitle:original
     });
   }
 }

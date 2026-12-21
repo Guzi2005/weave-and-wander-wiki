@@ -41,7 +41,7 @@ const related=(...rows)=>`<div class="mp-asset-links">${rows.map(r=>tag(r.href,r
 const heritageSection=row=>heritageReference(heritageFor(row));
 const pictures=rows=>`<div class="stamp-grid">${rows.map(s=>`<a href="${s.href}">
   <img src="${s.cover}" alt="" loading="lazy"><strong>${s.title}</strong>
-  <small>${s.date.slice(0,4)}</small></a>`).join('')}</div>`;
+  <small>${s.date.slice(0,4)}</small>${s.wnsOnly?'<small>'+s.number+'</small>':''}</a>`).join('')}</div>`;
 function circles(rows){
   return `<div class="ich-craft-windows">${rows.map(d=>`<a class="ich-craft-window" href="${d.href}">
     <span class="ich-craft-aperture"><img src="${d.cover}" style="object-position:${d.focus}" alt=""></span>${d.title}</a>`).join('')}</div>`;
@@ -139,7 +139,7 @@ function album(group,issuer,cross){
     const cards=[...new Set(rows.map(s=>s.group.single?s:s.group))].map(g=>{
       if(g.date)return `<a href="${g.href}" class="stamp-series-card stamp-single">
         <span class="stamp-samples"><img src="${g.cover}" alt="" loading="lazy"></span>
-        <strong>${g.title}</strong><small>${g.group.country} · ${g.date}</small></a>`;
+        <strong>${g.title}</strong><small>${g.group.country} · ${g.date}${g.wnsOnly?' · '+g.number:''}</small></a>`;
       const rows=stamps.filter(s=>s.group===g);
       const years=[...new Set(rows.map(s=>s.date.slice(0,4)))].sort();
       const period=years.length===1?years[0]:years[0]+'–'+years.at(-1);
