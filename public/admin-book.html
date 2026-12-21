@@ -98,7 +98,7 @@
         <label>版次说明<input type="text" name="statement" maxlength="60" placeholder="初版"></label>
         <label>页数<input type="text" name="pages" maxlength="60" placeholder="309页"></label>
         <label>装帧<input type="text" name="binding" maxlength="40" placeholder="平装"></label>
-        <label>语言<input type="text" name="bookLanguage" maxlength="60" placeholder="中文"></label>
+        <label>语言<input type="text" name="bookLanguage" maxlength="60" list="book-language-codes" placeholder="ISO 639-2/T，如 zho、mon"><datalist id="book-language-codes"></datalist></label>
         <label>丛书<input type="text" name="series" maxlength="120"></label>
       </div>
       <label>ISBN（多个用空格或换行分隔）<input type="text" name="isbn" maxlength="120" placeholder="978-7-5228-4671-2"></label>

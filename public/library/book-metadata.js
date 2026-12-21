@@ -1,7 +1,8 @@
+import {bookLanguages} from './book-languages.js';
 import sources from './book-isbn-sources.json' with {type:'json'};
 import {canonicalBookId} from './book-identifiers.js';
 // 书名、责任说明、出版发行和载体形态按固定次序展示，原始著录不改写。
-const titleFields=['中文书名','外文书名','副标题'];
+const titleFields=['中文书名','外文书名','英文题名','副标题'];
 const publicationFields=['版次','出版地','出版社','出版年','出版日期','出版项','ISBN','书号','统一书号','丛书','册次','页数','开本','装帧','语言'];
 const printFields=['出版者地址','发行','印刷','印数','印张','定价','版印记录','开本印张'];
 const roleAliases=new Map([
@@ -121,7 +122,12 @@ export function bookMetadata(record,entry={}){
   }
   const byRole=[...new Set([...roles,...contributors.keys()])].filter(role=>contributors.has(role));
   const names=byRole.map(role=>[role,[...contributors.get(role)]]);
+  const languages=bookLanguages(record,entry);
+  if(languages.length){
+    facts.delete('语言');
+    for(const lang of languages)addFact('语言',lang.name);
+  }
   const main=[...take(titleFields),...names,...take(publicationFields)];
   const print=take(printFields);
-  return {main,print,extra:take([...facts.keys()]),notes,credits:new Set([...contributors.values()].flatMap(group=>[...group]))};
+  return {main,languages,print,extra:take([...facts.keys()]),notes,credits:new Set([...contributors.values()].flatMap(group=>[...group]))};
 }

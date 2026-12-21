@@ -23,3 +23,13 @@ test('附加排可交叉检索，多条件取交集，空排隐藏且不改动�
   assert.equal(html.match(/href="#\/asset\/a"/g).length,3);
   assert.deepEqual(books.map(b=>b.id),['a','b','c']);
 });
+
+test('中外文合刊跨字段识别汉语，译名不算正文语言',()=>{
+  const items=[
+    {id:'a',title:'Folk',source:{language:'en'},notes:'语言：汉文、蒙古文'},
+    {id:'b',title:'Folk',language:['mon','zho']},
+    {id:'c',title:'日文书',bookTitles:{language:'ja',chinese:'译名'}},
+    {id:'d',title:'Patterns',notes:'语种：俄文、中文'}
+  ];
+  assert.deepEqual(bookShelfRows(items).map(r=>r.items.map(b=>b.id)),[['a','b','d'],['c']]);
+});

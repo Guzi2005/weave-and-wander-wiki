@@ -1,7 +1,7 @@
 import {primaryCode,routeCode} from './archive-identity.js';
 import {authority} from './authority.js';
 
-const hues={GBT3304:167,GBT2260:192,M49:214,WD:265,ISO6393:322,GLOT:288,AAT:32,OCM:46,DPLACE:9,
+const hues={GBT3304:167,GBT2260:192,M49:214,WD:265,ISO6392:322,ISO6393:322,GLOT:288,AAT:32,OCM:46,DPLACE:9,
   ISBN10:48,ISBN13:48,DNS:195,LOCAL:145,ORG:186,EXH:350,IMG:331,BIB:49,PAT:130,OBJ:22,WNS:214,POST:355,CAL:255,NODE:180};
 export function codeColor(code,standard){
   const kind=standard||code.split('-').find(s=>/^(GBT\d+|M49|WD|ISO6393|GLOT|AAT|OCM|DPLACE|ISBN1[03]|DNS)$/.test(s))||code.split('-')[1];

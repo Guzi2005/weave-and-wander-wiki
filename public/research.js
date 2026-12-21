@@ -264,6 +264,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       page.classList.add('research-books');
       const index=createBookIndex(books);
       page.insertAdjacentHTML('beforeend',renderBookshelf(books,bookShelves,index));
+      for(const row of page.querySelectorAll('.ap-bookshelf-row'))enableWheelPan(row);
       revealShelfCovers(page);
       mountBookIndex(page, books,index);
       if(params.get('type')==='paper')requestAnimationFrame(()=>{

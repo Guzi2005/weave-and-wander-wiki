@@ -60,7 +60,7 @@ export const mapBooks=[
     org:'jp-bunka',author:'文化庁 編',year:'1982',publisher:'国土地理協会',place:'東京',url:jpClothing,
     detail:'1982 年 6 月。含解说书共两册，27 厘米。',
     intro:'文化厅编纂的衣生活专题地图，附解说书。可用于对照各地衣着习俗的分布，单项习俗的分界不能直接推广为综合文化区界。'},
-  {id:'WW-BIB-GREG-2010',title:'Representing Ethnic Groups in Space: A New Dataset',chinese:'族群的空间表达：一套新数据',language:'en',lang:'英语',country:'世界',
+  {id:'WW-BIB-GREG-2010',article:true,title:'Representing Ethnic Groups in Space: A New Dataset',chinese:'族群的空间表达：一套新数据',language:'en',lang:'英语',country:'世界',
     cover:'/library/book-covers/greg-2010.webp',coverSource:'https://icr.ethz.ch/data/greg/weidmann10greg.pdf',coverNote:'预印本首页',
     org:'eth-zurich',author:'Nils B. Weidmann；Jan Ketil Rød；Lars-Erik Cederman',year:'2010',url:gregUrl,
     detail:'刊载：Journal of Peace Research，47（4），491–499',
@@ -71,7 +71,7 @@ export const mapBooks=[
     coverSource:'https://www.scsqw.cn/upload/main/contentmanage/article/file/201701162210080130.pdf#page=76',coverNote:'正文第 162 页',
     detail:'第二篇《世居民族概况》，第八节“风俗习惯和语言文字”，第 162 页。',mapLabel:'凉山 · 服饰三式（四川省志）',mapHref:'#/region/513400?layer=dress',
     intro:'本志记录四川各民族的历史与社会生活。彝族一章按以诺、圣乍、所地三个方言区介绍凉山服饰，分别记述男子裤脚宽窄和女子服装、头饰的差异。'},
-  {id:'WW-BIB-MSW-2026',title:'彝语漫水湾话音系及词汇语法特点研究',language:'zh',lang:'中文',country:'中国',
+  {id:'WW-BIB-MSW-2026',article:true,title:'彝语漫水湾话音系及词汇语法特点研究',language:'zh',lang:'中文',country:'中国',
     author:'曲木铁西；叶康杰',year:'2026',url:'https://xbsk.xcc.edu.cn/xcxyxbsk/article/abstract/20251028002',
     cover:'/library/book-covers/msw.webp',coverSource:'https://xbsk.xcc.edu.cn/xcxyxbsk/article/pdf/20251028002',coverNote:'论文首页',
     detail:'刊载：西昌学院学报（社会科学版），第 38 卷第 1 期，第 78–87 页',mapLabel:'凉山 · 地方七支（曲木铁西、叶康杰）',mapHref:'#/region/513400?layer=branches',
@@ -92,7 +92,7 @@ export const mapBooks=[
     cover:'/library/book-covers/by-sutd-2026.webp',coverSource:proceedings,coverNote:'本站书衣',
     org:'sutd',year:'2026',place:'Санкт-Петербург',publisher:'СПбГУПТД',isbn:'978-5-7937-2914-7',pages:580,url:proceedings+'#page=178',
     intro:'论文集收录 2025-11-21举行的全俄科学技术会议论文。А. О. Петрова 与 И. Ю. Моргоева 的文章见第 175–178 页。第 176 页图 1 署名 В. С. Цітоў，图中斜线表示十九世纪至二十世纪初白俄罗斯历史民族志区域的示意分界。'},
-  {id:'WW-BIB-RU-MANAKOV-14',title:'Структура геокультурного пространства России: подходы к делимитации',chinese:'俄罗斯地理文化空间结构及其划界方法',language:'ru',lang:'俄语',country:'俄罗斯',
+  {id:'WW-BIB-RU-MANAKOV-14',article:true,title:'Структура геокультурного пространства России: подходы к делимитации',chinese:'俄罗斯地理文化空间结构及其划界方法',language:'ru',lang:'俄语',country:'俄罗斯',
     cover:'/library/book-covers/ru-manakov-14.webp',coverSource:'https://prj-pgpu.narod.ru/prj_14_3.pdf',coverNote:'论文首页',
     author:'А. Г. Манаков',year:'2012',detail:'丛书：Псковский регионологический журнал，№ 14，22–35',url:'https://prj-pgpu.narod.ru/prj_14_3.pdf#page=6',
     intro:'文章讨论俄罗斯地理文化空间的分层划界。第 27 页图 2 将历史民族志区域与自然地带并列，区分十一个主区和两个次区。'},
@@ -123,6 +123,7 @@ export function includeMapBooks(db){
     // Earlier snapshots can already contain the bibliography but no cover.
     // Keep any uploaded cover and all local catalogue edits.
     if(record){
+      if(book.article)record.documentType='journalArticle';
       // 只规范与旧版署名完全相同的名单，保留管理员后来改过的姓名及顺序。
       if(book.author?.includes('；')&&record.source?.author===book.author.replaceAll('；',', ')){
         record.source={...record.source,author:book.author};
@@ -142,6 +143,7 @@ export function includeMapBooks(db){
     const notes=[book.publisher&&'出版社：'+book.publisher,'出版年：'+book.year,book.isbn&&'ISBN：'+book.isbn,
       book.pages&&'页数：'+book.pages,'语言：'+book.lang,book.detail,'简介：'+book.intro].filter(Boolean).join('\n');
     db.records.push({
+      ...(book.article?{documentType:'journalArticle'}:{}),
       id:book.id,title:book.title,category:'其他',record_type:'object',collection_id:'costume_books',status:'已整理',revision:1,
       bookTitles:book.language==='zh'?{chinese:book.title,language:book.language}:{foreign:book.title,chinese:book.chinese,language:book.language},
       source:{author:book.author,year:book.year,url:book.url},notes,media:book.cover?[{path:book.cover,role:"source"}]:[],place:book.country,

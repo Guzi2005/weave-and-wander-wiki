@@ -1,3 +1,4 @@
+import {bookLanguageOptions,bookLanguages} from './book-languages.js';
 import { transformCover, coverDimensions } from './book-cover-transform.js';
 import {mountDesign} from './book-cover-design.js';
 import { savedCover, coverKey } from './book-cover-edits.js';
@@ -15,6 +16,7 @@ let designer,historyControls;
 let revision = 0;
 const $ = selector => document.querySelector(selector);
 const MAX_DIM = 1600;
+for(const {name,code} of bookLanguageOptions)document.querySelector('#book-language-codes').append(new Option(name,code));
 const WEBP_QUALITY = 0.88;
 const TOLERANCE = 26;
 
@@ -597,7 +599,7 @@ function readForm() {
     },
     pages: form.pages.value.trim(),
     binding: form.binding.value.trim(),
-    language: form.bookLanguage.value.trim(),
+    language: bookLanguages({language:form.bookLanguage.value}).map(l=>l.code||l.name).join('、'),
     series: form.series.value.trim(),
     ethnicities: [...document.querySelectorAll('#ethnicities input:checked,#branches input:checked')].map(box => box.value),
     culturalGroups: [...document.querySelectorAll('#groups input:checked')].map(box => box.value),

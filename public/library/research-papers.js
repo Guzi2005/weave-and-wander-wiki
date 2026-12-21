@@ -88,7 +88,7 @@ export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher
     media:[],tagIds:['book-format-paper'],bookTitles:{chinese:zh,foreign:title,language:'en'},
     source:{author:creator.join('；'),title,language:'en',year:issued.slice(0,4),url:identifier,documentType:conference?'C/OL':'J/OL'},
     notes:`出版社：${publisher}\n出版日期：${issued}\n语言：英语\n简介：${description}`,
-    dc,paper:{pages,resources,related,readable:Boolean(fullText)}
+    dc,paper:{firstPage:fullText?'/library/book-covers/paper-'+key.toLowerCase()+'.webp':null,pages,resources,related,readable:Boolean(fullText)}
   };
 });
 

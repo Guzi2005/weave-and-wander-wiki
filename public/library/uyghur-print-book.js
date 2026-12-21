@@ -16,6 +16,8 @@ export const uyghurPrintBook = {
 export function includePrintBook(db){
   includeTextileBooks(db);
   for(const book of [uyghurPrintBook,ashleyBook,buryatBook,...beadAndLacquerBooks,...researchPapers]){
-    if(!db.records.some(row=>row.id===book.id))db.records.push(structuredClone(book));
+    const existing=db.records.find(row=>row.id===book.id);
+    if(!existing)db.records.push(structuredClone(book));
+    else if(existing.paper&&book.paper?.firstPage)existing.paper.firstPage??=book.paper.firstPage;
   }
 }

@@ -35,7 +35,7 @@ export function bookSubjects(record){
 }
 
 export function isPaper(record){
-  return [record?._bookFormatIds,record?._tagIds,record?.tagIds].some(ids=>ids?.includes('book-format-paper'));
+  return record?.documentType==='journalArticle'||[record?._bookFormatIds,record?._tagIds,record?.tagIds].some(ids=>ids?.includes('book-format-paper'));
 }
 
 export function bookKeywords(record){

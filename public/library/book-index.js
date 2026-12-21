@@ -1,3 +1,4 @@
+import {bookLanguages} from './book-languages.js';
 import bibliography from './research/book-bibliography.json' with {type:'json'};
 import {canonicalBookId} from './book-identifiers.js';
 import {bookSubjects,bookKeywords,isPaper} from './book-subjects.js';
@@ -5,17 +6,17 @@ import {bookSubjects,bookKeywords,isPaper} from './book-subjects.js';
 export function isChineseEdition(item){
   const record=item.record||item;
   const notes=record.notes||'';
-  const language=record.source?.language||record.language||record.bookTitles?.language||notes.match(/^(?:语言|语种)[：:]\s*(.+)$/m)?.[1];
-  if(language)return /中文|汉语|漢語|简体|繁体|中[英日]文|chinese|^(zh|chi|zho)\b/i.test(language);
+  const languages=bookLanguages(record,bibliography[canonicalBookId(item.id)]);
+  if(languages.length)return languages.some(lang=>lang.code==='zho');
   const isbn=notes.match(/^ISBN[：:]\s*([0-9Xx -]+)/m)?.[1].replace(/[- ]/g,'');
   if(isbn?.length===13 && isbn.startsWith('9787') || isbn?.length===10 && isbn.startsWith('7'))return true;
   return /\p{Script=Han}/u.test(item.title)&&!/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(item.title);
 }
 
 export const defaultBookShelves=[
-  {id:'chinese',title:'中国中文图书',filter:{chinese:true,paper:false}},
-  {id:'foreign',title:'外国图书',filter:{chinese:false,paper:false}},
-  {id:'papers',title:'论文',filter:{paper:true}}
+  {id:'chinese',title:'中文图书',filter:{chinese:true,paper:false}},
+  {id:'foreign',title:'外文图书',filter:{chinese:false,paper:false}},
+  {id:'papers',title:'文献',filter:{paper:true}}
 ];
 
 export function createBookIndex(books){
@@ -52,7 +53,7 @@ export function bookIndexEntry(book, sources=bibliography) {
   return {
     chinese:isChineseEdition(book),paper:isPaper(record),
     versions,
-    text: [book.title,source.title,record.dc?.identifier,record.dc?.isPartOf,...(record.names||[]).map(n=>n.text),fields.get('副标题'),source.author,...(entry?.contributors||[]).map(c=>c.name),...(entry?.editions||[]).map(ed=>ed.title)].filter(Boolean).join(' ').toLocaleLowerCase(),
+    text: [book.title,...bookLanguages(record,entry).flatMap(l=>[l.name,l.code]),...(entry?.facts||[]).filter(([k])=>k==='英文题名').map(r=>r[1]),source.title,record.dc?.identifier,record.dc?.isPartOf,...(record.names||[]).map(n=>n.text),fields.get('副标题'),source.author,...(entry?.contributors||[]).map(c=>c.name),...(entry?.editions||[]).map(ed=>ed.title)].filter(Boolean).join(' ').toLocaleLowerCase(),
     subject: [book.title,...(record.dc?.subject||[]), fields.get('简介'), fields.get('目录'), ...bookSubjects(record).map(s=>s.name), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
     keywords,
     readable: Boolean(source.readerPath||record.paper?.readable)
