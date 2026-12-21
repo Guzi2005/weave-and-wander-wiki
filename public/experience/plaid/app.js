@@ -1299,7 +1299,7 @@ $('open-project').onclick = () => $('project-file').click();
 $('project-file').onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
   try {
-    if (file.size > 500000) throw new Error('项目文件过大，请选择格纹设计 JSON 文件');
+    if (file.size > 1500000) throw new Error('项目文件过大，请选择格纹设计 JSON 文件');
     const raw = JSON.parse(await file.text());
     const value = raw?.kind === 'textile-grid-unit' ? readExchange(raw) : raw;
     if (value?.kind === 'structural-crochet' || value?.kind === 'bangdian-patchwork') {

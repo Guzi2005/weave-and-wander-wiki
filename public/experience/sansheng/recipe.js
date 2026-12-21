@@ -1,6 +1,6 @@
 import {validCorners} from './corners.js';
 import {types} from './isohedral-data.js';
-import {stamps} from './stamps.js';
+import {motifStamps as stamps} from './stamps.js';
 import {catCopies,presets,specimen,singleCat,parts,atoms,dotSites} from './collection.js';
 import {domain,rules,bricks} from './symmetry.js';
 

@@ -109,7 +109,7 @@ test('白俄罗斯图版独立入图像库，关联原书及单纹，边饰展�
     assert.equal(weavingRecords.find(r=>r.id===id).source.record_id,bookId);
     const html=patternBrowser({},()=>null).render(plate.id,[]);
     assert.ok(html.includes('#/asset/'+id)&&html.includes('#/asset/'+bookId));
-    if(plate.page===18){
+    if(plate.chart.id==='by1953-10'){
       const width=weavePaths(plate.chart).width;
       assert.ok(decodeURIComponent(plate.cover).includes('viewBox="0 0 '+width*3+' 10"'));
       assert.equal(ribbonPreset(plate.chart.id).length,Math.round(width*3));
@@ -124,4 +124,25 @@ test('格纹按格心取色并保留跨列斜角',()=>{
   assert.equal(blockRole(grid,10.8,9.9),1);
   assert.equal(blockRole(grid,10.8,5),0);
   assert.equal(blockRole(grid,11.2,10.1),1);
+});
+
+import {upperOctagons,octagonRepeat} from '../public/experience/ribbon/by1953.js';
+import {motifStamps} from '../public/experience/sansheng/stamps.js';
+import {packedPreset,compile,syntax} from '../public/experience/sansheng/recipe.js';
+import {patternSvg} from '../public/experience/sansheng/render.js';
+
+test('图版 10 上部保留收边，格纹与三生万物共用整幅色格',()=>{
+  const {rows,id,stamp}=upperOctagons;
+  assert.equal(rows.length,76);
+  assert.deepEqual(rows.slice(8),octagonRepeat.rows.map(r=>r.repeat(3)));
+  assert.ok(rows.slice(0,8).some(r=>r!==r.slice(0,22).repeat(3)));
+  const grid=blockTemplate(id).geometry;
+  assert.deepEqual([grid.columns,grid.rows],[66,76]);
+  assert.equal(grid.cells.map(c=>c.colors[0]).join(''),rows.join(''));
+  const r=packedPreset(),n=r.nodes[0];
+  n.kind=stamp;
+  delete n.detail;
+  assert.deepEqual(compile(syntax(r)),r);
+  assert.equal(motifStamps[stamp].chart,upperOctagons);
+  assert.ok(patternSvg(r).includes('d="'+weavePaths(upperOctagons,true).paths[1]+'"'));
 });

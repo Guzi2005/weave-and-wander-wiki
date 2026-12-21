@@ -112,7 +112,7 @@ export function createBlockEditor({ getProject, applyProject, download, notify }
   $('block-name').onchange = event => { save(); working.name = event.target.value.trim().slice(0, 80) || '格子单元'; render(); };
   for (const id of ['block-columns', 'block-rows']) $(id).onchange = () => {
     const columns = Number($('block-columns').value), rows = Number($('block-rows').value), old = working.geometry;
-    if (![columns, rows].every(n => Number.isInteger(n) && n >= 2) || columns>48 || rows>72) { render(); notify('列数 2–48，行数 2–72'); return; }
+    if (![columns, rows].every(n => Number.isInteger(n) && n >= 2) || columns>66 || rows>76) { render(); notify('列数 2–66，行数 2–76'); return; }
     save(); working.geometry = { ...old, cell:Math.min(old.cell, 4*Math.floor(1024/Math.max(columns*(old.pitchX??1),rows))), columns, rows, cells: Array.from({ length: columns * rows }, (_, index) => {
       const x = index % columns, y = Math.floor(index / columns);
       return x < old.columns && y < old.rows ? copy(old.cells[y * old.columns + x]) : solid(background);
@@ -127,7 +127,7 @@ export function createBlockEditor({ getProject, applyProject, download, notify }
   $('block-file').onchange = async event => {
     const file = event.target.files[0]; if (!file) return;
     try {
-      if (file.size > 500000) throw new Error('单元文件过大');
+      if (file.size > 1500000) throw new Error('单元文件过大');
       const value = JSON.parse(await file.text());
       const project = value?.kind === 'textile-grid-unit' ? readExchange(value) : validateProject(value);
       if (project.geometry?.type !== 'quilt') throw new Error('请选择可编辑的格子单元 JSON');

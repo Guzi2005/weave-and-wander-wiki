@@ -1,6 +1,7 @@
+const stampInk=kind=>stamps[kind]?.chart?.palette[1]??'#d90b20';
 import {adjustable} from './corners.js';
 import {types} from './isohedral-data.js';
-import {stamps} from './stamps.js';
+import {motifStamps as stamps} from './stamps.js';
 import {collection,specimen,sourceUrl,cats,catOutline,catCopies} from './collection.js';
 import {mountPlayback} from './playback.js';
 import {ruleArtwork,ruleSteps,playRule} from './rule-motion.js';
@@ -154,7 +155,7 @@ function tileControls(n,showBrick=true,nested=false){
 function elementLibrary(n){
   const items=Object.entries(stamps).map(([id,s])=>btn(n?'motif':'start-stamp',id,motifIcon(id)+`<span>${s.name}</span>`,n?.kind===id,s.name));
   return heading('纹样元素库','白俄罗斯几何纹样 · '+items.length)+(n?'':'<p>选一款图章新建配方</p>')+grid(items,'ss-stamps')+
-    (stamps[n?.kind]?'<div class="ss-row">'+btn('stamp','red','原图红',n.scope?.local?.[1]==='#d90b20')+btn('stamp','palette','跟随色卡',!n.scope?.local)+'</div>':'');
+    (stamps[n?.kind]?'<div class="ss-row">'+btn('stamp','red',stamps[n.kind].chart?'原图色':'原图红',n.scope?.local?.[1]===stampInk(n.kind))+btn('stamp','palette','跟随色卡',!n.scope?.local)+'</div>':'');
 }
 function contours(n){
   return pointTools(n)+btn('toggle','smooth','圆滑外轮廓',n.smooth)+
@@ -320,6 +321,14 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       pose.size=90;tile.rule='p1';tile.aspect=100;tile.period=190;
       Object.assign(out.scope.color,{palette:['#fffaf2','#d90b20','#173862','#d8aa56','#332932']});
       out.scope.fabric.kind='linen';
+      const chart=stamps[key].chart;
+      if(chart){
+        pose.size=100;
+        tile.period=332;
+        tile.aspect=Math.round(100*chart.rows.length/(chart.rows[0].length*chart.pitchX));
+        out.scope.color.palette.splice(0,2,...chart.palette);
+        Object.assign(out.scope.fabric,{kind:'paper',amount:0});
+      }
       load({payload,name:stamps[stamp.kind].name},false);
       tab='motif';selected=stamp.id;
   }
@@ -895,9 +904,9 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       }
     }
     if(action.stamp==='red'){
-      n.scope??={};n.scope.local??=[0,1,2,3,4];n.scope.local[1]='#d90b20';
+      n.scope??={};n.scope.local??=[0,1,2,3,4];n.scope.local[1]=stampInk(n.kind);
     }
-    if(stamps[n.kind]&&n.scope?.local&&(action.stamp==='palette'||action.ink||action.motif&&action.motif!==n.kind&&n.scope.local[1]==='#d90b20')){
+    if(stamps[n.kind]&&n.scope?.local&&(action.stamp==='palette'||action.ink||action.motif&&action.motif!==n.kind&&n.scope.local[1]===stampInk(n.kind))){
       n.scope.local[1]=1;
       if(n.scope.local.every((v,i)=>v===i))delete n.scope.local;
       if(!Object.keys(n.scope).length)delete n.scope;

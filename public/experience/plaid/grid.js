@@ -69,7 +69,7 @@ export function blockRole(geometry, x, y) {
   return cell.colors[part];
 }
 export function validateBlock(value, colorCount) {
-  if (!value || value.type !== 'quilt' || !Number.isInteger(value.cell) || value.cell < 8 || value.cell > 128 || !Number.isInteger(value.columns) || value.columns < 2 || value.columns > 48 || !Number.isInteger(value.rows) || value.rows < 2 || value.rows > 72 || !Array.isArray(value.cells) || value.cells.length !== value.columns * value.rows) throw new Error('格子单元应为 2–48 列、2–72 行，格子尺寸 8–128');
+  if (!value || value.type !== 'quilt' || !Number.isInteger(value.cell) || value.cell < 8 || value.cell > 128 || !Number.isInteger(value.columns) || value.columns < 2 || value.columns > 66 || !Number.isInteger(value.rows) || value.rows < 2 || value.rows > 76 || !Array.isArray(value.cells) || value.cells.length !== value.columns * value.rows) throw new Error('格子单元应为 2–66 列、2–76 行，格子尺寸 8–128');
   const cells = Array.from(value.cells, cell => {
     const count = { solid: 1, half: 2, quarter: 4 }[cell?.shape];
     if (!count || !Number.isInteger(cell.rotation) || cell.rotation < 0 || cell.rotation > 3 || !Array.isArray(cell.colors) || cell.colors.length !== count || !Array.from(cell.colors).every(color => Number.isInteger(color) && color >= 0 && color < colorCount)) throw new Error('格子形状、旋转或用色无效');

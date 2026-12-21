@@ -131,7 +131,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   function controls(){
     const activeId=recipe.rows[index],band=bandFor(activeId);
     const source=q('.rb-catalog a');
-    source.href=band.chart?'#/asset/by-ornament-1953-'+activeId.slice(-2):ribbonEntry;
+    source.href=band.chart?'#/asset/by-ornament-1953-'+activeId.slice(7):ribbonEntry;
     source.firstChild.nodeValue=(band.chart?band.name:'白俄罗斯织带')+' ';
     source.title=band.chart?'查看纹样条目':'查看技艺条目';
     q('.rb-gap').hidden=!band.chart;

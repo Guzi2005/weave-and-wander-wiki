@@ -1,6 +1,6 @@
 import {divisions} from './corners.js';
 import {curveSites,customLayer} from './curve.js';
-import {stamps} from './stamps.js';
+import {motifStamps as stamps} from './stamps.js';
 import {domain,vertex,edgeKnots,compose,point} from './symmetry.js';
 import {cats,specimen,printLayers} from './collection.js';
 import {chain,parsePattern,ruleSettings,scopeAt} from './recipe.js';

@@ -46,7 +46,7 @@ export function ribbonPreset(id='01'){
   if(!byId.has(id))throw Error('没有这个织带编号');
   const band=bandFor(id);
   // Start on a few complete motifs instead of shrinking a narrow border to 36 cm.
-  const length=band.chart?Math.round(band.width*(band.width<band.height?4:3)):360;
+  const length=band.chart?Math.round(band.width*(band.chart.stamp?1:band.width<band.height?4:3)):360;
   return {schema:'ww-ribbon',version:1,length,rows:[id]};
 }
 export function parseRibbon(p){

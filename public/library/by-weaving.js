@@ -1,5 +1,5 @@
 import {bookId,scanId,scanPath} from './by1953-sources.js';
-import {blueCheck,redDiamond,multiCheck,diamondBorder} from '../experience/ribbon/by1953.js';
+import {blueCheck,redDiamond,multiCheck,diamondBorder,upperOctagons,octagonRepeat} from '../experience/ribbon/by1953.js';
 import {weaveSvg} from '../experience/ribbon/weave.js';
 
 const chartCover=(chart,across=1)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(weaveSvg(chart,across,1));
@@ -15,19 +15,25 @@ export const folkPlates=[diamondPlate,checkPlate,
   {id:folkAlbum.id+'-09',title:multiCheck.name,native:'民间织造 · 图版 9',
     cover:chartCover(multiCheck),chart:multiCheck,page:17,
     note:'八行色带中，素色方块与黑底棋盘格交错排列。小棋盘的中央一行和一列较窄，五段宽度依次为 2、2、1、2、2。完整循环为 18 列、72 行，共用 17 色。'},
+  {id:folkAlbum.id+'-10-upper',title:upperOctagons.name,native:'民间织造 · 图版 10 上部',
+    cover:chartCover(upperOctagons),chart:upperOctagons,page:18,
+    note:'红地上的浅色小方格勾出横竖相间的八角纹。图中并列三组，共 66 列、76 行。顶部 8 行的收边各有不同。其余 68 行每 22 列横向重复，纵向花形有变化。'},
   {id:folkAlbum.id+'-10',title:diamondBorder.name,native:'民间织造 · 图版 10 下段',
     cover:chartCover(diamondBorder,3),chart:diamondBorder,page:18,
-    note:'图版下段的浅色小方格在红底上围出横向菱格。边饰以 22 列、10 行为一个循环。本条仅收录下段，上方的大纹样未收入。'}
+    note:'图版下段的浅色小方格在红底上围出横向菱格。边饰以 22 列、10 行为一个循环。上部八角纹另列。'}
 ];
 
 export function weavingPage(plate){
   return `<article class="by-plate"><h1>${plate.title}</h1>
-    <img src="${plate.cover}" ${plate.chart===diamondBorder?'style="width:100%;max-width:58rem"':''} alt="${plate.title}${plate.chart===diamondBorder?'连续三次':'完整循环'}">
+    <img src="${plate.cover}" ${plate.chart===diamondBorder?'style="width:100%;max-width:58rem"':''} alt="${plate.title}${plate.chart===diamondBorder?'连续三次':plate.chart===upperOctagons?'完整图样':'完整循环'}">
     <nav style="flex-wrap:wrap;gap:1em"><a href="#/experience/plaid?preset=${plate.chart.id}">在格纹生成器中打开</a>
       <a href="#/experience/ribbon?preset=${plate.chart.id}">在织带生成器中打开</a>
-      <a href="${chartCover(plate.chart)}" download="${plate.id}.svg">下载单循环 SVG</a></nav>
+      ${plate.chart===upperOctagons?`<a href="#/experience/sansheng?stamp=${plate.chart.stamp}">在三生万物中打开</a>
+      <a href="${chartCover(octagonRepeat)}" download="by1953-10-repeat.svg">下载横向单元 SVG</a>`:''}
+      <a href="${chartCover(plate.chart)}" download="${plate.id}.svg">下载${plate.chart===upperOctagons?'完整图样':'单循环'} SVG</a></nav>
     <section class="by-source" data-ai-section="${plate.id}:chart"><h2>${plate.native}</h2>
     <p>${plate.note}颜色和列缝按扫描图近似转录，题名取自画面。</p>
+    ${plate.page===18?`<p>同图版　<a href="#/asset/${folkAlbum.id}-10${plate.chart===upperOctagons?'':'-upper'}">${plate.chart===upperOctagons?diamondBorder.name:upperOctagons.name}</a></p>`:''}
     <a href="#/asset/${scanId(plate.page)}"><img loading="lazy" width="150" src="${scanPath(plate.page)}" alt="完整图版 ${plate.page-8}"><br>影像库 · 图版 ${plate.page-8}</a>
     <p><a href="#/region/world-112">白俄罗斯</a> · <a href="#/asset/${bookId}">《白俄罗斯民间纹样》</a> <span lang="be">${folkAlbum.native}</span>，明斯克，1953 年。
     <a href="https://knihi.com/none/Bielaruski_narodny_arnamient.html#${plate.page}" target="_blank" rel="noopener noreferrer">Беларуская Палічка · 扫描第 ${plate.page} 页</a></p></section></article>`;
