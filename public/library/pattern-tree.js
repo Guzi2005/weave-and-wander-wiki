@@ -1,3 +1,4 @@
+import {folkAlbum,checkPlate,weavingPage} from './by-weaving.js';
 import {tartanAlbum,tartanPlate,mountTartan} from './tartan-album.js';
 import {accessibleTartans,patternCard,tartanId as tartan} from './tartan-sources.js';
 import {belarusAlbum,belarusPlates,plateSources} from './belarus-plates.js';
@@ -39,6 +40,8 @@ export function patternTree(items,folders=[]){
     const {id,cover}=patternCard(entry);
     add({id,title:entry.name,region:'GB-SCT',tartan:entry,cover},tartan);
   }
+  add(folkAlbum,'',true);
+  add(checkPlate,folkAlbum.id);
   add(belarusAlbum,'',true);
   belarusPlates.forEach(p=>add(p,belarusAlbum.id));
   const jp=items.filter(i=>i.record?.blackSilk);
@@ -107,6 +110,7 @@ export function patternBrowser({sections=[],canEditTags=false,settReference},car
     try{tree=patternTree(items,folders)}catch(e){tree=patternTree(items);error=e.message}
     slug=patternDirectories.find(d=>d.legacyId===slug)?.id||slug;
     const current=tree.nodes.get(slug);
+    if(current?.chart){here=slug;return crumbs(current)+weavingPage(current)}
     if(slug&&!current?.folder&&!current?.stamp&&!current?.tartan)return null;
     here=slug;
     if(current?.tartan)return crumbs(current)+tartanPlate(current,scotland,esc,settReference);

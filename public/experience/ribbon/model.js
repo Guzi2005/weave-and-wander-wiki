@@ -1,3 +1,5 @@
+import {blueCheck} from './by1953.js';
+import {weavePaths} from './weave.js';
 import {stitchDefs} from './stitch.js';
 import {repeats,referenceRepeats} from './repeats.js';
 
@@ -25,8 +27,16 @@ export const basics=[
   {...tile({id:'solid',step:10,rows:['##########']}),name:'纯色'},
   {...tile({id:'check',step:5,rows:['#####.....','.....#####']}),name:'棋盘格'}
 ];
-const byId=new Map([...bands,...basics].map(b=>[b.id,b]));
-export const colorsAt=(p,i)=>p.colors?.[i]??[thread,cloth];
+function wovenBand(chart){
+  const {width,height,paths}=weavePaths(chart);
+  const [bg,ink,accent]=chart.palette;
+  return {id:chart.id,name:chart.name,width,height,pitch:1,gap:chart.gap,
+    path:paths[1],accentPath:paths[2],colors:[ink,bg,accent]};
+}
+export const catalogBands=[...bands,wovenBand(blueCheck)];
+const byId=new Map([...catalogBands,...basics].map(b=>[b.id,b]));
+export const defaultColors=id=>byId.get(id)?.colors??[thread,cloth];
+export const colorsAt=(p,i)=>p.colors?.[i]??defaultColors(p.rows?.[i]);
 export const bandFor=id=>byId.get(id);
 export function ribbonPreset(id='01'){
   if(!byId.has(id))throw Error('没有这个织带编号');
@@ -49,8 +59,8 @@ export function parseRibbon(p){
   }
   if(p.colors!==undefined){
     if(!Array.isArray(p.colors)||p.colors.length!==p.rows.length)throw Error('配色与层数不符');
-    recipe.colors=Array.from(p.colors,pair=>{
-      if(!Array.isArray(pair)||pair.length!==2||!Array.from(pair).every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)))throw Error('无效的条带颜色');
+    recipe.colors=Array.from(p.colors,(pair,i)=>{
+      if(!Array.isArray(pair)||pair.length!==defaultColors(p.rows[i]).length||!Array.from(pair).every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)))throw Error('无效的条带颜色');
       return [...pair];
     });
   }
@@ -82,7 +92,7 @@ export function insertRow(input,index,id){
   if(!Number.isInteger(index)||index<0||index>rows.length)throw Error('插入位置无效');
   if(!bandFor(id))throw Error('没有这个织带编号');
   rows.splice(index,0,id);
-  result.colors?.splice(index,0,[thread,cloth]);
+  result.colors?.splice(index,0,[...defaultColors(id)]);
   return {recipe:parseRibbon(result),index};
 }
 export function moveRow(input,from,to){
@@ -106,7 +116,9 @@ export function changeRow(input,index,action,id){
   const result=parseRibbon(input),rows=result.rows;
   if(!Number.isInteger(index)||!rows[index])throw Error('请先选中织带');
   switch(action){
-    case 'replace':rows[index]=id;return {recipe:parseRibbon(result),index};
+    case 'replace':
+      if(result.colors&&result.colors[index].length!==defaultColors(id).length)result.colors[index]=[...defaultColors(id)];
+      rows[index]=id;return {recipe:parseRibbon(result),index};
     case 'above':case 'below':return insertRow(result,index+Number(action==='below'),id);
     case 'up':case 'down':return moveRow(result,index,index+(action==='up'?-1:1));
     case 'remove':
@@ -144,13 +156,19 @@ export function ribbonSvg(input,crop=false){
   const defs=new Map(),cross=p.surface==='cross';
   let y=0;
   const rows=p.rows.map((id,i)=>{
-    const b=bandFor(id),[ink,bg]=colorsAt(p,i);
-    const material='m'+ink.slice(1)+bg.slice(1)+(b.pitch===1?'f':'h');
-    const key='r'+id+(cross?material:ink===thread?'':ink.slice(1));
-    if(cross&&!defs.has(material))defs.set(material,stitchDefs(material,ink,b.pitch));
+    const b=bandFor(id),[ink,bg,accent]=colorsAt(p,i);
+    const material='m'+ink.slice(1)+bg.slice(1)+(b.gap?'w':'')+(b.pitch===1?'f':'h');
+    const key='r'+id+(accent?accent.slice(1):'')+(cross?material:ink===thread?'':ink.slice(1));
+    if(cross&&!defs.has(material))defs.set(material,stitchDefs(material,ink,b.pitch,1+(b.gap||0)));
     if(!defs.has(key)){
       const fill=cross?'url(#'+material+'x)':ink;
-      defs.set(key,`<pattern id="${key}" patternUnits="userSpaceOnUse" width="${b.width}" height="${b.height}">${b.content.replace(thread,fill)}</pattern>`);
+      let content;
+      if(b.accentPath){
+        const second=key+'a';
+        if(cross)defs.set(second,stitchDefs(second,accent,b.pitch,1+b.gap));
+        content=`<path fill="${fill}" d="${b.path}"/><path fill="${cross?'url(#'+second+'x)':accent}" d="${b.accentPath}"/>`;
+      }else content=b.content.replace(thread,fill);
+      defs.set(key,`<pattern id="${key}" patternUnits="userSpaceOnUse" width="${b.width}" height="${b.height}">${content}</pattern>`);
     }
     const [sx,sy]=patternScale(p);
     const transform=sx===1&&sy===1?`translate(0 ${y})`:`translate(0 ${y}) scale(${sx} ${sy})`;
@@ -159,7 +177,7 @@ export function ribbonSvg(input,crop=false){
     y+=b.height*ratio;
     return strip;
   }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${visible}mm" height="${height}mm" viewBox="0 0 ${visible} ${height}" shape-rendering="crispEdges"><defs>${[...defs.values()].join('')}</defs><rect width="100%" height="100%" fill="${cloth}"/>${rows}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${visible}mm" height="${height}mm" viewBox="0 0 ${visible} ${height}" shape-rendering="${p.rows.some(id=>bandFor(id).gap)?'geometricPrecision':'crispEdges'}"><defs>${[...defs.values()].join('')}</defs><rect width="100%" height="100%" fill="${cloth}"/>${rows}</svg>`;
 }
 export const imageUri=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 export function bandImage(id,length){

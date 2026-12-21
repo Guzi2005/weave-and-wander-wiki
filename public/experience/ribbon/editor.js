@@ -1,4 +1,4 @@
-import {bands,basics,bandFor,colorsAt,withFill,reorder,insertRow,maxLength,maxRows,moveGroup,parseRibbon,resizeRibbon,ribbonEntry,ribbonHeight,ribbonPreset,ribbonSvg,imageUri} from './model.js';
+import {catalogBands as bands,defaultColors,basics,bandFor,colorsAt,withFill,reorder,insertRow,maxLength,maxRows,moveGroup,parseRibbon,resizeRibbon,ribbonEntry,ribbonHeight,ribbonPreset,ribbonSvg,imageUri} from './model.js';
 import {ribbonStage} from './stage.js';
 import {nameDrawing} from '../drawing-name.js';
 import {toolIcon} from '../skirt-controls.js';
@@ -73,8 +73,8 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
           </div>
         </section>
         <section data-panel="3" role="tabpanel" hidden>
-        <div class="rb-paint">${['纹色','底色'].map((label,i)=>`<label>${label}<input type="color" data-ink="${i}"><span></span></label>`).join('')}</div>
-        <div class="rb-mode">${button('swap','交换颜色','交换')}${button('default','恢复红白','恢复')}${button('all','选中全部','全选')}</div>
+        <div class="rb-paint">${['纹色','底色','辅色'].map((label,i)=>`<label>${label}<input type="color" data-ink="${i}"><span></span></label>`).join('')}</div>
+        <div class="rb-mode">${button('swap','交换颜色','交换')}${button('default','恢复原配色','恢复')}${button('all','选中全部','全选')}</div>
       </section>
       <section data-panel="1" role="tabpanel" hidden>
       <div class="rb-mode rb-surface" role="group" aria-label="织带表面">
@@ -113,7 +113,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   function controls(){
     if(!q('[data-panel="1"]').hidden)for(const b of root.querySelectorAll('[data-surface] span')){
       const surface=b.parentElement.dataset.surface;
-      const url=imageUri(ribbonSvg({...ribbonPreset('check'),length:10,surface,colors:[colorsAt(recipe,index)]}));
+      const url=imageUri(ribbonSvg({...ribbonPreset('check'),length:10,surface,colors:[colorsAt(recipe,index).slice(0,2)]}));
       b.innerHTML=`<img alt="" src="${url}">`;
     }
     for(const b of root.querySelectorAll('[data-surface]'))b.setAttribute('aria-pressed',String((recipe.surface||'grid')===b.dataset.surface));
@@ -123,8 +123,11 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     layerCount(read());
     for(const el of root.querySelectorAll('[data-ink]')){
       const k=+el.dataset.ink;
-      el.value=colorsAt(recipe,index)[k];
-      el.nextElementSibling.textContent=selected.every(i=>colorsAt(recipe,i)[k]===el.value)?el.value:'多色';
+      const applicable=selected.filter(i=>colorsAt(recipe,i).length>k);
+      el.parentElement.style.display=applicable.length?'':'none';
+      if(!applicable.length)continue;
+      el.value=colorsAt(recipe,applicable.includes(index)?index:applicable[0])[k];
+      el.nextElementSibling.textContent=applicable.every(i=>colorsAt(recipe,i)[k]===el.value)?el.value:'多色';
       el.disabled=k===1&&selected.every(i=>recipe.rows[i]==='solid');
     }
     control('up').disabled=selected[0]===0;
@@ -205,14 +208,14 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     remember(read());recipe=next;selected=ids;anchor=index=ids[0];update(reset);
   }
   function applyColors(base,fn){
-    const colors=base.rows.map((_,i)=>selected.includes(i)?fn([...colorsAt(base,i)]):colorsAt(base,i));
+    const colors=base.rows.map((_,i)=>selected.includes(i)?fn([...colorsAt(base,i)],base.rows[i]):colorsAt(base,i));
     return parseRibbon({...base,colors});
   }
   let original;
   for(const el of root.querySelectorAll('[data-ink]')){
     el.addEventListener('input',()=>{
       original??=read();
-      recipe=applyColors(original.recipe,pair=>{pair[el.dataset.ink]=el.value;return pair});
+      recipe=applyColors(original.recipe,pair=>{if(+el.dataset.ink<pair.length)pair[el.dataset.ink]=el.value;return pair});
       el.nextElementSibling.textContent=el.value;stage.draw();
     },{signal});
     function finishColor(){
@@ -443,14 +446,15 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     }
     if(layerId!==undefined)return select(+layerId,e);
     if(rb==='all'){selected=recipe.rows.map((_,i)=>i);return update()}
-    if(rb==='swap'||rb==='default')return apply(applyColors(recipe,pair=>rb==='swap'?pair.reverse():colorsAt({},0)),selected);
+    if(rb==='swap'||rb==='default')return apply(applyColors(recipe,(pair,id)=>rb==='swap'?[pair[1],pair[0],...pair.slice(2)]:defaultColors(id)),selected);
     if(actions.some(([k])=>k===rb)){mode=rb;controls();return}
     if(choice){
       const action=mode;
       if(action==='replace'){
         if(selected.every(i=>recipe.rows[i]===choice))return;
         const rows=recipe.rows.map((id,i)=>selected.includes(i)?choice:id);
-        return apply(parseRibbon({...recipe,rows}),selected,true);
+        const colors=recipe.colors?.map((pair,i)=>pair.length===defaultColors(rows[i]).length?pair:defaultColors(rows[i]));
+        return apply(parseRibbon({...recipe,rows,colors}),selected,true);
       }
       if(recipe.rows.length>=maxRows)return message('最多拼接 '+maxRows+' 层',true);
       const to=action==='above'?selected[0]:selected.at(-1)+1;

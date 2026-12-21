@@ -1,5 +1,5 @@
 import {paintCross,pixelSize} from './stitch.js';
-import {colorsAt,bands,basics,bandFor,ribbonHeight,ribbonNaturalHeight,resizeRibbon,maxLength,patternScale} from './model.js';
+import {colorsAt,catalogBands as bands,basics,bandFor,ribbonHeight,ribbonNaturalHeight,resizeRibbon,maxLength,patternScale} from './model.js';
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const cm=n=>Number((n/10).toFixed(1))+' cm';
@@ -20,27 +20,33 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   const tiles=new Map();
   let preview=null;
   let zoom=0,auto=true,dx=0,dy=0,slackX=0,slackY=0,raf=0,view,drag;
-  function repeat(b,s,i,ink,bg,cross){
-    const size=cross?pixelSize*2:clamp(Math.ceil(s*2),2,20);
+  function repeat(b,s,i,[ink,bg,accent],cross){
+    const size=cross?pixelSize*2:clamp(Math.ceil(s*2),b.gap?10:2,20);
     const old=tiles.get(i);
-    if(old?.size===size&&old.cross===cross&&old.id===b.id&&old.ink===ink&&old.bg===bg)return old;
+    if(old?.size===size&&old.cross===cross&&old.id===b.id&&old.ink===ink&&old.bg===bg&&old.accent===accent)return old;
     const c=document.createElement('canvas');
-    c.width=b.width*size;c.height=b.height*size;
+    c.width=Math.round(b.width*size);c.height=b.height*size;
     const g=c.getContext('2d');
     g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);
-    g.scale(size,size);
-    if(cross){
-      const cell=document.createElement('canvas');
-      cell.width=size;cell.height=size*b.pitch;
-      const brush=cell.getContext('2d');
-      brush.scale(size/pixelSize,cell.height/pixelSize);
-      paintCross(brush,ink);
-      const stamp=g.createPattern(cell,'repeat');
-      stamp.setTransform(new DOMMatrix().scale(1/size));
-      g.fillStyle=stamp;
-    }else g.fillStyle=ink;
-    g.fill(paths.get(b.id));
-    const tile={size,cross,id:b.id,ink,bg,pattern:ctx.createPattern(c,'repeat')};
+    g.scale(c.width/b.width,size);
+    function paint(path,ink){
+      if(cross){
+        const cell=document.createElement('canvas');
+        cell.width=Math.round(size*(1+(b.gap||0)));cell.height=size*b.pitch;
+        const brush=cell.getContext('2d');
+        brush.translate((cell.width-size)/2,0);
+        brush.scale(size/pixelSize,cell.height/pixelSize);
+        paintCross(brush,ink);
+        const stamp=g.createPattern(cell,'repeat');
+        const step=1+(b.gap||0);
+        stamp.setTransform(new DOMMatrix().scale(step/cell.width,1/size));
+        g.fillStyle=stamp;
+      }else g.fillStyle=ink;
+      g.fill(path);
+    }
+    paint(paths.get(b.id),ink);
+    if(accent)paint(new Path2D(b.accentPath),accent);
+    const tile={size,xSize:c.width/b.width,cross,id:b.id,ink,bg,accent,pattern:ctx.createPattern(c,'repeat')};
     tiles.set(i,tile);
     return tile;
   }
@@ -112,9 +118,9 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     function strip(id,y,rowHeight,i,active){
       if(y+rowHeight<0||y>h)return;
       const b=bandFor(id),[sx,sy]=patternScale(recipe);
-      const tile=repeat(b,scale*r*Math.max(sx,sy),i,...colorsAt(recipe,i),recipe.surface==='cross');
+      const tile=repeat(b,scale*r*Math.max(sx,sy),i,colorsAt(recipe,i),recipe.surface==='cross');
       const period=scale*b.width*sx;
-      tile.pattern.setTransform(new DOMMatrix().translate(left%period,y).scale(scale*sx/tile.size,scale*sy/tile.size));
+      tile.pattern.setTransform(new DOMMatrix().translate(left%period,y).scale(scale*sx/tile.xSize,scale*sy/tile.size));
       ctx.imageSmoothingEnabled=scale*r*Math.min(sx,sy)<pixelSize;
       ctx.fillStyle=tile.pattern;
       ctx.fillRect(x0,Math.round(y*r)/r,x1-x0,(Math.round((y+rowHeight)*r)-Math.round(y*r))/r);
