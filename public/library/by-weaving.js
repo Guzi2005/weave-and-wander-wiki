@@ -1,3 +1,6 @@
+import {icon,appNames} from '../experience/app-icons.js';
+import {downloadMenu} from './asset-detail-ui.js';
+import {lineIcon} from './line-icons.js?v=download-types';
 import {weavingRecords,scanId,scanPath} from './by1953-sources.js';
 import {blueCheck,redDiamond,multiCheck,diamondBorder,upperOctagons,octagonRepeat,plate11,plate12,plate13,plate14} from '../experience/ribbon/by1953.js';
 import {weaveSvg} from '../experience/ribbon/weave.js';
@@ -32,19 +35,20 @@ export function weavingPage(plate,bookReference){
   const scan=weavingRecords.find(record=>record.id===scanId(plate.page));
   const book=bookReference?.(scan.source)??'';
 
-  return `<article class="by-plate"><h1>${plate.title}</h1>
+  const tools=['plaid','ribbon','sansheng'].map(id=>
+    `<a class="by-tool" href="#/experience/${id}?preset=${plate.chart.id}" aria-label="${appNames[id]}" title="${appNames[id]}">${icon(id)}</a>`
+  ).join('');
+  const file=`href="${chartCover(plate.chart)}" download="${plate.id}.svg"`;
+  const label=full?'下载完整图样 SVG':'下载单循环 SVG';
+  const download=plate.chart===upperOctagons?downloadMenu(
+    `<a ${file}>${lineIcon('drawings')}<span>完整图样 SVG</span></a>
+     <a href="${chartCover(octagonRepeat)}" download="by1953-10-repeat.svg">${lineIcon('drawings')}<span>横向单元 SVG</span></a>`
+  ):`<a class="ap-download-icon" ${file} aria-label="${label}" title="${label}">${lineIcon('download')}</a>`;
+  return `<article class="by-plate">
+    <div class="ap-detail-heading by-heading"><h1>${plate.title}</h1>
+      <nav class="by-actions" aria-label="纹样操作">${tools}${download}</nav>
+    </div>
     <img src="${plate.cover}" ${strip?'style="width:100%;max-width:58rem"':''} alt="${plate.title}${strip?'连续条带':full?'完整图样':'完整循环'}">
-    <nav class="by-actions" aria-label="纹样操作">
-      <details name="by-actions"><summary>打开编辑器</summary>
-        <div><a href="#/experience/plaid?preset=${plate.chart.id}">格纹</a>
-        <a href="#/experience/ribbon?preset=${plate.chart.id}">织带</a>
-        <a href="#/experience/sansheng?preset=${plate.chart.id}">三生万物</a></div>
-      </details>
-      <details name="by-actions"><summary>下载 SVG</summary>
-        <div><a href="${chartCover(plate.chart)}" download="${plate.id}.svg">${full?'完整图样':'单循环'}</a>
-        ${plate.chart===upperOctagons?`<a href="${chartCover(octagonRepeat)}" download="by1953-10-repeat.svg">横向单元</a>`:''}</div>
-      </details>
-    </nav>
     <template data-source-site><div class="rm-toc-site by-scan">
       <small>参考图</small><a href="#/asset/${scan.id}"><img src="${scanPath(plate.page)}" alt=""><span>${plate.native}</span></a>
     </div></template>

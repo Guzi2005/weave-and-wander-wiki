@@ -192,3 +192,21 @@ test('图版 13 下缘展示七组，图版 14 保留半高行与三枚空心斜
   }
   for(const row of [22,79,137])assert.equal(flowers.chart.rows[row].slice(45,52),'0110110');
 });
+
+test('织纹标题行直接列出工坊图标，下载键仅在有多个文件时展开',()=>{
+  const browser=patternBrowser({},()=>null);
+  for(const {id,chart} of folkPlates){
+    const html=browser.render(id,[]);
+    const heading=html.match(/<div class="ap-detail-heading by-heading">([\s\S]*?)<\/nav>/)?.[1];
+    assert.ok(heading);
+    assert.equal(heading.match(/class="by-tool"/g)?.length,3);
+    for(const tool of ['plaid','ribbon','sansheng']){
+      assert.ok(heading.includes(`href="#/experience/${tool}?preset=${chart.id}" aria-label=`));
+    }
+    assert.equal(heading.match(/class="ap-download-icon"/g)?.length,1);
+    assert.equal(heading.includes('ap-download-menu'),chart===upperOctagons);
+    assert.equal(heading.includes('by1953-10-repeat.svg'),chart===upperOctagons);
+    assert.ok(heading.includes(`download="${id}.svg"`));
+    assert.doesNotMatch(html,/打开编辑器|<summary>下载 SVG/);
+  }
+});

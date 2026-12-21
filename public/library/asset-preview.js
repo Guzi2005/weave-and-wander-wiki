@@ -1131,9 +1131,9 @@ export function createAssetPreview(data,options={}){
       const update=()=>{root.querySelector('[data-node-results]').innerHTML=nodeResults(find.querySelector('input').value,find.querySelector('select').value);};
       find.addEventListener('input',update);
     }
-    if(!current)return;
+    if(!current&&!root.querySelector('.by-actions .ap-download-menu'))return;
     events=new AbortController();
-    if(current.record?.blackSilk || root.querySelector('.ap-sakura-plate'))return;
+    if(current?.record?.blackSilk || root.querySelector('.ap-sakura-plate'))return;
     const menu=root.querySelector('.ap-download-menu');
     if(menu){
       document.addEventListener('click',event=>{
@@ -1146,6 +1146,7 @@ export function createAssetPreview(data,options={}){
         }
       },{signal:events.signal});
     }
+    if(!current)return;
     mountSourceMaps(root);
     if(current.kind==='books'){
       mountContentsScans(root,events.signal);

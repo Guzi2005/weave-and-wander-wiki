@@ -1,7 +1,7 @@
 import {mountRibbon} from './ribbon/editor.js';
 import {fabricPicker} from './sansheng/fill.js';
 import {mountSansheng} from './sansheng/editor.js';
-import {catIcon} from './sansheng/render.js';
+import {icon,appNames} from './app-icons.js';
 import {parsePattern} from './sansheng/recipe.js';
 import {recipeEditor,packRecipe,unpackRecipe,readRecipe} from './recipe-node.js';
 import {nameDrawing} from './drawing-name.js';
@@ -23,17 +23,6 @@ import {mountShelf} from './shelf-room.js';
 import {createShelf} from './shelf-store.js';
 import {profileRadius,effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,parsePalette,paintLayer,layerRanges,exportSkirtSvg,referenceSkirt} from './skirt-model.js';
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const icons={
-  'flat-cut':'folk-flat-cut','material-lab':'folk-material',swatches:'folk-swatches',plaid:'folk-tartan-boy',palette:'folk-stripes',
-  beads:'folk-strand','beads?preset=weave':'folk-sylianka-girl',aigala:'folk-aigala',woodblock:'folk-stamp',palm:'folk-palm',
-  shelf:'folk-drawer',cut:'cut-print',skirt:'folk-dance-poster'
-};
-const icon=name=>name==='ribbon'
-  ?'<img class="ribbon-icon" src="/experience/ribbon/ribbons.webp" alt="" draggable="false">'
-  :name==='sansheng'
-  ?`<img class="ss-icon" alt="" draggable="false" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(catIcon())}">`
-  :`<img src="/experience/icons/${icons[name]||icons.shelf}.webp" width="144" height="144" alt="" draggable="false" decoding="async">`;
-const appNames={'flat-cut':'传统平裁编辑器',ribbon:'织带生成器',sansheng:'三生万物','material-lab':'材质实验室',swatches:'色彩分析',woodblock:'木模戳编辑器',beads:'珠串编辑器',aigala:'爱情之眼挂件编辑器',plaid:'格纹生成器',cut:'剪贴编辑器',skirt:'百褶裙编辑器',palette:'IrisLoom 条带纹样编辑器',shelf:'抽屉'};
 let skirt=defaultSkirt(),palette=defaultPalette(),skirtName='彝族百褶裙 · 黑蓝',paletteName='靛紫与湖蓝',skirtId=null,paletteId=null;
 export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',drawing=null,preset=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){
   let personLook={};

@@ -1,3 +1,4 @@
+import {appNames} from '../public/experience/app-icons.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -45,7 +46,8 @@ test('plaid generator and plaid atlas library load cleanly without crochet modul
 
 test('Wiki desktop and navigation expose #/experience/plaid', () => {
   const desktop = readFileSync(new URL('../public/experience/desktop.js', import.meta.url), 'utf8');
-  assert.ok(desktop.includes("plaid:'格纹生成器'") || desktop.includes("plaid: '格纹生成器'"));
+  assert.equal(appNames.plaid, '格纹生成器');
+  assert.ok(desktop.includes('appNames['));
   assert.ok(desktop.includes('/experience/plaid/index.html'));
   assert.ok(existsSync(new URL('../public/experience/plaid/favicon.svg', import.meta.url)));
 
