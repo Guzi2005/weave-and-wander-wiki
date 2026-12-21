@@ -110,7 +110,7 @@ export function patternBrowser({sections=[],canEditTags=false,settReference},car
     try{tree=patternTree(items,folders)}catch(e){tree=patternTree(items);error=e.message}
     slug=patternDirectories.find(d=>d.legacyId===slug)?.id||slug;
     const current=tree.nodes.get(slug);
-    if(current?.chart){here=slug;return crumbs(current)+weavingPage(current)}
+    if(current?.chart){here=slug;return crumbs(current)+weavingPage(current,settReference)}
     if(slug&&!current?.folder&&!current?.stamp&&!current?.tartan)return null;
     here=slug;
     if(current?.tartan)return crumbs(current)+tartanPlate(current,scotland,esc,settReference);

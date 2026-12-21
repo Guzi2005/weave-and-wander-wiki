@@ -37,11 +37,11 @@ test('图版 8 · 目录与扫描页、生成器互联，图版 4 和 8 支持�
   const album=page.render('by-ornament-1953',[]);
   assert.match(album,/蓝灰格纹/);
   const red=page.render('by-ornament-1953-04',[]);
-  assert.match(red,/arnamient.html#12/);
+  assert.ok(red.includes(scanId(12)));
   assert.match(red,/plaid\?preset=by1953-04/);
   assert.match(red,/ribbon\?preset=by1953-04/);
   const html=page.render('by-ornament-1953-08',[]);
-  assert.match(html,/arnamient.html#16/);
+  assert.ok(html.includes(scanId(16)));
   assert.match(html,/ribbon\?preset=by1953-08/);
 });
 
@@ -78,7 +78,7 @@ test('第二批民间织纹 · 17 色完整输出，边饰单列下段与扫描�
   for(const [id,name,page] of [['09','多色棋盘格',17],['10','红白菱格边饰',18]]){
     assert.ok(album.includes(name));
     const detail=browser.render('by-ornament-1953-'+id,[]);
-    assert.ok(detail.includes('arnamient.html#'+page));
+    assert.ok(detail.includes(scanId(page)));
     for(const editor of ['plaid','ribbon'])assert.ok(detail.includes(editor+'?preset=by1953-'+id));
     if(id==='10')assert.match(detail,/图版 10 下段/);
   }
@@ -107,7 +107,13 @@ test('白俄罗斯图版独立入图像库，关联原书及单纹，边饰展�
     const id=scanId(plate.page);
     assert.ok(images.some(i=>i.href==='#/asset/'+id));
     assert.equal(weavingRecords.find(r=>r.id===id).source.record_id,bookId);
-    const html=patternBrowser({},()=>null).render(plate.id,[]);
+    const html=patternBrowser({settReference:source=>{
+      assert.equal(source.record_id,bookId);
+      assert.ok(source.url.endsWith('arnamient.html#'+plate.page));
+      return `<template data-source-book><a href="#/asset/${source.record_id}"></a></template>`;
+    }},()=>null).render(plate.id,[]);
+    assert.match(html,/<template data-source-site>[^]*?<small>参考图<\/small>/);
+    assert.doesNotMatch(html.replace(/<template[^]*?<\/template>/g,''),/by-source|WW-IMG-BY|WW-BIB-BY|knihi.com|题名取自/);
     assert.ok(html.includes('#/asset/'+id)&&html.includes('#/asset/'+bookId));
     if(plate.chart.id==='by1953-10'){
       const width=weavePaths(plate.chart).width;

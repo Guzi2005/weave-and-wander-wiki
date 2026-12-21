@@ -57,3 +57,11 @@ button.pt-add{appearance:none;cursor:pointer;font:inherit;color:inherit;backgrou
 .sett-tokens{display:flex;gap:.5rem .85rem;flex-wrap:wrap;margin:1rem 0;font: .93rem/1.5 monospace}
 .sett-tokens i{display:inline-block;width:.88em;height:.88em;margin-right:.3rem;vertical-align:middle;box-shadow:inset 0 0 0 1px #0001}
 @media(max-width:680px){.sett-sheet{grid-template-columns:1fr}.sett-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.by-plate .by-actions{gap:.75rem;align-items:flex-start;flex-wrap:wrap}
+.by-actions details{width:8.5rem;font:500 .9rem/1.5 var(--sans);border:1px solid var(--line);background:var(--paper)}
+.by-actions summary{cursor:pointer;padding:.55rem .25rem}
+.by-actions details[open] summary{border-bottom:1px solid var(--line)}
+.by-actions details a{display:block;padding:.55rem;color:inherit;text-decoration:none}
+.by-actions :is(summary,a):hover{background:color-mix(in srgb,var(--sage) 12%,transparent)}
+.rm-article-toc .by-scan a{display:block;max-width:9rem}
