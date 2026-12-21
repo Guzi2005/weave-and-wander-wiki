@@ -18,9 +18,24 @@ export function weavePaths({rows,palette,gap=0,join='open',pitchX=1+gap},stamp=f
       end=y+1;
       while(end<h&&+rows[end][x]===k)end++;
       if(!k)continue;
+      // At zero gap, emit one rectangle for adjacent identical color runs.
+      // Shared edges of separately rounded columns can otherwise show through.
+      if(!gap){
+        const matches=col=>{
+          if((y>0&&+rows[y-1][col]===k)||(end<h&&+rows[end][col]===k))return false;
+          for(let row=y;row<end;row++)if(+rows[row][col]!==k)return false;
+          return true;
+        };
+        if(x>0&&matches(x-1))continue;
+        let right=x+1;
+        while(right<w&&matches(right))right++;
+        const x1=round(x*pitchX*sx+origin),x2=round(right*pitchX*sx+origin);
+        paths[k]+='M'+x1+' '+round(y*sy+origin)+'H'+x2+'V'+round(end*sy+origin)+'H'+x1+'Z';
+        continue;
+      }
       const left=round((x*pitchX+half)*sx+origin),width=round(unit*sx);
       // Only extend isolated diagonals, including those across the repeat seam.
-      if(gap&&join==='tip')for(const dx of [-1,1])for(const dy of [-1,1]){
+      if(join==='tip')for(const dx of [-1,1])for(const dy of [-1,1]){
         const row=dy<0?y:end-1;
         if(at(x+dx,row+dy)!==k||at(x+dx,row)||at(x,row+dy))continue;
         const edge=round(left+(dx>0?width:0)),cy=round((dy<0?y:end)*sy+origin);
@@ -34,7 +49,8 @@ export function weavePaths({rows,palette,gap=0,join='open',pitchX=1+gap},stamp=f
 
 export function weaveSvg(chart,count=1,vertical=count){
   const {width,height,paths}=weavePaths(chart);
-  const layers=paths.map((d,i)=>d?'<path fill="'+chart.palette[i]+'" d="'+d+'"/>':'').join('');
+  const edges=chart.gap===0?' shape-rendering="crispEdges"':'';
+  const layers=paths.map((d,i)=>d?'<path'+edges+' fill="'+chart.palette[i]+'" d="'+d+'"/>':'').join('');
   return '<svg xmlns="http://www.w3.org/2000/svg" width="'+(width*24*count)+'" height="'+(height*24*vertical)+'" viewBox="0 0 '+width*count+' '+height*vertical+'">'+
     '<defs><pattern id="tile" width="'+width+'" height="'+height+'" patternUnits="userSpaceOnUse">'+layers+'</pattern></defs>'+
     '<rect width="100%" height="100%" fill="'+chart.palette[0]+'"/><rect width="100%" height="100%" fill="url(#tile)"/></svg>';

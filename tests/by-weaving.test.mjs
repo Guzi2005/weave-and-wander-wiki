@@ -169,3 +169,14 @@ test('同一条目可在三个工坊打开，所有图版可回读配方并保�
     for(const ink of chart.palette.slice(5))assert.ok(svg.includes(ink));
   }
 });
+
+test('图版 11 默认没有列缝，同色方块连续绘制，仍可手动分列',()=>{
+  const chart=wovenCharts.find(c=>c.id==='by1953-11');
+  assert.equal(chart.gap,0);
+  const patch={...chart,rows:['2222','2222']};
+  assert.equal(weavePaths(patch).paths[2],'M0 0H3.986799V2H0Z');
+  assert.equal(weavePaths(patch,true).paths[2],'M-100 -100H100V100H-100Z');
+  assert.equal(weavePaths({...patch,gap:.1}).paths[2].match(/M/g).length,4);
+  assert.equal(blockTemplate(chart.id).geometry.gap,0);
+  assert.match(ribbonSvg(ribbonPreset(chart.id)),/shape-rendering="crispEdges"/);
+});

@@ -176,11 +176,12 @@ export function ribbonSvg(input,crop=false){
     if(cross&&!defs.has(material))defs.set(material,stitchDefs(material,ink,b.pitch,b.chart?.pitchX??1));
     if(!defs.has(key)){
       const fill=cross?'url(#'+material+'x)':ink;
-      let content=b.chart?`<path fill="${fill}" d="${b.path}"/>`:b.content.replace(thread,fill);
+      const edges=b.chart&&b.gap===0&&!cross?' shape-rendering="crispEdges"':'';
+      let content=b.chart?`<path${edges} fill="${fill}" d="${b.path}"/>`:b.content.replace(thread,fill);
       accents.forEach((color,index)=>{
         const name=key+'a'+index;
         if(cross)defs.set(name,stitchDefs(name,color,b.pitch,b.chart.pitchX));
-        content+=`<path fill="${cross?'url(#'+name+'x)':color}" d="${b.accentPaths[index]}"/>`;
+        content+=`<path${edges} fill="${cross?'url(#'+name+'x)':color}" d="${b.accentPaths[index]}"/>`;
       });
       defs.set(key,`<pattern id="${key}" patternUnits="userSpaceOnUse" width="${b.width}" height="${b.height}">${content}</pattern>`);
     }
