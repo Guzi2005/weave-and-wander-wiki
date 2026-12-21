@@ -69,6 +69,19 @@ test('每只鞋一根连续鞋带，整套与独立导出均有有效几何',()=
  outfit.traverse(m=>{if(m.isMesh)assert.ok(m.geometry.attributes.position.array.every(Number.isFinite),m.name)});
 });
 
+test('Käised 与 Alussärk 单独生成，组合时只穿一件内衫',()=>{
+ const blouse=estonianOutfit({top:'estonian'});
+ assert.ok(blouse.getObjectByName('EstonianSleeveR'));
+ assert.equal(blouse.getObjectByName('Alussark'),undefined);
+ const shift=estonianOutfit({top:'alussark'});
+ assert.ok(shift.getObjectByName('Alussark'));
+ assert.equal(shift.getObjectByName('EstonianSleeveR'),undefined);
+ const pair=estonianOutfit({top:'estonian'},{withShift:true});
+ assert.equal(pair.children.length,2);
+ assert.ok(pair.getObjectByName('Alussark'));
+ assert.ok(pair.getObjectByName('EstonianSleeveR'));
+});
+
 test('Kihelkonna 前片平整、侧面密褶，四件单品可独立导出',async()=>{
  const {buildEstonianBlouse,buildShift,buildKirivoo}=await import('../public/library/estonian-model.js');
  const skirt=buildKiutkuub({stiffness:0,folds:64});

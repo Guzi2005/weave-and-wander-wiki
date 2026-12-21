@@ -576,9 +576,10 @@ export function estonianOutfit(d,params={}){
  const {top,bottom,shoes,topColor,bottomColor,shoesColor,estonianFabric,estonianBelt,estonianFlower,estonianSleeve,estonianThread,sockLength,sockColor}=d;
  const simuna=d.simunaShirt==='on';
  const group=new T.Group();
- if(top==='estonian'||top==='alussark'){
+ if(top==='alussark'||(top==='estonian'&&params.withShift)){
    group.add(buildShift({color:top==='alussark'&&topColor||shiftDefaults.color,underBlouse:top==='estonian',outerSkirt:bottom==='estonian'?{...skirtDefaults,...params.skirt}:null,...params.shift}));
-   if(top==='estonian'){
+ }
+ if(top==='estonian'){
      const blouse=buildEstonianBlouse({sleeveEnd:estonianSleeve||kaisedDefaults.sleeveEnd,simuna,buttonSize:d.buttonSize||1,width:d.shirtWidth||1,hemEase:d.hemEase||1,fullness:d.sleeveEase||1,
        color:topColor||(simuna?'#fffefd':kaisedDefaults.color),leaf:simuna?'#153b62':kaisedDefaults.leaf,flower:estonianFlower||kaisedDefaults.flower,...params.blouse});
      group.add(blouse);
@@ -586,7 +587,6 @@ export function estonianOutfit(d,params={}){
      group.userData.bakedPose=blouse.userData.bakedPose;
      group.userData.pattern=blouse.userData.pattern;
      group.userData.advance=blouse.userData.advance;
-   }
  }
  const beltOptions={...(estonianFabric==='simuna'?{color:'#96192b',width:1.13}:{}),thread:estonianThread||beltDefaults.thread,...params.belt};
  for(const child of group.children)child.userData.wearSlot='top';

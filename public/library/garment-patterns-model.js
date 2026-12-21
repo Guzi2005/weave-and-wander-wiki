@@ -494,6 +494,12 @@ export function attachSmoothUnderbody(avatar) {
   const skinMat = new T.MeshBasicMaterial({ color: skinColor, side: T.DoubleSide });
 
   addBareArms(group,skinMat);
+  addWaistCore(group,avatar,skinMat);
+  avatar.add(group);
+  return group;
+}
+
+export function addWaistCore(group,avatar,skinMat){
   // Smooth lower torso / waist skin core so boxy Aoqun hems look solid from below
   // The updated thighs include the pelvis. Keep the old depth for legacy avatars.
   const pelvis = avatar.getObjectByName('PreviewThigh')?.geometry;
@@ -507,9 +513,6 @@ export function attachSmoothUnderbody(avatar) {
   const core = new T.Mesh(latheProfile(torsoRings, 28), skinMat);
   core.name = 'PreviewTorsoCore';
   group.add(core);
-
-  avatar.add(group);
-  return group;
 }
 
 // Extra cross sections let a worn skirt bend around the hip and knee.

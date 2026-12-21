@@ -31,7 +31,7 @@ const switches={apron:'蓝围裙',hat:'蓝缎帽',braid:'单辫',red:'双层红�
 export const simunaRanges={apron,beads,hat,braid,simuna:Object.values(nodes).flatMap(node=>node.ranges)};
 
 export function simunaOutfit(p,head){
- const group=estonianOutfit({...simunaLook,...p,simunaApron:p.apron===false?'off':'on'});
+ const group=estonianOutfit({...simunaLook,...p,simunaApron:p.apron===false?'off':'on'},{withShift:true});
  const cloth=group.userData.advance,holder=head||group;
  let cap,beads;
  group.userData.setBeads=values=>{

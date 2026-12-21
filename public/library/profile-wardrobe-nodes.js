@@ -17,7 +17,7 @@ import {createBraidMotion} from './braid-motion.js';
 import {moveShoulder,restoreShoulder} from './shoulder-motion.js';
 import {buildSimunaHead,simunaHeadDefaults} from './simuna-head.js';
 import {buildSimunaBeads} from './simuna-beads.js';
-import {estonianOutfit,fitPastlad,pastladSpecs} from './estonian-model.js';
+import {skirtDefaults,estonianOutfit,fitPastlad,pastladSpecs} from './estonian-model.js';
 import {buildYuden} from './yuden-model.js';
 import {buildChaobu} from './chaobu-model.js';
 import {buildTasselHat,defaultHat,winterHat} from './buryat-tassel-model.js';
@@ -52,7 +52,7 @@ import {
 import {
   aoqunDefaults,
   aoqunPresets,
-  addBareArms,
+  addBareArms,addWaistCore,
   attachSmoothUnderbody,
   buildAoqun,
   buildQipao,
@@ -514,7 +514,11 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     estonian=null;
     if(!active)return;
     estonian=estonianOutfit(d);
-    if(d.top==='alussark'||(d.top==='estonian'&&d.estonianSleeve==='open'))addBareArms(estonian,new T.MeshBasicMaterial({color:d.skinColor||model.getObjectByName('Neck')?.material?.color||'#efc6af',side:T.DoubleSide}));
+    if(d.top==='alussark'||d.top==='estonian'){
+      const skin=new T.MeshBasicMaterial({color:d.skinColor||model.getObjectByName('Neck')?.material?.color||'#efc6af',side:T.DoubleSide});
+      if(d.top==='estonian')addWaistCore(estonian,model,skin);
+      if(d.top==='alussark'||d.estonianSleeve==='open')addBareArms(estonian,skin);
+    }
     skinStaticArmMeshesToHost(estonian,model);
     fitPastlad(estonian,model);
     wardrobeGroup.add(estonian);
@@ -1381,7 +1385,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 // second head, posing the arms again, or overriding the base outfit.
 export function extraPiece(model,slot,style,color,drape,settings){
   const skirt=style==='pleated'?buildPleatedSkirtOutfit({color,drape,preset:settings.pleatedPreset}):null;
-  const group=skirt?.group||estonianOutfit({...settings,[slot]:style,[slot+'Color']:color,estonianBelt:'off'});
+  const group=skirt?.group||estonianOutfit({...settings,[slot]:style,[slot+'Color']:color,estonianBelt:'off'},{shift:{underBlouse:settings.underBlouse,outerSkirt:settings.shiftSkirt?skirtDefaults:null}});
   if(!skirt){
     skinStaticArmMeshesToHost(group,model);
     group.userData.bindCloth?.(model);
