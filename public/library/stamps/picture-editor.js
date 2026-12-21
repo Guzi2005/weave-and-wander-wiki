@@ -1,3 +1,4 @@
+import {lineIcon} from '../line-icons.js';
 import {editImage} from '../image-tools.js';
 import {pictureKey,originalPicture,validPicture,setPicture} from './pictures.js';
 
@@ -23,10 +24,10 @@ async function upload(file){
 export function mountPictureEditor(zoom,stamp,signal){
   const panel=document.createElement('div');
   panel.className='stamp-picture';
-  panel.innerHTML='<div class="stamp-picture-actions"><button type="button" data-edit>编辑图片</button><button type="button" data-replace>替换</button><button type="button" data-reset>恢复原图</button><input hidden type="file" accept="image/jpeg,image/png,image/webp"></div><output aria-live="polite"></output>';
+  panel.innerHTML=`<button type="button" class="ap-expand ap-edit-cover" data-edit title="编辑邮票图片" aria-label="编辑邮票图片">${lineIcon('scissors')}</button><button type="button" data-reset>恢复原图</button><output aria-live="polite"></output>`;
   zoom.before(panel);panel.prepend(zoom);
   const find=selector=>panel.querySelector(selector);
-  const status=find('output'),image=find('img'),picker=find('input'),reset=find('[data-reset]');
+  const status=find('output'),image=find('img'),reset=find('[data-reset]');
   reset.hidden=stamp.cover===originalPicture(stamp);
   async function save(file){
     const revision=stamp.pictureRevision||0;
@@ -40,28 +41,6 @@ export function mountPictureEditor(zoom,stamp,signal){
     }catch(error){status.textContent=error.message;throw error;}
     finally{panel.inert=false;}
   }
-  find('[data-edit]').onclick=()=>editImage(image.src,save,status);
-  find('[data-replace]').onclick=()=>picker.click();
-  picker.onchange=async()=>{
-    const file=picker.files[0];picker.value='';
-    if(!file)return;
-    const url=URL.createObjectURL(file);
-    try{
-      await new Promise((resolve,reject)=>{const preview=new Image();preview.onload=resolve;preview.onerror=()=>reject(Error('无法读取图片'));preview.src=url;});
-      if(signal.aborted)return;
-      const dialog=document.createElement('dialog');
-      dialog.className='stamp-replacement';
-      dialog.innerHTML='<img alt="新票图预览"><div><button type="button">取消</button><button type="button">保存替换</button></div>';
-      dialog.querySelector('img').src=url;
-      const [cancel,accept]=dialog.querySelectorAll('button');
-      cancel.onclick=()=>dialog.close();accept.onclick=()=>dialog.close('save');
-      document.body.append(dialog);
-      signal.addEventListener('abort',()=>dialog.close(),{once:true});
-      await new Promise(resolve=>{dialog.onclose=resolve;dialog.showModal();});
-      dialog.remove();
-      if(!signal.aborted&&dialog.returnValue==='save')await save(file);
-    }catch(error){status.textContent=error.message;}
-    finally{URL.revokeObjectURL(url);}
-  };
+  find('[data-edit]').addEventListener('click',()=>editImage(image.src,save,status),{signal});
   reset.onclick=()=>{if(confirm('恢复目录原图？'))save(null).catch(()=>{});};
 }

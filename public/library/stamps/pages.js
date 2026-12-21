@@ -5,7 +5,7 @@ import {adminCountries,divisionHref} from '../adm1.js';
 import {breadcrumbHTML} from '../breadcrumb.js';
 import {namedTitle,additionalNames,webReference} from '../web-reference.js';
 import {topic,stamps,series,clothing,directoryClothing,stampById} from './catalog.js';
-import {heritageFor} from './heritage.js';
+import {heritageFor,formatStampTerms} from './heritage.js';
 import {openImageReader} from '../image-reader.js';
 
 // Only use catalog values in HTML. URL parameters select records by exact ID.
@@ -105,7 +105,7 @@ function stampPage(s){
   const facts=membership+field('组别',s.issueGroup)+
     field('发行地',wikiLink(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
     field('发行者',s.issuer||g.issuer)+field('发行时间',s.date)+
-    field('面值',s.value)+field('版式',s.format)+(s.wnsOnly?field('WNS 题名',s.registeredTitle):field(g.code==='112'?'本国目录号':'原始编号',s.number||'待核'))+
+    field('面值',s.value)+field('版式',s.format)+(s.wnsOnly?field('WNS 题名',s.registeredTitle):field(g.code==='112'?'本国目录号':'原始编号',s.number))+
     field('WNS',s.wns?.map(code=>wikiLink('#/research/standards/wns?code='+code,`<code class="archive-badge ${codeColor(code,'WNS')}">${code}</code>`)).join(' '))+
     field('描绘地区',depicted.length?'':s.place)+field('现代地域索引',s.area?.map(district).join(' '))+
     field('邮票尺寸',s.size)+field('小型张尺寸',s.sheetSize)+
@@ -186,7 +186,8 @@ export function stampView(params,{canEditPictures=false}={}){
   if(!stamp&&!dress&&params.has('series')&&!group)return {html:breadcrumbHTML(...albumPath,'未找到套票')+'<h1>未找到套票</h1>',mount(){}};
   const html=stamp?stampPage(stamp):dress?dressPage(dress):album(group,issuer,params.get('cross')==='1');
   return {html:`<link rel="stylesheet" href="/library/stamps/pages.css"><article class="ich-page stamp-album">${html}</article>`,mount(root,signal){
-  joinBookmarks(root);
+    joinBookmarks(root);
+    formatStampTerms(root);
     const zoom=root.querySelector('.stamp-zoom');
     zoom?.addEventListener('click',()=>openImageReader({thumbs:[zoom.querySelector('img')],trigger:zoom,signal}),{signal});
     // Direct links can render before the account session finishes loading.

@@ -38,7 +38,7 @@
 
     <section class="bk-section">
       <h2 id="cover-title">封面</h2>
-      <p class="bk-hint">上传、拖入或粘贴图片，拖动四个锚点贴住书角。方向键可微调选中的锚点（Shift 为 10 像素）。</p>
+      <p class="bk-hint">锚点微调 <kbd>方向键</kbd> 1 px　<kbd>Shift</kbd> + <kbd>方向键</kbd> 10 px</p>
       <div class="bk-cover">
         <div class="bk-stage-wrap">
           <div class="bk-toolbar" role="group" aria-label="封面裁切">
@@ -63,12 +63,13 @@
           <fieldset id="corrections">
             <label><input type="checkbox" id="rectify" checked> 四角透视矫正</label>
             <div id="perspective-controls">
-              <label>上下透视<input type="range" id="perspectiveY" min="-50" max="50" value="0" data-perspective aria-describedby="perspective-hint"><output>0</output></label>
-              <label>左右透视<input type="range" id="perspectiveX" min="-50" max="50" value="0" data-perspective aria-describedby="perspective-hint"><output>0</output></label>
-              <p id="perspective-hint" class="bk-hint">正值放大下方或右侧，负值放大上方或左侧。</p>
-              <button class="bk-add" id="reset-perspective" type="button">还原透视</button>
+              <label>拉直<input type="range" id="straighten" min="-45" max="45" step="0.1" value="0" data-perspective><output>0°</output></label>
+              <label>垂直<input type="range" id="perspectiveY" min="-35" max="35" step="0.1" value="0" data-perspective><output>0°</output></label>
+              <label>水平<input type="range" id="perspectiveX" min="-35" max="35" step="0.1" value="0" data-perspective><output>0°</output></label>
+              <button class="bk-add" id="reset-perspective" type="button">还原矫正</button>
             </div>
-            <label>长度<input type="range" id="stretchY" min="50" max="200" value="100" data-stretch><output>100%</output></label>
+            <div class="bk-ratios" role="group" aria-label="开本宽高比"></div>
+            <label>高度<input type="range" id="stretchY" min="50" max="200" value="100" data-stretch><output>100%</output></label>
             <label>宽度<input type="range" id="stretchX" min="50" max="200" value="100" data-stretch><output>100%</output></label>
             <button class="bk-add" id="reset-stretch" type="button">还原比例</button>
             <label>亮度<input type="range" id="brightness" min="-50" max="50" value="0"><output>0</output></label>

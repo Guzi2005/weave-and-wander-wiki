@@ -12,39 +12,51 @@ export function projection(points) {
   return [u-x+g*u,p-x+h*p,x,v-y+g*v,q-y+h*q,y,g,h];
 }
 
-// A fractional linear remap keeps both endpoints fixed. Positive values
-// sample more densely toward the bottom/right, enlarging that end.
-function perspectiveAxis(size, amount = 0) {
-  const ratio = 2 ** (Math.max(-50, Math.min(50, amount)) / 50);
-  return Float64Array.from({length:size}, (_, index) => {
-    const t = (index + .5) / size;
-    return t * ratio / (1 + (ratio - 1) * t);
-  });
+// Inverse roll and two vanishing directions share one projective denominator.
+// Fit all four corners inside the selected cover without bending straight lines.
+export function correction(options,aspect){
+  const radians=v=>options.rectify?(v||0)*Math.PI/180:0;
+  const angle=radians(options.straighten);
+  const a=Math.cos(angle), b=Math.sin(angle)/aspect, c=-Math.sin(angle)*aspect;
+  const g=Math.tan(radians(options.perspectiveX)), h=Math.tan(radians(options.perspectiveY));
+  let fit=1;
+  for(const x of [-.5,.5])for(const y of [-.5,.5]){
+    fit=Math.max(fit,2*Math.max(Math.abs(a*x+b*y),Math.abs(c*x+a*y))-g*x-h*y);
+  }
+  return {a,b,c,g,h,fit};
 }
 
-export function transformCover(source, anchors, options, limit) {
-  const [a,b,c,d,e,f,g,h]=projection(anchors);
+export function coverDimensions(anchors,options,limit){
   const edge=(i,j)=>Math.hypot(anchors[i][0]-anchors[j][0],anchors[i][1]-anchors[j][1]);
   const xs=anchors.map(p=>p[0]), ys=anchors.map(p=>p[1]);
   const left=Math.min(...xs), top=Math.min(...ys);
   const w=options.rectify?Math.max(edge(0,1),edge(2,3)):Math.max(...xs)-left;
   const height=options.rectify?Math.max(edge(0,3),edge(1,2)):Math.max(...ys)-top;
   // Stretch the output rectangle while sampling the entire original selection.
-  const outputWidth = w * (options.stretchX ?? 100) / 100;
+  const outputWidth = (options.targetRatio ? height * options.targetRatio : w) * (options.stretchX ?? 100) / 100;
   const outputHeight = height * (options.stretchY ?? 100) / 100;
   const scale = Math.min(1, limit / Math.max(outputWidth, outputHeight));
-  const result = new ImageData(Math.max(1, Math.round(outputWidth * scale)), Math.max(1, Math.round(outputHeight * scale)));
+  return {left,top,w,height,aspect:outputWidth/outputHeight,
+    width:Math.max(1,Math.round(outputWidth*scale)),rows:Math.max(1,Math.round(outputHeight*scale))};
+}
+
+export function transformCover(source,anchors,options,limit){
+  const [a,b,c,d,e,f,g,h]=projection(anchors);
+  const {left,top,w,height,aspect,width,rows}=coverDimensions(anchors,options,limit);
+  const result=new ImageData(width,rows);
   const {data,width:sw,height:sh}=source;
   const {data:out,width:ow,height:oh}=result;
   const contrast=1+options.contrast/100, saturation=1+options.saturation/100;
   const offset=127.5*(1-contrast)+options.brightness*2.55;
   const warmth=options.warmth;
-  const columns = perspectiveAxis(ow, options.rectify ? options.perspectiveX : 0);
-  const rows = perspectiveAxis(oh, options.rectify ? options.perspectiveY : 0);
+  const m=correction(options,aspect);
   for(let j=0;j<oh;j++){
-    const v=rows[j];
+    const dy=(j+.5)/oh-.5;
     for(let i=0;i<ow;i++){
-      const u=columns[i], denom=g*u+h*v+1;
+      const dx=(i+.5)/ow-.5;
+      const scale=m.fit+m.g*dx+m.h*dy;
+      const u=.5+(m.a*dx+m.b*dy)/scale, v=.5+(m.c*dx+m.a*dy)/scale;
+      const denom=g*u+h*v+1;
       const x=options.rectify?(a*u+b*v+c)/denom:left+u*w;
       const y=options.rectify?(d*u+e*v+f)/denom:top+v*height;
       if(!options.rectify && anchors.some(([px,py],k)=>{

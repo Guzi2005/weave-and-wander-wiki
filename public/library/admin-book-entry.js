@@ -1,4 +1,4 @@
-import { transformCover } from './book-cover-transform.js';
+import { transformCover, coverDimensions } from './book-cover-transform.js';
 import {mountDesign} from './book-cover-design.js';
 import { savedCover, coverKey } from './book-cover-edits.js';
 import { includeMapBooks } from './map-sources.js';
@@ -270,12 +270,32 @@ function placeHandles() {
 }
 
 const ranges = [...document.querySelectorAll('#corrections input[type=range]')];
+let targetRatio=0;
+const formats=[
+  [2,3,'口袋本 100 × 150 mm'],[20,29,'大32开 140 × 203 mm'],
+  [74,105,'A5 148 × 210 mm'],[37,52,'16开 185 × 260 mm'],
+  [3,4,'画册 180 × 240 mm'],[4,5,'画册 200 × 250 mm'],[1,1,'方形']
+];
+for(const [w,h,title] of formats){
+  const button=document.createElement('button');
+  button.type='button';button.textContent=w+':'+h;
+  button.title=title;button.setAttribute('aria-label',title+'，宽高比 '+button.textContent);
+  button.style.aspectRatio=w+'/'+h;
+  button.dataset.ratio=w/h;
+  button.onclick=()=>{
+    targetRatio=w/h;
+    resetRanges('[data-stretch]');
+    $('#corrections').dispatchEvent(new Event('change'));
+  };
+  $('.bk-ratios').append(button);
+}
 function configure(options={}) {
+  targetRatio=options.targetRatio||0;
   $('#rectify').checked = options.rectify !== false;
   for (const slider of ranges) slider.value = options[slider.id] ?? slider.defaultValue;
 }
 function options() {
-  return {rectify:$('#rectify').checked, ...Object.fromEntries(ranges.map(input=>[input.id,Number(input.value)]))};
+  return {targetRatio,rectify:$('#rectify').checked, ...Object.fromEntries(ranges.map(input=>[input.id,Number(input.value)]))};
 }
 function cutCanvas(limit) {
   const data = transformCover(state.source, state.anchors, options(), limit);
@@ -286,9 +306,13 @@ function cutCanvas(limit) {
   return canvas;
 }
 function redraw() {
+  for(const button of $('.bk-ratios').children){
+    const exact=targetRatio*Number($('#stretchX').value)/Number($('#stretchY').value);
+    button.setAttribute('aria-pressed',Math.abs(exact-Number(button.dataset.ratio))<1e-6);
+  }
   $('#perspective-controls').hidden = !$('#rectify').checked;
   for (const slider of ranges) {
-    const value = slider.value + (slider.hasAttribute('data-stretch') ? '%' : '');
+    const value = slider.value + (slider.hasAttribute('data-stretch') ? '%' : slider.hasAttribute('data-perspective') ? '°' : '');
     slider.nextElementSibling.value = value;
     slider.setAttribute('aria-valuetext', value);
   }
@@ -299,7 +323,8 @@ function redraw() {
   try {
     const preview=cutCanvas(500);
     previewSlot.replaceChildren(preview);
-    $('#readout').textContent = state.anchors.map(p=>p.map(Math.round).join(',')).join(' · ');
+    const {width,rows}=coverDimensions(state.anchors,options(),MAX_DIM);
+    $('#readout').textContent = `原图 ${state.image.naturalWidth} × ${state.image.naturalHeight} px → 输出 ${width} × ${rows} px`;
   } catch(error) {
     previewSlot.replaceChildren();
     $('#readout').textContent=error.message;
@@ -312,7 +337,7 @@ function resetRanges(selector) {
   redraw();
 }
 $('#reset-perspective').onclick = () => resetRanges('[data-perspective]');
-$('#reset-stretch').onclick = () => resetRanges('[data-stretch]');
+$('#reset-stretch').onclick = () => {targetRatio=0;resetRanges('[data-stretch]');};
 $('#neutral').onclick = () => resetRanges(':not([data-stretch], [data-perspective])');
 $('#corrections').oninput=redraw;
 
@@ -661,7 +686,7 @@ function mountCoverWorkspace(title) {
     const heading = document.createElement('div');
     heading.className = 'bk-group-title';
     const row = $('#'+first).parentElement;
-    row.before(heading);
+    (first==='stretchY'?$('.bk-ratios'):row).before(heading);
     if (label) heading.textContent = label;
     else heading.append(row);
     heading.append($('#'+reset));

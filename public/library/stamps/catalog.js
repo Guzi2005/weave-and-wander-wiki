@@ -91,7 +91,7 @@ domestic('xj119',4539,'1985-10-01','J119 · 全套三枚','张克让',[
 ],{region:'650000',place:'新疆维吾尔自治区'});
 issue('sg','2025-04-04','',[
   ['panjang','长款可峇雅','1st Local',null,null,'Kebaya Panjang'],
-  ['kotabaru','科塔巴鲁式可峇雅','80¢',null,null,'Kebaya Kotabaru'],
+  ['kotabaru','Kotabaru式可峇雅','80¢',null,null,'Kebaya Kotabaru'],
   ['sulam','刺绣可峇雅','80¢',null,null,'Kebaya Sulam'],
   ['pendek','短款可峇雅','85¢',null,null,'Kebaya Pendek']
 ],{artist:'Syed Ismail · Pinch Design',sourceTitle:'新加坡邮政关于可峇雅纪念邮票的发行说明',source:'https://www.singpost.com/corporate/media-centre/singapore-post-celebrates-unesco-recognition-kebaya-commemorative-stamp',

@@ -283,7 +283,8 @@ test('邮票采用发行地与原号，系列、单枚和旧地址分别唯一�
   assert.equal(primaryCode('WW-POST-STAMP-XZ47-1'),'WW-POST-STAMP-CN-S47-238');
   for(const s of stamps){
     assert.equal(s.postalKey.includes('-TEMP-'),!s.number);
-    assert.ok(render(s.href).includes(s.number||'待核'));
+    if(s.number)assert.ok(render(s.href).includes(s.number));
+    else assert.doesNotMatch(render(s.href),/原始编号|待核/);
   }
 });
 

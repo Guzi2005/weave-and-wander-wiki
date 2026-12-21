@@ -4,7 +4,7 @@ import {clothing,series,stamps} from './catalog.js';
 // Only a series devoted to a single practice passes its link to every stamp and garment.
 const matches=[
   {id:'02090',year:2024,title:'可峇雅：知识、技艺、传统与实践',series:'sg',
-    note:'新加坡邮政于 2025-04-04 发行纪念邮票，展示长款、刺绣、科塔巴鲁式和短款可峇雅。'},
+    note:'新加坡邮政于 2025-04-04 发行纪念邮票，展示长款、刺绣、Kotabaru式和短款可峇雅。'},
   {id:'02139',year:2024,title:'阿尔及利亚东部地区的妇女礼仪服饰',series:'dz',
     note:'三枚单票和小型张展示甘杜拉、梅勒哈与卡夫坦。名录中的“梅莱赫法”即票上的 Melehfa。'},
   {id:'00575',year:2011,title:'马里亚奇：弦乐、歌曲与小号',series:'us',
@@ -35,4 +35,23 @@ export const stampLinksFor=id=>byElement.get(id);
 export function stampKeywords(id){
   const match=byElement.get(id);
   return match?[match.project.title,...match.rows.flatMap(row=>[row.title,...row.names.map(n=>n.text)])]:[];
+}
+
+// Keep searchable titles plain and apply emphasis only to rendered text.
+export function formatStampTerms(root){
+  if(!root.textContent?.includes('Kotabaru式'))return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const matches=[];
+  while(walker.nextNode())if(walker.currentNode.data.includes('Kotabaru式'))matches.push(walker.currentNode);
+  for(const node of matches){
+    const parts=node.data.split(/(Kotabaru)(?=式)/);
+    const label=document.createElement('span');
+    label.append(...parts.map((part,i)=>{
+      if(i%2===0)return part;
+      const term=document.createElement('i');
+      term.lang='ms';term.textContent=part;
+      return term;
+    }));
+    node.replaceWith(label);
+  }
 }

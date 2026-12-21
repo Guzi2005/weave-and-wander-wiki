@@ -6,7 +6,7 @@ import {breadcrumb} from '../breadcrumb.js';
 import {techniques} from '../technique-catalog.js';
 import {directoryClothing} from '../stamps/catalog.js';
 import {applyStampPictures} from '../stamps/pictures.js';
-import {stampKeywords,stampLinksFor} from '../stamps/heritage.js';
+import {stampKeywords,stampLinksFor,formatStampTerms} from '../stamps/heritage.js';
 import {mountPhotoGallery} from './photo-gallery.js';
 import {loadHeritageCatalog} from './catalog-loader.js';
 import {mountRelationEntry} from '../relation-entry.js';
@@ -276,6 +276,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
         links.length?el('div',{class:'mp-asset-links'},links):null,
         cards.length?el('div',{class:'stamp-album'},[el('div',{class:'stamp-grid'},cards)]):null
       ]));
+      formatStampTerms(page.lastElementChild);
     }
     const groups=new Map();
     for(const id of entry.conceptIds){

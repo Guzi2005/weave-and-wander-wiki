@@ -39,11 +39,15 @@ test('封面预览和导出使用同一采样逻辑，关闭透视后保留透�
     assert.deepEqual([preview.width, preview.height], [6, 8]);
   }
   const sample = (adjustments) => transformCover(photo, rect, {...options,...adjustments}, 10);
-  const center = (4 * 10 + 4) * 4;
-  assert.ok(sample({perspectiveY:25}).data[center] > photo.data[center]);
-  assert.ok(sample({perspectiveY:-25}).data[center] < photo.data[center]);
-  assert.ok(sample({perspectiveX:50}).data[center] > photo.data[center]);
-  assert.ok(sample({perspectiveX:-50}).data[center] < photo.data[center]);
+  for(const key of ['straighten','perspectiveX','perspectiveY']){
+    const positive=sample({[key]:25}),negative=sample({[key]:-25});
+    assert.notDeepEqual(positive.data,negative.data);
+    assert.notDeepEqual(positive.data,photo.data);
+  }
+  const preset=sample({targetRatio:3/4});
+  assert.deepEqual([preset.width,preset.height],[8,10]);
+  const combined=sample({targetRatio:2/3,straighten:45,perspectiveX:-35,perspectiveY:35});
+  assert.ok(combined.data.every((v,i)=>i%4!==3||v===255));
   assert.deepEqual(sample({rectify:false,perspectiveY:50,perspectiveX:-50}).data,photo.data);
   const small=transformCover(photo,rect,{...options,saturation:-100},5);
   assert.equal(small.width,5);
