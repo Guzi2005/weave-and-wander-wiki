@@ -64,7 +64,7 @@ function references(id,examples,reading){
       sources.set(url,{url,title:'万国邮联 WNS 套票成员表 '+s.group.setKey+'（全套 '+s.group.setSize+' 枚）'});
     }
     if(s.scanSource)sources.set(s.scanSource.url,s.scanSource);
-    if(s.numberSource)sources.set(s.numberSource.url,s.numberSource);
+    if(s.numberSource&&s.source!==s.numberSource.url)sources.set(s.numberSource.url,s.numberSource);
     if(s.reading)sources.set(s.reading.url,s.reading);
     if(s.reference)sources.set(s.reference,{url:s.reference,title:s.referenceTitle||s.title});
   }
@@ -107,7 +107,7 @@ function stampPage(s){
   const facts=membership+field('组别',s.issueGroup)+
     field('发行地',wikiLink(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
     field('发行者',s.issuer||g.issuer)+field('发行时间',s.date)+
-    field('题名依据',s.titleBasis)+field('票面图案',s.motif)+
+    field('题名依据',s.titleBasis)+field('著录差异',s.catalogNote)+field('票面图案',s.motif)+
     field('面值',s.value)+field('版式',s.format)+(s.wnsOnly?'':field(g.code==='112'?'本国目录号':'原始编号',s.number))+
     field('WNS',s.wns?.map(wnsTrigger).join(' '))+
     field('描绘地区',depicted.length?'':s.place)+field('现代地域索引',s.area?.map(district).join(' '))+
@@ -115,6 +115,7 @@ function stampPage(s){
     field('发行量',s.volume?s.volume+' 万枚':'')+field('原画',s.artwork)+field('设计',g.id==='fo'?'Edward Fuglø':s.artist)+
     field('服饰类别',examples.length?`<div class="mp-asset-links">${examples.map(d=>tag(d.href,d.title)).join('')}</div>`:'');
   const members=g.single?[]:stamps.filter(row=>row.group===g);
+  const relatedIssues=(s.relatedIds||[]).map(id=>stampById.get(id)).filter(row=>!members.includes(row));
   const start=Math.max(0,Math.min(members.length-7,members.indexOf(s)-3));
   const nearby=(members.length>13?members.slice(start,start+7):members).filter(row=>row!==s);
   return heading(g.single?albumPath:[...albumPath,crumb(g)],s,tags,g)+
@@ -122,6 +123,7 @@ function stampPage(s){
     (s.wns||[]).map(wnsCard).join('')+
     (s.description?section('stamp-'+s.id,'custom',s.subject,`<p>${s.description}</p>`):'')+
     heritageSection(s)+(nearby.length?section('stamp-'+s.id,'related',g.setKey?'同套邮票':'同系列邮票',pictures(nearby)):'')+
+    (relatedIssues.length?section('stamp-'+s.id,'other-issues','其他发行中的同题邮票',pictures(relatedIssues)):'')+
     references('stamp-'+s.id,[s]);
 }
 export function imageNavigation(album){
@@ -174,7 +176,7 @@ function album(group,issuer,cross){
     sets.map(set=>{
       const plates=rows.filter(s=>s.edition===set);
       if(group.code==='112')plates.sort((a,b)=>a.number.localeCompare(b.number,'en',{numeric:true}));
-      const label=group.code==='112'?set+'　'+plates.map(s=>s.number).join('、'):set||'本套邮票';
+      const label=group.code==='112'?(group.selection?'选录 · ':'')+set+'　'+plates.map(s=>s.number).join('、'):set||'本套邮票';
       return section('series-'+group.id,'issue-'+plates[0].id,label,pictures(plates));
     }).join('')+
     (group.introduction?section('series-'+group.id,'customs','中式婚嫁礼仪',`<p>${group.introduction}</p>`):'')+

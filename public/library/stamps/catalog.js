@@ -1,12 +1,14 @@
 import {wnsSets} from './wns-sets.js';
 import {selections,existingRegistrations} from './wns.js';
-import {belarusIssues,registrations,belarusTitle} from './belarus.js';
+import {belarusIssues,registrations,belarusTitle,byScans,byPostalImages} from './belarus.js';
 import sources from './sources.json' with {type:'json'};
 
 export const topic='#/assets?type=images&topic=stamps';
-const seriesLanguage={cn:'zh-Hans',hk:'zh-Hant',sg:'en',dz:'fr',pe:'es',us:'en',fo:'en',by:'be',ru:'ru',ua:'uk'};
+const seriesLanguage={cn:'zh-Hans',hk:'zh-Hant',sg:'en',dz:'fr',pe:'es',us:'en',fo:'en',by:'be',by4:'ru',by01:'ru',ru:'ru',ua:'uk'};
 const names=(lang,text)=>text?[{lang,text}]:[];
 export const series=[
+  {id:'by4',selection:true,title:'第四套普通邮票',original:'Четвертый стандартный выпуск',issuer:'Белпошта',country:'白俄罗斯',code:'112'},
+  {id:'by01',title:'白俄罗斯民间服装',original:'Белорусская народная одежда',issuer:'Белпошта',country:'白俄罗斯',code:'112'},
   {id:'cn',title:'民族大团结',original:'中华人民共和国成立五十周年——民族大团结',issuer:'国家邮政局',country:'中国',region:'china'},
   ...[
     ['dance','中国民间舞蹈','特49、特53、特55'],
@@ -28,7 +30,7 @@ export const series=[
 
 // Place codes point to current geographic indexes. Historic names stay on the issue.
 // Former selection keys survive only for stable stamp IDs.
-const selectionsById=new Map(['byfest','bydance','bycraft'].map(id=>[id,{
+const selectionsById=new Map(['byfest','bydance','bycraft','bygames'].map(id=>[id,{
   id,country:'白俄罗斯',region:'world-112',code:'112',issuer:'Белпошта',prefix:'BY'
 }]));
 export const stamps=[];
@@ -211,7 +213,7 @@ issue('ua','2025','第 215 号小全张 · M',festivals.map(([name,place,area,or
 // Series spanning multiple issues use explicit ranges of the catalogued selections.
 const seriesKeys={
   cn:'CN-1999-11-J',dance:'CN-S49-S53-S55',xz47:'CN-S47',nx29:'CN-J29',gx33:'CN-J33',xj119:'CN-J119',
-  by:'BY-1995-COSTUMES',ru:'RU-1356TO1359',ua:'UA-2139TO2147',
+  by:'BY-1995-COSTUMES',by4:'BY-DEFINITIVE-4',by01:'BY-419TO420',ru:'RU-1356TO1359',ua:'UA-2139TO2147',
   fo:'FO-835TO836-870TO871-894TO895',us:'US-2022-MARIACHI',sg:'SG-2025-KEBAYA',
   hk:'HK-2013-WEDDING',pe:'PE-2018-DANZAS',dz:'DZ-2025-GRAND-EST'
 };
@@ -287,6 +289,26 @@ for(const stamp of stamps){
       stamp.garmentNames=stamp.names;
     }
     Object.assign(stamp,belarusTitle(number));
+    if(byScans.has(id)){
+      stamp.source='https://www.wnsstamps.post/images/O/'+stamp.wns[0]+'.jpg';
+      stamp.credit='万国邮联 WNS · 原始扫描';
+    }
+    if(byPostalImages.has(id)){
+      stamp.source=number==='409'?'https://belpost.by/ru/philately/catalog/1382':stamp.numberSource.url;
+      stamp.credit='白俄罗斯邮政 · 电子目录';
+    }
+    if(number==='409')stamp.catalogNote='官网第408号页面所附票图为500卢布舞蹈票，第409号页面所附票图为200卢布市政厅票。按目录题名和面值对应。';
+    if(number==='455')stamp.catalogNote='邮政目录日期为2002-02-12，WNS登记为2002-02-01。';
+    if(number==='506'){
+      stamp.date='2003-06-02';
+      stamp.catalogNote='发行说明第127号与WNS均载2003-06-02，官网目录页载2003-06-03。';
+    }
+    if(id.startsWith('bygames-')){
+      stamp.artist='Виктор Чайчук、Евгения Бедоник';
+      stamp.size='56 × 40 毫米';
+      stamp.volume=4.8;
+      stamp.catalogNote='票面及发行说明第986号均为M，WNS登记为P。';
+    }
     stamp.names=names('ru',stamp.original);
     if(stamp.garmentNames?.[0]?.lang==='be')stamp.names.push(...stamp.garmentNames);
   }
@@ -304,8 +326,24 @@ for(const stamp of stamps){
 // The garment index spans several issues. The documented Ramaniuk series
 // covers 1995–1997 only (see the series reading).
 const belarus=stamps.filter(s=>s.group.id==='by');
+// Link repeated festival subjects across different issues without merging the sets.
+for(const ids of [
+  ['byfest-368','byfest-393','byfest-460','byfest-1418'],
+  ['byfest-392','byfest-458'],
+  ['bydance-327','bydance-409','bydance-506','bydance-1541'],
+  ['bycraft-816-818','bycraft-1009']
+]){
+  for(const id of ids)stamps.find(s=>s.id===id).relatedIds=ids.filter(other=>other!==id);
+}
 const byRegistration=new Map();
 for(const s of stamps){
+  if(s.group.code==='112'&&(/^(bydance|byfest)-/.test(s.id)&&s.date<'2004'||['by-419','by-420'].includes(s.id))){
+    const fourth=s.group.id!=='by';
+    s.group=series.find(g=>g.id===(fourth?'by4':'by01'));
+    if(fourth)s.title=s.id==='bydance-327'?'白俄罗斯民间舞蹈《利亚沃尼哈》':s.title.replace(/^第四套普通邮票·/,'');
+    s.edition=s.date.slice(0,4)+' 年组';
+    continue;
+  }
   if(s.group.id==='by'){
     if(s.date<'1998'){
       s.reading=s.group.reading;
@@ -376,7 +414,7 @@ garment('fo-hat','fo-men','男式折帽','fo-895','深红色帽身上宽下窄�
 garment('ru-headwear',null,'俄罗斯民族头饰','ru-yar ru-mos ru-tve ru-niz','四枚邮票在人物侧像旁另绘头饰，便于对照佩戴时的轮廓和头饰本身的构造。');
 for(const s of stamps.filter(s=>s.group.id==='ru'))garment(s.id,'ru-headwear',s.id==='ru-yar'?'科科什尼克头冠':s.garmentTitle,s.id,s.place+'，19 世纪'+(s.id==='ru-tve'?'后半叶':'中期')+'。');
 garment('by-sashes',null,'斯卢茨克腰带','bycraft-816-818 bycraft-1009');
-garment('by-dance',null,'民间舞服','bydance-327 bydance-953-954 bydance-1541 bydance-1542');
+garment('by-dance',null,'民间舞服','bydance-327 bydance-357 bydance-367 bydance-389 bydance-409 bydance-455 bydance-506 bydance-953-954 bydance-1541 bydance-1542');
 garment('by-costume',null,'白俄罗斯地方服饰',['by-malaryta',...belarus.map(s=>s.id).filter(id=>id!=='by-malaryta')].join(' '));
 for(const s of belarus)garment(s.id,'by-costume',s.garmentTitle,s.id);
 garment('ua-costume',null,'乌克兰节庆服饰','ua-2140 ua-2139 ua-2141 ua-2142 ua-2143 ua-2144 ua-2145 ua-2146 ua-2147');

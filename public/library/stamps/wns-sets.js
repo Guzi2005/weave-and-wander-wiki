@@ -2,6 +2,9 @@
 // Verify at https://www.wnsstamps.post/Home/Index?setw={key}&lang=en
 // Last fields: Chinese translation and excerpt of WNS Subject, not a publisher series name.
 export const wnsSets=[
+  ["BY010.2023",2,["BY010.2023","BY011.2023"],"白俄罗斯民间游戏","Belarusian folk games"],
+  ["BY015.2015",2,["BY015.2015","BY016.2015"],"欧洲邮票——老玩具","EUROPA 2015 - Old toys"],
+  ["BY025.2007",2,["BY025.2007","BY026.2007"],"锻造与织造","Blacksmith's Work / Weaving"],
   ["AM008.2006",2,["AM008.2006","AM009.2006"],"亚美尼亚民族服装（第四辑）","Armenian National Costumes (IV issue)"],
   ["AM012.2007",2,["AM012.2007","AM013.2007"],"亚美尼亚民族服装（第五辑）","Armenian National Costume (5th issue)"],
   ["AM043.2014",2,["AM043.2014","AM044.2014"],"亚美尼亚民族服装——埃里温与久姆里","Armenian National Costumes - Yerevan, Gyumri"],

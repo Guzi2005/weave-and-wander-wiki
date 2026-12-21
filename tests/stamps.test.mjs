@@ -297,7 +297,7 @@ test('白俄罗斯邮票按本国目录号定位，整张保留逐枚 WNS 登记
   assert.equal(clothing.find(d=>d.id==='by-costume').examples.length,20);
   assert.equal(rows.filter(s=>s.group.id==='by').length,10);
   assert.equal(rows.find(s=>s.id==='by-920').group.setKey,'BY032.2012');
-  assert.ok(rows.find(s=>s.id==='by-419').group.single);
+  assert.equal(rows.find(s=>s.id==='by-419').group.id,'by01');
   assert.deepEqual(rows.find(s=>s.number==='№ 775-778').wns,['BY005.2009','BY006.2009','BY007.2009','BY008.2009']);
   for(const s of rows){
     assert.equal(s.postalKey,'BY-'+s.number.slice(2));
@@ -443,7 +443,7 @@ test('发行套名与票面说明分开，目录题名标明出处',()=>{
 test('白俄罗斯官网目录按发行日期区分重号，1995 年三枚保留编年目录依据',()=>{
   const by=stamps.filter(s=>s.group.code==='112');
   const local=n=>by.find(s=>s.number==='№ '+n);
-  assert.equal(by.length,42);
+  assert.equal(by.length,53);
   for(const s of by){
     const early=s.date.startsWith('1995');
     assert.equal(s.names[0].lang,'ru');
@@ -473,9 +473,31 @@ test('WNS 各枚独立著录，可从编号打开题名、面值和登记簿',as
       const row=records[code];
       assert.ok(row.Subject&&row.Denomination&&row['Issuing authority']);
       if(code.startsWith('BY')){
-        assert.equal(row['Issuing date'],s.date);
-        assert.equal(row.Denomination.split(' ')[0],s.value.split(' ').at(-1));
+        assert.equal(row['Issuing date'],code==='BY011.2002'?'2002-02-01':s.date);
+        if(s.id.startsWith('bygames-')){
+          assert.equal(row.Denomination,'P');
+          assert.equal(s.value,'M');
+          assert.match(html,/WNS登记为P/);
+        }else assert.equal(row.Denomination.split(' ')[0],s.value.split(' ').at(-1));
       }
     }
+  }
+});
+
+test('白俄罗斯普通票选录、套票成员与不同年份的同题关联',async()=>{
+  const by=id=>stamps.find(s=>s.id===id);
+  for(const id of ['bygames-1498','bycraft-709','bycraft-1065']){
+    const group=by(id).group;
+    assert.equal(group.setSize,2);
+    assert.equal(stamps.filter(s=>s.group===group).length,2);
+  }
+  assert.equal(stamps.filter(s=>s.group.id==='by4').length,12);
+  assert.match(render(by('bydance-409').href),/stamp=bydance-1541/);
+  assert.match(render(by('byfest-1418').href),/stamp=byfest-393/);
+  assert.equal(by('bydance-506').date,'2003-06-02');
+  assert.equal(by('bydance-455').date,'2002-02-12');
+  for(const [id,min] of [['bydance-1541',2500],['bygames-1498',2600],['by-920',950],['bycraft-1009',1050]]){
+    const m=await sharp('public'+by(id).cover).metadata();
+    assert.ok(m.hasAlpha&&Math.max(m.width,m.height)>=min);
   }
 });
