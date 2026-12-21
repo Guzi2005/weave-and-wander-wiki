@@ -598,7 +598,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     const previous=theme;
     if(!initial)theme=Object.hasOwn(editions,nextLayer)?nextLayer:'';
     const distribution=theme==='distribution';
-    setAbroad(Boolean(id)&&distribution);
+    setAbroad(single&&Boolean(id)&&distribution);
     abroadSwitch.disabled=distribution;
     const edition=editions[theme];
     const changingLayer=!distribution&&!previous&&id==='lithuania' && country===id && nextLayer!==undefined && layer.querySelector('.av-divisions[data-layer]');
