@@ -215,7 +215,7 @@ for (const entry of libraryAssets.nodes) {
 }
 await writeFile(nodeManifestPath,JSON.stringify(nodeManifest));
 const sourceRecords=[...db.records,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
-const publicMediaPath=/^\/(?:library\/book-covers\/(?:textiles\/)?[A-Za-z0-9_-]+\.(?:webp|jpg)|(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:4dculture|limis|black-silk\/plates|rahvaroivas|buryat|eyewear|sylianka|adu|hero-band|brooklyn-museum|australian-museum|fit|searchculture|uyghur-print|tartan)\/)?|media\/)[A-Za-z0-9._-]+)$/;
+const publicMediaPath=/^\/(?:library\/book-covers\/(?:textiles\/)?[A-Za-z0-9_-]+\.(?:webp|jpg)|(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:by1953|4dculture|limis|black-silk\/plates|rahvaroivas|buryat|eyewear|sylianka|adu|hero-band|brooklyn-museum|australian-museum|fit|searchculture|uyghur-print|tartan)\/)?|media\/)[A-Za-z0-9._-]+)$/;
 const mediaDigests=new Map();
 const mediaPaths = sourceRecords.flatMap(record => (record.media || []).map(media => media.path).filter(p => publicMediaPath.test(p)));
 const researchResources = db.researchResources || [];

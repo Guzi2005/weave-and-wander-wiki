@@ -50,9 +50,20 @@ export function cellPolygons(cell) {
 export function blockRole(geometry, x, y) {
   const point = gridPoint(x, y, geometry.cell*(geometry.pitchX??1),geometry.cell);
   point.u=(point.u-.5)*(1+(geometry.gap??0))+.5;
-  if(point.u<0||point.u>1)return 0;
   const cell = geometry.cells[modulo(point.row, geometry.rows) * geometry.columns + modulo(point.column, geometry.columns)];
   let { u, v } = point;
+  if(u<0||u>1){
+    // The two half-gap tips meet only between matching diagonal cells.
+    const dx=u<0?-1:1,dy=v<.5?-1:1;
+    const distance=2*Math.max(-u,u-1)+Math.min(v,1-v);
+    if(cell.shape!=='solid'||!cell.colors[0]||distance>geometry.gap)return 0;
+    const at=(x,y)=>{
+      const row=modulo(point.row+y,geometry.rows),col=modulo(point.column+x,geometry.columns);
+      const other=geometry.cells[row*geometry.columns+col];
+      return other.shape==='solid'?other.colors[0]:0;
+    };
+    return !at(dx,0)&&!at(0,dy)&&at(dx,dy)===cell.colors[0]?cell.colors[0]:0;
+  }
   for (let turn = 0; turn < cell.rotation; turn++) [u, v] = [v, 1 - u];
   const part = cell.shape === 'half' ? (v <= u ? 0 : 1) : cell.shape === 'quarter' ? (v <= u && v <= 1 - u ? 0 : u >= v && u >= 1 - v ? 1 : v >= u && v >= 1 - u ? 2 : 3) : 0;
   return cell.colors[part];

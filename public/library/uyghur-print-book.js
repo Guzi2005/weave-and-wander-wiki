@@ -1,3 +1,4 @@
+import {weavingRecords} from './by1953-sources.js';
 import {buryatBook} from './buryat-book.js';
 import {ashleyBook} from './ashley-book.js';
 import {includeTextileBooks} from './textile-books.js';
@@ -15,7 +16,7 @@ export const uyghurPrintBook = {
 };
 export function includePrintBook(db){
   includeTextileBooks(db);
-  for(const book of [uyghurPrintBook,ashleyBook,buryatBook,...beadAndLacquerBooks,...researchPapers]){
+  for(const book of [...weavingRecords,uyghurPrintBook,ashleyBook,buryatBook,...beadAndLacquerBooks,...researchPapers]){
     const existing=db.records.find(row=>row.id===book.id);
     if(!existing)db.records.push(structuredClone(book));
     else if(existing.paper&&book.paper?.firstPage)existing.paper.firstPage??=book.paper.firstPage;

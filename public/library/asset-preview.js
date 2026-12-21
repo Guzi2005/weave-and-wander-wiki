@@ -1,3 +1,5 @@
+import {bookId as weavingBookId,scanId} from './by1953-sources.js';
+import {folkPlates} from './by-weaving.js';
 import {simunaParts} from './estonian-locality.js';
 import {estonianTags,estonianLocator} from './estonian-locality.js';
 import {codeColor as bookCodeColor} from './archive-badge.js';
@@ -725,6 +727,12 @@ export function createAssetPreview(data,options={}){
     const stickers=relatedStickers(item,items);
     if(stickers!==null)return stickers;
     if(item.entry&&item.kind==='nodes')return `<section class="ap-detail-section"><h2>其他节点样式</h2><div class="ap-node-strip" tabindex="0" role="region" aria-label="其他节点样式，左右滑动查看更多">${items.filter(row=>row.kind==='nodes'&&row.id!==item.id).map(card).join('')}</div></section>`;
+    const weaves=folkPlates.filter(p=>item.id===weavingBookId||item.record?.id===scanId(p.page));
+    if(weaves.length){
+      const links=weaves.map(p=>`<a class="ap-card" href="${assetHref(p.id)}"><div class="ap-card-image">${image(p.cover,p.title)}</div><div class="ap-card-caption">${p.title}</div></a>`).join('');
+      const origin=item.id===weavingBookId?bookPlates(item.record):`<p>出处　<a href="${assetHref(weavingBookId)}">《白俄罗斯民间纹样》</a>（1953） · ${escape(item.record.source.pages)}</p>`;
+      return origin+`<section class="ap-detail-section" data-ai-section="${item.record.id}:weaves"><h2>数字化纹样</h2><div class="ap-card-grid">${links}</div></section>`;
+    }
     if (isBook(item.record)) return bookPlates(item.record);
     const parentId=item.record?.record_type==='ensemble'?item.record.id:item.record?.parent_id;
     const rows=items.filter(row=>row.kind==='models'&&(parentId?row.record.parent_id===parentId:item.record?.collection_id&&row.record.collection_id===item.record.collection_id));

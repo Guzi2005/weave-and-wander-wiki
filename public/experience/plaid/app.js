@@ -70,7 +70,7 @@ const colorPicker = createColorPicker({
   sampleCanvas: () => { sampling = true; document.body.classList.add('sampling'); toast('点击纹样或布料取色；Esc 取消'); },
 });
 function resetDraft() { draftZoom = 1; draftPan = { x: 0, y: 0 }; hoveredEdge = null; crochet3d.reset(true); }
-const footerNote = () => workspaceMode === 'patch' ? '单向拼接 · 裁片序列' : workspaceMode === 'crochet' ? '针目连接图 · 符号落在所穿的圈上' : state.geometry ? designView === 'bands' ? '几何单元 · 纯色块' : '几何单元 · 四周纱线延展' : designView === 'bands' ? '色板 · 纯色单元' : '经纬延展 · 中央交织';
+const footerNote = () => workspaceMode === 'patch' ? '单向拼接 · 裁片序列' : workspaceMode === 'crochet' ? '针目连接图 · 符号落在所穿的圈上' : state.geometry?.gap!==undefined ? '逐格配色 · 单循环' : state.geometry ? designView === 'bands' ? '几何单元 · 纯色块' : '几何单元 · 四周纱线延展' : designView === 'bands' ? '色板 · 纯色单元' : '经纬延展 · 中央交织';
 function icon(name) { return `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`; }
 function toast(text) { $('toast').textContent = text; $('toast').classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('visible'), 2400); }
 function persist() {
@@ -805,12 +805,13 @@ function drawDraft() {
       source.getContext('2d').drawImage(full, sx, sy, sw, sh, 0, 0, source.width, source.height);
     } else source = makeTile(s, false);
   }
-  const scale = Math.min(canvas.width / source.width, canvas.height / source.height) * (woven ? (rect.width < 420 ? .8 : .56) : .8) * draftZoom;
+  const indexed=s.geometry?.gap!==undefined;
+  const scale = Math.min(canvas.width / source.width, canvas.height / source.height) * (woven && !indexed ? (rect.width < 420 ? .8 : .56) : .8) * draftZoom;
   const w = Math.max(1, Math.round(source.width * scale)), h = Math.max(1, Math.round(source.height * scale));
   const x = Math.round((canvas.width - w) / 2 + draftPan.x * dpr), y = Math.round((canvas.height - h) / 2 + draftPan.y * dpr);
   draftBounds = { x, y, w, h, dpr };
   c.clearRect(0, 0, canvas.width, canvas.height);
-  if (woven && designView !== 'bands') drawYarnWings(c);
+  if (woven && !indexed && designView !== 'bands') drawYarnWings(c);
   c.drawImage(source, x, y, w, h);
   if (workspaceMode === 'patch') {
     if (designView === 'bands') {
@@ -837,7 +838,7 @@ function drawDraft() {
   if (s.geometry) {
     $('selected-color').style.background = s.warp[selectedBand].color;
     $('selected-band-label').textContent = `${geometryColorLabel(s.geometry, selectedBand)} · 点击图形选色`;
-    $('draft-size').textContent = `${tile.width} × ${tile.height} px / ${designView === 'bands' ? '纯色单元' : '几何单元 · 四周纱线延展'}`;
+    $('draft-size').textContent = `${tile.width} × ${tile.height} px / ${indexed ? '逐格配色 · 单循环' : designView === 'bands' ? '纯色单元' : '几何单元 · 四周纱线延展'}`;
     return;
   }
   if (guides) for (const direction of ['warp', 'weft']) {
@@ -1498,7 +1499,7 @@ function selectDraft(event) {
   }
   if (state.geometry) {
     if (!inside) return false;
-    selectedBand = geometricRole(state.geometry, u * tile.width, v * tile.height);
+    selectedBand = geometricRole(state.geometry, u * (state.geometry.pitchX?state.geometry.columns*state.geometry.cell*state.geometry.pitchX:tile.width), v * tile.height);
   } else {
     const direction = draftDirection(event);
     if (!direction) return false;

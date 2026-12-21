@@ -34,7 +34,7 @@ export function blockSvg(project) {
     const colors=source.warp.map(b=>b.color);
     const {paths,width,height}=blockPaths(grid,colors);
     const layers=paths.map((d,i)=>d?`<path fill="${colors[i]}" d="${d}"/>`:'').join('');
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width*grid.cell}" height="${height*grid.cell}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${colors[0]}"/>${layers}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" width="${width*grid.cell}" height="${height*grid.cell}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${colors[0]}"/>${layers}</svg>`;
   }
   const width = grid.columns * grid.cell, height = grid.rows * grid.cell;
   const polygons = grid.cells.flatMap((cell, index) => cellPolygons(cell).map(part => {

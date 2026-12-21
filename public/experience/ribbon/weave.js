@@ -30,10 +30,10 @@ export function weavePaths({rows,palette,gap=0,join='open',pitchX=1+gap}){
   return {width:round(w*pitchX),height:h,paths};
 }
 
-export function weaveSvg(chart,count=1){
+export function weaveSvg(chart,count=1,vertical=count){
   const {width,height,paths}=weavePaths(chart);
   const layers=paths.map((d,i)=>d?'<path fill="'+chart.palette[i]+'" d="'+d+'"/>':'').join('');
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+(width*24*count)+'" height="'+(height*24*count)+'" viewBox="0 0 '+width*count+' '+height*count+'">'+
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+(width*24*count)+'" height="'+(height*24*vertical)+'" viewBox="0 0 '+width*count+' '+height*vertical+'">'+
     '<defs><pattern id="tile" width="'+width+'" height="'+height+'" patternUnits="userSpaceOnUse">'+layers+'</pattern></defs>'+
     '<rect width="100%" height="100%" fill="'+chart.palette[0]+'"/><rect width="100%" height="100%" fill="url(#tile)"/></svg>';
 }

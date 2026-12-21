@@ -1,4 +1,4 @@
-import { axisIndices, modulo, fraction, gridPoint, blockRole, blockPaths, validateBlock } from './grid.js';
+import { axisIndices, modulo, fraction, gridPoint, blockRole, validateBlock } from './grid.js';
 
 export const PALETTES = [
   { name: '燕麦与靛蓝', colors: ['#ece3d2', '#405b69', '#b8684d', '#d6b789', '#6f7862', '#f6f1e6', '#2a3f4a', '#a9533c'] },
@@ -63,21 +63,16 @@ function makeGeometricTile(state, textured) {
   canvas.width = state.geometry.cell * (state.geometry.columns || 2);
   canvas.height = state.geometry.cell * (state.geometry.rows || 2);
   canvas.dataset.yarnPixels = '2';
-  if(state.geometry.type==='quilt'&&state.geometry.gap!==undefined){
-    const palette=state.warp.map(b=>b.color);
-    const {paths,width,height}=blockPaths(state.geometry,palette);
-    canvas.width=Math.round(width*state.geometry.cell);
-    const ctx=canvas.getContext('2d');
-    ctx.scale(canvas.width/width,canvas.height/height);
-    ctx.fillStyle=palette[0];ctx.fillRect(0,0,width,height);
-    paths.forEach((d,i)=>{if(d){ctx.fillStyle=palette[i];ctx.fill(new Path2D(d))}});
-    return canvas;
-  }
+  // Indexed charts sample a single palette entry at each pixel centre.
+  const grid=state.geometry, indexed=grid.type==='quilt'&&grid.gap!==undefined;
+  const span=indexed?grid.columns*grid.cell*grid.pitchX:canvas.width;
+  canvas.width=Math.round(span);
+  const xScale=span/canvas.width;
   const c = canvas.getContext('2d'), image = c.createImageData(canvas.width, canvas.height);
   const colors = state.warp.map(b => [1, 3, 5].map(i => parseInt(b.color.slice(i, i + 2), 16)));
-  const amount = textured ? state.texture : 0;
+  const amount = textured && !indexed ? state.texture : 0;
   for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
-    const color = colors[geometricRole(state.geometry, x + 0.5, y + 0.5)];
+    const color = colors[geometricRole(state.geometry, (x + 0.5)*xScale, y + 0.5)];
     const grain = (((x * 17 + y * 31) % 19) / 19 - 0.5) * amount * 0.06;
     const at = (y * canvas.width + x) * 4;
     for (let k = 0; k < 3; k++) image.data[at + k] = color[k] * (1 + grain);

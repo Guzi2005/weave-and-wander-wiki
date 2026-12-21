@@ -44,7 +44,10 @@ export function recipeBand(p,id){
 }
 export function ribbonPreset(id='01'){
   if(!byId.has(id))throw Error('没有这个织带编号');
-  return {schema:'ww-ribbon',version:1,length:360,rows:[id]};
+  const band=bandFor(id);
+  // Start on a few complete motifs instead of shrinking a narrow border to 36 cm.
+  const length=band.chart?Math.round(band.width*(band.width<band.height?4:3)):360;
+  return {schema:'ww-ribbon',version:1,length,rows:[id]};
 }
 export function parseRibbon(p){
   if(p?.schema!=='ww-ribbon'||p.version!==1||!Number.isSafeInteger(p.length)||p.length<1||p.length>maxLength)

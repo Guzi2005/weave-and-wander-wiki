@@ -95,3 +95,33 @@ test('第二批民间织纹 · 17 色完整输出，边饰单列下段与扫描�
     assert.doesNotMatch(svg,/undefined|NaN/);
   }
 });
+import {weavingRecords,bookId,scanId} from '../public/library/by1953-sources.js';
+import {recordImages} from '../public/library/image-library.js';
+import {folkPlates} from '../public/library/by-weaving.js';
+import {blockRole} from '../public/experience/plaid/grid.js';
+
+test('白俄罗斯图版独立入图像库，关联原书及单纹，边饰展示三段',()=>{
+  const images=recordImages(weavingRecords);
+  assert.equal(images.length,4);
+  for(const plate of folkPlates){
+    const id=scanId(plate.page);
+    assert.ok(images.some(i=>i.href==='#/asset/'+id));
+    assert.equal(weavingRecords.find(r=>r.id===id).source.record_id,bookId);
+    const html=patternBrowser({},()=>null).render(plate.id,[]);
+    assert.ok(html.includes('#/asset/'+id)&&html.includes('#/asset/'+bookId));
+    if(plate.page===18){
+      const width=weavePaths(plate.chart).width;
+      assert.ok(decodeURIComponent(plate.cover).includes('viewBox="0 0 '+width*3+' 10"'));
+      assert.equal(ribbonPreset(plate.chart.id).length,Math.round(width*3));
+    }
+  }
+});
+test('格纹按格心取色并保留跨列斜角',()=>{
+  const grid=blockTemplate('by1953-04').geometry;
+  grid.columns=grid.rows=2;
+  grid.cells=[1,0,0,1].map(color=>({shape:'solid',colors:[color],rotation:0}));
+  grid.cell=10;grid.pitchX=1.1;grid.gap=.1;
+  assert.equal(blockRole(grid,10.8,9.9),1);
+  assert.equal(blockRole(grid,10.8,5),0);
+  assert.equal(blockRole(grid,11.2,10.1),1);
+});
