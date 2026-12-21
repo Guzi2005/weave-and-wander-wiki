@@ -1,5 +1,5 @@
 import {heritageReference} from '../article-toc.js';
-import {codeColor} from '../archive-badge.js';
+import {wnsCard,wnsTrigger,mountWnsCards} from './wns-card.js';
 import {joinBookmarks} from '../bookmark-tags.js';
 import {adminCountries,divisionHref} from '../adm1.js';
 import {breadcrumbHTML} from '../breadcrumb.js';
@@ -108,8 +108,8 @@ function stampPage(s){
     field('发行地',wikiLink(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
     field('发行者',s.issuer||g.issuer)+field('发行时间',s.date)+
     field('题名依据',s.titleBasis)+field('票面图案',s.motif)+
-    field('面值',s.value)+field('版式',s.format)+(s.wnsOnly?field('WNS 题名',s.registeredTitle):field(g.code==='112'?'本国目录号':'原始编号',s.number))+
-    field('WNS',s.wns?.map(code=>wikiLink('#/research/standards/wns?code='+code,`<code class="archive-badge ${codeColor(code,'WNS')}">${code}</code>`)).join(' '))+
+    field('面值',s.value)+field('版式',s.format)+(s.wnsOnly?'':field(g.code==='112'?'本国目录号':'原始编号',s.number))+
+    field('WNS',s.wns?.map(wnsTrigger).join(' '))+
     field('描绘地区',depicted.length?'':s.place)+field('现代地域索引',s.area?.map(district).join(' '))+
     field('邮票尺寸',s.size)+field('小型张尺寸',s.sheetSize)+
     field('发行量',s.volume?s.volume+' 万枚':'')+field('原画',s.artwork)+field('设计',g.id==='fo'?'Edward Fuglø':s.artist)+
@@ -119,6 +119,7 @@ function stampPage(s){
   const nearby=(members.length>13?members.slice(start,start+7):members).filter(row=>row!==s);
   return heading(g.single?albumPath:[...albumPath,crumb(g)],s,tags,g)+
     `<div class="stamp-issue"><div class="stamp-detail"><button class="stamp-zoom" type="button" aria-haspopup="dialog" aria-label="查看完整票图"><img src="${s.cover}" alt="${s.title}，${s.value}"></button><dl class="ich-facts">${facts}</dl></div></div>`+
+    (s.wns||[]).map(wnsCard).join('')+
     (s.description?section('stamp-'+s.id,'custom',s.subject,`<p>${s.description}</p>`):'')+
     heritageSection(s)+(nearby.length?section('stamp-'+s.id,'related',g.setKey?'同套邮票':'同系列邮票',pictures(nearby)):'')+
     references('stamp-'+s.id,[s]);
@@ -190,6 +191,7 @@ export function stampView(params,{canEditPictures=false}={}){
   const html=stamp?stampPage(stamp):dress?dressPage(dress):album(group,issuer,params.get('cross')==='1');
   return {html:`<link rel="stylesheet" href="/library/stamps/pages.css"><article class="ich-page stamp-album">${html}</article>`,mount(root,signal){
     joinBookmarks(root);
+    mountWnsCards(root,signal);
     formatStampTerms(root);
     const zoom=root.querySelector('.stamp-zoom');
     zoom?.addEventListener('click',()=>openImageReader({thumbs:[zoom.querySelector('img')],trigger:zoom,signal}),{signal});

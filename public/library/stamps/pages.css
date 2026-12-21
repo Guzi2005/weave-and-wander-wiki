@@ -136,3 +136,15 @@
 .stamp-picture [data-reset]{background:none;border:0;color:var(--indigo);font:inherit;font-size:.85rem;cursor:pointer}
 .stamp-picture [hidden]{display:none!important}
 .stamp-picture output{font-size:.82rem;display:block;max-width:17rem}
+
+/* WNS records open in the top layer so the facts column never clips the card. */
+#view .wns-trigger,#view .wns-heading button{font:inherit;color:inherit;cursor:pointer;padding:0;background:none;border:0;border-radius:0}
+#view .wns-trigger:is(:hover,[aria-expanded=true]) code{outline:1px solid currentColor;outline-offset:1px}
+#view .wns-card{position:fixed;inset:auto;margin:0;box-sizing:border-box;width:min(23rem,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain;padding:.85rem 1rem;border:1px solid var(--sage);border-radius:0;background:var(--paper);color:var(--ink);text-align:left;font-size:.86rem;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+#view .wns-card:popover-open{display:block}
+#view .wns-heading,#view .wns-links{display:flex;align-items:center;justify-content:space-between;color:var(--sage)}
+#view .wns-heading button{font-size:1.25rem;line-height:1;width:1.6rem;height:1.6rem}
+#view .wns-card strong{display:block;margin:.45rem 0 .65rem;font-size:1.02rem}
+#view .wns-card dl{display:grid;grid-template-columns:max-content 1fr;gap:.25rem .85rem;padding:.65rem 0;margin:0 0 .65rem;border-block:1px solid var(--line)}
+#view .wns-card dt,#view .wns-card dd{margin:0;padding:0;min-width:0;text-align:left;color:var(--ink);font:inherit;white-space:normal}
+#view .wns-card dt{color:var(--sage)}

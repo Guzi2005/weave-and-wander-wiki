@@ -111,7 +111,7 @@ test('专题词条使用站内面包屑和多语标题，目录与影像路径�
     ['dress=ru-yar','科科什尼克头冠','Кокошник','ru','#/research/techniques'],
     ['dress=charro','查罗礼服','Traje de charro','es','#/research/techniques'],
     ['series=ua','乌克兰民间服装','Український народний одяг','uk','#/assets?type=images'],
-    ['stamp=by-kobryn','科布林服饰','Кобрынскі строй','be','#/assets?type=images']
+    ['stamp=by-kobryn','19世纪科布林历史民族志区服饰','Кобрынскі строй','be','#/assets?type=images']
   ]){
     const html=render(topic+'&'+query);
     const nav=html.match(/<nav class="rm-breadcrumb".*?<\/nav>/s)[0];
@@ -435,7 +435,47 @@ test('发行套名与票面说明分开，目录题名标明出处',()=>{
   assert.equal(stamp('pe-shacshas').original,'Shacshas');
   assert.equal(stamp('bycraft-901').title,stamp('bycraft-902').title);
   assert.equal(stamp('bycraft-947').title,'十字绣');
-  assert.match(render(stamp('bycraft-947').href),/白俄罗斯邮票目录俄文题名/);
+  assert.match(render(stamp('bycraft-947').href),/白俄罗斯邮政电子目录、发行说明第 505 号/);
   assert.match(stamp('ru-tve').original,/Тверская губерния. Мужская шляпа. 2-я половина XIX в/);
   assert.match(stamp('ua-2141').reference,/odyag-kuban$/);
+});
+
+test('白俄罗斯官网目录按发行日期区分重号，1995 年三枚保留编年目录依据',()=>{
+  const by=stamps.filter(s=>s.group.code==='112');
+  const local=n=>by.find(s=>s.number==='№ '+n);
+  assert.equal(by.length,42);
+  for(const s of by){
+    const early=s.date.startsWith('1995');
+    assert.equal(s.names[0].lang,'ru');
+    assert.equal(s.names[0].text,s.original);
+    assert.equal(new URL(s.numberSource.url).hostname,early?'philately.by':'belpost.by');
+    assert.ok(render(s.href).includes(s.numberSource.url));
+  }
+  assert.match(local(160).numberSource.url,/\/734$/);
+  assert.equal(local(163).format,'无齿小型张 № 12');
+  assert.equal(local(1417).original,'Колядки');
+  assert.equal(local(947).original,'Вышивка крестом');
+  assert.match(render(local(947).href),/Decorative Applied Art - Embroidery/);
+  assert.equal(local(1064).title,'布偶');
+  assert.match(render(local(1064).href),/EUROPA 2015 - Old toys/);
+});
+
+test('WNS 各枚独立著录，可从编号打开题名、面值和登记簿',async()=>{
+  const records=JSON.parse(await readFile('public/library/stamps/wns-records.json','utf8'));
+  assert.deepEqual(Object.keys(records).sort(),stamps.flatMap(s=>s.wns||[]).sort());
+  for(const s of stamps.filter(row=>row.wns)){
+    const html=render(s.href);
+    assert.equal(html.match(/class="wns-trigger"/g).length,s.wns.length);
+    for(const code of s.wns){
+      const id='wns-'+code.replace('.','-');
+      assert.ok(html.includes('aria-controls="'+id+'"'));
+      assert.ok(html.includes('id="'+id+'" popover="auto"'));
+      const row=records[code];
+      assert.ok(row.Subject&&row.Denomination&&row['Issuing authority']);
+      if(code.startsWith('BY')){
+        assert.equal(row['Issuing date'],s.date);
+        assert.equal(row.Denomination.split(' ')[0],s.value.split(' ').at(-1));
+      }
+    }
+  }
 });

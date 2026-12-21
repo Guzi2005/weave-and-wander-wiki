@@ -131,7 +131,7 @@ export function renderWnsStandard(view,el,code){
         el('p',{text:'万国邮政联盟（UPU）与世界集邮发展协会（WADP）共同建立 WNS。参与的发行方提交正式发行的邮票，由万国邮联国际局核验。登记时区分图案、面值或邮资等级、颜色、尺寸和齿孔。登记簿的覆盖范围取决于发行方的参与和送交情况。'})]),
       el('section',{'data-ai-section':'wns:number'},[el('h2',{text:'编号读法'}),
         el('div',{class:'entry-example',role:'note'},[el('strong',{text:'示例'}),badge('BY033.2011'),
-          ' 对应',el('a',{href:records.find(r=>r.number==='BY033.2011')?.s.href||'#/id/WW-POST-STAMP-BY-894',text:'卡林科维奇服饰'}),
+          ' 对应',el('a',{href:records.find(r=>r.number==='BY033.2011')?.s.href||'#/id/WW-POST-STAMP-BY-894',text:'卡林科维奇区服饰'}),
           '。BY 是白俄罗斯的两位字母代码，033 为当年的登记序号，点号后的 2011 是发行年份。']),
         el('p',{text:'同一枚票在白俄罗斯本国目录中编为 № 894。本站沿用本国目录号分配档案地址，另记经核对的 WNS 号。仅查得 WNS 号时，档案编号注明 WNS。小全张按整张展示，各枚的登记号分别列出。'})])
     ]),sidebar

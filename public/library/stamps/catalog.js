@@ -1,6 +1,6 @@
 import {wnsSets} from './wns-sets.js';
 import {selections,existingRegistrations} from './wns.js';
-import {belarusIssues,registrations} from './belarus.js';
+import {belarusIssues,registrations,belarusTitle} from './belarus.js';
 import sources from './sources.json' with {type:'json'};
 
 export const topic='#/assets?type=images&topic=stamps';
@@ -38,7 +38,6 @@ function issue(key,date,edition,rows,extra={}){
     // A shared issue title stays intact. Denominations and motifs are metadata.
     const title=extra.issueTitle?extra.issueTitle.title:caption;
     const original=extra.issueTitle?extra.issueTitle.original:originalCaption;
-    if(!title)throw Error('缺少邮票题名 '+key+'-'+slug);
     const id=key+'-'+slug;
     stamps.push({id,group,names:names(key==='sg'?'ms':seriesLanguage[key],original),date,edition,title,value,place,area,original,source:sources[id],
       cover:'/library/stamps/'+id+'.webp',href:topic+'&stamp='+id,...extra});
@@ -158,7 +157,7 @@ issue('fo','2018-09-24','Ⅲ · 帽饰',[
 for(const [key,date,n,title,original,value,place,area,format] of belarusIssues){
   const year=date.slice(0,4);
   issue(key,date,year+' 年组',[[n,title,value,place,area,original]],{
-    titleBasis:'据白俄罗斯邮票目录俄文题名，未核得发行方原题',number:'№ '+n,names:names('ru',original),format,credit:'Belarussian Collection',
+    number:'№ '+n,names:names('ru',original),format,credit:'Belarussian Collection',
     source:'https://www.belarussiancollection.com/stamps/pic/'+year+'/'+n+'.jpg'
   });
 }
@@ -281,13 +280,17 @@ for(const stamp of stamps){
   if(id==='wns-mn-011-2018'){stamp.ethnic='ethnic-buryat';stamp.ethnicName='布里亚特蒙古族';}
   if(nationalNumbers[id])stamp.number='№ '+nationalNumbers[id];
   if(country==='BY'){
-    stamp.wns=registrations[stamp.number.slice(2)];
-    stamp.titleBasis??='据票面白俄罗斯语题字';
+    const number=stamp.number.slice(2);
+    stamp.wns=registrations[number];
+    if(group.id==='by'){
+      stamp.garmentTitle=stamp.title;
+      stamp.garmentNames=stamp.names;
+    }
+    Object.assign(stamp,belarusTitle(number));
+    stamp.names=names('ru',stamp.original);
+    if(stamp.garmentNames?.[0]?.lang==='be')stamp.names.push(...stamp.garmentNames);
   }
-  if(country==='BY')stamp.numberSource={
-    title:'白俄罗斯邮票目录（'+year+' 年，本国目录编号栏）',
-    url:'https://www.belarussiancollection.com/stamps/'+year+'.html'
-  };
+  if(!stamp.title)throw Error('缺少邮票题名 '+id);
   if(group.id==='ru')stamp.numberSource={title:'Марка · 俄罗斯民族文化遗产集邮册，第 5–8 项',url:'https://rusmarka.ru/catalog/filprod/naborygod/suvalbom/position/40725.aspx'};
   if(group.id==='xz47')stamp.numberSource={title:'中国邮票目录 · 特47，第 81 页',url:'https://dai.mun.ca/PDFs/radical/PostageStampsofthePeoplesInRepublicofChina.pdf#page=81'};
   if(group.id==='fo')stamp.number='FO '+id.slice(3);
@@ -350,7 +353,7 @@ const nativeNames={
 function garment(id,parent,title,ids,note='',focus='50% 50%'){
   const examples=ids.split(' ').map(key=>stampById.get(key));
   const first=examples[0];
-  const variants=nativeNames[id]??(id===first.id?first.names:!parent&&first.group.title===title?first.group.names:[]);
+  const variants=nativeNames[id]??(id===first.id?(first.garmentNames||first.names):!parent&&first.group.title===title?first.group.names:[]);
   clothing.push({id,parent,title,names:variants,examples,note,focus,cover:examples[0].cover,href:topic+'&dress='+id});
 }
 const weddingExamples='hk-140 hk-1000';
@@ -375,7 +378,7 @@ for(const s of stamps.filter(s=>s.group.id==='ru'))garment(s.id,'ru-headwear',s.
 garment('by-sashes',null,'斯卢茨克腰带','bycraft-816-818 bycraft-1009');
 garment('by-dance',null,'民间舞服','bydance-327 bydance-953-954 bydance-1541 bydance-1542');
 garment('by-costume',null,'白俄罗斯地方服饰',['by-malaryta',...belarus.map(s=>s.id).filter(id=>id!=='by-malaryta')].join(' '));
-for(const s of belarus)garment(s.id,'by-costume',s.title,s.id);
+for(const s of belarus)garment(s.id,'by-costume',s.garmentTitle,s.id);
 garment('ua-costume',null,'乌克兰节庆服饰','ua-2140 ua-2139 ua-2141 ua-2142 ua-2143 ua-2144 ua-2145 ua-2146 ua-2147');
 garment('ua-kursk','ua-costume','库尔斯克节庆服饰','ua-2139 ua-2142 ua-2143');
 garment('ua-belgorod','ua-costume','别尔哥罗德节庆服饰','ua-2140 ua-2144 ua-2145');
