@@ -27,10 +27,18 @@ for(const [id,label,track] of [
 }
 const swatches=el('swatches');
 // The original sea is a gradient. Start the picker at its midpoint until edited.
-const pickedColor=()=>key==='sea'?(draft.sea??'#e1f2f0'):draft.inks[key];
+const lineNames={national:'国界',division:'次级区划界'};
+const isLine=()=>Object.hasOwn(lineNames,key);
+function pickedColor(){
+  if(key==='sea')return draft.sea??'#e1f2f0';
+  return isLine()?draft.lines[key]:draft.inks[key];
+}
 function setPickedColor(value){
   if(key==='sea')draft.sea=value;
-  else draft.inks[key]=value;
+  else if(isLine()){
+    draft.lines[key]=value;
+    draft.lines.visible=true;
+  }else draft.inks[key]=value;
 }
 el('sea').onclick=()=>{
   key='sea';syncPicker();render();
@@ -87,6 +95,11 @@ function render(){
   el('compare').setAttribute('aria-pressed',String(comparing));
   el('compare').textContent=comparing?'返回调色':'对比原色';
   for(const id of ['apply','publish','save','manage'])el(id).disabled=comparing;
+  for(const id of Object.keys(lineNames)){
+    el(id).style.setProperty('--line-color',preview.lines[id]);
+    el(id).setAttribute('aria-pressed',String(!comparing&&key===id));
+    el(id).disabled=comparing;
+  }
   syncStyle();
   syncSwatches();
   for(const [id,slider] of Object.entries(sliders)){
@@ -97,6 +110,7 @@ function render(){
 }
 function change(){
   comparing=false;render();
+  if(isLine())return say(lineNames[key]+' · '+pickedColor().toUpperCase()+'，尚未应用。');
   if(key==='sea')return say('海水 · '+(draft.sea?.toUpperCase()??'默认渐变')+'，尚未应用。');
   say('预览中 · 整体调整后为 '+colors[key].toUpperCase()+'，尚未应用。');
 }
@@ -112,7 +126,7 @@ function showPicker(s,v){
 }
 let sat,val;
 function syncPicker(){
-  if(key!=='sea'&&!Object.hasOwn(draft.inks,key))key='mint';
+  if(!isLine()&&key!=='sea'&&!Object.hasOwn(draft.inks,key))key='mint';
   const [r,g,b]=pickedColor().slice(1).match(/../g).map(x=>parseInt(x,16)/255);
   val=Math.max(r,g,b);
   const d=val-Math.min(r,g,b);
@@ -179,7 +193,6 @@ function syncStyle(){
     el(id).value=style[id];
     if(el(id).type==='range')el(id).nextElementSibling.value=style[id]+'px';
   }
-  for(const id of ['division','national'])el(id).value=draft.lines[id];
   el('visible').checked=draft.lines.visible;
 }
 for(const [title,preset] of Object.entries(presets)){
@@ -194,16 +207,26 @@ for(const id of ['zh','foreign','strategy','size','spacing']){
     change();
   };
 }
-for(const id of ['national','division','visible']){
-  el(id).oninput=e=>{
-    if(id!=='visible')draft.lines[id]=e.target.value;
-    draft.lines.visible=id==='visible'?e.target.checked:true;
-    change();
+el('visible').oninput=e=>{
+  draft.lines.visible=e.target.checked;
+  change();
+  say(draft.lines.visible?'已开启边界预览。':'已关闭边界预览，保留所选线色。');
+};
+let paintKey='mint',lineKey='national';
+for(const id of Object.keys(lineNames)){
+  el(id).onclick=()=>{
+    key=lineKey=id;
+    syncPicker();render();
+    say('正在编辑'+lineNames[id]+'，调整颜色后自动显示边界。');
   };
 }
 mode.onchange=()=>{syncStyle();map?.previewMode(mode.value);};
 el('map').addEventListener('atlas-mode',e=>{mode.value=e.detail;syncStyle();});
 for(const page of ['paint','type'])el(page).onclick=()=>{
+  if(!isLine())paintKey=key;
+  key=page==='paint'?paintKey:lineKey;
+  el(page==='paint'?'seaReset':'national').parentElement.after(el('picker'));
+  syncPicker();render();
   for(const id of ['paint','type']){
     el(id+'Panel').hidden=page!==id;
     el(id).setAttribute('aria-pressed',String(page===id));

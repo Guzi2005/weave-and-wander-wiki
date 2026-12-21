@@ -16,7 +16,9 @@ body{height:100dvh;display:flex;flex-direction:column}
 aside{overflow:auto;padding:16px 22px;border-left:1px solid var(--line)}
 #swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:4px 2px 18px}
 .sea-row{justify-content:space-between;margin-bottom:10px}
-#sea{display:flex;align-items:center;gap:8px;border-radius:4px}
+#sea,.lines button{display:flex;align-items:center;gap:8px;border-radius:4px}
+.lines{margin-bottom:10px}
+.lines i{width:36px;height:5px;background:var(--line-color);border-radius:3px}
 #sea i{width:44px;height:22px;border-radius:3px;background:var(--av-sea,linear-gradient(180deg,#e9f6f3,#d9edec))}
 #swatches button{height:48px;border-radius:4px;position:relative}
 #swatches [aria-pressed=true]{transform:translateY(-3px)}
@@ -47,7 +49,7 @@ input[type=color]::-moz-color-swatch{border:none}
 nav{display:flex;margin-bottom:12px;border-block:1px solid var(--line)}
 nav button{flex:1;padding:9px}
 select,#title{min-width:0;flex:1;padding:6px;color:inherit;font:inherit;background:#fffdf8;border:1px solid var(--line);border-radius:4px}
-#editor:not([hidden]),#typePanel>label,.lines label{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13px}
+#editor:not([hidden]),#typePanel>label{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13px}
 #typePanel>label{display:grid;grid-template-columns:66px 1fr auto;min-height:32px}
 #typePanel output{width:42px}
 #typePanel h2 label{font-size:13px;font-weight:400}

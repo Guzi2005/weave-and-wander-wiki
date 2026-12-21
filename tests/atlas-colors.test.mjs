@@ -193,7 +193,8 @@ test('全站默认通过管理员版本接口发布，冲突时保留已有方�
     return Response.json(row?[row]:[]);
   });
   const next=defaults();
-  next.lines.visible=true;
+  next.sea='#346d9b';
+  next.lines={national:'#693025',division:'#293295',visible:true};
   next.labels.admin.foreign='roman';
   await publishDefault(next);
   assert.deepEqual(await loadDefault(),next);

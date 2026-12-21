@@ -23,15 +23,20 @@
   <button id="sea" aria-pressed="false"><i aria-hidden="true"></i>海水颜色</button>
   <button id="seaReset">恢复渐变</button>
 </div>
+<div id="picker">
 <div class="row"><input id="native" type="color" aria-label="系统取色器"><input id="hex" maxlength="7" aria-label="十六进制色值" spellcheck="false"><button id="pick" hidden>吸取屏幕色</button></div>
 <div id="pad" aria-label="饱和度与明度色盘"><i></i></div>
 <input id="hue" type="range" min="0" max="360" aria-label="单色色相">
+</div>
 <h2>整体调整<button id="zero">参数归零</button></h2>
 <div id="controls"></div>
 </section>
 <section id="typePanel" hidden>
 <h2>边界着色<label><input type="checkbox" id="visible">显示边界</label></h2>
-<div class="row lines"><label>国界 <input type="color" id="national"></label><label>次级区划界 <input type="color" id="division"></label></div>
+<div class="row lines">
+  <button id="national" aria-pressed="false"><i aria-hidden="true"></i>国界</button>
+  <button id="division" aria-pressed="false"><i aria-hidden="true"></i>次级区划界</button>
+</div>
 <p>民族分布图默认关闭边界，可从地图设置临时开启。</p>
 <h2>地名标注</h2>
 <label>地图模式<select id="mode"></select></label>
