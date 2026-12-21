@@ -1,6 +1,6 @@
 import {expansionOf,expansionMode} from './relation-expansion.js';
 
-// 逐层扩展，层内轮流从每个父节点取一条边，避免大目录占满视窗。
+// Expand complete sibling sets, preserving the original parent of shared nodes.
 // 图鉴分面与它指向的同名民族、地域条目在局部图中合并，避免“蒙古族 → 蒙古族”。
 function canonical(graph,href){
   const target=href.replace(/^#\/atlas\/(ethnic|region)\//,'#/$1/');
@@ -26,18 +26,10 @@ function adjacent(graph,href,lessImportant,automatic=false){
   return [...distinct.values()].sort((a,b)=>priority(a)-priority(b));
 }
 
-// The bookshelf has both a semantic directory and a navigation tab.
-const bookshelf=n=>n.href==='#/research/books'||n.href==='#/relations?group=book';
-
-export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit=limit,exclude=[],branches=new Map(),catalogPages=new Map(),capacity=Infinity,imageCapacity=capacity}={}){
+export function neighborhood(graph,focus,{depth=2,exclude=[],branches=new Map(),catalogPages,capacity=Infinity,imageCapacity=capacity}={}){
   if(!graph.has(focus))return null;
   if(graph.get(focus).catalog)return catalogNeighborhood(graph,focus,depth,branches,catalogPages,capacity,imageCapacity);
   const first=adjacent(graph,focus,new Set(exclude));
-  if(bookshelf(graph.get(focus))||graph.get(focus).motifFamily)limit=Math.max(limit,first.length);
-  else if(Number.isFinite(imageCapacity)&&first.every(e=>['image','record'].includes(graph.get(e.href)?.kind))){
-    limit=Math.max(limit,imageCapacity);
-  }
-  const pages=Math.max(1,Math.ceil(first.length/limit));
   const root={...graph.get(focus),depth:0,children:[],path:[]};
   const nodes=[root],seen=new Set([focus,...first.map(e=>e.href)]);
   function child(parent,edge){
@@ -48,25 +40,14 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
     seen.add(node.href);
     return node;
   }
-  const offset=(page%pages)*limit;
-  let layer=first.slice(offset,offset+limit).map(edge=>child(root,edge));
+  let layer=first.map(edge=>child(root,edge));
   for(let d=2;d<=depth&&layer.length;d++){
-    const next=[],queues=layer.map(parent=>(parent.contextOnly?[]:adjacent(graph,parent.href,new Set(),true)).values());
-    // A complete plate already supplies its siblings. Keep one context
-    // branch per source, with the rest accessible by explicit expansion.
-    const rounds=root.motifFamily&&first.length>12?1:3;
-    for(let round=0;round<rounds&&next.length<secondaryLimit;round++){
-      for(let j=0;j<layer.length&&next.length<secondaryLimit;j++){
-        let edge;
-        do{edge=queues[j].next().value;}while(edge&&seen.has(edge.href));
-        if(edge)next.push(child(layer[j],edge));
+    const next=[];
+    for(const parent of layer){
+      if(parent.contextOnly)continue;
+      for(const edge of adjacent(graph,parent.href,new Set(),true)){
+        if(!seen.has(edge.href))next.push(child(parent,edge));
       }
-    }
-    // Finish the shelf outside the shared budget so other branches keep
-    // their turns. Reuse the iterator and skip already visible books.
-    for(const [j,parent] of layer.entries()){
-      if(!bookshelf(parent)||branches.get(parent.href)===false)continue;
-      for(const edge of queues[j])if(!seen.has(edge.href))next.push(child(parent,edge));
     }
     layer=next;
   }
@@ -77,14 +58,10 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
     for(const [href,open] of branches){
       const parent=byHref.get(href);
       if(!open||!parent)continue;
-      const complete=parent.motifFamily||bookshelf(parent);
-      const manualOnly=parent.children.length&&!complete;
-      let added=0;
       for(const edge of adjacent(graph,href,new Set())){
-        if(seen.has(edge.href)||manualOnly&&edge.mode!=='manual')continue;
+        if(seen.has(edge.href))continue;
         const n=child(parent,edge);
         byHref.set(n.href,n);
-        if(++added>=secondaryLimit&&!complete)break;
       }
     }
   }
@@ -150,7 +127,7 @@ export function neighborhood(graph,focus,{depth=2,page=0,limit=10,secondaryLimit
     const key=[n.href,target.href].sort().join('\n');
     if(!pairs.has(key)){pairs.add(key);edges.push({from:n,to:target,tree:false});}
   }
-  return {nodes:visibleNodes,edges,root,pages,total:first.length};
+  return {nodes:visibleNodes,edges,root,pages:1,total:first.length};
 }
 
 // 将每个子树的叶节点连续排布，两边分别居中。
@@ -203,7 +180,7 @@ function catalogNeighborhood(graph,focus,depth,branches,catalogPages,capacity,im
       const words=siblings.some(c=>['region','ethnoRegion','ethnic','division','ichCountry'].includes(c.kind));
       const shortNames=words&&siblings.every(c=>c.kind==='ethnic');
       const images=n.href==='#/relations?group=images'||siblings.every(c=>c.kind==='image'||c.kind==='record');
-      const limit=n.exhaustive||bookshelf(n)?Infinity:words?Math.max(12,Math.floor(capacity/(shortNames?2:4))):images?imageCapacity:capacity;
+      const limit=!catalogPages||n.exhaustive?Infinity:words?Math.max(12,Math.floor(capacity/(shortNames?2:4))):images?imageCapacity:capacity;
       if(siblings.length>limit){
         const pages=Math.ceil(siblings.length/limit);
         const page=(catalogPages.get(n.href)||0)%pages;

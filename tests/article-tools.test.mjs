@@ -21,14 +21,14 @@ test('局部图逐层遍历，删除自环、重复边，保留交叉关联',()=
   assert.deepEqual([all.root.x,all.root.y],[0,0]);
 });
 
-test('局部图直接关联分页后不降级，图鉴与条目同一节点',()=>{
+test('局部图穷举直接关联且不降级，图鉴与条目同一节点',()=>{
   const home='#/ethnic/ethnic-02',alias='#/atlas/ethnic/ethnic-02';
   const graph=graphOf({[home]:[alias,'a','b','c'],[alias]:[home,'d'],a:['c'],b:[],c:[],d:[]});
   const first=neighborhood(graph,home,{limit:2});
   assert.equal(first.total,4);
-  assert.equal(first.pages,2);
-  assert.deepEqual(first.nodes.map(n=>n.href),[home,'a','b']);
-  assert.deepEqual(neighborhood(graph,home,{limit:2,page:1}).nodes.map(n=>n.href),[home,'c','d']);
+  assert.equal(first.pages,1);
+  assert.deepEqual(first.nodes.map(n=>n.href),[home,'a','b','c','d']);
+  assert.deepEqual(first.root.children.map(n=>n.href),['a','b','c','d']);
 });
 
 const mark={kind:'bold',i:1,start:2,end:5};

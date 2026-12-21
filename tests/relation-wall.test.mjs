@@ -737,3 +737,39 @@ test('图书与文献在条目、中心和全站目录一次展开所有书目�
     assert.equal(model.root.pageInfo,undefined);
   }
 });
+
+test('任意条目自动扩层和手动展开均穷举同级，去重共享节点且不越级',()=>{
+  const graph=new Map();
+  const add=(href,children=[])=>graph.set(href,{href,label:href,kind:'record',edges:children.map(href=>({href,label:'参考'}))});
+  const parents=Array.from({length:40},(_,i)=>'p'+i);
+  add('root',parents);
+  add('shared');
+  for(const p of parents){
+    const children=Array.from({length:25},(_,i)=>p+'-'+i);
+    add(p,['shared',...children]);
+    for(const c of children)add(c,['deeper']);
+  }
+  add('deeper');
+  const draw=(depth,branches=new Map())=>neighborhood(graph,'root',{depth,branches,limit:4,secondaryLimit:2});
+  const full=draw(2);
+  assert.equal(full.root.children.length,40);
+  assert.equal(full.nodes.length,1042);
+  assert.equal(new Set(full.nodes.map(n=>n.href)).size,1042);
+  assert.ok(!full.nodes.some(n=>n.href==='deeper'));
+  const branches=new Map([['p0',true],['p1',true]]);
+  assert.equal(draw(1,branches).nodes.length,92);
+  branches.set('p1',false);
+  assert.equal(draw(1,branches).nodes.length,67);
+  branches.set('p1',true);
+  assert.equal(draw(1,branches).nodes.length,92);
+});
+
+test('全站目录不因画布小而截断文字或图像同级节点',()=>{
+  for(const kind of ['region','ethnic','image','pattern','style','institutions']){
+    const members=Array.from({length:321},(_,i)=>({href:kind+i,kind,edges:[]}));
+    const root={href:'root',catalog:true,members,edges:[]};
+    const {root:shown}=neighborhood(new Map([['root',root]]),'root',{depth:2,capacity:12,imageCapacity:20});
+    assert.deepEqual(shown.children.map(n=>n.href),members.map(n=>n.href));
+    assert.equal(shown.pageInfo,undefined);
+  }
+});
