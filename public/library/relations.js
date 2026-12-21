@@ -43,10 +43,15 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   function add(href,label,kind) {
     if (!nodes.has(href)) nodes.set(href,{href,label,kind,edges:[]});
   }
+  // Reference -> source is automatic. Only the reverse listing needs a click.
+  const aggregation={mode:'one-way',direction:'down',opposite:'manual'};
+  const reference=(from,to,label,inverse,directed=false)=>
+    connect(from,to,label,inverse,undefined,directed,aggregation);
   function connect(from,to,label,inverse,relation,directed=false,policy=relation?.expansion) {
     if (from === to || !nodes.has(from) || !nodes.has(to)) return;
     const metadata = relation ? {relation} : {};
     const [forward,back]=policy?expansionPair(policy):[];
+    if(policy===aggregation)back.collection=true;
     nodes.get(from).edges.push({href:to,label,...metadata,...forward});
     nodes.get(to).edges.push({href:from,label:inverse,...metadata,...back,...(relation||directed ? {reverse:true} : {})});
   }
@@ -119,10 +124,10 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
         add(tagHref(people.region),people.country,'region');
         hierarchy(tagHref(id),tagHref(people.region),'关联地区','相关民族',byRegion);
       }
-      connect(href,tagHref(id),'民族','相关馆藏');
+      reference(href,tagHref(id),'民族','相关馆藏');
     }
     for(const subject of bookSubjects(record)){
-      if(subject.kind==='民族')connect(href,subject.href,'涉及民族','相关图书');
+      if(subject.kind==='民族')reference(href,subject.href,'涉及民族','相关图书');
     }
     if (record.parent_id) connect(href,assetPage(record.parent_id),'所属条目',record.record_type === 'component' ? '套装部件' : '附属资料');
     // 详情页渲染过的关联：地区条目的下辖条目、插图、关联条目与来源地域。
@@ -147,7 +152,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     }
     const {site_id:provider,website_id:portal}=record.source||{};
     if(portal)connect(href,researchPage(portal),'来源站点','来源站点',undefined,true);
-    if(provider&&provider!==portal&&(!family||provider!==family.source?.site_id))connect(href,researchPage(provider),'来源机构','来源机构',undefined,true);
+    if(provider&&provider!==portal&&(!family||provider!==family.source?.site_id))reference(href,researchPage(provider),'来源机构','来源机构',true);
     if (record.region_parent_id) connect(href,assetPage(record.region_parent_id),'所属地区','下辖条目');
     for (const place of record.source?.places || (record.source?.regionHref ? [{href:record.source.regionHref,label:record.source.regionLabel}] : [])) {
       if (!place?.href||family&&place.href===family.source?.regionHref) continue;
@@ -155,7 +160,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       const location=sourceId&&geography(sourceId)?.href||place.href;
       if(!nodes.has(location))add(location,place.label||location.split('/').pop(),'region');
       if(!nodes.get(href).edges.some(e=>e.href===location&&e.label==='所属地区'))
-        connect(href,location,'来源地域','相关资料');
+        reference(href,location,'来源地域','相关资料');
     }
     if(family){
       connect(href,assetPage(family.id),'题材','题材');
@@ -174,7 +179,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   // A library edit can change the author and URL while retaining the original source record.
   for (const record of bootstrap.data.records) {
     const source = edits[record.id]?.source?.record_id || record.source?.record_id;
-    if (source) connect(assetPage(record.id),assetPage(source),'资料来源','被引用于');
+    if (source) reference(assetPage(record.id),assetPage(source),'资料来源','被引用于');
   }
 
   for (const topic of graphTopics) {
@@ -223,7 +228,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
         connect(href,target,resourceKindLabel(nodes.get(target)?.kind),resourceKindLabel(resource.kind));
       }
     }
-    for (const id of resource.ensembleIds || []) connect(href,assetPage(id),'关联套装','研究资料');
+    for (const id of resource.ensembleIds || []) reference(href,assetPage(id),'关联套装','研究资料');
     // 资料引用的地域若还没进图，按 placeParts 里的名称补节点，
     // 否则 connect 会静默丢边，资料只剩「所属栏目」一条边。
     const partNames = new Map((resource.placeParts || []).map(part => [part.id, part.name]));
@@ -232,7 +237,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
         const name = partNames.get(target.slice('#/region/'.length));
         if (name) add(target, name, 'region');
       }
-      connect(href,target,'关联图鉴条目','研究资料');
+      reference(href,target,'关联图鉴条目','研究资料');
     }
   }
 
@@ -240,20 +245,20 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   add(stampTopic,'民族服饰邮票','topic');
   for(const group of series){
     add(group.href,group.title,'stampSeries');
-    connect(group.href,stampTopic,'所属专题',group.setKey?'套票':'邮票系列');
+    reference(group.href,stampTopic,'所属专题',group.setKey?'套票':'邮票系列');
     const place=tagHref(group.region);
     add(place,group.country,'region');
-    connect(group.href,place,'发行地',group.setKey?'发行套票':'发行系列');
+    reference(group.href,place,'发行地',group.setKey?'发行套票':'发行系列');
   }
   for(const stamp of stamps){
     add(stamp.href,stamp.title,'stamp');
     nodes.get(stamp.href).cover=stamp.cover;
     const g=stamp.group;
     if(g.single){
-      connect(stamp.href,stampTopic,'所属专题','邮票');
+      reference(stamp.href,stampTopic,'所属专题','邮票');
       const issuer=tagHref(g.region);
       add(issuer,g.country,'region');
-      connect(stamp.href,issuer,'发行地','发行邮票');
+      reference(stamp.href,issuer,'发行地','发行邮票');
     }else{
       nodes.get(g.href).cover??=stamp.cover;
       connect(stamp.href,g.href,g.setKey?'所属套票':'所属系列',g.setKey?'同套邮票':'系列邮票');
@@ -261,17 +266,17 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     if(stamp.ethnic){
       const people=tagHref(stamp.ethnic);
       add(people,stamp.ethnicName||stamp.title,'ethnic');
-      connect(stamp.href,people,'描绘民族','相关邮票');
+      reference(stamp.href,people,'描绘民族','相关邮票');
     }
     for(const [region,name] of stamp.places||[]){
       const place=tagHref(region);
       add(place,name,'region');
-      connect(stamp.href,place,'描绘地区','相关邮票');
+      reference(stamp.href,place,'描绘地区','相关邮票');
     }
     if(stamp.depicts){
       const place=tagHref(stamp.depicts);
       add(place,stamp.place,'region');
-      connect(stamp.href,place,'描绘地区','相关邮票');
+      reference(stamp.href,place,'描绘地区','相关邮票');
     }
     for(const code of stamp.area||[]){
       const country=code.startsWith('by')?'112':'643';
@@ -281,7 +286,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
         add(href,row.name,'region');
         hierarchy(tagHref('world-'+country),href,'下辖地区','所属国家');
       }
-      connect(stamp.href,href,'现代地域索引','相关邮票');
+      reference(stamp.href,href,'现代地域索引','相关邮票');
     }
   }
   const garments=new Map(clothing.map(d=>[d.id,d]));
@@ -289,11 +294,12 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   for(const dress of clothing){
     if(dress.parent)connect(dress.href,garments.get(dress.parent).href,'上级服饰','下级服饰');
     else if(dress.examples.every(s=>s.group.href&&s.group===dress.examples[0].group))connect(dress.href,dress.examples[0].group.href,dress.examples[0].group.setKey?'相关套票':'相关系列','服饰类别');
-    for(const stamp of dress.examples)connect(dress.href,stamp.href,'相关邮票','服饰类别');
+    for(const stamp of dress.examples)reference(stamp.href,dress.href,'服饰类别','相关邮票');
   }
   if(heritage){
     const page=(type,id)=>'#/research/techniques/'+type+'/'+encodeURIComponent(id);
     for(const country of heritage.countries) add(page('country',country.id),country.labelZh||country.label,'ichCountry');
+    const sdgs=new Set(heritage.concepts.filter(c=>c.type==='sdg').map(c=>c.id));
     for(const concept of heritage.concepts) add(page('concept',concept.id),concept.labelZh||concept.label,'ichConcept');
     for(const entry of heritage.entries){
       const href=page('element',entry.id);
@@ -303,8 +309,8 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
         const type=match.groups.includes(row)?'邮票系列':match.plates.includes(row)?'邮票':'服饰';
         connect(href,row.href,(match.project.context?'对照':'相关')+type,match.project.context?'对照非遗项目':'相关非遗项目');
       }
-      for(const id of entry.countryIds)connect(href,page('country',id),'列入国家','非遗名录项目');
-      for(const id of entry.conceptIds)connect(href,page('concept',id),'UNESCO 关联概念','非遗名录项目');
+      for(const id of entry.countryIds)reference(href,page('country',id),'列入国家','非遗名录项目');
+      for(const id of entry.conceptIds)(sdgs.has(id)?connect:reference)(href,page('concept',id),'UNESCO 关联概念','非遗名录项目');
     }
   }
   if(china){
@@ -321,23 +327,23 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     for(const entry of china.entries||[]){
       const href=page(entry.id);
       add(href,entry.title,'chinaIch');
-      for(const group of culturalGroups)if(group.project===entry.id)connect(href,group.href,'族群','国家级非遗项目');
+      for(const group of culturalGroups)if(group.project===entry.id)reference(href,group.href,'族群','国家级非遗项目');
       for(const id of [...(entry.regionIds||entry.provinceIds||[]),...(entry.ethnicIds||[])]){
         const target=tagHref(id);
         const ethnic=id.startsWith('ethnic-');
         if(china.tagNames?.[id])add(target,china.tagNames[id],ethnic?'ethnic':'region');
-        connect(href,target,ethnic?'相关民族':'申报地区','国家级非遗项目');
+        reference(href,target,ethnic?'相关民族':'申报地区','国家级非遗项目');
       }
       for(const [key,value,label,kind] of [['category',entry.category,'官方类别','chinaCategory'],['group',entry.group,'服饰相关领域','chinaGroup'],['year',entry.year,'公布年份','chinaYear']]){
         const target=groupNode(key,value,label,kind);
-        if(target){add(target,groups.get(target).label,kind);connect(href,target,label,'国家级非遗项目');}
+        if(target){add(target,groups.get(target).label,kind);reference(href,target,label,'国家级非遗项目');}
       }
       // 同一项目编号下的不同申报地区子项互相关联，避免扩展项目成为孤岛。
       if(entry.projectCode){
         const target=groupHref('q',entry.projectCode);
         if(!groups.has(target))groups.set(target,{href:target,label:'项目编号 · '+entry.projectCode,kind:'chinaProject'});
         add(target,groups.get(target).label,'chinaProject');
-        connect(href,target,'项目编号','国家级非遗项目');
+        reference(href,target,'项目编号','国家级非遗项目');
       }
     }
   }
@@ -346,7 +352,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     add(href, cal.title, 'calendar');
     for (const target of cal.nodeRefs || []) {
       if (!nodes.has(target) && target.startsWith('#/region/')) add(target, cal.country || target.slice(9), 'region');
-      connect(href, target, '关联地域', '相关节日');
+      reference(href, target, '关联地域', '相关节日');
     }
   }
   // ── 结构补边：让每个节点都能沿关系走到主图 ─────────────────────────────
@@ -394,7 +400,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     if (!isBookRecord(record)) continue;
     const href = assetPage(record.id);
     if (!nodes.has(booksHref)) add(booksHref, '图书与文献', 'directory');
-    if (!nodes.get(href).edges.some(edge => edge.href === booksHref)) connect(href, booksHref, '所属栏目', '收录图书');
+    if (!nodes.get(href).edges.some(edge => edge.href === booksHref)) reference(href, booksHref, '所属栏目', '收录图书');
   }
 
   // 部分资料只记了来源国家、没有 places（如 4DC 的舞蹈与标注条目），
@@ -408,7 +414,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     if (!target) continue;
     const href = assetPage(record.id);
     if (nodes.get(href).edges.some(edge => edge.href === target)) continue;
-    connect(href, target, '来源地域', '相关资料');
+    reference(href, target, '来源地域', '相关资料');
   }
 
   const people=new Map(peopleById);

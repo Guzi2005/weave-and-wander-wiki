@@ -26,21 +26,24 @@ function adjacent(graph,href,lessImportant,automatic=false){
   return [...distinct.values()].sort((a,b)=>priority(a)-priority(b));
 }
 
-// The same bookshelf is reachable through the directory and a semantic edge.
-const manualShelf=href=>href==='#/research/books'||href==='#/relations?group=book';
+// These directory branches contain records rather than subcategories.
+const collections=new Set(['#/research/books',...['book','images','ich','china-ich'].map(key=>'#/relations?group='+key)]);
+const manualGroup=href=>collections.has(href);
 
 export function neighborhood(graph,focus,{depth=2,exclude=[],branches=new Map(),catalogPages,capacity=Infinity,imageCapacity=capacity}={}){
   if(!graph.has(focus))return null;
   if(graph.get(focus).catalog)return catalogNeighborhood(graph,focus,depth,branches,catalogPages,capacity,imageCapacity);
-  const first=adjacent(graph,focus,new Set(exclude));
-  const root={...graph.get(focus),manualShelf:manualShelf(focus),depth:0,children:[],path:[]};
-  if(root.manualShelf&&!branches.get(focus)){
-    root.expandable=first.length>0;
-    return {nodes:[root],edges:[],root,pages:1,total:first.length};
+  const all=adjacent(graph,focus,new Set(exclude));
+  const first=branches.get(focus)?all:all.filter(e=>!e.collection);
+  const root={...graph.get(focus),manualGroup:manualGroup(focus),depth:0,children:[],path:[]};
+  if(root.manualGroup&&!branches.get(focus)){
+    root.expandable=all.length>0;
+    return {nodes:[root],edges:[],root,pages:1,total:all.length};
   }
   const nodes=[root],seen=new Set([focus,...first.map(e=>e.href)]);
   function child(parent,edge){
-    const node={...graph.get(edge.href),manualShelf:manualShelf(edge.href),depth:parent.depth+1,via:edge.label,children:[],path:[...parent.path,parent.label]};
+    const node={...graph.get(edge.href),manualGroup:manualGroup(edge.href),depth:parent.depth+1,via:edge.label,children:[],path:[...parent.path,parent.label]};
+    if(edge.collection)node.viaCollection=true;
     if(edge.mode==='one-hop')node.contextOnly=true;
     nodes.push(node);
     parent.children.push(node);
@@ -51,7 +54,7 @@ export function neighborhood(graph,focus,{depth=2,exclude=[],branches=new Map(),
   for(let d=2;d<=depth&&layer.length;d++){
     const next=[];
     for(const parent of layer){
-      if(parent.contextOnly||parent.manualShelf&&!branches.get(parent.href))continue;
+      if(parent.contextOnly||parent.manualGroup&&!branches.get(parent.href))continue;
       for(const edge of adjacent(graph,parent.href,new Set(),true)){
         if(!seen.has(edge.href))next.push(child(parent,edge));
       }
@@ -76,10 +79,12 @@ export function neighborhood(graph,focus,{depth=2,exclude=[],branches=new Map(),
   function reveal(n){
     shown.push(n);
     const closed=branches.get(n.href)===false;
-    const pending=adjacent(graph,n.href,new Set()).filter(e=>!seen.has(e.href));
+    const neighbors=n===root?all:adjacent(graph,n.href,new Set());
+    const pending=neighbors.filter(e=>!seen.has(e.href));
+    n.manualLinks=pending.some(e=>e.collection)||n.children.some(c=>c.viaCollection);
     n.expandable=n.children.length>0||pending.length>0;
     n.partial=n.motifFamily&&!closed&&n.edges.some(e=>graph.get(e.href)?.motifOf===n.href&&!seen.has(e.href));
-    if(!closed&&n.children.length&&!branches.has(n.href)&&pending.some(e=>e.mode==='manual'))n.partial=true;
+    if(!closed&&!branches.has(n.href)&&pending.some(e=>e.collection||n.children.length&&e.mode==='manual'))n.partial=true;
     if(closed)n.children=[];
     for(const c of n.children)reveal(c);
   }
@@ -134,7 +139,7 @@ export function neighborhood(graph,focus,{depth=2,exclude=[],branches=new Map(),
     const key=[n.href,target.href].sort().join('\n');
     if(!pairs.has(key)){pairs.add(key);edges.push({from:n,to:target,tree:false});}
   }
-  return {nodes:visibleNodes,edges,root,pages:1,total:first.length};
+  return {nodes:visibleNodes,edges,root,pages:1,total:all.length};
 }
 
 // 将每个子树的叶节点连续排布，两边分别居中。
@@ -173,7 +178,7 @@ function catalogNeighborhood(graph,focus,depth,branches,catalogPages,capacity,im
       edges.push({from:parent,to:existing,tree:false});
       return;
     }
-    const n={...source,manualShelf:manualShelf(source.href),children:[],depth:parent?parent.depth+1:0,
+    const n={...source,manualGroup:manualGroup(source.href),children:[],depth:parent?parent.depth+1:0,
       path:parent?[...parent.path,parent.label]:[],via:''};
     shown.set(n.href,n);nodes.push(n);
     if(parent){
@@ -182,7 +187,7 @@ function catalogNeighborhood(graph,focus,depth,branches,catalogPages,capacity,im
     }
     const siblings=n.members||(n.motifFamily?n.edges.map(e=>graph.get(e.href)).filter(m=>m?.motifOf===n.href):[]);
     n.expandable=siblings.length>0;
-    const open=branches.get(n.href)??(!n.manualShelf&&n.depth+1<depth);
+    const open=branches.get(n.href)??(!n.manualGroup&&n.depth+1<depth);
     if(open){
       const words=siblings.some(c=>['region','ethnoRegion','ethnic','division','ichCountry'].includes(c.kind));
       const shortNames=words&&siblings.every(c=>c.kind==='ethnic');

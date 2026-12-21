@@ -445,9 +445,10 @@ test('家纹图版按编号合并，具体款式只向题材汇聚，植物纹�
     assert.ok(model.nodes.every(n=>Number.isFinite(n.x+n.y+n.r)));
   }
   const root='#/region/world-392';
-  const branches=new Map([[hub.href,true]]);
+  const branches=new Map();
   const count=()=>neighborhood(graph,root,{depth:2,branches,secondaryLimit:2}).nodes.filter(n=>n.motifOf===hub.href).length;
-  assert.equal(count(),21);
+  assert.equal(count(),0);
+  branches.set(root,true);assert.equal(count(),21);
   branches.set(hub.href,false);assert.equal(count(),0);
 });
 
@@ -782,5 +783,44 @@ test('全站目录不因画布小而截断文字或图像同级节点',()=>{
     const {root:shown}=neighborhood(new Map([['root',root]]),'root',{depth:2,capacity:12,imageCapacity:20});
     assert.deepEqual(shown.children.map(n=>n.href),members.map(n=>n.href));
     assert.equal(shown.pageInfo,undefined);
+  }
+});
+
+test('汇聚入口仅点击后穷举，来源与机构同名反向边不自动带出其他图像',()=>{
+  const source={site_id:'archive',record_id:'WW-BIB-SOURCE'};
+  const records=[{id:source.record_id,title:'图册'},...Array.from({length:45},(_,i)=>({id:'photo'+i,title:'影像'+i,source}))];
+  const graph=buildRelations({data:{records}},[{id:'archive',title:'馆',kind:'institutions'}]);
+  const photo='#/asset/photo0';
+  const initial=neighborhood(graph,photo,{depth:3});
+  assert.equal(initial.nodes.filter(n=>n.href.startsWith('#/asset/photo')).length,1);
+  for(const href of ['#/research/item/archive','#/asset/WW-BIB-SOURCE']){
+    const node=initial.nodes.find(n=>n.href===href);
+    assert.ok(node.partial&&node.expandable);
+    const count=(focus,open)=>neighborhood(graph,focus,{depth:2,branches:open?new Map([[href,true]]):new Map()}).nodes.filter(n=>n.href.startsWith('#/asset/photo')).length;
+    assert.equal(count(href,false),0);
+    assert.equal(count(href,true),45);
+    assert.equal(count(photo,true),45);
+  }
+  const index=overviewGraph(graph);
+  for(const key of ['images','ich','china-ich']){
+    const href='#/relations?group='+key;
+    const group=index.get(href);
+    group.members=records.slice(1,46).map(r=>graph.get('#/asset/'+r.id));
+    assert.equal(neighborhood(index,href,{depth:4}).nodes.length,1);
+    assert.equal(neighborhood(index,href,{branches:new Map([[href,true]])}).nodes.length,46);
+  }
+});
+
+test('非遗项目自动指向叙词、国家和 SDG，只有 SDG 自动反查全部项目',()=>{
+  const heritage={countries:[{id:'cn',label:'中国'}],concepts:[{id:'goal',type:'sdg',label:'目标'},{id:'term',type:'thesaurus',label:'服饰'}],
+    entries:Array.from({length:24},(_,i)=>({id:'demo'+i,title:'项目'+i,countryIds:['cn'],conceptIds:['goal','term']}))};
+  const graph=buildRelations({data:{records:[]}},[],undefined,[],heritage);
+  const prefix='#/research/techniques/';
+  const items=(key,open=false)=>neighborhood(graph,prefix+key,{depth:1,branches:open?new Map([[prefix+key,true]]):new Map()}).root.children;
+  assert.equal(items('element/demo0').length,3);
+  assert.equal(items('concept/goal').length,24);
+  for(const key of ['concept/term','country/cn']){
+    assert.equal(items(key).length,0);
+    assert.equal(items(key,true).length,24);
   }
 });
