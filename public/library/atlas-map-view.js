@@ -312,6 +312,27 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
           legendHost.append(legend);
           legendHost.scrollTop=legendScroll;
         }
+      }else if(theme==='parishes'&&country==='estonia'){
+        const legend=document.createElement('nav');
+        legend.className='av-region-legend av-parish-legend';
+        legend.setAttribute('aria-label','历史教区图例');
+        const paths=[...layer.querySelectorAll('.av-divisions[data-layer="parishes"] .av-face[data-division="estonia"]')];
+        const collator=new Intl.Collator('et');
+        const current=host.dataset.parish;
+        paths.sort((a,b)=>Number(b.dataset.region===current)-Number(a.dataset.region===current)||
+          collator.compare(a.dataset.name,b.dataset.name));
+        for(const path of paths){
+          const entry=document.createElement('a');
+          entry.href=parishHref(path.dataset.region);
+          entry.textContent=path.dataset.name.split(' · ')[0];
+          entry.className=[...path.classList].find(cls=>cls.startsWith('lt-swatch-'));
+          if(path.dataset.region===current)entry.setAttribute('aria-current','page');
+          legend.append(entry);
+        }
+        if(paths.length){
+          legendHost.append(legend);
+          if(legendSlot)legendSlot.scrollTop=legendScroll;
+        }
       }else if(theme==='culture'||theme==='dress'||(cover&&theme==='ethnic')){
         const legend=document.createElement('div');
         legend.className='av-region-legend';

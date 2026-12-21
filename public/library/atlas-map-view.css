@@ -108,3 +108,20 @@
 .region-cover-map[data-parish] .av-divisions[data-layer=parishes] .av-face.av-home-region{
   fill:#b43920;stroke:#862819;stroke-width:1.5;vector-effect:non-scaling-stroke
 }
+
+.region-cover .av-parish-legend a[aria-current=page]{
+  --lt-fill:#b43920;color:#862819;font-weight:600
+}
+.av-scope>.av-parish-legend{
+  position:absolute;top:calc(100% + 4px);left:0;display:grid;align-content:start;
+  max-height:min(48dvh,24rem);max-width:36vw;overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;background:var(--paper,#faf9ef);padding:.4rem .6rem;border:0
+}
+.av-scope>.av-parish-legend a{
+  display:flex;gap:.4rem;align-items:center;padding:.2rem 0;font-size:.78rem;
+  text-decoration:none;color:inherit;overflow-wrap:anywhere
+}
+.av-scope>.av-parish-legend a::before{
+  content:"";flex:none;width:.8em;height:.8em;background:var(--lt-fill);border:1px solid #5f8a8055
+}
+.av-scope>.av-parish-legend a:is(:hover,:focus-visible){color:#196b60;text-decoration:underline}
