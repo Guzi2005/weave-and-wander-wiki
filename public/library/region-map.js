@@ -223,7 +223,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     divisionLayout(host,id,knowledge,geometryPath);
     onArticleRendered?.(id,$('.rm-article'));
     const slot=$('.region-cover-map');
-    if(slot&&!reuse)mountCover(slot,revision);
+    if(slot&&!reuse)window.dispatchEvent(new CustomEvent('wiki-route-resource',{detail:mountCover(slot,revision)}));
   }
   function updateChinaSelection(id,previous){
     const ethnic=knowledge?.ethnicMap.get(id);

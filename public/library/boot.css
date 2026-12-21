@@ -125,3 +125,16 @@ body:has(> .boot-layer:not(.boot-managed)) dialog.entry-cover {
 @media (prefers-reduced-motion: reduce) {
   .boot-rim { animation: none; }
 }
+
+/* 加载时接替原顶边，保留边框占位，避免页面跳动。 */
+html.wiki-progress-active .site-header { border-top-color:transparent; }
+.wiki-route-progress {
+  position:fixed; inset:0 0 auto; height:3px; z-index:101;
+  background:#d5eeea; pointer-events:none;
+}
+.wiki-route-progress > div {
+  height:100%; background:#39b8a6; transform-origin:left;
+}
+@media (prefers-reduced-motion:reduce) {
+  .wiki-route-progress > div { background:#187e73; }
+}

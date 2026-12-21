@@ -15,13 +15,69 @@
   const SLOW_AFTER = 16000;
   let ready = false;
   let failed = false;
-  let showTimer = 0;
   let slowTimer = 0;
 
+  const progress = document.createElement('div');
+  progress.className = 'wiki-route-progress';
+  progress.hidden = true;
+  progress.setAttribute('role', 'progressbar');
+  progress.setAttribute('aria-label', '正在加载页面');
+  const fill = progress.appendChild(document.createElement('div'));
+  document.body.append(progress);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let movement, delay, routeDone = false;
+  const pending = new Set();
+
+  function hideProgress() {
+    clearTimeout(delay);
+    movement?.cancel();
+    movement = null;
+    progress.hidden = true;
+    document.documentElement.classList.remove('wiki-progress-active');
+  }
+
+  function beginProgress() {
+    pending.clear();
+    routeDone = false;
+    clearTimeout(delay);
+    if (!progress.hidden) {
+      if (movement?.id !== 'complete') return;
+      hideProgress();
+    }
+    function show() {
+      progress.hidden = false;
+      document.documentElement.classList.add('wiki-progress-active');
+      if (reduced.matches) return;
+      // 时间曲线只估算未完成阶段，实际就绪事件才允许补满。
+      movement = fill.animate([.04,.40,.69,.84,.94].map((x,i)=>({
+        transform:'scaleX('+x+')', offset:[0,.025,.12,.36,1][i], easing:'ease-out'
+      })), {duration:14000,fill:'both'});
+    }
+    if (ready) delay = setTimeout(show, 200);
+    else show();
+  }
+
+  function completeProgress() {
+    if (failed || !routeDone || pending.size) return;
+    clearTimeout(delay);
+    if (progress.hidden || reduced.matches) return hideProgress();
+    const from = getComputedStyle(fill).transform;
+    movement?.cancel();
+    movement = fill.animate([{transform:from},{transform:'scaleX(1)'}],
+      {id:'complete',duration:180,easing:'ease-out',fill:'both'});
+    movement.onfinish = event => { if (movement === event.target) hideProgress(); };
+  }
+
+  window.addEventListener('wiki-route-resource', ({detail:task}) => {
+    if (routeDone || failed) return;
+    pending.add(task);
+    const done = () => { if (pending.delete(task)) completeProgress(); };
+    task.then(done,done);
+  });
+
   function clearTimers() {
-    clearTimeout(showTimer);
     clearTimeout(slowTimer);
-    showTimer = slowTimer = 0;
+    slowTimer = 0;
   }
 
   function isBootStylesheet(link) {
@@ -49,6 +105,7 @@
   function toErrorPage(reason) {
     if (failed) return;
     failed = true;
+    hideProgress();
     clearTimers();
     const from = location.pathname + location.search + location.hash;
     const query = '?from=' + encodeURIComponent(from) + (reason ? '&reason=' + encodeURIComponent(reason) : '');
@@ -58,6 +115,7 @@
   function fail(reason) {
     if (failed) return;
     failed = true;
+    hideProgress();
     clearTimers();
     document.documentElement.classList.add('boot-failed');
     layer.dataset.mode = 'fail';
@@ -91,16 +149,16 @@
 
   function start() {
     if (failed) return;
+    beginProgress();
     clearTimers();
     spinner.hidden = false;
     title.textContent = '正在加载页面';
     detail.hidden = true;
     actions.hidden = true;
     if (ready) {
-      // 路由切换：先藏起来，200 毫秒后仍未完成才提示，避免快速切换时闪一下。
+      // 路由切换：先藏起来，仅长时间等待时再显示居中提示，避免快速切换时闪一下。
       layer.dataset.mode = 'route';
       layer.hidden = true;
-      showTimer = setTimeout(() => { layer.hidden = false; }, 200);
     } else {
       layer.dataset.mode = 'boot';
       layer.hidden = false;
@@ -109,12 +167,15 @@
       // 慢加载只换文案：带边框的操作按钮留给真正失败的 fail()，
       // 否则加载阶段会闪出带框版本。
       title.textContent = '加载时间较长';
+      layer.hidden = false;
     }, SLOW_AFTER);
   }
 
   function finish() {
     if (failed) return;
     ready = true;
+    routeDone = true;
+    completeProgress();
     clearTimers();
     layer.hidden = true;
   }

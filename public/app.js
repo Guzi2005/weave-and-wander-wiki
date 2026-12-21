@@ -594,12 +594,21 @@ async function renderWorkshop(params, token) {
 // ---------- 路由 ----------
 async function route() {
   const token=++routeToken;
+  window.dispatchEvent(new Event('wiki-route-loading'));
   let canonical=archiveRoute(canonicalBookRoute(location.hash));
   if(/^#\/id\/WW-/i.test(canonical)){
     try{
       const {loadSiteIndex}=await import('./library/global-search.js');
       canonical=archiveRoute(canonical,await loadSiteIndex());
-    }catch(err){if(!isStale(token))renderRouteError(err);return;}
+    }catch(err){
+      if(!isStale(token)){
+        renderRouteError(err);
+        view.inert=false;
+        view.removeAttribute('aria-busy');
+        window.dispatchEvent(new Event('wiki-route-ready'));
+      }
+      return;
+    }
     if(isStale(token))return;
   }
   if(canonical!==location.hash)history.replaceState(history.state,'',canonical);
@@ -610,7 +619,6 @@ async function route() {
     view.setAttribute('aria-busy','true');
     view.inert=true;
   }
-  window.dispatchEvent(new Event('wiki-route-loading'));
   if(fade)await new Promise(resolve=>setTimeout(resolve,150));
   if(isStale(token))return;
   leaveAtlas?.();leaveAtlas=null;
