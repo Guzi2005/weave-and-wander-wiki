@@ -36,8 +36,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   let stopped=false,transition=!!before&&!reduced;
   const paper=svg('svg',{'aria-hidden':true,class:'kg-arrows'});
   const foreground=svg('svg',{'aria-hidden':true,class:'kg-arrows kg-emphasis'});
-  const caption=document.createElement('span');
-  caption.className='kg-caption';
+  const captions=new Map();
   if(before){
     for(const el of plane.querySelectorAll(':scope > :is(svg,.kg-caption,.kg-exiting)'))el.remove();
   }else plane.replaceChildren();
@@ -88,7 +87,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     g.append(shaft,arrow);if(e.label)g.append(text);paper.append(g);
     return {...e,g,shaft,dashed,arrow,text,curved};
   }
-  plane.prepend(washes,paper,names,foreground,caption);
+  plane.prepend(washes,paper,names,foreground);
   let pinned,active,frame,lastScale,mapFrame,imageFrame;
   const pendingMaps=[],readyMaps=[];
   function queueMaps(){
@@ -273,13 +272,20 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       labels.push({x:x+u*h-v*side,y:y+v*h+u*side,w:half});
       text.setAttribute('transform','translate('+h+' '+side+') rotate('+(u<0?180:0)+') scale('+k+')');
     }
-    if(active&&!active.word){
-      const pad=(caption.offsetWidth/2+5)*k,height=(caption.offsetHeight/2+1)*k;
+    // Batch layout reads and give the hovered node first choice.
+    for(const item of captions.values()){
+      item.width??=item.caption.offsetWidth/2+5;
+      item.height??=item.caption.offsetHeight/2+1;
+    }
+    const placed=[];
+    for(const [owner,{caption,width,height:h}] of captions){
+      const pad=width*k,height=h*k;
+      let left,top;
       let best=Infinity;
       for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0],[1,-1],[-1,1]]){
-        const r=active.r*active.mag;
-        const x=Math.max(bounds.cx-bounds.width/2+pad,Math.min(bounds.cx+bounds.width/2-pad,active.px+dx*(r+pad)));
-        const y=Math.max(bounds.cy-bounds.height/2+height,Math.min(bounds.cy+bounds.height/2-height,active.py+dy*(r+height)));
+        const r=owner.r*owner.mag;
+        const x=Math.max(bounds.cx-bounds.width/2+pad,Math.min(bounds.cx+bounds.width/2-pad,owner.px+dx*(r+pad)));
+        const y=Math.max(bounds.cy-bounds.height/2+height,Math.min(bounds.cy+bounds.height/2-height,owner.py+dy*(r+height)));
         let cost=0;
         for(const q of nodes)if(Math.abs(x-q.px)<q.r*.9+pad&&Math.abs(y-q.py)<q.r*.9+height)cost+=8;
         for(const p of labels)if(Math.abs(x-p.x)<pad+p.w&&Math.abs(y-p.y)<height+8*k)cost+=5;
@@ -287,8 +293,13 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
           const X=x-line.x,Y=y-line.y,t=Math.max(0,Math.min(line.l,X*line.u+Y*line.v));
           if(Math.abs(X-t*line.u)<pad&&Math.abs(Y-t*line.v)<height)cost+=2;
         }
-        if(cost<best){best=cost;caption.style.left=x+'px';caption.style.top=y+'px'}
+        for(const p of placed)if(Math.abs(x-p.x)<pad+p.pad&&Math.abs(y-p.y)<height+p.height)cost+=100;
+        if(cost<best){best=cost;left=x;top=y}
+        if(!cost)break;
       }
+      placed.push({x:left,y:top,pad,height});
+      caption.classList.add('raised');
+      caption.style.left=left+'px';caption.style.top=top+'px';
       caption.style.setProperty('--label-scale',k);
     }
   }
@@ -356,10 +367,17 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
   function focus(n){
     if(stopped||held||active===n)return;
     active=n;
-    const bright=new Set([root,n]);
-    for(const {from,to,orbit} of bounds.links){
-      if(orbit&&(from===n||to===n)){bright.add(from);bright.add(to)}
+    // Include contact and orbit edges but exclude synthetic sector tips.
+    const nearby=new Set();
+    if(n){
+      nearby.add(n);
+      for(const {from,to} of bounds.links){
+        if(from===n)nearby.add(to);
+        if(to===n)nearby.add(from);
+      }
     }
+    const bright=new Set(nearby);
+    bright.add(root);
     for(const link of links){
       const {from:a,to:b}=link;
       const on=a===n||b===n,central=a===root||b===root;
@@ -375,8 +393,20 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
       const layer=on?foreground:paper;
       if(g.parentNode!==layer)layer.append(g);
     }
-    caption.textContent=n&&!n.word?label(n):'';
-    caption.classList.toggle('raised',!!n&&!n.word);
+    for(const {caption} of captions.values())caption.remove();
+    captions.clear();
+    const fragment=document.createDocumentFragment();
+    for(const owner of nearby){
+      if(owner.word)continue;
+      const caption=document.createElement('span');
+      caption.className='kg-caption';
+      caption.setAttribute('aria-hidden','true');
+      caption.textContent=label(owner);
+      if(owner===n)caption.style.zIndex='6';
+      fragment.append(caption);
+      captions.set(owner,{caption});
+    }
+    plane.append(fragment);
     for(const q of nodes){
       q.b.style.opacity=n&&!bright.has(q)?'.34':'1';
       q.b.style.zIndex=q===n?'4':bright.has(q)?'3':'1';
