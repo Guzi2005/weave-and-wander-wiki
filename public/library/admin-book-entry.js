@@ -255,7 +255,7 @@ $('#reset-stretch').onclick = () => {targetRatio=0;resetRanges('[data-stretch]')
 $('#neutral').onclick = () => resetRanges(':not([data-stretch], [data-perspective])');
 $('#corrections').oninput=()=>{interrupt();redraw();};
 
-function setImage(image, saved, automatic=false) {
+function setImage(image, saved, automatic=false, uncut=null) {
   interrupt();
   const scale=Math.min(1,MAX_DIM/Math.max(image.naturalWidth,image.naturalHeight));
   const w=sourceCanvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
@@ -263,12 +263,13 @@ function setImage(image, saved, automatic=false) {
   sourceCtx.drawImage(image,0,0,w,h);
   state.source=sourceCtx.getImageData(0,0,w,h);
   state.image=image;
-  state.original=saved?.original;
+  state.original=saved?.cutout||saved?.original;
+  state.uncut=uncut||(saved?.cutout?{path:saved.original}:null);
   state.anchors=saved?.anchors || [[0,0],[w,0],[w,h],[0,h]];
   configure(saved?.options);
   $('#stage').style.setProperty('--source-ratio',w/h);
   $('#stage').hidden = false;
-  for (const id of ['auto', 'reset', 'clear']) $('#' + id).disabled = false;
+  for (const id of ['auto', 'cutout', 'reset', 'clear']) $('#' + id).disabled = false;
   redraw();
   historyControls?.reset();
   scanImage(automatic);
@@ -347,6 +348,54 @@ handles.forEach((handle, index) => {
   });
 });
 
+// Work on the unwarped pixels so correcting the corners later does not resample the cutout.
+function sourcePixels(source){
+  const canvas=document.createElement('canvas');
+  canvas.width=source.width;canvas.height=source.height;
+  canvas.getContext('2d').putImageData(source,0,0);
+  return canvas;
+}
+async function decodedImage(src){
+  const image=new Image();
+  image.src=src;
+  try{await image.decode();return image;}
+  finally{if(src.startsWith('blob:'))URL.revokeObjectURL(src);}
+}
+async function restoreBackground(){
+  const original=state.uncut;
+  if(!original)return;
+  try{
+    const image=original.image||await decodedImage(original.path);
+    if(original===state.uncut)setImage(image,{original:original.path,anchors:state.anchors,options:options()});
+  }catch{fail('无法读取抠图前的原图');}
+}
+$('#cutout').onclick=async()=>{
+  interrupt();
+  const source=state.source;
+  if(!source)return;
+  fail('');
+  const button=$('#cutout');
+  button.disabled=true;
+  try{
+    const {editImage}=await import('./image-tools.js');
+    const blob=await new Promise(resolve=>sourcePixels(source).toBlob(resolve));
+    if(source!==state.source)return;
+    if(!blob)throw Error('无法生成封面预览');
+    const url=URL.createObjectURL(blob);
+    try{
+      await editImage(url,async file=>{
+        const image=await decodedImage(URL.createObjectURL(file));
+        if(source!==state.source)throw Error('封面已更换，请重新抠图');
+        if(image.naturalWidth!==source.width||image.naturalHeight!==source.height)
+          throw Error('请还原裁切，在封面编辑页调整四角');
+        const uncut=state.uncut||{image:state.image,path:state.original};
+        setImage(image,{anchors:state.anchors,options:options()},false,uncut);
+      },$('#form-error'),{cutout:true});
+    }finally{URL.revokeObjectURL(url);}
+  }catch{fail('无法打开抠图工具，请重试');}
+  finally{button.disabled=!state.image;}
+};
+
 $('#pick').onclick = () => chooseCover(readImage);
 fileInput.onchange = async () => {
   const file = fileInput.files?.[0];
@@ -354,6 +403,7 @@ fileInput.onchange = async () => {
   await readImage(file);
 };
 document.addEventListener('paste',event=>{
+  if(document.querySelector('dialog.image-tools[open]'))return;
   const file=[...event.clipboardData.files].find(f=>f.type.startsWith('image/'));
   if(file){event.preventDefault();readImage(file);}
 });
@@ -401,10 +451,10 @@ $('#reset').onclick = () => {
 $('#clear').onclick = () => {
   interrupt();worker?.terminate();worker=null;scan=null;caption();
   pendingImage++;$('#submit').disabled=false;
-  state.image = state.source = state.original = null;
+  state.image = state.source = state.original = state.uncut = null;
   state.anchors = [];
   $('#stage').hidden = true;
-  for (const id of ['auto', 'reset', 'clear']) $('#' + id).disabled = true;
+  for (const id of ['auto', 'cutout', 'reset', 'clear']) $('#' + id).disabled = true;
   previewSlot.replaceChildren(Object.assign(document.createElement('p'), { className: 'bk-empty', textContent: '等待裁切' }));
   $('#readout').textContent = '尚未选择图片';
   historyControls?.reset();
@@ -427,7 +477,8 @@ async function toBase64(blob) {
 
 async function exportCover() {
   if (!state.image) return null;
-  const { image, anchors } = state;
+  const { anchors } = state;
+  const image=state.uncut?.image||state.image;
   if (anchors.length !== 4) throw new Error('请先设定封面的四个锚点');
 
   const original = document.createElement('canvas');
@@ -549,8 +600,12 @@ $('#entry').onsubmit = async event => {
       }else{
         const cover = await exportCover();
         if(!cover)throw new Error('请先选择一张封面图片');
-        const [original,path] = await Promise.all([state.original||upload(cover.original),upload(cover.cut)]);
+        const basePath=state.uncut?state.uncut.path:state.original;
+        const [original,path] = await Promise.all([basePath||upload(cover.original),upload(cover.cut)]);
         value={original,path,anchors:cover.anchors,options:options(),note:$('#entry').elements.coverNote.value.trim()};
+        if(state.uncut){
+          value.cutout=state.original||await upload(await toBase64(await toBlob(sourcePixels(state.source))));
+        }
       }
       const changes = [[0,'cover',JSON.stringify(value)]];
       await api('/api/admin/section-edits','PUT',{id:coverKey(bookId),revision,changes});
@@ -640,13 +695,13 @@ try {
       const saved=savedCover(row);
       revision=row?.revision||0;
       $('#entry').elements.coverNote.value=saved?.note??book.coverNote??'';
-      const path=saved?.original || book.media?.[0]?.path;
+      const path=saved?.cutout || saved?.original || book.media?.[0]?.path;
       const generated=saved?Boolean(saved.design):book.coverNote==='本站题签'||!path;
       mountCoverWorkspace(book.title);
       if(modal){
         const cancel=()=>parent.postMessage('cover-cancel',location.origin);
         $('#entry .bk-actions a').onclick=e=>{e.preventDefault();cancel();};
-        document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#entry').inert)cancel();});
+        document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&!$('#entry').inert)cancel();});
       }
       if(generated&&!uploading){
         designer=mountDesign(coverArea,book,saved?.design,()=>chooseCover(readImage));
@@ -687,7 +742,9 @@ function mountHistory(){
   };
   let steps=[],index=-1;
   const undo=button('撤销',()=>move(-1)),redo=button('重做',()=>move(1));
+  const uncut=button('还原背景',restoreBackground);
   function update(){
+    uncut.hidden=!state.uncut;
     undo.disabled=index<1;
     redo.disabled=index>=steps.length-1;
   }
@@ -717,6 +774,7 @@ function mountHistory(){
     $('#'+id).addEventListener('click',remember);
   }
   document.addEventListener('keydown',e=>{
+    if(document.querySelector('dialog[open]'))return;
     if(!(e.ctrlKey||e.metaKey)||e.target.matches('input:not([type=range]),textarea,[contenteditable]'))return;
     const key=e.key.toLowerCase();
     if(key==='z'||key==='y'){

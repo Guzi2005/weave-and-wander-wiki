@@ -9,7 +9,8 @@ import {fromPatchPreset,makePatchwork} from '../experience/plaid/patchwork.js';
 const references={
   brocade:{
     name:'织锦 · 壮锦八角边饰',colors:['#f4f0de','#205f41','#91b284','#932e34','#353644'],
-    source:'<a href="#/asset/WW-BIB-ZJWSYJ-2023"><img src="/library/book-covers/lark-reczz28iey2SLSzD.webp" alt="壮锦纹饰研究封面">路琼《壮锦纹饰研究》封面边饰</a>',
+    bookId:'WW-BIB-ZJWSYJ-2023',
+    source:cover=>`<a href="#/asset/WW-BIB-ZJWSYJ-2023"><img src="${esc(cover||'/library/book-covers/lark-reczz28iey2SLSzD.webp')}" alt="壮锦纹饰研究封面">路琼《壮锦纹饰研究》封面边饰</a>`,
     controls:[['repeat','横向单元',3,12,7],['border','边带行数',1,4,2]]
   },
   bangdian:{
@@ -95,7 +96,7 @@ export function parseTextileNode(node,id){
   }
   return result;
 }
-function page(id){
+function page(id,cover){
   const ref=references[id];
   const downloads=downloadMenu(`<a href="#" data-fabric-save="png">${lineIcon('drawings')}图纸 PNG</a>
     <a href="#" data-fabric-save="json">${lineIcon('download-recipe')}配方 JSON</a>`);
@@ -110,7 +111,7 @@ function page(id){
       <button data-fabric-reset>还原</button>
       <button data-fabric-load>载入配方</button><input hidden type="file" accept=".json" data-textile-file>
       <div role="status" data-textile-status></div></fieldset></div>
-    <template data-source-site><div class="rm-toc-site node-object"><small>图样参考</small>${ref.source}</div></template>
+    <template data-source-site><div class="rm-toc-site node-object"><small>图样参考</small>${ref.bookId?ref.source(cover):ref.source}</div></template>
   </article>`;
 }
 
@@ -189,4 +190,4 @@ function mount(root,signal,id){
   },{signal});
   controls();paint();
 }
-export const textileEditors=Object.keys(references).map(id=>[id,{page:()=>page(id),mount:(root,signal)=>mount(root,signal,id)}]);
+export const textileEditors=Object.keys(references).map(id=>[id,{bookId:references[id].bookId,page:(_,cover)=>page(id,cover),mount:(root,signal)=>mount(root,signal,id)}]);

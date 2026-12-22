@@ -46,7 +46,7 @@ import {enableWheelPan} from './wheel-pan.js';
 import {umbrellaControls,mountUmbrellaControls} from './umbrella-controls.js';
 import {normaliseHatNumber,syncHatInputs,sideStops} from './hat-controls.js';
 import bibliography from './research/book-bibliography.json' with {type:'json'};
-import coverManifest from './book-covers/manifest.json' with {type:'json'};
+import {bookCoverPath} from './book-cover-edits.js';
 import {mountHatProfile} from './hat-profile-editor.js';
 import {beretDefaults,beretControls,buildBeret,replaceBeret,beretGLB,hatPresets,doctoratePreset,updateHatPhysics} from './beret-model.js';
 import {regionHeading,ethnicHeading} from './catalog-headings.js';
@@ -165,7 +165,7 @@ export function createAssetItems(data){
   const items=createLhasaItems(lhasaRecipe);
   for(const record of data.records){
     const asset=data.assets[record.id];
-    if(isBook(record))items.push({id:record.id,kind:'books',title:record.title,cover:record.media?.[0]?.path||null,record});
+    if(isBook(record))items.push({id:record.id,kind:'books',title:record.title,cover:bookCoverPath(record)||null,record});
     if(!isBook(record)&&!asset&&!record.media?.length&&(record._files?.length||record.source?.url||record.source?.record_id||record.citations?.length||record.related_ids?.length))items.push({id:record.id,kind:'files',title:record.title,cover:null,record});
     if(asset)items.push({id:record.id,kind:'models',title:record.title,cover:record._previewCover||asset.cover,record,asset});
     if(!isBook(record)&&(record.record_type==='ensemble'||record.collection_id==='mosuo_video_002'||(!asset&&record.media?.length)))items.push({id:'images-'+record.id,kind:record.category==='纹样'?'motifs':'images',title:record.record_type==='ensemble'?record.title+' · 参考影像':record.title,cover:record.media.find(m=>m.role==='source')?.path,record,asset});
@@ -343,12 +343,11 @@ export function createAssetPreview(data,options={}){
     const gridClass=['images','motifs'].includes(filter)?'lr-masonry':'ap-card-grid';
     return `<div class="${gridClass} ap-filter-results">${filtered.map(card).join('')}</div>`;
   }
-  const correctedCovers=new Set(['zotero-nf7j6m6m.webp', 'zotero-5ab8bgiw.webp', 'zotero-4yarlc59.webp', 'zotero-k5cvd82b.webp', 'zotero-r7keq75d.webp', 'zotero-qkndbsjz.webp', 'zotero-irde7we2.webp', 'zotero-er5zagnq.webp', 'zotero-mfr4fmwn.webp', 'zotero-47ahrdej.webp', 'book-20000-years-of-fashion.webp', 'zotero-vudxxqim.webp', 'zotero-g96netve.webp', 'zotero-qffxhelu.webp', ...coverManifest]);
   const media=item=>{
     const entries=item.record?.media||[];
     if(item.kind!=='books'||!entries.length)return entries;
-    const cover=entries[0],name=cover.path?.split('/').pop();
-    return correctedCovers.has(name)?[{...cover,path:'/library/book-covers/'+name},...entries.slice(1)]:entries;
+    const path=bookCoverPath(item.record);
+    return path!==entries[0].path?[{...entries[0],path},...entries.slice(1)]:entries;
   };
   function linkedPlate(record,entry){
     if(!entry || record?.category==='图像')return null;
@@ -1017,6 +1016,7 @@ export function createAssetPreview(data,options={}){
     if(editor){
       const reference=referenceObject(current);
       if(!editor.variantSources){
+        if(editor.bookId)return editor.page(params,items.find(item=>item.id===editor.bookId)?.cover)+reference;
         if(current.entry.group!=='eyewear')return editor.page(params)+reference;
         const record=data.records.find(r=>r.id===current.entry.record_id);
         return editor.page(params,record||undefined)+reference;

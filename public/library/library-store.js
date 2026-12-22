@@ -36,7 +36,7 @@ export function createLibraryStore(data,{tags,readFiles,storage=localStorage,eve
     for(const record of snapshot.records){const items=[...baseMedia(record,data.assets[record.id]),...(record._files||[]).filter(file=>/^image\//.test(file.type)||/\.(png|jpe?g|webp|gif|svg)$/i.test(file.name)).map(file=>({...file,label:file.name}))];const ordered=orderMedia(items,record.mediaOrder||[]);record._previewCover=ordered[0]?.path;const positions=new Map(ordered.map((item,i)=>[item.path,i]));record.media.sort((a,b)=>(positions.get(a.path)??Infinity)-(positions.get(b.path)??Infinity));}
     for(const [key,url] of urls)if(!activeURLs.has(key)){URL.revokeObjectURL(url);urls.delete(key);}
     applyEntryTags(snapshot.records,snapshot.nodes,entryTags);
-    if(coverRows.length)applyBookCovers(snapshot.records,coverRows);
+    applyBookCovers(snapshot.records,coverRows);
     data.records.splice(0,data.records.length,...snapshot.records);
     for(const listener of listeners)listener({origin,snapshot});
     return snapshot;

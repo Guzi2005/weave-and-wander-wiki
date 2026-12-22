@@ -155,6 +155,9 @@ test('管理员修整的封面在资料库刷新后保留，不沿用临时书�
     const record=store.data.records.find(r=>r.id===id);
     assert.equal(record.media[0].path,saved.path);
     assert.equal(record.thumbnail,saved.path);
+    const {recordCard}=await import('../public/library/region-entry-cards.js');
+    assert.equal(recordCard(record).cover,saved.path);
+    assert.equal(record._previewCover,saved.path);
     assert.equal(record.coverNote,'');
     assert.equal(record.media.length,1);
   }finally{store.cleanup();}
@@ -180,4 +183,20 @@ test('布里亚特民族服装保留俄文原名、原书目录及民族和支�
   assert.deepEqual(bookSubjects(data.records.find(r=>r.id===id)).map(s=>s.href),['#/ethnic/ethnic-02','#/ethnic/ethnic-buryat']);
   const html=createAssetPreview(data).render('asset:'+id);
   for(const token of ['Бурятский народный костюм','1987','buryat-1987-001.webp','buryat-1987-168.webp','男子服装、头饰与佩饰'])assert.ok(html.includes(token),token);
+});
+
+test('引用缩略图优先采用校正书衣，保留原图与扉页',async()=>{
+  const {applyBookCovers,bookCoverPath}=await import('../public/library/book-cover-edits.js');
+  const {recordCard}=await import('../public/library/region-entry-cards.js');
+  const name='book-20000-years-of-fashion.webp';
+  const record={id:'WW-BIB-TEST',title:'测试',media:[{path:'/assets/'+name},{path:'/assets/page.webp'}]};
+  applyBookCovers([record],[]);
+  assert.equal(recordCard(record).cover,'/library/book-covers/'+name);
+  assert.equal(record.thumbnail,bookCoverPath(record));
+  assert.equal(record.media[0].path,'/assets/'+name);
+  const value={original:'/media/base.webp',cutout:'/media/mask.webp',path:'/media/result.webp'};
+  applyBookCovers([record],[{id:'book-cover:'+record.id,changes:JSON.stringify([[0,'cover',JSON.stringify(value)]])}]);
+  assert.equal(recordCard(record).cover,value.path);
+  assert.equal(bookCoverPath(record),value.path);
+  assert.equal(record.media[1].path,'/assets/page.webp');
 });

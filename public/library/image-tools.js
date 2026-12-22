@@ -58,7 +58,7 @@ async function load(src){
   return img;
 }
 
-export async function editImage(src,accept,status){
+export async function editImage(src,accept,status,{cutout=false}={}){
   if(!src)return;
   if(!document.querySelector('link[data-image-tools]')){
     const css=document.createElement('link');
@@ -70,12 +70,13 @@ export async function editImage(src,accept,status){
   const dialog=document.createElement('dialog');
   dialog.className='image-tools';dialog.setAttribute('aria-label','编辑图片');
   dialog.innerHTML=markup;
+  if(cutout)dialog.querySelector('[data-tool=crop]').remove();
   const $=s=>dialog.querySelector(s),all=s=>[...dialog.querySelectorAll(s)];
   const canvas=$('canvas'),note=$('[role=status]'),file=$('[type=file]');
   const frame={x:0,y:0,w:img.naturalWidth,h:img.naturalHeight};
   const initial={frame,layers:[layer(img,'原图',frame)],index:0};
   const undo=[],redo=[],cache=new Map();
-  let state=initial,tool='layers',mode='sample',draft=null,drag=null,pending=0,bg=0,worker,saving=false;
+  let state=initial,tool=cutout?'cut':'layers',mode='sample',draft=null,drag=null,pending=0,bg=0,worker,saving=false;
   const active=()=>state.layers[state.index];
   // Changing extraction strategy must start from the unmasked layer.
   const unmasked=()=>active().ops.at(-1)?.mask?{...active(),ops:active().ops.slice(0,-1)}:active();
@@ -365,4 +366,5 @@ export async function editImage(src,accept,status){
     finally{busy(false);}
   };
   document.body.append(dialog);dialog.showModal();refresh();
+  if(cutout)$('[data-ai]').click();
 }
