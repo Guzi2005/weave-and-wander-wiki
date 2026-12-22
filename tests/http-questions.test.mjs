@@ -183,3 +183,26 @@ test('非法题目编辑：422，读回内容不变', async () => {
   assert.equal(read.question.status, 'approved');
   assert.equal(read.question.revision, question.revision);
 });
+
+test('内置图题按档案修订复核，本地编辑覆盖同编号题且不改原始题库', async () => {
+  const {siteQuestions}=await import('../lib/site-questions.mjs');
+  const db=JSON.parse(readFileSync(SEED_FILE,'utf8'));
+  const rows=siteQuestions(db).filter(q=>q.id.startsWith('WW-Q-SITE-'));
+  assert.equal(rows.length,16);
+  assert.equal(new Set(rows.map(q=>q.id)).size,16);
+  for(const q of rows){
+    assert.equal(new Set(q.options).size,4);
+    assert.ok(q.options[q.correct_index] && q.explanation && q.evidence_note);
+    assert.ok(readFileSync(path.join(path.dirname(SEED_FILE),'../public',q.image)).length);
+  }
+  const id=rows[0].id;
+  const url=base+'/api/questions/'+id;
+  const change=image=>fetch(url,{method:'PATCH',headers:jsonHeaders,body:JSON.stringify({image})});
+  assert.equal((await change('/assets/ukrainian-source.jpg')).status,422);
+  const {question}=await (await change(rows[0].image)).json();
+  assert.equal(question.status,'draft');
+  assert.equal(question.image,rows[0].image);
+  const list=await (await fetch(base+'/api/questions')).json();
+  assert.deepEqual(list.questions.filter(q=>q.id===id).map(q=>q.status),['draft']);
+  assert.ok(!(await (await change('')).json()).question.image);
+});

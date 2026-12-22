@@ -1,3 +1,4 @@
+import {siteQuestions} from './lib/site-questions.mjs';
 import {graphPreviews} from './lib/graph-previews.mjs';
 import {includeMapBooks} from './public/library/map-sources.js';
 import sharp from 'sharp';
@@ -278,9 +279,10 @@ const publicRecords = sourceRecords.map(r => ({
     .map(m => ({path:m.path, sha256:mediaDigests.get(m.path), role:m.role, title:m.title, label:m.label, originalUrl:m.originalUrl, passage:m.passage, width:m.width, height:m.height, focus:m.focus || {x:50,y:50}})),
   revision:r.revision, created_at:r.created_at, updated_at:r.updated_at,
 }));
-const publicQuestions = db.questions.filter(q => q.status === 'approved' &&
+const publicQuestions = siteQuestions(db).filter(q => q.status === 'approved' &&
+  (!q.image || publicRecords.some(r=>r.id===q.record_id && r.media.some(m=>m.path===q.image))) &&
   q.record_revision === db.records.find(r => r.id === q.record_id)?.revision)
-  .map(q => ({id:q.id,record_id:q.record_id,prompt:q.prompt,options:q.options,
+  .map(q => ({id:q.id,record_id:q.record_id,prompt:q.prompt,options:q.options,image:q.image,ai_checked:q.reviewed_by==='Codex（AI 核对）',
     correct_index:q.correct_index,explanation:q.explanation,evidence_note:q.evidence_note,
     game_versions:q.game_versions,status:q.status,needs_review:false}));
 

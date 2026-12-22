@@ -175,10 +175,10 @@ export async function practice({view,el,api,isStale,token,canEdit}){
     save('sessionStorage',sessionKey,state);
     tabs();
     tools.replaceChildren();
-    if(mode==='approved')tools.append(adopted);
+    if(mode==='approved')tools.append(el('span',{text:'共 '+pool(mode).length+' 题'}),adopted);
     else tools.append(el('span',{text:mode==='wrong'?'在此设备复习':'据本站条目生成 · '+pool(mode).length+' 题'}));
     if(pool(mode).length)tools.append(btn('换一组',()=>start(mode)));
-    if(canEdit)nav.append(el('a',{class:'pr-manage',text:'题目管理',href:'#/questions?mode=stamp'+(q?.kind==='stamp'?'&id='+encodeURIComponent(q.id.slice(6)):'')}));
+    if(canEdit)nav.append(el('a',{class:'pr-manage',text:'题目管理',href:mode==='approved'?'#/questions':'#/questions?mode=stamp'+(q?.kind==='stamp'?'&id='+encodeURIComponent(q.id.slice(6)):'')}));
     if(!round.length){
       stage.append(el('h2',{text:mode==='wrong'?'暂时没有错题':'当前没有符合条件的题目'}),btn('开始综合练习',()=>start('mix'),'pr-next'));
       return;
@@ -290,6 +290,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
         next.disabled=true;
         state.index++;draw(true);
       },'pr-next');
+      if(q.kind==='approved')feedback.append(el('p',{text:q.explanation}),el('small',{text:[q.detail,q.aiChecked?'AI 核对':''].filter(Boolean).join(' · ')}));
       feedback.append(el('div',{},grid?[next]:[source(q),next]));
       if(q.kind==='motif'){
         const img=visual.querySelector('img');

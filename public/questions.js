@@ -49,6 +49,38 @@ export async function renderQuestions(params, helpers) {
   // ---------- 编辑 / 新建表单 ----------
   const fRecord = el('select', { id: 'q-record' },
     records.map((r) => el('option', { value: r.id, text: `${r.title}（${r.id}）` })));
+  const fImage = el('select', { id: 'q-image' });
+  const preview = el('img', { alt: '题图预览', style: 'max-width:100%;max-height:220px' });
+  function showImage() {
+    preview.hidden = !fImage.value;
+    if (fImage.value) preview.src = fImage.value;
+    else preview.removeAttribute('src');
+  }
+  let request = 0;
+  async function loadImages(selected = '') {
+    const current = ++request;
+    fImage.replaceChildren(el('option', { value: '', text: '不放插图' }));
+    if (selected) fImage.append(el('option', { value: selected, text: selected }));
+    fImage.value = selected;
+    showImage();
+    fImage.disabled = true;
+    try {
+      const {record} = await api('/api/records/' + encodeURIComponent(fRecord.value));
+      if (current !== request) return;
+      for (const m of record.media || []) {
+        if (!/\.(png|jpe?g|gif|webp|svg)$/i.test(m.path)) continue;
+        const label = m.label || m.title || m.path;
+        if (selected === m.path) fImage.options[1].text = label;
+        else fImage.append(el('option', { value: m.path, text: label }));
+      }
+    } catch {
+      if (current === request) fImage.options[0].text = '不放插图（图片列表加载失败）';
+    } finally {
+      if (current === request) fImage.disabled = false;
+    }
+  }
+  fRecord.onchange = () => loadImages();
+  fImage.onchange = showImage;
   const fPrompt = el('textarea', { id: 'q-prompt', placeholder: '题干：仅就档案图像所见、用户澄清或注明出处的信息提问' });
   const fOptions = el('textarea', { id: 'q-options', placeholder: '每行一个选项，2–6 个，不重复' });
   const fCorrect = el('input', { type: 'text', id: 'q-correct', value: '0', inputmode: 'numeric' });
@@ -87,6 +119,7 @@ export async function renderQuestions(params, helpers) {
     formTitle,
     field('关联档案记录', fRecord),
     field('题干', fPrompt),
+    field('插图（选填，来自关联档案）', fImage), preview,
     field('选项（每行一个，2–6 个）', fOptions),
     field('正确选项序号（0 起）', fCorrect),
     field('解析', fExplanation),
@@ -103,6 +136,7 @@ export async function renderQuestions(params, helpers) {
     editingId = question ? question.id : null;
     formTitle.textContent = question ? `编辑题目 ${question.id}` : '新建题目';
     fRecord.value = question ? question.record_id : (recordSel.value || records[0]?.id || '');
+    loadImages(question?.image);
     fPrompt.value = question ? question.prompt : '';
     fOptions.value = question ? question.options.join('\n') : '';
     fCorrect.value = question ? String(question.correct_index) : '0';
@@ -110,7 +144,7 @@ export async function renderQuestions(params, helpers) {
     fEvidenceNote.value = question ? question.evidence_note : '';
     fEvidenceKind.value = question ? question.evidence_kind : 'image_observation';
     fStatus.value = question ? question.status : 'draft';
-    fReviewedBy.value = question?.reviewed_by || '';
+    fReviewedBy.value = question?.reviewed_by === 'Codex（AI 核对）' ? '' : question?.reviewed_by || '';
     fVersions.value = (question?.game_versions || []).join(', ');
     formMsg.className = 'form-msg';
     formMsg.textContent = '';
@@ -129,6 +163,7 @@ export async function renderQuestions(params, helpers) {
     const payload = {
       record_id: fRecord.value,
       prompt: fPrompt.value,
+      image: fImage.value,
       options,
       correct_index: Number(fCorrect.value),
       explanation: fExplanation.value,
@@ -191,6 +226,7 @@ export async function renderQuestions(params, helpers) {
       const editBtn = el('button', { class: 'btn btn-quiet', type: 'button', text: '编辑' });
       editBtn.addEventListener('click', () => openForm(q));
       const card = el('div', { class: 'question-card' }, [
+        ...(q.image ? [el('img', { src:q.image, alt:'题图', loading:'lazy', style:'max-width:100%;max-height:180px' })] : []),
         el('div', { class: 'q-head' }, [
           el('p', { class: 'q-prompt', text: q.prompt }),
           el('div', { class: 'q-tags' }, [
@@ -234,7 +270,7 @@ export async function renderQuestions(params, helpers) {
   view.replaceChildren(
     el('h1', { class: 'page-title', text: '题库' }),
     el('p', { class: 'page-sub' }, [
-      '游戏问答题库。不虚构历史答案：题目只能基于图像观察、用户澄清或注明出处。草稿与“需复核”的题目不会进入游戏导出。 ',
+      '游戏问答题库。不虚构历史答案：题目只能基于图像观察、用户澄清或注明出处。草稿与“需复核”的题目不会进入游戏导出。内置 AI 核对题仅供站内练习，编辑后经重新审定才进入游戏导出。 ',
       el('a',{href:'#/questions?mode=stamp',text:'邮票遮挡'}),'　',
       el('a', { href: '/api/game-export', download: '', text: '导出游戏题库' }),
     ]),
