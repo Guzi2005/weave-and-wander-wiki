@@ -643,7 +643,7 @@ async function route() {
   view.classList.toggle('wiki-entry-reading', isReading);
   if (isReading) ensureReadingStyles();
 
-  const needsAuth = pathPart === '/experience/shelf' || pathPart.startsWith('/research/') || pathPart === '/contribute' || pathPart === '/admin/reviews' || pathPart === '/intake' || pathPart === '/questions' || pathPart === '/contribute/library' || pathPart === '/research/edit' || pathPart.startsWith('/research/edit/') || params.has('review');
+  const needsAuth = pathPart === '/experience/shelf' || pathPart.startsWith('/research/') || pathPart === '/contribute' || pathPart === '/admin/reviews' || pathPart === '/intake' || pathPart === '/practice' || pathPart === '/questions' || pathPart === '/contribute/library' || pathPart === '/research/edit' || pathPart.startsWith('/research/edit/') || params.has('review');
   if (needsAuth) {
     await authReady;
     if (isStale(token)) return;
@@ -708,7 +708,7 @@ async function route() {
       const {renderResearch}=await import('/research.js');
       if(!isStale(token))await renderResearch({view,el,api,setNavCurrent,params,pathPart,isStale,token,canEditComposition:hasPermission(currentUser,'content'),readOnly:!hasPermission(currentUser,'content')});
     } else if(pathPart === '/practice'){
-      await renderPractice({view,el,api,setNavCurrent,isStale,token});
+      await renderPractice({view,el,api,setNavCurrent,isStale,token,canEdit:hasPermission(currentUser,'content')});
     } else if(pathPart === '/guide'){
       renderGuide({view,el,setNavCurrent,params});
     } else if(pathPart === '/experience' || pathPart.startsWith('/experience/')){
@@ -723,6 +723,10 @@ async function route() {
       });
     } else if(pathPart === '/contribute/library' && PUBLIC_SITE){
       setNavCurrent('contribute');view.replaceChildren(el('h1',{class:'page-title',text:'资料库管理'}),el('p',{text:'资料库管理请在本地工程中打开。'}),el('a',{href:'#/contribute',text:'返回参与共创'}));
+    } else if(pathPart === '/questions' && hasPermission(currentUser,'content') && (PUBLIC_SITE||params.get('mode')==='stamp')){
+      setNavCurrent('contribute');
+      const {manageMasks}=await import('/library/practice-mask.js');
+      if(!isStale(token))await manageMasks({view,el,api,isStale,token,params});
     } else if(pathPart === '/questions' && PUBLIC_SITE){
       setNavCurrent('contribute');view.replaceChildren(el('h1',{class:'page-title',text:'题库编辑'}),el('p',{text:'题库编辑请在本地工程中打开。'}),el('a',{href:'#/contribute',text:'返回参与共创'}));
     } else if(pathPart === '/contribute'){

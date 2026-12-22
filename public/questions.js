@@ -235,6 +235,7 @@ export async function renderQuestions(params, helpers) {
     el('h1', { class: 'page-title', text: '题库' }),
     el('p', { class: 'page-sub' }, [
       '游戏问答题库。不虚构历史答案：题目只能基于图像观察、用户澄清或注明出处。草稿与“需复核”的题目不会进入游戏导出。 ',
+      el('a',{href:'#/questions?mode=stamp',text:'邮票遮挡'}),'　',
       el('a', { href: '/api/game-export', download: '', text: '导出游戏题库' }),
     ]),
     el('div', { class: 'toolbar' }, [

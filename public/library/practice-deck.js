@@ -27,7 +27,7 @@ export function exercises({stamps=[],families=[],plates={},entries=[],approved=[
     explanation:'「'+s.title+'」的发行地是'+s.group.country+'。'+(s.group.title?'所属系列为「'+s.group.title+'」。':'')
   })),'这枚邮票的发行地是哪里？');
   const motifs=families.map(f=>({
-    id:f.slug,image:plates[f.slug]?.cover,answer:f.title.split('（')[0].trim(),
+    id:f.slug,image:plates[f.slug]?.cover,answer:f.title.split('（')[0].trim(),tags:f.tags,
     href:'#/asset/images-'+(f.slug==='crest-cherry-blossom'?'WW-PAT-JP-SAKURA-00':'WW-KAMON-'+f.slug.toUpperCase()),
     title:f.title,detail:['京の黒染屋',...f.tags].join(' · '),
     explanation:'图录将这幅图归在「'+f.title+'」下。该题材在本站收录了 '+f.variants.length+' 幅图例。'
@@ -48,16 +48,36 @@ export function exercises({stamps=[],families=[],plates={},entries=[],approved=[
   return deck;
 }
 
+export function grids(deck){
+  const motifs=deck.filter(q=>q.kind==='motif'&&q.tags.length===1);
+  return [...new Set(motifs.map(q=>q.tags[0]))].flatMap(tag=>{
+    const yes=motifs.filter(q=>q.tags[0]===tag),no=motifs.filter(q=>q.tags[0]!==tag);
+    if(yes.length<2||no.length<7)return [];
+    return [{kind:'grid',id:'grid:'+tag,yes,no,title:tag,prompt:'请选出下面所有的'+tag,
+      href:'#/asset/jp-kamon?tag='+encodeURIComponent(tag)}];
+  });
+}
+
+export function gridAnswer(q,options){
+  const ids=new Set(q.yes.map(r=>r.id));
+  return options.filter(id=>ids.has(id)).join(',');
+}
+
 export function makeRound(pool,mixed=false){
   let rows=shuffle(pool);
   if(mixed){
-    const groups=['stamp','motif','heritage'].map(kind=>rows.filter(q=>q.kind===kind));
+    const groups=['grid','stamp','motif','heritage'].map(kind=>rows.filter(q=>q.kind===kind));
     rows=[];
     while(rows.length<10&&groups.some(g=>g.length)){
       for(const group of groups)if(group.length)rows.push(group.pop());
     }
   }
   return rows.slice(0,10).map(q=>{
+    if(q.kind==='grid'){
+      const count=Math.min(q.yes.length,2+Math.floor(Math.random()*3));
+      const options=shuffle([...shuffle(q.yes).slice(0,count),...shuffle(q.no).slice(0,9-count)]).map(r=>r.id);
+      return {id:q.id,options,correct:gridAnswer(q,options)};
+    }
     // Keep overlapping postal jurisdictions out of the same choice set.
     const choices=q.answers.filter(a=>a!==q.answer&&!(q.kind==='stamp'&&a.startsWith('中国')&&q.answer.startsWith('中国')));
     const options=q.kind==='approved'?[...q.answers]:shuffle([q.answer,...shuffle(choices).slice(0,3)]);

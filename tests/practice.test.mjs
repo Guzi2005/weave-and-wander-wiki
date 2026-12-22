@@ -2,7 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {stamps} from '../public/library/stamps/catalog.js';
-import {exercises,makeRound} from '../public/library/practice-deck.js';
+import {exercises,makeRound,grids,gridAnswer} from '../public/library/practice-deck.js';
+import {stampMasks} from '../public/library/stamp-masks.js';
+import {maskRows} from '../public/library/practice-mask.js';
 const json=name=>JSON.parse(readFileSync(new URL('../public/library/'+name+'.json',import.meta.url)));
 const families=json('black-silk-catalog'),plates=json('black-silk-plates');
 const {entries}=json('ich/china-catalog');
@@ -37,4 +39,26 @@ test('综合练习覆盖三类，单组不重复，不把待审核内容混入�
   assert.ok(questions[0].adopted);
   assert.deepEqual(makeRound(questions)[0].options,options);
   assert.deepEqual(makeRound([],true),[]);
+});
+
+test('邮票预设覆盖每张题图，拒绝越界和损坏的管理员框选',()=>{
+  const row=(id,boxes)=>({id:'practice-mask:'+id,changes:JSON.stringify([[0,'stamp-mask-v1',JSON.stringify(boxes)]])});
+  const presets=maskRows(stamps.map(s=>row(s.id,stampMasks[s.id])));
+  for(const s of stamps)assert.ok(presets.get(s.id)?.length,s.id);
+  const saved=maskRows([row('a',[[90,0,20,22]]),row('b',[]),row('c',[[0,0,'1',20]]),{id:'practice-mask:d',changes:'broken'}]);
+  assert.deepEqual([...saved],[['b',[]]]);
+});
+
+test('九宫格按单一题材选图，整组选项唯一且必须全部选对',()=>{
+  const cards=grids(pool);
+  assert.ok(cards.length);
+  for(const card of cards){
+    const [item]=makeRound([card]);
+    assert.equal(new Set(item.options).size,9);
+    const correct=item.options.filter(id=>pool.find(m=>m.id===id).tags.includes(card.title));
+    assert.ok(correct.length>=2&&correct.length<=4);
+    assert.equal(correct.join(','),item.correct);
+    assert.notEqual(gridAnswer(card,item.options.filter(id=>id!==correct[0])),item.correct);
+  }
+  assert.equal(new Set(makeRound([...pool,...cards],true).map(r=>r.id.split(':')[0])).size,4);
 });
