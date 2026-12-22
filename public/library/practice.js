@@ -47,12 +47,12 @@ export async function practice({view,el,api,isStale,token,canEdit}){
     b.onclick=action;return b;
   };
   const nav=el('nav',{class:'pr-modes','aria-label':'练习类型'});
-  const stage=el('div',{class:'pr-stage'});
+  const host=el('div',{class:'pr-host'});
   const filter=el('input',{type:'checkbox',id:'adopted-only'});
   filter.checked=!!state?.adopted;
   const adopted=el('label',{},[filter,' 只看游戏采用的题目']);
   const tools=el('div',{class:'pr-tools'});
-  page.append(nav,tools,stage);
+  page.append(nav,tools,host);
   if(families&&plates&&china&&bank)status.remove();
   else status.textContent='部分资料暂未加载，刷新后可重试。';
   function pool(mode){
@@ -116,14 +116,64 @@ export async function practice({view,el,api,isStale,token,canEdit}){
     button.setAttribute('aria-haspopup','dialog');
     return button;
   }
-  function draw(){
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let generation=0;
+  async function draw(advance=false){
+    const request=++generation;
+    const stage=el('div',{class:'pr-stage'});
+    const previous=host.firstElementChild;
+    if(previous)previous.inert=true;
+    const {round,index}=state;
+    render(stage);
+    const images=[...stage.querySelectorAll('img')];
+    if(previous&&images.length){
+      // Decode off-screen, including the stamp's proportional mask, before measuring or scrolling.
+      host.setAttribute('aria-busy','true');
+      let timer;
+      await Promise.race([Promise.allSettled(images.map(img=>img.decode())),
+        new Promise(resolve=>{timer=setTimeout(resolve,1800)})]);
+      clearTimeout(timer);
+    }
+    if(request!==generation||isStale(token))return;
+    host.removeAttribute('aria-busy');
+    const oldHeight=host.offsetHeight;
+    host.getAnimations().forEach(animation=>animation.cancel());
+    host.querySelector('.pr-outgoing')?.remove();
+    if(previous&&!reduced.matches){
+      const opacity=getComputedStyle(previous).opacity;
+      previous.getAnimations().forEach(animation=>animation.cancel());
+      previous.classList.add('pr-outgoing');
+      previous.setAttribute('aria-hidden','true');
+      host.prepend(stage);
+      const height=host.offsetHeight;
+      const out=previous.animate([{opacity},{opacity:0}],{duration:150,easing:'ease-out',fill:'forwards'});
+      out.onfinish=()=>previous.remove();
+      stage.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],
+        {duration:210,easing:'ease-out'});
+      if(oldHeight!==height)host.animate([{height:oldHeight+'px'},{height:height+'px'}],
+        {duration:210,easing:'ease-out'});
+    }else host.replaceChildren(stage);
+    if(advance){
+      stage.querySelector('h1')?.focus({preventScroll:true});
+      if(page.getBoundingClientRect().top<0)page.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
+    }
+    const next=round[index+1];
+    if(next){
+      const q=byId.get(next.id);
+      const sources=q.kind==='grid'?next.options.map(id=>byId.get(id).image):[q.image];
+      for(const src of sources.filter(Boolean)){
+        const img=new Image();
+        img.fetchPriority='low';
+        img.src=src;
+      }
+    }
+  }
+  function render(stage){
     const {round,index,mode}=state;
     const item=round[index],q=item&&byId.get(item.id);
     const score=round.filter(correct).length;
     save('sessionStorage',sessionKey,state);
     tabs();
-    stage.onkeydown=null;
-    stage.replaceChildren();
     tools.replaceChildren();
     if(mode==='approved')tools.append(adopted);
     else tools.append(el('span',{text:mode==='wrong'?'在此设备复习':'据本站条目生成 · '+pool(mode).length+' 题'}));
@@ -176,19 +226,44 @@ export async function practice({view,el,api,isStale,token,canEdit}){
       item.picked=value;
       if(correct(item))wrong.delete(item.id);else wrong.add(item.id);
       save('localStorage',wrongKey,[...wrong]);
-      draw();
-      const next=stage.querySelector('.pr-next');
+      save('sessionStorage',sessionKey,state);
+      nav.querySelector('button:last-of-type').textContent=modes.wrong+' '+pool('wrong').length;
+      meter.children[index].className=correct(item)?'hit':'miss';
+      meter.setAttribute('aria-label','已答 '+(index+1)+' 题，共 '+round.length+' 题');
+      counter.lastElementChild.textContent='答对 '+round.filter(correct).length;
+      reveal();
+      const next=feedback.querySelector('.pr-next');
       next.focus({preventScroll:true});
-      if(next.getBoundingClientRect().bottom>innerHeight)next.scrollIntoView({block:'nearest'});
+      if(next.getBoundingClientRect().bottom>innerHeight)next.scrollIntoView({block:'nearest',behavior:reduced.matches?'instant':'smooth'});
     }
     const selected=new Set(item.picked?.split(',')||[]);
     const submit=btn('提交',()=>choose(item.options.filter(id=>selected.has(id)).join(',')),'pr-next');
-    if(grid&&!answered){submit.disabled=true;options.append(submit)}
+    if(grid){submit.disabled=true;options.append(submit)}
     item.options.forEach((value,i)=>{
       if(grid){
-        const motif=byId.get(value);
-        const image=el('img',{src:motif.image,alt:answered?'':'图 '+(i+1)});
-        if(answered){
+        const tile=btn('',()=>{
+          if(selected.has(value))selected.delete(value);else selected.add(value);
+          tile.setAttribute('aria-pressed',String(selected.has(value)));
+          submit.disabled=!selected.size;
+        });
+        tile.setAttribute('aria-pressed',String(selected.has(value)));
+        tile.append(el('img',{src:byId.get(value).image,alt:'图 '+(i+1)}));
+        visual.append(tile);
+      }else{
+        const b=btn('',()=>choose(value));
+        b.append(el('span',{text:'ABCD'[i]||String(i+1)}),el('span',{text:value}));
+        options.append(b);
+      }
+    });
+    function reveal(){
+      stage.onkeydown=null;
+      submit.remove();
+      item.options.forEach((value,i)=>{
+        if(grid){
+          const motif=byId.get(value);
+          const button=visual.children[i];
+          const image=button.firstElementChild;
+          image.alt='';
           const hit=item.correct.split(',').includes(value);
           const tile=el('div',{class:'pr-cell '+(hit?'hit':selected.has(value)?'miss':''),
             'data-selected':String(selected.has(value))},[image]);
@@ -201,41 +276,30 @@ export async function practice({view,el,api,isStale,token,canEdit}){
           eye.setAttribute('aria-label',label);
           eye.setAttribute('aria-haspopup','dialog');
           tile.append(el('div',{class:'pr-caption'},[el('span',{lang:'ja',text:motif.variantName}),eye]));
-          visual.append(tile);
+          button.replaceWith(tile);
         }else{
-          const tile=btn('',()=>{
-            if(selected.has(value))selected.delete(value);else selected.add(value);
-            tile.setAttribute('aria-pressed',String(selected.has(value)));
-            submit.disabled=!selected.size;
-          });
-          tile.setAttribute('aria-pressed','false');
-          tile.append(image);
-          visual.append(tile);
+          const b=options.children[i];
+          b.disabled=true;
+          if(value===q.answer||value===item.picked){
+            b.className=value===q.answer?'hit':'miss';
+            if(value===q.answer)b.append(checkmark());
+          }
         }
-        return;
-      }
-      const b=btn('',()=>choose(value));
-      b.append(el('span',{text:'ABCD'[i]||String(i+1)}),el('span',{text:value}));
-      if(answered){
-        b.disabled=true;
-        if(value===q.answer||value===item.picked){
-          b.className=value===q.answer?'hit':'miss';
-          if(value===q.answer)b.append(checkmark());
-        }
-      }
-      options.append(b);
-    });
-    if(answered){
+      });
       const next=btn(index+1===round.length?'查看结果':'下一题 →',()=>{
-        state.index++;draw();
-        stage.querySelector('h1')?.focus({preventScroll:true});
-        if(page.getBoundingClientRect().top<0)page.scrollIntoView({block:'start'});
+        next.disabled=true;
+        state.index++;draw(true);
       },'pr-next');
       feedback.append(el('div',{},grid?[next]:[source(q),next]));
-      if(q.kind==='motif')visual.append(el('small',{text:q.title}));
+      if(q.kind==='motif'){
+        const img=visual.querySelector('img');
+        if(img)img.alt=q.title;
+        visual.append(el('small',{text:q.title}));
+      }
     }
+    if(answered){reveal();return;}
     stage.onkeydown=e=>{
-      if(e.altKey||e.metaKey||e.ctrlKey||e.repeat||answered)return;
+      if(e.altKey||e.metaKey||e.ctrlKey||e.repeat||item.picked!=null)return;
       const choice=(grid?visual:options).children[Number(e.key)-1];
       if(choice){e.preventDefault();choice.click()}
     };
